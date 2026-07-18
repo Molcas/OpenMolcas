@@ -28,7 +28,7 @@ logical(kind=iwp), intent(in) :: StandAlone
 integer(kind=iwp) :: iComp, idum(1), iGrdTyp, iOpt, iOption, iPL, iRc, iRMax, iSyLbl, MltOrd, nAtMM, natom, nAtQM, nBas0, nGrdPt, &
                      nInts, nMult, nSize, nSym
 real(kind=wp) :: DeltaR, EnergyCl, RepNuc
-logical(kind=iwp) :: Close_Seward, DoDirect, DoGromacs, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf
+logical(kind=iwp) :: Close_Seward, DoDirect, DoGromacs, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
 character(len=8) :: Label
 type(Alloc1DArray_Type) :: Mltp
 type(Alloc2DArray_Type) :: GradCl, Grid
@@ -75,7 +75,7 @@ isNAC_tmp = isNAC
 
 call StatusLine('espf: ','Reading input')
 call ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DoGromacs,DynExtPot,Mltp, &
-                 nAtMM,lMorok,DoDirect,GradCl,EnergyCl)
+        nAtMM,lMorok,DoDirect,GradCl,EnergyCl,DoCEFld)
 
 ! If the present calculation does not use ESPF but the Direct scheme
 

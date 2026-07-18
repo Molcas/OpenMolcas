@@ -14,6 +14,7 @@ subroutine Numerical_Gradient(ireturn)
 #ifndef _HAVE_EXTRA_
 use Prgm, only: PrgmFree
 #endif
+use Index_Functions, only: nTri_Elem1
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use Para_Info, only: MyRank, nProcs, Set_Do_Parallel
 #if defined (_MOLCAS_MPP_) && ! defined (_GA_)
@@ -508,7 +509,7 @@ end if
 ! Reserve task on global task list and get task range in return.
 ! Function will be false if no more tasks to execute.
 #if defined (_MOLCAS_MPP_) && ! defined (_GA_)
-call getenvf('MOLCAS_SSTMNGR',SSTMNGR)
+call get_environment_variable('MOLCAS_SSTMNGR',SSTMNGR)
 if (SSTMNGR(1:1) == 'Y') then
   SSTMODE = 1
 else
