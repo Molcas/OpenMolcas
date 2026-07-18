@@ -47,8 +47,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 #include "grd_interface.fh"
 integer(kind=iwp) :: i, iAlpha, iAnga(4), iBeta, iCar, iDAO, iDCRT(0:7), iIrrep, ipA, ipAOff, ipB, ipBOff, ipDAO, iStb(0:7), iTs, &
-                     iuvwx(4), iZeta, j, JndGrd(3,4), kat, lDCRT, LmbdT, lOp(4), mGrad, mRys, nArray, nDAO, nDCRT, nDisp, nip, &
-                     nRys, nStb, nT
+                     iuvwx(4), iZeta, j, JndGrd(3,4), kat, lDCRT, LmbdT, lOp(4), mGrad, nArray, nDAO, nDCRT, nDisp, nip, nStb, nT
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ii
 #endif
@@ -63,8 +62,7 @@ integer(kind=iwp), external :: NrOpr
 unused_var(rFinal)
 unused_var(Ccoor(1))
 unused_var(nComp)
-
-nRys = nHer
+unused_var(nHer)
 
 ! Modify the density matrix with the prefactor
 
@@ -224,9 +222,8 @@ do iTs=1,nTs
     ! Compute integrals with the Rys quadrature.
 
     nT = nZeta
-    mRys = nRys
 
-    call Rysg1(iAnga,mRys,nT,Array(ipA),Array(ipB),[One],[One], &
+    call Rysg1(iAnga,nT,Array(ipA),Array(ipB),[One],[One], &
                Zeta,ZInv,nZeta,[One],[One],1, &
                P,nZeta,TC,1,Coori,Coori,CoorAC, &
                Array(nip),nArray,TNAI1,Fake,Cff2D,Array(ipDAO),nDAO*nTri_Elem1(nOrdOp),Grad,nGrad,JfGrad,JndGrd,lOp,iuvwx)
