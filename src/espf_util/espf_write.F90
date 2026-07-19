@@ -9,7 +9,8 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,Show_espf,Forces,DoDirect)
+subroutine espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,Show_espf, &
+                Forces,DoDirect,DoCEFld)
 
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -18,7 +19,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: MltOrd, iRMax, iGrdTyp, nGrdPt, nMult, natom, IsMM(natom)
 real(kind=wp), intent(in) :: DeltaR, Mltp(nMult)
-logical(kind=iwp), intent(in) :: DoTinker, DoGromacs, lMorok, Show_espf, Forces, DoDirect
+logical(kind=iwp), intent(in) :: DoTinker, DoGromacs, lMorok, Show_espf, Forces, DoDirect, DoCEFld
 integer(kind=iwp) :: iAt, iMlt, iPL, IPotFl, ITkQMMM
 real(kind=wp) :: EQMMM
 logical(kind=iwp) :: Exists
@@ -43,6 +44,7 @@ if (DoTinker) write(IPotFl,'(A10)') 'TINKER    '
 if (DoGromacs) write(IPotFl,'(A10)') 'GROMACS   '
 if (lMorok) write(IPotFl,'(A10)') 'LA_MOROK  '
 if (DoDirect) write(IPotFl,'(A10)') 'DIRECT    '
+if (DoCEFld) write(IPotFl,'(A10)') 'CEFLD     '
 if (nMult > 0) then
   write(IPotFl,'(A10,I10)') 'MULTIPOLE ',nMult
   iMlt = 1
@@ -71,6 +73,7 @@ if (Show_espf .or. (iPL >= 4)) then
   if (DoGromacs) write(u6,'(A10)') ' GROMACS  '
   if (lMorok) write(u6,'(A10)') ' LA_MOROK '
   if (DoDirect) write(u6,'(A10)') ' DIRECT   '
+  if (DoCEFld) write(u6,'(A10)') ' CEFLD    '
   if (nMult > 0) then
     write(u6,'(A10,I10)') ' MULTIPOLE ',nMult
     iMlt = 1

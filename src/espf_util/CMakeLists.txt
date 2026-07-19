@@ -18,6 +18,7 @@ set (sources
      drvpot.F90
      espf.F90
      espf_analysis.F90
+     espf_cefld.F90
      espf_energy.F90
      espf_global.F90
      espf_grad.F90

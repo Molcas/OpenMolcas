@@ -211,7 +211,7 @@ if (StandAlone) then
 
           ! nChg < 0: error
           ! nChg > 0: external potential is given as point charges and dipoles,
-          ! like for the seward xfield keyword
+          ! like for the Seward XFIEld keyword
           ! nchg = 0: external potential directly given on atom centers as:
           ! pot field_x field_y field_z dfield_xx dfield_yy dfield_zz
           ! dfield_xy dfield_xz dfield_yz (ONE LINE per CENTER)
@@ -276,7 +276,7 @@ if (StandAlone) then
           end if
           ! tmp
 
-          ! Constant electric field: no call to external MM program
+          ! Constant electric field: no external MM program called
 
           ibla = index(UpKey,'CEFL')
           DoCEFld = ibla /= 0
@@ -296,9 +296,9 @@ if (StandAlone) then
 
           ! What kind of charges Tinker or Gromacs will use in the microiterations
 
-          if (NoExt .or. DoCEFld) then
+          if (NoExt) then
             PotFile = '* *'
-          else if (DoTinker .or. DoGromacs) then
+          else if (DoTinker .or. DoGromacs .or. DoCEFld) then
             PotFile = 'ESPF.EXTPOT'
             if (index(UpKey(ibla+7:120),'MULL') /= 0) then
               iQMChg = 2
@@ -450,10 +450,19 @@ else if (NoExt) then
   write(u6,'(/,A)') ' No external electrostatic potential'
 
 else if (DoCEFld) then
-  nChg = -1
+
+  ! Constant electric field-based external potential
+
+  if (nAtMM > 0) then
+    write(u6,*) 'Error in readin_espf: nAtMM > 0 while DoCEFld is True'
+    write(u6,*) '                      Consider add the electric field in Tinker key file'
+    call Quit_OnUserError()
+  end if
+  nChg = 0
   write(u6,'(/,A)') ' Constant electric field:'
   write(u6,'(A)') '   X       Y       Z'
   write(u6,'(3F8.3)') CEFld(1),CEFld(2),CEFld(3)
+  call espf_CEFld(DoCEFld,natom,Cord,IsMM,CEFld,Ext)
 
 else if (nChg == -1) then
 
@@ -574,11 +583,11 @@ end if
 if (Exists) then
   if ((.not. Forces) .and. ((MltOrd /= MltOrd_old) .or. (iRMax /= iRMax_old) .or. (iGrdTyp /= iGrdTyp_old) .or. &
                             (lMorok .neqv. lMorok_old) .or. (DoDirect .neqv. DoDirect_old) .or. &
-                            (abs(DeltaR-DeltaR_old) > 1.0e-6_wp))) then
-    write(u6,*) 'Conficts between some old and new ESPF keywords'
-    write(u6,*) '      ','MltOrd     iRMax    DeltaR    iGrdTyp   lMorok   DoDirect'
-    write(u6,*) ' OLD: ',MltOrd_old,iRMax_old,DeltaR_old,iGrdTyp_old,lMorok_old,DoDirect_Old
-    write(u6,*) ' NEW: ',MltOrd,iRMax,DeltaR,iGrdTyp,lMorok,DoDirect
+                            (DoCEFld .neqv. DoCEFld_old) .or. (abs(DeltaR-DeltaR_old) > 1.0e-6_wp))) then
+    write(u6,'(A)') 'Conficts between some old and new ESPF keywords'
+    write(u6,'(A)') '           MltOrd iRMax  DeltaR iGrdTyp lMorok  DoDirect DoCEFld'
+    write(u6,'(A6,2I8,F8.2,I8,3L8)') ' OLD: ',MltOrd_old,iRMax_old,DeltaR_old,iGrdTyp_old,lMorok_old,DoDirect_Old,DoCEFld_old
+    write(u6,'(A6,2I8,F8.2,I8,3L8)') ' NEW: ',MltOrd,iRMax,DeltaR,iGrdTyp,lMorok,DoDirect,DoCEFld
     write(u6,'(A)') ' Check these values or erase ESPF.DATA'
   end if
 else
@@ -596,7 +605,11 @@ if (iPL >= 2) then
     write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges'
   else
     if (nChg == 0) then
-      write(u6,'(A)') ' External potential:'
+      if (DoCEFld) then
+        write(u6,'(A)') ' External potential due to a constant electric field:'
+      else
+        write(u6,'(A)') ' External potential:'
+      end if
     else if (nChg > 0) then
       write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges:'
     end if

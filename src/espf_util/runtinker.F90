@@ -174,7 +174,7 @@ end if
 ! Tinker post-processing
 ! WARNING: all Tinker results must be converted to atomic units !!!
 ! Convert the ESPF external potential and derivatives to something
-! understandable by molcas, stored in the ESPF.EXTPOT file
+! OpenMolcas can handle, stored in the ESPF.EXTPOT file
 
 if (iPL >= 2) then
   write(u6,*) 'Back from Tinker'

@@ -183,7 +183,8 @@ if (.not. allocated(Mltp%A)) then
   nMult = 0
   call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
 end if
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoDirect)
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf, &
+           Forces,DoDirect,DoCEFld)
 
 ! Exit
 
