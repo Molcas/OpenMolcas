@@ -204,12 +204,16 @@ call mma_deallocate(Grid%A,safe='*')
 call mma_deallocate(DGrid%A,safe='*')
 call mma_deallocate(GradCl%A,safe='*')
 
-! Slapaf needs to know that the gradient is NOT translational
-! and rotational invariant.
+! The gradient is NOT translational and rotational invariant for a generic external potential
+! The gradient is NOT rotational invariant only for a constant electric field
 
 if ((.not. Forces) .and. (nAtMM > 0)) then
   VarR = .true.
   VarT = .true.
+  call Symmetry_Info_Dmp()
+else if (DoCEFld) then
+  VarR = .true.
+  VarT = .false.
   call Symmetry_Info_Dmp()
 end if
 if (Close_Seward) call ClsSew()

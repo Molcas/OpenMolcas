@@ -459,9 +459,7 @@ else if (DoCEFld) then
     call Quit_OnUserError()
   end if
   nChg = 0
-  write(u6,'(/,A)') ' Constant electric field:'
-  write(u6,'(A)') '   X       Y       Z'
-  write(u6,'(3F8.3)') CEFld(1),CEFld(2),CEFld(3)
+  write(u6,'(/,A,F9.6,A,F9.6,A,F9.6,/)') ' Constant electric field: X=',CEFld(1),'  Y=', CEFLd(2), '  Z=',CEFld(3)
   call espf_CEFld(DoCEFld,natom,Cord,IsMM,CEFld,Ext)
 
 else if (nChg == -1) then
