@@ -38,7 +38,7 @@ use generic_CI, only: CI_solver_t
 use fciqmc_read_RDM, only: MCM7, read_neci_RDM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
-
+use EnergyExp, only: Calculate_Exp_Hamil
 implicit none
 private
 
@@ -253,13 +253,29 @@ subroutine run_neci(DoEmbdNECI,fake_run,ascii_fcidmp,h5_fcidmp,reuse_pops,NECIen
                   FCIDUMP_name=basename(real_path(ascii_fcidmp)), &
                   GAS_spaces=GAS_spaces, &
                   GAS_particles=GAS_particles)
-    if (myrank == 0) call write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tGUGA)
+    if (myrank == 0) then
+      if (Calculate_Exp_Hamil) then
+        if (iter == 1) then
+          call write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tGUGA)
+        end if
+      else
+        call write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tGUGA)
+      end if
+    end if
 
-    call wait_and_read(energy_file,NECIen)
+    if (Calculate_Exp_Hamil) then
+      if (iter == 1) then
+        call wait_and_read(energy_file,NECIen)
+      end if
+    else
+      call wait_and_read(energy_file,NECIen)
+    end if
   end if
   previous_NECIen(:) = NECIen(:)
   call read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,D1S_MO,PSMAT,PAMAT)
-
+  if ((Calculate_Exp_Hamil) .and. (iter > 1)) then
+    call wait_and_read(energy_file,NECIen)
+  end if
 end subroutine run_neci
 
 subroutine cleanup(this)

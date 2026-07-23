@@ -32,7 +32,7 @@ subroutine ClsFls_RASSCF()
 use mh5, only: mh5_close_file
 use RASWfn, only: wfn_fileid
 #endif
-use general_data, only: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTM, LUQUNE
+use general_data, only: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTM, LUQUNE, ITERROOTS
 use Definitions, only: iwp
 
 implicit none
@@ -76,6 +76,7 @@ call DaClos(LUDAVID)
 call DaClos(LuQune)
 !---  close the file for storage of informations on CI-iterations
 close(ITERFILE)
+close(ITERROOTS)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*

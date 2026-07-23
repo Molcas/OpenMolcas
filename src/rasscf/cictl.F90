@@ -36,7 +36,8 @@
 !> @param[out]    FI     Fock matrix from inactive density
 !> @param[in]     FA
 !> @param[in,out] D1I    Inactive 1-dens matrix
-!> @param[in,out] D1A    Active 1-dens matrix
+!> @param[in,out] D1A    Active 1-dens matrix. It is out only for
+!>                       (IPCMROOT > 0) .and. (DWSolv%DWZeta /= Zero)
 !> @param[in]     TUVX   Active 2-el integrals
 !> @param[in]     IFINAL Calculation status switch
 !***********************************************************************

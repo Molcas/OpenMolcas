@@ -421,14 +421,14 @@ if ((nMVInt+nDCInt) /= 0) then
 end if
 
 call mma_allocate(EneTmp,lRoots,Label='EneTmp')
-if ((nMVInt+nDCInt) /= 0) then
-  do i=1,lRoots
-    Erel = ENER(I,ITER)+Temp(1,i)+Temp(2,i)
-    EneTmp(i) = eRel
-  end do
-else
-  EneTmp(1:lRoots) = ENER(1:lRoots,ITER)+CASDFT_Funct-VIA_DFT-HALFQ
-end if
+  if ((nMVInt+nDCInt) /= 0) then
+    do i=1,lRoots
+      Erel = ENER(I,ITER)+Temp(1,i)+Temp(2,i)
+      EneTmp(i) = eRel
+    end do
+  else
+    EneTmp(1:lRoots) = ENER(1:lRoots,ITER)+CASDFT_Funct-VIA_DFT-HALFQ
+  end if
 
 if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
   ! Start of long if-block C over IPRLEV
@@ -440,7 +440,8 @@ if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
   write(u6,Fmt2//'A)') 'Final state energy(ies):'
   write(u6,Fmt2//'A)') '------------------------'
   write(u6,*)
-  if ((nMVInt+nDCInt) /= 0) then
+
+  if ((nMVInt+nDCInt /= 0)) then
     write(u6,Fmt2//'A)') 'root     nonrelativistic        mass-velocity       Darwin-contact         relativistic'
     write(u6,Fmt2//'A)') '             energy                term                  term                 energy'
     do i=1,lRoots

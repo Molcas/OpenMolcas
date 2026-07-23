@@ -24,7 +24,7 @@ private
 # define _MXDBSC_ 10
 #else
 # define _MAXBFN_ 10000
-# define _MXATOM_ 5000
+# define _MXATOM_ 15000
 # define _MXROOT_ 600
 # define _MXNEMOATOM_ 200
 # define _MXDBSC_ 1000

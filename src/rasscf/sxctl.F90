@@ -13,7 +13,7 @@
 !               1991,1993,1996, Markus P. Fuelscher                    *
 !***********************************************************************
 
-subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+subroutine SXCtl(CMO,OCC,D,P,PA,FI,FI_ST,FA,D1A,THMAX,IFINAL)
 !*******************************************************************
 !                                                                  *
 ! super-CI control section                                         *
@@ -30,7 +30,8 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 ! PA      : array of real*8                                        *
 !           averaged antisymmetric two-body density matrix         *
 ! FI      : array of real*8                                        *
-!           inactive Fock matrix                                   *
+!           inactive Fock matrix: in input in AO basis,            *
+!           in output in MO basis                                  *
 ! FA      : array of real*8                                        *
 !           active Fock matrix                                     *
 ! D1A     : array of real*8                                        *
@@ -55,7 +56,6 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !   M.P. Fuelscher, University of Lund, Sweden, 1996               *
 !                                                                  *
 !*******************************************************************
-
 use Index_Functions, only: nTri_Elem
 use fciqmc, only: DoNECI
 use Fock_util_global, only: ALGO, DoCholesky
@@ -75,9 +75,10 @@ use raswfn, only: wfn_mocoef, wfn_occnum
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
-
+use EnergyExp, only: Calculate_Exp_Hamil, RDMs_Energy, E_AA
+use wadr, only: PUVX_CO
 implicit none
-real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), FI_ST(*)
 real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
 real(kind=wp), intent(out) :: THMAX
 integer(kind=iwp), intent(in) :: IFINAL
@@ -88,8 +89,8 @@ character(len=80) :: VecTyp
 logical(kind=iwp) :: TraOnly
 integer(kind=iwp), save :: nCall
 real(kind=wp), allocatable :: CC(:), CMON(:), CMOX(:), CSX(:), DA(:), EDum(:), ENER_X(:), Fck(:), FTR(:), HH(:), OVL(:), P2Raw(:), &
-                              P2reo(:), PUVX(:), QMat(:), QQ(:), SC(:), SCR(:), Sigma(:), SQ(:), STRP(:), SXDD(:), SXDF(:), &
-                              SXHD(:), V1(:), V2(:), Vec(:), VL(:), VT(:), WO(:), X2(:), XMAT(:), XQN(:)
+                              P2reo(:), QMat(:), QQ(:), SC(:), SCR(:), Sigma(:), SQ(:), SXDD(:), SXDF(:), &
+                              SXHD(:), V1(:), V2(:), Vec(:), VL(:), VT(:), WO(:), X2(:), XMAT(:), XQN(:), PUVX(:), STRP(:)
 real(kind=wp), allocatable, target :: SMAT(:)
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), external :: DDot_
@@ -117,7 +118,6 @@ real(kind=wp), external :: DDot_
 
 ! Local print level (if any)
 IPRLEV = IPRLOC(4)
-!write(u6,*) 'Entering SXCTL!'
 if (IPRLEV >= DEBUG) write(u6,*) ' Entering SXCTL'
 
 ! --- Check for Cholesky ---------------
@@ -152,6 +152,13 @@ if (IPRLEV >= DEBUG) then
   write(u6,*) 'PUVX integrals in SXCTL'
   call wrtmat(PUVX,1,nFInt,1,nFInt)
 end if
+do i = 1, nTot1
+  FI_ST(i) = FI(i)
+end do
+if (.not. allocated(PUVX_CO)) then
+    call mma_allocate(PUVX_CO,nFint,Label='PUVX_CO')
+endif
+PUVX_CO(1:nFint)=PUVX(1:nFint)
 !********************************************************************************
 ! update and transform the Fock matrices FI and FA in MO basis ----> Fmat routine
 !********************************************************************************
@@ -165,6 +172,7 @@ else if (ALGO == 2) then
   call Fold(nSym,nBas,D1A,DA) !get the packed DA
   VIA = dDot_(nTot1,FI,1,DA,1)
   ECAS = EMY+VIA
+
   if (IPRLEV >= DEBUG) then
     write(u6,'(A,ES20.10)') ' Total core energy:            ',EMY
     write(u6,'(A,ES20.10)') ' inactive-active interaction:  ',VIA
@@ -186,6 +194,7 @@ else
   call abend()
 
 end if
+
 !***********************************************************************
 ! reorder the two-body density matrix P
 !***********************************************************************
@@ -236,6 +245,7 @@ call mma_allocate(BM,NSXS,Label='BM')
 call mma_allocate(QMat,NQ,Label='QMat') ! q-matrix(1symmblock)
 call FOCK(FCK,BM,FI,FA,D,STRP,QMat,PUVX,IFINAL,CMO)
 ! Now FA = FI + FA. Original FA has been overwritten in FOCK routine.
+
 if (IPRLEV >= DEBUG) then
   write(u6,*)
   write(u6,*) 'FI+FA in MO-basis in sxctl (overwritten on FA)'
@@ -248,6 +258,7 @@ if (IPRLEV >= DEBUG) then
     iOff = iOff+nTri_Elem(iOrb)
   end do
 end if
+
 call mma_deallocate(FCK)
 call mma_deallocate(QMat)
 call mma_deallocate(STRP,safe='*')

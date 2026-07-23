@@ -23,8 +23,10 @@ private
 
 integer(kind=iwp) :: NLX, nPWXY
 real(kind=wp), allocatable :: BM(:), CMO(:), D1A(:), D1I(:), DIA(:), DIAF(:), DMAT(:), DSPN(:), F1(:), F2(:), FA(:), FI(:), &
-                              FMO(:), FockOcc(:), OccN(:), PA(:), PMAT(:), SXG(:), SXH(:), SXN(:), TUVX(:)
+                              FMO(:), FockOcc(:), OccN(:), PA(:), PMAT(:), SXG(:), SXH(:), SXN(:), TUVX(:), FI_ST(:), &
+                              PUVX_CO(:)
 
-public :: BM, CMO, D1A, D1I, DIA, DIAF, DMAT, DSPN, F1, F2, FA, FI, FMO, FockOcc, NLX, nPWXY, OccN, PA, PMAT, SXG, SXH, SXN, TUVX
-
+public :: BM, CMO, D1A, D1I, DIA, DIAF, DMAT, DSPN, F1, F2, FA, FI, FMO, &
+          FockOcc, NLX, nPWXY, OccN, PA, PMAT, SXG, SXH, SXN, TUVX, &
+          FI_ST, PUVX_CO
 end module wadr

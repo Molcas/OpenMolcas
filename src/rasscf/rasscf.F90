@@ -68,7 +68,7 @@ use OFembed, only: Do_OFemb, FMaux
 use UnixInfo, only: ProgName
 use rctfld_module, only: lRF
 use Lucia_Interface, only: Lucia_Util
-use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA, PMAT, TUVX
+use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA, PMAT, TUVX, FI_ST, PUVX_CO
 use gugx, only: CIS, EXS, SGS
 use gas_data, only: iDOGAS
 use input_ras, only: Key, LuInput
@@ -78,7 +78,7 @@ use rasscf_global, only: CBLBM, CMAX, Conv, DE, DOBLOCKDMRG, DoDMRG, DoFaro, DoF
                          iAdr15, iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
                          iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, &
                          NACPR2, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, &
-                         ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
+                         ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight, VIA, ISTORP
 use SplitCas_Data, only: DoSPlitCas, IterSplit, lRootSplit
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
@@ -109,7 +109,7 @@ use general_data, only: NACTEL, STSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
-
+use EnergyExp, only: Calculate_Exp_Hamil
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
 integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
@@ -142,6 +142,7 @@ logical(kind=iwp), external :: PCM_On
 #endif
 integer(kind=iwp), external :: IsFreeUnit, isStructure
 real(kind=wp), external :: Get_ExFac
+real(kind=wp), external :: DDot_
 #include "warnings.h"
 
 ! Set status line for monitor:
@@ -287,7 +288,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 # endif
 
   ! Allocate various matrices
-
+  call mma_allocate(FI_ST,NTOT1,Label='FI_ST')
   call mma_allocate(FI,NTOT1,Label='FI')
   call mma_allocate(FA,NTOT1,Label='FA')
   call mma_allocate(D1I,NTOT2,Label='D1I')
@@ -977,7 +978,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
-        write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+        if (.not. Calculate_Exp_Hamil)   write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
 
         call CI_solver%run(actual_iter=actual_iter, &
                            ifinal=ifinal, &
@@ -1143,7 +1144,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
       call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
     end if
-    call SXCTL(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
+    call SXCTL(CMO,OCCN,DMAT,PMAT,PA,FI,FI_ST,FA,D1A,THMAX,IFINAL)
 
     if (IPRLEV >= DEBUG) then
       write(u6,*)
@@ -1348,15 +1349,27 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
           if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
 #         endif
           if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
-            write(u6,'(6X,A)') repeat('=',120)
-            call WarningMessage(2,'Rasscf and CI energies differ.')
-            write(u6,'(6X,A,I11)') 'iteration           ',ITER
-            write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-            write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
-            write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-            write(u6,*) 'Severe convergence problems. Maybe the active'
-            write(u6,*) '   space is unsuitable for this system?'
-            write(u6,'(6X,A)') repeat('=',120)
+            if (Calculate_Exp_Hamil) then
+              if (ITER > 1) then
+                write(u6,'(6X,A)') repeat('=',120)
+                call WarningMessage(2,'Rasscf and CI energies differ.')
+                write(u6,'(6X,A,I11)') 'iteration           ',ITER
+                write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
+                write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
+                write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+                write(u6,*) 'Severe convergence problems. Maybe the active'
+                write(u6,*) '   space is unsuitable for this system?'
+                write(u6,'(6X,A)') repeat('=',120)
+              end if
+            else
+              write(u6,'(6X,A)') repeat('=',120)
+              write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
+              write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
+              write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+              write(u6,*) 'Severe convergence problems. Maybe the active'
+              write(u6,*) '   space is unsuitable for this system?'
+              write(u6,'(6X,A)') repeat('=',120)
+            end if
             if ((DIFFE > 1.0e-4_wp) .and. (NROOTS == 1) .and. (.not. l_casdft)) then
               write(u6,*)
               write(u6,'(6X,A)') 'The program has to stop !!!'
@@ -1723,6 +1736,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     if (ITERM /= 99) then
       if (.not. DoSplitCAS) then
         call OUTCTL(CMO,OCCN,SMAT,lOPTO)
+        write(u6,*) 'OUTCL'
       else
         call OUTCTLSplit(CMO,OCCN,SMAT,lOPTO)
       end if
@@ -1752,6 +1766,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   if (DoCholesky .and. (ALGO == 2)) call mma_deallocate(Qmat)
 
   ! Release  some memory allocations
+  call mma_deallocate(PUVX_CO)
+  call mma_deallocate(FI_ST)
   call mma_deallocate(DIAF)
   call mma_deallocate(FockOcc)
   call mma_deallocate(FI)

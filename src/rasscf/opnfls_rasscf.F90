@@ -28,7 +28,7 @@ subroutine OpnFls_RASSCF(DSCF,DoCholesky)
 !                                                                      *
 !***********************************************************************
 
-use general_data, only: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE
+use general_data, only: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE, ITERROOTS
 use Definitions, only: iwp, u6
 
 implicit none
@@ -100,6 +100,8 @@ call DaName(LuQune,'TEMP02')
 !
 IterFile = IsFreeUnit(10)
 call molcas_open(IterFile,'CIITER')
+ITERROOTS = IsFreeUnit(14)
+call molcas_open(ITERROOTS,'ITERROOTSEN')
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*

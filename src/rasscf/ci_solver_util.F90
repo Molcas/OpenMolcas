@@ -18,8 +18,8 @@ module CI_solver_util
 
 use Para_Info, only: MyRank
 use linalg_mod, only: verify_
-use rasscf_global, only: nAc, nAcPar, nAcpr2, nroots
-use general_data, only: JobIPH
+use rasscf_global, only: nAc, nAcPar, nAcpr2, nroots, iter
+use general_data, only: JobIPH, ITERROOTS
 #ifdef _MOLCAS_MPP_
 use mpi
 use Para_Info, only: Is_Real_Par
@@ -27,6 +27,7 @@ use Definitions, only: MPIInt
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
+use EnergyExp, only: Calculate_Exp_Hamil
 
 implicit none
 private
@@ -43,7 +44,7 @@ integer(kind=MPIInt), parameter :: ROOT = 0_MPIInt
 interface
   function isfreeunit(iseed)
     import :: iwp
-    integer(kind=iwp) :: isfreeunit
+    integer(kind=iwp) :: isfreeunit, i
     integer(kind=iwp), intent(in) :: iseed
   end function
 end interface
@@ -58,7 +59,6 @@ subroutine wait_and_read(filename,energy)
   real(kind=wp), intent(out) :: energy(nroots)
   logical(kind=iwp) :: newcycle_found
   integer(kind=iwp) :: i, LuNewC
-
   newcycle_found = .false.
   do while (.not. newcycle_found)
     call sleepf(1)
@@ -68,12 +68,27 @@ subroutine wait_and_read(filename,energy)
 #   endif
   end do
   if (myrank == 0) then
-    write(u6,*) 'NEWCYCLE file found. Proceeding with SuperCI'
     LuNewC = isFreeUnit(12)
     call molcas_open(LuNewC,'NEWCYCLE')
     read(LuNewC,*) (energy(i),i=1,nroots)
     close(LuNewC,status='delete')
-    write(u6,*) 'I read the following energies:',energy
+    if (Calculate_Exp_Hamil) then
+      if (iter == 1) then
+        write(ITERROOTS,'(A8,8X)',advance='no') 'Iter'
+        do i = 1, size(energy)
+          write(ITERROOTS,'(8X,A,I0,13X)',advance='no') 'Root', i
+        end do
+        write(ITERROOTS,*)
+      end if
+        write(ITERROOTS,'(I5)',advance='no') iter
+        do i = 1, size(energy)
+          write(ITERROOTS,'(5X,F22.8)',advance='no') energy(i)
+        end do
+        write(ITERROOTS,*)
+    else
+      write(u6,*) 'NEWCYCLE file found. Proceeding with SuperCI'
+      write(u6,*) 'I read the following energies:',energy
+    end if
   end if
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) call MPI_Bcast(energy,1_MPIInt,MPI_REAL8,ROOT,MPI_COMM_WORLD,error)
@@ -210,7 +225,7 @@ subroutine CleanMat(MAT)
     do i=1,nac
       trace = trace+MAT_copy(nTri_Elem(I))
     end do
-    write(u6,*) 'trace after removing negative eigenvalues =',trace
+    if (.not. Calculate_Exp_Hamil)  write(u6,*) 'trace after removing negative eigenvalues =',trace
     ! Combine pieced to form the output MAT
     ! blas routine for square*triangular operation
     call mma_allocate(Tmp,nac**2)

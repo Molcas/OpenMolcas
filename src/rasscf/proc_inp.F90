@@ -82,7 +82,7 @@ use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr,
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, auToeV
 use Definitions, only: wp, iwp, u6
-
+use EnergyExp, only: Calculate_Exp_Hamil
 implicit none
 logical(kind=iwp), intent(in) :: DSCF
 logical(kind=iwp), intent(out) :: lOPTO
@@ -2438,6 +2438,9 @@ else
       return
     end if
   end if
+  if (Key('ENEX')) then
+    Calculate_Exp_Hamil = .true.
+  endif
   if (Key('PERI')) write_orb_per_iter = .true.
   !---  Process NECI commands
   if (Key('NECI')) then
