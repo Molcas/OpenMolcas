@@ -70,7 +70,6 @@ use rctfld_module, only: lRF
 use Lucia_Interface, only: Lucia_Util
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA,&
  PMAT, TUVX, FI_ST, PUVX_CO
-use gugx, only: CIS, EXS, SGS
 use sguga, only: CIS, EXS, SGS, SG_Free
 use gas_data, only: iDOGAS
 use input_ras, only: Key, LuInput
@@ -1269,104 +1268,77 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
     DIFFE = abs((ECAS-EAV)/ECAS)
     if (l_casdft) then
-      write(u6,'(6X,A)') repeat('=',80)
-      write(u6,'(10X,A)') 'This is a POST-SCF correction using a modified  Hamiltonian.'
-      write(u6,'(10X,A)') 'The RASSCF energy has been corrected and it will differ from'
-      write(u6,'(10X,A)') 'the preceding CI energy.'
-      write(u6,'(6X,A)') repeat('=',80)
+        write(u6,'(6X,A)') repeat('=',80)
+        write(u6,'(10X,A)') 'This is a POST-SCF correction using a modified  Hamiltonian.'
+        write(u6,'(10X,A)') 'The RASSCF energy has been corrected and it will differ from'
+        write(u6,'(10X,A)') 'the preceding CI energy.'
+        write(u6,'(6X,A)') repeat('=',80)
     else if (doDMRG) then
 
-#     ifdef _DMRG_DEBUGPRINT_
-      write(u6,*) 'DMRG-SCF energy    ',ECAS
-      write(u6,*) 'DMRG sweeped energy',EAV
-#     endif
+#   ifdef _DMRG_DEBUGPRINT_
+    write(u6,*) 'DMRG-SCF energy    ',ECAS
+    write(u6,*) 'DMRG sweeped energy',EAV
+#   endif
 
-          if (.not. Key('CION')) then
+        if (.not. Key('CION')) then
             if ((DIFFE > 1.0e-6_wp) .and. (NROOTS == 1)) then
-              write(u6,'(6X,A)') repeat('=',120)
-              call WarningMessage(2,'DMRGSCF and DMRG energies differ.')
-              write(u6,'(6X,A,I11)') 'iteration           ',ITER
-              write(u6,'(6X,A,F22.10)') 'DMRGSCF energy      ',ECAS
-              write(u6,'(6X,A,F22.10)') 'DMRG energy         ',EAV
-              write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-              write(u6,*) 'About this difference:'
-              write(u6,*) '1) If possible, consider a larger M value'
-              write(u6,*) '2) Severe convergence problems. Maybe active'
-              write(u6,*) '   space is unsuitable for this system?'
-              write(u6,'(6X,A)') repeat('=',120)
-              if ((DIFFE > 5.0e-4_wp) .and. (NROOTS == 1)) then
-                write(u6,*)
-                write(u6,*) 'Warning : '
-                write(u6,*) ' Relative difference is near unacceptable'
-                write(u6,*) ' If possible, consider a larger M value'
-                write(u6,*)
-              end if
-            end if
-          end if
-        else
-          DIFFETol = 1.0e-10_wp
-#         ifdef _ENABLE_DICE_SHCI_
-          if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
-#         endif
-          if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
-            if (Calculate_Exp_Hamil) then
-              if (ITER > 1) then
                 write(u6,'(6X,A)') repeat('=',120)
-                call WarningMessage(2,'Rasscf and CI energies differ.')
+                call WarningMessage(2,'DMRGSCF and DMRG energies differ.')
                 write(u6,'(6X,A,I11)') 'iteration           ',ITER
+                write(u6,'(6X,A,F22.10)') 'DMRGSCF energy      ',ECAS
+                write(u6,'(6X,A,F22.10)') 'DMRG energy         ',EAV
+                write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+                write(u6,*) 'About this difference:'
+                write(u6,*) '1) If possible, consider a larger M value'
+                write(u6,*) '2) Severe convergence problems. Maybe active'
+                write(u6,*) '   space is unsuitable for this system?'
+                write(u6,'(6X,A)') repeat('=',120)
+                if ((DIFFE > 5.0e-4_wp) .and. (NROOTS == 1)) then
+                    write(u6,*)
+                    write(u6,*) 'Warning : '
+                    write(u6,*) ' Relative difference is near unacceptable'
+                    write(u6,*) ' If possible, consider a larger M value'
+                    write(u6,*)
+                end if
+            end if
+        end if
+    else
+        DIFFETol = 1.0e-10_wp
+#       ifdef _ENABLE_DICE_SHCI_
+        if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
+#       endif
+        if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
+            if (Calculate_Exp_Hamil) then
+                if (ITER > 1) then
+                    write(u6,'(6X,A)') repeat('=',120)
+                    call WarningMessage(2,'Rasscf and CI energies differ.')
+                    write(u6,'(6X,A,I11)') 'iteration           ',ITER
+                    write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
+                    write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
+                    write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+                    write(u6,*) 'Severe convergence problems. Maybe the active'
+                    write(u6,*) '   space is unsuitable for this system?'
+                    write(u6,'(6X,A)') repeat('=',120)
+                end if
+            else
+                write(u6,'(6X,A)') repeat('=',120)
                 write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
                 write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
                 write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
                 write(u6,*) 'Severe convergence problems. Maybe the active'
                 write(u6,*) '   space is unsuitable for this system?'
                 write(u6,'(6X,A)') repeat('=',120)
-              end if
-            else
-              write(u6,'(6X,A)') repeat('=',120)
-              write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-              write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
-              write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-              write(u6,*) 'Severe convergence problems. Maybe the active'
-              write(u6,*) '   space is unsuitable for this system?'
-              write(u6,'(6X,A)') repeat('=',120)
             end if
             if ((DIFFE > 1.0e-4_wp) .and. (NROOTS == 1) .and. (.not. l_casdft)) then
-              write(u6,*)
-              write(u6,'(6X,A)') 'The program has to stop !!!'
-              write(u6,*)
-              write(u6,'(6X,A)') repeat('=',120)
-              write(u6,*)
-              ITERM = 99
-              exit outer
+                write(u6,*)
+                write(u6,'(6X,A)') 'The program has to stop !!!'
+                write(u6,*)
+                write(u6,'(6X,A)') repeat('=',120)
+                write(u6,*)
+                ITERM = 99
+                exit outer
             end if
-          end if
         end if
-      end if
-    else
-      DIFFETol = 1.0e-10_wp
-#     ifdef _ENABLE_DICE_SHCI_
-      if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
-#     endif
-      if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
-        write(u6,'(6X,A)') repeat('=',120)
-        call WarningMessage(2,'Rasscf and CI energies differ.')
-        write(u6,'(6X,A,I11)') 'iteration           ',ITER
-        write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-        write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
-        write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-        write(u6,*) 'Severe convergence problems. Maybe the active'
-        write(u6,*) '   space is unsuitable for this system?'
-        write(u6,'(6X,A)') repeat('=',120)
-        if ((DIFFE > 1.0e-4_wp) .and. (NROOTS == 1) .and. (.not. l_casdft)) then
-          write(u6,*)
-          write(u6,'(6X,A)') 'The program has to stop !!!'
-          write(u6,*)
-          write(u6,'(6X,A)') repeat('=',120)
-          write(u6,*)
-          ITERM = 99
-          exit outer
-        end if
-      end if
     end if
 
     if (write_orb_per_iter .and. king()) then
