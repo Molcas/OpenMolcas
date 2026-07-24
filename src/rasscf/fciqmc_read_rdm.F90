@@ -41,7 +41,6 @@ use wadr, only: CMO, FI_ST, PUVX_CO
 implicit none
 private
 
-<<<<<<< HEAD
 #include "intent.fh"
 
 logical(kind=iwp) :: MCM7 = .false., WRMA = .false., found = .false.
