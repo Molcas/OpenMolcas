@@ -94,7 +94,6 @@ set (sources
      orthonormalization.F90
      ortho_rasscf.F90
      outctl.F90
-     outctlsplit.F90
      ovlp.F90
      primo_rasscf.F90
      printcmsiter.F90
@@ -119,6 +118,7 @@ set (sources
      scan_inp.F90
      setpos.F90
      setprlev.F90
+     sg_setup_rasscf.F90
      sgfcin.F90
      sigvec.F90
      socc_dmrg_rdinp.F90
