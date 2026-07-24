@@ -43,7 +43,7 @@ private
 
 #include "intent.fh"
 
-logical(kind=iwp) :: MCM7 = .false., WRMA = .false., found = .false.
+logical(kind=iwp) :: MCM7 = .false., WRMA = .false.
 
 public :: cleanup, dump_fciqmc_mats, MCM7, read_neci_RDM, WRMA, read_single_neci_GUGA_RDM
 
