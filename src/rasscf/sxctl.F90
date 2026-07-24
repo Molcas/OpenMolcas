@@ -75,7 +75,6 @@ use raswfn, only: wfn_mocoef, wfn_occnum
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil, RDMs_Energy, E_AA
 use wadr, only: PUVX_CO
 implicit none
 real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), FI_ST(*)

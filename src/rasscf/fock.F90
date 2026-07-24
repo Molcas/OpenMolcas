@@ -36,7 +36,7 @@ subroutine FOCK(F,BM,FI,FP,D,P,Q,FINT,IFINAL,CMO)
 !
 !      ********** IBM-3090 MOLCAS Release: 90 02 22 **********
 
-use EnergyExp, only: Calculate_Exp_Hamil, RDMs_Energy, E_AA
+use EnergyExp, only: E_AA
 use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: ALGO, DoCholesky
 use rasscf_global, only: CBLB, CBLBM, E2act, ECAS, HalfQ1, IBLB, IBLBM, ISTORD, ISTORP, iSymBB, ixSym, iZROT, JBLB, JBLBM, KSDFT, &
