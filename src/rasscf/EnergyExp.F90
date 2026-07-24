@@ -30,7 +30,7 @@ public :: Calculate_Exp_Hamil, RDMs_Energy, E_AA, Calculate_State_Energy
 
 contains
 
-subroutine RDMs_Energy(FINT,P,CMO,FI_ST,D1A)
+subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
 
 !*******************************************************************
 !   FINT  : input.  Active two-electron integrals in MO basis.     *
