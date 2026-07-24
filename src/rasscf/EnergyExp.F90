@@ -90,13 +90,8 @@ subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
     call mma_deallocate(DA)
 end subroutine RDMs_Energy
 
-
-
-
-
-subroutine Calculate_State_Energy(iroot,CMO,PUVX_CO,FI_ST,DMAT,DSPN,PSMAT,PAMAT)
-    integer(kind=iwp), intent(in) :: iroot
-    real(kind=wp), intent(in) :: CMO(*), PUVX_CO(*), FI_ST(*),DMAT(*),DSPN(*),PSMAT(*),PAMAT(*)
+subroutine Calculate_State_Energy(CMO,PUVX_CO,FI_ST,DMAT,DSPN,PSMAT,PAMAT)
+    real(kind=wp), intent(in) :: CMO(*), PUVX_CO(*), FI_ST(*),DMAT(*),PSMAT(*)
     real(kind=wp), allocatable :: D1A(:), STRP(:)
     call mma_allocate(D1A,NTOT2,Label='D1A')
     call Get_D1A_RASSCF(CMO,DMAT,D1A)
@@ -120,7 +115,6 @@ subroutine Calculate_State_Energy(iroot,CMO,PUVX_CO,FI_ST,DMAT,DSPN,PSMAT,PAMAT)
 
     call mma_deallocate(D1A)
     call mma_deallocate(STRP)
-
 
 end subroutine Calculate_State_Energy
 

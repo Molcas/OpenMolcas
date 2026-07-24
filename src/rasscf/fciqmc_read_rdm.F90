@@ -24,13 +24,8 @@ use RASWFn, only: wfn_dens, wfn_spindens
 #endif
 use fortran_strings, only: str
 use para_info, only: myRank
-<<<<<<< HEAD
-use rasscf_global, only: iAdr15, NAc, NRoots, ITER
-use general_data, only: ispin, nActEl
-=======
-use rasscf_global, only: iAdr15, NAc, NRoots, NACPAR, NACPR2
+use rasscf_global, only: iAdr15, NAc, NRoots, ITER, NACPAR, NACPR2
 use general_data, only: ispin, nActEl, NASH, NSYM
->>>>>>> bcab7fd47e7f153ad8bad3396aea583ff6f7b2d2
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG
 use Index_Functions, only: iTri, nTri_Elem
@@ -50,9 +45,6 @@ private
 #include "intent.fh"
 
 logical(kind=iwp) :: MCM7 = .false., WRMA = .false., found = .false.
-=======
-logical(kind=iwp) :: MCM7 = .false., WRMA = .false.
->>>>>>> bcab7fd47e7f153ad8bad3396aea583ff6f7b2d2
 
 public :: cleanup, dump_fciqmc_mats, MCM7, read_neci_RDM, WRMA, read_single_neci_GUGA_RDM
 
@@ -126,7 +118,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
         PSMAT = PSMAT+weight(j)*temp_PSMAT
         PAMAT = PAMAT+weight(j)*temp_PAMAT
         if ((Calculate_Exp_Hamil) .and. (ITER > 1)) then
-          call Calculate_State_Energy(iroot(j),CMO,PUVX_CO,FI_ST,temp_DMAT,temp_DSPN,temp_PSMAT,temp_PAMAT)
+          call Calculate_State_Energy(CMO,PUVX_CO,FI_ST,temp_DMAT,temp_PSMAT)
           temp_E_state(iroot(j)) = E_AA
         end if
 
