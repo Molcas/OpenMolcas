@@ -35,8 +35,8 @@ use linalg_mod, only: abort_, verify_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil, RDMs_Energy, E_AA, Calculate_State_Energy
-use wadr, only: CMO, FI_ST, PUVX_CO
+use EnergyExp, only: Calculate_Exp_Hamil, E_AA, Calculate_State_Energy
+use wadr, only: CMO, FI
 
 implicit none
 private
@@ -117,7 +117,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
         PSMAT = PSMAT+weight(j)*temp_PSMAT
         PAMAT = PAMAT+weight(j)*temp_PAMAT
         if ((Calculate_Exp_Hamil) .and. (ITER > 1)) then
-          call Calculate_State_Energy(CMO,PUVX_CO,FI_ST,temp_DMAT,temp_PSMAT)
+          call Calculate_State_Energy(CMO,FI,temp_DMAT,temp_PSMAT)
           temp_E_state(iroot(j)) = E_AA
         end if
 

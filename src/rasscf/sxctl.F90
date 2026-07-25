@@ -13,7 +13,7 @@
 !               1991,1993,1996, Markus P. Fuelscher                    *
 !***********************************************************************
 
-subroutine SXCtl(CMO,OCC,D,P,PA,FI,FI_ST,FA,D1A,THMAX,IFINAL)
+subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !*******************************************************************
 !                                                                  *
 ! super-CI control section                                         *
@@ -75,10 +75,8 @@ use raswfn, only: wfn_mocoef, wfn_occnum
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil, RDMs_Energy, E_AA
-use wadr, only: PUVX_CO
 implicit none
-real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), FI_ST(*)
+real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
 real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
 real(kind=wp), intent(out) :: THMAX
 integer(kind=iwp), intent(in) :: IFINAL
@@ -152,13 +150,6 @@ if (IPRLEV >= DEBUG) then
   write(u6,*) 'PUVX integrals in SXCTL'
   call wrtmat(PUVX,1,nFInt,1,nFInt)
 end if
-do i = 1, nTot1
-  FI_ST(i) = FI(i)
-end do
-if (.not. allocated(PUVX_CO)) then
-    call mma_allocate(PUVX_CO,nFint,Label='PUVX_CO')
-endif
-PUVX_CO(1:nFint)=PUVX(1:nFint)
 !********************************************************************************
 ! update and transform the Fock matrices FI and FA in MO basis ----> Fmat routine
 !********************************************************************************

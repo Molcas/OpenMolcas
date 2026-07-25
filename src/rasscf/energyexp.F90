@@ -14,13 +14,12 @@
 module EnergyExp
 
 
-use rasscf_global, only: EMY, ISTORP, ISTORD, nAcPar, nAcpr2, l_casdft
-use general_data, only: NASH, NBAS, NFRO, NISH, NORB, NSSH, NSYM, NTOT1, NTOT2
+use rasscf_global, only: EMY, ISTORP, ISTORD, nAcPar, nAcpr2, l_casdft, nFint
+use general_data, only: NASH, NBAS, NFRO, NISH, NORB, NSSH, NSYM, NTOT1, NTOT2, LUINTM
 use Definitions, only: wp, iwp, u6
 use Constants, only: Zero, One, Half
 use Fock_util_global, only: ALGO, DoCholesky
 use stdalloc, only: mma_allocate, mma_deallocate
-
 #include "intent.fh"
 
 implicit none
@@ -92,11 +91,23 @@ subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
     call mma_deallocate(DA)
 end subroutine RDMs_Energy
 
-subroutine Calculate_State_Energy(CMO,PUVX_CO,FI_ST,DMAT,PSMAT)
-    real(kind=wp), intent(in) :: CMO(*), PUVX_CO(*), FI_ST(*),DMAT(*),PSMAT(*)
-    real(kind=wp), allocatable :: D1A(:), STRP(:)
+subroutine Calculate_State_Energy(CMO,FI_ST,DMAT,PSMAT)
+    real(kind=wp), intent(in) :: CMO(*), FI_ST(*),DMAT(*),PSMAT(*)
+    real(kind=wp), allocatable :: D1A(:), STRP(:), PUVX_CO(:)
+    integer(kind=iwp) :: DiskPointer
     call mma_allocate(D1A,NTOT2,Label='D1A')
     call Get_D1A_RASSCF(CMO,DMAT,D1A)
+
+
+    if ((.not. DoCholesky) .or. (ALGO == 1)) then
+      if (nFint > 0) then
+        DiskPointer = 0
+        call mma_allocate(PUVX_CO,nFint,Label='PUVX_CO')
+        call DDaFile(LUINTM,2,PUVX_CO,nFint,DiskPointer)
+      else
+        call mma_allocate(PUVX_CO,1,Label='PUVX_CO')
+      end if
+    end if
 
     if (.not. l_casdft) then
       if (ISTORP(NSYM+1) > 0) then
@@ -117,6 +128,7 @@ subroutine Calculate_State_Energy(CMO,PUVX_CO,FI_ST,DMAT,PSMAT)
 
     call mma_deallocate(D1A)
     call mma_deallocate(STRP)
+    call mma_deallocate(PUVX_CO)
 
 end subroutine Calculate_State_Energy
 

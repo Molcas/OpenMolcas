@@ -69,7 +69,7 @@ use UnixInfo, only: ProgName
 use rctfld_module, only: lRF
 use Lucia_Interface, only: Lucia_Util
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA,&
- PMAT, TUVX, FI_ST, PUVX_CO
+ PMAT, TUVX
 use sguga, only: CIS, EXS, SGS, SG_Free
 use gas_data, only: iDOGAS
 use input_ras, only: Key, LuInput
@@ -287,7 +287,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 # endif
 
   ! Allocate various matrices
-  call mma_allocate(FI_ST,NTOT1,Label='FI_ST')
   call mma_allocate(FI,NTOT1,Label='FI')
   call mma_allocate(FA,NTOT1,Label='FA')
   call mma_allocate(D1I,NTOT2,Label='D1I')
@@ -1125,7 +1124,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
       call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
     end if
-    call SXCTL(CMO,OCCN,DMAT,PMAT,PA,FI,FI_ST,FA,D1A,THMAX,IFINAL)
+    call SXCTL(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
 
     if (IPRLEV >= DEBUG) then
       write(u6,*)
@@ -1701,8 +1700,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   if (DoCholesky .and. (ALGO == 2)) call mma_deallocate(Qmat)
 
   ! Release  some memory allocations
-  call mma_deallocate(PUVX_CO)
-  call mma_deallocate(FI_ST)
   call mma_deallocate(DIAF)
   call mma_deallocate(FockOcc)
   call mma_deallocate(FI)
