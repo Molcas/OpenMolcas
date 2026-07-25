@@ -43,7 +43,7 @@ integer(kind=MPIInt), parameter :: ROOT = 0_MPIInt
 interface
   function isfreeunit(iseed)
     import :: iwp
-    integer(kind=iwp) :: isfreeunit, i
+    integer(kind=iwp) :: isfreeunit
     integer(kind=iwp), intent(in) :: iseed
   end function
 end interface

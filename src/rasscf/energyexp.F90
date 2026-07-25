@@ -14,8 +14,8 @@
 module EnergyExp
 
 
-use rasscf_global, only: EMY, ISTORP, ISTORD, nAcPar, nAcpr2, l_casdft, nFint
-use general_data, only: NASH, NBAS, NFRO, NISH, NORB, NSSH, NSYM, NTOT1, NTOT2, LUINTM
+use rasscf_global, only: EMY, ISTORP, ISTORD, l_casdft, nFint
+use general_data, only: NASH, NBAS, NFRO, NISH, NORB, NSYM, NTOT1, NTOT2, LUINTM
 use Definitions, only: wp, iwp, u6
 use Constants, only: Zero, One, Half
 use Fock_util_global, only: ALGO, DoCholesky

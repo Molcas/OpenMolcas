@@ -141,7 +141,6 @@ logical(kind=iwp), external :: PCM_On
 #endif
 integer(kind=iwp), external :: IsFreeUnit, isStructure
 real(kind=wp), external :: Get_ExFac
-real(kind=wp), external :: DDot_
 #include "warnings.h"
 
 ! Set status line for monitor:
