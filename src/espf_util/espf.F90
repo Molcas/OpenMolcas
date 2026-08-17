@@ -205,7 +205,7 @@ call mma_deallocate(DGrid%A,safe='*')
 call mma_deallocate(GradCl%A,safe='*')
 
 ! The gradient is NOT translational and rotational invariant for a generic external potential
-! The gradient is NOT rotational invariant only for a constant electric field
+! The gradient is NOT rotational invariant for a constant electric field
 
 if ((.not. Forces) .and. (nAtMM > 0)) then
   VarR = .true.

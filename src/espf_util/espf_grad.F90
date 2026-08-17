@@ -25,21 +25,24 @@ integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom)
 real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), B(nGrdPt), DB(nGrdPt,3,nAtQM), GradCl(3,natom)
 logical(kind=iwp), intent(in) :: DoTinker, DoGromacs
 integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iCur, iNumb, iPL, iPnt, iQM, iStep, ITkQMMM, iXYZ, jAtom, jPnt, jXYZ, nAtMM, ncmp, &
-                     nData, nGrad
+                     nData, nDiff, nGrad
 real(kind=wp) :: FX(4), opnuc(1)
-logical(kind=iwp) :: Exists, isNAC_tmp, lMMGrd, lMMHess
+logical(kind=iwp) :: DoRys, Exists, isNAC_tmp, lMMGrd, lMMHess
 character(len=180) :: Line
 real(kind=wp), allocatable :: D2(:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), Temp(:), XC(:)
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit, LHR
 character(len=180), external :: Get_Ln
 
 iPL = iPL_espf()
+DoRys = .true.
+nDiff = 3
+call IniSew(DoRys,nDiff)
 
 call mma_allocate(Grad,3,nAtom,Label='Grad')
 nGrad = 3*nAtom
 call Get_dArray_chk('GRAD',Grad,nGrad)
 lMMHess = .false.
-if (iPL >= 3) call PrGrad(' Molecular gradients, entering ESPF',Grad,lDisp(0))
+if (iPL >= 2) call PrGrad(' Molecular gradients, entering ESPF',Grad,lDisp(0))
 
 ! Recover MM gradient and hessian, if any, in QMMM file
 
@@ -135,7 +138,7 @@ end if
 
 if (((Exists .and. DoTinker) .or. DoGromacs) .and. (.not. isNAC)) then
   call Put_iScalar('No of Internal coordinates',3*natom)
-  if (iPL >= 3) call PrGrad(' Molecular gradients, after MM',Grad,lDisp(0))
+  if (iPL >= 2) call PrGrad(' Molecular gradients, after MM',Grad,lDisp(0))
 end if
 
 ! External field acting on nuclear charges
@@ -149,7 +152,7 @@ else
     Grad(:,iAt) = Grad(:,iAt)+XC(iAt)*Ext(2:4,iAt)
   end do
   call mma_deallocate(XC)
-  if (iPL >= 3) call PrGrad(' Molecular grad, after nuc ESPF',Grad,lDisp(0))
+  if (iPL >= 2) call PrGrad(' Molecular gradients, after nuclear-external field',Grad,lDisp(0))
 end if
 
 ! Here I need the integral derivatives, weighted by B and contracted
@@ -175,7 +178,7 @@ isNAC_tmp = isNAC
 call Prepare(nGrdPt,Grid,B,GrdI)
 call Drvespf(Grad,Temp,3*natom,GrdI)
 call mma_deallocate(GrdI)
-if (iPL >= 3) call PrGrad(' Molecular gradients, after P*B*dV',Grad,lDisp(0))
+if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF P*B*dV contribution',Grad,lDisp(0))
 call mma_deallocate(Temp)
 
 ! Here I need the integrals contracted with the density matrix and weighted

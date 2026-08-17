@@ -23,15 +23,12 @@ implicit none
 integer(kind=iwp), intent(in) :: nGrdPt
 real(kind=wp), intent(in) :: Grid(3,nGrdPt), B(nGrdPt)
 real(kind=wp), intent(out) :: GrdI(4,nGrdPt)
-integer(kind=iwp) :: iCar, iCnt, iCnttp, iComp, iIrrep, jOper, LuWr, mc, mdc, mDisp, nCnttp_Valence, nDiff, nDisp
-logical(kind=iwp) :: DoRys, TstFnc
+integer(kind=iwp) :: iCar, iCnt, iCnttp, iComp, iIrrep, jOper, LuWr, mc, mdc, mDisp, nCnttp_Valence, nDisp
+logical(kind=iwp) :: TstFnc
 character, parameter :: xyz(0:2) = ['x','y','z']
 integer(kind=iwp), external :: iPrmt
 
 LuWr = u6
-DoRys = .true.
-nDiff = 3
-call IniSew(DoRys,nDiff)
 
 ! Copy the grid coordinates and weights in ONE array
 ! This is the only solution I found to pass info trough oneel_g !

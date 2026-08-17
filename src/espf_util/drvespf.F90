@@ -71,7 +71,7 @@ end do
 
 nPrint(112) = 5
 iPL = iPL_espf()
-if (iPL >= 3) nPrint(112) = 15
+if (iPL >= 4) nPrint(112) = 15
 nOrdOp = 0
 nComp = nTri_Elem1(nOrdOp)
 call mma_allocate(lOper,nComp,Label='lOper')
