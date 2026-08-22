@@ -32,7 +32,7 @@ logical(kind=iwp), intent(in) :: StandAlone
 type(Alloc1DArray_Type), intent(out) :: Mltp
 type(Alloc2DArray_Type), intent(out) :: GradCl
 integer(kind=iwp) :: iAt, ibla, iChg, iErr, iGrdTyp_old, ii, iMlt, iPL, IPotFl, iQMChg, iRMax_old, iShift, jAt, LuSpool, &
-                     MltOrd_old, nChg, nMult, nOrd_ext
+                     MltOrd_old, nChg, nMult, nOrd_ext, nWords
 real(kind=wp) :: DeltaR_old, dpxChg, dpyChg, dpzChg, dx, dy, dz, qChg, rAC2, rAC3, rAC5, rAC7, rAtChg
 #ifdef _GROMACS_
 real(kind=wp) :: Dum(1)
@@ -41,6 +41,7 @@ logical(kind=iwp) :: Convert, DoDirect_old, DoFirst, DoGromacs_old, DoTinker_old
 character(len=180) :: Key, Line, PotFile, UpKey
 character(len=12) :: ExtPotFormat
 character(len=10) :: ESPFKey
+character(len=24) :: Words(7)
 real(kind=wp), parameter :: fift = 15.0_wp
 real(kind=wp) :: CEFld(3)
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit
@@ -226,7 +227,16 @@ if (StandAlone) then
             call mma_allocate(XF,nData_XF,nXF,Label='XF')
             do iChg=1,nChg
               Key = Get_Ln(LuSpool)
-              call Get_F(1,XF(1,iChg),7)
+              if (iChg .eq. 1) then
+                call Pick_Words(Key,7,nWords,Words)
+                if (nWords .ne. 4 .and. nWords .ne. 7) then
+                  write(u6,'(A)') Key
+                  write(u6,'(A)') ' Error in espf/readin: number of entries to EXTE should be 4 or 7'
+                  call Quit_OnUserError()
+                end if
+              end if
+              call Get_F(1,XF(1,iChg),nWords)
+              if (nWords .eq. 4) XF(5:7,iChg) = Zero
               if (Convert) then
                 XF(1:3,iChg) = XF(1:3,iChg)/Angstrom
                 XF(5:7,iChg) = XF(5:7,iChg)/Angstrom
@@ -455,12 +465,12 @@ else if (DoCEFld) then
 
   if (nAtMM > 0) then
     write(u6,*) 'Error in readin_espf: nAtMM > 0 while DoCEFld is True'
-    write(u6,*) '                      Consider add the electric field in Tinker key file'
+    write(u6,*) '                      Consider adding the electric field in Tinker key file'
     call Quit_OnUserError()
   end if
   nChg = 0
   write(u6,'(/,A,F9.6,A,F9.6,A,F9.6,/)') ' Constant electric field: X=',CEFld(1),'  Y=', CEFLd(2), '  Z=',CEFld(3)
-  call espf_CEFld(DoCEFld,natom,Cord,IsMM,CEFld,Ext)
+  call espf_CEFld(natom,Cord,IsMM,CEFld,Ext)
 
 else if (nChg == -1) then
 
@@ -608,8 +618,10 @@ if (iPL >= 2) then
       else
         write(u6,'(A)') ' External potential:'
       end if
-    else if (nChg > 0) then
+    else if (nChg > 0 .and. nData_XF .eq. 4) then
       write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges:'
+    else if (nChg > 0 .and. nData_XF .eq. 7) then
+      write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges and dipoles:'
     end if
     if (nChg >= 0) &
       write(u6,'(A)') ' Atom     E         Fx        Fy        Fz        Gxx       Gyy       Gzz       Gxy       Gxz       Gyz'

@@ -54,6 +54,8 @@ end do
 
 call mma_allocate(D_Var,nDens,Label='D_Var')
 call Get_D1ao_Var(D_Var,nDens)
+call Get_dArray_chk('D1ao',D_Var,nDens)
+
 #ifdef _DEBUGPRINT_
 write(u6,*) 'variational 1st order density matrix'
 ii = 1

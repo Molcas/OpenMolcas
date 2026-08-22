@@ -178,7 +178,6 @@ else
 end if
 
 ! Save data in the ESPF.DATA file
-
 if (.not. allocated(Mltp%A)) then
   nMult = 0
   call mma_allocate(Mltp%A,nMult,label='ESPFMltp')

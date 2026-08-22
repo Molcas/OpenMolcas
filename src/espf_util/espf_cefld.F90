@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_CEFld(DoCEFLd,nAtom,Cord,IsMM,CEFld,Ext)
+subroutine espf_CEFld(nAtom,Cord,IsMM,CEFld,Ext)
 ! Compute the external electrostatic potential and derivatives generated
 ! by a constant electric field. The origin of ESPF charge-based dipole
 ! moments is the system center of mass
@@ -20,7 +20,6 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-logical(kind=iwp), intent(in) :: DoCEFld
 integer(kind=iwp), intent(in) :: nAtom, IsMM(nAtom)
 real(kind=wp), intent(in) :: Cord(3,nAtom), CEFld(3)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)

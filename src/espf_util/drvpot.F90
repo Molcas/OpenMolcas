@@ -98,7 +98,9 @@ else
   Nuc(:) = Zero
 end if
 if (iaddpot < 0) then
-
+! Two cases:
+!  iaddpot == -1 -> variational density matrix
+!  iaddpot <  -1 -> state-specific (possibly non-variational) density matrix
   call mma_allocate(Dens,ntdg,Label='Dens')
   if (iaddpot == -1) then
     call Get_D1ao_Var(Dens,ntdg)

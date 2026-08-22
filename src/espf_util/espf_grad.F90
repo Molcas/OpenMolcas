@@ -33,6 +33,8 @@ real(kind=wp), allocatable :: D2(:), Grad(:,:), GrdI(:,:), HC(:), MMGrd(:,:,:), 
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit, LHR
 character(len=180), external :: Get_Ln
 
+! Need to save isNAC here because IniSew (calling init_seward) resets isNAC .to False.
+isNAC_tmp = isNAC
 iPL = iPL_espf()
 DoRys = .true.
 nDiff = 3
@@ -173,8 +175,6 @@ end if
 
 call mma_allocate(Temp,3*natom,label='Temp')
 call mma_allocate(GrdI,4,nGrdPt,label='GridInfo')
-! Need to save isNAC here because Prepare calling inisew calling init_seward which resets isNAC .to False.
-isNAC_tmp = isNAC
 call Prepare(nGrdPt,Grid,B,GrdI)
 call Drvespf(Grad,Temp,3*natom,GrdI)
 call mma_deallocate(GrdI)
@@ -187,6 +187,7 @@ call mma_deallocate(Temp)
 opnuc = Zero
 ncmp = 1
 iAddPot = -1
+iAddPot = -2
 call mma_allocate(D2,nGrdPt,label='D2')
 call DrvPot(Grid,opnuc,ncmp,D2,nGrdPt,iAddPot)
 if (iPL >= 4) then
@@ -203,7 +204,6 @@ do iAt=1,natom
     Grad(:,iAt) = Grad(:,iAt)+DB(jPnt,:,iQM)*D2(jPnt)
   end do
 end do
-isNAC = isNAC_tmp
 
 ! Apply Morokuma's scheme if needed
 
@@ -216,6 +216,7 @@ call mma_deallocate(D2)
 if (iPL >= 2) call PrGrad(' Molecular gradients, after ESPF',Grad,lDisp(0))
 call Add_Info('Grad',Grad,3*natom,6)
 call mma_deallocate(Grad)
+isNAC = isNAC_tmp
 
 return
 
