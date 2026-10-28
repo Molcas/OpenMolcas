@@ -10,7 +10,7 @@
 !***********************************************************************
 
 subroutine ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DoGromacs,DynExtPot, &
-                Mltp,nAtMM,lMorok,DoDirect,GradCl,EnergyCl,DoCEFld)
+                       Mltp,nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
 
 use espf_global, only: ConvF, MMIterMax, MxExtPotComp
 use Index_Functions, only: nTri_Elem1
@@ -27,7 +27,7 @@ real(kind=wp), intent(in) :: Cord(3,natom)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)
 integer(kind=iwp), intent(out) :: MltOrd, iRMax, iGrdTyp, nAtMM
 real(kind=wp), intent(out) :: DeltaR, EnergyCl
-logical(kind=iwp), intent(out) :: Forces, Show_espf, DoTinker, DoGromacs, DynExtPot, lMorok, DoDirect, DoCEFld
+logical(kind=iwp), intent(out) :: Forces, Show_espf, DoTinker, DoGromacs, DynExtPot, lMorok, DoCEFld
 logical(kind=iwp), intent(in) :: StandAlone
 type(Alloc1DArray_Type), intent(out) :: Mltp
 type(Alloc2DArray_Type), intent(out) :: GradCl
@@ -37,7 +37,7 @@ real(kind=wp) :: DeltaR_old, dpxChg, dpyChg, dpzChg, dx, dy, dz, qChg, rAC2, rAC
 #ifdef _GROMACS_
 real(kind=wp) :: Dum(1)
 #endif
-logical(kind=iwp) :: Convert, DoDirect_old, DoFirst, DoGromacs_old, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
+logical(kind=iwp) :: Convert, DoFirst, DoGromacs_old, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
 character(len=180) :: Key, Line, PotFile, UpKey
 character(len=12) :: ExtPotFormat
 character(len=10) :: ESPFKey
@@ -47,10 +47,10 @@ real(kind=wp) :: CEFld(3)
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit
 character(len=180), external :: Get_Ln
 
-!                                                                      *
+!
 !***********************************************************************
 !                                                                      *
-! If some keywords are not provided, what are the default ones?
+! If some keywords are not given, what are the defauts ?
 ! 3 cases:
 !   1) ESPF.DATA does not exist:
 !      MULT: MltOrd = 0 (monopole)
@@ -59,10 +59,10 @@ character(len=180), external :: Get_Ln
 !   2) ESPF.DATA exists:
 !      Get back all values from ESPF.DATA
 !      a) If the keyword "Forces" is read, only the old values
-!      are retained, so it is better not to include any other
+!      are retained, so it is clever not to include any other
 !      ESPF keyword
 !      b) If the keyword "Forces" is not read, all the new values
-!      are compared to the old ones
+!      are compared to the old ones.
 
 ! Initialize values
 
@@ -89,8 +89,6 @@ nAtMM = 0
 lMorok = .false.
 lMorok_old = lMorok
 NoExt = .false.
-DoDirect = .false.
-DoDirect_old = DoDirect
 DoCEFld = .false.
 DoCEFld_old = DoCEFld
 CEFld = 0.0e0_wp
@@ -139,12 +137,10 @@ if (Exists) then
       DoTinker_old = .true.
     else if (ESPFKey == 'GROMACS   ') then
       DoGromacs_old = .true.
-    else if (ESPFKey == 'DIRECT    ') then
-      DoDirect_old = .true.
-    else if (ESPFKey == 'CEFLD     ') then
-      DoCEFld_old = .true.
     else if (ESPFKey == 'LA_MOROK  ') then
       lMorok_old = .true.
+    else if (ESPFKey == 'CEFLD     ') then
+      DoCEFld_old = .true.
     else if (ESPFKey == 'ENDOFESPF ') then
       exit
     end if
@@ -156,8 +152,8 @@ if (Exists) then
   iGrdTyp = iGrdTyp_old
   DoTinker = DoTinker_old
   DoGromacs = DoGromacs_old
-  DoCEFld = DoCEFLd_old
   lMorok = lMorok_old
+  DoCEFld = DoCEFld_old
 end if
 
 if (StandAlone) then
@@ -168,6 +164,7 @@ if (StandAlone) then
   call SpoolInp(LuSpool)
 
   ! Locate "start of input"
+
   rewind(LuSpool)
   call RdNLst(LuSpool,'espf')
 
@@ -177,7 +174,7 @@ if (StandAlone) then
     call UpCase(Line)
     select case (Line(1:4))
       case ('MULT')
-        !>>>>>>>>>>>>> MULT <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+        !>>>>>>>>>>>>> MULT <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         Key = Get_Ln(LuSpool)
         call Get_I1(1,MltOrd)
         if (MltOrd < 0) then
@@ -200,7 +197,7 @@ if (StandAlone) then
         MltOrd = ibla
 
       case ('EXTE')
-        !>>>>>>>>>>>>> EXTE <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+        !>>>>>>>>>>>>> EXTE <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         if (Forces) cycle
         Key = Get_Ln(LuSpool)
         UpKey = Key
@@ -255,18 +252,16 @@ if (StandAlone) then
             end do
           end if
         else
-          ibla = index(UpKey,'NONE')
-          NoExt = (ibla /= 0)
+          iAt = index(UpKey,'NONE ')
+          NoExt = (iAt /= 0)
 
-          ! Is it a QM/MM computation using Tinker?
+          ! Is it a QM/MM computation ?
 
-          ibla = index(UpKey,'TINKER')
-          DoTinker = (ibla /= 0)
+          iAt = index(UpKey,'TINKER ')
+          DoTinker = (iAt /= 0)
 
-          ! Is it a QM/MM computation using Gromacs?
-
-          ibla = index(UpKey,'GROMACS')
-          if (ibla /= 0) then
+          iAt = index(UpKey,'GROMACS ')
+          if (iAt /= 0) then
 #           ifdef _GROMACS_
             DoGromacs = .true.
 #           else
@@ -274,17 +269,6 @@ if (StandAlone) then
             call Quit_OnUserError()
 #           endif
           end if
-
-          ! Is it a QM/MM computation using the direct electrotstatic scheme instead of ESPF?
-
-          ibla = index(UpKey,'DIRECT')
-          DoDirect = ibla /= 0
-          ! tmp
-          if (DoDirect) then
-            write(u6,*) 'Direct not yet implemented, abort.'
-            call Quit_OnUserError()
-          end if
-          ! tmp
 
           ! Constant electric field: no external MM program called
 
@@ -310,20 +294,18 @@ if (StandAlone) then
             PotFile = '* *'
           else if (DoTinker .or. DoGromacs .or. DoCEFld) then
             PotFile = 'ESPF.EXTPOT'
-            if (index(UpKey(ibla+7:120),'MULL') /= 0) then
+            if (index(UpKey(iAt+7:120),'MULL') /= 0) then
               iQMChg = 2
-            else if (index(UpKey(ibla+7:120),'LOPR') /= 0) then
+            else if (index(UpKey(iAt+7:120),'LOPR') /= 0) then
               iQMChg = 3
             end if
-            if (DoDirect .and. (iQMChg == 1)) iQMChg = 2
           else
             PotFile = Key(1:len(Key))
           end if
-
         end if
 
       case ('GRID')
-        !>>>>>>>>>>>>> GRID <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+        !>>>>>>>>>>>>> GRID <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         Key = Get_Ln(LuSpool)
         call Upcase(Key)
         if (index(Key,'GEPOL') /= 0) then
@@ -337,7 +319,7 @@ if (StandAlone) then
           iGrdTyp = 1
           call Get_I1(2,iRMax)
           if (iRMax <= 0) then
-            write(u6,'(A)') 'Error in espf/readin: iRMax < 1 !!!'
+            write(u6,'(A)') 'Error in readin_espf: iRMax < 1 !!!'
             call Quit_OnUserError()
           end if
           call Get_F1(3,DeltaR)
@@ -376,6 +358,10 @@ if (StandAlone) then
         !>>>>>>>>>>>>> LAMO <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         lMorok = .true.
         if (iPL >= 2) write(u6,'(A)') ' Morokuma scheme on'
+
+      case ('CEFL')
+        !>>>>>>>>>>>>> CEFL <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+        DoCEFld = .true.
 
       case ('MMIT')
         !>>>>>>>>>>>>> MMIT <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
@@ -424,7 +410,7 @@ if (Forces) then
   iQMChg = 0
   DoFirst = .not. allocated(Mltp%A)
   if (DoFirst) call mma_allocate(Mltp%A,0,label='ESPFMltp')
-  if (DoTinker) call RunTinker(natom,Cord,Mltp%A,DoFirst,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone,DoDirect)
+  if (DoTinker) call RunTinker(natom,Cord,Mltp%A,DoFirst,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone)
 # ifdef _GROMACS_
   if (DoGromacs) then
     call mma_allocate(GradCl%A,3,natom,label='GradCl')
@@ -441,6 +427,7 @@ if (Forces) then
   if (DoFirst) call mma_deallocate(Mltp%A)
   if (nAtMM /= 0) write(u6,*) 'MM gradients have been updated'
   lMorok = lMorok_old
+  DoCEFld = DoCEFld_old
   IPotFl = IsFreeUnit(IPotFl)
   call Molcas_Open(IPotFl,'ESPF.EXTPOT')
   Line = Get_Ln(IPotFl)
@@ -478,7 +465,7 @@ else if (nChg == -1) then
 
   DoFirst = .not. allocated(Mltp%A)
   if (DoFirst) call mma_allocate(Mltp%A,0,label='ESPFMltp')
-  if (DoTinker) call RunTinker(natom,Cord,Mltp%A,DoFirst,IsMM,MltOrd,DynExtPot,iQMChg,nAtMM,StandAlone,DoDirect)
+  if (DoTinker) call RunTinker(natom,Cord,Mltp%A,DoFirst,IsMM,MltOrd,DynExtPot,iQMChg,nAtMM,StandAlone)
 # ifdef _GROMACS_
   if (DoGromacs) call RunGromacs(natom,Cord,Mltp%A,DoFirst,MltOrd,Forces,Dum,EnergyCl)
 # endif
@@ -522,18 +509,9 @@ else if (nChg == -1) then
   close(LuSpool)
 end if
 
-! If nChg > 0, 2 possibilities:
-! a) read external point charges (only, no dipoles) for a direct
-!    QM/MM electrostatic coupling
-! b) external potential calculated from point charges and dipoles
+! If nChg > 0, external potential calculated from point charges and dipoles
 
-if ((nChg > 0) .and. DoDirect) then
-  nXF = nChg
-  nOrd_XF = nOrd_ext
-  iXPolType = 0
-  nXMolnr = 0
-  call mma_deallocate(XF)
-else if (nChg > 0) then
+if (nChg > 0) then
   do iAt=1,natom
     do iChg=1,nChg
       dx = Cord(1,iAt)-XF(1,iChg)
@@ -590,12 +568,13 @@ end if
 
 if (Exists) then
   if ((.not. Forces) .and. ((MltOrd /= MltOrd_old) .or. (iRMax /= iRMax_old) .or. (iGrdTyp /= iGrdTyp_old) .or. &
-                            (lMorok .neqv. lMorok_old) .or. (DoDirect .neqv. DoDirect_old) .or. &
-                            (DoCEFld .neqv. DoCEFld_old) .or. (abs(DeltaR-DeltaR_old) > 1.0e-6_wp))) then
+                            (lMorok .neqv. lMorok_old) .or. &
+                            (DoCEFld .neqv. DoCEFld_old) .or. &
+                            (abs(DeltaR-DeltaR_old) > 1.0e-6_wp))) then
     write(u6,'(A)') 'Conficts between some old and new ESPF keywords'
-    write(u6,'(A)') '           MltOrd iRMax  DeltaR iGrdTyp lMorok  DoDirect DoCEFld'
-    write(u6,'(A6,2I8,F8.2,I8,3L8)') ' OLD: ',MltOrd_old,iRMax_old,DeltaR_old,iGrdTyp_old,lMorok_old,DoDirect_Old,DoCEFld_old
-    write(u6,'(A6,2I8,F8.2,I8,3L8)') ' NEW: ',MltOrd,iRMax,DeltaR,iGrdTyp,lMorok,DoDirect,DoCEFld
+    write(u6,'(A)') '           MltOrd iRMax  DeltaR iGrdTyp lMorok  DoCEFld'
+    write(u6,'(A6,2I8,F8.2,I8,2L8)') ' OLD: ',MltOrd_old,iRMax_old,DeltaR_old,iGrdTyp_old,lMorok_old,DoCEFld_old
+    write(u6,'(A6,2I8,F8.2,I8,2L8)') ' NEW: ',MltOrd,iRMax,DeltaR,iGrdTyp,lMorok,DoCEFld
     write(u6,'(A)') ' Check these values or erase ESPF.DATA'
   end if
 else
@@ -608,24 +587,19 @@ end if
 ! Some output
 
 if (iPL >= 2) then
-  if (DoDirect) then
-    write(u6,'(A)') ' DIRECT keyword found',' The ESPF scheme is switched off'
-    write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges'
-  else
-    if (nChg == 0) then
+  if (nChg == 0) then
       if (DoCEFld) then
         write(u6,'(A)') ' External potential due to a constant electric field:'
       else
         write(u6,'(A)') ' External potential:'
       end if
-    else if (nChg > 0 .and. nData_XF .eq. 4) then
-      write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges:'
-    else if (nChg > 0 .and. nData_XF .eq. 7) then
-      write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges and dipoles:'
-    end if
-    if (nChg >= 0) &
-      write(u6,'(A)') ' Atom     E         Fx        Fy        Fz        Gxx       Gyy       Gzz       Gxy       Gxz       Gyz'
+  else if (nChg > 0 .and. nData_XF .eq. 4) then
+    write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges:'
+  else if (nChg > 0 .and. nData_XF .eq. 7) then
+    write(u6,'(A,I5,A)') ' External potential due to',nChg,' point charges and dipoles:'
   end if
+  if (nChg >= 0) &
+    write(u6,'(A)') ' Atom     E         Fx        Fy        Fz        Gxx       Gyy       Gzz       Gxy       Gxz       Gyz'
 end if
 
 ! Write the external potential in ESPF.EXTPOT for later use
@@ -634,7 +608,7 @@ IPotFl = IsFreeUnit(IPotFl)
 call Molcas_Open(IPotFl,'ESPF.EXTPOT')
 write(IPotFl,'(I1)') 0
 do iAt=1,natom
-  if ((.not. DoDirect) .and. (nChg >= 0) .and. (iPL >= 2)) write(u6,ExtPotFormat) iAt,Ext(:,iAt)
+  if ((nChg >= 0) .and. (iPL >= 2)) write(u6,ExtPotFormat) iAt,Ext(:,iAt)
   write(IPotFl,ExtPotFormat) iAt,Ext(:,iAt)
 end do
 close(IPotFl)

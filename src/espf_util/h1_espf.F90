@@ -28,7 +28,7 @@ logical(kind=iwp), intent(in) :: First, Do_DFT
 integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iMlt, iMode, iPL, IPotFl, iQMchg, iRMax, ITkQMMM, jAt, MltOrd, nAtMM, natom, nAtQM, &
                      nChg, nGrdPt, nMult, nSym
 real(kind=wp) :: DeltaR, RealDummy, rms2, rms3, rms4, sum1, sum2, sum3, sum4
-logical(kind=iwp) :: DoDirect, DoGromacs, DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM, DoCEFld
+logical(kind=iwp) :: DoGromacs, DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM, DoCEFld
 character(len=180) :: Line
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -51,7 +51,6 @@ StandAlone = .false.
 DoTinker = .false.
 DoGromacs = .false.
 lMorok = .false.
-DoDirect = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(1)
@@ -78,10 +77,8 @@ if (Exists) then
       DoGromacs = .true.
     else if (ESPFKey == 'LA_MOROK  ') then
       lMorok = .true.
-    else if (ESPFKey == 'DIRECT    ') then
-      DoDirect = .true.
     else if (ESPFKey == 'CEFLD     ') then
-      DoCEFLd = .true.
+      DoCEFld = .true.
     else if (ESPFKey == 'MULTIPOLE ') then
       call Get_I1(2,nMult)
       call mma_allocate(OldMltp,nMult,label='OldMltp')
@@ -207,7 +204,7 @@ else
 end if
 iQMchg = 1
 if (First .and. Do_DFT) UpdateVMM = .true.
-if (UpdateVMM) call RunTinker(natom,Cord,Mltp,.false.,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone,DoDirect)
+if (UpdateVMM) call RunTinker(natom,Cord,Mltp,.false.,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone)
 
 ! Read the MM electrostatic potential (and derivatives) from PotFile
 
@@ -248,7 +245,7 @@ end if
 
 ! Save data in the ESPF.DATA file
 
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoDirect,&
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,&
   DoCEFld)
 
 ! The end

@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine RunTinker(nAtom,Cord,Mltp,First,IsMM,MltOrd,DynExtPot,iQMChg,nAtMM,StandAlone,DoDirect)
+subroutine RunTinker(nAtom,Cord,Mltp,First,IsMM,MltOrd,DynExtPot,iQMChg,nAtMM,StandAlone)
 
 use espf_global, only: MxExtPotComp
 use Para_Info, only: MyRank
@@ -23,7 +23,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nAtom, IsMM(nAtom), MltOrd, iQMChg
 real(kind=wp), intent(in) :: Cord(3,nAtom), Mltp(*)
-logical(kind=iwp), intent(in) :: First, StandAlone, DoDirect
+logical(kind=iwp), intent(in) :: First, StandAlone
 logical(kind=iwp), intent(inout) :: DynExtPot
 integer(kind=iwp), intent(inout) :: nAtMM
 integer(kind=iwp) :: iAtom, iLast, iMlt, iPL, iq, iRelax, iSomething, istatus, ITkPot, ITkQMMM, jLast, Lu, mLine, nLine, nMMq, RC
@@ -54,11 +54,7 @@ if (MyRank == 0) then
 
   iRelax = 1
   if (First .or. (.not. StandAlone)) iRelax = 0
-  if (DoDirect) then
-    write(ITkQMMM,1000) iRelax,-1
-  else
-    write(ITkQMMM,1000) iRelax,MltOrd/4
-  end if
+  write(ITkQMMM,1000) iRelax,MltOrd/4
   do iAtom=1,nAtom
     write(ITkQMMM,1010) Cord(:,iAtom)*Angstrom
   end do
@@ -174,7 +170,7 @@ end if
 ! Tinker post-processing
 ! WARNING: all Tinker results must be converted to atomic units !!!
 ! Convert the ESPF external potential and derivatives to something
-! OpenMolcas can handle, stored in the ESPF.EXTPOT file
+! understandable by molcas, stored in the ESPF.EXTPOT file
 
 if (iPL >= 2) then
   write(u6,*) 'Back from Tinker'
@@ -216,22 +212,13 @@ end do
 close(ITkQMMM)
 ITkPot = IsFreeUnit(ITkQMMM)
 call Molcas_Open(ITkPot,'ESPF.EXTPOT')
-if (DoDirect) then
-  write(ITkPot,'(I10,1X,I2)') nMMq,0
-  do iq=1,nMMq
-    MMqx(1:3,iq) = MMqx(1:3,iq)*Angstrom
-    write(ITkPot,'(4F15.8)') MMqx(1:4,iq)
-  end do
-  call mma_deallocate(MMqx)
-else
-  write(ITkPot,'(I1)') 0
-  do iAtom=1,nAtom
-    ESPF(1,iAtom) = ESPF(1,iAtom)*Angstrom
-    ESPF(2:4,iAtom) = ESPF(2:4,iAtom)*Angstrom**2
-    ESPF(5:10,iAtom) = ESPF(5:10,iAtom)*Angstrom**3
-    write(ITkPot,ExtPotFormat) iAtom,ESPF(:,iAtom)
-  end do
-end if
+write(ITkPot,'(I1)') 0
+do iAtom=1,nAtom
+  ESPF(1,iAtom) = ESPF(1,iAtom)*Angstrom
+  ESPF(2:4,iAtom) = ESPF(2:4,iAtom)*Angstrom**2
+  ESPF(5:10,iAtom) = ESPF(5:10,iAtom)*Angstrom**3
+  write(ITkPot,ExtPotFormat) iAtom,ESPF(:,iAtom)
+end do
 close(ITkPot)
 call mma_deallocate(ESPF)
 

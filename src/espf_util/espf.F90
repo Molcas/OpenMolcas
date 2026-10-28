@@ -28,7 +28,7 @@ logical(kind=iwp), intent(in) :: StandAlone
 integer(kind=iwp) :: iComp, idum(1), iGrdTyp, iOpt, iOption, iPL, iRc, iRMax, iSyLbl, MltOrd, nAtMM, natom, nAtQM, nBas0, nGrdPt, &
                      nInts, nMult, nSize, nSym
 real(kind=wp) :: DeltaR, EnergyCl, RepNuc
-logical(kind=iwp) :: Close_Seward, DoDirect, DoGromacs, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
+logical(kind=iwp) :: Close_Seward, DoGromacs, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
 character(len=8) :: Label
 type(Alloc1DArray_Type) :: Mltp
 type(Alloc2DArray_Type) :: GradCl, Grid
@@ -75,115 +75,105 @@ isNAC_tmp = isNAC
 
 call StatusLine('espf: ','Reading input')
 call ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DoGromacs,DynExtPot,Mltp, &
-        nAtMM,lMorok,DoDirect,GradCl,EnergyCl,DoCEFld)
+                 nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
 
-! If the present calculation does not use ESPF but the Direct scheme
+nMult = MltOrd*nAtQM
+if (iPL >= 2) write(u6,'(/,A,I2,A,i4,A,i6)') ' Number of ESPF operators (nMult=',MltOrd,' * nAtQM=',nAtQM,'): ',nMult
 
-if (DoDirect) then
+! Compute the grid around the molecule
 
-  call No_ESPF(Forces,DoTinker)
-
+call StatusLine('espf: ','Making the grid')
+if (iGrdTyp == 1) then
+  if (nGrdPt == 0) call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,-iGrdTyp,DGrid,nAtQM)
+  call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
+  if (iPL >= 2) then
+    write(u6,'(A)') ' PNT Grid (Warning: no grid derivatives)'
+    write(u6,'(A)') ' (C. Chipot and J. Angyan, Henri Poincare University, Nancy, France)'
+    write(u6,'(5X,I5,A)') nGrdPt,' grid points'
+  end if
 else
+  call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
+  if (iPL >= 2) then
+    write(u6,'(A)') ' GEPOL Grid, using United Atoms radii'
+    write(u6,'(5X,I5,A)') nGrdPt,' grid points'
+  end if
+end if
 
-  nMult = MltOrd*nAtQM
-  if (iPL >= 2) write(u6,'(/,A,I2,A,i4,A,i6)') ' Number of ESPF operators (nMult=',MltOrd,' * nAtQM=',nAtQM,'): ',nMult
+! If this is a standalone call to &ESPF, there are 2 options:
+!    1) static external potential: compute here the ESPF contributions
+!    2) dynamic external potential: nothing more to compute here
 
-  ! Compute the grid around the molecule
+if (.not. (StandAlone .and. DynExtPot)) then
 
-  call StatusLine('espf: ','Making the grid')
-  if (iGrdTyp == 1) then
-    if (nGrdPt == 0) call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,-iGrdTyp,DGrid,nAtQM)
-    call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
-    if (iPL >= 2) then
-      write(u6,'(A)') ' PNT Grid (Warning: no grid derivatives)'
-      write(u6,'(A)') ' (C. Chipot and J. Angyan, Henri Poincare University, Nancy, France)'
-      write(u6,'(5X,I5,A)') nGrdPt,' grid points'
+  ! Compute the cartesian tensor T, TtT^-1, [TtT^-1]Tt
+  ! and B=ExtPot[TtT^-1]Tt
+  ! Tt means the transpose of T
+
+  call mma_allocate(T,nMult,nGrdPt,label='CartTensor')
+  call mma_allocate(TT,nMult,nMult,label='TT')
+  call mma_allocate(TTT,nGrdPt,nMult,label='TTT')
+  call mma_allocate(B,nGrdPt,label='ExtPot*TTT')
+  call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
+  call mma_allocate(DB,nGrdPt,3,nAtQM,label='DerivB')
+  call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM)
+
+  ! Here we must distinguish between an energy run and a gradient run
+
+  if (.not. Forces) then
+    call StatusLine('espf: ','Computing energy components')
+    call Get_iArray('nBas',nBas,nSym)
+    nBas0 = nBas(0)
+    nSize = nTri_Elem(nBas0)+4
+    call mma_allocate(H,nSize,label='H')
+    iComp = 1
+    iSyLbl = 1
+    Label = 'OneHam  '
+    iRc = -1
+    iOpt = ibset(0,sOpSiz)
+    call iRdOne(iRc,iOpt,Label,iComp,idum,iSyLbl)
+    nInts = idum(1)
+    if (iRc /= 0) then
+      write(u6,'(A)') ' ESPF: Error reading ONEINT'
+      write(u6,'(A,A8)') ' Label = ',Label
+      call Abend()
     end if
+    if (nInts+4 /= nSize) then
+      write(u6,'(A,2I5)') ' ESPF: nInts+4 /= nSize',nInts+4,nSize
+      call Abend()
+    end if
+    iRc = -1
+    iOpt = 0
+    call RdOne(iRc,iOpt,Label,iComp,H,iSyLbl)
+    call Get_dScalar('PotNuc',RepNuc)
+    call espf_energy(nBas0,natom,nGrdPt,Ext,Grid%A,B,H,nSize-4,RepNuc,EnergyCl,DoTinker,DoGromacs,DynExtPot)
+    call Put_dScalar('PotNuc',RepNuc)
+    call WrOne(iRc,iOpt,Label,iComp,H,iSyLbl)
+    if (iRC /= 0) then
+      write(u6,*) 'ESPF: Error writing to ONEINT'
+      write(u6,'(A,A8)') 'Label=',Label
+      call Abend()
+    end if
+    call mma_deallocate(H)
+    if (iPL >= 3) write(u6,*) 'The 1-e hamiltonian is now updated.'
+    if (iPL >= 2) write(u6,'(A,F16.10)') ' Nuclear energy, including Ext Pot = ',RepNuc
   else
-    call MkGrid(natom,Cord,Grid,nGrdPt,iRMax,DeltaR,Forces,IsMM,iGrdTyp,DGrid,nAtQM)
-    if (iPL >= 2) then
-      write(u6,'(A)') ' GEPOL Grid, using United Atoms radii'
-      write(u6,'(5X,I5,A)') nGrdPt,' grid points'
-    end if
+    call StatusLine('espf: ','Computing gradient components')
+    call mma_allocate(GradCl%A,0,0,label='GradCl',safe='*')
+    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker,DoGromacs)
+    call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
+    call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
   end if
-
-  ! If this is a standalone call to &ESPF, there are 2 options:
-  !    1) static external potential: compute here the ESPF contributions
-  !    2) dynamic external potential: nothing more to compute here
-
-  if (.not. (StandAlone .and. DynExtPot)) then
-
-    ! Compute the cartesian tensor T, TtT^-1, [TtT^-1]Tt
-    ! and B=ExtPot[TtT^-1]Tt
-    ! Tt means the transpose of T
-
-    call mma_allocate(T,nMult,nGrdPt,label='CartTensor')
-    call mma_allocate(TT,nMult,nMult,label='TT')
-    call mma_allocate(TTT,nGrdPt,nMult,label='TTT')
-    call mma_allocate(B,nGrdPt,label='ExtPot*TTT')
-    call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
-    call mma_allocate(DB,nGrdPt,3,nAtQM,label='DerivB')
-    call InitDB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,DB,IsMM)
-
-    ! Here we must distinguish between an energy run and a gradient run
-
-    if (.not. Forces) then
-      call StatusLine('espf: ','Computing energy components')
-      call Get_iArray('nBas',nBas,nSym)
-      nBas0 = nBas(0)
-      nSize = nTri_Elem(nBas0)+4
-      call mma_allocate(H,nSize,label='H')
-      iComp = 1
-      iSyLbl = 1
-      Label = 'OneHam  '
-      iRc = -1
-      iOpt = ibset(0,sOpSiz)
-      call iRdOne(iRc,iOpt,Label,iComp,idum,iSyLbl)
-      nInts = idum(1)
-      if (iRc /= 0) then
-        write(u6,'(A)') ' ESPF: Error reading ONEINT'
-        write(u6,'(A,A8)') ' Label = ',Label
-        call Abend()
-      end if
-      if (nInts+4 /= nSize) then
-        write(u6,'(A,2I5)') ' ESPF: nInts+4 /= nSize',nInts+4,nSize
-        call Abend()
-      end if
-      iRc = -1
-      iOpt = 0
-      call RdOne(iRc,iOpt,Label,iComp,H,iSyLbl)
-      call Get_dScalar('PotNuc',RepNuc)
-      call espf_energy(nBas0,natom,nGrdPt,Ext,Grid%A,B,H,nSize-4,RepNuc,EnergyCl,DoTinker,DoGromacs,DynExtPot)
-      call Put_dScalar('PotNuc',RepNuc)
-      call WrOne(iRc,iOpt,Label,iComp,H,iSyLbl)
-      if (iRC /= 0) then
-        write(u6,*) 'ESPF: Error writing to ONEINT'
-        write(u6,'(A,A8)') 'Label=',Label
-        call Abend()
-      end if
-      call mma_deallocate(H)
-      if (iPL >= 3) write(u6,*) 'The 1-e hamiltonian is now updated.'
-      if (iPL >= 2) write(u6,'(A,F16.10)') ' Nuclear energy, including Ext Pot = ',RepNuc
-    else
-      call StatusLine('espf: ','Computing gradient components')
-      call mma_allocate(GradCl%A,0,0,label='GradCl',safe='*')
-      call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker,DoGromacs)
-      call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
-      call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
-    end if
-    Close_Seward = .true.
-
-  end if
+  Close_Seward = .true.
 
 end if
 
 ! Save data in the ESPF.DATA file
+
 if (.not. allocated(Mltp%A)) then
   nMult = 0
   call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
 end if
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf, &
-           Forces,DoDirect,DoCEFld)
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
 
 ! Exit
 

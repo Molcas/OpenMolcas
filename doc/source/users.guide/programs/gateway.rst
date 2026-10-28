@@ -2417,48 +2417,15 @@ coordinates using newtons method with a step-factor of 15.0d0 are prepared for. 
 more details on these optimization see the manual entry for the module
 :program:`geo`.
 
-.. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="TINKER" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
+:kword:`TINKER`
+  This keyword requires Tinker to pass atom types and coordinates.
 
-QM/MM calculations with |molcas|/:program:`Gromacs`
-...................................................
-
-The following keywords apply to QM/MM calculations performed with the |molcas|/:program:`GROMACS` interface (see :numref:`UG:sec:espf` for more details).
-
-.. class:: keywordlist
-
-:kword:`GROMacs`
-  Requests that the definition of the full QM+MM system should be imported from :program:`GROMACS`. The keyword should be followed by one of the options :kword:`SIMPLE` or :kword:`CASTMM` on the next line. In the case of :kword:`SIMPLE`, all MM atoms defined in the :program:`GROMACS` input will be treated as *outer* MM atoms in |molcas|. This means, for example, that in a geometry optimization, their positions will be updated using microiterations rather than the conventional optimization scheme. Conversely, :kword:`CASTMM` requests that certain MM atoms should be treated as *inner* MM atoms in |molcas|. Their positions will be updated with the same scheme as used for the QM atoms. The :kword:`CASTMM` option should be followed by two additional input lines, the first one containing the number of MM atoms to convert from outer to inner type, and the second containing a list of those atoms (using their corresponding :program:`GROMACS` indices).
-
-  .. xmldoc:: <GROUP MODULE="GATEWAY" NAME="GROMACS" APPEAR="Gromacs" KIND="RADIO" LEVEL="ADVANCED">
-              %%Keyword: Gromacs <basic>
-              Requests that the definition of the full QM+MM system should be imported from GROMACS.
-              The keyword should be followed by one of the options SIMPLE or CASTMM on the next line.
-              In the case of SIMPLE, all MM atoms defined in the GROMACS input will be treated as outer MM atoms in MOLCAS.
-              This means, for example, that in a geometry optimization, their positions will be updated using microiterations rather than the conventional optimization scheme.
-              Conversely, CASTMM requests that certain MM atoms should be treated as inner MM atoms in MOLCAS.
-              Their positions will be updated with the same scheme as used for the QM atoms.
-              The CASTMM option should be followed by two additional input lines,
-              the first one containing the number of MM atoms to convert from outer to inner type,
-              and the second containing a list of those atoms (using their corresponding GROMACS indices).
-
-  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="SIMPLE" APPEAR="Simple" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
-
-  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="CASTMM" APPEAR="CastMM" KIND="INTS" SIZE="2" LEVEL="UNDOCUMENTED" />
-
-  .. xmldoc:: </GROUP>
-
-:kword:`LINKatoms`
-  Defines link atoms for use with the Morokuma updating scheme. The desired number of link atoms should be given as an integer on the next line. This should be followed by additional input lines, one for each link atom to be defined. Each definition should be of the form ILA, IQM, IMM, SCALE, where ILA, IQM and IMM are the :program:`GROMACS` indices of the link atom and the corresponding QM and MM frontier atoms, respectively. SCALE is the scaling factor to be used in the Morokuma scheme. Note that each link atom must be defined as a QM atom in the :program:`GROMACS` input. In addition, the frontier MM atom must be an inner MM atom specified as discussed above.
-
-  .. xmldoc:: %%Keyword: LinkAtoms <advanced>
-              Defines link atoms for use with the Morokuma updating scheme (MOLCAS/GROMACS calculations only).
-              The desired number of link atoms should be given as an integer on the next line.
-              This should be followed by additional input lines, one for each link atom to be defined.
-              Each definition should be of the form ILA, IQM, IMM, SCALE, where ILA, IQM and IMM
-              are the GROMACS indices of the link atom and the corresponding QM and MM frontier atoms, respectively.
-              SCALE is the scaling factor to be used in the Morokuma scheme.
-              Note that each link atom must be defined as a QM atom in the GROMACS input.
-              In addition, the frontier MM atom must be an inner MM atom specified with the GROMACS keyword in GATEWAY.
+.. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="TINKER" KIND="SINGLE" LEVEL="BASIC" />
+            <HELP>
+            Ask Tinker for atom types and positions
+            </HELP>
+            %%Keyword: tinker <basic>
+            </KEYWORD>
 
 .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="FPCO" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
 

@@ -22,7 +22,7 @@ implicit none
 logical(kind=iwp), intent(in) :: lSave
 integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iPL, IPotFl, iRMax, jAt, MltOrd, natom, nAtMM, nAtQM, nChg, nGrdPt, nMult
 real(kind=wp) :: DeltaR
-logical(kind=iwp) :: DoDirect, DoGromacs, DoTinker, Exists, lMorok, DoCEFld
+logical(kind=iwp) :: DoGromacs, DoTinker, Exists, lMorok, DoCEFld
 character(len=180) :: ESPFLine
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -50,7 +50,6 @@ nGrdPt = 0
 DoTinker = .false.
 DoGromacs = .false.
 lMorok = .false.
-DoDirect = .false.
 DoCEFld = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
@@ -80,8 +79,6 @@ if (Exists) then
       DoGromacs = .true.
     else if (ESPFKey == 'LA_MOROK  ') then
       lMorok = .true.
-    else if (ESPFKey == 'DIRECT    ') then
-      DoDirect = .true.
     else if (ESPFKey == 'CEFLD     ') then
       DoCEFld = .true.
     else if (ESPFKey == 'ENDOFESPF ') then
@@ -145,8 +142,9 @@ call Add_Info('ESPF multipoles',Mltp,nMult,6)
 
 ! Save some data
 
-if (lSave) call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,&
-  DoDirect,DoCEFld)
+if (lSave) &
+  call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,&
+  DoCEFld)
 
 ! The end
 
