@@ -9,10 +9,10 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DoGromacs,DynExtPot, &
-                       Mltp,nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
+subroutine ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp, &
+                       nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
 
-use espf_global, only: ConvF, MMIterMax, MxExtPotComp
+use espf_global, only: MMIterMax, MxExtPotComp
 use Index_Functions, only: nTri_Elem1
 use external_centers, only: iXPolType, nData_XF, nOrd_XF, nXF, nXMolnr, XF
 use Data_Structures, only: Alloc1DArray_Type, Alloc2DArray_Type
@@ -27,17 +27,14 @@ real(kind=wp), intent(in) :: Cord(3,natom)
 real(kind=wp), intent(inout) :: Ext(MxExtPotComp,natom)
 integer(kind=iwp), intent(out) :: MltOrd, iRMax, iGrdTyp, nAtMM
 real(kind=wp), intent(out) :: DeltaR, EnergyCl
-logical(kind=iwp), intent(out) :: Forces, Show_espf, DoTinker, DoGromacs, DynExtPot, lMorok, DoCEFld
+logical(kind=iwp), intent(out) :: Forces, Show_espf, DoTinker, DynExtPot, lMorok, DoCEFld
 logical(kind=iwp), intent(in) :: StandAlone
 type(Alloc1DArray_Type), intent(out) :: Mltp
 type(Alloc2DArray_Type), intent(out) :: GradCl
 integer(kind=iwp) :: iAt, ibla, iChg, iErr, iGrdTyp_old, ii, iMlt, iPL, IPotFl, iQMChg, iRMax_old, iShift, jAt, LuSpool, &
                      MltOrd_old, nChg, nMult, nOrd_ext, nWords
 real(kind=wp) :: DeltaR_old, dpxChg, dpyChg, dpzChg, dx, dy, dz, qChg, rAC2, rAC3, rAC5, rAC7, rAtChg
-#ifdef _GROMACS_
-real(kind=wp) :: Dum(1)
-#endif
-logical(kind=iwp) :: Convert, DoFirst, DoGromacs_old, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
+logical(kind=iwp) :: Convert, DoFirst, DoTinker_old, Exists, lMorok_old, NoExt, DoCEFld_old
 character(len=180) :: Key, Line, PotFile, UpKey
 character(len=12) :: ExtPotFormat
 character(len=10) :: ESPFKey
@@ -78,8 +75,6 @@ DeltaR = One/Angstrom
 Convert = .false.
 DoTinker = .false.
 DoTinker_old = DoTinker
-DoGromacs = .false.
-DoGromacs_old = DoGromacs
 Forces = .not. StandAlone
 Show_espf = .false.
 nMult = 0
@@ -94,7 +89,6 @@ DoCEFld_old = DoCEFld
 CEFld = 0.0e0_wp
 nOrd_ext = 0
 MMIterMax = 0
-ConvF = 2.0e-4_wp*auTokJmolnm
 
 ! Print level
 
@@ -135,8 +129,6 @@ if (Exists) then
       end do
     else if (ESPFKey == 'TINKER    ') then
       DoTinker_old = .true.
-    else if (ESPFKey == 'GROMACS   ') then
-      DoGromacs_old = .true.
     else if (ESPFKey == 'LA_MOROK  ') then
       lMorok_old = .true.
     else if (ESPFKey == 'CEFLD     ') then
@@ -151,7 +143,6 @@ if (Exists) then
   MltOrd = MltOrd_old
   iGrdTyp = iGrdTyp_old
   DoTinker = DoTinker_old
-  DoGromacs = DoGromacs_old
   lMorok = lMorok_old
   DoCEFld = DoCEFld_old
 end if
@@ -179,11 +170,6 @@ if (StandAlone) then
         call Get_I1(1,MltOrd)
         if (MltOrd < 0) then
           write(u6,'(A)') ' Error in espf/readin: MltOrd < 0!'
-          call Quit_OnUserError()
-        end if
-        if (DoGromacs .and. (MltOrd > 0)) then
-          write(u6,'(A)') ' Error in espf/readin: Gromacs calculation requested with MltOrd > 0'
-          write(u6,'(A)') ' Only MltOrd = 0 is currently allowed'
           call Quit_OnUserError()
         end if
         if (MltOrd > 1) then
@@ -260,16 +246,6 @@ if (StandAlone) then
           iAt = index(UpKey,'TINKER ')
           DoTinker = (iAt /= 0)
 
-          iAt = index(UpKey,'GROMACS ')
-          if (iAt /= 0) then
-#           ifdef _GROMACS_
-            DoGromacs = .true.
-#           else
-            write(u6,*) 'Interface to Gromacs not installed'
-            call Quit_OnUserError()
-#           endif
-          end if
-
           ! Constant electric field: no external MM program called
 
           ibla = index(UpKey,'CEFL')
@@ -288,11 +264,11 @@ if (StandAlone) then
             end if
           end if
 
-          ! What kind of charges Tinker or Gromacs will use in the microiterations
+          ! What kind of charges Tinker will use in the microiterations
 
           if (NoExt) then
             PotFile = '* *'
-          else if (DoTinker .or. DoGromacs .or. DoCEFld) then
+          else if (DoTinker .or. DoCEFld) then
             PotFile = 'ESPF.EXTPOT'
             if (index(UpKey(iAt+7:120),'MULL') /= 0) then
               iQMChg = 2
@@ -363,21 +339,6 @@ if (StandAlone) then
         !>>>>>>>>>>>>> CEFL <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         DoCEFld = .true.
 
-      case ('MMIT')
-        !>>>>>>>>>>>>> MMIT <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-        if (.not. DoGromacs) then
-          write(u6,'(A)') ' MM microiterations only available with Gromacs'
-          call Quit_OnUserError()
-        end if
-        Line = Get_Ln(LuSpool)
-        call Get_I1(1,MMIterMax)
-
-      case ('MMCO')
-        !>>>>>>>>>>>>> MMCO <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
-        Line = Get_Ln(LuSpool)
-        call Get_F1(1,ConvF)
-        ConvF = ConvF*auTokJmolnm
-
       case ('END ')
         !>>>>>>>>>>>>> END  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         exit
@@ -405,25 +366,11 @@ if (Forces) then
   DeltaR = DeltaR_old
   iGrdTyp = iGrdTyp_old
   DoTinker = DoTinker_old
-  DoGromacs = DoGromacs_old
   DoCEFld = DoCEFld_old
   iQMChg = 0
   DoFirst = .not. allocated(Mltp%A)
   if (DoFirst) call mma_allocate(Mltp%A,0,label='ESPFMltp')
   if (DoTinker) call RunTinker(natom,Cord,Mltp%A,DoFirst,IsMM,MltOrd,DynExtPot,iQMchg,nAtMM,StandAlone)
-# ifdef _GROMACS_
-  if (DoGromacs) then
-    call mma_allocate(GradCl%A,3,natom,label='GradCl')
-    call RunGromacs(natom,Cord,Mltp%A,DoFirst,MltOrd,Forces,GradCl%A,EnergyCl)
-  end if
-# else
-  ! This is dummy, since it should never happen
-  if (DoGromacs) then
-    call mma_allocate(GradCl%A,0,0,label='GradCl')
-    call mma_deallocate(GradCl%A)
-    EnergyCl = Zero
-  end if
-# endif
   if (DoFirst) call mma_deallocate(Mltp%A)
   if (nAtMM /= 0) write(u6,*) 'MM gradients have been updated'
   lMorok = lMorok_old
@@ -466,9 +413,6 @@ else if (nChg == -1) then
   DoFirst = .not. allocated(Mltp%A)
   if (DoFirst) call mma_allocate(Mltp%A,0,label='ESPFMltp')
   if (DoTinker) call RunTinker(natom,Cord,Mltp%A,DoFirst,IsMM,MltOrd,DynExtPot,iQMChg,nAtMM,StandAlone)
-# ifdef _GROMACS_
-  if (DoGromacs) call RunGromacs(natom,Cord,Mltp%A,DoFirst,MltOrd,Forces,Dum,EnergyCl)
-# endif
   if (DoFirst) call mma_deallocate(Mltp%A)
   LuSpool = IsFreeUnit(1)
   call Molcas_Open(LuSpool,PotFile(1:(index(PotFile,' ')-1)))

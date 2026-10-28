@@ -28,7 +28,7 @@ logical(kind=iwp), intent(in) :: First, Do_DFT
 integer(kind=iwp) :: iAt, ibla, iGrdTyp, ii, iMlt, iMode, iPL, IPotFl, iQMchg, iRMax, ITkQMMM, jAt, MltOrd, nAtMM, natom, nAtQM, &
                      nChg, nGrdPt, nMult, nSym
 real(kind=wp) :: DeltaR, RealDummy, rms2, rms3, rms4, sum1, sum2, sum3, sum4
-logical(kind=iwp) :: DoGromacs, DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM, DoCEFld
+logical(kind=iwp) :: DoTinker, DynExtPot, Exists, lMorok, StandAlone, UpdateVMM, DoCEFld
 character(len=180) :: Line
 character(len=10) :: ESPFKey
 type(Alloc2DArray_Type) :: Grid
@@ -49,7 +49,6 @@ RealDummy = Zero
 
 StandAlone = .false.
 DoTinker = .false.
-DoGromacs = .false.
 lMorok = .false.
 call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
@@ -73,8 +72,6 @@ if (Exists) then
       call Get_I1(2,iGrdTyp)
     else if (ESPFKey == 'TINKER    ') then
       DoTinker = .true.
-    else if (ESPFKey == 'GROMACS   ') then
-      DoGromacs = .true.
     else if (ESPFKey == 'LA_MOROK  ') then
       lMorok = .true.
     else if (ESPFKey == 'CEFLD     ') then
@@ -232,7 +229,7 @@ call InitB(nMult,natom,nAtQM,nGrdPt,Cord,Grid%A,T,TT,TTT,Ext,B,IsMM)
 call Get_iScalar('nSym',nSym)
 call Get_iArray('nBas',nBas,nSym)
 call StatusLine('espf: ','Computing energy components')
-call espf_energy(nBas(0),natom,nGrdPt,Ext,Grid%A,B,h1,nh1,RepNuc,RealDummy,DoTinker,DoGromacs,DynExtPot)
+call espf_energy(nBas(0),natom,nGrdPt,Ext,Grid%A,B,h1,nh1,RepNuc,RealDummy,DoTinker,DynExtPot)
 
 ! Save the modified h1 matrix
 
@@ -245,8 +242,7 @@ end if
 
 ! Save data in the ESPF.DATA file
 
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,&
-  DoCEFld)
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,lMorok,Mltp,nMult,IsMM,natom,.false.,.false.,DoCEFld)
 
 ! The end
 

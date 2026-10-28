@@ -28,7 +28,7 @@ logical(kind=iwp), intent(in) :: StandAlone
 integer(kind=iwp) :: iComp, idum(1), iGrdTyp, iOpt, iOption, iPL, iRc, iRMax, iSyLbl, MltOrd, nAtMM, natom, nAtQM, nBas0, nGrdPt, &
                      nInts, nMult, nSize, nSym
 real(kind=wp) :: DeltaR, EnergyCl, RepNuc
-logical(kind=iwp) :: Close_Seward, DoGromacs, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
+logical(kind=iwp) :: Close_Seward, DoTinker, DynExtPot, Forces, isNAC_tmp, lMorok, Show_espf, DoCEFld
 character(len=8) :: Label
 type(Alloc1DArray_Type) :: Mltp
 type(Alloc2DArray_Type) :: GradCl, Grid
@@ -74,8 +74,8 @@ isNAC_tmp = isNAC
 ! Read the input and compute the external potential
 
 call StatusLine('espf: ','Reading input')
-call ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DoGromacs,DynExtPot,Mltp, &
-                 nAtMM,lMorok,GradCl,EnergyCl,DoCEFld)
+call ReadIn_ESPF(natom,Cord,Ext,MltOrd,iRMax,DeltaR,Forces,Show_espf,IsMM,StandAlone,iGrdTyp,DoTinker,DynExtPot,Mltp,nAtMM, &
+                 lMorok,GradCl,EnergyCl,DoCEFld)
 
 nMult = MltOrd*nAtQM
 if (iPL >= 2) write(u6,'(/,A,I2,A,i4,A,i6)') ' Number of ESPF operators (nMult=',MltOrd,' * nAtQM=',nAtQM,'): ',nMult
@@ -145,7 +145,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
     iOpt = 0
     call RdOne(iRc,iOpt,Label,iComp,H,iSyLbl)
     call Get_dScalar('PotNuc',RepNuc)
-    call espf_energy(nBas0,natom,nGrdPt,Ext,Grid%A,B,H,nSize-4,RepNuc,EnergyCl,DoTinker,DoGromacs,DynExtPot)
+    call espf_energy(nBas0,natom,nGrdPt,Ext,Grid%A,B,H,nSize-4,RepNuc,EnergyCl,DoTinker,DynExtPot)
     call Put_dScalar('PotNuc',RepNuc)
     call WrOne(iRc,iOpt,Label,iComp,H,iSyLbl)
     if (iRC /= 0) then
@@ -159,7 +159,7 @@ if (.not. (StandAlone .and. DynExtPot)) then
   else
     call StatusLine('espf: ','Computing gradient components')
     call mma_allocate(GradCl%A,0,0,label='GradCl',safe='*')
-    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker,DoGromacs)
+    call espf_grad(natom,nGrdPt,nAtQM,Ext,Grid%A,B,DB,IsMM,GradCl%A,DoTinker)
     call mma_allocate(Mltp%A,nMult,label='ESPFMltp',safe='*')
     call espf_mltp(natom,MltOrd,nMult,nGrdPt,TTT,Mltp%A,Grid%A,IsMM,Ext,iPL,Cord)
   end if
@@ -173,7 +173,7 @@ if (.not. allocated(Mltp%A)) then
   nMult = 0
   call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
 end if
-call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,DoGromacs,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
+call espf_write(MltOrd,iRMax,DeltaR,iGrdTyp,nGrdPt,DoTinker,lMorok,Mltp%A,nMult,IsMM,natom,Show_espf,Forces,DoCEFld)
 
 ! Exit
 

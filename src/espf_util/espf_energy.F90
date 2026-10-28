@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_energy(nBas0,natom,nGrdPt,Ext,Grid,B,h1,nh1,RepNuc,EnergyCl,DoTinker,DoGromacs,DynExtPot)
+subroutine espf_energy(nBas0,natom,nGrdPt,Ext,Grid,B,h1,nh1,RepNuc,EnergyCl,DoTinker,DynExtPot)
 ! Compute the integrals <mu|B/R_grid|nu>, where B weights every
 ! point of the grid and R_grid is the distance to one grid point.
 
@@ -27,7 +27,7 @@ integer(kind=iwp), intent(in) :: nBas0, natom, nGrdPt, nh1
 real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), EnergyCl
 real(kind=wp), intent(_IN_) :: B(nGrdPt)
 real(kind=wp), intent(inout) :: h1(nh1), RepNuc
-logical(kind=iwp), intent(in) :: DoTinker, DoGromacs, DynExtPot
+logical(kind=iwp), intent(in) :: DoTinker, DynExtPot
 integer(kind=iwp) :: i, iAddPot, iComp, idum(1), iOpt, iPL, iRc, iSyLbl, ITkQMMM, ncmp, nInts, nSize
 real(kind=wp) :: EQC, opnuc(1), RepNuc_old, TkE
 character(len=180) :: Line
@@ -55,10 +55,6 @@ if (DoTinker) then
   RepNuc_old = RepNuc
   RepNuc = RepNuc+TkE
   if (iPL >= 3) write(u6,3000) RepNuc_old,TkE,RepNuc
-else if (DoGromacs) then
-  RepNuc_old = RepNuc
-  RepNuc = RepNuc+EnergyCl
-  if (iPL >= 3) write(u6,3000) RepNuc_old,EnergyCl,RepNuc
 end if
 
 ! Call to DrvPot to compute the integrals

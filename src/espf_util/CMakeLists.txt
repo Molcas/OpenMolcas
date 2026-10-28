@@ -25,8 +25,6 @@ set (sources
      espf_mltp.F90
      espf_write.F90
      extnuc.F90
-     fetch_qmmm.F90
-     gmx_wrapper.c
      h1_espf.F90
      initb.F90
      initdb.F90
@@ -34,14 +32,11 @@ set (sources
      la_morok.F90
      mkgrid.F90
      mmcount.F90
-     no_espf.F90
-     opt_mmo.F90
      pcm_cavity.F90
      pnt.F90
      potind.F90
      prepare.F90
      readin_espf.F90
-     rungromacs.F90
      runtinker.F90
      selfen.F90
      write_qmmm.F90

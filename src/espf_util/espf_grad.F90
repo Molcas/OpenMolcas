@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,GradCl,DoTinker,DoGromacs)
+subroutine espf_grad(natom,nGrdPt,nAtQM,Ext,Grid,B,DB,IsMM,GradCl,DoTinker)
 ! Gradient due to the external potential
 
 use espf_global, only: MxExtPotComp
@@ -23,7 +23,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom)
 real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom), Grid(3,nGrdPt), B(nGrdPt), DB(nGrdPt,3,nAtQM), GradCl(3,natom)
-logical(kind=iwp), intent(in) :: DoTinker, DoGromacs
+logical(kind=iwp), intent(in) :: DoTinker
 integer(kind=iwp) :: iAddPot, iAt, iAtom, iBla, iCur, iNumb, iPL, iPnt, iQM, iStep, ITkQMMM, iXYZ, jAtom, jPnt, jXYZ, nAtMM, ncmp, &
                      nData, nDiff, nGrad
 real(kind=wp) :: FX(4), opnuc(1)
@@ -50,7 +50,7 @@ if (iPL >= 2) call PrGrad(' Molecular gradients, entering ESPF',Grad,lDisp(0))
 
 call F_Inquire('QMMM',Exists)
 nAtMM = 0
-if (((Exists .and. DoTinker) .or. DoGromacs) .and. (.not. isNAC)) then
+if ((Exists .and. DoTinker) .and. (.not. isNAC)) then
   call mma_allocate(MMGrd,3,natom,2,label='MMGrd')
   call Qpg_dArray('MM Grad',lMMGrd,nData)
   if (lMMGrd) then
@@ -118,12 +118,7 @@ if (Exists .and. DoTinker .and. (.not. isNAC)) then
   close(ITkQMMM)
 end if
 
-if (DoGromacs .and. (.not. isNAC)) then
-  MMGrd(:,:,2) = GradCl
-  Grad(:,:) = Grad(:,:)+MMGrd(:,:,2)
-end if
-
-if (((Exists .and. DoTinker) .or. DoGromacs) .and. (.not. isNAC)) then
+if ((Exists .and. DoTinker) .and. (.not. isNAC)) then
   if (iPL >= 4) then
     call RecPrt('Old MM Grad:',' ',MMGrd(:,:,1),3,natom)
     call RecPrt('New MM Grad:',' ',MMGrd(:,:,2),3,natom)
@@ -138,7 +133,7 @@ if (Exists .and. DoTinker .and. (.not. isNAC)) then
   call mma_deallocate(HC)
 end if
 
-if (((Exists .and. DoTinker) .or. DoGromacs) .and. (.not. isNAC)) then
+if ((Exists .and. DoTinker) .and. (.not. isNAC)) then
   call Put_iScalar('No of Internal coordinates',3*natom)
   if (iPL >= 2) call PrGrad(' Molecular gradients, after MM',Grad,lDisp(0))
 end if
@@ -207,7 +202,7 @@ end do
 
 ! Apply Morokuma's scheme if needed
 
-if ((Exists .and. DoTinker) .or. DoGromacs) call LA_Morok(natom,Grad,1)
+if (Exists .and. DoTinker) call LA_Morok(natom,Grad,1)
 
 ! Finally
 
