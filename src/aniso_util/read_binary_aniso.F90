@@ -86,6 +86,4 @@ call mma_deallocate(tmpR)
 call mma_deallocate(tmpI)
 call daclos(luaniso)
 
-return
-
 end subroutine read_binary_aniso

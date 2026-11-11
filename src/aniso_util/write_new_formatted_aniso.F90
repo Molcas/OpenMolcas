@@ -45,8 +45,8 @@ call get_iScalar('MXJOB_SINGLE',mxjob)
 call mma_allocate(jbnum,nstate,'jbnum')
 call mma_allocate(mltplt,mxjob,'mltplt')
 ! get the information from RUNFILE:
-mltplt = 0
-jbnum = 0
+mltplt(:) = 0
+jbnum(:) = 0
 call get_iArray('MLTP_SINGLE',mltplt,mxjob)
 call get_iArray('JBNUM_SINGLE',jbnum,nstate)
 !-----------------------------------------------------------------------
@@ -103,18 +103,18 @@ data_file_format = 2021
 write(Lu,'(        A)') '# OPENMOLCAS interface to ANISO'
 !-----------------------------------------------------------------------
 ! ORIGIN of DATA file
-write(Lu,'(        A)') '$source '
+write(Lu,'(        A)') '$source'
 write(Lu,'(       2A)') 'MOLCAS  ',trim(cmolcas)
 write(Lu,'(       2A)') 'VERSION ',trim(molcasversion)
 write(Lu,'(        A)')
 !-----------------------------------------------------------------------
 ! DATA FILE FORMAT VERSION:
-write(Lu,'(        A)') '$format '
+write(Lu,'(        A)') '$format'
 write(Lu,'(40(I0,1x))') data_file_format
 write(Lu,'(        A)')
 !-----------------------------------------------------------------------
 ! Atom labels and coordinates
-write(Lu,'(        A)') '$natoms '
+write(Lu,'(        A)') '$natoms'
 write(Lu,'(40(I0,1x))') nAtoms
 write(Lu,'(        A)')
 write(Lu,'(        A)') '$atomlbl'
@@ -195,7 +195,5 @@ call mma_deallocate(jbnum)
 call mma_deallocate(mltplt)
 call mma_deallocate(nroot)
 call mma_deallocate(xyz)
-
-return
 
 end subroutine write_new_formatted_aniso

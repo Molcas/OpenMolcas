@@ -12,7 +12,7 @@
 subroutine cartoneY(L,Lmax,onecontr,ncontrac,MxcontL,onecartY)
 !bs arranges the cartesian one-electron integrals for Y on a square matrix
 
-use index_functions, only: iTri
+use Index_Functions, only: iTri
 use Constants, only: Quart
 use Definitions, only: wp, iwp
 
@@ -42,7 +42,5 @@ pre = -sqrt(0.125_wp)
 iaddr = iTri(L+1,L+2)
 onecartY(1:ncontrac,1:ncontrac,iaddr) = onecartY(1:ncontrac,1:ncontrac,iaddr)+ &
                                         pre*(onecontr(1:ncontrac,1:ncontrac,1,1)+onecontr(1:ncontrac,1:ncontrac,-1,3))
-
-return
 
 end subroutine cartoneY

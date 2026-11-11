@@ -39,6 +39,4 @@ do irun4=1,nprimit4
   end do
 end do
 
-return
-
 end subroutine initfrac

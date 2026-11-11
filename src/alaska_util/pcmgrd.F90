@@ -14,7 +14,7 @@
 subroutine PCMgrd( &
 #                 define _CALLING_
 #                 include "grd_interface.fh"
-  )
+                 )
 !***********************************************************************
 !                                                                      *
 ! Object: kernel routine for the computation of nuclear attraction     *
@@ -179,7 +179,5 @@ do iTs=1,nTs
   end do  ! End loop over DCRs
 
 end do    ! End loop over centers in the external field
-
-return
 
 end subroutine PCMgrd

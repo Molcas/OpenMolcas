@@ -188,9 +188,7 @@ do iCnttp=1,nCnttp
               iComp = 2**iCar
               if (TstFnc(dc(mdc+iCnt)%iCoSet,iIrrep,iComp,dc(mdc+iCnt)%nStab)) then
                 nDisp = nDisp+1
-                if (Dirct(nDisp)) then
-                  Temp(nDisp) = Temp(nDisp)+One/real(igu,kind=wp)*PreFct*dr_dA*df_dr
-                end if
+                if (Dirct(nDisp)) Temp(nDisp) = Temp(nDisp)+One/real(igu,kind=wp)*PreFct*dr_dA*df_dr
               end if
             end do
           end if
@@ -207,7 +205,5 @@ end if
 call mma_deallocate(Charge_B)
 
 call DaXpY_(nGrad,One,Temp,1,Grad,1)
-
-return
 
 end subroutine DrvN1_EMB

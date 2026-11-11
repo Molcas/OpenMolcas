@@ -22,8 +22,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: EXCH, N
 real(kind=wp), intent(in) :: H, X, Y, Z, zJ, T, W(EXCH), thrs
-real(kind=wp), intent(out) :: ST(3)
 complex(kind=wp), intent(in) :: DM(3,EXCH,EXCH), SM(3,EXCH,EXCH)
+real(kind=wp), intent(out) :: ST(3)
 integer(kind=iwp) :: i, iter, l
 real(kind=wp) :: S(3), SCHK, SL(3), ZB
 logical(kind=iwp) :: Conv
@@ -141,7 +141,5 @@ else
   call mma_deallocate(DM_TMP)
   call mma_deallocate(SM_TMP)
 end if
-
-return
 
 end subroutine mean_field_all

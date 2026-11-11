@@ -42,7 +42,7 @@ use Basis_Info, only: dbsc, MolWgh, Shells
 use Center_Info, only: dc
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Grd_interface, only: grd_kernel, grd_mem
 use NAC, only: IsCSF
 use PrintLevel, only: nPrint
@@ -60,8 +60,8 @@ procedure(grd_kernel) :: Kernel
 procedure(grd_mem) :: KrnlMm
 integer(kind=iwp), intent(in) :: nGrad, nFD, nComp, lOper(nComp), nOrdOp
 real(kind=wp), intent(out) :: Grad(nGrad)
-real(kind=wp), intent(in) :: CCoor(3,nComp), FD(nFD)
 logical(kind=iwp), intent(in) :: DiffOp
+real(kind=wp), intent(in) :: CCoor(3,nComp), FD(nFD)
 character(len=80), intent(in) :: Label
 integer(kind=iwp) :: iAng, iAO, iBas, iCar, iCmp, iCnt, iCnttp, iComp, iDCRR(0:7), iDCRT(0:7), ijS, IndGrd(3,2), iPrim, iPrint, &
                      iRout, iS, iShell, iShll, iSmLbl, iStabM(0:7), iStabO(0:7), iuv, jAng, jAO, jBas, jCmp, jCnt, jCnttp, jPrim, &
@@ -102,7 +102,7 @@ call Nr_Shells(nSkal)
 !                                                                      *
 ! Double loop over shells. These loops decide the integral type
 
-nTasks = nSkal*(nSkal+1)/2
+nTasks = nTri_Elem(nSkal)
 iS = 0
 jS = 0
 do ijS=1,nTasks
@@ -333,7 +333,5 @@ call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
 
 if (iPrint >= 15) call PrGrad(Label,Grad,nGrad)
-
-return
 
 end subroutine OneEl_g

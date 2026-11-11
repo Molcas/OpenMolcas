@@ -43,7 +43,7 @@ implicit none
 integer(kind=iwp) :: i, ia, iaC, iAng, ib, iC, iCar, iCb, iCent, iCmp, iDCRT(0:7), iGamma, iIrrep, ip, ipA, ipaC, ipAxyz, ipB, &
                      ipBxyz, ipC, ipCb, ipCxyz, ipF1, ipF1a, ipF2, ipF2a, ipK1, ipK2, ipP1, ipP2, ipQ1, ipRxyz, ipTmp, ipZ1, ipZ2, &
                      ipZI1, ipZI2, iShll, iStrt, iuvwx(4), j, JndGrd(3,4), kCnt, kCnttp, kdc, ld, lDCRT, LmbdT, lOp(4), mGrad, &
-                     mVec, mVecAC, mVecCB, nac, ncb, nDAO, nDCRT, nDisp, nExpi, n_Her, nVecAC, nVecCB
+                     mVec, mVecAC, mVecCB, n_Her, nac, ncb, nDAO, nDCRT, nDisp, nExpi, nVecAC, nVecCB
 real(kind=wp) :: C(3), Fact, TC(3)
 logical(kind=iwp) :: ABeq(3), JfGrad(3,4)
 logical(kind=iwp), external :: EQ, TF

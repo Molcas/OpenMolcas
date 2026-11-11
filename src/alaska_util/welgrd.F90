@@ -190,6 +190,4 @@ if (lb >= 1) ip = ip-nZeta*nTri_Elem1(la)*nTri_Elem1(lb-1)
 ip = ip-nZeta*nTri_Elem1(la+1)*nTri_Elem1(lb)
 ip = ip-2*nZeta*jsump
 
-return
-
 end subroutine WelGrd

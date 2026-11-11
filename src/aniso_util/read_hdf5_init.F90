@@ -14,7 +14,7 @@
 
 subroutine read_hdf5_init(file_h5,nstate,nss)
 
-use mh5, only: mh5_open_file_r, mh5_fetch_attr, mh5_close_file
+use mh5, only: mh5_close_file, mh5_fetch_attr, mh5_open_file_r
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
@@ -40,7 +40,7 @@ if (Exists) write(u6,*) 'file ',trim(file_h5),' exists!!!'
 ! if not present, look for it in the submit directory:
 if (.not. Exists) then
   call get_environment_variable('MOLCAS_SUBMIT_DIR',tmp)
-  if (tmp /= ' ') then
+  if (tmp /= '') then
     i = index(tmp,' ')
     if (i > 0) then
       sFile = trim(tmp(1:i-1)//'/'//file_h5)
@@ -93,8 +93,6 @@ call mma_deallocate(spin_mult)
 !----------------------------------------------------------------------|
 ! close the file
 call mh5_close_file(fileid)
-
-return
 
 end subroutine read_hdf5_init
 
