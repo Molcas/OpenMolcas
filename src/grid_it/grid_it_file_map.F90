@@ -13,28 +13,32 @@
 
 module GridIt_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_Orbitals
 
 implicit none
 private
 public :: GridItFileEntries
 
-contains
-
-function GridItFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('GRID_INP','$Project.Grid_it.Input','roi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       FE('M2MSI','$Project.grid','rwsg',BASE_WORKDIR), &
-       FE('AM2MSI','$Project.a.grid','rwsg',BASE_WORKDIR), &
-       FE('BM2MSI','$Project.b.grid','rwsg',BASE_WORKDIR), &
-       FE('LUSCUS','$Project.lus','rwsg',BASE_WORKDIR), &
-       FE('AM2L','$Project.a.lus','rwsg',BASE_WORKDIR), &
-       FE('BM2L','$Project.b.lus','rwsg',BASE_WORKDIR), &
-       FE('CHARGEFILE','$Project.Charge','rw',BASE_WORKDIR), &
-       Grp_Orbitals()]
-end function GridItFileEntries
+type(FileEntry), parameter :: GridItFileEntries(9+size(Grp_Orbitals)) = &
+  [FileEntry('GRID_INP','$Project.Grid_it.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('M2MSI','$Project.grid',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('AM2MSI','$Project.a.grid',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('BM2MSI','$Project.b.grid',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LUSCUS','$Project.lus',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('AM2L','$Project.a.lus',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('BM2L','$Project.b.lus',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CHARGEFILE','$Project.Charge',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_Orbitals]
 
 end module GridIt_File_Map

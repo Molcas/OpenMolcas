@@ -13,21 +13,20 @@
 
 module Mula_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: MulaFileEntries
 
-contains
-
-function MulaFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('MAT0','$Project.Mat0','rw',BASE_WORKDIR), &
-       FE('NMAT','$Project.nMat','rw',BASE_WORKDIR), &
-       FE('NINC','$Project.nInc','rw',BASE_WORKDIR), &
-       FE('NDEC','$Project.nDec','rw',BASE_WORKDIR)]
-end function MulaFileEntries
+type(FileEntry), parameter :: MulaFileEntries(4) = &
+  [FileEntry('MAT0','$Project.Mat0',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('NMAT','$Project.nMat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('NINC','$Project.nInc',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('NDEC','$Project.nDec',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Mula_File_Map

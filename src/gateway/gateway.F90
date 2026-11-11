@@ -69,16 +69,6 @@ end interface
 !call Gateway_banner()
 iReturn = 0
 
-! Remove any existing RunFile before creating a new one.
-! The first removal can target a literal RUNFILE; a second pass then
-! removes the translated project RunFile if it exists.
-do
-  call f_Inquire('RUNFILE',Found)
-  if (.not. Found) exit
-  iRc = AixRm('RUNFILE')
-  if (iRc /= 0) exit
-end do
-
 ! If Gateway is running the Run_Mode on the runfile should always be G_Mode.
 
 Run_Mode = G_Mode

@@ -13,31 +13,38 @@
 
 module Ccsdt_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_GeoData
 
 implicit none
 private
 public :: CcsdtFileEntries
 
-contains
-
-function CcsdtFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-      A = [FE('CCSDTINP','$Project.Ccsdt.Input','rwi',BASE_WORKDIR), &
-           FE('JOBIPH','$Project$SubProject.JobIph','ro',BASE_WORKDIR), &
-           FE('TEMPDA','TEMPDA','rw*p',BASE_WORKDIR), &
-           FE('Temp','Temp','rw*p',BASE_WORKDIR), &
-           FE('T3VVVO','$Project.T3VVVO','rw',BASE_WORKDIR), &
-           FE('TRAONE','$Project.TraOne','rw',BASE_WORKDIR), &
-           FE('TRAINT','$Project.TraInt','rw*',BASE_WORKDIR), &
-           FE('INPDAT','$Project.InpDat','rw',BASE_WORKDIR), &
-           FE('INTA','$Project.IntA','rw*',BASE_WORKDIR), &
-           FE('INTSTA','$Project.IntSTA','rw',BASE_WORKDIR), &
-           FE('TEMP000','$Project.CCtemp','rwp',BASE_WORKDIR), &
-           FE('RSTART','$Project.CCampl','rw',BASE_WORKDIR), &
-           Grp_GeoData()]
-end function CcsdtFileEntries
+type(FileEntry), parameter :: CcsdtFileEntries(12+size(Grp_GeoData)) = &
+  [FileEntry('CCSDTINP','$Project.Ccsdt.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TEMPDA','TEMPDA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('Temp','Temp',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('T3VVVO','$Project.T3VVVO',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('INPDAT','$Project.InpDat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('INTA','$Project.IntA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('INTSTA','$Project.IntSTA',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TEMP000','$Project.CCtemp',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RSTART','$Project.CCampl',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_GeoData]
 
 end module Ccsdt_File_Map

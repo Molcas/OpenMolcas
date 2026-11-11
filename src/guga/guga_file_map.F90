@@ -13,20 +13,18 @@
 
 module Guga_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: GugaFileEntries
 
-contains
-
-function GugaFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('GUGAINP','$Project.Guga.Input','rwi',BASE_WORKDIR), &
-       FE('CIGUGA','$Project.CiGuga','rw',BASE_WORKDIR), &
-       FE('TEMP01','purge.tmp001','rwp',BASE_WORKDIR)]
-end function GugaFileEntries
+type(FileEntry), parameter :: GugaFileEntries(3) = &
+  [FileEntry('GUGAINP','$Project.Guga.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIGUGA','$Project.CiGuga',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TEMP01','purge.tmp001',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.)]
 
 end module Guga_File_Map

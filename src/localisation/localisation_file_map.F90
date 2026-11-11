@@ -13,21 +13,19 @@
 
 module Localisation_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_ChoInts, Grp_MoldenFiles, Grp_Orbitals, Grp_WfnFiles
 
 implicit none
 private
 public :: LocalisationFileEntries
 
-contains
-
-function LocalisationFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('LOCALINP','$Project.Localisation.Input','roi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       Grp_Orbitals(),Grp_WfnFiles(),Grp_MoldenFiles(),Grp_ChoInts()]
-end function LocalisationFileEntries
+type(FileEntry), parameter :: LocalisationFileEntries(2+size(Grp_Orbitals)+size(Grp_WfnFiles)+size(Grp_MoldenFiles) &
+                                                      +size(Grp_ChoInts)) = &
+  [FileEntry('LOCALINP','$Project.Localisation.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_Orbitals,Grp_WfnFiles,Grp_MoldenFiles,Grp_ChoInts]
 
 end module Localisation_File_Map

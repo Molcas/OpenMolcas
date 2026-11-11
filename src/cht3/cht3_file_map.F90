@@ -13,40 +13,55 @@
 
 module Cht3_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_ChoInts, Grp_GeoData
 
 implicit none
 private
 public :: Cht3FileEntries
 
-contains
-
-function Cht3FileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-      A = [FE('CHT3INP','$Project.Cht3.Input','rwi',BASE_WORKDIR), &
-           Grp_ChoInts(), &
-           FE('L0vctr','$Project.L0vctr','rw*',BASE_WORKDIR), &
-           FE('L1vc','$Project.L1vc','rw*',BASE_WORKDIR), &
-           FE('L20','$Project.L20','rw*',BASE_WORKDIR), &
-           FE('CD1TMP','$Project.CD1TMP','rw*',BASE_WORKDIR), &
-           FE('I0intg','$Project.I0intg','rw*',BASE_WORKDIR), &
-           FE('I1in','$Project.I1in','rw*',BASE_WORKDIR), &
-           FE('I20','$Project.I20','rw*',BASE_WORKDIR), &
-           FE('I30','$Project.I30','rw*',BASE_WORKDIR), &
-           FE('T20','$Project.T20','rw*',BASE_WORKDIR), &
-           FE('W30','$Project.W30','rw*',BASE_WORKDIR), &
-           FE('W40','$Project.W40','rw*',BASE_WORKDIR), &
-           FE('X10','$Project.X10','rw*',BASE_WORKDIR), &
-           FE('X20','$Project.X20','rw*',BASE_WORKDIR), &
-           FE('X30','$Project.X30','rw*',BASE_WORKDIR), &
-           FE('RstFil','$Project.RstFil','rw',BASE_WORKDIR), &
-           FE('KMATAA','$Project.KMATAA','rw*',BASE_WORKDIR), &
-           FE('KMATBA','$Project.KMATBA','rw*',BASE_WORKDIR), &
-           FE('LMATAA','$Project.LMATAA','rw*',BASE_WORKDIR), &
-           FE('LMATBA','$Project.LMATBA','rw*',BASE_WORKDIR), &
-           Grp_GeoData()]
-end function Cht3FileEntries
+type(FileEntry), parameter :: Cht3FileEntries(20+size(Grp_ChoInts)+size(Grp_GeoData)) = &
+  [FileEntry('CHT3INP','$Project.Cht3.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_ChoInts, &
+   FileEntry('L0vctr','$Project.L0vctr',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('L1vc','$Project.L1vc',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('L20','$Project.L20',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CD1TMP','$Project.CD1TMP',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('I0intg','$Project.I0intg',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('I1in','$Project.I1in',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('I20','$Project.I20',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('I30','$Project.I30',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('T20','$Project.T20',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('W30','$Project.W30',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('W40','$Project.W40',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('X10','$Project.X10',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('X20','$Project.X20',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('X30','$Project.X30',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RstFil','$Project.RstFil',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('KMATAA','$Project.KMATAA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('KMATBA','$Project.KMATBA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LMATAA','$Project.LMATAA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LMATBA','$Project.LMATBA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_GeoData]
 
 end module Cht3_File_Map

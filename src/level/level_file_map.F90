@@ -13,27 +13,30 @@
 
 module Level_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: LevelFileEntries
 
-contains
-
-function LevelFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('LEVELINP','$Project.Level.Input','rwi',BASE_WORKDIR), &
-       FE('LEVEL6','$Project.Level.6','rws',BASE_WORKDIR), &
-       FE('LEVEL7','$Project.Level.7','rws',BASE_WORKDIR), &
-       FE('LEVEL8','$Project.Level.8','rws',BASE_WORKDIR), &
-       FE('LEVEL9','$Project.Level.9','rws',BASE_WORKDIR), &
-       FE('LEVEL10','$Project.Level.10','rws',BASE_WORKDIR), &
-       FE('LEVEL11','$Project.Level.11','rws',BASE_WORKDIR), &
-       FE('LEVEL25','$Project.Level.25','rws',BASE_WORKDIR), &
-       FE('LEVEL26','$Project.Level.26','rws',BASE_WORKDIR)]
-
-end function LevelFileEntries
+type(FileEntry), parameter :: LevelFileEntries(9) = &
+  [FileEntry('LEVELINP','$Project.Level.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL6','$Project.Level.6',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL7','$Project.Level.7',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL8','$Project.Level.8',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL9','$Project.Level.9',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL10','$Project.Level.10',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL11','$Project.Level.11',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL25','$Project.Level.25',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LEVEL26','$Project.Level.26',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Level_File_Map

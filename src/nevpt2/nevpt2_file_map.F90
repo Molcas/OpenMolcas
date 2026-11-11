@@ -13,21 +13,18 @@
 
 module Nevpt2_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 use Prgm_File_Groups, only: Grp_AOInts, Grp_WfnFiles
 
 implicit none
 private
 public :: Nevpt2FileEntries
 
-contains
-
-function Nevpt2FileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('NEVPTINP','$Project.Nevpt2.Input','rwi',BASE_WORKDIR), &
-       Grp_AOInts(),Grp_WfnFiles(), &
-       FE('JOBIPH','$Project$SubProject.JobIph','rw',BASE_WORKDIR)]
-end function Nevpt2FileEntries
+type(FileEntry), parameter :: Nevpt2FileEntries(2+size(Grp_AOInts)+size(Grp_WfnFiles)) = &
+  [FileEntry('NEVPTINP','$Project.Nevpt2.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_AOInts,Grp_WfnFiles, &
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Nevpt2_File_Map

@@ -13,38 +13,54 @@
 
 module Qmstat_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_TEMPLATE, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 
 implicit none
 private
 public :: QmstatFileEntries
 
-contains
-
-function QmstatFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('QMSTAINP','$Project.Qmstat.Input','rwi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       FE('WRUNFIL','$Molcas_SolvDir/$Molcas_Solvent.RunFile','ro'), &
-       FE('AVEORB','$Project.AveOrb','rw',BASE_WORKDIR), &
-       FE('SOLORB','$Molcas_SolvDir/$Molcas_Solvent.ScfOrb','ro'), &
-       FE('TRAINT','$Project.TraInt','ro',BASE_WORKDIR), &
-       FE('TRAONE','$Project.TraOne','ro',BASE_WORKDIR), &
-       FE('MPPROP','$Project.MpProp','ro',BASE_WORKDIR), &
-       FE('DIFFPR','$Project.DiffPr','ro',BASE_WORKDIR), &
-       FE('RASSIM','$Project.ToFile','ro',BASE_WORKDIR), &
-       FE('EIGV','$Project.EigV','ro',BASE_WORKDIR), &
-       FE('TDMSCR','$Project.TdmScr','rw',BASE_WORKDIR), &
-       FE('ADDON1','$Project.AddOn1','ro',BASE_WORKDIR), &
-       FE('ADDON2','$Project.AddOn2','ro',BASE_WORKDIR), &
-       FE('ADDON3','$Project.AddOn3','ro',BASE_WORKDIR), &
-       FE('JOB','$Project.Job','ro*',BASE_WORKDIR), &
-       FE('GAMORB','$Project.GamO','rw',BASE_WORKDIR), &
-       FE('STFIL','$Molcas_OldDir/startfil','rw*'), &
-       FE('SAFIL','$Molcas_OldDir/sampfil','rw*'), &
-       FE('EXTRA','$Project.SimEx','rws*',BASE_WORKDIR), &
-       FE('AVENUC','$Project.FieldNuc','rw',BASE_WORKDIR)]
-end function QmstatFileEntries
+type(FileEntry), parameter :: QmstatFileEntries(21) = &
+  [FileEntry('QMSTAINP','$Project.Qmstat.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('WRUNFIL','$Molcas_SolvDir/$Molcas_Solvent.RunFile',BASE_TEMPLATE,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('AVEORB','$Project.AveOrb',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SOLORB','$Molcas_SolvDir/$Molcas_Solvent.ScfOrb',BASE_TEMPLATE,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('DIFFPR','$Project.DiffPr',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSIM','$Project.ToFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('EIGV','$Project.EigV',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TDMSCR','$Project.TdmScr',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ADDON1','$Project.AddOn1',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ADDON2','$Project.AddOn2',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ADDON3','$Project.AddOn3',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOB','$Project.Job',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('GAMORB','$Project.GamO',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('STFIL','$Molcas_OldDir/startfil',BASE_TEMPLATE,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SAFIL','$Molcas_OldDir/sampfil',BASE_TEMPLATE,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('EXTRA','$Project.SimEx',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('AVENUC','$Project.FieldNuc',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Qmstat_File_Map

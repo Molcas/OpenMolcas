@@ -12,17 +12,17 @@
 !***********************************************************************
 
 ! Defines the data types and common constants used by the built-in
-! program file mappings
-
-#include "compiler_features.h"
-#define MAXSTR 256
+! program file mappings (the mappings themselves are in filemap_util)
 
 module Prgm_File_Types
 
-use Definitions, only: iwp
+use Definitions, only: iwp, u6
 
 implicit none
 private
+
+! Maximum length of file names and paths handled by the file tables
+integer(kind=iwp), parameter, public :: LenFileName = 256
 
 integer(kind=iwp), parameter, public :: BASE_TEMPLATE = 0
 integer(kind=iwp), parameter, public :: BASE_WORKDIR = 1
@@ -30,25 +30,41 @@ integer(kind=iwp), parameter, public :: BASE_CURRDIR = 2
 integer(kind=iwp), parameter, public :: BASE_MOLCAS = 3
 integer(kind=iwp), parameter, public :: BASE_GEODIR = 4
 
+! Maximum number of entries in the file table of a module
+integer(kind=iwp), parameter, public :: MaxFileEntries = 256
+
+! How a "multi" file name is extended with the suffix following the short
+! name (e.g. RASORB.1 or GEOINP01)
+integer(kind=iwp), parameter, public :: MULTI_NONE = 0   ! not a multi file
+integer(kind=iwp), parameter, public :: MULTI_APPEND = 1 ! suffix appended to the name ("*")
+integer(kind=iwp), parameter, public :: MULTI_INSERT = 2 ! suffix inserted before the last dot (".")
+
+! A file entry. The components have no default values on purpose, so every
+! entry must define all of them (a missing one is a compile error).
+! In the file maps the entries are written as
+!   FileEntry(Shortname,Filename,Base,Multi=..., &
+!             Readable=...,Writable=...,Save=...,Move=...,Purge=...,FastDir=...,Lustre=...)
 type, public :: FileEntry
-  character(len=MAXSTR) :: Filename, Shortname
-  character(len=16) :: Attr
-  integer(kind=iwp) :: Base = BASE_TEMPLATE
+  ! name used in the code, and name of the actual file
+  character(len=LenFileName) :: Shortname, Filename
+  ! directory the file name is relative to (BASE_*)
+  integer(kind=iwp) :: Base
+  ! multi file type (MULTI_*)
+  integer(kind=iwp) :: Multi
+  ! the file is read and/or written (informational, not enforced)
+  logical(kind=iwp) :: Readable, Writable
+  ! after the module, pymolcas copies (Save) or moves (Move) the file to the
+  ! output directory, or deletes it (Purge)
+  logical(kind=iwp) :: Save, Move, Purge
+  ! the file is located in $FastDir instead of $WorkDir
+  logical(kind=iwp) :: FastDir
+  ! in parallel runs, the file is shared by all processes (only with MOLCAS_LUSTRE)
+  logical(kind=iwp) :: Lustre
 end type FileEntry
 
-public :: FE, FoldEntries
+public :: FoldEntries
 
 contains
-
-function FE(Short,File,Attr,Base) result(Entry)
-  character(len=*), intent(in) :: Short, File, Attr
-  integer(kind=iwp), intent(in), optional :: Base
-  type(FileEntry) :: Entry
-  Entry%Shortname = Short
-  Entry%Filename = File
-  Entry%Attr = Attr
-  if (present(Base)) Entry%Base = Base
-end function FE
 
 function FindShort(Short,Table) result(Idx)
   character(len=*), intent(in) :: Short
@@ -64,28 +80,28 @@ function FindShort(Short,Table) result(Idx)
   end do
 end function FindShort
 
-subroutine FoldEntries(Raw,Table)
+! Copy the entries from Raw into Table, later entries replace earlier ones
+! with the same Shortname. On output n is the number of entries in Table.
+subroutine FoldEntries(Raw,Table,n)
   type(FileEntry), intent(in) :: Raw(:)
-  type(FileEntry), allocatable, intent(out) :: Table(:)
-  type(FileEntry), allocatable :: Tmp(:)
-  integer(kind=iwp) :: i, j, n
+  type(FileEntry), intent(inout) :: Table(:)
+  integer(kind=iwp), intent(out) :: n
+  integer(kind=iwp) :: i, j
 
-  allocate(Tmp(size(Raw)))
   n = 0
-
   do i=1,size(Raw)
-    j = FindShort(Raw(i)%Shortname,Tmp(1:n))
+    j = FindShort(Raw(i)%Shortname,Table(1:n))
     if (j > 0) then
-      Tmp(j) = Raw(i)
+      Table(j) = Raw(i)
     else
       n = n+1
-      Tmp(n) = Raw(i)
+      if (n > size(Table)) then
+        write(u6,'(A)') 'FoldEntries: too many file entries, increase MaxFileEntries'
+        call Abend()
+      end if
+      Table(n) = Raw(i)
     end if
   end do
-
-  allocate(Table(n))
-  if (n > 0) Table = Tmp(1:n)
-  deallocate(Tmp)
 end subroutine FoldEntries
 
 end module Prgm_File_Types

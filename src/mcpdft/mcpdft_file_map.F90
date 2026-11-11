@@ -13,7 +13,7 @@
 
 module Mcpdft_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_EspfFiles, Grp_GeoData, Grp_MoldenFiles, Grp_Orbitals, &
                             Grp_RasscfFiles, Grp_RysFiles, Grp_WfnFiles
 
@@ -21,39 +21,49 @@ implicit none
 private
 public :: McpdftFileEntries
 
-contains
-
-function McpdftFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('MCPDFINP','$Project.Mcpdft.Input','rwi',BASE_WORKDIR), &
-       FE('MOLEL','$Project.MolEl.dat','rwm',BASE_WORKDIR), &
-       Grp_AOInts(),Grp_ChoInts(), &
-       FE('MPPROP','$Project.MpProp','rw',BASE_WORKDIR), &
-       Grp_RysFiles(), &
-       FE('JOBOLD','$Project$SubProject.JobOld','ro',BASE_WORKDIR), &
-       FE('JOBIPH','$Project$SubProject.JobIph','ro',BASE_WORKDIR), &
-       FE('VBWFN','$Project.VbWfn','rw',BASE_WORKDIR), &
-       Grp_RasscfFiles(),Grp_Orbitals(),Grp_WfnFiles(), &
-       FE('LPDFTDM','$Project.tdm_4_lpdft.h5','ro',BASE_WORKDIR), &
-       FE('NQGRID','$Project.NqGrid','rw',BASE_WORKDIR), &
-       Grp_MoldenFiles(), &
-       FE('GV.off','$Project$SubProject.GV.off','rw',BASE_WORKDIR), &
-       FE('GV1.off','$Project$SubProject.GV1.off','rw',BASE_WORKDIR), &
-       ! VK: mcpdft.prgm.src had a block of entries prefixed with '$' that the current parser
-       ! mis-parses into an inert "(file)" short name; they are effectively dead
-       ! $ (file)  TRAONE  "$WorkDir/$Project."TraOne       rw*st
-       ! $ (file)  FCIDMP  "$WorkDir/$Project."FciDmp       rw*sti
-       ! $ (file)  FCINP  "$WorkDir/$Project."FciInp       rw*sti
-       ! $ (file) ONERDM  "$WorkDir/$Project."OneRDM       rw*st
-       ! $ (file) TWORDM1 "$WorkDir/$Project."TwoRDM_aaaa rw*st
-       ! $ (file) TWORDM2 "$WorkDir/$Project."TwoRDM_abab rw*st
-       ! $ (file) TWORDM3 "$WorkDir/$Project."TwoRDM_abba rw*st
-       ! $ (file) NEWCYCLE "$CurrDir/"NEWCYCLE         rw
-       Grp_EspfFiles(),Grp_GeoData(), &
-       FE('ROT_HAM','H0_Rotate.txt','ro',BASE_WORKDIR), &
-       FE('ROT_VEC','Do_Rotate.txt','ro',BASE_WORKDIR), &
-       FE('FIN_VEC','FinRotate.txt','ro',BASE_WORKDIR)]
-end function McpdftFileEntries
+type(FileEntry), parameter :: McpdftFileEntries(13+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_RysFiles) &
+                                                +size(Grp_RasscfFiles)+size(Grp_Orbitals)+size(Grp_WfnFiles) &
+                                                +size(Grp_MoldenFiles)+size(Grp_EspfFiles)+size(Grp_GeoData)) = &
+  [FileEntry('MCPDFINP','$Project.Mcpdft.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MOLEL','$Project.MolEl.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.true.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_AOInts,Grp_ChoInts, &
+   FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_RysFiles, &
+   FileEntry('JOBOLD','$Project$SubProject.JobOld',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('VBWFN','$Project.VbWfn',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_RasscfFiles,Grp_Orbitals,Grp_WfnFiles, &
+   FileEntry('LPDFTDM','$Project.tdm_4_lpdft.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_MoldenFiles, &
+   FileEntry('GV.off','$Project$SubProject.GV.off',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('GV1.off','$Project$SubProject.GV1.off',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   ! VK: mcpdft.prgm.src had a block of entries prefixed with '$' that the current parser
+   ! mis-parses into an inert "(file)" short name; they are effectively dead
+   ! $ (file)  TRAONE  "$WorkDir/$Project."TraOne       rw*st
+   ! $ (file)  FCIDMP  "$WorkDir/$Project."FciDmp       rw*sti
+   ! $ (file)  FCINP  "$WorkDir/$Project."FciInp       rw*sti
+   ! $ (file) ONERDM  "$WorkDir/$Project."OneRDM       rw*st
+   ! $ (file) TWORDM1 "$WorkDir/$Project."TwoRDM_aaaa rw*st
+   ! $ (file) TWORDM2 "$WorkDir/$Project."TwoRDM_abab rw*st
+   ! $ (file) TWORDM3 "$WorkDir/$Project."TwoRDM_abba rw*st
+   ! $ (file) NEWCYCLE "$CurrDir/"NEWCYCLE         rw
+   Grp_EspfFiles,Grp_GeoData, &
+   FileEntry('ROT_HAM','H0_Rotate.txt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ROT_VEC','Do_Rotate.txt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('FIN_VEC','FinRotate.txt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Mcpdft_File_Map

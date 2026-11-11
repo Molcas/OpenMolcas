@@ -13,7 +13,7 @@
 
 module Gateway_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR, BASE_GEODIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, BASE_GEODIR, MULTI_NONE, MULTI_APPEND, MULTI_INSERT
 use Prgm_File_Groups, only: Grp_EspfFiles, Grp_GeoCommon, Grp_GeoData, Grp_RysFiles, Grp_SewInts
 # ifdef _HAVE_EXTRA_
 use Prgm_File_Groups, only: Grp_FindSym
@@ -23,28 +23,40 @@ implicit none
 private
 public :: GatewayFileEntries
 
-contains
-
-function GatewayFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('GATEWINP','$Project.Gateway.Input','rwi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','rw*',BASE_WORKDIR), &
-       FE('RICDLIB','$Project.RICDLib','rwst',BASE_WORKDIR), &
-       Grp_SewInts(),Grp_RysFiles(),Grp_GeoCommon(),Grp_GeoData(), &
-       FE('GEOIN','Geo.input','rw',BASE_GEODIR), &
-       FE('GEOINP','$Project.Geo.inp','rw.',BASE_GEODIR), &
-       FE('HYPINP','$Project.stdin','rw',BASE_GEODIR), &
-       FE('JOBLST','joblist.txt','rw',BASE_WORKDIR), &
-       FE('NQGRID','$Project.NqGrid','rw',BASE_WORKDIR), &
-       FE('COORD','coord.inp','rwt',BASE_WORKDIR), &
+type(FileEntry), parameter :: GatewayFileEntries(12+size(Grp_SewInts)+size(Grp_RysFiles)+size(Grp_GeoCommon) &
+                                                 +size(Grp_GeoData)+size(Grp_EspfFiles) &
 # ifdef _HAVE_EXTRA_
-       Grp_FindSym(), &
+                                                 +size(Grp_FindSym) &
 # endif
-       FE('constraints','$Project.cns','rw',BASE_GEODIR), &
-       FE('UDC.Gateway','$Project.Udc.gateway','rw',BASE_WORKDIR), &
-       FE('UDC.NG','$Project.Udc.NG','rw',BASE_WORKDIR), &
-       Grp_EspfFiles()]
-end function GatewayFileEntries
+                                                 ) = &
+  [FileEntry('GATEWINP','$Project.Gateway.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RICDLIB','$Project.RICDLib',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_SewInts,Grp_RysFiles,Grp_GeoCommon,Grp_GeoData, &
+   FileEntry('GEOIN','Geo.input',BASE_GEODIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('GEOINP','$Project.Geo.inp',BASE_GEODIR,Multi=MULTI_INSERT, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('HYPINP','$Project.stdin',BASE_GEODIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBLST','joblist.txt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('COORD','coord.inp',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+# ifdef _HAVE_EXTRA_
+   Grp_FindSym, &
+# endif
+   FileEntry('constraints','$Project.cns',BASE_GEODIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('UDC.Gateway','$Project.Udc.gateway',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('UDC.NG','$Project.Udc.NG',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_EspfFiles]
 
 end module Gateway_File_Map

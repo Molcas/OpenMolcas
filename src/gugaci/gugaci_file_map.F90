@@ -13,30 +13,38 @@
 
 module Gugaci_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 
 implicit none
 private
 public :: GugaciFileEntries
 
-contains
-
-function GugaciFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('GUGACINP','$Project.Gugaci.Input','roi',BASE_WORKDIR), &
-       FE('CIDRT','$Project.CiDrt','ro',BASE_WORKDIR), &
-       FE('TRAONE','$Project.TraOne','ro',BASE_WORKDIR), &
-       FE('TRAINT','$Project.TraInt','ro',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       FE('CIINT','$Project.FT14F01','rwp',BASE_WORKDIR), &
-       FE('CILOOP','$Project.FT15F01','rwp',BASE_WORKDIR), &
-       FE('CIDIA','$Project.FT16F01','rwp',BASE_WORKDIR), &
-       FE('CIVEC','$Project.CiVec','rw',BASE_WORKDIR), &
-       FE('CIDEN','$Project.FT21F01','rw',BASE_WORKDIR), &
-       FE('CITV1','$Project.FT25F01','rw*p',BASE_WORKDIR), &
-       FE('CITV2','$Project.FT26F01','rw*p',BASE_WORKDIR), &
-       FE('CIMO','$Project.CiMO','rw',BASE_WORKDIR)]
-end function GugaciFileEntries
+type(FileEntry), parameter :: GugaciFileEntries(13) = &
+  [FileEntry('GUGACINP','$Project.Gugaci.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIDRT','$Project.CiDrt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIINT','$Project.FT14F01',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CILOOP','$Project.FT15F01',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIDIA','$Project.FT16F01',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIVEC','$Project.CiVec',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIDEN','$Project.FT21F01',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CITV1','$Project.FT25F01',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CITV2','$Project.FT26F01',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIMO','$Project.CiMO',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Gugaci_File_Map

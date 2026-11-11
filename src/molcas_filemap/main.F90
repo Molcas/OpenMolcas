@@ -11,50 +11,66 @@
 ! Copyright (C) 2026, Vladislav Kochetov                               *
 !***********************************************************************
 
+! Print the built-in file table of a module in the .prgm text format,
+! so that pymolcas knows the executable and the files of a module before
+! launching it (e.g. to distribute the input file with parnell, and to
+! save, move or purge files even if the module terminates abnormally).
+!
+! Usage: molcas_filemap.exe MODULE
+
 program Molcas_FileMap
 
-use Definitions, only: iwp
-use iso_c_binding, only: c_char, c_int, c_null_char
-use Prgm_Files, only: FileEntry, GetFileEntry
+use Prgm_File_Types, only: FileEntry, MaxFileEntries, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, &
+                           MULTI_APPEND, MULTI_INSERT
+use Definitions, only: iwp, u0, u6
 
 implicit none
+type(FileEntry) :: Table(MaxFileEntries)
+character(len=64) :: ModName
+character(len=16) :: Base, Attr
+logical(kind=iwp) :: IsProgram
+integer(kind=iwp) :: i, nTable
 
-interface
-  subroutine EmitFileEntry(Base,Filename,Found) &
-      bind(C,name='molcas_emit_file_entry')
-    import c_char, c_int
-    integer(c_int), value, intent(in) :: Base, Found
-    character(kind=c_char), intent(in) :: Filename(*)
-  end subroutine EmitFileEntry
-
-  subroutine FileMapUsageError() bind(C,name='molcas_filemap_usage_error')
-  end subroutine FileMapUsageError
-end interface
-
-integer(kind=iwp), parameter :: CFilenameLen = 257
-type(FileEntry) :: Entry
-character(len=64) :: ModName, ShortName
-character(kind=c_char) :: CFilename(CFilenameLen)
-logical :: Found
-integer(kind=iwp) :: i, n
-
-if (command_argument_count() /= 2) call FileMapUsageError()
+if (command_argument_count() /= 1) then
+  write(u0,'(A)') 'Usage: molcas_filemap.exe MODULE'
+  error stop 1
+end if
 
 call get_command_argument(1,ModName)
-call get_command_argument(2,ShortName)
 
-call GetFileEntry(trim(ModName),trim(ShortName),Entry,Found)
+call Prgm_GetFileTable(trim(ModName),Table,nTable,IsProgram)
 
-CFilename = c_null_char
+if (IsProgram) write(u6,'(A)') ' (prgm) $MOLCAS/bin/'//trim(ModName)//'.exe executable'
 
-if (Found) then
-  n = min(len_trim(Entry%Filename),CFilenameLen-1)
-  do i=1,n
-    CFilename(i) = Entry%Filename(i:i)
-  end do
-  call EmitFileEntry(int(Entry%Base,kind=c_int),CFilename,1_c_int)
-else
-  call EmitFileEntry(0_c_int,CFilename,0_c_int)
-end if
+do i=1,nTable
+  select case (Table(i)%Base)
+    case (BASE_WORKDIR)
+      Base = '$WorkDir/'
+    case (BASE_CURRDIR)
+      Base = '$CurrDir/'
+    case (BASE_MOLCAS)
+      Base = '$MOLCAS/'
+    case (BASE_GEODIR)
+      Base = '$GeoDir/'
+    case default
+      Base = ''
+  end select
+  ! attributes in the .prgm letter notation understood by pymolcas
+  Attr = ''
+  if (Table(i)%Readable) Attr = 'r'
+  if (Table(i)%Writable) then
+    Attr = trim(Attr)//'w'
+  else if (Table(i)%Readable) then
+    Attr = trim(Attr)//'o'
+  end if
+  if (Table(i)%Multi == MULTI_APPEND) Attr = trim(Attr)//'*'
+  if (Table(i)%Multi == MULTI_INSERT) Attr = trim(Attr)//'.'
+  if (Table(i)%Save) Attr = trim(Attr)//'s'
+  if (Table(i)%Move) Attr = trim(Attr)//'m'
+  if (Table(i)%Purge) Attr = trim(Attr)//'p'
+  if (Table(i)%FastDir) Attr = trim(Attr)//'f'
+  if (Table(i)%Lustre) Attr = trim(Attr)//'l'
+  write(u6,'(7A)') ' (file) ',trim(Table(i)%Shortname),' ',trim(Base),trim(Table(i)%Filename),' ',trim(Attr)
+end do
 
 end program Molcas_FileMap

@@ -13,33 +13,44 @@
 
 module Rhodyn_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: RhodynFileEntries
 
-contains
-
-function RhodynFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('RASSD1','$Project.rassd1.h5','ro',BASE_WORKDIR), &
-       FE('RASSD2','$Project.rassd2.h5','ro',BASE_WORKDIR), &
-       FE('RASSD3','$Project.rassd3.h5','ro',BASE_WORKDIR), &
-       FE('RASSD4','$Project.rassd4.h5','ro',BASE_WORKDIR), &
-       FE('RASSD5','$Project.rassd5.h5','ro',BASE_WORKDIR), &
-       FE('RASSD6','$Project.rassd6.h5','ro',BASE_WORKDIR), &
-       FE('RASSISD','$Project.rassisd.h5','ro',BASE_WORKDIR), &
-       FE('HRFACT','$Project.hrfact.dat','ro',BASE_WORKDIR), &
-       FE('INDENS','$Project.indens.dat','ro',BASE_WORKDIR), &
-       FE('PULSE','$Project.pulse.dat','rws',BASE_WORKDIR), &
-       FE('SODENS','$Project.so_den.dat','rws',BASE_WORKDIR), &
-       FE('SFDENS','$Project.sf_den.dat','rws',BASE_WORKDIR), &
-       FE('CSFDEN','$Project.csf_den.dat','rws',BASE_WORKDIR), &
-       FE('DIPOLE','$Project.dipole.dat','rws',BASE_WORKDIR), &
-       FE('RDPREP','$Project.rdprep.h5','rws',BASE_WORKDIR), &
-       FE('RDOUT','$Project.rhodyn.h5','rws',BASE_WORKDIR)]
-end function RhodynFileEntries
+type(FileEntry), parameter :: RhodynFileEntries(16) = &
+  [FileEntry('RASSD1','$Project.rassd1.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSD2','$Project.rassd2.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSD3','$Project.rassd3.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSD4','$Project.rassd4.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSD5','$Project.rassd5.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSD6','$Project.rassd6.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RASSISD','$Project.rassisd.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('HRFACT','$Project.hrfact.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('INDENS','$Project.indens.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('PULSE','$Project.pulse.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SODENS','$Project.so_den.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SFDENS','$Project.sf_den.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CSFDEN','$Project.csf_den.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('DIPOLE','$Project.dipole.dat',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RDPREP','$Project.rdprep.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RDOUT','$Project.rhodyn.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Rhodyn_File_Map

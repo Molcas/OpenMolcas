@@ -13,22 +13,22 @@
 
 module Mpprop_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 
 implicit none
 private
 public :: MppropFileEntries
 
-contains
-
-function MppropFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('MPPROINP','$Project.Mpprop.Input','rwi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       FE('ONEINTP','$Project.OneIntP','ro*',BASE_WORKDIR), &
-       FE('MPPROP','$Project.MpProp','rw',BASE_WORKDIR), &
-       FE('DIFFPR','$Project.DiffPr','rw',BASE_WORKDIR)]
-end function MppropFileEntries
+type(FileEntry), parameter :: MppropFileEntries(5) = &
+  [FileEntry('MPPROINP','$Project.Mpprop.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINTP','$Project.OneIntP',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('DIFFPR','$Project.DiffPr',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Mpprop_File_Map

@@ -13,20 +13,18 @@
 
 module Surfacehop_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: SurfacehopFileEntries
 
-contains
-
-function SurfacehopFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('SURFAINP','$Project.Surfacehop.Input','rwi',BASE_WORKDIR), &
-       FE('JOBIPH','$Project$SubProject.JobIph','r',BASE_WORKDIR), &
-       FE('JOBMIX','$Project$SubProject.JobMix','r',BASE_WORKDIR)]
-end function SurfacehopFileEntries
+type(FileEntry), parameter :: SurfacehopFileEntries(3) = &
+  [FileEntry('SURFAINP','$Project.Surfacehop.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBMIX','$Project$SubProject.JobMix',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Surfacehop_File_Map

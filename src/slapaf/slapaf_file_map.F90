@@ -13,25 +13,27 @@
 
 module Slapaf_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_INSERT
 use Prgm_File_Groups, only: Grp_EspfFiles, Grp_FreqFiles, Grp_GradFiles, Grp_MoldenFiles, Grp_SlapafFiles
 
 implicit none
 private
 public :: SlapafFileEntries
 
-contains
-
-function SlapafFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('SLAPAINP','$Project.Slapaf.Input','rwi',BASE_WORKDIR), &
-       Grp_GradFiles(),Grp_EspfFiles(),Grp_SlapafFiles(),Grp_MoldenFiles(),Grp_FreqFiles(), &
-       FE('STRUCTURE','$Project$SubProject.structure','rwst',BASE_WORKDIR), &
-       FE('UNSYM','$Project.UnSym','rw',BASE_WORKDIR), &
-       FE('RUNREAC','$Project.Reac.RunFile','rw',BASE_WORKDIR), &
-       FE('RUNPROD','$Project.Prod.RunFile','rw',BASE_WORKDIR), &
-       FE('SLAPAFCHK','$Project$SubProject.slapaf.h5','rws.',BASE_WORKDIR)]
-end function SlapafFileEntries
+type(FileEntry), parameter :: SlapafFileEntries(6+size(Grp_GradFiles)+size(Grp_EspfFiles)+size(Grp_SlapafFiles) &
+                                                +size(Grp_MoldenFiles)+size(Grp_FreqFiles)) = &
+  [FileEntry('SLAPAINP','$Project.Slapaf.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_GradFiles,Grp_EspfFiles,Grp_SlapafFiles,Grp_MoldenFiles,Grp_FreqFiles, &
+   FileEntry('STRUCTURE','$Project$SubProject.structure',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('UNSYM','$Project.UnSym',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RUNREAC','$Project.Reac.RunFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RUNPROD','$Project.Prod.RunFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SLAPAFCHK','$Project$SubProject.slapaf.h5',BASE_WORKDIR,Multi=MULTI_INSERT, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Slapaf_File_Map

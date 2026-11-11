@@ -13,19 +13,16 @@
 
 module Wfa_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 use Prgm_File_Groups, only: Grp_WfnFiles
 
 implicit none
 private
 public :: WfaFileEntries
 
-contains
-
-function WfaFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('WFAINP','$Project.Wfa.Input','rwi',BASE_WORKDIR),Grp_WfnFiles()]
-end function WfaFileEntries
+type(FileEntry), parameter :: WfaFileEntries(1+size(Grp_WfnFiles)) = &
+  [FileEntry('WFAINP','$Project.Wfa.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_WfnFiles]
 
 end module Wfa_File_Map

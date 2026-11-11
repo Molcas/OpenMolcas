@@ -13,7 +13,7 @@
 
 module Mclr_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_EspfFiles, Grp_FreqFiles, Grp_MoldenFiles, Grp_Orbitals, &
                             Grp_RysFiles
 
@@ -21,34 +21,51 @@ implicit none
 private
 public :: MclrFileEntries
 
-contains
-
-function MclrFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('MCLRINP','$Project.Mclr.Input','rwi',BASE_WORKDIR), &
-       Grp_AOInts(),Grp_ChoInts(), &
-       FE('TEMPCIV','purge.TempCiv','rw',BASE_WORKDIR), &
-       FE('Temp_OutPut','purge.Temp_OutPut','rw',BASE_WORKDIR), &
-       FE('MCKINT','$Project.MckInt','rw',BASE_WORKDIR), &
-       FE('RESP','$Project.Resp','rw',BASE_WORKDIR), &
-       FE('JOBIPH','$Project$SubProject.JobIph','rw',BASE_WORKDIR), &
-       FE('TEMP0','purge.tramo','rw*p',BASE_WORKDIR), &
-       FE('REORD','purge.Reord','rw',BASE_WORKDIR), &
-       FE('UNSYM','$Project.UnSym','rws',BASE_WORKDIR), &
-       FE('CHTA','$Project.ChTA','rw*',BASE_WORKDIR), &
-       FE('CHTI','$Project.ChTI','rw*',BASE_WORKDIR), &
-       FE('CHIN','$Project.ChIN','rw',BASE_WORKDIR), &
-       FE('MCLRDENS','$Project.MclrDens','rwp',BASE_WORKDIR), &
-       FE('QDAT','$Project.Qdat','rw*',BASE_WORKDIR), &
-       FE('MOTRA','$Project.tramo','rw*',BASE_WORKDIR), &
-       Grp_Orbitals(), &
-       FE('LUHLF','purge.tmp00','rw*p',BASE_WORKDIR), &
-       Grp_MoldenFiles(),Grp_FreqFiles(),Grp_EspfFiles(),Grp_RysFiles(), &
-       FE('ROT_HAM','H0_Rotate.txt','ro',BASE_WORKDIR), &
-       FE('ROT_VEC','Do_Rotate.txt','ro',BASE_WORKDIR), &
-       FE('LUPT2','PT2_Lag','rw',BASE_WORKDIR), &
-       FE('CASPTINP','$Project.Caspt2.Input','rwi',BASE_WORKDIR)]
-end function MclrFileEntries
+type(FileEntry), parameter :: MclrFileEntries(20+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &
+                                              +size(Grp_MoldenFiles)+size(Grp_FreqFiles)+size(Grp_EspfFiles) &
+                                              +size(Grp_RysFiles)) = &
+  [FileEntry('MCLRINP','$Project.Mclr.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_AOInts,Grp_ChoInts, &
+   FileEntry('TEMPCIV','purge.TempCiv',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('Temp_OutPut','purge.Temp_OutPut',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MCKINT','$Project.MckInt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('RESP','$Project.Resp',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TEMP0','purge.tramo',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('REORD','purge.Reord',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('UNSYM','$Project.UnSym',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CHTA','$Project.ChTA',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CHTI','$Project.ChTI',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CHIN','$Project.ChIN',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MCLRDENS','$Project.MclrDens',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('QDAT','$Project.Qdat',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MOTRA','$Project.tramo',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_Orbitals, &
+   FileEntry('LUHLF','purge.tmp00',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   Grp_MoldenFiles,Grp_FreqFiles,Grp_EspfFiles,Grp_RysFiles, &
+   FileEntry('ROT_HAM','H0_Rotate.txt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ROT_VEC','Do_Rotate.txt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('LUPT2','PT2_Lag',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Mclr_File_Map

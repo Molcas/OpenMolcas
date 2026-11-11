@@ -13,21 +13,20 @@
 
 module Gugadrt_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: GugadrtFileEntries
 
-contains
-
-function GugadrtFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('GUGADINP','$Project.Gugadrt.Input','ro',BASE_WORKDIR), &
-       FE('CIDRT','$Project.CiDrt','rw',BASE_WORKDIR), &
-       FE('TRAONE','$Project.TraOne','rw',BASE_WORKDIR), &
-       FE('CIMO','$Project.CiMO','rw',BASE_WORKDIR)]
-end function GugadrtFileEntries
+type(FileEntry), parameter :: GugadrtFileEntries(4) = &
+  [FileEntry('GUGADINP','$Project.Gugadrt.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIDRT','$Project.CiDrt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIMO','$Project.CiMO',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Gugadrt_File_Map

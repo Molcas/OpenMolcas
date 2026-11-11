@@ -13,21 +13,18 @@
 
 module Expbas_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_Orbitals, Grp_WfnFiles
 
 implicit none
 private
 public :: ExpbasFileEntries
 
-contains
-
-function ExpbasFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('EXPBAINP','$Project.Expbas.Input','rwi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       Grp_Orbitals(),Grp_WfnFiles()]
-end function ExpbasFileEntries
+type(FileEntry), parameter :: ExpbasFileEntries(2+size(Grp_Orbitals)+size(Grp_WfnFiles)) = &
+  [FileEntry('EXPBAINP','$Project.Expbas.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_Orbitals,Grp_WfnFiles]
 
 end module Expbas_File_Map

@@ -13,20 +13,16 @@
 
 module Rassi_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 use Prgm_File_Groups, only: Grp_StateInteraction
 
 implicit none
 private
 public :: RassiFileEntries
 
-contains
-
-function RassiFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('RASSIINP','$Project.Rassi.Input','rwi',BASE_WORKDIR), &
-       Grp_StateInteraction()]
-end function RassiFileEntries
+type(FileEntry), parameter :: RassiFileEntries(1+size(Grp_StateInteraction)) = &
+  [FileEntry('RASSIINP','$Project.Rassi.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_StateInteraction]
 
 end module Rassi_File_Map

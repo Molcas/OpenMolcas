@@ -19,8 +19,8 @@
 
 module Prgm_Files
 
-use Prgm_File_Types, only: FileEntry, FE, FoldEntries, BASE_TEMPLATE, BASE_WORKDIR, &
-                           BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
+use Prgm_File_Types, only: FileEntry, FoldEntries, BASE_TEMPLATE, BASE_WORKDIR, &
+                           BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, MULTI_NONE
 use Prgm_File_Groups, only: Grp_Global, Grp_Orbitals
 use Definitions, only: iwp
 use Alaska_File_Map, only: AlaskaFileEntries
@@ -79,211 +79,201 @@ use Level_File_Map, only: LevelFileEntries
 implicit none
 private
 
-public :: FileEntry, InitDefaultFileTable, GetFileEntry
+public :: FileEntry, InitDefaultFileTable
 public :: BASE_TEMPLATE, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
+
+type(FileEntry), parameter :: CheckFileEntries(2) = &
+  [FileEntry('CHECKINP','$Project.Check.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CHECKFILE','checkfile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 contains
 
-subroutine InitDefaultFileTable(ModName,Table)
+! Fill Table(1:nTable) with the file entries of module ModName.
+! IsProgram is returned as .false. if ModName does not correspond to a
+! program, in that case only the global entries are returned
+subroutine InitDefaultFileTable(ModName,Table,nTable,IsProgram)
   character(len=*), intent(in) :: ModName
-  type(FileEntry), allocatable, intent(out) :: Table(:)
+  type(FileEntry), intent(inout) :: Table(:)
+  integer(kind=iwp), intent(out) :: nTable
+  logical(kind=iwp), intent(out), optional :: IsProgram
+
+  if (present(IsProgram)) IsProgram = .true.
 
   select case (trim(ModName))
 
     case ('MolGUI')
-      call FoldEntries(Grp_Global(),Table)
+      call FoldEntries(Grp_Global,Table,nTable)
 
     case ('alaska')
-      call FoldEntries([AlaskaFileEntries(),Grp_Global()],Table)
+      call FoldEntries([AlaskaFileEntries,Grp_Global],Table,nTable)
 
     case ('averd')
-      call FoldEntries([AverdFileEntries(),Grp_Global()],Table)
+      call FoldEntries([AverdFileEntries,Grp_Global],Table,nTable)
 
     case ('caspt2')
-      call FoldEntries([Caspt2FileEntries(),Grp_Global()],Table)
+      call FoldEntries([Caspt2FileEntries,Grp_Global],Table,nTable)
 
     case ('casvb')
-      call FoldEntries([CasvbFileEntries(),Grp_Global()],Table)
+      call FoldEntries([CasvbFileEntries,Grp_Global],Table,nTable)
 
     case ('ccsdt')
-      call FoldEntries([CcsdtFileEntries(),Grp_Global()],Table)
+      call FoldEntries([CcsdtFileEntries,Grp_Global],Table,nTable)
 
     case ('chcc')
-      call FoldEntries([ChccFileEntries(),Grp_Global()],Table)
+      call FoldEntries([ChccFileEntries,Grp_Global],Table,nTable)
 
     case ('check')
-      call FoldEntries([FE('CHECKINP','$Project.Check.Input','rwi',BASE_WORKDIR), &
-                        FE('CHECKFILE','checkfile','rw',BASE_WORKDIR), &
-                        Grp_Global()],Table)
+      call FoldEntries([CheckFileEntries,Grp_Global],Table,nTable)
 
     case ('cht3')
-      call FoldEntries([Cht3FileEntries(),Grp_Global()],Table)
+      call FoldEntries([Cht3FileEntries,Grp_Global],Table,nTable)
 
     case ('cpf')
-      call FoldEntries([CpfFileEntries(),Grp_Global()],Table)
+      call FoldEntries([CpfFileEntries,Grp_Global],Table,nTable)
 
     case ('dmrgscf')
-      call FoldEntries([DmrgscfFileEntries(),Grp_Global()],Table)
+      call FoldEntries([DmrgscfFileEntries,Grp_Global],Table,nTable)
 
     case ('dynamix')
-      call FoldEntries([DynamixFileEntries(),Grp_Global()],Table)
+      call FoldEntries([DynamixFileEntries,Grp_Global],Table,nTable)
 
     case ('espf')
-      call FoldEntries([EspfFileEntries(),Grp_Global()],Table)
+      call FoldEntries([EspfFileEntries,Grp_Global],Table,nTable)
 
     case ('expbas')
-      call FoldEntries([ExpbasFileEntries(),Grp_Global()],Table)
+      call FoldEntries([ExpbasFileEntries,Grp_Global],Table,nTable)
 
     case ('extf')
-      call FoldEntries([ExtfFileEntries(),Grp_Global()],Table)
+      call FoldEntries([ExtfFileEntries,Grp_Global],Table,nTable)
 
     case ('false')
-      call FoldEntries([FalseFileEntries(),Grp_Global()],Table)
+      call FoldEntries([FalseFileEntries,Grp_Global],Table,nTable)
 
     case ('ffpt')
-      call FoldEntries([FfptFileEntries(),Grp_Global()],Table)
+      call FoldEntries([FfptFileEntries,Grp_Global],Table,nTable)
 
     case ('gateway')
-      call FoldEntries([GatewayFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GatewayFileEntries,Grp_Global],Table,nTable)
 
     case ('grid_it')
-      call FoldEntries([GridItFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GridItFileEntries,Grp_Global],Table,nTable)
 
     case ('guessorb')
-      call FoldEntries([GuessorbFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GuessorbFileEntries,Grp_Global],Table,nTable)
 
     case ('guga')
-      call FoldEntries([GugaFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GugaFileEntries,Grp_Global],Table,nTable)
 
     case ('gugaci')
-      call FoldEntries([GugaciFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GugaciFileEntries,Grp_Global],Table,nTable)
 
     case ('gugadrt')
-      call FoldEntries([GugadrtFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GugadrtFileEntries,Grp_Global],Table,nTable)
 
     case ('inporb_files')
-      call FoldEntries([Grp_Orbitals(),Grp_Global()],Table)
+      call FoldEntries([Grp_Orbitals,Grp_Global],Table,nTable)
+      if (present(IsProgram)) IsProgram = .false.
 
     case ('last_energy')
-      call FoldEntries([LastEnergyFileEntries(),Grp_Global()],Table)
+      call FoldEntries([LastEnergyFileEntries,Grp_Global],Table,nTable)
 
     case ('localisation')
-      call FoldEntries([LocalisationFileEntries(),Grp_Global()],Table)
+      call FoldEntries([LocalisationFileEntries,Grp_Global],Table,nTable)
 
     case ('loprop')
-      call FoldEntries([LopropFileEntries(),Grp_Global()],Table)
+      call FoldEntries([LopropFileEntries,Grp_Global],Table,nTable)
 
     case ('mbpt2')
-      call FoldEntries([Mbpt2FileEntries(),Grp_Global()],Table)
+      call FoldEntries([Mbpt2FileEntries,Grp_Global],Table,nTable)
 
     case ('mckinley')
-      call FoldEntries([MckinleyFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MckinleyFileEntries,Grp_Global],Table,nTable)
 
     case ('mclr')
-      call FoldEntries([MclrFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MclrFileEntries,Grp_Global],Table,nTable)
 
     case ('mcpdft')
-      call FoldEntries([McpdftFileEntries(),Grp_Global()],Table)
+      call FoldEntries([McpdftFileEntries,Grp_Global],Table,nTable)
 
     case ('motra')
-      call FoldEntries([MotraFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MotraFileEntries,Grp_Global],Table,nTable)
 
     case ('mpprop')
-      call FoldEntries([MppropFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MppropFileEntries,Grp_Global],Table,nTable)
 
     case ('mpssi')
-      call FoldEntries([MpssiFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MpssiFileEntries,Grp_Global],Table,nTable)
 
     case ('mrci')
-      call FoldEntries([MrciFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MrciFileEntries,Grp_Global],Table,nTable)
 
     case ('mula')
-      call FoldEntries([MulaFileEntries(),Grp_Global()],Table)
+      call FoldEntries([MulaFileEntries,Grp_Global],Table,nTable)
 
     case ('nevpt2')
-      call FoldEntries([Nevpt2FileEntries(),Grp_Global()],Table)
+      call FoldEntries([Nevpt2FileEntries,Grp_Global],Table,nTable)
 
     case ('numerical_gradient')
-      call FoldEntries([NumericalGradientFileEntries(),Grp_Global()],Table)
+      call FoldEntries([NumericalGradientFileEntries,Grp_Global],Table,nTable)
 
     case ('poly_aniso')
-      call FoldEntries([PolyAnisoFileEntries(),Grp_Global()],Table)
+      call FoldEntries([PolyAnisoFileEntries,Grp_Global],Table,nTable)
 
     case ('qmstat')
-      call FoldEntries([QmstatFileEntries(),Grp_Global()],Table)
+      call FoldEntries([QmstatFileEntries,Grp_Global],Table,nTable)
 
     case ('quater')
-      call FoldEntries([QuaterFileEntries(),Grp_Global()],Table)
+      call FoldEntries([QuaterFileEntries,Grp_Global],Table,nTable)
 
     case ('rasscf')
-      call FoldEntries([RasscfFileEntries(),Grp_Global()],Table)
+      call FoldEntries([RasscfFileEntries,Grp_Global],Table,nTable)
 
     case ('rassi')
-      call FoldEntries([RassiFileEntries(),Grp_Global()],Table)
+      call FoldEntries([RassiFileEntries,Grp_Global],Table,nTable)
 
     case ('rhodyn')
-      call FoldEntries([RhodynFileEntries(),Grp_Global()],Table)
+      call FoldEntries([RhodynFileEntries,Grp_Global],Table,nTable)
 
     case ('rpa')
-      call FoldEntries([RpaFileEntries(),Grp_Global()],Table)
+      call FoldEntries([RpaFileEntries,Grp_Global],Table,nTable)
 
     case ('scf')
-      call FoldEntries([ScfFileEntries(),Grp_Global()],Table)
+      call FoldEntries([ScfFileEntries,Grp_Global],Table,nTable)
 
     case ('seward')
-      call FoldEntries([SewardFileEntries(),Grp_Global()],Table)
+      call FoldEntries([SewardFileEntries,Grp_Global],Table,nTable)
 
     case ('single_aniso')
-      call FoldEntries([SingleAnisoFileEntries(),Grp_Global()],Table)
+      call FoldEntries([SingleAnisoFileEntries,Grp_Global],Table,nTable)
 
     case ('slapaf')
-      call FoldEntries([SlapafFileEntries(),Grp_Global()],Table)
+      call FoldEntries([SlapafFileEntries,Grp_Global],Table,nTable)
 
     case ('surfacehop')
-      call FoldEntries([SurfacehopFileEntries(),Grp_Global()],Table)
+      call FoldEntries([SurfacehopFileEntries,Grp_Global],Table,nTable)
 
     case ('symmetrize')
-      call FoldEntries([SymmetrizeFileEntries(),Grp_Global()],Table)
+      call FoldEntries([SymmetrizeFileEntries,Grp_Global],Table,nTable)
 
     case ('vibrot')
-      call FoldEntries([VibrotFileEntries(),Grp_Global()],Table)
+      call FoldEntries([VibrotFileEntries,Grp_Global],Table,nTable)
 
     case ('wfa')
-      call FoldEntries([WfaFileEntries(),Grp_Global()],Table)
+      call FoldEntries([WfaFileEntries,Grp_Global],Table,nTable)
 
     case ('genano')
-      call FoldEntries([GenanoFileEntries(),Grp_Global()],Table)
+      call FoldEntries([GenanoFileEntries,Grp_Global],Table,nTable)
 
     case ('level')
-      call FoldEntries([LevelFileEntries(),Grp_Global()],Table)
+      call FoldEntries([LevelFileEntries,Grp_Global],Table,nTable)
 
     case default
-      call FoldEntries(Grp_Global(),Table)
+      call FoldEntries(Grp_Global,Table,nTable)
+      if (present(IsProgram)) IsProgram = .false.
 
   end select
 end subroutine InitDefaultFileTable
-
-subroutine GetFileEntry(ModName,ShortName,Entry,Found)
-  character(len=*), intent(in) :: ModName, ShortName
-  type(FileEntry), intent(out) :: Entry
-  logical, intent(out) :: Found
-  type(FileEntry), allocatable :: Table(:)
-  integer(kind=iwp) :: i
-
-  Entry = FileEntry('', '', '', BASE_TEMPLATE)
-  Found = .false.
-
-  call InitDefaultFileTable(trim(ModName),Table)
-
-  do i=1,size(Table)
-    if (trim(Table(i)%Shortname) == trim(ShortName)) then
-      Entry = Table(i)
-      Found = .true.
-      exit
-    end if
-  end do
-
-  deallocate(Table)
-end subroutine GetFileEntry
 
 end module Prgm_Files

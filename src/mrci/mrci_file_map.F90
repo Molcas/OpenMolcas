@@ -13,28 +13,34 @@
 
 module Mrci_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 
 implicit none
 private
 public :: MrciFileEntries
 
-contains
-
-function MrciFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('MRCIINP','$Project.Mrci.Input','rwi',BASE_WORKDIR), &
-       FE('TRAINT','$Project.TraInt','ro*',BASE_WORKDIR), &
-       FE('TRAONE','$Project.TraOne','ro',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','ro*',BASE_WORKDIR), &
-       FE('CIGUGA','$Project.CiGuga','ro',BASE_WORKDIR), &
-       FE('MRCIVECT','$Project.MrciVect','rw',BASE_WORKDIR), &
-       FE('CIORB01','$Project.CiOrb','rw',BASE_WORKDIR), &
-       FE('TIABIJ','purge.TIabij','rw*',BASE_WORKDIR), &
-       FE('TIABCI','purge.TIabci','rw*',BASE_WORKDIR), &
-       FE('TIABCD','purge.TIabcd','rw*',BASE_WORKDIR), &
-       FE('FT','purge.ft','rw*p',BASE_WORKDIR)]
-end function MrciFileEntries
+type(FileEntry), parameter :: MrciFileEntries(11) = &
+  [FileEntry('MRCIINP','$Project.Mrci.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIGUGA','$Project.CiGuga',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MRCIVECT','$Project.MrciVect',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIORB01','$Project.CiOrb',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TIABIJ','purge.TIabij',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TIABCI','purge.TIabci',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TIABCD','purge.TIabcd',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('FT','purge.ft',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.)]
 
 end module Mrci_File_Map

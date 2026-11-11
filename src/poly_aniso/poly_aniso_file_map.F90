@@ -13,40 +13,56 @@
 
 module PolyAniso_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_AnisoPlots, Grp_WfnFiles
 
 implicit none
 private
 public :: PolyAnisoFileEntries
 
-contains
-
-function PolyAnisoFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('POLYINP','$Project.Poly.Input','rwi',BASE_WORKDIR), &
-       FE('SITE01','$Project.Aniso','ro*',BASE_WORKDIR), &
-       FE('SITE02','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE03','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE04','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE05','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE06','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE07','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE08','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE09','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE10','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE11','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE12','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE13','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE14','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE15','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE16','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE17','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE18','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE19','$Project.NoFile','ro',BASE_WORKDIR), &
-       FE('SITE20','$Project.NoFile','ro',BASE_WORKDIR), &
-       Grp_WfnFiles(),Grp_AnisoPlots()]
-end function PolyAnisoFileEntries
+type(FileEntry), parameter :: PolyAnisoFileEntries(21+size(Grp_WfnFiles)+size(Grp_AnisoPlots)) = &
+  [FileEntry('POLYINP','$Project.Poly.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE01','$Project.Aniso',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE02','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE03','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE04','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE05','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE06','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE07','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE08','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE09','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE10','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE11','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE12','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE13','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE14','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE15','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE16','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE17','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE18','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE19','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SITE20','$Project.NoFile',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_WfnFiles,Grp_AnisoPlots]
 
 end module PolyAniso_File_Map

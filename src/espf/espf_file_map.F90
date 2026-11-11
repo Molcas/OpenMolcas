@@ -13,22 +13,20 @@
 
 module Espf_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_EspfFiles, Grp_RysFiles
 
 implicit none
 private
 public :: EspfFileEntries
 
-contains
-
-function EspfFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-      A = [FE('ESPFINP','$Project.Espf.Input','rwi',BASE_WORKDIR), &
-           FE('SEWARINP','$Project.Seward.Input','roi',BASE_WORKDIR), &
-           FE('ONEINT','$Project.OneInt','rw*',BASE_WORKDIR), &
-           Grp_EspfFiles(),Grp_RysFiles()]
-end function EspfFileEntries
+type(FileEntry), parameter :: EspfFileEntries(3+size(Grp_EspfFiles)+size(Grp_RysFiles)) = &
+  [FileEntry('ESPFINP','$Project.Espf.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_EspfFiles,Grp_RysFiles]
 
 end module Espf_File_Map

@@ -13,19 +13,16 @@
 
 module Ffpt_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 
 implicit none
 private
 public :: FfptFileEntries
 
-contains
-
-function FfptFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('FFPTINP','$Project.Ffpt.Input','rwi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','rw*',BASE_WORKDIR)]
-end function FfptFileEntries
+type(FileEntry), parameter :: FfptFileEntries(2) = &
+  [FileEntry('FFPTINP','$Project.Ffpt.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Ffpt_File_Map

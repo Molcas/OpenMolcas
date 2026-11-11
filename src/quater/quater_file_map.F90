@@ -13,18 +13,14 @@
 
 module Quater_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 
 implicit none
 private
 public :: QuaterFileEntries
 
-contains
-
-function QuaterFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('QUATEINP','$Project.Quater.Input','rwi',BASE_WORKDIR)]
-end function QuaterFileEntries
+type(FileEntry), parameter :: QuaterFileEntries(1) = &
+  [FileEntry('QUATEINP','$Project.Quater.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Quater_File_Map

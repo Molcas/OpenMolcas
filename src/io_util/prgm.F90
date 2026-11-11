@@ -15,13 +15,11 @@
 
 #include "compiler_features.h"
 #include "macros.fh"
-! from getenvc.c
-#define MAXSTR 256
 
 module prgm
 
-use Prgm_Files, only: FileEntry, InitDefaultFileTable, BASE_WORKDIR, &
-                      BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
+use Prgm_File_Types, only: FileEntry, MaxFileEntries, LenFileName, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, &
+                           MULTI_NONE, MULTI_APPEND, MULTI_INSERT
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -30,8 +28,9 @@ use Definitions, only: u6
 implicit none
 private
 
-type(FileEntry), allocatable :: FileTable(:)
-character(len=MAXSTR) :: WorkDir = '', FastDir = '', Project = 'Noname', StatusFile = ''
+type(FileEntry) :: FileTable(MaxFileEntries)
+integer(kind=iwp) :: nFileTable = 0
+character(len=LenFileName) :: WorkDir = '', FastDir = '', Project = 'Noname', StatusFile = ''
 character(len=16) :: SlaveDir = '', SubDir = ''
 
 public :: PrgmInitC, PrgmFree, PrgmTranslate_Mod, SetSubDir
@@ -46,17 +45,18 @@ subroutine PrgmInitC(ModName,l)
   character(len=*), intent(in) :: ModName
   integer(kind=iwp), intent(in) :: l
   integer(kind=iwp) :: n
+  logical(kind=iwp) :: IsProgram
   unused_var(l)
   call PrgmCache()
-  ! Initialize FileTable from the compiled-in module and global definitions.
-  call InitDefaultFileTable(ModName,FileTable)
+  ! Initialize FileTable from the compiled-in module and global definitions
+  ! (Prgm_GetFileTable is provided by filemap_util)
+  call Prgm_GetFileTable(ModName,FileTable,nFileTable,IsProgram)
   ! Save location of the "status" file, since it will be needed after deallocation
   call PrgmTranslate_Mod('status',5,StatusFile,n,0)
 end subroutine PrgmInitC
 
 subroutine PrgmFree()
-  call WriteLifecycleManifest()
-  if (allocated(FileTable)) deallocate(FileTable)
+  nFileTable = 0
 end subroutine PrgmFree
 
 subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
@@ -67,8 +67,7 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
   integer(kind=iwp) :: Num, Loc
   logical(kind=iwp) :: Found, Lustre
   character(len=len(InStr)) :: Input
-  character(len=MAXSTR) :: WD, Ext
-  character(len=16) :: Attr
+  character(len=LenFileName) :: WD, Ext
   unused_var(l1)
   Lustre = .false.
   Input = InStr
@@ -86,8 +85,8 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
   else
     WD = WorkDir
     if (trim(WD) == '') WD = '.'
-    if (allocated(FileTable)) then
-      Num = FindFile(Input,FileTable)
+    if (nFileTable > 0) then
+      Num = FindFile(Input,FileTable(1:nFileTable))
     else
       Num = -1
     end if
@@ -97,10 +96,9 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
 #     endif
       ! the value of $WorkDir will depend on some attributes,
       ! pass it to the ExpandVars function
-      Attr = FileTable(Num)%Attr
-      if (index(Attr,'f') > 0) WD = FastDir
+      if (FileTable(Num)%FastDir) WD = FastDir
 #     ifdef MOLCAS_LUSTRE
-      Lustre = (index(Attr,'l') > 0)
+      Lustre = FileTable(Num)%Lustre
 #     endif
       if ((Par == 1) .and. (.not. Lustre)) WD = JoinPath(trim(WD),SlaveDir)
       select case (FileTable(Num)%Base)
@@ -116,10 +114,10 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
           OutStr = ExpandVars(FileTable(Num)%Filename,trim(WD)//SubDir)
       end select
       ! add "extension" to multi files
-      if (index(Attr,'*') > 0) then
+      if (FileTable(Num)%Multi == MULTI_APPEND) then
         Ext = Input(len_trim(FileTable(Num)%Shortname)+1:)
         OutStr = trim(OutStr)//Ext
-      else if (index(Attr,'.') > 0) then
+      else if (FileTable(Num)%Multi == MULTI_INSERT) then
         Ext = Input(len_trim(FileTable(Num)%Shortname)+1:)
         Loc = index(OutStr,'.',back=.true.)
         OutStr = ReplaceSubstr(OutStr,Loc,Loc,trim(Ext)//'.')
@@ -160,40 +158,6 @@ end function IsInMem
 
 ! Private procedures follow
 
-subroutine WriteLifecycleManifest()
-  ! Write the post-module file lifecycle metadata needed by pymolcas after
-  ! module execution
-  use Para_Info, only: mpp_id
-  integer(kind=iwp) :: Lu, i, n, iRc
-  integer(kind=iwp), external :: AixRm, isFreeUnit
-  logical(kind=iwp) :: Found
-  character(len=MAXSTR) :: Resolved
-  character(len=1), parameter :: Tab = char(9)
-
-  if (mpp_id() /= 0) return
-  if (.not. allocated(FileTable)) return
-
-  call f_Inquire('molcas.files',Found)
-  if (Found) then
-    iRc = AixRm('molcas.files')
-    if (iRc /= 0) return
-  end if
-
-  Lu = isFreeUnit(30)
-  call molcas_open(Lu,'molcas.files')
-
-  do i=1,size(FileTable)
-    if ((index(FileTable(i)%Attr,'s') == 0) .and. &
-        (index(FileTable(i)%Attr,'m') == 0) .and. &
-        (index(FileTable(i)%Attr,'p') == 0)) cycle
-    call PrgmTranslate_Mod(FileTable(i)%Shortname, &
-                           len_trim(FileTable(i)%Shortname),Resolved,n,0)
-    write(Lu,'(A,A,A,A,A)') trim(FileTable(i)%Shortname),Tab, &
-                             trim(Resolved),Tab,trim(FileTable(i)%Attr)
-  end do
-  close(Lu)
-end subroutine WriteLifecycleManifest
-
 ! Function to find a file, given its Shortname, in a file table
 ! Returns the index in the table (or 0 if not found)
 function FindFile(Short,Table,Exact)
@@ -219,8 +183,7 @@ function FindFile(Short,Table,Exact)
       end if
     else
       if (index(Short,trim(Table(i)%Shortname)) == 1) then
-        if ((trim(Short) == trim(Table(i)%Shortname)) .or. (index(Table(i)%Attr,'*') > 0) .or. &
-            (index(Table(i)%Attr,'.') > 0)) then
+        if ((trim(Short) == trim(Table(i)%Shortname)) .or. (Table(i)%Multi /= MULTI_NONE)) then
           FindFile = i
           exit
         end if
@@ -232,7 +195,7 @@ end function FindFile
 ! Return an environment directory used as a structured file-table base.
 function GetBaseDir(Name) result(Value)
   character(len=*), intent(in) :: Name
-  character(len=MAXSTR) :: Value
+  character(len=LenFileName) :: Value
   call get_environment_variable(Name,Value)
   if ((Name == 'CurrDir') .and. (trim(Value) == '')) Value = '.'
 end function GetBaseDir
@@ -244,11 +207,11 @@ function ExpandVars(String,WD)
   character(len=:), allocatable :: ExpandVars
 # define LEV Len(ExpandVars)
 # else
-  character(len=MAXSTR) :: ExpandVars
+  character(len=LenFileName) :: ExpandVars
 # define LEV Len_Trim(ExpandVars)
 # endif
   character(len=*), intent(in) :: String, WD
-  character(len=MAXSTR) :: Var, Val
+  character(len=LenFileName) :: Var, Val
   integer(kind=iwp) :: i, j, Ini, Fin
   ! start with a copy of the string, this copy will be modified on the fly
   ExpandVars = String
@@ -295,7 +258,7 @@ function ReplaceSubstr(String,Ini,Fin,Repl)
 # ifdef ALLOC_ASSIGN
   character(len=:), allocatable :: ReplaceSubstr
 # else
-  character(len=MAXSTR) :: ReplaceSubstr
+  character(len=LenFileName) :: ReplaceSubstr
 # endif
   character(len=*), intent(in) :: String, Repl
   integer(kind=iwp), intent(in) :: Ini, Fin
@@ -312,7 +275,7 @@ function JoinPath(A,B)
 # ifdef ALLOC_ASSIGN
   character(len=:), allocatable :: JoinPath
 # else
-  character(len=2*MAXSTR) :: JoinPath
+  character(len=2*LenFileName) :: JoinPath
 # endif
   character(len=*), intent(in) :: A, B
   character, parameter :: PathSep = '/'

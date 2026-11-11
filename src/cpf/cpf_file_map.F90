@@ -13,29 +13,34 @@
 
 module Cpf_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_Orbitals
 
 implicit none
 private
 public :: CpfFileEntries
 
-contains
-
-function CpfFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-      A = [FE('CPFINP','$Project.Cpf.Input','rwi',BASE_WORKDIR), &
-           Grp_Orbitals(), &
-           FE('TRAINT','$Project.TraInt','ro*',BASE_WORKDIR), &
-           FE('TRAONE','$Project.TraOne','ro',BASE_WORKDIR), &
-           FE('ONEINT','$Project.OneInt','ro',BASE_WORKDIR), &
-           FE('CIGUGA','$Project.CiGuga','ro',BASE_WORKDIR), &
-           FE('CPFVECT','$Project.CpfVect','rw',BASE_WORKDIR), &
-           FE('TIABIJ','purge.TIabij','rw*p',BASE_WORKDIR), &
-           FE('TIABCI','purge.TIabci','rw*p',BASE_WORKDIR), &
-           FE('TIABCD','purge.TIabcd','rw*p',BASE_WORKDIR), &
-           FE('FT','purge.ft','rw*p',BASE_WORKDIR)]
-end function CpfFileEntries
+type(FileEntry), parameter :: CpfFileEntries(10+size(Grp_Orbitals)) = &
+  [FileEntry('CPFINP','$Project.Cpf.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_Orbitals, &
+   FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CIGUGA','$Project.CiGuga',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('CPFVECT','$Project.CpfVect',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TIABIJ','purge.TIabij',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TIABCI','purge.TIabci',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('TIABCD','purge.TIabcd',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('FT','purge.ft',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.true.,FastDir=.false.,Lustre=.false.)]
 
 end module Cpf_File_Map

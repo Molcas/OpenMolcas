@@ -13,23 +13,24 @@
 
 module Symmetrize_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
 
 implicit none
 private
 public :: SymmetrizeFileEntries
 
-contains
-
-function SymmetrizeFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-  A = [FE('SYMMEINP','$Project.Symmetrize.Input','rwi',BASE_WORKDIR), &
-       FE('ONEINT','$Project.OneInt','rw*',BASE_WORKDIR), &
-       FE('MSYMOUT','$Project.msym','rws',BASE_WORKDIR), &
-       FE('MSYMAORB','$Project$SubProject.MSymAOrb','rws',BASE_WORKDIR), &
-       FE('MSYMMORB','$Project$SubProject.MSymMOrb','rws',BASE_WORKDIR), &
-       FE('MSYMH5','$Project$SubProject.msym.h5','rws',BASE_WORKDIR)]
-end function SymmetrizeFileEntries
+type(FileEntry), parameter :: SymmetrizeFileEntries(6) = &
+  [FileEntry('SYMMEINP','$Project.Symmetrize.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MSYMOUT','$Project.msym',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MSYMAORB','$Project$SubProject.MSymAOrb',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MSYMMORB','$Project$SubProject.MSymMOrb',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('MSYMH5','$Project$SubProject.msym.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Symmetrize_File_Map

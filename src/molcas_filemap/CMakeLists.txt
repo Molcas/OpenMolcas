@@ -13,7 +13,6 @@
 
 set (sources
      main.F90
-     output.c
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/prog_template.cmake)

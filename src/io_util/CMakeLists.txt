@@ -59,9 +59,7 @@ set (sources
      molcas_open_ext2.F90
      mpdafile.F90
      prgm.F90
-     prgm_file_groups.F90
      prgm_file_types.F90
-     prgm_files.F90
      prgminit.F90
      prgmtranslate.F90
      prgmtranslate_master.F90
@@ -73,9 +71,7 @@ set (sources
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
      prgm.F90
-     prgm_file_groups.F90
      prgm_file_types.F90
-     prgm_files.F90
      text_file.F90
 )
 

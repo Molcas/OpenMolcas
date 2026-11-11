@@ -13,23 +13,23 @@
 
 module Casvb_File_Map
 
-use Prgm_File_Types, only: FileEntry, FE, BASE_WORKDIR
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
 use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_MoldenFiles, Grp_RasscfFiles, Grp_RysFiles
 
 implicit none
 private
 public :: CasvbFileEntries
 
-contains
-
-function CasvbFileEntries() result(A)
-  type(FileEntry), allocatable :: A(:)
-
-      A = [FE('CASVBINP','$Project.Casvb.Input','rwi',BASE_WORKDIR), &
-           Grp_AOInts(),Grp_ChoInts(),Grp_RysFiles(),Grp_MoldenFiles(),Grp_RasscfFiles(), &
-           FE('JOBOLD','$Project$SubProject.JobOld','ro',BASE_WORKDIR), &
-           FE('JOBIPH','$Project$SubProject.JobIph','rw',BASE_WORKDIR), &
-           FE('VBWFN','$Project$SubProject.VbWfn','rw',BASE_WORKDIR)]
-end function CasvbFileEntries
+type(FileEntry), parameter :: CasvbFileEntries(4+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_RysFiles) &
+                                               +size(Grp_MoldenFiles)+size(Grp_RasscfFiles)) = &
+  [FileEntry('CASVBINP','$Project.Casvb.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   Grp_AOInts,Grp_ChoInts,Grp_RysFiles,Grp_MoldenFiles,Grp_RasscfFiles, &
+   FileEntry('JOBOLD','$Project$SubProject.JobOld',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+   FileEntry('VBWFN','$Project$SubProject.VbWfn',BASE_WORKDIR,Multi=MULTI_NONE, &
+             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
 
 end module Casvb_File_Map
