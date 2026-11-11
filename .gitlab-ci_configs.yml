@@ -159,7 +159,8 @@
       rm -rf ${install_path}
     pre_make_script: |
       $${make} only_objs
-      cmake -D EXTRA_FFLAGS="" .
+      # the compiler does not enable Fortran 2003 allocatable assignment by default.
+      cmake -D EXTRA_FFLAGS="-assume realloc_lhs" .
       # Work around compiler bug
       rm CMakeFiles/mod/_single/oneel_inner__genmod.*
     pre_run_script: |

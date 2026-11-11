@@ -1027,7 +1027,6 @@ class Molcas_wrapper(object):
 
 #===============================================================================
 
-_prgm_match = re_compile(r'\s*\(prgm\)\s+(\S+)\s+(executable|script)')
 _file_match = re_compile(r'\s*\(file\)\s+(\S+)\s+(\S+)\s+(\S+)')
 _rc_match = re_compile(r'\$(\w+)\s*=\s*(\d+)\s*;')
 _emil_newln = re_compile(r'[ \t]*[=][ \t]*')
@@ -1046,20 +1045,15 @@ def _copy_any(src, dest):
   else:
     raise ValueError(f"Source {src} is neither a file nor a directory.")
 
-# TODO: custom .prgm, gracefully fail
-def parse_prgm(prgm_file):
-  '''Parse a .prgm file to find the module executable and files.'''
-  prgm = None
+def parse_extra_prgm(prgm_file):
+  '''Parse runtime-generated extra.prgm file entries.'''
   file_list = {}
   with utf8_open(prgm_file, 'r') as p_f:
     for line in p_f:
-      match = _prgm_match.match(line)
-      if (match):
-        prgm = [expandvars(match.group(1), default='UNKNOWN_VARIABLE').replace('"', ''), match.group(2)[0]]
       match = _file_match.match(line)
       if (match):
         file_list[match.group(1)] = [expandvars(match.group(2), default='UNKNOWN_VARIABLE').replace('"', ''), match.group(3)]
-  return (prgm, file_list)
+  return file_list
 
 def sanitize(text):
   '''Sanitize input, breaking lines at '=', removing leading blanks, etc'''
@@ -1086,17 +1080,13 @@ class Molcas_module(object):
       self.name = self.parent.alias[name]
     else:
       self.name = name
-    # Read the .prgm file to find the executable and the list of module files
-    try:
-      prgm_file = join(self.parent.molcas, 'data', self.name + '.prgm')
-      (self._exec, self._files) = parse_prgm(prgm_file)
-    except FileNotFoundError as e:
-      if (e.errno == ENOENT):
-        raise MolcasException('Unknown module: {0}'.format(self.name))
-      else:
-        raise
-    prgm_file = join(self.parent.molcas, 'data', 'global.prgm')
-    self._files.update(parse_prgm(prgm_file)[1])
+    # Compiled Molcas modules follow the standard bin/<module>.exe convention.
+    module_exe = join(self.parent.molcas, 'bin', self.name + '.exe')
+    if (isfile(module_exe)):
+      self._exec = [module_exe, 'e']
+    else:
+      raise MolcasException('Unknown module: {0}'.format(self.name))
+    self._files = {}
     self._links = []
     self.rc = 0
     # Pass the input
@@ -1169,6 +1159,42 @@ class Molcas_module(object):
   def rc_name(self):
     return self.parent.rc_to_name(self.rc)
 
+  def _filemap_entry(self, shortname):
+    resolver = join(self.parent.molcas, 'bin', 'molcas_filemap.exe')
+    if (not isfile(resolver) or not access(resolver, X_OK)):
+      raise MolcasException('File-map resolver not found: {0}'.format(resolver))
+
+    try:
+      line = check_output([resolver, self.name, shortname],
+                          stderr=STDOUT).decode('utf-8').strip()
+    except CalledProcessError as e:
+      raise MolcasException('File-map resolver failed for {0}:{1}: {2}'.format(
+          self.name, shortname, e.output.decode('utf-8').strip()))
+
+    if (line == 'NOTFOUND'):
+      return None
+
+    try:
+      base, filename = line.split('\t', 1)
+      base = int(base)
+    except ValueError:
+      raise MolcasException('Invalid output from file-map resolver: {0}'.format(line))
+
+    filename = expandvars(filename, default='UNKNOWN_VARIABLE').replace('"', '')
+    if (base == 0):
+      return filename
+    if (base == 1):
+      return join(self.parent.scratch, filename)
+    if (base == 2):
+      return join(self.parent.currdir, filename)
+    if (base == 3):
+      return join(self.parent.molcas, filename)
+    if (base == 4):
+      geodir = get_utf8('GeoDir', default='')
+      return join(geodir, filename) if geodir else filename
+
+    raise MolcasException('Unknown file-map base: {0}'.format(base))
+
   # Private method to write the input in the $WorkDir
   def _write_input(self, inp):
     stdin = join(self.parent.scratch, 'stdin')
@@ -1177,9 +1203,12 @@ class Molcas_module(object):
       if (inp):
         print(inp.strip(), file=i_f)
       print('End of input', file=i_f)
+
     input_file = self.name.upper()[:5] + 'INP'
-    if (input_file in self._files):
-      self.parent.parallel_task(['c', '1', stdin, self._files[input_file][0]], force=True)
+    input_path = self._filemap_entry(input_file)
+    if (input_path is not None):
+      self.parent.parallel_task(['c', '1', stdin, input_path], force=True)
+
     self.parent.parallel_task(['c', '1', stdin, self.parent.scratch], force=True)
 
   def _validate_input(self, inp):
@@ -1208,18 +1237,35 @@ class Molcas_module(object):
     with utf8_open(rc_global, 'r') as rc_f:
       self.rc = int(rc_f.read())
 
-  def _read_extra_prgm(self):
+  def _read_extra_prgm(self, file_table):
     prgm_file = join(self.parent.scratch, 'extra.prgm')
     if (exists(prgm_file)):
-      self._files.update(parse_prgm(prgm_file)[1])
+      file_table.update(parse_extra_prgm(prgm_file))
+
+  def _read_lifecycle_files(self):
+    # Compiled modules write a rank-0-only post-run manifest containing only
+    # files relevant to save/move/purge handling. Fall back to the legacy
+    # .prgm-derived table for scripts and transitional installations.
+    manifest = join(self.parent.scratch, 'molcas.files')
+    file_table = {}
+    if (exists(manifest)):
+      with utf8_open(manifest, 'r') as m_f:
+        for line in m_f:
+          fields = line.rstrip('\n').split('\t', 2)
+          if (len(fields) == 3):
+            file_table[fields[0]] = [fields[1], fields[2]]
+    else:
+      file_table.update(self._files)
+    self._read_extra_prgm(file_table)
+    return file_table
 
   def _copy_files(self):
-    self._read_extra_prgm();
+    self._lifecycle_files = self._read_lifecycle_files()
     dest = self.parent.output
     if (dest == self.parent.scratch):
       return
-    files_to_copy = sorted([(k,v[0]) for (k,v) in self._files.items() if 's' in v[1]])
-    files_to_move = sorted([(k,v[0]) for (k,v) in self._files.items() if 'm' in v[1]])
+    files_to_copy = sorted([(k,v[0]) for (k,v) in self._lifecycle_files.items() if 's' in v[1]])
+    files_to_move = sorted([(k,v[0]) for (k,v) in self._lifecycle_files.items() if 'm' in v[1]])
     files = self._copy_or_move(_copy_any, dest, files_to_copy)
     files.extend(self._copy_or_move(move, dest, files_to_move))
     if (len(files) > 0):
@@ -1234,7 +1280,7 @@ class Molcas_module(object):
     #TODO: support the '.' attribute
     files = []
     for name, path in filelist:
-      if '*' in self._files[name][1]:
+      if '*' in self._lifecycle_files[name][1]:
         path += '*'
       for i in glob(path):
         if (datetime.fromtimestamp(getmtime(i)) > self._start):
@@ -1288,10 +1334,12 @@ class Molcas_module(object):
     return files
 
   def _delete_files(self):
-    files_to_delete = [(k,v[0]) for (k,v) in self._files.items() if 'p' in v[1]]
-    rmlist = ['extra.prgm']
+    if (not hasattr(self, '_lifecycle_files')):
+      self._lifecycle_files = self._read_lifecycle_files()
+    files_to_delete = [(k,v[0]) for (k,v) in self._lifecycle_files.items() if 'p' in v[1]]
+    rmlist = ['extra.prgm', 'molcas.files']
     for name, path in files_to_delete:
-      if '*' in self._files[name][1]:
+      if '*' in self._lifecycle_files[name][1]:
         path += '*'
       for i in glob(path):
         rmlist.append(relpath(i, self.parent.scratch))
@@ -1311,10 +1359,29 @@ class Molcas_module(object):
       orblist = ['GVORB', 'LOCORB', 'SIORB', 'PT2ORB', 'CIORB01', 'CPFORB', 'RASORB', 'MP2ORB', 'UHFORB', 'UNAORB', 'SCFORB', 'GSSORB']
     else:
       orblist = ['GVORB', 'LOCORB', 'RASORB', 'PT2ORB', 'UNAORB', 'SCFORB', 'CIORB01', 'CPFORB', 'SIORB', 'GSSORB']
-    #TODO: fail gracefully if file does not exist
-    prgm_file = join(self.parent.molcas, 'data', 'inporb_files.prgm')
-    filelist = parse_prgm(prgm_file)[1]
-    orblist = [filelist[x][0] for x in orblist if x in filelist]
+
+    # Physical filenames for the orbital types considered for automatic INPORB
+    # selection. This is intentionally not the complete set of Molcas orbitals.
+    orbital_suffix = {
+      'GSSORB': 'GssOrb',
+      'GVORB': 'GvOrb',
+      'SCFORB': 'ScfOrb',
+      'UHFORB': 'UhfOrb',
+      'UNAORB': 'UnaOrb',
+      'MP2ORB': 'MP2Orb',
+      'RASORB': 'RasOrb',
+      'PT2ORB': 'Pt2Orb',
+      'CPFORB': 'CpfOrb',
+      'LOCORB': 'LocOrb',
+      'CIORB01': 'CiOrb',
+      'SIORB': 'SiOrb',
+    }
+
+    subproject = get_utf8('SubProject', default='')
+    prefix = '{0}{1}.'.format(self.parent.project, subproject)
+    orblist = [join(self.parent.scratch, prefix + orbital_suffix[x])
+               for x in orblist if x in orbital_suffix]
+
     print('')
     inporb = join(self.parent.scratch, 'INPORB')
     if (not exists(inporb)):
@@ -1333,12 +1400,7 @@ class Molcas_module(object):
 
     self._write_input(self.module_input)
 
-    if (self.name == 'gateway'):
-      runfiles = ['RUNFILE']
-      if ('RUNFILE' in self._files):
-        runfiles.append(relpath(self._files['RUNFILE'][0], self.parent.scratch))
-      self.parent.parallel_task(['x', ':'.join(runfiles)], force=True)
-    elif (self.name == 'loop'):
+    if (self.name == 'loop'):
       set_utf8('MOLCAS_REDUCE_PRT', 'NO')
 
     command = self.parent.wrap_command(self._exec[0])
