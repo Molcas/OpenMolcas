@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_IODIAG(DIAG,IOPT)
-!
 ! Purpose: write/read a copy of diagonal to disk (1st reduced set).
 !          The file is opened and closed here.
 !          IOPT=1: write

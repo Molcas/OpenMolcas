@@ -163,9 +163,7 @@ else
   else
     length = nc*mdGrpa*mdGrpbe
   end if
-  if ((no*mdGrpbe) > length) then
-    length = no*mdGrpbe
-  end if
+  if ((no*mdGrpbe) > length) length = no*mdGrpbe
   if (nc*no*mdGrpa > length) length = nc*no*mdGrpa
 end if
 
@@ -258,8 +256,6 @@ if (printkey >= 10) then
 
   write(u6,99) 'PosT ',PosT
 end if
-
-return
 
 99 format(a7,10(i10,1x))
 

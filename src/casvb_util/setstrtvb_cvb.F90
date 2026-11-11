@@ -33,6 +33,4 @@ do iadd=1,99
   end if
 end do
 
-return
-
 end subroutine setstrtvb_cvb

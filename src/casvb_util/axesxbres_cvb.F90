@@ -22,8 +22,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "ddres_interface.fh"
-real(kind=wp) :: alfa
 integer(kind=iwp) :: i, nnegeig, nposeig
+real(kind=wp) :: alfa
 
 if (ifollow == 1) then
   nposeig = nroot-1
@@ -48,7 +48,5 @@ do i=1,itdav
 end do
 
 is_converged = .true.
-
-return
 
 end subroutine axesxbres_cvb

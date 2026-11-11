@@ -36,6 +36,4 @@ do i=1,nvec
 end do
 call mma_deallocate(cnrm)
 
-return
-
 end subroutine schmidt2_cvb

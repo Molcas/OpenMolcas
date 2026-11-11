@@ -43,6 +43,4 @@ if (strucopt) then
   end if
 end if
 
-return
-
 end subroutine mkgrd_cvb

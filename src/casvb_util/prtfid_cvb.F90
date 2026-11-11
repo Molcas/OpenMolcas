@@ -30,6 +30,4 @@ call appendchr_cvb(line,filename(ibf),1)
 call appendchr_cvb(line,'.',0)
 write(u6,'(a)') trim(line)
 
-return
-
 end subroutine prtfid_cvb

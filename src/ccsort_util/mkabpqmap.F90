@@ -45,7 +45,7 @@ do symp=1,nsym
   ! and determine shift in initial positions
 
   lengthpq = norb(symp)*norb(symq)
-  nrecc = int(lengthpq/reclen)
+  nrecc = int(lengthpq/reclen,kind=iwp)
   nrest = lengthpq-nrecc*reclen
   if (nrest > 0) nrecc = nrecc+1
 
@@ -65,7 +65,5 @@ do symp=1,nsym
     end do
   end do
 end do
-
-return
 
 end subroutine mkabpqmap

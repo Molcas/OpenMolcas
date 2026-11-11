@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_INT_1_DBG1(DIAG,IRED)
-!
 ! Purpose: test diagonal, reduced set IRED. Note that the
 !          diagonal *must* be the original diagonal stored
 !          in reduced set 1.

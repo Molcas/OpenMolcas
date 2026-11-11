@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_CHKDIA(DIAG,ISYM,XM,YM,ZM,NNEGT,NNEG,NCONV)
-!
 ! Purpose: 1) find min. in updated diagonal, XM (sym. ISYM only)
 !          2) find max. in updated diagonal, YM (sym. ISYM only)
 !          3) find abs. max. in updated diagonal, ZM (sym. ISYM only)

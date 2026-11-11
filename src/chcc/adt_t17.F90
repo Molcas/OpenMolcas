@@ -22,6 +22,4 @@ real(kind=wp), intent(in) :: Q(dimaq,no), f
 
 T1(adda+1:adda+dimaq,:) = T1(adda+1:adda+dimaq,:)+f*Q(:,:)
 
-return
-
 end subroutine AdT_T17

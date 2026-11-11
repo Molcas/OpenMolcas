@@ -50,6 +50,4 @@ end if
 
 call rea(lun,length,wrk(map%pos0))
 
-return
-
 end subroutine getmediate

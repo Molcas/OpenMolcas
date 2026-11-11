@@ -159,8 +159,7 @@ contains
 
 subroutine Accum(bBlock,kBlock,bBuf,nbBuf,kBuf,nkBuf,IB,IK)
 
-  integer(kind=iwp), intent(in) :: bBlock, kBlock, IB(NSYM), IK(NSYM)
-  integer(kind=iwp), intent(in) :: nbBuf, nkBuf
+  integer(kind=iwp), intent(in) :: bBlock, kBlock, nbBuf, nkBuf, IB(NSYM), IK(NSYM)
   real(kind=wp), intent(in) :: bBuf(nbBuf), kBuf(nkBuf)
   integer(kind=iwp) :: B1, bOff(NSYM), BS, BSWCH, I, II, IJ, IJT, J, JA, JJ, K1, kOff(NSYM), KS, KSWCH, NA, NB(NSYM), NK(NSYM), &
                        PQSYM, TUSYM

@@ -14,6 +14,7 @@
 
 subroutine NATCT(C,FC)
 
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: BNAME, DETOT, ETOT, ICASE, ICPF, INCPF, INDX, ISDCI, ITOC17, JSY, Lu_CPFORB, Lu_TraOne, NBAS, NORB, NPFRO, &
                       NSYM
 use OneDat, only: sNoNuc, sNoOri
@@ -38,7 +39,7 @@ do ISYM=1,NSYM
   nbMax = max(nbMax,nBas(iSym))
   NSUM = NSUM+NBAS(ISYM)
   N2SUM = N2SUM+NBAS(ISYM)**2
-  n2Tri = n2Tri+nBas(iSym)*(nBas(iSym)+1)/2
+  n2Tri = n2Tri+nTri_Elem(nBas(iSym))
 end do
 
 ! Read MO coefficients
@@ -124,7 +125,5 @@ end if
 call WrVec('CPFORB',Lu_CPFORB,'CO',nSym,nBas,nBas,CMO,OCC,Dummy,iDummy,Header)
 call mma_deallocate(CMO)
 call mma_deallocate(OCC)
-
-return
 
 end subroutine NATCT

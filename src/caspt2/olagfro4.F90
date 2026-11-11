@@ -30,7 +30,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NBSQT, iSym0, iSymI, iSymJ, iSymK, iSymL0, nDens
 real(kind=wp), intent(inout) :: DAO(NBSQT,nDens)
 real(kind=wp), intent(out) :: FAO(NBSQT,nDens), WRK1(NBSQT)
-integer(kind=iwp) :: i, IBATCH, iDens, IBATCH_TOT, ILOC, ipVecL, ipWRK(8), IRC, iSkip(8), iSMax, ISTLT(8), ISTSQ(8), iSwap, iSym, &
+integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, iDens, ILOC, ipVecL, ipWRK(8), IRC, iSkip(8), iSMax, ISTLT(8), ISTSQ(8), iSwap, iSym, &
                      iSymIJ, iSymL, iVec, j, JNUM, JRED, JRED1, JRED2, JREDC, JREDL, JSTART, jSym, JV1, JV2, JVEC1, jVref, lscr, &
                      MUSED, nB, nB2, nB3, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, NBATCH, NUMV, NVECS_RED
 real(kind=wp) :: tmp
@@ -184,12 +184,8 @@ do iDens=1,nDens
 end do
 
 #ifdef _MOLCAS_MPP_
-if (Is_Real_Par()) then
-  call GADGOP(FAO,NBSQT*nDens,'+')
-end if
+if (Is_Real_Par()) call GADGOP(FAO,NBSQT*nDens,'+')
 #endif
-
-return
 
 contains
 

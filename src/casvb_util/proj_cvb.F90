@@ -28,6 +28,4 @@ real(kind=wp) :: dum(mxirrep)
 
 if (projsym) call psym1_cvb(civec(1:),civec(1:),dum,1)
 
-return
-
 end subroutine proj_cvb

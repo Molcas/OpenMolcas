@@ -48,6 +48,4 @@ end if
 
 dxnrm = dnrm2_(nparm,odx,1)
 
-return
-
 end subroutine o10b_cvb

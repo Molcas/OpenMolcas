@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Tra(COcc,CVir,Diag,DoDiag)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: transform Cholesky vectors to (ai) MO basis.

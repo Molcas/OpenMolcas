@@ -26,7 +26,7 @@ module ADDRHS_STRIPED
 
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Half, OneHalf, Quart
+use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -61,7 +61,7 @@ integer(kind=iwp), parameter :: IRHSGRP(2,NRHSGRP) = reshape([ 1, 0, &  ! A
 integer(kind=iwp), parameter :: NAMXCAP = 32
 
 ! weights of the symmetrized combinations, as in the replicated MKRHS routines
-real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQH = sqrt(Half), SQ32 = sqrt(OneHalf)
+real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ32 = sqrt(OneHalf), SQH = sqrt(Half)
 
 public :: ADDRHSA_STRIPED, ADDRHSB_STRIPED, ADDRHSC_STRIPED, ADDRHSD1_STRIPED, ADDRHSD2_STRIPED, ADDRHSE_STRIPED, ADDRHSF_STRIPED, &
           ADDRHSG_STRIPED, ADDRHSH_STRIPED, IGRP_A, IGRP_B, IGRP_C, IGRP_D1, IGRP_D2, IGRP_E, IGRP_F, IGRP_G, IGRP_H, &

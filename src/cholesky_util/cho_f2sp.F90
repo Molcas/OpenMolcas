@@ -12,7 +12,6 @@
 !***********************************************************************
 
 function Cho_F2SP(iSP)
-!
 ! Thomas Bondo Pedersen, March 2006.
 !
 ! Purpose: return reduced shell pair index for full shell pair index

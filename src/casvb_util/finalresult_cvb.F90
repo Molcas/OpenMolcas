@@ -26,6 +26,4 @@ logical(kind=iwp), external :: up2date_cvb ! ... Make: up to date? ...
 if ((.not. variat) .and. up2date_cvb('SVB')) call add_info('SVB',[abs(svb)],1,7)
 if ((.not. variat) .and. up2date_cvb('EVB')) call add_info('EVB',[evb],1,7)
 
-return
-
 end subroutine finalresult_cvb

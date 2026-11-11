@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_GETKEY(LUNIT,OPTION,LOPTION,NOPTION,IDKEY,LUPRI)
-!
 ! Purpose: get next keyword and convert it to internal IDKEY.
 
 use Definitions, only: iwp
@@ -21,7 +20,7 @@ character(len=LOPTION), intent(in) :: OPTION(NOPTION)
 integer(kind=iwp), intent(out) :: IDKEY
 integer(kind=iwp), parameter :: LKEY = 4, LKWORD = 180, NALIAS = 12, NEOINP = 1, NOBSOL = 1, NTABLE = 58
 integer(kind=iwp) :: I, IALIAS, IOBSOL, IOPTION, LAST
-character(len=LKWORD) :: KWORD, KEY
+character(len=LKWORD) :: KEY, KWORD
 ! Set flags for using obsolete/alias keywords:
 logical(kind=iwp), parameter :: USE_ALI = .true., USE_OBS = .false.
 character(len=*), parameter :: COMMENT = '*', SECNAM = 'CHO_MCA_GETKEY'
@@ -36,7 +35,7 @@ character(len=LKEY), parameter :: ALIAS(NALIAS,2) = reshape(['PREC','THSI','THSU
                                                    'MXSU','ADDR','IFCS','ONES','TWOS','NAIV','VBUF','DIAC','TSTS','SSCR','NOSS', &
                                                    'SSTH','SSNO','1-CE','NO2-','NOPR','PRES','PRET','PARA','SIMP','SIMR','FAKE', &
                                                    'TRUE','BLOC','IDLE']
-integer(kind=iwp), external :: ICLAST, CHO_TABIND
+integer(kind=iwp), external :: CHO_TABIND, ICLAST
 character(len=LKWORD), external :: GET_LN
 
 ! Check that we are in sync with caller.
@@ -126,10 +125,5 @@ if (IDKEY == -1) then
   end if
   write(LUPRI,*)
 end if
-
-! Normal exit point.
-! ------------------
-
-return
 
 end subroutine CHO_MCA_GETKEY

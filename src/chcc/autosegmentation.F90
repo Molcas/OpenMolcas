@@ -36,7 +36,7 @@ write(u6,*)
 NvSGrp = 1
 
 ! get rough estimated of N', e.g. Nprocs == nntasks
-NvGrp = int(sqrt(Two*Nprocs))
+NvGrp = int(sqrt(Two*Nprocs),kind=iwp)
 if (printkey >= 2) write(u6,'(A,i4)') ' 1st Np estimate: ',NvGrp
 
 ! if no such Np, get the smallest Np for which nntasks > Nprocs
@@ -104,7 +104,5 @@ write(u6,*)
 write(u6,'(A,2(i4),i8)') ' Final segmentation (Large/Small/Cholesky): ',NvGrp,NvSGrp,NchBlk
 write(u6,*) '==============================='
 write(u6,*)
-
-return
 
 end subroutine autoSegmentation

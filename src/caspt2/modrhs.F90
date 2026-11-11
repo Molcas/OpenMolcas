@@ -20,7 +20,6 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, NFIMO
 real(kind=wp), intent(in) :: FIMO(NFIMO)
 integer(kind=iwp) :: IA, IAJ, IATOT, ICASE, IFOFF, IJ, ISYJ, ISYM, ISYT, ISYU, IT, ITABS, ITTOT, IU, IUABS, IUU, IVABS, IW1, IW2, &
@@ -28,6 +27,7 @@ integer(kind=iwp) :: IA, IAJ, IATOT, ICASE, IFOFF, IJ, ISYJ, ISYM, ISYT, ISYU, I
                      NSX, NWA, NWC, NWD
 real(kind=wp) :: ONEADD, rSUM, Val
 real(kind=wp), allocatable :: WA(:), WC(:), WD(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !**************************************************************
 ! Case A:

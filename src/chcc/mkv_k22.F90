@@ -26,6 +26,4 @@ real(kind=wp), intent(in) :: W2(dim_)
 
 W1(:) = -W2(:)
 
-return
-
 end subroutine MkV_K22

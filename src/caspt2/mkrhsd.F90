@@ -32,12 +32,12 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, NFIMO, nERI1, nERI2, nSCR
 real(kind=wp), intent(inout) :: FIMO(NFIMO), ERI1(nERI1), ERI2(nERI2), SCR(nSCR)
 integer(kind=iwp) :: IA, IATOT, IBUF1, IBUF2, ICASE, II, IO, IOFF(8), ISYM, ISYMA, ISYMI, ISYMT, ISYMU, IT, ITABS, ITTOT, IU, &
                      IUABS, IUTOT, IW1, IW2, IWA, IWI, LW, NAS, NAS1, NFIMOES, NFSUM, NIS, NV
 real(kind=wp) :: FAI, ONEADD, WAITU
+integer(kind=iwp), parameter :: iState = 1
 
 do ISYM=1,NSYM
   if (NINDEP(ISYM,5) == 0) cycle

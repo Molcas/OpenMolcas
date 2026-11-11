@@ -27,6 +27,4 @@ OEo(:) = OE(1:no)
 
 OEv(:) = OE(no+1:no+nv)
 
-return
-
 end subroutine MkOE

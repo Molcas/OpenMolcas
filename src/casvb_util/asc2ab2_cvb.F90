@@ -50,6 +50,4 @@ call mma_deallocate(nkdet)
 call mma_deallocate(xdet)
 call mma_deallocate(locc)
 
-return
-
 end subroutine asc2ab2_cvb

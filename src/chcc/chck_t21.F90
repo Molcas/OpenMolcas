@@ -18,8 +18,8 @@ use Constants, only: Zero, Half, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: beSGrp, gaSGrp
 real(kind=wp), intent(inout) :: T21(nTri_Elem(nv/2-1),nTri_Elem(no-1))
+integer(kind=iwp), intent(in) :: beSGrp, gaSGrp
 integer(kind=iwp) :: a, b, bad, be, bega, bep, ga, gap, u, uv, v
 real(kind=wp) :: s
 
@@ -78,7 +78,5 @@ if (bad == 0) then
 else
   write(u6,*) ' Chck T2 Bug !!!!!!! ',bad
 end if
-
-return
 
 end subroutine Chck_T21

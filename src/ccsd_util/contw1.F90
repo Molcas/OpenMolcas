@@ -208,6 +208,4 @@ if (myRank == idfin) then
 
 end if
 
-return
-
 end subroutine contw1

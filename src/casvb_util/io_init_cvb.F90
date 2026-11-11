@@ -14,8 +14,8 @@
 
 subroutine io_init_cvb()
 
-use casvb_global, only: idan, iorder, mxfiles, nrec, thresh_io, recn_jobiph, recn_jobold, recn_oneint, recn_tmp01, recn_tmp02, &
-                        recn_tmp03, recn_tmp04, recn_vbwfn
+use casvb_global, only: idan, iorder, mxfiles, nrec, recn_jobiph, recn_jobold, recn_oneint, recn_tmp01, recn_tmp02, recn_tmp03, &
+                        recn_tmp04, recn_vbwfn, thresh_io
 use Definitions, only: wp
 
 implicit none
@@ -34,7 +34,5 @@ call setfn_cvb(recn_tmp01,'TMP01')
 call setfn_cvb(recn_tmp02,'TMP02')
 call setfn_cvb(recn_tmp03,'TMP03')
 call setfn_cvb(recn_tmp04,'TMP04')
-
-return
 
 end subroutine io_init_cvb

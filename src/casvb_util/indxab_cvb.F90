@@ -67,6 +67,4 @@ end do
 
 call mma_deallocate(iocc)
 
-return
-
 end subroutine indxab_cvb

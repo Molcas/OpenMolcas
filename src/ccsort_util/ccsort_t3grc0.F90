@@ -44,6 +44,7 @@ subroutine ccsort_t3grc0(nind,typ,typp,typq,typr,typs,stot,post,map)
 ! N.B. (this routine cannot run with +OP2)
 ! N.B. this routine does not test stupidities
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem
 use ccsort_global, only: Map_Type, noa, nob, NSYM, nva, nvb
 use Symmetry_Info, only: Mul
 use Definitions, only: iwp
@@ -122,7 +123,7 @@ else if (nind == 2) then
 
     ! def length
     if ((typ == 1) .and. (sp == sq)) then
-      map%d(i,2) = nhelp1*(nhelp1-1)/2
+      map%d(i,2) = nTri_Elem(nhelp1-1)
     else
       map%d(i,2) = nhelp1*nhelp2
     end if
@@ -193,30 +194,30 @@ else if (nind == 3) then
 
       ! def length
       if ((typ == 1) .and. (sp == sq)) then
-        map%d(i,2) = nhelp1*(nhelp1-1)*nhelp3/2
+        map%d(i,2) = nTri_Elem(nhelp1-1)*nhelp3
       else if ((typ == 2) .and. (sq == sr)) then
-        map%d(i,2) = nhelp1*nhelp2*(nhelp2-1)/2
+        map%d(i,2) = nhelp1*nTri_Elem(nhelp2-1)
       else if (typ == 5) then
         if (sp == sr) then
-          map%d(i,2) = nhelp1*(nhelp1-1)*(nhelp1-2)/6
+          map%d(i,2) = nTri3_Elem(nhelp1-2)
         else if (sp == sq) then
-          map%d(i,2) = nhelp1*(nhelp1-1)*nhelp3/2
+          map%d(i,2) = nTri_Elem(nhelp1-1)*nhelp3
         else if (sq == sr) then
-          map%d(i,2) = nhelp1*nhelp2*(nhelp2-1)/2
+          map%d(i,2) = nhelp1*nTri_Elem(nhelp2-1)
         else
           map%d(i,2) = nhelp1*nhelp2*nhelp3
         end if
       else if ((typ == 7) .and. (sp == sq)) then
-        map%d(i,2) = nhelp1*(nhelp1+1)*nhelp3/2
+        map%d(i,2) = nTri_Elem(nhelp1)*nhelp3
       else if ((typ == 8) .and. (sq == sr)) then
-        map%d(i,2) = nhelp1*nhelp2*(nhelp2+1)/2
+        map%d(i,2) = nhelp1*nTri_Elem(nhelp2)
       else if (typ == 11) then
         if (sp == ss) then
-          map%d(i,2) = nhelp1*(nhelp1+1)*(nhelp1+2)/6
+          map%d(i,2) = nTri3_Elem(nhelp1)
         else if (sp == sq) then
-          map%d(i,2) = nhelp1*(nhelp1+1)*nhelp3/2
+          map%d(i,2) = nTri_Elem(nhelp1)*nhelp3
         else if (sq == sr) then
-          map%d(i,2) = nhelp1*nhelp2*(nhelp2+1)/2
+          map%d(i,2) = nhelp1*nTri_Elem(nhelp2)
         else
           map%d(i,2) = nhelp1*nhelp2*nhelp3
         end if
@@ -319,7 +320,5 @@ map%d(0,3) = typr
 map%d(0,4) = typs
 map%d(0,5) = i-1
 map%d(0,6) = typ
-
-return
 
 end subroutine ccsort_t3grc0

@@ -18,10 +18,10 @@ subroutine ADD1HAM(H1EFF,nH1Eff)
 use Index_Functions, only: nTri_Elem
 use RunFile_procedures, only: Get_dExcdRa
 use OFembed, only: Do_OFemb, FMaux, OFE_First, Rep_EN
-use Constants, only: Half, Zero
 use OneDat, only: sNoNuc, sNoOri
 use caspt2_module, only: ERFSelf, nBas, NBTRI, nSym, PotNuc, RFpert
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -30,11 +30,10 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: nH1EFF
 real(kind=wp), intent(inout) :: H1EFF(nH1Eff)
-integer(kind=iwp) :: ICOMP, IOPT, IRC, ISYLBL, nTemp
+integer(kind=iwp) :: ICOMP, IOPT, IRC, ISYLBL, nTemp, nVxc
 logical(kind=iwp) :: Found
 character(len=8) :: Label
 real(kind=wp), allocatable :: Coul(:), ONEHAM(:), Temp(:), Vxc(:)
-integer(kind=iwp) :: nVxc
 
 ! Add naked one-el Hamiltonian in AO basis to H1EFF:
 call mma_allocate(ONEHAM,NBTRI,Label='OneHam')
@@ -96,9 +95,8 @@ if (Do_OFemb) then
   call NameRun('AUXRFIL') ! switch the RUNFILE name
   call Get_dExcdRa(Vxc,nVxc)
   H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1:nTemp)
-  if (nVxc == 2*nTemp) then ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
-    H1EFF(1:nTemp) = H1EFF(1:nTemp)+Half*(Vxc(1+nTemp:2*nTemp)-Vxc(1:nTemp))
-  end if
+  ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
+  if (nVxc == 2*nTemp) H1EFF(1:nTemp) = H1EFF(1:nTemp)+Half*(Vxc(1+nTemp:2*nTemp)-Vxc(1:nTemp))
   call mma_deallocate(Vxc)
   call NameRun('#Pop')    ! switch back to old RUNFILE
 # ifdef _DEBUGPRINT_

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETDIAG1(DIAG,BUF,IBUF,LENBUF,NDUMP)
-!
 ! Purpose: read diagonal in first reduced set.
 
 use Cholesky, only: IndRed, IndRSh, INF_DIAG, IPRINT, mmBstRT, nnBstRT, nSym, RstDia

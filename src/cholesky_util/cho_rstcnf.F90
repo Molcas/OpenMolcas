@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RSTCNF(NERR)
-!
 ! Purpose: check restart configuration info.
 
 use Cholesky, only: Cho_AdrVec, Damp, LuPri, ScDiag, Span, ThrCom, ThrDiag, ThrNeg, TooNeg, WarNeg, XCho_AdrVec, XDamp, XScDiag, &

@@ -23,14 +23,12 @@ real(kind=wp), intent(inout) :: cto(0:ndet)
 real(kind=wp), intent(out) :: ret
 integer(kind=iwp) :: icfrom, icto
 
-icfrom = nint(cfrom(0))
-icto = nint(cto(0))
+icfrom = nint(cfrom(0),kind=iwp)
+icto = nint(cto(0),kind=iwp)
 if ((iform_ci(icfrom) /= 0) .or. (iform_ci(icto) /= 0)) then
   write(u6,*) ' Unsupported format in PVBDOT'
   call abend_cvb()
 end if
 call pvbcopy2_cvb(cfrom(1:),cto(1:),iapr,ixapr,ret,1)
-
-return
 
 end subroutine pvbdot_cvb

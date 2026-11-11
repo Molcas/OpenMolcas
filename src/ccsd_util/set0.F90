@@ -29,6 +29,4 @@ pos0 = map%d(1,1)
 ii = map%d(0,5)
 wrk(pos0:map%d(ii,1)+map%d(ii,2)-1) = Zero
 
-return
-
 end subroutine set0

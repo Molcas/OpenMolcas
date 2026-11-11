@@ -75,6 +75,7 @@ subroutine cct3_map(wrk,wrksize,nind,p,q,r,s,a,ssa,b,post,rc)
 ! 2     1     1  2  -  -      A(12)      -> B(12)                  Yes
 ! 2     1     other comb.                                          No
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type
 use Definitions, only: wp, iwp
 
@@ -233,7 +234,7 @@ else if (nind == 3) then
 
         ! dimpq
         if (sa(2) == sa(3)) then
-          nhelp7 = nhelp3*(nhelp3-1)/2
+          nhelp7 = nTri_Elem(nhelp3-1)
         else
           nhelp7 = nhelp3*nhelp4
         end if
@@ -280,7 +281,7 @@ else if (nind == 3) then
 
         ! dimpq
         if (sa(1) == sa(2)) then
-          nhelp7 = nhelp4*(nhelp4-1)/2
+          nhelp7 = nTri_Elem(nhelp4-1)
         else
           nhelp7 = nhelp4*nhelp5
         end if
@@ -400,7 +401,7 @@ else if (nind == 4) then
 
       if ((newtyp == 1) .and. (sa(1) == sa(2))) then
         ! B(p1q1,r1,s1) case => oldtyp can be 2,3
-        nhelp7 = dl(1)*(dl(1)-1)/2
+        nhelp7 = nTri_Elem(dl(1)-1)
 
         if (typ == 1) then
           ! A(pq,r,s) case
@@ -428,7 +429,7 @@ else if (nind == 4) then
 
       else if ((newtyp == 2) .and. (sa(2) == sa(3))) then
         ! B(p1,q1r1,s1) case => oldtyp can be 1,3
-        nhelp7 = dl(2)*(dl(2)-1)/2
+        nhelp7 = nTri_Elem(dl(2)-1)
         if (typ == 1) then
           ! A(pq,r,s) case
           if (r == 1) then
@@ -455,7 +456,7 @@ else if (nind == 4) then
 
       else if ((newtyp == 3) .and. (sa(3) == sa(4))) then
         ! B(p1,q1,r1s1) case => oldtyp can be 1,2
-        nhelp7 = dl(3)*(dl(3)-1)/2
+        nhelp7 = nTri_Elem(dl(3)-1)
         if (typ == 1) then
           ! A(pq,r,s) case
           if (r == 2) then
@@ -528,18 +529,18 @@ else if (nind == 4) then
 
       if ((sa(p) == sa(q)) .and. (sa(r) == sa(s))) then
         ! A(pq,rs) -> B(rs,pq)
-        nhelp3 = nhelp3*(nhelp3-1)/2
-        nhelp5 = nhelp5*(nhelp5-1)/2
+        nhelp3 = nTri_Elem(nhelp3-1)
+        nhelp5 = nTri_Elem(nhelp5-1)
         call cct3_map21(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp5,2,1,1)
 
       else if (sa(p) == sa(q)) then
         ! A(pq,r,s) -> B(r,s,pq)
-        nhelp3 = nhelp3*(nhelp3-1)/2
+        nhelp3 = nTri_Elem(nhelp3-1)
         call cct3_map31(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp5,nhelp6,3,1,2,1)
 
       else if (sa(r) == sa(s)) then
         ! A(p,q,rs) -> B(rs,p,q)
-        nhelp5 = nhelp5*(nhelp5-1)/2
+        nhelp5 = nTri_Elem(nhelp5-1)
         call cct3_map31(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp4,nhelp5,2,3,1,1)
 
       else
@@ -561,7 +562,5 @@ else
   ! RC=11 bad number of indices
   rc = 11
 end if
-
-return
 
 end subroutine cct3_map

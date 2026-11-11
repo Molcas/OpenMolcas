@@ -37,6 +37,4 @@ ioffs = ioffset
 call dafupd_cvb(lu,ioffs)
 call dDaFile(lu,1,vec,n,ioffs)
 
-return
-
 end subroutine wrlow_cvb

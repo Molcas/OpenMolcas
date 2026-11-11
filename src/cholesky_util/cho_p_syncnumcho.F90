@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SyncNumCho(NumCho,nSym)
-!
 ! Purpose: sync global NumCho_G vector counter. On entry, NumCho is
 !          the local counter (unchanged).
 

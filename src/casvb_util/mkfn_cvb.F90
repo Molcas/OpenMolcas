@@ -14,7 +14,8 @@
 
 subroutine mkfn_cvb(fileid,ibf)
 
-use casvb_global, only: ifilio, fileids, filename, max_rec, nrec, thresh_io
+use casvb_global, only: fileids, filename, ifilio, max_rec, nrec, thresh_io
+use Constants, only: Ten
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -42,9 +43,9 @@ if (.not. done) then
   ibf = nrec
   ! generate new file name
   ! -> must be at most 8 characters to use daname
-  fn_tmp = ' '
-  irec = int(fileid)
-  ifile = nint(10*(fileid-irec))
+  fn_tmp = ''
+  irec = int(fileid,kind=iwp)
+  ifile = nint(Ten*(fileid-irec),kind=iwp)
   call appendint_cvb(fn_tmp,irec,0)
   call appendint_cvb(fn_tmp,ifile,0)
   filename(ibf) = trim(fn_tmp)
@@ -56,7 +57,5 @@ if (debug) then
   write(u6,*) ' IBF is :',ibf
   write(u6,*) ' File name is :',filename(ibf)
 end if
-
-return
 
 end subroutine mkfn_cvb

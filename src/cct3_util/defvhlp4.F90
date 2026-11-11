@@ -28,6 +28,7 @@ subroutine defvhlp4(r1,r2,v,dimr1a,dimr1bc,dimr2b,dimr2c,dimva,dimvb,dimvc,adda,
 ! addb    - additional constant to b (I)
 ! addc    - additional constant to c (I)
 
+use Index_Functions, only: iTri
 use Definitions, only: wp, iwp
 
 implicit none
@@ -40,11 +41,7 @@ do c=1,dimvc
   cr1 = c+addc
   do b=1,dimvb
     !bcr1 = indab(b+addb,cr1)
-    if ((b+addb) > cr1) then
-      bcr1 = (b+addb)*(b+addb-1)/2+cr1
-    else
-      bcr1 = cr1*(cr1-1)/2+b+addb
-    end if
+    bcr1 = iTri(b+addb,cr1)
     v(:,b,c) = r1(adda+1:adda+dimva,bcr1)
   end do
 end do
@@ -56,7 +53,5 @@ do c=1,dimvc
     v(:,b,c) = v(:,b,c)-r2(br2,adda+1:adda+dimva,cr2)
   end do
 end do
-
-return
 
 end subroutine defvhlp4

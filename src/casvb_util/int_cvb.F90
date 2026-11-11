@@ -23,8 +23,8 @@ implicit none
 integer(kind=iwp), intent(_OUT_) :: iarr(*)
 integer(kind=iwp), intent(in) :: nmax, ifc
 integer(kind=iwp), intent(inout) :: nread
-logical(kind=iwp) :: done
 integer(kind=iwp) :: i, ierr, ifcuse
+logical(kind=iwp) :: done
 
 if (inputmode == 2) then
   call gethi_cvb(iarr,nread)
@@ -64,7 +64,5 @@ if (nmax > 0) then
   end if
 end if
 if (inputmode == 1) call sethi_cvb(iarr,nread)
-
-return
 
 end subroutine int_cvb

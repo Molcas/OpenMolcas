@@ -51,6 +51,4 @@ else
 end if
 nvb_cvb = nvb_loc
 
-return
-
 end function nvb_cvb

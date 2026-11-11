@@ -44,8 +44,8 @@ contains
 subroutine MFAIBJ_INTERNAL(BUFIN)
 
   real(kind=wp), target, intent(_OUT_) :: BUFIN(*)
-  integer(kind=iwp), pointer :: IBUFIN(:)
   integer(kind=iwp) :: IASYM, II
+  integer(kind=iwp), pointer :: IBUFIN(:)
 
   ITYP = 0 ! dummy initialize
   ICOUP = 0 ! dummy initialize
@@ -430,8 +430,6 @@ subroutine MFAIBJ_INTERNAL(BUFIN)
   !write(u6,786) (W(I),I=1,NCONF)
 
   nullify(IBUFIN)
-
-  return
 
   !786 format(1X,'W,FAIBJ',5F10.6)
   !787 format(1X,'S,FAIBJ',5F10.6)

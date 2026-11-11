@@ -46,7 +46,7 @@ if (printkey > 1) then
   write(u6,*)
   write(u6,'(A,f18.1)') 'Total Cpu  [s] = ',TCpu
   write(u6,'(A,f18.1)') 'Total Wall [s] = ',TWall-TWall0
-  write(u6,'(A,f18.2)') 'TCpu/TWall [%] = ',100.0d0*TCpu/(TWall-TWall0)
+  write(u6,'(A,f18.2)') 'TCpu/TWall [%] = ',100.0_wp*TCpu/(TWall-TWall0)
   write(u6,*)
 end if
 TCpu_l = TCpu
@@ -72,7 +72,7 @@ else
   !3.2.1 Full Jobs
 
   i = nTri_Elem(NaGrp-1)
-  nJobs = int(i/nProcs)
+  nJobs = int(i/nProcs,kind=iwp)
   addJobs = mod(i,nProcs)
 
   ! first nodes: 0-addJobs
@@ -147,7 +147,5 @@ end if
 !4 A ideme na to
 
 call o2v4(wrk,wrksize,NaGrp,NbeGrp,NaSGrp,NbeSgrp,mdGrpa,mdGrpbe,mdSGrpa,mdSGrpbe,LunAux)
-
-return
 
 end subroutine o2v4ctl

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_1VecRd_SP(Vec,lVec,jVec,iSym,LstSP,nSP,iRedC,iLoc)
-!
 ! Purpose: read vector jVec, sym. iSym, from disk. Read only
 !          components from shell pairs in list LstSP. Use scratch
 !          location iLoc to set index arrays. On input, iRedC

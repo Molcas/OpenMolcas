@@ -72,7 +72,7 @@ else
       write(u6,*) 'Solving the Lambda equation for analytic gradients'
       write(u6,'(A)') repeat('-',125)
       write(u6,'(2X,A)') 'IT.      VJTU        VJTI        ATVX        AIVX        VJAI        BVAT        BJAT        BJAI'// &
-                         '        TOTAL       RNORM  '
+                         '        TOTAL       RNORM'
       write(u6,'(A)') repeat('-',125)
     end if
     call PRESDIA(IVECR,IVECP,OVLAPS)

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SimRI_Z1CDia(Diag,Thr,Indx)
-!
 ! Purpose: Zero 1-center diagonals smaller then Thr.
 !          Diag is the diagonal (1st reduced set).
 !          On exit, Indx(i)=1 if diagonal i was zeroed, else

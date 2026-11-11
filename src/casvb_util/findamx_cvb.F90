@@ -38,6 +38,4 @@ else
   vmx = Zero
 end if
 
-return
-
 end subroutine findamx_cvb

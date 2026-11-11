@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_Reord_R(Wrk,lWrk)
-!
 ! Jonas Bostrom, Apr 2010
 !
 ! Purpose: To reorder R-vectors so it is practical to access

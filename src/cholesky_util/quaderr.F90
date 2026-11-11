@@ -31,6 +31,4 @@ S = ExpSum(X,K_Lap,Coeff)
 
 QuadErr = S-One/X
 
-return
-
 end function QuadErr

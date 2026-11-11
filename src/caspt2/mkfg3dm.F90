@@ -130,7 +130,7 @@ call mma_deallocate(ij2idx)
 call mma_MaxDBLE(memmax)
 
 ! Use *almost* all remaining memory:
-memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
 ! Buffers to compute CI expansion vectors into:
 

@@ -26,6 +26,4 @@ call fcopy(InFile,OutFile,ierr)
 if (iErr /= 0) call abend()
 !Junk = 'cp -p '//File1(1:lFile1)//' '//File2(1:lFile2)
 
-return
-
 end subroutine Copy_JobIph

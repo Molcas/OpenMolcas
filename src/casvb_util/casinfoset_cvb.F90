@@ -189,6 +189,4 @@ if (isym == 0) then
   isymv(2:) = 0
 end if
 
-return
-
 end subroutine casinfoset_cvb

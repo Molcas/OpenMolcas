@@ -30,7 +30,7 @@ integer(kind=iwp) :: icivb
 type(gjorb_type) :: gjorb
 real(kind=wp), allocatable :: orbinv(:,:)
 
-icivb = nint(civb(0))
+icivb = nint(civb(0),kind=iwp)
 if (icnt_ci(icivb) == 3-ic) return
 
 if (.not. projcas) then
@@ -62,7 +62,5 @@ else if (projcas) then
   call mma_deallocate(gjorb%i2)
 end if
 icnt_ci(icivb) = 3-ic
-
-return
 
 end subroutine makecivb_cvb

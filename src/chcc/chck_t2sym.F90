@@ -31,6 +31,4 @@ end do
 
 write(u6,*) ' T2 Symm Check: ',bad
 
-return
-
 end subroutine Chck_t2sym

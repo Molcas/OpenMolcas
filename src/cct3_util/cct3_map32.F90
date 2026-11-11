@@ -38,7 +38,7 @@ if (nfact == 1) then
     !1**
     if (q == 2) then
       !12* (3)
-      b(1:dimp,1:dimq,1:dimr) = a
+      b(1:dimp,1:dimq,1:dimr) = a(:,:,:)
     else
       !13* (2)
       do qq=1,dimq
@@ -94,7 +94,7 @@ else
     !1**
     if (q == 2) then
       !12* (3)
-      b(1:dimp,1:dimq,1:dimr) = -a
+      b(1:dimp,1:dimq,1:dimr) = -a(:,:,:)
     else
       !13* (2)
       do qq=1,dimq
@@ -132,7 +132,5 @@ else
   end if
 
 end if
-
-return
 
 end subroutine cct3_map32

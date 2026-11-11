@@ -40,6 +40,7 @@ subroutine t3div(wrk,wrksize,w,v,d1,d2,typdiv,i,j,k,symi,symj,symk,ec,rc)
 ! N.B. spin combinations aaa,bbb for 1; aab for 2; and abb for 3
 ! are automatically assumed
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem
 use CCT3_global, only: dimm, Map_Type, noa, nob
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -182,7 +183,7 @@ if (typdiv == 1) then
       posd1 = d1%d(id1,1)
 
       !1.a.* def additional dimensions
-      nhelp1 = dima*(dima-1)*(dima-2)/6
+      nhelp1 = nTri3_Elem(dima-2)
       nhelp2 = dimm(5,syma)
       if (w%d(0,1) == 3) then
         ! alpha cese
@@ -208,7 +209,7 @@ if (typdiv == 1) then
       posd3 = d1%d(id3,1)
 
       !1.b.* def additional dimensions
-      nhelp1 = dima*(dima-1)/2
+      nhelp1 = nTri_Elem(dima-1)
       nhelp2 = dimm(5,syma)
       nhelp3 = dimm(5,symc)
       if (w%d(0,1) == 3) then
@@ -237,7 +238,7 @@ if (typdiv == 1) then
       posd2 = d1%d(id2,1)
 
       !1.c.* def additional dimensions
-      nhelp1 = dimb*(dimb-1)/2
+      nhelp1 = nTri_Elem(dimb-1)
       nhelp2 = dimm(5,syma)
       nhelp3 = dimm(5,symb)
       if (w%d(0,1) == 3) then
@@ -325,7 +326,7 @@ else if (typdiv == 2) then
       posd3 = d2%d(id3,1)
 
       !2.a.* def additional dimensions
-      nhelp1 = dima*(dima-1)/2
+      nhelp1 = nTri_Elem(dima-1)
       nhelp2 = dimm(5,syma)
       nhelp3 = dimm(5,symc)
       nhelp4 = noa(syma)
@@ -398,7 +399,7 @@ else if (typdiv == 3) then
       posd2 = d2%d(id2,1)
 
       !3.a.* def additional dimensions
-      nhelp1 = dimb*(dimb-1)/2
+      nhelp1 = nTri_Elem(dimb-1)
       nhelp2 = dimm(5,syma)
       nhelp3 = dimm(5,symb)
       nhelp4 = noa(syma)
@@ -444,7 +445,5 @@ else
   return
 
 end if
-
-return
 
 end subroutine t3div

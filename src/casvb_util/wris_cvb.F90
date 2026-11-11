@@ -32,8 +32,6 @@ else
   ioffset = ioffset+nreals+1
 end if
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 

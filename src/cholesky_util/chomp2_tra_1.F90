@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Tra_1(COcc,CVir,Diag,DoDiag,Wrk,lWrk,iSym)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: transform Cholesky vectors to (ai) MO basis for symmetry

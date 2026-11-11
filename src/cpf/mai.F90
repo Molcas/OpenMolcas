@@ -47,8 +47,8 @@ contains
 subroutine MAI_INTERNAL(BUFIN)
 
   real(kind=wp), target, intent(_OUT_) :: BUFIN(*)
-  integer(kind=iwp), pointer :: IBUFIN(:)
   integer(kind=iwp) :: I, II, J, NA
+  integer(kind=iwp), pointer :: IBUFIN(:)
 
   !if (IDENS == 1) write(u6,876) (FC(I),I=1,NOB2)
   NK = 0 ! dummy initialize
@@ -263,8 +263,6 @@ subroutine MAI_INTERNAL(BUFIN)
   !if (IDENS == 1) write(u6,876) (FC(I),I=1,NOB2)
 
   nullify(IBUFIN)
-
-  return
 
   !651 format(1X,'FK',5F12.6)
   !652 format(1X,'TYP2',6I7)

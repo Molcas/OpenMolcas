@@ -20,8 +20,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: dimbe, no
-real(kind=wp), intent(out) :: T2full(dimbe,dimbe,no,no)
 real(kind=wp), intent(in) :: T2red(nTri_Elem(dimbe),no,no)
+real(kind=wp), intent(out) :: T2full(dimbe,dimbe,no,no)
 integer(kind=iwp) :: be, bega, j
 
 do j=1,no
@@ -38,7 +38,5 @@ do j=1,no
   end do
 
 end do
-
-return
 
 end subroutine MkT_exp

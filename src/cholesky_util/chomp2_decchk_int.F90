@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecChk_Int(irc,lUnit,Col,Nai,Nbj,ibj1,NumVec,Work,lWork,Fac)
-!
 ! Thomas Bondo Pedersen, Jan. 2005.
 !
 ! Purpose: compute consecutive columns of (ai|bj) matrix from

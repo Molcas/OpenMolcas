@@ -90,6 +90,4 @@ do u=2,no
   end do
 end do
 
-return
-
 end subroutine MkT_C78d

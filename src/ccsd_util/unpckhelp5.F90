@@ -25,6 +25,4 @@ do e=1,noe
   b(1:noj,e) = a(jadd+1:jadd+noj,eadd+e)-a(eadd+e,jadd+1:jadd+noj)
 end do
 
-return
-
 end subroutine unpckhelp5

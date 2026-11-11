@@ -162,6 +162,4 @@ z(n,:) = Zero
 z(n,n) = One
 e(1) = Zero
 
-return
-
 end subroutine tred2

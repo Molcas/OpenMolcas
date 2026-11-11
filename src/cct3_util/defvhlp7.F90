@@ -23,6 +23,7 @@ subroutine defvhlp7(r1,v,dimr1a,dimr1bc,dimva,dimvb,dimvc,adda)
 ! dimvc   - dimension of c in V (I)
 ! adda    - additional constant to a (I)
 
+use Index_Functions, only: iTri
 use Definitions, only: wp, iwp
 
 implicit none
@@ -34,15 +35,9 @@ integer(kind=iwp) :: b, bcr1, c
 do c=1,dimvc
   do b=1,dimvb
     !bcr1 = indab(b,c)
-    if (b >= c) then
-      bcr1 = b*(b-1)/2+c
-    else
-      bcr1 = c*(c-1)/2+b
-    end if
+    bcr1 = iTri(b,c)
     v(:,b,c) = r1(adda+1:adda+dimva,bcr1)
   end do
 end do
-
-return
 
 end subroutine defvhlp7

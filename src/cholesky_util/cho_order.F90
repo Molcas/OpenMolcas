@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_ORDER(VEC,LVEC,IJOB)
-!
 ! Purpose: sort elements of VEC in
 !          IJOB = -1: descending order
 !          IJOB =  1: ascending  order

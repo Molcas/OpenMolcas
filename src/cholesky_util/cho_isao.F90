@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function CHO_ISAO(IAO)
-!
 ! Purpose: return symmetry of AO number IAO (in global list).
 
 use Cholesky, only: IBAS, nSym

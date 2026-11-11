@@ -62,6 +62,4 @@ end do
 
 map1%d(0,5) = nhelp
 
-return
-
 end subroutine mkmappqij

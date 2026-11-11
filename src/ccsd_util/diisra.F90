@@ -56,6 +56,4 @@ else if (num == 4) then
   call getmediate(wrk,wrksize,lun,v4,rc)
 end if
 
-return
-
 end subroutine diisra

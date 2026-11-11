@@ -193,8 +193,6 @@ else
   if (nAS*nIS /= 0) call RHS_FREE(ipTC)
 end if
 
-return
-
 contains
 
 subroutine OLagNS_A(AmpL1)
@@ -357,9 +355,9 @@ end subroutine OLagNS_B
 
 subroutine OLagNS_C(AmpL1)
 
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(out) :: AmpL1(nAshA+nSshA,nAshB+nSshB)
   integer(kind=iwp) :: iA, iB, iI, iJ, iXabs
+  integer(kind=iwp), parameter :: iState = 1
 
   if (nAshI*nAshJ*nSshA*nAshB == 0) return
 

@@ -26,7 +26,7 @@ integer(kind=iwp), intent(in) :: ICASE(*), JSY(*), INDX(*), NII
 real(kind=wp), intent(inout) :: C(*), S(*), FC(*), W(*)
 real(kind=wp), intent(_OUT_) :: A(*), B(*), F(*)
 real(kind=wp), intent(in) :: THET(NII,NII), ENP(*)
-integer(kind=iwp) :: I, IAB, IASYM, ICSYM, IFT, II1, IIA, IIC, IIN, IJ, INDA, INMY, INN, INUM, IOC(55), IPOA(9), IPF, IPOF(9), &
+integer(kind=iwp) :: I, IAB, IASYM, ICSYM, IFT, II1, IIA, IIC, IIN, IJ, INDA, INMY, INN, INUM, IOC(55), IPF, IPOA(9), IPOF(9), &
                      ITAIL, ITURN, JOJ, LNA, LNC, MYL, MYSYM, NA, NA1, NA2, NAA, NAB, NAC, NB, NCLIM, NOB2, NVIRA, NVIRC
 real(kind=wp) :: COPI, ENPQ, FACS, FACW, RSUM, TR, TSUM
 integer(kind=iwp), external :: ICUNP, JSUNP
@@ -216,8 +216,6 @@ if (IPRINT >= 15) then
   write(u6,'(A,/,(10F12.6))') ' W,AB',(W(I),I=1,JSC(4))
   if (IDENS == 1) write(u6,'(A,/,(10F12.6))') ' FC,AB',(FC(I),I=1,NOB2)
 end if
-
-return
 
 310 format(/,6X,'TRACE OF DENSITY MATRIX',F16.8)
 

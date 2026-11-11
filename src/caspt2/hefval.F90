@@ -33,12 +33,12 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: ist, jst
 real(kind=wp), intent(out) :: dvalue
 integer(kind=iwp) :: i, idci, ntg1, ntg2, ntg3
 real(kind=wp) :: dummy(1), ovl
 real(kind=wp), allocatable :: ci1(:), ci2(:), tg1(:), tg2(:), tg3(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! We evaluate the effective Hamiltonian matrix element in two steps.
 
@@ -80,7 +80,7 @@ else if (.not. DMRG) then
   end if
 
   if (iPrGlb >= debug) then
-    write(u6,*) '=== VANILLA: Building TRANSITION-RDM === '
+    write(u6,*) '=== VANILLA: Building TRANSITION-RDM ==='
     write(u6,*) 'between bra ',ist,' and  ket ',jst
   end if
   call mktg3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,ci1,ci2,ovl,tg1,tg2,ntg3,tg3)

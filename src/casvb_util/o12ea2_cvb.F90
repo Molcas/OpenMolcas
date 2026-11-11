@@ -74,6 +74,4 @@ call mma_deallocate(axc)
 call mma_deallocate(sxc)
 call mma_deallocate(c)
 
-return
-
 end subroutine o12ea2_cvb
