@@ -281,6 +281,4 @@ call mma_deallocate(ZInv)
 call mma_deallocate(Kappa)
 call mma_deallocate(PCoor)
 
-return
-
 end subroutine Drv1_Pot
