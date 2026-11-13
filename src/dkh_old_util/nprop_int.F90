@@ -11,6 +11,7 @@
 
 function nProp_Int(Do_Index,Idx,nIdx)
 
+use Index_Functions, only: nTri_Elem1
 use OneDat, only: sOpSiz
 use Definitions, only: iwp
 
@@ -19,7 +20,7 @@ integer(kind=iwp) :: nProp_Int
 logical(kind=iwp), intent(in) :: Do_Index
 integer(kind=iwp), intent(in) :: nIdx
 integer(kind=iwp), intent(inout) :: Idx(4,nIdx)
-integer(kind=iwp) :: iCent, iComp, iEF, iMltpl, iopt, irc, iSmLbl, iSmLbl_, maxCen, nComp, n_Int(1)
+integer(kind=iwp) :: iCent, iComp, iEF, iMltpl, iopt, irc, iSmLbl, iSmLbl_, maxCen, n_Int(1), nComp
 character(len=8) :: Label
 
 !                                                                      *
@@ -33,7 +34,7 @@ nProp_Int = 0
 
 !write(u6,*) ' Starting scan of ONEINT for multipole moments'
 do iMltpl=1,99
-  nComp = (iMltpl+1)*(iMltpl+2)/2
+  nComp = nTri_Elem1(iMltpl)
 
   write(Label,'(a,i2)') 'MLTPL ',iMltpl
   irc = -1
@@ -60,7 +61,7 @@ end do
 
 !write(u6,*) ' Starting scan of ONEINT for various elec. field integrals'
 do iEF=0,2
-  nComp = (iEF+1)*(iEF+2)/2
+  nComp = nTri_Elem1(iEF)
 
   maxCen = 9999
   do iCent=1,maxCen
@@ -142,7 +143,5 @@ end do
 !***********************************************************************
 !                                                                      *
 !if (Do_Index) call iVcPrt('Idx',' ',Idx,4*nProp_Int)
-
-return
 
 end function nProp_Int

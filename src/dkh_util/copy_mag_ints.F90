@@ -25,7 +25,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: natoms
-integer(kind=iwp) :: IDUM(1), nmag, irc, iopt, iCmp, icomp, toper, iat, jtri, ncomp, lu_one
+integer(kind=iwp) :: iat, iCmp, icomp, IDUM(1), iopt, irc, jtri, lu_one, ncomp, nmag, toper
 character(len=8) :: Label
 real(kind=wp), allocatable :: scrt(:)
 
@@ -77,8 +77,6 @@ do iat=1,nAtoms
 end do
 call mma_deallocate(scrt)
 call ClsOne(iRC,iOpt)
-
-return
 
 contains
 

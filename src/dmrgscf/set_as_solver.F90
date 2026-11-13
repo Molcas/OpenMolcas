@@ -23,15 +23,12 @@ use spool, only: Close_LuSpool, Spoolinp
 use Definitions, only: iwp, u6
 
 implicit none
-! ----------------------------------------------------------------------
-character(len=8)   :: is_solver
-character(len=2)   :: onoff
-integer(kind=iwp)  :: luspool
+integer(kind=iwp) :: luspool
 character(len=180) :: line, line2
-
+character(len=8) :: is_solver
+character(len=2) :: onoff
+integer(kind=iwp), external :: isfreeunit
 character(len=180), external :: get_ln
-integer(kind=iwp), external  :: isfreeunit
-! ----------------------------------------------------------------------
 
 luspool = isfreeunit(18)
 call spoolinp(luspool)
@@ -101,28 +98,28 @@ select case (is_solver)
   !> QCMaquis
   case ('QCMAQUIS')
 
-    as_solver(1:8) = 'qcmaquis'
+    as_solver = 'qcmaquis'
 
   !> BLOCK
   case ('BLOCK')
 
-    as_solver(1:8) = 'block   '
+    as_solver = 'block'
 
   !> CheMPS2
   case ('CHEMPS2')
 
-    as_solver(1:8) = 'chemps2 '
+    as_solver = 'chemps2'
 
   case default
     write(u6,*) 'unknown DMRG active space solver'
     call abend()
 end select
 
-write(u6,'(/5x,a,a )') ' DMRGSCF: active space solver is set to ',as_solver(1:8)
+write(u6,'(/5x,a,a )') ' DMRGSCF: active space solver is set to ',trim(as_solver)
 write(u6,'( 5x,a,a/)') ' -------                                ','--------'
 
 #ifdef _DMRG_
-if (as_solver(1:8) == 'qcmaquis') doDMRG = .true.
+if (as_solver == 'qcmaquis') doDMRG = .true.
 #endif
 
 call Close_LuSpool(luspool)

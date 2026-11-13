@@ -22,9 +22,9 @@ integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(inout) :: s(n,n), t(n,n), v(n,n), w(n,n)
 real(kind=wp), intent(out) :: ul(n,n), us(n,n)
 real(kind=wp), intent(in) :: clight
-integer(kind=iwp) :: m, i, j
-real(kind=wp) :: c_2c2, c_4c2, c_2c
-real(kind=wp), allocatable :: F(:,:), St(:,:), X(:,:), A(:,:), B(:,:), C(:,:), SS(:,:)
+integer(kind=iwp) :: i, j, m
+real(kind=wp) :: c_2c, c_2c2, c_4c2
+real(kind=wp), allocatable :: A(:,:), B(:,:), C(:,:), F(:,:), SS(:,:), St(:,:), X(:,:)
 
 ! Construct the full dimensional (2*n) Fock matrix and overlap matrix
 
@@ -98,7 +98,5 @@ call mma_deallocate(A)
 call mma_deallocate(B)
 call mma_deallocate(C)
 call mma_deallocate(SS)
-
-return
 
 end subroutine x2c_ts1e

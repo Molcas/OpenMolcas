@@ -58,12 +58,10 @@ do
     if (istatus /= 0) exit
   end if
   VAL = PIKNAM(LINE,KEYW)
-  if (VAL /= ' ') exit
+  if (VAL /= '') exit
 end do
 
 ! the item has or has not been found
 RDNAME = VAL
-
-return
 
 end function RDNAME

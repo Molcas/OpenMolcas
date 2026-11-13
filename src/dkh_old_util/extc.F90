@@ -66,8 +66,6 @@ OV2 = Half*ANG*GA(II+JJ+KK+3)*((BE+BE)**EX)
 !write(u6,*) ' EXTC OV1',L2,M2,N2,BE,ANG,sqrt(1/OV2)
 EXTC = SUM_/sqrt(OV1*OV2)
 
-return
-
 1002 format(' ILLEGAL ANGULAR MOMENTUM (PVP)'/,' L1,M1,N1,L2,M2,N2,LAMBDA PRINTED'/,1X,7I5)
 
 end function EXTC
