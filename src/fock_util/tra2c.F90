@@ -54,6 +54,4 @@ end if
 
 call DNaXpY(ij_Orb_pairs,kl_Bas_pairs,C,1,IJKL,1,0,TUKL,1,kl_Bas_pairs)
 
-return
-
 end subroutine Tra2c

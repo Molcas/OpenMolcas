@@ -35,7 +35,7 @@ subroutine TraDrv(IPR,lSquare,iSym,jSym,kSym,lSym,iBas,jBas,kBas,lBas,iOrb,jOrb,
 !                                                                      *
 !***********************************************************************
 
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use timers, only: TimeAoMo, TimeFock
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero
@@ -113,9 +113,8 @@ nInBuf = min(nInBuf,(ij_Bas_pairs*kl_Bas_pairs+1))
 nInBuf = max(nInBuf,(kl_Bas_pairs+1))
 call mma_allocate(InBuf,nInBuf,Label='InBuf')
 
-if ((IPR >= 5) .and. (case2 /= 0)) then
+if ((IPR >= 5) .and. (case2 /= 0)) &
   write(u6,'(1X,4I2,2X,4I4,2X,4I4,2X,4I4)') iSym,jSym,kSym,lSym,iBas,jBas,kBas,lBas,iOrb,jOrb,kOrb,lOrb,iAsh,jAsh,kAsh,lAsh
-end if
 
 nPairs = 0
 ij_pair = 0
@@ -136,7 +135,7 @@ do i=1,iBas
 
     ! unwrap triangular matrix of electron repulsion integrals
     if (kSym == lSym) then
-      klBas = kBas*(kBas+1)/2
+      klBas = ntri_Elem(kBas)
       call Square(InBuf(nOff+1),Scrt1,1,kBas,kBas)
       PQRS(1:kBas**2) => Scrt1(1:kBas**2)
     else
@@ -249,7 +248,5 @@ call mma_deallocate(Buf2)
 call mma_deallocate(Scrt1,safe='*')
 call Timing(Time(2),dum1,dum2,dum3)
 TimeAoMo = TimeAoMo+Time(2)-Time(1)
-
-return
 
 end subroutine TraDrv

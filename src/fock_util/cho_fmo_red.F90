@@ -67,7 +67,7 @@ subroutine CHO_FMO_red(rc,nDen,DoCoulomb,DoExchange,lOff1,FactC,FactX,DLT,DSQ,FL
 
 use Cholesky, only: nBas, nSym, NumCho, timings
 use Symmetry_Info, only: Mul
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: Deco, DensityCheck
 use Data_structures, only: Deallocate_DT, DSBA_Type, Integer_Pointer, SBA_Type
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -253,7 +253,7 @@ do jSym=1,MaxSym
       else
         if ((iSymp == iSymq) .and. (iSkip(iSymp) /= 0)) then
           ! Special trick for the vector L11 ; used to store X(a,Jb)
-          npp = np*(np+1)/2
+          npp = nTri_Elem(np)
           if ((iSymp == 1) .and. (jSym == 1) .and. DoSomeX) then
             iE = iE+lOff1*NumV
           else
@@ -317,7 +317,7 @@ do jSym=1,MaxSym
         do iSymr=1,nSym
           if ((nBas(iSymr) /= 0) .and. (pNocc(jDen)%I1(isymr) /= 0)) then
 
-            Naa = nBas(iSymr)*(nBas(iSymr)+1)/2
+            Naa = nTri_Elem(nBas(iSymr))
 
             call DGEMV_('T',Naa,NumV,ONE,Wab%SB(iSymr)%A2,Naa,DLT(jDen)%SB(ISYMR)%A1,1,ONE,VJ,1)
 
@@ -332,7 +332,7 @@ do jSym=1,MaxSym
         do iSyms=1,nSym
           if (nBas(iSyms) /= 0) then
 
-            Naa = nBas(iSyms)*(nBas(iSyms)+1)/2
+            Naa = nTri_Elem(nBas(iSyms))
 
             call DGEMV_('N',Naa,NumV,FactC(jDen),Wab%SB(iSyms)%A2,Naa,VJ,1,ONE,FLT(jDen)%SB(ISYMS)%A1,1)
 
@@ -588,7 +588,7 @@ if (timings) then
   write(u6,CFmt) '------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/REORDER VECTORS                      ',tread(1),tread(2)
@@ -607,7 +607,7 @@ end if
 if (Debug) then ! to avoid double printing in SCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
-  write(u6,'(6X,A)') '***** EXCHANGE MATRIX ***** '
+  write(u6,'(6X,A)') '***** EXCHANGE MATRIX *****'
   do jDen=1,nDen
     write(u6,'(6X,A,I2)') 'DENSITY TYPE: ',jDen
     write(u6,'(6X,A,I2)') 'DoExchange: ',DoExchange(jDen)
@@ -627,7 +627,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FMO_red

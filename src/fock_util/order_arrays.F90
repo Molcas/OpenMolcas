@@ -52,6 +52,4 @@ else
   call Abend()
 end if
 
-return
-
 end subroutine Order_Arrays

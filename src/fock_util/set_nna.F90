@@ -11,6 +11,7 @@
 
 subroutine set_nnA(nSym,nAorb,nnA)
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: iwp
 
 implicit none
@@ -23,9 +24,7 @@ do j=1,nSym
     nnA(i,j) = nAorb(i)*nAorb(j)
     nnA(j,i) = nnA(i,j)
   end do
-  nnA(j,j) = nAorb(j)*(nAorb(j)+1)/2
+  nnA(j,j) = nTri_Elem(nAorb(j))
 end do
-
-return
 
 end subroutine set_nnA

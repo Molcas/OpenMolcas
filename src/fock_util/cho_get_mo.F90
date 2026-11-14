@@ -122,6 +122,4 @@ call mma_deallocate(DMat0)
 iOK = 0
 if ((irc /= 0) .or. (ikc /= 0)) iOK = 1
 
-return
-
 end subroutine CHO_get_MO

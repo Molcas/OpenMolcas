@@ -271,12 +271,8 @@ do jSym=1,nSym
           ! ---------------------------------------------------------------------
           NK = nForb(iSymk,jDen)+nIorb(iSymk,jDen)
 
-          if (iSkip(iSymk) /= 0) then
-
-            call DGEMM_TRI('T','N',nBas(iSyma),nBas(iSyma),NK*JNUM,FactXI,Laq(jDen)%SB(iSymk)%A3,NK*JNUM,Laq(jDen)%SB(iSymk)%A3, &
-                           NK*JNUM,One,FLT(jDen)%SB(iSyma)%A1,nBas(iSyma))
-
-          end if
+          if (iSkip(iSymk) /= 0) call DGEMM_TRI('T','N',nBas(iSyma),nBas(iSyma),NK*JNUM,FactXI,Laq(jDen)%SB(iSymk)%A3,NK*JNUM, &
+                                                Laq(jDen)%SB(iSymk)%A3,NK*JNUM,One,FLT(jDen)%SB(iSyma)%A1,nBas(iSyma))
 
           ! --------------------------------------------------------------------
         end do  !loop over MOs symmetries
@@ -327,7 +323,7 @@ if (timings) then
   write(u6,CFmt) '------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/TRANSFORM VECTORS                    ',tread(1),tread(2)
@@ -346,11 +342,11 @@ if (Debug) then ! to avoid double printing in SCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** FOCK MATRIX AO-BASIS ***** '
+  write(u6,'(6X,A)') '***** FOCK MATRIX AO-BASIS *****'
   do jDen=1,nDen
     if (nDen == 2) then
-      if (jden == 1) write(u6,'(6X,A)') '******** ALPHA SPIN ******** '
-      if (jden == 2) write(u6,'(6X,A)') '******** BETA SPIN ********* '
+      if (jden == 1) write(u6,'(6X,A)') '******** ALPHA SPIN ********'
+      if (jden == 2) write(u6,'(6X,A)') '******** BETA SPIN *********'
     end if
     do ISYM=1,NSYM
       if (NBAS(ISYM) > 0) then
@@ -365,7 +361,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FSCF

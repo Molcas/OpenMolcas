@@ -14,21 +14,19 @@
 
 subroutine Mk_iShp_rs(iShp_rs,nShell)
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nShell
-integer(kind=iwp), intent(out) :: iShp_rs(nShell*(nShell+1)/2)
-integer(kind=iwp) :: iaSh, ibSh, iShp
+integer(kind=iwp), intent(out) :: iShp_rs(nTri_Elem(nShell))
+integer(kind=iwp) :: iShp
 integer(kind=iwp), external :: Cho_F2SP
 
 ! *** Mapping shell pairs from the full to the reduced set
 
-do iaSh=1,nShell
-  do ibSh=1,iaSh
-    iShp = iaSh*(iaSh-1)/2+ibSh
-    iShp_rs(iShp) = Cho_F2SP(iShp)
-  end do
+do iShp=1,size(iShp_rs)
+  iShp_rs(iShp) = Cho_F2SP(iShp)
 end do
 
 end subroutine Mk_iShp_rs

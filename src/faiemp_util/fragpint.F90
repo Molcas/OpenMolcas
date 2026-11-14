@@ -42,19 +42,19 @@ use Real_Spherical, only: ipSph, RSph
 use iSD_data, only: iSD
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iChTbl
-use Index_Functions, only: iTri, nTri_Elem1
+use Symmetry_Info, only: iChTbl, nIrrep
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "int_interface.fh"
 ! Local variables
-integer(kind=iwp) :: iAng, iBas, iCnttp, iComp, iCurCenter, iCurCnttp, iCurMdc, iIC, iIrrep, iLoc, iPrim, ip, ipF1, ipF2, ipIJ, &
-                     ipK1, ipK2, ipP1, ipP2, ipTmp, ipZ1, ipZ2, ipZI1, ipZI2, iS, iSbasis, iSend, iShll, iSize, iSlocal, iSstart, &
-                     iStemp, jAng, jBas, jCnttp, jPrim, jS, jShll, jSize, jSlocal, lDCRT, llOper, LmbdT, mArr, maxDensSize, mdci, &
-                     nac, ncb, nDCRT, nOp, nSkal, jSbasis, iCnt, jCnt, iDCRT(0:7)
-real(kind=wp) :: C(3), TC(3), B(3), TB(3), Fact, Factor, Xg
+integer(kind=iwp) :: iAng, iBas, iCnt, iCnttp, iComp, iCurCenter, iCurCnttp, iCurMdc, iDCRT(0:7), iIC, iIrrep, iLoc, ip, ipF1, &
+                     ipF2, ipIJ, ipK1, ipK2, ipP1, ipP2, iPrim, ipTmp, ipZ1, ipZ2, ipZI1, ipZI2, iS, iSbasis, iSend, iShll, iSize, &
+                     iSlocal, iSstart, iStemp, jAng, jBas, jCnt, jCnttp, jPrim, jS, jSbasis, jShll, jSize, jSlocal, lDCRT, llOper, &
+                     LmbdT, mArr, maxDensSize, mdci, nac, ncb, nDCRT, nOp, nSkal
+real(kind=wp) :: B(3), C(3), Fact, Factor, TB(3), TC(3), Xg
 logical(kind=iwp) :: EnergyWeight
 ! external functions:
 integer(kind=iwp), external :: NrOpr
@@ -70,7 +70,6 @@ unused_var(Zeta)
 unused_var(ZInv)
 unused_var(rKappa)
 unused_var(P)
-unused_var(nHer)
 unused_var(iCho)
 unused_var(PtChrg)
 unused_var(iAddPot)
@@ -124,7 +123,7 @@ write(u6,*) 'nSkal_Fragment,nAlpha,nBeta = ',nSkal,nAlpha,nBeta
 maxDensSize = 0
 do iCnttp=1,nCnttp
   if (dbsc(iCnttp)%nFragType > 0) then
-    maxDensSize = max(maxDensSize,dbsc(iCnttp)%nFragDens*(dbsc(iCnttp)%nFragDens+1)/2)
+    maxDensSize = max(maxDensSize,nTri_Elem(dbsc(iCnttp)%nFragDens))
 #   ifdef _DEBUGPRINT_
     write(u6,'(A,i2,A,i6)') 'nFragDens(',iCnttp,')=',dbsc(iCnttp)%nFragDens
 #   endif
@@ -203,11 +202,11 @@ do iS=1,nSkal
       call TriPrt('Energy weighted fragment dens',' ',Array,dbsc(iCurCnttp)%nFragDens)
 #     endif
       ! include the minus sign of -2eta_i
-      call DScal_(dbsc(iCurCnttp)%nFragDens*(dbsc(iCurCnttp)%nFragDens+1)/2,-One,Array,1)
+      call DScal_(nTri_Elem(dbsc(iCurCnttp)%nFragDens),-One,Array,1)
 #     ifdef _DEBUGPRINT_
       call TriPrt('-1 Energy weighted fragment dens',' ',Array,dbsc(iCurCnttp)%nFragDens)
 #     endif
-      if (maxDensSize < dbsc(iCurCnttp)%nFragDens*(dbsc(iCurCnttp)%nFragDens+1)/2) call Abend() !'maxIJSize'
+      if (maxDensSize < nTri_Elem(dbsc(iCurCnttp)%nFragDens)) call Abend() !'maxIJSize'
     end if
   end if
 # ifdef _DEBUGPRINT_
@@ -359,7 +358,10 @@ do iS=1,nSkal
 #     ifdef _DEBUGPRINT_
       call RecPrt('<jS|beta> (bBas x Y)',' ',Array(ipF2),nBeta*jPrim,ncb)
 #     endif
-      if ((ipTmp-ipF2) < nBeta*jPrim*ncb) stop 'sizetest 1'
+      if ((ipTmp-ipF2) < nBeta*jPrim*ncb) then
+        write(u6,*) 'sizetest 1'
+        call Abend()
+      end if
       !                                                                *
       !*****************************************************************
       !                                                                *
@@ -386,7 +388,10 @@ do iS=1,nSkal
 #     ifdef _DEBUGPRINT_
       call RecPrt('<alpha|iS>^T (X x aBas)',' ',Array(ipTmp),iPrim*nac,nAlpha)
 #     endif
-      if ((ip-ipTmp) < nAlpha*iPrim*nac) stop 'sizetest 2'
+      if ((ip-ipTmp) < nAlpha*iPrim*nac) then
+        write(u6,*) 'sizetest 2'
+        call Abend()
+      end if
 
       !---2) aciK =  k,aci * k,K
 
@@ -396,7 +401,10 @@ do iS=1,nSkal
       call RecPrt('Coeffs of iS (iPrim x iBas)',' ',Shells(iShll)%pCff,iPrim,iBas)
       call RecPrt('<alpha|iS>(re) * Coeffs of iS (X x iBas)',' ',Array(ipF1),nAlpha*nac,iBas)
 #     endif
-      if ((ipF2-ipF1) < nAlpha*iBas*nac) stop 'sizetest 3'
+      if ((ipF2-ipF1) < nAlpha*iBas*nac) then
+        write(u6,*) 'sizetest 3'
+        call Abend()
+      end if
 
       !---4) a,ciK -> ciKa
 
@@ -405,7 +413,10 @@ do iS=1,nSkal
       call RecPrt('result (regrouped, nTri_Elem1(la) x X)',' ',Array(ipF1),nTri_Elem1(la),nTri_Elem1(iAng)*nAlpha*iBas)
       call RecPrt('transpose of result (X x nTri_Elem1(la))',' ',Array(ipTmp),nTri_Elem1(iAng)*nAlpha*iBas,nTri_Elem1(la))
 #     endif
-      if ((ip-ipTmp) < nAlpha*iBas*nTri_Elem1(iAng)*nTri_Elem1(la)) stop 'sizetest 6'
+      if ((ip-ipTmp) < nAlpha*iBas*nTri_Elem1(iAng)*nTri_Elem1(la)) then
+        write(u6,*) 'sizetest 6'
+        call Abend()
+      end if
 
       !---5) iKa,C = c,iKa * c,C
 
@@ -422,7 +433,10 @@ do iS=1,nSkal
         call DgeTMo(Array(ipTmp),nTri_Elem1(iAng),nTri_Elem1(iAng),iBas*nTri_Elem1(la)*nAlpha,Array(ipF1), &
                     iBas*nTri_Elem1(la)*nAlpha)
       end if
-      if ((ipF2-ipF1) < nAlpha*iBas*nTri_Elem1(la)*iSize) stop 'sizetest 7'
+      if ((ipF2-ipF1) < nAlpha*iBas*nTri_Elem1(la)*iSize) then
+        write(u6,*) 'sizetest 7'
+        call Abend()
+      end if
 
       !---And (almost) the same thing for the righthand side, form
       !   LjDb from ljdb
@@ -433,7 +447,10 @@ do iS=1,nSkal
       call RecPrt('Coeffs of jS (jPrim x jBas)',' ',Shells(jShll)%pCff,jPrim,jBas)
       call RecPrt('<jS|beta>(re) * Coeffs of jS (Y x jBas)',' ',Array(ipTmp),nBeta*ncb,jBas)
 #     endif
-      if ((ip-ipTmp) < nBeta*jBas*ncb) stop 'sizetest 8'
+      if ((ip-ipTmp) < nBeta*jBas*ncb) then
+        write(u6,*) 'sizetest 8'
+        call Abend()
+      end if
 
       !---2)  j,dbL -> dbL,j
 
@@ -441,7 +458,10 @@ do iS=1,nSkal
 #     ifdef _DEBUGPRINT_
       call RecPrt('transposed right 1 (Y x bBas)',' ',Array(ipF2),jBas*ncb,nBeta)
 #     endif
-      if ((ipTmp-ipF2) < nBeta*jBas*ncb) stop 'sizetest 9'
+      if ((ipTmp-ipF2) < nBeta*jBas*ncb) then
+        write(u6,*) 'sizetest 9'
+        call Abend()
+      end if
 
       !---3) bLj,D = d,bLj * d,D
 
@@ -455,7 +475,10 @@ do iS=1,nSkal
         ! in this case nTri_Elem1(jAng) = jSize
         call DgeTMo(Array(ipF2),nTri_Elem1(jAng),nTri_Elem1(jAng),jBas*nTri_Elem1(lb)*nBeta,Array(ipTmp),jBas*nTri_Elem1(lb)*nBeta)
       end if
-      if ((ip-ipTmp) < nBeta*jBas*nTri_Elem1(lb)*jSize) stop 'sizetest 10'
+      if ((ip-ipTmp) < nBeta*jBas*nTri_Elem1(lb)*jSize) then
+        write(u6,*) 'sizetest 10'
+        call Abend()
+      end if
 
       !---4) b,LjD -> LjD,b
 
@@ -464,7 +487,10 @@ do iS=1,nSkal
       call RecPrt('transposed right 2 (Y x nTri_Elem1(lb)',' ',Array(ipF2),jBas*nBeta*jSize,nTri_Elem1(lb))
 #     endif
 
-      if ((ipTmp-ipF2) < nBeta*jBas*nTri_Elem1(lb)*jSize) stop 'sizetest 11'
+      if ((ipTmp-ipF2) < nBeta*jBas*nTri_Elem1(lb)*jSize) then
+        write(u6,*) 'sizetest 11'
+        call Abend()
+      end if
 
       !---Next Contract (iKaC)*W(KLCD)*(LjDb) producing ijab,
       !   by the following procedure:
@@ -505,7 +531,10 @@ do iS=1,nSkal
                          rFinal(:,:,:,iIC),Factor)
         end if
       end do
-      if (iIC /= nIC) stop 'iIC /= nIC'
+      if (iIC /= nIC) then
+        write(u6,*) 'iIC /= nIC'
+        call Abend()
+      end if
 
 #     ifdef _DEBUGPRINT_
       write(u6,*) ' After contraction:'
@@ -560,7 +589,5 @@ call Free_iSD()
 call Set_Basis_Mode('Valence')
 call SetUp_iSD()
 call Nr_Shells(nSkal)
-
-return
 
 end subroutine FragPInt
