@@ -13,20 +13,19 @@
 
 module Genano_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 
 implicit none
 private
 public :: GenanoFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: GenanoFileEntries(4) = &
-  [FileEntry('GENANINP','$Project.Genano.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('PROJ','$Project.Proj',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ANO','$Project.Ano',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('FIG','$Project.Fig',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+  [FileEntry('GENANINP','$Project.Genano.Input',BASE_WORKDIR), &
+   FileEntry('PROJ','$Project.Proj',BASE_WORKDIR), &
+   FileEntry('ANO','$Project.Ano',BASE_WORKDIR,Save=.true.), &
+   FileEntry('FIG','$Project.Fig',BASE_WORKDIR,Save=.true.)]
 
 end module Genano_File_Map

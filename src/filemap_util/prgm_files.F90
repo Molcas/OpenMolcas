@@ -20,7 +20,7 @@
 module Prgm_Files
 
 use Prgm_File_Types, only: FileEntry, FoldEntries, BASE_TEMPLATE, BASE_WORKDIR, &
-                           BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR, MULTI_NONE
+                           BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
 use Prgm_File_Groups, only: Grp_Global, Grp_Orbitals
 use Definitions, only: iwp
 use Alaska_File_Map, only: AlaskaFileEntries
@@ -83,10 +83,8 @@ public :: FileEntry, InitDefaultFileTable
 public :: BASE_TEMPLATE, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
 
 type(FileEntry), parameter :: CheckFileEntries(2) = &
-  [FileEntry('CHECKINP','$Project.Check.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('CHECKFILE','checkfile',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+  [FileEntry('CHECKINP','$Project.Check.Input',BASE_WORKDIR), &
+   FileEntry('CHECKFILE','checkfile',BASE_WORKDIR)]
 
 contains
 

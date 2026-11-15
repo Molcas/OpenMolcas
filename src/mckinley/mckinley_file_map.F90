@@ -13,36 +13,28 @@
 
 module Mckinley_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_RysFiles
 
 implicit none
 private
 public :: MckinleyFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: MckinleyFileEntries(11+size(Grp_RysFiles)) = &
-  [FileEntry('MCKININP','$Project.Mckinley.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('MCKININP','$Project.Mckinley.Input',BASE_WORKDIR), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
    Grp_RysFiles, &
-   FileEntry('MCKINT','$Project.MckInt',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('SCFINP','$Project.Scf.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ESPFINP','$Project.Espf.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('RASSCINP','$Project.Rasscf.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('MCPDFINP','$Project.Mcpdft.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('CCSDTINP','$Project.Ccsdt.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+   FileEntry('MCKINT','$Project.MckInt',BASE_WORKDIR), &
+   FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR), &
+   FileEntry('SCFINP','$Project.Scf.Input',BASE_WORKDIR), &
+   FileEntry('ESPFINP','$Project.Espf.Input',BASE_WORKDIR), &
+   FileEntry('RASSCINP','$Project.Rasscf.Input',BASE_WORKDIR), &
+   FileEntry('MCPDFINP','$Project.Mcpdft.Input',BASE_WORKDIR), &
+   FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR), &
+   FileEntry('CCSDTINP','$Project.Ccsdt.Input',BASE_WORKDIR), &
+   FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR)]
 
 end module Mckinley_File_Map

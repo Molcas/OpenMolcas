@@ -13,18 +13,19 @@
 
 module Nevpt2_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 use Prgm_File_Groups, only: Grp_AOInts, Grp_WfnFiles
 
 implicit none
 private
 public :: Nevpt2FileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: Nevpt2FileEntries(2+size(Grp_AOInts)+size(Grp_WfnFiles)) = &
-  [FileEntry('NEVPTINP','$Project.Nevpt2.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('NEVPTINP','$Project.Nevpt2.Input',BASE_WORKDIR), &
    Grp_AOInts,Grp_WfnFiles, &
-   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR)]
 
 end module Nevpt2_File_Map

@@ -13,24 +13,21 @@
 
 module Symmetrize_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
 
 implicit none
 private
 public :: SymmetrizeFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: SymmetrizeFileEntries(6) = &
-  [FileEntry('SYMMEINP','$Project.Symmetrize.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('MSYMOUT','$Project.msym',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('MSYMAORB','$Project$SubProject.MSymAOrb',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('MSYMMORB','$Project$SubProject.MSymMOrb',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('MSYMH5','$Project$SubProject.msym.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+  [FileEntry('SYMMEINP','$Project.Symmetrize.Input',BASE_WORKDIR), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
+   FileEntry('MSYMOUT','$Project.msym',BASE_WORKDIR,Save=.true.), &
+   FileEntry('MSYMAORB','$Project$SubProject.MSymAOrb',BASE_WORKDIR,Save=.true.), &
+   FileEntry('MSYMMORB','$Project$SubProject.MSymMOrb',BASE_WORKDIR,Save=.true.), &
+   FileEntry('MSYMH5','$Project$SubProject.msym.h5',BASE_WORKDIR,Save=.true.)]
 
 end module Symmetrize_File_Map

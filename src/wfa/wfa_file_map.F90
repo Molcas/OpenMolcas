@@ -13,16 +13,18 @@
 
 module Wfa_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 use Prgm_File_Groups, only: Grp_WfnFiles
 
 implicit none
 private
 public :: WfaFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: WfaFileEntries(1+size(Grp_WfnFiles)) = &
-  [FileEntry('WFAINP','$Project.Wfa.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('WFAINP','$Project.Wfa.Input',BASE_WORKDIR), &
    Grp_WfnFiles]
 
 end module Wfa_File_Map

@@ -13,20 +13,20 @@
 
 module False_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 use Prgm_File_Groups, only: Grp_GradFiles
 
 implicit none
 private
 public :: FalseFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: FalseFileEntries(3+size(Grp_GradFiles)) = &
-  [FileEntry('FALSEINP','$Project.False.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('INPUT','$Project.false.in',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('OUTPUT','$Project.false.out',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('FALSEINP','$Project.False.Input',BASE_WORKDIR,Writable=.false.), &
+   FileEntry('INPUT','$Project.false.in',BASE_WORKDIR), &
+   FileEntry('OUTPUT','$Project.false.out',BASE_WORKDIR,Writable=.false.), &
    Grp_GradFiles]
 
 end module False_File_Map

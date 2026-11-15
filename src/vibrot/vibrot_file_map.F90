@@ -13,22 +13,20 @@
 
 module Vibrot_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
 
 implicit none
 private
 public :: VibrotFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: VibrotFileEntries(5) = &
-  [FileEntry('VIBROINP','$Project.Vibrot.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('VIBWVS','$Project.VibWvs',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('VIBWVS1','$Project.VibWvs1',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('VIBWVS2','$Project.VibWvs2',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('VIBPLT','$Project.VibPlt',BASE_WORKDIR,Multi=MULTI_APPEND, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+  [FileEntry('VIBROINP','$Project.Vibrot.Input',BASE_WORKDIR), &
+   FileEntry('VIBWVS','$Project.VibWvs',BASE_WORKDIR,Save=.true.), &
+   FileEntry('VIBWVS1','$Project.VibWvs1',BASE_WORKDIR), &
+   FileEntry('VIBWVS2','$Project.VibWvs2',BASE_WORKDIR), &
+   FileEntry('VIBPLT','$Project.VibPlt',BASE_WORKDIR,Multi=MULTI_APPEND,Save=.true.)]
 
 end module Vibrot_File_Map

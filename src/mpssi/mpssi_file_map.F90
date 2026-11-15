@@ -13,18 +13,19 @@
 
 module Mpssi_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 use Prgm_File_Groups, only: Grp_StateInteraction
 
 implicit none
 private
 public :: MpssiFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: MpssiFileEntries(2+size(Grp_StateInteraction)) = &
-  [FileEntry('MPSSIINP','$Project.Mpssi.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('MPSSIINP','$Project.Mpssi.Input',BASE_WORKDIR), &
    Grp_StateInteraction, &
-   FileEntry('RASSIWFN','$Project$SubProject.mpssi.h5',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.)]
+   FileEntry('RASSIWFN','$Project$SubProject.mpssi.h5',BASE_WORKDIR,Save=.true.)]
 
 end module Mpssi_File_Map

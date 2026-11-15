@@ -13,17 +13,19 @@
 
 module Rpa_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 use Prgm_File_Groups, only: Grp_AOInts, Grp_ChoInts, Grp_MoldenFiles, Grp_Orbitals
 
 implicit none
 private
 public :: RpaFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: RpaFileEntries(1+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Orbitals) &
                                              +size(Grp_MoldenFiles)) = &
-  [FileEntry('RPAINP','$Project.Rpa.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('RPAINP','$Project.Rpa.Input',BASE_WORKDIR), &
    Grp_AOInts,Grp_ChoInts,Grp_Orbitals,Grp_MoldenFiles]
 
 end module Rpa_File_Map

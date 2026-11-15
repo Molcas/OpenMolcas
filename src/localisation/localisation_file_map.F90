@@ -13,19 +13,20 @@
 
 module Localisation_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE, MULTI_APPEND
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_APPEND
 use Prgm_File_Groups, only: Grp_ChoInts, Grp_MoldenFiles, Grp_Orbitals, Grp_WfnFiles
 
 implicit none
 private
 public :: LocalisationFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: LocalisationFileEntries(2+size(Grp_Orbitals)+size(Grp_WfnFiles)+size(Grp_MoldenFiles) &
                                                       +size(Grp_ChoInts)) = &
-  [FileEntry('LOCALINP','$Project.Localisation.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND, &
-             Readable=.true.,Writable=.false.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('LOCALINP','$Project.Localisation.Input',BASE_WORKDIR,Writable=.false.), &
+   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
    Grp_Orbitals,Grp_WfnFiles,Grp_MoldenFiles,Grp_ChoInts]
 
 end module Localisation_File_Map

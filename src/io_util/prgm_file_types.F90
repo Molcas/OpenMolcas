@@ -39,27 +39,29 @@ integer(kind=iwp), parameter, public :: MULTI_NONE = 0   ! not a multi file
 integer(kind=iwp), parameter, public :: MULTI_APPEND = 1 ! suffix appended to the name ("*")
 integer(kind=iwp), parameter, public :: MULTI_INSERT = 2 ! suffix inserted before the last dot (".")
 
-! A file entry. The components have no default values on purpose, so every
-! entry must define all of them (a missing one is a compile error).
-! In the file maps the entries are written as
-!   FileEntry(Shortname,Filename,Base,Multi=..., &
-!             Readable=...,Writable=...,Save=...,Move=...,Purge=...,FastDir=...,Lustre=...)
+! A file entry. Shortname, Filename and Base must always be given, the
+! attributes have default values for a plain scratch file (read and written
+! by the module, not a multi file, not saved, moved or purged by pymolcas,
+! located in $WorkDir and private to each process in parallel runs).
+! In the file maps only the attributes that differ from the defaults are
+! given, e.g.
+!   FileEntry('RASORB','$Project$SubProject.RasOrb',BASE_WORKDIR,Multi=MULTI_APPEND,Save=.true.)
 type, public :: FileEntry
   ! name used in the code, and name of the actual file
   character(len=LenFileName) :: Shortname, Filename
   ! directory the file name is relative to (BASE_*)
   integer(kind=iwp) :: Base
   ! multi file type (MULTI_*)
-  integer(kind=iwp) :: Multi
+  integer(kind=iwp) :: Multi = MULTI_NONE
   ! the file is read and/or written (informational, not enforced)
-  logical(kind=iwp) :: Readable, Writable
+  logical(kind=iwp) :: Readable = .true., Writable = .true.
   ! after the module, pymolcas copies (Save) or moves (Move) the file to the
   ! output directory, or deletes it (Purge)
-  logical(kind=iwp) :: Save, Move, Purge
+  logical(kind=iwp) :: Save = .false., Move = .false., Purge = .false.
   ! the file is located in $FastDir instead of $WorkDir
-  logical(kind=iwp) :: FastDir
+  logical(kind=iwp) :: FastDir = .false.
   ! in parallel runs, the file is shared by all processes (only with MOLCAS_LUSTRE)
-  logical(kind=iwp) :: Lustre
+  logical(kind=iwp) :: Lustre = .false.
 end type FileEntry
 
 public :: FoldEntries

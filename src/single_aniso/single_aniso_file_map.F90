@@ -13,22 +13,21 @@
 
 module SingleAniso_File_Map
 
-use Prgm_File_Types, only: FileEntry, BASE_WORKDIR, MULTI_NONE
+use Prgm_File_Types, only: FileEntry, BASE_WORKDIR
 use Prgm_File_Groups, only: Grp_AnisoPlots
 
 implicit none
 private
 public :: SingleAnisoFileEntries
 
+! Only the attributes that differ from the defaults are given. The defaults
+! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
+! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: SingleAnisoFileEntries(4+size(Grp_AnisoPlots)) = &
-  [FileEntry('SINGLEINP','$Project.Single_aniso.Input',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.false.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('POLYFILE','$Project.bin.aniso',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ANISOFILE','$Project.aniso',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
-   FileEntry('ANISOINPUT','$Project.old.aniso',BASE_WORKDIR,Multi=MULTI_NONE, &
-             Readable=.true.,Writable=.true.,Save=.true.,Move=.false.,Purge=.false.,FastDir=.false.,Lustre=.false.), &
+  [FileEntry('SINGLEINP','$Project.Single_aniso.Input',BASE_WORKDIR), &
+   FileEntry('POLYFILE','$Project.bin.aniso',BASE_WORKDIR,Save=.true.), &
+   FileEntry('ANISOFILE','$Project.aniso',BASE_WORKDIR,Save=.true.), &
+   FileEntry('ANISOINPUT','$Project.old.aniso',BASE_WORKDIR,Save=.true.), &
    Grp_AnisoPlots]
 
 end module SingleAniso_File_Map
