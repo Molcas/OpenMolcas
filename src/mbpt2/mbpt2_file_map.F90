@@ -22,21 +22,21 @@ public :: Mbpt2FileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: Mbpt2FileEntries(10+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_Mp2RiDens) &
                                                +size(Grp_Orbitals)+size(Grp_MoldenFiles)+size(Grp_GeoData)) = &
-  [FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR), &
-   Grp_AOInts,Grp_ChoInts,Grp_Mp2RiDens, &
-   FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
-   FileEntry('LUHLF','purge.tmp00',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
-   FileEntry('MOLINT','purge.tmp004',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
-   FileEntry('TMPINT','purge.tmp888',BASE_WORKDIR,Purge=.true.), &
-   FileEntry('LTRA','$Project.LTra',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
-   FileEntry('LUGAM','$Project.LuGam',BASE_WORKDIR), &
-   FileEntry('TMPBIN','$Project.TmpBin',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
-   Grp_Orbitals,Grp_MoldenFiles, &
-   FileEntry('TMPV','$Project.TmpV',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
-   FileEntry('REMEZ','$Project.Remez.txt',BASE_WORKDIR), &
-   Grp_GeoData]
+                              [FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR), &
+                               Grp_AOInts,Grp_ChoInts,Grp_Mp2RiDens, &
+                               FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
+                               FileEntry('LUHLF','purge.tmp00',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
+                               FileEntry('MOLINT','purge.tmp004',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
+                               FileEntry('TMPINT','purge.tmp888',BASE_WORKDIR,Purge=.true.), &
+                               FileEntry('LTRA','$Project.LTra',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
+                               FileEntry('LUGAM','$Project.LuGam',BASE_WORKDIR), &
+                               FileEntry('TMPBIN','$Project.TmpBin',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
+                               Grp_Orbitals,Grp_MoldenFiles, &
+                               FileEntry('TMPV','$Project.TmpV',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.), &
+                               FileEntry('REMEZ','$Project.Remez.txt',BASE_WORKDIR), &
+                               Grp_GeoData]
 
 end module Mbpt2_File_Map

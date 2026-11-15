@@ -45,7 +45,7 @@ integer(kind=iwp), parameter, public :: MULTI_INSERT = 2 ! suffix inserted befor
 ! located in $WorkDir and private to each process in parallel runs).
 ! In the file maps only the attributes that differ from the defaults are
 ! given, e.g.
-!   FileEntry('RASORB','$Project$SubProject.RasOrb',BASE_WORKDIR,Multi=MULTI_APPEND,Save=.true.)
+!   FileEntry('RASORB','$Project$SubProject.RasOrb',BASE_WORKDIR,Multi=MULTI_APPEND,Copy=.true.)
 type, public :: FileEntry
   ! name used in the code, and name of the actual file
   character(len=LenFileName) :: Shortname, Filename
@@ -55,9 +55,9 @@ type, public :: FileEntry
   integer(kind=iwp) :: Multi = MULTI_NONE
   ! the file is read and/or written (informational, not enforced)
   logical(kind=iwp) :: Readable = .true., Writable = .true.
-  ! after the module, pymolcas copies (Save) or moves (Move) the file to the
+  ! after the module, pymolcas copies (Copy) or moves (Move) the file to the
   ! output directory, or deletes it (Purge)
-  logical(kind=iwp) :: Save = .false., Move = .false., Purge = .false.
+  logical(kind=iwp) :: Copy = .false., Move = .false., Purge = .false.
   ! the file is located in $FastDir instead of $WorkDir
   logical(kind=iwp) :: FastDir = .false.
   ! in parallel runs, the file is shared by all processes (only with MOLCAS_LUSTRE)

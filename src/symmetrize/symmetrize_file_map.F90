@@ -21,13 +21,13 @@ public :: SymmetrizeFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: SymmetrizeFileEntries(6) = &
-  [FileEntry('SYMMEINP','$Project.Symmetrize.Input',BASE_WORKDIR), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('MSYMOUT','$Project.msym',BASE_WORKDIR,Save=.true.), &
-   FileEntry('MSYMAORB','$Project$SubProject.MSymAOrb',BASE_WORKDIR,Save=.true.), &
-   FileEntry('MSYMMORB','$Project$SubProject.MSymMOrb',BASE_WORKDIR,Save=.true.), &
-   FileEntry('MSYMH5','$Project$SubProject.msym.h5',BASE_WORKDIR,Save=.true.)]
+                              [FileEntry('SYMMEINP','$Project.Symmetrize.Input',BASE_WORKDIR), &
+                               FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('MSYMOUT','$Project.msym',BASE_WORKDIR,Copy=.true.), &
+                               FileEntry('MSYMAORB','$Project$SubProject.MSymAOrb',BASE_WORKDIR,Copy=.true.), &
+                               FileEntry('MSYMMORB','$Project$SubProject.MSymMOrb',BASE_WORKDIR,Copy=.true.), &
+                               FileEntry('MSYMH5','$Project$SubProject.msym.h5',BASE_WORKDIR,Copy=.true.)]
 
 end module Symmetrize_File_Map

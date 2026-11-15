@@ -23,17 +23,17 @@ public :: ScfFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: ScfFileEntries(5+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_RysFiles) &
                                              +size(Grp_Orbitals)+size(Grp_WfnFiles)+size(Grp_ScfFiles) &
                                              +size(Grp_MoldenFiles)+size(Grp_EspfFiles)+size(Grp_GeoData)) = &
-  [FileEntry('SCFINP','$Project.Scf.Input',BASE_WORKDIR), &
-   Grp_AOInts,Grp_ChoInts,Grp_RysFiles,Grp_Orbitals,Grp_WfnFiles,Grp_ScfFiles, &
-   FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR), &
-   Grp_MoldenFiles, &
-   FileEntry('GV.off','$Project$SubProject.GV.off',BASE_WORKDIR), &
-   FileEntry('GV1.off','$Project$SubProject.GV1.off',BASE_WORKDIR), &
-   FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
-   Grp_EspfFiles,Grp_GeoData]
+                              [FileEntry('SCFINP','$Project.Scf.Input',BASE_WORKDIR), &
+                               Grp_AOInts,Grp_ChoInts,Grp_RysFiles,Grp_Orbitals,Grp_WfnFiles,Grp_ScfFiles, &
+                               FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR), &
+                               Grp_MoldenFiles, &
+                               FileEntry('GV.off','$Project$SubProject.GV.off',BASE_WORKDIR), &
+                               FileEntry('GV1.off','$Project$SubProject.GV1.off',BASE_WORKDIR), &
+                               FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
+                               Grp_EspfFiles,Grp_GeoData]
 
 end module Scf_File_Map

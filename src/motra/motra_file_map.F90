@@ -22,13 +22,13 @@ public :: MotraFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: MotraFileEntries(5+size(Grp_AOInts)+size(Grp_ChoInts)) = &
-  [FileEntry('MOTRAINP','$Project.Motra.Input',BASE_WORKDIR), &
-   Grp_AOInts,Grp_ChoInts, &
-   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR), &
-   FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('TEMP','purge.tmp00',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.)]
+                              [FileEntry('MOTRAINP','$Project.Motra.Input',BASE_WORKDIR), &
+                               Grp_AOInts,Grp_ChoInts, &
+                               FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR), &
+                               FileEntry('TRAINT','$Project.TraInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('TEMP','purge.tmp00',BASE_WORKDIR,Multi=MULTI_APPEND,Purge=.true.)]
 
 end module Motra_File_Map

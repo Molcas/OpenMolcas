@@ -22,29 +22,29 @@ public :: PolyAnisoFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: PolyAnisoFileEntries(21+size(Grp_WfnFiles)+size(Grp_AnisoPlots)) = &
-  [FileEntry('POLYINP','$Project.Poly.Input',BASE_WORKDIR), &
-   FileEntry('SITE01','$Project.Aniso',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
-   FileEntry('SITE02','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE03','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE04','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE05','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE06','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE07','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE08','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE09','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE10','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE11','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE12','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE13','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE14','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE15','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE16','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE17','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE18','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE19','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('SITE20','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
-   Grp_WfnFiles,Grp_AnisoPlots]
+                              [FileEntry('POLYINP','$Project.Poly.Input',BASE_WORKDIR), &
+                               FileEntry('SITE01','$Project.Aniso',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
+                               FileEntry('SITE02','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE03','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE04','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE05','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE06','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE07','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE08','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE09','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE10','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE11','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE12','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE13','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE14','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE15','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE16','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE17','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE18','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE19','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('SITE20','$Project.NoFile',BASE_WORKDIR,Writable=.false.), &
+                               Grp_WfnFiles,Grp_AnisoPlots]
 
 end module PolyAniso_File_Map

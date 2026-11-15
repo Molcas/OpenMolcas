@@ -22,10 +22,10 @@ public :: ExpbasFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: ExpbasFileEntries(2+size(Grp_Orbitals)+size(Grp_WfnFiles)) = &
-  [FileEntry('EXPBAINP','$Project.Expbas.Input',BASE_WORKDIR), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
-   Grp_Orbitals,Grp_WfnFiles]
+                              [FileEntry('EXPBAINP','$Project.Expbas.Input',BASE_WORKDIR), &
+                               FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
+                               Grp_Orbitals,Grp_WfnFiles]
 
 end module Expbas_File_Map

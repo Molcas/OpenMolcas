@@ -65,7 +65,7 @@ do i=1,nTable
   end if
   if (Table(i)%Multi == MULTI_APPEND) Attr = trim(Attr)//'*'
   if (Table(i)%Multi == MULTI_INSERT) Attr = trim(Attr)//'.'
-  if (Table(i)%Save) Attr = trim(Attr)//'s'
+  if (Table(i)%Copy) Attr = trim(Attr)//'s'
   if (Table(i)%Move) Attr = trim(Attr)//'m'
   if (Table(i)%Purge) Attr = trim(Attr)//'p'
   if (Table(i)%FastDir) Attr = trim(Attr)//'f'

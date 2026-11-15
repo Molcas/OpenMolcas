@@ -21,10 +21,10 @@ public :: SurfacehopFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: SurfacehopFileEntries(3) = &
-  [FileEntry('SURFAINP','$Project.Surfacehop.Input',BASE_WORKDIR), &
-   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('JOBMIX','$Project$SubProject.JobMix',BASE_WORKDIR,Writable=.false.)]
+                              [FileEntry('SURFAINP','$Project.Surfacehop.Input',BASE_WORKDIR), &
+                               FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('JOBMIX','$Project$SubProject.JobMix',BASE_WORKDIR,Writable=.false.)]
 
 end module Surfacehop_File_Map

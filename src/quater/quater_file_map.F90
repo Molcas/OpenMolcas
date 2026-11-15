@@ -21,8 +21,8 @@ public :: QuaterFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: QuaterFileEntries(1) = &
-  [FileEntry('QUATEINP','$Project.Quater.Input',BASE_WORKDIR)]
+                              [FileEntry('QUATEINP','$Project.Quater.Input',BASE_WORKDIR)]
 
 end module Quater_File_Map

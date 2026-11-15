@@ -22,15 +22,15 @@ public :: SlapafFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: SlapafFileEntries(6+size(Grp_GradFiles)+size(Grp_EspfFiles)+size(Grp_SlapafFiles) &
                                                 +size(Grp_MoldenFiles)+size(Grp_FreqFiles)) = &
-  [FileEntry('SLAPAINP','$Project.Slapaf.Input',BASE_WORKDIR), &
-   Grp_GradFiles,Grp_EspfFiles,Grp_SlapafFiles,Grp_MoldenFiles,Grp_FreqFiles, &
-   FileEntry('STRUCTURE','$Project$SubProject.structure',BASE_WORKDIR,Save=.true.), &
-   FileEntry('UNSYM','$Project.UnSym',BASE_WORKDIR), &
-   FileEntry('RUNREAC','$Project.Reac.RunFile',BASE_WORKDIR), &
-   FileEntry('RUNPROD','$Project.Prod.RunFile',BASE_WORKDIR), &
-   FileEntry('SLAPAFCHK','$Project$SubProject.slapaf.h5',BASE_WORKDIR,Multi=MULTI_INSERT,Save=.true.)]
+                              [FileEntry('SLAPAINP','$Project.Slapaf.Input',BASE_WORKDIR), &
+                               Grp_GradFiles,Grp_EspfFiles,Grp_SlapafFiles,Grp_MoldenFiles,Grp_FreqFiles, &
+                               FileEntry('STRUCTURE','$Project$SubProject.structure',BASE_WORKDIR,Copy=.true.), &
+                               FileEntry('UNSYM','$Project.UnSym',BASE_WORKDIR), &
+                               FileEntry('RUNREAC','$Project.Reac.RunFile',BASE_WORKDIR), &
+                               FileEntry('RUNPROD','$Project.Prod.RunFile',BASE_WORKDIR), &
+                               FileEntry('SLAPAFCHK','$Project$SubProject.slapaf.h5',BASE_WORKDIR,Multi=MULTI_INSERT,Copy=.true.)]
 
 end module Slapaf_File_Map

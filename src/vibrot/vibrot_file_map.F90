@@ -21,12 +21,12 @@ public :: VibrotFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: VibrotFileEntries(5) = &
-  [FileEntry('VIBROINP','$Project.Vibrot.Input',BASE_WORKDIR), &
-   FileEntry('VIBWVS','$Project.VibWvs',BASE_WORKDIR,Save=.true.), &
-   FileEntry('VIBWVS1','$Project.VibWvs1',BASE_WORKDIR), &
-   FileEntry('VIBWVS2','$Project.VibWvs2',BASE_WORKDIR), &
-   FileEntry('VIBPLT','$Project.VibPlt',BASE_WORKDIR,Multi=MULTI_APPEND,Save=.true.)]
+                              [FileEntry('VIBROINP','$Project.Vibrot.Input',BASE_WORKDIR), &
+                               FileEntry('VIBWVS','$Project.VibWvs',BASE_WORKDIR,Copy=.true.), &
+                               FileEntry('VIBWVS1','$Project.VibWvs1',BASE_WORKDIR), &
+                               FileEntry('VIBWVS2','$Project.VibWvs2',BASE_WORKDIR), &
+                               FileEntry('VIBPLT','$Project.VibPlt',BASE_WORKDIR,Multi=MULTI_APPEND,Copy=.true.)]
 
 end module Vibrot_File_Map

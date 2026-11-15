@@ -22,19 +22,19 @@ public :: MckinleyFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: MckinleyFileEntries(11+size(Grp_RysFiles)) = &
-  [FileEntry('MCKININP','$Project.Mckinley.Input',BASE_WORKDIR), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   Grp_RysFiles, &
-   FileEntry('MCKINT','$Project.MckInt',BASE_WORKDIR), &
-   FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR), &
-   FileEntry('SCFINP','$Project.Scf.Input',BASE_WORKDIR), &
-   FileEntry('ESPFINP','$Project.Espf.Input',BASE_WORKDIR), &
-   FileEntry('RASSCINP','$Project.Rasscf.Input',BASE_WORKDIR), &
-   FileEntry('MCPDFINP','$Project.Mcpdft.Input',BASE_WORKDIR), &
-   FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR), &
-   FileEntry('CCSDTINP','$Project.Ccsdt.Input',BASE_WORKDIR), &
-   FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR)]
+                              [FileEntry('MCKININP','$Project.Mckinley.Input',BASE_WORKDIR), &
+                               FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               Grp_RysFiles, &
+                               FileEntry('MCKINT','$Project.MckInt',BASE_WORKDIR), &
+                               FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR), &
+                               FileEntry('SCFINP','$Project.Scf.Input',BASE_WORKDIR), &
+                               FileEntry('ESPFINP','$Project.Espf.Input',BASE_WORKDIR), &
+                               FileEntry('RASSCINP','$Project.Rasscf.Input',BASE_WORKDIR), &
+                               FileEntry('MCPDFINP','$Project.Mcpdft.Input',BASE_WORKDIR), &
+                               FileEntry('CASPTINP','$Project.Caspt2.Input',BASE_WORKDIR), &
+                               FileEntry('CCSDTINP','$Project.Ccsdt.Input',BASE_WORKDIR), &
+                               FileEntry('MBPT2INP','$Project.Mbpt2.Input',BASE_WORKDIR)]
 
 end module Mckinley_File_Map

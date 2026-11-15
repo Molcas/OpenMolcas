@@ -22,10 +22,10 @@ public :: Nevpt2FileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: Nevpt2FileEntries(2+size(Grp_AOInts)+size(Grp_WfnFiles)) = &
-  [FileEntry('NEVPTINP','$Project.Nevpt2.Input',BASE_WORKDIR), &
-   Grp_AOInts,Grp_WfnFiles, &
-   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR)]
+                              [FileEntry('NEVPTINP','$Project.Nevpt2.Input',BASE_WORKDIR), &
+                               Grp_AOInts,Grp_WfnFiles, &
+                               FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR)]
 
 end module Nevpt2_File_Map

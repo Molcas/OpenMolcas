@@ -21,12 +21,12 @@ public :: MppropFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: MppropFileEntries(5) = &
-  [FileEntry('MPPROINP','$Project.Mpprop.Input',BASE_WORKDIR), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
-   FileEntry('ONEINTP','$Project.OneIntP',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
-   FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
-   FileEntry('DIFFPR','$Project.DiffPr',BASE_WORKDIR)]
+                              [FileEntry('MPPROINP','$Project.Mpprop.Input',BASE_WORKDIR), &
+                               FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
+                               FileEntry('ONEINTP','$Project.OneIntP',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
+                               FileEntry('MPPROP','$Project.MpProp',BASE_WORKDIR), &
+                               FileEntry('DIFFPR','$Project.DiffPr',BASE_WORKDIR)]
 
 end module Mpprop_File_Map

@@ -22,13 +22,13 @@ public :: CasvbFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: CasvbFileEntries(4+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_RysFiles) &
                                                +size(Grp_MoldenFiles)+size(Grp_RasscfFiles)) = &
-  [FileEntry('CASVBINP','$Project.Casvb.Input',BASE_WORKDIR), &
-   Grp_AOInts,Grp_ChoInts,Grp_RysFiles,Grp_MoldenFiles,Grp_RasscfFiles, &
-   FileEntry('JOBOLD','$Project$SubProject.JobOld',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR), &
-   FileEntry('VBWFN','$Project$SubProject.VbWfn',BASE_WORKDIR)]
+                              [FileEntry('CASVBINP','$Project.Casvb.Input',BASE_WORKDIR), &
+                               Grp_AOInts,Grp_ChoInts,Grp_RysFiles,Grp_MoldenFiles,Grp_RasscfFiles, &
+                               FileEntry('JOBOLD','$Project$SubProject.JobOld',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('JOBIPH','$Project$SubProject.JobIph',BASE_WORKDIR), &
+                               FileEntry('VBWFN','$Project$SubProject.VbWfn',BASE_WORKDIR)]
 
 end module Casvb_File_Map

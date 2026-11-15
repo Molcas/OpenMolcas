@@ -22,25 +22,25 @@ public :: ChccFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: ChccFileEntries(16+size(Grp_ChoInts)+size(Grp_GeoData)) = &
-  [FileEntry('CHCCINP','$Project.Chcc.Input',BASE_WORKDIR), &
-   Grp_ChoInts, &
-   FileEntry('L0vctr','$Project.L0vctr',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('L1vc','$Project.L1vc',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('L20','$Project.L20',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('CD1TMP','$Project.CD1TMP',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('I0intg','$Project.I0intg',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('I1in','$Project.I1in',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('I20','$Project.I20',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('I30','$Project.I30',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('T20','$Project.T20',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('W30','$Project.W30',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('W40','$Project.W40',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('X10','$Project.X10',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('X20','$Project.X20',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('X30','$Project.X30',BASE_WORKDIR,Multi=MULTI_APPEND), &
-   FileEntry('RstFil','$Project.RstFil',BASE_WORKDIR), &
-   Grp_GeoData]
+                              [FileEntry('CHCCINP','$Project.Chcc.Input',BASE_WORKDIR), &
+                               Grp_ChoInts, &
+                               FileEntry('L0vctr','$Project.L0vctr',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('L1vc','$Project.L1vc',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('L20','$Project.L20',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('CD1TMP','$Project.CD1TMP',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('I0intg','$Project.I0intg',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('I1in','$Project.I1in',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('I20','$Project.I20',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('I30','$Project.I30',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('T20','$Project.T20',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('W30','$Project.W30',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('W40','$Project.W40',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('X10','$Project.X10',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('X20','$Project.X20',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('X30','$Project.X30',BASE_WORKDIR,Multi=MULTI_APPEND), &
+                               FileEntry('RstFil','$Project.RstFil',BASE_WORKDIR), &
+                               Grp_GeoData]
 
 end module Chcc_File_Map

@@ -83,8 +83,8 @@ public :: FileEntry, InitDefaultFileTable
 public :: BASE_TEMPLATE, BASE_WORKDIR, BASE_CURRDIR, BASE_MOLCAS, BASE_GEODIR
 
 type(FileEntry), parameter :: CheckFileEntries(2) = &
-  [FileEntry('CHECKINP','$Project.Check.Input',BASE_WORKDIR), &
-   FileEntry('CHECKFILE','checkfile',BASE_WORKDIR)]
+                              [FileEntry('CHECKINP','$Project.Check.Input',BASE_WORKDIR), &
+                               FileEntry('CHECKFILE','checkfile',BASE_WORKDIR)]
 
 contains
 

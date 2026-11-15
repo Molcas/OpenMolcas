@@ -21,9 +21,9 @@ public :: FfptFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: FfptFileEntries(2) = &
-  [FileEntry('FFPTINP','$Project.Ffpt.Input',BASE_WORKDIR), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND)]
+                              [FileEntry('FFPTINP','$Project.Ffpt.Input',BASE_WORKDIR), &
+                               FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND)]
 
 end module Ffpt_File_Map

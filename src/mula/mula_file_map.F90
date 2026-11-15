@@ -21,11 +21,11 @@ public :: MulaFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: MulaFileEntries(4) = &
-  [FileEntry('MAT0','$Project.Mat0',BASE_WORKDIR), &
-   FileEntry('NMAT','$Project.nMat',BASE_WORKDIR), &
-   FileEntry('NINC','$Project.nInc',BASE_WORKDIR), &
-   FileEntry('NDEC','$Project.nDec',BASE_WORKDIR)]
+                              [FileEntry('MAT0','$Project.Mat0',BASE_WORKDIR), &
+                               FileEntry('NMAT','$Project.nMat',BASE_WORKDIR), &
+                               FileEntry('NINC','$Project.nInc',BASE_WORKDIR), &
+                               FileEntry('NDEC','$Project.nDec',BASE_WORKDIR)]
 
 end module Mula_File_Map

@@ -21,10 +21,10 @@ public :: AverdFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: AverdFileEntries(3) = &
-  [FileEntry('AVERDINP','$Project.Averd.Input',BASE_WORKDIR), &
-   FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
-   FileEntry('AVEORB','$Project.AveOrb',BASE_WORKDIR,Save=.true.)]
+                              [FileEntry('AVERDINP','$Project.Averd.Input',BASE_WORKDIR), &
+                               FileEntry('ONEINT','$Project.OneInt',BASE_WORKDIR,Multi=MULTI_APPEND,Writable=.false.), &
+                               FileEntry('AVEORB','$Project.AveOrb',BASE_WORKDIR,Copy=.true.)]
 
 end module Averd_File_Map

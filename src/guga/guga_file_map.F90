@@ -21,10 +21,10 @@ public :: GugaFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: GugaFileEntries(3) = &
-  [FileEntry('GUGAINP','$Project.Guga.Input',BASE_WORKDIR), &
-   FileEntry('CIGUGA','$Project.CiGuga',BASE_WORKDIR), &
-   FileEntry('TEMP01','purge.tmp001',BASE_WORKDIR,Purge=.true.)]
+                              [FileEntry('GUGAINP','$Project.Guga.Input',BASE_WORKDIR), &
+                               FileEntry('CIGUGA','$Project.CiGuga',BASE_WORKDIR), &
+                               FileEntry('TEMP01','purge.tmp001',BASE_WORKDIR,Purge=.true.)]
 
 end module Guga_File_Map

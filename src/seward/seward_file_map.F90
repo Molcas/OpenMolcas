@@ -26,7 +26,7 @@ public :: SewardFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: SewardFileEntries(6+size(Grp_AOInts)+size(Grp_ChoInts)+size(Grp_SewInts) &
                                                 +size(Grp_RysFiles)+size(Grp_MoldenFiles)+size(Grp_WfnFiles) &
                                                 +size(Grp_Orbitals)+size(Grp_ChoFiles)+size(Grp_ChoTmpFiles) &
@@ -35,16 +35,16 @@ type(FileEntry), parameter :: SewardFileEntries(6+size(Grp_AOInts)+size(Grp_ChoI
                                                 +size(Grp_FindSym) &
 # endif
                                                 ) = &
-  [FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR), &
-   Grp_AOInts,Grp_ChoInts,Grp_SewInts,Grp_RysFiles,Grp_MoldenFiles,Grp_WfnFiles, &
-   Grp_Orbitals,Grp_ChoFiles,Grp_ChoTmpFiles,Grp_DkhFiles, &
-   FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR), &
+                              [FileEntry('SEWARINP','$Project.Seward.Input',BASE_WORKDIR), &
+                               Grp_AOInts,Grp_ChoInts,Grp_SewInts,Grp_RysFiles,Grp_MoldenFiles,Grp_WfnFiles, &
+                               Grp_Orbitals,Grp_ChoFiles,Grp_ChoTmpFiles,Grp_DkhFiles, &
+                               FileEntry('NQGRID','$Project.NqGrid',BASE_WORKDIR), &
 # ifdef _HAVE_EXTRA_
-   Grp_FindSym, &
+                               Grp_FindSym, &
 # endif
-   FileEntry('UDC.Saddle','$Project.Udc.saddle',BASE_WORKDIR), &
-   FileEntry('RUNREAC','$Project.Reac.RunFile',BASE_WORKDIR), &
-   FileEntry('RUNPROD','$Project.Prod.RunFile',BASE_WORKDIR), &
-   FileEntry('TMPPRP','purge.TmpPrp',BASE_WORKDIR,Purge=.true.)]
+                               FileEntry('UDC.Saddle','$Project.Udc.saddle',BASE_WORKDIR), &
+                               FileEntry('RUNREAC','$Project.Reac.RunFile',BASE_WORKDIR), &
+                               FileEntry('RUNPROD','$Project.Prod.RunFile',BASE_WORKDIR), &
+                               FileEntry('TMPPRP','purge.TmpPrp',BASE_WORKDIR,Purge=.true.)]
 
 end module Seward_File_Map

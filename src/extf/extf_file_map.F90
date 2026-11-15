@@ -22,9 +22,9 @@ public :: ExtfFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: ExtfFileEntries(1+size(Grp_GradFiles)) = &
-  [FileEntry('EXTFINP','$Project.Extf.Input',BASE_WORKDIR), &
-   Grp_GradFiles]
+                              [FileEntry('EXTFINP','$Project.Extf.Input',BASE_WORKDIR), &
+                               Grp_GradFiles]
 
 end module Extf_File_Map

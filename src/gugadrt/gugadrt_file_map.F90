@@ -21,11 +21,11 @@ public :: GugadrtFileEntries
 
 ! Only the attributes that differ from the defaults are given. The defaults
 ! (see Prgm_File_Types) are: Multi=MULTI_NONE, Readable=.true., Writable=.true.,
-! Save=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
+! Copy=.false., Move=.false., Purge=.false., FastDir=.false., Lustre=.false.
 type(FileEntry), parameter :: GugadrtFileEntries(4) = &
-  [FileEntry('GUGADINP','$Project.Gugadrt.Input',BASE_WORKDIR,Writable=.false.), &
-   FileEntry('CIDRT','$Project.CiDrt',BASE_WORKDIR), &
-   FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR), &
-   FileEntry('CIMO','$Project.CiMO',BASE_WORKDIR)]
+                              [FileEntry('GUGADINP','$Project.Gugadrt.Input',BASE_WORKDIR,Writable=.false.), &
+                               FileEntry('CIDRT','$Project.CiDrt',BASE_WORKDIR), &
+                               FileEntry('TRAONE','$Project.TraOne',BASE_WORKDIR), &
+                               FileEntry('CIMO','$Project.CiMO',BASE_WORKDIR)]
 
 end module Gugadrt_File_Map

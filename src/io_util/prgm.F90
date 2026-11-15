@@ -38,7 +38,6 @@ public :: PrgmInitC, PrgmFree, PrgmTranslate_Mod, SetSubDir
 public :: IsInMem
 #endif
 
-
 contains
 
 subroutine PrgmInitC(ModName,l)
@@ -193,11 +192,11 @@ function FindFile(Short,Table,Exact)
 end function FindFile
 
 ! Return an environment directory used as a structured file-table base.
-function GetBaseDir(Name) result(Value)
+function GetBaseDir(Name) result(Dir)
   character(len=*), intent(in) :: Name
-  character(len=LenFileName) :: Value
-  call get_environment_variable(Name,Value)
-  if ((Name == 'CurrDir') .and. (trim(Value) == '')) Value = '.'
+  character(len=LenFileName) :: Dir
+  call get_environment_variable(Name,Dir)
+  if ((Name == 'CurrDir') .and. (trim(Dir) == '')) Dir = '.'
 end function GetBaseDir
 
 ! Function to replace environment variables in a string
@@ -297,6 +296,5 @@ subroutine PrgmCache()
   if (trim(Project) == '') Project = 'Noname'
   if (mpp_id() > 0) write(SlaveDir,'(A,I0)') 'tmp_',mpp_id()
 end subroutine PrgmCache
-
 
 end module prgm
