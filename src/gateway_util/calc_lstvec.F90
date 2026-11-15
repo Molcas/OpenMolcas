@@ -88,7 +88,7 @@ call mma_deallocate(W)
 ! And normalize it
 
 norm = DDot_(mynRP,TanVec,1,TanVec,1)
-TanVec(:) = TanVec/sqrt(norm)
+TanVec(:) = TanVec(:)/sqrt(norm)
 !call RecPrt('TanVec',' ',TanVec,3,nAt)
 
 end subroutine calc_LSTvec

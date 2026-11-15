@@ -11,10 +11,11 @@
 
 subroutine Misc_Seward(iBas,iBas_Aux,iBas_Frag)
 
+use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: dbsc, iCnttp_Dummy, nCnttp, Shells
 use Center_Info, only: dc
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: RadMax, cdMax, EtMax
+use Gateway_Info, only: cdMax, EtMax, RadMax
 use Symmetry_Info, only: nIrrep
 use Molcas, only: MaxBfn, MxAtom
 use Definitions, only: iwp, u6
@@ -68,7 +69,7 @@ do jCnttp=1,nCnttp
 
       if (Shells(jSh)%nBasis_C > 0) call RdMx(RadMax,Shells(jSh)%Exp,Shells(jSh)%nExp,Shells(jSh)%Cff_c(1,1,1), &
                                               Shells(jSh)%nBasis_C,cdMax,EtMax)
-      kCmp = (iAng+1)*(iAng+2)/2
+      kCmp = nTri_Elem1(iAng)
       if (Shells(jSh)%Prjct) kCmp = 2*iAng+1
 
       if (Shells(jSh)%nBasis /= 0) then
@@ -95,6 +96,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Misc_Seward

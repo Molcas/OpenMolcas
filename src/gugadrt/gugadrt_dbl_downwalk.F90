@@ -18,7 +18,7 @@ subroutine gugadrt_dbl_downwalk()
 !     |ss(i>j)\       |
 !     |  2 1  \       |
 
-use gugadrt_global, only: iseg_sta, iseg_downwei, lsm_inn, max_innorb, ng_sm, norb_dbl, norb_dz, norb_frz, ns_sm
+use gugadrt_global, only: iseg_downwei, iseg_sta, lsm_inn, max_innorb, ng_sm, norb_dbl, norb_dz, norb_frz, ns_sm
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
@@ -97,7 +97,5 @@ end do
 
 call mma_deallocate(jud)
 call mma_deallocate(just)
-
-return
 
 end subroutine gugadrt_dbl_downwalk

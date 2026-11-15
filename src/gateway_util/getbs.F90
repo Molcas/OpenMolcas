@@ -53,19 +53,19 @@ integer(kind=iwp) :: i, iAIMP, iAng, iDominantSet, iEnd, iErr, iFlgOne, iFrst, i
                      iValSh, j, j1, j2, jNow, jPrSh, jValSh, lAng, lUnit, LUQRP, mCGTO(0:iTabMx), mDel, mSOC, mVal, nAdded, nAIMP, &
                      nCGTO(0:iTabMx), nCntrc, nEorb, nPrim, nProj, Nwords
 real(kind=wp) :: Coeff, RatioThres
+logical(kind=iwp) :: Cart(0:iTabMx), Found, Hit, IfTest, inLn1, inLn2, inLn3, isEorb, isFock, UnContracted
 character(len=263) :: Filename
 character(len=256) :: Basis_Lib, DirName
 character(len=180) :: Line
-character(len=80) :: Atom, Filenm, bType
+character(len=80) :: Atom, bType, Filenm
 character(len=24) :: Words(2)  ! CGGn
 character(len=20) :: MPLbl
-logical(kind=iwp) :: Cart(0:iTabMx), Found, Hit, IfTest, inLn1, inLn2, inLn3, isEorb, isFock, UnContracted
 real(kind=wp), allocatable :: ExpMerged(:), Temp(:,:)
+character(len=*), parameter :: DefNm = 'basis_library', &
+                               KWord(18) = ['END ','VALE','CORE','EXTE','EXCH','1STO','NOPA','NOP1','NOP2','NOP3','NOPF','RESC', &
+                                            'RA0H','RA0F','RAIH','MIXE','SOC ','DKSO']
 integer(kind=iwp), external :: Lbl2Nr, StrnLn
 character(len=180), external :: Get_Ln
-character(len=*), parameter :: DefNm = 'basis_library'
-character(len=*), parameter :: KWord(18) = ['END ','VALE','CORE','EXTE','EXCH','1STO','NOPA','NOP1','NOP2','NOP3','NOPF','RESC', &
-                                            'RA0H','RA0F','RAIH','MIXE','SOC ','DKSO']
 
 !                                                                      *
 !***********************************************************************
@@ -149,7 +149,7 @@ else
   Ref(2) = ''
   Hit = .true.
   call Decode(BSLBl(1:80),bType,2,Hit)
-  Basis_Lib = ' '
+  Basis_Lib = ''
   i = 1
   Basis_Lib = DefNm
   call Find_Basis_Set(Basis_Lib,' ',' ')
@@ -909,8 +909,6 @@ end if
 
 lAng = max(lAng,nProj,nAIMP)
 if (.not. inLn3) close(lUnit)
-
-return
 
 contains
 

@@ -19,6 +19,7 @@ subroutine CalcAMt(iOpt,LUQRP,MPLbl,lMax,iSRShll,nProj,iCoShll,rcharge)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: Shells
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Four, Pi
@@ -47,9 +48,9 @@ maxprim = 0
 do i=1,lmax+1
   nnExp = Shells(iSRShll+i-1)%nExp
   maxprim = max(maxprim,nnExp)
-  lpq = lpq+nnExp*(nnExp+1)/2
+  lpq = lpq+nTri_Elem(nnExp)
 end do
-maxprimt = maxprim*(maxprim+1)/2
+maxprimt = nTri_Elem(maxprim)
 Nrel = max(4*lpq,maxprimt)
 nscr = 3*maxprimt+5*maxprim*maxprim+5*maxprim
 #ifdef _DEBUGPRINT_
@@ -99,11 +100,11 @@ do lP1=1,lMax+1
   end if
 
   if (btest(iOpt,iNPPot)) then   ! Zero
-    nP1 = 3*nP*(nP+1)/2
+    nP1 = 3*nTri_Elem(nP)
     nP2 = nP1+5*nP*nP
     call oeisg(rel,srel,trel,urel,Shells(iSRSh)%Exp,rCharge,lp1,nP,unrel,tnrel,hcorr,iprint,VEXTT,PVPT,EVN1,RE1R,AUXI,W1W1, &
                iScratch,Scratch(1:nP1),Scratch(nP1+1:nP2),Scratch(nP2+1:))
-    nmat = nP*(nP+1)/2
+    nmat = nTri_Elem(nP)
     if (iprint >= 10) then
       write(u6,*) ' relativistic integrals'
       write(u6,'(4es19.12)') (hcorr(i),i=1,nmat)
@@ -185,7 +186,5 @@ call mma_deallocate(OVL)
 call mma_deallocate(COREK)
 call mma_deallocate(iScratch)
 call mma_deallocate(Scratch)
-
-return
 
 end subroutine CalcAMt

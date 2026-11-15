@@ -295,14 +295,10 @@ do iAng=0,nProj
 
   if (.not. UnNorm) then
     nExpi = Shells(iShll)%nExp
-    if (nExpi*Shells(iShll)%nBasis >= 1) then
-      call Nrmlz(Shells(iShll)%Exp,nExpi,Shells(iShll)%Cff_c(1,1,1),Shells(iShll)%nBasis,iAng)
-    end if
+    if (nExpi*Shells(iShll)%nBasis >= 1) call Nrmlz(Shells(iShll)%Exp,nExpi,Shells(iShll)%Cff_c(1,1,1),Shells(iShll)%nBasis,iAng)
   end if
   Shells(iShll)%pCff(:,:) = Shells(iShll)%Cff_c(:,:,1)
 
 end do
-
-return
 
 end subroutine GetECP

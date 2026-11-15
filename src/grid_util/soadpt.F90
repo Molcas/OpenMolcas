@@ -11,7 +11,7 @@
 
 subroutine SOAdpt(AOValue,mAO,nCoor,mBas,nCmp,nOp,SOValue,nDeg,iAO)
 
-use Symmetry_Info, only: nIrrep, iChTbl
+use Symmetry_Info, only: iChTbl, nIrrep
 use SOAO_Info, only: iAOtSO
 use Basis_Info, only: MolWgh
 use Constants, only: One

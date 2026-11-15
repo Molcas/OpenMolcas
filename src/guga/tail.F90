@@ -27,9 +27,7 @@ integer(kind=iwp) :: I, IWAYKM, KM, KM1, L
 logical(kind=iwp) :: first
 
 L = LL+1
-if (ITAIL == 0) then
-  return
-end if
+if (ITAIL == 0) return
 do I=1,ITAIL
   ITAI(I) = 0
 end do
@@ -98,7 +96,5 @@ do
     end if
   end if
 end do
-
-return
 
 end subroutine TAIL

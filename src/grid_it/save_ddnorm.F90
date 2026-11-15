@@ -26,6 +26,4 @@ real(kind=wp), intent(inout) :: Wdd(nMOs,nMOs)
 
 Wdd(ii,jj) = Wdd(ii,jj)+ddNorm
 
-return
-
 end subroutine save_ddNorm

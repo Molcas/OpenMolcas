@@ -22,6 +22,7 @@ subroutine MOEval(MOValue,nMOs,nCoor,CCoor,CMOs,nCMO,DoIt,nDrv,mAO)
 !                Added ability to calculate 2nd derivative as well     *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem1
 use Real_Spherical, only: ipSph, RSph
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc
@@ -38,8 +39,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nMOs, nCoor, nCMO, DoIt(nMOs), nDrv, mAO
 real(kind=wp), intent(out) :: MOValue(mAO,nCoor,nMOs)
 real(kind=wp), intent(in) :: CCoor(3,nCoor), CMOs(nCMO)
-integer(kind=iwp) :: iAng, iAO, iAOttp, iBas, iCmp, iCnt, iCnttp, iDrv, iG, iPrim, ipx, ipy, ipz, iShll, iSkal, &
-                     kSh, mdc, mRad, nAngular, nAO, nCnt, nDeg, nElem, nForm, nOp, nRadial, nSO, nTerm, nTest, nxyz
+integer(kind=iwp) :: iAng, iAO, iAOttp, iBas, iCmp, iCnt, iCnttp, iDrv, iG, iPrim, ipx, ipy, ipz, iShll, iSkal, kSh, mdc, mRad, &
+                     nAngular, nAO, nCnt, nDeg, nElem, nForm, nOp, nRadial, nSO, nTerm, nTest, nxyz
 real(kind=wp) :: A(3), px, py, pz, RA(3), Thr
 integer(kind=iwp), allocatable :: Ang(:)
 real(kind=wp), allocatable :: AOs(:), Radial(:), SOs(:), xyz(:)
@@ -82,7 +83,7 @@ do iAng=S%iAngMx,0,-1
     if (Shells(iShll)%Prjct) then
       iCmp = 2*iAng+1
     else
-      iCmp = (iAng+1)*(iAng+2)/2
+      iCmp = nTri_Elem1(iAng)
     end if
 
     call OrdExpD2C(iPrim,Shells(iShll)%Exp,iBas,Shells(iShll)%pCff)
@@ -101,7 +102,7 @@ do iAng=S%iAngMx,0,-1
 
       nForm = 0
       do iDrv=0,nDrv
-        nForm = nForm+(iDrv+1)*(iDrv+2)/2
+        nForm = nForm+nTri_Elem1(iDrv)
       end do
       nTerm = 2**nDrv
 
@@ -135,7 +136,7 @@ do iAng=S%iAngMx,0,-1
         !----- Evaluate AOs at RA
 
         AOs(:) = Zero
-        nElem = (iAng+1)*(iAng+2)/2
+        nElem = nTri_Elem1(iAng)
         call AOEval(iAng,nCoor,CCoor,xyz,RA,Shells(iShll)%Transf,RSph(ipSph(iAng)),nElem,iCmp,Ang,nTerm,nForm,Thr,mRad,iPrim, &
                     iPrim,Shells(iShll)%Exp,Radial,iBas,Shells(iShll)%pCff,AOs,mAO,px,py,pz,ipx,ipy,ipz)
 

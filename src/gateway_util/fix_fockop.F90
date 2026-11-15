@@ -33,9 +33,9 @@ subroutine Fix_FockOp(LuRd)
 use Her_RW, only: nPrp
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: UnNorm, Do_FckInt, FNMC
+use Gateway_Info, only: Do_FckInt, FNMC, UnNorm
 use Isotopes, only: PTab
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use define_af, only: iTabMx
 use Integral_interfaces, only: prm_kernel
 use Molcas, only: MxAtom, Mxdbsc
@@ -100,10 +100,10 @@ mCnttp = nCnttp   ! to be restored at the end
 !***********************************************************************
 !                                                                      *
 do iCnttp=1,mCnttp
-!                                                                      *
-!***********************************************************************
-!***********************************************************************
-!                                                                      *
+  !                                                                    *
+  !*********************************************************************
+  !*********************************************************************
+  !                                                                    *
   iFerm = 1
   if (dbsc(iCnttp)%fMass /= One) iFerm = 2
 
@@ -142,7 +142,7 @@ do iCnttp=1,mCnttp
       nPrim_a = Shells(iShll_a)%nExp
       if (nPrim_a == 0) cycle
       nCntrc_a = Shells(iShll_a)%nBasis_C
-      iCmp_a = (iAng+1)*(iAng+2)/2
+      iCmp_a = nTri_Elem1(iAng)
       if (Shells(iShll_a)%Prjct) iCmp_a = 2*iAng+1
       naa = nTri_Elem1(iAng)*nTri_Elem1(iAng)
       nScr1 = max(nPrim_a,nPrim_a)*max(nCntrc_a,nCntrc_a)*naa
@@ -248,12 +248,13 @@ do iCnttp=1,mCnttp
 
       ! 1) Compute the eigenvectors and eigenvalues of the overlap matrix
 
-      call mma_allocate(EVal,nBF*(nBF+1)/2,Label='EVal')
+      call mma_allocate(EVal,nTri_Elem(nBF),Label='EVal')
       call mma_allocate(EVec,nBF,nBF,Label='EVec')
       call unitmat(EVec,nBF)
+      ijTri = 0
       do iBF=1,nBF
         do jBF=1,iBF
-          ijTri = (iBF-1)*iBF/2+jBF
+          ijTri = ijTri+1
           EVal(ijTri) = Ovr(iBF,jBF)
         end do
       end do
@@ -263,7 +264,7 @@ do iCnttp=1,mCnttp
       ! 2) Construct S^(1/2) and S^(-1/2)
 
       do kEval=1,nBF
-        e = EVal(kEval*(kEval+1)/2)
+        e = EVal(nTri_Elem(kEval))
         e12i = One/sqrt(e)
         do iBF=1,nBF
           C_ik = EVec(iBF,kEVal)
@@ -285,9 +286,10 @@ do iCnttp=1,mCnttp
       ! 4) Compute C' and the eigenvalues
 
       call unitmat(EVec,nBF)
+      ijTri = 0
       do iBF=1,nBF
         do jBF=1,iBF
-          ijTri = (iBF-1)*iBF/2+jBF
+          ijTri = ijTri+1
           EVal(ijTri) = FPrim(iBF,jBF)
         end do
       end do
@@ -310,7 +312,7 @@ do iCnttp=1,mCnttp
       call mma_allocate(Hm1,nBF,nBF,Label='Hm1')
       Hm1(:,:) = Zero
       do kEval=1,nBF
-        e = EVal(kEval*(kEval+1)/2)
+        e = EVal(nTri_Elem(kEval))
         do iBF=1,nBF
           C_ik = C(iBF,kEVal)
           do jBF=1,nBF
@@ -364,7 +366,7 @@ do iCnttp=1,mCnttp
   ! create the temporary basis set label for this element to
   ! read the corresponding ANO-RCC basis set.
 
-  BSLbl = ' '
+  BSLbl = ''
   BSLbl = PTab(dbsc(iCnttp)%AtmNr)
 
   if (BSLbl(1:1) == ' ') then
@@ -376,7 +378,7 @@ do iCnttp=1,mCnttp
   Last = len_trim(BSLbl)
   Indx = index(BSLbl,'/')
 
-  Bsl_ = ' '
+  Bsl_ = ''
   if (Indx == 0) then
     call WhichMolcas(Basis_lib)
     if (Basis_lib(1:1) /= ' ') then
@@ -390,7 +392,7 @@ do iCnttp=1,mCnttp
     Bsl_ = BSLbl
   else
     Fname(1:Last-(Indx+2)+1) = BSLbl(Indx+2:Last)
-    if (Fname == ' ') then
+    if (Fname == '') then
       call WarningMessage(2,' No basis set library specified for BSLbl='//BSLbl//',Fname='//Fname)
       call Quit_OnUserError()
     end if
@@ -440,7 +442,7 @@ do iCnttp=1,mCnttp
       nPrim_a = Shells(iShll_a)%nExp
       if (nPrim_a == 0) cycle
       nCntrc_a = Shells(iShll_a)%nBasis_C
-      iCmp_a = (iAng+1)*(iAng+2)/2
+      iCmp_a = nTri_Elem1(iAng)
       if (Shells(iShll_a)%Prjct) iCmp_a = 2*iAng+1
 
       ! Pointers to the reference shell
@@ -453,7 +455,7 @@ do iCnttp=1,mCnttp
         exit
       end if
       nCntrc_r = Shells(iShll_r)%nBasis_C
-      iCmp_r = (iAng+1)*(iAng+2)/2
+      iCmp_r = nTri_Elem1(iAng)
       if (Shells(iShll_r)%Prjct) iCmp_r = 2*iAng+1
 
       !                                                                *
@@ -492,7 +494,7 @@ do iCnttp=1,mCnttp
           !
           !if (nRemove > nCntrc_r) nRemove = List_AE(iAng)-List(iAng)
 
-          nCore = dbsc(iCnttp)%AtmNr-int(dbsc(iCnttp)%Charge)
+          nCore = dbsc(iCnttp)%AtmNr-int(dbsc(iCnttp)%Charge,kind=iwp)
 
         end if ! lPP
         call ECP_Shells(dbsc(iCnttp)%AtmNr,nCore,List)
@@ -724,7 +726,7 @@ do iCnttp=1,mCnttp
         nRemove = List_AE(iAng)-List(iAng)
         if ((iAng == 3) .and. (nRemove == 1) .and. (dbsc(iCnttp)%AtmNr >= 57) .and. (dbsc(iCnttp)%AtmNr <= 70)) then
           ! lanthanides with f shell in core
-          if (nRemove == 1) Test_Charge = Test_Charge+real(dbsc(iCnttp)%AtmNr-56)
+          if (nRemove == 1) Test_Charge = Test_Charge+real(dbsc(iCnttp)%AtmNr-56,kind=wp)
         else
           Test_Charge = Test_Charge+real(2*(2*iAng+1)*nRemove,kind=wp)
         end if
@@ -831,6 +833,5 @@ call mma_deallocate(STDINP)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Fix_FockOp

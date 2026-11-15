@@ -14,21 +14,22 @@ subroutine Vqr(LUQRP,MPLBL,ISIM,ZETA,NZ,OPMAT)
 ! 1-center basis set. Mass-velocity and Darwin potentials,
 ! which are read from the library in atomic units.
 
-use Constants, only: Zero, Two, Three, Pi
+use Index_Functions, only: nTri_Elem
 use AMatrix, only: DFAC
+use Constants, only: Zero, Two, Three, Pi
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: LUQRP, ISIM, NZ
 character(len=20), intent(in) :: MPLbl
 real(kind=wp), intent(in) :: ZETA(NZ)
-real(kind=wp), intent(out) :: OPMAT(NZ*(NZ+1)/2)
+real(kind=wp), intent(out) :: OPMAT(nTri_Elem(NZ))
 integer(kind=iwp), parameter :: MPoint = 250
 integer(kind=iwp) :: I, IJ, istatus, J, k, N, N2P1, Npoint
+real(kind=wp) :: ERRE, ERRE2, FI(Mpoint), FIVFJ(Mpoint), PREN, R(Mpoint), RES, RNORI, RNORJ, V(Mpoint), ZI, ZJ
 character(len=80) :: Line
 character(len=40) :: DumCha, Keyw
 character(len=4) :: OrbLab
-real(kind=wp) :: ERRE, ERRE2, FI(Mpoint), FIVFJ(Mpoint), PREN, R(Mpoint), RES, RNORI, RNORJ, V(Mpoint), ZI, ZJ
 real(kind=wp), external :: SIMPLM
 character(len=40), external :: RdName
 
@@ -41,7 +42,7 @@ N = ISIM
 ! locate the beginning of the data
 KEYW = MPLBL
 DUMCHA = RDNAME(LUQRP,KEYW)
-if (DUMCHA == ' ') then
+if (DUMCHA == '') then
   write(u6,'(1X,A20," MV & DW potentials not found in unit ",I3)') KEYW,LUQRP
   call Quit_OnUserError()
 end if
@@ -103,8 +104,6 @@ do I=1,NZ
     OPMAT(IJ) = RES+FIVFJ(1)*R(1)/Three
   end do
 end do
-
-return
 
 !600   FORMAT (/1X,'Symmetry ',I1,' : ','Mass Velocity and Darwin potentials are read from unit ',I2)
 !601   FORMAT (/' Orbital ',A4,' : ',I5,' points in the logarithmic mesh from ',F10.6,' to ',F10.6)

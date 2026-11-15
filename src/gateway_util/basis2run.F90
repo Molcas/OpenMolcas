@@ -103,6 +103,4 @@ call mma_deallocate(primitive_ids)
 call mma_deallocate(primitives)
 call mma_deallocate(IndC)
 
-return
-
 end subroutine basis2run
