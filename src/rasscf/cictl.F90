@@ -624,8 +624,16 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
           ! Close GronOR vecdet file (tps/cdg 20210430)
           if (Key('PRSD')) close(LuVecDet)
         end if
-        ! orbital entropies and total quantum information
-        if (Key('SHAN')) call Orbital_Entropy(iState,STSYM,CIV,nConf,i)
+        ! orbital entropies, total quantum information and the rotation of
+        ! the active orbitals to the most compact CSF expansion (ShaOrb)
+        if (Key('SHAN')) then
+          call Orbital_Entropy(iState,STSYM,CIV,nConf,i)
+          if (lRoots == 1) then
+            call Shannon_Optimize(iState,STSYM,CIV,nConf,CMO)
+          else if (i == 1) then
+            write(u6,'(6X,A)') 'SHANnon: the orbital optimization (ShaOrb) is done for a single root only.'
+          end if
+        end if
       end do
 
     end if

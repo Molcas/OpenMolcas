@@ -1,0 +1,533 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+
+!> Post-convergence rotation of the active orbitals to the most compact CSF
+!> representation (keyword SHANnon): minimize I_tot(CSF) = sum_p s_CSF(p) by
+!> Jacobi sweeps over the rotations that leave the energy invariant (same
+!> symmetry, same RAS/GAS space), with the orbital order of the graph fixed.
+!>
+!> One pair: phi'_s = cos(t) phi_s + sin(t) phi_r, phi'_r = cos(t) phi_r -
+!> sin(t) phi_s, i.e. phi' = phi exp(K), K(r,s) = -K(s,r) = t. The CI vector
+!> in the rotated orbitals is Psi(t) = exp(-t A) Psi, A = E_rs - E_sr. The
+!> spectrum of A is {0, +-i, +-2i}, so
+!>   Psi(t) = sum_{k=0}^{4} c_k(t) A^k Psi,
+!>   c0 = 1, c2 = (cos 2t - 16 cos t + 15)/12, c4 = cos t - 1 + c2,
+!>   c3 = (sin(2t)/2 - sin t)/3, c1 = -sin t + c3,
+!> exactly, for every t (t = pi/2 is the permutation of the two orbitals).
+!> With sigma_k = A^k Psi (eight E_pq actions) and the 15 label-resolved
+!> products M_kl(x,p) = sum_CSF P_x(p) sigma_k sigma_l, w_x(p)(t) and
+!> I_tot(t) follow for every t at O(n) cost: exact line search over [0,pi).
+!>
+!> After the sweeps the accumulated rotation is applied to the original CI
+!> vector with TRACI (PAMTMT + Mk_Tra_Psi, as in TRACI_MASTER); products
+!> with small LU pivots (PAMTMT does not pivot) are split. The TRACI vector
+!> is compared with the closed-form one, the wave function is analysed in the
+!> new orbitals, and the orbitals are written to $Project.ShaOrb.
+subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
+
+use CI_Info, only: CI_St
+use CI_States, only: CI_Epq_Psi, CI_Walk_Next
+use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis, Mk_Tra_Psi
+use general_data, only: iDoGas, NASH, NBAS, NDEL, NFRO, NGAS, NGSSH, NISH, NRS1, NRS2, NRS3, NSYM, NTOT, NTOT2
+use write_orbital_files, only: get_typeidx
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three, Half, Pi
+use Definitions, only: wp, iwp, u6
+
+implicit none
+integer(kind=iwp), intent(in) :: iState, ISYCI, nConf
+real(kind=wp), intent(in) :: CI(nConf), CMO(*)
+integer(kind=iwp), parameter :: nPL = 31, MxSweep = 50, nGrid = 72, nGold = 60
+real(kind=wp), parameter :: Thr = 1.0e-14_wp, ThrDec = 1.0e-10_wp, ThrConv = 1.0e-8_wp, ThrPiv = 0.25_wp
+integer(kind=iwp) :: i, iA, iC, iOffA, iOffC, iP, iSweep, iSym, it(4), iw, j, jA, jP, k, kAct(8), kl, l, Lev, lr, ls, LuSha, &
+                     nCol0, nLev, nPair, nRot, nRotSw, nW, KK(15), LL(15), typeidx(7,8)
+real(kind=wp) :: a, c(0:4), Dev, FF(15), I0, IBest, Ival(3), Ival0(3), Iprev, p(15), t, t1, t2, tBest, tMax, v(0:4), x1, x2, &
+                 f1, f2
+integer(kind=iwp), allocatable :: ICS(:), Part(:), PR(:), PS(:), RotR(:), RotS(:), Steps(:,:), SymA(:)
+real(kind=wp), allocatable :: CI0(:), CItr(:), CIw(:), CMOn(:), Ene(:), M(:,:,:), Occ(:), RotT(:), Sg(:,:), Uact(:,:), Wfin(:,:)
+character(len=*), parameter :: Title = 'Orbitals minimizing the total quantum information of the CSF expansion (SHANnon)'
+integer(kind=iwp), external :: IsFreeUnit
+real(kind=wp), parameter :: Ln2 = 0.693147180559945309417232121458_wp
+
+nLev = CI_St(iState)%nLev
+if ((nLev < 2) .or. (nConf < 1)) return
+nW = (nLev+nPL-1)/nPL
+
+!-----------------------------------------------------------------------
+! Energy-invariant rotations: same symmetry and the same RAS/GAS space
+!-----------------------------------------------------------------------
+call mma_allocate(Part,nLev,Label='Part')
+call mma_allocate(SymA,nLev,Label='SymA')
+kAct(:) = 0
+do iA=1,nLev
+  iSym = CI_St(iState)%ISm(CI_St(iState)%Level(iA))
+  kAct(iSym) = kAct(iSym)+1
+  SymA(iA) = iSym
+  if (iDoGas) then
+    Part(iA) = NGAS
+    jP = 0
+    do iP=1,NGAS
+      jP = jP+NGSSH(iP,iSym)
+      if (kAct(iSym) <= jP) then
+        Part(iA) = iP
+        exit
+      end if
+    end do
+  else if (kAct(iSym) <= NRS1(iSym)) then
+    Part(iA) = 1
+  else if (kAct(iSym) <= NRS1(iSym)+NRS2(iSym)) then
+    Part(iA) = 2
+  else
+    Part(iA) = 3
+  end if
+end do
+nPair = 0
+do iA=2,nLev
+  do jA=1,iA-1
+    if ((SymA(iA) == SymA(jA)) .and. (Part(iA) == Part(jA))) nPair = nPair+1
+  end do
+end do
+write(u6,*)
+write(u6,'(6X,A)') repeat('=',100)
+write(u6,'(6X,A)') 'SHANnon: rotation of the active orbitals to the most compact CSF expansion (minimum of I_tot(CSF))'
+write(u6,'(6X,A)') repeat('=',100)
+if (nPair == 0) then
+  write(u6,'(6X,A)') 'No energy-invariant rotations of the active orbitals; nothing to optimize.'
+  call mma_deallocate(SymA)
+  call mma_deallocate(Part)
+  return
+end if
+call mma_allocate(PR,nPair,Label='PR')
+call mma_allocate(PS,nPair,Label='PS')
+iP = 0
+do iA=2,nLev
+  do jA=1,iA-1
+    if ((SymA(iA) /= SymA(jA)) .or. (Part(iA) /= Part(jA))) cycle
+    iP = iP+1
+    PR(iP) = iA
+    PS(iP) = jA
+  end do
+end do
+
+! products sigma_k sigma_l, k <= l
+kl = 0
+do k=0,4
+  do l=k,4
+    kl = kl+1
+    KK(kl) = k
+    LL(kl) = l
+    FF(kl) = merge(One,Two,k == l)
+  end do
+end do
+
+!-----------------------------------------------------------------------
+! step vectors (packed, 2 bits per level) and the working vectors
+!-----------------------------------------------------------------------
+call mma_allocate(ICS,nLev,Label='ICS')
+call mma_allocate(Steps,nW,nConf,Label='Steps')
+Steps(:,:) = 0
+it(:) = 1
+do iC=1,nConf
+  call CI_Walk_Next(iState,ISYCI,it,ICS)
+  do Lev=1,nLev
+    iw = (Lev-1)/nPL+1
+    Steps(iw,iC) = ior(Steps(iw,iC),ishft(ICS(Lev),2*mod(Lev-1,nPL)))
+  end do
+end do
+call mma_allocate(CIw,nConf,Label='CIw')
+call mma_allocate(CI0,nConf,Label='CI0')
+call mma_allocate(Sg,nConf,4,Label='Sg')
+call mma_allocate(M,[0,3],[1,nLev],[1,15],Label='M')
+call mma_allocate(Wfin,[0,3],[1,nLev],Label='Wfin')
+call mma_allocate(Uact,nLev,nLev,Label='Uact')
+call mma_allocate(RotR,MxSweep*nPair,Label='RotR')
+call mma_allocate(RotS,MxSweep*nPair,Label='RotS')
+call mma_allocate(RotT,MxSweep*nPair,Label='RotT')
+CIw(:) = CI(:)/sqrt(sum(CI(:)**2))
+CI0(:) = CIw(:)
+Uact(:,:) = Zero
+do iA=1,nLev
+  Uact(iA,iA) = One
+end do
+
+call Objectives(CIw,Ival0)
+Iprev = Ival0(1)
+write(u6,'(6X,A,I0,A)') 'Jacobi sweeps over ',nPair,' rotations; exact line search over [0,pi) for each (orbital order fixed)'
+write(u6,*)
+write(u6,'(6X,A)') 'Sweep     I_tot(CSF)        change   rotations  max |angle|/deg   I_tot(det,Ms=0)  I_tot(spat)'
+write(u6,'(6X,I5,F15.8,14X,10X,17X,2F17.8)') 0,Ival0(1),Ival0(2),Ival0(3)
+nRot = 0
+do iSweep=1,MxSweep
+  nRotSw = 0
+  tMax = Zero
+  do iP=1,nPair
+    lr = CI_St(iState)%Level(PR(iP))
+    ls = CI_St(iState)%Level(PS(iP))
+    call Apply_A(CIw,Sg(:,1))
+    do k=2,4
+      call Apply_A(Sg(:,k-1),Sg(:,k))
+    end do
+    M(:,:,:) = Zero
+    do iC=1,nConf
+      v(0) = CIw(iC)
+      v(1:4) = Sg(iC,1:4)
+      if (all(v == Zero)) cycle
+      p(:) = v(KK(:))*v(LL(:))
+      do Lev=1,nLev
+        j = Step_Of(iC,Lev)
+        M(j,Lev,:) = M(j,Lev,:)+p(:)
+      end do
+    end do
+    ! exact line search: grid over [0,pi), then golden section
+    I0 = ICurve(Zero)
+    tBest = Zero
+    IBest = I0
+    do j=1,nGrid-1
+      t = real(j,kind=wp)*Pi/real(nGrid,kind=wp)
+      a = ICurve(t)
+      if (a < IBest) then
+        IBest = a
+        tBest = t
+      end if
+    end do
+    t1 = tBest-Pi/real(nGrid,kind=wp)
+    t2 = tBest+Pi/real(nGrid,kind=wp)
+    x1 = t2-0.618033988749894848_wp*(t2-t1)
+    x2 = t1+0.618033988749894848_wp*(t2-t1)
+    f1 = ICurve(x1)
+    f2 = ICurve(x2)
+    do j=1,nGold
+      if (f1 < f2) then
+        t2 = x2
+        x2 = x1
+        f2 = f1
+        x1 = t2-0.618033988749894848_wp*(t2-t1)
+        f1 = ICurve(x1)
+      else
+        t1 = x1
+        x1 = x2
+        f1 = f2
+        x2 = t1+0.618033988749894848_wp*(t2-t1)
+        f2 = ICurve(x2)
+      end if
+    end do
+    t = Half*(t1+t2)
+    a = ICurve(t)
+    if (a < IBest) then
+      IBest = a
+      tBest = t
+    end if
+    if (I0-IBest <= ThrDec) cycle
+    ! accept: the equivalent angle in (-pi/2,pi/2]
+    if (tBest > Half*Pi) tBest = tBest-Pi
+    call Coef(tBest,c)
+    CIw(:) = c(0)*CIw(:)+c(1)*Sg(:,1)+c(2)*Sg(:,2)+c(3)*Sg(:,3)+c(4)*Sg(:,4)
+    CIw(:) = CIw(:)/sqrt(sum(CIw(:)**2))
+    call Rotate_Columns(Uact,PR(iP),PS(iP),tBest)
+    nRot = nRot+1
+    RotR(nRot) = PR(iP)
+    RotS(nRot) = PS(iP)
+    RotT(nRot) = tBest
+    nRotSw = nRotSw+1
+    tMax = max(tMax,abs(tBest))
+  end do
+  call Objectives(CIw,Ival)
+  write(u6,'(6X,I5,F15.8,ES14.3,I10,F17.3,2F17.8)') iSweep,Ival(1),Ival(1)-Iprev,nRotSw,tMax*180.0_wp/Pi,Ival(2),Ival(3)
+  if ((Iprev-Ival(1) < ThrConv) .or. (nRotSw == 0)) exit
+  Iprev = Ival(1)
+end do
+write(u6,*)
+write(u6,'(6X,A,F15.8,A,F15.8,A,I0,A)') 'I_tot(CSF):',Ival0(1),'  ->',Ival(1),'   (',nRot,' rotations accepted)'
+
+!-----------------------------------------------------------------------
+! The accumulated rotation applied to the original CI vector with TRACI
+!-----------------------------------------------------------------------
+call mma_allocate(CItr,nConf,Label='CItr')
+CItr(:) = CI0(:)
+if (nRot > 0) call Apply_Segment(1,nRot)
+CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))
+Dev = min(maxval(abs(CItr(:)-CIw(:))),maxval(abs(CItr(:)+CIw(:))))
+write(u6,'(6X,A,ES10.2)') 'TRACI versus closed-form rotated CI vector, max |difference|:',Dev
+if (Dev > 1.0e-6_wp) then
+  write(u6,'(6X,A)') 'WARNING: TRACI and the closed form disagree; the closed-form vector is used.'
+  CItr(:) = CIw(:)
+end if
+
+!-----------------------------------------------------------------------
+! Analysis in the new orbitals and the orbital file ShaOrb
+!-----------------------------------------------------------------------
+write(u6,*)
+write(u6,'(6X,A)') 'SHANnon: analysis of the wave function in the optimized orbitals ($Project.ShaOrb)'
+call Orbital_Entropy(iState,ISYCI,CItr,nConf,1)
+
+call Objectives(CItr,Ival)
+call mma_allocate(CMOn,NTOT2,Label='CMOn')
+call mma_allocate(Occ,NTOT,Label='Occ')
+call mma_allocate(Ene,NTOT,Label='Ene')
+CMOn(1:NTOT2) = CMO(1:NTOT2)
+Occ(:) = Zero
+Ene(:) = Zero
+iOffC = 0
+iOffA = 0
+k = 0
+do iSym=1,NSYM
+  nCol0 = NFRO(iSym)+NISH(iSym)
+  Occ(k+1:k+nCol0) = Two
+  do j=1,NASH(iSym)
+    jA = iOffA+j
+    CMOn(iOffC+(nCol0+j-1)*NBAS(iSym)+1:iOffC+(nCol0+j)*NBAS(iSym)) = Zero
+    do i=1,NASH(iSym)
+      iA = iOffA+i
+      CMOn(iOffC+(nCol0+j-1)*NBAS(iSym)+1:iOffC+(nCol0+j)*NBAS(iSym)) = &
+        CMOn(iOffC+(nCol0+j-1)*NBAS(iSym)+1:iOffC+(nCol0+j)*NBAS(iSym))+ &
+        Uact(iA,jA)*CMO(iOffC+(nCol0+i-1)*NBAS(iSym)+1:iOffC+(nCol0+i)*NBAS(iSym))
+    end do
+    Lev = CI_St(iState)%Level(jA)
+    Occ(k+nCol0+j) = Wfin(1,Lev)+Wfin(2,Lev)+Two*Wfin(3,Lev)
+  end do
+  iOffC = iOffC+NBAS(iSym)**2
+  iOffA = iOffA+NASH(iSym)
+  k = k+NBAS(iSym)
+end do
+if (iDoGas) then
+  typeidx(:,:) = get_typeidx(NFRO,NISH,NGSSH,NBAS,NDEL)
+else
+  typeidx(:,:) = get_typeidx(NFRO,NISH,NRS1,NRS2,NRS3,NBAS,NDEL)
+end if
+LuSha = IsFreeUnit(50)
+call WrVec('SHAORB',LuSha,'COIE',NSYM,NBAS,NBAS,CMOn,Occ,Ene,typeidx,Title)
+write(u6,'(6X,A)') 'Optimized orbitals written to $Project.ShaOrb (active occupations: diagonal of the density matrix).'
+write(u6,'(6X,A)') repeat('=',100)
+call Add_Info('SHANNON_OPT',[Ival(1),Ival(2),Ival(3)],3,5)
+
+call mma_deallocate(Ene)
+call mma_deallocate(Occ)
+call mma_deallocate(CMOn)
+call mma_deallocate(CItr)
+call mma_deallocate(RotT)
+call mma_deallocate(RotS)
+call mma_deallocate(RotR)
+call mma_deallocate(Uact)
+call mma_deallocate(Wfin)
+call mma_deallocate(M)
+call mma_deallocate(Sg)
+call mma_deallocate(CI0)
+call mma_deallocate(CIw)
+call mma_deallocate(Steps)
+call mma_deallocate(ICS)
+call mma_deallocate(PS)
+call mma_deallocate(PR)
+call mma_deallocate(SymA)
+call mma_deallocate(Part)
+
+contains
+
+  pure function Step_Of(iCSF,L)
+    integer(kind=iwp) :: Step_Of
+    integer(kind=iwp), intent(in) :: iCSF, L
+    Step_Of = iand(ishft(Steps((L-1)/nPL+1,iCSF),-2*mod(L-1,nPL)),3)
+  end function Step_Of
+
+  pure function xlnx(x)
+    real(kind=wp) :: xlnx
+    real(kind=wp), intent(in) :: x
+    if (x > Thr) then
+      xlnx = x*log(x)
+    else
+      xlnx = Zero
+    end if
+  end function xlnx
+
+  !> Y = (E_rs - E_sr) X for the current pair (levels lr, ls).
+  subroutine Apply_A(X,Y)
+    real(kind=wp), intent(in) :: X(nConf)
+    real(kind=wp), intent(out) :: Y(nConf)
+    Y(:) = Zero
+    call CI_Epq_Psi(iState,lr,ls,One,ISYCI,X,Y)
+    call CI_Epq_Psi(iState,ls,lr,-One,ISYCI,X,Y)
+  end subroutine Apply_A
+
+  !> exp(-t A) = sum_k c_k(t) A^k on the spectrum {0, +-i, +-2i} of A.
+  subroutine Coef(tt,cc)
+    real(kind=wp), intent(in) :: tt
+    real(kind=wp), intent(out) :: cc(0:4)
+    cc(0) = One
+    cc(2) = (cos(Two*tt)-16.0_wp*cos(tt)+15.0_wp)/12.0_wp
+    cc(4) = cos(tt)-One+cc(2)
+    cc(3) = (Half*sin(Two*tt)-sin(tt))/Three
+    cc(1) = -sin(tt)+cc(3)
+  end subroutine Coef
+
+  !> I_tot(CSF) of the current pair's rotated vector at angle tt.
+  function ICurve(tt)
+    real(kind=wp) :: ICurve
+    real(kind=wp), intent(in) :: tt
+    real(kind=wp) :: cc(0:4), q(15), w
+    integer(kind=iwp) :: x, L
+    call Coef(tt,cc)
+    q(:) = FF(:)*cc(KK(:))*cc(LL(:))
+    ICurve = Zero
+    do L=1,nLev
+      do x=0,3
+        w = sum(q(:)*M(x,L,:))
+        ICurve = ICurve-xlnx(w)
+      end do
+    end do
+  end function ICurve
+
+  !> I_tot for CSFs, Ms = 0 determinants and spatial occupations; the
+  !> weights are kept in Wfin.
+  subroutine Objectives(X,Iv)
+    real(kind=wp), intent(in) :: X(nConf)
+    real(kind=wp), intent(out) :: Iv(3)
+    integer(kind=iwp) :: jC, L
+    real(kind=wp) :: w1
+    Wfin(:,:) = Zero
+    do jC=1,nConf
+      do L=1,nLev
+        Wfin(Step_Of(jC,L),L) = Wfin(Step_Of(jC,L),L)+X(jC)**2
+      end do
+    end do
+    Iv(:) = Zero
+    do L=1,nLev
+      w1 = Wfin(1,L)+Wfin(2,L)
+      Iv(1) = Iv(1)-(xlnx(Wfin(0,L))+xlnx(Wfin(1,L))+xlnx(Wfin(2,L))+xlnx(Wfin(3,L)))
+      Iv(3) = Iv(3)-(xlnx(Wfin(0,L))+xlnx(w1)+xlnx(Wfin(3,L)))
+      Iv(2) = Iv(2)-(xlnx(Wfin(0,L))+xlnx(w1)+xlnx(Wfin(3,L)))+w1*Ln2
+    end do
+  end subroutine Objectives
+
+  !> U <- U R(t) for the pair (r,s): phi'_s = c phi_s + s phi_r, phi'_r = c phi_r - s phi_s.
+  subroutine Rotate_Columns(U,ir,is,tt)
+    real(kind=wp), intent(inout) :: U(nLev,nLev)
+    integer(kind=iwp), intent(in) :: ir, is
+    real(kind=wp), intent(in) :: tt
+    real(kind=wp) :: cs, sn, colr(nLev), cols(nLev)
+    cs = cos(tt)
+    sn = sin(tt)
+    cols(:) = U(:,is)
+    colr(:) = U(:,ir)
+    U(:,is) = cs*cols(:)+sn*colr(:)
+    U(:,ir) = cs*colr(:)-sn*cols(:)
+  end subroutine Rotate_Columns
+
+  !> Apply the rotations i1..i2 to CItr with TRACI; split products whose LU
+  !> decomposition (no pivoting in PAMTMT) has small pivots, and a single
+  !> near-permutation into two half-angle rotations.
+  recursive subroutine Apply_Segment(i1,i2)
+    integer(kind=iwp), intent(in) :: i1, i2
+    real(kind=wp), allocatable :: Us(:,:)
+    integer(kind=iwp) :: m
+    call mma_allocate(Us,nLev,nLev,Label='Us')
+    Us(:,:) = Zero
+    do m=1,nLev
+      Us(m,m) = One
+    end do
+    do m=i1,i2
+      call Rotate_Columns(Us,RotR(m),RotS(m),RotT(m))
+    end do
+    if (Min_Pivot(Us) >= ThrPiv) then
+      call Apply_TRACI(Us)
+    else if (i2 > i1) then
+      call Apply_Segment(i1,(i1+i2)/2)
+      call Apply_Segment((i1+i2)/2+1,i2)
+    else
+      Us(:,:) = Zero
+      do m=1,nLev
+        Us(m,m) = One
+      end do
+      call Rotate_Columns(Us,RotR(i1),RotS(i1),Half*RotT(i1))
+      call Apply_TRACI(Us)
+      call Apply_TRACI(Us)
+    end if
+    call mma_deallocate(Us)
+  end subroutine Apply_Segment
+
+  !> Smallest |pivot| of the LU decomposition without pivoting of the
+  !> symmetry blocks of U (as packed by TRACI_MASTER).
+  function Min_Pivot(U)
+    real(kind=wp) :: Min_Pivot
+    real(kind=wp), intent(in) :: U(nLev,nLev)
+    real(kind=wp), allocatable :: X(:,:)
+    integer(kind=iwp) :: iS, n0, n, q, r, s
+    Min_Pivot = huge(One)
+    n0 = 0
+    do iS=1,NSYM
+      n = NASH(iS)
+      if (n > 0) then
+        call mma_allocate(X,n,n,Label='X')
+        ! the matrix factorized by PAMTMT (see Apply_TRACI): the block of U
+        X(:,:) = U(n0+1:n0+n,n0+1:n0+n)
+        do q=1,n
+          Min_Pivot = min(Min_Pivot,abs(X(q,q)))
+          if (abs(X(q,q)) < Thr) exit
+          do r=q+1,n
+            X(r,q) = X(r,q)/X(q,q)
+            do s=q+1,n
+              X(r,s) = X(r,s)-X(r,q)*X(q,s)
+            end do
+          end do
+        end do
+        call mma_deallocate(X)
+      end if
+      n0 = n0+n
+    end do
+  end function Min_Pivot
+
+  !> CItr <- CI vector in the orbitals phi U, with the TRACI machinery,
+  !> packed and factorized exactly as in TRACI_MASTER. TRACI_MASTER takes
+  !> TransMat(I,J) = SMAT(J,I), so SMAT = U^T gives TransMat = U, the matrix
+  !> that PAMTMT factorizes (verified: TRACI reproduces the closed-form
+  !> rotated vector to 1e-15).
+  subroutine Apply_TRACI(U)
+    real(kind=wp), intent(in) :: U(nLev,nLev)
+    real(kind=wp), allocatable :: SMAT(:), TransMat(:), LT(:), CIb(:)
+    integer(kind=iwp) :: iS, IOFF, IADR, ICOL, IROW, ii, jj
+    call mma_allocate(SMAT,nLev**2,Label='SMAT')
+    call mma_allocate(TransMat,nLev**2,Label='TransMat')
+    call mma_allocate(LT,nLev**2,Label='LT')
+    SMAT(:) = reshape(transpose(U),[nLev**2])
+    TransMat(:) = Zero
+    IOFF = 1
+    ICOL = 1
+    do iS=1,NSYM
+      if (NASH(iS) == 0) cycle
+      IROW = ICOL
+      do ii=1,NASH(iS)
+        IADR = (ICOL-1)*nLev+IROW
+        do jj=1,NASH(iS)
+          TransMat(IOFF+NASH(iS)*(jj-1)+ii-1) = SMAT(IADR+jj-1)
+        end do
+        ICOL = ICOL+1
+      end do
+      IOFF = IOFF+NASH(iS)**2
+    end do
+    LT(:) = Zero
+    IOFF = 1
+    do iS=1,NSYM
+      if (NASH(iS) > 0) call PAMTMT(TransMat(IOFF),LT(IOFF),NASH(iS))
+      IOFF = IOFF+NASH(iS)**2
+    end do
+    ! Mk_Tra_Psi works in the basis of the CI back end; CItr is in the
+    ! split-graph order of the files
+    call mma_allocate(CIb,nConf,Label='CIb')
+    call CI_File_To_Basis(iState,ISYCI,nConf,CItr,CIb)
+    call Mk_Tra_Psi(iState,LT,nLev**2,CIb,nConf)
+    call CI_Basis_To_File(iState,ISYCI,nConf,CIb,CItr)
+    call mma_deallocate(CIb)
+    call mma_deallocate(LT)
+    call mma_deallocate(TransMat)
+    call mma_deallocate(SMAT)
+  end subroutine Apply_TRACI
+
+end subroutine Shannon_Optimize

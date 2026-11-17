@@ -922,6 +922,13 @@ Output files
   of individual states in an average-state calculation are also produced,
   and are named :file:`RASORB.1`, :file:`RASORB.2`, etc.
 
+:file:`SHAORB`
+  Produced with :kword:`SHANnon` (single root): the orbitals in which the CSF
+  expansion is most compact (minimum of the total quantum information), obtained
+  by energy-invariant rotations of the active orbitals. The energy is that of the
+  RASSCF wave function; the active occupation numbers are the diagonal elements of
+  the density matrix (the orbitals are not natural orbitals).
+
 :file:`FORT55`
   :program:`MRCC`-compatible integral file (:file:`fort.55`). Produced when the
   ``DMPF`` keyword is used.
@@ -2686,12 +2693,33 @@ A list of these keywords is given below:
   functions) and the number of functions needed for 99% and 99.9% of the norm.
   The determinant analysis is skipped beyond :math:`5\cdot 10^7` determinants.
 
+  The gradient of :math:`I_\text{tot}` with respect to the rotations of the active
+  orbitals that leave the energy invariant (same symmetry and the same RAS/GAS
+  space), :math:`\phi' = \phi\, e^{K}`, :math:`\kappa_{rs} = K_{rs} = -K_{sr}`, is
+  printed for the CSF, the :math:`M_S=0` determinant and the spatial entropies:
+  :math:`\partial w/\partial\kappa_{rs} = \langle[\hat E_{rs}-\hat E_{sr},\hat P]\rangle`
+  for each projector :math:`\hat P`.
+
+  For a single root, the active orbitals are then rotated to the most compact CSF
+  expansion: :math:`I_\text{tot}` of the CSFs is minimized by Jacobi sweeps over
+  these rotations, with the orbital order of the graph fixed. For one pair the CI
+  vector in the rotated orbitals is
+  :math:`\Psi(\theta) = \sum_{k=0}^{4} c_k(\theta)\,(\hat E_{rs}-\hat E_{sr})^k\Psi`
+  exactly, for every angle (:math:`\theta=\pi/2` exchanges the two orbitals), so the
+  line search is exact and needs no CI solution. The accumulated rotation is
+  applied to the CI vector with TRACI, checked against the closed form, the wave
+  function is analysed again in the new orbitals, and the orbitals are written to
+  :file:`$Project.ShaOrb`.
+
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SHANNON" APPEAR="Orbital entropies" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: SHANnon <advanced>
               <HELP>
               Compute the single-orbital entropies of the active orbitals, the
               total quantum information and the compactness of each root of the
-              final CI vector, in the CSF and in the determinant representation.
+              final CI vector, in the CSF and in the determinant representation,
+              with the orbital gradient; for a single root, rotate the active
+              orbitals to the most compact CSF expansion and write them to
+              $Project.ShaOrb.
               </HELP>
               </KEYWORD>
 
