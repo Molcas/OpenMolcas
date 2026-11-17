@@ -58,6 +58,8 @@ real(kind=wp), allocatable :: CI0(:), CItr(:), CIw(:), CMOn(:), Ene(:), M(:,:,:)
 character(len=*), parameter :: Title = 'Orbitals minimizing the total quantum information of the CSF expansion (SHANnon)'
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), parameter :: Ln2 = 0.693147180559945309417232121458_wp
+real(kind=wp) :: Tim(2,4), Tq0(2), Tq1(2)
+integer(kind=iwp) :: nTraci
 
 nLev = CI_St(iState)%nLev
 if ((nLev < 2) .or. (nConf < 1)) return
@@ -147,7 +149,7 @@ end do
 call mma_allocate(CIw,nConf,Label='CIw')
 call mma_allocate(CI0,nConf,Label='CI0')
 call mma_allocate(Sg,nConf,4,Label='Sg')
-call mma_allocate(M,[0,3],[1,nLev],[1,15],Label='M')
+call mma_allocate(M,[1,15],[0,3],[1,nLev],Label='M')
 call mma_allocate(Wfin,[0,3],[1,nLev],Label='Wfin')
 call mma_allocate(Uact,nLev,nLev,Label='Uact')
 call mma_allocate(RotR,MxSweep*nPair,Label='RotR')
@@ -160,6 +162,7 @@ do iA=1,nLev
   Uact(iA,iA) = One
 end do
 
+Tim(:,:) = Zero
 call Objectives(CIw,Ival0)
 Iprev = Ival0(1)
 write(u6,'(6X,A,I0,A)') 'Jacobi sweeps over ',nPair,' rotations; exact line search over [0,pi) for each (orbital order fixed)'
@@ -173,21 +176,35 @@ do iSweep=1,MxSweep
   do iP=1,nPair
     lr = CI_St(iState)%Level(PR(iP))
     ls = CI_St(iState)%Level(PS(iP))
+    call CWTime(Tq0(1),Tq0(2))
     call Apply_A(CIw,Sg(:,1))
     do k=2,4
       call Apply_A(Sg(:,k-1),Sg(:,k))
     end do
+    call CWTime(Tq1(1),Tq1(2))
+    Tim(:,1) = Tim(:,1)+Tq1(:)-Tq0(:)
     M(:,:,:) = Zero
     do iC=1,nConf
       v(0) = CIw(iC)
       v(1:4) = Sg(iC,1:4)
       if (all(v == Zero)) cycle
       p(:) = v(KK(:))*v(LL(:))
+      ! unpack the step vector of this CSF once
+      Lev = 0
+      do iw=1,nW
+        jP = Steps(iw,iC)
+        do j=1,min(nPL,nLev-Lev)
+          Lev = Lev+1
+          ICS(Lev) = iand(jP,3)
+          jP = ishft(jP,-2)
+        end do
+      end do
       do Lev=1,nLev
-        j = Step_Of(iC,Lev)
-        M(j,Lev,:) = M(j,Lev,:)+p(:)
+        M(:,ICS(Lev),Lev) = M(:,ICS(Lev),Lev)+p(:)
       end do
     end do
+    call CWTime(Tq0(1),Tq0(2))
+    Tim(:,2) = Tim(:,2)+Tq0(:)-Tq1(:)
     ! exact line search: grid over [0,pi), then golden section
     I0 = ICurve(Zero)
     tBest = Zero
@@ -227,6 +244,8 @@ do iSweep=1,MxSweep
       IBest = a
       tBest = t
     end if
+    call CWTime(Tq1(1),Tq1(2))
+    Tim(:,3) = Tim(:,3)+Tq1(:)-Tq0(:)
     if (I0-IBest <= ThrDec) cycle
     ! accept: the equivalent angle in (-pi/2,pi/2]
     if (tBest > Half*Pi) tBest = tBest-Pi
@@ -254,10 +273,19 @@ write(u6,'(6X,A,F15.8,A,F15.8,A,I0,A)') 'I_tot(CSF):',Ival0(1),'  ->',Ival(1),' 
 !-----------------------------------------------------------------------
 call mma_allocate(CItr,nConf,Label='CItr')
 CItr(:) = CI0(:)
-if (nRot > 0) call Apply_Segment(1,nRot)
+call CWTime(Tq0(1),Tq0(2))
+nTraci = 0
+if (nRot > 0) call Apply_Rotations()
+call CWTime(Tq1(1),Tq1(2))
+Tim(:,4) = Tq1(:)-Tq0(:)
 CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))
 Dev = min(maxval(abs(CItr(:)-CIw(:))),maxval(abs(CItr(:)+CIw(:))))
 write(u6,'(6X,A,ES10.2)') 'TRACI versus closed-form rotated CI vector, max |difference|:',Dev
+write(u6,'(6X,A)') 'Timings (CPU/wall, s):'
+write(u6,'(6X,A,2F10.2)') '  sigma vectors A^k Psi (E_pq)   ',Tim(:,1)
+write(u6,'(6X,A,2F10.2)') '  label-resolved products        ',Tim(:,2)
+write(u6,'(6X,A,2F10.2)') '  line searches                  ',Tim(:,3)
+write(u6,'(6X,A,2F10.2,A,I0,A)') '  TRACI                          ',Tim(:,4),'   (',nTraci,' calls)'
 if (Dev > 1.0e-6_wp) then
   write(u6,'(6X,A)') 'WARNING: TRACI and the closed form disagree; the closed-form vector is used.'
   CItr(:) = CIw(:)
@@ -379,7 +407,7 @@ contains
     ICurve = Zero
     do L=1,nLev
       do x=0,3
-        w = sum(q(:)*M(x,L,:))
+        w = sum(q(:)*M(:,x,L))
         ICurve = ICurve-xlnx(w)
       end do
     end do
@@ -421,37 +449,54 @@ contains
     U(:,ir) = cs*colr(:)-sn*cols(:)
   end subroutine Rotate_Columns
 
-  !> Apply the rotations i1..i2 to CItr with TRACI; split products whose LU
-  !> decomposition (no pivoting in PAMTMT) has small pivots, and a single
-  !> near-permutation into two half-angle rotations.
-  recursive subroutine Apply_Segment(i1,i2)
-    integer(kind=iwp), intent(in) :: i1, i2
-    real(kind=wp), allocatable :: Us(:,:)
-    integer(kind=iwp) :: m
+  !> Apply the accepted rotations to CItr with TRACI, as few calls as
+  !> possible: the product is extended greedily while the smallest pivot of
+  !> its LU decomposition (no pivoting in PAMTMT) stays above ThrPiv; a
+  !> rotation that cannot start a product by itself (near permutation) is
+  !> split into two half-angle rotations.
+  subroutine Apply_Rotations()
+    real(kind=wp), allocatable :: Us(:,:), Ut(:,:)
+    integer(kind=iwp) :: m, nIn
     call mma_allocate(Us,nLev,nLev,Label='Us')
-    Us(:,:) = Zero
-    do m=1,nLev
-      Us(m,m) = One
-    end do
-    do m=i1,i2
+    call mma_allocate(Ut,nLev,nLev,Label='Ut')
+    call Unit_Matrix(Us)
+    nIn = 0
+    do m=1,nRot
+      Ut(:,:) = Us(:,:)
+      call Rotate_Columns(Ut,RotR(m),RotS(m),RotT(m))
+      if (Min_Pivot(Ut) >= ThrPiv) then
+        Us(:,:) = Ut(:,:)
+        nIn = nIn+1
+        cycle
+      end if
+      if (nIn > 0) then
+        call Apply_TRACI(Us)
+        call Unit_Matrix(Us)
+        nIn = 0
+      end if
       call Rotate_Columns(Us,RotR(m),RotS(m),RotT(m))
+      if (Min_Pivot(Us) >= ThrPiv) then
+        nIn = 1
+      else
+        call Unit_Matrix(Us)
+        call Rotate_Columns(Us,RotR(m),RotS(m),Half*RotT(m))
+        call Apply_TRACI(Us)
+        nIn = 1
+      end if
     end do
-    if (Min_Pivot(Us) >= ThrPiv) then
-      call Apply_TRACI(Us)
-    else if (i2 > i1) then
-      call Apply_Segment(i1,(i1+i2)/2)
-      call Apply_Segment((i1+i2)/2+1,i2)
-    else
-      Us(:,:) = Zero
-      do m=1,nLev
-        Us(m,m) = One
-      end do
-      call Rotate_Columns(Us,RotR(i1),RotS(i1),Half*RotT(i1))
-      call Apply_TRACI(Us)
-      call Apply_TRACI(Us)
-    end if
+    if (nIn > 0) call Apply_TRACI(Us)
+    call mma_deallocate(Ut)
     call mma_deallocate(Us)
-  end subroutine Apply_Segment
+  end subroutine Apply_Rotations
+
+  subroutine Unit_Matrix(U)
+    real(kind=wp), intent(out) :: U(nLev,nLev)
+    integer(kind=iwp) :: m
+    U(:,:) = Zero
+    do m=1,nLev
+      U(m,m) = One
+    end do
+  end subroutine Unit_Matrix
 
   !> Smallest |pivot| of the LU decomposition without pivoting of the
   !> symmetry blocks of U (as packed by TRACI_MASTER).
@@ -493,6 +538,7 @@ contains
     real(kind=wp), intent(in) :: U(nLev,nLev)
     real(kind=wp), allocatable :: SMAT(:), TransMat(:), LT(:), CIb(:)
     integer(kind=iwp) :: iS, IOFF, IADR, ICOL, IROW, ii, jj
+    nTraci = nTraci+1
     call mma_allocate(SMAT,nLev**2,Label='SMAT')
     call mma_allocate(TransMat,nLev**2,Label='TransMat')
     call mma_allocate(LT,nLev**2,Label='LT')

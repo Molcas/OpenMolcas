@@ -58,6 +58,7 @@ real(kind=wp) :: d, d2, ErrNorm, Hc, Hd(2), Hs, Occ, rNorm, s, sCSF, sDet(2), sS
 logical(kind=iwp) :: DoDet(2), IsAlpha, Last
 character(len=12) :: MsLab(2)
 character(len=28) :: RowLab
+real(kind=wp) :: TA(2), TB(2), TC(2), TD(2)
 integer(kind=iwp), allocatable :: Comb(:), ICS(:), Key(:,:), Perm(:), StepG(:,:), Steps(:,:)
 real(kind=wp), allocatable :: cG(:), OmDet(:,:,:), Omega(:,:), WCSF(:), WDet1(:), WDet2(:), WSpat(:)
 
@@ -75,6 +76,7 @@ call mma_allocate(WCSF,nConf,Label='WCSF')
 
 rNorm = sum(CI(:)**2)
 if (rNorm <= Zero) rNorm = One
+call CWTime(TA(1),TA(2))
 
 !-----------------------------------------------------------------------
 ! CSF representation: one pass over the CSFs; pack the step vectors and
@@ -143,6 +145,7 @@ call mma_allocate(WSpat,nConf,Label='WSpat')
 call mma_allocate(OmDet,[0,3],[1,nLev],[1,2],Label='OmDet')
 call mma_allocate(Comb,nLev,Label='Comb')
 
+call CWTime(TB(1),TB(2))
 !-----------------------------------------------------------------------
 ! Determinant representation, configuration by configuration.
 !-----------------------------------------------------------------------
@@ -222,6 +225,7 @@ do while (i <= nConf)
   i = j+1
 end do
 
+call CWTime(TC(1),TC(2))
 !-----------------------------------------------------------------------
 ! Print-out
 !-----------------------------------------------------------------------
@@ -305,6 +309,9 @@ if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1),Hd(1)],2,6)
 call Add_Info('SHANNON_SPAT',[TotSpat,Hs],2,6)
 
 call Rotation_Gradient()
+call CWTime(TD(1),TD(2))
+write(u6,'(6X,A,3(2F9.2,3X))') 'Timings (CPU/wall, s): CSF pass + grouping, determinants, gradient:',TB(:)-TA(:),TC(:)-TB(:), &
+                               TD(:)-TC(:)
 
 call mma_deallocate(Comb)
 call mma_deallocate(OmDet)
