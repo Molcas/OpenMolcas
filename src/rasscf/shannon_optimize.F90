@@ -33,7 +33,39 @@
 !> with small LU pivots (PAMTMT does not pivot) are split. The TRACI vector
 !> is compared with the closed-form one, the wave function is analysed in the
 !> new orbitals, and the orbitals are written to $Project.ShaOrb.
+!>
+!> Shannon_Core does the work; iMode = 0 (post convergence, Shannon_Optimize):
+!> start from the given orbitals, analyse and write ShaOrb; iMode = 1 (start
+!> of the CASSCF, Shannon_Start): Pipek-Mezey localization of the active
+!> orbitals within each energy-invariant block first (exact pair maximization
+!> of sum_A Q_A^2, Mulliken charges on the symmetry-unique centres), then the
+!> Shannon sweeps; nothing is written. Both return the rotated CI vector (file
+!> order), the new CMO and the active rotation U (phi' = phi U).
 subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
+
+use CI_Info, only: CI_St
+use Shannon_Monitor, only: Shannon_Print
+use general_data, only: NTOT2
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: wp, iwp
+
+implicit none
+integer(kind=iwp), intent(in) :: iState, ISYCI, nConf
+real(kind=wp), intent(in) :: CI(nConf), CMO(*)
+real(kind=wp), allocatable :: CINew(:), CMONew(:), UNew(:)
+
+call Shannon_Print()
+call mma_allocate(CINew,nConf,Label='CINew')
+call mma_allocate(CMONew,NTOT2,Label='CMONew')
+call mma_allocate(UNew,max(1,CI_St(iState)%nLev**2),Label='UNew')
+call Shannon_Core(iState,ISYCI,CI,nConf,CMO,0,CINew,CMONew,UNew)
+call mma_deallocate(UNew)
+call mma_deallocate(CMONew)
+call mma_deallocate(CINew)
+
+end subroutine Shannon_Optimize
+
+subroutine Shannon_Core(iState,ISYCI,CI,nConf,CMO,iMode,CINew,CMONew,UNew)
 
 use CI_Info, only: CI_St
 use CI_States, only: CI_Epq_Psi, CI_Walk_Next
@@ -45,8 +77,10 @@ use Constants, only: Zero, One, Two, Three, Half, Pi
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: iState, ISYCI, nConf
+integer(kind=iwp), intent(in) :: iState, ISYCI, nConf, iMode
 real(kind=wp), intent(in) :: CI(nConf), CMO(*)
+real(kind=wp), intent(out) :: CINew(nConf), CMONew(*), UNew(*)
+integer(kind=iwp), parameter :: MxPM = 100
 integer(kind=iwp), parameter :: nPL = 31, MxSweep = 50, nGrid = 72, nGold = 60
 real(kind=wp), parameter :: Thr = 1.0e-14_wp, ThrDec = 1.0e-10_wp, ThrConv = 1.0e-8_wp, ThrPiv = 0.25_wp
 integer(kind=iwp) :: i, iA, iC, iOffA, iOffC, iP, iSweep, iSym, it(4), iw, j, jA, jP, k, kAct(8), kl, l, Lev, lr, ls, LuSha, &
@@ -60,8 +94,19 @@ integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), parameter :: Ln2 = 0.693147180559945309417232121458_wp
 real(kind=wp) :: Tim(2,4), Tq0(2), Tq1(2)
 integer(kind=iwp) :: nTraci
+! Pipek-Mezey start (PM_Start, Charges, PairF)
+integer(kind=iwp) :: nAtU, jr, js
+integer(kind=iwp), allocatable :: AtOf(:), BOff(:)
+real(kind=wp), allocatable :: Ca(:,:), SCa(:,:), Qd(:,:), Qrs(:)
 
 nLev = CI_St(iState)%nLev
+! defaults: nothing rotated
+CINew(:) = CI(:)
+CMONew(1:NTOT2) = CMO(1:NTOT2)
+UNew(1:max(1,nLev**2)) = Zero
+do iA=1,nLev
+  UNew(iA+(iA-1)*nLev) = One
+end do
 if ((nLev < 2) .or. (nConf < 1)) return
 nW = (nLev+nPL-1)/nPL
 
@@ -101,7 +146,12 @@ do iA=2,nLev
 end do
 write(u6,*)
 write(u6,'(6X,A)') repeat('=',100)
-write(u6,'(6X,A)') 'SHANnon: rotation of the active orbitals to the most compact CSF expansion (minimum of I_tot(CSF))'
+if (iMode == 1) then
+  write(u6,'(6X,A)') 'SHANnon: starting orbitals for the CASSCF (first macro-iteration): Pipek-Mezey localized active'
+  write(u6,'(6X,A)') '         orbitals, then rotated to the most compact CSF expansion (minimum of I_tot(CSF))'
+else
+  write(u6,'(6X,A)') 'SHANnon: rotation of the active orbitals to the most compact CSF expansion (minimum of I_tot(CSF))'
+end if
 write(u6,'(6X,A)') repeat('=',100)
 if (nPair == 0) then
   write(u6,'(6X,A)') 'No energy-invariant rotations of the active orbitals; nothing to optimize.'
@@ -152,9 +202,9 @@ call mma_allocate(Sg,nConf,4,Label='Sg')
 call mma_allocate(M,[1,15],[0,3],[1,nLev],Label='M')
 call mma_allocate(Wfin,[0,3],[1,nLev],Label='Wfin')
 call mma_allocate(Uact,nLev,nLev,Label='Uact')
-call mma_allocate(RotR,MxSweep*nPair,Label='RotR')
-call mma_allocate(RotS,MxSweep*nPair,Label='RotS')
-call mma_allocate(RotT,MxSweep*nPair,Label='RotT')
+call mma_allocate(RotR,(MxSweep+MxPM)*nPair,Label='RotR')
+call mma_allocate(RotS,(MxSweep+MxPM)*nPair,Label='RotS')
+call mma_allocate(RotT,(MxSweep+MxPM)*nPair,Label='RotT')
 CIw(:) = CI(:)/sqrt(sum(CI(:)**2))
 CI0(:) = CIw(:)
 Uact(:,:) = Zero
@@ -163,13 +213,14 @@ do iA=1,nLev
 end do
 
 Tim(:,:) = Zero
+nRot = 0
+if (iMode == 1) call PM_Start()
 call Objectives(CIw,Ival0)
 Iprev = Ival0(1)
 write(u6,'(6X,A,I0,A)') 'Jacobi sweeps over ',nPair,' rotations; exact line search over [0,pi) for each (orbital order fixed)'
 write(u6,*)
 write(u6,'(6X,A)') 'Sweep     I_tot(CSF)        change   rotations  max |angle|/deg   I_tot(det,Ms=0)  I_tot(spat)'
 write(u6,'(6X,I5,F15.8,14X,10X,17X,2F17.8)') 0,Ival0(1),Ival0(2),Ival0(3)
-nRot = 0
 do iSweep=1,MxSweep
   nRotSw = 0
   tMax = Zero
@@ -294,9 +345,11 @@ end if
 !-----------------------------------------------------------------------
 ! Analysis in the new orbitals and the orbital file ShaOrb
 !-----------------------------------------------------------------------
-write(u6,*)
-write(u6,'(6X,A)') 'SHANnon: analysis of the wave function in the optimized orbitals ($Project.ShaOrb)'
-call Orbital_Entropy(iState,ISYCI,CItr,nConf,1)
+if (iMode == 0) then
+  write(u6,*)
+  write(u6,'(6X,A)') 'SHANnon: analysis of the wave function in the optimized orbitals ($Project.ShaOrb)'
+  call Orbital_Entropy(iState,ISYCI,CItr,nConf,1)
+end if
 
 call Objectives(CItr,Ival)
 call mma_allocate(CMOn,NTOT2,Label='CMOn')
@@ -332,11 +385,22 @@ if (iDoGas) then
 else
   typeidx(:,:) = get_typeidx(NFRO,NISH,NRS1,NRS2,NRS3,NBAS,NDEL)
 end if
-LuSha = IsFreeUnit(50)
-call WrVec('SHAORB',LuSha,'COIE',NSYM,NBAS,NBAS,CMOn,Occ,Ene,typeidx,Title)
-write(u6,'(6X,A)') 'Optimized orbitals written to $Project.ShaOrb (active occupations: diagonal of the density matrix).'
-write(u6,'(6X,A)') repeat('=',100)
-call Add_Info('SHANNON_OPT',[Ival(1),Ival(2),Ival(3)],3,5)
+if (iMode == 0) then
+  LuSha = IsFreeUnit(50)
+  call WrVec('SHAORB',LuSha,'COIE',NSYM,NBAS,NBAS,CMOn,Occ,Ene,typeidx,Title)
+  write(u6,'(6X,A)') 'Optimized orbitals written to $Project.ShaOrb (active occupations: diagonal of the density matrix).'
+  write(u6,'(6X,A)') repeat('=',100)
+  call Add_Info('SHANNON_OPT',[Ival(1),Ival(2),Ival(3)],3,5)
+else
+  write(u6,*)
+  write(u6,'(6X,A,F15.8,A)') 'The CASSCF continues in these orbitals; the CI vector (I_tot(CSF) =',Ival(1), &
+                             ') is the start vector of the next CI.'
+  write(u6,'(6X,A)') repeat('=',100)
+  call Add_Info('SHANNON_START',[Ival(1),Ival(2),Ival(3)],3,5)
+end if
+CINew(:) = CItr(:)
+CMONew(1:NTOT2) = CMOn(1:NTOT2)
+UNew(1:nLev**2) = reshape(Uact,[nLev**2])
 
 call mma_deallocate(Ene)
 call mma_deallocate(Occ)
@@ -412,6 +476,190 @@ contains
       end do
     end do
   end function ICurve
+
+  !> Pipek-Mezey localization of the active orbitals within the energy-
+  !> invariant blocks (the pairs PR/PS): maximize sum_p sum_A Q_A(p)^2 with
+  !> Mulliken charges on the symmetry-unique centres. For one pair the
+  !> functional is P(t) = p0 + p1 cos 4t + p2 sin 4t, fixed by t = 0, pi/8,
+  !> pi/4 and maximized exactly. Each accepted rotation is recorded with the
+  !> Shannon rotations and applied to CIw in closed form.
+  subroutine PM_Start()
+    use OneDat, only: sNoOri
+    use Molcas, only: LenIn
+    integer(kind=iwp) :: iAt, irc, iOpt, iComp, iSyLbl, nBT, mB, iB, iSy, jj, kB, nAcc, iSwp, mm, nn, iOffS, iOffB
+    real(kind=wp) :: P0, P8, P4, q0, q1, q2, t4, gain, gainSw, cs, sn, Func
+    integer(kind=iwp), allocatable :: SOff(:)
+    real(kind=wp), allocatable :: Sao(:), tmp(:)
+    character(len=LenIn+8), allocatable :: BNam(:)
+    character(len=LenIn), allocatable :: ALab(:)
+    character(len=8) :: Label
+
+    nBT = sum(NBAS(1:NSYM))
+    mB = maxval(NBAS(1:NSYM))
+    ! symmetry-unique centre of each basis function
+    call mma_allocate(BNam,nBT,Label='BNam')
+    call mma_allocate(ALab,nBT,Label='ALab')
+    call mma_allocate(AtOf,nBT,Label='AtOf')
+    call Get_cArray('Unique Basis Names',BNam,(LenIn+8)*nBT)
+    nAtU = 0
+    do iB=1,nBT
+      AtOf(iB) = 0
+      do iAt=1,nAtU
+        if (BNam(iB)(1:LenIn) == ALab(iAt)) then
+          AtOf(iB) = iAt
+          exit
+        end if
+      end do
+      if (AtOf(iB) == 0) then
+        nAtU = nAtU+1
+        ALab(nAtU) = BNam(iB)(1:LenIn)
+        AtOf(iB) = nAtU
+      end if
+    end do
+    ! AO (SO) overlap, triangular symmetry blocks
+    call mma_allocate(BOff,NSYM,Label='BOff')
+    call mma_allocate(SOff,NSYM,Label='SOff')
+    iOffB = 0
+    iOffS = 0
+    do iSy=1,NSYM
+      BOff(iSy) = iOffB
+      SOff(iSy) = iOffS
+      iOffB = iOffB+NBAS(iSy)
+      iOffS = iOffS+NBAS(iSy)*(NBAS(iSy)+1)/2
+    end do
+    call mma_allocate(Sao,iOffS+4,Label='Sao')
+    irc = -1
+    iOpt = ibset(0,sNoOri)
+    iComp = 1
+    iSyLbl = 1
+    Label = 'Mltpl  0'
+    call RdOne(irc,iOpt,Label,iComp,Sao,iSyLbl)
+    if (irc /= 0) then
+      write(u6,'(6X,A)') 'SHANnon: overlap matrix not available; no Pipek-Mezey localization.'
+      call mma_deallocate(Sao)
+      call mma_deallocate(SOff)
+      call mma_deallocate(BOff)
+      call mma_deallocate(AtOf)
+      call mma_deallocate(ALab)
+      call mma_deallocate(BNam)
+      return
+    end if
+    ! current active orbitals and S times them
+    call mma_allocate(Ca,mB,nLev,Label='Ca')
+    call mma_allocate(SCa,mB,nLev,Label='SCa')
+    call mma_allocate(tmp,mB,Label='tmp')
+    Ca(:,:) = Zero
+    SCa(:,:) = Zero
+    iOffC = 0
+    iOffA = 0
+    do iSy=1,NSYM
+      nCol0 = NFRO(iSy)+NISH(iSy)
+      do jj=1,NASH(iSy)
+        iA = iOffA+jj
+        Ca(1:NBAS(iSy),iA) = CMO(iOffC+(nCol0+jj-1)*NBAS(iSy)+1:iOffC+(nCol0+jj)*NBAS(iSy))
+        do mm=1,NBAS(iSy)
+          do nn=1,NBAS(iSy)
+            kB = SOff(iSy)+max(mm,nn)*(max(mm,nn)-1)/2+min(mm,nn)
+            SCa(mm,iA) = SCa(mm,iA)+Sao(kB)*Ca(nn,iA)
+          end do
+        end do
+      end do
+      iOffC = iOffC+NBAS(iSy)**2
+      iOffA = iOffA+NASH(iSy)
+    end do
+    call mma_allocate(Qd,nAtU,nLev,Label='Qd')
+    call mma_allocate(Qrs,nAtU,Label='Qrs')
+    do iA=1,nLev
+      call Charges(iA,iA,Qd(:,iA))
+    end do
+    Func = sum(Qd(:,:)**2)
+    write(u6,'(6X,A,I0,A,F14.8)') 'Pipek-Mezey localization (',nAtU,' unique centres): start sum Q^2 =',Func
+    nAcc = 0
+    do iSwp=1,MxPM
+      gainSw = Zero
+      do iP=1,nPair
+        jr = PR(iP)
+        js = PS(iP)
+        call Charges(jr,js,Qrs)
+        P0 = PairF(Zero)
+        P8 = PairF(0.125_wp*Pi)
+        P4 = PairF(0.25_wp*Pi)
+        q0 = Half*(P0+P4)
+        q1 = Half*(P0-P4)
+        q2 = P8-q0
+        gain = sqrt(q1**2+q2**2)-q1
+        if (gain <= 1.0e-12_wp) cycle
+        t4 = atan2(q2,q1)
+        t = 0.25_wp*t4
+        ! rotate the AO columns, the charges and U
+        cs = cos(t)
+        sn = sin(t)
+        tmp(:) = Ca(:,js)
+        Ca(:,js) = cs*tmp(:)+sn*Ca(:,jr)
+        Ca(:,jr) = cs*Ca(:,jr)-sn*tmp(:)
+        tmp(:) = SCa(:,js)
+        SCa(:,js) = cs*tmp(:)+sn*SCa(:,jr)
+        SCa(:,jr) = cs*SCa(:,jr)-sn*tmp(:)
+        call Charges(jr,jr,Qd(:,jr))
+        call Charges(js,js,Qd(:,js))
+        call Rotate_Columns(Uact,jr,js,t)
+        ! the CI vector in closed form
+        lr = CI_St(iState)%Level(jr)
+        ls = CI_St(iState)%Level(js)
+        call Apply_A(CIw,Sg(:,1))
+        do k=2,4
+          call Apply_A(Sg(:,k-1),Sg(:,k))
+        end do
+        call Coef(t,c)
+        CIw(:) = c(0)*CIw(:)+c(1)*Sg(:,1)+c(2)*Sg(:,2)+c(3)*Sg(:,3)+c(4)*Sg(:,4)
+        CIw(:) = CIw(:)/sqrt(sum(CIw(:)**2))
+        nRot = nRot+1
+        RotR(nRot) = jr
+        RotS(nRot) = js
+        RotT(nRot) = t
+        nAcc = nAcc+1
+        gainSw = gainSw+gain
+      end do
+      if (gainSw < 1.0e-10_wp) exit
+    end do
+    Func = sum(Qd(:,:)**2)
+    write(u6,'(6X,A,F14.8,A,I0,A,I0,A)') 'Pipek-Mezey localization: final sum Q^2 =',Func,' (',nAcc,' rotations, ', &
+                                         min(iSwp,MxPM),' sweeps)'
+    call mma_deallocate(Qrs)
+    call mma_deallocate(Qd)
+    call mma_deallocate(tmp)
+    call mma_deallocate(SCa)
+    call mma_deallocate(Ca)
+    call mma_deallocate(Sao)
+    call mma_deallocate(SOff)
+    call mma_deallocate(BOff)
+    call mma_deallocate(AtOf)
+    call mma_deallocate(ALab)
+    call mma_deallocate(BNam)
+
+  end subroutine PM_Start
+
+  !> Q(A) = 1/2 sum_{mu in A} (C_mu,x (SC)_mu,y + C_mu,y (SC)_mu,x)
+  subroutine Charges(ix,iy,Q)
+    integer(kind=iwp), intent(in) :: ix, iy
+    real(kind=wp), intent(out) :: Q(nAtU)
+    integer(kind=iwp) :: mu, jSy
+    jSy = SymA(ix)
+    Q(:) = Zero
+    do mu=1,NBAS(jSy)
+      Q(AtOf(BOff(jSy)+mu)) = Q(AtOf(BOff(jSy)+mu))+Half*(Ca(mu,ix)*SCa(mu,iy)+Ca(mu,iy)*SCa(mu,ix))
+    end do
+  end subroutine Charges
+
+  !> sum_A Q_A(phi'_r)^2 + Q_A(phi'_s)^2 for the pair (jr,js) at angle tt
+  function PairF(tt)
+    real(kind=wp) :: PairF
+    real(kind=wp), intent(in) :: tt
+    real(kind=wp) :: cc, ss
+    cc = cos(tt)
+    ss = sin(tt)
+    PairF = sum((cc**2*Qd(:,js)+Two*cc*ss*Qrs(:)+ss**2*Qd(:,jr))**2+(cc**2*Qd(:,jr)-Two*cc*ss*Qrs(:)+ss**2*Qd(:,js))**2)
+  end function PairF
 
   !> I_tot for CSFs, Ms = 0 determinants and spatial occupations; the
   !> weights are kept in Wfin.
@@ -576,4 +824,4 @@ contains
     call mma_deallocate(SMAT)
   end subroutine Apply_TRACI
 
-end subroutine Shannon_Optimize
+end subroutine Shannon_Core

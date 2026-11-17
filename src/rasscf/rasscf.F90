@@ -1151,6 +1151,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         iOff = iOff+iBas*iBas
       end do
     end if
+    if (Key('SHAN') .and. (IFINAL == 0) .and. (ICIONLY == 0) .and. (.not. (DoDMRG .or. DoNECI))) &
+      call Shannon_Start(CMO,OCCN,DMAT,NCONF,ITER)
     call Get_D1A_RASSCF(CMO,DMAT,D1A)
     CASDFT_Funct = Zero
     if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Get_dScalar('CASDFT energy',CASDFT_Funct)

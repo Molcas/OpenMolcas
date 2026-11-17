@@ -1,0 +1,121 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+
+!> SHANnon, first macro-iteration of the CASSCF: after the super-CI step the
+!> active orbitals are replaced by Shannon orbitals started from Pipek-Mezey
+!> localized orbitals (Shannon_Core, iMode = 1). The CI vector on JOBIPH (the
+!> start vector of the next CI) is transformed with TRACI, the orbitals on
+!> JOBIPH and the active density matrix DMAT (triangular, MO basis) follow
+!> the same rotation, so the AO density D1A computed from them afterwards is
+!> unchanged. The energy is invariant: only rotations within the same
+!> symmetry and RAS/GAS space are used. Single root only. In the later
+!> macro-iterations only the compactness of the CI vector is recorded
+!> (Shannon_Monitor), printed with the final analysis.
+subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
+
+use CI_Info, only: CI_St
+use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
+use Shannon_Monitor, only: Shannon_Record
+use rasscf_global, only: IADR15, lRoots
+use rasscf_files, only: JOBIPH
+use general_data, only: NTOT, NTOT2, STSYM
+#ifdef _HDF5_
+use mh5, only: mh5_put_dset
+use RASWfn, only: wfn_mocoef
+#endif
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
+
+implicit none
+real(kind=wp), intent(inout) :: CMO(*), DMAT(*)
+real(kind=wp), intent(in) :: OCC(*)
+integer(kind=iwp), intent(in) :: nConf, Iter
+integer(kind=iwp), parameter :: iState = 1
+integer(kind=iwp) :: a, b, i, iDisk, j, nLev
+real(kind=wp) :: x
+real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), Dsq(:,:), DU(:,:), U(:,:)
+
+if (lRoots /= 1) then
+  if (Iter == 1) write(u6,'(6X,A)') 'SHANnon: the starting orbitals are optimized for a single root only; skipped.'
+  return
+end if
+nLev = CI_St(iState)%nLev
+if (nLev < 2) return
+
+call mma_allocate(CIb,nConf,Label='CIb')
+call mma_allocate(CIf,nConf,Label='CIf')
+call mma_allocate(CIn,nConf,Label='CIn')
+call mma_allocate(CMOn,NTOT2,Label='CMOn')
+call mma_allocate(U,nLev,nLev,Label='U')
+
+! the CI vector of this iteration (basis of the CI back end) -> file order
+iDisk = IADR15(4)
+call DDafile(JOBIPH,2,CIb,nConf,iDisk)
+call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
+
+! later macro-iterations: record the compactness only
+if (Iter > 1) then
+  call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'')
+  call mma_deallocate(U)
+  call mma_deallocate(CMOn)
+  call mma_deallocate(CIn)
+  call mma_deallocate(CIf)
+  call mma_deallocate(CIb)
+  return
+end if
+call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'input orbitals')
+
+call Shannon_Core(iState,STSYM,CIf,nConf,CMO,1,CIn,CMOn,U)
+
+! back to JOBIPH: the start vector of the next CI and the new orbitals
+call Shannon_Record(iState,STSYM,CIn,nConf,Iter,'PM + Shannon (start of the next CI)')
+call CI_File_To_Basis(iState,STSYM,nConf,CIn,CIb)
+iDisk = IADR15(4)
+call DDafile(JOBIPH,1,CIb,nConf,iDisk)
+CMO(1:NTOT2) = CMOn(1:NTOT2)
+iDisk = IADR15(2)
+call DDafile(JOBIPH,1,CMO,NTOT2,iDisk)
+call DDafile(JOBIPH,1,OCC,NTOT,iDisk)
+#ifdef _HDF5_
+call mh5_put_dset(wfn_mocoef,CMO)
+#endif
+
+! DMAT <- U^T DMAT U (active orbitals in symmetry order, as U)
+call mma_allocate(Dsq,nLev,nLev,Label='Dsq')
+call mma_allocate(DU,nLev,nLev,Label='DU')
+do i=1,nLev
+  do j=1,i
+    Dsq(i,j) = DMAT(i*(i-1)/2+j)
+    Dsq(j,i) = Dsq(i,j)
+  end do
+end do
+call DGEMM_('N','N',nLev,nLev,nLev,One,Dsq,nLev,U,nLev,Zero,DU,nLev)
+call DGEMM_('T','N',nLev,nLev,nLev,One,U,nLev,DU,nLev,Zero,Dsq,nLev)
+do a=1,nLev
+  do b=1,a
+    x = Dsq(a,b)
+    if (abs(x) < 1.0e-14_wp) x = Zero
+    DMAT(a*(a-1)/2+b) = x
+  end do
+end do
+call mma_deallocate(DU)
+call mma_deallocate(Dsq)
+
+call mma_deallocate(U)
+call mma_deallocate(CMOn)
+call mma_deallocate(CIn)
+call mma_deallocate(CIf)
+call mma_deallocate(CIb)
+
+end subroutine Shannon_Start

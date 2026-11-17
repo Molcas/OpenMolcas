@@ -2711,6 +2711,17 @@ A list of these keywords is given below:
   function is analysed again in the new orbitals, and the orbitals are written to
   :file:`$Project.ShaOrb`.
 
+  In a CASSCF/RASSCF optimization (not with :kword:`CIONly`, single root) the
+  keyword also sets the starting orbitals: after the orbital step of the first
+  macro-iteration the active orbitals are Pipek--Mezey localized within each of
+  these blocks (Mulliken charges on the symmetry-unique centres, exact pair
+  maximization) and then rotated to the minimum of :math:`I_\text{tot}` as above.
+  The CI start vector of the next iteration is transformed with TRACI; the
+  energy and the convergence of the optimization are unchanged. The
+  compactness of the CI vector (:math:`I_\text{tot}`, :math:`H` and the number of
+  CSFs for 99% of the norm) in each macro-iteration is printed with the final
+  analysis.
+
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SHANNON" APPEAR="Orbital entropies" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: SHANnon <advanced>
               <HELP>
@@ -2719,7 +2730,9 @@ A list of these keywords is given below:
               final CI vector, in the CSF and in the determinant representation,
               with the orbital gradient; for a single root, rotate the active
               orbitals to the most compact CSF expansion and write them to
-              $Project.ShaOrb.
+              $Project.ShaOrb. In a CASSCF optimization the starting orbitals of
+              the second macro-iteration are Pipek-Mezey localized active
+              orbitals rotated in the same way.
               </HELP>
               </KEYWORD>
 

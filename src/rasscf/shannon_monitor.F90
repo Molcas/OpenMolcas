@@ -1,0 +1,132 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+
+!> SHANnon: record of the compactness of the CI vector along the CASSCF
+!> macro-iterations (I_tot(CSF), H = -sum C^2 ln C^2, N99), printed at the end.
+module Shannon_Monitor
+
+use CI_Info, only: CI_St
+use CI_States, only: CI_Walk_Next
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
+use Definitions, only: wp, iwp, u6
+
+implicit none
+private
+
+integer(kind=iwp), parameter :: MxMon = 1000
+integer(kind=iwp) :: nMon = 0, MonIter(MxMon), MonN99(MxMon)
+real(kind=wp) :: MonVal(2,MxMon)
+character(len=40) :: MonTag(MxMon)
+
+public :: nMon, Shannon_Print, Shannon_Record
+
+contains
+
+!> Record the CI vector CI (file order) of macro-iteration Iter.
+subroutine Shannon_Record(iState,ISYCI,CI,nConf,Iter,Tag)
+  integer(kind=iwp), intent(in) :: iState, ISYCI, nConf, Iter
+  real(kind=wp), intent(in) :: CI(nConf)
+  character(len=*), intent(in) :: Tag
+  integer(kind=iwp) :: iC, it(4), Lev, nLev, n99
+  real(kind=wp) :: rNorm, H, w, cum
+  integer(kind=iwp), allocatable :: ICS(:)
+  real(kind=wp), allocatable :: Wt(:,:), W2(:)
+  if (nMon >= MxMon) return
+  nLev = CI_St(iState)%nLev
+  call mma_allocate(ICS,max(1,nLev),Label='ICS')
+  call mma_allocate(Wt,[0,3],[1,max(1,nLev)],Label='Wt')
+  call mma_allocate(W2,nConf,Label='W2')
+  rNorm = sum(CI(:)**2)
+  Wt(:,:) = Zero
+  H = Zero
+  it(:) = 1
+  do iC=1,nConf
+    call CI_Walk_Next(iState,ISYCI,it,ICS)
+    w = CI(iC)**2/rNorm
+    W2(iC) = w
+    if (w > 1.0e-14_wp) H = H-w*log(w)
+    do Lev=1,nLev
+      Wt(ICS(Lev),Lev) = Wt(ICS(Lev),Lev)+w
+    end do
+  end do
+  nMon = nMon+1
+  MonIter(nMon) = Iter
+  MonTag(nMon) = Tag
+  MonVal(1,nMon) = -sum(merge(Wt*log(max(Wt,1.0e-300_wp)),Zero,Wt > 1.0e-14_wp))
+  MonVal(2,nMon) = H
+  call Heap_Sort_Desc(nConf,W2)
+  cum = Zero
+  n99 = nConf
+  do iC=1,nConf
+    cum = cum+W2(iC)
+    if (cum >= 0.99_wp) then
+      n99 = iC
+      exit
+    end if
+  end do
+  MonN99(nMon) = n99
+  call mma_deallocate(W2)
+  call mma_deallocate(Wt)
+  call mma_deallocate(ICS)
+end subroutine Shannon_Record
+
+subroutine Shannon_Print()
+  integer(kind=iwp) :: i
+  if (nMon == 0) return
+  write(u6,*)
+  write(u6,'(6X,A)') 'SHANnon: compactness of the CI vector along the CASSCF macro-iterations'
+  write(u6,'(6X,A)') '(each in the orbitals of its own iteration; N99 = number of CSFs for 99 % of the weight)'
+  write(u6,'(6X,A)') ' Iter      I_tot(CSF)        H(CSF)      N99   orbitals'
+  do i=1,nMon
+    write(u6,'(6X,I5,2F16.8,I9,3X,A)') MonIter(i),MonVal(1,i),MonVal(2,i),MonN99(i),trim(MonTag(i))
+  end do
+  nMon = 0
+end subroutine Shannon_Print
+
+subroutine Heap_Sort_Desc(n,A)
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(inout) :: A(n)
+  integer(kind=iwp) :: i
+  real(kind=wp) :: x
+  do i=n/2,1,-1
+    call Sift(n,A,i,n)
+  end do
+  do i=n,2,-1
+    x = A(1)
+    A(1) = A(i)
+    A(i) = x
+    call Sift(n,A,1,i-1)
+  end do
+end subroutine Heap_Sort_Desc
+
+! min-heap sift (gives descending order after the sort)
+subroutine Sift(n,A,iTop,iEnd)
+  integer(kind=iwp), intent(in) :: n, iTop, iEnd
+  real(kind=wp), intent(inout) :: A(n)
+  integer(kind=iwp) :: i, j
+  real(kind=wp) :: x
+  i = iTop
+  x = A(i)
+  do
+    j = 2*i
+    if (j > iEnd) exit
+    if ((j < iEnd) .and. (A(j+1) < A(j))) j = j+1
+    if (A(j) >= x) exit
+    A(i) = A(j)
+    i = j
+  end do
+  A(i) = x
+end subroutine Sift
+
+end module Shannon_Monitor
