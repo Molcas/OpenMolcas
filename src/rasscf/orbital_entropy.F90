@@ -41,7 +41,7 @@ use CI_Info, only: CI_St
 use CI_States, only: CI_Walk_Next
 use general_data, only: NFRO, NISH
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -304,6 +304,8 @@ call Add_Info('SHANNON_CSF',[TotCSF,Hc],2,6)
 if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1),Hd(1)],2,6)
 call Add_Info('SHANNON_SPAT',[TotSpat,Hs],2,6)
 
+call Rotation_Gradient()
+
 call mma_deallocate(Comb)
 call mma_deallocate(OmDet)
 call mma_deallocate(WSpat)
@@ -317,6 +319,159 @@ call mma_deallocate(Omega)
 call mma_deallocate(ICS)
 
 contains
+
+  !> Gradient of I_tot with respect to the rotations of the active orbitals
+  !> that leave the energy invariant (same symmetry and the same RAS/GAS
+  !> space): phi' = phi exp(K), kappa_rs = K(r,s) = -K(s,r), r > s. The state
+  !> is fixed and the projectors transform as P' = exp(K^) P exp(-K^), so for
+  !> a projector diagonal in the CSFs
+  !>   dw/dkappa_rs = <[E_rs-E_sr, P]> = -2 sum_CSF P(CSF) C sigma,
+  !>   sigma = (E_rs-E_sr) Psi,
+  !> and dI_tot/dkappa_rs = -sum_p sum_x ln w_x(p) dw_x(p)/dkappa_rs. For the
+  !> spatial projectors this equals the RDM expression
+  !>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
+  subroutine Rotation_Gradient()
+    use CI_States, only: CI_Epq_Psi
+    use general_data, only: iDoGas, NGAS, NGSSH, NRS1, NRS2
+    integer(kind=iwp) :: iP, jP, iA, jA, lr, ls, nPair, iMax(3)
+    integer(kind=iwp), allocatable :: Part(:), SymA(:), OrbA(:)
+    real(kind=wp) :: g(3), gMax(3), gNorm(3), v, dw1
+    real(kind=wp), allocatable :: CIn(:), Sgm(:), Gx(:,:)
+    integer(kind=iwp), parameter :: MxPrint = 100
+    logical(kind=iwp) :: Det0
+
+    ! symmetry, orbital number and RAS/GAS space of the active orbitals
+    call mma_allocate(Part,nLev,Label='Part')
+    call mma_allocate(SymA,nLev,Label='SymA')
+    call mma_allocate(OrbA,nLev,Label='OrbA')
+    kAct(:) = 0
+    do iA=1,nLev
+      iSym = CI_St(iState)%ISm(CI_St(iState)%Level(iA))
+      kAct(iSym) = kAct(iSym)+1
+      SymA(iA) = iSym
+      OrbA(iA) = NFRO(iSym)+NISH(iSym)+kAct(iSym)
+      if (iDoGas) then
+        Part(iA) = NGAS
+        jP = 0
+        do iP=1,NGAS
+          jP = jP+NGSSH(iP,iSym)
+          if (kAct(iSym) <= jP) then
+            Part(iA) = iP
+            exit
+          end if
+        end do
+      else if (kAct(iSym) <= NRS1(iSym)) then
+        Part(iA) = 1
+      else if (kAct(iSym) <= NRS1(iSym)+NRS2(iSym)) then
+        Part(iA) = 2
+      else
+        Part(iA) = 3
+      end if
+    end do
+    nPair = 0
+    do iA=2,nLev
+      do jA=1,iA-1
+        if ((SymA(iA) == SymA(jA)) .and. (Part(iA) == Part(jA))) nPair = nPair+1
+      end do
+    end do
+    write(u6,*)
+    write(u6,'(6X,A)') 'Gradient of I_tot with respect to the rotations kappa_rs (r > s) of the active orbitals'
+    write(u6,'(6X,A)') 'that leave the energy invariant: phi'' = phi exp(K), K(r,s) = -K(s,r) = kappa_rs'
+    if (nPair == 0) then
+      write(u6,'(6X,A)') '(no such rotations)'
+      call mma_deallocate(OrbA)
+      call mma_deallocate(SymA)
+      call mma_deallocate(Part)
+      return
+    end if
+    Det0 = TwoMs(nMs) == 0
+    call mma_allocate(CIn,nConf,Label='CIn')
+    call mma_allocate(Sgm,nConf,Label='Sgm')
+    call mma_allocate(Gx,[0,3],[1,nLev],Label='Gx')
+    CIn(:) = CI(:)/sqrt(rNorm)
+    if (nPair <= MxPrint) then
+      if (Det0) then
+        write(u6,'(6X,A)') 'Sym  Orb r  Orb s       dI(CSF)/dk    dI(det,Ms=0)/dk      dI(spat)/dk'
+      else
+        write(u6,'(6X,A)') 'Sym  Orb r  Orb s       dI(CSF)/dk      dI(spat)/dk'
+      end if
+    end if
+    gNorm(:) = Zero
+    gMax(:) = Zero
+    iMax(:) = 0
+    iP = 0
+    do iA=2,nLev
+      do jA=1,iA-1
+        if ((SymA(iA) /= SymA(jA)) .or. (Part(iA) /= Part(jA))) cycle
+        iP = iP+1
+        lr = CI_St(iState)%Level(iA)
+        ls = CI_St(iState)%Level(jA)
+        Sgm(:) = Zero
+        call CI_Epq_Psi(iState,lr,ls,One,ISYCI,CIn,Sgm)
+        call CI_Epq_Psi(iState,ls,lr,-One,ISYCI,CIn,Sgm)
+        Gx(:,:) = Zero
+        do iC=1,nConf
+          v = -Two*CIn(iC)*Sgm(iC)
+          if (v == Zero) cycle
+          do Lev=1,nLev
+            Gx(Step_Of(iC,Lev),Lev) = Gx(Step_Of(iC,Lev),Lev)+v
+          end do
+        end do
+        g(:) = Zero
+        do Lev=1,nLev
+          dw1 = Gx(1,Lev)+Gx(2,Lev)
+          g(1) = g(1)-(xln(Omega(0,Lev))*Gx(0,Lev)+xln(Omega(1,Lev))*Gx(1,Lev)+xln(Omega(2,Lev))*Gx(2,Lev)+ &
+                       xln(Omega(3,Lev))*Gx(3,Lev))
+          g(3) = g(3)-(xln(Omega(0,Lev))*Gx(0,Lev)+xln(Omega(1,Lev)+Omega(2,Lev))*dw1+xln(Omega(3,Lev))*Gx(3,Lev))
+          ! Ms = 0 determinants: w_a = w_b = w1/2
+          g(2) = g(2)-(xln(Omega(0,Lev))*Gx(0,Lev)+xln(Half*(Omega(1,Lev)+Omega(2,Lev)))*dw1+xln(Omega(3,Lev))*Gx(3,Lev))
+        end do
+        do k=1,3
+          gNorm(k) = gNorm(k)+g(k)**2
+          if (abs(g(k)) >= abs(gMax(k))) then
+            gMax(k) = g(k)
+            iMax(k) = iA*(nLev+1)+jA
+          end if
+        end do
+        if (nPair <= MxPrint) then
+          if (Det0) then
+            write(u6,'(6X,I3,2I7,3F17.10)') SymA(iA),OrbA(iA),OrbA(jA),g(1),g(2),g(3)
+          else
+            write(u6,'(6X,I3,2I7,2F17.10)') SymA(iA),OrbA(iA),OrbA(jA),g(1),g(3)
+          end if
+        end if
+      end do
+    end do
+    gNorm(:) = sqrt(gNorm(:))
+    if (nPair > MxPrint) write(u6,'(6X,A,I0,A)') '(',nPair,' rotations; individual elements not printed)'
+    write(u6,*)
+    write(u6,'(6X,A,I0,A)') 'Gradient norm and largest element (',nPair,' rotations):'
+    write(u6,'(6X,A,F17.10,A,F17.10,A,I3,2I7,A)') '  CSFs                ',gNorm(1),'   max',gMax(1), &
+         '   (sym,r,s =',SymA(iMax(1)/(nLev+1)),OrbA(iMax(1)/(nLev+1)),OrbA(mod(iMax(1),nLev+1)),')'
+    if (Det0) write(u6,'(6X,A,F17.10,A,F17.10,A,I3,2I7,A)') '  determinants, Ms = 0',gNorm(2),'   max',gMax(2), &
+         '   (sym,r,s =',SymA(iMax(2)/(nLev+1)),OrbA(iMax(2)/(nLev+1)),OrbA(mod(iMax(2),nLev+1)),')'
+    write(u6,'(6X,A,F17.10,A,F17.10,A,I3,2I7,A)') '  spatial             ',gNorm(3),'   max',gMax(3), &
+         '   (sym,r,s =',SymA(iMax(3)/(nLev+1)),OrbA(iMax(3)/(nLev+1)),OrbA(mod(iMax(3),nLev+1)),')'
+    call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,5)
+
+    call mma_deallocate(Gx)
+    call mma_deallocate(Sgm)
+    call mma_deallocate(CIn)
+    call mma_deallocate(OrbA)
+    call mma_deallocate(SymA)
+    call mma_deallocate(Part)
+  end subroutine Rotation_Gradient
+
+  !> ln(x), zero for x below the threshold (x ln x -> 0 and dw = 0 there).
+  pure function xln(x)
+    real(kind=wp) :: xln
+    real(kind=wp), intent(in) :: x
+    if (x > Thr) then
+      xln = log(x)
+    else
+      xln = Zero
+    end if
+  end function xln
 
   pure function xlnx(x)
     real(kind=wp) :: xlnx
