@@ -3368,6 +3368,18 @@ else
     call ChkIfKey()
   end if
 
+  !---  Process SHANNON command
+  if (Key('SHAN')) then
+    if (DBG) write(u6,*) ' The SHANNON keyword was used.'
+    call SetPos(LUInput,'SHAN',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    if (DBG) write(u6,*) ' Orbital entropies and total quantum information'
+    call ChkIfKey()
+  end if
+
   !---  Process FCIDUMP command
   if (Key('FCID')) then
     ! activate the DMRG interface in RASSCF (dummy here since we stop after FCIDUMP)

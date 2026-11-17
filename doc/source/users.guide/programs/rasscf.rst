@@ -2658,6 +2658,43 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
+:kword:`SHANnon`
+  Compute and print, for each root of the final CI wave function, the
+  single-orbital entropies of the active orbitals and the total quantum
+  information :math:`I_\text{tot} = \sum_p s_p`.
+  The occupation projectors of an active orbital :math:`p`,
+  :math:`\hat P_0 = \frac12(1-\hat E_{pp})(2-\hat E_{pp})`,
+  :math:`\hat P_1 = \hat E_{pp}(2-\hat E_{pp})` and
+  :math:`\hat P_2 = \frac12\hat E_{pp}(\hat E_{pp}-1)`,
+  as well as the projectors on the up and down spin coupling of a singly
+  occupied orbital (:math:`\hat P_1 = \hat P_u + \hat P_d`), are diagonal in the
+  CSF basis, and their expectation values :math:`w` are evaluated exactly from
+  the CI vector. The same quantities are given in the determinant
+  representation, obtained by expanding each CSF in determinants (as for
+  :kword:`PRSD`) for the projections :math:`M_S=S` and the lowest :math:`M_S`
+  (0 or 1/2); there the four local states :math:`|0\rangle, |\alpha\rangle,
+  |\beta\rangle, |\alpha\beta\rangle` give the eigenvalues of the one-orbital
+  reduced density matrix (Boguslawski et al., J. Phys. Chem. Lett. 3, 3129 (2012)).
+  For each orbital the output lists
+  :math:`s^\text{CSF}_p = -\sum_{d=0,u,d,2} w_d \ln w_d` (GUGA step labels; depends on
+  the orbital ordering of the graph), :math:`s^\text{det}_p` (von Neumann entropy of
+  the one-orbital reduced density matrix) and
+  :math:`s^\text{spat}_p = -\sum_{n=0}^{2} w_n \ln w_n` (spin free, independent of
+  :math:`M_S`). For the CSFs, the determinants and the spatial configurations it
+  then lists :math:`I_\text{tot}`, the Shannon entropy of the expansion
+  :math:`H = -\sum_I C_I^2 \ln C_I^2`, :math:`\exp(H)` (the effective number of
+  functions) and the number of functions needed for 99% and 99.9% of the norm.
+  The determinant analysis is skipped beyond :math:`5\cdot 10^7` determinants.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SHANNON" APPEAR="Orbital entropies" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: SHANnon <advanced>
+              <HELP>
+              Compute the single-orbital entropies of the active orbitals, the
+              total quantum information and the compactness of each root of the
+              final CI vector, in the CSF and in the determinant representation.
+              </HELP>
+              </KEYWORD>
+
 :kword:`ORDEr`
   This input keyword is used to deactivate or activate ordering of the output orbitals
   according to energy.

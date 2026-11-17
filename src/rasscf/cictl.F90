@@ -624,6 +624,8 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
           ! Close GronOR vecdet file (tps/cdg 20210430)
           if (Key('PRSD')) close(LuVecDet)
         end if
+        ! orbital entropies and total quantum information
+        if (Key('SHAN')) call Orbital_Entropy(iState,STSYM,CIV,nConf,i)
       end do
 
     end if

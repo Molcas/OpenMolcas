@@ -90,6 +90,7 @@ set (sources
      opnfls_rasscf.F90
      optoneangle.F90
      optoneangle2.F90
+     orbital_entropy.F90
      ortho1.F90
      ortho2.F90
      ortho_rasscf.F90
