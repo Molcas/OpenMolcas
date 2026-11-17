@@ -196,6 +196,4 @@ end if
 call RecPrt(' In PGet2:PSO ',' ',PSO,nijkl,nPSO)
 #endif
 
-return
-
 end subroutine PGet2

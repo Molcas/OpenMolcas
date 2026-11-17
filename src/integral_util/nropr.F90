@@ -31,6 +31,4 @@ do iIrrep=0,nIrrep-1
   if (iOp == iOper(iIrrep)) NrOpr = iIrrep
 end do
 
-return
-
 end function NrOpr

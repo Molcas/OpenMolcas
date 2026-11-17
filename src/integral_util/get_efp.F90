@@ -38,6 +38,4 @@ if (lEFP) then
   call Get_dArray('EFP_COORS',EFP_COORS,nEFP_Coor*nEFP_fragments)
 end if
 
-return
-
 end subroutine GET_EFP

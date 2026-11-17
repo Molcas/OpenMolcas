@@ -153,7 +153,7 @@ do iS=1,nSkal
     write(u6,'(10A)') ' {R}=(',(ChOper(iDCRR(i)),i=0,nDCRR-1),')'
 #   endif
 
-!-----------Find the stabilizer for A and B
+    !-----------Find the stabilizer for A and B
 
     call Inter(dc(mdci)%iStab,dc(mdci)%nStab,dc(mdcj)%iStab,dc(mdcj)%nStab,iStabM,nStabM)
 
@@ -295,7 +295,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine Drv1_RF

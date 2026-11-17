@@ -34,6 +34,6 @@ logical(kind=iwp) :: InCore, IODone, OnDisk
 real(kind=wp), allocatable :: Buffer(:,:)
 
 public :: Buffer, Disk, Disk_1, Disk_2, DiskMX_Byte, iBuf, ID, InCore, IODone, ipos, iStatIO, lBuf, lDaRec, lStRec, LuTmp, &
-          Mode_None, Mode_Read, Mode_Write, nSect, nBuf, OnDisk
+          Mode_None, Mode_Read, Mode_Write, nBuf, nSect, OnDisk
 
 end module IOBUF

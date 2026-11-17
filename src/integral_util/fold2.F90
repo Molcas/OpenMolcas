@@ -34,6 +34,4 @@ do iSym=1,nSym
   end do
 end do
 
-return
-
 end subroutine Fold2

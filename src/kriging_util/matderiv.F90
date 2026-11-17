@@ -15,7 +15,7 @@ subroutine matderiv(diff_Order,d,m,d1,d2)
 
 use kriging_mod, only: anMd, h, pAI
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Four, Five, Seven, Eight, Twelve, Quart
+use Constants, only: Zero, One, Two, Three, Five, Seven, Eight, Twelve, Half, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -27,8 +27,8 @@ integer(kind=iwp) :: k
 #ifdef _FPE_TRAP_
 integer(kind=iwp) :: i, j
 #endif
-real(kind=wp) :: nr, kr, a, t
-real(kind=wp), allocatable :: b(:,:), dh(:,:), c(:,:)
+real(kind=wp) :: a, kr, nr, t
+real(kind=wp), allocatable :: b(:,:), c(:,:), dh(:,:)
 real(kind=wp), parameter :: Thr = epsilon(Thr)
 
 call mma_Allocate(b,d1,d2,label='b')
@@ -43,7 +43,7 @@ if (anMd) then
   t = sqrt(Two*pAI+One)
   dh(:,:) = sqrt(d)
   c(:,:) = (Two*pAI+One)/(Two*pAI-One)*exp(-t*dh)
-  if (pAI > 3 .or. pAI < 1) then
+  if ((pAI > 3) .or. (pAI < 1)) then
     write(u6,*) 'Analytical Matern derivatives (anamat=.True.)'
     write(u6,*) 'is only valid for pAI = 1, 2 and 3 (v = 3/2, 5/2 and 7/2)'
   else
@@ -51,7 +51,7 @@ if (anMd) then
       case (1)
         select case (diff_Order)
           case (1)
-            m(:,:) = -c(:,:)/Two
+            m(:,:) = -c(:,:)*Half
           case (2)
 #           ifdef _FPE_TRAP_
             do j=1,d2
@@ -67,14 +67,14 @@ if (anMd) then
             m(:,:) = merge(Quart*t/dh,dh,abs(dh) > Thr)*c(:,:)
 #           endif
           case (3)
-            m(:,:) = -(Two*t-Three*dh)*c(:,:)
+            m(:,:) = -(Two*t-Three*dh(:,:))*c(:,:)
         end select
       case (2)
         select case (diff_Order)
           case (1)
-            m(:,:) = -c(:,:)*(One+t*dh)/Two
+            m(:,:) = -c(:,:)*(One+t*dh(:,:))*Half
           case (2)
-            m(:,:) = c(:,:)*Five/Four
+            m(:,:) = c(:,:)*Five*Quart
           case (3)
 #           ifdef _FPE_TRAP_
             do j=1,d2
@@ -93,9 +93,9 @@ if (anMd) then
       case (3)
         select case (diff_Order)
           case (1)
-            m(:,:) = -c(:,:)*(One+t*dh+dh**2)/Two
+            m(:,:) = -c(:,:)*(One+t*dh(:,:)+dh(:,:)**2)*Half
           case (2)
-            m(:,:) = c(:,:)*Seven*(One+t*dh)/Twelve
+            m(:,:) = c(:,:)*Seven*(One+t*dh(:,:))/Twelve
           case (3)
             m(:,:) = -c(:,:)*49.0_wp/24.0_wp
         end select
@@ -105,14 +105,14 @@ else
   ! write (u6,*) 'Numerical Matern derivatives num',diff_Order
   nr = real(diff_Order,kind=wp)
   a = gamma(nr+One)/h**diff_Order
-  b = Zero
+  b(:,:) = Zero
   do k=0,diff_Order
     kr = real(k,kind=wp)
     dh(:,:) = d(:,:)+kr*h
     call matern(dh,m,size(dh,1),size(dh,2))
     b(:,:) = b(:,:)+One**(k+1)/(gamma(nr-kr+One)*gamma(kr+One))*m(:,:)
   end do
-  m(:,:) = a*b*(-One)**(nr+1)
+  m(:,:) = a*b(:,:)*(-One)**(nr+1)
 end if
 
 call mma_deAllocate(b)

@@ -33,6 +33,4 @@ call Seward_Init()
 
 call GetInf(DSCF,nDiff)
 
-return
-
 end subroutine IniSew

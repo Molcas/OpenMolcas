@@ -108,7 +108,7 @@ if (Label(1:3) == 'MAG') then
   jCnt = iSD(14,jS)
   B(1:3) = dbsc(jCnttp)%Coor(1:3,jCnt)
   if (iPrint >= 19) then
-    write(u6,*) 'interacted Ato.Fun '
+    write(u6,*) 'interacted Ato.Fun'
     write(u6,'(A,A,A,A,A)') ' ***** (',AngTp(iAng),',',AngTp(jAng),') *****'
   end if
   lFinal = nIC*S%MaxPrm(iAng)*S%MaxPrm(jAng)*nTri_Elem1(iAng)*nTri_Elem1(jAng)
@@ -243,7 +243,7 @@ else  !  MAG Integrals
   !*********************************************************************
   !                                                                    *
   if (iPrint >= 19) then
-    write(u6,*) 'interacted Ato.Fun '
+    write(u6,*) 'interacted Ato.Fun'
     write(u6,'(A,A,A,A,A)') ' ***** (',AngTp(iAng),',',AngTp(jAng),') *****'
   end if
   !                                                                    *
@@ -255,7 +255,7 @@ else  !  MAG Integrals
 
   ! Special additional allocation for PCC integrals
 
-  if (PLabel /= ' ') then
+  if (PLabel /= '') then
     la0 = iAng
     lb0 = jAng
     MemAux = 1+3*nTri_Elem1(la0)*nTri_Elem1(lb0+1)*nIC
@@ -493,7 +493,5 @@ else  !  MAG Integrals
   !                                                                    *
 
 end if
-
-return
 
 end subroutine OneEl_IJ

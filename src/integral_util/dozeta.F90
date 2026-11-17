@@ -111,6 +111,4 @@ call RecPrt(' In DoZeta: Kappa',' ',rKappa,nAlpha*nBeta,1)
 call RecPrt(' In DoZeta: P',' ',P,nAlpha*nBeta,3)
 #endif
 
-return
-
 end subroutine DoZeta

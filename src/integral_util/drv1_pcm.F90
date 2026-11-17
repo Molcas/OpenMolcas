@@ -343,6 +343,4 @@ call mma_deallocate(Zeta)
 if (ProgName(1:6) /= 'alaska') call GADGOP(VTessera,nComp*2*nTs,'+')
 #endif
 
-return
-
 end subroutine Drv1_PCM
