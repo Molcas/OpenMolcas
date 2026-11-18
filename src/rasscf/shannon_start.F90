@@ -33,7 +33,8 @@ subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
 use CI_Info, only: CI_St
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
-use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, Started, StepStat
+use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, Started, StepStat, TrackOnly, TrkConv
+use input_ras, only: Key
 use rasscf_global, only: ECAS, IADR15, lRoots
 use rasscf_files, only: JOBIPH
 use general_data, only: NTOT, NTOT2, STSYM
@@ -50,19 +51,27 @@ real(kind=wp), intent(inout) :: CMO(*), DMAT(*)
 real(kind=wp), intent(in) :: OCC(*)
 integer(kind=iwp), intent(in) :: nConf, Iter
 integer(kind=iwp), parameter :: iState = 1
-real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp
+real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp, ThrTrk = 1.0e-2_wp
 integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev
 real(kind=wp) :: x
 character(len=40) :: Tag
 real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), Dsq(:,:), DU(:,:), U(:,:)
 
-if (Iter == 1) Started = .false.
+if (Iter == 1) then
+  Started = .false.
+  TrackOnly = Key('TRAC')
+  TrkConv = .not. TrackOnly
+end if
+if (lRoots /= 1) TrkConv = .true.
 if (lRoots /= 1) then
   if (Iter == 1) write(u6,'(6X,A)') 'SHANnon: the starting orbitals are optimized for a single root only; skipped.'
   return
 end if
 nLev = CI_St(iState)%nLev
-if (nLev < 2) return
+if (nLev < 2) then
+  TrkConv = .true.
+  return
+end if
 
 call mma_allocate(CIb,nConf,Label='CIb')
 call mma_allocate(CIf,nConf,Label='CIf')
@@ -75,6 +84,7 @@ iDisk = IADR15(4)
 call DDafile(JOBIPH,2,CIb,nConf,iDisk)
 call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
 
+if (TrackOnly .and. (Iter > 1)) Started = .true.
 if (.not. Started) then
   ! step 1 (Pipek-Mezey + full Shannon optimization) once the energy has settled: the
   ! transformed CI vector is then a good start for the Davidson solver of the next
@@ -96,11 +106,14 @@ if (.not. Started) then
 else
   ! step 2: one small tracking rotation; near convergence with exchanges
   iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)
+  if (TrackOnly) iMode = 2
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,iMode,CIn,CMOn,U)
   write(Tag,'(A,F11.6,A,F6.2,A)') 'tracked (',StepStat(1),',',StepStat(4),' deg)'
   if (iMode == 4) Tag = trim(Tag)//' +x'
   ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
   if (StepStat(4) > 15.0_wp+1.0e-8_wp) ResetQN = .true.
+  ! TRACk: the CASSCF is converged only when the tracking step is below ThrTrk (degrees)
+  if (TrackOnly) TrkConv = (StepStat(4) < ThrTrk)
 end if
 EPrev = ECAS
 

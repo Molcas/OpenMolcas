@@ -50,7 +50,7 @@
 subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
 
 use CI_Info, only: CI_St
-use Shannon_Monitor, only: CMOTrk, HaveTrk, Shannon_Print, StepStat
+use Shannon_Monitor, only: CMOTrk, HaveTrk, Shannon_Print, StepStat, TrackOnly
 use general_data, only: NTOT2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
@@ -67,7 +67,7 @@ call mma_allocate(CMONew,NTOT2,Label='CMONew')
 call mma_allocate(UNew,max(1,CI_St(iState)%nLev**2),Label='UNew')
 ! after a tracked CASSCF: the optimization from the tracked orbitals and from
 ! the natural orbitals can end in different minima; keep the lower one
-if (HaveTrk) then
+if (HaveTrk .and. (.not. TrackOnly)) then
   call Shannon_Core(iState,ISYCI,CI,nConf,CMO,3,CINew,CMONew,UNew)
   ITrk = StepStat(2)
   HaveTrk = .false.
@@ -94,7 +94,7 @@ use CI_States, only: CI_Epq_Psi, CI_Walk_Next
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis, Mk_Tra_Psi
 use general_data, only: iDoGas, NASH, NBAS, NDEL, NFRO, NGAS, NGSSH, NISH, NRS1, NRS2, NRS3, NSYM, NTOT, NTOT2
 use write_orbital_files, only: get_typeidx
-use Shannon_Monitor, only: CMOTrk, HaveTrk, StepStat
+use Shannon_Monitor, only: CMOTrk, HaveTrk, StepStat, TrackOnly
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Pi
 use Definitions, only: wp, iwp, u6
@@ -121,7 +121,7 @@ integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), parameter :: Ln2 = 0.693147180559945309417232121458_wp
 real(kind=wp) :: Tim(2,4), Tq0(2), Tq1(2)
 integer(kind=iwp) :: nTraci, nSwMx
-logical(kind=iwp) :: Loud, Tracked
+logical(kind=iwp) :: Local, Loud, Tracked
 ! Pipek-Mezey start (PM_Start, Charges, PairF)
 integer(kind=iwp) :: nAtU, jr, js
 integer(kind=iwp), allocatable :: AtOf(:), BOff(:)
@@ -139,6 +139,8 @@ StepStat(:) = Zero
 if ((nLev < 2) .or. (nConf < 1)) return
 Loud = (iMode == 0) .or. (iMode == 1)
 nSwMx = merge(1,MxSweep,iMode == 2)
+! local line search (|t| <= TCap, no exchanges): tracking step, and every search with TRACk
+Local = (iMode == 2) .or. TrackOnly
 Tracked = .false.
 nW = (nLev+nPL-1)/nPL
 
@@ -304,7 +306,7 @@ do iSweep=1,nSwMx
     I0 = ICurve(Zero)
     tBest = Zero
     IBest = I0
-    if (iMode == 2) then
+    if (Local) then
       h = TCap/real(nGridT,kind=wp)
       do j=-nGridT,nGridT
         t = real(j,kind=wp)*h
@@ -327,7 +329,7 @@ do iSweep=1,nSwMx
     end if
     t1 = tBest-h
     t2 = tBest+h
-    if (iMode == 2) then
+    if (Local) then
       t1 = max(t1,-TCap)
       t2 = min(t2,TCap)
     end if
@@ -392,7 +394,13 @@ call mma_allocate(CItr,nConf,Label='CItr')
 CItr(:) = CI0(:)
 call CWTime(Tq0(1),Tq0(2))
 nTraci = 0
-if (nRot > 0) call Apply_Rotations()
+! TRACI as the independent check of the closed form, except where only small rotations are
+! made (tracking): there the closed-form vector is used directly
+if ((nRot > 0) .and. (.not. Local)) then
+  call Apply_Rotations()
+else
+  CItr(:) = CIw(:)
+end if
 call CWTime(Tq1(1),Tq1(2))
 Tim(:,4) = Tq1(:)-Tq0(:)
 CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))

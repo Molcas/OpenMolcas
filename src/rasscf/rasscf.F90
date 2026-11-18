@@ -106,6 +106,7 @@ use general_data, only: STSYM
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
+use Shannon_Monitor, only: TrkConv
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -1372,6 +1373,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       if (abs(CBLBM) > THRSX) cycle outer
       if (abs(ROTMAX) > THRTE) cycle outer
       if ((ITER <= 3) .and. (ICIONLY == 0)) cycle outer  ! 3->0 checking
+      if (.not. TrkConv) cycle outer  ! SHANnon + TRACk: orbitals still tracking the I_tot minimum
       if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'Convergence after',ITER,' iterations'
       if (IPRLEV >= DEBUG) then
         write(u6,*)

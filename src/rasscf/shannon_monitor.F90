@@ -42,8 +42,10 @@ real(kind=wp) :: EPrev = Zero
 logical(kind=iwp) :: ResetQN = .false.
 !> the Pipek-Mezey + Shannon start has been made
 logical(kind=iwp) :: Started = .false.
+!> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
+logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
 
-public :: CMOTrk, EPrev, HaveTrk, ResetQN, Started, nMon, Shannon_Print, Shannon_Record, StepStat
+public :: CMOTrk, EPrev, HaveTrk, ResetQN, Started, TrackOnly, TrkConv, nMon, Shannon_Print, Shannon_Record, StepStat
 
 contains
 

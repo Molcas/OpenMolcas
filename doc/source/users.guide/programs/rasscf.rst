@@ -2749,6 +2749,26 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
+:kword:`TRACk`
+  Used with :kword:`SHANnon`. Only the tracking step is made during the CASSCF: no
+  localization, no full optimization and no orbital exchanges. From the second
+  macro-iteration on, the active orbitals follow the minimum of :math:`I_\text{tot}` of
+  the current CI vector with one sweep of pair rotations, each at most 15°; the CI
+  vector is transformed with the exact closed form (no TRACI). The CASSCF is converged
+  only when, in addition to the usual criteria, the largest tracking angle is below
+  0.01°. After convergence the post-CASSCF optimization is local as well, started from
+  the tracked orbitals. Intended for starting orbitals that are already well ordered,
+  e.g.\ localized orbitals in an ordering from a separate search.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRACK" APPEAR="Shannon tracking only" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRACk <advanced>
+              <HELP>
+              With SHANnon: only small tracking rotations of the active orbitals toward the
+              minimum of I_tot in each macro-iteration (no start, no exchanges, no TRACI);
+              convergence also requires the tracking step to vanish.
+              </HELP>
+              </KEYWORD>
+
 :kword:`ORDEr`
   This input keyword is used to deactivate or activate ordering of the output orbitals
   according to energy.

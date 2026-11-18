@@ -3380,6 +3380,17 @@ else
     call ChkIfKey()
   end if
 
+  !---  Process TRACK command (SHANnon: tracking only)
+  if (Key('TRAC')) then
+    if (DBG) write(u6,*) ' The TRACK keyword was used.'
+    call SetPos(LUInput,'TRAC',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
   !---  Process FCIDUMP command
   if (Key('FCID')) then
     ! activate the DMRG interface in RASSCF (dummy here since we stop after FCIDUMP)
