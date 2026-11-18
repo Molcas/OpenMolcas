@@ -38,7 +38,9 @@
 !> start from the given orbitals (or, after a tracked CASSCF, from the tracked
 !> orbitals of the last macro-iteration), analyse and write ShaOrb; iMode = 2
 !> (tracking step of a CASSCF macro-iteration): a single sweep, each pair
-!> rotation restricted to |t| <= TCap (no swaps), quiet; iMode = 3: as 0,
+!> rotation restricted to |t| <= TCap (no swaps), quiet; iMode = 4: tracking
+!> step near convergence, the full line search over [0,pi) (exchanges allowed)
+!> and sweeps to convergence, quiet; iMode = 3: as 0,
 !> but quiet and nothing written (to compare the starts); iMode = 1 (start
 !> of the CASSCF, Shannon_Start): Pipek-Mezey localization of the active
 !> orbitals within each energy-invariant block first (exact pair maximization
@@ -109,7 +111,7 @@ integer(kind=iwp), parameter :: nGridT = 24
 real(kind=wp), parameter :: Thr = 1.0e-14_wp, ThrDec = 1.0e-10_wp, ThrConv = 1.0e-8_wp, ThrPiv = 0.25_wp
 integer(kind=iwp) :: i, iA, iC, iOffA, iOffC, iP, iSweep, iSym, it(4), iw, j, jA, jP, k, kAct(8), kl, l, Lev, lr, ls, LuSha, &
                      nCol0, nLev, nPair, nRot, nRotSw, nW, KK(15), LL(15), typeidx(7,8)
-real(kind=wp) :: IStart(3), h
+real(kind=wp) :: IStart(3), h, tMaxAll
 real(kind=wp) :: a, c(0:4), Dev, FF(15), I0, IBest, Ival(3), Ival0(3), Iprev, p(15), t, t1, t2, tBest, tMax, v(0:4), x1, x2, &
                  f1, f2
 integer(kind=iwp), allocatable :: ICS(:), Part(:), PR(:), PS(:), RotR(:), RotS(:), Steps(:,:), SymA(:)
@@ -135,7 +137,7 @@ do iA=1,nLev
 end do
 StepStat(:) = Zero
 if ((nLev < 2) .or. (nConf < 1)) return
-Loud = (iMode /= 2) .and. (iMode /= 3)
+Loud = (iMode == 0) .or. (iMode == 1)
 nSwMx = merge(1,MxSweep,iMode == 2)
 Tracked = .false.
 nW = (nLev+nPL-1)/nPL
@@ -245,6 +247,7 @@ do iA=1,nLev
 end do
 
 Tim(:,:) = Zero
+tMaxAll = Zero
 nRot = 0
 call Objectives(CIw,IStart)
 if (iMode == 1) call PM_Start()
@@ -369,6 +372,7 @@ do iSweep=1,nSwMx
     nRotSw = nRotSw+1
     tMax = max(tMax,abs(tBest))
   end do
+  tMaxAll = max(tMaxAll,tMax)
   call Objectives(CIw,Ival)
   if (Loud) write(u6,'(6X,I5,F15.8,ES14.3,I10,F17.3,2F17.8)') iSweep,Ival(1),Ival(1)-Iprev,nRotSw,tMax*180.0_wp/Pi,Ival(2), &
                                                               Ival(3)
@@ -379,7 +383,7 @@ if (Loud) then
   write(u6,*)
   write(u6,'(6X,A,F15.8,A,F15.8,A,I0,A)') 'I_tot(CSF):',Ival0(1),'  ->',Ival(1),'   (',nRot,' rotations accepted)'
 end if
-StepStat(:) = [Ival0(1),Ival(1),real(nRot,kind=wp),tMax*180.0_wp/Pi]
+StepStat(:) = [Ival0(1),Ival(1),real(nRot,kind=wp),tMaxAll*180.0_wp/Pi]
 
 !-----------------------------------------------------------------------
 ! The accumulated rotation applied to the original CI vector with TRACI

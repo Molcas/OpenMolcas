@@ -35,8 +35,13 @@ logical(kind=iwp) :: HaveTrk = .false.
 real(kind=wp), allocatable :: CMOTrk(:)
 !> last Shannon_Core call: I_tot before, after, number of rotations, max |angle| (deg)
 real(kind=wp) :: StepStat(4) = Zero
+!> CASSCF energy at the previous tracking step
+real(kind=wp) :: EPrev = Zero
+!> an orbital exchange was applied: the quasi-Newton history of the orbital
+!> step (labelled by the old orbitals) must be restarted (sxctl)
+logical(kind=iwp) :: ResetQN = .false.
 
-public :: CMOTrk, HaveTrk, nMon, Shannon_Print, Shannon_Record, StepStat
+public :: CMOTrk, EPrev, HaveTrk, ResetQN, nMon, Shannon_Print, Shannon_Record, StepStat
 
 contains
 
@@ -94,7 +99,8 @@ subroutine Shannon_Print()
   write(u6,*)
   write(u6,'(6X,A)') 'SHANnon: compactness of the CI vector along the CASSCF macro-iterations'
   write(u6,'(6X,A)') '(each in the orbitals of its own iteration; N99 = number of CSFs for 99 % of the weight)'
-  write(u6,'(6X,A)') ' Iter      I_tot(CSF)        H(CSF)      N99   orbitals (I_tot before the tracking step, max angle)'
+  write(u6,'(6X,A)') ' Iter      I_tot(CSF)        H(CSF)      N99   orbitals (I_tot before the tracking step, max angle;'
+  write(u6,'(6X,A)') '                                                  +x: exchanges tested, near convergence)'
   do i=1,nMon
     write(u6,'(6X,I5,2F16.8,I9,3X,A)') MonIter(i),MonVal(1,i),MonVal(2,i),MonN99(i),trim(MonTag(i))
   end do

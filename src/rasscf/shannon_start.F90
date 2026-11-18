@@ -25,12 +25,15 @@
 !> in the same way. The compactness of the CI vector is recorded
 !> (Shannon_Monitor) and printed with the final analysis; the tracked
 !> orbitals are kept (CMOTrk) as the start of the final ShaOrb optimization.
+!> Near convergence (|E - E(previous iteration)| < ThrExch) the step is the
+!> full optimization instead (iMode = 4: line search over [0,pi), so orbital
+!> exchanges are taken when they lower I_tot, sweeps to convergence).
 subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
 use CI_Info, only: CI_St
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
-use Shannon_Monitor, only: CMOTrk, HaveTrk, Shannon_Record, StepStat
-use rasscf_global, only: IADR15, lRoots
+use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, StepStat
+use rasscf_global, only: ECAS, IADR15, lRoots
 use rasscf_files, only: JOBIPH
 use general_data, only: NTOT, NTOT2, STSYM
 #ifdef _HDF5_
@@ -46,7 +49,8 @@ real(kind=wp), intent(inout) :: CMO(*), DMAT(*)
 real(kind=wp), intent(in) :: OCC(*)
 integer(kind=iwp), intent(in) :: nConf, Iter
 integer(kind=iwp), parameter :: iState = 1
-integer(kind=iwp) :: a, b, i, iDisk, j, nLev
+real(kind=wp), parameter :: ThrExch = 1.0e-4_wp
+integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev
 real(kind=wp) :: x
 character(len=40) :: Tag
 real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), Dsq(:,:), DU(:,:), U(:,:)
@@ -75,10 +79,15 @@ if (Iter == 1) then
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,1,CIn,CMOn,U)
   Tag = 'PM + Shannon (start of the next CI)'
 else
-  ! step 2: one small tracking rotation
-  call Shannon_Core(iState,STSYM,CIf,nConf,CMO,2,CIn,CMOn,U)
+  ! step 2: one small tracking rotation; near convergence with exchanges
+  iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)
+  call Shannon_Core(iState,STSYM,CIf,nConf,CMO,iMode,CIn,CMOn,U)
   write(Tag,'(A,F11.6,A,F6.2,A)') 'tracked (',StepStat(1),',',StepStat(4),' deg)'
+  if (iMode == 4) Tag = trim(Tag)//' +x'
+  ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
+  if (StepStat(4) > 15.0_wp+1.0e-8_wp) ResetQN = .true.
 end if
+EPrev = ECAS
 
 ! back to JOBIPH: the start vector of the next CI and the new orbitals
 call Shannon_Record(iState,STSYM,CIn,nConf,Iter,Tag)
