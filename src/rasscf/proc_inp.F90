@@ -73,6 +73,7 @@ use Para_Info, only: mpp_nprocs, mpp_procid
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Shannon_Monitor, only: TrN
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -87,7 +88,7 @@ integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2
                      nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, nItems, nNUc, NORB_L(8), nOrbRoot, &
                      nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, nT, nU, nW, start, step
 integer(kind=iwp) :: nOrbGAS(MxGAS)
-integer(kind=iwp) :: MaxFaro
+integer(kind=iwp) :: MaxFaro, nTrN
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
 logical(kind=iwp) :: DBG, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
@@ -3388,6 +3389,32 @@ else
       call Error(1)
       return
     end if
+    call ChkIfKey()
+  end if
+
+  !---  Process CITRuncation command (truncated CI test in the CSF basis)
+  if (Key('CITR')) then
+    if (DBG) write(u6,*) ' The CITRuncation keyword was used.'
+    call SetPos(LUInput,'CITR',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    Line = Get_Ln(LUInput)
+    ReadStatus = ' Failure reading after CITRuncation keyword.'
+    read(Line,*,iostat=istatus) nTrN
+    if ((istatus /= 0) .or. (nTrN < 1)) then
+      call Error(3)
+      return
+    end if
+    call mma_deallocate(TrN,safe='*')
+    call mma_allocate(TrN,nTrN,Label='TrN')
+    read(Line,*,iostat=istatus) nTrN,TrN(:)
+    if (istatus /= 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading after CITRuncation keyword.'
     call ChkIfKey()
   end if
 

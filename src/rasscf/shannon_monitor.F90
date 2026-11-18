@@ -44,8 +44,13 @@ logical(kind=iwp) :: ResetQN = .false.
 logical(kind=iwp) :: Started = .false.
 !> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
 logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
+!> CITRuncation: numbers of CSFs of the truncated CI tests (Shannon_Trunc)
+integer(kind=iwp), allocatable :: TrN(:)
+!> CITRuncation: rotated CI vector (file order) and rotation of the ShaOrb optimum
+real(kind=wp), allocatable :: CISha(:), USha(:)
 
-public :: CMOTrk, EPrev, HaveTrk, ResetQN, Started, TrackOnly, TrkConv, nMon, Shannon_Print, Shannon_Record, StepStat
+public :: CISha, CMOTrk, EPrev, HaveTrk, nMon, ResetQN, Shannon_Print, Shannon_Record, Started, StepStat, TrackOnly, TrkConv, TrN, &
+          USha
 
 contains
 

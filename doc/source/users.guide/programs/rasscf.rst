@@ -2771,6 +2771,25 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
+:kword:`CITRuncation`
+  Truncated CI test (for the study of the compactness of the CI expansion; single root, no
+  symmetry for the second part). Followed by a line with the number of entries and the list of
+  the numbers :math:`N` of CSFs. For each :math:`N` the :math:`N` CSFs of largest weight in the
+  final CI vector are selected and the Hamiltonian is diagonalized in the space they span
+  (Lanczos with full reorthogonalization, started from the truncated vector). The weight of the
+  selected CSFs, the energy of the truncated vector and the lowest eigenvalue in the selected space
+  are printed, relative to the full CI. The test is made in the natural orbitals of the final CI
+  and, with :kword:`SHANnon`, in the Shannon orbitals (integrals transformed with the optimized
+  rotation).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CITR" APPEAR="Truncated CI test" KIND="CUSTOM" LEVEL="ADVANCED">
+              %%Keyword: CITRuncation <advanced>
+              <HELP>
+              Truncated CI test: CI in the N CSFs of largest weight, for a list of N given on the next
+              line (number of entries, then the list), in the natural and the Shannon orbitals.
+              </HELP>
+              </KEYWORD>
+
 :kword:`ORDEr`
   This input keyword is used to deactivate or activate ordering of the output orbitals
   according to energy.

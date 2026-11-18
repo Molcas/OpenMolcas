@@ -72,6 +72,7 @@ use rctfld_module, only: lRF
 use wadr, only: FMO
 use sxci, only: IDXSX
 use input_ras, only: Key
+use Shannon_Monitor, only: CISha, USha
 use timers, only: TimeDens
 use rasscf_global, only: CMSStartMat, CRVEC, DoDMRG, Ener, ExFac, IADR15, iCIRFRoot, ICMSP, IFCRPR, iPCMRoot, iRoot, iRotPsi, &
                          ITER, IXMSP, KSDFT, l_casdft, lroots, n_Det, NAC, NACPAR, NACPR2, nRoots, PrwThr, RotMax, S, Weight
@@ -596,6 +597,9 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
         ! load back one CI vector at the time
         call DDafile(JOBIPH,2,CIVEC,nConf,iDisk)
         if (IPRLEV >= DEBUG) call DVcPrt('CI-Vec in CICTL last cycle',' ',CIVEC,nConf)
+        ! CITRuncation: truncated CI test in the orbitals of the final CI
+        if (Key('CITR') .and. (lRoots == 1)) &
+          call Shannon_Trunc(iState,STSYM,nConf,CIVEC,size(FMO),FMO,nTUVX,TUVX,'natural orbitals of the final CI')
         ! to the split-graph order of the files
         call CI_Basis_To_File(istate,STSYM,nConf,CIVEC,CIV)
         ! the phase in this common order, the same for all CI back ends
@@ -630,6 +634,11 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
           call Orbital_Entropy(iState,STSYM,CIV,nConf,i)
           if (lRoots == 1) then
             call Shannon_Optimize(iState,STSYM,CIV,nConf,CMO)
+            if (Key('CITR') .and. allocated(CISha)) then
+              call Shannon_Trunc_Rot(iState,STSYM,nConf,CISha,NAC,USha,size(FMO),FMO,nTUVX,TUVX)
+              call mma_deallocate(CISha)
+              call mma_deallocate(USha)
+            end if
           else if (i == 1) then
             write(u6,'(6X,A)') 'SHANnon: the orbital optimization (ShaOrb) is done for a single root only.'
           end if

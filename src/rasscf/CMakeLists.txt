@@ -123,6 +123,7 @@ set (sources
      shannon_optimize.F90
      shannon_monitor.F90
      shannon_start.F90
+     shannon_trunc.F90
      setup_rasscf.F90
      sgfcin.F90
      sigvec.F90

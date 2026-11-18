@@ -1,0 +1,250 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+
+!> CITRuncation: truncated CI test in the CSF basis of the orbitals of the
+!> final CI. For each N of the input list the N CSFs of largest weight in the
+!> converged vector CI (CI-basis order) are selected and H is diagonalized in
+!> the space they span (Lanczos with full reorthogonalization in that space,
+!> started from the truncated vector, sigma vectors P H P from Mk_H_Psi).
+!> Printed: the weight of the selected CSFs, the energy of the truncated,
+!> renormalized vector, and the lowest eigenvalue in the selected space,
+!> both relative to the full CI.
+subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
+
+use Shannon_Monitor, only: TrN
+use ci_interfaces, only: Faro_nTmp, Mk_H_Psi
+use rasscf_global, only: DoFaro
+use general_data, only: NDET
+use spinfo, only: NDTASM
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp, u6
+
+implicit none
+integer(kind=iwp), intent(in) :: iState, STSYM, nConf, nTU, nTUVX
+real(kind=wp), intent(in) :: CI(nConf), TU(nTU), TUVX(nTUVX)
+character(len=*), intent(in) :: Basis
+integer(kind=iwp), parameter :: MxK = 40
+real(kind=wp), parameter :: ThrE = 1.0e-8_wp
+integer(kind=iwp) :: i, iBis, iN, Info, it, k, nK, nTmp, nWork
+real(kind=wp) :: cMax, E0, Ek, Eprev, Etr, hi, lo, mid, rNorm, Wsel
+integer(kind=iwp), allocatable :: Idx(:)
+real(kind=wp), allocatable :: Ev(:), Hs(:,:), Hw(:,:), Q(:,:), SQ(:,:), Ov(:), Sg(:), V(:), Work(:)
+real(kind=wp), allocatable, target :: ctemp(:), sigtemp(:)
+real(kind=wp), external :: dDot_
+
+if (.not. allocated(TrN)) return
+if (DoFaro) then
+  call mma_allocate(ctemp,Faro_nTmp(),Label='TrCtmp')
+  call mma_allocate(sigtemp,Faro_nTmp(),Label='TrStmp')
+else
+  ! the CSF -> determinant transformation needs the full determinant space
+  nTmp = max(NDET,NDTASM(STSYM),nConf)
+  call mma_allocate(ctemp,nTmp,Label='TrCtmp')
+  call mma_allocate(sigtemp,nTmp,Label='TrStmp')
+end if
+! the sigma routine uses its output vector as scratch of determinant length
+call mma_allocate(V,max(nConf,size(ctemp)),Label='TrV')
+call mma_allocate(Sg,max(nConf,size(ctemp)),Label='TrSg')
+V(:) = Zero
+Sg(:) = Zero
+
+! energy of the full vector with the same sigma routine
+rNorm = sqrt(dDot_(nConf,CI,1,CI,1))
+V(1:nConf) = CI(:)/rNorm
+call Mk_H_Psi(iState,STSYM,nConf,V,Sg,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+E0 = dDot_(nConf,V,1,Sg,1)
+cMax = maxval(abs(V(1:nConf)))
+
+write(u6,*)
+write(u6,'(6X,A)') repeat('=',100)
+write(u6,'(6X,A)') 'CITRuncation: CI in the N CSFs of largest weight, '//trim(Basis)
+write(u6,'(6X,A,F20.10)') 'Energy of the full vector (active part):',E0
+write(u6,'(6X,A,I12)') 'CSFs in the full space:',nConf
+write(u6,'(6X,A)') 'dE(trunc): energy of the truncated, renormalized vector; dE(diag): lowest eigenvalue of H in the'
+write(u6,'(6X,A)') 'space of the N CSFs (Lanczos); both relative to the full CI, in E_h'
+write(u6,'(6X,A)') '         N   weight(N)       dE(trunc)        dE(diag)   Lanczos it.'
+
+call mma_allocate(Hs,MxK,MxK,Label='TrHs')
+call mma_allocate(Hw,MxK,MxK,Label='TrHw')
+call mma_allocate(Ev,MxK,Label='TrEv')
+call mma_allocate(Ov,MxK,Label='TrOv')
+nWork = 3*MxK
+call mma_allocate(Work,nWork,Label='TrWork')
+
+do iN=1,size(TrN)
+  ! threshold on |c| that selects (at least) TrN(iN) CSFs
+  if (TrN(iN) >= nConf) then
+    lo = Zero
+  else
+    lo = Zero
+    hi = cMax
+    do iBis=1,100
+      mid = Half*(lo+hi)
+      if (count(abs(V(1:nConf)) >= mid) >= TrN(iN)) then
+        lo = mid
+      else
+        hi = mid
+      end if
+      if (hi-lo <= 1.0e-15_wp*cMax) exit
+    end do
+  end if
+  nK = count(abs(V(1:nConf)) >= lo)
+  call mma_allocate(Idx,nK,Label='TrIdx')
+  k = 0
+  do i=1,nConf
+    if (abs(V(i)) >= lo) then
+      k = k+1
+      Idx(k) = i
+    end if
+  end do
+  call mma_allocate(Q,nK,MxK,Label='TrQ')
+  call mma_allocate(SQ,nK,MxK,Label='TrSQ')
+  Q(:,1) = V(Idx)
+  Wsel = dDot_(nK,Q(:,1),1,Q(:,1),1)
+  Q(:,1) = Q(:,1)/sqrt(Wsel)
+  Eprev = Zero
+  Etr = Zero
+  Ek = Zero
+  it = 0
+  do k=1,min(MxK,nK)
+    it = k
+    Sg(:) = Zero
+    Sg(Idx) = Q(:,k)
+    call Mk_H_Psi(iState,STSYM,nConf,Sg,V,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+    SQ(:,k) = V(Idx)
+    do i=1,k
+      Hs(i,k) = dDot_(nK,Q(:,i),1,SQ(:,k),1)
+      Hs(k,i) = Hs(i,k)
+    end do
+    Hw(1:k,1:k) = Hs(1:k,1:k)
+    call dsyev_('N','L',k,Hw,MxK,Ev,Work,nWork,Info)
+    Ek = Ev(1)
+    if (k == 1) Etr = Ek
+    if ((k > 1) .and. (abs(Ek-Eprev) < ThrE)) exit
+    Eprev = Ek
+    if (k == min(MxK,nK)) exit
+    ! next Lanczos vector: P H q_k orthogonalized to all previous ones (twice)
+    Q(:,k+1) = SQ(:,k)
+    do i=1,2
+      call DGEMV_('T',nK,k,One,Q,nK,Q(:,k+1),1,Zero,Ov,1)
+      call DGEMV_('N',nK,k,-One,Q,nK,Ov,1,One,Q(:,k+1),1)
+    end do
+    rNorm = sqrt(dDot_(nK,Q(:,k+1),1,Q(:,k+1),1))
+    if (rNorm < 1.0e-10_wp) exit
+    Q(:,k+1) = Q(:,k+1)/rNorm
+  end do
+  write(u6,'(6X,I10,F12.8,2ES16.6,I8)') nK,Wsel,Etr-E0,Ek-E0,it
+  call mma_deallocate(SQ)
+  call mma_deallocate(Q)
+  call mma_deallocate(Idx)
+  ! restore the normalized full vector for the next selection
+  V(1:nConf) = CI(:)/sqrt(dDot_(nConf,CI,1,CI,1))
+end do
+write(u6,'(6X,A)') repeat('=',100)
+
+call mma_deallocate(Work)
+call mma_deallocate(Ov)
+call mma_deallocate(Ev)
+call mma_deallocate(Hw)
+call mma_deallocate(Hs)
+call mma_deallocate(Sg)
+call mma_deallocate(V)
+call mma_deallocate(sigtemp)
+call mma_deallocate(ctemp)
+
+end subroutine Shannon_Trunc
+
+!> CITRuncation in the Shannon orbitals: the active integrals TU (packed
+!> triangle) and TUVX (packed triangle of packed pairs) are transformed with
+!> U (C_new(:,j) = sum_i U(i,j) C(:,i), C1 only) and the test is repeated for
+!> the rotated vector CIF (file order).
+subroutine Shannon_Trunc_Rot(iState,STSYM,nConf,CIF,nAc,U,nTU,TU,nTUVX,TUVX)
+
+use ci_interfaces, only: CI_File_To_Basis
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp
+
+implicit none
+integer(kind=iwp), intent(in) :: iState, STSYM, nConf, nAc, nTU, nTUVX
+real(kind=wp), intent(in) :: CIF(nConf), U(nAc,nAc), TU(nTU), TUVX(nTUVX)
+integer(kind=iwp) :: p, q, r, s
+real(kind=wp), allocatable :: CIB(:), F(:,:), G(:,:,:,:), G2(:,:,:,:), TUn(:), TUVXn(:)
+
+if (nTU /= nAc*(nAc+1)/2) return
+call mma_allocate(F,nAc,nAc,Label='TrF')
+call mma_allocate(G,nAc,nAc,nAc,nAc,Label='TrG')
+call mma_allocate(G2,nAc,nAc,nAc,nAc,Label='TrG2')
+do p=1,nAc
+  do q=1,p
+    F(p,q) = TU(iTri(p,q))
+    F(q,p) = F(p,q)
+  end do
+end do
+call DGEMM_('N','N',nAc,nAc,nAc,One,F,nAc,U,nAc,Zero,G2,nAc)
+call DGEMM_('T','N',nAc,nAc,nAc,One,U,nAc,G2,nAc,Zero,F,nAc)
+do p=1,nAc
+  do q=1,nAc
+    do r=1,nAc
+      do s=1,nAc
+        G(p,q,r,s) = TUVX(iTri(iTri(p,q),iTri(r,s)))
+      end do
+    end do
+  end do
+end do
+! four quarter transformations
+call Quarter(G,G2)
+call Quarter(G2,G)
+call Quarter(G,G2)
+call Quarter(G2,G)
+call mma_allocate(TUn,nTU,Label='TrTUn')
+call mma_allocate(TUVXn,nTUVX,Label='TrTUVXn')
+TUVXn(:) = Zero
+do p=1,nAc
+  do q=1,p
+    TUn(iTri(p,q)) = F(p,q)
+    do r=1,nAc
+      do s=1,r
+        if (iTri(p,q) >= iTri(r,s)) TUVXn(iTri(iTri(p,q),iTri(r,s))) = G(p,q,r,s)
+      end do
+    end do
+  end do
+end do
+call mma_allocate(CIB,nConf,Label='TrCIB')
+call CI_File_To_Basis(iState,STSYM,nConf,CIF,CIB)
+call Shannon_Trunc(iState,STSYM,nConf,CIB,nTU,TUn,nTUVX,TUVXn,'Shannon orbitals ($Project.ShaOrb)')
+call mma_deallocate(CIB)
+call mma_deallocate(TUVXn)
+call mma_deallocate(TUn)
+call mma_deallocate(G2)
+call mma_deallocate(G)
+call mma_deallocate(F)
+
+contains
+
+function iTri(i,j)
+  integer(kind=iwp) :: iTri
+  integer(kind=iwp), intent(in) :: i, j
+  iTri = max(i,j)*(max(i,j)-1)/2+min(i,j)
+end function iTri
+
+!> B(q,r,s,p') = sum_p A(p,q,r,s) U(p,p'): transform the first index and
+!> move it to the end (four calls transform all indices).
+subroutine Quarter(A,B)
+  real(kind=wp), intent(in) :: A(nAc,nAc**3)
+  real(kind=wp), intent(out) :: B(nAc**3,nAc)
+  call DGEMM_('T','N',nAc**3,nAc,nAc,One,A,nAc,U,nAc,Zero,B,nAc**3)
+end subroutine Quarter
+
+end subroutine Shannon_Trunc_Rot

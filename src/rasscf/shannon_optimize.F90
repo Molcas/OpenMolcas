@@ -50,7 +50,7 @@
 subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
 
 use CI_Info, only: CI_St
-use Shannon_Monitor, only: CMOTrk, HaveTrk, Shannon_Print, StepStat, TrackOnly
+use Shannon_Monitor, only: CISha, CMOTrk, HaveTrk, Shannon_Print, StepStat, TrackOnly, TrN, USha
 use general_data, only: NTOT2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
@@ -80,6 +80,15 @@ if (HaveTrk .and. (.not. TrackOnly)) then
 end if
 call Shannon_Core(iState,ISYCI,CI,nConf,CMO,0,CINew,CMONew,UNew)
 if (allocated(CMOTrk)) call mma_deallocate(CMOTrk)
+! CITRuncation: keep the optimum for the truncated CI test in the Shannon orbitals
+if (allocated(TrN)) then
+  call mma_deallocate(CISha,safe='*')
+  call mma_deallocate(USha,safe='*')
+  call mma_allocate(CISha,nConf,Label='CISha')
+  call mma_allocate(USha,size(UNew),Label='USha')
+  CISha(:) = CINew(:)
+  USha(:) = UNew(:)
+end if
 HaveTrk = .false.
 call mma_deallocate(UNew)
 call mma_deallocate(CMONew)
