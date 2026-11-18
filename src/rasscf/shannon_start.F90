@@ -105,11 +105,11 @@ if (.not. Started) then
   ResetQN = .true.
 else
   ! step 2: one small tracking rotation; near convergence with exchanges
+  ! near convergence: sweeps to convergence (with TRACk still local: |t| <= 15 deg, no exchanges)
   iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)
-  if (TrackOnly) iMode = 2
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,iMode,CIn,CMOn,U)
   write(Tag,'(A,F11.6,A,F6.2,A)') 'tracked (',StepStat(1),',',StepStat(4),' deg)'
-  if (iMode == 4) Tag = trim(Tag)//' +x'
+  if (iMode == 4) Tag = trim(Tag)//merge(' +s',' +x',TrackOnly)
   ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
   if (StepStat(4) > 15.0_wp+1.0e-8_wp) ResetQN = .true.
   ! TRACk: the CASSCF is converged only when the tracking step is below ThrTrk (degrees)
