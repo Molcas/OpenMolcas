@@ -180,7 +180,7 @@ if (Loud) then
 write(u6,*)
 write(u6,'(6X,A)') repeat('=',100)
 if (iMode == 1) then
-  write(u6,'(6X,A)') 'SHANnon: starting orbitals for the CASSCF (first macro-iteration): Pipek-Mezey localized active'
+  write(u6,'(6X,A)') 'SHANnon: orbitals for the CASSCF (energy settled, |dE| < 1e-3): Pipek-Mezey localized active'
   write(u6,'(6X,A)') '         orbitals, then rotated to the most compact CSF expansion (minimum of I_tot(CSF))'
 else
   write(u6,'(6X,A)') 'SHANnon: rotation of the active orbitals to the most compact CSF expansion (minimum of I_tot(CSF))'

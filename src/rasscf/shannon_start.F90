@@ -11,7 +11,8 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-!> SHANnon, first macro-iteration of the CASSCF: after the super-CI step the
+!> SHANnon in the CASSCF macro-iterations. Once the energy has settled
+!> (|E - E(previous)| < ThrStart, not before the second iteration), after the super-CI step the
 !> active orbitals are replaced by Shannon orbitals started from Pipek-Mezey
 !> localized orbitals (Shannon_Core, iMode = 1). The CI vector on JOBIPH (the
 !> start vector of the next CI) is transformed with TRACI, the orbitals on
@@ -32,7 +33,7 @@ subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
 use CI_Info, only: CI_St
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
-use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, StepStat
+use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, Started, StepStat
 use rasscf_global, only: ECAS, IADR15, lRoots
 use rasscf_files, only: JOBIPH
 use general_data, only: NTOT, NTOT2, STSYM
@@ -49,12 +50,13 @@ real(kind=wp), intent(inout) :: CMO(*), DMAT(*)
 real(kind=wp), intent(in) :: OCC(*)
 integer(kind=iwp), intent(in) :: nConf, Iter
 integer(kind=iwp), parameter :: iState = 1
-real(kind=wp), parameter :: ThrExch = 1.0e-4_wp
+real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp
 integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev
 real(kind=wp) :: x
 character(len=40) :: Tag
 real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), Dsq(:,:), DU(:,:), U(:,:)
 
+if (Iter == 1) Started = .false.
 if (lRoots /= 1) then
   if (Iter == 1) write(u6,'(6X,A)') 'SHANnon: the starting orbitals are optimized for a single root only; skipped.'
   return
@@ -73,11 +75,24 @@ iDisk = IADR15(4)
 call DDafile(JOBIPH,2,CIb,nConf,iDisk)
 call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
 
-if (Iter == 1) then
-  ! step 1: Pipek-Mezey + full Shannon optimization
-  call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'input orbitals')
+if (.not. Started) then
+  ! step 1 (Pipek-Mezey + full Shannon optimization) once the energy has settled: the
+  ! transformed CI vector is then a good start for the Davidson solver of the next
+  ! iteration (from a poor vector in localized orbitals it can converge to an excited state)
+  if ((Iter == 1) .or. (abs(ECAS-EPrev) >= ThrStart)) then
+    call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'(before the start)')
+    EPrev = ECAS
+    call mma_deallocate(U)
+    call mma_deallocate(CMOn)
+    call mma_deallocate(CIn)
+    call mma_deallocate(CIf)
+    call mma_deallocate(CIb)
+    return
+  end if
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,1,CIn,CMOn,U)
   Tag = 'PM + Shannon (start of the next CI)'
+  Started = .true.
+  ResetQN = .true.
 else
   ! step 2: one small tracking rotation; near convergence with exchanges
   iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)

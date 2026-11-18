@@ -2712,12 +2712,15 @@ A list of these keywords is given below:
   :file:`$Project.ShaOrb`.
 
   In a CASSCF/RASSCF optimization (not with :kword:`CIONly`, single root) the
-  keyword also sets the starting orbitals: after the orbital step of the first
-  macro-iteration the active orbitals are Pipek--Mezey localized within each of
+  keyword also changes the active orbitals during the optimization: once the
+  energy has settled (change below :math:`10^{-3}\,E_h` between macro-iterations;
+  earlier, a poor CI start vector in localized orbitals can lead the Davidson
+  solver to an excited state), after the orbital step the active orbitals are
+  Pipek--Mezey localized within each of
   these blocks (Mulliken charges on the symmetry-unique centres, exact pair
   maximization) and then rotated to the minimum of :math:`I_\text{tot}` as above.
   The CI start vector of the next iteration is transformed with TRACI; the
-  energy and the convergence of the optimization are unchanged. In every later
+  energy is unchanged. In every later
   macro-iteration the active orbitals follow the minimum of :math:`I_\text{tot}`
   of the current CI vector with one small rotation: a single sweep in which each
   pair angle is limited to 15° (no exchange of orbitals), applied in the same
@@ -2738,8 +2741,8 @@ A list of these keywords is given below:
               final CI vector, in the CSF and in the determinant representation,
               with the orbital gradient; for a single root, rotate the active
               orbitals to the most compact CSF expansion and write them to
-              $Project.ShaOrb. In a CASSCF optimization the starting orbitals of
-              the second macro-iteration are Pipek-Mezey localized active
+              $Project.ShaOrb. In a CASSCF optimization, once the energy has
+              settled, the active orbitals are replaced by Pipek-Mezey localized
               orbitals rotated in the same way, and in each later macro-iteration
               the active orbitals follow the minimum with one small rotation
               (near convergence also with orbital exchanges).

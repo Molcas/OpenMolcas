@@ -40,8 +40,10 @@ real(kind=wp) :: EPrev = Zero
 !> an orbital exchange was applied: the quasi-Newton history of the orbital
 !> step (labelled by the old orbitals) must be restarted (sxctl)
 logical(kind=iwp) :: ResetQN = .false.
+!> the Pipek-Mezey + Shannon start has been made
+logical(kind=iwp) :: Started = .false.
 
-public :: CMOTrk, EPrev, HaveTrk, ResetQN, nMon, Shannon_Print, Shannon_Record, StepStat
+public :: CMOTrk, EPrev, HaveTrk, ResetQN, Started, nMon, Shannon_Print, Shannon_Record, StepStat
 
 contains
 
