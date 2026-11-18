@@ -18,14 +18,18 @@
 !> JOBIPH and the active density matrix DMAT (triangular, MO basis) follow
 !> the same rotation, so the AO density D1A computed from them afterwards is
 !> unchanged. The energy is invariant: only rotations within the same
-!> symmetry and RAS/GAS space are used. Single root only. In the later
-!> macro-iterations only the compactness of the CI vector is recorded
-!> (Shannon_Monitor), printed with the final analysis.
+!> symmetry and RAS/GAS space are used. Single root only.
+!> In the later macro-iterations (step 2) the orbitals track the minimum of
+!> I_tot of the current CI vector: one Jacobi sweep with each pair angle
+!> restricted to |t| <= 15 deg (no swaps; Shannon_Core, iMode = 2), applied
+!> in the same way. The compactness of the CI vector is recorded
+!> (Shannon_Monitor) and printed with the final analysis; the tracked
+!> orbitals are kept (CMOTrk) as the start of the final ShaOrb optimization.
 subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
 use CI_Info, only: CI_St
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
-use Shannon_Monitor, only: Shannon_Record
+use Shannon_Monitor, only: CMOTrk, HaveTrk, Shannon_Record, StepStat
 use rasscf_global, only: IADR15, lRoots
 use rasscf_files, only: JOBIPH
 use general_data, only: NTOT, NTOT2, STSYM
@@ -44,6 +48,7 @@ integer(kind=iwp), intent(in) :: nConf, Iter
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: a, b, i, iDisk, j, nLev
 real(kind=wp) :: x
+character(len=40) :: Tag
 real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), Dsq(:,:), DU(:,:), U(:,:)
 
 if (lRoots /= 1) then
@@ -64,22 +69,19 @@ iDisk = IADR15(4)
 call DDafile(JOBIPH,2,CIb,nConf,iDisk)
 call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
 
-! later macro-iterations: record the compactness only
-if (Iter > 1) then
-  call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'')
-  call mma_deallocate(U)
-  call mma_deallocate(CMOn)
-  call mma_deallocate(CIn)
-  call mma_deallocate(CIf)
-  call mma_deallocate(CIb)
-  return
+if (Iter == 1) then
+  ! step 1: Pipek-Mezey + full Shannon optimization
+  call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'input orbitals')
+  call Shannon_Core(iState,STSYM,CIf,nConf,CMO,1,CIn,CMOn,U)
+  Tag = 'PM + Shannon (start of the next CI)'
+else
+  ! step 2: one small tracking rotation
+  call Shannon_Core(iState,STSYM,CIf,nConf,CMO,2,CIn,CMOn,U)
+  write(Tag,'(A,F11.6,A,F6.2,A)') 'tracked (',StepStat(1),',',StepStat(4),' deg)'
 end if
-call Shannon_Record(iState,STSYM,CIf,nConf,Iter,'input orbitals')
-
-call Shannon_Core(iState,STSYM,CIf,nConf,CMO,1,CIn,CMOn,U)
 
 ! back to JOBIPH: the start vector of the next CI and the new orbitals
-call Shannon_Record(iState,STSYM,CIn,nConf,Iter,'PM + Shannon (start of the next CI)')
+call Shannon_Record(iState,STSYM,CIn,nConf,Iter,Tag)
 call CI_File_To_Basis(iState,STSYM,nConf,CIn,CIb)
 iDisk = IADR15(4)
 call DDafile(JOBIPH,1,CIb,nConf,iDisk)
@@ -90,6 +92,9 @@ call DDafile(JOBIPH,1,OCC,NTOT,iDisk)
 #ifdef _HDF5_
 call mh5_put_dset(wfn_mocoef,CMO)
 #endif
+if (.not. allocated(CMOTrk)) call mma_allocate(CMOTrk,NTOT2,Label='CMOTrk')
+CMOTrk(1:NTOT2) = CMO(1:NTOT2)
+HaveTrk = .true.
 
 ! DMAT <- U^T DMAT U (active orbitals in symmetry order, as U)
 call mma_allocate(Dsq,nLev,nLev,Label='Dsq')

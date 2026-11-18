@@ -35,7 +35,11 @@
 !> new orbitals, and the orbitals are written to $Project.ShaOrb.
 !>
 !> Shannon_Core does the work; iMode = 0 (post convergence, Shannon_Optimize):
-!> start from the given orbitals, analyse and write ShaOrb; iMode = 1 (start
+!> start from the given orbitals (or, after a tracked CASSCF, from the tracked
+!> orbitals of the last macro-iteration), analyse and write ShaOrb; iMode = 2
+!> (tracking step of a CASSCF macro-iteration): a single sweep, each pair
+!> rotation restricted to |t| <= TCap (no swaps), quiet; iMode = 3: as 0,
+!> but quiet and nothing written (to compare the starts); iMode = 1 (start
 !> of the CASSCF, Shannon_Start): Pipek-Mezey localization of the active
 !> orbitals within each energy-invariant block first (exact pair maximization
 !> of sum_A Q_A^2, Mulliken charges on the symmetry-unique centres), then the
@@ -44,21 +48,37 @@
 subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
 
 use CI_Info, only: CI_St
-use Shannon_Monitor, only: Shannon_Print
+use Shannon_Monitor, only: CMOTrk, HaveTrk, Shannon_Print, StepStat
 use general_data, only: NTOT2
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iState, ISYCI, nConf
 real(kind=wp), intent(in) :: CI(nConf), CMO(*)
 real(kind=wp), allocatable :: CINew(:), CMONew(:), UNew(:)
+real(kind=wp) :: INat, ITrk
 
 call Shannon_Print()
 call mma_allocate(CINew,nConf,Label='CINew')
 call mma_allocate(CMONew,NTOT2,Label='CMONew')
 call mma_allocate(UNew,max(1,CI_St(iState)%nLev**2),Label='UNew')
+! after a tracked CASSCF: the optimization from the tracked orbitals and from
+! the natural orbitals can end in different minima; keep the lower one
+if (HaveTrk) then
+  call Shannon_Core(iState,ISYCI,CI,nConf,CMO,3,CINew,CMONew,UNew)
+  ITrk = StepStat(2)
+  HaveTrk = .false.
+  call Shannon_Core(iState,ISYCI,CI,nConf,CMO,3,CINew,CMONew,UNew)
+  INat = StepStat(2)
+  HaveTrk = (ITrk <= INat)
+  write(u6,*)
+  write(u6,'(6X,A,F15.8,A,F15.8,A)') 'SHANnon: ShaOrb optimum from the tracked orbitals',ITrk,', from the natural orbitals',INat, &
+                                     merge(' -> tracked',' -> natural',HaveTrk)
+end if
 call Shannon_Core(iState,ISYCI,CI,nConf,CMO,0,CINew,CMONew,UNew)
+if (allocated(CMOTrk)) call mma_deallocate(CMOTrk)
+HaveTrk = .false.
 call mma_deallocate(UNew)
 call mma_deallocate(CMONew)
 call mma_deallocate(CINew)
@@ -72,6 +92,7 @@ use CI_States, only: CI_Epq_Psi, CI_Walk_Next
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis, Mk_Tra_Psi
 use general_data, only: iDoGas, NASH, NBAS, NDEL, NFRO, NGAS, NGSSH, NISH, NRS1, NRS2, NRS3, NSYM, NTOT, NTOT2
 use write_orbital_files, only: get_typeidx
+use Shannon_Monitor, only: CMOTrk, HaveTrk, StepStat
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Pi
 use Definitions, only: wp, iwp, u6
@@ -82,9 +103,13 @@ real(kind=wp), intent(in) :: CI(nConf), CMO(*)
 real(kind=wp), intent(out) :: CINew(nConf), CMONew(*), UNew(*)
 integer(kind=iwp), parameter :: MxPM = 100
 integer(kind=iwp), parameter :: nPL = 31, MxSweep = 50, nGrid = 72, nGold = 60
+!> tracking step: largest pair angle, grid points on [-TCap,TCap]
+real(kind=wp), parameter :: TCap = Pi/12.0_wp
+integer(kind=iwp), parameter :: nGridT = 24
 real(kind=wp), parameter :: Thr = 1.0e-14_wp, ThrDec = 1.0e-10_wp, ThrConv = 1.0e-8_wp, ThrPiv = 0.25_wp
 integer(kind=iwp) :: i, iA, iC, iOffA, iOffC, iP, iSweep, iSym, it(4), iw, j, jA, jP, k, kAct(8), kl, l, Lev, lr, ls, LuSha, &
                      nCol0, nLev, nPair, nRot, nRotSw, nW, KK(15), LL(15), typeidx(7,8)
+real(kind=wp) :: IStart(3), h
 real(kind=wp) :: a, c(0:4), Dev, FF(15), I0, IBest, Ival(3), Ival0(3), Iprev, p(15), t, t1, t2, tBest, tMax, v(0:4), x1, x2, &
                  f1, f2
 integer(kind=iwp), allocatable :: ICS(:), Part(:), PR(:), PS(:), RotR(:), RotS(:), Steps(:,:), SymA(:)
@@ -93,7 +118,8 @@ character(len=*), parameter :: Title = 'Orbitals minimizing the total quantum in
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), parameter :: Ln2 = 0.693147180559945309417232121458_wp
 real(kind=wp) :: Tim(2,4), Tq0(2), Tq1(2)
-integer(kind=iwp) :: nTraci
+integer(kind=iwp) :: nTraci, nSwMx
+logical(kind=iwp) :: Loud, Tracked
 ! Pipek-Mezey start (PM_Start, Charges, PairF)
 integer(kind=iwp) :: nAtU, jr, js
 integer(kind=iwp), allocatable :: AtOf(:), BOff(:)
@@ -107,7 +133,11 @@ UNew(1:max(1,nLev**2)) = Zero
 do iA=1,nLev
   UNew(iA+(iA-1)*nLev) = One
 end do
+StepStat(:) = Zero
 if ((nLev < 2) .or. (nConf < 1)) return
+Loud = (iMode /= 2) .and. (iMode /= 3)
+nSwMx = merge(1,MxSweep,iMode == 2)
+Tracked = .false.
 nW = (nLev+nPL-1)/nPL
 
 !-----------------------------------------------------------------------
@@ -144,6 +174,7 @@ do iA=2,nLev
     if ((SymA(iA) == SymA(jA)) .and. (Part(iA) == Part(jA))) nPair = nPair+1
   end do
 end do
+if (Loud) then
 write(u6,*)
 write(u6,'(6X,A)') repeat('=',100)
 if (iMode == 1) then
@@ -153,8 +184,9 @@ else
   write(u6,'(6X,A)') 'SHANnon: rotation of the active orbitals to the most compact CSF expansion (minimum of I_tot(CSF))'
 end if
 write(u6,'(6X,A)') repeat('=',100)
+end if
 if (nPair == 0) then
-  write(u6,'(6X,A)') 'No energy-invariant rotations of the active orbitals; nothing to optimize.'
+  if (Loud) write(u6,'(6X,A)') 'No energy-invariant rotations of the active orbitals; nothing to optimize.'
   call mma_deallocate(SymA)
   call mma_deallocate(Part)
   return
@@ -214,14 +246,22 @@ end do
 
 Tim(:,:) = Zero
 nRot = 0
+call Objectives(CIw,IStart)
 if (iMode == 1) call PM_Start()
+if (((iMode == 0) .or. (iMode == 3)) .and. HaveTrk) call Track_Start()
 call Objectives(CIw,Ival0)
 Iprev = Ival0(1)
+if (Tracked .and. Loud) then
+  write(u6,'(6X,A,F15.8)') 'I_tot(CSF) in the natural orbitals:                                   ',IStart(1)
+  write(u6,'(6X,A,F15.8)') 'I_tot(CSF) in the tracked orbitals of the last macro-iteration (start):',Ival0(1)
+end if
+if (Loud) then
 write(u6,'(6X,A,I0,A)') 'Jacobi sweeps over ',nPair,' rotations; exact line search over [0,pi) for each (orbital order fixed)'
 write(u6,*)
 write(u6,'(6X,A)') 'Sweep     I_tot(CSF)        change   rotations  max |angle|/deg   I_tot(det,Ms=0)  I_tot(spat)'
 write(u6,'(6X,I5,F15.8,14X,10X,17X,2F17.8)') 0,Ival0(1),Ival0(2),Ival0(3)
-do iSweep=1,MxSweep
+end if
+do iSweep=1,nSwMx
   nRotSw = 0
   tMax = Zero
   do iP=1,nPair
@@ -256,20 +296,38 @@ do iSweep=1,MxSweep
     end do
     call CWTime(Tq0(1),Tq0(2))
     Tim(:,2) = Tim(:,2)+Tq0(:)-Tq1(:)
-    ! exact line search: grid over [0,pi), then golden section
+    ! exact line search: grid over [0,pi) (tracking: over [-TCap,TCap]),
+    ! then golden section
     I0 = ICurve(Zero)
     tBest = Zero
     IBest = I0
-    do j=1,nGrid-1
-      t = real(j,kind=wp)*Pi/real(nGrid,kind=wp)
-      a = ICurve(t)
-      if (a < IBest) then
-        IBest = a
-        tBest = t
-      end if
-    end do
-    t1 = tBest-Pi/real(nGrid,kind=wp)
-    t2 = tBest+Pi/real(nGrid,kind=wp)
+    if (iMode == 2) then
+      h = TCap/real(nGridT,kind=wp)
+      do j=-nGridT,nGridT
+        t = real(j,kind=wp)*h
+        a = ICurve(t)
+        if (a < IBest) then
+          IBest = a
+          tBest = t
+        end if
+      end do
+    else
+      h = Pi/real(nGrid,kind=wp)
+      do j=1,nGrid-1
+        t = real(j,kind=wp)*h
+        a = ICurve(t)
+        if (a < IBest) then
+          IBest = a
+          tBest = t
+        end if
+      end do
+    end if
+    t1 = tBest-h
+    t2 = tBest+h
+    if (iMode == 2) then
+      t1 = max(t1,-TCap)
+      t2 = min(t2,TCap)
+    end if
     x1 = t2-0.618033988749894848_wp*(t2-t1)
     x2 = t1+0.618033988749894848_wp*(t2-t1)
     f1 = ICurve(x1)
@@ -312,12 +370,16 @@ do iSweep=1,MxSweep
     tMax = max(tMax,abs(tBest))
   end do
   call Objectives(CIw,Ival)
-  write(u6,'(6X,I5,F15.8,ES14.3,I10,F17.3,2F17.8)') iSweep,Ival(1),Ival(1)-Iprev,nRotSw,tMax*180.0_wp/Pi,Ival(2),Ival(3)
+  if (Loud) write(u6,'(6X,I5,F15.8,ES14.3,I10,F17.3,2F17.8)') iSweep,Ival(1),Ival(1)-Iprev,nRotSw,tMax*180.0_wp/Pi,Ival(2), &
+                                                              Ival(3)
   if ((Iprev-Ival(1) < ThrConv) .or. (nRotSw == 0)) exit
   Iprev = Ival(1)
 end do
-write(u6,*)
-write(u6,'(6X,A,F15.8,A,F15.8,A,I0,A)') 'I_tot(CSF):',Ival0(1),'  ->',Ival(1),'   (',nRot,' rotations accepted)'
+if (Loud) then
+  write(u6,*)
+  write(u6,'(6X,A,F15.8,A,F15.8,A,I0,A)') 'I_tot(CSF):',Ival0(1),'  ->',Ival(1),'   (',nRot,' rotations accepted)'
+end if
+StepStat(:) = [Ival0(1),Ival(1),real(nRot,kind=wp),tMax*180.0_wp/Pi]
 
 !-----------------------------------------------------------------------
 ! The accumulated rotation applied to the original CI vector with TRACI
@@ -331,14 +393,16 @@ call CWTime(Tq1(1),Tq1(2))
 Tim(:,4) = Tq1(:)-Tq0(:)
 CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))
 Dev = min(maxval(abs(CItr(:)-CIw(:))),maxval(abs(CItr(:)+CIw(:))))
-write(u6,'(6X,A,ES10.2)') 'TRACI versus closed-form rotated CI vector, max |difference|:',Dev
-write(u6,'(6X,A)') 'Timings (CPU/wall, s):'
-write(u6,'(6X,A,2F10.2)') '  sigma vectors A^k Psi (E_pq)   ',Tim(:,1)
-write(u6,'(6X,A,2F10.2)') '  label-resolved products        ',Tim(:,2)
-write(u6,'(6X,A,2F10.2)') '  line searches                  ',Tim(:,3)
-write(u6,'(6X,A,2F10.2,A,I0,A)') '  TRACI                          ',Tim(:,4),'   (',nTraci,' calls)'
+if (Loud) then
+  write(u6,'(6X,A,ES10.2)') 'TRACI versus closed-form rotated CI vector, max |difference|:',Dev
+  write(u6,'(6X,A)') 'Timings (CPU/wall, s):'
+  write(u6,'(6X,A,2F10.2)') '  sigma vectors A^k Psi (E_pq)   ',Tim(:,1)
+  write(u6,'(6X,A,2F10.2)') '  label-resolved products        ',Tim(:,2)
+  write(u6,'(6X,A,2F10.2)') '  line searches                  ',Tim(:,3)
+  write(u6,'(6X,A,2F10.2,A,I0,A)') '  TRACI                          ',Tim(:,4),'   (',nTraci,' calls)'
+end if
 if (Dev > 1.0e-6_wp) then
-  write(u6,'(6X,A)') 'WARNING: TRACI and the closed form disagree; the closed-form vector is used.'
+  write(u6,'(6X,A,ES10.2)') 'WARNING: SHANnon, TRACI and the closed form disagree; the closed-form vector is used. Dev =',Dev
   CItr(:) = CIw(:)
 end if
 
@@ -391,7 +455,7 @@ if (iMode == 0) then
   write(u6,'(6X,A)') 'Optimized orbitals written to $Project.ShaOrb (active occupations: diagonal of the density matrix).'
   write(u6,'(6X,A)') repeat('=',100)
   call Add_Info('SHANNON_OPT',[Ival(1),Ival(2),Ival(3)],3,5)
-else
+else if (iMode == 1) then
   write(u6,*)
   write(u6,'(6X,A,F15.8,A)') 'The CASSCF continues in these orbitals; the CI vector (I_tot(CSF) =',Ival(1), &
                              ') is the start vector of the next CI.'
@@ -638,6 +702,91 @@ contains
     call mma_deallocate(BNam)
 
   end subroutine PM_Start
+
+  !> iMode 0 after a tracked CASSCF: start from the tracked orbitals of the
+  !> last macro-iteration (CMOTrk) instead of the natural orbitals. With
+  !> U0 = C^T S C_trk (active, symmetry blocks), U0^T is reduced to a diagonal
+  !> by pair rotations within the energy-invariant blocks, U0^T Q_1...Q_m = D,
+  !> so U0 = Q_1...Q_m D; the Q_k are applied to CIw in closed form and
+  !> recorded with the Shannon rotations (a sign left in D is an orbital sign).
+  subroutine Track_Start()
+    use OneDat, only: sNoOri
+    integer(kind=iwp) :: irc, iOpt, iComp, iSyLbl, iSy, iOfS, iOfC, iOfA, nC0, ii, jj, mm, nn, kB, q, r
+    real(kind=wp) :: tt, Dmin
+    real(kind=wp), allocatable :: Sao(:), X(:,:), SC(:)
+    character(len=8) :: Label
+    if (.not. allocated(CMOTrk)) return
+    if (size(CMOTrk) < NTOT2) return
+    call mma_allocate(Sao,sum(NBAS(1:NSYM)*(NBAS(1:NSYM)+1)/2)+4,Label='Sao')
+    irc = -1
+    iOpt = ibset(0,sNoOri)
+    iComp = 1
+    iSyLbl = 1
+    Label = 'Mltpl  0'
+    call RdOne(irc,iOpt,Label,iComp,Sao,iSyLbl)
+    if (irc /= 0) then
+      call mma_deallocate(Sao)
+      return
+    end if
+    call mma_allocate(X,nLev,nLev,Label='X')
+    call mma_allocate(SC,maxval(NBAS(1:NSYM)),Label='SC')
+    X(:,:) = Zero
+    iOfS = 0
+    iOfC = 0
+    iOfA = 0
+    do iSy=1,NSYM
+      nC0 = NFRO(iSy)+NISH(iSy)
+      do jj=1,NASH(iSy)
+        SC(:) = Zero
+        do mm=1,NBAS(iSy)
+          do nn=1,NBAS(iSy)
+            kB = iOfS+max(mm,nn)*(max(mm,nn)-1)/2+min(mm,nn)
+            SC(mm) = SC(mm)+Sao(kB)*CMOTrk(iOfC+(nC0+jj-1)*NBAS(iSy)+nn)
+          end do
+        end do
+        ! X = U0^T
+        do ii=1,NASH(iSy)
+          X(iOfA+jj,iOfA+ii) = sum(CMO(iOfC+(nC0+ii-1)*NBAS(iSy)+1:iOfC+(nC0+ii)*NBAS(iSy))*SC(1:NBAS(iSy)))
+        end do
+      end do
+      iOfS = iOfS+NBAS(iSy)*(NBAS(iSy)+1)/2
+      iOfC = iOfC+NBAS(iSy)**2
+      iOfA = iOfA+NASH(iSy)
+    end do
+    do q=1,nLev
+      do r=q+1,nLev
+        if ((SymA(r) /= SymA(q)) .or. (Part(r) /= Part(q))) cycle
+        if (abs(X(q,r)) < Thr) cycle
+        ! new column r: c X_r - s X_q, zero in row q
+        tt = atan2(X(q,r),X(q,q))
+        call Rotate_Columns(X,r,q,tt)
+        call Rotate_Columns(Uact,r,q,tt)
+        lr = CI_St(iState)%Level(r)
+        ls = CI_St(iState)%Level(q)
+        call Apply_A(CIw,Sg(:,1))
+        do k=2,4
+          call Apply_A(Sg(:,k-1),Sg(:,k))
+        end do
+        call Coef(tt,c)
+        CIw(:) = c(0)*CIw(:)+c(1)*Sg(:,1)+c(2)*Sg(:,2)+c(3)*Sg(:,3)+c(4)*Sg(:,4)
+        CIw(:) = CIw(:)/sqrt(sum(CIw(:)**2))
+        nRot = nRot+1
+        RotR(nRot) = r
+        RotS(nRot) = q
+        RotT(nRot) = tt
+      end do
+    end do
+    Dmin = huge(One)
+    do q=1,nLev
+      Dmin = min(Dmin,abs(X(q,q)))
+    end do
+    if (Loud) write(u6,'(6X,A,I0,A,F12.8)') 'Start from the tracked orbitals of the last macro-iteration: ',nRot, &
+                                            ' pair rotations, min |diag| of the overlap factor',Dmin
+    Tracked = .true.
+    call mma_deallocate(SC)
+    call mma_deallocate(X)
+    call mma_deallocate(Sao)
+  end subroutine Track_Start
 
   !> Q(A) = 1/2 sum_{mu in A} (C_mu,x (SC)_mu,y + C_mu,y (SC)_mu,x)
   subroutine Charges(ix,iy,Q)

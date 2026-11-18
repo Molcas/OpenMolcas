@@ -12,7 +12,9 @@
 !***********************************************************************
 
 !> SHANnon: record of the compactness of the CI vector along the CASSCF
-!> macro-iterations (I_tot(CSF), H = -sum C^2 ln C^2, N99), printed at the end.
+!> macro-iterations (I_tot(CSF), H = -sum C^2 ln C^2, N99), printed at the end;
+!> the orbitals of the last tracking step (CMOTrk), the start of the final
+!> ShaOrb optimization, and the statistics of the last step (StepStat).
 module Shannon_Monitor
 
 use CI_Info, only: CI_St
@@ -28,8 +30,13 @@ integer(kind=iwp), parameter :: MxMon = 1000
 integer(kind=iwp) :: nMon = 0, MonIter(MxMon), MonN99(MxMon)
 real(kind=wp) :: MonVal(2,MxMon)
 character(len=40) :: MonTag(MxMon)
+!> tracked active orbitals (full CMO) of the last macro-iteration
+logical(kind=iwp) :: HaveTrk = .false.
+real(kind=wp), allocatable :: CMOTrk(:)
+!> last Shannon_Core call: I_tot before, after, number of rotations, max |angle| (deg)
+real(kind=wp) :: StepStat(4) = Zero
 
-public :: nMon, Shannon_Print, Shannon_Record
+public :: CMOTrk, HaveTrk, nMon, Shannon_Print, Shannon_Record, StepStat
 
 contains
 
@@ -87,7 +94,7 @@ subroutine Shannon_Print()
   write(u6,*)
   write(u6,'(6X,A)') 'SHANnon: compactness of the CI vector along the CASSCF macro-iterations'
   write(u6,'(6X,A)') '(each in the orbitals of its own iteration; N99 = number of CSFs for 99 % of the weight)'
-  write(u6,'(6X,A)') ' Iter      I_tot(CSF)        H(CSF)      N99   orbitals'
+  write(u6,'(6X,A)') ' Iter      I_tot(CSF)        H(CSF)      N99   orbitals (I_tot before the tracking step, max angle)'
   do i=1,nMon
     write(u6,'(6X,I5,2F16.8,I9,3X,A)') MonIter(i),MonVal(1,i),MonVal(2,i),MonN99(i),trim(MonTag(i))
   end do

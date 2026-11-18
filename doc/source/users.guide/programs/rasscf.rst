@@ -2717,8 +2717,13 @@ A list of these keywords is given below:
   these blocks (Mulliken charges on the symmetry-unique centres, exact pair
   maximization) and then rotated to the minimum of :math:`I_\text{tot}` as above.
   The CI start vector of the next iteration is transformed with TRACI; the
-  energy and the convergence of the optimization are unchanged. The
-  compactness of the CI vector (:math:`I_\text{tot}`, :math:`H` and the number of
+  energy and the convergence of the optimization are unchanged. In every later
+  macro-iteration the active orbitals follow the minimum of :math:`I_\text{tot}`
+  of the current CI vector with one small rotation: a single sweep in which each
+  pair angle is limited to 15° (no exchange of orbitals), applied in the same
+  way. The final optimization (:file:`$Project.ShaOrb`) is then done from these
+  tracked orbitals and from the natural orbitals, and the lower minimum is kept.
+  The compactness of the CI vector (:math:`I_\text{tot}`, :math:`H` and the number of
   CSFs for 99% of the norm) in each macro-iteration is printed with the final
   analysis.
 
@@ -2732,7 +2737,8 @@ A list of these keywords is given below:
               orbitals to the most compact CSF expansion and write them to
               $Project.ShaOrb. In a CASSCF optimization the starting orbitals of
               the second macro-iteration are Pipek-Mezey localized active
-              orbitals rotated in the same way.
+              orbitals rotated in the same way, and in each later macro-iteration
+              the active orbitals follow the minimum with one small rotation.
               </HELP>
               </KEYWORD>
 
