@@ -304,9 +304,9 @@ write(u6,'(6X,A28,I12,F19.6,F20.6,F11.2,2I10)') RowLab,nFun(4),TotSpat,Hs,exp(Hs
 if (ErrNorm > 1.0e-10_wp) write(u6,'(6X,A,ES10.2)') 'WARNING: norm of the determinant expansion deviates by',ErrNorm
 write(u6,'(6X,A)') repeat('-',100)
 
-call Add_Info('SHANNON_CSF',[TotCSF,Hc],2,6)
-if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1),Hd(1)],2,6)
-call Add_Info('SHANNON_SPAT',[TotSpat,Hs],2,6)
+call Add_Info('SHANNON_CSF',[TotCSF,Hc],2,4)
+if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1),Hd(1)],2,4)
+call Add_Info('SHANNON_SPAT',[TotSpat,Hs],2,4)
 
 call Rotation_Gradient()
 call CWTime(TD(1),TD(2))
