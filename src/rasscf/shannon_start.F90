@@ -29,7 +29,8 @@
 !> Near convergence (|E - E(previous iteration)| < ThrExch) the step is the
 !> full optimization instead (iMode = 4: line search over [0,pi), so orbital
 !> exchanges are taken when they lower I_tot, sweeps to convergence); with
-!> TRACk the step stays one capped sweep in every iteration.
+!> TRACk the capped sweep is repeated (at most MxRep times) only while the
+!> previous sweep reached the cap.
 subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
 use Shannon_Monitor, only: TShan
@@ -73,11 +74,12 @@ real(kind=wp), intent(inout) :: CMO(*), DMAT(*)
 real(kind=wp), intent(in) :: OCC(*)
 integer(kind=iwp), intent(in) :: nConf, Iter
 integer(kind=iwp), parameter :: iState = 1
-real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp, ThrTrk = 1.0e-2_wp
-integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev
+real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp, ThrTrk = 1.0e-2_wp, TrkCap = 15.0_wp
+integer(kind=iwp), parameter :: MxRep = 5
+integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev, nRep
 real(kind=wp) :: x
 character(len=40) :: Tag
-real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), Dsq(:,:), DU(:,:), U(:,:)
+real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), CMOr(:), Dsq(:,:), DU(:,:), U(:,:), Uc(:,:), Ur(:,:)
 
 if (Iter == 1) then
   Started = .false.
@@ -126,19 +128,40 @@ if (.not. Started) then
   Started = .true.
   ResetQN = .true.
 else
-  ! step 2: one small tracking rotation; near convergence with exchanges
-  ! (with TRACk always a single sweep: repeated sweeps near convergence cost twice as much
-  ! and give the same I_tot, the tracking continues until the step vanishes anyway)
+  ! step 2: one small tracking rotation; near convergence with exchanges.
+  ! TRACk: one capped sweep; near convergence the sweep is repeated (at most MxRep sweeps)
+  ! while the previous one reached the cap, i.e. while the minimum is still far away.
+  ! Repeating every sweep to convergence costs as much as the CI for large spaces, a single
+  ! sweep delays the convergence by one macro-iteration per 15 deg still to go.
   if (TrackOnly) then
     iMode = 2
   else
     iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)
   end if
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,iMode,CIn,CMOn,U)
+  nRep = 1
+  if (TrackOnly .and. (abs(ECAS-EPrev) < ThrExch)) then
+    call mma_allocate(CMOr,NTOT2,Label='CMOr')
+    call mma_allocate(Ur,nLev,nLev,Label='Ur')
+    call mma_allocate(Uc,nLev,nLev,Label='Uc')
+    do while ((nRep < MxRep) .and. (StepStat(4) >= TrkCap-1.0e-8_wp))
+      nRep = nRep+1
+      CIf(:) = CIn(:)
+      CMOr(1:NTOT2) = CMOn(1:NTOT2)
+      call Shannon_Core(iState,STSYM,CIf,nConf,CMOr,2,CIn,CMOn,Ur)
+      ! C_new = C U U_r
+      call DGEMM_('N','N',nLev,nLev,nLev,One,U,nLev,Ur,nLev,Zero,Uc,nLev)
+      U(:,:) = Uc(:,:)
+    end do
+    call mma_deallocate(Uc)
+    call mma_deallocate(Ur)
+    call mma_deallocate(CMOr)
+  end if
   write(Tag,'(A,F11.6,A,F6.2,A)') 'tracked (',StepStat(1),',',StepStat(4),' deg)'
   if (iMode == 4) Tag = trim(Tag)//' +x'
+  if (nRep > 1) write(Tag,'(A,A,I1)') trim(Tag),' x',nRep
   ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
-  if (StepStat(4) > 15.0_wp+1.0e-8_wp) ResetQN = .true.
+  if (StepStat(4) > TrkCap+1.0e-8_wp) ResetQN = .true.
   ! TRACk: the CASSCF is converged only when the tracking step is below ThrTrk (degrees)
   if (TrackOnly) TrkConv = (StepStat(4) < ThrTrk)
 end if

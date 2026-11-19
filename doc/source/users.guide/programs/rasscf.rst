@@ -2754,7 +2754,10 @@ A list of these keywords is given below:
   localization, no full optimization and no orbital exchanges. From the second
   macro-iteration on, the active orbitals follow the minimum of :math:`I_\text{tot}` of
   the current CI vector with one sweep of pair rotations, each at most 15°; the CI
-  vector is transformed with the exact closed form (no TRACI). The CASSCF is converged
+  vector is transformed with the exact closed form (no TRACI). Once the energy changes by
+  less than :math:`10^{-4}\,E_h`, the sweep is repeated (at most five sweeps per
+  macro-iteration) as long as the previous sweep reached the 15° limit, i.e. while the
+  minimum is still far away. The CASSCF is converged
   only when, in addition to the usual criteria, the largest tracking angle is below
   0.01°. After convergence the post-CASSCF optimization is local as well, started from
   the tracked orbitals. Intended for starting orbitals that are already well ordered,
