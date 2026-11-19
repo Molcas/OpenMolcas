@@ -2754,9 +2754,7 @@ A list of these keywords is given below:
   localization, no full optimization and no orbital exchanges. From the second
   macro-iteration on, the active orbitals follow the minimum of :math:`I_\text{tot}` of
   the current CI vector with one sweep of pair rotations, each at most 15°; the CI
-  vector is transformed with the exact closed form (no TRACI). Once the energy changes by
-  less than :math:`10^{-4}\,E_h`, the sweeps are repeated until they converge (still
-  without exchanges). The CASSCF is converged
+  vector is transformed with the exact closed form (no TRACI). The CASSCF is converged
   only when, in addition to the usual criteria, the largest tracking angle is below
   0.01°. After convergence the post-CASSCF optimization is local as well, started from
   the tracked orbitals. Intended for starting orbitals that are already well ordered,
@@ -2779,14 +2777,16 @@ A list of these keywords is given below:
   (Lanczos with full reorthogonalization, started from the truncated vector). The weight of the
   selected CSFs, the energy of the truncated vector and the lowest eigenvalue in the selected space
   are printed, relative to the full CI. The test is made in the natural orbitals of the final CI
+  (with :kword:`CIONly`: in the input orbitals, e.g.\ localized orbitals in a chosen order)
   and, with :kword:`SHANnon`, in the Shannon orbitals (integrals transformed with the optimized
-  rotation).
+  rotation; :math:`C_1` symmetry only).
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CITR" APPEAR="Truncated CI test" KIND="CUSTOM" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CITR" APPEAR="Truncated CI test" KIND="INTS_COMPUTED" SIZE="1" LEVEL="ADVANCED">
               %%Keyword: CITRuncation <advanced>
               <HELP>
               Truncated CI test: CI in the N CSFs of largest weight, for a list of N given on the next
-              line (number of entries, then the list), in the natural and the Shannon orbitals.
+              line (number of entries, then the list), in the natural (CIONly: input) and the Shannon
+              orbitals.
               </HELP>
               </KEYWORD>
 

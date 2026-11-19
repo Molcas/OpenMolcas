@@ -76,6 +76,7 @@ use Shannon_Monitor, only: CISha, USha
 use timers, only: TimeDens
 use rasscf_global, only: CMSStartMat, CRVEC, DoDMRG, Ener, ExFac, IADR15, iCIRFRoot, ICMSP, IFCRPR, iPCMRoot, iRoot, iRotPsi, &
                          ITER, IXMSP, KSDFT, l_casdft, lroots, n_Det, NAC, NACPAR, NACPR2, nRoots, PrwThr, RotMax, S, Weight
+use rasscf_global, only: ICIONLY
 use PrintLevel, only: DEBUG, INSANE, USUAL
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
@@ -597,9 +598,15 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
         ! load back one CI vector at the time
         call DDafile(JOBIPH,2,CIVEC,nConf,iDisk)
         if (IPRLEV >= DEBUG) call DVcPrt('CI-Vec in CICTL last cycle',' ',CIVEC,nConf)
-        ! CITRuncation: truncated CI test in the orbitals of the final CI
-        if (Key('CITR') .and. (lRoots == 1)) &
-          call Shannon_Trunc(iState,STSYM,nConf,CIVEC,size(FMO),FMO,nTUVX,TUVX,'natural orbitals of the final CI')
+        ! CITRuncation: truncated CI test in the orbitals of the final CI (natural orbitals,
+        ! or the input orbitals for CIONLY)
+        if (Key('CITR') .and. (lRoots == 1)) then
+          if (ICIONLY /= 0) then
+            call Shannon_Trunc(iState,STSYM,nConf,CIVEC,size(FMO),FMO,nTUVX,TUVX,'input orbitals (CIONLY)')
+          else
+            call Shannon_Trunc(iState,STSYM,nConf,CIVEC,size(FMO),FMO,nTUVX,TUVX,'natural orbitals of the final CI')
+          end if
+        end if
         ! to the split-graph order of the files
         call CI_Basis_To_File(istate,STSYM,nConf,CIVEC,CIV)
         ! the phase in this common order, the same for all CI back ends

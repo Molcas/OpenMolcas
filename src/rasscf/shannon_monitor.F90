@@ -44,13 +44,15 @@ logical(kind=iwp) :: ResetQN = .false.
 logical(kind=iwp) :: Started = .false.
 !> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
 logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
+!> wall time (s) of the SHANnon steps inside the macro-iterations
+real(kind=wp) :: TShan = Zero
 !> CITRuncation: numbers of CSFs of the truncated CI tests (Shannon_Trunc)
 integer(kind=iwp), allocatable :: TrN(:)
 !> CITRuncation: rotated CI vector (file order) and rotation of the ShaOrb optimum
 real(kind=wp), allocatable :: CISha(:), USha(:)
 
 public :: CISha, CMOTrk, EPrev, HaveTrk, nMon, ResetQN, Shannon_Print, Shannon_Record, Started, StepStat, TrackOnly, TrkConv, TrN, &
-          USha
+          TShan, USha
 
 contains
 
@@ -113,6 +115,7 @@ subroutine Shannon_Print()
   do i=1,nMon
     write(u6,'(6X,I5,2F16.8,I9,3X,A)') MonIter(i),MonVal(1,i),MonVal(2,i),MonN99(i),trim(MonTag(i))
   end do
+  write(u6,'(6X,A,F12.1)') 'wall time of the SHANnon steps in the macro-iterations (s):',TShan
   nMon = 0
 end subroutine Shannon_Print
 

@@ -28,8 +28,30 @@
 !> orbitals are kept (CMOTrk) as the start of the final ShaOrb optimization.
 !> Near convergence (|E - E(previous iteration)| < ThrExch) the step is the
 !> full optimization instead (iMode = 4: line search over [0,pi), so orbital
-!> exchanges are taken when they lower I_tot, sweeps to convergence).
+!> exchanges are taken when they lower I_tot, sweeps to convergence); with
+!> TRACk the step stays one capped sweep in every iteration.
 subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
+
+use Shannon_Monitor, only: TShan
+use Constants, only: Zero
+use Definitions, only: wp, iwp
+
+implicit none
+real(kind=wp), intent(inout) :: CMO(*), DMAT(*)
+real(kind=wp), intent(in) :: OCC(*)
+integer(kind=iwp), intent(in) :: nConf, Iter
+integer(kind=iwp) :: c0, c1, cr
+
+if (Iter == 1) TShan = Zero
+call system_clock(c0,cr)
+call Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
+call system_clock(c1)
+TShan = TShan+real(c1-c0,kind=wp)/real(max(cr,1_iwp),kind=wp)
+
+end subroutine Shannon_Start
+
+!> One SHANnon step of a macro-iteration (see Shannon_Start).
+subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
 
 use CI_Info, only: CI_St
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
@@ -105,11 +127,16 @@ if (.not. Started) then
   ResetQN = .true.
 else
   ! step 2: one small tracking rotation; near convergence with exchanges
-  ! near convergence: sweeps to convergence (with TRACk still local: |t| <= 15 deg, no exchanges)
-  iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)
+  ! (with TRACk always a single sweep: repeated sweeps near convergence cost twice as much
+  ! and give the same I_tot, the tracking continues until the step vanishes anyway)
+  if (TrackOnly) then
+    iMode = 2
+  else
+    iMode = merge(4,2,abs(ECAS-EPrev) < ThrExch)
+  end if
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,iMode,CIn,CMOn,U)
   write(Tag,'(A,F11.6,A,F6.2,A)') 'tracked (',StepStat(1),',',StepStat(4),' deg)'
-  if (iMode == 4) Tag = trim(Tag)//merge(' +s',' +x',TrackOnly)
+  if (iMode == 4) Tag = trim(Tag)//' +x'
   ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
   if (StepStat(4) > 15.0_wp+1.0e-8_wp) ResetQN = .true.
   ! TRACk: the CASSCF is converged only when the tracking step is below ThrTrk (degrees)
@@ -160,4 +187,4 @@ call mma_deallocate(CIn)
 call mma_deallocate(CIf)
 call mma_deallocate(CIb)
 
-end subroutine Shannon_Start
+end subroutine Shannon_Start_Step
