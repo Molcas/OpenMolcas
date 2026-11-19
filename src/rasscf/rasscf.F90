@@ -1306,20 +1306,10 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
 #       endif
         if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
-            if (Calculate_Exp_Hamil) then
-                if (ITER > 1) then
-                    write(u6,'(6X,A)') repeat('=',120)
-                    call WarningMessage(2,'Rasscf and CI energies differ.')
-                    write(u6,'(6X,A,I11)') 'iteration           ',ITER
-                    write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-                    write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
-                    write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-                    write(u6,*) 'Severe convergence problems. Maybe the active'
-                    write(u6,*) '   space is unsuitable for this system?'
-                    write(u6,'(6X,A)') repeat('=',120)
-                end if
-            else
+            if (.not. Calculate_Exp_Hamil) then
                 write(u6,'(6X,A)') repeat('=',120)
+                call WarningMessage(2,'Rasscf and CI energies differ.')
+                write(u6,'(6X,A,I11)') 'iteration           ',ITER
                 write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
                 write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
                 write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
@@ -1327,7 +1317,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
                 write(u6,*) '   space is unsuitable for this system?'
                 write(u6,'(6X,A)') repeat('=',120)
             end if
-            if ((DIFFE > 1.0e-4_wp) .and. (NROOTS == 1) .and. (.not. l_casdft)) then
+            if ((DIFFE > 1.0e-4_wp) .and. (NROOTS == 1) .and. (.not. l_casdft) .and. (.not. Calculate_Exp_Hamil)) then
                 write(u6,*)
                 write(u6,'(6X,A)') 'The program has to stop !!!'
                 write(u6,*)
