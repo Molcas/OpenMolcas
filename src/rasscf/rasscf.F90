@@ -106,7 +106,7 @@ use general_data, only: STSYM
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Shannon_Monitor, only: TrkConv
+use Shannon_Monitor, only: TrkConv, TrN
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -1753,6 +1753,7 @@ end if
 !  write(u6,*) 'A,I',D1A(i),D1I(i)
 !end do
 call mma_deallocate(CleanMask,safe='*')
+call mma_deallocate(TrN,safe='*')
 
 call StatusLine('RASSCF: ','Finished.')
 if (IPRLEV >= 2) write(u6,*)
