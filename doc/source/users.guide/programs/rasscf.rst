@@ -2782,14 +2782,21 @@ A list of these keywords is given below:
   are printed, relative to the full CI. The test is made in the natural orbitals of the final CI
   (with :kword:`CIONly`: in the input orbitals, e.g.\ localized orbitals in a chosen order)
   and, with :kword:`SHANnon`, in the Shannon orbitals (integrals transformed with the optimized
-  rotation; :math:`C_1` symmetry only).
+  rotation; :math:`C_1` symmetry only). Where the exact SGUGA diagonal is available (CAS and RAS)
+  the eigenvector :math:`\Psi_P` of the selected space :math:`P` is also corrected at second order
+  from the other CSFs :math:`Q` with the diagonal :math:`H_{QQ}` (Löwdin partitioning): the
+  Epstein--Nesbet energy :math:`E_P+\sum_Q \langle Q|H|\Psi_P\rangle^2/(E_P-H_{QQ})` and the
+  Brillouin--Wigner form, solved self-consistently in :math:`E` (for :math:`N=1` the SplitGAS energy of a
+  single CSF in fixed orbitals), with the number of intruders (:math:`H_{QQ}<E_P`). This costs one
+  sigma vector per :math:`N`.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CITR" APPEAR="Truncated CI test" KIND="INTS_COMPUTED" SIZE="1" LEVEL="ADVANCED">
               %%Keyword: CITRuncation <advanced>
               <HELP>
               Truncated CI test: CI in the N CSFs of largest weight, for a list of N given on the next
               line (number of entries, then the list), in the natural (CIONly: input) and the Shannon
-              orbitals.
+              orbitals; with the Epstein-Nesbet and Brillouin-Wigner second-order corrections from the
+              other CSFs.
               </HELP>
               </KEYWORD>
 
