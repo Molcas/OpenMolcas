@@ -18,11 +18,17 @@
 !> started from the truncated vector, sigma vectors P H P from Mk_H_Psi).
 !> Printed: the weight of the selected CSFs, the energy of the truncated,
 !> renormalized vector, and the lowest eigenvalue in the selected space,
-!> both relative to the full CI.
+!> both relative to the full CI. With the exact SGUGA diagonal <I|H|I>
+!> available (SG_Avail) the P-space eigenvector Psi_P is corrected at second
+!> order from the rest Q of the space (Loewdin partitioning, diagonal H_QQ):
+!> Epstein-Nesbet E2 = sum_Q <Q|H|Psi_P>^2/(E_P-H_QQ) (one sigma vector per N)
+!> and its Brillouin-Wigner form E = E_P + sum_Q <Q|H|Psi_P>^2/(E-H_QQ),
+!> solved by Newton from E_P; for N = 1 the latter is the SplitGAS energy of a
+!> single CSF in fixed orbitals. nIntr: CSFs of Q with H_QQ < E_P.
 subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
 
 use Shannon_Monitor, only: TrN
-use ci_interfaces, only: Faro_nTmp, Mk_H_Psi
+use ci_interfaces, only: CI_File_To_Basis, Faro_nTmp, Mk_H_Psi, SG_Avail, SG_HDiag_G
 use rasscf_global, only: DoFaro
 use general_data, only: NDET
 use spinfo, only: NDTASM
@@ -36,10 +42,11 @@ real(kind=wp), intent(in) :: CI(nConf), TU(nTU), TUVX(nTUVX)
 character(len=*), intent(in) :: Basis
 integer(kind=iwp), parameter :: MxK = 40
 real(kind=wp), parameter :: ThrE = 1.0e-8_wp
-integer(kind=iwp) :: i, iBis, iN, Info, it, k, nK, nTmp, nWork
-real(kind=wp) :: cMax, E0, Ek, Eprev, Etr, hi, lo, mid, rNorm, Wsel
+integer(kind=iwp) :: i, iBis, iN, Info, it, iNew, k, nIntr, nK, nTmp, nWork
+real(kind=wp) :: cMax, dE, E0, E2, Ebw, Ek, Eprev, Etr, fd, fv, hi, lo, mid, rNorm, Wsel
+logical(kind=iwp) :: DoPT2
 integer(kind=iwp), allocatable :: Idx(:)
-real(kind=wp), allocatable :: Ev(:), Hs(:,:), Hw(:,:), Q(:,:), SQ(:,:), Ov(:), Sg(:), V(:), Work(:)
+real(kind=wp), allocatable :: Dg(:), Ev(:), Hs(:,:), Hw(:,:), Map(:), Q(:,:), SQ(:,:), Ov(:), Sg(:), V(:), Work(:)
 real(kind=wp), allocatable, target :: ctemp(:), sigtemp(:)
 real(kind=wp), external :: dDot_
 
@@ -66,6 +73,24 @@ call Mk_H_Psi(iState,STSYM,nConf,V,Sg,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUV
 E0 = dDot_(nConf,V,1,Sg,1)
 cMax = maxval(abs(V(1:nConf)))
 
+! exact diagonal <I|H|I> (split-graph order) permuted to the CI-basis order
+DoPT2 = SG_Avail()
+if (DoPT2) then
+  call mma_allocate(Dg,nConf,Label='TrDg')
+  call mma_allocate(Map,nConf,Label='TrMap')
+  call SG_HDiag_G('FAST',iState,nConf,STSYM,TUVX,nTUVX,TU,nTU,Sg)
+  do i=1,nConf
+    Map(i) = real(i,kind=wp)
+  end do
+  call CI_File_To_Basis(iState,STSYM,nConf,Map,Dg)
+  Map(:) = Dg(:)
+  do i=1,nConf
+    Dg(i) = Sg(nint(abs(Map(i))))
+  end do
+  call mma_deallocate(Map)
+  Sg(:) = Zero
+end if
+
 write(u6,*)
 write(u6,'(6X,A)') repeat('=',100)
 write(u6,'(6X,A)') 'CITRuncation: CI in the N CSFs of largest weight, '//trim(Basis)
@@ -73,7 +98,14 @@ write(u6,'(6X,A,F20.10)') 'Energy of the full vector (active part):',E0
 write(u6,'(6X,A,I12)') 'CSFs in the full space:',nConf
 write(u6,'(6X,A)') 'dE(trunc): energy of the truncated, renormalized vector; dE(diag): lowest eigenvalue of H in the'
 write(u6,'(6X,A)') 'space of the N CSFs (Lanczos); both relative to the full CI, in E_h'
-write(u6,'(6X,A)') '         N   weight(N)       dE(trunc)        dE(diag)   Lanczos it.'
+if (DoPT2) then
+  write(u6,'(6X,A)') 'dE(EN2), dE(BW): dE(diag) with the second-order correction from the other CSFs (Epstein-Nesbet,'
+  write(u6,'(6X,A)') 'exact diagonal; Brillouin-Wigner, self-consistent in E); nIntr: other CSFs with H_QQ < E_P'
+  write(u6,'(6X,A)') '         N   weight(N)       dE(trunc)        dE(diag)   Lanczos it.         dE(EN2)          dE(BW)'// &
+                     '      nIntr'
+else
+  write(u6,'(6X,A)') '         N   weight(N)       dE(trunc)        dE(diag)   Lanczos it.'
+end if
 
 call mma_allocate(Hs,MxK,MxK,Label='TrHs')
 call mma_allocate(Hw,MxK,MxK,Label='TrHw')
@@ -128,7 +160,7 @@ do iN=1,size(TrN)
       Hs(k,i) = Hs(i,k)
     end do
     Hw(1:k,1:k) = Hs(1:k,1:k)
-    call dsyev_('N','L',k,Hw,MxK,Ev,Work,nWork,Info)
+    call dsyev_('V','L',k,Hw,MxK,Ev,Work,nWork,Info)
     Ek = Ev(1)
     if (k == 1) Etr = Ek
     if ((k > 1) .and. (abs(Ek-Eprev) < ThrE)) exit
@@ -144,7 +176,45 @@ do iN=1,size(TrN)
     if (rNorm < 1.0e-10_wp) exit
     Q(:,k+1) = Q(:,k+1)/rNorm
   end do
-  write(u6,'(6X,I10,F12.8,2ES16.6,I8)') nK,Wsel,Etr-E0,Ek-E0,it
+  if (DoPT2) then
+    ! Psi_P = Q z (z: lowest eigenvector of the last Lanczos matrix), V = H Psi_P
+    Sg(:) = Zero
+    do i=1,it
+      Sg(Idx) = Sg(Idx)+Hw(i,1)*Q(:,i)
+    end do
+    rNorm = sqrt(dDot_(nConf,Sg,1,Sg,1))
+    Sg(1:nConf) = Sg(1:nConf)/rNorm
+    call Mk_H_Psi(iState,STSYM,nConf,Sg,V,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+    Ek = dDot_(nConf,Sg,1,V,1)
+    ! consistency of the permuted diagonal: for one CSF E_P = H_II
+    if ((nK == 1) .and. (abs(Dg(Idx(1))-Ek) > 1.0e-8_wp*max(One,abs(Ek)))) &
+      write(u6,'(6X,A,2F20.10)') 'CITRuncation: WARNING, diagonal and sigma disagree for a single CSF:',Dg(Idx(1)),Ek
+    V(Idx) = Zero
+    E2 = Zero
+    nIntr = 0
+    do i=1,nConf
+      if (V(i) == Zero) cycle
+      E2 = E2+V(i)**2/(Ek-Dg(i))
+      if (Dg(i) < Ek) nIntr = nIntr+1
+    end do
+    ! Brillouin-Wigner: f(E) = E-E_P-sum V^2/(E-D) = 0 by Newton from E_P
+    Ebw = Ek
+    do iNew=1,100
+      fv = Ebw-Ek
+      fd = One
+      do i=1,nConf
+        if (V(i) == Zero) cycle
+        fv = fv-V(i)**2/(Ebw-Dg(i))
+        fd = fd+V(i)**2/(Ebw-Dg(i))**2
+      end do
+      dE = -fv/fd
+      Ebw = Ebw+dE
+      if (abs(dE) < 1.0e-10_wp) exit
+    end do
+    write(u6,'(6X,I10,F12.8,2ES16.6,I8,2ES16.6,I11)') nK,Wsel,Etr-E0,Ek-E0,it,Ek+E2-E0,Ebw-E0,nIntr
+  else
+    write(u6,'(6X,I10,F12.8,2ES16.6,I8)') nK,Wsel,Etr-E0,Ek-E0,it
+  end if
   call mma_deallocate(SQ)
   call mma_deallocate(Q)
   call mma_deallocate(Idx)
@@ -153,6 +223,7 @@ do iN=1,size(TrN)
 end do
 write(u6,'(6X,A)') repeat('=',100)
 
+if (DoPT2) call mma_deallocate(Dg)
 call mma_deallocate(Work)
 call mma_deallocate(Ov)
 call mma_deallocate(Ev)

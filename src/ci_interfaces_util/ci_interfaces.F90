@@ -37,6 +37,8 @@ use Molcas, only: MxGAS
 
 implicit none
 Private
+! the exact diagonal for the second-order corrections of CITRuncation (rasscf)
+Public :: SG_Avail, SG_HDiag_G
 
 Public :: Mk_Tra_Psi, Mk_H_Psi, Mk_H_Psi_Det, Mk_PDMS, Mk_T1DM, Mk_IHI, Mk_IHJ, Mk_Cnf_Layout
 Public :: CI_Basis, CI_Basis_To_File, CI_Close, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Initialize, &
