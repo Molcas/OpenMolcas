@@ -23,7 +23,7 @@ subroutine Motra(ireturn)
 !**** M.P. Fuelscher, University of Lund, Sweden, 1991 *****************
 
 #ifdef _HDF5_QCM_
-use hdf5_utils, only: ijklname, file_id, hdf5_close, hdf5_create, hdf5_exit, hdf5_init
+use hdf5_utils, only: file_id, hdf5_close, hdf5_create, hdf5_exit, hdf5_init, ijklname
 use Cholesky, only: tv2disk
 #endif
 use motra_global, only: CMO, HOne, iCTonly, iDoInt, ihdf5, iOneOnly, iPrint, Kine, nTot2, Ovlp
@@ -35,7 +35,7 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: irc
 real(kind=wp) :: tcpu_reo, TCR1, TCR2, TWR1, TWR2
-logical(kind=iwp) :: DoCholesky, Do_int
+logical(kind=iwp) :: Do_Int, DoCholesky
 integer(kind=iwp), external :: iPrintLevel
 
 !----------------------------------------------------------------------*
@@ -65,8 +65,8 @@ call DecideOnCholesky(DoCholesky)
 ! Use of MOTRA only for AO-->MO transf of the Cholesky vectors
 if (iCTonly == 1) then
   if (.not. DoCholesky) then
-    write(u6,*) '      Warning! This is not RI/CD calculation: '
-    write(u6,*) '                      keyword CTonly ignored! '
+    write(u6,*) '      Warning! This is not RI/CD calculation:'
+    write(u6,*) '                      keyword CTonly ignored!'
   else
 #   ifdef _HDF5_QCM_
     if ((ihdf5 == 1) .and. (tv2disk /= 'KPQ')) then
@@ -139,7 +139,5 @@ end if
 
 call FastIO('STATUS')
 ireturn = 0
-
-return
 
 end subroutine Motra

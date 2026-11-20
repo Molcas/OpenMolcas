@@ -17,43 +17,32 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: MxTit = 1
 !----------------------------------------------------------------------*
 ! Allocate space to store the system description                       *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: nBas(mxSym), nDel(mxSym), nFro(mxSym), nOrb(mxSym), nSym
-real(kind=wp) :: PotNuc
-character(len=LenIn+8), allocatable :: BsLbl(:)
-
+! nBas, nDel, nFro, nOrb, nSym, PotNuc, BsLbl
 !----------------------------------------------------------------------*
 ! Allocate space to store the MO-coefficients and occupations          *
 !----------------------------------------------------------------------*
-real(kind=wp), allocatable :: CMO(:), HOne(:), Kine(:), Occ(:), Ovlp(:)
+! CMO, HOne, Kine, Occ, Ovlp
 ! Occ is never allocated?
-
 !----------------------------------------------------------------------*
 ! Allocate space to store the one-electron inntegral file header and   *
 ! the header of the input source of MO coefficients                    *
 !----------------------------------------------------------------------*
-character(len=80) :: VecTit
-character(len=144) :: Header
-
+! VecTit, Header
 !----------------------------------------------------------------------*
 ! Allocate space to store the title                                    *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: nTit
-character(len=72) :: Title(mxTit)
-
+! nTit, Title
 !----------------------------------------------------------------------*
 ! Allocate space to store logical switches for routing and printing    *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: Debug, iAutoCut, ihdf5, iOneOnly, iPrint, iRFpert, iVecTyp
-
+! Debug, iAutoCut, ihdf5, iOneOnly, iPrint, iRFpert, iVecTyp
 !----------------------------------------------------------------------*
 ! Save cutting threshold for AUTO cut option                           *
 !----------------------------------------------------------------------*
-real(kind=wp) :: CutThrs(mxSym)
-
+! CutThrs
 !----------------------------------------------------------------------*
 ! Store file names and unit numbers.                                   *
 !----------------------------------------------------------------------*
@@ -61,21 +50,27 @@ real(kind=wp) :: CutThrs(mxSym)
 ! TwoAO:          two-electron integrals in AO basis
 ! OneMO, TwoMO:   one- and two-electron integrals in MO basis
 ! Half:           half transformed two-electron integrals
-integer(kind=iwp) :: LuHalf, LuInpOrb, LuJobIph, LuOneMO, LuTwoAO, LuTwoMO
-character(len=8) :: FnHalf, FnOneMO, FnTwoAO, FnTwoMO
-character(len=180) :: FnInpOrb, FnJobIph
-
-integer(kind=iwp) :: iCTonly, iDoInt
-integer(kind=iwp) :: nTot1, nTot2, n2max, nOrbt, nOrbtt, ISP, ISQ, ISR, ISS, NBP, NBQ, NBR, NBS, NOP, NOQ, NOR, NOS, LMOP, LMOQ, &
-                     LMOR, LMOS, NBPQ, NBRS, NOVX, LTUVX, IAD13
-
 !----------------------------------------------------------------------*
 ! Option to skip orthogonalization in motra, required for GronOR runs  *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: iortho
+! iortho
+
+integer(kind=iwp), parameter :: MxTit = 1
+integer(kind=iwp) :: Debug, IAD13, iAutoCut, iCTonly, iDoInt, ihdf5, iOneOnly, iortho, iPrint, iRFpert, ISP, ISQ, ISR, ISS, &
+                     iVecTyp, LMOP, LMOQ, LMOR, LMOS, LTUVX, LuHalf, LuInpOrb, LuJobIph, LuOneMO, LuTwoAO, LuTwoMO, n2max, &
+                     nBas(mxSym), NBP, NBPQ, NBQ, NBR, NBRS, NBS, nDel(mxSym), nFro(mxSym), NOP, NOQ, NOR, nOrb(mxSym), nOrbt, &
+                     nOrbtt, NOS, NOVX, nSym, nTit, nTot1, nTot2
+real(kind=wp) :: CutThrs(mxSym), PotNuc
+character(len=180) :: FnInpOrb, FnJobIph
+character(len=144) :: Header
+character(len=80) :: VecTit
+character(len=72) :: Title(mxTit)
+character(len=8) :: FnHalf, FnOneMO, FnTwoAO, FnTwoMO
+real(kind=wp), allocatable :: CMO(:), HOne(:), Kine(:), Occ(:), Ovlp(:)
+character(len=LenIn+8), allocatable :: BsLbl(:)
 
 public :: BsLbl, CMO, CutThrs, Debug, FnHalf, FnInpOrb, FnJobIph, FnOneMO, FnTwoAO, FnTwoMO, Header, HOne, IAD13, iAutoCut, &
-          iCTonly, iDoInt, ihdf5, iOneOnly, iortho, iPrint, iRFpert, ISP, ISQ, ISR, ISS, iVecTyp, LMOP, Kine, LMOQ, LMOR, LMOS, &
+          iCTonly, iDoInt, ihdf5, iOneOnly, iortho, iPrint, iRFpert, ISP, ISQ, ISR, ISS, iVecTyp, Kine, LMOP, LMOQ, LMOR, LMOS, &
           LTUVX, LuHalf, LuInpOrb, LuJobIph, LuOneMO, LuTwoAO, LuTwoMO, MxTit, N2MAX, nBas, NBP, NBPQ, NBQ, NBR, NBRS, NBS, nDel, &
           nFro, NOP, NOQ, NOR, nOrb, nOrbt, nOrbtt, NOS, NOVX, nSym, nTit, nTot1, nTot2, Occ, Ovlp, PotNuc, Title, VecTit
 

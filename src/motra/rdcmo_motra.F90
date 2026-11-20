@@ -32,10 +32,10 @@ real(kind=wp), intent(_OUT_) :: CMO(*)
 real(kind=wp), intent(in) :: Ovlp(*)
 integer(kind=iwp) :: iDisk, iDummy(1), iErr, iPt2, TcJobIph(10)
 real(kind=wp) :: Dummy(1)
+logical(kind=iwp) :: okay
 integer(kind=iwp), allocatable :: itemp2(:)
 real(kind=wp), allocatable :: temp2(:)
 character, allocatable :: ctemp2(:)
-logical(kind=iwp) :: okay
 
 !----------------------------------------------------------------------*
 ! Read MO coefficients from input                                      *
@@ -94,7 +94,5 @@ if (iortho == 0) then
 else
   write(u6,*) 'WARNING: Molecular orbitals are not orthogonalized'
 end if
-
-return
 
 end subroutine RdCmo_motra

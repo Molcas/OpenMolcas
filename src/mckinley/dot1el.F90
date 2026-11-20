@@ -378,7 +378,7 @@ do ijS=1,nTasks
                     iStabM,nStabM,nIrrep)
 
 #       ifdef _DEBUGPRINT_
-        write(u6,*) 'Hess after Kernel call in dot1el '
+        write(u6,*) 'Hess after Kernel call in dot1el'
         call HssPrt(Hess,nHess)
 #       endif
 
@@ -403,7 +403,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine Dot1El

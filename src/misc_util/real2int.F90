@@ -40,6 +40,4 @@ integer(kind=iwp), intent(out) :: IntArg(RtoI)
 
 IntArg(:) = transfer(RealArg,IntArg)
 
-return
-
 end subroutine Real2Int

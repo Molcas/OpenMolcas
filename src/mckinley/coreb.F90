@@ -109,9 +109,7 @@ do iBeta=1,nBeta
   Array(iStrt:iStrt+nExpi-1) = Beta(iBeta)
   iStrt = iStrt+nExpi
 end do
-if (debug) then
-  write(u6,*) ' Array(ipB)=',DNrm2_(nExpi*nBeta,Array(ipB),1)
-end if
+if (debug) write(u6,*) ' Array(ipB)=',DNrm2_(nExpi*nBeta,Array(ipB),1)
 
 call rKappa_Zeta(Array(ipK2),Array(ipZ2),nExpi*nBeta)
 call CmbnCB(Array(ipQ1),nExpi*nBeta,iAng,lb,Array(ipK2),FB1,Array(ipB),JfGrad,ld,nVecCB)
@@ -132,7 +130,5 @@ if (ld >= 2) then
     end do
   end if
 end if
-
-return
 
 end subroutine coreB

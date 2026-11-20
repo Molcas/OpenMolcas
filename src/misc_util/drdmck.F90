@@ -36,8 +36,6 @@ subroutine dRdMCK_Internal(dData)
   call RdMCK(rc,Option,InLab,iComp,iData,iSymLab)
   nullify(iData)
 
-  return
-
 end subroutine dRdMCK_Internal
 
 end subroutine dRdMCK

@@ -67,7 +67,7 @@ if (iMethod <= 1) then
   !C AOM 04.08        Also added liErr for the same reason
   call dsyevr_(JobZ,Rng,UpLo,nDim,Aux,lDimAux,vLower,vUpper,iLower,iUpper,Tolerance,nFound,EigVal,EigVec,lDimVec,iSuppZ,Work_L, &
                lWork,liW,liWork,liErr(1))
-  lWork = int(Work_L(1))
+  lWork = int(Work_L(1),kind=iwp)
   liWork = liW(1)
 
   ! Allocate scratch arrays
@@ -126,7 +126,5 @@ end if
 ! Sort the eigenvalues and eigenvectors?
 
 if (iSort /= 0) call SortEig(EigVal,EigVec,nDim,lDimVec,1,iSort < 0)
-
-return
 
 end subroutine Diag_Driver

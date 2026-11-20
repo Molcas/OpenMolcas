@@ -56,8 +56,6 @@ write(u6,100) '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 call CollapseOutput(0,'Statistics and timing')
 write(u6,*)
 
-return
-
 100 format(2x,a)
 
 end subroutine Sttstc

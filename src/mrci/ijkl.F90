@@ -11,7 +11,8 @@
 
 subroutine IJKL(INTSYM,INDX,C,S,FIJKL)
 
-use mrci_global, only: INDSRT, IRC, IROW, LASTAD, Lu_70, LUSYMB, LN, LSYM, NSRTMX, NVIR, NVPAIR, VALSRT
+use Index_Functions, only: nTri_Elem
+use mrci_global, only: INDSRT, IRC, IROW, LASTAD, LN, LSYM, Lu_70, LUSYMB, NSRTMX, NVIR, NVPAIR, VALSRT
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
 use Constants, only: Zero
@@ -35,7 +36,7 @@ FINI = huge(FINI)
 !------
 ICHK = 0
 NIJ = IROW(LN+1)
-NIJKL = NIJ*(NIJ+1)/2
+NIJKL = nTri_Elem(NIJ)
 FIJKL(1:NIJKL) = Zero
 IADR = LASTAD(1)
 do
@@ -65,7 +66,7 @@ do
       LP = ibits(INDI,24,8)
       NIJ = IROW(IP)+JP
       NKL = IROW(KP)+LP
-      IND = NIJ*(NIJ-1)/2+NKL
+      IND = nTri_Elem(NIJ-1)+NKL
       FINI = FIJKL(IND)
     else if (IND == 0) then
       ICHK = 1
@@ -92,7 +93,5 @@ do
     end if
   end do
 end do
-
-return
 
 end subroutine IJKL

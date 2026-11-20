@@ -191,12 +191,8 @@ do iS=1,nSkal
     if (DiffCnt .or. DiffOp) then
       IfGrd(:,:) = .false.
       trans(:) = .false.
-      if (mdci == iDCnt) then
-        IfGrd(idCar,1) = .true.
-      end if
-      if (mdcj == iDCnt) then
-        IfGrd(idCar,2) = .true.
-      end if
+      if (mdci == iDCnt) IfGrd(idCar,1) = .true.
+      if (mdcj == iDCnt) IfGrd(idCar,2) = .true.
 
       if (IfGrd(iDCar,1) .and. IfGrd(iDCar,2) .and. (.not. DiffOp)) then
         IfGrd(iDCar,2) = .false.
@@ -320,7 +316,7 @@ do iS=1,nSkal
 
         ! Multiply with factors due to projection operators
 
-        if (Fact /= One) SO(:) = Fact*SO
+        if (Fact /= One) SO(:) = Fact*SO(:)
 
         ! Scatter the SO's on to the non-zero blocks of the lower triangle.
 
@@ -387,7 +383,5 @@ end do
 
 call mma_deallocate(Scr)
 call mma_deallocate(Integrals)
-
-return
 
 end subroutine Cnt1El2

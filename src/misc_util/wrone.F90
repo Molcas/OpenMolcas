@@ -34,8 +34,6 @@ subroutine WrOne_Internal(rData)
   call iWrOne(rc,Option,InLab,Comp,iData,SymLab)
   nullify(iData)
 
-  return
-
 end subroutine WrOne_Internal
 
 end subroutine WrOne

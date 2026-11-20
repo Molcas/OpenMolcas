@@ -102,6 +102,4 @@ do IR=1,IRL
   end if
 end do
 
-return
-
 end subroutine IIJJ

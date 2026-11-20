@@ -78,14 +78,14 @@ iAnga(4) = 0
 JndHss(:,:,:,:,0:nIrrep-1) = 0
 JfHss(:,:,:,:) = .false.
 
-Coora(:,1) = A
-Coora(:,2) = RB
-Coori(:,1) = A
-Coori(:,2) = RB
+Coora(:,1) = A(:)
+Coora(:,2) = RB(:)
+Coori(:,1) = A(:)
+Coori(:,2) = RB(:)
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 iuvwx(1) = iu
 iuvwx(2) = iv
@@ -94,7 +94,7 @@ mOp(2) = nOp(2)
 
 ipAOff = ipA
 do iBeta=1,nBeta
-  Array(ipAOff:ipAOff+nAlpha-1) = Alpha
+  Array(ipAOff:ipAOff+nAlpha-1) = Alpha(:)
   ipAOff = ipAOff+nAlpha
 end do
 
@@ -151,11 +151,11 @@ do kCnttp=1,nCnttp
       mOp(3) = NrOpr(iDCRT(lDCRT))
       mOp(4) = mOp(3)
       call OA(iDCRT(lDCRT),C,TC)
-      CoorAC(:,2) = TC
-      Coora(:,3) = TC
-      Coora(:,4) = TC
-      Coori(:,3) = TC
-      Coori(:,4) = TC
+      CoorAC(:,2) = TC(:)
+      Coora(:,3) = TC(:)
+      Coora(:,4) = TC(:)
+      Coori(:,3) = TC(:)
+      Coori(:,4) = TC(:)
       if (Eq(A,RB) .and. EQ(A,TC)) cycle
       if (EQ(A,TC)) then
         kfGrd(iDCar,1) = .false.
@@ -196,7 +196,5 @@ do kCnttp=1,nCnttp
     end do
   end do
 end do
-
-return
 
 end subroutine NAGrd_mck

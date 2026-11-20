@@ -163,6 +163,4 @@ do IASYM=1,NSYM
 
 end do
 
-return
-
 end subroutine LOOP70

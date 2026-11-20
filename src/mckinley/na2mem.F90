@@ -28,6 +28,4 @@ lr_ = 0
 nHer = (la+lb+lr_+3)/2
 Mem = 3*nHer*(la+2)+3*nHer*(lb+2)+3*nHer*(lr_+2)+3*(la+2)*(lb+2)*(lr_+1)+2+nTri_Elem1(la)*nTri_Elem1(lb)*2
 
-return
-
 end subroutine NA2Mem

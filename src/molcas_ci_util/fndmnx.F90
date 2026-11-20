@@ -41,6 +41,4 @@ end if
 
 FNDMNX = res
 
-return
-
 end function FNDMNX

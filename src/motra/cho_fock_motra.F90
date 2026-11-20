@@ -21,7 +21,7 @@ real(kind=wp), intent(in) :: W_DLT(*), ExFac
 real(kind=wp), intent(inout) :: W_DSQ(*), W_FLT(nFLT), W_FSQ(*)
 integer(kind=iwp) :: i, irc, ja, nDen, NScreen, NumV, nXorb(8)
 real(kind=wp) :: ChFracMem, dFKmat, dmpk, Thr, Ymax
-type (DSBA_Type) FLT(1), KLT(1), MOs(1), DLT(1), DSQ
+type(DSBA_Type) :: DLT(1), DSQ, FLT(1), KLT(1), MOs(1)
 
 !****************************************************************
 ! CALCULATE AND RETURN FMAT DUE TO FROZEN ORBITALS ONLY
@@ -30,7 +30,7 @@ type (DSBA_Type) FLT(1), KLT(1), MOs(1), DLT(1), DSQ
 NScreen = 10
 dmpK = 0.1_wp
 dFKmat = Zero
-nXorb(:)=0
+nXorb(:) = 0
 
 ! Initialize Cholesky information
 
@@ -58,11 +58,10 @@ do i=1,nSym
       call AbEnd()
     end if
 
-    if (NumV /= nFro(i)) then
+    if (NumV /= nFro(i)) &
       write(u6,'(a,i6,a,i6,a,i6,a,i6,a,i6)') 'Warning! Cho_Fock_Motra: nr of Frozen orbitals from the decomposition of the '// &
                                              'density matrix is ',numV,' in symm. ',i,'; Expected value = ',nFro(i), &
                                              '; Max diagonal of the density in symm. ',i,' is equal to ',Ymax
-    end if
 
   end if
 
@@ -95,7 +94,5 @@ if (irc /= 0) then
   write(u6,*) 'Cho_Fock_Motra: Cho_X_Final returns error code ',irc
   write(u6,*) 'Try recovery -- continue.'
 end if
-
-return
 
 end subroutine Cho_Fock_MoTra

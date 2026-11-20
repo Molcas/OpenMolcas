@@ -51,7 +51,7 @@ M = NDIM
 ! Move ARRAY to allocation A and set the B matrix equal to the
 ! unity matrix
 
-A(:,:) = ARRAY
+A(:,:) = ARRAY(:,:)
 call unitmat(B,NDIM)
 
 ! Let's go!!
@@ -146,14 +146,12 @@ end do
 
 ! Move the result to location ARRINV
 
-ARRINV(:,:) = B
+ARRINV(:,:) = B(:,:)
 
 call mma_deallocate(A)
 call mma_deallocate(B)
 call mma_deallocate(BUF)
 call mma_deallocate(IPIV)
 call mma_deallocate(JPIV)
-
-return
 
 end subroutine MINV

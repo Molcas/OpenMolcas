@@ -318,6 +318,4 @@ call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
 
-return
-
 end subroutine Dot1El2

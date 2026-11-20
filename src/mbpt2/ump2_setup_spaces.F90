@@ -13,15 +13,12 @@
 
 subroutine UMP2_Setup_Spaces(ierr,Message)
 
-use Definitions, only: iwp
+use UMP2_Global, only: CAlpha, CBeta, EnergyReady, EOccA, EOccB, EOrbA, EOrbB, EVirA, EVirB, ExplicitFrozen, nBas, nFro, nOA, nOB, &
+                       nOccA, nOccB, nOrb, nSym, nVA, nVB
 use stdalloc, only: mma_allocate, mma_deallocate
-use UMP2_Global, only: nSym, nBas, nOrb, nOccA, nOccB, &
-                       nFro, ExplicitFrozen, nOA, nOB, nVA, nVB, &
-                       CAlpha, CBeta, EOrbA, EOrbB, &
-                       EOccA, EOccB, EVirA, EVirB, EnergyReady
+use Definitions, only: iwp
 
 implicit none
-
 integer(kind=iwp), intent(out) :: ierr
 character(len=*), intent(out) :: Message
 
@@ -95,20 +92,17 @@ if (.not. allocated(EOrbB)) then
   return
 end if
 
-if ((size(CAlpha,1) /= nBas) .or. &
-    (size(CAlpha,2) /= nOrb)) then
+if ((size(CAlpha,1) /= nBas) .or. (size(CAlpha,2) /= nOrb)) then
   call Fail('Alpha coefficient-matrix dimensions are inconsistent.')
   return
 end if
 
-if ((size(CBeta,1) /= nBas) .or. &
-    (size(CBeta,2) /= nOrb)) then
+if ((size(CBeta,1) /= nBas) .or. (size(CBeta,2) /= nOrb)) then
   call Fail('Beta coefficient-matrix dimensions are inconsistent.')
   return
 end if
 
-if ((size(EOrbA) /= nOrb) .or. &
-    (size(EOrbB) /= nOrb)) then
+if ((size(EOrbA) /= nOrb) .or. (size(EOrbB) /= nOrb)) then
   call Fail('Orbital-energy dimensions are inconsistent.')
   return
 end if

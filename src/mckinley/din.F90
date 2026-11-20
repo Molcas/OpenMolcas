@@ -59,6 +59,4 @@ end do
 
 call mma_deallocate(Temp2)
 
-return
-
 end subroutine DIN

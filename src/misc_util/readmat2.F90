@@ -48,6 +48,4 @@ end if
 read(LU,*) MatInfo
 if (LenName > 0) close(LU)
 
-return
-
 end subroutine ReadMat2

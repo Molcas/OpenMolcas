@@ -66,6 +66,4 @@ call DgeTMo(Tmp1,nTri_Elem1(lb)*nVecCB,nTri_Elem1(lb)*nVecCB,nBasisi*nBeta*(2*iA
 call mma_deallocate(Tmp2)
 call mma_deallocate(Tmp1)
 
-return
-
 end subroutine RToCore

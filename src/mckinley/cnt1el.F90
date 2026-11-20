@@ -64,7 +64,7 @@ integer(kind=iwp) :: iAng, iAO, iBas, iCar, iCmp, iCnt, iCnttp, iComp, iDCRR(0:7
                      LmbdR, LmbdT, maxi, mdci, mdcj, mDens, MemKer, MemKrn, mSO, nDCRR, nDCRT, nDens, nDenssq, nDisp, nIC, &
                      nnIrrep, nOp(2), nOrder, nOrdOp, nrOp, nScr1, nSkal, nSO, nStabM, nStabO
 real(kind=wp) :: A(3), B(3), CCoor(3), Fact, RB(3)
-logical(kind=iwp) :: IfGrd(3,2), DiffCnt, Trans(2)
+logical(kind=iwp) :: DiffCnt, IfGrd(3,2), Trans(2)
 character(len=8) :: LabDsk
 real(kind=wp), allocatable :: Fnl(:), Integrals(:), Kappa(:), Kern(:), PCoor(:,:), Scr(:), ScrSph(:), SO(:), Zeta(:), ZI(:)
 integer(kind=iwp), external :: MemSO1, NrOpr
@@ -184,7 +184,7 @@ do iS=1,nSkal
     ! that kernels which will use the HRR will allocate that
     ! memory internally.
 
-    maxi = S%maxPrm(iAng)*S%maxprm(jang)
+    maxi = S%maxPrm(iAng)*S%maxPrm(jAng)
     call mma_allocate(Zeta,maxi,Label='Zeta')
     call mma_allocate(ZI,maxi,Label='ZI')
     call mma_allocate(Kappa,maxi,Label='Kappa')
@@ -222,12 +222,8 @@ do iS=1,nSkal
       ! routine for the contribution to the integral from the
       ! differentiation wrt center iCnt
       trans(:) = .false.
-      if (mdci == iDCnt) then
-        IfGrd(idCar,1) = .true.
-      end if
-      if (mdcj == iDCnt) then
-        IfGrd(idCar,2) = .true.
-      end if
+      if (mdci == iDCnt) IfGrd(idCar,1) = .true.
+      if (mdcj == iDCnt) IfGrd(idCar,2) = .true.
 
       if (IfGrd(iDCar,1) .and. IfGrd(iDCar,2) .and. (.not. DiffOp)) then
         IfGrd(iDCar,2) = .false.
@@ -355,7 +351,7 @@ do iS=1,nSkal
 
         ! Multiply with factors due to projection operators
 
-        if (Fact /= One) SO(:) = Fact*SO
+        if (Fact /= One) SO(:) = Fact*SO(:)
 
         ! Scatter the SO's on to the non-zero blocks of the lower triangle.
 
@@ -430,7 +426,5 @@ do iIrrep=0,nIrrep-1
 end do
 call mma_deallocate(Scr)
 call mma_deallocate(Integrals)
-
-return
 
 end subroutine Cnt1El
