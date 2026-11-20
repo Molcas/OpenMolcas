@@ -374,16 +374,26 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 :kword:`NECI`
   This keyword is needed to enable the Stochastic-CASSCF method.
 
-  Additional keywords like ``totalwalkers`` have the same meaning as in :program:`NECI`
-  and are just passed on.
+  The following NECI options can be specified together with this keyword.
+  Each option must be followed by its corresponding user-defined value:
+
+  .. code-block:: text
+
+
+     NECI
+       totalwalkers=<value>
+       nmCyc=<value>
+       rdmsamplingiters=<value>
+       calcrdmonfly=<value1> <value2> <value3>
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="DMRG">
               %%Keyword: NECI <advanced>
               <HELP>
-              This keyword is used to enable Stochastic-CASSSCF
-              calculations and features related to it (such as produce a FCIDUMP file).
-              Additional keywords like "totalwalkers" have the
-              same meaning as in NECI and are just passed on.
+              This keyword is used to enable Stochastic-CASSCF
+              calculations and features related to it (such as producing a FCIDUMP file).
+              The following NECI options can also be specified:
+              totalwalkers, nmCyc, rdmsamplingiters, and calcrdmonfly.
+              Each option must be followed by its corresponding value.
               </HELP>
               </KEYWORD>
 

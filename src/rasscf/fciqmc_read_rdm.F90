@@ -141,7 +141,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
   end do
 
   if (Calculate_Exp_Hamil) then
-    call Add_Info('Energy_EXPECTAION_VALUE',temp_E_state,NRoots,5)
+    call Add_Info('Energy_EXPECTAION_VALUE_FOR_EACH_ROOT',temp_E_state,NRoots,5)
   end if
   call mma_deallocate(temp_DMAT)
   call mma_deallocate(temp_DSPN)
