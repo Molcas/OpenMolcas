@@ -2435,6 +2435,13 @@ else
   end if
   if (Key('ENEX')) then
     Calculate_Exp_Hamil = .true.
+    DoNECI = .true.
+    tGUGA_in = .true.
+    totalwalkers = 10000
+    nmCyc=10000
+    RDMsampling%start = 20000
+    RDMsampling%n_samples = 10000
+    RDMsampling%step = 100
   endif
   if (Key('PERI')) write_orb_per_iter = .true.
   !---  Process NECI commands

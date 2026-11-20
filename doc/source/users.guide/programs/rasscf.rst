@@ -372,28 +372,55 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 .. class:: keywordlist
 
 :kword:`NECI`
-  This keyword is needed to enable the Stochastic-CASSCF method.
 
-  The following NECI options can be specified together with this keyword.
-  Each option must be followed by its corresponding user-defined value:
+  This keyword is required to enable the Stochastic-CASSCF method.
+
+  The following keywords can be specified together with this keyword:
+
+  * **totalwalkers**: Specifies the target number of walkers.
+
+  * **nmCyc**: Specifies the maximum number of iterations performed by NECI.
+
+  * **rdmsamplingiters**: Specifies the maximum number of iterations used for RDM sampling.
+
+  * **calcRdmOnfly**: Controls the stochastic calculation of reduced density matrices (RDMs)  during the calculation. It takes three arguments: ``i``, ``step``, and ``start``.
+
+      * ``i``: Specifies which RDMs are calculated: ``1`` for 1-RDMs, ``2`` for 2-RDMs, or ``3`` for both.
+
+      * ``step``: Specifies the interval, in iterations, between successive RDM outputs.
+
+      * ``start``: Specifies the iteration at which RDM sampling begins. 
+
+  For example:
 
   .. code-block:: text
 
 
      NECI
-       totalwalkers=<value>
-       nmCyc=<value>
-       rdmsamplingiters=<value>
-       calcrdmonfly=<value1> <value2> <value3>
+       totalwalkers=<10000>
+       nmCyc=<10000>
+       rdmsamplingiters=<1000>
+       calcrdmonfly=<3> <500> <500>
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="DMRG">
               %%Keyword: NECI <advanced>
               <HELP>
               This keyword is used to enable Stochastic-CASSCF
               calculations and features related to it (such as producing a FCIDUMP file).
-              The following NECI options can also be specified:
-              totalwalkers, nmCyc, rdmsamplingiters, and calcrdmonfly.
-              Each option must be followed by its corresponding value.
+
+              The following NECI Keywords can also be specified:
+
+              -- totalwalkers keyword: Specifies the target number of walkers. Once this population
+              is reached,  NECI switches to variable-shift mode, in which the shift is dynamically
+              adjusted to keep the walker population approximately constant.
+
+              -- nmCyc keyword: Specifies the maximum number of iterations performed by NECI.
+              NECI terminates the calculation after completing n iterations.
+
+              -- rdmsamplingiters keyword: Set the maximum number of iterations used for sampling the RDMs
+              to n. After n iterations of sampling RDMs, the calculation will end.
+
+              -- calcrdmonfly keyword: Calculate RDMs.
               </HELP>
               </KEYWORD>
 
@@ -412,6 +439,19 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 Optional important keywords are:
 
 .. class:: keywordlist
+
+:kword:`ENEX`
+  This keyword calculates the energy expectation value using user-provided reduced density matrices (RDMs) and keeps
+  these RDMs fixed during the Super-CI procedure.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: ENEX <advanced>
+              <HELP>
+              This keyword enables the calculation of the energy expectation
+              value using user-provided reduced density matrices (RDMs).
+              The RDMs are kept fixed during the Super-CI procedure.
+              </HELP>
+              </KEYWORD>
 
 :kword:`DMPO`
   This keyword is used to generate the FCIDUMP file only. The program will deallocate memory and quit in a clean manner.
