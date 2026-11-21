@@ -44,6 +44,19 @@ logical(kind=iwp) :: ResetQN = .false.
 logical(kind=iwp) :: Started = .false.
 !> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
 logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
+!> TRACk schedule: 1 (default) no SHANnon steps in the macro-iterations, the final optimization
+!> starts from the orbitals of the last macro-iteration and stops once a sweep lowers I_tot by less
+!> than 0.2 % (loose stop); 0 (TRSWeeps, or no TRACk) the steps of the macro-iterations as
+!> described above; 3 (TRSPatial) RDM-only spatial-entropy rotation in each macro-iteration
+integer(kind=iwp) :: ShanMode = 0
+!> Orbital_Entropy without the determinant analysis and the gradient (natural-orbital analysis, TRACk)
+logical(kind=iwp) :: EntBrief = .false.
+!> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
+!> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
+real(kind=wp) :: MaskThr = 1.0e-7_wp
+!> TRSPatial: active 1-RDM and spin-free 2-RDM (pyscf convention, Gamma_pqrs =
+!> <E_pq E_rs> - delta_qr D_ps) of the current CI vector, for the RDM-only spatial-entropy rotation
+real(kind=wp), allocatable :: SpD(:,:), SpG(:,:,:,:)
 !> wall time (s) of the SHANnon steps inside the macro-iterations
 real(kind=wp) :: TShan = Zero
 !> CITRuncation: numbers of CSFs of the truncated CI tests (Shannon_Trunc)
@@ -51,8 +64,8 @@ integer(kind=iwp), allocatable :: TrN(:)
 !> CITRuncation: rotated CI vector (file order) and rotation of the ShaOrb optimum
 real(kind=wp), allocatable :: CISha(:), USha(:)
 
-public :: CISha, CMOTrk, EPrev, HaveTrk, nMon, ResetQN, Shannon_Print, Shannon_Record, Started, StepStat, TrackOnly, TrkConv, TrN, &
-          TShan, USha
+public :: CISha, CMOTrk, EntBrief, EPrev, HaveTrk, MaskThr, nMon, ResetQN, Shannon_Print, Shannon_Record, &
+          ShanMode, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TrN, TShan, USha
 
 contains
 

@@ -40,6 +40,8 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
 use CI_Info, only: CI_St
 use CI_States, only: CI_Walk_Next
 use Orbital_Spaces, only: NFRO, NISH
+use Shannon_Monitor, only: EntBrief
+use input_ras, only: InKey => Key
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -137,7 +139,8 @@ do while (i <= nConf)
 end do
 DoDet(:) = .false.
 do iMs=1,nMs
-  DoDet(iMs) = nDet(iMs) <= MxDet
+  ! the determinant analysis only on request (DETEntropy)
+  DoDet(iMs) = (nDet(iMs) <= MxDet) .and. (.not. EntBrief) .and. InKey('DETE')
 end do
 call mma_allocate(WDet1,max(1,merge(nDet(1),1,DoDet(1))),Label='WDet1')
 call mma_allocate(WDet2,max(1,merge(nDet(2),1,DoDet(2).and.(nMs == 2))),Label='WDet2')
@@ -296,7 +299,13 @@ do iMs=1,nMs
   if (DoDet(iMs)) then
     write(u6,'(6X,A28,I12,F19.6,F20.6,F11.2,2I10)') RowLab,nFun(iMs+1),TotDet(iMs),Hd(iMs),exp(Hd(iMs)),N99(iMs+1),N999(iMs+1)
   else
-    write(u6,'(6X,A28,I12,A)') RowLab,nFun(iMs+1),'   (skipped: too many determinants)'
+    if (EntBrief) then
+      write(u6,'(6X,A28,I12,A)') RowLab,nFun(iMs+1),'   (skipped: brief analysis)'
+    else if (.not. InKey('DETE')) then
+      write(u6,'(6X,A28,I12,A)') RowLab,nFun(iMs+1),'   (not computed; keyword DETEntropy)'
+    else
+      write(u6,'(6X,A28,I12,A)') RowLab,nFun(iMs+1),'   (skipped: too many determinants)'
+    end if
   end if
 end do
 RowLab = 'spatial configurations'
@@ -304,11 +313,15 @@ write(u6,'(6X,A28,I12,F19.6,F20.6,F11.2,2I10)') RowLab,nFun(4),TotSpat,Hs,exp(Hs
 if (ErrNorm > 1.0e-10_wp) write(u6,'(6X,A,ES10.2)') 'WARNING: norm of the determinant expansion deviates by',ErrNorm
 write(u6,'(6X,A)') repeat('-',100)
 
-call Add_Info('SHANNON_CSF',[TotCSF,Hc],2,4)
-if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1),Hd(1)],2,4)
-call Add_Info('SHANNON_SPAT',[TotSpat,Hs],2,4)
+call Add_Info('SHANNON_CSF',[TotCSF],1,4)
+if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1)],1,4)
+call Add_Info('SHANNON_SPAT',[TotSpat],1,4)
+! H of the expansion: in degenerate natural orbitals (e.g. dissociated N2) it depends on the
+! arbitrary mixing of the degenerate orbitals, hence the looser check
+call Add_Info('SHANNON_H',[Hc,Hs],2,2)
+if (DoDet(1)) call Add_Info('SHANNON_HDET',[Hd(1)],1,2)
 
-call Rotation_Gradient()
+if (.not. EntBrief) call Rotation_Gradient()
 call CWTime(TD(1),TD(2))
 write(u6,'(6X,A,3(2F9.2,3X))') 'Timings (CPU/wall, s): CSF pass + grouping, determinants, gradient:',TB(:)-TA(:),TC(:)-TB(:), &
                                TD(:)-TC(:)

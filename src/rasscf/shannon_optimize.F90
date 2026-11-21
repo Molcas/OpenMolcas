@@ -104,7 +104,7 @@ use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis, Mk_Tra_Psi
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT2
 use CI_Input, only: iDoGas, NGAS, NGSSH, NRS1, NRS2, NRS3
 use write_orbital_files, only: get_typeidx
-use Shannon_Monitor, only: CMOTrk, HaveTrk, StepStat, TrackOnly
+use Shannon_Monitor, only: CMOTrk, HaveTrk, MaskThr, ShanMode, SpD, SpG, StepStat, TrackOnly
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Pi
 use Definitions, only: wp, iwp, u6
@@ -125,12 +125,18 @@ real(kind=wp) :: IStart(3), h, tMaxAll
 real(kind=wp) :: a, c(0:4), Dev, FF(15), I0, IBest, Ival(3), Ival0(3), Iprev, p(15), t, t1, t2, tBest, tMax, v(0:4), x1, x2, &
                  f1, f2
 integer(kind=iwp), allocatable :: ICS(:), Part(:), PR(:), PS(:), RotR(:), RotS(:), Steps(:,:), SymA(:)
-real(kind=wp), allocatable :: CI0(:), CItr(:), CIw(:), CMOn(:), Ene(:), M(:,:,:), Occ(:), RotT(:), Sg(:,:), Uact(:,:), Wfin(:,:)
+real(kind=wp), allocatable :: CI0(:), CItr(:), CIw(:), CMOn(:), Ene(:), M(:,:,:), Occ(:), RotT(:), Sg(:,:), Uact(:,:), Wfin(:,:), &
+                              Wcur(:,:)
 character(len=*), parameter :: Title = 'Orbitals minimizing the total quantum information of the CSF expansion (SHANnon)'
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), parameter :: Ln2 = 0.693147180559945309417232121458_wp
 real(kind=wp) :: Tim(2,4), Tq0(2), Tq1(2)
 integer(kind=iwp) :: nTraci, nSwMx
+!> CSFs left out of the products (mask), CSFs visited; loose stop of the final optimization (TRACk)
+integer(kind=iwp) :: nMask, nVis, nTouch, lo, hi, xs
+real(kind=wp) :: xo, xn, SpPred
+real(kind=wp), allocatable :: Dl(:,:), Gl(:,:,:,:)
+real(kind=wp), parameter :: ThrLoose = 2.0e-3_wp
 logical(kind=iwp) :: Local, Loud, Tracked
 ! Pipek-Mezey start (PM_Start, Charges, PairF)
 integer(kind=iwp) :: nAtU, jr, js
@@ -149,6 +155,7 @@ StepStat(:) = Zero
 if ((nLev < 2) .or. (nConf < 1)) return
 Loud = (iMode == 0) .or. (iMode == 1)
 nSwMx = merge(1,MxSweep,iMode == 2)
+if (iMode == 5) nSwMx = 0
 ! local line search (|t| <= TCap, no exchanges): tracking step, and every search with TRACk
 Local = (iMode == 2) .or. TrackOnly
 Tracked = .false.
@@ -247,6 +254,7 @@ call mma_allocate(CI0,nConf,Label='CI0')
 call mma_allocate(Sg,nConf,4,Label='Sg')
 call mma_allocate(M,[1,15],[0,3],[1,nLev],Label='M')
 call mma_allocate(Wfin,[0,3],[1,nLev],Label='Wfin')
+call mma_allocate(Wcur,[0,3],[1,nLev],Label='Wcur')
 call mma_allocate(Uact,nLev,nLev,Label='Uact')
 call mma_allocate(RotR,(MxSweep+MxPM)*nPair,Label='RotR')
 call mma_allocate(RotS,(MxSweep+MxPM)*nPair,Label='RotS')
@@ -265,6 +273,7 @@ call Objectives(CIw,IStart)
 if (iMode == 1) call PM_Start()
 if (((iMode == 0) .or. (iMode == 3)) .and. HaveTrk) call Track_Start()
 call Objectives(CIw,Ival0)
+if (iMode == 5) call Spatial_Jacobi()
 Iprev = Ival0(1)
 if (Tracked .and. Loud) then
   write(u6,'(6X,A,F15.8)') 'I_tot(CSF) in the natural orbitals:                                   ',IStart(1)
@@ -276,8 +285,13 @@ write(u6,*)
 write(u6,'(6X,A)') 'Sweep     I_tot(CSF)        change   rotations  max |angle|/deg   I_tot(det,Ms=0)  I_tot(spat)'
 write(u6,'(6X,I5,F15.8,14X,10X,17X,2F17.8)') 0,Ival0(1),Ival0(2),Ival0(3)
 end if
+nMask = 0
+nVis = 0
+nTouch = 0
 do iSweep=1,nSwMx
   nRotSw = 0
+  ! label weights of the current vector (Objectives of the last call: CIw at the start of the sweep)
+  Wcur(:,:) = Wfin(:,:)
   tMax = Zero
   do iP=1,nPair
     lr = CI_St(iState)%Level(PR(iP))
@@ -289,24 +303,28 @@ do iSweep=1,nSwMx
     end do
     call CWTime(Tq1(1),Tq1(2))
     Tim(:,1) = Tim(:,1)+Tq1(:)-Tq0(:)
-    M(:,:,:) = Zero
+    ! E_rs changes the step vector only on the levels lo..hi: the weights of the other levels do not
+    ! depend on the angle and are left out. A CSF not connected by A (A^k c = 0, k = 1..4) keeps its
+    ! coefficient; its weight is in Wcur (the k = l = 0 products of all CSFs), so only the connected
+    ! CSFs are visited for the other products.
+    lo = min(lr,ls)
+    hi = max(lr,ls)
+    M(:,:,lo:hi) = Zero
+    M(1,:,lo:hi) = Wcur(:,lo:hi)
     do iC=1,nConf
-      v(0) = CIw(iC)
+      nVis = nVis+1
       v(1:4) = Sg(iC,1:4)
-      if (all(v == Zero)) cycle
-      p(:) = v(KK(:))*v(LL(:))
-      ! unpack the step vector of this CSF once
-      Lev = 0
-      do iw=1,nW
-        jP = Steps(iw,iC)
-        do j=1,min(nPL,nLev-Lev)
-          Lev = Lev+1
-          ICS(Lev) = iand(jP,3)
-          jP = ishft(jP,-2)
-        end do
-      end do
-      do Lev=1,nLev
-        M(:,ICS(Lev),Lev) = M(:,ICS(Lev),Lev)+p(:)
+      if (all(v(1:4) == Zero)) cycle
+      nTouch = nTouch+1
+      v(0) = CIw(iC)
+      if (all(abs(v) <= MaskThr)) then
+        nMask = nMask+1
+        cycle
+      end if
+      p(2:15) = v(KK(2:15))*v(LL(2:15))
+      do Lev=lo,hi
+        xs = Step_Of(iC,Lev)
+        M(2:15,xs,Lev) = M(2:15,xs,Lev)+p(2:15)
       end do
     end do
     call CWTime(Tq0(1),Tq0(2))
@@ -374,8 +392,18 @@ do iSweep=1,nSwMx
     ! accept: the equivalent angle in (-pi/2,pi/2]
     if (tBest > Half*Pi) tBest = tBest-Pi
     call Coef(tBest,c)
-    CIw(:) = c(0)*CIw(:)+c(1)*Sg(:,1)+c(2)*Sg(:,2)+c(3)*Sg(:,3)+c(4)*Sg(:,4)
-    CIw(:) = CIw(:)/sqrt(sum(CIw(:)**2))
+    ! only the connected CSFs change; their weights in Wcur follow (levels lo..hi; the sums over the
+    ! other levels are invariant). The norm is kept by the exact rotation; renormalized after the sweep.
+    do iC=1,nConf
+      if (all(Sg(iC,1:4) == Zero)) cycle
+      xo = CIw(iC)
+      xn = c(0)*xo+c(1)*Sg(iC,1)+c(2)*Sg(iC,2)+c(3)*Sg(iC,3)+c(4)*Sg(iC,4)
+      CIw(iC) = xn
+      do Lev=lo,hi
+        xs = Step_Of(iC,Lev)
+        Wcur(xs,Lev) = Wcur(xs,Lev)+xn**2-xo**2
+      end do
+    end do
     call Rotate_Columns(Uact,PR(iP),PS(iP),tBest)
     nRot = nRot+1
     RotR(nRot) = PR(iP)
@@ -385,10 +413,17 @@ do iSweep=1,nSwMx
     tMax = max(tMax,abs(tBest))
   end do
   tMaxAll = max(tMaxAll,tMax)
+  CIw(:) = CIw(:)/sqrt(sum(CIw(:)**2))
   call Objectives(CIw,Ival)
   if (Loud) write(u6,'(6X,I5,F15.8,ES14.3,I10,F17.3,2F17.8)') iSweep,Ival(1),Ival(1)-Iprev,nRotSw,tMax*180.0_wp/Pi,Ival(2), &
                                                               Ival(3)
   if ((Iprev-Ival(1) < ThrConv) .or. (nRotSw == 0)) exit
+  ! TRACk (default schedule and TRSPatial): the final optimization stops once a sweep lowers I_tot by less than
+  ! ThrLoose relative (the compactness, N99, no longer changes visibly)
+  if ((ShanMode /= 0) .and. (iMode == 0) .and. (Iprev-Ival(1) < ThrLoose*Ival(1))) then
+    if (Loud) write(u6,'(6X,A,ES9.2,A)') 'loose stop: change below ',ThrLoose,' relative'
+    exit
+  end if
   Iprev = Ival(1)
 end do
 if (Loud) then
@@ -406,7 +441,7 @@ call CWTime(Tq0(1),Tq0(2))
 nTraci = 0
 ! TRACI as the independent check of the closed form, except where only small rotations are
 ! made (tracking): there the closed-form vector is used directly
-if ((nRot > 0) .and. (.not. Local)) then
+if ((nRot > 0) .and. ((.not. Local) .or. (iMode == 5))) then
   call Apply_Rotations()
 else
   CItr(:) = CIw(:)
@@ -414,6 +449,8 @@ end if
 call CWTime(Tq1(1),Tq1(2))
 Tim(:,4) = Tq1(:)-Tq0(:)
 CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))
+! iMode 5: the rotations were found on the RDMs; TRACI is the only transformation of the vector
+if (iMode == 5) CIw(:) = CItr(:)
 Dev = min(maxval(abs(CItr(:)-CIw(:))),maxval(abs(CItr(:)+CIw(:))))
 if (Loud) then
   write(u6,'(6X,A,ES10.2)') 'TRACI versus closed-form rotated CI vector, max |difference|:',Dev
@@ -421,6 +458,10 @@ if (Loud) then
   write(u6,'(6X,A,2F10.2)') '  sigma vectors A^k Psi (E_pq)   ',Tim(:,1)
   write(u6,'(6X,A,2F10.2)') '  label-resolved products        ',Tim(:,2)
   write(u6,'(6X,A,2F10.2)') '  line searches                  ',Tim(:,3)
+  write(u6,'(6X,A,F7.2,A)') '  CSFs connected by the pair rotations: ',100.0_wp*real(nTouch,kind=wp)/real(max(nVis,1),kind=wp), &
+                           ' % of the CSF visits'
+  if (MaskThr > Zero) write(u6,'(6X,A,ES9.2,A,F7.2,A)') '  mask |c|,|A^k c| <=',MaskThr,': ', &
+    100.0_wp*real(nMask,kind=wp)/real(max(nVis,1),kind=wp),' % of the CSF visits skipped'
   write(u6,'(6X,A,2F10.2,A,I0,A)') '  TRACI                          ',Tim(:,4),'   (',nTraci,' calls)'
 end if
 if (Dev > 1.0e-6_wp) then
@@ -438,6 +479,11 @@ if (iMode == 0) then
 end if
 
 call Objectives(CItr,Ival)
+if (iMode == 5) then
+  StepStat(:) = [Ival(1),Ival(1),real(nRot,kind=wp),tMaxAll*180.0_wp/Pi]
+  write(u6,'(6X,A,I0,A,F8.3,A,F14.8,A,F14.8,A,F12.6,A,F9.2,A)') 'SHANnon spatial: ',nRot,' rotations, max ',tMaxAll*180.0_wp/Pi, &
+    ' deg; I_tot(spat) predicted',SpPred,', from the CI vector',Ival(3),'; I_tot(CSF)',Ival(1),'; TRACI',Tim(2,4),' s'
+end if
 call mma_allocate(CMOn,NTOT2,Label='CMOn')
 call mma_allocate(Occ,NTOT,Label='Occ')
 call mma_allocate(Ene,NTOT,Label='Ene')
@@ -497,6 +543,7 @@ call mma_deallocate(RotS)
 call mma_deallocate(RotR)
 call mma_deallocate(Uact)
 call mma_deallocate(Wfin)
+call mma_deallocate(Wcur)
 call mma_deallocate(M)
 call mma_deallocate(Sg)
 call mma_deallocate(CI0)
@@ -525,6 +572,172 @@ contains
       xlnx = Zero
     end if
   end function xlnx
+
+  !> iMode 5 (TRSPatial): Jacobi sweeps minimizing the spatial orbital entropy
+  !> sum_p -sum_n w_n ln w_n (w2 = Gamma_pppp/2, w1 = D_pp - 2 w2, w0 = 1 - w1 - w2) on the 1- and 2-RDM SpD,
+  !> SpG alone (no CI vector), |t| <= 45 deg (the spatial entropy is invariant to exchanges, the orbital
+  !> order is kept); the rotations are recorded (RotR/RotS/RotT, Uact) for the TRACI transformation.
+  subroutine Spatial_Jacobi()
+    integer(kind=iwp), parameter :: nG = 24, nGs = 40, MxSw = 100
+    integer(kind=iwp) :: jSw, jP, jj, r, s, nAcc
+    real(kind=wp) :: S0, S1, hh, tt, tb, fb, f0, aa, bb, y1, y2, g1, g2, tc
+    call mma_allocate(Dl,nLev,nLev,Label='Dl')
+    call mma_allocate(Gl,nLev,nLev,nLev,nLev,Label='Gl')
+    Dl(:,:) = SpD(:,:)
+    Gl(:,:,:,:) = SpG(:,:,:,:)
+    tc = Half*Half*Pi
+    S0 = SpTot()
+    write(u6,'(6X,A,F14.8,A,F14.8)') 'SHANnon spatial: I_tot(spat) before the rotation, from the RDMs',S0, &
+                                     ', from the CI vector',Ival0(3)
+    do jSw=1,MxSw
+      nAcc = 0
+      do jP=1,nPair
+        r = PR(jP)
+        s = PS(jP)
+        f0 = PairS(r,s,Zero)
+        fb = f0
+        tb = Zero
+        hh = tc/real(nG,kind=wp)
+        do jj=-nG,nG
+          tt = real(jj,kind=wp)*hh
+          aa = PairS(r,s,tt)
+          if (aa < fb) then
+            fb = aa
+            tb = tt
+          end if
+        end do
+        aa = max(tb-hh,-tc)
+        bb = min(tb+hh,tc)
+        y1 = bb-0.618033988749894848_wp*(bb-aa)
+        y2 = aa+0.618033988749894848_wp*(bb-aa)
+        g1 = PairS(r,s,y1)
+        g2 = PairS(r,s,y2)
+        do jj=1,nGs
+          if (g1 < g2) then
+            bb = y2
+            y2 = y1
+            g2 = g1
+            y1 = bb-0.618033988749894848_wp*(bb-aa)
+            g1 = PairS(r,s,y1)
+          else
+            aa = y1
+            y1 = y2
+            g1 = g2
+            y2 = aa+0.618033988749894848_wp*(bb-aa)
+            g2 = PairS(r,s,y2)
+          end if
+        end do
+        tt = Half*(aa+bb)
+        if (PairS(r,s,tt) < fb) then
+          fb = PairS(r,s,tt)
+          tb = tt
+        end if
+        if (f0-fb <= 1.0e-13_wp) cycle
+        call Rot_RDM(r,s,tb)
+        call Rotate_Columns(Uact,r,s,tb)
+        nRot = nRot+1
+        RotR(nRot) = r
+        RotS(nRot) = s
+        RotT(nRot) = tb
+        nAcc = nAcc+1
+        tMaxAll = max(tMaxAll,abs(tb))
+        if (nRot >= size(RotR)) exit
+      end do
+      S1 = SpTot()
+      if ((S0-S1 < 1.0e-10_wp) .or. (nAcc == 0) .or. (nRot >= size(RotR))) exit
+      S0 = S1
+    end do
+    SpPred = SpTot()
+    call mma_deallocate(Gl)
+    call mma_deallocate(Dl)
+  end subroutine Spatial_Jacobi
+
+    function SpTot()
+      real(kind=wp) :: SpTot
+      integer(kind=iwp) :: q
+      SpTot = Zero
+      do q=1,nLev
+        SpTot = SpTot+SpOrb(Dl(q,q),Gl(q,q,q,q))
+      end do
+    end function SpTot
+    function SpOrb(dd,gg)
+      real(kind=wp) :: SpOrb
+      real(kind=wp), intent(in) :: dd, gg
+      real(kind=wp) :: w0, w1, w2
+      w2 = Half*gg
+      w1 = dd-Two*w2
+      w0 = One-w1-w2
+      SpOrb = -(xlnx(w0)+xlnx(w1)+xlnx(w2))
+    end function SpOrb
+    !> spatial entropy of orbitals r, s after the rotation (r,s) by tt (convention of Rotate_Columns:
+    !> phi'_s = c phi_s + s phi_r, phi'_r = c phi_r - s phi_s)
+    function PairS(ir,is,tt)
+      real(kind=wp) :: PairS
+      integer(kind=iwp), intent(in) :: ir, is
+      real(kind=wp), intent(in) :: tt
+      real(kind=wp) :: R2(2,2), dd, gg
+      integer(kind=iwp) :: ix(2), k1, a1, b1, c1, d1
+      ix = [ir,is]
+      R2(1,1) = cos(tt)
+      R2(2,1) = -sin(tt)
+      R2(1,2) = sin(tt)
+      R2(2,2) = cos(tt)
+      PairS = Zero
+      do k1=1,2
+        dd = Zero
+        gg = Zero
+        do a1=1,2
+          do b1=1,2
+            dd = dd+R2(a1,k1)*R2(b1,k1)*Dl(ix(a1),ix(b1))
+            do c1=1,2
+              do d1=1,2
+                gg = gg+R2(a1,k1)*R2(b1,k1)*R2(c1,k1)*R2(d1,k1)*Gl(ix(a1),ix(b1),ix(c1),ix(d1))
+              end do
+            end do
+          end do
+        end do
+        PairS = PairS+SpOrb(dd,gg)
+      end do
+    end function PairS
+    !> Dl, Gl in the rotated orbitals (the same rotation as PairS, on each index)
+    subroutine Rot_RDM(ir,is,tt)
+      integer(kind=iwp), intent(in) :: ir, is
+      real(kind=wp), intent(in) :: tt
+      real(kind=wp) :: cs, sn
+      real(kind=wp), allocatable :: Tr(:,:,:), Ts(:,:,:)
+      real(kind=wp) :: vr(nLev), vs(nLev)
+      cs = cos(tt)
+      sn = sin(tt)
+      ! new r = c r - s s, new s = s r + c s (columns of R2)
+      vr(:) = Dl(:,ir)
+      vs(:) = Dl(:,is)
+      Dl(:,ir) = cs*vr-sn*vs
+      Dl(:,is) = sn*vr+cs*vs
+      vr(:) = Dl(ir,:)
+      vs(:) = Dl(is,:)
+      Dl(ir,:) = cs*vr-sn*vs
+      Dl(is,:) = sn*vr+cs*vs
+      call mma_allocate(Tr,nLev,nLev,nLev,Label='Tr')
+      call mma_allocate(Ts,nLev,nLev,nLev,Label='Ts')
+      Tr(:,:,:) = Gl(ir,:,:,:)
+      Ts(:,:,:) = Gl(is,:,:,:)
+      Gl(ir,:,:,:) = cs*Tr-sn*Ts
+      Gl(is,:,:,:) = sn*Tr+cs*Ts
+      Tr(:,:,:) = Gl(:,ir,:,:)
+      Ts(:,:,:) = Gl(:,is,:,:)
+      Gl(:,ir,:,:) = cs*Tr-sn*Ts
+      Gl(:,is,:,:) = sn*Tr+cs*Ts
+      Tr(:,:,:) = Gl(:,:,ir,:)
+      Ts(:,:,:) = Gl(:,:,is,:)
+      Gl(:,:,ir,:) = cs*Tr-sn*Ts
+      Gl(:,:,is,:) = sn*Tr+cs*Ts
+      Tr(:,:,:) = Gl(:,:,:,ir)
+      Ts(:,:,:) = Gl(:,:,:,is)
+      Gl(:,:,:,ir) = cs*Tr-sn*Ts
+      Gl(:,:,:,is) = sn*Tr+cs*Ts
+      call mma_deallocate(Ts)
+      call mma_deallocate(Tr)
+    end subroutine Rot_RDM
 
   !> Y = (E_rs - E_sr) X for the current pair (levels lr, ls).
   subroutine Apply_A(X,Y)
@@ -555,7 +768,7 @@ contains
     call Coef(tt,cc)
     q(:) = FF(:)*cc(KK(:))*cc(LL(:))
     ICurve = Zero
-    do L=1,nLev
+    do L=lo,hi
       do x=0,3
         w = sum(q(:)*M(:,x,L))
         ICurve = ICurve-xlnx(w)

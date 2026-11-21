@@ -56,7 +56,11 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
 
 use CI_Info, only: CI_St
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
-use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, Started, StepStat, TrackOnly, TrkConv
+use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, ShanMode, Started, SpD, SpG, StepStat, &
+                           TrackOnly, TrkConv
+use wadr, only: PMAT
+use CI_Input, only: NACTEL
+use Index_Functions, only: iTri
 use input_ras, only: Key
 use rasscf_global, only: ECAS, IADR15, lRoots
 use rasscf_files, only: JOBIPH
@@ -86,6 +90,16 @@ if (Iter == 1) then
   Started = .false.
   TrackOnly = Key('TRAC')
   TrkConv = .not. TrackOnly
+  ! TRACk schedules: 1 (default) no steps in the macro-iterations, the final optimization starts
+  ! from the orbitals of the last macro-iteration; 0 (TRSWeeps) tracking sweeps in every
+  ! macro-iteration; 3 (TRSPatial) a rotation minimizing the spatial entropy from the RDMs
+  ShanMode = 0
+  if (TrackOnly) then
+    ShanMode = 1
+    if (Key('TRSW')) ShanMode = 0
+    if (Key('TRSP')) ShanMode = 3
+    if (ShanMode /= 0) TrkConv = .true.
+  end if
 end if
 if (lRoots /= 1) TrkConv = .true.
 if (lRoots /= 1) then
@@ -95,6 +109,15 @@ end if
 nLev = CI_St(iState)%nLev
 if (nLev < 2) then
   TrkConv = .true.
+  return
+end if
+
+! TRACk (default schedule): keep the current orbitals as the start of the final optimization; no step
+if (ShanMode == 1) then
+  if (.not. allocated(CMOTrk)) call mma_allocate(CMOTrk,NTOT2,Label='CMOTrk')
+  CMOTrk(1:NTOT2) = CMO(1:NTOT2)
+  HaveTrk = .true.
+  EPrev = ECAS
   return
 end if
 
@@ -110,7 +133,15 @@ call DDafile(JOBIPH,2,CIb,nConf,iDisk)
 call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
 
 if (TrackOnly .and. (Iter > 1)) Started = .true.
-if (.not. Started) then
+if (ShanMode == 3) then
+  ! TRSPatial: rotation minimizing the spatial orbital entropy from the 1- and 2-RDM (no CSF sweeps)
+  call Spatial_RDMs()
+  call Shannon_Core(iState,STSYM,CIf,nConf,CMO,5,CIn,CMOn,U)
+  write(Tag,'(A,F11.6,A,F6.2,A)') 'spatial (',StepStat(1),',',StepStat(4),' deg)'
+  if (StepStat(4) > TrkCap+1.0e-8_wp) ResetQN = .true.
+  call mma_deallocate(SpG)
+  call mma_deallocate(SpD)
+else if (.not. Started) then
   ! step 1 (Pipek-Mezey + full Shannon optimization) once the energy has settled: the
   ! transformed CI vector is then a good start for the Davidson solver of the next
   ! iteration (from a poor vector in localized orbitals it can converge to an excited state)
@@ -141,7 +172,7 @@ else
   end if
   call Shannon_Core(iState,STSYM,CIf,nConf,CMO,iMode,CIn,CMOn,U)
   nRep = 1
-  if (TrackOnly .and. (abs(ECAS-EPrev) < ThrExch)) then
+  if (TrackOnly .and. (ShanMode == 0) .and. (abs(ECAS-EPrev) < ThrExch)) then
     call mma_allocate(CMOr,NTOT2,Label='CMOr')
     call mma_allocate(Ur,nLev,nLev,Label='Ur')
     call mma_allocate(Uc,nLev,nLev,Label='Uc')
@@ -164,7 +195,7 @@ else
   ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
   if (StepStat(4) > TrkCap+1.0e-8_wp) ResetQN = .true.
   ! TRACk: the CASSCF is converged only when the tracking step is below ThrTrk (degrees)
-  if (TrackOnly) TrkConv = (StepStat(4) < ThrTrk)
+  if (TrackOnly .and. (ShanMode == 0)) TrkConv = (StepStat(4) < ThrTrk)
 end if
 EPrev = ECAS
 
@@ -210,5 +241,55 @@ call mma_deallocate(CMOn)
 call mma_deallocate(CIn)
 call mma_deallocate(CIf)
 call mma_deallocate(CIb)
+
+contains
+
+  !> SpD, SpG from DMAT (triangular) and PMAT (packed as in UnzipP2), the 2-RDM scaled to the trace
+  !> sum_pr Gamma_pprr = N(N-1); the partial trace sum_r Gamma_pqrr = (N-1) D_pq is printed as a check.
+  subroutine Spatial_RDMs()
+    integer(kind=iwp) :: p, q, r, s, ij, kl
+    real(kind=wp) :: Fact, Trc, Y, Dev
+    call mma_allocate(SpD,nLev,nLev,Label='SpD')
+    call mma_allocate(SpG,nLev,nLev,nLev,nLev,Label='SpG')
+    do p=1,nLev
+      do q=1,p
+        SpD(p,q) = DMAT(p*(p-1)/2+q)
+        SpD(q,p) = SpD(p,q)
+      end do
+    end do
+    do p=1,nLev
+      do q=1,nLev
+        ij = iTri(p,q)
+        do r=1,nLev
+          do s=1,nLev
+            kl = iTri(r,s)
+            Fact = 0.5_wp
+            if ((ij >= kl) .and. (r == s)) Fact = One
+            if ((kl >= ij) .and. (p == q)) Fact = One
+            SpG(p,q,r,s) = PMAT(iTri(ij,kl))*Fact
+          end do
+        end do
+      end do
+    end do
+    Trc = Zero
+    do p=1,nLev
+      do r=1,nLev
+        Trc = Trc+SpG(p,p,r,r)
+      end do
+    end do
+    SpG(:,:,:,:) = SpG(:,:,:,:)*real(NACTEL*(NACTEL-1),kind=wp)/Trc
+    Dev = Zero
+    do p=1,nLev
+      do q=1,nLev
+        Y = -real(NACTEL-1,kind=wp)*SpD(p,q)
+        do r=1,nLev
+          Y = Y+SpG(p,q,r,r)
+        end do
+        Dev = max(Dev,abs(Y))
+      end do
+    end do
+    if (Iter <= 2) write(u6,'(6X,A,ES12.4,A,ES10.2)') 'SHANnon spatial: 2-RDM scale ', &
+                                                      real(NACTEL*(NACTEL-1),kind=wp)/Trc,', partial-trace check',Dev
+  end subroutine Spatial_RDMs
 
 end subroutine Shannon_Start_Step

@@ -45,6 +45,7 @@ use CI_Info, only: Space_Inp
 use Molcas, only: LenIn, MxAct, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
+use Shannon_Monitor, only: MaskThr
 use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, &
                          DoFaro, DoFCIDump, ExFac, HFOCC, HFOcc, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, &
                          iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, &
@@ -3379,6 +3380,17 @@ else
     call ChkIfKey()
   end if
 
+  !---  Process DETEntropy command (SHANnon: also the determinant analysis)
+  if (Key('DETE')) then
+    if (DBG) write(u6,*) ' The DETENTROPY keyword was used.'
+    call SetPos(LUInput,'DETE',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
   !---  Process TRACK command (SHANnon: tracking only)
   if (Key('TRAC')) then
     if (DBG) write(u6,*) ' The TRACK keyword was used.'
@@ -3387,6 +3399,50 @@ else
       call Error(1)
       return
     end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRSWeeps command (SHANnon + TRACk: tracking sweeps in every macro-iteration)
+  if (Key('TRSW')) then
+    if (DBG) write(u6,*) ' The TRSWEEPS keyword was used.'
+    call SetPos(LUInput,'TRSW',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRSPatial command (SHANnon + TRACk: spatial-entropy rotation from the RDMs)
+  if (Key('TRSP')) then
+    if (DBG) write(u6,*) ' The TRSPATIAL keyword was used.'
+    call SetPos(LUInput,'TRSP',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process SHMAsk command (SHANnon: mask threshold of the line searches)
+  MaskThr = 1.0e-7_wp
+  if (Key('SHMA')) then
+    if (DBG) write(u6,*) ' The SHMASK keyword was used.'
+    call SetPos(LUInput,'SHMA',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the threshold after SHMASK keyword.'
+    read(LUInput,*,iostat=istatus) MaskThr
+    if (istatus < 0) then
+      call Error(2)
+      return
+    else if (istatus > 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading the threshold after SHMASK keyword.'
     call ChkIfKey()
   end if
 

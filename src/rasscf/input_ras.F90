@@ -19,7 +19,7 @@ private
 ! Logical unit number for reading input:
 integer(kind=iwp) :: LuInput
 ! Used for input processing
-integer(kind=iwp), parameter :: NKeys = 156
+integer(kind=iwp), parameter :: NKeys = 160
 ! Logical flags, to check whether a keyword has been used in the input:
 logical(kind=iwp) :: KeyFlags(0:NKeys)
 ! Actual keywords
@@ -36,7 +36,7 @@ character(len=4), parameter :: CMD(nKeys) = ['ALTE','ATOM','CHAR','CHOI','CHOL',
                                              'IVO ','CRPR','RDML','ORTH','CCCI','ROST','XMSI','CMSI','CMMA','CMMI','CMTH','GUGA', &
                                              'CMSS','CMSO','PERI','SSCR','MCM7','WRMA','DICE','STOC','EPSI','SAMP','DITE','DIRE', &
                                              'DIOC','PPT2','NDPT','RGRA','STAV','DMPF','CHNO','NO4R','LPDF','SHAN','TRAC', &
-                                             'CITR']
+                                             'CITR','DETE','TRSW','TRSP','SHMA']
 
 public :: CMD, Key, KeyFlags, LuInput, NKeys, SetKey
 

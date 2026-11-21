@@ -72,7 +72,7 @@ use rctfld_module, only: lRF
 use wadr, only: FMO
 use sxci, only: IDXSX
 use input_ras, only: Key
-use Shannon_Monitor, only: CISha, USha
+use Shannon_Monitor, only: CISha, EntBrief, ShanMode, USha
 use timers, only: TimeDens
 use rasscf_global, only: CMSStartMat, CRVEC, DoDMRG, Ener, ExFac, IADR15, iCIRFRoot, ICMSP, IFCRPR, iPCMRoot, iRoot, iRotPsi, &
                          ITER, IXMSP, KSDFT, l_casdft, lroots, n_Det, NAC, NACPAR, NACPR2, nRoots, PrwThr, RotMax, S, Weight
@@ -640,7 +640,9 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
         ! orbital entropies, total quantum information and the rotation of
         ! the active orbitals to the most compact CSF expansion (ShaOrb)
         if (Key('SHAN')) then
+          EntBrief = (ShanMode /= 0)
           call Orbital_Entropy(iState,STSYM,CIV,nConf,i)
+          EntBrief = .false.
           if (lRoots == 1) then
             call Shannon_Optimize(iState,STSYM,CIV,nConf,CMO)
             if (Key('CITR') .and. allocated(CISha)) then
