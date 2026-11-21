@@ -28,14 +28,12 @@ real(kind=wp), allocatable :: lapckwrk(:)
 !write(u6,*) ' In full_svd. Calling dgesvd:'
 call dgesvd_('A','A',m,n,amat,m,svals,umat,m,vmat,n,wrk1_lapack,-1,info)
 !write(u6,*) ' full_svd back from dgesvd'
-lwork = int(wrk1_lapack(1))
+lwork = int(wrk1_lapack(1),kind=iwp)
 !write(u6,*) ' lwork:',lwork
 call mma_allocate(lapckwrk,lwork,label='lapckwrk')
 !write(u6,*) ' Calling dgesvd again:'
 call dgesvd_('A','A',m,n,amat,m,svals,umat,m,vmat,n,lapckwrk,lwork,info)
 !write(u6,*) ' full_svd back from dgesvd'
 call mma_deallocate(lapckwrk)
-
-return
 
 end subroutine full_svd

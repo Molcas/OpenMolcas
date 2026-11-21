@@ -11,9 +11,9 @@
 
 module Localisation_globals
 
-use Molcas, only: MxSym, LenIn
+use Molcas, only: LenIn, MxSym
+use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp
-use Constants, only: Zero
 
 implicit none
 private
@@ -38,8 +38,8 @@ integer(kind=iwp) :: AnalyseLoc, ChargeType, fileorb_id, inpOptMeth, iWave, LocM
 #ifdef _HDF5_
 integer(kind=iwp) :: wfn_fileid, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
 #endif
-real(kind=wp) :: bias = 10.0_wp, GEKThr_Grad = 0.1_wp, GEKThr_Kappa = 0.1_wp, ScrFac = Zero, ThrDomain(2), ThrGrad, &
-                 ThrPairDomain(3), ThrRot, Thrs, ThrSel
+real(kind=wp) :: bias = Ten, GEKThr_Grad = 0.1_wp, GEKThr_Kappa = 0.1_wp, ScrFac = Zero, ThrDomain(2), ThrGrad, ThrPairDomain(3), &
+                 ThrRot, Thrs, ThrSel
 logical(kind=iwp) :: AnaAtom, AnaDomain, Analysis, AnaPAO, AnaPAO_Save, ChoStart, Debug = .false., DoCNOs, DoDomain, EvalER, &
                      getIMmldn, isHDF5 = .false., LocCanOrb, LocNatOrb, LocPAO, Maximisation, Order, PrintMOs, Silent, Skip, &
                      Test_Localisation, Timing, useFH, Wave

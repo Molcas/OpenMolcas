@@ -27,16 +27,12 @@ integer(kind=iwp) :: i, j
 !lg  write(u6,*)
 do i=1,nDim
   do j=1,nDim
-    if ((i /= j) .and. (iType(i) /= iType(j))) then
-      SMatrix(j,i) = Zero
-    end if
+    if ((i /= j) .and. (iType(i) /= iType(j))) SMatrix(j,i) = Zero
   end do
 end do
 !lg call RecPrt('S before LW 4',' ',SMatrix,nDim,nDim)
 
 call unitmat(TMatrix,nDim)
 call Lowdin_LP(SMatrix,TMatrix,nDim)
-
-return
 
 end subroutine Step4

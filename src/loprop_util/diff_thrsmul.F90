@@ -11,6 +11,7 @@
 
 subroutine Diff_ThrsMul(MP,ThrsMul,ThrsMul_Clever,nAt,nij)
 
+use Index_Functions, only: nTri_Elem1
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -27,7 +28,7 @@ do iAtom=1,nAt
   do jAtom=1,iAtom
     kaunt = 1
     do l=0,1
-      kComp = (l+1)*(l+2)/2
+      kComp = nTri_Elem1(l)
       do k=1,kComp
         dM = MP(kauntA,kaunt)
         if (abs(dM) > dMMax) dMMax = abs(dM)
@@ -39,7 +40,5 @@ do iAtom=1,nAt
 end do
 
 ThrsMul_Clever = dMMax*ThrsMul
-
-return
 
 end subroutine Diff_ThrsMul

@@ -11,13 +11,14 @@
 
 subroutine Triangularize(A_sq,A_tr,n,Fold)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: One, Two
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(in) :: A_sq(n,n)
-real(kind=wp), intent(out) :: A_tr(n*(n+1)/2)
+real(kind=wp), intent(out) :: A_tr(nTri_Elem(n))
 logical(kind=iwp), intent(in) :: Fold
 integer(kind=iwp) :: i, ij, j
 real(kind=wp) :: Fact
@@ -33,7 +34,5 @@ do i=1,n
   A_tr(ij) = A_sq(i,j)
   ij = ij+1
 end do
-
-return
 
 end subroutine Triangularize

@@ -92,7 +92,7 @@ integer(kind=iwp), intent(in) :: IASM, IATP, IBSM, IBTP, JASM, JATP, JBSM, JBTP,
                                  JBOC(NGAS), NAEL, NBEL, IJAGRP, IJBGRP, JDOH2, NOBPTS(*), MAXI, MAXK, NSMOB, NSMST, NIA, NIB, &
                                  NJA, NJB, IDC, MOCAA, IPHGAS(*), I_RES_AB, nTUVX
 real(kind=wp), intent(inout) :: SB(NIA*NIB), CB(NJA*NJB), XI1S(*), XI2S(*), XI3S(*), XI4S(*)
-real(kind=wp), intent(_OUT_) :: SSCR(*), CSCR(*), C2(*), XINT(*), CJRES(*), SIRES(*)
+real(kind=wp), intent(_OUT_) :: SSCR(*), CSCR(*), XINT(*), C2(*), CJRES(*), SIRES(*)
 integer(kind=iwp), intent(inout) :: I1(*), I2(*), I3(*), I4(*)
 real(kind=wp), intent(in) :: SCLFAC, TUVX(nTUVX)
 logical(kind=iwp), intent(in) :: SBZERO
@@ -458,11 +458,11 @@ else if (IDIAG == 1) then
   IBLOCK(6) = 1
   if (IDOH2 == 0) then
     I12 = 1
-  else If (IDOH2 == 1) Then
+  else if (IDOH2 == 1) then
     I12 = 2
   else
-    Write (u6,*) 'RSSBCB2: I12 has an illegal value.'
-    Call Abend()
+    write(u6,*) 'RSSBCB2: I12 has an illegal value.'
+    call Abend()
   end if
   ITASK = 2
   FACTOR = Zero

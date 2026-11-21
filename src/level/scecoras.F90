@@ -35,8 +35,8 @@ real(kind=wp), intent(out) :: DGDV2
 integer(kind=iwp) :: BRUTE, I, I1, I2, I3, I4, IB, IDIF, II, IV1, IV2, KVB = -1, KVDIF
 real(kind=wp) :: ANS1, ANS2, ARG2, ARG3, DE0, DE1, DE2, DGDV1, DGDV2P, DGDVB = -One, DGDVBP, EINT, PNCN, PP1, RT, VPH1, VPH2, &
                  XDIF, Y1, Y2, Y3
-logical(kind=iwp) :: Found, Skip
 real(kind=wp), save :: DEBRUTE, EBRUTE
+logical(kind=iwp) :: Found, Skip
 
 ARG3 = 0
 I1 = 0
@@ -205,7 +205,7 @@ if ((ICOR < 6) .or. ((abs(KVDIF) /= 1) .and. (BRUTE <= 0))) then
   if (INNER <= 0) then
     !... and current energy EO is for an outer-well level ...
     DE2 = DGDV2*XDIF
-    IV1 = int(VPH1+Half)
+    IV1 = int(VPH1+Half,kind=iwp)
     DE1 = (real(IV1,kind=wp)+Half-VPH1)*DGDV1*XDIF
     if (IWR >= 2) write(u6,610) KV,JROT,EO,VPH1-Half,DGDV1,KVLEV,ICOR,VPH2-Half,DGDV2
     do
@@ -224,7 +224,7 @@ if ((ICOR < 6) .or. ((abs(KVDIF) /= 1) .and. (BRUTE <= 0))) then
   if (INNER > 0) then
     !... and current energy EO is for an inner-well level ...
     DE1 = DGDV1*XDIF
-    IV2 = int(VPH2+Half)
+    IV2 = int(VPH2+Half,kind=iwp)
     DE2 = (real(IV2,kind=wp)+Half-VPH2)*DGDV2*XDIF
     if (IWR >= 2) write(u6,610) KV,JROT,EO,VPH1-Half,DGDV1,KVLEV,ICOR,VPH2-Half,DGDV2
     do

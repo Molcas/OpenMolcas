@@ -26,12 +26,10 @@ real(kind=wp), allocatable :: wrk(:)
 call mma_allocate(ipiv,n)
 call dGeTRF_(n,n,A,n,ipiv,err)
 call dGeTRI_(n,A,n,ipiv,dum,-1,err)
-nw = int(dum(1))
+nw = int(dum(1),kind=iwp)
 call mma_allocate(wrk,nw)
 call dGeTRI_(n,A,n,ipiv,wrk,nw,err)
 call mma_deallocate(ipiv)
 call mma_deallocate(wrk)
-
-return
 
 end subroutine MatInvert

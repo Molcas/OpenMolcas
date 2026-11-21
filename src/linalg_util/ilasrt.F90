@@ -21,8 +21,8 @@ integer(kind=iwp), intent(inout) :: D(N)
 integer(kind=iwp), intent(out) :: INFO
 !  =====================================================================
 integer(kind=iwp) :: D1, D2, D3, DIR, DMNMX, ENDD, I, J, STACK(2,32), START, STKPNT, TMP
-logical(kind=iwp), external :: LSAME
 integer(kind=iwp), parameter :: slct = 20
+logical(kind=iwp), external :: LSAME
 
 ! Test the input parameters.
 
@@ -200,8 +200,6 @@ do
   end if
   if (STKPNT <= 0) exit
 end do
-
-return
 
 ! End of ILASRT
 

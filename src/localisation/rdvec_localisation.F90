@@ -68,7 +68,7 @@ call mma_allocate(Occ_,nOrbT,label='Occ_')
 call mma_allocate(EOr_,nOrbT,label='EOr_')
 call mma_allocate(Ind_,nBasT,label='Ind_')
 
-if (isHDF5) Then
+if (isHDF5) then
   call RdVec_HDF5(fileorb_id,'COEI',nSym,nBas,CMO_,Occ_,EOr_,Ind_)
 # ifdef _HDF5_
   call mh5_close_file(fileorb_id)

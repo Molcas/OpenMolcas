@@ -96,7 +96,7 @@ logical(kind=iwp) :: DoIt, NOMAX
 
 ipminn = 0
 ! OPTIONALLY WRITE THESE VARIABLES WHEN DEBUGGING:
-!write(u6,*) ''
+!write(u6,*)
 !write(u6,*) 'NPP=',NDP
 !write(u6,*) 'YMIN=',YMIN
 !write(u6,*) 'YH=',YH
@@ -116,7 +116,7 @@ ipminn = 0
 !write(u6,*) 'BFCT=',BFCT
 !write(u6,*) 'INNOD1=',INNODE
 !write(u6,*) 'IWR=',IWR
-!write(u6,*) ''
+!write(u6,*)
 !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 ! Check that the array dimensions are adequate.
 if (KVMAX > NVIBMX) then
@@ -241,7 +241,7 @@ end if
 !*** Use harmonic approximation to estimate zero point energy.
 ZPEHO = sqrt((VBZ(IPMINN+20)-VBZ(IPMINN))/400.0_wp)/BFCT
 EO = VMIN+ZPEHO
-write(u6,*) ''
+write(u6,*)
 write(u6,634) BFCT
 !write(u6,*) 'IPMINN:                                 ',IPMINN
 !write(u6,*) 'VBZ(1):                                 ',VBZ(1)
@@ -271,11 +271,11 @@ do
   ! Call subroutine SCHRQ to find eigenvalue EO and eigenfunction SWF(I).
   !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
   ! OPTIONALLY WRITE THESE VARIABLES WHEN DEBUGGING:
-  write(u6,*) ''
+  write(u6,*)
   write(u6,*) 'Exiting alfas'
   write(u6,*) 'Entering schrqas'
   !write(u6,*) 'Entering schrqas with the following parameters:'
-  !write(u6,*) ''
+  !write(u6,*)
   !write(u6,*) 'KV=',KV
   !write(u6,*) 'JROT=',JROT
   !write(u6,*) 'EO=',EO
@@ -297,7 +297,7 @@ do
   !write(u6,*) 'INNER=',INNER
   !write(u6,*) 'IWR=',IWR
   !write(u6,*) 'LPRWF=',LPRWF
-  write(u6,*) ''
+  write(u6,*)
   call SCHRQas(KV,JROT,EO,GAMA,PMAX,VLIM,V,SWF,BFCT,EPS,YMIN,YH,NDP,NBEG,NEND,INNODE,INNER,IWR,LPRWF)
   !+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
   if (KV < 0) then
@@ -389,8 +389,6 @@ end do
 ! v for the highest vibrational level actually found, and print out the
 ! the energy of that level.
 if ((AFLAG < 0) .and. (AWO /= 0)) write(u6,630) KVMAX,GV(KVMAX)
-
-return
 
 602 format(/'  *** ALF ERROR ***'/4X,'Number of vib levels requested=',i4,' exceeds internal ALF array dimension  NVIBMX=',i4)
 !604 format(/' *** ALF ERROR ***   Find NO potential minima for   J=',i4)

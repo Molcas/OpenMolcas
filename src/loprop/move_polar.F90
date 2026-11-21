@@ -17,6 +17,7 @@ subroutine Move_Polar(Polar,EC,nAtoms,nij,iANr,Bond_Threshold)
 !
 ! Multipole moments are moved in the Move_Prop subroutine!
 
+use Index_Functions, only: iTri, nTri_Elem
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
 
@@ -29,11 +30,11 @@ logical(kind=iwp) :: Bond_Ok
 logical(kind=iwp), external :: Check_Bond
 
 do iAtom=2,nAtoms
-  ii = iAtom*(iAtom+1)/2
+  ii = nTri_Elem(iAtom)
   do jAtom=1,iAtom-1
-    jj = jAtom*(jAtom+1)/2
+    jj = nTri_Elem(jAtom)
     Bond_Ok = Check_Bond(EC(1,ii),EC(1,jj),iANr(iAtom),iANr(jAtom),Bond_Threshold)
-    ij = iAtom*(iAtom-1)/2+jAtom
+    ij = iTri(iAtom,jAtom)
     if (.not. Bond_Ok) then
 
       ! Move half of the bond polarizabilities to each atom
@@ -44,7 +45,5 @@ do iAtom=2,nAtoms
     end if
   end do
 end do
-
-return
 
 end subroutine Move_Polar

@@ -26,7 +26,7 @@ integer(kind=iwp), intent(in) :: ij, l, nij, lMax, nElem, nAtoms, nPert, iPrint_
 real(kind=wp), intent(in) :: rMP(nij,0:nElem), xnrMP(nij,nElem), EC(3,nij), R_ij(3), C_o_C(3)
 real(kind=wp), intent(out) :: xrMP(nij,nElem), xxrMP(nij,nElem), Scratch_New(nij*(2+lMax+1)), Scratch_Org(nij*(2+lMax+1))
 real(kind=wp), intent(inout) :: AC(3,nij)
-real(kind=wp) :: vx, fv, coefA, coefB
+real(kind=wp) :: coefA, coefB, fv, vx
 logical(kind=iwp) :: Def
 real(kind=wp), parameter :: Lim = 100.0_wp, Ratio = Half*(One+sqrt(Five)), Thr = 1.0e-20_wp
 

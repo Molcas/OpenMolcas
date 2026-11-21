@@ -47,6 +47,5 @@ call mma_deallocate(AInv)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Make_Fluctuating_Charges

@@ -40,8 +40,8 @@ else if (IH1FORM == 2) then
   ! Integrals are in full blocked form
   GETH1E = GTH1ES(IREOTS,PGINT1A(IJSM)%A,INT1,IBSO,MXPNGAS,IOBPTS,NACOBS,IORB,ITP,ISM,JORB,JTP,JSM,0)
 else
-  Write (u6,*) 'IH1FORM has an illegal value'
-  Call Abend()
+  write(u6,*) 'IH1FORM has an illegal value'
+  call Abend()
 end if
 
 end function GETH1E

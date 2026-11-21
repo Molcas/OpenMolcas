@@ -13,6 +13,7 @@ subroutine Lowdin_LP(S,C,nDim)
 ! S: full-storage overlap (S) matrix
 ! C: on exit, the S^-1/2 matrix
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -21,10 +22,10 @@ implicit none
 integer(kind=iwp), intent(in) :: nDim
 real(kind=wp), intent(in) :: S(nDim,nDim)
 real(kind=wp), intent(out) :: C(nDim,nDim)
-integer(kind=iwp) :: i, j, k
+integer(kind=iwp) :: i, ij, j, k
 real(kind=wp) :: eigenv, sij, toosml
 real(kind=wp), allocatable :: Blk(:,:), Eval(:)
-real(kind=wp), parameter :: DIAGTH = 1.0e-12_wp, DANGER = 1.0e3_wp
+real(kind=wp), parameter :: DANGER = 1.0e3_wp, DIAGTH = 1.0e-12_wp
 
 ! diagth  threshold for matrix diagonalization used in
 !         subroutine jacobi.  in jacobi, this  constant
@@ -37,12 +38,14 @@ real(kind=wp), parameter :: DIAGTH = 1.0e-12_wp, DANGER = 1.0e3_wp
 
 toosml = diagth*danger
 
-call mma_allocate(Eval,nDim*(nDim+1)/2,label='Eval')
+call mma_allocate(Eval,nTri_Elem(nDim),label='Eval')
 call mma_allocate(Blk,nDim,nDim,label='Blk')
 call unitmat(Blk,nDim)
+ij = 0
 do i=1,nDim
   do j=1,i
-    Eval(i*(i-1)/2+j) = S(i,j)
+    ij = ij+1
+    Eval(ij) = S(i,j)
   end do
 end do
 
@@ -55,16 +58,15 @@ call Jacob(Eval,Blk,nDim,nDim)
 
 ! form the inverse sqrt of the overlap matrix of the vectors:
 ! (avoid numerical problems of linear dependence (too small eigenvalues)
-! by prescreening
-! the  eigenvalues)
+! by prescreening the eigenvalues)
 
 do i=1,nDim
-  eigenv = Eval(i*(i+1)/2)
+  eigenv = Eval(nTri_Elem(i))
   if (eigenv < toosml) then
     write(u6,910) eigenv,toosmL
     return
   end if
-  Eval(i*(i+1)/2) = One/sqrt(eigenv)
+  Eval(nTri_Elem(i)) = One/sqrt(eigenv)
 end do
 
 ! Compute S^-1/2
@@ -73,7 +75,7 @@ do i=1,nDim
   do j=1,i
     sij = Zero
     do k=1,nDim
-      sij = sij+Eval(k*(k+1)/2)*Blk(i,k)*Blk(j,k)
+      sij = sij+Eval(nTri_Elem(k))*Blk(i,k)*Blk(j,k)
     end do
     C(i,j) = sij
     C(j,i) = sij
@@ -85,9 +87,7 @@ call mma_deallocate(Blk)
 
 !call RecPrt('C',' ',C,nDim,nDim)
 
-return
-
 910 format(/1X,'An eigenvalue of the overlap matrix of the symmetrized Jacobi transf. matrix of ',ES13.5,' has been found.'/1X, &
-            'This is lower than the allowed threshold of ',ES13.5)
+           'This is lower than the allowed threshold of ',ES13.5)
 
 end subroutine Lowdin_LP

@@ -219,11 +219,11 @@ call mma_allocate(ZSCR,LZSCR,Label='ZSCR')
 
 if (I12 == 2) then
   IDOH2 = 1
-else if (I12 == 1) Then
+else if (I12 == 1) then
   IDOH2 = 0
 else
-  Write (u6,*) 'SBLOCK: I12 has an illegal value.'
-  Call abend()
+  write(u6,*) 'SBLOCK: I12 has an illegal value.'
+  call abend()
 end if
 
 ! Prepare for perturbation calculation
