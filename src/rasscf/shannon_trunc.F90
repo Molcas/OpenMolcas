@@ -28,10 +28,9 @@
 subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
 
 use Shannon_Monitor, only: TrN
+use CI_Info, only: CI_St
 use ci_interfaces, only: CI_File_To_Basis, Faro_nTmp, Mk_H_Psi, SG_Avail, SG_HDiag_G
-use rasscf_global, only: DoFaro
-use general_data, only: NDET
-use spinfo, only: NDTASM
+use rasscf_global, only: DoFaro, NDET
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -56,7 +55,7 @@ if (DoFaro) then
   call mma_allocate(sigtemp,Faro_nTmp(),Label='TrStmp')
 else
   ! the CSF -> determinant transformation needs the full determinant space
-  nTmp = max(NDET,NDTASM(STSYM),nConf)
+  nTmp = max(NDET,CI_St(1)%nDet(STSYM),nConf)
   call mma_allocate(ctemp,nTmp,Label='TrCtmp')
   call mma_allocate(sigtemp,nTmp,Label='TrStmp')
 end if

@@ -60,7 +60,8 @@ use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, Star
 use input_ras, only: Key
 use rasscf_global, only: ECAS, IADR15, lRoots
 use rasscf_files, only: JOBIPH
-use general_data, only: NTOT, NTOT2, STSYM
+use Orbital_Spaces, only: NTOT, NTOT2
+use CI_Input, only: STSYM
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use RASWfn, only: wfn_mocoef

@@ -39,7 +39,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
 
 use CI_Info, only: CI_St
 use CI_States, only: CI_Walk_Next
-use general_data, only: NFRO, NISH
+use Orbital_Spaces, only: NFRO, NISH
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -339,7 +339,7 @@ contains
   !>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
   subroutine Rotation_Gradient()
     use CI_States, only: CI_Epq_Psi
-    use general_data, only: iDoGas, NGAS, NGSSH, NRS1, NRS2
+    use CI_Input, only: iDoGas, NGAS, NGSSH, NRS1, NRS2
     integer(kind=iwp) :: iP, jP, iA, jA, lr, ls, nPair, iMax(3)
     integer(kind=iwp), allocatable :: Part(:), SymA(:), OrbA(:)
     real(kind=wp) :: g(3), gMax(3), gNorm(3), v, dw1

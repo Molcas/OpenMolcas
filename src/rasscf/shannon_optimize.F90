@@ -51,7 +51,7 @@ subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
 
 use CI_Info, only: CI_St
 use Shannon_Monitor, only: CISha, CMOTrk, HaveTrk, Shannon_Print, StepStat, TrackOnly, TrN, USha
-use general_data, only: NTOT2
+use Orbital_Spaces, only: NTOT2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -101,7 +101,8 @@ subroutine Shannon_Core(iState,ISYCI,CI,nConf,CMO,iMode,CINew,CMONew,UNew)
 use CI_Info, only: CI_St
 use CI_States, only: CI_Epq_Psi, CI_Walk_Next
 use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis, Mk_Tra_Psi
-use general_data, only: iDoGas, NASH, NBAS, NDEL, NFRO, NGAS, NGSSH, NISH, NRS1, NRS2, NRS3, NSYM, NTOT, NTOT2
+use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT2
+use CI_Input, only: iDoGas, NGAS, NGSSH, NRS1, NRS2, NRS3
 use write_orbital_files, only: get_typeidx
 use Shannon_Monitor, only: CMOTrk, HaveTrk, StepStat, TrackOnly
 use stdalloc, only: mma_allocate, mma_deallocate
