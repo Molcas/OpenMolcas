@@ -35,6 +35,7 @@ from glob import glob
 from errno import EEXIST, ENOENT
 from shlex import split as shsplit
 from contextlib import contextmanager
+from functools import lru_cache
 from textwrap import fill
 
 from tee import teed_call
@@ -1046,6 +1047,8 @@ def _copy_any(src, dest):
   else:
     raise ValueError(f"Source {src} is neither a file nor a directory.")
 
+# The tables are fixed in the executables, so each one is read only once per run
+@lru_cache(maxsize=None)
 def file_map(molcas, name):
   '''Get the built-in file table of a module, in .prgm format.'''
   resolver = join(molcas, 'bin', 'molcas_filemap.exe')
