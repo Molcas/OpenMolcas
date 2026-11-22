@@ -33,6 +33,7 @@ use Cht3_File_Map, only: Cht3FileEntries
 use Cpf_File_Map, only: CpfFileEntries
 use Dmrgscf_File_Map, only: DmrgscfFileEntries
 use Dynamix_File_Map, only: DynamixFileEntries
+use Eda_File_Map, only: EdaFileEntries
 use Espf_File_Map, only: EspfFileEntries
 use Expbas_File_Map, only: ExpbasFileEntries
 use Extf_File_Map, only: ExtfFileEntries
@@ -136,6 +137,9 @@ subroutine InitDefaultFileTable(ModName,Table,nTable,IsProgram)
 
     case ('dynamix')
       call FoldEntries([DynamixFileEntries,Grp_Global],Table,nTable)
+
+    case ('eda')
+      call FoldEntries([EdaFileEntries,Grp_Global],Table,nTable)
 
     case ('espf')
       call FoldEntries([EspfFileEntries,Grp_Global],Table,nTable)

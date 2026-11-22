@@ -16,8 +16,9 @@ subroutine reord2_cvb(cfrom,cto,imode)
 ! Front-end routine for molcas reord2, transforms
 ! from SGA CSFs to split-graph-GUGA CSFs.
 
-use sguga, only: sg_reord
-use general_data, only: nConf, STSYM
+use CI_States, only: CI_ReOrd
+use CI_Input, only: STSYM
+use rasscf_global, only: nConf
 use Definitions, only: wp, iwp
 
 implicit none
@@ -26,6 +27,6 @@ real(kind=wp), intent(out) :: cto(nConf)
 integer(kind=iwp), intent(in) :: imode
 integer(kind=iwp), parameter :: iState = 1
 
-call sg_reord(iState,stsym,imode,nConf,cfrom,cto)
+call CI_ReOrd(iState,stsym,imode,nConf,cfrom,cto)
 
 end subroutine reord2_cvb

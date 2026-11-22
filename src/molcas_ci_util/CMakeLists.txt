@@ -42,10 +42,8 @@ set (sources
      gatvcs.F90
      get_d1a_rasscf.F90
      get_d1i_rasscf.F90
-     get_umn.F90
      getcnf.F90
      geth2a.F90
-     getstepvector.F90
      hcsce.F90
      ini_david.F90
      init_lex.F90
@@ -83,7 +81,6 @@ set (sources
      sigmadet_cvb.F90
      simplify.F90
      sort_cdet.F90
-     spinfo.F90
      sxci.F90
      term_david.F90
      timers.F90
@@ -103,7 +100,6 @@ set (modfile_list
      rasscf_files.F90
      rasscf_global.F90
      rassi_data.F90
-     spinfo.F90
      timers.F90
      wadr.F90
 )

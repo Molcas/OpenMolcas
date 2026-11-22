@@ -218,10 +218,9 @@ symmetry can be enforced by the keyword :kword:`ATOM`.
 Lucia contraction optimizations
 -------------------------------
 
-The conventional Lucia CI solver uses optimized CPU paths for selected small
-contractions. In builds configured with ``CUBLAS=ON``, supported contractions
-use native Lucia CUDA kernels. Size and execution-mode constraints determine
-which contractions run on the CPU.
+In builds configured with ``CUBLAS=ON``, the supported contractions of the
+conventional Lucia CI solver use native Lucia CUDA kernels. Size and
+execution-mode constraints determine which contractions run on the CPU.
 
 .. _UG\:sec\:core-hole:
 
@@ -621,6 +620,13 @@ Each subspace has a fixed number of electrons, *two*, and no interspace
 excitations are allowed. This input shows clearly the difference
 with the RAS approach.
 Also for the GASSCF variant a slower convergence might occur.
+
+The description of the CI space, that is, the GAS partitions with their cumulative minimum and
+maximum numbers of electrons, is stored with the wave function on the :file:`JOBIPH` file and in the
+HDF5 wave function file. Programs that read the wave function use it to recognize a GASSCF
+wave function. :program:`MCPDFT` accepts GASSCF wave functions. :program:`CASPT2`,
+:program:`RASSI`, and :program:`MCLR` do not support them yet and stop with an input error
+when they are given a GASSCF wave function.
 
 MC-PDFT method
 --------------
@@ -1269,12 +1275,14 @@ A list of these keywords is given below:
   :math:`n_{\text{Ref}}`, up to five.
   The second line gives :math:`n_{\text{Ref}}` reference configuration indices.
   The third line gives estimates of CI coefficients for these CSF's.
+  The CSF indices are those of the CI vectors on the JOBIPH/HDF5 files
+  (the split-graph order of the CI printout), whatever CI back end is used.
   The program will select the roots which have the largest overlap with
   this input.
   Be careful to use a large enough value for LROOTS (see above) to cover
   the roots of interest.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CISELECT" LEVEL="ADVANCED" APPEAR="CI select" KIND="UNKNOWN">
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CISELECT" LEVEL="ADVANCED" APPEAR="CI select" KIND="CUSTOM">
               %%Keyword: CISElect <advanced>
               <HELP>
               This keyword is used to select CI roots by an overlap
@@ -1284,6 +1292,8 @@ A list of these keywords is given below:
               nRef, where nRef at most 5.
               The second line gives nRef reference configuration indices.
               The third line gives estimates of CI coefficients for these CSF's.
+              The CSF indices are those of the CI vectors on the JOBIPH/HDF5
+              files (the split-graph order of the printout).
               </HELP>
               </KEYWORD>
 
@@ -2222,6 +2232,65 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
+:kword:`SGEX`
+  The explicit Hamiltonian of keyword :kword:`SDAV` is computed with the
+  symmetric-group graphical unitary group approach (SGUGA) directly in the
+  CSF basis, instead of by the CI back end (Lucia, or Faroald with
+  :kword:`FAROALD`) through the determinant expansion of each configuration.
+  For CASSCF, RASSCF and GASSCF (also with :kword:`HEXS` or :kword:`DEXS`;
+  for GAS the matrix elements are evaluated in a relaxed space whose GAS
+  bounds are widened by one electron). Experimental.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SGEX" APPEAR="SGUGA explicit Hamiltonian" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: SGEX <advanced>
+              <HELP>
+              Compute the explicit Hamiltonian of the Davidson procedure (SDAV)
+              with SGUGA in the CSF basis instead of with the CI back end.
+              CASSCF, RASSCF and GASSCF. Experimental.
+              </HELP>
+              </KEYWORD>
+
+:kword:`FAROald`
+  Do the whole CI with Faroald, a determinant-based CI code, in its own CSF
+  basis (the CSFs grouped by configuration): the diagonal, the explicit
+  Hamiltonian of the Davidson procedure, the sigma vectors, the density and
+  transition density matrices and the CI transformation of the orbital
+  optimization, without Lucia. The CI vectors on the JobIph and HDF5 files are
+  in the usual (split-graph) order. For CASSCF, RASSCF and GASSCF, with or
+  without symmetry; RAS and GAS spaces use string-driven sigma vectors over
+  the determinants of the restricted space only, and :kword:`HEXS` and
+  :kword:`DEXS` are supported. With DMRG, NECI or CASVB the keyword is
+  ignored; :kword:`SGEX` has no effect with it. Experimental.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="FAROALD" APPEAR="Faroald CI" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: FAROald <advanced>
+              <HELP>
+              Do the whole CI with Faroald (determinant-based) in its own CSF
+              basis, without Lucia. CASSCF, RASSCF and GASSCF with or without
+              symmetry, also with HEXS and DEXS, not with DMRG, NECI or CASVB.
+              Experimental.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SGCI`
+  Do the whole CI with SGUGA in its own (split-graph) CSF basis: the diagonal,
+  the explicit Hamiltonian of the Davidson procedure, the sigma vectors, the
+  density matrices (including the spin density) and the CI transformation of
+  the orbital optimization, without Lucia. For CASSCF, RASSCF and GASSCF
+  (also with :kword:`HEXS`, :kword:`DEXS` and :kword:`TDM`; for GAS the
+  products of excitation operators are evaluated in a relaxed space whose GAS
+  bounds are widened by one electron); with :kword:`FAROALD`, DMRG or CASVB
+  the keyword is ignored. Experimental.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SGCI" APPEAR="SGUGA CI" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: SGCI <advanced>
+              <HELP>
+              Do the whole CI with SGUGA in its own CSF basis, without Lucia.
+              CASSCF, RASSCF and GASSCF (also HEXS, DEXS), not with FAROALD,
+              DMRG or CASVB. Experimental.
+              </HELP>
+              </KEYWORD>
+
 :kword:`NKEE`
   Here follows the maximum dimension of the full Davidson Hamiltonian.
   This Hamiltonian contains the current CI vectors for each state as well
@@ -2611,6 +2680,10 @@ A list of these keywords is given below:
 
 :kword:`PRSP`
   Use this keyword to get the spin density matrix for the active orbitals printed.
+  For states other than singlets it also records two checksums of the spin
+  density of each root for the verification tests (label ``SPINDENS_RASSCF``):
+  the Frobenius norm of the active spin-density matrix and the sum of the
+  absolute spin natural occupation numbers.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="PRSP" APPEAR="Print spin density" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: PRSP <basic>
@@ -2631,15 +2704,15 @@ A list of these keywords is given below:
               </KEYWORD>
 
 :kword:`TDM`
-  If this keyword is given, and if HDF5 support is enabled, the active 1-electron transition
+  If this keyword is given, the active 1-electron transition
   density matrix between every pair of states in the current calculation
-  (and transition spin density matrix for non-singlet states) will be computed and
-  stored in the HDF5 file.
+  (and transition spin density matrix for non-singlet states) will be computed.
+  If HDF5 support is enabled, they are stored in the HDF5 file.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TDM" LEVEL="BASIC" APPEAR="Transition density matrices" KIND="SINGLE">
               %%Keyword: TDM <basic>
               <HELP>
-              Compute and save active transition density matrices. Requires HDF5.
+              Compute active transition density matrices (saved in the HDF5 file if HDF5 is enabled).
               </HELP>
               </KEYWORD>
 
@@ -3134,8 +3207,6 @@ Input example for HCI-CASSCF with Dice--|molcas| interface: ::
 .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="H5CI" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
 
 .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="AVERAGE" LEVEL="UNDOCUMENTED" KIND="INTS_COMPUTED" SIZE="2" />
-
-.. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="FAROALD" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
 
 .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DEXS" LEVEL="UNDOCUMENTED" KIND="INTS" SIZE="2" />
 
