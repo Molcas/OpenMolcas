@@ -12,7 +12,10 @@
 !***********************************************************************
 
 subroutine DWDER(OMGDER,HEFF,SLag)
-! Computes the derivative of weight factor in XDW-CASPT2
+
+! Computes the derivative of the weight factor in (X)DW-CASPT2
+! Note that DWType = 2 (with XMS) is not fully analytic, although the error is fairly small.
+! We additionally need to consider contributions of inactive and nuclear repulsion energies and thus to modify MCLR and ALASKA.
 
 use caspt2_module, only: DWTYPE, NSTATE, ZETA
 use Constants, only: Zero, Two, Half
@@ -44,8 +47,10 @@ do ilStat=1,nState
     end do
 
     DEROMG = OMGDER(ilStat,jlStat)
+    ! The weights of types 2 and 3 and their derivatives vanish where the coupling is zero (e.g., without the XMS rotation)
+    if ((DWType /= 1) .and. (HEFF(jlStat,ilStat) == Zero)) cycle
 
-    !! derivative of alpha-beta
+    ! derivative of alpha-beta
     if (DWType == 1) then
       DERAB = exp(-ZETA*(Ealpha-Ebeta)**2)/Factor
       Scal = -Two*ZETA*DERAB*(Ealpha-Ebeta)*DEROMG
@@ -72,8 +77,9 @@ do ilStat=1,nState
       SLag(jlStat,ilStat) = SLag(jlStat,ilStat)+Scal
     end if
 
-    !! derivative of alpha-gamma
+    ! derivative of alpha-gamma
     do klStat=1,nState
+      if ((DWType /= 1) .and. (HEFF(jlStat,klStat) == Zero)) cycle
       Egamma = HEFF(klStat,klStat)
       if (DWtype == 1) then
         DERAC = exp(-ZETA*(Ealpha-Ebeta)**2)/(Factor*Factor)*exp(-ZETA*(Ealpha-Egamma)**2)
