@@ -472,7 +472,7 @@ contains
          '   (sym,r,s =',SymA(iMax(2)/(nLev+1)),OrbA(iMax(2)/(nLev+1)),OrbA(mod(iMax(2),nLev+1)),')'
     write(u6,'(6X,A,F17.10,A,F17.10,A,I3,2I7,A)') '  spatial             ',gNorm(3),'   max',gMax(3), &
          '   (sym,r,s =',SymA(iMax(3)/(nLev+1)),OrbA(iMax(3)/(nLev+1)),OrbA(mod(iMax(3),nLev+1)),')'
-    call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,5)
+    call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,4)
 
     call mma_deallocate(Gx)
     call mma_deallocate(Sgm)

@@ -50,7 +50,7 @@
 subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
 
 use CI_Info, only: CI_St
-use Shannon_Monitor, only: CISha, CMOTrk, HaveTrk, Shannon_Print, StepStat, TrackOnly, TrN, USha
+use Shannon_Monitor, only: CISha, CMOTrk, HaveTrk, Shannon_Print, SpD, SpG, StepStat, TrackOnly, TrN, USha
 use Orbital_Spaces, only: NTOT2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
@@ -80,6 +80,8 @@ if (HaveTrk .and. (.not. TrackOnly)) then
 end if
 call Shannon_Core(iState,ISYCI,CI,nConf,CMO,0,CINew,CMONew,UNew)
 if (allocated(CMOTrk)) call mma_deallocate(CMOTrk)
+call mma_deallocate(SpG,safe='*')
+call mma_deallocate(SpD,safe='*')
 ! CITRuncation: keep the optimum for the truncated CI test in the Shannon orbitals
 if (allocated(TrN)) then
   call mma_deallocate(CISha,safe='*')
@@ -137,7 +139,7 @@ integer(kind=iwp) :: nMask, nVis, nTouch, lo, hi, xs
 real(kind=wp) :: xo, xn, SpPred
 real(kind=wp), allocatable :: Dl(:,:), Gl(:,:,:,:)
 real(kind=wp), parameter :: ThrLoose = 2.0e-3_wp
-logical(kind=iwp) :: Local, Loud, Tracked
+logical(kind=iwp) :: Local, Loud, SpRot, Tracked
 ! Pipek-Mezey start (PM_Start, Charges, PairF)
 integer(kind=iwp) :: nAtU, jr, js
 integer(kind=iwp), allocatable :: AtOf(:), BOff(:)
@@ -155,7 +157,13 @@ StepStat(:) = Zero
 if ((nLev < 2) .or. (nConf < 1)) return
 Loud = (iMode == 0) .or. (iMode == 1)
 nSwMx = merge(1,MxSweep,iMode == 2)
-if (iMode == 5) nSwMx = 0
+! TRSPatial: the final step is the rotation to the minimum of the spatial orbital entropy from the RDMs of the
+! last macro-iteration (Spatial_Jacobi, from the tracked orbitals), one TRACI transformation, no CSF sweeps
+SpRot = (iMode == 0) .and. (ShanMode == 3) .and. HaveTrk .and. allocated(SpD)
+if (SpRot) then
+  nSwMx = 0
+  write(u6,'(6X,A)') 'SHANnon (TRSPatial): rotation to the minimum of the spatial entropy (RDMs), no CSF sweeps'
+end if
 ! local line search (|t| <= TCap, no exchanges): tracking step, and every search with TRACk
 Local = (iMode == 2) .or. TrackOnly
 Tracked = .false.
@@ -273,13 +281,13 @@ call Objectives(CIw,IStart)
 if (iMode == 1) call PM_Start()
 if (((iMode == 0) .or. (iMode == 3)) .and. HaveTrk) call Track_Start()
 call Objectives(CIw,Ival0)
-if (iMode == 5) call Spatial_Jacobi()
+if (SpRot) call Spatial_Jacobi()
 Iprev = Ival0(1)
 if (Tracked .and. Loud) then
   write(u6,'(6X,A,F15.8)') 'I_tot(CSF) in the natural orbitals:                                   ',IStart(1)
   write(u6,'(6X,A,F15.8)') 'I_tot(CSF) in the tracked orbitals of the last macro-iteration (start):',Ival0(1)
 end if
-if (Loud) then
+if (Loud .and. (nSwMx > 0)) then
 write(u6,'(6X,A,I0,A)') 'Jacobi sweeps over ',nPair,' rotations; exact line search over [0,pi) for each (orbital order fixed)'
 write(u6,*)
 write(u6,'(6X,A)') 'Sweep     I_tot(CSF)        change   rotations  max |angle|/deg   I_tot(det,Ms=0)  I_tot(spat)'
@@ -288,6 +296,7 @@ end if
 nMask = 0
 nVis = 0
 nTouch = 0
+Ival(:) = Ival0(:)
 do iSweep=1,nSwMx
   nRotSw = 0
   ! label weights of the current vector (Objectives of the last call: CIw at the start of the sweep)
@@ -426,7 +435,7 @@ do iSweep=1,nSwMx
   end if
   Iprev = Ival(1)
 end do
-if (Loud) then
+if (Loud .and. (.not. SpRot)) then
   write(u6,*)
   write(u6,'(6X,A,F15.8,A,F15.8,A,I0,A)') 'I_tot(CSF):',Ival0(1),'  ->',Ival(1),'   (',nRot,' rotations accepted)'
 end if
@@ -441,7 +450,7 @@ call CWTime(Tq0(1),Tq0(2))
 nTraci = 0
 ! TRACI as the independent check of the closed form, except where only small rotations are
 ! made (tracking): there the closed-form vector is used directly
-if ((nRot > 0) .and. ((.not. Local) .or. (iMode == 5))) then
+if ((nRot > 0) .and. ((.not. Local) .or. SpRot)) then
   call Apply_Rotations()
 else
   CItr(:) = CIw(:)
@@ -449,8 +458,8 @@ end if
 call CWTime(Tq1(1),Tq1(2))
 Tim(:,4) = Tq1(:)-Tq0(:)
 CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))
-! iMode 5: the rotations were found on the RDMs; TRACI is the only transformation of the vector
-if (iMode == 5) CIw(:) = CItr(:)
+! TRSPatial: the spatial rotations were found on the RDMs; TRACI is the only transformation of the vector
+if (SpRot) CIw(:) = CItr(:)
 Dev = min(maxval(abs(CItr(:)-CIw(:))),maxval(abs(CItr(:)+CIw(:))))
 if (Loud) then
   write(u6,'(6X,A,ES10.2)') 'TRACI versus closed-form rotated CI vector, max |difference|:',Dev
@@ -469,6 +478,12 @@ if (Dev > 1.0e-6_wp) then
   CItr(:) = CIw(:)
 end if
 
+if (SpRot) then
+  call Objectives(CItr,Ival)
+  write(u6,'(6X,A,I0,A,F8.3,A,F14.8,A,F14.8,A,F12.6,A,F9.2,A)') 'SHANnon spatial: ',nRot,' rotations, max ',tMaxAll*180.0_wp/Pi, &
+    ' deg; I_tot(spat) predicted',SpPred,', from the CI vector',Ival(3),'; I_tot(CSF)',Ival(1),'; TRACI',Tim(2,4),' s'
+end if
+
 !-----------------------------------------------------------------------
 ! Analysis in the new orbitals and the orbital file ShaOrb
 !-----------------------------------------------------------------------
@@ -479,11 +494,6 @@ if (iMode == 0) then
 end if
 
 call Objectives(CItr,Ival)
-if (iMode == 5) then
-  StepStat(:) = [Ival(1),Ival(1),real(nRot,kind=wp),tMaxAll*180.0_wp/Pi]
-  write(u6,'(6X,A,I0,A,F8.3,A,F14.8,A,F14.8,A,F12.6,A,F9.2,A)') 'SHANnon spatial: ',nRot,' rotations, max ',tMaxAll*180.0_wp/Pi, &
-    ' deg; I_tot(spat) predicted',SpPred,', from the CI vector',Ival(3),'; I_tot(CSF)',Ival(1),'; TRACI',Tim(2,4),' s'
-end if
 call mma_allocate(CMOn,NTOT2,Label='CMOn')
 call mma_allocate(Occ,NTOT,Label='Occ')
 call mma_allocate(Ene,NTOT,Label='Ene')
@@ -573,7 +583,7 @@ contains
     end if
   end function xlnx
 
-  !> iMode 5 (TRSPatial): Jacobi sweeps minimizing the spatial orbital entropy
+  !> TRSPatial (final step): Jacobi sweeps minimizing the spatial orbital entropy
   !> sum_p -sum_n w_n ln w_n (w2 = Gamma_pppp/2, w1 = D_pp - 2 w2, w0 = 1 - w1 - w2) on the 1- and 2-RDM SpD,
   !> SpG alone (no CI vector), |t| <= 45 deg (the spatial entropy is invariant to exchanges, the orbital
   !> order is kept); the rotations are recorded (RotR/RotS/RotT, Uact) for the TRACI transformation.

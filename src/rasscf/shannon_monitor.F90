@@ -47,7 +47,7 @@ logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
 !> TRACk schedule: 1 (default) no SHANnon steps in the macro-iterations, the final optimization
 !> starts from the orbitals of the last macro-iteration and stops once a sweep lowers I_tot by less
 !> than 0.2 % (loose stop); 0 (TRSWeeps, or no TRACk) the steps of the macro-iterations as
-!> described above; 3 (TRSPatial) RDM-only spatial-entropy rotation in each macro-iteration
+!> described above; 3 (TRSPatial) as 1, the final step an RDM-only spatial-entropy rotation (one TRACI)
 integer(kind=iwp) :: ShanMode = 0
 !> Orbital_Entropy without the determinant analysis and the gradient (natural-orbital analysis, TRACk)
 logical(kind=iwp) :: EntBrief = .false.

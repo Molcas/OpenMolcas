@@ -2813,20 +2813,21 @@ A list of these keywords is given below:
               </KEYWORD>
 
 :kword:`TRSPatial`
-  Used with :kword:`SHANnon` and :kword:`TRACk` (experimental). In every macro-iteration the
-  active orbitals are rotated to the minimum of the spin-free orbital entropy
-  :math:`\sum_p s^\text{spat}_p`, evaluated from the active one- and two-particle density
-  matrices only (:math:`w_2(p)=\Gamma_{pppp}/2`, :math:`w_1=D_{pp}-2w_2`), by Jacobi sweeps
-  with each pair angle limited to 45° (the spin-free entropy is invariant to exchanges); the CI
-  vector is transformed with TRACI. No CSF sweeps are made during the CASSCF; the final
-  optimization is as for :kword:`TRACk`.
+  Used with :kword:`SHANnon` and :kword:`TRACk` (experimental). As for :kword:`TRACk`, nothing is
+  rotated during the CASSCF. After convergence the active orbitals are rotated to the minimum of
+  the spin-free orbital entropy :math:`\sum_p s^\text{spat}_p`, evaluated from the active one- and
+  two-particle density matrices of the last macro-iteration only
+  (:math:`w_2(p)=\Gamma_{pppp}/2`, :math:`w_1=D_{pp}-2w_2`), by Jacobi sweeps with each pair angle
+  limited to 45° (the spin-free entropy is invariant to exchanges); the CI vector is transformed
+  once with TRACI. No CSF sweeps are made. The resulting expansion usually has a slightly larger
+  :math:`I_\text{tot}` than with :kword:`TRACk`, but fewer CSFs for a given weight.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRSPATIAL" APPEAR="Shannon spatial rotation" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: TRSPatial <advanced>
               <HELP>
-              With SHANnon and TRACk (experimental): in every macro-iteration, rotate the active
-              orbitals to the minimum of the spin-free orbital entropy from the 1- and 2-RDM, and
-              transform the CI vector with TRACI.
+              With SHANnon and TRACk (experimental): after the CASSCF, rotate the active orbitals to
+              the minimum of the spin-free orbital entropy from the 1- and 2-RDM and transform the CI
+              vector once with TRACI. No CSF sweeps.
               </HELP>
               </KEYWORD>
 

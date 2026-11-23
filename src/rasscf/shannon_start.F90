@@ -92,7 +92,7 @@ if (Iter == 1) then
   TrkConv = .not. TrackOnly
   ! TRACk schedules: 1 (default) no steps in the macro-iterations, the final optimization starts
   ! from the orbitals of the last macro-iteration; 0 (TRSWeeps) tracking sweeps in every
-  ! macro-iteration; 3 (TRSPatial) a rotation minimizing the spatial entropy from the RDMs
+  ! macro-iteration; 3 (TRSPatial) as 1, the final step a rotation minimizing the spatial entropy from the RDMs
   ShanMode = 0
   if (TrackOnly) then
     ShanMode = 1
@@ -112,12 +112,19 @@ if (nLev < 2) then
   return
 end if
 
-! TRACk (default schedule): keep the current orbitals as the start of the final optimization; no step
-if (ShanMode == 1) then
+! TRACk (default schedule): keep the current orbitals as the start of the final optimization; no step.
+! TRSPatial: also the active 1- and 2-RDM of this iteration (in these orbitals), for the final rotation to the
+! minimum of the spatial entropy
+if ((ShanMode == 1) .or. (ShanMode == 3)) then
   if (.not. allocated(CMOTrk)) call mma_allocate(CMOTrk,NTOT2,Label='CMOTrk')
   CMOTrk(1:NTOT2) = CMO(1:NTOT2)
   HaveTrk = .true.
   EPrev = ECAS
+  if (ShanMode == 3) then
+    call mma_deallocate(SpG,safe='*')
+    call mma_deallocate(SpD,safe='*')
+    call Spatial_RDMs()
+  end if
   return
 end if
 
@@ -133,15 +140,7 @@ call DDafile(JOBIPH,2,CIb,nConf,iDisk)
 call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
 
 if (TrackOnly .and. (Iter > 1)) Started = .true.
-if (ShanMode == 3) then
-  ! TRSPatial: rotation minimizing the spatial orbital entropy from the 1- and 2-RDM (no CSF sweeps)
-  call Spatial_RDMs()
-  call Shannon_Core(iState,STSYM,CIf,nConf,CMO,5,CIn,CMOn,U)
-  write(Tag,'(A,F11.6,A,F6.2,A)') 'spatial (',StepStat(1),',',StepStat(4),' deg)'
-  if (StepStat(4) > TrkCap+1.0e-8_wp) ResetQN = .true.
-  call mma_deallocate(SpG)
-  call mma_deallocate(SpD)
-else if (.not. Started) then
+if (.not. Started) then
   ! step 1 (Pipek-Mezey + full Shannon optimization) once the energy has settled: the
   ! transformed CI vector is then a good start for the Davidson solver of the next
   ! iteration (from a poor vector in localized orbitals it can converge to an excited state)
