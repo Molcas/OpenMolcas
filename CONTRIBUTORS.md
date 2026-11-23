@@ -74,6 +74,7 @@ Paul B. Calio
 Yannick Carissan  
 Liviu Chibotaru  
 Christophe Chipot  
+Arpan Choudhury  
 Jonathan R. Church  
 Aron Cohen  
 David L. Cooper  
@@ -122,8 +123,10 @@ Marcus Johansson
 Andy Kaiser  
 Erik Källman  
 Gunnar Karlström  
+Benjamin W. Kaufold  
 Stefan Knecht  
 Vladislav Kochetov  
+Okan Köksal  
 Jesper Wisborg Krogh  
 Teodoro Laino  
 Dong Q. Le  
@@ -206,6 +209,7 @@ Victor P. Vysotskiy
 Ulf Wahlgren  
 Meng Wang  
 Yubin Wang  
+Meredith E. Wanta  
 Mark A. Watson  
 Hans-Joachim Werner  
 Oskar Weser  

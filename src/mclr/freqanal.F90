@@ -12,7 +12,7 @@
 subroutine Freqanal(nDisp,nDeg,nrvec,H,converged,ELEC,iel,elout,ldisp,Lu_10)
 
 use Index_Functions, only: nTri_Elem
-use general_data, only: nSym
+use Orbital_Spaces, only: nSym
 use input_mclr, only: ChIrr, nSRot, nUserPT, UserP, UserT
 use temperatures, only: DefTemp
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -190,7 +190,8 @@ if ((nUserPT == 0) .and. (nsRot == 0)) then
   UserT(1:nUserPT) = DefTemp(1:nUserPT)
   !call ThermoData(EVal,nEig)
 end if
-call Thermo_Driver(UserT,UserP,nUserPT,nsRot,EVal,nEig,.false.)
+call Get_dScalar('Last energy',Energy)
+call Thermo_Driver(UserT,UserP,nUserPT,nsRot,EVal,nEig,.false.,Energy)
 
 ! Write stuff on Molden input file
 

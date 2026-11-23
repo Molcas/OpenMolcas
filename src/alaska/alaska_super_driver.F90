@@ -122,9 +122,13 @@ if (Method == 'DMRGSCFS') then
   call Get_iScalar('SA ready',iGo)
 end if
 
+! UMP2 and ROMP2 have energies only: always request finite differences,
+! regardless of mp2prpt.  For ROMP2 the numerical-gradient driver reruns
+! the determinant RASSCF reference before every displaced MBPT2 evaluation.
+! The MBPT2 analytic-density branches above remain unchanged.
 if (Numerical .or. Do_Numerical_Cholesky .or. (Method == 'GASSCFSA') .or. ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. &
     ((Method == 'CASPT2') .and. (iMp2Prpt /= 2)) .or. ((Method == 'MBPT2') .and. (iMp2Prpt /= 2)) .or. &
-    (Method == 'CCSDT') .or. (Method == 'EXTERNAL')) then
+    (Method == 'UMP2    ') .or. (Method == 'ROMP2   ') .or. (Method == 'CCSDT') .or. (Method == 'EXTERNAL')) then
   if (isNAC) then
     call Store_Not_Grad(0,NACstates(1),NACstates(2))
     call WarningMessage(2,'Numerical nonadiabatic coupling not implemented')
@@ -222,7 +226,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   mstate1(1:1) = mstate2(1:1)
   MCLR_Ready = (iGO == 1) .and. (mstate1 == mstate2)
 
-  if (MCLR_Ready .or. ((iGO == 1) .or. (iGo == 2))) then
+  if (MCLR_Ready .or. (iGo == 2)) then
     call Alaska(LuSpool,iRC)
 
     ! Add ESPF contribution

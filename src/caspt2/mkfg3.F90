@@ -61,9 +61,9 @@ subroutine MKFG3(mkF,CI,nCI,G1,F1,G2,F2,G3,F3,idxG3,NLEV,nG1,nG2,nG3)
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use PrintLevel, only: DEBUG, VERBOSE
-use sguga, only: CIS, EXS, sg_epq_psi, SGS
+use CI_Info, only: CI_St
+use CI_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_global, only: do_grad, iPrGlb, iTasks_grad, nbuf1_grad, nStpGrd, nTasks_grad
-use general_data, only: nActEl, STSym
 use caspt2_module, only: EPSA, MxCI, nAshT, nBasT, nSym
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
@@ -80,19 +80,26 @@ integer(kind=byte), intent(out) :: idxG3(6,nG3)
 integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3OFF, IOFFSET, IP1, IP1END, IP1I, IP1MN, IP1MX, IP1STA, IP2, &
                      IP3, IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, ITLEV, IU, IULEV, IV, IVLEV, IX, IXLEV, &
                      IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, MXTASK, MYBUFFER, MYTASK, NB, NBTOT, NBUF1, NLEV2, NSGM1, &
-                     NSGM2, NSUBTASKS, NTASKS, NTRI1, NTRI2
+                     NSGM2, NSUBTASKS, NTASKS, NTRI1, NTRI2, NBAT, NBATMX, NCOL, MEMBAT, TAG_CI, TAG_BUF2
 real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
-integer(kind=iwp), allocatable :: ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TASKLIST(:,:)
-real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFR(:), BUFT(:)
+integer(kind=iwp), allocatable :: BAT_IDX(:,:), ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TASKLIST(:,:)
+real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFR(:,:), BUFT(:,:)
 integer(kind=iwp), parameter :: istate = 1
 real(kind=wp), external :: DDOT_, DNRM2_
 
 ! IJ2IDX, IDX2IJ, ICNJ, IP1_BUF: translation tables for levels i,j to and from pair indices idx
 ! BUFR: result buffer, maximum size is the largest possible ip1 range,
-! which is set to nbuf1 later, i.e. a maximum of nlev2 <= mxlev**2
+! which is set to nbuf1 later, i.e. a maximum of nlev2 <= mxlev**2,
+! times the number of columns of BUFT
+! BUFT: batch of NBATMX ket vectors E_ip2 E_ip3|Psi0> (and with mkF their
+! products with H0-e_v, interleaved: column 2k-1 G, 2k F), contracted with
+! BUF1 in one DGEMM; BAT_IDX(1:4,k) = ibmn, nb, iv, ix of the k-th one
 
 ! Put in zeroes. Recognize special cases:
 if (nlev == 0) return
+
+! tags of the CI vectors for CI_Epq_Psi (CI is fixed, BUF2 changes per ip3)
+TAG_CI = CI_New_Tag()
 
 G1(:,:) = Zero
 G2(:,:,:,:) = Zero
@@ -103,7 +110,7 @@ if (mkF) then
   F3(:) = Zero
 end if
 
-if (NACTEL == 0) return
+if (CI_St(iState)%nActEl == 0) return
 
 ! This should not happen, but...
 if (NCI == 0) return
@@ -179,8 +186,14 @@ if (do_grad .or. (nStpGrd == 2)) then
 end if
 call mma_allocate(BUF1,MXCI,NBUF1,LABEL='BUF1')
 call mma_allocate(BUF2,MXCI,LABEL='BUF2')
-call mma_allocate(BUFT,MXCI,LABEL='BUFT')
 call mma_allocate(BUFD,MXCI,LABEL='BUFD')
+! the batch of ket vectors takes what is left (BUFT was counted in nbuf1)
+NCOL = 1
+if (mkF) NCOL = 2
+call mma_MaxDBLE(membat)
+NBATMX = max(1,min(16,ntri2,int(real(membat,kind=wp)*0.9_wp,kind=iwp)/(NCOL*(MXCI+nlev2))))
+call mma_allocate(BUFT,MXCI,NCOL*NBATMX,LABEL='BUFT')
+call mma_allocate(BAT_IDX,4,NBATMX,LABEL='BAT_IDX')
 
 !-SVC20100301: calculate maximum number of tasks possible
 MXTASK = (NTRI2-1)/NBUF1+1+(NTRI1-1)/NBUF1+1
@@ -194,7 +207,7 @@ if (iPrGlb >= VERBOSE) then
 end if
 
 call mma_allocate(ip1_buf,nlev2,Label='ip1_buf')
-call mma_allocate(bufr,nlev2,Label='bufr')
+call mma_allocate(bufr,nlev2,NCOL*NBATMX,Label='bufr')
 
 !! For gradients, iTasks_grad has the sequence of subtasks executed below so that derfg3 processes exactly the same batching
 if (do_grad .or. (nStpGrd == 2)) then
@@ -220,15 +233,15 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
 !                                                                      *
 !***********************************************************************
 
-  isp1 = Mul(issg1,stsym)       ! Symmetry index of E_ut
+  isp1 = Mul(issg1,CI_St(iState)%STSym)       ! Symmetry index of E_ut
 
   ! form: H0_I = \sum_t e_{t}  |I><I|E_{tt}|I><I|
 
   ! Note: this only works if the Fock matrix is presented in the
   ! block diagonal form. i.e. in the pseudo canonical basis.
 
-  nsgm1 = CIS(istate)%ncsf(issg1)
-  if (mkF) call H0DIAG_CASPT2(ISSG1,BUFD,nsgm1,CIS(istate)%NOW,CIS(istate)%IOW,CIS(istate)%nMidV)
+  nsgm1 = CI_St(istate)%nCSF(issg1)
+  if (mkF) call H0DIAG_CASPT2(ISSG1,BUFD,nsgm1)
 
   ! build the task list for this symmetry (TaskList and ip1_buf) and count the number of larger tasks/inner-loop subtasks.
   call build_TaskList(issg1,nTasks,nSubTasks)
@@ -284,17 +297,17 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
         itlev = idx2ij(1,ip1i)
         iulev = idx2ij(2,ip1i)
 
-        istu = Mul(SGS(istate)%ism(itlev),SGS(istate)%ism(iulev))
+        istu = Mul(CI_St(istate)%ISm(itlev),CI_St(istate)%ISm(iulev))
 
-        it = SGS(istate)%L2ACT(itlev)
-        iu = SGS(istate)%L2ACT(iulev)
+        it = CI_St(istate)%L2Act(itlev)
+        iu = CI_St(istate)%L2Act(iulev)
 
         if (istu == isp1) then
           ibuf1 = ibuf1+1
           ip1_buf(ibuf1) = ip1i
           ! form E_ut |0>
           BUF1(1:nSgm1,iBuf1) = Zero
-          call SG_Epq_Psi(SGS(istate),CIS(istate),EXS(istate),IULEV,ITLEV,One,STSYM,CI,BUF1(:,ibuf1))
+          call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_St(iState)%STSym,CI,BUF1(:,ibuf1),TAG_CI)
         end if
       end do
 
@@ -311,14 +324,14 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     ! form <0| *  E_ut|0> = G_tu and
     !      <0| * H0 * E_ut|0> - e_t G_tu = F1_tu
 
-    if ((issg1 == stsym) .and. (ip3 == 1)) then
+    if ((issg1 == CI_St(iState)%STSym) .and. (ip3 == 1)) then
       if (mkF) then
         do ib=1,ibuf1
           idx = ip1_buf(ib)
           itlev = idx2ij(1,idx)
           iulev = idx2ij(2,idx)
-          it = SGS(istate)%L2ACT(itlev)
-          iu = SGS(istate)%L2ACT(iulev)
+          it = CI_St(istate)%L2Act(itlev)
+          iu = CI_St(istate)%L2Act(iulev)
           G1(it,iu) = dot_product(CI(1:nsgm1),BUF1(1:nsgm1,ib))
           F1(it,iu) = sum(CI(1:nsgm1)*BUF1(1:nsgm1,ib)*bufd(1:nsgm1))-EPSA(iu)*G1(it,iu)
         end do
@@ -327,8 +340,8 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
           idx = ip1_buf(ib)
           itlev = idx2ij(1,idx)
           iulev = idx2ij(2,idx)
-          it = SGS(istate)%L2ACT(itlev)
-          iu = SGS(istate)%L2ACT(iulev)
+          it = CI_St(istate)%L2Act(itlev)
+          iu = CI_St(istate)%L2Act(iulev)
           G1(it,iu) = dot_product(CI(1:nsgm1),BUF1(1:nsgm1,ib))
         end do
       end if
@@ -351,14 +364,15 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     ! The indices corresponding to pair index p3:
     iylev = idx2ij(1,ip3)
     izlev = idx2ij(2,ip3)
-    isyz = Mul(SGS(istate)%ism(iylev),SGS(istate)%ism(izlev))
-    issg2 = Mul(isyz,stsym)
-    iy = SGS(istate)%L2ACT(iylev)
-    iz = SGS(istate)%L2ACT(izlev)
-    nsgm2 = CIS(istate)%ncsf(issg2)
+    isyz = Mul(CI_St(istate)%ISm(iylev),CI_St(istate)%ISm(izlev))
+    issg2 = Mul(isyz,CI_St(iState)%STSym)
+    iy = CI_St(istate)%L2Act(iylev)
+    iz = CI_St(istate)%L2Act(izlev)
+    nsgm2 = CI_St(istate)%nCSF(issg2)
     BUF2(1:nSgm2) = Zero
     ! form <0| E_zy|
-    call SG_Epq_Psi(SGS(istate),CIS(istate),EXS(istate),IYLEV,IZLEV,One,STSYM,CI,BUF2)
+    call CI_Epq_Psi(istate,IYLEV,IZLEV,One,CI_St(iState)%STSym,CI,BUF2,TAG_CI)
+    TAG_BUF2 = CI_New_Tag()
 
     if (issg2 == issg1) then
 
@@ -367,8 +381,8 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
           idx = ip1_buf(ib)
           itlev = idx2ij(1,idx)
           iulev = idx2ij(2,idx)
-          it = SGS(istate)%L2ACT(itlev)
-          iu = SGS(istate)%L2ACT(iulev)
+          it = CI_St(istate)%L2Act(itlev)
+          iu = CI_St(istate)%L2Act(iulev)
           ! form <0| E_zy E_ut |0> = G_tu,yz
           !      <0| E_zy * H0 * E_ut |0> = F_tu,yz
           G2(it,iu,iy,iz) = dot_product(BUF2(1:nsgm1),BUF1(1:nsgm1,ib))
@@ -379,8 +393,8 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
           idx = ip1_buf(ib)
           itlev = idx2ij(1,idx)
           iulev = idx2ij(2,idx)
-          it = SGS(istate)%L2ACT(itlev)
-          iu = SGS(istate)%L2ACT(iulev)
+          it = CI_St(istate)%L2Act(itlev)
+          iu = CI_St(istate)%L2Act(iulev)
           G2(it,iu,iy,iz) = dot_product(BUF2(1:nsgm1),BUF1(1:nsgm1,ib))
         end do
       end if
@@ -388,80 +402,49 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     end if
 
     nbtot = 0
+    nbat = 0
     do ip2=ip3,ntri2
       ivlev = idx2ij(1,ip2)
       ixlev = idx2ij(2,ip2)
-      isvx = Mul(SGS(istate)%ism(ivlev),SGS(istate)%ism(ixlev))
-      iv = SGS(istate)%L2ACT(ivlev)
-      ix = SGS(istate)%L2ACT(ixlev)
-      if (isvx == Mul(issg1,issg2)) then
-        BUFT(1:nSgm1) = Zero
-        ! form <0| E_zy E_xv
-        call SG_Epq_Psi(SGS(istate),CIS(istate),EXS(istate),IVLEV,IXLEV,One,ISSG2,BUF2,BUFT)
-        !-----------
-        ! Max and min values of index p1:
-        ip1mx = ntri2
-        if (ip3 <= ntri1) then
-          ip1mx = nlev2
-          if (ip2 > ntri1) ip1mx = iq1
-        end if
-        ip1mn = max(ip2,ip1sta)
-        ip1mx = min(ip1mx,ip1end)
-        ! The corresponding locations in the Sgm1 buffer:
-        ibmn = 999999
-        ibmx = -999999
-        do ib=ibuf1,1,-1
-          ip1 = ip1_buf(ib)
-          if (ip1 >= ip1mn) ibmn = ib
-        end do
-        do ib=1,ibuf1
-          ip1 = ip1_buf(ib)
-          if (ip1 <= ip1mx) ibmx = ib
-        end do
-        nb = ibmx-ibmn+1
-        if (nb > 0) then
-
-          !-----------
-          ! Contract the Sgm1 wave functions with the Tau wave function.
-          ! form <0| E_zy E_xv * E_ut|0>
-          call DGEMV_('T',nsgm1,nb,One,BUF1(:,ibmn),mxci,buft,1,Zero,bufr,1)
-          ! and distribute this result into G3:
-          G3(iG3OFF+1:iG3OFF+nb) = Bufr(1:nb)
-          ! and copy the active indices into idxG3:
-          do ib=1,nb
-            iG3 = iG3OFF+ib
-            idx = ip1_buf(ibmn-1+ib)
-            itlev = idx2ij(1,idx)
-            iulev = idx2ij(2,idx)
-            iT = SGS(istate)%l2act(itlev)
-            iU = SGS(istate)%l2act(iulev)
-            idxG3(1,iG3) = int(iT,kind=byte)
-            idxG3(2,iG3) = int(iU,kind=byte)
-            idxG3(3,iG3) = int(iV,kind=byte)
-            idxG3(4,iG3) = int(iX,kind=byte)
-            idxG3(5,iG3) = int(iY,kind=byte)
-            idxG3(6,iG3) = int(iZ,kind=byte)
-          end do
-
-          if (mkF) then
-            ! Elementwise multiplication of Tau with H0 diagonal - EPSA(IV):
-            ! form <0| E_zy E_xv (H0 -e_v)
-            BufT(1:nSgm1) = (BufD(1:nSgm1)-EpsA(iV))*BufT(1:nSgm1)
-            !do icsf=1,nsgm1
-            !  buft(icsf) = (bufd(icsf)-epsa(iv))*buft(icsf)
-            !end do
-            ! so Tau is now = Sum(eps(w)*E_vxww) Psi. Contract and distribute:
-
-            ! form <0| E_zy E_xv (H0 -e_v) E_ut|0> = F3(iuv,xyz)
-            call DGEMV_('T',nsgm1,nb,One,BUF1(:,ibmn),mxci,buft,1,Zero,bufr,1)
-            F3(iG3OFF+1:iG3OFF+nb) = Bufr(1:nb)
-          end if
-
-          iG3OFF = iG3OFF+nb
-          nbtot = nbtot+nb
-        end if
+      isvx = Mul(CI_St(istate)%ISm(ivlev),CI_St(istate)%ISm(ixlev))
+      if (isvx /= Mul(issg1,issg2)) cycle
+      !-----------
+      ! Max and min values of index p1:
+      ip1mx = ntri2
+      if (ip3 <= ntri1) then
+        ip1mx = nlev2
+        if (ip2 > ntri1) ip1mx = iq1
       end if
+      ip1mn = max(ip2,ip1sta)
+      ip1mx = min(ip1mx,ip1end)
+      ! The corresponding locations in the Sgm1 buffer:
+      ibmn = 999999
+      ibmx = -999999
+      do ib=ibuf1,1,-1
+        ip1 = ip1_buf(ib)
+        if (ip1 >= ip1mn) ibmn = ib
+      end do
+      do ib=1,ibuf1
+        ip1 = ip1_buf(ib)
+        if (ip1 <= ip1mx) ibmx = ib
+      end do
+      nb = ibmx-ibmn+1
+      if (nb <= 0) cycle
+      nbat = nbat+1
+      bat_idx(1,nbat) = ibmn
+      bat_idx(2,nbat) = nb
+      bat_idx(3,nbat) = CI_St(istate)%L2Act(ivlev)
+      bat_idx(4,nbat) = CI_St(istate)%L2Act(ixlev)
+      j = NCOL*(nbat-1)+1
+      BUFT(1:nSgm1,j) = Zero
+      ! form <0| E_zy E_xv
+      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,ISSG2,BUF2,BUFT(:,j),TAG_BUF2)
+      ! Elementwise multiplication of Tau with H0 diagonal - EPSA(IV):
+      ! form <0| E_zy E_xv (H0 -e_v)
+      if (mkF) BUFT(1:nSgm1,j+1) = (BufD(1:nSgm1)-EpsA(bat_idx(3,nbat)))*BufT(1:nSgm1,j)
+      if (nbat == NBATMX) call Flush_Batch()
     end do
+    call Flush_Batch()
 
     if (iPrGlb >= DEBUG) write(u6,'("DEBUG> ",I8,1X,"[",I4,"..",I4,"]",1X,I4,1X,I9)') iSubTask,ip1sta,ip1end,ip3,nbtot
     !! consistent tasks must be executed here and in derfg3 for grad
@@ -502,6 +485,7 @@ call mma_deallocate(TASKLIST)
 call mma_deallocate(BUF1)
 call mma_deallocate(BUF2)
 call mma_deallocate(BUFT)
+call mma_deallocate(BAT_IDX)
 call mma_deallocate(BUFD)
 
 !-SVC20100302: Synchronized add into the densitry matrices
@@ -524,13 +508,13 @@ end do
 do ip1=ntri2+1,nlev2
   itlev = idx2ij(1,ip1)
   iulev = idx2ij(2,ip1)
-  it = SGS(istate)%L2ACT(itlev)
-  iu = SGS(istate)%L2ACT(iulev)
+  it = CI_St(istate)%L2Act(itlev)
+  iu = CI_St(istate)%L2Act(iulev)
   do ip3=ntri1+1,ip1
     iylev = idx2ij(1,ip3)
     izlev = idx2ij(2,ip3)
-    iy = SGS(istate)%L2ACT(iylev)
-    iz = SGS(istate)%L2ACT(izlev)
+    iy = CI_St(istate)%L2Act(iylev)
+    iz = CI_St(istate)%L2Act(izlev)
     G2(it,iu,iy,iz) = G2(iz,iy,iu,it)
   end do
 end do
@@ -538,13 +522,13 @@ end do
 do ip1=1,nlev2-1
   itlev = idx2ij(1,ip1)
   iulev = idx2ij(2,ip1)
-  it = SGS(istate)%L2ACT(itlev)
-  iu = SGS(istate)%L2ACT(iulev)
+  it = CI_St(istate)%L2Act(itlev)
+  iu = CI_St(istate)%L2Act(iulev)
   do ip3=ip1+1,nlev2
     iylev = idx2ij(1,ip3)
     izlev = idx2ij(2,ip3)
-    iy = SGS(istate)%L2ACT(iylev)
-    iz = SGS(istate)%L2ACT(izlev)
+    iy = CI_St(istate)%L2Act(iylev)
+    iz = CI_St(istate)%L2Act(izlev)
     G2(it,iu,iy,iz) = G2(iy,iz,it,iu)
   end do
 end do
@@ -564,13 +548,13 @@ if (mkF) then
   do ip1=ntri2+1,nlev2
     itlev = idx2ij(1,ip1)
     iulev = idx2ij(2,ip1)
-    it = SGS(istate)%L2ACT(itlev)
-    iu = SGS(istate)%L2ACT(iulev)
+    it = CI_St(istate)%L2Act(itlev)
+    iu = CI_St(istate)%L2Act(iulev)
     do ip3=ntri1+1,ip1
       iylev = idx2ij(1,ip3)
       izlev = idx2ij(2,ip3)
-      iy = SGS(istate)%L2ACT(iylev)
-      iz = SGS(istate)%L2ACT(izlev)
+      iy = CI_St(istate)%L2Act(iylev)
+      iz = CI_St(istate)%L2Act(izlev)
       F2(it,iu,iy,iz) = F2(iz,iy,iu,it)
     end do
   end do
@@ -578,13 +562,13 @@ if (mkF) then
   do ip1=1,nlev2-1
     itlev = idx2ij(1,ip1)
     iulev = idx2ij(2,ip1)
-    it = SGS(istate)%L2ACT(itlev)
-    iu = SGS(istate)%L2ACT(iulev)
+    it = CI_St(istate)%L2Act(itlev)
+    iu = CI_St(istate)%L2Act(iulev)
     do ip3=ip1+1,nlev2
       iylev = idx2ij(1,ip3)
       izlev = idx2ij(2,ip3)
-      iy = SGS(istate)%L2ACT(iylev)
-      iz = SGS(istate)%L2ACT(izlev)
+      iy = CI_St(istate)%L2Act(iylev)
+      iz = CI_St(istate)%L2Act(izlev)
       F2(it,iu,iy,iz) = F2(iy,iz,it,iu)
     end do
   end do
@@ -665,14 +649,55 @@ end if
 
 contains
 
+!> Contract the batch of ket vectors in BUFT with the Sgm1 wave functions
+!> in BUF1 (one DGEMM over the union of their ip1 ranges) and distribute
+!> the results into G3 (and F3) in the order of the ip2 loop.
+subroutine Flush_Batch()
+
+  integer(kind=iwp) :: ib_, ibat, iblo, ibhi, idx_, iG3_, jcol, nb_, nrow
+
+  if (nbat == 0) return
+  iblo = huge(iblo)
+  ibhi = -huge(ibhi)
+  do ibat=1,nbat
+    iblo = min(iblo,bat_idx(1,ibat))
+    ibhi = max(ibhi,bat_idx(1,ibat)+bat_idx(2,ibat)-1)
+  end do
+  nrow = ibhi-iblo+1
+  ! form <0| E_zy E_xv * E_ut|0> (and <0| E_zy E_xv (H0 -e_v) E_ut|0>)
+  call DGEMM_('T','N',nrow,NCOL*nbat,nsgm1,One,BUF1(:,iblo),mxci,BUFT,mxci,Zero,bufr,nlev2)
+  do ibat=1,nbat
+    nb_ = bat_idx(2,ibat)
+    ib_ = bat_idx(1,ibat)-iblo+1
+    jcol = NCOL*(ibat-1)+1
+    G3(iG3OFF+1:iG3OFF+nb_) = bufr(ib_:ib_+nb_-1,jcol)
+    if (mkF) F3(iG3OFF+1:iG3OFF+nb_) = bufr(ib_:ib_+nb_-1,jcol+1)
+    ! and copy the active indices into idxG3:
+    do iG3_=iG3OFF+1,iG3OFF+nb_
+      idx_ = ip1_buf(bat_idx(1,ibat)+iG3_-iG3OFF-1)
+      idxG3(1,iG3_) = int(CI_St(istate)%L2Act(idx2ij(1,idx_)),kind=byte)
+      idxG3(2,iG3_) = int(CI_St(istate)%L2Act(idx2ij(2,idx_)),kind=byte)
+      idxG3(3,iG3_) = int(bat_idx(3,ibat),kind=byte)
+      idxG3(4,iG3_) = int(bat_idx(4,ibat),kind=byte)
+      idxG3(5,iG3_) = int(iY,kind=byte)
+      idxG3(6,iG3_) = int(iZ,kind=byte)
+    end do
+    iG3OFF = iG3OFF+nb_
+    nbtot = nbtot+nb_
+  end do
+  nbat = 0
+
+end subroutine Flush_Batch
+
 ! Build the task list for symmetry issg
 subroutine build_TaskList(issg,nTasks_,nSubTasks_)
 
+  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: issg
   integer(kind=iwp), intent(out) :: nTasks_, nSubTasks_
   integer(kind=iwp) :: ibuf1, iOffSet, ip1, ip1end, ip1sta, ip3mx, isp1, istu, iTask, itlev, iulev
 
-  isp1 = Mul(issg,stsym)  ! Symmetry index of E_ut
+  isp1 = Mul(issg,CI_St(iState)%STSym)  ! Symmetry index of E_ut
 
   !-SVC20100301: calculate number of larger tasks for this symmetry, this
   !-is basically the number of buffers we fill with SG_Epq_Psi vectors.
@@ -682,7 +707,7 @@ subroutine build_TaskList(issg,nTasks_,nSubTasks_)
   do ip1=1,nlev2
     itlev = idx2ij(1,ip1)
     iulev = idx2ij(2,ip1)
-    istu = Mul(SGS(istate)%ism(itlev),SGS(istate)%ism(iulev)) ! Symmetry of E_tu
+    istu = Mul(CI_St(istate)%ISm(itlev),CI_St(istate)%ISm(iulev)) ! Symmetry of E_tu
 
     if (istu == isp1) then
       ! Add pair index to ip1_buf

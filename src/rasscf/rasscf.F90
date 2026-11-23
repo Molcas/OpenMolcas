@@ -82,7 +82,9 @@ use rasscf_global, only: CBLBM, CMAX, Conv, DE, DoDMRG, DoFCIDump, ECAS, EMY, En
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
-use general_data, only: iDOGAS, ISPIN, NASH, NBAS, NCONF, NDEL, NFRO, NISH, NRS1, NRS2, NRS3, NSYM, NTOT, NTOT1, NTOT2
+use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
+use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
+use rasscf_global, only: NCONF
 use DWSol, only: DWSol_final, DWSol_init, DWSolv
 #if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
 use rasscf_global, only: DOBLOCKDMRG
@@ -92,18 +94,17 @@ use qcmaquis_interface, only: dmrg_energy, qcmaquis_interface_deinit, qcmaquis_i
                               qcmaquis_interface_prepare_hirdm_template, qcmaquis_param, TEMPLATE_4RDM, TEMPLATE_TRANSITION_3RDM
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_transform
 use rasscf_global, only: DoDelChk, DoMCPDFTDMRG, DoNEVPT2Prep, RF1, RF2, Twordm_qcm
-use general_data, only: NACTEL
+use CI_Input, only: NACTEL
 #endif
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
+use ci_interfaces, only: CI_File_To_Basis, Mk_T1DM
+use rasscf_global, only: lRoots
+use CI_Input, only: STSYM
 #ifdef _HDF5_
 use mh5, only: mh5_put_attr, mh5_put_dset
-use ci_interfaces, only: Mk_T1DM
-use sguga, only: sg_reord
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
-use rasscf_global, only: lRoots
-use general_data, only: STSYM
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -124,9 +125,10 @@ character :: CTHRE, CTHRSX, CTHRTE
 class(CI_solver_t), allocatable :: CI_solver
 real(kind=wp), allocatable :: CMON(:), Dens(:), EDUM(:), Fock(:), folded_Fock(:), OCCX(:), orbital_E(:), PUVX(:), QMat(:), &
                               Scr1(:), Scr2(:), SMat(:), Tmp1(:), TmpD1S(:), TmpDMat(:), TmpDS(:)
-#ifdef _HDF5_
-integer(kind=iwp) :: iDX, jDisk, jRoot, kDisk
+integer(kind=iwp) :: jDisk, jRoot, kDisk
 real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Tmp(:), VecL(:), VecR(:), XTmp(:)
+#ifdef _HDF5_
+integer(kind=iwp) :: iDX
 #endif
 #ifdef _FDE_
 integer(kind=iwp) :: iDummyEmb, iEmb, iUnit, nNuc
@@ -1573,8 +1575,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     call mma_deallocate(OCCX)
 
     ! Compute transition density matrices
+    ! (recorded with Add_Info always, stored on the HDF5 file when available)
     if (Key('TDM')) then
-#     ifdef _HDF5_
       call mma_allocate(Tmp,NConf,Label='Tmp')
       call mma_allocate(VecL,NConf,Label='VecL')
       call mma_allocate(VecR,NConf,Label='VecR')
@@ -1585,12 +1587,13 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       do jRoot=2,lRoots
         ! Read and reorder the left CI vector
         call DDafile(JOBIPH,2,Tmp,nConf,jDisk)
-        call SG_Reord(iState,STSYM,1,nConf,Tmp,VecL)
+        ! (JOBIPH holds the split-graph order)
+        call CI_File_To_Basis(iState,STSYM,nConf,Tmp,VecL)
         kDisk = IADR15(4)
         do kRoot=1,jRoot-1
           ! Read and reorder the right CI vector
           call DDafile(JOBIPH,2,Tmp,nConf,kDisk)
-          call SG_Reord(iState,STSYM,1,nConf,Tmp,VecR)
+          call CI_File_To_Basis(iState,STSYM,nConf,Tmp,VecR)
           ! Compute TDM and store in h5 file
           call Mk_T1DM(VECR(:),VECL(:),nConf,DTMP,NAC**2,DSTMP)
           call mma_allocate(XTmp,NAC**2,Label='XTmp')
@@ -1601,9 +1604,11 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
             call add_info('TSDM',XTMP,NAC**2,6)
           end if
           call mma_deallocate(XTmp)
+#         ifdef _HDF5_
           idx = (jRoot-2)*(jRoot-1)/2+kRoot
           call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
           if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
+#         endif
         end do
       end do
       call mma_deallocate(TMP)
@@ -1611,9 +1616,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       call mma_deallocate(VecR)
       call mma_deallocate(Dtmp)
       call mma_deallocate(DStmp)
-#     else
-      call WarningMessage(1,'HDF5 support disabled, TDM keyword ignored.')
-#     endif
     end if
 
     if (Key('SSCR')) then

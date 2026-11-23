@@ -49,6 +49,7 @@
 
 module ISRotation
 
+use CI_Info, only: CI_St
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -212,10 +213,10 @@ end subroutine ISR_final2
 
 subroutine ISR_RHS(CI,CIDER)
 
-  use general_data, only: STSym
   use input_mclr, only: ERASSCF, ncsf, nRoots
 
-  real(kind=wp), intent(in) :: CI(ncsf(STSym),nRoots), CIDER(ncsf(STSym),nRoots)
+  integer(kind=iwp), parameter :: iState = 1
+  real(kind=wp), intent(in) :: CI(ncsf(CI_St(iState)%STSym),nRoots), CIDER(ncsf(CI_St(iState)%STSym),nRoots)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: scal
   real(kind=wp), external :: ddot_
@@ -224,7 +225,7 @@ subroutine ISR_RHS(CI,CIDER)
 
   do i=1,nRoots
     do j=1,i-1
-      scal = DDot_(ncsf(STSym),CI(:,i),1,CIDER(:,j),1)-DDot_(ncsf(STSym),CI(:,j),1,CIDER(:,i),1)
+      scal = DDot_(ncsf(CI_St(iState)%STSym),CI(:,i),1,CIDER(:,j),1)-DDot_(ncsf(CI_St(iState)%STSym),CI(:,j),1,CIDER(:,i),1)
       if (InvSCF) then
         ! non-iterative internal state rotations, if invariant
         ISR%Rvec(i,j) = ISR%Rvec(i,j)+scal/(ERASSCF(j)-ERASSCF(i))
@@ -244,11 +245,11 @@ end subroutine ISR_RHS
 
 subroutine ISR_projection(CI,CIDER)
 
-  use general_data, only: STSym
   use input_mclr, only: ncsf, nRoots
 
-  real(kind=wp), intent(in) :: CI(ncsf(STSym),nRoots)
-  real(kind=wp), intent(inout) :: CIDER(ncsf(STSym),nRoots)
+  integer(kind=iwp), parameter :: iState = 1
+  real(kind=wp), intent(in) :: CI(ncsf(CI_St(iState)%STSym),nRoots)
+  real(kind=wp), intent(inout) :: CIDER(ncsf(CI_St(iState)%STSym),nRoots)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: scal
   real(kind=wp), external :: ddot_
@@ -257,7 +258,7 @@ subroutine ISR_projection(CI,CIDER)
 
   do i=1,nRoots
     do j=1,nRoots
-      scal = DDot_(ncsf(STSym),CI(:,i),1,CIDER(:,j),1)
+      scal = DDot_(ncsf(CI_St(iState)%STSym),CI(:,i),1,CIDER(:,j),1)
       CIDER(:,j) = CIDER(:,j)-Scal*CI(:,i)
     end do
   end do
@@ -268,13 +269,13 @@ end subroutine ISR_projection
 
 subroutine ISR_TimesE2(MODE,CI,CIDER)
 
-  use general_data, only: STSym
   use input_mclr, only: ERASSCF, ncsf, nRoots, Weight
   !use DWSol, only: DWSCF, DWSol_Der
 
+  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: MODE
-  real(kind=wp), intent(in) :: CI(ncsf(STSym),nRoots)
-  real(kind=wp), intent(inout) :: CIDER(ncsf(STSym),nRoots)
+  real(kind=wp), intent(in) :: CI(ncsf(CI_St(iState)%STSym),nRoots)
+  real(kind=wp), intent(inout) :: CIDER(ncsf(CI_St(iState)%STSym),nRoots)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: fact, scal
   !real(kind=wp), allocatable :: DERHII(:), DEROMG(:)
@@ -295,7 +296,7 @@ subroutine ISR_TimesE2(MODE,CI,CIDER)
         scal = Zero
         if (IntRotOff) then
           !! Note that CIDER has been multiplied by Weight or W_SOLV
-          scal = DDot_(ncsf(STSym),CI(:,i),1,CIDER(:,j),1)-DDot_(ncsf(STSym),CI(:,j),1,CIDER(:,i),1)
+          scal = DDot_(ncsf(CI_St(iState)%STSym),CI(:,i),1,CIDER(:,j),1)-DDot_(ncsf(CI_St(iState)%STSym),CI(:,j),1,CIDER(:,i),1)
         end if
         if (ScalWeight .and. (abs(Weight(i)-Weight(j)) > 1.0e-9_wp)) then
           ISR%Ap(i,j) = ISR%Ap(i,j)+scal+(ERASSCF(i)-ERASSCF(j))*ISR%p(i,j)*Two*fact*(Weight(i)-Weight(j))
@@ -354,16 +355,16 @@ subroutine DMInvISR(ISRotIn,ISRotOut)
 
   do i=1,nRoots
     do j=1,i-1
-      Edeg = .false.
-      if (abs(ERASSCF(i)-ERASSCF(j)) < 1.0e-9_wp) Edeg = .true.
-      Wdeg = .false.
-      if (ScalWeight .and. (abs(Weight(i)-Weight(j)) < 1.0e-9_wp)) Wdeg = .true.
-      ! How to avoid the zero divsion for degenerated states?
+      ! The diagonal of the S-S block is 2*(E_i-E_j) (times (w_i-w_j) with
+      ! ScalWeight). A (near-)vanishing factor is replaced by one, so that
+      ! degenerate states do not lead to a division by (almost) zero.
+      Edeg = abs(ERASSCF(i)-ERASSCF(j)) < 1.0e-9_wp
+      Wdeg = (.not. ScalWeight) .or. (abs(Weight(i)-Weight(j)) < 1.0e-9_wp)
       if (Edeg .and. Wdeg) then
         ISRotOut(i,j) = Half*ISRotIn(i,j)
-      else if (Wdeg .or. (.not. ScalWeight)) then
+      else if (Wdeg) then
         ISRotOut(i,j) = Half*ISRotIn(i,j)/(ERASSCF(i)-ERASSCF(j))
-      else if (Edeg .and. ScalWeight) then
+      else if (Edeg) then
         ISRotOut(i,j) = Half*ISRotIn(i,j)/(Weight(i)-Weight(j))
       else
         ISRotOut(i,j) = Half*ISRotIn(i,j)/((ERASSCF(i)-ERASSCF(j))*(Weight(i)-Weight(j)))
