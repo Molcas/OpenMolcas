@@ -157,12 +157,12 @@ StepStat(:) = Zero
 if ((nLev < 2) .or. (nConf < 1)) return
 Loud = (iMode == 0) .or. (iMode == 1)
 nSwMx = merge(1,MxSweep,iMode == 2)
-! TRSPatial: the final step is the rotation to the minimum of the spatial orbital entropy from the RDMs of the
+! TRACk default: the final step is the rotation to the minimum of the spatial orbital entropy from the RDMs of the
 ! last macro-iteration (Spatial_Jacobi, from the tracked orbitals), one TRACI transformation, no CSF sweeps
 SpRot = (iMode == 0) .and. (ShanMode == 3) .and. HaveTrk .and. allocated(SpD)
 if (SpRot) then
   nSwMx = 0
-  write(u6,'(6X,A)') 'SHANnon (TRSPatial): rotation to the minimum of the spatial entropy (RDMs), no CSF sweeps'
+  write(u6,'(6X,A)') 'SHANnon (TRACk): rotation to the minimum of the spatial entropy (RDMs), no CSF sweeps'
 end if
 ! local line search (|t| <= TCap, no exchanges): tracking step, and every search with TRACk
 Local = (iMode == 2) .or. TrackOnly
@@ -427,7 +427,7 @@ do iSweep=1,nSwMx
   if (Loud) write(u6,'(6X,I5,F15.8,ES14.3,I10,F17.3,2F17.8)') iSweep,Ival(1),Ival(1)-Iprev,nRotSw,tMax*180.0_wp/Pi,Ival(2), &
                                                               Ival(3)
   if ((Iprev-Ival(1) < ThrConv) .or. (nRotSw == 0)) exit
-  ! TRACk (default schedule and TRSPatial): the final optimization stops once a sweep lowers I_tot by less than
+  ! TRACk (TRPOlish): the final optimization stops once a sweep lowers I_tot by less than
   ! ThrLoose relative (the compactness, N99, no longer changes visibly)
   if ((ShanMode /= 0) .and. (iMode == 0) .and. (Iprev-Ival(1) < ThrLoose*Ival(1))) then
     if (Loud) write(u6,'(6X,A,ES9.2,A)') 'loose stop: change below ',ThrLoose,' relative'
@@ -458,7 +458,7 @@ end if
 call CWTime(Tq1(1),Tq1(2))
 Tim(:,4) = Tq1(:)-Tq0(:)
 CItr(:) = CItr(:)/sqrt(sum(CItr(:)**2))
-! TRSPatial: the spatial rotations were found on the RDMs; TRACI is the only transformation of the vector
+! TRACk default: the spatial rotations were found on the RDMs; TRACI is the only transformation of the vector
 if (SpRot) CIw(:) = CItr(:)
 Dev = min(maxval(abs(CItr(:)-CIw(:))),maxval(abs(CItr(:)+CIw(:))))
 if (Loud) then
@@ -583,7 +583,7 @@ contains
     end if
   end function xlnx
 
-  !> TRSPatial (final step): Jacobi sweeps minimizing the spatial orbital entropy
+  !> TRACk default (final step): Jacobi sweeps minimizing the spatial orbital entropy
   !> sum_p -sum_n w_n ln w_n (w2 = Gamma_pppp/2, w1 = D_pp - 2 w2, w0 = 1 - w1 - w2) on the 1- and 2-RDM SpD,
   !> SpG alone (no CI vector), |t| <= 45 deg (the spatial entropy is invariant to exchanges, the orbital
   !> order is kept); the rotations are recorded (RotR/RotS/RotT, Uact) for the TRACI transformation.

@@ -44,17 +44,18 @@ logical(kind=iwp) :: ResetQN = .false.
 logical(kind=iwp) :: Started = .false.
 !> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
 logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
-!> TRACk schedule: 1 (default) no SHANnon steps in the macro-iterations, the final optimization
-!> starts from the orbitals of the last macro-iteration and stops once a sweep lowers I_tot by less
-!> than 0.2 % (loose stop); 0 (TRSWeeps, or no TRACk) the steps of the macro-iterations as
-!> described above; 3 (TRSPatial) as 1, the final step an RDM-only spatial-entropy rotation (one TRACI)
+!> TRACk schedule: 3 (default) no SHANnon steps in the macro-iterations, the final step an RDM-only
+!> spatial-entropy rotation from the orbitals of the last macro-iteration (one TRACI); 1 (TRPOlish)
+!> no steps in the macro-iterations, the final CSF optimization starts from the orbitals of the last
+!> macro-iteration and stops once a sweep lowers I_tot by less than 0.2 % (loose stop); 0 (TRSWeeps,
+!> or no TRACk) the steps of the macro-iterations as described above
 integer(kind=iwp) :: ShanMode = 0
 !> Orbital_Entropy without the determinant analysis and the gradient (natural-orbital analysis, TRACk)
 logical(kind=iwp) :: EntBrief = .false.
 !> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
 !> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
 real(kind=wp) :: MaskThr = 1.0e-7_wp
-!> TRSPatial: active 1-RDM and spin-free 2-RDM (pyscf convention, Gamma_pqrs =
+!> TRACk default: active 1-RDM and spin-free 2-RDM (pyscf convention, Gamma_pqrs =
 !> <E_pq E_rs> - delta_qr D_ps) of the current CI vector, for the RDM-only spatial-entropy rotation
 real(kind=wp), allocatable :: SpD(:,:), SpG(:,:,:,:)
 !> wall time (s) of the SHANnon steps inside the macro-iterations

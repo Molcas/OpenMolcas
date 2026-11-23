@@ -2774,60 +2774,62 @@ A list of these keywords is given below:
   Used with :kword:`SHANnon`. Intended for starting orbitals that are already well ordered,
   e.g.\ localized orbitals in an ordering from a separate search. The active orbitals are not
   changed during the CASSCF: no localization, no rotations and no orbital exchanges, so the
-  CASSCF itself costs as much as without :kword:`SHANnon`. After convergence the optimization
-  of :math:`I_\text{tot}` starts from the active orbitals of the last macro-iteration, with each
-  pair angle at most 15° in a sweep (no exchanges), and stops once a sweep lowers
-  :math:`I_\text{tot}` by less than 0.2% (the compactness, e.g.\ the number of CSFs for 99% of
-  the norm, then no longer changes visibly). The analysis in the natural orbitals is brief
-  (no determinant analysis and no gradient).
+  CASSCF itself costs as much as without :kword:`SHANnon`; the active one- and two-particle
+  density matrices of each macro-iteration are kept. After convergence the active orbitals of the
+  last macro-iteration are rotated to the minimum of the spin-free orbital entropy
+  :math:`\sum_p s^\text{spat}_p`, evaluated from these density matrices only
+  (:math:`w_2(p)=\Gamma_{pppp}/2`, :math:`w_1=D_{pp}-2w_2`), by Jacobi sweeps with each pair angle
+  limited to 45° (the spin-free entropy is invariant to exchanges, the orbital order is kept);
+  the CI vector is transformed once with TRACI. No CSF sweeps are made. Compared with the CSF
+  optimization (:kword:`TRPOlish`) the expansion usually has a slightly larger
+  :math:`I_\text{tot}`, but the same or fewer CSFs for a given weight, at a lower cost. The
+  analysis in the natural orbitals is brief (no determinant analysis and no gradient).
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRACK" APPEAR="Shannon from the input order" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: TRACk <advanced>
               <HELP>
               With SHANnon: the active orbitals are not changed during the CASSCF; after
-              convergence I_tot is minimized locally (pair angles at most 15 degrees per
-              sweep, no exchanges) from the orbitals of the last macro-iteration, stopping once
-              a sweep lowers I_tot by less than 0.2 %.
+              convergence the active orbitals of the last macro-iteration are rotated to the
+              minimum of the spin-free orbital entropy from the 1- and 2-RDM (pair angles at
+              most 45 degrees, no exchanges) and the CI vector is transformed once with TRACI.
+              No CSF sweeps.
+              </HELP>
+              </KEYWORD>
+
+:kword:`TRPOlish`
+  Used with :kword:`SHANnon` and :kword:`TRACk`. Instead of the spatial rotation, the final step
+  minimizes :math:`I_\text{tot}` of the CSF expansion locally (the default of :kword:`TRACk` in
+  earlier versions): starting from the active orbitals of the last macro-iteration, each pair
+  angle at most 15° in a sweep (no exchanges), stopping once a sweep lowers :math:`I_\text{tot}`
+  by less than 0.2% (the compactness, e.g.\ the number of CSFs for 99% of the norm, then no
+  longer changes visibly).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRPOLISH" APPEAR="Shannon final CSF sweeps" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRPOlish <advanced>
+              <HELP>
+              With SHANnon and TRACk: after convergence I_tot of the CSF expansion is minimized
+              locally (pair angles at most 15 degrees per sweep, no exchanges) from the orbitals
+              of the last macro-iteration, stopping once a sweep lowers I_tot by less than 0.2 %.
               </HELP>
               </KEYWORD>
 
 :kword:`TRSWeeps`
   Used with :kword:`SHANnon` and :kword:`TRACk`. The active orbitals track the minimum of
-  :math:`I_\text{tot}` during the CASSCF (the default schedule of :kword:`TRACk` in earlier
-  versions): from the second macro-iteration on, one sweep of pair rotations, each at most 15°;
-  the CI vector is transformed with the exact closed form (no TRACI). Once the energy changes
-  by less than :math:`10^{-4}\,E_h`, the sweep is repeated (at most five sweeps per
-  macro-iteration) as long as the previous sweep reached the 15° limit. The CASSCF is converged
-  only when, in addition to the usual criteria, the largest tracking angle is below 0.01°, and
-  the final optimization is converged fully. The result is the same minimum as with
-  :kword:`TRACk` alone to within the loose stop, at a cost of several sweeps per
-  macro-iteration.
+  :math:`I_\text{tot}` during the CASSCF: from the second macro-iteration on, one sweep of pair
+  rotations, each at most 15°; the CI vector is transformed with the exact closed form (no
+  TRACI). Once the energy changes by less than :math:`10^{-4}\,E_h`, the sweep is repeated (at
+  most five sweeps per macro-iteration) as long as the previous sweep reached the 15° limit. The
+  CASSCF is converged only when, in addition to the usual criteria, the largest tracking angle
+  is below 0.01°, and the final CSF optimization is converged fully. The result is the same
+  minimum as with :kword:`TRPOlish` to within its loose stop, at a cost of several sweeps per
+  macro-iteration. :kword:`TRSWeeps` takes precedence over :kword:`TRPOlish`.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRSWEEPS" APPEAR="Shannon tracking sweeps" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: TRSWeeps <advanced>
               <HELP>
               With SHANnon and TRACk: small tracking rotations toward the minimum of I_tot in
               every macro-iteration; convergence also requires the tracking step to vanish; the
-              final optimization is converged fully.
-              </HELP>
-              </KEYWORD>
-
-:kword:`TRSPatial`
-  Used with :kword:`SHANnon` and :kword:`TRACk` (experimental). As for :kword:`TRACk`, nothing is
-  rotated during the CASSCF. After convergence the active orbitals are rotated to the minimum of
-  the spin-free orbital entropy :math:`\sum_p s^\text{spat}_p`, evaluated from the active one- and
-  two-particle density matrices of the last macro-iteration only
-  (:math:`w_2(p)=\Gamma_{pppp}/2`, :math:`w_1=D_{pp}-2w_2`), by Jacobi sweeps with each pair angle
-  limited to 45° (the spin-free entropy is invariant to exchanges); the CI vector is transformed
-  once with TRACI. No CSF sweeps are made. The resulting expansion usually has a slightly larger
-  :math:`I_\text{tot}` than with :kword:`TRACk`, but fewer CSFs for a given weight.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRSPATIAL" APPEAR="Shannon spatial rotation" KIND="SINGLE" LEVEL="ADVANCED">
-              %%Keyword: TRSPatial <advanced>
-              <HELP>
-              With SHANnon and TRACk (experimental): after the CASSCF, rotate the active orbitals to
-              the minimum of the spin-free orbital entropy from the 1- and 2-RDM and transform the CI
-              vector once with TRACI. No CSF sweeps.
+              final CSF optimization is converged fully.
               </HELP>
               </KEYWORD>
 

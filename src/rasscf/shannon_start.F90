@@ -90,14 +90,15 @@ if (Iter == 1) then
   Started = .false.
   TrackOnly = Key('TRAC')
   TrkConv = .not. TrackOnly
-  ! TRACk schedules: 1 (default) no steps in the macro-iterations, the final optimization starts
-  ! from the orbitals of the last macro-iteration; 0 (TRSWeeps) tracking sweeps in every
-  ! macro-iteration; 3 (TRSPatial) as 1, the final step a rotation minimizing the spatial entropy from the RDMs
+  ! TRACk schedules: 3 (default) no steps in the macro-iterations, the final step a rotation minimizing the
+  ! spatial entropy from the RDMs of the last macro-iteration; 1 (TRPOlish) no steps in the macro-iterations,
+  ! the final CSF optimization starts from the orbitals of the last macro-iteration; 0 (TRSWeeps) tracking
+  ! sweeps in every macro-iteration
   ShanMode = 0
   if (TrackOnly) then
-    ShanMode = 1
+    ShanMode = 3
+    if (Key('TRPO')) ShanMode = 1
     if (Key('TRSW')) ShanMode = 0
-    if (Key('TRSP')) ShanMode = 3
     if (ShanMode /= 0) TrkConv = .true.
   end if
 end if
@@ -112,8 +113,8 @@ if (nLev < 2) then
   return
 end if
 
-! TRACk (default schedule): keep the current orbitals as the start of the final optimization; no step.
-! TRSPatial: also the active 1- and 2-RDM of this iteration (in these orbitals), for the final rotation to the
+! TRACk (TRPOlish and the default): keep the current orbitals as the start of the final optimization; no step.
+! TRACk default: also the active 1- and 2-RDM of this iteration (in these orbitals), for the final rotation to the
 ! minimum of the spatial entropy
 if ((ShanMode == 1) .or. (ShanMode == 3)) then
   if (.not. allocated(CMOTrk)) call mma_allocate(CMOTrk,NTOT2,Label='CMOTrk')

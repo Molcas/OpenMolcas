@@ -36,7 +36,7 @@ character(len=4), parameter :: CMD(nKeys) = ['ALTE','ATOM','CHAR','CHOI','CHOL',
                                              'IVO ','CRPR','RDML','ORTH','CCCI','ROST','XMSI','CMSI','CMMA','CMMI','CMTH','GUGA', &
                                              'CMSS','CMSO','PERI','SSCR','MCM7','WRMA','DICE','STOC','EPSI','SAMP','DITE','DIRE', &
                                              'DIOC','PPT2','NDPT','RGRA','STAV','DMPF','CHNO','NO4R','LPDF','SHAN','TRAC', &
-                                             'CITR','DETE','TRSW','TRSP','SHMA']
+                                             'CITR','DETE','TRSW','TRPO','SHMA']
 
 public :: CMD, Key, KeyFlags, LuInput, NKeys, SetKey
 

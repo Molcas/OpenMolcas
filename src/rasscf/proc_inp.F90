@@ -3413,10 +3413,10 @@ else
     call ChkIfKey()
   end if
 
-  !---  Process TRSPatial command (SHANnon + TRACk: spatial-entropy rotation from the RDMs)
-  if (Key('TRSP')) then
-    if (DBG) write(u6,*) ' The TRSPATIAL keyword was used.'
-    call SetPos(LUInput,'TRSP',Line,iRc)
+  !---  Process TRPOlish command (SHANnon + TRACk: final CSF sweeps instead of the spatial rotation)
+  if (Key('TRPO')) then
+    if (DBG) write(u6,*) ' The TRPOLISH keyword was used.'
+    call SetPos(LUInput,'TRPO',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
       return
