@@ -433,7 +433,7 @@ if (do_grad) then
   end do
   ngrad7_1 = MAXAIS
   ! DERTG3
-  ngrad7_2 = MXCI*3+2*NASHT**2
+  ngrad7_2 = NASHT*(MXCI+NASHT**2+2)+2*NASHT**2
   MXLFT = membase-ngrad7-ngrad7_2
   MXLFT = min(MXCI*(2*NASHT**2+4),MXLFT)
   ngrad7_2 = ngrad7_2+MXLFT
