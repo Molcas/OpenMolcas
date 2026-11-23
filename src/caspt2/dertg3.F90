@@ -238,14 +238,18 @@ do IP3STA=1,NASHT**2,NYZBUF
     IYS = IASYM(IY)
     IZS = IASYM(IZ)
     ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
+    ! Only the IP3 of this rank need Sigma2
+    if (IP3_Rank(IP3) /= MyRank) then
+      LTO = LTO+MXCI
+      cycle
+    end if
     TG3WRK(LTO:LTO+MXCI-1) = Zero
     ! LTO is first element of Sigma2 = E(YZ) Psi2
     call CI_Epq_Psi(istate,IL,JL,One,LSYM2,CI2,TG3WRK(LTO),TAG2)
     TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
     !! It is possible to calculate the contribution using
     !! DGEMV, but DAXPY seems to be faster than DGEMV
-    if ((mod(IP3-1,nProcs) == MyRank) .and. (ISSG2 == LSYM1) .and. (DTG1(IY,IZ) /= Zero)) &
-      CLAG1(1:NCI1) = CLAG1(1:NCI1)+DTG1(IY,IZ)*TG3WRK(LTO:LTO+NCI1-1)
+    if ((ISSG2 == LSYM1) .and. (DTG1(IY,IZ) /= Zero)) CLAG1(1:NCI1) = CLAG1(1:NCI1)+DTG1(IY,IZ)*TG3WRK(LTO:LTO+NCI1-1)
     LTO = LTO+MXCI
   end do
 
@@ -277,7 +281,7 @@ do IP3STA=1,NASHT**2,NYZBUF
     LFROM = LSGM2
     LFROMD = 1
     do IP3=IP3STA,IP3END
-      if (mod(IP3-1,nProcs) /= MyRank) then
+      if (IP3_Rank(IP3) /= MyRank) then
         LFROM = LFROM+MXCI
         LFROMD = LFROMD+1
         cycle
@@ -377,7 +381,7 @@ do IP3STA=1,NASHT**2,NYZBUF
 
   LTO = 1
   do IP3=IP3STA,IP3END
-    if (mod(IP3-1,nProcs) /= MyRank) then
+    if (IP3_Rank(IP3) /= MyRank) then
       LTO = LTO+1
       cycle
     end if
@@ -405,5 +409,21 @@ call mma_deallocate(ISTAU_tmp)
 call mma_deallocate(DTU)
 call mma_deallocate(DYZ)
 call mma_deallocate(P2LEV)
+
+contains
+
+function IP3_Rank(IP3_)
+
+  integer(kind=iwp) :: IP3_Rank
+  integer(kind=iwp), intent(in) :: IP3_
+
+  ! Rank (0-based) that handles the pair index IP3_.
+  ! The work per IP3 decreases with IP3, so the ranks are dealt in turn
+  ! forward and backward (0..nProcs-1, nProcs-1..0, ...) to balance it.
+
+  IP3_Rank = mod(IP3_-1,nProcs)
+  if (mod((IP3_-1)/nProcs,2) == 1) IP3_Rank = nProcs-1-IP3_Rank
+
+end function IP3_Rank
 
 end subroutine DERTG3
