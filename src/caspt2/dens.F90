@@ -47,15 +47,15 @@ implicit none
 integer(kind=iwp), intent(in) :: IVEC, NDMAT, NSTATE
 real(kind=wp), intent(inout) :: DMAT(NDMAT)
 real(kind=wp), intent(in) :: UEFF(nState,nState)
-integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, iStLag, &
+integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, &
                      ISYM, IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, J, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, &
                      nDens, NDPT, nDPTAO, NI, NIS, NLEV, NO, nOcc, nOrbI
-real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, Scal, TIOE, TIOTF0, TIOTF10, val, WALLT, X
+real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, val, WALLT, X
 integer(kind=iwp), allocatable :: ISAV(:)
-real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), DFro_AO(:), &
-                              DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), DSUM(:), &
-                              EigT(:,:), FAOs(:,:), FFro(:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), OMGT(:,:), &
-                              RDMFock(:,:), T2AO(:), Trf(:), VECROT(:), WRK1(:), WRK2(:)
+real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), &
+                              DFro_AO(:), DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), &
+                              DSUM(:), EigT(:,:), FAOs(:,:), FFro(:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), &
+                              OMGT(:,:), RDMFock(:,:), T2AO(:), Trf(:), VECROT(:), WRK1(:), WRK2(:)
 real(kind=wp), allocatable, target :: DPT2Canti_(:), DPT2C(:)
 real(kind=wp), pointer :: DPT2Canti(:)
 integer(kind=iwp), parameter :: kstate = 1
@@ -355,44 +355,38 @@ if (do_grad) then
   !write(u6,*) 'depsad'
   !call sqprt(depsa,nasht)
 
-  !! Transform the quasi-variational amplitude (T+\lambda/2?)
-  !! in SR (iVecX) to C (iVecC2)
-  !! Note that the contribution is multiplied by two
-  !! somewhere else (maybe in olagns?)
+  ! Transform the quasi-variational amplitude (T+\lambda/2?) in SR (iVecX) to C (iVecC2)
+  ! Note that the contribution is multiplied by two somewhere else (maybe in olagns?)
   if ((real_shift /= Zero) .or. (imag_shift /= Zero) .or. (sigma_p_epsilon /= Zero) .or. IFMSCOUP) then
-    !! Have to weight the T-amplitude for MS-CASPT2
+    ! Have to weight the T-amplitude for MS-CASPT2
     if (IFMSCOUP) then
+      call mma_allocate(coeff,nState,Label='coeff')
       if (.not. SC_prop) then
-        !! add lambda
+        ! add lambda
         call PLCVEC(VECROT(jState),Half,IVECX,IVECR)
         call PTRTOC(1,IVECR,IVECC2)
-        !! T-amplitude
-        do iStLag=1,nState
-          if (iStLag == jState) cycle
-          Scal = VECROT(iStLag)
-          if (abs(Scal) <= 1.0e-12_wp) cycle
-          call MS_Res(IVECC,IVECC2,jStLag,iStLag,Scal*Half,'N')
-        end do
+        ! T-amplitude
+        coeff(:) = VECROT(1:nState)*Half
+        coeff(jState) = Zero
+        where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+        call MS_Res(IVECC,IVECC2,jStLag,coeff,.false.,'N')
       end if
       if (do_csf) then
-        !! Prepare for something <\Phi_K^{(1)}|Ers|L>
+        ! Prepare for something <\Phi_K^{(1)}|Ers|L>
         ibk = IVECC2
         IVECC2 = 7
         call RHS_ZERO(IVECC2)
-        do iStLag=1,nState
-          if (iStLag == jState) cycle
-          Scal = UEFF(iStLag,iRoot1)*UEFF(jStLag,iRoot2)-UEFF(jStLag,iRoot1)*UEFF(iStLag,iRoot2)
-          Scal = Scal*Half
-          if (abs(Scal) <= 1.0e-12_wp) cycle
-          if (SC_prop) then
-            ! IVECC is not the amplitude for SC-NEVPT2, so the RHS (IVECW) is used
-            call SC_NEVPT2_NINDEP(1)
-            call MS_Res(IVECW,IVECC2,jStLag,iStLag,Scal,'N')
-            call SC_NEVPT2_NINDEP(2)
-          else
-            call MS_Res(IVECC,IVECC2,jStLag,iStLag,Scal,'N')
-          end if
-        end do
+        coeff(:) = Half*(UEFF(:,iRoot1)*UEFF(jStLag,iRoot2)-UEFF(jStLag,iRoot1)*UEFF(:,iRoot2))
+        coeff(jState) = Zero
+        where (abs(coeff) <= 1.0e-12_wp) coeff = Zero
+        if (SC_prop) then
+          ! IVECC is not the amplitude for SC-NEVPT2, so the RHS (IVECW) is used
+          call SC_NEVPT2_NINDEP(1)
+          call MS_Res(IVECW,IVECC2,jStLag,coeff,.false.,'N')
+          call SC_NEVPT2_NINDEP(2)
+        else
+          call MS_Res(IVECC,IVECC2,jStLag,coeff,.false.,'N')
+        end if
         if (SC_prop) then
           ! We need the denominator for IVECC2
           do iCase=1,11
@@ -410,6 +404,7 @@ if (do_grad) then
         end if
         IVECC2 = ibk
       end if
+      call mma_deallocate(coeff)
     else
       !! Add lambda to the T-amplitude
       call PLCVEC(Half,One,IVECR,IVECX)
