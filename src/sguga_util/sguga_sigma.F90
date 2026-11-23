@@ -26,9 +26,529 @@ private
 ! pages in every call for large CI spaces); freed by SG_Sigma_Free
 real(kind=wp), allocatable, target :: Wrk_S1(:), Wrk_S2(:)
 
-public :: SG_Sigma_Free, SG_Work_Need, sg_ci_full, sg_h_psi, sg_h_psi_ras, sg_hdiag_fast, sg_hdiag_ref, SG_Occ_Diag
+public :: SG_Check_HPsi_Op, SG_Sigma_Free, SG_Work_Need, sg_ci_full, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, &
+          sg_hdiag_fast, sg_hdiag_ref, SG_Occ_Diag
 
 contains
+
+!> sg_h_op_core for a Hermitian operator of symmetry iOp given by
+!> h_ij = TU_Tri(iTri(i,j)) and (ij|kl) = TUVX_Tri(iTri(iTri(i,j),iTri(k,l)))
+!> over the active orbitals in symmetry-blocked order, as for sg_h_psi and
+!> sg_h_psi_ras (mapped to the levels here; zero unless of symmetry iOp).
+subroutine sg_h_psi_op(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri)
+
+  use Index_functions, only: iTri, nTri_Elem
+  use sguga, only: SGStruct, CIStruct, EXStruct, SG_Level_Ints
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Definitions, only: iwp, wp
+
+  implicit none
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nPsi, PsiSym, nSig, iOp, nTUVX_Tri, nTU_Tri
+  real(kind=wp), intent(in) :: Psi(nPsi), TUVX_Tri(nTUVX_Tri), TU_Tri(nTU_Tri)
+  real(kind=wp), intent(out) :: Sigma(nSig)
+  integer(kind=iwp) :: nL, n2, i, j, k, l
+  real(kind=wp), allocatable :: TU_L(:), TUVX_L(:), H1(:,:), G2(:)
+
+  nL = SGS%nLev
+  n2 = nTri_Elem(nL*nL)
+  call mma_allocate(TU_L,nTU_Tri,Label='HOp_TU_L')
+  call mma_allocate(TUVX_L,nTUVX_Tri,Label='HOp_TUVX_L')
+  call SG_Level_Ints(SGS,TU_Tri,nTU_Tri,TUVX_Tri,nTUVX_Tri,TU_L,TUVX_L)
+  call mma_allocate(H1,nL,nL,Label='HOp_H1')
+  call mma_allocate(G2,n2,Label='HOp_G2')
+  do j=1,nL
+    do i=1,nL
+      H1(i,j) = TU_L(iTri(i,j))
+      do l=1,nL
+        do k=1,nL
+          G2(iTri((j-1)*nL+i,(l-1)*nL+k)) = TUVX_L(iTri(iTri(i,j),iTri(k,l)))
+        end do
+      end do
+    end do
+  end do
+  call mma_deallocate(TUVX_L)
+  call mma_deallocate(TU_L)
+  call sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
+  call mma_deallocate(G2)
+  call mma_deallocate(H1)
+
+end subroutine sg_h_psi_op
+
+!> sg_h_op_core for a general (not necessarily Hermitian) operator of
+!> symmetry iOp: H1(i,j) = h_ij (square) and G2(iTri(ij,kl)) = g(ij,kl)
+!> with the square pair index ij = (j-1)*nA+i (g symmetric only under
+!> (ij) <-> (kl)), over the nA active orbitals in symmetry-blocked order
+!> (mapped to the levels here). For the time-dependent response of MCLR.
+subroutine sg_h_psi_sq(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nA,H1,n2,G2)
+
+  use Index_functions, only: iTri
+  use sguga, only: SGStruct, CIStruct, EXStruct, SG_Level_Map
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Definitions, only: iwp, wp, u6
+
+  implicit none
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nPsi, PsiSym, nSig, iOp, nA, n2
+  real(kind=wp), intent(in) :: Psi(nPsi), H1(nA,nA), G2(n2)
+  real(kind=wp), intent(out) :: Sigma(nSig)
+  integer(kind=iwp) :: nL, i, j, k, l
+  integer(kind=iwp), allocatable :: L2O(:)
+  real(kind=wp), allocatable :: H1_L(:,:), G2_L(:)
+
+  nL = SGS%nLev
+  if ((nA /= nL) .or. (n2 /= nL*nL*(nL*nL+1)/2)) then
+    write(u6,*) 'sg_h_psi_sq: wrong dimensions',nA,nL,n2
+    call Abend()
+  end if
+  call mma_allocate(L2O,nL,Label='HSq_L2O')
+  call SG_Level_Map(SGS,L2O)
+  call mma_allocate(H1_L,nL,nL,Label='HSq_H1')
+  call mma_allocate(G2_L,n2,Label='HSq_G2')
+  do j=1,nL
+    do i=1,nL
+      H1_L(i,j) = H1(L2O(i),L2O(j))
+      do l=1,nL
+        do k=1,nL
+          G2_L(iTri((j-1)*nL+i,(l-1)*nL+k)) = G2(iTri((L2O(j)-1)*nL+L2O(i),(L2O(l)-1)*nL+L2O(k)))
+        end do
+      end do
+    end do
+  end do
+  call mma_deallocate(L2O)
+  call sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1_L,n2,G2_L)
+  call mma_deallocate(G2_L)
+  call mma_deallocate(H1_L)
+
+end subroutine sg_h_psi_sq
+
+!> Sigma = H Psi for a spin-free operator of symmetry iOp (Psi of symmetry
+!> PsiSym, Sigma of symmetry Mul(PsiSym,iOp)), in a CAS or RAS split graph:
+!>   H = sum_ij h_ij E_ij + 1/2 sum_ijkl g(ij,kl) (E_ij E_kl - delta_jk E_il),
+!> with H1(i,j) = h_ij and G2(iTri(ij,kl)) = g(ij,kl) (square pair index
+!> ij = (j-1)*nL+i), all in level order; h need not be symmetric, g only
+!> under (ij) <-> (kl). The products E_q E_p (p applied first) are summed
+!> over the CSFs of the graph; that is exact if p = (k,l) with k <= l or
+!> q = (i,j) with i >= j (always in CAS). Otherwise E_q E_p = E_p E_q +
+!> [E_q,E_p], which is exact then, and the commutator joins the one-body
+!> part. Per symmetry block of the first pairs: D(:,p) = E_p Psi, W = D G,
+!> Sigma += sum_q E_q W(:,q), in chunks of pairs if D and W do not fit.
+subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
+
+  use Index_functions, only: iTri
+  use symmetry_info, only: MUL
+  use sguga, only: SGStruct, CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SG_No_Reuse
+  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+  use Constants, only: Zero, One, Half
+  use Definitions, only: iwp, wp, u6
+
+  implicit none
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(in) :: nPsi, PsiSym, nSig, iOp, nL, n2
+  real(kind=wp), intent(in) :: Psi(nPsi), H1(nL,nL), G2(n2)
+  real(kind=wp), intent(out) :: Sigma(nSig)
+  integer(kind=iwp) :: SigSym, iT, iS, MidSym, nK, nP, nQ, nC, MaxMem, iP0, iQ0, cP, cQ, ip, iq, i, j, k, l, tPsi
+  integer(kind=iwp), allocatable :: PI(:), PJ(:), QI(:), QJ(:)
+  real(kind=wp) :: V
+  real(kind=wp), allocatable :: F(:,:), D(:,:), W(:,:), G(:,:)
+
+  SigSym = MUL(PsiSym,iOp)
+  if ((nPsi < CIS%nCSF(PsiSym)) .or. (nSig < CIS%nCSF(SigSym))) then
+    write(u6,*) 'sg_h_op_core: vectors shorter than the CSF spaces',nPsi,CIS%nCSF(PsiSym),nSig,CIS%nCSF(SigSym)
+    call Abend()
+  end if
+  Sigma(:) = Zero
+  if ((CIS%nCSF(PsiSym) == 0) .or. (CIS%nCSF(SigSym) == 0)) return
+  tPsi = SG_New_Tag()
+
+  ! the one-body part: h - 1/2 sum_j (ij|jl), plus the commutators of the
+  ! products taken in the other order
+  call mma_allocate(F,nL,nL,Label='HOp_F')
+  F(:,:) = Zero
+  do l=1,nL
+    do i=1,nL
+      if (MUL(SGS%ISm(i),SGS%ISm(l)) /= iOp) cycle
+      F(i,l) = H1(i,l)
+      do j=1,nL
+        F(i,l) = F(i,l)-Half*Gv(i,j,j,l)
+      end do
+    end do
+  end do
+  do l=1,nL
+    do k=1,nL
+      do j=1,nL
+        do i=1,nL
+          if (Exact(i,j,k,l)) cycle
+          ! (only the elements of the operator symmetry are read: the others
+          ! may be undefined)
+          if (MUL(MUL(SGS%ISm(i),SGS%ISm(j)),MUL(SGS%ISm(k),SGS%ISm(l))) /= iOp) cycle
+          V = Half*Gv(i,j,k,l)
+          if (V == Zero) cycle
+          ! [E_ij,E_kl] = delta_jk E_il - delta_il E_kj
+          if (j == k) F(i,l) = F(i,l)+V
+          if (i == l) F(k,j) = F(k,j)-V
+        end do
+      end do
+    end do
+  end do
+  do l=1,nL
+    do i=1,nL
+      if (MUL(SGS%ISm(i),SGS%ISm(l)) /= iOp) cycle
+      if (F(i,l) == Zero) cycle
+      call SG_Epq_Psi(SGS,CIS,EXS,i,l,F(i,l),PsiSym,Psi,Sigma,CI_Tag=tPsi)
+    end do
+  end do
+  call mma_deallocate(F)
+
+  ! the two-body part
+  call mma_allocate(PI,nL*nL,Label='HOp_PI')
+  call mma_allocate(PJ,nL*nL,Label='HOp_PJ')
+  call mma_allocate(QI,nL*nL,Label='HOp_QI')
+  call mma_allocate(QJ,nL*nL,Label='HOp_QJ')
+  do iT=1,SGS%nSym
+    ! first pairs p = (k,l) of symmetry iT, second pairs q = (i,j) of iS
+    iS = MUL(iT,iOp)
+    MidSym = MUL(PsiSym,iT)
+    nK = CIS%nCSF(MidSym)
+    if (nK == 0) cycle
+    nP = 0
+    nQ = 0
+    do j=1,nL
+      do i=1,nL
+        if (MUL(SGS%ISm(i),SGS%ISm(j)) == iT) then
+          nP = nP+1
+          PI(nP) = i
+          PJ(nP) = j
+        end if
+        if (MUL(SGS%ISm(i),SGS%ISm(j)) == iS) then
+          nQ = nQ+1
+          QI(nQ) = i
+          QJ(nQ) = j
+        end if
+      end do
+    end do
+    if ((nP == 0) .or. (nQ == 0)) cycle
+    call mma_maxDBLE(MaxMem)
+    nC = int(0.4_wp*real(MaxMem,kind=wp)/real(2*nK+nL*nL,kind=wp),kind=iwp)
+    nC = max(1,min(nC,max(nP,nQ)))
+    call mma_allocate(D,nK,min(nC,nP),Label='HOp_D')
+    call mma_allocate(W,nK,min(nC,nQ),Label='HOp_W')
+    call mma_allocate(G,min(nC,nP),min(nC,nQ),Label='HOp_G')
+    do iQ0=0,nQ-1,nC
+      cQ = min(nC,nQ-iQ0)
+      W(:,1:cQ) = Zero
+      do iP0=0,nP-1,nC
+        cP = min(nC,nP-iP0)
+        do ip=1,cP
+          D(:,ip) = Zero
+          call SG_Epq_Psi(SGS,CIS,EXS,PI(iP0+ip),PJ(iP0+ip),One,PsiSym,Psi,D(:,ip),CI_Tag=tPsi)
+        end do
+        ! G(p,q): the coefficient of E_q E_p
+        do iq=1,cQ
+          i = QI(iQ0+iq)
+          j = QJ(iQ0+iq)
+          do ip=1,cP
+            k = PI(iP0+ip)
+            l = PJ(iP0+ip)
+            G(ip,iq) = Zero
+            if (Exact(i,j,k,l)) G(ip,iq) = G(ip,iq)+Half*Gv(i,j,k,l)
+            if (.not. Exact(k,l,i,j)) G(ip,iq) = G(ip,iq)+Half*Gv(k,l,i,j)
+          end do
+        end do
+        call DGEMM_('N','N',nK,cQ,cP,One,D,nK,G,size(G,1),One,W,nK)
+      end do
+      do iq=1,cQ
+        call SG_Epq_Psi(SGS,CIS,EXS,QI(iQ0+iq),QJ(iQ0+iq),One,MidSym,W(:,iq),Sigma,CI_Tag=SG_No_Reuse)
+      end do
+    end do
+    call mma_deallocate(G)
+    call mma_deallocate(W)
+    call mma_deallocate(D)
+  end do
+  call mma_deallocate(QJ)
+  call mma_deallocate(QI)
+  call mma_deallocate(PJ)
+  call mma_deallocate(PI)
+
+contains
+
+  ! g(ij,kl), square pair indices
+  pure function Gv(i,j,k,l)
+    integer(kind=iwp), intent(in) :: i, j, k, l
+    real(kind=wp) :: Gv
+    Gv = G2(iTri((j-1)*nL+i,(l-1)*nL+k))
+  end function Gv
+
+  ! E_ij E_kl (E_kl first) summed over the graph is exact
+  pure function Exact(i,j,k,l)
+    integer(kind=iwp), intent(in) :: i, j, k, l
+    logical(kind=iwp) :: Exact
+    Exact = (k <= l) .or. (i >= j)
+  end function Exact
+
+end subroutine sg_h_op_core
+
+!> sg_h_psi_op for arbitrary Hermitian integrals of every operator
+!> symmetry iOp and every symmetry of Psi: Bra.(H Ket) against
+!> sum_il h_il Rho1(i,l) + 1/2 sum (ij|kl) Rho2(ij,kl) with the transition
+!> densities of sg_trans_two_pdm (checked against determinants), for two
+!> arbitrary vectors; and for iOp = 1 element by element against sg_h_psi
+!> (CAS) or sg_h_psi_ras (RAS).
+subroutine SG_Check_HPsi_Op(SGS,CIS,EXS,nFail)
+
+  use Index_functions, only: iTri, nTri_Elem
+  use symmetry_info, only: MUL
+  use sguga, only: SGStruct, CIStruct, EXStruct, SG_Level_Map
+  use SGUGA_Densities, only: sg_trans_two_pdm
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, One, Half
+  use Definitions, only: iwp, wp, u6
+
+  implicit none
+  type(SGStruct), intent(in) :: SGS
+  type(CIStruct), intent(in) :: CIS
+  type(EXStruct), intent(inout) :: EXS
+  integer(kind=iwp), intent(out) :: nFail
+  integer(kind=iwp), parameter :: MxCSF = 20000
+  real(kind=wp), parameter :: Tol = 1.0e-10_wp
+  integer(kind=iwp) :: nL, nL2, nTU, nTUVX, n2, iOp, PsiSym, SigSym, nPsi, nSig, i, j, k, l, ij, kl, nTest, ii, jj
+  real(kind=wp) :: E1, E2, dMaxE, dMaxS, x
+  integer(kind=iwp), allocatable :: L2O(:)
+  real(kind=wp), allocatable :: TU(:), TUVX(:), TU_O(:), TUVX_O(:), Psi(:), Sig(:), Ref(:), Bra(:), Rho1(:,:), Rho2(:), &
+                                H1L(:,:), H1O(:,:), G2L(:), G2O(:)
+  real(kind=wp) :: dMaxQ
+
+  nFail = 0
+  nL = SGS%nLev
+  if ((nL == 0) .or. (maxval(CIS%nCSF(1:SGS%nSym)) > MxCSF)) then
+    write(u6,'(A)') ' sg_h_psi_op check skipped'
+    return
+  end if
+  nL2 = nL*nL
+  n2 = nTri_Elem(nL2)
+  nTU = nTri_Elem(nL)
+  nTUVX = nTri_Elem(nTU)
+  call mma_allocate(TU,nTU,Label='CO_TU')
+  call mma_allocate(TUVX,nTUVX,Label='CO_TUVX')
+  call mma_allocate(TU_O,nTU,Label='CO_TU_O')
+  call mma_allocate(TUVX_O,nTUVX,Label='CO_TUVX_O')
+  call mma_allocate(L2O,nL,Label='CO_L2O')
+  call SG_Level_Map(SGS,L2O)
+  call mma_allocate(H1L,nL,nL,Label='CO_H1L')
+  call mma_allocate(H1O,nL,nL,Label='CO_H1O')
+  call mma_allocate(G2L,n2,Label='CO_G2L')
+  call mma_allocate(G2O,n2,Label='CO_G2O')
+  dMaxQ = Zero
+  call mma_allocate(Rho1,nL,nL,Label='CO_Rho1')
+  call mma_allocate(Rho2,n2,Label='CO_Rho2')
+  nTest = 0
+  dMaxE = Zero
+  dMaxS = Zero
+  do iOp=1,SGS%nSym
+    ! arbitrary Hermitian integrals of symmetry iOp
+    TU(:) = Zero
+    TUVX(:) = Zero
+    do i=1,nL
+      do j=1,i
+        if (MUL(SGS%ISm(i),SGS%ISm(j)) == iOp) TU(iTri(i,j)) = sin(0.37_wp*real(i+3*j,kind=wp)+real(iOp,kind=wp))
+        do k=1,nL
+          do l=1,k
+            if (MUL(MUL(SGS%ISm(i),SGS%ISm(j)),MUL(SGS%ISm(k),SGS%ISm(l))) /= iOp) cycle
+            x = real(iTri(iTri(i,j),iTri(k,l)),kind=wp)
+            TUVX(iTri(iTri(i,j),iTri(k,l))) = Half*cos(0.113_wp*x+0.7_wp*real(iOp,kind=wp))
+          end do
+        end do
+      end do
+    end do
+    ! (TU, TUVX in level order; TU_O, TUVX_O the same in orbital order)
+    do i=1,nL
+      do j=1,i
+        TU_O(iTri(L2O(i),L2O(j))) = TU(iTri(i,j))
+        do k=1,nL
+          do l=1,k
+            TUVX_O(iTri(iTri(L2O(i),L2O(j)),iTri(L2O(k),L2O(l)))) = TUVX(iTri(iTri(i,j),iTri(k,l)))
+          end do
+        end do
+      end do
+    end do
+    ! arbitrary non-Hermitian integrals of symmetry iOp (sg_h_psi_sq): h
+    ! general, g(ij,kl) symmetric only under (ij) <-> (kl); level order
+    ! (H1L, G2L) and orbital order (H1O, G2O)
+    H1L(:,:) = Zero
+    G2L(:) = Zero
+    do j=1,nL
+      do i=1,nL
+        ij = (j-1)*nL+i
+        if (MUL(SGS%ISm(i),SGS%ISm(j)) == iOp) H1L(i,j) = sin(0.29_wp*real(i,kind=wp)+0.71_wp*real(j,kind=wp)+real(iOp,kind=wp))
+        H1O(L2O(i),L2O(j)) = H1L(i,j)
+        do l=1,nL
+          do k=1,nL
+            kl = (l-1)*nL+k
+            if (kl > ij) cycle
+            if (MUL(MUL(SGS%ISm(i),SGS%ISm(j)),MUL(SGS%ISm(k),SGS%ISm(l))) == iOp) &
+              G2L(iTri(ij,kl)) = Half*cos(0.0731_wp*real(iTri(ij,kl),kind=wp)-0.3_wp*real(iOp,kind=wp))
+            G2O(iTri((L2O(j)-1)*nL+L2O(i),(L2O(l)-1)*nL+L2O(k))) = G2L(iTri(ij,kl))
+          end do
+        end do
+      end do
+    end do
+    do PsiSym=1,SGS%nSym
+      SigSym = MUL(PsiSym,iOp)
+      nPsi = CIS%nCSF(PsiSym)
+      nSig = CIS%nCSF(SigSym)
+      if ((nPsi == 0) .or. (nSig == 0)) cycle
+      call mma_allocate(Psi,nPsi,Label='CO_Psi')
+      call mma_allocate(Sig,nSig,Label='CO_Sig')
+      call mma_allocate(Bra,nSig,Label='CO_Bra')
+      do i=1,nPsi
+        Psi(i) = cos(0.917_wp*real(i,kind=wp)+0.21_wp*real(PsiSym,kind=wp))
+      end do
+      do i=1,nSig
+        Bra(i) = sin(0.613_wp*real(i,kind=wp)-0.33_wp*real(SigSym,kind=wp))
+      end do
+      call sg_h_psi_op(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sig,iOp,TUVX_O,nTUVX,TU_O,nTU)
+      E1 = dot_product(Bra,Sig)
+      call sg_trans_two_pdm(SGS,CIS,EXS,nSig,Bra,SigSym,nPsi,Psi,PsiSym,nL,Rho1,n2,Rho2)
+      E2 = Zero
+      do l=1,nL
+        do k=1,nL
+          kl = (l-1)*nL+k
+          E2 = E2+TU(iTri(k,l))*Rho1(k,l)
+          do j=1,nL
+            do i=1,nL
+              ij = (j-1)*nL+i
+              E2 = E2+Half*TUVX(iTri(iTri(i,j),iTri(k,l)))*Rho2(iTri(ij,kl))
+            end do
+          end do
+        end do
+      end do
+      dMaxE = max(dMaxE,abs(E1-E2))
+      if (abs(E1-E2) > Tol*max(One,abs(E2))) then
+        nFail = nFail+1
+        write(u6,'(A,2I3,2ES22.14)') ' sg_h_psi_op mismatch: iOp, PsiSym, Bra.H Ket, from densities =',iOp,PsiSym,E1,E2
+      end if
+      ! the general operator
+      call sg_h_psi_sq(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sig,iOp,nL,H1O,n2,G2O)
+      E1 = dot_product(Bra,Sig)
+      E2 = Zero
+      do l=1,nL
+        do k=1,nL
+          kl = (l-1)*nL+k
+          E2 = E2+H1L(k,l)*Rho1(k,l)
+          do j=1,nL
+            do i=1,nL
+              ij = (j-1)*nL+i
+              E2 = E2+Half*G2L(iTri(ij,kl))*Rho2(iTri(ij,kl))
+            end do
+          end do
+        end do
+      end do
+      dMaxQ = max(dMaxQ,abs(E1-E2))
+      if (abs(E1-E2) > Tol*max(One,abs(E2))) then
+        nFail = nFail+1
+        write(u6,'(A,2I3,2ES22.14)') ' sg_h_psi_sq mismatch: iOp, PsiSym, Bra.H Ket, from densities =',iOp,PsiSym,E1,E2
+      end if
+      ! the Hermitian operator through sg_h_psi_sq = sg_h_psi_op
+      do jj=1,nL
+        do ii=1,nL
+          H1O(L2O(ii),L2O(jj)) = TU(iTri(ii,jj))
+        end do
+      end do
+      call Sym_G2(G2O)
+      call mma_allocate(Ref,nSig,Label='CO_Ref')
+      call sg_h_psi_op(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Ref,iOp,TUVX_O,nTUVX,TU_O,nTU)
+      call sg_h_psi_sq(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sig,iOp,nL,H1O,n2,G2O)
+      dMaxQ = max(dMaxQ,maxval(abs(Ref-Sig)))
+      if (maxval(abs(Ref-Sig)) > Tol) then
+        nFail = nFail+1
+        write(u6,'(A,2I3,ES12.4)') ' sg_h_psi_sq vs sg_h_psi_op (Hermitian): iOp, PsiSym, max. difference',iOp,PsiSym, &
+                                   maxval(abs(Ref-Sig))
+      end if
+      call mma_deallocate(Ref)
+      ! restore the non-Hermitian operator in orbital order
+      do jj=1,nL
+        do ii=1,nL
+          H1O(L2O(ii),L2O(jj)) = H1L(ii,jj)
+        end do
+      end do
+      call Map_G2(G2L,G2O)
+      if (iOp == 1) then
+        call mma_allocate(Ref,nSig,Label='CO_Ref')
+        if (SGS%nRsPrt > 1) then
+          call sg_h_psi_ras(SGS,CIS,EXS,Psi,nPsi,PsiSym,Ref,TUVX_O,nTUVX,TU_O,nTU)
+        else
+          call sg_h_psi(SGS,CIS,EXS,Psi,nPsi,PsiSym,Ref,TUVX_O,nTUVX,TU_O,nTU)
+        end if
+        dMaxS = max(dMaxS,maxval(abs(Ref-Sig)))
+        if (maxval(abs(Ref-Sig)) > Tol) then
+          nFail = nFail+1
+          write(u6,'(A,I3,ES12.4)') ' sg_h_psi_op vs sg_h_psi(_ras): PsiSym, max. difference',PsiSym,maxval(abs(Ref-Sig))
+        end if
+        call mma_deallocate(Ref)
+      end if
+      nTest = nTest+1
+      call mma_deallocate(Bra)
+      call mma_deallocate(Sig)
+      call mma_deallocate(Psi)
+    end do
+  end do
+  write(u6,'(/,A,I0,A)') ' sg_h_psi_op (sigma for operators of any symmetry): ',nTest,' (operator, CI) symmetry pairs'
+  write(u6,'(A,ES10.3)') '   Bra.H Ket vs transition densities,  max. abs. difference ',dMaxE
+  write(u6,'(A,ES10.3)') '   totally symmetric vs sg_h_psi(_ras), max. abs. difference ',dMaxS
+  write(u6,'(A,ES10.3)') '   non-Hermitian (sg_h_psi_sq) vs densities, Hermitian vs sg_h_psi_op ',dMaxQ
+  write(u6,'(A,I0)') '   failures: ',nFail
+  call mma_deallocate(Rho2)
+  call mma_deallocate(Rho1)
+  call mma_deallocate(G2O)
+  call mma_deallocate(G2L)
+  call mma_deallocate(H1O)
+  call mma_deallocate(H1L)
+  call mma_deallocate(L2O)
+  call mma_deallocate(TUVX_O)
+  call mma_deallocate(TU_O)
+  call mma_deallocate(TUVX)
+  call mma_deallocate(TU)
+
+contains
+
+  ! G(iTri(ij,kl)) = (ij|kl) of TUVX_O (orbital order, square pair index)
+  subroutine Sym_G2(G)
+    real(kind=wp), intent(out) :: G(n2)
+    integer(kind=iwp) :: a, bb, c, d
+    do bb=1,nL
+      do a=1,nL
+        do d=1,nL
+          do c=1,nL
+            G(iTri((bb-1)*nL+a,(d-1)*nL+c)) = TUVX_O(iTri(iTri(a,bb),iTri(c,d)))
+          end do
+        end do
+      end do
+    end do
+  end subroutine Sym_G2
+
+  ! G (orbital order) from GL (level order)
+  subroutine Map_G2(GL,G)
+    real(kind=wp), intent(in) :: GL(n2)
+    real(kind=wp), intent(out) :: G(n2)
+    integer(kind=iwp) :: a, bb, c, d
+    do bb=1,nL
+      do a=1,nL
+        do d=1,nL
+          do c=1,nL
+            G(iTri((L2O(bb)-1)*nL+L2O(a),(L2O(d)-1)*nL+L2O(c))) = GL(iTri((bb-1)*nL+a,(d-1)*nL+c))
+          end do
+        end do
+      end do
+    end do
+  end subroutine Map_G2
+
+end subroutine SG_Check_HPsi_Op
 
 subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri)
   ! H|Psi> in the CSF space of a split graph (CAS; intermediate states in the
@@ -55,7 +575,7 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
   integer(kind=iwp), intent(in) :: nCSFs, PsiSym, nTUVX_Tri, nTU_Tri
   real(kind=wp), intent(in) :: Psi(nCSFs), TUVX_Tri(nTUVX_Tri), TU_Tri(nTU_Tri)
   real(kind=wp), intent(out) :: Sigma(nCSFs)
-  integer(kind=iwp) :: nOrb, iOrb, jOrb, kOrb, ijSym, SigmaSym, mCSFs, nP, p, q, q0, nB, MaxMem, tPsi
+  integer(kind=iwp) :: nOrb, iOrb, jOrb, kOrb, ijSym, SigmaSym, mCSFs, nP, p, q, q0, nB, nC, MaxMem, tPsi
   integer(kind=iwp), allocatable :: PI(:), PJ(:)
   real(kind=wp) :: TwoInt
   real(kind=wp), allocatable :: G(:,:)
@@ -85,11 +605,18 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
     call mma_maxDBLE(MaxMem)
     MaxMem = MaxMem+Wrk_Held(1)
     if (real(mCSFs,kind=wp)*real(nP+1,kind=wp)+real(nP,kind=wp)**2 > 0.8_wp*real(MaxMem,kind=wp)) then
-      if (.not. Warned) write(u6,'(1X,A,I0,A,I0,A,ES10.3,A,ES10.3,A)') 'sg_h_psi: the block of ',nP,' pairs x ',mCSFs, &
+      ! D and W in chunks of nC pairs (both buffers and G in 80% of the memory)
+      MaxMem = MaxMem+Wrk_Held(2)
+      nC = int(0.8_wp*real(MaxMem,kind=wp)/real(2*mCSFs+nP,kind=wp),kind=iwp)
+      if (.not. Warned) write(u6,'(1X,A,I0,A,I0,A,ES10.3,A,ES10.3,A,I0,A)') 'sg_h_psi: the block of ',nP,' pairs x ',mCSFs, &
         ' CSFs does not fit (',real(mCSFs,kind=wp)*real(nP+1,kind=wp),' words needed, ',real(MaxMem,kind=wp), &
-        ' available); evaluated directly'
+        ' available); done in chunks of ',max(1,nC),' pairs'
       Warned = .true.
-      call Block_Direct()
+      if (nC >= 1) then
+        call Block_Chunked()
+      else
+        call Block_Direct()
+      end if
       cycle
     end if
     ! D(:,p) = S_p|Psi>, and the one-electron part (totally symmetric pairs)
@@ -137,6 +664,60 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
   call mma_deallocate(PI)
 
 contains
+
+  ! the block ijSym in chunks of nC pairs: D(:,p) = S_p|Psi> for the pairs p
+  ! of a chunk, then for every chunk of pairs q W = D G(q,p)^T and
+  ! H|Psi> += S_q W(:,q): 2 n_pair (1 + n_chunk) applications of S instead of
+  ! the n_pair**2 of Block_Direct, the same result.
+  subroutine Block_Chunked()
+    ! (local loop indices and work arrays; the host's are not touched)
+    integer(kind=iwp) :: iP0, iQ0, cP, cQ, ip, iq, kk
+    real(kind=wp) :: T2
+    real(kind=wp), allocatable :: GC(:,:)
+    real(kind=wp), pointer :: DC(:,:), WC(:,:)
+    nC = min(nC,nP)
+    call Get_Wrk(Wrk_S1,mCSFs*nC,'SG_Wrk_S1')
+    call Get_Wrk(Wrk_S2,mCSFs*nC,'SG_Wrk_S2')
+    DC(1:mCSFs,1:nC) => Wrk_S1(1:mCSFs*nC)
+    WC(1:mCSFs,1:nC) => Wrk_S2(1:mCSFs*nC)
+    call mma_allocate(GC,nC,nC,Label='GC_HPsi')
+    do iP0=0,nP-1,nC
+      cP = min(nC,nP-iP0)
+      DC(:,1:cP) = Zero
+      do ip=1,cP
+        p = iP0+ip
+        call SG_Epq_Psi(SGS,CIS,EXS,PI(p),PJ(p),One,PsiSym,Psi,DC(:,ip),CI_Tag=tPsi)
+        if (PI(p) /= PJ(p)) call SG_Epq_Psi(SGS,CIS,EXS,PJ(p),PI(p),One,PsiSym,Psi,DC(:,ip),CI_Tag=tPsi)
+        if (ijSym == 1) then
+          T2 = Zero
+          do kk=1,nOrb
+            T2 = T2+TUVX_Tri(iTri(iTri(PI(p),kk),iTri(kk,PJ(p))))
+          end do
+          Sigma(:) = Sigma(:)+(TU_Tri(iTri(PI(p),PJ(p)))-Half*T2)*DC(:,ip)
+        end if
+      end do
+      do iQ0=0,nP-1,nC
+        cQ = min(nC,nP-iQ0)
+        ! GC(ip,iq) = 1/2 (q|p)
+        do iq=1,cQ
+          q = iQ0+iq
+          do ip=1,cP
+            p = iP0+ip
+            GC(ip,iq) = Half*TUVX_Tri(iTri(iTri(PI(q),PJ(q)),iTri(PI(p),PJ(p))))
+          end do
+        end do
+        call DGEMM_('N','N',mCSFs,cQ,cP,One,DC,mCSFs,GC,nC,Zero,WC,mCSFs)
+        do iq=1,cQ
+          q = iQ0+iq
+          call SG_Epq_Psi(SGS,CIS,EXS,PI(q),PJ(q),One,SigmaSym,WC(:,iq),Sigma,CI_Tag=SG_No_Reuse)
+          if (PI(q) /= PJ(q)) call SG_Epq_Psi(SGS,CIS,EXS,PJ(q),PI(q),One,SigmaSym,WC(:,iq),Sigma,CI_Tag=SG_No_Reuse)
+        end do
+      end do
+    end do
+    call mma_deallocate(GC)
+    nullify(WC)
+    nullify(DC)
+  end subroutine Block_Chunked
 
   ! the block ijSym directly: S_kl S_ij|Psi> for every pair of pairs
   subroutine Block_Direct()
@@ -194,8 +775,9 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
   ! block of the ordered level pairs: D(:,p) = E_ij|Psi> (restricted to the
   ! space, as there), W = D G^T with G(kl,ij) = f (kl|ij) for the allowed
   ! pairs and zero otherwise, H|Psi> += E_kl W(:,kl): 2 n_pair applications
-  ! of E per block instead of n_pair**2/2. Falls back to
-  ! sg_h_psi_ras_direct if the vectors of a block do not fit in memory.
+  ! of E per block instead of n_pair**2/2. A block whose vectors do not fit
+  ! is done in chunks of pairs (Block_Chunked); sg_h_psi_ras_direct only if
+  ! not even two vectors fit.
   use Index_functions, only: iTri
   use symmetry_info, only: MUL
   use sguga, only: SGStruct, CIStruct, EXStruct, sg_epq_psi, SG_Level_Map, SG_New_Tag, SG_No_Reuse
@@ -228,10 +810,11 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
         if (MUL(SGS%ISM(iLev),SGS%ISM(jLev)) == ijSym) nP = nP+1
       end do
     end do
-    MaxNeed = max(MaxNeed,(CIS%nCSF(MUL(PsiSym,ijSym))+1)*nP+nP**2)
+    ! (the least: two chunks of one pair, D and W)
+    MaxNeed = max(MaxNeed,2*CIS%nCSF(MUL(PsiSym,ijSym))+nP**2)
   end do
   call mma_maxDBLE(MaxMem)
-  MaxMem = MaxMem+Wrk_Held(1)
+  MaxMem = MaxMem+Wrk_Held(1)+Wrk_Held(2)
   if (real(MaxNeed,kind=wp) > 0.8_wp*real(MaxMem,kind=wp)) then
     call sg_h_psi_ras_direct(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri)
     return
@@ -259,6 +842,12 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
     SigmaSym = MUL(PsiSym,ijSym)
     mCSFs = CIS%nCSF(SigmaSym)
     if ((nP == 0) .or. (mCSFs == 0)) cycle
+    call mma_maxDBLE(MaxMem)
+    MaxMem = MaxMem+Wrk_Held(1)
+    if (real(mCSFs,kind=wp)*real(nP+1,kind=wp)+real(nP,kind=wp)**2 > 0.8_wp*real(MaxMem,kind=wp)) then
+      call Block_Chunked()
+      cycle
+    end if
     ! D(:,p) = E_ij|Psi> (restricted to the CSF space), and the one-electron part h'_ij E_ij
     call Get_Wrk(Wrk_S1,mCSFs*nP,'SG_Wrk_S1')
     D(1:mCSFs,1:nP) => Wrk_S1(1:mCSFs*nP)
@@ -323,6 +912,90 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
   call mma_deallocate(PJ)
   call mma_deallocate(PI)
   call mma_deallocate(L2Orb)
+
+contains
+
+  ! the block ijSym in chunks of nC pairs (D and W do not fit): D(:,p) for
+  ! the pairs p of a chunk, then for every chunk of pairs q W = D G(q,p)^T
+  ! and H|Psi> += E_q W(:,q); the same result with n_pair (1 + n_chunk)
+  ! applications of E.
+  subroutine Block_Chunked()
+    ! (local loop indices and work arrays; the host's are not touched)
+    integer(kind=iwp) :: nC, iP0, iQ0, cP, cQ, jp, jq, i_, j_, k_, l_, m_
+    real(kind=wp) :: F_, H1
+    real(kind=wp), allocatable :: GC(:,:)
+    real(kind=wp), pointer :: DC(:,:), WC(:,:)
+    logical(kind=iwp) :: Any_
+    logical(kind=iwp), allocatable :: UsedC(:)
+    MaxMem = MaxMem+Wrk_Held(2)
+    nC = int(0.8_wp*real(MaxMem,kind=wp)/real(2*mCSFs+nP,kind=wp),kind=iwp)
+    nC = max(1,min(nC,nP))
+    call Get_Wrk(Wrk_S1,mCSFs*nC,'SG_Wrk_S1')
+    call Get_Wrk(Wrk_S2,mCSFs*nC,'SG_Wrk_S2')
+    DC(1:mCSFs,1:nC) => Wrk_S1(1:mCSFs*nC)
+    WC(1:mCSFs,1:nC) => Wrk_S2(1:mCSFs*nC)
+    call mma_allocate(GC,nC,nC,Label='GC_HPsi')
+    call mma_allocate(UsedC,nP,Label='UsedC')
+    ! E_kl is applied only if some (kl|ij) term has kl >= ij and k >= i
+    UsedC(:) = .false.
+    do jp=1,nP
+      do jq=jp,nP
+        if (PI(jq) >= PI(jp)) UsedC(jq) = .true.
+      end do
+    end do
+    do iP0=0,nP-1,nC
+      cP = min(nC,nP-iP0)
+      DC(:,1:cP) = Zero
+      do jp=1,cP
+        i_ = PI(iP0+jp)
+        j_ = PJ(iP0+jp)
+        call SG_Epq_Psi(SGS,CIS,EXS,i_,j_,One,PsiSym,Psi,DC(:,jp),CI_Tag=tPsi)
+        if (ijSym == 1) then
+          H1 = TU_Tri(iTri(L2Orb(i_),L2Orb(j_)))
+          do m_=1,i_-1
+            iA = L2Orb(m_)
+            H1 = H1-TUVX_Tri(iTri(iTri(L2Orb(i_),iA),iTri(iA,L2Orb(j_))))
+          end do
+          if (i_ > j_) then
+            H1 = H1-TUVX_Tri(iTri(iTri(L2Orb(i_),L2Orb(i_)),iTri(L2Orb(i_),L2Orb(j_))))
+          else if (i_ == j_) then
+            H1 = H1-Half*TUVX_Tri(iTri(iTri(L2Orb(i_),L2Orb(i_)),iTri(L2Orb(i_),L2Orb(i_))))
+          end if
+          Sigma(:) = Sigma(:)+H1*DC(:,jp)
+        end if
+      end do
+      do iQ0=0,nP-1,nC
+        cQ = min(nC,nP-iQ0)
+        ! GC(jp,jq) = f (kl|ij) for kl >= ij and k >= i, zero otherwise
+        GC(:,:) = Zero
+        Any_ = .false.
+        do jq=1,cQ
+          k_ = PI(iQ0+jq)
+          l_ = PJ(iQ0+jq)
+          do jp=1,cP
+            if (iQ0+jq < iP0+jp) cycle
+            i_ = PI(iP0+jp)
+            j_ = PJ(iP0+jp)
+            if (k_ < i_) cycle
+            F_ = One
+            if (iQ0+jq == iP0+jp) F_ = Half
+            GC(jp,jq) = F_*TUVX_Tri(iTri(iTri(L2Orb(k_),L2Orb(l_)),iTri(L2Orb(i_),L2Orb(j_))))
+            Any_ = .true.
+          end do
+        end do
+        if (.not. Any_) cycle
+        call DGEMM_('N','N',mCSFs,cQ,cP,One,DC,mCSFs,GC,nC,Zero,WC,mCSFs)
+        do jq=1,cQ
+          if (UsedC(iQ0+jq)) call SG_Epq_Psi(SGS,CIS,EXS,PI(iQ0+jq),PJ(iQ0+jq),One,SigmaSym,WC(:,jq),Sigma,CI_Tag=SG_No_Reuse)
+        end do
+      end do
+    end do
+    call mma_deallocate(UsedC)
+    call mma_deallocate(GC)
+    nullify(WC)
+    nullify(DC)
+  end subroutine Block_Chunked
+
 end subroutine sg_h_psi_ras
 
 subroutine sg_h_psi_ras_direct(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri,nTU_Tri)

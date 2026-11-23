@@ -85,7 +85,7 @@ use rasscf_files, only: ITERFILE, JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
 use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
 use rasscf_global, only: NCONF
-use DWSol, only: DWSol_final, DWSol_init, DWSolv
+use DWSol, only: DWSol_final, DWSol_init
 #if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
 use rasscf_global, only: DOBLOCKDMRG
 #endif
@@ -99,12 +99,12 @@ use CI_Input, only: NACTEL
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
-#ifdef _HDF5_
-use mh5, only: mh5_put_attr, mh5_put_dset
 use ci_interfaces, only: CI_File_To_Basis, Mk_T1DM
-use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 use rasscf_global, only: lRoots
 use CI_Input, only: STSYM
+#ifdef _HDF5_
+use mh5, only: mh5_put_attr, mh5_put_dset
+use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -126,9 +126,10 @@ character :: CTHRE, CTHRSX, CTHRTE
 class(CI_solver_t), allocatable :: CI_solver
 real(kind=wp), allocatable :: CMON(:), Dens(:), EDUM(:), Fock(:), folded_Fock(:), OCCX(:), orbital_E(:), PUVX(:), QMat(:), &
                               Scr1(:), Scr2(:), SMat(:), Tmp1(:), TmpD1S(:), TmpDMat(:), TmpDS(:)
-#ifdef _HDF5_
-integer(kind=iwp) :: iDX, jDisk, jRoot, kDisk
+integer(kind=iwp) :: jDisk, jRoot, kDisk
 real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Tmp(:), VecL(:), VecR(:), XTmp(:)
+#ifdef _HDF5_
+integer(kind=iwp) :: iDX
 #endif
 #ifdef _FDE_
 integer(kind=iwp) :: iDummyEmb, iEmb, iUnit, nNuc
@@ -250,7 +251,7 @@ if (iRc /= _RC_ALL_IS_WELL_) then
   call Finalize()
   return
 end if
-if (lRF) call DWSol_init(IPCMROOT,nRoots,NonEq)
+if (lRF) call DWSol_init(IPCMROOT,IROOT,nRoots,NonEq)
 !call DWSCF_init(1,nRoots)
 
 ! Local print level may have changed:
@@ -1520,10 +1521,13 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     else
       call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
     end if
-    if (lRF .and. ((iPCMRoot <= 0) .or. (DWSolv%DWZeta /= Zero))) then
+    if (lRF) then
       IAD15 = IADR15(6)
       call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
     end if
+#   ifdef _HDF5_
+    call mh5_put_dset(wfn_energy,ENER(1,Iter))
+#   endif
 
     EAV = Zero
     do KROOT=1,NROOTS
@@ -1578,8 +1582,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     call mma_deallocate(OCCX)
 
     ! Compute transition density matrices
+    ! (recorded with Add_Info always, stored on the HDF5 file when available)
     if (Key('TDM')) then
-#     ifdef _HDF5_
       call mma_allocate(Tmp,NConf,Label='Tmp')
       call mma_allocate(VecL,NConf,Label='VecL')
       call mma_allocate(VecR,NConf,Label='VecR')
@@ -1607,9 +1611,11 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
             call add_info('TSDM',XTMP,NAC**2,6)
           end if
           call mma_deallocate(XTmp)
+#         ifdef _HDF5_
           idx = (jRoot-2)*(jRoot-1)/2+kRoot
           call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
           if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
+#         endif
         end do
       end do
       call mma_deallocate(TMP)
@@ -1617,9 +1623,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       call mma_deallocate(VecR)
       call mma_deallocate(Dtmp)
       call mma_deallocate(DStmp)
-#     else
-      call WarningMessage(1,'HDF5 support disabled, TDM keyword ignored.')
-#     endif
     end if
 
     if (Key('SSCR')) then
