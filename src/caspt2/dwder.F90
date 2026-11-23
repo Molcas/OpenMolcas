@@ -94,6 +94,8 @@ do ilStat=1,nState
         Scal = +DERAC/HEFF(jlStat,klStat)
         SLag(jlStat,klStat) = SLag(jlStat,klStat)+Scal
       else if (DWType == 3) then
+        Dag = abs(Ealpha-Ebeta)+1.0e-9_wp
+        Hag = abs(HEFF(jlStat,ilStat))
         Dbg = abs(Ealpha-Egamma)+1.0e-9_wp
         Hbg = abs(HEFF(jlStat,klStat))
         DERAC = exp(-ZETA*Dag/(sqrt(Hag)+tiny(Hag)))/Factor*exp(-ZETA*Dbg/(sqrt(Hbg)+tiny(Hbg)))/Factor
