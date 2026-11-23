@@ -11,7 +11,7 @@
 ! Copyright (C) 2021, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine DERTG3(DOG3,LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CLAG1,CLAG2)
+subroutine DERTG3(DOG3,DOPAR,LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CLAG1,CLAG2)
 ! Procedure for computing 1-body, 2-body, and 3-body transition
 ! density elements with active indices only.
 
@@ -40,19 +40,36 @@ use caspt2_module, only: IASYM, ISCF, MXCI
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+use GA_Wrapper, only: GA_NNodes, GA_NodeId
+#endif
 
 implicit none
-logical(kind=iwp), intent(in) :: DOG3
+logical(kind=iwp), intent(in) :: DOG3, DOPAR
 integer(kind=iwp), intent(in) :: LSYM1, LSYM2, NCONF, NASHT, NTG3
 real(kind=wp), intent(in) :: CI1(NCONF), CI2(NCONF), OVL
+! DTG1/DTG2/DTG3 must be replicated, and CLAG1/CLAG2 must be summed later
 real(kind=wp), intent(inout) :: DTG1(NASHT,NASHT), DTG2(NASHT,NASHT,NASHT,NASHT), DTG3(NTG3), CLAG1(NCONF), CLAG2(NCONF)
 integer(kind=iwp) :: ibmn, ibmx, ibuf, IL, IM, IP, IP1, IP1END, IP1STA, IP2, IP3, IP3END, IP3STA, IS1, IS2, IS3, ISSG1, ISSG2, &
                      ISTAU, IT, ITS, IU, IUS, IV, IVEC, IVS, IX, IXLEV0, IXS, IY, IYS, IZ, IZS, JL, JM, JTUVXYZ, LFROM, LFROMD, &
-                     LSGM1, LSGM2, LTO, NB, NCI1, NLEV, NTAU, NTG3WRK, NTUBUF, NVEC, NVECS, NYZBUF, TAG1, TAG2
+                     LSGM1, LSGM2, LTO, MyRank, NB, NCI1, NLEV, nProcs, NTAU, NTG3WRK, NTUBUF, NVEC, NVECS, NYZBUF, TAG1, TAG2
 real(kind=wp) :: VAL
 integer(kind=iwp), allocatable :: IP2_tmp(:), ISTAU_tmp(:), P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: BUFX(:,:), CG(:,:), DTU(:,:), DYZ(:,:), TG3WRK(:)
 integer(kind=iwp), parameter :: istate = 1
+
+MyRank = 0
+nProcs = 1
+#ifdef _MOLCAS_MPP_
+if (DOPAR .and. Is_Real_Par()) then
+  MyRank = GA_NodeId()
+  nProcs = GA_NNodes()
+end if
+#else
+#include "macros.fh"
+unused_var(DOPAR)
+#endif
 
 ! Put in zeroes. Recognize special cases:
 !OVL = One
@@ -227,7 +244,8 @@ do IP3STA=1,NASHT**2,NYZBUF
     TAG_S2(IP3-IP3STA+1) = CI_New_Tag()
     !! It is possible to calculate the contribution using
     !! DGEMV, but DAXPY seems to be faster than DGEMV
-    if ((ISSG2 == LSYM1) .and. (DTG1(IY,IZ) /= Zero)) CLAG1(1:NCI1) = CLAG1(1:NCI1)+DTG1(IY,IZ)*TG3WRK(LTO:LTO+NCI1-1)
+    if ((mod(IP3-1,nProcs) == MyRank) .and. (ISSG2 == LSYM1) .and. (DTG1(IY,IZ) /= Zero)) &
+      CLAG1(1:NCI1) = CLAG1(1:NCI1)+DTG1(IY,IZ)*TG3WRK(LTO:LTO+NCI1-1)
     LTO = LTO+MXCI
   end do
 
@@ -249,7 +267,7 @@ do IP3STA=1,NASHT**2,NYZBUF
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
       TG3WRK(LTO:LTO+MXCI-1) = Zero
       call CI_Epq_Psi(istate,IL,JL,One,LSYM1,CI1,TG3WRK(LTO),TAG1)
-      if ((ISSG1 == LSYM1) .and. (DTG1(IU,IT) /= Zero) .and. (IP3STA == 1)) &
+      if ((mod(IP1-1,nProcs) == MyRank) .and. (ISSG1 == LSYM1) .and. (DTG1(IU,IT) /= Zero) .and. (IP3STA == 1)) &
         CLAG2(1:NCI1) = CLAG2(1:NCI1)+DTG1(IU,IT)*TG3WRK(LTO:LTO+NCI1-1)
       LTO = LTO+MXCI
     end do
@@ -259,6 +277,11 @@ do IP3STA=1,NASHT**2,NYZBUF
     LFROM = LSGM2
     LFROMD = 1
     do IP3=IP3STA,IP3END
+      if (mod(IP3-1,nProcs) /= MyRank) then
+        LFROM = LFROM+MXCI
+        LFROMD = LFROMD+1
+        cycle
+      end if
       IY = CI_St(istate)%L2Act(P2LEV(1,IP3))
       IZ = CI_St(istate)%L2Act(P2LEV(2,IP3))
       ! LFROM will be start element of Sigma2=E(YZ) Psi2
@@ -354,6 +377,10 @@ do IP3STA=1,NASHT**2,NYZBUF
 
   LTO = 1
   do IP3=IP3STA,IP3END
+    if (mod(IP3-1,nProcs) /= MyRank) then
+      LTO = LTO+1
+      cycle
+    end if
     IY = CI_St(istate)%L2Act(P2LEV(1,IP3))
     IZ = CI_St(istate)%L2Act(P2LEV(2,IP3))
     ! LFROM will be start element of Sigma2=E(YZ) Psi2
