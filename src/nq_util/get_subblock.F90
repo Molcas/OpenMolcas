@@ -31,10 +31,10 @@ use iSD_data, only: iSD
 use Basis_Info, only: Shells
 use Center_Info, only: dc
 use nq_Grid, only: dRho_dR, dW_dR, Grid, IndGrd, iTab, kAO, List_G, nR_Eff, TabAO, TabAO_Pack, TabAO_Short, Weights
-use nq_Info, only: On, Rotational_Invariance
+use nq_Info, only: Block_Size, Grid_Type, Moving_Grid, nPot1, nTotGP, nx, ny, nz, Off, On, Rotational_Invariance, Threshold, &
+                   WriteGrid, x_min, y_min, z_min
 use NQ_Structure, only: NQ_Data
 use nq_MO, only: nMOs
-use nq_Info, only: Block_Size, Grid_Type, Moving_Grid, nPot1, nTotGP, nx, ny, nz, Off, On, Threshold, WriteGrid, x_min, y_min, z_min
 use Grid_On_Disk, only: Grid_Status, GridInfo, iBatchInfo, iDisk_Grid, Lu_Grid, LuGridFile, nBatch, nBatch_Max, Use_Old
 use DFT_Functionals, only: DFT_FUNCTIONAL
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -292,9 +292,7 @@ end do
 #ifdef _DEBUGPRINT_
 write(u6,*) 'Contribution to the subblock :'
 write(u6,*) 'NQ :',(list_p(ilist_p),ilist_p=1,nlist_p)
-if (nlist_d > nlist_p) then
-  write(u6,*) '   :',(list_p(ilist_p),ilist_p=nlist_p+1,nlist_d)
-end if
+if (nlist_d > nlist_p) write(u6,*) '   :',(list_p(ilist_p),ilist_p=nlist_p+1,nlist_d)
 write(u6,*) 'Sh :',(list_s(1,ilist_s),ilist_s=1,nlist_s)
 write(u6,*) '   :',(list_s(2,ilist_s),ilist_s=1,nlist_s)
 write(u6,*) 'Exp:',(list_exp(ilist_s),ilist_s=1,nlist_s)

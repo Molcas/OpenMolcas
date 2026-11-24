@@ -11,8 +11,8 @@
 
 subroutine ParentWorkDir()
 
-use subdirs, only: f_setsubdir, Sub, OldWorkDir, NewWorkDir
-use filesystem, only: remove_, chdir_
+use subdirs, only: f_setsubdir, NewWorkDir, OldWorkDir, Sub
+use filesystem, only: chdir_, remove_
 use Definitions, only: iwp
 
 implicit none
@@ -26,11 +26,7 @@ call chdir_(OldWorkDir)
 ! try to make sure it is indeed a subdirectory
 if (index(NewWorkDir,trim(OldWorkDir)) == 1) then
   i = len_trim(OldWorkDir)
-  if ((len_trim(NewWorkDir) >= i+2) .and. (NewWorkDir(i+1:i+1) == '/') .and. (NewWorkDir(i+2:i+2) /= '/')) then
-    call remove_(NewWorkDir)
-  end if
+  if ((len_trim(NewWorkDir) >= i+2) .and. (NewWorkDir(i+1:i+1) == '/') .and. (NewWorkDir(i+2:i+2) /= '/')) call remove_(NewWorkDir)
 end if
-
-return
 
 end subroutine ParentWorkDir

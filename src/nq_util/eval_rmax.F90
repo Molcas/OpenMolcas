@@ -18,8 +18,8 @@ implicit none
 real(kind=wp) :: Eval_RMax
 real(kind=wp), intent(in) :: alpha, R_L
 integer(kind=iwp), intent(in) :: m
-real(kind=wp) :: Gmma, x, x_new
 integer(kind=iwp) :: i
+real(kind=wp) :: Gmma, x, x_new
 
 !write(u6,*) 'alpha,m,R_L=',alpha,m,R_L
 
@@ -58,7 +58,5 @@ Eval_RMax = sqrt(x/alpha)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end function Eval_RMax

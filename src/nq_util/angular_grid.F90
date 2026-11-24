@@ -75,6 +75,4 @@ do iSet=1,nAngularGrids
 end do
 #endif
 
-return
-
 end subroutine Angular_Grid

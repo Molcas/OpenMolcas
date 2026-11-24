@@ -18,6 +18,7 @@
 
 subroutine CalcPUVXOff()
 
+use Index_Functions, only: nTri_Elem
 use nq_Info, only: mIrrep, mOrb, nAsh, nPot2, nUVX, nUVXt, nVX, nVXt, OffPUVX, OffUVX, OffVX
 use Definitions, only: iwp
 
@@ -30,7 +31,7 @@ do kIrrep=0,mIrrep-1
   do lIrrep=0,kIrrep
     lAct = nAsh(lIrrep)
     nklAct = kAct*lAct
-    if (kIrrep == lIrrep) nklAct = kAct*(kAct+1)/2
+    if (kIrrep == lIrrep) nklAct = nTri_Elem(kAct)
     OffVX(lIrrep,kIrrep) = IOff1
     nVX(lIrrep,kIrrep) = nklAct
     IOff1 = IOff1+nklAct
@@ -46,7 +47,7 @@ do jIrrep=0,mIrrep-1
     do lIrrep=0,kIrrep
       lAct = nAsh(lIrrep)
       nklAct = kAct*lAct
-      if (kIrrep == lIrrep) nklAct = kAct*(kAct+1)/2
+      if (kIrrep == lIrrep) nklAct = nTri_Elem(kAct)
       OffUVX(lIrrep,kIrrep,jIrrep) = IOff1
       nUVX(lIrrep,kIrrep,jIrrep) = jAct*nklAct
       IOff1 = iOff1+jAct*nklAct
@@ -67,9 +68,7 @@ do iIrrep=0,mIrrep-1
       do lIrrep=0,kIrrep
         lAct = nAsh(lIrrep)
         klIrrep = 1+ieor(kIrrep,lIrrep)
-        if (ijIrrep == klIrrep) then
-          iOff1 = iOff1+iOrb*nUVX(lIrrep,kIrrep,jIrrep)
-        end if
+        if (ijIrrep == klIrrep) iOff1 = iOff1+iOrb*nUVX(lIrrep,kIrrep,jIrrep)
       end do
     end do
   end do
@@ -78,7 +77,5 @@ nPot2 = IOff1
 
 !write(u6,*) 'OffPUVX new method',nPot2,MaxUVX
 !write(u6,'(8(I5,2X))') (OffPUVX(iIrrep),iIrrep=0,mIrrep-1)
-
-return
 
 end subroutine CalcPUVXOff

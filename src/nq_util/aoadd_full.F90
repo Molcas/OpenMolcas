@@ -44,6 +44,4 @@ do iBfn=1,nBfn
   end do
 end do
 
-return
-
 end subroutine AOAdd_Full
