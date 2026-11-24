@@ -19,7 +19,8 @@ use ChoCASPT2, only: MaxVec_PT2, NASPlit, NISplit, NumCho_PT2
 use spool, only: Close_LuSpool, SpoolInp
 use Molcas, only: LenIn
 use caspt2_global, only: CMOPT2, DMIX, do_grad, DREF, DWGT, FIFA, FIMO, iStpGrd, NCMO, NDREF, NPREF, NTAT, NTORB, PREF, TAT, TORB
-use caspt2_module, only: bName, Header, ifChol, jState, nAsh, nBas, nBasT, nBSqT, nIsh, nOTri, nSsh, nState, nSym
+use Orbital_Spaces, only: NASH
+use caspt2_module, only: bName, Header, ifChol, jState, nBas, nBasT, nBSqT, nIsh, nOTri, nSsh, nState, nSym
 #ifdef _DMRG_
 use qcmaquis_interface_cfg, only: qcmaquis_param
 use PrintLevel, only: DEBUG
@@ -62,7 +63,7 @@ call Close_LuSpool(LuSpool)
 ! Initialize scratch files.
 call OPNFLS_CASPT2()
 ! Initialize the reference wavefunction file and read basic info
-call refwfn_init(Input%FILE)
+call refwfn_init(Input%Filename)
 call refwfn_info()
 ! the input processing needs some data from the reference wavefunction
 ! to be set, hence this phase occurs after reading that data.

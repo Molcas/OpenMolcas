@@ -15,7 +15,6 @@ set (sources
      atens_rassi.F90
      binat.F90
      cho_rassi_rdinp.F90
-     citra.F90
      cnf2txt.F90
      cntrl.F90
      cplot_diag.F90
@@ -43,7 +42,6 @@ set (sources
      geth1_rassi.F90
      getprintlevel.F90
      gtdmctl.F90
-     hfcsd.F90
      hfcop.F90
      hrmchk.F90
      hshget.F90
@@ -82,8 +80,6 @@ set (sources
      morssymm.F90
      morswrite.F90
      mspt2_eigenvectors.F90
-     mstow1.F90
-     mstow.F90
      mulmat.F90
      natorb_rassi.F90
      natspin_rassi.F90
@@ -105,7 +101,6 @@ set (sources
      overlap_rassi.F90
      part1.F90
      part.F90
-     pkwlk.F90
      prcevc.F90
      prcham.F90
      prcmat2.F90
@@ -131,7 +126,6 @@ set (sources
      prsctab.F90
      prsstab.F90
      prwf_biorth.F90
-     prwf.F90
      prwvf.F90
      rassi_aux.F90
      rassi.F90
@@ -161,8 +155,6 @@ set (sources
      spind.F90
      spin_phase_rassi.F90
      srtdm2.F90
-     ssotra.F90
-     syg2sgu.F90
      sygtosd.F90
      tmomint.F90
      track_state.F90
@@ -173,9 +165,7 @@ set (sources
      trd_print.F90
      trint.F90
      trnsfrm.F90
-     upkwlk.F90
      usotrans.F90
-     w2sgord.F90
      wfnsizes_rassi.F90
      writedys.F90
      wrmat1.F90

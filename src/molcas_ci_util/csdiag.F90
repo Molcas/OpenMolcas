@@ -28,18 +28,22 @@ implicit none
 integer(kind=iwp), intent(in) :: NCSF, NDET, NTYP, ICTSDT(NDET), NCNFTP(NTYP), NDTFTP(NTYP), NCSFTP(NTYP), IPRINT
 real(kind=wp), intent(out) :: CSFDIA(NCSF)
 real(kind=wp), intent(in) :: DETDIA(NDET)
-integer(kind=iwp) :: ICNF, ICSF, ICSOFF, IDET, IDTOFF, ITYP, JCNABS, JCNF, JDET, NCSTOT, NDTTOT
+integer(kind=iwp) :: ICNF, ICSF, ICSOFF, IDET, IDTOFF, ITYP, JCNF, JDET, NCSTOT, NDTTOT
 real(kind=wp) :: EAVER
 
+!Write (6,*) 'NTYP=',NTYP
 ICSOFF = 0
 IDTOFF = 0
-JCNABS = 0
+! NTYP = number of open-shell class.
 do ITYP=1,NTYP
+! ICNF = number of configurations in this open-shell class.
+! IDET = number of prototype determinants per configuration in this open-shell class.
+! ICSF = number of CSFs per configuration in this open-shell class.
+  ICNF = NCNFTP(ITYP)
   IDET = NDTFTP(ITYP)
   ICSF = NCSFTP(ITYP)
-  ICNF = NCNFTP(ITYP)
+!  Write (6,*) 'ITYP, IDET, ICSF, ICNF=',ITYP, IDET, ICSF, ICNF
   do JCNF=1,ICNF
-    JCNABS = JCNABS+1
     EAVER = Zero
     do JDET=1,IDET
       EAVER = EAVER+DETDIA(abs(ICTSDT(IDTOFF+JDET)))
@@ -61,7 +65,5 @@ if (IPRINT >= 40) then
   write(u6,*) ' CIDIAGONAL IN CSF BASIS'
   call WRTMAT(CSFDIA,1,NCSTOT,1,NCSTOT)
 end if
-
-return
 
 end subroutine CSDIAG

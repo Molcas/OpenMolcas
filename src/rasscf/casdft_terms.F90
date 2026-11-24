@@ -30,12 +30,10 @@ use OneDat, only: sNoNuc, sNoOri
 use rctfld_module, only: lRF
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
-use general_data, only: ISPIN, NACTEL, NASH, NBAS, NFRO, NISH, NSYM, NTOT1
-use rasscf_global, only: DFTFOCK, Emy, ExFac, KSDFT_temp, NAC, NACPAR, NONEQ, PotNuc, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge
-#ifdef _DMRG_
-use lucia_data, only: INT1, INT1O
-use rasscf_global, only: DoDMRG
-#endif
+use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM, NTOT1
+use CI_Input, only: ISPIN, NACTEL
+use rasscf_global, only: DFTFOCK, Emy, ExFac, KSDFT_temp, NAC, NACPAR, NONEQ, PotNuc, RFpert, Tot_Charge, Tot_El_Charge, &
+                         Tot_Nuc_Charge
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -220,7 +218,7 @@ call Put_iArray('nIsh',nIsh,nSym)
 
 iCharge = int(Tot_Charge)
 ! Tmp5 and Tmp6 are not updated in DrvXV...
-call DrvXV(Tmp5,Tmp6,Tmp3,PotNuc,nTot1,First,Dff,NonEq,lRF,KSDFT_TEMP,ExFac,iCharge,iSpin,DFTFOCK,Do_DFT)
+call DrvXV(Tmp5,Tmp6,Tmp3,PotNuc,nTot1,First,Dff,NonEq,lRF .and. (.not.RFPert),KSDFT_TEMP,ExFac,iCharge,iSpin,DFTFOCK,Do_DFT)
 
 Tmp1(:) = Tmp1(:)+Tmp5(:)
 FI(1:nTot1) = FI(1:nTot1)+Tmp6(:)
@@ -361,14 +359,6 @@ do NST=1,NSYM
     IADD = IADD+NAT
   end if
 end do
-#ifdef _DMRG_
-if (.not. doDMRG) then
-  INT1(1:ITU) = X0(1:ITU)
-  INT1(ITU+1:) = Zero
-  INT1O(1:ITU) = X0(1:ITU)
-  INT1O(ITU+1:) = Zero
-end if
-#endif
 call mma_deallocate(X1)
 call mma_deallocate(X0)
 

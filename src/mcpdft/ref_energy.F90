@@ -15,7 +15,7 @@ use PrintLevel, only: USUAL
 use mcpdft_output, only: iprglb
 use mcpdft_input, only: mcpdft_options
 use mspdft, only: heff
-use general_data, only: jobiph
+use rasscf_files, only: jobiph
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_dset, mh5_open_file_r
 #endif
@@ -35,7 +35,7 @@ integer(kind=iwp) :: refwfn_id
 real(kind=wp) :: aemax, e
 real(kind=wp), allocatable :: elist(:,:)
 
-if (mcpdft_options%mspdft) then
+if (mcpdft_options%mspdft .and. (.not. mcpdft_options%lpdft)) then
   if (iprglb >= USUAL) then
     write(u6,*) 'Reference MC-SCF energies taken from diagonal elements of'
     write(u6,*) 'effective Hamiltonian'

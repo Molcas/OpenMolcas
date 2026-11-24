@@ -12,9 +12,11 @@
 subroutine FOPAB(FIFA,NFIFA,IBRA,IKET,FOPEL)
 
 use Index_Functions, only: iTri, nTri_Elem
-use sguga, only: CIS, EXS, L2ACT, SGS
+use CI_Info, only: CI_St
+use CI_States, only: CI_Epq_Psi
 use caspt2_global, only: IDCIEX, LUCIEX
-use caspt2_module, only: ISCF, NAES, NASH, NCONF, NISH, NORB, NSYM, STSYM
+use Orbital_Spaces, only: NASH
+use caspt2_module, only: ISCF, NAES, NCONF, NISH, NORB, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -24,12 +26,11 @@ integer(kind=iwp), intent(in) :: NFIFA, IBRA, IKET
 real(kind=wp), intent(in) :: FIFA(NFIFA)
 real(kind=wp), intent(out) :: FOPEL
 integer(kind=iwp) :: I, ID, IFTEST, II, IJ, IOFF(8), ISCR, IST, ISU, ISYM, IT, ITABS, ITTOT, ITUTOT, IU, IUABS, IUTOT, J, LEVT, &
-                     LEVU, NI, nLev
+                     LEVU, NI
 real(kind=wp) :: EINACT, ESUM, FTU, OCC, TRC
 real(kind=wp), allocatable :: BRA(:), KET(:), SGM(:)
 real(kind=wp), external :: DDot_
-
-nLev = SGS%nLev
+integer(kind=iwp), parameter :: istate = 1
 
 ! Procedure for computing one matrix element of the Fock matrix in the
 ! basis of the CASSCF states: <BRA|FOP|KET>
@@ -114,22 +115,22 @@ end if
 ! Compute (lowering part of) FIFA operator acting on
 ! the ket wave function.
 SGM(:) = Zero
-do LEVU=1,NLEV
-  IUABS = L2ACT(LEVU)
-  ISU = SGS%ISM(LEVU)
+do LEVU=1,CI_St(iState)%nLev
+  IUABS = CI_St(istate)%L2Act(LEVU)
+  ISU = CI_St(istate)%ISm(LEVU)
   IU = IUABS-NAES(ISU)
   NI = NISH(ISU)
   IUTOT = NI+IU
   do LEVT=1,LEVU
-    if (SGS%ISM(LEVT) /= ISU) cycle
-    ITABS = L2ACT(LEVT)
+    if (CI_St(istate)%ISm(LEVT) /= ISU) cycle
+    ITABS = CI_St(istate)%L2Act(LEVT)
     IST = ISU
     IT = ITABS-NAES(IST)
     ITTOT = NI+IT
     ITUTOT = iTri(IUTOT,ITTOT)
     FTU = FIFA(IOFF(ISU)+ITUTOT)
     if (abs(FTU) < 1.0e-16_wp) cycle
-    call SG_Epq_Psi(SGS,CIS,EXS,LEVT,LEVU,FTU,STSYM,KET,SGM)
+    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_St(iState)%STSym,KET,SGM)
   end do
 end do
 ! Add contribution from inactive part:
@@ -157,22 +158,22 @@ end if
 ! using them as <BRA|Eut|KET>
 ! Note that I already have BRA in memory
 SGM(:) = Zero
-do LEVU=2,NLEV
-  IUABS = L2ACT(LEVU)
-  ISU = SGS%ISM(LEVU)
+do LEVU=2,CI_St(iState)%nLev
+  IUABS = CI_St(istate)%L2Act(LEVU)
+  ISU = CI_St(istate)%ISm(LEVU)
   IU = IUABS-NAES(ISU)
   NI = NISH(ISU)
   IUTOT = NI+IU
   do LEVT=1,LEVU-1
-    if (SGS%ISM(LEVT) /= ISU) cycle
-    ITABS = L2ACT(LEVT)
+    if (CI_St(istate)%ISm(LEVT) /= ISU) cycle
+    ITABS = CI_St(istate)%L2Act(LEVT)
     IST = ISU
     IT = ITABS-NAES(IST)
     ITTOT = NI+IT
     ITUTOT = iTri(IUTOT,ITTOT)
     FTU = FIFA(IOFF(ISU)+ITUTOT)
     if (abs(FTU) < 1.0e-16_wp) cycle
-    call SG_Epq_Psi(SGS,CIS,EXS,LEVT,LEVU,FTU,STSYM,BRA,SGM)
+    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_St(iState)%STSym,BRA,SGM)
   end do
 end do
 

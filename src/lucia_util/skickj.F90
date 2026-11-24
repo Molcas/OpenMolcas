@@ -9,6 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) 1994,1997, Jeppe Olsen                                 *
+!               2026, Meng Wang                                        *
 !***********************************************************************
 
 !#define _DEBUGPRINT_
@@ -21,6 +22,11 @@ subroutine SKICKJ(SKII,CKJJ,NKA,NKB,XIJKL,NI,NJ,NK,NL,MAXK,KBIB,XKBIB,KBJB,XKBJB
 ! : Note : Route 1 has retired, March 97
 
 use lucia_data, only: MXPTSOB
+#ifdef _CUDA_BLAS_
+use, intrinsic :: iso_c_binding, only: c_int64_t
+use LUCIA_CUDA_INTERFACE, only: LUCIA_SKICKJ_CUDA_ROUTE3
+use Constants, only: One
+#endif
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
@@ -30,6 +36,9 @@ integer(kind=iwp), intent(in) :: NKA, NKB, NI, NJ, NK, NL, MAXK, KBIB(MAXK,*), K
 real(kind=wp), intent(in) :: CKJJ(*), XKBIB(MAXK,*), XKBJB(MAXK,*), FACS
 integer(kind=iwp) :: IB, ICOFF, IKINTOF, IMAX, INTOF, ISOFF, JB, JKINTOF, K, KB, KK, L, LL
 real(kind=wp) :: FACTOR, SGNK, SGNL, XIJILS(MXPTSOB)
+#ifdef _CUDA_BLAS_
+integer(kind=c_int64_t) :: CudaStatus, NIBCUDA, NJBCUDA
+#endif
 
 ! To get rid of annoying and incorrect compiler warnings
 JKINTOF = 0
@@ -44,6 +53,18 @@ end if
 
 if (IROUTE == 3) then
   ! S(Ka,i,Ib) = S(Ka,i,Ib) + sum(j) (ji!kl) C(Ka,j,Jb)
+# ifdef _CUDA_BLAS_
+  if ((NKA > 0) .and. (NKB > 0) .and. (NI > 0) .and. (NJ > 0) .and. (NK > 0) .and. (NL > 0) .and. (MAXK > 0) .and. (NKB <= MAXK) &
+      .and. ((IKORD == 0) .or. (IKORD == 1)) .and. (FACS == One)) then
+    NIBCUDA = maxval(KBIB(1:NKB,1:NK))
+    NJBCUDA = maxval(KBJB(1:NKB,1:NL))
+    if ((NIBCUDA > 0) .and. (NJBCUDA > 0)) then
+      CudaStatus = LUCIA_SKICKJ_CUDA_ROUTE3(SKII,CKJJ,XIJKL,NKA,NKB,NI,NJ,NK,NL,MAXK,KBIB,XKBIB,KBJB,XKBJB,IKORD,NIBCUDA,NJBCUDA, &
+                                            FACS)
+      if (CudaStatus == 1_c_int64_t) return
+    end if
+  end if
+# endif
   do KB=1,NKB
     ! Number of nonvanishing connections from KB
     LL = 0

@@ -19,7 +19,6 @@
 
 subroutine PRWF_CP2(ISYCI,NCO,CI,THR)
 
-use sguga, only: CIS
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -28,6 +27,6 @@ real(kind=wp), intent(in) :: CI(NCO), THR
 
 write(u6,'(A)') repeat('-',80)
 write(u6,'(a,es9.2)') ' CI COEFFICIENTS LARGER THAN ',THR
-call PRWF1_CP2(CIS%NOCSF,CIS%IOCSF,CIS%NOW,CIS%IOW,ISYCI,CI,nCO,THR,CIS%nMidV)
+call PRWF1_CP2(ISYCI,CI,nCO,THR)
 
 end subroutine PRWF_CP2

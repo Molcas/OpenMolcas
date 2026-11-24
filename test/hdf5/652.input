@@ -1,0 +1,846 @@
+*-------------------------------------------------------------------------------
+* System: CH2NH2+ (as in test/standard/075.input)
+* Basis: 6-31G (as in test/standard/075.input)
+* Features tested: slapaf.h5 NAC / APPROX_NADC / TWO_RUNFILES structure for a
+*                   same-spin conical intersection optimized via the
+*                   two-RunFile trick, with an approximate (branching-plane)
+*                   coupling vector rather than an analytic one.
+* Responsible person: Luca De Vico
+*-------------------------------------------------------------------------------
+* This test verifies properties of the slapaf.h5 file itself on the
+* branching-plane fallback path -- that APPROX_NADC is set whenever NAC holds
+* an approximate vector rather than a true coupling derivative -- which the
+* ordinary checkfile mechanism cannot observe, since Add_Info only ever sees
+* the in-memory value at the call site and never the written file. Numerical
+* values remain the responsibility of the checkfile below.
+*-------------------------------------------------------------------------------
+
+* Test HDF5 support
+> RM -FORCE TEST_HDF5
+> IF ( $MOLCAS_DRIVER = UNKNOWN_VARIABLE )
+>   EXPORT MOLCAS_DRIVER=molcas
+> ENDIF
+> SHELL $MOLCAS_DRIVER have_feature hdf5 || touch TEST_HDF5
+> IF ( -FILE TEST_HDF5 )
+>   EXIT 36
+> ENDIF
+
+* Test h5py support (the structure check below needs it)
+> RM -FORCE TEST_H5PY
+> SHELL python3 -c "import h5py" || touch TEST_H5PY
+> IF ( -FILE TEST_H5PY )
+>   EXIT 36
+> ENDIF
+
+>FILE check_ci_approx.py
+#
+# Structure check for slapaf.h5: conical-intersection datasets on the
+# branching-plane fallback path (approximate coupling, two-RunFile job).
+#
+# The point of this test is C1: APPROX_NADC must be set at every iteration.
+# When the true coupling derivative cannot be computed, NAC instead holds a
+# normalized, dimensionless branching-plane vector -- not a physical coupling
+# derivative in Eh/a0. A downstream tool that reads NAC without checking
+# APPROX_NADC would silently misinterpret that vector's units and magnitude.
+# This is the only automated coverage for that fallback path.
+#
+# Exits 0 on success, 1 on any failure. A nonzero exit trips MOLCAS_TRAP and is
+# reported by the verify script as a test failure.
+#
+import sys
+import glob
+
+import h5py
+import numpy as np
+
+failures = []
+notes = []
+
+
+def fail(msg):
+    failures.append(msg)
+
+
+def as_int(value):
+    """mh5 attributes may arrive as a scalar or as a length-1 array."""
+    arr = np.atleast_1d(np.asarray(value))
+    if arr.size != 1:
+        raise ValueError('expected a scalar attribute, got size %d' % arr.size)
+    return int(arr[0])
+
+
+def locate():
+    if len(sys.argv) > 1 and glob.glob(sys.argv[1]):
+        return sys.argv[1]
+    candidates = sorted(glob.glob('*.slapaf.h5'))
+    if not candidates:
+        sys.stderr.write('FATAL: no slapaf.h5 found (argv=%s)\n' % sys.argv[1:])
+        sys.exit(1)
+    if len(candidates) > 1:
+        notes.append('multiple slapaf.h5 present, using %s' % candidates[0])
+    return candidates[0]
+
+
+path = locate()
+
+with h5py.File(path, 'r') as f:
+
+    if 'ITERATIONS' not in f.attrs:
+        sys.stderr.write('FATAL: ITERATIONS attribute is missing\n')
+        sys.exit(1)
+    niter = as_int(f.attrs['ITERATIONS'])
+
+    # --- C1: APPROX_NADC exists, every entry == 1 ---------------------------
+    if 'APPROX_NADC' not in f:
+        fail('C1: APPROX_NADC dataset is missing')
+        sys.stderr.write('\n'.join(failures) + '\n')
+        sys.exit(1)
+    approx = f['APPROX_NADC'][...]
+    if approx.shape != (niter,):
+        fail('C1: APPROX_NADC shape is %s, expected %s' % (approx.shape, (niter,)))
+    elif np.any(approx != 1):
+        fail('C1: APPROX_NADC has %d entries != 1, expected every iteration '
+             'to fall back to the branching-plane approximation: %s'
+             % (int(np.sum(approx != 1)), np.array2string(approx)))
+
+    # --- C2: NAC exists and is fully populated ------------------------------
+    if 'NAC' not in f:
+        fail('C2: NAC dataset is missing')
+        sys.stderr.write('\n'.join(failures) + '\n')
+        sys.exit(1)
+    nac = f['NAC'][...]
+    if nac.shape[0] != niter:
+        fail('C2: NAC leading dimension %d != ITERATIONS %d' % (nac.shape[0], niter))
+    if not np.all(np.isfinite(nac)):
+        bad = np.argwhere(~np.isfinite(nac))
+        fail('C2: NAC has %d non-finite entries, first at %s' % (len(bad), tuple(bad[0])))
+    zero_rows = np.argwhere(np.all(nac == 0.0, axis=tuple(range(1, nac.ndim))))
+    if len(zero_rows):
+        fail('C2: NAC has %d all-zero row(s) (fill-value holes?), first at '
+             'iteration %d' % (len(zero_rows), zero_rows[0][0]))
+
+    # --- C2b: APPROX_NADC[k] == 1 implies a unit-norm NAC[k] -----------------
+    # The branching-plane fallback (Maeda/Ohno/Morokuma) is normalized and
+    # dimensionless, unlike a true coupling derivative in Eh/a0. Measured at
+    # exactly 1.000000 for every iteration of standard/075 (this test), versus
+    # 0.0023-0.0088 for additional/875's analytic coupling -- a tight
+    # tolerance here would misfire on the analytic path, so this is checked
+    # only where APPROX_NADC actually marks the fallback.
+    if approx.shape == (niter,) and nac.shape[0] == niter:
+        for k in range(niter):
+            if approx[k] != 1:
+                continue
+            norm = np.sqrt(np.sum(nac[k]**2))
+            if abs(norm-1.0) > 1.0e-5:
+                fail('C2b: iteration %d -- APPROX_NADC = 1 but Frobenius norm '
+                     'of NAC = %.6f, expected 1' % (k, norm))
+
+    # --- C3: TWO_RUNFILES == 1 -----------------------------------------------
+    if 'TWO_RUNFILES' not in f.attrs:
+        fail('C3: TWO_RUNFILES attribute is missing')
+    else:
+        got = as_int(f.attrs['TWO_RUNFILES'])
+        if got != 1:
+            fail('C3: TWO_RUNFILES = %d, expected 1' % got)
+
+    # --- C4: ROOT_INDICES shape and range only -------------------------------
+    # Deliberately NOT checking the actual values. For this two-RunFile job
+    # the pair is (root on the currently active RunFile, root on RUNFILE2),
+    # not a sorted (higher, lower) pair -- it only happens to look sorted
+    # here because of how this particular input orders its two RlxRoot
+    # values. Asserting the exact numbers would encode that accident rather
+    # than a real property of the code.
+    if 'ROOT_INDICES' not in f:
+        fail('C4: ROOT_INDICES dataset is missing')
+    else:
+        root_idx = f['ROOT_INDICES'][...]
+        if root_idx.shape != (niter, 2):
+            fail('C4: ROOT_INDICES shape is %s, expected %s' % (root_idx.shape, (niter, 2)))
+        elif np.any(root_idx < 1):
+            fail('C4: ROOT_INDICES has entries < 1: %s' % np.array2string(root_idx))
+
+if failures:
+    sys.stderr.write('\nslapaf.h5 structure check FAILED (%s)\n' % path)
+    for item in failures:
+        sys.stderr.write('  %s\n' % item)
+    sys.exit(1)
+
+for item in notes:
+    sys.stdout.write('  note: %s\n' % item)
+sys.stdout.write('slapaf.h5 branching-plane structure check passed: '
+                 'ITERATIONS=%d APPROX_NADC=%s NAC=%s ROOT_INDICES=%s\n'
+                 % (niter, approx.shape, nac.shape, root_idx.shape))
+sys.exit(0)
+>EOF
+
+>>> EXPORT MOLCAS_REDUCE_PRT = NO
+
+&GATEWAY
+  Coord = 6
+    Angstrom
+    C  0.00000  0.00000  0.00000
+    N  1.29450  0.00000  0.00000
+    H -0.57034  0.00000 -0.93388
+    H  1.84217 -0.86059 -0.01502
+    H -0.57032 -0.00000  0.93390
+    H  1.84217  0.86059  0.01502
+  Basis = 6-31G
+  Group = NoSymm
+  Constraints
+    a = EDiff
+  Values
+    a = 0.0
+  End of Constraints
+  NoCD
+
+>>> DoWhile
+
+&SEWARD
+
+&RASSCF
+  Spin = 1
+  Charge = 1
+  Ras2 = 2
+  NActElectrons = 2 0 0
+  CIRoot = 2 2 1
+  RlxRoot = 1
+
+&ALASKA
+
+>>> COPY $Project.RunFile RUNFILE2
+
+&RASSCF
+  Spin = 1
+  Charge = 1
+  Ras2 = 2
+  NActElectrons = 2 0 0
+  CIRoot = 2 2 1
+  RlxRoot = 2
+
+&ALASKA
+
+&SLAPAF
+  Thrshld = 0.0 1.0D-3
+
+>>> EndDo
+
+* --- structure check of the resulting checkpoint file -------------------------
+> SHELL python3 check_ci_approx.py $Project.slapaf.h5
+>>FILE checkfile
+* This file is autogenerated:
+* Molcas version 26.10-902-g4cabc8f4b
+* Linux lucia 7.0.0-43-generic #43~24.04.1-Ubuntu SMP PREEMPT_DYNAMIC Sat Oct 31 06:52:47 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+* Sun Nov 22 09:54:31 2026
+*
+#>>   1
+#> POTNUC="38.276409122032"/12
+#>>   2
+#> POTNUC="38.276409122032"/6
+#> SEWARD_MLTPL1X="-1.301824987797"/5
+#> SEWARD_KINETIC="16.207567973450"/5
+#> SEWARD_ATTRACT="-38.501949133639"/5
+#>>   3
+#> RASSCF_ITER="10"/8
+#> E_RASSCF[0]="-94.215534389047"/8
+#> E_RASSCF[1]="-94.205871341223"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.630307774807"/5
+#> MLTPL__1[1]="-0.000001256657"/5
+#> MLTPL__1[2]="0.000001093831"/5
+#> MLTPL__2[0]="3.758972912015"/5
+#> MLTPL__2[1]="0.000005573035"/5
+#> MLTPL__2[2]="0.000021841315"/5
+#> MLTPL__2[3]="0.224687962866"/5
+#> MLTPL__2[4]="-0.212206500538"/5
+#> MLTPL__2[5]="-3.983660874881"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.022570992079"/5
+#> MLTPL__1[1]="0.000001273772"/5
+#> MLTPL__1[2]="0.000007450454"/5
+#> MLTPL__2[0]="3.801384739659"/5
+#> MLTPL__2[1]="-0.000005598705"/5
+#> MLTPL__2[2]="-0.000000551648"/5
+#> MLTPL__2[3]="-1.638107194257"/5
+#> MLTPL__2[4]="0.363656101040"/5
+#> MLTPL__2[5]="-2.163277545403"/5
+#>>   4
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.771781389776"/5
+#> MLTPL__1[1]="-0.000001109593"/5
+#> MLTPL__1[2]="0.000004494176"/5
+#> MLTPL__2[0]="3.832283373079"/5
+#> MLTPL__2[1]="0.000005396785"/5
+#> MLTPL__2[2]="0.000014716788"/5
+#> MLTPL__2[3]="0.008935554998"/5
+#> MLTPL__2[4]="-0.200503237418"/5
+#> MLTPL__2[5]="-3.841218928078"/5
+#>>   5
+#> GRAD[0]="0.049232154600"/6
+#> GRAD[1]="-0.000000438247"/6
+#> GRAD[2]="-0.000006581185"/6
+#> GRAD[3]="-0.060065799590"/6
+#> GRAD[4]="0.000000527490"/6
+#> GRAD[5]="0.000001715687"/6
+#> GRAD[6]="0.000546054969"/6
+#> GRAD[7]="0.023730958868"/6
+#> GRAD[8]="-0.006633345687"/6
+#> GRAD[9]="0.004870697410"/6
+#> GRAD[10]="-0.011477880473"/6
+#> GRAD[11]="0.025552090491"/6
+#> GRAD[12]="0.000546069974"/6
+#> GRAD[13]="-0.023730985378"/6
+#> GRAD[14]="0.006638025442"/6
+#> GRAD[15]="0.004870822637"/6
+#> GRAD[16]="0.011477817740"/6
+#> GRAD[17]="-0.025551904747"/6
+#>>   6
+#>>   7
+#> RASSCF_ITER="4"/8
+#> E_RASSCF[0]="-94.215534411402"/8
+#> E_RASSCF[1]="-94.205871318871"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.630302383352"/5
+#> MLTPL__1[1]="-0.000001256692"/5
+#> MLTPL__1[2]="0.000001093922"/5
+#> MLTPL__2[0]="3.758974886957"/5
+#> MLTPL__2[1]="0.000005572529"/5
+#> MLTPL__2[2]="0.000021841017"/5
+#> MLTPL__2[3]="0.224688742932"/5
+#> MLTPL__2[4]="-0.212203896675"/5
+#> MLTPL__2[5]="-3.983663629890"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.022572780426"/5
+#> MLTPL__1[1]="0.000001273802"/5
+#> MLTPL__1[2]="0.000007450336"/5
+#> MLTPL__2[0]="3.801387369795"/5
+#> MLTPL__2[1]="-0.000005598102"/5
+#> MLTPL__2[2]="-0.000000550657"/5
+#> MLTPL__2[3]="-1.638116150319"/5
+#> MLTPL__2[4]="0.363653075016"/5
+#> MLTPL__2[5]="-2.163271219476"/5
+#>>   8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="1.881098117893"/5
+#> MLTPL__1[1]="0.000001126714"/5
+#> MLTPL__1[2]="0.000004050124"/5
+#> MLTPL__2[0]="3.728076764588"/5
+#> MLTPL__2[1]="-0.000005422247"/5
+#> MLTPL__2[2]="0.000006573157"/5
+#> MLTPL__2[3]="-1.422362188505"/5
+#> MLTPL__2[4]="0.351949559628"/5
+#> MLTPL__2[5]="-2.305714576083"/5
+#>>   9
+#> GRAD[0]="0.114090418058"/6
+#> GRAD[1]="0.000000437925"/6
+#> GRAD[2]="-0.000005620986"/6
+#> GRAD[3]="-0.103178085359"/6
+#> GRAD[4]="-0.000000523615"/6
+#> GRAD[5]="0.000001447112"/6
+#> GRAD[6]="-0.008036834926"/6
+#> GRAD[7]="-0.023951424775"/6
+#> GRAD[8]="-0.007849253549"/6
+#> GRAD[9]="0.002580934653"/6
+#> GRAD[10]="-0.006207299996"/6
+#> GRAD[11]="-0.026099837430"/6
+#> GRAD[12]="-0.008037249776"/6
+#> GRAD[13]="0.023951449652"/6
+#> GRAD[14]="0.007853510225"/6
+#> GRAD[15]="0.002580817350"/6
+#> GRAD[16]="0.006207360810"/6
+#> GRAD[17]="0.026099754628"/6
+#>>  10
+#>>  11
+#>>  13
+#> POTNUC="38.072290219093"/6
+#> SEWARD_MLTPL1X="-1.318863241537"/5
+#> SEWARD_KINETIC="16.207567973450"/5
+#> SEWARD_ATTRACT="-38.466125411926"/5
+#>>  14
+#> RASSCF_ITER="7"/8
+#> E_RASSCF[0]="-94.216077538868"/8
+#> E_RASSCF[1]="-94.209798045880"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.441915965279"/5
+#> MLTPL__1[1]="-0.000000549538"/5
+#> MLTPL__1[2]="0.000005220664"/5
+#> MLTPL__2[0]="3.850611838655"/5
+#> MLTPL__2[1]="-0.000000177839"/5
+#> MLTPL__2[2]="0.000010999719"/5
+#> MLTPL__2[3]="0.333741769341"/5
+#> MLTPL__2[4]="0.081146851949"/5
+#> MLTPL__2[5]="-4.184353607996"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.178793242323"/5
+#> MLTPL__1[1]="0.000000678726"/5
+#> MLTPL__1[2]="0.000006537109"/5
+#> MLTPL__2[0]="3.888344827776"/5
+#> MLTPL__2[1]="-0.000002206382"/5
+#> MLTPL__2[2]="-0.000006661141"/5
+#> MLTPL__2[3]="-1.857980814424"/5
+#> MLTPL__2[4]="-0.056850630887"/5
+#> MLTPL__2[5]="-2.030364013352"/5
+#>>  15
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.621292040541"/5
+#> MLTPL__1[1]="-0.000000247934"/5
+#> MLTPL__1[2]="0.000007784958"/5
+#> MLTPL__2[0]="3.939927938411"/5
+#> MLTPL__2[1]="-0.000000616800"/5
+#> MLTPL__2[2]="0.000005122779"/5
+#> MLTPL__2[3]="0.073380204789"/5
+#> MLTPL__2[4]="0.075470788666"/5
+#> MLTPL__2[5]="-4.013308143199"/5
+#>>  16
+#> GRAD[0]="0.019930645680"/6
+#> GRAD[1]="-0.000000207714"/6
+#> GRAD[2]="-0.000004765722"/6
+#> GRAD[3]="-0.032567526114"/6
+#> GRAD[4]="0.000000049639"/6
+#> GRAD[5]="0.000001229173"/6
+#> GRAD[6]="0.002048428532"/6
+#> GRAD[7]="-0.004174335873"/6
+#> GRAD[8]="-0.004093913705"/6
+#> GRAD[9]="0.004269995403"/6
+#> GRAD[10]="-0.008256297301"/6
+#> GRAD[11]="-0.004629350978"/6
+#> GRAD[12]="0.002048453548"/6
+#> GRAD[13]="0.004174512515"/6
+#> GRAD[14]="0.004097270607"/6
+#> GRAD[15]="0.004270002951"/6
+#> GRAD[16]="0.008256278734"/6
+#> GRAD[17]="0.004629530624"/6
+#>>  17
+#>>  18
+#> RASSCF_ITER="4"/8
+#> E_RASSCF[0]="-94.216077591807"/8
+#> E_RASSCF[1]="-94.209797993080"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.441905962714"/5
+#> MLTPL__1[1]="-0.000000549410"/5
+#> MLTPL__1[2]="0.000005219991"/5
+#> MLTPL__2[0]="3.850620897533"/5
+#> MLTPL__2[1]="-0.000000178675"/5
+#> MLTPL__2[2]="0.000011002348"/5
+#> MLTPL__2[3]="0.333742755084"/5
+#> MLTPL__2[4]="0.081104093329"/5
+#> MLTPL__2[5]="-4.184363652617"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.178816664195"/5
+#> MLTPL__1[1]="0.000000678675"/5
+#> MLTPL__1[2]="0.000006536010"/5
+#> MLTPL__2[0]="3.888319256560"/5
+#> MLTPL__2[1]="-0.000002207296"/5
+#> MLTPL__2[2]="-0.000006654038"/5
+#> MLTPL__2[3]="-1.857970387972"/5
+#> MLTPL__2[4]="-0.056828945797"/5
+#> MLTPL__2[5]="-2.030348868588"/5
+#>>  19
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="1.999422099728"/5
+#> MLTPL__1[1]="0.000000377263"/5
+#> MLTPL__1[2]="0.000003972033"/5
+#> MLTPL__2[0]="3.799022568709"/5
+#> MLTPL__2[1]="-0.000001768666"/5
+#> MLTPL__2[2]="-0.000000779324"/5
+#> MLTPL__2[3]="-1.597620974052"/5
+#> MLTPL__2[4]="-0.051157270192"/5
+#> MLTPL__2[5]="-2.201401594657"/5
+#>>  20
+#> GRAD[0]="0.097264450507"/6
+#> GRAD[1]="-0.000000047570"/6
+#> GRAD[2]="-0.000004121811"/6
+#> GRAD[3]="-0.082764055110"/6
+#> GRAD[4]="0.000000049098"/6
+#> GRAD[5]="0.000001018107"/6
+#> GRAD[6]="-0.008681858839"/6
+#> GRAD[7]="0.004284692725"/6
+#> GRAD[8]="-0.005492204693"/6
+#> GRAD[9]="0.001431829446"/6
+#> GRAD[10]="-0.003212601633"/6
+#> GRAD[11]="0.004576873157"/6
+#> GRAD[12]="-0.008682196884"/6
+#> GRAD[13]="-0.004284683335"/6
+#> GRAD[14]="0.005495286818"/6
+#> GRAD[15]="0.001431830882"/6
+#> GRAD[16]="0.003212590715"/6
+#> GRAD[17]="-0.004576851579"/6
+#>>  21
+#>>  22
+#>>  24
+#> POTNUC="37.744314593090"/6
+#> SEWARD_MLTPL1X="-1.347037469613"/5
+#> SEWARD_KINETIC="16.207567973450"/5
+#> SEWARD_ATTRACT="-38.408430075660"/5
+#>>  25
+#> RASSCF_ITER="8"/8
+#> E_RASSCF[0]="-94.216566997937"/8
+#> E_RASSCF[1]="-94.213449400316"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.347579324889"/5
+#> MLTPL__1[1]="0.000027889817"/5
+#> MLTPL__1[2]="-0.000069445273"/5
+#> MLTPL__2[0]="3.976071948071"/5
+#> MLTPL__2[1]="-0.000021164013"/5
+#> MLTPL__2[2]="-0.000261680488"/5
+#> MLTPL__2[3]="0.240583697365"/5
+#> MLTPL__2[4]="0.055195812502"/5
+#> MLTPL__2[5]="-4.216655645436"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.217845687754"/5
+#> MLTPL__1[1]="-0.000030593235"/5
+#> MLTPL__1[2]="-0.000016672125"/5
+#> MLTPL__2[0]="3.977606668801"/5
+#> MLTPL__2[1]="0.000100716225"/5
+#> MLTPL__2[2]="-0.000145737786"/5
+#> MLTPL__2[3]="-1.911375413471"/5
+#> MLTPL__2[4]="-0.021222154062"/5
+#> MLTPL__2[5]="-2.066231255330"/5
+#>>  26
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.549851898237"/5
+#> MLTPL__1[1]="0.000015188208"/5
+#> MLTPL__1[2]="-0.000065496851"/5
+#> MLTPL__2[0]="4.062956302857"/5
+#> MLTPL__2[1]="-0.000003331777"/5
+#> MLTPL__2[2]="-0.000265665632"/5
+#> MLTPL__2[3]="-0.018592800266"/5
+#> MLTPL__2[4]="0.051052667174"/5
+#> MLTPL__2[5]="-4.044363502592"/5
+#>>  27
+#> GRAD[0]="-0.015135687621"/6
+#> GRAD[1]="0.000011038956"/6
+#> GRAD[2]="-0.000002326304"/6
+#> GRAD[3]="0.003452909658"/6
+#> GRAD[4]="-0.000005057193"/6
+#> GRAD[5]="0.000001406616"/6
+#> GRAD[6]="0.003282793338"/6
+#> GRAD[7]="-0.001827331313"/6
+#> GRAD[8]="-0.000771793323"/6
+#> GRAD[9]="0.002559114787"/6
+#> GRAD[10]="-0.003355315206"/6
+#> GRAD[11]="-0.002017202434"/6
+#> GRAD[12]="0.003282216489"/6
+#> GRAD[13]="0.001820253163"/6
+#> GRAD[14]="0.000773540153"/6
+#> GRAD[15]="0.002558653348"/6
+#> GRAD[16]="0.003356411593"/6
+#> GRAD[17]="0.002016375293"/6
+#>>  28
+#>>  29
+#> RASSCF_ITER="4"/8
+#> E_RASSCF[0]="-94.216567070024"/8
+#> E_RASSCF[1]="-94.213449328235"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.347578005991"/5
+#> MLTPL__1[1]="0.000027887275"/5
+#> MLTPL__1[2]="-0.000069445990"/5
+#> MLTPL__2[0]="3.976079449131"/5
+#> MLTPL__2[1]="-0.000021145316"/5
+#> MLTPL__2[2]="-0.000261685382"/5
+#> MLTPL__2[3]="0.240575275499"/5
+#> MLTPL__2[4]="0.055196779396"/5
+#> MLTPL__2[5]="-4.216654724630"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.217844614740"/5
+#> MLTPL__1[1]="-0.000030591795"/5
+#> MLTPL__1[2]="-0.000016672148"/5
+#> MLTPL__2[0]="3.977611558714"/5
+#> MLTPL__2[1]="0.000100719942"/5
+#> MLTPL__2[2]="-0.000145743522"/5
+#> MLTPL__2[3]="-1.911380019264"/5
+#> MLTPL__2[4]="-0.021222280609"/5
+#> MLTPL__2[5]="-2.066231539450"/5
+#>>  30
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.015571266306"/5
+#> MLTPL__1[1]="-0.000017892761"/5
+#> MLTPL__1[2]="-0.000020620981"/5
+#> MLTPL__2[0]="3.890728109666"/5
+#> MLTPL__2[1]="0.000082893608"/5
+#> MLTPL__2[2]="-0.000141757590"/5
+#> MLTPL__2[3]="-1.652205410673"/5
+#> MLTPL__2[4]="-0.017079020779"/5
+#> MLTPL__2[5]="-2.238522698993"/5
+#>>  31
+#> GRAD[0]="0.064488080979"/6
+#> GRAD[1]="0.000001095719"/6
+#> GRAD[2]="-0.000003855441"/6
+#> GRAD[3]="-0.046579226027"/6
+#> GRAD[4]="-0.000000260867"/6
+#> GRAD[5]="0.000006426729"/6
+#> GRAD[6]="-0.007984976731"/6
+#> GRAD[7]="0.001853241005"/6
+#> GRAD[8]="-0.002088034203"/6
+#> GRAD[9]="-0.000969691413"/6
+#> GRAD[10]="0.001596665321"/6
+#> GRAD[11]="0.002008138231"/6
+#> GRAD[12]="-0.007984602942"/6
+#> GRAD[13]="-0.001854526212"/6
+#> GRAD[14]="0.002089636670"/6
+#> GRAD[15]="-0.000969583866"/6
+#> GRAD[16]="-0.001596214966"/6
+#> GRAD[17]="-0.002012311986"/6
+#>>  32
+#>>  33
+#>>  35
+#> POTNUC="37.602329376422"/6
+#> SEWARD_MLTPL1X="-1.359848211643"/5
+#> SEWARD_KINETIC="16.207567973450"/5
+#> SEWARD_ATTRACT="-38.383708369085"/5
+#>>  36
+#> RASSCF_ITER="7"/8
+#> E_RASSCF[0]="-94.216157320893"/8
+#> E_RASSCF[1]="-94.214601225396"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.305533880744"/5
+#> MLTPL__1[1]="-0.000103567062"/5
+#> MLTPL__1[2]="0.000031641458"/5
+#> MLTPL__2[0]="3.997531367732"/5
+#> MLTPL__2[1]="0.000088111690"/5
+#> MLTPL__2[2]="0.000042575390"/5
+#> MLTPL__2[3]="0.216354075304"/5
+#> MLTPL__2[4]="0.034284017569"/5
+#> MLTPL__2[5]="-4.213885443035"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.234621035824"/5
+#> MLTPL__1[1]="0.000117606173"/5
+#> MLTPL__1[2]="0.000008401463"/5
+#> MLTPL__2[0]="3.977281250845"/5
+#> MLTPL__2[1]="-0.000381723641"/5
+#> MLTPL__2[2]="0.000012891906"/5
+#> MLTPL__2[3]="-1.915294254194"/5
+#> MLTPL__2[4]="0.002491550149"/5
+#> MLTPL__2[5]="-2.061986996650"/5
+#>>  37
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.519324938890"/5
+#> MLTPL__1[1]="-0.000055247197"/5
+#> MLTPL__1[2]="0.000030334226"/5
+#> MLTPL__2[0]="4.080951265479"/5
+#> MLTPL__2[1]="0.000020331965"/5
+#> MLTPL__2[2]="0.000042651047"/5
+#> MLTPL__2[3]="-0.041598735009"/5
+#> MLTPL__2[4]="0.030851756275"/5
+#> MLTPL__2[5]="-4.039352530470"/5
+#>>  38
+#> GRAD[0]="-0.029825014913"/6
+#> GRAD[1]="-0.000041581042"/6
+#> GRAD[2]="0.000000028511"/6
+#> GRAD[3]="0.017345403420"/6
+#> GRAD[4]="0.000018339328"/6
+#> GRAD[5]="0.000000069886"/6
+#> GRAD[6]="0.004472038098"/6
+#> GRAD[7]="0.000124281832"/6
+#> GRAD[8]="0.000389143785"/6
+#> GRAD[9]="0.001766123388"/6
+#> GRAD[10]="-0.001909849516"/6
+#> GRAD[11]="0.000109137731"/6
+#> GRAD[12]="0.004472893185"/6
+#> GRAD[13]="-0.000097900879"/6
+#> GRAD[14]="-0.000389456065"/6
+#> GRAD[15]="0.001768556822"/6
+#> GRAD[16]="0.001906710276"/6
+#> GRAD[17]="-0.000108923848"/6
+#>>  39
+#>>  40
+#> RASSCF_ITER="4"/8
+#> E_RASSCF[0]="-94.216157202840"/8
+#> E_RASSCF[1]="-94.214601343458"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.305531365823"/5
+#> MLTPL__1[1]="-0.000103544582"/5
+#> MLTPL__1[2]="0.000031642127"/5
+#> MLTPL__2[0]="3.997534795020"/5
+#> MLTPL__2[1]="0.000087938339"/5
+#> MLTPL__2[2]="0.000042594919"/5
+#> MLTPL__2[3]="0.216351375938"/5
+#> MLTPL__2[4]="0.034286647823"/5
+#> MLTPL__2[5]="-4.213886170957"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.234617593595"/5
+#> MLTPL__1[1]="0.000117589285"/5
+#> MLTPL__1[2]="0.000008404768"/5
+#> MLTPL__2[0]="3.977282520608"/5
+#> MLTPL__2[1]="-0.000381763428"/5
+#> MLTPL__2[2]="0.000012910073"/5
+#> MLTPL__2[3]="-1.915295183095"/5
+#> MLTPL__2[4]="0.002489472929"/5
+#> MLTPL__2[5]="-2.061987337513"/5
+#>>  41
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.020826717546"/5
+#> MLTPL__1[1]="0.000069294328"/5
+#> MLTPL__1[2]="0.000009710681"/5
+#> MLTPL__2[0]="3.893862757580"/5
+#> MLTPL__2[1]="-0.000314038209"/5
+#> MLTPL__2[2]="0.000012836484"/5
+#> MLTPL__2[3]="-1.657341924525"/5
+#> MLTPL__2[4]="0.005921866410"/5
+#> MLTPL__2[5]="-2.236520833056"/5
+#>>  42
+#> GRAD[0]="0.050769793156"/6
+#> GRAD[1]="-0.000003838687"/6
+#> GRAD[2]="0.000000600258"/6
+#> GRAD[3]="-0.032321602095"/6
+#> GRAD[4]="0.000000406804"/6
+#> GRAD[5]="-0.000001288056"/6
+#> GRAD[6]="-0.007084185902"/6
+#> GRAD[7]="-0.000104920967"/6
+#> GRAD[8]="-0.000871272328"/6
+#> GRAD[9]="-0.002139852710"/6
+#> GRAD[10]="0.002988502572"/6
+#> GRAD[11]="-0.000099760482"/6
+#> GRAD[12]="-0.007083650135"/6
+#> GRAD[13]="0.000109504527"/6
+#> GRAD[14]="0.000870782285"/6
+#> GRAD[15]="-0.002140502314"/6
+#> GRAD[16]="-0.002989654249"/6
+#> GRAD[17]="0.000100938324"/6
+#>>  43
+#>>  44
+#>>  46
+#> POTNUC="37.531866061155"/6
+#> SEWARD_MLTPL1X="-1.365901237453"/5
+#> SEWARD_KINETIC="16.207567973450"/5
+#> SEWARD_ATTRACT="-38.372204664375"/5
+#>>  47
+#> RASSCF_ITER="7"/8
+#> E_RASSCF[0]="-94.215840547651"/8
+#> E_RASSCF[1]="-94.215060676554"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.291290437235"/5
+#> MLTPL__1[1]="0.000410445818"/5
+#> MLTPL__1[2]="-0.000007557751"/5
+#> MLTPL__2[0]="3.999628160529"/5
+#> MLTPL__2[1]="-0.000349129067"/5
+#> MLTPL__2[2]="-0.000148163032"/5
+#> MLTPL__2[3]="0.204724499768"/5
+#> MLTPL__2[4]="-0.006285356508"/5
+#> MLTPL__2[5]="-4.204352660297"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.237745177380"/5
+#> MLTPL__1[1]="-0.000468752606"/5
+#> MLTPL__1[2]="-0.000012584692"/5
+#> MLTPL__2[0]="3.967099169723"/5
+#> MLTPL__2[1]="0.001535297172"/5
+#> MLTPL__2[2]="-0.000043818223"/5
+#> MLTPL__2[3]="-1.907602921900"/5
+#> MLTPL__2[4]="0.044479206129"/5
+#> MLTPL__2[5]="-2.059496247823"/5
+#>>  48
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.509700902392"/5
+#> MLTPL__1[1]="0.000217568799"/5
+#> MLTPL__1[2]="-0.000005356436"/5
+#> MLTPL__2[0]="4.080220363675"/5
+#> MLTPL__2[1]="-0.000077588223"/5
+#> MLTPL__2[2]="-0.000153589582"/5
+#> MLTPL__2[3]="-0.051371019765"/5
+#> MLTPL__2[4]="-0.008760685570"/5
+#> MLTPL__2[5]="-4.028849343910"/5
+#>>  49
+#> GRAD[0]="-0.036236618993"/6
+#> GRAD[1]="0.000165326558"/6
+#> GRAD[2]="0.000004081236"/6
+#> GRAD[3]="0.022681630877"/6
+#> GRAD[4]="-0.000072612533"/6
+#> GRAD[5]="-0.000000883349"/6
+#> GRAD[6]="0.005124968048"/6
+#> GRAD[7]="0.003813781727"/6
+#> GRAD[8]="0.000700696310"/6
+#> GRAD[9]="0.001656627293"/6
+#> GRAD[10]="-0.001816626056"/6
+#> GRAD[11]="0.004202967221"/6
+#> GRAD[12]="0.005126539172"/6
+#> GRAD[13]="-0.003918393327"/6
+#> GRAD[14]="-0.000704568749"/6
+#> GRAD[15]="0.001646853602"/6
+#> GRAD[16]="0.001828523632"/6
+#> GRAD[17]="-0.004202292670"/6
+#>>  50
+#>>  51
+#> RASSCF_ITER="4"/8
+#> E_RASSCF[0]="-94.215840430850"/8
+#> E_RASSCF[1]="-94.215060793362"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.291292957229"/5
+#> MLTPL__1[1]="0.000410231107"/5
+#> MLTPL__1[2]="-0.000007558382"/5
+#> MLTPL__2[0]="3.999631046659"/5
+#> MLTPL__2[1]="-0.000347849509"/5
+#> MLTPL__2[2]="-0.000148145990"/5
+#> MLTPL__2[3]="0.204723020098"/5
+#> MLTPL__2[4]="-0.006293453766"/5
+#> MLTPL__2[5]="-4.204354066757"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.237739946683"/5
+#> MLTPL__1[1]="-0.000468612630"/5
+#> MLTPL__1[2]="-0.000012594189"/5
+#> MLTPL__2[0]="3.967100586230"/5
+#> MLTPL__2[1]="0.001535537367"/5
+#> MLTPL__2[2]="-0.000043849777"/5
+#> MLTPL__2[3]="-1.907600714254"/5
+#> MLTPL__2[4]="0.044487814237"/5
+#> MLTPL__2[5]="-2.059499871977"/5
+#>>  52
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.019331985392"/5
+#> MLTPL__1[1]="-0.000275940843"/5
+#> MLTPL__1[2]="-0.000014790830"/5
+#> MLTPL__2[0]="3.886508493034"/5
+#> MLTPL__2[1]="0.001264479036"/5
+#> MLTPL__2[2]="-0.000038413214"/5
+#> MLTPL__2[3]="-1.651505149024"/5
+#> MLTPL__2[4]="0.046962803133"/5
+#> MLTPL__2[5]="-2.235003344009"/5
+#>>  53
+#> GRAD[0]="0.044446069630"/6
+#> GRAD[1]="0.000015356598"/6
+#> GRAD[2]="-0.000003070736"/6
+#> GRAD[3]="-0.026561060092"/6
+#> GRAD[4]="-0.000001125019"/6
+#> GRAD[5]="0.000002255457"/6
+#> GRAD[6]="-0.006520337716"/6
+#> GRAD[7]="-0.003880433999"/6
+#> GRAD[8]="-0.000565455465"/6
+#> GRAD[9]="-0.002422658380"/6
+#> GRAD[10]="0.003075555718"/6
+#> GRAD[11]="-0.004198168706"/6
+#> GRAD[12]="-0.006522183876"/6
+#> GRAD[13]="0.003862505989"/6
+#> GRAD[14]="0.000568349559"/6
+#> GRAD[15]="-0.002419829567"/6
+#> GRAD[16]="-0.003071859287"/6
+#> GRAD[17]="0.004196089891"/6
+#>>  54
+#>>  55
+#> GEO_ITER="5"/8
+#> POTNUC="37.497245982754"/6
+#> SEWARD_MLTPL1X="-1.368781951774"/5
+#> SEWARD_KINETIC="16.207567973450"/5
+#> SEWARD_ATTRACT="-38.366870203383"/5
+#> RASSCF_ITER="6"/8
+#> E_RASSCF[0]="-94.215658801895"/8
+#> E_RASSCF[1]="-94.215268366366"/8
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="0.297771855297"/5
+#> MLTPL__1[1]="-0.001592427582"/5
+#> MLTPL__1[2]="-0.000013363963"/5
+#> MLTPL__2[0]="3.998231853050"/5
+#> MLTPL__2[1]="0.001334190351"/5
+#> MLTPL__2[2]="0.000181792759"/5
+#> MLTPL__2[3]="0.186297219713"/5
+#> MLTPL__2[4]="-0.051435195340"/5
+#> MLTPL__2[5]="-4.184529072763"/5
+#> MLTPL__0="1"/5
+#> MLTPL__1[0]="2.226645754281"/5
+#> MLTPL__1[1]="0.001825430356"/5
+#> MLTPL__1[2]="0.000046141125"/5
+#> MLTPL__2[0]="3.958865531261"/5
+#> MLTPL__2[1]="-0.006013944630"/5
+#> MLTPL__2[2]="-0.000202836322"/5
+#> MLTPL__2[3]="-1.889983984287"/5
+#> MLTPL__2[4]="0.089611474375"/5
+#> MLTPL__2[5]="-2.068881546973"/5
+#>>  56
+>>EOF

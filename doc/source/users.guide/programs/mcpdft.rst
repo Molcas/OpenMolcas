@@ -32,13 +32,33 @@ electron density, and on-top pair-density;
 (ii) a post-SCF calculation of the remaining energy using an on-top
 pair-density functional. In the current implementation, the on-top pair-density
 functionals are translated (t) or fully translated (ft) :cite:`Carlson2015`
-LSDA-type or GA-type exchange correlation functionals.
+LSDA-type or GA-type exchange correlation functionals, or translated
+meta-GA-type functionals :cite:`Hennefarth2025`.
 For example: tLSDA, tPBE, tBLYP, trevPBE and tOPBE for translated functionals,
 and ftLSDA, ftPBE, ftBLYP, ftrevPBE and ftOPBE for fully-translated
 functionals. Hybrid functionals (see keyword :kword:`LAMBda`) and functionals
 with scaled exchange and correlation (see keyword :kword:`DFCF`) are also
 available. As multiconfigurational wave functions are used as input quantities,
 spin and space symmetry are correctly conserved.
+
+The module also implements linearized pair-density functional theory
+(L-PDFT), a multi-state extension of MC-PDFT :cite:`Hennefarth2023`. L-PDFT
+linearizes the MC-PDFT energy around the state-averaged reference density and on-top pair density.
+The resulting effective one- and two-electron operators are contracted with
+the reduced density and transition density matrices of the reference states
+to form an effective Hamiltonian. Diagonalizing this Hamiltonian yields the
+L-PDFT energies and states. For a single root and
+:math:`\lambda=0`, L-PDFT reduces to MC-PDFT.
+
+MC-PDFT and L-PDFT can be combined with a reaction-field solvation model, such
+as PCM, defined with :kword:`RF-Input` in :program:`GATEWAY`. The reference
+wave function must then be optimized in the reaction field by the preceding
+:program:`RASSCF` calculation. MC-PDFT adds the solvation energy of the
+reaction-field root to the energy of every state (keyword :kword:`RFPErt`).
+L-PDFT includes the reaction field in its effective Hamiltonian and, unless
+:kword:`RFPErt` is given, reevaluates it self-consistently from the L-PDFT
+states; non-equilibrium solvation is requested with :kword:`NONEq`, and the
+state that polarizes the reaction field with :kword:`RFROot`.
 
 The molecular orbitals and one- and two-body density matrices are read from the
 :file:`JOBIPH` (or :file:`JOBOLD`) file generated during a :program:`RASSCF`
@@ -53,6 +73,11 @@ with the :kword:`FUNCtional` keyword instead.
 Dependencies
 ------------
 
+A GASSCF wave function can be used as reference: since :program:`MCPDFT` needs only the active
+orbitals and the densities, it treats all active orbitals of a GASSCF wave function as one RAS2
+space. This requires a :file:`JOBIPH` or HDF5 file written by a version of :program:`RASSCF`
+that stores the description of the CI space with the wave function.
+
 .. compound::
 
   To start the :program:`MCPDFT` module, the one-electron
@@ -65,6 +90,8 @@ Dependencies
     end of grid input
 
   Additionally, a :file:`JOBIPH` (or :file:`wavefunction.h5`) file must be supplied to provide the molecular orbitals and one- and two-body density matrices.
+  An L-PDFT calculation also requires :file:`$Project.tdm_4_lpdft.h5`, generated
+  by specifying :kword:`LPDF` in the preceding :program:`RASSCF` calculation.
 
 .. _UG\:sec\:mcpdft_files:
 
@@ -78,7 +105,8 @@ Input files
 
 :program:`MCPDFT` will use the following input
 files: :file:`ONEINT`, :file:`ORDINT`, :file:`RUNFILE`, :file:`JOBOLD`,
-:file:`JOBIPH`, :file:`wavefunction.h5`.
+:file:`JOBIPH`, :file:`wavefunction.h5`. L-PDFT additionally reads
+:file:`$Project.tdm_4_lpdft.h5`.
 
 If Cholesky options are selected, additional Cholesky-related files will also be used.
 Only :file:`JOBIPH` or :file:`JOBOLD` or :file:`wavefunction.h5` is needed; the code will first look for :file:`JOBOLD`
@@ -117,11 +145,15 @@ The :kword:`FUNC` is the only required keyword.
   The functional choice follows. For LSDA and GGA exchange-correlation
   functionals, one may specify a translated or fully translated on-top
   functional by prefixing ``T:`` or ``FT:`` to the standard DFT functionals.
-  For meta-GGAs, one may specify a translated on-top functional by the prefix
-  ``T:``, but one cannot use ``FT:`` Hybrid functional names (e.g. PBE0 or
+  For type-1 meta-GGAs that depend on the kinetic-energy density but not the
+  density Laplacian, one may specify a translated on-top functional with the
+  prefix ``T:`` :cite:`Hennefarth2025`, but one cannot use ``FT:``. Hybrid functional names (e.g. PBE0 or
   B3LYP) should not be used after ``FUNC=T:`` or ``FUNC=FT:`` in this module.
   See keyword :kword:`LAMBda` for a description on how to run hybrid MC-PDFT
-  calculations. Also note that the format of a number :math:`N` followed by
+  and hybrid L-PDFT calculations. L-PDFT currently supports pure and hybrid
+  variants of translated and fully translated LSDA and GGA functionals and
+  translated type-1 meta-GGA functionals. Also note that the
+  format of a number :math:`N` followed by
   :math:`N` lines, each of them containing a weight factor and a Libxc
   functional name, is not supported in this module. Examples of this keyword
 
@@ -149,7 +181,6 @@ The :kword:`FUNC` is the only required keyword.
               T: or FT: to the standard DFT functionals (see keyword KSDFT of SCF program)
               </HELP>
               </KEYWORD>
-
 
 :kword:`EXPM`
   The :kword:`EXPM` keyword allows one to use on-top functionals with parameters that are defined by users. 
@@ -201,6 +232,15 @@ The :kword:`FUNC` is the only required keyword.
 :kword:`GRAD`
   The keyword is needed to calculate potentials for analytical gradients.
   This keyword can be used with state-specific and state-averaged CASSCF reference wavefunctions and with the CMS-PDFT method.
+  Analytical gradients are not implemented for L-PDFT, and the combination of
+  :kword:`GRAD` and :kword:`LPDF` results in an input error.
+  Analytical gradients are available for translated type-1 meta-GGA on-top
+  functionals (e.g. ``T:M06L``), including functionals with external parameters
+  (:kword:`EXPM`), for single-state, state-averaged and CMS-PDFT calculations.
+  Hybrid GGA and hybrid meta-GGA (hybrid-mGGA) on-top functionals are requested
+  with :kword:`LAMBda`. These functionals and Cholesky decomposition (RICD)
+  are supported for single-state and state-averaged MC-PDFT gradients.
+  MS-PDFT gradients do not support these options.
 
   .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="GRAD" APPEAR="Potentials for Gradients" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: GRAD <basic>
@@ -209,44 +249,96 @@ The :kword:`FUNC` is the only required keyword.
               </HELP>
               </KEYWORD>
 
+:kword:`LPDF`
+  This keyword selects the L-PDFT version of multi-state PDFT. It uses the
+  reduced density and transition density matrices generated by the
+  :kword:`LPDF` keyword in :program:`RASSCF` to construct and diagonalize the
+  L-PDFT effective Hamiltonian. It must be used together with
+  :kword:`MSPDft` in both single-root and multi-root calculations.
+
+  L-PDFT is only available for CASSCF-type reference wave functions (CASSCF
+  or CASCI), not for RASSCF or GASSCF references.
+
+  L-PDFT does not require :file:`H0_Rotate.txt` or an XMS/CMS rotation. Instead,
+  the effective Hamiltonian is constructed directly in the basis of the
+  reference RASSCF states. The roots, orbitals, and CI vectors must correspond
+  to those used to generate :file:`$Project.tdm_4_lpdft.h5`.
+
+  Pure and hybrid L-PDFT calculations with translated and fully translated
+  LSDA and GGA functionals and translated type-1 meta-GGA functionals are
+  supported. Fully translated meta-GGAs and meta-GGAs that require the density
+  Laplacian are not supported. Analytical
+  gradients are not implemented for L-PDFT. Hybrid L-PDFT is requested with
+  :kword:`LAMBda`; hybrid functional names such as ``T:PBE0`` must not be
+  supplied directly.
+
+  .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="LPDF" APPEAR="L-PDFT" KIND="SINGLE" LEVEL="BASIC" REQUIRE="MSPD">
+              %%Keyword: LPDF <basic>
+              <HELP>
+              Enables L-PDFT using transition density matrices generated by
+              RASSCF. Must be used together with MSPDFT.
+              </HELP>
+              </KEYWORD>
+
 :kword:`MSPDft`
   This keyword allows one to run Multi-State Pair-Density Functional Theory
-  (MS-PDFT). This keyword is only effective when a file named
-  :file:`H0_Rotate.txt` is present in the scratch directory. With the
-  :kword:`MSPD` keyword, the program reads the Hamiltonian matrix from
-  :file:`H0_Rotate.txt`, replaces the diagonal elements with the MC-PDFT
-  energies of the intermediate states (presumably obtained from a previous
-  :program:`RASSCF` module in which the keyword :kword:`ROST`, :kword:`XMSI` or
-  :kword:`CMSI` is used), and diagonalizes the Hamiltonian matrix in the
-  intermediate basis (called the effective Hamiltonian matrix) to obtain the
-  MS-PDFT states and energies. An input example is shown below. More details
-  regarding the theory, the input, and the output can be found on the Minnesota
+  (MS-PDFT). Two forms are available:
+
+  * For XMS-PDFT and CMS-PDFT, :file:`H0_Rotate.txt` must be present in the
+    scratch directory. The program reads this Hamiltonian, replaces its
+    diagonal elements with the MC-PDFT energies of the intermediate states,
+    and diagonalizes the resulting effective Hamiltonian. The preceding
+    :program:`RASSCF` calculation normally uses :kword:`ROST`, :kword:`XMSI`,
+    or :kword:`CMSI` to generate the intermediate states and Hamiltonian.
+
+  * When :kword:`LPDF` is also specified, :kword:`MSPDft` selects L-PDFT.
+    The effective Hamiltonian is built from the L-PDFT effective operators and
+    the RASSCF reduced density and transition density matrices. In this case,
+    :file:`H0_Rotate.txt` and an XMS/CMS rotation are not required.
+
+  Both forms diagonalize an effective Hamiltonian to obtain multi-state PDFT
+  states and energies. An input example is shown below. More details regarding
+  XMS-PDFT and CMS-PDFT theory, input, and output can be found on the Minnesota
   OpenMolcas page\ [#fn1]_.
 
-  XMS-PDFT and CMS-PDFT are two MS-PDFT options in the code.
+  XMS-PDFT, CMS-PDFT, and L-PDFT are the MS-PDFT variants described here.
 
   .. [#fn1] https://comp.chem.umn.edu/openmolcas/
 
   .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="MSPD" APPEAR="MS-PDFT" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: MSPDft <basic>
               <HELP>
-              Enables MS-PDFT. Requires H0_Rotate.txt file in the scratch directory.
+              Enables MS-PDFT. XMS-PDFT and CMS-PDFT require H0_Rotate.txt;
+              together with LPDF, this keyword instead enables L-PDFT using
+              transition density matrices generated by RASSCF.
               </HELP>
               </KEYWORD>
 
 :kword:`WJOB`
-  This keyword allows one to write the energies and eigenstates of MC-PDFT or MS-PDFT into :file:`JOBIPH` (or :file:`wavefunction.h5`). For MC-PDFT, only the energy of each state is written into :file:`JOBIPH` (or :file:`wavefunction.h5`), since an MC-PDFT calculation is based on a previous wave function (CASSCF, SA-CASSCF, RASSCF, GASSCF, DMRG-SCF, CASCI, RASCI...); for MS-PDFT, both the energy and the CI coefficients of the eigenstates are written into :file:`JOBIPH`, because an MS calculation changes the wave functions. The latter option is not yet available for DMRG-SCF reference wave functions.
+  This keyword allows one to write the energies and eigenstates of MC-PDFT or MS-PDFT into :file:`JOBIPH` (or :file:`wavefunction.h5`). For MC-PDFT, only the energy of each state is written into :file:`JOBIPH` (or :file:`wavefunction.h5`), since an MC-PDFT calculation is based on a previous wave function (CASSCF, SA-CASSCF, RASSCF, GASSCF, DMRG-SCF, CASCI, RASCI...); for MS-PDFT, including L-PDFT, both the energy and the CI coefficients of the eigenstates are written into :file:`JOBIPH`, because an MS calculation changes the wave functions. The latter option is not yet available for DMRG-SCF reference wave functions.
 
+  For L-PDFT, :kword:`WJOB` makes the L-PDFT states available as the spin-free
+  basis for a subsequent :program:`RASSI` spin--orbit calculation. This
+  workflow performs SO-L-PDFT :cite:`Jangid2026`.
+
+  Both :kword:`WJOB` in :program:`MCPDFT` and :kword:`EJOB` in
+  :program:`RASSI` are required for SO-L-PDFT. :kword:`WJOB` writes the
+  L-PDFT energies and rotated CI vectors to :file:`JOBIPH`. The updated
+  :file:`JOBIPH` must then be supplied to :program:`RASSI`, where
+  :kword:`EJOB` selects the stored L-PDFT energies for the diagonal of the
+  spin-free Hamiltonian. A complete input example is given below.
 
   .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="WJOB" APPEAR="Write into JOBIPH" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: WJOB <basic>
               <HELP>
               Enable one to write the energies and eigenstates of MC-PDFT or MS-PDFT into the JOBIPH file.
+              For SO-L-PDFT, WJOB is required together with EJOB in RASSI.
               </HELP>
               </KEYWORD>
 
 :kword:`LAMBda`
-  This keyword is used to run a hybrid MC-PDFT or hybrid MS-PDFT calculation.
+  This keyword is used to run a hybrid MC-PDFT, hybrid MS-PDFT, or hybrid
+  L-PDFT calculation.
   In hybrid MC-PDFT calculations, the total energy is a weighted sum of the MC-PDFT energy
   and the wave function energy. In hybrid MS-PDFT calculations, the intermediate state energies
   (the diagonal elements of the model-space Hamiltonian) are weighted sums of the MC-PDFT energy
@@ -254,10 +346,23 @@ The :kword:`FUNC` is the only required keyword.
   (which is set by the :kword:`LAMBda` keyword), and the weight of the PDFT energy :math:`(1 - \lambda)`;
   for example, to run MC-PDFT with tPBE0, the value for :math:`\lambda` should be 0.25. The default is :math:`\lambda` = 0.0.
 
+  In hybrid L-PDFT, the effective Hamiltonian is
+
+  .. math::
+
+     \mat{H}^{\text{hyb-L-PDFT}} =
+     (1-\lambda)\mat{H}^{\text{L-PDFT}} +
+     \lambda\mat{H}^{\text{MCSCF}}.
+
+  The reference states diagonalize the MCSCF Hamiltonian, so its contribution
+  is diagonal in the reference-state basis. For a single root, the hybrid
+  L-PDFT energy is therefore
+  :math:`(1-\lambda)E_{\text{MC-PDFT}}+\lambda E_{\text{MCSCF}}`.
+
   Example of running tPBE0::
 
      FUNC = T:PBE
-     LAMB  = 0.25
+     LAMB = 0.25
 
   .. compound::
 
@@ -268,7 +373,7 @@ The :kword:`FUNC` is the only required keyword.
     or::
 
        FUNC = T:PBE0
-       LAMB  = 0.25
+       LAMB = 0.25
 
     because hybrid functional names (e.g. PBE0 or B3LYP) should not be used
     after ``FUNC=T:`` in this module.
@@ -299,6 +404,7 @@ The :kword:`FUNC` is the only required keyword.
   specifying the states between which the coupling is required.
   Note that, unlike :kword:`SALA`, the numbering here is absolute,
   regardless of which roots are included in the state average.
+  Not implemented for meta-GGA on-top functionals.
 
   .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="NAC" APPEAR="Nonadiabatic coupling: root selection" KIND="INTS" SIZE="2" LEVEL="BASIC">
               %%Keyword: NAC <basic>
@@ -315,6 +421,7 @@ The :kword:`FUNC` is the only required keyword.
   minimum energy conical intersections (MECIs)
   This calculates the first derivative of the effective Hamiltonian matrix element rather
   than the NAC.
+  Not implemented for meta-GGA on-top functionals.
 
   .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="MECI" APPEAR="Potentials for Off-Diagaonal Gradients" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: MECI <basic>
@@ -337,6 +444,130 @@ The :kword:`FUNC` is the only required keyword.
               Which root to use in a geometry optimization of a SA-MC-PDFT or
               MS-PDFT wave function. Default: root defined by RLXROOT in the
               RASSCF module, if any, else the highest root.
+              </HELP>
+              </KEYWORD>
+
+
+:kword:`TRANsport`
+  Generate an effective one-electron Hamiltonian for use in NEGF-MCPDFT calculations.
+  If the keyword is given, OpenMolcas will generate a :file:`MolEl.dat` file.
+
+  .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="TRANSPORT" APPEAR="Transport" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: TRANsport <basic>
+              <HELP>
+              Toggles on the creation of an effective one-electron Hamiltonian for
+              use in NEGF-MCPDFT electron transport calculations. If the keyword is
+              given, a MolEl.dat file will be produced.
+              This keyword will activate the GRAD keyword in order to generate potentials
+              and intermediates needed for the Hamiltonian construction.
+              </HELP>
+              </KEYWORD>
+
+:kword:`RFPErt`
+  Use the reaction field of a previous calculation as a fixed perturbation.
+  The reaction field is read from :file:`RUNOLD` if that file exists, otherwise
+  from :file:`RUNFILE`, and it is not reevaluated.
+
+  * For MC-PDFT, the interaction energy of the reaction field with the density
+    of the reaction-field root (keyword :kword:`RFROot` in :program:`RASSCF`)
+    and the reaction-field self energy are added to the energy of every state.
+    MC-PDFT needs this keyword to include solvation: without it, a reaction
+    field defined in :program:`GATEWAY` is ignored and a warning is printed.
+  * For L-PDFT, the reaction field is added to the one-electron part of the
+    L-PDFT effective Hamiltonian, and the solvation energy of the
+    reaction-field root is added to every state. Without :kword:`RFPErt`,
+    L-PDFT reevaluates the reaction field self-consistently instead (see
+    :kword:`RFROot` and :kword:`NONEq`).
+
+  With a hybrid functional (:kword:`LAMBda`), the reaction field is included
+  once, at full weight, so the reference wave function must have been
+  optimized in the same reaction field.
+  Analytical gradients (:kword:`GRAD`) and MS-PDFT methods other than L-PDFT
+  are not available with a reaction field.
+
+  .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="RFPERT" APPEAR="Reaction field perturbation" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: RFPert  <advanced>
+              <HELP>
+              Use the reaction field of a previous calculation as a fixed perturbation.
+              It is read from RUNOLD if it exists, otherwise from RUNFILE, and it is not reevaluated.
+              Required for MC-PDFT with a reaction field. For L-PDFT, the default
+              without RFPERT is a self-consistent reaction field.
+              </HELP>
+              </KEYWORD>
+
+:kword:`RFROot`
+  Selects the L-PDFT state whose density polarizes the reaction field in a
+  self-consistent L-PDFT calculation (L-PDFT with a reaction field defined in
+  :program:`GATEWAY` and without :kword:`RFPErt`). The L-PDFT states are
+  numbered in order of increasing energy. If the keyword is not given, the
+  reaction-field root of the preceding :program:`RASSCF` calculation is used and
+  a warning is printed. Only a single root is supported, i.e. a state-averaged
+  reaction field is not available.
+
+  In each iteration, the L-PDFT effective Hamiltonian with the current reaction
+  field is diagonalized, and the reaction field is recomputed from the density
+  of the :kword:`RFROot` state. The iterations stop when the state-averaged
+  L-PDFT free energy changes by less than :math:`10^{-8}\,E_h`. As for
+  :kword:`RFPErt`, the solvation energy of the :kword:`RFROot` state is added to
+  every state. After the calculation, the reaction field of the reference
+  calculation is restored on :file:`RUNFILE`, so that subsequent programs (for
+  example :program:`CASPT2` with :kword:`RFPErt`) are not affected by the L-PDFT
+  run.
+
+  .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="RFROOT" APPEAR="Reaction field root" KIND="INT" MIN_VALUE="1" LEVEL="ADVANCED" REQUIRE="LPDF">
+              %%Keyword: RFRoot <advanced>
+              <HELP>
+              L-PDFT state (in order of increasing energy) whose density polarizes
+              the self-consistent reaction field. Default: the reaction-field root
+              of the preceding RASSCF calculation. Not compatible with RFPERT.
+              </HELP>
+              </KEYWORD>
+
+:kword:`NONEq`
+  Requests non-equilibrium solvation in a self-consistent L-PDFT calculation.
+  Only the fast (electronic) component of the reaction field is updated from the
+  density of the :kword:`RFROot` state; the slow component is kept fixed at that
+  of a previous equilibrium L-PDFT calculation on the same :file:`RUNFILE`. If
+  no such calculation was run, the program stops. L-PDFT stores its slow
+  component separately from that of :program:`RASSCF`, so a non-equilibrium
+  :program:`RASSCF` calculation is not affected by an L-PDFT calculation in
+  between. :kword:`NONEq` requires :kword:`LPDF` and cannot be combined with
+  :kword:`RFPErt`, and it should match the :kword:`NONEquilibrium` keyword of the
+  preceding :program:`RASSCF` calculation.
+
+  A vertical excitation in solution is computed with an equilibrium calculation
+  for the ground state followed by a non-equilibrium calculation for the excited
+  state: ::
+
+    &RASSCF
+      ...
+      CIRoot = 2 2 1
+      RFRoot = 1
+      LPDF
+    &MCPDFT
+      FUNC = T:PBE
+      MSPD
+      LPDF
+      RFROot = 1
+    &RASSCF
+      ...
+      CIRoot = 2 2 1
+      RFRoot = 2
+      NONEquilibrium
+      LPDF
+    &MCPDFT
+      FUNC = T:PBE
+      MSPD
+      LPDF
+      NONEq
+      RFROot = 2
+
+  .. xmldoc:: <KEYWORD MODULE="MCPDFT" NAME="NONEQ" APPEAR="Non-equilibrium solvation" KIND="SINGLE" LEVEL="ADVANCED" REQUIRE="LPDF">
+              %%Keyword: NONEq <advanced>
+              <HELP>
+              Non-equilibrium solvation for a self-consistent L-PDFT reaction field:
+              only the fast component is updated; the slow component is taken from a
+              previous equilibrium L-PDFT calculation. Not compatible with RFPERT.
               </HELP>
               </KEYWORD>
 
@@ -395,6 +626,87 @@ The system is :math:`\ce{LiF}` and the point group used is |Ctv|. ::
    &MCPDFT
    FUNC=T:PBE
    MSPDft
+
+The following example shows the corresponding two-module input for L-PDFT.
+The :kword:`LPDF` keyword in :program:`RASSCF` generates the reduced density
+and transition density matrices, while :kword:`LPDF` together with
+:kword:`MSPDft` in :program:`MCPDFT` constructs and diagonalizes the L-PDFT
+effective Hamiltonian. ::
+
+   &RASSCF
+   Spin=1
+   CIRoot=2 2 1
+   Inactive=1
+   Ras2=2
+   Nactel=2 0 0
+   LPDF
+
+   &MCPDFT
+   FUNC=T:PBE
+   MSPDft
+   LPDF
+
+To run the same calculation with the tPBE0 hybrid, add
+``LAMB=0.25`` to the :program:`MCPDFT` input. The functional remains
+``FUNC=T:PBE``.
+
+The following complete input demonstrates a hybrid SO-L-PDFT calculation for
+the :math:`\ce{[CeCl6]^{3-}}` complex. The :kword:`LPDF` keyword in
+:program:`RASSCF` generates the transition density matrices for the
+state-averaged CAS(1,7) reference wave function of the seven Ce :math:`4f`
+doublet states. In :program:`MCPDFT`, :kword:`WJOB` writes the hybrid L-PDFT
+energies and rotated CI vectors to :file:`JOBIPH`. The copy to :file:`JOB001`
+must occur after the :program:`MCPDFT` calculation. Finally, :kword:`EJOB`
+tells :program:`RASSI` to use the stored L-PDFT energies as the diagonal of the
+spin-free Hamiltonian, while :kword:`SPINorbit` computes the spin--orbit
+coupling matrix elements using the stored L-PDFT states. ::
+
+   &GATEWAY
+   Coord
+   7
+   Angstrom
+   Ce  0.000  0.000  0.000
+   Cl  2.750  0.000  0.000
+   Cl -2.750  0.000  0.000
+   Cl  0.000  2.750  0.000
+   Cl  0.000 -2.750  0.000
+   Cl  0.000  0.000  2.750
+   Cl  0.000  0.000 -2.750
+   Basis=ANO-RCC-VTZP
+   Group=NoSym
+   RX2C
+   AMFI
+   RICD
+
+   &SEWARD
+
+   &RASSCF
+   Charge=-3
+   Spin=2
+   Nactel=1 0 0
+   Ras2=7
+   CIRoot=7 7 1
+   LPDF
+
+   &MCPDFT
+   Functional=T:PBE
+   LPDF
+   Lambda=0.25
+   MSPDft
+   WJOB
+
+   >>COPY $Project.JobIph JOB001
+
+   &RASSI
+   NrOfJobIphs=1 7
+   1 2 3 4 5 6 7
+   SPINorbit
+   EJOB
+
+In the ligand field the :math:`^2F` term splits into three spin-free levels
+(degeneracies 1, 3 and 3), and spin--orbit coupling further splits and mixes
+them into the :math:`^2F_{5/2}` and :math:`^2F_{7/2}` manifolds, giving 14
+spin--orbit states.
 
 The following example shows a part of the input to run CMS-PDFT geometry optimization. The additional keywords are :kword:`RLXR` and :kword:`GRAD` in :program:`MCPDFT`. The additional modules include :program:`MCLR`, :program:`ALASKA` and :program:`SLAPAF`. ::
 

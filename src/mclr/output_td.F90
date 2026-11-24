@@ -32,17 +32,20 @@ subroutine OutPut_td(iKapDisp,isigdisp,iCiDisp,iCiSigDisp,iRHSDisp,iRHSCIDisp,co
 !         Theoretical Chemistry, University of Lund                    *
 !***********************************************************************
 
+use CI_Info, only: CI_St
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use MckDat, only: sLength
 use ipPage, only: ipclose, ipget, ipin, W
-use MCLR_Data, only: Hss, lDisp, LuTEMP, nConf1, nDensC, nHess, XISPSM
-use input_mclr, only: Coor, Debug, iMethod, lCalc, McKinley, nCSF, nDisp, nSym, nTPert, State_Sym, TimeDep
+use MCLR_Data, only: Hss, lDisp, LuTEMP, nConf1, nDensC, nHess
+use Orbital_Spaces, only: nSym
+use input_mclr, only: Coor, Debug, iMethod, lCalc, McKinley, nCSF, nDisp, nTPert, TimeDep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), isigdisp(nDisp), iCiDisp(nDisp), iCiSigDisp(nDisp), iRHSDisp(nDisp), &
                                  iRHSCiDisp(nDisp)
 logical(kind=iwp), intent(in) :: converged(8)
@@ -89,8 +92,8 @@ do iSym=1,nSym
   ! Output: Commonblocks (Pointers.fh)
 
   call Setup_MCLR(iSym)
-  PState_SYM = Mul(State_Sym,iSym)
-  nconfM = max(ncsf(PState_Sym),nint(xispsm(Pstate_Sym,1)))
+  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
+  nconfM = max(ncsf(PState_Sym),CI_St(iState)%nDet(Pstate_Sym))
   nconf1 = ncsf(PState_Sym)
   if (TimeDep) nconf1 = nconf1*2
   if (TimeDep) nconfM = nconfM*2
@@ -124,7 +127,7 @@ do iSym=1,nSym
     if (jspin == 0) then
       nconf1 = ncsf(Pstate_sym)
     else
-      nconf1 = nint(xispsm(Pstate_Sym,1))
+      nconf1 = CI_St(iState)%nDet(Pstate_Sym)
     end if
     nCI = nconf1
     if (Timedep) nCI = nCI*2
@@ -168,7 +171,7 @@ do iSym=1,nSym
       if (kspin == 0) then
         nconf1 = ncsf(PState_Sym)
       else
-        nConf1 = nint(xispsm(Pstate_Sym,1))
+        nConf1 = CI_St(iState)%nDet(Pstate_Sym)
       end if
       nCI = nconf1
       if (Timedep) nCI = nCI*2
@@ -398,7 +401,7 @@ endif
 
 Lu_10 = IsFreeUnit(10)
 call molcas_open(lu_10,'UNSYM')
-!open(unit=Lu_10, file='UNSYM')
+!open(Lu_10, file='UNSYM')
 
 if (Mckinley) then
   call FreqAnal(nDisp,DegDisp,NrDisp,Hess,converged,ELEC,ielec,ELOUT,ldisp2,Lu_10)

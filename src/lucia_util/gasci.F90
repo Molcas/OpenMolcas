@@ -11,14 +11,14 @@
 ! Copyright (C) 1995, Jeppe Olsen                                      *
 !***********************************************************************
 
-subroutine GASCI(ISM,ISPC)
+subroutine GASCI(ISM,ISPC,nTUVX,TUVX)
 ! CI optimization in GAS space number ISPC for symmetry ISM
 !
 ! Jeppe Olsen, Winter of 1995
 
 use CandS, only: ICSM, ICSPC, ISSM, ISSPC
 use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI_VEC, CI1BT, CIBT, CLBT, CLEBT, Deallocate_Local_Arrays, ECORE, ECORE_ORIG, &
-                      I12, I_ELIMINATE_GAS, I_RES_AB, IADVICE, IBSPGPFTP, ICISTR, IDC, IDIAG, IDISK, IGSOCC, IH1FORM, IPHGAS, &
+                      I12, I_RES_AB, nDEXS, nHEXS, IADVICE, IBSPGPFTP, ICISTR, IDC, IDIAG, IDISK, IGSOCC, IH1FORM, IPHGAS, &
                       IPRCIX, IREFSM, IRESTR, kvec3_length, LCSBLK, LUDIA, LUSC1, MNHL, MXINKA, MXNSTR, MXNTTS, MXPNGAS, MXPNSMST, &
                       MXSOOB, NCSF_PER_SYM, NELEC, NELFSPGP, NELFTP, NGAS, NHLFSPGP, NIRREP, NOBPT, NOBPTS, NOCSF, NOCTYP, NSMOB, &
                       NSTFSMSPGP, NSTSO, PSSIGN, VEC3, XISPSM
@@ -30,7 +30,8 @@ use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: ISM, ISPC
+integer(kind=iwp), intent(in) :: ISM, ISPC, nTUVX
+real(kind=wp), intent(in) :: TUVX(nTUVX)
 integer(kind=iwp) :: IATP, IATPM1, IATPM2, IBTP, IBTPM1, IBTPM2, IOCCLS_ARR(1), IOCTPA, IOCTPB, LBLOCK, LSCR12, LSCR2, MAXA, &
                      MAXA1, MAXB, MAXB1, MAXK, MX_NSPII, MXADKBLK, MXADKBLK_AS, MXCIJA, MXCIJAB, MXCIJB, MXCJ, MXCJ_ALLSYM, &
                      MXSTBL, MXSTBL0, MXSXBL, NAEL, NBATCH, NBEL, NBLOCK, NDET, NEL, NOCCLS, NOCTPA, NOCTPB, NTTS, NVAR, ZERO_ARR(1)
@@ -161,7 +162,7 @@ NBLOCK = CI1BT(NBATCH)+CLBT(NBATCH)-1
 ! Here we find which type should be eliminated in the diagonal and
 ! in the sigma vector calculation. This to satisfy RASSI.
 ! Insert if statement
-if (I_ELIMINATE_GAS >= 1) call I_AM_SO_EXCITED(NBATCH,CIBT,CLBT,CI1BT)
+if ((nHEXS > 0) .or. (nDEXS > 0)) call I_AM_SO_EXCITED(NBATCH,CIBT,CLBT,CI1BT)
 ! End of story for Lasse
 
 call mma_deallocate(CLBT)
@@ -245,8 +246,8 @@ if (.not. ((IDIAG == 2) .and. (IRESTR == 1))) then
   if (ICISTR >= 2) IDISK(LUDIA) = 0
   I12 = 2
   SHIFT = ECORE_ORIG-ECORE
-   ! Note that CI_VEC is used as a scratch array here and below.
-  call GASDIAT(CI_VEC,LUDIA,SHIFT,ICISTR,I12,CBLTP,NBLOCK,CIBT)
+  ! Note that CI_VEC is used as a scratch array here and below.
+  call GASDIAT(CI_VEC,LUDIA,SHIFT,ICISTR,I12,CBLTP,NBLOCK,CIBT,nTUVX,TUVX)
 
   if ((NOCSF == 1) .and. (ICISTR == 1)) then
     IDISK(LUDIA) = 0

@@ -16,26 +16,31 @@
 
 subroutine compute_mcpdft_energy(cmo,e_mcscf,e_states)
 
+use CI_Info, only: CI_St
 use mcpdft_input, only: mcpdft_options
 use KSDFT_Info, only: do_pdftpot
 use mspdftgrad, only: D1aoMS, D1SaoMS, DIDA, P2MOT
-use libxc_parameters, only: FuncExtParams
 use rasscf_global, only: IADR15, lRoots, NAC, NACPAR, NACPR2, PotNuc
-use general_data, only: ispin, jobiph, jobold, nash, nbas, nish, norb, nsym, ntot1, ntot2
+use rasscf_files, only: jobiph, jobold
+use Orbital_Spaces, only: nash, nbas, nish, norb, nsym, ntot1, ntot2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
+use mcpdft_output, only: iPrGlb
+use PrintLevel, only: DEBUG
+
 
 implicit none
+integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(in) :: cmo(ntot2), e_mcscf(lroots)
 real(kind=wp), intent(out) :: e_states(lroots)
 integer(kind=iwp) :: charge, dmDisk, IAD19, IADR19(30), iJOB, iSA, isym, jroot, niaia, NQ
-real(kind=wp) :: e_ot, e_state, e_wfn
+real(kind=wp) :: e_ot, e_state, e_wfn, e_rf, e_rf_pot, e_rf_self, e_rf_state, lambda
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: casdm1(:), casdm1s(:), Coul(:), dm1_cas(:), dm1_core(:), dm1s(:), folded_dm1(:), folded_dm1_cas(:), &
-                              folded_dm1s(:), hcore(:), P2D(:), P2t(:)
+                              folded_dm1s(:), hcore(:), P2D(:), P2t(:), v_rf(:)
 integer(kind=iwp), external :: get_charge
-real(kind=wp), external :: energy_mcwfn
+real(kind=wp), external :: dDot_, energy_mcwfn
 
 ! Molecular charge
 charge = get_charge()
@@ -140,7 +145,7 @@ do jroot=1,lroots
     call fold2(nsym,nbas,dm1_cas,DIDA(:,jroot))
     d1aoms(:,jroot) = folded_dm1(:)
     call P2_contraction(casdm1,P2MOt(:,jroot))
-    if (ispin /= 1) d1saoms(:,jroot) = folded_dm1s(:)
+    if (CI_St(iState)%iSpin /= 1) d1saoms(:,jroot) = folded_dm1s(:)
   end if
 
   do_pdftpot = (mcpdft_options%grad .and. (mcpdft_options%mspdft .or. (jroot == mcpdft_options%rlxroot)))
@@ -150,12 +155,43 @@ do jroot=1,lroots
 
   e_wfn = energy_mcwfn(folded_dm1,hcore,coul,PotNuc,ntot1)
 
+  e_rf = Zero
+  e_rf_self = Zero
+  e_rf_state = Zero
+  if (mcpdft_options%rfpert) then
+    call f_Inquire('RUNOLD',Found)
+    if (Found) call NameRun('RUNOLD')
+    call get_dscalar('RF Pot Energy',e_rf_pot)
+    call get_dscalar('RF Self Energy',e_rf_self)
+    if (mcpdft_options%otfnal%is_hybrid()) then
+      ! Interaction of this state with the reaction field
+      call mma_allocate(v_rf,ntot1,label='V_RF')
+      call get_darray('Reaction field',v_rf,ntot1)
+      e_rf_state = dDot_(ntot1,v_rf,1,folded_dm1,1)
+      call mma_deallocate(v_rf)
+    end if
+    if (Found) call NameRun('#Pop')
+    e_rf = e_rf_pot+e_rf_self
+    call Add_Info('E_RF',[e_rf],1,8)
+    if (iPrGlb >= DEBUG) then
+      write(u6,'(6X,A,29X,F18.8)') 'Reaction field interaction energy',e_rf_pot
+      write(u6,'(6X,A,36X,F18.8)') 'Reaction field self energy',e_rf_self
+    end if
+  end if
+  e_wfn = e_wfn+e_rf
+
   e_state = e_wfn+e_ot
 
-  if (mcpdft_options%otfnal%is_hybrid()) &
-    e_state = mcpdft_options%otfnal%lambda*e_mcscf(jRoot)+(One-mcpdft_options%otfnal%lambda)*e_state
+  if (mcpdft_options%otfnal%is_hybrid()) then
+    lambda = mcpdft_options%otfnal%lambda
+    if (mcpdft_options%rfpert) then
+      e_state = lambda*(e_mcscf(jRoot)-e_rf_state-e_rf_self)+(One-lambda)*(e_state-e_rf)+e_rf
+    else
+      e_state = lambda*e_mcscf(jRoot)+(One-lambda)*e_state
+    end if
+  end if
 
-  call Print_MCPDFT_2(PotNuc,e_wfn,e_ot,jroot,e_mcscf(jroot))
+  call Print_MCPDFT_2(PotNuc,e_wfn,e_ot,jroot,e_mcscf(jroot),e_state)
 
   ! JB replacing e_mcscf with MC-PDFT energy for MS-PDFT use
   e_states(jroot) = e_state
@@ -228,9 +264,5 @@ call mma_deallocate(hcore)
 call mma_deallocate(coul)
 call mma_deallocate(P2D)
 call mma_deallocate(dm1_core)
-
-! This deallocation SHOULD NOT BE HERE
-! but it has to do with how the FuncExtParams is loaded...
-if (allocated(FuncExtParams)) call mma_deallocate(FuncExtParams)
 
 end subroutine compute_mcpdft_energy

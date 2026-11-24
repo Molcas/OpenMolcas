@@ -24,17 +24,21 @@ subroutine OutRAS(iKapDisp,iCiDisp)
 !         Theoretical Chemistry, University of Lund                *
 !*******************************************************************
 
+use CI_Info, only: CI_St
 use Symmetry_Info, only: Mul
 use MckDat, only: sLength
 use MCLR_Data, only: DspVec, lDisp, LuTEMP, nConf1, nDens, nDensC
-use input_mclr, only: iMethod, kPrint, nCSF, nDisp, nSym, nTPert, State_Sym
+use Orbital_Spaces, only: nSym
+use input_mclr, only: iMethod, kPrint, nCSF, nDisp, nTPert
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
+use CI_Operations, only: CI_Lib_Basis_To_File
 implicit none
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
-integer(kind=iwp) :: iDIs, iDisk, iDisp, iLen, iMode, iOpt, iPert, iRC, iSym, iSymL, jDisp, kDisp, nConfm, Pstate_sym
+integer(kind=iwp) :: iDIs, iDisk, iDisp, iLen, iOpt, iPert, iRC, iSym, iSymL, jDisp, kDisp, nConfm, Pstate_sym
 logical(kind=iwp) :: CI
 character(len=8) :: Label
 real(kind=wp), allocatable :: CIp1(:), Kap1(:), Kap2(:), Kap3(:)
@@ -52,7 +56,7 @@ write(u6,*)
 idisp = 0
 do iSym=1,nSym
   call Setup_MCLR(iSym)
-  PState_SYM = Mul(State_Sym,iSym)
+  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
   nconfM = ncsf(PState_Sym)
   nconf1 = ncsf(PState_Sym)
   CI = .false.
@@ -66,7 +70,6 @@ do iSym=1,nSym
   call mma_allocate(Kap3,nDens,Label='Kap3')
   if (CI) then
     call mma_allocate(CIp1,nconfM,Label='CIp1')
-    call InCSFSD(Pstate_sym,State_sym)
   end if
   do jDisp=1,lDisp(iSym)
     iDisp = iDisp+1
@@ -110,8 +113,7 @@ do iSym=1,nSym
 
       if (btest(kprint,3)) write(u6,*) 'Perturbation ',ipert
       if (CI) then
-        iMode = 0
-        call SG2SymG(CIp1,nconfM,iMode,pState_Sym)
+        call CI_Lib_Basis_To_File(iState,pState_Sym,nconfM,CIp1)
       end if
 
       if ((imethod == 2) .and. (.not. CI) .and. (nconfM == 1)) CIp1(1) = Zero

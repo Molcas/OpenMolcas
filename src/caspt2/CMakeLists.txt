@@ -15,6 +15,7 @@ set (sources
      adddepsa.F90
      adddptc.F90
      addrhs.F90
+     addrhs_striped.F90
      addtuvx.F90
      afreez.F90
      allgather_wrapper.F90
@@ -32,6 +33,7 @@ set (sources
      chocaspt2.F90
      cho_caspt2_openf.F90
      cho_caspt2_rdinp.F90
+     cho_square.F90
      cholesky_vectors.F90
      chovec_io.F90
      cho_x_loc.F90
@@ -43,6 +45,7 @@ set (sources
      clagdxc_fg3.F90
      clagdxc_fg3_mpp.F90
      clagdx.F90
+     clagdx_sigma.F90
      clageig.F90
      clageigt.F90
      clagfinal.F90
@@ -60,14 +63,14 @@ set (sources
      compute_tr_dab.F90
      correlating_orbitals.F90
      creiph_caspt2.F90
+     cu4f3.F90
      dens1_rpt2_clag.F90
      dens1_rpt2.F90
      dens1t_rpt2_clag.F90
      dens1t_rpt2.F90
      dens2t_rpt2.F90
      dens.F90
-     depsaoffc.F90
-     depsaoffo.F90
+     depsaoff.F90
      depsatrf.F90
      dere4.F90
      derfg3.F90
@@ -79,7 +82,6 @@ set (sources
      df3_depsa_mpp.F90
      diadns.F90
      diafck.F90
-     dielmv.F90
      done_caspt2.F90
      dpt2_trf.F90
      dpt2_trfstore.F90
@@ -105,6 +107,8 @@ set (sources
      fulltrnsf_boxed.F90
      fulltrnsf.F90
      ga_create_striped.F90
+     gather_cholesky_vectors.F90
+     gather_striped.F90
      gdmat.F90
      get_cholesky_vectors.F90
      getdpref.F90
@@ -162,6 +166,7 @@ set (sources
      mkdref_rpt2.F90
      mkfg3chemps2.F90
      mkfg3cu4.F90
+     mkfg3cu4_chemps2.F90
      mkfg3dm.F90
      mkfg3.F90
      mkfg3qcm.F90
@@ -293,6 +298,7 @@ set (sources
      rhs_access.F90
      rhs_add.F90
      rhsall2.F90
+     rhsall2_striped.F90
      rhs_allo.F90
      rhs_daxpy.F90
      rhs_ddot.F90
@@ -372,6 +378,7 @@ set (sources
      triang.F90
      trimul.F90
      two2onerdm.F90
+     vec_backup.F90
      vscale.F90
      vvvo_drv.F90
      vvvox2.F90

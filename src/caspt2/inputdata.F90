@@ -28,7 +28,7 @@ type InputTable
   ! TITL  one line with a descriptive name
   character(len=128) :: Title = ' '
   ! FILE  file to read CAS/RAS reference from
-  character(len=128) :: File = 'JOBIPH'
+  character(len=128) :: Filename = 'JOBIPH'
   ! MULT  the number of states, followed by the ID of each state
   logical(kind=iwp) :: MULT = .false.
   integer(kind=iwp) :: nMultState = 0
@@ -147,12 +147,16 @@ type InputTable
   ! PRSD  print the determinant expansion of CSFs
   logical(kind=iwp) :: PrSD = .false.
   ! PRHS  Parallel strategy for RHS construction
-  !       '0' = 'DEFAULT', '1' = 'OLD', '2' = 'NEW', '3' = 'DIRECT'
+  !       '0' = 'DEFAULT', '1' = 'OLD', '2' = 'NEW', '3' = 'DIRECT', '4' = 'STRIPED'
   character(len=7) :: PRHS = 'DEFAULT'
 
   ! DMRG-related keywords
   ! CUMU
   logical(kind=iwp) :: doCumulant = .false.
+  ! CHTR  transform external CheMPS2 RDMs to pseudocanonical orbitals
+  logical(kind=iwp) :: DoTranRDM = .false.
+  ! CHCU  approximate the CheMPS2 F.4-RDM by cumulant reconstruction
+  logical(kind=iwp) :: DoApproRDM = .false.
   ! DMRG  DMRG-CASPT2 using QCMaquis
   logical(kind=iwp) :: DMRG = .false.
 
@@ -196,8 +200,6 @@ type InputTable
   !        the case with IPEA shift. Otherwise, just for debug
   !        purpose
   logical(kind=iwp) :: INVAR = .true.
-  ! CVIN  Convergence threshold for non-invariant CASPT2 equation
-  real(kind=wp) :: ThrConvInvar = 1.0e-7_wp
   ! CSF  compute CSF contributions in derivative coupling
   logical(kind=iwp) :: CSF = .true.
   ! IAINVAR  specify the CASPT2 energy is invariant wrt inactive
@@ -211,6 +213,9 @@ type InputTable
   logical(kind=iwp) :: DOSC = .true.
   ! SC_thres  Threshold for avoiding vanishing denominators
   real(kind=wp) :: SC_thres = 1.0e-9_wp
+  ! SCPF      Choose the SC-NEVPT2 perturber functions
+  !           'SPLIT' = P and M kept apart, 'MERGE' = one per index set (consistent with QCMaquis etc.)
+  character(len=5) :: SCPF = 'SPLIT'
 
 end type ! end of type InputTable
 
@@ -269,7 +274,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         ! File with the reference CAS/RAS wavefunction
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         ! Not using list-directed input (*), because then the slash means end of input
-        read(Line,'(A)',iostat=iError) Input%file
+        read(Line,'(A)',iostat=iError) Input%Filename
         if (iError /= 0) call IOError(Line)
 
       ! root selection
@@ -644,6 +649,12 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%doCumulant = .true.
         dochemps2 = .true.
 
+      case ('CHTR')
+        Input%DoTranRDM = .true.
+
+      case ('CHCU')
+        Input%DoApproRDM = .true.
+
 #     elif _DMRG_
       case ('DMRG')
         Input%DMRG = .true.
@@ -698,11 +709,6 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('INVA')
         Input%INVAR = .false.
 
-      case ('CVIN')
-        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        read(Line,*,iostat=iError) Input%ThrConvInvar
-        if (iError /= 0) call IOError(Line)
-
       case ('GRDT')
         Input%GRDT = .true.
 
@@ -751,6 +757,10 @@ subroutine readin_CASPT2(LuIn,nSym)
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         read(Line,*,iostat=iError) Input%SC_thres
         if (iError /= 0) call IOError(Line)
+
+      case ('SCPF')
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        call StdFmt(Line,Input%SCPF)
 
       ! OBSOLETE KEYWORDS
 
@@ -801,6 +811,10 @@ subroutine readin_CASPT2(LuIn,nSym)
   ! Check if nState>1
   if (dochemps2 .and. (nStates > 1)) then
     write(u6,*) 'CHEMPS2> Only State Specific calculation supported'
+    call Quit_OnUserError()
+  end if
+  if (Input%DoApproRDM .and. (.not. dochemps2)) then
+    write(u6,*) 'CHEMPS2> CHCU requires the CHEM keyword'
     call Quit_OnUserError()
   end if
 # endif

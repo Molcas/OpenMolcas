@@ -18,23 +18,26 @@ subroutine WfCtl_td(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,iRHSCIDISP,con
 !                                                                      *
 !***********************************************************************
 
+use CI_Info, only: CI_St
 use Symmetry_Info, only: Mul
 use ipPage, only: ipclose, ipget, ipin, ipin1, ipnout, ipout, opout, W
-use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC, XISPSM
+use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma_td
-use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, nSym, nTPert, Omega, &
-                      PotNuc, PT2, rIn_Ene, State_Sym
+use Orbital_Spaces, only: nSym
+use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, nTPert, Omega, PotNuc, &
+                      PT2, rIn_Ene
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iSym, Iter, jDisp, jSpin, kkkSym, kkSym, &
                      Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
-real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, R1, R2, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), &
+real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), &
                  ReCo, Res, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb
 character(len=8) :: Fmt2
@@ -75,15 +78,12 @@ if (PT2) kkkSym = 1
 ! Starting loop over all symmetries/PT
 
 do iSym=kksym,kkksym
-  PState_SYM = Mul(State_Sym,iSym)
+  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
   nconf1 = ncsf(PState_Sym)
   CI = .false.
   if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
 
   if (CI .and. (nconf1 == 1) .and. (isym == 1)) CI = .false.
-  ! Initiate CSF <-> SD
-  if (CI) call InCSFSD(Mul(iSym,State_Sym),State_sym)
-
   ! Calculate length of the density, Fock and Kappa matrix etc
   ! notice that this matrixes not necessary are symmetric.
   ! Store pointers.
@@ -93,11 +93,11 @@ do iSym=kksym,kkksym
   !
   ! Output: Commonblocks (Pointers.fh)
 
-  PState_SYM = Mul(State_Sym,iSym)
-  !nConf2 = nint(xispsm(PState_SYM,1))
+  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
+  !nConf2 = CI_St(iState)%nDet(PState_SYM)
   !nConf2 = ndtasm(PState_SYM)
-  nconf3 = nint(max(xispsm(PState_SYM,1),xispsm(State_SYM,1)))
-  !nconf3 = max(ndtasm(PState_SYM),ndtasm(State_SYM))
+  nconf3 = max(CI_St(iState)%nDet(PState_SYM),CI_St(iState)%nDet(CI_St(iState)%STSym))
+  !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
 
   ! Setup is realted to symmetry treatment
 
@@ -164,7 +164,7 @@ do iSym=kksym,kkksym
     if (jspin == 0) then
       nconf1 = ncsf(PState_Sym)
     else
-      nConf1 = nint(xispsm(Pstate_Sym,1))
+      nConf1 = CI_St(iState)%nDet(Pstate_Sym)
     end if
     if (.not. lCalc(iDisp)) then
       converged(isym) = .false.
@@ -223,7 +223,6 @@ do iSym=kksym,kkksym
     iLen = nDensC
     iRHSDisp(iDisp) = iDis
     call Compress(Temp4,Sigma,iSym)
-    r1 = Half*ddot_(nDensC,Sigma,1,Sigma,1)
 
     call UnCompress(Sigma,Temp4,iSym)
     call dDaFile(LuTemp,1,Sigma,iLen,iDis)
@@ -238,14 +237,21 @@ do iSym=kksym,kkksym
       call ipin(ipST)
       call dDaFile(LuTemp,1,W(ipST)%A,iLen,iDis)
       W(ipST)%A(1:2*nConf1) = -W(ipST)%A(1:2*nConf1)
+      ! The CI preconditioner cannot see the reference component, so it
+      ! must not enter the residual (the solution is orthogonal to |0>).
+      if (isym == 1) then
+        call ipin(ipCI)
+        rGrad = DDot_(nconf1,W(ipCI)%A,1,W(ipST)%A,1)
+        W(ipST)%A(1:nConf1) = W(ipST)%A(1:nConf1)-rGrad*W(ipCI)%A(1:nConf1)
+        rGrad = DDot_(nconf1,W(ipCI)%A,1,W(ipST)%A(1+nConf1),1)
+        W(ipST)%A(nConf1+1:2*nConf1) = W(ipST)%A(nConf1+1:2*nConf1)-rGrad*W(ipCI)%A(1:nConf1)
+      end if
     end if
 
     call DMInvKap_td(DigPrec,Sigma,Kappa)
 
     call opout(ippre2)
     ! kap:kap
-    r2 = Half*ddot_(nDensC,Kappa,1,Kappa,1)
-    if (lprint .and. (r2 > r1)) write(u6,*) 'Warning perturbation number ',idisp,' might diverge'
 
     call mma_deallocate(Temp1)
     call mma_allocate(Temp1,nDensC,Label='Temp1')
@@ -327,7 +333,7 @@ do iSym=kksym,kkksym
 
         if (CI) then
           ! Adjusted to timedep
-          call CISigma_td(jspin,State_Sym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
+          call CISigma_td(jspin,CI_St(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
           Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 
           ! This will give us a better
@@ -471,6 +477,15 @@ do iSym=kksym,kkksym
         call ipin1(ipS2,2*nconf1)
         W(ipS1)%A(1:2*nConf1) = W(ipS1)%A(1:2*nConf1)+W(ipS2)%A(1:2*nConf1)
         call opout(ips2)
+        ! Project the reference state out of the CI part of the Hessian
+        ! product (see wfctl_hess).
+        if (isym == 1) then
+          call ipin(ipCI)
+          rGrad = DDot_(nconf1,W(ipCI)%A,1,W(ipS1)%A,1)
+          W(ipS1)%A(1:nConf1) = W(ipS1)%A(1:nConf1)-rGrad*W(ipCI)%A(1:nConf1)
+          rGrad = DDot_(nconf1,W(ipCI)%A,1,W(ipS1)%A(1+nConf1),1)
+          W(ipS1)%A(nConf1+1:2*nConf1) = W(ipS1)%A(nConf1+1:2*nConf1)-rGrad*W(ipCI)%A(1:nConf1)
+        end if
       end if
 
       !-----------------------------------------------------------------

@@ -41,20 +41,24 @@ subroutine MCLR(ireturn)
 use Index_Functions, only: nTri_Elem
 use External_Centers, only: External_Centers_Free
 use Symmetry_Info, only: Symmetry_Info_Free
-use Str_Info, only: CFTP, CNSM, DFTP, DTOC
 use ipPage, only: ipclose
-use MCLR_Data, only: CMO, CMO_Inv, Do_Hybrid, F0SQMO, FAMO, FAMO_SpinM, FAMO_SpinP, FIMO, Fm, Fp, G1m, G1p, G1t, G2mm, G2mp, G2pp, &
-                     G2sq, G2t, Hss, iAllo, Int1, INT2, LuPT2, nA, nAcPar, nAcPr2, NACSTATES, nNA, nrec, PDFT_Ratio, pINT1, pINT2, &
-                     SA, SFock, SS, WF_Ratio
+use MCLR_Data, only: CMO, CMO_Inv, Do_Hybrid, F0SQMO, FAMO, FIMO, G1t, G2sq, G2t, Hss, Int1, INT2, LuPT2, nA, nAcPar, nAcPr2, &
+                     NACSTATES, nNA, nrec, PDFT_Ratio, SA, SS, WF_Ratio
 use PCM_grad, only: PCM_grad_final
 use dmrginfo, only: DoDMRG, DoMCLR, RGRAS2
-use input_mclr, only: double, Fail, iMCPD, iMethod, iMSPD, LuAChoVec, LuChoInt, LuIChoVec, McKinley, nAsh, nDisp, NewCho, nRS2, &
-                      nSym, ntAsh, ntASqr, ntAtri, PT2, RASSI, SpinPol, StepType, TimeDep, TwoStep
+use Orbital_Spaces, only: nAsh, nSym
+use CI_Input, only: nRS2
+use CI_States, only: CI_Free_State
+use input_mclr, only: double, Fail, iMCPD, iMethod, iMSPD, LuAChoVec, LuChoInt, LuIChoVec, McKinley, nDisp, NewCho, ntAsh, ntASqr, &
+                      ntAtri, PT2, RASSI, StepType, TimeDep, TwoStep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6, RtoB
 
+use CI_Operations, only: CI_Lib_Close
 implicit none
+! the CI state of MCLR (SG_Setup_MCLR; MCLR_Data's istate is the root)
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), intent(out) :: iReturn
 #include "warnings.h"
 integer(kind=iwp) :: CMSNACStates(2), I, iPL, iRC, istatus, iSym, LuInput, LuSpool2, nISP, nSymX
@@ -159,7 +163,6 @@ call CWTime(TCpu1,TWall1)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-iAllo = 0
 !idp = RtoI
 nrec = get_MBl_wa()/RtoB
 
@@ -184,7 +187,7 @@ doMCLR = .false.
 !  write(u6,*) 'nstates_RGLR ',nstates_RGLR
 !  write(u6,*) 'RGras2 : ',RGras2
 !  write(u6,*) 'LRras2 : ',LRras2
-!  open(unit=117,file='mclr_dets.initial')
+!  open(117,file='mclr_dets.initial')
 !end if
 !#endif
 !                                                                      *
@@ -257,12 +260,7 @@ ifpRHSCI(:) = -1
 
 ! Output is stored on disk
 
-if (SPINPOL) then
-  call WfCtl_SP(ifpK,ifpS,ifpCI,ifpSC,ifpRHS,ifpRHSCI)
-!else if (ELECHESS) then
-!  call WfCtl_PCG(ifpK,ifpS,ifpCI,ifpSC,ifpRHS,ifpRHSCI)
-!  call Abend()
-else if (iMCPD) then !pdft
+if (iMCPD) then !pdft
 
   Do_Hybrid = .false.
   call qpg_DScalar('R_WF_HMC',Do_Hybrid)
@@ -318,26 +316,9 @@ call External_Centers_Free()
 !                                                                      *
 ! Deallocate memory
 
-! Arrays in csf.f
-if (iMethod == 2) then
-  call mma_deallocate(DTOC)
-  call mma_deallocate(CFTP)
-  call mma_deallocate(DFTP)
-end if
-do i=1,size(CNSM)
-  call mma_deallocate(CNSM(i)%ICONF,safe='*')
-  call mma_deallocate(CNSM(i)%ICTS,safe='*')
-end do
-
 ! Free arrays allocated by memstr.f
-if (iMethod == 2) call FreeStr()
 ! Arrays in inpone.f
 call mma_deallocate(INT1)
-! Arrays in detctl.f
-if (iMethod == 2) then
-  call mma_deallocate(pINT2)
-  call mma_deallocate(pINT1)
-end if
 
 ! Array in rdab.f
 if (iMethod == 1) call mma_deallocate(CMO)
@@ -351,18 +332,6 @@ end if
 
 ! Arrays allocated in stpert.f
 call mma_deallocate(Hss)
-if (SPINPOL) then
-  call mma_deallocate(FAMO_SpinP)
-  call mma_deallocate(FAMO_SpinM)
-  call mma_deallocate(G2mm)
-  call mma_deallocate(G2mp)
-  call mma_deallocate(G2pp)
-  call mma_deallocate(Fp)
-  call mma_deallocate(Fm)
-  call mma_deallocate(G1p)
-  call mma_deallocate(G1m)
-  call mma_deallocate(SFock)
-end if
 ! Arrays allocated in fckmat.f
 call mma_deallocate(FAMO)
 call mma_deallocate(Int2)
@@ -377,8 +346,10 @@ call mma_deallocate(ifpS)
 call mma_deallocate(ifpK)
 call mma_deallocate(SS,safe='*')
 
-! Close files
+! The CI state of the run (SG_Setup_MCLR) and the files
 
+call CI_Lib_Close(iState_CI)
+call CI_Free_State(iState_CI)
 call ClsFls_MCLR()
 if (RF_On() .and. (SA .or. PT2)) then
   call Free_RctFld()

@@ -11,7 +11,11 @@
 
 subroutine TRACI_RPT2(ISTART,NDIM,XMAT,STSYM,NCI,CI)
 
-use sguga, only: CIS, EXS, LEVEL, SGS
+use CI_Info, only: CI_St
+use CI_States, only: CI_Epq_Psi
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, OneHalf
 use Definitions, only: wp, iwp
@@ -22,6 +26,12 @@ real(kind=wp), intent(inout) :: XMAT(NDIM,NDIM), CI(NCI)
 integer(kind=iwp) :: I, IORB, J, JORB, LI, LJ, M
 real(kind=wp) :: Fact, SCL, XJM
 real(kind=wp), allocatable :: SGM(:), TVEC(:), XSAV(:,:)
+#ifdef _MOLCAS_MPP_
+integer(kind=iwp) :: ITASK
+real(kind=wp), allocatable :: CIACC(:)
+#endif
+integer(kind=iwp), parameter :: istate = 1
+real(kind=wp), parameter :: THRSCL = 1.0e-12_wp
 
 if (NDIM <= 0) return
 
@@ -29,7 +39,9 @@ call mma_allocate(XSAV,NDIM,NDIM,Label='XSAV')
 XSAV(:,:) = XMAT(:,:)
 call mma_allocate(TVEC,NDIM,LABEL='TVEC')
 call mma_allocate(SGM,NCI,LABEL='SGM')
-SGM(:) = Zero
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call mma_allocate(CIACC,NCI,LABEL='CIACC')
+#endif
 
 do J=1,NDIM
   FACT = One/XMAT(J,J)
@@ -50,25 +62,74 @@ do J=1,NDIM
   ! CI:=( 1 + Sum(U(I)E(IJ)) + (1/2)Sum(U(I)U(M)E(IJ,MJ)) ) CI,
   ! where U(I) = T(I)-Kronecker(I,J).
   JORB = ISTART-1+J
-  LJ = LEVEL(JORB)
+  LJ = CI_St(istate)%Level(JORB)
+
+# ifdef _MOLCAS_MPP_
+  ITASK = 0
+  SGM(1:NCI) = Zero
+# else
   SGM(1:NCI) = (OneHalf-Half*TVEC(J))*CI(1:NCI)
+# endif
   do I=1,NDIM
     IORB = ISTART-1+I
-    LI = LEVEL(IORB)
+    LI = CI_St(istate)%Level(IORB)
     SCL = Half*TVEC(I)
     if (I == J) SCL = SCL-Half
-    call SG_Epq_Psi(SGS,CIS,EXS,LI,LJ,SCL,STSYM,CI,SGM)
+    if (abs(SCL) < THRSCL) cycle
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) then
+      ITASK = ITASK+1
+      if (mod(ITASK-1,nProcs) /= MyRank) cycle
+      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,CI,SGM)
+    else
+#   endif
+      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,CI,SGM)
+#   ifdef _MOLCAS_MPP_
+    end if
+#   endif
   end do
+# ifdef _MOLCAS_MPP_
+  call GADGOP(SGM,NCI,'+')
+  SGM(1:NCI) = SGM(1:NCI)+(OneHalf-Half*TVEC(J))*CI(1:NCI)
+# endif
+
+  !--- Second half-transformation: SGM -> CI --------------------------
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    CIACC(1:NCI) = Zero
+    ITASK = 0
+  end if
+# endif
   do I=1,NDIM
     IORB = ISTART-1+I
-    LI = LEVEL(IORB)
+    LI = CI_St(istate)%Level(IORB)
     SCL = TVEC(I)
     if (I == J) SCL = SCL-One
-    call SG_Epq_Psi(SGS,CIS,EXS,LI,LJ,SCL,STSYM,SGM,CI)
+    if (abs(SCL) < THRSCL) cycle
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) then
+      ITASK = ITASK+1
+      if (mod(ITASK-1,nProcs) /= MyRank) cycle
+      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,SGM,CIACC)
+    else
+#   endif
+      call CI_Epq_Psi(istate,LI,LJ,SCL,STSYM,SGM,CI)
+#   ifdef _MOLCAS_MPP_
+    end if
+#   endif
   end do
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    call GADGOP(CIACC,NCI,'+')
+    CI(1:NCI) = CI(1:NCI)+CIACC(1:NCI)
+  end if
+# endif
 
 end do
 
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call mma_deallocate(CIACC)
+#endif
 call mma_deallocate(SGM)
 call mma_deallocate(TVEC)
 XMAT(:,:) = XSAV(:,:)

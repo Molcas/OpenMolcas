@@ -10,19 +10,21 @@
 !                                                                      *
 ! Copyright (C) 2014, Giovanni Li Manni                                *
 !               2019, Oskar Weser                                      *
+!               2026, Nike Dattani                                     *
+!               2026, Jaafar Mehrez                                    *
 !***********************************************************************
 
 #include "macros.fh"
 
 module fcidump_dump
 
-use fcidump_tables, only: FockTable, length, OrbitalTable, TwoElIntTable
+use fcidump_tables, only: FockTable, length, mma_allocate, mma_deallocate, OrbitalTable, TwoElIntTable
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-public :: dump_ascii, dump_hdf5
+public :: dump_ascii, dump_fort55, dump_hdf5
 
 contains
 
@@ -45,7 +47,8 @@ contains
 !>  @param[in] orbsym
 subroutine dump_ascii(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
-  use general_data, only: nActEl, iSpin, stSym, nAsh
+  use Orbital_Spaces, only: nAsh
+  use CI_Input, only: nActEl, iSpin, stSym
 
   character(len=*), intent(in) :: path
   real(kind=wp), intent(in) :: EMY
@@ -115,9 +118,10 @@ end subroutine dump_ascii
 subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
 # ifdef _HDF5_
-  use general_data, only: nSym, nActEl, multiplicity => iSpin, stSym, nAsh
-  use gas_data, only: iDoGAS
-  use sguga, only: SGS
+  use Orbital_Spaces, only: nSym, nAsh
+  use CI_Input, only: nActEl, multiplicity => iSpin, stSym
+  use CI_Info, only: CI_St
+  use CI_Input, only: iDoGAS
   use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_file, mh5_create_dset_int, mh5_create_dset_real, mh5_init_attr, &
                  mh5_put_dset
 # endif
@@ -131,6 +135,7 @@ subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 # ifdef _HDF5_
   integer(kind=iwp) :: dset_id, file_id
   character :: lIrrep(24)
+  integer(kind=iwp), parameter :: istate = 1
 
   file_id = mh5_create_file(path)
 
@@ -143,7 +148,8 @@ subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
   ! Set wavefunction type
   if (iDoGAS) then
     call mh5_init_attr(file_id,'CI_TYPE','GAS')
-  else if (SGS%IFRAS == 0) then
+  else if (CI_St(istate)%nRsPrt == 1) then
+    ! one partition: CAS (IFRAS also counts the irreps with active orbitals)
     call mh5_init_attr(file_id,'CI_TYPE','CAS')
   else
     call mh5_init_attr(file_id,'CI_TYPE','RAS')
@@ -200,5 +206,211 @@ subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 # endif
 
 end subroutine dump_hdf5
+
+!>  @brief
+!>    Create fort.55 file in MRCC format
+!>
+!>  @author Jaafar Mehrez
+!>
+!>  @details
+!>  Writes an FCIDUMP compatible with MRCC (fort.55).
+!>  Unlike the standard ASCII FCIDUMP, this format uses:
+!>    - Line 1: NMO NELEC
+!>    - Line 2: space-separated ORBSYM
+!>    - Line 3:  150000
+!>  One-electron integrals are written from the Fock table only;
+!>  orbital energies are omitted.
+subroutine dump_fort55(path,EMY,fock_table,two_el_table,orbsym)
+
+  use Orbital_Spaces, only: nAsh, nSym
+  use CI_Input, only: nActEl
+  use Symmetry_Info, only: lIrrep, SymLab, Symmetry_Info_Get
+  use Index_Functions, only: iTri, nTri_Elem
+  use fcidump_tables, only: cutoff_default, length
+  use Constants, only: Zero
+
+  character(len=*), intent(in) :: path
+  real(kind=wp), intent(in) :: EMY
+  type(FockTable), intent(in) :: fock_table
+  type(TwoElIntTable), intent(in) :: two_el_table
+  integer(kind=iwp), intent(in) :: orbsym(:)
+  integer(kind=iwp), parameter :: max_test = 20
+  integer(kind=iwp) :: i, ij, j, k, kl, l, LuFCI, m, mrcc_orbsym(size(orbsym)), n_twoel_written, nmo, npair
+  real(kind=wp) :: twoel_written(max_test), val
+  character(len=3) :: label
+  real(kind=wp), allocatable :: eri_2d(:,:)
+  integer(kind=iwp), external :: isFreeUnit
+
+  call Symmetry_Info_Get()
+
+  do i=1,size(orbsym)
+    label = adjustl(trim(lIrrep(orbsym(i)-1)))
+    call LoCase(label)
+    mrcc_orbsym(i) = molcas_irrep_to_mrcc(orbsym(i),trim(adjustl(SymLab)),label)
+  end do
+
+  nmo = sum(nAsh(1:nSym))
+  npair = nTri_Elem(nmo)
+  LuFCI = isFreeUnit(38)
+  call molcas_open(LuFCI,path)
+
+  write(LuFCI,'(I0,1X,I0)') nmo,nActEl
+
+  if (size(mrcc_orbsym) > 0) then
+    do i=1,size(mrcc_orbsym)-1
+      write(LuFCI,'(I0,1X)',advance='NO') mrcc_orbsym(i)
+    end do
+    write(LuFCI,'(I0)') mrcc_orbsym(i)
+  end if
+
+  write(LuFCI,'(A)') ' 150000'
+
+  ! 4-fold symmetry
+  call mma_allocate(eri_2d,npair,npair,Label='eri_2d')
+  eri_2d(:,:) = Zero
+
+  do j=1,length(two_el_table)
+    i = two_el_table%idx(1,j)
+    k = two_el_table%idx(2,j)
+    l = two_el_table%idx(3,j)
+    m = two_el_table%idx(4,j)
+    ij = iTri(i,k)
+    kl = iTri(l,m)
+    eri_2d(ij,kl) = two_el_table%values(j)
+    eri_2d(kl,ij) = two_el_table%values(j)
+  end do
+
+  n_twoel_written = 0
+  do i=1,nmo
+    do j=1,i
+      ij = iTri(i,j)
+      do k=1,nmo
+        do l=1,k
+          kl = iTri(k,l)
+          val = eri_2d(ij,kl)
+          if (abs(val) > cutoff_default) then
+            write(LuFCI,'(1X,E27.20,4I5)') val,i,j,k,l
+            if (n_twoel_written < max_test) then
+              n_twoel_written = n_twoel_written+1
+              twoel_written(n_twoel_written) = val
+            end if
+          end if
+        end do
+      end do
+    end do
+  end do
+
+  call mma_deallocate(eri_2d)
+
+  do j=1,length(fock_table)
+    write(LuFCI,'(1X,E27.20,4I5)') fock_table%values(j),(fock_table%idx(i,j),i=1,2),0,0
+  end do
+
+  write(LuFCI,'(1X,E27.20,4I5)') EMY,0,0,0,0
+
+  ! ========== For testing purposes FROM HERE =============
+  if (n_twoel_written > 0) call Add_Info('fort55 TwoEl Integral element',twoel_written(1:n_twoel_written),n_twoel_written,8)
+  if (length(fock_table) > 0) call Add_Info('fort55 Fock element',fock_table%values(1),1,8)
+  call Add_Info('fort55 Core energy',[EMY],1,8)
+  if (size(mrcc_orbsym) > 0) call Add_Info('fort55 Orbsym',real(mrcc_orbsym,kind=wp),size(mrcc_orbsym),8)
+  ! ========== For testing purposes TO HERE ===============
+
+  close(LuFCI)
+
+  call FastIO('STATUS')
+
+end subroutine dump_fort55
+
+!>  @brief
+!>    Map irrep label to the MRCC numbering used in fort.55
+!>
+!>  @author Jaafar Mehrez
+function molcas_irrep_to_mrcc(molcas_irrep,group,label) result(mrcc_irrep)
+
+  integer(kind=iwp) :: mrcc_irrep
+  integer(kind=iwp), intent(in) :: molcas_irrep
+  character(len=*), intent(in) :: group, label
+
+  mrcc_irrep = molcas_irrep
+
+  select case (group)
+    case ('D2h')
+      select case (label)
+        case ('ag')
+          mrcc_irrep = 1
+        case ('b1g')
+          mrcc_irrep = 2
+        case ('b2g')
+          mrcc_irrep = 3
+        case ('b3g')
+          mrcc_irrep = 4
+        case ('au')
+          mrcc_irrep = 5
+        case ('b1u')
+          mrcc_irrep = 6
+        case ('b2u')
+          mrcc_irrep = 7
+        case ('b3u')
+          mrcc_irrep = 8
+      end select
+    case ('C2v')
+      select case (label)
+        case ('a1')
+          mrcc_irrep = 1
+        case ('a2')
+          mrcc_irrep = 2
+        case ('b1')
+          mrcc_irrep = 3
+        case ('b2')
+          mrcc_irrep = 4
+      end select
+    case ('C2h')
+      select case (label)
+        case ('ag')
+          mrcc_irrep = 1
+        case ('bg')
+          mrcc_irrep = 2
+        case ('au')
+          mrcc_irrep = 3
+        case ('bu')
+          mrcc_irrep = 4
+      end select
+    case ('D2')
+      select case (label)
+        case ('a')
+          mrcc_irrep = 1
+        case ('b1')
+          mrcc_irrep = 2
+        case ('b2')
+          mrcc_irrep = 3
+        case ('b3')
+          mrcc_irrep = 4
+      end select
+    case ('Cs')
+      select case (label)
+        case ("a'")
+          mrcc_irrep = 1
+        case ('a"')
+          mrcc_irrep = 2
+      end select
+    case ('C2')
+      select case (label)
+        case ('a')
+          mrcc_irrep = 1
+        case ('b')
+          mrcc_irrep = 2
+      end select
+    case ('Ci')
+      select case (label)
+        case ('ag')
+          mrcc_irrep = 1
+        case ('au')
+          mrcc_irrep = 2
+      end select
+    case ('C1')
+      mrcc_irrep = 1
+  end select
+
+end function molcas_irrep_to_mrcc
 
 end module fcidump_dump

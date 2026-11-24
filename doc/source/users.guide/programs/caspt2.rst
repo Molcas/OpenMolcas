@@ -255,6 +255,8 @@ Dependencies
 The :program:`CASPT2` program needs the :file:`JOBIPH` file from a :program:`RASSCF`
 calculation, and in addition one- and two-electron integrals and some auxiliary
 files from :program:`SEWARD`.
+GASSCF wave functions are not supported yet: :program:`CASPT2` stops with an input error
+if the reference wave function is of GASSCF type.
 
 .. index::
    pair: Files; CASPT2
@@ -741,7 +743,6 @@ Keywords
 
 :kword:`DORT` or :kword:`CORT`
   Use a different (canonical) orthonormalization for internally contracted basis.
-  This keyword is required for analytical nuclear gradients with IPEA shift.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="DORT" APPEAR="Canonical orthonormalization" KIND="SINGLE" LEVEL="ADVANCED" ALSO='CORT'>
               %%Keyword: DORT <advanced>
@@ -1035,13 +1036,14 @@ Keywords
               </KEYWORD>
 
 :kword:`PRHS`
-  This keyword expects an integer (1, 2, or 3) or characters (OLD, NEW, or DIRECT) to specify the parallelization strategy for constructing the right-hand-side
+  This keyword expects an integer (``1``, ``2``, ``3``, or ``4``) or characters (``OLD``, ``NEW``, ``DIRECT``, or ``STRIPED``) to specify the parallelization strategy for constructing the right-hand-side
   (RHS; :math:`\langle I | \hat{H} | 0 \rangle`) vector in connection with Cholesky or RI.
   Default is 1 (OLD) for serial calculations and 2 (NEW) for parallel calculations using Global Arrays.
   ``PRHS = 3`` or ``DIRECT`` involves more computation but reduces data communication; this option is expected to be efficient for calculations using a large number of computer nodes.
+  ``PRHS = 4`` or ``STRIPED`` is an improved version of ``PRHS = 3``, gathering the Cholesky vectors in memory instead of replicating them on disk; it falls back to ``PRHS = 2`` when they do not fit.
   The default value is a sensible choice.
 
-  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="PRHS" APPEAR="Parallel RHS construction" KIND="CHOICE" LIST="1,OLD,2,NEW,3,DIRECT" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="PRHS" APPEAR="Parallel RHS construction" KIND="CHOICE" LIST="1,OLD,2,NEW,3,DIRECT,4,STRIPED" LEVEL="ADVANCED">
               %%Keyword: PRHS <advanced>
               <HELP>
               Specify the parallelization strategy for the right-hand-side construction in connection with Cholesky or RI
@@ -1106,6 +1108,20 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`SCPF`
+  This keyword selects the perturber functions for SC-NEVPT2 (default = ``SPLIT``).
+  With ``SPLIT``, the symmetric and antisymmetric spin couplings of a pair index are separately used.
+  With ``MERGE``, one perturber function is used for each set of inactive and secondary orbital indices,
+  which is the standard definition of SC-NEVPT2.
+  Choose ``MERGE`` to obtain consistent results with some other program packages (e.g., QCMaquis).
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCPF" APPEAR="SC perturber functions" KIND="CHOICE" LIST="SPLIT,MERGE" LEVEL="ADVANCED" DEFAULT_VALUE="SPLIT">
+              %%Keyword: SCPF <advanced>
+              <HELP>
+              Perturber functions for SC-NEVPT2: SPLIT (default) or MERGE.
+              </HELP>
+              </KEYWORD>
+
 :kword:`FCIQmc`
   Perform a FCIQMC-CASPT2 calculation with the |molcas|--M7 interface.
   The keyword :kword:`MCM7` and :kword:`NDPT` should be used in
@@ -1167,6 +1183,33 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`CHTRansform`
+  Transform CheMPS2 2-, 3-, and F.4-RDM files from the optimized
+  noncanonical active-orbital basis to the pseudocanonical basis used by
+  CASPT2. Use this together with :kword:`CHNOcanonical` in the preceding
+  :program:`RASSCF` input. The transformed tensors are written to separate
+  files with a :file:`.tran` suffix; the original CheMPS2 RDM files are retained.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="CHTRANSFORM" APPEAR="Transform noncanonical CheMPS2 RDMs" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: CHTRansform <basic>
+              <HELP>
+              Transform noncanonical CheMPS2 RDMs to the pseudocanonical CASPT2 basis.
+              </HELP>
+              </KEYWORD>
+
+:kword:`CHCUmulant`
+  Use the CheMPS2 three-particle RDM to reconstruct the Fock-contracted
+  four-particle RDM with the fourth-order cumulant approximation. Use this
+  together with :kword:`CHEMps2`; in the preceding :program:`RASSCF` input,
+  use :kword:`3RDM` and :kword:`NO4RDM`. If noncanonical active orbitals are
+  retained with :kword:`CHNOcanonical`, also use :kword:`CHTRansform`.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="CHCUMULANT" APPEAR="Cumulant approximation for CheMPS2 F.4-RDM" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: CHCUmulant <basic>
+              <HELP>
+              Reconstruct the CheMPS2 F.4-RDM contribution from lower-order RDMs.
+              </HELP>
+              </KEYWORD>
 
 :kword:`CUMUlant`
   Activate DMRG-cu(4)-CASPT2 calculation with |molcas|--Block interface.

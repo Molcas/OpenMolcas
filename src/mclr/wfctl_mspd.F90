@@ -18,25 +18,27 @@ subroutine WfCtl_MSPD(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iP
 !                                                                      *
 !***********************************************************************
 
-use Symmetry_Info, only: Mul
+use CI_Info, only: CI_St
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: ipCI, ipDia, IRLXROOT, ISMECIMSPD, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC, OVERRIDE, &
-                     ResQaaLag2, XISPSM
-use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nAsh, nCSF, nDisp, nIter, nRoots, nRS2, &
-                      State_Sym, StepType, TwoStep
+                     ResQaaLag2
+use Orbital_Spaces, only: nAsh
+use CI_Input, only: nRS2
+use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nRoots, StepType, TwoStep
 use dmrginfo, only: DoDMRG, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp), intent(in) :: iPL
 #include "warnings.h"
 integer(kind=iwp) :: iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iSym, Iter, JRoot, jSpin, Left, lLine, lPaper, &
                      Lu_50, LURot, nConf3, niPre2, nPre2
-real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, R1, R2, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk
+real(kind=wp) :: Delta, Delta0, DeltaC, DeltaK, rAlpha, rAlphaC, rAlphaK, rBeta, ReCo, Res, rEsci, rEsk
 logical(kind=iwp) :: CI, cnvrgd, lPrint
 character(len=16) :: VecName
 character(len=8) :: Fmt2
@@ -70,13 +72,10 @@ if (lSAVE) then
   call Abend()
 end if
 isym = 1
-nconf1 = ncsf(State_Sym)
+nconf1 = ncsf(CI_St(iState)%STSym)
 
 CI = .false.
 if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
-
-! Initiate CSF <-> SD
-call InCSFSD(Mul(iSym,State_Sym),State_sym)
 
 ! Calculate length of the density, Fock and Kappa matrix etc
 ! notice that this matrices are not necessarily symmetric.
@@ -87,7 +86,7 @@ call InCSFSD(Mul(iSym,State_Sym),State_sym)
 !
 ! Output: Commonblocks (Pointers.fh)
 
-nConf3 = nint(max(xispsm(State_SYM,1),xispsm(State_SYM,1)))
+nConf3 = CI_St(iState)%nDet(CI_St(iState)%STSym)
 
 call Setup_MCLR(iSym)
 
@@ -104,7 +103,7 @@ if (isNAC) override = .true.
 
 call mma_allocate(FANCY,nroots**3,Label='FANCY')
 call mma_allocate(rCHC,nRoots,Label='rCHC')
-call CIDia_SA(State_Sym,rCHC,Fancy)
+call CIDia_SA(CI_St(iState)%STSym,rCHC,Fancy)
 call mma_deallocate(rCHC)
 
 call ipOut(ipdia)
@@ -225,8 +224,6 @@ else
     iLen = nDensC
     iRHSDisp(iDisp) = iDis
     call Compress(Temp4,Sigma,iSym)
-    r1 = ddot_(nDensc,Sigma,1,Sigma,1)
-    if (debug) write(u6,*) 'Hi how about r1',r1
     call dDaFile(LuTemp,1,Sigma,iLen,iDis)
 
     call ipIn(ipCIT)
@@ -244,9 +241,6 @@ else
     call DMInvKap(W(ipPre2)%A,iPre,Sigma,Kappa,Temp4,isym,iter)
 
     call opOut(ippre2)
-    r2 = ddot_(nDensC,Kappa,1,Kappa,1)
-    if (debug) write(u6,*) 'In that case I think that r2 should be:',r2
-    if (lprint .and. (r2 > r1)) write(u6,*) 'Warning perturbation number ',idisp,' might diverge'
 
     dKappa(:) = Kappa(:)
 

@@ -18,7 +18,7 @@
 subroutine CHEMPS2_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
 
 use rasscf_global, only: NACPAR, NACPR2, NAC
-use general_data, only: NACTEL
+use CI_Input, only: NACTEL
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
@@ -39,7 +39,7 @@ if (NACTEL <= 1) then
   return
 end if
 
-call chemps2_load2pdm(NAC,PT,jRoot)
+call chemps2_load2pdm(NAC,PT,jRoot,.false.)
 IJ_pack = 1
 do J=1,NAC
   do I=1,J

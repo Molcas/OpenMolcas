@@ -13,7 +13,8 @@ subroutine MMSort2(A,B,P,iel)
 
 use Index_Functions, only: iTri, nTri_Elem
 use MCLR_Data, only: DspVec, lDisp
-use input_mclr, only: nSym, nTPert
+use Orbital_Spaces, only: nSym
+use input_mclr, only: nTPert
 use Definitions, only: wp, iwp
 
 #include "intent.fh"

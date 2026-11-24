@@ -10,6 +10,8 @@
 !                                                                      *
 ! Copyright (C) 2014, Giovanni Li Manni                                *
 !               2019, Oskar Weser                                      *
+!               2026, Nike Dattani                                     *
+!               2026, Jaafar Mehrez                                    *
 !***********************************************************************
 
 module fcidump_reorder
@@ -73,19 +75,14 @@ subroutine TwoElIntTable_reorder(two_el_table,P)
       two_el_table%idx(i,j) = P(two_el_table%idx(i,j))
     end do
   end do
-  do j=1,length(two_el_table)
-    do i=1,4
-      two_el_table%idx(i,j) = P(two_el_table%idx(i,j))
-    end do
-  end do
 
 end subroutine TwoElIntTable_reorder
 
 function get_P_GAS(ngssh) result(P)
 
   use sorting, only: argsort
-  use general_data, only: nSym
-  use gas_data, only: nGAS
+  use Orbital_Spaces, only: nSym
+  use CI_Input, only: nGAS
 
   integer(kind=iwp), intent(in) :: ngssh(:,:)
   integer(kind=iwp) :: P(sum(ngssh))
@@ -102,7 +99,7 @@ end function get_P_GAS
 function get_P_inp(ReOrInp) result(P)
 
   use sorting, only: sort
-  use general_data, only: nAsh
+  use Orbital_Spaces, only: nAsh
 
   integer(kind=iwp) :: P(sum(nAsh))
   integer(kind=iwp), intent(in) :: ReOrInp(:)
@@ -125,11 +122,18 @@ subroutine ALL_reorder(orbitals,fock,two_el_table,orbsym,P)
   type(TwoElIntTable), intent(inout) :: two_el_table
   integer(kind=iwp), intent(inout) :: orbsym(:)
   integer(kind=iwp), intent(in) :: P(:)
+  integer(kind=iwp) :: i
+  integer(kind=iwp), allocatable :: temp_orbsym(:)
 
   call reorder(orbitals,P)
   call reorder(fock,P)
   call reorder(two_el_table,P)
-  orbsym(:) = orbsym(P)
+  call mma_allocate(temp_orbsym,size(orbsym),Label='temp_orbsym')
+  temp_orbsym(:) = orbsym(:)
+  do i=1,size(P)
+    orbsym(P(i)) = temp_orbsym(i)
+  end do
+  call mma_deallocate(temp_orbsym)
 
 end subroutine ALL_reorder
 

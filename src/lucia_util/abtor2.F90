@@ -9,6 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) 1996, Jeppe Olsen                                      *
+!               2026, Meng Wang                                        *
 !***********************************************************************
 
 subroutine ABTOR2(SKII,CKJJ,NKA,NKB,RHO2B,NI,NJ,NK,NL,MAXK,KBIB,XKBIB,KBJB,XKBJB,IKORD)
@@ -20,6 +21,10 @@ subroutine ABTOR2(SKII,CKJJ,NKA,NKB,RHO2B,NI,NJ,NK,NL,MAXK,KBIB,XKBIB,KBJB,XKBJB
 !
 ! Jeppe Olsen, Fall of 96
 
+#ifdef _CUDA_BLAS_
+use, intrinsic :: iso_c_binding, only: c_int64_t
+use LUCIA_CUDA_INTERFACE, only: LUCIA_ABTOR2_CUDA_ROUTE
+#endif
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -29,6 +34,9 @@ real(kind=wp), intent(in) :: SKII(*), CKJJ(*), XKBIB(MAXK,NK), XKBJB(MAXK,NL)
 real(kind=wp), intent(inout) :: RHO2B(NI*NJ*NK*NL)
 integer(kind=iwp) :: IB, ICOFF, IMAX, ISOFF, JB, K, KB, KK, KLOFF, L, LL
 real(kind=wp) :: FACTOR, SGNK, SGNL
+#ifdef _CUDA_BLAS_
+integer(kind=c_int64_t) :: CudaStatus, NIBCUDA, NJBCUDA
+#endif
 
 if (IKORD /= 0) then
   write(u6,*) ' ABTOR2 : IKORD /= 0'
@@ -36,6 +44,18 @@ if (IKORD /= 0) then
   !stop ' ABTOR2 : IKORD /= 0'
   call SYSABENDMSG('lucia_util/abtor2_gas','Internal error','')
 end if
+
+#ifdef _CUDA_BLAS_
+if ((NKA > 0) .and. (NKB > 0) .and. (NI > 0) .and. (NJ > 0) .and. (NK > 0) .and. (NL > 0) .and. (MAXK > 0) .and. &
+    (NKB <= MAXK) .and. (IKORD == 0)) then
+  NIBCUDA = maxval(KBIB(1:NKB,:))
+  NJBCUDA = maxval(KBJB(1:NKB,:))
+  if ((NIBCUDA > 0) .and. (NJBCUDA > 0)) then
+    CudaStatus = LUCIA_ABTOR2_CUDA_ROUTE(RHO2B,SKII,CKJJ,NKA,NKB,NI,NJ,NK,NL,MAXK,KBIB,XKBIB,KBJB,XKBJB,IKORD,NIBCUDA,NJBCUDA)
+    if (CudaStatus == 1) return
+  end if
+end if
+#endif
 
 ! Excitations <Ib!Eb(kl)!Jb>
 do KB=1,NKB

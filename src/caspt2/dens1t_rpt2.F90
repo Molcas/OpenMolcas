@@ -15,10 +15,10 @@ subroutine DENS1T_RPT2(CI1,CI2,SGM1,G1,NLEV)
 
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use Symmetry_Info, only: Mul
-use sguga, only: CIS, L2ACT, SGS
 use PrintLevel, only: DEBUG
+use CI_Info, only: CI_St
 use caspt2_global, only: iPrGlb
-use caspt2_module, only: iSCF, MxCI, nActEl, nAshT, nG1, STSym
+use caspt2_module, only: iSCF, MxCI, nAshT, nG1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -30,6 +30,7 @@ real(kind=wp), intent(out) :: SGM1(MXCI), G1(NLEV,NLEV)
 integer(kind=iwp) :: ID, ISSG, IST, ISTU, ISU, IT, ITASK, IU, LT, LU, NSGM, NTASKS
 real(kind=wp) :: GTU
 integer(kind=iwp), allocatable :: TASK(:,:)
+integer(kind=iwp), parameter :: istate = 1
 real(kind=wp), external :: ddot_, dnrm2_
 
 ! Purpose: Compute the 1- and 2-electron density matrix
@@ -42,7 +43,7 @@ if (ISCF == 2) then
   do IT=1,NASHT
     G1(IT,IT) = One
   end do
-else if ((ISCF == 1) .and. (NACTEL > 0)) then
+else if ((ISCF == 1) .and. (CI_St(iState)%nActEl > 0)) then
   ! Special code for closed-shell:
   do IT=1,NASHT
     G1(IT,IT) = Two
@@ -53,7 +54,7 @@ else
   ! have to take account of orbital order.
   ! We will use level inices LT,LU... in these calls, but produce
   ! the density matrices with usual active orbital indices.
-  ! Translation tables L2ACT and LEVEL, in caspt2_module
+  ! Translation tables L2ACT and LEVEL, in CI_St (CI_Info)
 
   !-SVC20100311: set up a task table with LT,LU
   nTasks = nLev**2
@@ -76,23 +77,22 @@ else
     !LTU = 0
     !do LT=1,NLEV
     LT = TASK(iTask,1)
-    IST = SGS%ISM(LT)
-    IT = L2ACT(LT)
+    IST = CI_St(istate)%ISm(LT)
+    IT = CI_St(istate)%L2Act(LT)
     !do LU=1,LT
     LU = Task(iTask,2)
     !LTU = LTU+1
     !LTU = iTask
-    ISU = SGS%ISM(LU)
-    IU = L2ACT(LU)
+    ISU = CI_St(istate)%ISm(LU)
+    IU = CI_St(istate)%L2Act(LU)
     ISTU = Mul(IST,ISU)
-    ISSG = Mul(ISTU,STSYM)
-    NSGM = CIS%NCSF(ISSG)
+    if (ISTU /= 1) cycle
+    ISSG = Mul(ISTU,CI_St(iState)%STSym)
+    NSGM = CI_St(istate)%nCSF(ISSG)
     if (NSGM == 0) cycle
-    call GETSGM2(LU,LT,STSYM,CI1,MXCI,SGM1,NSGM)
-    if (ISTU == 1) then
-      GTU = DDOT_(NSGM,CI2,1,SGM1,1)
-      G1(IT,IU) = G1(IT,IU)+GTU
-    end if
+    call GETSGM2(LU,LT,CI_St(iState)%STSym,CI1,MXCI,SGM1,NSGM)
+    GTU = DDOT_(NSGM,CI2,1,SGM1,1)
+    G1(IT,IU) = G1(IT,IU)+GTU
 
     !SVC: The master node now continues to only handle task scheduling,
     !     needed to achieve better load balancing. So it exits from the task

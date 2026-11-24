@@ -14,22 +14,21 @@
 subroutine READIN_RASSI()
 
 use Cholesky, only: timings
-use Cntrl, only: ALGO, ALPHZ, AngMom_idx, ASD_idx, Atens_Req, AutoSelect_GFac, BANGRES, BETAE, BINA, BINCRE, BSTART, CIH5, CIThr, &
-                 DCHO, DCHS, DEGEN_ETHR, DIPR, dmpk, Do_Pol, Do_SK, DO_TMOM, DOCD, DOGSOR, DQVD, DYSEXPORT, DYSEXPSF, DYSEXPSO, &
-                 DYSO, EPrThr, GNuc, GNuc_set, HOP, HypF_rms_Req, HypoIso, IBINA, ICOMP, IFARGU, IFCURD, IFDCPL, IFEJOB, IFGCAL, &
-                 IFGTCALSA, IFGTSHSA, IFHAM, IfHCOM, IfHDia, IfHEff, IfHEXT, IfJ2, IfJZ, IFMCAL, IFNTO, IfShft, IFSO, IFTDM, &
-                 IFTRD1, IFTRD2, IFVANVLECK, IFXCAL, ISOCMP, ISTAT, JBNAME, l_Eff, LCSTATES, lHami, LOOPDIVIDE, LOOPMAX, LPRPR, &
-                 MULTIP, MXJOB, MXPROP, NATens_Calc, NATO, NAtoms, NBINA, NBSTEP, NCOUP, NJOB, NMass_set, NOHAM, NOSO, NPNMR_Calc, &
-                 NPROP, NRNATO, Nscreen, NSOPR, nSOThr_Prt, NSpin_set, NSTAT, nState, NTP, NTS, NTSTEP, NucMass, NucSpin, OCAA, &
-                 OCAN, ONLY_OVERLAPS, OSTHR_DIPR, OSTHR_QIPR, PNAME, pNMR_req, PRCI, PRDIPCOM, PRDIPVEC, PRMEE, PRMER, PRMES, &
-                 PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, PSO_idx, QDPT2EV, QDPT2SC, QIALL, QIPR, REDUCELOOP, &
-                 RFPERT, RHODYN, RSPR, RSThr, SECOND_TIME, SODIAG, SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, SONTOSTATES, SOPRNM, &
+use Cntrl, only: ALGO, ALPHZ, Atens_Req, AutoSel_GFac, BANGRES, BETAE, BINA, BINCRE, BSTART, CIH5, CIThr, DCHO, DCHS, DEGEN_ETHR, &
+                 DIPR, dmpk, Do_Pol, Do_SK, DO_TMOM, DOCD, DOGSOR, DQVD, DYSEXPORT, DYSEXPSF, DYSEXPSO, DYSO, E_HFC_Req, EPrThr, &
+                 GNuc, GNuc_set, HOP, HypF_rms_Req, HypoIso, IBINA, ICOMP, IFARGU, IFCURD, IFDCPL, IFEJOB, IFGCAL, IFGTCALSA, &
+                 IFGTSHSA, IFHAM, IfHCOM, IfHDia, IfHEff, IfHEXT, IfJ2, IfJZ, IFMCAL, IFNTO, IfShft, IFSO, IFTDM, IFTRD1, IFTRD2, &
+                 IFVANVLECK, IFXCAL, ISOCMP, ISTAT, JBNAME, l_Eff, LCSTATES, lHami, LOOPDIVIDE, LOOPMAX, LPRPR, MULTIP, MXJOB, &
+                 MXPROP, NATens_Calc, NATO, NAtoms, NBINA, NBSTEP, NCOUP, NJOB, NMass_set, NOHAM, NOSO, NPNMR_Calc, NPROP, NRNATO, &
+                 Nscreen, NSOPR, nSOThr_Prt, NSpin_set, NSTAT, nState, NTP, NTS, NTSTEP, NucMass, NucSpin, OCAA, OCAN, &
+                 ONLY_OVERLAPS, OSTHR_DIPR, OSTHR_QIPR, PNAME, pNMR_req, PRCI, PRDIPCOM, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, &
+                 PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, QDPT2EV, QDPT2SC, QIALL, QIPR, REDUCELOOP, RFPERT, RHODYN, &
+                 RSPR, RSThr, SDFlip, SECOND_TIME, SODIAG, SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, SONTOSTATES, SOPRNM, &
                  SOThr_Prt, TDIPMIN, TDYS, TINCRE, TMAXP, TMAXS, TMGR_Thrs, TMINP, TMINS, ToFile, TOLERANCE, TRACK, TSTART
 use Fock_util_global, only: Deco, Estimate, PseudoChoMOs, Update
 use frenkel_global_vars, only: DoCoul, doexch, DoExcitonics, excl, iTyp, labB, nestla, nestlb, valst
 use kVectors, only: e_Vector, k_Vector, nk_Vector
 use Lebedev_quadrature, only: available_table, rule_max
-use HFC_logical, only: MagX2C_Req
 use rassi_data, only: CHFRACMEM
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
 use spool, only: Close_LuSpool, Spoolinp
@@ -659,6 +658,9 @@ do
         call mma_deallocate(iTemp_arr)
       end if
 
+    case ('EHFC')
+      E_HFC_Req = .true.
+
     case ('NMRA')
       call mma_allocate(pNMR_req,NAtoms,Label='pNMR_req')
       pNMR_req(:) = .false.
@@ -681,6 +683,9 @@ do
       end if
       Linenr = Linenr+1
 
+    case ('SDFL')
+      SDFlip = .true.
+
     case ('DETH')
       read(LuIn,*,iostat=istatus) DEGEN_ETHR
       call LineCheck(istatus)
@@ -692,7 +697,7 @@ do
 
     case ('COUP')
       if (NCOUP == 0) then
-        write(u6,*) 'Keyword NCOUP must be preceded by keyword COUP'
+        write(u6,*) 'Keyword COUP requires keyword NCOUP before it'
         call Quit_OnUserError()
       end if
       call mma_allocate(LCSTATES,NCOUP,Label='LCSTATES')
@@ -727,12 +732,12 @@ do
         end do
       end if
 
-    case ('AUNG')
-      AutoSelect_GFac = .true.
+    case ('DAUG')
+      AutoSel_GFac = .false.
 
     case ('GNUC')
       if (NATens_Calc == 0) then
-        write(u6,*) 'Keyword HFCAt must be preceded by keyword GNUC'
+        write(u6,*) 'Keyword GNUC requires keyword HFCAt before it'
         call Quit_OnUserError()
       end if
       GNuc_set = .true.
@@ -753,12 +758,12 @@ do
 
     case ('NMAS')
       if (NATens_Calc == 0) then
-        write(u6,*) 'Keyword HFCAt must be preceded by keyword NMASs'
+        write(u6,*) 'Keyword NMASs requires keyword HFCAt before it'
         call Quit_OnUserError()
       end if
       NMass_set = .true.
       call mma_allocate(NucMass,NAtoms,'NucMass')
-      NucMass(:) = -100_iwp
+      NucMass(:) = -100
       call mma_allocate(iTemp_arr,NATens_Calc,Label='iTemp_arr')
       read(LuIn,*,iostat=istatus) (iTemp_arr(i),i=1,NATens_Calc)
       j = 1
@@ -772,7 +777,7 @@ do
 
     case ('NSPI')
       if (NATens_Calc == 0) then
-        write(u6,*) 'Keyword HFCAt must be preceded by keyword NSPIn'
+        write(u6,*) 'Keyword NSPIn requires keyword HFCAt before it'
         call Quit_OnUserError()
       end if
       NSpin_set = .true.
@@ -951,21 +956,19 @@ subroutine LineCheck(code)
 
 end subroutine LineCheck
 
-subroutine gen_proplab(prop_lab,iAtom,nComp,idx)
-  !PURPOSE: Generate a specific property for iAtom with nComp
+subroutine gen_proplab(prop_lab,iAtom,comps)
+  !PURPOSE: Generate a specific property for iAtom with comps
 
-  character(len=4), intent(in) :: prop_lab
-  integer(kind=iwp), intent(in) :: iAtom, nComp
-  integer(kind=iwp), intent(out) :: idx(:,:)
+  character(len=5), intent(in) :: prop_lab
+  integer(kind=iwp), intent(in) :: iAtom, comps(:)
   integer(kind=iwp) :: iC
-  character(len=4) :: temp_lab
+  character(len=3) :: temp_lab
 
-  do iC=1,nComp
-    write(temp_lab,'(I4)') iAtom
-    PNAME(NPROP+1) = prop_lab//temp_lab
-    ICOMP(NPROP+1) = iC
+  do iC=1,size(comps)
+    write(temp_lab,'(I3)') iAtom
     NPROP = NPROP+1
-    idx(iAtom,iC) = NPROP
+    PNAME(NPROP) = prop_lab//temp_lab
+    ICOMP(NPROP) = comps(iC)
   end do
 
 end subroutine gen_proplab
@@ -973,27 +976,10 @@ end subroutine gen_proplab
 subroutine gen_hfc_prop_labels()
   ! PURPOSE: Generate PROP property labels for HFC and pNMR calculations.
   ! NOTE   : This subroutine may be deprecated if OpenMolcas stops using the PNAME label.
-  !          In that case, property indices (ASD, PSOP) can be fed directly to the HFCOP subroutine.
+  !          In that case, property indices (MAGXP, PSOP) can be fed directly to the HFCOP subroutine.
 
   integer(kind=iwp) :: iAtom, iC
   logical(kind=iwp) :: do_calc, do_EPR, do_pNMR
-
-  ! Check RX2C, MXTC to make sure that we don't calculate wrong numbers.
-  call Get_iScalar('RX2C/MXTC_SEWARD',MagX2C_Req)
-  if (MagX2C_Req == -1) call WarningMessage(2,'RX2C is used in SEWARD, but MXTC is not requested. '// &
-                                            'Please use both keywords for relativistic HFC/pNMR calculation.')
-  ! Note: For non-relativsitic calc, this subroutine can change the label to 'ASDO' instead of 'ASD'.
-  !       However, PSOP is not calculated in SEWARD (without RX2C, MXTC), therefore only FC, SD are available.
-  !       Furthermore, users are interested in FC+SD+PSO
-  if (MagX2C_Req == -2) call WarningMessage(2,'For non-relativsitc HFC/pNMR calculations,'// &
-                                            ' please use both keywords RX2C, MXTC in &SEWARD and set clight to a large value.')
-  if (MagX2C_Req < 0) call Quit_OnUserError()
-
-  call mma_allocate(ASD_idx,NAtoms,6,'LASD')
-  call mma_allocate(PSO_idx,NAtoms,3,'LPSO')
-
-  ASD_idx(:,:) = -1
-  PSO_idx(:,:) = -1
 
   !NOTE  : This logic follows the same branching structure as route_calc in hfcop.F90, but skips iterator updates.
   do iAtom=1,NAtoms
@@ -1011,18 +997,16 @@ subroutine gen_hfc_prop_labels()
     end if
 
     if (do_calc) then
-      call gen_proplab('ASD ',iAtom,6,ASD_idx)
-      call gen_proplab('PSOP',iAtom,3,PSO_idx)
+      call gen_proplab('MAGXP',iAtom,[1,2,3,5,6,9])
+      call gen_proplab('PSOP ',iAtom,[1,2,3])
     end if
   end do
 
   if (allocated(pNMR_req)) then
-    call mma_allocate(AngMom_idx,3,'AngMom_idx')
     do iC=1,3
-      PNAME(NPROP+1) = 'AngMom'
-      ICOMP(NPROP+1) = iC
       NPROP = NPROP+1
-      AngMom_idx(iC) = NPROP
+      PNAME(NPROP) = 'AngMom'
+      ICOMP(NPROP) = iC
     end do
   end if
 

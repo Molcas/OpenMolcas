@@ -14,19 +14,24 @@
 
 subroutine InpPri_m()
 
+use CI_Info, only: CI_St
 use Functionals, only: Print_Info
+use libxc_parameters, only: Clear_External_Params
 use KSDFT_Info, only: CoefR, CoefX
 use PrintLevel, only: SILENT, TERSE, USUAL, VERBOSE
 use mcpdft_output, only: iPrLoc
 use Fock_util_global, only: docholesky
 use mcpdft_input, only: mcpdft_options
 use rasscf_global, only: header, NAC, NFR, NIN, NROOTS, NSEC
-use general_data, only: ispin, nactel, nash, nbas, nconf, ndel, nelec3, nfro, nhole1, nish, nrs1, nrs2, nrs3, nssh, nsym, stsym
+use Orbital_Spaces, only: nash, nbas, ndel, nfro, nish, nssh, nsym
+use CI_Input, only: nelec3, nhole1, nrs1, nrs2, nrs3
+use rasscf_global, only: nconf
 use Constants, only: Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, iPrLev, iSym, left, lPaper
+integer(kind=iwp), parameter :: iState = 1
+integer(kind=iwp) :: i, iPrLev, iSym, left, lPaper, k_rf
 character(len=120) :: Line
 character(len=8) :: Fmt1, Fmt2
 character(len=3) :: lIrrep(8)
@@ -37,7 +42,11 @@ IPRLEV = IPRLOC(1)
 call Put_dScalar('DFT exch coeff',CoefX)
 call Put_dScalar('DFT corr coeff',CoefR)
 
-if (mcpdft_options%extparam) call CheckFuncParam(mcpdft_options%extparamfile)
+if (mcpdft_options%extparam) then
+  call CheckFuncParam(mcpdft_options%extparamfile)
+else
+  call Clear_External_Params()
+end if
 
 if (IPRLEV == SILENT) return
 
@@ -74,7 +83,7 @@ if (iPrLev >= USUAL) then
   write(u6,*)
   if (NFR > 0) write(u6,Fmt2//'A,T45,I6)') 'Number of frozen shell electrons',2*NFR
   write(u6,Fmt2//'A,T45,I6)') 'Number of closed shell electrons',2*NIN
-  write(u6,Fmt2//'A,T45,I6)') 'Number of electrons in active shells',NACTEL
+  write(u6,Fmt2//'A,T45,I6)') 'Number of electrons in active shells',CI_St(iState)%nActEl
   write(u6,Fmt2//'A,T45,I6)') 'Max number of holes in RAS1 space',NHOLE1
   write(u6,Fmt2//'A,T45,I6)') 'Max nr of electrons in RAS3 space',NELEC3
 
@@ -82,8 +91,8 @@ if (iPrLev >= USUAL) then
   write(u6,Fmt2//'A,T45,I6)') 'Number of inactive orbitals',NIN
   write(u6,Fmt2//'A,T45,I6)') 'Number of active orbitals',NAC
   write(u6,Fmt2//'A,T45,I6)') 'Number of secondary orbitals',NSEC
-  write(u6,Fmt2//'A,T45,F6.1)') 'Spin quantum number',Half*real(ISPIN-1,kind=wp)
-  write(u6,Fmt2//'A,T45,I6)') 'State symmetry',STSYM
+  write(u6,Fmt2//'A,T45,F6.1)') 'Spin quantum number',Half*real(CI_St(iState)%iSpin-1,kind=wp)
+  write(u6,Fmt2//'A,T45,I6)') 'State symmetry',CI_St(iState)%STSym
   write(u6,fmt2//'A,T40,I11)') 'Number of CSFs',NCONF
   write(u6,Fmt2//'A,T45,I6)') 'Number of RASSCF root(s) available',nroots
   call CollapseOutput(0,'Wave function specifications:')
@@ -124,7 +133,9 @@ if (iPrLev >= TERSE) then
   else
     write(u6,Fmt2//'A,T50,A)') 'Cholesky decomposition','Off'
   end if
-  if (mcpdft_options%mspdft) then
+  if (mcpdft_options%lpdft) then
+    write(u6,Fmt2//'A,T50,A)') 'Type of calculation','L-PDFT'
+  else if (mcpdft_options%mspdft) then
     write(u6,Fmt2//'A,T50,A)') 'Type of calculation','MS-PDFT'
   else
     write(u6,Fmt2//'A,T50,A)') 'Type of calculation','MC-PDFT'
@@ -146,6 +157,34 @@ if (iPrLev >= TERSE) then
 
   ! Print out grid information
   call Funi_Print()
+
+  ! Print reaction field information
+  if (mcpdft_options%rfpert .or. mcpdft_options%rf_on) then
+    write(u6,*)
+    write(u6,fmt1) 'Reaction field specifications:'
+    write(u6,fmt1) '------------------------------'
+    if (mcpdft_options%rf_scf) then
+      if (mcpdft_options%noneq) then
+        write(u6,Fmt2//'A)') 'Calculation type: non-equilibrium (slow component from previous equilibrium LPDFT)'
+      else
+        write(u6,Fmt2//'A)') 'Calculation type: equilibrium'
+      end if
+      k_rf = mcpdft_options%rfroot
+      if (k_rf <= 0) then
+        write(u6,Fmt2//'A,T44,A)') 'Reaction field from state:',' State-Averaged'
+      else
+        write(u6,Fmt2//'A,T44,I2)') 'Reaction field from state:',k_rf
+      end if
+    else if (mcpdft_options%lpdft) then
+      write(u6,'(6X,A)') 'The reaction field of a previous calculation is added to the one-electron part'
+      write(u6,'(6X,A)') 'of the L-PDFT Hamiltonian. It is not reevaluated.'
+    else
+      write(u6,'(6X,A)') 'The reaction field of a previous calculation is used. It is not'
+      write(u6,'(6X,A)') 'reevaluated as MC-PDFT has no Hamiltonian.'
+    end if
+    write(u6,*)
+  end if
+
 end if
 
 if (iPrLev >= USUAL) then

@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine SBLOCK(NBLOCK,IBLOCK,IBOFF,CB,HCB,LUC,IRESTRICT,LUCBLK,ICBAT_RES,ICBAT_INI,ICBAT_END)
+subroutine SBLOCK(NBLOCK,IBLOCK,IBOFF,CB,HCB,LUC,IRESTRICT,LUCBLK,ICBAT_RES,ICBAT_INI,ICBAT_END,nTUVX,TUVX)
 ! Generate a set of sigma blocks,
 ! The NBLOCK specified in IBLOCK starting from IBOFF,
 ! be more specific.
@@ -32,15 +32,15 @@ use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI1BT, CIBT, CLBT, CLEBT, De
                       MNHL, MOCAA, MXINKA, MXNSTR, MXNTTS, MXPNGAS, MXPNSMST, MXTSOB, NELEC, NELFGP, NELFSPGP, NGAS, NHLFSPGP, &
                       NIRREP, NOBPTS, NOCOB, NOCTYP, NPTSPC, NSMOB, NSTFSMSPGP, NSTSO, NTOOB, OCSTR, PSSIGN, REO, VEC3, Z, ZSCR
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 #ifdef _DEBUGPRINT_
 use lucia_data, only: ICISTR, IPRCIX
-use Definitions, only: u6
 #endif
 
 implicit none
-integer(kind=iwp), intent(in) :: NBLOCK, IBLOCK(8,*), IBOFF, LUC, IRESTRICT, LUCBLK, ICBAT_RES, ICBAT_INI, ICBAT_END
+integer(kind=iwp), intent(in) :: NBLOCK, IBLOCK(8,*), IBOFF, LUC, IRESTRICT, LUCBLK, ICBAT_RES, ICBAT_INI, ICBAT_END, nTUVX
 real(kind=wp), intent(inout) :: CB(*), HCB(*)
+real(kind=wp), intent(in) :: TUVX(nTUVX)
 integer(kind=iwp) :: DUM(1), I1234, IATP, IATPM1, IATPM2, IBTP, IBTPM1, IBTPM2, IDOH2, INTSCR, IOCTPA, IOCTPB, K12, LSCR2, LSCR3, &
                      LZ, LZSCR, MAXA, MAXA0, MAXA1, MAXB, MAXB0, MAXB1, MAXI, MAXIK, MAXK, MX_NSPII, MXADKBLK, MXADKBLK_AS, &
                      MXCIJA, MXCIJAB, MXCIJB, MXCJ, MXCJ_ALLSYM, MXSTBL, MXSTBL0, MXSXBL, NAEL, NBEL, NOCTPA, NOCTPB, NTTS
@@ -219,15 +219,11 @@ call mma_allocate(ZSCR,LZSCR,Label='ZSCR')
 
 if (I12 == 2) then
   IDOH2 = 1
-else
+else if (I12 == 1) Then
   IDOH2 = 0
-end if
-! Place perturbation integrals over one body integrals
-! INSERT_START
-if (I12 == 2) then
-  IDOH2 = 1
 else
-  IDOH2 = 0
+  Write (u6,*) 'SBLOCK: I12 has an illegal value.'
+  Call abend()
 end if
 
 ! Prepare for perturbation calculation
@@ -249,7 +245,7 @@ IH0INSPC(1) = IPART
 call SBLOCKS(NBLOCK,IBLOCK(:,IBOFF),CB,HCB,VEC3,CIOIO,ICSM,NSTSO(IATP)%A,NSTSO(IBTP)%A,NAEL,IATP,NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA, &
              NOCTPB,NIRREP,NSMOB,NOBPTS,MXPNGAS,MAXK,MAXI,INSCR,VEC3,VEC3(1+LSCR2),NGAS,NELFSPGP,IDC,I1,XI1S,I2,XI2S,IDOH2,SVST, &
              PSSIGN,LUC,ICJKAIB,VEC3,VEC3(1+LSCR2),I3,XI3S,I4,XI4S,MOCAA,CLBT,CLEBT,CI1BT,CIBT,IRESTRICT,CONSPA,CONSPB,LSCLFAC, &
-             H0SPC,ICBAT_RES,ICBAT_INI,ICBAT_END,IPHGAS,I_RES_AB)
+             H0SPC,ICBAT_RES,ICBAT_INI,ICBAT_END,IPHGAS,I_RES_AB,size(TUVX),TUVX)
 
 ! CALL SBLOCKS --> 91
 

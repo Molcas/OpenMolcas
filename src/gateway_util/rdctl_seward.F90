@@ -12,7 +12,8 @@
 subroutine RdCtl_Seward(LuRd_,lOPTO,Do_OneEl)
 
 use AMFI_Info, only: No_AMFI
-use Basis_Info, only: dbsc, DoEmPC, Gaussian_Type, Max_Shells, mGaussian_Type, MolWgh, nCnttp, Nuclear_Model, Point_Charge, Shells
+use Basis_Info, only: dbsc, DoEmPC, Gaussian_Type, iCnttp_Dummy, Max_Shells, mGaussian_Type, MolWgh, nCnttp, Nuclear_Model, &
+                      Point_Charge, Shells
 use Center_Info, only: dc, n_dc
 use Her_RW, only: nPrp
 use Period, only: AdCell, Cell_l, lthCell, ispread, VCell
@@ -1699,6 +1700,18 @@ do
           call WarningMessage(2,'Cholesky is incompatible with RI and Direct keywords')
           call Quit_OnUserError()
         end if
+        ! In SEWARD, the basis comes from GATEWAY: an RI auxiliary basis
+        ! set there (e.g. RICD by default with MOLCAS_NEW_DEFAULTS) would
+        ! be counted in the SO offsets used by the Cholesky decomposition.
+        if (Run_Mode == S_Mode) then
+          do iCnttp=1,nCnttp
+            if (dbsc(iCnttp)%Aux .and. (iCnttp /= iCnttp_Dummy)) then
+              call WarningMessage(2,'Cholesky in SEWARD is incompatible with the RI auxiliary basis set of GATEWAY '// &
+                                    '(RICD is the default with MOLCAS_NEW_DEFAULTS); use NOCD in GATEWAY to disable it')
+              call Quit_OnUserError()
+            end if
+          end do
+        end if
         GWInput = .false.
 
       case (KeyW(106))
@@ -3107,17 +3120,6 @@ end if
 call mma_deallocate(nIsot,safe='*')
 call mma_deallocate(mIsot,safe='*')
 
-!***********************************************************************
-! Post-processing for RASSI: hfcop.F90 subroutine.
-! This scalar value instructs RASSI (readin_rassi) to halt input reading before proceeding to calculations.
-if ((IRELAE == 101) .and. lMXTC) then
-  call Put_iScalar('RX2C/MXTC_SEWARD',2)
-else if ((IRELAE == 101) .and. (.not. lMXTC)) then
-  call Put_iScalar('RX2C/MXTC_SEWARD',-1)
-else
-  call Put_iScalar('RX2C/MXTC_SEWARD',-2)
-end if
-
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -3704,8 +3706,6 @@ if (Run_Mode /= S_Mode) call Put_iScalar('DNG',iDNG)
 !                                                                      *
 
 call mma_deallocate(STDINP)
-
-return
 
 contains
 

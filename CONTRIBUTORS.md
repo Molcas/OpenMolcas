@@ -56,6 +56,7 @@ Kerstin Andersson
 János G. Ángyán  
 Imaad Ansari  
 Francesco Aquilante  
+Vic Austen  
 Jochen Autschbach  
 Jie J. Bao  
 Maria Barysz  
@@ -73,6 +74,7 @@ Paul B. Calio
 Yannick Carissan  
 Liviu Chibotaru  
 Christophe Chipot  
+Arpan Choudhury  
 Jonathan R. Church  
 Aron Cohen  
 David L. Cooper  
@@ -115,13 +117,16 @@ José Manuel Hermida-Ramón
 Bernd Artur Heß  
 Asbjørn Holt  
 Chad E. Hoyer  
+Bhavnesh Jangid  
 Denis Jelovina  
 Marcus Johansson  
 Andy Kaiser  
 Erik Källman  
 Gunnar Karlström  
+Benjamin W. Kaufold  
 Stefan Knecht  
 Vladislav Kochetov  
+Okan Köksal  
 Jesper Wisborg Krogh  
 Teodoro Laino  
 Dong Q. Le  
@@ -134,12 +139,14 @@ Yingjin Ma
 Per Åke Malmqvist  
 Neil Martinsen-Burrell  
 Andy May  
+Jaafar Mehrez  
 Manuela Merchán  
 Isabella C. D. Merritt  
 Deyan Mihaylov  
 Samuel Mikes  
 Abdul Rehaman Moughal Shahi  
 Thomas Müller  
+Prashant J. Nair  
 Takahito Nakajima  
 Naoki Nakatani  
 Pavel Neogrády  
@@ -159,6 +166,7 @@ Ben Pritchard
 Juraj Raab  
 Gerardo Raggi  
 Markus Reiher  
+Alistair Rendell  
 H. Rieger  
 Thies Romig  
 Björn O. Roos  
@@ -170,6 +178,7 @@ Andrew M. Sand
 Michael A. Saunders  
 Igor Schapiro  
 Bernd Schimmelpfennig  
+Lukas Schreder  
 Martin Schütz  
 Thais Scott  
 Luis Seijo  
@@ -198,7 +207,9 @@ Steven Vancoillie
 Valera Veryazov  
 Victor P. Vysotskiy  
 Ulf Wahlgren  
+Meng Wang  
 Yubin Wang  
+Meredith E. Wanta  
 Mark A. Watson  
 Hans-Joachim Werner  
 Oskar Weser  

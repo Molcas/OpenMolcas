@@ -20,19 +20,23 @@ subroutine InpCtl_MCLR(iPL)
 !                                                                      *
 !***********************************************************************
 
-use Str_Info, only: DTOC
 use ipPage, only: ipget, ipin, ipout, ipopen, W
 use MCLR_Data, only: ipCI, ISTATE, LuPT2, nGP, SA
 use MCLR_procedures, only: RdJobIph, RdJobIph_td
-use input_mclr, only: iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, State_Sym, TimeDep
+use CI_Input, only: iSpin, nActEl, STSym
+use input_mclr, only: CILib, iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, TimeDep
 use dmrginfo, only: DoDMRG, DoMCLR, nDets_RGLR
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
+use CI_Operations, only: CI_Lib_Dets_To_Basis, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, &
+                         CI_Lib_Select, CI_Lib_SGUGA
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: i, ii, iMode, ipCII, iSSM
+! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
+integer(kind=iwp), parameter :: iState_CI = 1
+integer(kind=iwp) :: i, ii, ipCII
 character(len=8) :: Method
 integer(kind=iwp), allocatable :: index_SD(:) ! not final version
 real(kind=wp), allocatable :: CITmp(:), CIVec(:,:), vector_cidmrg(:)
@@ -58,6 +62,15 @@ call RdInp_MCLR(iPL)  ! Read in input
 ! Default activate ippage utility
 
 call ipopen(.true.)
+! the CI library of MCLR, through the CI interface (keyword CILIbrary):
+! its copy of Lucia (default), SGUGA or Faroald
+if (CILib == 'SGUGA') then
+  call CI_Lib_Select(CI_Lib_SGUGA)
+else if (CILib == 'FAROALD') then
+  call CI_Lib_Select(CI_Lib_Faroald)
+else
+  call CI_Lib_Select(CI_Lib_MCLR_Lucia)
+end if
 
 PT2 = .false.
 call Get_cArray('Relax Method',Method,8)
@@ -78,9 +91,8 @@ if (iMethod == 2) then
   end if
 
   !write(u6,*) 'Setup of Determinant tables'
-  call DetCtl()   ! set up determinant tables
-  ! Read in tables from disk
-  call InCsfSD(State_sym,State_sym)
+  ! set up the CI library (determinant tables) for the CI state
+  call CI_Lib_Initialize(iState_CI,TimeDep)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -106,14 +118,12 @@ if (iMethod == 2) then
     if (.not. (doDMRG .and. doMCLR)) then ! yma
       ! transform to sym. group
 
-      iMode = 1
-      call SG2SymG(CITmp,size(CITmp),iMode,State_Sym)
+      call CI_Lib_File_To_Basis(iState_CI,STSym,size(CITmp),CITmp)
 
     end if
 
     ! Here should be the position for introducing the CI(SR) coefficients
     !iSSM = 1     ! yma
-    !write(u6,*) 'Set ISSM == 1 ',ISSM
 
     if (doDMRG) then !yma
       call mma_allocate(index_SD,ndets_RGLR,label='index_SD')
@@ -122,7 +132,8 @@ if (iMethod == 2) then
       do ii=1,ndets_RGLR
         if (abs(vector_cidmrg(ii)) < Zero) vector_cidmrg(ii) = Zero
       end do
-      call CSDTVC_dmrg(CITmp,vector_cidmrg,DTOC,index_SD,ISSM,1)
+      ! (the symmetry of the CI state; ISSM was used uninitialized here)
+      call CI_Lib_Dets_To_Basis(iState_CI,STSym,ndets_RGLR,vector_cidmrg,index_SD,size(CITmp),CITmp)
       call mma_deallocate(index_SD)
       call mma_deallocate(vector_cidmrg)
     end if
@@ -170,6 +181,12 @@ if (iMethod == 2) then
     LuPT2 = isFreeUnit(LuPT2)
     call Molcas_Open(LuPT2,'PT2_Lag')
   end if
+else
+  ! SCF reference: a CI state without active electrons, so that the
+  ! state's values (CI_St) are defined for the whole run as well
+  nActEl = 0
+  iSpin = 1
+  call SG_Setup_MCLR('NONE')
 end if
 !                                                                      *
 !***********************************************************************

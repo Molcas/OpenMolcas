@@ -12,7 +12,9 @@
 function nPre(kS)
 
 use Symmetry_Info, only: Mul
-use input_mclr, only: nIsh, nOrb, nRS1, nRS2, nRS3, nSym
+use Orbital_Spaces, only: nIsh, nSym
+use CI_Input, only: nRS1, nRS2, nRS3
+use input_mclr, only: nOrb
 use Definitions, only: iwp
 
 implicit none

@@ -14,25 +14,23 @@ subroutine PT2CLS()
 use INPUTDATA, only: CLEANUP_INPUT
 use SUPERINDEX, only: SUPFREE
 use PT2WFN, only: PT2WFN_CLOSE
-use sguga, only: CIS, EXS, SG_Free, SGS
 #ifdef _DMRG_
 use qcmaquis_interface, only: qcmaquis_interface_deinit
 use qcmaquis_interface_cfg, only: dmrg_file
 use qcmaquis_info, only: qcmaquis_info_deinit
 use caspt2_module, only: DMRG
 #endif
-#if 0
-! NOT TESTED
-use OFembed, only: FMaux
-#endif
 use ChoCASPT2, only: NASplit, NISplit, NumCho_PT2
+use CI_States, only: CI_Free_State
+use Orbital_Spaces, only: NASH
 use caspt2_global, only: CMOPT2, DMIX, DREF, DWGT, FIFA, FIMO, IDCIEX, IDSCT, IDTCEX, PREF, TAT, TORB, Weight
-use caspt2_module, only: IfChol, nAsh, nIsh, nSsh, nSym
+use caspt2_module, only: IfChol, nIsh, nSsh, nSym
 use stdalloc, only: mma_deallocate
 use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: irc, iSym
+integer(kind=iwp), parameter :: istate = 1
 
 if (IfChol) then
   ! Finalize Cholesky information
@@ -48,16 +46,12 @@ if (IfChol) then
   end do
   ! Deallocate memory used as index arrays in the setup section
   call setup_cho(nSym,nIsh,nAsh,nSsh,NumCho_pt2,'FREE')
-# if 0
-  ! NOT TESTED
-  call mma_deallocate(FMaux,safe='*')
-# endif
   ! deallocate chovec_io arrays
   call trachosz_free()
 end if
 
 ! Deallocate SGUGA tables:
-call SG_Free(SGS,CIS,EXS)
+call CI_Free_State(iState)
 
 ! dealloacte DMRG stuff
 #ifdef _DMRG_

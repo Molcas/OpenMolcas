@@ -24,9 +24,9 @@ subroutine DENS2T_RPT2(NLEV,NCONF,MXCI,CI1,CI2,SGM1,SGM2,G1,G2)
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use Symmetry_Info, only: Mul
 use PrintLevel, only: DEBUG
-use sguga, only: CIS, L2ACT, SGS
+use CI_Info, only: CI_St
 use caspt2_global, only: iPrGlb
-use caspt2_module, only: iSCF, nActEl, nAshT, nG1, nG2, STSym
+use caspt2_module, only: iSCF, nAshT, nG1, nG2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
@@ -39,6 +39,7 @@ integer(kind=iwp) :: ID, ISSG1, ISSG2, IST, ISTU, ISU, ISV, ISVX, ISX, IT, ITASK
                      NSGM1, NSGM2, NTASKS
 real(kind=wp) :: GTU, GTUVX
 integer(kind=iwp), allocatable :: Task(:,:)
+integer(kind=iwp), parameter :: istate = 1
 real(kind=wp), external :: DDOT_, DNRM2_
 
 G1(:,:) = Zero
@@ -59,7 +60,7 @@ if (ISCF == 2) then
   return
 end if
 ! Special code for closed-shell:
-if ((ISCF == 1) .and. (NACTEL > 0)) then
+if ((ISCF == 1) .and. (CI_St(iState)%nActEl > 0)) then
   do IT=1,NASHT
     G1(IT,IT) = Two
     G2(IT,IT,IT,IT) = Two
@@ -77,7 +78,7 @@ end if
 ! have to take account of orbital order.
 ! We will use level inices LT,LU... in these calls, but produce
 ! the density matrices with usual active orbital indices.
-! Translation tables L2ACT and LEVEL, in caspt2_module
+! Translation tables L2ACT and LEVEL, in CI_St (CI_Info)
 
 !-SVC20100311: set up a task table with LT,LU
 nTasks = nLev**2
@@ -100,35 +101,35 @@ do while (Rsv_Tsk(ID,iTask))
   ! Compute SGM1 = E_UT acting on CI, with T >= U,
   ! i.e., lowering operations. These are allowed in RAS.
   LT = Task(iTask,1)
-  IST = SGS%ISM(LT)
-  IT = L2ACT(LT)
+  IST = CI_St(istate)%ISm(LT)
+  IT = CI_St(istate)%L2Act(LT)
   LU = Task(iTask,2)
-  ISU = SGS%ISM(LU)
-  IU = L2ACT(LU)
+  ISU = CI_St(istate)%ISm(LU)
+  IU = CI_St(istate)%L2Act(LU)
   ISTU = Mul(IST,ISU)
-  ISSG1 = Mul(ISTU,STSYM)
-  NSGM1 = CIS%NCSF(ISSG1)
+  ISSG1 = Mul(ISTU,CI_St(iState)%STSym)
+  NSGM1 = CI_St(istate)%nCSF(ISSG1)
   if (NSGM1 == 0) cycle
-  call GETSGM2(LU,LT,STSYM,CI1,NCONF,SGM1,NSGM1)
-  if (ISTU == STSYM) then
+  call GETSGM2(LU,LT,CI_St(iState)%STSym,CI1,NCONF,SGM1,NSGM1)
+  if (ISTU == CI_St(iState)%STSym) then
     GTU = DDOT_(NSGM1,CI2,1,SGM1,1)
     G1(IT,IU) = G1(IT,IU)+GTU
     !G1(IU,IT) = GTU
   end if
   LVX = 0
   do LV=1,NLEV!LT
-    ISV = SGS%ISM(LV)
-    IV = L2ACT(LV)
+    ISV = CI_St(istate)%ISm(LV)
+    IV = CI_St(istate)%L2Act(LV)
     do LX=1,NLEV!LV
       LVX = LVX+1
-      ISX = SGS%ISM(LX)
+      ISX = CI_St(istate)%ISm(LX)
       ISVX = Mul(ISV,ISX)
       !if (ISVX /= ISTU) cycle
-      IX = L2ACT(LX)
+      IX = CI_St(istate)%L2Act(LX)
       ISSG2 = Mul(ISVX,ISSG1)
-      NSGM2 = CIS%NCSF(ISSG2)
+      NSGM2 = CI_St(istate)%nCSF(ISSG2)
       if (NSGM2 == 0) cycle
-      if (ISSG2 == STSYM) then
+      if (ISSG2 == CI_St(iState)%STSym) then
         !if (LX == LT) then
         !  ! then actually T=U=V=X.
         !  GTUVX = DDOT_(NSGM,SGM1,1,SGM1,1)
@@ -153,27 +154,27 @@ do while (Rsv_Tsk(ID,iTask))
     end do
   end do
 
-  call GETSGM2(LU,LT,STSYM,CI2,NCONF,SGM1,NSGM1)
+  call GETSGM2(LU,LT,CI_St(iState)%STSym,CI2,NCONF,SGM1,NSGM1)
   !if (ISTU == 1) then
-  if (ISTU == STSYM) then
+  if (ISTU == CI_St(iState)%STSym) then
     GTU = DDOT_(NSGM1,CI1,1,SGM1,1)
     G1(IT,IU) = G1(IT,IU)+GTU
   end if
   LVX = 0
   do LV=1,NLEV
-    ISV = SGS%ISM(LV)
-    IV = L2ACT(LV)
+    ISV = CI_St(istate)%ISm(LV)
+    IV = CI_St(istate)%L2Act(LV)
     do LX=1,NLEV
       LVX = LVX+1
       !if (LVX > LTU) cycle
-      ISX = SGS%ISM(LX)
-      IX = L2ACT(LX)
+      ISX = CI_St(istate)%ISm(LX)
+      IX = CI_St(istate)%L2Act(LX)
       ISVX = Mul(ISV,ISX)
       !if (ISVX /= ISTU) cycle
       ISSG2 = Mul(ISVX,ISSG1)
-      NSGM2 = CIS%NCSF(ISSG2)
+      NSGM2 = CI_St(istate)%nCSF(ISSG2)
       if (NSGM2 == 0) cycle
-      if (ISSG2 == STSYM) then
+      if (ISSG2 == CI_St(iState)%STSym) then
         call GETSGM2(LX,LV,ISSG1,SGM1,NCONF,SGM2,NSGM2)
         GTUVX = DDOT_(NSGM2,CI1,1,SGM2,1)
         G2(IT,IU,IV,IX) = G2(IT,IU,IV,IX)+GTUVX
@@ -198,11 +199,11 @@ call GAdGOP(G2,NG2,'+')
 !write(u6,*) 'before'
 !call sqprt(g2,nlev**2)
 do LT=1,NLEV
-  IT = L2ACT(LT)
+  IT = CI_St(istate)%L2Act(LT)
   do LU=1,NLEV
-    IU = L2ACT(LU)
+    IU = CI_St(istate)%L2Act(LU)
     do LV=1,NLEV
-      IV = L2ACT(LV)
+      IV = CI_St(istate)%L2Act(LV)
       G2(IT,IV,IV,IU) = G2(IT,IV,IV,IU)-G1(IT,IU)
     end do
   end do
@@ -220,37 +221,37 @@ do it=1,nlev
 end do
 !-SVC20100311: serial part: add corrections to G2
 !do LT=1,NLEV
-!  IT = L2ACT(LT)
+!  IT = CI_St(istate)%L2Act(LT)
 !  do LX=1,LT
-!    IX = L2ACT(LX)
+!    IX = CI_St(istate)%L2Act(LX)
 !    do LU=LX,LT
-!      IU = L2ACT(LU)
+!      IU = CI_St(istate)%L2Act(LU)
 !      G2(IT,IU,IU,IX) = G2(IT,IU,IU,IX)-G1(IT,IX)
 !    end do
 !  end do
 !end do
 !do LT=2,NLEV
-!  IT = L2ACT(LT)
+!  IT = CI_St(istate)%L2Act(LT)
 !  do LX=2,LT
-!    IX = L2ACT(LX)
+!    IX = CI_St(istate)%L2Act(LX)
 !    do LU=1,LX-1
-!      IU = L2ACT(LU)
+!      IU = CI_St(istate)%L2Act(LU)
 !      G2(IT,IU,IU,IX) = G2(IT,IU,IU,IX)-G1(IT,IX)
 !    end do
 !  end do
 !end do
 !LTU = 0
 !do LT=1,NLEV
-!  IT = L2ACT(LT)
+!  IT = CI_St(istate)%L2Act(LT)
 !  do LU=1,LT
 !    LTU = LTU+1
-!    IU = L2ACT(LU)
+!    IU = CI_St(istate)%L2Act(LU)
 !    LVX = 0
 !    outer: do LV=1,LT
-!      IV = L2ACT(LV)
+!      IV = CI_St(istate)%L2Act(LV)
 !      do LX=1,LV
 !        LVX = LVX+1
-!        IX = L2ACT(LX)
+!        IX = CI_St(istate)%L2Act(LX)
 !        if (LVX > LTU) exit outer
 !        GTUVX = G2(IT,IU,IV,IX)
 !        G2(IU,IT,IX,IV) = GTUVX

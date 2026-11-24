@@ -25,17 +25,22 @@ subroutine MKRPTORB(FIFA,NFIFA,TORB,NTORB,CMO,NCMO)
 ! It will be recomputed later.
 ! The transformation matrices are returned in TORB.
 
+use CI_Info, only: CI_St
 use Index_Functions, only: nTri_Elem
 use caspt2_qmc_interface, only: DoFCIQMC, NonDiagonal
 use caspt2_global, only: IDCIEX, IDTCEX, LUCIEX
 use caspt2_module, only: EPS, EPSA, EPSE, EPSI, iSCF, nBas, nConf, nDel, nFro, nIsh, nOMx, nOrb, nRas1, nRas2, nRas3, nSsh, &
-                         nState, nSym, STSym
+                         nState, nSym
 #if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_)
 use caspt2_module, only: DoCumulant
 #endif
-#if defined (_ENABLE_BLOCK_DMRG_) || defined (_DMRG_)
+#if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_DMRG_)
 use caspt2_module, only: jState, nAshT
 use Constants, only: Zero
+#endif
+#ifdef _ENABLE_CHEMPS2_DMRG_
+use caspt2_module, only: mState
+use InputData, only: Input
 #endif
 #if defined(_DMRG_)
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
@@ -46,6 +51,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: NFIFA, NTORB, NCMO
 real(kind=wp), intent(in) :: FIFA(NFIFA)
 real(kind=wp), intent(out) :: TORB(NTORB)
@@ -53,7 +59,7 @@ real(kind=wp), intent(inout) :: CMO(NCMO)
 integer(kind=iwp) :: I, ICMOEND, ICMOSTA, IDR, IDW, IEPS, IEPSA, IEPSE, IEPSI, II, IOEND, IOSTA, IST, ISYM, ITOEND, ITOSTA, NB, &
                      NCMOSCT, NFES, NFOCK, NO, NSCT
 real(kind=wp), allocatable :: CI(:), CMO2(:), FOCK(:)
-#if defined(_ENABLE_BLOCK_DMRG_) || defined(_DMRG_)
+#if defined(_ENABLE_BLOCK_DMRG_) || defined(_ENABLE_CHEMPS2_DMRG_) || defined(_DMRG_)
 integer(kind=iwp) :: NXMAT
 real(kind=wp), allocatable :: XMAT(:)
 #endif
@@ -250,7 +256,7 @@ if (ISCF == 0) then
         IDR = IDCIEX(IST)
         call DDAFILE(LUCIEX,2,CI,NCONF,IDR)
 
-        call mkTraCI(nTORB,TORB,STSYM,nConf,CI)
+        call mkTraCI(nTORB,TORB,CI_St(iState)%STSym,nConf,CI)
 
         IDW = IDTCEX(IST)
         call DDAFILE(LUCIEX,1,CI,NCONF,IDW)
@@ -274,7 +280,19 @@ if (ISCF == 0) then
     end if
 #   elif _ENABLE_CHEMPS2_DMRG_
   else
-    write(u6,*) 'CHEMPS2> MKRPTORB assumes PSEUDOCANONICAL orbitals!'
+    if (Input%DoTranRDM) then
+      write(u6,*) 'CHEMPS2> Transforming RDMs to pseudocanonical orbitals'
+      NXMAT = nAshT**2
+      call mma_allocate(XMAT,NXMAT,Label='XMAT')
+      XMAT(:) = Zero
+      call MKXMAT(TORB,XMAT)
+      call chemps2_tran2pdm(nAshT,XMAT,MSTATE(JSTATE))
+      call chemps2_tran3pdm(nAshT,XMAT,MSTATE(JSTATE),.true.)
+      if (.not. Input%DoApproRDM) call chemps2_tran3pdm(nAshT,XMAT,MSTATE(JSTATE),.false.)
+      call mma_deallocate(XMAT)
+    else
+      write(u6,*) 'CHEMPS2> MKRPTORB assumes PSEUDOCANONICAL orbitals!'
+    end if
   end if
 # endif
 end if

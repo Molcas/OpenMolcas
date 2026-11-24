@@ -14,9 +14,10 @@ subroutine GTDMCTL(PROP,JOB1,JOB2,OVLP,DYSAMPS,NZ,IDISK)
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: MUL, nIrrep
 use frenkel_global_vars, only: DoCoul
-use sguga, only: CIStruct, EXStruct, SG_Free, SGStruct
+use CI_Info, only: CI_St
+use CI_States, only: CI_CITRA, CI_Free_State, CI_Print_Graph
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
-use rasdef, only: NRAS, NRASEL, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, NRSPRT
+use CI_Input, only: NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T
 use rasscf_global, only: DoDMRG
 use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
@@ -57,9 +58,6 @@ real(kind=wp), pointer :: DET1(:), DET2(:)
 logical(kind=iwp) :: DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, TRORB
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
-type(CIStruct) :: CIS(2)
-type(EXStruct) :: EXS(2)
-type(SGStruct) :: SGS(2)
 integer, allocatable :: OMAP(:)
 real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), detcoeff2(:), DYSAB(:), &
                               DYSCOF(:), DYSZZ(:), FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), &
@@ -70,6 +68,7 @@ real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), external :: DDot_
+integer(kind=iwp), parameter:: iState1 = 1, iState2 = 2
 
 #define _TIME_GTDM
 #ifdef _TIME_GTDM_
@@ -90,8 +89,6 @@ LSYM2 = IRREP(JOB2)
 NHOL12 = NHOLE1(JOB2)
 NELE32 = NELE3(JOB2)
 WFTP2 = RASTYP(JOB2)
-SGS(1)%IFRAS = 1
-SGS(2)%IFRAS = 1
 if (IPGLOB >= 4) then
   write(u6,*) ' Entered GTDMCTL.'
   write(u6,'(1X,A,I3,A,I3)') '  JOB1:',JOB1,'        JOB2:',JOB2
@@ -380,29 +377,16 @@ end do
 
 !---------------    JOB1 wave functions: ---------------------
 ! Initialize SGUGA tables for JOB1 functions.
-! These are structures stored in user defined types:
-! SGS(1),CIS(1) and EXS(1).
 
-! Set variables in /RASDEF/, used by SGUGA codes, which define
-! the SGUGA space of JOB1. General RAS:
 if (WFTP1 == 'GENERAL') then
-  NRSPRT = 3
-  NRAS(:,1) = NRS1(:)
-  NRAS(:,2) = NRS2(:)
-  NRAS(:,3) = NRS3(:)
-  NRASEL(1) = 2*NRS1T-NHOL11
-  NRASEL(2) = NACTE1-NELE31
-  NRASEL(3) = NACTE1
-
   if (.not. doDMRG) then
-    call SG_Setup_RASSI(nIrrep,NACTE1,MPLET1,SGS(1),CIS(1))
+    call SG_Setup_RASSI(nIrrep,NACTE1,MPLET1,LSYM1,iState1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
     if (IPGLOB > 4) then
       write(u6,*) 'Split-graph structure for JOB1=',JOB1
-      call SG_Print(SGS(1))
+      call CI_Print_Graph(iState1)
     end if
-    call SG_CXInit(SGS(1),CIS(1),EXS(1))
     ! CI sizes, as function of symmetry, are now known.
-    NCONF1 = CIS(1)%NCSF(LSYM1)
+    NCONF1 = CI_St(iState1)%nCSF(LSYM1)
   else
     NCONF1 = 1
   end if
@@ -504,29 +488,16 @@ else
 end if
 !---------------    JOB2 wave functions: ---------------------
 ! Initialize SGUGA tables for JOB2 functions.
-! These are structures stored in arrays:
-! SGS(2),CIS(2) and EXS(2).
 
-! Set variables in /RASDEF/, used by SGUGA codes, which define
-! the SGUGA space of JOB1. General RAS:
 if (WFTP2 == 'GENERAL') then
-  NRSPRT = 3
-  NRAS(:,1) = NRS1(:)
-  NRAS(:,2) = NRS2(:)
-  NRAS(:,3) = NRS3(:)
-  NRASEL(1) = 2*NRS1T-NHOL12
-  NRASEL(2) = NACTE2-NELE32
-  NRASEL(3) = NACTE2
-
   if (.not. doDMRG) then
-    call SG_Setup_RASSI(nIrrep,NACTE2,MPLET2,SGS(2),CIS(2))
+    call SG_Setup_RASSI(nIrrep,NACTE2,MPLET2,LSYM2,iState2,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL12,NELE32)
     if (IPGLOB > 4) then
       write(u6,*) 'Split-graph structure for JOB2=',JOB2
-      call SG_Print(SGS(2))
+      call CI_Print_Graph(iState2)
     end if
-    call SG_CXInit(SGS(2),CIS(2),EXS(2))
     ! CI sizes, as function of symmetry, are now known.
-    NCONF2 = CIS(2)%NCSF(LSYM2)
+    NCONF2 = CI_St(iState2)%nCSF(LSYM2)
   else
     NCONF2 = 1
   end if
@@ -629,15 +600,15 @@ do IST=1,NSTAT(JOB1)
   if (.not. doDMRG) then
     ! Read ISTATE wave function
     if (WFTP1 == 'GENERAL') then
-      call READCI(ISTATE,SGS(1),CIS(1),NCONF1,CI1)
+      call READCI(ISTATE,istate1,NCONF1,CI1)
     else
       CI1(1) = One
     end if
     DET1(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call CITRA(WFTP1,SGS(1),CIS(1),EXS(1),LSYM1,TRA1,NCONF1,CI1)
+    if (TrOrb) call CI_CITRA(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,NOSH,NISH,NASH)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
-    call PREPSD(WFTP1,SGS(1),CIS(1),LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
+    call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -679,16 +650,16 @@ do JST=1,NSTAT(JOB2)
   if (.not. doDMRG) then
     ! Read JSTATE wave function
     if (WFTP2 == 'GENERAL') then
-      call READCI(JSTATE,SGS(2),CIS(2),NCONF2,CI2)
+      call READCI(JSTATE,istate2,NCONF2,CI2)
     else
       CI2(1) = One
     end if
     if (DoGSOR) CI2_o(:) = CI2(:)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call CITRA(WFTP2,SGS(2),CIS(2),EXS(2),LSYM2,TRA2,NCONF2,CI2)
+    if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
-    call PREPSD(WFTP2,SGS(2),CIS(2),LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
+    call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -1059,7 +1030,7 @@ if (DoGSOR) then
 
     !Write theta1 to file.
     LUCITH = IsFreeUnit(87)
-    !Open(unit=87,file='CI_THETA', action='write',iostat=ios)
+    !Open(87,file='CI_THETA', action='write',iostat=ios)
     call Molcas_Open(LUCITH,'CI_THETA')
     do i=1,NCONF2
       write(LUCITH,*) Theta1(i)
@@ -1070,11 +1041,11 @@ if (DoGSOR) then
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
     do JST=2,NSTAT(JOB2)
       JSTATE = ISTAT(JOB2)-1+JST
-      call READCI(JSTATE,SGS(2),CIS(2),NCONF2,CI2)
+      call READCI(JSTATE,iState2,NCONF2,CI2)
       CI2_o(:) = CI2(:)
       DET2(:) = Zero
-      if (TrOrb) call CITRA(WFTP2,SGS(2),CIS(2),EXS(2),LSYM2,TRA2,NCONF2,CI2)
-      call PREPSD(WFTP2,SGS(2),CIS(2),LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
+      if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
+      call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
 
       call mma_allocate(ThetaN,NCONF2,Label='ThetaN')
       ThetaN(:) = Zero
@@ -1083,7 +1054,7 @@ if (DoGSOR) then
 
       LUCITH = IsFreeUnit(LUCITH)
       call Molcas_Open(LUCITH,'CI_THETA')
-      !open(unit=87,file='CI_THETA',action='read',iostat=ios)
+      !open(87,file='CI_THETA',action='read',iostat=ios)
       if (JST-1 >= 2) then
         do i=1,NCONF2
           read(LUCITH,*) dot_prod ! dummy
@@ -1114,7 +1085,7 @@ if (DoGSOR) then
       LUCITH = IsFreeUnit(LUCITH)
       call Molcas_Open(LUCITH,'CI_THETA')
       call Append_file(LUCITH)
-      !open(unit=87,file='CI_THETA',position='append',iostat=ios,action='write')
+      !open(87,file='CI_THETA',position='append',iostat=ios,action='write')
       do i=1,nConf2
         write(LUCITH,*) ThetaN(i)
       end do
@@ -1125,7 +1096,7 @@ if (DoGSOR) then
     ! Copy to new IPH file
     LUCITH = IsFreeUnit(LUCITH)
     call Molcas_Open(LUCITH,'CI_THETA')
-    !open(unit=87,file='CI_THETA',iostat=ios,action='read')
+    !open(87,file='CI_THETA',iostat=ios,action='read')
     call DANAME(LUIPHn,'JOBGS')
     IAD = 0
     call IDAFILE(LUIPHn,2,ITOC15,30,IAD)
@@ -1176,10 +1147,10 @@ if (mstate_dens) then
 end if
 
 if (WFTP1 == 'GENERAL') then
-  if (.not. doDMRG) call SG_Free(SGS(1),CIS(1),EXS(1))
+  if (.not. doDMRG) call CI_Free_State(iState1)
 end if
 if (WFTP2 == 'GENERAL') then
-  if (.not. doDMRG) call SG_Free(SGS(2),CIS(2),EXS(2))
+  if (.not. doDMRG) call CI_Free_State(iState2)
 end if
 
 if (JOB1 /= JOB2) then

@@ -20,7 +20,9 @@ subroutine Compress(ArrayIn,ArrayOut,dsym)
 
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipMat, nDens, nDensC
-use input_mclr, only: nIsh, nOrb, nRs1, nRs2, nRs3, nSym, TimeDep
+use Orbital_Spaces, only: nIsh, nSym
+use CI_Input, only: nRs1, nRs2, nRs3
+use input_mclr, only: nOrb, TimeDep
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

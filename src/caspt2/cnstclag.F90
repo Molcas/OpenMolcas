@@ -11,12 +11,12 @@
 ! Copyright (C) 2021, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine CnstCLag(IFF,nLev,NG3,NCONF,CLag,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G1,G2,G3)
+subroutine CnstCLag(IFF,nLev,NG3,NCONF,CLag,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G1,G2)
 
 use PrintLevel, only: VERBOSE
-use sguga, only: L2ACT
+use CI_Info, only: CI_St
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX, LUSOLV
-use caspt2_module, only: CITHR, EPSA, ETA, ISCF, JSTATE, MSTATE, NSTATE, STSYM
+use caspt2_module, only: CITHR, EPSA, ETA, ISCF, JSTATE, MSTATE, NSTATE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, byte, u6
@@ -25,16 +25,17 @@ implicit none
 integer(kind=iwp), intent(in) :: IFF, nLev, NG3, NCONF
 real(kind=wp), intent(inout) :: CLag(nConf), DG1(nLev**2), DG2(nLev**4), DG3(NG3), DF1(nLev**2), DF2(nLev**4), DF3(NG3), &
                                 DEPSA(nLev**2)
-real(kind=wp), intent(in) :: G1(nLev**2), G2(nLev**4), G3(NG3)
+real(kind=wp), intent(in) :: G1(nLev**2), G2(nLev**4)
 integer(kind=iwp) :: IDCI, ILEV, ILUID
 real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, WALLT
 integer(kind=byte), allocatable :: idxG3(:,:)
 real(kind=wp), allocatable :: CI1(:)
+integer(kind=iwp), parameter :: istate = 1
 
 if (IFF == 1) then
   ! ORBITAL ENERGIES IN CI-COUPLING ORDER:
   do ILEV=1,NLEV
-    ETA(ILEV) = EPSA(L2ACT(ILEV))
+    ETA(ILEV) = EPSA(CI_St(istate)%L2Act(ILEV))
   end do
 end if
 
@@ -54,7 +55,7 @@ if (ISCF == 0) then
     else
       write(u6,*) ' With new orbitals, the CI array is:'
     end if
-    call PRWF_CP2(STSYM,NCONF,CI1,CITHR)
+    call PRWF_CP2(CI_St(iState)%STSym,NCONF,CI1,CITHR)
   end if
 else
   CI1(1) = One
@@ -64,7 +65,7 @@ call TIMING(CPTF0,CPE,TIOTF0,TIOE)
 if (ISCF == 0) then
   call DERFG3(IFF,NCONF,NLEV,NG3,CI1,CLAG,DG1,DG2,DG3,DF1,DF2,DF3,DEPSA,G1,G2)
 else
-  call DERSPE(NLEV,NG3,DF1,DF2,DF3,idxG3,DEPSA,G1,G2,G3)
+  if (IFF == 1) call DERSPE(NLEV,NG3,DF1,DF2,DF3,idxG3,DEPSA)
 end if
 call TIMING(CPTF10,CPE,TIOTF10,TIOE)
 if (IPRGLB >= VERBOSE) then

@@ -16,8 +16,9 @@ subroutine DERE4(NLEV,iSym0,NASA,NASC,NCONF,BDERA,BDERC,Clag)
 use Index_Functions, only: nTri_Elem
 use BDerNEV, only: Gact, Gder
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX
-use caspt2_module, only: JSTATE, MXCI, NACTEL, NSYM, STSYM
-use sguga, only: CIS, EXS, SGS
+use caspt2_module, only: JSTATE, MXCI, NSYM
+use CI_Info, only: CI_St
+use CI_States, only: CI_Epq_Psi
 use NEVPT2_E4, only: do_xvec, do_yvec, ixyzend, ixyzsta, NEVPT2_E4_derivative1, NEVPT2_E4_derivative2, NEVPT2_E4_derivative3, &
                      NEVPT2_E4_XYder1, NEVPT2_E4_XYder2, NEVPT2_E4_XYVEC, NEVPT2_E4_ZVEC, NXY_work, NXYVEC, nxyzdim, NZVEC
 use PrintLevel, only: verbose
@@ -40,6 +41,7 @@ real(kind=wp) :: cpe, cptf0, cptf10, cput, tioe, tiotf0, tiotf10, wallt
 integer(kind=iwp), allocatable :: IJ2IDX(:,:), IDX2IJ(:,:)
 real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), XYcont(:,:,:), XYcontder(:,:,:), XYDER(:,:,:), XYtmp(:,:,:), &
                               XYVEC(:,:,:), ZDER(:,:), ZVEC(:,:)
+integer(kind=iwp), parameter :: istate = 1
 
 ! translation tables for levels i,j to and from pair indices idx: IJ2IDX, IDX2IJ
 ! result buffer, maximum size is the largest possible ip1 range,
@@ -51,9 +53,9 @@ real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), XYcont(:,:,:), XYcontde
 ! only lowering operation is permitted
 
 if (nlev == 0) return
-if (NACTEL == 0) return
+if (CI_St(iState)%nActEl == 0) return
 
-NCI = CIS%NCSF(STSYM)
+NCI = CI_St(istate)%nCSF(CI_St(iState)%STSym)
 ! This should not happen, but...
 if (NCI == 0) return
 
@@ -315,45 +317,45 @@ else
   do ip4=1,nlev2
     ialev = idx2ij(1,ip4)
     iblev = idx2ij(2,ip4)
-    isab = Mul(SGS%ism(ialev),SGS%ism(iblev))
-    issg4 = Mul(isab,stsym)
-    nsgm4 = CIS%ncsf(issg4)
-    !ia = L2ACT(ialev)
-    !ib = L2ACT(iblev)
+    isab = Mul(CI_St(istate)%ISm(ialev),CI_St(istate)%ISm(iblev))
+    issg4 = Mul(isab,CI_St(iState)%STSym)
+    nsgm4 = CI_St(istate)%nCSF(issg4)
+    !ia = CI_St(istate)%L2Act(ialev)
+    !ib = CI_St(istate)%L2Act(iblev)
     BUF2(1:nsgm4,4) = Zero
-    call SG_Epq_Psi(SGS,CIS,EXS,IALEV,IBLEV,One,STSYM,CI,BUF2(:,4))
+    call CI_Epq_Psi(istate,IALEV,IBLEV,One,CI_St(iState)%STSym,CI,BUF2(:,4))
     do ip3=ip4,nlev2
       iylev = idx2ij(1,ip3)
       izlev = idx2ij(2,ip3)
-      isyz = Mul(SGS%ism(iylev),SGS%ism(izlev))
+      isyz = Mul(CI_St(istate)%ISm(iylev),CI_St(istate)%ISm(izlev))
       issg3 = Mul(isyz,issg4)
-      nsgm3 = CIS%ncsf(issg3)
-      !iy = L2ACT(iylev)
-      !iz = L2ACT(izlev)
+      nsgm3 = CI_St(istate)%nCSF(issg3)
+      !iy = CI_St(istate)%L2Act(iylev)
+      !iz = CI_St(istate)%L2Act(izlev)
       BUF2(1:nsgm3,3) = Zero
-      call SG_Epq_Psi(SGS,CIS,EXS,IYLEV,IZLEV,One,issg4,BUF2(:,4),BUF2(:,3))
+      call CI_Epq_Psi(istate,IYLEV,IZLEV,One,issg4,BUF2(:,4),BUF2(:,3))
       write(u6,'(a,2f10.3)') ' AC_E4(1): CPU/WALL TIME=',cput,wallt
     end do
     do ip2=ip3,nlev2
       ivlev = idx2ij(1,ip2)
       ixlev = idx2ij(2,ip2)
-      isvx = Mul(SGS%ism(ivlev),SGS%ism(ixlev))
+      isvx = Mul(CI_St(istate)%ISm(ivlev),CI_St(istate)%ISm(ixlev))
       issg2 = Mul(isvx,issg3)
-      nsgm2 = CIS%ncsf(issg2)
-      !iv = L2ACT(ivlev)
-      !ix = L2ACT(ixlev)
+      nsgm2 = CI_St(istate)%nCSF(issg2)
+      !iv = CI_St(istate)%L2Act(ivlev)
+      !ix = CI_St(istate)%L2Act(ixlev)
       BUF2(1:nsgm2,2) = Zero
-      call SG_Epq_Psi(SGS,CIS,EXS,IVLEV,IXLEV,One,issg3,BUF2(:,3),BUF2(:,2))
+      call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUF2(:,3),BUF2(:,2))
       do ip1=ip2,nlev2
         itlev = idx2ij(1,ip1)
         iulev = idx2ij(2,ip1)
-        istu = Mul(SGS%ism(itlev),SGS%ism(iulev))
+        istu = Mul(CI_St(istate)%ISm(itlev),CI_St(istate)%ISm(iulev))
         issg1 = Mul(istu,issg2)
-        nsgm1 = CIS%ncsf(issg1)
-        !it = L2ACT(itlev)
-        !iu = L2ACT(iulev)
+        nsgm1 = CI_St(istate)%nCSF(issg1)
+        !it = CI_St(istate)%L2Act(itlev)
+        !iu = CI_St(istate)%L2Act(iulev)
         BUF2(1:nsgm1,1) = Zero
-        call SG_Epq_Psi(SGS,CIS,EXS,ITLEV,IULEV,One,issg2,BUF2(:,2),BUF2(:,1))
+        call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,BUF2(:,2),BUF2(:,1))
       end do
     end do
   end do
@@ -374,7 +376,5 @@ call mma_deallocate(CI)
 
 call mma_deallocate(ij2idx)
 call mma_deallocate(idx2ij)
-
-return
 
 end subroutine DERE4

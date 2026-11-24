@@ -200,6 +200,8 @@ by the :program:`RASSCF` program. Also, it needs a :file:`ONEINT` file from
 :program:`SEWARD`, with overlap integrals and any one-electron
 property integrals for the requested matrix elements. If Hamiltonian
 matrix elements are used, also the :file:`ORDINT` file is needed.
+GASSCF wave functions are not supported yet: :program:`RASSI` stops with an input error
+if any of the wave functions is of GASSCF type.
 
 .. For derivatives the :program:`RASSI` needs the :file:`MCKINT` file
    produced by :program:`MCKINLEY` and :program:`MCLR` containing
@@ -1429,11 +1431,11 @@ Keywords
 
   By default, when :kword:`HFCOp` is present, the :program:`SEWARD` module provides the isotopic mass to match nuclear spin, and g-factor for specific isotopes in spin database.
 
-  The hamiltonian will be saved to :file:`RASSI.h5` and :file:`lh_RMS.txt`
+  The hamiltonian will be saved to :file:`RASSI.h5` and :file:`h_RMS.txt`
 
   Keyword requirements are the same as :kword:`HFCAt` (see below).
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="HFCOP" APPEAR="Hyperfine RMS Hamiltonian" KIND="SINGLE" REQUIRE="SPIN" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="HFCOP" APPEAR="Hyperfine RMS Hamiltonian" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: HFCOp <advanced>
               <HELP>
               Calculate effective hyperfine hamiltonian.
@@ -1457,13 +1459,13 @@ Keywords
 
   To convert isotropic values to MHz, the nuclear g-factors of the corresponding atoms could be defined by specifying one of the following keywords: :kword:`NMASs` or :kword:`NSPIn` or :kword:`GNUC` and/or :kword:`HISO`.
 
-  By default, the keyword :kword:`AUNG` will be automatically turned on if all keywords :kword:`NMASs`, :kword:`NSPIn`, :kword:`GNUC` are absent.
+  By default, most-abudance nonzero nuclear g-factor will be selected if all keywords :kword:`NMASs`, :kword:`NSPIn`, :kword:`GNUC` are absent.
 
   Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required. |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="HFCAT" APPEAR="HFC Atoms" KIND="INTS_COMPUTED" SIZE="1" REQUIRE="SPIN" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="HFCAT" APPEAR="HFC Atoms" KIND="INTS_COMPUTED" SIZE="1" LEVEL="ADVANCED">
               %<ALTERNATE KIND="CHOICE" LIST="all" />
               %Keyword: HFCAt <advanced>
               <HELP>
@@ -1516,13 +1518,14 @@ Keywords
               </HELP>
               </KEYWORD>
 
-:kword:`AUNG`
-  When specified, the program automatically selects the most abundant isotope with a non-zero g-factor (indicating non-zero hyperfine coupling).
+:kword:`DAUG`
+  This keyword disables the feature that automatically selects the most abundant isotope with a nonzero nuclear g-factor,
+  indicating nonzero hyperfine coupling. Isotope information will be obtained from :program:`SEWARD` or :program:`GATEWAY` using the :kword:`ISOT` keyword.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="AUNG" APPEAR="AutoSelect non-zero g-factors" KIND="SINGLE" REQUIRE="HFCAT.OR.HFCOP" LEVEL="ADVANCED">
-              %%Keyword: AUNG <advanced>
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="DAUG" APPEAR="Disable autoselect nonzero g-factors" KIND="SINGLE" REQUIRE="HFCAT" LEVEL="ADVANCED">
+              %%Keyword: DAUG <advanced>
               <HELP>
-              Selects the most abundant isotope with a non-zero g-factor.
+              Disable auto-selection of nonzero g-factor.
               </HELP>
               </KEYWORD>
 
@@ -1777,7 +1780,6 @@ For example, consider a quick calculation for the :math:`\ce{Er}` atom (pseudosp
   SPIN
   HFCAt
   all
-  AUNG
   NCOU
   13
 

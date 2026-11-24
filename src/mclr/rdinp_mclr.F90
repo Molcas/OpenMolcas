@@ -24,8 +24,10 @@ use OneDat, only: sOpSiz
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use MCLR_Data, only: DspVec, ESTERR, FANCY_PRECONDITIONER, ISMECIMSPD, ISNAC, ISTATE, lDisp, NACSTATES, NewPre, nexp_max, nGP, &
                      NoFile, NSSA, OVERRIDE, SA, SwLbl
-use input_mclr, only: CasInt, Debug, double, Eps, iBreak, IsPop, kPrint, lCalc, lRoots, lSave, mTit, nAtoms, nDisp, NewCho, nIter, &
-                      nsRot, nSym, ntPert, nUserPT, Omega, Page, RASSI, SpinPol, StepType, TimeDep, TitleIn, TwoStep, UserP, UserT
+use Orbital_Spaces, only: nSym
+use input_mclr, only: CILib, CasInt, ColdStart, Debug, double, Eps, iBreak, kPrint, lCalc, lRoots, lSave, mTit, nAtoms, nDisp, &
+                      NewCho, nIter, nsRot, ntPert, nUserPT, Omega, Page, RASSI, StepType, TimeDep, TitleIn, TwoStep, UserP, &
+                      UserT
 use PCM_grad, only: RFPERT
 use cgs_mod, only: CGS
 use Molcas, only: MxAtom
@@ -39,16 +41,16 @@ integer(kind=iwp), intent(in):: iPL
 integer(kind=iwp) :: I, ICOM, ICOMP, ID, iDum(1), iMass, IOPT, IP, IPP, IRC, IRRFNC, istatus, ISYLBL, ISYM, ITIT, J, JCOM, nDiff
 logical(kind=iwp) :: DoRys, Epsilon_Undef, Skip
 character(len=72) :: Line
-character(len=8) :: Label, SewLab
+character(len=8) :: EnvLib, Label, SewLab
 character(len=4) :: Command
 character(len=2) :: Element(MxAtom)
 real(kind=wp), allocatable :: umass(:)
 character(len=3), allocatable :: cmass(:)
-integer(kind=iwp), parameter :: nCom = 38
+integer(kind=iwp), parameter :: nCom = 40
 character(len=*), parameter :: ComTab(nCom) = ['TITL','DEBU','ROOT','    ','CGS ','RFPE','ITER','THRE','END ','TIME', &
                                                '    ','NOFI','SEWA','NOCO','NOTW','SPIN','PRIN','PCGD','RESI','NOTO', &
                                                'EXPD','NEGP','LOWM','    ','SAVE','RASS','DISO','CASI','SALA','NODE', &
-                                               'ESTE','    ','MASS','NAC ','    ','THER','CHOF','TWOS']
+                                               'ESTE','    ','MASS','NAC ','    ','THER','CHOF','TWOS','COLD','CILI']
 
 !----------------------------------------------------------------------*
 !     Locate "start of input"                                          *
@@ -78,7 +80,6 @@ Page = .false.
 ibreak = 2
 nIter = 200
 RASSI = .false.
-spinpol = .false.
 SA = .false.
 esterr = .false.
 FANCY_PRECONDITIONER = .true.
@@ -101,6 +102,16 @@ Update = .true.
 Estimate = .false.
 TwoStep = .false.
 StepType = 'xxxx'
+ColdStart = .false.
+! the CI library: LUCIA unless the keyword CILIbrary is given (for
+! comparisons the default can be set with the environment variable
+! MCLR_CILIB)
+EnvLib = ' '
+call get_environment_variable('MCLR_CILIB',EnvLib)
+call UpCase(EnvLib)
+CILib = 'LUCIA'
+if (EnvLib == 'SGUGA') CILib = 'SGUGA'
+if (EnvLib == 'FAROALD') CILib = 'FAROALD'
 CGS = .false.
 RFPERT = .false.
 !----------------------------------------------------------------------*
@@ -275,9 +286,9 @@ outer: do
 
     case (16)
       !---- SPIN ------------------------------------------------------*
-      SPINPOL = .true.
-      ispop = 1
-      if (debug) write(u6,*) 'RHF lagrangian, not supported'
+      ! The (experimental, untested) spin polarization code has been retired
+      call WarningMessage(2,'MCLR: the SPIN keyword (spin polarization) is no longer supported')
+      call Quit_OnUserError()
 
     case (17)
       !---- PRIN ------------------------------------------------------*
@@ -454,6 +465,26 @@ outer: do
       TwoStep = .true.
       if (debug) write(u6,*) 'TWOSTEP kind: '//StepType
 
+    case (39)
+      !---- COLD ------------------------------------------------------*
+      ColdStart = .true.
+
+    case (40)
+      !---- CILI ------------------------------------------------------*
+      do
+        read(u5,'(A)',iostat=istatus) Line
+        if (istatus /= 0) call Error(istatus)
+        call UpCase(Line)
+        Line = adjustl(Line)
+        if (Line(1:1) /= '*') exit
+      end do
+      read(Line,*,iostat=istatus) CILib
+      if (istatus /= 0) call Error(istatus)
+      if ((CILib /= 'LUCIA') .and. (CILib /= 'SGUGA') .and. (CILib /= 'FAROALD')) then
+        call WarningMessage(2,'CILIbrary: unknown CI library '//trim(CILib)//' (LUCIA, SGUGA or FAROALD)')
+        call Quit_OnUserError()
+      end if
+
     case default
       jCom = 0
       Skip = .true.
@@ -489,14 +520,7 @@ if (Timedep) then
   end do
 end if
 
-if (Epsilon_Undef) then
-  !if (SA) then
-  !  Eps = 1.0e-6_wp
-  !else
-  Eps = 1.0e-4_wp
-  ! This I need to change back
-  !end if
-end if
+if (Epsilon_Undef) Eps = 1.0e-6_wp
 
 if (debug) write(u6,*) 'FINITO'
 !----------------------------------------------------------------------*

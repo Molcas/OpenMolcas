@@ -12,16 +12,19 @@
 !#define _DEBUGPRINT_
 subroutine Lucia_Ini()
 
-use lucia_data, only: ECORE, ENVIRO, I2ELIMINATED_IN_GAS, I_ELIMINATE_GAS, IADVICE, ICISTR, ICJKAIB, ICMBSPC, IDC, IDIAG, &
-                      IELIMINATED_IN_GAS, IGSOCCX, IH0INSPC, IH0SPC, ini_h0, IPART, IPRCIX, IPRDEN, IREFSM, IRESTR, ISIMSYM, &
-                      LCMBSPC, LCSBLK, MOCAA, MS2, MULTS, MXINKA, N_2ELIMINATED_GAS, N_ELIMINATED_GAS, NACTEL, NCISPC, NCMBSPC, &
-                      NGAS, NGSSH, NIRREP, NOINT, NPTSPC, NROOT, NSMOB, PSSIGN, Sigma_on_disk
-use spinfo, only: DoComb, I2ELIMINATED_IN_GAS_MOLCAS, I_ELIMINATE_GAS_MOLCAS, IELIMINATED_IN_GAS_MOLCAS, IGSOCCX_MOLCAS, &
-                  IPRCI_MOLCAS, ISPEED, ISPIN_MOLCAS, ITMAX_MOLCAS, LSYM_MOLCAS, MS2_MOLCAS, N_2ELIMINATED_GAS_MOLCAS, &
-                  N_ELIMINATED_GAS_MOLCAS, NACTEL_MOLCAS, NGAS_MOLCAS, NGSSH_MOLCAS, NROOTS_MOLCAS, NSYM_MOLCAS, POTNUC_MOLCAS
+use lucia_data, only: ECORE, ENVIRO, iDEXS, nDEXS, nHEXS, IADVICE, ICISTR, ICJKAIB, ICMBSPC, IDC, IDIAG, &
+                      iHEXS, IGSOCCX, IH0INSPC, IH0SPC, ini_h0, IPART, IPRCIX, IPRDEN, IREFSM, IRESTR, ISIMSYM, &
+                      LCMBSPC, LCSBLK, MOCAA, MS2, MULTS, MXINKA, nDEXS, nHEXS, NACTEL, NCISPC, NCMBSPC, &
+                      NGAS, NGSSH, NIRREP, NOINT, NPTSPC, NROOT, NSMOB, PSSIGN, Sigma_on_disk, IH1FORM, I12
+use CI_Info, only: Space_Inp
+use Orbital_Spaces, only: NSYM
+use CI_Input, only: IGSOCCX_MOLCAS => IGSOCCX, iSpin, NACTEL_MOLCAS => NACTEL, nGAS_MOLCAS => nGAS, NGSSH_MOLCAS => NGSSH, STSYM
+use rasscf_global, only: ITMAX, lROOTS, nROOTS, POTNUC
+use output_ras, only: iPrLoc
+use casvb_global, only: ifvb
 #ifdef _DEBUGPRINT_
 use lucia_data, only: NOCSF
-use spinfo, only: IEXPAND_MOLCAS, INOCALC_MOLCAS, IPT2_MOLCAS, ISAVE_EXP_MOLCAS, THRE_MOLCAS
+use rasscf_global, only: IEXPAND, THRE, IPT2, INOCALC, ISAVE_EXP
 #endif
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -31,20 +34,24 @@ integer(kind=iwp), parameter :: MXPKW = 125
 integer(kind=iwp) :: I, IDENSI, IDOPERT, IEXPERT, IRREP, isetkw(MXPKW), IUSED, MXCIV, NMISS, NWARN
 real(kind=wp) :: ECORE_ENV
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: ICLSSEL, IEXPAND, IFINMO, INOCALC, IRST2, ISKIPEI, ISAVE_EXP
+integer(kind=iwp) :: ICLSSEL, IFINMO, IRST2, ISKIPEI
 real(kind=wp) :: PLSIGN, THRES_E
 character(len=4) :: ITRACI_CN, ITRACI_CR
 #endif
 
-! ================================================
-!  Some initialization to avoid compiler warnings
-! ================================================
-!MSCOMB_CC = 0
-!I_USE_NEWCCP = 0
 ! =======================
 !  Some initial settings
 ! =======================
+! M_S combinations (spin combinations) for singlets, but not for CASVB:
+! combinations don't work there (at least yet). (Formerly iSpeed(1) of
+! spinfo, never set by the input.)
+
 INI_H0 = 1
+! Assign the form in which the one-electron orbitals are stored.
+IH1FORM=0 ! default unassigned value.
+! Assign if the one is computing sigma vectors over E_pq or H. In the latter case
+! one will need two-electron integrals in addition to thw one-electron integrals.
+I12=0 ! default unassigned value.
 ! Flag for compatibility with normal MOLCAS input format
 
 IEXPERT = 0
@@ -75,8 +82,8 @@ isetkw(:) = 0
 ! ==============================
 !  Number of irreps of orbitals
 ! ==============================
-nirrep = nsym_molcas
-nsmob = nsym_molcas
+nirrep = NSYM
+nsmob = NSYM
 
 ! ============================
 !  Number of active electrons
@@ -95,22 +102,22 @@ nactel = nactel_Molcas
 ! ===========================
 !  Two times spin projection
 ! ===========================
-ms2 = ms2_molcas
+ms2 = iSpin-1
 
 ! ===================
 !  Spin multiplicity
 ! ===================
-mults = iSpin_molcas
+mults = iSpin
 
 ! ====================
 !  Reference symmetry
 ! ====================
-irefsm = lsym_molcas
+irefsm = STSYM
 
 ! =======
 !  Roots
 ! =======
-nroot = nroots_molcas
+nroot = max(nroots,lroots)
 !iroot(1:nroot) = iroot_molcas(1:nroot)
 !iroot(1:nroot) = 0
 
@@ -122,7 +129,7 @@ enviro(1:6) = 'RASSCF'
 ! ====================
 ! 27: Ms combinations
 ! ====================
-if ((MULTS == 1) .and. (ISPEED(1) == 1)) then
+if ((MULTS == 1) .and. (ifvb == 0)) then
   ISETKW(27) = 1
   PSSIGN = One
 else
@@ -167,22 +174,13 @@ igsoccx(1:ngas,:,1) = igsoccx_molcas(1:ngas,:)
 ! ==========================
 !  Energy convergence of CI
 ! ==========================
-thres_e = thre_molcas
+thres_e = thre
 #endif
 
 ! ==========================================
 !  Sequence of calculations to wavefunction
 ! ==========================================
 ncmbspc = ncispc
-
-#ifdef _DEBUGPRINT_
-! =======================================================
-!  No calculation, save CI vector info, expand CI vector
-! =======================================================
-INOCALC = INOCALC_MOLCAS
-ISAVE_EXP = ISAVE_EXP_MOLCAS
-IEXPAND = IEXPAND_MOLCAS
-#endif
 
 ! ================================================
 !  Length of smallest block og C an Sigma vectors
@@ -205,7 +203,7 @@ IADVICE = 1
 ! ============================================================
 #ifdef _DEBUGPRINT_
 itraci_cr = 'REST'
-if (ipt2_molcas == 1) then
+if (ipt2 == 1) then
   itraci_cn = 'CANO'
 else
   itraci_cn = 'NATU'
@@ -216,18 +214,17 @@ end if
 !  HEXS - Highly excited states
 !  DEXS - Doubly excited states
 ! ==============================
-I_ELIMINATE_GAS = I_ELIMINATE_GAS_MOLCAS
-N_ELIMINATED_GAS = N_ELIMINATED_GAS_MOLCAS
-N_2ELIMINATED_GAS = N_2ELIMINATED_GAS_MOLCAS
-!write(u6,*) I_ELIMINATE_GAS_MOLCAS,N_ELIMINATED_GAS_MOLCAS
-IELIMINATED_IN_GAS(1:N_ELIMINATED_GAS) = IELIMINATED_IN_GAS_MOLCAS(1:N_ELIMINATED_GAS)
-I2ELIMINATED_IN_GAS(1:N_2ELIMINATED_GAS) = I2ELIMINATED_IN_GAS_MOLCAS(1:N_2ELIMINATED_GAS)
+! HEXS/DEXS from the input requests of the CI space
+nHEXS = Space_Inp%nHEXS
+nDEXS = Space_Inp%nDEXS
+iHEXS(1:nHEXS) = Space_Inp%iHEXS(1:nHEXS)
+iDEXS(1:nDEXS) = Space_Inp%iDEXS(1:nDEXS)
 
 ! =============
 !  Printlevels
 ! =============
-iprcix = iprci_molcas-2
-iprden = (iprci_molcas-2)/2
+iprcix = iPrLoc(3)-2
+iprden = (iPrLoc(3)-2)/2
 
 ! ==============
 !  Set defaults
@@ -302,11 +299,10 @@ end if
 PLSIGN = Zero
 #endif
 
+! IDC = 2: spin combinations (lucia2molcas sets CI_St%Spin_Comb from it)
 if (PSSIGN == Zero) then
-  DoComb = .false.
   IDC = 1
 else
-  DoComb = .true.
   IDC = 2
 end if
 
@@ -315,9 +311,9 @@ end if
 ! ======================================================================
 ! 44 : Use Minimal operation count method for alpha-alpha and beta-beta
 ! ======================================================================
-! TEST OF PERFORMANCE
-MOCAA = ISPEED(3)
-!MOCAB = ISPEED(4)
+! TEST OF PERFORMANCE (off; formerly iSpeed(3) of spinfo, never set by the
+! input)
+MOCAA = 0
 
 ! 33 : Number of Ci vectors in subspace
 
@@ -460,7 +456,7 @@ IDOPERT = 0
 !    if (ISEQCI(JSEQCI,JCMBSPC) == -5) IDOPERT = 1
 !  end do
 !end do
-if (itmax_molcas == -5) IDOPERT = 1
+if (itmax == -5) IDOPERT = 1
 
 if (IDOPERT == 1) then
   write(u6,*) ' Perturbation theory will be used'
@@ -728,7 +724,7 @@ end if
 ! Open one-electron file to obtain core energy and
 ! Number of MO's and AO's
 if ((NOINT == 0) .and. (ENVIRO(1:4) /= 'NONE')) then
-  ecore_env = potnuc_molcas
+  ecore_env = potnuc
   ECORE = ECORE_ENV
 else
   write(u6,*) ' GETOBS and CHK_ORBDIM not called'

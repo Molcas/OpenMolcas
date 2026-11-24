@@ -13,27 +13,24 @@
 
 subroutine MKBNEV()
 
+use CI_Info, only: CI_St
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: iPrGlb, LUSBT, LUSOLV
 use caspt2_module, only: NASHT_ => NASHT, NASUP, NG1, NG2, NG3, NINDEP, NSYM
 use PrintLevel, only: debug, verbose
 use EQSOLV, only: IDBMAT, IDSMAT
-use sguga, only: SGS
 use SC_NEVPT2, only: Do_SC, ECORR_SC, IDBMAT_NEVPT2, OVLAPS_SC
 use NEVPT2_mod, only: NASHT
-#ifdef _MOLCAS_MPP_
-use NEVPT2_E4, only: MAXBUF
-use caspt2_module, only: MXCI
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, byte
 
 implicit none
-integer(kind=iwp) :: ICASE, IDISK, iLUID, ISYM, NLEV, NTRI
+integer(kind=iwp) :: ICASE, IDISK, iLUID, ISYM, NTRI
 real(kind=wp) :: cpe, cptf0, cptf10, cput, DUM(1), tioe, tiotf0, tiotf10, wallt
 integer(kind=byte), allocatable :: idxG3(:,:)
 real(kind=wp), allocatable :: G1(:,:), G2(:,:,:,:), G3(:), Gact(:,:,:,:), Hact(:,:), Hbar(:,:), Htilde(:,:), WRK(:)
+integer(kind=iwp), parameter :: istate = 1
 
 if (IPRGLB >= VERBOSE) then
   write(u6,*)
@@ -47,9 +44,6 @@ end if
 ! G3(t,u,v,x,y,z) = <0|t+ v+ y+ z x u|0> -> G3(standard)(tvyuxz)
 
 nAshT = nAshT_ ! define the number of the active orbitals used in NEVPT2_MOD
-#ifdef _MOLCAS_MPP_
-MAXBUF = 2000000000/(MXCI*8)
-#endif
 
 if (nAshT /= 0) then
   call mma_allocate(Hact,nAshT,nAshT,Label='Hact')
@@ -116,8 +110,7 @@ if (nAshT /= 0) then
   call mma_deallocate(G3)
   call mma_deallocate(idxG3)
 
-  nLev = SGS%nLev
-  call MKBNEVAC_E4(nAshT,NLEV,Gact)
+  call MKBNEVAC_E4(nAshT,CI_St(iState)%nLev,Gact)
 
   if (IPRGLB >= verbose) then
     call TIMING(CPTF10,CPE,TIOTF10,TIOE)

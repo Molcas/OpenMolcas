@@ -13,14 +13,13 @@
 
 subroutine Proc_Inp(DSCF,lOPTO,iRc)
 
+use ci_interfaces, only: CI_Basis, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Initialize, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
-use csfbas, only: CONF
-use lucia_data, only: CFTP
 use Fock_util_global, only: DoCholesky
 use Cholesky, only: ChFracMem
 use write_orbital_files, only: OrbFiles, write_orb_per_iter
-use fcidump, only: DumpOnly
+use fcidump, only: DmpMode, DumpOnly
 use fcidump_reorder, only: ReOrFlag, ReOrInp
 use fciqmc, only: DoEmbdNECI, DoNECI, tGUGA_in, tNonDiagStochPT2, tPrepStochCASPT2
 use fciqmc_read_RDM, only: MCM7, WRMA
@@ -34,41 +33,39 @@ use KSDFT_Info, only: CoefR, CoefX
 use OFembed, only: dFMD, Do_OFemb, KEonly, OFE_KSDFT, ThrFThaw, Xsigma
 use CMS, only: CMSGiveOpt, CMSGuessFile, iCMSOpt
 use UnixInfo, only: SuperName
-use Lucia_Interface, only: Lucia_Util
-use gas_data, only: iDoGAS, IGSOCCX, NGAS, NGSSH
 use Symmetry_info, only: Mul
 use PrintLevel, only: DEBUG, TERSE, VERBOSE
 use output_ras, only: IPRGLB, IPRLOC
-use general_data, only: CleanMask, CRPROJ, CRVec, INVEC, ISPIN, JOBIPH, JOBOLD, LOWDIN_ON, LUSTARTORB, MALTER, MAXALTER, NACTEL, &
-                        NALTER, NASH, NBAS, NCONF, NCRVEC, NDEL, NDELT, NELEC3, NFRO, NFROT, NHOLE1, NISH, NORB, NRS1, NRS1T, &
-                        NRS2, NRS2T, NRS3, NRS3T, NSEL, NSSH, NSYM, NTOT, NTOT1, NTOT2, NTOTSP, STARTORBFILE, STSYM, SXDAMP
-use spinfo, only: I2ELIMINATED_IN_GAS_MOLCAS, I_ELIMINATE_GAS_MOLCAS, IELIMINATED_IN_GAS_MOLCAS, IEXPAND_MOLCAS, IGSOCCX_MOLCAS, &
-                  INOCALC_MOLCAS, IPRCI_MOLCAS, IPT2_MOLCAS, ISAVE_EXP_MOLCAS, ISPEED, ISPIN_MOLCAS, ITMAX_MOLCAS, LSYM_MOLCAS, &
-                  MS2, MS2_MOLCAS, N_2ELIMINATED_GAS_MOLCAS, N_ELIMINATED_GAS_MOLCAS, NACTEL_MOLCAS, NCSASM, NDET, NDTASM, &
-                  NGAS_MOLCAS, NGSSH_MOLCAS, NROOTS_MOLCAS, NSYM_MOLCAS, POTNUC_MOLCAS, THRE_MOLCAS
+use rasscf_files, only: JOBIPH, JOBOLD, LUSTARTORB, STARTORBFILE
+use Orbital_Spaces, only: NASH, NBAS, NDEL, NDELT, NFRO, NFROT, NISH, NORB, NSSH, NSYM, NTOT, NTOT1, NTOT2
+use CI_Input, only: iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, STSYM
+use rasscf_global, only: NCONF, NSEL
 use DWSol, only: DWSol_DWRO
-use Molcas, only: LenIn, MxAct, MxOrb, MxRoot, MxSym
+use CI_Info, only: Space_Inp
+use Molcas, only: LenIn, MxAct, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
-use rasscf_global, only: CCI, CMSStartMat, CMSThreshold, CoreShift, DFTFOCK, DoBLOCKDMRG, DoFaro, DoFCIDump, ExFac, HFOCC, HFOcc, &
-                         hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, &
-                         IfCRPR, iFORDE, InOCalc, iOrbOnly, iOrbTyp, iOrdEM, iOverWr, iPCMRoot, iPhName, iPR, iPT2, IRLXROOT, &
-                         IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, ITMAX, IXMSP, ixSym, iZRot, JCJ, kivo, KSDFT, &
-                         kTight, l_CASDFT, LowMS, LROOTS, LvShft, MaxIt, MaxJt, MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NFR, NIN, &
-                         NO2M, NonEq, NORBT, NQUNE, NROOTS, NSEC, NTOT3, NTOT4, OutFmt1, OutFmt2, PotNuc, PreThr, PreThr, ProThr, &
-                         PrwThr, Purify, RFPert, S, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
+use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, &
+                         DoFaro, DoFCIDump, ExFac, HFOCC, HFOcc, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, &
+                         iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, &
+                         iOverWr, iPCMRoot, iPhName, iPT2, IRLXROOT, IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, &
+                         ITMAX, IXMSP, ixSym, iZRot, JCJ, kivo, KSDFT, kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, &
+                         MAXALTER, MaxIt, MaxJt, MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCRVEc, NFR, NIN, NO2M, NonEq, &
+                         NORBT, NQUNE, NROOTS, NSEC, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, &
+                         RFPert, S, SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
 #ifdef _ENABLE_DICE_SHCI_
 use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceOcc, nRef_dice
 #endif
+use rasscf_global, only: DoSGEx, DoSGCI
 #ifdef _ENABLE_CHEMPS2_DMRG_
-use rasscf_global, only: ChemPS2_BLB, ChemPS2_lRestart, ChemPS2_Noise, ChemPS2_Restart, Davidson_Tol, Do3RDM, Max_Canonical, &
-                         Max_Sweep, MxDMRG
+use rasscf_global, only: ChemPS2_BLB, ChemPS2_Can, ChemPS2_lRestart, ChemPS2_No4RDM, ChemPS2_Noise, ChemPS2_Restart, Davidson_Tol, &
+                         Do3RDM, Max_Canonical, Max_Sweep, MxDMRG
 #endif
 #ifdef _DMRG_
 use qcmaquis_interface_cfg, only: dmrg_input, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init, qcmaquis_interface_set_param, qcmaquis_interface_stdout, remove_comment
 use active_space_solver_cfg, only: as_solver_inp_proc
-use rasscf_global, only: DoDMRG, DoMCPDFTDMRG, DoNEVPT2Prep, MPSCompressM, Twordm_qcm
+use rasscf_global, only: DoMCPDFTDMRG, DoNEVPT2Prep, MPSCompressM, Twordm_qcm
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: mpp_nprocs, mpp_procid
 #endif
@@ -76,7 +73,7 @@ use Para_Info, only: mpp_nprocs, mpp_procid
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
-use stdalloc, only: mma_allocate, mma_deallocate
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 use EnergyExp, only: Calculate_Exp_Hamil
@@ -90,7 +87,9 @@ integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2
                      length, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, nClean, nCof, NCRPROJ, NDEL_L(8), &
                      nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, nItems, nNUc, NORB_L(8), nOrbRoot, &
                      nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, nT, nU, nW, start, step
-real(kind=wp) :: dSum, Dummy(1), POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
+integer(kind=iwp) :: nOrbGAS(MxGAS)
+integer(kind=iwp) :: MaxFaro
+real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
 logical(kind=iwp) :: DBG, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
 character(len=256) :: myTitle
@@ -99,7 +98,7 @@ character(len=2*72) :: lJobH2
 character(len=72) :: JobTit(mxTit), ReadStatus
 character(len=50) :: ON_scheme_inp, uppercased
 character(len=8) :: InfoLbl, MaxLab, NewJobIphName
-integer(kind=iwp), allocatable :: iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:), UG2SG_X(:)
+integer(kind=iwp), allocatable :: initial_occ(:,:), iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:)
 real(kind=wp), allocatable :: ENC(:), RF(:)
 character(len=:), allocatable :: buffer
 #ifdef _ENABLE_DICE_SHCI_
@@ -110,29 +109,21 @@ integer(kind=iwp) :: LRras2_dmrg(8), nr_lines
 character(len=256) :: WorkDir
 character(len=72) :: ProjectName
 character(len=20) :: guess_dmrg
-integer(kind=iwp), allocatable :: initial_occ(:,:)
 #endif
 #ifdef _HDF5_
 integer(kind=iwp) :: lRoots_l, mh5id
 character, allocatable :: typestring(:)
 #endif
+integer(kind=iwp) :: iPh, iRt, jRt
 integer(kind=iwp), external :: IsFreeUnit, nToken
 real(kind=wp), external :: Get_ExFac
 logical(kind=iwp), external :: Is_First_Iter
 character(len=180), external :: Get_LN
 #include "warnings.h"
-interface
-  subroutine SG_Setup_RASSCF(DBG,SkipGUGA,initial_occ)
-    import :: iwp
-    logical(kind=iwp), intent(inout) :: DBG, SkipGUGA
-    integer(kind=iwp), allocatable, optional, intent(inout) :: initial_occ(:,:)
-  end subroutine SG_Setup_RASSCF
-end interface
-
-!...Dongxia note for GAS:
-!   No changing about read in orbital information from INPORB yet.
 
 DoFaro = .false.
+DoSGEx = .false.
+DoSGCI = .false.
 
 #ifdef _DMRG_
 ! Leon: Prepare 4-RDM calculations for (CD)-DMRG-NEVPT2 at the end of the calculation
@@ -146,6 +137,8 @@ DoBlockDMRG = .false.
 ! Quan.16: CheMPS2 default flags
 chemps2_restart = .false.
 chemps2_lrestart = 0
+chemps2_can = .true.
+chemps2_no4rdm = .false.
 davidson_tol = 1.0e-7_wp
 chemps2_blb = 0.5e-2_wp
 max_sweep = 8
@@ -748,7 +741,8 @@ else
   !---  Process PRSP command
   if (Key('PRSP')) then
     if (DBG) write(u6,*) ' PRSPIN command was used.'
-    ISPDEN = 1
+    ! print the spin density and record checksums of it (Add_Info)
+    ISPDEN = 2
   end if
   !---  Process IVO command
   if (Key('IVO')) then
@@ -2167,7 +2161,6 @@ else
   NSEC = sum(NSSH(1:NSYM))
   NORBT = sum(NORB(1:NSYM))
   NTOT3 = sum(nTri_Elem(NORB(1:NSYM)))
-  NTOTSP = sum(nTri_Elem(NASH(1:NSYM)))
   NTOT4 = sum(NORB(1:NSYM)**2)
   NRS1T = sum(NRS1(1:NSYM)) ! for RASSCF
   NRS2T = sum(NRS2(1:NSYM))
@@ -2362,7 +2355,14 @@ else
   ! If spin is zero, do not compute and print spin density:
   if (ISPIN == 1) ISPDEN = 0
   ! ====================================================================
-  if (Key('DMPO')) DumpOnly = .true.
+  if (Key('DMPO')) then
+    DumpOnly = .true.
+    DmpMode = 0
+  end if
+  if (Key('DMPF')) then
+    DumpOnly = .true.
+    DmpMode = 1
+  end if
   ! ====================================================================
   if (Key('REOR')) then
     if (DBG) write(u6,*) 'Orbital Reordering (REOR) is activated'
@@ -2451,6 +2451,11 @@ else
 
     if (Key('DMPO')) then
       call WarningMessage(2,'NECI and DMPOnly are mutually exclusive.')
+      call Error(4)
+      return
+    end if
+    if (Key('DMPF')) then
+      call WarningMessage(2,'NECI and DMPF are mutually exclusive.')
       call Error(4)
       return
     end if
@@ -2707,6 +2712,11 @@ else
       call Error(4)
       return
     end if
+    if (Key('DMPF')) then
+      call WarningMessage(2,'CC-CI and DMPF are mutually exclusive.')
+      call Error(4)
+      return
+    end if
   end if
 
   ! ====================================================================
@@ -2808,14 +2818,13 @@ else
       call Error(1)
       return
     end if
-    if ((I_ELIMINATE_GAS_MOLCAS /= 0) .and. (I_ELIMINATE_GAS_MOLCAS /= 2)) then
+    if (Space_Inp%nHEXS /= 0) then
       call WarningMessage(2,'HEXS keyword defined more than once')
       call Error(1)
       return
     end if
-    I_ELIMINATE_GAS_MOLCAS = I_ELIMINATE_GAS_MOLCAS+1
     ReadStatus = ' Failure reading data following HEXS keyword.'
-    read(LUInput,*,iostat=istatus) N_ELIMINATED_GAS_MOLCAS
+    read(LUInput,*,iostat=istatus) Space_Inp%nHEXS
     if (istatus < 0) then
       call Error(2)
       return
@@ -2825,7 +2834,7 @@ else
     end if
     ReadStatus = ' O.K. after reading data following HEXS keyword.'
     ReadStatus = ' Failure reading data following HEXS keyword.'
-    read(LUInput,*,iostat=istatus) (IELIMINATED_IN_GAS_MOLCAS(I),I=1,N_ELIMINATED_GAS_MOLCAS)
+    read(LUInput,*,iostat=istatus) (Space_Inp%iHEXS(I),I=1,Space_Inp%nHEXS)
     if (istatus < 0) then
       call Error(2)
       return
@@ -2844,14 +2853,13 @@ else
       call Error(1)
       return
     end if
-    if (I_ELIMINATE_GAS_MOLCAS > 1) then
+    if (Space_Inp%nDEXS /= 0) then
       call WarningMessage(2,'DEXS keyword defined more than once')
       call Error(1)
       return
     end if
-    I_ELIMINATE_GAS_MOLCAS = I_ELIMINATE_GAS_MOLCAS+2
     ReadStatus = ' Failure reading data following DEXS keyword.'
-    read(LUInput,*,iostat=istatus) N_2ELIMINATED_GAS_MOLCAS
+    read(LUInput,*,iostat=istatus) Space_Inp%nDEXS
     if (istatus < 0) then
       call Error(2)
       return
@@ -2861,7 +2869,7 @@ else
     end if
     ReadStatus = ' O.K. after reading data following DEXS keyword.'
     ReadStatus = ' Failure reading data following DEXS keyword.'
-    read(LUInput,*,iostat=istatus) (I2ELIMINATED_IN_GAS_MOLCAS(I),I=1,N_2ELIMINATED_GAS_MOLCAS)
+    read(LUInput,*,iostat=istatus) (Space_Inp%iDEXS(I),I=1,Space_Inp%nDEXS)
     if (istatus < 0) then
       call Error(2)
       return
@@ -3509,6 +3517,14 @@ else
   !---  Process FARO command
   if (Key('FARO')) DoFaro = .true.
 
+  !---  Process SGEX command (explicit Hamiltonian of the CI start from SGUGA)
+  if (Key('SGEX')) DoSGEx = .true.
+  ! CI development: MOLCAS_CI_VERIFY=SGEX forces it (see CI_Verify)
+  if (CI_Verify('SGEX')) DoSGEx = .true.
+
+  !---  Process SGCI command (the whole CI with SGUGA, in its own CSF basis)
+  if (Key('SGCI')) DoSGCI = .true.
+
   !---  Process NOCA command
   if (DBG) write(u6,*) ' Check if NOCALC case.'
   if (Key('NOCA')) then
@@ -3581,6 +3597,24 @@ else
   end if
 
 # ifdef _ENABLE_CHEMPS2_DMRG_
+  !---  Process NO4R command
+  if (Key('NO4R')) then
+    write(u6,*) 'CHEMPS2> Disable F.4-RDM calculation'
+    chemps2_no4rdm = .true.
+    call SetPos(LUInput,'NO4R',Line,iRc)
+    call ChkIfKey()
+  end if
+
+  !---  Process CHNO command
+  if (Key('CHNO')) then
+    write(u6,*) 'CHEMPS2> Using noncanonical active orbitals'
+    iOrbTyp = 1
+    IPT2 = 0
+    chemps2_can = .false.
+    call SetPos(LUInput,'CHNO',Line,iRc)
+    call ChkIfKey()
+  end if
+
   !---  Process DAVT command
   if (Key('DAVT')) then
     call SetPos(LUInput,'DAVT',Line,iRc)
@@ -4053,110 +4087,127 @@ call ChkInp()
 
 ! In DMRG-CASSCF, skip GUGA and LUCIA settings
 NCONF = 1
-SkipGUGA = DoBlockDMRG
+SkipGUGA = DoBlockDMRG .or. Key('DMRG') .or. doDMRG .or. DoNECI .or. Do_CC_CI .or. DumpOnly
+
+call mma_deallocate(initial_occ,safe='*')
 ! ======================================================================
 
-! Initiate the SGUGA environment conditional to all flags
 
-#ifdef _DMRG_
-call SG_Setup_RASSCF(DBG,SkipGUGA,initial_occ)
-#else
-call SG_Setup_RASSCF(DBG,SkipGUGA)
-#endif
-
+! SGCI: SGUGA covers CAS, RAS and GAS spaces (GAS through the relaxed space,
+! HEXS/DEXS applied by the CI interface), and is not combined with the
+! other CI back ends or wave function types.
+if (DoSGCI) then
+  if (DoFaro .or. DoDMRG .or. DoBlockDMRG .or. DoNECI .or. (IfVB /= 0)) then
+    write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (FARO, DMRG, NECI or CASVB);'
+    write(u6,'(1X,A)') 'the CI is done by the CI backend.'
+    DoSGCI = .false.
+  else
+    write(u6,'(1X,A)') '**EXPERIMENTAL** SGCI: the CI is done by SGUGA in its own CSF basis.'
+  end if
+end if
 ! ======================================================================
 
 if (.not. SkipGUGA) then
-  ! Construct the determinant tables
+  call StatusLine('RASSCF: ','Initializing Lucia/SGUGA/Faroald')
 
-  if (DBG) write(u6,*) ' Construct the determinant tables.'
-  MS2 = iSpin-1
-
-  ! Set variables needed in Lucia_Ini
-
-  ngssh_Molcas(:,:) = ngssh(:,:)
-  igsoccx_Molcas(:,:) = igsoccx(:,:)
-  potnuc_Molcas = potnuc
-  thre_Molcas = thre
-  nsym_Molcas = nsym
-  nactel_Molcas = nactel
-  ms2_Molcas = ms2
-  ispin_Molcas = ispin
-  lsym_Molcas = stsym
-  itmax_Molcas = itmax
-  nroots_Molcas = max(nroots,lRoots)
-  ipt2_Molcas = ipt2
-  iprci_molcas = iprloc(3)
-  ngas_molcas = ngas
-  INOCALC_MOLCAS = INOCALC
-  ISAVE_EXP_MOLCAS = ISAVE_EXP
-  IEXPAND_MOLCAS = IEXPAND
-
-  ! And call Lucia_Ini to initialize LUCIA
-
-  ! Combinations don't work for CASVB (at least yet)!
-  if (ifvb /= 0) iSpeed(1) = 0
-
-  if (.not. (Key('DMRG') .or. DoNECI .or. Do_CC_CI .or. DumpOnly)) then
-    ! switch on/off determinants
-#   ifdef _DMRG_
-    if (.not. doDMRG) then
-#   endif
-      ! Initialize LUCIA and determinant control
-      call StatusLine('RASSCF: ','Initializing Lucia...')
-      call Lucia_Util('Ini')
-      ! to get number of CSFs for GAS
-      ! and number of determinants to store
-      nconf = sum(ncsasm(1:mxsym))
-      nDet = sum(ndtasm(1:mxsym))
-#   ifdef _DMRG_
+  ! CI development only (MOLCAS_CI_VERIFY=FARO or ALL, see CI_Verify):
+  ! force the Faroald SD CI code, to compare it with Lucia (not with the
+  ! expert keyword; the restrictions of FARO below apply). Normal runs use
+  ! Faroald only if requested with the FARO keyword.
+  if (CI_Verify('FARO') .and. (.not. DoSGCI) .and. (.not. Key('EXPE'))) DoFaro = .true.
+  ! FARO: the CI in the configuration basis of Faroald (citrans), for
+  ! CAS, RAS and GAS spaces (with symmetry, also with HEXS/DEXS, applied by
+  ! the CI interface), and not with the other CI back ends or CASVB (which
+  ! works with the CSF basis of Lucia).
+  if (DoFaro) then
+    if (DoDMRG .or. DoBlockDMRG .or. DoNECI .or. (IfVB /= 0)) then
+      if (Key('FARO')) then
+        write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG, NECI'
+        write(u6,'(1X,A)') 'or CASVB); the CI is done by the CI backend.'
+      end if
+      DoFaro = .false.
     end if
-#   endif
   end if
-
-  ISCF = 0
-  if ((ISPIN == NAC+1) .and. (NACTEL == NAC)) ISCF = 1
-  if ((ISPIN == 1) .and. (NACTEL == 2*NAC)) ISCF = 1
-  if (ISCF == 1) then
-    NCONF = 1
-    MAXJT = 1
-  end if
-
-  ! If the CI-root selectioning option has been specified translate
-  ! the reference configuration numbers from the split graph GUGA
-  ! to the symmetric group numbering
-
-  ! ====================================================================
-  if (ICICH == 1) then
-    call mma_allocate(UG2SG_X,NCONF,Label='UG2SG_X')
-    call UG2SG(NROOTS,NCONF,NAC,NACTEL,STSYM,IPR,CONF,CFTP,UG2SG_X,ICI,JCJ,CCI,MXROOT)
-    call mma_deallocate(UG2SG_X)
-  end if
-  ! ====================================================================
-
-  ! faroald initializations
-  if (DOFARO) then
-    if (NSYM > 1) then
-      write(u6,'(1X,A)') 'FARO keyword was used, but NSYM > 1,'
-      write(u6,'(1X,A)') 'switching to LUCIA as the CI backend.'
-      DOFARO = .false.
+  ! Faroald works in the full (C1) determinant space of CAS, and in the
+  ! RAS/GAS determinant space (all symmetries) with several partitions
+  ! (faroald_ras): fall back to the CI backend if a few vectors of that size
+  ! do not fit in the available memory. (The GAS description NGSSH, IGSOCCX
+  ! is set for CAS and RAS as well.)
+  if (DoFaro) then
+    call mma_maxDBLE(MaxFaro)
+    if (iDoGAS .or. (nHole1+nElec3 /= 0)) then
+      do iGAS=1,NGAS
+        nOrbGAS(iGAS) = sum(NGSSH(iGAS,1:NSYM))
+      end do
+      nDetFaro = CI_Faro_nDet_RAS((NACTEL+ISPIN-1)/2,(NACTEL-ISPIN+1)/2,NGAS,nOrbGAS(1:NGAS),IGSOCCX(1:NGAS,1), &
+                                  IGSOCCX(1:NGAS,2))
     else
-      write(u6,'(1X,A)') '**EXPERIMENTAL**'
-      write(u6,'(1X,A)') 'CI backend is FAROALD instead of LUCIA.'
-      write(u6,'(1X,A)') '**EXPERIMENTAL**'
-      call FAROALD_INIT(NACTEL,NASH(1),ISPIN)
-      call CITRANS_INIT(NACTEL,NASH(1),ISPIN)
+      nDetFaro = Binom_R((NACTEL+ISPIN-1)/2,NAC)*Binom_R((NACTEL-ISPIN+1)/2,NAC)
+    end if
+    if (NAC > 30) then
+      write(u6,'(1X,A,I0,A)') 'Faroald cannot run this CI: ',NAC,' active orbitals (at most 30, bit strings);'
+      write(u6,'(1X,A)') 'the CI is done by the CI backend.'
+      DoFaro = .false.
+    else if (8.0_wp*nDetFaro > real(MaxFaro,kind=wp)) then
+      write(u6,'(1X,A,ES10.3,A)') 'Faroald cannot run this CI: ',nDetFaro,' determinants'
+      write(u6,'(1X,A)') 'do not fit in the available memory; the CI is done by the CI backend.'
+      DoFaro = .false.
     end if
   end if
+
+  call CI_Initialize(.true.,DOFARO)
 
 end if
+
+ISCF = 0
+if ((ISPIN == NAC+1) .and. (NACTEL == NAC)) ISCF = 1
+if ((ISPIN == 1) .and. (NACTEL == 2*NAC)) ISCF = 1
+if (ISCF == 1) then
+  NCONF = 1
+  MAXJT = 1
+end if
+
+! If the CI-root selecting option has been specified translate
+! the reference configuration numbers from the split graph GUGA
+! to the symmetric group numbering
+
+! ====================================================================
+! (SGCI: the CI vectors are in the split-graph order of the reference CSF
+! numbers already)
+if (ICICH == 1 .and. (.not. SkipGUGA)) then
+  if (CI_Basis() == 1) then
+    call UG2SG(NROOTS,NCONF,NAC,NACTEL,STSYM,ICI,JCJ,CCI,MXROOT)
+  else
+    ! SGCI and FARO: map the reference CSFs from the file order
+    JCJ(:,:) = 0
+    do iRt=1,NROOTS
+      do jRt=1,size(ICI,2)
+        if (ICI(iRt,jRt) <= 0) cycle
+        call CI_File_Index_To_Basis(1,STSYM,NCONF,ICI(iRt,jRt),JCJ(iRt,jRt),iPh)
+        CCI(iRt,jRt) = iPh*CCI(iRt,jRt)
+      end do
+    end do
+  end if
+end if
+! ====================================================================
 
 !---  Normal exit -----------------------------------------------------*
 if (DBG) write(u6,*) ' Normal exit from PROC_INP.'
 
-return
-
 contains
+
+! the binomial coefficient (n over k), in floating point (no overflow)
+function Binom_R(k,n) result(b)
+  integer(kind=iwp), intent(in) :: k, n
+  real(kind=wp) :: b
+  integer(kind=iwp) :: i
+  b = Zero
+  if ((k < 0) .or. (k > n)) return
+  b = One
+  do i=1,min(k,n-k)
+    b = b*real(n-min(k,n-k)+i,kind=wp)/real(i,kind=wp)
+  end do
+end function Binom_R
 
 subroutine Error(code)
 

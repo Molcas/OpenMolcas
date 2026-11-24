@@ -11,28 +11,25 @@
 ! Copyright (C) 2021, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine POLY1_CLagT(CI1,CI2,CLag1,CLag2,RDMEIG,Scal)
+subroutine POLY1_CLagT(CI1,CI2,CLag1,CLag2,DRDM,Scal)
 ! PER-AAKE MALMQUIST, 92-12-07
 ! THIS PROGRAM CALCULATES THE 1-EL DENSITY
 ! MATRIX FOR A CASSCF WAVE FUNCTION.
 
-use sguga, only: SGS
-use caspt2_module, only: nConf
-use caspt2_module, only: cLab10, iAdr10, MxCI
+use CI_Info, only: CI_St
+use caspt2_module, only: cLab10, iAdr10, MxCI, nConf
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-real(kind=wp), intent(in) :: CI1(NCONF), CI2(NCONF), RDMEIG(*), Scal
+real(kind=wp), intent(in) :: CI1(NCONF), CI2(NCONF), DRDM(*), Scal
 real(kind=wp), intent(inout) :: CLag1(*), CLag2(*)
-integer(kind=iwp) :: nLev
 real(kind=wp), allocatable :: SGM1(:)
+integer(kind=iwp), parameter :: iState = 1
 
-nLev = SGS%nLev
-
-if (NLEV > 0) then
+if (CI_St(iState)%nLev > 0) then
   call mma_allocate(SGM1,MXCI,Label='SGM1')
-  call DENS1T_RPT2_CLag(CI1,CI2,SGM1,CLag1,CLag2,RDMEIG,Scal,nLev)
+  call DENS1T_RPT2_CLag(CI1,CI2,SGM1,CLag1,CLag2,DRDM,Scal,CI_St(iState)%nLev)
 end if
 
 ! REINITIALIZE USE OF DMAT.
@@ -44,8 +41,6 @@ CLAB10(:) = '   EMPTY'
 IADR10(1,1) = 0
 ! HENCEFORTH, THE CALL PUT(NSIZE,LABEL,ARRAY) WILL ENTER AN
 ! ARRAY ON LUDMAT AND UPDATE THE TOC.
-if (NLEV > 0) call mma_deallocate(SGM1)
-
-return
+if (CI_St(iState)%nLev > 0) call mma_deallocate(SGM1)
 
 end subroutine POLY1_CLagT

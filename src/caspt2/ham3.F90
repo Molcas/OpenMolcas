@@ -25,9 +25,10 @@ subroutine HAM3(OP0,OP1,NOP2,OP2,NOP3,OP3,ISYCI,CI,SGM,NCI)
 
 use Index_Functions, only: iTri, nTri3_Elem
 use Symmetry_Info, only: Mul
-use sguga, only: CIS, EXS, SGS
+use CI_Info, only: CI_St
+use CI_States, only: CI_Epq_Psi, CI_New_Tag
 use Molcas, only: MxLev
-use caspt2_module, only: IASYM, ISCF, MxCI, NACTEL, NASHT, NCONF, NSYM
+use caspt2_module, only: IASYM, ISCF, MxCI, NASHT, NCONF, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -37,21 +38,20 @@ integer(kind=iwp), intent(in) :: NOP2, NOP3, ISYCI, NCI
 real(kind=wp), intent(in) :: OP0, OP1(NASHT,NASHT), OP2(NOP2), OP3(NOP3), CI(NCI)
 real(kind=wp), intent(inout) :: SGM(NCI)
 integer(kind=iwp) :: I, IATOG(MXLEV), ISTU, ISVX, ISVXYZ, ISYM, ISYM1, ISYM2, ISYZ, IT, ITABS, ITMIN, ITU, ITUVXYZ, IU, IV, IVMIN, &
-                     IVX, IVXYZ, IX, IY, IYZ, IZ, LEVT, LEVU, LEVV, LEVX, LEVY, LEVZ, nLev, NSGM1, NSGM2
+                     IVX, IVXYZ, IX, IY, IYZ, IZ, LEVT, LEVU, LEVV, LEVX, LEVY, LEVZ, NSGM1, NSGM2, TAG_CI, TAG_S1, TAG_S2
 real(kind=wp) :: OCCNO, X
 real(kind=wp), allocatable :: SGM1(:), SGM2(:)
-
-nLev = SGS%nLev
+integer(kind=iwp), parameter :: istate = 1
 
 if (NCONF == 0) return
 if (abs(OP0) > 1.0e-15_wp) SGM(1:NCONF) = SGM(1:NCONF)+OP0*CI(1:NCONF)
-if (NACTEL == 0) return
+if (CI_St(iState)%nActEl == 0) return
 
 ! Unless this is a special-case wave function, reserve space
 ! for intermediate results of elementary excitations.
 if (ISCF == 0) then
   call mma_allocate(SGM1,MXCI,Label='SGM1')
-  if (NACTEL >= 2) call mma_allocate(SGM2,MXCI,Label='SGM2')
+  if (CI_St(iState)%nActEl >= 2) call mma_allocate(SGM2,MXCI,Label='SGM2')
 end if
 ! Special cases:
 OCCNO = Zero
@@ -62,20 +62,22 @@ if (ISCF == 2) OCCNO = One
 ! ordinal number of each active orbital.
 ITABS = 0
 do ISYM=1,NSYM
-  do I=1,NLEV
-    if (SGS%ISM(I) == ISYM) then
+  do I=1,CI_St(iState)%nLev
+    if (CI_St(istate)%ISm(I) == ISYM) then
       ITABS = ITABS+1
       IATOG(ITABS) = I
     end if
   end do
 end do
 
+! tags of the CI vectors for CI_Epq_Psi (CI fixed, SGM1 and SGM2 new per pair)
+TAG_CI = CI_New_Tag()
 do IZ=1,NASHT
   do IY=1,NASHT
     IYZ = IY+(IZ-1)*NASHT
     ISYZ = Mul(IASYM(IY),IASYM(IZ))
     ISYM1 = Mul(ISYZ,ISYCI)
-    NSGM1 = CIS%NCSF(ISYM1)
+    NSGM1 = CI_St(istate)%nCSF(ISYM1)
     if (NSGM1 == 0) cycle
     if (ISCF == 0) then
       ! The general case:
@@ -83,7 +85,8 @@ do IZ=1,NASHT
       SGM1(1:nSGM1) = Zero
       LEVY = IATOG(IY)
       LEVZ = IATOG(IZ)
-      call SG_Epq_Psi(SGS,CIS,EXS,LEVY,LEVZ,One,ISYCI,CI,SGM1)
+      call CI_Epq_Psi(istate,LEVY,LEVZ,One,ISYCI,CI,SGM1,TAG_CI)
+      TAG_S1 = CI_New_Tag()
       ! Add non-zero 1-el contribution to SGM:
       if (ISYZ == 1) then
         X = OP1(IY,IZ)
@@ -95,7 +98,7 @@ do IZ=1,NASHT
       X = OCCNO*OP1(IY,IZ)
       SGM(1) = SGM(1)+X*CI(1)
     end if
-    if (NACTEL == 1) cycle
+    if (CI_St(iState)%nActEl == 1) cycle
     do IX=IZ,NASHT
       IVMIN = 1
       if (IX == IZ) IVMIN = IY
@@ -105,7 +108,7 @@ do IZ=1,NASHT
         ISVXYZ = Mul(ISVX,ISYZ)
         IVXYZ = iTri(IVX,IYZ)
         ISYM2 = Mul(ISVX,ISYM1)
-        NSGM2 = CIS%NCSF(ISYM2)
+        NSGM2 = CI_St(istate)%nCSF(ISYM2)
         if (NSGM2 == 0) cycle
         if (ISCF == 0) then
           ! The general case:
@@ -113,7 +116,8 @@ do IZ=1,NASHT
           SGM2(1:nSGM2) = Zero
           LEVV = IATOG(IV)
           LEVX = IATOG(IX)
-          call SG_Epq_Psi(SGS,CIS,EXS,LEVV,LEVX,One,ISYM1,SGM1,SGM2)
+          call CI_Epq_Psi(istate,LEVV,LEVX,One,ISYM1,SGM1,SGM2,TAG_S1)
+          TAG_S2 = CI_New_Tag()
           ! Add non-zero 2-el contribution to SGM:
           if (ISVXYZ == 1) then
             X = OP2(IVXYZ)
@@ -126,7 +130,7 @@ do IZ=1,NASHT
           X = (OCCNO**2)*OP2(IVXYZ)
           SGM(1) = SGM(1)+X*CI(1)
         end if
-        if (NACTEL == 2) cycle
+        if (CI_St(iState)%nActEl == 2) cycle
         do IU=IX,NASHT
           ITMIN = 1
           if (IU == IX) ITMIN = IV
@@ -141,7 +145,7 @@ do IZ=1,NASHT
             if (ISCF == 0) then
               LEVT = IATOG(IT)
               LEVU = IATOG(IU)
-              call SG_Epq_Psi(SGS,CIS,EXS,LEVT,LEVU,X,ISYM2,SGM2,SGM)
+              call CI_Epq_Psi(istate,LEVT,LEVU,X,ISYM2,SGM2,SGM,TAG_S2)
             else
               ! Closed-shell or hi-spin case:
               if (IT /= IU) cycle
@@ -160,7 +164,7 @@ end do
 ! Deallocate temporary arrays, if any:
 if (ISCF == 0) then
   call mma_deallocate(SGM1)
-  if (NACTEL >= 2) call mma_deallocate(SGM2)
+  if (CI_St(iState)%nActEl >= 2) call mma_deallocate(SGM2)
 end if
 
 end subroutine HAM3

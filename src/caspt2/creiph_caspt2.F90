@@ -23,13 +23,16 @@ subroutine CREIPH_CASPT2(Heff,Ueff,U0,nState)
 use caspt2_qmc_interface, only: DoFCIQMC
 use PrintLevel, only: USUAL
 use REFWFN, only: IADR15, REFWFN_FILENAME
-use sguga, only: L2ACT, LEVEL
 use Molcas, only: LenIn, MxAct, MxLev, MxOrb, MxRoot
 use RASDim, only: MxIter, MxTit
+use CI_Info, only: CI_St
+use CI_States, only: CI_Space_Rec_Len
 use caspt2_global, only: CMO, CMO_Internal, iPrGlb, NCMO, Weight
-use caspt2_module, only: BNAME, CITHR, DOCUMULANT, ENERGY, HEADER, IFMIX, IFMSCOUP, IFQCAN, IFRMS, IFXMS, IROOT, ISCF, ISPIN, &
-                         LROOTS, MSTATE, MSTATE, MXCI, NACTEL, NASH, NBAS, NBSQT, NCONF, NDEL, NELE3, NFRO, NHOLE1, NISH, NRAS1, &
-                         NRAS2, NRAS3, NROOTS, NSYM, POTNUC, STSYM, TITLE
+use Orbital_Spaces, only: NASH
+use CI_Input, only: nElec3, NHOLE1
+use caspt2_module, only: BNAME, CITHR, DOCUMULANT, ENERGY, HEADER, IFMIX, IFMSCOUP, IFQCAN, IFRMS, IFXMS, IROOT, ISCF, LROOTS, &
+                         MSTATE, MSTATE, MXCI, NBAS, NBSQT, NCONF, NDEL, NFRO, NISH, NRAS1, NRAS2, NRAS3, NROOTS, NSYM, POTNUC, &
+                         TITLE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -39,7 +42,9 @@ integer(kind=iwp), intent(in) :: Nstate
 real(kind=wp), intent(in) :: Heff(Nstate,Nstate), Ueff(Nstate,Nstate), U0(Nstate,Nstate)
 integer(kind=iwp) :: I, IAD15, ID, IDISK, IDR, IDW, IISTATE, ISNUM, ISTATE, J, JOBIPH, JOBMIX, JSNUM, MROOTS, NIDIST, NOLDE
 integer(kind=iwp), allocatable :: IDIST(:), JROOT(:), xL2Act(:), xLevel(:)
+integer(kind=iwp) :: SpaceRec(CI_Space_Rec_Len)
 real(kind=wp), allocatable :: CI1(:), CI2(:), EFFCP(:), OLDE(:), Weight_(:)
+integer(kind=iwp), parameter :: jstate = 1
 
 ! Not called, if .not. IFMIX, then only the new CI coefficients are
 ! printed, no JOBMIX file is created.
@@ -93,7 +98,11 @@ IAD15 = IADR15(1)
 ! Modify root index in case of MS
 call mma_allocate(JROOT,MXROOT,LABEL='JROOT')
 if (IFMSCOUP) then
-  JROOT(1:NSTATE) = [(ISTATE,ISTATE=1,NSTATE)]
+  ! Explicit loop instead of an implied-DO array constructor, which ifx
+  ! (BIGOT build) rejects here with error #6405 for NSTATE.
+  do ISTATE=1,NSTATE
+    JROOT(ISTATE) = ISTATE
+  end do
   JROOT(NSTATE+1:) = 0
   MROOTS = NSTATE
 else
@@ -103,8 +112,9 @@ end if
 call mma_allocate(Weight_,MxRoot,Label='Weight_')
 WEIGHT_(1:NROOTS) = WEIGHT(1:NROOTS)
 WEIGHT_(NROOTS+1:) = Zero
-call WR_RASSCF_INFO(JOBMIX,1,iAd15,NACTEL,ISPIN,NSYM,STSYM,NFRO,NISH,NASH,NDEL,NBAS,8,BNAME,(LenIn+8)*MXORB,NCONF,HEADER,144, &
-                    TITLE,4*18*MXTIT,POTNUC,LROOTS,MROOTS,JROOT,MXROOT,NRAS1,NRAS2,NRAS3,NHOLE1,NELE3,IFQCAN,Weight_)
+call WR_RASSCF_INFO(JOBMIX,1,iAd15,CI_St(jState)%nActEl,CI_St(jState)%iSpin,NSYM,CI_St(jState)%STSym,NFRO,NISH,NASH,NDEL,NBAS,8, &
+                    BNAME,(LenIn+8)*MXORB,NCONF,HEADER,144,TITLE,4*18*MXTIT,POTNUC,LROOTS,MROOTS,JROOT,MXROOT,NRAS1,NRAS2,NRAS3, &
+                    NHOLE1,nElec3,IFQCAN,Weight_)
 call mma_deallocate(Weight_)
 call mma_deallocate(JROOT)
 ! Copy MO coefficients from JOBIPH to JOBMIX
@@ -150,13 +160,20 @@ IAD15 = IADR15(18)
 !Copy to local array since L2Act and Level are protected.
 call mma_allocate(xL2Act,MxLev,Label='xL2Act')
 call mma_allocate(xLevel,MxLev,Label='xLevel')
-XL2Act(:) = L2Act(:)
+XL2Act(:) = CI_St(jstate)%L2Act(:)
 call IDAFILE(JOBMIX,1,xL2ACT,mxAct,IAD15)
 !SVC: translates orbital index to levels
-XLevel(:) = Level(:)
+XLevel(:) = CI_St(jstate)%Level(:)
 call IDAFILE(JOBMIX,1,xLEVEL,mxAct,IAD15)
 call mma_deallocate(xL2Act)
 call mma_deallocate(xLevel)
+! the CI-space record of RASSCF (same disk address on JOBMIX)
+if (IADR15(19) > 0) then
+  IAD15 = IADR15(19)
+  call IDAFILE(JOBIPH,2,SpaceRec,CI_Space_Rec_Len,IAD15)
+  IAD15 = IADR15(19)
+  call IDAFILE(JOBMIX,1,SpaceRec,CI_Space_Rec_Len,IAD15)
+end if
 
 ! PAM07: Eliminate unsafe IPOSFILE calls, use instead dummy i/o operations
 ! to find disk addresses to CI arrays:
@@ -214,7 +231,7 @@ if (IFMSCOUP) then
     if (ISCF == 0) then
       if (IPRGLB >= USUAL) then
         write(u6,'(1x,a,i3)') ' The CI coefficients for the MIXED state nr. ',ISTATE
-        call PRWF_CP2(STSYM,NCONF,CI2,CITHR)
+        call PRWF_CP2(CI_St(jState)%STSym,NCONF,CI2,CITHR)
       end if
     end if
     IDISK = IDIST(ISTATE)

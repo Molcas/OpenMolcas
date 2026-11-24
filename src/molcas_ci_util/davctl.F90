@@ -15,13 +15,13 @@
 !               2000, Thorstein Thorsteinsson                          *
 !***********************************************************************
 
-subroutine DavCtl(LW1,TUVX,IFINAL)
+subroutine DavCtl(nFMO,FMO,nTUVX,TUVX,IFINAL)
 !***********************************************************************
 !                                                                      *
 !     CI control section                                               *
 !                                                                      *
 !     calling arguments:                                               *
-!     LW1     : active Fock matrix                                     *
+!     FMO     : active Fock matrix                                     *
 !               array of real                                          *
 !     TUVX    : array of real                                          *
 !               two-electron integrals (tu|vx)                         *
@@ -50,19 +50,24 @@ subroutine DavCtl(LW1,TUVX,IFINAL)
 
 use rasscf_global, only: Conv, Emy, Ener, hRoots, IADR15, ICICH, iCIOnly, Iter, ITERCI, kTight, lRoots, MAXJT, n_Keep, NAC, &
                          ThFact, ThrEn
-use general_data, only: JOBIPH, LUDAVID, NCONF, NSEL, STSYM
-use spinfo, only: N_ELIMINATED_GAS_MOLCAS, NCSF_HEXS, NDET
+use rasscf_files, only: JOBIPH, LUDAVID
+use rasscf_global, only: NCONF, NDET, NSEL
+use CI_Info, only: CI_St, Space_Inp
+use CI_Space_Def, only: Space_Removals
+use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Quart
 use Definitions, only: wp, iwp
 
 implicit none
-real(kind=wp), intent(in) :: LW1(*), TUVX(*)
+integer(kind=iwp), parameter :: iState = 1
+integer(kind=iwp), intent(in) :: nFMO, nTUVX
+real(kind=wp), intent(in) :: FMO(nFMO), TUVX(nTUVX)
 integer(kind=iwp), intent(in) :: IFINAL
 integer(kind=iwp) :: iDisk, ItLimit, jRoot, m_Sel, mSel, nMaxSel
 real(kind=wp) :: ESize, Threshold, ThrRule
 integer(kind=iwp), allocatable :: iSel(:)
-real(kind=wp), allocatable :: CI_conv(:,:,:), CIVEC(:), ExplE(:), ExplV(:,:)
+real(kind=wp), allocatable :: CI_conv(:,:,:), CIVEC(:), ExplE(:), ExplV(:,:), Vec(:)
 
 !-----------------------------------------------------------------------
 ! INITIALIZE THE DAVIDSON DIAGONALIZATION
@@ -78,7 +83,7 @@ call Ini_David(lRoots,nConf,nDet,nSel,n_keep,nAc,LuDavid)
 ! CIVEC: TEMPORARY CI VECTOR IN CSF BASIS
 
 call mma_allocate(CIVEC,NCONF,label='CIVEC')
-if (NAC > 0) call CIDIA(NCONF,STSYM,CIVEC,LUDAVID)
+if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID)
 
 !-----------------------------------------------------------------------
 ! OBTAIN STARTING VECTORS
@@ -90,10 +95,41 @@ if (NAC == 0) m_Sel = 0
 call mma_allocate(iSel,m_Sel,label='iSel')
 call mma_allocate(ExplE,m_Sel,label='ExplE')
 call mma_allocate(ExplV,m_Sel,mSel,label='ExplV')
+! with HEXS/DEXS the explicit subspace holds at most the kept CSFs
 nMaxSel = nConf
-if (N_ELIMINATED_GAS_MOLCAS > 0) nmaxSel = nCSF_HEXS
+if (Space_Removals(Space_Inp)) nMaxSel = CI_St(iState)%nCSF_Kept
 
-call CStart(CIVEC,LW1,TUVX,iSel,ExplE,ExplV,nMaxSel,IFINAL)
+call CStart(CIVEC,FMO,TUVX,iSel,ExplE,ExplV,nMaxSel,IFINAL)
+
+! Under MPI all processes start from rank 0's explicit Hamiltonian, H
+! diagonal and start vectors: their own diagonalizations need not agree
+! (degenerate states), nor the CI vectors on their own JOBIPH, which
+! were transformed with their own orbitals (see Rank0_Sync)
+call Rank0_Bcast(nSel)
+if (m_Sel > 0) then
+  call Rank0_Bcast(iSel)
+  call Rank0_Bcast(ExplE)
+  call Rank0_Bcast(ExplV)
+end if
+if ((NAC > 0) .and. Rank0_Active()) then
+  call mma_allocate(Vec,nConf,label='Vec')
+  call Load_H_diag(nConf,Vec,LuDavid)
+  call Rank0_Bcast(Vec)
+  call Save_H_diag(nConf,Vec,LuDavid)
+  ! (CStart leaves them in the tmp slots if nSel = nMaxSel)
+  do jRoot=1,lRoots
+    if (nSel == nMaxSel) then
+      call Load_tmp_CI_vec(jRoot,nConf,Vec,LuDavid)
+      call Rank0_Bcast(Vec)
+      call Save_tmp_CI_vec(jRoot,nConf,Vec,LuDavid)
+    else
+      call Load_CI_vec(jRoot,nConf,Vec,LuDavid)
+      call Rank0_Bcast(Vec)
+      call Save_CI_vec(jRoot,nConf,Vec,LuDavid)
+    end if
+  end do
+  call mma_deallocate(Vec)
+end if
 
 !-----------------------------------------------------------------------
 ! DIAGONALIZATION SECTION
@@ -125,7 +161,7 @@ ITERCI = 1
 if (NAC == 0) then
   ENER(1,ITER) = EMY
 else
-  if ((nSel == nConf) .or. ((N_ELIMINATED_GAS_MOLCAS > 0) .and. (nSel == nCSF_HEXS))) then
+  if ((nSel == nConf) .or. (Space_Removals(Space_Inp) .and. (nSel == CI_St(iState)%nCSF_Kept))) then
     do jRoot=1,lRoots-hRoots
       ENER(jRoot,ITER) = ExplE(jRoot)
     end do
@@ -140,10 +176,8 @@ else
       ITLIMIT = MAXJT
     end if
     ! PAM Feb 2009: New code in david5.
-    !call David5(nAc,stSym,nDet,MAXJT,ITERCI,
-    !call David5(nAc,stSym,nDet,ItLimit,ITERCI,CI_conv,Threshold,LW1,TUVX,iSel,ExplE,ExplV)
 
-    call David5(nDet,ItLimit,IterCI,CI_conv,Threshold,iSel,ExplE,ExplV,LW1,TUVX)
+    call David5(nDet,ItLimit,IterCI,CI_conv,Threshold,iSel,ExplE,ExplV,nFMO,FMO,nTUVX,TUVX)
 
     do jRoot=1,lRoots-hRoots
       ENER(jRoot,ITER) = CI_conv(1,jRoot,ITERCI)
@@ -164,7 +198,5 @@ lRoots = lRoots-hroots
 iDisk = IADR15(4)
 call Term_David(ICICH,ITERCI,lRoots,nConf,CIVEC,JOBIPH,LuDavid,iDisk)
 call mma_deallocate(CIVEC)
-
-return
 
 end subroutine DavCtl

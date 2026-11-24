@@ -15,7 +15,9 @@ subroutine TimesE2(Kap,ipCId,isym,reco,jspin,ipS2,KapOut,ipCiOut)
 
 use ipPage, only: ipin, opout, W
 use MCLR_Data, only: ipCI, n2Dens, nConf1, nDens, nDensC
-use input_mclr, only: nAsh, nRoots, nRS2
+use Orbital_Spaces, only: nAsh
+use CI_Input, only: nRS2
+use input_mclr, only: nRoots
 use PCM_grad, only: do_RF, PCM_grad_TimesE2
 use ISRotation, only: InvSCF, ISR, ISR_projection, ISR_TimesE2, unequal_SA
 use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
@@ -81,7 +83,7 @@ call opOut(ipCId)
 
 if (unequal_SA .and. (.not. do_RF)) call ISR_TimesE2(1,W(ipCI)%A,W(ipCIOUT)%A)
 !! Project out the internal rotation contribution
-if ((.not. InvSCF) .or. do_RF) call ISR_projection(W(ipCI)%A,W(ipCIOUT)%A)
+call ISR_projection(W(ipCI)%A,W(ipCIOUT)%A)
 
 call mma_deallocate(Temp4)
 call mma_deallocate(Temp3)

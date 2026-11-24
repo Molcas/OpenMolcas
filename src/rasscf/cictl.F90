@@ -12,6 +12,7 @@
 !               Per Ake Malmqvist                                      *
 !               1991, Jeppe Olsen                                      *
 !               1991,1996, Markus P. Fuelscher                         *
+!               2026, Roland Lindh                                     *
 !***********************************************************************
 !  CICtl
 !
@@ -42,7 +43,7 @@
 !> @param[in]     IFINAL Calculation status switch
 !***********************************************************************
 
-subroutine CICtl(CMO,D,DS,P,PA,FI,FA,D1I,D1A,TUVX,IFINAL)
+subroutine CICtl(CMO,D,DS,P,PA,FI,FA,D1I,D1A,nTUVX,TUVX,IFINAL)
 ! ****************************************************************
 ! history:                                                       *
 ! updated to use determinant based CI-procedures                 *
@@ -58,46 +59,47 @@ use qcmaquis_interface, only: qcmaquis_interface_get_overlap, qcmaquis_interface
                               qcmaquis_interface_set_param, qcmaquis_interface_update_integrals
 use qcmaquis_interface_cfg, only: dmrg_energy, dmrg_file, dmrg_orbital_space, dmrg_warmup, qcmaquis_param
 use qcmaquis_interface_utility_routines, only: fiedlerorder_length, file_name_generator, qcmaquis_interface_fcidump
-use lucia_data, only: RF1, RF2
 use RASWfn, only: wfn_dmrg_checkpoint
-use rasscf_global, only: DOFCIDump, Emy, TwoRDM_qcm
+use rasscf_global, only: DOFCIDump, Emy, RF1, RF2, TwoRDM_qcm
 #endif
+use ci_interfaces, only: Mk_pdms
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use RASWfn, only: wfn_cicoef, wfn_dens, wfn_spindens
 #endif
-use csfbas, only: CONF
 use casvb_global, only: ifvb
 use CMS, only: CMSGiveOpt, iCMSOpt
 use rctfld_module, only: lRF
-use lucia_data, only: CFTP, DStmp, Dtmp, PAtmp, Pscr, PTmp
-use Lucia_Interface, only: Lucia_Util
 use wadr, only: FMO
-use sguga, only: CIS, SGS
 use sxci, only: IDXSX
-use gas_data, only: iDoGAS
 use input_ras, only: Key
 use timers, only: TimeDens
-use rasscf_global, only: CMSStartMat, DoDMRG, Ener, ExFac, IADR15, iCIRFRoot, ICMSP, IFCRPR, iPCMRoot, iRoot, iRotPsi, ITER, &
-                         IXMSP, KSDFT, l_casdft, lroots, n_Det, NAC, NACPAR, NACPR2, nRoots, PrwThr, RotMax, S, Weight
+use rasscf_global, only: CMSStartMat, CRVEC, DoDMRG, Ener, ExFac, IADR15, iCIRFRoot, ICMSP, IFCRPR, iPCMRoot, iRoot, iRotPsi, &
+                         ITER, IXMSP, KSDFT, l_casdft, lroots, n_Det, NAC, NACPAR, NACPR2, nRoots, PrwThr, RotMax, S, Weight
 use PrintLevel, only: DEBUG, INSANE, USUAL
 use output_ras, only: IPRLOC
-use general_data, only: CRVec, ISPIN, JOBIPH, NACTEL, NASH, NCONF, NISH, NTOT2, STSYM
-use DWSol, only: DWSolv
+use rasscf_files, only: JOBIPH
+use Orbital_Spaces, only: NASH, NISH, NTOT2
+use CI_Input, only: ISPIN, NACTEL, STSYM, iDoGAS
+use rasscf_global, only: NCONF
+use CI_Info, only: CI_St
+use CI_States, only: CI_PrWF
+use ci_interfaces, only: CI_Basis_To_File
+use DWSol, only: DWSol_root, DWSolv
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: CMO(*), FA(*), D1I(*)
-real(kind=wp), intent(inout) :: D(NACPAR), DS(NACPAR), P(NACPR2), PA(NACPR2), FI(*), D1A(*), TUVX(*)
-integer(kind=iwp), intent(in) :: iFinal
+integer(kind=iwp), intent(in) :: nTUVX, iFinal
+real(kind=wp), intent(inout) :: D(NACPAR), DS(NACPAR), P(NACPR2), PA(NACPR2), FI(*), D1A(*), TUVX(nTUVX)
 integer(kind=iwp) :: i, iDisk, iOpt, iPrLev, jDisk, jPCMRoot, jRoot, kRoot, LuVecDet, mconf
 real(kind=wp) :: dum1, dum2, dum3, qMax, rdum(1), rMax, rNorm, Scal, Time(2)
 logical(kind=iwp) :: Do_ESPF, do_rotate, Exists, Skip
 character(len=128) :: filename
-real(kind=wp), allocatable :: CIV(:), CIVec(:), P2MO(:), RCT(:), RCT_F(:), RCT_FS(:), RCT_S(:), RF(:), Temp(:), TmpD1S(:), TmpDS(:)
-integer, allocatable :: kCnf(:)
+real(kind=wp), allocatable :: CIV(:), CIVec(:), DStmp(:), Dtmp(:), P2MO(:), PAtmp(:), PTmp(:), RCT(:), RCT_F(:), RCT_FS(:), &
+                              RCT_S(:), RF(:), Temp(:), TmpD1S(:), TmpDS(:)
 #ifdef _HDF5_
 real(kind=wp), allocatable :: density_square(:,:)
 #endif
@@ -111,6 +113,7 @@ logical(kind=iwp), external :: PCM_On
 #endif
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), external :: DDot_
+integer(kind=iwp), parameter :: istate = 1
 #include "warnings.h"
 
 ! Local print level (if any)
@@ -126,7 +129,7 @@ if (IfCRPR) call MKPROJ(CRVEC,CMO,TUVX)
 ! IFRAS = 0: This is a CAS calculation
 ! IFRAS = 1: This is a RAS calculation
 
-if (iDoGas .or. (SGS%IFRAS > 2)) call setsxci()
+if (iDoGas .or. (CI_St(istate)%IFRAS > 2)) call setsxci()
 if (IPRLEV > DEBUG) then
   write(u6,*)
   write(u6,*) ' Enter CI section, CICTL routine'
@@ -134,10 +137,6 @@ if (IPRLEV > DEBUG) then
   write(u6,*)
   write(u6,*) ' iteration count =',ITER
 end if
-
-!do i=1,NTOT2 ! yma
-!  write(u6,*) 'ifinal CMO',ifinal,i,CMO(i)
-!end do
 
 ! SOME DIRTY SETUPS
 
@@ -260,13 +259,15 @@ if ((lRf .or. (KSDFT /= 'SCF') .or. Do_ESPF) .and. IPCMROOT > 0) then
     call mma_allocate(Dtmp,NAC**2,Label='Dtmp')
     call mma_allocate(DStmp,NAC**2,Label='DStmp')
     call mma_allocate(Ptmp,NACPR2,Label='Ptmp')
+    call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
+    Dtmp(:) = Zero
+    DStmp(:) = Zero
+    Ptmp(:) = Zero
+    PAtmp(:) = Zero
+
     if (NAC >= 1) then
 
-      if (NACTEL == 0) then
-        Dtmp(:) = Zero
-        DStmp(:) = Zero
-        Ptmp(:) = Zero
-      else if (doDMRG) then
+      if (doDMRG) then
 #       ifdef _DMRG_
         ! copy the DMs from d1rf/d2rf for ipcmroot
         Dtmp(1:NACPAR) = rf1(1:NACPAR)
@@ -282,30 +283,20 @@ if ((lRf .or. (KSDFT /= 'SCF') .or. Do_ESPF) .and. IPCMROOT > 0) then
         DStmp(:) = Zero
 #       endif
       else
-        call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
-        call mma_allocate(Pscr,NACPR2,Label='Pscr')
-        call Lucia_Util('Densi',CI_Vector=CIVEC)
-        if ((SGS%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,Dtmp,DStmp,Ptmp,PAtmp,Pscr)
-        call mma_deallocate(Pscr)
-        call mma_deallocate(PAtmp)
+
+
+        call Mk_pdms(CIVEC,size(CIVEC),D=Dtmp,SD=DStmp,P=Ptmp,PA=PAtmp,nD=NAC**2,nP=NACPR2)
+
       end if
-    else
-      Dtmp(:) = Zero
-      DStmp(:) = Zero
-      Ptmp(:) = Zero
     end if
-    ! Modify the symmetric 2-particle density if only partial
-    ! "exact exchange" is included.
-    !n_Det = 2
-    !n_unpaired_elec = iSpin-1
-    !n_paired_elec = nActEl-n_unpaired_elec
-    !if (n_unpaired_elec+n_paired_elec/2 == nac) n_Det = 1
-    !write(u6,*) 'n_Det =',n_Det
+
+    if ((CI_St(istate)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,Dtmp,DStmp,Ptmp,PAtmp)
     if ((ExFac /= One) .and. (.not. l_casdft)) call Mod_P2(Ptmp,NACPR2,Dtmp,NACPAR,DStmp,ExFac,n_Det)
 
     call Put_dArray('P2mo',Ptmp,NACPR2) ! Put on RUNFILE
 
     call mma_deallocate(Ptmp)
+    call mma_deallocate(PAtmp)
 
     call Put_dArray('D1mo',Dtmp,NACPAR) ! Put on RUNFILE
     if (NASH(1) /= NAC) call DBLOCK(Dtmp)
@@ -433,7 +424,7 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
 #   endif
   else
     ! Normal Davidson algorithm
-    call DavCtl(FMO,TUVX,IFINAL)
+    call DavCtl(size(FMO),FMO,nTUVX,TUVX,IFINAL)
   end if
 
   ! CALCULATE DENSITY MATRICES
@@ -455,15 +446,12 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
   call mma_allocate(DStmp,NAC**2,Label='DStmp')
   call mma_allocate(Ptmp,NACPR2,Label='Ptmp')
   call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
-  call mma_allocate(Pscr,NACPR2,Label='Pscr')
 # ifdef _HDF5_
   call mma_allocate(density_square,nac,nac)
 # endif
 
-  !if (DWSCF%do_DW) call DWSol_wgt(1,ENER(:,ITER),weight)
   iDisk = IADR15(4)
   jDisk = IADR15(3)
-  !JB Instead of RASSCF/RASCI energy, print out energy for rotated states
   do_rotate = .false.
   if (ifinal == 2) then
     if (IXMSP == 1) call XMSRot(CMO,FI,FA)
@@ -485,9 +473,8 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
     else
       if (IRotPsi == 1) write(u6,'(6X,A)') 'Do_Rotate.txt is not found. MCSCF states will not be rotated'
     end if
-    !JB End of condition 'Do_Rotate' to initialize rotated states
   end if
-  !JB End If for ifinal=2
+
   do jRoot=1,lRoots
     ! load back one CI vector at the time
     !JB If do_rotate=.true., then we read CI vectors from CIVec
@@ -497,16 +484,14 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
     ! compute density matrices
 
     if (NAC >= 1) then
-      if (.not. doDMRG) call Lucia_Util('Densi',CI_Vector=CIVEC)
-      if (IPRLEV >= INSANE) then
-        write(u6,*) 'At root number =',jroot
-        call TRIPRT('D after lucia  ',' ',Dtmp,NAC)
-        call TRIPRT('DS after lucia  ',' ',DStmp,NAC)
-        call TRIPRT('P after lucia',' ',Ptmp,NACPAR)
-        call TRIPRT('PA after lucia',' ',PAtmp,NACPAR)
+      if (.not. doDMRG) then
+
+        call Mk_pdms(CIVEC,size(CIVEC),D=Dtmp,SD=DStmp,P=Ptmp,PA=PAtmp,nD=NAC**2,nP=NACPR2)
+
       end if
     end if
-    if ((.not. doDMRG) .and. ((SGS%IFRAS > 2) .or. iDoGAS)) call CISX(IDXSX,Dtmp,DStmp,Ptmp,PAtmp,Pscr)
+
+    if ((.not. doDMRG) .and. ((CI_St(istate)%IFRAS > 2) .or. iDoGAS)) call CISX(IDXSX,Dtmp,DStmp,Ptmp,PAtmp)
     ! 1,2-RDMs importing from DMRG calculation -- Stefan/Yingjin
     if (doDMRG) then
 #     ifdef _DMRG_
@@ -534,20 +519,6 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
       end if
 #   endif
     end if
-    ! Modify the symmetric 2-particle density if only partial "exact exchange" is included.
-    !n_Det = 2
-    !n_unpaired_elec = iSpin-1
-    !n_paired_elec = nActEl-n_unpaired_elec
-    !if (n_unpaired_elec+n_paired_elec/2 == nac) n_Det = 1
-    !  write(u6,*) ' iSpin=',iSpin
-    !  write(u6,*) ' n_unpaired_elec',n_unpaired_elec
-    !  write(u6,*) ' n_paired_elec', n_paired_elec
-    !  write(u6,*) ' n_unpaired_elec+n_paired_elec/2',n_unpaired_elec+n_paired_elec/2
-    !  write(u6,*) ' n_Det=',n_Det
-    !end if
-
-    !write(u6,*) 'second call to Mod_P2'
-
     if ((ExFac /= One) .and. (.not. l_casdft)) call Mod_P2(Ptmp,NACPR2,Dtmp,NACPAR,DStmp,ExFac,n_Det)
 
     ! update average density matrices
@@ -558,11 +529,11 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
         exit
       end if
     end do
+
     D(:) = D(:)+Scal*Dtmp(1:NACPAR)
     DS(:) = DS(:)+Scal*DStmp(1:NACPAR)
     P(:) = P(:)+Scal*Ptmp(1:NACPR2)
     PA(:) = PA(:)+Scal*PAtmp(1:NACPR2)
-    !GLM Put the D1MO and the P2MO values in RUNFILE
 
     call Put_dArray('D1mo',Dtmp,NACPAR) ! Put on RUNFILE
     call Put_dArray('P2mo',Ptmp,NACPR2) ! Put on RUNFILE
@@ -584,7 +555,6 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
 # ifdef _HDF5_
   call mma_deallocate(density_square)
 # endif
-  call mma_deallocate(Pscr)
   call mma_deallocate(PAtmp)
   call mma_deallocate(Ptmp)
   call mma_deallocate(DStmp)
@@ -629,57 +599,34 @@ if ((.not. Skip) .and. (IfVB /= 2)) then
         ! load back one CI vector at the time
         call DDafile(JOBIPH,2,CIVEC,nConf,iDisk)
         if (IPRLEV >= DEBUG) call DVcPrt('CI-Vec in CICTL last cycle',' ',CIVEC,nConf)
-        call mma_allocate(kcnf,nactel,Label='kCnf')
-        if (.not. iDoGas) then
-          call Reord2(NAC,NACTEL,STSYM,0,CONF,CFTP,CIVEC,CIV,kcnf)
-          !end if
-          !call mma_deallocate(kcnf)
+        ! to the split-graph order of the files
+        call CI_Basis_To_File(istate,STSYM,nConf,CIVEC,CIV)
+        ! the phase in this common order, the same for all CI back ends
+        call VecPhase(CIV,nConf)
 
-          ! save reorder CI vector on disk
-          !if (.not. iDoGas) then
-          call DDafile(JOBIPH,1,CIV,nConf,jDisk)
+        ! save reorder CI vector on disk (also for GAS: the split-graph order
+        ! of the GAS graph)
+        call DDafile(JOBIPH,1,CIV,nConf,jDisk)
 #         ifdef _HDF5_
-          call mh5_put_dset(wfn_cicoef,CIV(1:nConf),[nconf,1],[0,i-1])
+        call mh5_put_dset(wfn_cicoef,CIV(1:nConf),[nconf,1],[0,i-1])
 #         endif
-          !else
-          !  call DDafile(JOBIPH,1,CIVEC,nConf,jDisk)
-          !end if
-          ! printout of the wave function
-          if (IPRLEV >= USUAL) then
-            write(u6,*)
-            write(u6,'(6X,A,F6.2,A,I3)') 'printout of CI-coefficients larger than',PRWTHR,' for root',i
-            write(u6,'(6X,A,F15.6)') 'energy=',ENER(I,ITER)
-            if (Key('PRSD')) then
-              ! Define filename to write GronOR vecdet files (tps/cdg 20210430)
-              write(filename,'(a7,i0)') 'VECDET.',i
-              !filename = 'VECDET.'//merge(str(i),'x',i <= 999)
-              LuVecDet = IsFreeUnit(39)
-              call Molcas_open(LuVecDet,filename)
-              write(LuVecDet,'(8i4)') nish
-            end if
-            call SG_PrWF(SGS,CIS,STSYM,PRWTHR,iSpin,CIV,nConf,Key('PRSD'),LUVECDET)
-            ! Close GronOR vecdet file (tps/cdg 20210430)
-            if (Key('PRSD')) close(LuVecDet)
+        ! printout of the wave function
+        if (IPRLEV >= USUAL) then
+          write(u6,*)
+          write(u6,'(6X,A,F6.2,A,I3)') 'printout of CI-coefficients larger than',PRWTHR,' for root',i
+          write(u6,'(6X,A,F15.6)') 'energy=',ENER(I,ITER)
+          if (Key('PRSD')) then
+            ! Define filename to write GronOR vecdet files (tps/cdg 20210430)
+            write(filename,'(a7,i0)') 'VECDET.',i
+            !filename = 'VECDET.'//merge(str(i),'x',i <= 999)
+            LuVecDet = IsFreeUnit(39)
+            call Molcas_open(LuVecDet,filename)
+            write(LuVecDet,'(8i4)') nish
           end if
-        else ! for iDoGas
-          write(u6,'(1x,a)') 'WARNING: true GAS, JOBIPH not compatible!'
-          !.. save CI vector on disk
-          call DDafile(JOBIPH,1,CIVEC,nconf,jDisk)
-#         ifdef _HDF5_
-          !SVC: store CI as a column array of the on-disk CI (which is for all roots!)
-          call mh5_put_dset(wfn_cicoef,CIVEC(1:nconf),[nconf,1],[0,i-1])
-#         endif
-          !.. printout of the wave function
-          if (IPRLEV >= USUAL) then
-            write(u6,*)
-            write(u6,'(6X,A,F6.2,A,I3)') 'printout of CI-coefficients larger than',prwthr,' for root',i
-            write(u6,'(6X,A,F15.6)') 'energy=',ener(i,iter)
-
-            call gasprwf(nac,nactel,stsym,conf,cftp,CIVEC,kcnf)
-          end if
+          call CI_PrWF(iState,STSYM,PRWTHR,iSpin,CIV,nConf,Key('PRSD'),LUVECDET)
+          ! Close GronOR vecdet file (tps/cdg 20210430)
+          if (Key('PRSD')) close(LuVecDet)
         end if
-        call mma_deallocate(kcnf)
-        !end if
       end do
 
     end if
@@ -748,8 +695,9 @@ else if (lRF .and. (IPCMROOT > 0)) then
       call file_name_generator(IPCMROOT-1,'results_state.','.h5',maquis_name_results)
 
       !> copy current target wave function to local wave function
-      call systemf('cp -f '//trim(maquis_name_results)//' rf.results_state.h5 && rm -rf rf.checkpoint_state.h5 && cp -r '// &
-                   trim(maquis_name_states)//' rf.checkpoint_state.h5',iErr)
+      call systemf('cp -f '//trim(maquis_name_results)//' rf.results_state.h5',iErr)
+      if (iErr == 0) call systemf('rm -rf rf.checkpoint_state.h5',iErr)
+      if (iErr == 0) call systemf('cp -r '//trim(maquis_name_states)//' rf.checkpoint_state.h5',iErr)
     end if
   end if
 # endif
@@ -807,8 +755,9 @@ else if (lRF .and. (IPCMROOT > 0)) then
     call file_name_generator(IPCMROOT-1,'results_state.','.h5',maquis_name_results)
 
     !> copy current target wave function to local wave function
-    call systemf('cp -f '//trim(maquis_name_results)//' rf.results_state.h5 && rm -rf rf.checkpoint_state.h5 && cp -r '// &
-                 trim(maquis_name_states)//' rf.checkpoint_state.h5',iErr)
+    call systemf('cp -f '//trim(maquis_name_results)//' rf.results_state.h5',iErr)
+    if (iErr == 0) call systemf('rm -rf rf.checkpoint_state.h5',iErr)
+    if (iErr == 0) call systemf('cp -r '//trim(maquis_name_states)//' rf.checkpoint_state.h5',iErr)
 #   endif
   else
     jDisk = IADR15(4)
@@ -821,5 +770,8 @@ else if (lRF .and. (IPCMROOT > 0)) then
   call Put_dArray('RF CASSCF Vector',RF,nConf)
   call mma_deallocate(RF)
 end if
+
+! Update W_SOLV
+if (lRF .and. (IPCMROOT > 0)) call DWSol_root(IPCMROOT,IROOT)
 
 end subroutine CICtl

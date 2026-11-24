@@ -63,7 +63,7 @@ end subroutine writejob
 !> @param[in] e_states state energies
 subroutine save_energies(e_states)
 
-  use general_data, only: jobiph
+  use rasscf_files, only: jobiph
 # ifdef _HDF5_
   use mcpdft_input, only: mcpdft_options
   use mh5, only: mh5_close_file, mh5_open_attr, mh5_open_dset, mh5_open_file_rw, mh5_put_attr, mh5_put_dset
@@ -74,14 +74,18 @@ subroutine save_energies(e_states)
   real(kind=wp), intent(_IN_) :: e_states(:)
   integer(kind=iwp) :: adr19(15), disk
 # ifdef _HDF5_
+  character(len=8) :: module_label
   integer(kind=iwp) :: module_name, refwfn_id, wfn_energy
 # endif
 
 # ifdef _HDF5_
   if (mcpdft_options%is_hdf5_wfn) then
+    module_label = 'MCPDFT'
+    if (mcpdft_options%mspdft) module_label = 'MSPDFT'
+    if (mcpdft_options%lpdft) module_label = 'LPDFT'
     refwfn_id = mh5_open_file_rw(mcpdft_options%wfn_file)
     module_name = mh5_open_attr(refwfn_id,'MOLCAS_MODULE')
-    call mh5_put_attr(module_name,'MCPDFT')
+    call mh5_put_attr(module_name,trim(module_label))
     wfn_energy = mh5_open_dset(refwfn_id,'ROOT_ENERGIES')
     call mh5_put_dset(wfn_energy,e_states)
     call mh5_close_file(refwfn_id)
@@ -106,7 +110,8 @@ end subroutine save_energies
 !> @param[in] nstates number of states
 subroutine save_ci(si_pdft,nstates)
 
-  use general_data, only: jobiph, nconf
+  use rasscf_files, only: jobiph
+  use rasscf_global, only: nconf
 # ifdef _HDF5_
   use mcpdft_input, only: mcpdft_options
   use mh5, only: mh5_close_file, mh5_fetch_dset, mh5_open_dset, mh5_open_file_rw, mh5_put_dset

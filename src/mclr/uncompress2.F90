@@ -25,7 +25,9 @@ subroutine UnCompress2(ArrayIn,ArrayOut,dsym)
 
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipMat, nB, nDens, nDensC
-use input_mclr, only: nIsh, nOrb, nRS1, nRS2, nRS3, nSym, TimeDep
+use Orbital_Spaces, only: nIsh, nSym
+use CI_Input, only: nRS1, nRS2, nRS3
+use input_mclr, only: nOrb, TimeDep
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
