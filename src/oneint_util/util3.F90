@@ -118,29 +118,29 @@ do ixa=la,0,-1
         ipb = C_Ind(lb,ixb,izb)
 
         ! xx term
-        rFinal(:,ipa,ipb,1) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3))
+        rFinal(:,ipa,ipb,1) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3))
         ! xy term
-        rFinal(:,ipa,ipb,2) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),4)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),5))- &
+        rFinal(:,ipa,ipb,2) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),4)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),5))- &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),3)
         ! xz term
-        rFinal(:,ipa,ipb,3) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),6))+ &
+        rFinal(:,ipa,ipb,3) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),6))+ &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),2)
         ! yx term
-        rFinal(:,ipa,ipb,4) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),1))+ &
+        rFinal(:,ipa,ipb,4) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),1))+ &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),3)
         ! yy term
-        rFinal(:,ipa,ipb,5) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2))
+        rFinal(:,ipa,ipb,5) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2))
         ! yz term
-        rFinal(:,ipa,ipb,6) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),6)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3))- &
+        rFinal(:,ipa,ipb,6) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),6)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3))- &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),1)
         ! zx term
-        rFinal(:,ipa,ipb,7) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),1)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),2))- &
+        rFinal(:,ipa,ipb,7) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),1)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),2))- &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),2)
         ! zy term
-        rFinal(:,ipa,ipb,8) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),4))+ &
+        rFinal(:,ipa,ipb,8) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),4))+ &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),1)
         ! zz term
-        rFinal(:,ipa,ipb,9) = Four*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),5))
+        rFinal(:,ipa,ipb,9) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),5))
 
         if (ixb > 0) then
           rFinal(:,ipa,ipb,4) = rFinal(:,ipa,ipb,4)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),3)
@@ -200,7 +200,5 @@ do iElem=1,nTri_Elem1(la)
   end do
 end do
 #endif
-
-return
 
 end subroutine Util3

@@ -64,8 +64,8 @@ end if
 
 nbast = sum(nBas(1:nSym))
 
-mp_orig(:,:) = 0.
-angmom_orig(:,:) = 0.
+mp_orig(:,:) = Zero
+angmom_orig(:,:) = Zero
 
 if (store_multipole) then
   call mma_allocate(MLTPL,NBAST,NBAST)
@@ -73,7 +73,7 @@ if (store_multipole) then
 
   do icomp=1,3
     iCmp = iComp
-    MLTPL = Zero
+    MLTPL(:,:) = Zero
     iRc = -1
     iOpt = ibset(0,sNoNuc)
     iSyMsk = 0
@@ -129,7 +129,7 @@ if (store_multipole) then
 
   do icomp=1,6
     iCmp = iComp
-    MLTPL = Zero
+    MLTPL(:,:) = Zero
     iRc = -1
     iOpt = ibset(0,sNoNuc)
     iSyMsk = 0
@@ -199,7 +199,7 @@ if (store_angmom) then
   call mma_allocate(Scratch,NBAST**2+3)
   do icomp=1,3
     iCmp = iComp
-    ANGMOM = Zero
+    ANGMOM(:,:) = Zero
     iRc = -1
     iOpt = ibset(0,sNoNuc)
     iSyMsk = 0

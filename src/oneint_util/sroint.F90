@@ -273,8 +273,8 @@ end do
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' Result in SROInt'
-do ia=1,(la+1)*(la+2)/2
-  do ib=1,(lb+1)*(lb+2)/2
+do ia=1,nTri_Elem1(la)
+  do ib=1,nTri_Elem1(lb)
     write(Label,'(A,I2,A,I2,A)') ' rFinal(',ia,',',ib,')'
     call RecPrt(Label,' ',rFinal(:,ia,ib,1),nAlpha,nBeta)
   end do
