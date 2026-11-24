@@ -22,18 +22,16 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: MaxT, MxSph, Pflag
+integer(kind=iwp), intent(out) :: Ptype, TsEff, JTR(3,MaxT)
 real(kind=wp), intent(in) :: TsAre, XEN, YEN, ZEN, REN
 integer(kind=iwp), intent(inout) :: TsNum
-integer(kind=iwp), intent(out) :: Ptype, TsEff, JTR(3,MaxT)
 real(kind=wp), intent(out) :: CV(3,MxSph)
-integer(kind=iwp) :: ednew(90,100), i, ii, j, jj, l, m, n, NDI, NDP, NDT, NE0, NF, NFI, NFP, NFT, NT0, NTPT, NV, NVPT, &
-                     oldtr(100,100)
-real(kind=wp) :: alpha, beta, cos1, cos2, costheta, dnorm, sintheta, theta, v1(3), v2(3), v3(3)
-integer(kind=iwp), allocatable :: TrNew(:,:,:)
 integer(kind=iwp), parameter :: Icosa = 1, Pentakis = 2, Tetra = 3
 ! Data for original polyhedra
 ! 1) Tetrahedron
-integer(kind=iwp), parameter :: NET = 6, NTT = 4, NVT = 4, &
+integer(kind=iwp), parameter :: NET = 6, &
+                                NTT = 4, &
+                                NVT = 4, &
                                 teted(2,NET) = reshape([1,2,2,3,1,3,1,4,3,4,2,4],shape(teted)), &
                                 tettre(3,NTT) = reshape([1,2,3,1,6,4,3,5,4,2,5,6],shape(tettre)), &
                                 tettrv(3,NTT) = reshape([1,2,3,1,2,4,1,3,4,2,3,4],shape(tettrv))
@@ -142,7 +140,10 @@ real(kind=wp), parameter :: penve(3,NVP) = reshape([ 0.000000000_wp, 0.000000000
                                                     -0.491123473_wp,-0.356822090_wp,-0.794654472_wp, &
                                                      0.187592474_wp,-0.577350269_wp,-0.794654472_wp, &
                                                      0.000000000_wp, 0.000000000_wp,-1.000000000_wp],shape(penve))
-integer(kind=iwp) :: edo(max(NET,NEI,NEP),2), treo(max(NTT,NTI,NTP),3), trvo(max(NTT,NTI,NTP),3)
+integer(kind=iwp) :: ednew(90,100), edo(max(NET,NEI,NEP),2), i, ii, j, jj, l, m, n, NDI, NDP, NDT, NE0, NF, NFI, NFP, NFT, NT0, &
+                     NTPT, NV, NVPT, oldtr(100,100), treo(max(NTT,NTI,NTP),3), trvo(max(NTT,NTI,NTP),3)
+real(kind=wp) :: alpha, beta, cos1, cos2, costheta, dnorm, sintheta, theta, v1(3), v2(3), v3(3)
+integer(kind=iwp), allocatable :: TrNew(:,:,:)
 
 NT0 = 0 ! dummy initialize
 NV = 0 ! dummy initialize
@@ -157,9 +158,7 @@ NE0 = 0 ! dummy initialize
 !
 ! Pflag  =1  Area: si genera il poliedro con il numero di tessere tali
 ! da avere un area il piu' simile possibile
-if (Pflag == 1) then
-  TsNum = int(Four*pi*REN**2/TsAre+Half)
-end if
+if (Pflag == 1) TsNum = int(Four*pi*REN**2/TsAre+Half,kind=iwp)
 
 ! si controlla che TsNum <= MxTs
 
@@ -170,9 +169,9 @@ end if
 
 ! calcola il valore di NF ottimale per ciascuna famiglia di poliedri.
 
-NFI = int(sqrt(TsNum/(NTI*One))+Half)
-NFP = int(sqrt(TsNum/(NTP*One))+Half)
-NFT = int(sqrt(TsNum/(NTT*One))+Half)
+NFI = int(sqrt(TsNum/(NTI*One))+Half,kind=iwp)
+NFP = int(sqrt(TsNum/(NTP*One))+Half,kind=iwp)
+NFT = int(sqrt(TsNum/(NTT*One))+Half,kind=iwp)
 
 ! trova lo scostamento del numero di tessere in input
 
@@ -408,7 +407,5 @@ do i=1,NV
   CV(2,i) = CV(2,i)*REN+YEN
   CV(3,i) = CV(3,i)*REN+ZEN
 end do
-
-return
 
 end subroutine PolyGen

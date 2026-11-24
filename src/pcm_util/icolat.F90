@@ -38,6 +38,4 @@ integer(kind=iwp), parameter :: ICol(0:108) = [ &
 
 IcolAt = ICol(NumAt)
 
-return
-
 end function IColAt

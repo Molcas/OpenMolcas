@@ -24,7 +24,7 @@ subroutine Molden_Interface(iUHF,FName,filename)
 
 use Basis_Info, only: dbsc, MolWgh, nBas, nCnttp, Shells
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, lIrrep
+use Symmetry_Info, only: lIrrep, nIrrep
 use Sizes_of_Seward, only: S
 use UnixInfo, only: SuperName
 use Molcas, only: LenIn, MaxBfn, MaxBfn_aux, MxAtom
@@ -50,14 +50,14 @@ character(len=LenIn+8), allocatable :: label(:)
 character(len=LenIn), allocatable :: AtomLabel(:)
 character(len=8), allocatable :: MO_Label(:)
 real(kind=wp), parameter :: EorbThr = 50.0_wp
-character, parameter :: shelllabel(7) = ['s','p','d','f','g','h','i'], &
-                        cNumber(61) = ['1','2','3','4','5','6','7','8','9','0', &
+character, parameter :: cNumber(61) = ['1','2','3','4','5','6','7','8','9','0', &
                                        'a','b','c','d','e','f','g','h','i','j', &
                                        'k','l','m','n','o','p','q','r','s','t', &
                                        'u','v','w','x','y','z','A','B','C','D', &
                                        'E','F','G','H','I','J','K','L','M','N', &
                                        'O','P','Q','R','S','T','V','W','X','Y', &
-                                       'Z']
+                                       'Z'], &
+                        shelllabel(7) = ['s','p','d','f','g','h','i']
 integer(kind=iwp), external :: iPrintLevel
 real(kind=wp), external :: DblFac
 logical(kind=iwp), external :: Reduce_Prt
@@ -79,9 +79,7 @@ if (Reduce_Prt() .and. (iPL < 3)) jPL = 0
 !***********************************************************************
 !                                                                      *
 if (MolWgh == 1) then
-  if (jPL >= 2) then
-    write(u6,*) 'Molden_Interface: Unsupported normalization,Molwgh=1!'
-  end if
+  if (jPL >= 2) write(u6,*) 'Molden_Interface: Unsupported normalization,Molwgh=1!'
   iRc = 1
   return
 end if
@@ -258,7 +256,7 @@ write(MF,'(A)') '[N_Atoms]'
 write(MF,*) natom
 write(MF,'(A)') '[Atoms] (AU)'
 do iatom=1,natom
-  write(MF,99) AtomLabel(iatom),iatom,int(Znuc(iatom)),(coor(i,iatom),i=1,3)
+  write(MF,99) AtomLabel(iatom),iatom,int(Znuc(iatom),kind=iwp),(coor(i,iatom),i=1,3)
 end do
 if (.not. y_cart) then
   if (S%iAngMx > 1) write(MF,'(A)') '[5D]'
@@ -350,9 +348,7 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
           isegm = 0
           do iprim=1,Shells(ishell)%nExp
             coeff = Shells(ishell)%pCff(iprim,icontr)/Nrmlz(Shells(ishell)%Exp(iprim),l)
-            if (coeff /= Zero) then
-              isegm = isegm+1
-            end if
+            if (coeff /= Zero) isegm = isegm+1
           end do
 
           write(MF,'(3x,A1,I4)') shelllabel(l+1),isegm
@@ -362,9 +358,7 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
           do iprim=1,Shells(ishell)%nExp
             coeff = Shells(ishell)%pCff(iprim,icontr)/Nrmlz(Shells(ishell)%Exp(iprim),l)
             prim = Shells(ishell)%Exp(iprim)
-            if (coeff /= Zero) then
-              write(MF,'(ES17.9,ES17.9)') prim,coeff
-            end if
+            if (coeff /= Zero) write(MF,'(ES17.9,ES17.9)') prim,coeff
           end do
 
           ! Construction of gtolabel
@@ -614,7 +608,7 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
           end if
         end do
       end do
-      write(MF,'(A)') ' '
+      write(MF,'(A)')
     end do
   end do
 end do
@@ -663,9 +657,7 @@ call RdVec_(FName,Lu_,'COE',iUHF,nIrrep,nBas,nBas,AdCMO,AdCMO_ab,AdOcc,AdOcc_ab,
 ! Get the coeff. of sym adapted basis functions (C2)
 
 call Dens_IF_SCF(C2,AdCMO,'F')
-if (iUHF == 1) then
-  call Dens_IF_SCF(C2_ab,AdCMO_ab,'F')
-end if
+if (iUHF == 1) call Dens_IF_SCF(C2_ab,AdCMO_ab,'F')
 call mma_deallocate(AdCMO)
 call mma_deallocate(AdCMO_ab)
 !                                                                      *
@@ -769,9 +761,7 @@ do i=1,nB
     write(MF,103) AdEOr(i)
     write(MF,'(A)') 'Spin= Alpha'
     write(MF,104) AdOcc(i)
-    if (AdEOr(i) < Zero) then
-      Check_Energy = Check_Energy+AdEOr(i)*real(i,kind=wp)
-    end if
+    if (AdEOr(i) < Zero) Check_Energy = Check_Energy+AdEOr(i)*real(i,kind=wp)
     Check_Occupation = Check_Occupation+AdOcc(i)*real(i,kind=wp)
     do j=1,nB
       write(MF,100) j,V(j,i)
@@ -815,8 +805,6 @@ end if
 !***********************************************************************
 !                                                                      *
 call End3()
-
-return
 
 ! -------------FORMATS-------------
 99 format(A,2(3x,I4),5x,3F16.8,3I4)

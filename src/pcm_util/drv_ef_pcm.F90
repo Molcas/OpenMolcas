@@ -124,7 +124,7 @@ do iS=1,nSkal
     ! Allocate memory for the final integrals, all in the
     ! primitive basis.
 
-    nComp = (nOrdOp+1)*(nOrdOp+2)/2
+    nComp = nTri_Elem1(nOrdOp)
     lFinal = S%MaxPrm(iAng)*S%MaxPrm(jAng)*niAng*njAng*nComp
     call mma_allocate(Fnl,lFinal,label='Final')
 
@@ -196,7 +196,7 @@ do iS=1,nSkal
 
       do iTile=1,nTs
         if (FactOp(iTile) == Zero) cycle
-        C = Ccoor(1:3,iTile)
+        C(:) = Ccoor(1:3,iTile)
 
         ! Generate stabilizer of the operator.
 

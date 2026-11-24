@@ -24,8 +24,7 @@ integer(kind=iwp), parameter :: NMAXC = 99
 integer(kind=iwp) :: i, idummy, iline, imaxrank(NMAXC,2), irank1, irank2, istatus, linenr, LUANISO, neqA(NMAXC), nexchA(NMAXC), &
                      nH_HEXP, nH_HINT, nT_TEXP, nT_TINT, nTempMagn_HEXP, nTempMagn_TMAG, sfs_check(NMAXC), sos_check(NMAXC)
 real(kind=wp) :: rdummy, TempMagn(NMAXC)
-logical(kind=iwp) :: ab_initio_all, ifHDF, KeyCoor, KeyHEXP, KeyPair, KeyTEXP !, KeyHINT, KeyITOJ, KeyMLTP, KeyMVEC, KeyNNEQ, &
-                     !KeyTINT, KeyTMAG, KeyZEEM
+logical(kind=iwp) :: ab_initio_all, ifHDF, KeyCoor, KeyHEXP, KeyPair, KeyTEXP
 character(len=280) :: line
 character(len=180) :: namefile_aniso
 character :: itype(NMAXC)
@@ -99,11 +98,11 @@ do
   if (istatus < 0) call Error(2)
   LINENR = LINENR+1
   call NORMAL(LINE)
-  if ((LINE(1:1) == '*') .or. (LINE == ' ')) cycle
+  if ((LINE(1:1) == '*') .or. (LINE == '')) cycle
 
   select case (LINE(1:4))
 
-    case ('END ','    ')
+    case ('END','')
       exit
 
     case ('NNEQ')
@@ -184,8 +183,8 @@ do
       end if !ab_initio_all
 
       ! check the maximal number of local spin-orbit states
-      sos_check = 0
-      sfs_check = 0
+      sos_check(:) = 0
+      sfs_check(:) = 0
       nCenter = sum(neqA(1:NNEQ))
 
       do i=1,NNEQ
@@ -462,8 +461,6 @@ write(u6,*) 'MxRank1  =',MxRank1
 write(u6,*) 'MxRank2  =',MxRank2
 #endif
 
-return
-
 unused_var(idummy)
 unused_var(rdummy)
 
@@ -477,7 +474,7 @@ subroutine Error(code)
 
   select case (code)
     case (1)
-      write(u6,*) ' FETCH_INIT_CONST: Error reading "poly_aniso.input" '
+      write(u6,*) ' FETCH_INIT_CONST: Error reading "poly_aniso.input"'
       write(u6,*) ' near line nr.',LINENR+1
     case (2)
       write(u6,*) ' FETCH_INIT_CONST: Unexpected End of input file.'

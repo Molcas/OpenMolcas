@@ -34,9 +34,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 character(len=*), intent(in) :: Label
-integer(kind=iwp), intent(in) :: nArray
+integer(kind=iwp), intent(in) :: nArray, iTol
 real(kind=wp), intent(in) :: Array(nArray)
-integer(kind=iwp), intent(in) :: iTol
 integer(kind=iwp) :: i, ia, iArray, icomma, iDum(1), iGeoData, iGeoInfo(2), ik, isfound, iuGeoData, j, k, l, length, LuDispEn, n0, &
                      nIntCoord, nlabel, Num
 real(kind=wp) :: Aux(1)
@@ -156,7 +155,7 @@ if (MyRank == 0) then
   !---------------------------------------------------------------------
 
   ! If this label should not be checked, then just return immediately:
-  STRING = ' '
+  STRING = ''
   call get_environment_variable('MOLCAS_NOCHECK',STRING)
   call upcase(STRING)
   STMP = STRING
@@ -164,7 +163,6 @@ if (MyRank == 0) then
   do
     icomma = index(STMP,',')
     if (icomma /= 0) then
-      STRING = ' '
       STRING = STMP(1:icomma-1)
       if (icomma < len(STMP)) then
         STMP(1:256-icomma) = STMP(icomma+1:256)
@@ -173,7 +171,7 @@ if (MyRank == 0) then
       end if
     else
       STRING = STMP
-      STMP = ' '
+      STMP = ''
     end if
     k = 0
     l = len(STRING)
@@ -191,7 +189,7 @@ if (MyRank == 0) then
         STRING2(k:k) = STRING(i:i)
       end if
     end do
-    if (STMP == ' ') exit
+    if (STMP == '') exit
   end do
 end if
 
@@ -211,7 +209,7 @@ if (isfound /= 1) then
     Line(nlabel:nlabel) = '='
     nlabel = nlabel+1
     Line(nlabel:nlabel) = '"'
-    ia = int(Array(iArray)+0.3_wp)
+    ia = int(Array(iArray)+0.3_wp,kind=iwp)
     if ((abs(Array(iArray)-ia) < 1.0e-7_wp) .and. (ia /= 0)) then
       write(Junk,'(I30)') ia
     else
@@ -263,6 +261,5 @@ call close_molcas_info()
 !----------------------------------------------------------------------*
 ! exit                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Add_Info

@@ -219,7 +219,7 @@ else if ((AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. Dipol .and. (.not
   write(u6,'(20x,A)') 'ITO decomposition of exchange and/or dipolar couplings.'
 else if (.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. (.not. Dipol) .and. (.not. DM_exchange) .and. &
          JITO_exchange) then
-  write(u6,'(20x,A)') 'ITO decomposition of anisotropic exchange interaction. '
+  write(u6,'(20x,A)') 'ITO decomposition of anisotropic exchange interaction.'
 else if (.not. (AnisoLines1 .or. AnisoLines3 .or. AnisoLines9) .and. Dipol .and. (.not. DM_exchange) .and. JITO_exchange) then
   write(u6,'(20x,A)') 'ITO decomposition of anisotropic exchange interaction and dipolar couplings.'
 
@@ -289,9 +289,9 @@ do lp=1,npair
     write(u6,'(A)') 'LOCAL AXES:::'
     write(u6,'(A)') 'To be used directly in exchange Hamiltonian of the kind:'
     write(u6,'(A)') ' H = -J * S1 * S2'
-    write(u6,'(A)') '     (  xx   xy  xz  )  '
-    write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-    write(u6,'(A)') '     (  zx   zy  zz  )  '
+    write(u6,'(A)') '     (  xx   xy  xz  )'
+    write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+    write(u6,'(A)') '     (  zx   zy  zz  )'
     do i=1,3
       write(u6,'(3ES22.14)') (-J1Cr(i,j),j=1,3)
     end do
@@ -299,7 +299,7 @@ do lp=1,npair
     ! print out the data:
     write(u6,'(A)')
     write(u6,'(10x,A)') 'Parameters of the ITOs: (Liviu ITO)'
-    write(u6,'( 5x,A)') 'with absolute values larger than:  0.5e-14 '
+    write(u6,'( 5x,A)') 'with absolute values larger than:  0.5e-14'
     write(u6,'(A)') '--- SITE 1 --|--- SITE 2 --|-----------------------------------------------|'
     write(u6,'(A)') ' rank | proj.| rank | proj.|           Lines  Exchange  Interaction        |'
     write(u6,'(A)') '------|------|------|------|---------- Real ----------------- Imag --------|'
@@ -398,9 +398,9 @@ do lp=1,npair
     write(u6,'(A)') 'LOCAL AXES:::'
     write(u6,'(A)') 'To be used directly in exchange Hamiltonian of the kind:'
     write(u6,'(A)') ' H = -J * S1 * S2'
-    write(u6,'(A)') '     (  xx   xy  xz  )  '
-    write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-    write(u6,'(A)') '     (  zx   zy  zz  )  '
+    write(u6,'(A)') '     (  xx   xy  xz  )'
+    write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+    write(u6,'(A)') '     (  zx   zy  zz  )'
     do i=1,3
       write(u6,'(3ES22.14)') (-J1Cr(i,j),j=1,3)
     end do
@@ -408,7 +408,7 @@ do lp=1,npair
     ! print out the data:
     write(u6,'(A)')
     write(u6,'(10x,A)') 'Parameters of the ITOs: (Liviu ITO)'
-    write(u6,'( 5x,A)') 'with absolute values larger than:  1.0e-21 '
+    write(u6,'( 5x,A)') 'with absolute values larger than:  1.0e-21'
     write(u6,'(A)') '--- SITE 1 --|--- SITE 2 --|-----------------------------------------------|'
     write(u6,'(A)') ' rank | proj.| rank | proj.|        Lines-3  Exchange  Interaction         |'
     write(u6,'(A)') '------|------|------|------|---------- Real ----------------- Imag --------|'
@@ -456,9 +456,9 @@ do lp=1,npair
     write(u6,'(A)') 'LOCAL AXES:::'
     write(u6,'(A)') 'To be used directly in exchange Hamiltonian of the kind:'
     write(u6,'(A)') ' H = -J * S1 * S2'
-    write(u6,'(A)') '     (  xx   xy  xz  )  '
-    write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-    write(u6,'(A)') '     (  zx   zy  zz  )  '
+    write(u6,'(A)') '     (  xx   xy  xz  )'
+    write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+    write(u6,'(A)') '     (  zx   zy  zz  )'
     do i=1,3
       write(u6,'(3ES22.14)') (-J1Cr(i,j),j=1,3)
     end do
@@ -466,7 +466,7 @@ do lp=1,npair
     ! print out the data:
     write(u6,'(A)')
     write(u6,'(10x,A)') 'Parameters of the ITOs:'
-    write(u6,'( 5x,A)') 'with absolute values larger than:  1.0e-21 '
+    write(u6,'( 5x,A)') 'with absolute values larger than:  1.0e-21'
     write(u6,'(A)') '--- SITE 1 --|--- SITE 2 --|-----------------------------------------------|'
     write(u6,'(A)') ' rank | proj.| rank | proj.|        Lines-9  Exchange  Interaction         |'
     write(u6,'(A)') '------|------|------|------|---------- Real ----------------- Imag --------|'
@@ -512,9 +512,9 @@ do lp=1,npair
     write(u6,'(A)') 'LOCAL AXES:::'
     write(u6,'(A)') 'To be used directly in exchange Hamiltonian of the kind:'
     write(u6,'(A)') ' H = -J * S1 * S2'
-    write(u6,'(A)') '     (  xx   xy  xz  )  '
-    write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-    write(u6,'(A)') '     (  zx   zy  zz  )  '
+    write(u6,'(A)') '     (  xx   xy  xz  )'
+    write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+    write(u6,'(A)') '     (  zx   zy  zz  )'
     do i=1,3
       write(u6,'(3ES24.14)') (-J1Cr(i,j),j=1,3)
     end do
@@ -564,9 +564,9 @@ do lp=1,npair
     write(u6,'(A)') 'LOCAL AXES:::'
     write(u6,'(A)') 'To be used directly in exchange Hamiltonian of the kind:'
     write(u6,'(A)') ' H = -J * S1 * S2'
-    write(u6,'(A)') '     (  xx   xy  xz  )  '
-    write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-    write(u6,'(A)') '     (  zx   zy  zz  )  '
+    write(u6,'(A)') '     (  xx   xy  xz  )'
+    write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+    write(u6,'(A)') '     (  zx   zy  zz  )'
     do i=1,3
       write(u6,'(3ES24.14)') (-J1Cr(i,j),j=1,3)
     end do
@@ -614,9 +614,9 @@ do lp=1,npair
     write(u6,'(A)') 'Cartesian representation of the (rank-1)*(rank-1) exchange interaction: Anisotropic ITO exchange'
     write(u6,'(A)') 'Anisotropic exchange interaction:  J matrix:'
     write(u6,'(A)') 'LOCAL AXES:::'
-    write(u6,'(A)') '     (  xx   xy  xz  )  '
-    write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-    write(u6,'(A)') '     (  zx   zy  zz  )  '
+    write(u6,'(A)') '     (  xx   xy  xz  )'
+    write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+    write(u6,'(A)') '     (  zx   zy  zz  )'
     do i=1,3
       write(u6,'(3ES24.14)') (-J1Cr(i,j),j=1,3)
     end do
@@ -669,9 +669,9 @@ do lp=1,npair
   !  write(u6,'(A)') 'Cartesian representation of the (rank-1)*(rank-1) exchange interaction: LINES'
   !  write(u6,'(A)') 'Anisotropic exchange interaction:  J matrix:'
   !  write(u6,'(A)') 'GENERAL COORD:::'
-  !  write(u6,'(A)') '     (  xx   xy  xz  )  '
-  !  write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-  !  write(u6,'(A)') '     (  zx   zy  zz  )  '
+  !  write(u6,'(A)') '     (  xx   xy  xz  )'
+  !  write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+  !  write(u6,'(A)') '     (  zx   zy  zz  )'
   !  do i=1,3
   !    write(u6,'(3ES22.14)') (JLinCG(lp,i,j),j=1,3)
   !  end do
@@ -695,9 +695,9 @@ do lp=1,npair
   !  write(u6,'(A)') 'Cartesian representation of the (rank-1)*(rank-1) exchange interaction: DIPOL'
   !  write(u6,'(A)') 'Anisotropic exchange interaction:  J matrix:'
   !  write(u6,'(A)') 'GENERAL COORD:::'
-  !  write(u6,'(A)') '     (  xx   xy  xz  )  '
-  !  write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-  !  write(u6,'(A)') '     (  zx   zy  zz  )  '
+  !  write(u6,'(A)') '     (  xx   xy  xz  )'
+  !  write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+  !  write(u6,'(A)') '     (  zx   zy  zz  )'
   !  do i=1,3
   !    write(u6,'(3ES22.14)') (JDipCG(lp,i,j),j=1,3)
   !  end do
@@ -706,9 +706,9 @@ do lp=1,npair
   !write(u6,'(A)') 'Cartesian representation of the (rank-1)*(rank-1) exchange interaction: LINES+DIPOL'
   !write(u6,'(A)') 'Anisotropic exchange interaction:  J matrix:'
   !write(u6,'(A)') 'GENERAL COORD:::'
-  !write(u6,'(A)') '     (  xx   xy  xz  )  '
-  !write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-  !write(u6,'(A)') '     (  zx   zy  zz  )  '
+  !write(u6,'(A)') '     (  xx   xy  xz  )'
+  !write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+  !write(u6,'(A)') '     (  zx   zy  zz  )'
   !do i=1,3
   !  write(u6,'(3F24.14)') ((JLinCG(lp,i,j)+JDipCG(lp,i,j))*cm_to_MHz,j=1,3)
   !end do
@@ -716,7 +716,7 @@ do lp=1,npair
   ! print out the data:
   !write(u6,'(A)')
   !write(u6,'(10x,A)') 'Parameters of the ITOs:'
-  !write(u6,'( 5x,A)') 'with absolute values larger than:  0.5e-14 '
+  !write(u6,'( 5x,A)') 'with absolute values larger than:  0.5e-14'
   !if ((Lines .or. AnisoLines) .and. (.not. Dipol)) then
   !  write(u6,'(A)') '--- SITE 1 --|--- SITE 2 --|-------------------------------------|'
   !  write(u6,'(A)') ' rank | proj.| rank | proj.|    Lines  Exchange  Interaction     |'
@@ -768,9 +768,9 @@ do lp=1,npair
   !write(u6,'(A)')
   !write(u6,'(A)') 'Cartesian representation of the (rank-1)*(rank-1) exchange interaction'
   !Write(u6,'(A)') 'Anisotropic exchange interaction:  J matrix:'
-  !Write(u6,'(A)') '     (  xx   xy  xz  )  '
-  !Write(u6,'(A)') 'J =  (  yx   yy  yz  )  '
-  !Write(u6,'(A)') '     (  zx   zy  zz  )  '
+  !Write(u6,'(A)') '     (  xx   xy  xz  )'
+  !Write(u6,'(A)') 'J =  (  yx   yy  yz  )'
+  !Write(u6,'(A)') '     (  zx   zy  zz  )'
   !
   ! express the rank-1 tensors in the sum of
   ! Isotrop part    C * unit matrix
@@ -868,7 +868,5 @@ do lp=1,npair
   call mma_deallocate(JB)
   call mma_deallocate(JS)
 end do ! lp, interacting pairs
-
-return
 
 end subroutine pr_ito_int

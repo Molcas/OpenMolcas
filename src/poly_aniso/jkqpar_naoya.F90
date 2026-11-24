@@ -106,6 +106,4 @@ end do
 
 call mma_deallocate(QMAT)
 
-return
-
 end subroutine JKQPar_Naoya

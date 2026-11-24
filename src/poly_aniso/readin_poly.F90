@@ -99,9 +99,9 @@ integer(kind=iwp) :: ASUM, i, i1, i2, ic, icount_b_sites, inneq, iproj1, iproj2,
                      jrank1, jrank2, l, lb1, lb2, linenr, ll, lp, m, n, nst
 real(kind=wp) :: check_dir_weight, detR, rsum, t1, t2, tmp, tmpR(3,3)
 logical(kind=iwp) :: ab_initio_all, check_symm_presence, checktmag, encut_check, hcheck, nosym, tcheck
-character(len=2) :: lanth
-character(len=21) :: namefile_energy
 character(len=288) :: ctmp, Line, string
+character(len=21) :: namefile_energy
+character(len=2) :: lanth
 integer(kind=iwp), allocatable :: duplicate_check(:), nind(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), external :: finddetr
@@ -161,7 +161,7 @@ do
   if (istatus < 0) call Error(5)
   LINENR = LINENR+1
   call NORMAL(LINE)
-  if ((LINE(1:1) == '*') .or. (LINE == ' ')) cycle
+  if ((LINE(1:1) == '*') .or. (LINE == '')) cycle
   if (LINE(1:3) == 'END') exit
   select case (LINE(1:4))
 
@@ -1111,7 +1111,7 @@ end do
 
 if (.not. nosym) then
   if (.not. check_symm_presence) then
-    write(u6,'(A)') 'The SYMM keyword is mandatory if the system '
+    write(u6,'(A)') 'The SYMM keyword is mandatory if the system'
     write(u6,'(A)') 'contains more than one center of the same type!'
     call quit(_RC_INPUT_ERROR_)
   end if !check_symm_presence
@@ -1176,7 +1176,7 @@ if (npair > 0) then
       call quit(_RC_INPUT_ERROR_)
 
     else if (i_pair(i,1) > i_pair(i,2)) then
-      write(u6,'(A)') 'The convention of this program enforces the label of the first magnetic center of a given '
+      write(u6,'(A)') 'The convention of this program enforces the label of the first magnetic center of a given'
       write(u6,'(A)') 'interaction to be smaller than the label of the second magnetic center.'
       write(u6,'(A)') 'In order to avoid confusions, please respect this convention.'
       write(u6,'(A)') 'Avoid duplicate interactions!'
@@ -1259,7 +1259,7 @@ if (npair > 0) then
 end if ! nPair
 
 #ifdef _DEBUGPRINT_
-write(u6,*) 'READIN_POLY:  before 200 '
+write(u6,*) 'READIN_POLY:  before 200'
 call xFlush(u6)
 #endif
 !--------  definition of exchange --------------------------------------
@@ -1271,8 +1271,6 @@ call xFlush(u6)
 ! ===============   NORMAL ENDING  =====================================
 
 if (IPRINT > 2) write(u6,'(5X,A)') 'NO ERROR WAS LOCATED WHILE READING INPUT'
-
-return
 
 contains
 
@@ -1289,7 +1287,7 @@ subroutine Error(code)
       write(u6,*) 'READIN_POLY: THE NCUT, ENCU, and ERAT are mutually exclusive. '// &
                   'You cannot use more than one keyword at the same time.'
     case (4)
-      write(u6,*) ' READIN_POLY: Error reading "poly_aniso.input" '
+      write(u6,*) ' READIN_POLY: Error reading "poly_aniso.input"'
       write(u6,*) ' near line nr.',LINENR+1
     case (5)
       write(u6,*) ' READIN_POLY: Unexpected End of input file.'

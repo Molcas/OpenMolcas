@@ -29,11 +29,11 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "grd_interface.fh"
-integer(kind=iwp), parameter :: lproju = 9, imax = 100, kcrs = 1
-integer(kind=iwp) :: i, iAlpha, iBeta, iCar, iCmp, iCnttp, iDCRT(0:7), iExp, iIrrep, iOff, iplalbm, iplalbp, iplamlb, &
-                     iplaplb, ipRef, iSh, iStrt, iuvwx(4), iZeta, JndGrd(3,4), kCnt, kdc, kSh, kShEnd, &
-                     kShStr, lcr(kcrs), lDCRT, LmbdT, lOp(4), mGrad, nArray, ncr(imax), ncrr, nDAO, nDCRT, nDisp, &
-                     nkcrl(lproju+1,kcrs), nkcru(lproju+1,kcrs), nlalbm, nlalbp, nlamlb, nlaplb, npot, nPP_S
+integer(kind=iwp), parameter :: imax = 100, kcrs = 1, lproju = 9
+integer(kind=iwp) :: i, iAlpha, iBeta, iCar, iCmp, iCnttp, iDCRT(0:7), iExp, iIrrep, iOff, iplalbm, iplalbp, iplamlb, iplaplb, &
+                     ipRef, iSh, iStrt, iuvwx(4), iZeta, JndGrd(3,4), kCnt, kdc, kSh, kShEnd, kShStr, lcr(kcrs), lDCRT, LmbdT, &
+                     lOp(4), mGrad, nArray, ncr(imax), ncrr, nDAO, nDCRT, nDisp, nkcrl(lproju+1,kcrs), nkcru(lproju+1,kcrs), &
+                     nlalbm, nlalbp, nlamlb, nlaplb, npot, nPP_S
 real(kind=wp) :: C(3), ccr(imax), Fact, TC(3), zcr(imax)
 logical(kind=iwp) :: JfGrad(3,4)
 logical(kind=iwp), external :: EQ, TF
@@ -117,7 +117,7 @@ do iCnttp=1,nCnttp
   nPP_S = 0
   do kSh=dbsc(iCnttp)%iPP,dbsc(iCnttp)%iPP+dbsc(iCnttp)%nPP-1
     if (Shells(kSh)%nExp <= 0) cycle
-    ncrr = int(Shells(kSh)%Exp(1))
+    ncrr = int(Shells(kSh)%Exp(1),kind=iwp)
     if (ncrr <= 500) nPP_S = nPP_S+1
   end do
   if (nPP_S == 0) cycle
@@ -152,7 +152,7 @@ do iCnttp=1,nCnttp
     iStrt = 1
     do iExp=1,Shells(kSh)%nExp/3
       npot = npot+1
-      ncr(npot) = int(Shells(kSh)%Exp(iStrt))
+      ncr(npot) = int(Shells(kSh)%Exp(iStrt),kind=iwp)
       zcr(npot) = Shells(kSh)%Exp(iStrt+1)
       ccr(npot) = Shells(kSh)%Exp(iStrt+2)
       iStrt = iStrt+3
@@ -174,8 +174,8 @@ do iCnttp=1,nCnttp
 
     iuvwx(3) = dc(kdc+kCnt)%nStab
     iuvwx(4) = dc(kdc+kCnt)%nStab
-    JndGrd(:,1:2) = IndGrd
-    JfGrad(:,1:2) = IfGrad
+    JndGrd(:,1:2) = IndGrd(:,:)
+    JfGrad(:,1:2) = IfGrad(:,:)
 
     nDisp = IndDsp(kdc+kCnt,iIrrep)
     do iCar=0,2
@@ -278,14 +278,13 @@ do iCnttp=1,nCnttp
       call Distg1X(rFinal,DAO,nZeta,nDAO,mGrad,Grad,nGrad,JfGrad,JndGrd,iuvwx,lOp)
 
     end do ! lDCRT
-!                                                                      *
-!***********************************************************************
-!                                                                      *
+    !                                                                  *
+    !*******************************************************************
+    !                                                                  *
   end do   ! kCnt
 end do     ! iCnttp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine PPGrd

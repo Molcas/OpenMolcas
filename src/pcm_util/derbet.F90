@@ -144,6 +144,4 @@ end do
 DBETA = DBETA/(SENBETA*dnxxt0*dnxxt1)
 DA = Sphere(4,NS1)*Sphere(4,NS1)*DBETA
 
-return
-
 end subroutine DerBet

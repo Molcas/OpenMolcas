@@ -48,6 +48,4 @@ do jj=1,4
 end do
 NCAlph = NCP1-NCM1
 
-return
-
 end function NCAlph

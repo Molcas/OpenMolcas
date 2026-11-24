@@ -42,7 +42,7 @@ use Basis_Info, only: dbsc, MolWgh, Shells
 use Center_Info, only: dc
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Grd_interface, only: grd_kernel, grd_mem
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -97,7 +97,7 @@ call Setup_iSD()
 !                                                                      *
 ! Double loop over shells. These loops decide the integral type
 
-nTasks = nSkal*(nSkal+1)/2
+nTasks = nTri_Elem(nSkal)
 iS = 0
 jS = 0
 do ijS=1,nTasks
