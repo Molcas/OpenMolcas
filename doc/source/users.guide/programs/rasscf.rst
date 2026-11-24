@@ -922,7 +922,7 @@ Input keywords
 ^^^^^^^^^^^^^^
 
 This section describes the input to the Stochastic-CASSCF method in the |openmolcas| program.
-Two input keywords are strictly required in the :program:`RASSCF` module for activating the Stochastic-CASSCF:
+One input keywords are strictly required in the :program:`RASSCF` module for activating the Stochastic-CASSCF:
 
 .. class:: keywordlist
 
@@ -978,6 +978,23 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 
 Optional important keywords are:
 
+
+.. class:: keywordlist
+
+:kword:`DMPF`
+  This keyword is used to produce an :program:`MRCC`-compatible :file:`fort.55` integral file
+  and quit in a clean manner. The active orbitals are re-ordered into
+  ascending-energy order as expected by :program:`MRCC`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMPF" APPEAR="Dump fort.55" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: DMPF <advanced>
+              <HELP>
+              This keyword is used to produce an MRCC-compatible fort.55 integral file
+              and quit in a clean way (no CI or CASSCF calculation will be done).
+              Active orbitals are re-ordered into ascending-energy order.
+              </HELP>
+              </KEYWORD>
+
 :kword:`EMBD`
   This keyword enables the embedded version of the Stochastic-CASSCF where :program:`NECI` runs as subroutine of |molcas|.
 
@@ -989,9 +1006,6 @@ Optional important keywords are:
               calculations, where NECI runs as subroutine of Molcas.
               </HELP>
               </KEYWORD>
-
-
-.. class:: keywordlist
 
 :kword:`DEFD`
   This keyword is used to define an initial Slater determinant as starting guess for the FCIQMC dynamics.
