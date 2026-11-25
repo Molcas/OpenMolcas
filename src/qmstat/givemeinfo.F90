@@ -28,13 +28,13 @@ implicit none
 integer(kind=iwp), intent(in) :: iPrint, nAtoms, MxAngqNr
 integer(kind=iwp), intent(out) :: nntyp, natyp(nAtoms), nBA(nAtoms), nCBoA(nAtoms,MxAngqNr), nBonA(nAtoms), nSh(nAtoms), &
                                   nfSh(nAtoms,MxAngqNr), nSize, nBas
+real(kind=wp), allocatable, intent(out) :: BasCoo(:,:), Expo(:,:), Cont(:,:), Acc(:)
 integer(kind=iwp), allocatable, intent(out) :: iCon(:,:), nPrim(:)
-real(kind=wp), allocatable, intent(out) :: Expo(:,:), Cont(:,:), BasCoo(:,:), Acc(:)
 integer(kind=iwp) :: i, iAng, iAngSav, iBas, iCnt, iCnttp, iCount, iHowMuch, ii, ind, ind1, ind2, ind3, ioio, iPrim, iTemp, j, jj, &
                      jSum, k, kaunt, kaunta, kaunter, kaunterPrev, kauntSav, kk, kkk, krekna, krekna2, l, ll, MaxAng, MxPrCon, na, &
                      nACCSize, ndc, nDiff, nnaa, nshj, nSumma, nVarv
-real(kind=wp), allocatable :: TEMP1(:), TEMP2(:)
 logical(kind=iwp) :: DoRys
+real(kind=wp), allocatable :: TEMP1(:), TEMP2(:)
 
 #include "warnings.h"
 
@@ -257,7 +257,5 @@ call mma_deallocate(TEMP2)
 ! Make deallocations. They are necessary because of the getinf.        *
 !----------------------------------------------------------------------*
 call ClsSew()
-
-return
 
 end subroutine GiveMeInfo

@@ -142,16 +142,16 @@ do N=iCStart-1,nCent*(nPart-1),nCent
 
   call Dgemm_('N','T',iOrb(1),iOrb(1),iOrb(2),exrep2,OvlMO,iOrb(1),OvlMOE,iOrb(1),Zero,AUX,iOrb(1))
   call SqToTri_Q(AUX,AUXtri,iOrb(1))
-  Smat(:) = Smat+AUXtri
+  Smat(:) = Smat(:)+AUXtri(:)
   call Dgemm_('N','T',iOrb(1),iOrb(1),iOrb(2),One,OvlMO,iOrb(1),OvlMO,iOrb(1),Zero,AUXp,iOrb(1))
   call SqToTri_Q(AUXp,AUXtri,iOrb(1))
-  SmatPure(:) = SmatPure+AUXtri
+  SmatPure(:) = SmatPure(:)+AUXtri(:)
 
   !Jose*********************************
   if (lExtr(8)) then
     call Dgemm_('N','T',nBaseQ,nBaseQ,iOrb(2),exrep2,AOMOOvl,nBaseQ,AOMOOvlE,nBaseQ,Zero,AOAUX,nBaseQ)
     call SqToTri_Q(AOAUX,AOAUXtri,nBaseQ)
-    AOSum(1:iAOAOTri) = AOSum(1:iAOAOTri)+AOAUXtri
+    AOSum(1:iAOAOTri) = AOSum(1:iAOAOTri)+AOAUXtri(:)
   end if
   !*************************************
 
@@ -177,8 +177,6 @@ if (lExtr(8)) then
   call mma_deallocate(AOAUXtri)
 end if
 !********************************************************************
-
-return
 
 8888 format(I3,'    ',I3,'       ',F12.10)
 

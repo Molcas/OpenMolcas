@@ -27,18 +27,18 @@
 
 subroutine RdInput_Quater(U1,U2,V1,V2)
 
-use Quater_globals, only: debug, rotate, translate, ngeoms, list, XYZ1, XYZ2
+use Quater_globals, only: debug, list, ngeoms, rotate, translate, XYZ1, XYZ2
 use spool, only: Spoolinp
 use stdalloc, only: mma_allocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(out) :: U1(3), U2(3), V1(3), V2(3)
-integer(kind=iwp) :: iLU, ig
-character(len=6) :: cName
+integer(kind=iwp) :: ig, iLU
+logical(kind=iwp) :: AxisSet, Geo1Set, Geo2Set, NewAxisSet, XYZ1Set, XYZ2Set
 character(len=180) :: Line
 character(len=20) :: key
-logical(kind=iwp) :: AxisSet, NewAxisSet, Geo1Set, Geo2Set, XYZ1Set, XYZ2Set
+character(len=6) :: cName
 character(len=180), external :: Get_ln
 
 AxisSet = .false.
@@ -102,7 +102,7 @@ do
     translate = .false.
   else if (key(1:4) == 'NORO') then
     rotate = .false.
-  else if (key(1:4) == 'END ') then
+  else if (key(1:4) == 'END') then
     exit
   else
     call SysAbendMsg('RdInput_Quater','Keyword not relevant : ',key)
@@ -110,36 +110,23 @@ do
 end do
 
 if (.not. AxisSet) then
-  if (.not. XYZ1Set) then
-    call SysAbendMsg('RdInput_Quater','Reference Axis not set','AXIS or XYZ1 Keyword mandatory')
-  end if
+  if (.not. XYZ1Set) call SysAbendMsg('RdInput_Quater','Reference Axis not set','AXIS or XYZ1 Keyword mandatory')
 else
-  if (XYZ1Set) then
-    call SysAbendMsg('RdInput_Quater','Reference Axis not set properly','AXIS and XYZ1 Keywords are exclusive')
-  end if
+  if (XYZ1Set) call SysAbendMsg('RdInput_Quater','Reference Axis not set properly','AXIS and XYZ1 Keywords are exclusive')
 end if
 
 if (.not. NewAxisSet) then
-  if (.not. XYZ2Set) then
-    call SysAbendMsg('RdInput_Quater','New Axis not set :','NEWAXIS or XYZ2 Keyword mandatory')
-  end if
+  if (.not. XYZ2Set) call SysAbendMsg('RdInput_Quater','New Axis not set :','NEWAXIS or XYZ2 Keyword mandatory')
 else
-  if (XYZ2Set) then
-    call SysAbendMsg('RdInput_Quater','New Axis not set properly','NEWAXIS and XYZ2 Keywords are exclusive')
-  end if
+  if (XYZ2Set) call SysAbendMsg('RdInput_Quater','New Axis not set properly','NEWAXIS and XYZ2 Keywords are exclusive')
 end if
 
-if (XYZ1Set .and. (.not. GEO1Set)) then
-  call SysAbendMsg('RdInput_Quater','XYZ1 keyword requires GEO1 definition','')
-end if
+if (XYZ1Set .and. (.not. GEO1Set)) call SysAbendMsg('RdInput_Quater','XYZ1 keyword requires GEO1 definition','')
 
-if (XYZ2Set .and. (.not. GEO2Set)) then
-  call SysAbendMsg('RdInput_Quater','XYZ2 keyword requires GEO2 definition','')
-end if
+if (XYZ2Set .and. (.not. GEO2Set)) call SysAbendMsg('RdInput_Quater','XYZ2 keyword requires GEO2 definition','')
 
-if (translate .and. (.not. (XYZ1Set .and. XYZ2Set))) then
+if (translate .and. (.not. (XYZ1Set .and. XYZ2Set))) &
   call SysAbendMsg('RdInput_Quater','Translation cannot be done if both','XYZ1 and XYZ2 are not set')
-end if
 
 if (XYZ1Set) call SetVect(list(1)%nat,list(1)%geo,XYZ1,V1,V2)
 if (XYZ2Set) call SetVect(list(2)%nat,list(2)%geo,XYZ2,U1,U2)
@@ -157,7 +144,5 @@ do ig=3,ngeoms+2
   call mma_allocate(list(ig)%geolbl,list(ig)%nat,label=cName)
   list(ig)%geolbl(:) = list(2)%geolbl(:)
 end do
-
-return
 
 end subroutine RdInput_Quater

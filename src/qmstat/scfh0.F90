@@ -86,7 +86,7 @@ if (AddExt) then
     iopt = ibset(ibset(0,sNoOri),sNoNuc)
     iSmLbl = 0
     call RdOne(irc,iopt,ExtLabel(iExt),iCompExt(iExt),AOx,iSmLbl)
-    AOx(:) = AOx*ScalExt(iExt)
+    AOx(:) = AOx(:)*ScalExt(iExt)
     if (irc /= 0) then
       write(u6,*)
       write(u6,*) 'ERROR when reading ',ExtLabel(iExt),'.'
@@ -97,7 +97,7 @@ if (AddExt) then
     call Dgemm_('T','N',iOrb(1),nBas(1),nBas(1),One,V1,nBas(1),SqAO,nBas(1),Zero,TEMP,iOrb(1))
     call Dgemm_('N','N',iOrb(1),iOrb(1),nBas(1),One,TEMP,iOrb(1),V1,nBas(1),Zero,Fine,iOrb(1))
     call SqToTri_Q(Fine,MOx,iOrb(1))
-    HHmat(:) = HHmat+MOx
+    HHmat(:) = HHmat(:)+MOx(:)
   end do
   call mma_deallocate(AOx)
   call mma_deallocate(TEMP)
@@ -188,7 +188,5 @@ end if
 write(u6,*) '...Done!'
 
 ! The end.
-
-return
 
 end subroutine ScfH0

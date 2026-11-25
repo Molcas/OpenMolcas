@@ -31,6 +31,4 @@ do k=3,N,2
   iDubFac = iDubFac*k
 end do
 
-return
-
 end function iDubFac

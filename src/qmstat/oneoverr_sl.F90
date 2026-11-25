@@ -25,12 +25,12 @@ use Constants, only: Zero, One, Two, Three, Five
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: iQ_Atoms, iCNum
+integer(kind=iwp), intent(in) :: iCNum, iQ_Atoms
 real(kind=wp), intent(out) :: Fil(nPol*nPart,3,nTri_Elem(iQ_Atoms),10), EEDisp
 real(kind=wp), intent(in) :: Ax, Ay, Az, BoMaH(iQ_Atoms), BoMaO(iQ_Atoms), outxyz(3,nTri_Elem(iQ_Atoms))
 real(kind=wp), intent(inout) :: Eint(nTri_Elem(iQ_Atoms),10), Eint_Nuc(iQ_Atoms)
 integer(kind=iwp) :: i, ijhr, ip, j, k, nMltTemp
-real(kind=wp) :: distMin, EintSl(nTri3_Elem1(MxMltp)), EintSl_Nuc, EintSlTemp, G(3), R2(5), Rab3i(5), Rab(3,5), Rg(5), Se(5), U(3,5)
+real(kind=wp) :: distMin, EintSl(nTri3_Elem1(MxMltp)), EintSl_Nuc, EintSlTemp, G(3), R2(5), Rab(3,5), Rab3i(5), Rg(5), Se(5), U(3,5)
 logical(kind=iwp) :: lAtom, Skip
 
 EEdisp = Zero
@@ -48,15 +48,15 @@ do k=1,nTri_Elem(iQ_Atoms)
     i = (j-1)*nCent
     ip = (j-1)*nPol
     !Below follows a lot of distances to and fro.
-    Rab(:,1) = Cordst(:,i+1)-G
-    Rab(:,2) = Cordst(:,i+2)-G
-    Rab(:,3) = Cordst(:,i+3)-G
-    Rab(:,4) = Cordst(:,i+4)-G
-    Rab(:,5) = Cordst(:,i+5)-G
+    Rab(:,1) = Cordst(:,i+1)-G(:)
+    Rab(:,2) = Cordst(:,i+2)-G(:)
+    Rab(:,3) = Cordst(:,i+3)-G(:)
+    Rab(:,4) = Cordst(:,i+4)-G(:)
+    Rab(:,5) = Cordst(:,i+5)-G(:)
     R2(:) = Rab(1,:)**2+Rab(2,:)**2+Rab(3,:)**2
     Rg(:) = sqrt(R2)
-    Se(:) = One/Rg
-    Rab3i(:) = Se/R2
+    Se(:) = One/Rg(:)
+    Rab3i(:) = Se(:)/R2(:)
     !------------------------------------------------------------------*
     ! The dispersion interaction between QM-atoms and solvent is       *
     ! computed, with or without damping. The initial if-clause sees to *
@@ -64,9 +64,9 @@ do k=1,nTri_Elem(iQ_Atoms)
     ! centers are ignored.                                             *
     !------------------------------------------------------------------*
     if (lAtom) call DispEnergy(EEDisp,BoMaH(k),BoMaO(k),Rg(1),Rg(2),Rg(3),Rab3i(1),Rab3i(2),Rab3i(3),k)
-    U(1,:) = Rab(1,:)*Se
-    U(2,:) = Rab(2,:)*Se
-    U(3,:) = Rab(3,:)*Se
+    U(1,:) = Rab(1,:)*Se(:)
+    U(2,:) = Rab(2,:)*Se(:)
+    U(3,:) = Rab(3,:)*Se(:)
     !------------------------------------------------------------------*
     ! Now we wrap up the electrostatics.                               *
     !------------------------------------------------------------------*
@@ -204,7 +204,5 @@ do k=1,nTri_Elem(iQ_Atoms)
     end if
   end do
 end do
-
-return
 
 end subroutine OneOverR_Sl
