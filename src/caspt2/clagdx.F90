@@ -179,11 +179,13 @@ if ((MAXIT /= 0) .and. AddConst) then
   ! T*(T+lambda) + (T+lambda)*T is saved, so 1/2
   WRK3(:) = Half*WRK3(:)
 end if
-call DGEMM_('N','N',nAS,nAS,nIN,Two,TRANS,nAS,WRK2,nIN,One,WRK3,nAS) ! WRK3 = GDer
+call DGEMM_('N','N',nAS,nAS,nIN,Two,TRANS,nAS,WRK2,nIN,One,WRK3,nAS) ! WRK3 = SDerRHS
 
 ! Convert the implicit overlap derivative to the MO basis
 call DGEMM_('N','N',nAS,nIN,nIN,One,TRANS,nAS,WRK1,nIN,Zero,WRK2,nAS)
 call DGEMM_('N','T',nAS,nAS,nIN,One,WRK2,nAS,TRANS,nAS,Zero,SDERmat,nAS)
+call mma_deallocate(WRK1)
+SDERmat(1:NAS**2) = SDERmat(1:NAS**2)+WRK3(1:NAS**2)
 
 ! Add the contributions due to the dependence on the linearly independent space
 if (do_lindep .and. (nAS /= nIN)) then
@@ -195,17 +197,17 @@ if (do_lindep .and. (nAS /= nIN)) then
     WRK2(:) = Half*WRK2(:)
   end if
   ! RHS of the other states
-  if (IFMSCOUP) call DGEMM_('N','N',nAS,nAS,nIN,Two,TRANS,nAS,XC,nIN,One,WRK2,nAS) ! WRK2 = GCDer
-  call LinDepLag(BDERmat,SDERmat,WRK3,WRK2,nAS,nIN,iSym,iCase)
+  if (IFMSCOUP) then
+    call DGEMM_('N','N',nAS,nAS,nIN,Two,TRANS,nAS,XC,nIN,One,WRK2,nAS) ! WRK2 = SCDer
+    call mma_deallocate(XC)
+  end if
 end if
-
-SDERmat(1:NAS**2) = SDERmat(1:NAS**2)+WRK3(1:NAS**2)
-
-call mma_deallocate(WRK1)
-call mma_deallocate(WRK2)
-if (do_lindep .and. (nAS /= nIN) .and. IFMSCOUP) call mma_deallocate(XC)
-call mma_deallocate(WRK3)
 call mma_deallocate(TRANS)
+! WRK3 (SDerRHS) and WRK2 (SCDer) are overwritten in LinDepLag
+if (do_lindep .and. (nAS /= nIN)) call LinDepLag(BDERmat,SDERmat,WRK3,WRK2,nAS,nIN,iSym,iCase)
+
+call mma_deallocate(WRK2)
+call mma_deallocate(WRK3)
 call mma_deallocate(EIG)
 
 contains

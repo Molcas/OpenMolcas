@@ -772,8 +772,8 @@ subroutine CLagDX_MPP()
   use caspt2_module, only: JSTATE, MAXIT
   use Constants, only: One
 
-  integer(kind=iwp) :: i, idB, idSD, iHiV1, iICB, iLoV1, j, jHiV1, jICB, jLoV1, LDV1, lg_BDER, lg_GCDER, lg_GDER, lg_SDER, lg_T, &
-                       lg_WRK, lg_WRK2, lg_WT, mBDER, mSDER, mV1, mV2, myrank, NCOL, NROW
+  integer(kind=iwp) :: i, idB, idSD, iHiV1, iICB, iLoV1, j, jHiV1, jICB, jLoV1, LDV1, lg_BDER, lg_SCDer, lg_SDER, lg_SDerRHS, &
+                       lg_T, lg_WRK, lg_WRK2, lg_WT, mBDER, mSDER, mV1, mV2, myrank, NCOL, NROW
   real(kind=wp) :: EigI, EigJ, SCAL
   logical(kind=iwp) :: bStat
   integer(kind=byte), allocatable :: idxG3(:,:)
@@ -1049,15 +1049,15 @@ subroutine CLagDX_MPP()
   call RHS_READ(nAS,nIS,lg_V1,iCase,iSym,iVecW)
 
   if (do_lindep .and. (nAS /= nIN)) then
-    call GA_CREATE_STRIPED('H',NAS,NAS,'GDER',lg_GDER)
-    call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WRK,lg_V1,Zero,lg_GDER)
-    ! lg_GCDER is the implicit derivative of the RHS of the other states, and the coupling of H0 with the lower cases
-    call GA_CREATE_STRIPED('H',NAS,NAS,'GCDER',lg_GCDER)
-    call GA_Zero(lg_GCDER)
+    call GA_CREATE_STRIPED('H',NAS,NAS,'SDerRHS',lg_SDerRHS)
+    call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WRK,lg_V1,Zero,lg_SDerRHS)
+    ! lg_SCDer is the implicit derivative of the RHS of the other states, and the coupling of H0 with the lower cases
+    call GA_CREATE_STRIPED('H',NAS,NAS,'SCDer',lg_SCDer)
+    call GA_Zero(lg_SCDer)
     if (do_lindep .and. (nAS /= nIN) .and. IFMSCOUP) then
       ! lg_V1 = RHS of the other states (in MO basis)
       call RHS_READ(nAS,nIS,lg_V1,iCase,iSym,iVecG)
-      call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WT,lg_V1,Zero,lg_GCDER)
+      call GA_DGEMM('N','T',NAS,NAS,NIS,Two,lg_WT,lg_V1,Zero,lg_SCDer)
       bStat = GA_destroy(lg_WT)
     end if
   else
@@ -1071,10 +1071,10 @@ subroutine CLagDX_MPP()
   !! Add the contributions from the off-diagonal coupling
   !! (i.e., CASPT2-N). Of course, this is not for imaginary shift-
   !! specific terms.
-  ! LinDepLag_MPP needs them, so they are added to lg_GDER and lg_GCDER before it.
+  ! LinDepLag_MPP needs them, so they are added to lg_SDerRHS and lg_SCDer before it.
   if (MAXIT /= 0) then
     lg_WRK = lg_SDER
-    if (do_lindep .and. (nAS /= nIN)) lg_WRK = lg_GDER
+    if (do_lindep .and. (nAS /= nIN)) lg_WRK = lg_SDerRHS
     call mma_allocate(WRK,NAS,NAS,Label='WRK')
     idSD = idSDMat(iSym,iCase)
     call DDAFILE(LuSTD,2,WRK,nAS*nAS,idSD)
@@ -1093,18 +1093,18 @@ subroutine CLagDX_MPP()
     if (King() .and. do_lindep .and. (nAS /= nIN)) then
       idSD = idSCMat(iSym,iCase)
       call DDAFILE(LuSTD,2,WRK,nAS*nAS,idSD)
-      call GA_Acc(lg_GCDER,1,NAS,1,NAS,WRK,NAS,Half)
+      call GA_Acc(lg_SCDer,1,NAS,1,NAS,WRK,NAS,Half)
     end if
     call mma_deallocate(WRK)
   end if
   call GA_SYNC()
 
   ! Add the contributions due to the dependence on the linearly independent space
-  ! LinDepLag_MPP also adds lg_GDER to lg_SDER.
+  ! LinDepLag_MPP also adds lg_SDerRHS to lg_SDER.
   if (do_lindep .and. (nAS /= nIN)) then
-    call LinDepLag_MPP(lg_BDER,lg_SDER,lg_GDER,lg_GCDER,nAS,nIN,iSym,iCase)
-    bStat = GA_destroy(lg_GDER)
-    bStat = GA_destroy(lg_GCDER)
+    call LinDepLag_MPP(lg_BDER,lg_SDER,lg_SDerRHS,lg_SCDer,nAS,nIN,iSym,iCase)
+    bStat = GA_destroy(lg_SDerRHS)
+    bStat = GA_destroy(lg_SCDer)
   end if
   !if (King()) then
   !  call mma_allocate(VEC1,NAS*NAS,Label='VEC1')

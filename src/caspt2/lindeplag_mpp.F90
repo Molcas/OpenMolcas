@@ -14,7 +14,7 @@
 #include "compiler_features.h"
 #if defined(_MOLCAS_MPP_) && defined(_GA_)
 
-subroutine LinDepLag_MPP(lg_BDER,lg_SDER,lg_GDER,lg_GCDER,nAS,nIN,iSym,iCase)
+subroutine LinDepLag_MPP(lg_BDER,lg_SDER,lg_SDerRHS,lg_SCDer,nAS,nIN,iSym,iCase)
 ! Parallel LinDepLag
 
 use Index_Functions, only: iTri, nTri_Elem
@@ -30,7 +30,7 @@ use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: lg_BDER, lg_SDER, lg_GDER, lg_GCDER, nAS, nIN, iSym, iCase
+integer(kind=iwp), intent(in) :: lg_BDER, lg_SDER, lg_SDerRHS, lg_SCDer, nAS, nIN, iSym, iCase
 integer(kind=iwp) :: I, IDB, iHi, iLo, J, jHi, jLo, LDB, LDC, LDG, LDS, LDV, lg_B, lg_Lag, lg_S, lg_Vec, M, mB, mC, mG, mS, mV, &
                      myRank
 real(kind=wp) :: Tmp
@@ -157,25 +157,25 @@ end if
 call GA_DGEMM('N','T',NAS,NAS,NAS,Two,lg_B,lg_BDER,Zero,lg_Lag)
 call GA_DGEMM('N','N',NAS,NAS,NAS,One,lg_Lag,lg_VEC,Zero,lg_B)
 
-! Add explicit derivative of 2<1|H|0> (lg_GDER) to the S derivative, then replace it with VR^T * G^T * VR
+! Add explicit derivative of 2<1|H|0> (lg_SDerRHS) to the S derivative, then replace it with VR^T * SDerRHS^T * VR
 call GA_Distribution(lg_SDER,myRank,iLo,iHi,jLo,jHi)
 if (iLo /= 0) then
   call GA_Access(lg_SDER,iLo,iHi,jLo,jHi,mV,LDV)
-  call GA_Access(lg_GDER,iLo,iHi,jLo,jHi,mG,LDG)
+  call GA_Access(lg_SDerRHS,iLo,iHi,jLo,jHi,mG,LDG)
   do J=1,jHi-jLo+1
     do I=1,iHi-iLo+1
       DBL_MB(mV+I-1+LDV*(J-1)) = DBL_MB(mV+I-1+LDV*(J-1))+DBL_MB(mG+I-1+LDG*(J-1))
     end do
   end do
-  call GA_Release(lg_GDER,iLo,iHi,jLo,jHi)
+  call GA_Release(lg_SDerRHS,iLo,iHi,jLo,jHi)
   call GA_Release_Update(lg_SDER,iLo,iHi,jLo,jHi)
 end if
 call GA_Sync()
-call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_GDER,lg_Vec,Zero,lg_Lag)
-call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_Vec,lg_Lag,Zero,lg_GDER)
+call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_SDerRHS,lg_Vec,Zero,lg_Lag)
+call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_Vec,lg_Lag,Zero,lg_SDerRHS)
 if (IFMSCOUP .or. (MAXIT /= 0)) then
-  call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_GCDER,lg_Vec,Zero,lg_Lag)
-  call GA_Copy_Patch('N',lg_Lag,1,NAS,1,NAS,lg_GCDER,1,NAS,1,NAS)
+  call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_SCDer,lg_Vec,Zero,lg_Lag)
+  call GA_Copy_Patch('N',lg_Lag,1,NAS,1,NAS,lg_SCDer,1,NAS,1,NAS)
 end if
 
 ! Multiply the rows of lg_Vec by SCA**2 to get VL, which couples with the residual and the derivative of S
@@ -190,8 +190,8 @@ end if
 call GA_Sync()
 call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_Vec,lg_B,Zero,lg_Lag)
 if (IFMSCOUP .or. (MAXIT /= 0)) then
-  call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_Vec,lg_GCDER,Zero,lg_B)
-  call GA_Copy_Patch('N',lg_B,1,NAS,1,NAS,lg_GCDER,1,NAS,1,NAS)
+  call GA_DGEMM('T','N',NAS,NAS,NAS,One,lg_Vec,lg_SCDer,Zero,lg_B)
+  call GA_Copy_Patch('N',lg_B,1,NAS,1,NAS,lg_SCDer,1,NAS,1,NAS)
 end if
 !! At this point,
 ! lg_Lag = 2 VL^T * B * D * VR
@@ -201,8 +201,8 @@ end if
 call GA_Distribution(lg_Lag,myRank,iLo,iHi,jLo,jHi)
 if (iLo /= 0) then
   call GA_Access(lg_Lag,iLo,iHi,jLo,jHi,mV,LDV)
-  call GA_Access(lg_GDER,iLo,iHi,jLo,jHi,mG,LDG)
-  if (IFMSCOUP .or. (MAXIT /= 0)) call GA_Access(lg_GCDER,iLo,iHi,jLo,jHi,mC,LDC)
+  call GA_Access(lg_SDerRHS,iLo,iHi,jLo,jHi,mG,LDG)
+  if (IFMSCOUP .or. (MAXIT /= 0)) call GA_Access(lg_SCDer,iLo,iHi,jLo,jHi,mC,LDC)
   do J=1,nAS
     do I=1,iHi-iLo+1
       if ((iLo+I-1 <= nAS-nIN) .and. (J > nAS-nIN)) then
@@ -215,8 +215,8 @@ if (iLo /= 0) then
     end do
   end do
   call GA_Release_Update(lg_Lag,iLo,iHi,jLo,jHi)
-  call GA_Release(lg_GDER,iLo,iHi,jLo,jHi)
-  if (IFMSCOUP .or. (MAXIT /= 0)) call GA_Release(lg_GCDER,iLo,iHi,jLo,jHi)
+  call GA_Release(lg_SDerRHS,iLo,iHi,jLo,jHi)
+  if (IFMSCOUP .or. (MAXIT /= 0)) call GA_Release(lg_SCDer,iLo,iHi,jLo,jHi)
 end if
 call GA_Sync()
 
