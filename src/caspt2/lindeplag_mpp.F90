@@ -17,12 +17,14 @@
 subroutine LinDepLag_MPP(lg_BDER,lg_SDER,lg_GDER,lg_GCDER,nAS,nIN,iSym,iCase)
 ! Parallel LinDepLag
 
+use Index_Functions, only: iTri, nTri_Elem
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
 #ifdef _SCALAPACK_
 use scalapack_mod, only: GA_PDSYEVX_
 #endif
-use caspt2_global, only: idBoriMat, LUSTD
-use caspt2_module, only: IFDORTHO, IFMSCOUP, MAXIT, THRSHN
+use caspt2_global, only: idBoriMat, LUSBT, LUSTD
+use caspt2_module, only: HZERO, IFDORTHO, IFMSCOUP, MAXIT, THRSHN
+use SC_NEVPT2, only: IDBMAT_NEVPT2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -33,7 +35,7 @@ integer(kind=iwp) :: I, IDB, iHi, iLo, J, jHi, jLo, LDB, LDC, LDG, LDS, LDV, lg_
                      myRank
 real(kind=wp) :: Tmp
 logical(kind=iwp) :: bStat
-real(kind=wp), allocatable :: EIG(:), SCA(:), SD(:)
+real(kind=wp), allocatable :: BTri(:), EIG(:), SCA(:), SD(:)
 #if ! defined (_SCALAPACK_)
 real(kind=wp) :: WGRONK(2)
 integer(kind=iwp) :: info, NSCRATCH
@@ -130,8 +132,21 @@ call PSBMAT_GETMEM('B',lg_B,NAS)
 call GA_Distribution(lg_B,myRank,iLo,iHi,jLo,jHi)
 if ((iLo > 0) .and. (jLo > 0)) then
   call GA_Access(lg_B,iLo,iHi,jLo,jHi,mB,LDB)
-  IDB = IDBoriMat(ISYM,ICASE)
-  call DDAFILE(LUSTD,2,DBL_MB(mB),(iHi-iLo+1)*(jHi-jLo+1),IDB)
+  if ((HZERO == 'DYALL') .and. ((iCase == 1) .or. (iCase == 4))) then
+    ! The Dyall B matrix of the cases A and C is kept in the triangular form also in parallel
+    call mma_allocate(BTri,nTri_Elem(NAS),Label='BTri')
+    IDB = IDBMAT_NEVPT2(ISYM,ICASE,1)
+    call DDAFILE(LUSBT,2,BTri,nTri_Elem(NAS),IDB)
+    do J=jLo,jHi
+      do I=iLo,iHi
+        DBL_MB(mB+I-iLo+LDB*(J-jLo)) = BTri(iTri(I,J))
+      end do
+    end do
+    call mma_deallocate(BTri)
+  else
+    IDB = IDBoriMat(ISYM,ICASE)
+    call DDAFILE(LUSTD,2,DBL_MB(mB),(iHi-iLo+1)*(jHi-jLo+1),IDB)
+  end if
   call GA_Release_Update(lg_B,iLo,iHi,jLo,jHi)
 end if
 
