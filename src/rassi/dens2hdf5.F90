@@ -13,7 +13,7 @@
 
 module Dens2HDF5
 
-use Symmetry_Info, only: nIrrep, MUL
+use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NBASF
 use Cntrl, only: NSTATE
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -145,8 +145,8 @@ subroutine StoreDens(EigVec)
 
   real(kind=wp), intent(in) :: EigVec(nState,nState)
   integer(kind=iwp) :: iDisk, iEmpty, iGo, iOpt, iState, iSy12, iSym1, iSym2, Job1, Job2, jState, k, l, nThisTDMZZ
-  logical(kind=iwp) :: isZero(3)
   real(kind=wp) :: f1, f2
+  logical(kind=iwp) :: isZero(3)
   real(kind=wp), allocatable :: TDMIJ(:), TDMZZ(:), TSDMIJ(:), TSDMZZ(:), WDMIJ(:), WDMZZ(:)
 
   if (.not. allocated(IdxState)) return
@@ -163,7 +163,7 @@ subroutine StoreDens(EigVec)
       TDMIJ(:) = Zero
       TSDMIJ(:) = Zero
       WDMIJ(:) = Zero
-      isZero = [.true.,.true.,.true.]
+      isZero(:) = [.true.,.true.,.true.]
       do k=1,nState
         Job1 = JbNum(k)
         iSym1 = Irrep(Job1)

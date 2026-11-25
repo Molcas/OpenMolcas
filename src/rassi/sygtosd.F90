@@ -320,6 +320,4 @@ call mma_deallocate(SSARR)
 call mma_deallocate(SBSET)
 call mma_deallocate(occ)
 
-return
-
 end subroutine SYGTOSD

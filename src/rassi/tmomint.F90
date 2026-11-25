@@ -97,7 +97,7 @@ if (iOpt == 2) then
 
   call mma_allocate(CoorO,6,Label='CoorO')
   CoorO(:) = Zero
-  CoorO(1:3) = wavevector
+  CoorO(1:3) = wavevector(:)
   write(u6,*) 'Wavevector=',Wavevector
 
   ! This section of the code is for pure debugging and will replace
@@ -139,9 +139,9 @@ if (iOpt == 2) then
   end do
 
   Int_R(:) = Zero
-  Int_R(nInts_TMOM+1:nInts_TMOM+3) = CoorO
+  Int_R(nInts_TMOM+1:nInts_TMOM+3) = CoorO(:)
   Int_I(:) = Zero
-  Int_I(nInts_TMOM+1:nInts_TMOM+3) = CoorO
+  Int_I(nInts_TMOM+1:nInts_TMOM+3) = CoorO(:)
 
   S%nMltpl = 9
   iCase = 1
@@ -157,7 +157,7 @@ if (iOpt == 2) then
         iz = iMltpl-ix-iy
         xyz = xy*CoorO(3)**iz
 
-        Fact = Phase*xyz/(gamma(real(ix+1,kind=wp))*gamma(real(iy+1,kind=wp))*gamma(real(iz+1)))
+        Fact = Phase*xyz/(gamma(real(ix+1,kind=wp))*gamma(real(iy+1,kind=wp))*gamma(real(iz+1,kind=wp)))
 
         iComp = iComp+1
         if (Fact == Zero) cycle
@@ -251,7 +251,7 @@ if (iOpt == 2) then
   call mma_deallocate(Int_I)
   call mma_deallocate(CoorO)
 
-#endif
+# endif
 end if
 
 ! A*nabla. Note that when used the numbers are multiplied with -i to

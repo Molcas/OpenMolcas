@@ -46,13 +46,14 @@ do i=1,N_pulse
   ! duration of the pulse equals 2\sigma
   if (pulse_type(1:3) == 'SIN') then
     if (abs(t_local) <= sigma(i)) then
-      E_field = E_field+amp(i)*pulse_vec*sin(pi*t_local/(Two*sigma(i)))**power_shape*sin(omega_local*t_local+phi(i))
+      E_field(:) = E_field(:)+amp(i)*pulse_vec(:)*sin(pi*t_local/(Two*sigma(i)))**power_shape*sin(omega_local*t_local+phi(i))
       ! correction due to vector potential derivative [Paramonov_JPCA_2012]:
       ! -A\vec{e}\pi/(2\sigma\Omega)
       !     \sin(\pi(t-t_0)/(\sigma))\cos{(\Omega(t-t_0)+\varphi_0)}
       ! only for sine square shape form
       if (flag_acorrection .and. (power_shape == 2)) then
-        E_field = E_field-amp(i)*pulse_vec*pi/(2*sigma(i)*omega_local)*sin(pi*t_local/sigma(i))*cos(omega_local*t_local+phi(i))
+        E_field(:) = E_field(:)- &
+          amp(i)*pulse_vec(:)*pi/(2*sigma(i)*omega_local)*sin(pi*t_local/sigma(i))*cos(omega_local*t_local+phi(i))
       !else
       !  E_field = Zero
       end if
@@ -63,14 +64,15 @@ do i=1,N_pulse
   ! duration of the pulse equals 2\sigma
   else if (pulse_type(1:3) == 'COS') then
     if (abs(t_local) <= sigma(i)) then
-      E_field = E_field+amp(i)*pulse_vec*cos(pi*t_local/(Two*sigma(i)))**power_shape*sin(omega_local*t_local+phi(i))
+      E_field(:) = E_field(:)+amp(i)*pulse_vec(:)*cos(pi*t_local/(Two*sigma(i)))**power_shape*sin(omega_local*t_local+phi(i))
       ! correction is the same as in sine case, but with different choice of
       ! vector potential, here vector potential is given:
       ! -\vec{e}\frac{A}{\Omega} \cos^2(\pi(t-t_0)/(2\sigma))
       !     \cos{(\Omega(t-t_0)+\varphi_0)}
       ! only for cosine square shape form
       if (flag_acorrection .and. (power_shape == 2)) then
-        E_field = E_field-amp(i)*pulse_vec*pi/(2*sigma(i)*omega_local)*sin(pi*t_local/sigma(i))*cos(omega_local*t_local+phi(i))
+        E_field(:) = E_field(:)- &
+          amp(i)*pulse_vec(:)*pi/(2*sigma(i)*omega_local)*sin(pi*t_local/sigma(i))*cos(omega_local*t_local+phi(i))
       !else
       !  E_field = Zero
       end if
@@ -79,19 +81,18 @@ do i=1,N_pulse
   ! gaussian pulse
   ! A\vec{e}exp{-(t-t_0)^2/(2\sigma^2)}\sin{(\Omega(t-t_0)+\varphi_0)}
   else if (pulse_type == 'GAUSS') then
-    E_field = E_field+amp(i)*pulse_vec*exp(-t_local**2/(2*sigma(i)**2))*sin(omega_local*t_local+phi(i))
+    E_field(:) = E_field(:)+amp(i)*pulse_vec(:)*exp(-t_local**2/(2*sigma(i)**2))*sin(omega_local*t_local+phi(i))
     ! correction due to vector potential derivative:
     ! \vec{e}\frac{A(t-t_0)}{\sigma^2\Omega}
     !     \exp{-(t-t_0)^2/(2\sigma)^2}\cos{(\Omega(t-t_0) + \varphi_0)}
-    if (flag_acorrection) then
-      E_field = E_field+amp(i)*pulse_vec*t_local/(sigma(i)**2*omega_local)*exp(-t_local**2/(2*sigma(i)**2))* &
+    if (flag_acorrection) &
+      E_field(:) = E_field(:)+amp(i)*pulse_vec(:)*t_local/(sigma(i)**2*omega_local)*exp(-t_local**2/(2*sigma(i)**2))* &
                 cos(omega_local*t_local+phi(i))
-    end if
 
   ! monochromatic pulse
   ! A\vec{e}\sin{(\Omega(t-t_0)+\varphi_0)}
   else if (pulse_type == 'MONO') then
-    E_field = amp(i)*pulse_vec*sin(omega_local*(time-taushift(i))+phi(i))
+    E_field(:) = amp(i)*pulse_vec(:)*sin(omega_local*(time-taushift(i))+phi(i))
 
   ! explicitly polarized pulses
   ! think of more clever definition
@@ -130,7 +131,7 @@ end if
 
 ! update Hamiltonian H0 to Ht adding
 ! scalar product of E_field and dipole moment
-Ht = H0
+Ht(:,:) = H0(:,:)
 do i=1,3
   Ht(:,:) = Ht(:,:)+dipole_basis(:,:,i)*E_field(i)
 end do

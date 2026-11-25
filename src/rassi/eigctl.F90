@@ -35,9 +35,8 @@ use Constants, only: Zero, One, Two, Three, Four, Six, Nine, Ten, Half, Quart, O
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP)
+real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), DYSAMPS(NSTATE,NSTATE)
 real(kind=wp), intent(in) :: OVLP(NSTATE,NSTATE), HAM(NSTATE,NSTATE)
-real(kind=wp), intent(inout) :: DYSAMPS(NSTATE,NSTATE)
 real(kind=wp), intent(out) :: EIGVEC(NSTATE,NSTATE), ENERGY(NSTATE)
 integer(kind=iwp) :: I, I2Tot, I_, I_Have_DL, I_Have_DV, I_Print_Header, iAMx, iAMxyz, iAMy, iAMz, iCar, iDiag, iDisk, idx, &
                      iEmpty, iEnd, iEnd_, IfAnyD, IfAnyM, IfAnyQ, iGo, iGrp, ii, ij, ij_, ijSO, IOFF(8), iOpt, iPrDX, iPrDxD, &
@@ -295,7 +294,7 @@ do I=1,NSTATE
   EI = ENERGY(I)*EPSS
   V2SUM = sum(EIGVEC(:,I)**2)
   ERMS = sqrt(EPSH**2+EI**2)*V2SUM
-  IDX = min(IDX,int(-log10(ERMS)))
+  IDX = min(IDX,int(-log10(ERMS),kind=iwp))
 end do
 iTol = cho_x_gettol(IDX) ! reset thr iff Cholesky
 call Add_Info('E_RASSI',ENERGY,NSTATE,iTol)
@@ -697,7 +696,7 @@ if (IPGLOB >= 1) then
             DL(IJ) = F
 
             if (F > One) then
-              k = int(log10(F))+1
+              k = int(log10(F),kind=iwp)+1
               F = F/(Ten**k)
             end if
             call Add_Info('TMS(SF,Len)',[F],1,6)
@@ -974,7 +973,7 @@ call mma_deallocate(DL)
 
 ! CALCULATION OF THE QUADRUPOLE TRANSITION STRENGTHS
 
-SECORD = 0
+SECORD(:) = 0
 
 ! We will first allocate a matrix for the total of the second order wave vector
 
@@ -2210,7 +2209,7 @@ do iVec=1,nVec
         ! Generate the polarization vector
 
         if (Do_Pol) then
-          pol_Vector(:,iVec_) = e_Vector-DDot_(3,UK,1,e_Vector,1)*UK
+          pol_Vector(:,iVec_) = e_Vector(:)-DDot_(3,UK,1,e_Vector,1)*UK(:)
           rNorm = DDot_(3,pol_Vector(:,iVec_),1,pol_Vector(:,iVec_),1)
           if (rNorm > 1.0e-12_wp) then
             pol_Vector(:,iVec_) = pol_Vector(:,iVec_)/sqrt(rNorm)

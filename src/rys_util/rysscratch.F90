@@ -103,7 +103,7 @@ subroutine RysRtsWgh(TValues,nT,Roots,Weights,Order)
   integer(kind=iwp), intent(in) :: nT, Order
   real(kind=wp), intent(in) :: TValues(nT)
   real(kind=wp), intent(out) :: Roots(Order,nT), Weights(Order,nT)
-  integer(kind=iwp) :: i, iquad, Err
+  integer(kind=iwp) :: Err, i, iquad
   real(kind=wp) :: Alpha(Order), Beta(Order), TA
   real(kind=wp), allocatable :: a(:), b(:)
   real(kind=wp), parameter :: eps = 1.0e-16_wp
@@ -214,7 +214,7 @@ subroutine GaussQuad(n,alpha,beta,eps,roots,weights,ierr)
   ! Initialization
 
   call mma_allocate(e,n,label='e')
-  roots(:) = alpha
+  roots(:) = alpha(:)
   weights(:) = Zero
   if (any(beta < Zero)) then
     ierr = -2
@@ -317,9 +317,7 @@ subroutine GaussQuad(n,alpha,beta,eps,roots,weights,ierr)
       weights(k) = p
     end if
   end do
-  weights(:) = beta(1)*weights**2
-
-  return
+  weights(:) = beta(1)*weights(:)**2
 
 end subroutine GaussQuad
 
@@ -378,7 +376,7 @@ subroutine Lanczos(n,ncap,x,w,alpha,beta,ierr)
   end if
   call mma_allocate(p0,ncap,label='p0')
   call mma_allocate(p1,ncap,label='p1')
-  p0(:) = x
+  p0(:) = x(:)
   p1(:) = Zero
   p1(1) = w(1)
   do i=1,ncap-1
@@ -414,8 +412,6 @@ subroutine Lanczos(n,ncap,x,w,alpha,beta,ierr)
   beta(:) = p1(1:n)
   call mma_deallocate(p0)
   call mma_deallocate(p1)
-
-  return
 
 end subroutine Lanczos
 

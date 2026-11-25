@@ -63,6 +63,4 @@ call GADGOP(Array(ip_V_k(1)),nAV_t,'+')
 
 call mma_deallocate(Scr)
 
-return
-
 end subroutine Reord_Vk

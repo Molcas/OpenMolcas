@@ -33,6 +33,4 @@ call Hrr2Da_mck(Arr1,nTR,nabMax,ncdMax,Arr2,A,B,la,lb,lc,ld,IfHss,IfGrd)
 
 call Hrr2Db_mck(Arr2,nTR,ncdMax,Arr1,C,D,la,lb,lc,ld,IfHss,IfGrd)
 
-return
-
 end subroutine HrrCtl_mck

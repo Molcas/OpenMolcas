@@ -45,6 +45,4 @@ call mma_deallocate(Map)
 call mma_deallocate(ddx)
 call mma_deallocate(TMax)
 
-return
-
 end subroutine CloseR

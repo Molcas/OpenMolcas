@@ -149,6 +149,4 @@ if (ncdMax_ /= 0) then
 end if
 #endif
 
-return
-
 end subroutine XCff2D

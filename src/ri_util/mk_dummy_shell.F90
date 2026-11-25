@@ -103,6 +103,5 @@ iCnttp_Dummy = nCnttp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_Dummy_Shell

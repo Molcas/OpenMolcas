@@ -23,23 +23,23 @@ subroutine get_vsoc()
 ! REV_CSF : U_CI*REV_SO*U_CI**T
 ! IMV_CSF : U_CI*IMV_SO*U_CI**T
 
-use rhodyn_data, only: ipglob, lrootstot, nconftot, prep_vcsfi, prep_vcsfr, U_CI, V_CSF, V_SO, threshold
-use rhodyn_utils, only: dashes, transform, check_hermicity
+use rhodyn_data, only: ipglob, lrootstot, nconftot, prep_vcsfi, prep_vcsfr, threshold, U_CI, V_CSF, V_SO
+use rhodyn_utils, only: check_hermicity, dashes, transform
 use mh5, only: mh5_put_dset
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, j
-real(kind=wp), allocatable :: REV_SO(:,:), REV_CSF(:,:), IMV_SO(:,:), IMV_CSF(:,:)
+real(kind=wp), allocatable :: IMV_CSF(:,:), IMV_SO(:,:), REV_CSF(:,:), REV_SO(:,:)
 
 call mma_allocate(REV_SO,lrootstot,lrootstot)
 call mma_allocate(IMV_SO,lrootstot,lrootstot)
 call mma_allocate(REV_CSF,nconftot,nconftot)
 call mma_allocate(IMV_CSF,nconftot,nconftot)
 
-REV_SO(:,:) = real(V_SO)
-IMV_SO(:,:) = aimag(V_SO)
+REV_SO(:,:) = real(V_SO(:,:))
+IMV_SO(:,:) = aimag(V_SO(:,:))
 
 call check_hermicity(V_SO,lrootstot,'V_SO in SF basis',threshold)
 
@@ -57,7 +57,7 @@ if (ipglob > 2) write(u6,*) 'Begin transform the SO-Hamiltonian'
 call transform(REV_SO,U_CI,REV_CSF,.false.)
 call transform(IMV_SO,U_CI,IMV_CSF,.false.)
 
-V_CSF(:,:) = cmplx(REV_CSF,IMV_CSF,kind=wp)
+V_CSF(:,:) = cmplx(REV_CSF(:,:),IMV_CSF(:,:),kind=wp)
 
 call check_hermicity(V_CSF,nconftot,'V_SO in CSF basis',threshold)
 

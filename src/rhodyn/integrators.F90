@@ -15,7 +15,7 @@
 
 module integrators
 
-use rhodyn_data, only: dt, d, ak1, ak2, ak3, ak4, ak5, ak6, timestep, len_sph, midk1, midk2, midk3, midk4
+use rhodyn_data, only: ak1, ak2, ak3, ak4, ak5, ak6, d, dt, len_sph, midk1, midk2, midk3, midk4, timestep
 use Definitions, only: wp
 
 implicit none
@@ -39,7 +39,7 @@ subroutine classic_rk4(t0,y)
   call equation(t0+Half*timestep,y+Half*timestep*ak1,ak2)
   call equation(t0+Half*timestep,y+Half*timestep*ak2,ak3)
   call equation(t0+timestep,y+timestep*ak3,ak4)
-  y(:,:) = y+timestep/Six*(ak1+2*ak2+2*ak3+ak4)
+  y(:,:) = y(:,:)+timestep/Six*(ak1(:,:)+2*ak2(:,:)+2*ak3(:,:)+ak4(:,:))
 
 end subroutine classic_rk4
 
@@ -54,20 +54,20 @@ subroutine rk4(t0,y)
   real(kind=wp), parameter :: a2 = 0.25_wp, &
                               a3 = 0.375_wp, &
                               a4 = 12.0_wp/13.0_wp, &
+                              c1 = 25.0_wp/216.0_wp, &
                               c21 = 0.25_wp, &
+                              c3 = 1408.0_wp/2565.0_wp, &
                               c31 = 0.09375_wp, &
                               c32 = 0.28125_wp, &
+                              c4 = 2197.0_wp/4104.0_wp, &
                               c41 = 1932.0_wp/2197.0_wp, &
                               c42 = -7200.0_wp/2197.0_wp, &
                               c43 = 7296.0_wp/2197.0_wp, &
+                              c5 = -0.2_wp, &
                               c51 = 439.0_wp/216.0_wp, &
                               c52 = -8.0_wp, &
                               c53 = 3680.0_wp/513.0_wp, &
-                              c54 = -845.0_wp/4104.0_wp, &
-                              c1 = 25.0_wp/216.0_wp, &
-                              c3 = 1408.0_wp/2565.0_wp, &
-                              c4 = 2197.0_wp/4104.0_wp, &
-                              c5 = -0.2_wp
+                              c54 = -845.0_wp/4104.0_wp
 
   x = t0
   call equation(x,y,ak1)
@@ -79,7 +79,7 @@ subroutine rk4(t0,y)
   call equation(x,y+timestep*(c41*ak1+c42*ak2+c43*ak3),ak4)
   x = t0+timestep
   call equation(x,y+timestep*(c51*ak1+c52*ak2+c53*ak3+c54*ak4),ak5)
-  y(:,:) = y+(c1*ak1+c3*ak3+c4*ak4+c5*ak5)*timestep
+  y(:,:) = y(:,:)+(c1*ak1(:,:)+c3*ak3(:,:)+c4*ak4(:,:)+c5*ak5(:,:))*timestep
 
 end subroutine rk4
 
@@ -96,26 +96,26 @@ subroutine rk5(t0,y)
   real(kind=wp), parameter :: a2 = 0.25_wp, &
                               a3 = 0.375_wp, &
                               a4 = 12.0_wp/13.0_wp, &
+                              c1 = 16.0_wp/135.0_wp, &
                               c21 = 0.25_wp, &
+                              c3 = 6656.0_wp/12825.0_wp, &
                               c31 = 0.09375_wp, &
                               c32 = 0.28125_wp, &
+                              c4 = 28561.0_wp/56430.0_wp, &
                               c41 = 1923.0_wp/2197.0_wp, &
                               c42 = -7200.0_wp/2197.0_wp, &
                               c43 = 7296.0_wp/2197.0_wp, &
+                              c5 = -0.18_wp, &
                               c51 = 439.0_wp/216.0_wp, &
                               c52 = -8.0_wp, &
                               c53 = 3680.0_wp/513.0_wp, &
                               c54 = -845.0_wp/4104.0_wp, &
+                              c6 = 2.0_wp/55.0_wp, &
                               c61 = -8.0_wp/27.0_wp, &
                               c62 = 2.0_wp, &
                               c63 = -3544.0_wp/2565.0_wp, &
                               c64 = 1859.0_wp/4104.0_wp, &
-                              c65 = -0.275_wp, &
-                              c1 = 16.0_wp/135.0_wp, &
-                              c3 = 6656.0_wp/12825.0_wp, &
-                              c4 = 28561.0_wp/56430.0_wp, &
-                              c5 = -0.18_wp, &
-                              c6 = 2.0_wp/55.0_wp
+                              c65 = -0.275_wp
 
   x = t0
   call equation(x,y,ak1)
@@ -129,7 +129,7 @@ subroutine rk5(t0,y)
   call equation(x,y+timestep*(c51*ak1+c52*ak2+c53*ak3+c54*ak4),ak5)
   x = t0+Half*timestep
   call equation(x,y+timestep*(c61*ak1+c62*ak2+c63*ak3+c64*ak4+c65*ak5),ak6)
-  y(:,:) = y+(c1*ak1+c3*ak3+c4*ak4+c5*ak5+c6*ak6)*timestep
+  y(:,:) = y(:,:)+(c1*ak1(:,:)+c3*ak3(:,:)+c4*ak4(:,:)+c5*ak5(:,:)+c6*ak6(:,:))*timestep
 
 end subroutine rk5
 
@@ -157,8 +157,8 @@ subroutine rk45(t0,y,err)
                               c54 = -845.0_wp/4104.0_wp, &
                               c61 = -8.0_wp/27.0_wp, &
                               c62 = 2.0_wp, &
-                              c63 = -3544.0/2565.0_wp, &
-                              c64 = 1859.0/4104.0_wp, &
+                              c63 = -3544.0_wp/2565.0_wp, &
+                              c64 = 1859.0_wp/4104.0_wp, &
                               c65 = -0.275_wp, &
                               c1 = 16.0_wp/135.0_wp, &
                               c3 = 6656.0_wp/12825.0_wp, &
@@ -189,8 +189,8 @@ subroutine rk45(t0,y,err)
   x = t0+a6*dt
   call equation(x,y+dt*(c61*ak1+c62*ak2+c63*ak3+c64*ak4+c65*ak5),ak6)
   ! Accumulate increments with proper weights
-  y(:,:) = y+dt*(c1*ak1+c3*ak3+c4*ak4+c5*ak5+c6*ak6)
-  err = maxval(abs(dt*(dc1*ak1+dc3*ak3+dc4*ak4+dc5*ak5+c6*ak6)))
+  y(:,:) = y(:,:)+dt*(c1*ak1(:,:)+c3*ak3(:,:)+c4*ak4(:,:)+c5*ak5(:,:)+c6*ak6(:,:))
+  err = maxval(abs(dt*(dc1*ak1(:,:)+dc3*ak3(:,:)+dc4*ak4(:,:)+dc5*ak5(:,:)+c6*ak6(:,:))))
 
 end subroutine rk45
 
@@ -204,8 +204,8 @@ subroutine rkck(t0,y,err)
   !*********************************************************************
 
   real(kind=wp), intent(in) :: t0
-  real(kind=wp), intent(out) :: err
   complex(kind=wp), intent(inout) :: y(d,d)
+  real(kind=wp), intent(out) :: err
   real(kind=wp) :: x
   real(kind=wp), parameter :: a2 = 0.2_wp, &
                               a3 = 0.3_wp, &
@@ -254,8 +254,8 @@ subroutine rkck(t0,y,err)
   x = t0+a6*dt
   call equation(x,y+dt*(b61*ak1+b62*ak2+b63*ak3+b64*ak4+b65*ak5),ak6)
   ! Accumulate increments with proper weights
-  y(:,:) = y+dt*(c1*ak1+c3*ak3+c4*ak4+c6*ak6)
-  err = maxval(abs(dt*(dc1*ak1+dc3*ak3+dc4*ak4+dc5*ak5+dc6*ak6)))
+  y(:,:) = y(:,:)+dt*(c1*ak1(:,:)+c3*ak3(:,:)+c4*ak4(:,:)+c6*ak6(:,:))
+  err = maxval(abs(dt*(dc1*ak1(:,:)+dc3*ak3(:,:)+dc4*ak4(:,:)+dc5*ak5(:,:)+dc6*ak6(:,:))))
 
 end subroutine rkck
 
@@ -274,7 +274,7 @@ subroutine rk4_sph(t0,y)
   call equation_sph(t0+Half*timestep,y+Half*timestep*midk1,midk2)
   call equation_sph(t0+Half*timestep,y+Half*timestep*midk2,midk3)
   call equation_sph(t0+timestep,y+timestep*midk3,midk4)
-  y(:,:,:) = y+timestep/Six*(midk1+2*midk2+2*midk3+midk4)
+  y(:,:,:) = y(:,:,:)+timestep/Six*(midk1(:,:,:)+2*midk2(:,:,:)+2*midk3(:,:,:)+midk4(:,:,:))
 
 end subroutine rk4_sph
 

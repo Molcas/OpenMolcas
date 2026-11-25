@@ -41,6 +41,4 @@ else
   call Abend()
 end if
 
-return
-
 end subroutine A_3C_Qv_s

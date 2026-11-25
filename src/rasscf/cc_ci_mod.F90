@@ -147,7 +147,7 @@ subroutine make_inp(input_name)
   write(u6,*) input_name
   call abort_('make_inp has to be implemented.')
 
-end subroutine
+end subroutine make_inp
 
 subroutine cleanup(this)
 
@@ -176,7 +176,7 @@ function construct_CC_CI_solver_t() result(res)
   write(u6,*) ' nConf variable is set to zero to avoid JOBIPH i/o'
   nConf = 0
 
-end function
+end function construct_CC_CI_solver_t
 
 subroutine check_options(lroots,lRf,KSDFT,DoGAS)
 

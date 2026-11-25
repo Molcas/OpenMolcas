@@ -81,6 +81,4 @@ call RecPrt('In TERIS: Tvalue',' ',T,nT,1)
 call RecPrt('In TERIS: Fact  ',' ',Fact,nT,1)
 #endif
 
-return
-
 end subroutine TERIS

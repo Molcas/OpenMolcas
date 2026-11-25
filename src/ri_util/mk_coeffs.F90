@@ -76,6 +76,4 @@ end do
 call RecPrt('Coeff',' ',Coeff,nTheta_Full,nPhi)
 #endif
 
-return
-
 end subroutine Mk_Coeffs

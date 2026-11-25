@@ -45,9 +45,9 @@ character(len=256) :: Basis_lib, Fname
 character(len=180) :: BSLB, Line, Ref(2)
 character(len=80) :: atom, atomb, author, Aux, basis, BSLbl, btype, CGTO
 character(len=180), allocatable :: STDINP(:) !CGGn
+character(len=*), parameter :: DefNm = 'basis_library'
 integer(kind=iwp), external :: IsFreeUnit, StrnLn
 character(len=180), external :: Get_Ln, Get_Ln_Quit
-character(len=*), parameter :: DefNm = 'basis_library'
 
 !                                                                      *
 !***********************************************************************
@@ -89,18 +89,18 @@ if (iRI_Type == 5) then
 
     Hit = .true.
     call Decode(dbsc(iCnttp)%Bsl_old,atom,1,Hit)
-    btype = ' '
-    Author = ' '
-    basis = ' '
-    CGTO = ' '
-    Aux = ' '
+    btype = ''
+    Author = ''
+    basis = ''
+    CGTO = ''
+    Aux = ''
     if (IfTest) then
       write(u6,*) 'Bsl_Old=',dbsc(iCnttp)%Bsl_old
       write(u6,*) 'Atom=',Atom
     end if
 
     Indx = index(dbsc(iCnttp)%Bsl_old,' ')
-    BSLbl = ' '
+    BSLbl = ''
     BSLbl(1:Indx-1) = dbsc(iCnttp)%Bsl_old(1:Indx-1)
 
     ! Find the basis set
@@ -319,7 +319,7 @@ else
     call Decode(dbsc(nCnttp)%Bsl,CGTO,5,Hit)
     Hit = .false.
     call Decode(dbsc(nCnttp)%Bsl,Aux,6,Hit)
-    if (.not. Hit) Aux = ' '
+    if (.not. Hit) Aux = ''
 
     n = index(Atom,' ')-1
     dbsc(nCnttp)%Bsl(1:n+1) = atom(1:n)//'.'
@@ -331,7 +331,7 @@ else
     ! Modify basis set library correctly
 
     Indx = index(dbsc(nCnttp)%Bsl,' ')
-    BSLbl = ' '
+    BSLbl = ''
     BSLbl(1:Indx-1) = dbsc(nCnttp)%Bsl(1:Indx-1)
     call WhichMolcas(Basis_lib)
     if (Basis_lib(1:1) /= ' ') then
@@ -430,6 +430,5 @@ call mma_deallocate(STDINP)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_RI_Shells

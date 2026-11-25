@@ -34,6 +34,4 @@ call Get_nAtoms_All(nAtom)
 call Qpg_dArray('MMO Coords',Found,nAtMM)
 nAtoms_Full = nAtom+nAtMM/3
 
-return
-
 end subroutine Get_nAtoms_Full

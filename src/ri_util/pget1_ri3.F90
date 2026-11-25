@@ -55,8 +55,8 @@ integer(kind=iwp) :: i, i2, i3, i4, iAdr, ij, ijBas, ijk, ik, ik1, ik2, il, il1,
 integer(kind=iwp) :: iSym
 #endif
 real(kind=wp) :: Cpu, Cpu1, Cpu2, ExFac_, Fac, fact, Factor, temp, tmp, Wall, Wall1, Wall2
-real(kind=wp), pointer :: Xki(:), Xli(:)
 type(V1) :: Xki2(2), Xki3(2), Xli2(2), Xli3(2)
+real(kind=wp), pointer :: Xki(:), Xli(:)
 real(kind=wp), external :: Compute_B, dDot_
 
 !                                                                      *
@@ -1010,7 +1010,5 @@ Cpu = Cpu2-Cpu1
 Wall = Wall2-Wall1
 tbvec(1) = tbvec(1)+Cpu
 tbvec(2) = tbvec(2)+Wall
-
-return
 
 end subroutine PGet1_RI3

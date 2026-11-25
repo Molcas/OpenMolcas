@@ -17,16 +17,16 @@ subroutine RPA_RdInp()
 !
 ! Parse and process RPA input.
 
-use RPA_globals, only: dRPA, iPrint, LumOrb, nFreeze, nFro, mTitle, nTitle, SOSEX, Title
+use RPA_globals, only: dRPA, iPrint, LumOrb, mTitle, nFreeze, nFro, nTitle, SOSEX, Title
 use spool, only: Close_LuSpool, Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: l_Integer, Lu, iLine, iUHF, i
-logical(kind=iwp) :: doTitle, EndOfInput, DebugPrint
-character(len=4) :: Keyword
+integer(kind=iwp) :: i, iLine, iUHF, l_Integer, Lu
+logical(kind=iwp) :: DebugPrint, doTitle, EndOfInput
 character(len=180) :: Line
+character(len=4) :: Keyword
 integer(kind=iwp), allocatable :: InpRdI(:)
 integer(kind=iwp), parameter :: mLine = 100000
 character(len=*), parameter :: SecNam = 'RPA_RdInp'
@@ -37,9 +37,7 @@ character(len=180), external :: Get_Ln
 ! set default print level
 iPrint = max(iPrintLevel(-1),0)
 if ((iPrint > 0) .and. (iPrint < 3)) then
-  if (Reduce_Prt()) then
-    iPrint = 0
-  end if
+  if (Reduce_Prt()) iPrint = 0
 end if
 
 ! set debug print
@@ -48,9 +46,7 @@ DebugPrint = iPrint > 4
 #else
 DebugPrint = .false.
 #endif
-if (DebugPrint) then
-  write(u6,'(A,A,I3)') SecNam,': default print level is',iPrint
-end if
+if (DebugPrint) write(u6,'(A,A,I3)') SecNam,': default print level is',iPrint
 
 ! Set restricted (1) or unrestricted (2)
 iUHF = RPA_iUHF()

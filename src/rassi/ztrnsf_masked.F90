@@ -92,6 +92,4 @@ call mma_deallocate(VI)
 call mma_deallocate(MR)
 call mma_deallocate(MI)
 
-return
-
 end subroutine ZTRNSF_MASKED

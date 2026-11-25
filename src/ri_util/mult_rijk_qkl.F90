@@ -205,9 +205,7 @@ do jSym=1,nIrrep
     call GADGOP(CVector,l_CVector,'+')
     iAdrCVec(jSym,iSym,iSO) = iAdrC
     call dDaFile(LuCVec,1,CVector,nIJ1(iSym,lSym,iSO)*NumAux,iAdrC)
-    if (nIJ1(iSym,lSym,iSO) < nIJR(iSym,lSym,iSO)) then
-      iAdrC = iAdrC+(nIJR(iSym,lSym,iSO)-nIJ1(iSym,lSym,iSO))*NumAux
-    end if
+    if (nIJ1(iSym,lSym,iSO) < nIJR(iSym,lSym,iSO)) iAdrC = iAdrC+(nIJR(iSym,lSym,iSO)-nIJ1(iSym,lSym,iSO))*NumAux
 
   end do !iSym
 
@@ -235,14 +233,12 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) '                                CPU       WALL   '
+  write(u6,CFmt) '                                CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(2x,A26,2f10.2)') 'TOTAL                                     ',TOTCPU,TOTWALL
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,*)
 
 end if
-
-return
 
 end subroutine Mult_RijK_QKL

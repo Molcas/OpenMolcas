@@ -24,11 +24,9 @@ real(kind=wp), allocatable :: rData(:)
 
 call mma_allocate(rData,nData,label='rData')
 call Get_dArray('R'//Label,rData,nData)
-zData(:) = rData
+zData(:) = rData(:)
 call Get_dArray('I'//Label,rData,nData)
-zData(:) = zData+Onei*rData
+zData(:) = zData(:)+Onei*rData(:)
 call mma_deallocate(rData)
-
-return
 
 end subroutine Get_zArray

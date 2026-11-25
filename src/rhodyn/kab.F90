@@ -16,7 +16,7 @@ subroutine kab()
 ! Purpose :  calculate dissipation rates k_ab
 !***********************************************************************
 
-use rhodyn_data, only: basis, CSF2SO, d, E_SO, cgamma, HRSO, ipglob, ispin, k_b, K_bar_basis, kab_basis, n, nconf, nconftot, &
+use rhodyn_data, only: basis, cgamma, CSF2SO, d, E_SO, HRSO, ipglob, ispin, k_b, K_bar_basis, kab_basis, n, nconf, nconftot, &
                        Nmode, Nstate, SO_CI, T
 use rhodyn_utils, only: dashes, transform
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -24,7 +24,7 @@ use Constants, only: Zero, One, Half, auToCm, auToeV
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, j, k, ii, jj, iii, jjj, lu, max_i, max_j, n_sf
+integer(kind=iwp) :: i, ii, iii, j, jj, jjj, k, lu, max_i, max_j, n_sf
 real(kind=wp) :: max_k
 real(kind=wp), allocatable :: freq(:), G(:,:), G_SF(:,:), J_w(:,:), n_w(:,:), omega_ab(:,:), r_ab_SO(:,:), temp_gk(:)
 complex(kind=wp), allocatable :: G_SO(:,:,:), gamma_pd(:,:), gamma_pd_basis(:,:), k_ab(:,:)
@@ -48,7 +48,7 @@ call mma_allocate(r_ab_SO,Nstate,Nstate)
 ! reading quintets and triplets
 
 call dashes()
-write(u6,*) ' Begin reading HR-factors data '
+write(u6,*) ' Begin reading HR-factors data'
 call dashes()
 
 jj = 0
@@ -120,10 +120,10 @@ end if !HRSO
 close(lu) ! close HRFACT file
 
 ! change the unit to au
-Freq(:) = Freq/auToCm
+Freq(:) = Freq(:)/auToCm
 
 call dashes()
-write(u6,*) ' End read data '
+write(u6,*) ' End read data'
 call dashes()
 
 ! Spectrum density
@@ -137,7 +137,7 @@ write(u6,*) 'Gamma=',cgamma,' hartree',cgamma*auToCm,' cm-1'
 
 lu = isFreeUnit(20)
 call molcas_open(lu,'kab_out.dat')
-J_w = Zero
+J_w(:,:) = Zero
 do i=1,Nstate
   ! let us cut the spectral density (no), if yes then j=1,i
   do j=1,Nstate
@@ -175,11 +175,11 @@ close(lu) ! close kab_out.dat
 ! to 0.0 always because when the frequency equal
 ! to 0.0, J_w(0.0)=0.0 so gamma_pd=0.0
 call mma_allocate(gamma_pd,Nstate,Nstate)
-gamma_pd = Zero
+gamma_pd(:,:) = Zero
 
 if (ipglob > 3) then
   call dashes()
-  write(u6,*) ' Print matrix K_ab '
+  write(u6,*) ' Print matrix K_ab'
   call dashes()
 
   lu = isFreeUnit(13)
@@ -221,8 +221,8 @@ select case (basis)
     call transform(gamma_pd,SO_CI,gamma_pd_basis,.false.)
     ! Kab_basis = real(Kab_basis)
   case ('SO')
-    kab_basis(:,:) = k_ab
-    gamma_pd_basis(:,:) = gamma_pd
+    kab_basis(:,:) = k_ab(:,:)
+    gamma_pd_basis(:,:) = gamma_pd(:,:)
 end select
 
 ! print out the bigger kab_basis
@@ -246,9 +246,8 @@ write(lu,'(2(i8),g15.8,a)') max_i,max_j,max_k*autoev,' eV'
 
 do i=1,d
   do j=1,d
-    if (abs(kab_basis(i,j)) >= (0.01_wp/autoeV)) then
+    if (abs(kab_basis(i,j)) >= (0.01_wp/autoeV)) &
       write(lu,'(2(i8),3(g15.8,1x))') i,j,abs(kab_basis(i,j)),real(kab_basis(I,J))*autoev,aimag(kab_basis(I,J))*autoev
-    end if
   end do
 end do
 
@@ -326,7 +325,7 @@ do i=1,d
   end do
 end do
 
-K_bar_basis(:,:) = K_bar_basis+gamma_pd_basis
+K_bar_basis(:,:) = K_bar_basis(:,:)+gamma_pd_basis(:,:)
 lu = isFreeUnit(23)
 call molcas_open(lu,'r_ab_SO.dat')
 
@@ -341,9 +340,7 @@ end do
 
 do i=1,Nstate
   do j=1,Nstate
-    if (r_ab_SO(i,j) <= Zero) then
-      write(lu,*) 'R_ab_SO<0',i,j,r_ab_SO(i,j)
-    end if
+    if (r_ab_SO(i,j) <= Zero) write(lu,*) 'R_ab_SO<0',i,j,r_ab_SO(i,j)
   end do
 end do
 close(lu)

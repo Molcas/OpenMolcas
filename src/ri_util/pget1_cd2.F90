@@ -318,6 +318,4 @@ Wall = Wall2-Wall1
 tavec(1) = tavec(1)+Cpu
 tavec(2) = tavec(2)+Wall
 
-return
-
 end subroutine PGet1_CD2

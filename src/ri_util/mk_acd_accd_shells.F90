@@ -86,7 +86,7 @@ nTheta_All = 0
 
 mdc = dbsc(iCnttp)%mdci
 Thr_aCD = dbsc(iCnttp)%aCD_Thr*Thrshld_CD
-!
+
 nTest = dbsc(iCnttp)%nVal-1
 !                                                                      *
 !***********************************************************************
@@ -144,10 +144,10 @@ Hit = .true.
 call Decode(Label,CGTO,5,Hit)
 Hit = .false.
 call Decode(Label,Aux,6,Hit)
-if (.not. Hit) Aux = ' '
+if (.not. Hit) Aux = ''
 
 n = index(Atom,' ')-1
-Label = ' '
+Label = ''
 Label(1:n+1) = atom(1:n)//'.'
 nn = n+1
 
@@ -159,7 +159,7 @@ else
 end if
 
 Indx = index(Label,' ')
-BSLbl = ' '
+BSLbl = ''
 BSLbl(1:Indx-1) = Label(1:Indx-1)
 
 ! Make a temporary setup of the SOAO_Info arrays for the
@@ -740,9 +740,9 @@ do iBS=0,nBS-1
         !***************************************************************
         !                                                              *
       end if ! Found
-      !
+      !                                                                *
       !*****************************************************************
-      !
+      !                                                                *
       lAng = iAng+jAng
       S%iAngMx = max(S%iAngMx,lAng)
       S%MaxPrm(lAng) = max(S%MaxPrm(lAng),nPrim)
@@ -837,7 +837,7 @@ do iBS=0,nBS-1
 
           call mma_allocate(H,nTri,label='H')
           call mma_allocate(U,nTri,label='U')
-          H(:) = A
+          H(:) = A(:)
           call unitmat(U,nTheta)
           call Jacob(H,U,nTheta,nTheta)
           call TriPrt('H','(10G20.10)',H,nTheta)
@@ -1021,9 +1021,7 @@ do iBS=0,nBS-1
                   Coeff_ll = Shells(lShll)%Cff_c(iExp_l,lC,1)
                   Coeff_kl = Shells(kShll)%Cff_c(iExp_l,kC,1)
                   Coeff_ = Coeff_ll*Coeff_kk+Coeff_kl*Coeff_lk
-                  if (iExp_k == iExp_l) then
-                    Coeff_ = Coeff_*Half
-                  end if
+                  if (iExp_k == iExp_l) Coeff_ = Coeff_*Half
                   jkl = jkl+1
 
                   Shells(iShll)%Cff_c(jkl,iCntrc,1) = Coeff_
@@ -1246,6 +1244,5 @@ call SOAO_Info_Free()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_aCD_acCD_Shells

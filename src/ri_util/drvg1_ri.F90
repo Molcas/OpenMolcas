@@ -88,14 +88,14 @@ if (irc /= 0) then
   call WarningMessage(2,' Drvg1_RI: Cho_X_Init failed')
   call Abend()
 end if
-!
+
 !*******************************************
 !
 ! Decide if it's MP2
 
 iMp2Prpt = 0
 call Get_cArray('Relax Method',Method,8)
-if (Method == 'MBPT2   ') call Get_iScalar('mp2prpt',iMp2Prpt)
+if (Method == 'MBPT2') call Get_iScalar('mp2prpt',iMp2Prpt)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -314,9 +314,7 @@ if (Chol .and. (.not. Do_RI)) then
   do iSym=1,nSym
     call CHO_X_GET_PARDIAG(iSym,SO_ab(iOff))
 
-    if ((iSym == 1) .and. (iMp2prpt == 2)) then
-      call ReMap_U_k(U_k,nV_k,U_k_New,nV_k_New,SO_ab)
-    end if
+    if ((iSym == 1) .and. (iMp2prpt == 2)) call ReMap_U_k(U_k,nV_k,U_k_New,nV_k_New,SO_ab)
     m_ij2K = nTri_Elem(nBas(iSym-1))
     do i=0,nJDens-1
       call ReMap_V_k(iSym,V_k(1,1+i),nV_k,V_k_new(1,1+i),nV_k_New,SO_ab(iOff),ij2K(iOff_ij2K(iSym)+1),m_ij2K)
@@ -392,8 +390,8 @@ Case_2C = .true.
 call Drvg1_2center_RI(Temp,Tmp,nGrad,ij2,nij_Eff)
 call GADGOP(Tmp,nGrad,'+')
 if (iPrint >= 15) call PrGrad(' RI-Two-electron contribution - 2-center term',Tmp,nGrad)
-Grad(:) = Grad+Temp ! Move any 1-el contr.
-Temp(:) = -Tmp
+Grad(:) = Grad(:)+Temp(:) ! Move any 1-el contr.
+Temp(:) = -Tmp(:)
 Case_2C = .false.
 !                                                                      *
 !***********************************************************************
@@ -404,7 +402,7 @@ Case_3C = .true.
 call Drvg1_3center_RI(Tmp,nGrad,ij2,nij_Eff)
 call GADGOP(Tmp,nGrad,'+')
 if (iPrint >= 15) call PrGrad(' RI-Two-electron contribution - 3-center term',Tmp,nGrad)
-Temp(:) = Temp+Two*Tmp
+Temp(:) = Temp(:)+Two*Tmp(:)
 Case_3C = .false.
 call mma_deallocate(Txy,safe='*')
 call mma_deallocate(DMdiag,safe='*')
@@ -427,9 +425,7 @@ if (iMp2prpt == 2) then
 end if
 
 call mma_deallocate(ij2)
-if (Chol .and. (.not. Do_RI)) then
-  call mma_deallocate(ij2K)
-end if
+if (Chol .and. (.not. Do_RI)) call mma_deallocate(ij2K)
 call CloseP()
 
 call mma_deallocate(Z_p_k,safe='*')
@@ -493,7 +489,5 @@ write(u6,*) 'Derivative check:'
 write(u6,*) 'Wall/CPU',Total_Der_Wall,Total_Der_CPU
 write(u6,*) '-------------------------'
 #endif
-
-return
 
 end subroutine Drvg1_RI
