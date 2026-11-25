@@ -177,8 +177,8 @@ subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
   if (iDoGAS) then
     call mma_allocate(GAS_spaces,nGAS,nSym)
     GAS_spaces(:,:) = nGSSH(:nGAS,:nSym)
-    call mma_allocate(GAS_particles,nGAS,nGAS)
-    GAS_particles(:,:) = iGSOCCX(:nGAS,:nGAS)
+    call mma_allocate(GAS_particles,nGAS,2)
+    GAS_particles(:,:) = iGSOCCX(:nGAS,:2)
   end if
 
   call run_neci(DoEmbdNECI, &
