@@ -15,25 +15,32 @@ module CI_Interfaces
 use sguga, only: SG_Free
 use SG_Lucia_Bridge, only: SG_Lucia_Walk, SG_ReOrd, SG_Verify_Lucia_Walk
 use Lucia_Interface, only: Lucia_Util
-use faroald, only: faroald_full, my_norb, sigma_update, htu, gtuvx, ndeta, ndetb ,transition_one_pdm, one_pdm, two_pdm, &
-                   fold_two_pdm, traci_faroald
-use citrans, only: citrans_conf_dets, citrans_csf2ras, citrans_csf2sd, citrans_ncsf, citrans_ras2csf, citrans_sd2csf, citrans_sort
-use faroald_ras, only: faroald_ras_free, faroald_ras_init, n_ras, ras_active, ras_sigma, ras_traci, ras_trans_one_pdm, &
-                       ras_trans_two_pdm
-use rasscf_global, only: DoFaro, DoSGEx, DoSGCI
-use Orbital_Spaces, only: nAsh
+use faroald, only: faroald_full, my_norb, sigma_update, htu, gtuvx, ndeta, ndetb
+use citrans, only: citrans_conf_dets, citrans_csf2ras, citrans_csf2sd, citrans_ras2csf, citrans_sd2csf, citrans_sort
+use faroald_ras, only: n_ras, ras_active, ras_sigma
+use rasscf_global, only: DoSGEx
+use CI_Op_Defs, only: CI_Lib, CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_SGUGA
+! FARO: Faroald works with the active orbitals in the order of the levels
+! of the split graph (by partition, within each by symmetry), so that its
+! CSFs couple the spins in the order of the file basis. Faro_L2O(lev) is
+! the active orbital (symmetry-blocked order of TU/TUVX) of level lev, set
+! up by the one Faroald setup of CI_Operations; the densities are in level
+! order (as Lucia's and SGUGA's).
+use CI_Operations, only: CI_Lucia_Active, HEXS_Keep, HEXS_Keep_SG, HEXS_Proj
+use CI_Operations, only: Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Block, CI_Lib_Close, CI_Lib_Dens, CI_Lib_Diag, &
+                         CI_Lib_Level_Map, CI_Lib_Sigma, CI_Lib_Transform, Faro_L2O => Faro_Lev, Faroald_HDet, &
+                         Rel_Map, Report_Dev, SG_Rel_Embed, SG_Rel_Free, SG_Rel_Map, SG_Rel_Project
 use rasscf_global, only: NAC, nDet, nConf
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use definitions, only: wp, iwp, u6
 use sguga, only: CIS, SGS, EXS, SGCnfList, SG_Explicit_Block, SG_Free_Cnf_List
-use SGUGA_Sigma, only: SG_Check_HPsi_Op, SG_Sigma_Free, SG_Work_Need, sg_h_psi, sg_h_psi_ras, sg_hdiag_fast, sg_hdiag_ref
-use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_two_pdm
+use SGUGA_Sigma, only: SG_Sigma_Free, SG_Work_Need, sg_h_psi, sg_h_psi_ras, sg_hdiag_fast, sg_hdiag_ref
+use SGUGA_Densities, only: SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_two_pdm
 use CI_Input, only: iDoGAS
 use CI_Verify_Options, only: CI_Verify
-use CI_Space_Def, only: Space_Free, Space_From_GAS, Space_Max_Occ, Space_Print, Space_Remove, Space_Removals
+use CI_Space_Def, only: Space_Free
 use CI_Info, only: CI_St, Space_CI
-use Molcas, only: MxGAS
 
 #include "intent.fh"
 
@@ -41,8 +48,8 @@ implicit none
 Private
 
 Public :: Mk_Tra_Psi, Mk_H_Psi, Mk_H_Psi_Det, Mk_PDMS, Mk_T1DM, Mk_IHI, Mk_IHJ, Mk_Cnf_Layout
-Public :: CI_Basis, CI_Basis_To_File, CI_Close, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, CI_Initialize, &
-          CI_Lucia_Active, CI_Timer, CI_Verify, CI_Work_Need, Faro_nTmp, SG_CI
+Public :: CI_Basis, CI_Basis_To_File, CI_Close, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_File_To_Basis, &
+          CI_Lucia_Active, CI_Timer, CI_Verify, CI_Work_Need, Faro_CI, Faro_nTmp, SG_CI
 
 ! CI_Verify (module CI_Verify_Options) is re-exported, see there for the
 ! run-time verification options (MOLCAS_CI_VERIFY).
@@ -72,40 +79,12 @@ logical(kind=iwp) :: T1DM_SG_Verified = .false.
 ! FARO: the Faroald steps verified against Lucia and SGUGA (SIGMA), printed once
 logical(kind=iwp) :: HPsi_Faro_Verified = .false., PDM_Faro_Verified = .false., T1DM_Faro_Verified = .false., &
                      TraPsi_Faro_Verified = .false., IHI_Faro_SG_Verified = .false.
-! Lucia has been initialized (not for SGCI, except as the SIGMA reference)
-logical(kind=iwp) :: Lucia_Active = .true.
-! FARO: Faroald works with the active orbitals in the order of the levels
-! of the split graph (by RAS partition, within each by symmetry), so that
-! its CSFs couple the spins in the order of the file basis. Faro_L2O(lev)
-! is the active orbital (symmetry-blocked order of TU/TUVX) of level lev;
-! the identity for CAS. The densities are in level order (as Lucia's and
-! SGUGA's).
-integer(kind=iwp), allocatable :: Faro_L2O(:)
 ! FARO with RAS: the string-driven sigma (faroald_ras) checked once against
 ! the sigma of the full determinant space (SIGMA)
 logical(kind=iwp) :: HPsi_FaroRAS_Verified = .false.
 ! SIGMA: the spin density of the ASTA triplet operator checked, printed once
 logical(kind=iwp) :: SD_ASTA_Verified = .false.
-! HEXS/DEXS (RASSCF keywords, CI_Info Space_Inp): the configurations
-! with the maximum occupation (HEXS) or at least the maximum - 1 (DEXS) in
-! the listed RAS partitions are removed as in Lucia: their CSFs stay in the
-! vectors, the CI works with P H P (zero sigma, zero diagonal there). The
-! maximum occupation of partition g is maxa(g) + maxb(g) (Space_Max_Occ), the
-! largest numbers of alpha and beta electrons in g in the determinants of
-! the space (Lucia's rule for the determinant blocks, I_AM_SO_EXCITED).
-! HEXS_Keep: the kept CSFs in the CI basis (SGCI, FARO; Lucia does it
-! itself); HEXS_Keep_SG: in the split-graph basis (the SGUGA references).
-logical(kind=iwp), allocatable :: HEXS_Keep(:), HEXS_Keep_SG(:)
 
-! GAS: SGUGA evaluates products of excitation operators (H, 2-RDM, spin and
-! transition densities, diagonal, explicit block) in the relaxed space of
-! the state (CI_St(iState)%iRel, see SG_Rel_State), which holds all their
-! intermediate states; Rel_Map(LSM)%M(I) is the index there of the CSF I of
-! symmetry LSM (SG_Rel_Map).
-type Rel_Map_Type
-  integer(kind=iwp), allocatable :: M(:)
-end type Rel_Map_Type
-type(Rel_Map_Type) :: Rel_Map(8)
 
 ! CPU and wall time and number of calls of the operations of the CI
 ! interface, for every back end (CI_Timer: 'Init' resets, 'Print' prints)
@@ -120,11 +99,18 @@ contains
 
 !> SGCI: the whole CI (diagonal, explicit subspace, sigma vectors, density
 !> matrices) is done by SGUGA in its own split-graph CSF basis, without
-!> Lucia (RASSCF keyword SGCI, only where SGUGA covers the CI space).
+!> Lucia (RASSCF keyword SGCI: SGUGA is the selected CI library, CI_Op_Defs).
 function SG_CI() result(SGMode)
 logical(kind=iwp) :: SGMode
-SGMode = DoSGCI .and. SG_Avail()
+SGMode = CI_Lib_Is(CI_Lib_SGUGA)
 end function SG_CI
+
+!> FARO: the whole CI is done by Faroald in the configuration order of
+!> citrans (RASSCF keyword FARO: Faroald is the selected CI library).
+function Faro_CI() result(FaroMode)
+logical(kind=iwp) :: FaroMode
+FaroMode = CI_Lib_Is(CI_Lib_Faroald)
+end function Faro_CI
 
 !> FARO: the number of determinants of the RAS/GAS space of Faroald (all
 !> symmetries; nela/nelb electrons, o(k) orbitals in partition k of np,
@@ -161,7 +147,7 @@ integer(kind=iwp) :: nNeed
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: iR, LSM
 nNeed = 0
-if (Lucia_Active) nNeed = nNeed+Memory_Needed_Lucia
+if (CI_Lucia_Active()) nNeed = nNeed+Memory_Needed_Lucia
 if (.not. SG_CI()) return
 LSM = CI_St(iState)%STSym
 iR = CI_St(iState)%iRel
@@ -172,25 +158,14 @@ else
 end if
 end function CI_Work_Need
 
-!> Lucia is initialized (CI_Initialize): its tables (determinant counts,
-!> configuration types) may be used.
-function CI_Lucia_Active() result(Active)
-logical(kind=iwp) :: Active
-Active = Lucia_Active
-end function CI_Lucia_Active
 
-!> The CSF basis of the CI vectors of RASSCF: 1 = Lucia, 2 = the split-graph
-!> basis of SGUGA (SGCI; the order of the files), 3 = the configuration
-!> order of Faroald (citrans; keyword FARO).
+!> The CSF basis of the CI vectors of RASSCF = the selected CI library
+!> (CI_Op_Defs): 1 = Lucia, 2 = the split-graph basis of SGUGA (SGCI; the
+!> order of the files), 3 = the configuration order of Faroald (citrans;
+!> keyword FARO).
 function CI_Basis() result(iBasis)
 integer(kind=iwp) :: iBasis
-if (SG_CI()) then
-  iBasis = 2
-else if (DoFaro) then
-  iBasis = 3
-else
-  iBasis = 1
-end if
+iBasis = CI_Lib
 end function CI_Basis
 
 !> A CI vector from the basis of the CI back end to the split-graph order of
@@ -312,19 +287,6 @@ call mma_deallocate(C2)
 call mma_deallocate(C1)
 end subroutine Ref_Sigma
 
-!> Report (once, Done) and check a maximal deviation of a verification.
-subroutine Report_Dev(Text,Dev,Thr,Done)
-character(len=*), intent(in) :: Text
-real(kind=wp), intent(in) :: Dev, Thr
-logical(kind=iwp), intent(inout) :: Done
-if (.not. Done) write(u6,'(1X,2A,ES10.3)') Text,', max. abs. difference',Dev
-Done = .true.
-if (Dev > Thr) then
-  write(u6,'(1X,3A,ES10.3)') 'Verification failed: ',Text,', max. abs. difference',Dev
-  call Abend()
-end if
-end subroutine Report_Dev
-
 !> Index and phase in the basis of the CI back end of the CSF iFile of the
 !> split-graph order of the files (e.g. the reference CSFs of CIRO).
 subroutine CI_File_Index_To_Basis(iState,LSM,n,iFile,iBasis,iPhase)
@@ -342,47 +304,6 @@ call mma_deallocate(F)
 call mma_deallocate(E)
 end subroutine CI_File_Index_To_Basis
 
-!> GAS: the CSF map of symmetry LSM of state iState into its relaxed space.
-subroutine SG_Rel_Map(iState,LSM)
-use sguga, only: SG_Map_CSFs
-integer(kind=iwp), intent(in) :: iState, LSM
-integer(kind=iwp) :: n
-if (allocated(Rel_Map(LSM)%M)) return
-n = CIS(iState)%NCSF(LSM)
-call mma_allocate(Rel_Map(LSM)%M,max(1,n),Label='Rel_Map')
-Rel_Map(LSM)%M(:) = 0
-call SG_Map_CSFs(iState,CI_St(iState)%iRel,LSM,n,Rel_Map(LSM)%M)
-if (any(Rel_Map(LSM)%M(1:n) == 0)) then
-  write(u6,*) 'SG_Rel_Map: a CSF of the GAS space is missing in the relaxed space'
-  call Abend()
-end if
-end subroutine SG_Rel_Map
-
-subroutine SG_Rel_Free()
-integer(kind=iwp) :: k
-do k=1,size(Rel_Map)
-  call mma_deallocate(Rel_Map(k)%M,safe='*')
-end do
-end subroutine SG_Rel_Free
-
-!> GAS: X (n CSFs of symmetry LSM of iState) into the relaxed space (XR,
-!> zero elsewhere), and back (the components of the GAS CSFs).
-subroutine SG_Rel_Embed(iState,LSM,n,X,XR)
-integer(kind=iwp), intent(in) :: iState, LSM, n
-real(kind=wp), intent(in) :: X(n)
-real(kind=wp), intent(out) :: XR(:)
-call SG_Rel_Map(iState,LSM)
-XR(:) = Zero
-XR(Rel_Map(LSM)%M(1:n)) = X(1:n)
-end subroutine SG_Rel_Embed
-
-subroutine SG_Rel_Project(iState,LSM,n,XR,X)
-integer(kind=iwp), intent(in) :: iState, LSM, n
-real(kind=wp), intent(in) :: XR(:)
-real(kind=wp), intent(out) :: X(n)
-call SG_Rel_Map(iState,LSM)
-X(1:n) = XR(Rel_Map(LSM)%M(1:n))
-end subroutine SG_Rel_Project
 
 !> SGUGA sigma vector of state iState: sg_h_psi_ras (RAS, or Use_RAS) or
 !> sg_h_psi (CAS); for GAS sg_h_psi_ras in the relaxed space.
@@ -504,118 +425,14 @@ call mma_deallocate(DR)
 end subroutine SG_HDiag_G
 
 !> SGUGA covers the CI space of RASSCF: CAS and RAS directly, GAS through
-!> the relaxed space (set up by SG_Setup_RASSCF; HEXS/DEXS are masks).
+!> the relaxed space (set up by CI_Lib_Initialize; HEXS/DEXS are masks).
 function SG_Avail() result(Avail)
 integer(kind=iwp), parameter :: iState = 1
 logical(kind=iwp) :: Avail
 Avail = (.not. iDoGAS) .or. (CI_St(iState)%iRel > 0)
 end function SG_Avail
 
-!> HEXS/DEXS: is a configuration with nOcc(k) electrons in partition k of
-!> Space_CI removed (the removal rules of the CI space)?
-function HEXS_Removed(nOcc) result(Rem)
-use CI_Space_Def, only: Space_Allowed
-integer(kind=iwp), intent(in) :: nOcc(:)
-logical(kind=iwp) :: Rem
-Rem = .not. Space_Allowed(Space_CI,nOcc(1:Space_CI%nPart))
-end function HEXS_Removed
 
-!> HEXS/DEXS: the kept CSFs of symmetry STSYM in the split-graph basis,
-!> from the SGUGA configurations.
-subroutine HEXS_Mask_SG(iState,Keep)
-use sguga, only: SG_Mk_Cnf_List, SG_Cnf_Occ
-integer(kind=iwp), intent(in) :: iState
-logical(kind=iwp), intent(out) :: Keep(:)
-type(SGCnfList) :: Cnf
-integer(kind=iwp) :: k, iLev, nOcc(MxGAS)
-integer(kind=iwp), allocatable :: Occ(:)
-call SG_Mk_Cnf_List(iState,CI_St(iState)%STSym,Cnf)
-call mma_allocate(Occ,max(1,Cnf%nLev),Label='HEXS_Occ')
-Keep(:) = .true.
-do k=1,Cnf%nCnf
-  call SG_Cnf_Occ(Cnf,k,Occ)
-  nOcc(:) = 0
-  do iLev=1,Cnf%nLev
-    nOcc(Space_CI%LevPart(iLev)) = nOcc(Space_CI%LevPart(iLev))+Occ(iLev)
-  end do
-  if (HEXS_Removed(nOcc)) Keep(Cnf%iCSF(Cnf%iOff(k)+1:Cnf%iOff(k+1))) = .false.
-end do
-call mma_deallocate(Occ)
-call SG_Free_Cnf_List(Cnf)
-end subroutine HEXS_Mask_SG
-
-!> HEXS/DEXS: the kept CSFs in the basis of Faroald (citrans), from its
-!> configurations (the orbitals of Faroald are the levels).
-subroutine HEXS_Mask_Faro(Keep)
-logical(kind=iwp), intent(out) :: Keep(:)
-integer(kind=iwp) :: k, k1, nc, nd, iLev, nOcc(MxGAS)
-integer(kind=iwp), allocatable :: da(:), db(:)
-real(kind=wp), allocatable :: cf(:,:)
-Keep(:) = .true.
-k = 1
-do while (k <= nConf)
-  call citrans_conf_dets(k,k1,nc,nd,da,db,cf)
-  nOcc(:) = 0
-  do iLev=1,NAC
-    if (btest(da(1),iLev-1)) nOcc(Space_CI%LevPart(iLev)) = nOcc(Space_CI%LevPart(iLev))+1
-    if (btest(db(1),iLev-1)) nOcc(Space_CI%LevPart(iLev)) = nOcc(Space_CI%LevPart(iLev))+1
-  end do
-  if (HEXS_Removed(nOcc)) Keep(k1:k1+nc-1) = .false.
-  k = k1+nc
-  call mma_deallocate(da)
-  call mma_deallocate(db)
-  call mma_deallocate(cf)
-end do
-end subroutine HEXS_Mask_Faro
-
-!> HEXS/DEXS: the masks of the kept CSFs (end of CI_Initialize). Without
-!> Lucia the number of kept CSFs (CI_St%nCSF_Kept) and the cap of NSEL come from
-!> here; with Lucia they are compared.
-subroutine HEXS_Setup(iState,Do_SGUGA)
-use rasscf_global, only: NSEL
-integer(kind=iwp), intent(in) :: iState
-logical(kind=iwp), intent(in) :: Do_SGUGA
-integer(kind=iwp) :: nKeep
-call mma_deallocate(HEXS_Keep,safe='*')
-call mma_deallocate(HEXS_Keep_SG,safe='*')
-! the removals are part of the CI space (CI_Space_Setup)
-if (Space_CI%nRem <= 0) return
-if (Do_SGUGA .and. SG_Avail()) then
-  call mma_allocate(HEXS_Keep_SG,nConf,Label='HEXS_Keep_SG')
-  call HEXS_Mask_SG(iState,HEXS_Keep_SG)
-end if
-if (SG_CI()) then
-  call mma_allocate(HEXS_Keep,nConf,Label='HEXS_Keep')
-  HEXS_Keep(:) = HEXS_Keep_SG(:)
-else if (DoFaro) then
-  call mma_allocate(HEXS_Keep,nConf,Label='HEXS_Keep')
-  call HEXS_Mask_Faro(HEXS_Keep)
-end if
-if (allocated(HEXS_Keep)) then
-  nKeep = count(HEXS_Keep)
-else if (allocated(HEXS_Keep_SG)) then
-  nKeep = count(HEXS_Keep_SG)
-else
-  return
-end if
-write(u6,'(1X,A,I0,A,I0,A)') 'HEXS/DEXS: ',nKeep,' of ',nConf,' CSFs kept'
-if (.not. Lucia_Active) then
-  CI_St(iState)%nCSF_Kept = nKeep
-  if (NSEL > nKeep) NSEL = nKeep
-else if (nKeep /= CI_St(iState)%nCSF_Kept) then
-  write(u6,'(1X,A,I0)') 'HEXS/DEXS: Lucia keeps (nCSF_HEXS) ',CI_St(iState)%nCSF_Kept
-end if
-end subroutine HEXS_Setup
-
-!> HEXS/DEXS: v := P v (zero on the removed CSFs), if the mask is set and
-!> matches v.
-subroutine HEXS_Proj(Keep,v)
-logical(kind=iwp), allocatable, intent(in) :: Keep(:)
-real(kind=wp), intent(inout) :: v(:)
-if (.not. allocated(Keep)) return
-if (size(Keep) /= size(v)) return
-where (.not. Keep) v = Zero
-end subroutine HEXS_Proj
 
 !***********************************************************************************************************************************
 !***********************************************************************************************************************************
@@ -657,7 +474,6 @@ real(kind=wp), intent(inout), target :: ctemp(ntemp), sigtemp(ntemp)
 integer(kind=iwp), intent(in):: nTU, nTUVX
 real(kind=wp), intent(in):: TU(nTU), TUVX(nTUVX)
 
-integer(kind=iwp) :: IREFSM_SAVE, nDet
 
 real(kind=wp) :: Check_Href, Check_H, DMax
 logical(kind=iwp) :: Lucia_Done, SG_Done
@@ -667,7 +483,7 @@ real(kind=wp), allocatable ::  SG_PSI(:), SG_SGM(:), SG_RAS(:)
 ! MOLCAS_CI_VERIFY=SIGMA the sigma vector is compared with that of Lucia
 ! (vector reordered to the Lucia basis and the result back).
 if (SG_CI()) then
-  call SG_HPsi(iState,CI_Vec,nCSF,STSYM,Sigma_Vec,TUVX,nTUVX,TU,nTU,CI_St(iState)%nRsPrt /= 1)
+  call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nCSF,CI_Vec,nCSF,Sigma_Vec)
   call HEXS_Proj(HEXS_Keep,Sigma_Vec)
   if (CI_Verify('SIGMA')) then
     call mma_allocate(SG_PSI,max(nCSF,CI_St(iState)%nDet(STSYM)),Label='SG_PSI')
@@ -690,10 +506,9 @@ if (SG_CI()) then
   return
 end if
 
-if (DOFARO) then
+if (Faro_CI()) then
 
-  call Faroald_Ints(TU,TUVX)
-  call Faroald_Sigma(nCSF,CI_Vec,Sigma_Vec,ctemp,sigtemp,ntemp,ndeta,ndetb)
+  call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nCSF,CI_Vec,nCSF,Sigma_Vec)
   call HEXS_Proj(HEXS_Keep,Sigma_Vec)
   ! CI development (MOLCAS_CI_VERIFY=SIGMA): the Faroald sigma vector
   ! against Lucia (and below against SGUGA)
@@ -708,39 +523,8 @@ if (DOFARO) then
 
 else
 
-  IREFSM_SAVE=IREFSM
-  IREFSM=STSYM
-  ICSM=STSYM
-  ISSM=STSYM
-
-  nDET = CI_St(iState)%nDet(IREFSM)
-
-  ! Convert the CI-vector from CSF to Det. basis
-  ! sigtemp is scratch, converted vector is stored in ctemp.
-  ! Note that ctemp is of the size of the nDet. basis
-
-  ctemp(1:nCSF) = CI_Vec(1:nCSF)
-  sigtemp(:) = Zero
-  call csdtvc(ctemp,sigtemp,1,STSym,0)
-  ctemp(1:nDet)=sigtemp(1:nDet)
-
-  ! Calling Lucia to determine the sigma vector
-  call Lucia_Util('Sigma',                   &
-                  CI_Vector=ctemp(:),        &
-                  Sigma_Vector=sigtemp(:),   &
-                  nTU=Size(TU),TU=TU,        &
-                  nTUVX=Size(TUVX),TUVX=TUVX)
-
-  ! Set mark so densi_master knows that the Sigma-vector exists on disk.
-  Sigma_on_disk = .true.
-  ! Convert the Sigma vector from Det. to CSF basis. Converted vector is
-  ! stored in Sigma_vec.
-  call CSDTVC(Sigma_Vec,sigtemp,2,STSym,0)
-  sigtemp(1:nCSF)=Sigma_Vec(1:nCSF)
-
-  IREFSM=IREFSM_SAVE
-  ICSM=IREFSM
-  ISSM=IREFSM
+  ! RASSCF's Lucia (its determinant basis inside CI_Lib)
+  call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nCSF,CI_Vec,nCSF,Sigma_Vec)
 
 end if
 
@@ -784,7 +568,7 @@ If (CI_Verify('SIGMA') .and. SG_Avail()) Then
        call Abend()
      end if
    end if
-   if (DoFaro) then
+   if (Faro_CI()) then
      SG_Done = HPsi_Faro_Verified
      call Report_Dev('Mk_H_Psi (FARO): Faroald sigma vs SGUGA',maxval(abs(SG_PSI(:)-Sigma_Vec(:))), &
                      1.0e-10_wp*max(One,maxval(abs(Sigma_Vec(:)))),SG_Done)
@@ -980,7 +764,7 @@ Call mma_deallocate(Full)
 ! in SD basis
 #endif
 
-if (DOFARO) then
+if (Faro_CI()) then
 
   call Faroald_Ints(TU,TUVX)
 
@@ -1155,177 +939,105 @@ End Subroutine Mk_H_Psi_Det
 !***********************************************************************************************************************************
 
 Subroutine Mk_T1DM(Bra_Vec, Ket_Vec, nVec, T1DM, nT1DM, T1SDM)
+! The one-body transition density (and its spin part) of the CI vectors
+! Bra and Ket (basis of the selected library, the symmetry of the state)
+! in the layout of RASSCF: T1DM(p+(q-1)*NAC) = <Bra|E_qp|Ket> over the
+! levels (Lucia's layout), from CI_Lib_Dens (a permutation of its Rho1).
+! Under MOLCAS_CI_VERIFY=SIGMA compared with Lucia and SGUGA (those not in
+! use).
 use Lucia_Data, only: DTmp, DSTmp
 implicit none
 integer(kind=iwp), intent(in) :: nVec, nT1DM
 real(kind=wp), intent(_IN_):: Bra_Vec(nVec), Ket_Vec(nVec)
 real(kind=wp), intent(out):: T1DM(nT1DM)
 real(kind=wp), optional, intent(out):: T1SDM(nT1DM)
-
-real(kind=wp), allocatable:: T1SDM_loc(:), Bra_SD(:,:), Ket_SD(:,:)
 integer(kind=iwp), parameter :: iState=1
-logical(kind=iwp) :: free_D, free_DS
-
-! SGCI: transition densities from SGUGA in its basis; under SIGMA compared
-! with Lucia (both vectors reordered to the Lucia basis).
+integer(kind=iwp) :: LSM, p, q
+integer(kind=iwp), allocatable :: L2O(:)
+real(kind=wp), allocatable :: R1(:), R2(:), T1SDM_loc(:)
 real(kind=wp) :: TimT(2)
+
 call Tim_On(TimT)
-if (SG_CI()) then
-  call SGCI_T1DM()
-  call Tim_Off(Tim_T1DM,TimT)
-  return
+LSM = CI_St(iState)%STSym
+call mma_allocate(L2O,max(1,NAC),Label='L2O')
+call CI_Lib_Level_Map(iState,NAC,L2O)
+call mma_allocate(R1,max(1,NAC**2),Label='R1')
+call mma_allocate(R2,1,Label='R2')
+call mma_allocate(T1SDM_loc,max(1,nT1DM),Label='T1SDM')
+call CI_Lib_Dens(iState,1,0,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+T1DM(:) = Zero
+do q=1,NAC
+  do p=1,NAC
+    T1DM(p+(q-1)*NAC) = R1(L2O(q)+(L2O(p)-1)*NAC)
+  end do
+end do
+T1SDM_loc(:) = Zero
+if (present(T1SDM) .or. CI_Verify('SIGMA')) then
+  call CI_Lib_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+  do q=1,NAC
+    do p=1,NAC
+      T1SDM_loc(p+(q-1)*NAC) = R1(L2O(q)+(L2O(p)-1)*NAC)
+    end do
+  end do
 end if
-
-If (DoFaro) Then
-   Call mma_allocate(T1SDM_loc,nT1DM,Label='T1SDM')
-
-   If (ras_active) Then
-     ! RAS: in the RAS string classes (faroald_ras)
-     Call mma_allocate(Bra_SD,max(1,n_ras),1,Label='Psi')
-     Call mma_allocate(Ket_SD,max(1,n_ras),1,Label='Psi')
-     call CITRANS_CSF2RAS(Bra_Vec,Bra_SD(:,1))
-     call CITRANS_CSF2RAS(Ket_Vec,Ket_SD(:,1))
-     Call RAS_Trans_One_PDM(Ket_SD(:,1),Bra_SD(:,1),T1DM,T1SDM_loc)
-   Else
-     Call mma_allocate(Bra_SD,nDetA,nDetB,Label='Psi')
-     Call mma_allocate(Ket_SD,nDetA,nDetB,Label='Psi')
-
-     ! (the CI vectors are in the configuration order of Faroald, citrans)
-     Bra_SD(:,:)=Zero
-     call CITRANS_CSF2SD(Bra_Vec,Bra_SD)
-     Ket_SD(:,:)=Zero
-     call CITRANS_CSF2SD(Ket_Vec,Ket_SD)
-
-!    Don't ask me why we need to do it the other way?
-!    Call Transition_One_PDM(Bra_SD,Ket_SD,T1DM,T1SDM_loc)
-     Call Transition_One_PDM(Ket_SD,Bra_SD,T1DM,T1SDM_loc)
-   End If
-
-   If (present(T1SDM)) T1SDM(1:nT1DM) = T1SDM_loc(1:nT1DM)
-   If (CI_Verify('SIGMA')) call Faroald_Check_T1DM()
-
-   Call mma_deallocate(Ket_SD)
-   Call mma_deallocate(Bra_SD)
-   Call mma_deallocate(T1SDM_loc)
-Else
-   Free_D =.False.
-   Free_DS=.False.
-   If (.Not.Allocated(DTMP)) Then
-      Free_D =.True.
-      Call mma_allocate(DTMP,nT1DM,Label='DTMP')
-   End If
-   If (.Not.Allocated(DSTMP)) Then
-      Free_DS=.True.
-      Call mma_allocate(DSTMP,nT1DM,Label='DSTMP')
-   End If
-
-   call Lucia_Util('Densi',CI_Vector=Ket_Vec(:),RVec=Bra_Vec(:))
-   T1DM(1:nT1DM)=DTMP(1:nT1DM)
-   If (present(T1SDM)) T1SDM(1:nT1DM) = DSTMP(1:nT1DM)
-
-   If (Free_D ) Call mma_deallocate(DTMP )
-   If (Free_DS) Call mma_deallocate(DSTMP)
-End If
-
+if (present(T1SDM)) T1SDM(1:nT1DM) = T1SDM_loc(1:nT1DM)
+if (CI_Verify('SIGMA')) call Check_T1DM()
+call mma_deallocate(T1SDM_loc)
+call mma_deallocate(R2)
+call mma_deallocate(R1)
+call mma_deallocate(L2O)
 call Tim_Off(Tim_T1DM,TimT)
+
 contains
 
-  ! FARO (CI development, SIGMA): the Faroald transition densities against
-  ! Lucia (no spin density for singlets) and SGUGA (sg_trans_pdm, whose
-  ! layout is the transpose).
-  subroutine Faroald_Check_T1DM()
+  ! CI development (SIGMA): against Lucia (no spin density for singlets)
+  ! and SGUGA (sg_trans_pdm, whose layout is the transpose), those not in
+  ! use
+  subroutine Check_T1DM()
+    integer(kind=iwp) :: p, q
     real(kind=wp), allocatable :: BL(:), KL(:), TS(:), TSS(:)
     real(kind=wp) :: Dev(2)
-    integer(kind=iwp) :: p, q
     logical(kind=iwp) :: Done
     real(kind=wp), parameter :: ThrD = 1.0e-10_wp
-
     call mma_allocate(BL,nVec,Label='BL')
     call mma_allocate(KL,nVec,Label='KL')
-    call CI_Basis_To_Lucia(iState,CI_St(iState)%STSym,nVec,Bra_Vec,BL)
-    call CI_Basis_To_Lucia(iState,CI_St(iState)%STSym,nVec,Ket_Vec,KL)
-    call mma_allocate(DTMP,max(nT1DM,NAC*NAC),Label='DTMP')
-    call mma_allocate(DSTMP,max(nT1DM,NAC*NAC),Label='DSTMP')
-    call Lucia_Util('Densi',CI_Vector=KL(:),RVec=BL(:))
-    Dev(1) = maxval(abs(DTMP(1:NAC*NAC)-T1DM(1:NAC*NAC)))
-    Dev(2) = Zero
-    if (CI_St(iState)%iSpin > 1) Dev(2) = maxval(abs(DSTMP(1:NAC*NAC)-T1SDM_loc(1:NAC*NAC)))
-    Done = T1DM_Faro_Verified
-    call Report_Dev('Mk_T1DM (FARO): Faroald T1DM, T1SDM vs Lucia',maxval(Dev),ThrD,Done)
-    call mma_deallocate(DSTMP)
-    call mma_deallocate(DTMP)
-    if (SG_Avail()) then
-      call CI_Basis_To_File(iState,CI_St(iState)%STSym,nVec,Bra_Vec,BL)
-      call CI_Basis_To_File(iState,CI_St(iState)%STSym,nVec,Ket_Vec,KL)
+    if (CI_Lib /= CI_Lib_Lucia) then
+      call CI_Basis_To_Lucia(iState,LSM,nVec,Bra_Vec,BL)
+      call CI_Basis_To_Lucia(iState,LSM,nVec,Ket_Vec,KL)
+      call mma_allocate(DTMP,max(nT1DM,NAC*NAC),Label='DTMP')
+      call mma_allocate(DSTMP,max(nT1DM,NAC*NAC),Label='DSTMP')
+      call Lucia_Util('Densi',CI_Vector=KL(:),RVec=BL(:))
+      Dev(1) = maxval(abs(DTMP(1:NAC*NAC)-T1DM(1:NAC*NAC)))
+      Dev(2) = Zero
+      if (CI_St(iState)%iSpin > 1) Dev(2) = maxval(abs(DSTMP(1:NAC*NAC)-T1SDM_loc(1:NAC*NAC)))
+      Done = T1DM_Faro_Verified
+      call Report_Dev('Mk_T1DM: T1DM, T1SDM vs Lucia',maxval(Dev),ThrD,Done)
+      call mma_deallocate(DSTMP)
+      call mma_deallocate(DTMP)
+    end if
+    if ((CI_Lib /= CI_Lib_SGUGA) .and. SG_Avail()) then
+      call CI_Basis_To_File(iState,LSM,nVec,Bra_Vec,BL)
+      call CI_Basis_To_File(iState,LSM,nVec,Ket_Vec,KL)
       call mma_allocate(TS,NAC*NAC,Label='TS')
       call mma_allocate(TSS,NAC*NAC,Label='TSS')
-      call SG_Trans_PDM_G(iState,BL,KL,nVec,CI_St(iState)%STSym,NAC,TS,TSS,.true.)
+      call SG_Trans_PDM_G(iState,BL,KL,nVec,LSM,NAC,TS,TSS,.true.)
       Dev(:) = Zero
       do q=1,NAC
         do p=1,NAC
           Dev(1) = max(Dev(1),abs(T1DM(p+(q-1)*NAC)-TS(q+(p-1)*NAC)))
-          Dev(2) = max(Dev(2),abs(T1SDM_loc(p+(q-1)*NAC)-TSS(q+(p-1)*NAC)))
+          if (CI_Lib /= CI_Lib_Lucia) Dev(2) = max(Dev(2),abs(T1SDM_loc(p+(q-1)*NAC)-TSS(q+(p-1)*NAC)))
         end do
       end do
-      Done = T1DM_Faro_Verified
-      call Report_Dev('Mk_T1DM (FARO): Faroald T1DM, T1SDM vs SGUGA',maxval(Dev),ThrD,Done)
+      Done = T1DM_SG_Verified
+      call Report_Dev('Mk_T1DM: T1DM, T1SDM vs SGUGA',maxval(Dev),ThrD,Done)
       call mma_deallocate(TSS)
       call mma_deallocate(TS)
     end if
     T1DM_Faro_Verified = .true.
+    T1DM_SG_Verified = .true.
     call mma_deallocate(KL)
     call mma_deallocate(BL)
-  end subroutine Faroald_Check_T1DM
-
-  subroutine SGCI_T1DM()
-    real(kind=wp), allocatable :: TS(:), TSS(:), BL(:), KL(:)
-    real(kind=wp) :: Dev(2)
-    integer(kind=iwp) :: p, q
-    logical(kind=iwp) :: Spin
-    real(kind=wp), parameter :: ThrD = 1.0e-10_wp
-
-    Spin = present(T1SDM)
-    call mma_allocate(TS,NAC*NAC,Label='TS')
-    call mma_allocate(TSS,NAC*NAC,Label='TSS')
-    call SG_Trans_PDM_G(iState,Bra_Vec,Ket_Vec,nVec,CI_St(iState)%STSym,NAC,TS,TSS,Spin)
-    ! layout of the CI interface (as Lucia): element p+(q-1)*NAC is
-    ! <Bra|E_qp|Ket>, the transpose of sg_trans_pdm
-    T1DM(:) = Zero
-    if (Spin) T1SDM(:) = Zero
-    do q=1,NAC
-      do p=1,NAC
-        T1DM(p+(q-1)*NAC) = TS(q+(p-1)*NAC)
-        if (Spin) T1SDM(p+(q-1)*NAC) = TSS(q+(p-1)*NAC)
-      end do
-    end do
-    if (CI_Verify('SIGMA')) then
-      call mma_allocate(BL,nVec,Label='BL')
-      call mma_allocate(KL,nVec,Label='KL')
-      call SG_Reord(iState,CI_St(iState)%STSym,1,nVec,Bra_Vec,BL)
-      call SG_Reord(iState,CI_St(iState)%STSym,1,nVec,Ket_Vec,KL)
-      call mma_allocate(DTMP,max(nT1DM,NAC*NAC),Label='DTMP')
-      call mma_allocate(DSTMP,max(nT1DM,NAC*NAC),Label='DSTMP')
-      call Lucia_Util('Densi',CI_Vector=KL(:),RVec=BL(:))
-      ! (Lucia computes no spin density for singlets)
-      Dev(1) = maxval(abs(DTMP(1:NAC*NAC)-T1DM(1:NAC*NAC)))
-      Dev(2) = Zero
-      if (Spin .and. (SGS(iState)%iSpin > 1)) Dev(2) = maxval(abs(DSTMP(1:NAC*NAC)-T1SDM(1:NAC*NAC)))
-      if (.not. T1DM_SG_Verified) then
-        write(u6,'(1X,A,2ES10.3)') 'Mk_T1DM (SGCI): SGUGA T1DM, T1SDM vs Lucia, max. abs. differences',Dev(1:2)
-        T1DM_SG_Verified = .true.
-      end if
-      if (any(Dev(1:2) > ThrD)) then
-        write(u6,'(1X,A,2ES10.3)') 'SGUGA error in the transition densities (SGCI), max. abs. differences',Dev(1:2)
-        call Abend()
-      end if
-      call mma_deallocate(DSTMP)
-      call mma_deallocate(DTMP)
-      call mma_deallocate(KL)
-      call mma_deallocate(BL)
-    end if
-    call mma_deallocate(TSS)
-    call mma_deallocate(TS)
-  end subroutine SGCI_T1DM
+  end subroutine Check_T1DM
 
 End Subroutine Mk_T1DM
 
@@ -1358,160 +1070,131 @@ call mma_deallocate(Sgm)
 end subroutine SG_Spin_Density_ASTA
 
 Subroutine Mk_pdms(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
+! The densities of the state CIVec (basis of the selected library) in the
+! layout of RASSCF: D, SD (triangular), P, PA (packed pairs), in level
+! order, from CI_Lib_Dens in its packed layout (any library). Under
+! MOLCAS_CI_VERIFY=SIGMA compared with Lucia and SGUGA (those not in use).
 use lucia_data, only: DStmp, Dtmp, PAtmp, PTmp
 use rasscf_global, only: NACPAR, NACPR2
+implicit none
+integer(kind=iwp), intent(in) :: nCIVEC
+real(kind=wp), intent(inout) :: CIVEC(nCIVEC)
+real(kind=wp), intent(out), optional :: D(:), SD(:), P(:), PA(:)
+integer(kind=iwp), intent(in) :: nD, nP
+integer(kind=iwp), parameter :: iState = 1
+integer(kind=iwp) :: I12, LSM
+real(kind=wp), allocatable :: D_loc(:), P_loc(:), PA_loc(:), R2(:), SD_loc(:)
+real(kind=wp) :: TimT(2)
 
- implicit none
- integer(kind=iwp), intent(in) :: nCIVEC
- real(kind=wp), intent(inout) :: CIVEC(nCIVEC)
- real(kind=wp), intent(out), optional :: D(:), SD(:), P(:), PA(:)
- integer(kind=iwp), intent(in) :: nD, nP
+call Tim_On(TimT)
+LSM = CI_St(iState)%STSym
+I12 = 1
+if (Present(P) .or. Present(PA)) I12 = 2
+call mma_allocate(D_loc,max(1,NACPAR),Label='D_loc')
+call mma_allocate(SD_loc,max(1,NACPAR),Label='SD_loc')
+call mma_allocate(P_loc,max(1,NACPR2),Label='P_loc')
+call mma_allocate(PA_loc,max(1,NACPR2),Label='PA_loc')
+call mma_allocate(R2,max(1,2*NACPR2),Label='R2')
+SD_loc(:) = Zero
+P_loc(:) = Zero
+PA_loc(:) = Zero
+! the packed layout of RASSCF (CI_Lib_Dens, Packed)
+call CI_Lib_Dens(iState,I12,0,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(D_loc),D_loc,size(R2),R2,Packed=.true.)
+if (I12 == 2) then
+  P_loc(1:NACPR2) = R2(1:NACPR2)
+  PA_loc(1:NACPR2) = R2(NACPR2+1:2*NACPR2)
+end if
+if (Present(SD)) call CI_Lib_Dens(iState,1,1,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(SD_loc),SD_loc,size(R2),R2,Packed=.true.)
+if (Present(D)) then
+  D(1:nD) = Zero
+  D(1:NACPAR) = D_loc(1:NACPAR)
+end if
+if (Present(SD)) then
+  SD(1:nD) = Zero
+  SD(1:NACPAR) = SD_loc(1:NACPAR)
+end if
+if (Present(P)) P(1:nP) = P_loc(1:nP)
+if (Present(PA)) PA(1:nP) = PA_loc(1:nP)
 
- real(kind=wp), allocatable :: D_loc(:), SD_loc(:), P_loc(:), PA_loc(:)
- real(kind=wp), allocatable :: D_FAROALD(:,:)
- real(kind=wp), allocatable :: SD_FAROALD(:,:)
- real(kind=wp), allocatable :: Faroald_Psi(:,:)
- real(kind=wp), allocatable :: P_Faroald(:,:,:,:)
- real(kind=wp), allocatable :: CIV(:)
- integer(kind=iwp), parameter :: iState=1
+! CI development (MOLCAS_CI_VERIFY=SIGMA): against the other libraries
+if (CI_Verify('SIGMA')) call Check_Densities()
 
-real(kind=wp) :: Check_D1, Check_P, Check_PA
-real(kind=wp), allocatable :: D_Sguga(:)
-real(kind=wp), allocatable :: P_Sguga(:), PA_sguga(:)
-
- ! SGCI: the densities from SGUGA in its basis (D, SD in the triangular
- ! packing of the levels, P and PA as sg_two_pdm); under SIGMA compared
- ! with those of Lucia for the vector reordered to the Lucia basis.
- real(kind=wp) :: TimT(2)
- call Tim_On(TimT)
- if (SG_CI()) then
-   call SGCI_Densities()
-   call Tim_Off(Tim_PDM,TimT)
-   return
- end if
-
- If (DoFaro) Then
-   call mma_allocate(D_loc,nD,Label='D_loc')
-   call mma_allocate(SD_loc,nD,Label='SD_loc')
-   call mma_allocate(P_loc,nP,Label='P_loc')
-   call mma_allocate(PA_loc,nP,Label='PA_loc')
-
-   Call mma_allocate(D_Faroald,NAC,NAC)
-   Call mma_allocate(SD_Faroald,NAC,NAC)
-   Call mma_allocate(P_Faroald,NAC,NAC,NAC,NAC)
-   If (ras_active) Then
-     ! RAS: in the RAS string classes (faroald_ras)
-     Call mma_allocate(Faroald_Psi,max(1,n_ras),1,Label='Psi')
-     call CITRANS_CSF2RAS(CIVEC,Faroald_Psi(:,1))
-     Call RAS_Trans_One_PDM(Faroald_Psi(:,1),Faroald_Psi(:,1),D_Faroald,SD_Faroald)
-     Call RAS_Trans_Two_PDM(Faroald_Psi(:,1),Faroald_Psi(:,1),P_Faroald)
-   Else
-     Call mma_allocate(Faroald_Psi,nDetA,nDetB,Label='Psi')
-
-     ! (the CI vector is in the configuration order of Faroald, citrans)
-     Faroald_Psi(:,:)=Zero
-     call CITRANS_CSF2SD(CIVEC,Faroald_PSI)
-
-     Call One_pdm(Faroald_Psi,D_Faroald,SD_Faroald)
-     Call two_pdm(Faroald_psi,P_Faroald)
-   End If
-   Call Fold2(1,[NAC],D_faroald,D_loc)
-   Call Fold2(1,[NAC],SD_faroald,SD_loc)
-   Call Fold_Two_pdm(P_Faroald,P_loc,PA_loc)
-
-   Call mma_deallocate(Faroald_Psi)
-   Call mma_deallocate(P_faroald)
-   Call mma_deallocate(D_faroald)
-   Call mma_deallocate(SD_faroald)
-
-   If (Present(D)) D(1:nD)=D_loc(1:nD)
-   If (Present(SD)) SD(1:nD)=SD_loc(1:nD)
-   If (Present(P)) P(1:nP)=P_loc(1:nP)
-   If (Present(PA)) PA(1:nP)=PA_loc(1:nP)
-
-   If (CI_Verify('SIGMA')) call Faroald_Check_Densities()
-
-   call mma_deallocate(D_loc)
-   call mma_deallocate(SD_loc)
-   call mma_deallocate(P_loc)
-   call mma_deallocate(PA_loc)
- Else
-   Call mma_allocate(DTMP,nD,Label='DTMP')
-   Call mma_allocate(DSTMP,nD,Label='DSTMP')
-   Call mma_allocate(PTMP,nP,Label='PTMP')
-   Call mma_allocate(PATMP,nP,Label='PATMP')
-   call Lucia_Util('Densi',CI_Vector=CIVEC)
-   If (Present(D)) D(1:nD)=DTMP(1:nD)
-   If (Present(SD)) SD(1:nD)=DSTMP(1:nD)
-   If (Present(P)) P(1:nP)=PTMP(1:nP)
-   If (Present(PA)) PA(1:nP)=PATMP(1:nP)
-   Call mma_deallocate(DTMP)
-   Call mma_deallocate(DSTMP)
-   Call mma_deallocate(PTMP)
-   Call mma_deallocate(PATMP)
- End If
-
-! CI development (MOLCAS_CI_VERIFY=SIGMA): verify the SGUGA density matrices
-! against the CI back end. D, P and PA are optional, so only those present
-! are compared.
-        If (CI_Verify('SIGMA') .and. (.NOT.iDoGAS) .and. (.NOT.DoFaro)) Then
-
-          Call mma_allocate(CIV,nCIVEC,Label='CIV')
-          call CI_Basis_To_File(iState,CI_St(iState)%STSym,nCIVEC,CIVEC,CIV)
-
-!         Test the one-particle density matrix
-          If (Present(D)) Then
-          Check_D1=CheckSum(D,NACPAR)
-          Call mma_allocate(D_sguga,NAC*(NAC+1)/2)
-
-          call sg_one_pdm(SGS(istate),CIS(istate),EXS(istate),CIV,SIZE(CIV),CI_St(iState)%STSym,D_sguga,Size(D_sguga))
-          If (ABS(CheckSum(D_sguga,NACPAR)-Check_D1)/SIZE(D_sguga)>1.0e-12_wp) Then
-             Check_D1=CheckSum(D_sguga,NACPAR)
-             Write (u6,*) 'SGUGA error in D1Mat'
-             Call Abend()
-          End If
-          Call mma_deallocate(D_sguga)
-          End If
-
-!         Test the one-particle spin-density matrix
-!         This option is not yet developed for the SGUGA code. To come...
-
-!         Test the symmetric two-particle density matrix.
-          If (Present(P) .and. Present(PA)) Then
-          Check_P=CheckSum(P,NACPR2)
-          Check_PA=CheckSum(PA,NACPR2)
-
-          Call mma_allocate(P_sguga,NACPR2,Label='P')
-          Call mma_allocate(PA_sguga,NACPR2,Label='PA')
-
-          call SG_Two_PDM_G(iState,CIV,SIZE(CIV),CI_St(iState)%STSym,P_sguga,PA_sguga,NACPAR*(NACPAR+1)/2)
-
-          If (ABS(CheckSum(P_sguga,NACPR2)-Check_P)/SIZE(p_sguga)>1.0e-12_wp) Then
-             Check_P=CheckSum(P_sguga,NACPR2)
-             Write (u6,*) 'SGUGA error in P'
-             Call Abend()
-          End If
-
-          If (ABS(CheckSum(PA_sguga,NACPR2)-Check_PA)/SIZE(p_sguga)>1.0e-12_wp) Then
-             Check_PA=CheckSum(PA_sguga,NACPR2)
-             Write (6,*) 'SGUGA error in PA'
-             Call Abend()
-          End If
-
-          Call mma_deallocate(PA_sguga)
-          Call mma_deallocate(P_sguga)
-          End If
-          Call mma_deallocate(CIV)
-
-        END IF
-
+call mma_deallocate(PA_loc)
+call mma_deallocate(P_loc)
+call mma_deallocate(SD_loc)
+call mma_deallocate(D_loc)
+call mma_deallocate(R2)
 call Tim_Off(Tim_PDM,TimT)
+
 contains
 
-  ! FARO (CI development, SIGMA): the Faroald densities D, SD, P, PA against
-  ! Lucia (vector in the Lucia basis; no spin density for singlets) and
-  ! SGUGA (vector in the split-graph order), element by element.
-  ! CI development (SIGMA): the spin density from the ASTA triplet operator
+  ! The densities of the libraries not in use: Lucia (vector in its basis;
+  ! its spin density only for S > 0) and SGUGA (split-graph order; not for
+  ! GAS with Lucia, as before), and the ASTA spin density for SGUGA and
+  ! Faroald.
+  subroutine Check_Densities()
+    real(kind=wp), allocatable :: CIL(:), DS(:), SDS(:), PS(:), PAS(:)
+    real(kind=wp) :: Dev(4)
+    logical(kind=iwp) :: Done
+    real(kind=wp), parameter :: ThrD = 1.0e-10_wp
+    call mma_allocate(CIL,nCIVEC,Label='CIL')
+    if (CI_Lib /= CI_Lib_Lucia) then
+      call CI_Basis_To_Lucia(iState,LSM,nCIVEC,CIVEC,CIL)
+      call mma_allocate(DTMP,nD,Label='DTMP')
+      call mma_allocate(DSTMP,nD,Label='DSTMP')
+      call mma_allocate(PTMP,nP,Label='PTMP')
+      call mma_allocate(PATMP,nP,Label='PATMP')
+      call Lucia_Util('Densi',CI_Vector=CIL)
+      ! (only the triangles are defined; no spin density for singlets)
+      Dev(1) = maxval(abs(DTMP(1:NACPAR)-D_loc(1:NACPAR)))
+      Dev(2) = Zero
+      if (Present(SD) .and. (CI_St(iState)%iSpin > 1)) Dev(2) = maxval(abs(DSTMP(1:NACPAR)-SD_loc(1:NACPAR)))
+      Dev(3) = Zero
+      Dev(4) = Zero
+      if (I12 == 2) then
+        Dev(3) = maxval(abs(PTMP(1:nP)-P_loc(1:nP)))
+        Dev(4) = maxval(abs(PATMP(1:nP)-PA_loc(1:nP)))
+      end if
+      Done = PDM_SG_Verified
+      call Report_Dev('Mk_pdms: D, SD, P, PA vs Lucia',maxval(Dev),ThrD,Done)
+      call mma_deallocate(PATMP)
+      call mma_deallocate(PTMP)
+      call mma_deallocate(DSTMP)
+      call mma_deallocate(DTMP)
+    end if
+    if ((CI_Lib /= CI_Lib_SGUGA) .and. SG_Avail() .and. ((CI_Lib /= CI_Lib_Lucia) .or. (.not. iDoGAS))) then
+      call CI_Basis_To_File(iState,LSM,nCIVEC,CIVEC,CIL)
+      call mma_allocate(DS,NACPAR,Label='DS')
+      call mma_allocate(SDS,NACPAR,Label='SDS')
+      call mma_allocate(PS,NACPR2,Label='PS')
+      call mma_allocate(PAS,NACPR2,Label='PAS')
+      call sg_one_pdm(SGS(iState),CIS(iState),EXS(iState),CIL,nCIVEC,LSM,DS,NACPAR)
+      Dev(:) = Zero
+      Dev(1) = maxval(abs(DS(:)-D_loc(1:NACPAR)))
+      if (Present(SD) .and. (CI_Lib /= CI_Lib_Lucia)) then
+        call SG_Spin_PDM_G(iState,CIL,nCIVEC,LSM,DS,SDS,NACPAR)
+        Dev(2) = maxval(abs(SDS(:)-SD_loc(1:NACPAR)))
+      end if
+      if (I12 == 2) then
+        call SG_Two_PDM_G(iState,CIL,nCIVEC,LSM,PS,PAS,NACPR2)
+        Dev(3) = maxval(abs(PS(1:nP)-P_loc(1:nP)))
+        Dev(4) = maxval(abs(PAS(1:nP)-PA_loc(1:nP)))
+      end if
+      Done = PDM_Faro_Verified
+      call Report_Dev('Mk_pdms: D, SD, P, PA vs SGUGA',maxval(Dev),ThrD,Done)
+      call mma_deallocate(PAS)
+      call mma_deallocate(PS)
+      call mma_deallocate(SDS)
+      call mma_deallocate(DS)
+    end if
+    if (Present(SD) .and. (CI_Lib /= CI_Lib_Lucia) .and. SG_Avail()) then
+      call CI_Basis_To_File(iState,LSM,nCIVEC,CIVEC,CIL)
+      call Check_SD_ASTA(CIL,SD_loc(1:NACPAR),'Mk_pdms: spin density, ASTA T_pq vs the CI library')
+    end if
+    call mma_deallocate(CIL)
+  end subroutine Check_Densities
+
+  ! CI development: the ASTA spin density of the state
   ! (SG_Spin_Density_ASTA, vector CIS in the split-graph order) against SDRef.
   subroutine Check_SD_ASTA(CIS_,SDRef,Text)
     real(kind=wp), intent(in) :: CIS_(:), SDRef(:)
@@ -1519,131 +1202,15 @@ contains
     real(kind=wp), allocatable :: SDA(:)
     logical(kind=iwp) :: Done
     call mma_allocate(SDA,NACPAR,Label='SDA')
-    call SG_Spin_Density_ASTA(iState,CI_St(iState)%STSym,nCIVEC,CIS_,NACPAR,SDA)
+    call SG_Spin_Density_ASTA(iState,LSM,nCIVEC,CIS_,NACPAR,SDA)
     Done = SD_ASTA_Verified
     call Report_Dev(Text,maxval(abs(SDA(:)-SDRef(1:NACPAR))),1.0e-10_wp,Done)
     SD_ASTA_Verified = .true.
     call mma_deallocate(SDA)
   end subroutine Check_SD_ASTA
 
-  subroutine Faroald_Check_Densities()
-    real(kind=wp), allocatable :: CIL(:), DS(:), SDS(:), PS(:), PAS(:)
-    real(kind=wp) :: Dev(4)
-    logical(kind=iwp) :: Done
-    real(kind=wp), parameter :: ThrD = 1.0e-10_wp
+End Subroutine Mk_pdms
 
-    call mma_allocate(CIL,nCIVEC,Label='CIL')
-    call CI_Basis_To_Lucia(iState,CI_St(iState)%STSym,nCIVEC,CIVEC,CIL)
-    call mma_allocate(DTMP,nD,Label='DTMP')
-    call mma_allocate(DSTMP,nD,Label='DSTMP')
-    call mma_allocate(PTMP,nP,Label='PTMP')
-    call mma_allocate(PATMP,nP,Label='PATMP')
-    call Lucia_Util('Densi',CI_Vector=CIL)
-    Dev(1) = maxval(abs(DTMP(1:NACPAR)-D_loc(1:NACPAR)))
-    Dev(2) = Zero
-    if (CI_St(iState)%iSpin > 1) Dev(2) = maxval(abs(DSTMP(1:NACPAR)-SD_loc(1:NACPAR)))
-    Dev(3) = maxval(abs(PTMP(1:nP)-P_loc(1:nP)))
-    Dev(4) = maxval(abs(PATMP(1:nP)-PA_loc(1:nP)))
-    Done = PDM_Faro_Verified
-    call Report_Dev('Mk_pdms (FARO): Faroald D, SD, P, PA vs Lucia',maxval(Dev),ThrD,Done)
-    call mma_deallocate(PATMP)
-    call mma_deallocate(PTMP)
-    call mma_deallocate(DSTMP)
-    call mma_deallocate(DTMP)
-    if (SG_Avail()) then
-      call CI_Basis_To_File(iState,CI_St(iState)%STSym,nCIVEC,CIVEC,CIL)
-      call mma_allocate(DS,NACPAR,Label='DS')
-      call mma_allocate(SDS,NACPAR,Label='SDS')
-      call mma_allocate(PS,NACPR2,Label='PS')
-      call mma_allocate(PAS,NACPR2,Label='PAS')
-      call sg_one_pdm(SGS(iState),CIS(iState),EXS(iState),CIL,nCIVEC,CI_St(iState)%STSym,DS,NACPAR)
-      call SG_Spin_PDM_G(iState,CIL,nCIVEC,CI_St(iState)%STSym,DS,SDS,NACPAR)
-      call SG_Two_PDM_G(iState,CIL,nCIVEC,CI_St(iState)%STSym,PS,PAS,NACPR2)
-      Dev(1) = maxval(abs(DS(:)-D_loc(1:NACPAR)))
-      Dev(2) = maxval(abs(SDS(:)-SD_loc(1:NACPAR)))
-      call Check_SD_ASTA(CIL,SD_loc(1:NACPAR),'Mk_pdms (FARO): spin density, ASTA T_pq vs Faroald')
-      Dev(3) = maxval(abs(PS(1:nP)-P_loc(1:nP)))
-      Dev(4) = maxval(abs(PAS(1:nP)-PA_loc(1:nP)))
-      Done = PDM_Faro_Verified
-      call Report_Dev('Mk_pdms (FARO): Faroald D, SD, P, PA vs SGUGA',maxval(Dev),ThrD,Done)
-      call mma_deallocate(PAS)
-      call mma_deallocate(PS)
-      call mma_deallocate(SDS)
-      call mma_deallocate(DS)
-    end if
-    PDM_Faro_Verified = .true.
-    call mma_deallocate(CIL)
-  end subroutine Faroald_Check_Densities
-
-  subroutine SGCI_Densities()
-    real(kind=wp), allocatable :: DS(:), SDS(:), PS(:), PAS(:), CIL(:)
-    real(kind=wp) :: Dev(4)
-    real(kind=wp), parameter :: ThrD = 1.0e-10_wp
-
-    call mma_allocate(DS,NACPAR,Label='DS')
-    call mma_allocate(SDS,NACPAR,Label='SDS')
-    call mma_allocate(PS,NACPR2,Label='PS')
-    call mma_allocate(PAS,NACPR2,Label='PAS')
-    call sg_one_pdm(SGS(iState),CIS(iState),EXS(iState),CIVEC,nCIVEC,CI_St(iState)%STSym,DS,NACPAR)
-    SDS(:) = Zero
-    if (Present(SD)) call SG_Spin_PDM_G(iState,CIVEC,nCIVEC,CI_St(iState)%STSym,DS,SDS,NACPAR)
-    PS(:) = Zero
-    PAS(:) = Zero
-    if (Present(P) .or. Present(PA)) call SG_Two_PDM_G(iState,CIVEC,nCIVEC,CI_St(iState)%STSym,PS,PAS,NACPR2)
-    if (Present(D)) then
-      D(1:nD) = Zero
-      D(1:NACPAR) = DS(:)
-    end if
-    if (Present(SD)) then
-      SD(1:nD) = Zero
-      SD(1:NACPAR) = SDS(:)
-    end if
-    if (Present(P)) P(1:nP) = PS(1:nP)
-    if (Present(PA)) PA(1:nP) = PAS(1:nP)
-
-    if (CI_Verify('SIGMA')) then
-      ! Lucia densities of the vector in the Lucia basis
-      call mma_allocate(CIL,nCIVEC,Label='CIL')
-      call SG_Reord(iState,CI_St(iState)%STSym,1,nCIVEC,CIVEC,CIL)
-      call mma_allocate(DTMP,nD,Label='DTMP')
-      call mma_allocate(DSTMP,nD,Label='DSTMP')
-      call mma_allocate(PTMP,nP,Label='PTMP')
-      call mma_allocate(PATMP,nP,Label='PATMP')
-      call Lucia_Util('Densi',CI_Vector=CIL)
-      ! Only the triangles are defined (DTMP and DSTMP are not initialized
-      ! behind them), and Lucia computes no spin density for singlets.
-      Dev(1) = maxval(abs(DTMP(1:NACPAR)-DS(:)))
-      Dev(2) = Zero
-      if (Present(SD) .and. (SGS(iState)%iSpin > 1)) Dev(2) = maxval(abs(DSTMP(1:NACPAR)-SDS(:)))
-      if (Present(SD)) call Check_SD_ASTA(CIVEC,SDS,'Mk_pdms (SGCI): spin density, ASTA T_pq vs sg_spin_pdm')
-      Dev(3) = Zero
-      Dev(4) = Zero
-      if (Present(P) .or. Present(PA)) then
-        Dev(3) = maxval(abs(PTMP(1:nP)-PS(1:nP)))
-        Dev(4) = maxval(abs(PATMP(1:nP)-PAS(1:nP)))
-      end if
-      if (.not. PDM_SG_Verified) then
-        write(u6,'(1X,A,4ES10.3)') 'Mk_pdms (SGCI): SGUGA D, SD, P, PA vs Lucia, max. abs. differences',Dev(:)
-        PDM_SG_Verified = .true.
-      end if
-      if (any(Dev(:) > ThrD)) then
-        write(u6,'(1X,A,4ES10.3)') 'SGUGA error in the density matrices (SGCI), max. abs. differences',Dev(:)
-        call Abend()
-      end if
-      call mma_deallocate(PATMP)
-      call mma_deallocate(PTMP)
-      call mma_deallocate(DSTMP)
-      call mma_deallocate(DTMP)
-      call mma_deallocate(CIL)
-    end if
-
-    call mma_deallocate(PAS)
-    call mma_deallocate(PS)
-    call mma_deallocate(SDS)
-    call mma_deallocate(DS)
-  end subroutine SGCI_Densities
-
- End Subroutine Mk_pdms
 
 !***********************************************************************************************************************************
 !***********************************************************************************************************************************
@@ -1694,8 +1261,8 @@ Case ('Ini')
    Tim_Calls(:) = 0
 Case ('Pri')
   call Tim_Print()
-  If (DoFaro) Then
-  Else If (Lucia_Active) Then
+  If (Faro_CI()) Then
+  Else If (CI_Lucia_Active()) Then
     call PrtTim()
   End If
 Case Default
@@ -1711,7 +1278,7 @@ integer(kind=iwp) :: k
 character(len=8) :: BackEnd
 if (SG_CI()) then
   BackEnd = 'SGUGA'
-else if (DoFaro) then
+else if (Faro_CI()) then
   BackEnd = 'Faroald'
 else
   BackEnd = 'Lucia'
@@ -1728,268 +1295,7 @@ end subroutine Tim_Print
 !***********************************************************************************************************************************
 !***********************************************************************************************************************************
 
-!> The CI space of RASSCF (Space_CI) from the GAS description of the input
-!> (NGAS, NGSSH, IGSOCCX; CAS and RAS are converted to it by proc_inp) and
-!> the HEXS/DEXS lists. With MOLCAS_CI_VERIFY (any level) printed and
-!> checked against the RAS description (nRsPrt, nRas, nRasEl, NSM) and the
-!> HEXS/DEXS thresholds used by the CI interface.
-subroutine CI_Space_Setup()
-use Orbital_Spaces, only: nSym
-use CI_Input, only: IGSOCCX, ISPIN, NACTEL, NGAS, NGSSH, nElec3, nHole1, nRs1, nRs2, nRs3
-use CI_Info, only: Space_Inp
-use CI_States, only: RAS_Partitions
-use Molcas, only: MxSym
-integer(kind=iwp) :: g, k, i, iLev, iSym, iPart(MxGAS), nBelow, nAbove, MinR, MaxR, MinEO(MxGAS), nRsPrt, nRas(MxSym,3), &
-                     nRasEl(3)
-integer(kind=iwp), allocatable :: NMx(:)
-logical(kind=iwp) :: OK
 
-call Space_From_GAS(Space_CI,nSym,NACTEL,ISPIN,NGAS,NGSSH(1:NGAS,1:nSym),IGSOCCX(1:NGAS,1:2))
-! partition of each input space (0: no orbitals, dropped)
-k = 0
-do g=1,NGAS
-  iPart(g) = 0
-  if (sum(NGSSH(g,1:nSym)) == 0) cycle
-  k = k+1
-  iPart(g) = k
-end do
-! HEXS (maximum occupation) and DEXS (maximum - 1) removals
-if (Space_Removals(Space_Inp)) then
-  call mma_allocate(NMx,max(1,Space_CI%nPart),Label='NMx')
-  call Space_Max_Occ(Space_CI,NMx)
-  do i=1,Space_Inp%nHEXS
-    g = Space_Inp%iHEXS(i)
-    if (iPart(g) > 0) call Space_Remove(Space_CI,iPart(g),NMx(iPart(g)))
-  end do
-  do i=1,Space_Inp%nDEXS
-    g = Space_Inp%iDEXS(i)
-    if (iPart(g) > 0) call Space_Remove(Space_CI,iPart(g),NMx(iPart(g))-1)
-  end do
-  call mma_deallocate(NMx)
-end if
-if (.not. CI_Verify('ANY')) return
-
-call Space_Print(Space_CI)
-! GAS: no RAS description to compare with
-if (iDoGAS) return
-! the RAS description (as CI_Setup_RAS builds it), with its empty
-! partitions dropped (their lower
-! bound merged into the previous one): the same partitions, the same lower
-! bounds (after tightening to the physical ones), no upper bounds, the same
-! levels
-call RAS_Partitions(nSym,NACTEL,nRs1(1:nSym),nRs2(1:nSym),nRs3(1:nSym),nHole1,nElec3,.false.,nRsPrt,nRas,nRasEl)
-OK = (Space_CI%nLev == NAC)
-k = 0
-nBelow = 0
-do i=1,nRsPrt
-  if (sum(nRas(1:nSym,i)) == 0) then
-    if (k > 0) MinEO(k) = max(MinEO(k),nRasEl(i))
-    cycle
-  end if
-  k = k+1
-  if (k > Space_CI%nPart) then
-    OK = .false.
-    exit
-  end if
-  OK = OK .and. all(Space_CI%nOrb(1:nSym,k) == nRas(1:nSym,i))
-  MinEO(k) = nRasEl(i)
-end do
-OK = OK .and. (k == Space_CI%nPart)
-if (OK) then
-  do k=1,Space_CI%nPart
-    nBelow = nBelow+sum(Space_CI%nOrb(1:nSym,k))
-    nAbove = sum(Space_CI%nOrb(1:nSym,k+1:Space_CI%nPart))
-    MinR = max(MinEO(k),0,NACTEL-2*nAbove)
-    MaxR = min(NACTEL,2*nBelow)
-    if (k == Space_CI%nPart) then
-      MinR = NACTEL
-      MaxR = NACTEL
-    end if
-    OK = OK .and. (Space_CI%MinEl(k) == MinR) .and. (Space_CI%MaxEl(k) == MaxR)
-  end do
-  ! the levels: partition by partition, within each by symmetry
-  iLev = 0
-  do i=1,nRsPrt
-    do iSym=1,nSym
-      OK = OK .and. all(Space_CI%LevSym(iLev+1:iLev+nRas(iSym,i)) == iSym)
-      iLev = iLev+nRas(iSym,i)
-    end do
-  end do
-end if
-if (.not. OK) then
-  write(u6,'(1X,A)') 'CI_Space_Setup: the CI space differs from the RAS description (nRsPrt, nRas, nRasEl)'
-  call Abend()
-end if
-write(u6,'(1X,A)') 'CI_Space_Setup: CI space verified against the RAS description'
-end subroutine CI_Space_Setup
-
-subroutine CI_Initialize(DO_SGUGA,DO_FAROALD)
-! (the input values: the CI state is set up here)
-use CI_Input, only: ISPIN, NACTEL, STSYM
-use sguga, only: SG_Test_EpqErs_Ref
-use faroald, only: nela, nelb
-use second_quantization, only: binom_coef
-use Orbital_Spaces, only: nSym
-use CI_Input, only: STSym
-use Molcas, only: MxSym
-
-implicit none
-logical(kind=iwp), intent(in) :: DO_SGUGA,DO_FAROALD
-integer(kind=iwp), parameter :: iState=1
-integer(kind=iwp) :: nAct, k, iSym, iLev, nPrt, nCSF_Lucia, nFail_TT
-integer(kind=iwp), allocatable :: nOrbP(:)
-logical(kind=iwp) :: Full
-integer(kind=iwp), allocatable :: OrbSym(:), OrbRas(:), nOff(:)
-
-nCSF_Lucia = 0
-! SGCI does not need Lucia; it is set up only as the reference of
-! MOLCAS_CI_VERIFY=SIGMA.
-Lucia_Active = .not. (((Do_SGUGA .and. SG_CI()) .or. Do_Faroald) .and. (.not. CI_Verify('SIGMA')))
-
-! the CI space in the common description of the back ends
-call CI_Space_Setup()
-
-if (Lucia_Active) then
-  ! Construct the determinant tables
-  ! Initialize LUCIA and determinant control
-  call Lucia_Util('Ini')
-
-  ! to get number of CSFs for GAS
-  ! and number of determinants to store (Lucia's dimensions, CI_St set by
-  ! lucia2molcas; Lucia's CSF count of the CI symmetry kept for the check
-  ! against the split graph, which redefines CI_St%nCSF below)
-  nconf = MaxVal(CI_St(iState)%nCSF(1:mxsym))
-  nDet = MaxVal(CI_St(iState)%nDet(1:mxsym))
-  nCSF_Lucia = CI_St(iState)%nCSF(STSym)
-end if
-
-! Initiate the SGUGA environment conditional to all flags
-If (Do_SGUGA) Then
-   if (CI_Verify('SIGMA')) then
-      write(u6,'(1X,A)') '**EXPERIMENTAL**'
-      write(u6,'(1X,A)') 'CI back end cross-checked against SGUGA (MOLCAS_CI_VERIFY=SIGMA).'
-      write(u6,'(1X,A)') '**EXPERIMENTAL**'
-   end if
-   call SG_Setup_RASSCF()
-   ! GAS: the split graph against Lucia's CSF count of the CI symmetry (the
-   ! CI is Lucia's; with GAS Lucia counts the CI symmetry only)
-   if (iDoGAS .and. Lucia_Active) then
-     if (CIS(iState)%nCSF(STSym) /= nCSF_Lucia) then
-       write(u6,'(1X,A,2I10)') 'CI_Initialize: GAS split graph and Lucia, CSFs of the CI symmetry',CIS(iState)%nCSF(STSym), &
-                               nCSF_Lucia
-       call Abend()
-     end if
-     if (CI_Verify('ANY')) write(u6,'(1X,A,I0,A)') 'CI_Initialize: GAS split graph verified against Lucia, ', &
-                                                   CIS(iState)%nCSF(STSym),' CSFs of the CI symmetry'
-   end if
-   if (.not. Lucia_Active) then
-     ! the CSF counts from SGUGA; no determinants (the Davidson scratch for
-     ! the determinant expansion of the other back ends is not needed)
-     ! (CI_St%nCSF from the split graph, CI_Setup_SG)
-     CI_St(iState)%nCSF(:) = 0
-     CI_St(iState)%nCSF(1:nSym) = CIS(iState)%nCSF(1:nSym)
-     CI_St(iState)%nDet(:) = CI_St(iState)%nCSF(:)
-     nDet = nConf
-     write(u6,'(1X,A)') 'SGCI/FARO: Lucia is not initialized.'
-   end if
-   ! Exhaustive verification of the SGUGA coupling-coefficient codes,
-   ! only on request (used by the test/csf_sd groups), see CI_Verify. With
-   ! GAS only the single operators (E_pq, T_pq), which are exact in any
-   ! restricted graph: the products of the self-test sum over the
-   ! intermediate CSFs of the graph itself, which is exact for CAS/RAS only
-   ! (the CI interface evaluates them for GAS in the relaxed space, checked
-   ! under SIGMA against Lucia and Faroald).
-   if (CI_Verify('YES') .and. (.not. iDoGAS)) then
-      call SG_Test_EpqErs_Ref(iState,STSym,sg_h_psi,sg_h_psi_ras)
-      ! the 2-body transition densities (bra /= ket, any symmetries)
-      call SG_Check_Trans_Two_PDM(SGS(iState),CIS(iState),EXS(iState),nFail_TT)
-      if (nFail_TT > 0) then
-        write(u6,'(1X,A,I0)') 'CI_Initialize: sg_trans_two_pdm check failed: ',nFail_TT
-        call Abend()
-      end if
-      ! sigma for operators of any symmetry
-      call SG_Check_HPsi_Op(SGS(iState),CIS(iState),EXS(iState),nFail_TT)
-      if (nFail_TT > 0) then
-        write(u6,'(1X,A,I0)') 'CI_Initialize: sg_h_psi_op check failed: ',nFail_TT
-        call Abend()
-      end if
-   else if (CI_Verify('YES') .or. CI_Verify('EPQ')) then
-      call SG_Test_EpqErs_Ref(iState,STSym,sg_h_psi,sg_h_psi_ras,Epq_Only=.true.)
-   end if
-End If
-
-! faroald initializations
-if (DO_FAROALD) then
-  write(u6,'(1X,A)') '**EXPERIMENTAL**'
-  write(u6,'(1X,A)') 'CI backend is FAROALD instead of LUCIA.'
-  write(u6,'(1X,A)') '**EXPERIMENTAL**'
-  ! the orbitals of Faroald = the levels of the split graph: by partition
-  ! (RAS/GAS), within each by symmetry (Space_CI%LevSym);
-  ! Faro_L2O maps them to the symmetry-blocked order of RASSCF (within one
-  ! symmetry the orbitals keep the order of their levels)
-  nAct = sum(NASH(1:nSym))
-  call mma_allocate(OrbSym,max(1,nAct),Label='OrbSym')
-  call mma_allocate(OrbRas,max(1,nAct),Label='OrbRas')
-  call mma_deallocate(Faro_L2O,safe='*')
-  call mma_allocate(Faro_L2O,max(1,nAct),Label='Faro_L2O')
-  iLev = Space_CI%nLev
-  if (iLev == nAct) then
-    OrbSym(1:nAct) = Space_CI%LevSym(1:nAct)
-    OrbRas(1:nAct) = Space_CI%LevPart(1:nAct)
-  end if
-  nPrt = Space_CI%nPart
-  if ((iLev /= nAct) .or. (NAC /= nAct)) then
-    write(u6,*) 'CI_Initialize: inconsistent active levels for Faroald',iLev,nAct,NAC
-    call Abend()
-  end if
-  call mma_allocate(nOff,nSym,Label='nOff')
-  nOff(1) = 0
-  do iSym=2,nSym
-    nOff(iSym) = nOff(iSym-1)+NASH(iSym-1)
-  end do
-  do iLev=1,nAct
-    nOff(OrbSym(iLev)) = nOff(OrbSym(iLev))+1
-    Faro_L2O(iLev) = nOff(OrbSym(iLev))
-  end do
-  call mma_deallocate(nOff)
-  ! the tables of the full (C1) determinant space: only as the reference of
-  ! MOLCAS_CI_VERIFY=SIGMA (Faroald_Sigma compares the string-driven sigma
-  ! with it), for CAS always, for RAS/GAS for small CAS spaces
-  Full = .false.
-  if (CI_Verify('SIGMA')) then
-    Full = (nPrt == 1)
-    if (.not. Full) &
-      Full = real(binom_coef((NACTEL+ISPIN-1)/2,nAct),kind=wp)*real(binom_coef((NACTEL-ISPIN+1)/2,nAct),kind=wp) <= 1.0e6_wp
-  end if
-  call FAROALD_INIT(NACTEL,nAct,ISPIN,Full)
-  call CITRANS_INIT(NACTEL,nAct,ISPIN,nSym,OrbSym,STSym,nPrt,OrbRas,Space_CI%MinEl(1:nPrt),Space_CI%MaxEl(1:nPrt))
-  ! CAS, RAS and GAS: the string-driven CI (faroald_ras): only the
-  ! determinant blocks of the CI symmetry, and for singlets the spin-flip
-  ! symmetry C(Ib,Ia) = C(Ia,Ib) (CAS is one partition)
-  if ((nPrt >= 1) .and. (nAct > 0)) then
-    call mma_allocate(nOrbP,nPrt,Label='nOrbP')
-    do k=1,nPrt
-      nOrbP(k) = count(OrbRas(1:nAct) == k)
-    end do
-    call faroald_ras_init(nela,nelb,nAct,nPrt,nOrbP,Space_CI%MinEl(1:nPrt),Space_CI%MaxEl(1:nPrt),nSym,OrbSym(1:nAct),STSym, &
-                          ISPIN == 1)
-    call mma_deallocate(nOrbP)
-    write(u6,'(1X,A,I0,A,I0,A)') 'Faroald: string-driven CI, ',nPrt,' partition(s), ',n_ras, &
-                                 ' determinants of the CI symmetry'
-    if (ISPIN == 1) write(u6,'(1X,A)') 'Faroald: singlet, spin-flip symmetry C(Ib,Ia) = C(Ia,Ib) used'
-  end if
-  call mma_deallocate(OrbSym)
-  call mma_deallocate(OrbRas)
-  if ((citrans_ncsf() /= nConf) .and. (nActEl > 0)) then
-    write(u6,*) 'CI_Initialize: number of CSFs, Faroald and RASSCF:',citrans_ncsf(),nConf
-    call Abend()
-  end if
-end if
-
-! HEXS/DEXS: the kept CSFs
-call HEXS_Setup(iState,Do_SGUGA)
-
-End subroutine CI_Initialize
 
 !***********************************************************************************************************************************
 !***********************************************************************************************************************************
@@ -1999,12 +1305,10 @@ integer(kind=iwp), Intent(in):: iState
 
 ! All of these are safe to call even of their corresponding environment have not been activated.
 
-if (Lucia_Active) Call Lucia_Util('Close')
+if (CI_Lucia_Active()) Call Lucia_Util('Close')
 
-call faroald_free()
-call faroald_ras_free()
-call citrans_free()
-call mma_deallocate(Faro_L2O,safe='*')
+! (the selected library frees its data in CI_Operations; the selection is kept)
+call CI_Lib_Close(iState)
 
 if (CI_St(iState)%iRel > 0) then
   call SG_Free(CI_St(iState)%iRel)
@@ -2012,6 +1316,7 @@ if (CI_St(iState)%iRel > 0) then
 end if
 call SG_Rel_Free()
 Call SG_free(iState)
+CI_St(iState)%Active = .false.
 call SG_Sigma_Free()
 call SG_Densities_Free()
 call SG_Free_Cnf_List(Cnf_SG)
@@ -2027,7 +1332,7 @@ end subroutine CI_Close
 !> Diagonal of the CI Hamiltonian in the CSF basis as used by the CI solver
 !> (preconditioner, selection of the explicit subspace in PHPCSF): for each
 !> configuration the average of its determinant diagonals, assigned to all
-!> of its CSFs (Lucia, CSDIAG). With DoFaro the same average from Faroald
+!> of its CSFs (Lucia, CSDIAG). With FARO the same average from Faroald
 !> (hdiag), compared with Lucia and then used.
 !>
 !> With MOLCAS_CI_VERIFY=SIGMA (single RAS partition, no GAS) the exact
@@ -2047,7 +1352,6 @@ integer(kind=iwp), intent(in) :: nConf, nTU, nTUVX
 real(kind=wp), intent(out):: CSFDIA(nConf)
 real(kind=wp), intent(in):: TU(nTU), TUVX(nTUVX)
 
-real(kind=wp), allocatable :: DDIA(:)
 integer(kind=iwp):: IPRINT=0
 
 real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
@@ -2063,7 +1367,7 @@ if (SG_CI()) then
   return
 end if
 ! Faroald (FARO): the configuration average in its own basis
-if (DoFaro) then
+if (Faro_CI()) then
   call Faroald_Diag()
   call Tim_Off(Tim_IHI,TimT)
   return
@@ -2071,18 +1375,8 @@ end if
 
 ! COMPUTE CI DIAGONAL IN DETERMINANT BASIS
 
-call Lucia_Util('Diag',nTU=nTU,TU=TU,nTUVX=nTUVX,TUVX=TUVX)
-
-call mma_allocate(DDIA,NDET,label='DETDIA')
-
-call get_diag(DDIA,ndet)
-
-! Todo: ndet comes from general_data!! Check this!
-! TRANSFORM CI DIAGONAL FROM DET TO CSF BASIS
-call CSDIAG(NCONF,ndet,CSFDIA,DDIA,NCNFTP(1,CI_St(iState)%STSym),NTYP,SDREO,NDTFTP,NCSFTP,IPRINT)
-
-! DEALLOCATE LOCAL MEMORY
-call mma_deallocate(DDIA)
+! RASSCF's Lucia: the configuration average (CI_Lib_Diag)
+call CI_Lib_Diag(iState,CI_Diag_Cnf_Avg,CI_St(iState)%STSym,nTU,TU,nTUVX,TUVX,Zero,nConf,CSFDIA)
 
 ! CI development (MOLCAS_CI_VERIFY=SIGMA): compare with the exact diagonal.
 if (CI_Verify('SIGMA') .and. SG_Avail()) call Verify_IHI()
@@ -2109,54 +1403,15 @@ contains
     ! for two singly occupied ones, na/nb the alpha/beta open-shell
     ! electrons of no). Under SIGMA checked once against the average of
     ! Faroald_HDet over the determinants of each configuration.
-    use citrans, only: citrans_conf_dets, citrans_conf_occ
-    use faroald, only: nela, nelb
-    use Constants, only: Two
-    integer(kind=iwp) :: k, k1, nc, nd, i, j, ic, ncf, nd2, no, na, nb
-    integer(kind=iwp), allocatable :: da(:), db(:), kf(:), ncs(:), dco(:), sco(:)
-    real(kind=wp) :: E, MaxDev, P, ni, nj
+    use citrans, only: citrans_conf_dets
+    integer(kind=iwp) :: k, k1, nc, nd, i
+    integer(kind=iwp), allocatable :: da(:), db(:)
+    real(kind=wp) :: E, MaxDev
     real(kind=wp), allocatable :: cf(:,:), DD(:), DL(:), Idx(:), Map(:)
 
+    ! the configuration average from the occupations (CI_Lib_Diag)
+    call CI_Lib_Diag(iState,CI_Diag_Cnf_Avg,CI_St(iState)%STSym,nTU,TU,nTUVX,TUVX,Zero,nConf,CSFDIA)
     call Faroald_Ints(TU,TUVX)
-    call citrans_conf_occ(ncf,kf,ncs,dco,sco)
-    do ic=1,ncf
-      nd2 = popcnt(dco(ic))
-      no = popcnt(sco(ic))
-      na = nela-nd2
-      nb = nelb-nd2
-      P = Zero
-      if (no > 1) P = real(na*(na-1)+nb*(nb-1),kind=wp)/real(no*(no-1),kind=wp)
-      E = Zero
-      do i=1,my_norb
-        ni = Zero
-        if (btest(dco(ic),i-1)) then
-          ni = Two
-          E = E+gtuvx(i,i,i,i)
-        else if (btest(sco(ic),i-1)) then
-          ni = One
-        end if
-        if (ni == Zero) cycle
-        E = E+ni*htu(i,i)
-        do j=i+1,my_norb
-          nj = Zero
-          if (btest(dco(ic),j-1)) then
-            nj = Two
-          else if (btest(sco(ic),j-1)) then
-            nj = One
-          end if
-          if (nj == Zero) cycle
-          E = E+ni*nj*gtuvx(i,i,j,j)
-          if ((ni == Two) .and. (nj == Two)) then
-            E = E-Two*gtuvx(i,j,j,i)
-          else if ((ni == Two) .or. (nj == Two)) then
-            E = E-gtuvx(i,j,j,i)
-          else
-            E = E-P*gtuvx(i,j,j,i)
-          end if
-        end do
-      end do
-      CSFDIA(kf(ic):kf(ic)+ncs(ic)-1) = E
-    end do
     if (CI_Verify('SIGMA') .and. (.not. IHI_Avg_Verified)) then
       ! the average of the determinant energies, as reference
       MaxDev = Zero
@@ -2179,10 +1434,6 @@ contains
         call Abend()
       end if
     end if
-    call mma_deallocate(kf)
-    call mma_deallocate(ncs)
-    call mma_deallocate(dco)
-    call mma_deallocate(sco)
     call HEXS_Proj(HEXS_Keep,CSFDIA)
     if (CI_Verify('SIGMA')) then
       call Lucia_Util('Diag',nTU=nTU,TU=TU,nTUVX=nTUVX,TUVX=TUVX)
@@ -2253,13 +1504,12 @@ contains
   ! <I|H|I> (sg_hdiag_fast). Under SIGMA the exact diagonal is checked
   ! against sg_hdiag_ref (small spaces) and the average against Lucia.
   subroutine SGCI_Diag()
-    use sguga, only: SG_Cnf_Avg_Diag
     integer(kind=iwp), parameter :: MxRef = 500
     real(kind=wp) :: MaxDev
     real(kind=wp), allocatable :: DRef(:), DAvg(:), DAvgL(:), DL(:), DD(:)
     call SG_Cnf_Kept(CI_St(iState)%STSym)
     call mma_allocate(DAvg,nConf,Label='DAvg')
-    call SG_Cnf_Avg_Diag(iState,Cnf_SG,TU,nTU,TUVX,nTUVX,DAvg)
+    call CI_Lib_Diag(iState,CI_Diag_Cnf_Avg,CI_St(iState)%STSym,nTU,TU,nTUVX,TUVX,Zero,nConf,DAvg)
     call HEXS_Proj(HEXS_Keep_SG,DAvg)
     if (CI_Verify('SIGMA')) then
       ! Lucia's configuration-average diagonal, in the Lucia basis
@@ -2292,7 +1542,7 @@ contains
     end if
     ! the exact diagonal (HDIAG, and its check under SIGMA)
     call mma_allocate(DAvg,nConf,Label='DExact')
-    call SG_HDiag_G('FAST',iState,nConf,CI_St(iState)%STSym,TUVX,nTUVX,TU,nTU,DAvg)
+    call CI_Lib_Diag(iState,CI_Diag_Exact,CI_St(iState)%STSym,nTU,TU,nTUVX,TUVX,Zero,nConf,DAvg)
     if (CI_Verify('HDIAG')) then
       CSFDIA(:) = DAvg(:)
       call HEXS_Proj(HEXS_Keep_SG,CSFDIA)
@@ -2578,7 +1828,7 @@ if (SG_CI()) then
     call mma_allocate(iCSFCnf,Cnf_SG%iOff(Cnf_SG%nCnf+1),Label='iCSFCnf')
     iCSFCnf(:) = Cnf_SG%iCSF(1:Cnf_SG%iOff(Cnf_SG%nCnf+1))
   end if
-else if (DoFaro) then
+else if (Faro_CI()) then
   ! Faroald (citrans): the CSFs of a configuration are contiguous
   call Mk_Cnf_Layout_Faroald(nCSFCnf)
   if (present(iCSFCnf)) then
@@ -2659,7 +1909,7 @@ end subroutine Mk_Cnf_Layout_Lucia
 !> Back ends:
 !>  - Lucia: CNHCN for each pair of configurations (determinant block,
 !>    transformed with DTOC).
-!>  - Faroald (DoFaro): for each pair of configurations the determinant
+!>  - Faroald (FARO): for each pair of configurations the determinant
 !>    block (Slater-Condon rules, Faroald_HDet) transformed with the spin
 !>    tables of citrans, C_L^T H C_R.
 !>  - SGUGA (RASSCF keyword SGEX; no GAS, single RAS partition): <I|H|J>
@@ -2704,8 +1954,7 @@ end if
 ! checked once against exact columns H e_J of Mk_H_Psi (itself compared
 ! with Lucia there).
 if (SG_CI()) then
-  call SG_Cnf_Kept(IREFSM)
-  call SG_Block_G(Cnf_SG,NPCNF,IPCNF,PHP)
+  call Lib_Block(PHP)
   if (CI_Verify('SIGMA') .and. (.not. IHJ_Verified)) then
     IHJ_Verified = .true.
     call Verify_IHJ()
@@ -2725,25 +1974,25 @@ if (DoSGEx .and. (.not. SG_OK) .and. (.not. SGEx_Warned)) then
 end if
 ! FARO: the explicit block is always that of Faroald, in its own basis
 ! (SGEX belongs to the Lucia path)
-if (DoSGEx .and. DoFaro .and. (.not. SGEx_Warned)) then
+if (DoSGEx .and. Faro_CI() .and. (.not. SGEx_Warned)) then
   write(u6,'(1X,A)') 'Mk_IHJ: SGEX ignored with FARO; the explicit block is computed by Faroald'
   SGEx_Warned = .true.
 end if
-UseSG = DoSGEx .and. SG_OK .and. (.not. DoFaro)
+UseSG = DoSGEx .and. SG_OK .and. (.not. Faro_CI())
 Verify = CI_Verify('SIGMA') .and. (.not. IHJ_Verified)
 ! the walks of the Lucia CSFs, once per run
-if (Verify .and. SG_OK .and. (.not. DoFaro)) call SG_Verify_Lucia_Walk(iState,IREFSM,nConf)
+if (Verify .and. SG_OK .and. (.not. Faro_CI())) call SG_Verify_Lucia_Walk(iState,IREFSM,nConf)
 
 call CWTime(T0,W)
 if (UseSG) then
   Lab = 'SGUGA'
   call IHJ_SGUGA(PHP)
-else if (DoFaro) then
+else if (Faro_CI()) then
   Lab = 'Faroald'
-  call IHJ_Faroald(PHP)
+  call Lib_Block(PHP)
 else
   Lab = 'Lucia'
-  call IHJ_Lucia(PHP)
+  call Lib_Block(PHP)
 end if
 call CWTime(T1,W)
 
@@ -2754,14 +2003,14 @@ if (Verify) then
   call mma_allocate(PHP_Ref,nTri_Elem(NPCSF),Label='PHP_Ref')
   ! (with FARO the block is in the basis of Faroald: the references of
   ! Lucia and SGUGA are their columns H e_J in that basis, Ref_Sigma)
-  if (UseSG .and. (.not. DoFaro)) call Ref_Block('Lucia')
-  if (DoFaro) then
+  if (UseSG .and. (.not. Faro_CI())) call Ref_Block('Lucia')
+  if (Faro_CI()) then
     call Ref_Block('Faroald H e_J')
     call Ref_Block('Lucia H e_J')
     if (SG_OK) call Ref_Block('SGUGA H e_J')
   end if
   if (SG_OK) then
-    if ((.not. UseSG) .and. (.not. DoFaro)) call Ref_Block('SGUGA')
+    if ((.not. UseSG) .and. (.not. Faro_CI())) call Ref_Block('SGUGA')
     call Verify_SG_Explicit()
   else
     write(u6,'(1X,A)') 'Mk_IHJ: SGUGA block skipped (not available with GAS)'
@@ -2776,6 +2025,22 @@ call mma_deallocate(nSelCnf)
 
 call Tim_Off(Tim_IHJ,TimT)
 contains
+
+  ! The block of the selected library (CI_Lib_Block), for the
+  ! configurations IPCNF in its configuration order; its CSFs must be
+  ! those of the selection (Sel_CSFs)
+  subroutine Lib_Block(HB)
+    real(kind=wp), intent(out) :: HB(*)
+    integer(kind=iwp) :: nPB
+    integer(kind=iwp), allocatable :: IdxB(:)
+    call mma_allocate(IdxB,max(1,NPCSF),Label='IdxB')
+    call CI_Lib_Block(iState,IREFSM,nTU,TU,nTUVX,TUVX,ECORE,NPCNF,IPCNF,NPCSF,nPB,IdxB,nTri_Elem(NPCSF),HB)
+    if ((nPB /= NPCSF) .or. any(IdxB(1:NPCSF) /= IPCSF(1:NPCSF))) then
+      write(u6,*) 'Mk_IHJ: the CSFs of CI_Lib_Block differ from the selection'
+      call Abend()
+    end if
+    call mma_deallocate(IdxB)
+  end subroutine Lib_Block
 
   ! SGUGA explicit block over the configurations IPC(1:NPC) of Cnf; for GAS
   ! the matrix elements in the relaxed space
@@ -3311,7 +2576,7 @@ contains
     real(kind=wp) :: Ref, Err, ErrMax
     logical(kind=iwp) :: Sigma_Save
 
-    if (DoFaro) then
+    if (Faro_CI()) then
       nTmp = Faro_nTmp()
     else
       nTmp = nDet
@@ -3356,280 +2621,63 @@ contains
 
 end subroutine Mk_IHJ
 
-!> Excitation level between two configurations given by their doubly (D)
-!> and singly (S) occupied orbitals as bit strings: the number of electrons
-!> to move, Sum_t max(0,n_t(L)-n_t(R)). H couples only configurations with
-!> an excitation level of at most 2.
-function Cnf_Exc(DL,SL,DR,SR) result(nExc)
-integer(kind=iwp) :: nExc
-integer(kind=iwp), intent(in) :: DL, SL, DR, SR
-
-! n_t(L)-n_t(R) = 2 (doubly -> empty), 1 (doubly -> singly, singly -> empty)
-nExc = 2*popcnt(iand(DL,not(ior(DR,SR))))+popcnt(iand(DL,SR))+popcnt(iand(SL,not(ior(DR,SR))))
-
-end function Cnf_Exc
-
-!> <aL bL|H|aR bR> between Faroald determinants (alpha and beta strings as
-!> bit strings, orbital t in bit t-1, alpha string before the beta string)
-!> by the Slater-Condon rules, with the integrals htu and gtuvx (chemists'
-!> notation) of Faroald, H = sum_tu h_tu E_tu + 1/2 sum_tuvx g_tuvx
-!> (E_tu E_vx - delta_uv E_tx), as in sigma_update.
-function Faroald_HDet(aL,bL,aR,bR) result(E)
-use Constants, only: Half
-
-real(kind=wp) :: E
-integer(kind=iwp), intent(in) :: aL, bL, aR, bR
-integer(kind=iwp) :: dA, dB, nA, nB, i, j, p, q, r, s, aI
-
-dA = ieor(aL,aR)
-dB = ieor(bL,bR)
-nA = popcnt(dA)/2
-nB = popcnt(dB)/2
-E = Zero
-if (nA+nB > 2) return
-
-if (nA+nB == 0) then
-  do i=1,my_norb
-    if (btest(aL,i-1)) then
-      E = E+htu(i,i)
-      do j=1,my_norb
-        if (btest(aL,j-1)) E = E+Half*(gtuvx(i,i,j,j)-gtuvx(i,j,j,i))
-        if (btest(bL,j-1)) E = E+gtuvx(i,i,j,j)
-      end do
-    end if
-    if (btest(bL,i-1)) then
-      E = E+htu(i,i)
-      do j=1,my_norb
-        if (btest(bL,j-1)) E = E+Half*(gtuvx(i,i,j,j)-gtuvx(i,j,j,i))
-      end do
-    end if
-  end do
-else if (nA == 1 .and. nB == 0) then
-  call Single(aL,aR,bR)
-else if (nA == 0 .and. nB == 1) then
-  call Single(bL,bR,aR)
-else if (nA == 2) then
-  call Double(aL,aR)
-else if (nB == 2) then
-  call Double(bL,bR)
-else
-  ! one alpha (p <- q) and one beta (r <- s) excitation
-  p = Orb(iand(dA,aL),1)
-  q = Orb(iand(dA,aR),1)
-  r = Orb(iand(dB,bL),1)
-  s = Orb(iand(dB,bR),1)
-  E = Par(aR,p,q)*Par(bR,r,s)*gtuvx(p,q,r,s)
-end if
-
-contains
-
-  ! single excitation p <- q in the string xL/xR of one spin, yR the string
-  ! of the other spin
-  subroutine Single(xL,xR,yR)
-    integer(kind=iwp), intent(in) :: xL, xR, yR
-    integer(kind=iwp) :: dX, iC, j
-
-    dX = ieor(xL,xR)
-    p = Orb(iand(dX,xL),1)
-    q = Orb(iand(dX,xR),1)
-    iC = iand(xL,xR)
-    E = htu(p,q)
-    do j=1,my_norb
-      if (btest(iC,j-1)) E = E+gtuvx(p,q,j,j)-gtuvx(p,j,j,q)
-      if (btest(yR,j-1)) E = E+gtuvx(p,q,j,j)
-    end do
-    E = Par(xR,p,q)*E
-
-  end subroutine Single
-
-  ! double excitation p,r <- q,s in the string xL/xR of one spin
-  subroutine Double(xL,xR)
-    integer(kind=iwp), intent(in) :: xL, xR
-    integer(kind=iwp) :: dX
-
-    dX = ieor(xL,xR)
-    p = Orb(iand(dX,xL),1)
-    r = Orb(iand(dX,xL),2)
-    q = Orb(iand(dX,xR),1)
-    s = Orb(iand(dX,xR),2)
-    aI = ibset(ibclr(xR,q-1),p-1)
-    E = Par(xR,p,q)*Par(aI,r,s)*(gtuvx(p,q,r,s)-gtuvx(p,s,r,q))
-
-  end subroutine Double
-
-  ! the n-th orbital (bit) set in x
-  function Orb(x,n) result(k)
-    integer(kind=iwp) :: k
-    integer(kind=iwp), intent(in) :: x, n
-    integer(kind=iwp) :: m
-
-    m = 0
-    do k=1,my_norb
-      if (btest(x,k-1)) then
-        m = m+1
-        if (m == n) return
-      end if
-    end do
-    k = 0
-
-  end function Orb
-
-  ! sign of a+_t a_u acting on the string x: the parity of the number of
-  ! orbitals occupied in x strictly between t and u
-  function Par(x,t,u) result(iSgn)
-    integer(kind=iwp) :: iSgn
-    integer(kind=iwp), intent(in) :: x, t, u
-    integer(kind=iwp) :: lo, hi
-
-    lo = min(t,u)
-    hi = max(t,u)
-    iSgn = 1-2*poppar(ibits(x,lo,hi-lo-1))
-
-  end function Par
-
-end function Faroald_HDet
 
 subroutine Mk_Tra_Psi(iState,TU,nTU,CI_Vector,nCSF)
 
+! The CI transformation of the selected library (CI_Lib_Transform); under
+! MOLCAS_CI_VERIFY=SIGMA compared with Lucia (SGUGA, Faroald) and with SGUGA
+! (the other libraries).
 use sguga, only: sg_traci
-use Orbital_Spaces, only: nSym
 
-integer(kind=iwp), intent(in) ::  iState,nTU, nCSF
+integer(kind=iwp), intent(in) :: iState, nTU, nCSF
 real(kind=wp), intent(in) :: TU(nTU)
 real(kind=wp), intent(inout) :: CI_Vector(nCSF)
+integer(kind=iwp) :: LSM
+real(kind=wp) :: Dev, TimT(2)
+logical(kind=iwp) :: Ref_Lucia, Verify_SG
+real(kind=wp), allocatable :: CI_Ref(:), CI_SGUGA(:), ctemp(:)
 
-real(kind=wp), allocatable :: Faroald_Psi(:,:), ctemp(:), TFull(:)
-integer(kind=iwp) :: iSym, iOffT, iOffO, kk, pp
-integer(kind=iwp), allocatable :: O2L(:)
-
-integer(kind=iwp) :: iCSF
-real(kind=wp), allocatable :: CI_Faroald(:)
-real(kind=wp), allocatable :: CI_SGUGA(:)
-logical(kind=iwp) :: Verify_SG
-
-! SGCI: the vector is in the SGUGA basis, transformed by SGUGA; under SIGMA
-! compared with Lucia (vector reordered to the Lucia basis and back).
-real(kind=wp) :: TimT(2)
 call Tim_On(TimT)
-if (SG_CI()) then
-  if (CI_Verify('SIGMA')) then
-    call mma_allocate(CI_Faroald,nCSF,Label='CI_Lucia')
-    call SG_REORD(iState,CI_St(iState)%STSym,1,nCSF,CI_Vector,CI_Faroald)
-    call Lucia_util('TRACI',CI_Vector=CI_Faroald(:),TU=TU(:),nTU=nTU)
-  end if
-  call SG_TRACI(iState,CI_St(iState)%STSym,TU,nTU,CI_Vector,nCSF)
-  if (CI_Verify('SIGMA')) then
-    call mma_allocate(CI_SGUGA,nCSF,Label='CI_SGUGA')
-    call SG_REORD(iState,CI_St(iState)%STSym,0,nCSF,CI_Faroald,CI_SGUGA)
-    if (.not. TraPsi_Verified) then
-      write(u6,'(1X,A,I0,A,ES10.3)') 'Mk_Tra_Psi (SGCI): SGUGA CI transformation verified against Lucia, ',nCSF, &
-                                     ' CSFs, max. error ',maxval(abs(CI_Vector(:)-CI_SGUGA(:)))
-      TraPsi_Verified = .true.
-    end if
-    if (maxval(abs(CI_Vector(:)-CI_SGUGA(:))) > 1.0e-10_wp) then
-      write(u6,*) 'Mk_Tra_Psi (SGCI): SGUGA and Lucia CI transformations differ'
-      call Abend()
-    end if
-    call mma_deallocate(CI_SGUGA)
-    call mma_deallocate(CI_Faroald)
-  end if
-  call Tim_Off(Tim_TraPsi,TimT)
-  return
+LSM = CI_St(iState)%STSym
+Ref_Lucia = CI_Verify('SIGMA') .and. (SG_CI() .or. Faro_CI())
+Verify_SG = CI_Verify('SIGMA') .and. SG_Avail() .and. (.not. SG_CI())
+if (Ref_Lucia) then
+  ! the reference of Lucia, in the Lucia basis
+  call mma_allocate(CI_Ref,nCSF,Label='CI_Lucia')
+  call CI_Basis_To_Lucia(iState,LSM,nCSF,CI_Vector,CI_Ref)
+  call Lucia_Util('TRACI',CI_Vector=CI_Ref(:),TU=TU(:),nTU=nTU)
+end if
+if (Verify_SG) then
+  ! the reference of SGUGA, in the order of the file
+  call mma_allocate(CI_SGUGA,nCSF,Label='CI_SGUGA')
+  call CI_Basis_To_File(iState,LSM,nCSF,CI_Vector,CI_SGUGA)
+  call SG_TRACI(iState,LSM,TU,nTU,CI_SGUGA,nCSF)
 end if
 
-! CI development (MOLCAS_CI_VERIFY=SIGMA): also transform with SGUGA and compare.
-Verify_SG = CI_Verify('SIGMA') .and. SG_Avail()
-If (Verify_SG) Then
-  Call mma_allocate(CI_SGUGA,nCSF,Label='CI_SGUGA')
-  CI_SGUGA(:) = CI_Vector(:)
-End If
+call CI_Lib_Transform(iState,LSM,nTU,TU,nCSF,CI_Vector)
 
-If (DoFaro .and. CI_Verify('SIGMA')) Then
-  ! the reference of Lucia, in the Lucia basis
-  Call mma_allocate(CI_Faroald,nCSF,Label='CI_Lucia')
-  call CI_Basis_To_Lucia(iState,CI_St(iState)%STSym,nCSF,CI_Vector,CI_Faroald)
-  Call Lucia_util('TRACI',CI_Vector=CI_Faroald(:),TU=TU(:),nTU=nTU)
-End If
-
-If (DoFaro) Then
-  ! Faroald in its own basis (citrans), through the determinants
-  ! the transformation matrix in symmetry blocks -> NAC x NAC over the
-  ! orbitals of Faroald (the levels, Faro_L2O)
-  Call mma_allocate(TFull,NAC*NAC,Label='TFull')
-  Call mma_allocate(O2L,NAC,Label='O2L')
-  do kk=1,NAC
-    O2L(Faro_L2O(kk)) = kk
-  end do
-  TFull(:) = Zero
-  iOffT = 0
-  iOffO = 0
-  do iSym=1,nSym
-    do kk=1,NASH(iSym)
-      do pp=1,NASH(iSym)
-        TFull(O2L(iOffO+pp)+(O2L(iOffO+kk)-1)*NAC) = TU(iOffT+pp+(kk-1)*NASH(iSym))
-      end do
-    end do
-    iOffT = iOffT+NASH(iSym)**2
-    iOffO = iOffO+NASH(iSym)
-  end do
-  Call mma_deallocate(O2L)
-  If (ras_active) Then
-    ! RAS: in the RAS string classes (faroald_ras)
-    Call mma_allocate(Faroald_Psi,max(1,n_ras),1,Label='Faroald_Psi')
-    call CITRANS_CSF2RAS(CI_Vector,Faroald_Psi(:,1))
-    Call RAS_Traci(TFull,NAC*NAC,Faroald_Psi(:,1))
-    call CITRANS_RAS2CSF(Faroald_Psi(:,1),CI_Vector)
-  Else
-    Call mma_allocate(Faroald_Psi,nDetA,nDetB,Label='Faroald_Psi')
-    Faroald_PSI(:,:) = Zero
-    call CITRANS_CSF2SD(CI_Vector,Faroald_PSI)
-    Call traci_faroald(TFull,NAC*NAC,Faroald_Psi)
-    call CITRANS_SD2CSF(Faroald_Psi,CI_Vector)
-  End If
-  Call mma_deallocate(TFull)
-  Call mma_deallocate(Faroald_Psi)
-  If (CI_Verify('SIGMA')) Then
-    Call mma_allocate(ctemp,nCSF,Label='ctemp')
-    call CI_Lucia_To_Basis(iState,CI_St(iState)%STSym,nCSF,CI_Faroald,ctemp)
-    call Report_Dev('Mk_Tra_Psi (FARO): Faroald CI transformation vs Lucia',maxval(abs(CI_Vector(:)-ctemp(:))),1.0e-10_wp, &
-                    TraPsi_Faro_Verified)
-    Call mma_deallocate(ctemp)
-    Call mma_deallocate(CI_Faroald)
-  End If
-Else
-  ! Note that the CI vector is transformed to Lucia format inside the
-  ! routine! This in difference to the other calls to Lucia_util.
-  Call Lucia_util('TRACI', &
-                  CI_Vector=CI_Vector(:), &
-                  TU=TU(:), nTU=nTU)
-End If
-
-If (Verify_SG) Then
-
-!  Call SG_TRACI(iState,STSYM,TU,nTU,CI_SGUGA,nCSF)
-   Call mma_allocate(ctemp,nCSF,Label='ctemp')
-   call CI_Basis_To_File(iState,CI_St(iState)%STSym,nCSF,CI_SGUGA,ctemp)
-   Call SG_TRACI(iState,CI_St(iState)%STSym,TU,nTU,ctemp,nCSF)
-   call CI_File_To_Basis(iState,CI_St(iState)%STSym,nCSF,ctemp,CI_SGUGA)
-   Call mma_deallocate(ctemp)
-   If (.not. TraPsi_Verified) Then
-      Write (u6,'(1X,A,I0,A,ES10.3)') 'Mk_Tra_Psi: SGUGA CI transformation verified against the CI back end, ',nCSF, &
-                                     ' CSFs, max. error ',maxval(abs(CI_Vector(:)-CI_SGUGA(:)))
-      TraPsi_Verified = .true.
-   End If
-
-   Do iCSF = 1, nCSF
-      If (Abs(CI_Vector(iCSF)-CI_SGUGA(iCSF))/nCSF>1.0E-12_wp) Then
-         Write (6,*) 'Mk_Tra_Psi(SGUGA) error, iCSF=',iCSF
-         Write (6,*) 'CI_Vector(iCSF) =',CI_Vector(iCSF)
-         Write (6,*) 'CI_SGUGA(iCSF)=',CI_SGUGA(iCSF)
-         Call Abend()
-      End If
-   End Do
-   Call mma_deallocate(CI_SGUGA)
-End If
+if (Ref_Lucia) then
+  call mma_allocate(ctemp,nCSF,Label='ctemp')
+  call CI_Lucia_To_Basis(iState,LSM,nCSF,CI_Ref,ctemp)
+  Dev = maxval(abs(CI_Vector(:)-ctemp(:)))
+  if (SG_CI()) then
+    call Report_Dev('Mk_Tra_Psi (SGCI): SGUGA CI transformation vs Lucia',Dev,1.0e-10_wp,TraPsi_Verified)
+  else
+    call Report_Dev('Mk_Tra_Psi (FARO): Faroald CI transformation vs Lucia',Dev,1.0e-10_wp,TraPsi_Faro_Verified)
+  end if
+  call mma_deallocate(ctemp)
+  call mma_deallocate(CI_Ref)
+end if
+if (Verify_SG) then
+  call mma_allocate(ctemp,nCSF,Label='ctemp')
+  call CI_File_To_Basis(iState,LSM,nCSF,CI_SGUGA,ctemp)
+  call Report_Dev('Mk_Tra_Psi: SGUGA CI transformation vs the CI library',maxval(abs(CI_Vector(:)-ctemp(:))), &
+                  1.0e-10_wp*max(One,maxval(abs(CI_Vector(:)))),TraPsi_Verified)
+  call mma_deallocate(ctemp)
+  call mma_deallocate(CI_SGUGA)
+end if
 call Tim_Off(Tim_TraPsi,TimT)
 
-End subroutine Mk_Tra_Psi
+end subroutine Mk_Tra_Psi
 
 End module CI_Interfaces

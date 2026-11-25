@@ -13,7 +13,7 @@
 
 subroutine Proc_Inp(DSCF,lOPTO,iRc)
 
-use ci_interfaces, only: CI_Basis, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Initialize, CI_Verify
+use ci_interfaces, only: CI_Basis, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lucia_Active, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
 use Fock_util_global, only: DoCholesky
@@ -39,14 +39,14 @@ use output_ras, only: IPRGLB, IPRLOC
 use rasscf_files, only: JOBIPH, JOBOLD, LUSTARTORB, STARTORBFILE
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NDELT, NFRO, NFROT, NISH, NORB, NSSH, NSYM, NTOT, NTOT1, NTOT2
 use CI_Input, only: iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, STSYM
-use rasscf_global, only: NCONF, NSEL
+use rasscf_global, only: NCONF, nDet, NSEL
 use DWSol, only: DWSol_DWRO
-use CI_Info, only: Space_Inp
+use CI_Info, only: CI_St, Space_CI, Space_Inp
 use Molcas, only: LenIn, MxAct, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
 use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, &
-                         DoFaro, DoFCIDump, ExFac, HFOCC, HFOcc, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, &
+                         DoFCIDump, ExFac, HFOCC, HFOcc, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, &
                          iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, &
                          iOverWr, iPCMRoot, iPhName, iPT2, IRLXROOT, IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, &
                          ITMAX, IXMSP, ixSym, iZRot, JCJ, kivo, KSDFT, kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, &
@@ -56,7 +56,9 @@ use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, C
 #ifdef _ENABLE_DICE_SHCI_
 use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceOcc, nRef_dice
 #endif
-use rasscf_global, only: DoSGEx, DoSGCI
+use rasscf_global, only: DoSGEx
+use CI_Op_Defs, only: CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Operations, only: CI_Lib_Initialize
 #ifdef _ENABLE_CHEMPS2_DMRG_
 use rasscf_global, only: ChemPS2_BLB, ChemPS2_Can, ChemPS2_lRestart, ChemPS2_No4RDM, ChemPS2_Noise, ChemPS2_Restart, Davidson_Tol, &
                          Do3RDM, Max_Canonical, Max_Sweep, MxDMRG
@@ -78,6 +80,7 @@ use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 use EnergyExp, only: Calculate_Exp_Hamil
 implicit none
+integer(kind=iwp), parameter :: iState_CI = 1
 logical(kind=iwp), intent(in) :: DSCF
 logical(kind=iwp), intent(out) :: lOPTO
 integer(kind=iwp), intent(out) :: iRC
@@ -90,7 +93,7 @@ integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2
 integer(kind=iwp) :: nOrbGAS(MxGAS)
 integer(kind=iwp) :: MaxFaro
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
-logical(kind=iwp) :: DBG, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
+logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
 character(len=256) :: myTitle
 character(len=180) :: Line
@@ -4155,8 +4158,32 @@ if (.not. SkipGUGA) then
     end if
   end if
 
-  call CI_Initialize(.true.,DOFARO)
+  ! the CI library of the run (CI_Op_Defs), read by the CI interface
+  if (DoSGCI) then
+    call CI_Lib_Select(CI_Lib_SGUGA)
+  else if (DoFaro) then
+    call CI_Lib_Select(CI_Lib_Faroald)
+  else
+    call CI_Lib_Select(CI_Lib_Lucia)
+  end if
+  ! the CI state from the CI input (space, graph, library, HEXS/DEXS masks)
+  call CI_Lib_Initialize(iState_CI)
+  ! RASSCF's quantities of the CI space: the super-CI indices, the CSFs of
+  ! the CI symmetry, the determinants of the Davidson scratch (Lucia's, else
+  ! none: the CSF dimension), the explicit subspace at most the kept CSFs
+  call SETSXCI()
+  NCONF = CI_St(iState_CI)%nCSF(STSYM)
+  if (CI_Lucia_Active()) then
+    nDet = maxval(CI_St(iState_CI)%nDet(:))
+  else
+    nDet = NCONF
+    if (Space_CI%nRem > 0) NSEL = min(NSEL,CI_St(iState_CI)%nCSF_Kept)
+  end if
 
+else
+  ! DMRG, NECI, ...: no CI library of the CI interface (as before, the
+  ! basis of Lucia for the conversions)
+  call CI_Lib_Select(CI_Lib_Lucia)
 end if
 
 ISCF = 0
