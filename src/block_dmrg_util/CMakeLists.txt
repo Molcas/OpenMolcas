@@ -9,11 +9,17 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-set (sources
-     block_densi_rasscf.F90
-     blockctl.F90
-     mkxmat.F90
-)
+# Real interface when BLOCK is enabled, stand-ins otherwise, so that
+# callers never need the preprocessor to know whether it is available
+if (BLOCK)
+  set (sources
+       block_densi_rasscf.F90
+       blockctl.F90
+       mkxmat.F90
+  )
+else ()
+  set (sources block_stubs.F90)
+endif ()
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list "")

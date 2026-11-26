@@ -16,6 +16,23 @@ set (sources
 )
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+# Flags telling which external DMRG/SHCI back-ends are compiled in
+foreach (backend BLOCK CHEMPS2 DICE)
+  if (${backend})
+    set (MOLCAS_${backend}_AVAIL ".true.")
+  else ()
+    set (MOLCAS_${backend}_AVAIL ".false.")
+  endif ()
+endforeach ()
+if (DMRG)
+  set (MOLCAS_QCMAQUIS_AVAIL ".true.")
+else ()
+  set (MOLCAS_QCMAQUIS_AVAIL ".false.")
+endif ()
+configure_file (${CMAKE_CURRENT_SOURCE_DIR}/dmrg_backends.F90.in ${CMAKE_CURRENT_BINARY_DIR}/dmrg_backends.F90 @ONLY)
+list (APPEND sources ${CMAKE_CURRENT_BINARY_DIR}/dmrg_backends.F90)
+
+# DMRG_Backends is used by other *_util directories (the back-end stubs)
+set (modfile_list ${CMAKE_CURRENT_BINARY_DIR}/dmrg_backends.F90)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

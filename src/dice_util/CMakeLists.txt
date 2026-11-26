@@ -9,12 +9,18 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-set (sources
-     dice_densi_rasscf.F90
-     dice_load2pdm.F90
-     dicectl.F90
-     molcas2dice.F90
-)
+# Real interface when DICE is enabled, stand-ins otherwise, so that
+# callers never need the preprocessor to know whether it is available
+if (DICE)
+  set (sources
+       dice_densi_rasscf.F90
+       dice_load2pdm.F90
+       dicectl.F90
+       molcas2dice.F90
+  )
+else ()
+  set (sources dice_stubs.F90)
+endif ()
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list "")
