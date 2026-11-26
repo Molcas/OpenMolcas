@@ -25,8 +25,10 @@ if (CHEMPS2)
 else ()
   set (sources chemps2_stubs.F90)
 endif ()
+# The AS_Solver adapter and its data are always compiled
+list (APPEND sources chemps2_data.F90 chemps2_solver.F90)
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+set (modfile_list chemps2_data.F90 chemps2_solver.F90)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

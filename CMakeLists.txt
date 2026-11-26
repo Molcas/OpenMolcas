@@ -2397,11 +2397,6 @@ endif ()
 if (DICE)
   list (APPEND dice_util_defs "_ENABLE_DICE_SHCI_")
 endif ()
-# Stand-ins for the QCMaquis Fortran interface modules when DMRG is OFF;
-# with DMRG ON the real modules come from the QCMaquis build.
-if (DMRG)
-  list (REMOVE_ITEM utils qcmaquis_stub_util)
-endif ()
 
 # activate libwfa support
 if (WFA AND WFA_FOUND)
@@ -2652,6 +2647,10 @@ if (BUILD_SHARED_LIBS)
   set_target_properties (mods_obj PROPERTIES POSITION_INDEPENDENT_CODE "TRUE")
 endif ()
 set_target_properties (mods_obj PROPERTIES Fortran_MODULE_DIRECTORY ${MAIN_MOD_DIR})
+# The QCMaquis adapter (qcmaquis_util) uses the QCMaquis Fortran modules
+if (DMRG AND TARGET qcmaquis)
+  add_dependencies (mods_obj qcmaquis)
+endif ()
 
 # set the module directory for internal linalg
 if (LINALG STREQUAL "Internal")
@@ -2685,6 +2684,11 @@ set_target_properties (libmolcas PROPERTIES PREFIX "")
 set (MOLCAS_LIBRARIES "libmolcas")
 target_link_libraries (libmolcas ${utils_obj})
 target_link_libraries (libmolcas mods_obj)
+# The QCMaquis adapter of the CI-solver interface (qcmaquis_util) is in
+# libmolcas, so QCMaquis must come after it on the link line
+if (DMRG)
+  target_link_libraries (libmolcas ${MAQUIS_DMRG_LIBRARIES} -lstdc++)
+endif ()
 # also create a static library!
 if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   add_library (libmolcas_static STATIC "")

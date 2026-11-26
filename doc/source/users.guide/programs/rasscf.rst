@@ -2886,248 +2886,125 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
-DMRG keywords
-.............
+CI solver keywords
+..................
 
-.. warning::
-
-   The :kword:`DMRG` keyword has different meanings for QCMaquis, Block and CheMPS2 DMRG interfaces.
+The CI step of RASSCF is done by a *CI solver*: the CI of RASSCF itself
+(the default), or one of the external programs QCMaquis, Block and CheMPS2
+(DMRG) and Dice (heat-bath CI), when OpenMolcas was configured with them
+(CMake options ``DMRG``, ``BLOCK``, ``CHEMPS2``, ``DICE``; any of them can be
+enabled together). RASSCF passes the integrals to the solver and gets back
+energies and density matrices; the solver's own settings go in the
+:kword:`RGINput` block, which RASSCF passes on unchanged.
 
 .. class:: keywordlist
 
-:kword:`DMRG`
-  For QCMaquis interface, this keyword is used standalone and activates the DMRG calculation with QCMaquis. In this case, the input should also contain :kword:`RGINPUT` block with parameters controlling the DMRG optimization settings in QCMaquis.
+:kword:`CISOlver`
+  The CI solver: ``CI`` (default), ``QCMaquis``, ``Block``, ``CheMPS2``,
+  ``Dice``, ``NECI`` or ``CC`` (the last two are the same as :kword:`NECI`
+  and :kword:`CCCI`). In :program:`DMRGSCF` the :kword:`ActiveSpaceOptimizer`
+  keyword makes the same choice.
 
-  For Block and CheMPS2 interfaces, it should be followed by an integer :math:`m`
-  Specify maximum number of renormalized states in the DMRG calculation, also known as (virtual) bond dimension :math:`m` in each microiteration in DMRG calculations.
-  :math:`m` should be at least 500.
-  This keyword is supported in both CheMPS2 and Block interfaces.
-  Note that DMRG-CASSCF calculations for excited states are not fully supported by the Block interface.
-  If several DMRG interfaces are compiled in, select one with :kword:`DMSOlver`.
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CISOLVER" APPEAR="CI solver" KIND="CHOICE" LIST="CI,QCMAQUIS,BLOCK,CHEMPS2,DICE,NECI,CC" LEVEL="ADVANCED">
+              %%Keyword: CISOlver <advanced>
+              <HELP>
+              The CI solver: CI (default), QCMaquis, Block, CheMPS2, Dice, NECI or CC.
+              </HELP>
+              </KEYWORD>
+
+:kword:`RGInput`
+  The input of the CI solver, terminated by :kword:`EndRG`, as lines
+  ``key = value``. It is equivalent to the :kword:`DMRGSettings..EndDMRGSettings`
+  block of the :program:`DMRGSCF` module (see :numref:`UG:sec:dmrgsettings_input`).
+  The options of each solver are listed below.
+
+  .. xmldoc:: <GROUP MODULE="RASSCF" NAME="RGINPUT" APPEAR="CI solver settings" KIND="BLOCK" LEVEL="BASIC">
+              <INCLUDE MODULE="DMRGSCF" EXCEPT="ACTIVESPACEOPTIMIZER,FIEDLER,CIDEAS,OOPTIMIZATIONSETTINGS,FCIDUMP,SOCCUPY,NEVPT2PREP" />
+              </GROUP>
+
+:kword:`DMRG`
+  DMRG with the DMRG program compiled in (if several are, choose one with
+  :kword:`CISOlver`). An integer on the next line is taken as the bond
+  dimension (``max_bond_dimension`` in :kword:`RGInput`).
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMRG" LEVEL="BASIC" APPEAR="DMRG flag" KIND="INT" DEFAULT_VALUE="0" EXCLUSIVE="NECI">
               <ALTERNATE KIND="SINGLE" />
               %%Keyword: DMRG <basic>
               <HELP>
-              DMRG flag:
-              - for QCMaquis interface, activates the DMRG calculation
-              - for Block and CheMPS2 interfaces, sets the number of renormalized states m
-              </HELP>
-              </KEYWORD>
-
-:kword:`DMSOlver`
-  Selects the DMRG program used by :kword:`DMRG` when OpenMolcas was configured
-  with more than one DMRG interface (the CMake options ``DMRG`` for QCMaquis,
-  ``BLOCK`` and ``CHEMPS2`` can be enabled together). The value on the next line
-  is one of ``QCMaquis``, ``Block`` or ``CheMPS2``. When only one DMRG
-  interface is compiled in, it is used and this keyword is not needed. In
-  :program:`DMRGSCF` the :kword:`ACTIve space solver` keyword makes the same choice.
-  The input syntax of :kword:`DMRG` and the other DMRG keywords follows the
-  selected program, as described below.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMSOLVER" APPEAR="DMRG program" KIND="CHOICE" LIST="QCMAQUIS,BLOCK,CHEMPS2" LEVEL="ADVANCED">
-              %%Keyword: DMSOlver <advanced>
-              <HELP>
-              DMRG program to use when several DMRG interfaces are compiled in:
-              QCMaquis, Block or CheMPS2.
+              DMRG with the DMRG program compiled in; an optional integer is the bond dimension m.
               </HELP>
               </KEYWORD>
 
 :kword:`HFOCcupations`
-  Specify an integer occupation guess for each active orbital. The entries
-  must sum to the number of active electrons. This guess is passed to the
-  Block and CheMPS2 DMRG solvers; if the sum is inconsistent, CheMPS2 falls
-  back to its noise-based initial guess.
+  An integer occupation guess (0, 1 or 2) for each active orbital, the same
+  for all states, passed to the CI solver. The entries must sum to the
+  number of active electrons.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="HFOCCUPATIONS" APPEAR="Active-orbital occupation guess (DMRG)" KIND="INTS_LOOKUP" SIZE="ANY" LEVEL="BASIC">
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="HFOCCUPATIONS" APPEAR="Active-orbital occupation guess" KIND="INTS_LOOKUP" SIZE="ANY" LEVEL="BASIC">
               %%Keyword: HFOCcupations <basic>
               <HELP>
-              Integer occupation guess for the active orbitals used by Block and CheMPS2.
+              Integer occupation guess for the active orbitals, for the CI solver.
               </HELP>
               </KEYWORD>
 
-Keywords for the QCMaquis DMRG interface:
-
-.. warning::
-
-   Using :kword:`DMRG` with QCMaquis interface is deprecated. It is advised to use the :program:`DMRGSCF` module for QCMaquis DMRG calculations.
-
-.. class:: keywordlist
-
-:kword:`RGInput`
-  This block, terminated by :kword:`EndRG`, is mandatory and contains parameters to QCMaquis which control the DMRG wavefunction optimization. This block is equivalent to the
-  :kword:`DMRGSettings..EndDMRGSettings` block of the :program:`DMRGSCF` module (see :numref:`UG:sec:dmrgsettings_input`).
-
-  .. xmldoc:: <GROUP MODULE="RASSCF" NAME="RGINPUT" APPEAR="QCMaquis DMRG settings" KIND="BLOCK" LEVEL="BASIC">
-              <INCLUDE MODULE="DMRGSCF" EXCEPT="ACTIVESPACEOPTIMIZER,FIEDLER,CIDEAS,OOPTIMIZATIONSETTINGS,FCIDUMP,SOCCUPY,NEVPT2PREP" />
-              </GROUP>
-
 :kword:`SOCCupy`
-  Initial electronic configuration for the calculated state(s). This keyword is equivalent to the :kword:`hf_occ` card in the **QCMaquis** input (see Table 8 of the QCMaquis manual), but allows input for multiple states. The occupation is inserted as a string (strings) of aliases of occupations of the active (RAS2) orbitals with the aliases ``2`` = full, ``u`` = up, ``d`` = down, ``0`` = empty. For several states, the occupation strings for each state are separated by newlines.
+  Initial electronic configuration for the calculated state(s), passed to the
+  CI solver (QCMaquis uses it as its :kword:`hf_occ`, Dice as reference
+  determinants). The occupation is given as a string of aliases for the
+  active orbitals, ``2`` = full, ``u`` = up, ``d`` = down, ``0`` = empty, one
+  line for each state.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SOCCUPY" KIND="CUSTOM" LEVEL="BASIC">
               %%Keyword: soccupy <basic>
               <HELP>
-              Set HF determinant start guess for MPS wave functions. (QCMaquis)
+              Initial occupations of the active orbitals for each state (for the CI solver).
               </HELP>
               </KEYWORD>
 
 :kword:`NEVPT2prep`
-  Prepare for a subsequent DMRG-NEVPT2 or CASPT2 calculation. Then the four- and transition three-particle density matrices (4- and t-3RDMs), required for the MRPT2 calculations, will be evaluated and stored on disk in :file:`$WorkDir`. **QCMaquis** input files for the 4- and t-3RDMs evaluation are prepared and the RDM evaluation may be performed externally or directly in the :program:`NEVPT2` program. More about external RDM evaluation in Section 6.3 of the QCMaquis manual.
+  Prepare for a subsequent DMRG-NEVPT2 or CASPT2 calculation. With QCMaquis,
+  the four- and transition three-particle density matrices (4- and t-3RDMs)
+  required for the MRPT2 calculations are prepared: **QCMaquis** input files
+  for their evaluation are written to :file:`$WorkDir`, and the RDM evaluation
+  may be performed externally or directly in the :program:`NEVPT2` program.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NEVPT2PREP" KIND="SINGLE" LEVEL="BASIC">
               %%Keyword: NEVPT2prep <basic>
               <HELP>
-              Prepare input for higher-order RDM/TDM evaluation. (QCMaquis)
+              Prepare for a subsequent multireference perturbation theory (higher-order RDMs).
               </HELP>
               </KEYWORD>
 
-Keywords for the CheMPS2 DMRG interface:
+Options of the CI solvers in :kword:`RGInput` (the former RASSCF keyword in parentheses):
 
-.. class:: keywordlist
+* QCMaquis: the parameters of QCMaquis, passed on unchanged (see the QCMaquis
+  manual); ``nsweeps`` and ``max_bond_dimension`` (or ``sweep_bond_dimensions``)
+  are required. ``donotdelete = 1`` keeps the MPS checkpoints of an earlier run.
+* Block: ``max_bond_dimension`` (the number after :kword:`DMRG`, required),
+  ``3rdm = true`` (:kword:`3RDM`, 3-RDM for DMRG-cu4-CASPT2).
+* CheMPS2: ``max_bond_dimension`` (the number after :kword:`DMRG`, required),
+  ``max_sweeps`` (:kword:`MXSWeep`, default 8),
+  ``max_sweeps_rdm`` (:kword:`MXCAnonical`, default 5 times ``max_sweeps``),
+  ``restart_threshold`` (:kword:`CHBLb`, default 0.005),
+  ``davidson_tol`` (:kword:`DAVTolerance`, default 1e-7),
+  ``noise`` (:kword:`NOISe`, default 0.05),
+  ``restart = true`` (:kword:`CHREstart`),
+  ``restart_scheme`` (:kword:`DMREstart`: 0 from scratch, 1 from canonical checkpoints, 2 from the last iteration),
+  ``3rdm = true`` (:kword:`3RDM`: 3-RDM and F.4-RDM at the end, with pseudo-canonical orbitals),
+  ``no4rdm = true`` (:kword:`NO4RDM`), ``noncanonical = true`` (:kword:`CHNOcanonical`).
+* Dice: ``reference`` (:kword:`DIOCcupy`; one line per reference determinant,
+  occupations ``2``, ``u``, ``d``, ``0``; default: :kword:`SOCCupy`),
+  ``epsilon1`` and ``epsilon2`` (:kword:`EPSIlons`, defaults 1e-4 and 1e-5),
+  ``stochastic = true`` (:kword:`STOChastic`), ``sample_n`` (:kword:`SAMPling`, default 200),
+  ``iterations`` (:kword:`DITErations`, default 20), ``restart = true`` (:kword:`DIREstart`).
 
-:kword:`3RDM`
-  Use this keyword to get the 3-particle and Fock matrix contracted with the 4-particle reduced density
-  matrices (3-RDM and F.4-RDM) for DMRG-CASPT2.
-  :kword:`OUTOrbitals` = ``CANOnical`` is automatically activated.
-  In CheMPS2 interface, both 3-RDM and F.4-RDM are calculated.
-  In Block interface, only 3-RDM is calculated while F.4-RDM is approximated in the CASPT2 module.
+Example, CheMPS2 with the 3-RDM for CASPT2::
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="3RDM" APPEAR="Calculate 3- and 4-particle reduced density matrices" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: 3RDM <basic>
-              <HELP>
-              Use this keyword to get the 3-particle and 4-particle reduced density matrices (3-RDM and F.4-RDM) for DMRG-CASPT2 with CheMPS2 interface.
-              </HELP>
-              </KEYWORD>
-
-:kword:`CHNOcanonical`
-  Keep the final CheMPS2 wave function and reduced density matrices in the
-  optimized, noncanonical active-orbital basis. This overrides the automatic
-  pseudocanonical-orbital selection made by :kword:`3RDM` and reuses the
-  natural-orbital checkpoint for the final RDM evaluation. For a following
-  :program:`CASPT2` calculation, also specify :kword:`CHTRansform` so that the
-  external RDMs are transformed to the pseudocanonical basis used by CASPT2.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CHNOCANONICAL" APPEAR="Keep noncanonical active orbitals (CheMPS2)" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: CHNOcanonical <basic>
-              <HELP>
-              Keep CheMPS2 RDMs in the optimized noncanonical active-orbital basis.
-              </HELP>
-              </KEYWORD>
-
-:kword:`NO4RDM`
-  Suppress calculation of the CheMPS2 Fock-contracted four-particle RDM.
-  Use this together with :kword:`3RDM` when the following
-  :program:`CASPT2` calculation uses :kword:`CHCUmulant`. The three-particle
-  RDM and the CheMPS2 Fock matrix are still generated.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NO4RDM" APPEAR="Do not calculate the CheMPS2 F.4-RDM" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: NO4RDM <basic>
-              <HELP>
-              Generate the CheMPS2 3-RDM without the F.4-RDM.
-              </HELP>
-              </KEYWORD>
-
-:kword:`CHBLb`
-  Specify a threshold for activating restart in CheMPS2.
-  After each macroiteration, if the max BLB value is smaller than CHBLb, activate partial restart in CheMPS2.
-  If the max BLB value is smaller than CHBLb/10.0, activate full restart in CheMPS2.
-  Default value is: 0.5d-2.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CHBLB" LEVEL="BASIC" APPEAR="Threshold for restart (CheMPS2)" KIND="REAL" DEFAULT_VALUE="0.05">
-              %%Keyword: CHBLb <basic>
-              <HELP>
-              Threshold for activating restart in CheMPS2.
-              </HELP>
-              (Default: 0.05)
-              </KEYWORD>
-
-:kword:`DAVTolerance`
-  Specify value for Davidson tolerance in CheMPS2.
-  Default value is 1.0d-7.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DAVTOLERANCE" LEVEL="BASIC" APPEAR="Davidson tolerance (CheMPS2)" KIND="REAL" DEFAULT_VALUE="1.0d-7">
-              %%Keyword: DAVTolerance <basic>
-              <HELP>
-              Davidson tolerance in CheMPS2.
-              </HELP>
-              (Default: 1.0d-7)
-              </KEYWORD>
-
-:kword:`NOISe`
-  Specify value for noise pre-factor in CheMPS2.
-  This noise is set to 0.0 in the last instruction.
-  Default value (recommended) is: 0.05.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOISE" LEVEL="BASIC" APPEAR="Noise pre-factor (CheMPS2)" KIND="REAL" DEFAULT_VALUE="0.05">
-              %%Keyword: NOISe <basic>
-              <HELP>
-              Noise pre-factor in CheMPS2.
-              </HELP>
-              (Default: 0.05)
-              </KEYWORD>
-
-:kword:`MXSWeep`
-  Maximum number of sweeps. in the last instruction in CheMPS2.
-  Default value is: 8.
-  In the last iteration of DMRG-SCF, :kword:`MXSW` is increased by five times (default 40).
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="MXSWEEP" LEVEL="BASIC" APPEAR="Maximum number of sweeps (CheMPS2)" KIND="INT" DEFAULT_VALUE="8">
-              %%Keyword: MXSWeep <basic>
-              <HELP>
-              Maximum number of sweeps in the last instruction in CheMPS2.
-              </HELP>
-              (Default: 8)
-              </KEYWORD>
-
-:kword:`MXCAnonical`
-  Maximum number of sweeps in the last instruction with pseudocanonical orbitals in CheMPS2.
-  Default value is: 40.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="MXCANONICAL" LEVEL="BASIC" APPEAR="Maximum number of sweeps with pseudocanonical orbitals (CheMPS2)" KIND="INT" DEFAULT_VALUE="40">
-              %%Keyword: MXCAnonical <basic>
-              <HELP>
-              Maximum number of sweeps in the last instruction with pseudocanonical orbitals in CheMPS2.
-              </HELP>
-              (Default: 40)
-              </KEYWORD>
-
-:kword:`CHREstart`
-  Use this keyword to activate restart in the first DMRG iteration from a previous calculation.
-  The working directory must contain :file:`molcas_natorb_fiedler.txt` and :file:`CheMPS2_natorb_MPSx.h5` (``x``\=0 for the ground state,
-  1 for the first excited state, etc.).
-  If these files are not in the working directory, a warning is printed at the beginning of
-  the calculation and restart is skipped (start from scratch).
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CHRESTART" APPEAR="Restart in the first DMRG iteration (CheMPS2)" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: CHREstart <basic>
-              <HELP>
-              Use this keyword to activate restart in the first DMRG iteration from a previous calculation in CheMPS2.
-              </HELP>
-              </KEYWORD>
-
-:kword:`DMREstart`
-  Use this keyword to activate restart in the last DMRG iteration from the previous iteration or calculation.
-  This keyword only works when using :kword:`OUTOrbitals` = ``CANOnical`` or :kword:`3RDM`.
-  :kword:`DMREstart` = ``0`` (default): start from scratch to calculate 3-RDM and F.4-RDM.
-
-  :kword:`DMREstart` = ``1``: start form user-supplied checkpoint files.
-  The working directory must contain :file:`molcas_canorb_fiedler.txt` and :file:`CheMPS2_canorb_MPSx.h5` (``x``\=0 for the ground state,
-  1 for the first excited state, etc.).
-  If these files are not in the working directory, a warning is printed at the
-  beginning of the calculation and restart is skipped (start from scratch).
-
-  :kword:`DMREstart` = ``2`` (Not recommended): start form previous checkpoint files with natural orbitals.
-  :kword:`DMREstart` = ``2`` is not recommended since this may produce non-optimal energy
-  because the orbital ordering is not optimized.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMRESTART" LEVEL="BASIC" APPEAR="Restart in the last DMRG iteration (CheMPS2)" KIND="INT" DEFAULT_VALUE="0">
-              %%Keyword: DMREstart <basic>
-              <HELP>
-              Activate restart in the last DMRG iteration in CheMPS2.
-              </HELP>
-              (Default: 0)
-              </KEYWORD>
+  CISOlver = CheMPS2
+  RGInput
+    max_bond_dimension = 1000
+    3rdm = true
+  EndRG
 
 A general comment concerning the input orbitals: The orbitals are ordered by
 symmetry. Within each symmetry block the order is assumed to be:
@@ -3139,83 +3016,6 @@ the last ones in each symmetry block.
 For calculations of a molecule in a reaction field see :numref:`UG:sec:rfield`
 of the present manual and :numref:`TUT:sec:cavity` of the examples manual.
 
-HCI-CASSCF keywords
-...................
-
-.. warning::
-
-   An external package (DICE) is required to run HCI-CASSCF.
-
-.. class:: keywordlist
-
-:kword:`DICE`
-  Use this keyword to activate Heat-Bath Configuration Interaction (HCI)-CASSCF, calculated with the Dice--|molcas| interface.
-  The perturbative component will be calculated deterministically.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DICE" APPEAR="DICE" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: DICE <basic>
-              <HELP>
-              Use this keyword to activate HCI-CASSCF.
-              </HELP>
-              </KEYWORD>
-
-:kword:`EPSIlons`
-  Array of two thresholds. :math:`\epsilon_1`: the threshold for adding determinants to the Fock space during the variational calculation; and
-  :math:`\epsilon_2`: the threshold for the second-order perturbative energy correction to the variational energy. :math:`\epsilon_2 < \epsilon_1`.
-  Lower thresholds will give lower HCI energy, but increase the computational cost.
-  Default values are: 1.0d-4, 1.0d-5.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="EPSILONS" LEVEL="BASIC" APPEAR="Thresholds (DICE)" KIND="REALS" SIZE="2" DEFAULT_VALUES="1.0d-4,1.0d-5">
-              %%Keyword: EPSIlons <basic>
-              <HELP>
-              Thresholds in the variational and pertubational steps.
-              </HELP>
-              (Default: 1.0d-4 1.0d-5)
-              </KEYWORD>
-
-:kword:`DITErations`
-  Maximum number of iterations in the variational step.
-  Default value is: 20.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DITERATION" LEVEL="BASIC" APPEAR="Maximum number of iterations in the variational step (DICE)" KIND="INT" DEFAULT_VALUE="20">
-              %%Keyword: DITErations <basic>
-              <HELP>
-              Maximum number of iterations in the variational step (DICE).
-              </HELP>
-              (Default: 20)
-              </KEYWORD>
-
-:kword:`DIREstart`
-  Use this keyword to activate restart in the first HCI iteration from a previous calculation.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DIRESTART" APPEAR="Restart in the first HCI iteration (DICE)" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: DIREstart <basic>
-              <HELP>
-              Use this keyword to activate restart in the first HCI iteration from a previous calculation.
-              </HELP>
-              </KEYWORD>
-
-:kword:`DIOCcupy`
-  Initial electronic configuration for the HCI-CASSCF calculations. This keyword is required.
-  The keyword requires first the number of configurations :math:`n`, followed by :math:`n` configuration.
-  Each configuration is inserted as a string of aliases of occupations/couplings of the active (RAS2) orbitals with the aliases ``2`` = full, ``u`` = up, ``d`` = down, ``0`` = empty.
-
-  ::
-
-    DIOCcupy
-    3
-    u u 2 0 2 0
-    2 0 u u 2 0
-    2 u d 0 u u
-
-  In this CAS(6,6) example, three initial configurations will be read. The first configuration is :math:`\ket{\mathord{\uparrow\uparrow}2020}`.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DIOCCUPY" KIND="STRINGS_COMPUTED" LEVEL="BASIC">
-              %%Keyword: DIOCcupy <basic>
-              <HELP>
-              Set HF determinant start guess for HCI wave functions (DICE).
-              </HELP>
-              </KEYWORD>
 
 Input example
 .............
@@ -3270,8 +3070,11 @@ Input example for DMRG-CASSCF with CheMPS2--|molcas| interface: ::
   Symmetry = 1
   Inactive = 2 0 1 0
   Ras2     = 2 2 0 0
-  DMRG     = 500
-  3RDM
+  CISOlver = CheMPS2
+  RGInput
+    max_bond_dimension = 500
+    3rdm = true
+  EndRG
 
 Input example for HCI-CASSCF with Dice--|molcas| interface: ::
 
@@ -3282,12 +3085,13 @@ Input example for HCI-CASSCF with Dice--|molcas| interface: ::
   Inactive = 2 0 1 0
   Ras2     = 2 2 0 0
   THRS     = 1.0e-07 1.0e-03 1.0e-03
-  DICE
-  EPSIlons = 1.0d-4 1.0d-5
-  DITErations = 30
-  DIOCuppy
-  1
-  2 0  2 0
+  CISOlver = Dice
+  RGInput
+    epsilon1 = 1.0d-4
+    epsilon2 = 1.0d-5
+    iterations = 30
+    reference = 2 0  2 0
+  EndRG
 
 .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="H5CI" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
 

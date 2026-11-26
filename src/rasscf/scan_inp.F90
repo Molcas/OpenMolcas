@@ -19,7 +19,6 @@ subroutine Scan_Inp(iRc)
 ! ------------------------------------------------------------
 
 use UnixInfo, only: ProgName
-use DMRG_Backends, only: QCMaquis_Available
 use input_ras, only: CMD, Key, KeyFlags, LuInput, nKeys
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
@@ -30,7 +29,7 @@ integer(kind=iwp), intent(inout) :: iRC
 integer(kind=iwp) :: iCMD, istatus
 character(len=180) :: Line
 character(len=4) :: Command
-logical(kind=iwp) :: qcmaquis_input
+logical(kind=iwp) :: qcmaquis_input ! inside RGINput
 #include "warnings.h"
 
 qcmaquis_input = .false.
@@ -53,24 +52,21 @@ if ((IPRLOC(1) < DEBUG) .and. (iRc == _RC_ALL_IS_WELL_)) then
     call UpCase(Command)
     do iCmd=1,NKeys
 
-      if (QCMaquis_Available) then
-        if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
-          qcmaquis_input = .false.
-        else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
-          exit outer1
-        end if
+      ! the RGINput block of the CI solver is not RASSCF input
+      if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
+        qcmaquis_input = .false.
+      else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
+        exit outer1
       end if
 
       if (Command == Cmd(iCmd)) then
 
-        !> check for QCMaquis input section
-        if (QCMaquis_Available) then
-          if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
-            qcmaquis_input = .true.
-            KeyFlags(iCmd) = .true.
-          end if
-          if (qcmaquis_input) exit
+        !> check for the input section of the CI solver
+        if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
+          qcmaquis_input = .true.
+          KeyFlags(iCmd) = .true.
         end if
+        if (qcmaquis_input) exit
 
         KeyFlags(iCmd) = .true.
         ! Special case: Skip title line.
@@ -114,24 +110,21 @@ else
     call UpCase(Command)
     do iCmd=1,NKeys
 
-      if (QCMaquis_Available) then
-        if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
-          qcmaquis_input = .false.
-        else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
-          exit outer2
-        end if
+      ! the RGINput block of the CI solver is not RASSCF input
+      if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
+        qcmaquis_input = .false.
+      else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
+        exit outer2
       end if
 
       if (Command == Cmd(iCmd)) then
 
-        !> check for QCMaquis input section
-        if (QCMaquis_Available) then
-          if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
-            qcmaquis_input = .true.
-            KeyFlags(iCmd) = .true.
-          end if
-          if (qcmaquis_input) exit
+        !> check for the input section of the CI solver
+        if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
+          qcmaquis_input = .true.
+          KeyFlags(iCmd) = .true.
         end if
+        if (qcmaquis_input) exit
 
         write(u6,*) ' Understood keyword '''//Cmd(iCmd)//''''
         KeyFlags(iCmd) = .true.

@@ -13,7 +13,6 @@ subroutine cpinp(LUnit,iRc)
 
 use UnixInfo, only: ProgName
 use spool, only: Close_LuSpool, Disable_Spool, SpoolInp
-use DMRG_Backends, only: QCMaquis_Available
 use Definitions, only: iwp
 
 implicit none
@@ -62,7 +61,7 @@ do
     return
   end if
   line = adjustl(line)
-  if (QCMaquis_Available .and. (ProgName(1:5) == 'dmrgs')) then
+  if (ProgName(1:5) == 'dmrgs') then
     line2 = line
     call upcase(line2(1:4))
     if (line2(1:4) == 'ENDO') then

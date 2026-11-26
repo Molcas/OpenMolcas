@@ -19,8 +19,10 @@ if (BLOCK)
 else ()
   set (sources block_stubs.F90)
 endif ()
+# The AS_Solver adapter and its data are always compiled
+list (APPEND sources block_data.F90 block_solver.F90)
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+set (modfile_list block_data.F90 block_solver.F90)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

@@ -9,6 +9,8 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
+#include "macros.fh"
+
 module RASWfn
 
 use Index_Functions, only: nTri_Elem
@@ -27,7 +29,7 @@ public :: wfn_dmrg_checkpoint
 
 contains
 
-subroutine cre_raswfn()
+subroutine cre_raswfn(With_CI_Vectors,With_State_Files)
 ! SVC: Create a wavefunction file. If another .wfn file already
 ! exists, it will be overwritten.
 # ifdef _HDF5_
@@ -44,10 +46,10 @@ subroutine cre_raswfn()
   use CI_Lib_States, only: CI_Space_Rec_Len, CI_Space_To_Rec
   use Molcas, only: MxAct, MxSym
   use rasscf_global, only: IROOT, IXSYM, LROOTS, NAC, NROOTS, WEIGHT
-  use rasscf_global, only: DoDMRG
   use stdalloc, only: mma_allocate, mma_deallocate
 
   implicit none
+  logical(kind=iwp), intent(in) :: With_CI_Vectors, With_State_Files
   integer(kind=iwp) :: dsetid, NTMP1(mxsym), NTMP2(mxsym), NTMP3(mxsym), SpaceRec(CI_Space_Rec_Len)
   logical(kind=iwp) :: HaveSpace
   character, allocatable :: typestring(:)
@@ -166,7 +168,7 @@ subroutine cre_raswfn()
 
   ! CI data for each root
 
-  if (.not. doDMRG) then
+  if (With_CI_Vectors) then
 
     wfn_cicoef = mh5_create_dset_real(wfn_fileid,'CI_VECTORS',2,[nConf,lRoots])
     call mh5_init_attr(wfn_cicoef,'DESCRIPTION','Coefficients of configuration state functions in Split-GUGA ordering, size '// &
@@ -194,13 +196,17 @@ subroutine cre_raswfn()
     end if
   end if
 
-  if (doDMRG) then
-    ! Leon 1/12/2016: Add the QCMaquis checkpoint name to the description of each state
+  if (With_State_Files) then
+    ! Leon 1/12/2016: Add the name of the file of each state (QCMaquis checkpoint) to the wave function file
     ! maximum allowed filename length is equal to MH5_MAX_LBL_LEN=256
     wfn_dmrg_checkpoint = mh5_create_dset_str(wfn_fileid,'QCMAQUIS_CHECKPOINT',1,[lRoots],256)
     call mh5_init_attr(wfn_dmrg_checkpoint,'DESCRIPTION','QCMaquis checkpoint directory names for each root in [NROOTS].')
   end if
 
+#else
+  logical(kind=iwp), intent(in) :: With_CI_Vectors, With_State_Files
+  unused_var(With_CI_Vectors)
+  unused_var(With_State_Files)
 #endif
 end subroutine cre_raswfn
 

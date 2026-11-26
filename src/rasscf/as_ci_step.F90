@@ -15,33 +15,27 @@
 !               Naoki Nakatani                                         *
 !               2026, Roland Lindh                                     *
 !***********************************************************************
-!  RDM_CI_Solver
+!  AS_CI_Step
 !
 !> @brief
-!>   The CI step of RASSCF shared by all solvers that hand back state
-!>   density matrices (native CI, QCMaquis, Block, CheMPS2, Dice).
+!>   The CI step of RASSCF for any solver behind the AS_Solver interface
+!>   (formerly CICtl and DMRGCtl).
 !>
 !> @details
-!> This is what used to be CICtl and its copy DMRGCtl, written once. The
-!> type RDM_CI_solver_t implements CI_solver_t%run as
-!>   1. build the active one-electron Hamiltonian FMO (::SGFCIN), using the
-!>      density of the reaction-field root when a reaction field, KS-DFT or
-!>      ESPF requires it,
-!>   2. solve for the wave functions (deferred: solve),
-!>   3. get the 1- and 2-RDMs of every root (deferred: state_rdms), save
-!>      them on JOBIPH, the runfile and the HDF5 file, and form the
-!>      state-averaged D, DS, P and PA,
-!>   4. follow the reaction-field root.
-!> A solver extends the type and provides solve, state_rdms and
-!> rf_state_rdms; the other hooks have defaults that do nothing.
-!>
-!> Solvers keep their state in module variables, since run receives the
-!> solver object with intent(in) (see generic_CI).
+!>   1. Build the active one-electron Hamiltonian FMO (::SGFCIN), using
+!>      the density of the reaction-field root when a reaction field,
+!>      KS-DFT or ESPF requires it.
+!>   2. Hand the integrals to the solver and solve (RAS_Solver::Solver).
+!>   3. Take the 1- and 2-RDMs of every state from the solver, save them
+!>      on JOBIPH, the runfile and the HDF5 file, and form the averaged
+!>      D, DS, P and PA.
+!>   4. Follow the reaction-field root, if the solver can compare states.
+!> Nothing here depends on which solver it is.
 !***********************************************************************
 
 #include "macros.fh"
 
-module RDM_CI_Solver
+module AS_CI_Step
 
 use generic_CI, only: CI_solver_t
 use Definitions, only: wp, iwp
@@ -49,52 +43,36 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-type, abstract, extends(CI_solver_t) :: RDM_CI_solver_t
+type, extends(CI_solver_t) :: AS_CI_Step_t
 contains
-  procedure :: run => RDM_CI_Run
-  procedure :: cleanup => No_Cleanup
-  procedure(Solve_t), deferred :: solve
-  procedure(State_RDMs_t), deferred :: state_rdms
-  procedure(State_RDMs_t), deferred :: rf_state_rdms
-  procedure :: prepare => No_Prepare
-  procedure :: before_rdms => No_Before_RDMs
-  procedure :: after_rdms => No_After_RDMs
-  procedure :: follows_rf_root => Follows_RF_Root
-  procedure :: rf_reference => No_RF_Reference
-  procedure :: rf_overlap => No_RF_Overlap
-  procedure :: rf_store => No_RF_Store
-end type RDM_CI_solver_t
+  procedure :: run => AS_CI_Run
+  procedure :: cleanup => AS_CI_Cleanup
+end type AS_CI_Step_t
 
-abstract interface
-  !> Solve for the wave functions with the integrals FMO (module wadr) and
-  !> TUVX. Skipped = .true. means nothing was solved (e.g. FCIDUMP only).
-  subroutine Solve_t(this,IFINAL,TUVX,Skipped)
-    import :: RDM_CI_solver_t, iwp, wp
-    class(RDM_CI_solver_t), intent(in) :: this
-    integer(kind=iwp), intent(in) :: IFINAL
-    real(kind=wp), intent(inout) :: TUVX(*)
-    logical(kind=iwp), intent(out) :: Skipped
-  end subroutine Solve_t
-  !> 1-RDM D, spin 1-RDM DS (both triangular, in arrays of length NAC**2),
-  !> symmetric and antisymmetric 2-RDMs P and PA of root jRoot.
-  !> The arrays are zero on entry.
-  subroutine State_RDMs_t(this,jRoot,D,DS,P,PA)
-    import :: RDM_CI_solver_t, iwp, wp
-    class(RDM_CI_solver_t), intent(in) :: this
-    integer(kind=iwp), intent(in) :: jRoot
-    real(kind=wp), intent(inout) :: D(*), DS(*), P(*), PA(*)
-  end subroutine State_RDMs_t
-end interface
+!> Calls of the solver in this calculation
+integer(kind=iwp) :: nSolve = 0
 
-public :: RDM_CI_solver_t
+interface AS_CI_Step_t
+  module procedure :: New_AS_CI_Step
+end interface AS_CI_Step_t
+
+public :: AS_CI_Step_t
 
 contains
 
-subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
+function New_AS_CI_Step() result(res)
+  type(AS_CI_Step_t) :: res
+  nSolve = 0
+  unused_var(res)
+end function New_AS_CI_Step
 
+subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
+
+  use RAS_Solver, only: Active_Fock, Last_Info, Problem, Solver, Solver_State_RDMs
+  use AS_Solver, only: AS_Info_t
   use Orbital_Spaces, only: NASH, ntot, ntot1, ntot2
-  use rasscf_global, only: CRVEC, ExFac, IADR15, IfCRPR, iPCMRoot, ITER, KSDFT, l_casdft, lRoots, n_Det, NAC, nAcPar, nAcpr2, &
-                           nroots, S
+  use rasscf_global, only: CBLBM, CRVEC, Emy, Ener, ExFac, IADR15, iCIonly, IfCRPR, iOrbTyp, iPCMRoot, ITER, ITERCI, KSDFT, &
+                           l_casdft, lRoots, n_Det, NAC, nAcPar, nAcpr2, nroots, RotMax, S
   use CI_Input, only: iDoGAS, ISPIN, NACTEL
   use CI_Lib_Info, only: CI_Lib_Space
   use DWSol, only: DWSolv
@@ -107,29 +85,31 @@ subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
   use rasscf_files, only: JOBIPH
 #ifdef _HDF5_
   use mh5, only: mh5_put_dset
-  use RASWfn, only: wfn_dens, wfn_spindens
+  use RASWfn, only: wfn_dens, wfn_dmrg_checkpoint, wfn_spindens
 #endif
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: u6
 
-  class(RDM_CI_solver_t), intent(in) :: this
+  class(AS_CI_Step_t), intent(in) :: this
   integer(kind=iwp), intent(in) :: actual_iter, ifinal, iroot(nroots)
   real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2)
   real(kind=wp), intent(inout) :: D1A_AO(nTot2), TUVX(nAcpr2), F_In(nTot1), D1S_MO(nAcPar)
   real(kind=wp), intent(out) :: DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
   integer(kind=iwp) :: i, iPrLev, jDisk, jRoot, kRoot
   real(kind=wp) :: dum1, dum2, dum3, rdum(1), Scal, Time(2)
-  logical(kind=iwp) :: Do_ESPF, Skipped
-  real(kind=wp), allocatable :: DStmp(:), Dtmp(:), P2MO(:), PAtmp(:), Ptmp(:), RCT(:), RCT_F(:), RCT_FS(:), RCT_S(:), TmpD1S(:), &
-                                TmpDS(:)
+  logical(kind=iwp) :: Do_ESPF, Solved
+  real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Energy(:), P2MO(:), PAtmp(:), Ptmp(:), RCT(:), RCT_F(:), RCT_FS(:), RCT_S(:), &
+                                TmpD1S(:), TmpDS(:)
 #ifdef _HDF5_
+  character(len=256), allocatable :: State_Files(:)
   real(kind=wp), allocatable :: density_square(:,:)
 #endif
+  type(AS_Info_t) :: Info
   integer(kind=iwp), parameter :: istate = 1
 
   IPRLEV = IPRLOC(3)
-  if (IPRLEV >= DEBUG) write(u6,*) ' Entering the CI step (RDM_CI_Run)'
+  if (IPRLEV >= DEBUG) write(u6,*) ' Entering the CI step (AS_CI_Run)'
 
   ! PAM 2017-05-23 Modify TUVX by adding a shift vector to TUVX, which has
   ! the effect of adding a scalar times a projector for doubly-occupied
@@ -153,7 +133,6 @@ subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
   ! FMO: one-electron integrals in the active MO basis plus core interaction
   call mma_allocate(FMO,NACPAR,Label='FMO')
   call DecideOnESPF(Do_ESPF)
-  call this%prepare(IFINAL)
 
   if ((lRf .or. (KSDFT /= 'SCF') .or. Do_ESPF) .and. (IPCMROOT > 0)) then
 
@@ -211,12 +190,7 @@ subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
       call mma_allocate(DStmp,NAC**2,Label='DStmp')
       call mma_allocate(Ptmp,NACPR2,Label='Ptmp')
       call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
-      Dtmp(:) = Zero
-      DStmp(:) = Zero
-      Ptmp(:) = Zero
-      PAtmp(:) = Zero
-
-      if (NAC >= 1) call this%rf_state_rdms(IPCMROOT,Dtmp,DStmp,Ptmp,PAtmp)
+      call Solver_State_RDMs(IPCMROOT,Dtmp,DStmp,Ptmp,PAtmp)
 
       if ((ExFac /= One) .and. (.not. l_casdft)) call Mod_P2(Ptmp,NACPR2,Dtmp,NACPAR,DStmp,ExFac,n_Det)
 
@@ -254,19 +228,40 @@ subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
 
   end if
 
-  ! Solve for the wave functions
-  Skipped = (IfVB == 2)
-  if (.not. Skipped) then
-    if (IfVB == 1) then
-      call cvbmn_rvb(max(ifinal,1))
-    else
-      call this%solve(IFINAL,TUVX,Skipped)
-    end if
+  ! The problem: integrals and state of the macro iteration
+  Problem%h1 = FMO
+  Problem%g2 = TUVX
+  Problem%E_Core = Emy
+  if (allocated(Problem%Fock)) deallocate(Problem%Fock)
+  if (allocated(Active_Fock)) allocate(Problem%Fock,source=Active_Fock)
+  Problem%Iteration = ITER
+  Problem%Stage = IFINAL
+  Problem%CI_Only = (iCIonly /= 0)
+  Problem%Restart = (nSolve > 0)
+  Problem%Canonical = (iOrbTyp == 2)
+  Problem%Max_Rotation = RotMax
+  Problem%Max_Gradient = CBLBM
+  Problem%Need_Spin_Density = Problem%CI_Only .or. (IFINAL == 2)
+
+  ! Solve: CASVB does its own (IfVB == 2) or uses its own solver (IfVB == 1)
+  Solved = .false.
+  if (IfVB == 1) then
+    call cvbmn_rvb(max(ifinal,1))
+    Solved = .true.
+  else if (IfVB /= 2) then
+    call mma_allocate(Energy,lRoots,Label='Energy')
+    call Solver%solve(Problem,Energy,Info)
+    nSolve = nSolve+1
+    ENER(1:lRoots,ITER) = Energy(:)
+    ITERCI = Info%nMicro
+    Last_Info = Info
+    call mma_deallocate(Energy)
+    Solved = .true.
   end if
 
-  if (.not. Skipped) then
+  if (Solved) then
 
-    ! Density matrices of every root, saved on file and averaged
+    ! Density matrices of every state, saved on file and averaged
     !   Dtmp: one-body density, DStmp: one-body spin density,
     !   Ptmp: symmetric two-body density, PAtmp: antisymmetric two-body density
 
@@ -283,15 +278,9 @@ subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
     call mma_allocate(density_square,nac,nac)
 #   endif
 
-    call this%before_rdms(IFINAL,CMO,F_IN,TUVX)
-
     jDisk = IADR15(3)
     do jRoot=1,lRoots
-      Dtmp(:) = Zero
-      DStmp(:) = Zero
-      Ptmp(:) = Zero
-      PAtmp(:) = Zero
-      call this%state_rdms(jRoot,Dtmp,DStmp,Ptmp,PAtmp)
+      call Solver_State_RDMs(jRoot,Dtmp,DStmp,Ptmp,PAtmp)
 
       if ((ExFac /= One) .and. (.not. l_casdft)) call Mod_P2(Ptmp,NACPR2,Dtmp,NACPAR,DStmp,ExFac,n_Det)
 
@@ -347,42 +336,56 @@ subroutine RDM_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
     call Timing(Time(2),dum1,dum2,dum3)
     TimeDens = TimeDens+Time(2)-Time(1)
 
-    call this%after_rdms(IFINAL)
+    call Solver%finish_iteration(Problem)
+    if (IfVB /= 1) then
+#     ifdef _HDF5_
+      ! Files that hold the states (e.g. MPS checkpoints), for later programs
+      if (Solver%has_state_files()) then
+        allocate(State_Files(lRoots))
+        do jRoot=1,lRoots
+          State_Files(jRoot) = Solver%state_file(jRoot)
+        end do
+        call mh5_put_dset(wfn_dmrg_checkpoint,State_Files)
+        deallocate(State_Files)
+      end if
+#     endif
+    end if
 
   end if
   ! CASVB (IfVB == 2) keeps using FMO and frees it in make_close_cvb
   if (IfVB /= 2) call mma_deallocate(FMO,safe='*')
 
-  if (this%follows_rf_root()) call Follow_RF_Root(this,IFINAL)
+  call Follow_RF_Root(IFINAL)
 
-  ! Not used by these solvers
+  ! Not used here
+  unused_var(this)
   unused_var(actual_iter)
   unused_var(DIAF)
-end subroutine RDM_CI_Run
+
+end subroutine AS_CI_Run
 
 !> For RF calculations make sure that we are following the correct root.
 !>
 !> The overlap between the wave functions of different macro iterations
-!> is used. This criterion strictly only holds if the orbitals do not
-!> change in between, so it is only trusted when RotMax is below an
-!> empirical threshold. If CISElect is used, roots are traced regardless
-!> of the orbital rotation, following the root given by CIRF.
-subroutine Follow_RF_Root(this,IFINAL)
+!> is used, if the solver can compute it. This criterion strictly only
+!> holds if the orbitals do not change in between, so it is only trusted
+!> when RotMax is below an empirical threshold. If CISElect is used,
+!> roots are traced regardless of the orbital rotation, following the
+!> root given by CIRF.
+subroutine Follow_RF_Root(IFINAL)
 
+  use RAS_Solver, only: Solver
   use input_ras, only: Key
-  use rasscf_global, only: iCIRFRoot, iPCMRoot, iRoot, lRoots, NCONF, RotMax
+  use rasscf_global, only: iCIRFRoot, iPCMRoot, iRoot, lRoots, RotMax
   use rctfld_module, only: lRF
   use DWSol, only: DWSol_root
-  use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, Half
   use Definitions, only: u6
 
-  class(RDM_CI_solver_t), intent(in) :: this
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, jPCMRoot, mConf
-  real(kind=wp) :: qMax, rMax, rNorm
+  integer(kind=iwp) :: i, jPCMRoot
+  real(kind=wp) :: qMax, rMax
   logical(kind=iwp) :: Exists
-  real(kind=wp), allocatable :: RF(:)
 
   if (lRF .and. Key('CISE') .and. Key('CIRF') .and. (IPCMROOT > 0)) then
     JPCMROOT = IPCMROOT
@@ -397,26 +400,18 @@ subroutine Follow_RF_Root(this,IFINAL)
       call Put_iScalar('RF0CASSCF root',IPCMROOT)
     end if
 
-    mconf = 0
-    call mma_allocate(RF,nConf,Label='RF')
-    call Qpg_dArray('RF CASSCF Vector',Exists,mConf)
-
-    if ((Exists .and. (mConf == nConf) .and. (iFinal /= 2) .and. ((abs(RotMax) < 1.0e-3_wp) .or. Key('CISE')))) then
-      call this%rf_reference(Exists,RF,rNorm)
-      JPCMROOT = IPCMROOT
-      if (rNorm > 1.0e-10_wp) then
+    JPCMROOT = IPCMROOT
+    if ((iFinal /= 2) .and. ((abs(RotMax) < 1.0e-3_wp) .or. Key('CISE'))) then
+      if (Solver%has_reference()) then
         rMax = Zero
         do i=1,lRoots
-          qMax = this%rf_overlap(i,RF)
+          qMax = Solver%reference_overlap(i)
           if ((qMax > rMax) .and. (qMax > Half)) then
             rMax = qMax
             JPCMROOT = i
           end if
         end do
       end if
-    else
-      if (Exists) call this%rf_reference(.false.,RF,rNorm)
-      JPCMROOT = IPCMROOT
     end if
 
     if (JPCMROOT /= IPCMROOT) then
@@ -425,9 +420,7 @@ subroutine Follow_RF_Root(this,IFINAL)
       call Put_iScalar('RF CASSCF root',IPCMROOT)
     end if
 
-    call this%rf_store(RF)
-    call Put_dArray('RF CASSCF Vector',RF,nConf)
-    call mma_deallocate(RF)
+    call Solver%store_reference(IPCMROOT)
   end if
 
   ! Update W_SOLV
@@ -435,82 +428,9 @@ subroutine Follow_RF_Root(this,IFINAL)
 
 end subroutine Follow_RF_Root
 
-! Defaults for the optional hooks
-
-subroutine No_Cleanup(this)
-  class(RDM_CI_solver_t), intent(inout) :: this
+subroutine AS_CI_Cleanup(this)
+  class(AS_CI_Step_t), intent(inout) :: this
   unused_var(this)
-end subroutine No_Cleanup
+end subroutine AS_CI_Cleanup
 
-subroutine No_Prepare(this,IFINAL)
-  class(RDM_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: IFINAL
-  unused_var(this)
-  unused_var(IFINAL)
-end subroutine No_Prepare
-
-subroutine No_Before_RDMs(this,IFINAL,CMO,FI,TUVX)
-  class(RDM_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: IFINAL
-  real(kind=wp), intent(in) :: CMO(*)
-  real(kind=wp), intent(inout) :: FI(*), TUVX(*)
-  unused_var(this)
-  unused_var(IFINAL)
-  unused_var(CMO(1))
-  unused_var(FI(1))
-  unused_var(TUVX(1))
-end subroutine No_Before_RDMs
-
-subroutine No_After_RDMs(this,IFINAL)
-  class(RDM_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: IFINAL
-  unused_var(this)
-  unused_var(IFINAL)
-end subroutine No_After_RDMs
-
-!> Whether the reaction-field root is followed (Follow_RF_Root). Solvers
-!> that cannot compare wave functions between iterations return .false.
-function Follows_RF_Root(this) result(Follows)
-  class(RDM_CI_solver_t), intent(in) :: this
-  logical(kind=iwp) :: Follows
-  Follows = .true.
-  unused_var(this)
-end function Follows_RF_Root
-
-!> Reference wave function of the RF root from the previous iteration
-!> (RF, its norm in rNorm). Called with Compare = .false. when it is not
-!> going to be compared, so that a solver may still update its files.
-subroutine No_RF_Reference(this,Compare,RF,rNorm)
-  use Constants, only: One
-  class(RDM_CI_solver_t), intent(in) :: this
-  logical(kind=iwp), intent(in) :: Compare
-  real(kind=wp), intent(inout) :: RF(*)
-  real(kind=wp), intent(out) :: rNorm
-  rNorm = One
-  unused_var(this)
-  unused_var(Compare)
-  unused_var(RF(1))
-end subroutine No_RF_Reference
-
-!> |<root i|reference>|, called for i = 1, ..., lRoots in this order
-function No_RF_Overlap(this,i,RF) result(q)
-  use Constants, only: Zero
-  class(RDM_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: i
-  real(kind=wp), intent(in) :: RF(*)
-  real(kind=wp) :: q
-  q = Zero
-  unused_var(this)
-  unused_var(i)
-  unused_var(RF(1))
-end function No_RF_Overlap
-
-!> Store the wave function of the (new) RF root as reference
-subroutine No_RF_Store(this,RF)
-  class(RDM_CI_solver_t), intent(in) :: this
-  real(kind=wp), intent(inout) :: RF(*)
-  unused_var(this)
-  unused_var(RF(1))
-end subroutine No_RF_Store
-
-end module RDM_CI_Solver
+end module AS_CI_Step

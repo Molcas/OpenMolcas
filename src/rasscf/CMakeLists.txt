@@ -12,6 +12,7 @@
 set (sources
      active_space_check.F90
      alter_mo.F90
+     as_ci_step.F90
      calceigvec.F90
      calcfcko.F90
      calcfcks.F90
@@ -49,7 +50,6 @@ set (sources
      cvbmn_rvb.F90
      cvbstart_rvb_lt9.F90
      davcre.F90
-     dmrg_ext_solver.F90
      done_rasscf.F90
      dwdens_rasscf.F90
      export1.F90
@@ -102,15 +102,13 @@ set (sources
      printmat.F90
      proc_inp.F90
      putrlx.F90
-     qcmaquis_rdinp.F90
-     qcmaquis_solver.F90
      qune.F90
      ras_ci_dens.F90
+     ras_solver.F90
      rasscf.F90
      rasscf_init.F90
      rasscf_mcontrol.F90
      raswfn.F90
-     rdm_ci_solver.F90
      rdsups.F90
      readin_vb.F90
      readmat.F90
@@ -120,12 +118,10 @@ set (sources
      rotorb.F90
      rotstate.F90
      scan_inp.F90
-     select_dmrg_solver.F90
      setpos.F90
      setprlev.F90
      sgfcin.F90
      sigvec.F90
-     socc_dmrg_rdinp.F90
      sphpur.F90
      spin_correlation.F90
      spinorb.F90

@@ -38,15 +38,10 @@ use Functionals, only: Init_Funcs, Print_Info
 use KSDFT_Info, only: CoefR, CoefX
 use rctfld_module, only: lRF
 use CI_Input, only: iDoGAS, IGSOCCX, NGAS, NGSSH
-use rasscf_global, only: cCI, DoBlockDMRG, DoDMRG, Header, iCI, ICICH, ICIRST, iPCMRoot, iRLXRoot, iRoot, iSupSM, ITMAX, ixSym, &
+use rasscf_global, only: cCI, Header, iCI, ICICH, ICIRST, iPCMRoot, iRLXRoot, iRoot, iSupSM, ITMAX, ixSym, &
                          KSDFT, l_casdft, lRoots, lSquare, LvShft, MAXIT, n_Det, NAC, NFR, NIN, NONEQ, NQUNE, NROOTS, NSEC, nTit, &
                          RFPert, ThrE, ThrSX, ThrTE, Title, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, Weight
-use qcmaquis_interface_cfg, only: dmrg_orbital_space, dmrg_warmup
-use qcmaquis_interface_utility_routines, only: print_dmrg_info
-use active_space_solver_cfg, only: as_solver
-use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_Restart, dice_SampleN, Dice_Stoc, diceocc, nRef_Dice
-use rasscf_global, only: ChemPS2_blb, ChemPS2_lreStart, ChemPS2_No4RDM, ChemPS2_Noise, ChemPS2_Restart, Davidson_tol, Do3RDM, &
-                         HFOcc, Max_canonical, Max_Sweep, MXDMRG
+use RAS_Solver, only: Solver_Has_CI_Vectors, Solver_Label, Solver_Print_Settings
 use PrintLevel, only: SILENT, USUAL
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NTOT1
@@ -72,11 +67,9 @@ character(len=120) :: Line
 character(len=80) :: KSDFT2
 character(len=8) :: Fmt1, Fmt2, Label
 character(len=3) :: lIrrep(8)
+character(len=8) :: Label_CI
 character(len=2) :: GASidx
 real(kind=wp), allocatable :: Tmp0(:)
-integer(kind=iwp) :: iHFOcc, iRef_Dice
-character(len=3) :: SNAC
-character(len=100) :: dmrg_start_guess
 
 ! Print level:
 IPRLEV = IPRLOC(1)
@@ -201,130 +194,64 @@ if (IPRLEV > SILENT) then
     call CollapseOutput(0,'Orbital specifications:')
     write(u6,*)
 
-    if (DoBlockDMRG) then
+    Label_CI = Solver_Label()
+    Line = ' '
+    if (Label_CI == 'CI') then
+      write(Line(left-2:),'(A)') 'CI expansion specifications:'
+    else
+      write(Line(left-2:),'(A)') trim(Label_CI)//' specifications:'
+    end if
+    call CollapseOutput(1,Line)
+    write(u6,Fmt1) '----------------------------'
+    write(u6,*)
 
-      if (as_solver == 'dice') then
-        Line = ' '
-        write(Line(left-2:),'(A)') 'DICE specifications:'
-        call CollapseOutput(1,Line)
-        write(u6,Fmt1) '--------------------------'
-        write(u6,*)
-        write(u6,Fmt2//'A,T70,L6)') 'Heat-bath configuration interaction (JCTC, 2017, 13, 1595)',DoBlockDMRG
-        write(u6,Fmt2//'A,T45,L6)') 'Semistochastic algorithm',Dice_stoc
-        write(u6,Fmt2//'A,T45,L6)') 'Full restart',dice_restart
-        write(u6,Fmt2//'A,T45,I6)') 'Max iterations',dice_iter
-        write(u6,Fmt2//'A,T45,ES10.3)') 'Epsilon1',dice_eps1
-        write(u6,Fmt2//'A,T45,ES10.3)') 'Epsilon2',dice_eps2
-        write(u6,Fmt2//'A,T45,I6)') 'SampleN',dice_sampleN
-        write(u6,Fmt2//'A,T45)') 'Occupation guess'
-        do iref_dice=1,nref_dice
-          write(u6,Fmt2//'A)') trim(diceocc(iref_dice))
-        end do
-        call CollapseOutput(0,'DICE specifications:')
+    if (Label_CI == 'CI') then
+      write(u6,Fmt2//'A,T40,I11)') 'Number of CSFs',CI_Lib_Space(iState)%nCSF(STSYM)
+      if (Space_Removals(HEXS_DEXS_Inp)) write(u6,Fmt2//'A,T40,I11)') 'Number of highly excited CSFs', &
+        CI_Lib_Space(iState)%nCSF_Kept
+      ! (no determinants without Lucia, SGCI)
+      if (.not. CI_Lucia_Active()) then
+      else if (CI_Lib_Space(iState)%Spin_Comb) then
+        write(u6,Fmt2//'A,T40,I11)') 'Number of spin combinations',CI_Lib_Space(iState)%nDet(STSYM)
+        write(u6,Fmt2//'A,T40,I11)') 'Number of determinants',CI_Lib_Space(iState)%nSD(STSYM)
       else
-        Line = ' '
-        write(Line(left-2:),'(A)') 'DMRG sweep specifications:'
-        call CollapseOutput(1,Line)
-        write(u6,Fmt1) '--------------------------'
-        write(u6,*)
-        write(u6,Fmt2//'A,T45,I6)') 'Number of renormalized basis',MxDMRG
-        write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
-
-        write(u6,Fmt2//'A,T45,I6)') 'Maximum number of sweeps',max_sweep
-        write(u6,Fmt2//'A,T45,I6)') 'Maximum number of sweeps in RDM',max_canonical
-        write(u6,Fmt2//'A,T45,ES10.3)') 'Threshold for restarting',chemps2_blb
-        write(u6,Fmt2//'A,T45,ES10.3)') 'Minimum Davidson tolerance',davidson_tol
-        write(u6,Fmt2//'A,T45,ES10.3)') 'DMRG convergence threshold',Half*THRE
-        write(u6,Fmt2//'A,T45,ES10.3)') 'Noise prefactor',chemps2_noise
-        write(u6,Fmt2//'A,T45,L6)') 'Restart from previous calculation',chemps2_restart
-        write(u6,Fmt2//'A,T45,L6)') 'Calculate 3-RDM and F.4-RDM',Do3RDM
-        write(u6,Fmt2//'A,T45,L6)') 'Disable F.4-RDM',chemps2_no4rdm
-        write(u6,Fmt2//'A,T45,I6)') 'Restart scheme in 3-RDM and F.4-RDM',chemps2_lrestart
-        write(SNAC,'(I3)') NAC
-        write(u6,Fmt2//'A,T45,'//trim(adjustl(SNAC))//'I2)') 'Occupation guess',(HFOCC(ihfocc),ihfocc=1,NAC)
-
-        ! NN.14 FIXME: haven't yet checked whether geometry opt. works correctly with DMRG
-        write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
-        call CollapseOutput(0,'DMRG sweep specifications:')
+        write(u6,Fmt2//'A,T40,I11)') 'Number of determinants',CI_Lib_Space(iState)%nSD(STSYM)
       end if
     else
-
-      Line = ' '
-      if (doDMRG) then
-        write(Line(left-2:),'(A)') 'DMRG specifications:'
-      else
-        write(Line(left-2:),'(A)') 'CI expansion specifications:'
-      end if
-      call CollapseOutput(1,Line)
-      write(u6,Fmt1) '----------------------------'
-      write(u6,*)
-
-      if (doDMRG) then  !> Information for QCMaquis-DMRG
-        if (dmrg_orbital_space%initial_occ(1,1) > 0) then
-          dmrg_start_guess = 'Single determinant'
-        else if (dmrg_warmup%doCIDEAS) then
-          dmrg_start_guess = 'CI-DEAS'
-        else
-          dmrg_start_guess = 'Random numbers (default)'
-        end if
-        call print_dmrg_info(u6,fmt2,1,dmrg_start_guess,nroots,thre)
-      else
-        write(u6,Fmt2//'A,T40,I11)') 'Number of CSFs',CI_Lib_Space(iState)%nCSF(STSYM)
-        if (Space_Removals(HEXS_DEXS_Inp)) write(u6,Fmt2//'A,T40,I11)') 'Number of highly excited CSFs', &
-          CI_Lib_Space(iState)%nCSF_Kept
-        ! (no determinants without Lucia, SGCI)
-        if (.not. CI_Lucia_Active()) then
-        else if (CI_Lib_Space(iState)%Spin_Comb) then
-          write(u6,Fmt2//'A,T40,I11)') 'Number of spin combinations',CI_Lib_Space(iState)%nDet(STSYM)
-          write(u6,Fmt2//'A,T40,I11)') 'Number of determinants',CI_Lib_Space(iState)%nSD(STSYM)
-        else
-          write(u6,Fmt2//'A,T40,I11)') 'Number of determinants',CI_Lib_Space(iState)%nSD(STSYM)
-        end if
-      end if
-      n_Det = 2
-      n_unpaired_elec = (iSpin-1)
-      n_paired_elec = nActEl-n_unpaired_elec
-      if ((n_unpaired_elec+n_paired_elec/2 == nac) .or. (CI_Lib_Space(iState)%nDet(STSYM) == 1)) n_Det = 1
-      if (KSDFT == 'DIFF') n_Det = 1
-      if (KSDFT == 'ROKS') n_Det = 1
-
-      write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
-      if (irlxroot /= 0) write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
-      if (ICICH == 0) then
-
-        if (nRoots == 1) then
-
-          if (doDMRG) then
-            write(u6,Fmt2//'A,(T45,10I6))') 'DMRG root used',IROOT(1)
-          else
-            write(u6,Fmt2//'A,(T45,10I6))') 'CI root used',IROOT(1)
-          end if
-          write(u6,Fmt1) '   '
-
-        else
-
-          if (doDMRG) then
-            write(u6,Fmt2//'A,(T45,10I6))') 'DMRG roots used',(IROOT(i),i=1,nRoots)
-          else
-            write(u6,Fmt2//'A,(T45,10I6))') 'CI roots used',(IROOT(i),i=1,nRoots)
-          end if
-          write(u6,Fmt2//'A,(T45,10F6.3))') 'weights',(Weight(i),i=1,nRoots)
-        end if
-
-      else
-        do i=1,nRoots
-          write(u6,Fmt2//'A,T45,I6)') 'selected root',iRoot(i)
-          write(u6,Fmt2//'A,T45,10I6)') 'Reference configurations',(iCI(i,iRef),iRef=1,mxRef)
-          write(u6,Fmt2//'A,T45,10F6.3)') 'CI-coeff',(cCI(i,iRef),iRef=1,mxRef)
-        end do
-      end if
-      if (.not. doDMRG) then
-        write(u6,Fmt2//'A,T45,I6)') 'highest root included in the CI',LROOTS
-        write(u6,Fmt2//'A,T45,I6)') 'max. size of the explicit Hamiltonian',NSEL
-      end if
-      call CollapseOutput(0,'CI expansion specifications:')
-
+      ! The solver's own settings
+      call Solver_Print_Settings(u6)
     end if
+    n_Det = 2
+    n_unpaired_elec = (iSpin-1)
+    n_paired_elec = nActEl-n_unpaired_elec
+    if ((n_unpaired_elec+n_paired_elec/2 == nac) .or. (CI_Lib_Space(iState)%nDet(STSYM) == 1)) n_Det = 1
+    if (KSDFT == 'DIFF') n_Det = 1
+    if (KSDFT == 'ROKS') n_Det = 1
+
+    write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
+    if (irlxroot /= 0) write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
+    if (ICICH == 0) then
+
+      if (nRoots == 1) then
+        write(u6,Fmt2//'A,(T45,10I6))') trim(Label_CI)//' root used',IROOT(1)
+        write(u6,Fmt1) '   '
+      else
+        write(u6,Fmt2//'A,(T45,10I6))') trim(Label_CI)//' roots used',(IROOT(i),i=1,nRoots)
+        write(u6,Fmt2//'A,(T45,10F6.3))') 'weights',(Weight(i),i=1,nRoots)
+      end if
+
+    else
+      do i=1,nRoots
+        write(u6,Fmt2//'A,T45,I6)') 'selected root',iRoot(i)
+        write(u6,Fmt2//'A,T45,10I6)') 'Reference configurations',(iCI(i,iRef),iRef=1,mxRef)
+        write(u6,Fmt2//'A,T45,10F6.3)') 'CI-coeff',(cCI(i,iRef),iRef=1,mxRef)
+      end do
+    end if
+    if (Label_CI == 'CI') then
+      write(u6,Fmt2//'A,T45,I6)') 'highest root included in the CI',LROOTS
+      write(u6,Fmt2//'A,T45,I6)') 'max. size of the explicit Hamiltonian',NSEL
+    end if
+    call CollapseOutput(0,'CI expansion specifications:')
 
   end if
   if (lOPTO) then
@@ -355,7 +282,7 @@ if (IPRLEV > SILENT) then
   ! NN.14 FIXME: in DMRG-CASSCF, skip this check for the time
   !              since Block DMRG code will check this internally
   !if (NROOTS > CI_Lib_Space(1)%nCSF(STSYM)) then
-  if ((.not. any([DoNECI,Do_CC_CI,DumpOnly,doDMRG,doBlockDMRG])) .and. (NROOTS > CI_Lib_Space(iState)%nCSF(STSYM))) then
+  if (Solver_Has_CI_Vectors() .and. (.not. DumpOnly) .and. (NROOTS > CI_Lib_Space(iState)%nCSF(STSYM))) then
     write(u6,*) '************ ERROR ***********'
     write(u6,*) ' You can''t ask for more roots'
     write(u6,*) ' than there are configurations '

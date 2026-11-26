@@ -17,133 +17,84 @@
 !  Native_CI_Solver
 !
 !> @brief
-!>   The CI solver of OpenMolcas itself (Davidson through the CI library,
-!>   SGUGA/Lucia/GAS) as an RDM_CI_solver_t.
+!>   The CI of OpenMolcas itself (Davidson through the CI library: SGUGA,
+!>   Lucia, GAS; CASVB) behind the AS_Solver interface.
 !>
 !> @details
-!> The CI vectors live on JOBIPH. At the final iteration (IFINAL = 2) the
-!> states may be rotated (XMS, CMS, ROST) before the densities are taken,
-!> and the CI vectors are reordered to split-graph order and printed.
+!> This solver is part of RASSCF: its CI vectors live on JOBIPH, where
+!> RASSCF transforms them when the orbitals rotate (TraCI) and prints
+!> them. At the final stage the states may be rotated (XMS, CMS, ROST)
+!> before the densities are taken, and the CI vectors are reordered to
+!> split-graph order and printed (finish_iteration).
 !***********************************************************************
 
 #include "macros.fh"
 
 module Native_CI_Solver
 
-use RDM_CI_Solver, only: RDM_CI_solver_t
+use AS_Solver, only: AS_Info_t, AS_Problem_t, AS_Solver_t
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-type, extends(RDM_CI_solver_t) :: Native_CI_solver_t
+type, extends(AS_Solver_t) :: Native_CI_solver_t
+  !> Disk address and number of the next CI vector on JOBIPH
+  integer(kind=iwp) :: iDisk_Next = 0, iState_Next = 0
+  !> Reference CI vector of the reaction-field root
+  real(kind=wp), allocatable :: RF(:)
 contains
+  procedure :: setup => Native_Setup
   procedure :: solve => Native_Solve
   procedure :: state_rdms => Native_State_RDMs
-  procedure :: rf_state_rdms => Native_RF_State_RDMs
-  procedure :: before_rdms => Native_Before_RDMs
-  procedure :: after_rdms => Native_After_RDMs
-  procedure :: rf_reference => Native_RF_Reference
-  procedure :: rf_overlap => Native_RF_Overlap
-  procedure :: rf_store => Native_RF_Store
+  procedure :: has_ci_vectors => Yes
+  procedure :: follows_orbital_rotation => Yes
+  procedure :: has_reference => Native_Has_Reference
+  procedure :: reference_overlap => Native_Reference_Overlap
+  procedure :: store_reference => Native_Store_Reference
+  procedure :: finish_iteration => Native_Finish_Iteration
 end type Native_CI_solver_t
 
-! Disk address of the next CI vector to read from JOBIPH
-integer(kind=iwp) :: iDisk_Next = 0
-
-integer(kind=iwp), parameter :: istate = 1
+!> The CI space of the CI library (RASSCF has one)
+integer(kind=iwp), parameter :: iSpace = 1
 
 public :: Native_CI_solver_t
 
 contains
 
-subroutine Native_Solve(this,IFINAL,TUVX,Skipped)
-  use wadr, only: FMO
-  use rasscf_global, only: NACPR2
-  class(Native_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: IFINAL
-  real(kind=wp), intent(inout) :: TUVX(*)
-  logical(kind=iwp), intent(out) :: Skipped
-  ! Davidson diagonalization
-  call DavCtl(size(FMO),FMO,NACPR2,TUVX,IFINAL)
-  Skipped = .false.
-  unused_var(this)
-end subroutine Native_Solve
-
-!> Densities of root jRoot from the CI vector following the previous one
-!> on JOBIPH (Native_Before_RDMs positions at the first one).
-subroutine Native_State_RDMs(this,jRoot,D,DS,P,PA)
-  use RAS_CI_Dens, only: RAS_PDMs
-  use sxci, only: IDXSX
-  use CI_Input, only: iDoGAS
-  use CI_Lib_Info, only: CI_Lib_Space
-  use rasscf_global, only: NAC, NACPR2, NCONF
-  use rasscf_files, only: JOBIPH
-  use PrintLevel, only: DEBUG
-  use output_ras, only: IPRLOC
-  use stdalloc, only: mma_allocate, mma_deallocate
-  class(Native_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: jRoot
-  real(kind=wp), intent(inout) :: D(*), DS(*), P(*), PA(*)
-  real(kind=wp), allocatable :: CIVec(:)
-
-  call mma_allocate(CIVEC,NCONF,Label='CIVEC')
-  call DDafile(JOBIPH,2,CIVEC,nConf,iDisk_Next)
-  if (IPRLOC(3) >= DEBUG) call DVcPrt('CI-Vec in CI step',' ',CIVEC,nConf)
-  if (NAC >= 1) call RAS_PDMs(CIVEC,size(CIVEC),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
-  if ((CI_Lib_Space(istate)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,D,DS,P,PA)
-  call mma_deallocate(CIVEC)
-  unused_var(this)
-  unused_var(jRoot)
-end subroutine Native_State_RDMs
-
-!> Densities of the reaction-field root iRoot from its CI vector on JOBIPH
-subroutine Native_RF_State_RDMs(this,jRoot,D,DS,P,PA)
-  use RAS_CI_Dens, only: RAS_PDMs
-  use sxci, only: IDXSX
-  use CI_Input, only: iDoGAS, NACTEL
-  use CI_Lib_Info, only: CI_Lib_Space
-  use rasscf_global, only: IADR15, NAC, NACPR2, NCONF
-  use rasscf_files, only: JOBIPH
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  class(Native_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: jRoot
-  real(kind=wp), intent(inout) :: D(*), DS(*), P(*), PA(*)
-  integer(kind=iwp) :: iDisk, iOpt, kRoot
-  real(kind=wp), allocatable :: CIVec(:)
-
-  call mma_allocate(CIVEC,NCONF,Label='CIVEC')
-  if (NACTEL == 0) then
-    CIVEC(1) = One
-  else
-    iDisk = IADR15(4)
-    do kRoot=1,jRoot
-      iOpt = 0
-      if (kRoot == jRoot) iOpt = 2
-      call DDafile(JOBIPH,iOpt,CIVEC,nConf,iDisk)
-    end do
-  end if
-  call RAS_PDMs(CIVEC,size(CIVEC),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
-  call mma_deallocate(CIVEC)
-  if ((CI_Lib_Space(istate)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,D,DS,P,PA)
-  unused_var(this)
-end subroutine Native_RF_State_RDMs
-
-!> At the final iteration, rotate the states (XMS, CMS, ROST) if requested;
-!> then position at the first CI vector on JOBIPH.
-subroutine Native_Before_RDMs(this,IFINAL,CMO,FI,TUVX)
-  use CMS, only: CMSGiveOpt, iCMSOpt
-  use wadr, only: FA
-  use rasscf_global, only: CMSStartMat, IADR15, ICMSP, iRotPsi, IXMSP, lRoots
+subroutine Native_Setup(this,Problem,Options,iRc)
   use Definitions, only: u6
-  class(Native_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: IFINAL
-  real(kind=wp), intent(in) :: CMO(*)
-  real(kind=wp), intent(inout) :: FI(*), TUVX(*)
+  class(Native_CI_solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
+  character(len=*), intent(in) :: Options(:)
+  integer(kind=iwp), intent(out) :: iRc
+  iRc = 0
+  if (size(Options) > 0) then
+    write(u6,'(1X,A)') 'The CI of RASSCF takes no RGINput options'
+    iRc = 1
+  end if
+  this%iState_Next = 0
+  unused_var(Problem)
+end subroutine Native_Setup
+
+subroutine Native_Solve(this,Problem,Energy,Info)
+  use CMS, only: CMSGiveOpt, iCMSOpt
+  use wadr, only: CMO, FA, FI, FMO, TUVX
+  use rasscf_global, only: CMSStartMat, ENER, ICMSP, iRotPsi, ITER, ITERCI, IXMSP, lRoots
+  use Definitions, only: u6
+  class(Native_CI_solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
+  real(kind=wp), intent(out) :: Energy(:)
+  type(AS_Info_t), intent(out) :: Info
   logical(kind=iwp) :: Do_Rotate
 
-  if (IFINAL == 2) then
+  ! Davidson diagonalization (energies in ENER, iterations in ITERCI).
+  ! The CI library works on the integrals of RASSCF itself (Problem%h1
+  ! and Problem%g2 are copies of FMO and TUVX), as it did before.
+  call DavCtl(size(FMO),FMO,size(TUVX),TUVX,Problem%Stage)
+
+  ! At the final stage: rotate the states if requested
+  if (Problem%Stage == 2) then
     if (IXMSP == 1) call XMSRot(CMO,FI,FA)
     if (ICMSP == 1) then
       if (trim(CMSStartMat) == 'XMS') call XMSRot(CMO,FI,FA)
@@ -165,13 +116,119 @@ subroutine Native_Before_RDMs(this,IFINAL,CMO,FI,TUVX)
       if (IRotPsi == 1) write(u6,'(6X,A)') 'Do_Rotate.txt is not found. MCSCF states will not be rotated'
     end if
   end if
-  iDisk_Next = IADR15(4)
-  unused_var(this)
-end subroutine Native_Before_RDMs
 
-!> At the final iteration reorder the CI vectors to the split-graph GUGA
+  Energy(1:lRoots) = ENER(1:lRoots,ITER)
+  Info%nMicro = ITERCI
+  Info%Summary = ''
+  this%iState_Next = 0
+end subroutine Native_Solve
+
+!> Densities of state iState from its CI vector on JOBIPH
+subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
+  use RAS_CI_Dens, only: RAS_PDMs
+  use sxci, only: IDXSX
+  use CI_Input, only: iDoGAS, NACTEL
+  use CI_Lib_Info, only: CI_Lib_Space
+  use rasscf_global, only: IADR15, NAC, NACPR2, NCONF
+  use rasscf_files, only: JOBIPH
+  use PrintLevel, only: DEBUG
+  use output_ras, only: IPRLOC
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: One
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
+  real(kind=wp) :: rdum(1)
+  real(kind=wp), allocatable :: CIVec(:)
+
+  call mma_allocate(CIVEC,NCONF,Label='CIVEC')
+  if (NACTEL == 0) then
+    CIVEC(1) = One
+  else
+    ! Position at vector iState (the vectors are usually read in order)
+    if ((this%iState_Next < 1) .or. (this%iState_Next > iState)) then
+      this%iDisk_Next = IADR15(4)
+      this%iState_Next = 1
+    end if
+    do while (this%iState_Next < iState)
+      call DDafile(JOBIPH,0,rdum,nConf,this%iDisk_Next)
+      this%iState_Next = this%iState_Next+1
+    end do
+    call DDafile(JOBIPH,2,CIVEC,nConf,this%iDisk_Next)
+    this%iState_Next = this%iState_Next+1
+  end if
+  if (IPRLOC(3) >= DEBUG) call DVcPrt('CI-Vec in CI step',' ',CIVEC,nConf)
+  if (NAC >= 1) call RAS_PDMs(CIVEC,size(CIVEC),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
+  if ((CI_Lib_Space(iSpace)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,D,DS,P,PA)
+  call mma_deallocate(CIVEC)
+end subroutine Native_State_RDMs
+
+function Yes(this) result(Res)
+  class(Native_CI_solver_t), intent(in) :: this
+  logical(kind=iwp) :: Res
+  Res = .true.
+  unused_var(this)
+end function Yes
+
+!> The reference is the CI vector of the RF root of an earlier iteration
+!> (or calculation), kept on the runfile
+function Native_Has_Reference(this) result(Has)
+  use rasscf_global, only: NCONF
+  class(Native_CI_solver_t), intent(inout) :: this
+  logical(kind=iwp) :: Has
+  integer(kind=iwp) :: mConf
+  real(kind=wp), external :: DDot_
+  mConf = 0
+  call Qpg_dArray('RF CASSCF Vector',Has,mConf)
+  Has = Has .and. (mConf == nConf)
+  if (.not. Has) return
+  if (allocated(this%RF)) deallocate(this%RF)
+  allocate(this%RF(nConf))
+  call Get_dArray('RF CASSCF Vector',this%RF,nConf)
+  Has = sqrt(DDot_(nConf,this%RF,1,this%RF,1)) > 1.0e-10_wp
+end function Native_Has_Reference
+
+function Native_Reference_Overlap(this,iState) result(q)
+  use rasscf_global, only: IADR15, NCONF
+  use rasscf_files, only: JOBIPH
+  use stdalloc, only: mma_allocate, mma_deallocate
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  real(kind=wp) :: q
+  integer(kind=iwp) :: i, jDisk
+  real(kind=wp) :: rdum(1)
+  real(kind=wp), allocatable :: Temp(:)
+  real(kind=wp), external :: DDot_
+  jDisk = IADR15(4)
+  do i=1,iState-1
+    call DDafile(JOBIPH,0,rdum,nConf,jDisk)
+  end do
+  call mma_allocate(Temp,nConf,Label='Temp')
+  call DDafile(JOBIPH,2,Temp,nConf,jDisk)
+  q = abs(DDot_(nConf,Temp,1,this%RF,1))
+  call mma_deallocate(Temp)
+end function Native_Reference_Overlap
+
+subroutine Native_Store_Reference(this,iState)
+  use rasscf_global, only: IADR15, NCONF
+  use rasscf_files, only: JOBIPH
+  class(Native_CI_solver_t), intent(inout) :: this
+  integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp) :: i, jDisk
+  real(kind=wp) :: rdum(1)
+  if (allocated(this%RF)) deallocate(this%RF)
+  allocate(this%RF(nConf))
+  jDisk = IADR15(4)
+  do i=1,iState-1
+    call DDafile(JOBIPH,0,rdum,nConf,jDisk)
+  end do
+  call DDafile(JOBIPH,2,this%RF,nConf,jDisk)
+  call Put_dArray('RF CASSCF Vector',this%RF,nConf)
+end subroutine Native_Store_Reference
+
+!> At the final stage reorder the CI vectors to the split-graph GUGA
 !> conventions, save and print them.
-subroutine Native_After_RDMs(this,IFINAL)
+subroutine Native_Finish_Iteration(this,Problem)
   use input_ras, only: Key
   use rasscf_global, only: ENER, IADR15, ITER, lRoots, NAC, NCONF, PrwThr
   use Orbital_Spaces, only: NISH
@@ -187,14 +244,15 @@ subroutine Native_After_RDMs(this,IFINAL)
 #endif
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: u6
-  class(Native_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: IFINAL
+  class(Native_CI_solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
   integer(kind=iwp) :: i, iDisk, iPrLev, jDisk, LuVecDet
   character(len=128) :: filename
   real(kind=wp), allocatable :: CIV(:)
   integer(kind=iwp), external :: IsFreeUnit
 
-  if ((IFINAL /= 2) .or. (NAC <= 0)) return
+  this%iState_Next = 0
+  if ((Problem%Stage /= 2) .or. (NAC <= 0)) return
   IPRLEV = IPRLOC(3)
   if (IPRLEV >= USUAL) then
     write(u6,*)
@@ -215,7 +273,7 @@ subroutine Native_After_RDMs(this,IFINAL)
     call DDafile(JOBIPH,2,CIV,nConf,iDisk)
     if (IPRLEV >= DEBUG) call DVcPrt('CI-Vec in CI step, last cycle',' ',CIV,nConf)
     ! to the split-graph order of the files
-    call CI_Lib_Basis_To_File(istate,STSYM,nConf,CIV)
+    call CI_Lib_Basis_To_File(iSpace,STSYM,nConf,CIV)
     ! the phase in this common order, the same for all CI back ends
     call VecPhase(CIV,nConf)
 
@@ -237,63 +295,12 @@ subroutine Native_After_RDMs(this,IFINAL)
         call Molcas_open(LuVecDet,filename)
         write(LuVecDet,'(8i4)') nish
       end if
-      call CI_PrWF(iState,STSYM,PRWTHR,iSpin,CIV,nConf,Key('PRSD'),LUVECDET)
+      call CI_PrWF(iSpace,STSYM,PRWTHR,iSpin,CIV,nConf,Key('PRSD'),LUVECDET)
       ! Close GronOR vecdet file (tps/cdg 20210430)
       if (Key('PRSD')) close(LuVecDet)
     end if
   end do
   call mma_deallocate(CIV)
-  unused_var(this)
-end subroutine Native_After_RDMs
-
-subroutine Native_RF_Reference(this,Compare,RF,rNorm)
-  use rasscf_global, only: NCONF, IADR15
-  class(Native_CI_solver_t), intent(in) :: this
-  logical(kind=iwp), intent(in) :: Compare
-  real(kind=wp), intent(inout) :: RF(*)
-  real(kind=wp), intent(out) :: rNorm
-  real(kind=wp), external :: DDot_
-  rNorm = 0.0_wp
-  if (Compare) then
-    call Get_dArray('RF CASSCF Vector',RF,nConf)
-    rNorm = sqrt(DDot_(nConf,RF,1,RF,1))
-    iDisk_Next = IADR15(4)
-  end if
-  unused_var(this)
-end subroutine Native_RF_Reference
-
-function Native_RF_Overlap(this,i,RF) result(q)
-  use rasscf_global, only: NCONF
-  use rasscf_files, only: JOBIPH
-  use stdalloc, only: mma_allocate, mma_deallocate
-  class(Native_CI_solver_t), intent(in) :: this
-  integer(kind=iwp), intent(in) :: i
-  real(kind=wp), intent(in) :: RF(*)
-  real(kind=wp) :: q
-  real(kind=wp), allocatable :: Temp(:)
-  real(kind=wp), external :: DDot_
-  call mma_allocate(Temp,nConf,Label='Temp')
-  call DDafile(JOBIPH,2,Temp,nConf,iDisk_Next)
-  q = abs(DDot_(nConf,Temp,1,RF,1))
-  call mma_deallocate(Temp)
-  unused_var(this)
-  unused_var(i)
-end function Native_RF_Overlap
-
-!> The CI vector of the RF root becomes the reference
-subroutine Native_RF_Store(this,RF)
-  use rasscf_global, only: IADR15, iPCMRoot, NCONF
-  use rasscf_files, only: JOBIPH
-  class(Native_CI_solver_t), intent(in) :: this
-  real(kind=wp), intent(inout) :: RF(*)
-  integer(kind=iwp) :: i, jDisk
-  real(kind=wp) :: rdum(1)
-  jDisk = IADR15(4)
-  do i=1,IPCMROOT-1
-    call DDafile(JOBIPH,0,rdum,nConf,jDisk)
-  end do
-  call DDafile(JOBIPH,2,RF,nConf,jDisk)
-  unused_var(this)
-end subroutine Native_RF_Store
+end subroutine Native_Finish_Iteration
 
 end module Native_CI_Solver

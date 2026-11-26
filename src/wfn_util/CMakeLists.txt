@@ -10,7 +10,6 @@
 #***********************************************************************
 
 set (sources
-     active_space_solver_cfg.F90
      qcmaquis_info.F90
      refwfn.F90
 )

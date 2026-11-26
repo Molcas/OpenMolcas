@@ -21,8 +21,10 @@ if (DICE)
 else ()
   set (sources dice_stubs.F90)
 endif ()
+# The AS_Solver adapter and its data are always compiled
+list (APPEND sources dice_data.F90 dice_solver.F90)
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+set (modfile_list dice_data.F90 dice_solver.F90)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)
