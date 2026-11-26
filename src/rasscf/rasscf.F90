@@ -410,19 +410,21 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'SCF iterations: Energy and convergence statistics'
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+49)
         else
           write(u6,'(41X,A)') 'RASSCF iterations: Energy and convergence statistics'
+          write(u6,'(41X,A)') repeat('-',52)
         end if
-        write(u6,'(41X,A)') '-----------------------------------------------------'
         write(u6,*)
       else
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'CI only, no orbital optimization will be done.'
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+46)
         else
           write(u6,'(41X,A)') 'CASCI only, no orbital optimization will be done.'
+          write(u6,'(41X,A)') repeat('-',49)
         end if
-        write(u6,'(41X,A)') '--------------------------------------------------'
         write(u6,*)
       end if
       if (INOCALC == 1) then
@@ -438,7 +440,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,'(26X,A)') ' A shorter vector will be expanded in a longer'
       end if
       if (IPRLEV <= 3) then
-        if ((.not. Solver_Has_CI_Vectors()) .and. (ICIONLY /= 0)) then
+        if ((.not. Solver_Has_CI_Vectors()) .and. (ICIONLY /= 0) .and. (.not. (DoNECI .or. Do_CC_CI))) then
 
         else if (l_casdft) then
 
@@ -1616,7 +1618,8 @@ subroutine Two_Step_Optimizer(Leave)
       ihh = int(time0(2)/3600)
       imm = int(time0(2)-ihh*3600)/60
       iss = int(time0(2)-ihh*3600-imm*60)
-      if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION')) then ! If DMRG only -- yma
+      ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
+      if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
         write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
         write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
       else
