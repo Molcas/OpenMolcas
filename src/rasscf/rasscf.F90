@@ -67,7 +67,7 @@ use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
-use OFembed, only: Do_OFemb, FMaux
+use OFembed, only: Do_OFemb, FMaux, Rep_EN, V_emb, V_Nuc_AB
 use UnixInfo, only: ProgName
 use rctfld_module, only: lRF
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA, PMAT, TUVX
@@ -1757,7 +1757,9 @@ if (DoCholesky) then
   end if
   if (Do_OFemb) then
     call mma_deallocate(FMaux)
-    call OFE_print(EAV)
+    ! EAV includes the A-B interaction <A|J_B+Vnuc_B+v_emb|A>, which
+    ! OFE_print adds separately: pass the energy of A alone
+    call OFE_print(EAV-Rep_EN-V_Nuc_AB-V_emb)
   end if
 end if
 

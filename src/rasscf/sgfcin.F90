@@ -296,9 +296,9 @@ if (Do_OFemb) then
   call Get_dExcdRa(Tmpx,nVxc)
   Tmp1(:) = Tmp1(:)+Tmpx(1:nTot1)
   if (nVxc == 2*nTot1) then ! Nuc Attr added twice
-    Tmpx(:) = Tmp1(:)+Tmpx(nTot1+1:2*nTot1)
+    Tmp1(:) = Tmp1(:)+Tmpx(nTot1+1:2*nTot1)
     call Get_dArray('Nuc Potential',Tmpx,nTot1)
-    Tmp1(:) = Tmp1(:)-Tmpx(nTot1+1:2*nTot1)
+    Tmp1(:) = Tmp1(:)-Tmpx(1:nTot1)
   end if
   call mma_deallocate(Tmpx)
   call mma_deallocate(Tmp3)

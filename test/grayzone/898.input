@@ -110,6 +110,7 @@ End Of Input
 title = caspt2 for Subsystem A
 multistate = 3 1 2 3
 ofembedding
+IPEA = 0.25
 ghost = 0.1
 End Of Input
 

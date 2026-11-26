@@ -36,6 +36,7 @@ use stdalloc, only: mma_allocate
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
+use OFembed, only: Do_OFemb
 use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -400,7 +401,24 @@ if (Input%DELE) then
   end do
 end if
 
-! NOT TESTED
+!***********************************************************************
+!
+! Orbital-free embedding.
+!
+!***********************************************************************
+if (Input%OFEmbedding) then
+  ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+  if (.not. IfChol) then
+    call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+    call Quit_OnUserError()
+  end if
+  Do_OFemb = .true.
+  write(u6,*)
+  write(u6,*) '  --------------------------------------'
+  write(u6,*) '   Orbital-Free Embedding Calculation   '
+  write(u6,*) '  --------------------------------------'
+  write(u6,*)
+end if
 !***********************************************************************
 !
 ! Determine what kind of calculations are needed/requested.

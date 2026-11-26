@@ -16,6 +16,9 @@ subroutine ADD1HAM(H1EFF,nH1Eff)
 ! Also get POTNUC at the same time.
 
 use Index_Functions, only: nTri_Elem
+use RunFile_procedures, only: Get_dExcdRa
+use OFembed, only: Do_OFemb, FMaux, OFE_First, Rep_EN
+use Constants, only: Zero
 use OneDat, only: sNoNuc, sNoOri
 use caspt2_module, only: ERFSelf, nBas, NBTRI, nSym, PotNuc, RFpert
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -33,7 +36,8 @@ integer(kind=iwp) :: ISTLT, iSym
 #endif
 logical(kind=iwp) :: Found
 character(len=8) :: Label
-real(kind=wp), allocatable :: ONEHAM(:), Temp(:)
+real(kind=wp), allocatable :: Coul(:), ONEHAM(:), Temp(:), Vxc(:)
+integer(kind=iwp) :: nVxc
 
 ! Add naked one-el Hamiltonian in AO basis to H1EFF:
 call mma_allocate(ONEHAM,NBTRI,Label='OneHam')
@@ -80,5 +84,47 @@ do ISYM=1,NSYM
   end if
 end do
 #endif
+
+! Orbital-free embedding (OFE): add the fixed embedding potential of
+! the environment B to the one-electron Hamiltonian of subsystem A,
+! i.e. the Coulomb potential of rho_B (FMaux) plus dExcdRa from the
+! AUXRFIL runfile (non-additive xc and kinetic potential and the
+! nuclear attraction of B). Only E(A) is perturbed; the A-B Coulomb
+! repulsion Rep_EN is not needed here (cf. OFE_print in RASSCF).
+! Requires Cholesky/RI (checked in ProcInp_CASPT2).
+if (Do_OFemb) then
+  nTemp = sum(nTri_Elem(nBas(1:nSym)))
+  call mma_allocate(Coul,nTemp,Label='Coul')
+  Coul(:) = Zero
+  if (OFE_First) then
+    call mma_allocate(FMaux,nTemp,Label='FMaux')
+    call Coul_DMB(.true.,1,Rep_EN,FMaux,Coul,Coul,nTemp)
+  end if
+  H1EFF(1:nTemp) = H1EFF(1:nTemp)+FMaux(:)
+  call mma_deallocate(Coul)
+  OFE_First = .false.
+
+  call NameRun('AUXRFIL') ! switch the RUNFILE name
+  call Get_dExcdRa(Vxc,nVxc)
+  H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1:nTemp)
+  if (nVxc == 2*nTemp) then ! open shell: V_alpha+V_beta, nuclear attraction counted twice
+    H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1+nTemp:2*nTemp)
+    call Get_dArray('Nuc Potential',Vxc,nTemp)
+    H1EFF(1:nTemp) = H1EFF(1:nTemp)-Vxc(1:nTemp)
+  end if
+  call mma_deallocate(Vxc)
+  call NameRun('#Pop')    ! switch back to old RUNFILE
+# ifdef _DEBUGPRINT_
+  write(u6,*) ' 1-EL HAMILTONIAN INCLUDING OFE POTENTIAL'
+  ISTLT = 0
+  do ISYM=1,NSYM
+    if (NBAS(ISYM) > 0) then
+      write(u6,'(6X,A,I2)') ' SYMMETRY SPECIES:',ISYM
+      call TRIPRT(' ',' ',H1EFF(1+ISTLT),NBAS(ISYM))
+      ISTLT = ISTLT+nTri_Elem(NBAS(ISYM))
+    end if
+  end do
+# endif
+end if
 
 end subroutine ADD1HAM
