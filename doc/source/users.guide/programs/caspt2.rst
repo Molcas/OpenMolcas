@@ -285,6 +285,11 @@ The energies must be interpreted with some care :cite:`Wesolowski:2020`:
 * If the embedding potential is not self-consistent with the reference wave function, i.e. the :program:`RASSCF`
   calculation used :kword:`CIONly`, or a fixed potential from a reference density of A (a runfile named
   :file:`PRERFIL`), :program:`CASPT2` prints a warning: only energy differences are meaningful.
+* For an open-shell subsystem A the embedding potential is computed from the spin densities of A and has an
+  :math:`\alpha` and a :math:`\beta` component, :math:`v^\alpha` and :math:`v^\beta`. Since the Hamiltonians of
+  :program:`RASSCF` and :program:`CASPT2` are spin-free, both programs use the spin-averaged potential
+  :math:`\frac12(v^\alpha + v^\beta)`, which becomes the closed-shell potential for :math:`v^\alpha = v^\beta`. The
+  spin-dependent part of the non-additive potential is thereby neglected.
 
 A minimal example (formaldehyde with one water molecule as environment): ::
 

@@ -2018,6 +2018,8 @@ A list of these keywords is given below:
   components of the FDET energy; "Energy (A)" is the energy of the Hamiltonian of subsystem A alone and
   "Energy (A+B)" the FDET total energy (for a state average, that of the average energy). This energy and whether the
   embedding potential is self-consistent are passed to :program:`CASPT2` (:numref:`UG:sec:caspt2_ofe`).
+  For an open-shell embedded subsystem the :math:`\alpha` and :math:`\beta` embedding potentials are averaged, since
+  the RASSCF Hamiltonian is spin-free.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OFEMBEDDING" APPEAR="Orbital-free embedding" LEVEL="ADVANCED" KIND="STRING">
               %%Keyword: OFEM <advanced>
