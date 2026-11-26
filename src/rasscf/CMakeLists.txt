@@ -79,6 +79,7 @@ set (sources
      lpdft_tdm.F90
      main.F90
      make_close_rvb.F90
+     mcscf_optimizer.F90
      mkcrvec.F90
      mkproj.F90
      mod_p2.F90

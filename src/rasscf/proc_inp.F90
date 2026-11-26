@@ -60,6 +60,7 @@ use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, C
 use CI_Lib_Core, only: CI_Lib_Initialize
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
+use MCSCF_Optimizer, only: Optimizer_Type, Set_Optimizer, Two_Step
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
                       Solver_Setup
 #ifdef _HDF5_
@@ -2409,6 +2410,27 @@ else
     call ChkIfKey()
   end if
   call LoCase(CI_Solver_Name)
+
+  !---  Process OPTI command: the optimizer of orbitals and CI coefficients
+  Optimizer_Type = Two_Step
+  if (Key('OPTI')) then
+    if (DBG) write(u6,*) ' OPTImizer keyword was given.'
+    call SetPos(LUInput,'OPTI',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the optimizer name after the OPTI keyword.'
+    Line = Get_Ln(LUInput)
+    ReadStatus = ' O.K. after reading the optimizer name after the OPTI keyword.'
+    call Set_Optimizer(Line,iRC1)
+    if (iRC1 /= 0) then
+      call WarningMessage(2,'Error in input processing.')
+      call Error(0)
+      return
+    end if
+    call ChkIfKey()
+  end if
 
   !---  Process DMRG command: DMRG with the DMRG code compiled in; a number
   !     on the next line is the bond dimension (max_bond_dimension)

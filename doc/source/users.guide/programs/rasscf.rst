@@ -2912,6 +2912,19 @@ energies and density matrices; the solver's own settings go in the
               </HELP>
               </KEYWORD>
 
+:kword:`OPTImizer`
+  The optimizer of the orbitals and the CI coefficients. Today the only
+  choice is ``TWOStep`` (default): in each macro iteration a CI step with
+  fixed orbitals is followed by an orbital step (super-CI with quasi-Newton
+  updates, see :kword:`QUNE` and :kword:`SXDAmp`) with fixed CI coefficients.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OPTIMIZER" APPEAR="Optimizer" KIND="CHOICE" LIST="TWOSTEP" LEVEL="ADVANCED">
+              %%Keyword: OPTImizer <advanced>
+              <HELP>
+              The optimizer of orbitals and CI coefficients: TWOStep (default).
+              </HELP>
+              </KEYWORD>
+
 :kword:`RGInput`
   The input of the CI solver, terminated by :kword:`EndRG`, as lines
   ``key = value``. It is equivalent to the :kword:`DMRGSettings..EndDMRGSettings`

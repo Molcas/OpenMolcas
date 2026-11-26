@@ -1,0 +1,140 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+!  MCSCF_Optimizer
+!
+!> @brief
+!>   The optimizer of the orbitals and the CI coefficients of RASSCF.
+!>
+!> @details
+!> The driver (Optimize in RASSCF) runs the macro iterations of the
+!> optimizer selected with the keyword OPTImizer:
+!>   TWOStep  (default) a CI step with fixed orbitals, then an orbital
+!>            step with fixed CI coefficients, until convergence.
+!> The orbital step of the two-step optimizer is behind Orbital_Step_t;
+!> today there is one, SX_Step_t, the super-CI step of SXCTL (with its
+!> quasi-Newton updates). The CI step is the AS_Solver interface
+!> (as_ci_step), so the optimizer does not depend on the CI solver.
+
+#include "macros.fh"
+
+module MCSCF_Optimizer
+
+use Definitions, only: wp, iwp, u6
+
+implicit none
+private
+
+!> Optimizer types (OPTImizer)
+integer(kind=iwp), parameter :: Two_Step = 1
+character(len=8), parameter :: Optimizer_Names(1) = ['twostep ']
+
+integer(kind=iwp) :: Optimizer_Type = Two_Step
+
+!> An orbital step: new orbitals from the current orbitals, densities
+!> and Fock matrices. THMAX is the largest rotation angle.
+type, abstract :: Orbital_Step_t
+contains
+  procedure(Step_I), deferred :: step
+  procedure(Label_I), deferred :: label
+end type Orbital_Step_t
+
+abstract interface
+  subroutine Step_I(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    import :: Orbital_Step_t, wp, iwp
+    class(Orbital_Step_t), intent(inout) :: this
+    real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+    real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+    real(kind=wp), intent(out) :: THMAX
+    integer(kind=iwp), intent(in) :: IFINAL
+  end subroutine Step_I
+  function Label_I(this) result(Label)
+    import :: Orbital_Step_t
+    class(Orbital_Step_t), intent(in) :: this
+    character(len=16) :: Label
+  end function Label_I
+end interface
+
+!> The super-CI orbital step (SXCTL)
+type, extends(Orbital_Step_t) :: SX_Step_t
+contains
+  procedure :: step => SX_Step
+  procedure :: label => SX_Label
+end type SX_Step_t
+
+class(Orbital_Step_t), allocatable :: Orbital_Step
+
+public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, &
+          Set_Optimizer, Two_Step
+
+contains
+
+!> Select the optimizer by name (OPTImizer); iRc /= 0 for an unknown name
+subroutine Set_Optimizer(Name,iRc)
+  character(len=*), intent(in) :: Name
+  integer(kind=iwp), intent(out) :: iRc
+  character(len=len(Name)) :: LName
+  integer(kind=iwp) :: i
+
+  LName = adjustl(Name)
+  call LoCase(LName)
+  iRc = 0
+  ! the first four characters are enough, as for the keywords
+  do i=1,size(Optimizer_Names)
+    if (LName(1:4) == Optimizer_Names(i)(1:4)) then
+      Optimizer_Type = i
+      return
+    end if
+  end do
+  write(u6,'(1X,A)') 'Unknown optimizer '''//trim(adjustl(Name))//''' after OPTImizer; known:'
+  do i=1,size(Optimizer_Names)
+    write(u6,'(3X,A)') trim(Optimizer_Names(i))
+  end do
+  iRc = 1
+end subroutine Set_Optimizer
+
+function Optimizer_Label() result(Label)
+  character(len=8) :: Label
+  Label = Optimizer_Names(Optimizer_Type)
+end function Optimizer_Label
+
+!> The orbital step of the selected optimizer
+subroutine Create_Orbital_Step()
+  call Free_Orbital_Step()
+  select case (Optimizer_Type)
+    case default
+      allocate(SX_Step_t :: Orbital_Step)
+  end select
+end subroutine Create_Orbital_Step
+
+subroutine Free_Orbital_Step()
+  if (allocated(Orbital_Step)) deallocate(Orbital_Step)
+end subroutine Free_Orbital_Step
+
+subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  class(SX_Step_t), intent(inout) :: this
+  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(out) :: THMAX
+  integer(kind=iwp), intent(in) :: IFINAL
+  call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  unused_var(this)
+end subroutine SX_Step
+
+function SX_Label(this) result(Label)
+  class(SX_Step_t), intent(in) :: this
+  character(len=16) :: Label
+  Label = 'super-CI'
+  unused_var(this)
+end function SX_Label
+
+end module MCSCF_Optimizer
