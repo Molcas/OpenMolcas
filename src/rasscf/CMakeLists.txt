@@ -122,6 +122,7 @@ set (sources
      setpos.F90
      setprlev.F90
      sgfcin.F90
+     so_ah_step.F90
      so_check.F90
      so_dense.F90
      so_integrals.F90

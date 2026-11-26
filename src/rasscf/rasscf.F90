@@ -95,6 +95,7 @@ use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tol
                       Solver_Has_State_Files, Solver_Label
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Two_Step
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_FD_Check
+use SO_AH_Step, only: AH_Step_t, SO_AH_Requested
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -879,6 +880,11 @@ subroutine Optimize(Leave)
 
   Leave = .false.
   call Create_Orbital_Step()
+  ! development: augmented-Hessian orbital step (MOLCAS_SO_STEP=AH)
+  if (SO_AH_Requested()) then
+    call Free_Orbital_Step()
+    allocate(AH_Step_t :: Orbital_Step)
+  end if
   select case (Optimizer_Type)
     case (Two_Step)
       call Two_Step_Optimizer(Leave)
