@@ -33,7 +33,6 @@
 !
 
 #include "compiler_features.h"
-#if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined _DMRG_
 
 subroutine MKFG3DM(mkF,G1,F1,G2,F2,G3,F3,idxG3,NLEV,mG3)
 
@@ -45,9 +44,8 @@ use PrintLevel, only: DEBUG, VERBOSE
 use CI_Lib_Info, only: CI_Lib_Space
 use Molcas, only: MxLev
 use caspt2_module, only: MxCI, nG1, nG2, nG3, nSym
-#ifdef _DMRG_
 use caspt2_module, only: DMRG
-#endif
+use InputData, only: Input
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, byte, RtoB
@@ -62,10 +60,8 @@ integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3OFF, IOFFS
                      IXLEV, IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, MXTASK, MYBUFFER, MYTASK, NB, NBTOT, NBUF1, NCI, &
                      NLEV2, NSUBTASKS, NTASKS, NTRI1, NTRI2
 real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
-#ifdef _ENABLE_BLOCK_DMRG_
 integer(kind=iwp) :: NLEV4
 real(kind=wp), allocatable :: G3Tmp(:)
-#endif
 integer(kind=iwp), allocatable :: ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TaskList(:,:)
 real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFT(:)
 integer(kind=iwp), parameter :: istate = 1
@@ -441,30 +437,26 @@ call GADGOP(G2,NG2,'+')
 call GADGOP(F1,NG1,'+')
 call GADGOP(F2,NG2,'+')
 
-#ifdef _ENABLE_BLOCK_DMRG_
-NLEV4 = NLEV2**2
+if (Input%DMRG_Code == 'block') then
+  NLEV4 = NLEV2**2
 
-! allocate work space to store 3RDM
-call mma_allocate(G3TMP,NLEV4,Label='G3Tmp')
+  ! allocate work space to store 3RDM
+  call mma_allocate(G3TMP,NLEV4,Label='G3Tmp')
 
-! TODO: Here, several options to compute F3.
-! Currently implemented only cu4, but cu34 and F3 from DMRG-sweep
-! will be possible. They should be implemented at this section.
+  ! TODO: Here, several options to compute F3.
+  ! Currently implemented only cu4, but cu34 and F3 from DMRG-sweep
+  ! will be possible. They should be implemented at this section.
 
-! MKFG3CU4 is located under block_dmrg_util/
-call MKFG3CU4(mkF,nLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3,G3TMP)
+  ! MKFG3CU4 is located under block_dmrg_util/
+  call MKFG3CU4(mkF,nLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3,G3TMP)
 
-call mma_deallocate(G3TMP)
-#endif
+  call mma_deallocate(G3TMP)
+end if
 
 ! TODO: @kszenes: this should be wrapped in an if statement
-#ifdef _ENABLE_CHEMPS2_DMRG_
-call mkfg3chemps2(mkF,NLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3)
-#endif
+if (Input%DMRG_Code == 'chemps2') call mkfg3chemps2(mkF,NLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3)
 
-#ifdef _DMRG_
 if (DMRG) call mkfg3qcm(mkF,nLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3)
-#endif
 
 if (iPrGlb >= DEBUG) then
   !SVC: if running parallel, G3/F3 are spread over processes,
@@ -491,10 +483,3 @@ end if
 
 end subroutine MKFG3DM
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(MKFG3DM)
-
-#endif

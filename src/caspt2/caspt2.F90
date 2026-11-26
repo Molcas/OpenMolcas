@@ -72,12 +72,10 @@ use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPU
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, SC_NEVPT2_initial, SC_NEVPT2_final
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
-#ifdef _DMRG_
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_compute_and_store_123rdm_full, &
                               qcmaquis_interface_compute_and_store_trans_123rdm_full
 use caspt2_module, only: DMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, auTocm, auToeV, auTokJmol
 use Definitions, only: wp, iwp, u6
@@ -85,9 +83,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: IRETURN
 integer(kind=iwp) :: ICONV, IGROUP, ISTATE, JSTATE_OFF
-#ifdef _DMRG_
 integer(kind=iwp) :: I, J
-#endif
 real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, TIOTF12, &
                  TIOTF13, TIOTF14, TIOTOT
 logical(kind=iwp) :: IFGRDT0
@@ -159,7 +155,6 @@ if (iStpGrd == 0) then
 end if
 
 ! FIRST GRAD LOOP ITER
-#ifdef _DMRG_
 if (DMRG) then
   do I=1,NSTATE
     call qcmaquis_interface_compute_and_store_123rdm_full(int(I-1,c_int),.true._c_bool)
@@ -168,7 +163,6 @@ if (DMRG) then
     end do
   end do
 end if
-#endif
 
 !***********************************************************************
 !                                                                      *

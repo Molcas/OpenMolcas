@@ -41,9 +41,7 @@ use PrintLevel, only: VERBOSE
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX, LUSOLV
 use caspt2_module, only: CIThr, DoCumulant, EPSA, Eta, iSCF, jState, mState, NAshT, nConf, nG1, nG2, nG3, nG3Tot, nState
-#if defined _ENABLE_BLOCK_DMRG_ || defined _ENABLE_CHEMPS2_DMRG_ || defined _DMRG_
 use caspt2_module, only: DMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, byte
@@ -129,19 +127,15 @@ if ((ISCF /= 0) .and. (CI_Lib_Space(iState)%nActEl /= 0)) then
   call SPECIAL(G1,G2,G3,F1,F2,F3,idxG3,nAshT,nG3)
 else if (ISCF == 0) then
   !-SVC20100903: during mkfg3, NG3 is set to the actual value
-# if defined _ENABLE_BLOCK_DMRG_ || defined _ENABLE_CHEMPS2_DMRG_ || defined _DMRG_
   if ((.not. DoCumulant) .and. (.not. DMRG)) then
-# endif
     if (.not. DoFCIQMC) then
       call MKFG3(mkF,CI,nCI,G1,F1,G2,F2,G3,F3,idxG3,CI_Lib_Space(iState)%nLev,nG1,nG2,nG3)
     else
       call mkfg3fciqmc(mkF,G1,F1,G2,F2,G3,F3,idxG3,CI_Lib_Space(iState)%nLev,nG3)
     end if
-# if defined _ENABLE_BLOCK_DMRG_ || defined _ENABLE_CHEMPS2_DMRG_ || defined _DMRG_
   else
     call MKFG3DM(mkF,G1,F1,G2,F2,G3,F3,idxG3,CI_Lib_Space(iState)%nLev,nG3)
   end if
-# endif
 end if
 
 call mma_deallocate(CI,safe='*')

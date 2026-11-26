@@ -13,9 +13,8 @@
 
 subroutine mpssi(iReturn)
 
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
+use DMRG_Backends, only: QCMaquis_Available
 use Definitions, only: iwp, u6
 
 implicit none
@@ -23,13 +22,11 @@ integer(kind=iwp), intent(out) :: iReturn
 ! ----------------------------------------------------------------------
 
 !> set QCMaquis as default (actually the only possible) DMRG driver in RASSI
-#ifdef _DMRG_
+if (.not. QCMaquis_Available) then
+  call WarningMessage(2,'Please compile with QCMaquis support to run MPSSI.')
+  call Quit_OnUserError()
+end if
 doDMRG = .true.
-#else
-! this should not happen
-call WarningMessage(2, "Please compile with QCMaquis support to run MPSSI.")
-call Quit_OnUserError()
-#endif
 
 !> print info about MPS-SI
 write(u6,'(/a/,a//,a/,a/,a/,a/,a/)') &
@@ -44,9 +41,7 @@ write(u6,'(/a/,a//,a/,a/,a/,a/,a/)') &
 iReturn = 0
 call rassi(iReturn)
 
-#ifdef _DMRG_
 !> reset in case we call RASSI afterwards requesting a CI driver
 doDMRG = .false.
-#endif
 
 end subroutine mpssi

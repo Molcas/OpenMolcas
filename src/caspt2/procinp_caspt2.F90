@@ -26,13 +26,11 @@ use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCum
                          nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
                          SMatrix, ThrConv, ThrEne, ThrOCC, ThrSHN, ThrSHS, Zeta
 use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
 use PrintLevel, only: VERBOSE
 use stdalloc, only: mma_allocate
-#endif
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
@@ -442,7 +440,6 @@ if (BTRANS /= 'NO      ') BMATRIX = 'YES     '
 if (BTRANS /= 'NO      ') SDECOM = 'YES     '
 if (SDECOM /= 'NO      ') SMATRIX = 'YES     '
 
-#ifdef _DMRG_
 if (DMRG) then
   ! just exit if somebody tries to do QD-CASPT2 with DMRG
   if (IFMSCOUP) then
@@ -478,7 +475,6 @@ if (DMRG) then
   !call qcmaquis_interface_set_param('MEASURE[3rdm]','1')
   !call qcmaquis_interface_set_param('MEASURE[4rdm]','1')
 end if
-#endif
 !***********************************************************************
 !
 ! Thresholds

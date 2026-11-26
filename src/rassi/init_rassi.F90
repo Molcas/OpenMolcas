@@ -13,9 +13,8 @@ subroutine INIT_RASSI()
 
 use symmetry_Info, only: symmetry_info_get
 use rassi_aux, only: ipglob
-#ifndef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
+use DMRG_Backends, only: QCMaquis_Available
 use Cntrl, only: AutoSel_GFac, BINA, CIH5, CITHR, DCHO, DCHS, DEGEN_ETHR, DIPR, Do_Pol, Do_SK, DO_TMOM, DoCD, DYSEXPORT, DYSO, &
                  E_HFC_Req, EPRThr, FnEig, FnTOM, FORCE_NON_AO_TDM, GNuc_set, HAVE_DIAG, HAVE_HEFF, HOP, HypF_rms_Req, IFArgU, &
                  IFCURD, IFDCPL, IFEJOB, IFGCAL, IFGTCALSA, IFGTSHSA, IFHAM, IFHCOM, IFHDIA, IFHEFF, IFHEXT, IFMCAL, IFNTO, &
@@ -36,9 +35,7 @@ logical(kind=iwp) :: DoCholesky, FoundTwoEls
 character(len=256) :: STRING
 
 ! Initialise doDMRG if compiled without QCMaquis
-#ifndef _DMRG_
-DoDMRG = .false.
-#endif
+if (.not. QCMaquis_Available) DoDMRG = .false.
 
 call symmetry_info_get()
 

@@ -14,12 +14,10 @@ subroutine PT2CLS()
 use INPUTDATA, only: CLEANUP_INPUT
 use SUPERINDEX, only: SUPFREE
 use PT2WFN, only: PT2WFN_CLOSE
-#ifdef _DMRG_
 use qcmaquis_interface, only: qcmaquis_interface_deinit
 use qcmaquis_interface_cfg, only: dmrg_file
 use qcmaquis_info, only: qcmaquis_info_deinit
 use caspt2_module, only: DMRG
-#endif
 use ChoCASPT2, only: NASplit, NISplit, NumCho_PT2
 use CI_Lib_States, only: CI_Free_State
 use Orbital_Spaces, only: NASH
@@ -54,13 +52,11 @@ end if
 call CI_Free_State(iState)
 
 ! dealloacte DMRG stuff
-#ifdef _DMRG_
 if (DMRG) then
   call mma_deallocate(dmrg_file%qcmaquis_checkpoint_file)
   call qcmaquis_info_deinit()
   call qcmaquis_interface_deinit()
 end if
-#endif
 
 ! Deallocate MAGEB, etc, superindex tables:
 call SUPFREE()

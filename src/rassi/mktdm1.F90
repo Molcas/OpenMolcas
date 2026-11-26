@@ -18,12 +18,10 @@ subroutine MKTDM1(LSYM1,MPLET1,MSPROJ1,IFSBTAB1,LSYM2,MPLET2,MSPROJ2,IFSBTAB2,IS
 ! (3) The WE-reduced transition spin density matrix
 ! in the biorthonormal active orbital basis.
 
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
 use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_get_onetdm_spin, qcmaquis_mpssi_overlap
 use rassi_global_arrays, only: LROOT
-#endif
 use Symmetry_Info, only: MUL
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -38,9 +36,7 @@ real(kind=wp), intent(out) :: SIJ, TDM1(NASHT,NASHT), TSDM1(NASHT,NASHT), WTDM1(
 integer(kind=iwp) :: IORB, ISORB, ISYOP, ITABS, IUABS, JORB, JSORB, MS2OP, NASORB, NSPD1
 real(kind=wp) :: CGCOEF, FACT, GAA, GAB, GBA, GBB, RED, S1, S2, SM, SM1, SM2, TMATEL
 real(kind=wp), allocatable :: SPD1(:)
-#ifdef _DMRG_
 real(kind=wp), allocatable :: TDMAA(:), TDMBB(:)
-#endif
 real(kind=wp), external :: OVERLAP_RASSI
 
 ! Pick out nr of active orbitals from orbital table:
@@ -52,29 +48,22 @@ SIJ = Zero
 
 if ((MPLET1 == MPLET2) .and. (MSPROJ1 == MSPROJ2)) then
 
-# ifdef _DMRG_
   if (.not. doDMRG) then
-# endif
 
     SIJ = OVERLAP_RASSI(IFSBTAB1,IFSBTAB2,DET1,DET2)
 
-# ifdef _DMRG_
   else
     sij = qcmaquis_mpssi_overlap(qcm_prefixes(job1),LROOT(istate),qcm_prefixes(job2),LROOT(jstate),.true.)
 
   end if ! DMRG or not
 
-# endif
 end if ! mmplet and msproj check
 
 ! General 1-particle transition density matrix:
 NSPD1 = NASORB**2
-#ifdef _DMRG_
 if (.not. doDMRG) then
-#endif
   call mma_allocate(SPD1,nSPD1,Label='SPD1')
   SPD1(:) = Zero
-#ifdef _DMRG_
 else
   ! For DMRG, we only need the AA and BB spin components
   ! Let's allocate two different arrays for them because that's
@@ -85,20 +74,16 @@ else
   TDMAA(:) = Zero
   TDMBB(:) = Zero
 end if
-#endif
 ISYOP = MUL(LSYM1,LSYM2)
 MS2OP = MSPROJ1-MSPROJ2
 
 if (abs(MS2OP) <= 2) then
-# ifdef _DMRG_
   if (.not. doDMRG) then
-# endif
     !> spind constructs the 1-particle transition density matrix
     !> output in SPD1
     !> main input: DET1 and DET2
     call SPIND(ISYOP,MS2OP,ORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,DET1,DET2,SPD1)
 
-# ifdef _DMRG_
   else
     if (isyop /= 1) then
       write(u6,*) 'MPS property density with spatial symm irrep > 1: FIXME!'
@@ -113,7 +98,6 @@ if (abs(MS2OP) <= 2) then
       call qcmaquis_mpssi_get_onetdm_spin(qcm_prefixes(job1),LROOT(ISTATE),qcm_prefixes(job2),LROOT(JSTATE),TDMAA,TDMBB,NSPD1)
     end if
   end if
-# endif
 end if
 ! Create a scalar, and an WE-reduced spin, transition density matrix.
 ! The scalar matrix is simply the usual spin-summed density matrix.
@@ -130,14 +114,11 @@ do IORB=1,NASHT
   ISORB = 2*IORB-1
   do JORB=1,NASHT
     JSORB = 2*JORB-1
-#   ifdef _DMRG_
     if (.not. doDMRG) then
-#   endif
       GAA = SPD1(ISORB+NASORB*(JSORB-1))
       GAB = SPD1(ISORB+NASORB*(JSORB))
       GBA = SPD1(1+ISORB+NASORB*(JSORB-1))
       GBB = SPD1(1+ISORB+NASORB*(JSORB))
-#   ifdef _DMRG_
     else
       GAA = TDMAA(JORB+NASHT*(IORB-1))
       GBB = TDMBB(JORB+NASHT*(IORB-1))
@@ -146,7 +127,6 @@ do IORB=1,NASHT
       GAB = Zero
       GBA = Zero
     end if
-#   endif
 
     ! Position determined by active orbital index in external order:
     ITABS = MAPORB(ISORB)
@@ -193,23 +173,12 @@ do IORB=1,NASHT
   end do
 end do
 
-#ifdef _DMRG_
 if (.not. doDMRG) then
-#endif
   call mma_deallocate(SPD1)
 
-#ifdef _DMRG_
 else
   call mma_deallocate(TDMAA)
   call mma_deallocate(TDMBB)
 end if
-#else
-#include "macros.fh"
-! Avoid unused argument warnings
-unused_var(ISTATE)
-unused_var(JSTATE)
-unused_var(job1)
-unused_var(job2)
-#endif
 
 end subroutine MKTDM1

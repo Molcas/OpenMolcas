@@ -23,9 +23,7 @@ use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_SOS_CoefI, wfn_SOS_CoefR, wfn_SOS_Energy, wfn_SOS_HSOI, wfn_SOS_HSOR, wfn_SOS_VSOI, wfn_SOS_VSOR
 use Cntrl, only: IFTDM, IFTRD1, RHODYN
 #endif
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Half, Quart, auTocm, auToeV
@@ -43,11 +41,9 @@ real(kind=wp) :: AMFIX, AMFIY, AMFIZ, CG0, CGM, CGP, CGX, CGY, E0, E1, E2, E3, E
 integer(kind=iwp), allocatable :: IndexE(:), MAPMS(:), MAPSP(:), MAPST(:)
 real(kind=wp), allocatable :: ESO(:), HAMSOR(:,:), HTOTI(:,:), HTOTR(:,:), J2I(:,:), J2R(:,:), JXI(:), JXR(:), JYI(:), JYR(:), &
                               JZI(:), JZR(:), LXI(:), LYI(:), LZI(:), OMGI(:,:), OMGR(:,:)
-#ifdef _DMRG_
 integer(kind=iwp) :: info, lcwork
 real(kind=wp), allocatable :: rwork(:)
 complex(kind=wp), allocatable :: ccwork(:), hso_tmp(:,:)
-#endif
 integer(kind=iwp), external :: cho_x_gettol
 
 ! Identify AMFI and ANGMOM matrix elements:
@@ -239,7 +235,6 @@ call mh5_put_dset(wfn_sos_hsoi,HTOTI)
 call mma_deallocate(HAMSOR)
 
 !> use complex matrix diagonalization
-#ifdef _DMRG_
 if (doDMRG) then
   call mma_allocate(hso_tmp,nss,nss)
   call mma_allocate(ccwork,(2*nss-1))
@@ -279,15 +274,12 @@ if (doDMRG) then
   call MMA_DEALLOCATE(ccwork)
   call MMA_DEALLOCATE(rwork)
 else
-#endif
   !> diagonalize H_SO and get array of eigenvalues/eigenvectors
   call ZJAC(NSS,HTOTR,HTOTI,NSS,USOR,USOI)
   do ISS=1,NSS
     ENSOR(ISS) = HTOTR(ISS,ISS)
   end do
-#ifdef _DMRG_
 end if
-#endif
 
 !write(u6,*) 'eigenvectors of zheev/zjac (real)'
 !do iss=1,nss

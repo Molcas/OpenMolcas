@@ -12,7 +12,6 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _DMRG_
 
 subroutine mktg3qcm(lsym1,lsym2,state1,state2,ovl,tg1,tg2,ntg3,tg3)
 ! state 1: bra
@@ -123,10 +122,3 @@ end do
 call mma_deallocate(tg3_tmp)
 end subroutine mktg3qcm
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(mktg3qcm)
-
-#endif

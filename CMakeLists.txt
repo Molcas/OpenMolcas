@@ -546,14 +546,8 @@ endif ()
 #                                                                              #
 ################################################################################
 
-if ((BLOCK AND CHEMPS2) OR
-    (BLOCK AND DMRG) OR
-    (BLOCK AND DICE) OR
-    (CHEMPS2 AND DMRG) OR
-    (CHEMPS2 AND DICE) OR
-    (DICE AND DMRG))
-  message (FATAL_ERROR "BLOCK, CHEMPS2, DICE, and DMRG options are not compatible.")
-endif ()
+# BLOCK, CHEMPS2, DICE and DMRG (QCMaquis) may be enabled in any combination;
+# the CI solver is chosen at run time (CISOlver in RASSCF), see DMRG_Backends.
 
 # Install directory
 #==================
@@ -1602,14 +1596,6 @@ if (BLOCK)
   endif ()
 
   if (EXISTS ${BLOCK_DIR}/libqcdmrg.so)
-    foreach (prog
-      wfn_util
-      caspt2
-      rasscf
-    )
-      list (APPEND ${prog}_defs "_ENABLE_BLOCK_DMRG_")
-    endforeach ()
-
     link_directories (${BLOCK_DIR})
     add_library (block_dmrg_lib_name SHARED IMPORTED)
     set_target_properties (block_dmrg_lib_name PROPERTIES IMPORTED_LOCATION ${BLOCK_DIR}/libqcdmrg.so)
@@ -1644,13 +1630,6 @@ if (CHEMPS2)
     message (WARNING "No CheMPS2 installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    molcas_ci_util
-    caspt2
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_CHEMPS2_DMRG_")
-  endforeach ()
   message ("-- CHEMPS2_EXE: ${CHEMPS2_EXE}")
   unset (CHEMPS2_EXE CACHE)
 else ()
@@ -1671,12 +1650,6 @@ if (DICE)
     message (WARNING "No Dice installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    wfn_util
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_DICE_SHCI_")
-  endforeach ()
   message ("-- DICE_EXE: ${DICE_EXE}")
   unset (DICE_EXE CACHE)
 else ()
@@ -1780,22 +1753,6 @@ if (DMRG)
     set (MAQUIS_DMRG_DIR ${QCMaquis_ROOT}/share/cmake)
     find_package (MAQUIS_DMRG PATHS ${QCMaquis_ROOT} NO_DEFAULT_PATH)
   endif ()
-
-  foreach (prog
-    dmrgscf
-    last_energy
-    mclr
-    mcpdft
-    molcas_ci_util
-    mpssi
-    nevpt2
-    caspt2
-    rasscf
-    rassi
-    wfn_util
-  )
-    list (APPEND ${prog}_defs "_DMRG_")
-  endforeach ()
 
   set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
   set (proj_bin ${PROJECT_BINARY_DIR}/External/qcmaquis)
@@ -2387,15 +2344,8 @@ foreach (util
     message (FATAL_ERROR "\"${util}\" not found in source directories.")
   endif ()
 endforeach ()
-if (BLOCK)
-  list (APPEND block_dmrg_util_defs "_ENABLE_BLOCK_DMRG_")
-endif ()
 if (CHEMPS2)
   list (APPEND chemps2_util_incs ${HDF5_INCLUDE_DIRS})
-  list (APPEND chemps2_util_defs "_ENABLE_CHEMPS2_DMRG_")
-endif ()
-if (DICE)
-  list (APPEND dice_util_defs "_ENABLE_DICE_SHCI_")
 endif ()
 
 # activate libwfa support
@@ -2403,13 +2353,9 @@ if (WFA AND WFA_FOUND)
   list (APPEND progs wfa)
 endif ()
 
-if (BLOCK OR DMRG)
-  list (APPEND progs dmrgscf)
-endif ()
-
-if (DMRG)
-  list (APPEND progs mpssi)
-endif ()
+# DMRGSCF and MPSSI are always built; they stop at run time when the DMRG
+# code they need is not compiled in
+list (APPEND progs dmrgscf mpssi)
 
 # finally, sort the list
 list (SORT utils)
@@ -2565,9 +2511,7 @@ set (seward_deplibs
   guessorb
 )
 
-if (DMRG)
-  list (APPEND last_energy_deplibs dmrgscf)
-endif ()
+list (APPEND last_energy_deplibs dmrgscf)
 
 ################################################################################
 #                                                                              #

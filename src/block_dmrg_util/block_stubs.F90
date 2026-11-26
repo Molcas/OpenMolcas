@@ -45,3 +45,75 @@ PA(1) = Zero
 unused_var(jRoot)
 unused_var(PT(1))
 end subroutine BLOCK_DENSI_RASSCF
+
+! Routines of the Block library (libqcdmrg) used by CASPT2
+
+subroutine block_load1pdm(N,P,iRoot,jRoot)
+use DMRG_Backends, only: Backend_Not_Available
+use Constants, only: Zero
+use Definitions, only: wp, iwp
+implicit none
+integer(kind=iwp), intent(in) :: N, iRoot, jRoot
+real(kind=wp), intent(out) :: P(*)
+call Backend_Not_Available('Block','block_load1pdm')
+P(1) = Zero
+unused_var(N)
+unused_var(iRoot)
+unused_var(jRoot)
+end subroutine block_load1pdm
+
+subroutine block_load2pdm(N,P,iRoot,jRoot)
+use DMRG_Backends, only: Backend_Not_Available
+use Constants, only: Zero
+use Definitions, only: wp, iwp
+implicit none
+integer(kind=iwp), intent(in) :: N, iRoot, jRoot
+real(kind=wp), intent(out) :: P(*)
+call Backend_Not_Available('Block','block_load2pdm')
+P(1) = Zero
+unused_var(N)
+unused_var(iRoot)
+unused_var(jRoot)
+end subroutine block_load2pdm
+
+subroutine block_load3pdm2f(N,P,iRoot,jRoot,iY,iZ)
+use DMRG_Backends, only: Backend_Not_Available
+use Constants, only: Zero
+use Definitions, only: wp, iwp
+implicit none
+integer(kind=iwp), intent(in) :: N, iRoot, jRoot, iY, iZ
+real(kind=wp), intent(out) :: P(*)
+call Backend_Not_Available('Block','block_load3pdm2f')
+P(1) = Zero
+unused_var(N)
+unused_var(iRoot)
+unused_var(jRoot)
+unused_var(iY)
+unused_var(iZ)
+end subroutine block_load3pdm2f
+
+subroutine block_tran2pdm(N,X,iRoot,jRoot)
+use DMRG_Backends, only: Backend_Not_Available
+use Definitions, only: wp, iwp
+implicit none
+integer(kind=iwp), intent(in) :: N, iRoot, jRoot
+real(kind=wp), intent(in) :: X(*)
+call Backend_Not_Available('Block','block_tran2pdm')
+unused_var(N)
+unused_var(X(1))
+unused_var(iRoot)
+unused_var(jRoot)
+end subroutine block_tran2pdm
+
+subroutine block_tran3pdm(N,X,iRoot,jRoot)
+use DMRG_Backends, only: Backend_Not_Available
+use Definitions, only: wp, iwp
+implicit none
+integer(kind=iwp), intent(in) :: N, iRoot, jRoot
+real(kind=wp), intent(in) :: X(*)
+call Backend_Not_Available('Block','block_tran3pdm')
+unused_var(N)
+unused_var(X(1))
+unused_var(iRoot)
+unused_var(jRoot)
+end subroutine block_tran3pdm
