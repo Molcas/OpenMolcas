@@ -56,8 +56,9 @@ function SO_AH_Requested() result(Res)
 end function SO_AH_Requested
 
 subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Orbitals, SymOf, Typ
-  use Orbital_Spaces, only: nBas, nFro, nOrb, nSym, nTot2
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Orbitals, SO_Supported, SymOf, Typ
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One
   class(AH_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
@@ -69,7 +70,7 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp) :: Scal, XMax
   real(kind=wp), allocatable :: AH(:,:), C0(:), Ev(:), G(:,:), HR(:,:), R(:,:), T(:,:), U(:,:), W(:,:), Work(:), Rb(:,:)
 
-  if (IFINAL /= 0) then
+  if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     return
   end if
@@ -85,14 +86,14 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_))) nPar = nPar+1
+      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_)) .and. (Typ(p_)*Typ(q_) /= 0)) nPar = nPar+1
     end do
   end do
   allocate(Pp(nPar),Pq(nPar),AH(nPar+1,nPar+1),Ev(nPar+1))
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_))) then
+      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_)) .and. (Typ(p_)*Typ(q_) /= 0)) then
         nPar = nPar+1
         Pp(nPar) = p_
         Pq(nPar) = q_
@@ -154,7 +155,7 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   iOffC = 0
   iOffG = 0
   do iSym=1,nSym
-    n = nOrb(iSym)
+    n = nOrbSO(iSym)
     nB = nBas(iSym)
     if (n > 0) then
       allocate(U(n,n),T(n,n),W(n,n),Rb(n,n))
@@ -170,7 +171,7 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         T(:,:) = W(:,:)
         U(:,:) = U(:,:)+T(:,:)
       end do
-      call DGEMM_('N','N',nB,n,n,One,C0(iOffC+nFro(iSym)*nB+1),nB,U,n,Zero,CMO(iOffC+nFro(iSym)*nB+1),nB)
+      call DGEMM_('N','N',nB,n,n,One,C0(iOffC+1),nB,U,n,Zero,CMO(iOffC+1),nB)
       deallocate(U,T,W,Rb)
     end if
     iOffC = iOffC+nB**2

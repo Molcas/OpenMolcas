@@ -39,7 +39,8 @@ private
 
 !> Orbital bookkeeping and the fixed densities
 integer(kind=iwp) :: nOrbT = 0, nOcc = 0, nAct = 0
-integer(kind=iwp), allocatable :: Occ(:), Act(:), OccOf(:), ActOf(:), SymOf(:), Typ(:)  ! Typ: 1 inactive, 2 active, 3 secondary
+!> Typ: 0 frozen, 1 inactive, 2 active, 3 secondary
+integer(kind=iwp), allocatable :: Occ(:), Act(:), OccOf(:), ActOf(:), SymOf(:), Typ(:)
 real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 
 !> Integral-dependent quantities for the current orbitals
@@ -48,20 +49,22 @@ real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
 public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
           SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
-          SO_Set_Densities, SymOf, Typ
+          SO_Set_Densities, SO_Supported, SymOf, Typ
 
 contains
 
 !> Orbital maps and the densities D (packed triangle, global active
 !> index) and P (packed RASSCF 2-RDM)
 subroutine SO_Dense_Setup(D,P)
-  use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
+  use SO_Integrals, only: nOrbSO, SO_Spaces
+  use Orbital_Spaces, only: nAsh, nFro, nIsh, nSym
   real(kind=wp), intent(in) :: D(*), P(*)
   integer(kind=iwp) :: iSym, r, ig
 
   call SO_Dense_Free()
-  nOrbT = sum(nOrb(1:nSym))
-  nOcc = sum(nIsh(1:nSym)+nAsh(1:nSym))
+  call SO_Spaces()
+  nOrbT = sum(nOrbSO(1:nSym))
+  nOcc = sum(nFro(1:nSym)+nIsh(1:nSym)+nAsh(1:nSym))
   nAct = sum(nAsh(1:nSym))
   allocate(Occ(nOcc),Act(max(1,nAct)),OccOf(nOrbT),ActOf(nOrbT),SymOf(nOrbT),Typ(nOrbT))
   OccOf(:) = 0
@@ -70,12 +73,14 @@ subroutine SO_Dense_Setup(D,P)
   nOcc = 0
   nAct = 0
   do iSym=1,nSym
-    do r=1,nOrb(iSym)
+    do r=1,nOrbSO(iSym)
       ig = ig+1
       SymOf(ig) = iSym
-      if (r <= nIsh(iSym)) then
+      if (r <= nFro(iSym)) then
+        Typ(ig) = 0
+      else if (r <= nFro(iSym)+nIsh(iSym)) then
         Typ(ig) = 1
-      else if (r <= nIsh(iSym)+nAsh(iSym)) then
+      else if (r <= nFro(iSym)+nIsh(iSym)+nAsh(iSym)) then
         Typ(ig) = 2
         nAct = nAct+1
         Act(nAct) = ig
@@ -141,8 +146,8 @@ end subroutine SO_Set_Densities
 
 !> Integrals for the orbitals CMO, then FI, FA, A and the energy (fixed densities)
 subroutine SO_Orbitals(CMO)
-  use SO_Integrals, only: SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
-  use Orbital_Spaces, only: nBas, nFro, nIsh, nOrb, nSym, nTot2
+  use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
+  use Orbital_Spaces, only: nBas, nSym, nTot2
   use Symmetry_Info, only: Mul
   use OneDat, only: sNoNuc, sNoOri
   use Index_Functions, only: nTri_Elem
@@ -156,7 +161,7 @@ subroutine SO_Orbitals(CMO)
 
   iOff(1) = 0
   do iSym=2,nSym
-    iOff(iSym) = iOff(iSym-1)+nOrb(iSym-1)
+    iOff(iSym) = iOff(iSym-1)+nOrbSO(iSym-1)
   end do
   if (allocated(JM)) deallocate(JM,KM,H,FI,FA,AM)
   allocate(JM(nOrbT,nOrbT,nOcc,nOcc),KM(nOrbT,nOrbT,nOcc,nOcc),H(nOrbT,nOrbT),FI(nOrbT,nOrbT),FA(nOrbT,nOrbT),AM(nOrbT,nOrbT))
@@ -164,7 +169,7 @@ subroutine SO_Orbitals(CMO)
   KM(:,:,:,:) = Zero
 
   call SO_Transform(CMO)
-  MaxOrb = max(1,maxval(nOrb(1:nSym)))
+  MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
   call mma_allocate(Blk,MaxOrb,MaxOrb,Label='Blk')
   do kg=1,nOcc
     k = Occ(kg)
@@ -175,17 +180,17 @@ subroutine SO_Orbitals(CMO)
       do iSymR=1,nSym
         ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
         iSymS = Mul(Mul(iSymK,iSymL),iSymR)
-        if ((nOrb(iSymR) > 0) .and. (nOrb(iSymS) > 0)) then
-          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrb(iSymR),1:nOrb(iSymS)))
-          JM(iOff(iSymR)+1:iOff(iSymR)+nOrb(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrb(iSymS),kg,lg) = &
-            Blk(1:nOrb(iSymR),1:nOrb(iSymS))
+        if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
+          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS)))
+          JM(iOff(iSymR)+1:iOff(iSymR)+nOrbSO(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrbSO(iSymS),kg,lg) = &
+            Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS))
         end if
         ! K^kl_rs = (rk|sl): Sym(r) x Sym(k) = Sym(s) x Sym(l)
         iSymS = Mul(Mul(iSymR,iSymK),iSymL)
-        if ((nOrb(iSymR) > 0) .and. (nOrb(iSymS) > 0)) then
-          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrb(iSymR),1:nOrb(iSymS)))
-          KM(iOff(iSymR)+1:iOff(iSymR)+nOrb(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrb(iSymS),kg,lg) = &
-            Blk(1:nOrb(iSymR),1:nOrb(iSymS))
+        if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
+          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS)))
+          KM(iOff(iSymR)+1:iOff(iSymR)+nOrbSO(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrbSO(iSymS),kg,lg) = &
+            Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS))
         end if
       end do
     end do
@@ -207,12 +212,12 @@ subroutine SO_Orbitals(CMO)
   iOffC = 0
   do iSym=1,nSym
     nB = nBas(iSym)
-    nO = nOrb(iSym)
+    nO = nOrbSO(iSym)
     if (nO > 0) then
       call mma_allocate(Sq,nB,nB,Label='Sq')
       call mma_allocate(Tmp,nB,nO,Label='Tmp')
       call Square(HAO(iOffT+1),Sq,1,nB,nB)
-      iC = iOffC+nFro(iSym)*nB+1
+      iC = iOffC+1
       call DGEMM_('N','N',nB,nO,nB,One,Sq,nB,CMO(iC),nB,Zero,Tmp,nB)
       call DGEMM_('T','N',nO,nO,nB,One,CMO(iC),nB,Tmp,nB,Zero,H(iOff(iSym)+1,iOff(iSym)+1),nOrbT)
       call mma_deallocate(Sq)
@@ -227,7 +232,7 @@ subroutine SO_Orbitals(CMO)
   FI(:,:) = H(:,:)
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) == 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+    if (Typ(i) <= 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
   end do
   call SO_Derived()
 end subroutine SO_Orbitals
@@ -250,7 +255,7 @@ subroutine SO_Derived()
   AM(:,:) = Zero
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) == 1) AM(:,i) = Two*(FI(:,i)+FA(:,i))
+    if (Typ(i) <= 1) AM(:,i) = Two*(FI(:,i)+FA(:,i))
   end do
   do t=1,nAct
     do u=1,nAct
@@ -269,7 +274,7 @@ subroutine SO_Derived()
   E_Cur = PotNuc
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) == 1) E_Cur = E_Cur+H(i,i)+FI(i,i)
+    if (Typ(i) <= 1) E_Cur = E_Cur+H(i,i)+FI(i,i)
   end do
   E_Core = E_Cur
   do t=1,nAct
@@ -312,12 +317,12 @@ subroutine SO_GContract(X,S)
     q = Occ(qg)
     do lg=1,nOcc
       l = Occ(lg)
-      if ((Typ(q) == 1) .and. (Typ(l) == 1)) then
+      if ((Typ(q) <= 1) .and. (Typ(l) <= 1)) then
         ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
         Lm(:,:) = Four*KM(:,:,qg,lg)-transpose(KM(:,:,qg,lg))-JM(:,:,qg,lg)
         if (q == l) Lm(:,:) = Lm(:,:)+F(:,:)
         call DGEMV_('N',nOrbT,nOrbT,Two,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
-      else if ((Typ(q) == 2) .and. (Typ(l) == 1)) then
+      else if ((Typ(q) == 2) .and. (Typ(l) <= 1)) then
         ! G^tj_ps = sum_v D_tv L^vj_ps
         t = ActOf(q)
         Lm(:,:) = Zero
@@ -326,7 +331,7 @@ subroutine SO_GContract(X,S)
           Lm(:,:) = Lm(:,:)+Dact(t,v)*(Four*KM(:,:,vg,lg)-transpose(KM(:,:,vg,lg))-JM(:,:,vg,lg))
         end do
         call DGEMV_('N',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
-      else if ((Typ(q) == 1) .and. (Typ(l) == 2)) then
+      else if ((Typ(q) <= 1) .and. (Typ(l) == 2)) then
         ! G^jt_ps = G^tj_sp
         t = ActOf(l)
         Lm(:,:) = Zero
@@ -404,11 +409,11 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
   Ec2 = E_Core
   do ig=1,nOcc
     i = Occ(ig)
-    if (Typ(i) /= 1) cycle
+    if (Typ(i) > 1) cycle
     Ec2 = Ec2+Four*dot_product(FI(i,:),Tm(:,i))
     do jg=1,nOcc
       j = Occ(jg)
-      if (Typ(j) /= 1) cycle
+      if (Typ(j) > 1) cycle
       Lm(:,:) = Four*KM(:,:,ig,jg)-transpose(KM(:,:,ig,jg))-JM(:,:,ig,jg)
       if (i == j) Lm(:,:) = Lm(:,:)+FI(:,:)
       ! [T^T Lm T]_ij = Tm(:,i)^T Lm Tm(:,j)
@@ -424,7 +429,7 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
       Fc2(t,u) = dot_product(Um(:,Act(t)),matvec(FI,Um(:,Act(u))))
       do ig=1,nOcc
         i = Occ(ig)
-        if (Typ(i) /= 1) cycle
+        if (Typ(i) > 1) cycle
         Fc2(t,u) = Fc2(t,u)+Two*(dot_product(Um(:,i),matvec(JM(:,:,tg,ug),Um(:,i)))-JM(i,i,tg,ug)) &
                    -(dot_product(Um(:,i),matvec(KM(:,:,tg,ug),Um(:,i)))-KM(i,i,tg,ug))
         ! (T^T L^ui Tm)_ti + (T^T L^ti Tm)_ui
@@ -635,11 +640,30 @@ subroutine SO_Rotate_Integrals(Um)
   FI(:,:) = H(:,:)
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) == 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+    if (Typ(i) <= 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
   end do
   call SO_Derived()
   deallocate(Uo,Wm,Tmp4)
 end subroutine SO_Rotate_Integrals
+
+!> Can the dense second-order code handle this calculation? (CASSCF only;
+!> Cholesky with symmetry stops in the transformation of transform_util)
+function SO_Supported() result(Res)
+  use CI_Input, only: NRS1, NRS3
+  use Orbital_Spaces, only: nSym
+  use Definitions, only: u6
+  logical(kind=iwp) :: Res
+  logical(kind=iwp) :: DoCholesky
+  logical(kind=iwp), save :: Told = .false.
+  call DecideOnCholesky(DoCholesky)
+  Res = .true.
+  if (any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Res = .false.
+  if (DoCholesky .and. (nSym > 1)) Res = .false.
+  if ((.not. Res) .and. (.not. Told)) then
+    write(u6,'(1X,A)') 'Second-order development step: RAS spaces or Cholesky with symmetry are not supported; super-CI is used'
+    Told = .true.
+  end if
+end function SO_Supported
 
 subroutine SO_Dense_Free()
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)

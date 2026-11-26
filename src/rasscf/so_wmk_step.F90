@@ -64,13 +64,14 @@ end function SO_WMK_Requested
 
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, &
-                      SO_Rotate_Integrals, SO_Set_Densities, SymOf, Typ
+                      SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SymOf, Typ
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
   use rasscf_global, only: iRoot, lRoots, NAC, NACPAR, NACPR2, nRoots, Weight
   use CI_Input, only: NACTEL
-  use Orbital_Spaces, only: nBas, nFro, nOrb, nSym, nTot2
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One, Two, Half
   class(WMK_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
@@ -82,7 +83,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp) :: dE, E2, E2Old, GNorm, Ratio, XMax
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
 
-  if (IFINAL /= 0) then
+  if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     return
   end if
@@ -104,7 +105,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nInt = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_))) cycle
+      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
       nPar = nPar+1
       if ((Typ(p_) == 2) .and. (Typ(q_) == 1)) nInt = nInt+1
     end do
@@ -114,7 +115,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nInt = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_))) cycle
+      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
       nPar = nPar+1
       Pp(nPar) = p_
       Pq(nPar) = q_
@@ -205,10 +206,10 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   iOffC = 0
   iOffG = 0
   do iSym=1,nSym
-    n = nOrb(iSym)
+    n = nOrbSO(iSym)
     nB = nBas(iSym)
-    if (n > 0) call DGEMM_('N','N',nB,n,n,One,C0(iOffC+nFro(iSym)*nB+1),nB,Wm(iOffG+1:iOffG+n,iOffG+1:iOffG+n),n,Zero, &
-                           CMO(iOffC+nFro(iSym)*nB+1),nB)
+    if (n > 0) call DGEMM_('N','N',nB,n,n,One,C0(iOffC+1),nB,Wm(iOffG+1:iOffG+n,iOffG+1:iOffG+n),n,Zero, &
+                           CMO(iOffC+1),nB)
     iOffC = iOffC+nB**2
     iOffG = iOffG+n
   end do

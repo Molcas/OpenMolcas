@@ -44,7 +44,7 @@ end function SO_Check_Requested
 !> CMO: orbitals; D: active 1-RDM (triangular over all active orbitals);
 !> FA: active Fock matrix of RASSCF (AO, triangular per irrep, as after TRACTL2)
 subroutine SO_Check(CMO,D,FA,TUVX)
-  use SO_Integrals, only: SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
+  use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
   use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSym, nTot2
   use Index_Functions, only: iTri, nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -61,7 +61,7 @@ subroutine SO_Check(CMO,D,FA,TUVX)
   do iSym=2,nSym
     iOffA(iSym) = iOffA(iSym-1)+nAsh(iSym-1)
   end do
-  MaxOrb = max(1,maxval(nOrb(1:nSym)))
+  MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
   call mma_allocate(FChk,MaxOrb,MaxOrb,Label='FChk')
   call mma_allocate(FOff,MaxOrb,MaxOrb,Label='FOff')
   call mma_allocate(J,MaxOrb,MaxOrb,Label='J')
@@ -80,14 +80,14 @@ subroutine SO_Check(CMO,D,FA,TUVX)
           ug = iOffA(jSym)+u
           Dtu = D(iTri(tg,ug))
           if (Dtu == Zero) cycle
-          call SO_Get_J(iSym,iSym,jSym,jSym,nIsh(jSym)+t,nIsh(jSym)+u,J(1:nOrb(iSym),1:nOrb(iSym)))
-          call SO_Get_K(iSym,iSym,jSym,jSym,nIsh(jSym)+t,nIsh(jSym)+u,K(1:nOrb(iSym),1:nOrb(iSym)))
+          call SO_Get_J(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,J(1:nOrbSO(iSym),1:nOrbSO(iSym)))
+          call SO_Get_K(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
           if (t == u) then
-            FChk(1:nOrb(iSym),1:nOrb(iSym)) = FChk(1:nOrb(iSym),1:nOrb(iSym))+ &
-                                              Dtu*(J(1:nOrb(iSym),1:nOrb(iSym))-Half*K(1:nOrb(iSym),1:nOrb(iSym)))
+            FChk(1:nOrbSO(iSym),1:nOrbSO(iSym)) = FChk(1:nOrbSO(iSym),1:nOrbSO(iSym))+ &
+                                              Dtu*(J(1:nOrbSO(iSym),1:nOrbSO(iSym))-Half*K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
           else
-            FOff(1:nOrb(iSym),1:nOrb(iSym)) = FOff(1:nOrb(iSym),1:nOrb(iSym))+ &
-                                              Dtu*(J(1:nOrb(iSym),1:nOrb(iSym))-Half*K(1:nOrb(iSym),1:nOrb(iSym)))
+            FOff(1:nOrbSO(iSym),1:nOrbSO(iSym)) = FOff(1:nOrbSO(iSym),1:nOrbSO(iSym))+ &
+                                              Dtu*(J(1:nOrbSO(iSym),1:nOrbSO(iSym))-Half*K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
           end if
         end do
       end do
@@ -95,13 +95,13 @@ subroutine SO_Check(CMO,D,FA,TUVX)
     FChk(:,:) = FChk(:,:)+FOff(:,:)
     ! FA of RASSCF (after TRACTL2) is in the AO basis: FA(MO) = C^T FA(AO) C
     nB = nBas(iSym)
-    nO = nOrb(iSym)
+    nO = nOrbSO(iSym)
     if (nO > 0) then
       call mma_allocate(FAO,nB,nB,Label='FAO')
       call mma_allocate(Tmp,nB,nO,Label='Tmp')
       call Square(FA(iOffF+1),FAO,1,nB,nB)
-      call DGEMM_('N','N',nB,nO,nB,One,FAO,nB,CMO(iOffC+nFro(iSym)*nB+1),nB,Zero,Tmp,nB)
-      call DGEMM_('T','N',nO,nO,nB,One,CMO(iOffC+nFro(iSym)*nB+1),nB,Tmp,nB,Zero,FOff,MaxOrb)
+      call DGEMM_('N','N',nB,nO,nB,One,FAO,nB,CMO(iOffC+1),nB,Zero,Tmp,nB)
+      call DGEMM_('T','N',nO,nO,nB,One,CMO(iOffC+1),nB,Tmp,nB,Zero,FOff,MaxOrb)
       do r=1,nO
         do s=1,r
           Diff = abs(FChk(r,s)-FOff(r,s))
@@ -123,13 +123,13 @@ subroutine SO_Check(CMO,D,FA,TUVX)
       integer(kind=iwp) :: kk, ll, nO
       real(kind=wp) :: DJ, DK
       real(kind=wp), allocatable :: JAll(:,:,:,:), KAll(:,:,:,:)
-      nO = nIsh(1)+nAsh(1)
+      nO = nFro(1)+nIsh(1)+nAsh(1)
       call mma_allocate(JAll,nO,nO,nO,nO,Label='JAll')
       call mma_allocate(KAll,nO,nO,nO,nO,Label='KAll')
       do kk=1,nO
         do ll=1,nO
-          call SO_Get_J(1,1,1,1,kk,ll,J(1:nOrb(1),1:nOrb(1)))
-          call SO_Get_K(1,1,1,1,kk,ll,K(1:nOrb(1),1:nOrb(1)))
+          call SO_Get_J(1,1,1,1,kk,ll,J(1:nOrbSO(1),1:nOrbSO(1)))
+          call SO_Get_K(1,1,1,1,kk,ll,K(1:nOrbSO(1),1:nOrbSO(1)))
           JAll(:,:,kk,ll) = J(1:nO,1:nO)
           KAll(:,:,kk,ll) = K(1:nO,1:nO)
         end do
@@ -152,13 +152,14 @@ subroutine SO_Check(CMO,D,FA,TUVX)
         do ll=1,nAsh(1)
           do r=1,nAsh(1)
             do s=1,nAsh(1)
-              DJ = max(DJ,abs(JAll(nIsh(1)+r,nIsh(1)+s,nIsh(1)+kk,nIsh(1)+ll)-TUVX(iTri(iTri(r,s),iTri(kk,ll)))))
+              DJ = max(DJ,abs(JAll(nFro(1)+nIsh(1)+r,nFro(1)+nIsh(1)+s,nFro(1)+nIsh(1)+kk,nFro(1)+nIsh(1)+ll)- &
+                              TUVX(iTri(iTri(r,s),iTri(kk,ll)))))
             end do
           end do
         end do
       end do
       write(u6,'(1X,A,ES12.3,2F14.8)') 'SO_Check: max |(tu|vx) - TUVX|, (11|11) both:',DJ, &
-                                       JAll(nIsh(1)+1,nIsh(1)+1,nIsh(1)+1,nIsh(1)+1),TUVX(1)
+                                       JAll(nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1),TUVX(1)
       write(u6,'(1X,A,4F14.8)') 'SO_Check: (11|11) (22|11) (12|12) (21|21):',JAll(1,1,1,1),JAll(2,2,1,1),KAll(1,1,2,2), &
                                 JAll(1,2,1,2)
       call mma_deallocate(JAll)
@@ -179,7 +180,8 @@ end subroutine SO_Check
 !> inactive-secondary, active-secondary).
 subroutine SO_FD_Check(CMO,D,P)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Orbitals, SymOf, Typ
-  use Orbital_Spaces, only: nBas, nFro, nOrb, nSym, nTot2
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One, Two, Three, Four, Half
   real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
   integer(kind=iwp) :: iTry, p_, q_
@@ -200,7 +202,7 @@ subroutine SO_FD_Check(CMO,D,P)
     do p_=1,nOrbT
       do q_=1,p_-1
         if (SymOf(p_) /= SymOf(q_)) cycle
-        if (Typ(p_) == Typ(q_)) cycle
+        if ((Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
         Seed = mod(Seed*997.0_wp+0.123_wp,One)
         R(p_,q_) = Seed-0.5_wp
         R(q_,p_) = -R(p_,q_)
@@ -249,7 +251,7 @@ contains
     iOffC = 0
     iOffG = 0
     do iSym=1,nSym
-      n = nOrb(iSym)
+      n = nOrbSO(iSym)
       nB = nBas(iSym)
       if (n > 0) then
         allocate(U(n,n),T(n,n),Rb(n,n),W(n,n))
@@ -265,7 +267,7 @@ contains
           T(:,:) = W(:,:)
           U(:,:) = U(:,:)+T(:,:)
         end do
-        call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+nFro(iSym)*nB+1),nB,U,n,Zero,CRot(iOffC+nFro(iSym)*nB+1),nB)
+        call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+1),nB,U,n,Zero,CRot(iOffC+1),nB)
         deallocate(U,T,Rb,W)
       end if
       iOffC = iOffC+nB**2
@@ -281,7 +283,8 @@ end subroutine SO_FD_Check
 !> of the orbitals C U with an error O(R^3).
 subroutine SO_E2_Check(CMO,D,P)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Orbitals, SymOf, Typ
-  use Orbital_Spaces, only: nBas, nFro, nOrb, nSym, nTot2
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One
   real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
   integer(kind=iwp) :: iScale, k, p_, q_
@@ -296,7 +299,7 @@ subroutine SO_E2_Check(CMO,D,P)
   Seed = 0.71_wp
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_))) cycle
+      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
       Seed = mod(Seed*997.0_wp+0.123_wp,One)
       R0(p_,q_) = Seed-0.5_wp
       R0(q_,p_) = -R0(p_,q_)
@@ -349,10 +352,10 @@ contains
     iOffC = 0
     iOffG = 0
     do iSym=1,nSym
-      n = nOrb(iSym)
+      n = nOrbSO(iSym)
       nB = nBas(iSym)
-      if (n > 0) call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+nFro(iSym)*nB+1),nB,U(iOffG+1:iOffG+n,iOffG+1:iOffG+n),n,Zero, &
-                             CRot(iOffC+nFro(iSym)*nB+1),nB)
+      if (n > 0) call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+1),nB,U(iOffG+1:iOffG+n,iOffG+1:iOffG+n),n,Zero, &
+                             CRot(iOffC+1),nB)
       iOffC = iOffC+nB**2
       iOffG = iOffG+n
     end do
