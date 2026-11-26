@@ -67,7 +67,7 @@ use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
-use OFembed, only: Do_OFemb, FMaux, Rep_EN, V_emb, V_Nuc_AB
+use OFembed, only: Do_OFemb, Energy_AB, FMaux, Rep_EN, V_emb, V_Nuc_AB
 use UnixInfo, only: ProgName
 use rctfld_module, only: lRF
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA, PMAT, TUVX
@@ -108,7 +108,7 @@ use mh5, only: mh5_put_attr, mh5_put_dset
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -118,7 +118,7 @@ integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iF
                      RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: DSCF, IfOpened, lOPTO, lTemp
+logical(kind=iwp) :: DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
 character(len=8) :: Label
@@ -1760,6 +1760,18 @@ if (DoCholesky) then
     ! EAV includes the A-B interaction <A|J_B+Vnuc_B+v_emb|A>, which
     ! OFE_print adds separately: pass the energy of A alone
     call OFE_print(EAV-Rep_EN-V_Nuc_AB-V_emb)
+    ! For CASPT2: total FDET energy, and whether the embedding potential
+    ! is self-consistent with the wave function (not so with CIONLY or
+    ! with a fixed potential from rho_A on PRERFIL)
+    call f_Inquire('PRERFIL',OFE_Fixed)
+    if ((ICIONLY /= 0) .or. OFE_Fixed) then
+      call Put_dScalar('FDET SC flag',Zero)
+    else if (nRoots == 1) then
+      call Put_dScalar('FDET SC flag',One)
+    else
+      call Put_dScalar('FDET SC flag',Two)
+    end if
+    call Put_dScalar('FDET energy',Energy_AB)
   end if
 end if
 

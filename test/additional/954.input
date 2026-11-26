@@ -10,6 +10,12 @@
 *           +0.77 mEh (no GHOST) and +1.16 mEh (GHOST 0.3, 38 of 53
 *           secondaries kept); a silent no-op OFEM or a broken GHOST remap
 *           fails the checkfile.
+*           This is a regression test, not a recommended setup: with CIONLY
+*           the embedding potential is not self-consistent with the CAS-CI
+*           wave function, so CASPT2 warns that the total FDET energy is not
+*           defined. For total energies converge the CASSCF with OFEM (no
+*           CIONLY, no PRERFIL) and use the "FDET total energy" printed by
+*           CASPT2 (eq 38 of JCTC 16 (2020) 6880, kernel term neglected).
 *-------------------------------------------------------------------------------
 >> EXPORT MOLCAS_NEW_DEFAULTS=NO
 

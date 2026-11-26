@@ -253,6 +253,10 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
 !> - '``Total Nuclear Charge``'
 !> - '``Numerical Gradient rDelta``'
 !> - '``Total Charge``'              total number of electrons.
+!> - '``FDET energy``'               Total FDET (orbital-free embedding) energy E(A+B) of the last RASSCF calculation.
+!> - '``FDET SC flag``'              0: embedding potential not self-consistent with the RASSCF wave function (CIONLY or
+!>                                   fixed potential from PRERFIL), 1: self-consistent, one root, 2: self-consistent,
+!>                                   state average.
 
 character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'CASDFT energy   ','CASPT2 energy   ','CASSCF energy   ','Ener_ab         ', & !  1- 4
@@ -265,7 +269,7 @@ character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'Timestep        ','MD_Etot         ','Max error       ','Total Charge    ', & ! 29-32
                                 'DFT exch coeff  ','DFT corr coeff  ','Value_l         ','R_WF_HMC        ', & ! 33-36
                                 'RF Pot Energy   ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    ', & ! 37-40
-                                '                ','                ','                ','                ', & ! 41-44
+                                'FDET energy     ','FDET SC flag    ','                ','                ', & ! 41-44
                                 '                ','                ','                ','                ', & ! 45-48
                                 '                ','                ','                ','                ', & ! 49-52
                                 '                ','                ','                ','                ', & ! 53-56
