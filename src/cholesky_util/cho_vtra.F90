@@ -65,6 +65,7 @@ type(SBA_Type), intent(inout) :: ChoT(nDen)
 integer(kind=iwp) :: iag, ias, ibg, ibs, iDen, iE, ij, iLoc, iRab, iSym, iSyma, iSymb, jDen, jRab, JRED, JVEC, kRab, kscr, kVEC, &
                      LVEC, n1, NREAD
 real(kind=wp) :: xfd
+logical(kind=iwp) :: SameRS
 integer(kind=iwp), allocatable :: nPorb(:,:)
 real(kind=wp), parameter :: Fac(0:1) = [Half,One]
 character(len=*), parameter :: SECNAM = 'CHO_VTRA'
@@ -116,98 +117,34 @@ select case (iSwap)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-    NREAD = 0
-    do JVEC=1,JNUM   ! Relative index in the JNUM batch
-
-      LVEC = JVEC-1+JVREF  ! Relative index in the NUMV batch
-      kVEC = JVEC-1+JVEC1  ! Absolute index
-      JRED = InfVec(KVEC,2,jSym)
-
+    ! The vectors are independent (each one updates only its own LVEC slice of ChoT). When they
+    ! all belong to one reduced set, as in the batches of the LK routines, the index arrays are
+    ! set once and the vectors are transformed in parallel.
+    JRED = InfVec(JVEC1,2,jSym)
+    SameRS = all(InfVec(JVEC1:JVEC1+JNUM-1,2,jSym) == JRED)
+    if (SameRS) then
       if (JRED /= IREDC) then ! JRED is not the rs in core
         call Cho_X_SetRed(irc,iLoc,JRED) !set indx arrays at iLoc
         IREDC = JRED
       end if
-
-      kscr = NREAD
-      NREAD = NREAD+nDimRS(jSym,JRED)
-
-      if (JSYM == 1) then  ! L(a,b,J)=L(b,a,J); only a >= b presnt
-
-        do jRab=1,nnBstR(jSym,iLoc)
-
-          kRab = iiBstr(jSym,iLoc)+jRab
-          iRab = IndRed(kRab,iLoc)
-
-          iag = iRS2F(1,iRab)  !global address
-          ibg = iRS2F(2,iRab)
-
-          iSyma = cho_isao(iag) !symmetry block; S(b)=S(a)=S(p)
-
-          kscr = kscr+1
-
-          ias = iag-ibas(iSyma) !address within that sym
-          ibs = ibg-ibas(iSyma)
-          xfd = Fac(min(abs(ias-ibs),1)) !fac for diag
-
-          ! L(p,b,J) = sum_a  xfd* L(a,b,J) * C(p,a)
-          ! ----------------------------------------
-          do jDen=kDen,nDen
-
-            if (.not. associated(ChoT(jDen)%SB(iSyma)%A3)) cycle
-
-            ! C(1,b)
-            ChoT(jDen)%SB(iSyma)%A3(:,ias,LVEC) = ChoT(jDen)%SB(iSyma)%A3(:,ias,LVEC)+xfd*Scr(kscr)*MOs(JDen)%SB(iSyma)%A2(:,ibs)
-
-            ! C(1,a)
-            ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC) = ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC)+xfd*Scr(kscr)*MOs(JDen)%SB(iSyma)%A2(:,ias)
-
-          end do  ! loop over densities
-
-        end do  ! jRab loop
-
-      else  ! jSym /= 1
-
-        do jRab=1,nnBstR(jSym,iLoc)
-
-          kRab = iiBstr(jSym,iLoc)+jRab
-          iRab = IndRed(kRab,iLoc)
-
-          iag = iRS2F(1,iRab)  !global address
-          ibg = iRS2F(2,iRab)
-
-          iSyma = cho_isao(iag)  !symmetry block
-          iSymb = mul(jSym,iSyma)
-
-          kscr = kscr+1
-
-          ias = iag-ibas(iSyma)  !address within that sym
-          ibs = ibg-ibas(iSymb)
-
-          ! L(p,b,J) = sum_a  L(a,b,J) * C(p,a)
-          ! -----------------------------------
-          do jDen=kDen,nDen
-
-            if (.not. associated(ChoT(jDen)%SB(iSyma)%A3)) cycle
-
-            ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC) = ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC)+Scr(kscr)*MOs(jDen)%SB(iSyma)%A2(:,ias)
-
-          end do
-
-          ! L(p,a,J) = sum_b  L(a,b,J) * C(p,b)
-          ! -----------------------------------
-          do jDen=kDen,nDen
-
-            if (.not. associated(ChoT(jDen)%SB(iSymb)%A3)) cycle
-
-            ChoT(jDen)%SB(iSymb)%A3(:,ias,LVEC) = ChoT(jDen)%SB(iSymb)%A3(:,ias,LVEC)+Scr(kscr)*MOs(jDen)%SB(iSymb)%A2(:,ibs)
-
-          end do
-
-        end do  ! jRab loop
-
-      end if ! total symmetric vectors check
-
-    end do
+      n1 = nDimRS(jSym,JRED)
+      !$omp parallel do schedule(static) if(JNUM > 1)
+      do JVEC=1,JNUM
+        call VTra_Swap0(JVEC,(JVEC-1)*n1)
+      end do
+      !$omp end parallel do
+    else
+      NREAD = 0
+      do JVEC=1,JNUM   ! Relative index in the JNUM batch
+        JRED = InfVec(JVEC-1+JVEC1,2,jSym)
+        if (JRED /= IREDC) then ! JRED is not the rs in core
+          call Cho_X_SetRed(irc,iLoc,JRED) !set indx arrays at iLoc
+          IREDC = JRED
+        end if
+        call VTra_Swap0(JVEC,NREAD)
+        NREAD = NREAD+nDimRS(jSym,JRED)
+      end do
+    end if
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -532,5 +469,96 @@ call mma_deallocate(nPorb)
 irc = 0
 
 return
+
+contains
+
+subroutine VTra_Swap0(JVEC,kscr0)
+! iSwap = 0 for vector JVEC of the batch, whose elements start after Scr(kscr0):
+!  L{a,b,J} ---> L(p,b,J). Thread-safe for distinct JVEC (reduced set JRED at iLoc).
+
+  integer(kind=iwp), intent(in) :: JVEC, kscr0
+  integer(kind=iwp) :: iag, ias, ibg, ibs, iRab, iSyma, iSymb, jDen, jRab, kRab, kscr, LVEC
+  real(kind=wp) :: xfd
+
+  LVEC = JVEC-1+JVREF  ! Relative index in the NUMV batch
+  kscr = kscr0
+
+  if (JSYM == 1) then  ! L(a,b,J)=L(b,a,J); only a >= b presnt
+
+    do jRab=1,nnBstR(jSym,iLoc)
+
+      kRab = iiBstr(jSym,iLoc)+jRab
+      iRab = IndRed(kRab,iLoc)
+
+      iag = iRS2F(1,iRab)  !global address
+      ibg = iRS2F(2,iRab)
+
+      iSyma = cho_isao(iag) !symmetry block; S(b)=S(a)=S(p)
+
+      kscr = kscr+1
+
+      ias = iag-ibas(iSyma) !address within that sym
+      ibs = ibg-ibas(iSyma)
+      xfd = Fac(min(abs(ias-ibs),1)) !fac for diag
+
+      ! L(p,b,J) = sum_a  xfd* L(a,b,J) * C(p,a)
+      ! ----------------------------------------
+      do jDen=kDen,nDen
+
+        if (.not. associated(ChoT(jDen)%SB(iSyma)%A3)) cycle
+
+        ! C(1,b)
+        ChoT(jDen)%SB(iSyma)%A3(:,ias,LVEC) = ChoT(jDen)%SB(iSyma)%A3(:,ias,LVEC)+xfd*Scr(kscr)*MOs(JDen)%SB(iSyma)%A2(:,ibs)
+
+        ! C(1,a)
+        ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC) = ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC)+xfd*Scr(kscr)*MOs(JDen)%SB(iSyma)%A2(:,ias)
+
+      end do  ! loop over densities
+
+    end do  ! jRab loop
+
+  else  ! jSym /= 1
+
+    do jRab=1,nnBstR(jSym,iLoc)
+
+      kRab = iiBstr(jSym,iLoc)+jRab
+      iRab = IndRed(kRab,iLoc)
+
+      iag = iRS2F(1,iRab)  !global address
+      ibg = iRS2F(2,iRab)
+
+      iSyma = cho_isao(iag)  !symmetry block
+      iSymb = mul(jSym,iSyma)
+
+      kscr = kscr+1
+
+      ias = iag-ibas(iSyma)  !address within that sym
+      ibs = ibg-ibas(iSymb)
+
+      ! L(p,b,J) = sum_a  L(a,b,J) * C(p,a)
+      ! -----------------------------------
+      do jDen=kDen,nDen
+
+        if (.not. associated(ChoT(jDen)%SB(iSyma)%A3)) cycle
+
+        ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC) = ChoT(jDen)%SB(iSyma)%A3(:,ibs,LVEC)+Scr(kscr)*MOs(jDen)%SB(iSyma)%A2(:,ias)
+
+      end do
+
+      ! L(p,a,J) = sum_b  L(a,b,J) * C(p,b)
+      ! -----------------------------------
+      do jDen=kDen,nDen
+
+        if (.not. associated(ChoT(jDen)%SB(iSymb)%A3)) cycle
+
+        ChoT(jDen)%SB(iSymb)%A3(:,ias,LVEC) = ChoT(jDen)%SB(iSymb)%A3(:,ias,LVEC)+Scr(kscr)*MOs(jDen)%SB(iSymb)%A2(:,ibs)
+
+      end do
+
+    end do  ! jRab loop
+
+  end if ! total symmetric vectors check
+
+end subroutine VTra_Swap0
 
 end subroutine CHO_VTRA
