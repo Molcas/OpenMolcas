@@ -81,12 +81,12 @@ logical(kind=iwp) :: Debug
 character(len=50) :: CFmt
 character :: mode, mode2
 type(DSBA_Type) :: CM(2), JALT(1), QTmp(2), Tmp(2)
-type(SBA_Type) :: Lpq(3)
+type(SBA_Type) :: Lpq(3), LpqB
 type(NDSBA_Type) :: DiaH
 type(G2_Type) :: MOScr
 type(L_Full_Type), target :: L_Full
 integer(kind=iwp), allocatable :: mPos(:,:), mShp(:), mStr(:,:)
-logical(kind=iwp) :: Batch, LKBatch
+logical(kind=iwp) :: ActL, Batch, LKBatch
 logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
 character(len=8) :: EnvVal
 integer(kind=iwp) :: iErr, nLD, nO, nOMax, nThr
@@ -1191,6 +1191,12 @@ do jSym=1,nSym
 
           kMOs = 1
           nMOs = 1 ! Active MOs (1st set)
+          ! both active MO sets from L_Full in one pass (LK_Act_Tr), unless MOLCAS_LK_BATCH=0
+          ActL = LKBatch
+          if (ActL) then
+            if (.not. Fake_CMO2) call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
+            call LK_Act_Tr(iAChoVec /= 2,.not. Fake_CMO2)
+          end if
           if (iAChoVec == 2) then
             ioff = 0
             do i=1,nSym
@@ -1200,7 +1206,7 @@ do jSym=1,nSym
               call DDAFILE(LuAChoVec(Jsym),2,Lpq(1)%SB(k)%A3,lvec,iAdr2)
               ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
             end do
-          else
+          else if (.not. ActL) then
             ! Lrs * MO
             call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,ASh(1),Lpq,DoRead)
           end if
@@ -1389,7 +1395,11 @@ do jSym=1,nSym
               if (.not. Fake_CMO2) then
                 call CWTIME(TCINT2,TWINT2)
 
-                call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Ash(2),Lpq,DoRead)
+                if (ActL) then
+                  Lpq(1)%A0(:) = LpqB%A0(:)
+                else
+                  call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Ash(2),Lpq,DoRead)
+                end if
                 call CWTIME(TCINT3,TWINT3)
                 tint1(1) = tint1(1)+(TCINT3-TCINT2)
                 tint1(2) = tint1(2)+(TWINT3-TWINT2)
@@ -1418,12 +1428,10 @@ do jSym=1,nSym
 
             if (NAv*Naw /= 0) then
 
+              ! KA(a,s) -= FactXI * sum_v Lpq2(a,v,J) * Lpq1(v,s,J): one DGEMM per vector (was one DGEMV per s)
               do JVC=1,JNUM
-                do is=1,NBAS(iSymb)
-                  call DGEMV_('N',NBAS(iSymb),Nav,-FactXI,Lpq(2)%SB(iSymb)%A3(:,:,JVC),NBAS(iSymb),Lpq(1)%SB(iSymv)%A3(:,is,JVC), &
-                              1,ONE,KA%SB(iSymB)%A2(:,is),1)
-
-                end do
+                call DGEMM_('N','N',NBAS(iSymb),NBAS(iSymb),Nav,-FactXI,Lpq(2)%SB(iSymb)%A3(:,:,JVC),NBAS(iSymb), &
+                            Lpq(1)%SB(iSymv)%A3(:,:,JVC),Nav,ONE,KA%SB(iSymB)%A2,NBAS(iSymb))
               end do
               call CWTIME(TCINT3,TWINT3)
               tact(1) = tact(1)+(TCINT3-TCINT2)
@@ -1436,6 +1444,7 @@ do jSym=1,nSym
           call Deallocate_DT(Lpq(3))
           call Deallocate_DT(Lpq(2))
           call Deallocate_DT(Lpq(1))
+          if (ActL .and. (.not. Fake_CMO2)) call Deallocate_DT(LpqB)
 
         end if ! If (DoAct)
 
@@ -2261,5 +2270,108 @@ subroutine LK_GetShFull()
   !$omp end parallel
 
 end subroutine LK_GetShFull
+
+subroutine LK_Act_Tr(DoT1,DoT2)
+! First half active transformation of the vectors of the batch, for one or both active MO sets:
+!   Lpq(1): L(v,b,J) = sum_a Ash(1)(v,a) L(a,b,J)   (DoT1)
+!   LpqB:   L(v,b,J) = sum_a Ash(2)(v,a) L(a,b,J)   (DoT2)
+! Same result as CHO_X_getVtra (iSwap=0), but read from L_Full (built by LK_GetShFull) with one
+! DGEMM per shell pair for both MO sets together, instead of a second scatter of the reduced-set
+! vectors. L_Full holds only blocks with Sym(first index) >= Sym(second index), so b is the first
+! index if Sym(b) >= Sym(a), else a. Threaded over the shells of b (distinct output columns).
+
+  logical(kind=iwp), intent(in) :: DoT1, DoT2
+  integer(kind=iwp) :: kaSh, kbSh, i1, iShp, iSymA, iSymB, iTs(2), kOa, kOb, mT, na, nb, nT, nv, t
+  real(kind=wp), allocatable :: CT(:,:), W(:)
+
+  nT = 0
+  if (DoT1) then
+    nT = nT+1
+    iTs(nT) = 1
+  end if
+  if (DoT2) then
+    nT = nT+1
+    iTs(nT) = 2
+  end if
+  if (nT == 0) return
+
+  do iSymB=1,nSym ! symmetry of b (AO index kept)
+    iSymA = Mul(iSymB,JSYM) ! symmetry of a (AO index contracted) and of v
+    nv = nAsh(iSymA)
+    if (nv*nBas(iSymA)*nBas(iSymB) == 0) cycle
+    mT = nT*nv
+    call mma_allocate(CT,nBas(iSymA),mT,Label='CT')
+    do t=1,nT
+      CT(:,(t-1)*nv+1:t*nv) = transpose(Ash(iTs(t))%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
+    end do
+
+    !$omp parallel do schedule(dynamic) default(shared) private(kaSh,kbSh,i1,iShp,kOa,kOb,na,nb,t,W) if(nThr > 1)
+    do kbSh=1,nShell
+      nb = nBasSh(iSymB,kbSh)
+      if (nb == 0) cycle
+      kOb = kOffSh(kbSh,iSymB)
+      allocate(W(nb*JNUM*mT))
+      W(:) = Zero
+      do kaSh=1,nShell
+        na = nBasSh(iSymA,kaSh)
+        iShp = iTri(kaSh,kbSh)
+        if (iShp_rs(iShp) <= 0) cycle
+        if (na*nnBstRSh(JSym,iShp_rs(iShp),iLoc) <= 0) cycle
+        kOa = kOffSh(kaSh,iSymA)
+        if (iSymB >= iSymA) then
+          ! W(bJ,c) += sum_a L(bJ,a) * CT(a,c)
+          i1 = 1
+          if (kbSh < kaSh) i1 = 2
+          call DGEMM_('N','N',nb*JNUM,mT,na,One,L_Full%SPB(iSymB,iShp_rs(iShp),i1)%A21,nb*JNUM,CT(kOa+1,1),nBas(iSymA),One,W, &
+                      nb*JNUM)
+        else
+          ! W(c,Jb) += sum_a CT(a,c) * L(a,Jb)
+          i1 = 1
+          if (kaSh < kbSh) i1 = 2
+          call DGEMM_('T','N',mT,JNUM*nb,na,One,CT(kOa+1,1),nBas(iSymA),L_Full%SPB(iSymA,iShp_rs(iShp),i1)%A12,na,One,W,mT)
+        end if
+      end do
+      do t=1,nT
+        if (iTs(t) == 1) then
+          call LK_Act_Put(Lpq(1)%SB(iSymA)%A3,nv,nBas(iSymB),kOb,nb,mT,(t-1)*nv,W,iSymB >= iSymA)
+        else
+          call LK_Act_Put(LpqB%SB(iSymA)%A3,nv,nBas(iSymB),kOb,nb,mT,(t-1)*nv,W,iSymB >= iSymA)
+        end if
+      end do
+      deallocate(W)
+    end do
+    !$omp end parallel do
+
+    call mma_deallocate(CT)
+  end do
+
+end subroutine LK_Act_Tr
+
+subroutine LK_Act_Put(X,nv,nbB,kOb,nb,mT,c0,W,bFirst)
+! X(v,kOb+b,J) = W(b,J,c0+v) (bFirst) or W(c0+v,J,b), for the nb functions b of one shell
+
+  integer(kind=iwp), intent(in) :: nv, nbB, kOb, nb, mT, c0
+  real(kind=wp), intent(inout) :: X(nv,nbB,JNUM)
+  real(kind=wp), intent(in) :: W(*)
+  logical(kind=iwp), intent(in) :: bFirst
+  integer(kind=iwp) :: ib, iv, jv
+
+  if (bFirst) then
+    do jv=1,JNUM
+      do ib=1,nb
+        do iv=1,nv
+          X(iv,kOb+ib,jv) = W(ib+nb*(jv-1)+nb*JNUM*(c0+iv-1))
+        end do
+      end do
+    end do
+  else
+    do jv=1,JNUM
+      do ib=1,nb
+        X(1:nv,kOb+ib,jv) = W(c0+1+mT*(jv-1)+mT*JNUM*(ib-1):c0+nv+mT*(jv-1)+mT*JNUM*(ib-1))
+      end do
+    end do
+  end if
+
+end subroutine LK_Act_Put
 
 end subroutine CHO_LK_MCLR
