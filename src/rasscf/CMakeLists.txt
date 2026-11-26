@@ -122,6 +122,9 @@ set (sources
      setpos.F90
      setprlev.F90
      sgfcin.F90
+     so_check.F90
+     so_dense.F90
+     so_integrals.F90
      sigvec.F90
      sphpur.F90
      spin_correlation.F90

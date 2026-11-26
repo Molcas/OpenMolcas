@@ -94,6 +94,7 @@ use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Two_Step
+use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_FD_Check
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -1298,6 +1299,8 @@ subroutine Two_Step_Optimizer(Leave)
       end do
     end if
     call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
+    ! development checks of the second-order optimizer (MOLCAS_SO_CHECK=YES)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Check(CMO,DMAT,FA,TUVX)
 
     if (IPRLEV >= DEBUG) then
       write(u6,*)
@@ -1499,7 +1502,9 @@ subroutine Two_Step_Optimizer(Leave)
       call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
       call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
     end if
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     call Orbital_Step%step(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
+    if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take
     ! rank 0's convergence decision (see Rank0_Sync)
     call Rank0_Bcast(CMO)
