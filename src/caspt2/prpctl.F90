@@ -129,8 +129,8 @@ else
     NO = NBAS(ISYM)
     do II=1,NO
       do IJ=1,II
-        !! second-order (DPT2) and first-order (DPT2C)
-        DMAT(1+IDMAT) = DPT2_TOT(IDMOFF+II+NO*(IJ-1))+DPT2C_TOT(IDMOFF+II+NO*(IJ-1))*Quart
+        !! second-order (DPT2) and first-order (DPT2C, symmetrized as in AddDPTC)
+        DMAT(1+IDMAT) = DPT2_TOT(IDMOFF+II+NO*(IJ-1))+(DPT2C_TOT(IDMOFF+II+NO*(IJ-1))+DPT2C_TOT(IDMOFF+IJ+NO*(II-1)))*Quart
         if (.not. DO_NAC) then
           !! Add the reference density matrix (inactive)
           if ((II == IJ) .and. (II <= NFRO(ISYM)+NISH(ISYM))) DMAT(1+IDMAT) = DMAT(1+IDMAT)+Two
