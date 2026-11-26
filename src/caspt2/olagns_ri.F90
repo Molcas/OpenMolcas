@@ -74,11 +74,12 @@ use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
 use PrintLevel, only: VERBOSE
 use EQSOLV, only: IVECC2
-use fake_GA, only: GA_Arrays
+use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
-use GA_Wrapper, only: DBL_MB, GA_Create_Irreg, GA_Destroy, GA_NNodes, GA_NodeId, MT_DBL
-use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array
+use allgather_wrapper, only: allgather
+use GA_Wrapper, only: GA_NNodes, GA_NodeId
 use Para_Info, only: Is_Real_Par
+use Definitions, only: RtoB
 #endif
 use caspt2_global, only: do_csf, iPrGlb, iStpGrd
 use Orbital_Spaces, only: NASH
@@ -86,7 +87,7 @@ use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBT
                          NIGTJES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
                          NTUES, NTUV, NTUVES
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
-use stdalloc, only: mma_allocate, mma_deallocate
+use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
 
@@ -101,16 +102,16 @@ integer(kind=iwp) :: IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, iAtot, IB, IB1, IB
                      ipTP, ISAB, ISI, ISIJ, iStpGrd_sav, ISYA, ISYAC, ISYC, ISYII, ISYJ, ISYJL, ISYL, iSym, ISYT, ISYU, ISYV, &
                      ISYX, ITABS, iTtot, IUABS, iUtot, IVABS, IVMAX, iVtot, IW, IW1, IW2, IXABS, IXMAX, iXtot, JBEND, JBGRP, &
                      JBSTA, JGEL, JGTL, JOFFCV, JSYM, KAJ, KCL, MXBGRP, MXPIQK, NADDBUF, NAS, NAS1, NASM, NASP, NASZ, NBGRP, nBra, &
-                     NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, nOrbA, nSh(8,3), &
-                     NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, NWHP
+                     NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, NLSZ, nOrbA, &
+                     nSh(8,3), NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, NWHP
 real(kind=wp) :: SCL, SCL1, SCLNEL
 integer(kind=iwp), allocatable :: BGRP(:,:)
 real(kind=wp), allocatable :: BRA(:), BRAD(:), KET(:), KETD(:), PIQK(:)
 integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3
 real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ05 = sqrt(Half), SQ32 = sqrt(OneHalf)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: i, lg_V, lg_V1, myRank, ndim2, NPROCS
-integer(kind=iwp), allocatable :: map2(:), NVRank(:,:)
+integer(kind=iwp) :: myRank, NPROCS
+integer(kind=iwp), allocatable :: NVRank(:,:)
 #endif
 
 nSh(1:nSym,Inactive) = NISH(1:nSym)
@@ -166,7 +167,6 @@ do JSYM=1,NSYM
       NVRank(myRank+1,IBGRP) = sum(NVLOC_CHOBATCH(BGRP(1,IBGRP):BGRP(2,IBGRP)))
     end do
     call GAIGOP(NVRank,NPROCS*NBGRP,'+')
-    call mma_allocate(MAP2,NPROCS,Label='MAP2')
   end if
 # endif
 
@@ -185,15 +185,6 @@ do JSYM=1,NSYM
       write(u6,*)
     end if
 
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) then
-      ndim2 = sum(NVRank(:,IBGRP))
-      MAP2(1) = 1
-      do i=2,NPROCS
-        MAP2(i) = MAP2(i-1)+NVRank(i-1,IBGRP)
-      end do
-    end if
-#   endif
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -365,10 +356,7 @@ do JSYM=1,NSYM
   call mma_deallocate(PIQK)
   call mma_deallocate(BGRP)
 # ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) then
-    call mma_deallocate(MAP2)
-    call mma_deallocate(NVRank)
-  end if
+  if (Is_Real_Par()) call mma_deallocate(NVRank)
 # endif
   !                                                                    *
   !*********************************************************************
@@ -537,31 +525,8 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
   nIS = nISup(iSym,iCase)
   nVec = nAS*nIS
   if (nVec /= 0) then
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) then
-      ! copy global array to local buffer
-      call RHS_ALLO(nAS,nIS,lg_V)
-      call RHS_READ(nAS,nIS,lg_V,iCase,iSym,iVecC2)
-      ipT = Allocate_GA_Array(nAS*nIS,'ipT')
-      call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipT)%A,nAS)
-      if (do_csf) then
-        call RHS_READ(nAS,nIS,lg_V,iCase,iSym,7)
-        ipTanti = Allocate_GA_Array(nAS*nIS,'ipTanti')
-        call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipTanti)%A,nAS)
-      end if
-      call RHS_FREE(lg_V)
-      call GASYNC()
-    else
-#   endif
-      call RHS_ALLO(nAS,nIS,ipT)
-      call RHS_READ(nAS,nIS,ipT,iCase,iSym,iVecC2)
-      if (do_csf) then
-        call RHS_ALLO(nAS,nIS,ipTanti)
-        call RHS_READ(nAS,nIS,ipTanti,iCase,iSym,7)
-      end if
-#   ifdef _MOLCAS_MPP_
-    end if
-#   endif
+    call Read_T(nAS,nIS,ipT,iCase,iSym,iVecC2)
+    if (do_csf) call Read_T(nAS,nIS,ipTanti,iCase,iSym,7)
   end if
 
   TJVX(:,:,:,:) = Zero
@@ -599,18 +564,8 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
   call DGEMM_('T','N',NV*NX,NCHO,NT*NJ,One,TJVX,NT*NJ,Cho_Bra,NT*NJ,One,Cho_KetD,NV*NX)
   call DGEMM_('N','N',NT*NJ,NCHO,NV*NX,One,TJVX,NT*NJ,Cho_Ket,NV*NX,One,Cho_BraD,NT*NJ)
 
-# ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) then
-    call deallocate_GA_array(ipT)
-    if (do_CSF) call deallocate_GA_array(ipTanti)
-  else
-# endif
-    call RHS_FREE(ipT)
-    if (do_csf) call RHS_FREE(ipTanti)
-
-# ifdef _MOLCAS_MPP_
-  end if
-# endif
+  call Deallocate_GA_Array(ipT)
+  if (do_csf) call Deallocate_GA_Array(ipTanti)
 
   return
 
@@ -665,24 +620,7 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,TJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     if (nINP /= 0) then
       nISP = nISup(iSym,iCase)
       nVec = nASP*nISP
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASP,nISP,lg_V)
-          call RHS_READ(nASP,nISP,lg_V,iCase,iSym,iVecC2)
-          ipTP = Allocate_GA_Array(nASP*nISP,'ipTP')
-          call GA_GET(lg_V,1,nASP,1,nISP,GA_Arrays(ipTP)%A,nASP)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASP,nISP,ipTP)
-          call RHS_READ(nASP,nISP,ipTP,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      if (nVec /= 0) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
 
       do IT=1,NT
         ITABS = IT+NAES(ISYT)
@@ -711,15 +649,7 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,TJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTP)
-      else
-#     endif
-        call RHS_FREE(ipTP)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Deallocate_GA_Array(ipTP)
     end if
   end if
 
@@ -730,24 +660,7 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,TJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     if (nINM /= 0) then
       nISM = nISup(iSym,iCase)
       nVec = nASM*nISM
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASM,nISM,lg_V)
-          call RHS_READ(nASM,nISM,lg_V,iCase,iSym,iVecC2)
-          ipTM = Allocate_GA_Array(nASM*nISM,'ipTM')
-          call GA_GET(lg_V,1,nASM,1,nISM,GA_Arrays(ipTM)%A,nASM)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASM,nISM,ipTM)
-          call RHS_READ(nASM,nISM,ipTM,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      if (nVec /= 0) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
 
       do IT=1,NT
         ITABS = IT+NAES(ISYT)
@@ -776,15 +689,7 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,TJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTM)
-      else
-#     endif
-        call RHS_FREE(ipTM)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Deallocate_GA_Array(ipTM)
     end if
   end if
 
@@ -831,30 +736,8 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
   nIS = nISup(iSym,iCase)
   nVec = nIN*nIS
   if (nVec /= 0) then
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) then
-      call RHS_ALLO(nAS,nIS,lg_V)
-      call RHS_READ(nAS,nIS,lg_V,iCase,iSym,iVecC2)
-      ipT = Allocate_GA_Array(nAS*nIS,'ipT')
-      call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipT)%A,nAS)
-      if (do_csf) then
-        call RHS_READ(nAS,nIS,lg_V,iCase,iSym,7)
-        ipTanti = Allocate_GA_Array(nAS*nIS,'ipTanti')
-        call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipTanti)%A,nAS)
-      end if
-      call RHS_FREE(lg_V)
-      call GASYNC()
-    else
-#   endif
-      call RHS_ALLO(nAS,nIS,ipT)
-      call RHS_READ(nAS,nIS,ipT,iCase,iSym,iVecC2)
-      if (do_csf) then
-        call RHS_ALLO(nAS,nIS,ipTanti)
-        call RHS_READ(nAS,nIS,ipTanti,iCase,iSym,7)
-      end if
-#   ifdef _MOLCAS_MPP_
-    end if
-#   endif
+    call Read_T(nAS,nIS,ipT,iCase,iSym,iVecC2)
+    if (do_csf) call Read_T(nAS,nIS,ipTanti,iCase,iSym,7)
   end if
 
   AUVX(:,:,:,:) = Zero
@@ -897,17 +780,8 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
   call DGEMM_('T','N',NV*NX,NCHO,NA*NU,One,AUVX,NA*NU,Cho_Bra,NA*NU,One,Cho_KetD,NV*NX)
   call DGEMM_('N','N',NA*NU,NCHO,NV*NX,One,AUVX,NA*NU,Cho_Ket,NV*NX,One,Cho_BraD,NA*NU)
 
-# ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) then
-    call deallocate_GA_array(ipT)
-    if (do_CSF) call deallocate_GA_array(ipTanti)
-  else
-# endif
-    call RHS_FREE(ipT)
-    if (do_csf) call RHS_FREE(ipTanti)
-# ifdef _MOLCAS_MPP_
-  end if
-# endif
+  call Deallocate_GA_Array(ipT)
+  if (do_csf) call Deallocate_GA_Array(ipTanti)
 
   return
 
@@ -956,30 +830,8 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
     nIS = nISup(iSym,iCase)
     nVec = nAS*nIS
     if (nVec /= 0) then
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call RHS_ALLO(nAS,nIS,lg_V)
-        call RHS_READ(nAS,nIS,lg_V,iCase,iSym,iVecC2)
-        ipT = Allocate_GA_Array(nAS*nIS,'ipT')
-        call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipT)%A,nAS)
-        if (do_csf) then
-          call RHS_READ(nAS,nIS,lg_V,iCase,iSym,7)
-          ipTanti = Allocate_GA_Array(nAS*nIS,'ipTanti')
-          call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipTanti)%A,nAS)
-        end if
-        call RHS_FREE(lg_V)
-        call GASYNC()
-      else
-#     endif
-        call RHS_ALLO(nAS,nIS,ipT)
-        call RHS_READ(nAS,nIS,ipT,iCase,iSym,iVecC2)
-        if (do_csf) then
-          call RHS_ALLO(nAS,nIS,ipTanti)
-          call RHS_READ(nAS,nIS,ipTanti,iCase,iSym,7)
-        end if
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Read_T(nAS,nIS,ipT,iCase,iSym,iVecC2)
+      if (do_csf) call Read_T(nAS,nIS,ipTanti,iCase,iSym,7)
     end if
   end if
 
@@ -994,7 +846,7 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
       NJSZ = IJEND-IJSTA+1
 
       IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
-      AJVX(:,:,:) = Zero
+      AJVX(:,:,1:NASZ*NJSZ) = Zero
 
       nOrbA = nFro(iSyA)+nIsh(iSyA)+nAsh(iSyA)+nSsh(iSyA)
       IAJ = 0
@@ -1029,17 +881,8 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
     end do
   end do
 
-# ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) then
-    call deallocate_GA_array(ipT)
-    if (do_CSF) call deallocate_GA_array(ipTanti)
-  else
-# endif
-    call RHS_FREE(ipT)
-    if (do_csf) call RHS_FREE(ipTanti)
-# ifdef _MOLCAS_MPP_
-  end if
-# endif
+  call Deallocate_GA_Array(ipT)
+  if (do_csf) call Deallocate_GA_Array(ipTanti)
 
   return
 
@@ -1087,30 +930,8 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,AUVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
     nIS = nISup(iSym,iCase)
     nVec = nAS*nIS
     if (nVec /= 0) then
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call RHS_ALLO(nAS,nIS,lg_V)
-        call RHS_READ(nAS,nIS,lg_V,iCase,iSym,iVecC2)
-        ipT = Allocate_GA_Array(nAS*nIS,'ipT')
-        call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipT)%A,nAS)
-        if (do_csf) then
-          call RHS_READ(nAS,nIS,lg_V,iCase,iSym,7)
-          ipTanti = Allocate_GA_Array(nAS*nIS,'ipTanti')
-          call GA_GET(lg_V,1,nAS,1,nIS,GA_Arrays(ipTanti)%A,nAS)
-        end if
-        call RHS_FREE(lg_V)
-        call GASYNC()
-      else
-#     endif
-        call RHS_ALLO(nAS,nIS,ipT)
-        call RHS_READ(nAS,nIS,ipT,iCase,iSym,iVecC2)
-        if (do_csf) then
-          call RHS_ALLO(nAS,nIS,ipTanti)
-          call RHS_READ(nAS,nIS,ipTanti,iCase,iSym,7)
-        end if
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Read_T(nAS,nIS,ipT,iCase,iSym,iVecC2)
+      if (do_csf) call Read_T(nAS,nIS,ipTanti,iCase,iSym,7)
     end if
   end if
 
@@ -1135,17 +956,8 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,AUVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
   call DGEMM_('N','N',NA*NU,NCHO,NV*NL,One,AUVL,NA*NU,Cho_Ket,NV*NL,One,Cho_BraD,NA*NU)
 
   if ((nIN /= 0) .and. (nVec /= 0)) then
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) then
-      call deallocate_GA_array(ipT)
-      if (do_CSF) call deallocate_GA_array(ipTanti)
-    else
-#   endif
-      call RHS_FREE(ipT)
-      if (do_csf) call RHS_FREE(ipTanti)
-#   ifdef _MOLCAS_MPP_
-    end if
-#   endif
+    call Deallocate_GA_Array(ipT)
+    if (do_csf) call Deallocate_GA_Array(ipTanti)
   end if
 
   return
@@ -1200,24 +1012,7 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     if (nINP /= 0) then
       nISP = nISup(iSym,iCase)
       nVec = nINP*nISP
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASP,nISP,lg_V)
-          call RHS_READ(nASP,nISP,lg_V,iCase,iSym,iVecC2)
-          ipTP = Allocate_GA_Array(nASP*nISP,'ipTP')
-          call GA_GET(lg_V,1,nASP,1,nISP,GA_Arrays(ipTP)%A,nASP)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASP,nISP,ipTP)
-          call RHS_READ(nASP,nISP,ipTP,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      if (nVec /= 0) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
 
       NBXSZA = NSECBX
       NBXSZJ = NINABX
@@ -1230,7 +1025,7 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
           NJSZ = IJEND-IJSTA+1
 
           IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
-          AJVL(:,:,:) = Zero
+          AJVL(:,:,1:NASZ*NJSZ) = Zero
 
           IAJ = 0
           do IJ=IJSTA,IJEND
@@ -1266,15 +1061,7 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTP)
-      else
-#     endif
-        call RHS_FREE(ipTP)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Deallocate_GA_Array(ipTP)
     end if
   end if
 
@@ -1288,24 +1075,7 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     if (nINM /= 0) then
       nISM = nISup(iSym,iCase)
       nVec = nINM*nISM
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASM,nISM,lg_V)
-          call RHS_READ(nASM,nISM,lg_V,iCase,iSym,iVecC2)
-          ipTM = Allocate_GA_Array(nASM*nISM,'ipTM')
-          call GA_GET(lg_V,1,nASM,1,nISM,GA_Arrays(ipTM)%A,nASM)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASM,nISM,ipTM)
-          call RHS_READ(nASM,nISM,ipTM,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      if (nVec /= 0) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
 
       NBXSZA = NSECBX
       NBXSZJ = NINABX
@@ -1318,7 +1088,7 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
           NJSZ = IJEND-IJSTA+1
 
           IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
-          AJVL(:,:,:) = Zero
+          AJVL(:,:,1:NASZ*NJSZ) = Zero
 
           IAJ = 0
           do IJ=IJSTA,IJEND
@@ -1356,15 +1126,7 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTM)
-      else
-#     endif
-        call RHS_FREE(ipTM)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Deallocate_GA_Array(ipTM)
     end if
   end if
 
@@ -1423,24 +1185,7 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     if (nINP /= 0) then
       nISP = nISup(iSym,iCase)
       nVec = nINP*nISP
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASP,nISP,lg_V)
-          call RHS_READ(nASP,nISP,lg_V,iCase,iSym,iVecC2)
-          ipTP = Allocate_GA_Array(nASP*nISP,'ipTP')
-          call GA_GET(lg_V,1,nASP,1,nISP,GA_Arrays(ipTP)%A,nASP)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASP,nISP,ipTP)
-          call RHS_READ(nASP,nISP,ipTP,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      if (nVec /= 0) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
 
       do IU=1,NU
         IUABS = IU+NAES(ISYU)
@@ -1469,15 +1214,7 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTP)
-      else
-#     endif
-        call RHS_FREE(ipTP)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Deallocate_GA_Array(ipTP)
     end if
   end if
 
@@ -1490,24 +1227,7 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     if (nINM /= 0) then
       nISM = nISup(iSym,iCase)
       nVec = nINM*nISM
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASM,nISM,lg_V)
-          call RHS_READ(nASM,nISM,lg_V,iCase,iSym,iVecC2)
-          ipTM = Allocate_GA_Array(nASM*nISM,'ipTM')
-          call GA_GET(lg_V,1,nASM,1,nISM,GA_Arrays(ipTM)%A,nASM)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASM,nISM,ipTM)
-          call RHS_READ(nASM,nISM,ipTM,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      if (nVec /= 0) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
 
       do IU=1,NU
         IUABS = IU+NAES(ISYU)
@@ -1536,15 +1256,7 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTM)
-      else
-#     endif
-        call RHS_FREE(ipTM)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      call Deallocate_GA_Array(ipTM)
     end if
   end if
 
@@ -1562,10 +1274,11 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD
   use SUPERINDEX, only: KAGEB, KAGTB
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NC, NL, NAUCL, NCHO
-  real(kind=wp), intent(out) :: AUCL(NA,NU,NC*NL)
+  real(kind=wp), intent(out) :: AUCL(NA,NU,NAUCL/(NA*NU))
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NC,NL,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NA,NU,NCHO), Cho_KetD(NC,NL,NCHO)
-  integer(kind=iwp) :: IA, IC, ICSTA, IL, ILSTA, IOFF1(8), IOFF2(8), ISI, IU
+  integer(kind=iwp) :: IA, IC, ICSTA, IL, ILSTA, IOFF1(8), IOFF2(8), iPass, ISI, IU, nPass
+  logical(kind=iwp) :: DoM, DoP
 
   ISYU = ISYI
   ISYL = ISYK
@@ -1597,177 +1310,117 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD
   !LDGP = NAS
   !LDGM = NAS
 
-  ! ---- GP
+  ! ---- GP and GM
+  ! Both are scattered into the same AUCL block, which is contracted once if they fit in memory, otherwise one after the other.
 
+  if (nINDEP(ISYM,10)*NISP+nINDEP(ISYM,11)*NISM == 0) return
+
+  nPass = 1
   if (NWGP > 0) then
-    !! Read the T-amplitude
+    if (NWGM > 0) then
+      if (.not. T_Fits(NAS,NISP,NAS,NISM)) nPass = 2
+    end if
+  end if
+
+  NBXSZC = NSECBX
+  KCL = NAUCL/(NA*NU)
+  NBXSZL = KCL/NC
+  if (NBXSZL <= 0) then
+    write(u6,*) 'Not enough memory in ADDRHSG, I give up'
+    call Abend()
+  end if
+
+  do iPass=1,nPass
+
+    !! Read the T-amplitudes
     ICASE = 10
     nINP = nINDEP(iSym,iCase)
     nASP = nASup(iSym,iCase)
-    if (nINP /= 0) then
+    DoP = .false.
+    if ((nINP /= 0) .and. ((nPass == 1) .or. (iPass == 1))) then
       nISP = nISup(iSym,iCase)
-      nVec = nINP*nISP
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASP,nISP,lg_V)
-          call RHS_READ(nASP,nISP,lg_V,iCase,iSym,iVecC2)
-          ipTP = Allocate_GA_Array(nASP*nISP,'ipTP')
-          call GA_GET(lg_V,1,nASP,1,nISP,GA_Arrays(ipTP)%A,nASP)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASP,nISP,ipTP)
-          call RHS_READ(nASP,nISP,ipTP,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
-
-      NBXSZC = NSECBX
-      KCL = NAUCL/(NA*NU)
-      NBXSZL = KCL/NC
-      if (NBXSZL <= 0) then
-        write(u6,*) 'Not enough memory in ADDRHSG, I give up'
-        call Abend()
-      end if
-
-      do ICSTA=1,NC,NBXSZC
-        ICEND = min(ICSTA-1+NBXSZC,NC)
-        NCSZ = ICEND-ICSTA+1
-        do ILSTA=1,NL,NBXSZL
-          ILEND = min(ILSTA-1+NBXSZL,NL)
-          !NLSZ = ILEND-ILSTA+1
-
-          ICLSTA = 1+NL*(ICSTA-1)+NCSZ*(ILSTA-1)
-          AUCL(:,:,:) = Zero
-
-          ICL = 0
-          !IBUF = 0
-          do IL=ILSTA,ILEND
-            !ILABS = IL+NIES(ISYL)
-            do IC=ICSTA,ICEND
-              ICABS = IC+NSES(ISYC)
-              ICL = ICL+1
-
-              do IA=1,NA
-                IAABS = IA+NSES(ISYA)
-                SCL = SQ05
-                if (IAABS >= ICABS) then
-                  IAGEC = KAGEB(IAABS,ICABS)-NAGEBES(ISYAC)
-                  if (IAABS == ICABS) SCL = One
-                else
-                  IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
-                end if
-                do IU=1,NU
-                  !IUABS = IU+NAES(ISYU)
-                  IW1 = IU
-                  IW2 = IL+NL*(IAGEC-1)+IOFF1(ISYL)
-                  IW = IW1+NAS*(IW2-1)
-
-                  AUCL(IA,IU,ICL) = SCL*GA_Arrays(ipTP)%A(IW)
-                end do
-              end do
-            end do
-          end do
-
-          call DGEMM_('N','N',NA*NU,NCHO,ICL,One,AUCL,NA*NU,Cho_Ket(ICLSTA,1,1),NC*NL,One,Cho_BraD,NA*NU)
-          call DGEMM_('T','N',ICL,NCHO,NA*NU,One,AUCL,NA*NU,Cho_Bra,NA*NU,One,Cho_KetD(ICLSTA,1,1),NC*NL)
-
-        end do
-      end do
-
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTP)
-      else
-#     endif
-        call RHS_FREE(ipTP)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
+      DoP = nINP*nISP /= 0
+      if (DoP) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
     end if
-  end if
 
-  ! ---- GM
-
-  if (NWGM > 0) then
-    !! Read the T-amplitude
     ICASE = 11
     nINM = nINDEP(iSym,iCase)
     nASM = nASup(iSym,iCase)
-    if (nINM /= 0) then
+    DoM = .false.
+    if ((nINM /= 0) .and. ((nPass == 1) .or. (iPass == 2))) then
       nISM = nISup(iSym,iCase)
-      nVec = nINM*nISM
-      if (nVec /= 0) then
-#       ifdef _MOLCAS_MPP_
-        if (Is_Real_Par()) then
-          ! copy global array to local buffer
-          call RHS_ALLO(nASM,nISM,lg_V)
-          call RHS_READ(nASM,nISM,lg_V,iCase,iSym,iVecC2)
-          ipTM = Allocate_GA_Array(nASM*nISM,'ipTM')
-          call GA_GET(lg_V,1,nASM,1,nISM,GA_Arrays(ipTM)%A,nASM)
-          call RHS_FREE(lg_V)
-          call GASYNC()
-        else
-#       endif
-          call RHS_ALLO(nASM,nISM,ipTM)
-          call RHS_READ(nASM,nISM,ipTM,iCase,iSym,iVecC2)
-#       ifdef _MOLCAS_MPP_
-        end if
-#       endif
-      end if
+      DoM = nINM*nISM /= 0
+      if (DoM) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
+    end if
 
-      NBXSZC = NSECBX
-      KCL = NAUCL/(NA*NU)
-      NBXSZL = KCL/NC
-      if (NBXSZL <= 0) then
-        write(u6,*) 'Not enough memory in ADDRHSG, I give up'
-        call Abend()
-      end if
+    if (DoP .or. DoM) then
 
       do ICSTA=1,NC,NBXSZC
         ICEND = min(ICSTA-1+NBXSZC,NC)
         NCSZ = ICEND-ICSTA+1
         do ILSTA=1,NL,NBXSZL
           ILEND = min(ILSTA-1+NBXSZL,NL)
-          !NLSZ = ILEND-ILSTA+1
+          NLSZ = ILEND-ILSTA+1
 
           ICLSTA = 1+NL*(ICSTA-1)+NCSZ*(ILSTA-1)
-          AUCL(:,:,:) = Zero
+          !! GP fills the whole block
+          if (.not. DoP) AUCL(:,:,1:NCSZ*NLSZ) = Zero
 
-          ICL = 0
-          !IBUF = 0
-          do IL=ILSTA,ILEND
-            !ILABS = IL+NIES(ISYL)
-            do IC=ICSTA,ICEND
-              ICABS = IC+NSES(ISYC)
-              ICL = ICL+1
+          !! GP
+          if (DoP) then
+            ICL = 0
+            do IL=ILSTA,ILEND
+              do IC=ICSTA,ICEND
+                ICABS = IC+NSES(ISYC)
+                ICL = ICL+1
 
-              do IA=1,NA
-                IAABS = IA+NSES(ISYA)
-                if (IAABS > ICABS) then
-                  IAGTC = KAGTB(IAABS,ICABS)-NAGTBES(ISYAC)
-                  SCL = SQ32
-                else if (IAABS < ICABS) then
-                  IAGTC = KAGTB(ICABS,IAABS)-NAGTBES(ISYAC)
-                  SCL = -SQ32
-                else
-                  cycle
-                end if
-                do IU=1,NU
-                  !IUABS = IU+NAES(ISYU)
-                  IW1 = IU
-                  IW2 = IL+NL*(IAGTC-1)+IOFF2(ISYL)
-                  IW = IW1+NAS*(IW2-1)
-
-                  AUCL(IA,IU,ICL) = SCL*GA_Arrays(ipTM)%A(IW)
+                do IA=1,NA
+                  IAABS = IA+NSES(ISYA)
+                  SCL = SQ05
+                  if (IAABS >= ICABS) then
+                    IAGEC = KAGEB(IAABS,ICABS)-NAGEBES(ISYAC)
+                    if (IAABS == ICABS) SCL = One
+                  else
+                    IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
+                  end if
+                  IW2 = IL+NL*(IAGEC-1)+IOFF1(ISYL)
+                  IW = 1+NAS*(IW2-1)
+                  do IU=1,NU
+                    AUCL(IA,IU,ICL) = SCL*GA_Arrays(ipTP)%A(IW+IU-1)
+                  end do
                 end do
               end do
             end do
-          end do
+          end if
+
+          !! GM
+          if (DoM) then
+            ICL = 0
+            do IL=ILSTA,ILEND
+              do IC=ICSTA,ICEND
+                ICABS = IC+NSES(ISYC)
+                ICL = ICL+1
+
+                do IA=1,NA
+                  IAABS = IA+NSES(ISYA)
+                  if (IAABS > ICABS) then
+                    IAGTC = KAGTB(IAABS,ICABS)-NAGTBES(ISYAC)
+                    SCL = SQ32
+                  else if (IAABS < ICABS) then
+                    IAGTC = KAGTB(ICABS,IAABS)-NAGTBES(ISYAC)
+                    SCL = -SQ32
+                  else
+                    cycle
+                  end if
+                  IW2 = IL+NL*(IAGTC-1)+IOFF2(ISYL)
+                  IW = 1+NAS*(IW2-1)
+                  do IU=1,NU
+                    AUCL(IA,IU,ICL) = AUCL(IA,IU,ICL)+SCL*GA_Arrays(ipTM)%A(IW+IU-1)
+                  end do
+                end do
+              end do
+            end do
+          end if
 
           call DGEMM_('N','N',NA*NU,NCHO,ICL,One,AUCL,NA*NU,Cho_Ket(ICLSTA,1,1),NC*NL,One,Cho_BraD,NA*NU)
           call DGEMM_('T','N',ICL,NCHO,NA*NU,One,AUCL,NA*NU,Cho_Bra,NA*NU,One,Cho_KetD(ICLSTA,1,1),NC*NL)
@@ -1775,17 +1428,12 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD
         end do
       end do
 
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        call deallocate_GA_array(ipTM)
-      else
-#     endif
-        call RHS_FREE(ipTM)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
     end if
-  end if
+
+    if (DoP) call Deallocate_GA_Array(ipTP)
+    if (DoM) call Deallocate_GA_Array(ipTM)
+
+  end do
 
   return
 
@@ -1797,10 +1445,12 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NC, NL, NAJCL, NCHO
-  real(kind=wp), intent(out) :: AJCL(NC*NL,NA*NJ)
+  real(kind=wp), intent(out) :: AJCL(NC*NL,NAJCL/(NC*NL))
   real(kind=wp), intent(in) :: Cho_Bra(NA,NJ,NCHO), Cho_Ket(NC,NL,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NC,NL,NCHO)
-  integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJSTA, IL, ILSTA
+  integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJSTA, IL, ILSTA, iPass, IWM0, IWP0, nPass
+  real(kind=wp) :: SCLM, SCLM1, SCLP, SCLP1
+  logical(kind=iwp) :: DoM, DoP, Sym_AJCL
 
   ISYJ = ISYI
   ISYL = ISYK
@@ -1823,34 +1473,12 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   !LDHP = NASP
   !LDHM = NASM
 
-  ! ---- HP
+  ! ---- HP and HM
+  ! Both are scattered into the same AJCL block, which is contracted once if they fit in memory, otherwise one after the other.
 
-  !! Read the T-amplitude
-  ICASE = 12
-  nINP = nINDEP(iSym,iCase)
-  nASP = nASup(iSym,iCase)
-  nVec = 0
-  if (nINP /= 0) then
-    nISP = nISup(iSym,iCase)
-    nVec = nINP*nISP
-    if (nVec /= 0) then
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        ! copy global array to local buffer
-        call RHS_ALLO(nASP,nISP,lg_V)
-        call RHS_READ(nASP,nISP,lg_V,iCase,iSym,iVecC2)
-        ipTP = Allocate_GA_Array(nASP*nISP,'ipTP')
-        call GA_GET(lg_V,1,nASP,1,nISP,GA_Arrays(ipTP)%A,nASP)
-        call RHS_FREE(lg_V)
-        call GASYNC()
-      else
-#     endif
-        call RHS_ALLO(nASP,nISP,ipTP)
-        call RHS_READ(nASP,nISP,ipTP,iCase,iSym,iVecC2)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
-    end if
+  nPass = 1
+  if (NWHM > 0) then
+    if (.not. T_Fits(NASP,NISP,NASM,NISM)) nPass = 2
   end if
 
   NBXSZA = NSECBX
@@ -1864,192 +1492,198 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   NBXSZC = NSECBX
   NBXSZL = NINABX
 
-  do IASTA=1,NA,NBXSZA
-    IAEND = min(IASTA-1+NBXSZA,NA)
-    NASZ = IAEND-IASTA+1
-    do IJSTA=1,NJ,NBXSZJ
-      IJEND = min(IJSTA-1+NBXSZJ,NJ)
-      NJSZ = IJEND-IJSTA+1
+  do iPass=1,nPass
 
-      IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
-      AJCL(:,:) = Zero
+    !! Read the T-amplitudes
+    ICASE = 12
+    nINP = nINDEP(iSym,iCase)
+    nASP = nASup(iSym,iCase)
+    DoP = .false.
+    if ((nINP /= 0) .and. ((nPass == 1) .or. (iPass == 1))) then
+      nISP = nISup(iSym,iCase)
+      DoP = nINP*nISP /= 0
+      if (DoP) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
+    end if
 
-      do ICSTA=1,NC,NBXSZC
-        ICEND = min(ICSTA-1+NBXSZC,NC)
-        NCSZ = ICEND-ICSTA+1
-        do ILSTA=1,NL,NBXSZL
-          ILEND = min(ILSTA-1+NBXSZL,NL)
-          !NLSZ = ILEND-ILSTA+1
+    ICASE = 13
+    nINM = nINDEP(iSym,iCase)
+    nASM = nASup(iSym,iCase)
+    DoM = .false.
+    if ((nINM /= 0) .and. ((nPass == 1) .or. (iPass == 2))) then
+      nISM = nISup(iSym,iCase)
+      DoM = nINM*nISM /= 0
+      if (DoM) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
+    end if
 
-          ICLSTA = 1+NL*(ICSTA-1)+NCSZ*(ILSTA-1)
+    !! With ISYJ = ISYL the two contractions are (T+T^t)*L: scatter the symmetrized amplitude and contract once
+    Sym_AJCL = (ISYJ == ISYL) .and. DoP .and. DoM
 
-          IAJ = 0
-          !IBUF = 0
-          do IJ=IJSTA,IJEND
-            IJABS = IJ+NIES(ISYJ)
-            ILMAX = NL
-            if (ISYJ == ISYL) ILMAX = IJ
-            do IA=IASTA,IAEND
-              IAABS = IA+NSES(ISYA)
-              IAJ = IAJ+1
+    do IASTA=1,NA,NBXSZA
+      IAEND = min(IASTA-1+NBXSZA,NA)
+      NASZ = IAEND-IASTA+1
+      do IJSTA=1,NJ,NBXSZJ
+        IJEND = min(IJSTA-1+NBXSZJ,NJ)
+        NJSZ = IJEND-IJSTA+1
 
-              ICL = 0
-              do IL=ILSTA,min(ILEND,ILMAX)
-                ILABS = IL+NIES(ISYL)
-                SCL1 = One
-                IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
-                if (IJABS == ILABS) SCL1 = SQ05
-                do IC=ICSTA,ICEND
-                  ICABS = IC+NSES(ISYC)
-                  ICL = ICL+1
+        IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
+        if (.not. Sym_AJCL) AJCL(:,1:NASZ*NJSZ) = Zero
 
-                  SCL = SCL1
-                  if (IAABS >= ICABS) then
-                    IAGEC = KAGEB(IAABS,ICABS)-NAGEBES(ISYAC)
-                    if (IAABS == ICABS) SCL = SQ2*SCL1
-                  else
-                    IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
-                  end if
-                  IW = IAGEC+NAGEB(ISYM)*(IJGEL-1)
+        do ICSTA=1,NC,NBXSZC
+          ICEND = min(ICSTA-1+NBXSZC,NC)
+          NCSZ = ICEND-ICSTA+1
+          do ILSTA=1,NL,NBXSZL
+            ILEND = min(ILSTA-1+NBXSZL,NL)
 
-                  AJCL(ICLSTA+ICL-1,IAJ) = SCL*GA_Arrays(ipTP)%A(IW)
+            ICLSTA = 1+NL*(ICSTA-1)+NCSZ*(ILSTA-1)
+
+            if (Sym_AJCL) then
+
+              IAJ = 0
+              do IJ=IJSTA,IJEND
+                IJABS = IJ+NIES(ISYJ)
+                do IA=IASTA,IAEND
+                  IAABS = IA+NSES(ISYA)
+                  IAJ = IAJ+1
+
+                  ICL = 0
+                  do IL=ILSTA,ILEND
+                    ILABS = IL+NIES(ISYL)
+                    SCLP1 = One
+                    if (IJABS > ILABS) then
+                      IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
+                      IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)
+                      SCLM1 = SQ3
+                    else if (IJABS < ILABS) then
+                      IJGEL = KIGEJ(ILABS,IJABS)-NIGEJES(ISYJL)
+                      IJGTL = KIGTJ(ILABS,IJABS)-NIGTJES(ISYJL)
+                      SCLM1 = -SQ3
+                    else
+                      IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
+                      IJGTL = 1 !! dummy index (SCLM = 0), avoids an out-of-range access
+                      SCLP1 = SQ2
+                      SCLM1 = Zero
+                    end if
+                    IWP0 = NAGEB(ISYM)*(IJGEL-1)
+                    IWM0 = NAGTB(ISYM)*(IJGTL-1)
+                    do IC=ICSTA,ICEND
+                      ICABS = IC+NSES(ISYC)
+                      ICL = ICL+1
+
+                      if (IAABS > ICABS) then
+                        IAGEC = KAGEB(IAABS,ICABS)-NAGEBES(ISYAC)
+                        IAGTC = KAGTB(IAABS,ICABS)-NAGTBES(ISYAC)
+                        SCLP = SCLP1
+                        SCLM = SCLM1
+                      else if (IAABS < ICABS) then
+                        IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
+                        IAGTC = KAGTB(ICABS,IAABS)-NAGTBES(ISYAC)
+                        SCLP = SCLP1
+                        SCLM = -SCLM1
+                      else
+                        IAGEC = KAGEB(IAABS,ICABS)-NAGEBES(ISYAC)
+                        IAGTC = 1 !! dummy index (SCLM = 0), avoids an out-of-range access
+                        SCLP = SQ2*SCLP1
+                        SCLM = Zero
+                      end if
+
+                      AJCL(ICLSTA+ICL-1,IAJ) = SCLP*GA_Arrays(ipTP)%A(IAGEC+IWP0)+SCLM*GA_Arrays(ipTM)%A(IAGTC+IWM0)
+                    end do
+                  end do
                 end do
               end do
-            end do
-          end do
 
-        end do
-      end do
-      call DGEMM_('T','N',NASZ*NJSZ,NCHO,NC*NL,One,AJCL,NC*NL,Cho_Ket,NC*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-      call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1,1),NC*NL,One,Cho_BraD,NA*NJ)
+            else
 
-    end do
-  end do
+              !! HP
+              if (DoP) then
+                IAJ = 0
+                do IJ=IJSTA,IJEND
+                  IJABS = IJ+NIES(ISYJ)
+                  ILMAX = NL
+                  if (ISYJ == ISYL) ILMAX = IJ
+                  do IA=IASTA,IAEND
+                    IAABS = IA+NSES(ISYA)
+                    IAJ = IAJ+1
 
-  if (nVec /= 0) then
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) then
-      call deallocate_GA_array(ipTP)
-    else
-#   endif
-      call RHS_FREE(ipTP)
-#   ifdef _MOLCAS_MPP_
-    end if
-#   endif
-  end if
+                    ICL = 0
+                    do IL=ILSTA,min(ILEND,ILMAX)
+                      ILABS = IL+NIES(ISYL)
+                      SCL1 = One
+                      IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
+                      if (IJABS == ILABS) SCL1 = SQ05
+                      do IC=ICSTA,ICEND
+                        ICABS = IC+NSES(ISYC)
+                        ICL = ICL+1
 
-  ! ---- HM
+                        SCL = SCL1
+                        if (IAABS >= ICABS) then
+                          IAGEC = KAGEB(IAABS,ICABS)-NAGEBES(ISYAC)
+                          if (IAABS == ICABS) SCL = SQ2*SCL1
+                        else
+                          IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
+                        end if
+                        IW = IAGEC+NAGEB(ISYM)*(IJGEL-1)
 
-  !! Read the T-amplitude
-  ICASE = 13
-  nINM = nINDEP(iSym,iCase)
-  nASM = nASup(iSym,iCase)
-  nVec = 0
-  if (nINM /= 0) then
-    nISM = nISup(iSym,iCase)
-    nVec = nASM*nISM
-    if (nVec /= 0) then
-#     ifdef _MOLCAS_MPP_
-      if (Is_Real_Par()) then
-        ! copy global array to local buffer
-        call RHS_ALLO(nASM,nISM,lg_V)
-        call RHS_READ(nASM,nISM,lg_V,iCase,iSym,iVecC2)
-        ipTM = Allocate_GA_Array(nASM*nISM,'ipTM')
-        call GA_GET(lg_V,1,nASM,1,nISM,GA_Arrays(ipTM)%A,nASM)
-        call RHS_FREE(lg_V)
-        call GASYNC()
-      else
-#     endif
-        call RHS_ALLO(nASM,nISM,ipTM)
-        call RHS_READ(nASM,nISM,ipTM,iCase,iSym,iVecC2)
-#     ifdef _MOLCAS_MPP_
-      end if
-#     endif
-    end if
-  end if
-
-  NBXSZA = NSECBX
-  KAJ = NAJCL/(NC*NL)
-  NBXSZJ = KAJ/NA
-  if (NBXSZJ <= 0) then
-    write(u6,*) 'Not enough memory in ADDRHSH, I give up'
-    call Abend()
-  end if
-  NBXSZC = NSECBX
-  NBXSZL = NINABX
-
-  do IASTA=1,NA,NBXSZA
-    IAEND = min(IASTA-1+NBXSZA,NA)
-    NASZ = IAEND-IASTA+1
-    do IJSTA=1,NJ,NBXSZJ
-      IJEND = min(IJSTA-1+NBXSZJ,NJ)
-      NJSZ = IJEND-IJSTA+1
-
-      IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
-      AJCL(:,:) = Zero
-
-      do ICSTA=1,NC,NBXSZC
-        ICEND = min(ICSTA-1+NBXSZC,NC)
-        NCSZ = ICEND-ICSTA+1
-        do ILSTA=1,NL,NBXSZL
-          ILEND = min(ILSTA-1+NBXSZL,NL)
-          !NLSZ = ILEND-ILSTA+1
-
-          ICLSTA = 1+NL*(ICSTA-1)+NCSZ*(ILSTA-1)
-
-          IAJ = 0
-          !IBUF = 0
-          do IJ=IJSTA,IJEND
-            IJABS = IJ+NIES(ISYJ)
-            ILMAX = NL
-            if (ISYJ == ISYL) ILMAX = IJ-1
-            do IA=IASTA,IAEND
-              IAABS = IA+NSES(ISYA)
-              IAJ = IAJ+1
-
-              ICL = 0
-              do IL=ILSTA,min(ILMAX,ILEND)
-                ILABS = IL+NIES(ISYL)
-                IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)
-                do IC=ICSTA,ICEND
-                  ICABS = IC+NSES(ISYC)
-                  ICL = ICL+1
-
-                  if (IAABS > ICABS) then
-                    IAGTC = KAGTB(IAABS,ICABS)-NAGTBES(ISYAC)
-                    SCL = SQ3
-                  else if (IAABS < ICABS) then
-                    IAGTC = KAGTB(ICABS,IAABS)-NAGTBES(ISYAC)
-                    SCL = -SQ3
-                  else
-                    cycle
-                  end if
-                  IW = IAGTC+NAGTB(ISYM)*(IJGTL-1)
-
-                  AJCL(ICLSTA+ICL-1,IAJ) = SCL*GA_Arrays(ipTM)%A(IW)
+                        AJCL(ICLSTA+ICL-1,IAJ) = SCL*GA_Arrays(ipTP)%A(IW)
+                      end do
+                    end do
+                  end do
                 end do
-              end do
-            end do
+              end if
+
+              !! HM
+              if (DoM) then
+                IAJ = 0
+                do IJ=IJSTA,IJEND
+                  IJABS = IJ+NIES(ISYJ)
+                  ILMAX = NL
+                  if (ISYJ == ISYL) ILMAX = IJ-1
+                  do IA=IASTA,IAEND
+                    IAABS = IA+NSES(ISYA)
+                    IAJ = IAJ+1
+
+                    ICL = 0
+                    do IL=ILSTA,min(ILMAX,ILEND)
+                      ILABS = IL+NIES(ISYL)
+                      IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)
+                      do IC=ICSTA,ICEND
+                        ICABS = IC+NSES(ISYC)
+                        ICL = ICL+1
+
+                        if (IAABS > ICABS) then
+                          IAGTC = KAGTB(IAABS,ICABS)-NAGTBES(ISYAC)
+                          SCL = SQ3
+                        else if (IAABS < ICABS) then
+                          IAGTC = KAGTB(ICABS,IAABS)-NAGTBES(ISYAC)
+                          SCL = -SQ3
+                        else
+                          cycle
+                        end if
+                        IW = IAGTC+NAGTB(ISYM)*(IJGTL-1)
+
+                        AJCL(ICLSTA+ICL-1,IAJ) = AJCL(ICLSTA+ICL-1,IAJ)+SCL*GA_Arrays(ipTM)%A(IW)
+                      end do
+                    end do
+                  end do
+                end do
+              end if
+
+            end if
+
           end do
-
         end do
-      end do
-      call DGEMM_('T','N',NASZ*NJSZ,NCHO,NC*NL,One,AJCL,NC*NL,Cho_Ket,NC*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-      call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1,1),NC*NL,One,Cho_BraD,NA*NJ)
-    end do
-  end do
+        call DGEMM_('T','N',NASZ*NJSZ,NCHO,NC*NL,One,AJCL,NC*NL,Cho_Ket,NC*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
+        if (.not. Sym_AJCL) then
+          call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1,1),NC*NL,One,Cho_BraD,NA*NJ)
+        end if
 
-  if (nVec /= 0) then
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) then
-      call deallocate_GA_array(ipTM)
-    else
-#   endif
-      call RHS_FREE(ipTM)
-#   ifdef _MOLCAS_MPP_
-    end if
-#   endif
-  end if
+      end do
+    end do
+
+    if (DoP) call Deallocate_GA_Array(ipTP)
+    if (DoM) call Deallocate_GA_Array(ipTM)
+
+  end do
 
   unused_var(cho_bra)
   unused_var(cho_ketd)
@@ -2083,61 +1717,103 @@ subroutine Cnst_A_PT2(block1,block2)
   integer(kind=iwp), intent(in) :: block1, block2
   integer(kind=iwp) :: ndim1
 # ifdef _MOLCAS_MPP_
-  integer(kind=iwp) :: ICOL, IHIV1, ILOV1, iRank, IROW, JHIV1, JLOV1, MV1
-  logical(kind=iwp) :: bstat
+  integer(kind=iwp) :: ICOL, iRank, IROW, NSEND, NVR
 # endif
 
   ndim1 = nSh(iSym0,block1)*nSh(iSym0,block2)
   if (ndim1 == 0) return
 
+  call Cholesky_Vectors(2,block1,block2,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+  ! ket is ndim1*NVJ dimension
+  call Get_Cholesky_Vectors(block1,block2,JSYM,KET,size(KET),nKet,JBSTA,JBEND)
+
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) then
-    !! The BRAD vector is first put from local BRA(:) to the
-    !! global LG_V1 array. The data is shared among all processes.
-    !! The bare Cholesky vector (KET(:)) is local.
-
-    !! NV(I): Number of local Cholesky vectors for BRA(:)
-    !! NDIM2: number of total Cholesky vectors for this batch
-    !!        (usually NV*NPROCS)
-    !! NVJ: number of local Cholesky vectors for KET(:)
-    bStat = GA_CREATE_IRREG(MT_DBL,NDIM1,NDIM2,'BRAD',1,1,MAP2,NPROCS,LG_V1)
-    call Cholesky_Vectors(2,block1,block2,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    !! finds out the range of the global array g_a that process
-    !! iproc owns.
-    call GA_DISTRIBUTION(LG_V1,MYRANK,ILOV1,IHIV1,JLOV1,JHIV1)
-    !! provides access to local data in the specified patch of
-    !! the array owned by the calling process
-    call GA_ACCESS(LG_V1,ILOV1,IHIV1,JLOV1,JHIV1,MV1,NDIM1)
-    ! can't use array statement because DBL_MB is out of bounds!
-    !DBL_MB(MV1:MV1+NDIM1*(JHIV1-JLOV1+1)-1) = BRA(1:NDIM1*(JHIV1-JLOV1+1))
-    call DCOPY_(NDIM1*(JHIV1-JLOV1+1),BRA,1,DBL_MB(MV1),1)
-    !! releases access to a global array, when the data was
-    !! accessed for writing
-    call GA_RELEASE_UPDATE(LG_V1,ILOV1,IHIV1,JLOV1,JHIV1)
-    call GA_SYNC()
-
-    !! ket is ndim1*NVJ dimension
-    call Get_Cholesky_Vectors(block1,block2,JSYM,KET,size(KET),nKet,JBSTA,JBEND)
-
-    ! A_PT2 numbers the vectors by rank and then by batch group within the rank
+    ! Send the BRAD vectors (in BRA) of one process at a time to all the others.
     ICOL = sum(NVRank(1:myRank,:))+sum(NVRank(myRank+1,1:JBGRP-1))+1
     do iRank=0,NPROCS-1
-      call GA_DISTRIBUTION(LG_V1,iRank,ILOV1,IHIV1,JLOV1,JHIV1)
-      call GA_GET(LG_V1,ILOV1,IHIV1,JLOV1,JHIV1,BRA,NDIM1)
+      NVR = NVRank(iRank+1,IBGRP)
+      if (NVR == 0) cycle
+      NSEND = 0
+      if (iRank == myRank) NSEND = ndim1*NVR
+      call allgather(BRA,NSEND,BRAD,ndim1*NVR)
       IROW = sum(NVRank(1:iRank,:))+sum(NVRank(iRank+1,1:IBGRP-1))+1
-      call DGEMM_('T','N',JHIV1-JLOV1+1,NVJ,ndim1,One,BRA,ndim1,KET,ndim1,One,A_PT2(IROW,ICOL),MaxVec_PT2)
+      call DGEMM_('T','N',NVR,NVJ,ndim1,One,BRAD,ndim1,KET,ndim1,One,A_PT2(IROW,ICOL),MaxVec_PT2)
     end do
-    bStat = GA_DESTROY(LG_V1)
-    unused_var(bStat)
   else
 # endif
-    call Cholesky_Vectors(2,block1,block2,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    call Get_Cholesky_Vectors(block1,block2,JSYM,KET,size(KET),nKet,JBSTA,JBEND)
+    ! NVI and NVJ: number of local Cholesky vectors for BRA(:) and KET(:)
     call DGEMM_('T','N',NVI,NVJ,ndim1,One,BRA,ndim1,KET,ndim1,One,A_PT2(IOFFCV,JOFFCV),MaxVec_PT2)
 # ifdef _MOLCAS_MPP_
   end if
 # endif
 
 end subroutine Cnst_A_PT2
+
+subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
+
+# ifdef _MOLCAS_MPP_
+  use, intrinsic :: iso_c_binding, only: c_int
+  use caspt2_global, only: LURHS
+  use caspt2_module, only: IOFFRHS
+# endif
+
+  integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
+  integer(kind=iwp), intent(out) :: ipT
+# ifdef _MOLCAS_MPP_
+  integer(kind=iwp) :: IDISK, IHI, ILO, IOFF, JEND, JHI, JLO, JSTA, NCOLMX, NLOC, NSEND
+  real(kind=wp), allocatable :: TLOC(:)
+  integer(kind=iwp), parameter :: MAXRECV = (huge(1_c_int)-mod(int(huge(1_c_int),kind=iwp),RtoB))/RtoB
+  ! MAXRECV: largest element count passing the 2 GB byte check in ALLGATHER_R
+# endif
+
+  !! Read an amplitude array and replicate it on every process
+
+  ipT = Allocate_GA_Array(NAS*NIS,'ipT')
+
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    !! Each process has its own columns JLO:JHI on disk
+    call RHS_DISTRIBUTION(NAS,NIS,ILO,IHI,JLO,JHI)
+    NLOC = NAS*(JHI-JLO+1)
+    call mma_allocate(TLOC,max(NLOC,1),Label='TLOC')
+    IDISK = IOFFRHS(iSYM,iCASE)
+    if (NLOC > 0) call DDAFILE(LURHS(iVEC),2,TLOC,NLOC,IDISK)
+
+    !! gather in chunks of columns to stay under 2 GB
+    NCOLMX = max(MAXRECV/NAS,1)
+    do JSTA=1,NIS,NCOLMX
+      JEND = min(JSTA+NCOLMX-1,NIS)
+      NSEND = NAS*max(min(JEND,JHI)-max(JSTA,JLO)+1,0)
+      IOFF = 0
+      if (NSEND > 0) IOFF = NAS*(max(JSTA,JLO)-JLO)
+      call allgather(TLOC(IOFF+1:),NSEND,GA_Arrays(ipT)%A(NAS*(JSTA-1)+1:),NAS*(JEND-JSTA+1))
+    end do
+    call mma_deallocate(TLOC)
+  else
+# endif
+    call RHS_READ(NAS,NIS,ipT,iCASE,iSYM,iVEC)
+# ifdef _MOLCAS_MPP_
+  end if
+# endif
+
+end subroutine Read_T
+
+function T_Fits(NASP,NISP,NASM,NISM)
+
+  integer(kind=iwp), intent(in) :: NASP, NISP, NASM, NISM
+  logical(kind=iwp) :: T_Fits
+  integer(kind=iwp) :: memmax, NTLOC
+
+  !! Check that both amplitude arrays and the buffer of Read_T fit in memory
+
+  NTLOC = 0
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) NTLOC = max(NASP*(NISP/NPROCS+1),NASM*(NISM/NPROCS+1))
+# endif
+  call mma_MaxDBLE(memmax)
+  T_Fits = NASP*NISP+NASM*NISM+NTLOC <= memmax
+
+end function T_Fits
 
 end subroutine OLagNS_RI

@@ -26,7 +26,7 @@ use PrintLevel, only: USUAL
 use SUPERINDEX, only: SUPINI
 use Cholesky, only: NumCho
 use EQSOLV, only: IFCOUP, NLIST, NLSTOT
-use caspt2_global, only: do_csf, do_grad, do_nac, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, NCMO
+use caspt2_global, only: do_csf, do_grad, do_nac, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, nAmp_OLagNS, NCMO
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, nCases, &
                          nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, nState, &
@@ -446,10 +446,14 @@ if (do_grad) then
   ! gradient: kappa (orbital) derivatives
   !           (OLagNS_RI, OLagNS2, OLagVVVO)
   NumChT = 0
+  nAmp_OLagNS = 0
   if (IFCHOL) then
     call Get_iArray('NumCho',NumCho,nSym)
     NumChT = sum(NumCho(1:nSym))
-    ngrad9 = NumChT**2+1
+    ! Largest amplitude array of one case.
+    nAmp_OLagNS = maxval(NASUP(1:NSYM,:)*NISUP(1:NSYM,:))
+    if (do_csf) nAmp_OLagNS = max(nAmp_OLagNS,2*maxval(NASUP(1:NSYM,[1,4,5])*NISUP(1:NSYM,[1,4,5])))
+    ngrad9 = NumChT**2+1+nAmp_OLagNS
   else
     ngrad9 = (NISHT+NASHT)**2*NBAST**2+1
   end if
@@ -462,7 +466,7 @@ if (do_grad) then
   ! memory in XMS (XMS_Grad)
   ngrad11 = 0
   if (IFMSCOUP) then
-    ngrad11_1 = NCONF*4+2*NASHT**2+2*NASHT**4+NASHT**6
+    ngrad11_1 = max(3*NCONF+MXCI,4*NBSQT+max(NCONF,NBSQT))+3*NASHT**2
     ngrad11_2 = 3*NASHT**2+NBSQT*4+NCONF
     ngrad11 = max(ngrad11_1,ngrad11_2)
   end if

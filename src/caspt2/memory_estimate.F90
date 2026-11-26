@@ -17,7 +17,7 @@ use PrintLevel, only: VERBOSE
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
-use caspt2_global, only: iParRHS, iPrGlb, iStpGrd
+use caspt2_global, only: iParRHS, iPrGlb, iStpGrd, nAmp_OLagNS
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAGEB, NAGTB, NASHT, NBTCH, NBTCHES, NIGEJ, NIGTJ, NISH, NISUP, NSSH, NSYM, NTGEU, NTGTU, NTU, NTUV
 use stdalloc, only: mma_MaxDBLE
@@ -49,42 +49,47 @@ nSh(1:NSYM,Inactive) = NISH(1:NSYM)
 nSh(1:NSYM,Active) = NASH(1:NSYM)
 nSh(1:NSYM,Virtual) = NSSH(1:NSYM)
 
-!SVC: compute the maximum RHS size that will be allocated per node, this
-!     will be later allocated when addrhs routines are called. If global
-!     arrays are used, this may actually be done outside of GETMEM, but
-!     let's just reserve it anyway.
-ISYM = JSYM
-MXRHS = 2*NTU(ISYM)*NISUP(ISYM,5)
-do ISYI=1,NSYM
-  ISYM = ISYI
-  ! case A
-  MXRHS = max(MXRHS,NTUV(ISYM)*NISH(ISYM))
-  ! case GP,GM
-  MXRHS = max(MXRHS,NASH(ISYM)*NISUP(ISYM,10)+NASH(ISYM)*NISUP(ISYM,11))
+if (call_from_grad) then
+  !! The amplitudes are replicated on every process, so iPARDIV is not applied
+  MXRHS = nAmp_OLagNS
+else
+  !SVC: compute the maximum RHS size that will be allocated per node, this
+  !     will be later allocated when addrhs routines are called. If global
+  !     arrays are used, this may actually be done outside of GETMEM, but
+  !     let's just reserve it anyway.
+  ISYM = JSYM
+  MXRHS = 2*NTU(ISYM)*NISUP(ISYM,5)
+  do ISYI=1,NSYM
+    ISYM = ISYI
+    ! case A
+    MXRHS = max(MXRHS,NTUV(ISYM)*NISH(ISYM))
+    ! case GP,GM
+    MXRHS = max(MXRHS,NASH(ISYM)*NISUP(ISYM,10)+NASH(ISYM)*NISUP(ISYM,11))
 
-  ISYM = Mul(JSYM,ISYI)
-  ! case C
-  MXRHS = max(MXRHS,NTUV(ISYM)*NSSH(ISYM))
-  ! case EP,EM
-  MXRHS = max(MXRHS,NASH(ISYM)*NISUP(ISYM,6)+NASH(ISYM)*NISUP(ISYM,7))
-  do ISYK=1,NSYM
-    ISYM = Mul(ISYI,ISYK)
-    ! case BP,BM
-    MXRHS = max(MXRHS,NTGEU(ISYM)*NIGEJ(ISYM))
-    MXRHS = max(MXRHS,NTGTU(ISYM)*NIGTJ(ISYM))
-    ! case HP,HM
-    MXRHS = max(MXRHS,NAGEB(ISYM)*NIGEJ(ISYM))
-    MXRHS = max(MXRHS,NAGTB(ISYM)*NIGTJ(ISYM))
-    ! case F
-    MXRHS = max(MXRHS,NTGEU(ISYM)*NAGEB(ISYM))
-    MXRHS = max(MXRHS,NTGTU(ISYM)*NAGTB(ISYM))
+    ISYM = Mul(JSYM,ISYI)
+    ! case C
+    MXRHS = max(MXRHS,NTUV(ISYM)*NSSH(ISYM))
+    ! case EP,EM
+    MXRHS = max(MXRHS,NASH(ISYM)*NISUP(ISYM,6)+NASH(ISYM)*NISUP(ISYM,7))
+    do ISYK=1,NSYM
+      ISYM = Mul(ISYI,ISYK)
+      ! case BP,BM
+      MXRHS = max(MXRHS,NTGEU(ISYM)*NIGEJ(ISYM))
+      MXRHS = max(MXRHS,NTGTU(ISYM)*NIGTJ(ISYM))
+      ! case HP,HM
+      MXRHS = max(MXRHS,NAGEB(ISYM)*NIGEJ(ISYM))
+      MXRHS = max(MXRHS,NAGTB(ISYM)*NIGTJ(ISYM))
+      ! case F
+      MXRHS = max(MXRHS,NTGEU(ISYM)*NAGEB(ISYM))
+      MXRHS = max(MXRHS,NTGTU(ISYM)*NAGTB(ISYM))
 
-    ISYM = Mul(ISYI,Mul(JSYM,ISYK))
-    ! case D1,D2
-    MXRHS = max(MXRHS,2*NTU(ISYM)*NISUP(ISYM,5))
+      ISYM = Mul(ISYI,Mul(JSYM,ISYK))
+      ! case D1,D2
+      MXRHS = max(MXRHS,2*NTU(ISYM)*NISUP(ISYM,5))
+    end do
   end do
-end do
-MXRHS = iPARDIV(MXRHS,0)
+  MXRHS = iPARDIV(MXRHS,0)
+end if
 
 !SVC: determine maximum pair index size per symmetry and in total.
 !     MXBFSZ=0
@@ -159,20 +164,12 @@ MINSLOW = MXRHS+MINPIQK+2*MINBUFF+2*MINCHOL
 
 if (call_from_grad) then
 # ifdef _MOLCAS_MPP_
-  if (is_real_par()) then
-    !! One more vector is needed for buffer
-    MAXCHOL = MAXCHOL+MXNPITOT
-    MINNICE = 2*MXRHS+MAXPIQK+2*MAXBUFF+4*MAXCHOL
-    MINGOOD = 2*MXRHS+MINPIQK+2*MINBUFF+4*MAXCHOL
-    MINSLOW = 2*MXRHS+MINPIQK+2*MINBUFF+4*MINCHOL
-  else
+  !! BRAD receives the vectors of one process in Cnst_A_PT2, which can be one more than the local ones
+  if (is_real_par()) MAXCHOL = MAXCHOL+MXNPITOT
 # endif
-    MINNICE = MXRHS+MAXPIQK+2*MAXBUFF+4*MAXCHOL
-    MINGOOD = MXRHS+MINPIQK+2*MINBUFF+4*MAXCHOL
-    MINSLOW = MXRHS+MINPIQK+2*MINBUFF+4*MINCHOL
-# ifdef _MOLCAS_MPP_
-  end if
-# endif
+  MINNICE = MXRHS+MAXPIQK+2*MAXBUFF+4*MAXCHOL
+  MINGOOD = MXRHS+MINPIQK+2*MINBUFF+4*MAXCHOL
+  MINSLOW = MXRHS+MINPIQK+2*MINBUFF+4*MINCHOL
 end if
 
 if (IPRGLB > VERBOSE) then
@@ -214,13 +211,13 @@ else if (MXAVAIL >= MINGOOD) then
   LBGRP(2,1) = IB2
   NADDBUF = MINBUFF
   NCHUNK = (MXAVAIL-MXRHS-2*NADDBUF-2*NCHOBUF)/MINPIQK
-  if (call_from_grad) NCHUNK = (MXAVAIL-2*MXRHS-2*NADDBUF-4*NCHOBUF)/MINPIQK
+  if (call_from_grad) NCHUNK = (MXAVAIL-MXRHS-2*NADDBUF-4*NCHOBUF)/MINPIQK
   NPIQK = MINPIQK*NCHUNK
 else if (MXAVAIL >= MINSLOW) then
   NADDBUF = MINBUFF
   NPIQK = MINPIQK
   if (call_from_grad) then
-    NCHOBUF = (MXAVAIL-2*MXRHS-NPIQK-4*NADDBUF)/4
+    NCHOBUF = (MXAVAIL-MXRHS-NPIQK-4*NADDBUF)/4
   else
     NCHOBUF = (MXAVAIL-MXRHS-NPIQK-2*NADDBUF)/2
   end if
