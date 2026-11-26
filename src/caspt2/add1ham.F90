@@ -18,7 +18,7 @@ subroutine ADD1HAM(H1EFF,nH1Eff)
 use Index_Functions, only: nTri_Elem
 use RunFile_procedures, only: Get_dExcdRa
 use OFembed, only: Do_OFemb, FMaux, OFE_First, Rep_EN
-use Constants, only: Zero
+use Constants, only: Half, Zero
 use OneDat, only: sNoNuc, sNoOri
 use caspt2_module, only: ERFSelf, nBas, NBTRI, nSym, PotNuc, RFpert
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -107,10 +107,8 @@ if (Do_OFemb) then
   call NameRun('AUXRFIL') ! switch the RUNFILE name
   call Get_dExcdRa(Vxc,nVxc)
   H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1:nTemp)
-  if (nVxc == 2*nTemp) then ! open shell: V_alpha+V_beta, nuclear attraction counted twice
-    H1EFF(1:nTemp) = H1EFF(1:nTemp)+Vxc(1+nTemp:2*nTemp)
-    call Get_dArray('Nuc Potential',Vxc,nTemp)
-    H1EFF(1:nTemp) = H1EFF(1:nTemp)-Vxc(1:nTemp)
+  if (nVxc == 2*nTemp) then ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
+    H1EFF(1:nTemp) = H1EFF(1:nTemp)+Half*(Vxc(1+nTemp:2*nTemp)-Vxc(1:nTemp))
   end if
   call mma_deallocate(Vxc)
   call NameRun('#Pop')    ! switch back to old RUNFILE
