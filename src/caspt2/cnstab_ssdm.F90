@@ -234,7 +234,7 @@ do JRED=JRED1,JRED2
       !! The contributions are doubled,
       !! because halved in PGet1_RI3?
       !! Coulomb
-      WRK(1:nBasT**2) = WRK(1:nBasT**2)+V2(ipV2+iVec-1)*DPT2AO(1:nBasT**2)+V1(ipV1+iVec-1)*SSDM(1:nBasT**2)
+      WRK(1:nBasT**2) = WRK(1:nBasT**2)+V2(ipV2+JV1+iVec-2)*DPT2AO(1:nBasT**2)+V1(ipV1+JV1+iVec-2)*SSDM(1:nBasT**2)
       !! Exchange
       WRK(1:nBasT**2) = WRK(1:nBasT**2)-B_SSDM(1+nBasT**2*(iVec-1):nBasT**2*iVec)
       write(LuGAMMA,rec=JV1+iVec-1) WRK(1:nBasT**2)
