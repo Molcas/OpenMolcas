@@ -45,15 +45,3 @@ PA(1) = Zero
 unused_var(jRoot)
 unused_var(PT(1))
 end subroutine BLOCK_DENSI_RASSCF
-
-subroutine MKXMAT(TORB,XMAT)
-use DMRG_Backends, only: Backend_Not_Available
-use Constants, only: Zero
-use Definitions, only: wp
-implicit none
-real(kind=wp), intent(in) :: TORB(*)
-real(kind=wp), intent(out) :: XMAT(*)
-call Backend_Not_Available('Block','MKXMAT')
-XMAT(1) = Zero
-unused_var(TORB(1))
-end subroutine MKXMAT

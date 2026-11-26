@@ -89,16 +89,17 @@ use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
 use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
 use rasscf_global, only: NCONF
 use DWSol, only: DWSol_final, DWSol_init
-#if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
 use rasscf_global, only: DOBLOCKDMRG
-#endif
-#ifdef _DMRG_
+use DMRG_Backends, only: QCMaquis_Available
 use qcmaquis_interface, only: dmrg_energy, qcmaquis_interface_deinit, qcmaquis_interface_delete_chkp, &
                               qcmaquis_interface_prepare_hirdm_template, qcmaquis_param, TEMPLATE_4RDM, TEMPLATE_TRANSITION_3RDM
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_transform
 use rasscf_global, only: DoDelChk, DoMCPDFTDMRG, DoNEVPT2Prep, RF1, RF2, Twordm_qcm
 use CI_Input, only: NACTEL
-#endif
+use active_space_solver_cfg, only: as_solver
+use Native_CI_Solver, only: Native_CI_solver_t
+use QCMaquis_Solver, only: QCMaquis_solver_t
+use DMRG_Ext_Solver, only: DMRG_Ext_solver_t
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -138,12 +139,10 @@ integer(kind=iwp) :: iDX
 integer(kind=iwp) :: iDummyEmb, iEmb, iUnit, nNuc
 real(kind=wp), external :: EmbPotEneMODensities
 #endif
-#ifdef _DMRG_
 integer(kind=iwp) :: maxBD, maxtrR
 real(kind=wp) :: maxtrW
 logical(kind=iwp) :: Do_ESPF
 logical(kind=iwp), external :: PCM_On
-#endif
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit, isStructure
 real(kind=wp), external :: Get_ExFac
@@ -163,9 +162,7 @@ wfn_fileid = 0
 ! Set some Cholesky stuff
 DoActive = .true.
 ! Initialise doDMRG if compiled without QCMaquis
-#ifndef _DMRG_
-DoDMRG = .false.
-#endif
+if (.not. QCMaquis_Available) DoDMRG = .false.
 
 ! Set variable IfVB to check if this is a VB job.
 IfVB = 0
@@ -270,6 +267,13 @@ if (DoNECI) then
   allocate(CI_solver,source=fciqmc_solver_t(tGUGA_in))
 else if (Do_CC_CI) then
   allocate(CI_solver,source=CC_CI_solver_t())
+else if (DoBlockDMRG) then
+  ! Block, CheMPS2 or Dice, as selected in as_solver
+  allocate(CI_solver,source=DMRG_Ext_solver_t())
+else if (doDMRG) then
+  allocate(CI_solver,source=QCMaquis_solver_t())
+else
+  allocate(CI_solver,source=Native_CI_solver_t())
 end if
 
 ! If this is not CASDFT make sure the DFT flag is unset
@@ -282,15 +286,13 @@ end if
 ! If the ORBONLY option was chosen, then Proc_Inp just generated
 ! orbitals from the JOBIPH file. Nothing more to do:
 if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
-# ifdef _DMRG_
-  ! delete old checkpoints, unless requested otherwise
+  ! QCMaquis: delete old checkpoints, unless requested otherwise
   ! this flag is set in proc_inp
-  if (.not. DoDelChk) then
+  if (doDMRG .and. (.not. DoDelChk)) then
     do kroot=1,nroots
       call qcmaquis_interface_delete_chkp(iroot(kroot))
     end do
   end if
-# endif
 
   ! Allocate various matrices
 
@@ -301,13 +303,11 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   call mma_allocate(OCCN,NTOT,Label='OccN')
   call mma_allocate(CMO,NTOT2,Label='CMO')
   call mma_allocate(DIAF,NTOT,Label='DIAF')
-# ifdef _DMRG_
   ! Allocate RDMs for the reaction field reference root in QCMaquis calculations
   if (doDMRG .and. PCM_On()) then
     call mma_allocate(RF1,NACPAR,Label='RF1')
     if (twordm_qcm) call mma_allocate(RF2,NACPR2,Label='RF2')
   end if
-# endif
   FI(:) = Zero
   FA(:) = Zero
   DIAF(:) = Zero
@@ -446,7 +446,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         end if
         write(u6,*)
       end if
-#     ifdef _DMRG_
       if (doDMRG) then
         write(u6,'(45x,a//,36x,a/,36x,a/,36x,a//,45x,a//,36x,a/,36x,a/,36x,a//,36x,a/,36x,a,a/,36x,a//)') &
           'Please cite for the QCMaquis-Molcas driver:', &
@@ -458,7 +457,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
           'J. Chem. Phys. 143, 244118 (2015)', &
           '---------------------------------------------------------------'
       end if
-#     endif
       if (INOCALC == 1) then
         write(u6,*)
         write(u6,'(26X,A)') ' No calculation will be performed. Stopping in LUCIA'
@@ -531,17 +529,12 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     write(STLNE2,'(A12,I3)') 'Iteration ',ITER
     call StatusLine('RASSCF: ',STLNE2)
     call Timing(dum1,dum2,time0(1),dum3)
-#   ifdef _DMRG_
     ! Leon 27/11/2017: Skip the first CI iteration if we're using
     ! DMRGCI and CIOnly.It's enabled only for DMRGCI with QCMaquis
     ! now, (to exclude potential side effects)
     ! but consider extending it to other cases!
     call DecideOnESPF(Do_ESPF)
-    !write(u6,*) ' |rasscf> DecideOnESPF == ',Do_ESPF
     if ((ITER == 1) .and. ((.not. (DoDMRG .and. (ICIONLY /= 0))) .or. lRf .or. domcpdftDMRG .or. Do_ESPF)) then
-#   else
-    if (ITER == 1) then
-#   endif
       !*****************************************************************
       !     ^   First iteration
       !*****************************************************************
@@ -711,8 +704,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         exit outer
       end if
 
-      if (allocated(CI_solver)) then
-        call CI_solver%run(actual_iter=actual_iter, &
+      call CI_solver%run(actual_iter=actual_iter, &
                            ifinal=ifinal, &
                            iroot=iroot, &
                            weight=weight, &
@@ -727,13 +719,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
                            PSMAT=pmat(:), &
                            PAMAT=pa(:))
 
-#     if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-      else if (DoBlockDMRG) then
-        call DMRGCTL(CMO,DMAT,DSPN,PMAT,PA,FI,D1I,D1A,TUVX,IFINAL,0)
-#     endif
-      else
-        call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
-
+      ! Native CI and QCMaquis
+      if (.not. (DoNECI .or. Do_CC_CI .or. DoBlockDMRG)) then
         if (dofcidump) then
           write(u6,*) ' FCIDUMP file generated. This is the end...'
           call Finalize()
@@ -954,7 +941,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
       if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Put_dArray('Last orbitals',CMO,ntot2)
 
-      if (allocated(CI_solver)) then
+      if (DoNECI .or. Do_CC_CI) then
         ! The following is adapted from sxctl.f
         ! In addition to writing the last RasOrb to disk, the current
         ! orbitals have to be dumped *before* the CI step. The PERI
@@ -974,8 +961,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
         write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+      end if
 
-        call CI_solver%run(actual_iter=actual_iter, &
+      call CI_solver%run(actual_iter=actual_iter, &
                            ifinal=ifinal, &
                            iroot=iroot, &
                            weight=weight, &
@@ -989,13 +977,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
                            DMAT=DMAT(:), &
                            PSMAT=pmat(:), &
                            PAMAT=pa(:))
-#     if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-      else if (DoBlockDMRG) then
-        call DMRGCTL(CMO,DMAT,DSPN,PMAT,PA,FI,D1I,D1A,TUVX,IFINAL,1)
-#     endif
-      else
-        call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
-      end if
 
       ! call triprt('twxy',' ',TUVX,nTri_Elem(nAc))
       ! call triprt('P-mat 2',' ',PMAT,nTri_Elem(nAc))
@@ -1240,7 +1221,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,'(/6X,a,F19.10)') 'DMRGCI energy              :',EAV+CASDFT_Funct
         write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
       else if (doDMRG) then
-#       ifdef _DMRG_
         maxtrW = Zero
         maxtrR = -1
         maxBD = -1
@@ -1252,7 +1232,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         maxBD = maxval(dmrg_energy%bond_dim)
         write(u6,103) ITER,ITERCI,IROT,maxBD,maxtrW,maxtrR,ITERSX,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM, &
                       ISYMBB,CBLBM,CTHRSX,SXSHFT,TMIN,QNSTEP,QNUPDT,ihh,':',imm,':',iss
-#       endif
       else
         write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
                       SXSHFT,TMIN,QNSTEP,QNUPDT,ihh,':',imm,':',iss
@@ -1322,9 +1301,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       end if
     else
       DIFFETol = 1.0e-10_wp
-#     ifdef _ENABLE_DICE_SHCI_
-      if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
-#     endif
+      if (DoBlockDMRG .and. (as_solver == 'dice')) DIFFETol = 1.0e-8_wp
       if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
         write(u6,'(6X,A)') repeat('=',120)
         call WarningMessage(2,'Rasscf and CI energies differ.')
@@ -1503,7 +1480,11 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
     call Timing(dum1,dum2,time3(1),dum3)
 
-    if (allocated(CI_solver)) then
+    ! Leon 27/11/2017: Skip the final CI iteration if we're using DMRGCI
+    ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
+    ! (to exclude potential side effects)
+    ! but consider extending it to other cases!
+    if (.not. (doDMRG .and. (ICIONLY /= 0))) then
       call CI_solver%run(actual_iter=actual_iter, &
                          ifinal=ifinal, &
                          iroot=iroot, &
@@ -1518,21 +1499,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
                          DMAT=DMAT(:), &
                          PSMAT=pmat(:), &
                          PAMAT=pa(:))
-
-#   if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-    else if (DoBlockDMRG) then
-      call DMRGCTL(CMO,DMAT,DSPN,PMAT,PA,FI,D1I,D1A,TUVX,IFINAL,1)
-#   endif
-#   ifdef _DMRG_
-    else if (doDMRG .and. (ICIONLY /= 0)) then
-      ! Leon 27/11/2017: Skip the final CI iteration if we're using DMRGCI
-      ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
-      ! (to exclude potential side effects)
-      ! but consider extending it to other cases!
-      continue
-#   endif
-    else
-      call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
     end if
     if (lRF) then
       IAD15 = IADR15(6)
@@ -1736,13 +1702,11 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 # ifdef _FDE_
   if (embpot) call mma_deallocate(embInt)
 # endif
-# ifdef _DMRG_
   ! Free RDMs for the reaction field reference root in QCMaquis calculations
   if (doDMRG .and. PCM_On()) then
     call mma_deallocate(RF1)
     if (twordm_qcm) call mma_deallocate(RF2)
   end if
-# endif
   if (lRF) call DWSol_final()
   !call DWSCF_final()
 
@@ -1828,7 +1792,6 @@ end if
 ! DMRG: Save results for other use
 ! ==========================================================
 if (doDMRG) then
-# ifdef _DMRG_
   !Leon: Generate 4-RDM evaluation templates for NEVPT2
 
   ! In the new interface the EvRDM keyword will be ignored.
@@ -1865,16 +1828,13 @@ if (doDMRG) then
   end if
   ! is it really needed in the times of Fortran 2008?
   call qcmaquis_interface_deinit()
-# endif
 end if
 ! ==========================================================
 ! Exit
 
 call Finalize()
 
-#ifdef _DMRG_
 103 format(6X,I3,I3,I4,I7,ES12.2,I4,I5,F15.8,ES12.2,A1,ES9.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I7,A1,I2.2,A1,I2.2)
-#endif
 104 format(6X,I3,I4,I5,I5,F15.8,ES12.2,A1,ES10.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I5,A1,I2.2,A1,I2.2)
 
 contains

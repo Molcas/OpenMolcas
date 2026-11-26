@@ -9,9 +9,6 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-#include "compiler_features.h"
-#ifdef _DMRG_
-
 !***********************************************************************
 !                                                                      *
 !  Purpose:  read (and check) DMRG input in QCMaquis style             *
@@ -157,11 +154,3 @@ select case (switch)
 end select
 
 end subroutine qcmaquis_rdinp
-
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(qcmaquis_rdinp)
-
-#endif

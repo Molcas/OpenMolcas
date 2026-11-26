@@ -64,9 +64,8 @@ use wadr, only: NLX
 use input_ras, only: Key
 use rasscf_global, only: DoBlockDMRG, DoDMRG, ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, &
                          l_casdft, NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
-#ifdef _ENABLE_CHEMPS2_DMRG_
 use rasscf_global, only: ChemPS2_Can
-#endif
+use DMRG_Backends, only: CheMPS2_Available
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH, LUINTM, LUQUNE
@@ -91,11 +90,9 @@ real(kind=wp) :: CASDFT_En, CIDUMMY(1), CPES, CPTS, Dummy(1), P2act(1), P2reo_si
 character(len=80) :: VecTyp
 logical(kind=iwp) :: TraOnly
 integer(kind=iwp), save :: nCall
-#ifdef _ENABLE_CHEMPS2_DMRG_
 integer(kind=iwp) :: ChemCh(8), iAct, iActOffset, iFockIndex, jAct, LuChemFck, nActTotal
 character(len=3) :: ChemLabel
 integer(kind=iwp), allocatable :: ChemOrbSym(:)
-#endif
 real(kind=wp), allocatable :: CMON(:), CMOX(:), CSX(:), DA(:), EDum(:), Fck(:), FTR(:),  P2Raw(:), &
                               P2reo(:), PUVX(:), QMat(:), SQ(:), STRP(:), SXG(:), SXHD(:), VEC(:), &
                               WO(:), DIA(:), F1(:), F2(:), SXH(:), SXN(:), BM(:)
@@ -259,10 +256,9 @@ call mma_allocate(BM,NSXS,Label='BM')
 call mma_allocate(QMat,NQ,Label='QMat') ! q-matrix(1symmblock)
 call FOCK(FCK,BM,FI,FA,D,STRP,QMat,PUVX,IFINAL,CMO)
 
-#ifdef _ENABLE_CHEMPS2_DMRG_
 ! For noncanonical CheMPS2-CASPT2, IPT2 is zero and FCKPT2 is skipped.
 ! Write the active-space Fock matrix before the final CheMPS2 call.
-if ((IFINAL == 1) .and. (.not. ChemPS2_Can)) then
+if (CheMPS2_Available .and. (IFINAL == 1) .and. (.not. ChemPS2_Can)) then
   nActTotal = sum(nAsh(1:nSym))
 
   call MOLPRO_ChTab(nSym,ChemLabel,ChemCh)
@@ -302,7 +298,6 @@ if ((IFINAL == 1) .and. (.not. ChemPS2_Can)) then
   close(LuChemFck)
   call mma_deallocate(ChemOrbSym)
 end if
-#endif
 
 ! Now FA = FI + FA. Original FA has been overwritten in FOCK routine.
 if (IPRLEV >= DEBUG) then
@@ -415,13 +410,9 @@ integer(kind=iwp) :: i, j, iBas, iOff, iSym
       IWAY = 1
       call OVLP(IWAY,CMO,CMON,SMAT)
 
-      if (dodmrg) then
-#       ifdef _DMRG_
-#       ifdef BLUBB
-        call mpsrot(mat,nac,nrs2,nsym)
-#       endif
-#       endif
-      else if (doBlockDMRG .or. DoNECI) then
+      if (doDMRG .or. doBlockDMRG .or. DoNECI) then
+        ! The wave function of these solvers is not rotated along with the
+        ! orbitals (an MPS rotation, mpsrot, was never enabled for QCMaquis)
       else !CI
         ! Transform the CI vectors
         iDisk = IADR15(4) ! Disk adress where the CI vectors are stored on JOBIPH

@@ -2903,6 +2903,7 @@ DMRG keywords
   :math:`m` should be at least 500.
   This keyword is supported in both CheMPS2 and Block interfaces.
   Note that DMRG-CASSCF calculations for excited states are not fully supported by the Block interface.
+  If several DMRG interfaces are compiled in, select one with :kword:`DMSOlver`.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMRG" LEVEL="BASIC" APPEAR="DMRG flag" KIND="INT" DEFAULT_VALUE="0" EXCLUSIVE="NECI">
               <ALTERNATE KIND="SINGLE" />
@@ -2911,6 +2912,24 @@ DMRG keywords
               DMRG flag:
               - for QCMaquis interface, activates the DMRG calculation
               - for Block and CheMPS2 interfaces, sets the number of renormalized states m
+              </HELP>
+              </KEYWORD>
+
+:kword:`DMSOlver`
+  Selects the DMRG program used by :kword:`DMRG` when OpenMolcas was configured
+  with more than one DMRG interface (the CMake options ``DMRG`` for QCMaquis,
+  ``BLOCK`` and ``CHEMPS2`` can be enabled together). The value on the next line
+  is one of ``QCMaquis``, ``Block`` or ``CheMPS2``. When only one DMRG
+  interface is compiled in, it is used and this keyword is not needed. In
+  :program:`DMRGSCF` the :kword:`ACTIve space solver` keyword makes the same choice.
+  The input syntax of :kword:`DMRG` and the other DMRG keywords follows the
+  selected program, as described below.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMSOLVER" APPEAR="DMRG program" KIND="CHOICE" LIST="QCMAQUIS,BLOCK,CHEMPS2" LEVEL="ADVANCED">
+              %%Keyword: DMSOlver <advanced>
+              <HELP>
+              DMRG program to use when several DMRG interfaces are compiled in:
+              QCMaquis, Block or CheMPS2.
               </HELP>
               </KEYWORD>
 

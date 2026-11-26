@@ -9,8 +9,6 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-#ifdef _DMRG_
-
 !***********************************************************************
 !                                                                      *
 !  Purpose:  read DMRG input in QCMaquis style                         *
@@ -66,11 +64,3 @@ do
 end do
 
 end subroutine socc_dmrg_rdinp
-
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(socc_dmrg_rdinp)
-
-#endif

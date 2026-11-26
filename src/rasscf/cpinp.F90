@@ -13,6 +13,7 @@ subroutine cpinp(LUnit,iRc)
 
 use UnixInfo, only: ProgName
 use spool, only: Close_LuSpool, Disable_Spool, SpoolInp
+use DMRG_Backends, only: QCMaquis_Available
 use Definitions, only: iwp
 
 implicit none
@@ -20,9 +21,7 @@ integer(kind=iwp), intent(out) :: LUnit, iRC
 integer(kind=iwp) :: istatus, LUSpool
 character(len=180) :: line
 character :: ch
-#ifdef _DMRG_
 character(len=180) :: line2
-#endif
 integer(kind=iwp), external :: IsFreeUnit
 #include "warnings.h"
 
@@ -63,8 +62,7 @@ do
     return
   end if
   line = adjustl(line)
-# ifdef _DMRG_
-  if (ProgName(1:5) == 'dmrgs') then
+  if (QCMaquis_Available .and. (ProgName(1:5) == 'dmrgs')) then
     line2 = line
     call upcase(line2(1:4))
     if (line2(1:4) == 'ENDO') then
@@ -74,7 +72,6 @@ do
       exit
     end if
   end if
-# endif
   ch = line(1:1)
   if ((ch /= ' ') .and. (ch /= '*') .and. (ch /= '!')) write(LUnit,'(A180)') line
   call upcase(line(1:12))

@@ -15,7 +15,6 @@ if (BLOCK)
   set (sources
        block_densi_rasscf.F90
        blockctl.F90
-       mkxmat.F90
   )
 else ()
   set (sources block_stubs.F90)

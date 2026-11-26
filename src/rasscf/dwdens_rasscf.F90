@@ -24,9 +24,7 @@ use CI_Input, only: NACTEL
 use rasscf_global, only: NCONF
 use CI_Lib_Info, only: CI_Lib_Space
 use sxci, only: IDXSX
-#ifdef _DMRG_
 use rasscf_global, only: RF1, RF2, TwoRDM_qcm
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -93,12 +91,10 @@ else if (iFinal == 2) then
         DStmp(:) = Zero
         Ptmp(:) = Zero
       else if (doDMRG) then
-#       ifdef _DMRG_
         ! copy the DMs from d1rf/d2rf for ipcmroot
         Dtmp(:) = rf1(1:NACPAR)
         if (twordm_qcm) Ptmp(:) = rf2(1:NACPR2)
         DStmp(:) = Zero
-#       endif
       else
         call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
         call RAS_PDMs(CIVEC,size(CIVEC),D=Dtmp,SD=DStmp,P=Ptmp,PA=PAtmp,nD=NAC**2,nP=NACPR2)

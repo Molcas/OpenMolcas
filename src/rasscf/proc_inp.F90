@@ -56,23 +56,18 @@ use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, C
                          MAXALTER, MaxIt, MaxJt, MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCRVEc, NFR, NIN, NO2M, NonEq, &
                          NORBT, NQUNE, NROOTS, NSEC, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, &
                          RFPert, S, SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
-#ifdef _ENABLE_DICE_SHCI_
 use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceOcc, nRef_dice
-#endif
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Core, only: CI_Lib_Initialize
-#ifdef _ENABLE_CHEMPS2_DMRG_
 use rasscf_global, only: ChemPS2_BLB, ChemPS2_Can, ChemPS2_lRestart, ChemPS2_No4RDM, ChemPS2_Noise, ChemPS2_Restart, Davidson_Tol, &
                          Do3RDM, Max_Canonical, Max_Sweep, MxDMRG
-#endif
-#ifdef _DMRG_
 use qcmaquis_interface_cfg, only: dmrg_input, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init, qcmaquis_interface_set_param, qcmaquis_interface_stdout, remove_comment
-use active_space_solver_cfg, only: as_solver_inp_proc
+use active_space_solver_cfg, only: as_solver, as_solver_inp_proc
+use DMRG_Backends, only: Block_Available, CheMPS2_Available, Dice_Available, QCMaquis_Available
 use rasscf_global, only: DoMCPDFTDMRG, DoNEVPT2Prep, MPSCompressM, Twordm_qcm
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: mpp_nprocs, mpp_procid
-#endif
 #endif
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
@@ -107,15 +102,13 @@ character(len=8) :: InfoLbl, MaxLab, NewJobIphName
 integer(kind=iwp), allocatable :: initial_occ(:,:), iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:)
 real(kind=wp), allocatable :: ENC(:), RF(:)
 character(len=:), allocatable :: buffer
-#ifdef _ENABLE_DICE_SHCI_
 integer(kind=iwp) :: iref_dice
-#endif
-#ifdef _DMRG_
 integer(kind=iwp) :: LRras2_dmrg(8), nr_lines
 character(len=256) :: WorkDir
 character(len=72) :: ProjectName
 character(len=20) :: guess_dmrg
-#endif
+character(len=8) :: DMRG_Choice
+logical(kind=iwp) :: Key_DMRG_Given
 #ifdef _HDF5_
 integer(kind=iwp) :: lRoots_l, mh5id
 character, allocatable :: typestring(:)
@@ -131,15 +124,12 @@ DoFaro = .false.
 DoSGEx = .false.
 DoSGCI = .true.
 
-#ifdef _DMRG_
 ! Leon: Prepare 4-RDM calculations for (CD)-DMRG-NEVPT2 at the end of the calculation
 DoNEVPT2Prep = .false.
 ! If this is set to 0, MPS compression is disabled
 MPSCompressM = 0
-#endif
 ! NN.14 Block DMRG flag
 DoBlockDMRG = .false.
-#ifdef _ENABLE_CHEMPS2_DMRG_
 ! Quan.16: CheMPS2 default flags
 chemps2_restart = .false.
 chemps2_lrestart = 0
@@ -150,14 +140,12 @@ chemps2_blb = 0.5e-2_wp
 max_sweep = 8
 chemps2_noise = 0.05_wp
 max_canonical = max_sweep*5
-#endif
 ! Init HFOCC array containing user defined occupancies for the active orbitals.
 ! This array is used by DMRG codes (Block as well as CheMPS2).
 ! Terefore I took it out of any ifdef preprocessing flag.
 
 hfocc(:) = 0
 
-#ifdef _ENABLE_DICE_SHCI_
 dice_stoc = .false.
 nref_dice = 1
 dice_eps1 = 1.0e-4_wp
@@ -165,7 +153,6 @@ dice_eps2 = 1.0e-5_wp
 dice_sampleN = 200
 dice_iter = 20
 dice_restart = .false.
-#endif
 
 ! ======================================================================
 !   QCMaquis flags
@@ -3395,6 +3382,9 @@ else
     call ChkIfKey()
   end if
 
+  ! The DMRG keyword as given in the input (FCIDUMP below may set it internally)
+  Key_DMRG_Given = Key('DMRG')
+
   !---  Process FCIDUMP command
   if (Key('FCID')) then
     ! activate the DMRG interface in RASSCF (dummy here since we stop after FCIDUMP)
@@ -3404,134 +3394,152 @@ else
     call ChkIfKey()
   end if
 
-# if ! defined (_ENABLE_BLOCK_DMRG_) && ! defined (_ENABLE_CHEMPS2_DMRG_)
-  ! ====================================================================
-  !          start of QCMaquis DMRG input section
-  ! ====================================================================
-# ifdef _DMRG_
-  if (Key('DMRG') .or. doDMRG) then
-    if (.not. doDMRG) then
-      call SetPos(LUInput,'DMRG',Line,iRc)
-      call ChkIfKey()
-    end if
-    !> DMRG flag
-    doDMRG = .true.
-    LRras2_dmrg(1:8) = 0
-    !> LRras2 = Ras2 as the default
-    LRras2_dmrg(1:nsym) = NRS2(1:nsym)
-    !> initial guess setup
-    guess_dmrg(1:7) = 'DEFAULT'
-    call mma_allocate(initial_occ,nrs2t,nroots)
-    initial_occ(:,:) = 0
-  end if
-
-  !---  Process RGIN command (QCMaquis Custom Input)
-  if (Key('RGIN')) then
-    if (DBG) write(u6,*) ' RGINPUT keyword was given.'
+  !---  Process DMSO command (which DMRG back-end to use)
+  DMRG_Choice = ''
+  if (Key('DMSO')) then
+    if (DBG) write(u6,*) ' DMSOlver keyword was given.'
+    call SetPos(LUInput,'DMSO',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
       return
     end if
-    call SetPos(LUInput,'RGIN',Line,iRc)
+    ReadStatus = ' Failure reading DMRG solver name after DMSO keyword.'
+    Line = Get_Ln(LUInput)
+    DMRG_Choice = adjustl(Line)
+    ReadStatus = ' O.K. after reading DMRG solver name after DMSO keyword.'
+    call ChkIfKey()
+  end if
 
-    if (.not. Key('DMRG')) then
+  ! Decide on the DMRG/SHCI back-end (result in as_solver)
+  call Select_DMRG_Solver(Key('DMRG') .or. doDMRG,DOFCIDUMP .and. (.not. Key_DMRG_Given),Key('DICE'),DMRG_Choice,iRC1)
+  if (iRC1 /= 0) then
+    call Error(0)
+    return
+  end if
+
+  ! ====================================================================
+  !          start of QCMaquis DMRG input section
+  ! ====================================================================
+  ! (skipped when Block or CheMPS2 is the selected DMRG solver)
+  if ((as_solver /= 'block') .and. (as_solver /= 'chemps2')) then
+    if (QCMaquis_Available) then
+      if (as_solver == 'qcmaquis') then
+        if (.not. doDMRG) then
+          call SetPos(LUInput,'DMRG',Line,iRc)
+          call ChkIfKey()
+        end if
+        !> DMRG flag
+        doDMRG = .true.
+        LRras2_dmrg(1:8) = 0
+        !> LRras2 = Ras2 as the default
+        LRras2_dmrg(1:nsym) = NRS2(1:nsym)
+        !> initial guess setup
+        guess_dmrg(1:7) = 'DEFAULT'
+        call mma_allocate(initial_occ,nrs2t,nroots)
+        initial_occ(:,:) = 0
+      end if
+
+      !---  Process RGIN command (QCMaquis Custom Input)
+      if (Key('RGIN')) then
+        if (DBG) write(u6,*) ' RGINPUT keyword was given.'
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        call SetPos(LUInput,'RGIN',Line,iRc)
+
+        if (.not. doDMRG) then
+          call WarningMessage(2,'Error in input processing.')
+          write(u6,*) ' PROC_INP: the keyword DMRG is not present but'
+          write(u6,*) ' is required to enable the DMRG internal keyword'
+          write(u6,*) ' section RGInput.'
+          call Error(0)
+          return
+        end if
+
+        nr_lines = 0
+        call qcmaquis_rdinp(LuInput,1,nr_lines)
+        call SetPos(LUInput,'RGIN',Line,iRc)
+        call qcmaquis_rdinp(LuInput,2,nr_lines)
+
+      end if
+
+      !---  Process SOCC command (state occupation for initial guess in DMRG)
+      if (Key('SOCC')) then
+        if (DBG) write(u6,*) ' SOCC keyword was given.'
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        call SetPos(LUInput,'SOCC',Line,iRc)
+
+        if (doDMRG) then
+          call socc_dmrg_rdinp(LuInput,initial_occ,nrs2t,nroots)
+          guess_dmrg(1:7) = 'HF     '
+        end if
+      end if
+    end if
+
+    !-- Leon: Process NEVP(t2prep) keyword, prepare for 4-RDM calculation
+    !    for (CD)-DMRG-NEVPT2
+    if (Key('NEVP')) then
+      if (DBG) write(u6,*) ' NEVP(t2prep) keyword was given.'
+      if (iRc /= _RC_ALL_IS_WELL_) then
+        call Error(1)
+        return
+      end if
+      if (.not. QCMaquis_Available) then
+        call WarningMessage(2,'Error in input processing.')
+        write(u6,*) 'MOLCAS was compiled without QCMaquis support.'
+        write(u6,*) 'Thus, no DMRG-NEVPT2 calculations are possible.'
+        call Error(0)
+        return
+      end if
       if (.not. doDMRG) then
         call WarningMessage(2,'Error in input processing.')
-        write(u6,*) ' PROC_INP: the keyword DMRG is not present but'
-        write(u6,*) ' is required to enable the DMRG internal keyword'
-        write(u6,*) ' section RGInput.'
+        write(u6,*) ' PROC_INP: the keyword DMRG is not present or'
+        write(u6,*) ' DMRG not activated but is required to enable'
+        write(u6,*) ' the NEVP keyword.'
+        call Error(0)
+        return
+      end if
+
+      DoNEVPT2Prep = .true.
+      call SetPos(LUInput,'NEVP',Line,iRc)
+      Line = Get_Ln(LUInput)
+      call UpCase(Line)
+      if (index(Line,'EVRD') /= 0) then
+        call WarningMessage(2,'Warning,EvRDM keyword is deprecated.')
+        write(u6,*) 'RDM evaluation is done in NEVPT2 module now'
+      end if
+    end if
+
+    !> sanity checks
+    !> a. DMRG requested but mandatory keywords not set at all
+    if (doDMRG .and. ((.not. Key('RGIN')) .and. (.not. as_solver_inp_proc))) then
+      call WarningMessage(2,'Error in input processing.')
+      write(u6,*) ' PROC_INP: the keyword RGINput is not present but'
+      write(u6,*) ' is required for QCMaquis DMRG calculations in order'
+      write(u6,*) ' to set compulsory DMRG internal parameters as'
+      write(u6,*) ' for example:'
+      write(u6,*) ' max_bond_dimension, conv_thresh and nsweeps.'
+      write(u6,*) ' See the QCMaquis manual for further details.'
+      call Error(0)
+      return
+    end if
+    !> b. DMRG requested so check that ALL mandatory keywords have been set
+    if (doDMRG .and. (Key('RGIN') .or. as_solver_inp_proc)) then
+      nr_lines = dmrg_input%nr_qcmaquis_input_lines
+      call qcmaquis_rdinp(LuInput,3,nr_lines)
+      if (nr_lines <= 0) then
         call Error(0)
         return
       end if
     end if
-
-    nr_lines = 0
-    call qcmaquis_rdinp(LuInput,1,nr_lines)
-    call SetPos(LUInput,'RGIN',Line,iRc)
-    call qcmaquis_rdinp(LuInput,2,nr_lines)
-
   end if
-
-  !---  Process SOCC command (state occupation for initial guess in DMRG)
-  if (Key('SOCC')) then
-    if (DBG) write(u6,*) ' SOCC keyword was given.'
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    call SetPos(LUInput,'SOCC',Line,iRc)
-
-    if (Key('DMRG') .or. doDMRG) then
-      call socc_dmrg_rdinp(LuInput,initial_occ,nrs2t,nroots)
-      guess_dmrg(1:7) = 'HF     '
-    end if
-  end if
-# endif
-
-  !-- Leon: Process NEVP(t2prep) keyword, prepare for 4-RDM calculation
-  !    for (CD)-DMRG-NEVPT2
-  if (Key('NEVP')) then
-    if (DBG) write(u6,*) ' NEVP(t2prep) keyword was given.'
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-#   ifdef _DMRG_
-    if ((.not. Key('DMRG')) .and. (.not. doDMRG)) then
-      call WarningMessage(2,'Error in input processing.')
-      write(u6,*) ' PROC_INP: the keyword DMRG is not present or'
-      write(u6,*) ' DMRG not activated but is required to enable'
-      write(u6,*) ' the NEVP keyword.'
-      call Error(0)
-      return
-    end if
-
-    DoNEVPT2Prep = .true.
-    call SetPos(LUInput,'NEVP',Line,iRc)
-    Line = Get_Ln(LUInput)
-    call UpCase(Line)
-    if (index(Line,'EVRD') /= 0) then
-      call WarningMessage(2,'Warning,EvRDM keyword is deprecated.')
-      write(u6,*) 'RDM evaluation is done in NEVPT2 module now'
-    end if
-
-#   else
-    call WarningMessage(2,'Error in input processing.')
-    write(u6,*) 'MOLCAS was compiled without QCMaquis support.'
-    write(u6,*) 'Thus, no DMRG-NEVPT2 calculations are possible.'
-    call Error(0)
-    return
-#   endif
-  end if
-
-# ifdef _DMRG_
-  !> sanity checks
-  !> a. DMRG requested but mandatory keywords not set at all
-  if ((Key('DMRG') .or. doDMRG) .and. ((.not. Key('RGIN')) .and. (.not. as_solver_inp_proc))) then
-    call WarningMessage(2,'Error in input processing.')
-    write(u6,*) ' PROC_INP: the keyword RGINput is not present but'
-    write(u6,*) ' is required for QCMaquis DMRG calculations in order'
-    write(u6,*) ' to set compulsory DMRG internal parameters as'
-    write(u6,*) ' for example:'
-    write(u6,*) ' max_bond_dimension, conv_thresh and nsweeps.'
-    write(u6,*) ' See the QCMaquis manual for further details.'
-    call Error(0)
-    return
-  end if
-  !> b. DMRG requested so check that ALL mandatory keywords have been set
-  if ((Key('DMRG') .or. doDMRG) .and. (Key('RGIN') .or. as_solver_inp_proc)) then
-    nr_lines = dmrg_input%nr_qcmaquis_input_lines
-    call qcmaquis_rdinp(LuInput,3,nr_lines)
-    if (nr_lines <= 0) then
-      call Error(0)
-      return
-    end if
-  end if
-# endif
   ! ====================================================================
   !          end of QCMaquis DMRG input section
   ! ====================================================================
-# endif
 
   !---  Process FARO command
   if (Key('FARO')) DoFaro = .true.
@@ -3572,199 +3580,197 @@ else
     call ChkIfKey()
   end if
 
-  !---  Process DMRG command
-# if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_)
-  if (Key('DMRG')) then
-    ! NN.14 FIXME: When DMRG option is disabled at compilation,
-    !       this should give an error, but just ignored for the time.
-    if (DBG) write(u6,*) ' DMRG (Use DMRG algorithm instead of FCI)'
-    call SetPos(LUInput,'DMRG',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
+  !---  Process DMRG command (Block and CheMPS2)
+  if (Block_Available .or. CheMPS2_Available) then
+    if ((as_solver == 'block') .or. (as_solver == 'chemps2')) then
+      if (DBG) write(u6,*) ' DMRG (Use DMRG algorithm instead of FCI)'
+      call SetPos(LUInput,'DMRG',Line,iRc)
+      if (iRc /= _RC_ALL_IS_WELL_) then
+        call Error(1)
+        return
+      end if
+      ReadStatus = ' Failure reading data after DMRG keyword.'
+      read(LUInput,*,iostat=istatus) MxDMRG
+      if (istatus < 0) then
+        call Error(2)
+        return
+      else if (istatus > 0) then
+        call Error(3)
+        return
+      end if
+      ReadStatus = ' O.K. after reading data after DMRG keyword.'
+      if (DBG) write(u6,*) ' Nr. of states=',MxDMRG
+      DoBlockDMRG = .true.
+      call ChkIfKey()
     end if
-    ReadStatus = ' Failure reading data after DMRG keyword.'
-    read(LUInput,*,iostat=istatus) MxDMRG
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after DMRG keyword.'
-    if (DBG) write(u6,*) ' Nr. of states=',MxDMRG
-    DoBlockDMRG = .true.
-    call ChkIfKey()
-  end if
 
-  !---  Process 3RDM command
-  if (Key('3RDM')) then
-    if (DBG) write(u6,*) ' 3RDM (Compute 3RDM for DMRG-Cu4-CASPT2)'
-    Do3RDM = .true.
-#   ifdef _ENABLE_CHEMPS2_DMRG_
-    iOrbTyp = 2
-    IPT2 = 1
-    write(u6,*) 'CHEMPS2> 3-RDM and F4-RDM require PseudoCanonical orbitals'
-    write(u6,*) 'CHEMPS2> Automatically set: OUTOrbitals = CANOnical'
-    if (Key('SUPS')) then
-      write(u6,*) 'CHEMPS2> Bug using SYPSym and 3RDM, disable SUPSym'
-      call Abend()
+    !---  Process 3RDM command
+    if (Key('3RDM')) then
+      if (DBG) write(u6,*) ' 3RDM (Compute 3RDM for DMRG-Cu4-CASPT2)'
+      Do3RDM = .true.
+      if (as_solver == 'chemps2') then
+        iOrbTyp = 2
+        IPT2 = 1
+        write(u6,*) 'CHEMPS2> 3-RDM and F4-RDM require PseudoCanonical orbitals'
+        write(u6,*) 'CHEMPS2> Automatically set: OUTOrbitals = CANOnical'
+        if (Key('SUPS')) then
+          write(u6,*) 'CHEMPS2> Bug using SYPSym and 3RDM, disable SUPSym'
+          call Abend()
+        end if
+      end if
+      call SetPos(LUInput,'3RDM',Line,iRc)
+      call ChkIfKey()
     end if
-#   endif
-    call SetPos(LUInput,'3RDM',Line,iRc)
-    call ChkIfKey()
-  end if
 
-# ifdef _ENABLE_CHEMPS2_DMRG_
-  !---  Process NO4R command
-  if (Key('NO4R')) then
-    write(u6,*) 'CHEMPS2> Disable F.4-RDM calculation'
-    chemps2_no4rdm = .true.
-    call SetPos(LUInput,'NO4R',Line,iRc)
-    call ChkIfKey()
-  end if
+    ! CheMPS2-specific keywords
+    if (CheMPS2_Available) then
+      !---  Process NO4R command
+      if (Key('NO4R')) then
+        write(u6,*) 'CHEMPS2> Disable F.4-RDM calculation'
+        chemps2_no4rdm = .true.
+        call SetPos(LUInput,'NO4R',Line,iRc)
+        call ChkIfKey()
+      end if
 
-  !---  Process CHNO command
-  if (Key('CHNO')) then
-    write(u6,*) 'CHEMPS2> Using noncanonical active orbitals'
-    iOrbTyp = 1
-    IPT2 = 0
-    chemps2_can = .false.
-    call SetPos(LUInput,'CHNO',Line,iRc)
-    call ChkIfKey()
-  end if
+      !---  Process CHNO command
+      if (Key('CHNO')) then
+        write(u6,*) 'CHEMPS2> Using noncanonical active orbitals'
+        iOrbTyp = 1
+        IPT2 = 0
+        chemps2_can = .false.
+        call SetPos(LUInput,'CHNO',Line,iRc)
+        call ChkIfKey()
+      end if
 
-  !---  Process DAVT command
-  if (Key('DAVT')) then
-    call SetPos(LUInput,'DAVT',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after DAVT keyword.'
-    read(LUInput,*,iostat=istatus) davidson_tol
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after DAVT keyword.'
-    call ChkIfKey()
-  end if
+      !---  Process DAVT command
+      if (Key('DAVT')) then
+        call SetPos(LUInput,'DAVT',Line,iRc)
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        ReadStatus = ' Failure reading data after DAVT keyword.'
+        read(LUInput,*,iostat=istatus) davidson_tol
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        ReadStatus = ' O.K. after reading data after DAVT keyword.'
+        call ChkIfKey()
+      end if
 
-  !---  Process CHRE command
-  if (Key('CHRE')) then
-    if (DBG) write(u6,*) ' Restart in CheMPS2'
-    chemps2_restart = .true.
-    call SetPos(LUInput,'CHRE',Line,iRc)
-    call ChkIfKey()
-  end if
+      !---  Process CHRE command
+      if (Key('CHRE')) then
+        if (DBG) write(u6,*) ' Restart in CheMPS2'
+        chemps2_restart = .true.
+        call SetPos(LUInput,'CHRE',Line,iRc)
+        call ChkIfKey()
+      end if
 
-  !---  Process CHBL command
-  if (Key('CHBL')) then
-    call SetPos(LUInput,'CHBL',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after CHBL keyword.'
-    read(LUInput,*,iostat=istatus) chemps2_blb
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after CHBL keyword.'
-    call ChkIfKey()
-  end if
+      !---  Process CHBL command
+      if (Key('CHBL')) then
+        call SetPos(LUInput,'CHBL',Line,iRc)
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        ReadStatus = ' Failure reading data after CHBL keyword.'
+        read(LUInput,*,iostat=istatus) chemps2_blb
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        ReadStatus = ' O.K. after reading data after CHBL keyword.'
+        call ChkIfKey()
+      end if
 
-  !---  Process MXSW command
-  if (Key('MXSW')) then
-    call SetPos(LUInput,'MXSW',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after MXSW keyword.'
-    read(LUInput,*,iostat=istatus) max_sweep
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after MXSW keyword.'
-    call ChkIfKey()
-  end if
+      !---  Process MXSW command
+      if (Key('MXSW')) then
+        call SetPos(LUInput,'MXSW',Line,iRc)
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        ReadStatus = ' Failure reading data after MXSW keyword.'
+        read(LUInput,*,iostat=istatus) max_sweep
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        ReadStatus = ' O.K. after reading data after MXSW keyword.'
+        call ChkIfKey()
+      end if
 
-  !---  Process NOIS command
-  if (Key('NOIS')) then
-    call SetPos(LUInput,'NOIS',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after NOIS keyword.'
-    read(LUInput,*,iostat=istatus) chemps2_noise
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after NOIS keyword.'
-    call ChkIfKey()
-  end if
+      !---  Process NOIS command
+      if (Key('NOIS')) then
+        call SetPos(LUInput,'NOIS',Line,iRc)
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        ReadStatus = ' Failure reading data after NOIS keyword.'
+        read(LUInput,*,iostat=istatus) chemps2_noise
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        ReadStatus = ' O.K. after reading data after NOIS keyword.'
+        call ChkIfKey()
+      end if
 
-  !---  Process DMRE command
-  if (Key('DMRE')) then
-    call SetPos(LUInput,'DMRE',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after DMRE keyword.'
-    read(LUInput,*,iostat=istatus) chemps2_lrestart
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after DMRE keyword.'
-    call ChkIfKey()
-  end if
+      !---  Process DMRE command
+      if (Key('DMRE')) then
+        call SetPos(LUInput,'DMRE',Line,iRc)
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        ReadStatus = ' Failure reading data after DMRE keyword.'
+        read(LUInput,*,iostat=istatus) chemps2_lrestart
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        ReadStatus = ' O.K. after reading data after DMRE keyword.'
+        call ChkIfKey()
+      end if
 
-  !---  Process MXCA command
-  if (Key('MXCA')) then
-    call SetPos(LUInput,'MXCA',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
+      !---  Process MXCA command
+      if (Key('MXCA')) then
+        call SetPos(LUInput,'MXCA',Line,iRc)
+        if (iRc /= _RC_ALL_IS_WELL_) then
+          call Error(1)
+          return
+        end if
+        ReadStatus = ' Failure reading data after MXCA keyword.'
+        read(LUInput,*,iostat=istatus) max_canonical
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        ReadStatus = ' O.K. after reading data after MXCA keyword.'
+        call ChkIfKey()
+      end if
     end if
-    ReadStatus = ' Failure reading data after MXCA keyword.'
-    read(LUInput,*,iostat=istatus) max_canonical
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after MXCA keyword.'
-    call ChkIfKey()
   end if
-
-# endif
-# endif
 
   !---  Process HFOC command
   ! This keyword is to specify a user customized orbs occupancies guess.
@@ -3792,40 +3798,32 @@ else
     write(u6,*) (hfocc(i),i=1,NASHT)
   end if
 
-# ifdef _ENABLE_DICE_SHCI_
-  !---  Process DICE command
-  if (Key('DICE')) then
-    DoBlockDMRG = .true.
-    write(u6,*) 'DICE> (semistochastic) heat bath configuration interaction (SHCI)'
-    call SetPos(LUInput,'DICE',Line,iRc)
-    call ChkIfKey()
-  end if
-  !---  Process STOC command
-  if (Key('STOC')) then
-    Dice_Stoc = .true.
-    write(u6,*) 'DICE> Using semistochastic algorithm interaction (SHCI)'
-    call SetPos(LUInput,'STOC',Line,iRc)
-    call ChkIfKey()
-  end if
-  !---  Process DIOC command
-  DICEOCC = ''
-  if (Key('DIOC')) then
-    call SetPos(LUInput,'DIOC',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
+  !---  Dice-SHCI keywords
+  if (Dice_Available) then
+    !---  Process DICE command
+    if (Key('DICE')) then
+      DoBlockDMRG = .true.
+      write(u6,*) 'DICE> (semistochastic) heat bath configuration interaction (SHCI)'
+      call SetPos(LUInput,'DICE',Line,iRc)
+      call ChkIfKey()
     end if
-    ReadStatus = ' Failure reading data after DIOC keyword.'
-    read(LUInput,*,iostat=istatus) nref_dice
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
+    !---  Process STOC command
+    if (Key('STOC')) then
+      Dice_Stoc = .true.
+      write(u6,*) 'DICE> Using semistochastic algorithm interaction (SHCI)'
+      call SetPos(LUInput,'STOC',Line,iRc)
+      call ChkIfKey()
     end if
-    do iref_dice=1,nref_dice
-      read(LUInput,'(A)',iostat=istatus) diceocc(iref_dice)
+    !---  Process DIOC command
+    DICEOCC = ''
+    if (Key('DIOC')) then
+      call SetPos(LUInput,'DIOC',Line,iRc)
+      if (iRc /= _RC_ALL_IS_WELL_) then
+        call Error(1)
+        return
+      end if
+      ReadStatus = ' Failure reading data after DIOC keyword.'
+      read(LUInput,*,iostat=istatus) nref_dice
       if (istatus < 0) then
         call Error(2)
         return
@@ -3833,76 +3831,85 @@ else
         call Error(3)
         return
       end if
-      call molcas2dice(diceocc(iref_dice))
-    end do
-    ReadStatus = ' O.K. after reading data after DIOC keyword.'
-    call ChkIfKey()
+      do iref_dice=1,nref_dice
+        read(LUInput,'(A)',iostat=istatus) diceocc(iref_dice)
+        if (istatus < 0) then
+          call Error(2)
+          return
+        else if (istatus > 0) then
+          call Error(3)
+          return
+        end if
+        call molcas2dice(diceocc(iref_dice))
+      end do
+      ReadStatus = ' O.K. after reading data after DIOC keyword.'
+      call ChkIfKey()
+    end if
+    !---  Process EPSI command
+    if (Key('EPSI')) then
+      if (DBG) write(u6,*) ' EPS (Thresholds) command was used.'
+      call SetPos(LUInput,'EPS',Line,iRc)
+      if (iRc /= _RC_ALL_IS_WELL_) then
+        call Error(1)
+        return
+      end if
+      ReadStatus = ' Failure reading thresholds after EPSI keyword.'
+      read(LUInput,*,iostat=istatus) dice_eps1,dice_eps2
+      if (istatus < 0) then
+        call Error(2)
+        return
+      else if (istatus > 0) then
+        call Error(3)
+        return
+      end if
+      ReadStatus = ' O.K. after reading thresholds after EPSI keyword.'
+      call ChkIfKey()
+    end if
+    !---  Process SAMP command
+    if (Key('SAMP')) then
+      call SetPos(LUInput,'SAMP',Line,iRc)
+      if (iRc /= _RC_ALL_IS_WELL_) then
+        call Error(1)
+        return
+      end if
+      ReadStatus = ' Failure reading data after SAMP keyword.'
+      read(LUInput,*,iostat=istatus) dice_sampleN
+      if (istatus < 0) then
+        call Error(2)
+        return
+      else if (istatus > 0) then
+        call Error(3)
+        return
+      end if
+      ReadStatus = ' O.K. after reading data after SAMP keyword.'
+      call ChkIfKey()
+    end if
+    !---  Process DITE command
+    if (Key('DITE')) then
+      call SetPos(LUInput,'DITE',Line,iRc)
+      if (iRc /= _RC_ALL_IS_WELL_) then
+        call Error(1)
+        return
+      end if
+      ReadStatus = ' Failure reading data after DITE keyword.'
+      read(LUInput,*,iostat=istatus) dice_iter
+      if (istatus < 0) then
+        call Error(2)
+        return
+      else if (istatus > 0) then
+        call Error(3)
+        return
+      end if
+      ReadStatus = ' O.K. after reading data after DITE keyword.'
+      call ChkIfKey()
+    end if
+    !---  Process DIRE command
+    if (Key('DIRE')) then
+      dice_restart = .true.
+      call SetPos(LUInput,'DIRE',Line,iRc)
+      call ChkIfKey()
+    end if
   end if
-  !---  Process EPSI command
-  if (Key('EPSI')) then
-    if (DBG) write(u6,*) ' EPS (Thresholds) command was used.'
-    call SetPos(LUInput,'EPS',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading thresholds after EPSI keyword.'
-    read(LUInput,*,iostat=istatus) dice_eps1,dice_eps2
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading thresholds after EPSI keyword.'
-    call ChkIfKey()
-  end if
-  !---  Process SAMP command
-  if (Key('SAMP')) then
-    call SetPos(LUInput,'SAMP',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after SAMP keyword.'
-    read(LUInput,*,iostat=istatus) dice_sampleN
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after SAMP keyword.'
-    call ChkIfKey()
-  end if
-  !---  Process DITE command
-  if (Key('DITE')) then
-    call SetPos(LUInput,'DITE',Line,iRc)
-    if (iRc /= _RC_ALL_IS_WELL_) then
-      call Error(1)
-      return
-    end if
-    ReadStatus = ' Failure reading data after DITE keyword.'
-    read(LUInput,*,iostat=istatus) dice_iter
-    if (istatus < 0) then
-      call Error(2)
-      return
-    else if (istatus > 0) then
-      call Error(3)
-      return
-    end if
-    ReadStatus = ' O.K. after reading data after DITE keyword.'
-    call ChkIfKey()
-  end if
-  !---  Process DIRE command
-  if (Key('DIRE')) then
-    dice_restart = .true.
-    call SetPos(LUInput,'DIRE',Line,iRc)
-    call ChkIfKey()
-  end if
-# endif
 
   !---  All keywords have been processed ------------------------------*
 
@@ -4060,14 +4067,13 @@ nDiff = 0
 if (DSCF .or. RF_On() .or. Langevin_On() .or. PCM_On() .or. Do_OFEmb .or. (KSDFT /= 'SCF')) &
   call IniSew(DSCF .or. Langevin_On() .or. PCM_On(),nDiff)
 ! ======================================================================
-#ifdef _DMRG_
-domcpdftDMRG = l_casdft .and. doDMRG
-twordm_qcm = domcpdftDMRG .or. (.not. Key('CION'))
-#endif
+if (QCMaquis_Available) then
+  domcpdftDMRG = l_casdft .and. doDMRG
+  twordm_qcm = domcpdftDMRG .or. (.not. Key('CION'))
+end if
 
-! Setup part for DMRG calculations
-#ifdef _DMRG_
-if (Key('DMRG') .or. doDMRG) then
+! Setup part for QCMaquis DMRG calculations
+if (doDMRG) then
   call get_environment_variable('Project',ProjectName)
   call get_environment_variable('WorkDir',WorkDir)
   ! Initialize the new interface
@@ -4078,9 +4084,9 @@ if (Key('DMRG') .or. doDMRG) then
                                qcmaquis_param%num_sweeps,trim(WorkDir)//'/'//trim(ProjectName),twordm_qcm,nroots,lroots,iroot, &
                                thre,weight, &
 #ifdef _MOLCAS_MPP_
-                               mpp_nprocs,mpp_procid, &
+                               nprocs=mpp_nprocs,myrank=mpp_procid, &
 #endif
-                               initial_occ)
+                               initial_occ=initial_occ)
   ! TODO: Support sweep_bond_dimension!
   ! This is an optional parameter to qcmaquis_interface_init not used here yet
   ! For now, it is set by the following qcmaquis_interface_set_param
@@ -4097,7 +4103,6 @@ if (Key('DMRG') .or. doDMRG) then
 
   call qcmaquis_interface_stdout(trim(ProjectName)//'.QCMaquis.log')
 end if
-#endif
 
 ! Check the input data
 

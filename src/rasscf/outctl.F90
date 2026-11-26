@@ -38,16 +38,11 @@ use rasscf_global, only: BName, CBLBM, cCI, CleanMask, CMAX, DE, DoDMRG, ECAS, E
                          iPCMRoot, iPT2, iRLXRoot, iRoot, iSPDen, iSupSM, iSymBB, ITER, ixSym, JBLBM, kIVO, KSDFT, lRoots, &
                          MaxOrbOut, NAC, NACPAR, NACPR2, NIN, NONEQ, nRoots, NSEC, OutFmt1, RFPert, RLXGrd, RotMax, Tot_Charge, &
                          Tot_El_Charge, Tot_Nuc_Charge, via_DFT, Weight
-#if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
 use rasscf_global, only: DoBlockDMRG, MxDMRG
-#endif
-#ifdef _ENABLE_DICE_SHCI_
 use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_SampleN, dice_stoc, diceOcc, nRef_dice
-#endif
-#ifdef _ENABLE_CHEMPS2_DMRG_
 use rasscf_global, only: ChemPS2_blb, ChemPS2_lrestart, ChemPS2_No4RDM, ChemPS2_Noise, ChemPS2_restart, Davidson_Tol, Do3RDM, &
                          HFOcc, Max_canonical, Max_Sweep, ThrE
-#endif
+use active_space_solver_cfg, only: as_solver
 use PrintLevel, only: DEBUG, TERSE, USUAL, VERBOSE
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
@@ -75,13 +70,8 @@ character(len=120) :: Line
 character(len=80) :: Note
 character(len=8) :: Fmt2, Label
 character(len=3) :: lIrrep(8)
-#ifdef _ENABLE_CHEMPS2_DMRG_
-integer(kind=iwp) :: iHFOcc
+integer(kind=iwp) :: iHFOcc, iref_dice
 character(len=3) :: SNAC
-#endif
-#ifdef _ENABLE_DICE_SHCI_
-integer(kind=iwp) :: iref_dice
-#endif
 real(kind=wp), allocatable :: CMON(:), CMOSO(:), DMs(:,:), DSave(:), DState(:), EneTmp(:), HEFF(:,:), Tmp0(:), X1(:), X2(:), &
                               X3(:), X4(:), X6(:)
 integer(kind=iwp), external :: Cho_X_GetTol, IsFreeUnit
@@ -160,58 +150,56 @@ if ((IPRLEV >= DEBUG) .and. (.not. lOPTO)) then
   call CollapseOutput(0,'Orbital specifications:')
   write(u6,*)
 
-# if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
   if (DoBlockDMRG) then
 
-#   ifdef _ENABLE_DICE_SHCI_
-    Line = ' '
-    write(Line(left-2:),'(A)') 'DICE specifications:'
-    call CollapseOutput(1,Line)
-    write(u6,Fmt2//'A)') '--------------------------'
-    write(u6,*)
-    write(u6,Fmt2//'A,T70,L6)') 'Heat-bath configuration interaction (JCTC, 2017, 13, 1595)',DoBlockDMRG
-    write(u6,Fmt2//'A,T45,L6)') 'Semistochastic algorithm',Dice_stoc
-    write(u6,Fmt2//'A,T45,L6)') 'Full restart',dice_restart
-    write(u6,Fmt2//'A,T45,I6)') 'Max iterations',dice_iter
-    write(u6,Fmt2//'A,T45,ES10.3)') 'Epsilon1',dice_eps1
-    write(u6,Fmt2//'A,T45,ES10.3)') 'Epsilon2',dice_eps2
-    write(u6,Fmt2//'A,T45,I6)') 'SampleN',dice_sampleN
-    write(u6,Fmt2//'A,T45)') 'Occupation guess'
-    do iref_dice=1,nref_dice
-      write(u6,Fmt2//'A)') trim(diceocc(iref_dice))
-    end do
-    call CollapseOutput(0,'DICE specifications:')
-#   else
+    if (as_solver == 'dice') then
+      Line = ' '
+      write(Line(left-2:),'(A)') 'DICE specifications:'
+      call CollapseOutput(1,Line)
+      write(u6,Fmt2//'A)') '--------------------------'
+      write(u6,*)
+      write(u6,Fmt2//'A,T70,L6)') 'Heat-bath configuration interaction (JCTC, 2017, 13, 1595)',DoBlockDMRG
+      write(u6,Fmt2//'A,T45,L6)') 'Semistochastic algorithm',Dice_stoc
+      write(u6,Fmt2//'A,T45,L6)') 'Full restart',dice_restart
+      write(u6,Fmt2//'A,T45,I6)') 'Max iterations',dice_iter
+      write(u6,Fmt2//'A,T45,ES10.3)') 'Epsilon1',dice_eps1
+      write(u6,Fmt2//'A,T45,ES10.3)') 'Epsilon2',dice_eps2
+      write(u6,Fmt2//'A,T45,I6)') 'SampleN',dice_sampleN
+      write(u6,Fmt2//'A,T45)') 'Occupation guess'
+      do iref_dice=1,nref_dice
+        write(u6,Fmt2//'A)') trim(diceocc(iref_dice))
+      end do
+      call CollapseOutput(0,'DICE specifications:')
+    else
 
-    Line = ''
-    write(Line(left-2:),'(A)') 'DMRG sweep specifications:'
-    call CollapseOutput(1,Line)
-    write(u6,Fmt2//'A)') '--------------------------'
-    write(u6,*)
-    write(u6,Fmt2//'A,T45,I6)') 'Number of renormalized basis',MxDMRG
-    write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
-#   ifdef _ENABLE_CHEMPS2_DMRG_
-    write(u6,Fmt2//'A,T45,I6)') 'Maximum number of sweeps',max_sweep
-    write(u6,Fmt2//'A,T45,I6)') 'Maximum number of sweeps in RDM',max_canonical
-    write(u6,Fmt2//'A,T45,ES10.3)') 'Threshold for restarting',chemps2_blb
-    write(u6,Fmt2//'A,T45,ES10.3)') 'Minimum Davidson tolerance',davidson_tol
-    write(u6,Fmt2//'A,T45,ES10.3)') 'DMRG convergence threshold',Half*THRE
-    write(u6,Fmt2//'A,T45,ES10.3)') 'Noise prefactor',chemps2_noise
-    write(u6,Fmt2//'A,T45,L6)') 'Restart from previous calculation',chemps2_restart
-    write(u6,Fmt2//'A,T45,L6)') 'Calculate 3-RDM and F.4-RDM',Do3RDM
-    write(u6,Fmt2//'A,T45,L6)') 'Disable F.4-RDM',chemps2_no4rdm
-    write(u6,Fmt2//'A,T45,I6)') 'Restart scheme in 3-RDM and F.4-RDM',chemps2_lrestart
-    write(SNAC,'(I3)') NAC
-    write(u6,Fmt2//'A,T45,'//trim(adjustl(SNAC))//'I2)') 'Occupation guess',(HFOCC(ihfocc),ihfocc=1,NAC)
-#   endif
+      Line = ''
+      write(Line(left-2:),'(A)') 'DMRG sweep specifications:'
+      call CollapseOutput(1,Line)
+      write(u6,Fmt2//'A)') '--------------------------'
+      write(u6,*)
+      write(u6,Fmt2//'A,T45,I6)') 'Number of renormalized basis',MxDMRG
+      write(u6,Fmt2//'A,T45,I6)') 'Number of root(s) required',NROOTS
+      if (as_solver == 'chemps2') then
+        write(u6,Fmt2//'A,T45,I6)') 'Maximum number of sweeps',max_sweep
+        write(u6,Fmt2//'A,T45,I6)') 'Maximum number of sweeps in RDM',max_canonical
+        write(u6,Fmt2//'A,T45,ES10.3)') 'Threshold for restarting',chemps2_blb
+        write(u6,Fmt2//'A,T45,ES10.3)') 'Minimum Davidson tolerance',davidson_tol
+        write(u6,Fmt2//'A,T45,ES10.3)') 'DMRG convergence threshold',Half*THRE
+        write(u6,Fmt2//'A,T45,ES10.3)') 'Noise prefactor',chemps2_noise
+        write(u6,Fmt2//'A,T45,L6)') 'Restart from previous calculation',chemps2_restart
+        write(u6,Fmt2//'A,T45,L6)') 'Calculate 3-RDM and F.4-RDM',Do3RDM
+        write(u6,Fmt2//'A,T45,L6)') 'Disable F.4-RDM',chemps2_no4rdm
+        write(u6,Fmt2//'A,T45,I6)') 'Restart scheme in 3-RDM and F.4-RDM',chemps2_lrestart
+        write(SNAC,'(I3)') NAC
+        write(u6,Fmt2//'A,T45,'//trim(adjustl(SNAC))//'I2)') 'Occupation guess',(HFOCC(ihfocc),ihfocc=1,NAC)
+      end if
 
-    ! NN.14 FIXME: haven't yet checked whether geometry opt. works correctly with DMRG
-    write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
-    call CollapseOutput(0,'DMRG sweep specifications:')
-#   endif
+      ! NN.14 FIXME: haven't yet checked whether geometry opt. works correctly with DMRG
+      write(u6,Fmt2//'A,T45,I6)') 'Root chosen for geometry opt.',IRLXROOT
+      call CollapseOutput(0,'DMRG sweep specifications:')
+    end if
 
   else
-# endif
 
     if (.not. doDMRG) then
       Line = ''
@@ -314,9 +302,7 @@ if ((IPRLEV >= DEBUG) .and. (.not. lOPTO)) then
     if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Print_NQ_Info()
     call CollapseOutput(0,'CI expansion specifications:')
 
-# if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
   end if
-# endif
 
 ! End of long if-block A over IPRLEV
 end if

@@ -63,36 +63,30 @@ public :: BName, CBLB, CBLBM, CCI, CleanMask, CMAX, CMSStartMat, CMSThreshold, C
           POTNUC, PRETHR, PROTHR, PRWTHR, PURIFY, QNSTEP, QNUPDT, RFpert, RLXGRD, ROTMAX, S, Start_Vectors, SXDAMP, SXSEL, SXSHFT, &
           THFACT, THRE, THREN, THRSX, THRTE, TITLE, TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA, VIA_DFT, WEIGHT
 
-#ifdef _DMRG_
-integer(kind=iwp) :: MPSCompressM
-logical(kind=iwp) :: DoDelChk, domcpdftDMRG, DoNEVPT2Prep, twordm_qcm
+! DMRG/SHCI back-end settings. Declared in every build; they are only
+! used when the corresponding back-end is selected (see DMRG_Backends).
+
+! QCMaquis
+integer(kind=iwp) :: MPSCompressM = 0
+logical(kind=iwp) :: DoDelChk = .false., domcpdftDMRG = .false., DoNEVPT2Prep = .false., twordm_qcm = .false.
 real(kind=wp), allocatable :: RF1(:), RF2(:)
 
-public :: DoDelChk, domcpdftDMRG, DoNEVPT2Prep, MPSCompressM, RF1, RF2, twordm_qcm
-#endif
+! CheMPS2
+integer(kind=iwp) :: chemps2_lrestart = 0, max_canonical = 0, max_sweep = 0
+real(kind=wp) :: chemps2_blb = Zero, chemps2_noise = Zero, davidson_tol = Zero
+logical(kind=iwp) :: chemps2_can = .false., chemps2_no4rdm = .false., chemps2_restart = .false.
 
-#if defined (_ENABLE_CHEMPS2_DMRG_)
-integer(kind=iwp) :: chemps2_lrestart, max_canonical, max_sweep
-real(kind=wp) :: chemps2_blb, chemps2_noise, davidson_tol
-logical(kind=iwp) :: chemps2_can, chemps2_no4rdm, chemps2_restart
+! Block and CheMPS2
+logical(kind=iwp) :: Do3RDM = .false.
 
-public :: chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, davidson_tol, max_canonical, &
-          max_sweep
-#endif
+! Dice
+integer(kind=iwp) :: dice_iter = 0, dice_sampleN = 0, nref_dice = 0
+real(kind=wp) :: dice_eps1 = Zero, dice_eps2 = Zero
+logical(kind=iwp) :: dice_restart = .false., dice_stoc = .false.
+character(len=500) :: diceocc(20) = ''
 
-#if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_)
-logical(kind=iwp) :: Do3RDM
-
-public :: Do3RDM
-#endif
-
-#ifdef _ENABLE_DICE_SHCI_
-integer(kind=iwp) :: dice_iter, dice_sampleN, nref_dice
-real(kind=wp) :: dice_eps1, dice_eps2
-logical(kind=iwp) :: dice_restart, dice_stoc
-character(LEN=500) :: diceocc(20)
-
-public :: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, nref_dice
-#endif
+public :: chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, davidson_tol, dice_eps1, &
+          dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, Do3RDM, DoDelChk, domcpdftDMRG, DoNEVPT2Prep, &
+          max_canonical, max_sweep, MPSCompressM, nref_dice, RF1, RF2, twordm_qcm
 
 end module rasscf_global

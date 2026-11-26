@@ -30,7 +30,6 @@ set (sources
      chkinp.F90
      cho_rasscf_rdinp.F90
      ci_solver_util.F90
-     cictl.F90
      cisx.F90
      clnmo.F90
      clsfls_rasscf.F90
@@ -50,7 +49,7 @@ set (sources
      cvbmn_rvb.F90
      cvbstart_rvb_lt9.F90
      davcre.F90
-     dmrgctl.F90
+     dmrg_ext_solver.F90
      done_rasscf.F90
      dwdens_rasscf.F90
      export1.F90
@@ -84,6 +83,7 @@ set (sources
      mkproj.F90
      mod_p2.F90
      natorb_rasscf.F90
+     native_ci_solver.F90
      neworb_rasscf.F90
      nstateopt.F90
      nstateopt2.F90
@@ -103,12 +103,14 @@ set (sources
      proc_inp.F90
      putrlx.F90
      qcmaquis_rdinp.F90
+     qcmaquis_solver.F90
      qune.F90
      ras_ci_dens.F90
      rasscf.F90
      rasscf_init.F90
      rasscf_mcontrol.F90
      raswfn.F90
+     rdm_ci_solver.F90
      rdsups.F90
      readin_vb.F90
      readmat.F90
@@ -118,6 +120,7 @@ set (sources
      rotorb.F90
      rotstate.F90
      scan_inp.F90
+     select_dmrg_solver.F90
      setpos.F90
      setprlev.F90
      sgfcin.F90

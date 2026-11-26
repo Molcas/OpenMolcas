@@ -18,9 +18,8 @@ subroutine Scan_Inp(iRc)
 ! Return codes are _RC_ALL_IS_WELL_ or _RC_INPUT_ERROR_
 ! ------------------------------------------------------------
 
-#ifdef _DMRG_
 use UnixInfo, only: ProgName
-#endif
+use DMRG_Backends, only: QCMaquis_Available
 use input_ras, only: CMD, Key, KeyFlags, LuInput, nKeys
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
@@ -31,14 +30,10 @@ integer(kind=iwp), intent(inout) :: iRC
 integer(kind=iwp) :: iCMD, istatus
 character(len=180) :: Line
 character(len=4) :: Command
-#ifdef _DMRG_
 logical(kind=iwp) :: qcmaquis_input
-#endif
 #include "warnings.h"
 
-#ifdef _DMRG_
 qcmaquis_input = .false.
-#endif
 
 ! If the return code is already set to indicate an error, there will
 ! be an error trace written out.
@@ -58,24 +53,24 @@ if ((IPRLOC(1) < DEBUG) .and. (iRc == _RC_ALL_IS_WELL_)) then
     call UpCase(Command)
     do iCmd=1,NKeys
 
-#     ifdef _DMRG_
-      if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
-        qcmaquis_input = .false.
-      else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
-        exit outer1
+      if (QCMaquis_Available) then
+        if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
+          qcmaquis_input = .false.
+        else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
+          exit outer1
+        end if
       end if
-#     endif
 
       if (Command == Cmd(iCmd)) then
 
-#       ifdef _DMRG_
         !> check for QCMaquis input section
-        if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
-          qcmaquis_input = .true.
-          KeyFlags(iCmd) = .true.
+        if (QCMaquis_Available) then
+          if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
+            qcmaquis_input = .true.
+            KeyFlags(iCmd) = .true.
+          end if
+          if (qcmaquis_input) exit
         end if
-        if (qcmaquis_input) exit
-#       endif
 
         KeyFlags(iCmd) = .true.
         ! Special case: Skip title line.
@@ -119,24 +114,24 @@ else
     call UpCase(Command)
     do iCmd=1,NKeys
 
-#     ifdef _DMRG_
-      if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
-        qcmaquis_input = .false.
-      else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
-        exit outer2
+      if (QCMaquis_Available) then
+        if ((ProgName(1:5) == 'rassc') .and. (command == 'ENDR')) then
+          qcmaquis_input = .false.
+        else if ((ProgName(1:5) == 'dmrgs') .and. (command == 'ENDO')) then
+          exit outer2
+        end if
       end if
-#     endif
 
       if (Command == Cmd(iCmd)) then
 
-#       ifdef _DMRG_
         !> check for QCMaquis input section
-        if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
-          qcmaquis_input = .true.
-          KeyFlags(iCmd) = .true.
+        if (QCMaquis_Available) then
+          if ((ProgName(1:5) == 'rassc') .and. (command == 'RGIN')) then
+            qcmaquis_input = .true.
+            KeyFlags(iCmd) = .true.
+          end if
+          if (qcmaquis_input) exit
         end if
-        if (qcmaquis_input) exit
-#       endif
 
         write(u6,*) ' Understood keyword '''//Cmd(iCmd)//''''
         KeyFlags(iCmd) = .true.
