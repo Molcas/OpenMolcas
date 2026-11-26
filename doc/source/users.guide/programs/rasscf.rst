@@ -1992,8 +1992,9 @@ A list of these keywords is given below:
     Default: for serial runs 0.0d0; for parallel runs 0.3d0.
 
 :kword:`OFEMbedding`
-  Performs a Orbital-Free Embedding (OFE)RASSCF calculation, available only in combination with Cholesky or RI integral representation.
-  The runfile of the environment subsystem renamed AUXRFIL is required.
+  Performs an orbital-free embedding (OFE) RASSCF calculation in the framework of frozen-density embedding theory
+  :cite:`Aquilante:2011,Zech:2015`. Requires Cholesky or RI integrals (the program stops otherwise) and the runfile of
+  the environment subsystem, renamed :file:`AUXRFIL`.
   An example of input for the keyword :kword:`OFEM` is the following: ::
 
     OFEMbedding
@@ -2008,14 +2009,23 @@ A list of these keywords is given below:
   fun2 is the xc-functional (LDA, LDA5, PBE and BLYP available at the moment).
   The OPTIONAL keyword :kword:`dFMD` has two arguments: first, the fraction of correlation potential to be added to the OFE potential;
   second, the exponential decay factor for this correction (used in PES calculations).
-  The OPTIONAL keyword :kword:`dFMD` specifies the fraction of correlation potential to be added to the OFE potential.
   The OPTIONAL keyword :kword:`FTHA` is used in a freeze-and-thaw cycle (EMIL Do While) to specify the (subsystems) energy convergence threshold.
+
+  The non-additive part of the embedding potential depends on the density of the embedded subsystem and is updated in
+  every iteration, so a converged CASSCF calculation is self-consistent with the embedding potential. This is not
+  the case with :kword:`CIONly`, or if a reference density of the embedded subsystem is provided on a runfile named
+  :file:`PRERFIL` (the embedding potential is then kept fixed). At the end, the program prints a table with the
+  components of the FDET energy; "Energy (A)" is the energy of the Hamiltonian of subsystem A alone and
+  "Energy (A+B)" the FDET total energy (for a state average, that of the average energy). This energy and whether the
+  embedding potential is self-consistent are passed to :program:`CASPT2` (:numref:`UG:sec:caspt2_ofe`).
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OFEMBEDDING" APPEAR="Orbital-free embedding" LEVEL="ADVANCED" KIND="STRING">
               %%Keyword: OFEM <advanced>
               <HELP>
-              Performs a Orbital-Free Embedding (OFE)RASSCF calculation, available only in combination with Cholesky or RI integral representation.
-              The runfile of the environment subsystem renamed AUXRFIL is required.
+              Performs an orbital-free embedding (OFE) RASSCF calculation. Requires Cholesky or RI integrals and
+              the runfile of the environment subsystem, renamed AUXRFIL.
+              The embedding potential is updated in every iteration; with CIONLY, or a fixed potential from a
+              reference density on PRERFIL, it is not self-consistent with the wave function.
               An example of input for the keyword OFEM is the following:
 
                 OFEMbedding
