@@ -29,7 +29,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: SO_Check, SO_Check_Requested, SO_FD_Check
+public :: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
 
 contains
 
@@ -274,5 +274,90 @@ contains
   end subroutine Rotate
 
 end subroutine SO_FD_Check
+
+!> Check 3: the second-order energy E^(2)(T), U = exp(R) = 1 + T, from
+!> the orbital form (Eq. 9) and from the second-order active-space
+!> Hamiltonian (Eqs. 22-25) must agree; both approach the exact energy
+!> of the orbitals C U with an error O(R^3).
+subroutine SO_E2_Check(CMO,D,P)
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Orbitals, SymOf, Typ
+  use Orbital_Spaces, only: nBas, nFro, nOrb, nSym, nTot2
+  use Constants, only: Zero, One
+  real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
+  integer(kind=iwp) :: iScale, k, p_, q_
+  real(kind=wp) :: E2i, E2o, Ex, Scal, Seed
+  real(kind=wp), allocatable :: CRot(:), R0(:,:), T(:,:), U(:,:), W(:,:), X(:,:)
+
+  write(u6,'(/,1X,A)') 'SO_E2_Check: second-order energy (Eq. 9 vs Eq. 25) and exact energy'
+  call SO_Dense_Setup(D,P)
+  call SO_Orbitals(CMO)
+  allocate(R0(nOrbT,nOrbT),T(nOrbT,nOrbT),U(nOrbT,nOrbT),W(nOrbT,nOrbT),X(nOrbT,nOrbT),CRot(nTot2))
+  R0(:,:) = Zero
+  Seed = 0.71_wp
+  do p_=1,nOrbT
+    do q_=1,p_-1
+      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_))) cycle
+      Seed = mod(Seed*997.0_wp+0.123_wp,One)
+      R0(p_,q_) = Seed-0.5_wp
+      R0(q_,p_) = -R0(p_,q_)
+    end do
+  end do
+  R0(:,:) = R0(:,:)/maxval(abs(R0))
+  Scal = 0.1_wp
+  do iScale=1,4
+    ! U = exp(Scal R0) (Taylor), T = U - 1
+    U(:,:) = Zero
+    X(:,:) = Zero
+    do k=1,nOrbT
+      U(k,k) = One
+      X(k,k) = One
+    end do
+    do k=1,40
+      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,Scal/real(k,kind=wp),X,nOrbT,R0,nOrbT,Zero,W,nOrbT)
+      X(:,:) = W(:,:)
+      U(:,:) = U(:,:)+X(:,:)
+    end do
+    T(:,:) = U(:,:)
+    do k=1,nOrbT
+      T(k,k) = T(k,k)-One
+    end do
+    call SO_Orbitals(CMO)
+    E2o = SO_E2_Orbital(T)
+    E2i = SO_E2_Integrals(T)
+    call Rotate_U()
+    call SO_Orbitals(CRot)
+    Ex = SO_Energy()
+    write(u6,'(1X,A,ES10.2,3(A,ES12.4))') 'SO_E2_Check: |R| =',Scal,'  E2(9)-E2(25) =',E2o-E2i,'  E-E2 =',Ex-E2o, &
+                                          '  E2-E0 =',E2o-SO_E2_Ref()
+    Scal = Scal/2
+  end do
+  deallocate(R0,T,U,W,X,CRot)
+  call SO_Dense_Free()
+
+contains
+
+  function SO_E2_Ref() result(E0)
+    real(kind=wp) :: E0
+    call SO_Orbitals(CMO)
+    E0 = SO_Energy()
+  end function SO_E2_Ref
+
+  !> CRot = CMO U (U in the global correlated-orbital index, block diagonal)
+  subroutine Rotate_U()
+    integer(kind=iwp) :: iOffC, iOffG, iSym, n, nB
+    CRot(:) = CMO(:)
+    iOffC = 0
+    iOffG = 0
+    do iSym=1,nSym
+      n = nOrb(iSym)
+      nB = nBas(iSym)
+      if (n > 0) call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+nFro(iSym)*nB+1),nB,U(iOffG+1:iOffG+n,iOffG+1:iOffG+n),n,Zero, &
+                             CRot(iOffC+nFro(iSym)*nB+1),nB)
+      iOffC = iOffC+nB**2
+      iOffG = iOffG+n
+    end do
+  end subroutine Rotate_U
+
+end subroutine SO_E2_Check
 
 end module SO_Check_Mod

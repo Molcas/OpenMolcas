@@ -44,9 +44,10 @@ real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 
 !> Integral-dependent quantities for the current orbitals
 real(kind=wp), allocatable :: JM(:,:,:,:), KM(:,:,:,:), H(:,:), FI(:,:), FA(:,:), AM(:,:)
-real(kind=wp) :: E_Cur = 0.0_wp
+real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
-public :: SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Orbitals, nOrbT, Typ, SymOf
+public :: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, SO_HessVec, &
+          SO_Orbitals, SO_Second_Order, SymOf, Typ
 
 contains
 
@@ -249,6 +250,7 @@ subroutine SO_Orbitals(CMO)
     i = Occ(kg)
     if (Typ(i) == 1) E_Cur = E_Cur+H(i,i)+FI(i,i)
   end do
+  E_Core = E_Cur
   do t=1,nAct
     do u=1,nAct
       E_Cur = E_Cur+FI(Act(t),Act(u))*Dact(t,u)
@@ -272,30 +274,28 @@ subroutine SO_Gradient(G)
   G(:,:) = 2.0_wp*(AM(:,:)-transpose(AM(:,:)))
 end subroutine SO_Gradient
 
-!> HR = Hessian times the rotation R (antisymmetric), as an antisymmetric
-!> matrix: Y = A R^T + R^T A + 2 sum_ls G^ql_ps R_sl,  HR = Y - Y^T
-subroutine SO_HessVec(R,HR)
+!> S(:,q) = sum_l G^ql X(:,l), q, l occupied (S(:,a) = 0 for secondary a);
+!> with S(T) the matrix B = A + S(T) of Eq. (19)
+subroutine SO_GContract(X,S)
   use Constants, only: Zero, One, Two, Four
-  real(kind=wp), intent(in) :: R(nOrbT,nOrbT)
-  real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
-  real(kind=wp), allocatable :: Y(:,:), F(:,:), Lm(:,:)
+  real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
+  real(kind=wp), allocatable :: F(:,:), Lm(:,:)
   integer(kind=iwp) :: q, l, qg, lg, t, u, v, w, vg
   real(kind=wp) :: Fac
 
-  allocate(Y(nOrbT,nOrbT),F(nOrbT,nOrbT),Lm(nOrbT,nOrbT))
+  allocate(F(nOrbT,nOrbT),Lm(nOrbT,nOrbT))
   F(:,:) = FI(:,:)+FA(:,:)
-  call DGEMM_('N','T',nOrbT,nOrbT,nOrbT,One,AM,nOrbT,R,nOrbT,Zero,Y,nOrbT)
-  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,R,nOrbT,AM,nOrbT,One,Y,nOrbT)
+  S(:,:) = Zero
   do qg=1,nOcc
     q = Occ(qg)
     do lg=1,nOcc
       l = Occ(lg)
-      ! G^ql (p,s) contracted: Y(p,q) += 2 sum_s G^ql_ps R_sl
       if ((Typ(q) == 1) .and. (Typ(l) == 1)) then
         ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
         Lm(:,:) = Four*KM(:,:,qg,lg)-transpose(KM(:,:,qg,lg))-JM(:,:,qg,lg)
         if (q == l) Lm(:,:) = Lm(:,:)+F(:,:)
-        call DGEMV_('N',nOrbT,nOrbT,Four,Lm,nOrbT,R(:,l),1,One,Y(:,q),1)
+        call DGEMV_('N',nOrbT,nOrbT,Two,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       else if ((Typ(q) == 2) .and. (Typ(l) == 1)) then
         ! G^tj_ps = sum_v D_tv L^vj_ps
         t = ActOf(q)
@@ -304,7 +304,7 @@ subroutine SO_HessVec(R,HR)
           vg = OccOf(Act(v))
           Lm(:,:) = Lm(:,:)+Dact(t,v)*(Four*KM(:,:,vg,lg)-transpose(KM(:,:,vg,lg))-JM(:,:,vg,lg))
         end do
-        call DGEMV_('N',nOrbT,nOrbT,Two,Lm,nOrbT,R(:,l),1,One,Y(:,q),1)
+        call DGEMV_('N',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       else if ((Typ(q) == 1) .and. (Typ(l) == 2)) then
         ! G^jt_ps = G^tj_sp
         t = ActOf(l)
@@ -313,7 +313,7 @@ subroutine SO_HessVec(R,HR)
           vg = OccOf(Act(v))
           Lm(:,:) = Lm(:,:)+Dact(t,v)*(Four*KM(:,:,vg,qg)-transpose(KM(:,:,vg,qg))-JM(:,:,vg,qg))
         end do
-        call DGEMV_('T',nOrbT,nOrbT,Two,Lm,nOrbT,R(:,l),1,One,Y(:,q),1)
+        call DGEMV_('T',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       else
         ! G^tu_ps = FI_ps D_tu + sum_vw [J^vw_ps G_tu,vw + 2 K^vw_ps G_tv,uw]
         t = ActOf(q)
@@ -327,13 +327,172 @@ subroutine SO_HessVec(R,HR)
             if (Fac /= Zero) Lm(:,:) = Lm(:,:)+Two*Fac*KM(:,:,OccOf(Act(v)),OccOf(Act(w)))
           end do
         end do
-        call DGEMV_('N',nOrbT,nOrbT,Two,Lm,nOrbT,R(:,l),1,One,Y(:,q),1)
+        call DGEMV_('N',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       end if
     end do
   end do
+  deallocate(F,Lm)
+end subroutine SO_GContract
+
+!> HR = Hessian times the rotation R (antisymmetric), as an antisymmetric
+!> matrix: Y = A R^T + R^T A + 2 sum_ls G^ql_ps R_sl,  HR = Y - Y^T
+subroutine SO_HessVec(R,HR)
+  use Constants, only: One, Two
+  real(kind=wp), intent(in) :: R(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
+  real(kind=wp), allocatable :: Y(:,:), S(:,:)
+
+  allocate(Y(nOrbT,nOrbT),S(nOrbT,nOrbT))
+  call SO_GContract(R,S)
+  Y(:,:) = Two*S(:,:)
+  call DGEMM_('N','T',nOrbT,nOrbT,nOrbT,One,AM,nOrbT,R,nOrbT,One,Y,nOrbT)
+  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,R,nOrbT,AM,nOrbT,One,Y,nOrbT)
   HR(:,:) = Y(:,:)-transpose(Y(:,:))
-  deallocate(Y,F,Lm)
+  deallocate(Y,S)
 end subroutine SO_HessVec
+
+!> E^(2)(T) of Eq. (9) for fixed densities: E0 + sum_rk T_rk [2 A_rk + sum_sl G^kl_rs T_sl]
+function SO_E2_Orbital(T) result(E2)
+  use Constants, only: Two
+  real(kind=wp), intent(in) :: T(nOrbT,nOrbT)
+  real(kind=wp) :: E2
+  real(kind=wp), allocatable :: S(:,:)
+  allocate(S(nOrbT,nOrbT))
+  call SO_GContract(T,S)
+  E2 = E_Cur+sum(T(:,:)*(Two*AM(:,:)+S(:,:)))
+  deallocate(S)
+end function SO_E2_Orbital
+
+!> Second-order active-space Hamiltonian for U = 1 + T, Eqs. (22)-(24):
+!> core energy Ec2 (with the nuclear repulsion), one-electron Fc2(t,u)
+!> and two-electron G2(t,u,v,w) = (tu|vw)^(2), active indices
+subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
+  use Constants, only: Zero, One, Two, Four
+  real(kind=wp), intent(in) :: Tm(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: Ec2, Fc2(nAct,nAct), G2(nAct,nAct,nAct,nAct)
+  real(kind=wp), allocatable :: Um(:,:), M(:,:), Wm(:,:), Lm(:,:), X(:,:,:,:)
+  integer(kind=iwp) :: i, j, ig, jg, t, u, v, w, tg, ug, vg, k
+
+  allocate(Um(nOrbT,nOrbT),M(nOrbT,nOrbT),Wm(nOrbT,nOrbT),Lm(nOrbT,nOrbT),X(nAct,nAct,nAct,nAct))
+  Um(:,:) = Tm(:,:)
+  do k=1,nOrbT
+    Um(k,k) = Um(k,k)+One
+  end do
+
+  ! Eq. (22): Ec2 = Ec + 4 sum_i [F^c T]_ii + 2 sum_ij [T^T (F^c delta_ij + L^ij) T]_ij
+  Ec2 = E_Core
+  do ig=1,nOcc
+    i = Occ(ig)
+    if (Typ(i) /= 1) cycle
+    Ec2 = Ec2+Four*dot_product(FI(i,:),Tm(:,i))
+    do jg=1,nOcc
+      j = Occ(jg)
+      if (Typ(j) /= 1) cycle
+      Lm(:,:) = Four*KM(:,:,ig,jg)-transpose(KM(:,:,ig,jg))-JM(:,:,ig,jg)
+      if (i == j) Lm(:,:) = Lm(:,:)+FI(:,:)
+      ! [T^T Lm T]_ij = Tm(:,i)^T Lm Tm(:,j)
+      Ec2 = Ec2+Two*dot_product(Tm(:,i),matvec(Lm,Tm(:,j)))
+    end do
+  end do
+
+  ! Eq. (23)
+  do t=1,nAct
+    tg = OccOf(Act(t))
+    do u=1,nAct
+      ug = OccOf(Act(u))
+      Fc2(t,u) = dot_product(Um(:,Act(t)),matvec(FI,Um(:,Act(u))))
+      do ig=1,nOcc
+        i = Occ(ig)
+        if (Typ(i) /= 1) cycle
+        Fc2(t,u) = Fc2(t,u)+Two*(dot_product(Um(:,i),matvec(JM(:,:,tg,ug),Um(:,i)))-JM(i,i,tg,ug)) &
+                   -(dot_product(Um(:,i),matvec(KM(:,:,tg,ug),Um(:,i)))-KM(i,i,tg,ug))
+        ! (T^T L^ui Tm)_ti + (T^T L^ti Tm)_ui
+        Lm(:,:) = Four*KM(:,:,ug,ig)-transpose(KM(:,:,ug,ig))-JM(:,:,ug,ig)
+        Fc2(t,u) = Fc2(t,u)+dot_product(Tm(:,Act(t)),matvec(Lm,Tm(:,i)))
+        Lm(:,:) = Four*KM(:,:,tg,ig)-transpose(KM(:,:,tg,ig))-JM(:,:,tg,ig)
+        Fc2(t,u) = Fc2(t,u)+dot_product(Tm(:,Act(u)),matvec(Lm,Tm(:,i)))
+      end do
+    end do
+  end do
+
+  ! Eq. (24)
+  do t=1,nAct
+    tg = OccOf(Act(t))
+    do v=1,nAct
+      vg = OccOf(Act(v))
+      ! X(t,u,v,w) = (T^T K^tv Tm)_uw
+      M(:,:) = KM(:,:,tg,vg)
+      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,M,nOrbT,Tm,nOrbT,Zero,Wm,nOrbT)
+      call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Tm,nOrbT,Wm,nOrbT,Zero,M,nOrbT)
+      do u=1,nAct
+        do w=1,nAct
+          X(t,u,v,w) = M(Act(u),Act(w))
+        end do
+      end do
+    end do
+  end do
+  ! G2 = -(tu|vw) + (U^T J^vw Um)_tu + (U^T J^tu Um)_vw, then the K terms
+  call Fix_J_Terms()
+  do t=1,nAct
+    do u=1,nAct
+      do v=1,nAct
+        do w=1,nAct
+          G2(t,u,v,w) = G2(t,u,v,w)+X(t,u,v,w)+X(u,t,v,w)+X(t,u,w,v)+X(u,t,w,v)
+        end do
+      end do
+    end do
+  end do
+  deallocate(Um,M,Wm,Lm,X)
+
+contains
+
+  !> G2 = -(tu|vw) + (U^T J^vw Um)_tu + (U^T J^tu Um)_vw
+  subroutine Fix_J_Terms()
+    real(kind=wp), allocatable :: UJU(:,:,:,:)
+    integer(kind=iwp) :: a, b, c, d
+    allocate(UJU(nAct,nAct,nAct,nAct))
+    do c=1,nAct
+      do d=1,nAct
+        call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,JM(:,:,OccOf(Act(c)),OccOf(Act(d))),nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
+        call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,M,nOrbT)
+        do a=1,nAct
+          do b=1,nAct
+            UJU(a,b,c,d) = M(Act(a),Act(b))
+          end do
+        end do
+      end do
+    end do
+    do a=1,nAct
+      do b=1,nAct
+        do c=1,nAct
+          do d=1,nAct
+            G2(a,b,c,d) = -JM(Act(a),Act(b),OccOf(Act(c)),OccOf(Act(d)))+UJU(a,b,c,d)+UJU(c,d,a,b)
+          end do
+        end do
+      end do
+    end do
+    deallocate(UJU)
+  end subroutine Fix_J_Terms
+
+  function matvec(A,x) result(y)
+    real(kind=wp), intent(in) :: A(:,:), x(:)
+    real(kind=wp) :: y(size(A,1))
+    call DGEMV_('N',size(A,1),size(A,2),One,A,size(A,1),x,1,Zero,y,1)
+  end function matvec
+
+end subroutine SO_Second_Order
+
+!> E^(2)(T) from the second-order active-space Hamiltonian, Eq. (25)
+function SO_E2_Integrals(T) result(E2)
+  use Constants, only: Half
+  real(kind=wp), intent(in) :: T(nOrbT,nOrbT)
+  real(kind=wp) :: E2, Ec2
+  real(kind=wp), allocatable :: Fc2(:,:), G2(:,:,:,:)
+  allocate(Fc2(nAct,nAct),G2(nAct,nAct,nAct,nAct))
+  call SO_Second_Order(T,Ec2,Fc2,G2)
+  E2 = Ec2+sum(Fc2(:,:)*Dact(1:nAct,1:nAct))+Half*sum(G2(:,:,:,:)*Gam(1:nAct,1:nAct,1:nAct,1:nAct))
+  deallocate(Fc2,G2)
+end function SO_E2_Integrals
 
 subroutine SO_Dense_Free()
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)
