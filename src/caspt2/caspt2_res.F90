@@ -14,7 +14,7 @@
 subroutine CASPT2_Res(VECROT,nVECROT)
 
 use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift, sigma_p_epsilon
-use caspt2_module, only: HZERO, IFMSCOUP, NASUP, NINDEP, NSTATE, NSYM
+use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use SC_NEVPT2, only: SC_prop, SC_NEVPT2_res
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -24,7 +24,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nVECROT
 real(kind=wp), intent(in) :: VECROT(nVECROT)
-integer(kind=iwp) :: ICONV, iRHSbk, iVecRbk, iVecXbk
+integer(kind=iwp) :: iCase, ICONV, iRHSbk, iSym, iVecRbk, iVecXbk, lg_V1, NAS, NIS
 real(kind=wp) :: SAV, SAVI, savreg
 real(kind=wp), allocatable :: coeff(:)
 
@@ -117,11 +117,27 @@ iRHS = iRHSbk
 if (IFMSCOUP) then
   ! LinDepLag needs it for the derivative of the removal of linearly dependent functions.
   if (do_lindep .and. any(NASUP(1:nSym,1:11) /= NINDEP(1:nSym,1:11))) then
-    call RHS_ZERO(iVecG)
-    coeff(:) = Half*VECROT(1:nState)
-    coeff(jStLag) = Zero
-    where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
-    call MS_Res(IVECW,iVecG,jStLag,coeff,.true.,'N')
+    if (MAXIT == 0) then
+      ! IVECC still has the contributions of the other states with twice the coefficients
+      do iSym=1,nSym
+        do iCase=1,MXCASE
+          NAS = NASUP(iSym,iCase)
+          NIS = NISUP(iSym,iCase)
+          if (NAS*NIS == 0) cycle
+          call RHS_ALLO(NAS,NIS,lg_V1)
+          call RHS_READ(NAS,NIS,lg_V1,iCase,iSym,IVECC)
+          call RHS_SCAL(NAS,NIS,lg_V1,Half)
+          call RHS_SAVE(NAS,NIS,lg_V1,iCase,iSym,iVecG)
+          call RHS_FREE(lg_V1)
+        end do
+      end do
+    else
+      call RHS_ZERO(iVecG)
+      coeff(:) = Half*VECROT(1:nState)
+      coeff(jStLag) = Zero
+      where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+      call MS_Res(IVECW,iVecG,jStLag,coeff,.true.,'N')
+    end if
   end if
   call mma_deallocate(coeff)
   ! The jStLag contribution is just half of S*W,
