@@ -126,6 +126,7 @@ set (sources
      so_check.F90
      so_dense.F90
      so_integrals.F90
+     so_wmk_step.F90
      sigvec.F90
      sphpur.F90
      spin_correlation.F90

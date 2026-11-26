@@ -10,7 +10,7 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine CIDIA(NCONF,CSFDIA,LUDAVID)
+subroutine CIDIA(NCONF,CSFDIA,LUDAVID,nFMO,FMO,nTUVX,TUVX)
 ! PURPOSE: - COMPUTE DIAGONAL ELEMENTS OF THE CI-MATRIX
 !            THE DETERMINANT BASIS
 !          - TRANSLATE FORM DET => CSF BASIS
@@ -18,17 +18,18 @@ subroutine CIDIA(NCONF,CSFDIA,LUDAVID)
 ! CALLING PARAMETERS:
 ! NCONF :  NO. OF CSF
 ! CSFDIA:  DIAGONAL OF CI MATRIX IN CSF BASIS
+! FMO, TUVX: THE ACTIVE-SPACE INTEGRALS (AS IN DAVCTL)
 
 use CI_Lib, only: CI_Diag_Cnf_Avg, CI_Lib_Diag
 use CI_Lib_Info, only: CI_Lib_Space
-use wadr, only: FMO, TUVX
 use rasscf_global, only: NSEL
 use timers, only: TimeHDiag
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: NCONF, LUDAVID
+integer(kind=iwp), intent(in) :: NCONF, LUDAVID, nFMO, nTUVX
+real(kind=wp), intent(in) :: FMO(nFMO), TUVX(nTUVX)
 real(kind=wp), intent(out) :: CSFDIA(NCONF)
 real(kind=wp) :: dum1, dum2, dum3, Time(2)
 integer(kind=iwp), parameter :: iState = 1
@@ -37,7 +38,7 @@ call Timing(Time(1),dum1,dum2,dum3)
 
 ! the configuration average of the CI library (the CI state of RASSCF; the
 ! P space of NSEL CSFs for the checks of MOLCAS_CI_VERIFY)
-call CI_Lib_Diag(iState,CI_Diag_Cnf_Avg,CI_Lib_Space(iState)%STSym,size(FMO),FMO,size(TUVX),TUVX,Zero,nConf,CSFDIA,nPMax=NSEL)
+call CI_Lib_Diag(iState,CI_Diag_Cnf_Avg,CI_Lib_Space(iState)%STSym,nFMO,FMO,nTUVX,TUVX,Zero,nConf,CSFDIA,nPMax=NSEL)
 
 ! PRINT CI-DIAGONAL
 

@@ -84,7 +84,7 @@ call Ini_David(lRoots,nConf,nDet,nSel,n_keep,nAc,LuDavid)
 ! CIVEC: TEMPORARY CI VECTOR IN CSF BASIS
 
 call mma_allocate(CIVEC,NCONF,label='CIVEC')
-if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID)
+if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID,nFMO,FMO,nTUVX,TUVX)
 
 !-----------------------------------------------------------------------
 ! OBTAIN STARTING VECTORS

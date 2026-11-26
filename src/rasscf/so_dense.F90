@@ -46,8 +46,9 @@ real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 real(kind=wp), allocatable :: JM(:,:,:,:), KM(:,:,:,:), H(:,:), FI(:,:), FA(:,:), AM(:,:)
 real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
-public :: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, SO_HessVec, &
-          SO_Orbitals, SO_Second_Order, SymOf, Typ
+public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
+          SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
+          SO_Set_Densities, SymOf, Typ
 
 contains
 
@@ -55,11 +56,8 @@ contains
 !> index) and P (packed RASSCF 2-RDM)
 subroutine SO_Dense_Setup(D,P)
   use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
-  use Index_Functions, only: iTri
-  use Constants, only: Zero
   real(kind=wp), intent(in) :: D(*), P(*)
-  integer(kind=iwp) :: iSym, r, ig, t, u, v, x, ntu, nvx
-  real(kind=wp) :: Fac
+  integer(kind=iwp) :: iSym, r, ig
 
   call SO_Dense_Free()
   nOrbT = sum(nOrb(1:nSym))
@@ -93,7 +91,20 @@ subroutine SO_Dense_Setup(D,P)
     end do
   end do
 
-  allocate(Dact(max(1,nAct),max(1,nAct)),Gam(max(1,nAct),max(1,nAct),max(1,nAct),max(1,nAct)))
+  call SO_Set_Densities(D,P)
+end subroutine SO_Dense_Setup
+
+!> New densities D (packed triangle) and P (packed RASSCF 2-RDM); with
+!> integrals present, FA, A and the energy are updated (no new integrals)
+subroutine SO_Set_Densities(D,P)
+  use Index_Functions, only: iTri
+  use Constants, only: Zero
+  real(kind=wp), intent(in) :: D(*), P(*)
+  integer(kind=iwp) :: t, u, v, x, ntu, nvx
+  real(kind=wp) :: Fac
+
+  if (.not. allocated(Dact)) &
+    allocate(Dact(max(1,nAct),max(1,nAct)),Gam(max(1,nAct),max(1,nAct),max(1,nAct),max(1,nAct)))
   Dact(:,:) = Zero
   Gam(:,:,:,:) = Zero
   do t=1,nAct
@@ -125,7 +136,8 @@ subroutine SO_Dense_Setup(D,P)
       end do
     end do
   end do
-end subroutine SO_Dense_Setup
+  if (allocated(JM)) call SO_Derived()
+end subroutine SO_Set_Densities
 
 !> Integrals for the orbitals CMO, then FI, FA, A and the energy (fixed densities)
 subroutine SO_Orbitals(CMO)
@@ -135,11 +147,10 @@ subroutine SO_Orbitals(CMO)
   use OneDat, only: sNoNuc, sNoOri
   use Index_Functions, only: nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Half, Two
+  use Constants, only: Zero, One, Two
   real(kind=wp), intent(in) :: CMO(nTot2)
   integer(kind=iwp) :: i, iC, iComp, iOff(8), iOffC, iOffT, iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, l, lg, &
-                       MaxOrb, nB, nO, t, u, v, w
-  real(kind=wp) :: PotNuc
+                       MaxOrb, nB, nO
   real(kind=wp), allocatable :: Blk(:,:), HAO(:), Sq(:,:), Tmp(:,:)
   character(len=8) :: Label
 
@@ -212,13 +223,23 @@ subroutine SO_Orbitals(CMO)
   end do
   call mma_deallocate(HAO)
 
-  ! FI = h + sum_i (2 J^ii - K^ii), FA = sum_tu D_tu (J^tu - K^tu/2)
+  ! FI = h + sum_i (2 J^ii - K^ii)
   FI(:,:) = H(:,:)
-  FA(:,:) = Zero
   do kg=1,nOcc
     i = Occ(kg)
     if (Typ(i) == 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
   end do
+  call SO_Derived()
+end subroutine SO_Orbitals
+
+!> FA, A and the energies from the integrals and the current densities
+subroutine SO_Derived()
+  use Constants, only: Zero, Half, Two
+  integer(kind=iwp) :: i, kg, t, u, v, w
+  real(kind=wp) :: PotNuc
+
+  ! FA = sum_tu D_tu (J^tu - K^tu/2)
+  FA(:,:) = Zero
   do t=1,nAct
     do u=1,nAct
       FA(:,:) = FA(:,:)+Dact(t,u)*(JM(:,:,OccOf(Act(t)),OccOf(Act(u)))-Half*KM(:,:,OccOf(Act(t)),OccOf(Act(u))))
@@ -261,7 +282,7 @@ subroutine SO_Orbitals(CMO)
       end do
     end do
   end do
-end subroutine SO_Orbitals
+end subroutine SO_Derived
 
 function SO_Energy() result(E)
   real(kind=wp) :: E
@@ -493,6 +514,132 @@ function SO_E2_Integrals(T) result(E2)
   E2 = Ec2+sum(Fc2(:,:)*Dact(1:nAct,1:nAct))+Half*sum(G2(:,:,:,:)*Gam(1:nAct,1:nAct,1:nAct,1:nAct))
   deallocate(Fc2,G2)
 end function SO_E2_Integrals
+
+!> Gradient at U = 1 + T for the current densities: B = A + S(T),
+!> At = U^T B, G = 2 (At - At^T) (Eq. 35)
+subroutine SO_Gradient_T(Um,G,At)
+  use Constants, only: Zero, One, Two
+  real(kind=wp), intent(in) :: Um(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: G(nOrbT,nOrbT), At(nOrbT,nOrbT)
+  real(kind=wp), allocatable :: Tm(:,:), Bm(:,:)
+  integer(kind=iwp) :: k
+  allocate(Tm(nOrbT,nOrbT),Bm(nOrbT,nOrbT))
+  Tm(:,:) = Um(:,:)
+  do k=1,nOrbT
+    Tm(k,k) = Tm(k,k)-One
+  end do
+  call SO_GContract(Tm,Bm)
+  Bm(:,:) = Bm(:,:)+AM(:,:)
+  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Bm,nOrbT,Zero,At,nOrbT)
+  G(:,:) = Two*(At(:,:)-transpose(At(:,:)))
+  deallocate(Tm,Bm)
+end subroutine SO_Gradient_T
+
+!> Hessian times R at U (At from SO_Gradient_T):
+!> Y = At R^T + R^T At + 2 U^T S(U R),  HR = Y - Y^T
+subroutine SO_HessVec_T(Um,At,R,HR)
+  use Constants, only: Zero, One, Two
+  real(kind=wp), intent(in) :: Um(nOrbT,nOrbT), At(nOrbT,nOrbT), R(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
+  real(kind=wp), allocatable :: X(:,:), Sx(:,:), Y(:,:)
+  allocate(X(nOrbT,nOrbT),Sx(nOrbT,nOrbT),Y(nOrbT,nOrbT))
+  call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,R,nOrbT,Zero,X,nOrbT)
+  call SO_GContract(X,Sx)
+  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,Two,Um,nOrbT,Sx,nOrbT,Zero,Y,nOrbT)
+  call DGEMM_('N','T',nOrbT,nOrbT,nOrbT,One,At,nOrbT,R,nOrbT,One,Y,nOrbT)
+  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,R,nOrbT,At,nOrbT,One,Y,nOrbT)
+  HR(:,:) = Y(:,:)-transpose(Y(:,:))
+  deallocate(X,Sx,Y)
+end subroutine SO_HessVec_T
+
+!> The second-order active-space Hamiltonian in the formats of the CI
+!> solvers of RASSCF: h1 packed triangle (global active index) with the
+!> core energy spread over the diagonal (E_core/N_el, as SGFCIN), g2 =
+!> TUVX packed (tu,vx), and the core energy
+subroutine SO_Pack_H2(Tm,nEl,h1,g2,Ec2)
+  use Index_Functions, only: iTri, nTri_Elem
+  real(kind=wp), intent(in) :: Tm(nOrbT,nOrbT)
+  integer(kind=iwp), intent(in) :: nEl
+  real(kind=wp), intent(out) :: h1(nTri_Elem(nAct)), g2(nTri_Elem(nTri_Elem(nAct))), Ec2
+  real(kind=wp), allocatable :: Fc2(:,:), G2f(:,:,:,:)
+  integer(kind=iwp) :: t, u, v, x
+  allocate(Fc2(nAct,nAct),G2f(nAct,nAct,nAct,nAct))
+  call SO_Second_Order(Tm,Ec2,Fc2,G2f)
+  do t=1,nAct
+    do u=1,t
+      h1(iTri(t,u)) = 0.5_wp*(Fc2(t,u)+Fc2(u,t))
+    end do
+    if (nEl > 0) h1(iTri(t,t)) = h1(iTri(t,t))+Ec2/real(nEl,kind=wp)
+  end do
+  do t=1,nAct
+    do u=1,t
+      do v=1,nAct
+        do x=1,v
+          if (iTri(v,x) > iTri(t,u)) cycle
+          g2(iTri(iTri(t,u),iTri(v,x))) = G2f(t,u,v,x)
+        end do
+      end do
+    end do
+  end do
+  deallocate(Fc2,G2f)
+end subroutine SO_Pack_H2
+
+!> Rotate the orbitals of the stored integrals: C <- C Um, with Um
+!> mixing occupied orbitals only among themselves (Um(occ,sec) = 0), so
+!> that J^kl and K^kl stay complete (Eq. 27); then FI, FA, A, energy
+subroutine SO_Rotate_Integrals(Um)
+  use Constants, only: Zero, One, Two
+  real(kind=wp), intent(in) :: Um(nOrbT,nOrbT)
+  real(kind=wp), allocatable :: Uo(:,:), Wm(:,:), Tmp4(:,:,:,:)
+  integer(kind=iwp) :: kg, lg, mg, ng, i
+  allocate(Uo(nOcc,nOcc),Wm(nOrbT,nOrbT),Tmp4(nOrbT,nOrbT,nOcc,nOcc))
+  do kg=1,nOcc
+    do lg=1,nOcc
+      Uo(kg,lg) = Um(Occ(kg),Occ(lg))
+    end do
+  end do
+  ! r, s indices: J' = U^T J U for every (k,l)
+  do kg=1,nOcc
+    do lg=1,nOcc
+      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,JM(:,:,kg,lg),nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
+      call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,JM(:,:,kg,lg),nOrbT)
+      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,KM(:,:,kg,lg),nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
+      call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,KM(:,:,kg,lg),nOrbT)
+    end do
+  end do
+  ! k, l indices
+  Tmp4(:,:,:,:) = Zero
+  do kg=1,nOcc
+    do lg=1,nOcc
+      do mg=1,nOcc
+        do ng=1,nOcc
+          if (Uo(mg,kg)*Uo(ng,lg) /= Zero) Tmp4(:,:,kg,lg) = Tmp4(:,:,kg,lg)+Uo(mg,kg)*Uo(ng,lg)*JM(:,:,mg,ng)
+        end do
+      end do
+    end do
+  end do
+  JM(:,:,:,:) = Tmp4(:,:,:,:)
+  Tmp4(:,:,:,:) = Zero
+  do kg=1,nOcc
+    do lg=1,nOcc
+      do mg=1,nOcc
+        do ng=1,nOcc
+          if (Uo(mg,kg)*Uo(ng,lg) /= Zero) Tmp4(:,:,kg,lg) = Tmp4(:,:,kg,lg)+Uo(mg,kg)*Uo(ng,lg)*KM(:,:,mg,ng)
+        end do
+      end do
+    end do
+  end do
+  KM(:,:,:,:) = Tmp4(:,:,:,:)
+  call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,H,nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
+  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,H,nOrbT)
+  FI(:,:) = H(:,:)
+  do kg=1,nOcc
+    i = Occ(kg)
+    if (Typ(i) == 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+  end do
+  call SO_Derived()
+  deallocate(Uo,Wm,Tmp4)
+end subroutine SO_Rotate_Integrals
 
 subroutine SO_Dense_Free()
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)

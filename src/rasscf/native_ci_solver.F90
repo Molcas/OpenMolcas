@@ -79,7 +79,7 @@ end subroutine Native_Setup
 
 subroutine Native_Solve(this,Problem,Energy,Info)
   use CMS, only: CMSGiveOpt, iCMSOpt
-  use wadr, only: CMO, FA, FI, FMO, TUVX
+  use wadr, only: CMO, FA, FI, TUVX
   use rasscf_global, only: CMSStartMat, ENER, ICMSP, iRotPsi, ITER, ITERCI, IXMSP, lRoots
   use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this
@@ -88,10 +88,9 @@ subroutine Native_Solve(this,Problem,Energy,Info)
   type(AS_Info_t), intent(out) :: Info
   logical(kind=iwp) :: Do_Rotate
 
-  ! Davidson diagonalization (energies in ENER, iterations in ITERCI).
-  ! The CI library works on the integrals of RASSCF itself (Problem%h1
-  ! and Problem%g2 are copies of FMO and TUVX), as it did before.
-  call DavCtl(size(FMO),FMO,size(TUVX),TUVX,Problem%Stage)
+  ! Davidson diagonalization (energies in ENER, iterations in ITERCI)
+  ! with the integrals of the problem (h1: FMO, g2: TUVX layout)
+  call DavCtl(size(Problem%h1),Problem%h1,size(Problem%g2),Problem%g2,Problem%Stage)
 
   ! At the final stage: rotate the states if requested
   if (Problem%Stage == 2) then
