@@ -16,8 +16,8 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-real(kind=wp) :: Heuer(4) = -huge(Heuer)
 integer(kind=iwp), protected :: hour, isdst, mday, mins, mon, pid, ppid, sec, wday, yday, year
+real(kind=wp) :: Heuer(4) = -huge(Heuer)
 character(len=256), protected :: HomeDir, MolcasDir, ProgName, RealName, Shell, SuperName, UserName
 character(len=*), parameter :: Month(12) = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], &
                                Weekday(7) = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']
@@ -31,8 +31,8 @@ subroutine init_UnixInfo(SuperModuleName,ModuleName)
 
   character(len=*), intent(in) :: SuperModuleName, ModuleName
   integer(kind=iwp) :: Ich, Islash, LenProgName
-  integer(kind=iwp), external :: StrnLn
   logical(kind=iwp) :: IfTest = .false.
+  integer(kind=iwp), external :: StrnLn
   interface
     subroutine UnixInfoC(pid,ppid,sec,min_,hour,mday,mon,year,wday,yday,isdst,username,realname,homedir,shell,molcasdir) &
                bind(C,name='unixinfoc_')
@@ -49,11 +49,11 @@ subroutine init_UnixInfo(SuperModuleName,ModuleName)
 
   ProgName = ModuleName
   SuperName = SuperModuleName
-  UserName = ' '
-  RealName = ' '
-  HomeDir = ' '
-  Shell = ' '
-  MolcasDir = ' '
+  UserName = ''
+  RealName = ''
+  HomeDir = ''
+  Shell = ''
+  MolcasDir = ''
 # ifndef _DEMO_
   call UnixInfoC(pid,ppid,sec,mins,hour,mday,mon,year,wday,yday,isdst,UserName,RealName,HomeDir,Shell,MolcasDir)
 # endif
@@ -81,8 +81,6 @@ subroutine init_UnixInfo(SuperModuleName,ModuleName)
   yday = yday+1
   if (IfTest) call PrtUnixInfo()
 
-  return
-
 end subroutine init_UnixInfo
 
 subroutine PrtUnixInfo()
@@ -105,8 +103,6 @@ subroutine PrtUnixInfo()
   write(u6,'(A,I35)')    ' Day of year       :',yday
   write(u6,'(A,I35)')    ' Daylight saving ? :',isdst
 
-  return
-
-  end subroutine PrtUnixInfo
+end subroutine PrtUnixInfo
 
 end module UnixInfo

@@ -69,9 +69,9 @@ Phi = product(Sing)
 
 call mma_allocate(Aux,nDim,nVec,Label='Aux')
 call mult(OB1,Umat,Aux,.false.,.false.)
-OB1(:,:) = Aux
+OB1(:,:) = Aux(:,:)
 call mult(OB2,Vmat,Aux,.false.,.true.)
-OB2(:,:) = Aux
+OB2(:,:) = Aux(:,:)
 call mma_deallocate(Aux)
 
 ! Transform BP by replacing the OB1 basis with OB2

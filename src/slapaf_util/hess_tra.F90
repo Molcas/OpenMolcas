@@ -64,6 +64,5 @@ call RecPrt('Hss_Q',' ',Hss_Q,nInter,nInter)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Hess_Tra

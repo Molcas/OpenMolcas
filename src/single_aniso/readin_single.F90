@@ -110,7 +110,7 @@ doplot = .false.
 nlanth = 0
 nDIMcf = 0
 lDIMcf = 0
-cME = '  '
+cME = ''
 
 cryst(:) = Zero
 coord(:) = Zero
@@ -141,10 +141,10 @@ do
 # endif
   LINENR = LINENR+1
   call NORMAL(LINE)
-  if ((LINE(1:1) == '*') .or. (LINE == ' ')) cycle
+  if ((LINE(1:1) == '*') .or. (LINE == '')) cycle
 
   select case (LINE(1:4))
-    case ('END ','    ')
+    case ('END','')
       exit
     !------------------------------------------
     !case ('TYPE')
@@ -457,7 +457,7 @@ do
         write(u6,*) 'TEXP: nT=',nT
 #       endif
         do i=1,NT
-          read(5,*,iostat=istatus) texp(i),chit_exp(i)
+          read(u5,*,iostat=istatus) texp(i),chit_exp(i)
           if (istatus < 0) call Error(2)
 #         ifdef _DEBUGPRINT_
           write(u6,*) 'TEXP: texp(i), chit_exp(i)=',texp(i),chit_exp(i)
@@ -1126,7 +1126,7 @@ if (compute_CF) then
     if (Det_zmagn < Zero) then
       write(u6,'(A)') 'QUAX: The determinant of the rotation matrix provided in the input is NEGATIVE.'
       write(u6,'(A,F22.14)') 'Determinant = ',Det_zmagn
-      write(u6,'(A)') 'This means that the matrix you have provided can be decomposed in a product of two '
+      write(u6,'(A)') 'This means that the matrix you have provided can be decomposed in a product of two'
       write(u6,'(A)') 'matrices: Rotation*Inversion'
       write(u6,'(A)') 'The determinant of the Rotation matrix must be POSITIVE.'
       write(u6,'(A)') 'The program will stop.'
@@ -1179,10 +1179,10 @@ end if
 !------ CHECK the data from INPUT ------------------------------
 !if (iprint > 10) then
 
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 write(u6,'(A,  F9.5)') 'ZJPR :         = ',zJ
 write(u6,'(A,  I3  )') 'PRLV :         = ',iprint
-# endif
+#endif
 
 !if (.not. compute_g_tensors) then
 !  !generate an array of 10 low-lying groups of states
@@ -1263,10 +1263,10 @@ if (compute_magnetization) then
   end if
   if (zeeman_energy) then
     if (nDirZee == 1) then
-      write(u6,'(2A,I2,1x,A)') 'ZEEM :         = ',' Zeeman splitting for the following direction of the '
+      write(u6,'(2A,I2,1x,A)') 'ZEEM :         = ',' Zeeman splitting for the following direction of the'
       write(u6,'(18x,A)') 'applied magnetic field is given in the "zeeman_energy_xxx.txt" file in $WorkDir/'
     else if (nDirZee > 1) then
-      write(u6,'(2A,I2,1x,A)') 'ZEEM :         = ',' Zeeman splitting for the following',nDirZee,' directions of the '
+      write(u6,'(2A,I2,1x,A)') 'ZEEM :         = ',' Zeeman splitting for the following',nDirZee,' directions of the'
       write(u6,'(18x,A)') 'applied magnetic field are given in the "zeeman_energy_xxx.txt" files in $WorkDir/.'
     else
       write(u6,'(A)') 'Error in input processing. nDirZee<0!'
@@ -1284,7 +1284,7 @@ if (compute_torque) write(u6,'(A,A )') 'TORQ :         = ',' torque magnetizatio
 if (doplot) write(u6,'(A,A )') 'PLOT :         = ',' GNUPLOT scripts and corresponding XT, M and UBAR plots will be generated'
 
 if (Do_structure_abc) then
-  write(u6,'(2A)') 'ABCC :         = ','the main magnetic axes for the computed pseudospins are written also in the '
+  write(u6,'(2A)') 'ABCC :         = ','the main magnetic axes for the computed pseudospins are written also in the'
   write(u6,'( A)') 'crystallographic "abc" axes'
   write(u6,'(10x,A,F9.4)') 'a       = ',cryst(1)
   write(u6,'(10x,A,F9.4)') 'b       = ',cryst(2)
@@ -1299,8 +1299,6 @@ if (compute_g_tensors .and. compute_barrier) then
   Nblock = sum(ndim(1:nMult))
   write(u6,'(A,i4)') 'nBlock = ',nBlock
 end if
-
-return
 
 contains
 

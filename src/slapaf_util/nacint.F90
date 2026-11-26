@@ -27,7 +27,7 @@ real(kind=wp) :: Fact
 integer(kind=iwp), external :: iDeg
 
 H12 = Zero
-if (lWrite_) write(u6,'(2A,F18.8,A,F18.8,A)') Label,' : H12               = ',H12,' hartree '
+if (lWrite_) write(u6,'(2A,F18.8,A,F18.8,A)') Label,' : H12               = ',H12,' hartree'
 
 ! Compute the WDC B-matrix
 
@@ -45,7 +45,5 @@ call RecPrt('Bf',' ',Bf,3,nCent)
 ! Compute the cartesian derivative of the B-Matrix.
 
 if (ldB) dBf(:,:,:,:) = Zero
-
-return
 
 end subroutine NACInt

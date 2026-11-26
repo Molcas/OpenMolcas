@@ -94,7 +94,7 @@ call RecPrt('B(in)',' ',Btmp,LDB,NRHS)
 LWork = -1
 INFO = 0
 call dgels_(Mode,M,N,NRHS,A,LDA,Btmp,LDB,Temp,LWork,INFO)
-LWork = int(Temp(1))
+LWork = int(Temp(1),kind=iwp)
 call mma_allocate(Work,LWork,Label='Work')
 INFO = 0
 call dgels_(Mode,M,N,NRHS,A,LDA,Btmp,LDB,Work,LWork,INFO)
@@ -102,8 +102,8 @@ if (INFO > 0) then
   call WarningMessage(2,'Error in Eq_Solver')
   write(u6,*)
   write(u6,*) '***********************************************'
-  write(u6,*) ' ERROR: Eq_Solver could not find a solution.   '
-  write(u6,*) ' The matrix is rank deficient.                 '
+  write(u6,*) ' ERROR: Eq_Solver could not find a solution.'
+  write(u6,*) ' The matrix is rank deficient.'
   write(u6,*) '***********************************************'
   call Quit(_RC_INTERNAL_ERROR_)
 end if
@@ -130,6 +130,5 @@ call mma_deallocate(A)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Eq_Solver

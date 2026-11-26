@@ -50,7 +50,7 @@ call Fold_tMat(nSym,nBas,DMAT(:,1),DMAT(:,1))
 DMAT(:,1) = Half*DMAT(:,1)
 call Fold_tMat(nSym,nBas,DMAT(:,2),DMAT(:,2))
 DMAT(:,2) = Half*DMAT(:,2)
-Grad = Zero
+Grad(:) = Zero
 
 call wrap_DrvNQ('HUNTER',F_DFT,1,TW,DMAT(:,1),nBT,1,.false.,Grad,1,'SCF ')
 
@@ -59,7 +59,5 @@ DeTW = (TW-TW0)/real(nElk,kind=wp)
 
 call mma_deallocate(F_DFT)
 call mma_deallocate(DMAT)
-
-return
 
 end subroutine Tw_corr

@@ -89,7 +89,7 @@ if (Do_ESPF .or. lRF .or. (KSDFT /= 'SCF') .or. Do_OFemb .or. EFP_On()) then
   ! not being linear or bilinears, the total density is read from
   ! the runfile (as put there by dmat).
 
-  iCharge = int(Tot_Charge)
+  iCharge = int(Tot_Charge,kind=iwp)
   NonEq = .false.
   Do_DFT = .true.
   iDumm = 1
@@ -325,7 +325,7 @@ contains
 
 subroutine Drv2El_dscf_Front_End(Tmp)
 
-  real(kind=wp) :: Tmp(:,:)
+  real(kind=wp), intent(inout) :: Tmp(:,:)
 
   ! while the Drv2El_dscf can't handle UHF in a trivial way this interface has
   ! to be used.

@@ -47,7 +47,7 @@ integer(kind=iwp), intent(in) :: nDT, nEO, nCMO, iCase
 real(kind=wp), intent(in) :: OneHam(nDT), Ovlp(nDT), Dens(nDT), TwoHam(nDT), EOrb(nEO), OccNo(nEO), CMO(nCMO), MssVlc(nDT), &
                              Darwin(nDT)
 character(len=80), intent(out) :: Note
-integer(kind=iwp) :: iBs, iCharge, iCMO, ij, i_Or, iPL, iRC, iSpin, iSym, iv, iVec, jCase
+integer(kind=iwp) :: i_Or, iBs, iCharge, iCMO, ij, iPL, iRC, iSpin, iSym, iv, iVec, jCase
 real(kind=wp) :: EHomo, ELumo, ERelDC, ERelMV
 logical(kind=iwp) :: DeBug, Dff, Do_DFT, Do_ESPF, First, FullMlk, get_BasisType, NonEq, PrEne, PrOcc
 character(len=60) :: Frmt
@@ -76,10 +76,10 @@ if (jPrint >= 4) Debug = .true.
 #endif
 
 Frmt = '(6X,A,T50,F17.10)'
-AlphaLabel = ' '
+AlphaLabel = ''
 if (nD == 2) then
-  if (iCase == 0) AlphaLabel = ' (alpha) '
-  if (iCase == 1) AlphaLabel = ' (beta)  '
+  if (iCase == 0) AlphaLabel = ' (alpha)'
+  if (iCase == 1) AlphaLabel = ' (beta)'
 end if
 
 if (Do_SpinAV) AlphaLabel = Alphalabel(1:9)//'and (spin-averaged)'
@@ -137,7 +137,7 @@ end if
 call DecideOnESPF(Do_ESPF)
 !nf if ((lRF .or. (KSDFT /= 'SCF')) .and. (.not. oneel_NDDO) .and.
 if ((Do_ESPF .or. lRF .or. (KSDFT /= 'SCF') .or. EFP_On()) .and. (.not. oneel_NDDO) .and. (iCase == 0)) then
-  iCharge = int(Tot_Charge)
+  iCharge = int(Tot_Charge,kind=iwp)
   NonEq = .false.
   !call Get_PotNuc(PotNuc)
   !call Get_dScalar('PotNuc',PotNuc)

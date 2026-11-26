@@ -38,8 +38,6 @@ if (istatus /= 0) call Error_quit()
 
 close(LU)
 
-return
-
 contains
 
 subroutine Error_quit()

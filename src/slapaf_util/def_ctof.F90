@@ -68,7 +68,7 @@ neq = index(Line,'=')
 if (neq == 0) then
   call WarningMessage(2,'Error in Def_CTOF')
   write(u6,'(A)') '***********************************'
-  write(u6,'(A)') ' Syntax error in line :            '
+  write(u6,'(A)') ' Syntax error in line :'
   write(u6,'(A)') Line(1:33),'...'
   write(u6,'(A)') '***********************************'
   call Quit_OnUserError()
@@ -80,7 +80,7 @@ else
   if (jEnd-iFrst+1 > 8) then
     call WarningMessage(2,'Error in Def_CTOF')
     write(u6,'(A)') '***********************************'
-    write(u6,'(A)') ' Syntax error in line :            '
+    write(u6,'(A)') ' Syntax error in line :'
     write(u6,'(A)') Line(1:33),'...'
     write(u6,'(A,A)') Line(iFrst:jEnd),' has more than 8 character'
     write(u6,'(A)') '***********************************'
@@ -99,15 +99,15 @@ if (index(Temp,'CART') /= 0) then
   if (index(Temp(nGo:nTemp),'X') /= 0) then
     nGo = nGo-1+index(Temp(nGo:nTemp),'X')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'X     '
+    Typ = 'X'
   else if (index(Temp(nGo:nTemp),'Y') /= 0) then
     nGo = nGo-1+index(Temp(nGo:nTemp),'Y')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'Y     '
+    Typ = 'Y'
   else if (index(Temp(nGo:nTemp),'Z') /= 0) then
     nGo = nGo-1+index(Temp(nGo:nTemp),'Z')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'Z     '
+    Typ = 'Z'
   else
     nGo = -1
     call WarningMessage(2,'Error in Def_CTOF')
@@ -134,12 +134,12 @@ else if (index(Temp,'ANGL') /= 0) then
   nCntr = 3
   nGo = index(Temp,'ANGL')
   nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-  Typ = 'BEND  '
+  Typ = 'BEND'
 else if (index(Temp,'DIHE') /= 0) then
   nCntr = 4
   nGo = index(Temp,'DIHE')
   nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-  Typ = 'TRSN  '
+  Typ = 'TRSN'
 else if (index(Temp,'OUTO') /= 0) then
   nCntr = 4
   nGo = index(Temp,'OUTO')
@@ -159,10 +159,10 @@ else if (index(Temp,'DISS') /= 0) then
   nGo = i3+1
   Temp = Line(i1+1:i2-1)
   read(Temp,Frmt) Tmp
-  nCntr = nint(Tmp)
+  nCntr = nint(Tmp,kind=iwp)
   Temp = Line(i2+1:i3-1)
   read(Temp,Frmt) Tmp
-  mCntr = nint(Tmp)
+  mCntr = nint(Tmp,kind=iwp)
   Typ = 'DISSOC'
 else
   nGo = -1
@@ -186,7 +186,5 @@ call mma_deallocate(Temp2)
 call mma_deallocate(xyz)
 
 close(Lu_UDIC)
-
-return
 
 end subroutine Def_CtoF

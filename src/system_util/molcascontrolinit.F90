@@ -17,9 +17,9 @@ use Definitions, only: iwp
 
 implicit none
 character(len=*), intent(in) :: Label
+integer(kind=iwp) :: i, ic, islast, Lu
 character(len=512) :: tmp
 character(len=32) :: My
-integer(kind=iwp) :: i, ic, islast, Lu
 integer(kind=iwp), parameter :: nLines = 20
 character(len=*), parameter :: filename = 'molcas.control'
 integer(kind=iwp), external :: StrnLn
@@ -33,7 +33,7 @@ islast = 0
 
 do
   i = index(tmp,',')
-  My = ' '
+  My = ''
   if (i > 0) then
     My(1:i-1) = tmp(1:i-1)
     tmp = tmp(i+1:)
@@ -52,7 +52,5 @@ do
   if (islast /= 0) exit
 end do
 close(Lu)
-
-return
 
 end subroutine MolcasControlInit

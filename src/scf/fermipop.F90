@@ -68,7 +68,7 @@ end if
 !----------------------------------------------------------------------*
 #ifdef _DEBUGPRINT_
 write(u6,'(a)') 'Scan for Fermi energy level'
-write(u6,'(a)') '       ef             y       '
+write(u6,'(a)') '       ef             y'
 write(u6,'(a)') ' -------------- --------------'
 #endif
 
@@ -107,7 +107,7 @@ end do
 !----------------------------------------------------------------------*
 #ifdef _DEBUGPRINT_
 write(u6,'(a)') 'Refine Fermi level with interval halving'
-write(u6,'(a)') '       y0            y2             y1       '
+write(u6,'(a)') '       y0            y2             y1'
 write(u6,'(a)') ' -------------- -------------- --------------'
 y1 = f
 #endif
@@ -170,7 +170,5 @@ o(:) = f*o(:)
 !----------------------------------------------------------------------*
 
 FermiPop = ef
-
-return
 
 end function FermiPop

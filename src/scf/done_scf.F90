@@ -56,7 +56,7 @@ integer(kind=iwp) :: i, iCol, iDSc, iOff, iOffD, ipCMO, ipDlt, ipDScc, ipOcc, iR
 integer(kind=iwp) :: nOcc
 #endif
 real(kind=wp) :: rSum, xsign
-real(kind=wp), pointer :: pCMO(:,:), pOcc(:), pDlt(:)
+real(kind=wp), pointer :: pCMO(:,:), pDlt(:), pOcc(:)
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -143,7 +143,4 @@ end if
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine DOne_SCF

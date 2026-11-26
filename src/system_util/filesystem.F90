@@ -15,8 +15,8 @@ module filesystem
 
 #include "compiler_features.h"
 
-use, intrinsic :: iso_c_binding, only: c_char, c_int, c_ptr, c_null_char
-use fortran_strings, only: split, StringWrapper_t, Cptr_to_str, str
+use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char, c_ptr
+use fortran_strings, only: Cptr_to_str, split, str, StringWrapper_t
 use linalg_mod, only: abort_
 use Definitions, only: iwp, MOLCAS_C_INT
 
@@ -25,8 +25,7 @@ use Definitions, only: iwp, MOLCAS_C_INT
 implicit none
 private
 
-public :: getcwd_, chdir_, symlink_, get_errno_, strerror_, mkdir_, &
-  remove_, real_path, basename, inquire_, copy_
+public :: basename, chdir_, copy_, get_errno_, getcwd_, inquire_, mkdir_, real_path, remove_, strerror_, symlink_
 
 interface
   subroutine getcwd_c(path,n,err) bind(C,name='getcwd_wrapper')
@@ -76,13 +75,13 @@ interface
 
   subroutine copy_c(src,dst,err) bind(C,name='copy')
     import :: c_char, MOLCAS_C_INT
-    character(len=1,kind=c_char), intent(in) :: src(*),dst(*)
+    character(len=1,kind=c_char), intent(in) :: src(*), dst(*)
     integer(kind=MOLCAS_C_INT), intent(out) :: err
   end subroutine copy_c
 
   function access_c(path) bind(C,name='access_wrapper')
     import :: c_char, MOLCAS_C_INT
-    integer(kind=MOLCAS_C_INT)  :: access_c
+    integer(kind=MOLCAS_C_INT) :: access_c
     character(len=1,kind=c_char), intent(in) :: path(*)
   end function access_c
 
@@ -97,7 +96,7 @@ subroutine getcwd_(path,err)
   integer(kind=iwp), intent(out), optional :: err
   integer(kind=MOLCAS_C_INT) :: c_err
   call getcwd_c(path,len(path,MOLCAS_C_INT),c_err)
-  if (present(err)) err = int(c_err)
+  if (present(err)) err = int(c_err,kind=iwp)
 end subroutine getcwd_
 
 !> @brief
@@ -107,7 +106,7 @@ subroutine chdir_(path,err)
   integer(kind=iwp), intent(out), optional :: err
   integer(kind=MOLCAS_C_INT) :: c_err
   call chdir_c(trim(path)//c_null_char,c_err)
-  if (present(err)) err = int(c_err)
+  if (present(err)) err = int(c_err,kind=iwp)
 end subroutine chdir_
 
 !> @brief
@@ -117,7 +116,7 @@ subroutine symlink_(to,from,err)
   integer(kind=iwp), intent(out), optional :: err
   integer(kind=MOLCAS_C_INT) :: c_err
   call symlink_c(trim(to)//c_null_char,trim(from)//c_null_char,c_err)
-  if (present(err)) err = int(c_err)
+  if (present(err)) err = int(c_err,kind=iwp)
 end subroutine symlink_
 
 !> @brief
@@ -126,7 +125,7 @@ subroutine mkdir_(path,err)
   character(len=*), intent(in) :: path
   integer(kind=iwp), intent(out), optional :: err
   integer(kind=MOLCAS_C_INT) :: loc_err
-  call mkdir_c(trim(path)//c_null_char,int(o'772',MOLCAS_C_INT),loc_err)
+  call mkdir_c(trim(path)//c_null_char,int(o'772',kind=MOLCAS_C_INT),loc_err)
   if (present(err)) err = loc_err
 end subroutine mkdir_
 
@@ -134,7 +133,7 @@ end subroutine mkdir_
 !> Return the global error number.
 function get_errno_()
   integer(kind=iwp) :: get_errno_
-  get_errno_ = int(get_errno_c())
+  get_errno_ = int(get_errno_c(),kind=iwp)
 end function get_errno_
 
 !> @brief
@@ -150,18 +149,18 @@ function strerror_(errnum) result(res)
   rc = aixerr(errstr)
   res = trim(errstr)
 # else
-  res = Cptr_to_str(strerror_c(int(errnum,c_int)))
+  res = Cptr_to_str(strerror_c(int(errnum,kind=c_int)))
 # endif
 end function strerror_
 
 !> @brief
 !> Remove the file `path`.
 subroutine remove_(path,err)
-  character(len=*) :: path
+  character(len=*), intent(in) :: path
   integer(kind=iwp), intent(out), optional :: err
   integer(kind=MOLCAS_C_INT) :: loc_err
   call remove_c(trim(path)//c_null_char,loc_err)
-  if (present(err)) err = int(loc_err)
+  if (present(err)) err = int(loc_err,kind=iwp)
 end subroutine remove_
 
 !> @brief
@@ -169,8 +168,8 @@ end subroutine remove_
 function real_path(molcas_name) result(path)
   character(len=:), allocatable :: path
   character(len=*), intent(in) :: molcas_name
-  character(len=1024) :: buffer
   integer(kind=iwp) :: L
+  character(len=1024) :: buffer
   call prgmtranslate_master(molcas_name,buffer,L)
   path = buffer(:L)
 end function real_path
@@ -208,11 +207,11 @@ end function inquire_
 !> This function is not guaranteed to be thread-safe.
 !> As long as `dst` is different for two processes calling at the same
 !> time, it is safe to use in process-based parallelisation.
-subroutine copy_(src, dst, err)
+subroutine copy_(src,dst,err)
   character(len=*), intent(in) :: src, dst
   integer(kind=iwp), intent(out), optional :: err
   integer(kind=iwp) :: err_
-  call copy_c(trim(src)//c_null_char, trim(dst)//c_null_char, err_)
+  call copy_c(trim(src)//c_null_char,trim(dst)//c_null_char,err_)
   if (present(err)) then
     err = err_
   else if (err_ /= 0) then

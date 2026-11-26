@@ -26,15 +26,14 @@ use Constants, only: Zero, Two
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: nInter
-integer(kind=iwp) :: iCount, jCount, jInter, kCount, kInter, lInter
+integer(kind=iwp) :: iCount, jCount, jInter, kCount, kInter, lInter, nInter
 
 nInter = size(Shift,1)
 
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 call RecPrt('NwShft  qInt',' ',qInt,nInter,iter)
 call RecPrt('NwShft Shift',' ',Shift,nInter,iter-1)
-# endif
+#endif
 
 ! Compute the new shift
 
@@ -110,9 +109,9 @@ end if
 ! Compute the new parameter set.
 qInt(:,iter+1) = qInt(:,iter)+Shift(:,iter)
 
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 call RecPrt('  qInt',' ',qInt,nInter,iter+1)
 call RecPrt(' Shift',' ',Shift,nInter,iter)
-# endif
+#endif
 
 end subroutine NwShft

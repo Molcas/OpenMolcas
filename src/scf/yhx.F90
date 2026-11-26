@@ -37,8 +37,8 @@ real(kind=wp), target, intent(in) :: X(nXY)
 real(kind=wp), target, intent(out) :: Y(nXY)
 integer(kind=iwp) :: iD, iOcc, iOff_F, iOff_XY, iSym, iVir, jOcc, jVir, nD, nOccmF, nOrbmF
 real(kind=wp) :: Hij, Tmp
-real(kind=wp), parameter :: Hii_Max = One, Hii_Min = 0.05_wp
 real(kind=wp), pointer :: Fock(:,:), XP(:,:), YP(:,:)
+real(kind=wp), parameter :: Hii_Max = One, Hii_Min = 0.05_wp
 
 !----------------------------------------------------------------------*
 
@@ -118,5 +118,4 @@ call NrmClc(Y,size(Y),'yHx','Y(:)')
 call RecPrt('yHx: Y',' ',Y,1,size(Y))
 #endif
 
-#undef _DEBUGPRINT_
 end subroutine yHx

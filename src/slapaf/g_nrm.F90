@@ -73,6 +73,4 @@ if (mIntEff == 0) mIntEff = 1
 write(u6,*) ' mIntEff=',mIntEff
 #endif
 
-return
-
 end subroutine G_Nrm

@@ -35,6 +35,4 @@ else
 end if
 write(u6,frmt) ' ###    ',str,' ###'
 
-return
-
 end subroutine SysDumpStr

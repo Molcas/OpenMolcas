@@ -48,14 +48,14 @@ call write_rc(rc)
 !     regular errors only do this if MOLCAS_BOMB has been set too.
 if ((rc >= _RC_GROUP_CRITICAL_) .or. &
 #   if _MOLCAS_MPP_
-!IFG: in a parallel (real or fake) run, we have to be more strict
-!     with errors, or a deadlock may occur when some slave process
-!     quits (e.g., a glitch or bug causes a missing file). Of course,
-!     it could be argued that the error raised for those cases should
-!     be critical... but it's often an "INPUT ERROR"
-    (rc >= _RC_GROUP_USER_ERROR_ .and. (.not. King())) .or. &
+    !IFG: in a parallel (real or fake) run, we have to be more strict
+    !     with errors, or a deadlock may occur when some slave process
+    !     quits (e.g., a glitch or bug causes a missing file). Of course,
+    !     it could be argued that the error raised for those cases should
+    !     be critical... but it's often an "INPUT ERROR"
+    ((rc >= _RC_GROUP_USER_ERROR_) .and. (.not. King())) .or. &
 #   endif
-    (rc >= _RC_GROUP_ERROR_ .and. bomb_on_error())) then
+    ((rc >= _RC_GROUP_ERROR_) .and. bomb_on_error())) then
   call xabort(rc)
 end if
 

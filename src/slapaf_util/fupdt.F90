@@ -91,6 +91,4 @@ end do
 RHS = Half*RHS
 write(u6,*) 'FUpdt: RHS(qNR)=',RHS
 
-return
-
 end subroutine FUpdt
