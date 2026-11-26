@@ -2918,7 +2918,7 @@ energies and density matrices; the solver's own settings go in the
   block of the :program:`DMRGSCF` module (see :numref:`UG:sec:dmrgsettings_input`).
   The options of each solver are listed below.
 
-  .. xmldoc:: <GROUP MODULE="RASSCF" NAME="RGINPUT" APPEAR="CI solver settings" KIND="BLOCK" LEVEL="BASIC">
+  .. xmldoc:: <GROUP MODULE="RASSCF" NAME="RGINPUT" APPEAR="CI solver settings" KIND="BLOCK" CONTENT="ANY" LEVEL="BASIC">
               <INCLUDE MODULE="DMRGSCF" EXCEPT="ACTIVESPACEOPTIMIZER,FIEDLER,CIDEAS,OOPTIMIZATIONSETTINGS,FCIDUMP,SOCCUPY,NEVPT2PREP" />
               </GROUP>
 

@@ -204,7 +204,8 @@ function No(this) result(Res)
   unused_var(this)
 end function No
 
-!> Preferred output orbitals: 0 no preference, 1 natural, 2 canonical
+!> Output orbitals the solver needs (OUTOrbitals type): 0 no preference,
+!> 1 average (keep the active orbitals), 2 pseudo-canonical
 function Default_Output_Orbitals(this) result(iOrbTyp)
   class(AS_Solver_t), intent(in) :: this
   integer(kind=iwp) :: iOrbTyp

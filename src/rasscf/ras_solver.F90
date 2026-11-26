@@ -48,8 +48,8 @@ real(kind=wp), allocatable :: Active_Fock(:,:)
 
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
           Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, &
-          Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Print_Settings, Solver_Setup, Solver_State_File, &
-          Solver_State_RDMs
+          Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
+          Solver_Setup, Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -141,6 +141,14 @@ subroutine Solver_Setup(iRc)
   end if
   if (iRc /= 0) call WarningMessage(2,'Error in the input of the CI solver ('//trim(AS_Input_Name)//').')
 end subroutine Solver_Setup
+
+!> Output orbitals the solver needs (OUTOrbitals type: 0 no preference,
+!> 1 average, 2 pseudo-canonical), e.g. for the RDMs of a later CASPT2
+function Solver_Output_Orbitals() result(Typ)
+  integer(kind=iwp) :: Typ
+  Typ = 0
+  if (allocated(Solver)) Typ = Solver%output_orbitals()
+end function Solver_Output_Orbitals
 
 !> The states are CI vectors of RASSCF itself (on JOBIPH)
 function Solver_Has_CI_Vectors() result(Res)

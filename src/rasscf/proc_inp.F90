@@ -60,7 +60,8 @@ use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, C
 use CI_Lib_Core, only: CI_Lib_Initialize
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
-use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Setup
+use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
+                      Solver_Setup
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
@@ -3714,6 +3715,17 @@ if (.not. (DoNECI .or. Do_CC_CI)) then
     call Error(0)
     return
   end if
+  ! Output orbitals the solver needs (overrides OUTOrbitals)
+  select case (Solver_Output_Orbitals())
+    case (1)
+      iOrbTyp = 1
+      IPT2 = 0
+      write(u6,*) 'The CI solver keeps the active orbitals: OUTOrbitals = AVERage'
+    case (2)
+      iOrbTyp = 2
+      IPT2 = 1
+      write(u6,*) 'The CI solver needs pseudo-canonical orbitals: OUTOrbitals = CANOnical'
+  end select
 end if
 
 ! Check the input data
