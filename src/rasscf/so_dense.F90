@@ -727,40 +727,38 @@ end subroutine SO_Rotate_Integrals
 
 !> Can the dense second-order code handle this calculation? (CASSCF only;
 !> Cholesky with symmetry stops in the transformation of transform_util)
-function SO_Supported() result(Res)
+function SO_Supported(Why) result(Res)
   ! The second-order energy model is E(h, (pq|rs), D, P): anything that
   ! adds orbital-dependent terms to the Hamiltonian of SGFCIN (reaction
   ! field, ESPF, CAS-DFT, orbital-free or potential embedding), a CASVB
-  ! wave function or RAS/GAS spaces is not covered; super-CI is used then
+  ! wave function or RAS/GAS spaces is not covered; super-CI is used then.
+  ! Why (optional out): the reason, blank if supported (printed with the
+  ! optimization specifications, WMK_Print_Settings)
   use CI_Input, only: iDoGas, NRS1, NRS3
   use Orbital_Spaces, only: nSym
   use rasscf_global, only: KSDFT, RFpert
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
   use casvb_global, only: ifvb
-  use Definitions, only: u6
+  character(len=*), intent(out), optional :: Why
   logical(kind=iwp) :: Res
   logical(kind=iwp) :: Do_ESPF, Found
   integer(kind=iwp) :: iEmb
-  logical(kind=iwp), save :: Told = .false.
-  character(len=40) :: Why
+  character(len=40) :: Reason
   call DecideOnESPF(Do_ESPF)
   ! embedding potential (FDE builds): the runfile flag read by RASSCF
   iEmb = 0
   call Qpg_iScalar('embpot',Found)
   if (Found) call Get_iScalar('embpot',iEmb)
-  Why = ''
-  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Why = 'RAS/GAS spaces'
-  if (lRF .or. RFpert) Why = 'reaction field'
-  if (Do_ESPF) Why = 'ESPF'
-  if (KSDFT(1:3) /= 'SCF') Why = 'CAS-DFT'
-  if (Do_OFemb .or. (iEmb == 1)) Why = 'embedding'
-  if (ifvb /= 0) Why = 'CASVB'
-  Res = (Why == '')
-  if ((.not. Res) .and. (.not. Told)) then
-    write(u6,'(1X,A)') 'Second-order step: '//trim(Why)//' not supported; super-CI is used'
-    Told = .true.
-  end if
+  Reason = ''
+  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Reason = 'RAS/GAS spaces'
+  if (lRF .or. RFpert) Reason = 'reaction field'
+  if (Do_ESPF) Reason = 'ESPF'
+  if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
+  if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
+  if (ifvb /= 0) Reason = 'CASVB'
+  Res = (Reason == '')
+  if (present(Why)) Why = Reason
 end function SO_Supported
 
 

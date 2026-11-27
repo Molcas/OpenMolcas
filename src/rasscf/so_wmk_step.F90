@@ -68,6 +68,11 @@ real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-2_wp
 !> runs leaving the active space reduce it by less than 2 or let it grow.
 real(kind=wp), parameter :: Disagree_Floor = 1.0e-4_wp, Disagree_Factor = 0.5_wp
 
+!> development printout of the second-order steps (RASSCF print level
+!> IPRLOC(4) >= DEBUG; set in WMK_Init); the normal output is the
+!> iteration table of RASSCF and WMK_Print_Settings
+logical(kind=iwp) :: Dbg_Print = .false.
+
 type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Trust = 0.3_wp             !< largest element of one micro step dR
   real(kind=wp) :: Trust_Tot = 0.5_wp         !< largest element of T = U - 1 in a macroiteration
@@ -99,7 +104,7 @@ contains
   procedure :: restored => WMK_Restored
 end type WMK_Step_t
 
-public :: SO_WMK_Requested, WMK_Step_t
+public :: SO_WMK_Requested, WMK_Print_Settings, WMK_Step_t
 
 contains
 
@@ -144,7 +149,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%CMO_Switch(:) = CMO(1:nTot2)
     ! the CI state that belongs to these orbitals (for a rejection)
     this%Have_Solver_State = Solver_Save_State()
-    write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
+    if (Dbg_Print) write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
   end if
   Def_Sw = Zero
   if ((IFINAL /= 0) .or. (.not. this%Switched) .or. (.not. SO_Supported())) then
@@ -157,16 +162,17 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     ! active-space guard: disagreement between the second-order and the super-CI step
     call Act_Deficit(nTot2,this%CMO_SX,CMO(1:nTot2),Def_SX,Def_Irr_Sw,iRc)
     this%nSO_Steps = this%nSO_Steps+1
-    write(u6,'(1X,A,ES11.3)') 'WMK: active-space deficit second-order vs super-CI step',Def_SX
-    if (iRc /= 0) write(u6,'(1X,A)') 'WMK: no AO overlap on ONEINT, the active-space guard is not applied'
+    if (Dbg_Print) write(u6,'(1X,A,ES11.3)') 'WMK: active-space deficit second-order vs super-CI step',Def_SX
+    if (iRc /= 0) write(u6,'(6X,A)') 'No AO overlap on ONEINT: the active-space guard of the second-order steps is not applied'
     if ((iRc == 0) .and. this%Guard .and. (this%nSO_Steps > 1) .and. &
         (Def_SX > max(Disagree_Floor,Disagree_Factor*this%Disagree_Prev))) then
       ! reject: back to the orbitals at the switch, which lie on the super-CI
       ! path (from the orbitals of this iteration super-CI may slide to the
       ! other minimum); ROTMAX of the rejected step stays, so RASSCF does
       ! not take this iteration for convergence
-      write(u6,'(1X,A,ES10.3,A,ES10.3,A)') 'WMK: step rejected, second-order and super-CI steps disagree (',Def_SX, &
-        ' after',this%Disagree_Prev,'); back to the switch (orbitals and CI), super-CI from here'
+      if (Dbg_Print) write(u6,'(1X,A,ES10.3,A,ES10.3,A)') 'WMK: step rejected, second-order and super-CI steps disagree (', &
+        Def_SX,' after',this%Disagree_Prev,'); back to the switch (orbitals and CI), super-CI from here'
+      write(u6,'(6X,A)') 'Second-order step rejected (it leaves the starting active space); super-CI steps from here'
       ! with the CI state of the switch, so that super-CI continues on its own
       ! path (orbitals alone were not enough: super-CI then still slid to the
       ! other solution, h2o cc-pVDZ C1, test 803); a solver that cannot
@@ -175,7 +181,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       if (this%Have_Solver_State) then
         CMO(1:nTot2) = this%CMO_Switch(:)
       else
-        write(u6,'(1X,A)') 'WMK: the CI solver cannot restore its state; back to the starting orbitals'
+        write(u6,'(6X,A)') 'The CI solver cannot restore its state: back to the starting orbitals'
         CMO(1:nTot2) = this%CMO_Start(:)
       end if
       THMAX = Zero
@@ -189,8 +195,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   ! how far the active space has moved from the start and from the switch (0: not at all)
   if (allocated(this%CMO_Start)) then
     call Act_Deficit(nTot2,this%CMO_Start,CMO(1:nTot2),Def,Def_Irr,iRc)
-    if (iRc == 0) write(u6,'(1X,A,F10.6,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def,'  vs switch',Def_Sw, &
-      '  per irrep vs start',Def_Irr(1:nSym)
+    if ((iRc == 0) .and. Dbg_Print) write(u6,'(1X,A,F10.6,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def, &
+      '  vs switch',Def_Sw,'  per irrep vs start',Def_Irr(1:nSym)
     if (IFINAL /= 0) then
       ! for the verification tests: the number of rejected second-order steps
       ! (0 or 1: after a rejection the run is Locked to super-CI)
@@ -202,26 +208,53 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end if
 end subroutine WMK_Step
 
+!> The settings of the second-order optimizer for the optimization
+!> specifications of RASSCF (InpPri): left = indentation of that section.
+!> The development switches (WMK_Init) are applied to a local object.
+subroutine WMK_Print_Settings(left)
+  use SO_Dense, only: SO_Supported
+  integer(kind=iwp), intent(in) :: left
+  type(WMK_Step_t) :: Tmp
+  character(len=40) :: Why
+  character(len=24) :: FA, FR
+  write(FA,'(A,I3.3,A)') '(',left,'X,A)'
+  write(FR,'(A,I3.3,A)') '(',left,'X,A,T45,ES10.3)'
+  call WMK_Init(Tmp)
+  write(u6,FA) 'Optimizer: second order (Werner-Meyer-Knowles, uncoupled)'
+  write(u6,FR) '  super-CI steps while max BLB >',Tmp%Switch_BLB
+  write(u6,FR) '  trust radius of a micro step',Tmp%Trust
+  write(u6,FR) '  trust radius of a macro iteration',Tmp%Trust_Tot
+  if (Tmp%Guard) then
+    write(u6,FA) '  stays in the active space of the starting orbitals'
+  else
+    write(u6,FA) '  active-space guard off: may leave the starting active space'
+  end if
+  if (.not. SO_Supported(Why)) write(u6,FA) '  not covered by the second-order model ('//trim(Why)//'): super-CI steps only'
+end subroutine WMK_Print_Settings
+
 !> Development: MOLCAS_SO_FREE=YES (no active-space guard),
 !> MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
 !> MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
 subroutine WMK_Init(this)
+  use output_ras, only: IPRLOC
+  use PrintLevel, only: DEBUG
   class(WMK_Step_t),intent(inout) :: this
   character(len=64) :: Val
   integer(kind=iwp) :: Length, iStat, iErr
   real(kind=wp) :: T1, T2
   this%Initialized = .true.
+  Dbg_Print = (IPRLOC(4) >= DEBUG)
   call get_environment_variable('MOLCAS_SO_FREE',Val,Length,iStat)
   if ((iStat == 0) .and. ((Val(1:1) == 'Y') .or. (Val(1:1) == 'y'))) then
     this%Guard = .false.
-    write(u6,'(1X,A)') 'WMK: active-space guard off (MOLCAS_SO_FREE): second order to the true minimum'
+    if (Dbg_Print) write(u6,'(1X,A)') 'WMK: active-space guard off (MOLCAS_SO_FREE): second order to the true minimum'
   end if
   call get_environment_variable('MOLCAS_SO_SWITCH',Val,Length,iStat)
   if (iStat == 0) then
     read(Val,*,iostat=iErr) T1
     if (iErr == 0) then
       this%Switch_BLB = T1
-      write(u6,'(1X,A,ES10.2)') 'WMK: switch to second order at max|BLB| (MOLCAS_SO_SWITCH):',T1
+      if (Dbg_Print) write(u6,'(1X,A,ES10.2)') 'WMK: switch to second order at max|BLB| (MOLCAS_SO_SWITCH):',T1
     end if
   end if
   call get_environment_variable('MOLCAS_SO_TRUST',Val,Length,iStat)
@@ -230,7 +263,7 @@ subroutine WMK_Init(this)
   if (iErr /= 0) return
   this%Trust = T1
   this%Trust_Tot = T2
-  write(u6,'(1X,A,2F8.4)') 'WMK: trust radii (micro step, macro iteration) from MOLCAS_SO_TRUST:',T1,T2
+  if (Dbg_Print) write(u6,'(1X,A,2F8.4)') 'WMK: trust radii (micro step, macro iteration) from MOLCAS_SO_TRUST:',T1,T2
 end subroutine WMK_Init
 
 !> One second-order orbital step (see the module header); SXCTL is still
@@ -247,7 +280,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
-  use rasscf_global, only: iRoot, lRoots, NAC, NACPAR, NACPR2, nRoots, ROTMAX, Weight
+  use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, ROTMAX, TMIN, Weight
   use CI_Input, only: NACTEL
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
@@ -314,7 +347,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   ! 1. internal optimization with the exact energy
   Uint(:,:) = Ident()
   if (nInt > 0) then
-    write(u6,'(1X,A)') 'WMK internal optimization:  iter      E              |g_int|'
+    if (Dbg_Print) write(u6,'(1X,A)') 'WMK internal optimization:  iter      E              |g_int|'
     do iInt=1,this%Max_Internal
       Um(:,:) = Ident()
       call SO_Gradient_T(Um,G,At)
@@ -323,7 +356,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         GNorm = GNorm+G(Ip(i),Iq(i))**2
       end do
       GNorm = sqrt(GNorm)
-      write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Ident()),GNorm
+      if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Ident()),GNorm
       if (GNorm < 1.0e-6_wp) exit
       call Tick(5)
       call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
@@ -355,12 +388,12 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     else if ((Ratio > 0.75_wp) .and. this%At_Boundary) then
       this%Trust_Tot = min(1.5_wp,1.5_wp*this%Trust_Tot)
     end if
-    write(u6,'(1X,A,F10.4,A,F8.4)') 'WMK: actual/predicted energy change',Ratio,'  trust radius',this%Trust_Tot
+    if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'WMK: actual/predicted energy change',Ratio,'  trust radius',this%Trust_Tot
   end if
   this%E_Prev = E2Old
   this%At_Boundary = .false.
   E2 = E2Old
-  write(u6,'(1X,A)') 'WMK micro-iterations:  iter      E^(2)            dE          |g_orb|    max|dR|'
+  if (Dbg_Print) write(u6,'(1X,A)') 'WMK micro-iterations:  iter      E^(2)            dE          |g_orb|    max|dR|'
   do iMicro=1,this%Max_Micro
     call SO_Gradient_T(Um,G,At)
     GNorm = Zero
@@ -394,14 +427,20 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     E2 = SO_E2_Orbital(Tm)
     dE = E2-E2Old
     E2Old = E2
-    write(u6,'(1X,A,I8,F20.10,3ES12.3)') 'WMK micro-iterations:',iMicro,E2,dE,GNorm,XMax
+    if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,3ES12.3)') 'WMK micro-iterations:',iMicro,E2,dE,GNorm,XMax
     if ((GNorm < GThr) .and. (abs(dE) < 1.0e-12_wp)) exit
     if (this%At_Boundary) exit
   end do
   this%E_Pred = E2
   this%Have_Prev = .true.
+  ! the iteration table of RASSCF (set by SXCTL for its super-CI step):
+  ! step type SO, the micro-iterations in the SX column, no QN, no line search
+  ITERSX = min(iMicro,this%Max_Micro)
+  QNSTEP = 'SO'
+  QNUPDT = ' NO'
+  TMIN = Zero
   call Tick(5)
-  write(u6,'(1X,A,5F9.2,A,3F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(1:5), &
+  if (Dbg_Print) write(u6,'(1X,A,5F9.2,A,3F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(1:5), &
     '  CI step = H2, solver, RDMs:',Tim(6:8)
 
   ! new orbitals C0 Uint U, per irrep
@@ -713,7 +752,7 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
     dR(Lp(ii),Lq(ii)) = x(ii)
     dR(Lq(ii),Lp(ii)) = -x(ii)
   end do
-  write(u6,'(1X,A,I4,A,ES10.2,A,F8.3)') 'WMK AH Davidson: its',nB,'  |res|',RNrm,'  lambda',Lam
+  if (Dbg_Print) write(u6,'(1X,A,I4,A,ES10.2,A,F8.3)') 'WMK AH Davidson: its',nB,'  |res|',RNrm,'  lambda',Lam
   deallocate(Bv,Sv,gv,Hd,x,r,HR,Rv,c)
 
 contains

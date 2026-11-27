@@ -47,6 +47,8 @@ use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NTOT1
 use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
 use rasscf_global, only: NSEL
+use MCSCF_Optimizer, only: Optimizer_Type, Second_Order
+use SO_WMK_Step, only: SO_WMK_Requested, WMK_Print_Settings
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Input, only: HEXS_DEXS_Inp
 use CI_Space_Def, only: Space_Removals
@@ -358,6 +360,11 @@ if (IPRLEV > SILENT) then
     write(u6,Fmt2//'A,T45,ES10.3)') 'Threshold for max BLB element',THRSX
     write(u6,Fmt2//'A,T45,ES10.3)') 'Level shift parameter',LVSHFT
     if (NQUNE /= 0) write(u6,Fmt1) 'Make Quasi-Newton update'
+    if ((Optimizer_Type == Second_Order) .or. SO_WMK_Requested()) then
+      call WMK_Print_Settings(left)
+    else
+      write(u6,Fmt1) 'Optimizer: two-step (super-CI)'
+    end if
     if (ISUPSM /= 0) then
       write(u6,Fmt1) 'Supersymmetry is used to disable selected orbital rotations'
       iEnd = 0
