@@ -41,10 +41,11 @@ function SO_Check_Requested() result(Res)
   Res = (iStat == 0) .and. ((Val(1:1) == 'Y') .or. (Val(1:1) == 'y'))
 end function SO_Check_Requested
 
-!> CMO: orbitals; D: active 1-RDM (triangular over all active orbitals);
+!> CMO: orbitals; D: active 1-RDM (RASSCF's DMAT after the CI step, symmetry-blocked);
 !> FA: active Fock matrix of RASSCF (AO, triangular per irrep, as after TRACTL2)
 subroutine SO_Check(CMO,D,FA,TUVX)
   use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
+  use SO_Dense, only: SO_Unblock_D
   use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSym, nTot2
   use Index_Functions, only: iTri, nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -52,9 +53,11 @@ subroutine SO_Check(CMO,D,FA,TUVX)
   real(kind=wp), intent(in) :: CMO(nTot2), D(*), FA(*), TUVX(*)
   integer(kind=iwp) :: iOffA(8), iOffC, iOffF, iSym, jSym, MaxOrb, nB, nO, r, s, t, u, tg, ug
   real(kind=wp) :: Diff, DMax, Dtu
-  real(kind=wp), allocatable :: FAO(:,:), FChk(:,:), FOff(:,:), J(:,:), K(:,:), Tmp(:,:)
+  real(kind=wp), allocatable :: Dg(:), FAO(:,:), FChk(:,:), FOff(:,:), J(:,:), K(:,:), Tmp(:,:)
 
   write(u6,'(/,1X,A)') 'SO_Check: integrals of the second-order optimizer'
+  call mma_allocate(Dg,max(1,nTri_Elem(sum(nAsh(1:nSym)))),Label='Dg')
+  call SO_Unblock_D(D,Dg)
   call SO_Transform(CMO)
 
   iOffA(1) = 0
@@ -78,7 +81,7 @@ subroutine SO_Check(CMO,D,FA,TUVX)
         tg = iOffA(jSym)+t
         do u=1,nAsh(jSym)
           ug = iOffA(jSym)+u
-          Dtu = D(iTri(tg,ug))
+          Dtu = Dg(iTri(tg,ug))
           if (Dtu == Zero) cycle
           call SO_Get_J(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,J(1:nOrbSO(iSym),1:nOrbSO(iSym)))
           call SO_Get_K(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
@@ -171,6 +174,7 @@ subroutine SO_Check(CMO,D,FA,TUVX)
   call mma_deallocate(FOff)
   call mma_deallocate(J)
   call mma_deallocate(K)
+  call mma_deallocate(Dg)
   call SO_Integrals_Free()
 end subroutine SO_Check
 

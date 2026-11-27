@@ -49,17 +49,19 @@ real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
 public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
           SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
-          SO_Set_Densities, SO_Supported, SymOf, Typ
+          SO_Set_Densities, SO_Supported, SO_Unblock_D, SymOf, Typ
 
 contains
 
-!> Orbital maps and the densities D (packed triangle, global active
-!> index) and P (packed RASSCF 2-RDM)
+!> Orbital maps and the densities D (RASSCF's DMAT after the CI step:
+!> packed, symmetry-blocked) and P (packed RASSCF 2-RDM, global index)
 subroutine SO_Dense_Setup(D,P)
   use SO_Integrals, only: nOrbSO, SO_Spaces
+  use Index_Functions, only: nTri_Elem
   use Orbital_Spaces, only: nAsh, nFro, nIsh, nSym
   real(kind=wp), intent(in) :: D(*), P(*)
   integer(kind=iwp) :: iSym, r, ig
+  real(kind=wp), allocatable :: Dg(:)
 
   call SO_Dense_Free()
   call SO_Spaces()
@@ -96,8 +98,37 @@ subroutine SO_Dense_Setup(D,P)
     end do
   end do
 
-  call SO_Set_Densities(D,P)
+  ! D is RASSCF's DMAT after the CI step, symmetry-blocked (DBLOCK)
+  allocate(Dg(max(1,nTri_Elem(nAct))))
+  call SO_Unblock_D(D,Dg)
+  call SO_Set_Densities(Dg,P)
+  deallocate(Dg)
 end subroutine SO_Dense_Setup
+
+!> Inverse of DBLOCK: the symmetry-blocked packed active 1-RDM Db (as
+!> RASSCF keeps DMAT after the CI step) to the packed triangle Dg over
+!> the global active index (as the solvers return it)
+subroutine SO_Unblock_D(Db,Dg)
+  use Index_Functions, only: iTri, nTri_Elem
+  use Orbital_Spaces, only: nAsh, nSym
+  use Constants, only: Zero
+  real(kind=wp), intent(in) :: Db(*)
+  real(kind=wp), intent(out) :: Dg(*)
+  integer(kind=iwp) :: iA, iSym, iTU, nA, t, u
+  nA = sum(nAsh(1:nSym))
+  Dg(1:nTri_Elem(nA)) = Zero
+  iA = 0
+  iTU = 0
+  do iSym=1,nSym
+    do t=1,nAsh(iSym)
+      do u=1,t
+        iTU = iTU+1
+        Dg(iTri(iA+t,iA+u)) = Db(iTU)
+      end do
+    end do
+    iA = iA+nAsh(iSym)
+  end do
+end subroutine SO_Unblock_D
 
 !> New densities D (packed triangle) and P (packed RASSCF 2-RDM); with
 !> integrals present, FA, A and the energy are updated (no new integrals)
