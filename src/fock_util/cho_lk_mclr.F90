@@ -85,7 +85,9 @@ type(SBA_Type) :: Lpq(3), LpqB
 type(NDSBA_Type) :: DiaH
 type(G2_Type) :: MOScr
 type(L_Full_Type), target :: L_Full
-integer(kind=iwp), allocatable :: mPos(:,:), mShp(:), mStr(:,:)
+integer(kind=iwp) :: nRun
+integer(kind=iwp), allocatable :: mPos(:,:), mRun(:), mShp(:), mStr(:,:)
+logical(kind=iwp) :: ShpRuns
 logical(kind=iwp) :: ActL, Batch, LKBatch
 logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
 character(len=8) :: EnvVal
@@ -2166,7 +2168,8 @@ subroutine LK_Map_Build()
 ! Positions in L_Full%A0 (for vector 1, and the stride per vector) of every element of the current
 ! reduced set, as used by CHO_getShFull; valid as long as L_Full (reduced set, JNUM) is unchanged.
 
-  integer(kind=iwp) :: i1, iag, ias, iaSg, iaSh, ibg, ibs, ibSg, ibSh, iRab, iShp, iSyma, iSymb, jRab, kRab, nR
+  integer(kind=iwp) :: i1, iag, ias, iaSg, iaSh, ibg, ibs, ibSg, ibSh, iRab, iRun, iShp, iSyma, iSymb, jRab, kRab, nR
+  integer(kind=iwp), allocatable :: nSeen(:)
   integer(kind=c_intptr_t) :: iBase
   integer(kind=iwp), external :: cho_isao
 
@@ -2210,6 +2213,32 @@ subroutine LK_Map_Build()
     end if
   end do
 
+  ! Runs of consecutive elements of the same shell pair (the reduced sets are ordered by shell
+  ! pairs). LK_GetShFull works run by run if every shell pair is a single run.
+  nRun = 0
+  do jRab=1,nR
+    if (jRab == 1) then
+      nRun = 1
+    else if (mShp(jRab) /= mShp(jRab-1)) then
+      nRun = nRun+1
+    end if
+  end do
+  call mma_allocate(mRun,nRun+1,Label='mRun')
+  call mma_allocate(nSeen,nnShl,Label='nSeen')
+  nSeen(:) = 0
+  iRun = 0
+  do jRab=1,nR
+    if (jRab > 1) then
+      if (mShp(jRab) == mShp(jRab-1)) cycle
+    end if
+    iRun = iRun+1
+    mRun(iRun) = jRab
+    nSeen(mShp(jRab)) = nSeen(mShp(jRab))+1
+  end do
+  mRun(nRun+1) = nR+1
+  ShpRuns = all(nSeen(:) <= 1)
+  call mma_deallocate(nSeen)
+
 end subroutine LK_Map_Build
 
 subroutine SetPos(k,jRab,A3,i,j,iBase)
@@ -2227,6 +2256,7 @@ subroutine LK_Map_Free()
   call mma_deallocate(mPos)
   call mma_deallocate(mStr)
   call mma_deallocate(mShp)
+  call mma_deallocate(mRun)
 end subroutine LK_Map_Free
 
 subroutine LK_GetShFull()
@@ -2234,12 +2264,41 @@ subroutine LK_GetShFull()
 ! of the shell-pair norms, using the map from LK_Map_Build. The elements of L_Full not in the
 ! reduced set are zero from the allocation and never written.
 
-  integer(kind=iwp) :: jRab, JVEC, nR
-  real(kind=wp) :: v
+  integer(kind=iwp) :: iRun, jRab, JVEC, nR
+  real(kind=wp) :: s, sMax, v
   real(kind=wp), allocatable :: SvM(:), SvT(:)
 
   nR = nnBstR(jSym,iLoc)
   SvShp(:,:) = Zero
+  if (ShpRuns) then
+    ! one shell pair at a time, all vectors: the writes stay within the (small) blocks of this
+    ! shell pair in L_Full, and the shell pairs are independent (no reduction needed)
+    !$omp parallel do default(shared) private(iRun,jRab,JVEC,s,sMax,v) schedule(dynamic,16) if(nThr > 1)
+    do iRun=1,nRun
+      sMax = Zero
+      do JVEC=1,JNUM
+        s = Zero
+        if (JSYM == 1) then
+          do jRab=mRun(iRun),mRun(iRun+1)-1
+            v = Lrs(jRab,JVEC)
+            L_Full%A0(mPos(1,jRab)+mStr(1,jRab)*(JVEC-1)) = v
+            L_Full%A0(mPos(2,jRab)+mStr(2,jRab)*(JVEC-1)) = v
+            s = s+v**2
+          end do
+        else
+          do jRab=mRun(iRun),mRun(iRun+1)-1
+            v = Lrs(jRab,JVEC)
+            L_Full%A0(mPos(1,jRab)+mStr(1,jRab)*(JVEC-1)) = v
+            s = s+v**2
+          end do
+        end if
+        sMax = max(sMax,s)
+      end do
+      SvShp(mShp(mRun(iRun)),1) = sMax
+    end do
+    !$omp end parallel do
+    return
+  end if
   !$omp parallel default(shared) private(jRab,JVEC,v,SvM,SvT) if(nThr > 1)
   allocate(SvM(nnShl),SvT(nnShl))
   SvM(:) = Zero
