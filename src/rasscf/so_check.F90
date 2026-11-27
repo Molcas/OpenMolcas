@@ -46,7 +46,7 @@ end function SO_Check_Requested
 subroutine SO_Check(CMO,D,FA,TUVX)
   use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
   use SO_Dense, only: SO_Unblock_D
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nOrb, nSym, nTot2
+  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot2
   use Index_Functions, only: iTri, nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
