@@ -27,6 +27,8 @@ implicit none
 private
 
 integer(kind=iwp), parameter :: MxMon = 1000
+!> weights below WZero are taken as zero in -w ln w; F99, F999: the fractions of N(99%) and N(99.9%)
+real(kind=wp), parameter :: WZero = 1.0e-14_wp, WTiny = 1.0e-300_wp, F99 = 0.99_wp, F999 = 0.999_wp
 integer(kind=iwp) :: nMon = 0, MonIter(MxMon), MonN99(MxMon)
 real(kind=wp) :: MonVal(2,MxMon)
 character(len=40) :: MonTag(MxMon)
@@ -58,7 +60,8 @@ logical(kind=iwp) :: EntBrief = .false.
 logical(kind=iwp) :: EntNO = .false.
 !> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
 !> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
-real(kind=wp) :: MaskThr = 1.0e-7_wp
+real(kind=wp), parameter :: MaskDef = 1.0e-7_wp
+real(kind=wp) :: MaskThr = MaskDef
 !> TRACk default: active 1-RDM and spin-free 2-RDM (pyscf convention, Gamma_pqrs =
 !> <E_pq E_rs> - delta_qr D_ps) of the current CI vector, for the RDM-only spatial-entropy rotation
 real(kind=wp), allocatable :: SpD(:,:), SpG(:,:,:,:)
@@ -69,7 +72,9 @@ integer(kind=iwp), allocatable :: TrN(:)
 !> CITRuncation: rotated CI vector (file order) and rotation of the ShaOrb optimum
 real(kind=wp), allocatable :: CISha(:), USha(:)
 
-public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, HaveTrk, MaskThr, nMon, ResetQN, Shannon_Print, Shannon_Record, &
+public :: Shan_Pairs, Shan_Sort_Desc, Shan_xln, Shan_xlnx
+public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, F99, F999, HaveTrk, MaskDef, MaskThr, nMon, ResetQN, Shannon_Print, &
+          Shannon_Record, &
           ShanMode, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TrN, TShan, USha
 
 contains
@@ -96,7 +101,7 @@ subroutine Shannon_Record(iState,ISYCI,CI,nConf,Iter,Tag)
     call CI_Walk_Next(iState,ISYCI,it,ICS)
     w = CI(iC)**2/rNorm
     W2(iC) = w
-    if (w > 1.0e-14_wp) H = H-w*log(w)
+    if (w > WZero) H = H-w*log(w)
     do Lev=1,nLev
       Wt(ICS(Lev),Lev) = Wt(ICS(Lev),Lev)+w
     end do
@@ -104,14 +109,14 @@ subroutine Shannon_Record(iState,ISYCI,CI,nConf,Iter,Tag)
   nMon = nMon+1
   MonIter(nMon) = Iter
   MonTag(nMon) = Tag
-  MonVal(1,nMon) = -sum(merge(Wt*log(max(Wt,1.0e-300_wp)),Zero,Wt > 1.0e-14_wp))
+  MonVal(1,nMon) = -sum(merge(Wt*log(max(Wt,WTiny)),Zero,Wt > WZero))
   MonVal(2,nMon) = H
-  call Heap_Sort_Desc(nConf,W2)
+  call Shan_Sort_Desc(nConf,W2)
   cum = Zero
   n99 = nConf
   do iC=1,nConf
     cum = cum+W2(iC)
-    if (cum >= 0.99_wp) then
+    if (cum >= F99) then
       n99 = iC
       exit
     end if
@@ -137,7 +142,7 @@ subroutine Shannon_Print()
   nMon = 0
 end subroutine Shannon_Print
 
-subroutine Heap_Sort_Desc(n,A)
+subroutine Shan_Sort_Desc(n,A)
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(inout) :: A(n)
   integer(kind=iwp) :: i
@@ -151,7 +156,7 @@ subroutine Heap_Sort_Desc(n,A)
     A(i) = x
     call Sift(n,A,1,i-1)
   end do
-end subroutine Heap_Sort_Desc
+end subroutine Shan_Sort_Desc
 
 ! min-heap sift (gives descending order after the sort)
 subroutine Sift(n,A,iTop,iEnd)
@@ -171,5 +176,69 @@ subroutine Sift(n,A,iTop,iEnd)
   end do
   A(i) = x
 end subroutine Sift
+
+!> The energy-invariant rotations of the active orbitals (levels 1..nLev of the CI space iState): for each level
+!> its symmetry SymA, its orbital number in the symmetry block OrbA (frozen and inactive included) and its RAS/GAS
+!> space Part; nPair: the number of level pairs in the same symmetry and the same space.
+subroutine Shan_Pairs(iState,nLev,SymA,OrbA,Part,nPair)
+  use CI_Input, only: iDoGas, NGAS, NGSSH, NRS1, NRS2
+  use Orbital_Spaces, only: NFRO, NISH
+  use Molcas, only: MxSym
+  integer(kind=iwp), intent(in) :: iState, nLev
+  integer(kind=iwp), intent(out) :: SymA(nLev), OrbA(nLev), Part(nLev), nPair
+  integer(kind=iwp) :: iA, iP, iSym, jA, jP, kAct(MxSym)
+  kAct(:) = 0
+  do iA=1,nLev
+    iSym = CI_Lib_Space(iState)%ISm(CI_Lib_Space(iState)%Level(iA))
+    kAct(iSym) = kAct(iSym)+1
+    SymA(iA) = iSym
+    OrbA(iA) = NFRO(iSym)+NISH(iSym)+kAct(iSym)
+    if (iDoGas) then
+      Part(iA) = NGAS
+      jP = 0
+      do iP=1,NGAS
+        jP = jP+NGSSH(iP,iSym)
+        if (kAct(iSym) <= jP) then
+          Part(iA) = iP
+          exit
+        end if
+      end do
+    else if (kAct(iSym) <= NRS1(iSym)) then
+      Part(iA) = 1
+    else if (kAct(iSym) <= NRS1(iSym)+NRS2(iSym)) then
+      Part(iA) = 2
+    else
+      Part(iA) = 3
+    end if
+  end do
+  nPair = 0
+  do iA=2,nLev
+    do jA=1,iA-1
+      if ((SymA(iA) == SymA(jA)) .and. (Part(iA) == Part(jA))) nPair = nPair+1
+    end do
+  end do
+end subroutine Shan_Pairs
+
+!> ln(x), zero for x <= WZero (x ln x -> 0 and dw = 0 there).
+pure function Shan_xln(x)
+  real(kind=wp) :: Shan_xln
+  real(kind=wp), intent(in) :: x
+  if (x > WZero) then
+    Shan_xln = log(x)
+  else
+    Shan_xln = Zero
+  end if
+end function Shan_xln
+
+!> x ln(x), zero for x <= WZero.
+pure function Shan_xlnx(x)
+  real(kind=wp) :: Shan_xlnx
+  real(kind=wp), intent(in) :: x
+  if (x > WZero) then
+    Shan_xlnx = x*log(x)
+  else
+    Shan_xlnx = Zero
+  end if
+end function Shan_xlnx
 
 end module Shannon_Monitor

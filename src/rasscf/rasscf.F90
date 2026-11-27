@@ -110,6 +110,7 @@ use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Shannon_Monitor, only: TrkConv, TrN
+use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
 use Definitions, only: wp, iwp, u6
 
 implicit none

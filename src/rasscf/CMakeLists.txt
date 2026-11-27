@@ -142,6 +142,7 @@ set (sources
      sxham.F90
      thetaopt.F90
      thetaopt2.F90
+     traci_lt.F90
      traci_master.F90
      upd_fa.F90
      updaterotmat.F90

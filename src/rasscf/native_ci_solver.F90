@@ -294,6 +294,9 @@ subroutine Native_Finish_Iteration(this,Problem)
   use rasscf_global, only: ICIONLY
   use wadr, only: CMO, FMO, TUVX
   use Shannon_Monitor, only: CISha, EntBrief, EntNO, ShanMode, USha
+  use Orbital_Entropy_Mod, only: Orbital_Entropy
+  use Shannon_Optimize_Mod, only: Shannon_Optimize
+  use Shannon_Trunc_Mod, only: Shannon_Trunc, Shannon_Trunc_Rot
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this
