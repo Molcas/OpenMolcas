@@ -2921,10 +2921,15 @@ energies and density matrices; the solver's own settings go in the
   and Knowles :cite:`Kreplin2019`: in each macro iteration micro iterations
   minimize the energy expanded to second order in the orbital rotations, with
   augmented-Hessian orbital steps in a trust region and CI steps for the
-  second-order Hamiltonian (orbital and CI steps uncoupled). Usually it needs
-  far fewer macro iterations than ``TWOStep``. It works with any CI solver.
-  Today it is limited to CASSCF (no RAS spaces) and small systems (dense
-  matrices).
+  second-order Hamiltonian (orbital and CI steps uncoupled). It starts with
+  super-CI steps, as ``TWOStep``, until the largest Brillouin element (max BLB)
+  is below 1.0E-02, and continues with second-order steps; the super-CI start
+  leads to the same solution as ``TWOStep`` in most cases. Usually it needs
+  fewer macro iterations than ``TWOStep``. It works with any CI solver.
+  Super-CI steps are used throughout for wave functions or Hamiltonians the
+  second-order energy model does not cover (reaction field, ESPF, CAS-DFT,
+  embedding, CASVB). Today it is limited to CASSCF (no RAS spaces) and small
+  systems (dense matrices).
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OPTIMIZER" APPEAR="Optimizer" KIND="CHOICE" LIST="TWOSTEP,SECOND" LEVEL="ADVANCED">
               %%Keyword: OPTImizer <advanced>

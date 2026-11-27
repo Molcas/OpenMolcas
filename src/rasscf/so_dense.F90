@@ -730,13 +730,14 @@ end subroutine SO_Rotate_Integrals
 function SO_Supported() result(Res)
   ! The second-order energy model is E(h, (pq|rs), D, P): anything that
   ! adds orbital-dependent terms to the Hamiltonian of SGFCIN (reaction
-  ! field, ESPF, CAS-DFT, orbital-free or potential embedding) or RAS/GAS
-  ! spaces is not covered; super-CI is used then
+  ! field, ESPF, CAS-DFT, orbital-free or potential embedding), a CASVB
+  ! wave function or RAS/GAS spaces is not covered; super-CI is used then
   use CI_Input, only: iDoGas, NRS1, NRS3
   use Orbital_Spaces, only: nSym
   use rasscf_global, only: KSDFT, RFpert
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
+  use casvb_global, only: ifvb
   use Definitions, only: u6
   logical(kind=iwp) :: Res
   logical(kind=iwp) :: Do_ESPF, Found
@@ -754,6 +755,7 @@ function SO_Supported() result(Res)
   if (Do_ESPF) Why = 'ESPF'
   if (KSDFT(1:3) /= 'SCF') Why = 'CAS-DFT'
   if (Do_OFemb .or. (iEmb == 1)) Why = 'embedding'
+  if (ifvb /= 0) Why = 'CASVB'
   Res = (Why == '')
   if ((.not. Res) .and. (.not. Told)) then
     write(u6,'(1X,A)') 'Second-order step: '//trim(Why)//' not supported; super-CI is used'

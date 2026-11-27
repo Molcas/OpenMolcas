@@ -77,7 +77,7 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CMAX, Conv, DE, DoDMRG, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, iBLBM, &
+use rasscf_global, only: CBLBM, CMAX, Conv, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, iBLBM, &
                          ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, iSave_Exp, &
                          iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, NACPR2, &
                          NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, &
@@ -89,7 +89,6 @@ use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
 use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
 use rasscf_global, only: NCONF
 use DWSol, only: DWSol_final, DWSol_init
-use CI_Input, only: NACTEL
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label

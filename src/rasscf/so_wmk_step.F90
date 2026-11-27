@@ -39,9 +39,25 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
+!> Hybrid start: super-CI steps until max|BLB| (largest Brillouin element of
+!> the super-CI step) is below this value, then second-order steps. The
+!> super-CI path then selects the solution as in the two-step optimizer
+!> (with second-order steps from the start WMK often reached other local
+!> minima than the RASSCF test references); see OPTImizer in rasscf.rst.
+real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-2_wp
+
 type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Trust = 0.3_wp             !< largest element of one micro step dR
   real(kind=wp) :: Trust_Tot = 0.5_wp         !< largest element of T = U - 1 in a macroiteration
+  real(kind=wp) :: Switch_BLB = Switch_BLB_Default  !< switch threshold on max|BLB| (hybrid start)
+  real(kind=wp) :: Last_BLB = huge(1.0_wp)    !< max|BLB| of the last super-CI step
+  !> .true. once switched to second-order steps; stays so for the rest of this
+  !> RASSCF run (the step object is created anew by Optimize in each run, so
+  !> every geometry or new RASSCF run starts with super-CI steps again)
+  logical(kind=iwp) :: Switched = .false.
+  !> the orbitals this RASSCF run started from (first call), for the
+  !> active-space deficit printed after every step (Act_Deficit)
+  real(kind=wp), allocatable :: CMO_Start(:)
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
   logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
@@ -62,20 +78,95 @@ function SO_WMK_Requested() result(Res)
   Res = (iStat == 0) .and. ((Val(1:3) == 'WMK') .or. (Val(1:3) == 'wmk'))
 end function SO_WMK_Requested
 
+!> The orbital step of OPTImizer = SECOnd: super-CI (SXCTL) in the final
+!> iteration, for unsupported cases (SO_Supported) and before the switch
+!> (hybrid start, Switch_BLB_Default); second-order steps (WMK_Second_Order)
+!> otherwise. Arguments as for SXCTL.
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  use SO_Dense, only: SO_Supported
+  use rasscf_global, only: CBLBM
+  use Active_Space_Check, only: Act_Deficit
+  use Orbital_Spaces, only: nSym, nTot2
+  use stdalloc, only: mma_allocate, mma_deallocate
+  class(WMK_Step_t),intent(inout) :: this
+  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(out) :: THMAX
+  integer(kind=iwp), intent(in) :: IFINAL
+  integer(kind=iwp) :: iRc
+  real(kind=wp) :: Def, Def_Irr(8)
+
+  if (.not. this%Initialized) then
+    call WMK_Init(this)
+    call mma_allocate(this%CMO_Start,nTot2,Label='WMK_CMO0')
+    this%CMO_Start(:) = CMO(1:nTot2)
+  end if
+  ! the switch is decided on the gradient of the previous super-CI step
+  if ((.not. this%Switched) .and. (this%Last_BLB < this%Switch_BLB)) then
+    this%Switched = .true.
+    write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
+  end if
+  if ((IFINAL /= 0) .or. (.not. this%Switched) .or. (.not. SO_Supported())) then
+    call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    this%Last_BLB = abs(CBLBM)
+  else
+    call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  end if
+  ! how far the active space has moved from the start (0: not at all)
+  if (allocated(this%CMO_Start)) then
+    call Act_Deficit(nTot2,this%CMO_Start,CMO(1:nTot2),Def,Def_Irr,iRc)
+    if (iRc == 0) write(u6,'(1X,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def,'  per irrep',Def_Irr(1:nSym)
+    if (IFINAL /= 0) call mma_deallocate(this%CMO_Start)
+  end if
+end subroutine WMK_Step
+
+!> Development: MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
+!> MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
+subroutine WMK_Init(this)
+  class(WMK_Step_t),intent(inout) :: this
+  character(len=64) :: Val
+  integer(kind=iwp) :: Length, iStat, iErr
+  real(kind=wp) :: T1, T2
+  this%Initialized = .true.
+  call get_environment_variable('MOLCAS_SO_SWITCH',Val,Length,iStat)
+  if (iStat == 0) then
+    read(Val,*,iostat=iErr) T1
+    if (iErr == 0) then
+      this%Switch_BLB = T1
+      write(u6,'(1X,A,ES10.2)') 'WMK: switch to second order at max|BLB| (MOLCAS_SO_SWITCH):',T1
+    end if
+  end if
+  call get_environment_variable('MOLCAS_SO_TRUST',Val,Length,iStat)
+  if (iStat /= 0) return
+  read(Val,*,iostat=iErr) T1,T2
+  if (iErr /= 0) return
+  this%Trust = T1
+  this%Trust_Tot = T2
+  write(u6,'(1X,A,2F8.4)') 'WMK: trust radii (micro step, macro iteration) from MOLCAS_SO_TRUST:',T1,T2
+end subroutine WMK_Init
+
+!> One second-order orbital step (see the module header); SXCTL is still
+!> called first for the bookkeeping of the iteration. Arguments as for
+!> SXCTL: CMO (in/out) orbitals, nBas x nBas per irrep; OCC (in/out)
+!> occupation numbers; D (in) active 1-RDM, packed, symmetry-blocked
+!> (DBLOCK); P, PA (in/out, in) 2-RDMs, packed (PMAT_RASSCF); FI, FA
+!> (in/out) inactive and active Fock matrices, triangular per irrep;
+!> D1A (in) active density, AO basis; THMAX (out) largest element of
+!> U - 1; IFINAL (in) /= 0 in the final iteration.
+subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_Hess_Diag, SO_HessVec_T, &
-                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SO_SymGemm, SymOf, Typ
+                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, SymOf, Typ
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
   use rasscf_global, only: iRoot, lRoots, NAC, NACPAR, NACPR2, nRoots, ROTMAX, Weight
   use CI_Input, only: NACTEL
   use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot2
+  use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
   use Constants, only: Zero, One, Two, Half
-  class(WMK_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  class(WMK_Step_t),intent(inout) :: this
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, iInt, iMicro, iOffC, iOffG, iSym, k, n, nB, nInt, nPar, p_, q_
@@ -85,12 +176,6 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
   ! development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
   real(kind=wp) :: Tim(8), T0
-
-  if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
-    call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-    return
-  end if
-  if (.not. this%Initialized) call Init_Trust()
 
   ! the densities and orbitals of this macroiteration (before SXCTL,
   ! which reorders P)
@@ -226,7 +311,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   this%Have_Prev = .true.
   call Tick(5)
   write(u6,'(1X,A,5F9.2,A,3F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(1:5), &
-                                  '  CI step = H2, solver, RDMs:',Tim(6:8)
+    '  CI step = H2, solver, RDMs:',Tim(6:8)
 
   ! new orbitals C0 Uint U, per irrep
   call SO_SymGemm('BB','N','N',One,Uint,Um,Zero,Wm)
@@ -252,21 +337,6 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   deallocate(C0,Dp,Pcur,G,At,Rm,Um,Tm,Wm,Xm,Uint,Pp,Pq,Ip,Iq)
 
 contains
-
-  !> development: MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
-  subroutine Init_Trust()
-    character(len=64) :: Val
-    integer(kind=iwp) :: Length, iStat, iErr
-    real(kind=wp) :: T1, T2
-    this%Initialized = .true.
-    call get_environment_variable('MOLCAS_SO_TRUST',Val,Length,iStat)
-    if (iStat /= 0) return
-    read(Val,*,iostat=iErr) T1, T2
-    if (iErr /= 0) return
-    this%Trust = T1
-    this%Trust_Tot = T2
-    write(u6,'(1X,A,2F8.4)') 'WMK: trust radii (micro step, macro iteration) from MOLCAS_SO_TRUST:',T1,T2
-  end subroutine Init_Trust
 
   subroutine Tick(iT)
     integer(kind=iwp), intent(in) :: iT
@@ -339,7 +409,6 @@ contains
       deallocate(dR2)
     end if
   end subroutine AH_Solve
-
 
   !> Augmented-Hessian step over the parameters (Lp(i),Lq(i)) at U, limited
   !> to the trust radius Trst (largest element); along the lowest
@@ -454,11 +523,11 @@ contains
       vHv = vHv+Rm(Pp(i),Pq(i))*HR(Pp(i),Pq(i))
     end do
     write(u6,'(1X,A,2ES16.8,A,2ES16.8)') 'WMK FD check at U: g.v anal/FD',gv,(Ep-Em)/(Two*Eps),'  v.H.v anal/FD',vHv, &
-                                         (Ep+Em-Two*E0)/Eps**2
+      (Ep+Em-Two*E0)/Eps**2
     deallocate(Up,HR)
   end subroutine FD_Check_T
 
-end subroutine WMK_Step
+end subroutine WMK_Second_Order
 
 !> Davidson solution of the damped AH problem (KKW-I Eq. 33)
 !>   ( 0      lam g^T ) ( v0 )       ( v0 )
@@ -615,7 +684,7 @@ contains
 end subroutine AH_Davidson
 
 function WMK_Label(this) result(Label)
-  class(WMK_Step_t), intent(in) :: this
+  class(WMK_Step_t),intent(in) :: this
   character(len=16) :: Label
   Label = 'WMK (dense)'
   if (this%Trust < 0.0_wp) Label = ''
