@@ -17,7 +17,7 @@
 ! SWEDEN                                     *
 !--------------------------------------------*
 
-subroutine DIADNS(ISYM,ICASE,VEC1,nVec1,VEC2,nVec2,DPT2,nDPT2,LIST,mList)
+subroutine DIADNS(ISYM,ICASE,NROW,NCOL,VEC1,VEC2,COL1,COL2,DPT2,nDPT2,LIST,mList)
 ! Compute diagonal-block contribs to a trans density matrix.
 ! Vector blocks are in spectral resolution basis (ON).
 ! Each square matrix block of density matrix elements is
@@ -26,24 +26,28 @@ subroutine DIADNS(ISYM,ICASE,VEC1,nVec1,VEC2,nVec2,DPT2,nDPT2,LIST,mList)
 ! contributions. This should be added in a separate routine,
 ! since it requires transformation to standard (Non-ON) basis.
 
+! VEC1 and VEC2 hold NROW rows of the vectors, (NROW,NIS), and COL1 and COL2 hold NCOL columns of the vectors, (NIN,NCOL)
+! A serial run passes all the rows and all the columns (VEC1 = COL1 and VEC2 = COL2).
+! A parallel run passes those of the rank, and DPT2 is a partial sum.
+
 use Symmetry_Info, only: Mul
 use caspt2_global, only: do_grad
 use EQSOLV, only: LLIST, NLIST
 use Sigma_data, only: IFTEST, INCX1, INCX2, INCX3, INCY1, INCY2, LEN1, NLST1, VAL1
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: NAGEB, NAGTB, NASUP, NIGEJ, NIGTJ, NIMX, NINDEP, NISH, NISUP, NORB, NORB, NSMX, NSSH, NSYM
+use caspt2_module, only: NAGEB, NAGTB, NIGEJ, NIGTJ, NIMX, NINDEP, NISH, NISUP, NORB, NSMX, NSSH, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: ISYM, ICASE, nVEC1, nVec2, nDPT2, mList, LIST(mList)
-real(kind=wp), intent(in) :: VEC1(nVec1), VEC2(nVec2)
+integer(kind=iwp), intent(in) :: ISYM, ICASE, NROW, NCOL, nDPT2, mList, LIST(mList)
+real(kind=wp), intent(in) :: VEC1(NROW*NISUP(ISYM,ICASE)), VEC2(NROW*NISUP(ISYM,ICASE)), COL1(NINDEP(ISYM,ICASE)*NCOL), &
+                             COL2(NINDEP(ISYM,ICASE)*NCOL)
 real(kind=wp), intent(inout) :: DPT2(nDPT2)
-integer(kind=iwp) :: IA, IB, ICD, ICEM, ICEP, ICGM, ICGP, IDAB, IDII, IDIJ, IDTU, II, III, IJ, IJS, INCA, IOFCD(8,8), IOFDAB(8), &
-                     IOFDIJ(8), IS, ISYMA, ISYMC, ISYMCA, ISYMI, ISYMK, ISYMKI, IV, IV1, IV11, IV2, IV22, IY, IY1, IY2, IYOFF, JS, &
-                     LLST1, MU, NA, NAKI, NAS, NC, NCA, NCAY, NI, NICA, NIN, NIS, NK, NKI, NKIY, NO, NOA, NOI, NS, NVEC, NX
-real(kind=wp) :: OVL, rSUM
+integer(kind=iwp) :: IA, IDAB, IDII, IDIJ, IDTU, III, IOFDAB(8), IOFDIJ(8), IPAIR, IS, ISYMA, ISYMC, ISYMCA, ISYMI, ISYMK, ISYMKI, &
+                     IY, IYOFF, LLST1, NA, NAKI, NC, NCA, NCAY, NI, NICA, NIN, NIS, NK, NKI, NKIY, NO, NOA, NOI, NS, NX
+real(kind=wp) :: OVL
 real(kind=wp), allocatable :: X1(:), X2(:)
 real(kind=wp), parameter :: SQR2 = sqrt(Two)
 real(kind=wp), external :: DDOT_
@@ -52,8 +56,6 @@ NIN = NINDEP(ISYM,ICASE)
 if (NIN == 0) return
 NIS = NISUP(ISYM,ICASE)
 if (NIS == 0) return
-NAS = NASUP(ISYM,ICASE)
-NVEC = NIN*NIS
 
 IFTEST = 0
 ! Set up various offset arrays:
@@ -68,26 +70,10 @@ do IS=1,NSYM
   IOFDAB(IS) = IDAB
   IDIJ = IDIJ+NO*NO
 end do
-do IS=1,NSYM
-  ICD = 0
-  ICEP = 0
-  ICEM = 0
-  ICGP = 0
-  ICGM = 0
-  do JS=1,NSYM
-    IJS = Mul(IS,JS)
-    IOFCD(IS,JS) = ICD
-    ICD = ICD+NSSH(JS)*NISH(IJS)
-    ICEP = ICEP+NSSH(JS)*NIGEJ(IJS)
-    ICEM = ICEM+NSSH(JS)*NIGTJ(IJS)
-    ICGP = ICGP+NISH(JS)*NAGEB(IJS)
-    ICGM = ICGM+NISH(JS)*NAGTB(IJS)
-  end do
-end do
 
 ! Core contribution:
 if (.not. do_grad) then
-  OVL = DDOT_(NVEC,VEC1,1,VEC2,1)
+  OVL = DDOT_(size(VEC1),VEC1,1,VEC2,1)
   do IS=1,NSYM
     NI = NISH(IS)
     NO = NORB(IS)
@@ -102,26 +88,21 @@ end if
 LLST1 = 0 ! dummy initialize
 NLST1 = 0 ! dummy initialize
 
+if ((NROW == 0) .and. (ICASE <= 11)) return
+
 select case (ICASE)
   ! -----------------------------------------------
   case (1)
     ! Case A
+    ! D(I,J) := Add contraction -VEC2(MU,I)*VEC1(MU,J):
     NI = NISH(ISYM)
-    NO = NORB(ISYM)
-    do II=1,NI
-      IV2 = 1+NIN*(II-1)
-      do IJ=1,NI
-        IDIJ = IOFDIJ(ISYM)+II+NO*(IJ-1)
-        IV1 = 1+NIN*(IJ-1)
-        DPT2(IDIJ) = DPT2(IDIJ)-DDOT_(NIN,VEC1(IV1),1,VEC2(IV2),1)
-      end do
-    end do
+    call DGEMM_('T','N',NI,NI,NROW,-One,VEC2,NROW,VEC1,NROW,One,DPT2(IOFDIJ(ISYM)+1),NORB(ISYM))
     ! -----------------------------------------------
   case (2,3)
     ! Case BP
     ! Case BM
     ! Unfold VEC1 and VEC2 into X1(MU,K,I), X2(MU,K,I):
-    NX = NIN*NIMX**2
+    NX = NROW*NIMX**2
     call mma_allocate(X1,NX,LABEL='X1')
     call mma_allocate(X2,NX,LABEL='X2')
     do ISYMK=1,NSYM
@@ -130,8 +111,8 @@ select case (ICASE)
       NI = NISH(ISYMI)
       NKI = NK*NI
       if (NKI == 0) cycle
-      X1(1:NIN*NKI) = Zero
-      X2(1:NIN*NKI) = Zero
+      X1(1:NROW*NKI) = Zero
+      X2(1:NROW*NKI) = Zero
       if (ICASE == 2) then
         LLST1 = LLIST(ISYMK,ISYM,14)
         NLST1 = NLIST(ISYMK,ISYM,14)
@@ -145,73 +126,49 @@ select case (ICASE)
       end if
       if (NLST1 == 0) cycle
       INCX1 = 1
-      INCX2 = NIN
-      INCX3 = NIN*NK
+      INCX2 = NROW
+      INCX3 = NROW*NK
       INCY1 = 1
-      INCY2 = NIN
-      LEN1 = NIN
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,nVec1)
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,nVec2)
+      INCY2 = NROW
+      LEN1 = NROW
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
       ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
       IDIJ = 1+IOFDIJ(ISYMI)
       NO = NORB(ISYMI)
-      call DGEMM_('T','N',NI,NI,NIN*NK,-One,X2,NIN*NK,X1,NIN*NK,One,DPT2(IDIJ),NO)
+      call DGEMM_('T','N',NI,NI,NROW*NK,-One,X2,NROW*NK,X1,NROW*NK,One,DPT2(IDIJ),NO)
     end do
     call mma_deallocate(X1)
     call mma_deallocate(X2)
     ! -----------------------------------------------
   case (4)
     ! Case C
+    ! D(A,B) := Add contraction VEC1(MU,A)*VEC2(MU,B):
     NS = NSSH(ISYM)
-    NO = NORB(ISYM)
-    do IA=1,NS
-      IV1 = 1+NIN*(IA-1)
-      do IB=1,NS
-        IDAB = IOFDAB(ISYM)+IA+NO*(IB-1)
-        IV2 = 1+NIN*(IB-1)
-        DPT2(IDAB) = DPT2(IDAB)+DDOT_(NIN,VEC1(IV1),1,VEC2(IV2),1)
-      end do
-    end do
+    call DGEMM_('T','N',NS,NS,NROW,One,VEC1,NROW,VEC2,NROW,One,DPT2(IOFDAB(ISYM)+1),NORB(ISYM))
     ! -----------------------------------------------
   case (5)
     ! Case D
+    IYOFF = 0
     do ISYMA=1,NSYM
       NS = NSSH(ISYMA)
-      NOA = NORB(ISYMA)
       ISYMI = Mul(ISYMA,ISYM)
       NI = NISH(ISYMI)
-      NOI = NORB(ISYMI)
-      IV = 1+NIN*IOFCD(ISYM,ISYMA)
-      INCA = NIN*NI
-      if (NI == 0) cycle
-      do II=1,NI
-        IV2 = IV+NIN*(II-1)
-        do IJ=1,NI
-          IDIJ = IOFDIJ(ISYMI)+II+NOI*(IJ-1)
-          rSUM = DPT2(IDIJ)
-          IV1 = IV+NIN*(IJ-1)
-          do IA=1,NS
-            IV11 = IV1+INCA*(IA-1)
-            IV22 = IV2+INCA*(IA-1)
-            rSUM = rSUM-DDOT_(NIN,VEC1(IV11),1,VEC2(IV22),1)
-          end do
-          DPT2(IDIJ) = rSUM
-        end do
-      end do
+      if (NI*NS == 0) cycle
+      ! D(A,B) := Add contraction VEC1(MU,I,A)*VEC2(MU,I,B):
+      call DGEMM_('T','N',NS,NS,NROW*NI,One,VEC1(IYOFF+1),NROW*NI,VEC2(IYOFF+1),NROW*NI,One,DPT2(IOFDAB(ISYMA)+1),NORB(ISYMA))
+      ! D(I,J) := Add contraction -VEC2(MU,I,A)*VEC1(MU,J,A):
       do IA=1,NS
-        IV1 = IV+INCA*(IA-1)
-        do IB=1,NS
-          IDAB = IOFDAB(ISYMA)+IA+NOA*(IB-1)
-          IV2 = IV+INCA*(IB-1)
-          DPT2(IDAB) = DPT2(IDAB)+DDOT_(INCA,VEC1(IV1),1,VEC2(IV2),1)
-        end do
+        IY = 1+IYOFF+NROW*NI*(IA-1)
+        call DGEMM_('T','N',NI,NI,NROW,-One,VEC2(IY),NROW,VEC1(IY),NROW,One,DPT2(IOFDIJ(ISYMI)+1),NORB(ISYMI))
       end do
+      IYOFF = IYOFF+NROW*NI*NS
     end do
     ! -----------------------------------------------
   case (6,7)
     ! Case EP
     ! Case EM
-    NX = NIN*NSMX*NIMX**2
+    NX = NROW*NSMX*NIMX**2
     call mma_allocate(X1,NX,LABEL='X1')
     call mma_allocate(X2,NX,LABEL='X2')
     IYOFF = 0
@@ -230,8 +187,8 @@ select case (ICASE)
         NI = NISH(ISYMI)
         NAKI = NA*NK*NI
         if (NAKI == 0) cycle
-        X1(1:NIN*NAKI) = Zero
-        X2(1:NIN*NAKI) = Zero
+        X1(1:NROW*NAKI) = Zero
+        X2(1:NROW*NAKI) = Zero
         if (ICASE == 6) then
           LLST1 = LLIST(ISYMK,ISYMKI,14)
           NLST1 = NLIST(ISYMK,ISYMKI,14)
@@ -245,33 +202,25 @@ select case (ICASE)
         end if
         if (NLST1 == 0) cycle
         INCX1 = 1
-        INCX2 = NIN*NA
-        INCX3 = NIN*NA*NK
+        INCX2 = NROW*NA
+        INCX3 = NROW*NA*NK
         INCY1 = 1
-        INCY2 = NIN*NA
-        LEN1 = NIN*NA
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),nVEC1-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),nVEC2-IY+1)
+        INCY2 = NROW*NA
+        LEN1 = NROW*NA
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
         ! D(I,J) := Add contraction -X2(MU,A,K,I)*X1(MU,A,K,J):
         IDIJ = 1+IOFDIJ(ISYMI)
         NOI = NORB(ISYMI)
-        call DGEMM_('T','N',NI,NI,NIN*NA*NK,-One,X2,NIN*NA*NK,X1,NIN*NA*NK,One,DPT2(IDIJ),NOI)
+        call DGEMM_('T','N',NI,NI,NROW*NA*NK,-One,X2,NROW*NA*NK,X1,NROW*NA*NK,One,DPT2(IDIJ),NOI)
       end do
       ! Second, contributions to DAB.
       if (NKIY == 0) cycle
-      do IA=1,NA
-        do IB=1,NA
-          IDAB = IOFDAB(ISYMA)+IA+NOA*(IB-1)
-          rSUM = DPT2(IDAB)
-          do MU=1,NIN
-            IY1 = IYOFF+MU+NIN*(IA-1)
-            IY2 = IYOFF+MU+NIN*(IB-1)
-            rSUM = rSUM+DDOT_(NKIY,VEC1(IY1),INCY2,VEC2(IY2),INCY2)
-          end do
-          DPT2(IDAB) = rSUM
-        end do
+      do IPAIR=1,NKIY
+        IY = 1+IYOFF+NROW*NA*(IPAIR-1)
+        call DGEMM_('T','N',NA,NA,NROW,One,VEC1(IY),NROW,VEC2(IY),NROW,One,DPT2(IOFDAB(ISYMA)+1),NOA)
       end do
-      IYOFF = IYOFF+NIN*NA*NKIY
+      IYOFF = IYOFF+NROW*NA*NKIY
     end do
     call mma_deallocate(X1)
     call mma_deallocate(X2)
@@ -280,7 +229,7 @@ select case (ICASE)
     ! Case FP
     ! Case FM
     ! Unfold VEC1 and VEC2 into X1(MU,C,A), X2(MU,C,B):
-    NX = NIN*NSMX**2
+    NX = NROW*NSMX**2
     call mma_allocate(X1,NX,LABEL='X1')
     call mma_allocate(X2,NX,LABEL='X2')
     do ISYMC=1,NSYM
@@ -289,8 +238,8 @@ select case (ICASE)
       NA = NSSH(ISYMA)
       NCA = NC*NA
       if (NCA == 0) cycle
-      X1(1:NIN*NCA) = Zero
-      X2(1:NIN*NCA) = Zero
+      X1(1:NROW*NCA) = Zero
+      X2(1:NROW*NCA) = Zero
       if (ICASE == 8) then
         LLST1 = LLIST(ISYMC,ISYM,16)
         NLST1 = NLIST(ISYMC,ISYM,16)
@@ -304,17 +253,17 @@ select case (ICASE)
       end if
       if (NLST1 == 0) cycle
       INCX1 = 1
-      INCX2 = NIN
-      INCX3 = NIN*NC
+      INCX2 = NROW
+      INCX3 = NROW*NC
       INCY1 = 1
-      INCY2 = NIN
-      LEN1 = NIN
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,nVec1)
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,nVec2)
+      INCY2 = NROW
+      LEN1 = NROW
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
       ! D(A,B) := Add contraction  X1(MU,C,A)*X2(MU,C,B):
       IDAB = 1+IOFDAB(ISYMA)
       NOA = NORB(ISYMA)
-      call DGEMM_('T','N',NA,NA,NIN*NC,+One,X1,NIN*NC,X2,NIN*NC,One,DPT2(IDAB),NOA)
+      call DGEMM_('T','N',NA,NA,NROW*NC,+One,X1,NROW*NC,X2,NROW*NC,One,DPT2(IDAB),NOA)
     end do
     call mma_deallocate(X1)
     call mma_deallocate(X2)
@@ -322,7 +271,7 @@ select case (ICASE)
   case (10,11)
     ! Case GP
     ! Case GM
-    NX = NIN*NIMX*NSMX**2
+    NX = NROW*NIMX*NSMX**2
     call mma_allocate(X1,NX,LABEL='X1')
     call mma_allocate(X2,NX,LABEL='X2')
     IYOFF = 0
@@ -341,8 +290,8 @@ select case (ICASE)
         NA = NSSH(ISYMA)
         NICA = NI*NC*NA
         if (NICA == 0) cycle
-        X1(1:NIN*NICA) = Zero
-        X2(1:NIN*NICA) = Zero
+        X1(1:NROW*NICA) = Zero
+        X2(1:NROW*NICA) = Zero
         if (ICASE == 10) then
           LLST1 = LLIST(ISYMC,ISYMCA,16)
           NLST1 = NLIST(ISYMC,ISYMCA,16)
@@ -356,33 +305,25 @@ select case (ICASE)
         end if
         if (NLST1 == 0) cycle
         INCX1 = 1
-        INCX2 = NIN*NI
-        INCX3 = NIN*NI*NC
+        INCX2 = NROW*NI
+        INCX3 = NROW*NI*NC
         INCY1 = 1
-        INCY2 = NIN*NI
-        LEN1 = NIN*NI
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),nVec1-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),nVec2-IY+1)
+        INCY2 = NROW*NI
+        LEN1 = NROW*NI
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
         ! D(A,B) := Add contraction +X1(MU,I,C,A)*X2(MU,I,C,B):
         IDAB = 1+IOFDAB(ISYMA)
         NOA = NORB(ISYMA)
-        call DGEMM_('T','N',NA,NA,NIN*NI*NC,+One,X1,NIN*NI*NC,X2,NIN*NI*NC,One,DPT2(IDAB),NOA)
+        call DGEMM_('T','N',NA,NA,NROW*NI*NC,+One,X1,NROW*NI*NC,X2,NROW*NI*NC,One,DPT2(IDAB),NOA)
       end do
       ! Second, contributions to DIJ.
       if (NCAY == 0) cycle
-      do II=1,NI
-        do IJ=1,NI
-          IDIJ = IOFDIJ(ISYMI)+II+NOI*(IJ-1)
-          rSUM = DPT2(IDIJ)
-          do MU=1,NIN
-            IY1 = IYOFF+MU+NIN*(IJ-1)
-            IY2 = IYOFF+MU+NIN*(II-1)
-            rSUM = rSUM-DDOT_(NCAY,VEC1(IY1),INCY2,VEC2(IY2),INCY2)
-          end do
-          DPT2(IDIJ) = rSUM
-        end do
+      do IPAIR=1,NCAY
+        IY = 1+IYOFF+NROW*NI*(IPAIR-1)
+        call DGEMM_('T','N',NI,NI,NROW,-One,VEC2(IY),NROW,VEC1(IY),NROW,One,DPT2(IOFDIJ(ISYMI)+1),NOI)
       end do
-      IYOFF = IYOFF+NIN*NI*NCAY
+      IYOFF = IYOFF+NROW*NI*NCAY
     end do
     call mma_deallocate(X1)
     call mma_deallocate(X2)
@@ -391,83 +332,86 @@ select case (ICASE)
     ! Case HP
     ! Case HM
     ! Unfold VEC1 and VEC2 into X1(MU,K,I), X2(MU,K,I):
-    NX = NAS*NIMX**2
-    call mma_allocate(X1,NX,LABEL='X1')
-    call mma_allocate(X2,NX,LABEL='X2')
-    do ISYMK=1,NSYM
-      ISYMI = Mul(ISYMK,ISYM)
-      NK = NISH(ISYMK)
-      NI = NISH(ISYMI)
-      NKI = NK*NI
-      if (NKI == 0) cycle
-      X1(1:NAS*NKI) = Zero
-      X2(1:NAS*NKI) = Zero
-      if (ICASE == 12) then
-        LLST1 = LLIST(ISYMK,ISYM,14)
-        NLST1 = NLIST(ISYMK,ISYM,14)
-        VAL1(1) = One
-        VAL1(2) = SQR2
-      else if (ICASE == 13) then
-        LLST1 = LLIST(ISYMK,ISYM,15)
-        NLST1 = NLIST(ISYMK,ISYM,15)
-        VAL1(1) = One
-        VAL1(2) = -One
-      end if
-      if (NLST1 == 0) cycle
-      INCX1 = 1
-      INCX2 = NAS
-      INCX3 = NAS*NK
-      INCY1 = 1
-      INCY2 = NAS
-      LEN1 = NAS
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,nVec1)
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,nVec2)
-      ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
-      IDIJ = 1+IOFDIJ(ISYMI)
-      NOI = NORB(ISYMI)
-      call DGEMM_('T','N',NI,NI,NAS*NK,-One,X2,NAS*NK,X1,NAS*NK,One,DPT2(IDIJ),NOI)
-    end do
-    call mma_deallocate(X1)
-    call mma_deallocate(X2)
-    ! Unfold VEC1 and VEC2 into X1(A,C,IJ), X2(A,C,IJ):
-    NX = NIS*NSMX**2
-    call mma_allocate(X1,NX,LABEL='X1')
-    call mma_allocate(X2,NX,LABEL='X2')
-    do ISYMC=1,NSYM
-      ISYMA = Mul(ISYMC,ISYM)
-      NC = NSSH(ISYMC)
-      NA = NSSH(ISYMA)
-      NCA = NC*NA
-      if (NCA == 0) cycle
-      X1(1:NIS*NCA) = Zero
-      X2(1:NIS*NCA) = Zero
-      if (ICASE == 12) then
-        LLST1 = LLIST(ISYMA,ISYM,16)
-        NLST1 = NLIST(ISYMA,ISYM,16)
-        VAL1(1) = One
-        VAL1(2) = SQR2
-      else if (ICASE == 13) then
-        LLST1 = LLIST(ISYMA,ISYM,17)
-        NLST1 = NLIST(ISYMA,ISYM,17)
-        VAL1(1) = One
-        VAL1(2) = -One
-      end if
-      if (NLST1 == 0) cycle
-      INCX1 = NCA
-      INCX2 = 1
-      INCX3 = NA
-      INCY1 = NAS
-      INCY2 = 1
-      LEN1 = NIS
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,nVec1)
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,nVec2)
-      ! D(A,B) := Add contraction  X1(A,C,IJ)*X2(B,C,IJ):
-      IDAB = 1+IOFDAB(ISYMA)
-      NOA = NORB(ISYMA)
-      call DGEMM_('N','T',NA,NA,NIS*NC,+One,X1,NA,X2,NA,One,DPT2(IDAB),NOA)
-    end do
-    call mma_deallocate(X1)
-    call mma_deallocate(X2)
+    if (NROW > 0) then
+      NX = NROW*NIMX**2
+      call mma_allocate(X1,NX,LABEL='X1')
+      call mma_allocate(X2,NX,LABEL='X2')
+      do ISYMK=1,NSYM
+        ISYMI = Mul(ISYMK,ISYM)
+        NK = NISH(ISYMK)
+        NI = NISH(ISYMI)
+        NKI = NK*NI
+        if (NKI == 0) cycle
+        X1(1:NROW*NKI) = Zero
+        X2(1:NROW*NKI) = Zero
+        if (ICASE == 12) then
+          LLST1 = LLIST(ISYMK,ISYM,14)
+          NLST1 = NLIST(ISYMK,ISYM,14)
+          VAL1(1) = One
+          VAL1(2) = SQR2
+        else if (ICASE == 13) then
+          LLST1 = LLIST(ISYMK,ISYM,15)
+          NLST1 = NLIST(ISYMK,ISYM,15)
+          VAL1(1) = One
+          VAL1(2) = -One
+        end if
+        if (NLST1 == 0) cycle
+        INCX1 = 1
+        INCX2 = NROW
+        INCX3 = NROW*NK
+        INCY1 = 1
+        INCY2 = NROW
+        LEN1 = NROW
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+        ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
+        IDIJ = 1+IOFDIJ(ISYMI)
+        NOI = NORB(ISYMI)
+        call DGEMM_('T','N',NI,NI,NROW*NK,-One,X2,NROW*NK,X1,NROW*NK,One,DPT2(IDIJ),NOI)
+      end do
+      call mma_deallocate(X1)
+      call mma_deallocate(X2)
+    end if
+    if (NCOL > 0) then
+      NX = NCOL*NSMX**2
+      call mma_allocate(X1,NX,LABEL='X1')
+      call mma_allocate(X2,NX,LABEL='X2')
+      do ISYMC=1,NSYM
+        ISYMA = Mul(ISYMC,ISYM)
+        NC = NSSH(ISYMC)
+        NA = NSSH(ISYMA)
+        NCA = NC*NA
+        if (NCA == 0) cycle
+        X1(1:NCOL*NCA) = Zero
+        X2(1:NCOL*NCA) = Zero
+        if (ICASE == 12) then
+          LLST1 = LLIST(ISYMA,ISYM,16)
+          NLST1 = NLIST(ISYMA,ISYM,16)
+          VAL1(1) = One
+          VAL1(2) = SQR2
+        else if (ICASE == 13) then
+          LLST1 = LLIST(ISYMA,ISYM,17)
+          NLST1 = NLIST(ISYMA,ISYM,17)
+          VAL1(1) = One
+          VAL1(2) = -One
+        end if
+        if (NLST1 == 0) cycle
+        INCX1 = NCA
+        INCX2 = 1
+        INCX3 = NA
+        INCY1 = NIN
+        INCY2 = 1
+        LEN1 = NCOL
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,COL1,size(COL1))
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,COL2,size(COL2))
+        ! D(A,B) := Add contraction  X1(A,C,IJ)*X2(B,C,IJ):
+        IDAB = 1+IOFDAB(ISYMA)
+        NOA = NORB(ISYMA)
+        call DGEMM_('N','T',NA,NA,NCOL*NC,+One,X1,NA,X2,NA,One,DPT2(IDAB),NOA)
+      end do
+      call mma_deallocate(X1)
+      call mma_deallocate(X2)
+    end if
   case default
     call ABEND()
 end select

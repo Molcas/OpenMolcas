@@ -80,6 +80,7 @@ set (sources
      dertg3.F90
      df3_depsa_mpp.F90
      diadns.F90
+     diadns_mpp.F90
      diafck.F90
      done_caspt2.F90
      dpt2_trf.F90

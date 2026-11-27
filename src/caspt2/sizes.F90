@@ -22,12 +22,16 @@ subroutine SIZES()
 use CI_Info, only: CI_St
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+#endif
 use PrintLevel, only: USUAL
 use SUPERINDEX, only: SUPINI
 use Cholesky, only: NumCho
 use EQSOLV, only: IFCOUP, NLIST, NLSTOT
 use caspt2_global, only: do_csf, do_grad, do_nac, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, nAmp_OLagNS, NCMO
 use Orbital_Spaces, only: nAsh
+use SC_NEVPT2, only: SC_Prop
 use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MaxIt, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, &
                          nCases, nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, &
                          nState, nSym, nTGTU, nTU, nTUV, Zeta
@@ -47,7 +51,7 @@ integer(kind=iwp) :: ICASE, ICASE1, ICASE2, ISL1, ISL2, ISL3, ISYM, ISYM1, ISYM2
                      ngrad2, ngrad3, ngrad4, ngrad5, ngrad6, ngrad6_1, ngrad6_2, ngrad6_3, ngrad6_4, ngrad7, ngrad7_1, ngrad7_2, &
                      ngrad8, ngrad9, NIN, NIN1, NIS, NIS1, NIS2, NMKRHS, NMX, NNEVE4, nOLag, nOMax, NPLBUF, NPoly, nPrp, nPrp1, &
                      nPrp2, nRHSP, nSgm1, nSgm2, nSigma, nSigma_inner, nSigma_outer, NSLag, nTG1, nTG2, nTG3, NumChT, nV, nVCUtil, &
-                     nWLag, NX
+                     nWLag, NX, NXA, NXS
 real(kind=wp) :: XX, YY
 integer(kind=iwp), external :: iParDiv
 integer(kind=iwp), parameter :: Magic = 119000
@@ -213,7 +217,14 @@ do ICASE=1,13
     NIS = NISUP(ISYM,ICASE)
     NV = NAS*NIS
     if (NV == 0) cycle
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) then
+      M = 2*NIN*iPARDIV(NIS,0)
+      if (SC_Prop .and. (.not. do_grad) .and. (ICASE <= 11)) M = M+nTri_Elem(NAS)
+    else if (ICASE > 11) then
+#   else
     if (ICASE > 11) then
+#   endif
       M = 2*NV
     else
       M = 3*NV+nTri_Elem(NAS)
@@ -223,6 +234,8 @@ do ICASE=1,13
 end do
 
 NDD = 0
+NXA = 0
+NXS = 0
 do ICASE=1,13
   do ISYM=1,NSYM
     NX = 0
@@ -236,11 +249,13 @@ do ICASE=1,13
         write(u6,*) ' NIN,NAS,NIS:',NIN,NAS,NIS
         write(u6,*) ' NIMX,NSMX:',NIMX,NAMX
 #       endif
-        if ((ICASE == 2) .or. (ICASE == 3)) NX = NIN*NIMX**2
-        if ((ICASE == 6) .or. (ICASE == 7)) NX = NIN*NSMX*NIMX**2
-        if ((ICASE == 8) .or. (ICASE == 9)) NX = NIN*NSMX**2
-        if ((ICASE == 10) .or. (ICASE == 11)) NX = NIN*NIMX*NSMX**2
-        if ((ICASE == 12) .or. (ICASE == 13)) NX = max(NAS*NIMX**2,NIS*NSMX**2)
+        if ((ICASE == 2) .or. (ICASE == 3)) NX = iPARDIV(NIN,0)*NIMX**2
+        if ((ICASE == 6) .or. (ICASE == 7)) NX = iPARDIV(NIN,0)*NSMX*NIMX**2
+        if ((ICASE == 8) .or. (ICASE == 9)) NX = iPARDIV(NIN,0)*NSMX**2
+        if ((ICASE == 10) .or. (ICASE == 11)) NX = iPARDIV(NIN,0)*NIMX*NSMX**2
+        if ((ICASE == 12) .or. (ICASE == 13)) NX = max(iPARDIV(NAS,0)*NIMX**2,iPARDIV(NIS,0)*NSMX**2)
+        NXA = max(NXA,iPARDIV(NIN,0)*NIS)
+        NXS = max(NXS,NIN*iPARDIV(NIS,0))
       end if
     end if
 #   ifdef _DEBUGPRINT_
@@ -249,6 +264,11 @@ do ICASE=1,13
     NDD = max(2*NX,NDD)
   end do
 end do
+
+! diadns_mpp holds the row stripes of the two amplitudes (NXA each) with the send buffer of the redistribution (NXS) or DIADNS
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) NDD = 2*NXA+max(NDD,NXS)
+#endif
 
 #ifdef _DEBUGPRINT_
 write(u6,*) '       DIADNS needs the maximum, or NDD=',NDD

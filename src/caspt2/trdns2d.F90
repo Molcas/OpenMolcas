@@ -24,7 +24,7 @@ subroutine TRDNS2D(IVEC,JVEC,DPT2,NDPT2,SCAL)
 ! CASPT2 wave functions in vectors nr IVEC, JVEC on LUSOLV.
 
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: Is_Real_Par, King
+use Para_Info, only: Is_Real_Par
 #endif
 use EQSOLV, only: iDBMat
 use fake_GA, only: GA_Arrays
@@ -41,9 +41,6 @@ real(kind=wp), intent(inout) :: DPT2(NDPT2)
 real(kind=wp), intent(in) :: SCAL
 integer(kind=iwp) :: ICASE, ISYM, jD, lg_v1, lg_v2, NAS, NIN, NIS, nVec
 real(kind=wp), allocatable :: BD(:), ID(:)
-#ifdef _MOLCAS_MPP_
-real(kind=wp), allocatable :: VEC1(:), VEC2(:)
-#endif
 
 if (SC_Prop) then
   !! Ensure that the original NASUP is not used
@@ -107,28 +104,13 @@ do ICASE=1,13
       end if
     end if
 
-    !SVC: DIADNS can currently not handle pieces of RHS, so pass the
-    ! full array in case we are running in parallel
 #   ifdef _MOLCAS_MPP_
     if (Is_Real_Par()) then
-      if (KING()) then
-        ! copy global array to local buffer
-        call mma_allocate(VEC1,NVEC,Label='VEC1')
-        call GA_GET(lg_V1,1,NIN,1,NIS,VEC1,NIN)
-        if (IVEC == JVEC) then
-          call DIADNS(ISYM,ICASE,VEC1,nVEC,VEC1,nVEC,DPT2,nDPT2,LISTS,size(LISTS))
-        else
-          call mma_allocate(VEC2,NVEC,Label='VEC2')
-          call GA_GET(lg_V2,1,NIN,1,NIS,VEC2,NIN)
-          call DIADNS(ISYM,ICASE,VEC1,nVEC,VEC2,nVec,DPT2,nDPT2,LISTS,size(LISTS))
-          call mma_deallocate(VEC2)
-        end if
-        call mma_deallocate(VEC1)
-      end if
-      call GASYNC()
+      call DIADNS_MPP(ISYM,ICASE,lg_V1,lg_V2,DPT2,NDPT2,LISTS,size(LISTS))
     else
 #   endif
-      call DIADNS(ISYM,ICASE,GA_Arrays(lg_V1)%A,NVEC,GA_Arrays(lg_V2)%A,NVEC,DPT2,nDPT2,LISTS,size(LISTS))
+      call DIADNS(ISYM,ICASE,NIN,NIS,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,DPT2,nDPT2, &
+                  LISTS,size(LISTS))
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif
@@ -148,25 +130,11 @@ do ICASE=1,13
       DPT2(:) = -DPT2(:)
 #     ifdef _MOLCAS_MPP_
       if (Is_Real_Par()) then
-        if (KING()) then
-          ! copy global array to local buffer
-          call mma_allocate(VEC1,NVEC,Label='VEC1')
-          call GA_GET(lg_V1,1,NIN,1,NIS,VEC1,NIN)
-          if (IVEC == JVEC) then
-            call DIADNS(ISYM,ICASE,VEC1,nVEC,VEC1,nVec,DPT2,nDPT2,LISTS,size(LISTS))
-          else
-            call mma_allocate(VEC2,NVEC,Label='VEC2')
-            call GA_GET(lg_V2,1,NIN,1,NIS,VEC2,NIN)
-            call DIADNS(ISYM,ICASE,VEC1,nVec,VEC2,nVec,DPT2,nDPT2,LISTS,size(LISTS))
-            call mma_deallocate(VEC2)
-          end if
-          call mma_deallocate(VEC1)
-
-        end if
-        call GASYNC()
+        call DIADNS_MPP(ISYM,ICASE,lg_V1,lg_V2,DPT2,NDPT2,LISTS,size(LISTS))
       else
 #     endif
-        call DIADNS(ISYM,ICASE,GA_Arrays(lg_V1)%A,NVEC,GA_Arrays(lg_V2)%A,NVEC,DPT2,nDPT2,LISTS,size(LISTS))
+        call DIADNS(ISYM,ICASE,NIN,NIS,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,DPT2,nDPT2, &
+                    LISTS,size(LISTS))
 #     ifdef _MOLCAS_MPP_
       end if
 #     endif
@@ -180,7 +148,9 @@ do ICASE=1,13
   end do
 end do
 #ifdef _MOLCAS_MPP_
-if (Is_Real_Par() .and. do_grad) call gadgop(DPT2,NDPT2,'+')
+if (Is_Real_Par()) then
+  call GADGOP(DPT2,NDPT2,'+')
+end if
 #endif
 
 if (SC_Prop) call SC_NEVPT2_NINDEP(2)
