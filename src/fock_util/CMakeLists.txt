@@ -40,6 +40,7 @@ set (sources
      findmax.F90
      fmmfck.F90
      fock_util_global.F90
+     fock_builder.F90
      fock_util_interface.F90
      focktwo.F90
      focktwo_drv.F90
