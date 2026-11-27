@@ -365,8 +365,8 @@ subroutine Cnst_A_PT2(iType,ChoT,iGrpD,iGrpL)
       NVR = NVRank(iRank,iGrpL)
       if (NVR == 0) cycle
       iOffRank = sum(NVRank(0:iRank-1,iGrpL))
-      call DGEMM_('T','N',NVL,NVR,NQK,One,ChoDLoc(LL),NQK,ChoT(LG+NQK*iOffRank),NQK,One, &
-                  A_PT2(IVOFF(MyRank,iGrpD)+1,IVOFF(iRank,iGrpL)+1),MaxVec_PT2)
+      call DGEMM_('T','N',NVL,NVR,NQK,One,ChoDLoc(LL),NQK,ChoT(LG+NQK*iOffRank),NQK, &
+                  One,A_PT2(IVOFF(MyRank,iGrpD)+1,IVOFF(iRank,iGrpL)+1),MaxVec_PT2)
     end do
     LG = LG+NQK*NVT
     LL = LL+NQK*NVL
@@ -898,10 +898,10 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
           end do
         end do
         do IU=1,NU
-          call DGEMM_('T','N',NASZ,NCHO,NV,One,AUVL(1,IU,1),NV*NU,Cho_Ket(1+NV*(IL-1),1),NV*NL,One, &
-                      Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
-          call DGEMM_('N','N',NV,NCHO,NASZ,One,AUVL(1,IU,1),NV*NU,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU,One, &
-                      Cho_KetD(1+NV*(IL-1),1),NV*NL)
+          call DGEMM_('T','N',NASZ,NCHO,NV,One,AUVL(1,IU,1),NV*NU,Cho_Ket(1+NV*(IL-1),1),NV*NL, &
+                      One,Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
+          call DGEMM_('N','N',NV,NCHO,NASZ,One,AUVL(1,IU,1),NV*NU,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
+                      One,Cho_KetD(1+NV*(IL-1),1),NV*NL)
         end do
       end do
     end do
@@ -1007,10 +1007,10 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
                 AJVL(1+NV*(ILL-1):NV*ILL,IA-IASTA+1) = AJVL(1+NV*(ILL-1):NV*ILL,IA-IASTA+1)+SCLM*TEM(1:NV,JBASM(IL)+IA)
             end do
           end do
-          call DGEMM_('T','N',NASZ,NCHO,NV*NLSZ,One,AJVL,NV*NLSZ,Cho_Ket(1+NV*(ILSTA-1),1),NV*NL,One, &
-                      Cho_BraD(IASTA+NA*(IJ-1),1),NA*NJ)
-          call DGEMM_('N','N',NV*NLSZ,NCHO,NASZ,One,AJVL,NV*NLSZ,Cho_Bra(IASTA+NA*(IJ-1),1),NA*NJ,One, &
-                      Cho_KetD(1+NV*(ILSTA-1),1),NV*NL)
+          call DGEMM_('T','N',NASZ,NCHO,NV*NLSZ,One,AJVL,NV*NLSZ,Cho_Ket(1+NV*(ILSTA-1),1),NV*NL, &
+                      One,Cho_BraD(IASTA+NA*(IJ-1),1),NA*NJ)
+          call DGEMM_('N','N',NV*NLSZ,NCHO,NASZ,One,AJVL,NV*NLSZ,Cho_Bra(IASTA+NA*(IJ-1),1),NA*NJ, &
+                      One,Cho_KetD(1+NV*(ILSTA-1),1),NV*NL)
         end do
       end do
     end do
@@ -1217,10 +1217,10 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
             end do
           end do
           do IU=1,NU
-            call DGEMM_('N','N',NASZ,NCHO,NCSZ,One,AUCL(1,1,IU),NASZ,Cho_Ket(ICLO+NC*(IL-1),1),NC*NL,One, &
-                        Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
-            call DGEMM_('T','N',NCSZ,NCHO,NASZ,One,AUCL(1,1,IU),NASZ,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU,One, &
-                        Cho_KetD(ICLO+NC*(IL-1),1),NC*NL)
+            call DGEMM_('N','N',NASZ,NCHO,NCSZ,One,AUCL(1,1,IU),NASZ,Cho_Ket(ICLO+NC*(IL-1),1),NC*NL, &
+                        One,Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
+            call DGEMM_('T','N',NCSZ,NCHO,NASZ,One,AUCL(1,1,IU),NASZ,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
+                        One,Cho_KetD(ICLO+NC*(IL-1),1),NC*NL)
           end do
         end do
       end do

@@ -201,7 +201,7 @@ do JRED=JRED1,JRED2
       !! virtual rows: W(mu,o,P) = (mu nu|P) C(nu,o), then vLag(s,mu) += 2 G(s,o,P) W(mu,o,P)
       do iVec=1,JNUM
         call DGemm_('N','N',nBasI,nOcc,nBasI,One,CHSPC(1+nBasI**2*(iVec-1):),nBasI,CMO(1,1),nBasI, &
-                    Zero, ChoHalf(1+nBasI*nOcc*(iVec-1)),nBasI)
+                    Zero,ChoHalf(1+nBasI*nOcc*(iVec-1)),nBasI)
       end do
       call DGemm_('N','T',nSshI,nBasI,nOcc*JNUM,Two,GVirOcc,nSshI,ChoHalf,nBasI,One,vLag(1+nOcc,1),nBasI)
     end if
@@ -215,7 +215,7 @@ do JRED=JRED1,JRED2
       call DGemm_('N','N',nBasI,nOcc*JNUM,nSshI,One,CMO(1,1+nOcc),nBasI,GVirOcc,nSshI,Zero,ChoHalf,nBasI)
       do iVec=1,JNUM
         call DGemm_('N','T',nBasI,nBasI,nOcc,One,ChoHalf(1+nBasI*nOcc*(iVec-1)),nBasI,CMO(1,1),nBasI, &
-                    One, CHSPC(1+nBasI**2*(iVec-1):),nBasI)
+                    One,CHSPC(1+nBasI**2*(iVec-1):),nBasI)
       end do
     end if
 
@@ -323,14 +323,14 @@ subroutine VVVOTRA_RI(CMO,CHSPC_,NCHSPC,HTSPC_,NVEC,IBSTA,IBEND,nRow)
   IPQ = nAshI*nSshI
   do jVec=1,NVEC
     ! d. SA -> mu A
-    call DGemm_('T','T',nAshI,nBasI,nSshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI+nAshI),nBasI,One,HTSPC_(1+nIshI,1,jVec), &
-                nRow)
+    call DGemm_('T','T',nAshI,nBasI,nSshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI+nAshI),nBasI, &
+                One,HTSPC_(1+nIshI,1,jVec),nRow)
     ! b. SA -> S mu
     if (NewPath) then
       GVirOcc(:,nIshI+1:nOcc,jVec) = reshape(CHSPC_(1+IPQ*(jVec-1):IPQ*jVec),[nSshI,nAshI])
     else
-      call DGemm_('N','T',nSshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI),nBasI,One, &
-                  HTSPC_(1+nIshI+nAshI,1,jVec),nRow)
+      call DGemm_('N','T',nSshI,nBasI,nAshI,One,CHSPC_(1+IPQ*(jVec-1)),nSshI,CMO(1,1+nIshI),nBasI, &
+                  One,HTSPC_(1+nIshI+nAshI,1,jVec),nRow)
     end if
   end do
 
