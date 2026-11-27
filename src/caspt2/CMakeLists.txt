@@ -57,7 +57,6 @@ set (sources
      cnstantic.F90
      cnstclag.F90
      cnstfifafimo.F90
-     cnstint.F90
      cnsttrf.F90
      commwew.F90
      compute_tr_dab.F90
