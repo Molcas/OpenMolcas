@@ -20,9 +20,13 @@
 !> optimizer selected with the keyword OPTImizer:
 !>   TWOStep  (default) a CI step with fixed orbitals, then an orbital
 !>            step with fixed CI coefficients, until convergence.
-!> The orbital step of the two-step optimizer is behind Orbital_Step_t;
-!> today there is one, SX_Step_t, the super-CI step of SXCTL (with its
-!> quasi-Newton updates). The CI step is the AS_Solver interface
+!>   SECOnd   second-order (Werner-Meyer-Knowles) macro iterations: per
+!>            macro iteration, micro iterations on the second-order energy
+!>            expansion in the orbital rotations with CI steps for the
+!>            second-order Hamiltonian (uncoupled, Kreplin-Knowles-Werner
+!>            2019, Sec. III), see SO_WMK_Step.
+!> The orbital step is behind Orbital_Step_t: SX_Step_t, the super-CI step
+!> of SXCTL (with its quasi-Newton updates), or the second-order step. The CI step is the AS_Solver interface
 !> (as_ci_step), so the optimizer does not depend on the CI solver.
 
 #include "macros.fh"
@@ -35,8 +39,8 @@ implicit none
 private
 
 !> Optimizer types (OPTImizer)
-integer(kind=iwp), parameter :: Two_Step = 1
-character(len=8), parameter :: Optimizer_Names(1) = ['twostep ']
+integer(kind=iwp), parameter :: Two_Step = 1, Second_Order = 2
+character(len=8), parameter :: Optimizer_Names(2) = ['twostep ','second  ']
 
 integer(kind=iwp) :: Optimizer_Type = Two_Step
 
@@ -74,7 +78,7 @@ end type SX_Step_t
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
 public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, &
-          Set_Optimizer, Two_Step
+          Second_Order, Set_Optimizer, Two_Step
 
 contains
 

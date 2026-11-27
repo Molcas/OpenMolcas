@@ -2913,15 +2913,23 @@ energies and density matrices; the solver's own settings go in the
               </KEYWORD>
 
 :kword:`OPTImizer`
-  The optimizer of the orbitals and the CI coefficients. Today the only
-  choice is ``TWOStep`` (default): in each macro iteration a CI step with
+  The optimizer of the orbitals and the CI coefficients.
+  ``TWOStep`` (default): in each macro iteration a CI step with
   fixed orbitals is followed by an orbital step (super-CI with quasi-Newton
   updates, see :kword:`QUNE` and :kword:`SXDAmp`) with fixed CI coefficients.
+  ``SECOnd`` (experimental): second-order optimization in the way of Werner, Meyer
+  and Knowles :cite:`Kreplin2019`: in each macro iteration micro iterations
+  minimize the energy expanded to second order in the orbital rotations, with
+  augmented-Hessian orbital steps in a trust region and CI steps for the
+  second-order Hamiltonian (orbital and CI steps uncoupled). Usually it needs
+  far fewer macro iterations than ``TWOStep``. It works with any CI solver.
+  Today it is limited to CASSCF (no RAS spaces) and small systems (dense
+  matrices).
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OPTIMIZER" APPEAR="Optimizer" KIND="CHOICE" LIST="TWOSTEP" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OPTIMIZER" APPEAR="Optimizer" KIND="CHOICE" LIST="TWOSTEP,SECOND" LEVEL="ADVANCED">
               %%Keyword: OPTImizer <advanced>
               <HELP>
-              The optimizer of orbitals and CI coefficients: TWOStep (default).
+              The optimizer of orbitals and CI coefficients: TWOStep (default) or SECOnd (second-order, experimental).
               </HELP>
               </KEYWORD>
 

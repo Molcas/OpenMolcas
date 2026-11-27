@@ -649,21 +649,19 @@ end subroutine SO_Rotate_Integrals
 !> Can the dense second-order code handle this calculation? (CASSCF only;
 !> Cholesky with symmetry stops in the transformation of transform_util)
 function SO_Supported() result(Res)
-  use CI_Input, only: NRS1, NRS3
+  use CI_Input, only: iDoGas, NRS1, NRS3
   use Orbital_Spaces, only: nSym
   use Definitions, only: u6
   logical(kind=iwp) :: Res
-  logical(kind=iwp) :: DoCholesky
   logical(kind=iwp), save :: Told = .false.
-  call DecideOnCholesky(DoCholesky)
   Res = .true.
-  if (any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Res = .false.
-  if (DoCholesky .and. (nSym > 1)) Res = .false.
+  if (iDoGas .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) Res = .false.
   if ((.not. Res) .and. (.not. Told)) then
-    write(u6,'(1X,A)') 'Second-order development step: RAS spaces or Cholesky with symmetry are not supported; super-CI is used'
+    write(u6,'(1X,A)') 'Second-order development step: RAS/GAS spaces are not supported; super-CI is used'
     Told = .true.
   end if
 end function SO_Supported
+
 
 subroutine SO_Dense_Free()
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)

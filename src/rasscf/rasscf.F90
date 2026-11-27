@@ -93,7 +93,7 @@ use CI_Input, only: NACTEL
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
-use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Two_Step
+use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Second_Order, Two_Step
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: AH_Step_t, SO_AH_Requested
 use SO_WMK_Step, only: SO_WMK_Requested, WMK_Step_t
@@ -883,6 +883,14 @@ subroutine Optimize(Leave)
 
   Leave = .false.
   call Create_Orbital_Step()
+  if (Optimizer_Type == Second_Order) then
+    if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
+      call WarningMessage(2,'OPTImizer = SECOnd does not support RAS or GAS spaces yet.')
+      call Quit_OnUserError()
+    end if
+    call Free_Orbital_Step()
+    allocate(WMK_Step_t :: Orbital_Step)
+  end if
   ! development: second-order orbital steps (MOLCAS_SO_STEP=AH or WMK)
   if (SO_AH_Requested()) then
     call Free_Orbital_Step()
@@ -891,8 +899,11 @@ subroutine Optimize(Leave)
     call Free_Orbital_Step()
     allocate(WMK_Step_t :: Orbital_Step)
   end if
+  ! the second-order optimizer runs, for now, in the macro iterations of
+  ! the two-step one (integrals, CI, convergence tests, printing), with the
+  ! second-order micro iterations as its orbital step
   select case (Optimizer_Type)
-    case (Two_Step)
+    case (Two_Step,Second_Order)
       call Two_Step_Optimizer(Leave)
   end select
   call Free_Orbital_Step()
