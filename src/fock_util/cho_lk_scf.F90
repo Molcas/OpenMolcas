@@ -30,20 +30,20 @@ subroutine CHO_LK_SCF(rc,nDen,FLT,KLT,nForb,nIorb,Porb,PLT,FactXI,nScreen,dmpk,d
 !
 !*********************************************************************
 
-use Cholesky, only: iBasSh, iiBstR, IndRed, IndRSh, InfVec, iRS2F, iShlSO, iSOShl, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRSh, &
+use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, &
                     nnBstRT, nnShl, nnShl_tot, nShell, nSym, NumCho, NumChT, timings
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Fock_util_global, only: Estimate, Update
 use Data_Structures, only: DSBA_Type, NDSBA_Type, V1
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
-use Cho_LK_Kernels, only: LK_Exch, LK_Exch_Batch, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Work_Type
+use Cho_LK_Kernels, only: LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
 #ifdef _OPENMP
-use omp_lib, only: omp_get_max_threads, omp_get_thread_num
+use omp_lib, only: omp_get_max_threads
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
@@ -58,7 +58,7 @@ real(kind=wp), intent(in) :: FactXI, dmpk, dFmat
 integer(kind=iwp) :: i, ia, iab, iabg, iag, iaSh, ib, iBatch, ibg, ibSh, iE, ik, iLoc, ioffa, iOffAB, ioffb, irc, ired1, IREDC, &
                      iS, iShp, ISYM, iSyma, IVEC2, iVrs, jDen, jK, jK_a, JNUM, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, &
                      kOff(8,2), krs, kscreen, kSym, l, LFULL(2), LKsh, LKshp, LREAD, lSym, LWORK, MaxB, MaxRedT, MaxVecPerBatch, &
-                     Mmax, mrs, mTvec, MUSED, MxBasSh, n1, nBatch, nMat, nnO, nRS, nT1, nT2, NumCV, NUMV, NumVT, nVec, nVrs, &
+                     Mmax, mrs, mTvec, MUSED, MxBasSh, nBatch, nMat, nnO, nRS, nT1, nT2, NumCV, NUMV, NumVT, nVec, nVrs, &
                      nOrb(8,2)
 real(kind=wp) :: Fact, fcorr, LKThr, SKsh, tau(2), TCC1, TCC2, tcoul(2), TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), thrv(2), &
                  tmotr(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), tscrn(2), TWC1, TWC2, TWR1, TWR2, &
@@ -76,9 +76,8 @@ type(LK_Work_Type) :: LKW ! state passed to the LK kernels (module Cho_LK_Kernel
 ! arrays the LK kernels access through the pointers in LKW
 target :: AbsC, Faa, FaaB, Fia, iOffLab, Indx, InL, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp, tThr, Ylk
 type(V1), allocatable :: LabP(:,:)
-logical(kind=iwp) :: Batch
 logical(kind=iwp), allocatable :: InL(:,:), KeepL(:,:)
-integer(kind=iwp) :: iOff, iSh, iThr, JNUM_Alloc, nK, nKSym(8), nO, nOMax, nThr
+integer(kind=iwp) :: JNUM_Alloc, nKSym(8), nOMax, nThr
 integer(kind=iwp), allocatable :: iOffLab(:)
 integer(kind=iwp), allocatable :: Indx(:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
 real(kind=wp), allocatable, target :: LabBig(:)
@@ -593,6 +592,10 @@ do jSym=1,nSym
 
         call CWTIME(TCO1,TWO1)
 
+        ! state of the LK kernels for this batch: pointers to the arrays of this routine
+        call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,.true.,L_Full,LabBig,LabP,AbsC,Faa,FaaB,Fia,MLk,MLs,SumAClk,SvShp, &
+                          tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
+
         do jDen=1,nDen
 
           do kSym=1,nSym
@@ -601,126 +604,10 @@ do jSym=1,nSym
 
             if (nOrb(kSym,jDen) < 1) cycle
 
-            nO = nOrb(kSym,jDen)
-            nK = nKSym(lSym)
-            ! batched (DGEMM over orbitals) MO transformation for lSym >= kSym (else the per-orbital loop below)
-            Batch = (lSym >= kSym)
-
-            ! Lab slots: one per orbital (batched; per shell an n1 x nO block) or one per thread
-            iOff = 0
-            do iaSh=1,nShell
-              n1 = nBasSh(lSym,iaSh)*JNUM
-              if (Batch) then
-                iOffLab(iaSh) = iOff
-                do jK=1,nO
-                  LabP(iaSh,jK)%A(1:n1) => LabBig(iOff+(jK-1)*n1+1:iOff+jK*n1)
-                end do
-                iOff = iOff+n1*nO
-              else
-                do iThr=0,nThr-1
-                  LabP(iaSh,iThr)%A(1:n1) => LabBig(iThr*nBas(lSym)*JNUM+iOff+1:iThr*nBas(lSym)*JNUM+iOff+n1)
-                end do
-                iOff = iOff+n1
-              end if
-            end do
-
-            ! state of the LK kernels for this density and symmetry block (pointers to the arrays here)
-            LKW%kSym = kSym
-            LKW%lSym = lSym
-            LKW%jSym = JSYM
-            LKW%iLoc = iLoc
-            LKW%JNUM = JNUM
-            LKW%kOffK = kOff(kSym,jDen)
-            LKW%nO = nO
-            LKW%MxBasSh = MxBasSh
-            LKW%MaxRedT = MaxRedT
-            LKW%tau = tau(jDen)
-            LKW%xtau = Zero
-            LKW%thrv = thrv(jDen)
-            LKW%fX = -FactXI
-            LKW%ExactBound = .true.
-            LKW%C => POrb(jDen)%SB(kSym)%A2
-            LKW%K => KLT(jDen)%SB(lSym)%A1
-            LKW%DiaH => DiaH%SB(lSym,kSym)%A2
-            LKW%LabBig => LabBig
-            LKW%LabP => LabP
-            LKW%L_Full => L_Full
-            LKW%AbsC => AbsC
-            LKW%Faa => Faa
-            LKW%FaaB => FaaB
-            LKW%Fia => Fia
-            LKW%MLk => MLk
-            LKW%MLs => MLs
-            LKW%SumAClk => SumAClk
-            LKW%SvShp => SvShp
-            LKW%tThr => tThr
-            LKW%Ylk => Ylk
-            LKW%Indx => Indx
-            LKW%iOffLab => iOffLab
-            LKW%iShp_rs => iShp_rs
-            LKW%kOffSh => kOffSh
-            LKW%nnBfShp => nnBfShp
-            LKW%InL => InL
-            LKW%KeepL => KeepL
-
-            ! Orbitals (and in the batched MO step, shells) are independent; each thread
-            ! accumulates K in its own buffer KBuf (zero on entry, zeroed after the reduction).
-            !$omp parallel default(shared) private(jK,iThr,i,iaSh,iSh) if(nThr > 1)
-            iThr = 0
-#           ifdef _OPENMP
-            iThr = omp_get_thread_num()
-#           endif
-            if (DoScreen) then
-              !$omp do schedule(dynamic)
-              do jK=1,nO
-                call LK_Screen(LKW,jK,iThr)
-              end do
-              !$omp end do
-            end if
-            if (Batch) then
-              ! shell lists of the orbitals as flags InL and the shell maxima MLs
-              !$omp do schedule(static)
-              do jK=1,nO
-                InL(:,jK) = .false.
-                MLs(:,jK) = Zero
-                do iSh=1,Indx(0,jK+kOff(kSym,jDen))
-                  InL(Indx(iSh,jK+kOff(kSym,jDen)),jK) = .true.
-                  MLs(Indx(iSh,jK+kOff(kSym,jDen)),jK) = MLk(iSh,jK+kOff(kSym,jDen))
-                end do
-              end do
-              !$omp end do
-              !$omp do schedule(dynamic)
-              do iaSh=1,nShell
-                call LK_MOtr_Batch(LKW,iaSh,iThr)
-              end do
-              !$omp end do
-              ! each shell iaSh updates its own K blocks (iaSh,ibSh<=iaSh): no reduction
-              !$omp do schedule(dynamic)
-              do iaSh=nShell,1,-1
-                call LK_Exch_Batch(LKW,iaSh,iThr)
-              end do
-              !$omp end do
-            else
-              !$omp do schedule(dynamic)
-              do jK=1,nO
-                call LK_MOtr(LKW,jK,iThr,iThr)
-                if (nThr > 1) then
-                  call LK_Exch(LKW,jK,iThr,iThr,KBuf(1:nK,iThr))
-                else
-                  call LK_Exch(LKW,jK,iThr,iThr,KLT(jDen)%SB(lSym)%A1)
-                end if
-              end do
-              !$omp end do
-            end if
-            if ((nThr > 1) .and. (.not. Batch)) then
-              !$omp do schedule(static)
-              do i=1,nK
-                KLT(jDen)%SB(lSym)%A1(i) = KLT(jDen)%SB(lSym)%A1(i)+sum(KBuf(i,:))
-                KBuf(i,:) = Zero
-              end do
-              !$omp end do
-            end if
-            !$omp end parallel
+            ! exchange of this density and symmetry block (module Cho_LK_Kernels)
+            call LK_Work_Block(LKW,kSym,lSym,kOff(kSym,jDen),nOrb(kSym,jDen),tau(jDen),Zero,thrv(jDen),-FactXI, &
+                               POrb(jDen)%SB(kSym)%A2,KLT(jDen)%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2)
+            call LK_Exch_Block(LKW,nKSym(lSym),nThr,DoScreen,KBuf)
 
           end do ! loop over MOs symmetry
 

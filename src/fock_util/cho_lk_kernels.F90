@@ -18,6 +18,10 @@
 ! For one batch of JNUM Cholesky vectors in L_Full, one density (factor orbitals C, symmetry
 ! block kSym of the orbitals, lSym = Mul(jSym,kSym) of the AO index kept) and its exchange
 ! output K:
+!   LK_Work_Init   points W to the arrays of the caller (once per batch of vectors)
+!   LK_Work_Block  sets the density and symmetry block in W
+!   LK_Exch_Block  the exchange of that block: slot layout of the half-transformed vectors and
+!                  the OpenMP region over orbitals and shells that calls the kernels below
 !   LK_Screen      screening of orbital k: Y(l)[k], shell maxima MLk, sorted significant shells
 !   LK_MOtr        half transformation La,J[k] = sum_b L(aJ,b) C(b)[k] of one orbital (DGEMV)
 !   LK_MOtr_Batch  the same for all orbitals of shell a at once (DGEMM; lSym >= kSym)
@@ -47,6 +51,9 @@ use Cholesky_Structures, only: L_Full_Type
 use Data_Structures, only: V1
 use Index_Functions, only: iTri
 use Constants, only: Zero, One
+#ifdef _OPENMP
+use omp_lib, only: omp_get_thread_num
+#endif
 use Definitions, only: wp, iwp
 
 implicit none
@@ -82,7 +89,8 @@ type LK_Work_Type
   type(L_Full_Type), pointer :: L_Full => null()  ! the vectors of the batch, shell-pair blocked
 end type LK_Work_Type
 
-public :: LK_Exch, LK_Exch_Batch, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Work_Type
+public :: LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Work_Block, LK_Work_Init, &
+          LK_Work_Type
 
 contains
 
@@ -602,5 +610,190 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
   W%tThr(2,3,iThr) = W%tThr(2,3,iThr)+(TWX2-TWX1)
 
 end subroutine LK_Exch
+
+!***********************************************************************
+subroutine LK_Work_Init(W,jSym,iLoc,JNUM,MxBasSh,MaxRedT,ExactBound,L_Full,LabBig,LabP,AbsC,Faa,FaaB,Fia,MLk,MLs,SumAClk,SvShp, &
+                        tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
+! Points W to the arrays of the caller for one batch of JNUM vectors (symmetry jSym, reduced set
+! at iLoc) and sets the batch scalars. The arrays are allocatable dummies so that W gets their
+! bounds (e.g. AbsC(:,0:nThr-1), Indx(0:nShell,:)); all of them must have the target attribute in
+! the caller, and W must not be used after they are deallocated. Layouts: see the module header.
+!   W           (inout)  the work state
+!   jSym, iLoc, JNUM, MxBasSh, MaxRedT (in)
+!   ExactBound  (in)     exact (SCF) or non-exact (CASSCF) shell bound in LK_Screen
+!   all others  (in, target)  the caller's arrays (written later by the kernels through W)
+
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: jSym, iLoc, JNUM, MxBasSh, MaxRedT
+  logical(kind=iwp), intent(in) :: ExactBound
+  type(L_Full_Type), target, intent(in) :: L_Full
+  real(kind=wp), allocatable, target, intent(in) :: LabBig(:), AbsC(:,:), Faa(:,:), FaaB(:,:), Fia(:,:), MLk(:,:), MLs(:,:), &
+                                                    SumAClk(:,:), SvShp(:,:), tThr(:,:,:), Ylk(:,:)
+  type(V1), allocatable, target, intent(in) :: LabP(:,:)
+  integer(kind=iwp), allocatable, target, intent(in) :: Indx(:,:), iOffLab(:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
+  logical(kind=iwp), allocatable, target, intent(in) :: InL(:,:), KeepL(:,:)
+
+  W%jSym = jSym
+  W%iLoc = iLoc
+  W%JNUM = JNUM
+  W%MxBasSh = MxBasSh
+  W%MaxRedT = MaxRedT
+  W%ExactBound = ExactBound
+  W%L_Full => L_Full
+  W%LabBig => LabBig
+  W%LabP => LabP
+  W%AbsC => AbsC
+  W%Faa => Faa
+  W%FaaB => FaaB
+  W%Fia => Fia
+  W%MLk => MLk
+  W%MLs => MLs
+  W%SumAClk => SumAClk
+  W%SvShp => SvShp
+  W%tThr => tThr
+  W%Ylk => Ylk
+  W%Indx => Indx
+  W%iOffLab => iOffLab
+  W%iShp_rs => iShp_rs
+  W%kOffSh => kOffSh
+  W%nnBfShp => nnBfShp
+  W%InL => InL
+  W%KeepL => KeepL
+
+end subroutine LK_Work_Init
+
+!***********************************************************************
+subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH)
+! Sets the density and symmetry block of W: orbitals of symmetry kSym (nO of them, at offset
+! kOffK in Ylk/MLk/Indx/SumAClk), AO index kept of symmetry lSym, thresholds, exchange factor
+! fX (sign included), orbitals C(nBas(kSym),nO), output K (block lSym, shell-pair blocked) and
+! DiaH(lSym,kSym) block of the square-rooted diagonals. C, K, DiaH are the caller's pointers.
+
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: kSym, lSym, kOffK, nO
+  real(kind=wp), intent(in) :: tau, xtau, thrv, fX
+  real(kind=wp), contiguous, pointer, intent(in) :: C(:,:), K(:), DiaH(:,:)
+
+  W%kSym = kSym
+  W%lSym = lSym
+  W%kOffK = kOffK
+  W%nO = nO
+  W%tau = tau
+  W%xtau = xtau
+  W%thrv = thrv
+  W%fX = fX
+  W%C => C
+  W%K => K
+  W%DiaH => DiaH
+
+end subroutine LK_Work_Block
+
+!***********************************************************************
+subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf)
+! Exchange of the density and symmetry block set in W (LK_Work_Block), added to W%K:
+!  - slots of the half-transformed vectors in W%LabBig: for lSym >= kSym (batched path) one per
+!    orbital, per shell iaSh an n1 x nO block at iOffLab(iaSh) (n1 = nBasSh(lSym,iaSh)*JNUM);
+!    otherwise one per thread;
+!  - screening of all orbitals (if DoScreen), then either the batched MO transformation and
+!    exchange (DGEMMs over orbitals, per shell) or the per-orbital path, threaded over
+!    orbitals with the exchange accumulated per thread in KBuf and reduced into W%K at the end.
+!   W         (in)     work state (the arrays it points to are written as described in the kernels)
+!   nK        (in)     length of the output block W%K
+!   nThr      (in)     number of threads
+!   DoScreen  (in)     (re)do the screening of the orbitals (first batch of the reduced set)
+!   KBuf      (inout)  KBuf(1:nK,0:nThr-1) per-thread exchange (allocated only if nThr > 1);
+!                      zero on entry and on exit
+
+  type(LK_Work_Type), intent(in) :: W
+  integer(kind=iwp), intent(in) :: nK, nThr
+  logical(kind=iwp), intent(in) :: DoScreen
+  real(kind=wp), allocatable, intent(inout) :: KBuf(:,:)
+  integer(kind=iwp) :: i, iaSh, iOff, iSh, iThr, jK, n1, nO
+  logical(kind=iwp) :: Batch
+
+  nO = W%nO
+  ! batched (DGEMM over orbitals) MO transformation for lSym >= kSym (else the per-orbital path)
+  Batch = (W%lSym >= W%kSym)
+
+  ! Lab slots: one per orbital (batched; per shell an n1 x nO block) or one per thread
+  iOff = 0
+  do iaSh=1,nShell
+    n1 = nBasSh(W%lSym,iaSh)*W%JNUM
+    if (Batch) then
+      W%iOffLab(iaSh) = iOff
+      do jK=1,nO
+        W%LabP(iaSh,jK)%A(1:n1) => W%LabBig(iOff+(jK-1)*n1+1:iOff+jK*n1)
+      end do
+      iOff = iOff+n1*nO
+    else
+      do iThr=0,nThr-1
+        W%LabP(iaSh,iThr)%A(1:n1) => W%LabBig(iThr*nBas(W%lSym)*W%JNUM+iOff+1:iThr*nBas(W%lSym)*W%JNUM+iOff+n1)
+      end do
+      iOff = iOff+n1
+    end if
+  end do
+
+  ! Thread safe: the orbitals (screening, per-orbital path) and the shells (batched path) are
+  ! independent, see the "Writes through W" line of each kernel; in the per-orbital path every
+  ! thread accumulates its exchange in its own column KBuf(:,iThr) (or directly in W%K with one
+  ! thread), and the columns are reduced into W%K after the loop, element by element.
+!$omp parallel default(none) shared(Batch,DoScreen,KBuf,nK,nO,nShell,nThr,W) private(i,iaSh,iSh,iThr,jK) if(nThr > 1)
+  iThr = 0
+# ifdef _OPENMP
+  iThr = omp_get_thread_num()
+# endif
+  if (DoScreen) then
+!$omp do schedule(dynamic)
+    do jK=1,nO
+      call LK_Screen(W,jK,iThr)
+    end do
+!$omp end do
+  end if
+  if (Batch) then
+    ! shell lists of the orbitals as flags InL and the shell maxima MLs
+!$omp do schedule(static)
+    do jK=1,nO
+      W%InL(:,jK) = .false.
+      W%MLs(:,jK) = Zero
+      do iSh=1,W%Indx(0,jK+W%kOffK)
+        W%InL(W%Indx(iSh,jK+W%kOffK),jK) = .true.
+        W%MLs(W%Indx(iSh,jK+W%kOffK),jK) = W%MLk(iSh,jK+W%kOffK)
+      end do
+    end do
+!$omp end do
+!$omp do schedule(dynamic)
+    do iaSh=1,nShell
+      call LK_MOtr_Batch(W,iaSh,iThr)
+    end do
+!$omp end do
+    ! each shell iaSh updates its own K blocks (iaSh,ibSh<=iaSh): no reduction
+!$omp do schedule(dynamic)
+    do iaSh=nShell,1,-1
+      call LK_Exch_Batch(W,iaSh,iThr)
+    end do
+!$omp end do
+  else
+!$omp do schedule(dynamic)
+    do jK=1,nO
+      call LK_MOtr(W,jK,iThr,iThr)
+      if (nThr > 1) then
+        call LK_Exch(W,jK,iThr,iThr,KBuf(1:nK,iThr))
+      else
+        call LK_Exch(W,jK,iThr,iThr,W%K)
+      end if
+    end do
+!$omp end do
+  end if
+  if ((nThr > 1) .and. (.not. Batch)) then
+!$omp do schedule(static)
+    do i=1,nK
+      W%K(i) = W%K(i)+sum(KBuf(i,:))
+      KBuf(i,:) = Zero
+    end do
+!$omp end do
+  end if
+!$omp end parallel
+
+end subroutine LK_Exch_Block
 
 end module Cho_LK_Kernels
