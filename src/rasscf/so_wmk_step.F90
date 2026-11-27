@@ -89,12 +89,14 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   logical(kind=iwp) :: Guard = .true.          !< active-space guard on (.false.: true minimum)
   logical(kind=iwp) :: Locked = .false.        !< guard tripped: super-CI for the rest of the run
   logical(kind=iwp) :: Have_Solver_State = .false.  !< the CI solver saved its state at the switch
+  logical(kind=iwp) :: Restored_Now = .false.  !< this iteration restored the switch (or start) orbitals
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
   logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
 contains
   procedure :: step => WMK_Step
   procedure :: label => WMK_Label
+  procedure :: restored => WMK_Restored
 end type WMK_Step_t
 
 public :: SO_WMK_Requested, WMK_Step_t
@@ -120,7 +122,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use Active_Space_Check, only: Act_Deficit
   use Orbital_Spaces, only: nSym, nTot2
   use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
+  use Constants, only: Zero, One
   class(WMK_Step_t),intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
   real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
@@ -129,6 +131,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   integer(kind=iwp) :: iRc
   real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw, Def_SX
 
+  this%Restored_Now = .false.
   if (.not. this%Initialized) then
     call WMK_Init(this)
     call mma_allocate(this%CMO_Start,nTot2,Label='WMK_CMO0')
@@ -176,6 +179,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         CMO(1:nTot2) = this%CMO_Start(:)
       end if
       THMAX = Zero
+      this%Restored_Now = .true.
       this%Switched = .false.
       this%Locked = .true.
       call mma_deallocate(this%CMO_Switch)
@@ -188,6 +192,9 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if (iRc == 0) write(u6,'(1X,A,F10.6,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def,'  vs switch',Def_Sw, &
       '  per irrep vs start',Def_Irr(1:nSym)
     if (IFINAL /= 0) then
+      ! for the verification tests: the number of rejected second-order steps
+      ! (0 or 1: after a rejection the run is Locked to super-CI)
+      call Add_Info('WMK_REJECT',[merge(One,Zero,this%Locked)],1,8)
       call mma_deallocate(this%CMO_Start)
       call mma_deallocate(this%CMO_Switch,safe='*')
       call mma_deallocate(this%CMO_SX,safe='*')
@@ -766,6 +773,13 @@ contains
   end subroutine Sub_Solve
 
 end subroutine AH_Davidson
+
+!> .true. in the iteration of a guard rejection (orbitals and CI restored)
+function WMK_Restored(this) result(Res)
+  class(WMK_Step_t),intent(in) :: this
+  logical(kind=iwp) :: Res
+  Res = this%Restored_Now
+end function WMK_Restored
 
 function WMK_Label(this) result(Label)
   class(WMK_Step_t),intent(in) :: this

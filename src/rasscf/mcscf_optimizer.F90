@@ -50,6 +50,10 @@ type, abstract :: Orbital_Step_t
 contains
   procedure(Step_I), deferred :: step
   procedure(Label_I), deferred :: label
+  !> .true. in the iteration in which the step restored earlier orbitals (and
+  !> CI vectors) instead of taking a step, e.g. a rejection by the active-space
+  !> guard of SECOnd; for code that keeps state of its own across iterations
+  procedure :: restored => Default_Restored
 end type Orbital_Step_t
 
 abstract interface
@@ -140,5 +144,13 @@ function SX_Label(this) result(Label)
   Label = 'super-CI'
   unused_var(this)
 end function SX_Label
+
+!> Default: an orbital step never restores earlier orbitals
+function Default_Restored(this) result(Res)
+  class(Orbital_Step_t), intent(in) :: this
+  logical(kind=iwp) :: Res
+  Res = .false.
+  unused_var(this)
+end function Default_Restored
 
 end module MCSCF_Optimizer
