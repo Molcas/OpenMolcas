@@ -31,8 +31,8 @@ use caspt2_global, only: CLag, CLagFull, CMOPT2, DMIX, do_csf, do_grad, DPT2_AO_
                          if_invaria, if_SSDM, imag_shift, iPrGlb, iRoot1, iRoot2, jStLag, NDREF, nOLag, OLag, OMGDER, RDMSCF, &
                          real_shift, sigma_p_epsilon, SLag, TORB, Weight
 use caspt2_module, only: DENORM, HZERO, IfChol, IFDENS, IFDW, IFMSCOUP, IFSADREF, iRlxRoot, JSTATE, MAXIT, NAES, NASHT, NASUP, &
-                         NBAS, NBAST, NBSQT, NCONF, NDEL, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, &
-                         NSYM, ORBIN, ZETA
+                         NBAS, NBAST, NBSQT, NCONF, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, NSYM, &
+                         ORBIN, ZETA
 use BDerNEV, only: BDerNEV_initial, BDerNEV_final1, BDerNEV_final2
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
 #ifdef _MOLCAS_MPP_
@@ -611,10 +611,10 @@ if (do_grad) then
       !! For DF-CASPT2, Fock transformation of DPT2, DPT2C, DIA, DA is done here, but not OLagVVVO
       !! It seems that it is not possible to do this transformation in OLagVVVO, because the frozen-part of
       !! the DPT2 is obtained after OLagVVVO.
-      ! With if_FroSCF, the frozen part (3) is transformed at the same time.
+      ! With if_FroSCF, the frozen part (3) and the SCF minus the present active density (4) are transformed at the same time.
       ! Only the occupied columns of the MO Fock matrices are used in EigDer.
       nDens = 2
-      if (if_FroSCF) nDens = 3
+      if (if_FroSCF) nDens = 4
       nOcc = nFro(iSym)+nIsh(iSym)+nAsh(iSym)
       call mma_allocate(DAOs,NBSQT,nDens,Label='DAOs')
       call mma_allocate(FMOs,NBSQT,nDens,Label='FMOs')
@@ -624,28 +624,21 @@ if (do_grad) then
         call mma_allocate(DFro_AO,NBSQT,Label='DFro_AO')
         call OLagTrf(1,iSym,NBSQT,CMOPT2,DFro,DFro_AO,WRK1)
         DAOs(:,3) = DFro_AO(:)
+        call OLagFroD(NBSQT,nAshT,DAOs(:,4),WRK2,RDMSCF-RDMFock,Trf)
+        DAOs(:,4) = DAOs(:,4)-WRK2(1:NBSQT)
       end if
       call OLagFro4(NBSQT,1,1,1,1,1,nDens,DAOs,FMOs,nOcc,CMOPT2)
       FPT2(:) = FMOs(:,1)
       FPT2C(:) = FMOs(:,2)
       if (if_FroSCF) then
         call mma_allocate(FFro,NBSQT,Label='FFro')
+        call mma_allocate(FSCF,NBSQT,Label='FSCF')
         FFro(:) = FMOs(:,3)
+        ! FSCF is used with the frozen-inactive DFro in EigDer, so its occupied columns are enough
+        FSCF(:) = FMOs(:,4)+FIFA_all(1:NBSQT)
       end if
       call mma_deallocate(DAOs)
       call mma_deallocate(FMOs)
-      if (if_FroSCF) then
-        ! The SCF density minus the present active density: the full Fock matrix is needed.
-        call mma_allocate(DAOs,NBSQT,1,Label='DAOs')
-        call mma_allocate(FMOs,NBSQT,1,Label='FMOs')
-        call mma_allocate(FSCF,NBSQT,Label='FSCF')
-        call OLagFroD(NBSQT,nAshT,DAOs(:,1),WRK2,RDMSCF-RDMFock,Trf)
-        DAOs(:,1) = DAOs(:,1)-WRK2(1:NBSQT)
-        call OLagFro4(NBSQT,1,1,1,1,1,1,DAOs,FMOs,nBasT-nDel(iSym),CMOPT2)
-        FSCF(:) = FMOs(:,1)+FIFA_all(1:NBSQT)
-        call mma_deallocate(DAOs)
-        call mma_deallocate(FMOs)
-      end if
     else
       !write(u6,*) 'dpt'
       !call sqprt(dpt2,nbast)
