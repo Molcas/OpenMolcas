@@ -29,6 +29,7 @@ private
 public :: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
 
 type L_Full_Pointers
+  integer(kind=iwp) :: iOff = 0                   ! position of the first element of the block in A0
   real(kind=wp), contiguous, pointer :: A3(:,:,:) => null()
   real(kind=wp), contiguous, pointer :: A21(:,:) => null()
   real(kind=wp), contiguous, pointer :: A12(:,:) => null()
@@ -153,6 +154,7 @@ subroutine Allocate_L_Full(Adam,nShell,iShp_rs,JNUM,JSYM,nSym,Memory)
 
         iE = iE+n1*JNUM*n2
 
+        Adam%SPB(iSyma,iShp_rs(iShp),1)%iOff = iS
         Adam%SPB(iSyma,iShp_rs(iShp),1)%A3(1:n1,1:JNUM,1:n2) => Adam%A0(iS:iE)
         Adam%SPB(iSyma,iShp_rs(iShp),1)%A21(1:n1*JNUM,1:n2) => Adam%A0(iS:iE)
         Adam%SPB(iSyma,iShp_rs(iShp),1)%A12(1:n1,1:JNUM*n2) => Adam%A0(iS:iE)
@@ -166,6 +168,7 @@ subroutine Allocate_L_Full(Adam,nShell,iShp_rs,JNUM,JSYM,nSym,Memory)
 
         iE = iE+n1*JNUM*n2
 
+        Adam%SPB(iSyma,iShp_rs(iShp),2)%iOff = iS
         Adam%SPB(iSyma,iShp_rs(iShp),2)%A3(1:n1,1:JNUM,1:n2) => Adam%A0(iS:iE)
         Adam%SPB(iSyma,iShp_rs(iShp),2)%A21(1:n1*JNUM,1:n2) => Adam%A0(iS:iE)
         Adam%SPB(iSyma,iShp_rs(iShp),2)%A12(1:n1,1:JNUM*n2) => Adam%A0(iS:iE)

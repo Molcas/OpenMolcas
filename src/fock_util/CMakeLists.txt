@@ -26,6 +26,7 @@ set (sources
      cho_geth1.F90
      cho_getshfull.F90
      cho_lk_casscf.F90
+     cho_lk_map.F90
      cho_lk_maxvecperbatch.F90
      cho_lk_mclr.F90
      cho_lk_rassi.F90
