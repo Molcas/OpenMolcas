@@ -471,7 +471,7 @@ contains
   end subroutine Rotation_Gradient
 
   !> Two levels of the same symmetry and RAS/GAS space have occupations D_pp (the natural occupations in
-  !> natural orbitals) that differ by less than ThrDeg.
+  !> natural orbitals) that differ by less than ThrDeg. Reads the host variables Omega, nLev and iState (read only).
   function Degenerate_NOs()
     logical(kind=iwp) :: Degenerate_NOs
     integer(kind=iwp) :: iA, jA, nPair
