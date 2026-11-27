@@ -16,10 +16,11 @@ use CHOVEC_IO, only: NVLOC_CHOBATCH
 use PrintLevel, only: VERBOSE
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
+use caspt2_module, only: NASUP
 #endif
 use caspt2_global, only: iParRHS, iPrGlb, iStpGrd, nAmp_OLagNS
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: NAGEB, NAGTB, NASHT, NASUP, NBTCH, NBTCHES, NIGEJ, NIGTJ, NISH, NISUP, NSSH, NSYM, NTGEU, NTGTU, NTU, NTUV
+use caspt2_module, only: NAGEB, NAGTB, NASHT, NBTCH, NBTCHES, NIGEJ, NIGTJ, NISH, NISUP, NSSH, NSYM, NTGEU, NTGTU, NTU, NTUV
 use stdalloc, only: mma_MaxDBLE
 use Definitions, only: wp, iwp, u6
 
