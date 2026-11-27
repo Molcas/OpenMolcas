@@ -65,9 +65,9 @@ integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iAdr2, iag, iaSh, iaSkip, iASQ(8,8,
                      iCase, iE, iij, ijS, ijsym, ik, ikl, iLoc, iml, Inc, ioff, ioffa, iOffAB, ioffb, iOffShb, ipG, irc, ired1, &
                      IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, iTmp, IVEC2, iVrs, jab, jAsh, jaSkip, &
                      jDen, jK, jK_a, jml, jmlmax, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, &
-                     kDen, kMOs, kOff(8), krs, kS, kscreen, kSym, l, l1, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSh, lSym, &
+                     kDen, kOff(8), krs, kS, kscreen, kSym, l, l1, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSh, lSym, &
                      lvec, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, MUSED, MxB, MxBasSh, &
-                     n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nMOs, nnA, nnO, nnShl_2, nRS, NumCV, &
+                     n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nnA, nnO, nnShl_2, nRS, NumCV, &
                      numSh1, numSh2, NUMV, NumVT, nVec, nVrs
 real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
                  TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrv(2), tint1(2), tint2(2), tint3(2), tintg(2), &
@@ -88,10 +88,9 @@ type(L_Full_Type), target :: L_Full
 integer(kind=iwp) :: nRun
 integer(kind=iwp), allocatable :: mPos(:,:), mRun(:), mShp(:), mStr(:,:)
 logical(kind=iwp) :: ShpRuns
-logical(kind=iwp) :: ActL, Batch, LKBatch
+logical(kind=iwp) :: Batch
 logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
-character(len=8) :: EnvVal
-integer(kind=iwp) :: iErr, nLD, nO, nOMax, nThr
+integer(kind=iwp) :: nLD, nO, nOMax, nThr
 integer(kind=iwp), allocatable :: iOffLab(:)
 real(kind=wp), allocatable, target :: LabBig(:)
 real(kind=wp), allocatable :: AbsT(:,:), FaaB(:,:), MLs(:,:,:), tThr(:,:,:)
@@ -105,7 +104,6 @@ integer(kind=iwp) :: myJRED1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
 real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
-logical(kind=iwp), parameter :: DoRead = .false.
 character(len=*), parameter :: SECNAM = 'CHO_LK_MCLR'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
 real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
@@ -356,10 +354,6 @@ call mma_allocate(InL,nShell,nOMax,nDen,Label='InL')
 call mma_allocate(MLs,nShell,nOMax,nDen,Label='MLs')
 call mma_allocate(FaaB,nShell,nOMax,Label='FaaB')
 call mma_allocate(iOffLab,nShell,Label='iOffLab')
-! the batched exchange can be switched off with MOLCAS_LK_BATCH=0 (for testing)
-LKBatch = .true.
-call get_environment_variable('MOLCAS_LK_BATCH',EnvVal,status=iErr)
-if (iErr == 0) LKBatch = EnvVal(1:1) /= '0'
 
 ! *** Determine S:= sum_l C(l)[k]^2  in each shell of C(a,k)
 do jDen=1,nDen
@@ -667,6 +661,10 @@ do jSym=1,nSym
           ! ------------------------------------------------------------
           ired1 = 1 ! location of the 1st red set
           call swap_tosqrt(irc,ired1,NNBSTRT(1),JSYM,DIAH,DIAG)
+          if (irc /= 0) then
+            write(u6,*) SECNAM//': swap_tosqrt non-zero return code. rc= ',irc
+            call Abend()
+          end if
 
           call CWTIME(TCS2,TWS2)
           tscrn(1) = tscrn(1)+(TCS2-TCS1)
@@ -680,9 +678,9 @@ do jSym=1,nSym
 
           lSym = Mul(JSYM,kSym)
 
-          ! batched and threaded exchange for lSym >= kSym, unless disabled
+          ! batched and threaded exchange for lSym >= kSym (else the per-orbital loop below)
           nO = nOrb(kSym)
-          Batch = (lSym >= kSym) .and. LKBatch .and. (nO > 0) .and. (nBas(lSym) > 0)
+          Batch = (lSym >= kSym) .and. (nO > 0) .and. (nBas(lSym) > 0)
           if (Batch) then
             call LK_Batch_M()
             cycle
@@ -1191,14 +1189,10 @@ do jSym=1,nSym
 
           !* Read vectors
 
-          kMOs = 1
-          nMOs = 1 ! Active MOs (1st set)
-          ! both active MO sets from L_Full in one pass (LK_Act_Tr), unless MOLCAS_LK_BATCH=0
-          ActL = LKBatch
-          if (ActL) then
-            if (.not. Fake_CMO2) call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
-            call LK_Act_Tr(iAChoVec /= 2,.not. Fake_CMO2)
-          end if
+          ! both active MO sets from L_Full in one pass (LK_Act_Tr); set 1 is read from LuAChoVec
+          ! instead if it was stored there (iAChoVec == 2)
+          if (.not. Fake_CMO2) call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
+          call LK_Act_Tr(iAChoVec /= 2,.not. Fake_CMO2)
           if (iAChoVec == 2) then
             ioff = 0
             do i=1,nSym
@@ -1208,12 +1202,7 @@ do jSym=1,nSym
               call DDAFILE(LuAChoVec(Jsym),2,Lpq(1)%SB(k)%A3,lvec,iAdr2)
               ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
             end do
-          else if (.not. ActL) then
-            ! Lrs * MO
-            call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,ASh(1),Lpq,DoRead)
           end if
-
-          if (irc /= 0) return
 
           !* Store vectors
 
@@ -1397,11 +1386,7 @@ do jSym=1,nSym
               if (.not. Fake_CMO2) then
                 call CWTIME(TCINT2,TWINT2)
 
-                if (ActL) then
-                  Lpq(1)%A0(:) = LpqB%A0(:)
-                else
-                  call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Ash(2),Lpq,DoRead)
-                end if
+                Lpq(1)%A0(:) = LpqB%A0(:)
                 call CWTIME(TCINT3,TWINT3)
                 tint1(1) = tint1(1)+(TCINT3-TCINT2)
                 tint1(2) = tint1(2)+(TWINT3-TWINT2)
@@ -1446,7 +1431,7 @@ do jSym=1,nSym
           call Deallocate_DT(Lpq(3))
           call Deallocate_DT(Lpq(2))
           call Deallocate_DT(Lpq(1))
-          if (ActL .and. (.not. Fake_CMO2)) call Deallocate_DT(LpqB)
+          if (.not. Fake_CMO2) call Deallocate_DT(LpqB)
 
         end if ! If (DoAct)
 

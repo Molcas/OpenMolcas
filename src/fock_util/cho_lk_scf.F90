@@ -74,10 +74,9 @@ integer(kind=iwp) :: nRun
 integer(kind=iwp), allocatable :: mPos(:,:), mRun(:), mShp(:), mStr(:,:)
 logical(kind=iwp) :: ShpRuns
 type(V1), allocatable :: LabP(:,:)
-logical(kind=iwp) :: Batch, LKBatch
+logical(kind=iwp) :: Batch
 logical(kind=iwp), allocatable :: InL(:,:), KeepL(:,:)
-character(len=8) :: EnvVal
-integer(kind=iwp) :: iErr, iOff, iSh, iThr, JNUM_Alloc, nK, nKSym(8), nO, nOMax, nThr
+integer(kind=iwp) :: iOff, iSh, iThr, JNUM_Alloc, nK, nKSym(8), nO, nOMax, nThr
 integer(kind=iwp), allocatable :: iOffLab(:)
 integer(kind=iwp), allocatable :: Indx(:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
 real(kind=wp), allocatable, target :: LabBig(:)
@@ -331,10 +330,6 @@ call mma_allocate(InL,[1,nShell],[1,max(nOMax,1)],Label='InL')
 call mma_allocate(MLs,[1,nShell],[1,max(nOMax,1)],Label='MLs')
 call mma_allocate(FaaB,[1,nShell],[1,max(nOMax,1)],Label='FaaB')
 call mma_allocate(iOffLab,nShell,Label='iOffLab')
-! the batched MO transformation can be switched off with MOLCAS_LK_BATCH=0 (for testing)
-LKBatch = .true.
-call get_environment_variable('MOLCAS_LK_BATCH',EnvVal,status=iErr)
-if (iErr == 0) LKBatch = EnvVal(1:1) /= '0'
 
 ! *** Mapping shell pairs from the full to the reduced set
 
@@ -583,6 +578,10 @@ do jSym=1,nSym
           ! ----------------------------------------------------------------
           ired1 = 1 ! location of the 1st red set
           call swap_tosqrt(irc,ired1,NNBSTRT(1),JSYM,DIAH,DIAG)
+          if (irc /= 0) then
+            write(u6,*) SECNAM//': swap_tosqrt non-zero return code. rc= ',irc
+            call Abend()
+          end if
 
           call CWTIME(TCS2,TWS2)
           tscrn(1) = tscrn(1)+(TCS2-TCS1)
@@ -602,8 +601,8 @@ do jSym=1,nSym
 
             nO = nOrb(kSym,jDen)
             nK = nKSym(lSym)
-            ! batched (DGEMM over orbitals) MO transformation for lSym >= kSym, unless disabled
-            Batch = (lSym >= kSym) .and. LKBatch
+            ! batched (DGEMM over orbitals) MO transformation for lSym >= kSym (else the per-orbital loop below)
+            Batch = (lSym >= kSym)
 
             ! Lab slots: one per orbital (batched; per shell an n1 x nO block) or one per thread
             iOff = 0
