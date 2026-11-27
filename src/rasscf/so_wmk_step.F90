@@ -44,7 +44,18 @@ private
 !> super-CI path then selects the solution as in the two-step optimizer
 !> (with second-order steps from the start WMK often reached other local
 !> minima than the RASSCF test references); see OPTImizer in rasscf.rst.
-real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-2_wp
+real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-3_wp
+!> Active-space guard (default; the user's choice: stay in the active space of
+!> the starting orbitals, as super-CI does, also where that is a saddle point):
+!> when a second-order step moves the active space by more than this deficit
+!> (Act_Deficit, orbitals' worth) from the orbitals at the switch, the orbitals
+!> at the switch are restored and super-CI steps are taken for the rest of the
+!> run. Value: after a switch at max|BLB| < 1e-3 the runs that end on the
+!> super-CI solution move by at most 1.2e-4 (timing set and RASSCF tests,
+!> 2026-11-27); the ones that leave the active space move by 3e-3 (first step)
+!> to 2 in total. MOLCAS_SO_FREE=YES (development) switches the guard off:
+!> second order to the true minimum.
+real(kind=wp), parameter :: Deficit_Max_Default = 2.0e-3_wp
 
 type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Trust = 0.3_wp             !< largest element of one micro step dR
@@ -58,6 +69,10 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   !> the orbitals this RASSCF run started from (first call), for the
   !> active-space deficit printed after every step (Act_Deficit)
   real(kind=wp), allocatable :: CMO_Start(:)
+  real(kind=wp), allocatable :: CMO_Switch(:)  !< the orbitals at the switch (guard reference)
+  real(kind=wp) :: Deficit_Max = Deficit_Max_Default  !< guard bound on the deficit against CMO_Switch
+  logical(kind=iwp) :: Guard = .true.          !< active-space guard on (.false.: true minimum)
+  logical(kind=iwp) :: Locked = .false.        !< guard tripped: super-CI for the rest of the run
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
   logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
@@ -88,13 +103,14 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use Active_Space_Check, only: Act_Deficit
   use Orbital_Spaces, only: nSym, nTot2
   use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero
   class(WMK_Step_t),intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
   real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: iRc
-  real(kind=wp) :: Def, Def_Irr(8)
+  real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw
 
   if (.not. this%Initialized) then
     call WMK_Init(this)
@@ -102,25 +118,50 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%CMO_Start(:) = CMO(1:nTot2)
   end if
   ! the switch is decided on the gradient of the previous super-CI step
-  if ((.not. this%Switched) .and. (this%Last_BLB < this%Switch_BLB)) then
+  if ((.not. this%Switched) .and. (.not. this%Locked) .and. (this%Last_BLB < this%Switch_BLB)) then
     this%Switched = .true.
+    call mma_allocate(this%CMO_Switch,nTot2,Label='WMK_CMOS')
+    this%CMO_Switch(:) = CMO(1:nTot2)
     write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
   end if
+  Def_Sw = Zero
   if ((IFINAL /= 0) .or. (.not. this%Switched) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%Last_BLB = abs(CBLBM)
   else
     call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    ! active-space guard: deficit against the orbitals at the switch
+    call Act_Deficit(nTot2,this%CMO_Switch,CMO(1:nTot2),Def_Sw,Def_Irr_Sw,iRc)
+    if (iRc /= 0) write(u6,'(1X,A)') 'WMK: no AO overlap on ONEINT, the active-space guard is not applied'
+    if ((iRc == 0) .and. this%Guard .and. (Def_Sw > this%Deficit_Max)) then
+      ! reject: back to the orbitals at the switch, which lie on the super-CI
+      ! path (from the orbitals of this iteration super-CI may slide to the
+      ! other minimum); ROTMAX of the rejected step stays, so RASSCF does
+      ! not take this iteration for convergence
+      write(u6,'(1X,A,F9.5,A,F7.4,A)') 'WMK: step rejected, it moves the active space (deficit',Def_Sw,' >',this%Deficit_Max, &
+        '); back to the orbitals at the switch, super-CI from here'
+      CMO(1:nTot2) = this%CMO_Switch(:)
+      THMAX = Zero
+      this%Switched = .false.
+      this%Locked = .true.
+      call mma_deallocate(this%CMO_Switch)
+    end if
   end if
-  ! how far the active space has moved from the start (0: not at all)
+  ! how far the active space has moved from the start and from the switch (0: not at all)
   if (allocated(this%CMO_Start)) then
     call Act_Deficit(nTot2,this%CMO_Start,CMO(1:nTot2),Def,Def_Irr,iRc)
-    if (iRc == 0) write(u6,'(1X,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def,'  per irrep',Def_Irr(1:nSym)
-    if (IFINAL /= 0) call mma_deallocate(this%CMO_Start)
+    if (iRc == 0) write(u6,'(1X,A,F10.6,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def,'  vs switch',Def_Sw, &
+      '  per irrep vs start',Def_Irr(1:nSym)
+    if (IFINAL /= 0) then
+      call mma_deallocate(this%CMO_Start)
+      call mma_deallocate(this%CMO_Switch,safe='*')
+    end if
   end if
 end subroutine WMK_Step
 
-!> Development: MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
+!> Development: MOLCAS_SO_FREE=YES (no active-space guard),
+!> MOLCAS_SO_DEFMAX=<deficit bound of the guard>,
+!> MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
 !> MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
 subroutine WMK_Init(this)
   class(WMK_Step_t),intent(inout) :: this
@@ -128,6 +169,16 @@ subroutine WMK_Init(this)
   integer(kind=iwp) :: Length, iStat, iErr
   real(kind=wp) :: T1, T2
   this%Initialized = .true.
+  call get_environment_variable('MOLCAS_SO_FREE',Val,Length,iStat)
+  if ((iStat == 0) .and. ((Val(1:1) == 'Y') .or. (Val(1:1) == 'y'))) then
+    this%Guard = .false.
+    write(u6,'(1X,A)') 'WMK: active-space guard off (MOLCAS_SO_FREE): second order to the true minimum'
+  end if
+  call get_environment_variable('MOLCAS_SO_DEFMAX',Val,Length,iStat)
+  if (iStat == 0) then
+    read(Val,*,iostat=iErr) T1
+    if (iErr == 0) this%Deficit_Max = T1
+  end if
   call get_environment_variable('MOLCAS_SO_SWITCH',Val,Length,iStat)
   if (iStat == 0) then
     read(Val,*,iostat=iErr) T1

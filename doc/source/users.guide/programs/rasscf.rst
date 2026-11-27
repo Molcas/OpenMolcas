@@ -2923,8 +2923,13 @@ energies and density matrices; the solver's own settings go in the
   augmented-Hessian orbital steps in a trust region and CI steps for the
   second-order Hamiltonian (orbital and CI steps uncoupled). It starts with
   super-CI steps, as ``TWOStep``, until the largest Brillouin element (max BLB)
-  is below 1.0E-02, and continues with second-order steps; the super-CI start
-  leads to the same solution as ``TWOStep`` in most cases. Usually it needs
+  is below 1.0E-03, and continues with second-order steps. By default the
+  calculation stays in the active space of the starting orbitals, as ``TWOStep``
+  does: a second-order step that moves the active space away from that of the
+  orbitals at the switch (deficit above 2.0E-03 orbitals) is rejected, those
+  orbitals are restored and super-CI steps are taken for the rest of the run.
+  (The second-order steps may otherwise lead to another, lower minimum, where
+  the super-CI solution is a saddle point.) Usually it needs
   fewer macro iterations than ``TWOStep``. It works with any CI solver.
   Super-CI steps are used throughout for wave functions or Hamiltonians the
   second-order energy model does not cover (reaction field, ESPF, CAS-DFT,
