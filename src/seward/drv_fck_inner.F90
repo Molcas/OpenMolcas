@@ -143,7 +143,7 @@ do iS=1,nSkal
     ! At this point we can compute Zeta.
     ! This is now computed in the ij or ji order.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
     !                                                                  *
     !*******************************************************************
     !                                                                  *

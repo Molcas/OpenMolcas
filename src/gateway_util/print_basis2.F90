@@ -110,7 +110,7 @@ do iCnttp=1,nCnttp
       if ((nBasisj > 0) .and. output) then
         do kExp=1,nExpj
           jExp = jExp+1
-          if (iCnt == 1) write(u6,100) jExp,Shells(jSh)%Exp(kExp),(Shells(jSh)%Cff_c(kExp,ib,2),ib=1,nBasisj)
+          if (iCnt == 1) write(u6,100) jExp,Shells(jSh)%Expn(kExp),(Shells(jSh)%Cff_c(kExp,ib,2),ib=1,nBasisj)
         end do
       end if
       kCmp = nTri_Elem1(iAng)
@@ -232,9 +232,9 @@ do iCnttp=1,nCnttp
       lSh = lSh+1
       write(u6,'(A)') '  n     Exponent      Coefficient'
       do iExp=1,nExpk,3
-        ncr = int(Shells(kSh)%Exp(iExp),kind=iwp)
-        zcr = Shells(kSh)%Exp(iExp+1)
-        ccr = Shells(kSh)%Exp(iExp+2)
+        ncr = int(Shells(kSh)%Expn(iExp),kind=iwp)
+        zcr = Shells(kSh)%Expn(iExp+1)
+        ccr = Shells(kSh)%Expn(iExp+2)
         write(u6,'(2x,I1,3X,2F15.10)') ncr,zcr,ccr
       end do
       write(u6,*)
@@ -299,7 +299,7 @@ do iCnttp=1,nCnttp
         if (iPrint >= 10) then
           do kExp=1,Shells(iSh)%nExp
             jExp = jExp+1
-            write(u6,300) Shells(ish)%Exp(kExp),(Shells(ish)%Cff_c(kExp,ib,2),ib=1,Shells(iSh)%nBk)
+            write(u6,300) Shells(ish)%Expn(kExp),(Shells(ish)%Cff_c(kExp,ib,2),ib=1,Shells(iSh)%nBk)
           end do
         end if ! if (iPrint >= 10) then
       end if ! if (Shells(iSh)%nBk /= 0) then
@@ -329,7 +329,7 @@ do iCnttp=1,nCnttp
           write(u6,*)
           do kExp=1,Shells(iSh)%nExp
             jExp = jExp+1
-            write(u6,400) Shells(iSh)%Exp(kExp),(Shells(iSh)%Cff_c(kExp,ib,1),ib=1,Shells(iSh)%nBasis)
+            write(u6,400) Shells(iSh)%Expn(kExp),(Shells(iSh)%Cff_c(kExp,ib,1),ib=1,Shells(iSh)%nBasis)
           end do
         end if
         iSh = iSh+1
@@ -356,7 +356,7 @@ do iCnttp=1,nCnttp
         if (nExpi /= 0) then
           write(u6,*)
           write(u6,'(19X,A,A)') '        Angular Type: ',AngTp(iAng)
-          call RecPrt(' Exponents',' ',Shells(iSh)%Exp,nExpi,1)
+          call RecPrt(' Exponents',' ',Shells(iSh)%Expn,nExpi,1)
           if (iPrint >= 11) then
             call RecPrt(' The Akl matrix','(5ES20.13)',Shells(iSh)%Akl(1,1,1),nExpi,nExpi)
             call RecPrt(' The Adl matrix','(5ES20.13)',Shells(iSh)%Akl(1,1,2),nExpi,nExpi)

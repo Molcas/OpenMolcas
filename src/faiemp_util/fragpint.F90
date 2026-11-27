@@ -310,11 +310,11 @@ do iS=1,nSkal
       end if
       mArr = (nArr*nZeta-(ip-1))/nZeta
 
-      call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,iPrim,Alpha,Shells(iShll)%Exp)
-      call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,iPrim,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+      call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,iPrim,Alpha,Shells(iShll)%Expn)
+      call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,iPrim,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
       nHer = (la+iAng+2)/2
-      call MltPrm(Alpha,nAlpha,Shells(iShll)%Exp,iPrim,Array(ipZ1),Array(ipZI1),Array(ipK1),Array(ipP1),Array(ipF1),nAlpha*iPrim, &
+      call MltPrm(Alpha,nAlpha,Shells(iShll)%Expn,iPrim,Array(ipZ1),Array(ipZI1),Array(ipK1),Array(ipP1),Array(ipF1),nAlpha*iPrim, &
                   iComp,la,iAng,A,TC,nHer,Array(ip),mArr,CoorO,nOrdOp,0)
 #     ifdef _DEBUGPRINT_
       call RecPrt('<alpha|iS> (aBas x X)',' ',Array(ipF1),nAlpha*iPrim,nac)
@@ -342,11 +342,11 @@ do iS=1,nSkal
       end if
       mArr = (nArr*nZeta-(ip-1))/nZeta
 
-      call ZXia(Array(ipZ2),Array(ipZI2),jPrim,nBeta,Shells(jShll)%Exp,Beta)
-      call SetUp1(Shells(jShll)%Exp,jPrim,Beta,nBeta,TB,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+      call ZXia(Array(ipZ2),Array(ipZI2),jPrim,nBeta,Shells(jShll)%Expn,Beta)
+      call SetUp1(Shells(jShll)%Expn,jPrim,Beta,nBeta,TB,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
       nHer = (jAng+lb+2)/2
-      call MltPrm(Shells(jShll)%Exp,jPrim,Beta,nBeta,Array(ipZ2),Array(ipZI2),Array(ipK2),Array(ipP2),Array(ipF2),jPrim*nBeta, &
+      call MltPrm(Shells(jShll)%Expn,jPrim,Beta,nBeta,Array(ipZ2),Array(ipZI2),Array(ipK2),Array(ipP2),Array(ipF2),jPrim*nBeta, &
                   iComp,jAng,lb,TB,RB,nHer,Array(ip),mArr,CoorO,nOrdOp,0)
       ip = ip-6*jPrim*nBeta
       ipTmp = ip

@@ -185,7 +185,7 @@ do iS=1,nSkal
     ! At this point we can compute Zeta.
     ! This is now computed in the ij or ji order.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     DiffCnt = (mdci == iDCnt) .or. (mdcj == iDCnt)
     if (DiffCnt .or. DiffOp) then
@@ -246,13 +246,13 @@ do iS=1,nSkal
 
           ! Compute kappa and P.
 
-          call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,A,RB,Kappa,PCoor,ZI)
+          call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,A,RB,Kappa,PCoor,ZI)
 
           ! Compute AO integrals.
           ! for easy implementation of NA integrals.
 
-          call Kernel(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,Zeta,Kappa,PCoor,Fnl,iPrim*jPrim,iAng,jAng,A,RB,nOrder,Kern, &
-                      MemKrn,Ccoor,nOrdOp,IfGrd,IndGrd,nop,dc(mdci)%nStab,dc(mdcj)%nStab,nic,idcar,trans,kcar,isym)
+          call Kernel(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,Zeta,Kappa,PCoor,Fnl,iPrim*jPrim,iAng,jAng,A,RB,nOrder, &
+                      Kern,MemKrn,Ccoor,nOrdOp,IfGrd,IndGrd,nop,dc(mdci)%nStab,dc(mdcj)%nStab,nic,idcar,trans,kcar,isym)
 
           ! Transform from primitive to contracted basis functions.
           ! Order of transformation is fixed. It has been shown through

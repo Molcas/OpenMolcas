@@ -63,8 +63,8 @@ end if
 
 ! Calculate Effective center and exponent for <A|core>
 
-call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Exp)
-call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Expn)
+call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
 ! Calculate Overlap <A|core> and derivative <A'|core>
 

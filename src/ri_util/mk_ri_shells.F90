@@ -182,19 +182,19 @@ if (iRI_Type == 5) then
 
         ! Read Gaussian exponents
 
-        call mma_Allocate(Shells(iShll)%Exp,nPrim,Label='ExpRI')
+        call mma_Allocate(Shells(iShll)%Expn,nPrim,Label='ExpRI')
         Shells(iShll)%nExp = nPrim
         Shells(iShll)%nBasis_C = nCntrc
         iEnd = iStrt-1
         if (nPrim > 0) then
           if (IfTest) write(u6,*) ' Read gaussian exponents'
-          call Read_v(Lu_lib,Shells(iShll)%Exp,1,nPrim,1,Ierr)
+          call Read_v(Lu_lib,Shells(iShll)%Expn,1,nPrim,1,Ierr)
           if (Ierr /= 0) then
             call WarningMessage(2,'GetBS: Error while reading the exponents')
             call Quit_OnUserError()
           end if
           if (IfTest) write(u6,*) ' Done with exponents'
-          if (IfTest) call RecPrt(' Exponents',' ',Shells(iShll)%Exp,nPrim,1)
+          if (IfTest) call RecPrt(' Exponents',' ',Shells(iShll)%Expn,nPrim,1)
         end if
         iStrt = iEnd+1
 
@@ -236,7 +236,7 @@ if (iRI_Type == 5) then
           end do
 
           Shells(iShll)%Cff_p(:,:,2) = Shells(iShll)%Cff_p(:,:,1)
-          call Nrmlz(Shells(iShll)%Exp,nPrim,Shells(iShll)%Cff_p(1,1,1),nPrim,iAng)
+          call Nrmlz(Shells(iShll)%Expn,nPrim,Shells(iShll)%Cff_p(1,1,1),nPrim,iAng)
 
           Shells(iShll)%Cff_c(:,:,2) = Shells(iShll)%Cff_c(:,:,1)
           call Fix_Coeff(nPrim,nCntrc,Shells(iShll)%Cff_c(1,1,2),Shells(iShll)%Cff_p(1,1,1),'F')

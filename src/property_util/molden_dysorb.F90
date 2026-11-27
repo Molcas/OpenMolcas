@@ -296,7 +296,7 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
 
           isegm = 0
           do iprim=1,Shells(ishell)%nExp
-            coeff = Shells(ishell)%pCff(iprim,icontr)/Nrmlz(Shells(ishell)%Exp(iprim),l)
+            coeff = Shells(ishell)%pCff(iprim,icontr)/Nrmlz(Shells(ishell)%Expn(iprim),l)
             if (coeff /= Zero) isegm = isegm+1
           end do
 
@@ -305,8 +305,8 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
           ! Write exponents and contraction coefficients.
 
           do iprim=1,Shells(ishell)%nExp
-            coeff = Shells(ishell)%pCff(iprim,icontr)/Nrmlz(Shells(ishell)%Exp(iprim),l)
-            prim = Shells(ishell)%Exp(iprim)
+            coeff = Shells(ishell)%pCff(iprim,icontr)/Nrmlz(Shells(ishell)%Expn(iprim),l)
+            prim = Shells(ishell)%Expn(iprim)
             if (coeff /= Zero) write(MF,'(ES17.9,ES17.9)') prim,coeff
           end do
 

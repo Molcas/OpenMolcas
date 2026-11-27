@@ -257,8 +257,8 @@ do iS=1,nSkal
 
       !*** Effective center and exponent
 
-      call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,iPrim,Alpha,Shells(iShll)%Exp)
-      call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,iPrim,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+      call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,iPrim,Alpha,Shells(iShll)%Expn)
+      call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,iPrim,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
       !*** Overlap and derivative
 
@@ -333,8 +333,8 @@ do iS=1,nSkal
 
       !*** Effective center and exponent
 
-      call ZXia(Array(ipZ2),Array(ipZI2),jPrim,nBeta,Shells(jShll)%Exp,Beta)
-      call SetUp1(Shells(jShll)%Exp,jPrim,Beta,nBeta,TB,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+      call ZXia(Array(ipZ2),Array(ipZI2),jPrim,nBeta,Shells(jShll)%Expn,Beta)
+      call SetUp1(Shells(jShll)%Expn,jPrim,Beta,nBeta,TB,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
       !*** Overlap and derivative
 

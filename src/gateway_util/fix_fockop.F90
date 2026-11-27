@@ -162,8 +162,8 @@ do iCnttp=1,mCnttp
       call mma_allocate(Scr3,nScr3,Label='Scr1')
 
       call mma_Allocate(KnE,NSAA,Label='KnE')
-      call One_Int(KnEPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,KnE,nSAA,iShll_a,nPrim_a,Shells(iShll_a)%Exp, &
-                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Exp,nCntrc_a, &
+      call One_Int(KnEPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,KnE,nSAA,iShll_a,nPrim_a,Shells(iShll_a)%Expn, &
+                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Expn,nCntrc_a, &
                    Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iCnttp)
       call mma_deallocate(Scr3)
 #     ifdef _DEBUGPRINT_
@@ -184,8 +184,8 @@ do iCnttp=1,mCnttp
       nScr3 = nPrim_a**2*MemNA
       call mma_allocate(Scr3,nScr3,Label='Scr3')
 
-      call One_Int(NAPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,NAE,nSBB,iShll_a,nPrim_a,Shells(iShll_a)%Exp, &
-                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Exp,nCntrc_a, &
+      call One_Int(NAPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,NAE,nSBB,iShll_a,nPrim_a,Shells(iShll_a)%Expn, &
+                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Expn,nCntrc_a, &
                    Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iCnttp)
       call mma_deallocate(Scr3)
 #     ifdef _DEBUGPRINT_
@@ -216,9 +216,9 @@ do iCnttp=1,mCnttp
       nScr3 = nPrim_a**2*MmMltp
       call mma_allocate(Scr3,nScr3,Label='Scr3')
 
-      call One_Int(MltPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,Ovrlp,nSCC,iShll_a,nPrim_a,Shells(iShll_a)%Exp, &
-                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Exp,nCntrc_a, &
-                   Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iCnttp)
+      call One_Int(MltPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,Ovrlp,nSCC,iShll_a,nPrim_a, &
+                   Shells(iShll_a)%Expn,nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Expn, &
+                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iCnttp)
       call mma_deallocate(Scr3)
 #     ifdef _DEBUGPRINT_
       call RecPrt('Overlap Integrals',' ',Ovrlp,nCntrc_a**2,iCmp_a**2)
@@ -528,9 +528,9 @@ do iCnttp=1,mCnttp
       !                                                                *
 
 #     ifdef _DEBUGPRINT_
-      call RecPrt('Actual Exponents',' ',Shells(iShll_a)%Exp,1,nPrim_a)
+      call RecPrt('Actual Exponents',' ',Shells(iShll_a)%Expn,1,nPrim_a)
       call RecPrt('Actual Coefficients',' ',Shells(iShll_a)%Cff_c(:,:,1),nPrim_a,nCntrc_a)
-      call RecPrt('Reference Exponents',' ',Shells(iShll_r)%Exp,1,nPrim_r)
+      call RecPrt('Reference Exponents',' ',Shells(iShll_r)%Expn,1,nPrim_r)
       call RecPrt('Reference Coefficients',' ',Shells(iShll_r)%Cff_c(:,nRemove+1:,1),nPrim_r,nCntrc_r)
       if (allocated(FockOp_t)) then
         call RecPrt('Reference Fock operator',' ',FockOp_t,nCntrc_r,nCntrc_r)
@@ -568,8 +568,8 @@ do iCnttp=1,mCnttp
       nScr3 = nPrim_a**2*MmMltp
       call mma_allocate(Scr3,nScr3,Label='Scr3')
 
-      call One_Int(MltPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,SAA,nSAA,iShll_a,nPrim_a,Shells(iShll_a)%Exp, &
-                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Exp,nCntrc_a, &
+      call One_Int(MltPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,Scr2,nScr2,naa,SAA,nSAA,iShll_a,nPrim_a,Shells(iShll_a)%Expn, &
+                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_a,nPrim_a,Shells(iShll_a)%Expn,nCntrc_a, &
                    Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iCnttp)
       call mma_deallocate(Scr3)
       !                                                                *
@@ -585,8 +585,8 @@ do iCnttp=1,mCnttp
       nScr3 = nPrim_a*nPrim_r*MmMltp
       call mma_allocate(Scr3,nScr3,Label='Scr3')
 
-      call One_Int(MltPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,SCr2,nScr2,naa,SAR,nSAR,iShll_a,nPrim_a,Shells(iShll_a)%Exp, &
-                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_r,nPrim_r,Shells(iShll_r)%Exp,nCntrc_r, &
+      call One_Int(MltPrm,Scr3,nScr3,A,iAng,iComp,nOrdOp,Scr1,nScr1,SCr2,nScr2,naa,SAR,nSAR,iShll_a,nPrim_a,Shells(iShll_a)%Expn, &
+                   nCntrc_a,Shells(iShll_a)%Cff_c(:,:,1),iCmp_a,iShll_r,nPrim_r,Shells(iShll_r)%Expn,nCntrc_r, &
                    Shells(iShll_r)%Cff_c(:,1+nRemove:,1),iCmp_a,iCnttp)
       call mma_deallocate(Scr3)
 
@@ -738,7 +738,7 @@ do iCnttp=1,mCnttp
     ! Deallocate the memory for the reference Fock operator
 
     do iShll_r=jShll+1,iShll
-      call mma_deallocate(Shells(iShll_r)%Exp,safe='*')
+      call mma_deallocate(Shells(iShll_r)%Expn,safe='*')
       Shells(iShll_r)%nExp = 0
       call mma_deallocate(Shells(iShll_r)%FockOp,safe='*')
       Shells(iShll_r)%nFockOp = 0

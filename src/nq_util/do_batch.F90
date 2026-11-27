@@ -223,7 +223,7 @@ else
     ! Evaluate AOs at RA
 
     call AOEval(iAng,mGrid,Grid,Mem(ipxyz),RA,Shells(iShll)%Transf,RSph(ipSph(iAng)),nTri_Elem1(iAng),iCmp,Angular,nTerm,nForm, &
-                T_Y,mRad,iPrim,iPrim_Eff,Shells(iShll)%Exp,Mem(ipRadial),iBas_Eff,Shells(iShll)%pCff(1,iBas-iBas_Eff+1), &
+                T_Y,mRad,iPrim,iPrim_Eff,Shells(iShll)%Expn,Mem(ipRadial),iBas_Eff,Shells(iShll)%pCff(1,iBas-iBas_Eff+1), &
                 TabAO(:,:,iBfn_s:),mAO,px,py,pz,ipx,ipy,ipz)
 #   ifdef _ANALYSIS_
     ix = iDAMax_(mAO*mGrid*iBas_Eff*iCmp,TabAO_Pack(iOff),1)

@@ -86,7 +86,7 @@ do iAng=S%iAngMx,0,-1
       iCmp = nTri_Elem1(iAng)
     end if
 
-    call OrdExpD2C(iPrim,Shells(iShll)%Exp,iBas,Shells(iShll)%pCff)
+    call OrdExpD2C(iPrim,Shells(iShll)%Expn,iBas,Shells(iShll)%pCff)
     kSh = dbsc(iCnttp)%iVal+iAng
 
     ! Loop over unique centers of basis set "iCnttp"
@@ -138,7 +138,7 @@ do iAng=S%iAngMx,0,-1
         AOs(:) = Zero
         nElem = nTri_Elem1(iAng)
         call AOEval(iAng,nCoor,CCoor,xyz,RA,Shells(iShll)%Transf,RSph(ipSph(iAng)),nElem,iCmp,Ang,nTerm,nForm,Thr,mRad,iPrim, &
-                    iPrim,Shells(iShll)%Exp,Radial,iBas,Shells(iShll)%pCff,AOs,mAO,px,py,pz,ipx,ipy,ipz)
+                    iPrim,Shells(iShll)%Expn,Radial,iBas,Shells(iShll)%pCff,AOs,mAO,px,py,pz,ipx,ipy,ipz)
 
         !----- Distribute contributions to the SOs
 

@@ -85,7 +85,7 @@ do iCnttp=1,nCnttp
             primitive_ids(1,iPrim) = iyy
             primitive_ids(2,iPrim) = iAng
             primitive_ids(3,iPrim) = iBasis
-            primitives(1,iPrim) = Shells(jSh)%Exp(kExp)
+            primitives(1,iPrim) = Shells(jSh)%Expn(kExp)
             primitives(2,iPrim) = Shells(jSh)%Cff_c(kExp,iBasis,2)
           end do
         end do

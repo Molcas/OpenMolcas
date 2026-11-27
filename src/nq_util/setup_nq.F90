@@ -140,11 +140,11 @@ do iShell=1,nShell
   ! Order the exponents diffuse to compact for the active shell        *
   !                                                                    *
   !*********************************************************************
-  call OrdExpD2C(mExp,Shells(iShll)%Exp,nCntrc,Shells(iShll)%pCff)
+  call OrdExpD2C(mExp,Shells(iShll)%Expn,nCntrc,Shells(iShll)%pCff)
 
   ! Get the extreme exponents for the active shell.
-  A_low = Shells(iShll)%Exp(1)
-  A_high = Shells(iShll)%Exp(mExp)
+  A_low = Shells(iShll)%Expn(1)
+  A_high = Shells(iShll)%Expn(mExp)
 
   iCnttp = iSD(13,iShell)
   iCnt = iSD(14,iShell)
@@ -335,7 +335,7 @@ do iNQ=1,nNQ
             iNQ_ = Maps2p(iShell,iSym)
             !write(u6,*) 'iNQ_,iNQ=',iNQ_,iNQ
             if (iNQ_ == iNQ) then
-              ValExp = Shells(iShll)%Exp(NrExp)
+              ValExp = Shells(iShll)%Expn(NrExp)
               iSet = 1
             end if
           end do

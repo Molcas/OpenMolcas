@@ -117,7 +117,7 @@ do iCnttp=1,nCnttp
   nPP_S = 0
   do kSh=dbsc(iCnttp)%iPP,dbsc(iCnttp)%iPP+dbsc(iCnttp)%nPP-1
     if (Shells(kSh)%nExp <= 0) cycle
-    ncrr = int(Shells(kSh)%Exp(1),kind=iwp)
+    ncrr = int(Shells(kSh)%Expn(1),kind=iwp)
     if (ncrr <= 500) nPP_S = nPP_S+1
   end do
   if (nPP_S == 0) cycle
@@ -152,9 +152,9 @@ do iCnttp=1,nCnttp
     iStrt = 1
     do iExp=1,Shells(kSh)%nExp/3
       npot = npot+1
-      ncr(npot) = int(Shells(kSh)%Exp(iStrt),kind=iwp)
-      zcr(npot) = Shells(kSh)%Exp(iStrt+1)
-      ccr(npot) = Shells(kSh)%Exp(iStrt+2)
+      ncr(npot) = int(Shells(kSh)%Expn(iStrt),kind=iwp)
+      zcr(npot) = Shells(kSh)%Expn(iStrt+1)
+      ccr(npot) = Shells(kSh)%Expn(iStrt+2)
       iStrt = iStrt+3
     end do
   end do

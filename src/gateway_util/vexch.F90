@@ -79,14 +79,14 @@ do ISIM=1,nProj+1
       SUMA = Zero
       nExpon = Shells(iCoSh)%nExp
       do K=1,nExpon
-        ZR = Shells(iCoSh)%Exp(K)
+        ZR = Shells(iCoSh)%Expn(K)
         CR = Shells(iCoSh)%Cff_c(K,ICORB,2)
         !LS coeff of unnormalized non-diagonal cartesian GTF
         ! to be used in ecpaimp       CR = CR/(PIPPI*(Four*ZR)**EDUM)
         VR = VF(2*NR,ZR)
         RTT1 = Half*(ZP+ZR)
         do L=1,nExpon
-          ZS = Shells(iCoSh)%Exp(L)
+          ZS = Shells(iCoSh)%Expn(L)
           CS = Shells(iCoSh)%Cff_c(L,ICORB,2)
           ! to be used in ecpaimp          CS = CS/(PIPPI*(Four*ZS)**EDUM)
           VS = VF(2*NS,ZS)

@@ -178,12 +178,12 @@ do iCnttp=1,nCnttp  !Here we set NaTyp.
     iPrim = Shells(iCount)%nExp
     iBas = Shells(iCount)%nBasis
 #   ifdef _DEBUGPRINT_
-    call RecPrt('Exp',' ',Shells(iCount)%Exp,iPrim,1)
+    call RecPrt('Exp',' ',Shells(iCount)%Expn,iPrim,1)
     call RecPrt('Cff',' ',Shells(iCount)%pCff,iPrim,iBas)
 #   endif
     nfSh(iCnttp,iAng+1) = iBas
     do i=1,iBas
-      Expo(iCnttp,jSum+1:jSum+iPrim) = Shells(iCount)%Exp(1:iPrim)
+      Expo(iCnttp,jSum+1:jSum+iPrim) = Shells(iCount)%Expn(1:iPrim)
       Cont(iCnttp,jSum+1:jSum+iPrim) = Shells(iCount)%pCff(1:iPrim,i)
       jSum = jSum+iPrim
     end do

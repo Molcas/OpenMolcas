@@ -127,7 +127,7 @@ end type Distinct_Basis_set_centers
 
 type Shell_Info
   integer(kind=iwp) :: nExp = 0
-  real(kind=wp), allocatable :: Exp(:)
+  real(kind=wp), allocatable :: Expn(:)
   integer(kind=iwp) :: nBasis = 0
   integer(kind=iwp) :: nBasis_c = 0
   real(kind=wp), allocatable :: pCff(:,:)
@@ -256,7 +256,7 @@ subroutine Extend_Shells()
   ! We have to copy manually and deal with the allocatable components
   do i=1,init
     newShells(i)%nExp = Shells(i)%nExp
-    if (allocated(Shells(i)%Exp)) call move_alloc(Shells(i)%Exp,newShells(i)%Exp)
+    if (allocated(Shells(i)%Expn)) call move_alloc(Shells(i)%Expn,newShells(i)%Expn)
     newShells(i)%nBasis = Shells(i)%nBasis
     newShells(i)%nBasis_c = Shells(i)%nBasis_c
     if (allocated(Shells(i)%pCff)) call move_alloc(Shells(i)%pCff,newShells(i)%pCff)
@@ -525,7 +525,7 @@ subroutine Basis_Info_Dmp()
       end if
       nExp = Shells(i)%nExp
       if (nExp > 0) then
-        call DCopy_(nExp,Shells(i)%Exp,1,rDmp(nAux2+1,1),1)
+        call DCopy_(nExp,Shells(i)%Expn,1,rDmp(nAux2+1,1),1)
         nAux2 = nAux2+nExp
       end if
       nBasis = Shells(i)%nBasis
@@ -824,8 +824,8 @@ subroutine Basis_Info_Get()
 
       nExp = Shells(i)%nExp
       if (nExp > 0) then
-        call mma_allocate(Shells(i)%Exp,nExp,Label='Exp',safe='*')
-        call DCopy_(nExp,rDmp(nAux2+1,1),1,Shells(i)%Exp,1)
+        call mma_allocate(Shells(i)%Expn,nExp,Label='Exp',safe='*')
+        call DCopy_(nExp,rDmp(nAux2+1,1),1,Shells(i)%Expn,1)
         nAux2 = nAux2+nExp
       end if
 
@@ -939,7 +939,7 @@ subroutine Basis_Info_Free()
     Shells(i)%nAkl = 0
     call mma_deallocate(Shells(i)%FockOp,safe='*')
     Shells(i)%nFockOp = 0
-    call mma_deallocate(Shells(i)%Exp,safe='*')
+    call mma_deallocate(Shells(i)%Expn,safe='*')
     Shells(i)%nExp = 0
     call mma_deallocate(Shells(i)%pCff,safe='*')
     call mma_deallocate(Shells(i)%Cff_c,safe='*')

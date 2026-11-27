@@ -65,8 +65,8 @@ end if
 
 ! Calculate Effective center and exponent for <core|B>
 
-call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Exp,Beta)
-call SetUp1(Shells(iShll)%Exp,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Expn,Beta)
+call SetUp1(Shells(iShll)%Expn,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
 ! Calculate Overlap <core|B> and <core|B'>
 

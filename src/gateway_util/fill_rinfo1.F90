@@ -58,7 +58,7 @@ do iCnttp=1,nCnttp
       end if
       do kExp=1,nExpj
         krExp = krExp+1
-        rExp(krExp) = Shells(jSh)%Exp(kExp)
+        rExp(krExp) = Shells(jSh)%Expn(kExp)
       end do
 
       ! Pointer to the untouched contraction matrix as after input.

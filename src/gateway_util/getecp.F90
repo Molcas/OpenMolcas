@@ -81,7 +81,7 @@ if (index(Line,'PP') /= 0) then
     call Get_i1(1,kcr)
     !write(u6,*) 'kcr,iShll=',kcr,iShll
     Shells(iShll)%nExp = 3*kcr
-    call mma_allocate(Shells(iShll)%Exp,3*kcr,Label='Exp')
+    call mma_allocate(Shells(iShll)%Expn,3*kcr,Label='Exp')
 
     iStrt = 1
     do jcr=1,kcr
@@ -89,15 +89,15 @@ if (index(Line,'PP') /= 0) then
 
       call Get_I1(1,ncr)
       !write(u6,*) 'ncr=',ncr
-      Shells(iShll)%Exp(iStrt) = real(ncr,kind=wp)
+      Shells(iShll)%Expn(iStrt) = real(ncr,kind=wp)
       iStrt = iStrt+1
       call Get_F1(2,zcr)
       !write(u6,*) 'zcr=',zcr
-      Shells(iShll)%Exp(iStrt) = zcr
+      Shells(iShll)%Expn(iStrt) = zcr
       iStrt = iStrt+1
       call Get_F1(3,ccr)
       !write(u6,*) 'ccr=',ccr
-      Shells(iShll)%Exp(iStrt) = ccr
+      Shells(iShll)%Expn(iStrt) = ccr
       iStrt = iStrt+1
     end do
 
@@ -113,7 +113,7 @@ if (index(Line,'PP') /= 0) then
     call Get_i1(1,kcr)
     !write(u6,*) 'kcr,iShll=',kcr,iShll
     Shells(iShll)%nExp = 3*kcr
-    call mma_allocate(Shells(iShll)%Exp,3*kcr,Label='Exp')
+    call mma_allocate(Shells(iShll)%Expn,3*kcr,Label='Exp')
 
     iStrt = 1
     do jcr=1,kcr
@@ -122,15 +122,15 @@ if (index(Line,'PP') /= 0) then
       call Get_I1(1,ncr)
       !write(u6,*) 'ncr=',ncr
       ncr = ncr+1000
-      Shells(iShll)%Exp(iStrt) = real(ncr,kind=wp)
+      Shells(iShll)%Expn(iStrt) = real(ncr,kind=wp)
       iStrt = iStrt+1
       call Get_F1(2,zcr)
       !write(u6,*) 'zcr=',zcr
-      Shells(iShll)%Exp(iStrt) = zcr
+      Shells(iShll)%Expn(iStrt) = zcr
       iStrt = iStrt+1
       call Get_F1(3,ccr)
       !write(u6,*) 'ccr=',ccr
-      Shells(iShll)%Exp(iStrt) = ccr
+      Shells(iShll)%Expn(iStrt) = ccr
       iStrt = iStrt+1
     end do
 
@@ -255,9 +255,9 @@ do iAng=0,nProj
   ! Read gaussian EXPonents
 
   !write(u6,*) ' Reading Exponents'
-  call mma_allocate(Shells(iShll)%Exp,nPrim,Label='Exp')
+  call mma_allocate(Shells(iShll)%Expn,nPrim,Label='Exp')
   Shells(iShll)%nExp = nPrim
-  if (nPrim > 0) call Read_v(lUnit,Shells(iShll)%Exp,1,nPrim,1,ierr)
+  if (nPrim > 0) call Read_v(lUnit,Shells(iShll)%Expn,1,nPrim,1,ierr)
   if (ierr /= 0) then
     call WarningMessage(2,'Abend in GetBS: Error while reading the exponents')
     call Quit_OnUserError()
@@ -285,7 +285,7 @@ do iAng=0,nProj
 
   call mma_allocate(Scrt1,nPrim**2)
   call mma_allocate(Scrt2,nPrim*nCntrc)
-  call Nrmlx(Shells(iShll)%Exp,nPrim,Shells(iShll)%Cff_c(1,1,1),nCntrc,Scrt1,nPrim**2,Scrt2,nPrim*nCntrc,iAng)
+  call Nrmlx(Shells(iShll)%Expn,nPrim,Shells(iShll)%Cff_c(1,1,1),nCntrc,Scrt1,nPrim**2,Scrt2,nPrim*nCntrc,iAng)
   call mma_deallocate(Scrt1)
   call mma_deallocate(Scrt2)
 
@@ -295,7 +295,7 @@ do iAng=0,nProj
 
   if (.not. UnNorm) then
     nExpi = Shells(iShll)%nExp
-    if (nExpi*Shells(iShll)%nBasis >= 1) call Nrmlz(Shells(iShll)%Exp,nExpi,Shells(iShll)%Cff_c(1,1,1),Shells(iShll)%nBasis,iAng)
+    if (nExpi*Shells(iShll)%nBasis >= 1) call Nrmlz(Shells(iShll)%Expn,nExpi,Shells(iShll)%Cff_c(1,1,1),Shells(iShll)%nBasis,iAng)
   end if
   Shells(iShll)%pCff(:,:) = Shells(iShll)%Cff_c(:,:,1)
 

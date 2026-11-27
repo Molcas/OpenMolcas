@@ -201,7 +201,7 @@ do iShell=1,nShell
       nExpTmp = 0
       do iExp=1,NrExp
         ! Get the value of the exponent
-        ValExp = Shells(iShll)%Exp(iExp)
+        ValExp = Shells(iShll)%Expn(iExp)
         ! If the exponent has an influence then increase the
         ! number of active exponents for this shell, else
         ! there is no other active exponent (they are ordered)

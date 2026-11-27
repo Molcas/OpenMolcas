@@ -179,7 +179,7 @@ do iS=1,nSkal
 
     ! At this point we can compute Zeta.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     ! Find the DCR for A and B
 
@@ -293,7 +293,7 @@ do iS=1,nSkal
 
           ! Compute kappa and P.
 
-          call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,TA,TRB,Kappa,PCoor,ZI)
+          call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,TA,TRB,Kappa,PCoor,ZI)
 
           ! Compute the potential at a tessera.
 

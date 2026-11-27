@@ -108,13 +108,13 @@ do iCnttp=1,nCnttp
 
           ! Calculate Effective center and exponent for <A|core>
 
-          call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Exp)
-          call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+          call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Expn)
+          call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
           ! Calculate Overlap <A|core>
 
           nHer = (la+iAng+2)/2
-          call MltPrm(Alpha,nAlpha,Shells(iShll)%Exp,nExpi,Array(ipZ1),Array(ipZI1),Array(ipK1),Array(ipP1),Array(ipF1), &
+          call MltPrm(Alpha,nAlpha,Shells(iShll)%Expn,nExpi,Array(ipZ1),Array(ipZI1),Array(ipK1),Array(ipP1),Array(ipF1), &
                       nAlpha*nExpi,iComp,la,iAng,A,TC,nHer,Array(ip),mArr,CoorO,nOrdOp,0)
           ip = ip-6*nAlpha*nExpi
 
@@ -137,14 +137,14 @@ do iCnttp=1,nCnttp
 
           ! Calculate Effective center and exponent for <core|B>
 
-          call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Exp,Beta)
-          call SetUp1(Shells(iShll)%Exp,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+          call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Expn,Beta)
+          call SetUp1(Shells(iShll)%Expn,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
           ! Calculate Overlap <core|B>
 
           nHer = (iAng+lb+2)/2
-          call MltPrm(Shells(iShll)%Exp,nExpi,Beta,nBeta,Array(ipZ2),Array(ipZI2),Array(ipK2),Array(ipP2),Array(ipF2),nExpi*nBeta, &
-                      iComp,iAng,lb,TC,RB,nHer,Array(ip),mArr,CoorO,nOrdOp,0)
+          call MltPrm(Shells(iShll)%Expn,nExpi,Beta,nBeta,Array(ipZ2),Array(ipZI2),Array(ipK2),Array(ipP2),Array(ipF2), &
+                      nExpi*nBeta,iComp,iAng,lb,TC,RB,nHer,Array(ip),mArr,CoorO,nOrdOp,0)
           ip = ip-6*nExpi*nBeta
           ipTmp = ip
           ip = ip+max(nAlpha*nExpi*nac,nBeta*ncb*nBasisi)

@@ -67,7 +67,7 @@ do jCnttp=1,nCnttp
     do iAng=0,dbsc(iCnttp)%nVal-1
       iShell = iShell+1
 
-      if (Shells(jSh)%nBasis_C > 0) call RdMx(RadMax,Shells(jSh)%Exp,Shells(jSh)%nExp,Shells(jSh)%Cff_c(1,1,1), &
+      if (Shells(jSh)%nBasis_C > 0) call RdMx(RadMax,Shells(jSh)%Expn,Shells(jSh)%nExp,Shells(jSh)%Cff_c(1,1,1), &
                                               Shells(jSh)%nBasis_C,cdMax,EtMax)
       kCmp = nTri_Elem1(iAng)
       if (Shells(jSh)%Prjct) kCmp = 2*iAng+1
