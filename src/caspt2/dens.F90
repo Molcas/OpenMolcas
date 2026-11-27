@@ -23,8 +23,9 @@ use Index_Functions, only: iTri, nTri_Elem
 use CHOVEC_IO, only: nvloc_chobatch
 use PrintLevel, only: DEBUG, VERBOSE
 use EQSOLV, only: IVECC, IVECC2, IVECR, IVECW, IVECX
+use TRDNS2O_Mod, only: TRDNS2O
 use ChoCASPT2, only: iALGO, MaxVec_PT2
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Orbital_Spaces, only: nAsh
 use caspt2_global, only: CLag, CLagFull, CMOPT2, DMIX, do_csf, do_grad, DPT2_AO_tot, DPT2_tot, DPT2C_AO_tot, DPT2C_tot, &
                          DPT2Canti_tot, DRDMFro, DREF, FIFA, FIFA_all, FIMO, FIMO_all, IDCIEX, IDTCEX, if_FroSCF, if_invar, &
@@ -141,7 +142,7 @@ if (do_grad) then
   if (MAXIT /= 0) then
     !! off-diagonal are ignored for CASPT2-D
     DPT(:) = Zero
-    call TRDNS2O(iVecX,iVecR,DPT,size(DPT),NDPT,VECROT(JSTATE))
+    call TRDNS2O(iVecX,iVecR,DPT,size(DPT),NDPT,VECROT(JSTATE),.true.)
     DSUM(:) = DSUM(:)+DPT(:)
   end if
   !write(u6,*) ' DPT after TRDNS2O.'
@@ -182,9 +183,9 @@ if (do_grad) then
   call mma_allocate(RDMFock,nAshT,nAshT,Label='RDMFock')
   !! Derivative contributions of RDMFock
   call mma_allocate(DRDMFock,nAshT,nAshT,Label='DRDMFock')
-  NLEV = CI_St(kstate)%nLev
-  if (nAshT /= CI_St(kstate)%nLev) then
-    write(u6,*) 'Analytical gradients for nAshT /= CI_St(kstate)%nLev (GASPT2?) does not work'
+  NLEV = CI_Lib_Space(kstate)%nLev
+  if (nAshT /= CI_Lib_Space(kstate)%nLev) then
+    write(u6,*) 'Analytical gradients for nAshT /= CI_Lib_Space(kstate)%nLev (GASPT2?) does not work'
     call abend()
   end if
   !write(u6,*) 'olag before'
@@ -1010,7 +1011,7 @@ else
   !write(u6,*) ' DPT after TRDNS2D.'
   !write(u6,'(1x,8f16.8)') (dpt(i),i=1,ndpt)
   DPT(1:NDPT) = Zero
-  call TRDNS2O(IVEC,IVEC,DPT,size(DPT),NDPT,One)
+  call TRDNS2O(IVEC,IVEC,DPT,size(DPT),NDPT,One,.false.)
   DSUM(1:NDPT) = DSUM(1:NDPT)+DPT(1:NDPT)
   !write(u6,*) ' DPT after TRDNS2O.'
   !write(u6,'(1x,8f16.8)') (dpt(i),i=1,ndpt)

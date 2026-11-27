@@ -12,10 +12,10 @@
 !#define _DEBUGPRINT_
 subroutine CIDens_TD(iCI,iS,rP,rD)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipin, W
 use MCLR_Data, only: ipCI, n1Dens, n2Dens, nConf1
-use CI_Operations, only: CI_Trans_Dens
+use CI_Lib_Core, only: CI_Lib_Dens
 use input_mclr, only: nCSF
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -81,17 +81,17 @@ rD(1:n1Dens) = Zero
 rP(1:n2Dens) = Zero
 
 ! (through the CI interface) iCI is as long as ipcid for the timedep case!
-iSy = CI_St(iState)%STSym
+iSy = CI_Lib_Space(iState)%STSym
 ! <0|E_pq|P> & <0|e_pqrs|P>: the bra is the reference
 call ipin(iCI)
 call ipin(ipCI)
-call CI_Trans_Dens(iState,2,0,iSy,iS,ncsf(iSy),W(ipCI)%A(1:ncsf(iSy)),ncsf(iS),W(iCI)%A(1:ncsf(iS)),n1Dens,De,n2Dens,Pe)
+call CI_Lib_Dens(iState,2,0,iSy,iS,ncsf(iSy),W(ipCI)%A(1:ncsf(iSy)),ncsf(iS),W(iCI)%A(1:ncsf(iS)),n1Dens,De,n2Dens,Pe)
 rp(1:n2Dens) = Pe(:)
 rD(1:n1Dens) = De(:)
 ! minus <P'|E_pq|0> & <P'|e_pqrs|0>, P' the second half of iCI
 call ipin(iCI)
 call ipin(ipCI)
-call CI_Trans_Dens(iState,2,0,iS,iSy,ncsf(iS),W(iCI)%A(nconf1+1:nconf1+ncsf(iS)),ncsf(iSy),W(ipCI)%A(1:ncsf(iSy)),n1Dens,De, &
+call CI_Lib_Dens(iState,2,0,iS,iSy,ncsf(iS),W(iCI)%A(nconf1+1:nconf1+ncsf(iS)),ncsf(iSy),W(ipCI)%A(1:ncsf(iSy)),n1Dens,De, &
                    n2Dens,Pe)
 rp(1:n2Dens) = rp(1:n2Dens)-Pe(:)
 rD(1:n1Dens) = rD(1:n1Dens)-De(:)

@@ -11,7 +11,7 @@
 
 subroutine RHS_NAC(Fock,SLag,ipS2)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri, nTri_Elem
 use ipPage, only: ipin, ipnout, opout, W
 use MCLR_Data, only: ipCI, ipMat, n1Dens, n2Dens, nConf1, nDens, NSSA
@@ -23,7 +23,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
 
-use CI_Operations, only: CI_Trans_Dens
+use CI_Lib_Core, only: CI_Lib_Dens
 implicit none
 integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(out) :: Fock(nDens)
@@ -55,7 +55,7 @@ G2r(:) = Zero
 ! from the CI vectors of the two NAC states
 ! (code copied from CIdens_SA, same symmetry)
 
-iSy = CI_St(iState)%STSym
+iSy = CI_Lib_Space(iState)%STSym
 
 if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
   ! Almost the same as the code in rhs_sa, but slightly modified
@@ -66,7 +66,7 @@ if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
       vSLag = SLag(jR,kR)
 
       if (abs(vSLag) > 1.0e-10_wp) then
-        call CI_Trans_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),nconf1, &
+        call CI_Lib_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),nconf1, &
                            W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),n1Dens,G1q,n2Dens,G2q)
         G1r(:) = G1r(:)+vSLag*G1q(:)
         G2r(:) = G2r(:)+vSLag*G2q(:)
@@ -75,7 +75,7 @@ if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
       if (kR /= jR) then
         vSLag = SLag(kR,jR)
         if (abs(vSLag) > 1.0e-10_wp) then
-          call CI_Trans_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),nconf1, &
+          call CI_Lib_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),nconf1, &
                              W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),n1Dens,G1q,n2Dens,G2q)
           G1r(:) = G1r(:)+vSLag*G1q(:)
           G2r(:) = G2r(:)+vSLag*G2q(:)
@@ -86,14 +86,14 @@ if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
   nConf = ncsf(1) !! nconf is overwritten somewhere in densi2_mclr
 else
   call ipIn(ipCI)
-  call CI_Trans_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(NSSA(2)-1)*nconf1:NSSA(2)*nconf1),nconf1, &
+  call CI_Lib_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(NSSA(2)-1)*nconf1:NSSA(2)*nconf1),nconf1, &
                      W(ipCI)%A(1+(NSSA(1)-1)*nconf1:NSSA(1)*nconf1),n1Dens,G1r,n2Dens,G2r)
   call opout(ipCI)
   call ipnout(-1)
 end if
 
 if (do_RF) then
-  nconf = ncsf(CI_St(iState)%STSym)
+  nconf = ncsf(CI_Lib_Space(iState)%STSym)
   ! Update state-specific quantities using rotated G1r
   DSSMO(1:ntAsh,1:ntAsh) = reshape(G1r(1:ntAsh**2),[ntAsh,ntAsh])
   call PrepPCM2(2,DSSMO,DSSAO,PCMSSAO,PCMSSMO)
@@ -229,6 +229,7 @@ do k=1,nSym
     F(ij) = T(ipMat(k,k)+nBas(k)*i+i)
   end do
 end do
+F(ij+1:) = Zero
 call Put_dArray('FockOcc',F,nDens)
 
 call mma_deallocate(T)

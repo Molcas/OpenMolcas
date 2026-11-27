@@ -15,14 +15,14 @@
 
 subroutine DWDens_RASSCF(CMO,D1A,RCT_FS,IFINAL)
 
-use ci_interfaces, only: Mk_pdms
+use RAS_CI_Dens, only: RAS_PDMs
 use rasscf_global, only: DoDMRG, Ener, IADR15, IROOT, ITER, lRoots, NAC, NACPAR, NACPR2, nRoots
 use DWSol, only: DWSol_pos, DWSol_wgt, W_SOLV
 use CI_Input, only: iDoGAS
 use rasscf_files, only: JOBIPH
 use CI_Input, only: NACTEL
 use rasscf_global, only: NCONF
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use sxci, only: IDXSX
 #ifdef _DMRG_
 use rasscf_global, only: RF1, RF2, TwoRDM_qcm
@@ -101,8 +101,8 @@ else if (iFinal == 2) then
 #       endif
       else
         call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
-        call Mk_pdms(CIVEC,size(CIVEC),D=Dtmp,SD=DStmp,P=Ptmp,PA=PAtmp,nD=NAC**2,nP=NACPR2)
-        if ((CI_St(istate)%IFRAS > 2) .or. (iDoGAS)) then
+        call RAS_PDMs(CIVEC,size(CIVEC),D=Dtmp,SD=DStmp,P=Ptmp,PA=PAtmp,nD=NAC**2,nP=NACPR2)
+        if ((CI_Lib_Space(istate)%IFRAS > 2) .or. (iDoGAS)) then
           call CISX(IDXSX,Dtmp,DStmp,Ptmp,PAtmp)
         end if
         call mma_deallocate(PAtmp)
