@@ -29,11 +29,9 @@ use Dens2HDF5, only: StoreDens
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_overlap
 #endif
-#ifdef _DMRG_
 use qcmaquis_info, only: qcmaquis_info_deinit
 use qcmaquis_interface, only: qcmaquis_interface_deinit
 use rasscf_global, only: doDMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -343,13 +341,11 @@ if (CLOSEONE) then
   end if
 end if
 
-#ifdef _DMRG_
 !> finalize MPS-SI interface
 if (doDMRG) then
   call qcmaquis_interface_deinit()
   call qcmaquis_info_deinit()
 end if
-#endif
 !> free memory (if allocated at all - currently only for QD-NEVPT2 as ref wfn)
 call deinit_mspt2_eigenvectors()
 !                                                                      *

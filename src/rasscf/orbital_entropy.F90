@@ -37,10 +37,10 @@
 !> for 99% and 99.9% of the norm.
 subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
 
-use CI_Info, only: CI_St
-use CI_States, only: CI_Walk_Next
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Walk_Next
 use Orbital_Spaces, only: NFRO, NISH
-use Shannon_Monitor, only: EntBrief
+use Shannon_Monitor, only: EntBrief, EntNO
 use input_ras, only: InKey => Key
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
@@ -64,9 +64,9 @@ real(kind=wp) :: TA(2), TB(2), TC(2), TD(2)
 integer(kind=iwp), allocatable :: Comb(:), ICS(:), Key(:,:), Perm(:), StepG(:,:), Steps(:,:)
 real(kind=wp), allocatable :: cG(:), OmDet(:,:,:), Omega(:,:), WCSF(:), WDet1(:), WDet2(:), WSpat(:)
 
-nLev = CI_St(iState)%nLev
+nLev = CI_Lib_Space(iState)%nLev
 if ((nLev <= 0) .or. (nConf <= 0)) return
-iSpin = CI_St(iState)%iSpin
+iSpin = CI_Lib_Space(iState)%iSpin
 nW = (nLev+nPL-1)/nPL
 
 call mma_allocate(ICS,nLev,Label='ICS')
@@ -247,8 +247,8 @@ TotSpat = Zero
 TotCSF = Zero
 TotDet(:) = Zero
 do iAct=1,nLev
-  Lev = CI_St(iState)%Level(iAct)
-  iSym = CI_St(iState)%ISm(Lev)
+  Lev = CI_Lib_Space(iState)%Level(iAct)
+  iSym = CI_Lib_Space(iState)%ISm(Lev)
   kAct(iSym) = kAct(iSym)+1
   Occ = Omega(1,Lev)+Omega(2,Lev)+Two*Omega(3,Lev)
   sSpat = -(xlnx(Omega(0,Lev))+xlnx(Omega(1,Lev)+Omega(2,Lev))+xlnx(Omega(3,Lev)))
@@ -272,8 +272,8 @@ if ((nMs == 2) .and. DoDet(2)) then
   write(u6,'(6X,A)') 'Sym  Orb    wa      wb     s(det)'
   kAct(:) = 0
   do iAct=1,nLev
-    Lev = CI_St(iState)%Level(iAct)
-    iSym = CI_St(iState)%ISm(Lev)
+    Lev = CI_Lib_Space(iState)%Level(iAct)
+    iSym = CI_Lib_Space(iState)%ISm(Lev)
     kAct(iSym) = kAct(iSym)+1
     s = -(xlnx(OmDet(0,Lev,2))+xlnx(OmDet(1,Lev,2))+xlnx(OmDet(2,Lev,2))+xlnx(OmDet(3,Lev,2)))
     write(u6,'(6X,I3,I5,2F8.4,F9.5)') iSym,NFRO(iSym)+NISH(iSym)+kAct(iSym),OmDet(1:2,Lev,2),s
@@ -313,13 +313,13 @@ write(u6,'(6X,A28,I12,F19.6,F20.6,F11.2,2I10)') RowLab,nFun(4),TotSpat,Hs,exp(Hs
 if (ErrNorm > 1.0e-10_wp) write(u6,'(6X,A,ES10.2)') 'WARNING: norm of the determinant expansion deviates by',ErrNorm
 write(u6,'(6X,A)') repeat('-',100)
 
-call Add_Info('SHANNON_CSF',[TotCSF],1,4)
-if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1)],1,4)
-call Add_Info('SHANNON_SPAT',[TotSpat],1,4)
-! H of the expansion: in degenerate natural orbitals (e.g. dissociated N2) it depends on the
-! arbitrary mixing of the degenerate orbitals, hence the looser check
-call Add_Info('SHANNON_H',[Hc,Hs],2,2)
-if (DoDet(1)) call Add_Info('SHANNON_HDET',[Hd(1)],1,2)
+! in degenerate natural orbitals (e.g. dissociated N2) the values depend on the arbitrary mixing of
+! the degenerate orbitals (EntNO: looser checks); H depends on it more than I_tot
+call Add_Info('SHANNON_CSF',[TotCSF],1,merge(2,4,EntNO))
+if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1)],1,merge(2,4,EntNO))
+call Add_Info('SHANNON_SPAT',[TotSpat],1,merge(2,4,EntNO))
+call Add_Info('SHANNON_H',[Hc,Hs],2,merge(1,2,EntNO))
+if (DoDet(1)) call Add_Info('SHANNON_HDET',[Hd(1)],1,merge(1,2,EntNO))
 
 if (.not. EntBrief) call Rotation_Gradient()
 call CWTime(TD(1),TD(2))
@@ -351,7 +351,7 @@ contains
   !> spatial projectors this equals the RDM expression
   !>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
   subroutine Rotation_Gradient()
-    use CI_States, only: CI_Epq_Psi
+    use CI_Lib_States, only: CI_Epq_Psi
     use CI_Input, only: iDoGas, NGAS, NGSSH, NRS1, NRS2
     integer(kind=iwp) :: iP, jP, iA, jA, lr, ls, nPair, iMax(3)
     integer(kind=iwp), allocatable :: Part(:), SymA(:), OrbA(:)
@@ -366,7 +366,7 @@ contains
     call mma_allocate(OrbA,nLev,Label='OrbA')
     kAct(:) = 0
     do iA=1,nLev
-      iSym = CI_St(iState)%ISm(CI_St(iState)%Level(iA))
+      iSym = CI_Lib_Space(iState)%ISm(CI_Lib_Space(iState)%Level(iA))
       kAct(iSym) = kAct(iSym)+1
       SymA(iA) = iSym
       OrbA(iA) = NFRO(iSym)+NISH(iSym)+kAct(iSym)
@@ -424,8 +424,8 @@ contains
       do jA=1,iA-1
         if ((SymA(iA) /= SymA(jA)) .or. (Part(iA) /= Part(jA))) cycle
         iP = iP+1
-        lr = CI_St(iState)%Level(iA)
-        ls = CI_St(iState)%Level(jA)
+        lr = CI_Lib_Space(iState)%Level(iA)
+        ls = CI_Lib_Space(iState)%Level(jA)
         Sgm(:) = Zero
         call CI_Epq_Psi(iState,lr,ls,One,ISYCI,CIn,Sgm)
         call CI_Epq_Psi(iState,ls,lr,-One,ISYCI,CIn,Sgm)

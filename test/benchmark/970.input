@@ -287,8 +287,11 @@ Ras2
      4 0 0 3 0 2 2 0
 *fileorb = startorb
 lumorb
-DMRG = 1000
-3RDM
+CISOlver = CheMPS2
+RGINput
+  max_bond_dimension = 1000
+  3rdm = true
+EndRG
 
 
 &CASPT2 &END

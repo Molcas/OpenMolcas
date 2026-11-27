@@ -13,12 +13,10 @@
 !> initialize pt2wfn file
 subroutine pt2init(refwfn_in)
 
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface, only: qcmaquis_interface_measure_and_save_trans3rdm, qcmaquis_interface_get_3rdm_elements, &
                               qcmaquis_interface_get_4rdm_elements
 use qcmaquis_interface_utility_routines, only: str
-#endif
 #ifdef _HDF5_QCM_
 use hdf5_utils, only: hdf5_init, hdf5_close, hdf5_exit, hdf5_get_data, hdf5_open
 use mh5, only: mh5_is_hdf5
@@ -281,7 +279,6 @@ do istate=1,nr_states
 end do
 write(u6,'(a/)') ' ---------------------------------------------'
 
-#ifdef _DMRG_
 if (allocated(qcm_group_names)) then
   write(u6,'(a)') ' DMRG wavefunction data will be read from'
   write(u6,'(a)') ' ----------------------------------------'
@@ -295,7 +292,6 @@ if (allocated(qcm_group_names)) then
   end do
   write(u6,'(a/)') ' ----------------------------------------'
 end if
-#endif
 
 !> Create the PT2 wavefunction file. The reference file should not be active,
 !> as it might be the same file (in which case it is overwritten).

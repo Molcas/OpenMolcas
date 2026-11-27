@@ -39,9 +39,7 @@ subroutine BlockCtl(LW1,TUVX,IFINAL,IRST)
 !                                                                      *
 !***********************************************************************
 
-use rasscf_global, only: Do3RDM, ENER, HFOCC, iOrbTyp, ITER, lRoots, mxSym, MxDMRG, NAC, ROTMAX, THRE
-use Orbital_Spaces, only: NASH
-use CI_Input, only: ISPIN, NACTEL
+use Block_Data, only: Do3RDM, Energy, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACTEL, NASH, NRS2T, NSYM, ROTMAX, STSYM, THRE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Five, Ten
 use Definitions, only: wp, iwp
@@ -140,11 +138,11 @@ end if
 
 ! Compute DMRG
 call block_calldmrg(JRST,lRoots,NAC,NACTEL,ISPIN-1,Label,lSymMolpro,OrbSym,Zero,LW1,TUVX,MxDMRG,NRDM_ORDER,ThDMRG, &
-                    ThNoise,ENER(1,ITER),HFOCC,NRS2T)
+                    ThNoise,Energy(1),HFOCC,NRS2T)
 
 if (IFINAL == 2 .and. Do3RDM .and. NACTEL > 2) then
   ! Compute 3RDM for DMRG-cu4-CASPT2
-  call block_calldmrg(1,lRoots,NAC,NACTEL,ISPIN-1,Label,lSymMolpro,OrbSym,Zero,LW1,TUVX,MxDMRG,3,THRE,Zero,ENER(1,ITER), &
+  call block_calldmrg(1,lRoots,NAC,NACTEL,ISPIN-1,Label,lSymMolpro,OrbSym,Zero,LW1,TUVX,MxDMRG,3,THRE,Zero,Energy(1), &
                       HFOCC,NRS2T)
 end if
 

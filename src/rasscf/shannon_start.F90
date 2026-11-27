@@ -54,8 +54,8 @@ end subroutine Shannon_Start
 !> One SHANnon step of a macro-iteration (see Shannon_Start).
 subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
 
-use CI_Info, only: CI_St
-use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Checks, only: CI_Basis_To_File, CI_File_To_Basis
 use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, ShanMode, Started, SpD, SpG, StepStat, &
                            TrackOnly, TrkConv
 use wadr, only: PMAT
@@ -107,7 +107,7 @@ if (lRoots /= 1) then
   if (Iter == 1) write(u6,'(6X,A)') 'SHANnon: the starting orbitals are optimized for a single root only; skipped.'
   return
 end if
-nLev = CI_St(iState)%nLev
+nLev = CI_Lib_Space(iState)%nLev
 if (nLev < 2) then
   TrkConv = .true.
   return
@@ -293,3 +293,32 @@ contains
   end subroutine Spatial_RDMs
 
 end subroutine Shannon_Start_Step
+
+!> The orbital step restored earlier orbitals together with their CI vectors
+!> (OPTImizer = SECOnd, rejection by the active-space guard). The SHANnon
+!> state of the rejected iteration no longer matches them: the tracked
+!> orbitals become the restored ones, the reference energy of the schedule
+!> the restored energy, a TRACk tracking step that converged on the rejected
+!> orbitals no longer counts, the RDMs for the final spatial rotation are
+!> dropped (Shannon_Start takes them again), and plain SHANnon makes its
+!> start (Pipek-Mezey + Shannon) again, since the restored orbitals may be
+!> those from before it.
+subroutine Shannon_Restored(CMO,ECAS_R)
+
+use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ShanMode, SpD, SpG, Started, TrackOnly, TrkConv
+use Orbital_Spaces, only: NTOT2
+use stdalloc, only: mma_deallocate
+use Definitions, only: wp, u6
+
+implicit none
+real(kind=wp), intent(in) :: CMO(*), ECAS_R
+
+if (allocated(CMOTrk) .and. HaveTrk) CMOTrk(1:NTOT2) = CMO(1:NTOT2)
+EPrev = ECAS_R
+if (TrackOnly .and. (ShanMode == 0)) TrkConv = .false.
+if (.not. TrackOnly) Started = .false.
+call mma_deallocate(SpG,safe='*')
+call mma_deallocate(SpD,safe='*')
+write(u6,'(6X,A)') 'SHANnon: orbitals and CI vectors were restored by the orbital step; tracking state reset.'
+
+end subroutine Shannon_Restored

@@ -13,7 +13,6 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _ENABLE_CHEMPS2_DMRG_
 
 subroutine mkfg3cu4_chemps2(mkF,NLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3,TRANS,chemroot)
 
@@ -69,7 +68,3 @@ call mma_deallocate(G3T)
 
 end subroutine mkfg3cu4_chemps2
 
-#elif ! defined (EMPTY_FILES)
-#include "macros.fh"
-dummy_empty_procedure(mkfg3cu4_chemps2)
-#endif

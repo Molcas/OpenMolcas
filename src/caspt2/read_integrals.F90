@@ -12,7 +12,6 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _DMRG_
 
 subroutine read_integrals()
 
@@ -170,10 +169,3 @@ call mma_deallocate(values)
 
 end subroutine read_integrals
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(read_integrals)
-
-#endif

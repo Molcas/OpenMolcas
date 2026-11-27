@@ -11,7 +11,6 @@
 
 subroutine INPCTL_RASSI()
 
-#ifdef _DMRG_
 use qcmaquis_interface_cfg, only: qcmaquis_param
 use qcmaquis_info, only: qcmaquis_info_init, qcm_prefixes
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_init
@@ -19,7 +18,6 @@ use rasscf_global, only: doDMRG
 use rassi_data, only: NASH
 use Cntrl, only: NACTE
 use Definitions, only: u6
-#endif
 use mspt2_eigenvectors, only: init_mspt2_eigenvectors
 use Symmetry_Info, only: nIrrep
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
@@ -74,13 +72,11 @@ if (BINA) then
   end do
 end if
 
-#ifdef _DMRG_
 !> initialize DMRG interface
 if (doDMRG) then
   !> initialize only the qcm file name array (one for each job) and initialize the DMRG interface later
   call qcmaquis_info_init(njob,-1,0)
 end if
-#endif
 
 !> initialize eigenvector array for mspt2 hamiltonians
 call init_mspt2_eigenvectors(njob,-1,0)
@@ -105,7 +101,6 @@ end do
 
 ! Number of active orbitals is taken from the first JobIph. MPS-SI cannot
 ! handle different active spaces per JobIph, but this is checked elsewhere
-#ifdef _DMRG_
 if (doDMRG) then
   !> stupid info.h defines "sum", so I cannot use the intrinsic sum function here...
   qcmaquis_param%L = 0
@@ -131,7 +126,6 @@ if (doDMRG) then
   end if
 
 end if
-#endif
 
 ! set orbital partitioning data
 call WFNSIZES_RASSI()

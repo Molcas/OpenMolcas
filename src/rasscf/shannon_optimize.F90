@@ -29,7 +29,7 @@
 !> I_tot(t) follow for every t at O(n) cost: exact line search over [0,pi).
 !>
 !> After the sweeps the accumulated rotation is applied to the original CI
-!> vector with TRACI (PAMTMT + Mk_Tra_Psi, as in TRACI_MASTER); products
+!> vector with TRACI (PAMTMT + CI_Lib_Transform, as in TRACI_MASTER); products
 !> with small LU pivots (PAMTMT does not pivot) are split. The TRACI vector
 !> is compared with the closed-form one, the wave function is analysed in the
 !> new orbitals, and the orbitals are written to $Project.ShaOrb.
@@ -49,7 +49,7 @@
 !> order), the new CMO and the active rotation U (phi' = phi U).
 subroutine Shannon_Optimize(iState,ISYCI,CI,nConf,CMO)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Shannon_Monitor, only: CISha, CMOTrk, HaveTrk, Shannon_Print, SpD, SpG, StepStat, TrackOnly, TrN, USha
 use Orbital_Spaces, only: NTOT2
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -64,7 +64,7 @@ real(kind=wp) :: INat, ITrk
 call Shannon_Print()
 call mma_allocate(CINew,nConf,Label='CINew')
 call mma_allocate(CMONew,NTOT2,Label='CMONew')
-call mma_allocate(UNew,max(1,CI_St(iState)%nLev**2),Label='UNew')
+call mma_allocate(UNew,max(1,CI_Lib_Space(iState)%nLev**2),Label='UNew')
 ! after a tracked CASSCF: the optimization from the tracked orbitals and from
 ! the natural orbitals can end in different minima; keep the lower one
 if (HaveTrk .and. (.not. TrackOnly)) then
@@ -100,9 +100,10 @@ end subroutine Shannon_Optimize
 
 subroutine Shannon_Core(iState,ISYCI,CI,nConf,CMO,iMode,CINew,CMONew,UNew)
 
-use CI_Info, only: CI_St
-use CI_States, only: CI_Epq_Psi, CI_Walk_Next
-use CI_Interfaces, only: CI_Basis_To_File, CI_File_To_Basis, Mk_Tra_Psi
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Epq_Psi, CI_Walk_Next
+use CI_Lib_Checks, only: CI_Basis_To_File, CI_File_To_Basis
+use CI_Lib, only: CI_Lib_Transform
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT2
 use CI_Input, only: iDoGas, NGAS, NGSSH, NRS1, NRS2, NRS3
 use write_orbital_files, only: get_typeidx
@@ -145,7 +146,7 @@ integer(kind=iwp) :: nAtU, jr, js
 integer(kind=iwp), allocatable :: AtOf(:), BOff(:)
 real(kind=wp), allocatable :: Ca(:,:), SCa(:,:), Qd(:,:), Qrs(:)
 
-nLev = CI_St(iState)%nLev
+nLev = CI_Lib_Space(iState)%nLev
 ! defaults: nothing rotated
 CINew(:) = CI(:)
 CMONew(1:NTOT2) = CMO(1:NTOT2)
@@ -176,7 +177,7 @@ call mma_allocate(Part,nLev,Label='Part')
 call mma_allocate(SymA,nLev,Label='SymA')
 kAct(:) = 0
 do iA=1,nLev
-  iSym = CI_St(iState)%ISm(CI_St(iState)%Level(iA))
+  iSym = CI_Lib_Space(iState)%ISm(CI_Lib_Space(iState)%Level(iA))
   kAct(iSym) = kAct(iSym)+1
   SymA(iA) = iSym
   if (iDoGas) then
@@ -303,8 +304,8 @@ do iSweep=1,nSwMx
   Wcur(:,:) = Wfin(:,:)
   tMax = Zero
   do iP=1,nPair
-    lr = CI_St(iState)%Level(PR(iP))
-    ls = CI_St(iState)%Level(PS(iP))
+    lr = CI_Lib_Space(iState)%Level(PR(iP))
+    ls = CI_Lib_Space(iState)%Level(PS(iP))
     call CWTime(Tq0(1),Tq0(2))
     call Apply_A(CIw,Sg(:,1))
     do k=2,4
@@ -515,7 +516,7 @@ do iSym=1,NSYM
         CMOn(iOffC+(nCol0+j-1)*NBAS(iSym)+1:iOffC+(nCol0+j)*NBAS(iSym))+ &
         Uact(iA,jA)*CMO(iOffC+(nCol0+i-1)*NBAS(iSym)+1:iOffC+(nCol0+i)*NBAS(iSym))
     end do
-    Lev = CI_St(iState)%Level(jA)
+    Lev = CI_Lib_Space(iState)%Level(jA)
     Occ(k+nCol0+j) = Wfin(1,Lev)+Wfin(2,Lev)+Two*Wfin(3,Lev)
   end do
   iOffC = iOffC+NBAS(iSym)**2
@@ -913,8 +914,8 @@ contains
         call Charges(js,js,Qd(:,js))
         call Rotate_Columns(Uact,jr,js,t)
         ! the CI vector in closed form
-        lr = CI_St(iState)%Level(jr)
-        ls = CI_St(iState)%Level(js)
+        lr = CI_Lib_Space(iState)%Level(jr)
+        ls = CI_Lib_Space(iState)%Level(js)
         call Apply_A(CIw,Sg(:,1))
         do k=2,4
           call Apply_A(Sg(:,k-1),Sg(:,k))
@@ -1006,8 +1007,8 @@ contains
         tt = atan2(X(q,r),X(q,q))
         call Rotate_Columns(X,r,q,tt)
         call Rotate_Columns(Uact,r,q,tt)
-        lr = CI_St(iState)%Level(r)
-        ls = CI_St(iState)%Level(q)
+        lr = CI_Lib_Space(iState)%Level(r)
+        ls = CI_Lib_Space(iState)%Level(q)
         call Apply_A(CIw,Sg(:,1))
         do k=2,4
           call Apply_A(Sg(:,k-1),Sg(:,k))
@@ -1206,11 +1207,11 @@ contains
       if (NASH(iS) > 0) call PAMTMT(TransMat(IOFF),LT(IOFF),NASH(iS))
       IOFF = IOFF+NASH(iS)**2
     end do
-    ! Mk_Tra_Psi works in the basis of the CI back end; CItr is in the
+    ! CI_Lib_Transform works in the basis of the CI back end; CItr is in the
     ! split-graph order of the files
     call mma_allocate(CIb,nConf,Label='CIb')
     call CI_File_To_Basis(iState,ISYCI,nConf,CItr,CIb)
-    call Mk_Tra_Psi(iState,LT,nLev**2,CIb,nConf)
+    call CI_Lib_Transform(iState,ISYCI,nLev**2,LT,nConf,CIb)
     call CI_Basis_To_File(iState,ISYCI,nConf,CIb,CItr)
     call mma_deallocate(CIb)
     call mma_deallocate(LT)

@@ -9,6 +9,8 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
+#include "macros.fh"
+
 module RASWfn
 
 use Index_Functions, only: nTri_Elem
@@ -19,19 +21,15 @@ private
 
 integer(kind=iwp) :: wfn_basfns, wfn_cicoef, wfn_dens, wfn_energy, wfn_fileid, wfn_iter, wfn_mocoef, wfn_occnum, wfn_orbene, &
                      wfn_ovlmat, wfn_spindens, wfn_supsym, wfn_transdens, wfn_transsdens
-#ifdef _DMRG_
 integer(kind=iwp) :: wfn_dmrg_checkpoint
-#endif
 
 public :: cre_raswfn, wfn_basfns, wfn_cicoef, wfn_dens, wfn_energy, wfn_fileid, wfn_iter, wfn_mocoef, wfn_occnum, wfn_orbene, &
           wfn_ovlmat, wfn_spindens, wfn_supsym, wfn_transdens, wfn_transsdens
-#ifdef _DMRG_
 public :: wfn_dmrg_checkpoint
-#endif
 
 contains
 
-subroutine cre_raswfn()
+subroutine cre_raswfn(With_CI_Vectors,With_State_Files)
 ! SVC: Create a wavefunction file. If another .wfn file already
 ! exists, it will be overwritten.
 # ifdef _HDF5_
@@ -44,16 +42,14 @@ subroutine cre_raswfn()
   use Orbital_Spaces, only: NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NSYM, NTOT, NTOT2
   use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
   use rasscf_global, only: NCONF, NDET
-  use CI_Info, only: CI_St
-  use CI_States, only: CI_Space_Rec_Len, CI_Space_To_Rec
+  use CI_Lib_Info, only: CI_Lib_Space
+  use CI_Lib_States, only: CI_Space_Rec_Len, CI_Space_To_Rec
   use Molcas, only: MxAct, MxSym
   use rasscf_global, only: IROOT, IXSYM, LROOTS, NAC, NROOTS, WEIGHT
-# ifdef _DMRG_
-  use rasscf_global, only: DoDMRG
-# endif
   use stdalloc, only: mma_allocate, mma_deallocate
 
   implicit none
+  logical(kind=iwp), intent(in) :: With_CI_Vectors, With_State_Files
   integer(kind=iwp) :: dsetid, NTMP1(mxsym), NTMP2(mxsym), NTMP3(mxsym), SpaceRec(CI_Space_Rec_Len)
   logical(kind=iwp) :: HaveSpace
   character, allocatable :: typestring(:)
@@ -74,7 +70,7 @@ subroutine cre_raswfn()
   ! set wavefunction type
   if (iDoGAS) then
     call mh5_init_attr(wfn_fileid,'CI_TYPE','GAS')
-  else if (CI_St(istate)%nRsPrt == 1) then
+  else if (CI_Lib_Space(istate)%nRsPrt == 1) then
     ! one partition: CAS (IFRAS also counts the irreps with active orbitals)
     call mh5_init_attr(wfn_fileid,'CI_TYPE','CAS')
   else
@@ -94,14 +90,14 @@ subroutine cre_raswfn()
 
   call mh5_init_attr(wfn_fileid,'L2ACT',1,[mxAct],IDXSX)
   ! the CI space (partitions, electron bounds, HEXS/DEXS, GAS flag)
-  call CI_Space_To_Rec(iDoGAS,CI_Space_Rec_Len,SpaceRec,HaveSpace)
+  call CI_Space_To_Rec(istate,iDoGAS,CI_Space_Rec_Len,SpaceRec,HaveSpace)
   if (HaveSpace) call mh5_init_attr(wfn_fileid,'CI_SPACE',1,[CI_Space_Rec_Len],SpaceRec)
   call mh5_init_attr(wfn_fileid,'A2LEV',1,[mxAct],IDXCI)
 
   ! the split graph (Shavitt graph) of the CSF space, which fixes the CSF order of CI_VECTORS, follows from SPINMULT, LSYM,
   ! NACTEL, the active orbitals (MO_TYPEINDICES), the RAS (NHOLE1, NELEC3) or GAS (GAS_*) restrictions and the level order
   ! (L2ACT); the midlevel is the one chosen by SGUGA (MKMID)
-  if (CI_St(istate)%MidLev > 0) call mh5_init_attr(wfn_fileid,'MIDLEVEL',CI_St(istate)%MidLev)
+  if (CI_Lib_Space(istate)%MidLev > 0) call mh5_init_attr(wfn_fileid,'MIDLEVEL',CI_Lib_Space(istate)%MidLev)
 
   ! GAS restrictions
   if (iDoGAS) then
@@ -172,16 +168,12 @@ subroutine cre_raswfn()
 
   ! CI data for each root
 
-# ifdef _DMRG_
-  if (.not. doDMRG) then
-# endif
+  if (With_CI_Vectors) then
 
     wfn_cicoef = mh5_create_dset_real(wfn_fileid,'CI_VECTORS',2,[nConf,lRoots])
     call mh5_init_attr(wfn_cicoef,'DESCRIPTION','Coefficients of configuration state functions in Split-GUGA ordering, size '// &
                        '[NCONF] for each root in NROOTS: [NROOTS,NCONF].')
-# ifdef _DMRG_
   end if
-# endif
 
   ! density matrices for each root
   wfn_dens = mh5_create_dset_real(wfn_fileid,'DENSITY_MATRIX',3,[NAC,NAC,lRoots])
@@ -204,15 +196,17 @@ subroutine cre_raswfn()
     end if
   end if
 
-# ifdef _DMRG_
-  if (doDMRG) then
-    ! Leon 1/12/2016: Add the QCMaquis checkpoint name to the description of each state
+  if (With_State_Files) then
+    ! Leon 1/12/2016: Add the name of the file of each state (QCMaquis checkpoint) to the wave function file
     ! maximum allowed filename length is equal to MH5_MAX_LBL_LEN=256
     wfn_dmrg_checkpoint = mh5_create_dset_str(wfn_fileid,'QCMAQUIS_CHECKPOINT',1,[lRoots],256)
     call mh5_init_attr(wfn_dmrg_checkpoint,'DESCRIPTION','QCMaquis checkpoint directory names for each root in [NROOTS].')
   end if
-# endif
 
+#else
+  logical(kind=iwp), intent(in) :: With_CI_Vectors, With_State_Files
+  unused_var(With_CI_Vectors)
+  unused_var(With_State_Files)
 #endif
 end subroutine cre_raswfn
 

@@ -14,11 +14,9 @@
 subroutine STINI(JSTATE)
 
 use Index_Functions, only: iTri, nTri_Elem
-#ifdef _DMRG_
 use, intrinsic :: iso_c_binding, only: c_int
 use qcmaquis_interface, only: qcmaquis_interface_set_state
 use caspt2_module, only: DMRG
-#endif
 use PrintLevel, only: DEBUG, USUAL
 use caspt2_global, only: DREF, iPrGlb, PREF
 use caspt2_module, only: CLab10, CPUFG3, CPUSIN, EASUM, EPSA, ERef, HZERO, iAdr10, mState, nAshT, RefEne, TIOFG3, TIOSIN
@@ -58,7 +56,6 @@ IADR10(:,2) = 0
 CLAB10(:) = '   EMPTY'
 IADR10(1,1) = 0
 
-#ifdef _DMRG_
 if (DMRG) then
   ! set state number here because in poly1 we have no reference
   ! to which state we are computing
@@ -67,7 +64,6 @@ if (DMRG) then
   ! set only the checkpoint file paths for the desired state(s)
   call qcmaquis_interface_set_state(int(mstate(jstate)-1,c_int))
 end if
-#endif
 if (IPRGLB >= DEBUG) write(u6,*) ' STINI calling POLY3...'
 call TIMING(CPU0,CPU,TIO0,TIO)
 

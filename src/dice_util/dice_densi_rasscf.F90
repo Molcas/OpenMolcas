@@ -13,8 +13,7 @@
 
 subroutine DICE_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
 
-use rasscf_global, only: NAC, NACPAR, NACPR2
-use CI_Input, only: NACTEL
+use Dice_Data, only: NAC, NACPAR, NACPR2, NACTEL
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 

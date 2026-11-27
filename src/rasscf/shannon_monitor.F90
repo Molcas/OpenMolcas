@@ -17,8 +17,8 @@
 !> ShaOrb optimization, and the statistics of the last step (StepStat).
 module Shannon_Monitor
 
-use CI_Info, only: CI_St
-use CI_States, only: CI_Walk_Next
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Walk_Next
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -52,6 +52,10 @@ logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
 integer(kind=iwp) :: ShanMode = 0
 !> Orbital_Entropy without the determinant analysis and the gradient (natural-orbital analysis, TRACk)
 logical(kind=iwp) :: EntBrief = .false.
+!> the analysis is in the orbitals of the final CI (natural orbitals, or the input orbitals for CIONLY):
+!> with degenerate natural orbitals (e.g. dissociated N2) I_tot and H depend on their arbitrary mixing
+!> and on the path of the optimization, so the check values get looser tolerances
+logical(kind=iwp) :: EntNO = .false.
 !> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
 !> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
 real(kind=wp) :: MaskThr = 1.0e-7_wp
@@ -65,7 +69,7 @@ integer(kind=iwp), allocatable :: TrN(:)
 !> CITRuncation: rotated CI vector (file order) and rotation of the ShaOrb optimum
 real(kind=wp), allocatable :: CISha(:), USha(:)
 
-public :: CISha, CMOTrk, EntBrief, EPrev, HaveTrk, MaskThr, nMon, ResetQN, Shannon_Print, Shannon_Record, &
+public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, HaveTrk, MaskThr, nMon, ResetQN, Shannon_Print, Shannon_Record, &
           ShanMode, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TrN, TShan, USha
 
 contains
@@ -80,7 +84,7 @@ subroutine Shannon_Record(iState,ISYCI,CI,nConf,Iter,Tag)
   integer(kind=iwp), allocatable :: ICS(:)
   real(kind=wp), allocatable :: Wt(:,:), W2(:)
   if (nMon >= MxMon) return
-  nLev = CI_St(iState)%nLev
+  nLev = CI_Lib_Space(iState)%nLev
   call mma_allocate(ICS,max(1,nLev),Label='ICS')
   call mma_allocate(Wt,[0,3],[1,max(1,nLev)],Label='Wt')
   call mma_allocate(W2,nConf,Label='W2')

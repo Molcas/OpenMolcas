@@ -18,16 +18,14 @@ subroutine hefval(ist,jst,dvalue)
 ! vector is stored. This depends on the MOs used, but is actually
 ! the same for all the root states.
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri3_Elem
 use PrintLevel, only: debug
 use eqsolv, only: iVecC, iVecW
 use caspt2_global, only: idtcex, iPrGlb, luciex
 use caspt2_module, only: HZERO, iSCF, MxCI, nAshT, nConf, nState
 use SC_NEVPT2, only: Do_SC, DVALUE_SC, HEFF_SC
-#if defined _DMRG_
 use caspt2_module, only: DMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -57,11 +55,9 @@ tg1(1) = Zero
 tg2(1) = Zero
 tg3(1) = Zero
 
-#if defined _DMRG_
 if (DMRG) then
-  call mktg3qcm(CI_St(iState)%STSym,CI_St(iState)%STSym,ist,jst,ovl,tg1,tg2,ntg3,tg3)
+  call mktg3qcm(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,ist,jst,ovl,tg1,tg2,ntg3,tg3)
 else if (.not. DMRG) then
-#endif
   call mma_allocate(ci1,mxci,label='CI1')
   call mma_allocate(ci2,mxci,label='CI2')
   if (iscf == 0) then
@@ -83,12 +79,10 @@ else if (.not. DMRG) then
     write(u6,*) '=== VANILLA: Building TRANSITION-RDM === '
     write(u6,*) 'between bra ',ist,' and  ket ',jst
   end if
-  call mktg3(CI_St(iState)%STSym,CI_St(iState)%STSym,ci1,ci2,ovl,tg1,tg2,ntg3,tg3)
+  call mktg3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,ci1,ci2,ovl,tg1,tg2,ntg3,tg3)
   call mma_deallocate(ci1)
   call mma_deallocate(ci2)
-#if defined _DMRG_
 end if
-#endif
 
 call hcoup(ivecw,ivecc,ovl,tg1,tg2,nAshT,tg3,ntg3,dvalue)
 if ((HZERO == 'DYALL') .and. Do_SC) HEFF_SC(IST,JST) = HEFF_SC(IST,JST)+DVALUE_SC

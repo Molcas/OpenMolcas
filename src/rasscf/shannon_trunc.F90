@@ -15,7 +15,7 @@
 !> final CI. For each N of the input list the N CSFs of largest weight in the
 !> converged vector CI (CI-basis order) are selected and H is diagonalized in
 !> the space they span (Lanczos with full reorthogonalization in that space,
-!> started from the truncated vector, sigma vectors P H P from Mk_H_Psi).
+!> started from the truncated vector, sigma vectors P H P from CI_Lib_Sigma).
 !> Printed: the weight of the selected CSFs, the energy of the truncated,
 !> renormalized vector, and the lowest eigenvalue in the selected space,
 !> both relative to the full CI. With the exact SGUGA diagonal <I|H|I>
@@ -28,9 +28,9 @@
 subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
 
 use Shannon_Monitor, only: TrN
-use CI_Info, only: CI_St
-use ci_interfaces, only: CI_File_To_Basis, Faro_nTmp, Mk_H_Psi, SG_Avail, SG_HDiag_G
-use rasscf_global, only: DoFaro, NDET
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Checks, only: CI_File_To_Basis, CI_SG_Avail, CI_SG_HDiag_G
+use CI_Lib, only: CI_Lib_Sigma
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -41,43 +41,32 @@ real(kind=wp), intent(in) :: CI(nConf), TU(nTU), TUVX(nTUVX)
 character(len=*), intent(in) :: Basis
 integer(kind=iwp), parameter :: MxK = 40
 real(kind=wp), parameter :: ThrE = 1.0e-8_wp
-integer(kind=iwp) :: i, iBis, iN, Info, it, iNew, k, nIntr, nK, nTmp, nWork
+integer(kind=iwp) :: i, iBis, iN, Info, it, iNew, k, nIntr, nK, nWork
 real(kind=wp) :: cMax, dE, E0, E2, Ebw, Ek, Eprev, Etr, fd, fv, hi, lo, mid, rNorm, Wsel
 logical(kind=iwp) :: DoPT2
 integer(kind=iwp), allocatable :: Idx(:)
 real(kind=wp), allocatable :: Dg(:), Ev(:), Hs(:,:), Hw(:,:), Map(:), Q(:,:), SQ(:,:), Ov(:), Sg(:), V(:), Work(:)
-real(kind=wp), allocatable, target :: ctemp(:), sigtemp(:)
 real(kind=wp), external :: dDot_
 
 if (.not. allocated(TrN)) return
-if (DoFaro) then
-  call mma_allocate(ctemp,Faro_nTmp(),Label='TrCtmp')
-  call mma_allocate(sigtemp,Faro_nTmp(),Label='TrStmp')
-else
-  ! the CSF -> determinant transformation needs the full determinant space
-  nTmp = max(NDET,CI_St(1)%nDet(STSYM),nConf)
-  call mma_allocate(ctemp,nTmp,Label='TrCtmp')
-  call mma_allocate(sigtemp,nTmp,Label='TrStmp')
-end if
-! the sigma routine uses its output vector as scratch of determinant length
-call mma_allocate(V,max(nConf,size(ctemp)),Label='TrV')
-call mma_allocate(Sg,max(nConf,size(ctemp)),Label='TrSg')
+call mma_allocate(V,nConf,Label='TrV')
+call mma_allocate(Sg,nConf,Label='TrSg')
 V(:) = Zero
 Sg(:) = Zero
 
 ! energy of the full vector with the same sigma routine
 rNorm = sqrt(dDot_(nConf,CI,1,CI,1))
 V(1:nConf) = CI(:)/rNorm
-call Mk_H_Psi(iState,STSYM,nConf,V,Sg,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf,V,nConf,Sg)
 E0 = dDot_(nConf,V,1,Sg,1)
 cMax = maxval(abs(V(1:nConf)))
 
 ! exact diagonal <I|H|I> (split-graph order) permuted to the CI-basis order
-DoPT2 = SG_Avail()
+DoPT2 = CI_SG_Avail()
 if (DoPT2) then
   call mma_allocate(Dg,nConf,Label='TrDg')
   call mma_allocate(Map,nConf,Label='TrMap')
-  call SG_HDiag_G('FAST',iState,nConf,STSYM,TUVX,nTUVX,TU,nTU,Sg)
+  call CI_SG_HDiag_G('FAST',iState,nConf,STSYM,TUVX,nTUVX,TU,nTU,Sg)
   do i=1,nConf
     Map(i) = real(i,kind=wp)
   end do
@@ -152,7 +141,7 @@ do iN=1,size(TrN)
     it = k
     Sg(:) = Zero
     Sg(Idx) = Q(:,k)
-    call Mk_H_Psi(iState,STSYM,nConf,Sg,V,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+    call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf,Sg,nConf,V)
     SQ(:,k) = V(Idx)
     do i=1,k
       Hs(i,k) = dDot_(nK,Q(:,i),1,SQ(:,k),1)
@@ -183,7 +172,7 @@ do iN=1,size(TrN)
     end do
     rNorm = sqrt(dDot_(nConf,Sg,1,Sg,1))
     Sg(1:nConf) = Sg(1:nConf)/rNorm
-    call Mk_H_Psi(iState,STSYM,nConf,Sg,V,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+    call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf,Sg,nConf,V)
     Ek = dDot_(nConf,Sg,1,V,1)
     ! consistency of the permuted diagonal: for one CSF E_P = H_II
     if ((nK == 1) .and. (abs(Dg(Idx(1))-Ek) > 1.0e-8_wp*max(One,abs(Ek)))) &
@@ -230,8 +219,6 @@ call mma_deallocate(Hw)
 call mma_deallocate(Hs)
 call mma_deallocate(Sg)
 call mma_deallocate(V)
-call mma_deallocate(sigtemp)
-call mma_deallocate(ctemp)
 
 end subroutine Shannon_Trunc
 
@@ -241,7 +228,7 @@ end subroutine Shannon_Trunc
 !> the rotated vector CIF (file order).
 subroutine Shannon_Trunc_Rot(iState,STSYM,nConf,CIF,nAc,U,nTU,TU,nTUVX,TUVX)
 
-use ci_interfaces, only: CI_File_To_Basis
+use CI_Lib_Checks, only: CI_File_To_Basis
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

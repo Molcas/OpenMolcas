@@ -14,11 +14,8 @@
 subroutine set_as_solver()
 
 ! module dependencies
-use active_space_solver_cfg, only: as_solver
-#ifdef _DMRG_
+use AS_Solver, only: AS_Input_Name
 use qcmaquis_interface_cfg, only: dmrg_warmup
-#endif
-use rasscf_global, only: doDMRG
 use spool, only: Close_LuSpool, Spoolinp
 use Definitions, only: iwp, u6
 
@@ -66,9 +63,7 @@ do
       line2 = adjustl(line2)
       if (line2 /= '') then
         onoff(1:2) = line2(1:2)
-#       ifdef _DMRG_
         if (onoff(1:2) == 'ON') dmrg_warmup%doCIDEAS = .true.
-#       endif
         exit
       end if
     end do
@@ -81,9 +76,7 @@ do
       line2 = adjustl(line2)
       if (line2 /= '') then
         onoff(1:2) = line2(1:2)
-#       ifdef _DMRG_
         if (onoff(1:2) == 'ON') dmrg_warmup%doFIEDLER = .true.
-#       endif
         exit
       end if
     end do
@@ -93,38 +86,23 @@ do
 
 end do
 
-!> set user-selected DMRG driver as active space solver
+!> set user-selected DMRG driver as active space solver (the CI solver of RASSCF)
 call upcase(is_solver)
-
 select case (is_solver)
-
-  !> QCMaquis
   case ('QCMAQUIS')
-
-    as_solver(1:8) = 'qcmaquis'
-
-  !> BLOCK
+    AS_Input_Name = 'qcmaquis'
   case ('BLOCK')
-
-    as_solver(1:8) = 'block   '
-
-  !> CheMPS2
+    AS_Input_Name = 'block'
   case ('CHEMPS2')
-
-    as_solver(1:8) = 'chemps2 '
-
+    AS_Input_Name = 'chemps2'
+  case ('DICE')
+    AS_Input_Name = 'dice'
   case default
     write(u6,*) 'unknown DMRG active space solver'
     call abend()
 end select
-
-write(u6,'(/5x,a,a )') ' DMRGSCF: active space solver is set to ',as_solver(1:8)
+write(u6,'(/5x,a,a )') ' DMRGSCF: active space solver is set to ',AS_Input_Name(1:8)
 write(u6,'( 5x,a,a/)') ' -------                                ','--------'
-
-#ifdef _DMRG_
-if (as_solver(1:8) == 'qcmaquis') doDMRG = .true.
-#endif
-
 call Close_LuSpool(luspool)
 
 end subroutine set_as_solver

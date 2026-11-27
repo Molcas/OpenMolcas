@@ -11,7 +11,9 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-module faroald_ras
+#include "compiler_features.h"
+
+module Faroald_RAS
 ! String-driven RAS/GAS for Faroald (Olsen et al., J. Chem. Phys. 89, 2185
 ! (1988)): the alpha and beta strings are grouped in occupation classes
 ! (n_1,..,n_np), the numbers of electrons in the partitions (RAS1/2/3, or
@@ -37,16 +39,17 @@ module faroald_ras
 !
 ! A CAS space is the special case of one partition (one class per spin).
 !
-! Singlets (spin_flip, nela = nelb, M_S = S = 0): the vectors are
+! Singlets (spin_flip, Faro_nela = Faro_nelb, M_S = S = 0): the vectors are
 ! symmetric under the exchange of the alpha and beta strings,
-! C(Ia,Ib) = C(Ib,Ia) (Faroald's phase convention, as in sigma_update).
+! C(Ia,Ib) = C(Ib,Ia) (Faroald's phase convention, as in Faro_sigma_update).
 ! Then the alpha and beta strings are the same, block (ga,gb) is the
 ! transpose of block (gb,ga), and sigma = X + X^T with X = the beta-beta
 ! part plus half of the alpha-beta part (pairs tu >= vx of
 ! g_tuvx a+_ta a_ua a+_vb a_xb, tu = vx with weight 1/2); the alpha-alpha
 ! density equals the beta-beta one and the spin density is zero.
 
-use second_quantization, only: ann, ann2, binom_coef, cre, cre2, ex1, fase, lex_init, lex_next, lexrank
+use Faroald_SecQuant, only: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, &
+                            Faro_lex_next, Faro_lexrank
 use stdalloc, only: mma_allocate, mma_deallocate
 use Molcas, only: MxGAS
 use Constants, only: Zero, One, Two, Half
@@ -84,13 +87,17 @@ end type ras_spin
 ! partitions: number, orbitals, first orbital - 1, cumulative bounds on
 ! the electrons in the partitions 1..k; ras_rdx the radices of occ_key
 integer(kind=iwp) :: ras_norb = 0, ras_np = 0, ras_o(MxGAS) = 0, ras_pos(MxGAS) = 0, ras_mn(MxGAS) = 0, ras_mx(MxGAS) = 0, &
-                     ras_rdx(MxGAS) = 0, n_ras = 0, ras_nsym = 1, ras_lsym = 1, ras_osym(30) = 1
+                     ras_rdx(MxGAS) = 0, ras_nsym = 1, ras_lsym = 1, ras_osym(30) = 1
+! the number of RAS determinants of the CI symmetry and the RAS setup is
+! active (read-only outside this module)
+integer(kind=iwp), protected :: Faro_n_ras = 0
+logical(kind=iwp), protected :: Faro_RAS_active = .false.
 type(ras_spin) :: sa, sb
 ! block offsets (0-based) of (alpha group, beta group), -1 outside the
 ! RAS space or of another symmetry; blk_offT: the same blocks transposed
 ! (beta x alpha)
 integer(kind=iwp), allocatable :: blk_off(:,:), blk_offT(:,:)
-logical(kind=iwp) :: ras_active = .false., ras_singlet = .false.
+logical(kind=iwp) :: ras_singlet = .false.
 ! the beta single excitations Jb -> Ib = a+_v a_x Jb in batches, one per
 ! beta group of Jb and (v,x): batch b holds the entries
 ! bat_off(b)+1..bat_off(b+1) (Jb and Ib as indices within their groups,
@@ -108,9 +115,8 @@ integer(kind=iwp) :: nbat = 0, mxbat = 0
 ! res_okb(B,cb) / res_cokb: the K of (fine/coarse) block B couple with the beta
 ! strings of group cb. res_mode: 0 the direct loops (opposite_spin), 1 the
 ! resolution with the fine blocks, 2 with the coarse blocks, -1 not yet
-! chosen: the candidates res_try (res_choose: those not much more expensive
-! than the cheapest by an estimate of the cost) are timed in the first
-! sigma calls and the fastest is used from then on.
+! chosen: the candidates res_try are timed in the first sigma calls and the
+! fastest is used from then on (see res_choose).
 integer(kind=iwp) :: nres_k = 0, res_nblk = 0, res_ncb = 0, res_mode = 0, res_ntry = 0, res_itry = 0, res_try(3) = 0
 real(kind=wp) :: res_tim(0:2) = Zero
 integer(kind=iwp), allocatable :: res_cre(:,:), res_boff(:), res_bsym(:), res_bocc(:,:), res_ord(:), res_soff(:), res_ns(:), &
@@ -119,28 +125,36 @@ logical(kind=iwp), allocatable :: res_okb(:,:), res_cokb(:,:)
 ! the work arrays of the resolution, kept between the calls (no new pages
 ! per sigma); used with the current block size as leading dimension
 real(kind=wp), allocatable :: res_Xw(:), res_Sw(:)
-! the speed of DGEMM relative to the scalar loops, for res_choose
-real(kind=wp), parameter :: ResGemmSpeed = 8.0_wp
+! the cost model of res_choose, in units of one element of a vector update
+! of the direct loops: per update (Cost_Op), per gathered or scattered
+! element (Cost_GS), per DGEMM call (Cost_Call) and multiply-add (Cost_Flop);
+! fitted to the timings of CAS/RAS/GAS cases with and without symmetry
+! (gfortran, MKL, one thread; right within a factor 3)
+real(kind=wp), parameter :: Cost_Op = 56.0_wp, Cost_GS = 6.0_wp, Cost_Call = 78.0_wp, Cost_Flop = 0.35_wp
 integer(kind=iwp), allocatable :: bat_cj(:), bat_ci(:), bat_v(:), bat_x(:), bat_off(:), be_j(:), be_i(:), be_sgn(:)
 
-public :: faroald_ras_free, faroald_ras_init, n_ras, ras_active, ras_addr, ras_count_dets, ras_from_full, ras_sigma, &
-          ras_to_full, ras_traci, ras_trans_one_pdm, ras_trans_two_pdm
+public :: Faro_RAS_Free, Faro_RAS_Init, Faro_n_ras, Faro_RAS_active, Faro_RAS_addr, Faro_RAS_count_dets, Faro_RAS_from_full, &
+  Faro_RAS_sigma, &
+          Faro_RAS_to_full, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
 
 contains
 
 !> Set up the string groups, the single-excitation lists and the CI layout
-!> for nela/nelb electrons in norb orbitals, o(k) of them in partition k
+!> for Faro_nela/Faro_nelb electrons in norb orbitals, o(k) of them in partition k
 !> (np partitions, RAS: 3), the partitions 1..k holding mn(k) to mx(k)
 !> electrons; the orbitals have the symmetries osym (nsym irreps), the CI
 !> space the symmetry lsym (determinants sym(alpha) x sym(beta) = lsym
-!> only). spin_flip: all vectors are singlets (nela = nelb), symmetric
+!> only). spin_flip: all vectors are singlets (Faro_nela = Faro_nelb), symmetric
 !> under the exchange of the alpha and beta strings.
-subroutine faroald_ras_init(nela,nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip)
-  integer(kind=iwp), intent(in) :: nela, nelb, norb, np, o(np), mn(np), mx(np), nsym, osym(norb), lsym
-  logical(kind=iwp), intent(in) :: spin_flip
+!> ab_timed: the path of the alpha-beta sigma is the fastest of the first
+!> sigma calls, else (reproducible, for the verification) by the cost
+!> estimate (see res_choose).
+subroutine Faro_RAS_Init(Faro_nela,Faro_nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip,ab_timed)
+  integer(kind=iwp), intent(in) :: Faro_nela, Faro_nelb, norb, np, o(np), mn(np), mx(np), nsym, osym(norb), lsym
+  logical(kind=iwp), intent(in) :: spin_flip, ab_timed
   integer(kind=iwp) :: ca, cb, n, k
 
-  call faroald_ras_free()
+  call Faro_RAS_Free()
   if (sum(o) /= norb) then
     write(u6,*) 'faroald_ras_init: the orbitals of the partitions /= norb',o,norb
     call Abend()
@@ -169,14 +183,14 @@ subroutine faroald_ras_init(nela,nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip)
   ras_lsym = lsym
   ras_osym(:) = 1
   ras_osym(1:norb) = osym(1:norb)
-  if (spin_flip .and. (nela /= nelb)) then
-    write(u6,*) 'faroald_ras_init: spin-flip symmetry needs nela = nelb',nela,nelb
+  if (spin_flip .and. (Faro_nela /= Faro_nelb)) then
+    write(u6,*) 'faroald_ras_init: spin-flip symmetry needs nela = nelb',Faro_nela,Faro_nelb
     call Abend()
   end if
   ras_singlet = spin_flip
 
-  call mk_classes(sa,nela,nelb)
-  call mk_classes(sb,nelb,nela)
+  call mk_classes(sa,Faro_nela,Faro_nelb)
+  call mk_classes(sb,Faro_nelb,Faro_nela)
   call mk_strings(sa)
   call mk_strings(sb)
   call mk_singles(sa)
@@ -199,7 +213,7 @@ subroutine faroald_ras_init(nela,nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip)
       end if
     end do
   end do
-  n_ras = n
+  Faro_n_ras = n
   n = 0
   do ca=1,sa%ncls
     do cb=1,sb%ncls
@@ -209,12 +223,12 @@ subroutine faroald_ras_init(nela,nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin_flip)
       end if
     end do
   end do
-  call res_choose()
-  ras_active = .true.
+  call res_choose(ab_timed)
+  Faro_RAS_active = .true.
 
-end subroutine faroald_ras_init
+end subroutine Faro_RAS_Init
 
-subroutine faroald_ras_free()
+subroutine Faro_RAS_Free()
   call free_spin(sa)
   call free_spin(sb)
   call mma_deallocate(bat_cj,safe='*')
@@ -248,10 +262,10 @@ subroutine faroald_ras_free()
   nres_k = 0
   call mma_deallocate(blk_off,safe='*')
   call mma_deallocate(blk_offT,safe='*')
-  n_ras = 0
-  ras_active = .false.
+  Faro_n_ras = 0
+  Faro_RAS_active = .false.
   ras_singlet = .false.
-end subroutine faroald_ras_free
+end subroutine Faro_RAS_Free
 
 subroutine free_spin(s)
   type(ras_spin), intent(inout) :: s
@@ -380,7 +394,7 @@ subroutine mk_classes(s,nel,nelo)
     k = k+1
     s%occ_n(:,k) = V(:,iv)
     do j=1,np
-      s%occ_cnt(j,k) = binom_coef(V(j,iv),ras_o(j))
+      s%occ_cnt(j,k) = Faro_Binom(V(j,iv),ras_o(j))
     end do
     s%occ_nstr(k) = product(s%occ_cnt(:,k))
     s%occ_skey(k) = occ_key(V(:,iv))
@@ -451,7 +465,7 @@ subroutine mk_strings(s)
     ! odometer over the substrings of the partitions, the first fastest
     do j=1,ras_np
       ip(j) = 1
-      pt(j) = lex_init(s%occ_n(j,k),ras_o(j))
+      pt(j) = Faro_lex_init(s%occ_n(j,k),ras_o(j))
     end do
     do
       g = g+1
@@ -465,12 +479,12 @@ subroutine mk_strings(s)
       do j=1,ras_np
         if (ip(j) < s%occ_cnt(j,k)) then
           ip(j) = ip(j)+1
-          pt(j) = lex_next(pt(j))
+          pt(j) = Faro_lex_next(pt(j))
           more = .true.
           exit
         end if
         ip(j) = 1
-        pt(j) = lex_init(s%occ_n(j,k),ras_o(j))
+        pt(j) = Faro_lex_init(s%occ_n(j,k),ras_o(j))
       end do
       if (.not. more) exit
     end do
@@ -554,11 +568,17 @@ end function sub_bits
 
 !> Global address of the string with bits c (sign bit ignored) among the
 !> strings of spin s, 0 if its class is not one of s.
+!> (recursive with gfortran only because of _BUGGY_GCC_RECURSION_CHECK_, see
+!> compiler_features.h: Faro_RAS_addr calls it twice.)
+#ifdef _BUGGY_GCC_RECURSION_CHECK_
+recursive function str_index(s,c) result(g)
+#else
 function str_index(s,c) result(g)
+#endif
   type(ras_spin), intent(in) :: s
   integer(kind=iwp), intent(in) :: c
   integer(kind=iwp) :: g
-  integer(kind=iwp) :: b(MxGAS), n(MxGAS), j, k, idx, mult
+  integer(kind=iwp) :: b(MxGAS), n(MxGAS), j, k, idx, Faro_mult
 
   g = 0
   do j=1,ras_np
@@ -570,10 +590,10 @@ function str_index(s,c) result(g)
   if (k == 0) return
   ! the rank address, the first partition fastest
   idx = 0
-  mult = 1
+  Faro_mult = 1
   do j=1,ras_np
-    idx = idx+(lexrank(b(j))-1)*mult
-    mult = mult*s%occ_cnt(j,k)
+    idx = idx+(Faro_lexrank(b(j))-1)*Faro_mult
+    Faro_mult = Faro_mult*s%occ_cnt(j,k)
   end do
   g = s%perm(s%occ_off(k)+idx+1)
 end function str_index
@@ -591,7 +611,7 @@ subroutine mk_singles(s)
       do q=1,ras_norb
         if (.not. btest(s%str(g),q-1)) cycle
         do p=1,ras_norb
-          d = ex1(p,q,s%str(g))
+          d = Faro_ex1(p,q,s%str(g))
           if (d == -1) cycle
           j = str_index(s,ibits(d,0,31))
           if (j == 0) cycle
@@ -599,7 +619,7 @@ subroutine mk_singles(s)
           if (pass == 2) then
             s%ex_p(n) = p
             s%ex_q(n) = q
-            s%ex_sgn(n) = fase(d)
+            s%ex_sgn(n) = Faro_fase(d)
             s%ex_j(n) = j
           end if
         end do
@@ -703,7 +723,7 @@ subroutine mk_resolution()
   integer(kind=iwp), allocatable :: r2c(:), kb(:), ksym(:), kocc(:,:), key(:), ordk(:)
   nres_k = 0
   if (sa%nel < 1) return
-  nfull = binom_coef(sa%nel-1,ras_norb)
+  nfull = Faro_Binom(sa%nel-1,ras_norb)
   if (nfull > MaxRank) return
   ! the K that occur, in order of first appearance
   call mma_allocate(r2c,nfull,label='res_r2c')
@@ -712,10 +732,10 @@ subroutine mk_resolution()
   nk = 0
   do ga=1,sa%nstr
     do u=1,ras_norb
-      d = ann(u,sa%str(ga))
+      d = Faro_ann(u,sa%str(ga))
       if (d == -1) cycle
       kbits = ibclr(d,31)
-      k = lexrank(kbits)
+      k = Faro_lexrank(kbits)
       if (r2c(k) /= 0) cycle
       nk = nk+1
       r2c(k) = nk
@@ -810,9 +830,9 @@ subroutine mk_resolution()
   do i=1,nk
     kbits = kb(ordk(i))
     do t=1,ras_norb
-      d = cre(t,kbits)
+      d = Faro_cre(t,kbits)
       if (d == -1) cycle
-      res_cre(t,i) = fase(d)*str_index(sa,ibclr(d,31))
+      res_cre(t,i) = Faro_fase(d)*str_index(sa,ibclr(d,31))
     end do
   end do
   call mma_deallocate(ordk)
@@ -837,64 +857,137 @@ subroutine mk_resolution()
   nres_k = nk
 end subroutine mk_resolution
 
-!> The candidates of the alpha-beta sigma (res_try; res_mode = -1 if there
-!> are several, timed in the first sigma calls): the direct loops, and the
-!> resolution with fine or coarse blocks unless it costs more than 8 times
-!> the cheapest by an estimate (direct: one scalar update per beta and alpha
-!> excitation; resolution: gathers and scatters, and the DGEMM work divided
-!> by ResGemmSpeed). The estimate only screens; the timings decide (the
-!> efficiency of the small DGEMMs varies too much to be estimated).
-subroutine res_choose()
-  real(kind=wp) :: c_dir, c_fine, c_coarse, cmin
-  integer(kind=iwp) :: b, ca, cb
-  real(kind=wp), allocatable :: na(:)
+!> The path of the alpha-beta sigma (res_mode): the direct loops, or the
+!> resolution with fine or coarse blocks. timed: the candidates (within a
+!> factor 8 of the cheapest estimate) are timed in the first sigma calls and
+!> the fastest is used (different paths differ by round-off, so the results
+!> are not reproducible to the last digit); else
+!> the cheapest by an estimate of the cost (dir_counts, res_counts; ties in
+!> the order direct, fine, coarse), which depends on the CI space only.
+subroutine res_choose(timed)
+  logical(kind=iwp), intent(in) :: timed
+  real(kind=wp) :: c_dir, c_fine, c_coarse, cmin, d_el, d_op, d_gs, f_gs, f_call, f_fl, c_gs, c_call, c_fl
+  logical(kind=iwp) :: coarse
+  character(len=*), parameter :: Path(0:2) = ['direct loops               ','resolution, fine blocks    ', &
+                                              'resolution, coarse blocks  ']
   res_mode = 0
-  if (nres_k == 0) return
-  ! direct: per beta excitation of group cb, the alpha excitations of the
-  ! alpha strings allowed with cb
-  call mma_allocate(na,sb%ncls,label='res_cost')
-  na(:) = Zero
-  do cb=1,sb%ncls
-    do ca=1,sa%ncls
-      if (blk_off(ca,cb) < 0) cycle
-      na(cb) = na(cb)+real(sa%ex_off(sa%cls_off(ca)+sa%cls_nstr(ca)+1)-sa%ex_off(sa%cls_off(ca)+1),kind=wp)
-    end do
-  end do
-  c_dir = Zero
-  do b=1,nbat
-    c_dir = c_dir+real(bat_off(b+1)-bat_off(b),kind=wp)*na(bat_cj(b))
-  end do
-  call mma_deallocate(na)
-  c_fine = res_cost(res_nblk,res_boff,res_bsym,res_okb)
-  c_coarse = res_cost(res_ncb,res_cboff,res_cbsym,res_cokb)
-  ! candidates: the direct loops, and each resolution within a factor 8 of
-  ! the cheapest estimate; timed in the first sigma calls
-  res_ntry = 1
-  res_try(1) = 0
-  cmin = min(c_dir,c_fine,c_coarse)
-  if (c_fine <= 8.0_wp*cmin) then
-    res_ntry = res_ntry+1
-    res_try(res_ntry) = 1
-  end if
-  ! (CAS: the coarse blocks are the fine ones)
-  if ((c_coarse <= 8.0_wp*cmin) .and. (res_ncb /= res_nblk)) then
-    res_ntry = res_ntry+1
-    res_try(res_ntry) = 2
-  end if
+  res_ntry = 0
   res_itry = 0
   res_tim(:) = Zero
-  res_mode = merge(-1,0,res_ntry > 1)
+  if (nres_k == 0) return
+  call dir_counts(d_el,d_op,d_gs)
+  call res_counts(res_nblk,res_boff,res_bsym,res_okb,f_gs,f_call,f_fl)
+  call res_counts(res_ncb,res_cboff,res_cbsym,res_cokb,c_gs,c_call,c_fl)
+  c_dir = d_el+Cost_Op*d_op+Cost_GS*d_gs
+  c_fine = Cost_GS*f_gs+Cost_Call*f_call+Cost_Flop*f_fl
+  c_coarse = Cost_GS*c_gs+Cost_Call*c_call+Cost_Flop*c_fl
+  ! (CAS: the coarse blocks are the fine ones)
+  coarse = res_ncb /= res_nblk
+  if (.not. coarse) c_coarse = c_fine
+  cmin = min(c_dir,c_fine,c_coarse)
+  if (timed) then
+    ! the candidates within a factor 8 of the cheapest estimate
+    res_ntry = 0
+    if (c_dir <= 8.0_wp*cmin) then
+      res_ntry = res_ntry+1
+      res_try(res_ntry) = 0
+    end if
+    if (c_fine <= 8.0_wp*cmin) then
+      res_ntry = res_ntry+1
+      res_try(res_ntry) = 1
+    end if
+    if (coarse .and. (c_coarse <= 8.0_wp*cmin)) then
+      res_ntry = res_ntry+1
+      res_try(res_ntry) = 2
+    end if
+    res_mode = merge(-1,res_try(1),res_ntry > 1)
+  else if (c_dir <= cmin) then
+    res_mode = 0
+  else if (c_fine <= cmin) then
+    res_mode = 1
+  else
+    res_mode = 2
+  end if
+  write(u6,'(1X,A,3ES11.3)') 'Faroald alpha-beta sigma, cost estimate (direct, resolution fine, coarse):',c_dir,c_fine,c_coarse
+  if (res_mode >= 0) then
+    write(u6,'(1X,2A)') 'Faroald alpha-beta sigma uses: ',trim(Path(res_mode))
+  else
+    write(u6,'(1X,A)') 'Faroald alpha-beta sigma: path timed in the first sigma calls'
+  end if
 end subroutine res_choose
 
-!> The estimated cost of the resolution with the blocks boff/bsym/okb.
-function res_cost(nb,boff,bsym,okb) result(c)
+!> The work of the direct loops (opposite_spin_dir): el the elements of the
+!> vector updates, op their number (one per alpha excitation whose integral
+!> is allowed by symmetry, for singlets only ka >= kb), gs the gathered and
+!> scattered elements
+subroutine dir_counts(el,op,gs)
+  real(kind=wp), intent(out) :: el, op, gs
+  integer(kind=iwp) :: n2, b, ca, ga, ea, ka, kb, nk, kc, nch, sk
+  real(kind=wp) :: na
+  real(kind=wp), allocatable :: h(:,:), m(:,:)
+  integer(kind=iwp), allocatable :: psym(:)
+  n2 = ras_norb**2
+  call mma_allocate(psym,n2,label='res_psym')
+  do kb=1,n2
+    psym(kb) = ieor(ras_osym(mod(kb-1,ras_norb)+1)-1,ras_osym((kb-1)/ras_norb+1)-1)
+  end do
+  ! h(ka,ca): the alpha excitations of pair ka of the strings of group ca;
+  ! m(kb,ca): those that couple with the beta pair kb
+  call mma_allocate(h,n2,sa%ncls,label='res_h')
+  call mma_allocate(m,n2,sa%ncls,label='res_m')
+  h(:,:) = Zero
+  do ca=1,sa%ncls
+    do ga=sa%cls_off(ca)+1,sa%cls_off(ca)+sa%cls_nstr(ca)
+      do ea=sa%ex_off(ga)+1,sa%ex_off(ga+1)
+        ka = (sa%ex_q(ea)-1)*ras_norb+sa%ex_p(ea)
+        h(ka,ca) = h(ka,ca)+One
+      end do
+    end do
+  end do
+  m(:,:) = Zero
+  do ca=1,sa%ncls
+    do kb=1,n2
+      sk = psym(kb)
+      do ka=merge(kb,1,ras_singlet),n2
+        if (psym(ka) == sk) m(kb,ca) = m(kb,ca)+h(ka,ca)
+      end do
+    end do
+  end do
+  kc = chunk_size()
+  el = Zero
+  op = Zero
+  gs = Zero
+  do b=1,nbat
+    kb = (bat_x(b)-1)*ras_norb+bat_v(b)
+    nk = bat_off(b+1)-bat_off(b)
+    nch = (nk+kc-1)/kc
+    na = Zero
+    do ca=1,sa%ncls
+      if (blk_off(ca,bat_cj(b)) >= 0) then
+        na = na+m(kb,ca)
+        gs = gs+real(nk,kind=wp)*real(sa%cls_nstr(ca),kind=wp)
+      end if
+      if (blk_off(ca,bat_ci(b)) >= 0) gs = gs+real(2*nk,kind=wp)*real(sa%cls_nstr(ca),kind=wp)
+    end do
+    el = el+real(nk,kind=wp)*na
+    op = op+real(nch,kind=wp)*na
+  end do
+  call mma_deallocate(m)
+  call mma_deallocate(h)
+  call mma_deallocate(psym)
+end subroutine dir_counts
+
+!> The work of the resolution with the blocks boff/bsym/okb
+!> (opposite_spin_res): gs the gathered and scattered elements, nc the
+!> DGEMM calls, fl their multiply-adds
+subroutine res_counts(nb,boff,bsym,okb,gs,nc,fl)
   integer(kind=iwp), intent(in) :: nb, boff(nb+1), bsym(nb)
   logical(kind=iwp), intent(in) :: okb(nb,sb%ncls)
-  real(kind=wp) :: c
+  real(kind=wp), intent(out) :: gs, nc, fl
   integer(kind=iwp) :: iblk, nk, jb, ib, e, cbj, usym, nu, tsym, nt
-  real(kind=wp) :: gs, mm
   gs = Zero
-  mm = Zero
+  nc = Zero
+  fl = Zero
   do iblk=1,nb
     nk = boff(iblk+1)-boff(iblk)
     do jb=1,sb%nstr
@@ -910,12 +1003,13 @@ function res_cost(nb,boff,bsym,okb) result(c)
         if (.not. okb(iblk,sb%str_cls(ib))) cycle
         tsym = ieor(ieor(usym-1,ras_osym(sb%ex_p(e))-1),ras_osym(sb%ex_q(e))-1)+1
         nt = res_ns(tsym)
-        mm = mm+real(nk,kind=wp)*real(nu,kind=wp)*real(nt,kind=wp)
+        if (nt == 0) cycle
+        nc = nc+One
+        fl = fl+real(nk,kind=wp)*real(nu,kind=wp)*real(nt,kind=wp)
       end do
     end do
   end do
-  c = gs+mm/ResGemmSpeed
-end function res_cost
+end subroutine res_counts
 
 function chunk_size() result(kc)
   use stdalloc, only: mma_maxDBLE
@@ -940,19 +1034,19 @@ subroutine mk_doubles(s)
       do u=2,ras_norb
         if (.not. btest(s%str(g),u-1)) cycle
         do x=1,u-1
-          d = ann2(x,u,s%str(g))
+          d = Faro_ann2(x,u,s%str(g))
           if (d == -1) cycle
           do t=2,ras_norb
             if (btest(d,t-1)) cycle
             do v=1,t-1
-              dd = cre2(t,v,d)
+              dd = Faro_cre2(t,v,d)
               if (dd == -1) cycle
               j = str_index(s,ibits(dd,0,31))
               if (j == 0) cycle
               n = n+1
               if (pass == 2) then
                 s%dex_j(n) = j
-                s%dex_sgn(n) = fase(dd)
+                s%dex_sgn(n) = Faro_fase(dd)
                 s%dex_tuvx(n) = pack4(t,u,v,x)
               end if
             end do
@@ -999,7 +1093,7 @@ end subroutine unpack4
 
 !> Position (1-based) of the determinant |deta detb> in the RAS vector, 0
 !> if it is not in the RAS space.
-function ras_addr(deta,detb) result(k)
+function Faro_RAS_addr(deta,detb) result(k)
   integer(kind=iwp), intent(in) :: deta, detb
   integer(kind=iwp) :: k
   integer(kind=iwp) :: ga, gb, ca, cb
@@ -1012,13 +1106,13 @@ function ras_addr(deta,detb) result(k)
   cb = sb%str_cls(gb)
   if (blk_off(ca,cb) < 0) return
   k = blk_off(ca,cb)+sa%str_idx(ga)+(sb%str_idx(gb)-1)*sa%cls_nstr(ca)
-end function ras_addr
+end function Faro_RAS_addr
 
-!> The RAS vector from Faroald's full determinant matrix psi(ndeta,ndetb)
+!> The RAS vector from Faroald's full determinant matrix psi(Faro_ndeta,Faro_ndetb)
 !> (lexical ranks of the whole strings); for verification.
-subroutine ras_from_full(psi,vec)
+subroutine Faro_RAS_from_full(psi,vec)
   real(kind=wp), intent(in) :: psi(:,:)
-  real(kind=wp), intent(out) :: vec(n_ras)
+  real(kind=wp), intent(out) :: vec(Faro_n_ras)
   integer(kind=iwp) :: ca, cb, ia, ib, k
   do cb=1,sb%ncls
     do ca=1,sa%ncls
@@ -1027,17 +1121,17 @@ subroutine ras_from_full(psi,vec)
       do ib=1,sb%cls_nstr(cb)
         do ia=1,sa%cls_nstr(ca)
           k = k+1
-          vec(k) = psi(lexrank(sa%str(sa%cls_off(ca)+ia)),lexrank(sb%str(sb%cls_off(cb)+ib)))
+          vec(k) = psi(Faro_lexrank(sa%str(sa%cls_off(ca)+ia)),Faro_lexrank(sb%str(sb%cls_off(cb)+ib)))
         end do
       end do
     end do
   end do
-end subroutine ras_from_full
+end subroutine Faro_RAS_from_full
 
 !> Faroald's full determinant matrix from the RAS vector (zero outside the
 !> RAS space); for verification.
-subroutine ras_to_full(vec,psi)
-  real(kind=wp), intent(in) :: vec(n_ras)
+subroutine Faro_RAS_to_full(vec,psi)
+  real(kind=wp), intent(in) :: vec(Faro_n_ras)
   real(kind=wp), intent(out) :: psi(:,:)
   integer(kind=iwp) :: ca, cb, ia, ib, k
   psi(:,:) = Zero
@@ -1048,18 +1142,18 @@ subroutine ras_to_full(vec,psi)
       do ib=1,sb%cls_nstr(cb)
         do ia=1,sa%cls_nstr(ca)
           k = k+1
-          psi(lexrank(sa%str(sa%cls_off(ca)+ia)),lexrank(sb%str(sb%cls_off(cb)+ib))) = vec(k)
+          psi(Faro_lexrank(sa%str(sa%cls_off(ca)+ia)),Faro_lexrank(sb%str(sb%cls_off(cb)+ib))) = vec(k)
         end do
       end do
     end do
   end do
-end subroutine ras_to_full
+end subroutine Faro_RAS_to_full
 
 !> sgm = H vec in the RAS space (h, g over the orbitals of Faroald, as for
-!> sigma_update; no core energy).
-subroutine ras_sigma(h,g,vec,sgm)
-  real(kind=wp), intent(in) :: h(ras_norb,ras_norb), g(ras_norb,ras_norb,ras_norb,ras_norb), vec(n_ras)
-  real(kind=wp), intent(out) :: sgm(n_ras)
+!> Faro_sigma_update; no core energy).
+subroutine Faro_RAS_sigma(h,g,vec,sgm)
+  real(kind=wp), intent(in) :: h(ras_norb,ras_norb), g(ras_norb,ras_norb,ras_norb,ras_norb), vec(Faro_n_ras)
+  real(kind=wp), intent(out) :: sgm(Faro_n_ras)
   real(kind=wp), allocatable :: vT(:), sT(:)
 
   sgm(:) = Zero
@@ -1072,23 +1166,23 @@ subroutine ras_sigma(h,g,vec,sgm)
     return
   end if
   ! alpha-alpha: the columns of the transposed blocks
-  call mma_allocate(vT,max(1,n_ras),label='ras_vT')
-  call mma_allocate(sT,max(1,n_ras),label='ras_sT')
+  call mma_allocate(vT,max(1,Faro_n_ras),label='ras_vT')
+  call mma_allocate(sT,max(1,Faro_n_ras),label='ras_sT')
   call transpose_blocks(vec,vT,.true.)
   sT(:) = Zero
   call same_spin(sb,sa,blk_offT,h,g,vT,sT)
   call transpose_blocks(sT,vT,.false.)
-  sgm(:) = sgm(:)+vT(1:n_ras)
+  sgm(:) = sgm(:)+vT(1:Faro_n_ras)
   call mma_deallocate(vT)
   call mma_deallocate(sT)
   ! alpha-beta
   call opposite_spin(g,vec,sgm)
 
-end subroutine ras_sigma
+end subroutine Faro_RAS_sigma
 
 !> Singlets: v := v + v^T (v^T: alpha and beta strings exchanged).
 subroutine sym_add(v)
-  real(kind=wp), intent(inout) :: v(n_ras)
+  real(kind=wp), intent(inout) :: v(Faro_n_ras)
   integer(kind=iwp) :: ca, cb, na, nb, ia, ib, o, oT
   real(kind=wp) :: w
   do cb=1,sb%ncls
@@ -1213,17 +1307,17 @@ subroutine same_spin(r,c,off,h,g,vec,sgm)
       do u=2,ras_norb
         if (.not. btest(c%str(gi),u-1)) cycle
         do x=1,u-1
-          d = ann2(x,u,c%str(gi))
+          d = Faro_ann2(x,u,c%str(gi))
           if (d == -1) cycle
           do t=2,ras_norb
             if (btest(d,t-1)) cycle
             do v=1,t-1
-              dd = cre2(t,v,d)
+              dd = Faro_cre2(t,v,d)
               if (dd == -1) cycle
               gj = str_index(c,ibits(dd,0,31))
               if (gj == 0) cycle
               if (.not. comp(c%str_cls(gj),ci)) cycle
-              call add(gj,fase(dd)*(g(t,u,v,x)-g(t,x,v,u)))
+              call add(gj,Faro_fase(dd)*(g(t,u,v,x)-g(t,x,v,u)))
             end do
           end do
         end do
@@ -1286,8 +1380,8 @@ end subroutine same_spin
 subroutine opposite_spin_res(mode,g,vec,sgm,done)
   use stdalloc, only: mma_maxDBLE
   integer(kind=iwp), intent(in) :: mode
-  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(n_ras)
-  real(kind=wp), intent(inout) :: sgm(n_ras)
+  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(Faro_n_ras)
+  real(kind=wp), intent(inout) :: sgm(Faro_n_ras)
   logical(kind=iwp), intent(out) :: done
   integer(kind=iwp) :: n, ul, tl, u, t, v, x, ka, kb, mxmem, maxkb, nsb
   real(kind=wp) :: w
@@ -1344,9 +1438,9 @@ end subroutine opposite_spin_res
 subroutine res_blocks(nb,boff,bsym,okb,Gp,nX,Xs,nS,S,maxkb,vec,sgm)
   integer(kind=iwp), intent(in) :: nb, boff(nb+1), bsym(nb), nX, nS, maxkb
   logical(kind=iwp), intent(in) :: okb(nb,sb%ncls)
-  real(kind=wp), intent(in) :: Gp(ras_norb,ras_norb,ras_norb,ras_norb), vec(n_ras)
+  real(kind=wp), intent(in) :: Gp(ras_norb,ras_norb,ras_norb,ras_norb), vec(Faro_n_ras)
   ! X(kk,ul) at kk+(ul-1)*nkb, S(kk,t',ib) at kk+(t'-1)*nkb+(ib-1)*nkb*norb
-  real(kind=wp), intent(inout) :: Xs(nX), S(nS), sgm(n_ras)
+  real(kind=wp), intent(inout) :: Xs(nX), S(nS), sgm(Faro_n_ras)
   integer(kind=iwp) :: n, nsb, iblk, ks, k0, k1, nkb, ib, jb, cbj, cbi, sja, usym, nu, u0, ul, u, kk, kc, r, ia, ca, o, e, v, x, &
                        tsym, nt, t0, tl, t
   logical(kind=iwp) :: any_x
@@ -1430,8 +1524,8 @@ end subroutine res_blocks
 
 
 subroutine opposite_spin(g,vec,sgm)
-  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(n_ras)
-  real(kind=wp), intent(inout) :: sgm(n_ras)
+  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(Faro_n_ras)
+  real(kind=wp), intent(inout) :: sgm(Faro_n_ras)
   integer(kind=iwp) :: m, k
   real(kind=wp) :: c0, c1
   logical(kind=iwp) :: done
@@ -1463,13 +1557,7 @@ subroutine opposite_spin(g,vec,sgm)
       end do
       write(u6,'(1X,A,3ES11.3)') 'Faroald alpha-beta sigma, s per call (direct, resolution fine, coarse; 0 = not tried):', &
                                 res_tim(0:2)
-      if (res_mode == 0) then
-        write(u6,'(1X,A)') 'Faroald alpha-beta sigma uses: direct loops'
-      else if (res_mode == 1) then
-        write(u6,'(1X,A)') 'Faroald alpha-beta sigma uses: resolution, fine blocks'
-      else
-        write(u6,'(1X,A)') 'Faroald alpha-beta sigma uses: resolution, coarse blocks'
-      end if
+      write(u6,'(1X,A,I0,A)') 'Faroald alpha-beta sigma uses path ',res_mode,' (0 direct, 1 fine, 2 coarse)'
     end if
   end if
 
@@ -1478,8 +1566,8 @@ end subroutine opposite_spin
 !> The alpha-beta part of sigma by the direct loops over the beta and alpha
 !> excitations (batched over beta excitations).
 subroutine opposite_spin_dir(g,vec,sgm)
-  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(n_ras)
-  real(kind=wp), intent(inout) :: sgm(n_ras)
+  real(kind=wp), intent(in) :: g(ras_norb,ras_norb,ras_norb,ras_norb), vec(Faro_n_ras)
+  real(kind=wp), intent(inout) :: sgm(Faro_n_ras)
   integer(kind=iwp) :: b, cbj, cbi, v, x, kb, kc, k0, nk, k, caj, cai, naj, nai, o, ga, ea, ia, ka
   real(kind=wp) :: w
   real(kind=wp), allocatable :: Cp(:,:), Vw(:,:)
@@ -1543,16 +1631,16 @@ end subroutine opposite_spin_dir
 
 !> Transition one-particle densities between RAS vectors:
 !> da(p,q) = <bra|a+_pa a_qa|ket>, db(p,q) = <bra|a+_pb a_qb|ket>,
-!> d = da+db, sd = da-db (as Faroald's transition_one_pdm).
-subroutine ras_trans_one_pdm(bra,ket,d,sd)
-  real(kind=wp), intent(in) :: bra(n_ras), ket(n_ras)
+!> d = da+db, sd = da-db (as Faroald's Faro_transition_one_pdm).
+subroutine Faro_RAS_trans_one_pdm(bra,ket,d,sd)
+  real(kind=wp), intent(in) :: bra(Faro_n_ras), ket(Faro_n_ras)
   real(kind=wp), intent(out) :: d(ras_norb,ras_norb), sd(ras_norb,ras_norb)
   real(kind=wp), allocatable :: da(:,:), db(:,:), bT(:), kT(:)
 
   call mma_allocate(da,ras_norb,ras_norb,label='ras_da')
   call mma_allocate(db,ras_norb,ras_norb,label='ras_db')
-  call mma_allocate(bT,max(1,n_ras),label='ras_bT')
-  call mma_allocate(kT,max(1,n_ras),label='ras_kT')
+  call mma_allocate(bT,max(1,Faro_n_ras),label='ras_bT')
+  call mma_allocate(kT,max(1,Faro_n_ras),label='ras_kT')
   da(:,:) = Zero
   db(:,:) = Zero
   call col_one_pdm(sa,sb,blk_off,bra,ket,db)
@@ -1575,7 +1663,7 @@ subroutine ras_trans_one_pdm(bra,ket,d,sd)
   call mma_deallocate(db)
   call mma_deallocate(bT)
   call mma_deallocate(kT)
-end subroutine ras_trans_one_pdm
+end subroutine Faro_RAS_trans_one_pdm
 
 !> dm(p,q) += <bra|a+_p a_q|ket> for the column spin c (row spin r).
 subroutine col_one_pdm(r,c,off,bra,ket,dm)
@@ -1601,9 +1689,9 @@ end subroutine col_one_pdm
 !> Spin-free transition two-particle density between RAS vectors,
 !> p2(t,u,v,x) = <bra|E_tu E_vx - delta_uv E_tx|ket>
 !>             = sum_{s,s'} <bra|a+_ts a+_vs' a_xs' a_us|ket>
-!> (as Faroald's transition_two_pdm).
-subroutine ras_trans_two_pdm(bra,ket,p2)
-  real(kind=wp), intent(in) :: bra(n_ras), ket(n_ras)
+!> (as Faroald's Faro_transition_two_pdm).
+subroutine Faro_RAS_trans_two_pdm(bra,ket,p2)
+  real(kind=wp), intent(in) :: bra(Faro_n_ras), ket(Faro_n_ras)
   real(kind=wp), intent(out) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
   real(kind=wp), allocatable :: bT(:), kT(:)
 
@@ -1616,8 +1704,8 @@ subroutine ras_trans_two_pdm(bra,ket,p2)
     call ab_two_pdm_any(bra,ket,p2)
     return
   end if
-  call mma_allocate(bT,max(1,n_ras),label='ras_bT')
-  call mma_allocate(kT,max(1,n_ras),label='ras_kT')
+  call mma_allocate(bT,max(1,Faro_n_ras),label='ras_bT')
+  call mma_allocate(kT,max(1,Faro_n_ras),label='ras_kT')
   call transpose_blocks(bra,bT,.true.)
   call transpose_blocks(ket,kT,.true.)
   call col_two_pdm(sb,sa,blk_offT,bT,kT,p2)
@@ -1625,13 +1713,13 @@ subroutine ras_trans_two_pdm(bra,ket,p2)
   call mma_deallocate(kT)
   ! opposite spin
   call ab_two_pdm_any(bra,ket,p2)
-end subroutine ras_trans_two_pdm
+end subroutine Faro_RAS_trans_two_pdm
 
 !> The alpha-beta part of the 2-RDM: through the (N-1)-string resolution
 !> with the blocks the sigma uses (res_mode 1/2), else (direct loops chosen
 !> or not enough memory) by ab_two_pdm.
 subroutine ab_two_pdm_any(bra,ket,p2)
-  real(kind=wp), intent(in) :: bra(n_ras), ket(n_ras)
+  real(kind=wp), intent(in) :: bra(Faro_n_ras), ket(Faro_n_ras)
   real(kind=wp), intent(inout) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
   logical(kind=iwp) :: done
   done = .false.
@@ -1650,7 +1738,7 @@ end subroutine ab_two_pdm_any
 subroutine ab_two_pdm_res(mode,bra,ket,p2,done)
   use stdalloc, only: mma_maxDBLE
   integer(kind=iwp), intent(in) :: mode
-  real(kind=wp), intent(in) :: bra(n_ras), ket(n_ras)
+  real(kind=wp), intent(in) :: bra(Faro_n_ras), ket(Faro_n_ras)
   real(kind=wp), intent(inout) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
   logical(kind=iwp), intent(out) :: done
   integer(kind=iwp) :: n, nsb, mxmem, maxkb, t, u, v, x, tl, ul
@@ -1706,7 +1794,7 @@ subroutine ab_res_blocks(nb,boff,bsym,okb,nX,Xk,nY,Yb,maxkb,bra,ket,M)
   logical(kind=iwp), intent(in) :: okb(nb,sb%ncls)
   ! Xk(kk,u',jb) at kk+(u'-1)*nkb+(jb-1)*nkb*norb (ket), Yb(kk,t',ib) likewise (bra)
   real(kind=wp), intent(inout) :: Xk(nX), Yb(nY), M(ras_norb,ras_norb,ras_norb,ras_norb)
-  real(kind=wp), intent(in) :: bra(n_ras), ket(n_ras)
+  real(kind=wp), intent(in) :: bra(Faro_n_ras), ket(Faro_n_ras)
   integer(kind=iwp) :: n, nsb, iblk, ks, k0, k1, nkb, jb, ib, cb, sa_sym, usym, tsym, nu, nt, u0, t0, ul, u, kk, r, ia, ca, &
                        o, e, v, x
   n = ras_norb
@@ -1772,13 +1860,13 @@ subroutine ab_res_blocks(nb,boff,bsym,okb,nX,Xk,nY,Yb,maxkb,bra,ket,M)
   end do
 end subroutine ab_res_blocks
 
-!> The alpha-beta part of ras_trans_two_pdm, <bra|a+_ta a_ua a+_vb a_xb|ket>
+!> The alpha-beta part of Faro_RAS_trans_two_pdm, <bra|a+_ta a_ua a+_vb a_xb|ket>
 !> added to (t,u,v,x) and (v,x,t,u), batched as opposite_spin:
 !> Kp(k,Ja) = sgn_k ket(Ja,Jb_k), Bp(k,Ia) = bra(Ia,Ib_k), val = sgn
 !> Bp(:,Ia).Kp(:,Ja). Singlets: P_ab(tuvx) = P_ab(vxtu), only the pairs
 !> tu >= vx, 2 val to (t,u,v,x) and (v,x,t,u) (once for tu = vx).
 subroutine ab_two_pdm(bra,ket,p2)
-  real(kind=wp), intent(in) :: bra(n_ras), ket(n_ras)
+  real(kind=wp), intent(in) :: bra(Faro_n_ras), ket(Faro_n_ras)
   real(kind=wp), intent(inout) :: p2(ras_norb,ras_norb,ras_norb,ras_norb)
   integer(kind=iwp) :: b, cbj, cbi, v, x, kb, kc, k0, nk, k, caj, cai, naj, nai, o, ga, ea, ia, ka, t, u
   real(kind=wp) :: val
@@ -1863,17 +1951,17 @@ subroutine col_two_pdm(r,c,off,bra,ket,p2)
       do u=2,ras_norb
         if (.not. btest(c%str(gi),u-1)) cycle
         do x=1,u-1
-          d = ann2(x,u,c%str(gi))
+          d = Faro_ann2(x,u,c%str(gi))
           if (d == -1) cycle
           do t=2,ras_norb
             if (btest(d,t-1)) cycle
             do v=1,t-1
-              dd = cre2(t,v,d)
+              dd = Faro_cre2(t,v,d)
               if (dd == -1) cycle
               gj = str_index(c,ibits(dd,0,31))
               if (gj == 0) cycle
               if (.not. comp(c%str_cls(gj),c%str_cls(gi))) cycle
-              call put(gi,gj,fase(dd),t,u,v,x)
+              call put(gi,gj,Faro_fase(dd),t,u,v,x)
             end do
           end do
         end do
@@ -1909,18 +1997,18 @@ end subroutine col_two_pdm
 
 !> out = sum_pq h1(p,q) E_pq vin (both spins).
 subroutine ras_apply_1e(h1,vin,vout)
-  real(kind=wp), intent(in) :: h1(ras_norb,ras_norb), vin(n_ras)
-  real(kind=wp), intent(out) :: vout(n_ras)
+  real(kind=wp), intent(in) :: h1(ras_norb,ras_norb), vin(Faro_n_ras)
+  real(kind=wp), intent(out) :: vout(Faro_n_ras)
   real(kind=wp), allocatable :: iT(:), oT(:)
   vout(:) = Zero
   call col_apply_1e(sa,sb,blk_off,h1,vin,vout)
-  call mma_allocate(iT,max(1,n_ras),label='ras_iT')
-  call mma_allocate(oT,max(1,n_ras),label='ras_oT')
+  call mma_allocate(iT,max(1,Faro_n_ras),label='ras_iT')
+  call mma_allocate(oT,max(1,Faro_n_ras),label='ras_oT')
   call transpose_blocks(vin,iT,.true.)
   oT(:) = Zero
   call col_apply_1e(sb,sa,blk_offT,h1,iT,oT)
   call transpose_blocks(oT,iT,.false.)
-  vout(:) = vout(:)+iT(1:n_ras)
+  vout(:) = vout(:)+iT(1:Faro_n_ras)
   call mma_deallocate(iT)
   call mma_deallocate(oT)
 end subroutine ras_apply_1e
@@ -1949,15 +2037,15 @@ subroutine col_apply_1e(r,c,off,h1,vin,vout)
   end do
 end subroutine col_apply_1e
 
-!> The CI transformation of traci_faroald (Malmqvist, one orbital at a
+!> The CI transformation of Faro_TRACI (Malmqvist, one orbital at a
 !> time) in the RAS space; T (norb x norb over the orbitals of Faroald)
 !> must not mix the RAS partitions, so that every step stays in the RAS
 !> space: elements between partitions up to ThrMix (rounding noise) are set
 !> to zero in a local copy Tc, larger ones are an error.
-subroutine ras_traci(T,nT,vec)
+subroutine Faro_RAS_traci(T,nT,vec)
   integer(kind=iwp), intent(in) :: nT
   real(kind=wp), intent(in) :: T(nT)
-  real(kind=wp), intent(inout) :: vec(n_ras)
+  real(kind=wp), intent(inout) :: vec(Faro_n_ras)
   real(kind=wp), allocatable :: Tc(:), h1(:,:), v0(:), v1(:), v2(:)
   integer(kind=iwp) :: k, p, prt(30), ca, cb, ia, ib, nk, o
   real(kind=wp) :: tkk, fac(0:2)
@@ -1980,9 +2068,9 @@ subroutine ras_traci(T,nT,vec)
   end do
 
   call mma_allocate(h1,ras_norb,ras_norb,label='ras_h1')
-  call mma_allocate(v0,max(1,n_ras),label='ras_v0')
-  call mma_allocate(v1,max(1,n_ras),label='ras_v1')
-  call mma_allocate(v2,max(1,n_ras),label='ras_v2')
+  call mma_allocate(v0,max(1,Faro_n_ras),label='ras_v0')
+  call mma_allocate(v1,max(1,Faro_n_ras),label='ras_v1')
+  call mma_allocate(v2,max(1,Faro_n_ras),label='ras_v2')
   do k=1,ras_norb
     tkk = Tc((k-1)*ras_norb+k)
     h1(:,:) = Zero
@@ -2010,29 +2098,29 @@ subroutine ras_traci(T,nT,vec)
     end do
     call ras_apply_1e(h1,v0,v1)
     call ras_apply_1e(h1,v1,v2)
-    vec(:) = v0(1:n_ras)+v1(1:n_ras)+Half*v2(1:n_ras)
+    vec(:) = v0(1:Faro_n_ras)+v1(1:Faro_n_ras)+Half*v2(1:Faro_n_ras)
   end do
   call mma_deallocate(Tc)
   call mma_deallocate(h1)
   call mma_deallocate(v0)
   call mma_deallocate(v1)
   call mma_deallocate(v2)
-end subroutine ras_traci
+end subroutine Faro_RAS_traci
 
 !> The number of determinants of the RAS/GAS space (all symmetries),
-!> without setting anything up: nela/nelb electrons, o(k) orbitals in
+!> without setting anything up: Faro_nela/Faro_nelb electrons, o(k) orbitals in
 !> partition k (np partitions), mn(k) to mx(k) electrons in the partitions
 !> 1..k; in floating point (no overflow), for the memory estimate of RASSCF.
-function ras_count_dets(nela,nelb,np,o,mn,mx) result(n)
-  integer(kind=iwp), intent(in) :: nela, nelb, np, o(np), mn(np), mx(np)
+function Faro_RAS_count_dets(Faro_nela,Faro_nelb,np,o,mn,mx) result(n)
+  integer(kind=iwp), intent(in) :: Faro_nela, Faro_nelb, np, o(np), mn(np), mx(np)
   real(kind=wp) :: n
   integer(kind=iwp) :: nva, nvb, ia, ib, k, ne
   integer(kind=iwp), allocatable :: VA(:,:), VB(:,:)
   real(kind=wp) :: fa
   logical(kind=iwp) :: ok
   n = Zero
-  call occ_vectors(np,o,nela,nva,VA)
-  call occ_vectors(np,o,nelb,nvb,VB)
+  call occ_vectors(np,o,Faro_nela,nva,VA)
+  call occ_vectors(np,o,Faro_nelb,nvb,VB)
   do ia=1,nva
     fa = One
     do k=1,np
@@ -2073,6 +2161,6 @@ contains
     end do
   end function bin_r
 
-end function ras_count_dets
+end function Faro_RAS_count_dets
 
-end module faroald_ras
+end module Faroald_RAS

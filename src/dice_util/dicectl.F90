@@ -20,10 +20,8 @@ use Para_Info, only: Is_Real_Par, King
 use Definitions, only: MPIInt
 #endif
 use Index_Functions, only: nTri_Elem
-use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, ENER, ITER, lroots, &
-                         NAC, nref_dice
-use Orbital_Spaces, only: NASH, NSYM
-use CI_Input, only: ISPIN, NACTEL, STSYM
+use Dice_Data, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, Energy, ISPIN, ITER, lroots, &
+                     NAC, NACTEL, NASH, nref_dice, NSYM, STSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp, u6
@@ -195,16 +193,16 @@ end if
 LUTOTE = isFreeUnit(30)
 call molcas_open(LUTOTE,'deterministic.energy')
 do chemroot=1,lroots
-  read(LUTOTE,*) ENER(chemroot,ITER)
-  write(u6,*) 'DICE> Deterministic PT2 Energy: ',ENER(chemroot,ITER)
+  read(LUTOTE,*) Energy(chemroot)
+  write(u6,*) 'DICE> Deterministic PT2 Energy: ',Energy(chemroot)
 end do
 close(LUTOTE)
 
 if (dice_stoc) then
   call molcas_open(LUTOTE,'variational.energy')
   do chemroot=1,lroots
-    read(LUTOTE,*) ENER(chemroot,ITER)
-    write(u6,*) 'DICE> Variational Energy: ',ENER(chemroot,ITER)
+    read(LUTOTE,*) Energy(chemroot)
+    write(u6,*) 'DICE> Variational Energy: ',Energy(chemroot)
   end do
   close(LUTOTE)
 

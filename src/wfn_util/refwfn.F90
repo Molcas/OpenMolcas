@@ -121,15 +121,13 @@ subroutine refwfn_info()
   use CI_Input, only: iSpin, nActel, nElec3, nHole1, STSym
   use caspt2_module, only: bName, header, IFQCAN, iRoot, lRoots, nBas, nConf, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, &
                            nSym, PotNuc, Title
-# ifdef _DMRG_
   use qcmaquis_info, only: qcmaquis_info_init, qcm_group_names
-# endif
 # ifdef _HDF5_
   use mh5, only: mh5_fetch_attr, mh5_exists_attr, mh5_exists_dset, mh5_fetch_dset
   use caspt2_module, only: nDet
 # endif
   use stdalloc, only: mma_allocate, mma_deallocate
-  use CI_States, only: CI_No_GAS, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph
+  use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_H5, CI_Space_Rd_JobIph
 
 # ifdef _HDF5_
   character(len=1), allocatable :: typestring(:)
@@ -187,12 +185,10 @@ subroutine refwfn_info()
       call AbEnd()
     end if
     IFQCAN = 0
-#   ifdef _DMRG_
     if (mh5_exists_dset(refwfn_id,'QCMAQUIS_CHECKPOINT')) then
       call qcmaquis_info_init(1,nroots,-1)
       call mh5_fetch_dset(refwfn_id,'QCMAQUIS_CHECKPOINT',qcm_group_names(1)%states)
     end if
-#   endif
   else
 # endif
     ! Sizes in the GSLIST is counted in INTEGERS.
@@ -215,7 +211,6 @@ subroutine refwfn_info()
     call CI_Space_Rd_JobIph(refwfn_id,IADR15(19),Found,GAS)
   end if
   if (GAS) call CI_No_GAS(ProgName)
-  call CI_Space_Free()
   if (nSym /= ref_nSym) then
     write(u6,*) ' Number of irreps of the reference wavefunction'
     write(u6,*) ' does not match the data on the RunFile, abort!'

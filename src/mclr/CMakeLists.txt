@@ -53,7 +53,6 @@ set (sources
      creqadd.F90
      creq.F90
      creq_td.F90
-     csdtvc_dmrg.F90
      dmat_mclr.F90
      dminvci.F90
      dminvci_sa.F90
@@ -66,7 +65,6 @@ set (sources
      fcoor.F90
      fockgen.F90
      fockgen_td.F90
-     freestr.F90
      freqanal.F90
      freq.F90
      g2qtog2r.F90
@@ -81,7 +79,6 @@ set (sources
      getwffock_nac.F90
      hess.F90
      hssprt_mclr.F90
-     incsfsd.F90
      init_data.F90
      inpctl_mclr.F90
      inpone.F90

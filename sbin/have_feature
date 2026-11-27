@@ -98,6 +98,10 @@ find_symbol() {
   return 1
 }
 
+# The interfaces to CheMPS2, Dice and QCMaquis always provide their entry
+# points (stand-ins stop with a message when the back-end is not enabled),
+# so the checks below use routines that only the real interfaces contain.
+
 RC=0
 
 while [ -n "$1" ]; do
@@ -149,7 +153,7 @@ while [ -n "$1" ]; do
       CHEMPS2=`which chemps2`
       if [ -n "$CHEMPS2" ] ; then
         Echo "Found: $CHEMPS2"
-        if ! find_symbol chemps2ctl rasscf ; then
+        if ! find_symbol group_psi4number rasscf ; then
           Echo "Not compiled!"
           RC=1
         fi
@@ -165,7 +169,7 @@ while [ -n "$1" ]; do
       DICE=`which Dice`
       if [ -n "$DICE" ] ; then
         Echo "Found: $DICE"
-        if ! find_symbol dicectl rasscf ; then
+        if ! find_symbol dice_load2pdm rasscf ; then
           Echo "Not compiled!"
           RC=1
         fi
@@ -214,7 +218,7 @@ while [ -n "$1" ]; do
 
     "qcmaquis")
       Echo "Processing feature: $FEATURE"
-      if ! find_symbol qcmaquis_rdinp rasscf ; then
+      if ! find_symbol qcmaquis_interface_preinit rasscf ; then
         Echo "Not compiled!"
         RC=1
       fi

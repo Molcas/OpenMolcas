@@ -32,9 +32,7 @@ use Lebedev_quadrature, only: available_table, rule_max
 use rassi_data, only: CHFRACMEM
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
 use spool, only: Close_LuSpool, Spoolinp
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -73,10 +71,8 @@ COREST = 0
 QDPT2SC = .true.
 QDPT2EV = .false.
 input_id = '&RASSI'
-#ifdef _DMRG_
 !> make sure that we read checkpoint names from xxx.h5 files, for example: rasscf.h5, nevpt2.h5, caspt2.h5, ...
 if (doDMRG) input_id = '&MPSSI'
-#endif
 
 ! Defaults for SI-PDFT runs:
 Second_time = .false.
@@ -794,13 +790,11 @@ do
       end do
       call mma_deallocate(rTemp_arr)
 
-#   ifdef _DMRG_
     case ('QDSC')
       QDPT2SC = .true.
 
     case ('QDPC')
       QDPT2SC = .false.
-#   endif
 
     case ('EXTR')
       call WarningMessage(2,' Keyword EXTR is obsolete.')

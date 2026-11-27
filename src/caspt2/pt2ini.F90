@@ -21,12 +21,10 @@ use Molcas, only: LenIn
 use caspt2_global, only: CMOPT2, DMIX, do_grad, DREF, DWGT, FIFA, FIMO, iStpGrd, NCMO, NDREF, NPREF, NTAT, NTORB, PREF, TAT, TORB
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: bName, Header, ifChol, jState, nBas, nBasT, nBSqT, nIsh, nOTri, nSsh, nState, nSym
-#ifdef _DMRG_
 use qcmaquis_interface_cfg, only: qcmaquis_param
 use PrintLevel, only: DEBUG
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: DMRG, nAshT
-#endif
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
 use Definitions, only: iwp, u6
@@ -88,13 +86,11 @@ if (Input%modify_correlating_MOs) call correlating_orbitals()
 ! (that might rely on these to be correctly set!)
 call wfnsizes()
 
-#ifdef _DMRG_
 if (DMRG) then
   ! set the lattice length (i.e. the active space size)
   qcmaquis_param%L = nasht
   if (iPrGlb >= DEBUG) write(u6,*) 'PT2INI> qcmaquis_param%L = ',qcmaquis_param%L
 end if
-#endif
 ! Create the PT2 wavefunction file (formerly JOBMIX). The reference file
 ! should not be active, as it might be the same file (in which case it
 ! is overwritten).

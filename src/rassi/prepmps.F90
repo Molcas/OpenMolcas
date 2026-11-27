@@ -23,21 +23,18 @@ subroutine prepMPS(trorb,istate,lsym,mplet,mspro,nacte,tra,ntra,nish,nash,nosh,n
 !-------------------------------------------------------------------------------
 
 ! module dependencies
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_group_names, qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_orbital_space, dmrg_state, dmrg_symmetry
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_rotate
 use fortran_strings, only: str
 use Constants, only: Zero, One
 use Definitions, only: u6
-#endif
 use Definitions, only: wp, iwp
 
 implicit none
 logical(kind=iwp), intent(in) :: trorb
 integer(kind=iwp), intent(in) :: istate, lsym, mplet, mspro, nacte, ntra, nsym, nish(nsym), nash(nsym), nosh(nsym), lupri, job, ist
 real(kind=wp), intent(inout) :: tra(ntra)
-#ifdef _DMRG_
 integer(kind=iwp) :: i, ii, ista, isym, jorb, ni, no
 real(kind=wp) :: fac
 real(kind=wp), allocatable :: tmat(:,:)
@@ -110,23 +107,5 @@ call qcmaquis_mpssi_rotate(qcm_prefixes(job),istate,tmat,nash(1)**2,fac,mspro)
 if (allocated(tmat)) deallocate(tmat)
 !call mma_deallocate(tmat)
 
-#else
-write(lupri,*) ' calling prepMPS w/o DMRG interface - foolish!'
-write(lupri,*) ' ... no actual task is performed.'
-! Avoid unused variable warnings if DMRG is disabled
-#include "macros.fh"
-unused_var(trorb)
-unused_var(istate)
-unused_var(lsym)
-unused_var(mplet)
-unused_var(mspro)
-unused_var(nacte)
-unused_var(tra)
-unused_var(nish)
-unused_var(nash)
-unused_var(nosh)
-unused_var(job)
-unused_var(ist)
-#endif
 
 end subroutine prepMPS

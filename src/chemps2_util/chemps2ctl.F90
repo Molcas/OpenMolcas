@@ -26,11 +26,9 @@ use Para_Info, only: Is_Real_Par, King
 use Definitions, only: MPIInt
 use filesystem, only: remove_, symlink_
 #endif
-use rasscf_global, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
-                         davidson_tol, Do3RDM, ENER, hfocc, iCIonly, iOrbTyp, ITER, lroots, max_canonical, max_sweep, MxDMRG, NAC, &
-                         THRE
-use Orbital_Spaces, only: NASH, NSYM
-use CI_Input, only: ISPIN, NACTEL, STSYM
+use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
+                        davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, &
+                        MxDMRG, NAC, NACTEL, NASH, NSYM, STSYM, THRE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Five, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -480,7 +478,7 @@ call molcas_open(LUTOTE,'chemps2_totale')
 
 !Quan: write energy to ENER
 do chemroot=1,lroots
-  read(LUTOTE,*) ENER(chemroot,ITER)
+  read(LUTOTE,*) Energy(chemroot)
 end do
 close(LUTOTE)
 
@@ -489,7 +487,7 @@ LUTOTE = isFreeUnit(30)
 call molcas_open(LUTOTE,'chemps2_totale_4d')
 do chemroot=1,lroots
   read(LUTOTE,*) chemps2_totale_4d
-  revdiff = abs(chemps2_totale_4d-ENER(chemroot,ITER))/chemps2_totale_4d
+  revdiff = abs(chemps2_totale_4d-Energy(chemroot))/chemps2_totale_4d
   if (revdiff > 1.0e-9_wp) then
     write(u6,*) 'CHEMPS2> large (E(4m) - E(m))/E(4m) = ',revdiff,'for root',chemroot,', consider increasing m!'
   end if
