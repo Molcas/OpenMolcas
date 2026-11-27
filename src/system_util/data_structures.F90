@@ -1021,6 +1021,7 @@ end subroutine Free_Alloc1DiArray
 #  define _DIMENSIONS_ 1
 #  define _DEF_LABEL_ 'a1ia_mma'
 #  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
 #  undef _DIMENSIONS_
 #  undef _DEF_LABEL_
 #undef _TYPE_

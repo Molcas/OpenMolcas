@@ -15,7 +15,7 @@
 
 module test_fortran_strings_mod
     use fruit
-    use fortran_strings, only: StringWrapper_t, split, str
+    use fortran_strings, only: Destroy_StringWrapper_Array, StringWrapper_t, split, str
     use filesystem, only: basename
     implicit none
     private
@@ -41,11 +41,13 @@ contains
         call assert_true(str(splitted(2)%str) == 'home')
         call assert_true(str(splitted(3)%str) == 'mustermann')
         call assert_true(str(splitted(4)%str) == 'file.txt')
+        call Destroy_StringWrapper_Array(splitted)
 
         call split(names, ' ', splitted)
         call assert_true(str(splitted(1)%str) == 'Schroedinger')
         call assert_true(str(splitted(2)%str) == 'Born')
         call assert_true(str(splitted(3)%str) == 'Oppenheimer')
+        call Destroy_StringWrapper_Array(splitted)
 
         call assert_true('file.txt' == basename(path))
         call assert_true('files' == basename('/home/mustermann/files/'))

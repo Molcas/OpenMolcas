@@ -27,7 +27,7 @@ subroutine one2h5_crtmom(fileid,nSym,nBas)
 use Symmetry_Info, only: Mul
 use OneDat, only: sNoNuc
 use mh5, only: mh5_close_dset, mh5_create_dset_real, mh5_init_attr, mh5_put_dset
-use fortran_strings, only: split, str, StringWrapper_t
+use fortran_strings, only: Destroy_StringWrapper_Array, split, str, StringWrapper_t
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -60,6 +60,7 @@ else
     if (str(splitted(i)%str) == 'ANGMOM') store_angmom = .true.
     if (str(splitted(i)%str) == 'MLTPL') store_multipole = .true.
   end do
+  call Destroy_StringWrapper_Array(splitted)
 end if
 
 nbast = sum(nBas(1:nSym))

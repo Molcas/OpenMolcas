@@ -16,7 +16,7 @@ module filesystem
 #include "compiler_features.h"
 
 use, intrinsic :: iso_c_binding, only: c_char, c_int, c_null_char, c_ptr
-use fortran_strings, only: Cptr_to_str, split, str, StringWrapper_t
+use fortran_strings, only: Cptr_to_str, Destroy_StringWrapper_Array, split, str, StringWrapper_t
 use linalg_mod, only: abort_
 use Definitions, only: iwp, MOLCAS_C_INT
 
@@ -190,6 +190,7 @@ function basename(path) result(res)
     ! Base is itself a directory .../.../basename/
     res = str(names(size(names)-1)%str)
   end if
+  call Destroy_StringWrapper_Array(names)
 end function basename
 
 !> @brief
