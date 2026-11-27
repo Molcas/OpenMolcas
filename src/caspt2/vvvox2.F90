@@ -24,7 +24,7 @@ use Orbital_Spaces, only: nAsh
 use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBTCH, NBTCHES, NFROT, NISH, NSSH, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Half
-use Definitions, only: wp, iwp, u6
+use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: KEEP(8), iSym, iSymI, iSymJ, iSymK, iSymL, nBasT

@@ -140,7 +140,6 @@ if (is_real_par()) then
   MAP2(:) = 0
   MAP2(myRank+1) = sum(NumCho_PT2(1:nSym)) ! MJRED2-JRED1+1
   call GAIGOP(MAP2,NPROCS,'+')
-  nVecT = sum(map2)
 
   do i=nprocs,2,-1
     map2(i) = sum(map2(1:i-1))+1
@@ -234,6 +233,8 @@ call mma_deallocate(ChoRed)
 if (is_real_par()) then
   !! DChoHalf of all the ranks is collected in chunks of vectors and contracted with the local ChoHalf.
   A_PT2(:) = A_PT2/real(NPROCS,kind=wp)
+  nVecT = NumCho_PT2(iSym)
+  call GAIGOP_SCAL(nVecT,'+')
   call mma_MaxDBLE(MaxMem)
   nChunk = max(1,min(nVecT,MaxMem/(2*nBasI*nAshT)))
   call GAIGOP_SCAL(nChunk,'min')
