@@ -24,6 +24,7 @@ use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
+use SC_NEVPT2, only: SC_Prop
 #endif
 use PrintLevel, only: USUAL
 use SUPERINDEX, only: SUPINI
@@ -31,7 +32,6 @@ use Cholesky, only: NumCho
 use EQSOLV, only: IFCOUP, NLIST, NLSTOT
 use caspt2_global, only: do_csf, do_grad, do_nac, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, nAmp_OLagNS, NCMO
 use Orbital_Spaces, only: nAsh
-use SC_NEVPT2, only: SC_Prop
 use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MaxIt, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, &
                          nCases, nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, &
                          nState, nSym, nTGTU, nTU, nTUV, Zeta
