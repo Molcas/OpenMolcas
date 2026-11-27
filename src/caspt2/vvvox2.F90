@@ -37,7 +37,7 @@ integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, ILOC, ipChoV(8), IRC, iSkip(8), iSMa
                      NVMX, NVRD
 real(kind=wp) :: tmp
 logical(kind=iwp) :: NewPath
-real(kind=wp), allocatable :: CHSPC(:), ChoRed(:), GVirOcc(:,:,:), HTSPC(:), HTVec(:), YZWork(:)
+real(kind=wp), allocatable :: ChoHalf(:), CHSPC(:), ChoRed(:), GVirOcc(:,:,:), HTSPC(:), HTVec(:)
 
 iSkip(1:nSym) = 1
 
@@ -113,7 +113,7 @@ call mma_allocate(CHSPC,NCHSPC,Label='CHSPC')
 if (NewPath) then
   call mma_allocate(HTSPC,nOcc*nBasI*NVMX,Label='HISPC')
   call mma_allocate(GVirOcc,nSshI,nOcc,NVMX,Label='GVirOcc')
-  call mma_allocate(YZWork,nOcc*nBasI*NVMX,Label='YZWork')
+  call mma_allocate(ChoHalf,nBasI*nOcc*NVMX,Label='ChoHalf')
 else
   call mma_allocate(HTSPC,NCHSPC,Label='HISPC')
 end if
@@ -198,12 +198,12 @@ do JRED=JRED1,JRED2
     !! 3) Contract with Cholesky vectors
     call DGemm_('N','T',nRow,nBasI,nBasI*JNUM,Two,HTSPC,nRow,CHSPC,nBasI,One,vLag,nBasI)
     if (NewPath) then
-      !! virtual rows: Y(o,mu,P) = C(nu,o) (nu mu|P), then vLag(s,mu) += 2 G(s,o,P) Y(o,mu,P)
-      call DGemm_('T','N',nOcc,nBasI*JNUM,nBasI,One,CMO(1,1),nBasI,CHSPC,nBasI,Zero,YZWork,nOcc)
+      !! virtual rows: W(mu,o,P) = (mu nu|P) C(nu,o), then vLag(s,mu) += 2 G(s,o,P) W(mu,o,P)
       do iVec=1,JNUM
-        call DGemm_('N','N',nSshI,nBasI,nOcc,Two,GVirOcc(1,1,iVec),nSshI,YZWork(1+nOcc*nBasI*(iVec-1)),nOcc,One, &
-                    vLag(1+nOcc,1),nBasI)
+        call DGemm_('N','N',nBasI,nOcc,nBasI,One,CHSPC(1+nBasI**2*(iVec-1):),nBasI,CMO(1,1),nBasI, &
+                    Zero, ChoHalf(1+nBasI*nOcc*(iVec-1)),nBasI)
       end do
+      call DGemm_('N','T',nSshI,nBasI,nOcc*JNUM,Two,GVirOcc,nSshI,ChoHalf,nBasI,One,vLag(1+nOcc,1),nBasI)
     end if
 
     !! 4) Construct the 3c-2e pseudo-density in AO
@@ -212,10 +212,10 @@ do JRED=JRED1,JRED2
     call DGemm_('N','N',nBasI,nBasI*JNUM,nRow,One,CMO(1,1),nBasI,HTSPC,nRow,Zero,CHSPC,nBasI)
     if (NewPath) then
       !! virtual rows: Z(mu,o,P) = C(mu,s) G(s,o,P), then B(mu,nu,P) += Z(mu,o,P) C(nu,o)
-      call DGemm_('N','N',nBasI,nOcc*JNUM,nSshI,One,CMO(1,1+nOcc),nBasI,GVirOcc,nSshI,Zero,YZWork,nBasI)
+      call DGemm_('N','N',nBasI,nOcc*JNUM,nSshI,One,CMO(1,1+nOcc),nBasI,GVirOcc,nSshI,Zero,ChoHalf,nBasI)
       do iVec=1,JNUM
-        call DGemm_('N','T',nBasI,nBasI,nOcc,One,YZWork(1+nBasI*nOcc*(iVec-1)),nBasI,CMO(1,1),nBasI,One, &
-                    CHSPC(1+nBasI**2*(iVec-1):),nBasI)
+        call DGemm_('N','T',nBasI,nBasI,nOcc,One,ChoHalf(1+nBasI*nOcc*(iVec-1)),nBasI,CMO(1,1),nBasI, &
+                    One, CHSPC(1+nBasI**2*(iVec-1):),nBasI)
       end do
     end if
 
@@ -241,7 +241,7 @@ call mma_deallocate(HTSPC)
 call mma_deallocate(HTVec)
 if (NewPath) then
   call mma_deallocate(GVirOcc)
-  call mma_deallocate(YZWork)
+  call mma_deallocate(ChoHalf)
 end if
 
 !! Have to (?) symmetrize Fock-transformed matrices
