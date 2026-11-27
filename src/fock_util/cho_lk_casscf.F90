@@ -837,7 +837,12 @@ do jSym=1,nSym
         kMOs = 1
         nMOs = 1 ! Active MOs (1st set)
 
-        call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Ash,Laq(1),DoRead)
+        ! from L_Full (LK_Act_Tr), unless MOLCAS_LK_BATCH=0
+        if (LKBatch) then
+          call LK_Act_Tr()
+        else
+          call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Ash,Laq(1),DoRead)
+        end if
 
         if (irc /= 0) return
 
@@ -1233,6 +1238,75 @@ subroutine LK_GetShFull()
   !$omp end parallel
 
 end subroutine LK_GetShFull
+
+subroutine LK_Act_Tr()
+! First half active transformation Laq(1): L(v,b,J) = sum_a Ash(1)(v,a) L(a,b,J).
+! Same result as CHO_X_getVtra (iSwap=0), but read from L_Full (built by LK_GetShFull) with one
+! DGEMM per shell pair, instead of a second scatter of the reduced-set vectors. L_Full holds only
+! blocks with Sym(first index) >= Sym(second index), so b is the first index if Sym(b) >= Sym(a),
+! else a. Threaded over the shells of b (distinct output columns).
+
+  integer(kind=iwp) :: i1, ib, iShp, iSymA, iSymB, jv, kaSh, kbSh, kOa, kOb, na, nb, nv
+  real(kind=wp), allocatable :: CT(:,:), W(:,:,:)
+
+  do iSymB=1,nSym ! symmetry of b (AO index kept)
+    iSymA = Mul(iSymB,JSYM) ! symmetry of a (AO index contracted) and of v
+    nv = nAorb(iSymA)
+    if (nv*nBas(iSymA)*nBas(iSymB) == 0) cycle
+    call mma_allocate(CT,nBas(iSymA),nv,Label='CT')
+    CT(:,:) = transpose(Ash(1)%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
+
+    !$omp parallel do schedule(dynamic) default(shared) private(i1,ib,iShp,jv,kaSh,kbSh,kOa,kOb,na,nb,W) if(nThr > 1)
+    do kbSh=1,nShell
+      nb = nBasSh(iSymB,kbSh)
+      if (nb == 0) cycle
+      kOb = kOffSh(kbSh,iSymB)
+      if (iSymB >= iSymA) then
+        allocate(W(nb,JNUM,nv))
+      else
+        allocate(W(nv,JNUM,nb))
+      end if
+      W(:,:,:) = Zero
+      do kaSh=1,nShell
+        na = nBasSh(iSymA,kaSh)
+        iShp = iTri(kaSh,kbSh)
+        if (iShp_rs(iShp) <= 0) cycle
+        if (na*nnBstRSh(JSym,iShp_rs(iShp),iLoc) <= 0) cycle
+        kOa = kOffSh(kaSh,iSymA)
+        if (iSymB >= iSymA) then
+          ! W(bJ,v) += sum_a L(bJ,a) * CT(a,v)
+          i1 = 1
+          if (kbSh < kaSh) i1 = 2
+          call DGEMM_('N','N',nb*JNUM,nv,na,One,L_Full%SPB(iSymB,iShp_rs(iShp),i1)%A21,nb*JNUM,CT(kOa+1,1),nBas(iSymA),One,W, &
+                      nb*JNUM)
+        else
+          ! W(v,Jb) += sum_a CT(a,v) * L(a,Jb)
+          i1 = 1
+          if (kaSh < kbSh) i1 = 2
+          call DGEMM_('T','N',nv,JNUM*nb,na,One,CT(kOa+1,1),nBas(iSymA),L_Full%SPB(iSymA,iShp_rs(iShp),i1)%A12,na,One,W,nv)
+        end if
+      end do
+      if (iSymB >= iSymA) then
+        do jv=1,JNUM
+          do ib=1,nb
+            Laq(1)%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(ib,jv,1:nv)
+          end do
+        end do
+      else
+        do jv=1,JNUM
+          do ib=1,nb
+            Laq(1)%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(1:nv,jv,ib)
+          end do
+        end do
+      end if
+      deallocate(W)
+    end do
+    !$omp end parallel do
+
+    call mma_deallocate(CT)
+  end do
+
+end subroutine LK_Act_Tr
 
 subroutine LK_Screen(jK,iThr)
 ! LK screening setup for orbital jK (symmetry kSym, density jDen): Ylk, MLk and the sorted
