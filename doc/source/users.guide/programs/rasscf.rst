@@ -2923,11 +2923,18 @@ energies and density matrices; the solver's own settings go in the
   augmented-Hessian orbital steps in a trust region and CI steps for the
   second-order Hamiltonian (orbital and CI steps uncoupled). It starts with
   super-CI steps, as ``TWOStep``, until the largest Brillouin element (max BLB)
-  is below 1.0E-03, and continues with second-order steps. By default the
+  is below 1.0E-02, and continues with second-order steps. By default the
   calculation stays in the active space of the starting orbitals, as ``TWOStep``
-  does: a second-order step that moves the active space away from that of the
-  orbitals at the switch (deficit above 2.0E-03 orbitals) is rejected, those
-  orbitals are restored and super-CI steps are taken for the rest of the run.
+  does: in every second-order iteration the super-CI step is computed as well;
+  when the active spaces of the two steps do not come closer from one iteration
+  to the next (the second-order steps head for another solution), the step is
+  rejected, the orbitals at the switch (and, if the CI solver can, its CI
+  vectors) are restored and super-CI steps are taken for the rest of the run.
+  Where the super-CI solution is a saddle point rather than a minimum, the
+  super-CI steps after such a rejection may still end in the lower minimum;
+  ``TWOStep`` is the reference in such cases. A saddle point (a transition
+  state in orbital space) is rarely what is wanted; if it is, ``TWOStep`` with
+  a larger level shift (:kword:`LEVShft`) may help to force convergence to it.
   (The second-order steps may otherwise lead to another, lower minimum, where
   the super-CI solution is a saddle point.) Usually it needs
   fewer macro iterations than ``TWOStep``. It works with any CI solver.

@@ -49,7 +49,7 @@ real(kind=wp), allocatable :: Active_Fock(:,:)
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
           Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, &
           Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
-          Solver_Setup, Solver_State_File, Solver_State_RDMs
+          Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -209,6 +209,20 @@ function Solver_State_File(iState) result(Name)
   Name = ''
   if (allocated(Solver)) Name = Solver%state_file(iState)
 end function Solver_State_File
+
+!> Keep a copy of the solver state (CI vectors); .false. if the solver cannot
+function Solver_Save_State() result(Done)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  if (allocated(Solver)) Done = Solver%save_state()
+end function Solver_Save_State
+
+!> Back to the saved solver state; .false. if the solver cannot (or nothing saved)
+function Solver_Restore_State() result(Done)
+  logical(kind=iwp) :: Done
+  Done = .false.
+  if (allocated(Solver)) Done = Solver%restore_state()
+end function Solver_Restore_State
 
 subroutine Solver_Finalize()
   if (allocated(Solver)) then

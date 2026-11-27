@@ -43,6 +43,9 @@ type, extends(AS_Solver_t) :: Native_CI_solver_t
   integer(kind=iwp) :: iDisk_Next = 0, iState_Next = 0
   !> Reference CI vector of the reaction-field root
   real(kind=wp), allocatable :: RF(:)
+  !> Saved state (save_state): the CI vectors of all lRoots roots as on
+  !> JOBIPH at IADR15(4), nConf x lRoots; freed by finalize
+  real(kind=wp), allocatable :: Saved_CI(:,:)
 contains
   procedure :: setup => Native_Setup
   procedure :: solve => Native_Solve
@@ -53,6 +56,9 @@ contains
   procedure :: reference_overlap => Native_Reference_Overlap
   procedure :: store_reference => Native_Store_Reference
   procedure :: finish_iteration => Native_Finish_Iteration
+  procedure :: save_state => Native_Save_State
+  procedure :: restore_state => Native_Restore_State
+  procedure :: finalize => Native_Finalize
 end type Native_CI_solver_t
 
 !> The CI space of the CI library (RASSCF has one)
@@ -224,6 +230,50 @@ subroutine Native_Store_Reference(this,iState)
   call DDafile(JOBIPH,2,this%RF,nConf,jDisk)
   call Put_dArray('RF CASSCF Vector',this%RF,nConf)
 end subroutine Native_Store_Reference
+
+!> Keep a copy of the CI vectors of all roots (JOBIPH, IADR15(4)): the next
+!> CI step starts from them (DavCtl reads its start vectors there)
+function Native_Save_State(this) result(Done)
+  use rasscf_global, only: IADR15, lRoots, NCONF
+  use rasscf_files, only: JOBIPH
+  use stdalloc, only: mma_allocate, mma_deallocate
+  class(Native_CI_solver_t), intent(inout) :: this
+  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: i, jDisk
+  call mma_deallocate(this%Saved_CI,safe='*')
+  call mma_allocate(this%Saved_CI,nConf,lRoots,Label='Saved_CI')
+  jDisk = IADR15(4)
+  do i=1,lRoots
+    call DDafile(JOBIPH,2,this%Saved_CI(:,i),nConf,jDisk)
+  end do
+  Done = .true.
+end function Native_Save_State
+
+!> Write the saved CI vectors back to JOBIPH (the copy is kept)
+function Native_Restore_State(this) result(Done)
+  use rasscf_global, only: IADR15, lRoots, NCONF
+  use rasscf_files, only: JOBIPH
+  class(Native_CI_solver_t), intent(inout) :: this
+  logical(kind=iwp) :: Done
+  integer(kind=iwp) :: i, jDisk
+  Done = allocated(this%Saved_CI)
+  if (.not. Done) return
+  Done = (size(this%Saved_CI,1) == nConf) .and. (size(this%Saved_CI,2) == lRoots)
+  if (.not. Done) return
+  jDisk = IADR15(4)
+  do i=1,lRoots
+    call DDafile(JOBIPH,1,this%Saved_CI(:,i),nConf,jDisk)
+  end do
+end function Native_Restore_State
+
+!> At the end of the calculation: free the saved state
+subroutine Native_Finalize(this,Problem)
+  use stdalloc, only: mma_deallocate
+  class(Native_CI_solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
+  call mma_deallocate(this%Saved_CI,safe='*')
+  unused_var(Problem)
+end subroutine Native_Finalize
 
 !> At the final stage reorder the CI vectors to the split-graph GUGA
 !> conventions, save and print them.

@@ -33,6 +33,14 @@
 !> program's modules, and the MCSCF program never tests which solver it
 !> is talking to, only what the solver can do.
 !>
+!> Saved state (save_state/restore_state, optional): what the solver
+!> needs so that the next solve starts as it would have at the moment of
+!> save_state: for a CI solver the CI vectors of all roots (no RDMs, no
+!> integrals). The solver owns the one saved copy; save_state replaces it,
+!> restore_state keeps it, finalize frees it. Both report whether they
+!> did it (default: .false., not available); the caller defines what
+!> happens otherwise.
+!>
 !> Orbitals are ordered by irrep (nOrb_Irrep). Density matrices and
 !> integrals are packed as in RASSCF: 1-RDMs and h1 as lower triangles
 !> (nOrb*(nOrb+1)/2), 2-RDMs and g2 as triangles of orbital-pair
@@ -119,6 +127,8 @@ contains
   procedure :: state_file => Default_State_File
   procedure :: finish_iteration => Default_Finish_Iteration
   procedure :: finalize => Default_Finalize
+  procedure :: save_state => Default_Save_State
+  procedure :: restore_state => Default_Restore_State
 end type AS_Solver_t
 
 abstract interface
@@ -230,6 +240,22 @@ function Default_Reference_Overlap(this,iState) result(q)
   unused_var(this)
   unused_var(iState)
 end function Default_Reference_Overlap
+
+!> Keep a copy of the solver state (see the module header); .false.: not available
+function Default_Save_State(this) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  logical(kind=iwp) :: Done
+  Done = .false.
+  unused_var(this)
+end function Default_Save_State
+
+!> Back to the state of the last save_state; .false.: not available (or nothing saved)
+function Default_Restore_State(this) result(Done)
+  class(AS_Solver_t), intent(inout) :: this
+  logical(kind=iwp) :: Done
+  Done = .false.
+  unused_var(this)
+end function Default_Restore_State
 
 !> Make state iState the reference
 subroutine Default_Store_Reference(this,iState)
