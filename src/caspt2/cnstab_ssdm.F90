@@ -45,7 +45,7 @@ real(kind=wp), allocatable :: A_PT2(:), B_SSDM(:), CHSPC(:), HTVec(:), V1(:), V2
 integer(kind=iwp), external :: isFreeUnit
 real(kind=wp), external :: ddot_
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: i, IHIV1, ILOV1, iRank, JHIV1, JLOV1, JVG, lg_V1, MV1, NDIM1
+integer(kind=iwp) :: i, IHIV1, ILOV1, iRank, JHI, JHIV1, JLO, JLOV1, JVG, lg_V1, MV1, NDIM1
 logical(kind=iwp) :: bStat
 integer(kind=iwp), allocatable :: map2(:)
 #endif
@@ -271,11 +271,15 @@ if (is_real_par()) then
 
       !! Exchange part of A_PT2
       JVG = JV1+MAP2(myRank+1)-1
+      ! the vectors of each process, as many as B_SSDM holds at a time
       do iRank=0,NPROCS-1
         call GA_DISTRIBUTION(LG_V1,iRank,ILOV1,IHIV1,JLOV1,JHIV1)
-        call GA_GET(LG_V1,ILOV1,IHIV1,JLOV1,JHIV1,B_SSDM,NDIM1)
-        NUMVI = JHIV1-JLOV1+1
-        call DGEMM_('T','N',NUMVI,NUMVJ,nBasT**2,-One,B_SSDM,nBasT**2,CHSPC,nBasT**2,One,A_PT2(JLOV1+MaxVec_PT2*(JVG-1)),MaxVec_PT2)
+        do JLO=JLOV1,JHIV1,size(B_SSDM)/nBasT**2
+          JHI = min(JLO+size(B_SSDM)/nBasT**2-1,JHIV1)
+          call GA_GET(LG_V1,ILOV1,IHIV1,JLO,JHI,B_SSDM,NDIM1)
+          NUMVI = JHI-JLO+1
+          call DGEMM_('T','N',NUMVI,NUMVJ,nBasT**2,-One,B_SSDM,nBasT**2,CHSPC,nBasT**2,One,A_PT2(JLO+MaxVec_PT2*(JVG-1)),MaxVec_PT2)
+        end do
       end do
       JV1 = JV1+JNUM
     end do
