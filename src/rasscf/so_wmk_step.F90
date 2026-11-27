@@ -43,7 +43,7 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Trust = 0.3_wp             !< largest element of one micro step dR
   real(kind=wp) :: Trust_Tot = 0.5_wp         !< largest element of T = U - 1 in a macroiteration
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
-  logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false.
+  logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
 contains
   procedure :: step => WMK_Step
@@ -68,7 +68,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
-  use rasscf_global, only: iRoot, lRoots, NAC, NACPAR, NACPR2, nRoots, Weight
+  use rasscf_global, only: iRoot, lRoots, NAC, NACPAR, NACPR2, nRoots, ROTMAX, Weight
   use CI_Input, only: NACTEL
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
@@ -80,7 +80,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, iInt, iMicro, iOffC, iOffG, iSym, k, n, nB, nInt, nPar, p_, q_
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
-  real(kind=wp) :: dE, E2, E2Old, GNorm, Ratio, XMax
+  real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, XMax
+  integer(kind=iwp) :: Loc2(2)
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
   ! development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
   real(kind=wp) :: Tim(8), T0
@@ -89,6 +90,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     return
   end if
+  if (.not. this%Initialized) call Init_Trust()
 
   ! the densities and orbitals of this macroiteration (before SXCTL,
   ! which reorders P)
@@ -190,7 +192,11 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       GNorm = GNorm+G(Pp(i),Pq(i))**2
     end do
     GNorm = sqrt(GNorm)
-    if ((GNorm < 1.0e-6_wp) .and. (iMicro > 1)) exit
+    ! solve the micro problem to 1e-2 of the initial gradient (at most
+    ! 1e-6): a fixed absolute threshold makes the orbital-CI coupling
+    ! converge only linearly near convergence
+    if (iMicro == 1) GThr = max(1.0e-12_wp,min(1.0e-6_wp,1.0e-2_wp*GNorm))
+    if ((GNorm < GThr) .and. (iMicro > 1)) exit
     call Tick(5)
     call AH_Solve(nPar,Pp,Pq,Um,At,G,this%Trust,Rm,XMax)
     call Tick(3)
@@ -213,7 +219,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     dE = E2-E2Old
     E2Old = E2
     write(u6,'(1X,A,I8,F20.10,3ES12.3)') 'WMK micro-iterations:',iMicro,E2,dE,GNorm,XMax
-    if ((GNorm < 1.0e-6_wp) .and. (abs(dE) < 1.0e-10_wp)) exit
+    if ((GNorm < GThr) .and. (abs(dE) < 1.0e-12_wp)) exit
     if (this%At_Boundary) exit
   end do
   this%E_Pred = E2
@@ -236,10 +242,31 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     iOffG = iOffG+n
   end do
   THMAX = maxval(abs(Wm-Ident()))
+  ! the convergence test of RASSCF uses ROTMAX (set by SXCTL for the
+  ! super-CI step it computed): replace it by the largest element of
+  ! the step taken
+  Xm(:,:) = Wm(:,:)-Ident()
+  Loc2(:) = maxloc(abs(Xm))
+  ROTMAX = Xm(Loc2(1),Loc2(2))
   call SO_Dense_Free()
   deallocate(C0,Dp,Pcur,G,At,Rm,Um,Tm,Wm,Xm,Uint,Pp,Pq,Ip,Iq)
 
 contains
+
+  !> development: MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
+  subroutine Init_Trust()
+    character(len=64) :: Val
+    integer(kind=iwp) :: Length, iStat, iErr
+    real(kind=wp) :: T1, T2
+    this%Initialized = .true.
+    call get_environment_variable('MOLCAS_SO_TRUST',Val,Length,iStat)
+    if (iStat /= 0) return
+    read(Val,*,iostat=iErr) T1, T2
+    if (iErr /= 0) return
+    this%Trust = T1
+    this%Trust_Tot = T2
+    write(u6,'(1X,A,2F8.4)') 'WMK: trust radii (micro step, macro iteration) from MOLCAS_SO_TRUST:',T1,T2
+  end subroutine Init_Trust
 
   subroutine Tick(iT)
     integer(kind=iwp), intent(in) :: iT
