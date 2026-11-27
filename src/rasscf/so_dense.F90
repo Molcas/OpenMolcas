@@ -39,6 +39,8 @@ private
 
 !> Orbital bookkeeping and the fixed densities
 integer(kind=iwp) :: nOrbT = 0, nOcc = 0, nAct = 0
+!> irrep blocks of the global orbital index
+integer(kind=iwp) :: nSymB = 0, nOrbB(8) = 0, iOffB(8) = 0
 !> Typ: 0 frozen, 1 inactive, 2 active, 3 secondary
 integer(kind=iwp), allocatable :: Occ(:), Act(:), OccOf(:), ActOf(:), SymOf(:), Typ(:)
 real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
@@ -51,7 +53,7 @@ real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
 public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
           SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
-          SO_Hess_Diag, SO_Set_Densities, SO_Supported, SO_Unblock_D, SymOf, Typ
+          SO_Hess_Diag, SO_Set_Densities, SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ
 
 contains
 
@@ -68,6 +70,13 @@ subroutine SO_Dense_Setup(D,P)
   call SO_Dense_Free()
   call SO_Spaces()
   nOrbT = sum(nOrbSO(1:nSym))
+  nSymB = nSym
+  nOrbB(:) = 0
+  nOrbB(1:nSym) = nOrbSO(1:nSym)
+  iOffB(1) = 0
+  do iSym=2,nSym
+    iOffB(iSym) = iOffB(iSym-1)+nOrbB(iSym-1)
+  end do
   nOcc = sum(nFro(1:nSym)+nIsh(1:nSym)+nAsh(1:nSym))
   nAct = sum(nAsh(1:nSym))
   allocate(Occ(nOcc),Act(max(1,nAct)),OccOf(nOrbT),ActOf(nOrbT),SymOf(nOrbT),Typ(nOrbT))
@@ -339,54 +348,65 @@ end subroutine SO_Gradient
 !> densities, as matrices GOp(:,:,q,l) with S(:,q) = sum_l GOp(:,:,q,l) X(:,l)
 subroutine SO_Build_GOp()
   use Constants, only: Zero, Two, Four
-  real(kind=wp), allocatable :: F(:,:)
-  integer(kind=iwp) :: q, l, qg, lg, t, u, v, w, vg
+  integer(kind=iwp) :: q, l, qg, lg, t, u, v, w, vg, iq, il, oq, ol, nq, nl
   real(kind=wp) :: Fac
 
+  ! only the block rows sym(q) x columns sym(l) of G^ql are used
+  ! (SO_GContract, SO_Hess_Diag); the rest is left undefined
   if (.not. allocated(GOp)) allocate(GOp(nOrbT,nOrbT,nOcc,nOcc))
-  allocate(F(nOrbT,nOrbT))
-  F(:,:) = FI(:,:)+FA(:,:)
   do qg=1,nOcc
     q = Occ(qg)
+    iq = SymOf(q)
+    oq = iOffB(iq)
+    nq = nOrbB(iq)
     do lg=1,nOcc
       l = Occ(lg)
-      if ((Typ(q) <= 1) .and. (Typ(l) <= 1)) then
-        ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
-        GOp(:,:,qg,lg) = Two*(Four*KM(:,:,qg,lg)-transpose(KM(:,:,qg,lg))-JM(:,:,qg,lg))
-        if (q == l) GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Two*F(:,:)
-      else if ((Typ(q) == 2) .and. (Typ(l) <= 1)) then
-        ! G^tj_ps = sum_v D_tv L^vj_ps
-        t = ActOf(q)
-        GOp(:,:,qg,lg) = Zero
-        do v=1,nAct
-          vg = OccOf(Act(v))
-          GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Dact(t,v)*(Four*KM(:,:,vg,lg)-transpose(KM(:,:,vg,lg))-JM(:,:,vg,lg))
-        end do
-      else if ((Typ(q) <= 1) .and. (Typ(l) == 2)) then
-        ! G^jt_ps = G^tj_sp
-        t = ActOf(l)
-        GOp(:,:,qg,lg) = Zero
-        do v=1,nAct
-          vg = OccOf(Act(v))
-          GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Dact(t,v)*(Four*transpose(KM(:,:,vg,qg))-KM(:,:,vg,qg)-transpose(JM(:,:,vg,qg)))
-        end do
-      else
-        ! G^tu_ps = FI_ps D_tu + sum_vw [J^vw_ps G_tu,vw + 2 K^vw_ps G_tv,uw]
-        t = ActOf(q)
-        u = ActOf(l)
-        GOp(:,:,qg,lg) = FI(:,:)*Dact(t,u)
-        do v=1,nAct
-          do w=1,nAct
-            Fac = Gam(t,u,v,w)
-            if (Fac /= Zero) GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Fac*JM(:,:,OccOf(Act(v)),OccOf(Act(w)))
-            Fac = Gam(t,v,u,w)
-            if (Fac /= Zero) GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Two*Fac*KM(:,:,OccOf(Act(v)),OccOf(Act(w)))
+      il = SymOf(l)
+      ol = iOffB(il)
+      nl = nOrbB(il)
+      associate(Gb => GOp(oq+1:oq+nq,ol+1:ol+nl,qg,lg))
+        if ((Typ(q) <= 1) .and. (Typ(l) <= 1)) then
+          ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
+          Gb = Two*(Four*KM(oq+1:oq+nq,ol+1:ol+nl,qg,lg)-transpose(KM(ol+1:ol+nl,oq+1:oq+nq,qg,lg)) &
+               -JM(oq+1:oq+nq,ol+1:ol+nl,qg,lg))
+          if (q == l) Gb = Gb+Two*(FI(oq+1:oq+nq,ol+1:ol+nl)+FA(oq+1:oq+nq,ol+1:ol+nl))
+        else if ((Typ(q) == 2) .and. (Typ(l) <= 1)) then
+          ! G^tj_ps = sum_v D_tv L^vj_ps
+          t = ActOf(q)
+          Gb = Zero
+          do v=1,nAct
+            vg = OccOf(Act(v))
+            if (Dact(t,v) == Zero) cycle
+            Gb = Gb+Dact(t,v)*(Four*KM(oq+1:oq+nq,ol+1:ol+nl,vg,lg)-transpose(KM(ol+1:ol+nl,oq+1:oq+nq,vg,lg)) &
+                 -JM(oq+1:oq+nq,ol+1:ol+nl,vg,lg))
           end do
-        end do
-      end if
+        else if ((Typ(q) <= 1) .and. (Typ(l) == 2)) then
+          ! G^jt_ps = G^tj_sp
+          t = ActOf(l)
+          Gb = Zero
+          do v=1,nAct
+            vg = OccOf(Act(v))
+            if (Dact(t,v) == Zero) cycle
+            Gb = Gb+Dact(t,v)*(Four*transpose(KM(ol+1:ol+nl,oq+1:oq+nq,vg,qg))-KM(oq+1:oq+nq,ol+1:ol+nl,vg,qg) &
+                 -transpose(JM(ol+1:ol+nl,oq+1:oq+nq,vg,qg)))
+          end do
+        else
+          ! G^tu_ps = FI_ps D_tu + sum_vw [J^vw_ps G_tu,vw + 2 K^vw_ps G_tv,uw]
+          t = ActOf(q)
+          u = ActOf(l)
+          Gb = FI(oq+1:oq+nq,ol+1:ol+nl)*Dact(t,u)
+          do v=1,nAct
+            do w=1,nAct
+              Fac = Gam(t,u,v,w)
+              if (Fac /= Zero) Gb = Gb+Fac*JM(oq+1:oq+nq,ol+1:ol+nl,OccOf(Act(v)),OccOf(Act(w)))
+              Fac = Gam(t,v,u,w)
+              if (Fac /= Zero) Gb = Gb+Two*Fac*KM(oq+1:oq+nq,ol+1:ol+nl,OccOf(Act(v)),OccOf(Act(w)))
+            end do
+          end do
+        end if
+      end associate
     end do
   end do
-  deallocate(F)
 end subroutine SO_Build_GOp
 
 !> S(:,q) = sum_l G^ql X(:,l), q, l occupied (S(:,a) = 0 for secondary a);
@@ -397,10 +417,16 @@ subroutine SO_GContract(X,S)
   real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
   integer(kind=iwp) :: qg, lg
 
+  integer(kind=iwp) :: iq, il, oq, ol
+  ! S and X are totally symmetric: only the (sym q, sym l) block of G^ql
   S(:,:) = Zero
   do qg=1,nOcc
+    iq = SymOf(Occ(qg))
+    oq = iOffB(iq)
     do lg=1,nOcc
-      call DGEMV_('N',nOrbT,nOrbT,One,GOp(:,:,qg,lg),nOrbT,X(:,Occ(lg)),1,One,S(:,Occ(qg)),1)
+      il = SymOf(Occ(lg))
+      ol = iOffB(il)
+      call DGEMV_('N',nOrbB(iq),nOrbB(il),One,GOp(oq+1,ol+1,qg,lg),nOrbT,X(ol+1,Occ(lg)),1,One,S(oq+1,Occ(qg)),1)
     end do
   end do
 end subroutine SO_GContract
@@ -434,8 +460,8 @@ subroutine SO_HessVec(R,HR)
   allocate(Y(nOrbT,nOrbT),S(nOrbT,nOrbT))
   call SO_GContract(R,S)
   Y(:,:) = Two*S(:,:)
-  call DGEMM_('N','T',nOrbT,nOrbT,nOrbT,One,AM,nOrbT,R,nOrbT,One,Y,nOrbT)
-  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,R,nOrbT,AM,nOrbT,One,Y,nOrbT)
+  call SO_SymGemm('BB','N','T',One,AM,R,One,Y)
+  call SO_SymGemm('BB','T','N',One,R,AM,One,Y)
   HR(:,:) = Y(:,:)-transpose(Y(:,:))
   deallocate(Y,S)
 end subroutine SO_HessVec
@@ -459,13 +485,17 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
   use Constants, only: Zero, One, Two, Four
   real(kind=wp), intent(in) :: Tm(nOrbT,nOrbT)
   real(kind=wp), intent(out) :: Ec2, Fc2(nAct,nAct), G2(nAct,nAct,nAct,nAct)
-  real(kind=wp), allocatable :: Um(:,:), M(:,:), Wm(:,:), Lm(:,:), X(:,:,:,:)
+  real(kind=wp), allocatable :: Um(:,:), Lm(:,:), X(:,:,:,:), Ta(:,:), Ua(:,:), Wa(:,:), Xa(:,:)
   integer(kind=iwp) :: i, j, ig, jg, t, u, v, w, tg, ug, vg, k
 
-  allocate(Um(nOrbT,nOrbT),M(nOrbT,nOrbT),Wm(nOrbT,nOrbT),Lm(nOrbT,nOrbT),X(nAct,nAct,nAct,nAct))
+  allocate(Um(nOrbT,nOrbT),Lm(nOrbT,nOrbT),X(nAct,nAct,nAct,nAct),Ta(nOrbT,nAct),Ua(nOrbT,nAct),Wa(nOrbT,nAct),Xa(nAct,nAct))
   Um(:,:) = Tm(:,:)
   do k=1,nOrbT
     Um(k,k) = Um(k,k)+One
+  end do
+  do t=1,nAct
+    Ta(:,t) = Tm(:,Act(t))
+    Ua(:,t) = Um(:,Act(t))
   end do
 
   ! Eq. (22): Ec2 = Ec + 4 sum_i [F^c T]_ii + 2 sum_ij [T^T (F^c delta_ij + L^ij) T]_ij
@@ -509,15 +539,10 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
     tg = OccOf(Act(t))
     do v=1,nAct
       vg = OccOf(Act(v))
-      ! X(t,u,v,w) = (T^T K^tv Tm)_uw
-      M(:,:) = KM(:,:,tg,vg)
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,M,nOrbT,Tm,nOrbT,Zero,Wm,nOrbT)
-      call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Tm,nOrbT,Wm,nOrbT,Zero,M,nOrbT)
-      do u=1,nAct
-        do w=1,nAct
-          X(t,u,v,w) = M(Act(u),Act(w))
-        end do
-      end do
+      ! X(t,u,v,w) = (T^T K^tv Tm)_uw, active columns of T only
+      call DGEMM_('N','N',nOrbT,nAct,nOrbT,One,KM(:,:,tg,vg),nOrbT,Ta,nOrbT,Zero,Wa,nOrbT)
+      call DGEMM_('T','N',nAct,nAct,nOrbT,One,Ta,nOrbT,Wa,nOrbT,Zero,Xa,nAct)
+      X(t,:,v,:) = Xa(:,:)
     end do
   end do
   ! G2 = -(tu|vw) + (U^T J^vw Um)_tu + (U^T J^tu Um)_vw, then the K terms
@@ -531,7 +556,7 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
       end do
     end do
   end do
-  deallocate(Um,M,Wm,Lm,X)
+  deallocate(Um,Lm,X,Ta,Ua,Wa,Xa)
 
 contains
 
@@ -542,13 +567,9 @@ contains
     allocate(UJU(nAct,nAct,nAct,nAct))
     do c=1,nAct
       do d=1,nAct
-        call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,JM(:,:,OccOf(Act(c)),OccOf(Act(d))),nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
-        call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,M,nOrbT)
-        do a=1,nAct
-          do b=1,nAct
-            UJU(a,b,c,d) = M(Act(a),Act(b))
-          end do
-        end do
+        call DGEMM_('N','N',nOrbT,nAct,nOrbT,One,JM(:,:,OccOf(Act(c)),OccOf(Act(d))),nOrbT,Ua,nOrbT,Zero,Wa,nOrbT)
+        call DGEMM_('T','N',nAct,nAct,nOrbT,One,Ua,nOrbT,Wa,nOrbT,Zero,Xa,nAct)
+        UJU(:,:,c,d) = Xa(:,:)
       end do
     end do
     do a=1,nAct
@@ -598,7 +619,7 @@ subroutine SO_Gradient_T(Um,G,At)
   end do
   call SO_GContract(Tm,Bm)
   Bm(:,:) = Bm(:,:)+AM(:,:)
-  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Bm,nOrbT,Zero,At,nOrbT)
+  call SO_SymGemm('BB','T','N',One,Um,Bm,Zero,At)
   G(:,:) = Two*(At(:,:)-transpose(At(:,:)))
   deallocate(Tm,Bm)
 end subroutine SO_Gradient_T
@@ -611,11 +632,11 @@ subroutine SO_HessVec_T(Um,At,R,HR)
   real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
   real(kind=wp), allocatable :: X(:,:), Sx(:,:), Y(:,:)
   allocate(X(nOrbT,nOrbT),Sx(nOrbT,nOrbT),Y(nOrbT,nOrbT))
-  call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,R,nOrbT,Zero,X,nOrbT)
+  call SO_SymGemm('BB','N','N',One,Um,R,Zero,X)
   call SO_GContract(X,Sx)
-  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,Two,Um,nOrbT,Sx,nOrbT,Zero,Y,nOrbT)
-  call DGEMM_('N','T',nOrbT,nOrbT,nOrbT,One,At,nOrbT,R,nOrbT,One,Y,nOrbT)
-  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,R,nOrbT,At,nOrbT,One,Y,nOrbT)
+  call SO_SymGemm('BB','T','N',Two,Um,Sx,Zero,Y)
+  call SO_SymGemm('BB','N','T',One,At,R,One,Y)
+  call SO_SymGemm('BB','T','N',One,R,At,One,Y)
   HR(:,:) = Y(:,:)-transpose(Y(:,:))
   deallocate(X,Sx,Y)
 end subroutine SO_HessVec_T
@@ -659,7 +680,7 @@ subroutine SO_Rotate_Integrals(Um)
   use Constants, only: Zero, One, Two
   real(kind=wp), intent(in) :: Um(nOrbT,nOrbT)
   real(kind=wp), allocatable :: Uo(:,:), Wm(:,:), Tmp4(:,:,:,:)
-  integer(kind=iwp) :: kg, lg, mg, ng, i
+  integer(kind=iwp) :: kg, lg, i
   allocate(Uo(nOcc,nOcc),Wm(nOrbT,nOrbT),Tmp4(nOrbT,nOrbT,nOcc,nOcc))
   do kg=1,nOcc
     do lg=1,nOcc
@@ -669,37 +690,17 @@ subroutine SO_Rotate_Integrals(Um)
   ! r, s indices: J' = U^T J U for every (k,l)
   do kg=1,nOcc
     do lg=1,nOcc
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,JM(:,:,kg,lg),nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
-      call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,JM(:,:,kg,lg),nOrbT)
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,KM(:,:,kg,lg),nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
-      call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,KM(:,:,kg,lg),nOrbT)
+      call SO_SymGemm('FB','N','N',One,JM(:,:,kg,lg),Um,Zero,Wm)
+      call SO_SymGemm('BF','T','N',One,Um,Wm,Zero,JM(:,:,kg,lg))
+      call SO_SymGemm('FB','N','N',One,KM(:,:,kg,lg),Um,Zero,Wm)
+      call SO_SymGemm('BF','T','N',One,Um,Wm,Zero,KM(:,:,kg,lg))
     end do
   end do
-  ! k, l indices
-  Tmp4(:,:,:,:) = Zero
-  do kg=1,nOcc
-    do lg=1,nOcc
-      do mg=1,nOcc
-        do ng=1,nOcc
-          if (Uo(mg,kg)*Uo(ng,lg) /= Zero) Tmp4(:,:,kg,lg) = Tmp4(:,:,kg,lg)+Uo(mg,kg)*Uo(ng,lg)*JM(:,:,mg,ng)
-        end do
-      end do
-    end do
-  end do
-  JM(:,:,:,:) = Tmp4(:,:,:,:)
-  Tmp4(:,:,:,:) = Zero
-  do kg=1,nOcc
-    do lg=1,nOcc
-      do mg=1,nOcc
-        do ng=1,nOcc
-          if (Uo(mg,kg)*Uo(ng,lg) /= Zero) Tmp4(:,:,kg,lg) = Tmp4(:,:,kg,lg)+Uo(mg,kg)*Uo(ng,lg)*KM(:,:,mg,ng)
-        end do
-      end do
-    end do
-  end do
-  KM(:,:,:,:) = Tmp4(:,:,:,:)
-  call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,H,nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
-  call DGEMM_('T','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Wm,nOrbT,Zero,H,nOrbT)
+  ! k, l indices: X'(:,k,l) = sum_mn U_mk U_nl X(:,m,n), as two DGEMMs
+  call Rot_Occ(JM)
+  call Rot_Occ(KM)
+  call SO_SymGemm('BB','N','N',One,H,Um,Zero,Wm)
+  call SO_SymGemm('BB','T','N',One,Um,Wm,Zero,H)
   FI(:,:) = H(:,:)
   do kg=1,nOcc
     i = Occ(kg)
@@ -707,6 +708,21 @@ subroutine SO_Rotate_Integrals(Um)
   end do
   call SO_Derived()
   deallocate(Uo,Wm,Tmp4)
+
+contains
+
+  subroutine Rot_Occ(X)
+    real(kind=wp), intent(inout) :: X(nOrbT,nOrbT,nOcc,nOcc)
+    integer(kind=iwp) :: n2
+    n2 = nOrbT**2
+    ! Tmp4(:,m,l) = sum_n X(:,m,n) U_nl
+    call DGEMM_('N','N',n2*nOcc,nOcc,nOcc,One,X,n2*nOcc,Uo,nOcc,Zero,Tmp4,n2*nOcc)
+    ! X(:,k,l) = sum_m Tmp4(:,m,l) U_mk
+    do lg=1,nOcc
+      call DGEMM_('N','N',n2,nOcc,nOcc,One,Tmp4(:,:,1,lg),n2,Uo,nOcc,Zero,X(:,:,1,lg),n2)
+    end do
+  end subroutine Rot_Occ
+
 end subroutine SO_Rotate_Integrals
 
 !> Can the dense second-order code handle this calculation? (CASSCF only;
@@ -725,6 +741,44 @@ function SO_Supported() result(Res)
   end if
 end function SO_Supported
 
+
+!> C = alpha op(A) op(B) + beta C for matrices over the global orbital
+!> index with irrep blocks: Mode 'BB' both block diagonal (C too), 'FB'
+!> B block diagonal (C(:,s) = op(A)(:,s) op(B)(s,s)), 'BF' A block
+!> diagonal (C(r,:) = op(A)(r,r) op(B)(r,:))
+subroutine SO_SymGemm(Mode,tA,tB,Alpha,A,B,Beta,C)
+  use Constants, only: Zero
+  character(len=2), intent(in) :: Mode
+  character, intent(in) :: tA, tB
+  real(kind=wp), intent(in) :: Alpha, A(nOrbT,nOrbT), B(nOrbT,nOrbT), Beta
+  real(kind=wp), intent(inout) :: C(nOrbT,nOrbT)
+  integer(kind=iwp) :: iS, n, o
+  if ((Mode == 'BB') .and. (Beta == Zero)) C(:,:) = Zero
+  do iS=1,nSymB
+    n = nOrbB(iS)
+    o = iOffB(iS)
+    if (n == 0) cycle
+    select case (Mode)
+      case ('BB')
+        call DGEMM_(tA,tB,n,n,n,Alpha,A(o+1,o+1),nOrbT,B(o+1,o+1),nOrbT,Beta,C(o+1,o+1),nOrbT)
+      case ('FB')
+        ! op(A)(:,s): columns s of A, or rows s of A transposed
+        if (tA == 'N') then
+          call DGEMM_(tA,tB,nOrbT,n,n,Alpha,A(1,o+1),nOrbT,B(o+1,o+1),nOrbT,Beta,C(1,o+1),nOrbT)
+        else
+          call DGEMM_(tA,tB,nOrbT,n,n,Alpha,A(o+1,1),nOrbT,B(o+1,o+1),nOrbT,Beta,C(1,o+1),nOrbT)
+        end if
+      case ('BF')
+        if (tB == 'N') then
+          call DGEMM_(tA,tB,n,nOrbT,n,Alpha,A(o+1,o+1),nOrbT,B(o+1,1),nOrbT,Beta,C(o+1,1),nOrbT)
+        else
+          call DGEMM_(tA,tB,n,nOrbT,n,Alpha,A(o+1,o+1),nOrbT,B(1,o+1),nOrbT,Beta,C(o+1,1),nOrbT)
+        end if
+      case default
+        call Abend()
+    end select
+  end do
+end subroutine SO_SymGemm
 
 subroutine SO_Dense_Free()
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)

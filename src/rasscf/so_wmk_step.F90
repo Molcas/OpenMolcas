@@ -64,7 +64,7 @@ end function SO_WMK_Requested
 
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_Hess_Diag, SO_HessVec_T, &
-                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SymOf, Typ
+                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SO_SymGemm, SymOf, Typ
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
@@ -83,7 +83,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp) :: dE, E2, E2Old, GNorm, Ratio, XMax
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
   ! development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
-  real(kind=wp) :: Tim(5), T0
+  real(kind=wp) :: Tim(8), T0
 
   if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
@@ -152,7 +152,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       call Tick(3)
       call Expm(Rm,Xm)
       call SO_Rotate_Integrals(Xm)
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Uint,nOrbT,Xm,nOrbT,Zero,Wm,nOrbT)
+      call SO_SymGemm('BB','N','N',One,Uint,Xm,Zero,Wm)
       Uint(:,:) = Wm(:,:)
       Tm(:,:) = Zero
       call Tick(5)
@@ -193,7 +193,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     ! U <- U exp(dR), with max|U - 1| <= Trust_Tot (bisection on dR)
     do k=1,30
       call Expm(Rm,Xm)
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Wm,nOrbT)
+      call SO_SymGemm('BB','N','N',One,Um,Xm,Zero,Wm)
       if (maxval(abs(Wm-Ident())) <= this%Trust_Tot) exit
       Rm(:,:) = Half*Rm(:,:)
       XMax = Half*XMax
@@ -214,10 +214,11 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   this%E_Pred = E2
   this%Have_Prev = .true.
   call Tick(5)
-  write(u6,'(1X,A,5F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(:)
+  write(u6,'(1X,A,5F9.2,A,3F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(1:5), &
+                                  '  CI step = H2, solver, RDMs:',Tim(6:8)
 
   ! new orbitals C0 Uint U, per irrep
-  call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Uint,nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
+  call SO_SymGemm('BB','N','N',One,Uint,Um,Zero,Wm)
   CMO(1:nTot2) = C0(:)
   iOffC = 0
   iOffG = 0
@@ -262,7 +263,7 @@ contains
     Y(:,:) = Ident()
     Term(:,:) = Ident()
     do m=1,40
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One/real(m,kind=wp),Term,nOrbT,X,nOrbT,Zero,Tmp,nOrbT)
+      call SO_SymGemm('BB','N','N',One/real(m,kind=wp),Term,X,Zero,Tmp)
       Term(:,:) = Tmp(:,:)
       Y(:,:) = Y(:,:)+Term(:,:)
     end do
@@ -369,13 +370,16 @@ contains
     type(AS_Problem_t) :: P2
     type(AS_Info_t) :: CI_Info
     allocate(h1(NACPAR),g2(NACPR2),Energy(lRoots),Dtmp(NAC**2),DStmp(NAC**2),Ptmp(NACPR2),PAtmp(NACPR2))
+    call Tick(4)
     call SO_Pack_H2(Tc,NACTEL,h1,g2,Ec2)
+    call Tick(6)
     P2 = Problem
     P2%h1 = h1
     P2%g2 = g2
     P2%E_Core = Ec2
     P2%Restart = .true.
     call Solver%solve(P2,Energy,CI_Info)
+    call Tick(7)
     Dp(:) = Zero
     Pcur(:) = Zero
     do jRoot=1,lRoots
@@ -392,6 +396,7 @@ contains
       Pcur(:) = Pcur(:)+Wgt*Ptmp(1:NACPR2)
     end do
     call SO_Set_Densities(Dp,Pcur)
+    call Tick(8)
     deallocate(h1,g2,Energy,Dtmp,DStmp,Ptmp,PAtmp)
   end subroutine CI_Step
 
