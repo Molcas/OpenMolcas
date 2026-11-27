@@ -19,7 +19,7 @@ use Para_Info, only: Is_Real_Par
 #endif
 use caspt2_global, only: iParRHS, iPrGlb, iStpGrd, nAmp_OLagNS
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: NAGEB, NAGTB, NASHT, NBTCH, NBTCHES, NIGEJ, NIGTJ, NISH, NISUP, NSSH, NSYM, NTGEU, NTGTU, NTU, NTUV
+use caspt2_module, only: NAGEB, NAGTB, NASHT, NASUP, NBTCH, NBTCHES, NIGEJ, NIGTJ, NISH, NISUP, NSSH, NSYM, NTGEU, NTGTU, NTU, NTUV
 use stdalloc, only: mma_MaxDBLE
 use Definitions, only: wp, iwp, u6
 
@@ -50,8 +50,10 @@ nSh(1:NSYM,Active) = NASH(1:NSYM)
 nSh(1:NSYM,Virtual) = NSSH(1:NSYM)
 
 if (call_from_grad) then
-  !! The amplitudes are replicated on every process, so iPARDIV is not applied
   MXRHS = nAmp_OLagNS
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) MXRHS = MXRHS+iPARDIV(nAmp_OLagNS,maxval(NASUP(1:NSYM,:)))
+# endif
 else
   !SVC: compute the maximum RHS size that will be allocated per node, this
   !     will be later allocated when addrhs routines are called. If global

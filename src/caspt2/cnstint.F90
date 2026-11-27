@@ -14,6 +14,7 @@
 subroutine CnstInt(Mode,INT1,INT2)
 
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use caspt2_global, only: FIMO_all
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: IfChol, NASHT, NBAS, NBAST, NBSQT, NBTCH, NBTCHES, NFRO, NISH, NSYM

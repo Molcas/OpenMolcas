@@ -72,6 +72,7 @@ subroutine OLagNS_RI(iSym0,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
 use CI_Info, only: CI_St
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cholesky_VectorsD
 use PrintLevel, only: VERBOSE
 use EQSOLV, only: IVECC2
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
@@ -222,7 +223,7 @@ do JSYM=1,NSYM
     ! Read bra (Cholesky vectors) in the form L(AJ), form <D1|0>
     ! We still have L(VX) vectors in core, at KETS.
 
-    call Cholesky_Vectors(1,Inactive,Active,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
     call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = Zero
     !                                                                  *
@@ -245,7 +246,7 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read Bra (Cholesky vectors)= L(AU)
 
-    call Cholesky_Vectors(1,Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
     call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = Zero
     !                                                                  *
@@ -268,9 +269,9 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read kets (Cholesky vectors) in the form L(VL), all symmetries:
 
-    call Cholesky_Vectors(1,Active,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Active,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
     call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Cholesky_Vectors(2,Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Get_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -283,9 +284,9 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read kets (Cholesky vectors) in the form L(CL), all symmetries:
 
-    call Cholesky_Vectors(1,Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
     call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Cholesky_Vectors(2,Inactive,Virtual,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -298,7 +299,7 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read bra vectors AJ
 
-    call Cholesky_Vectors(1,Active,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Active,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
     call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = KETD(1:nBra)
     !                                                                  *
@@ -307,7 +308,7 @@ do JSYM=1,NSYM
     ! Read kets in the form L(VL)
 
     call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Cholesky_Vectors(2,Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Get_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -319,8 +320,8 @@ do JSYM=1,NSYM
     !*******************************************************************
     !                                                                  *
     ! End of loop over batches, IB
-    call Cholesky_Vectors(1,Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
-    call Cholesky_Vectors(1,Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
     !! Construct A_PT2
     NVI = NV
     JOFFCV = 1
@@ -1723,7 +1724,7 @@ subroutine Cnst_A_PT2(block1,block2)
   ndim1 = nSh(iSym0,block1)*nSh(iSym0,block2)
   if (ndim1 == 0) return
 
-  call Cholesky_Vectors(2,block1,block2,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+  call Get_Cholesky_VectorsD(block1,block2,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
   ! ket is ndim1*NVJ dimension
   call Get_Cholesky_Vectors(block1,block2,JSYM,KET,size(KET),nKet,JBSTA,JBEND)
 

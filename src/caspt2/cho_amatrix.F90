@@ -19,6 +19,7 @@ use Symmetry_Info, only: Mul
 use Index_Functions, only: nTri_Elem
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nBtch, nBtches, nIsh, nOrb, nOSqT, nSsh, nSym
 use stdalloc, only: mma_allocate, mma_deallocate

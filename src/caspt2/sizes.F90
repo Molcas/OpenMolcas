@@ -28,9 +28,9 @@ use Cholesky, only: NumCho
 use EQSOLV, only: IFCOUP, NLIST, NLSTOT
 use caspt2_global, only: do_csf, do_grad, do_nac, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, nAmp_OLagNS, NCMO
 use Orbital_Spaces, only: nAsh
-use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, nCases, &
-                         nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, nState, &
-                         nSym, nTGTU, nTU, nTUV, Zeta
+use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MaxIt, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, &
+                         nCases, nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, &
+                         nState, nSym, nTGTU, nTU, nTUV, Zeta
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: NAMX
 #endif
@@ -308,7 +308,8 @@ if (do_grad) then
   ngrad3 = NSIGMA-NBOTTOM
 
   ! gradient: density (trdns2o)
-  ngrad4 = NDD*3/2
+  ngrad4 = 0
+  if (MAXIT /= 0) ngrad4 = NDD*3/2
 
   ! gradient: off-diagonal derivatives (sigder)
   NFIT = sum(NASH(1:NSYM)*NISH(1:NSYM))+1

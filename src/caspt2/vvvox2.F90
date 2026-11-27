@@ -16,6 +16,7 @@ subroutine VVVOX2(KEEP,iSym,iSymI,iSymJ,iSymK,iSymL,nBasT,vLag,CMO,WRK,DPT2AO,DP
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use ChoVec_io, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_VectorsD
 use Cholesky, only: InfVec
 use caspt2_global, only: LuGAMMA
 use ChoCASPT2, only: MXNVC, NCHSPC, numcho_pt2
@@ -266,7 +267,7 @@ subroutine VVVOTRA_RI(CMO,CHSPC_,NCHSPC,HTSPC_,NVEC,IBSTA,IBEND,nOrbI)
   integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3
 
   !! BraAI
-  call Cholesky_Vectors(2,Inactive,Active,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
+  call Get_Cholesky_VectorsD(Inactive,Active,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
   IPQ = nAshI*nIshI
   do jVec=1,NVEC
     ! a. AI -> mu I
@@ -276,7 +277,7 @@ subroutine VVVOTRA_RI(CMO,CHSPC_,NCHSPC,HTSPC_,NVEC,IBSTA,IBEND,nOrbI)
   end do
 
   !! BraSI
-  call Cholesky_Vectors(2,Inactive,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
+  call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
   IPQ = nIshI*nSshI
   do jVec=1,NVEC
     ! b. SI -> mu I
@@ -286,7 +287,7 @@ subroutine VVVOTRA_RI(CMO,CHSPC_,NCHSPC,HTSPC_,NVEC,IBSTA,IBEND,nOrbI)
   end do
 
   !! BraSA
-  call Cholesky_Vectors(2,Active,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
+  call Get_Cholesky_VectorsD(Active,Virtual,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
   IPQ = nAshI*nSshI
   do jVec=1,NVEC
     ! d. SA -> mu A
@@ -298,7 +299,7 @@ subroutine VVVOTRA_RI(CMO,CHSPC_,NCHSPC,HTSPC_,NVEC,IBSTA,IBEND,nOrbI)
   end do
 
   !! BraAA
-  call Cholesky_Vectors(2,Active,Active,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
+  call Get_Cholesky_VectorsD(Active,Active,JSYM,CHSPC_,NCHSPC,nBra,IBSTA,IBEND)
   IPQ = nAshI*nAshI
   do jVec=1,NVEC
     ! b. AA -> mu A
