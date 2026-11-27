@@ -31,8 +31,8 @@ use caspt2_global, only: CLag, CLagFull, CMOPT2, DMIX, do_csf, do_grad, DPT2_AO_
                          if_invaria, if_SSDM, imag_shift, iPrGlb, iRoot1, iRoot2, jStLag, NDREF, nOLag, OLag, OMGDER, RDMSCF, &
                          real_shift, sigma_p_epsilon, SLag, TORB, Weight
 use caspt2_module, only: DENORM, HZERO, IfChol, IFDENS, IFDW, IFMSCOUP, IFSADREF, iRlxRoot, JSTATE, MAXIT, NAES, NASHT, NASUP, &
-                         NBAS, NBAST, NBSQT, NCONF, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, NSYM, &
-                         ORBIN, ZETA
+                         NBAS, NBAST, NBSQT, NCONF, NDEL, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, &
+                         NSYM, ORBIN, ZETA
 use BDerNEV, only: BDerNEV_initial, BDerNEV_final1, BDerNEV_final2
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
 #ifdef _MOLCAS_MPP_
@@ -54,7 +54,7 @@ real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, val, WALLT, X
 integer(kind=iwp), allocatable :: ISAV(:)
 real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), &
                               DFro_AO(:), DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), &
-                              DSUM(:), EigT(:,:), FAOs(:,:), FFro(:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), &
+                              DSUM(:), EigT(:,:), FFro(:), FMOs(:,:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), &
                               OMGT(:,:), RDMFock(:,:), T2AO(:), Trf(:), VECROT(:), WRK1(:), WRK2(:)
 real(kind=wp), allocatable, target :: DPT2Canti_(:), DPT2C(:)
 real(kind=wp), pointer :: DPT2Canti(:)
@@ -608,41 +608,44 @@ if (do_grad) then
       !! MO -> AO transformations for DPT2 and DPT2C
       call OLagTrf(1,iSym,NBSQT,CMOPT2,DPT2,DPT2_AO,WRK1)
       call OLagTrf(1,iSym,NBSQT,CMOPT2,DPT2C,DPT2C_AO,WRK1)
-      !! For DF-CASPT2, Fock transformation of DPT2, DPT2C, DIA,
-      !! DA is done here, but not OLagVVVO
-      !! It seems that it is not possible to do this
-      !! transformation in OLagVVVO, because the frozen-part of
+      !! For DF-CASPT2, Fock transformation of DPT2, DPT2C, DIA, DA is done here, but not OLagVVVO
+      !! It seems that it is not possible to do this transformation in OLagVVVO, because the frozen-part of
       !! the DPT2 is obtained after OLagVVVO.
-      ! With if_FroSCF, the frozen part (3) and the SCF minus the present active density (4) are transformed at the same time.
-      ! The latter gives the Fock matrix of the SCF density.
+      ! With if_FroSCF, the frozen part (3) is transformed at the same time.
+      ! Only the occupied columns of the MO Fock matrices are used in EigDer.
       nDens = 2
-      if (if_FroSCF) nDens = 4
+      if (if_FroSCF) nDens = 3
+      nOcc = nFro(iSym)+nIsh(iSym)+nAsh(iSym)
       call mma_allocate(DAOs,NBSQT,nDens,Label='DAOs')
-      call mma_allocate(FAOs,NBSQT,nDens,Label='FAOs')
+      call mma_allocate(FMOs,NBSQT,nDens,Label='FMOs')
       DAOs(:,1) = DPT2_AO(:)
       DAOs(:,2) = DPT2C_AO(:)
       if (if_FroSCF) then
         call mma_allocate(DFro_AO,NBSQT,Label='DFro_AO')
         call OLagTrf(1,iSym,NBSQT,CMOPT2,DFro,DFro_AO,WRK1)
         DAOs(:,3) = DFro_AO(:)
-        call OLagFroD(NBSQT,nAshT,DAOs(:,4),WRK2,RDMSCF-RDMFock,Trf)
-        DAOs(:,4) = DAOs(:,4)-WRK2(1:NBSQT)
       end if
-      call OLagFro4(NBSQT,1,1,1,1,1,nDens,DAOs,FAOs,WRK1)
-      FPT2_AO(:) = FAOs(:,1)
-      FPT2C_AO(:) = FAOs(:,2)
-      !! AO -> MO transformations for FPT2AO and FPT2CAO
-      call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2,FPT2_AO,WRK1)
-      call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2C,FPT2C_AO,WRK1)
+      call OLagFro4(NBSQT,1,1,1,1,1,nDens,DAOs,FMOs,nOcc,CMOPT2)
+      FPT2(:) = FMOs(:,1)
+      FPT2C(:) = FMOs(:,2)
       if (if_FroSCF) then
         call mma_allocate(FFro,NBSQT,Label='FFro')
-        call mma_allocate(FSCF,NBSQT,Label='FSCF')
-        call OLagTrf(2,iSym,NBSQT,CMOPT2,FFro,FAOs(:,3),WRK1)
-        call OLagTrf(2,iSym,NBSQT,CMOPT2,FSCF,FAOs(:,4),WRK1)
-        FSCF(:) = FSCF(:)+FIFA_all(1:NBSQT)
+        FFro(:) = FMOs(:,3)
       end if
       call mma_deallocate(DAOs)
-      call mma_deallocate(FAOs)
+      call mma_deallocate(FMOs)
+      if (if_FroSCF) then
+        ! The SCF density minus the present active density: the full Fock matrix is needed.
+        call mma_allocate(DAOs,NBSQT,1,Label='DAOs')
+        call mma_allocate(FMOs,NBSQT,1,Label='FMOs')
+        call mma_allocate(FSCF,NBSQT,Label='FSCF')
+        call OLagFroD(NBSQT,nAshT,DAOs(:,1),WRK2,RDMSCF-RDMFock,Trf)
+        DAOs(:,1) = DAOs(:,1)-WRK2(1:NBSQT)
+        call OLagFro4(NBSQT,1,1,1,1,1,1,DAOs,FMOs,nBasT-nDel(iSym),CMOPT2)
+        FSCF(:) = FMOs(:,1)+FIFA_all(1:NBSQT)
+        call mma_deallocate(DAOs)
+        call mma_deallocate(FMOs)
+      end if
     else
       !write(u6,*) 'dpt'
       !call sqprt(dpt2,nbast)
@@ -684,7 +687,7 @@ if (do_grad) then
   !call sqprt(olag,nbast)
   !write(u6,*) 'fpt2'
   !call sqprt(fpt2,nbast)
-  call EigDer(NBSQT,nAshT,DPT2,DPT2C,FPT2_AO,FPT2C_AO,DRDMFock,CMOPT2,Trf,FPT2,FPT2C,FIFA_all,FIMO_all,RDMFock)
+  call EigDer(NBSQT,nAshT,DPT2,DPT2C,DRDMFock,Trf,FPT2,FPT2C,FIFA_all,FIMO_all,RDMFock)
   !call test2_dens(olag,depsa)
   !write(u6,*) 'olag after eigder'
   !call sqprt(olag,nbast)
@@ -711,8 +714,7 @@ if (do_grad) then
     call mma_allocate(DRDMSCF,nAshT**2,Label='DRDMSCF')
     WRK2(1:NBSQT) = Zero
     DRDMSCF(:) = Zero
-    ! EigDer reads the AO Fock matrices only without frozen orbitals
-    call EigDer(NBSQT,nAshT,DFro,WRK2,WRK2,WRK2,DRDMSCF,CMOPT2,Trf,FFro,WRK2,FSCF,FIMO_all,RDMSCF)
+    call EigDer(NBSQT,nAshT,DFro,WRK2,DRDMSCF,Trf,FFro,WRK2,FSCF,FIMO_all,RDMSCF)
     ! CI Lagrangian from DRDMSCF is later evaluated once in GrdCls
     iSQ = 1+nFro(1)+nIsh(1)+nBasT*(nFro(1)+nIsh(1))
     if ((jState == iRlxRoot) .or. IFMSCOUP) then

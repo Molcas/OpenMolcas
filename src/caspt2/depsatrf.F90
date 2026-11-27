@@ -30,7 +30,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NBSQT, nAshT
 real(kind=wp), intent(in) :: DEPSA(nAshT,nAshT)
 real(kind=wp), intent(out) :: FPT2(NBSQT), WRK1(NBSQT), WRK2(NBSQT)
-integer(kind=iwp) :: iAshI, iOrb, iSym, iSymA, iSymB, iSymI, iSymJ, jAsh, jAshI, jOrb, nBasI, nCorI
+integer(kind=iwp) :: iAshI, iOrb, iSym, iSymA, iSymB, iSymI, iSymJ, jAsh, jAshI, jOrb, nBasI, nCorI, nOcc
 real(kind=wp), allocatable :: DAO(:), DMO(:)
 
 FPT2(1:nBasT**2) = Zero
@@ -57,13 +57,9 @@ if (IfChol) then
     end do
     call OLagTrf(1,iSym,NBSQT,CMOPT2,DMO,DAO,WRK1)
   end do
-  !! Compute G(D)
-  !! it's very inefficient
-  call OLagFro4(NBSQT,1,1,1,1,1,1,DAO,DMO,WRK2)
-  !! G(D) in AO -> G(D) in MO
-  do iSym=1,nSym
-    call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2,DMO,WRK1)
-  end do
+  !! Compute G(D) in MO, only the occupied columns are needed
+  nOcc = nFro(1)+nIsh(1)+nAsh(1)
+  call OLagFro4(NBSQT,1,1,1,1,1,1,DAO,FPT2,nOcc,CMOPT2)
   call mma_deallocate(DAO)
   call mma_deallocate(DMO)
 else
