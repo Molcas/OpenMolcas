@@ -37,7 +37,7 @@ use BDerNEV, only: BDerNEV_initial, BDerNEV_final1, BDerNEV_final2
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
-use caspt2_global, only: nCLag
+use caspt2_global, only: iParRHS, nCLag
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
@@ -462,7 +462,15 @@ if (do_grad) then
     !write(u6,*) 'ialgo = ',ialgo
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
     if (IfChol .and. (iALGO == 1)) then
-      call OLagNS_RI(iSym,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
+#     ifdef _MOLCAS_MPP_
+      if (iParRHS == 4) then
+        call OLagNS_RI_Striped(iSym,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
+      else
+#     endif
+        call OLagNS_RI(iSym,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
+#     ifdef _MOLCAS_MPP_
+      end if
+#     endif
     else
       call OLagNS2(iSym,NBSQT,lT2AO,DPT2C,T2AO)
     end if

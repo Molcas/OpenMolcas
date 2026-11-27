@@ -246,6 +246,7 @@ set (sources
      olagns2.F90
      olagns_hel2.F90
      olagns_ri.F90
+     olagns_ri_striped.F90
      olagtrf.F90
      olagvvvo.F90
      opnfls_caspt2.F90
