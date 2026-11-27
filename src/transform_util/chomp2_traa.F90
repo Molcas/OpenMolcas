@@ -29,7 +29,7 @@ real(kind=wp), intent(in) :: CMO(NCMO)
 integer(kind=iwp) :: i, iFBatch, iiVec, iStrt, iStrt0MO, iStrtVec_FAB, iVec, j, jStrt, jStrt0MO, jVec, Len_XAj, Len_XBi, Naj, Nbi, &
                      NFAB, NumFV
 logical(kind=iwp) :: TCVC, TCVCt
-real(kind=wp), allocatable :: XAj(:), XBi(:), FAB(:,:)
+real(kind=wp), allocatable :: FAB(:,:), XAj(:), XBi(:)
 
 ! Memory to allocate & Nr. of Cholesky vectors transformable
 ! A=Alpha(AO);  B=Beta(AO)
@@ -125,7 +125,5 @@ do iiVec=1,NumV,nFVec
   call mma_deallocate(FAB)
 end do
 ! END LOOP iiVec
-
-return
 
 end subroutine ChoMP2_TraA

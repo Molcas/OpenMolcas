@@ -13,14 +13,14 @@
 !PAM97 For MOLCAS-4
 subroutine prwf_vibrot(ndim,R)
 
-use Vibrot_globals, only: J1A, J2A, nvib1, Vibwvs, iad12
+use Vibrot_globals, only: iad12, J1A, J2A, nvib1, Vibwvs
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: ndim
 real(kind=wp), intent(in) :: R(*)
-integer(kind=iwp) :: ne1, ndim1, nwork, J1, Jad1, ist, iadr1, i, nv, nvsta, nvend
+integer(kind=iwp) :: i, iadr1, ist, J1, Jad1, ndim1, ne1, nv, nvend, nvsta, nwork
 real(kind=wp), allocatable :: vib(:)
 
 write(u6,*)
@@ -63,8 +63,6 @@ call mma_deallocate(vib)
 
 call CollapseOutput(0,'PRINTOUT OF VIBRATIONAL WAVE FUNCTIONS')
 write(u6,*)
-
-return
 
 1001 format(1x,a,i3)
 1002 format(5x,a12,8x,'v=',5(i2,13x))

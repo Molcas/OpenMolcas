@@ -55,6 +55,4 @@ end if
 call mma_deallocate(Ly0)
 call mma_deallocate(Lx0)
 
-return
-
 end subroutine ChoMP2_GenE
