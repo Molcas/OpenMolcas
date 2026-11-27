@@ -166,7 +166,12 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   E2Old = SO_E2_Orbital(Um-Ident())
   ! trust region of the macroiteration: actual against predicted change
   if (this%Have_Prev) then
-    Ratio = (E2Old-this%E_Prev)/(this%E_Pred-this%E_Prev)
+    ! a vanishing predicted change carries no information (0/0): keep the radius
+    if (abs(this%E_Pred-this%E_Prev) > 1.0e-10_wp) then
+      Ratio = (E2Old-this%E_Prev)/(this%E_Pred-this%E_Prev)
+    else
+      Ratio = Half
+    end if
     if (Ratio < 0.25_wp) then
       this%Trust_Tot = max(0.05_wp,Half*this%Trust_Tot)
     else if ((Ratio > 0.75_wp) .and. this%At_Boundary) then
