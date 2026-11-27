@@ -111,7 +111,7 @@ use mh5, only: mh5_put_attr, mh5_put_dset
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -1776,11 +1776,11 @@ if (DoCholesky) then
     ! with a fixed potential from rho_A on PRERFIL)
     call f_Inquire('PRERFIL',OFE_Fixed)
     if ((ICIONLY /= 0) .or. OFE_Fixed) then
-      call Put_dScalar('FDET SC flag',Zero)
+      call Put_iScalar('FDET SC flag',0)
     else if (nRoots == 1) then
-      call Put_dScalar('FDET SC flag',One)
+      call Put_iScalar('FDET SC flag',1)
     else
-      call Put_dScalar('FDET SC flag',Two)
+      call Put_iScalar('FDET SC flag',2)
     end if
     call Put_dScalar('FDET energy',Energy_AB)
   end if

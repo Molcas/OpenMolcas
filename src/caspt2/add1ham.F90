@@ -31,9 +31,6 @@ implicit none
 integer(kind=iwp), intent(in) :: nH1EFF
 real(kind=wp), intent(inout) :: H1EFF(nH1Eff)
 integer(kind=iwp) :: ICOMP, IOPT, IRC, ISYLBL, nTemp
-#ifdef _DEBUGPRINT_
-integer(kind=iwp) :: ISTLT, iSym
-#endif
 logical(kind=iwp) :: Found
 character(len=8) :: Label
 real(kind=wp), allocatable :: Coul(:), ONEHAM(:), Temp(:), Vxc(:)
@@ -74,15 +71,7 @@ if (RFpert) then
 end if
 
 #ifdef _DEBUGPRINT_
-write(u6,*) ' 1-EL HAMILTONIAN (MAY INCLUDE REACTION FIELD)'
-ISTLT = 0
-do ISYM=1,NSYM
-  if (NBAS(ISYM) > 0) then
-    write(u6,'(6X,A,I2)') ' SYMMETRY SPECIES:',ISYM
-    call TRIPRT(' ',' ',H1EFF(1+ISTLT),NBAS(ISYM))
-    ISTLT = ISTLT+nTri_Elem(NBAS(ISYM))
-  end if
-end do
+call Print_H1EFF(' 1-EL HAMILTONIAN (MAY INCLUDE REACTION FIELD)')
 #endif
 
 ! Orbital-free embedding (OFE): add the fixed embedding potential of
@@ -113,7 +102,19 @@ if (Do_OFemb) then
   call mma_deallocate(Vxc)
   call NameRun('#Pop')    ! switch back to old RUNFILE
 # ifdef _DEBUGPRINT_
-  write(u6,*) ' 1-EL HAMILTONIAN INCLUDING OFE POTENTIAL'
+  call Print_H1EFF(' 1-EL HAMILTONIAN INCLUDING OFE POTENTIAL')
+# endif
+end if
+
+#ifdef _DEBUGPRINT_
+contains
+
+subroutine Print_H1EFF(Title)
+
+  character(len=*), intent(in) :: Title
+  integer(kind=iwp) :: ISTLT, iSym
+
+  write(u6,*) Title
   ISTLT = 0
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
@@ -122,7 +123,8 @@ if (Do_OFemb) then
       ISTLT = ISTLT+nTri_Elem(NBAS(ISYM))
     end if
   end do
-# endif
-end if
+
+end subroutine Print_H1EFF
+#endif
 
 end subroutine ADD1HAM
