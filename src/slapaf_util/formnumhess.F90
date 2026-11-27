@@ -29,6 +29,12 @@ real(kind=wp), allocatable :: dDipM(:), Degen2(:), FEq(:,:,:), H(:), HB(:), Hx(:
 !***********************************************************************
 !                                                                      *
 mTR = mTROld
+
+! No internal coordinates.
+if (nInter == 0) then
+  iNeg = 0
+  return
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *

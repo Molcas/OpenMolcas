@@ -13,6 +13,7 @@ subroutine Hss_q()
 
 use Slapaf_Info, only: Analytic_Hessian, Curvilinear, Degen, dqInt, iRef, lOld, nDimBC, Smmtrc
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
@@ -31,6 +32,13 @@ if (lOld) return
 
 nQQ = size(dqInt,1)
 nAtom = size(Degen,2)
+
+! No internal-coordinate Hessian to transform.
+if (nQQ == 0) then
+  rDum(1) = Zero
+  call Put_dArray('Hss_upd',rDum,0)
+  return
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
