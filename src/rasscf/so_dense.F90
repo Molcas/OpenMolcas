@@ -45,11 +45,13 @@ real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 
 !> Integral-dependent quantities for the current orbitals
 real(kind=wp), allocatable :: JM(:,:,:,:), KM(:,:,:,:), H(:,:), FI(:,:), FA(:,:), AM(:,:)
+!> G^ql operators for the current densities: S(:,q) = sum_l GOp(:,:,q,l) X(:,l)
+real(kind=wp), allocatable :: GOp(:,:,:,:)
 real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
 public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
           SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
-          SO_Set_Densities, SO_Supported, SO_Unblock_D, SymOf, Typ
+          SO_Hess_Diag, SO_Set_Densities, SO_Supported, SO_Unblock_D, SymOf, Typ
 
 contains
 
@@ -195,6 +197,7 @@ subroutine SO_Orbitals(CMO)
     iOff(iSym) = iOff(iSym-1)+nOrbSO(iSym-1)
   end do
   if (allocated(JM)) deallocate(JM,KM,H,FI,FA,AM)
+  if (allocated(GOp)) deallocate(GOp)
   allocate(JM(nOrbT,nOrbT,nOcc,nOcc),KM(nOrbT,nOrbT,nOcc,nOcc),H(nOrbT,nOrbT),FI(nOrbT,nOrbT),FA(nOrbT,nOrbT),AM(nOrbT,nOrbT))
   JM(:,:,:,:) = Zero
   KM(:,:,:,:) = Zero
@@ -318,6 +321,7 @@ subroutine SO_Derived()
       end do
     end do
   end do
+  call SO_Build_GOp()
 end subroutine SO_Derived
 
 function SO_Energy() result(E)
@@ -331,65 +335,93 @@ subroutine SO_Gradient(G)
   G(:,:) = 2.0_wp*(AM(:,:)-transpose(AM(:,:)))
 end subroutine SO_Gradient
 
-!> S(:,q) = sum_l G^ql X(:,l), q, l occupied (S(:,a) = 0 for secondary a);
-!> with S(T) the matrix B = A + S(T) of Eq. (19)
-subroutine SO_GContract(X,S)
-  use Constants, only: Zero, One, Two, Four
-  real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
-  real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
-  real(kind=wp), allocatable :: F(:,:), Lm(:,:)
+!> The G^ql operators (Eqs. 13-16, KKW-I) for the current integrals and
+!> densities, as matrices GOp(:,:,q,l) with S(:,q) = sum_l GOp(:,:,q,l) X(:,l)
+subroutine SO_Build_GOp()
+  use Constants, only: Zero, Two, Four
+  real(kind=wp), allocatable :: F(:,:)
   integer(kind=iwp) :: q, l, qg, lg, t, u, v, w, vg
   real(kind=wp) :: Fac
 
-  allocate(F(nOrbT,nOrbT),Lm(nOrbT,nOrbT))
+  if (.not. allocated(GOp)) allocate(GOp(nOrbT,nOrbT,nOcc,nOcc))
+  allocate(F(nOrbT,nOrbT))
   F(:,:) = FI(:,:)+FA(:,:)
-  S(:,:) = Zero
   do qg=1,nOcc
     q = Occ(qg)
     do lg=1,nOcc
       l = Occ(lg)
       if ((Typ(q) <= 1) .and. (Typ(l) <= 1)) then
         ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
-        Lm(:,:) = Four*KM(:,:,qg,lg)-transpose(KM(:,:,qg,lg))-JM(:,:,qg,lg)
-        if (q == l) Lm(:,:) = Lm(:,:)+F(:,:)
-        call DGEMV_('N',nOrbT,nOrbT,Two,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
+        GOp(:,:,qg,lg) = Two*(Four*KM(:,:,qg,lg)-transpose(KM(:,:,qg,lg))-JM(:,:,qg,lg))
+        if (q == l) GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Two*F(:,:)
       else if ((Typ(q) == 2) .and. (Typ(l) <= 1)) then
         ! G^tj_ps = sum_v D_tv L^vj_ps
         t = ActOf(q)
-        Lm(:,:) = Zero
+        GOp(:,:,qg,lg) = Zero
         do v=1,nAct
           vg = OccOf(Act(v))
-          Lm(:,:) = Lm(:,:)+Dact(t,v)*(Four*KM(:,:,vg,lg)-transpose(KM(:,:,vg,lg))-JM(:,:,vg,lg))
+          GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Dact(t,v)*(Four*KM(:,:,vg,lg)-transpose(KM(:,:,vg,lg))-JM(:,:,vg,lg))
         end do
-        call DGEMV_('N',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       else if ((Typ(q) <= 1) .and. (Typ(l) == 2)) then
         ! G^jt_ps = G^tj_sp
         t = ActOf(l)
-        Lm(:,:) = Zero
+        GOp(:,:,qg,lg) = Zero
         do v=1,nAct
           vg = OccOf(Act(v))
-          Lm(:,:) = Lm(:,:)+Dact(t,v)*(Four*KM(:,:,vg,qg)-transpose(KM(:,:,vg,qg))-JM(:,:,vg,qg))
+          GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Dact(t,v)*(Four*transpose(KM(:,:,vg,qg))-KM(:,:,vg,qg)-transpose(JM(:,:,vg,qg)))
         end do
-        call DGEMV_('T',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       else
         ! G^tu_ps = FI_ps D_tu + sum_vw [J^vw_ps G_tu,vw + 2 K^vw_ps G_tv,uw]
         t = ActOf(q)
         u = ActOf(l)
-        Lm(:,:) = FI(:,:)*Dact(t,u)
+        GOp(:,:,qg,lg) = FI(:,:)*Dact(t,u)
         do v=1,nAct
           do w=1,nAct
             Fac = Gam(t,u,v,w)
-            if (Fac /= Zero) Lm(:,:) = Lm(:,:)+Fac*JM(:,:,OccOf(Act(v)),OccOf(Act(w)))
+            if (Fac /= Zero) GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Fac*JM(:,:,OccOf(Act(v)),OccOf(Act(w)))
             Fac = Gam(t,v,u,w)
-            if (Fac /= Zero) Lm(:,:) = Lm(:,:)+Two*Fac*KM(:,:,OccOf(Act(v)),OccOf(Act(w)))
+            if (Fac /= Zero) GOp(:,:,qg,lg) = GOp(:,:,qg,lg)+Two*Fac*KM(:,:,OccOf(Act(v)),OccOf(Act(w)))
           end do
         end do
-        call DGEMV_('N',nOrbT,nOrbT,One,Lm,nOrbT,X(:,l),1,One,S(:,q),1)
       end if
     end do
   end do
-  deallocate(F,Lm)
+  deallocate(F)
+end subroutine SO_Build_GOp
+
+!> S(:,q) = sum_l G^ql X(:,l), q, l occupied (S(:,a) = 0 for secondary a);
+!> with S(T) the matrix B = A + S(T) of Eq. (19)
+subroutine SO_GContract(X,S)
+  use Constants, only: Zero, One
+  real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
+  integer(kind=iwp) :: qg, lg
+
+  S(:,:) = Zero
+  do qg=1,nOcc
+    do lg=1,nOcc
+      call DGEMV_('N',nOrbT,nOrbT,One,GOp(:,:,qg,lg),nOrbT,X(:,Occ(lg)),1,One,S(:,Occ(qg)),1)
+    end do
+  end do
 end subroutine SO_GContract
+
+!> Diagonal of the orbital Hessian at U = 1 for the rotations (Lp(i),Lq(i)),
+!> Lq occupied, as used in the AH matrix (HR(p,q) for R = E_pq - E_qp):
+!> -2 (A_pp + A_qq) + 2 [G^qq_pp - G^qp_pq - G^pq_qp + G^pp_qq] (p terms if p occupied)
+subroutine SO_Hess_Diag(nP,Lp,Lq,Dg)
+  use Constants, only: Two
+  integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
+  real(kind=wp), intent(out) :: Dg(nP)
+  integer(kind=iwp) :: i, p, q, pg, qg
+  do i=1,nP
+    p = Lp(i)
+    q = Lq(i)
+    pg = OccOf(p)
+    qg = OccOf(q)
+    Dg(i) = -Two*(AM(p,p)+AM(q,q))+Two*GOp(p,p,qg,qg)
+    if (pg > 0) Dg(i) = Dg(i)+Two*(GOp(q,q,pg,pg)-GOp(p,q,qg,pg)-GOp(q,p,pg,qg))
+  end do
+end subroutine SO_Hess_Diag
 
 !> HR = Hessian times the rotation R (antisymmetric), as an antisymmetric
 !> matrix: Y = A R^T + R^T A + 2 sum_ls G^ql_ps R_sl,  HR = Y - Y^T
@@ -698,6 +730,7 @@ subroutine SO_Dense_Free()
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)
   if (allocated(Dact)) deallocate(Dact,Gam)
   if (allocated(JM)) deallocate(JM,KM,H,FI,FA,AM)
+  if (allocated(GOp)) deallocate(GOp)
   nOrbT = 0
   nOcc = 0
   nAct = 0

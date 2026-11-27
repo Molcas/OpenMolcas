@@ -63,8 +63,8 @@ function SO_WMK_Requested() result(Res)
 end function SO_WMK_Requested
 
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, &
-                      SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SymOf, Typ
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_Hess_Diag, SO_HessVec_T, &
+                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SymOf, Typ
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
@@ -82,6 +82,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
   real(kind=wp) :: dE, E2, E2Old, GNorm, Ratio, XMax
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
+  ! development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
+  real(kind=wp) :: Tim(5), T0
 
   if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
@@ -94,10 +96,14 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   C0(:) = CMO(1:nTot2)
   Dp(:) = D(1:NACPAR)
   Pcur(:) = P(1:NACPR2)
+  Tim(:) = Zero
+  call cpu_time(T0)
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  call Tick(1)
 
   call SO_Dense_Setup(Dp,Pcur)
   call SO_Orbitals(C0)
+  call Tick(2)
   allocate(G(nOrbT,nOrbT),At(nOrbT,nOrbT),Rm(nOrbT,nOrbT),Um(nOrbT,nOrbT),Tm(nOrbT,nOrbT),Wm(nOrbT,nOrbT),Xm(nOrbT,nOrbT), &
            Uint(nOrbT,nOrbT))
   ! non-redundant rotations (all), and the internal ones (active-inactive)
@@ -141,13 +147,17 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       GNorm = sqrt(GNorm)
       write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Ident()),GNorm
       if (GNorm < 1.0e-6_wp) exit
+      call Tick(5)
       call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
+      call Tick(3)
       call Expm(Rm,Xm)
       call SO_Rotate_Integrals(Xm)
       call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Uint,nOrbT,Xm,nOrbT,Zero,Wm,nOrbT)
       Uint(:,:) = Wm(:,:)
       Tm(:,:) = Zero
+      call Tick(5)
       call CI_Step(Tm)
+      call Tick(4)
     end do
   end if
 
@@ -176,7 +186,9 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     end do
     GNorm = sqrt(GNorm)
     if ((GNorm < 1.0e-6_wp) .and. (iMicro > 1)) exit
+    call Tick(5)
     call AH_Solve(nPar,Pp,Pq,Um,At,G,this%Trust,Rm,XMax)
+    call Tick(3)
     if ((iMicro == 2) .and. SO_Check_Requested()) call FD_Check_T()
     ! U <- U exp(dR), with max|U - 1| <= Trust_Tot (bisection on dR)
     do k=1,30
@@ -189,7 +201,9 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     end do
     Um(:,:) = Wm(:,:)
     Tm(:,:) = Um(:,:)-Ident()
+    call Tick(5)
     call CI_Step(Tm)
+    call Tick(4)
     E2 = SO_E2_Orbital(Tm)
     dE = E2-E2Old
     E2Old = E2
@@ -199,6 +213,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
   this%E_Pred = E2
   this%Have_Prev = .true.
+  call Tick(5)
+  write(u6,'(1X,A,5F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(:)
 
   ! new orbitals C0 Uint U, per irrep
   call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Uint,nOrbT,Um,nOrbT,Zero,Wm,nOrbT)
@@ -218,6 +234,14 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   deallocate(C0,Dp,Pcur,G,At,Rm,Um,Tm,Wm,Xm,Uint,Pp,Pq,Ip,Iq)
 
 contains
+
+  subroutine Tick(iT)
+    integer(kind=iwp), intent(in) :: iT
+    real(kind=wp) :: T1
+    call cpu_time(T1)
+    Tim(iT) = Tim(iT)+T1-T0
+    T0 = T1
+  end subroutine Tick
 
   function Ident() result(Id)
     real(kind=wp) :: Id(nOrbT,nOrbT)
@@ -245,10 +269,49 @@ contains
     deallocate(Term,Tmp)
   end subroutine Expm
 
+  !> AH step: Davidson (default) or the explicit Hessian (MOLCAS_SO_AH=DENSE);
+  !> with MOLCAS_SO_CHECK=YES both, compared
+  subroutine AH_Solve(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
+    integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
+    real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
+    real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
+    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
+    real(kind=wp) :: DMx, XMx2
+    integer(kind=iwp) :: m
+    character(len=8) :: Val
+    integer(kind=iwp) :: Length, iStat
+    call get_environment_variable('MOLCAS_SO_AH',Val,Length,iStat)
+    if ((iStat == 0) .and. ((Val(1:1) == 'D') .or. (Val(1:1) == 'd'))) then
+      call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
+      return
+    end if
+    call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
+    if (SO_Check_Requested()) then
+      allocate(dR2(nOrbT,nOrbT))
+      call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR2,XMx2)
+      write(u6,'(1X,A,2ES12.4,A,ES12.4)') 'WMK AH check: max|dR| Davidson/dense',XMx,XMx2,'  max|diff|',maxval(abs(dR-dR2))
+      ! exact Hessian diagonal at U = 1 against unit-vector products (at the current U)
+      allocate(Hd(nP),HRc(nOrbT,nOrbT))
+      call SO_Hess_Diag(nP,Lp,Lq,Hd)
+      DMx = Zero
+      do m=1,nP
+        dR2(:,:) = Zero
+        dR2(Lp(m),Lq(m)) = One
+        dR2(Lq(m),Lp(m)) = -One
+        call SO_HessVec_T(Uc,Atc,dR2,HRc)
+        DMx = max(DMx,abs(HRc(Lp(m),Lq(m))-Hd(m)))
+      end do
+      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',maxval(abs(Uc-Ident()))
+      deallocate(Hd,HRc)
+      deallocate(dR2)
+    end if
+  end subroutine AH_Solve
+
+
   !> Augmented-Hessian step over the parameters (Lp(i),Lq(i)) at U, limited
   !> to the trust radius Trst (largest element); along the lowest
   !> eigenvector if its first component vanishes
-  subroutine AH_Solve(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
+  subroutine AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
     integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
     real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
@@ -295,7 +358,7 @@ contains
       dR(Lq(ii),Lp(ii)) = -dR(Lp(ii),Lq(ii))
     end do
     deallocate(AH,Ev,HR,Work)
-  end subroutine AH_Solve
+  end subroutine AH_Solve_Dense
 
   !> CI step with H^(2)(T) through the solver interface; new averaged densities
   subroutine CI_Step(Tc)
@@ -359,6 +422,160 @@ contains
   end subroutine FD_Check_T
 
 end subroutine WMK_Step
+
+!> Davidson solution of the damped AH problem (KKW-I Eq. 33)
+!>   ( 0      lam g^T ) ( v0 )       ( v0 )
+!>   ( lam g  H       ) ( v  ) = mu  ( v  ),   x = v / (lam v0),
+!> i.e. g + (H - mu) x = 0, with lam >= 1 chosen by bisection (in the
+!> subspace) so that max|x| <= Trst; Hessian-vector products only,
+!> diagonal preconditioner (exact Hessian diagonal at U = 1)
+subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
+  use SO_Dense, only: SO_Hess_Diag, SO_HessVec_T
+  use Constants, only: Zero, One, Two, Half
+  integer(kind=iwp), intent(in) :: nOrbT
+  integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
+  real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
+  real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
+  integer(kind=iwp), parameter :: MaxSub = 40
+  real(kind=wp), allocatable :: Bv(:,:), Sv(:,:), gv(:), Hd(:), x(:), r(:), HR(:,:), Rv(:,:), c(:)
+  real(kind=wp) :: Gnrm, Lam, Lo, Hi, Mu, RNrm, Tol, Den, v0
+  integer(kind=iwp) :: ii, jj, iIt, nB, iBis
+  allocate(Bv(nP,MaxSub),Sv(nP,MaxSub),gv(nP),Hd(nP),x(nP),r(nP),HR(nOrbT,nOrbT),Rv(nOrbT,nOrbT),c(MaxSub))
+  do ii=1,nP
+    gv(ii) = Gc(Lp(ii),Lq(ii))
+  end do
+  call SO_Hess_Diag(nP,Lp,Lq,Hd)
+  Gnrm = sqrt(dot_product(gv,gv))
+  dR(:,:) = Zero
+  XMx = Zero
+  if (Gnrm < 1.0e-14_wp) then
+    deallocate(Bv,Sv,gv,Hd,x,r,HR,Rv,c)
+    return
+  end if
+  Tol = max(1.0e-2_wp*Gnrm,1.0e-10_wp)
+  ! first vector: preconditioned gradient
+  do ii=1,nP
+    Bv(ii,1) = -gv(ii)/max(abs(Hd(ii)),1.0e-2_wp)
+  end do
+  Bv(:,1) = Bv(:,1)/sqrt(dot_product(Bv(:,1),Bv(:,1)))
+  nB = 0
+  Lam = One
+  do iIt=1,MaxSub
+    nB = nB+1
+    call HVec(Bv(:,nB),Sv(:,nB))
+    ! damping: lam = 1, or bisection so that max|x| = Trst
+    call Sub_Solve(One,x,Mu,c)
+    Lam = One
+    if (maxval(abs(x)) > Trst) then
+      Lo = One
+      Hi = Two
+      do iBis=1,60
+        call Sub_Solve(Hi,x,Mu,c)
+        if (maxval(abs(x)) <= Trst) exit
+        Lo = Hi
+        Hi = Two*Hi
+      end do
+      do iBis=1,50
+        Lam = Half*(Lo+Hi)
+        call Sub_Solve(Lam,x,Mu,c)
+        if (maxval(abs(x)) > Trst) then
+          Lo = Lam
+        else
+          Hi = Lam
+        end if
+        if (Hi-Lo < 1.0e-6_wp*Lo) exit
+      end do
+      Lam = Hi
+      call Sub_Solve(Lam,x,Mu,c)
+    end if
+    ! residual of g + (H - mu) x = 0
+    r(:) = gv(:)-Mu*x(:)
+    do jj=1,nB
+      r(:) = r(:)+(c(jj))*Sv(:,jj)
+    end do
+    RNrm = sqrt(dot_product(r,r))
+    if ((RNrm < Tol) .or. (nB == min(MaxSub,nP))) exit
+    ! new vector: preconditioned residual, orthonormalized (twice)
+    do ii=1,nP
+      Den = Hd(ii)-Mu
+      if (abs(Den) < 1.0e-2_wp) Den = sign(1.0e-2_wp,Den)
+      Bv(ii,nB+1) = -r(ii)/Den
+    end do
+    do jj=1,nB
+      Bv(:,nB+1) = Bv(:,nB+1)-dot_product(Bv(:,jj),Bv(:,nB+1))*Bv(:,jj)
+    end do
+    do jj=1,nB
+      Bv(:,nB+1) = Bv(:,nB+1)-dot_product(Bv(:,jj),Bv(:,nB+1))*Bv(:,jj)
+    end do
+    v0 = sqrt(dot_product(Bv(:,nB+1),Bv(:,nB+1)))
+    if (v0 < 1.0e-10_wp) exit
+    Bv(:,nB+1) = Bv(:,nB+1)/v0
+  end do
+  XMx = maxval(abs(x))
+  do ii=1,nP
+    dR(Lp(ii),Lq(ii)) = x(ii)
+    dR(Lq(ii),Lp(ii)) = -x(ii)
+  end do
+  write(u6,'(1X,A,I4,A,ES10.2,A,F8.3)') 'WMK AH Davidson: its',nB,'  |res|',RNrm,'  lambda',Lam
+  deallocate(Bv,Sv,gv,Hd,x,r,HR,Rv,c)
+
+contains
+
+  subroutine HVec(b,sv_)
+    real(kind=wp), intent(in) :: b(nP)
+    real(kind=wp), intent(out) :: sv_(nP)
+    integer(kind=iwp) :: m
+    Rv(:,:) = Zero
+    do m=1,nP
+      Rv(Lp(m),Lq(m)) = b(m)
+      Rv(Lq(m),Lp(m)) = -b(m)
+    end do
+    call SO_HessVec_T(Uc,Atc,Rv,HR)
+    do m=1,nP
+      sv_(m) = HR(Lp(m),Lq(m))
+    end do
+  end subroutine HVec
+
+  !> lowest eigenvector of the damped AH matrix in the subspace; the
+  !> step x (full space), mu, and the subspace coefficients cc of x
+  subroutine Sub_Solve(Lm,xx,Mu_,cc)
+    real(kind=wp), intent(in) :: Lm
+    real(kind=wp), intent(out) :: xx(nP), Mu_, cc(MaxSub)
+    real(kind=wp), allocatable :: M(:,:), Ev(:), Wk(:)
+    real(kind=wp) :: Big, w0
+    integer(kind=iwp) :: a, b, info, iSel
+    allocate(M(nB+1,nB+1),Ev(nB+1),Wk(3*(nB+1)))
+    M(:,:) = Zero
+    do a=1,nB
+      M(1,a+1) = Lm*dot_product(gv,Bv(:,a))
+      M(a+1,1) = M(1,a+1)
+      do b=1,nB
+        M(a+1,b+1) = Half*(dot_product(Bv(:,a),Sv(:,b))+dot_product(Bv(:,b),Sv(:,a)))
+      end do
+    end do
+    call DSYEV_('V','U',nB+1,M,nB+1,Ev,Wk,3*(nB+1),info)
+    if (info /= 0) call Abend()
+    ! the lowest eigenvector with a non-vanishing first component
+    iSel = 1
+    Big = maxval(abs(M(2:nB+1,1)))
+    do a=1,nB+1
+      if (abs(M(1,a)) > 1.0e-8_wp*max(Big,One)) then
+        iSel = a
+        exit
+      end if
+    end do
+    w0 = M(1,iSel)
+    Mu_ = Ev(iSel)
+    cc(:) = Zero
+    cc(1:nB) = M(2:nB+1,iSel)/(Lm*w0)
+    xx(:) = Zero
+    do a=1,nB
+      xx(:) = xx(:)+cc(a)*Bv(:,a)
+    end do
+    deallocate(M,Ev,Wk)
+  end subroutine Sub_Solve
+
+end subroutine AH_Davidson
 
 function WMK_Label(this) result(Label)
   class(WMK_Step_t), intent(in) :: this
