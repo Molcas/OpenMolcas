@@ -64,10 +64,12 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   integer(kind=iwp), parameter :: MxDet = 50000000
 ! largest deviation of the norm of the determinant expansion from one without a warning
   real(kind=wp), parameter :: ThrNorm = 1.0e-10_wp
+  ! natural orbitals of the same symmetry and RAS/GAS space whose occupations differ by less are degenerate
+  real(kind=wp), parameter :: ThrDeg = 1.0e-5_wp
   integer(kind=iwp) :: i, iAct, ib, iC, iCnt(2), iG, iMs, iSpin, iSym, it(4), iw, j, jC, k, kAct(8), Lev, nAlpha, nG, nLev, nMs, &
                        nSomo, nW, TwoMs(2), nDet(2), N99(4), N999(4), nFun(4)
   real(kind=wp) :: d, d2, ErrNorm, Hc, Hd(2), Hs, Occ, rNorm, s, sCSF, sDet(2), sSpat, TotCSF, TotDet(2), TotSpat, wg, wsum
-  logical(kind=iwp) :: DoDet(2), IsAlpha, Last
+  logical(kind=iwp) :: DoDet(2), IsAlpha, Last, Record
   character(len=12) :: MsLab(2)
   character(len=28) :: RowLab
   real(kind=wp) :: TA(2), TB(2), TC(2), TD(2)
@@ -323,13 +325,19 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   if (ErrNorm > ThrNorm) write(u6,'(6X,A,ES10.2)') 'WARNING: norm of the determinant expansion deviates by',ErrNorm
   write(u6,'(6X,A)') repeat('-',100)
 
-! in degenerate natural orbitals (e.g. dissociated N2) the values depend on the arbitrary mixing of
-! the degenerate orbitals (EntNO: looser checks); H depends on it more than I_tot
-  call Add_Info('SHANNON_CSF',[TotCSF],1,merge(2,4,EntNO))
-  if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1)],1,merge(2,4,EntNO))
-  call Add_Info('SHANNON_SPAT',[TotSpat],1,merge(2,4,EntNO))
-  call Add_Info('SHANNON_H',[Hc,Hs],2,merge(1,2,EntNO))
-  if (DoDet(1)) call Add_Info('SHANNON_HDET',[Hd(1)],1,merge(1,2,EntNO))
+  ! In natural orbitals with degenerate occupations (e.g. dissociated N2) any mixing of the degenerate
+  ! orbitals is an equally valid set: the values depend on it and are not recorded as check values.
+  Record = .true.
+  if (EntNO) Record = .not. Degenerate_NOs()
+  if (Record) then
+    call Add_Info('SHANNON_CSF',[TotCSF],1,4)
+    if (DoDet(1)) call Add_Info('SHANNON_DET',[TotDet(1)],1,4)
+    call Add_Info('SHANNON_SPAT',[TotSpat],1,4)
+    call Add_Info('SHANNON_H',[Hc,Hs],2,2)
+    if (DoDet(1)) call Add_Info('SHANNON_HDET',[Hd(1)],1,2)
+  else
+    write(u6,'(6X,A)') 'Degenerate natural orbitals: the values depend on their mixing (not recorded as check values).'
+  end if
 
   if (.not. EntBrief) call Rotation_Gradient()
   call CWTime(TD(1),TD(2))
@@ -452,7 +460,7 @@ contains
       '   (sym,r,s =',SymA(iMax(2)/(nLev+1)),OrbA(iMax(2)/(nLev+1)),OrbA(mod(iMax(2),nLev+1)),')'
     write(u6,'(6X,A,F17.10,A,F17.10,A,I3,2I7,A)') '  spatial             ',gNorm(3),'   max',gMax(3), &
       '   (sym,r,s =',SymA(iMax(3)/(nLev+1)),OrbA(iMax(3)/(nLev+1)),OrbA(mod(iMax(3),nLev+1)),')'
-    call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,4)
+    if (Record) call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,4)
 
     call mma_deallocate(Gx)
     call mma_deallocate(Sgm)
@@ -461,6 +469,31 @@ contains
     call mma_deallocate(SymA)
     call mma_deallocate(Part)
   end subroutine Rotation_Gradient
+
+  !> Two levels of the same symmetry and RAS/GAS space have occupations D_pp (the natural occupations in
+  !> natural orbitals) that differ by less than ThrDeg.
+  function Degenerate_NOs()
+    logical(kind=iwp) :: Degenerate_NOs
+    integer(kind=iwp) :: iA, jA, nPair
+    integer(kind=iwp), allocatable :: OrbA(:), Part(:), SymA(:)
+    real(kind=wp), allocatable :: OccA(:)
+    call mma_allocate(Part,nLev,Label='Part')
+    call mma_allocate(SymA,nLev,Label='SymA')
+    call mma_allocate(OrbA,nLev,Label='OrbA')
+    call mma_allocate(OccA,nLev,Label='OccA')
+    call Shan_Pairs(iState,nLev,SymA,OrbA,Part,nPair)
+    OccA(:) = Omega(1,:)+Omega(2,:)+Two*Omega(3,:)
+    Degenerate_NOs = .false.
+    do iA=2,nLev
+      do jA=1,iA-1
+        if ((SymA(iA) == SymA(jA)) .and. (Part(iA) == Part(jA)) .and. (abs(OccA(iA)-OccA(jA)) < ThrDeg)) Degenerate_NOs = .true.
+      end do
+    end do
+    call mma_deallocate(OccA)
+    call mma_deallocate(OrbA)
+    call mma_deallocate(SymA)
+    call mma_deallocate(Part)
+  end function Degenerate_NOs
 
 !> Step value of level Lev of CSF iCSF.
   pure function Step_Of(iCSF,Lev)

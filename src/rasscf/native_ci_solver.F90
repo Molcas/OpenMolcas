@@ -367,7 +367,7 @@ subroutine Native_Finish_Iteration(this,Problem)
     ! the active orbitals to the most compact CSF expansion (ShaOrb)
     if (Key('SHAN')) then
       EntBrief = (ShanMode /= 0)
-      EntNO = .true.
+      EntNO = (ICIONLY == 0)
       call Orbital_Entropy(iSpace,STSYM,CIV,nConf,i)
       EntNO = .false.
       EntBrief = .false.

@@ -54,9 +54,8 @@ logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
 integer(kind=iwp) :: ShanMode = 0
 !> Orbital_Entropy without the determinant analysis and the gradient (natural-orbital analysis, TRACk)
 logical(kind=iwp) :: EntBrief = .false.
-!> the analysis is in the orbitals of the final CI (natural orbitals, or the input orbitals for CIONLY):
-!> with degenerate natural orbitals (e.g. dissociated N2) I_tot and H depend on their arbitrary mixing
-!> and on the path of the optimization, so the check values get looser tolerances
+!> the analysis is in the natural orbitals of the final CI: with degenerate natural orbitals (e.g. dissociated
+!> N2) the values depend on the arbitrary mixing of the degenerate orbitals and are not recorded as check values
 logical(kind=iwp) :: EntNO = .false.
 !> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
 !> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
