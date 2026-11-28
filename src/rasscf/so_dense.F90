@@ -41,7 +41,10 @@ private
 integer(kind=iwp) :: nOrbT = 0, nOcc = 0, nAct = 0
 !> irrep blocks of the global orbital index
 integer(kind=iwp) :: nSymB = 0, nOrbB(8) = 0, iOffB(8) = 0
-!> Typ: 0 frozen, 1 inactive, 2 active, 3 secondary
+!> Typ: orbital type of each orbital (Typ_Frozen, Typ_Inact, Typ_Act, Typ_Sec;
+!> the order of the subspaces within an irrep, so Typ <= Typ_Inact = doubly
+!> occupied, Typ <= Typ_Act = occupied); built in SO_Dense_Setup
+integer(kind=iwp), parameter :: Typ_Frozen = 0, Typ_Inact = 1, Typ_Act = 2, Typ_Sec = 3
 integer(kind=iwp), allocatable :: Occ(:), Act(:), OccOf(:), ActOf(:), SymOf(:), Typ(:)
 real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 
@@ -60,9 +63,17 @@ real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
           SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
           SO_Build_Eff, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_Set_Densities, SO_Supported, SO_SymGemm, &
-          SO_Unblock_D, SymOf, Typ
+          SO_Is_Rotation, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
 
 contains
+
+!> Whether (p,q) is a non-redundant orbital rotation (global orbital index):
+!> the same irrep, different orbital types, neither of them frozen
+function SO_Is_Rotation(p,q) result(Is_Rot)
+  integer(kind=iwp), intent(in) :: p, q
+  logical(kind=iwp) :: Is_Rot
+  Is_Rot = (SymOf(p) == SymOf(q)) .and. (Typ(p) /= Typ(q)) .and. (Typ(p) /= Typ_Frozen) .and. (Typ(q) /= Typ_Frozen)
+end function SO_Is_Rotation
 
 !> Orbital maps and the densities D (RASSCF's DMAT after the CI step:
 !> packed, symmetry-blocked) and P (packed RASSCF 2-RDM, global index)
@@ -97,18 +108,18 @@ subroutine SO_Dense_Setup(D,P)
       ig = ig+1
       SymOf(ig) = iSym
       if (r <= nFro(iSym)) then
-        Typ(ig) = 0
+        Typ(ig) = Typ_Frozen
       else if (r <= nFro(iSym)+nIsh(iSym)) then
-        Typ(ig) = 1
+        Typ(ig) = Typ_Inact
       else if (r <= nFro(iSym)+nIsh(iSym)+nAsh(iSym)) then
-        Typ(ig) = 2
+        Typ(ig) = Typ_Act
         nAct = nAct+1
         Act(nAct) = ig
         ActOf(ig) = nAct
       else
-        Typ(ig) = 3
+        Typ(ig) = Typ_Sec
       end if
-      if (Typ(ig) <= 2) then
+      if (Typ(ig) <= Typ_Act) then
         nOcc = nOcc+1
         Occ(nOcc) = ig
         OccOf(ig) = nOcc
@@ -237,7 +248,7 @@ subroutine SO_Orbitals(CMO,FI_AO)
     do lg=1,nOcc
       l = Occ(lg)
       iSymL = SymOf(l)
-      if (Act_Only .and. ((Typ(k) /= 2) .or. (Typ(l) /= 2))) cycle
+      if (Act_Only .and. ((Typ(k) /= Typ_Act) .or. (Typ(l) /= Typ_Act))) cycle
       do iSymR=1,nSym
         ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
         iSymS = Mul(Mul(iSymK,iSymL),iSymR)
@@ -266,11 +277,11 @@ subroutine SO_Orbitals(CMO,FI_AO)
       k = Occ(kg)
       do lg=1,nOcc
         l = Occ(lg)
-        nAk = merge(1,0,Typ(k) == 2)+merge(1,0,Typ(l) == 2)
+        nAk = merge(1,0,Typ(k) == Typ_Act)+merge(1,0,Typ(l) == Typ_Act)
         if (nAk == 2) cycle
         do r=1,nOrbT
           do s_=1,nOrbT
-            if (nAk+merge(1,0,Typ(r) == 2)+merge(1,0,Typ(s_) == 2) < 2) cycle
+            if (nAk+merge(1,0,Typ(r) == Typ_Act)+merge(1,0,Typ(s_) == Typ_Act) < 2) cycle
             JM(r,s_,kg,lg) = Int2(r,s_,k,l)
             KM(r,s_,kg,lg) = Int2(r,k,s_,l)
           end do
@@ -300,7 +311,7 @@ subroutine SO_Orbitals(CMO,FI_AO)
     FI(:,:) = H(:,:)
     do kg=1,nOcc
       i = Occ(kg)
-      if (Typ(i) <= 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+      if (Typ(i) <= Typ_Inact) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
     end do
   end if
   call SO_Derived()
@@ -340,10 +351,10 @@ contains
     integer(kind=iwp), intent(in) :: p, q, r_, s
     real(kind=wp) :: V
     logical(kind=iwp) :: Ap, Aq, Ar, As
-    Ap = (Typ(p) == 2)
-    Aq = (Typ(q) == 2)
-    Ar = (Typ(r_) == 2)
-    As = (Typ(s) == 2)
+    Ap = (Typ(p) == Typ_Act)
+    Aq = (Typ(q) == Typ_Act)
+    Ar = (Typ(r_) == Typ_Act)
+    As = (Typ(s) == Typ_Act)
     if (Ar .and. As) then
       V = JM(p,q,OccOf(r_),OccOf(s))
     else if (Ap .and. Aq) then
@@ -381,7 +392,7 @@ subroutine SO_Derived()
   AM(:,:) = Zero
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) AM(:,i) = Two*(FI(:,i)+FA(:,i))
+    if (Typ(i) <= Typ_Inact) AM(:,i) = Two*(FI(:,i)+FA(:,i))
   end do
   do t=1,nAct
     do u=1,nAct
@@ -400,7 +411,7 @@ subroutine SO_Derived()
   E_Cur = PotNuc
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) E_Cur = E_Cur+H(i,i)+FI(i,i)
+    if (Typ(i) <= Typ_Inact) E_Cur = E_Cur+H(i,i)+FI(i,i)
   end do
   E_Core = E_Cur
   do t=1,nAct
@@ -448,12 +459,12 @@ subroutine SO_Build_GOp()
       ol = iOffB(il)
       nl = nOrbB(il)
       associate(Gb => GOp(oq+1:oq+nq,ol+1:ol+nl,qg,lg))
-        if ((Typ(q) <= 1) .and. (Typ(l) <= 1)) then
+        if ((Typ(q) <= Typ_Inact) .and. (Typ(l) <= Typ_Inact)) then
           ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
           Gb = Two*(Four*KM(oq+1:oq+nq,ol+1:ol+nl,qg,lg)-transpose(KM(ol+1:ol+nl,oq+1:oq+nq,qg,lg)) &
                -JM(oq+1:oq+nq,ol+1:ol+nl,qg,lg))
           if (q == l) Gb = Gb+Two*(FI(oq+1:oq+nq,ol+1:ol+nl)+FA(oq+1:oq+nq,ol+1:ol+nl))
-        else if ((Typ(q) == 2) .and. (Typ(l) <= 1)) then
+        else if ((Typ(q) == Typ_Act) .and. (Typ(l) <= Typ_Inact)) then
           ! G^tj_ps = sum_v D_tv L^vj_ps
           t = ActOf(q)
           Gb = Zero
@@ -463,7 +474,7 @@ subroutine SO_Build_GOp()
             Gb = Gb+Dact(t,v)*(Four*KM(oq+1:oq+nq,ol+1:ol+nl,vg,lg)-transpose(KM(ol+1:ol+nl,oq+1:oq+nq,vg,lg)) &
                  -JM(oq+1:oq+nq,ol+1:ol+nl,vg,lg))
           end do
-        else if ((Typ(q) <= 1) .and. (Typ(l) == 2)) then
+        else if ((Typ(q) <= Typ_Inact) .and. (Typ(l) == Typ_Act)) then
           ! G^jt_ps = G^tj_sp
           t = ActOf(l)
           Gb = Zero
@@ -554,7 +565,7 @@ function Occ_Weight(q) result(W)
   use Constants, only: Two
   integer(kind=iwp), intent(in) :: q
   real(kind=wp) :: W
-  if (Typ(q) == 2) then
+  if (Typ(q) == Typ_Act) then
     W = Dact(ActOf(q),ActOf(q))
   else
     W = Two
@@ -625,7 +636,7 @@ subroutine SO_Build_Eff()
   AM_E(:,:) = Zero
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) AM_E(:,i) = Two*F_E(:,i)
+    if (Typ(i) <= Typ_Inact) AM_E(:,i) = Two*F_E(:,i)
   end do
   do t=1,nAct
     do u=1,nAct
@@ -647,7 +658,7 @@ subroutine GContract_Eff(X,S)
     q = Occ(kg)
     iq = SymOf(q)
     oq = iOffB(iq)
-    if (Typ(q) <= 1) then
+    if (Typ(q) <= Typ_Inact) then
       call DGEMV_('N',nOrbB(iq),nOrbB(iq),Two,F_E(oq+1,oq+1),nOrbT,X(oq+1,q),1,Zero,S(oq+1,q),1)
     else
       t = ActOf(q)
@@ -719,11 +730,11 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
   Ec2 = E_Core
   do ig=1,nOcc
     i = Occ(ig)
-    if (Typ(i) > 1) cycle
+    if (Typ(i) > Typ_Inact) cycle
     Ec2 = Ec2+Four*dot_product(FI(i,:),Tm(:,i))
     do jg=1,nOcc
       j = Occ(jg)
-      if (Typ(j) > 1) cycle
+      if (Typ(j) > Typ_Inact) cycle
       Lm(:,:) = Four*KM(:,:,ig,jg)-transpose(KM(:,:,ig,jg))-JM(:,:,ig,jg)
       if (i == j) Lm(:,:) = Lm(:,:)+FI(:,:)
       ! [T^T Lm T]_ij = Tm(:,i)^T Lm Tm(:,j)
@@ -739,7 +750,7 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
       Fc2(t,u) = dot_product(Um(:,Act(t)),matvec(FI,Um(:,Act(u))))
       do ig=1,nOcc
         i = Occ(ig)
-        if (Typ(i) > 1) cycle
+        if (Typ(i) > Typ_Inact) cycle
         Fc2(t,u) = Fc2(t,u)+Two*(dot_product(Um(:,i),matvec(JM(:,:,tg,ug),Um(:,i)))-JM(i,i,tg,ug)) &
                    -(dot_product(Um(:,i),matvec(KM(:,:,tg,ug),Um(:,i)))-KM(i,i,tg,ug))
         ! (T^T L^ui Tm)_ti + (T^T L^ti Tm)_ui
@@ -921,7 +932,7 @@ subroutine SO_Rotate_Integrals(Um)
   FI(:,:) = H(:,:)
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+    if (Typ(i) <= Typ_Inact) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
   end do
   call SO_Derived()
   deallocate(Uo,Wm,Tmp4)

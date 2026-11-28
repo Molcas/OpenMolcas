@@ -33,7 +33,7 @@
 
 module SO_WMK_Step
 
-use MCSCF_Optimizer, only: Orbital_Step_t
+use MCSCF_Optimizer, only: Orbital_Step_t, SX_Reset_QN
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -223,6 +223,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       this%Locked = .true.
       this%nLB = 0
       this%Have_LB_Prev = .false.
+      ! the QN vectors of SXCTL refer to the orbitals of the rejected steps
+      SX_Reset_QN = .true.
       call mma_deallocate(this%CMO_Switch)
     end if
     this%Disagree_Prev = Def_SX
@@ -328,7 +330,8 @@ end subroutine WMK_Init
 !> U - 1; IFINAL (in) /= 0 in the final iteration.
 subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_Hess_Diag, SO_HessVec_T, &
-                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, SymOf, Typ
+                      SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, Typ, Typ_Act, &
+                      Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
@@ -372,9 +375,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nInt = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
       nPar = nPar+1
-      if ((Typ(p_) == 2) .and. (Typ(q_) == 1)) nInt = nInt+1
+      if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) nInt = nInt+1
     end do
   end do
   allocate(Pp(nPar),Pq(nPar),Ip(nInt),Iq(nInt))
@@ -382,11 +385,11 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nInt = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
       nPar = nPar+1
       Pp(nPar) = p_
       Pq(nPar) = q_
-      if ((Typ(p_) == 2) .and. (Typ(q_) == 1)) then
+      if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) then
         nInt = nInt+1
         Ip(nInt) = p_
         Iq(nInt) = q_
@@ -880,7 +883,7 @@ end subroutine AH_Davidson
 !> Arguments as for WMK_Second_Order.
 subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec_Mixed, &
-                      SO_Orbitals, SymOf, Typ
+                      SO_Is_Rotation, SO_Orbitals, Typ, Typ_Act
   use rasscf_global, only: ECAS, ITERSX, NACPAR, NACPR2, QNSTEP, QNUPDT, TMIN
   use Orbital_Spaces, only: nTot, nTot1, nTot2
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -918,7 +921,7 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_)) .and. (Typ(p_)*Typ(q_) /= 0)) nPar = nPar+1
+      if (SO_Is_Rotation(p_,q_)) nPar = nPar+1
     end do
   end do
   call mma_allocate(Pp,nPar,Label='SOSCI_Pp')
@@ -928,11 +931,11 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
       nPar = nPar+1
       Pp(nPar) = p_
       Pq(nPar) = q_
-      IsA(p_,q_) = (Typ(p_) == 2) .or. (Typ(q_) == 2)
+      IsA(p_,q_) = (Typ(p_) == Typ_Act) .or. (Typ(q_) == Typ_Act)
       IsA(q_,p_) = IsA(p_,q_)
     end do
   end do

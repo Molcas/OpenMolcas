@@ -56,7 +56,7 @@ function SO_AH_Requested() result(Res)
 end function SO_AH_Requested
 
 subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Orbitals, SO_Supported, SymOf, Typ
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals, SO_Supported
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One
@@ -86,14 +86,14 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_)) .and. (Typ(p_)*Typ(q_) /= 0)) nPar = nPar+1
+      if (SO_Is_Rotation(p_,q_)) nPar = nPar+1
     end do
   end do
   allocate(Pp(nPar),Pq(nPar),AH(nPar+1,nPar+1),Ev(nPar+1))
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) == SymOf(q_)) .and. (Typ(p_) /= Typ(q_)) .and. (Typ(p_)*Typ(q_) /= 0)) then
+      if (SO_Is_Rotation(p_,q_)) then
         nPar = nPar+1
         Pp(nPar) = p_
         Pq(nPar) = q_
