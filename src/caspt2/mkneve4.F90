@@ -108,8 +108,8 @@ call mma_MaxDBLE(memmax)
 memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
 
 memory_per_z = mxci+nlev2
-memory_per_xy = mxci+2*nlev2+2
-memory_per_xy2 = mxci*2+2*nlev2+2
+memory_per_xy = mxci+4*nlev2+2
+memory_per_xy2 = mxci*2+4*nlev2+2
 if (.false.) then ! maybe for RAS? idk
   NXY_work = 1
   NXYVEC = 0

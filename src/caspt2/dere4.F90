@@ -191,9 +191,9 @@ if (iPrGlb >= VERBOSE) then
     end if
   end if
   if (do_xvec .and. do_yvec) then
-    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
-  else if (do_xvec .and. (.not. do_yvec)) then
     i = nconf+mxci+memory_per_xy2*nxyvec+memory_per_z*nzvec
+  else if (do_xvec .and. (.not. do_yvec)) then
+    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
   end if
   write(u6,'(2X,A,F16.9,A)') ' memory allocated:   ',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
   call mma_MaxDBLE(memmax)
