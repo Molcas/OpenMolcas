@@ -328,13 +328,15 @@ call NameRun('AUXRFIL')  ! switch RUNFILE name
 call mma_allocate(TmpA,nh1,Label='TmpA')
 call Get_dArray('Nuc Potential',TmpA,nh1)
 
-Fact = Two ! because Dmat has been scaled by half
-if (kSpin /= 1) Fact = One
+! nFckDim = 1 only if both A and B are spin compensated: then the
+! alpha and beta densities are equal (Dmat scaled by half)
+Fact = One
+if (nFckDim == 1) Fact = Two
 Fact_ = Fact
 
 V_emb = Fact*dDot_(nh1,F_DFT(:,1),1,D_DS(:,3),1)
 V_Nuc_AB = Fact*dDot_(nh1,TmpA,1,D_DS(:,3),1)
-if (kSpin /= 1) then
+if (nFckDim == 2) then
   V_emb = V_emb+Fact*dDot_(nh1,F_DFT(:,2),1,D_DS(:,4),1)
   V_Nuc_AB = V_Nuc_AB+Fact*dDot_(nh1,TmpA,1,D_DS(:,4),1)
 end if
@@ -362,7 +364,7 @@ call NameRun('#Pop')  ! switch back RUNFILE name
 
 call Get_dArray('Nuc Potential',TmpA,nh1)
 V_Nuc_BA = Fact_*(dDot_(nh1,TmpA,1,D_DS(:,1),1)-dDot_(nh1,TmpA,1,D_DS(:,3),1))
-if (kSpin /= 1) then
+if (Fact_ == One) then
   V_Nuc_BA = V_Nuc_BA+Fact_*(dDot_(nh1,TmpA,1,D_DS(:,2),1)-dDot_(nh1,TmpA,1,D_DS(:,4),1))
 end if
 
