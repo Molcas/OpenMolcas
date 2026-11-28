@@ -62,10 +62,10 @@ use CC_CI_mod, only: Do_CC_CI
 use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
-use Shannon_Monitor, only: ResetQN
 use rasscf_global, only: ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, &
                          l_casdft, NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
 use RAS_Solver, only: Set_Active_Fock_FA, Solver_Allows_Orbital_Change, Solver_Has_CI_Vectors
+use MCSCF_Optimizer, only: SX_Reset_QN
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH, LUINTM, LUQUNE
@@ -484,10 +484,10 @@ Subroutine SXCTL_Iterate()
   ! YM: wave functions that do not follow the orbitals (DMRG, ...): 4 -> 2, for saving time
   if ((.not. Solver_Allows_Orbital_Change()) .and. (ITER <= 2)) NCALL = 0
   if (XSXMAX > Half) NCALL = 0
-  ! SHANnon exchanged active orbitals: the stored quasi-Newton vectors refer to the old ones
-  if (ResetQN) then
+  ! an orbital step undid the orbitals the stored update vectors refer to
+  if (SX_Reset_QN) then
     NCALL = 0
-    ResetQN = .false.
+    SX_Reset_QN = .false.
   end if
   if ((NQUNE /= 0) .and. (XSXMAX < Half)) then
 

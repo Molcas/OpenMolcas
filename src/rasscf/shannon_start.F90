@@ -68,7 +68,8 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   use CI_Lib_Info, only: CI_Lib_Space
   use CI_Lib_Checks, only: CI_Basis_To_File, CI_File_To_Basis
   use Shannon_Optimize_Mod, only: Shannon_Core
-  use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ResetQN, Shannon_Record, ShanMode, Started, SpD, SpG, StepStat, &
+  use MCSCF_Optimizer, only: SX_Reset_QN
+  use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, Shannon_Record, ShanMode, Started, SpD, SpG, StepStat, &
                              TrackOnly, TrkConv
   use wadr, only: PMAT
   use CI_Input, only: NACTEL
@@ -172,7 +173,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     call Shannon_Core(iState,STSYM,CIf,nConf,CMO,1,CIn,CMOn,U)
     Tag = 'PM + Shannon (start of the next CI)'
     Started = .true.
-    ResetQN = .true.
+    SX_Reset_QN = .true.
   else
     ! step 2: one small tracking rotation; near convergence with exchanges.
     ! TRACk: one capped sweep; near convergence the sweep is repeated (at most MxRep sweeps)
@@ -207,7 +208,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     if (iMode == 4) Tag = trim(Tag)//' +x'
     if (nRep > 1) write(Tag,'(A,A,I1)') trim(Tag),' x',nRep
     ! a large rotation (exchange): restart the quasi-Newton update of the orbital step
-    if (StepStat(4) > TrkCap+TrkTol) ResetQN = .true.
+    if (StepStat(4) > TrkCap+TrkTol) SX_Reset_QN = .true.
     ! TRACk: the CASSCF is converged only when the tracking step is below ThrTrk (degrees)
     if (TrackOnly .and. (ShanMode == 0)) TrkConv = (StepStat(4) < ThrTrk)
   end if

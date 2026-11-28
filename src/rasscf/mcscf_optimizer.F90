@@ -43,6 +43,11 @@ integer(kind=iwp), parameter :: Two_Step = 1, Second_Order = 2
 character(len=8), parameter :: Optimizer_Names(2) = ['twostep ','second  ']
 
 integer(kind=iwp) :: Optimizer_Type = Two_Step
+!> Request from an orbital step to SXCTL to restart its quasi-Newton history
+!> (its update vectors refer to orbitals of iterations that the step has
+!> undone, e.g. a rejection by the active-space guard of SECOnd); SXCTL
+!> clears it again
+logical(kind=iwp) :: SX_Reset_QN = .false.
 
 !> An orbital step: new orbitals from the current orbitals, densities
 !> and Fock matrices. THMAX is the largest rotation angle.
@@ -82,7 +87,7 @@ end type SX_Step_t
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
 public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, &
-          Second_Order, Set_Optimizer, Two_Step
+          Second_Order, Set_Optimizer, SX_Reset_QN, Two_Step
 
 contains
 

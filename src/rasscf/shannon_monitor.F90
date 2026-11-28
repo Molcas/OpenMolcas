@@ -39,9 +39,6 @@ real(kind=wp), allocatable :: CMOTrk(:)
 real(kind=wp) :: StepStat(4) = Zero
 !> CASSCF energy at the previous tracking step
 real(kind=wp) :: EPrev = Zero
-!> an orbital exchange was applied: the quasi-Newton history of the orbital
-!> step (labelled by the old orbitals) must be restarted (sxctl)
-logical(kind=iwp) :: ResetQN = .false.
 !> the Pipek-Mezey + Shannon start has been made
 logical(kind=iwp) :: Started = .false.
 !> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
@@ -74,7 +71,7 @@ integer(kind=iwp), allocatable :: TrN(:)
 real(kind=wp), allocatable :: CISha(:), USha(:)
 
 public :: Shan_Pairs, Shan_Sort_Desc, Shan_xln, Shan_xlnx
-public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, F99, F999, HaveTrk, MaskDef, MaskThr, nMon, ResetQN, Shannon_Print, &
+public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, F99, F999, HaveTrk, MaskDef, MaskThr, nMon, Shannon_Print, &
           Shannon_Record, &
           ShanMode, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TrN, TShan, USha
 

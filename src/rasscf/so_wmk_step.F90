@@ -33,7 +33,7 @@
 
 module SO_WMK_Step
 
-use MCSCF_Optimizer, only: Orbital_Step_t
+use MCSCF_Optimizer, only: Orbital_Step_t, SX_Reset_QN
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -67,6 +67,25 @@ real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-2_wp
 !> the smallest reduction seen in a normal run was 12 (n2 cc-pVTZ r = 0.549),
 !> runs leaving the active space reduce it by less than 2 or let it grow.
 real(kind=wp), parameter :: Disagree_Floor = 1.0e-4_wp, Disagree_Factor = 0.5_wp
+!> the second-order methods (WMK_Step_t%Method)
+integer(kind=iwp), parameter :: Method_WMK = 1, Method_SOSCI = 2
+!> L-BFGS memory of SO-SCI (KKW-II Sec. III: m = 10 pairs)
+integer(kind=iwp), parameter :: LB_Max = 10
+!> L-BFGS pair acceptance: y.s > LB_Curv_Min |y||s| (positive curvature) and
+!> s.(B s) > LB_Curv_Min |s|^2 with B the model Hessian updated by the pairs
+!> before (the base Hessian of the AH step may be indefinite, so B s need not
+!> be along a positive direction; such pairs are skipped)
+real(kind=wp), parameter :: LB_Curv_Min = 1.0e-10_wp
+!> Trust radius of SO-SCI (max element of a step): halved (not below
+!> Trust_Min) if actual/predicted < 0.25, multiplied by Trust_Grow (up to
+!> Trust_Max) if > 0.75 at the boundary; a predicted change below Pred_Min
+!> carries no information (ratio 1/2: no change)
+real(kind=wp), parameter :: Trust_Min = 0.02_wp, Trust_Grow = 1.5_wp, Trust_Max = 1.0_wp, Pred_Min = 1.0e-10_wp
+!> ... the ratio limits (Fletcher, JJ84 Sec. III.A) and the fraction of the
+!> trust radius at which a step counts as at the boundary
+real(kind=wp), parameter :: Ratio_Bad = 0.25_wp, Ratio_Good = 0.75_wp, Bound_Frac = 0.99_wp
+!> Terms of the Taylor series of exp(X) in Mat_Expm (|X| <= trust radius <= 1)
+integer(kind=iwp), parameter :: nTaylor = 40
 
 !> development printout of the second-order steps (RASSCF print level
 !> IPRLOC(4) >= DEBUG; set in WMK_Init); the normal output is the
@@ -98,6 +117,16 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
   logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
+  !> the second-order step: Method_WMK (micro-iterations with CI steps) or
+  !> Method_SOSCI (KKW-II SO-SCI: one AH step, exact Hessian for the active
+  !> rotations, super-CI Hessian for the inactive-virtual ones)
+  integer(kind=iwp) :: Method = 1
+  !> SO-SCI L-BFGS memory (KKW-II Sec. III): steps LB_S and gradient changes
+  !> LB_Y (nPar x LB_Max, the non-redundant rotations in a fixed order), the
+  !> last step and gradient; cleared after a guard rejection
+  real(kind=wp), allocatable :: LB_S(:,:), LB_Y(:,:), LB_XPrev(:), LB_GPrev(:)
+  integer(kind=iwp) :: nLB = 0
+  logical(kind=iwp) :: Have_LB_Prev = .false.
 contains
   procedure :: step => WMK_Step
   procedure :: label => WMK_Label
@@ -156,7 +185,11 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%Last_BLB = abs(CBLBM)
   else
-    call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    if (this%Method == Method_SOSCI) then
+      call SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    else
+      call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    end if
     ! active-space guard: deficit against the orbitals at the switch
     call Act_Deficit(nTot2,this%CMO_Switch,CMO(1:nTot2),Def_Sw,Def_Irr_Sw,iRc)
     ! active-space guard: disagreement between the second-order and the super-CI step
@@ -188,6 +221,10 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       this%Restored_Now = .true.
       this%Switched = .false.
       this%Locked = .true.
+      this%nLB = 0
+      this%Have_LB_Prev = .false.
+      ! the QN vectors of SXCTL refer to the orbitals of the rejected steps
+      SX_Reset_QN = .true.
       call mma_deallocate(this%CMO_Switch)
     end if
     this%Disagree_Prev = Def_SX
@@ -204,6 +241,10 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       call mma_deallocate(this%CMO_Start)
       call mma_deallocate(this%CMO_Switch,safe='*')
       call mma_deallocate(this%CMO_SX,safe='*')
+      call mma_deallocate(this%LB_S,safe='*')
+      call mma_deallocate(this%LB_Y,safe='*')
+      call mma_deallocate(this%LB_XPrev,safe='*')
+      call mma_deallocate(this%LB_GPrev,safe='*')
     end if
   end if
 end subroutine WMK_Step
@@ -216,14 +257,24 @@ subroutine WMK_Print_Settings(left)
   integer(kind=iwp), intent(in) :: left
   type(WMK_Step_t) :: Tmp
   character(len=40) :: Why
-  character(len=24) :: FA, FR
+  character(len=24) :: FA, FN, FR
   write(FA,'(A,I3.3,A)') '(',left,'X,A)'
+  write(FN,'(A,I3.3,A)') '(',left,'X,A,T45,I6)'
   write(FR,'(A,I3.3,A)') '(',left,'X,A,T45,ES10.3)'
   call WMK_Init(Tmp)
-  write(u6,FA) 'Optimizer: second order (Werner-Meyer-Knowles, uncoupled)'
+  if (Tmp%Method == Method_SOSCI) then
+    write(u6,FA) 'Optimizer: second order (SO-SCI, Kreplin-Knowles-Werner 2020)'
+    write(u6,FN) '  L-BFGS update, pairs kept',LB_Max
+  else
+    write(u6,FA) 'Optimizer: second order (Werner-Meyer-Knowles, uncoupled)'
+  end if
   write(u6,FR) '  super-CI steps while max BLB >',Tmp%Switch_BLB
-  write(u6,FR) '  trust radius of a micro step',Tmp%Trust
-  write(u6,FR) '  trust radius of a macro iteration',Tmp%Trust_Tot
+  if (Tmp%Method == Method_SOSCI) then
+    write(u6,FR) '  trust radius of a step',Tmp%Trust
+  else
+    write(u6,FR) '  trust radius of a micro step',Tmp%Trust
+  end if
+  if (Tmp%Method /= Method_SOSCI) write(u6,FR) '  trust radius of a macro iteration',Tmp%Trust_Tot
   if (Tmp%Guard) then
     write(u6,FA) '  stays in the active space of the starting orbitals'
   else
@@ -232,7 +283,8 @@ subroutine WMK_Print_Settings(left)
   if (.not. SO_Supported(Why)) write(u6,FA) '  not covered by the second-order model ('//trim(Why)//'): super-CI steps only'
 end subroutine WMK_Print_Settings
 
-!> Development: MOLCAS_SO_FREE=YES (no active-space guard),
+!> Development: MOLCAS_SO_METHOD=SOSCI (SO-SCI instead of WMK),
+!> MOLCAS_SO_FREE=YES (no active-space guard),
 !> MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
 !> MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
 subroutine WMK_Init(this)
@@ -249,6 +301,8 @@ subroutine WMK_Init(this)
     this%Guard = .false.
     if (Dbg_Print) write(u6,'(1X,A)') 'WMK: active-space guard off (MOLCAS_SO_FREE): second order to the true minimum'
   end if
+  call get_environment_variable('MOLCAS_SO_METHOD',Val,Length,iStat)
+  if ((iStat == 0) .and. ((Val(1:5) == 'SOSCI') .or. (Val(1:5) == 'sosci'))) this%Method = Method_SOSCI
   call get_environment_variable('MOLCAS_SO_SWITCH',Val,Length,iStat)
   if (iStat == 0) then
     read(Val,*,iostat=iErr) T1
@@ -276,14 +330,14 @@ end subroutine WMK_Init
 !> U - 1; IFINAL (in) /= 0 in the final iteration.
 subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_Hess_Diag, SO_HessVec_T, &
-                      SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, SymOf, Typ
+                      SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, Typ, Typ_Act, &
+                      Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t, AS_Problem_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
-  use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, ROTMAX, TMIN, Weight
+  use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, TMIN, Weight
   use CI_Input, only: NACTEL
-  use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
   use Constants, only: Zero, One, Two, Half
   use stdalloc, only: mma_allocate
   class(WMK_Step_t),intent(inout) :: this
@@ -291,10 +345,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, iInt, iMicro, iOffC, iOffG, iSym, k, n, nB, nInt, nPar, p_, q_
+  integer(kind=iwp) :: i, iInt, iMicro, k, nInt, nPar, p_, q_
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
   real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, XMax
-  integer(kind=iwp) :: Loc2(2)
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
   ! development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
   real(kind=wp) :: Tim(8), T0
@@ -322,9 +375,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nInt = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
       nPar = nPar+1
-      if ((Typ(p_) == 2) .and. (Typ(q_) == 1)) nInt = nInt+1
+      if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) nInt = nInt+1
     end do
   end do
   allocate(Pp(nPar),Pq(nPar),Ip(nInt),Iq(nInt))
@@ -332,11 +385,11 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   nInt = 0
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
       nPar = nPar+1
       Pp(nPar) = p_
       Pq(nPar) = q_
-      if ((Typ(p_) == 2) .and. (Typ(q_) == 1)) then
+      if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) then
         nInt = nInt+1
         Ip(nInt) = p_
         Iq(nInt) = q_
@@ -383,9 +436,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     else
       Ratio = Half
     end if
-    if (Ratio < 0.25_wp) then
+    if (Ratio < Ratio_Bad) then
       this%Trust_Tot = max(0.05_wp,Half*this%Trust_Tot)
-    else if ((Ratio > 0.75_wp) .and. this%At_Boundary) then
+    else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
       this%Trust_Tot = min(1.5_wp,1.5_wp*this%Trust_Tot)
     end if
     if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'WMK: actual/predicted energy change',Ratio,'  trust radius',this%Trust_Tot
@@ -443,26 +496,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   if (Dbg_Print) write(u6,'(1X,A,5F9.2,A,3F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(1:5), &
     '  CI step = H2, solver, RDMs:',Tim(6:8)
 
-  ! new orbitals C0 Uint U, per irrep
+  ! new orbitals C0 Uint U
   call SO_SymGemm('BB','N','N',One,Uint,Um,Zero,Wm)
-  CMO(1:nTot2) = C0(:)
-  iOffC = 0
-  iOffG = 0
-  do iSym=1,nSym
-    n = nOrbSO(iSym)
-    nB = nBas(iSym)
-    if (n > 0) call DGEMM_('N','N',nB,n,n,One,C0(iOffC+1),nB,Wm(iOffG+1:iOffG+n,iOffG+1:iOffG+n),n,Zero, &
-                           CMO(iOffC+1),nB)
-    iOffC = iOffC+nB**2
-    iOffG = iOffG+n
-  end do
-  THMAX = maxval(abs(Wm-Ident()))
-  ! the convergence test of RASSCF uses ROTMAX (set by SXCTL for the
-  ! super-CI step it computed): replace it by the largest element of
-  ! the step taken
-  Xm(:,:) = Wm(:,:)-Ident()
-  Loc2(:) = maxloc(abs(Xm))
-  ROTMAX = Xm(Loc2(1),Loc2(2))
+  call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
   call SO_Dense_Free()
   deallocate(C0,Dp,Pcur,G,At,Rm,Um,Tm,Wm,Xm,Uint,Pp,Pq,Ip,Iq)
 
@@ -485,21 +521,11 @@ contains
     end do
   end function Ident
 
-  !> Y = exp(X) (Taylor)
+  !> Y = exp(X), see Mat_Expm
   subroutine Expm(X,Y)
     real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
     real(kind=wp), intent(out) :: Y(nOrbT,nOrbT)
-    real(kind=wp), allocatable :: Term(:,:), Tmp(:,:)
-    integer(kind=iwp) :: m
-    allocate(Term(nOrbT,nOrbT),Tmp(nOrbT,nOrbT))
-    Y(:,:) = Ident()
-    Term(:,:) = Ident()
-    do m=1,40
-      call SO_SymGemm('BB','N','N',One/real(m,kind=wp),Term,X,Zero,Tmp)
-      Term(:,:) = Tmp(:,:)
-      Y(:,:) = Y(:,:)+Term(:,:)
-    end do
-    deallocate(Term,Tmp)
+    call Mat_Expm(nOrbT,X,Y)
   end subroutine Expm
 
   !> AH step: Davidson (default) or the explicit Hessian (MOLCAS_SO_AH=DENSE);
@@ -509,7 +535,7 @@ contains
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
     real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
     real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
-    real(kind=wp) :: DMx, XMx2
+    real(kind=wp) :: DMx, XMx2, QZ(nP,0), QZ1(0)  ! no BFGS correction for WMK
     integer(kind=iwp) :: m
     character(len=8) :: Val
     integer(kind=iwp) :: Length, iStat
@@ -518,7 +544,7 @@ contains
       call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
       return
     end if
-    call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
+    call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,0,QZ,QZ,QZ1,QZ1)
     if (SO_Check_Requested()) then
       allocate(dR2(nOrbT,nOrbT))
       call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR2,XMx2)
@@ -665,14 +691,25 @@ end subroutine WMK_Second_Order
 !> i.e. g + (H - mu) x = 0, with lam >= 1 chosen by bisection (in the
 !> subspace) so that max|x| <= Trst; Hessian-vector products only,
 !> diagonal preconditioner (exact Hessian diagonal at U = 1)
-subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
-  use SO_Dense, only: SO_Hess_Diag, SO_HessVec_T
+subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,IsA,nIter)
+  use SO_Dense, only: SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T
+  use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Half
   integer(kind=iwp), intent(in) :: nOrbT
   integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
   real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
   real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
+  !> SO-SCI (optional): the mask of the active rotations; the mixed Hessian
+  !> (SO_HessVec_Mixed) at U = 1 is used then (Uc, Atc not referenced)
+  logical(kind=iwp), intent(in), optional :: IsA(nOrbT,nOrbT)
+  integer(kind=iwp), intent(out), optional :: nIter  !< Davidson iterations used
+  !> BFGS correction (SO-SCI with L-BFGS; nQN = 0 otherwise): B v = H v + sum_j
+  !> [QY_j (QY_j.v)/QRY_j - QW_j (QW_j.v)/QRW_j] with nQN accepted pairs (QY:
+  !> gradient changes, QW = B_(j-1) s_j, QRY = y.s > 0, QRW = s.W > 0)
+  integer(kind=iwp), intent(in) :: nQN
+  real(kind=wp), intent(in) :: QY(nP,nQN), QW(nP,nQN), QRY(nQN), QRW(nQN)
   integer(kind=iwp), parameter :: MaxSub = 40
+  real(kind=wp), allocatable :: HdE(:)
   real(kind=wp), allocatable :: Bv(:,:), Sv(:,:), gv(:), Hd(:), x(:), r(:), HR(:,:), Rv(:,:), c(:)
   real(kind=wp) :: Gnrm, Lam, Lo, Hi, Mu, RNrm, Tol, Den, v0
   integer(kind=iwp) :: ii, jj, iIt, nB, iBis
@@ -681,6 +718,16 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
     gv(ii) = Gc(Lp(ii),Lq(ii))
   end do
   call SO_Hess_Diag(nP,Lp,Lq,Hd)
+  if (present(IsA)) then
+    ! preconditioner: exact diagonal for the active rotations, effective otherwise
+    call mma_allocate(HdE,nP,Label='AH_HdE')
+    call SO_Hess_Diag_Eff(nP,Lp,Lq,HdE)
+    do ii=1,nP
+      if (.not. IsA(Lp(ii),Lq(ii))) Hd(ii) = HdE(ii)
+    end do
+    call mma_deallocate(HdE)
+  end if
+  if (present(nIter)) nIter = 0
   Gnrm = sqrt(dot_product(gv,gv))
   dR(:,:) = Zero
   XMx = Zero
@@ -753,6 +800,7 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
     dR(Lq(ii),Lp(ii)) = -x(ii)
   end do
   if (Dbg_Print) write(u6,'(1X,A,I4,A,ES10.2,A,F8.3)') 'WMK AH Davidson: its',nB,'  |res|',RNrm,'  lambda',Lam
+  if (present(nIter)) nIter = nB
   deallocate(Bv,Sv,gv,Hd,x,r,HR,Rv,c)
 
 contains
@@ -766,9 +814,16 @@ contains
       Rv(Lp(m),Lq(m)) = b(m)
       Rv(Lq(m),Lp(m)) = -b(m)
     end do
-    call SO_HessVec_T(Uc,Atc,Rv,HR)
+    if (present(IsA)) then
+      call SO_HessVec_Mixed(IsA,Rv,HR)
+    else
+      call SO_HessVec_T(Uc,Atc,Rv,HR)
+    end if
     do m=1,nP
       sv_(m) = HR(Lp(m),Lq(m))
+    end do
+    do m=1,nQN
+      sv_(:) = sv_(:)+QY(:,m)*(dot_product(QY(:,m),b)/QRY(m))-QW(:,m)*(dot_product(QW(:,m),b)/QRW(m))
     end do
   end subroutine HVec
 
@@ -812,6 +867,290 @@ contains
   end subroutine Sub_Solve
 
 end subroutine AH_Davidson
+
+!> One SO-SCI orbital step (KKW-II Sec. II.C, Eqs. 21-29), development
+!> version on the dense quantities of SO_Dense: at the current orbitals an
+!> augmented-Hessian step (AH_Davidson, damping by the trust radius Trust)
+!> with the exact Hessian between active rotations and the super-CI model
+!> Hessian (SO_Build_Eff) for all blocks with an inactive-virtual rotation;
+!> no CI steps (the CI follows in the next macro iteration); the orbital-CI
+!> coupling comes from L-BFGS across the macro iterations (KKW-II Sec. III):
+!> the model Hessian is updated by up to LB_Max pairs (step, gradient change);
+!> pairs without positive curvature (y.s) or with s.(B s) not positive for the
+!> updated model are skipped, since the base Hessian may be indefinite. The trust
+!> radius is adapted from actual/predicted energy changes between macro
+!> iterations. SXCTL is called first for the bookkeeping and the guard.
+!> Arguments as for WMK_Second_Order.
+subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec_Mixed, &
+                      SO_Is_Rotation, SO_Orbitals, Typ, Typ_Act
+  use rasscf_global, only: ECAS, ITERSX, NACPAR, NACPR2, QNSTEP, QNUPDT, TMIN
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, Half
+  class(WMK_Step_t),intent(inout) :: this
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
+  real(kind=wp), intent(out) :: THMAX
+  integer(kind=iwp), intent(in) :: IFINAL
+  integer(kind=iwp) :: i, nIt, nPar, p_, q_
+  integer(kind=iwp), allocatable :: Pp(:), Pq(:)
+  logical(kind=iwp), allocatable :: IsA(:,:)
+  real(kind=wp) :: E0, gx, Ratio, xHx, XMax
+  integer(kind=iwp) :: j, nQ
+  real(kind=wp), allocatable :: C0(:), Dp(:), FI0(:), Pcur(:), G(:,:), HR(:,:), Rm(:,:), Wm(:,:), Dum(:,:), gv(:), xv(:), QY(:,:), &
+                                QW(:,:), QRY(:), QRW(:)
+
+  ! the densities and orbitals of this macro iteration (before SXCTL, which reorders P)
+  call mma_allocate(C0,nTot2,Label='SOSCI_C0')
+  call mma_allocate(Dp,NACPAR,Label='SOSCI_D')
+  call mma_allocate(Pcur,NACPR2,Label='SOSCI_P')
+  call mma_allocate(FI0,nTot1,Label='SOSCI_FI')
+  C0(:) = CMO(:)
+  Dp(:) = D(:)
+  Pcur(:) = P(:)
+  FI0(:) = FI(:)  ! AO basis (after TRACTL2); SXCTL changes FI
+  call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
+  this%CMO_SX(:) = CMO(:)
+
+  call SO_Dense_Setup(Dp,Pcur)
+  call SO_Orbitals(C0,FI0)
+  call SO_Build_Eff()
+  ! the non-redundant rotations; the active ones (with an active orbital)
+  nPar = 0
+  do p_=1,nOrbT
+    do q_=1,p_-1
+      if (SO_Is_Rotation(p_,q_)) nPar = nPar+1
+    end do
+  end do
+  call mma_allocate(Pp,nPar,Label='SOSCI_Pp')
+  call mma_allocate(Pq,nPar,Label='SOSCI_Pq')
+  call mma_allocate(IsA,nOrbT,nOrbT,Label='SOSCI_IsA')
+  IsA(:,:) = .false.
+  nPar = 0
+  do p_=1,nOrbT
+    do q_=1,p_-1
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
+      nPar = nPar+1
+      Pp(nPar) = p_
+      Pq(nPar) = q_
+      IsA(p_,q_) = (Typ(p_) == Typ_Act) .or. (Typ(q_) == Typ_Act)
+      IsA(q_,p_) = IsA(p_,q_)
+    end do
+  end do
+
+  ! trust radius from the previous step: actual against predicted change
+  ! the energy of the current orbitals and CI (the dense SO_Energy needs all integrals)
+  E0 = ECAS
+  if (this%Have_Prev) then
+    if (abs(this%E_Pred-this%E_Prev) > Pred_Min) then
+      Ratio = (E0-this%E_Prev)/(this%E_Pred-this%E_Prev)
+    else
+      Ratio = Half
+    end if
+    if (Ratio < Ratio_Bad) then
+      this%Trust = max(Trust_Min,Half*this%Trust)
+    else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
+      this%Trust = min(Trust_Max,Trust_Grow*this%Trust)
+    end if
+    if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'SOSCI: actual/predicted energy change',Ratio,'  trust radius',this%Trust
+  end if
+
+  ! the AH step and its predicted energy E0 + g.x + 1/2 x.H.x
+  call mma_allocate(G,nOrbT,nOrbT,Label='SOSCI_G')
+  call mma_allocate(HR,nOrbT,nOrbT,Label='SOSCI_HR')
+  call mma_allocate(Rm,nOrbT,nOrbT,Label='SOSCI_R')
+  call mma_allocate(Wm,nOrbT,nOrbT,Label='SOSCI_W')
+  call mma_allocate(Dum,nOrbT,nOrbT,Label='SOSCI_Dum')
+  Dum(:,:) = Zero
+  call SO_Gradient(G)
+  call mma_allocate(gv,nPar,Label='SOSCI_gv')
+  call mma_allocate(xv,nPar,Label='SOSCI_xv')
+  do i=1,nPar
+    gv(i) = G(Pp(i),Pq(i))
+  end do
+  ! L-BFGS: a new pair (step, gradient change) if the curvature is positive
+  if (.not. allocated(this%LB_S)) then
+    call mma_allocate(this%LB_S,nPar,LB_Max,Label='LB_S')
+    call mma_allocate(this%LB_Y,nPar,LB_Max,Label='LB_Y')
+    call mma_allocate(this%LB_XPrev,nPar,Label='LB_XPrev')
+    call mma_allocate(this%LB_GPrev,nPar,Label='LB_GPrev')
+    this%nLB = 0
+    this%Have_LB_Prev = .false.
+  end if
+  if (this%Have_LB_Prev) then
+    xv(:) = gv(:)-this%LB_GPrev(:)
+    if (dot_product(xv,this%LB_XPrev) > LB_Curv_Min*sqrt(dot_product(xv,xv)*dot_product(this%LB_XPrev,this%LB_XPrev))) then
+      if (this%nLB == LB_Max) then
+        this%LB_S(:,1:LB_Max-1) = this%LB_S(:,2:LB_Max)
+        this%LB_Y(:,1:LB_Max-1) = this%LB_Y(:,2:LB_Max)
+        this%nLB = LB_Max-1
+      end if
+      this%nLB = this%nLB+1
+      this%LB_S(:,this%nLB) = this%LB_XPrev(:)
+      this%LB_Y(:,this%nLB) = xv(:)
+    end if
+  end if
+  ! the BFGS-updated model Hessian B = H0 + sum over the accepted pairs j of
+  ! [y_j y_j^T/(y_j.s_j) - W_j W_j^T/(s_j.W_j)], W_j = B_(j-1) s_j; a pair with
+  ! s_j.W_j <= LB_Curv_Min |s_j|^2 is skipped (see LB_Curv_Min)
+  call mma_allocate(QY,nPar,max(1,this%nLB),Label='SOSCI_QY')
+  call mma_allocate(QW,nPar,max(1,this%nLB),Label='SOSCI_QW')
+  call mma_allocate(QRY,max(1,this%nLB),Label='SOSCI_QRY')
+  call mma_allocate(QRW,max(1,this%nLB),Label='SOSCI_QRW')
+  nQ = 0
+  do j=1,this%nLB
+    call Model_HVec(this%LB_S(:,j),QW(:,nQ+1),nQ)
+    QRW(nQ+1) = dot_product(this%LB_S(:,j),QW(:,nQ+1))
+    if (QRW(nQ+1) <= LB_Curv_Min*dot_product(this%LB_S(:,j),this%LB_S(:,j))) cycle
+    nQ = nQ+1
+    QY(:,nQ) = this%LB_Y(:,j)
+    QRY(nQ) = dot_product(this%LB_Y(:,j),this%LB_S(:,j))
+  end do
+  call AH_Davidson(nOrbT,nPar,Pp,Pq,Dum,Dum,G,this%Trust,Rm,XMax,nQ,QY,QW,QRY,QRW,IsA=IsA,nIter=nIt)
+  do i=1,nPar
+    xv(i) = Rm(Pp(i),Pq(i))
+  end do
+  call Model_HVec(xv,gv,nQ)
+  gx = Zero
+  xHx = Zero
+  do i=1,nPar
+    gx = gx+G(Pp(i),Pq(i))*xv(i)
+    xHx = xHx+gv(i)*xv(i)
+  end do
+  ! for the next pair: this step and this gradient
+  this%LB_XPrev(:) = xv(:)
+  do i=1,nPar
+    this%LB_GPrev(i) = G(Pp(i),Pq(i))
+  end do
+  this%Have_LB_Prev = .true.
+  this%E_Prev = E0
+  this%E_Pred = E0+gx+Half*xHx
+  this%Have_Prev = .true.
+  this%At_Boundary = (XMax >= Bound_Frac*this%Trust)
+  if (Dbg_Print) write(u6,'(1X,A,F20.10,A,ES11.3,A,I4)') 'SOSCI: E',E0,'  predicted change',gx+Half*xHx,'  Davidson its',nIt
+
+  ! new orbitals C0 exp(R) (Rm was workspace of Model_HVec: rebuild it from the step)
+  Rm(:,:) = Zero
+  do i=1,nPar
+    Rm(Pp(i),Pq(i)) = xv(i)
+    Rm(Pq(i),Pp(i)) = -xv(i)
+  end do
+  call Mat_Expm(nOrbT,Rm,Wm)
+  call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
+  ! the iteration table: second-order step, Davidson iterations in the SX column
+  ITERSX = nIt
+  QNSTEP = 'SO'
+  QNUPDT = ' NO'
+  TMIN = Zero
+  call SO_Dense_Free()
+  call mma_deallocate(C0)
+  call mma_deallocate(Dp)
+  call mma_deallocate(Pcur)
+  call mma_deallocate(FI0)
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_deallocate(IsA)
+  call mma_deallocate(G)
+  call mma_deallocate(HR)
+  call mma_deallocate(Rm)
+  call mma_deallocate(Wm)
+  call mma_deallocate(Dum)
+  call mma_deallocate(gv)
+  call mma_deallocate(xv)
+  call mma_deallocate(QY)
+  call mma_deallocate(QW)
+  call mma_deallocate(QRY)
+  call mma_deallocate(QRW)
+
+contains
+
+  !> w = B_k v for the model Hessian with the first k accepted BFGS pairs (QY, QW,
+  !> QRY, QRW; parameter space)
+  subroutine Model_HVec(v,w,k)
+    real(kind=wp), intent(in) :: v(nPar)
+    real(kind=wp), intent(out) :: w(nPar)
+    integer(kind=iwp), intent(in) :: k
+    integer(kind=iwp) :: m
+    Rm(:,:) = Zero
+    do m=1,nPar
+      Rm(Pp(m),Pq(m)) = v(m)
+      Rm(Pq(m),Pp(m)) = -v(m)
+    end do
+    call SO_HessVec_Mixed(IsA,Rm,HR)
+    do m=1,nPar
+      w(m) = HR(Pp(m),Pq(m))
+    end do
+    do m=1,k
+      w(:) = w(:)+QY(:,m)*(dot_product(QY(:,m),v)/QRY(m))-QW(:,m)*(dot_product(QW(:,m),v)/QRW(m))
+    end do
+  end subroutine Model_HVec
+
+end subroutine SOSCI_Second_Order
+
+!> Y = exp(X) for an antisymmetric, irrep-blocked X (n = nOrbT of SO_Dense),
+!> by the Taylor series (nTaylor terms; |X| is limited by the trust radii)
+subroutine Mat_Expm(n,X,Y)
+  use SO_Dense, only: SO_SymGemm
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, One
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(in) :: X(n,n)
+  real(kind=wp), intent(out) :: Y(n,n)
+  real(kind=wp), allocatable :: Term(:,:), Tmp(:,:)
+  integer(kind=iwp) :: m
+  call mma_allocate(Term,n,n,Label='Expm_Term')
+  call mma_allocate(Tmp,n,n,Label='Expm_Tmp')
+  Term(:,:) = Zero
+  do m=1,n
+    Term(m,m) = One
+  end do
+  Y(:,:) = Term(:,:)
+  do m=1,nTaylor
+    call SO_SymGemm('BB','N','N',One/real(m,kind=wp),Term,X,Zero,Tmp)
+    Term(:,:) = Tmp(:,:)
+    Y(:,:) = Y(:,:)+Term(:,:)
+  end do
+  call mma_deallocate(Term)
+  call mma_deallocate(Tmp)
+end subroutine Mat_Expm
+
+!> New orbitals CMO = C0 W per irrep (W: n x n over the global orbital index of
+!> SO_Dense, irrep-blocked); THMAX = max|W - 1|, and ROTMAX (the convergence
+!> test of RASSCF, set by SXCTL for its super-CI step) = the largest element
+!> of W - 1 with its sign
+subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nBas, nSym, nTot2
+  use rasscf_global, only: ROTMAX
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, One
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(in) :: C0(nTot2), W(n,n)
+  real(kind=wp), intent(out) :: CMO(nTot2), THMAX
+  integer(kind=iwp) :: iOffC, iOffG, iSym, m, nB, Loc2(2)
+  real(kind=wp), allocatable :: X(:,:)
+  CMO(:) = C0(:)
+  iOffC = 0
+  iOffG = 0
+  do iSym=1,nSym
+    m = nOrbSO(iSym)
+    nB = nBas(iSym)
+    if (m > 0) call DGEMM_('N','N',nB,m,m,One,C0(iOffC+1),nB,W(iOffG+1,iOffG+1),n,Zero,CMO(iOffC+1),nB)
+    iOffC = iOffC+nB**2
+    iOffG = iOffG+m
+  end do
+  call mma_allocate(X,n,n,Label='Rot_X')
+  X(:,:) = W(:,:)
+  do m=1,n
+    X(m,m) = X(m,m)-One
+  end do
+  THMAX = maxval(abs(X))
+  Loc2(:) = maxloc(abs(X))
+  ROTMAX = X(Loc2(1),Loc2(2))
+  call mma_deallocate(X)
+end subroutine Apply_Rotation
 
 !> .true. in the iteration of a guard rejection (orbitals and CI restored)
 function WMK_Restored(this) result(Res)

@@ -183,7 +183,7 @@ end subroutine SO_Check
 !> directions of non-redundant rotations (inactive-active,
 !> inactive-secondary, active-secondary).
 subroutine SO_FD_Check(CMO,D,P)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Orbitals, SymOf, Typ
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One, Two, Three, Four, Half
@@ -205,8 +205,7 @@ subroutine SO_FD_Check(CMO,D,P)
     R(:,:) = Zero
     do p_=1,nOrbT
       do q_=1,p_-1
-        if (SymOf(p_) /= SymOf(q_)) cycle
-        if ((Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+        if (.not. SO_Is_Rotation(p_,q_)) cycle
         Seed = mod(Seed*997.0_wp+0.123_wp,One)
         R(p_,q_) = Seed-0.5_wp
         R(q_,p_) = -R(p_,q_)
@@ -286,7 +285,7 @@ end subroutine SO_FD_Check
 !> Hamiltonian (Eqs. 22-25) must agree; both approach the exact energy
 !> of the orbitals C U with an error O(R^3).
 subroutine SO_E2_Check(CMO,D,P)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Orbitals, SymOf, Typ
+  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Is_Rotation, SO_Orbitals
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
   use Constants, only: Zero, One
@@ -303,7 +302,7 @@ subroutine SO_E2_Check(CMO,D,P)
   Seed = 0.71_wp
   do p_=1,nOrbT
     do q_=1,p_-1
-      if ((SymOf(p_) /= SymOf(q_)) .or. (Typ(p_) == Typ(q_)) .or. (Typ(p_)*Typ(q_) == 0)) cycle
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
       Seed = mod(Seed*997.0_wp+0.123_wp,One)
       R0(p_,q_) = Seed-0.5_wp
       R0(q_,p_) = -R0(p_,q_)

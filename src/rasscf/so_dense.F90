@@ -41,7 +41,10 @@ private
 integer(kind=iwp) :: nOrbT = 0, nOcc = 0, nAct = 0
 !> irrep blocks of the global orbital index
 integer(kind=iwp) :: nSymB = 0, nOrbB(8) = 0, iOffB(8) = 0
-!> Typ: 0 frozen, 1 inactive, 2 active, 3 secondary
+!> Typ: orbital type of each orbital (Typ_Frozen, Typ_Inact, Typ_Act, Typ_Sec;
+!> the order of the subspaces within an irrep, so Typ <= Typ_Inact = doubly
+!> occupied, Typ <= Typ_Act = occupied); built in SO_Dense_Setup
+integer(kind=iwp), parameter :: Typ_Frozen = 0, Typ_Inact = 1, Typ_Act = 2, Typ_Sec = 3
 integer(kind=iwp), allocatable :: Occ(:), Act(:), OccOf(:), ActOf(:), SymOf(:), Typ(:)
 real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 
@@ -49,13 +52,28 @@ real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 real(kind=wp), allocatable :: JM(:,:,:,:), KM(:,:,:,:), H(:,:), FI(:,:), FA(:,:), AM(:,:)
 !> G^ql operators for the current densities: S(:,q) = sum_l GOp(:,:,q,l) X(:,l)
 real(kind=wp), allocatable :: GOp(:,:,:,:)
+!> The effective (super-CI) model of SO-SCI (KKW-II, Eqs. 16 and 28-29): the
+!> same quantities for E_eff = sum_pq (U^T F U)_pq D_pq with F = FI + FA fixed
+!> and D the total 1-RDM (no two-electron terms); SO_Build_Eff. Its G
+!> operators are 2 F (inactive q = l), F D_tu (active t, u) and zero otherwise,
+!> so only F_E = F and the A matrix AM_E are stored (GContract_Eff)
+real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
 real(kind=wp) :: E_Core = 0.0_wp, E_Cur = 0.0_wp
 
 public :: nAct, nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, SO_Gradient, &
           SO_Gradient_T, SO_HessVec, SO_HessVec_T, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, &
-          SO_Hess_Diag, SO_Set_Densities, SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ
+          SO_Build_Eff, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_Set_Densities, SO_Supported, SO_SymGemm, &
+          SO_Is_Rotation, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
 
 contains
+
+!> Whether (p,q) is a non-redundant orbital rotation (global orbital index):
+!> the same irrep, different orbital types, neither of them frozen
+function SO_Is_Rotation(p,q) result(Is_Rot)
+  integer(kind=iwp), intent(in) :: p, q
+  logical(kind=iwp) :: Is_Rot
+  Is_Rot = (SymOf(p) == SymOf(q)) .and. (Typ(p) /= Typ(q)) .and. (Typ(p) /= Typ_Frozen) .and. (Typ(q) /= Typ_Frozen)
+end function SO_Is_Rotation
 
 !> Orbital maps and the densities D (RASSCF's DMAT after the CI step:
 !> packed, symmetry-blocked) and P (packed RASSCF 2-RDM, global index)
@@ -90,18 +108,18 @@ subroutine SO_Dense_Setup(D,P)
       ig = ig+1
       SymOf(ig) = iSym
       if (r <= nFro(iSym)) then
-        Typ(ig) = 0
+        Typ(ig) = Typ_Frozen
       else if (r <= nFro(iSym)+nIsh(iSym)) then
-        Typ(ig) = 1
+        Typ(ig) = Typ_Inact
       else if (r <= nFro(iSym)+nIsh(iSym)+nAsh(iSym)) then
-        Typ(ig) = 2
+        Typ(ig) = Typ_Act
         nAct = nAct+1
         Act(nAct) = ig
         ActOf(ig) = nAct
       else
-        Typ(ig) = 3
+        Typ(ig) = Typ_Sec
       end if
-      if (Typ(ig) <= 2) then
+      if (Typ(ig) <= Typ_Act) then
         nOcc = nOcc+1
         Occ(nOcc) = ig
         OccOf(ig) = nOcc
@@ -187,18 +205,25 @@ subroutine SO_Set_Densities(D,P)
 end subroutine SO_Set_Densities
 
 !> Integrals for the orbitals CMO, then FI, FA, A and the energy (fixed densities)
-subroutine SO_Orbitals(CMO)
+subroutine SO_Orbitals(CMO,FI_AO)
   use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
-  use Orbital_Spaces, only: nBas, nSym, nTot2
+  use Orbital_Spaces, only: nBas, nSym, nTot1, nTot2
   use Symmetry_Info, only: Mul
   use OneDat, only: sNoNuc, sNoOri
   use Index_Functions, only: nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two
   real(kind=wp), intent(in) :: CMO(nTot2)
-  integer(kind=iwp) :: i, iC, iComp, iOff(8), iOffC, iOffT, iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, l, lg, &
-                       MaxOrb, nB, nO
-  real(kind=wp), allocatable :: Blk(:,:), HAO(:), Sq(:,:), Tmp(:,:)
+  !> optional: the inactive Fock matrix of RASSCF (AO, triangular per irrep, as
+  !> after TRACTL2). Then only the integrals with two active indices are formed
+  !> (J^tu, K^tu for active pairs, SO-SCI): the other operator elements with at
+  !> least two active indices are derived from them (Int2), all remaining ones
+  !> are zero, and FI is taken from FI_AO. Enough for the gradient, FA, A and the
+  !> exact Hessian between active rotations (SO_HessVec_Mixed), not for WMK.
+  real(kind=wp), intent(in), optional :: FI_AO(nTot1)
+  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, l, lg, MaxOrb, nAk, r, s_
+  logical(kind=iwp) :: Act_Only
+  real(kind=wp), allocatable :: Blk(:,:), HAO(:)
   character(len=8) :: Label
 
   iOff(1) = 0
@@ -207,10 +232,13 @@ subroutine SO_Orbitals(CMO)
   end do
   if (allocated(JM)) deallocate(JM,KM,H,FI,FA,AM)
   if (allocated(GOp)) deallocate(GOp)
+  call mma_deallocate(AM_E,safe='*')
+  call mma_deallocate(F_E,safe='*')
   allocate(JM(nOrbT,nOrbT,nOcc,nOcc),KM(nOrbT,nOrbT,nOcc,nOcc),H(nOrbT,nOrbT),FI(nOrbT,nOrbT),FA(nOrbT,nOrbT),AM(nOrbT,nOrbT))
   JM(:,:,:,:) = Zero
   KM(:,:,:,:) = Zero
 
+  Act_Only = present(FI_AO)
   call SO_Transform(CMO)
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
   call mma_allocate(Blk,MaxOrb,MaxOrb,Label='Blk')
@@ -220,6 +248,7 @@ subroutine SO_Orbitals(CMO)
     do lg=1,nOcc
       l = Occ(lg)
       iSymL = SymOf(l)
+      if (Act_Only .and. ((Typ(k) /= Typ_Act) .or. (Typ(l) /= Typ_Act))) cycle
       do iSymR=1,nSym
         ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
         iSymS = Mul(Mul(iSymK,iSymL),iSymR)
@@ -241,43 +270,108 @@ subroutine SO_Orbitals(CMO)
   call mma_deallocate(Blk)
   call SO_Integrals_Free()
 
+  ! SO-SCI: the elements with at least two active indices of the pairs with an
+  ! inactive orbital, from the active pairs: JM(r,s,k,l) = (rs|kl), KM(r,s,k,l) = (rk|sl)
+  if (Act_Only) then
+    do kg=1,nOcc
+      k = Occ(kg)
+      do lg=1,nOcc
+        l = Occ(lg)
+        nAk = merge(1,0,Typ(k) == Typ_Act)+merge(1,0,Typ(l) == Typ_Act)
+        if (nAk == 2) cycle
+        do r=1,nOrbT
+          do s_=1,nOrbT
+            if (nAk+merge(1,0,Typ(r) == Typ_Act)+merge(1,0,Typ(s_) == Typ_Act) < 2) cycle
+            JM(r,s_,kg,lg) = Int2(r,s_,k,l)
+            KM(r,s_,kg,lg) = Int2(r,k,s_,l)
+          end do
+        end do
+      end do
+    end do
+  end if
+
   ! one-electron Hamiltonian in the MO basis
-  H(:,:) = Zero
-  call mma_allocate(HAO,sum(nTri_Elem(nBas(1:nSym)))+4,Label='HAO')
+  call mma_allocate(HAO,nTot1+4,Label='HAO')
   iRc = -1
+  Label = 'OneHam'
+  ! RdOne may write to its option, component and symmetry arguments: variables
   iOpt = ibset(ibset(0,sNoOri),sNoNuc)
   iComp = 1
   iSyLbl = 1
-  Label = 'OneHam'
   call RdOne(iRc,iOpt,Label,iComp,HAO,iSyLbl)
   if (iRc /= 0) call Abend()
-  iOffT = 0
-  iOffC = 0
-  do iSym=1,nSym
-    nB = nBas(iSym)
-    nO = nOrbSO(iSym)
-    if (nO > 0) then
-      call mma_allocate(Sq,nB,nB,Label='Sq')
-      call mma_allocate(Tmp,nB,nO,Label='Tmp')
-      call Square(HAO(iOffT+1),Sq,1,nB,nB)
-      iC = iOffC+1
-      call DGEMM_('N','N',nB,nO,nB,One,Sq,nB,CMO(iC),nB,Zero,Tmp,nB)
-      call DGEMM_('T','N',nO,nO,nB,One,CMO(iC),nB,Tmp,nB,Zero,H(iOff(iSym)+1,iOff(iSym)+1),nOrbT)
-      call mma_deallocate(Sq)
-      call mma_deallocate(Tmp)
-    end if
-    iOffT = iOffT+nTri_Elem(nB)
-    iOffC = iOffC+nB**2
-  end do
+  call To_MO(HAO,H)
   call mma_deallocate(HAO)
 
-  ! FI = h + sum_i (2 J^ii - K^ii)
-  FI(:,:) = H(:,:)
-  do kg=1,nOcc
-    i = Occ(kg)
-    if (Typ(i) <= 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
-  end do
+  if (Act_Only) then
+    ! FI of RASSCF (the integrals of the inactive pairs are not formed)
+    call To_MO(FI_AO,FI)
+  else
+    ! FI = h + sum_i (2 J^ii - K^ii)
+    FI(:,:) = H(:,:)
+    do kg=1,nOcc
+      i = Occ(kg)
+      if (Typ(i) <= Typ_Inact) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+    end do
+  end if
   call SO_Derived()
+
+contains
+
+  !> M = C^T A C per irrep for the AO matrix A (triangular per irrep, nTot1)
+  subroutine To_MO(A,M)
+    real(kind=wp), intent(in) :: A(nTot1)
+    real(kind=wp), intent(out) :: M(nOrbT,nOrbT)
+    real(kind=wp), allocatable :: Sq(:,:), Tmp(:,:)
+    integer(kind=iwp) :: iS, iC, iT, nB, nO
+    M(:,:) = Zero
+    iT = 0
+    iC = 0
+    do iS=1,nSym
+      nB = nBas(iS)
+      nO = nOrbSO(iS)
+      if (nO > 0) then
+        call mma_allocate(Sq,nB,nB,Label='Sq')
+        call mma_allocate(Tmp,nB,nO,Label='Tmp')
+        call Square(A(iT+1),Sq,1,nB,nB)
+        call DGEMM_('N','N',nB,nO,nB,One,Sq,nB,CMO(iC+1),nB,Zero,Tmp,nB)
+        call DGEMM_('T','N',nO,nO,nB,One,CMO(iC+1),nB,Tmp,nB,Zero,M(iOff(iS)+1,iOff(iS)+1),nOrbT)
+        call mma_deallocate(Sq)
+        call mma_deallocate(Tmp)
+      end if
+      iT = iT+nTri_Elem(nB)
+      iC = iC+nB**2
+    end do
+  end subroutine To_MO
+
+  !> (pq|rs) with at least two active indices from the active pairs: the two
+  !> in one pair: J^tu_ab = (ab|tu) = JM(a,b,t,u); in different pairs:
+  !> K^tu_ab = (at|bu) = KM(a,b,t,u) (t, u active)
+  function Int2(p,q,r_,s) result(V)
+    integer(kind=iwp), intent(in) :: p, q, r_, s
+    real(kind=wp) :: V
+    logical(kind=iwp) :: Ap, Aq, Ar, As
+    Ap = (Typ(p) == Typ_Act)
+    Aq = (Typ(q) == Typ_Act)
+    Ar = (Typ(r_) == Typ_Act)
+    As = (Typ(s) == Typ_Act)
+    if (Ar .and. As) then
+      V = JM(p,q,OccOf(r_),OccOf(s))
+    else if (Ap .and. Aq) then
+      V = JM(r_,s,OccOf(p),OccOf(q))
+    else if (Ap .and. Ar) then
+      V = KM(q,s,OccOf(p),OccOf(r_))
+    else if (Ap .and. As) then
+      V = KM(q,r_,OccOf(p),OccOf(s))
+    else if (Aq .and. Ar) then
+      V = KM(p,s,OccOf(q),OccOf(r_))
+    else if (Aq .and. As) then
+      V = KM(p,r_,OccOf(q),OccOf(s))
+    else
+      V = Zero
+    end if
+  end function Int2
+
 end subroutine SO_Orbitals
 
 !> FA, A and the energies from the integrals and the current densities
@@ -298,7 +392,7 @@ subroutine SO_Derived()
   AM(:,:) = Zero
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) AM(:,i) = Two*(FI(:,i)+FA(:,i))
+    if (Typ(i) <= Typ_Inact) AM(:,i) = Two*(FI(:,i)+FA(:,i))
   end do
   do t=1,nAct
     do u=1,nAct
@@ -317,7 +411,7 @@ subroutine SO_Derived()
   E_Cur = PotNuc
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) E_Cur = E_Cur+H(i,i)+FI(i,i)
+    if (Typ(i) <= Typ_Inact) E_Cur = E_Cur+H(i,i)+FI(i,i)
   end do
   E_Core = E_Cur
   do t=1,nAct
@@ -365,12 +459,12 @@ subroutine SO_Build_GOp()
       ol = iOffB(il)
       nl = nOrbB(il)
       associate(Gb => GOp(oq+1:oq+nq,ol+1:ol+nl,qg,lg))
-        if ((Typ(q) <= 1) .and. (Typ(l) <= 1)) then
+        if ((Typ(q) <= Typ_Inact) .and. (Typ(l) <= Typ_Inact)) then
           ! G^ij = 2 [F delta_ij + L^ij],  L^ij_ps = 4 K^ij_ps - K^ij_sp - J^ij_ps
           Gb = Two*(Four*KM(oq+1:oq+nq,ol+1:ol+nl,qg,lg)-transpose(KM(ol+1:ol+nl,oq+1:oq+nq,qg,lg)) &
                -JM(oq+1:oq+nq,ol+1:ol+nl,qg,lg))
           if (q == l) Gb = Gb+Two*(FI(oq+1:oq+nq,ol+1:ol+nl)+FA(oq+1:oq+nq,ol+1:ol+nl))
-        else if ((Typ(q) == 2) .and. (Typ(l) <= 1)) then
+        else if ((Typ(q) == Typ_Act) .and. (Typ(l) <= Typ_Inact)) then
           ! G^tj_ps = sum_v D_tv L^vj_ps
           t = ActOf(q)
           Gb = Zero
@@ -380,7 +474,7 @@ subroutine SO_Build_GOp()
             Gb = Gb+Dact(t,v)*(Four*KM(oq+1:oq+nq,ol+1:ol+nl,vg,lg)-transpose(KM(ol+1:ol+nl,oq+1:oq+nq,vg,lg)) &
                  -JM(oq+1:oq+nq,ol+1:ol+nl,vg,lg))
           end do
-        else if ((Typ(q) <= 1) .and. (Typ(l) == 2)) then
+        else if ((Typ(q) <= Typ_Inact) .and. (Typ(l) == Typ_Act)) then
           ! G^jt_ps = G^tj_sp
           t = ActOf(l)
           Gb = Zero
@@ -412,8 +506,16 @@ end subroutine SO_Build_GOp
 !> S(:,q) = sum_l G^ql X(:,l), q, l occupied (S(:,a) = 0 for secondary a);
 !> with S(T) the matrix B = A + S(T) of Eq. (19)
 subroutine SO_GContract(X,S)
-  use Constants, only: Zero, One
   real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
+  call GContract_With(GOp,X,S)
+end subroutine SO_GContract
+
+!> S(:,q) = sum_l G4(:,:,q,l) X(:,l) for the operators G4 (GOp,
+!> nOrbT x nOrbT x nOcc x nOcc, only the (sym q, sym l) blocks are used)
+subroutine GContract_With(G4,X,S)
+  use Constants, only: Zero, One
+  real(kind=wp), intent(in) :: G4(nOrbT,nOrbT,nOcc,nOcc), X(nOrbT,nOrbT)
   real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
   integer(kind=iwp) :: qg, lg
 
@@ -426,16 +528,54 @@ subroutine SO_GContract(X,S)
     do lg=1,nOcc
       il = SymOf(Occ(lg))
       ol = iOffB(il)
-      call DGEMV_('N',nOrbB(iq),nOrbB(il),One,GOp(oq+1,ol+1,qg,lg),nOrbT,X(ol+1,Occ(lg)),1,One,S(oq+1,Occ(qg)),1)
+      call DGEMV_('N',nOrbB(iq),nOrbB(il),One,G4(oq+1,ol+1,qg,lg),nOrbT,X(ol+1,Occ(lg)),1,One,S(oq+1,Occ(qg)),1)
     end do
   end do
-end subroutine SO_GContract
+end subroutine GContract_With
 
 !> Diagonal of the orbital Hessian at U = 1 for the rotations (Lp(i),Lq(i)),
 !> Lq occupied, as used in the AH matrix (HR(p,q) for R = E_pq - E_qp):
 !> -2 (A_pp + A_qq) + 2 [G^qq_pp - G^qp_pq - G^pq_qp + G^pp_qq] (p terms if p occupied)
 subroutine SO_Hess_Diag(nP,Lp,Lq,Dg)
+  integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
+  real(kind=wp), intent(out) :: Dg(nP)
+  call Hess_Diag_With(AM,GOp,nP,Lp,Lq,Dg)
+end subroutine SO_Hess_Diag
+
+!> The diagonal for the effective (super-CI) model (SO_Build_Eff)
+subroutine SO_Hess_Diag_Eff(nP,Lp,Lq,Dg)
   use Constants, only: Two
+  integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
+  real(kind=wp), intent(out) :: Dg(nP)
+  integer(kind=iwp) :: i, p, q
+  ! Hess_Diag_With with the G operators of the effective model: G^qq_pp =
+  ! 2 F_pp (q inactive) or F_pp D_qq (q active), the same with p and q
+  ! exchanged if p is occupied; the G^qp/G^pq terms vanish (p, q of different types)
+  do i=1,nP
+    p = Lp(i)
+    q = Lq(i)
+    Dg(i) = -Two*(AM_E(p,p)+AM_E(q,q))+Two*F_E(p,p)*Occ_Weight(q)
+    if (OccOf(p) > 0) Dg(i) = Dg(i)+Two*F_E(q,q)*Occ_Weight(p)
+  end do
+end subroutine SO_Hess_Diag_Eff
+
+!> The occupation weight of an occupied orbital in the effective model:
+!> 2 (frozen or inactive) or D_tt (active)
+function Occ_Weight(q) result(W)
+  use Constants, only: Two
+  integer(kind=iwp), intent(in) :: q
+  real(kind=wp) :: W
+  if (Typ(q) == Typ_Act) then
+    W = Dact(ActOf(q),ActOf(q))
+  else
+    W = Two
+  end if
+end function Occ_Weight
+
+!> Hessian diagonal from A2 (A matrix) and G4 (G operators), see SO_Hess_Diag
+subroutine Hess_Diag_With(A2,G4,nP,Lp,Lq,Dg)
+  use Constants, only: Two
+  real(kind=wp), intent(in) :: A2(nOrbT,nOrbT), G4(nOrbT,nOrbT,nOcc,nOcc)
   integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
   real(kind=wp), intent(out) :: Dg(nP)
   integer(kind=iwp) :: i, p, q, pg, qg
@@ -444,27 +584,115 @@ subroutine SO_Hess_Diag(nP,Lp,Lq,Dg)
     q = Lq(i)
     pg = OccOf(p)
     qg = OccOf(q)
-    Dg(i) = -Two*(AM(p,p)+AM(q,q))+Two*GOp(p,p,qg,qg)
-    if (pg > 0) Dg(i) = Dg(i)+Two*(GOp(q,q,pg,pg)-GOp(p,q,qg,pg)-GOp(q,p,pg,qg))
+    Dg(i) = -Two*(A2(p,p)+A2(q,q))+Two*G4(p,p,qg,qg)
+    if (pg > 0) Dg(i) = Dg(i)+Two*(G4(q,q,pg,pg)-G4(p,q,qg,pg)-G4(q,p,pg,qg))
   end do
-end subroutine SO_Hess_Diag
+end subroutine Hess_Diag_With
 
 !> HR = Hessian times the rotation R (antisymmetric), as an antisymmetric
 !> matrix: Y = A R^T + R^T A + 2 sum_ls G^ql_ps R_sl,  HR = Y - Y^T
 subroutine SO_HessVec(R,HR)
-  use Constants, only: One, Two
   real(kind=wp), intent(in) :: R(nOrbT,nOrbT)
   real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
+  call HessVec_With(AM,R,HR,.false.)
+end subroutine SO_HessVec
+
+!> Hessian times R at U = 1 for A2 (A matrix) and the G operators (GOp, or
+!> the effective model if Eff): Y = A R^T + R^T A + 2 sum_ls G^ql_ps R_sl,
+!> HR = Y - Y^T
+subroutine HessVec_With(A2,R,HR,Eff)
+  use Constants, only: One, Two
+  real(kind=wp), intent(in) :: A2(nOrbT,nOrbT), R(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
+  logical(kind=iwp), intent(in) :: Eff
   real(kind=wp), allocatable :: Y(:,:), S(:,:)
 
   allocate(Y(nOrbT,nOrbT),S(nOrbT,nOrbT))
-  call SO_GContract(R,S)
+  if (Eff) then
+    call GContract_Eff(R,S)
+  else
+    call GContract_With(GOp,R,S)
+  end if
   Y(:,:) = Two*S(:,:)
-  call SO_SymGemm('BB','N','T',One,AM,R,One,Y)
-  call SO_SymGemm('BB','T','N',One,R,AM,One,Y)
+  call SO_SymGemm('BB','N','T',One,A2,R,One,Y)
+  call SO_SymGemm('BB','T','N',One,R,A2,One,Y)
   HR(:,:) = Y(:,:)-transpose(Y(:,:))
   deallocate(Y,S)
-end subroutine SO_HessVec
+end subroutine HessVec_With
+
+!> The effective (super-CI) model of SO-SCI (KKW-II Eq. 16): A and G
+!> operators of E_eff = sum_pq (U^T F U)_pq D_pq with F = FI + FA of the
+!> current orbitals and D the total 1-RDM (2 for inactive, Dact for active),
+!> i.e. the exact formulas with all two-electron integrals zero and h -> F
+subroutine SO_Build_Eff()
+  use stdalloc, only: mma_allocate
+  use Constants, only: Zero, Two
+  integer(kind=iwp) :: i, kg, t, u
+  if (.not. allocated(AM_E)) then
+    call mma_allocate(AM_E,nOrbT,nOrbT,Label='SO_AM_E')
+    call mma_allocate(F_E,nOrbT,nOrbT,Label='SO_F_E')
+  end if
+  F_E(:,:) = FI(:,:)+FA(:,:)
+  AM_E(:,:) = Zero
+  do kg=1,nOcc
+    i = Occ(kg)
+    if (Typ(i) <= Typ_Inact) AM_E(:,i) = Two*F_E(:,i)
+  end do
+  do t=1,nAct
+    do u=1,nAct
+      AM_E(:,Act(t)) = AM_E(:,Act(t))+F_E(:,Act(u))*Dact(u,t)
+    end do
+  end do
+end subroutine SO_Build_Eff
+
+!> S(:,q) = sum_l G^ql_eff X(:,l) for the effective model: 2 F X(:,i) for
+!> inactive (and frozen) i, sum_u D_tu F X(:,u) for active t; X, S totally
+!> symmetric, so only the irrep block of q is formed
+subroutine GContract_Eff(X,S)
+  use Constants, only: Zero, One, Two
+  real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
+  integer(kind=iwp) :: kg, q, t, u, iq, oq
+  S(:,:) = Zero
+  do kg=1,nOcc
+    q = Occ(kg)
+    iq = SymOf(q)
+    oq = iOffB(iq)
+    if (Typ(q) <= Typ_Inact) then
+      call DGEMV_('N',nOrbB(iq),nOrbB(iq),Two,F_E(oq+1,oq+1),nOrbT,X(oq+1,q),1,Zero,S(oq+1,q),1)
+    else
+      t = ActOf(q)
+      do u=1,nAct
+        if ((SymOf(Act(u)) /= iq) .or. (Dact(t,u) == Zero)) cycle
+        call DGEMV_('N',nOrbB(iq),nOrbB(iq),Dact(t,u),F_E(oq+1,oq+1),nOrbT,X(oq+1,Act(u)),1,One,S(oq+1,q),1)
+      end do
+    end if
+  end do
+end subroutine GContract_Eff
+
+!> Hessian times R for SO-SCI (KKW-II Eqs. 28-29): exact for the blocks
+!> between two rotations with an active orbital (IsA true), the effective
+!> model (SO_Build_Eff) for all blocks involving an inactive-virtual rotation:
+!> HR = H_eff R + P_A (H - H_eff) R_A, R_A = R on the active rotations
+subroutine SO_HessVec_Mixed(IsA,R,HR)
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero
+  logical(kind=iwp), intent(in) :: IsA(nOrbT,nOrbT)
+  real(kind=wp), intent(in) :: R(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
+  real(kind=wp), allocatable :: RA(:,:), HX(:,:), HE(:,:)
+  call mma_allocate(RA,nOrbT,nOrbT,Label='SO_RA')
+  call mma_allocate(HX,nOrbT,nOrbT,Label='SO_HX')
+  call mma_allocate(HE,nOrbT,nOrbT,Label='SO_HE')
+  call HessVec_With(AM_E,R,HR,.true.)
+  RA(:,:) = merge(R,Zero,IsA)
+  call HessVec_With(AM,RA,HX,.false.)
+  call HessVec_With(AM_E,RA,HE,.true.)
+  HR(:,:) = HR(:,:)+merge(HX-HE,Zero,IsA)
+  call mma_deallocate(RA)
+  call mma_deallocate(HX)
+  call mma_deallocate(HE)
+end subroutine SO_HessVec_Mixed
 
 !> E^(2)(T) of Eq. (9) for fixed densities: E0 + sum_rk T_rk [2 A_rk + sum_sl G^kl_rs T_sl]
 function SO_E2_Orbital(T) result(E2)
@@ -502,11 +730,11 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
   Ec2 = E_Core
   do ig=1,nOcc
     i = Occ(ig)
-    if (Typ(i) > 1) cycle
+    if (Typ(i) > Typ_Inact) cycle
     Ec2 = Ec2+Four*dot_product(FI(i,:),Tm(:,i))
     do jg=1,nOcc
       j = Occ(jg)
-      if (Typ(j) > 1) cycle
+      if (Typ(j) > Typ_Inact) cycle
       Lm(:,:) = Four*KM(:,:,ig,jg)-transpose(KM(:,:,ig,jg))-JM(:,:,ig,jg)
       if (i == j) Lm(:,:) = Lm(:,:)+FI(:,:)
       ! [T^T Lm T]_ij = Tm(:,i)^T Lm Tm(:,j)
@@ -522,7 +750,7 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
       Fc2(t,u) = dot_product(Um(:,Act(t)),matvec(FI,Um(:,Act(u))))
       do ig=1,nOcc
         i = Occ(ig)
-        if (Typ(i) > 1) cycle
+        if (Typ(i) > Typ_Inact) cycle
         Fc2(t,u) = Fc2(t,u)+Two*(dot_product(Um(:,i),matvec(JM(:,:,tg,ug),Um(:,i)))-JM(i,i,tg,ug)) &
                    -(dot_product(Um(:,i),matvec(KM(:,:,tg,ug),Um(:,i)))-KM(i,i,tg,ug))
         ! (T^T L^ui Tm)_ti + (T^T L^ti Tm)_ui
@@ -704,7 +932,7 @@ subroutine SO_Rotate_Integrals(Um)
   FI(:,:) = H(:,:)
   do kg=1,nOcc
     i = Occ(kg)
-    if (Typ(i) <= 1) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
+    if (Typ(i) <= Typ_Inact) FI(:,:) = FI(:,:)+Two*JM(:,:,kg,kg)-KM(:,:,kg,kg)
   end do
   call SO_Derived()
   deallocate(Uo,Wm,Tmp4)
@@ -801,10 +1029,13 @@ subroutine SO_SymGemm(Mode,tA,tB,Alpha,A,B,Beta,C)
 end subroutine SO_SymGemm
 
 subroutine SO_Dense_Free()
+  use stdalloc, only: mma_deallocate
   if (allocated(Occ)) deallocate(Occ,Act,OccOf,ActOf,SymOf,Typ)
   if (allocated(Dact)) deallocate(Dact,Gam)
   if (allocated(JM)) deallocate(JM,KM,H,FI,FA,AM)
   if (allocated(GOp)) deallocate(GOp)
+  call mma_deallocate(AM_E,safe='*')
+  call mma_deallocate(F_E,safe='*')
   nOrbT = 0
   nOcc = 0
   nAct = 0
