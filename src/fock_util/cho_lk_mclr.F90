@@ -40,6 +40,8 @@ use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
 use Cho_LK_Kernels, only: LK_ThrV
+use Cho_FockAct, only: FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, &
+                       FockAct_VecIO, VecIO_Read, VecIO_Write
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
@@ -62,13 +64,13 @@ type(DSBA_Type), intent(_OUT_) :: FkI, FkA, QVec
 real(kind=wp), intent(inout) :: MO_Int(*)
 integer(kind=iwp), intent(in) :: nOrb(8), nAsh(8), LuAChoVec(8), LuIChoVec(8), iAChoVec
 logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
-integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iAdr2, iag, iaSh, iaSkip, iASQ(8,8,8), ib, iBatch, ibcount, ibg, ibSh, ibSkip, &
-                     iCase, iE, iij, ijS, ijsym, ik, ikl, iLoc, Inc, ioff, ioffa, iOffAB, ioffb, iOffShb, ipG, irc, ired1, &
+integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iag, iaSh, iaSkip, iASQ(8,8,8), ib, iBatch, ibcount, ibg, ibSh, ibSkip, &
+                     iCase, iE, iij, ijS, ik, ikl, iLoc, Inc, ioff, ioffa, iOffAB, ioffb, iOffShb, ipG, irc, ired1, &
                      IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, IVEC2, iVrs, jab, jAsh, jaSkip, &
                      jDen, jK, jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, &
                      kDen, kOff(8), krs, kS, kscreen, kSym, l, l1, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSh, lSym, &
                      lvec, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, MUSED, MxB, MxBasSh, &
-                     n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nnA, nnO, nnShl_2, nRS, NumCV, &
+                     n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nG2, nMat, nnA, nnO, nnShl_2, nRS, NumCV, &
                      NUMV, NumVT, nVec, nVrs
 real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
                  TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrk, tint1(2), tint2(2), tint3(2), tintg(2), &
@@ -167,18 +169,10 @@ nA2 = nA2+nAsh(nSym)**2
 
 nChMO(:) = nOrb(:)
 
+nG2 = 0
 if (DoAct) then
-  ioff = 0
-  do ijsym=1,nsym
-    do isym=1,nsym
-      jsym = ieor(isym-1,ijsym-1)+1
-      do kSym=1,nSym
-        lSym = ieor(kSym-1,ijSym-1)+1
-        iASQ(isym,jsym,kSym) = ioff
-        ioff = ioff+nASh(iSym)*nAsh(jSym)*nASh(kSym)*nASh(lSym)
-      end do
-    end do
-  end do
+  ! offsets and size of the symmetry blocks of G2 (module Cho_FockAct)
+  call FockAct_G2Off(nSym,nAsh,iASQ,nG2)
 
   ! *** memory for the Q matrices --- temporary array
   call Allocate_DT(QTmp(1),nBas,nAsh,nSym)
@@ -1026,240 +1020,124 @@ do jSym=1,nSym
           ! instead if it was stored there (iAChoVec == 2)
           if (.not. Fake_CMO2) call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
           call LK_Act_Tr(iAChoVec /= 2,.not. Fake_CMO2)
-          if (iAChoVec == 2) then
-            ioff = 0
-            do i=1,nSym
-              k = Mul(i,JSYM)
-              lvec = nAsh(k)*nBas(i)*JNUM
-              iAdr2 = (JVEC-1)*nAsh(k)*nBas(i)+ioff
-              call DDAFILE(LuAChoVec(Jsym),2,Lpq(1)%SB(k)%A3,lvec,iAdr2)
-              ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
-            end do
-          end if
-
-          !* Store vectors
-
-          ioff = 0
+          ! store (iAChoVec = 1) or read (iAChoVec = 2) the vectors of MO set 1 (module Cho_FockAct)
           if (iAChoVec == 1) then
-            do i=1,nSym
-              k = Mul(i,JSYM)
-              lvec = nAsh(k)*nBas(i)*JNUM
-              iAdr2 = (JVEC-1)*nAsh(k)*nBas(i)+ioff
-              call DDAFILE(LuAChoVec(Jsym),1,Lpq(1)%SB(k)%A3,lvec,iAdr2)
-              ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
-            end do
+            call FockAct_VecIO(VecIO_Write,LuAChoVec(JSYM),Lpq(1),JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho(JSYM))
+          else if (iAChoVec == 2) then
+            call FockAct_VecIO(VecIO_Read,LuAChoVec(JSYM),Lpq(1),JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho(JSYM))
           end if
           call CWTIME(TCINT2,TWINT2)
           tint1(1) = tint1(1)+(TCINT2-TCINT1)
           tint1(2) = tint1(2)+(TWINT2-TWINT1)
 
           ! ----------------------------------------------------------------
-          ! Active-Active transformation  Lvw,J = sum_b  Lvb,J * C2(w,b)
+          ! Active-active transformations (module Cho_FockAct): Lv~w,J = sum_b Lvb,J * C~(w,b)
+          ! for the one-index transformed set (Lpq(3)) and Lvw,J = sum_b Lvb,J * C(w,b) (Lpq(2))
           ! ----------------------------------------------------------------
-          do iSymb=1,nSym
-
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*Naw /= 0) then
-
-              do JVC=1,JNUM
-
-                call CWTIME(TCINT2,TWINT2)
-                ! Lv~w
-                if (.not. Fake_CMO2) then
-                  call DGEMM_('N','T',NAv,Naw,NBAS(iSymb),One,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Ash(2)%SB(iSymb)%A2,NAw,Zero, &
-                              Lpq(3)%SB(iSymv)%A3(:,:,JVC),NAv)
-                  call CWTIME(TCINT4,TWINT4)
-                  tint1(1) = tint1(1)+(TCINT4-TCINT2)
-                  tint1(2) = tint1(2)+(TWINT4-TWINT2)
-                  ! ----------------------------------------------------------------
-                  ! Formation of the Q matrix Qpx = Lpy Lv~w Gxyvw
-                  ! ----------------------------------------------------------------
-                  ! ~Lxy=Lv~w Gxyvw
-                  !MGD probably additional nSym loop
-                  call DGEMV_('N',NAv*Naw,NAv*Naw,ONE,G2,NAv*Naw,Lpq(3)%SB(iSymv)%A3(:,:,JVC),1,ZERO,Lpq(2)%SB(iSymv)%A3(:,:,JVC),1)
-                  ! Qpx=Lpy ~Lxy
-                  call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,Two,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Lpq(2)%SB(iSymv)%A3(:,:,JVC),Naw, &
-                              ONE,QTmp(2)%SB(iSymb)%A2,NBAS(iSymb))
-                  call CWTIME(TCINT3,TWINT3)
-                  tQmat(1) = tQmat(1)+(TCINT3-TCINT4)
-                  tQmat(2) = tQmat(2)+(TWINT3-TWINT4)
-                end if
-                call CWTIME(TCINT3,TWINT3)
-                ! ----------------------------------------------------------------
-                ! Active-Active transformation  Lvw,J = sum_b  Lvb,J * C2(w,b)
-                ! ----------------------------------------------------------------
-                ! Lvw
-                call DGEMM_('N','T',NAv,Naw,NBAS(iSymb),One,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Ash(1)%SB(iSymb)%A2,NAw,Zero, &
-                            Lpq(2)%SB(iSymv)%A3(:,:,JVC),NAv)
-
-                call CWTIME(TCINT2,TWINT2)
-                tint1(1) = tint1(1)+(TCINT2-TCINT3)
-                tint1(2) = tint1(2)+(TWINT2-TWINT3)
-              end do
-
-              ! *************** EVALUATION OF THE (TW|XY) INTEGRALS ***********
-              if (iSymv > iSymb) cycle
-              do isymx=1,iSymb
-                iSymy = Mul(JSYM,iSymx)
-                if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
-                Nax = nAsh(iSymx)
-                Nay = nAsh(iSymy)
-                if (NAx*Nay /= 0) then
-
-                  i = 2
-                  if (.not. Fake_CMO2) i = 3
-
-                  ! (tu|v~w) = Ltu*Lv~w
-                  call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lpq(2)%SB(iSymv)%A3,NAv*Naw,Lpq(i)%SB(iSymx)%A3,NAx*Nay,One, &
-                              MOScr%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
-                end if
-              end do
-              call CWTIME(TCINT3,TWINT3)
-              tint2(1) = tint2(1)+(TCINT3-TCINT2)
-              tint2(2) = tint2(2)+(TWINT3-TWINT2)
-            end if
-          end do
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Coulomb term
-          if (JSYM == 1) then
-
-            call mma_allocate(VJ,JNUM,Label='VJ')
-            VJ(:) = Zero
-
+          call CWTIME(TCINT2,TWINT2)
+          if (.not. Fake_CMO2) then
+            call FockAct_Tra(Lpq(1),Ash(2),Lpq(3),JSYM,nSym,nAsh,nBas,JNUM)
+            call CWTIME(TCINT4,TWINT4)
+            tint1(1) = tint1(1)+(TCINT4-TCINT2)
+            tint1(2) = tint1(2)+(TWINT4-TWINT2)
+            ! ----------------------------------------------------------------
+            ! Formation of the Q matrix Qpx = Lpy Lv~w Gxyvw: ~Lxy = Lv~w Gxyvw (one G2 block,
+            ! MCLR Cholesky runs without symmetry), Qpx = Lpy ~Lxy
+            ! ----------------------------------------------------------------
             do iSymb=1,nSym
-
               iSymv = Mul(JSYM,iSymb)
               NAv = nAsh(iSymv)
               NAw = nAsh(iSymb)
-
-              if (NAv*Naw /= 0) then
-                i = 3
-                if (Fake_CMO2) i = 2
-
-                call DGEMV_('T',Nav*Naw,JNUM,ONE,Lpq(i)%SB(iSymv)%A3,Nav*Naw,DA%SB(iSymB)%A2,1,ONE,VJ,1)
-              end if
+              if (NAv*Naw == 0) cycle
+              do JVC=1,JNUM
+                call DGEMV_('N',NAv*Naw,NAv*Naw,ONE,G2,NAv*Naw,Lpq(3)%SB(iSymv)%A3(:,:,JVC),1,ZERO,Lpq(2)%SB(iSymv)%A3(:,:,JVC),1)
+                call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,Two,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Lpq(2)%SB(iSymv)%A3(:,:,JVC),Naw, &
+                            ONE,QTmp(2)%SB(iSymb)%A2,NBAS(iSymb))
+              end do
             end do
-
-            call DGEMV_('N',nRS,JNUM,-FactCI,Lrs,nRS,VJ,1,One,Frs(:,2),1)
-
-            call mma_deallocate(VJ)
-
+            call CWTIME(TCINT2,TWINT2)
+            tQmat(1) = tQmat(1)+(TCINT2-TCINT4)
+            tQmat(2) = tQmat(2)+(TWINT2-TWINT4)
           end if
-          call CWTIME(TCINT2,TWINT2)
-          tact(1) = tact(1)+(TCINT2-TCINT3)
-          tact(2) = tact(2)+(TWINT2-TWINT3)
-          ! ----------------------------------------------------------------
-          ! Formation of the Q matrix Qpx = L~py Lvw Gxyvw
-          ! ----------------------------------------------------------------
-          do iSymb=1,nSym
+          call FockAct_Tra(Lpq(1),Ash(1),Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
+          call CWTIME(TCINT3,TWINT3)
+          tint1(1) = tint1(1)+(TCINT3-TCINT2)
+          tint1(2) = tint1(2)+(TWINT3-TWINT2)
 
+          ! *************** EVALUATION OF THE (TW|XY) INTEGRALS ***********
+          do iSymb=1,nSym
             iSymv = Mul(JSYM,iSymb)
             NAv = nAsh(iSymv)
             NAw = nAsh(iSymb)
+            if ((NAv*Naw == 0) .or. (iSymv > iSymb)) cycle
+            do isymx=1,iSymb
+              iSymy = Mul(JSYM,iSymx)
+              if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
+              Nax = nAsh(iSymx)
+              Nay = nAsh(iSymy)
+              if (NAx*Nay /= 0) then
 
-            if (NAv*Naw /= 0) then
+                i = 2
+                if (.not. Fake_CMO2) i = 3
 
-              Lpq(3)%SB(iSymv)%A3(:,:,:) = Zero
-
-              do iSymx=1,nSym
-                iSymy = Mul(JSYM,iSymx)
-                Nax = nAsh(iSymx)
-                Nay = nAsh(iSymy)
-
-                ipG = 1+iASQ(isymb,iSymv,iSymx)
-
-                if (NAx*Nay /= 0) then
-                  call DGEMM_('N','N',Nav*Naw,JNUM,NAx*Nay,One,G2(ipG),NAv*Naw,Lpq(2)%SB(iSymy)%A3,NAx*Nay,ONE, &
-                              Lpq(3)%SB(iSymv)%A3,Nav*Naw)
-                end if
-
-              end do
-
-              do JVC=1,JNUM
-                call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,One,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Lpq(3)%SB(iSymv)%A3(:,:,JVC),Nav,ONE, &
-                            QTmp(1)%SB(iSymb)%A2,NBAS(iSymb))
-              end do
-
-              !MGD check timing loops are correct (not always timed from previous reference)
-            end if
+                ! (tu|v~w) = Ltu*Lv~w
+                call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lpq(2)%SB(iSymv)%A3,NAv*Naw,Lpq(i)%SB(iSymx)%A3,NAx*Nay,One, &
+                            MOScr%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
+              end if
+            end do
           end do
+          call CWTIME(TCINT2,TWINT2)
+          tint2(1) = tint2(1)+(TCINT2-TCINT3)
+          tint2(2) = tint2(2)+(TWINT2-TWINT3)
+
+          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
+          ! Coulomb term (with the one-index transformed set if there is one)
+          i = 3
+          if (Fake_CMO2) i = 2
+          call FockAct_Coul(Lpq(i),DA,Lrs,nRS,FactCI=FactCI,Frs=Frs(:,2),JSYM=JSYM,nSym=nSym,nAsh=nAsh,JNUM=JNUM)
           call CWTIME(TCINT3,TWINT3)
-          tQmat(1) = tQmat(1)+(TCINT3-TCINT2)
-          tQmat(2) = tQmat(2)+(TWINT3-TWINT2)
+          tact(1) = tact(1)+(TCINT3-TCINT2)
+          tact(2) = tact(2)+(TWINT3-TWINT2)
+          ! ----------------------------------------------------------------
+          ! Formation of the Q matrix Qpx = Lpy Lvw Gxyvw
+          ! ----------------------------------------------------------------
+          call FockAct_G2(Lpq(2),G2,nG2,iASQ,Lpq(3),JSYM,nSym,nAsh,JNUM)
+          call FockAct_QAcc(Lpq(1),Lpq(3),QTmp(1),JSYM,nSym,nAsh,nBas,JNUM)
+          call CWTIME(TCINT2,TWINT2)
+          tQmat(1) = tQmat(1)+(TCINT2-TCINT3)
+          tQmat(2) = tQmat(2)+(TWINT2-TWINT3)
 
           call Deallocate_DT(Lpq(2))
 
           call Allocate_DT(Lpq(2),nAsh,nBas,JNUM,JSYM,nSym,iSwap)
 
           ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Exchange term
-          do iSymb=1,nSym
+          ! Exchange term, first half: Lbv',J = sum_v' Lv'b,J D(v',v)
+          call FockAct_ExchHalf(Lpq(1),DA,Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
+          call CWTIME(TCINT3,TWINT3)
+          tact(1) = tact(1)+(TCINT3-TCINT2)
+          tact(2) = tact(2)+(TWINT3-TWINT2)
 
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*nBas(iSymb) /= 0) then
-
-              do JVC=1,JNUM
-                call DGEMM_('T','N',NBAS(iSymb),Nav,Nav,ONE,Lpq(1)%SB(iSymv)%A3(:,:,JVC),Nav,DA%SB(iSymb)%A2,Nav,ZERO, &
-                            Lpq(2)%SB(iSymv)%A3(:,:,JVC),NBAS(iSymb))
-              end do
-              call CWTIME(TCINT2,TWINT2)
-              tact(1) = tact(1)+(TCINT2-TCINT3)
-              tact(2) = tact(2)+(TWINT2-TWINT3)
-
-              ! ----------------------------------------------------------------
-              ! First half Active transformation  L~vb,J = sum_a  ~C(v,a) * Lab,J
-              ! ----------------------------------------------------------------
-              if (.not. Fake_CMO2) then
-                call CWTIME(TCINT2,TWINT2)
-
-                Lpq(1)%A0(:) = LpqB%A0(:)
-                call CWTIME(TCINT3,TWINT3)
-                tint1(1) = tint1(1)+(TCINT3-TCINT2)
-                tint1(2) = tint1(2)+(TWINT3-TWINT2)
-                ! ----------------------------------------------------------------
-                ! Formation of the Q matrix Qpx = Lp~y Lvw Gxyvw
-                ! ----------------------------------------------------------------
-                do JVC=1,JNUM
-                  call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,One,Lpq(1)%SB(iSymb)%A3(:,:,JVC),NAv,Lpq(3)%SB(iSymv)%A3(:,:,JVC),Naw, &
-                              ONE,QTmp(2)%SB(iSymb)%A2,NBAS(iSymb))
-                end do
-                call CWTIME(TCINT2,TWINT2)
-                tQmat(1) = tQmat(1)+(TCINT2-TCINT3)
-                tQmat(2) = tQmat(2)+(TWINT2-TWINT3)
-              end if
-            end if
-          end do ! iSymb
+          if (.not. Fake_CMO2) then
+            ! ----------------------------------------------------------------
+            ! First half active transformation L~vb,J = sum_a ~C(v,a) * Lab,J (from LK_Act_Tr)
+            ! and the Q matrix Qpx = Lp~y Lvw Gxyvw
+            ! ----------------------------------------------------------------
+            Lpq(1)%A0(:) = LpqB%A0(:)
+            call FockAct_QAcc(Lpq(1),Lpq(3),QTmp(2),JSYM,nSym,nAsh,nBas,JNUM)
+            call CWTIME(TCINT2,TWINT2)
+            tQmat(1) = tQmat(1)+(TCINT2-TCINT3)
+            tQmat(2) = tQmat(2)+(TWINT2-TWINT3)
+            TCINT3 = TCINT2
+            TWINT3 = TWINT2
+          end if
 
           ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Exchange term
-          !MGD what if Naw=0 but not NBas(b)?
-          do iSymb=1,nSym
-
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*Naw /= 0) then
-
-              ! KA(a,s) -= FactXI * sum_v Lpq2(a,v,J) * Lpq1(v,s,J): one DGEMM per vector (was one DGEMV per s)
-              do JVC=1,JNUM
-                call DGEMM_('N','N',NBAS(iSymb),NBAS(iSymb),Nav,-FactXI,Lpq(2)%SB(iSymb)%A3(:,:,JVC),NBAS(iSymb), &
-                            Lpq(1)%SB(iSymv)%A3(:,:,JVC),Nav,ONE,KA%SB(iSymB)%A2,NBAS(iSymb))
-              end do
-              call CWTIME(TCINT3,TWINT3)
-              tact(1) = tact(1)+(TCINT3-TCINT2)
-              tact(2) = tact(2)+(TWINT3-TWINT2)
-
-            end if
-
-          end do ! iSymb
+          ! Exchange term, second half: KA(a,s) -= FactXI * sum_vJ Lav',J Lvs,J
+          call FockAct_ExchAcc(Lpq(2),Lpq(1),FactXI=FactXI,K=KA,JSYM=JSYM,nSym=nSym,nAsh=nAsh,nBas=nBas,JNUM=JNUM)
+          call CWTIME(TCINT2,TWINT2)
+          tact(1) = tact(1)+(TCINT2-TCINT3)
+          tact(2) = tact(2)+(TWINT2-TWINT3)
 
           call Deallocate_DT(Lpq(3))
           call Deallocate_DT(Lpq(2))
