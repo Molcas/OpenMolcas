@@ -48,7 +48,9 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
 !   F       (inout)  the outputs (TRI), incremented
 !   cJ, cK  (in)     coefficients (size(F),size(Dens))
 !   Opt     (in)     LK screening (nScreen, dmpk, dFmat, LKExactBound), threads, timing
-!   Ext     (inout)  optional extras; supported: one Ext_IntPWXY (its Res is overwritten)
+!   Ext     (inout)  optional extras; supported: one Ext_IntPWXY and any number of Ext_IntJK2
+!                    (their Res are overwritten)
+!   rc may also be Fock_ErrMem (the Ext_IntJK2 accumulators do not fit, message on u6)
 
 !***********************************************************************
 ! This file is part of OpenMolcas.                                     *
@@ -69,10 +71,12 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   use Index_Functions, only: iTri
   use Fock_util_global, only: Estimate, Update
   use Data_Structures, only: DSBA_Type, NDSBA_Type, SBA_Type, twxy_Type, V1
-  use Fock_Types, only: Ext_IntPWXY, Fock_Dens, Fock_ErrIO, Fock_Extra, Fock_nThreads, Fock_OK, Fock_Opt
+  use Fock_Types, only: Ext_IntJK2, Ext_IntPWXY, Fock_Dens, Fock_ErrIO, Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, &
+                        Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, Fock_Opt
+  use Cho_JK2, only: JK2_Acc_Type, JK2_AccJ, JK2_AccK, JK2_Free, JK2_Init, JK2_RS_Begin, JK2_RS_End, JK2_Tra
   use Cho_PWXY, only: PWXY_Acc, PWXY_Tra
   use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_nInt_per_RS, LK_Map_Type
-  use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
+  use Cho_LK_Kernels, only: LK_Act_Vecs, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
   use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par, nProcs
@@ -130,9 +134,17 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   type(DSBA_Type), allocatable :: KLT(:)
   ! the (pw|xy) extra: its index in Ext (0: none), (wa|xy) of the current vector symmetry, the
   ! half and fully transformed active vectors of a batch, and the active pair dimensions
-  integer(kind=iwp) :: iP0(8), iPW, iSwap, iSymb, iSymv, mAct, myJRED2, NAv, NAw, nnA(8,8)
+  integer(kind=iwp) :: iP0(8), iPW, iSwap, mAct, myJRED2, nnA(8,8)
   logical(kind=iwp) :: DoTraInt
   real(kind=wp) :: tintg(2), TCI1, TCI2, TWI1, TWI2
+  ! the Ext_IntJK2 extras: their indices in Ext, accumulators (module Cho_JK2), the transposed
+  ! half-transformed vectors of a batch, the memory per vector and per reduced-set element
+  integer(kind=iwp) :: iX, mJK, mJKrs, nJK, nNeed, nRes
+  integer(kind=iwp), allocatable :: iJK(:)
+  ! (plain allocate for JKA: the type has allocatable components, which mma_allocate does not handle)
+  type(JK2_Acc_Type), allocatable, target :: JKA(:)
+  type(SBA_Type) :: Lat
+  real(kind=wp) :: tjk(2)
   type(twxy_Type) :: Scr
   type(SBA_Type) :: Laq, Lxy
   character(len=*), parameter :: SECNAM = 'Fock_Build_LK'
@@ -160,6 +172,42 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
     end do
   end if
   if (iPW > 0) call set_nnA(nSym,Ext(iPW)%nA,nnA)
+  nJK = 0
+  if (present(Ext)) nJK = count(Ext(:)%Kind == Ext_IntJK2)
+  call mma_allocate(iJK,max(nJK,1),Label='iJK')
+  allocate(JKA(max(nJK,1)))
+  tjk(:) = Zero ! time for the Ext_IntJK2 integrals
+  if (nJK > 0) then
+    nJK = 0
+    do i=1,size(Ext)
+      if (Ext(i)%Kind == Ext_IntJK2) then
+        nJK = nJK+1
+        iJK(nJK) = i
+      end if
+    end do
+    ! memory check (the rule of Fock_Builder): Res + accumulators of all JK2 extras at most
+    ! Fock_JK2_MemFrac of the free memory before Res was allocated (the accumulators are held over
+    ! the whole pass, the rest is for the vectors)
+    nNeed = 0
+    nRes = 0
+    do iX=1,nJK
+      nNeed = nNeed+Fock_Extra_Work(Ext(iJK(iX)),nBas)
+      nRes = nRes+Fock_Extra_Size(Ext(iJK(iX)))
+    end do
+    call mma_maxDBLE(LWORK)
+    if (real(nNeed+nRes,kind=wp) > Fock_JK2_MemFrac*real(LWORK+nRes,kind=wp)) then
+      write(u6,*) SECNAM//': not enough memory for the Ext_IntJK2 results and accumulators'
+      write(u6,*) ' needed (words) = ',nNeed+nRes,', free (incl. Res) = ',LWORK+nRes,', allowed fraction = ',Fock_JK2_MemFrac
+      write(u6,*) ' Pass fewer pairs per call (the u range, Ext%iU0 / nA) or increase MOLCAS_MEM.'
+      rc = Fock_ErrMem
+      call mma_deallocate(iJK)
+      deallocate(JKA)
+      return
+    end if
+    do iX=1,nJK
+      call JK2_Init(JKA(iX),nSym,Ext(iJK(iX))%Pairs,Ext(iJK(iX))%nA,Ext(iJK(iX))%iU0,nBas)
+    end do
+  end if
   iP0(:) = 0 ! P holds only the orbitals p (no columns to skip)
   tintg(:) = Zero ! time for the (pw|xy) integrals
   nKD = count([(any(cK(:,i) /= Zero),i=1,size(Dens))])
@@ -450,6 +498,25 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
       end do
     end if
 
+    ! Ext_IntJK2: Laq, Lat and Lxy per vector, Jrs per reduced-set element (JSYM = 1)
+    mJK = 0
+    mJKrs = 0
+    do iX=1,nJK
+      do l=1,nSym
+        k = Mul(l,JSYM)
+        mJK = mJK+2*Ext(iJK(iX))%nA(k)*nBas(l)
+        if (k == l) then
+          mJK = mJK+(Ext(iJK(iX))%nA(k)*(Ext(iJK(iX))%nA(k)+1))/2
+        else if (k < l) then
+          mJK = mJK+Ext(iJK(iX))%nA(k)*Ext(iJK(iX))%nA(l)
+        end if
+      end do
+      if (JSYM == 1) then
+        mJKrs = mJKrs+JKA(iX)%nPrT
+        mJK = mJK+maxval(JKA(iX)%nPr(1:nSym)) ! Ld
+      end if
+    end do
+
     ! ****************     MEMORY MANAGEMENT SECTION    *****************
     ! --------------------------------------------------------------
     ! compute memory needed to store at least 1 vector of JSYM
@@ -521,7 +588,9 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
         call mma_maxDBLE(LWORK)
 
         ! fixed per reduced set: the map of LK_Map_Build (LK_Map_nInt_per_RS integers per element)
-        nVec = min((LWORK-LFULL(2)-nRS*LK_Map_nInt_per_RS)/(nRS+mTvec+LFULL(1)+mAct),min(nVrs,MaxVecPerBatch))
+        ! and the J accumulators of the Ext_IntJK2 extras; per vector: Lrs, L_Full, the exchange
+        ! scratch and the vectors of the extras
+        nVec = min((LWORK-LFULL(2)-nRS*(LK_Map_nInt_per_RS+mJKrs))/(nRS+mTvec+LFULL(1)+mAct+mJK),min(nVrs,MaxVecPerBatch))
 
         if (nVec < 1) then
           write(u6,*) SECNAM//': Insufficient memory for batch'
@@ -538,6 +607,11 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
         LREAD = nRS*nVec
 
         call mma_allocate(Lrs,nRS,nVec,Label='Lrs')
+        if (JSYM == 1) then
+          do iX=1,nJK
+            call JK2_RS_Begin(JKA(iX),nRS,nVec)
+          end do
+        end if
 
         if (JSYM == 1) then
           ! Transform the J densities to reduced storage
@@ -652,7 +726,13 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
             end if
             call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
             call LK_Map_Build(Map,L_Full,jSym,iLoc,IREDC,iShp_rs,nnShl)
-            call mma_allocate(LabBig,MaxB*JNUM*max(nOMax,nThr),Label='LabBig')
+            ! the exchange scratch only if there is an exchange density (counted in mTvec only then;
+            ! an extras-only call, e.g. Ext_IntJK2, needs none)
+            if (nKD > 0) then
+              call mma_allocate(LabBig,MaxB*JNUM*max(nOMax,nThr),Label='LabBig')
+            else
+              call mma_allocate(LabBig,1,Label='LabBig')
+            end if
             JNUM_Alloc = JNUM
           end if
           call CWTIME(TCA2,TWA2)
@@ -796,24 +876,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
             call Allocate_DT(Lxy,Ext(iPW)%nA,Ext(iPW)%nA,JNUM,JSYM,nSym,iSwap)
             iSwap = 0
             call Allocate_DT(Laq,Ext(iPW)%nA,nBas,JNUM,JSYM,nSym,iSwap)
-            call LK_Act_Tr1(Ext(iPW)%A,Ext(iPW)%nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
-            do iSymb=1,nSym
-              iSymv = Mul(JSYM,iSymb)
-              NAv = Ext(iPW)%nA(iSymv)
-              NAw = Ext(iPW)%nA(iSymb)
-              if (NAv*NAw == 0) cycle
-              if (JSYM == 1) then
-                do JVC=1,JNUM
-                  call DGEMM_Tri('N','T',NAv,NAv,NBAS(iSymb),One,Laq%SB(iSymb)%A3(:,:,JVC),NAv,Ext(iPW)%A%SB(iSymb)%A2,NAv, &
-                                 Zero,Lxy%SB(iSymb)%A2(:,JVC),NAv)
-                end do
-              else if (iSymv < iSymb) then
-                do JVC=1,JNUM
-                  call DGEMM_('N','T',NAv,NAw,NBAS(iSymb),One,Laq%SB(iSymv)%A3(:,:,JVC),NAv,Ext(iPW)%A%SB(iSymb)%A2,NAw,Zero, &
-                              Lxy%SB(iSymv)%A2(:,JVC),NAv)
-                end do
-              end if
-            end do
+            call LK_Act_Vecs(Ext(iPW)%A,Ext(iPW)%nA,L_Full,Laq,Lxy,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
             call PWXY_Acc(Scr,Laq,Lxy,JSYM,nSym,JNUM)
             DoTraInt = (JRED == myJRED2) .and. (iBatch == nBatch)
             if (DoTraInt) call PWXY_Tra(Scr,Ext(iPW)%Res,Ext(iPW)%P,iP0,Ext(iPW)%nP,Ext(iPW)%nA,nBas,nSym,JSYM)
@@ -823,6 +886,30 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
             tintg(1) = tintg(1)+(TCI2-TCI1)
             tintg(2) = tintg(2)+(TWI2-TWI1)
           end if
+
+          do iX=1,nJK
+            ! ------------------------------------------------------------------
+            ! Ext_IntJK2: the vectors of A from LK_Act_Vecs (the same source as (pw|xy)),
+            ! J^tu(rs) += L(rs,J) L(tu,J) (JSYM = 1), K^tu(a,b) += L(a u,J) L(b t,J) (module Cho_JK2)
+            ! ------------------------------------------------------------------
+            call CWTIME(TCI1,TWI1)
+            i = iJK(iX)
+            iSwap = 5
+            call Allocate_DT(Lxy,Ext(i)%nA,Ext(i)%nA,JNUM,JSYM,nSym,iSwap)
+            iSwap = 0
+            call Allocate_DT(Laq,Ext(i)%nA,nBas,JNUM,JSYM,nSym,iSwap)
+            iSwap = 1
+            call Allocate_DT(Lat,Ext(i)%nA,nBas,JNUM,JSYM,nSym,iSwap)
+            call LK_Act_Vecs(Ext(i)%A,Ext(i)%nA,L_Full,Laq,Lxy,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,Lat)
+            if (JSYM == 1) call JK2_AccJ(JKA(iX),Lrs,Lxy,JNUM)
+            call JK2_AccK(JKA(iX),Lat,JSYM,JNUM)
+            call Deallocate_DT(Lat)
+            call Deallocate_DT(Laq)
+            call Deallocate_DT(Lxy)
+            call CWTIME(TCI2,TWI2)
+            tjk(1) = tjk(1)+(TCI2-TCI1)
+            tjk(2) = tjk(2)+(TWI2-TWI1)
+          end do
 
         end do ! end batch loop
 
@@ -834,6 +921,10 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
         end if
 
         if (JSYM == 1) then
+          ! J^tu of this reduced set into the AO accumulators of the Ext_IntJK2 extras
+          do iX=1,nJK
+            call JK2_RS_End(JKA(iX),iLoc)
+          end do
           ! backtransform the Coulomb matrices to full storage, into each output with its factor
           do i=1,nJD
             do m=1,nOut
@@ -883,6 +974,21 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
     if (iPW > 0) call Deallocate_DT(Scr)
 
   end do ! loop over JSYM
+
+! Ext_IntJK2: MO transformation into Res; each process has added its own vectors into its
+! (zeroed) accumulators, so Res is summed over the processes once here
+  call CWTIME(TCI1,TWI1)
+  do iX=1,nJK
+    i = iJK(iX)
+    call JK2_Tra(JKA(iX),Ext(i)%P,Ext(i)%iP0,Ext(i)%nP,Ext(i)%Res)
+    if (size(Ext(i)%Res) > 0) call GADGOp(Ext(i)%Res,size(Ext(i)%Res),'+')
+    call JK2_Free(JKA(iX))
+  end do
+  deallocate(JKA)
+  call mma_deallocate(iJK)
+  call CWTIME(TCI2,TWI2)
+  tjk(1) = tjk(1)+(TCI2-TCI1)
+  tjk(2) = tjk(2)+(TWI2-TWI1)
 
 ! Fold the exchange of each K density (shell-pair blocked) into the outputs (TRI)
   do jDen=1,nKD
@@ -1022,6 +1128,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
     write(u6,'(2x,A26,2f10.2)') 'ALLOCATE L_FULL, LAB                      ',talloc(1),talloc(2)
     write(u6,'(2x,A,I4)') 'Threads in loop over orbitals: ',nThr
     if (iPW > 0) write(u6,'(2x,A26,2f10.2)') '(PW|XY) INTEGRALS                         ',tintg(1),tintg(2)
+    if (nJK > 0) write(u6,'(2x,A26,2f10.2)') '(PQ|TU), (PT|QU) INTEGRALS                ',tjk(1),tjk(2)
     write(u6,*)
     write(u6,'(2x,A26,2f10.2)') 'TOTAL                                     ',TOTCPU,TOTWALL
     write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'

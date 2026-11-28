@@ -92,8 +92,8 @@ type LK_Work_Type
   type(L_Full_Type), pointer :: L_Full => null()  ! the vectors of the batch, shell-pair blocked
 end type LK_Work_Type
 
-public :: LK_Act_Tr1, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_ThrV, LK_Work_Block, &
-          LK_Work_Init, LK_Work_Type
+public :: LK_Act_Tr1, LK_Act_Vecs, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_ThrV, &
+          LK_Work_Block, LK_Work_Init, LK_Work_Type
 
 contains
 
@@ -909,5 +909,60 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
   end do
 
 end subroutine LK_Act_Tr1
+
+!***********************************************************************
+subroutine LK_Act_Vecs(A,nA,L_Full,Laq,Lxy,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,Lat)
+! The ONE source of the half and fully transformed vectors of an orbital set A for the extras
+! Ext_IntPWXY and Ext_IntJK2 (step 3c-2 changes only where Laq comes from: cache or computed):
+!   Laq: L(v,b,J) = sum_a A(v,a) L(a,b,J)            (LK_Act_Tr1, from L_Full)
+!   Lxy: L(vw,J)  = sum_b L(v,b,J) A(w,b)            (sym(v) = sym(w): column-wise upper triangle
+!                                                     (v,w), v <= w, at nTri(w-1)+v; JSYM /= 1:
+!                                                     the blocks sym(v) < sym(w))
+!   Lat: L(b,v,J) = Laq(v,b,J)  (optional; the order of Ext_IntJK2's exchange DGEMMs)
+!   A        (in)     orbitals, A%SB(iS)%A2(nA(iS),nBas(iS)) (orbital first); nA (in)
+!   L_Full   (in)     the vectors of the batch (Cho_LK_Map)
+!   Laq      (inout)  SBA iSwap = 0 (Laq%SB(sym(v))%A3(v,b,J)), overwritten
+!   Lxy      (inout)  SBA iSwap = 5, overwritten
+!   JSYM, iLoc, JNUM, iShp_rs, kOffSh, nThr (in)  as for LK_Act_Tr1
+!   Lat      (inout)  optional, SBA iSwap = 1 (Lat%SB(sym(b))%A3(b,v,J)), overwritten
+
+  type(DSBA_Type), intent(in) :: A
+  integer(kind=iwp), intent(in) :: nA(8), JSYM, iLoc, JNUM, iShp_rs(:), kOffSh(:,:), nThr
+  type(L_Full_Type), intent(in) :: L_Full
+  type(SBA_Type), intent(inout) :: Laq, Lxy
+  type(SBA_Type), intent(inout), optional :: Lat
+  integer(kind=iwp) :: iSymb, iSymv, iv, JVC, NAv, NAw
+
+  call LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
+  do iSymb=1,nSym
+    iSymv = Mul(JSYM,iSymb)
+    NAv = nA(iSymv)
+    NAw = nA(iSymb)
+    if (NAv*NAw == 0) cycle
+    if (JSYM == 1) then
+      do JVC=1,JNUM
+        call DGEMM_Tri('N','T',NAv,NAv,NBAS(iSymb),One,Laq%SB(iSymb)%A3(:,:,JVC),NAv,A%SB(iSymb)%A2,NAv,Zero, &
+                       Lxy%SB(iSymb)%A2(:,JVC),NAv)
+      end do
+    else if (iSymv < iSymb) then
+      do JVC=1,JNUM
+        call DGEMM_('N','T',NAv,NAw,NBAS(iSymb),One,Laq%SB(iSymv)%A3(:,:,JVC),NAv,A%SB(iSymb)%A2,NAw,Zero,Lxy%SB(iSymv)%A2(:,JVC), &
+                    NAv)
+      end do
+    end if
+  end do
+  if (present(Lat)) then
+    do iSymb=1,nSym
+      iSymv = Mul(JSYM,iSymb)
+      if (nA(iSymv)*nBas(iSymb) == 0) cycle
+      do JVC=1,JNUM
+        do iv=1,nA(iSymv)
+          Lat%SB(iSymb)%A3(:,iv,JVC) = Laq%SB(iSymv)%A3(iv,:,JVC)
+        end do
+      end do
+    end do
+  end if
+
+end subroutine LK_Act_Vecs
 
 end module Cho_LK_Kernels

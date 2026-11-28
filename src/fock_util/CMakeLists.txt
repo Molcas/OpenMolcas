@@ -26,6 +26,7 @@ set (sources
      cho_get_mo.F90
      cho_geth1.F90
      cho_getshfull.F90
+     cho_jk2.F90
      cho_lk_kernels.F90
      cho_lk_map.F90
      cho_lk_maxvecperbatch.F90
@@ -75,9 +76,10 @@ set (sources
 # Source files defining modules that should be available to other *_util directories
 # Fock_Builder (and Fock_Types) are used by programs; the modules they depend on
 # (Fock_Build_LK_Mod -> Cho_LK_Kernels, Cho_LK_Map, Cho_PWXY, Fock_util_global) must be in the same list to be
-# compiled with them; Cho_FockAct is used by MCLR (CHO_Fock_MCLR)
+# compiled with them, as must Cho_JK2 (used by Fock_Types); Cho_FockAct is used by MCLR (CHO_Fock_MCLR)
 set (modfile_list
      cho_fockact.F90
+     cho_jk2.F90
      cho_lk_kernels.F90
      cho_lk_map.F90
      cho_pwxy.F90
