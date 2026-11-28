@@ -81,6 +81,9 @@ real(kind=wp), parameter :: LB_Curv_Min = 1.0e-10_wp
 !> Trust_Max) if > 0.75 at the boundary; a predicted change below Pred_Min
 !> carries no information (ratio 1/2: no change)
 real(kind=wp), parameter :: Trust_Min = 0.02_wp, Trust_Grow = 1.5_wp, Trust_Max = 1.0_wp, Pred_Min = 1.0e-10_wp
+!> ... the ratio limits (Fletcher, JJ84 Sec. III.A) and the fraction of the
+!> trust radius at which a step counts as at the boundary
+real(kind=wp), parameter :: Ratio_Bad = 0.25_wp, Ratio_Good = 0.75_wp, Bound_Frac = 0.99_wp
 !> Terms of the Taylor series of exp(X) in Mat_Expm (|X| <= trust radius <= 1)
 integer(kind=iwp), parameter :: nTaylor = 40
 
@@ -430,9 +433,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     else
       Ratio = Half
     end if
-    if (Ratio < 0.25_wp) then
+    if (Ratio < Ratio_Bad) then
       this%Trust_Tot = max(0.05_wp,Half*this%Trust_Tot)
-    else if ((Ratio > 0.75_wp) .and. this%At_Boundary) then
+    else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
       this%Trust_Tot = min(1.5_wp,1.5_wp*this%Trust_Tot)
     end if
     if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'WMK: actual/predicted energy change',Ratio,'  trust radius',this%Trust_Tot
@@ -876,9 +879,9 @@ end subroutine AH_Davidson
 !> iterations. SXCTL is called first for the bookkeeping and the guard.
 !> Arguments as for WMK_Second_Order.
 subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec_Mixed, &
+  use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec_Mixed, &
                       SO_Orbitals, SymOf, Typ
-  use rasscf_global, only: ITERSX, NACPAR, NACPR2, QNSTEP, QNUPDT, TMIN
+  use rasscf_global, only: ECAS, ITERSX, NACPAR, NACPR2, QNSTEP, QNUPDT, TMIN
   use Orbital_Spaces, only: nTot, nTot1, nTot2
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, Half
@@ -892,22 +895,24 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   logical(kind=iwp), allocatable :: IsA(:,:)
   real(kind=wp) :: E0, gx, Ratio, xHx, XMax
   integer(kind=iwp) :: j, nQ
-  real(kind=wp), allocatable :: C0(:), Dp(:), Pcur(:), G(:,:), HR(:,:), Rm(:,:), Wm(:,:), Dum(:,:), gv(:), xv(:), QY(:,:), &
+  real(kind=wp), allocatable :: C0(:), Dp(:), FI0(:), Pcur(:), G(:,:), HR(:,:), Rm(:,:), Wm(:,:), Dum(:,:), gv(:), xv(:), QY(:,:), &
                                 QW(:,:), QRY(:), QRW(:)
 
   ! the densities and orbitals of this macro iteration (before SXCTL, which reorders P)
   call mma_allocate(C0,nTot2,Label='SOSCI_C0')
   call mma_allocate(Dp,NACPAR,Label='SOSCI_D')
   call mma_allocate(Pcur,NACPR2,Label='SOSCI_P')
+  call mma_allocate(FI0,nTot1,Label='SOSCI_FI')
   C0(:) = CMO(:)
   Dp(:) = D(:)
   Pcur(:) = P(:)
+  FI0(:) = FI(:)  ! AO basis (after TRACTL2); SXCTL changes FI
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
   this%CMO_SX(:) = CMO(:)
 
   call SO_Dense_Setup(Dp,Pcur)
-  call SO_Orbitals(C0)
+  call SO_Orbitals(C0,FI0)
   call SO_Build_Eff()
   ! the non-redundant rotations; the active ones (with an active orbital)
   nPar = 0
@@ -933,16 +938,17 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
 
   ! trust radius from the previous step: actual against predicted change
-  E0 = SO_Energy()
+  ! the energy of the current orbitals and CI (the dense SO_Energy needs all integrals)
+  E0 = ECAS
   if (this%Have_Prev) then
     if (abs(this%E_Pred-this%E_Prev) > Pred_Min) then
       Ratio = (E0-this%E_Prev)/(this%E_Pred-this%E_Prev)
     else
       Ratio = Half
     end if
-    if (Ratio < 0.25_wp) then
+    if (Ratio < Ratio_Bad) then
       this%Trust = max(Trust_Min,Half*this%Trust)
-    else if ((Ratio > 0.75_wp) .and. this%At_Boundary) then
+    else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
       this%Trust = min(Trust_Max,Trust_Grow*this%Trust)
     end if
     if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'SOSCI: actual/predicted energy change',Ratio,'  trust radius',this%Trust
@@ -1019,7 +1025,7 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   this%E_Prev = E0
   this%E_Pred = E0+gx+Half*xHx
   this%Have_Prev = .true.
-  this%At_Boundary = (XMax >= 0.99_wp*this%Trust)
+  this%At_Boundary = (XMax >= Bound_Frac*this%Trust)
   if (Dbg_Print) write(u6,'(1X,A,F20.10,A,ES11.3,A,I4)') 'SOSCI: E',E0,'  predicted change',gx+Half*xHx,'  Davidson its',nIt
 
   ! new orbitals C0 exp(R) (Rm was workspace of Model_HVec: rebuild it from the step)
@@ -1039,6 +1045,7 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_deallocate(C0)
   call mma_deallocate(Dp)
   call mma_deallocate(Pcur)
+  call mma_deallocate(FI0)
   call mma_deallocate(Pp)
   call mma_deallocate(Pq)
   call mma_deallocate(IsA)
