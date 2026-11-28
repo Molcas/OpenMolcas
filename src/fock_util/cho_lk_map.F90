@@ -56,7 +56,11 @@ type LK_Map_Type
   integer(kind=iwp), allocatable :: mRun(:)       ! (nRun+1) first element of each run
 end type LK_Map_Type
 
-public :: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
+! integers of the map per reduced-set element: 2 (mPos) + 2 (mStr) + 1 (mShp), for the memory
+! estimates of the callers (an integer word counted as a real word, as elsewhere in the backend)
+integer(kind=iwp), parameter :: LK_Map_nInt_per_RS = 5
+
+public :: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_nInt_per_RS, LK_Map_Type
 
 contains
 

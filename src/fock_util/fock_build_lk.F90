@@ -71,7 +71,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   use Data_Structures, only: DSBA_Type, NDSBA_Type, SBA_Type, twxy_Type, V1
   use Fock_Types, only: Ext_IntPWXY, Fock_Dens, Fock_ErrIO, Fock_Extra, Fock_nThreads, Fock_OK, Fock_Opt
   use Cho_PWXY, only: PWXY_Acc, PWXY_Tra
-  use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
+  use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_nInt_per_RS, LK_Map_Type
   use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
   use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
@@ -520,7 +520,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
 
         call mma_maxDBLE(LWORK)
 
-        nVec = min((LWORK-LFULL(2))/(nRS+mTvec+LFULL(1)+mAct),min(nVrs,MaxVecPerBatch))
+        ! fixed per reduced set: the map of LK_Map_Build (LK_Map_nInt_per_RS integers per element)
+        nVec = min((LWORK-LFULL(2)-nRS*LK_Map_nInt_per_RS)/(nRS+mTvec+LFULL(1)+mAct),min(nVrs,MaxVecPerBatch))
 
         if (nVec < 1) then
           write(u6,*) SECNAM//': Insufficient memory for batch'
