@@ -248,6 +248,10 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       ! and, only if it happened, that the run was held to super-CI for lack
       ! of memory (so the label is new only in tests that check it)
       if (this%Mem_Locked) call Add_Info('WMK_MEMLOCK',[One],1,8)
+      ! and, likewise only if so, that the calculation is not covered by the
+      ! second-order model (SO_Supported: super-CI steps throughout); the
+      ! iteration count alone does not show it (verify skips ITER differences < 5)
+      if (.not. SO_Supported()) call Add_Info('WMK_UNSUPPORTED',[One],1,8)
       call mma_deallocate(this%CMO_Start)
       call mma_deallocate(this%CMO_Switch,safe='*')
       call mma_deallocate(this%CMO_SX,safe='*')
