@@ -16,7 +16,7 @@ subroutine GrdCls(IRETURN,nState,UEFF,U0,H0)
 use PrintLevel, only: VERBOSE
 use caspt2_global, only: CLag, CLagFull, do_csf, do_nac, DPT2_AO_tot, DPT2_tot, DPT2C_AO_tot, DPT2C_tot, DPT2Canti_tot, DRDMFro, &
                          FIFA_all, FIFASA_all, FIMO_all, if_FroSCF, if_SSDM, iPrGlb, iRoot1, iRoot2, iTasks_grad, LuAPT2, LUGRAD, &
-                         LuPT2, LUSTD, nOLag, nWLag, OLag, OLagFull, OMGDER, RDMSCF, SLag, TraFro, Weight, WLag
+                         LuPT2, LUSTD, nOLag, nStpGrd, nWLag, OLag, OLagFull, OMGDER, RDMSCF, SLag, TraFro, Weight, WLag
 use caspt2_module, only: DWTYPE, IfChol, IFDW, IFMSCOUP, IFRMS, IFXMS, iRlxRoot, NASHT, NBAST, NBSQT, NBTRI, NCONF, nFroT, NROOTS, &
                          REFENE, RFPERT, Zeta
 #ifdef _MOLCAS_MPP_
@@ -355,7 +355,16 @@ call ModDip()
 !! Close files
 call DaClos(LUSTD)
 if (IfChol) call DaClos(LUAPT2)
-call DaClos(LUGRAD)
+! PT2GRD holds the data saved for a later gradient call of the same (X)MS-CASPT2 run (another root or a
+! NAC vector at the same geometry), and its existence makes GrdIni skip the energy calculation. A
+! single-state gradient (nStpGrd = 1) saves nothing in it, so it is removed: a later CASPT2 call in the same
+! job then starts anew instead of reading an empty file. After an (X)MS gradient the file is kept, because
+! such a later call cannot be told apart from an unrelated one; RASSCF removes it.
+if (nStpGrd == 1) then
+  call DaEras(LUGRAD)
+else
+  call DaClos(LUGRAD)
+end if
 
 if (nFroT /= 0) call mma_deallocate(TraFro)
 call mma_deallocate(iTasks_grad,safe='*')
