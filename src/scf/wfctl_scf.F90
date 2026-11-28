@@ -43,6 +43,7 @@ use InfSCF, only: nBO
 #endif
 use Interfaces_SCF, only: OptClc_X, TraClc_i
 use LnkLst, only: GetVec, LLDelt, LLGrad, LLx, LstPtr, PutVec, SCF_V
+use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use InfSCF, only: AccCon, Aufb, CMO, CMO_Ref, CPUItr, Damping, DIIS, DIISTh, DltNrm, DltnTh, DMOMax, DoCholesky, DSCF, DThr, E1V, &
                   E2V, EDiff, Energy, EneV, EOrb, EThr, Expand, FckAuf, FMOMax, FThr, idKeep, iDMin, Iter, Iter_Ref, Iter_Start, &
                   iterGEK, iterSO, iterSO_Max, jPrint, kOptim, kOptim_Max, kOV, KSDFT, Loosen, MaxFlip, MiniDn, mOV, MSYMON, &
@@ -862,6 +863,35 @@ do iter_=1,nIter(nIterP)
   !*********************************************************************
   !*********************************************************************
   !                                                                    *
+  ! In a parallel run every process computes the new orbitals itself, from
+  ! replicated data: the DIIS coefficients, the QNR/RS-RFO/S-GEK step and
+  ! the Fock diagonalizations are rank-local linear algebra. With
+  ! non-identical BLAS/LAPACK results between the processes (e.g. MKL
+  ! without conditional numerical reproducibility) these solvers can return
+  ! different vectors in near-degenerate cases (an ill-conditioned DIIS
+  ! subspace close to convergence, degenerate orbitals), not only round-off.
+  ! The next two-electron Fock build would then sum contributions from
+  ! inconsistent densities, and the processes could take different branches
+  ! (convergence test, loosen mode). This is the hazard RASSCF handles with
+  ! Rank0_Sync (!980). Here rank 0's orbitals, orbital energies,
+  ! occupations, and the step quantities that the following decisions read
+  ! (DltNrm, DMOMax, FMOMax, idKeep, kOptim, iOpt, Loosen) are used on all
+  ! processes. Nothing is done in a serial run.
+
+  if (Rank0_Active()) then
+    call Rank0_Bcast(CMO)
+    call Rank0_Bcast(EOrb)
+    call Rank0_Bcast(OccNo)
+    call Rank0_Bcast(DltNrm)
+    call Rank0_Bcast(DMOMax)
+    call Rank0_Bcast(FMOMax)
+    call Rank0_Bcast(idKeep)
+    call Rank0_Bcast(kOptim)
+    call Rank0_Bcast(iOpt)
+    call Rank0_Bcast(Loosen%Factor)
+    call Rank0_Bcast(Loosen_Active)
+  end if
+  !                                                                    *
   ! Save the new orbitals in case the SCF program aborts
 
   iTrM = 1
@@ -1176,6 +1206,12 @@ if (iOpt >= 2) then
   ! Generate canonical orbitals
 
   call TraFck(.true.,FMOMax)
+
+  ! rank-local diagonalization: use rank 0's canonical orbitals (see above)
+  if (Rank0_Active()) then
+    call Rank0_Bcast(CMO)
+    call Rank0_Bcast(EOrb)
+  end if
 
   ! Transform density matrix to MO basis
 

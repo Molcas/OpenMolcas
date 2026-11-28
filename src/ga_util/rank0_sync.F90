@@ -15,9 +15,10 @@
 !>
 !> For programs that keep data replicated on every process and let every
 !> process take the iteration decisions itself. Users: RASSCF (orbitals,
-!> CI vectors and Davidson subspace; DavCtl, David5). Rank-local linear
-!> algebra (diagonalizations, threaded BLAS) need not agree bitwise
-!> between processes, and in a degenerate subspace the difference is not
+!> CI vectors and Davidson subspace; DavCtl, David5) and SCF (orbitals and
+!> step decisions; WfCtl_SCF). Rank-local linear algebra
+!> (diagonalizations, threaded BLAS) need not agree bitwise between
+!> processes, and in a degenerate subspace the difference is not
 !> round-off but a different eigenvector. The processes then hold
 !> different data, combine it in the global sums, and take different
 !> branches (wrong results, or a deadlock in the next global sum).
@@ -46,7 +47,7 @@ private
 public :: Rank0_Active, Rank0_Bcast
 
 interface Rank0_Bcast
-  module procedure :: Bcast_r0, Bcast_r1, Bcast_r2, Bcast_i0, Bcast_i1
+  module procedure :: Bcast_r0, Bcast_r1, Bcast_r2, Bcast_i0, Bcast_i1, Bcast_l0
 end interface Rank0_Bcast
 
 #ifdef _MOLCAS_MPP_
@@ -160,5 +161,17 @@ subroutine Bcast_i1(iA)
   call Bcast_ibuf(iA,size(iA,kind=iwp))
 
 end subroutine Bcast_i1
+
+subroutine Bcast_l0(L)
+
+  ! Rank 0's logical L on all processes (L: in on rank 0, out on all; sent as an integer)
+  logical(kind=iwp), intent(inout) :: L
+  integer(kind=iwp) :: Buf(1)
+
+  Buf(1) = merge(1_iwp,0_iwp,L)
+  call Bcast_ibuf(Buf,1_iwp)
+  L = (Buf(1) == 1_iwp)
+
+end subroutine Bcast_l0
 
 end module Rank0_Sync
