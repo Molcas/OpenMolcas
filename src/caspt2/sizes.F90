@@ -24,7 +24,6 @@ use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
-use SC_NEVPT2, only: SC_Prop
 #endif
 use PrintLevel, only: USUAL
 use SUPERINDEX, only: SUPINI
@@ -35,6 +34,7 @@ use Orbital_Spaces, only: nAsh
 use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MaxIt, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, &
                          nCases, nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, &
                          nState, nSym, nTGTU, nTU, nTUV, Zeta
+use SC_NEVPT2, only: SC_Prop
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: NAMX
 #endif
@@ -212,6 +212,7 @@ MMX = 0
 do ICASE=1,13
   do ISYM=1,NSYM
     NIN = NINDEP(ISYM,ICASE)
+    if (SC_prop) NIN = NASUP(ISYM,ICASE)
     if (NIN == 0) cycle
     NAS = NASUP(ISYM,ICASE)
     NIS = NISUP(ISYM,ICASE)
@@ -240,6 +241,7 @@ do ICASE=1,13
   do ISYM=1,NSYM
     NX = 0
     NIN = NINDEP(ISYM,ICASE)
+    if (SC_prop) NIN = NASUP(ISYM,ICASE)
     if (NIN > 0) then
       NIS = NISUP(ISYM,ICASE)
       if (NIS > 0) then

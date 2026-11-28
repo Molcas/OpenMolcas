@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) Steven Vancoillie (?)                                  *
-!               2026, Yoshio Nishimoto                                 *
+!               2021,2026, Yoshio Nishimoto                            *
 !***********************************************************************
 
 module Cholesky_Vectors

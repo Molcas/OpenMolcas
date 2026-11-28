@@ -76,8 +76,6 @@ call mma_allocate(V2,MaxVec_PT2,Label='V2')
 V1(:) = Zero
 V2(:) = Zero
 
-if (NUMCHO_PT2(iSym) == 0) return
-
 !! SSDM is spanned by the active orbitals, so that it has at most nAshT non-zero eigenvalues.
 !! SSDM = VecS*EigS*VecS^T
 call mma_allocate(Vec,nBasI,nBasI,Label='Vec')
@@ -128,11 +126,12 @@ NVMX = maxval(NVLOC_CHOBATCH(NBTCHES(iSym)+1:NBTCHES(iSym)+NBTCH(iSym)))
 call mma_MaxDBLE(MXRED)
 call mma_allocate(ChoRed,max(min(nnBstR(iSym,1)*NVMX,int(0.9_wp*MXRED,kind=iwp)),nnBstR(iSym,1)),Label='ChoRed')
 
-!ipnt = ip_InfVec+MaxVec_PT2*(1+InfVec_N2_PT2*(iSym-1))
-!JRED1 = iWork(ipnt)
-!JRED2 = iWork(ipnt-1+NumCho_PT2(iSym))
-JRED1 = InfVec(1,2,iSym)
-JRED2 = InfVec(NumCho_PT2(iSym),2,iSym)
+JRED1 = 1
+JRED2 = 0
+if (NumCho_PT2(iSym) > 0) then
+  JRED1 = InfVec(1,2,iSym)
+  JRED2 = InfVec(NumCho_PT2(iSym),2,iSym)
+end if
 
 #ifdef _MOLCAS_MPP_
 if (is_real_par()) then
@@ -248,8 +247,9 @@ if (is_real_par()) then
       Buffer(:,JVG+jVec-KV1) = DChoHalf(:,jVec)
     end do
     call GADGOP(Buffer,nBasI*nAshT*KNUM,'+')
-    call DGEMM_('T','N',KNUM,NumCho_PT2(iSym),nBasI*nAshT,-One,Buffer,nBasI*nAshT,ChoHalf,nBasI*nAshT, &
-                One,A_PT2(KV1+MaxVec_PT2*(JVG-1)),MaxVec_PT2)
+    if (NumCho_PT2(iSym) > 0) &
+      call DGEMM_('T','N',KNUM,NumCho_PT2(iSym),nBasI*nAshT,-One,Buffer,nBasI*nAshT,ChoHalf,nBasI*nAshT, &
+                  One,A_PT2(KV1+MaxVec_PT2*(JVG-1)),MaxVec_PT2)
   end do
   call mma_deallocate(Buffer)
   call GADGOP(A_PT2,MaxVec_PT2**2,'+')

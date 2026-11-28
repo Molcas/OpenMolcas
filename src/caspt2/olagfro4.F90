@@ -70,8 +70,6 @@ nBasKL = nBasK*nBasL
 if (iSymK == iSymL0) nBasKL = nTri_Elem(nBasK)
 if (nBasKL == 0) return
 
-if (NUMCHO_PT2(iSym) == 0) return
-
 !! Either G = F[D]*C(:,1:nCol) (AO x MO) or the whole F[D] (AO) is computed, whichever needs fewer operations
 nOrbI = nBasI-nDel(iSymI)
 MOtrf = real(2+4*nDens,kind=wp)*real(nCol,kind=wp) < real(4*nDens,kind=wp)*real(nBasI,kind=wp)
@@ -103,8 +101,12 @@ call mma_allocate(ChoRed,max(min(nnBstR(iSym,1)*NVMX,int(0.9_wp*MXRED,kind=iwp))
 
 IBATCH_TOT = NBTCHES(iSym)
 
-JRED1 = InfVec(1,2,iSym)
-JRED2 = InfVec(NumCho_PT2(iSym),2,iSym)
+JRED1 = 1
+JRED2 = 0
+if (NumCho_PT2(iSym) > 0) then
+  JRED1 = InfVec(1,2,iSym)
+  JRED2 = InfVec(NumCho_PT2(iSym),2,iSym)
+end if
 
 ! Loop over JRED
 do JRED=JRED1,JRED2
