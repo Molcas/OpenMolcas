@@ -16,12 +16,16 @@ module BasisType_Mod
 implicit none
 private
 
-!
 !  'strange' order is due to back compatibility issues
 !    UNK: unknown
 !
-character(len=*), parameter :: BasTypeCon = 'SEG:ANO:RAF:CCC:UNK:UNC:ARC:GEN:SEC:'
-! 1: Contraction type
+! 1: All electron
+!  - AE_: all electron
+!  - NAE: not all electron
+!  - YES: same as AE_
+!  - NO_: same as NAE
+!
+! 2: Contraction type
 !  - SEG: segmented
 !  - SEC: segmented Cartesian
 !  - ANO: ANO
@@ -30,16 +34,13 @@ character(len=*), parameter :: BasTypeCon = 'SEG:ANO:RAF:CCC:UNK:UNC:ARC:GEN:SEC
 !  - UNC: uncontracted
 !  - ARC: automatic Raffenetti
 !  - GEN: general contraction
-
-character(len=*), parameter :: BasTypeAll = 'AE_:NAE:YES:NO_:UNK:'
-! 2: All electron
-!  - AE_: all electron
-!  - NAE: not all electron
-!  - YES: same as AE_
-!  - NO_: same as NAE
-
-character(len=*), parameter :: BasTypeRel = 'NRH:RH_:RCP:DKH:UNK:DK2:DK3:DK4:DK5:DK6:DK7:DK8:RYD:X2C:'
-! 3: Relativity
+!
+! 3: Nucleus
+!  - PN_: point nucleus
+!  - GN_: Gaussian nucleus
+!  - MGN: modified Gaussian
+!
+! 4: Relativity
 !  - RH_: relativistic Hamiltonian
 !  - NRH: non relativistic Hamiltonian
 !  - RCP: relativistic core potential
@@ -47,12 +48,11 @@ character(len=*), parameter :: BasTypeRel = 'NRH:RH_:RCP:DKH:UNK:DK2:DK3:DK4:DK5
 !  - X2C: exact 2-component
 !  - RYD: Rydberg
 
-character(len=*), parameter :: BasTypeNuc = 'PN_:GN_:MGN:UNK:'
-! 4: Nucleus
-!  - PN_: point nucleus
-!  - GN_: Gaussian nucleus
-!  - MGN: modified Gaussian
+character(len=*), parameter :: BasTypeAll = 'AE_:NAE:YES:NO_:UNK:', &
+                               BasTypeCon = 'SEG:ANO:RAF:CCC:UNK:UNC:ARC:GEN:SEC:', &
+                               BasTypeNuc = 'PN_:GN_:MGN:UNK:', &
+                               BasTypeRel = 'NRH:RH_:RCP:DKH:UNK:DK2:DK3:DK4:DK5:DK6:DK7:DK8:RYD:X2C:'
 
-public :: BasTypeCon, BasTypeAll, BasTypeRel, BasTypeNuc
+public :: BasTypeAll, BasTypeCon, BasTypeNuc, BasTypeRel
 
 end module BasisType_Mod

@@ -30,6 +30,4 @@ implicit none
 unused_var(U2)
 unused_var(ZEInv)
 
-return
-
 end subroutine Fake

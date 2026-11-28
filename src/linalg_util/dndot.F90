@@ -41,6 +41,4 @@ else
   call SysAbendMsg('dndot','ISW IS OUT OF RANGE IN DNDOT',' ')
 end if
 
-return
-
 end subroutine DNDOT

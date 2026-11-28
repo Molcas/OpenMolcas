@@ -12,7 +12,7 @@
 module MckDat
 
 use Molcas, only: MxSym
-use Definitions, only: iwp, ItoB
+use Definitions, only: wp, iwp, ItoB
 
 implicit none
 private
@@ -75,6 +75,41 @@ private
 !                                                                      *
 !----------------------------------------------------------------------*
 
+integer(kind=iwp), parameter :: sOpSiz  = 0, &
+                                sNoOri  = sOpSiz+1, &
+                                sNoNuc  = sNoOri+1, &
+                                sRdFst  = sNoNuc+1, &
+                                sRdNxt  = sRdFst+1, &
+                                sRdCur  = sRdNxt+1, &
+                                sLength = sRdCur+1, &
+                                sDbg    = sLength+1
+integer(kind=iwp), parameter :: sNew = 0, &
+                                sDmp = sNew+1
+integer(kind=iwp), parameter :: LenOp = 5, MxOp = 2048, NaN = -1, PhyRec = 1024, nBuf = 4*PhyRec, NotNaN = 0, nTitle = (72*2)/ItoB
+integer(kind=iwp), parameter :: pFID     = 1, &
+                                pVersN   = pFID+1, &
+                                pTitle   = pVersN+1, &
+                                pOp      = pTitle+nTitle+1, &
+                                pSym     = pOp+MxOp*LenOp, &
+                                pSymOp   = pSym+1, &
+                                pBas     = pSymOp+floor(real(3*MxSym+ItoB-1,kind=wp)/real(ItoB,kind=wp),kind=iwp), &
+                                pASh     = pBas+MxSym, &
+                                pish     = pAsh+MxSym, &
+                                pChdisp  = pish+MxSym, &
+                                pndisp   = pchdisp+5*MxOp, &
+                                pldisp   = pndisp+1, &
+                                pnrdisp  = pldisp+MxSym, &
+                                pdegdisp = pnrdisp+MxOp, &
+                                ptdisp   = pdegdisp+MxOp, &
+                                pPert    = Ptdisp+MxOp, &
+                                pNext    = ppert+5, &
+                                pEnd     = pNext+1
+integer(kind=iwp), parameter :: oLabel = 0, &
+                                oComp  = oLabel+2, &
+                                oSymLb = oComp+1, &
+                                oAddr  = oSymLb+1
+integer(kind=iwp), parameter :: lTocMck = 1024*floor(real(pEnd+1023,kind=wp)/1024.0_wp,kind=iwp)
+
 type FInfo_type
   integer(kind=iwp) :: ID = 4097, VN = 1024
 end type FInfo_type
@@ -86,53 +121,16 @@ type rc_type
 end type rc_type
 type(rc_type), parameter :: rcMck = rc_type()
 
-integer(kind=iwp), parameter :: sOpSiz  =          0, &
-                                sNoOri  = sOpSiz  +1, &
-                                sNoNuc  = sNoOri  +1, &
-                                sRdFst  = sNoNuc  +1, &
-                                sRdNxt  = sRdFst  +1, &
-                                sRdCur  = sRdNxt  +1, &
-                                sLength = sRdCur  +1, &
-                                sDbg    = sLength +1
-integer(kind=iwp), parameter :: sNew = 0, &
-                                sDmp = sNew +1
-integer(kind=iwp), parameter :: NaN = -1, NotNaN = 0, &
-                                nTitle = (72*2)/ItoB, &
-                                PhyRec = 1024, nBuf = 4*PhyRec, MxOp = 2048, LenOp = 5
-integer(kind=iwp), parameter :: pFID     = 1, &
-                                pVersN   = pFID     +1, &
-                                pTitle   = pVersN   +1, &
-                                pOp      = pTitle   +nTitle+1, &
-                                pSym     = pOp      +MxOp*LenOp, &
-                                pSymOp   = pSym     +1, &
-                                pBas     = pSymOp   +int(real(3*MxSym+ItoB-1)/real(ItoB)), &
-                                pASh     = pBas     +MxSym, &
-                                pish     = pAsh     +MxSym, &
-                                pChdisp  = pish     +MxSym, &
-                                pndisp   = pchdisp  +5*MxOp, &
-                                pldisp   = pndisp   +1, &
-                                pnrdisp  = pldisp   +MxSym, &
-                                pdegdisp = pnrdisp  +MxOp, &
-                                ptdisp   = pdegdisp +MxOp, &
-                                pPert    = Ptdisp   +MxOp, &
-                                pNext    = ppert    +5, &
-                                pEnd     = pNext    +1
-integer(kind=iwp), parameter :: oLabel = 0, &
-                                oComp  = oLabel +2, &
-                                oSymLb = oComp  +1, &
-                                oAddr  = oSymLb +1
-
 type AuxMck_type
   integer(kind=iwp) :: Lu = 0
   logical(kind=iwp) :: Opn = .false.
 end type AuxMck_type
 
-integer(kind=iwp), parameter :: lTocMck = 1024*int(real(pEnd+1023)/1024.0)
 integer(kind=iwp) :: TmpBuf(nBuf), TocMck(lTocMck)
 type(AuxMck_type) :: AuxMck
 
 public :: AuxMck, FInfoMck, LenOp, lTocMck, MxOp, NaN, nBuf, NotNaN, nTitle, oAddr, oComp, oLabel, oSymLb, pASh, pBas, pChdisp, &
           pdegdisp, pEnd, pFID, pish, pldisp, pndisp, pNext, pnrdisp, pOp, pPert, pSym, pSymOp, ptdisp, pTitle, pVersN, rcMck, &
-          sLength, sDbg, sDmp, sNew, sNoNuc, sNoOri, sOpSiz, sRdCur, sRdFst, sRdNxt, TmpBuf, TocMck
+          sDbg, sDmp, sLength, sNew, sNoNuc, sNoOri, sOpSiz, sRdCur, sRdFst, sRdNxt, TmpBuf, TocMck
 
 end module MckDat

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_STAT()
-!
 ! Purpose: print statistics from decomposition.
 
 use Symmetry_Info, only: Mul
@@ -21,7 +20,7 @@ use Cholesky, only: CHO_DECALG, CHO_FAKE_PAR, CHO_INTCHK, CHO_REORD, Cho_SScreen
                     nnBstRSh, nnBstRT, nnShl, nShell, nSym, nSys_call, NumCho, NumChT, RstCho, RstDia, SSNorm, SSTau, SubScrStat, &
                     TDECDRV, TDECOM, ThrCom, TIMSEC, TINTEG, TMISC, XnPass
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-use Constants, only: Zero, One, Half, Eight
+use Constants, only: Zero, One, Eight, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -158,7 +157,7 @@ do ISYM=1,NSYM
     if (XGB > 1.0e3_wp) then
       XGB = XGB/1.024e3_wp
       UNT = 'Gb'
-      if (XGB > 1.0e3) then
+      if (XGB > 1.0e3_wp) then
         XGB = XGB/1.024e3_wp
         UNT = 'Tb'
       end if
@@ -269,41 +268,41 @@ if (IPRINT >= INF_TIMING) then
   write(LUPRI,'(/,A,/,A,/,A)') '                                 CPU time          Wall time', &
                                'Section                      hours min. sec.    hours min. sec.', &
                                '---------------------------------------------------------------'
-  STRING = 'Initialization           '
+  STRING = 'Initialization'
   call CHO_CNVTIM(TCINI,IHC,IMC,SCC)
   call CHO_CNVTIM(TWINI,IHW,IMW,SCW)
   write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
-  STRING = 'Diagonal setup           '
+  STRING = 'Diagonal setup'
   call CHO_CNVTIM(TCDIA,IHC,IMC,SCC)
   call CHO_CNVTIM(TWDIA,IHW,IMW,SCW)
   write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
-  STRING = 'Cholesky decomposition   '
+  STRING = 'Cholesky decomposition'
   call CHO_CNVTIM(TCDEC,IHC,IMC,SCC)
   call CHO_CNVTIM(TWDEC,IHW,IMW,SCW)
   write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
-  STRING = 'Diagonal check           '
+  STRING = 'Diagonal check'
   call CHO_CNVTIM(TCCHD,IHC,IMC,SCC)
   call CHO_CNVTIM(TWCHD,IHW,IMW,SCW)
   write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
   if (CHO_INTCHK) then
-    STRING = 'Integral check (debug)   '
+    STRING = 'Integral check (debug)'
     call CHO_CNVTIM(TCCHA,IHC,IMC,SCC)
     call CHO_CNVTIM(TWCHA,IHW,IMW,SCW)
     write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
   end if
   if (CHO_REORD) then
-    STRING = 'Vector reordering        '
+    STRING = 'Vector reordering'
     call CHO_CNVTIM(TCREO,IHC,IMC,SCC)
     call CHO_CNVTIM(TWREO,IHW,IMW,SCW)
     write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
   end if
   if (CHO_FAKE_PAR .and. (NPROCS > 1) .and. Is_Real_Par()) then
-    STRING = 'Vector distribution      '
+    STRING = 'Vector distribution'
     call CHO_CNVTIM(TCDIS,IHC,IMC,SCC)
     call CHO_CNVTIM(TWDIS,IHW,IMW,SCW)
     write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW
   end if
-  STRING = 'Finalization             '
+  STRING = 'Finalization'
   call CHO_CNVTIM(TCFIN,IHC,IMC,SCC)
   call CHO_CNVTIM(TWFIN,IHW,IMW,SCW)
   write(LUPRI,'(A,1X,I8,2X,I2,1X,F5.1,1X,I8,2X,I2,1X,F5.1)') STRING,IHC,IMC,SCC,IHW,IMW,SCW

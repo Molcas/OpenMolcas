@@ -77,6 +77,4 @@ do
   if (mlen <= 0) exit
 end do
 
-return
-
 end subroutine SysPuts

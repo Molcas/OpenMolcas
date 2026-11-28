@@ -75,10 +75,8 @@ Coords(:,:) = Zero
 
 ! Calculate coordinates
 ! Atom #1
-if (nAtoms+nXAtoms > 1) then
-  ! Atom #2
-  Coords(3,2) = Zmat(1,2)  ! Z(2)=R
-end if
+! Atom #2
+if (nAtoms+nXAtoms > 1) Coords(3,2) = Zmat(1,2)  ! Z(2)=R
 if (nAtoms+nXAtoms > 2) then
   ! Atom #3
   if (iZmat(1,3) == 1) then
@@ -128,8 +126,6 @@ call mma_deallocate(Symbols)
 call mma_deallocate(iZmat)
 call mma_deallocate(Zmat)
 call mma_deallocate(Coords)
-
-return
 
 999 format(A5,1X,3(F12.6))
 

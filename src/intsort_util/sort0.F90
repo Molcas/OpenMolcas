@@ -69,7 +69,7 @@ subroutine SORT0()
 use Basis_Info, only: nBas
 use TwoDat, only: isForm, lDaRec, RAMD, sNew, TocTwo
 use sort_data, only: iDaTmp, iDaTw0, iDaTwo, IndBin, lBin, lIndx, lInts, LuTmp, LuTwo, lwIBin, lwVBin, mDaTmp, mDaTwo, nBin, ValBin
-use Symmetry_Info, only: nIrrep, iSkip
+use Symmetry_Info, only: iSkip, nIrrep
 use Gateway_global, only: iPack
 use Gateway_Info, only: PkAcc
 use PrintLevel, only: nPrint
@@ -179,7 +179,5 @@ LuTmp = isfreeunit(50)
 call DANAME_MF(LuTmp,'TEMP01')
 iDaTmp = 0
 mDaTmp = 0
-
-return
 
 end subroutine SORT0

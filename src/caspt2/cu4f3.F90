@@ -220,6 +220,4 @@ do lT=1,NAC
            -0.75_wp*G1(iP,lT)*G1(lT,kQ)*G1(kP,jQ)*G1(jP,iQ)*E(lT)
 end do
 
-return
-
 end function CU4F3H

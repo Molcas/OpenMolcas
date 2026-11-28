@@ -43,7 +43,10 @@ select case (switch)
       line(1:500) = ' '
       read(luinput,*,iostat=io) line
       if (is_iostat_end(io)) exit
-      if (io > 0) stop 'problem reading QCMaquis input'
+      if (io > 0) then
+        write(u6,*) 'problem reading QCMaquis input'
+        call Abend()
+      end if
       call lower_to_upper(line(1:5))
       if ((line(1:5) == 'ENDRG') .or. (line(1:5) == 'ENDDM')) exit
       nr_lines = nr_lines+1

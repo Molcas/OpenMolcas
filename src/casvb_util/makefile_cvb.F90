@@ -146,6 +146,4 @@ call untouch_cvb('STAT')
 
 call decl_cvb('PRTSUM')
 
-return
-
 end subroutine makefile_cvb

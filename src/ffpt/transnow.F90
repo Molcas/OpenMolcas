@@ -11,12 +11,13 @@
 
 subroutine TransNow(V,S)
 
-use FFPT_Global, only: nBas, TranCoo, ComStk, ComVal
+use Index_Functions, only: nTri_Elem
+use FFPT_Global, only: ComStk, ComVal, nBas, TranCoo
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: V(nBas(1)*(nBas(1)+1)/2)
-real(kind=wp), intent(in) :: S(nBas(1)*(nBas(1)+1)/2)
+real(kind=wp), intent(inout) :: V(nTri_Elem(nBas(1)))
+real(kind=wp), intent(in) :: S(nTri_Elem(nBas(1)))
 integer(kind=iwp) :: i, iXYZ, j, kaunter
 real(kind=wp) :: Trana
 
@@ -57,7 +58,5 @@ do i=1,nBas(1)
     kaunter = kaunter+1
   end do
 end do
-
-return
 
 end subroutine TransNow

@@ -20,6 +20,4 @@ real(kind=wp), intent(out) :: A(length)
 
 read(lun) A
 
-return
-
 end subroutine rea_chcc

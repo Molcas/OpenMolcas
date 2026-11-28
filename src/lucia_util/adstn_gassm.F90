@@ -48,7 +48,7 @@ integer(kind=iwp) :: IA, IADRI0, IADRK0, IB, IORB, IORBRT, IORBRTS, ISTR, KSTR, 
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: IORBR, NK
 #endif
-real(kind=wp) :: SIGN0, SGN
+real(kind=wp) :: SGN, SIGN0
 
 !write(u6,*) ' ADSTN_GASSM : NSTA, NSTB, NSTAK',NSTA,NSTB,NSTAK
 !write(u6,*) ' IOFFISP,IOFFKSP',IOFFISP,IOFFKSP

@@ -29,8 +29,8 @@ integer(kind=iwp) :: I, ID, IFTEST, II, IJ, IOFF(8), ISCR, IST, ISU, ISYM, IT, I
                      LEVU, NI
 real(kind=wp) :: EINACT, ESUM, FTU, OCC, TRC
 real(kind=wp), allocatable :: BRA(:), KET(:), SGM(:)
-real(kind=wp), external :: DDot_
 integer(kind=iwp), parameter :: istate = 1
+real(kind=wp), external :: DDot_
 
 ! Procedure for computing one matrix element of the Fock matrix in the
 ! basis of the CASSCF states: <BRA|FOP|KET>

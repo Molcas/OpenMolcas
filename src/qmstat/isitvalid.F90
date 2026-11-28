@@ -33,6 +33,4 @@ outer: do i=1,4
   end do
 end do outer
 
-return
-
 end subroutine IsItValid

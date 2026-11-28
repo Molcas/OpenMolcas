@@ -14,15 +14,15 @@
 subroutine get_dipole()
 ! Purpose :  Read in the dipole matrix from the MOLCAS output (SO)
 
-use rhodyn_data, only: a_einstein, dipole, dysamp, dysamp_bas, E_SO, emiss, flag_dyson, flag_emiss, ispin, lroots, &
-                       lrootstot, N, prep_dipolei, prep_dipoler, prep_do, runmode, SO_CI
+use rhodyn_data, only: a_einstein, dipole, dysamp, dysamp_bas, E_SO, emiss, flag_dyson, flag_emiss, ispin, lroots, lrootstot, N, &
+                       prep_dipolei, prep_dipoler, prep_do, runmode, SO_CI
 use rhodyn_utils, only: transform
 use mh5, only: mh5_put_dset
 use Constants, only: Zero, cZero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: i, j, k, l, ii, jj
+integer(kind=iwp) :: i, ii, j, jj, k, l
 
 ! To put the imaginary part of diagonal elements to 0 just in case
 do j=1,lrootstot
@@ -51,11 +51,9 @@ if (flag_dyson .and. (N > 2)) then
     jj = 0
   end do
 else if (flag_dyson) then
-  dysamp_bas(:,:) = dysamp
+  dysamp_bas(:,:) = dysamp(:,:)
 end if
-if (flag_dyson) then
-  dysamp_bas(:,:) = abs(dysamp_bas**2)
-end if
+if (flag_dyson) dysamp_bas(:,:) = abs(dysamp_bas**2)
 
 ! calculate matrix of Einstein coefficient A if emission spectrum needed
 !if ((DM_basis /= 'SO') .and. (DM_basis /= 'CSF_SO') .and. (DM_basis /= 'SF_SO')) then
@@ -64,8 +62,8 @@ end if
 !              'Set DMBasis keyword to SO, CSF_SO, or SF_SO'
 !end if
 if (flag_emiss) then
-  a_einstein = Zero
-  emiss = Zero
+  a_einstein(:,:) = Zero
+  emiss(:) = Zero
   ii = 1
   do j=1,(lrootstot-1)
     do i=(j+1),lrootstot
@@ -84,9 +82,7 @@ if (runmode /= 4) then
   ! not CM case
   call mh5_put_dset(prep_dipoler,real(dipole))
   call mh5_put_dset(prep_dipolei,aimag(dipole))
-  if (flag_dyson) then
-    call mh5_put_dset(prep_do,real(dysamp_bas))
-  end if
+  if (flag_dyson) call mh5_put_dset(prep_do,real(dysamp_bas))
 end if
 
 end subroutine get_dipole

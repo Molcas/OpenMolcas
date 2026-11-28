@@ -55,7 +55,7 @@ do i=1,n2
     xt = 1.91_wp*xt-0.91_wp*x(2)
   else
     ! all other zeros
-    xt = 2.0_wp*xt-x(i-2)
+    xt = Two*xt-x(i-2)
   end if
 
   call hroot(xt,nn,dpn,pn1,eps)
@@ -66,7 +66,5 @@ do i=1,n2
   x(ni) = -xt
   a(ni) = a(i)
 end do
-
-return
 
 end subroutine hermit

@@ -25,7 +25,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: NCSF, NDET, NTYP, ICTSDT(NDET), NCNFTP(NTYP), NDTFTP(NTYP), NCSFTP(NTYP), IPRINT
+integer(kind=iwp), intent(in) :: NCSF, NDET, NTYP, NCNFTP(NTYP), ICTSDT(NDET), NDTFTP(NTYP), NCSFTP(NTYP), IPRINT
 real(kind=wp), intent(out) :: CSFDIA(NCSF)
 real(kind=wp), intent(in) :: DETDIA(NDET)
 integer(kind=iwp) :: ICNF, ICSF, ICSOFF, IDET, IDTOFF, ITYP, JCNF, JDET, NCSTOT, NDTTOT
@@ -36,13 +36,13 @@ ICSOFF = 0
 IDTOFF = 0
 ! NTYP = number of open-shell class.
 do ITYP=1,NTYP
-! ICNF = number of configurations in this open-shell class.
-! IDET = number of prototype determinants per configuration in this open-shell class.
-! ICSF = number of CSFs per configuration in this open-shell class.
+  ! ICNF = number of configurations in this open-shell class.
+  ! IDET = number of prototype determinants per configuration in this open-shell class.
+  ! ICSF = number of CSFs per configuration in this open-shell class.
   ICNF = NCNFTP(ITYP)
   IDET = NDTFTP(ITYP)
   ICSF = NCSFTP(ITYP)
-!  Write (6,*) 'ITYP, IDET, ICSF, ICNF=',ITYP, IDET, ICSF, ICNF
+  !write(6,*) 'ITYP, IDET, ICSF, ICNF=',ITYP,IDET,ICSF,ICNF
   do JCNF=1,ICNF
     EAVER = Zero
     do JDET=1,IDET

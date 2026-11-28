@@ -59,8 +59,8 @@ integer(kind=iwp) :: i, iAddr, iAddr_R(0:7), iChoVec, id, iIrrep, iLB, iMax_R(2,
                      mQv, MuNu_e, MuNu_s, n3C, n3CMax, n_Rv, nB_Aux, nDiag, nMuNu, NoChoVec(0:7), nQv, nRv, nRvMax, nSkal, nSkal2, &
                      nSkal_Auxiliary, nTask, NumVec, NumVec_
 real(kind=wp) :: A_int, A_int_kl, TC0, TC1, TCpu1, TCpu2, TMax_all_a, TMax_all_v, TW0, TW1, TWall1, Twall2
-character(len=6) :: Name_R
 logical(kind=iwp) :: DoFock, DoGrad, Indexation, Out_of_Core, Skip
+character(len=6) :: Name_R
 integer(kind=iwp), allocatable :: Addr(:), iRv(:), LBList(:), NuMu(:,:), TmpList(:)
 real(kind=wp), allocatable :: A_Diag(:), Arr_3C(:), Diag(:), Qv(:), Rv(:), TMax_Auxiliary(:), TMax_Valence(:,:), Tmp(:,:)
 procedure(int_wrout) :: Integral_RI_3
@@ -592,7 +592,7 @@ call Cho_RI_PutInfo(iPass,iRed)
 ! Terminate integral environment.
 
 call Term_Ints()
-!
+
 if (iPrint >= 6) then
   write(u6,'(A)') ' Block-transpose:'
   call CWTime(TC1,TW1)
@@ -642,6 +642,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Drv2El_3Center_RI

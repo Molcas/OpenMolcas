@@ -65,6 +65,4 @@ else
   n_div = nfrorb
 end if
 
-return
-
 end subroutine getfree_cvb

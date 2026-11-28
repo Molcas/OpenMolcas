@@ -41,6 +41,4 @@ call all2free_cvb(hess2,vec,1)
 call mma_deallocate(hess1)
 call mma_deallocate(hess2)
 
-return
-
 end subroutine hess_cvb

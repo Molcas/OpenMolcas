@@ -85,6 +85,4 @@ do i=0,nCoSet-1
   end if
 end do
 
-return
-
 end function TstFnc

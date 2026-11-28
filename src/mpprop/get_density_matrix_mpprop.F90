@@ -13,15 +13,16 @@ subroutine Get_Density_Matrix_mpprop(D,nBas,nSym)
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: nSym, nBas(nSym)
 real(kind=wp), intent(_OUT_) :: D(*)
+integer(kind=iwp), intent(in) :: nSym, nBas(nSym)
 integer(kind=iwp) :: nDens
 
 if (nSym == 1) then
-  nDens = nBas(1)*(nBas(1)+1)/2
+  nDens = nTri_Elem(nBas(1))
   call Get_dArray_chk('D1ao',D,nDens)
 # ifdef _DEBUGPRINT_
   call RecPrt('D',' ',D,1,nDens)
@@ -30,7 +31,5 @@ else
   write(u6,*) 'MpProp cannot handle symmetry'
   call Abend()
 end if
-
-return
 
 end subroutine Get_Density_Matrix_mpprop

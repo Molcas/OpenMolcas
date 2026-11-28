@@ -90,10 +90,10 @@ write(u6,'(2x,A,F10.6,A)') 'dM/dH is computed numerically using 7 point stencil 
 
 if (tinput) then
   write(u6,'(2x,a)') 'Temperature dependence of the magnetic susceptibility and'
-  write(u6,'(2x,a)') 'high-field magnetization will be calculated according to '
+  write(u6,'(2x,a)') 'high-field magnetization will be calculated according to'
   write(u6,'(2x,a)') 'experimental values provided by the user in file "chitexp.input".'
 else
-  write(u6,'(2x,a,i3,a)') 'Temperature dependence of the magnetic susceptibility will be calculated in',nT,' points, '
+  write(u6,'(2x,a,i3,a)') 'Temperature dependence of the magnetic susceptibility will be calculated in',nT,' points,'
   write(u6,'(2x,a,f4.1,a,f6.1,a)') 'equally distributed in temperature range ',tmin,' ---',tmax,' K.'
 end if
 ! allocate memory:
@@ -411,7 +411,5 @@ call mma_deallocate(XTM_MH)
 call mma_deallocate(XTM_dMdH)
 call mma_deallocate(XTtens_MH)
 call mma_deallocate(XTtens_dMdH)
-
-return
 
 end subroutine XT_dMoverdH_single

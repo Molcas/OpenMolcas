@@ -42,6 +42,4 @@ else if (icrit == 2) then
   call gr_evb1_cvb(civb2,civb3,civb4,dvbdet,grad,grad1,grad2,gradx,vec1)
 end if
 
-return
-
 end subroutine grad_cvb

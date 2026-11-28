@@ -74,7 +74,7 @@ real(kind=wp), intent(in) :: inS(isize), inV(isize), inpVp(isize), clight
 real(kind=wp), intent(inout) :: inK(isize)
 real(kind=wp), intent(out) :: inUL(jsize), inUS(jsize)
 integer(kind=iwp) :: i, j, k
-real(kind=wp), allocatable :: sK(:,:), sS(:,:), sV(:,:), pVp(:,:)
+real(kind=wp), allocatable :: pVp(:,:), sK(:,:), sS(:,:), sV(:,:)
 
 ! Convert triangle matrices to square matrices
 
@@ -134,7 +134,5 @@ call mma_deallocate(sK)
 call mma_deallocate(sS)
 call mma_deallocate(sV)
 call mma_deallocate(pVp)
-
-return
 
 end subroutine XDR_Ham

@@ -76,7 +76,7 @@ nOrdOp = 0
 nComp = nTri_Elem1(nOrdOp)
 call mma_allocate(lOper,nComp,Label='lOper')
 lOper(:) = 1
-!
+
 !***********************************************************************
 !                                                                      *
 !     Trace the "variational" first order density matrix with the      *
@@ -86,13 +86,11 @@ lOper(:) = 1
 DiffOp = .true.
 Label = ' The ESPF BdV contribution'
 call OneEl_g(BdVGrd,NAMmG,Temp,nGrad,DiffOp,CCoor,D_Var,nDens,lOper,nComp,nOrdOp,Label)
-Grad(:) = Grad+Temp
+Grad(:) = Grad(:)+Temp(:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 call mma_deallocate(lOper)
 call mma_deallocate(D_Var)
-
-return
 
 end subroutine Drvespf

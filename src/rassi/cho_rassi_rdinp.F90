@@ -169,7 +169,7 @@ if (.not. DFonly) then
         end if
         write(u6,*)
 
-      case ('ENDC','END ','ENDO')
+      case ('ENDC','END','ENDO')
         exit
 
       case default

@@ -12,6 +12,7 @@
 subroutine ang2(ang,binom,crda,dfac,it,l,lit,lmlo,lmhi,lmf,lml,lmx,lmy,lmz,mproju,xk,yk,zk,zlm)
 ! compute type 2 angular integrals
 
+use Index_Functions, only: nTri_Elem
 use ppint_arrays, only: lmnv
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -28,9 +29,9 @@ ang(:,:,:) = Zero
 na1 = lmnv(1,it)+1
 la1 = lmnv(2,it)+1
 ma1 = lmnv(3,it)+1
-naind = (na1*(na1-1))/2
-laind = (la1*(la1-1))/2
-maind = (ma1*(ma1-1))/2
+naind = nTri_Elem(na1-1)
+laind = nTri_Elem(la1-1)
+maind = nTri_Elem(ma1-1)
 loc1 = (l-1)**2
 mhi = l+l-1
 do ia=1,na1
@@ -97,7 +98,5 @@ do ia=1,na1
     end do
   end do
 end do
-
-return
 
 end subroutine ang2

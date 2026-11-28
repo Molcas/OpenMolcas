@@ -550,6 +550,4 @@ do iprm1=1,nprorb
   end do
 end do
 
-return
-
 end subroutine dev2a_2_cvb

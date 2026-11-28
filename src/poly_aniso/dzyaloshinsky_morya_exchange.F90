@@ -49,6 +49,4 @@ do i1=1,N1
   end do
 end do
 
-return
-
 end subroutine Dzyaloshinsky_Morya_Exchange

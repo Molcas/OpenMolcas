@@ -122,6 +122,4 @@ call mma_deallocate(xspin)
 call mma_deallocate(iw)
 call mma_deallocate(detphase)
 
-return
-
 end subroutine projspn_cvb

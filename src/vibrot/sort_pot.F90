@@ -28,7 +28,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: N
 real(kind=wp), intent(inout) :: X(N), Y(N)
-integer(kind=iwp) :: I, J, IND
+integer(kind=iwp) :: I, IND, J
 real(kind=wp) :: SMALL, Z
 
 do I=2,N
@@ -47,7 +47,5 @@ do I=2,N
   Y(I-1) = Y(IND)
   Y(IND) = Z
 end do
-
-return
 
 end subroutine SORT_POT

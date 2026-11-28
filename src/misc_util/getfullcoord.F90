@@ -58,14 +58,14 @@ if (nSym /= 1) then
       Cold(:) = Coor(:,iAt)
       Byte4 = FAtLbl(iAt)
       AMass = FMass(iAt)
-      Cnew(:) = RotVec*Cold
+      Cnew(:) = RotVec(:)*Cold(:)
       do jAt=1,nCenter
         if (Byte4 /= FAtLbl(jAt)) cycle
         if (EQ(Cnew,Coor(:,jAt))) cycle outer
       end do
       nCenter = nCenter+1
       if (nCenter > nFAtoms) call SysAbendMsg('GetFullCoord','nCenter > nFAtoms','')
-      Coor(:,nCenter) = Cnew
+      Coor(:,nCenter) = Cnew(:)
       FAtLbl(nCenter) = Byte4
       FMass(nCenter) = AMass
     end do outer
@@ -74,7 +74,5 @@ if (nSym /= 1) then
 end if
 
 if (nCenter /= nFAtoms) call SysAbendMsg('GetFullCoord','nCenter /= nFAtoms','')
-
-return
 
 end subroutine GetFullCoord

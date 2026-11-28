@@ -29,7 +29,7 @@ real(kind=wp), parameter :: thr2 = 1.0e-20_wp
 real(kind=wp), external :: ddot_
 
 n_applyh = n_applyh+1
-icivec = nint(civec(0))
+icivec = nint(civec(0),kind=iwp)
 icnt_ci(icivec) = 0
 if (iform_ci(icivec) /= 0) then
   write(u6,*) ' Unsupported format in APPLYH :',iform_ci(icivec)
@@ -40,7 +40,7 @@ end if
 isymmx = nirrep
 do isyml=1,isymmx
   nci = ncivb(isyml)
-  if (nci==0) Cycle
+  if (nci == 0) cycle
   call mma_allocate(cim,nci,label='cim')
   cim(:) = Zero
   call vb2mol_cvb(civec(1:),cim,isyml)

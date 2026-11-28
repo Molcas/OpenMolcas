@@ -14,7 +14,7 @@ subroutine Do_Index(Indx,NrBas,NrBas_Eff,iCmp)
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: NrBas_Eff, iCmp, NrBas
+integer(kind=iwp), intent(in) :: NrBas, NrBas_Eff, iCmp
 integer(kind=iwp), intent(out) :: Indx(NrBas_Eff,iCmp)
 integer(kind=iwp) :: iAdd, iB, iB_Eff, iC
 
@@ -25,7 +25,5 @@ do iB_Eff=1,NrBas_Eff
     Indx(iB_Eff,iC) = (iC-1)*NrBas+iB
   end do
 end do
-
-return
 
 end subroutine Do_Index

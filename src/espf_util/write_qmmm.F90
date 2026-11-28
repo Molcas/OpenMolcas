@@ -19,15 +19,15 @@ use Constants, only: Angstrom
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: Iter, nAtIn
+integer(kind=iwp), intent(in) :: nAtIn, Iter
 real(kind=wp), intent(in) :: Coord(3*nAtIn,Iter)
 integer(kind=iwp) :: i, iAtIn, iAtNum, iAtOut, iAtTot, iFirst, k, Lu_XYZ, nAtOut, nAtTot
 logical(kind=iwp) :: Found, isMMI, isMMO, isQM
 character(len=LenIn) :: Symbol
 character(len=16) :: FileName
-character(len=LenIn), allocatable :: LabMMO(:)
 integer(kind=iwp), allocatable :: AT(:)
 real(kind=wp), allocatable :: Charge(:), CoordMMO(:,:)
+character(len=LenIn), allocatable :: LabMMO(:)
 
 call Qpg_dArray('MMO Coords',Found,nAtOut)
 if (Found) then
@@ -61,16 +61,14 @@ if (Found) then
       isMMI = AT(iAtTot) == MMI
       isMMO = AT(iAtTot) == MMO
       if (isQM .or. isMMI) then
-        iAtNum = nint(Charge(iAtIn))
+        iAtNum = nint(Charge(iAtIn),kind=iwp)
         iFirst = index(PTab(iAtNum),' ')+1
         Symbol = PTab(iAtNum)(iFirst:2)
         write(Lu_XYZ,100) Symbol,(Coord(3*(iAtIn-1)+i,Iter)*Angstrom,i=1,3)
         iAtIn = iAtIn+1
       else if (isMMO) then
         Symbol = LabMMO(iAtOut)
-        if (index(Symbol,'_') > 1) then
-          Symbol = Symbol(1:index(Symbol,'_')-1)
-        end if
+        if (index(Symbol,'_') > 1) Symbol = Symbol(1:index(Symbol,'_')-1)
         write(Lu_XYZ,100) Symbol,(CoordMMO(i,iAtOut)*Angstrom,i=1,3)
         iAtOut = iAtOut+1
       end if
@@ -82,8 +80,6 @@ if (Found) then
   call mma_deallocate(LabMMO)
   call mma_deallocate(AT)
 end if
-
-return
 
 100 format(A6,3(1X,F12.6))
 

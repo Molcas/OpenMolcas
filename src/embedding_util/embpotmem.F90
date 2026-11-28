@@ -27,6 +27,4 @@ unused_var(lr)
 nHer = 0
 Mem = 0
 
-return
-
 end subroutine embPotMem

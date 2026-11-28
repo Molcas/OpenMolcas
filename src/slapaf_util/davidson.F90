@@ -88,7 +88,7 @@ if (mk >= n) then
     Vec2(jj+1:jj+j) = A(nTri_Elem(j-1)+1:nTri_Elem(j))
   end do
   call dsyev_('V','U',n,Vec2,n,Val,rDum,-1,info)
-  nTmp = int(rDum(1))
+  nTmp = int(rDum(1),kind=iwp)
 
   call mma_allocate(Tmp,nTmp,Label='Tmp')
   call dsyev_('V','U',n,Vec2,n,Val,Tmp,nTmp,info)
@@ -241,7 +241,7 @@ do while (.not. Last)
 #   endif
     EVec(:) = Proj(:)
     call dsyev_('V','L',mk,EVec,maxk,EVal,rDum,-1,info)
-    nTmp = int(rDum(1))
+    nTmp = int(rDum(1),kind=iwp)
     call mma_allocate(Tmp,nTmp,Label='Tmp')
     call dsyev_('V','L',mk,EVec,maxk,EVal,Tmp,nTmp,info)
     call mma_deallocate(Tmp)

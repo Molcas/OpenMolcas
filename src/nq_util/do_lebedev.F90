@@ -56,7 +56,7 @@ call mma_allocate(TempW,mPt,Label='TempW')
 
 call ld_by_rule(Sym,iSet,TempR(:,1),TempR(:,2),TempR(:,3),TempW)
 call DGEMM_('N','T',3,mPt,3,One,Pax,3,TempR,mPt,Zero,R,4)
-R(4,:) = Four*Pi*TempW
+R(4,:) = Four*Pi*TempW(:)
 
 call mma_deallocate(TempW)
 call mma_deallocate(TempR)

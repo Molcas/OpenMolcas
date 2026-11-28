@@ -73,6 +73,4 @@ end do ! iS
 ! scale the total tensor by the total statistical sum Z:
 X(:,:) = X(:,:)/Z
 
-return
-
 end subroutine chi

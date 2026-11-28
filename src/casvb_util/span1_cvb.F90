@@ -36,6 +36,4 @@ do
   if (nvremain <= 0) exit
 end do
 
-return
-
 end subroutine span1_cvb

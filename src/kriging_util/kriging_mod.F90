@@ -13,7 +13,7 @@
 
 module kriging_mod
 
-use Constants, only: Zero
+use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp
 
 implicit none
@@ -21,51 +21,38 @@ private
 
 ! Define and initiate Kriging parameters.
 
-logical(kind=iwp) :: Kriging = .false., &
-                     anMd = .true., &
-                     blAI = .false., &
-                     mblAI = .false., &
+integer(kind=iwp) :: m_t, Max_MicroIterations = 50, nD_In = 0, nInter_Eff = 0, nSet = 1, nspAI = 1, pAI = 2
+integer(kind=iwp), protected :: nD = 0, nInter = 0, nPoints = 0
+real(kind=wp) :: blavAI = Ten, blvAI = Zero, detR, sbmev, sbO, Thr_MicroIterations = 1.0e-8_wp, var
+logical(kind=iwp) :: anMd = .true., &
                      blaAI = .true., &
-                     set_l = .false., &
+                     blAI = .false., &
+                     Kriging = .false., &
+                     mblAI = .false., &
                      ordinary = .false., &
-                     PGEK_On = .false.
-integer(kind=iwp) :: nspAI = 1, pAI = 2, Max_MicroIterations = 50, nD_In = 0
-real(kind=wp) :: Thr_MicroIterations = 1.0e-8_wp, &
-                 blavAI = 10.0_wp, &
-                 blvAI = Zero
+                     PGEK_On = .false., &
+                     set_l = .false.
 
-! Memory for coordinates, value and gradients of the
-! sample points.
+integer(kind=iwp), allocatable :: Index_PGEK(:), Model_Type(:)
+real(kind=wp), allocatable :: cv(:,:,:), cvMatFder(:), cvMatSder(:), cvMatTder(:), dl(:), full_R(:,:), full_Rinv(:,:), gpred(:,:), &
+                              hpred(:,:,:), Kv(:,:), l(:), layer_U(:,:), lh(:), pred(:), rl(:,:), Rones(:), sb(:), sigma(:), &
+                              variance(:), x0(:)
+real(kind=wp), allocatable, protected :: dy(:,:), x(:,:), y(:,:)
+real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 
-real(kind=wp), allocatable, protected :: x(:,:), y(:,:), dy(:,:)
-
-! Inter  : the dimension of the coordinate vector
-! nPoints: the total number of sample points for which the value is
-!          used or the gradient is used
-! nD     : the total number of sample points less for which the
-!          gradients are used
+! x, y, dy: Memory for coordinates, value and gradients of the sample points.
+! layer_U : Transformation matrix for kriging_layer routines
+! eps     : avoid to become singular in 1st der & eps2 in 2nd der
+! Inter   : the dimension of the coordinate vector
+! nPoints : the total number of sample points for which the value is used or the gradient is used
+! nD      : the total number of sample points less for which the gradients are used
 !
 ! We will assume that nD >= 0
 
-integer(kind=iwp), protected :: nInter = 0, nPoints = 0, nD = 0
-integer(kind=iwp) :: nInter_Eff = 0, nSet = 1
-
-integer(kind=iwp) :: m_t
-real(kind=wp) :: detR, sbmev, sbO, var
-integer(kind=iwp), allocatable :: Index_PGEK(:), Model_Type(:)
-real(kind=wp), allocatable :: cv(:,:,:), cvMatFder(:), cvMatSder(:), cvMatTder(:), dl(:), full_R(:,:), full_Rinv(:,:), gpred(:,:), &
-                              hpred(:,:,:), Kv(:,:), l(:), lh(:), pred(:), rl(:,:), Rones(:), sb(:), sigma(:), variance(:), x0(:)
-! eps avoid to become singular in 1st der & eps2 in 2nd der
-real(kind=wp), parameter :: h = 1.0e-5_wp, eps = 1.0e-13_wp, eps2 = 1.0e-10_wp
-
-! Transformation matrix for kriging_layer routines
-real(kind=wp), allocatable :: layer_U(:,:)
-
-public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder, detR, dl, dy, eps, eps2, full_R, full_RInv, &
-          gpred, h, hpred, Index_PGEK, Kriging, kv, l, layer_U, lh, Max_MicroIterations, m_t, mblAI, Model_Type, nD, nD_In, &
-          nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, rl, Rones, sb, sbmev, sbO, set_l, sigma, &
-          Thr_MicroIterations, var, variance, x, x0, y
-public :: Deallocate_Protected, Prep_Kriging
+public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, detR, dl, dy, eps, eps2, &
+          full_R, full_RInv, gpred, h, hpred, Index_PGEK, Kriging, kv, l, layer_U, lh, m_t, Max_MicroIterations, mblAI, &
+          Model_Type, nD, nD_In, nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, Prep_Kriging, rl, Rones, &
+          sb, sbmev, sbO, set_l, sigma, Thr_MicroIterations, var, variance, x, x0, y
 
 contains
 
@@ -74,7 +61,7 @@ subroutine Prep_Kriging(nPoints_In,nInter_In,x_,dy_,y_)
   use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(in) :: nPoints_In, nInter_In
-  real(kind=wp), intent(in) :: x_(nInter_In,nPoints_In), y_(nPoints_In,nSet), dy_(nInter_In,nPoints_In,nSet)
+  real(kind=wp), intent(in) :: x_(nInter_In,nPoints_In), dy_(nInter_In,nPoints_In,nSet), y_(nPoints_In,nSet)
   integer(kind=iwp) :: i, j
 
   nInter = nInter_In
@@ -118,8 +105,6 @@ subroutine Prep_Kriging(nPoints_In,nInter_In,x_,dy_,y_)
       dy(j+(i-1)*(nPoints-nD),:) = dy_(i,j+nD,:)
     end do
   end do
-
-  return
 
 end subroutine Prep_kriging
 

@@ -73,6 +73,4 @@ do
   end do
 end do
 
-return
-
 end subroutine FIJTD

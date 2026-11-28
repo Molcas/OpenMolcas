@@ -50,6 +50,4 @@ fac1 = sqrt(real(j3+1,kind=wp))
 fac2 = w3j_2j(j1,j2,j3,m1,m2,-m3)
 getCG = sgn*fac1*fac2
 
-return
-
 end function getCG

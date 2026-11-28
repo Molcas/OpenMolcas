@@ -33,6 +33,4 @@ else if (ipower == -2) then
   end do
 end if
 
-return
-
 end subroutine power

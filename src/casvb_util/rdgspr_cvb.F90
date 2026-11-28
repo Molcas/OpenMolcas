@@ -73,6 +73,4 @@ else if (ic == 4) then
   call rdlow_cvb(c,min(nbas_mo1,n),recn,ioffs)
 end if
 
-return
-
 end subroutine rdgspr_cvb

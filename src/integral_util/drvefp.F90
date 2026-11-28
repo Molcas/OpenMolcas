@@ -24,15 +24,15 @@ use Definitions, only: wp, iwp, u6
 implicit none
 logical(kind=iwp), intent(in) :: First
 integer(kind=iwp) :: i, iFrag, iLast, j
-integer(c_int) :: irc
-integer(c_size_t) :: frag_idx
-integer(c_size_t), target :: n_atoms
+integer(kind=c_int) :: irc
+integer(kind=c_size_t) :: frag_idx
+integer(kind=c_size_t), target :: n_atoms
 character(len=180) :: CurrDir, MolDir
 character(kind=c_char,len=180) :: FragName, PATH
 type(c_ptr) :: cptr1
-integer(c_int), external :: Molcas_ELECTRON_DENSITY_FIELD_FN
+integer(kind=c_int), external :: Molcas_ELECTRON_DENSITY_FIELD_FN
 #ifdef _DEBUGPRINT_
-integer(c_int) :: do_gradient
+integer(kind=c_int) :: do_gradient
 type(efp_energy), target :: Energy
 #endif
 
@@ -165,8 +165,6 @@ do frag_idx=1,nEFP_fragments
   !irc = EFP_GET_FRAG_ATOMS(EFP_Instance,...
 
 end do
-
-return
 
 end subroutine DrvEFP
 

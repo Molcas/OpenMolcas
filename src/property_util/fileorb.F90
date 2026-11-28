@@ -16,16 +16,16 @@ use Definitions, only: iwp
 implicit none
 character(len=*), intent(in) :: filein
 character(len=*), intent(out) :: fileout
-character(len=256) :: tmp
 logical(kind=iwp) :: Exists
+character(len=256) :: tmp
 
 if (index(filein,'/') /= 0) then
   fileout = filein
 else
   Exists = .false.
-  tmp = ' '
+  tmp = ''
   call get_environment_variable('MOLCAS_SUBMIT_DIR',tmp)
-  if (tmp /= ' ') then
+  if (tmp /= '') then
     fileout = trim(tmp)//'/'//filein
     !write(u6,*) 'vv',fileout
     call f_inquire(fileout,Exists)
@@ -42,7 +42,5 @@ else
 end if
 !write(u6,*) 'INPORB file=',fileout
 !call fcopy(trim(fileout),'INPORB')
-
-return
 
 end subroutine fileorb

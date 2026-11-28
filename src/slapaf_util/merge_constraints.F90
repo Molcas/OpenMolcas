@@ -17,7 +17,7 @@ implicit none
 character(len=*), intent(in) :: FileIn1, FileIn2, FileOut
 integer(kind=iwp), intent(inout) :: nLambda, iRow_c
 integer(kind=iwp) :: i, iErr, j, Lu, Lu1, Lu2, Lu3
-logical(kind=iwp) :: Found, AuxFile
+logical(kind=iwp) :: AuxFile, Found
 character(len=180) :: Line
 character(len=6) :: Tag
 integer(kind=iwp), external :: AixRm, isFreeUnit
@@ -102,8 +102,6 @@ if (Lu1 /= 0) close(Lu1)
 if (Lu2 /= 0) close(Lu2)
 if (Lu3 /= 0) close(Lu3)
 if (AuxFile) call fCopy('purge',FileOut,iErr)
-
-return
 
 100 format(A)
 

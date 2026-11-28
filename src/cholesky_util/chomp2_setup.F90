@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Setup(irc)
-!
 ! Thomas Bondo Pedersen, Oct. 2004 / Feb. 2005.
 !
 ! Purpose: setup of Cholesky MP2 program.
@@ -262,7 +261,7 @@ do while ((nBatch < mBatch) .and. (.not. Accepted))
         lX = max(lX,Half*(xM*(xM+One)+(xn-One)*xb*(xb-One)+xbp*(xbp-One)))
       end if
     end do
-    l_X = int(lX)
+    l_X = int(lX,kind=iwp)
     if (l_X < 0) then
       write(Lupri,'(A,A)') SecNam,': dimension of X matrix is negative!'
       write(Lupri,'(A,I15)') 'l_X=',l_X

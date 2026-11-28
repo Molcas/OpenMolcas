@@ -22,10 +22,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: Forces, DoTinker
-integer(kind=iwp) :: iChxyz, iDCRR(0:7), iDum, iFd, iM1xp, iM2xp, iPL, iR, ITkQMMM, jCnt, jCnttp, jCoSet(8,8), iStb(0:7), LmbdR, &
+integer(kind=iwp) :: iChxyz, iDCRR(0:7), iDum, iFd, iM1xp, iM2xp, iPL, iR, iStb(0:7), ITkQMMM, jCnt, jCnttp, jCoSet(8,8), LmbdR, &
                      ndc, nDCRR, nDiff, nStb
-real(kind=wp) :: A(3), ABx, ABy, ABz, B(3), CffM1, CffM2, DAx, DAy, DAz, fab, Gmma, PNX, Qxx, Qxy, Qxz, Qyy, Qyz, Qzz, r12, &
-                 RepNuc, RepNuc_old, RB(3), temp0, temp1, temp2, Tke, ZA, ZAZB, ZB
+real(kind=wp) :: A(3), ABx, ABy, ABz, B(3), CffM1, CffM2, DAx, DAy, DAz, fab, Gmma, PNX, Qxx, Qxy, Qxz, Qyy, Qyz, Qzz, r12, RB(3), &
+                 RepNuc, RepNuc_old, temp0, temp1, temp2, Tke, ZA, ZAZB, ZB
 logical(kind=iwp) :: DoRys, NoLoop
 character(len=180) :: Line
 integer(kind=iwp), external :: iChAtm, iPL_espf, IsFreeUnit
@@ -51,7 +51,7 @@ if (DoTinker) then
   Tke = Zero
   ITkQMMM = IsFreeUnit(30)
   call Molcas_Open(ITkQMMM,'QMMM')
-  Line = ' '
+  Line = ''
   do while (index(Line,'TheEnd ') == 0)
     Line = Get_Ln(ITkQMMM)
     if (index(Line,'MMEnergy ') /= 0) call Get_F1(2,TkE)
@@ -163,12 +163,9 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
             end if
             temp0 = temp0+fab/r12
             if (nOrd_XF >= 1) temp1 = temp1-fab*(DAx*ABx+DAy*ABy+DAz*ABz)/r12**3
-            if (nOrd_XF >= 2) then
-
-              temp2 = temp2+fab*Half* &
-                      (Three*(Qxx*ABx**2+Two*Qxy*ABx*ABy+Two*Qxz*ABx*ABz+Qyy*ABy**2+Two*Qyz*ABy*ABz+Qzz*ABz**2)/r12**5- &
-                       One/r12**3*(Qxx+Qyy+Qzz))
-            end if
+            if (nOrd_XF >= 2) temp2 = temp2+fab*Half* &
+                                      ((Qxx*ABx**2+Two*Qxy*ABx*ABy+Two*Qxz*ABx*ABz+Qyy*ABy**2+Two*Qyz*ABy*ABz+Qzz*ABz**2)* &
+                                       Three/r12**5-(Qxx+Qyy+Qzz)/r12**3)
 
           end if
         end do
@@ -185,8 +182,6 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
 end if
 
 ! Update the 1-e integrals
-
-return
 
 1000 format(/,' RepNuc + MM = ',F13.8,' + ',F13.8,' = ',F13.8)
 1100 format(/,' RepNuc + Point charges = ',F13.8,' + ',F13.8,' = ',F13.8)

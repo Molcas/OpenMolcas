@@ -23,12 +23,12 @@
 
 subroutine Check_genano()
 
-use Genano_globals, only: MxLqn, nSym, nBas, nPrim, pDsym, Center, BasName, symlab
+use Genano_globals, only: BasName, Center, MxLqn, nBas, nPrim, nSym, pDsym, symlab
 use Constants, only: Zero
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: iBas, ind, iSym, l, icnt(0:MxLqn)
+integer(kind=iwp) :: iBas, icnt(0:MxLqn), ind, iSym, l
 
 icnt(:) = 0
 ind = 0
@@ -39,9 +39,7 @@ do iSym=1,nSym
     !write(u6,*) BasName(1,ind),BasName(2,ind)
     do l=0,MxLqn
       if (BasName(ind)(1:len(Center)) == Center) then
-        if (BasName(ind)(len(Center)+1:) == symlab(l*(l+1)+1)) then
-          icnt(l) = icnt(l)+1
-        end if
+        if (BasName(ind)(len(Center)+1:) == symlab(l*(l+1)+1)) icnt(l) = icnt(l)+1
       end if
     end do
   end do
@@ -54,7 +52,5 @@ do l=0,MxLqn
   end if
 end do
 pDsym(:) = Zero
-
-return
 
 end subroutine Check_genano

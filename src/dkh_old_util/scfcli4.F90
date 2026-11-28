@@ -53,7 +53,7 @@ do IJ=1,ISIZEA
   EV4(IJ) = Half*(One/(VELIT*VELIT))*EV4(IJ)
 end do
 
-H(:) = H+EV4
+H(:) = H(:)+EV4(:)
 
 !ulf
 if (idbg > 0) call PRMAT(IDBG,h,na,nb,'h   oper')
@@ -65,7 +65,5 @@ call Diagr(H,NA,EIG4,EW4,SINVA,BU6,EV4)
 !if (idbg > 0) write(idbg,'(4ES20.12)') EW4
 
 !write(u6,*) 'END OF SCFCLI4 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'
-
-return
 
 end subroutine SCFCLI4

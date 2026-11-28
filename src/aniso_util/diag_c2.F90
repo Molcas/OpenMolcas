@@ -62,6 +62,4 @@ else
   end do
 end if
 
-return
-
 end subroutine diag_c2

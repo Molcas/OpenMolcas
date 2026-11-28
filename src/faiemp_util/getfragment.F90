@@ -34,10 +34,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: lUnit, iCnttp
-integer(kind=iwp) :: nFragType, nFragCoor, nFragEner, nFragDens, iPrint, i, j, iBasis, ierr
+integer(kind=iwp) :: i, iBasis, ierr, iPrint, j, nFragCoor, nFragDens, nFragEner, nFragType
 integer(kind=iwp), parameter :: storageSize = 200, LineWords = storageSize/8
-character(len=storageSize) :: sBasis
 real(kind=wp) :: eqBasis(LineWords)
+character(len=storageSize) :: sBasis
 character(len=180) :: Line
 character(len=180), external :: Get_Ln
 
@@ -66,7 +66,7 @@ nFrag_LineWords = LineWords ! Needed in Module Basis_Info
 !***********************************************************************
 !                                                                      *
 ! Local basis sets for unique centers
-!
+
 if (iPrint >= 99) write(u6,*) 'Reading LBASIS'
 Line = Get_Ln(lUnit)
 if (index(Line,'LBASIS') == 0) then
@@ -87,7 +87,7 @@ if (iPrint >= 99) write(u6,*) 'number of LBASIS = ',nFragType
 
 do i=1,nFragType
   sBasis = Get_Ln(lUnit)
-  eqBasis = transfer(sBasis,eqBasis) ! ???
+  eqBasis(:) = transfer(sBasis,eqBasis) ! ???
   do j=1,LineWords
     dbsc(iCnttp)%FragType(j,i) = eqBasis(j)
   end do
@@ -217,6 +217,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine GetFragment

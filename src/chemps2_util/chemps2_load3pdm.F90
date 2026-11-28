@@ -20,7 +20,7 @@ subroutine chemps2_load3pdm(NAC,idxG3,NG3,storage,doG3,EPSA,F2,chemroot,TRANS)
 
 #include "intent.fh"
 
-use mh5, only: mh5_open_file_r, mh5_open_group, mh5_fetch_dset, mh5_close_group, mh5_close_file
+use mh5, only: mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_file_r, mh5_open_group
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, byte, u6
@@ -29,13 +29,13 @@ implicit none
 integer(kind=iwp), intent(in) :: NAC, NG3, chemroot
 integer(kind=byte), intent(in) :: idxG3(6,NG3)
 real(kind=wp), intent(_OUT_) :: storage(*)
-real(kind=wp), intent(out) :: F2(NAC,NAC,NAC,NAC)
 logical(kind=iwp), intent(in) :: doG3, TRANS
 real(kind=wp), intent(in) :: EPSA(NAC)
+real(kind=wp), intent(out) :: F2(NAC,NAC,NAC,NAC)
+integer(kind=iwp) :: file_h5, group_h5, idx, iG3, ip1, ip2, ip3, iq1, iq2, iq3
+logical(kind=iwp) :: rdm_found
 character(len=30) :: file_3rdm, file_f4rdm
 character(len=10) :: rootindex
-integer(kind=iwp) :: file_h5, group_h5, ip1, ip2, ip3, iq1, iq2, iq3, idx, iG3
-logical(kind=iwp) :: rdm_found
 real(kind=wp), allocatable :: buffer(:)
 
 write(rootindex,'(i2)') chemroot-1
@@ -109,7 +109,5 @@ if (doG3) then
 end if
 
 call mma_deallocate(buffer)
-
-return
 
 end subroutine chemps2_load3pdm

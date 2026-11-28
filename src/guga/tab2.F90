@@ -44,8 +44,8 @@ NAC = N-2*NIORB
 NACU = NAC+IEL
 
 IUT = 0
-IB(1) = int(2*S)
-IA(1) = int(N-2*S)/2
+IB(1) = int(2*S,kind=iwp)
+IA(1) = int(N-2*S,kind=iwp)/2
 IJ(LN+1) = 0
 IJ(LN) = 1
 NIJ = 1
@@ -382,7 +382,7 @@ if (IPRINT >= 2) write(u6,210) IUT
 write(u6,214)
 
 if (IFIRST == 0) then
-! This is a normal calculation, both singles and doubles included.
+  ! This is a normal calculation, both singles and doubles included.
   write(u6,215) (IX(IUT+1-ITTT+MXVERT*(ITTT-1)),ITTT=1,4)
 else
   ! "FIRST" keyword has been given. Then this is just a so-called
@@ -444,8 +444,6 @@ if (IPRINT >= 2) then
   write(u6,412) IBMAX
   if (JMAX > 31) call Abend()
 end if
-
-return
 
 100 format(6X,I3,5X,2I4,5X,8I4)
 101 format(///,6X,'TAB2',//,8X,'J',8X,'A',3X,'B',7X,'K0',2X,'K1',2X,'K2',2X,'K3',2X,'L0',2X,'L1',2X,'L2',2X,'L3',/)

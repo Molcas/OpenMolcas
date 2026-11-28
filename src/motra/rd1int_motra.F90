@@ -21,6 +21,7 @@ subroutine Rd1Int_Motra()
 !                                                                      *
 !**** M.P. Fuelscher, University of Lund, Sweden, 1991 *****************
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: BsLbl, Header, HOne, iRFpert, Kine, n2max, nBas, nSym, nTot1, nTot2, Ovlp, PotNuc
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: MxOrb
@@ -29,10 +30,10 @@ use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: iBas, iComp, iOpt, iRc, iSyLbl, iSym, nDim, nTemp
+integer(kind=iwp) :: iComp, iOpt, iRc, iSyLbl, nDim, nTemp
 real(kind=wp) :: ERFself
-character(len=8) :: OneLbl
 logical(kind=iwp) :: Found
+character(len=8) :: OneLbl
 real(kind=wp), allocatable :: Temp(:)
 
 !----------------------------------------------------------------------*
@@ -54,10 +55,7 @@ call Get_iArray('nBas',nBas,nSym)
 !----------------------------------------------------------------------*
 ! Read no. of basis functions per symm. species                        *
 !----------------------------------------------------------------------*
-nDim = 0
-do iSym=1,nSym
-  nDim = nDim+nBas(iSym)
-end do
+nDim = sum(nBas(1:nSym))
 call mma_allocate(BsLbl,mxOrb,label='BsLbl') ! allocate much more than needed, it will be assumed by other programs
 call Get_cArray('Unique Basis Names',BsLbl,len(BsLbl)*nDim)
 BsLbl(nDim+1:) = ''
@@ -81,15 +79,9 @@ call Get_dScalar('PotNuc',PotNuc)
 !----------------------------------------------------------------------*
 ! Allocate memory for one-electron integrals                           *
 !----------------------------------------------------------------------*
-nTot1 = 0
-nTot2 = 0
-n2max = 0
-do iSym=1,nSym
-  iBas = nBas(iSym)
-  nTot1 = nTot1+iBAs*(iBas+1)/2
-  nTot2 = nTot2+iBas*iBas
-  n2max = max(n2max,iBas*iBas)
-end do
+nTot1 = sum(nTri_Elem(nBas(1:nSym)))
+nTot2 = sum(nBas(1:nSym)**2)
+n2max = maxval(nBas(1:nSym)**2)
 
 call mma_allocate(Ovlp,nTot1+4,label='Ovlp')
 call mma_allocate(Kine,nTot1+4,label='Kine')
@@ -112,7 +104,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-OneLbl = 'OneHam  '
+OneLbl = 'OneHam'
 call RdOne(iRc,iOpt,OneLbl,iComp,HOne,iSyLbl)
 
 if (iRc /= 0) call Error()
@@ -123,7 +115,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-OneLbl = 'Kinetic '
+OneLbl = 'Kinetic'
 call RdOne(iRc,iOpt,OneLbl,iComp,Kine,iSyLbl)
 
 if (iRc /= 0) call Error()
@@ -133,10 +125,7 @@ if (iRc /= 0) call Error()
 ! the nuclear attraction by the cavity self-energy                     *
 !----------------------------------------------------------------------*
 if (iRFpert /= 0) then
-  nTemp = 0
-  do iSym=1,nSym
-    nTemp = nTemp+nBas(iSym)*(nBas(iSym)+1)/2
-  end do
+  nTemp = sum(nTri_Elem(nBas(1:nSym)))
   call mma_allocate(Temp,nTemp,label='RFFLD')
   call f_Inquire('RUNOLD',Found)
   if (Found) call NameRun('RUNOLD')
@@ -150,7 +139,6 @@ end if
 !----------------------------------------------------------------------*
 ! Normal termination                                                   *
 !----------------------------------------------------------------------*
-return
 
 contains
 

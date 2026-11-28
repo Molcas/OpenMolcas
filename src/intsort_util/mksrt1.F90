@@ -31,7 +31,9 @@ subroutine MkSrt1()
 !                                                                      *
 !*** M. Fuelscher and P.-Aa. Malmqvist, Univ. of Lund, Sweden, 1991 ****
 
-use sort_data, only: iDIBin, iDVBin, iStBin, lBin, lSll, mInt, mSyBlk, mxSyP, n_Int, nBin, nBs, nSkip, nSln, nSyOp, nRec, Square
+use Index_Functions, only: iTri, nTri_Elem
+use Symmetry_Info, only: Mul
+use sort_data, only: iDIBin, iDVBin, iStBin, lBin, lSll, mInt, mSyBlk, mxSyP, n_Int, nBin, nBs, nRec, nSkip, nSln, nSyOp, Square
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Definitions, only: iwp, u6, RtoI
@@ -102,11 +104,11 @@ do iSymi=1,nSym
   iSkip = nSkip(iSymi)
   if ((ib == 0) .or. (iSkip == 1)) cycle
   do jSymj=1,iSymi
-    iSymj = 1+ieor(iSymi-1,jSymj-1)
-    iSyblj = jSymj+iSymi*(iSymi-1)/2
+    iSymj = Mul(iSymi,jSymj)
+    iSyblj = iTri(iSymi,jSymj)
     jb = nBs(jSymj)
     ibj = ib*jb
-    if (iSymi == jSymj) ibj = ib*(ib+1)/2
+    if (iSymi == jSymj) ibj = nTri_Elem(ib)
     jSkip = nSkip(jSymj)
     if ((jb == 0) .or. (jSkip == 1)) cycle
     kSymMx = iSymi
@@ -118,9 +120,9 @@ do iSymi=1,nSym
       lSymMx = jSymj
       if ((kSymk /= iSymi) .or. Square) lSymMx = kSymk
       do lSyml=1,lSymMx
-        kSyml = 1+ieor(kSymk-1,lSyml-1)
-        kSybll = lSyml+kSymk*(kSymk-1)/2
-        if (ieor(iSymj-1,kSyml-1) /= 0) cycle
+        kSyml = Mul(kSymk,lSyml)
+        kSybll = iTri(kSymk,lSyml)
+        if (Mul(iSymj,kSyml) /= 1) cycle
 
         !write(u6,*) 'i,j,k,l=',iSymi,jSymj,kSymk,lSyml
         lb = nBs(lSyml)
@@ -130,7 +132,7 @@ do iSymi=1,nSym
 #       ifndef _I8_
         ix = lim_32/kbl
 #       endif
-        if (kSymk == lSyml) kbl = kb*(kb+1)/2
+        if (kSymk == lSyml) kbl = nTri_Elem(kb)
         iSyBlk = kSybll+mxSyP*(iSyblj-1)
         nij = 0
         do ij=1,ibj
@@ -221,7 +223,5 @@ do iSyBlk=1,mSyBlk
   iStBin(iSyBlk) = iOff
   iOff = iOff+nSlice
 end do
-
-return
 
 end subroutine MkSrt1

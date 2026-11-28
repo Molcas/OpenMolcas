@@ -30,6 +30,4 @@ do kbuf=nbuf+1,jbuf-1
 end do
 ibuf = jbuf
 
-return
-
 end subroutine bufio_chbuf_cvb

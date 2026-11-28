@@ -81,9 +81,8 @@ do iiVec=1,nVec,IncVec
             iZeta = (iPrm2-1)*nPrm1+iPrm1
             jZeta = Indij(iZeta)
             ! Skip due to screening
-            if (jZeta > 0) then
+            if (jZeta > 0) &
               A2(iPrm2,ijVec:ijVec+mVec-1) = A2(iPrm2,ijVec:ijVec+mVec-1)+Coeff1(iPrm1,iCntr1)*A1(jZeta,iiVec:iiVec+mVec-1)
-            end if
           end do
         end if
       end do
@@ -100,9 +99,8 @@ do iiVec=1,nVec,IncVec
           iZeta = (iPrm2-1)*nPrm1+iPrm1
           jZeta = Indij(iZeta)
           ! Skip due to screening
-          if (jZeta > 0) then
+          if (jZeta > 0) &
             A2(iPrm2,ijVec:ijVec+mVec-1) = A2(iPrm2,ijVec:ijVec+mVec-1)+Coeff1(iPrm1,iCntr1)*A1(jZeta,iiVec:iiVec+mVec-1)
-          end if
         end do
       end do
     end do
@@ -145,7 +143,5 @@ do iiVec=1,nVec,IncVec
   ! End of loop sectioning
 
 end do
-
-return
 
 end subroutine Cnthlf_mck

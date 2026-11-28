@@ -15,7 +15,7 @@
 subroutine dpgendet_cvb()
 
 use casvb_global, only: ia12ind, iapr1, ib12ind, ibpr1, iconfs, idetvb, ixapr1, ixbpr1, nalf, nalf_fr, nbet, nbet_fr, nconf_fr, &
-                        nconfion_fr, nda_fr, ndb_fr, ndetvb_fr, nel_fr, noe, norb, nfrag
+                        nconfion_fr, nda_fr, ndb_fr, ndetvb_fr, nel_fr, nfrag, noe, norb
 use Data_Structures, only: Alloc1DiArray_Type
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
@@ -66,7 +66,5 @@ do ifrag=1,nfrag
   call mma_deallocate(bstr_fr(ifrag)%A)
 end do
 call setiaprtot_cvb()
-
-return
 
 end subroutine dpgendet_cvb

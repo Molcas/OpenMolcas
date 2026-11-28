@@ -33,7 +33,7 @@ IRC = -1
 IOPT = 6
 ICOMP = 1
 ISYLBL = 1
-Label = 'OneHam  '
+Label = 'OneHam'
 call RDONE(IRC,IOPT,Label,ICOMP,WFLT,ISYLBL)
 
 !! AO -> MO transformation

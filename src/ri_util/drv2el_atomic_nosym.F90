@@ -362,6 +362,5 @@ nIrrep = nIrrep_Save
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Drv2El_Atomic_NoSym

@@ -39,6 +39,4 @@ do ich=1,len_trim(a)
 end do
 isitareal_cvb = .true.
 
-return
-
 end function isitareal_cvb

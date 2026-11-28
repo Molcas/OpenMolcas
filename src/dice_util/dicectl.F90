@@ -20,8 +20,8 @@ use Para_Info, only: Is_Real_Par, King
 use Definitions, only: MPIInt
 #endif
 use Index_Functions, only: nTri_Elem
-use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, ENER, ITER, lroots, &
-                         NAC, nref_dice
+use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, ENER, ITER, lroots, NAC, &
+                         nref_dice
 use Orbital_Spaces, only: NASH, NSYM
 use CI_Input, only: ISPIN, NACTEL, STSYM
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -39,9 +39,9 @@ integer(kind=MPIInt) :: IERROR
 #endif
 real(kind=wp) :: pt2ener
 logical(kind=iwp) :: Found
-character(len=3) :: dice_nprocs, Label
-character(len=10) :: rootindex
 character(len=150) :: imp1, imp2
+character(len=10) :: rootindex
+character(len=3) :: dice_nprocs, Label
 integer(kind=iwp), external :: isFreeUnit
 
 #include "macros.fh"
@@ -49,7 +49,7 @@ unused_var(IFINAL)
 
 ! Quan: FIXME: Do we need this?
 ! Load symmetry info from RunFile
-iOper = 0
+iOper(:) = 0
 call Get_iScalar('NSYM',nIrrep)
 call Get_iArray('Symmetry operations',iOper,nIrrep)
 call Get_iScalar('Rotational Symmetry Number',iSigma)
@@ -119,9 +119,7 @@ write(LUDICEIN,*)
 write(LUDICEIN,'(a7,i6)') 'SampleN',dice_sampleN
 write(LUDICEIN,'(a8,es12.5)') 'epsilon2',dice_eps2
 write(LUDICEIN,'(a18)') 'targetError 8.0e-5'
-if (IRST > 0 .or. dice_restart) then
-  write(LUDICEIN,'(a11)') 'fullrestart'
-end if
+if ((IRST > 0) .or. dice_restart) write(LUDICEIN,'(a11)') 'fullrestart'
 
 if (.not. dice_stoc) then
   write(LUDICEIN,'(a13)') 'deterministic'
@@ -138,7 +136,7 @@ close(LUDICEIN)
 #ifdef _MOLCAS_MPP_
 if (KING() .or. (.not. Is_Real_Par())) then
 #endif
-  call get_environment_variable("MOLCAS_DICE",dice_nprocs,status=ierr)
+  call get_environment_variable('MOLCAS_DICE',dice_nprocs,status=ierr)
   if (ierr == 0) then
     imp2 = 'mpirun -np '//trim(adjustl(dice_nprocs))//' Dice >dice.out 2>dice.err'
   else
@@ -146,16 +144,12 @@ if (KING() .or. (.not. Is_Real_Par())) then
   end if
 
   call systemf(imp2,iErr)
-  if (iErr /= 0) then
-    write(u6,*) 'DICE> DICE ends abnormally, check calculation'
-  end if
+  if (iErr /= 0) write(u6,*) 'DICE> DICE ends abnormally, check calculation'
   call systemf('cat dice.out >> dice.out.total',iErr)
 #ifdef _MOLCAS_MPP_
 end if
 
-if (Is_Real_Par()) then
-  call MPI_Barrier(MPI_COMM_WORLD,IERROR)
-end if
+if (Is_Real_Par()) call MPI_Barrier(MPI_COMM_WORLD,IERROR)
 
 if (Is_Real_Par() .and. (.not. KING())) then
   do chemroot=1,lroots
@@ -163,7 +157,7 @@ if (Is_Real_Par() .and. (.not. KING())) then
     imp1 = 'ln -sf ../spatialRDM.'//trim(adjustl(rootindex))//'.'//trim(adjustl(rootindex))//'.txt .'
     call systemf(imp1,iErr)
   end do
-  call systemf("ln -sf ../dice.out .",iErr)
+  call systemf('ln -sf ../dice.out .',iErr)
 end if
 #endif
 
@@ -215,7 +209,5 @@ if (dice_stoc) then
   end do
   close(LUTOTE)
 end if
-
-return
 
 end subroutine DiceCtl

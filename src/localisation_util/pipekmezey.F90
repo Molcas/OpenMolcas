@@ -35,8 +35,8 @@ real(kind=wp), intent(inout) :: CMO(*)
 integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nOrb2Loc(nSym), nFro(nSym)
 logical(kind=iwp), intent(out) :: Converged
 integer(kind=iwp) :: iComp, iOpt, irc, iSyLbl, kOffC, lOaux, nBasT, nFroT, nOrb2LocT
-real(kind=wp), allocatable :: Oaux(:), PA(:,:,:)
 character(len=8) :: Label
+real(kind=wp), allocatable :: Oaux(:), PA(:,:,:)
 character(len=*), parameter :: SecNam = 'PipekMezey'
 
 ! Symmetry is NOT allowed!!

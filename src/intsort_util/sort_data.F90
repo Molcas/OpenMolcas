@@ -82,15 +82,12 @@ implicit none
 private
 
 !integer(kind=iwp), parameter :: mSyBlk = 36*36 ! where 36 = 8*(8+1)/2
-integer(kind=iwp) :: mSyBlk
-
-integer(kind=iwp) :: DimSyB(8,8), iDaTmp, iDaTw0, iDaTwo,                 lBin,               LuTmp, LuTwo, mDaTmp, mDaTwo, MxOrd, &
-                     mxSyP, nBin, nBs(8), nSkip(8),               nSyOp, TriSyB(8,8)
+integer(kind=iwp) :: DimSyB(8,8), iDaTmp, iDaTw0, iDaTwo, lBin, LuTmp, LuTwo, mDaTmp, mDaTwo, mSyBlk, MxOrd, mxSyP, nBin, nBs(8), &
+                     nSkip(8), nSyOp, TriSyB(8,8)
 logical(kind=iwp) :: Square
 
-integer(kind=iwp), allocatable :: iStBin(:), lSll(:), nSln(:)
-
-integer(kind=iwp), allocatable :: iDIBin(:,:), iDVBin(:,:), IndBin(:), lIndx(:), lInts(:), lwIBin(:,:), mInt(:,:), n_Int(:), nRec(:)
+integer(kind=iwp), allocatable :: iDIBin(:,:), iDVBin(:,:), IndBin(:), iStBin(:), lIndx(:), lInts(:), lSll(:), lwIBin(:,:), &
+                                  mInt(:,:), n_Int(:), nRec(:), nSln(:)
 real(kind=wp), allocatable :: lwVBin(:,:), ValBin(:)
 
 public :: DimSyB, iDaTmp, iDaTw0, iDaTwo, iDIBin, iDVBin, IndBin, iStBin, lBin, lIndx, lInts, lSll, LuTmp, LuTwo, lwIBin, lwVBin, &

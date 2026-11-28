@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_TraVec(VecAO,VecMO,COrb1,COrb2,Scr,lScr,iSyCho,iSyCO,iSyCV,iLoc,iMoType1,iMoType2)
-!
 ! Jonas Bostrom, Feb 2010
 !
 ! Purpose: compute pq-vector from reduced set AO vector.

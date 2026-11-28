@@ -69,7 +69,8 @@ use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPU
                          IfDens, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, nLyGroup, &
                          nLyRoot, nState, PT2Method, RefEne, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, TIOGRD, TIOINT, TIOLCS, &
                          TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
-use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, SC_NEVPT2_initial, SC_NEVPT2_final
+use OFembed, only: Do_OFemb
+use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 #ifdef _DMRG_
@@ -383,6 +384,7 @@ subroutine Print_Truff()
       end if
     end if
     write(u6,*)
+    if (Do_OFemb) call OFE_PT2_Print(nState,MState,RefEne,Energy,IFXMS .or. IFRMS)
   end if
 
 end subroutine Print_Truff
@@ -609,9 +611,8 @@ subroutine Iter_Timing()
     write(u6,'(A,2F14.2)') '    - diagonal routines ',CPUDIA,TIODIA
     write(u6,'(A,2F14.2)') '  - array collection    ',CPUSER,TIOSER
     write(u6,'(A,2F14.2)') '  Properties            ',CPUPRP,TIOPRP
-    if (.not. DoFCIQMC) then ! MS-CASPT2 currently not possible
-      write(u6,'(A,2F14.2)') '  MS coupling           ',CPUGRD,TIOGRD
-    end if
+    ! MS-CASPT2 currently not possible
+    if (.not. DoFCIQMC) write(u6,'(A,2F14.2)') '  MS coupling           ',CPUGRD,TIOGRD
     write(u6,'(A,2F14.2)') ' Total time             ',CPUTOT,TIOTOT
     write(u6,*)
   end if

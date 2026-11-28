@@ -13,7 +13,7 @@ subroutine INPCTL_RASSI()
 
 #ifdef _DMRG_
 use qcmaquis_interface_cfg, only: qcmaquis_param
-use qcmaquis_info, only: qcmaquis_info_init, qcm_prefixes
+use qcmaquis_info, only: qcm_prefixes, qcmaquis_info_init
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_init
 use rasscf_global, only: doDMRG
 use rassi_data, only: NASH
@@ -31,8 +31,8 @@ use Constants, only: Zero
 use Definitions, only: iwp
 
 implicit none
-logical(kind=iwp) :: READ_STATES
 integer(kind=iwp) :: i, JOB
+logical(kind=iwp) :: READ_STATES
 
 ! get basic info from runfile
 call Get_iArray('nBas',nBasF,nIrrep)
@@ -76,10 +76,8 @@ end if
 
 #ifdef _DMRG_
 !> initialize DMRG interface
-if (doDMRG) then
-  !> initialize only the qcm file name array (one for each job) and initialize the DMRG interface later
-  call qcmaquis_info_init(njob,-1,0)
-end if
+!> initialize only the qcm file name array (one for each job) and initialize the DMRG interface later
+if (doDMRG) call qcmaquis_info_init(njob,-1,0)
 #endif
 
 !> initialize eigenvector array for mspt2 hamiltonians

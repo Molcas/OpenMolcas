@@ -129,6 +129,4 @@ TimFld(14) = TimFld(14)+(Cpu2-Cpu1)
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine MODens

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Print(Lupri,nSym)
-!
 ! Purpose: print allocation information of Cholesky vector buffer to
 !          unit Lupri (if Lupri<1 nothing is printed).
 

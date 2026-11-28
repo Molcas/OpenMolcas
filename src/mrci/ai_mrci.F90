@@ -191,6 +191,4 @@ call CSCALE(INDX,INTSYM,S,SQ2)
 call mma_deallocate(Buf)
 call mma_deallocate(iBuf)
 
-return
-
 end subroutine AI_MRCI

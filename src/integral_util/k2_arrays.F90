@@ -40,11 +40,11 @@ type BraKet_Type
 end type BraKet_Type
 
 integer(kind=iwp) :: ipD00, ipDeDe, ipDijS, ipDijS2, MaxDe, MxDij, MxFT, nDeDe, nDeDe_DFT, nFT
-real(kind=wp), pointer :: pDq(:) => null(), pFq(:) => null()
 logical(kind=iwp) :: DoGrad_ = .false., DoHess_ = .false., XMem = .false.
 type(BraKet_Type) :: BraKet
 integer(kind=iwp), allocatable :: ipOffD(:,:), ipOffDA(:,:), iSOSym(:,:)
 integer(kind=iwp), allocatable, target :: BraKet_Base_I(:)
+real(kind=wp), pointer :: pDq(:) => null(), pFq(:) => null()
 real(kind=wp), allocatable, target :: Aux(:), BraKet_Base_R(:), DeDe(:), DeDe2(:), Dq(:), Fq(:), FT(:), Sew_Scr(:)
 
 public :: Aux, BraKet, Create_BraKet, Create_BraKet_Base, DeDe, DeDe2, Destroy_BraKet, Destroy_BraKet_Base, DoGrad_, DoHess_, Dq, &

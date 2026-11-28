@@ -106,16 +106,14 @@ do lDCRT=0,nDCRT-1
 
 end do
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 
 subroutine EMFInt_Internal(Array)
 
-  real(kind=wp), target :: Array(*)
-  complex(kind=wp), pointer :: zAxyz(:,:,:,:), zBxyz(:,:,:,:), zQxyz(:,:,:,:), zQxyz2(:,:,:,:,:), zVxyz(:,:,:,:,:)
+  real(kind=wp), target, intent(inout) :: Array(*)
   integer(kind=iwp) :: iBeta
+  complex(kind=wp), pointer :: zAxyz(:,:,:,:), zBxyz(:,:,:,:), zQxyz(:,:,:,:), zQxyz2(:,:,:,:,:), zVxyz(:,:,:,:,:)
 
   ! Compute the cartesian values of the basis functions angular part
   ! Note that these arrays are complex.
@@ -138,7 +136,7 @@ subroutine EMFInt_Internal(Array)
   if (nOrdOp == 1) then
     ipAOff = ipA-1
     do iBeta=1,nBeta
-      Array(ipAOff+1:ipAOff+nAlpha) = Alpha
+      Array(ipAOff+1:ipAOff+nAlpha) = Alpha(:)
       ipAOff = ipAOff+nAlpha
     end do
 
@@ -162,8 +160,6 @@ subroutine EMFInt_Internal(Array)
   end if
 
   nullify(zAxyz,zBxyz,zQxyz)
-
-  return
 
 end subroutine EMFInt_internal
 

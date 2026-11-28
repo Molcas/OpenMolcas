@@ -91,6 +91,4 @@ call mma_allocate(orbstry,norb,norb,label='orbstry')
 call mma_allocate(cvbtry,ndetvb,label='cvbtry')
 call mma_allocate(vbdet,ndetvb,label='vbdet')
 
-return
-
 end subroutine chop7_cvb

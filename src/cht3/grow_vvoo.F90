@@ -32,6 +32,4 @@ do i4=1,no
   end do
 end do
 
-return
-
 end subroutine grow_vvoo

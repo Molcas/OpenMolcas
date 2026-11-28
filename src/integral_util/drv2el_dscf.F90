@@ -55,7 +55,7 @@ use RICD_Info, only: Do_DCCD
 use iSD_data, only: iSD
 use Int_Options, only: Disc, Disc_Mx, DoFock, DoIntegrals, Exfac, FckNoClmb, FckNoExch, Quad_ijkl, Thize, W2Disc
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Four, Eight, Half
+use Constants, only: Zero, One, Three, Four, Eight, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -198,8 +198,8 @@ do
 
   ! Now do a quadruple loop over shells
 
-  ijS = int((One+sqrt(Eight*TskLw-Three))/Two)
-  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)/Two)
+  ijS = int((One+sqrt(Eight*TskLw-Three))*Half,kind=iwp)
+  klS = int(TskLw-real(ijS,kind=wp)*(real(ijS,kind=wp)-One)*Half,kind=iwp)
   Quad_ijkl = TskLw
 
   Quad_ijkl = Quad_ijkl-One

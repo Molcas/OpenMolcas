@@ -41,7 +41,7 @@ Line = In_Line
 l = len(line)
 do i=1,l
   if (ichar(line(i:i)) == 9) line(i:i) = ' '
-  if (line(i:i) == ';') line(i:l) = ' '
+  if (line(i:i) == ';') line(i:l) = ''
 end do
 ncol = 0
 j = 1

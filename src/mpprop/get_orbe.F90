@@ -17,15 +17,13 @@ implicit none
 integer(kind=iwp), intent(in) :: nOrbE
 real(kind=wp), intent(out) :: OrbE(nOrbE)
 integer(kind=iwp) :: nData
-character(len=24) :: Label
 logical(kind=iwp) :: Found
+character(len=24) :: Label
 
 Label = 'OrbE'
 call qpg_dArray(Label,Found,nData)
 if ((.not. Found) .or. (nOrbE == 0)) call SysAbendMsg('get_orbe','Did not find:',Label)
 if (nOrbE /= nData) call SysAbendMsg('get_orbe','nOrbE /= nData','')
 call Get_dArray(Label,OrbE,nOrbE)
-
-return
 
 end subroutine Get_OrbE

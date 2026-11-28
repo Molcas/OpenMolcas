@@ -70,7 +70,7 @@ if (fullprint > 0) then
   write(u6,'(6X,A)') 'Transformed integral blocks:'
   write(u6,'(6X,A)') '----------------------------'
   write(u6,*)
-  write(u6,'(6X,A)') 'block  symmetry      no. of        no. of '
+  write(u6,'(6X,A)') 'block  symmetry      no. of        no. of'
   write(u6,'(6X,A)') ' no.    spec.        orbitals     integrals'
   write(u6,'(6X,A)') '-------------------------------------------'
 end if
@@ -317,7 +317,5 @@ do NSI=1,NSYM
   end do
 end do
 if (fullprint > 0) write(u6,'(6X,A)') '-------------------------------------------'
-
-return
 
 end subroutine mkaddress

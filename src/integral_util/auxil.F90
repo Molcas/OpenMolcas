@@ -44,6 +44,4 @@ do i=1,nT
 end do
 !call RecPrt(' Fm',' ',Fm,nT,mHigh+1)
 
-return
-
 end subroutine Auxil

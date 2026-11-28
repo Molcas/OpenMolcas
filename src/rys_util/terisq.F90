@@ -89,6 +89,4 @@ call RecPrt('Tvalue',' ',T,nT,1)
 call RecPrt('Fact  ',' ',Fact,nT,1)
 #endif
 
-return
-
 end subroutine TERISq

@@ -305,8 +305,6 @@ do iD=1,nD
 end do
 #endif
 
-return
-
 #ifdef _SPECIAL_DEBUGPRINT_
 contains
 
@@ -316,7 +314,7 @@ subroutine DebugCMO(CMO,nCMO,nD,Occ,nnB,nBas,nOrb,nSym,iFerm,Label)
 
   integer(kind=iwp), intent(in) :: nCMO, nD, nnB, nSym, nBas(nSym), nOrb(nSym), iFerm(nnB)
   real(kind=wp), intent(in) :: CMO(nCMO,nD), Occ(nnB,nD)
-  character(len=*) :: Label
+  character(len=*), intent(in) :: Label
   integer(kind=iwp) :: iD, iOff, iOrb, iSym, jOff
   real(kind=wp) :: tmp
 
@@ -352,10 +350,7 @@ subroutine DebugCMO(CMO,nCMO,nD,Occ,nnB,nBas,nOrb,nSym,iFerm,Label)
     end do
   end do
 
-  return
-
 end subroutine DebugCMO
 #endif
 
-#undef _DEBUGPRINT_
 end subroutine OccDef

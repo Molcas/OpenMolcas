@@ -24,7 +24,7 @@ subroutine buildcoul(l1,l2,l3,l4,incl1,incl3,Lrun,prmints,nprim1,nprim2,nprim3,n
 ! nprim1,nprim2,nprim3,nprim4 : number of primitives
 ! expo1,expo2,expo3,expo4     : arrays with the exponents
 
-use AMFI_global, only: dffrac, MxprimL, Lmax
+use AMFI_global, only: dffrac, Lmax, MxprimL
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Two, Eight, Half, Pi
 use Definitions, only: wp, iwp
@@ -273,7 +273,5 @@ else if (incl3 == -1) then
     end do
   end do
 end if
-
-return
 
 end subroutine buildcoul

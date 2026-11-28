@@ -45,7 +45,7 @@ real(kind=wp) :: xa, xb, ya, yb, za, zb
 
 !ii = nTri3_Elem(la)
 !jj = nTri3_Elem(lb)
-rKappa(:) = rKappa*Zeta**(-OneHalf)
+rKappa(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 !if (iPrint >= 99) then
 !  call RecPrt(' In CmbnS1_mck: Zeta  ',' ',Zeta,1,nZeta)
 !  call RecPrt(' In CmbnS1_mck: rKappa',' ',rKappa,1,nZeta)
@@ -137,7 +137,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnS1_mck

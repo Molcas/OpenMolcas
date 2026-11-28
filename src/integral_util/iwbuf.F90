@@ -19,8 +19,6 @@ integer(kind=iwp), intent(in) :: nArray, Array(nArray)
 
 call idWBuf(Array,nArray/RtoI)
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 

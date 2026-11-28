@@ -45,7 +45,7 @@ subroutine CHO_LK_CASSCF(DLT,FLT,MSQ,W_PWXY,FactXI,nFIorb,nAorb,nChM,Ash,DoActiv
 use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRsh, nnBstRT, nnShl, nnShl_tot, nShell, &
                     nSym, NumCho, NumChT, timings
 use Symmetry_Info, only: Mul
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: Estimate, Update
 use Data_Structures, only: DSBA_Type, NDSBA_Type, SBA_Type, twxy_Type
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
@@ -72,21 +72,21 @@ integer(kind=iwp) :: i, ia, iab, iag, iaSh, iaSkip, ib, iBatch, ibcount, ibg, ib
                      MaxVecPerBatch, mDen, mrs, mSh, mTvec, mTvec1, mTvec2, MUSED, MxB, MxBasSh, myJRED2, n1, n2, nAt, NAv, NAw, &
                      nBatch, nBs, nBsa, nBsb, nDen, nIt, nkOrb, nMOs, nnA(8,8), nnO, nRS, NumCV, numSh, NUMV, NumVT, nVec, nVrs
 real(kind=wp) :: Fact, FactC(2), FactX(2), fcorr, LKThr, SKsh, tau(2), TCC1, TCC2, TCINT1, TCINT2, tcoul(2), TCR1, TCR2, TCS1, &
-                 TCS2, TCT1, TCT2, TCX1, TCX2, texch(2), thrv(2), tintg(2), tmotr(2), Tmp, tread(2), TOTCPU, TOTCPU1, TOTCPU2, &
-                 TOTWALL, TOTWALL1, TOTWALL2, tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, &
+                 TCS2, TCT1, TCT2, TCX1, TCX2, texch(2), thrv(2), tintg(2), tmotr(2), Tmp, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, &
+                 TOTWALL1, TOTWALL2, tread(2), tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, &
                  TWX2, xFab, xtau(2), xTmp, YMax, YshMax
 logical(kind=iwp) :: add, DoScreen, DoTraInt
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Debug
 #endif
+character(len=50) :: CFmt
+character :: mode
 type(DSBA_Type) :: KLT(2)
 type(SBA_Type) :: Laq(1), Lxy
 type(twxy_Type) :: Scr
 type(NDSBA_Type) :: DIAH
 type(L_Full_Type) :: L_Full
 type(Lab_Type) :: Lab
-character(len=50) :: CFmt
-character :: mode
 integer(kind=iwp), allocatable :: Indx(:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
 real(kind=wp), allocatable :: AbsC(:), Diag(:), Drs(:,:), Faa(:), Fia(:), Frs(:,:), Lrs(:,:), MLk(:,:), SumAClk(:,:), SvShp(:,:), &
                               VJ(:), Ylk(:,:)
@@ -96,8 +96,8 @@ real(kind=wp), allocatable :: DiagJ(:)
 #endif
 logical(kind=iwp), parameter :: DoRead = .false.
 character(len=*), parameter :: SECNAM = 'CHO_LK_CASSCF'
-real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
+real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
 
 !                                                                      *
 !***********************************************************************
@@ -327,15 +327,17 @@ do iSyma=1,nSym
 
   LKshp = 0
 
+  iShp = 0
+
   do iaSh=1,nShell
 
     do ibSh=1,iaSh
 
-      iShp = iaSh*(iaSh-1)/2+ibSh
+      iShp = iShp+1
 
       nnBfShp(iShp,iSyma) = LKShp
 
-      LKShp = LKShp+nBasSh(iSyma,iaSh)*nBasSh(iSyma,ibSh)-(1-min((iaSh-ibSh),1))*nBasSh(iSyma,iaSh)*(nBasSh(iSyma,iaSh)-1)/2
+      LKShp = LKShp+nBasSh(iSyma,iaSh)*nBasSh(iSyma,ibSh)-(1-min((iaSh-ibSh),1))*nTri_Elem(nBasSh(iSyma,iaSh)-1)
 
     end do
 
@@ -1126,6 +1128,8 @@ do jDen=1,nDen
 
   do iSym=1,nSym
 
+    iShp = 0
+
     do iaSh=1,nShell
 
       ioffa = kOffSh(iaSh,iSym)
@@ -1134,7 +1138,7 @@ do jDen=1,nDen
       ! -----------
       do ibSh=1,iaSh-1
 
-        iShp = iaSh*(iaSh-1)/2+ibSh
+        iShp = iShp+1
 
         iOffAB = nnBfShp(iShp,iSym)
 
@@ -1159,7 +1163,7 @@ do jDen=1,nDen
 
       ! ibSh = iaSh
       ! -----------
-      iShp = iaSh*(iaSh+1)/2
+      iShp = iShp+1
 
       iOffAB = nnBfShp(iShp,iSym)
 
@@ -1167,7 +1171,7 @@ do jDen=1,nDen
 
         do ia=ib,nBasSh(iSym,iaSh)
 
-          iab = ia*(ia-1)/2+ib
+          iab = iTri(ia,ib)
 
           iag = ioffa+ia
           ibg = ioffa+ib
@@ -1217,7 +1221,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1239,7 +1243,7 @@ if (Debug) then ! to avoid double printing in CASSCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
       write(u6,'(6X,A)')
@@ -1249,7 +1253,7 @@ if (Debug) then ! to avoid double printing in CASSCF-debug
   end do
   if (DoActive) then
     write(u6,'(6X,A)')
-    write(u6,'(6X,A)') '***** ACTIVE FOCK MATRIX ***** '
+    write(u6,'(6X,A)') '***** ACTIVE FOCK MATRIX *****'
     do ISYM=1,NSYM
       if (NBAS(ISYM) > 0) then
         write(u6,'(6X,A)')
@@ -1261,7 +1265,5 @@ if (Debug) then ! to avoid double printing in CASSCF-debug
 
 end if
 #endif
-
-return
 
 end subroutine CHO_LK_CASSCF

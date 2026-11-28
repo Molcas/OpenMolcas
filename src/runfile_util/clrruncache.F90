@@ -26,6 +26,4 @@ IS_cache(1:num_DS_init)%val = 0
 IS_cache(1:num_DS_init)%lab = ''
 num_IS_init = 0
 
-return
-
 end subroutine ClrRunCache

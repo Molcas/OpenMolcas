@@ -50,8 +50,8 @@ character(len=80) :: Key, KWord
 character(len=32) :: Label2
 character(len=8) :: Label, labelop
 integer(kind=iwp), allocatable :: ATDisp(:), Car(:), DEGDisp(:), iTemp(:), TDisp(:)
-logical(kind=iwp), allocatable :: lPert(:)
 real(kind=wp), allocatable :: AM(:,:), C(:,:), Scr(:,:), Tmp(:,:)
+logical(kind=iwp), allocatable :: lPert(:)
 character, parameter :: xyz(0:2) = ['x','y','z']
 integer(kind=iwp), external :: iPrmt, NrOpr
 real(kind=wp), external :: DDot_
@@ -274,7 +274,7 @@ do
 
       Run_MCLR = .false.
 
-    case ('END ')
+    case ('END')
       !                                                                *
       !***** END  ******************************************************
       !                                                                *
@@ -307,22 +307,22 @@ irc = -1
 iopt = 0
 if (ipert == 1) then
   Label2 = 'Geometry'
-  LabelOp = 'PERT    '
+  LabelOp = 'PERT'
   call cWrMck(iRC,iOpt,LabelOp,1,Label2,iDummer)
   sIrrep = .true.
 else if (ipert == 2) then
   Label2 = 'Hessian'
-  LabelOp = 'PERT    '
+  LabelOp = 'PERT'
   call cWrMck(iRC,iOpt,LabelOp,1,Label2,iDummer)
 else if (ipert == 3) then
-  LabelOp = 'PERT    '
+  LabelOp = 'PERT'
   Label2 = 'Magnetic'
   call cWrMck(iRC,iOpt,LabelOp,1,Label2,iDummer)
   write(u6,*) 'InputH: Illegal perturbation option'
   write(u6,*) 'iPert=',iPert
   call Abend()
 else if (ipert == 4) then
-  LabelOp = 'PERT    '
+  LabelOp = 'PERT'
   Label2 = 'Relativistic'
   call cWrMck(iRC,iOpt,LabelOp,1,Label2,iDummer)
   write(u6,*) 'InputH: Illegal perturbation option'
@@ -406,7 +406,7 @@ do iIrrep=0,nIrrep-1
           if (iPrint >= 6) &
             write(u6,'(I4,3X,A8,5X,A1,7X,8(I3,4X,I2,4X))') nDisp,dc(mdc)%LblCnt,xyz(iCar), &
                                                            (mc+iCo,iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iComp)* &
-                                                                   iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))), &
+                                                            iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))), &
                                                             iCo=0,nIrrep/dc(mdc)%nStab-1)
           write(ChDisp(nDisp),'(A,1X,A1)') dc(mdc)%LblCnt,xyz(iCar)
           ATDisp(ndisp) = icnttp
@@ -433,7 +433,7 @@ call mma_allocate(TDisp,nDisp,Label='TDisp')
 TDisp(:) = 30
 iOpt = 0
 iRC = -1
-labelOp = 'ndisp   '
+labelOp = 'ndisp'
 nd(1) = ndisp
 call WrMck(iRC,iOpt,labelop,1,nd,iDummer)
 if (iRC /= 0) then
@@ -647,7 +647,7 @@ if (TRSymm) then
 
     call MatInvert(Tmp,nTR)
     if (IPrint >= 99) call RecPrt(' The T-1 matrix',' ',Tmp,nTR,nTR)
-    Tmp(:,:) = -Tmp
+    Tmp(:,:) = -Tmp(:,:)
 
     ! Generate the complete matrix
 
@@ -728,8 +728,6 @@ end do
 
 call mma_deallocate(lPert)
 
-return
-
 contains
 
 subroutine Extend_lPert(n)
@@ -741,7 +739,7 @@ subroutine Extend_lPert(n)
   m = size(lPert)
   if (n > m) then
     call mma_allocate(Temp,n,label='lPert')
-    Temp(:m) = lPert
+    Temp(:m) = lPert(:)
     Temp(m+1:) = defPert
     call mma_deallocate(lPert)
     call move_alloc(Temp,lPert)

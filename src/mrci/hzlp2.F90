@@ -137,6 +137,4 @@ call mma_deallocate(IDCR)
 call mma_deallocate(IDCW)
 call mma_deallocate(IDS)
 
-return
-
 end subroutine HZLP2

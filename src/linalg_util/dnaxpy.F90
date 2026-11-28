@@ -25,6 +25,4 @@ do I=1,N
   call DAXPY_(M,A(1+(I-1)*INCA),X(1+(I-1)*INCXO),INCXI,Y(1+(I-1)*INCYO),INCYI)
 end do
 
-return
-
 end subroutine DNAXPY

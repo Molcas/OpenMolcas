@@ -26,6 +26,4 @@ call SysPuts('Actual   : ',s,' ')
 call SysPutsEnd()
 call Abend()
 
-return
-
 end subroutine SysCondMsg

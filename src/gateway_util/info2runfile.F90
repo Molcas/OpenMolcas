@@ -24,8 +24,8 @@ subroutine Info2Runfile()
 use Period, only: AdCell, Cell_l, ispread, lthCell, VCell
 use Basis_Info, only: dbsc, DOEMPC, nBas, nCnttp
 use Center_Info, only: dc
-use External_Centers, only: iXPolType, XF, nXF
-use Gateway_global, only: Expert, DirInt
+use External_Centers, only: iXPolType, nXF, XF
+use Gateway_global, only: DirInt, Expert
 use Sizes_of_Seward, only: S
 use RICD_Info, only: Cho_OneCenter, Chol => Cholesky, Do_DCCD, Do_RI
 use Cholesky, only: Cho_1Center
@@ -38,7 +38,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: i, iCnt, iCnttp, iFMM, iGO, iNTC, iNuc, iOption, iter_S, mdc, nData, nNuc, nDel(8)
+integer(kind=iwp) :: i, iCnt, iCnttp, iFMM, iGO, iNTC, iNuc, iOption, iter_S, mdc, nData, nDel(8), nNuc
 logical(kind=iwp) :: Found, Pseudo
 integer(kind=iwp), allocatable :: ICh(:), IsMM(:), nStab(:), NTC(:)
 real(kind=wp), allocatable :: DCh(:), DCh_Eff(:), DCo(:,:)
@@ -50,9 +50,7 @@ character(len=LenIn), allocatable :: xLblCnt(:)
 nDel(:) = 0
 call Put_iArray('nFro',nDel,nIrrep) ! put to 0
 call qpg_iArray('nDel',Found,nData)
-if (.not. Found) then
-  call Put_iArray('nDel',nDel,nIrrep)
-end if
+if (.not. Found) call Put_iArray('nDel',nDel,nIrrep)
 do i=1,nIrrep ! note that in Basis_Info is nBas(0:7)
   nDel(i) = nBas(i-1)-nDel(i)
 end do
@@ -88,9 +86,7 @@ iOption = ibset(iOption,5)
 ! 2el-integrals from the Cholesky vectors
 if (Chol .or. Do_RI) iOption = ibset(iOption,9)
 ! RI-Option
-if (Do_RI) then
-  iOption = ibset(iOption,10)
-end if
+if (Do_RI) iOption = ibset(iOption,10)
 ! 1C-CD
 if (Chol .and. Cho_1Center) iOption = ibset(iOption,12)
 Cho_OneCenter = Cho_1Center
@@ -296,6 +292,5 @@ call Mk_ChDisp()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Info2Runfile

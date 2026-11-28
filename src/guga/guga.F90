@@ -81,7 +81,7 @@ NCORX = NCOR-(MCOP+1)
 A = Two
 B = -NCORX-2
 C = ISPAC+NCORX
-NBINS = int((-B-sqrt(B*B-Four*A*C))/(Two*A))
+NBINS = int((-B-sqrt(B*B-Four*A*C))/(Two*A),kind=iwp)
 ! NUMBER OF WORDS IN EACH BIN
 NTPB = (ISPAC-1)/NBINS+1
 ! SPACE IN CORE FOR EACH BIN
@@ -119,8 +119,6 @@ call DaClos(Lu_11)
 !***********************************************************************
 !                                                                      *
 ireturn = 0
-
-return
 
 10 format(/6X,'SORTING INFORMATION',/6X,'KBUF=',I7,/6X,'NBINS=',I6,/6X,'NTPB=',I7,/6X,'NCOR=',I7,/6X,'ISPAC=',I6)
 

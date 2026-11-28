@@ -24,6 +24,4 @@ real(kind=wp), intent(out) :: c(n1,n3)
 
 call DGEMM_('T','N',n1,n3,n2,One,a,n2,b,n2,Zero,c,n1)
 
-return
-
 end subroutine mxattb_cvb

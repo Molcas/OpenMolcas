@@ -43,7 +43,7 @@ logical(kind=iwp), intent(inout) :: CalledBefore
 logical(kind=iwp), intent(out) :: SampleThis
 integer(kind=iwp) :: iEnsemb, iPa, iTemp = 0, mTemp
 real(kind=wp) :: B1, B2, BigDelta, Dum, Dum1, E1, E2, Expe, Expran, PerType, R1, R2, T1, T2
-logical(kind=iwp) :: WeiterBitte, Accept
+logical(kind=iwp) :: Accept, WeiterBitte
 integer(kind=iwp), allocatable :: iPermutation(:,:)
 real(kind=wp), allocatable :: CordstTEMP(:,:)
 real(kind=wp), parameter :: BoltzK = 1.0e-3_wp*KBoltzmann/auTokJ
@@ -181,7 +181,7 @@ do
         write(StFilIn(6:6),'(i1.1)') nStFilT(iPermutation(2,iEnsemb))
         write(StFilUt(6:6),'(i1.1)') nStFilT(iPermutation(2,iEnsemb))
         call Get8(R2,E2)
-        CordstTEMP(:,:) = Cordst
+        CordstTEMP(:,:) = Cordst(:,:)
         ! C2=C1
         iLuStIn = 8+nStFilT(iPermutation(1,iEnsemb))
         iLuStUt = 16+nStFilT(iPermutation(1,iEnsemb))
@@ -194,7 +194,7 @@ do
         write(StFilUt(6:6),'(i1.1)') nStFilT(iPermutation(2,iEnsemb))
         call Put8(R1,E1,Dum1,Dum1,Dum1)
         ! C1=Ct
-        Cordst(:,:) = CordstTEMP
+        Cordst(:,:) = CordstTEMP(:,:)
         iLuStIn = 8+nStFilT(iPermutation(1,iEnsemb))
         iLuStUt = 16+nStFilT(iPermutation(1,iEnsemb))
         write(StFilIn(6:6),'(i1.1)') nStFilT(iPermutation(1,iEnsemb))
@@ -219,7 +219,5 @@ end do
 
 call mma_deallocate(CordstTEMP)
 call mma_deallocate(iPermutation)
-
-return
 
 end subroutine ParaRoot

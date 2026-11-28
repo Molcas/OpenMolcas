@@ -107,7 +107,6 @@ else if (ifinish < 3) then
   end if
 end if
 
-return
 6100 format(3(i4,': ',i2,' -',i2))
 
 end subroutine prtopt2_cvb

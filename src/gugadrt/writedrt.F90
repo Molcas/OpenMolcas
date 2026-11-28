@@ -41,6 +41,4 @@ call idafile(ludrt,1,jd,8,idisk)
 call idafile(ludrt,1,jt,8,idisk)
 call idafile(ludrt,1,js,8,idisk)
 
-return
-
 end subroutine writedrt

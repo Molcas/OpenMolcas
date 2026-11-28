@@ -27,7 +27,7 @@ implicit none
 logical(kind=iwp), intent(in) :: DFonly
 integer(kind=iwp), intent(in) :: LuSpool
 integer(kind=iwp) :: iChrct, Last
-character(len=180) :: KWord, Key
+character(len=180) :: Key, KWord
 integer(kind=iwp), external :: iCLast
 character(len=180), external :: Get_Ln
 
@@ -135,10 +135,10 @@ do
     case ('DCHK')
       DensityCheck = .true.
 
-    case ('END ','ENDO')
+    case ('END','ENDO')
       ! End of input
       return
-    case Default
+    case default
       !----------------------------------------------------------------*
       ! Control section                                                *
       !----------------------------------------------------------------*

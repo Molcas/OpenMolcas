@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_RdRst(ifail)
-!
 ! T.B. Pedersen, july 2004.
 !
 ! Purpose: read decomposition info and store in common
@@ -22,7 +21,7 @@ subroutine Cho_X_RdRst(ifail)
 
 use Index_Functions, only: nTri_Elem
 use Cholesky, only: Cho_AdrVec, Damp, InfRed, InfRed_Hidden, InfVec, InfVec_Hidden, InfVec_N2, LuRst, MaxRed, MaxVec, nBas, nnShl, &
-                    nShell, nSym, NumCho, Span, ThrCom, ThrDiag, ThrNeg, TooNeg, WarNeg, XCho_AdrVec, XnPass, XDamp, XScDiag, &
+                    nShell, nSym, NumCho, Span, ThrCom, ThrDiag, ThrNeg, TooNeg, WarNeg, XCho_AdrVec, XDamp, XnPass, XScDiag, &
                     XSpan, XThrCom, XThrDiag, XThrNeg, XTooNeg, XWarNeg
 use stdalloc, only: mma_allocate
 use Definitions, only: wp, iwp, u6

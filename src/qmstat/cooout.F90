@@ -31,6 +31,4 @@ do i=1,nPart
   end do
 end do
 
-return
-
 end subroutine Cooout

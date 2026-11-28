@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_FINAL(WriteBookmarks)
-!
 ! Purpose: Cholesky finalizations.
 
 use Cholesky, only: BkmThr, BkmVec, Cho_AdrVec, Cho_Reord, CHOINICHECK, iSOShl, nBasT, nCol_BkmThr, nCol_BkmVec, nRow_BkmThr, &

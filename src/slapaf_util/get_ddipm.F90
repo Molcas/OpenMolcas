@@ -16,7 +16,7 @@ subroutine Get_dDipM(dDipM,DipM,nDoF,nInter)
 !                                                                      *
 !***********************************************************************
 
-use Slapaf_Info, only: Coor, Cx, Degen, mTR => mTROld, Smmtrc
+use Slapaf_Info, only: Coor, Cx, Degen, mTROld, Smmtrc
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -49,22 +49,22 @@ if (Found .and. (nBMx == nX*nInter)) then
 else
   call Get_dArray('BMtrx',BMtrx,nX*nInter)
 end if
-if (mTR > 0) then
-  call mma_allocate(TRVec,nX,mTR,Label='TRVec')
+if (mTROld > 0) then
+  call mma_allocate(TRVec,nX,mTROld,Label='TRVec')
   call Qpg_dArray('TROld',Found,nTR)
-  if (Found .and. (nTR == nX*mTR)) then
-    call Get_dArray('TROld',TRVec,nX*mTR)
+  if (Found .and. (nTR == nX*mTROld)) then
+    call Get_dArray('TROld',TRVec,nX*mTROld)
   else
-    call Get_dArray('TR',TRVec,nX*mTR)
+    call Get_dArray('TR',TRVec,nX*mTROld)
   end if
 else
   call mma_allocate(TRVec,1,0,Label='TRVec')
 end if
 
 #ifdef _DEBUGPRINT_
-call RecPrt('TRVec',' ',TRVec,nX,mTR)
+call RecPrt('TRVec',' ',TRVec,nX,mTROld)
 call RecPrt('BMtrx',' ',BMtrx,nX,nInter)
-call RecPrt('dDipM',' ',dDipM,3,nInter+mTR)
+call RecPrt('dDipM',' ',dDipM,3,nInter+mTROld)
 call RecPrt('DipM',' ',DipM,3,1)
 #endif
 !                                                                      *
@@ -88,8 +88,8 @@ end do
 !                                                                      *
 ! Loop over the rotations and translations
 
-iTR = nInter+mTR
-do iX=mTR,1,-1
+iTR = nInter+mTROld
+do iX=mTROld,1,-1
   Tx = Zero
   Ty = Zero
   Tz = Zero
@@ -139,7 +139,7 @@ do iX=mTR,1,-1
   iTR = iTR-1
 end do
 #ifdef _DEBUGPRINT_
-call RecPrt('dDipM(Original)',' ',dDipM,3,nInter+mTR)
+call RecPrt('dDipM(Original)',' ',dDipM,3,nInter+mTROld)
 #endif
 !                                                                      *
 !***********************************************************************
@@ -164,7 +164,7 @@ do ix=1,3
         do k=1,nInter
           tmp_ij = tmp_ij+dDipM(ix,k)*BMtrx(jjj,k)
         end do
-        do k=1,mTR
+        do k=1,mTROld
           tmp_ij = tmp_ij+dDipM(ix,nInter+k)*TRVec(jjj,k)
         end do
         Tmp2(ij) = tmp_ij
@@ -186,6 +186,5 @@ call mma_deallocate(Tmp2)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Get_dDipM

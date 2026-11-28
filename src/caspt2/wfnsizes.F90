@@ -22,9 +22,8 @@ use caspt2_global, only: NDREF, NPREF, NTAT, NTORB
 use Orbital_Spaces, only: nAsh
 use CI_Input, only: iSpin, nActel
 use caspt2_module, only: iaSym, iExtIS, IINAIS, iiSym, iSCF, ISNAM, MxExt, nAes, nAmx, nAshT, nBas, nBasT, nBMx, nBSqT, nBTri, &
-                         nDel, nFro, nFroT, nIes, nIMx, nInaBx, nIsh, nIshT, nOMx, nOrb, nOrbT, nOsh, nOSqT, nOTri, nRas1, nRas1T, &
-                         nRas2, nRas2T, nRas3, nRas3T, nSecBx, nSes, nSMx, nSsh, nSshT, nSym, OrbNam
-use caspt2_module, only: nG1, nG2, nG3Tot
+                         nDel, nFro, nFroT, nG1, nG2, nG3Tot, nIes, nIMx, nInaBx, nIsh, nIshT, nOMx, nOrb, nOrbT, nOsh, nOSqT, &
+                         nOTri, nRas1, nRas1T, nRas2, nRas2T, nRas3, nRas3T, nSecBx, nSes, nSMx, nSsh, nSshT, nSym, OrbNam
 use Definitions, only: iwp, u6
 
 implicit none

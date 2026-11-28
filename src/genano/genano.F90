@@ -29,7 +29,7 @@
 
 subroutine GenAno(ireturn)
 
-use Genano_globals, only: isUHF, iProj, nSets
+use Genano_globals, only: iProj, isUHF, nSets
 use Definitions, only: iwp
 
 implicit none
@@ -54,7 +54,5 @@ call MkAno()
 call Free_GenANO()
 
 ireturn = 0
-
-return
 
 end subroutine GenAno

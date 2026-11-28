@@ -35,8 +35,6 @@ do I=1,NDIM
   end if
 end do
 
-return
-
 100 format(//,1X,A,/)
 200 format(5X,'ATOM',21X,'X',19X,'Y',19X,'Z',/)
 300 format(5X,A,3X,3F20.10)

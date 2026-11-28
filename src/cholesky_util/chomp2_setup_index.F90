@@ -13,7 +13,6 @@
 
 subroutine ChoMP2_Setup_Index(iFirst,iFirstS,NumOcc,LnOcc,NumBatOrb,LnBatOrb,LnT1am,LiT1am,LnPQprod,LiPQprod,LnMatij,LiMatij,mSym, &
                               mBatch)
-!
 ! Thomas Bondo Pedersen, Nov. 2004 / Feb. 2005.
 !
 ! Purpose: set local index arrays and counters.
@@ -25,7 +24,7 @@ use ChoMP2, only: ChoAlg, iBatOrb, nBatch, nBatOrbT, nDel, nFro, nOcc, nVir
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: mBatch, mSym
+integer(kind=iwp), intent(in) :: mSym, mBatch
 integer(kind=iwp), intent(out) :: iFirst(mBatch), iFirstS(mSym,mBatch), NumOcc(mBatch), LnOcc(mSym,mBatch), NumBatOrb(mBatch), &
                                   LnBatOrb(mSym,mBatch), LnT1am(mSym,mBatch), LiT1am(mSym,mSym,mBatch), LnPQprod(mSym,mBatch), &
                                   LiPQprod(mSym,mSym,mBatch), LnMatij(mSym,mBatch), LiMatij(mSym,mSym,mBatch)

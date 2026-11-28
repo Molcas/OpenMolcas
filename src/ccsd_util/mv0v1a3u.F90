@@ -56,6 +56,4 @@ else
 
 end if
 
-return
-
 end subroutine mv0v1a3u

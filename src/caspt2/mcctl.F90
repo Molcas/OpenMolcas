@@ -75,7 +75,7 @@ if ((IPRGLB >= VERBOSE) .or. (NLYROOT /= 0)) then
   write(u6,*) 'Hamiltonian Effective Couplings'
   write(u6,*) '-------------------------------'
   write(u6,*)
-  write(u6,'(10X,6X,A3,I4,A3)') ' | ',MSTATE(JSTATE),' > '
+  write(u6,'(10X,6X,A3,I4,A)') ' | ',MSTATE(JSTATE),' >'
   do ISTATE=1,NSTATE
     write(u6,'(A3,I4,A3,ES22.14)') ' < ',MSTATE(ISTATE),' | ',HEFF(ISTATE,JSTATE)
   end do

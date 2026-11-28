@@ -21,7 +21,7 @@ implicit none
 character(len=2), intent(in) :: PreFix
 integer(kind=iwp) :: iSym, kC, kC1, MxBa, MxOr, n2, nBasT, nDiff, nShell
 real(kind=wp) :: ThrAO
-logical(kind=iwp) :: Indexation, DoF, DoG
+logical(kind=iwp) :: DoF, DoG, Indexation
 real(kind=wp), allocatable :: CSh(:), Den(:), DSh(:), XSh(:)
 character(len=*), parameter :: SecNam = 'BitMap_Localisation'
 

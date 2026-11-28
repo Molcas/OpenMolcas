@@ -102,6 +102,4 @@ do j1=0,nIrrep-1
 end do     ! j1
 call mma_deAllocate(BasList)
 
-return
-
 end subroutine SymAdp_Full

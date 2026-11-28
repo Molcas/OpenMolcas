@@ -45,7 +45,7 @@ unused_var(ZInv)
 unused_var(iStabM)
 unused_var(nStabM)
 
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -114,7 +114,5 @@ call Kntc(Array(ipTxyz),Array(ipRnxyz),la+1,lb+1,Array(ipA),Array(ipB),nZeta)
 
 call CmbnT1(Array(ipRnxyz),nZeta,la,lb,Zeta,rKappa,rFinal,Array(ipTxyz),Array(ipA),Array(ipB),Grad,nGrad,DAO,IfGrad,IndGrd, &
             dc(mdc)%nStab,dc(ndc)%nStab,kOp)
-
-return
 
 end subroutine KnEGrd

@@ -69,7 +69,7 @@ else
   ncdMax_ = lc+ld+2
 end if
 if ((nabMax_ >= 2) .and. (ncdMax_ >= 2)) then
-  B00(:,:,1) = Half*U2
+  B00(:,:,1) = Half*U2(:,:)
   do iT=1,nT
     B10(:,iT,1) = Half*(One-U2(:,iT)*Eta(iT))*ZInv(iT)
     B01(:,iT,1) = Half*(One-U2(:,iT)*Zeta(iT))*EInv(iT)
@@ -94,7 +94,7 @@ else if ((nabMax_ == 0) .and. (ncdMax_ >= 2)) then
   PrintB01 = .true.
 # endif
 else if ((ncdMax_ == 1) .and. (nabMax_ >= 2)) then
-  B00(:,:,1) = Half*U2
+  B00(:,:,1) = Half*U2(:,:)
   do iT=1,nT
     B10(:,iT,1) = Half*(One-U2(:,iT)*Eta(iT))*ZInv(iT)
   end do
@@ -103,7 +103,7 @@ else if ((ncdMax_ == 1) .and. (nabMax_ >= 2)) then
   PrintB00 = .true.
 # endif
 else if ((nabMax_ == 1) .and. (ncdMax_ >= 2)) then
-  B00(:,:,1) = Half*U2
+  B00(:,:,1) = Half*U2(:,:)
   do iT=1,nT
     B01(:,iT,1) = Half*(One-U2(:,iT)*Zeta(iT))*EInv(iT)
   end do
@@ -112,7 +112,7 @@ else if ((nabMax_ == 1) .and. (ncdMax_ >= 2)) then
   PrintB00 = .true.
 # endif
 else if ((nabMax_ == 1) .and. (ncdMax_ == 1)) then
-  B00(:,:,1) = Half*U2
+  B00(:,:,1) = Half*U2(:,:)
 # ifdef _DEBUGPRINT_
   PrintB00 = .true.
 # endif
@@ -192,7 +192,5 @@ if (PrintB10) call RecPrt('vCff2D: B10',' ',B10(:,:,1),nRys,nT)
 if (PrintB00) call RecPrt('vCff2D: B00',' ',B00(:,:,1),nRys,nT)
 if (PrintB01) call RecPrt('vCff2D: B01',' ',B01(:,:,1),nRys,nT)
 #endif
-
-return
 
 end subroutine vCff2D

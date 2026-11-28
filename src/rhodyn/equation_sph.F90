@@ -26,7 +26,7 @@ use rhodyn_data, only: d, flag_pulse, hamiltonian, hamiltoniant, ipglob, k_max, 
                        Y1, Y2
 use rhodyn_utils, only: get_kq_order
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: cOne, cZero, Onei
+use Constants, only: cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -34,7 +34,7 @@ real(kind=wp), intent(in) :: time
 complex(kind=wp), intent(in) :: rhot(len_sph,d,d)
 complex(kind=wp), intent(out) :: res(len_sph,d,d)
 integer(kind=iwp) :: c, i, k, K_prime, l, l_prime, m, n1, n2, q
-complex(kind=wp), allocatable :: rhot_tmp(:), res_tmp(:)
+complex(kind=wp), allocatable :: res_tmp(:), rhot_tmp(:)
 
 if (ipglob > 3) write(u6,*) 'solve equation, time: ',time
 
@@ -85,7 +85,7 @@ do l=1,len_sph
     end do
   ! mirror from q=-1 to q=1
   else if (q == 1) then
-    res(l,:,:) = transpose(conjg(res(l-2,:,:)))*mirr
+    res(l,:,:) = transpose(conjg(res(l-2,:,:)))*mirr(:,:)
   end if
 end do
 

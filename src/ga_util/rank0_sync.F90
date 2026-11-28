@@ -52,7 +52,7 @@ end interface Rank0_Bcast
 
 #ifdef _MOLCAS_MPP_
 ! the MPI count is a default integer: long arrays go in pieces
-integer(kind=iwp), parameter :: MxPiece = 2_iwp**30
+integer(kind=iwp), parameter :: MxPiece = 2**30
 #endif
 
 #include "macros.fh"
@@ -63,11 +63,11 @@ function Rank0_Active()
 
   logical(kind=iwp) :: Rank0_Active
 
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   Rank0_Active = Is_Real_Par()
-#else
+# else
   Rank0_Active = .false.
-#endif
+# endif
 
 end function Rank0_Active
 
@@ -75,7 +75,7 @@ subroutine Bcast_rbuf(A,n)
 
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(inout) :: A(n)
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   integer(kind=iwp) :: i0, m
   integer(kind=MPIInt) :: iErr
 
@@ -84,9 +84,9 @@ subroutine Bcast_rbuf(A,n)
     m = min(MxPiece,n-i0+1)
     call MPI_Bcast(A(i0),int(m,kind=MPIInt),MPI_REAL8,0_MPIInt,MPI_COMM_WORLD,iErr)
   end do
-#else
+# else
   unused_var(A)
-#endif
+# endif
 
 end subroutine Bcast_rbuf
 
@@ -94,7 +94,7 @@ subroutine Bcast_ibuf(iA,n)
 
   integer(kind=iwp), intent(in) :: n
   integer(kind=iwp), intent(inout) :: iA(n)
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   integer(kind=iwp) :: i0, m
   integer(kind=MPIInt) :: iErr
 
@@ -107,9 +107,9 @@ subroutine Bcast_ibuf(iA,n)
     call MPI_Bcast(iA(i0),int(m,kind=MPIInt),MPI_INTEGER4,0_MPIInt,MPI_COMM_WORLD,iErr)
 #   endif
   end do
-#else
+# else
   unused_var(iA)
-#endif
+# endif
 
 end subroutine Bcast_ibuf
 
@@ -119,7 +119,7 @@ subroutine Bcast_r0(x)
   real(kind=wp) :: Buf(1)
 
   Buf(1) = x
-  call Bcast_rbuf(Buf,1_iwp)
+  call Bcast_rbuf(Buf,1)
   x = Buf(1)
 
 end subroutine Bcast_r0
@@ -149,7 +149,7 @@ subroutine Bcast_i0(i)
   integer(kind=iwp) :: Buf(1)
 
   Buf(1) = i
-  call Bcast_ibuf(Buf,1_iwp)
+  call Bcast_ibuf(Buf,1)
   i = Buf(1)
 
 end subroutine Bcast_i0

@@ -68,6 +68,4 @@ end do
 call RecPrt('tVtF',' ',tVtF,nTheta,nTheta_Full)
 #endif
 
-return
-
 end subroutine Mk_tVtF

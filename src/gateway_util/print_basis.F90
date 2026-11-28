@@ -32,9 +32,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 logical(kind=iwp), intent(in) :: lOPTO
 integer(kind=iwp) :: iCnt, iCnttp, iPrint, iRout, kSh, kShEnd, kShStr, lSh, mdc, nBasisk, nExpk
+logical(kind=iwp) :: Output, typ
 character(len=4) :: DBas
 character :: ChCa, ChCo, ChSph
-logical(kind=iwp) :: Output, typ
 
 !                                                                      *
 !***********************************************************************
@@ -83,10 +83,9 @@ do iCnttp=1,nCnttp
         if (dbsc(iCnttp)%Aux) then
           write(u6,'(6X,A)') 'Auxiliary basis set:'
           write(u6,'(6X,A)') '=================='
-          if (dbsc(iCnttp)%aCD_Thr /= One) then
+          if (dbsc(iCnttp)%aCD_Thr /= One) &
             write(u6,'(6X,A,G9.2)') 'Threshold in the auxiliary basis set generation is modified to ', &
                                     dbsc(iCnttp)%aCD_Thr*Thrshld_CD
-          end if
         else if (dbsc(iCnttp)%Frag) then
           write(u6,'(6X,A)') 'Fragment basis set:'
           write(u6,'(6X,A)') '=================='
@@ -136,9 +135,7 @@ do iCnttp=1,nCnttp
     nExpk = Shells(kSh)%nExp
     typ = typ .or. (nExpk*Shells(kSh)%nBasis /= 0)
   end do
-  if (output .and. typ .and. (.not. lOPTO)) then
-    write(u6,'(6X,A)') 'Shell  nPrim  nBasis  Cartesian Spherical Contaminant'
-  end if
+  if (output .and. typ .and. (.not. lOPTO)) write(u6,'(6X,A)') 'Shell  nPrim  nBasis  Cartesian Spherical Contaminant'
   do kSh=kShStr,kShEnd
     nExpk = Shells(kSh)%nExp
     ChCa = ' '
@@ -173,7 +170,7 @@ do iCnttp=1,nCnttp
       write(u6,*)
       write(u6,'(6X,A,I3)') 'Number of Core Electrons: ',dbsc(iCnttp)%cPP
       write(u6,*)
-      write(u6,'(6X,A)') 'Potential  nTerms    '
+      write(u6,'(6X,A)') 'Potential  nTerms'
     end if
     lSh = 0
     do kSh=kShStr,kShEnd
@@ -215,8 +212,8 @@ do iCnttp=1,nCnttp
     end do
     if (typ) then
       write(u6,*)
-      write(u6,'(6X,A)') 'Projection basis set '
-      write(u6,'(6X,A)') 'Shell  nPrim  nBasis '
+      write(u6,'(6X,A)') 'Projection basis set'
+      write(u6,'(6X,A)') 'Shell  nPrim  nBasis'
     end if
   end if
   lSh = 0
@@ -266,8 +263,8 @@ do iCnttp=1,nCnttp
         end if
       end if
       write(u6,*)
-      write(u6,'(6X,A)') 'Spectral Resolvent basis set '
-      write(u6,'(6X,A)') 'Shell  nPrim '
+      write(u6,'(6X,A)') 'Spectral Resolvent basis set'
+      write(u6,'(6X,A)') 'Shell  nPrim'
     end if
   end if
   lSh = 0
@@ -293,8 +290,8 @@ do iCnttp=1,nCnttp
         write(u6,'(6X,A)') 'Auxiliary core basis'
       end if
       write(u6,*)
-      write(u6,'(6X,A)') 'SOC basis set '
-      write(u6,'(6X,A)') 'Shell  nPrim '
+      write(u6,'(6X,A)') 'SOC basis set'
+      write(u6,'(6X,A)') 'Shell  nPrim'
     end if
   end if
   lSh = 0
@@ -320,7 +317,5 @@ if (Show) then
   call CollapseOutput(0,'   Basis set information:')
   write(u6,*)
 end if
-
-return
 
 end subroutine Print_Basis

@@ -40,6 +40,8 @@ use fmm_global_paras, only: INTK, REALK, T_paras, T_pair_single, T_pair_list, DI
 use fmm_stats, only: stat_tpack_chunks, stat_tpack_total, stat_tpack_unique
 use fmm_utils, only: fmm_quit
 
+implicit none
+
 ! Public functions:
 public :: fmm_tree_buffer_init, &
           fmm_tree_buffer_finish, &

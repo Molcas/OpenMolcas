@@ -41,7 +41,7 @@ subroutine Eval_ijkl(iS,jS,kS,lS,TInt,nTInt)
 !***********************************************************************
 
 use Index_Functions, only: iTri, nTri_Elem
-use setup, only: nSOs, mSkal
+use setup, only: mSkal, nSOs
 use k2_arrays, only: Create_BraKet, Destroy_Braket, iSOSym, Sew_Scr
 use iSD_data, only: iSD, nSD
 use Breit, only: Do_BP_Integrals, nComp
@@ -50,13 +50,13 @@ use Symmetry_Info, only: nIrrep
 use Int_Options, only: DoFock, DoIntegrals
 use Integral_interfaces, only: Int_PostProcess, twoel_kernel
 use RI_glob, only: jBas_, lBas_
-use eval_arrays, only: SOInt, AOInt, Scr, PSO, PAO
+use eval_arrays, only: AOInt, PAO, PSO, Scr, SOInt
 #ifdef _DEBUGBREIT_
 use Breit, only: nOrdOp
 use UnixInfo, only: SuperName
 #endif
-use Constants, only: Zero
 use stdalloc, only: mma_allocate, mma_maxDBLE
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -69,9 +69,9 @@ integer(kind=iwp) :: iBasAO, iBasi, iBasn, iBsInc, ipDum, iSD4(0:nSD,4), jBasAO,
                      kBsInc, lBasAO, lBasl, lBasn, lBsInc, MemMax, n, nAO, nIJKL, nQuad, nSO
 real(kind=wp) :: Coor(3,4), Pmax, TMax
 logical(kind=iwp) :: NoInts
+integer(kind=iwp), parameter :: SCF = 1
 procedure(twoel_kernel) :: TwoEl_NoSym, TwoEl_Sym
 procedure(twoel_kernel), pointer :: Do_TwoEl
-integer(kind=iwp), parameter :: SCF = 1
 integer(kind=iwp), external :: iDAMax_, MemSO2
 !                                                                      *
 !***********************************************************************
@@ -286,7 +286,7 @@ call Destroy_BraKet()
 !                                                                      *
 #ifdef _DEBUGBREIT_
 call Set_Breit(0)
-# endif
+#endif
 
 contains
 

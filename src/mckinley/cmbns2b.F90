@@ -77,7 +77,7 @@ do iax=0,la
           do jCoor=1,iCoor-1
             if (IfHss(2,iCoor,2,jCoor)) then
               ij = iTri(iCoor,jCoor)
-              rFinal(:,ipa,ipb,ij) = rKappa
+              rFinal(:,ipa,ipb,ij) = rKappa(:)
               do kCoor=1,3
                 if ((kCoor == iCoor) .or. (kCoor == jCoor)) then
                   if (ib(kCoor) > 0) then
@@ -97,7 +97,5 @@ do iax=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnS2b

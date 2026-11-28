@@ -27,9 +27,9 @@ real(kind=wp), intent(inout) :: CMO(*)
 integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nOrb2Loc(nSym), nFro(nSym)
 logical(kind=iwp), intent(out) :: Converged
 integer(kind=iwp) :: iCmp, iComp, iOpt, irc, iSym, kOffC, lAux, nBasT, nFroT, nOrb2LocT
+real(kind=wp) :: CoM(3)
 character(len=8) :: Label
 real(kind=wp), allocatable :: Aux(:), Lbl(:,:,:), Lbl_AO(:,:,:), SMat(:)
-real(kind=wp) :: CoM(3)
 integer(kind=iwp), parameter :: nComp = 3 ! 3 components of dipole operator
 character(len=*), parameter :: SecNam = 'Boys'
 

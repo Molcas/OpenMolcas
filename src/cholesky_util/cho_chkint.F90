@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_CHKINT(XINT,DIAG,ISYM,NERR,TOL,REPORT)
-!
 ! Purpose: check diagonals in qualified integral columns.
 
 use Cholesky, only: iiBstR, IndRed, iQuAB, LuPri, nnBstR, nQual

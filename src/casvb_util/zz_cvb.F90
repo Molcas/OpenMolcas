@@ -40,6 +40,4 @@ if (ip1 >= 2) then
   write(u6,formAD) ' Ratio act/exp    : ',zz1
 end if
 
-return
-
 end subroutine zz_cvb

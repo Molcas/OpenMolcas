@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_ZMem(irc,l_Z,NVT,l_NVT,DoPrint,DoCheck)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: compute dimension of Z vector array and print it to
@@ -58,14 +57,14 @@ do iSym=1,nSym
   Word(iSym) = real(NVT(iSym),kind=wp)*(real(NVT(iSym),kind=wp)+One)*Half
   xl_Z = xl_Z+Word(iSym)
 end do
-l_Z = int(xl_Z)
+l_Z = int(xl_Z,kind=iwp)
 
 if (DoPrint) then
   call Cho_Head('Z Vector Storage Requirements','-',80,LuPri)
   write(LuPri,*)
   do iSym=1,nSym
     call Cho_RWord2Byte(Word(iSym),Byte,Unt)
-    write(LuPri,'(A,I2,A,I8,A,F8.3,1X,A,A)') 'Symmetry',iSym,':   ',int(Word(iSym)),' words (',Byte,Unt,')'
+    write(LuPri,'(A,I2,A,I8,A,F8.3,1X,A,A)') 'Symmetry',iSym,':   ',int(Word(iSym),kind=iwp),' words (',Byte,Unt,')'
   end do
   write(LuPri,'(A)') '------------------------------------------'
   call Cho_RWord2Byte(xl_Z,Byte,Unt)

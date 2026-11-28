@@ -15,8 +15,7 @@ subroutine CSDTVC(CSFVEC,DETVEC,IWAY,IREFSM,ICOPY)
 !          IWAY = 1 : CSF TO DETERMINANT TRANSFORMATION
 !          IWAY = 2 : DETERMINANT TO CSF TRANSFORMATION
 
-use lucia_data, only: DTOC, SDREO
-use lucia_data, only: NCNFTP, NCSFTP, NDTFTP, NTYP
+use lucia_data, only: DTOC, NCNFTP, NCSFTP, NDTFTP, NTYP, SDREO
 use CI_Lib_Info, only: CI_Lib_Space
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -97,7 +96,7 @@ else
   call GATVCS(CSFVEC,DETVEC,SDREO,NDET)
 # ifdef _DEBUGPRINT_
   write(u6,*) ' SDREO reorder array'
-  call IWRTMA(SDREO,1,Min(NDET,100),1,Min(NDET,100))
+  call IWRTMA(SDREO,1,min(NDET,100),1,min(NDET,100))
 # endif
   DETVEC(1:NDET) = CSFVEC(1:NDET)
   do ITYP=1,NTYP

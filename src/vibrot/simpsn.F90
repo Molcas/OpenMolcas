@@ -34,6 +34,4 @@ do I=2,NDIM1
 end do
 F = F*H/Six
 
-return
-
 end subroutine SIMPSN

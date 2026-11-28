@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_INT_1_DBG2()
-!
 ! Purpose: test symmetry of integral matrix.
 
 use Symmetry_Info, only: Mul

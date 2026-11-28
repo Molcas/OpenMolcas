@@ -56,9 +56,7 @@ do iSym=2,nSym
   nBm = max(nBm,nBas(iSym))
 end do
 call mma_allocate(DMat0,nBm**2,Label='DMat0')
-if (nDen > 1) then
-  call mma_allocate(PMat0,2*(nDen*nBm)**2,Label='PMat0')
-end if
+if (nDen > 1) call mma_allocate(PMat0,2*(nDen*nBm)**2,Label='PMat0')
 
 iSym = 1
 do while (iSym <= nSym)
@@ -133,7 +131,5 @@ call mma_deallocate(DMat0)
 
 iOK = 0
 if ((irc /= 0) .or. (ikc /= 0)) iOK = 1
-
-return
 
 end subroutine CHO_LR_MOs

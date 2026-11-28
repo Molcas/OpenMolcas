@@ -135,6 +135,4 @@ do iSym=1,nSym
   !call sqprt(trf,nbasi)
 end do
 
-return
-
 end subroutine CnstTrf

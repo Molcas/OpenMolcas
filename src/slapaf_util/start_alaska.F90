@@ -22,7 +22,7 @@ logical(kind=iwp) :: Exists
 character(len=len(ProgName)) :: PName
 character(len=180) :: Line
 character(len=128) :: FileName
-character(len=16) :: StdIn, JOB1, JOB2
+character(len=16) :: JOB1, JOB2, StdIn
 character(len=8) :: Method
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -100,7 +100,7 @@ else if (Request_Alaska) then
     write(u6,*) ' Slapaf requests the computation of gradients first!'
     if (iState(2) == 0) then
       write(u6,*) 'Root: ',iState(1)
-      if (Method == 'MSPDFT  ') then
+      if (Method == 'MSPDFT') then
         NACstatesOpt(1) = iState(1)
         NACstatesOpt(2) = iState(2)
         call put_iArray('NACstatesOpt    ',NACstatesOpt,2)
@@ -108,7 +108,7 @@ else if (Request_Alaska) then
       end if
     else
       write(u6,*) 'Roots: ',iState(1),',',iState(2)
-      if (Method == 'MSPDFT  ') then
+      if (Method == 'MSPDFT') then
         NACstatesOpt(1) = iState(1)
         NACstatesOpt(2) = iState(2)
         call put_iArray('NACstatesOpt    ',NACstatesOpt,2)
@@ -165,6 +165,5 @@ close(LuInput)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Start_Alaska

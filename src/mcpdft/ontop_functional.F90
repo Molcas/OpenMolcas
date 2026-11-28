@@ -231,4 +231,4 @@ function energy_ot(self,folded_dm1,folded_dm1s,casdm2,charge)
 
 end function energy_ot
 
-end module
+end module ontop_functional

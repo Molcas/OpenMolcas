@@ -235,8 +235,6 @@ end if
 close(ITkPot)
 call mma_deallocate(ESPF)
 
-return
-
 1000 format('Molcas  ',i2,2x,i2)
 1010 format(3F15.8)
 

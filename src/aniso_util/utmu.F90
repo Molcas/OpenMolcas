@@ -119,6 +119,4 @@ call mma_deallocate(M1_TMP)
 call mma_deallocate(M2_TMP)
 call mma_deallocate(TMP)
 
-return
-
 end subroutine utmu

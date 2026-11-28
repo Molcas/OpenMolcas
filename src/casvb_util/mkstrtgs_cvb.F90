@@ -47,6 +47,4 @@ do iorb=1,norb
 end do
 call rdgspr_cvb(recn,cvb,1,nvb,2,ierr)
 
-return
-
 end subroutine mkstrtgs_cvb

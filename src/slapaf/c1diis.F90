@@ -189,6 +189,4 @@ call RecPrt(' dq(corr.)',' ',dq(:,nIter),1,nInter)
 
 call mma_deallocate(A)
 
-return
-
 end subroutine C1DIIS

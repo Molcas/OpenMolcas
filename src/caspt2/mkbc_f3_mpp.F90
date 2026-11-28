@@ -35,7 +35,6 @@ integer(kind=iwp), intent(in) :: ISYM, iLo, NAS, LDC, NG3
 real(kind=wp), intent(inout) :: BC(LDC,NAS)
 real(kind=wp), intent(in) :: F3(NG3)
 integer(kind=byte), intent(in) :: idxG3(6,NG3)
-real(kind=wp), allocatable :: SENDVAL(:), RECVVAL(:)
 integer(kind=iwp) :: I, IBLOCK, ICOL, IG3, IG3END, IG3STA, IOFFSET, IP, IROW, iscal, IST, ISU, ISUP, ISV, ISX, ISY, ISZ, IT, ITU, &
                      ITUVS, IU, IV, IVX, IX, IXYZS, IY, IYZ, IZ, JSUP, JSYM, MAXBUF, MAXMEM, NBLOCKS, NBUF, NG3B, NG3MAX, NPROCS, &
                      NQOT, NRECV, NREM
@@ -44,6 +43,7 @@ real(kind=wp) :: F3VAL
 integer(kind=iwp), allocatable :: IBUF(:)
 integer(kind=MPIInt), allocatable :: RCOUNTS(:), RCOUNTS2(:), RDISPLS(:), RDISPLS2(:), RECVIDX(:), SCOUNTS(:), SCOUNTS2(:), &
                                      SDISPLS(:), SDISPLS2(:), SENDIDX(:)
+real(kind=wp), allocatable :: RECVVAL(:), SENDVAL(:)
 integer(kind=iwp), external :: IPROW
 
 ! Since we are stuck with collective calls to MPI_Alltoallv in
@@ -72,7 +72,7 @@ call MMA_ALLOCATE(IBUF,NPROCS,Label='IBUF')
 ! buffers for sending and receiving values and indices)
 call mma_MaxDBLE(MAXMEM)
 iscal = (storage_size(SENDVAL)+2*storage_size(SENDIDX)+storage_size(RECVVAL)+2*storage_size(RECVIDX))/storage_size(1.0_wp)
-MAXBUF = min(nint(0.95_wp*MAXMEM)/iscal,2000000000/8)
+MAXBUF = min(nint(0.95_wp*MAXMEM,kind=iwp)/iscal,2000000000/8)
 
 ! Loop over blocks NG3B of NG3, so that 12*NG3B < MAXBUF/NPROCS.
 ! This guarantees that e.g. if all processes send all their data
@@ -96,7 +96,7 @@ do IBLOCK=1,NBLOCKS
   IG3STA = 1+(IBLOCK-1)*NG3B
   IG3END = min(IG3STA+NG3B-1,NG3)
 
-  SCOUNTS = 0
+  SCOUNTS(:) = 0
   ! First pass to determine how many values will need to be sent
   ! to other processes. This is necessary to be able to allocate
   ! the buffer size and offsets.

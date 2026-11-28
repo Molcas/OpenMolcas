@@ -28,9 +28,9 @@ use Constants, only: Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i_eff, is, ie, ise, iee, i, iSet, INFO, mt
+integer(kind=iwp) :: i, i_eff, ie, iee, INFO, is, ise, iSet, mt
 integer(kind=iwp), allocatable :: IPIV(:) ! ipiv the pivot indices that define the permutation matrix
-real(kind=wp), allocatable :: B(:), A(:,:)
+real(kind=wp), allocatable :: A(:,:), B(:)
 real(kind=wp), external :: dDot_
 
 call mma_Allocate(B,m_t,label='B')      ! the f vector

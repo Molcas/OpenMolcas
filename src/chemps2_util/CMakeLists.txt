@@ -17,7 +17,8 @@ set (sources
      chemps2_tran2pdm.F90
      chemps2_tran3pdm.F90
      chemps2ctl.F90
-     irreps.F90
+     group_psi4number.F90
+     molpro2psi.F90
 )
 
 # Source files defining modules that should be available to other *_util directories

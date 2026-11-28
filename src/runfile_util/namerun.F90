@@ -51,6 +51,4 @@ call ClrRunCache()
 !iOpt = 1
 !call MkRun(iRc,iOpt)
 
-return
-
 end subroutine NameRun

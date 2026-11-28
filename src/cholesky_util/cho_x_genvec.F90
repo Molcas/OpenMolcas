@@ -11,7 +11,7 @@
 
 subroutine Cho_X_GenVec(irc,Diag)
 
-use Cholesky, only: iQuAB, pTemp, iQuAB_here, LuPri, MaxQual, Mode_Screen, nnZTot, nSym, NumCho
+use Cholesky, only: iQuAB, iQuAB_here, LuPri, MaxQual, Mode_Screen, nnZTot, nSym, NumCho, pTemp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

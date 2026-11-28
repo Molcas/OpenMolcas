@@ -55,7 +55,7 @@ do ich=1,lenline
     if (done) then
       ! "Empty" field:
       if (ic == 1) then
-        string = ' '
+        string = ''
       else
         ierr = 2
       end if
@@ -107,7 +107,5 @@ if (ich > lenline) then
   write(u6,*) ' Error in input parsing !'
   call abend_cvb()
 end if
-
-return
 
 end subroutine gtany_cvb

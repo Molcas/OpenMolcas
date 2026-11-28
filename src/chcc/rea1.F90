@@ -27,6 +27,4 @@ if (istatus < 0) then
   read(lun) A
 end if
 
-return
-
 end subroutine rea1

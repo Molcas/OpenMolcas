@@ -12,6 +12,7 @@
 subroutine Get_Density_Matrix(D,nBas1,nBas2,nBasMax,nBas,nSym,P,UserDen,PrintDen,SubtractDen,SubScale,Q_Nuc,nAtoms,iPert,Restart, &
                               Utility,TDensity,nStateI,nStateF)
 
+use Index_Functions, only: nTri_Elem
 use Data_Structures, only: Alloc1DArray_Type
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
@@ -24,14 +25,16 @@ real(kind=wp), intent(in) :: P(*), SubScale
 logical(kind=iwp), intent(in) :: UserDen, PrintDen, SubtractDen, Restart, Utility, TDensity
 real(kind=wp), intent(inout) :: Q_Nuc(nAtoms)
 integer(kind=iwp) :: iDisk, iMp2Prpt, iOffs, iOfft, iS1, iS2, iSyLbl, iSym, k, kaunter, Lu_Ud, LuIn, nDens, nScr, nSize, nStateM
-character(len=16) :: Label, filename
-character(len=8) :: Method
 logical(kind=iwp) :: Exists, Found, ok1, ok2
+character(len=16) :: filename, Label
+character(len=8) :: Method
 integer(kind=iwp), allocatable :: iToc(:)
-real(kind=wp), allocatable :: D_sq(:,:), DTmp(:), DSym(:), Scr(:), TDMden(:), Tmp(:), User(:)
+real(kind=wp), allocatable :: D_sq(:,:), DSym(:), DTmp(:), Scr(:), TDMden(:), Tmp(:), User(:)
 ! OBSERVE! MxState has to be the same as MxStat in cntrl.fh in src/rassi.
 !          (but there's no such variable)
-integer(kind=iwp), parameter :: MxState = 200, MxStOT = MxState*(MxState+1)/2
+! Note that Index_Functions cannot be used for parameters
+#define _nTri_Elem(x) (x)*(x+1)/2
+integer(kind=iwp), parameter :: MxState = 200, MxStOT = _nTri_Elem(MxState)
 integer(kind=iwp), external :: IsFreeUnit
 
 write(Label,'(A,I1)') 'LoProp Dens ',iPert
@@ -40,9 +43,7 @@ if (Restart) then
   ! Retrieve density matrix from the runfile
 
   call qpg_dArray(Label,Exists,nDens)
-  if ((.not. Exists) .or. (nDens == 0)) then
-    call SysAbendMsg('get_density_matrix','Could not locate:',Label)
-  end if
+  if ((.not. Exists) .or. (nDens == 0)) call SysAbendMsg('get_density_matrix','Could not locate:',Label)
   call mma_allocate(D%A,nDens,label='D')
   call Get_dArray(Label,D%A,nDens)
 
@@ -50,7 +51,7 @@ if (Restart) then
 
 else if (nSym == 1) then
 
-  nSize = nBas(1)*(nBas(1)+1)/2
+  nSize = nTri_Elem(nBas(1))
 
   if (UserDen) then
     ! Additions made by A.Ohrn to enable LoProp to read in a density matrix
@@ -96,9 +97,7 @@ else if (nSym == 1) then
         call dDaFile(LuIn,2,TDMden,nSize,iDisk)
         ok1 = (iS1 == nStateI) .and. (iS2 == nStateF)
         ok2 = (iS1 == nStateF) .and. (iS2 == nStateI)
-        if (ok1 .or. ok2) then
-          call Put_dArray('D1ao',TDMden,nSize)
-        end if
+        if (ok1 .or. ok2) call Put_dArray('D1ao',TDMden,nSize)
       end do
     end do
     call mma_deallocate(iToc)
@@ -139,14 +138,12 @@ else if (nSym == 1) then
   ! the variational density instead.
   call Get_cArray('Relax Method',Method,8)
   iMp2Prpt = 0
-  if (Method == 'MBPT2   ') then
-    call Get_iScalar('mp2prpt',iMp2Prpt)
-  end if
+  if (Method == 'MBPT2') call Get_iScalar('mp2prpt',iMp2Prpt)
   call mma_allocate(D%A,nSize,label='D')
   if (iMp2Prpt /= 0) then
     call Get_D1ao_var(D%A,nSize)
   else
-  ! End Addition J.Bostrom (well, the End If too ofc.)
+    ! End Addition J.Bostrom (well, the End If too ofc.)
     call Get_dArray_chk('D1ao',D%A,nSize)
   end if
   nDens = nSize
@@ -156,8 +153,7 @@ else if (nSym == 1) then
   if (PrintDen) then
     ! Addition made by P.Soderhjelm to enable LoProp to print the density matrix
     ! to a text file for later use.
-    Lu_Ud = 56
-    Lu_Ud = IsFreeUnit(Lu_Ud)
+    Lu_Ud = IsFreeUnit(56)
     call OpnFl('PRDEN',Lu_Ud,Exists)
     write(Lu_Ud,'(10F25.16)') D%A(:)
     close(Lu_Ud)
@@ -165,7 +161,7 @@ else if (nSym == 1) then
 
 else
 
-  call mma_allocate(D%A,nBas1*(nBas1+1)/2,label='D')
+  call mma_allocate(D%A,nTri_Elem(nBas1),label='D')
   call mma_allocate(D_sq,nBas1,nBas1,label='D_sq')
   call mma_allocate(Tmp,nBas2,label='Tmp')
 
@@ -194,7 +190,7 @@ else
 #   ifdef _DEBUGPRINT_
     call RecPrt('DSym',' ',Tmp(iOffs),nBas(iSym),nBas(iSym))
 #   endif
-    iOfft = iOfft+nBas(iSym)*(nBas(iSym)+1)/2
+    iOfft = iOfft+nTri_Elem(nBas(iSym))
     iOffs = iOffs+nBas(iSym)**2
   end do
   call mma_deallocate(DSym)
@@ -214,11 +210,6 @@ call TriPrt('Density Matrix',' ',D%A,nBas1)
 
 ! Copy Density Matrix to the runfile
 
-if ((.not. Restart) .and. (.not. Utility)) then
-  !call put_dArray(Label,D%A,nDens)
-  call put_dArray(Label,D%A,nBas1*(nBas1+1)/2)
-end if
-
-return
+if ((.not. Restart) .and. (.not. Utility)) call put_dArray(Label,D%A,nTri_Elem(nBas1))
 
 end subroutine Get_Density_Matrix

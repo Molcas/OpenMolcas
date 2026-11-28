@@ -63,6 +63,4 @@ do i=1,nrState
   end do
 end do
 
-return
-
 end subroutine HelState

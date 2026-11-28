@@ -340,7 +340,7 @@ do while (.not. Last)
       write(u6,*) 'info(2)/=0',info
       call Abend()
     end if
-    nTmp = max(1,int(Dum(1)))
+    nTmp = max(1,int(Dum(1),kind=iwp))
     call mma_allocate(TmpVec,nTmp,Label='TmpVec')
     info = 0
     call dsyev_('V','L',mk,EVec,maxk,EVal,TmpVec,nTmp,info)
@@ -453,7 +453,7 @@ do while (.not. Last)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-  else if (mk > mink .and. (min(mk+k,n) > maxk) .or. (iRC == 2)) then
+  else if (((mk > mink) .and. (min(mk+k,n) > maxk)) .or. (iRC == 2)) then
     !                                                                  *
     !*******************************************************************
     !                                                                  *

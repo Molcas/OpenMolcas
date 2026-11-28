@@ -15,17 +15,18 @@ module blockdiagonal_matrices
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-public :: t_blockdiagonal, new, delete, from_raw, from_symm_raw, to_raw, blocksizes
-
 type :: t_blockdiagonal
   real(kind=wp), allocatable :: blck(:,:)
 end type
+
+public :: blocksizes, delete, from_raw, from_symm_raw, new, t_blockdiagonal, to_raw
 
 interface new
   module procedure :: block_new
@@ -90,7 +91,7 @@ end subroutine block_delete
 subroutine from_raw(S_buffer,S)
   real(kind=wp), intent(in) :: S_buffer(:)
   type(t_blockdiagonal), intent(_OUT_) :: S(:) ! not allocatable, but has allocatable components
-  integer(kind=iwp) :: i_block, offset, col, block_size, idx_block
+  integer(kind=iwp) :: block_size, col, i_block, idx_block, offset
 
   idx_block = 1
   do i_block=1,size(S)
@@ -106,7 +107,7 @@ end subroutine from_raw
 subroutine to_raw(S,S_buffer)
   type(t_blockdiagonal), intent(in) :: S(:)
   real(kind=wp), intent(out) :: S_buffer(:)
-  integer(kind=iwp) :: i_block, offset, col, block_size, idx_block
+  integer(kind=iwp) :: block_size, col, i_block, idx_block, offset
 
   idx_block = 1
   do i_block=1,size(S)
@@ -122,15 +123,13 @@ end subroutine to_raw
 subroutine from_symm_raw(S_buffer,S)
   real(kind=wp), intent(in) :: S_buffer(:)
   type(t_blockdiagonal), intent(_OUT_) :: S(:) ! not allocatable, but has allocatable components
-  integer(kind=iwp) :: i_block, block_size, idx_block
+  integer(kind=iwp) :: block_size, i_block, idx_block
 
   idx_block = 1
   do i_block=1,size(S)
     block_size = size(S(i_block)%blck,1)
-    if (block_size > 0) then
-      call square(S_buffer(idx_block:),S(i_block)%blck,1,block_size,block_size)
-    end if
-    idx_block = idx_block+(block_size**2+block_size)/2
+    if (block_size > 0) call square(S_buffer(idx_block:),S(i_block)%blck,1,block_size,block_size)
+    idx_block = idx_block+nTri_Elem(block_size)
   end do
 end subroutine from_symm_raw
 

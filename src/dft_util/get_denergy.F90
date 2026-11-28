@@ -26,6 +26,4 @@ else
   call Get_dScalar('Last energy',Energy)
 end if
 
-return
-
 end subroutine Get_dEnergy

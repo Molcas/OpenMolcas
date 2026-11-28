@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Drv(irc,EMP2,CMO,EOcc,EVir,Dab,Dii)
-!
 ! Thomas Bondo Pedersen, October 2004.
 !
 ! Purpose: driver for computing the MP2 energy correction EMP2
@@ -27,7 +26,6 @@ subroutine ChoMP2_Drv(irc,EMP2,CMO,EOcc,EVir,Dab,Dii)
 !     are taken!)
 
 use Cholesky, only: LuPri, nBas, nSym, NumCho
-use Cholesky_procedures, only: ChoMP2g_GradSetup
 use ChoMP2, only: DecoMP2, DoDens, DoFNO, DoGrdt, EFrozT, EMP2_dens, EOccuT, EVirtT, l_Dii, Laplace, nBatch, nMoMo, nMP2Vec, nOrb, &
                   nT1am, SOS_mp2, Verbose
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -295,8 +293,6 @@ if (Verbose) then
 end if
 
 call Finish_this()
-
-return
 
 contains
 

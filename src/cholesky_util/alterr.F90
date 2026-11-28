@@ -38,6 +38,4 @@ do I=1,I_Dim
   J = J-1
 end do
 
-return
-
 end subroutine AltErr

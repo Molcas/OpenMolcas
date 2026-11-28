@@ -60,12 +60,9 @@ end if
 !1 FIV(b,e)aa <= FI(b,e)aa
 
 !par
-if ((myRank == idbaab) .or. (myRank == idaaaa)) then
 
-  !1.1 map M1(b,e) <= F1(b,e)aa
-  call map(wrk,wrksize,2,1,2,0,0,f11,1,m1,post,rc)
-
-end if
+!1.1 map M1(b,e) <= F1(b,e)aa
+if ((myRank == idbaab) .or. (myRank == idaaaa)) call map(wrk,wrksize,2,1,2,0,0,f11,1,m1,post,rc)
 
 !3 FIV(b,e)aa <- -0.5 sum(m-a) [ T1o(b,m)aa . FIII(e,m)aa ]
 
@@ -120,12 +117,9 @@ end if
 !2 FIV(b,e)bb <= FI(b,e)bb
 
 !par
-if ((myRank == idaabb) .or. (myRank == idbbbb)) then
 
-  !2.1 map M1(b,e) <= F1(b,e)bb
-  call map(wrk,wrksize,2,1,2,0,0,f12,1,m1,post,rc)
-
-end if
+!2.1 map M1(b,e) <= F1(b,e)bb
+if ((myRank == idaabb) .or. (myRank == idbbbb)) call map(wrk,wrksize,2,1,2,0,0,f12,1,m1,post,rc)
 
 !4 FIV(b,e)bb <- -0.5 sum(m-b) [ T1o(b,m)bb . FIII(e,m)bb ]
 
@@ -182,7 +176,5 @@ if ((myRank == idaabb) .or. (myRank == idbbbb)) then
 
 end if
 !parend
-
-return
 
 end subroutine contf4

@@ -37,7 +37,7 @@ if (INIT == 0) then
     do J=2,I/2
       IPOS = IPOS+1
       X = X*real(I+1-J,kind=wp)/real(J,kind=wp)
-      NOMTAB(IPOS) = nint(X)
+      NOMTAB(IPOS) = nint(X,kind=iwp)
     end do
   end do
   !PAM write(u6,'(1x,5I9)') NOMTAB
@@ -50,7 +50,7 @@ else
   do K=2,MM
     X = X*real(N+1-K,kind=wp)/real(K,kind=wp)
   end do
-  IBINOM = nint(X)
+  IBINOM = nint(X,kind=iwp)
   if (X /= real(IBINOM,kind=wp)) then
     write(u6,*) ' IBINOM: Unable to compute N over M'
     write(u6,*) ' N=',N

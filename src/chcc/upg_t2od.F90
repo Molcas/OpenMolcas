@@ -27,6 +27,4 @@ do j=1,no
   end do
 end do
 
-return
-
 end subroutine UpG_T2od

@@ -14,8 +14,8 @@
 
 subroutine evbd_cvb(orbs,cvb,fx,ioptc,iter)
 
-use casvb_global, only: corenrg, evb, ifollow, isaddle, isaddledd, ipdd, ipr, follow, have_solved_it, maxdav, mxiter, n_div, &
-                        norb, nortiter, nroot, nvb, orththr, ovraa, resthr
+use casvb_global, only: corenrg, evb, follow, have_solved_it, ifollow, ipdd, ipr, isaddle, isaddledd, maxdav, mxiter, n_div, norb, &
+                        nortiter, nroot, nvb, orththr, ovraa, resthr
 use casvb_interfaces, only: ddasonc_sub, ddres_sub, ddres2upd_sub, ddsol_sub
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
@@ -73,7 +73,5 @@ have_solved_it = .true.
 
 ovraa = One
 evb = fx
-
-return
 
 end subroutine evbd_cvb

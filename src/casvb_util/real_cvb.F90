@@ -26,8 +26,6 @@ logical(kind=iwp) :: done
 
 call real_cvb_internal(arr)
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 
@@ -35,8 +33,8 @@ contains
 
 subroutine real_cvb_internal(arr)
   real(kind=wp), target, intent(_OUT_) :: arr(*)
-  integer(kind=iwp), pointer :: iarr(:)
   integer(kind=iwp) :: i, ierr, ifcuse
+  integer(kind=iwp), pointer :: iarr(:)
   if (inputmode == 2) then
     call c_f_pointer(c_loc(arr(1)),iarr,[nread])
     call gethr_cvb(iarr,nread)

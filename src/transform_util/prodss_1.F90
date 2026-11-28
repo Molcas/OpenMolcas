@@ -11,13 +11,14 @@
 
 subroutine ProdsS_1(AB,iAB,CMO,nMO,Y)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iAB, nMO
-real(kind=wp), intent(in) :: AB(iAB*(iAB+1)/2), CMO(iAB,nMO)
+real(kind=wp), intent(in) :: AB(nTri_Elem(iAB)), CMO(iAB,nMO)
 real(kind=wp), intent(out) :: Y(iAB,nMO)
 real(kind=wp), allocatable :: ABSq(:,:)
 
@@ -25,7 +26,5 @@ call mma_allocate(ABSq,iAB,iAB,Label='ABSq')
 call SQUARE(AB,ABSq,1,iAB,iAB)
 call DGEMM_('N','N',iAB,nMO,iAB,One,ABSq,iAB,CMO,iAB,Zero,Y,iAB)
 call mma_deallocate(ABSq)
-
-return
 
 end subroutine ProdsS_1

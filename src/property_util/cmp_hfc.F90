@@ -27,6 +27,7 @@
 
 subroutine cmp_hfc(nb,nat)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -39,7 +40,7 @@ character(len=8) :: label
 real(kind=wp), allocatable :: sa(:,:), sd(:,:), sr(:,:), ta(:), td(:)
 
 ! Sizes of the matrices
-nbtri = nb*(nb+1)/2
+nbtri = nTri_Elem(nb)
 irc = -1
 iopt = 0
 lu_one = 2
@@ -52,9 +53,7 @@ call square(td,sd,nb,1,nb)
 
 do ip=1,nb
   do jp=1,nb
-    if (ip /= jp) then
-      sd(jp,ip) = Half*sd(jp,ip)
-    end if
+    if (ip /= jp) sd(jp,ip) = Half*sd(jp,ip)
   end do
 end do
 
@@ -96,10 +95,10 @@ do iat=1,nat
     end do
   end do
 
-  write(u6,*) ''
-  write(u6,*) ''
+  write(u6,*)
+  write(u6,*)
   write(u6,'(A,I3)') 'Hyperfine coupling tensor matrix for atom:',iat
-  write(u6,*) ''
+  write(u6,*)
   write(u6,'(A)') '   ---------------------------------------------------------'
   do idir=1,3
     write(u6,'(3ES20.10)') (-amat(idir,jdir),jdir=1,3)
@@ -114,8 +113,6 @@ call mma_deallocate(ta)
 call mma_deallocate(sa)
 call mma_deallocate(sr)
 call clsone(irc,iopt)
-
-return
 
 contains
 

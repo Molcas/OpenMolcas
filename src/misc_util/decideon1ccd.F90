@@ -22,6 +22,4 @@ call Get_iScalar('System BitSwitch',iOption)
 ! This is a logical variable (logical function)
 Do1CCD = btest(iOption,12)
 
-return
-
 end subroutine DecideOn1CCD

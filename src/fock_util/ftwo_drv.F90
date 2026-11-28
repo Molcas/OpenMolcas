@@ -20,7 +20,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nSym, nBas(8), nAsh(8), nSkipX(8), nTot1, nBMX
-real(kind=wp), intent(in) :: DI(*), D1A(*), CMO(*), ExFac
+real(kind=wp), intent(in) :: DI(*), D1A(*), ExFac, CMO(*)
 real(kind=wp), intent(inout) :: FA(*)
 logical(kind=iwp) :: DoCholesky
 type(DSBA_Type) :: WFSQ(1)

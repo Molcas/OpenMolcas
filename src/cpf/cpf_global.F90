@@ -41,7 +41,7 @@ integer(kind=iwp) :: IAD25S, IADABCI, IADDP(79), ICH(MXORB), ICONV, ICPF, IDENS,
 real(kind=wp) :: CTRSH, DETOT, ETHRE, ETOT, POTNUC, WLEV
 logical(kind=iwp) :: LWSP
 character(len=LenIn+8) :: BNAME(MXBAS)
-integer(kind=iwp), allocatable :: INDX(:), ISAB(:), JSY(:), ICASE(:)
+integer(kind=iwp), allocatable :: ICASE(:), INDX(:), ISAB(:), JSY(:)
 
 public :: BNAME, CTRSH, DETOT, ETHRE, ETOT, IAD25S, IADABCI, IADDP, ICASE, ICH, ICONV, ICPF, IDENS, IDIIS, IFIRST, ILIM, INCPF, &
           INDX, IPASS, IPRINT, IPS, IR1, IRC, IREF0, IREST, IROW, ISAB, ISC, ISDCI, ISMAX, ITER, ITOC17, ITPUL, IV0, IV1, JBUF, &

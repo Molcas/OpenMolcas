@@ -37,10 +37,9 @@ use InpOrbFmt, only: FmtEne, FmtInd, FmtOcc, FmtOccHR, FmtOrb, iVer22, Magic, mx
 use Definitions, only: wp, iwp, u6
 
 implicit none
-character(len=*), intent(in) :: FName, LABEL
+character(len=*), intent(in) :: FName, LABEL, TITLE
 integer(kind=iwp), intent(in) :: LU_, IUHF, NSYM, NBAS(NSYM), NORB(NSYM), INDT(*), iWFtype
 real(kind=wp), intent(in) :: CMO(*), CMO_ab(*), OCC(*), OCC_ab(*), EORB(*), EORB_ab(*)
-character(len=*), intent(in) :: TITLE
 integer(kind=iwp) :: I, iAppend, IBAS, IBASEND, iBasis, iBB, iBuff(0:7), iCMO, iDefault, iEne, iExtras, iInd, iKoor, iLab, iOCC, &
                      IORB, IORBEND, Ip, iShift, isIndex, istatus, ISYM, iTwoE, iVer = 0, jVer, KCMO, KOCC, lin, Lu, NDIV, nDNA
 logical(kind=iwp) :: Exists, IsBorn
@@ -53,7 +52,7 @@ character(len=12) :: lBuff
 character(len=10) :: Buff
 character(len=8) :: Line
 character(len=*), parameter :: Crypt = 'fi123sd'
-integer(kind=iwp) :: isFreeUnit
+integer(kind=iwp), external :: isFreeUnit
 
 ! Analyze Label
 iCMO = 0
@@ -129,7 +128,7 @@ call qpg_cArray('BirthCertificate',IsBorn,nDNA)
 if (.not. IsBorn) then
   write(u6,*) 'RunFile has no Birth Certificate'
 else
-  cDNA = ' '
+  cDNA = ''
   call Get_cArray('BirthCertificate',cDNA(:nDNA),nDNA)
   write(LU,'(A)') '*BC:'//trim(cDNA)
 end if
@@ -284,8 +283,6 @@ end if
 
 call WrInd()
 
-return
-
 contains
 
 subroutine WrInd()
@@ -294,9 +291,7 @@ subroutine WrInd()
 
   ! INDEX section. NOTE THIS SECTION SHOULD ALWAYS BE LAST (Gv constraint)
   if (iInd == 1) then
-    if ((iAppend == 0) .or. ((iAppend == 1) .and. (isIndex == 0))) then
-      write(Lu,'(A)') '#INDEX'
-    end if
+    if ((iAppend == 0) .or. ((iAppend == 1) .and. (isIndex == 0))) write(Lu,'(A)') '#INDEX'
     iShift = 0
     nDiv = nDivInd(iVer)
 
@@ -325,7 +320,7 @@ subroutine WrInd()
 
       Ip = 1
       do IORB=1,NORB(ISYM),nDiv
-        Buff = '          '
+        Buff = ''
         do i=1,nDiv
           iBB = 1
           do iB=1,7
@@ -372,7 +367,7 @@ elemental function Clamp(val)
     Clamp = val
   else if (val > -1.0e-99_wp) then
     Clamp = Zero
-  elseif (val <= -1.0e100_wp) then
+  else if (val <= -1.0e100_wp) then
     Clamp = -9.999999e99_wp
   else
     Clamp = val

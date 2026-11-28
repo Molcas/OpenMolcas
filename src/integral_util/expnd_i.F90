@@ -47,6 +47,4 @@ do i=n,1,-1
   nij = nij-1
 end do
 
-return
-
 end subroutine Expnd_i

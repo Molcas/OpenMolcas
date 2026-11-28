@@ -12,9 +12,9 @@
 subroutine ddV_(Cart,mTtAtm,Hess,iANr,iTabBonds,iTabAtoms,nBonds,nMax,nHidden)
 
 use Index_Functions, only: iTri, nTri_Elem
-use Symmetry_Info, only: nIrrep, iOper, VarR, VarT
+use Symmetry_Info, only: iOper, nIrrep, VarR, VarT
 use Slapaf_Info, only: ddV_Schlegel, iOptC, Magic_Bond
-use ddvdt, only: A_Bend, A_Str, A_StrH, A_Trsn, aAV, alpha_vdW, B_Str, f_Const_Min, r_ref_vdW, rAV, rko, rkf, rkr, rkr_vdW, rkt, &
+use ddvdt, only: A_Bend, A_Str, A_StrH, A_Trsn, aAV, alpha_vdW, B_Str, f_Const_Min, r_ref_vdW, rAV, rkf, rko, rkr, rkr_vdW, rkt, &
                  Rot_Const, Trans_Const
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Ten, Half, Angstrom, deg2rad
@@ -35,13 +35,13 @@ integer(kind=iwp) :: iNeg, n3, nqB, nqO, nqR, nqT
 #endif
 real(kind=wp) :: A35, aij, aik, ail, ajk, akl, alpha, ami, amj, beta, C(3,4), CosFi2, CosFi3, CosFi4, CosFi_Max, CosPhi, &
                  cosThetax, cosThetay, cosThetaz, Diff, dO1_dx1, dO1_dx2, dO1_dy1, dO1_dy2, dO1_dz1, dO1_dz2, dO2_dx1, dO2_dx2, &
-                 dO2_dy1, dO2_dy2, dO2_dz1, dO2_dz2, dO3_dx1, dO3_dx2, dO3_dy1, dO3_dy2, dO3_dz1, dO3_dz2, Dum(1), f1, &
-                 f2, f_const, f_const_min_, Fact, g_ij, g_jk, g_kl, g_vdW, g_vdW_ij, g_vdW_im, g_vdW_jk, g_vdW_jm, g_vdW_kl, gij, &
-                 gim, gjm, gmm, Hxx, Hxy, Hxz, Hyy, Hyz, Hzz, r0, r0_vdW, r0_vdW_ij, r0_vdW_im, r0_vdW_jk, r0_vdW_jm, r0_vdW_kl, &
-                 r0mi, r0mj, r1, Rab, RabCov, Rbc, RbcCov, rij(3), rij0, rij2, rik(3), rik0, rik2, ril(3), ril0, ril2, rjk(3), &
-                 rjk0, rjk2, rkl(3), rkl0, rkl2, rL, rL2, rmi, rmi2, rmidotrmj, rmj, rmj2, RotAng, RotMat(3,3), RotVec(3), rrij, &
-                 rZero, si(3), SinPhi, sj(3), sk(3), sl(3), sm(3), Tau, Test_zero, Thr_Line, ThrFi1, ThrFi2, tij, TMass, Trans(3), &
-                 x(2), xij, xkl, xmi, xmj, xyz(3,4), y(2), yij, ykl, ymi, ymj, z(2), zij, zkl, zmi, zmj
+                 dO2_dy1, dO2_dy2, dO2_dz1, dO2_dz2, dO3_dx1, dO3_dx2, dO3_dy1, dO3_dy2, dO3_dz1, dO3_dz2, Dum(1), f1, f2, &
+                 f_const, f_const_min_, Fact, g_ij, g_jk, g_kl, g_vdW, g_vdW_ij, g_vdW_im, g_vdW_jk, g_vdW_jm, g_vdW_kl, gij, gim, &
+                 gjm, gmm, Hxx, Hxy, Hxz, Hyy, Hyz, Hzz, r0, r0_vdW, r0_vdW_ij, r0_vdW_im, r0_vdW_jk, r0_vdW_jm, r0_vdW_kl, r0mi, &
+                 r0mj, r1, Rab, RabCov, Rbc, RbcCov, rij(3), rij0, rij2, rik(3), rik0, rik2, ril(3), ril0, ril2, rjk(3), rjk0, &
+                 rjk2, rkl(3), rkl0, rkl2, rL, rL2, rmi, rmi2, rmidotrmj, rmj, rmj2, RotAng, RotMat(3,3), RotVec(3), rrij, rZero, &
+                 si(3), SinPhi, sj(3), sk(3), sl(3), sm(3), Tau, Test_zero, Thr_Line, ThrFi1, ThrFi2, tij, TMass, Trans(3), x(2), &
+                 xij, xkl, xmi, xmj, xyz(3,4), y(2), yij, ykl, ymi, ymj, z(2), zij, zkl, zmi, zmj
 logical(kind=iwp) :: Help, Invariant(3), MinBas
 real(kind=wp), allocatable :: CurrXYZ(:,:), Grad(:,:,:), xMass(:)
 integer(kind=iwp), external :: iTabRow, LHR, nCoBond
@@ -918,7 +918,5 @@ end if
 #ifdef _DEBUGPRINT_
 write(u6,*) 'ddV: nqR, nqB, nqT, nqO=',nqR,nqB,nqT,nqO
 #endif
-
-return
 
 end subroutine ddV_

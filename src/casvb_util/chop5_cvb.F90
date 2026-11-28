@@ -81,6 +81,4 @@ else
 end if
 call mma_allocate(ipermzeta,norb,nzeta,label='ipermzeta')
 
-return
-
 end subroutine chop5_cvb

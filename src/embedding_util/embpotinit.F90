@@ -25,19 +25,17 @@ subroutine embPotInit(preparingOutput)
 !                                                                      *
 !***********************************************************************
 
-use Embedding_Global, only: embDebug, embPotPath, nEmbGridPoints, outGridPath, outGridPathGiven, embGridCoord, embPotVal, embWeight
+use Embedding_Global, only: embDebug, embGridCoord, embPotPath, embPotVal, embWeight, nEmbGridPoints, outGridPath, outGridPathGiven
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp, u6
 
 implicit none
-! Switch to toggle whether only information relevant for the
-! output needs to be read
 logical(kind=iwp), intent(in) :: preparingOutput
-
+integer(kind=iwp) :: i, iunit
+integer(kind=iwp), external :: isFreeUnit
+! preparingOutput: Switch to toggle whether only information relevant for the output needs to be read
 ! iunit: Unit of input file (the embedding potential)
 ! i: Index
-integer(kind=iwp) :: iunit, i
-integer(kind=iwp), external :: isFreeUnit
 
 embDebug = .false.
 
@@ -75,21 +73,15 @@ if (embDebug) then
   write(u6,*) '---------------------------------------------------'
   write(u6,*) 'Potential has been read in. Coords:'
   do i=1,nEmbGridPoints
-    if (mod(i,587) == 0) then
-      write(u6,*) i,embGridCoord(:,i)
-    end if
+    if (mod(i,587) == 0) write(u6,*) i,embGridCoord(:,i)
   end do
   write(u6,*) '---------------------------------------------------'
   write(u6,*) 'Potential value, weight'
   do i=1,nEmbGridPoints
-    if (mod(i,587) == 0) then
-      write(u6,*) i,embPotVal(i),embWeight(i)
-    end if
+    if (mod(i,587) == 0) write(u6,*) i,embPotVal(i),embWeight(i)
   end do
   write(u6,*) '---------------------------------------------------'
   write(u6,*) '---------------------------------------------------'
 end if
-
-return
 
 end subroutine embPotInit

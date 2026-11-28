@@ -26,7 +26,6 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: jState = 1
 real(kind=wp), intent(in) :: EigVec(nState,nState)
 integer(kind=iwp) :: iDisk, iiState, iState
 #ifdef _HDF5_
@@ -34,6 +33,7 @@ integer(kind=iwp) :: jSNum
 #endif
 logical(kind=iwp) :: Close_refwfn
 real(kind=wp), allocatable :: cCI(:), mCI(:)
+integer(kind=iwp), parameter :: jState = 1
 
 call mma_allocate(mCI,nConf,Label='MixCICoeff')
 call mma_allocate(cCI,nConf,Label='CICoeff')

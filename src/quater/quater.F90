@@ -29,7 +29,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-real(kind=wp) :: U1(3), U2(3), V1(3), V2(3), V1best(3), V2best(3), Q(0:3)
+real(kind=wp) :: Q(0:3), U1(3), U2(3), V1(3), V1best(3), V2(3), V2best(3)
 
 debug = .false.
 call quaterinit()
@@ -70,7 +70,5 @@ call QuaterReport(V1best,V2best,V1,V2)
 call QuaterFinish()
 
 ireturn = 0
-
-return
 
 end subroutine quater

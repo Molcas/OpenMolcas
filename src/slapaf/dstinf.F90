@@ -28,9 +28,9 @@ integer(kind=iwp) :: i, iDo_dDipM, iIrrep, iOff, iPrint, iRout, isAtom, iTemp, j
                      nTemp
 real(kind=wp) :: r, r_Iter, x1, x2, xWeight, y1, y2, z1, z2
 logical(kind=iwp) :: do_fullprintcoords, do_printcoords, Found
+real(kind=wp), allocatable :: CC(:,:), Cx_p(:,:), RV(:,:), xyz(:,:)
 character(len=LenIn), allocatable :: LblTMP(:)
 character(len=2), allocatable :: Element(:)
-real(kind=wp), allocatable :: CC(:,:), Cx_p(:,:), RV(:,:), xyz(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *

@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: dima, dimbe, dimb, no, LunAux
 real(kind=wp), intent(out) :: Ww(dima,dimbe,dimb,no)
-character(len=8) :: LunName
+character(len=8), intent(in) :: LunName
 integer(kind=iwp) :: length
 
 !open(LunAux,file=LunName,form='unformatted')
@@ -32,7 +32,5 @@ call rea_chcc(LunAux,length,Ww)
 !mp Ww(1:length) = Zero
 
 close(LunAux)
-
-return
 
 end subroutine ReaW3hlp1

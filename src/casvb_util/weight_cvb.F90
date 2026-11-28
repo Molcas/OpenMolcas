@@ -33,6 +33,4 @@ do iel=1,nel
   end do
 end do
 
-return
-
 end subroutine weight_cvb

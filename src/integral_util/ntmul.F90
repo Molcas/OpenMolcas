@@ -44,8 +44,6 @@ do jj=1,nRowB,Incj
 
 end do    ! End of sectioning
 
-return
-
 end subroutine NTMul
 
 #else
@@ -133,8 +131,6 @@ if (mxind >= nlink) return
 call WarningMessage(2,'MxInd < nLink')
 write(u6,*) 'mxind,nlink=',mxind,nlink
 call Abend()
-
-return
 
 end subroutine ntmul
 

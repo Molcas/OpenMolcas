@@ -21,14 +21,14 @@ use Definitions, only: iwp
 implicit none
 ! This supports up to about 100 active orbitals
 character(len=500), intent(inout) :: str
+integer(kind=iwp) :: i, idxOrb
 character(len=500) :: str2
 character(len=8) :: TempStr
-integer(kind=iwp) :: i, idxOrb
 
 idxOrb = 0
 
 ! Convert DIOC to Dice format
-str2 = ' '
+str2 = ''
 do i=1,len(str)
   select case (str(i:i))
     case ('2')

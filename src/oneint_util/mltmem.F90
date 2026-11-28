@@ -27,6 +27,4 @@ nComp = nTri_Elem1(lr)
 Mem = 3*nHer*(la+1)+3*nHer*(lb+1)+3*nHer*(lr+1)+3*(la+1)*(lb+1)*(lr+1)+nTri_Elem1(la)*nTri_Elem1(lb)*nComp
 if (RMat_type_integrals) Mem = Mem+la+lb+lr+1
 
-return
-
 end subroutine MltMem

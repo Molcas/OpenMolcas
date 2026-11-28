@@ -66,9 +66,7 @@ do iCar=1,3
   mabMax = la+lb+llab
   mcdMax = lc+ld+llcd
 
-  if (mabMax /= 0) then
-    xyz2D(:,iCar,1,0) = PAWP(:,iCar)*xyz2D(:,iCar,0,0)
-  end if
+  if (mabMax /= 0) xyz2D(:,iCar,1,0) = PAWP(:,iCar)*xyz2D(:,iCar,0,0)
   if (mabMax-1 == 1) then
     xyz2D(:,iCar,2,0) = PAWP(:,iCar)*xyz2D(:,iCar,1,0)+B10(:,iCar)*xyz2D(:,iCar,0,0)
   else if (mabMax-1 > 1) then
@@ -81,9 +79,7 @@ do iCar=1,3
 
   ! Compute 2D integrals with index (0,i)
 
-  if (mcdMax /= 0) then
-    xyz2D(:,iCar,0,1) = QCWQ(:,iCar)*xyz2D(:,iCar,0,0)
-  end if
+  if (mcdMax /= 0) xyz2D(:,iCar,0,1) = QCWQ(:,iCar)*xyz2D(:,iCar,0,0)
   if (mcdMax-1 == 1) then
     xyz2D(:,iCar,0,2) = QCWQ(:,iCar)*xyz2D(:,iCar,0,1)+B01(:,iCar)*xyz2D(:,iCar,0,0)
   else if (mcdMax-1 > 1) then
@@ -145,7 +141,5 @@ end do
 !    end do
 !  end do
 !end if
-
-return
 
 end subroutine Rs2Dmm

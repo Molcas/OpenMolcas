@@ -275,6 +275,4 @@ do
   end if
 end do
 
-return
-
 end subroutine hqr

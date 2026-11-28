@@ -26,6 +26,4 @@ call qpg_dArray(Label,Found,mCmo)
 if (.not. Found) Label = 'Guessorb'
 call Get_dArray_chk(Label,CMO,nCMO)
 
-return
-
 end subroutine Get_Cmo
