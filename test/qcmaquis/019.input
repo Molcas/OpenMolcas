@@ -10,6 +10,7 @@
 *  Both DMRG-SCF runs start from the same SCF orbitals (INPORB); the second
 *  one (SECOnd) must reproduce the first one (TWOStep) exactly: iterations and
 *  energy. A lost fallback shows up as different RASSCF_ITER/E_RASSCF values.
+*  NoCD is set in GATEWAY, so the test does not depend on MOLCAS_NEW_DEFAULTS.
 *-------------------------------------------------------------------------------
 >> RM -FORCE TEST_QCMAQUIS
 >> IF ( $MOLCAS_DRIVER = UNKNOWN_VARIABLE )
@@ -27,6 +28,7 @@ Angstrom
  N       0.000000  0.000000  -0.54880
  N       0.000000  0.000000   0.54880
  basis=cc-pvdz
+ NoCD
 &SEWARD
 &SCF
 >> COPY $Project.ScfOrb INPORB
