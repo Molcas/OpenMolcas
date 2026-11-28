@@ -23,7 +23,7 @@ subroutine WfCtl_Hess(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,iRHSCIDISP,c
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use Symmetry_Info, only: Mul
 use ipPage, only: ipclose, ipget, ipin, ipin1, ipnout, ipout, opout, W
@@ -33,7 +33,7 @@ use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: GA_Create, MT_DBL
 #endif
 use Spool, only: LuWr
-use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC, XISPSM
+use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma
 use Orbital_Spaces, only: nAsh, nSym
 use CI_Input, only: nRs2
@@ -189,15 +189,12 @@ do
     end if
     iSym_Old = iSym
 
-    PState_SYM = Mul(CI_St(iState)%STSym,iSym)
+    PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
     nconf1 = ncsf(PState_Sym)
     CI = .false.
     if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
 
     if (CI .and. (nconf1 == 1) .and. (isym == 1)) CI = .false.
-    ! Initiate CSF <-> SD
-    if (CI) call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
-
     ! Calculate length of the density, Fock and Kappa matrix etc
     ! notice that this matrixes not necessary are symmetric.
     ! Store pointers.
@@ -207,10 +204,10 @@ do
     !
     ! Output: Commonblocks (Pointers.fh)
 
-    PState_SYM = Mul(CI_St(iState)%STSym,iSym)
-    !nConf2 = nint(xispsm(PState_SYM,1))
+    PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
+    !nConf2 = CI_Lib_Space(iState)%nDet(PState_SYM)
     !nConf2 = ndtasm(PState_SYM)
-    nconf3 = nint(max(xispsm(PState_SYM,1),xispsm(CI_St(iState)%STSym,1)))
+    nconf3 = max(CI_Lib_Space(iState)%nDet(PState_SYM),CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym))
     !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
 
     if (doDMRG) then  ! yma
@@ -280,7 +277,7 @@ do
   if (jspin == 0) then
     nconf1 = ncsf(PState_Sym)
   else
-    nConf1 = nint(xispsm(Pstate_Sym,1))
+    nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
   end if
 
   ! Allocate areas for scratch and state variables
@@ -471,7 +468,7 @@ do
       !*****************************************************************
       !                                                                *
       if (CI) then
-        call CISigma(jspin,CI_St(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,.true.)
+        call CISigma(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,.true.)
         Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 #       ifdef _DEBUGPRINT_
         call ipin(ipCI)
@@ -548,7 +545,7 @@ do
       call RecPrt('CI','(3F10.4)',W(ipCI)%A,1,nConf1)
       call RecPrt('CId','(3F10.4)',W(ipCId)%A,1,nConf1)
 #     endif
-      call CIDens(Response,ipCI,ipCId,CI_St(iState)%STSym,PState_Sym,Pens,Dens)     ! Jeppe's
+      call CIDens(Response,ipCI,ipCId,CI_Lib_Space(iState)%STSym,PState_Sym,Pens,Dens)     ! Jeppe's
 
 #     ifdef _DEBUGPRINT_
       write(LuWr,*) 'After CIDens'

@@ -34,8 +34,8 @@ subroutine DERTG3(DOG3,DOPAR,LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,
 ! all the symmetries (The ''absolute'' active index).
 
 use Symmetry_Info, only: Mul
-use CI_Info, only: CI_St
-use CI_States, only: CI_Epq_Psi, CI_New_Tag
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MXCI
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
@@ -74,7 +74,7 @@ unused_var(DOPAR)
 ! Put in zeroes. Recognize special cases:
 !OVL = One
 if (NASHT == 0) return
-if (CI_St(iState)%nActEl == 0) return
+if (CI_Lib_Space(iState)%nActEl == 0) return
 !if (LSYM1 /= LSYM2) OVL = Zero
 !TG1(:,:) = Zero
 !TG2(:,:,:,:) = Zero
@@ -93,17 +93,17 @@ end if
 call mma_allocate(P2LEV,2,NASHT**2,Label='P2LEV')
 IP = 0
 ! First, IL < JL pairs.
-do IL=1,CI_St(iState)%nLev-1
-  P2LEV(1,IP+1:IP+CI_St(iState)%nLev-IL) = IL
-  P2LEV(2,IP+1:IP+CI_St(iState)%nLev-IL) = [(JL,JL=IL+1,CI_St(iState)%nLev)]
-  IP = IP+CI_St(iState)%nLev-IL
+do IL=1,CI_Lib_Space(iState)%nLev-1
+  P2LEV(1,IP+1:IP+CI_Lib_Space(iState)%nLev-IL) = IL
+  P2LEV(2,IP+1:IP+CI_Lib_Space(iState)%nLev-IL) = [(JL,JL=IL+1,CI_Lib_Space(iState)%nLev)]
+  IP = IP+CI_Lib_Space(iState)%nLev-IL
 end do
 ! Then, IL = JL pairs.
-P2LEV(1,IP+1:IP+CI_St(iState)%nLev) = [(IL,IL=1,CI_St(iState)%nLev)]
-P2LEV(2,IP+1:IP+CI_St(iState)%nLev) = [(IL,IL=1,CI_St(iState)%nLev)]
-IP = IP+CI_St(iState)%nLev
+P2LEV(1,IP+1:IP+CI_Lib_Space(iState)%nLev) = [(IL,IL=1,CI_Lib_Space(iState)%nLev)]
+P2LEV(2,IP+1:IP+CI_Lib_Space(iState)%nLev) = [(IL,IL=1,CI_Lib_Space(iState)%nLev)]
+IP = IP+CI_Lib_Space(iState)%nLev
 ! Last, IL > JL pairs.
-do IL=2,CI_St(iState)%nLev
+do IL=2,CI_Lib_Space(iState)%nLev
   P2LEV(1,IP+1:IP+IL-1) = IL
   P2LEV(2,IP+1:IP+IL-1) = [(JL,JL=1,IL-1)]
   IP = IP+IL-1
@@ -115,20 +115,20 @@ end do
 ! -D(V,U)*TG2(T,X,Y,Z) C -D(Y,U)*TG2(V,X,T,Z)
 if (DOG3) then
   do IP1=1,NASHT**2
-    IT = CI_St(istate)%L2Act(P2LEV(1,IP1))
-    IU = CI_St(istate)%L2Act(P2LEV(2,IP1))
+    IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
+    IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
     ITS = IASYM(IT)
     IUS = IASYM(IU)
     IS1 = Mul(Mul(ITS,IUS),LSYM1)
     do IP2=1,IP1
-      IV = CI_St(istate)%L2Act(P2LEV(1,IP2))
-      IX = CI_St(istate)%L2Act(P2LEV(2,IP2))
+      IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2))
+      IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2))
       IVS = IASYM(IV)
       IXS = IASYM(IX)
       IS2 = Mul(Mul(IVS,IXS),IS1)
       do IP3=1,IP2
-        IY = CI_St(istate)%L2Act(P2LEV(1,IP3))
-        IZ = CI_St(istate)%L2Act(P2LEV(2,IP3))
+        IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
+        IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
         IYS = IASYM(IY)
         IZS = IASYM(IZ)
         IS3 = Mul(Mul(IYS,IZS),IS2)
@@ -150,11 +150,11 @@ end if
 ! Then, the 2-particle density matrix:
 ! <PSI1|E(T,U,V,X)|PSI2>  = <PSI1|E(TU)E(VX)|PSI2> - D(V,U)*TG2(T,U,V,X)
 do IP1=1,NASHT**2
-  IT = CI_St(istate)%L2Act(P2LEV(1,IP1))
-  IU = CI_St(istate)%L2Act(P2LEV(2,IP1))
+  IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
+  IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
   do IP2=1,IP1
-    IV = CI_St(istate)%L2Act(P2LEV(1,IP2))
-    IX = CI_St(istate)%L2Act(P2LEV(2,IP2))
+    IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2))
+    IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2))
     if (IP1 /= IP2) then
       DTG2(IT,IU,IV,IX) = DTG2(IT,IU,IV,IX)+DTG2(IV,IX,IT,IU)
       DTG2(IV,IX,IT,IU) = Zero
@@ -170,7 +170,7 @@ end do
 ! But we also need the 'usual' pair index in order to use the
 ! packed addressing.
 
-NCI1 = CI_St(istate)%nCSF(LSYM1)
+NCI1 = CI_Lib_Space(istate)%nCSF(LSYM1)
 ! Overlap:
 !if (LSYM1 == LSYM2) OVL = DDOT_(NCI1,CI1,1,CI2,1)
 if (LSYM1 == LSYM2) then
@@ -181,7 +181,7 @@ end if
 ! Allocate as many vectors as possible:
 ! Wishful thinking:
 NVECS = 2*NASHT**2
-NLEV = CI_St(istate)%nLev
+NLEV = CI_Lib_Space(istate)%nLev
 ! But what is really available?
 ! tags of the CI vectors for CI_Epq_Psi: CI1, CI2 and each buffered
 ! Sigma2 = E(YZ) Psi2 (applied for every IP2)
@@ -233,8 +233,8 @@ do IP3STA=1,NASHT**2,NYZBUF
     ! Translate to levels in the SGUGA coupling order:
     IL = P2LEV(1,IP3)
     JL = P2LEV(2,IP3)
-    IY = CI_St(istate)%L2Act(IL)
-    IZ = CI_St(istate)%L2Act(JL)
+    IY = CI_Lib_Space(istate)%L2Act(IL)
+    IZ = CI_Lib_Space(istate)%L2Act(JL)
     IYS = IASYM(IY)
     IZS = IASYM(IZ)
     ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
@@ -264,8 +264,8 @@ do IP3STA=1,NASHT**2,NYZBUF
       ! Translate to levels:
       JL = P2LEV(1,IP1)
       IL = P2LEV(2,IP1)
-      IT = CI_St(istate)%L2Act(IL)
-      IU = CI_St(istate)%L2Act(JL)
+      IT = CI_Lib_Space(istate)%L2Act(IL)
+      IU = CI_Lib_Space(istate)%L2Act(JL)
       ITS = IASYM(IT)
       IUS = IASYM(IU)
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
@@ -286,8 +286,8 @@ do IP3STA=1,NASHT**2,NYZBUF
         LFROMD = LFROMD+1
         cycle
       end if
-      IY = CI_St(istate)%L2Act(P2LEV(1,IP3))
-      IZ = CI_St(istate)%L2Act(P2LEV(2,IP3))
+      IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
+      IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
       ! LFROM will be start element of Sigma2=E(YZ) Psi2
       IYS = IASYM(IY)
       IZS = IASYM(IZ)
@@ -296,14 +296,14 @@ do IP3STA=1,NASHT**2,NYZBUF
       JM = P2LEV(2,IP3)
       ! Batch the IP2 of the same x level so that the sums over IP1 become DGEMM.
       do IXLEV0=1,NLEV
-        IX = CI_St(istate)%L2Act(IXLEV0)
+        IX = CI_Lib_Space(istate)%L2Act(IXLEV0)
         IXS = IASYM(IX)
         NVEC = 0
         do IP2=IP3,IP1END
           if (P2LEV(2,IP2) /= IXLEV0) cycle
           NVEC = NVEC+1
           IL = P2LEV(1,IP2)
-          IV = CI_St(istate)%L2Act(IL)
+          IV = CI_Lib_Space(istate)%L2Act(IL)
           IP2_tmp(NVEC) = IP2
           ISTAU_tmp(NVEC) = Mul(Mul(IASYM(IV),IXS),ISSG2)
           BUFX(:,NVEC) = Zero
@@ -318,10 +318,10 @@ do IP3STA=1,NASHT**2,NYZBUF
         do IVEC=1,NVEC
           IP2 = IP2_tmp(IVEC)
           ISTAU = ISTAU_tmp(IVEC)
-          NTAU = CI_St(istate)%nCSF(ISTAU)
+          NTAU = CI_Lib_Space(istate)%nCSF(ISTAU)
           IL = P2LEV(1,IP2)
           JL = IXLEV0
-          IV = CI_St(istate)%L2Act(IL)
+          IV = CI_Lib_Space(istate)%L2Act(IL)
           if ((ISTAU == LSYM1) .and. (DTG2(IV,IX,IY,IZ) /= Zero)) then
             !! For left derivative: <I|Evx Eyz|Psi2>
             CLAG1(1:NTAU) = CLAG1(1:NTAU)+DTG2(IV,IX,IY,IZ)*BUFX(1:NTAU,IVEC)
@@ -337,8 +337,8 @@ do IP3STA=1,NASHT**2,NYZBUF
           if (.not. DOG3) cycle
           ! Coefficients Dtuvxyz of the IP1 sigma vectors with the symmetry of Tau
           do IP1=max(IP2,IP1STA),IP1END
-            IT = CI_St(istate)%L2Act(P2LEV(1,IP1))
-            IU = CI_St(istate)%L2Act(P2LEV(2,IP1))
+            IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
+            IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
             ISSG1 = Mul(Mul(IASYM(IT),IASYM(IU)),LSYM1)
             if (ISSG1 /= ISTAU) cycle
             ! Here the value is <PSI1|E(IT1,IU1)E(IT2,IU2)E(IT3,IU3)|PSI2>
@@ -368,8 +368,8 @@ do IP3STA=1,NASHT**2,NYZBUF
       ! Translate to levels:
       IL = P2LEV(1,IP1)
       JL = P2LEV(2,IP1)
-      IT = CI_St(istate)%L2Act(IL)
-      IU = CI_St(istate)%L2Act(JL)
+      IT = CI_Lib_Space(istate)%L2Act(IL)
+      IU = CI_Lib_Space(istate)%L2Act(JL)
       ITS = IASYM(IT)
       IUS = IASYM(IU)
       ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
@@ -385,8 +385,8 @@ do IP3STA=1,NASHT**2,NYZBUF
       LTO = LTO+1
       cycle
     end if
-    IY = CI_St(istate)%L2Act(P2LEV(1,IP3))
-    IZ = CI_St(istate)%L2Act(P2LEV(2,IP3))
+    IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
+    IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
     ! LFROM will be start element of Sigma2=E(YZ) Psi2
     IYS = IASYM(IY)
     IZS = IASYM(IZ)

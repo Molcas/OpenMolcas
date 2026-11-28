@@ -20,12 +20,8 @@ use qcmaquis_interface_cfg, only: dmrg_file
 use qcmaquis_info, only: qcmaquis_info_deinit
 use caspt2_module, only: DMRG
 #endif
-#if 0
-! NOT TESTED
-use OFembed, only: FMaux
-#endif
 use ChoCASPT2, only: NASplit, NISplit, NumCho_PT2
-use CI_States, only: CI_Free_State
+use CI_Lib_States, only: CI_Free_State
 use Orbital_Spaces, only: NASH
 use caspt2_global, only: CMOPT2, DMIX, DREF, DWGT, FIFA, FIMO, IDCIEX, IDSCT, IDTCEX, PREF, TAT, TORB, Weight
 use caspt2_module, only: IfChol, nIsh, nSsh, nSym
@@ -50,10 +46,6 @@ if (IfChol) then
   end do
   ! Deallocate memory used as index arrays in the setup section
   call setup_cho(nSym,nIsh,nAsh,nSsh,NumCho_pt2,'FREE')
-# if 0
-  ! NOT TESTED
-  call mma_deallocate(FMaux,safe='*')
-# endif
   ! deallocate chovec_io arrays
   call trachosz_free()
 end if

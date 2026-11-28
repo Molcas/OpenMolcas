@@ -18,11 +18,10 @@ subroutine WfCtl_MSPD(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iP
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
-use Symmetry_Info, only: Mul
+use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: ipCI, ipDia, IRLXROOT, ISMECIMSPD, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC, OVERRIDE, &
-                     ResQaaLag2, XISPSM
+                     ResQaaLag2
 use Orbital_Spaces, only: nAsh
 use CI_Input, only: nRS2
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nRoots, StepType, TwoStep
@@ -73,13 +72,10 @@ if (lSAVE) then
   call Abend()
 end if
 isym = 1
-nconf1 = ncsf(CI_St(iState)%STSym)
+nconf1 = ncsf(CI_Lib_Space(iState)%STSym)
 
 CI = .false.
 if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
-
-! Initiate CSF <-> SD
-call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 
 ! Calculate length of the density, Fock and Kappa matrix etc
 ! notice that this matrices are not necessarily symmetric.
@@ -90,7 +86,7 @@ call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
 !
 ! Output: Commonblocks (Pointers.fh)
 
-nConf3 = nint(max(xispsm(CI_St(iState)%STSym,1),xispsm(CI_St(iState)%STSym,1)))
+nConf3 = CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym)
 
 call Setup_MCLR(iSym)
 
@@ -107,7 +103,7 @@ if (isNAC) override = .true.
 
 call mma_allocate(FANCY,nroots**3,Label='FANCY')
 call mma_allocate(rCHC,nRoots,Label='rCHC')
-call CIDia_SA(CI_St(iState)%STSym,rCHC,Fancy)
+call CIDia_SA(CI_Lib_Space(iState)%STSym,rCHC,Fancy)
 call mma_deallocate(rCHC)
 
 call ipOut(ipdia)
@@ -417,6 +413,7 @@ end if
 ! related to this symmetry
 
 call mma_deallocate(Fancy)
+call ExplH_SA_Free()
 call mma_deallocate(iPre)
 
 call ipclose(ipdia)

@@ -16,7 +16,7 @@ subroutine MS_Res(IVEC,JVEC,stKet,coeff,RightKet,CNT)
 ! The transition density is taken between the state stKet and sum_I coeff(I)*CI_I.
 ! The state stKet is the ket of MKTG3 if RightKet, otherwise the bra.
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri3_Elem
 use caspt2_global, only: IDTCEX, LUCIEX
 use caspt2_module, only: ISCF, MXCI, NASHT, NCONF, NSTATE
@@ -73,9 +73,9 @@ else
 end if
 
 if (RightKet) then
-  call MKTG3(CI_St(iState)%STSym,CI_St(iState)%STSym,CIBra,CIKet,OVL,TG1,TG2,NTG3,TG3)
+  call MKTG3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,CIBra,CIKet,OVL,TG1,TG2,NTG3,TG3)
 else
-  call MKTG3(CI_St(iState)%STSym,CI_St(iState)%STSym,CIKet,CIBra,OVL,TG1,TG2,NTG3,TG3)
+  call MKTG3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,CIKet,CIBra,OVL,TG1,TG2,NTG3,TG3)
 end if
 call mma_deallocate(CIBra)
 call mma_deallocate(CIKet)

@@ -12,12 +12,13 @@
 subroutine David5(nDet,mxItr,nItr,CI_Conv,ThrEne,iSel,ExplE,ExplV,nTU,TU,nTUVX,TUVX)
 
 use timers, only: TimeDavid, TimeSigma
-use rasscf_global, only: DE, DoFaro, hRoots, ICIRST, lRoots, MAXJT
-use ci_interfaces, only: Faro_nTmp, Mk_H_Psi
+use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT
+use CI_Lib, only: CI_Lib_Sigma
 use rasscf_files, only: ITERFILE, LUDAVID
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use rasscf_global, only: NCONF, NSEL
 use davctl_mod, only: istart, n_Roots, nkeep, nvec
+use Rank0_Sync, only: Rank0_Bcast
 use output_ras, only: IPRLOC, RC_CI
 use PrintLevel, only: DEBUG, USUAL
 use Molcas, only: MxRoot
@@ -38,20 +39,10 @@ real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, Hji
                  Time2(2), updsiz, Z
 logical(kind=iwp) :: Skip
 real(kind=wp), allocatable :: Cs(:), Es(:), Hs(:), Scr1(:,:), Scr2(:,:), Scr3(:,:), Ss(:), Vec1(:), Vec3(:)
-real(kind=wp), allocatable, target :: ctemp(:), sigtemp(:), Tmp(:)
+real(kind=wp), allocatable, target :: Tmp(:)
 real(kind=wp), pointer, contiguous :: Vec2(:)
 integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), external :: dDot_, dnrm2_
-
-if (DoFaro) then
-  ! determinant wavefunctions Faroald (not with RAS, Faro_nTmp)
-  call mma_allocate(sigtemp,Faro_nTmp(),label='sgm')
-  call mma_allocate(ctemp,Faro_nTmp(),label='psi')
-else
-  ! determinant wavefunctions Lucia
-  call mma_allocate(ctemp,ndet,label='CTEMP')
-  call mma_allocate(sigtemp,ndet,label='SIGTEM')
-end if
 
 !-----------------------------------------------------------------------
 ! MGD dec 2017 : When optimizing many states, the lowest ones tend to
@@ -115,7 +106,9 @@ do it_ci=1,mxItr
 
     call Timing(Time2(1),dum1,dum2,dum3)
 
-    call Mk_H_Psi(iState,CI_St(iState)%STSym,nConf,Vec1,Vec2,ctemp,sigtemp,size(ctemp),nTU,TU,nTUVX,TUVX)
+    ! H|Psi> of the CI library (H of the CI state, its symmetry)
+    call CI_Lib_Sigma(iState,0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf, &
+      Vec1,nConf,Vec2)
 
     ! Timings on generation of the sigma vector
     call Timing(Time2(2),dum1,dum2,dum3)
@@ -166,6 +159,10 @@ do it_ci=1,mxItr
   ! nBasVec returned as nr of orthonormal solutions to HC=SCE
   nBasVec = nConf
   call HCSCE(ntrial,Hs,Ss,Cs,Es,nBasVec)
+  ! all processes use rank 0's subspace solution (see Rank0_Sync)
+  call Rank0_Bcast(nBasVec)
+  call Rank0_Bcast(Es(1:ntrial))
+  call Rank0_Bcast(Cs(1:ntrial*ntrial))
   if (nBasVec < lRoots) then
     write(u6,*) 'David: nBasVec less than lRoots'
     write(u6,*) 'nBasvec, lRoots = ',nBasVec,lRoots
@@ -290,6 +287,9 @@ do it_ci=1,mxItr
       if (jRoot == nconverged+1) nconverged = nconverged+1
     end if
   end do
+  ! the same decision on all processes
+  call Rank0_Bcast(iConv)
+  call Rank0_Bcast(nconverged)
   if (iskipconv == 0) nconverged = 0
   if (iConv >= lRoots-hroots) then
     Skip = .true.
@@ -415,6 +415,9 @@ do it_ci=1,mxItr
       Vec3(:) = Vec3(:)-ovl*Vec2(:)
     end do
     updsiz = dnrm2_(nconf,Vec3,1)
+    ! the same decision on all processes (it sets the number of sigma
+    ! vectors, and so of global sums, in the next iteration)
+    call Rank0_Bcast(updsiz)
     if (updsiz > 1.0e-6_wp) then
       Vec3(:) = Vec3(:)/updsiz
       nnew = nnew+1
@@ -459,8 +462,6 @@ call mma_deallocate(Scr1)
 call mma_deallocate(Scr2)
 call mma_deallocate(Scr3)
 
-call mma_deallocate(ctemp)
-call mma_deallocate(sigtemp)
 
 call Timing(Time1(2),dum1,dum2,dum3)
 TimeDavid = TimeDavid+Time1(2)-Time1(1)

@@ -18,10 +18,10 @@ subroutine WfCtl_td(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,iRHSCIDISP,con
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Symmetry_Info, only: Mul
 use ipPage, only: ipclose, ipget, ipin, ipin1, ipnout, ipout, opout, W
-use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC, XISPSM
+use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma_td
 use Orbital_Spaces, only: nSym
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, nTPert, Omega, PotNuc, &
@@ -78,15 +78,12 @@ if (PT2) kkkSym = 1
 ! Starting loop over all symmetries/PT
 
 do iSym=kksym,kkksym
-  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
+  PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
   nconf1 = ncsf(PState_Sym)
   CI = .false.
   if ((iMethod == 2) .and. (nconf1 > 0)) CI = .true.
 
   if (CI .and. (nconf1 == 1) .and. (isym == 1)) CI = .false.
-  ! Initiate CSF <-> SD
-  if (CI) call InCSFSD(Mul(iSym,CI_St(iState)%STSym),CI_St(iState)%STSym)
-
   ! Calculate length of the density, Fock and Kappa matrix etc
   ! notice that this matrixes not necessary are symmetric.
   ! Store pointers.
@@ -96,10 +93,10 @@ do iSym=kksym,kkksym
   !
   ! Output: Commonblocks (Pointers.fh)
 
-  PState_SYM = Mul(CI_St(iState)%STSym,iSym)
-  !nConf2 = nint(xispsm(PState_SYM,1))
+  PState_SYM = Mul(CI_Lib_Space(iState)%STSym,iSym)
+  !nConf2 = CI_Lib_Space(iState)%nDet(PState_SYM)
   !nConf2 = ndtasm(PState_SYM)
-  nconf3 = nint(max(xispsm(PState_SYM,1),xispsm(CI_St(iState)%STSym,1)))
+  nconf3 = max(CI_Lib_Space(iState)%nDet(PState_SYM),CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym))
   !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
 
   ! Setup is realted to symmetry treatment
@@ -167,7 +164,7 @@ do iSym=kksym,kkksym
     if (jspin == 0) then
       nconf1 = ncsf(PState_Sym)
     else
-      nConf1 = nint(xispsm(Pstate_Sym,1))
+      nConf1 = CI_Lib_Space(iState)%nDet(Pstate_Sym)
     end if
     if (.not. lCalc(iDisp)) then
       converged(isym) = .false.
@@ -336,7 +333,7 @@ do iSym=kksym,kkksym
 
         if (CI) then
           ! Adjusted to timedep
-          call CISigma_td(jspin,CI_St(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
+          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
           Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 
           ! This will give us a better

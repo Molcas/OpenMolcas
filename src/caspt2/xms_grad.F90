@@ -14,7 +14,7 @@
 subroutine XMS_Grad(H0,U0,UEFF,OMGDER)
 
 use Index_Functions, only: nTri_Elem
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: CLag, CLagFull, CMOPT2, do_csf, do_nac, DPT2_tot, FIFA, FIFA_all, FIFASA_all, if_equalW, iRoot1, iRoot2, &
                          NDREF, nOLag, OLag, RDMSCF, TORB
 use caspt2_module, only: ENERGY, IFDW, IFRMS, IFXMS, MXCI, NASHT, NBAS, NBAST, NBSQT, NCONF, NDEL, NFRO, NISH, NROOTS, NSTATE, &
@@ -36,7 +36,7 @@ real(kind=wp), allocatable :: CI1(:), CI2(:), DPT2(:), DPT2_AO(:), DRDMSA(:,:), 
 integer(kind=iwp), parameter :: jstate = 1
 real(kind=wp), external :: ddot_
 
-nLev = CI_St(jstate)%nLev
+nLev = CI_Lib_Space(jstate)%nLev
 
 call mma_allocate(SLag,nState,nState,Label='SLag')
 

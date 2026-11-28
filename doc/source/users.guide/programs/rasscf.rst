@@ -1393,6 +1393,8 @@ A list of these keywords is given below:
   This keyword forces the program to obey the input. Normally, the program can
   decide to change the input requests, in order to optimize the calculation.
   Using the :kword:`EXPERT` keyword, such changes are disallowed.
+  With :kword:`EXPERT`, a lost active space (see :kword:`ACTThreshold`) only gives
+  a warning; the calculation is not stopped.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="EXPERT" APPEAR="Expert input" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: EXPErt <advanced>
@@ -1400,6 +1402,83 @@ A list of these keywords is given below:
               This keyword forces the program to obey the input. Normally, the program can
               decide to change the input requests, in order to optimize the calculation.
               Using the EXPERT keyword, such changes are disallowed.
+              With EXPERT, a lost active space (see ACTThreshold) only gives a warning;
+              the calculation is not stopped.
+              </HELP>
+              </KEYWORD>
+
+:kword:`ACTThreshold`
+  At the end of the calculation, the program compares the converged active orbitals
+  with the active orbitals it started from. For each irreducible representation it
+  forms :math:`M = C_\text{start}^\dagger S C_\text{conv}` and prints, for each
+  starting active orbital :math:`i`, its weight outside the converged active space,
+  :math:`w_i = 1 - \sum_j M_{ij}^2`, and the deficit :math:`D = n_\text{act} -
+  \sum_{ij} M_{ij}^2 = \sum_i w_i`: the number of orbitals' worth of the starting
+  active space that has left the active space. The cosines of the principal angles
+  between the two active subspaces (the singular values of :math:`M`) are printed as
+  extra information. These quantities do not depend on rotations within the active
+  spaces; both orbital sets must be expanded in the same basis (in a basis-set series,
+  the start is projected by MORT). If the total deficit over all irreducible
+  representations exceeds the threshold given on the next line (default 1.0), the
+  active space counts as lost: the orbital files are written, and the module then
+  stops with the return code ``_RC_GENERAL_ERROR_`` (130), also within geometry
+  optimizations and molecular dynamics, after the message "The active space of the
+  starting orbitals was lost". :kword:`EXPERT` turns the stop into a warning, and a
+  threshold of 0 switches the check off. The check is done only in a restart, when
+  the starting orbitals hold the wave function of this calculation (the same number of
+  active electrons, spin, symmetry, active orbitals per irreducible representation,
+  roots and weights): a :file:`JOBIPH`/:file:`JOBOLD` file or an HDF5 file of RASSCF of
+  the same wave function, the RASSCF orbitals on the runfile in the later steps of a
+  loop of the input (geometry optimizations, molecular dynamics), and an HDF5 file
+  projected to another basis by MORT with the same active orbitals per irreducible
+  representation. Starting from SCF orbitals, a computed guess or an orbital text file
+  (which holds no wave-function information), or reusing the orbitals of another state
+  or active space, the CASSCF is expected to change the active orbitals, and no check
+  is done. The HDF5 file holds the total deficit (attribute ``ACTIVE_SPACE_DEFICIT``),
+  the deficits per irreducible representation (``ACTIVE_SPACE_DEFICIT_IRREP``) and the
+  cosines (``ACTIVE_SPACE_COSINES``).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ACTTHRESHOLD" APPEAR="Active-space check threshold" KIND="REAL" DEFAULT_VALUE="1.0" LEVEL="ADVANCED">
+              %%Keyword: ACTThreshold <advanced>
+              <HELP>
+              Threshold on the deficit of the active space, D = n_act - Sum_ij M_ij^2 with
+              M = C_start^T S C_conv over the active orbitals: the orbitals' worth of the
+              starting active space that left the active space (default 1.0). Above it, the
+              active space counts as lost and the module stops with _RC_GENERAL_ERROR_ (130),
+              unless EXPERT is given. 0 switches the check off. Only checked in a restart (the
+              starting orbitals hold the same wave function: JOBIPH/JOBOLD, RASSCF HDF5,
+              later steps of a geometry optimization or molecular dynamics, MORT).
+              </HELP>
+              </KEYWORD>
+
+:kword:`OCCThreshold`
+  At the end of the calculation, the program also checks the occupation numbers of the
+  converged active natural orbitals. An active orbital with an occupation number above
+  :math:`2-t` or below :math:`t`, with the threshold :math:`t` given on the next line
+  (default 0.005), adds hardly any correlation: it may have left the correlated space
+  (e.g. a lone pair that became a pure atomic orbital) although it is still in the
+  active space, which the deficit of :kword:`ACTThreshold` cannot see. Such orbitals are
+  flagged with their largest atomic contributions (Mulliken gross populations). If the
+  starting orbitals carry occupation numbers (:file:`JOBIPH`/:file:`JOBOLD`, an HDF5
+  file, an orbital file), the start and final occupation numbers of all active orbitals
+  are printed side by side: for each converged natural orbital its occupation in the
+  active density of the start, and the starting active orbital it overlaps most. The
+  check is done for every start, also without a restart, and only gives a warning: a
+  nearly empty or nearly doubly occupied orbital can be
+  intended, e.g. near a dissociation limit. A threshold of 0 switches it off. The flags
+  are stored in the HDF5 file (attribute ``ACTIVE_SPACE_OCC_FLAGS``: 1 nearly doubly
+  occupied, :math:`-1` nearly empty, 0 otherwise; with occupation numbers of the start
+  also ``ACTIVE_SPACE_OCC_START``, the occupations in the active density of the start).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OCCTHRESHOLD" APPEAR="Occupation check threshold" KIND="REAL" DEFAULT_VALUE="0.005" LEVEL="ADVANCED">
+              %%Keyword: OCCThreshold <advanced>
+              <HELP>
+              Threshold t of the occupation check of the converged active natural orbitals
+              (default 0.005): orbitals with an occupation number above 2-t or below t are
+              flagged with a warning (never an error), with their largest atomic
+              contributions. 0 switches the check off. Done for every start; with occupation
+              numbers on the starting orbitals, start and final occupations are printed
+              side by side.
               </HELP>
               </KEYWORD>
 
@@ -2234,19 +2313,21 @@ A list of these keywords is given below:
 
 :kword:`SGEX`
   The explicit Hamiltonian of keyword :kword:`SDAV` is computed with the
-  symmetric-group graphical unitary group approach (SGUGA) directly in the
-  CSF basis, instead of by the CI back end (Lucia, or Faroald with
-  :kword:`FAROALD`) through the determinant expansion of each configuration.
-  For CASSCF, RASSCF and GASSCF (also with :kword:`HEXS` or :kword:`DEXS`;
-  for GAS the matrix elements are evaluated in a relaxed space whose GAS
-  bounds are widened by one electron). Experimental.
+  split-graph unitary group approach (Split-Graph UGA, SGUGA) directly in the
+  CSF basis, instead of by Lucia (keyword :kword:`LUCIA`) through the
+  determinant expansion of each configuration. With the default CI library
+  (SGUGA, see :kword:`SGCI`) the explicit Hamiltonian is always computed this
+  way, and with :kword:`FAROALD` the keyword has no effect. For CASSCF, RASSCF
+  and GASSCF (also with :kword:`HEXS` or :kword:`DEXS`; for GAS the matrix
+  elements are evaluated in a relaxed space whose GAS bounds are widened by
+  one electron).
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SGEX" APPEAR="SGUGA explicit Hamiltonian" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: SGEX <advanced>
               <HELP>
               Compute the explicit Hamiltonian of the Davidson procedure (SDAV)
-              with SGUGA in the CSF basis instead of with the CI back end.
-              CASSCF, RASSCF and GASSCF. Experimental.
+              with SGUGA in the CSF basis instead of with Lucia (LUCIA).
+              CASSCF, RASSCF and GASSCF.
               </HELP>
               </KEYWORD>
 
@@ -2260,7 +2341,9 @@ A list of these keywords is given below:
   without symmetry; RAS and GAS spaces use string-driven sigma vectors over
   the determinants of the restricted space only, and :kword:`HEXS` and
   :kword:`DEXS` are supported. With DMRG, NECI or CASVB the keyword is
-  ignored; :kword:`SGEX` has no effect with it. Experimental.
+  ignored; :kword:`SGEX` has no effect with it. If Faroald cannot run the CI
+  (more than 30 active orbitals, or the determinants do not fit in the
+  memory), the CI is done by SGUGA, or by Lucia with :kword:`LUCIA`.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="FAROALD" APPEAR="Faroald CI" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: FAROald <advanced>
@@ -2268,26 +2351,40 @@ A list of these keywords is given below:
               Do the whole CI with Faroald (determinant-based) in its own CSF
               basis, without Lucia. CASSCF, RASSCF and GASSCF with or without
               symmetry, also with HEXS and DEXS, not with DMRG, NECI or CASVB.
-              Experimental.
               </HELP>
               </KEYWORD>
 
 :kword:`SGCI`
-  Do the whole CI with SGUGA in its own (split-graph) CSF basis: the diagonal,
-  the explicit Hamiltonian of the Davidson procedure, the sigma vectors, the
-  density matrices (including the spin density) and the CI transformation of
-  the orbital optimization, without Lucia. For CASSCF, RASSCF and GASSCF
-  (also with :kword:`HEXS`, :kword:`DEXS` and :kword:`TDM`; for GAS the
-  products of excitation operators are evaluated in a relaxed space whose GAS
-  bounds are widened by one electron); with :kword:`FAROALD`, DMRG or CASVB
-  the keyword is ignored. Experimental.
+  Do the whole CI with the split-graph unitary group approach (Split-Graph
+  UGA, SGUGA) in its own (split-graph) CSF basis: the diagonal, the explicit
+  Hamiltonian of the Davidson procedure, the sigma vectors, the density
+  matrices (including the spin density) and the CI transformation of the
+  orbital optimization, without Lucia. This is the default CI library; the
+  keyword only states it explicitly. For CASSCF, RASSCF and GASSCF (also with
+  :kword:`HEXS`, :kword:`DEXS` and :kword:`TDM`; for GAS the products of
+  excitation operators are evaluated in a relaxed space whose GAS bounds are
+  widened by one electron). With DMRG, NECI or CASVB the CI is done by Lucia;
+  :kword:`FAROALD` and :kword:`LUCIA` select the other libraries. The output
+  names the CI library in the line "CI library initialized".
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SGCI" APPEAR="SGUGA CI" LEVEL="ADVANCED" KIND="SINGLE">
               %%Keyword: SGCI <advanced>
               <HELP>
-              Do the whole CI with SGUGA in its own CSF basis, without Lucia.
-              CASSCF, RASSCF and GASSCF (also HEXS, DEXS), not with FAROALD,
-              DMRG or CASVB. Experimental.
+              Do the whole CI with SGUGA (Split-Graph UGA) in its own CSF basis,
+              without Lucia. The default. CASSCF, RASSCF and GASSCF (also HEXS,
+              DEXS); with DMRG, NECI or CASVB the CI is done by Lucia.
+              </HELP>
+              </KEYWORD>
+
+:kword:`LUCIa`
+  Do the CI with Lucia, a determinant-based CI code, instead of the default
+  CI library (SGUGA, see :kword:`SGCI`). The CI vectors on the JobIph and HDF5
+  files are in the same (split-graph) order with every library.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="LUCIA" APPEAR="Lucia CI" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: LUCIa <advanced>
+              <HELP>
+              Do the CI with Lucia instead of the default CI library (SGUGA).
               </HELP>
               </KEYWORD>
 

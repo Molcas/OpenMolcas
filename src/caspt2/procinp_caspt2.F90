@@ -36,10 +36,6 @@ use stdalloc, only: mma_allocate
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
-#if 0
-! NOT TESTED
-use OFembed, only: Do_OFemb
-#endif
 use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -163,7 +159,7 @@ if (.not. (Input%ChoI .or. Input%Chol)) call Cho_caspt2_rdInp(.true.,iDummy)
 RFpert = Input%RFPert
 
 OUTFMT = 'DEFAULT'
-G1SECIN = .false.
+G1SECIN = Input%G1SECIN
 PRORB = Input%PrOrb
 PRSD = Input%PrSD
 NCASES = 13
@@ -405,21 +401,6 @@ if (Input%DELE) then
 end if
 
 ! NOT TESTED
-#if 0
-!***********************************************************************
-!
-! Orbital-free embedding.
-!
-!***********************************************************************
-if (Input%OFEmbedding) then
-  Do_OFemb = .true.
-  write(u6,*)
-  write(u6,*) '  --------------------------------------'
-  write(u6,*) '   Orbital-Free Embedding Calculation   '
-  write(u6,*) '  --------------------------------------'
-  write(u6,*)
-end if
-#endif
 !***********************************************************************
 !
 ! Determine what kind of calculations are needed/requested.

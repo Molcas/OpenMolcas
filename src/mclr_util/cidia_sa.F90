@@ -13,11 +13,12 @@
 
 subroutine CIDIA_sa(iSym,ralp,S)
 
-use CI_Info, only: CI_St
-use Str_Info, only: CNSM
-use ipPage, only: ipclose, ipget, ipin, W
-use MCLR_Data, only: FANCY_PRECONDITIONER, ICISTR, ipCI, ipDia, NDPCNT, NOCSF, XISPSM
-use MCLR_Data, only: NCNFTP, NCSFTP, NTYP
+use CI_Lib_Info, only: CI_Lib_Space
+use ipPage, only: ipget, ipin, W
+use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
+use MCLR_procedures, only: MCLR_CI_Diag
+use MCLR_Data, only: FANCY_PRECONDITIONER, FIMO, INT2, ipCI, ipDia
+use CI_Lib_Info, only: CI_Lib_Space
 use input_mclr, only: ERASSCF, nCSF, nRoots, PotNuc, rIn_Ene, Weight
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -26,7 +27,7 @@ implicit none
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iSym
 real(kind=wp), intent(inout) :: ralp(nRoots), S(*)
-integer(kind=iwp) :: i, iAMCmp, iP2, iPDCSFI, ipDIAI, iPDSDI, iSM(1), iSPC(1), J, nSD, nSpc
+integer(kind=iwp) :: iP2, ipDIAI, J, nSD
 real(kind=wp) :: rTmp
 
 ! This is just a interface to hide Jeppe from the rest of the world
@@ -38,42 +39,19 @@ real(kind=wp) :: rTmp
 ! SD in all parts of the program,
 ! otherwise we will switch to SD representation in this routine
 
-NSPC = 1
-ISPC(1) = 1
-iSM(1) = iSym
-IAMCMP = 0
-ICISTR = 1
-i = 2
-if (isym == CI_St(iState)%STSym) i = 1
-if (NOCSF == 0) then
-  nsd = max(ncsf(isym),nint(XISPSM(ISYM,1)))
-  ipdcsfi = ipget(nsd)
-  call ipin(ipdcsfi)
-  ipDSDi = ipGet(nSD)
-else
-  nsd = max(ncsf(isym),nint(XISPSM(ISYM,1)))
-  ipDSDi = ipGet(nsd)
-  call ipin(ipdsdi)
-end if
-
-if (nocsf == 0) then
-  ipdiai = ipdcsfi
-else
-  ipdiai = ipdsdi
-end if
-
-call ipin(ipDSDi)
-call IntDia(W(ipDSDi)%A,NSPC,ISPC,ISM,IAMCMP,rin_ene+potnuc)
-
-if (NOCSF /= 1) call CSDIAG_MCLR(W(ipDCSFi)%A,W(ipDSDi)%A,NCNFTP(1,ISYM),NTYP,CNSM(i)%ICTS,NDPCNT,NCSFTP)
-
-if (nocsf == 0) call ipClose(ipDSDi)
+! The CSF diagonal through the CI interface (MCLR_CI_Diag -> CI_Lib_Diag)
+nsd = max(ncsf(isym),CI_Lib_Space(iState)%nDet(ISYM))
+ipdiai = ipget(nsd)
+call ipin(ipdiai)
+call MCLR_CI_Diag(CI_Diag_Cnf_Avg,iSym,size(FIMO),FIMO,size(INT2),INT2,rin_ene+potnuc,ncsf(iSym),W(ipdiai)%A(1:ncsf(iSym)))
 ! Calculate explicit part of hamiltonian
 
 ipdia = ipdiai
 
 if (FANCY_PRECONDITIONER) then
   call ipin(ipdia)
+  ! the explicit Hamiltonian in a subspace (as in RASSCF's Davidson)
+  call ExplH_SA(iSym,W(ipdia)%A)
   call SA_PREC(S,W(ipdia)%A)
 else
   call ipin(ipdiai)
@@ -84,10 +62,11 @@ else
   S(1:nRoots**3) = Zero
   ip2 = 0
   do j=1,nroots
-    rTmp = sum(W(ipCI)%A(ip2+1:ip2+ncsf(CI_St(iState)%STSym))**2/(W(ipdiai)%A(1:ncsf(CI_St(iState)%STSym))-ERASSCF(j)))
+    rTmp = sum(W(ipCI)%A(ip2+1:ip2+ncsf(CI_Lib_Space(iState)%STSym))**2/ &
+               (W(ipdiai)%A(1:ncsf(CI_Lib_Space(iState)%STSym))-ERASSCF(j)))
     ralp(j) = Weight(j)*rTmp
     if (rTmp /= Zero) S(j+(j-1)*nRoots+(j-1)*nRoots**2) = One/rTmp
-    ip2 = ip2+ncsf(CI_St(iState)%STSym)
+    ip2 = ip2+ncsf(CI_Lib_Space(iState)%STSym)
   end do
 end if
 

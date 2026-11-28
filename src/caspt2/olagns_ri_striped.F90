@@ -26,7 +26,7 @@ use PrintLevel, only: DEBUG, USUAL, VERBOSE
 use EQSOLV, only: IVECC2
 use GA_Wrapper, only: GA_NNodes, GA_NodeId
 use caspt2_global, only: do_csf, iPrGlb, LURHS
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Orbital_Spaces, only: NASH
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use caspt2_module, only: HZERO, IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASHT, NASUP, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, &
@@ -66,7 +66,7 @@ MyRank = GA_NodeID()
 nProcs = GA_NNodes()
 
 if (IPRGLB >= VERBOSE) write(u6,'(1X,A)') ' Using OLagNS_RI (STRIPED) algorithm'
-SCLNEL = One/real(max(1,CI_St(1)%nActEl),kind=wp)
+SCLNEL = One/real(max(1,CI_Lib_Space(1)%nActEl),kind=wp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
