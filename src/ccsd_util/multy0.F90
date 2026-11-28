@@ -63,6 +63,4 @@ do iix=1,ix
 
 end do
 
-return
-
 end subroutine multy0

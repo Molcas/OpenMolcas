@@ -33,6 +33,4 @@ else
   if (Bond_Length > Bond_Max) Check_Bond = .false.
 end if
 
-return
-
 end function Check_Bond

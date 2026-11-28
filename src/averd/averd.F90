@@ -18,6 +18,7 @@ subroutine Averd(ireturn)
 !
 !   Author: Anders Ohrn.
 
+use Index_Functions, only: nTri_Elem
 use Averd_global, only: Wset
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
@@ -27,21 +28,22 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: i, iB, iB1, iB2, iC, icomp, iD, iDs, iDt, iDummy(7,8), iErr, ind, indB, indS, indt, iO, iopt, iPrint, iset, &
-                     irc, iSym, isyml, itBas, j, k, kaunt, kaunter, lsmat, Luinp, LuOut, nB, nBS, nBT, nOrb, nSet, nSym, ntot, ntot2
+integer(kind=iwp) :: i, iB, iB1, iB2, iC, icomp, iD, iDs, iDt, iDummy(7,8), iErr, ind, indB, indS, indt, iO, iopt, iPrint, irc, &
+                     iset, iSym, isyml, itBas, j, k, kaunt, kaunter, lsmat, Luinp, LuOut, nB, nBS, nBT, nOrb, nSet, nSym, ntot, &
+                     ntot2
 real(kind=wp) :: Dum, Dummy(1), Sqroot, Thr, Thro, ThrOcc, Wsum
-logical(kind=iwp) :: PrOcc, PrEne, DensityBased
-character(len=72) :: Title
-character(len=7) :: Fname
-character(len=10) :: OLabel
-character(len=40) :: Titorb
-character(len=128) :: OrbFile
+logical(kind=iwp) :: DensityBased, PrEne, PrOcc
 character(len=4000) :: BsLbl
+character(len=128) :: OrbFile
+character(len=72) :: Title
+character(len=40) :: Titorb
+character(len=10) :: OLabel
+character(len=7) :: Fname
 character(len=3) :: PLab
-integer(kind=iwp), external :: IsFreeUnit
 integer(kind=iwp), allocatable :: nBas(:)
 real(kind=wp), allocatable :: AUX(:), CMO(:), Dao(:), Dtemp(:), DTmp(:), Occ(:), OccNat(:), Occs(:), Orbs(:), OrtoD(:), OrtoDt(:), &
                               S(:), Si(:), Sp(:), Ss(:), St(:), Trani(:), Trans(:), Vecs(:), Zeros(:)
+integer(kind=iwp), external :: IsFreeUnit
 !-- Banner.
 
 ireturn = 99
@@ -73,7 +75,7 @@ lsmat = 0
 ntot = 0
 ntot2 = 0
 do i=1,nSym
-  lsmat = lsmat+(nBas(i)*(nBas(i)+1))/2
+  lsmat = lsmat+nTri_Elem(nBas(i))
   ntot = ntot+nBas(i)
   ntot2 = ntot2+nBas(i)**2
 end do
@@ -91,7 +93,7 @@ if (iprint >= 99) then
   ind = 1
   do iSym=1,nSym
     call TriPrt('Overlap Matrix',' ',S(ind),nBas(iSym))
-    ind = ind+nBas(iSym)*(nBas(iSym)+1)/2
+    ind = ind+nTri_Elem(nBas(iSym))
   end do
 end if
 
@@ -102,9 +104,7 @@ Wset(:) = Wset(:)/Wsum
 
 !-- Print some Bla Bla...
 
-if (iprint >= 2) then
-  call Print_Input(Title,nSym,nBas,wSet,nSet)
-end if
+if (iprint >= 2) call Print_Input(Title,nSym,nBas,wSet,nSet)
 
 !-- Do the dirty work. Different paths for orbital- and density-based
 !   averageing.
@@ -165,7 +165,7 @@ else
   do iSym=1,nSym
     nB = nBas(iSym)
     call Dsq(Dtemp(iDt),Dao(iDs),1,nB,nB)
-    iDt = iDt+nB*(nB+1)/2
+    iDt = iDt+nTri_Elem(nB)
     iDs = iDs+nB**2
   end do
   call mma_deallocate(Dtemp)
@@ -182,7 +182,7 @@ indB = 1
 call mma_allocate(Orbs,ntot2,label='NatOrbAcc')
 call mma_allocate(Occs,ntot,label='NatOccAcc')
 do iSym=1,nSym
-  nBT = nBas(iSym)*(nBas(iSym)+1)/2
+  nBT = nTri_Elem(nBas(iSym))
   nBS = nBas(iSym)**2
   call mma_allocate(Vecs,nBS,label='EigV')
   call mma_allocate(St,nBT,label='St')
@@ -207,9 +207,9 @@ do iSym=1,nSym
   end do
   call Jacob(S(indT),Vecs,nBas(iSym),nBas(iSym))
   do i=1,nBas(iSym)
-    Sqroot = sqrt(S(indT+i*(i+1)/2-1))
-    St(i*(i+1)/2) = Sqroot
-    Si(i*(i+1)/2) = One/Sqroot
+    Sqroot = sqrt(S(indT+nTri_Elem(i)-1))
+    St(nTri_Elem(i)) = Sqroot
+    Si(nTri_Elem(i)) = One/Sqroot
   end do
   call Square(St,Ss,1,nBas(iSym),nBas(iSym))
   call Square(Si,Sp,1,nBas(iSym),nBas(iSym))
@@ -325,7 +325,5 @@ call mma_deallocate(S)
 !-- Good Bye.
 
 ireturn = 0
-
-return
 
 end subroutine Averd

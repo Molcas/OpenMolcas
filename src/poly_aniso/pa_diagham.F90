@@ -463,6 +463,4 @@ call mma_deallocate(nind)
 call mma_deallocate(intc)
 call mma_deallocate(icoord)
 
-return
-
 end subroutine pa_diagham

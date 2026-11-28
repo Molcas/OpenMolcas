@@ -37,7 +37,7 @@ subroutine ExpandBatchInfo()
   n = size(iBatchInfo,2)
   nBatch_Max = 2*n
   call mma_allocate(new_iBatchInfo,size(iBatchInfo,1),nBatch_Max,label='new_iBatchInfo')
-  new_iBatchInfo(:,1:n) = iBatchInfo
+  new_iBatchInfo(:,1:n) = iBatchInfo(:,:)
   new_iBatchInfo(:,n+1:) = 0
   call mma_deallocate(iBatchInfo)
   call move_alloc(new_iBatchInfo,iBatchInfo)

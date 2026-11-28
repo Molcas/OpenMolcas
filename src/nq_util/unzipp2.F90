@@ -59,6 +59,4 @@ do IIrrep=0,mIrrep-1
   end do
 end do
 
-return
-
 end subroutine UnzipP2

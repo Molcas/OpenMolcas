@@ -173,9 +173,7 @@ do iCnttp=1,nCnttp
               iComp = 2**iCar
               if (TstFnc(dc(mdc+iCnt)%iCoSet,iIrrep,iComp,dc(mdc+iCnt)%nStab)) then
                 nDisp = nDisp+1
-                if (Dirct(nDisp)) then
-                  Temp(nDisp) = Temp(nDisp)+One/real(igu,kind=wp)*PreFct*dr_dA*df_dr
-                end if
+                if (Dirct(nDisp)) Temp(nDisp) = Temp(nDisp)+One/real(igu,kind=wp)*PreFct*dr_dA*df_dr
               end if
             end do
           end if
@@ -404,9 +402,7 @@ if (lRF .and. (.not. lLangevin) .and. (.not. PCM)) then
               iComp = 2**iCar
               if (TstFnc(dc(mdc+iCnt)%iCoSet,iIrrep,iComp,dc(mdc+iCnt)%nStab)) then
                 nDisp = nDisp+1
-                if (Dirct(nDisp)) then
-                  Temp(nDisp) = Temp(nDisp)-Tempd(iCar+1)
-                end if
+                if (Dirct(nDisp)) Temp(nDisp) = Temp(nDisp)-Tempd(iCar+1)
               end if
             end do
 
@@ -425,12 +421,12 @@ if (lRF .and. (.not. lLangevin) .and. (.not. PCM)) then
 
 else if (lRF .and. PCM) then
 
-!***********************************************************************
-!                                                                      *
-!          Compute contributions due to the reaction field             *
-!                      PCM Model                                       *
-!                                                                      *
-!***********************************************************************
+  !*********************************************************************
+  !                                                                    *
+  !          Compute contributions due to the reaction field           *
+  !                      PCM Model                                     *
+  !                                                                    *
+  !*********************************************************************
 
   Temp(:) = Zero
 
@@ -562,7 +558,5 @@ else if (lRF .and. PCM) then
   end if
 
 end if
-
-return
 
 end subroutine DrvN1

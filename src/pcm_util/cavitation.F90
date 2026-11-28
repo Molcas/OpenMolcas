@@ -13,15 +13,14 @@ subroutine Cavitation(DoDeriv,nAt,nS,nTs,GCavP,VMol,TAbs,RSolv,Sphere,Tessera,iS
 ! Compute cavitation energy given the cavity.
 
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Three, Four, Pi, Angstrom, rNAVO, Rgas, cal_to_J
+use Constants, only: Zero, One, Three, Four, Pi, Angstrom, cal_to_J, Rgas, rNAVO
 use Definitions, only: wp, iwp
 
 implicit none
 logical(kind=iwp), intent(in) :: DoDeriv
-real(kind=wp), intent(in) :: VMol, TAbs, RSolv
 integer(kind=iwp), intent(in) :: nAt, nS, nTs, iSphe(nTs)
 real(kind=wp), intent(out) :: GCavP
-real(kind=wp), intent(in) :: Sphere(4,nS), Tessera(4,nTs)
+real(kind=wp), intent(in) :: VMol, TAbs, RSolv, Sphere(4,nS), Tessera(4,nTs)
 integer(kind=iwp) :: iS, ISph, iTs
 real(kind=wp) :: AExpsd, ATotal, DENum, Fact, Frac, G, R, RSph, RT, YM, YP
 real(kind=wp), allocatable :: CavS(:), dCav(:,:), dEA(:,:,:), EA(:)
@@ -91,7 +90,5 @@ call mma_deallocate(CavS)
 call mma_deallocate(dCav)
 call mma_deallocate(EA)
 call mma_deallocate(dEA)
-
-return
 
 end subroutine Cavitation

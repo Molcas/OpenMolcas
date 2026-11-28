@@ -24,9 +24,9 @@ implicit none
 integer(kind=iwp), intent(in) :: nLines, nWidth
 character(len=*), intent(in) :: Lines(nLines)
 integer(kind=iwp), parameter :: MxWdth = 132
+integer(kind=iwp) :: i, iEnd, iFrst, j, jEnd, jFrst, Length, mWidth, nChar, nSplit
 character(len=MxWdth-2) :: Line
 character(len=72) :: frmt
-integer(kind=iwp) :: i, iEnd, iFrst, j, jEnd, jFrst, Length, mWidth, nChar, nSplit
 
 mWidth = nWidth
 nChar = len(Lines(1))
@@ -59,7 +59,5 @@ Line(2:mWidth-1) = repeat(' ',mWidth-2)
 write(u6,frmt) Line
 Line(2:mWidth-1) = repeat('*',mWidth-2)
 write(u6,frmt) Line
-
-return
 
 end subroutine Banner

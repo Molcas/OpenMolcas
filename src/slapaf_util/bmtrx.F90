@@ -13,7 +13,7 @@
 subroutine BMtrx(nsAtom,Coor,nIter,mTtAtm,nWndw)
 
 use Index_Functions, only: nTri_Elem
-use Slapaf_Info, only: BMx, BSet, Cx, Curvilinear, HSet, iRef, KtB, Lbl, lOld, MaxItr, nDimBC, nLambda, Numerical, qInt, &
+use Slapaf_Info, only: BMx, BSet, Curvilinear, Cx, HSet, iRef, KtB, Lbl, lOld, MaxItr, nDimBC, nLambda, Numerical, qInt, &
                        Redundant, Shift, Smmtrc, User_Def
 use Slapaf_procedures, only: Box, Hidden
 use UnixInfo, only: SuperName
@@ -123,8 +123,8 @@ call mma_allocate(EVal,nTri_Elem(3*mTtAtm),Label='EVal')
 call mma_Allocate(Hss_X,(3*mTtAtm)**2,Label='Hss_X')
 call mma_allocate(Scr2,(3*mTtAtm)**2,Label='Scr2')
 
-if (HSet .or. (.not. (Curvilinear .or. User_Def))) call LNM(Coor2,mTtAtm,EVal,Hss_X,Scr2,Vec,nsAtom,nDimBC,AN,nIter,TabB,TabA, &
-                                                            nBonds,nMax,nHidden)
+if (HSet .or. (.not. (Curvilinear .or. User_Def))) &
+  call LNM(Coor2,mTtAtm,EVal,Hss_X,Scr2,Vec,nsAtom,nDimBC,AN,nIter,TabB,TabA,nBonds,nMax,nHidden)
 
 call mma_deallocate(Scr2)
 !                                                                      *
@@ -291,6 +291,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine BMtrx

@@ -27,6 +27,4 @@ do e=2,noe
   ef = ef+e-1
 end do
 
-return
-
 end subroutine unpckhelp1

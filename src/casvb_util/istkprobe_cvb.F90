@@ -22,6 +22,4 @@ integer(kind=iwp), intent(in) :: iarr(*)
 
 istkprobe_cvb = (iarr(2) > 2)
 
-return
-
 end function istkprobe_cvb

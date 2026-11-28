@@ -13,7 +13,7 @@ subroutine SCF_Gradient()
 ! Compute and store the (local) gradient at the current orbitals and iteration
 
 use LnkLst, only: LLlGrd, PutVec
-use InfSCF, only: CMO, Iter, FockMO, kOV, mOV, nBO, nBT, nD, nOO, OneHam, Ovrlp
+use InfSCF, only: CMO, FockMO, Iter, kOV, mOV, nBO, nBT, nD, nOO, OneHam, Ovrlp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp
 

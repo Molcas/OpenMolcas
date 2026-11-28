@@ -22,6 +22,4 @@ call Get_iScalar('System BitSwitch',iOption)
 ! this is a logical variable (logical function)
 Do_ESPF = btest(iOption,11)
 
-return
-
 end subroutine DecideonESPF

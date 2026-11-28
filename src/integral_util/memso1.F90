@@ -37,7 +37,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp) :: MemSO1
 integer(kind=iwp), intent(in) :: lOper, iCmp, jCmp, iShell, jShell, iAO, jAO
-integer(kind=iwp) :: j1, i1, j2, j12, jCmpMx, i2
+integer(kind=iwp) :: i1, i2, j1, j12, j2, jCmpMx
 
 MemSO1 = 0
 do j1=0,nIrrep-1
@@ -55,7 +55,5 @@ do j1=0,nIrrep-1
     end do
   end do
 end do
-
-return
 
 end function MemSO1

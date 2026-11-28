@@ -93,6 +93,4 @@ call mma_deallocate(AOG_s)
 call mma_deallocate(AOG)
 call mma_deallocate(O)
 
-return
-
 end subroutine StateMMEmo

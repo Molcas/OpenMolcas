@@ -14,6 +14,7 @@
 
 subroutine SORT_CPF(BUFOUT,INDOUT,ICAD,IBUFL,FC,FIJ,FJI,TIBUF)
 
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: IAD25S, ICH, IPRINT, IROW, ITOC17, LASTAD, LBUF, LN, Lu_25, Lu_TiABIJ, Lu_TraInt, Lu_TraOne, MADR, N, NORB, &
                       NORBT, NSM, NSYM, NSYS, NVIR, NVIRT, POTNUC
 use TraToc, only: ITRATOC, NTRABUF, NTRATOC
@@ -79,7 +80,7 @@ end do
 
 NORBTT = 0
 do ISYM=1,nsym
-  NORBTT = NORBTT+(NORB(ISYM)*(NORB(ISYM)+1))/2
+  NORBTT = NORBTT+nTri_Elem(NORB(ISYM))
 end do
 EMY = POTNUC
 NOB2 = IROW(NORBT+1)
@@ -183,7 +184,7 @@ do NSP=1,NSYM
                 if (abs(FINI) < 1.0e-9_wp) cycle
                 if ((NI > 0) .and. (NJ > 0) .and. (NK > 0) .and. (NL > 0)) then
                   DFINI = abs(FINI)
-                  IEXP = int(-log10(DFINI+1.0e-20_wp)+5)
+                  IEXP = int(-log10(DFINI+1.0e-20_wp)+5,kind=iwp)
                   if (IEXP > 20) IEXP = 20
                   if (IEXP < 1) IEXP = 1
                   IVEC(IEXP) = IVEC(IEXP)+1
@@ -338,8 +339,6 @@ call dDAFILE(Lu_25,1,FC,NOB2,IADD25)
 IAD25S = IADD25
 write(u6,154)
 write(u6,155) (IVEC(I),I=1,20)
-
-return
 
 154 format(//6X,'STATISTICS FOR INTEGRALS, FIRST ENTRY 10**3-10**4',/)
 155 format(6X,5I10)

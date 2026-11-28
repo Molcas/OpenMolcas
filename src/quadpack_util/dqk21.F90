@@ -69,10 +69,8 @@ implicit none
 procedure(f_interface) :: f
 real(kind=wp), intent(in) :: a, b
 real(kind=wp), intent(out) :: reslt, abserr, resabs, resasc
-real(kind=wp) :: absc, centr, dhlgth, epmach, fc, fsum, fval1, fval2, fv1(10), fv2(10), hlgth, resg, resk, reskh, uflow
 integer(kind=iwp) :: j, jtw, jtwm1
-real(kind=wp), external :: d1mach
-
+real(kind=wp) :: absc, centr, dhlgth, epmach, fc, fsum, fv1(10), fv2(10), fval1, fval2, hlgth, resg, resk, reskh, uflow
 ! the abscissae and weights are given for the interval (-1,1).
 ! because of symmetry only the positive abscissae and their
 ! corresponding weights are given.
@@ -91,13 +89,23 @@ real(kind=wp), external :: d1mach
 ! gauss quadrature weights and kronron quadrature abscissae and weights
 ! as evaluated with 80 decimal digit arithmetic by l. w. fullerton,
 ! bell labs, nov. 1981.
-
 real(kind=wp), parameter :: wg(5) = [0.066671344308688137593568809893332_wp, &
                                      0.149451349150580593145776339657697_wp, &
                                      0.219086362515982043995534934228163_wp, &
                                      0.269266719309996355091226921569469_wp, &
-                                     0.295524224714752870173892994651338_wp]
-real(kind=wp), parameter :: xgk(11) = [0.995657163025808080735527280689003_wp, &
+                                     0.295524224714752870173892994651338_wp], &
+                            wgk(11) = [0.011694638867371874278064396062192_wp, &
+                                       0.032558162307964727478818972459390_wp, &
+                                       0.054755896574351996031381300244580_wp, &
+                                       0.075039674810919952767043140916190_wp, &
+                                       0.093125454583697605535065465083366_wp, &
+                                       0.109387158802297641899210590325805_wp, &
+                                       0.123491976262065851077958109831074_wp, &
+                                       0.134709217311473325928054001771707_wp, &
+                                       0.142775938577060080797094273138717_wp, &
+                                       0.147739104901338491374841515972068_wp, &
+                                       0.149445554002916905664936468389821_wp], &
+                            xgk(11) = [0.995657163025808080735527280689003_wp, &
                                        0.973906528517171720077964012084452_wp, &
                                        0.930157491355708226001207180059508_wp, &
                                        0.865063366688984510732096688423493_wp, &
@@ -108,17 +116,7 @@ real(kind=wp), parameter :: xgk(11) = [0.995657163025808080735527280689003_wp, &
                                        0.294392862701460198131126603103866_wp, &
                                        0.148874338981631210884826001129720_wp, &
                                        0.000000000000000000000000000000000_wp]
-real(kind=wp), parameter :: wgk(11) = [0.011694638867371874278064396062192_wp, &
-                                       0.032558162307964727478818972459390_wp, &
-                                       0.054755896574351996031381300244580_wp, &
-                                       0.075039674810919952767043140916190_wp, &
-                                       0.093125454583697605535065465083366_wp, &
-                                       0.109387158802297641899210590325805_wp, &
-                                       0.123491976262065851077958109831074_wp, &
-                                       0.134709217311473325928054001771707_wp, &
-                                       0.142775938577060080797094273138717_wp, &
-                                       0.147739104901338491374841515972068_wp, &
-                                       0.149445554002916905664936468389821_wp]
+real(kind=wp), external :: d1mach
 
 ! list of major variables
 ! -----------------------
@@ -188,7 +186,5 @@ resasc = resasc*dhlgth
 abserr = abs((resk-resg)*hlgth)
 if ((resasc /= Zero) .and. (abserr /= Zero)) abserr = resasc*min(One,(200.0_wp*abserr/resasc)**OneHalf)
 if (resabs > uflow/(50.0_wp*epmach)) abserr = max((epmach*50.0_wp)*resabs,abserr)
-
-return
 
 end subroutine dqk21

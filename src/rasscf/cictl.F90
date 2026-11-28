@@ -350,8 +350,8 @@ if (doDMRG) then
   if (dmrg_warmup%dofiedler .or. dmrg_warmup%docideas) then
     ! allocate string where Fiedler ordering will be returned with the correct length
     ilen = fiedlerorder_length(qcmaquis_param%L)
-    allocate(character(len=ilen) :: fiedler_order_str)
-    fiedler_order_str(:) = ' '
+    call mma_allocate(fiedler_order_str,ilen,Label='fiedler_order_str')
+    fiedler_order_str = ''
 
     ! if HF guess is present, use it (required for CI-DEAS)
     ! If not, error handling should be done in QCMaquis
@@ -368,7 +368,7 @@ if (doDMRG) then
 
     dmrg_warmup%dofiedler = .false.
     dmrg_warmup%docideas = .false.
-    if (allocated(fiedler_order_str)) deallocate(fiedler_order_str)
+    call mma_deallocate(fiedler_order_str)
   end if
   if (dofcidump) then
     ! Produce a FCIDUMP file

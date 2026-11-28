@@ -23,6 +23,4 @@ do i=0,7
   if (btest(iU,i)) nU = nU+1
 end do
 
-return
-
 end function nU

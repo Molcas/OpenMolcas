@@ -60,6 +60,4 @@ do iV=1,numV
   iAddLx = iAddLx+nSsh(iSymA)
 end do
 
-return
-
 end subroutine MkL3

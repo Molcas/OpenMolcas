@@ -133,10 +133,8 @@ if (imethod == 3) then
   hhtol(2) = 5.0e-6_wp
   dfxmin(2) = Zero
 end if
-if (imethod == 4) then
-  ! 'DAVIDSON'
-  resthr = 1.0e-6_wp
-end if
+! 'DAVIDSON'
+if (imethod == 4) resthr = 1.0e-6_wp
 if (imethod == 5) then
   ! 'STEEP'
   exp12tol = Zero
@@ -215,7 +213,5 @@ if ((imethod == 6) .or. (imethod == 7) .or. (imethod == 8) .or. (imethod == 10) 
   hhtol(2) = 1.0e-10_wp
   dfxmin(2) = Zero
 end if
-
-return
 
 end subroutine tunedefs2_cvb

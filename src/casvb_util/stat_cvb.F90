@@ -31,6 +31,4 @@ if (ipr(3) >= 1) then
   call stat1_cvb()
 end if
 
-return
-
 end subroutine stat_cvb

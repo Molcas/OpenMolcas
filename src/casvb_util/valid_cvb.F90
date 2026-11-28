@@ -22,6 +22,4 @@ real(kind=wp), intent(in) :: fileid
 
 valid_cvb = (fileid >= 1.0e-2_wp)
 
-return
-
 end function valid_cvb

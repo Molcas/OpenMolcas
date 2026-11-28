@@ -36,7 +36,7 @@ real(kind=wp), intent(out) :: Byte
 character(len=2), intent(out) :: Unt
 
 Byte = real(iWord,kind=wp)*real(n,kind=wp)
-Unt = 'b '
+Unt = 'b'
 if (abs(Byte) > 1.0e3_wp) then
   Byte = Byte/1.024e3_wp
   Unt = 'kb'

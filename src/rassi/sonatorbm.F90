@@ -15,7 +15,7 @@ use Index_Functions, only: iTri, nTri_Elem
 use rassi_aux, only: idisk_TDM
 use rassi_global_arrays, only: JBNUM
 use Cntrl, only: IRREP, LSYM1, LSYM2, LuTDM, MLTPLT, NSTATE
-use Symmetry_Info, only: nSym => nIrrep, MUL
+use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NBASF, NBTRI, NTDMZZ
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -31,7 +31,7 @@ real(kind=wp), intent(out) :: DENSOUT(6,NBTRI)
 integer(kind=iwp) :: I, IDIR, IDISK, IEMPTY, IGO, IJ, IOF, IOFF(8), ISF, ISS, ISY, ISY1, ISY12, ISY2, ITD, ITYPE, J, JOB, JOB1, &
                      JOB2, KSF, KSS, LSF, LSS, MPLET, MPLETK, MPLETL, MSPROJ, MSPROJK, MSPROJL, NB, NB1, NB2
 real(kind=wp) :: CG0, CGM, CGP, CGX, CGY, Dummy(1), FACT, S1, S2, SM1, SM2, TDM, UIL, UIR, URL, URR
-integer(kind=iwp), allocatable :: MAPST(:), MAPSP(:), MAPMS(:)
+integer(kind=iwp), allocatable :: MAPMS(:), MAPSP(:), MAPST(:)
 real(kind=wp), allocatable :: SCR(:), SDMXYZI(:,:), SDMXYZI2(:,:), SDMXYZR(:,:), SDMXYZR2(:,:), TDMZZ(:), TMPI(:), TMPR(:)
 
 ! VV: dummy initialization
@@ -127,7 +127,7 @@ do KSS=1,NSS
     ISY12 = MUL(LSYM1,LSYM2)
 
     ! SET UP AN OFFSET TABLE FOR SYMMETRY BLOCKS
-    call mk_IOFF(IOFF,nSYM,NBASF,ISY12)
+    call mk_IOFF(IOFF,nIrrep,NBASF,ISY12)
 
     ! These are going to be zero, so head them off at the pass
     if ((ITYPE <= 2) .and. ((MPLETK /= MPLETL) .or. (MSPROJK /= MSPROJL))) cycle
@@ -177,7 +177,7 @@ do KSS=1,NSS
       ! DIAGONAL SYMMETRY BLOCKS
       IOF = 0
       ITD = 0
-      do ISY=1,NSYM
+      do ISY=1,nIrrep
         NB = NBASF(ISY)
         if (NB == 0) cycle
         do J=1,NB
@@ -202,7 +202,7 @@ do KSS=1,NSS
       ! GENERAL CASE, NON-DIAGONAL SYMMETRY BLOCKS
       ! THEN LOOP OVER ELEMENTS OF TDMZZ
       ITD = 0
-      do ISY1=1,NSYM
+      do ISY1=1,nIrrep
         NB1 = NBASF(ISY1)
         if (NB1 == 0) cycle
         ISY2 = MUL(ISY1,ISY12)

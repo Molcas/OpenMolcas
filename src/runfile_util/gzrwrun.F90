@@ -28,11 +28,13 @@ use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
 use RunFile_data, only: TypDbl, TypInt, TypLgl, TypStr
 use Definitions, only: wp, iwp
 
+#include "intent.fh"
+
 implicit none
 integer(kind=iwp), intent(in) :: Lu, icXX, nData, RecTyp
-integer(kind=iwp), intent(inout) :: iDisk
 !TODO: No "intent" possible, since it depends on icXX
-character :: cData(*)
+character _NO_INTENT_ :: cData(*)
+integer(kind=iwp), intent(inout) :: iDisk
 
 !----------------------------------------------------------------------*
 ! Read/write data from/to runfile.                                     *
@@ -52,7 +54,6 @@ end select
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 ! This is to allow type punning without an explicit interface
 contains
@@ -60,7 +61,7 @@ contains
 subroutine c_iDaFile(Lu,iOpt,Buf,lBuf_,iDisk_)
 
   integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf_
-  character, target :: Buf(*)
+  character, target _NO_INTENT_ :: Buf(*)
   integer(kind=iwp), intent(inout) :: iDisk_
   integer(kind=iwp), pointer :: pBuf(:)
 
@@ -73,7 +74,7 @@ end subroutine c_iDaFile
 subroutine c_dDaFile(Lu,iOpt,Buf,lBuf_,iDisk_)
 
   integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf_
-  character, target :: Buf(*)
+  character, target _NO_INTENT_ :: Buf(*)
   integer(kind=iwp), intent(inout) :: iDisk_
   real(kind=wp), pointer :: pBuf(:)
 

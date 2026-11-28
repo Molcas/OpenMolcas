@@ -34,13 +34,12 @@ use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, JVEC, NDPT2
 real(kind=wp), intent(inout) :: DPT2(NDPT2)
 integer(kind=iwp) :: ICASE, IOFDPT, ISYM, IT, ITABS, ITQ, ITU, IU, IUABS, IUQ, IUT, lVec1, lVec2, NA, NADIFF, NAHOLE, NI, NIN, &
                      NIS, NO, nVec
 real(kind=wp) :: COEF1, COEF2, D, DR, OVL
-integer(kind=iwp), parameter :: NACTD(13) = [1,2,2,-1,0,1,1,-2,-2,-1,-1,0,0]
+integer(kind=iwp), parameter :: iState = 1, NACTD(13) = [1,2,2,-1,0,1,1,-2,-2,-1,-1,0,0]
 real(kind=wp), external :: RHS_DDOT
 
 if (IPRGLB >= VERBOSE) then

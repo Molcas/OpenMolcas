@@ -45,6 +45,4 @@ end do
 
 call ciweight2_cvb(civec,civbs,civb,citmp,vec5,orbs,sorbs,orbinv,owrk,ionmin,ionmax,mxrem,mxsng,mxasg,ncnfcas,mxdetcas)
 
-return
-
 end subroutine ciweight_cvb

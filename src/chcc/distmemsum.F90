@@ -45,8 +45,6 @@ if (printkey >= 10) write(u6,99) 'DM H ',PosH1,PosH2,PosV3,length
 
 if (printkey >= 10) write(u6,99) 'PosT ',PosT
 
-return
-
 99 format(a7,10(i10,1x))
 
 end subroutine DistMemSum

@@ -26,7 +26,7 @@ real(kind=wp), parameter :: Delta = 1.0e-3_wp
 ! Carbon: green, nitrogen: blue, oxygen: red, hydrogen: light blue,
 ! others: violet, added spheres: gray.
 
-Col = ' '
+Col = ''
 if (N > NESFP) then
   Col = 'Gray'
   call ColTss(u6,Col,C1,C2,C3)
@@ -49,7 +49,5 @@ do I=1,NAt
   end if
 end do
 call ColTss(u6,Col,C1,C2,C3)
-
-return
 
 end subroutine Colour

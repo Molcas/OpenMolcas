@@ -70,6 +70,4 @@ do ivec=1,nvec
 end do
 call mma_deallocate(vec_all)
 
-return
-
 end subroutine asonc12e_cvb

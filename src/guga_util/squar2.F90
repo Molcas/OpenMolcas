@@ -22,6 +22,4 @@ do I=1,N-1
   A(I,I+1:N) = A(I+1:N,I)
 end do
 
-return
-
 end subroutine SQUAR2

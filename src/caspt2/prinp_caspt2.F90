@@ -65,7 +65,7 @@ character(len=3) :: lIrrep(8)
 !     Start and define the paper width,                                *
 !     initialize blank and header lines                                *
 !----------------------------------------------------------------------*
-Line = ' '
+Line = ''
 lLine = len(Line)
 lPaper = 132
 left = (lPaper-lLine)/2
@@ -93,7 +93,7 @@ if (iprglb >= VERBOSE) call prCoor()
 !----------------------------------------------------------------------*
 if (iprglb >= USUAL) then
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A)') 'Wave function specifications:'
   call CollapseOutput(1,Line)
   write(u6,fmt1) '-----------------------------'
@@ -157,7 +157,7 @@ lIrrep(1:nSym) = adjustr(lIrrep(1:nSym))
 
 if (iprglb >= USUAL) then
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A)') 'Orbital specifications:'
   call CollapseOutput(1,Line)
   write(u6,fmt1) '-----------------------'
@@ -187,7 +187,7 @@ if (iprglb >= TERSE) then
   end if
 
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A,A)') trim(PT2Method),' specifications:'
   call CollapseOutput(1,Line)
   write(u6,fmt1) '----------------------'

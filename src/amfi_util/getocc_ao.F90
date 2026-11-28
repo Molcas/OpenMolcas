@@ -351,6 +351,4 @@ iclosed(ml+1:) = 0
 iopen(:ml) = iopocc(0:ml,icharge)
 iopen(ml+1:) = 0
 
-return
-
 end subroutine getocc_ao

@@ -13,36 +13,36 @@
 
 subroutine EDA_Read_Input(iReturn)
 
+use EDA_Data, only: EDA_Allocate_Fragments, EDA_Charge, EDA_FragBasis, EDA_Mult, EDA_nAtom, EDA_nFrag, EDA_RefMethod, &
+                    EDA_Reset_Input
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use Definitions, only: iwp, u5, u6
-use EDA_Data, only: EDA_nFrag, EDA_nAtom, EDA_Charge, EDA_Mult, &
-                    EDA_RefMethod, EDA_FragBasis, EDA_Debug, EDA_Reset_Input, &
-                    EDA_Allocate_Fragments
-use Para_Info, only: nProcs, MyRank, Is_Real_Par
 
 implicit none
-#include "warnings.h"
-
 integer(kind=iwp), intent(out) :: iReturn
-integer(kind=iwp) :: i, AllocError
-character(len=180) :: Line, Value
+integer(kind=iwp) :: AllocError, i
+logical(kind=iwp) :: EDA_Debug, IsRoot
+character(len=180) :: Line, Val
 character(len=180), external :: Get_Ln
-logical :: IsRoot
+
+#include "warnings.h"
 
 IsRoot = (nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)
 
 call EDA_Reset_Input()
+EDA_Debug = .false.
 iReturn = _RC_INPUT_ERROR_
 
 call RdNLst(u5,'EDA')
 
 read_loop: do
   Line = Get_Ln(u5)
-  Value = adjustl(Line)
-  call UpCase(Value)
+  Val = adjustl(Line)
+  call UpCase(Val)
 
-  if ((Value(1:1) == ' ') .or. (Value(1:1) == '*')) cycle
+  if ((Val(1:1) == ' ') .or. (Val(1:1) == '*')) cycle
 
-  select case (Value(1:4))
+  select case (Val(1:4))
     case ('NFRA')
       Line = Get_Ln(u5)
       call Get_I1(1,EDA_nFrag)
@@ -82,7 +82,7 @@ read_loop: do
 
     case ('REFE')
       Line = Get_Ln(u5)
-      EDA_RefMethod = '        '
+      EDA_RefMethod = ''
       EDA_RefMethod(1:min(8,len_trim(Line))) = adjustl(Line(1:min(8,len_trim(Line))))
       call UpCase(EDA_RefMethod)
 
@@ -93,24 +93,23 @@ read_loop: do
       !   SUPER : each fragment RunFile was generated in the full supermolecule
       !           basis, e.g. with GATEWAY/BSSE ghost fragments.
       Line = Get_Ln(u5)
-      EDA_FragBasis = '        '
+      EDA_FragBasis = ''
       EDA_FragBasis(1:min(8,len_trim(Line))) = adjustl(Line(1:min(8,len_trim(Line))))
       call UpCase(EDA_FragBasis)
 
     case ('DEBU')
       EDA_Debug = .true.
 
-    case ('END ')
+    case ('END')
       exit read_loop
 
     case default
-      if (IsRoot) write(u6,'(6X,2A)') 'EDA: unrecognized keyword: ',trim(Value)
+      if (IsRoot) write(u6,'(6X,2A)') 'EDA: unrecognized keyword: ',trim(Val)
       return
   end select
 end do read_loop
 
-if ((EDA_nFrag < 1) .or. (.not. allocated(EDA_nAtom)) .or. &
-    (.not. allocated(EDA_Charge)) .or. (.not. allocated(EDA_Mult))) then
+if ((EDA_nFrag < 1) .or. (.not. allocated(EDA_nAtom)) .or. (.not. allocated(EDA_Charge)) .or. (.not. allocated(EDA_Mult))) then
   if (IsRoot) write(u6,'(6X,A)') 'EDA: NFRAG is required.'
   return
 end if
@@ -123,8 +122,7 @@ if (any(EDA_Mult /= 1)) then
   return
 end if
 
-if ((trim(EDA_RefMethod) /= 'AUTO') .and. (trim(EDA_RefMethod) /= 'RHF') .and. &
-    (trim(EDA_RefMethod) /= 'MBPT2')) then
+if ((trim(EDA_RefMethod) /= 'AUTO') .and. (trim(EDA_RefMethod) /= 'RHF') .and. (trim(EDA_RefMethod) /= 'MBPT2')) then
   if (IsRoot) write(u6,'(6X,2A)') 'EDA: REFERENCE must be AUTO, RHF, or MBPT2; received ',trim(EDA_RefMethod)
   return
 end if
@@ -138,8 +136,7 @@ if (EDA_Debug .and. IsRoot) then
   write(u6,'(/,6X,A)') 'EDA input summary:'
   write(u6,'(8X,A,I0)') 'Number of fragments: ',EDA_nFrag
   do i=1,EDA_nFrag
-    write(u6,'(8X,A,I0,A,I0,A,I0,A,I0)') 'Fragment ',i,': NATOM=',EDA_nAtom(i), &
-                                          ' CHARGE=',EDA_Charge(i),' MULT=',EDA_Mult(i)
+    write(u6,'(8X,A,I0,A,I0,A,I0,A,I0)') 'Fragment ',i,': NATOM=',EDA_nAtom(i),' CHARGE=',EDA_Charge(i),' MULT=',EDA_Mult(i)
   end do
   write(u6,'(8X,2A)') 'Reference: ',trim(EDA_RefMethod)
   write(u6,'(8X,2A)') 'Fragment basis: ',trim(EDA_FragBasis)

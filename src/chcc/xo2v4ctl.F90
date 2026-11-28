@@ -54,7 +54,7 @@ else
   !3.2.1 Full Jobs
 
   i = nTri_Elem(NaGrp-1)
-  nJobs = int(i/nProcs)
+  nJobs = int(i/nProcs,kind=iwp)
   addJobs = mod(i,nProcs)
 
   ! first nodes: 0-addJobs
@@ -129,7 +129,5 @@ end if
 !4 A ideme na to
 
 call InsReqo2v4(NaGrp,NbeGrp,NaSGrp)
-
-return
 
 end subroutine Xo2v4ctl

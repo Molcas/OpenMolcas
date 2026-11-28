@@ -24,6 +24,4 @@ integer(kind=iwp), parameter :: nB = 3
 nHer = (la+lb+lr+3)/2
 Mem = 3*nHer*(la+1)+3*nHer*(lb+1)+3*nHer*(lr+2)+3*(la+1)*(lb+1)*(lr+2)+nTri_Elem1(la)*nTri_Elem1(lb)*nTri_Elem1(lr)*nB
 
-return
-
 end subroutine MltMem_GIAO

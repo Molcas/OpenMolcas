@@ -20,6 +20,7 @@ subroutine LovMP2_Drv(irc,EMP2,CMO,EOcc,EVir,NamAct,n_Acta,Thrs,Do_MP2,allVir)
 !
 ! Author:  F. Aquilante  (Geneva, Jun. 2008)
 
+use Index_Functions, only: nTri_Elem
 use MBPT2_Global, only: nBas
 use ChoMP2, only: EOSMP2, shf, Wref, XEMP2
 use OneDat, only: sNoNuc, sNoOri
@@ -38,7 +39,7 @@ character(len=LenIn), intent(in) :: NamAct(n_Acta)
 real(kind=wp), intent(in) :: Thrs
 logical(kind=iwp), intent(in) :: Do_MP2, allVir
 integer(kind=iwp) :: i, ia, iComp, iDo, ie, ifr, ii, ik, iloc, iOff, iOpt, iSkip, iSym, isymlbl, ito, iV, ja, jDo, jk, jloc, jOff, &
-                     k, ka, kfr, kk, kOff, kto, lnDel(8), lnDel2(8), lnFro(8), lnFro2(8), lnOrb(8), lnOcc(8), lnOcc2(8), lnVir(8), &
+                     k, ka, kfr, kk, kOff, kto, lnDel(8), lnDel2(8), lnFro(8), lnFro2(8), lnOcc(8), lnOcc2(8), lnOrb(8), lnVir(8), &
                      lnVir2(8), lOff, lsq, ltri, nAuxO(8), nBmx, nOA, ns_O(8), ns_V(8), nSQ, ntri, nVV, nxBasT, nxOrb, nZero(8)
 real(kind=wp) :: Dummy, EFRO, EOSF, StrA, STrF, STrX, Thrd, TrA(8), TrF(8), TrX(8)
 logical(kind=iwp) :: ortho
@@ -71,7 +72,7 @@ do i=1,nSym
   nZero(i) = 0
   nxBasT = nxBasT+nBas(i)
   nxOrb = nxOrb+nFro(i)+nOcc(i)+nExt(i)+nDel(i)
-  ntri = ntri+nBas(i)*(nBas(i)+1)/2
+  ntri = ntri+nTri_Elem(nBas(i))
   nSQ = nSQ+nBas(i)**2
   nBmx = max(nBmx,nBas(i))
 end do
@@ -93,14 +94,12 @@ iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 Label = 'Mltpl  0'
 call RdOne(irc,iOpt,Label,iComp,S,isymlbl)
-if (irc /= 0) then
-  return
-end if
+if (irc /= 0) return
 ltri = 1
 lsq = 1
 do iSym=1,nSym
   call Square(S(ltri),SQ(lsq),1,nBas(iSym),nBas(iSym))
-  ltri = ltri+nBas(iSym)*(nBas(iSym)+1)/2
+  ltri = ltri+nTri_Elem(nBas(iSym))
   lsq = lsq+nBas(iSym)**2
 end do
 call mma_deallocate(S)
@@ -108,16 +107,16 @@ call mma_deallocate(S)
 write(u6,'(A,F15.6)') ' Threshold for atom selection: ',Thrs
 write(u6,*)
 if (n_Acta /= 0) then
-  write(u6,'(A,I3,A)') ' Selected ',n_Acta,' atoms: '
+  write(u6,'(A,I3,A)') ' Selected ',n_Acta,' atoms:'
   write(u6,*)
   write(u6,*) (NamAct(i),i=1,n_Acta)
   write(u6,*)
 else if (.not. Do_MP2) then
-  write(u6,'(A,18A4)') ' Selected atoms: *** None *** '
+  write(u6,'(A,18A4)') ' Selected atoms: *** None ***'
   call finalize()
   return
 else
-  write(u6,'(A,18A4)') ' Selected atoms: *** None *** '
+  write(u6,'(A,18A4)') ' Selected atoms: *** None ***'
 end if
 
 !----------------------------------------------------------------------*
@@ -162,9 +161,7 @@ end do
 ortho = .true.
 
 call get_Orb_select(irc,LCMO(:,1),LCMO(:,3),EOrb(:,1),SQ,Saa,UBName,NamAct,nSym,n_Acta,nOcc,nBas,ortho,Thrs,ns_O)
-if (irc /= 0) then
-  return
-end if
+if (irc /= 0) return
 iOff = 1
 kOff = 1
 do iSym=1,nSym
@@ -208,9 +205,7 @@ else
   ortho = .false.
 
   call get_Vir_select(irc,LCMO(:,1),LCMO(:,3),EOrb(:,2),SQ,UBName,NamAct,iD_vir,nSym,n_Acta,nExt,nBas,ortho,ns_V)
-  if (irc /= 0) then
-    return
-  end if
+  if (irc /= 0) return
   call mma_deallocate(iD_vir)
   iOff = 1
   kOff = 1
@@ -364,7 +359,7 @@ if (iSkip > 0) then
   write(u6,'(A,8I4)') ' Frozen orbitals after selection :  ',(nFro(i),i=1,nSym)
   write(u6,'(A,8I4)') ' Occupied orbitals after selection: ',(nOcc(i),i=1,nSym)
   write(u6,*)
-  write(u6,*) 'Energies of the active occupied orbitals '
+  write(u6,*) 'Energies of the active occupied orbitals'
   ii = 0
   do iSym=1,nSym
     if (nOcc(iSym) /= 0) then
@@ -379,7 +374,7 @@ if (iSkip > 0) then
   write(u6,'(A,8I4)') ' Secondary orbitals after selection:',(nExt(i),i=1,nSym)
   write(u6,'(A,8I4)') ' Deleted orbitals after selection:  ',(nDel(i),i=1,nSym)
   write(u6,*)
-  write(u6,*) 'Energies of the active virtual orbitals '
+  write(u6,*) 'Energies of the active virtual orbitals'
   ii = 0
   do iSym=1,nSym
     if (nExt(iSym) /= 0) then
@@ -409,7 +404,7 @@ if (iSkip > 0) then
   call mma_deallocate(X)
 end if
 write(u6,*) '------------------------------------------------------'
-write(u6,*) ' Symm.   Tr(D):  Active        Frozen         Full    '
+write(u6,*) ' Symm.   Tr(D):  Active        Frozen         Full'
 write(u6,*) '------------------------------------------------------'
 STrA = Zero
 STrF = Zero
@@ -457,17 +452,15 @@ call mma_deallocate(EOrb)
 
 call finalize()
 
-return
-
 contains
 
 subroutine finalize()
   if (min(iDo,jDo) == 0) then
     write(u6,*)
-    write(u6,*) ' None of the occupied or virtual orbitals has been '
-    write(u6,*) ' assigned to the Active region of the molecule.    '
-    write(u6,*) ' This is presumably NOT what you want !!!          '
-    write(u6,*) ' MP2 will Stop here. Bye Bye !! '
+    write(u6,*) ' None of the occupied or virtual orbitals has been'
+    write(u6,*) ' assigned to the Active region of the molecule.'
+    write(u6,*) ' This is presumably NOT what you want !!!'
+    write(u6,*) ' MP2 will Stop here. Bye Bye !!'
     write(u6,*)
     call Abend()
   end if

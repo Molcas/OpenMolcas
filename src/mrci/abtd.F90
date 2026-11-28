@@ -145,6 +145,4 @@ end do
 call CSCALE(INDX,INTSYM,C1,SQ2INV)
 call CSCALE(INDX,INTSYM,C2,SQ2INV)
 
-return
-
 end subroutine ABTD

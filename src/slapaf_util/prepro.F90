@@ -73,6 +73,4 @@ if (allocated(nSup)) then
   call mma_deallocate(nSup)
 end if
 
-return
-
 end subroutine PrePro

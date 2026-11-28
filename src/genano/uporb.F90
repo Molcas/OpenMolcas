@@ -21,14 +21,15 @@
 
 subroutine UpOrb(n,o,w,Orb,Lab)
 
-use Genano_globals, only: MxLqn, iSymBk, pDsym, Center, symlab
+use Index_Functions, only: nTri_Elem
+use Genano_globals, only: Center, iSymBk, MxLqn, pDsym, symlab
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(in) :: o, w, Orb(n)
 character(len=*), intent(in) :: Lab(n)
-integer(kind=iwp) :: i, iBas, iBlk, ind, jBas, indx((MxLqn+1)**2), jndx
+integer(kind=iwp) :: i, iBas, iBlk, ind, indx((MxLqn+1)**2), jBas, jndx
 real(kind=wp) :: add
 
 indx(:) = 0
@@ -53,7 +54,7 @@ do iBas=1,n
         if (Lab(iBas)(len(Center)+1:) == Lab(jBas)(len(Center)+1:)) then
           jndx = jndx+1
           !write(u6,'(a,i5)') '     jndx:',jndx
-          ind = jndx+indx(iBlk)*(indx(iBlk)-1)/2+iSymBk(iBlk)-1
+          ind = jndx+nTri_Elem(indx(iBlk)-1)+iSymBk(iBlk)-1
           !add = w*o*Cmo(iBas)*Cmo(jBas)
           add = w*o*Orb(iBas)*Orb(jBas)
           pDsym(ind) = pDsym(ind)+add
@@ -63,7 +64,5 @@ do iBas=1,n
     end do
   end if
 end do
-
-return
 
 end subroutine UpOrb

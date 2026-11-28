@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Init_X(Frac,LocDbg)
-!
 ! Purpose: allocate and initialize vector buffer.
 !          (External run mode.)
 
@@ -45,7 +44,7 @@ if ((Frac <= Zero) .or. (Frac > One)) then
   ip_ChvBuf_Sym(1:nSym) = 0
 else
   call mma_maxDBLE(l_max)
-  Left = int(Frac*real(l_Max,kind=wp))
+  Left = int(Frac*real(l_Max,kind=wp),kind=iwp)
   iRedC = -1
   DoRead = .false.
   do iSym=1,nSym

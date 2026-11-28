@@ -30,8 +30,8 @@ use caspt2_module, only: iOffRHS, nASup, nISup, nSym
 use Definitions, only: wp, iwp
 
 implicit none
-real(kind=wp) :: DUMMY(1)
 integer(kind=iwp) :: iCase, iDisk, iHi, iLo, iSym, jHi, jLo, NAS, NIS, NRHS, NW
+real(kind=wp) :: DUMMY(1)
 
 !-SVC: loop over symmetry/cases, get local patch of RHS, write, and then
 ! update the disk address in IOFFRHS

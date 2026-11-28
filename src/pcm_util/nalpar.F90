@@ -50,6 +50,4 @@ do jj=1,3
 end do
 if (NArI >= 2) NAlPar = 1
 
-return
-
 end function NAlPar

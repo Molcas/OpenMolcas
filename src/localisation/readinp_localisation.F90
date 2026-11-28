@@ -151,7 +151,7 @@ do
       Line = Get_Ln(LuSpool)
       call Get_F1(1,ScrFac)
 
-    case ('PIPE','PM  ')
+    case ('PIPE','PM')
       ! PIPEk-Mezey or PM
 
       LocModel = 1
@@ -266,7 +266,7 @@ do
       LocModel = 3
       LocModel_UsrDef = .true.
 
-    case ('EDMI','ER  ')
+    case ('EDMI','ER')
       ! EDMIston-Ruedenberg or ER
 
       LocModel = 4
@@ -304,7 +304,7 @@ do
       Analysis = .true.
       AnaAtom = .false.
 
-    case ('MAX ')
+    case ('MAX')
       ! MAX norm: use max element as norm in analysis.
 
       AnaNrm = 'Max'
@@ -361,12 +361,12 @@ do
       LocOrb = Occupied
       !LocVir = .false.
 
-    case ('ALL ')
+    case ('ALL')
       ! ALL: localise all orbitals
 
       LocOrb = AllOrb
 
-    case ('PAO ')
+    case ('PAO')
       ! PAO : compute projected AOs that span the virtual space
       !       (= all - occupied - frozen) using Cholesky decomposition to
       !       remove linear dependence.
@@ -435,16 +435,16 @@ do
       do
         read(LuSpool,'(A)',iostat=istatus) Line
         if (istatus /= 0) call Error()
-        if ((Line(1:1) /= '*') .and. (Line /= ' ')) exit
+        if ((Line(1:1) /= '*') .and. (Line /= '')) exit
       end do
       call UpCase(Line)
       call mma_allocate(NamAct,nActa,label='NamAct')
       do i=1,nActa
-        if (Line == ' ') call Error()
+        if (Line == '') call Error()
         Line = adjustl(Line)
         j = index(Line,' ')
         NamAct(i) = Line(1:j-1)
-        Line(1:j-1) = ' '
+        Line(1:j-1) = ''
       end do
 
     case ('WAVE')
@@ -486,7 +486,7 @@ do
       Line = Get_Ln(LuSpool)
       ! Filename is read in localisation.F90
 
-    case ('END ')
+    case ('END')
       exit
 
     case default

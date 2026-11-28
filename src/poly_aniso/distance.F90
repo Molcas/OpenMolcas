@@ -28,6 +28,4 @@ do i=1,N
 end do
 distance = sqrt(X)
 
-return
-
 end function distance

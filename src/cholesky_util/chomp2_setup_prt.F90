@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Setup_Prt(irc)
-!
 ! Thomas Bondo Pedersen, Nov. 2004 / Feb. 2005.
 !
 ! Purpose: print setup for Cholesky MP2.

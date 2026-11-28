@@ -26,16 +26,14 @@ subroutine WhichMolcas(Molcas)
 implicit none
 character(len=*), intent(out) :: Molcas
 
-Molcas = ' '
+Molcas = ''
 call get_environment_variable('MOLCAS_STAMP',Molcas)
 if (Molcas(1:1) /= 'A') then
-  Molcas = ' '
+  Molcas = ''
   return
 end if
 
-Molcas = ' '
+Molcas = ''
 call get_environment_variable('MOLCAS',Molcas)
-
-return
 
 end subroutine WhichMolcas

@@ -69,9 +69,9 @@ type(twxy_type) :: Scr
 integer(kind=iwp) :: ISYM
 logical(kind=iwp) :: Debug
 #endif
-real(kind=wp), allocatable :: Lrs(:,:), Drs(:,:), Frs(:,:)
+real(kind=wp), allocatable :: Drs(:,:), Frs(:,:), Lrs(:,:)
 real(kind=wp), pointer :: VJ(:)
-real(kind=wp), parameter :: FactCI = One, FactCA = One, FactXA = -Half
+real(kind=wp), parameter :: FactCA = One, FactCI = One, FactXA = -Half
 character(len=*), parameter :: SECNAM = 'CHO_FMCSCF'
 
 !***********************************************************************
@@ -327,15 +327,8 @@ do jSym=1,nSym
         ! ---------------------------------------------------------------------
         NK = nForb(iSymk)+nIorb(iSymk)
 
-        if (iSkip(iSymk)*NK /= 0) then
-
-          call DGEMM_TRI('T','N',nBas(iSyma),nBas(iSyma),NK*JNUM,FactXI,Laq(1)%SB(iSymk)%A3,NK*JNUM,Laq(1)%SB(iSymk)%A3,NK*JNUM, &
-                         One,FLT(1)%SB(iSyma)%A1,nBas(iSyma))
-
-          !write(u6,'(6X,A,I2)') 'SYMMETRY SPECIES:',ISYMA
-          !call TRIPRT('FI: ',' ',FLT(1)%SB(iSyma)%A1,nBas(iSyma))
-
-        end if
+        if (iSkip(iSymk)*NK /= 0) call DGEMM_TRI('T','N',nBas(iSyma),nBas(iSyma),NK*JNUM,FactXI,Laq(1)%SB(iSymk)%A3,NK*JNUM, &
+                                                 Laq(1)%SB(iSymk)%A3,NK*JNUM,One,FLT(1)%SB(iSyma)%A1,nBas(iSyma))
 
         ! --------------------------------------------------------------------
       end do  !loop over MOs symmetries
@@ -383,15 +376,8 @@ do jSym=1,nSym
 
           NAch = nChM(iSymw)
 
-          if (iSkip(iSymw)*NAch /= 0) then
-
-            call DGEMM_TRI('T','N',nBas(iSyma),nBas(iSyma),NAch*JNUM,FactXA,Laq(2)%SB(iSymw)%A3,NAch*JNUM,Laq(2)%SB(iSymw)%A3, &
-                           NAch*JNUM,One,FLT(2)%SB(iSyma)%A1,nBas(iSyma))
-
-            !write(u6,'(6X,A,I2)') 'SYMMETRY SPECIES:',ISYMA
-            !call TRIPRT('FA: ',' ',FLT(2)%SB(iSyma)%A1,nBas(iSyma))
-
-          end if
+          if (iSkip(iSymw)*NAch /= 0) call DGEMM_TRI('T','N',nBas(iSyma),nBas(iSyma),NAch*JNUM,FactXA,Laq(2)%SB(iSymw)%A3, &
+                                                     NAch*JNUM,Laq(2)%SB(iSymw)%A3,NAch*JNUM,One,FLT(2)%SB(iSyma)%A1,nBas(iSyma))
 
           ! --------------------------------------------------------------------
         end do ! loop over MOs symmetries
@@ -535,7 +521,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/TRANSFORM VECTORS                    ',tread(1),tread(2)
@@ -555,7 +541,7 @@ if (Debug) then ! to avoid double printing in CASSCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
       write(u6,'(6X,A)')
@@ -565,7 +551,7 @@ if (Debug) then ! to avoid double printing in CASSCF-debug
   end do
   if (DoActive) then
     write(u6,'(6X,A)')
-    write(u6,'(6X,A)') '***** ACTIVE FOCK MATRIX ***** '
+    write(u6,'(6X,A)') '***** ACTIVE FOCK MATRIX *****'
     do ISYM=1,NSYM
       if (NBAS(ISYM) > 0) then
         write(u6,'(6X,A)')
@@ -579,7 +565,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FMCSCF

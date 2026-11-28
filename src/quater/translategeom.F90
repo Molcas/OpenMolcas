@@ -39,6 +39,4 @@ do iat=1,nat
   Geom(:,iat) = Geom(:,iat)+Vtrans(:)
 end do
 
-return
-
 end subroutine translategeom

@@ -533,6 +533,4 @@ if (factor /= Zero) then
   end if
 end if
 
-return
-
 end subroutine mkangL0

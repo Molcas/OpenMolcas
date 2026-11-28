@@ -60,8 +60,6 @@ if (N == NMP) return
 SUM_ = 2.5_wp*F(NMP)*X(NMP)+Four*F(N)*X(N)-Half*F(N-1)*X(N-2)
 SIMPLM = SIMPLM+SUM_*DLM/Six
 
-return
-
 602 format(' SIMPLM: Increment of the log mesh not constant')
 
 end function SIMPLM

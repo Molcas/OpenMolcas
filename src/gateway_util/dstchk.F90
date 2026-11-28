@@ -57,17 +57,15 @@ end do
 
 if (RMax*Angstrom < 0.7_wp) then
   write(u6,*) 'All bonds shorter than 0.7 angstrom, this is probably wrong!'
-  write(u6,*) 'The program will stop execution. To proceed, correct the '
+  write(u6,*) 'The program will stop execution. To proceed, correct the'
   write(u6,*) 'input or use the "Expert" keyword to force execution'
   call AbEnd()
 end if
 if (RMin*Angstrom > 2.8_wp) then
   write(u6,*) 'All bonds longer than 2.8 angstrom, this is probably wrong!'
-  write(u6,*) 'The program will stop execution. To proceed, correct the '
+  write(u6,*) 'The program will stop execution. To proceed, correct the'
   write(u6,*) 'input or use the "Expert" keyword to force execution'
   call AbEnd()
 end if
-
-return
 
 end subroutine DstChk

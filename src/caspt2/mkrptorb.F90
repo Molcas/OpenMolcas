@@ -51,7 +51,6 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: NFIFA, NTORB, NCMO
 real(kind=wp), intent(in) :: FIFA(NFIFA)
 real(kind=wp), intent(out) :: TORB(NTORB)
@@ -63,6 +62,7 @@ real(kind=wp), allocatable :: CI(:), CMO2(:), FOCK(:)
 integer(kind=iwp) :: NXMAT
 real(kind=wp), allocatable :: XMAT(:)
 #endif
+integer(kind=iwp), parameter :: iState = 1
 
 ! Allocate space for temporary square Fock matrix in each symmetry:
 ! NBMX=Max number of basis functions in any symmetry, in common in caspt2_module
@@ -279,23 +279,23 @@ if (ISCF == 0) then
       call mma_deallocate(XMAT)
     end if
 #   elif _ENABLE_CHEMPS2_DMRG_
-  else
-    if (Input%DoTranRDM) then
-      write(u6,*) 'CHEMPS2> Transforming RDMs to pseudocanonical orbitals'
-      NXMAT = nAshT**2
-      call mma_allocate(XMAT,NXMAT,Label='XMAT')
-      XMAT(:) = Zero
-      call MKXMAT(TORB,XMAT)
-      call chemps2_tran2pdm(nAshT,XMAT,MSTATE(JSTATE))
-      call chemps2_tran3pdm(nAshT,XMAT,MSTATE(JSTATE),.true.)
-      if (.not. Input%DoApproRDM) call chemps2_tran3pdm(nAshT,XMAT,MSTATE(JSTATE),.false.)
-      call mma_deallocate(XMAT)
     else
-      write(u6,*) 'CHEMPS2> MKRPTORB assumes PSEUDOCANONICAL orbitals!'
+      if (Input%DoTranRDM) then
+        write(u6,*) 'CHEMPS2> Transforming RDMs to pseudocanonical orbitals'
+        NXMAT = nAshT**2
+        call mma_allocate(XMAT,NXMAT,Label='XMAT')
+        XMAT(:) = Zero
+        call MKXMAT(TORB,XMAT)
+        call chemps2_tran2pdm(nAshT,XMAT,MSTATE(JSTATE))
+        call chemps2_tran3pdm(nAshT,XMAT,MSTATE(JSTATE),.true.)
+        if (.not. Input%DoApproRDM) call chemps2_tran3pdm(nAshT,XMAT,MSTATE(JSTATE),.false.)
+        call mma_deallocate(XMAT)
+      else
+        write(u6,*) 'CHEMPS2> MKRPTORB assumes PSEUDOCANONICAL orbitals!'
+      end if
     end if
+#   endif
   end if
-# endif
-end if
 end if
 
 end subroutine MKRPTORB

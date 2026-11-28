@@ -62,6 +62,4 @@ end do
 iHigh = iDAMax_(niBas*njBas,Scrt,1)
 EstI = sqrt(Scrt(iHigh))
 
-return
-
 end function EstI

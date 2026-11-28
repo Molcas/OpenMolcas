@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SetQ2(iQuAB2,LstSP,nSP,iSym,jLoc,iLoc)
-!
 ! Purpose: set mapping from qualified diagonals of symmetry iSym to
 !          reduced set indexed by arrays at location iLoc>1,
 !          counting only shell pairs that contain qualified

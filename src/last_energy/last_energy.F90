@@ -17,8 +17,9 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
 integer(kind=iwp) :: iOption, lengthlast
-character(len=8) :: Method, FinalMethod
-logical(kind=iwp) :: Do_ESPF, Do_FFPT, StandAlone, FoundLastEn
+logical(kind=iwp) :: Do_ESPF, Do_FFPT, FoundLastEn, StandAlone
+character(len=8) :: FinalMethod, Method
+
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -158,39 +159,37 @@ else if (Method(1:8) == 'EXTERNAL') then
 end if
 
 select case (trim(Method))
-case ('MBPT2', 'UMP2', 'ROMP2')
+  case ('MBPT2','UMP2','ROMP2')
 
-  if (trim(Method) /= 'MBPT2') then
-    call Get_cArray('Relax Method',FinalMethod,8)
-    if (trim(Method) == 'UMP2') then
-      if (FinalMethod(1:7) /= 'UHF-SCF') then
-        write(u6,*) 'Last_Energy: UMP2 requires a UHF-SCF reference; actual method: ',FinalMethod
+    if (trim(Method) /= 'MBPT2') then
+      call Get_cArray('Relax Method',FinalMethod,8)
+      if (trim(Method) == 'UMP2') then
+        if (FinalMethod(1:7) /= 'UHF-SCF') then
+          write(u6,*) 'Last_Energy: UMP2 requires a UHF-SCF reference; actual method: ',FinalMethod
+          call Abend()
+        end if
+      else if ((FinalMethod(1:6) /= 'RASSCF') .and. (FinalMethod(1:6) /= 'CASSCF')) then
+        write(u6,*) 'Last_Energy: ROMP2 requires a determinant RASSCF/CASSCF reference; actual method: ',FinalMethod
         call Abend()
       end if
-    else if ((FinalMethod(1:6) /= 'RASSCF') .and. &
-             (FinalMethod(1:6) /= 'CASSCF')) then
-      write(u6,*) 'Last_Energy: ROMP2 requires a determinant RASSCF/CASSCF reference; actual method: ',FinalMethod
+    end if
+
+    call StartLight('mbpt2')
+    call Disable_Spool()
+    call MP2_Driver(iReturn)
+    if (iReturn /= 0) then
+      write(u6,*) 'Last_Energy failed ...'
+      write(u6,*) 'MBPT2 returned with return code, rc = ',iReturn
       call Abend()
     end if
-  end if
 
-  call StartLight('mbpt2')
-  call Disable_Spool()
-  call MP2_Driver(iReturn)
-  if (iReturn /= 0) then
-    write(u6,*) 'Last_Energy failed ...'
-    write(u6,*) 'MBPT2 returned with return code, rc = ',iReturn
-    call Abend()
-  end if
-
-  if (trim(Method) /= 'MBPT2') then
-    call Get_cArray('Relax Method',FinalMethod,8)
-    if (FinalMethod(1:len_trim(Method)) /= trim(Method)) then
-      write(u6,*) 'Last_Energy: MBPT2 did not produce a ', &
-                   trim(Method), ' energy; actual method: ',FinalMethod
-      call Abend()
+    if (trim(Method) /= 'MBPT2') then
+      call Get_cArray('Relax Method',FinalMethod,8)
+      if (FinalMethod(1:len_trim(Method)) /= trim(Method)) then
+        write(u6,*) 'Last_Energy: MBPT2 did not produce a ',trim(Method),' energy; actual method: ',FinalMethod
+        call Abend()
+      end if
     end if
-  end if
 end select
 
 if (Method(1:5) == 'CCSDT') then
@@ -213,8 +212,7 @@ if (Method(1:5) == 'CCSDT') then
   end if
 end if
 
-if ((Method(1:4) == 'CHCC') .or. &
-    (Method(1:4) == 'CHT3')) then
+if ((Method(1:4) == 'CHCC') .or. (Method(1:4) == 'CHT3')) then
   call StartLight('chcc')
   call Disable_Spool()
   call CHCC(iReturn)
@@ -271,6 +269,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Last_Energy

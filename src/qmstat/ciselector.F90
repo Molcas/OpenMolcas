@@ -56,6 +56,4 @@ nEqState = indMAX
 
 ! Auf Wiedersehen
 
-return
-
 end subroutine CiSelector

@@ -65,7 +65,7 @@ end do
 ! Swap MOs according to I2.
 ! -------------------------
 
-C(:,:) = CMO
+C(:,:) = CMO(:,:)
 do i=1,nOcc
   CMO(:,i) = C(:,I2(i))
 end do

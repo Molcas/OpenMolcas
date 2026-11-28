@@ -51,7 +51,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use OneDat, only: AuxOne, LenOp, lTocOne, MxOp, NaN, nAuxDt, nBas, nSym, oAddr, oComp, oLabel, oSymLb, pNext, pOp, rcOne, sDbg, &
                   TocOne
-use Definitions, only: iwp, u6, RtoI, ItoB
+use Definitions, only: iwp, u6, ItoB, RtoI
 
 #include "intent.fh"
 
@@ -61,8 +61,8 @@ integer(kind=iwp), intent(in) :: Option, Comp, SymLab
 character(len=*), intent(in) :: InLab
 integer(kind=iwp), intent(_IN_) :: rData(*)
 integer(kind=iwp) :: i, iDisk, ij, iOpt, iRC, j, k, LabTmp(2), Length, LuOne
-character(len=8) :: Label
 logical(kind=iwp) :: debug, doclose
+character(len=8) :: Label
 integer(kind=iwp), external :: isFreeUnit
 
 !----------------------------------------------------------------------*
@@ -81,7 +81,7 @@ if (.not. AuxOne%Opn) then
 
   LuOne = 77
   LuOne = isFreeUnit(LuOne)
-  Label = 'ONEINT  '
+  Label = 'ONEINT'
   !write(u6,*) 'WrOne: opening OneInt'
   iRC = -1
   iOpt = 0
@@ -184,6 +184,5 @@ end if
 !----------------------------------------------------------------------*
 ! Terminate procedure                                                  *
 !----------------------------------------------------------------------*
-return
 
 end subroutine iWrOne

@@ -13,7 +13,7 @@ subroutine ccsd(ireturn,run_triples)
 ! program for CCSD
 
 use ccsd_global, only: ccconv, cycext, daddr, dp1, dp2, Escf, fk1, fk2, fk3, fk4, fk5, fk6, fullprint, idaaaa, idaabb, idab, &
-                       idabba, idbaab, idbbaa, idbbbb, ideffab, ididle, idfin, idtmab, iokey, keyrst, keysa, maxiter, maxspace, n, &
+                       idabba, idbaab, idbbaa, idbbbb, ideffab, idfin, ididle, idtmab, iokey, keyrst, keysa, maxiter, maxspace, n, &
                        noccsd, nprocab, p, t11, t12, t13, t14, t21, t22, t23, v1, v2, v3, v4, yesext
 use Para_Info, only: MyRank, nProcs
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -61,9 +61,9 @@ end if
 !I.1.3 check if there is something to do in CCSD
 call ccsd_exc(keyexc)
 if (keyexc == 0) then
-  write(u6,*) ' No determinants in CCSD expansion '
-  write(u6,*) ' Zero correlation energy           '
-  write(u6,*) ' CCSD step excluded                '
+  write(u6,*) ' No determinants in CCSD expansion'
+  write(u6,*) ' Zero correlation energy'
+  write(u6,*) ' CCSD step excluded'
   if (run_triples) then
     write(u6,*) ' Triples step excluded'
     run_triples = .false.
@@ -71,8 +71,8 @@ if (keyexc == 0) then
   call happy()
   return
 else if (keyexc == 1) then
-  write(u6,*) ' Only monoexcitations in CC expansion '
-  write(u6,*) ' CCSD step excluded                '
+  write(u6,*) ' Only monoexcitations in CC expansion'
+  write(u6,*) ' CCSD step excluded'
   if (run_triples) then
     write(u6,*) ' Triples step excluded'
     run_triples = .false.
@@ -105,9 +105,9 @@ end if
 
 !I.2.3.2 fix, where AB stack will be located
 nfree = maxspace-wrksize
-inv4 = int(lenv/lenn)
-infree = int(nfree/lenn)
-if (infree > int(inv4/2)) then
+inv4 = int(lenv/lenn,kind=iwp)
+infree = int(nfree/lenn,kind=iwp)
+if (infree > inv4/2) then
   ! there is enough free room for AB_stack
   posabstack = wrksize+1
   if (inv4 >= infree) then
@@ -119,7 +119,7 @@ if (infree > int(inv4/2)) then
 else
   ! there is not enough free room for AB_stack, will be build in
   ! 2nd half of V4
-  nabstack = int(inv4/2)
+  nabstack = inv4/2
   posabstack = v4%pos0+nabstack*lenn
 end if
 
@@ -582,7 +582,7 @@ call happy()
 return
 
 !FUE 22 format(2x,f20.15)
-# ifdef _MOLCAS_MPP_
+#ifdef _MOLCAS_MPP_
 997 format(a6,2x,16(f7.2,1x))
 #endif
 

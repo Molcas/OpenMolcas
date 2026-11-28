@@ -39,6 +39,4 @@ call Get_iScalar('Grad ready',iGO)
 iGO = ibset(iGO,1)
 call Put_iScalar('Grad ready',iGO)
 
-return
-
 end subroutine Put_nadc

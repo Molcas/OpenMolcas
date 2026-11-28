@@ -31,6 +31,7 @@ subroutine CHOSCF_MEM(nSym,nBas,nD,DoExchange,pNocc,ALGO,REORD,MinMem,lOff1)
 !                 in the calling routine
 !*****************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Cholesky, only: nDimRS
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Integer_Pointer
@@ -41,11 +42,11 @@ integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nD, ALGO
 logical(kind=iwp), intent(in) :: DoExchange(*), REORD
 type(Integer_Pointer), intent(in) :: pNocc(*)
 integer(kind=iwp), intent(out) :: MinMem(nSym), lOff1
-integer(kind=iwp) :: i, iSym, iSymp, j, jSym, ksym, Nab, nDen, Nmax, NSab, Mabmx(nSym), Moccmx(nSym), MxBas(nSym)
+integer(kind=iwp) :: i, iSym, iSymp, j, jSym, ksym, Mabmx(nSym), Moccmx(nSym), MxBas(nSym), Nab, nDen, Nmax, NSab
 logical(kind=iwp) :: xToDo
 
 !*************************************************
-nDen = nD*(nD+1)/2
+nDen = nTri_Elem(nD)
 xToDo = DoExChange(nD)
 
 !============================
@@ -66,9 +67,7 @@ end do
 ! Max dimension of a read symmetry block
 Nmax = 0
 do iSym=1,nSym
-  if ((NBAS(iSym) > Nmax) .and. (Moccmx(isym) /= 0)) then
-    Nmax = NBAS(iSym)
-  end if
+  if ((NBAS(iSym) > Nmax) .and. (Moccmx(isym) /= 0)) Nmax = NBAS(iSym)
 end do
 
 lOff1 = Nmax*lOff1
@@ -89,7 +88,7 @@ do jSym=1,nSym
       MxBas(jSym) = max(MxBas(jSym),nBas(ksym)*nBas(iSymp))
     else
       if (iSymp == ksym) then ! all are needed for the Coulomb
-        Nab = Nab+nBas(ksym)*(nBas(ksym)+1)/2
+        Nab = Nab+nTri_Elem(nBas(ksym))
         NSab = NSab+nBas(ksym)**2
       end if
     end if
@@ -103,10 +102,7 @@ do jSym=1,nSym
   if (.not. xToDo) then
 
     MinMem(jSym) = Nab+1 ! to store 1 vector of L(rJ),s + V(J)
-    if (.not. REORD) then
-      MinMem(jSym) = Nab+nDimRS(jSym,1)
-      ! L + read 1 vect reduced set1
-    end if
+    if (.not. REORD) MinMem(jSym) = Nab+nDimRS(jSym,1) ! L + read 1 vect reduced set1
 
   else ! Memory for "off-diagonal" exchange only (jSym /= 1)
 
@@ -144,15 +140,15 @@ do jSym=1,nSym
     else  ! nSym > 1   jSym=1
 
       if (ALGO == 2) then
-        if (lOff1 > nBas(1)*(nBas(1)+1)/2) then
-          MinMem(jSym) = Nab-nBas(1)*(nBas(1)+1)/2+lOff1+Nmax**2
+        if (lOff1 > nTri_Elem(nBas(1))) then
+          MinMem(jSym) = Nab-nTri_Elem(nBas(1))+lOff1+Nmax**2
         else
           MinMem(jSym) = Nab+Nmax**2
-          lOff1 = nBas(1)*(nBas(1)+1)/2
+          lOff1 = nTri_Elem(nBas(1))
         end if
       else
 
-        MinMem(jSym) = 2*(Nmax**2)+(Nab-nBas(1)*(nBas(1)+1)/2)
+        MinMem(jSym) = 2*(Nmax**2)+(Nab-nTri_Elem(nBas(1)))
         lOff1 = Nmax**2
 
       end if
@@ -164,7 +160,5 @@ do jSym=1,nSym
 ! ====================================================================
 
 end do ! loop over jSym
-
-return
 
 end subroutine CHOSCF_MEM

@@ -34,10 +34,8 @@ character(len=*), parameter :: string(nstrin) = ['CNRMTOL ','SAFETY  ','SIGNTOL 
 
 do
   call fstring_cvb(string,nstrin,istr,ncmp,2)
-  if ((istr == 36) .or. (istr == 37)) then
-    !'ENDTUNE' or 'END'
-    istr = 0
-  end if
+  !'ENDTUNE' or 'END'
+  if ((istr == 36) .or. (istr == 37)) istr = 0
   if (istr == 1) then
     ! 'CNRMTOL'
     call real_cvb(daux,1,nread,1)
@@ -302,7 +300,5 @@ do
   ! 'END', 'ENDTUNE' or unrecognized keyword -- end of input:
   if (istr == 0) exit
 end do
-
-return
 
 end subroutine tuneinp_cvb

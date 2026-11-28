@@ -41,6 +41,7 @@ subroutine SetUpDipMat2(DipMat,max_term,C1,W1,det1,r01,C2,W2,det2,r02,max_mOrd,m
 !    DipMat     : Real two dimensional array - contains the matrix elements of the transition dipole.
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
+use IntensityMod, only: DipMatEl
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -93,13 +94,13 @@ call FCval(C1,W1,det1,r01,C2,W2,det2,r02,Sij,max_mOrd,max_nOrd,max_nOrd2,max_mIn
 D0(1) = TranDip(1)
 D0(2) = TranDip(2)
 D0(3) = TranDip(3)
-D1(:) = TranDipGrad
+D1(:) = TranDipGrad(:)
 D2(:,:) = Zero
 D3(:,:,:) = Zero
 D4(:,:,:,:) = Zero
 
 call DipMatEl(Dij,W,L,U,FC00,nMat,nInc,nDec,D0(1),D1,D2,D3,D4,max_term,Base,ndim1,ndim2,max_mOrd,max_nOrd2)
-DipMat(0:max_mOrd,0:max_mOrd) = Dij
+DipMat(0:max_mOrd,0:max_mOrd) = Dij(:,:)
 
 call mma_deallocate(Dij)
 call mma_deallocate(C)

@@ -47,6 +47,4 @@ outer: do j=1,n
   end do
 end do outer
 
-return
-
 end function isSymmetric

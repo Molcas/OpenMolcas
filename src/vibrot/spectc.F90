@@ -17,20 +17,19 @@
 
 subroutine Spectc(Req,E0,Atom1,Atom2,nE)
 
-use Vibrot_globals, only: J1A, J2A, Vibwvs, iadrsp
+use Vibrot_globals, only: iadrsp, J1A, J2A, Vibwvs
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two, Three, Half, OneHalf, auTocm, auToeV, Angstrom
+use Constants, only: Zero, Two, Three, Half, OneHalf, Angstrom, auTocm, auToeV
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: Req, E0
 character(len=2), intent(in) :: Atom1, Atom2
 integer(kind=iwp), intent(in) :: nE
-real(kind=wp) :: ChkSum, B1, B2, A11, A12, A22, Xj, Xj1, Xj2, Xj3, Xj4, Xd, Det, xnv, xnv2, xnv3, xnv4, dc, diff, Tvjc, Tvjnv, &
-                 tmax, bc, X(3), A(3,3), G(3)
-real(kind=wp) :: alphae, betae, gammae, dele, be, we, wexe, weye, Re, dE, d0
-real(kind=wp), allocatable :: T(:,:), Tvj(:,:), F(:), Fc(:), dF(:), B(:), D(:), Gv(:), GV2(:)
-integer(kind=iwp) :: nv, i, j, k, ind, jst, jend, jrng, jind(5)
+integer(kind=iwp) :: i, ind, j, jend, jind(5), jrng, jst, k, nv
+real(kind=wp) :: A(3,3), A11, A12, A22, alphae, B1, B2, bc, be, betae, ChkSum, d0, dc, dE, dele, Det, diff, G(3), gammae, Re, &
+                 tmax, Tvjc, Tvjnv, we, wexe, weye, X(3), Xd, Xj, Xj1, Xj2, Xj3, Xj4, xnv, xnv2, xnv3, xnv4
+real(kind=wp), allocatable :: B(:), D(:), dF(:), F(:), Fc(:), Gv(:), GV2(:), T(:,:), Tvj(:,:)
 
 ChkSum = Zero
 
@@ -324,8 +323,6 @@ call mma_deallocate(Tvj)
 
 call Add_Info('VIBROT_SPECTC',[ChkSum],1,2)
 !write(u6,*) 'Spectc: ChkSum',ChkSum
-
-return
 
 990 format(/5x,'Rotational constants for vibrational quantum number',i3 &
            /5x,'B=',es13.6,' cm-1     D=',es13.6,' cm-1' &

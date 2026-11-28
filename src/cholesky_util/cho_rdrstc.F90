@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RDRSTC(IFAIL)
-!
 ! Purpose: read decomposition restart info and store in common
 !          block. If IFAIL != 0 on exit, some error occurred and,
 !          most likely, some of the restart info is not

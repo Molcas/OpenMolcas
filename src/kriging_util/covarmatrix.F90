@@ -19,8 +19,8 @@ use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: i, j, i0, i1, j0, j1, k, i_eff, j_eff
-real(kind=wp), allocatable :: diffx_j(:,:), diffx_i(:,:), matFder(:,:), matSder(:,:), r(:,:,:), d(:,:)
+integer(kind=iwp) :: i, i0, i1, i_eff, j, j0, j1, j_eff, k
+real(kind=wp), allocatable :: d(:,:), diffx_i(:,:), diffx_j(:,:), matFder(:,:), matSder(:,:), r(:,:,:)
 
 !**********************************************************************
 !

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_O4_Drv(irc,EMP2,CMO,EOcc,EVir)
-!
 ! Thomas Bondo Pedersen, Jan. 2008.
 ! - based on ChoMP2_Drv() by T. B. Pedersen.
 !

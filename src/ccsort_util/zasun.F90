@@ -30,6 +30,4 @@ else
   call zasun_pck(i1,length,valn,jn,kn,ln)
 end if
 
-return
-
 end subroutine zasun

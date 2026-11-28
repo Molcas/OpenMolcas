@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_TrcIdl_Report()
-!
 ! Thomas Bondo Pedersen, May 2010.
 !
 ! Report idle status for all processors

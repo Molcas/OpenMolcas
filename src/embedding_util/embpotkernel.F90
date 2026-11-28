@@ -26,7 +26,7 @@ subroutine EmbPotKernel( &
 !                                                                      *
 !***********************************************************************
 
-use Embedding_Global, only: embDebug, nEmbGridPoints, embGridCoord, embPotVal, embWeight
+use Embedding_Global, only: embDebug, embGridCoord, embPotVal, embWeight, nEmbGridPoints
 use Index_Functions, only: nTri_Elem1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -34,11 +34,11 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "int_interface.fh"
-integer(kind=iwp) :: i, j, ia, ib, iZeta, m, ix, iy, iz, nShellA, nShellB
-! dRA, dRB: distance of the current grid point to A/B
+integer(kind=iwp) :: i, ia, ib, ix, iy, iz, iZeta, j, m, nShellA, nShellB
 real(kind=wp) :: dRA(3), dRB(3), prefactor
 real(kind=wp), allocatable :: radA(:), radB(:), sphA(:), sphB(:)
 real(kind=wp), external :: gaussRad
+! dRA, dRB: distance of the current grid point to A/B
 
 #include "macros.fh"
 unused_var(Zeta)
@@ -58,8 +58,8 @@ unused_var(iAddPot)
 
 !***** Initialization **************************************************
 
-nShellA = (la+1)*(la+2)/2
-nShellB = (lb+1)*(lb+2)/2
+nShellA = nTri_Elem1(la)
+nShellB = nTri_Elem1(lb)
 
 ! Intermediate arrays, radial and angular part of gaussians
 call mma_allocate(radA,nAlpha,label='radA')
@@ -162,7 +162,5 @@ call mma_deallocate(radA)
 call mma_deallocate(radB)
 call mma_deallocate(sphA)
 call mma_deallocate(sphB)
-
-return
 
 end subroutine EmbPotKernel

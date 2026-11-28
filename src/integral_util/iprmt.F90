@@ -42,6 +42,4 @@ do i=1,3
   if (btest(iCom,i-1)) iPrmt = -iPrmt
 end do
 
-return
-
 end function iPrmt

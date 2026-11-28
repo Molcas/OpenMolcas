@@ -205,8 +205,7 @@ type Map_Type
   integer(kind=iwp) :: d(0:512,6), i(8,8,8), pos0
 end type Map_Type
 
-integer(kind=iwp), parameter :: minfiles = 17, maxfiles = 50, &
-                                maxorb = 1024, maxproc = 16
+integer(kind=iwp), parameter :: maxfiles = 50, maxorb = 1024, maxproc = 16, minfiles = 17
 
 integer(kind=iwp) :: cycext, daddr(10:maxfiles) = 0, dimm(5,8), filestatus(10:maxfiles) = 0, firstext, fullprint, idaaaa, idaabb, &
                      idab(maxproc), idabba, idbaab, idbbaa, idbbbb, idfin, iokey, ispin, keyrst, keysa, lsym, maxiter, maxspace, &

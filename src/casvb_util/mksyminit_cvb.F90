@@ -25,7 +25,7 @@ integer(kind=iwp) :: i, iaddr, icnt, ieig, ifail, ii, iior, ijrel, ijrel2, il, i
                      jj, jl, jor, jorb, jorb2, korb, nciorth, ncount, nrel
 real(kind=wp) :: dum(1)
 logical(kind=iwp) :: found
-integer(kind=iwp), allocatable :: intger(:), io(:,:), iorder(:,:), iorbs(:)
+integer(kind=iwp), allocatable :: intger(:), io(:,:), iorbs(:), iorder(:,:)
 real(kind=wp), allocatable :: a(:,:), b(:,:), ri(:), rr(:), vi(:,:), vr(:,:)
 real(kind=wp), parameter :: thresh = 1.0e-8_wp
 
@@ -264,7 +264,5 @@ call mma_deallocate(iorder)
 call mma_deallocate(iorbs)
 call mma_deallocate(a)
 call mma_deallocate(b)
-
-return
 
 end subroutine mksyminit_cvb

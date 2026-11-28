@@ -44,13 +44,13 @@ Grpaup(1) = NaSGrp
 do i=1,NaGrp
 
   if (i == 1) then
-    UpGrpa(i) = int(rdim*i)
+    UpGrpa(i) = int(rdim*i,kind=iwp)
     LowGrpa(i) = 1
   else if (i == NaGrp) then
     UpGrpa(i) = nv
     LowGrpa(i) = UpGrpa(i-1)+1
   else
-    UpGrpa(i) = int(rdim*i)
+    UpGrpa(i) = int(rdim*i,kind=iwp)
     LowGrpa(i) = UpGrpa(i-1)+1
   end if
 
@@ -73,13 +73,13 @@ Grpbeup(1) = NbeSGrp
 do i=1,NbeGrp
 
   if (i == 1) then
-    UpGrpbe(i) = int(rdim*i)
+    UpGrpbe(i) = int(rdim*i,kind=iwp)
     LowGrpbe(i) = 1
   else if (i == NbeGrp) then
     UpGrpbe(i) = nv
     LowGrpbe(i) = UpGrpbe(i-1)+1
   else
-    UpGrpbe(i) = int(rdim*i)
+    UpGrpbe(i) = int(rdim*i,kind=iwp)
     LowGrpbe(i) = UpGrpbe(i-1)+1
   end if
 
@@ -103,13 +103,13 @@ do j=1,NaGrp
     ij = ij+1
 
     if (i == 1) then
-      UpSGrpa(ij) = (LowGrpa(j)-1)+int(rdim*i)
+      UpSGrpa(ij) = (LowGrpa(j)-1)+int(rdim*i,kind=iwp)
       LowSGrpa(ij) = LowGrpa(j)
     else if (i == NaSGrp) then
       UpSGrpa(ij) = UpGrpa(j)
       LowSGrpa(ij) = UpSGrpa(ij-1)+1
     else
-      UpSGrpa(ij) = (LowGrpa(j)-1)+int(rdim*i)
+      UpSGrpa(ij) = (LowGrpa(j)-1)+int(rdim*i,kind=iwp)
       LowSGrpa(ij) = UpSGrpa(ij-1)+1
     end if
 
@@ -129,13 +129,13 @@ do j=1,NbeGrp
     ij = ij+1
 
     if (i == 1) then
-      UpSGrpbe(ij) = (LowGrpbe(j)-1)+int(rdim*i)
+      UpSGrpbe(ij) = (LowGrpbe(j)-1)+int(rdim*i,kind=iwp)
       LowSGrpbe(ij) = LowGrpbe(j)
     else if (i == NbeSGrp) then
       UpSGrpbe(ij) = UpGrpbe(j)
       LowSGrpbe(ij) = UpSGrpbe(ij-1)+1
     else
-      UpSGrpbe(ij) = (LowGrpbe(j)-1)+int(rdim*i)
+      UpSGrpbe(ij) = (LowGrpbe(j)-1)+int(rdim*i,kind=iwp)
       LowSGrpbe(ij) = UpSGrpbe(ij-1)+1
     end if
 
@@ -181,7 +181,5 @@ do i=1,MaxSGrp
     call DefParo3v3Hlp1(i,j,'X3',Tmp3Name(i,j))
   end do
 end do
-
-return
 
 end subroutine DefParo2v4

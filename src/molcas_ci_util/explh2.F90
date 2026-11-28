@@ -49,10 +49,9 @@ subroutine EXPLH2(DIAG,ONEINT,TUVX,ISEL,EXPLE,EXPLV)
 
 use Index_Functions, only: nTri_Elem
 use timers, only: TimeHSel
-use rasscf_global, only: NAC, NACPR2
+use rasscf_global, only: NAC, NACPR2, NCONF, NSEL
 use rasscf_files, only: LUDAVID
 use CI_Lib_Info, only: CI_Lib_Space
-use rasscf_global, only: NCONF, NSEL
 use output_ras, only: IPRLOC
 use PrintLevel, only: INSANE
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -63,13 +62,13 @@ use Definitions, only: wp, iwp
 
 implicit none
 ! the RASSCF CI state (CI_Lib_Info)
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(_OUT_) :: DIAG(*), EXPLE(*), EXPLV(*)
 real(kind=wp), intent(in) :: ONEINT(*), TUVX(*)
 integer(kind=iwp), intent(_OUT_) :: ISEL(*)
 integer(kind=iwp) :: I, II, IPRINT, IPRLEV, MXXSEL, NHEX
 real(kind=wp) :: dum1, dum2, dum3, ECORE, Time(2)
 real(kind=wp), allocatable :: EXHAM(:), Scr(:)
+integer(kind=iwp), parameter :: iState = 1
 
 call Timing(Time(1),dum1,dum2,dum3)
 IPRLEV = IPRLOC(3)
@@ -114,7 +113,7 @@ if (.true.) then
   !# endif
   call JACORD(EXHAM,EXPLV,NSEL,NSEL)
   do I=1,NSEL
-    EXPLE(I) = EXHAM(I*(I+1)/2)
+    EXPLE(I) = EXHAM(nTri_Elem(I))
   end do
 else
   call mma_allocate(Scr,nSel,label='ExHscr')
@@ -129,7 +128,5 @@ if (IPRLEV >= INSANE) call RECPRT('Eigenvectors of the explicit Hamiltonian',' '
 
 call Timing(Time(2),dum1,dum2,dum3)
 TimeHSel = TimeHSel+Time(2)-Time(1)
-
-return
 
 end subroutine EXPLH2

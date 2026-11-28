@@ -150,9 +150,7 @@ if ((iFoundOrb > 0) .and. (TotElecCount <= 0.1_wp)) then
     if (iCounter > 0) then
       iFound = -1
       do I=1,iCounter
-        if ((AtomA(I) == IAtom) .and. (AtomB(I) == JAtom)) then
-          iFound = I
-        end if
+        if ((AtomA(I) == IAtom) .and. (AtomB(I) == JAtom)) iFound = I
       end do
       if (iFound >= 0) then
         iCounterTrue = iFound
@@ -274,8 +272,6 @@ if ((iFoundOrb > 0) .and. (TotElecCount <= 0.1_wp)) then
 end if
 
 call End1()
-
-return
 
 contains
 

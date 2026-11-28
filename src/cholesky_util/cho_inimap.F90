@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INIMAP()
-!
 ! Purpose: initialize integral shell pair calculation map.
 !
 ! NB!!!!! file is assumed open (restart only)

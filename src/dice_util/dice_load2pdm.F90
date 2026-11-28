@@ -22,11 +22,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: NAC, CHEMROOT
 real(kind=wp), intent(out) :: PT(NAC,NAC,NAC,NAC)
-integer(kind=iwp) :: idx1, idx2, idx3, idx4, ierr, nact, lu
+integer(kind=iwp) :: idx1, idx2, idx3, idx4, ierr, lu, nact
 real(kind=wp) :: PTtemp
+logical(kind=iwp) :: irdm
 character(len=30) :: file_2rdm
 character(len=10) :: rootindex
-logical(kind=iwp) :: irdm
 integer(kind=iwp), external :: isFreeUnit
 
 ! Check 2RDM file

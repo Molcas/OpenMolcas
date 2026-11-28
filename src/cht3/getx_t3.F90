@@ -24,7 +24,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: length, Lun, keyopen, keyclose
 real(kind=wp), intent(out) :: X(length)
-character(len=6) :: LunName
+character(len=6), intent(in) :: LunName
 
 !1
 if (keyopen == 1) then
@@ -44,10 +44,6 @@ end if
 read(Lun) X(:)
 
 !3
-if (keyclose == 1) then
-  close(Lun)
-end if
-
-return
+if (keyclose == 1) close(Lun)
 
 end subroutine GetX_t3

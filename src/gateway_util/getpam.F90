@@ -96,6 +96,4 @@ dbsc(iCnttp)%PAM2(:) = Array(:)
 
 call mma_deAllocate(Array)
 
-return
-
 end subroutine GetPAM

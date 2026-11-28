@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_AnaDia(Diag,Sync,Bin1,Step,NumBin,Full)
-!
 ! Purpose: analyze global diagonal (histogram). Diag is the local
 !          diagonal. If Sync=.True. the global diagonal is
 !          synchronized before analysis.
@@ -21,7 +20,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(in) :: Diag(*), Bin1, Step
 logical(kind=iwp), intent(in) :: Sync, Full
-integer(kind=iwp) :: NumBin
+integer(kind=iwp), intent(in) :: NumBin
 integer(kind=iwp) :: iLoc
 
 if (Cho_Real_Par) then

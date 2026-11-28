@@ -34,8 +34,8 @@ integer(kind=iwp), intent(out) :: iStop
 logical(kind=iwp), intent(out) :: Cartesian
 real(kind=wp), intent(in) :: rDelta
 integer(kind=iwp) :: iDisp, iRow_c, jInter, Jter, LuSpool, mInt
-logical(kind=iwp) :: Found, TSC, Error
-real(kind=wp), allocatable :: DList(:), CList(:,:), du(:), TMx(:), RefCoor(:,:)
+logical(kind=iwp) :: Error, Found, TSC
+real(kind=wp), allocatable :: CList(:,:), DList(:), du(:), RefCoor(:,:), TMx(:)
 
 !                                                                      *
 !***********************************************************************
@@ -217,7 +217,5 @@ iStop = 3
 call Free_Slapaf()
 
 !-----Terminate the calculations.
-
-return
 
 end subroutine GenCxCTL

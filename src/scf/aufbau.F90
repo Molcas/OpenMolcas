@@ -46,7 +46,7 @@ integer(kind=iwp) :: iD, iOrb, iOrBas, ipOcc, iSym, jOrBas, mD, mOrb_AS(2), nEle
 ! These occupation number vectors are used to determine if we have convergence.
 integer(kind=iwp) :: kOccAuf = 1, nOccAuf(MxSym,2,2) = -1
 real(kind=wp) :: EFerm, Fact, Fact2, Sum_el(2), UHF_Occ, UnlikelyOcc
-integer(kind=iwp), allocatable :: Map(:,:), Irp(:,:)
+integer(kind=iwp), allocatable :: Irp(:,:), Map(:,:)
 real(kind=wp), external :: Fermipop
 
 nEOrb = size(EOrb,1)
@@ -125,7 +125,7 @@ if (Teee) then
     Fact = nD*Half
     Fact2 = 0.99_wp+real(2-nD,kind=wp)
     nOccAuf(iSym,kOccAuf,1:nD) = nOrb_AS(1:nD)
-    nOcc(iSym,1:nD) = int(Fact*(sum_el(1:nD)+Fact2/nSym))
+    nOcc(iSym,1:nD) = int(Fact*(sum_el(1:nD)+Fact2/nSym),kind=iwp)
   end do
   kOccAuf = 3-kOccAuf
 
@@ -158,7 +158,5 @@ if (nD == 2) call Put_iArray('nIsh beta',nOcc(1,2),nSym)
 
 call mma_deallocate(Irp)
 call mma_deallocate(Map)
-
-return
 
 end subroutine Aufbau

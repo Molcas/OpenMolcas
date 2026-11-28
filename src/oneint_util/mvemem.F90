@@ -24,6 +24,4 @@ implicit none
 nHer = (la+lb+lr+2)/2
 Mem = 3*nHer*(la+3)+3*nHer*(lb+3)+3*nHer*(lr-3)+3*(la+3)*(lb+3)*(lr-3)+3*(la+1)*(lb+1)*2+3*(la+1)*(lb+1)+1+1
 
-return
-
 end subroutine MVeMem

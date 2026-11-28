@@ -269,15 +269,15 @@ if (ipar == 0) then
     write(u6,string2) ' Mult.|',('     ',i,'+     |',i=maxmult/2,1,-1),('     ',i,'-     |',i=1,maxmult/2,1),'    E (cm-1)   |'
   else if (mod(maxmult,2) == 1) then
     write(string2,'(a,i2,a,i2,a)') '(A,',(maxmult-1)/2,'(A,i2,a),a,',(maxmult-1)/2,'(A,i2,a),a)'
-    write(u6,string2) ' Mult.|',('     ',i,'+     |',i=int((maxmult-1)/2),1,-1),'      0      |', &
-                      ('     ',i,'-     |',i=1,int((maxmult-1)/2),1),'    E (cm-1)   |'
+    write(u6,string2) ' Mult.|',('     ',i,'+     |',i=int((maxmult-1)/2,kind=iwp),1,-1),'      0      |', &
+                      ('     ',i,'-     |',i=1,int((maxmult-1)/2,kind=iwp),1),'    E (cm-1)   |'
   end if
   write(string2,'(a, i2, a)') '(A,',maxmult,'A,A)'
   write(u6,string2) '------|',('-------------|',i=1,maxmult),'---------------|'
 
   do il=1,nmult
     if (ndim(il) < maxmult) then
-      nb = int((maxmult-ndim(il))/2)
+      nb = int((maxmult-ndim(il))/2,kind=iwp)
       write(string2,'(3(a,i2),a)') '(2x,i2,a,',nb,'A,',ndim(il),'(F11.7,a),',nb,'A,F13.7,a)'
       write(u6,string2) il,'. | ',('            | ',i=1,nb),(real(dipso5(3,il,i,il,i)),' | ',i=1,ndim(il)), &
                         ('            | ',i=1,nb),E(il),' |'
@@ -625,7 +625,5 @@ end if
 
 k = nDim(imanifold)
 if (k > 0) call mma_deallocate(dipN3)
-
-return
 
 end subroutine barrier

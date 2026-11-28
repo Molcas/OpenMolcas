@@ -17,8 +17,8 @@ subroutine input_cvb()
 use Index_Functions, only: nTri_Elem
 use casvb_global, only: absym, confsinp, gsinp, i2s_fr, iciweights, icrit, imethod, initial, inputmode, iorbprm, ipr, iprec, &
                         isaddle, ishstruc, isympr, isymv, ityp, ivbweights, iwidth, kbasis, lfxvb, lzrvb, mnion, mnion_fr, mxaobf, &
-                        mxion, mxion_fr, mxirrep, mxiter, mxorb_cvb, mxops, mxsyme, nalf, nalf_fr, nbet, nbet_fr, nconf, nconf_fr, &
-                        nconfion_fr, ndetvb, ndetvb_fr, ndetvb2_fr, ndimrel, ndrot, nel, nel_fr, nfrag, nfxorb, nfxvb, nijrel, &
+                        mxion, mxion_fr, mxirrep, mxiter, mxops, mxorb_cvb, mxsyme, nalf, nalf_fr, nbet, nbet_fr, nconf, nconf_fr, &
+                        nconfion_fr, ndetvb, ndetvb2_fr, ndetvb_fr, ndimrel, ndrot, nel, nel_fr, nfrag, nfxorb, nfxvb, nijrel, &
                         nMs_fr, noe, norb, norbrel, nort, npcf, nS_fr, nspinb, nsyme, nvb, nvbinp, nvbr_fr, nzrvb, ploc, projcas, &
                         projsym, recinp, recinp_old, recn_tmp01, recn_tmp02, savvb, savvbci, sc, service, sij, spinbkw, strtci, &
                         strtint, strtmo, strtvb, tags
@@ -33,8 +33,8 @@ integer(kind=iwp) :: i, i2s_min, iconf_add, idum(1), ifrag, ifrom, ifsc, igroup,
 real(kind=wp) :: swap
 logical(kind=iwp) :: DoCholesky
 character(len=50) :: inpstr
-integer(kind=iwp), allocatable :: idelstr(:), ifxorb(:), ifxstr(:), iorbrel(:), iorts(:,:), irdorbs(:), irots(:,:), izeta(:), &
-                                  itmp(:), itmp2(:), itmp3(:,:)
+integer(kind=iwp), allocatable :: idelstr(:), ifxorb(:), ifxstr(:), iorbrel(:), iorts(:,:), irdorbs(:), irots(:,:), itmp(:), &
+                                  itmp2(:), itmp3(:,:), izeta(:)
 real(kind=wp), allocatable :: orbs(:,:), symelm(:), tmp(:)
 integer(kind=iwp), parameter :: nbuf = 50, ncmp = 4, ncrit = 2, nendvb = 3, nglob = 5, nmeth = 12, nspec = 3, nstrin = 51, nwkw = 5
 character(len=*), parameter :: crit(ncrit) = ['OVERLAP ','ENERGY  '], &
@@ -104,18 +104,18 @@ call fstring_cvb(specl,nspec,istr,ncmp,2)
 if (istr == 1) then
   ! 'SERVICE'
   service = .true.
-  write(u6,'(1x,a,/)') '**** Service mode **** '
+  write(u6,'(1x,a,/)') '**** Service mode ****'
   !call service_cvb()
   write(u6,*) ' Casvb dummy routine called : SERV'
 else if (istr == 2) then
   ! 'MOSCOW'
   service = .true.
-  write(u6,'(1x,a,/)') '**** MOSCOW mode **** '
+  write(u6,'(1x,a,/)') '**** MOSCOW mode ****'
   !call moscow_cvb()
   write(u6,*) ' Casvb dummy routine called : MOSCOW'
 else if (istr == 3) then
   service = .true.
-  write(u6,'(1x,a,/)') '**** PERFLOC mode **** '
+  write(u6,'(1x,a,/)') '**** PERFLOC mode ****'
   !call perfloc_plc(3)
   write(u6,*) ' Molint dummy routine called : perfloc_plc'
 else
@@ -140,10 +140,8 @@ else
         if (istr /= 0) igroup = 3
       end if
     end if
-    if (igroup == 3) then
-      ! 'ENDVB', 'ENDCASVB' or 'END'
-      istr = 0
-    end if
+    ! 'ENDVB', 'ENDCASVB' or 'END'
+    if (igroup == 3) istr = 0
 
     if (igroup /= 2) then
       if (istr == 2) then
@@ -707,7 +705,5 @@ call mma_deallocate(idelstr)
 call mma_deallocate(symelm)
 call mma_deallocate(gsinp)
 call mma_deallocate(confsinp)
-
-return
 
 end subroutine input_cvb

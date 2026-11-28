@@ -21,12 +21,12 @@ use caspt2_module, only: NASHT
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: NOP2, NOP3
 real(kind=wp), intent(inout) :: OP1(NASHT,NASHT), OP2(NOP2)
 real(kind=wp), intent(in) :: OP3(NOP3)
 integer(kind=iwp) :: I, I_N, IJ, IJKL, IJKLMN, IL, IND, J, K, KL, KN, L, M, MN, N
 real(kind=wp) :: X
+integer(kind=iwp), parameter :: iState = 1
 
 if (CI_Lib_Space(iState)%nActEl > 2) then
 

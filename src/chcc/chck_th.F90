@@ -44,6 +44,4 @@ end do
 
 write(u6,*) ' T2  Chck :',bad
 
-return
-
 end subroutine Chck_Th

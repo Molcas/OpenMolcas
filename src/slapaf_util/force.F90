@@ -69,6 +69,4 @@ call PrList('Cartesian forces which will be relaxed hartree/bohr',AtomLbl,nAtom,
 
 call mma_deallocate(Frc)
 
-return
-
 end subroutine Force

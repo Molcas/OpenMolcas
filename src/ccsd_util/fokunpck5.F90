@@ -98,8 +98,6 @@ if (fullprint >= 2) then
   end do
 end if
 
-return
-
 99 format(2x,i4,2(f20.14,2x))
 
 end subroutine fokunpck5

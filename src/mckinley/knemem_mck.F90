@@ -26,6 +26,4 @@ unused_var(lr)
 nHer = ((la+1)+(lb+1)+2+1)/2
 Mem = 3*nHer*(la+3)+3*nHer*(lb+3)+3*nHer+3*(la+3)*(lb+3)+3*(la+2)*(lb+2)+1+1+nTri_Elem1(la)*nTri_Elem1(lb)*3
 
-return
-
 end subroutine Knemem_mck

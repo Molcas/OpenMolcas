@@ -28,6 +28,4 @@ do jbm=0,ubound(df,1)
   dffrac(:,jbm) = df(:)/df(jbm)
 end do
 
-return
-
 end subroutine inidf

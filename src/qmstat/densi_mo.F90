@@ -34,6 +34,4 @@ do I=IS,IS+IA-1
   end do
 end do
 
-return
-
 end subroutine DENSI_MO

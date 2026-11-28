@@ -31,6 +31,4 @@ if (lb > 0) then
   nHer = max(nHer,nOrder)
 end if
 
-return
-
 end subroutine pXpMem

@@ -27,6 +27,4 @@ do I=1,N
   end do
 end do
 
-return
-
 end subroutine TRADD

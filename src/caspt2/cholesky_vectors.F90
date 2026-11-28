@@ -19,8 +19,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: MODE, ITK, ITQ, JSYM, mArray, IBSTA, IBEND
-integer(kind=iwp), intent(out) :: nArray
 real(kind=wp), intent(inout) :: Array(mArray)
+integer(kind=iwp), intent(out) :: nArray
 integer(kind=iwp) :: IB, ICASE, IDISK, ISYK, LKETSM, LUCDER, NKETSM, NQK, NV
 
 ! ugly hack to convert separate k/q orbital types into a specific case

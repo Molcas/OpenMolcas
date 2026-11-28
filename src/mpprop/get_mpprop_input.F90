@@ -22,11 +22,11 @@ integer(kind=iwp), intent(inout) :: iPol, nThrs, iPrint
 logical(kind=iwp), intent(inout) :: LNearestAtom, LAllCenters, AveOrb, LLumOrb, Diffuse(3)
 real(kind=wp), intent(inout) :: dLimmo(2), Thrs1, Thrs2, ThrsMul
 integer(kind=iwp) :: i, iChrct, iStdOut, j, k, l, Last, LuRd, m, nBonds
-character(len=3) :: EndKey
-character(len=4) :: KWord
-character(len=180) :: Key
 logical(kind=iwp) :: Skip
-integer(kind=iwp), allocatable :: NuB(:), NBI(:,:)
+character(len=180) :: Key
+character(len=4) :: KWord
+character(len=3) :: EndKey
+integer(kind=iwp), allocatable :: NBI(:,:), NuB(:)
 character(len=6), allocatable :: TestLabe(:)
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: iCLast
@@ -36,7 +36,7 @@ character(len=180), external :: Get_Ln
 
 iStdOut = u6
 
-Title = ' '
+Title = ''
 
 LuRd = 21
 call SpoolInp(LuRd)
@@ -61,7 +61,7 @@ do
   end if
   Skip = .false.
   if (KWord(1:1) == '*') cycle
-  if (KWord == ' ') cycle
+  if (KWord == '') cycle
   select case (KWord(1:4))
     case ('BOND')
       ! Get the input for bonds
@@ -71,7 +71,7 @@ do
         Key = Get_Ln(LuRd)
         m = 1
         call mma_allocate(TestLabe,nAtoms,label='TestLabe')
-        TestLabe(:) = ' '
+        TestLabe(:) = ''
         do j=1,180
           EndKey = Key(j:j+2)
           call UpCase(EndKey)
@@ -208,7 +208,7 @@ do
             call Get_F1(2,Thrs2)
             call Get_I1(3,nThrs)
             call Get_F1(4,ThrsMul)
-          else if (Key(1:4) == 'END ') then
+          else if (Key(1:4) == 'END') then
             exit
           else
             write(iStdOut,*) 'Undefined option for ''DIFFuse'':',Key
@@ -240,7 +240,7 @@ do
       AveOrb = .true.
       iPol = 0
 
-    case ('END ')
+    case ('END')
       exit
 
     case default
@@ -259,7 +259,7 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (Title == ' ') then
+if (Title == '') then
   write(iStdOut,*)
   write(iStdOut,*) ' !!WARNING!! The molecule does not have a name'
   write(iStdOut,*)
@@ -267,7 +267,5 @@ end if
 
 call mma_deallocate(NuB)
 call mma_deallocate(NBI)
-
-return
 
 end subroutine Get_Mpprop_input

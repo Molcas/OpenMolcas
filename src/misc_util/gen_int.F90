@@ -254,6 +254,4 @@ if (iSymp /= iSymr) call mma_deallocate(Vec3)
 rc = rcTwo%good
 pq1 = pq1_save
 
-return
-
 end subroutine GEN_INT

@@ -158,7 +158,7 @@ do iAtGMX=1,nAtGMX
     iAtOut = iAtOut+1
   end if
 end do
-CoordGMX(:,:) = CoordGMX/AuToNm
+CoordGMX(:,:) = CoordGMX(:,:)/AuToNm
 FieldGMX(:,:) = Zero
 ForceGMX(:,:) = Zero
 PotGMX(:) = Zero
@@ -254,15 +254,15 @@ if (Forces) then
 end if
 call mmslave_done(ipGMS)
 
-return
-
 contains
 
 function mmslave_calc_energy_wrapper(gms,x,f,A,phi,energy)
+# include "intent.fh"
+  type(c_ptr), intent(in) :: gms
+  real(kind=wp), intent(in), target :: x(*)
+  real(kind=wp), intent(_OUT_), target :: f(*), A(*), phi(*)
+  real(kind=wp), intent(out) :: energy
   integer(kind=iwp) :: mmslave_calc_energy_wrapper
-  type(c_ptr) :: gms
-  real(kind=wp), target :: x(*), f(*), A(*), phi(*)
-  real(kind=wp) :: energy
   interface
     function mmslave_calc_energy(gms,x,f,A,phi,energy) bind(C,name='mmslave_calc_energy_')
       use, intrinsic :: iso_c_binding, only: c_double, c_int, c_ptr

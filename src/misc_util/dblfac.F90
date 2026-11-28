@@ -47,6 +47,4 @@ else
   end do
 end if
 
-return
-
 end function DblFac

@@ -146,24 +146,24 @@ do kCnttp=1,nCnttp
 
         Array(:) = Zero
 
-#ifdef _DEBUGPRINT_
+#       ifdef _DEBUGPRINT_
         call Acore(iang,la,ishll,nordop,TC,A,Array(ip),narr-ip+1,Alpha,nalpha,Array(ipFA1),array(ipFA2),jfgrad(1,1),ifhess_dum,1, &
                    .true.)
-#else
+#       else
         call Acore(iang,la,ishll,nordop,TC,A,Array(ip),narr-ip+1,Alpha,nalpha,Array(ipFA1),array(ipFA2),jfgrad(1,1),ifhess_dum,1, &
                    .false.)
-#endif
+#       endif
         call LToSph(Array(ipFA1),nalpha,ishll,la,iAng,2)
 
         n = nBeta*nExpi*nTri_Elem1(lb)*nTri_Elem1(iAng)*2
         Array(ipFB1:ipFB1+n-1) = Zero
-#ifdef _DEBUGPRINT_
+#       ifdef _DEBUGPRINT_
         call coreB(iang,lb,ishll,nordop,TC,RB,Array(ip),narr-ip+1,Beta,nbeta,Array(ipFB1),array(ipFB2),jfgrad(1,2),ifhess_dum,1, &
                    .true.)
-#else
+#       else
         call coreB(iang,lb,ishll,nordop,TC,RB,Array(ip),narr-ip+1,Beta,nbeta,Array(ipFB1),array(ipFB2),jfgrad(1,2),ifhess_dum,1, &
                    .false.)
-#endif
+#       endif
         call RToSph(Array(ipFB1),nBeta,ishll,lb,iAng,2)
 
         call CmbnACB1(Array(ipFA1),Array(ipFB1),Array(ipFin),Fact,nAlpha,nBeta,Shells(iShll)%Akl,nExpi,la,lb,iang,jfgrad, &
@@ -176,7 +176,5 @@ do kCnttp=1,nCnttp
     end do
   end do
 end do
-
-return
 
 end subroutine SroGrd_mck

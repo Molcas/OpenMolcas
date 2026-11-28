@@ -21,19 +21,19 @@ subroutine CmbnW1(Welp0,Welm0,Wel0p,Wel0m,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,B
 !             May '95.                                                 *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChBas
-use Index_Functions, only: C_Ind3
+use Symmetry_Info, only: iChBas, nIrrep
+use Index_Functions, only: C_Ind3, nTri_Elem1
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nZeta, la, lb, nGrad, IndGrd(3,2), iStab, jStab, kOp(2)
-real(kind=wp), intent(in) :: Welp0(nZeta,(la+2)*(la+3)/2,(lb+1)*(lb+2)/2), Welm0(nZeta,la*(la+1)/2,(lb+1)*(lb+2)/2), &
-                             Wel0p(nZeta,(la+1)*(la+2)/2,(lb+2)*(lb+3)/2), Wel0m(nZeta,(la+1)*(la+2)/2,lb*(lb+1)/2), Zeta(nZeta), &
-                             rKappa(nZeta), Alpha(nZeta), Beta(nZeta), DAO(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2)
-real(kind=wp), intent(out) :: rFinal(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2,6)
+real(kind=wp), intent(in) :: Welp0(nZeta,nTri_Elem1(la+1),nTri_Elem1(lb)), Welm0(nZeta,nTri_Elem1(la-1),nTri_Elem1(lb)), &
+                             Wel0p(nZeta,nTri_Elem1(la),nTri_Elem1(lb+1)), Wel0m(nZeta,nTri_Elem1(la),nTri_Elem1(lb-1)), &
+                             Zeta(nZeta), rKappa(nZeta), Alpha(nZeta), Beta(nZeta), DAO(nZeta,nTri_Elem1(la),nTri_Elem1(lb))
+real(kind=wp), intent(out) :: rFinal(nZeta,nTri_Elem1(la),nTri_Elem1(lb),6)
 real(kind=wp), intent(inout) :: Grad(nGrad)
-logical(kind=iwp) :: IfGrad(3,2)
+logical(kind=iwp), intent(in) :: IfGrad(3,2)
 integer(kind=iwp) :: i1, i2, iCar, iCn, iGrad, ip0m, ip0p, ipa, ipb, ipm0, ipp0, ixa, ixb, iya, iyaMax, iyb, iybMax, iza, izb, &
                      iZeta, nDAO
 real(kind=wp) :: Fact, ps, xa, xb, ya, yb, za, zb
@@ -46,10 +46,10 @@ call RecPrt(' In CmbnW1: Zeta  ',' ',Zeta,1,nZeta)
 call RecPrt(' In CmbnW1: rKappa',' ',rKappa,1,nZeta)
 call RecPrt(' In CmbnW1: Alpha ',' ',Alpha,1,nZeta)
 call RecPrt(' In CmbnW1: Beta  ',' ',Beta,1,nZeta)
-np0 = (la+2)*(la+3)/2*(lb+1)*(lb+2)/2
-nm0 = la*(la+1)/2*(lb+1)*(lb+2)/2
-n0p = (la+1)*(la+2)/2*(lb+2)*(lb+3)/2
-n0m = (la+1)*(la+2)/2*lb*(lb+1)/2
+np0 = nTri_Elem1(la+1)*nTri_Elem1(lb)
+nm0 = nTri_Elem1(la-1)*nTri_Elem1(lb)
+n0p = nTri_Elem1(la)*nTri_Elem1(lb+1)
+n0m = nTri_Elem1(la)*nTri_Elem1(lb-1)
 call RecPrt(' In CmbnW1: Welp0',' ',Welp0,nZeta,np0)
 if (la >= 1) call RecPrt(' In CmbnW1: Welm0',' ',Welm0,nZeta,nm0)
 call RecPrt(' In CmbnW1: Wel0p',' ',Wel0p,nZeta,n0p)
@@ -60,7 +60,7 @@ unused_var(rKappa)
 unused_var(Zeta)
 #endif
 
-nDAO = nZeta*(la+1)*(la+2)/2*(lb+1)*(lb+2)/2
+nDAO = nZeta*nTri_Elem1(la)*nTri_Elem1(lb)
 do ixa=0,la
   iyaMax = la-ixa
   do ixb=0,lb
@@ -203,7 +203,5 @@ do iCn=1,2
     end if
   end do
 end do
-
-return
 
 end subroutine CmbnW1

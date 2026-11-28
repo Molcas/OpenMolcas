@@ -77,7 +77,7 @@ do ii=1,n
   i = ii
   if ((i >= low) .and. (i <= igh)) cycle
   if (i < low) i = low-ii
-  k = int(scl(i))
+  k = int(scl(i),kind=iwp)
   if (k == i) cycle
 
   do j=1,m
@@ -87,7 +87,5 @@ do ii=1,n
   end do
 
 end do
-
-return
 
 end subroutine balbak

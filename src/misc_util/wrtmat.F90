@@ -30,8 +30,6 @@ do I=1,NROW
   write(u6,1010) I,A(I,1:NCOL)
 end do
 
-return
-
 1010 format('0',I3,2X,4(ES15.8),/,(6X,4(ES15.8)))
 
 end subroutine WRTMAT

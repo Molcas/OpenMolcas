@@ -68,6 +68,4 @@ call mma_allocate(ifnss2,[0,nel],[0,nel],label='ifnss2')
 call mma_allocate(ndetvbs,[0,nel],[0,nel],label='ndetvbs')
 call bspset_cvb(kbasiscvb,2,need)
 
-return
-
 end subroutine chop3_cvb

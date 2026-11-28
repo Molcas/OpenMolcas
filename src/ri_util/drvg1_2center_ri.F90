@@ -237,10 +237,10 @@ do while (Rsv_Tsk(id,jlS))
 
   ! Now do a quadruple loop over shells
 
-  jS_ = int((One+sqrt(Eight*real(jlS,kind=wp)-Three))*Half)
+  jS_ = int((One+sqrt(Eight*real(jlS,kind=wp)-Three))*Half,kind=iwp)
   iS = Pair_Index(1,jS_)
   jS = Pair_Index(2,jS_)
-  lS_ = int(real(jlS,kind=wp)-real(jS_,kind=wp)*(real(jS_,kind=wp)-One)*Half)
+  lS_ = int(real(jlS,kind=wp)-real(jS_,kind=wp)*(real(jS_,kind=wp)-One)*Half,kind=iwp)
   kS = Pair_Index(1,lS_)
   lS = Pair_Index(2,lS_)
 

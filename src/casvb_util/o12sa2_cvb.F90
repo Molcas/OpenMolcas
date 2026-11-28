@@ -63,6 +63,4 @@ call ddrestv_cvb(c,dum,sxc,nprm,0,.false.,.true.)
 call mma_deallocate(sxc)
 call mma_deallocate(c)
 
-return
-
 end subroutine o12sa2_cvb

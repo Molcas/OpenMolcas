@@ -37,8 +37,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(_OUT_) :: FOCC(*)
 real(kind=wp), intent(in) :: F(*), CMO(*)
-real(kind=wp), allocatable :: SCR1(:), SCR2(:)
 integer(kind=iwp) :: IAD15, iBas, iCMO, ij, IPQ, ISTFCK, ISYM, jBas, jFock, kl, lk, NAO, NIO, NO, NOO, NP, NQ
+real(kind=wp), allocatable :: SCR1(:), SCR2(:)
 
 ISTFCK = 0
 IPQ = 0

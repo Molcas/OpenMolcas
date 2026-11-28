@@ -33,6 +33,4 @@ else
 end if
 write(u6,'(1x,3a)') b1,b2,b3
 
-return
-
 end subroutine fout_cvb

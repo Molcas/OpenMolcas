@@ -51,8 +51,8 @@ integer(kind=iwp), intent(out) :: IPCSF(MXPDIM), NPCSF
 real(kind=wp), intent(in) :: ECORE, DIAG(*), TU(nTU), TUVX(nTUVX)
 integer(kind=iwp), intent(inout) :: NTEST
 integer(kind=iwp) :: ICNF, IICSF, NCONF, NCSFMN, NP, NPCNF
+integer(kind=iwp), allocatable :: iCSF1(:), iCSFCnf(:), IPCNF(:), IPCSF_Lib(:), nCSFCnf(:)
 integer(kind=iwp), parameter :: iState = 1
-integer(kind=iwp), allocatable :: nCSFCnf(:), IPCNF(:), IPCSF_Lib(:), iCSF1(:), iCSFCnf(:)
 
 ! Layout of the CSF basis by configuration (the CSFs of a configuration need
 ! not be contiguous, iCSFCnf), and the key of each configuration: the mean of

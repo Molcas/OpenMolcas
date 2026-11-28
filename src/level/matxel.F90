@@ -17,7 +17,7 @@ subroutine MATXEL(KV1,JROT1,IOMEG1,EO1,KV2,JROT2,IOMEG2,IRFN,EO2,NBEG,NEND,LXPCT
 ! coordinate between vib. eigenfunction WF1(i) for v=KV1, J=JROT1 of
 ! potential-1 & WF2(I), corresponding to KV2 & JROT2 of potentl.-2
 
-use Constants, only: Zero, One, Two, Three, Half, Pi, cLight, hPlanck, diel
+use Constants, only: Zero, One, Two, Three, Half, Pi, cLight, diel, hPlanck
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -117,7 +117,7 @@ if (LXPCT > 0) then
   write(u6,604) FCF,DME,FREQ,AEINST
   write(u6,606)
 end if
-if ((abs(LXPCT) == 4) .or. (abs(LXPCT) == 5) .and. (SJ > Zero)) then
+if (((abs(LXPCT) == 4) .or. (abs(LXPCT) == 5)) .and. (SJ > Zero)) then
   if (abs(JUP-JLW) <= 3) write(8,801) DJ(JUP-JLW),JLW,KVUP,KVLW,ELW,FREQ,AEINST,FCF,DME
   !... Special printout for Hui/LeRoy N2 Quadrupole paper [JCP 1XX (2007)]
   !E00 = 1175.7693_wp
@@ -126,8 +126,6 @@ if ((abs(LXPCT) == 4) .or. (abs(LXPCT) == 5) .and. (SJ > Zero)) then
 end if
 if (abs(LXPCT) >= 5) write(7,701) KVUP,JUP,KVLW,JLW,FREQ,(ZMAT(J),J=0,MORDR)
 !if (abs(LXPCT) >= 5) write(7,701) KVUP,JUP,KVLW,JLW,(ZMAT(J),J=0,MORDR)
-
-return
 
 600 format(' Coupling   E(v=',I3,', J=',I3,')=',F12.4,'   to   E(v=',I3,', J=',I3,')=',F12.4)
 602 format(5x,'Moment matrix elements:',2('   <X**',I2,'>=',F14.10:),1x/(3x,3('   <X**',I2,'>=',F14.10:),1x))

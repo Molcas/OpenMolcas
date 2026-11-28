@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETRSTC()
-!
 ! Purpose: read and check decomposition restart info.
 
 use Cholesky, only: LuPri, ModRst

@@ -37,6 +37,4 @@ Alpha12 = Half*(alpha1+alpha2)
 alphpro = alpha1*alpha2
 Tkinet = Half*alpha12*real(2*l+3,kind=wp)*(alphpro/(alpha12*alpha12))**(Quart*real(2*l+7,kind=wp))
 
-return
-
 end function Tkinet

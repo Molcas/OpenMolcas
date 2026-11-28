@@ -23,6 +23,4 @@ integer(kind=iwp) :: ii
 ii = map%d(0,5)
 length = map%d(ii,1)+map%d(ii,2)-map%d(1,1)
 
-return
-
 end subroutine deflength

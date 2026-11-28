@@ -84,6 +84,4 @@ if (rc < 0) then
   return
 end if
 
-return
-
 end subroutine fcopy

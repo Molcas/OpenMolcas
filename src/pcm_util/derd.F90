@@ -51,6 +51,4 @@ do ITS=1,NTS
   end do
 end do
 
-return
-
 end subroutine DERD

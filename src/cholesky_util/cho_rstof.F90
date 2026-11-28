@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RSTOF(IRS2F,N,LRDIM,IRED)
-!
 ! Purpose: set up mapping between reduced set and SO indices
 !          (i.e., full storage).
 !

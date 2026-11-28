@@ -84,6 +84,4 @@ do I=1,NRON
   EVAL(I) = SCR(II)
 end do
 
-return
-
 end subroutine SECULAR

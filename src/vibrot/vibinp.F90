@@ -17,35 +17,34 @@ subroutine Vibinp(ncase,ngrid,nvib,Umin,Umax,Rout,PotR,E0,dE0,Redm,Teas,Req,sc,t
 !  written by Bjoern Roos in March 1991                                *
 !***********************************************************************
 
-use Vibrot_globals, only: Atom1, Atom2, dRo, EoutO, iad12, iad13, iadvib, iallrot, IfPrWf, iobs, iplot, iscale, ispc, J1A, J1B, &
-                          J2A, J2B, lambda, n0, n02, nop, npin, npobs, npoint, nRot_Max, nvib1, nvib21, Obsin, R0o, R1o, RinO, &
-                          Titobs, Vibwvs, Vibwvs1, Vibwvs2, DistUnit, EnerUnit
+use Vibrot_globals, only: Atom1, Atom2, DistUnit, dRo, EnerUnit, EoutO, iad12, iad13, iadvib, iallrot, IfPrWf, iobs, iplot, &
+                          iscale, ispc, J1A, J1B, J2A, J2B, lambda, n0, n02, nop, npin, npobs, npoint, nRot_Max, nvib1, nvib21, &
+                          Obsin, R0o, R1o, RinO, Titobs, Vibwvs, Vibwvs1, Vibwvs2
 use spool, only: Spoolinp
-use Constants, only: Zero, One, Five, UTOAU, Angstrom, auToeV, auTokcalmol, auToHz, auTocm, cal_to_J
+use Constants, only: Zero, One, Five, Angstrom, auTocm, auToeV, auToHz, auTokcalmol, cal_to_J, UTOAU
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ncase, ngrid, nvib
-real(kind=wp), intent(out) :: Umin, Umax, E0, dE0, Redm, Teas, Req, sc, temp
-real(kind=wp), intent(out) :: Rout(npoint+4), PotR(npoint+4)
-integer(kind=iwp) :: LuIn, LuIn1, ntit1, ntit2, i, j, k, ii, kk, iadvi1, iadvi2, ich1, ich2, IERR, iOpt, iplotp, ipot, isn1, &
-                     isn1x, isn2, isn2x, ist, lambdx, ngridx, nobsi
-logical(kind=iwp) :: skip, exists
-real(kind=wp) :: del, dRp, O0, Oeq, R0p, R1p, Redm1, Redmx, Reqx, Rmax, Rmin, Rn1, Rout0, U, Umaxx, Uminx, xMass1, xMass2, xxx, &
-                 Rin(npin), Ein(npin)
-character(len=2) :: At1x, At2x
-character(len=4) :: word, Diatom, Diatomx
+real(kind=wp), intent(out) :: Umin, Umax, Rout(npoint+4), PotR(npoint+4), E0, dE0, Redm, Teas, Req, sc, temp
+integer(kind=iwp) :: i, iadvi1, iadvi2, ich1, ich2, IERR, ii, iOpt, iplotp, ipot, isn1, isn1x, isn2, isn2x, ist, j, k, kk, lambdx, &
+                     LuIn, LuIn1, ngridx, nobsi, ntit1, ntit2
+real(kind=wp) :: del, dRp, Ein(npin), O0, Oeq, R0p, R1p, Redm1, Redmx, Reqx, Rin(npin), Rmax, Rmin, Rn1, Rout0, U, Umaxx, Uminx, &
+                 xMass1, xMass2, xxx
+logical(kind=iwp) :: exists, skip
 ! For storing character data using gather/scatter DAFILE operations, it
 ! is imperative that the strings are aligned on integers.
 ! Assume an 8-byte character string is always dividible into integers.
 ! Else, IntCh and (maybe) Title1 and Title2 must be changed.
-character(len=8) :: IntCh
+character(len=180) :: l84, l84x, Line
 character(len=80) :: Title1(10), Title2(10)
-character(len=180) :: Line, l84, l84x
+character(len=8) :: IntCh
+character(len=4) :: Diatom, Diatomx, word
+character(len=2) :: At1x, At2x
 integer(kind=iwp), parameter :: ntab = 21
 character(len=*), parameter :: tabinp(ntab) = ['TITL','ATOM','GRID','RANG','VIBR','ROTA','ORBI','NOSP','OBSE','STEP', &
                                                'POTE','ROVI','TRAN','ASYM','PRWF','SCAL','TEMP','ALLR','DIST','ENER','END ']
-integer(kind=iwp), external :: IsFreeUnit, iNuclearChargeFromSymbol, iMostAbundantIsotope
+integer(kind=iwp), external :: iMostAbundantIsotope, iNuclearChargeFromSymbol, IsFreeUnit
 real(kind=wp), external :: dNuclearMass
 character(len=180), external :: Get_Ln, Get_Ln_EOF
 
@@ -408,8 +407,8 @@ input: do
       ! Distance units
       Line = Get_Ln(LuIn)
       call Upcase(Line)
-!     DistUnit = Line
-!select case (DistUnit)
+      !DistUnit = Line
+      !select case (DistUnit)
       select case (Line)
 
         case ('BOHR')
@@ -426,12 +425,12 @@ input: do
 
           if (ipot /= 0) then
             do i=1,nop
-              Rin(i) = Rin(i) / Angstrom
+              Rin(i) = Rin(i)/Angstrom
             end do
-            do i = 1, iobs
-             do j = 1, npobs(i)
-              RinO(j,i) = RinO(j,i) / Angstrom
-             end do
+            do i=1,iobs
+              do j=1,npobs(i)
+                RinO(j,i) = RinO(j,i)/Angstrom
+              end do
             end do
           end if
 
@@ -443,12 +442,12 @@ input: do
 
           if (ipot /= 0) then
             do i=1,nop
-              Rin(i) = Rin(i) * 1.0e-2_wp / Angstrom
+              Rin(i) = Rin(i)*1.0e-2_wp/Angstrom
             end do
-            do i = 1, iobs
-             do j = 1, npobs(i)
-              RinO(j,i) = RinO(j,i) * 1.0e-2_wp / Angstrom
-             end do
+            do i=1,iobs
+              do j=1,npobs(i)
+                RinO(j,i) = RinO(j,i)*1.0e-2_wp/Angstrom
+              end do
             end do
           end if
 
@@ -464,83 +463,83 @@ input: do
       ! Energy units
       Line = Get_Ln(LuIn)
       call Upcase(Line)
-!     EnerUnit = Line
-!        select case (EnerUnit)
-         select case (Line)
+      !EnerUnit = Line
+      !   select case (EnerUnit)
+      select case (Line)
 
-         case ('HARTREE')
-           ! Energy units of hartrees, no need for conversion
-           write(u6,*)
-           write(u6,*) 'Energy provided in units of hartree.'
-           write(u6,*) 'No conversion.'
+        case ('HARTREE')
+          ! Energy units of hartrees, no need for conversion
+          write(u6,*)
+          write(u6,*) 'Energy provided in units of hartree.'
+          write(u6,*) 'No conversion.'
 
-         case ('EV','ELECTRONVOLT')
-           ! Energy units of eV, convert to hartrees
-           write(u6,*)
-           write(u6,*) 'Energy provided in electronvolts.'
-           write(u6,*) 'Converting to hartree.'
+        case ('EV','ELECTRONVOLT')
+          ! Energy units of eV, convert to hartrees
+          write(u6,*)
+          write(u6,*) 'Energy provided in electronvolts.'
+          write(u6,*) 'Converting to hartree.'
 
-           if (ipot /= 0) then
-             do i=1,nop
-               Ein(i) = Ein(i) / auToeV
-             end do
-           end if
+          if (ipot /= 0) then
+            do i=1,nop
+              Ein(i) = Ein(i)/auToeV
+            end do
+          end if
 
-         case ('KCAL/MOL')
-           ! Energy units of kcal/mol, convert to hartrees
-           write(u6,*)
-           write(u6,*) 'Energy provided in kcal/mol.'
-           write(u6,*) 'Converting to hartree.'
+        case ('KCAL/MOL')
+          ! Energy units of kcal/mol, convert to hartrees
+          write(u6,*)
+          write(u6,*) 'Energy provided in kcal/mol.'
+          write(u6,*) 'Converting to hartree.'
 
-           if (ipot /= 0) then
-             do i=1,nop
-               Ein(i) = Ein(i) / auTokcalmol
-             end do
-           end if
+          if (ipot /= 0) then
+            do i=1,nop
+              Ein(i) = Ein(i)/auTokcalmol
+            end do
+          end if
 
-         case ('KJ/MOL')
-           ! Energy units of kJ/mol, convert to hartrees
-           write(u6,*)
-           write(u6,*) 'Energy provided in kJ/mol.'
-           write(u6,*) 'Converting to hartree.'
+        case ('KJ/MOL')
+          ! Energy units of kJ/mol, convert to hartrees
+          write(u6,*)
+          write(u6,*) 'Energy provided in kJ/mol.'
+          write(u6,*) 'Converting to hartree.'
 
-           if (ipot /= 0) then
-             do i=1,nop
-               Ein(i) = Ein(i) / (auTokcalmol * cal_to_J)
-             end do
-           end if
+          if (ipot /= 0) then
+            do i=1,nop
+              Ein(i) = Ein(i)/(auTokcalmol*cal_to_J)
+            end do
+          end if
 
-         case ('CM-1')
-           ! Energy units of cm^(-1), convert to hartrees
-           write(u6,*)
-           write(u6,*) 'Energy provided in cm^(-1).'
-           write(u6,*) 'Converting to hartree.'
+        case ('CM-1')
+          ! Energy units of cm^(-1), convert to hartrees
+          write(u6,*)
+          write(u6,*) 'Energy provided in cm^(-1).'
+          write(u6,*) 'Converting to hartree.'
 
-           if (ipot /= 0) then
-             do i=1,nop
-               Ein(i) = Ein(i) / auTocm
-             end do
-           end if
+          if (ipot /= 0) then
+            do i=1,nop
+              Ein(i) = Ein(i)/auTocm
+            end do
+          end if
 
-         case ('MHZ','MEGAHERTZ')
-           ! Energy units of MHz, convert to hartrees
-           write(u6,*)
-           write(u6,*) 'Energy provided in MHz.'
-           write(u6,*) 'Converting to hartree.'
+        case ('MHZ','MEGAHERTZ')
+          ! Energy units of MHz, convert to hartrees
+          write(u6,*)
+          write(u6,*) 'Energy provided in MHz.'
+          write(u6,*) 'Converting to hartree.'
 
-           if (ipot /= 0) then
-             do i=1,nop
-               Ein(i) = Ein(i) * 1.0e6_wp / auToHz
-             end do
-           end if
+          if (ipot /= 0) then
+            do i=1,nop
+              Ein(i) = Ein(i)*1.0e6_wp/auToHz
+            end do
+          end if
 
-         case default
-           write(u6,*)
-           write(u6,*) '******************************************'
-           write(u6,*) ' VIBINP Error: Energy unit not recognized.'
-           write(u6,*) '******************************************'
-           call Quit_OnUserError()
-         end select
+        case default
+          write(u6,*)
+          write(u6,*) '******************************************'
+          write(u6,*) ' VIBINP Error: Energy unit not recognized.'
+          write(u6,*) '******************************************'
+          call Quit_OnUserError()
+      end select
 
     case (tabinp(21))
       exit input
@@ -579,7 +578,7 @@ end if
 ! Check for input error
 
 if (ncase == 1) then
-  if ((Atom1 == '  ') .or. (Atom2 == '  ')) then
+  if ((Atom1 == '') .or. (Atom2 == '')) then
     write(u6,*)
     write(u6,*) '**********************************'
     write(u6,*) ' VIBINP Error: No atoms in input.'
@@ -621,7 +620,7 @@ if (ncase == 2) then
     write(u6,'(1x,a,1x,a,1x,a)') 'ATOM1,AT1X:',ATOM1,AT1X
     IERR = 1
   end if
-  if (abs(Redm-Redmx) > 1.d-06) then
+  if (abs(Redm-Redmx) > 1.0e-6_wp) then
     write(u6,*)
     write(u6,*) '***************************************'
     write(u6,*) ' VIBINP Error: REDM /= REDMX'
@@ -777,21 +776,21 @@ if (iobs /= 0) then
   write(u6,1900)
   do i=1,iobs,4
     write(u6,1910) (Titobs(k)(1:18),k=i,min(i+3,iobs))
-    l84 = ' '
+    l84 = ''
     do k=i,min(i+3,iobs)
       l84(24*(k-i)+1:24*(k-i)+10) = '     R(au)'
-      l84(24*(k-i)+11:24*(k-i+1)) = '        Value '
+      l84(24*(k-i)+11:24*(k-i+1)) = '        Value'
     end do
     write(u6,'(a)') trim(l84)
     do j=1,npin
-      l84 = ' '
+      l84 = ''
       do k=i,min(i+3,iobs)
         if (j <= npobs(k)) write(l84(24*(k-i)+1:24*(k-i+1)),'(1x,F9.4,F14.6)') RinO(j,k),Obsin(j,k)
       end do
-      if (l84 /= ' ') write(u6,'(a)') trim(l84)
+      if (l84 /= '') write(u6,'(a)') trim(l84)
     end do
-    l84 = ' '
-    l84x = ' '
+    l84 = ''
+    l84x = ''
     do k=i,min(i+3,iobs)
       if (iplot(i) /= 0) l84(24*(k-i)+1:24*(k-i)+14) = '     Plot file'
       if (iplot(i) == 0) l84(24*(k-i)+1:24*(k-i)+17) = '     No plot file'
@@ -802,8 +801,6 @@ if (iobs /= 0) then
     write(u6,'(a)') trim(l84x)
   end do
 end if
-
-return
 
 1100 format(/1x,'Vibration-Rotation spectrum for the ',a4,' molecule.')
 1101 format(/1x,'Transition moments for the ',a4,' molecule.')

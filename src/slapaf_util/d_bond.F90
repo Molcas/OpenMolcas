@@ -62,6 +62,4 @@ D_Bond = real(iDeg,kind=wp)
 
 !write(u6,*) ' D_Bond=',D_Bond
 
-return
-
 end function D_Bond

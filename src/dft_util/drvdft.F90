@@ -153,7 +153,7 @@ if (Do_Grad) then
     write(u6,*) 'DFT gradient is scaled in a hybrid formalism.'
     call Get_DScalar('R_WF_HMC',WF_Ratio)
     PDFT_Ratio = One-WF_Ratio
-    Grad(:) = PDFT_Ratio*Grad
+    Grad(:) = PDFT_Ratio*Grad(:)
   end if
 end if
 
@@ -213,7 +213,5 @@ end if
 call mma_deallocate(F_DFT)
 call mma_deallocate(D_DS)
 call Free_iSD()
-
-return
 
 end subroutine DrvDFT

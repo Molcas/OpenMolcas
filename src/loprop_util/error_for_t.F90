@@ -35,6 +35,4 @@ call CutOff_Error(l,lMax,xrMP,xxrMP,nij,A,C_o_C,nElem,Scratch_New,Scratch_Org,nA
 
 Error_for_t = Error
 
-return
-
 end function Error_for_t

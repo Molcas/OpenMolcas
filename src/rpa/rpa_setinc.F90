@@ -22,7 +22,7 @@ integer(kind=iwp) :: i
 ! rpa_config
 Reference = 'Non'
 RPAModel = 'None@Non'
-DFTFunctional = 'Not defined     '
+DFTFunctional = 'Not defined'
 dRPA = .false.
 SOSEX = .false.
 doCD = .false.

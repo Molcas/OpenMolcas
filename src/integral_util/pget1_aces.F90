@@ -36,10 +36,10 @@ subroutine PGet1_Aces(PAO,ijkl,nPAO,iCmp,iAO,iAOst,iBas,jBas,kBas,lBas,kOp,DSO,D
 use Index_Functions, only: iTri
 use SOAO_Info, only: iAOtSO
 use pso_stuff, only: Gamma_MRCISD
-use Constants, only: Zero, One, Quart, Four
+use Constants, only: Zero, One, Four, Quart
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
-use pso_stuff, only: iD0Lbl, DVar, D0
+use pso_stuff, only: D0, DVar, iD0Lbl
 use Definitions, only: u6
 #endif
 
@@ -196,7 +196,5 @@ do i=1,ijkl
   write(u6,*) DDot_(nPAO,PAO(i,1),ijkl,PAO(i,1),ijkl)
 end do
 #endif
-
-return
 
 end subroutine PGet1_Aces

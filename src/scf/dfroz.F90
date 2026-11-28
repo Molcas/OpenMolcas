@@ -29,10 +29,9 @@ use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nDlt, nCMO
+integer(kind=iwp), intent(in) :: nDlt, nCMO, OccNo(*)
 real(kind=wp), intent(out) :: Dlt(nDlt)
 real(kind=wp), intent(in) :: CMO(nCMO)
-integer(kind=iwp), intent(in) :: OccNo(*)
 integer(kind=iwp) :: i, iCol, ij, iOrb, ipCff, ipDlt, ipOcc, iRow, iStrtN, iStrtO, iSym, lth, nBs, nFr, nOF, nOr
 real(kind=wp) :: rSum
 real(kind=wp), allocatable :: NewOcc(:)
@@ -108,7 +107,5 @@ call mma_deallocate(NewOcc)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine DFroz

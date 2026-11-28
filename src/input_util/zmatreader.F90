@@ -23,8 +23,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: iZMUnit, LuWR, nAskAtoms
 integer(kind=iwp), intent(out) :: nAtoms, nXAtoms, nBasis, iErr
-integer(kind=iwp) :: i, NA, NAtom, NB, NT, Nwords
-integer(kind=iwp) :: istatus
+integer(kind=iwp) :: i, istatus, NA, NAtom, NB, NT, Nwords
 real(kind=wp) :: Beta, Dist, Theta
 character(len=80) :: Line
 character(len=24) :: Words(7)
@@ -42,7 +41,7 @@ do
   if (istatus < 0) write(LuWr,*) ' [ZMatReader]: Unable to read z-matrix file !'
   if (istatus /= 0) return
   if (Line(1:1) == '*') cycle
-  if (Line == ' ') exit
+  if (Line == '') exit
   Command = Line(1:3)
   call UpCase(Command)
   if (Command == 'END') exit
@@ -169,8 +168,6 @@ nBasis = 0
 do i=1,size(BasReq)
   if (BasReq(i)) nBasis = nBasis+1
 end do
-
-return
 
 contains
 

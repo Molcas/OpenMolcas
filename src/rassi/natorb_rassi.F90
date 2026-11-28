@@ -195,6 +195,4 @@ call mma_deallocate(VEC2)
 call mma_deallocate(SCR)
 call mma_deallocate(EIG)
 
-return
-
 end subroutine NATORB_RASSI

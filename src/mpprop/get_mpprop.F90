@@ -12,6 +12,7 @@
 subroutine Get_MpProp(nPrim,nAtoms,nMltPl,D_p,ECENTX,ECENTY,ECENTZ,LNearestAtom,LFirstRun,LLumOrb)
 ! nOcOb,oNum,nOrb,oCof
 
+use Index_Functions, only: iTri, nTri_Elem
 use MPProp_globals, only: AtBoMltPl, AtBoMltPlCopy, AtMltPl, BondMat, Cor, CordMltPl, Frac, iAtPrTab, Labe, Method, MltPl, &
                           nAtomPBas, Qnuc
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -20,11 +21,11 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nPrim, nAtoms, nMltPl
-real(kind=wp), intent(in) :: D_p(nPrim*(nPrim+1)/2), ECENTX(nPrim*(nPrim+1)/2), ECENTY(nPrim*(nPrim+1)/2), ECENTZ(nPrim*(nPrim+1)/2) !, oNum(nOrb), oCof(nBas,nPrim)
+real(kind=wp), intent(in) :: D_p(nTri_Elem(nPrim)), ECENTX(nTri_Elem(nPrim)), ECENTY(nTri_Elem(nPrim)), ECENTZ(nTri_Elem(nPrim)) !, oNum(nOrb), oCof(nBas,nPrim)
 logical(kind=iwp), intent(in) :: LNearestAtom, LFirstRun, LLumOrb
-integer(kind=iwp) :: i, iA, iComp, ii, ij, il, iMltpl, ip, iPBas, iq, iStdout, j, jj, jPBas, k, nA, nB, nl, np, nq
-real(kind=wp) :: CorP(3), CorN(3), FracA, FracB, FracN, FracP, Qn, Qp, Qs, R, RA, RB, rnloveril, rnPoveriP, rnqoveriq, Rtot, Rwei, &
-                 Smallest, rsum, sum_a, sum_b, xfac, xfac_a, xfac_b, yfac, yfac_a, yfac_b, zfac, zfac_a, zfac_b
+integer(kind=iwp) :: i, iA, iComp, ij, il, iMltpl, ip, iPBas, iq, iStdout, j, jPBas, k, nA, nAB, nB, nl, np, nq
+real(kind=wp) :: CorN(3), CorP(3), FracA, FracB, FracN, FracP, Qn, Qp, Qs, R, RA, RB, rnloveril, rnPoveriP, rnqoveriq, rsum, Rtot, &
+                 Rwei, Smallest, sum_a, sum_b, xfac, xfac_a, xfac_b, yfac, yfac_a, yfac_b, zfac, zfac_a, zfac_b
 integer(kind=iwp), allocatable :: iCompMat(:,:,:)
 real(kind=wp), allocatable :: Qexp(:,:) !, DenMat(:,:)
 
@@ -75,9 +76,10 @@ end do
 if (LFirstRun) then
   !do iMltpl=0,1
   ! An error written by me DH
+  ij = 0
   do i=1,nPrim
     do j=1,i
-      ij = i*(i-1)/2+j
+      ij = ij+1
       do k=1,3
         MltPl(1)%A(ij,k) = MltPl(1)%A(ij,k)+(CordMltPl(k,0)-CordMltPl(k,2))*MltPl(0)%A(ij,1)
       end do
@@ -102,9 +104,11 @@ end if
 !    end do
 !  end do
 !else
+!  KL = 0
 !  do K=1,nPrim
 !    do L=1,K
-!      DenMat(L,K) = D_p(K*(K-1)/2+L)
+!      KL = KL+1
+!      DenMat(L,K) = D_p(KL)
 !      if (K /= L) then
 !        DenMat(K,L) = DenMat(L,K)
 !      end if
@@ -115,15 +119,17 @@ end if
 !***********************************************************************
 !                                                                      *
 ! GET THE INTERACTION SITES
+ij = 0
 do i=1,nPrim
   do j=1,i
-    ij = i*(i-1)/2+j
+    ij = ij+1
     Qexp(i,j) = MltPl(0)%A(ij,1)*D_p(ij)
     Qexp(j,i) = Qexp(i,j)
   end do
 end do
 
 iA = -99
+nAB = 0
 do nA=1,nAtoms
 
   ! NOW SUM UP THE OTHER MULTIPOLE MOMENTS
@@ -160,15 +166,7 @@ do nA=1,nAtoms
               do iPBas=1,nAtomPBas(nA)
                 i = iAtPrTab(iPBas,nA)
                 do jPBas=1,nAtomPBas(nA)
-                  !!!! Check i>j
-                  if (iAtPrTab(jPBas,nA) > i) then
-                    jj = i
-                    ii = iAtPrTab(jPBas,nA)
-                  else
-                    jj = iAtPrTab(jPBas,nA)
-                    ii = i
-                  end if
-                  ij = ii*(ii-1)/2+jj
+                  ij = iTri(i,iAtPrTab(jPBas,nA))
                   rsum = rsum+xfac*yfac*zfac*D_p(ij)*MltPl(ip+iq+il)%A(ij,iCompMat(ip,iq,il))
                 end do
               end do
@@ -176,8 +174,8 @@ do nA=1,nAtoms
           end do
         end do
         ! minus from the negative sign of the electron
-        AtBoMltPl(iMltpl)%A(iComp,nA*(nA+1)/2) = AtBoMltPl(iMltpl)%A(iComp,nA*(nA+1)/2)-rsum
-        AtBoMltPlCopy(iMltpl)%A(iComp,nA*(nA+1)/2) = AtBoMltPl(iMltpl)%A(iComp,nA*(nA+1)/2)
+        AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(nA)) = AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(nA))-rsum
+        AtBoMltPlCopy(iMltpl)%A(iComp,nTri_Elem(nA)) = AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(nA))
         AtMltPl(iMltPl)%A(iComp,nA) = AtMltPl(iMltPl)%A(iComp,nA)-rsum
       end do
     end do
@@ -187,11 +185,12 @@ do nA=1,nAtoms
 
   if (LFirstRun) then
     AtMltPl(0)%A(1,nA) = AtMltPl(0)%A(1,nA)+Qnuc(nA)
-    AtBoMltPl(0)%A(1,nA*(nA+1)/2) = AtBoMltPl(0)%A(1,nA*(nA+1)/2)+Qnuc(nA)
-    AtBoMltPlCopy(0)%A(1,nA*(nA+1)/2) = AtBoMltPlCopy(0)%A(1,nA*(nA+1)/2)+Qnuc(nA)
+    AtBoMltPl(0)%A(1,nTri_Elem(nA)) = AtBoMltPl(0)%A(1,nTri_Elem(nA))+Qnuc(nA)
+    AtBoMltPlCopy(0)%A(1,nTri_Elem(nA)) = AtBoMltPlCopy(0)%A(1,nTri_Elem(nA))+Qnuc(nA)
   end if
 
   do nB=1,nA-1
+    nAB = nAB+1
 
     ! MULTIPOLE BETWEEN NA,NB
 
@@ -203,24 +202,17 @@ do nA=1,nAtoms
       i = iAtPrTab(iPBas,NA)
       do jPBas=1,nAtomPBas(NB)
         j = iAtPrTab(jPBas,NB)
-        !!!! Check i>j
-        if (iAtPrTab(jPBas,nB) > i) then
-          jj = i
-          ii = iAtPrTab(jPBas,nB)
-        else
-          jj = iAtPrTab(jPBas,nB)
-          ii = i
-        end if
+        ij = iTri(i,j)
         if (Qexp(i,j) > Zero) then
           Qp = Qp+Qexp(i,j)
-          CorP(1) = CorP(1)+QEXP(I,J)*ECENTX(ii*(ii-1)/2+jj)
-          CorP(2) = CorP(2)+QEXP(I,J)*ECENTY(ii*(ii-1)/2+jj)
-          CorP(3) = CorP(3)+QEXP(I,J)*ECENTZ(ii*(ii-1)/2+jj)
+          CorP(1) = CorP(1)+QEXP(I,J)*ECENTX(ij)
+          CorP(2) = CorP(2)+QEXP(I,J)*ECENTY(ij)
+          CorP(3) = CorP(3)+QEXP(I,J)*ECENTZ(ij)
         else
           Qn = Qn+Qexp(i,j)
-          CorN(1) = CorN(1)+QEXP(I,J)*ECENTX(ii*(ii-1)/2+J)
-          CorN(2) = CorN(2)+QEXP(I,J)*ECENTY(ii*(ii-1)/2+J)
-          CorN(3) = CorN(3)+QEXP(I,J)*ECENTZ(ii*(ii-1)/2+J)
+          CorN(1) = CorN(1)+QEXP(I,J)*ECENTX(ij)
+          CorN(2) = CorN(2)+QEXP(I,J)*ECENTY(ij)
+          CorN(3) = CorN(3)+QEXP(I,J)*ECENTZ(ij)
         end if
       end do
     end do
@@ -314,15 +306,7 @@ do nA=1,nAtoms
                 do iPBas=1,nAtomPBas(nA)
                   i = iAtPrTab(iPBas,nA)
                   do jPBas=1,nAtomPBas(nB)
-                    !!!! Check i>j
-                    if (iAtPrTab(jPBas,nB) > i) then
-                      jj = i
-                      ii = iAtPrTab(jPBas,nB)
-                    else
-                      jj = iAtPrTab(jPBas,nB)
-                      ii = i
-                    end if
-                    ij = ii*(ii-1)/2+jj
+                    ij = iTri(i,iAtPrTab(jPBas,nB))
                     rsum = rsum+xfac*yfac*zfac*Two*D_p(ij)*MltPl(ip+iq+il)%A(ij,iCompMat(ip,iq,il))
                   end do
                 end do
@@ -330,9 +314,9 @@ do nA=1,nAtoms
             end do
           end do
           ! minus from the negative sign of the electron
-          AtBoMltPl(iMltpl)%A(iComp,nA*(nA-1)/2+nB) = AtBoMltPl(iMltpl)%A(iComp,nA*(nA-1)/2+nB)-rsum
+          AtBoMltPl(iMltpl)%A(iComp,nAB) = AtBoMltPl(iMltpl)%A(iComp,nAB)-rsum
           ! Copy the multipole arrays
-          AtBoMltPlCopy(iMltpl)%A(iComp,nA*(nA-1)/2+nB) = AtBoMltPl(iMltpl)%A(iComp,nA*(nA-1)/2+nB)
+          AtBoMltPlCopy(iMltpl)%A(iComp,nAB) = AtBoMltPl(iMltpl)%A(iComp,nAB)
         end do
       end do
     end do
@@ -376,8 +360,8 @@ do nA=1,nAtoms
                     zfac_a = (Cor(3,nA,nB)-Cor(3,iA,iA))**(nl-il)*rnloveril
                     zfac_b = (Cor(3,nA,nB)-Cor(3,nB,nB))**(nl-il)*rnloveril
                   end if
-                  sum_a = sum_a+xfac_a*yfac_a*zfac_a*FracA*AtBoMltPl(ip+iq+il)%A(iCompMat(ip,iq,il),nA*(nA-1)/2+nB)
-                  sum_b = sum_b+xfac_b*yfac_b*zfac_b*FracB*AtBoMltPl(ip+iq+il)%A(iCompMat(ip,iq,il),nA*(nA-1)/2+nB)
+                  sum_a = sum_a+xfac_a*yfac_a*zfac_a*FracA*AtBoMltPl(ip+iq+il)%A(iCompMat(ip,iq,il),nAB)
+                  sum_b = sum_b+xfac_b*yfac_b*zfac_b*FracB*AtBoMltPl(ip+iq+il)%A(iCompMat(ip,iq,il),nAB)
                 end do
               end do
             end do
@@ -392,20 +376,19 @@ do nA=1,nAtoms
               AtMltPl(iMltpl)%A(iComp,iA) = AtMltPl(iMltpl)%A(iComp,iA)+sum_a
               AtMltPl(iMltpl)%A(iComp,nB) = AtMltPl(iMltpl)%A(iComp,nB)+sum_b
               ! Do bonds
-              AtBoMltPl(iMltpl)%A(iComp,iA*(iA+1)/2) = AtBoMltPl(iMltpl)%A(iComp,iA*(iA+1)/2)+sum_a
-              AtBoMltPl(iMltpl)%A(iComp,nB*(nB+1)/2) = AtBoMltPl(iMltpl)%A(iComp,nB*(nB+1)/2)+sum_b
+              AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(iA)) = AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(iA))+sum_a
+              AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(nB)) = AtBoMltPl(iMltpl)%A(iComp,nTri_Elem(nB))+sum_b
             end if
           end do
         end do
       end do
     end if
   end do
+  nAB = nAB+1
 end do
 
 !call mma_deallocate(DenMat)
 call mma_deallocate(Qexp)
 call mma_deallocate(iCompMat)
-
-return
 
 end subroutine Get_MpProp

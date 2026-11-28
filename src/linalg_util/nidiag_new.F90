@@ -26,6 +26,7 @@ subroutine NIdiag_New(H,U,n,nv)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, BLASR8
@@ -47,7 +48,7 @@ real(kind=wp), intent(out) :: U(nv,n)
 !----------------------------------------------------------------------*
 ! Local variables                                                      *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: lrwrk, liwrk, lh, info, I, M
+integer(kind=iwp) :: I, info, lh, liwrk, lrwrk, M
 real(kind=wp) :: abstol
 integer(kind=iwp), allocatable :: IPSZ(:), IWRK(:)
 real(kind=wp), allocatable :: DIA(:), EVL(:), HDUP(:), OFF(:), RWRK(:), TAU(:)
@@ -61,7 +62,7 @@ write(u6,*) 'New nidiag'
 #endif
 U(:,:) = Zero
 
-lh = n*(n+1)/2
+lh = nTri_Elem(n)
 liwrk = 10*n
 lrwrk = 20*n
 
@@ -110,7 +111,7 @@ else
       H(1:lh) = HDUP(:)
 
       do I=1,N
-        H((I*(I+1))/2) = EVL(I)
+        H(nTri_Elem(I)) = EVL(I)
       end do
     end if
   end if
@@ -138,6 +139,5 @@ end do
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine NIdiag_New

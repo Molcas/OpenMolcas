@@ -61,6 +61,4 @@ end do
 call mma_deallocate(indxa)
 call mma_deallocate(indxb)
 
-return
-
 end subroutine mol2vb2_cvb

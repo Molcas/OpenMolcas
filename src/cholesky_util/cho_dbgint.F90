@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_DBGINT()
-!
 ! Purpose: regenerate and check integrals as specified in input.
 
 use Cholesky, only: CHO_MINCHK, ICHKQ, NCHKQ

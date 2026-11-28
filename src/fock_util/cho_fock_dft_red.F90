@@ -200,7 +200,7 @@ if (timings) then
   write(u6,CFmt) '-----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -229,7 +229,5 @@ end if
 #endif
 
 irc = 0
-
-return
 
 end subroutine CHO_FOCK_DFT_RED

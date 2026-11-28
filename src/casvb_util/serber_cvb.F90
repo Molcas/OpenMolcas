@@ -21,8 +21,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nel, nalf, nbet, ndet, ifns
 real(kind=wp), intent(inout) :: bikcof(ndet,ifns)
 integer(kind=iwp) :: ia, iachek, iantival, ib, indx, iorb, k, l, nc, rc
-integer(kind=iwp), allocatable :: ialfs(:), ianti(:), ibets(:), lnocca(:), locca(:), maxspn(:), minspn(:), nkspn(:), xspin(:)
 real(kind=wp) :: dum(1)
+integer(kind=iwp), allocatable :: ialfs(:), ianti(:), ibets(:), lnocca(:), locca(:), maxspn(:), minspn(:), nkspn(:), xspin(:)
 
 ! Serber spin functions
 
@@ -115,7 +115,5 @@ call mma_deallocate(ianti)
 
 ! Orthonormalize:
 call schmidtn_cvb(bikcof,ifns,dum,ndet,0)
-
-return
 
 end subroutine serber_cvb

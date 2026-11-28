@@ -165,9 +165,9 @@ real(kind=wp), intent(in) :: a, b, epsabs, epsrel
 integer(kind=iwp), intent(in) :: key, limit
 real(kind=wp), intent(out) :: reslt, abserr, alist(limit), blist(limit), rlist(limit), elist(limit)
 integer(kind=iwp), intent(out) :: neval, ier, iord(limit), last
-real(kind=wp) :: area, area1, area12, area2, a1, a2, b1, b2, defabs, defab1, defab2, epmach, errbnd, errmax, error1, error2, &
-                 erro12, errsum, resabs, uflow
 integer(kind=iwp) :: iroff1, iroff2, k, keyf, maxerr, nrmax
+real(kind=wp) :: a1, a2, area, area1, area12, area2, b1, b2, defab1, defab2, defabs, epmach, errbnd, errmax, erro12, error1, &
+                 error2, errsum, resabs, uflow
 real(kind=wp), external :: d1mach
 
 !  list of major variables
@@ -351,8 +351,6 @@ end do
 abserr = errsum
 
 call finish()
-
-return
 
 contains
 

@@ -213,6 +213,4 @@ if (absym(3)) then
   end if
 end if
 
-return
-
 end subroutine oneexc2_cvb

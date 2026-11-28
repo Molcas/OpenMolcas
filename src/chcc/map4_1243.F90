@@ -25,6 +25,4 @@ do i3=1,d3
   b(:,:,:,i3) = a(:,:,i3,:)
 end do
 
-return
-
 end subroutine Map4_1243

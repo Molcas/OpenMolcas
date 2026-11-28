@@ -16,8 +16,8 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf
-integer(kind=iwp), intent(inout) :: iDisk
 character, intent(inout) :: Buf(*)
+integer(kind=iwp), intent(inout) :: iDisk
 
 call ChDaFile_Internal(Buf)
 
@@ -25,7 +25,7 @@ call ChDaFile_Internal(Buf)
 contains
 
 subroutine ChDaFile_Internal(Buf)
-  character, target :: Buf(*)
+  character, target, intent(inout) :: Buf(*)
   integer(kind=iwp), pointer :: iBuf(:)
   call c_f_pointer(c_loc(Buf(1)),iBuf,[1])
   call DaFile(Lu,iOpt,iBuf,lBuf,iDisk)

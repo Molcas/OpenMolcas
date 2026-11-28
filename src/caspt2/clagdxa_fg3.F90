@@ -209,6 +209,4 @@ do iG3=1,NG3
   end if
 end do
 
-return
-
 end subroutine CLagDXA_FG3

@@ -29,7 +29,7 @@ integer(kind=iwp), intent(in) :: nAtom, nInter
 character(len=*), intent(in) :: Title, Lbl(nAtom)
 real(kind=wp), intent(in) :: gq(3*nAtom,nInter)
 logical(kind=iwp), intent(in) :: Smmtrc(3*nAtom)
-integer(kind=iwp) :: i, iE, i_F, igq, ii, inc, iq, iQQ, jq, LuTmp, mInt, MxWdth, nLbl, nRow
+integer(kind=iwp) :: i, i_F, iE, igq, ii, inc, iq, iQQ, jq, LuTmp, mInt, MxWdth, nLbl, nRow
 real(kind=wp) :: temp
 logical(kind=iwp) :: Start
 character(len=80) :: Line
@@ -80,7 +80,7 @@ do iQQ=1,nInter
       if (jq > 4) then
         Line(80:80) = '&'
         write(u6,'(A)') Line
-        Line = ' '
+        Line = ''
         i_F = 6
         jq = 1
         Start = .false.
@@ -139,7 +139,5 @@ do ii=1,nInter,inc
   write(u6,*)
 end do
 call CollapseOutput(0,Title)
-
-return
 
 end subroutine List2

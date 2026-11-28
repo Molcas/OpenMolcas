@@ -155,7 +155,7 @@ do ijS=1,nijS
 
   call KrnlMm(nOrder,MemKer,iAng,jAng,nOrdOp)
 
-  if (PLabel /= ' ') then
+  if (PLabel /= '') then
     la0 = iAng
     lb0 = jAng
     MemAux = 1+3*nTri_Elem1(la0)*nTri_Elem1(lb0+1)*nIC
@@ -239,7 +239,7 @@ do
 
       rHrmt_in = rHrmt
 
-      if ((Label(1:5) == 'EMFR ') .or. (Label(1:5) == 'TMOM ')) then
+      if ((Label(1:5) == 'EMFR') .or. (Label(1:5) == 'TMOM')) then
         if (mod((iComp+5),6) < 3) then
           rHrmt_in = One
         else
@@ -270,7 +270,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine OneEl_Inner

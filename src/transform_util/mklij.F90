@@ -64,6 +64,4 @@ end if
 iAddTCVX = iIx+nIx*(iJy-1)
 call dCopy_(numV,TCVX(LijType,iSymI,iSymJ)%A(iAddTCVX,1),nIx*nJy,Lij,1)
 
-return
-
 end subroutine MkLij

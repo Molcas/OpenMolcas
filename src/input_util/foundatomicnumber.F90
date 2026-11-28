@@ -54,6 +54,4 @@ end if
 
 write(LuWr,*) '   [FoundAtomicNumber]: Wrong atomic symbol !'
 
-return
-
 end subroutine FoundAtomicNumber

@@ -222,70 +222,70 @@ contains
 
 subroutine Contract(iStep,lg_A,nRowA,lg_B,nRowB)
 
-integer(kind=iwp), intent(in) :: iStep, lg_A, nRowA, lg_B, nRowB
+  integer(kind=iwp), intent(in) :: iStep, lg_A, nRowA, lg_B, nRowB
 
-! Contract the two vectors on lg_A and lg_B for the step iStep
+  ! Contract the two vectors on lg_A and lg_B for the step iStep
 
-#ifdef _MOLCAS_MPP_
-if (Is_Real_Par()) then
-  if (King()) then
-    ! copy global array to local buffer
-    call mma_allocate(BUF1,nRowA*nIS,Label='BUF1')
-    call mma_allocate(BUF2,nRowB*nIS,Label='BUF2')
-    call GA_GET(lg_A,1,nRowA,1,nIS,BUF1,nRowA)
-    call GA_GET(lg_B,1,nRowB,1,nIS,BUF2,nRowB)
-    call Contract_(iStep,nRowA,nRowB,BUF1,BUF2)
-    call mma_deallocate(BUF1)
-    call mma_deallocate(BUF2)
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    if (King()) then
+      ! copy global array to local buffer
+      call mma_allocate(BUF1,nRowA*nIS,Label='BUF1')
+      call mma_allocate(BUF2,nRowB*nIS,Label='BUF2')
+      call GA_GET(lg_A,1,nRowA,1,nIS,BUF1,nRowA)
+      call GA_GET(lg_B,1,nRowB,1,nIS,BUF2,nRowB)
+      call Contract_(iStep,nRowA,nRowB,BUF1,BUF2)
+      call mma_deallocate(BUF1)
+      call mma_deallocate(BUF2)
+    end if
+    call GASync()
+  else
+# endif
+    call Contract_(iStep,nRowA,nRowB,GA_Arrays(lg_A)%A,GA_Arrays(lg_B)%A)
+# ifdef _MOLCAS_MPP_
   end if
-  call GASync()
-else
-#endif
-  call Contract_(iStep,nRowA,nRowB,GA_Arrays(lg_A)%A,GA_Arrays(lg_B)%A)
-#ifdef _MOLCAS_MPP_
-end if
-#endif
+# endif
 
 end subroutine Contract
 
 subroutine Contract_(iStep,nRowA,nRowB,VEC1,VEC2)
 
-integer(kind=iwp), intent(in) :: iStep, nRowA, nRowB
-real(kind=wp), intent(in) :: VEC1(nRowA*nIS), VEC2(nRowB*nIS)
-integer(kind=iwp) :: iloc, jloc
+  integer(kind=iwp), intent(in) :: iStep, nRowA, nRowB
+  real(kind=wp), intent(in) :: VEC1(nRowA*nIS), VEC2(nRowB*nIS)
+  integer(kind=iwp) :: iloc, jloc
 
-select case (iStep)
-  case (1)
-    ! VEC1 = T, VEC2 = lambda
-    call CLagDX_Sigma(iSym,iCase,nIN,nIS,nAS,1,nIS,VEC1,VEC2,EIG,WRK1)
-  case (2,3)
-    ! 2: VEC1 = scaled T, VEC2 = scaled lambda, WRK1 = WRK1 - (VEC1*VEC2+VEC2*VEC1)/2
-    ! 3: VEC1 = (T+lambda)/2 (or T), VEC2 = T,  WRK1 = WRK1 + VEC1*VEC2+VEC2*VEC1
-    Tmp = One
-    if (iStep == 2) Tmp = -Half
-    if ((iStep == 3) .and. (.not. do_lambda)) Tmp = Half*SCAL
-    call DGEMM_('N','T',nIN,nIN,nIS,Tmp,VEC1,nIN,VEC2,nIN,Zero,WRK2,nIN)
-    do jloc=1,nIN
-      do iloc=1,nIN
-        WRK1(iloc+nIN*(jloc-1)) = WRK1(iloc+nIN*(jloc-1))+WRK2(iloc+nIN*(jloc-1))+WRK2(jloc+nIN*(iloc-1))
+  select case (iStep)
+    case (1)
+      ! VEC1 = T, VEC2 = lambda
+      call CLagDX_Sigma(iSym,iCase,nIN,nIS,nAS,1,nIS,VEC1,VEC2,EIG,WRK1)
+    case (2,3)
+      ! 2: VEC1 = scaled T, VEC2 = scaled lambda, WRK1 = WRK1 - (VEC1*VEC2+VEC2*VEC1)/2
+      ! 3: VEC1 = (T+lambda)/2 (or T), VEC2 = T,  WRK1 = WRK1 + VEC1*VEC2+VEC2*VEC1
+      Tmp = One
+      if (iStep == 2) Tmp = -Half
+      if ((iStep == 3) .and. (.not. do_lambda)) Tmp = Half*SCAL
+      call DGEMM_('N','T',nIN,nIN,nIS,Tmp,VEC1,nIN,VEC2,nIN,Zero,WRK2,nIN)
+      do jloc=1,nIN
+        do iloc=1,nIN
+          WRK1(iloc+nIN*(jloc-1)) = WRK1(iloc+nIN*(jloc-1))+WRK2(iloc+nIN*(jloc-1))+WRK2(jloc+nIN*(iloc-1))
+        end do
       end do
-    end do
-  case (4)
-    ! VEC1 = RHS, VEC2 = T (or T+lambda/2)
-    call DGEMM_('N','T',nIN,nIN,nIS,-One,VEC1,nIN,VEC2,nIN,One,WRK1,nIN)
-  case (5)
-    ! VEC1 = T (or T+lambda/2), VEC2 = RHS in the MO basis
-    call DGEMM_('N','T',nIN,nAS,nIS,SCAL,VEC1,nIN,VEC2,nAS,Zero,WRK2,nIN)
-  case (6)
-    ! VEC1 = lambda, VEC2 = RHS in the MO basis
-    call DGEMM_('N','T',nIN,nAS,nIS,Half,VEC1,nIN,VEC2,nAS,One,WRK2,nIN)
-  case (7)
-    ! VEC1 = RHS, VEC2 = lambda
-    call DGEMM_('N','T',nIN,nIN,nIS,-Half,VEC1,nIN,VEC2,nIN,One,WRK1,nIN)
-  case (8)
-    ! VEC1 = T, VEC2 = RHS of the other states in the MO basis
-    call DGEMM_('N','T',nIN,nAS,nIS,One,VEC1,nIN,VEC2,nAS,Zero,XC,nIN)
-end select
+    case (4)
+      ! VEC1 = RHS, VEC2 = T (or T+lambda/2)
+      call DGEMM_('N','T',nIN,nIN,nIS,-One,VEC1,nIN,VEC2,nIN,One,WRK1,nIN)
+    case (5)
+      ! VEC1 = T (or T+lambda/2), VEC2 = RHS in the MO basis
+      call DGEMM_('N','T',nIN,nAS,nIS,SCAL,VEC1,nIN,VEC2,nAS,Zero,WRK2,nIN)
+    case (6)
+      ! VEC1 = lambda, VEC2 = RHS in the MO basis
+      call DGEMM_('N','T',nIN,nAS,nIS,Half,VEC1,nIN,VEC2,nAS,One,WRK2,nIN)
+    case (7)
+      ! VEC1 = RHS, VEC2 = lambda
+      call DGEMM_('N','T',nIN,nIN,nIS,-Half,VEC1,nIN,VEC2,nIN,One,WRK1,nIN)
+    case (8)
+      ! VEC1 = T, VEC2 = RHS of the other states in the MO basis
+      call DGEMM_('N','T',nIN,nAS,nIS,One,VEC1,nIN,VEC2,nAS,Zero,XC,nIN)
+  end select
 
 end subroutine Contract_
 

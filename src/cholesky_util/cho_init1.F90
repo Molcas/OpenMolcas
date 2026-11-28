@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INIT1()
-!
 ! Purpose: initialize counter arrays.
 
 use Cholesky, only: Cho_Real_Par, InfRed, InfVec, myNumCho, nSym, NumCho, NumChT, RstCho, XnPass

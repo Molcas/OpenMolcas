@@ -25,7 +25,7 @@ use Constants, only: Zero, cZero, pi
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: i, k, ii
+integer(kind=iwp) :: i, ii, k
 logical(kind=iwp), parameter :: ion_blocks(5) = [.true.,.false.,.true.,.false.,.true.]
 
 decay(:,:) = cZero
@@ -64,8 +64,6 @@ if (flag_dyson .and. (ion_diss /= Zero)) then
   end if
 end if
 
-if (ipglob > 2) then
-  call print_c_matrix(decay,Nstate,'Decay matrix')
-end if
+if (ipglob > 2) call print_c_matrix(decay,Nstate,'Decay matrix')
 
 end subroutine prepare_decay

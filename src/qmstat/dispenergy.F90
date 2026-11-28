@@ -52,6 +52,4 @@ EfromO1 = Rab13i**2*DampBarn(3)*uDisp(1,indQAt)
 
 EEDisp = EEdisp+EfromO1+EfromH1+EfromH2
 
-return
-
 end subroutine DispEnergy

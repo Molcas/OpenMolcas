@@ -26,7 +26,7 @@ subroutine RDVEC_(FName,LU_,LABEL,IUHF,NSYM,NBAS,NORB,CMO,CMO_ab,OCC,OCC_ab,EORB
 !           8  --
 !-----------------------------------------------------------------------
 
-use InpOrbFmt, only: FmtEne, FmtInd, FmtOcc, FmtOrb, mxVer, Magic, nDivEne, nDivInd, nDivOcc, nDivOrb, nSkpInd
+use InpOrbFmt, only: FmtEne, FmtInd, FmtOcc, FmtOrb, Magic, mxVer, nDivEne, nDivInd, nDivOcc, nDivOrb, nSkpInd
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -385,8 +385,6 @@ if (iInd == 1) then
 end if  ! Index
 close(Lu)
 call End1()
-
-return
 
 contains
 

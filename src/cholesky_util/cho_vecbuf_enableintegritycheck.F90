@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_EnableIntegrityCheck(irc)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Enable integrity check of buffer: allocate and store norm and sum
@@ -25,8 +24,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-real(kind=wp), external :: dDot_
 integer(kind=iwp) :: ip, ipV, iSym, jRed, jVec, l_ChVBfI
+real(kind=wp), external :: dDot_
 
 ! Set return code
 irc = 0

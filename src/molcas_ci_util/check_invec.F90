@@ -13,7 +13,7 @@
 subroutine Check_InVec(InVec)
 
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: nProcs, Is_Real_Par
+use Para_Info, only: Is_Real_Par, nProcs
 use Definitions, only: u6
 #endif
 use Definitions, only: iwp

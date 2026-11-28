@@ -75,10 +75,10 @@ do
   end if
   LINENR = LINENR+1
   call NORMAL(LINE)
-  if ((LINE(1:1) == '*') .or. (LINE == ' ')) cycle
+  if ((LINE(1:1) == '*') .or. (LINE == '')) cycle
 
   select case (LINE(1:4))
-    case ('END ','    ')
+    case ('END','')
       exit
 
     case ('REST')
@@ -252,7 +252,5 @@ if (nT == 0) nT = 301
 !write(u6,*) 'nTempMagn=',nTempMagn
 !write(u6,*) 'nH       =',nH
 !write(u6,*) 'nT       =',nT
-
-return
 
 end subroutine restart_check

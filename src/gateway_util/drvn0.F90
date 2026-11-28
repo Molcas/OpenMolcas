@@ -22,7 +22,7 @@ subroutine DrvN0()
 !             Modified for various other contributions May 95', RL     *
 !***********************************************************************
 
-use External_Centers, only: XF, nOrd_XF, nXF
+use External_Centers, only: nOrd_XF, nXF, XF
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
 use Phase_Info, only: iPhase
@@ -253,11 +253,8 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
             end if
             temp0 = temp0+fab/r12
             if (nOrd_XF >= 1) temp1 = temp1-fab*(DAx*ABx+DAy*ABy+DAz*ABz)/r12**3
-            if (nOrd_XF >= 2) then
-
-              temp2 = temp2+fab*Half*(Three*(Qxx*ABx**2+Two*Qxy*ABx*ABy+Two*Qxz*ABx*ABz+Qyy*ABy**2+ &
-                                             Two*Qyz*ABy*ABz+Qzz*ABz**2)/r12**5-One/r12**3*(Qxx+Qyy+Qzz))
-            end if
+            if (nOrd_XF >= 2) temp2 = temp2+fab*Half*((Qxx*ABx**2+Two*Qxy*ABx*ABy+Two*Qxz*ABx*ABz+Qyy*ABy**2+ &
+                                                       Two*Qyz*ABy*ABz+Qzz*ABz**2)*Three/r12**5-(Qxx+Qyy+Qzz)/r12**3)
 
           end if
         end do
@@ -268,9 +265,7 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
     end do
   end do
 
-  if (Show) then
-    write(u6,'(19X,A,F16.8,A)') ' Nuclear-External Field Potential Energy ',PNX,' au'
-  end if
+  if (Show) write(u6,'(19X,A,F16.8,A)') ' Nuclear-External Field Potential Energy ',PNX,' au'
 
   PotNuc = PotNuc+PNX
 
@@ -473,9 +468,7 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
       end do
     end do
 
-    if (Show) then
-      write(u6,'(19X,A,F16.8,A)') ' External Field Potential Energy         ',PXX,' au '
-    end if
+    if (Show) write(u6,'(19X,A,F16.8,A)') ' External Field Potential Energy         ',PXX,' au'
     call Put_dScalar('PC Self Energy',PXX)
 
     !PotNuc = PotNuc+PXX
@@ -496,7 +489,5 @@ if (isstructure() == 0) then
 else
   call Add_Info('PotNuc',[PotNuc],1,6)
 end if
-
-return
 
 end subroutine DrvN0

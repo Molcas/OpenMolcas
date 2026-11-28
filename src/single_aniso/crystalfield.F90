@@ -124,6 +124,4 @@ call CRYSTALFIELD_1(nDIMcf,nlanth,DIPJ,ESOJ,GRAD,iprint)
 call mma_deallocate(DIPJ)
 call mma_deallocate(SJ)
 
-return
-
 end subroutine CRYSTALFIELD

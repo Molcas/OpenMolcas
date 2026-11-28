@@ -63,6 +63,4 @@ outer: do i=1,N
 
 end do outer
 
-return
-
 end subroutine NewGS

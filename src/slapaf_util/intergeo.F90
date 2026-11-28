@@ -192,7 +192,7 @@ do iIter=1,nIter
       x1 = Angstrom*x*real(iFacx,kind=wp)
       y1 = Angstrom*y*real(iFacy,kind=wp)
       z1 = Angstrom*z*real(iFacz,kind=wp)
-      LbAtom = int(charge(ndc))
+      LbAtom = int(charge(ndc),kind=iwp)
       write(Lu_Molden,102) pTab(LbAtom),x1,y1,z1
     end do
   end do
@@ -239,7 +239,6 @@ call mma_deallocate(Charge)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 102 format(A2,3(3x,F12.7))
 103 format(3(3x,F12.7))

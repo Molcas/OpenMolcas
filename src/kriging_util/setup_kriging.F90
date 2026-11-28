@@ -19,7 +19,7 @@
 !#define _DEBUGPRINT_
 subroutine Setup_Kriging(nRaw,nInter,qInt,Grad,Energy,Hessian_HMF,HDiag)
 
-use kriging_mod, only: blavAI, nSet, layer_U, set_l
+use kriging_mod, only: blavAI, layer_U, nSet, set_l
 ! This will be in the same module
 !use kriging_procedures, only: set_l_Array
 use Index_Functions, only: iTri, nTri_Elem
@@ -88,9 +88,9 @@ if (present(Hessian_HMF)) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  call mma_allocate(qInt_s,nInter,nRaw,Label="qInt_s")
-  call mma_allocate(dqInt_s,nInter,nRaw,nSet,Label="dqInt_s")
-  call mma_allocate(Energy_s,nRaw,nSet,Label="Energy_s")
+  call mma_allocate(qInt_s,nInter,nRaw,Label='qInt_s')
+  call mma_allocate(dqInt_s,nInter,nRaw,nSet,Label='dqInt_s')
+  call mma_allocate(Energy_s,nRaw,nSet,Label='Energy_s')
 
   ! Transform to the basis which diagonalizes the HMF Hessian.
 
@@ -98,7 +98,7 @@ if (present(Hessian_HMF)) then
   do i=1,nSet
     call Trans_K(Grad(:,:,i),dqInt_s(:,:,i),nInter,nRaw)
   end do
-  Energy_s(:,:) = Energy
+  Energy_s(:,:) = Energy(:,:)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -142,7 +142,5 @@ call mma_deallocate(Array_l)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
-#undef _DEBUGPRINT_
 end subroutine Setup_Kriging

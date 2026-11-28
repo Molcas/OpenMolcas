@@ -43,6 +43,4 @@ do NA=1,NAL
   NAA = NAA+NBL
 end do
 
-return
-
 end subroutine SECORD

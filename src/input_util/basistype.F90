@@ -24,17 +24,17 @@ character(len=*), intent(in) :: Filename
 integer(kind=iwp), intent(in) :: inline
 integer(kind=iwp), intent(out) :: BasisTypes(4)
 integer(kind=iwp) :: i, i1, iflag, iL, ileft, irecl, istatus, iunit, j, jj, LenOrig
-logical(kind=iwp) :: is_error, isKnown, found
-character(len=256) :: DirName, OrigName, Line, LineComp
-character(len=16) :: CONT, ALLE, RELA, NUCL
+logical(kind=iwp) :: found, is_error, isKnown
+character(len=256) :: DirName, Line, LineComp, OrigName
+character(len=16) :: ALLE, CONT, NUCL, RELA
 character(len=4) :: tmp
-character(len=3) :: vCONT, vALLE, vRELA, vNUCL
+character(len=3) :: vALLE, vCONT, vNUCL, vRELA
 integer(kind=iwp), external :: isFreeUnit, StrnLn
 
-CONT = '#Contraction '
-ALLE = '#AllElectron '
-RELA = '#Hamiltonian '
-NUCL = '#Nucleus '
+CONT = '#Contraction'
+ALLE = '#AllElectron'
+RELA = '#Hamiltonian'
+NUCL = '#Nucleus'
 vCONT = 'UNK'
 vALLE = 'UNK'
 vRELA = 'UNK'
@@ -99,7 +99,7 @@ else
     i = LenOrig+1
     iL = 1
     iflag = 0
-    LineComp = ' '
+    LineComp = ''
     do jj=i,len(Line)
       if (Line(jj:jj) == ' ') then
         if (iflag == 0) then
@@ -118,10 +118,10 @@ else
     vALLE = LineComp(6:8)
     vRELA = LineComp(10:12)
     vNUCL = LineComp(14:16)
-    if (vCONT == ' ') vCONT = 'UNK'
-    if (vALLE == ' ') vALLE = 'UNK'
-    if (vRELA == ' ') vRELA = 'UNK'
-    if (vNUCL == ' ') vNUCL = 'UNK'
+    if (vCONT == '') vCONT = 'UNK'
+    if (vALLE == '') vALLE = 'UNK'
+    if (vRELA == '') vRELA = 'UNK'
+    if (vNUCL == '') vNUCL = 'UNK'
   end if
   close(iunit)
 end if
@@ -129,7 +129,7 @@ end if
 ! now let's check the header of the basis file
 
 Found = .false.
-if (OrigName(1:LenOrig-1) /= ' ') call f_Inquire(DirName(1:ileft)//OrigName(1:LenOrig-1),Found)
+if (OrigName(1:LenOrig-1) /= '') call f_Inquire(DirName(1:ileft)//OrigName(1:LenOrig-1),Found)
 if (Found) then
   !write(u6,*) 'open >',DirName(1:ileft)//OrigName(1:LenOrig-1),'<'
   call molcas_open(iunit,DirName(1:ileft)//OrigName(1:LenOrig-1))
@@ -222,7 +222,5 @@ else
   i1 = i1/4+1
   BasisTypes(4) = i1
 end if
-
-return
 
 end subroutine BasisType

@@ -81,6 +81,4 @@ call RecPrt('dBqR',' ',dBqR,3*nAtoms,3*nAtoms)
 
 call mma_deallocate(Tx)
 
-return
-
 end subroutine ProjSym2

@@ -13,7 +13,6 @@
 !***********************************************************************
 
 subroutine CD_InCore_1p_w(X,n,Wg,Vec,MxVec,NumCho,Thr,ThrNeg,ThrFail,iD,irc)
-!
 ! Author:   F. Aquilante, March 2009
 !
 ! Snicked from CD_InCore_1 :

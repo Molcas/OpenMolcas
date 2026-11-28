@@ -56,6 +56,4 @@ call ddrhs_cvb(vec,nparm1,0)
 call str2vbc_cvb(cvb,cvbdet)
 call vb2cic_cvb(cvbdet,civb)
 
-return
-
 end subroutine o12sa3_cvb

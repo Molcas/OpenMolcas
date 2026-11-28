@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CD_Decomposer(CD_Col,CD_Vec,MxNumCho,Thr,Span,MxQual,ThrNeg,ThrFail,Diag,Qual,Buf,iPivot,iQual,nDim,lBuf,NumCho,irc)
-!
 ! Thomas Bondo Pedersen, October 2004.
 ! Modified to compute at most MxNumCho vectors,
 !    Thomas Bondo Pedersen, January 2008.

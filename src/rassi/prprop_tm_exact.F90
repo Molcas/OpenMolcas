@@ -188,7 +188,7 @@ call IniSew(.false.,nDiff)
 ! the spin-free basis, so we compute them only once and obtain separately
 ! the results for k and -k, given by kPhase
 
-kPhase = [One,-One]
+kPhase(:) = [One,-One]
 if (Do_SK) then
   nQuad = 1
   nVec = nk_Vector
@@ -453,7 +453,7 @@ do iVec=1,nVec
         ! Generate the polarization vector
 
         if (Do_Pol) then
-          pol_Vector(:,iVec_) = e_Vector-DDot_(3,UK,1,e_Vector,1)*UK
+          pol_Vector(:,iVec_) = e_Vector(:)-DDot_(3,UK,1,e_Vector,1)*UK(:)
           rNorm = DDot_(3,pol_Vector(:,iVec_),1,pol_Vector(:,iVec_),1)
           if (rNorm > 1.0e-12_wp) then
             pol_Vector(:,iVec_) = pol_Vector(:,iVec_)/sqrt(rNorm)

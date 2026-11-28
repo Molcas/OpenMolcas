@@ -262,6 +262,4 @@ end do
 ! EMPTY LAST BUFFER
 if (INSOUT /= 0) call dDAFILE(Lu_80,1,BFACBD,KBUFF1,IAD16)
 
-return
-
 end subroutine SORTB

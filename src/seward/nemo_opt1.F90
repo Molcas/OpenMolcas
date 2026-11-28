@@ -11,6 +11,7 @@
 
 subroutine NEMO_Opt1()
 
+use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Basis_Info, only: dbsc, nAngr, nBas, nBasisr, nCnttp, nPrimr, rCof, rExp, Shells
 #ifdef _DEBUGPRINT_
 use Basis_Info, only: icent, lmag, lnang, nrBas, nrSym
@@ -22,13 +23,13 @@ use Constants, only: Zero, One, Two, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: nBas_Prim(0:7), nBas_cont(0:7), ip(3), iSml(3), Length(1), n_int(1), iAngr, iBas, iCmp, icnt, &
-                     iCnttp, iComp, idbg, iExp, iip, iMltPl, iOpt, iRC, iSmLbl, jExp, kAng, kC, kCof, kCofi, kCofj, &
-                     kExp, kExpi, kExpj, kSh, kShEnd, kShStr, lSh, Lu_One, nComp, nInt_Tot, nip, nLength_Tot
+integer(kind=iwp) :: iAngr, iBas, iCmp, icnt, iCnttp, iComp, idbg, iExp, iip, iMltPl, iOpt, ip(3), iRC, iSml(3), iSmLbl, jExp, &
+                     kAng, kC, kCof, kCofi, kCofj, kExp, kExpi, kExpj, kSh, kShEnd, kShStr, Length(1), lSh, Lu_One, n_int(1), &
+                     nBas_cont(0:7), nBas_Prim(0:7), nComp, nInt_Tot, nip, nLength_Tot
 real(kind=wp) :: rCofi, rCofj, rExpi, rExpj, rI, rNorm, rSum
 character(len=8) :: Label
 integer(kind=iwp), allocatable :: ipMP(:), iSm(:)
-real(kind=wp), allocatable :: P_Matrix(:), MP_Matrix(:)
+real(kind=wp), allocatable :: MP_Matrix(:), P_Matrix(:)
 integer(kind=iwp), parameter :: MxMltPl = 10
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i, L, lOper(3)
@@ -49,8 +50,8 @@ kAng = 0
 kExp = 0
 kC = 0
 
-call mma_allocate(ipMP,(MxMltPl+1)*(MxMltPl+2)*(MxMltPl+3)/6,label='ipMP')
-call mma_allocate(iSm,(MxMltPl+1)*(MxMltPl+2)*(MxMltPl+3)/6,label='iSm')
+call mma_allocate(ipMP,nTri3_Elem1(MxMltPl),label='ipMP')
+call mma_allocate(iSm,nTri3_Elem1(MxMltPl),label='iSm')
 
 ! Normalize coefficients
 
@@ -123,7 +124,7 @@ do iCnttp=1,nCnttp
   end do
 end do
 
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 i = 0
 do L=1,nrSym
   write(u6,*) ' Irreducible representation',L
@@ -132,7 +133,7 @@ do L=1,nrSym
     write(u6,'(20i4)') i,icent(i),lnang(i),lmag(i)
   end do
 end do
-# endif
+#endif
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -209,12 +210,12 @@ nip = 0
 nInt_Tot = 0
 outer1: do iMltPl=0,MxMltPl
   write(Label,'(a,i2)') 'MLTPL ',iMltPl
-  nComp = (iMltPl+1)*(iMltPl+2)/2
+  nComp = nTri_Elem1(iMltPl)
   do iComp=1,nComp
     iCmp = iComp
     iRC = -1
     iOpt = ibset(0,sOpSiz)
-    n_Int = 0
+    n_Int(:) = 0
     call iRdOne(iRC,iOpt,Label,iCmp,n_Int,iSmLbl)
     if (iRC /= 0) then
       if (iComp /= 1) then
@@ -236,7 +237,7 @@ call mma_allocate(MP_Matrix,nInt_Tot,label='MP_Matrix')
 iip = 0
 outer2: do iMltPl=0,MxMltPl
   write(Label,'(a,i2)') 'MLTPL ',iMltPl
-  nComp = (iMltPl+1)*(iMltPl+2)/2
+  nComp = nTri_Elem1(iMltPl)
   do iComp=1,nComp
     iCmp = iComp
     iip = iip+1
@@ -302,7 +303,7 @@ call mma_deallocate(P_Matrix)
 iip = 0
 outer3: do iMltPl=0,MxMltPl
   write(Label,'(a,i2)') 'PLTPL ',iMltpl
-  nComp = (iMltpl+1)*(iMltpl+2)/2
+  nComp = nTri_Elem1(iMltpl)
   do iComp=1,nComp
     iCmp = iComp
     iip = iip+1
@@ -329,7 +330,6 @@ call OneBas('CONT')
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 contains
 

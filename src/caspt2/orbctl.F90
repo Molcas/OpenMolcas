@@ -32,9 +32,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: NCMO, NTORB, nFIFA, nFIMO
-real(kind=wp), intent(inout) :: CMO(NCMO)
+real(kind=wp), intent(inout) :: CMO(NCMO), FIFA(nFIFA), FIMO(nFIMO)
 real(kind=wp), intent(out) :: TORB(NTORB)
-real(kind=wp), intent(inout) :: FIFA(nFIFA), FIMO(nFIMO)
 integer(kind=iwp) :: I1, I2, iCMO, ISYM, nData
 real(kind=wp) :: OCC_DUM(1)
 logical(kind=iwp) :: Found
@@ -122,10 +121,10 @@ if (IPRGLB >= VERBOSE) then
   end if
 
   ! Print orbitals. Different options:
-  if (OUTFMT == 'LONG    ') then
+  if (OUTFMT == 'LONG') then
     THRENE = Two**31
     THROCC = -Two**31
-  else if (OUTFMT == 'DEFAULT ') then
+  else if (OUTFMT == 'DEFAULT') then
     THRENE = Five
     THROCC = 5.0e-4_wp
   end if

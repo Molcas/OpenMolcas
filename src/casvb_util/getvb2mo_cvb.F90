@@ -35,6 +35,4 @@ do iorb=1,norb1
   ioff = ioff+norb1
 end do
 
-return
-
 end subroutine getvb2mo_cvb

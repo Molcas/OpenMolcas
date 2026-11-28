@@ -86,11 +86,11 @@ else
   end do
   Pmax = 0
   if (abs(Xmax) > 1.0e-72_wp) Pmax = log10(abs(Xmax))
-  iPmax = 1+int(Pmax)
+  iPmax = 1+int(Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   Pmin = 0
   if (abs(Xmin) > 1.0e-72_wp) Pmin = log10(abs(Xmin))
-  iPmin = 1+int(Pmin)
+  iPmin = 1+int(Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   nDigit = 14
   nDecim = min(8,nDigit-max(iPmin,iPmax))
@@ -122,6 +122,5 @@ write(u6,FRMT) X(:)
 !----------------------------------------------------------------------*
 ! End procedure                                                        *
 !----------------------------------------------------------------------*
-return
 
 end subroutine DVcPrt

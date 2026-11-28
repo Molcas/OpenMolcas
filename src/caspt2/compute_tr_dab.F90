@@ -87,8 +87,8 @@ if (iSkip > 0) then
   end if
 else
   write(u6,*)
-  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given '
-  write(u6,*) 'combinations of inactive and virtual orbitals !! '
+  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given'
+  write(u6,*) 'combinations of inactive and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if

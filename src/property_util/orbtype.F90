@@ -41,7 +41,7 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: Z, opt
 integer(kind=iwp), intent(out) :: List(0:3)
-integer(kind=iwp) :: DeepCore(0:3), Core(0:3), SoftCore(0:3), DeepValence(0:3), Valence(0:3), ExtraValence(0:3)
+integer(kind=iwp) :: Core(0:3), DeepCore(0:3), DeepValence(0:3), ExtraValence(0:3), SoftCore(0:3), Valence(0:3)
 integer(kind=iwp), parameter :: s = 0, p = 1, d = 2, f = 3
 
 !----------------------------------------------------------------------*
@@ -214,6 +214,5 @@ if (btest(opt,5)) List(:) = List(:)+ExtraValence(:)
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine OrbType

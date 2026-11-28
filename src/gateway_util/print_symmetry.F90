@@ -89,6 +89,4 @@ end do
 call CollapseOutput(0,'  Symmetry information:')
 write(u6,*)
 
-return
-
 end subroutine Print_Symmetry

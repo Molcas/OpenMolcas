@@ -19,7 +19,7 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: iQ_Atoms, iCStart, iTri, icnum
+integer(kind=iwp), intent(in) :: iCStart, iTri, icnum, iQ_Atoms
 real(kind=wp), intent(in) :: Dist(nCent,nCent,nTri_Elem(nPart-icnum-1)), DistIm(nCent,nPart-icnum,nCent,nPart-icnum), &
                              FP(3,nPol*nPart), Fil(nPol*nPart,3,nTri_Elem(iQ_Atoms),10), VMat(iTri), Smat(iTri), DiFac, Ract
 real(kind=wp), intent(inout) :: DT(3,nPol*nPart), Energy
@@ -139,7 +139,5 @@ if (lExtr(6)) call Expectus('SCF  ',HHmat,Vmat,VpolMat,Smat,MOC,iOrba,.false.,iO
 call mma_deallocate(VpolMat)
 
 ! The end is near, hold me!
-
-return
 
 end subroutine PolScf

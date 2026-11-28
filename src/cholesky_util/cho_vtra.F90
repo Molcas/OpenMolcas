@@ -531,6 +531,4 @@ end select
 call mma_deallocate(nPorb)
 irc = 0
 
-return
-
 end subroutine CHO_VTRA

@@ -59,6 +59,4 @@ if (DoPrint) then
   write(u6,'(1X,A,ES15.6)') 'RMS error       : ',Err(4)
 end if
 
-return
-
 end subroutine OneCenter_ChkDiag

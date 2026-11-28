@@ -34,6 +34,4 @@ do a=1,dima
   H(:,a) = T1(adda+a,:)
 end do
 
-return
-
 end subroutine GetChVHlp4

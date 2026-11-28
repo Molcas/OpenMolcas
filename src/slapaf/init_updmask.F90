@@ -37,6 +37,4 @@ if (Redundant .and. (.not. Curvilinear) .and. (3*nsAtom == nInter)) then
   call mma_deallocate(IsMM)
 end if
 
-return
-
 end subroutine Init_UpdMask

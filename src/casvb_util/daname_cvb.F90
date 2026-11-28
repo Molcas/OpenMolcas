@@ -22,7 +22,7 @@ integer(kind=iwp), intent(inout) :: lu
 character(len=*), intent(in) :: fname
 integer(kind=iwp) :: i_open, ilu
 logical(kind=iwp) :: find_unused
-integer(kind=iwp), external :: isfreeunit, find_lu
+integer(kind=iwp), external :: find_lu, isfreeunit
 logical(kind=iwp), external :: is_opened
 
 ilu = find_lu(fname)
@@ -42,7 +42,5 @@ else
 end if
 call istkpush_cvb(idan,i_open)
 if (i_open == 0) call daname(lu,fname)
-
-return
 
 end subroutine daname_cvb

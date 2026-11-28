@@ -61,8 +61,8 @@ integer(kind=iwp), intent(out) :: lSTDINP, iErr
 integer(kind=iwp), intent(inout) :: nxbas
 character(len=*), intent(in) :: xb_label(*), xb_bas(*)
 integer(kind=iwp) :: i, iAtom, iSTDINP, j, k, nAtoms, NATprev, nBase, nBasis, nXAtoms
-logical(kind=iwp) :: IfTest
 real(kind=wp) :: r
+logical(kind=iwp) :: IfTest
 character(len=180) :: aDebug
 character(len=12) :: Angstring
 
@@ -174,10 +174,8 @@ Coords(:,:) = Zero
 
 ! Calculate coordinates
 ! Atom #1
-if (nAtoms+nXAtoms > 1) then
-  ! Atom #2
-  Coords(3,2) = Zmat(1,2)  ! Z(2)=R
-end if
+! Atom #2
+if (nAtoms+nXAtoms > 1) Coords(3,2) = Zmat(1,2)  ! Z(2)=R
 if (nAtoms+nXAtoms > 2) then
   ! Atom #3
   if (iZmat(1,3) == 1) then
@@ -261,7 +259,7 @@ lSTDINP = iSTDINP
 if (IfTest) then
   write(LuWr,*)
   write(LuWr,*) '------------------------------------------------'
-  write(LuWr,*) 'ZMatrixConverter - The input passed to SEWARD : '
+  write(LuWr,*) 'ZMatrixConverter - The input passed to SEWARD :'
   do i=1,iSTDINP
     aDebug = STDINP(i)
     write(LuWr,*) aDebug
@@ -277,8 +275,6 @@ call mma_deallocate(Symbols)
 call mma_deallocate(iZmat)
 call mma_deallocate(Zmat)
 call mma_deallocate(Coords)
-
-return
 
 99 format(I3,1X,I3,1X,3(F12.6))
 

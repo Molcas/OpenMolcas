@@ -27,6 +27,4 @@ do J=1,J2
   end do
 end do
 
-return
-
 end subroutine EX23

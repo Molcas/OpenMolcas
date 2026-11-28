@@ -415,7 +415,7 @@ if (compute_barrier) then
 #   endif
 
   else
-    write(u6,'(A)') 'nBlock parameter is not defined. '
+    write(u6,'(A)') 'nBlock parameter is not defined.'
     write(u6,'(A)') 'Did you specify the MLTP keyword in the input?'
     write(u6,'(A)') 'If the problem persists, please, submit a bug report.'
   end if
@@ -529,7 +529,5 @@ call mma_deallocate(dirZ)
 
 call mma_deallocate(Texp)
 call mma_deallocate(chit_exp)
-
-return
 
 end subroutine SINGLE_ANISO2

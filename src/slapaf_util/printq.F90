@@ -19,7 +19,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nq, nQQ, LuIC
 real(kind=wp), intent(in) :: rK(nq,nQQ), rMult(nq)
 character(len=14), intent(in) :: qLbl(nq)
-integer(kind=iwp) :: iE, i_F, iiQQ, IncQQ, iPrint, iq, iQQ, iRout, istatus, jq, LuTmp, mQQ
+integer(kind=iwp) :: i_F, iE, iiQQ, IncQQ, iPrint, iq, iQQ, iRout, istatus, jq, LuTmp, mQQ
 real(kind=wp) :: temp
 logical(kind=iwp) :: Start
 character(len=80) :: Line
@@ -71,7 +71,7 @@ if (iPrint > 5) then
           if (jq > 4) then
             Line(80:80) = '&'
             write(u6,'(A)') Line
-            Line = ' '
+            Line = ''
             i_F = 6
             jq = 1
             Start = .false.
@@ -133,7 +133,5 @@ if ((iPrint >= 10) .and. (nQQ <= 12)) then
     write(u6,*)
   end do
 end if
-
-return
 
 end subroutine PrintQ

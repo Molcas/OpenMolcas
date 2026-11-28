@@ -46,7 +46,6 @@ do nel1=0,nel
   end do
 end do
 
-return
 6100 format(/,' Generate ',a,' spin functions.')
 
 end subroutine mkbiks_cvb

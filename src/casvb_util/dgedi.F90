@@ -139,6 +139,4 @@ if (mod(JOB,10) /= 0) then
   end if
 end if
 
-return
-
 end subroutine DGEDI

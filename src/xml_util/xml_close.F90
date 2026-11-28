@@ -45,13 +45,10 @@ end interface
 !----------------------------------------------------------------------*
 myName = TagName
 call Upcase(myName)
-if (myName == 'MODULE') then
-  call poke_iScalar('xml opened',0)
-end if
+if (myName == 'MODULE') call poke_iScalar('xml opened',0)
 call xml_Closec(TagName,len(TagName))
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine xml_Close

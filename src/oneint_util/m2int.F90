@@ -137,7 +137,7 @@ do kCnttp=1,nCnttp
 
         ! Compute the cartesian values of the basis functions angular part
 
-        ABeq(:) = (A == RB) .and. (A == TC)
+        ABeq(:) = (A(:) == RB(:)) .and. (A(:) == TC(:))
         call CrtCmp(Array(ipZ),Array(ipPx),nZeta,A,Array(ipAxyz),la,HerR(iHerR(nHer)),nHer,ABeq)
         call CrtCmp(Array(ipZ),Array(ipPx),nZeta,RB,Array(ipBxyz),lb,HerR(iHerR(nHer)),nHer,ABeq)
 

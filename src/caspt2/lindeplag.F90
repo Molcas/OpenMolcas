@@ -61,7 +61,7 @@ end do
 call mma_deallocate(S)
 INFO = 0
 call dsyev_('V','L',NAS,VEC,NAS,EIG,WGRONK,-1,INFO)
-NSCRATCH = int(WGRONK(1))
+NSCRATCH = int(WGRONK(1),kind=iwp)
 call mma_allocate(SCRATCH,NSCRATCH,Label='SCRATCH')
 call dsyev_('V','U',NAS,VEC,NAS,EIG,SCRATCH,NSCRATCH,INFO)
 call mma_deallocate(SCRATCH)

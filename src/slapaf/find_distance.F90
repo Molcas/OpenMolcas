@@ -70,6 +70,5 @@ call mma_deallocate(Dummy)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Find_Distance

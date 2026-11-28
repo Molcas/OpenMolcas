@@ -35,7 +35,7 @@ integer(kind=iwp), intent(in) :: la, lb, lc, ld, nArg, nRys, nOrdOp
 real(kind=wp), intent(in) :: Arg(nArg)
 real(kind=wp), intent(inout) :: Root(nRys,nArg)
 real(kind=wp), intent(out) :: Weight(nRys,nArg)
-integer(kind=iwp) :: iT, iRoot, labcd
+integer(kind=iwp) :: iRoot, iT, labcd
 real(kind=wp) :: Tmax_
 
 #ifdef _DEBUGPRINT_
@@ -130,6 +130,5 @@ end if
 if (labcd /= 0) call Recprt('vRysRW: Roots ',' ',Root,nRys,nArg)
 call Recprt('vRysRW: Weight',' ',Weight,nRys,nArg)
 #endif
-return
 
 end subroutine vRysRW

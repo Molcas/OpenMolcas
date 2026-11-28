@@ -43,6 +43,4 @@ call mvbits(inv,0,int(nbit,kind=DefInt),ibuf(ngrp),int(nidbit,kind=DefInt))
 #endif
 !write(u6,'(b64.64)') ibuf(ngrp)
 
-return
-
 end subroutine packnod

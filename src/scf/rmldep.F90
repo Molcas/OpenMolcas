@@ -38,8 +38,8 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: lDm, lth
 real(kind=wp), intent(inout) :: AMat(lDm,lDm)
-real(kind=wp) :: Dummy
 integer(kind=iwp) :: i, iDum, iErr, ij, lthS, lthT, nFound
+real(kind=wp) :: Dummy
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: j
 #endif

@@ -133,8 +133,6 @@ if (IDENS /= 1) then
   if ((ICPF /= 1) .and. (ISDCI /= 1) .and. (INCPF /= 1)) W(1:JSC(4)) = Zero
 end if
 
-return
-
 12 format(6X,'ENP ',5F14.8)
 13 format(6X,'C(NP)',5F10.6)
 

@@ -108,7 +108,7 @@ do
       Quadrature = KWord(1:10)
       call Upcase(Quadrature)
 
-    case ('NR  ')
+    case ('NR')
       !                                                                *
       !***** NR   ******************************************************
       !                                                                *
@@ -134,7 +134,7 @@ do
 
       iOpt_Angular = ibset(ibclr(iOpt_Angular,2),0)
 
-    case ('GGL ')
+    case ('GGL')
       !                                                                *
       !***** GGL  ******************************************************
       !                                                                *
@@ -237,7 +237,7 @@ do
       Crowding = 1.0e10_wp
       Angular_Pruning = Off
 
-    case ('T_Y ')
+    case ('T_Y')
       !                                                                *
       !***** T_Y  ******************************************************
       !                                                                *
@@ -281,7 +281,7 @@ do
       MBC = KWord(1:8)
       call UpCase(MBC)
 
-    case ('END ')
+    case ('END')
       !                                                                *
       !***** END  ******************************************************
       !                                                                *
@@ -311,7 +311,5 @@ if (btest(iOpt_Angular,2)) then
     iOpt_Angular = ibset(iOpt_Angular,0)
   end if
 end if
-
-return
 
 end subroutine Funi_Input

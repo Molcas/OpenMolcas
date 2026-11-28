@@ -15,6 +15,7 @@ subroutine AT34R(N,ISIZE,CHARGE,SMAT,V,H,EV2,MULT,BU,P,G,EIG,SINV,REVT,AUX,OVE,E
 !        H     RELATIVISTIC KINETIC ENERGY
 !        EV2   PVP INTEGRALS
 
+use Index_Functions, only: nTri_Elem
 use DKH_Info, only: cLightAU, IRELMP
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -23,17 +24,16 @@ implicit none
 integer(kind=iwp), intent(in) :: N, iprint
 integer(kind=iwp), intent(inout) :: ISIZE
 real(kind=wp), intent(in) :: CHARGE, SMAT(ISIZE)
-real(kind=wp), intent(inout) :: V(ISIZE), EV2(ISIZE)
-real(kind=wp), intent(inout) :: H(ISIZE), BU(ISIZE), P(ISIZE), G(ISIZE), EIG(N,N), SINV(N,N), REVT(N,N), AUX(N,N), OVE(N,N), &
-                                EW(N), E(N), AA(N), RR(N), TT(N), VEXTT(ISIZE), PVPT(ISIZE), EVN1(N,N), RE1R(N,N), AUXI(N,N), &
-                                W1W1(N,N)
+real(kind=wp), intent(inout) :: V(ISIZE), H(ISIZE), EV2(ISIZE), BU(ISIZE), P(ISIZE), G(ISIZE), EIG(N,N), SINV(N,N), REVT(N,N), &
+                                AUX(N,N), OVE(N,N), EW(N), E(N), AA(N), RR(N), TT(N), VEXTT(ISIZE), PVPT(ISIZE), EVN1(N,N), &
+                                RE1R(N,N), AUXI(N,N), W1W1(N,N)
 integer(kind=iwp), intent(out) :: MULT(N)
 integer(kind=iwp) :: I, IJ, J, K
 real(kind=wp) :: CON, CON2, CR, PREA, RATIO, TV1, TV2, TV3, TV4, VELIT
 
 !call PRMAT(u6,SMAT,N,0,'SMAT    ')
 VELIT = cLightAU
-ISIZE = N*(N+1)/2
+ISIZE = nTri_Elem(N)
 PREA = One/(VELIT*VELIT)
 CON2 = PREA+PREA
 CON = One/PREA
@@ -224,7 +224,5 @@ do I=1,ISIZE
   V(I) = -V(I)*CR
 end do
 !call PRMAT(u6,BU,N,0,'TOTAL H ')
-
-return
 
 end subroutine AT34R

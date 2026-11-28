@@ -238,6 +238,5 @@ call RecPrt(' Nuclear Multipole Moments',' ',rNucMm,ip,1)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine RFNuc

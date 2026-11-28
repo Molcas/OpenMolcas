@@ -33,20 +33,17 @@ subroutine SysExpand(strin,strout,iRet)
 use Definitions, only: iwp
 
 implicit none
+integer(kind=iwp), parameter :: MAXlabel = 8
 character(len=*), intent(in) :: strin
 character(len=*), intent(out) :: strout
 integer(kind=iwp), intent(out) :: iRet
-integer(kind=iwp), save :: ifset = 0, itab(0:255)
+integer(kind=iwp), save :: ifset = 0, itab(0:255), MSGlen(MAXlabel)
 integer(kind=iwp) :: i, ii, ik, ip, j
 character(len=512) :: sstrin
 character :: c
-character(len=*), parameter :: up = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ ', &
-                               lw = 'abcdefghijklmnopqrstuvwxyz ', &
-                               printable = '1234567890-=~!@#$%^&*()_+<>,.?/\[]":;'
-! FORTRAN hash :-)
-integer(kind=iwp), parameter :: MAXlabel = 8
-integer(kind=iwp), save :: MSGlen(MAXlabel)
-character(len=*), parameter :: MSGlabel(MAXlabel) = [character(len=13) :: &
+character(len=*), parameter :: lw = 'abcdefghijklmnopqrstuvwxyz ', &
+                               ! FORTRAN hash :-)
+                               MSGlabel(MAXlabel) = [character(len=13) :: &
                                                      'OPEN', &
                                                      'CLOSE', &
                                                      'UNIT', &
@@ -56,16 +53,18 @@ character(len=*), parameter :: MSGlabel(MAXlabel) = [character(len=13) :: &
                                                      'USED', &
                                                      'NOTOPENED' &
                                                     ], &
-  MSGtext(MAXlabel) = [character(len=128) :: &
-                       'Premature abort while opening file',                            & !OPEN
-                       'Premature abort while closing the file',                        & !CLOSE
-                       'Invalid unit number (Lu<=0 or Lu>99)',                          & !UNIT
-                       'Premature abort while removing the file',                       & !DELETE
-                       'Premature abort while seeking the file',                        & !SEEK
-                       'An invalid option or combination of options has been supplied', & !INVALIDOPTION
-                       'Invalid unit number. The file is already opened',               & !USED
-                       'File is not Opened'                                             & !NOTOPENED
-                      ]
+                               MSGtext(MAXlabel) = [character(len=128) :: &
+                                                    'Premature abort while opening file',                            & !OPEN
+                                                    'Premature abort while closing the file',                        & !CLOSE
+                                                    'Invalid unit number (Lu<=0 or Lu>99)',                          & !UNIT
+                                                    'Premature abort while removing the file',                       & !DELETE
+                                                    'Premature abort while seeking the file',                        & !SEEK
+                                                    'An invalid option or combination of options has been supplied', & !INVALIDOPTION
+                                                    'Invalid unit number. The file is already opened',               & !USED
+                                                    'File is not Opened'                                             & !NOTOPENED
+                                                   ], &
+                               printable = '1234567890-=~!@#$%^&*()_+<>,.?/\[]":;', &
+                               up = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ '
 
 ! preset of saved data
 ! this code uses a part of upcase routine
@@ -93,9 +92,9 @@ sstrin = strin
 if (sstrin(1:4) /= 'MSG:') then
   do ii=1,len(sstrin)
     c = sstrin(ii:ii)
-      ip = index(up,c)+index(lw,c)+index(printable,c)
-      !write(u6,*) 'ii',ii
-      if (ip == 0) sstrin(ii:ii) = ' '
+    ip = index(up,c)+index(lw,c)+index(printable,c)
+    !write(u6,*) 'ii',ii
+    if (ip == 0) sstrin(ii:ii) = ' '
   end do
   iRet = 0
   return
@@ -127,7 +126,5 @@ do ii=1,MAXlabel
     return
   end if
 end do
-
-return
 
 end subroutine SysExpand

@@ -60,10 +60,9 @@ integer(kind=iwp), intent(in) :: exch, nLoc, nCenter, nneq, neqv, neq(nneq), nss
 real(kind=wp), intent(in) :: Tmin, Tmax, chit_exp(nT), eso(nneq,nLoc), W(exch), T(nT+nTempMagn), RROT(nneq,neqv,3,3), zJ, Xfield, &
                              THRS, XT_no_field(nT+nTempMagn)
 complex(kind=wp), intent(in) :: dipso(nneq,3,nLoc,nLoc), s_so(nneq,3,nLoc,nLoc), dipexch(3,exch,exch), s_exch(3,exch,exch)
-logical(kind=iwp), intent(in) :: tinput, smagn, m_paranoid, doplot
+logical(kind=iwp), intent(in) :: tinput, smagn, m_paranoid, m_accurate, doplot
 integer(kind=iwp) :: i, ibuf, ibuf1, ibuf3, iM, info, isite, iT, j, jT, mem_local, n, nDirX, nTempTotal
 real(kind=wp) :: dHX(3), dHY(3), dHZ(3), dltXF, F1, F2, wt(3), Xfield_1, Xfield_2, zt(3,3)
-logical(kind=iwp) :: m_accurate
 character(len=50) :: label
 real(kind=wp), allocatable :: ESO_TMP(:), MEX0(:,:), MEX1(:,:), MEX2(:,:), ML0(:,:,:), ML1(:,:,:), ML2(:,:,:), MLT0(:,:,:), &
                               MLT1(:,:,:), MLT2(:,:,:), MR0(:,:,:), MR1(:,:,:), MR2(:,:,:), MRT0(:,:,:), MRT1(:,:,:), MRT2(:,:,:), &
@@ -157,10 +156,10 @@ write(u6,*)
 write(u6,'(2x,A,F10.6,A)') 'Magnetic field strength:',Xfield,' tesla.'
 if (tinput) then
   write(u6,'(2x,a)') 'Temperature dependence of the magnetic susceptibility and'
-  write(u6,'(2x,a)') 'high-field magnetization will be calculated according to '
+  write(u6,'(2x,a)') 'high-field magnetization will be calculated according to'
   write(u6,'(2x,a)') 'experimental values provided by the user in file "chitexp.input".'
 else
-  write(u6,'(2x,a,i3,a)') 'Temperature dependence of the magnetic susceptibility will be calculated in',nT,' points, '
+  write(u6,'(2x,a,i3,a)') 'Temperature dependence of the magnetic susceptibility will be calculated in',nT,' points,'
   write(u6,'(2x,a,f4.1,a,f6.1,a)') 'equally distributed in temperature range ',tmin,' ---',tmax,' K.'
 end if
 
@@ -765,7 +764,5 @@ call mma_deallocate(MRT2)
 call mma_deallocate(MLT2)
 call mma_deallocate(SRT2)
 call mma_deallocate(SLT2)
-
-return
 
 end subroutine XT_dMoverdH

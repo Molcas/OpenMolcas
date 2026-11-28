@@ -62,6 +62,4 @@ call mma_deallocate(W)
 call mma_deallocate(Z1)
 call mma_deallocate(M_tmp)
 
-return
-
 end subroutine pseudospin

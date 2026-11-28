@@ -576,6 +576,4 @@ call RecPrt('NewOrb_scf: EOr',' ',EOrb,1,size(EOrb))
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(8) = TimFld(8)+(Cpu2-Cpu1)
 
-return
-
 end subroutine NewOrb_SCF
