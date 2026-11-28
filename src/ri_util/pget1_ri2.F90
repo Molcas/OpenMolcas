@@ -36,7 +36,7 @@ use Symmetry_Info, only: Mul
 use Basis_Info, only: nBas
 use SOAO_Info, only: iAOtSO
 use pso_stuff, only: A_PT2, DMdiag, Gamma_On, lPSO, lSA, nnP, nPos
-use RI_glob, only: A, AMP2, CijK, iAdrCVec, iMP2prpt, iUHF, LuAVector, LuCVector, nAuxVe, nChOrb, nIJ1, nKvec, tavec
+use RI_glob, only: A, AMP2, CijK, CVec_Read, iAdrCVec, iMP2prpt, iUHF, LuAVector, nAuxVe, nChOrb, nIJ1, nKvec
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -46,7 +46,7 @@ real(kind=wp), intent(out) :: PAO(ijkl,nPAO), PMax
 real(kind=wp), intent(in) :: ExFac, CoulFac, V_K(mV_K,nSA), U_K(mV_K), Z_p_K(nnP(0),mV_K,*)
 integer(kind=iwp) :: i, i2, i4, iAdrA, iAdrJ, iAdrL, iE, iOffA, iPAO, iS, iSO, iSO2, iSym, j, jAOj, jik, jil, jp, jSO, jSOj, jSym, &
                      k, kl, kSym, l, lAOl, lSO, lSOl, lSym, lTot, n, nijkl, nik, nik1, nik2
-real(kind=wp) :: Cpu, Cpu1, Cpu2, Fac, Factor, temp, temp2, tempJ_mp2, tempK_mp2, tmp, Wall, Wall1, Wall2
+real(kind=wp) :: Fac, Factor, temp, temp2, tempJ_mp2, tempK_mp2, tmp
 real(kind=wp), pointer :: CiKj(:,:), CiKl(:), V2(:)
 
 !                                                                      *
@@ -65,7 +65,6 @@ end do
 ! symmetry of shell quadruplets. We will have to compensate for that
 ! here since we only have shell doublets.
 
-call CWTime(Cpu1,Wall1)
 
 if (min(lBas,jBas) == 0) return
 
@@ -145,7 +144,7 @@ else if ((iMP2prpt /= 2) .and. (.not. lPSO) .and. (iUHF == 0)) then
     ! Pick up the MO transformed fitting coefficients, C_ik^J
     jSOj = jSO-iOffA
     iAdrJ = nik*(jSOj-1)+iAdrCVec(jSym,iSym,1)
-    call dDaFile(LuCVector(jSym,1),2,CikJ(:,1),nik*jBas,iAdrJ)
+    call CVec_Read(jSym,1,CikJ(:,1),nik*jBas,iAdrJ)
 
     do i4=1,iCmp(4)
       lSO = iAOtSO(iAO(4)+i4,kOp(4))+iAOst(4)
@@ -156,7 +155,7 @@ else if ((iMP2prpt /= 2) .and. (.not. lPSO) .and. (iUHF == 0)) then
       if (lSO /= jSO) then
         lSOl = lSO-iOffA
         iAdrL = nik*(lSOl-1)+iAdrCVec(jSym,iSym,1)
-        call dDaFile(LuCVector(jSym,1),2,CiKl,nik*lBas,iAdrL)
+        call CVec_Read(jSym,1,CiKl,nik*lBas,iAdrL)
 
         V2(1:) => CiKl(1:)
       else
@@ -210,12 +209,12 @@ else if ((iMP2prpt /= 2) .and. (.not. lPSO) .and. (iUHF == 1)) then
     ! Pick up the MO transformed fitting coefficients, C_ik^J
     if (nik1 /= 0) then
       iAdrJ = nik1*(jSOj-1)+iAdrCVec(jSym,iSym,1)
-      call dDaFile(LuCVector(jSym,1),2,CiKj(:,1),nik1*jBas,iAdrJ)
+      call CVec_Read(jSym,1,CiKj(:,1),nik1*jBas,iAdrJ)
     end if
 
     if (nik2 /= 0) then
       iAdrJ = nik2*(jSOj-1)+iAdrCVec(jSym,iSym,2)
-      call dDaFile(LuCVector(jSym,2),2,CikJ(:,2),nik2*jBas,iAdrJ)
+      call CVec_Read(jSym,2,CikJ(:,2),nik2*jBas,iAdrJ)
     end if
 
     do i4=1,iCmp(4)
@@ -236,7 +235,7 @@ else if ((iMP2prpt /= 2) .and. (.not. lPSO) .and. (iUHF == 1)) then
         if (lSO /= jSO) then
           lSOl = lSO-iOffA
           iAdrL = nik*(lSOl-1)+iAdrCVec(jSym,iSym,iSO)
-          call dDaFile(LuCVector(jSym,iSO),2,CiKl,nik*lBas,iAdrL)
+          call CVec_Read(jSym,iSO,CiKl,nik*lBas,iAdrL)
           V2(1:) => CiKl(1:)
         else
           V2(1:) => CiKj(1:,iSO)
@@ -291,7 +290,7 @@ else if ((iMP2prpt /= 2) .and. lPSO .and. (.not. LSA)) then
     ! Pick up the MO transformed fitting coefficients, C_ik^J
     jSOj = jSO-iOffA
     iAdrJ = nik*(jSOj-1)+iAdrCVec(jSym,iSym,1)
-    call dDaFile(LuCVector(jSym,1),2,CiKj(:,1),nik*jBas,iAdrJ)
+    call CVec_Read(jSym,1,CiKj(:,1),nik*jBas,iAdrJ)
 
     do i4=1,iCmp(4)
       lSO = iAOtSO(iAO(4)+i4,kOp(4))+iAOst(4)
@@ -302,7 +301,7 @@ else if ((iMP2prpt /= 2) .and. lPSO .and. (.not. LSA)) then
       if (lSO /= jSO) then
         lSOl = lSO-iOffA
         iAdrL = nik*(lSOl-1)+iAdrCVec(jSym,iSym,1)
-        call dDaFile(LuCVector(jSym,1),2,CiKl,nik*lBas,iAdrL)
+        call CVec_Read(jSym,1,CiKl,nik*lBas,iAdrL)
 
         V2(1:) => CiKl(1:)
       else
@@ -363,13 +362,13 @@ else if ((iMP2prpt /= 2) .and. lPSO .and. lSA) then
     ! Pick up the MO transformed fitting coefficients, C_ik^J
     if (nik1 /= 0) then
       iAdrJ = nik1*(jSOj-1)+iAdrCVec(jSym,iSym,1)
-      call dDaFile(LuCVector(jSym,1),2,CikJ(:,1),nik1*jBas,iAdrJ)
+      call CVec_Read(jSym,1,CikJ(:,1),nik1*jBas,iAdrJ)
     end if
 
     if (nik2 /= 0) then
       iAdrJ = nik2*(jSOj-1)+iAdrCVec(jSym,iSym,2)
 
-      call dDaFile(LuCVector(jSym,2),2,CikJ(:,2),nik2*jBas,iAdrJ)
+      call CVec_Read(jSym,2,CikJ(:,2),nik2*jBas,iAdrJ)
     end if
 
     do i4=1,iCmp(4)
@@ -391,7 +390,7 @@ else if ((iMP2prpt /= 2) .and. lPSO .and. lSA) then
         if (lSO /= jSO) then
           lSOl = lSO-iOffA
           iAdrL = nik*(lSOl-1)+iAdrCVec(jSym,iSym,iSO)
-          call dDaFile(LuCVector(jSym,iSO),2,CikL,nik*lBas,iAdrL)
+          call CVec_Read(jSym,iSO,CikL,nik*lBas,iAdrL)
           V2(1:) => CiKl(1:)
         else
           V2(1:) => CiKj(1:,iSO)
@@ -481,7 +480,7 @@ else
 
     jSOj = jSO-iOffA
     iAdrJ = nik*(jSOj-1)+iAdrCVec(jSym,iSym,1)
-    call dDaFile(LuCVector(jSym,1),2,CiKj(:,1),nik*jBas,iAdrJ)
+    call CVec_Read(jSym,1,CiKj(:,1),nik*jBas,iAdrJ)
 
     do i4=1,iCmp(4)
       lSO = iAOtSO(iAO(4)+i4,kOp(4))+iAOst(4)
@@ -491,7 +490,7 @@ else
       if (lSO /= jSO) then
         lSOl = lSO-iOffA
         iAdrL = nik*(lSOl-1)+iAdrCVec(jSym,iSym,1)
-        call dDaFile(LuCVector(jSym,1),2,CiKj(:,2),nik*lBas,iAdrL)
+        call CVec_Read(jSym,1,CiKj(:,2),nik*lBas,iAdrL)
 
         V2(1:) => CiKj(1:,2)
       else
@@ -550,11 +549,6 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGet1_RI2:PAO ',' ',PAO,ijkl,nPAO)
 #endif
-call CWTime(Cpu2,Wall2)
-Cpu = Cpu2-Cpu1
-Wall = Wall2-Wall1
-tavec(1) = tavec(1)+Cpu
-tavec(2) = tavec(2)+Wall
 
 return
 

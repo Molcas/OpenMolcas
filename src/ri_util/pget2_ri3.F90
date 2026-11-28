@@ -35,8 +35,8 @@ use pso_stuff, only: D0, iD0Lbl
 #endif
 use Basis_Info, only: nBas, nBas_Aux
 use Symmetry_Info, only: Mul, nIrrep
-use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, iAdrCVec, iMP2prpt, iOff_Ymnij, LuBVector, LuCVector, nAvec, nChOrb, nIJR, &
-                   nYmnij, tbvec, Yij, Ymnij
+use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Gather, CVec_Read, iAdrCVec, iMP2prpt, iOff_Ymnij, LuBVector, nAvec, nChOrb, &
+                   nIJR, nYmnij, Yij, Ymnij
 use Constants, only: Zero, One, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -44,10 +44,10 @@ implicit none
 integer(kind=iwp), intent(in) :: iCmp(4), jBas, kBas, lBas, iAO(4), iAOst(4), nijkl, nPSO, nDSO, mV_k, nSA, nAct(0:7)
 real(kind=wp), intent(out) :: PSO(nijkl,nPSO), PMax
 real(kind=wp), intent(in) :: DSO(nDSO,nSA), ExFac, CoulFac, V_k(mV_k,nSA), Zpk(*)
-integer(kind=iwp) :: i, i2, i3, i4, iAdr, ij, ik, il, imo, iMO1, iMO2, Indkl, iSO, iThpkl, iVec, j, j2, j23, j3, j4, jAOj, jC, &
-                     jmo, jp, js, jSO, jSO_off, jSOj, jSym(0:7), k, kAct, kAOk, kmo, ks, kSO, kSOk, kSym(0:7), l, lAct, lAOl, &
-                     lCVec, lda, lmo, lOper, ls, lSO, lSOl, lSym(0:7), MemSO2, mijkl, n2j, nCumnnP(0:7), nCumnnP2(0:7), nJ, njSym, &
-                     nk, nkSym, nl, nlSym, ntmp
+integer(kind=iwp) :: i, i2, i3, i4, iAdr, ik, il, imo, iMO1, iMO2, Indkl, iSO, iThpkl, iVec, j, j2, j23, j3, j4, jAOj, jp, js, &
+                     jSO, jSO_off, jSOj, jSym(0:7), k, kAct, kAOk, kmo, ks, kSO, kSOk, kSym(0:7), l, lAct, lAOl, lCVec, lda, &
+                     lmo, lOper, ls, lSO, lSOl, lSym(0:7), MemSO2, mijkl, nCumnnP(0:7), nCumnnP2(0:7), nJ, njSym, nk, nkSym, &
+                     nl, nlSym, ntmp
 integer(kind=iwp) :: iAdrBo(0:7), iBMP2, ikl, ilk, iOffLRbS(0:7,0:7), iS, j2s, kBslot(0:7), lBVec, mBMP2, nLRbS(0:7), &
                      NumAuxS
 real(kind=wp) :: B1, B2
@@ -55,7 +55,7 @@ logical(kind=iwp) :: DoMP2
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iSym
 #endif
-real(kind=wp) :: Cpu, Cpu1, Cpu2, ExFac_, Fac, temp, tmp, Wall, Wall1, Wall2
+real(kind=wp) :: ExFac_, Fac, temp, tmp
 real(kind=wp), pointer :: Xki(:), Xli(:)
 integer(kind=iwp), external :: iPntSO
 real(kind=wp), external :: ddot_
@@ -81,7 +81,6 @@ write(u6,*) 'jbas,kbas,lbas=',jBas,kBas,lBas
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-call CWTime(Cpu1,Wall1)
 
 Fac = Quart
 lOper = 1
@@ -299,7 +298,7 @@ do i2=1,iCmp(2)
 
               lCVec = nIJR(j3+1,j4+1,iSO)*jBas
               iAdr = iAdrCVec(j2+1,j3+1,1)+nIJR(j3+1,j4+1,iSO)*(jSO_Off-1)
-              call dDaFile(LuCVector(j2+1,1),2,Cijk,lCVec,iAdr)
+              call CVec_Read(j2+1,1,Cijk,lCVec,iAdr)
               !call RecPrt('C(ij,K)',' ',CijK,nIJR(j3+1,j4+1,iSO),jBas)
 
               ! Extract only those C_kl^Js for which we deem k and l
@@ -307,25 +306,8 @@ do i2=1,iCmp(2)
               ! significance. Use temporary memory location at CilK.
 
               if (nk*nl < nChOrb(j3,iSO)*nChOrb(j4,iSO)) then
-                ij = 1
-                do j=1,nl
-                  jmo = Ymnij(1)%A(j+iOff_Ymnij(j4+1,1))
-                  do i=1,nk
-                    imo = Ymnij(1)%A(i+iOff_Ymnij(j3+1,1))
-
-                    jC = imo+nChOrb(j3,iSO)*(jmo-1)
-
-                    ! For this particular ij combination pick the whole row.
-
-                    call dcopy_(jBas,CijK(jC),nChOrb(j3,iSO)*nChOrb(j4,iSO),CilK(ij),nk*nl)
-                    ij = ij+1
-                  end do
-                end do
-
-                ! Copy back to original memory position.
-
-                n2j = nk*nl*jBas
-                CijK(1:n2j) = CilK(1:n2j)
+                call CVec_Gather(nk,Ymnij(1)%A(iOff_Ymnij(j3+1,1)+1:iOff_Ymnij(j3+1,1)+nk),nChOrb(j3,iSO),nl, &
+                                 Ymnij(1)%A(iOff_Ymnij(j4+1,1)+1:iOff_Ymnij(j4+1,1)+nl),nChOrb(j4,iSO),jBas,CijK,CilK)
               end if
 
               ! Transform according to Eq. 16 (step 4) and
@@ -491,11 +473,6 @@ end if
 call RecPrt(' In PGET_RI3:PSO ',' ',PSO,nijkl,nPSO)
 #endif
 
-call CWTime(Cpu2,Wall2)
-Cpu = Cpu2-Cpu1
-Wall = Wall2-Wall1
-tbvec(1) = tbvec(1)+Cpu
-tbvec(2) = tbvec(2)+Wall
 
 return
 
