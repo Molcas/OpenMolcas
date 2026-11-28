@@ -23,9 +23,10 @@ subroutine PCG(ICONV)
 use INPUTDATA, only: INPUT
 use caspt2_global, only: do_grad, EMP2, imag_shift, iPrGlb, LISTS, nStpGrd, real_shift, sigma_p_epsilon
 use PrintLevel, only: TERSE, USUAL
-use EQSOLV, only: iRHS, iVecc, iVecc2, iVecR, iVecX, NLSTOT
+use EQSOLV, only: iRHS, iVecc2, iVecX, NLSTOT
+use CASPT2_PCG, only: PCG_Iterate
 use IO_Stamp_Mod, only: IO_Stamp
-use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MaxIt, MxCase, nSym, rNorm, ThrConv
+use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MxCase, nSym, rNorm
 use SC_NEVPT2, only: Do_SC, ECORR_SC, OVLAPS_SC
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -33,9 +34,9 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ICONV
-integer(kind=iwp) :: IC, IS, ITER, IVECP, IVECT, IVECU, LAXITY
-real(kind=wp) :: ALPHA, BETA, DSCALE, E2NONV, EAIVX, EATVX, EBJAI, EBJAT, EBVAT, ECORR(0:8,0:MXCASE), ESHIFT, EVJAI, EVJTI, EVJTU, &
-                 OVLAPS(0:8,0:MXCASE), PR, PT, REFWGT, SAV, SAVI, savreg, UR
+integer(kind=iwp) :: IC, IS, IVECT, LAXITY
+real(kind=wp) :: E2NONV, EAIVX, EATVX, EBJAI, EBJAT, EBVAT, ECORR(0:8,0:MXCASE), ESHIFT, EVJAI, EVJTI, EVJTU, &
+                 OVLAPS(0:8,0:MXCASE), REFWGT, SAV, SAVI, savreg
 integer(kind=iwp), external :: Cho_X_GetTol
 
 ! Flag to tell whether convergence was obtained
@@ -46,101 +47,10 @@ ICONV = 0
 call mma_allocate(LISTS,NLSTOT,LABEL='LISTS')
 call MKLIST(LISTS,NLSTOT)
 
-! Mnemonic names for vectors stored on LUSOLV, see EQCTL.
-! Here, we use the local names IVECP, IVECT, IVECU which are thus
-! to be seen as overlayed areas. The true vectors IVECC and IVECC2
-! are computed on return from this routine, so for a while we use them
-! for temporaries.
-IVECP = IVECC
+! Solve the equations; iVecC2 is used as scratch by the solver and below.
 IVECT = IVECC2
-IVECU = IVECC2
-
-! Solve equations for the diagonal case, in eigenbasis:
-! Current solution vector X, Current residual vector R
 call IO_Stamp('PCG start')
-call PSCAVEC(-One,IRHS,IVECR)
-call PRESDIA(IVECR,IVECX,OVLAPS)
-
-if (MAXIT == 0) then
-  if (IPRGLB >= TERSE) then
-    if (HZERO /= 'DYALL') then
-      write(u6,*)
-      write(u6,'(A)') repeat('-',115)
-      write(u6,*) ' DIAGONAL CASPT2 APPROXIMATION:'
-    end if
-  end if
-else
-
-  RNORM = Zero
-  ! Pre-conditioned conjugate gradient:
-  ! R <- R - (H0-E0)*X
-  call SIGMA_CASPT2(-One,One,IVECX,IVECR)
-  call POVLVEC(IVECR,IVECR,OVLAPS)
-  RNORM = sqrt(OVLAPS(0,0))
-
-  if (RNORM >= THRCONV) then
-
-    if (IPRGLB >= USUAL) then
-      write(u6,*)
-      write(u6,*) 'The contributions to the second order correlation energy in atomic units.'
-      write(u6,'(A)') repeat('-',125)
-      write(u6,'(2X,A)') 'IT.      VJTU        VJTI        ATVX        AIVX        VJAI        BVAT        BJAT        BJAI'// &
-                         '        TOTAL       RNORM  '
-      write(u6,'(A)') repeat('-',125)
-    end if
-
-    call PRESDIA(IVECR,IVECP,OVLAPS)
-    ! PCG iteration loops:
-    !---------------------
-    ITER = 0
-    do
-      call POVLVEC(IVECP,IVECP,OVLAPS)
-      DSCALE = One/sqrt(OVLAPS(0,0))
-      call PSCAVEC(DSCALE,IVECP,IVECP)
-      call POVLVEC(IVECP,IVECR,OVLAPS)
-      PR = OVLAPS(0,0)
-      call SIGMA_CASPT2(One,Zero,IVECP,IVECT)
-      call POVLVEC(IVECP,IVECT,OVLAPS)
-      PT = OVLAPS(0,0)
-      ALPHA = PR/PT
-      call PLCVEC(ALPHA,One,IVECP,IVECX)
-      call PLCVEC(-ALPHA,One,IVECT,IVECR)
-      call POVLVEC(IVECR,IVECR,OVLAPS)
-      RNORM = sqrt(OVLAPS(0,0))
-
-      if (RNORM < THRCONV) exit
-
-      ITER = ITER+1
-      call POVLVEC(IRHS,IVECX,ECORR)
-      EVJTU = ECORR(0,1)
-      EVJTI = ECORR(0,2)+ECORR(0,3)
-      EATVX = ECORR(0,4)
-      EAIVX = ECORR(0,5)
-      EVJAI = ECORR(0,6)+ECORR(0,7)
-      EBVAT = ECORR(0,8)+ECORR(0,9)
-      EBJAT = ECORR(0,10)+ECORR(0,11)
-      EBJAI = ECORR(0,12)+ECORR(0,13)
-      E2NONV = ECORR(0,0)
-      if (IPRGLB >= USUAL) write(u6,'(1X,I3,1X,10F12.6)') ITER,EVJTU,EVJTI,EATVX,EAIVX,EVJAI,EBVAT,EBJAT,EBJAI,E2NONV,RNORM
-
-      if (ITER >= MAXIT) then
-        if (IPRGLB >= TERSE) then
-          write(u6,*)
-          write(u6,*) ' NOT CONVERGED AFTER MAX ITERATIONS.'
-        end if
-        ICONV = 16
-        exit
-      end if
-
-      call PRESDIA(IVECR,IVECU,OVLAPS)
-      UR = OVLAPS(0,0)
-      BETA = PR/UR
-      call PLCVEC(BETA,One,IVECU,IVECP)
-    end do
-    !---------------------
-  end if
-
-end if
+call PCG_Iterate(Input%Schur,.false.,ICONV)
 
 call IO_Stamp('PCG solution')
 call POVLVEC(IRHS,IVECX,ECORR)

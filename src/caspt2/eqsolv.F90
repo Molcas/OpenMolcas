@@ -38,8 +38,14 @@ integer(kind=iwp), parameter :: IFCOUP(MXCASE,MXCASE) = reshape( &
                        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], &
                      [MXCASE,MXCASE])
 
-public :: Cpl_Code, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, &
-          NLIST, NLSTOT
+! Case H (BJAI+, BJAI-) and the last case of the rest (R), as used by the Schur-complement solver
+integer(kind=iwp), parameter :: iCaseH1 = 12, iCaseH2 = 13, iCaseRL = 11
+! Range of excitation cases handled by the vector utilities PSCAVEC, PLCVEC, POVLVEC, PRESDIA and PSGMDIA
+! (default: all). The Schur-complement solver (Schur_Solver) restricts it to cases 1-11 or to case H (12,13).
+integer(kind=iwp) :: iVecCaseHi = MXCASE, iVecCaseLo = 1
+
+public :: Cpl_Code, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, iVecCaseHi, &
+          iVecCaseLo, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, NLIST, NLSTOT
 
 contains
 

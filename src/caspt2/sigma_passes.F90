@@ -1,0 +1,571 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 1994,1999, Per Ake Malmqvist                           *
+!               2026, Roland Lindh                                     *
+!***********************************************************************
+
+module Sigma_Passes
+! Building blocks of the CASPT2 sigma operation (H0-E0)*|IVEC>, split out of SIGMA_CASPT2 so that they are
+! shared by SIGMA_CASPT2 and the Schur-complement solver (Schur_Solver), which eliminates case H (12,13).
+! The coupled case pairs are looped over with Case_Pairs (Cpl_Block, Cpl_Range, ...) and Cpl_Code.
+!
+!  Sgm_Init : start of a sigma operation (flop counters).
+!  Sgm_Fock_Setup / Sgm_Fock_Free : off-diagonal Fock blocks FIT, FTI, FIA, FAI, FTA, FAT (module Fockof).
+!  Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI[,IVECH,FACTH,RESH]) :
+!       JVEC(c1) += ALPHA * H(c1,c2) IVEC(c2), c1 < c2, ICLO <= c2 <= ICHI (IMLTOP=0; IVEC in contravariant,
+!       JVEC in covariant representation). If IVECH is given, the case-H sources (c2 = 12,13) are taken from
+!       IVECH, scaled by FACTH, and with RESH=.true. first multiplied in memory by D_H^-1 (as PRESDIA).
+!  Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH[,ZEROH]) :
+!       JVEC(c2) += ALPHA * H(c2,c1) IVEC(c1), c1 < c2, ICLO <= c2 <= ICHI (IMLTOP=1); contributions to
+!       case H go to JVECH. With ZEROH=.true. the case-H blocks of JVECH are not read: each is set to zero when
+!       first touched, i.e. JVECH_H := ALPHA*H_HR*IVEC on the blocks touched (exactly those read by the
+!       corresponding Sgm_Lower); blocks not touched are left as they are.
+!  IVECH or JVECH = iVecHCore selects the in-core case-H scratch (Sgm_HCore_*) instead of a vector on disk:
+!  Sgm_Upper accumulates into it and Sgm_Lower uses it as it is (FACTH and RESH are then ignored; use
+!  Sgm_HCore_Resdia). This keeps H_HR*p off the disk in the Schur solver (serial runs only).
+!  With ICLO=1, ICHI=13 and JVECH=JVEC these are the two passes of SIGMA_CASPT2.
+
+use Index_Functions, only: nTri_Elem
+use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
+use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Range, Cpl_Spec1
+use EQSOLV, only: Cpl_Code, iCaseH1, iCaseH2, IDBMAT
+use Sigma_data, only: IFTEST, NFDXP, NFMV, NFR1, NFSCA
+use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
+use caspt2_global, only: FIFA, LISTS, LUSBT
+use Orbital_Spaces, only: nAsh
+use caspt2_module, only: nASup, nInDep, nIsh, nISup, nOrb, nSsh, nSym, ThrShn, ThrShS
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
+
+implicit none
+private
+
+! Handle iVecHCore in place of a vector number selects the in-core case-H scratch
+integer(kind=iwp), parameter :: iVecHCore = -1
+! lgHC(iSym,iCase): handle (RHS_ALLO) of the in-core block of case iCase (H), symmetry iSym (0: not allocated)
+integer(kind=iwp) :: lgHC(8,iCaseH1:iCaseH2) = 0
+! The in-core case-H scratch is allocated (Sgm_HCore_Alloc)
+logical(kind=iwp) :: HInCore = .false.
+
+public :: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Free, Sgm_HCore_Resdia, Sgm_HCore_Zero, &
+          Sgm_Init, Sgm_Lower, Sgm_Upper
+
+contains
+
+subroutine Sgm_Init()
+  ! Start of a sigma operation: reset the flop counters (printed by SIGMA_CASPT2 with _DEBUGPRINT_).
+
+  IFTEST = 0
+  NFSCA = 0
+  NFDXP = 0
+  NFMV = 0
+  NFR1 = 0
+
+end subroutine Sgm_Init
+
+subroutine Sgm_Fock_Setup()
+  ! Set up the non-diagonal blocks of the Fock matrix (and their transposes) used by the coupling passes.
+
+  integer(kind=iwp) :: IFIFA, ISYM, NA, NFIA, NFIT, NFTA, NI, NO, NS
+
+  ! SVC: add transposed fock matrix blocks
+  NFIT = 0
+  NFIA = 0
+  NFTA = 0
+  do ISYM=1,NSYM
+    NI = NISH(ISYM)
+    NA = NASH(ISYM)
+    NS = NSSH(ISYM)
+    IOFFIT(ISYM) = NFIT
+    IOFFIA(ISYM) = NFIA
+    IOFFTA(ISYM) = NFTA
+    NFIT = NFIT+NA*NI
+    NFIA = NFIA+NS*NI
+    NFTA = NFTA+NS*NA
+  end do
+  NFIT = NFIT+1 !?
+  NFIA = NFIA+1 !?
+  NFTA = NFTA+1 !?
+
+  call mma_allocate(FIT_Full,NFIT,Label='FIT_Full')
+  call mma_allocate(FTI_Full,NFIT,Label='FTI_Full')
+
+  call mma_allocate(FIA_Full,NFIA,Label='FIA_Full')
+  call mma_allocate(FAI_Full,NFIA,Label='FAI_Full')
+
+  call mma_allocate(FTA_Full,NFTA,Label='FTA_Full')
+  call mma_allocate(FAT_Full,NFTA,Label='FAT_Full')
+
+  IFIFA = 1
+  do ISYM=1,NSYM
+    NI = NISH(ISYM)
+    NA = NASH(ISYM)
+    NS = NSSH(ISYM)
+    NO = NORB(ISYM)
+
+    if (NO > 0) then
+      FIT(ISYM)%A(1:NA*NI) => FIT_Full(IOFFIT(ISYM)+1:IOFFIT(ISYM)+NA*NI)
+      FTI(ISYM)%A(1:NA*NI) => FTI_Full(IOFFIT(ISYM)+1:IOFFIT(ISYM)+NA*NI)
+
+      FIA(ISYM)%A(1:NS*NI) => FIA_Full(IOFFIA(ISYM)+1:IOFFIA(ISYM)+NS*NI)
+      FAI(ISYM)%A(1:NS*NI) => FAI_Full(IOFFIA(ISYM)+1:IOFFIA(ISYM)+NS*NI)
+
+      FTA(ISYM)%A(1:NS*NA) => FTA_Full(IOFFTA(ISYM)+1:IOFFTA(ISYM)+NS*NA)
+      FAT(ISYM)%A(1:NS*NA) => FAT_Full(IOFFTA(ISYM)+1:IOFFTA(ISYM)+NS*NA)
+
+      call FBLOCK(FIFA(IFIFA),NO,NI,NA,NS,FIT(ISYM)%A(:),FTI(ISYM)%A(:),FIA(ISYM)%A(:),FAI(ISYM)%A(:),FTA(ISYM)%A(:),FAT(ISYM)%A(:))
+
+      IFIFA = IFIFA+nTri_Elem(NO)
+    end if
+
+  end do
+
+end subroutine Sgm_Fock_Setup
+
+subroutine Sgm_Fock_Free()
+  ! Free the off-diagonal Fock blocks of Sgm_Fock_Setup.
+
+  integer(kind=iwp) :: iSym
+
+  call mma_deallocate(FIT_Full)
+  call mma_deallocate(FTI_Full)
+  call mma_deallocate(FIA_Full)
+  call mma_deallocate(FAI_Full)
+  call mma_deallocate(FTA_Full)
+  call mma_deallocate(FAT_Full)
+  do iSym=1,nSym
+    nullify(FIT(iSym)%A,FTI(iSym)%A,FIA(iSym)%A,FAI(iSym)%A,FTA(iSym)%A,FAT(iSym)%A)
+  end do
+
+end subroutine Sgm_Fock_Free
+
+subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
+  ! Pass IMLTOP=0, see the module header.
+  ! ALPHA       in  scale factor
+  ! IVEC, JVEC  in  source (contravariant) and target (covariant) vectors; JVEC may equal IVEC if the
+  !                 source cases ICLO..ICHI and the target cases do not overlap
+  ! ICLO, ICHI  in  range of the source cases c2
+  ! IVECH       in  optional: vector (or iVecHCore) holding the case-H sources
+  ! FACTH       in  optional: scale factor of the case-H sources
+  ! RESH        in  optional: multiply the case-H sources by D_H^-1 first
+
+  real(kind=wp), intent(in) :: ALPHA
+  integer(kind=iwp), intent(in) :: IVEC, JVEC, ICLO, ICHI
+  integer(kind=iwp), intent(in), optional :: IVECH
+  real(kind=wp), intent(in), optional :: FACTH
+  logical(kind=iwp), intent(in), optional :: RESH
+  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISRC, ISYM1, ISYM2, lCX, lg_CX, lg_Sgm2, lg_SgmX, NAS1, NAS2, nCX, &
+                       NIS1, NIS2, nSgm1, nSgm2
+  logical(kind=iwp) :: IsH, UseHC
+  real(kind=wp) :: XTST
+  real(kind=wp), allocatable :: SGM1(:), SGM2(:)
+  real(kind=wp), external :: RHS_DDot, DDot_
+
+  IMLTOP = 0
+  ICASE2 = 0
+  ! Loop over types and symmetry block of sigma vector:
+  do ICASE1=1,11
+    if (.not. Cpl_Range(ICASE1,ICLO,ICHI,IC2LO,IC2HI)) cycle
+    do ISYM1=1,NSYM
+      if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
+      NSGM2 = NIS1*NAS1
+
+      call mma_allocate(SGM2,NSGM2,Label='SGM2')
+      SGM2(:) = Zero
+
+      NSGM1 = Cpl_N1(ICASE1,ISYM1,NIS1)
+      call mma_allocate(SGM1,max(1,NSGM1),LABEL='SGM1')
+      SGM1(:) = Zero
+
+      do ICASE2=IC2LO,IC2HI
+        if (Cpl_Code(ICASE2,ICASE1,.true.) == 0) cycle
+        do ISYM2=1,NSYM
+          if (.not. Cpl_Block(ICASE2,ISYM2,NAS2,NIS2)) cycle
+          NCX = NIS2*NAS2
+
+          IsH = (ICASE2 == iCaseH1) .or. (ICASE2 == iCaseH2)
+          UseHC = .false.
+          if (present(IVECH)) UseHC = IsH .and. (IVECH == iVecHCore)
+          if (UseHC) then
+            lg_CX = lgHC(ISYM2,ICASE2)
+          else
+            call RHS_ALLO(NAS2,NIS2,lg_CX)
+            ISRC = IVEC
+            if (present(IVECH) .and. IsH) ISRC = IVECH
+            call RHS_READ(NAS2,NIS2,lg_CX,ICASE2,ISYM2,ISRC)
+            if (present(RESH) .and. IsH) then
+              if (RESH) call Resdia_H(ISYM2,ICASE2,lg_CX)
+            end if
+            if (present(FACTH) .and. IsH) then
+              if (FACTH /= One) call RHS_SCAL(NAS2,NIS2,lg_CX,FACTH)
+            end if
+          end if
+          ! SVC: for case H (12,13) we can now pass the distributed array ID to
+          ! the SGM subroutines
+          if (IsH) then
+            LCX = lg_CX
+            XTST = RHS_DDOT(NAS2,NIS2,lg_CX,lg_CX)
+          else
+            LCX = Allocate_GA_Array(NCX,'CX')
+            call RHS_GET(NAS2,NIS2,lg_CX,GA_Arrays(LCX)%A)
+            call RHS_FREE(lg_CX)
+            XTST = DDOT_(NCX,GA_Arrays(LCX)%A,1,GA_Arrays(LCX)%A,1)
+          end if
+
+          if (XTST > 1.0e12_wp) then
+            write(u6,'(1x,a,6i10)') ' SIGMA A. ICASE2,ISYM2:',ICASE2,ISYM2
+            call Crash()
+          end if
+
+#         ifdef _DEBUGPRINT_
+          write(u6,*) ' ISYM1,ICASE1:',ISYM1,ICASE1
+          write(u6,*) ' ISYM2,ICASE2:',ISYM2,ICASE2
+          write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
+#         endif
+          ! Compute contribution SGM2 <- CX, and SGM1 <- CX  if any
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,LISTS,size(LISTS))
+
+          if (IsH) then
+            if (.not. UseHC) call RHS_FREE(lg_CX)
+          else
+            call Deallocate_GA_Array(LCX)
+          end if
+
+          ! Check for colossal values of SGM2 and SGM1
+          XTST = DDOT_(NSGM2,SGM2,1,SGM2,1)
+          if (XTST > 1.0e12_wp) then
+            write(u6,'(1x,a,6i10)') ' SIGMA B. ICASE1,ISYM1:',ICASE1,ISYM1
+            write(u6,'(1x,a,6i10)') '          ICASE2,ISYM2:',ICASE2,ISYM2
+            call Crash()
+          end if
+
+          if (NSGM1 > 0) then
+            XTST = DDOT_(NSGM1,SGM1,1,SGM1,1)
+            if (XTST > 1.0e12_wp) then
+              write(u6,'(1x,a,6i10)') ' SIGMA B2. ICASE1,ISYM1:',ICASE1,ISYM1
+              write(u6,'(1x,a,6i10)') '           ICASE2,ISYM2:',ICASE2,ISYM2
+              call Crash()
+            end if
+          end if
+
+        end do
+      end do
+
+      !-SVC: sum the replicate arrays:
+      call Cpl_GSum(SGM2,NSGM2)
+
+      if (NSGM1 > 0) call GADGOP(SGM1,NSGM1,'+')
+
+      ! If there are 1-electron contributions, add them into the 2-el
+      ! part (This requires a non-empty active space.)
+      if (NSGM1 > 0) then
+        call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,SGM2,size(SGM2),SGM1,size(SGM1))
+
+        XTST = DDOT_(NSGM2,SGM2,1,SGM2,1)
+        if (XTST > 1.0e12_wp) then
+          write(u6,'(1x,a,6i10)') ' SIGMA C. ICASE1,ISYM1:',ICASE1,ISYM1
+          call Crash()
+        end if
+
+      end if
+      call mma_deallocate(SGM1)
+
+      !-SVC: no need for the replicate arrays any more, fall back to one array
+      call RHS_ALLO(NAS1,NIS1,lg_SGM2)
+      call RHS_PUT(NAS1,NIS1,lg_SGM2,SGM2)
+      call mma_deallocate(SGM2)
+
+      ! Add to sigma array. Multiply by S to  lower index.
+      call RHS_ALLO(NAS1,NIS1,lg_SGMX)
+      call RHS_READ(NAS1,NIS1,lg_SGMX,ICASE1,ISYM1,JVEC)
+
+      XTST = RHS_DDOT(NAS1,NIS1,lg_SGMX,lg_SGMX)
+      if (XTST > 1.0e12_wp) then
+        write(u6,'(1x,a,6i10)') ' SIGMA D. ICASE1,ISYM1:',ICASE1,ISYM1
+        write(u6,'(1x,a,6i10)') '          ICASE2,ISYM2:',ICASE2,ISYM2
+        call Crash()
+      end if
+
+      call RHS_STRANS(NAS1,NIS1,ALPHA,lg_SGM2,lg_SGMX,ICASE1,ISYM1)
+      call RHS_FREE(lg_SGM2)
+
+      XTST = RHS_DDOT(NAS1,NIS1,lg_SGMX,lg_SGMX)
+      if (XTST > 1.0e12_wp) then
+        write(u6,'(1x,a,6i10)') ' SIGMA E. ICASE1,ISYM1:',ICASE1,ISYM1
+        write(u6,'(1x,a,6i10)') '          ICASE2,ISYM2:',ICASE2,ISYM2
+        call Crash()
+      end if
+
+      ! Write SGMX to disk.
+      call RHS_SAVE(NAS1,NIS1,lg_SGMX,ICASE1,ISYM1,JVEC)
+      call RHS_FREE(lg_SGMX)
+    end do
+  end do
+
+end subroutine Sgm_Lower
+
+subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
+  ! Pass IMLTOP=1, see the module header.
+  ! ALPHA       in  scale factor
+  ! IVEC, JVEC  in  source (contravariant) and target (covariant) vectors
+  ! ICLO, ICHI  in  range of the target cases c2
+  ! JVECH       in  vector (or iVecHCore) receiving the case-H contributions
+  ! ZEROH       in  optional: do not read the case-H blocks of JVECH, start each from zero
+
+  real(kind=wp), intent(in) :: ALPHA
+  integer(kind=iwp), intent(in) :: IVEC, JVEC, ICLO, ICHI, JVECH
+  logical(kind=iwp), intent(in), optional :: ZEROH
+  logical(kind=iwp) :: HDone(8,iCaseH1:iCaseH2), IsH, NoRead
+  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISYM1, ISYM2, lg_CX, lg_D2, lg_SgmX, lSgmX, NAS1, NAS2, ND1, NIS1, &
+                       NIS2, nSgmX
+  real(kind=wp) :: XTST
+  real(kind=wp), allocatable :: D1(:), D2(:)
+  real(kind=wp), external :: RHS_DDot, DDot_
+
+  IMLTOP = 1
+  ICASE2 = 0
+  NoRead = .false.
+  if (present(ZEROH)) NoRead = ZEROH
+  HDone(:,:) = .false.
+  ! Loop over types and symmetry block of CX vector:
+  do ICASE1=1,11
+    if (.not. Cpl_Range(ICASE1,ICLO,ICHI,IC2LO,IC2HI)) cycle
+    do ISYM1=1,NSYM
+      if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
+
+      call RHS_ALLO(NAS1,NIS1,lg_D2)
+      call RHS_SCAL(NAS1,NIS1,lg_D2,Zero)
+      ! Contract S*CX to form D2. Also form D1 from D2, if needed.
+
+      call RHS_ALLO(NAS1,NIS1,lg_CX)
+      call RHS_READ(NAS1,NIS1,lg_CX,ICASE1,ISYM1,IVEC)
+
+      XTST = RHS_DDOT(NAS1,NIS1,lg_CX,lg_CX)
+      if (XTST > 1.0e12_wp) then
+        write(u6,'(1x,a,6i10)') ' SIGMA F. ICASE1,ISYM1:',ICASE1,ISYM1
+        call Crash()
+      end if
+
+      call RHS_STRANS(NAS1,NIS1,ALPHA,lg_CX,lg_D2,ICASE1,ISYM1)
+      call RHS_FREE(lg_CX)
+
+      !PAM Sanity check:
+      XTST = RHS_DDOT(NAS1,NIS1,lg_D2,lg_D2)
+      if (XTST > 1.0e12_wp) then
+        write(u6,'(1x,a,6i10)') ' SIGMA G1 ICASE1,ISYM1:',ICASE1,ISYM1
+        write(u6,'(1x,a,6i10)') '          ICASE2,ISYM2:',ICASE2,ISYM2
+        call Crash()
+      end if
+
+      call Cpl_D_Arrays(ICASE1,ISYM1,NAS1,NIS1,lg_D2,D2,D1,ND1)
+
+      if (ND1 > 0) then
+        XTST = DDOT_(ND1,D1,1,D1,1)
+        if (XTST > 1.0e12_wp) then
+          write(u6,'(1x,a,6i10)') ' SIGMA G2 ICASE1,ISYM1:',ICASE1,ISYM1
+          write(u6,'(1x,a,6i10)') '          ICASE2,ISYM2:',ICASE2,ISYM2
+          call Crash()
+        end if
+      end if
+
+      do ICASE2=IC2LO,IC2HI
+        if (Cpl_Code(ICASE2,ICASE1,.true.) == 0) cycle
+        do ISYM2=1,NSYM
+          if (.not. Cpl_Block(ICASE2,ISYM2,NAS2,NIS2)) cycle
+          NSGMX = NIS2*NAS2
+
+          IsH = (ICASE2 == iCaseH1) .or. (ICASE2 == iCaseH2)
+          if (IsH) then
+            if (JVECH == iVecHCore) then
+              lg_SGMX = lgHC(ISYM2,ICASE2)
+            else
+              call RHS_ALLO(NAS2,NIS2,lg_SGMX)
+              if (NoRead .and. (.not. HDone(ISYM2,ICASE2))) then
+                call RHS_SCAL(NAS2,NIS2,lg_SGMX,Zero)
+              else
+                call RHS_READ(NAS2,NIS2,lg_SGMX,ICASE2,ISYM2,JVECH)
+              end if
+            end if
+            HDone(ISYM2,ICASE2) = .true.
+            LSGMX = lg_SGMX
+          else
+            LSGMX = Allocate_GA_Array(NSGMX,'SGMX')
+          end if
+
+#         ifdef _DEBUGPRINT_
+          write(u6,*) ' ISYM1,ICASE1:',ISYM1,ICASE1
+          write(u6,*) ' ISYM2,ICASE2:',ISYM2,ICASE2
+          write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
+#         endif
+          ! Compute contribution SGMX <- D2, and SGMX <- D1  if any
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,LISTS,size(LISTS))
+
+          if (IsH) then
+            XTST = RHS_DDOT(NAS2,NIS2,lg_SGMX,lg_SGMX)
+          else
+            XTST = DDOT_(NSGMX,GA_Arrays(LSGMX)%A,1,GA_Arrays(LSGMX)%A,1)
+          end if
+
+          if (XTST > 1.0e12_wp) then
+            write(u6,'(1x,a,6i10)') ' SIGMA I. ICASE1,ISYM1:',ICASE1,ISYM1
+            write(u6,'(1x,a,6i10)') '          ICASE2,ISYM2:',ICASE2,ISYM2
+            call Crash()
+          end if
+
+          !-SVC: no need for the replicate arrays any more, fall back to one array
+          if (IsH) then
+            if (JVECH /= iVecHCore) then
+              call RHS_SAVE(NAS2,NIS2,lg_SGMX,ICASE2,ISYM2,JVECH)
+              call RHS_FREE(lg_SGMX)
+            end if
+          else
+            call Cpl_GSum(GA_Arrays(LSGMX)%A,NSGMX)
+            call RHS_ALLO(NAS2,NIS2,lg_SGMX)
+            call RHS_READ(NAS2,NIS2,lg_SGMX,ICASE2,ISYM2,JVEC)
+            call RHS_ADD(NAS2,NIS2,lg_SGMX,GA_Arrays(LSGMX)%A)
+            call Deallocate_GA_Array(LSGMX)
+            call RHS_SAVE(NAS2,NIS2,lg_SGMX,ICASE2,ISYM2,JVEC)
+            call RHS_FREE(lg_SGMX)
+          end if
+        end do
+      end do
+      call mma_deallocate(D2)
+      call mma_deallocate(D1)
+    end do
+  end do
+
+end subroutine Sgm_Upper
+
+subroutine Sgm_HCore_Alloc(OnDisk)
+  ! Allocate the in-core case-H scratch if it fits comfortably in the memory left (3/4 of it at most);
+  ! otherwise HInCore stays false and the Schur solver uses a vector on disk instead. Serial runs only.
+  ! OnDisk  in  do not allocate, keep the scratch on disk (keyword SCHDisk, used to test that path)
+
+# ifdef _MOLCAS_MPP_
+  use Para_Info, only: Is_Real_Par
+# endif
+
+  logical(kind=iwp), intent(in) :: OnDisk
+  integer(kind=iwp) :: iCase, iSym, MaxMem, NH
+
+  HInCore = .false.
+  if (OnDisk) return
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) return
+# endif
+  NH = 0
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      if (NINDEP(iSym,iCase) > 0) NH = NH+NASUP(iSym,iCase)*NISUP(iSym,iCase)
+    end do
+  end do
+  call mma_maxDBLE(MaxMem)
+  if (4*NH > 3*MaxMem) return
+  lgHC(:,:) = 0
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      if (NINDEP(iSym,iCase)*NASUP(iSym,iCase)*NISUP(iSym,iCase) == 0) cycle
+      call RHS_ALLO(NASUP(iSym,iCase),NISUP(iSym,iCase),lgHC(iSym,iCase))
+    end do
+  end do
+  HInCore = .true.
+
+end subroutine Sgm_HCore_Alloc
+
+subroutine Sgm_HCore_Free()
+  ! Free the in-core case-H scratch, if allocated.
+
+  integer(kind=iwp) :: iCase, iSym
+
+  if (.not. HInCore) return
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      if (lgHC(iSym,iCase) /= 0) call RHS_FREE(lgHC(iSym,iCase))
+      lgHC(iSym,iCase) = 0
+    end do
+  end do
+  HInCore = .false.
+
+end subroutine Sgm_HCore_Free
+
+subroutine Sgm_HCore_Zero()
+  ! Set the in-core case-H scratch to zero.
+
+  integer(kind=iwp) :: iCase, iSym
+
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      if (lgHC(iSym,iCase) /= 0) call RHS_SCAL(NASUP(iSym,iCase),NISUP(iSym,iCase),lgHC(iSym,iCase),Zero)
+    end do
+  end do
+
+end subroutine Sgm_HCore_Zero
+
+subroutine Sgm_HCore_Resdia(FACT)
+  ! In-core scratch := FACT * D_H^-1 * scratch, element by element exactly as PRESDIA followed by RHS_SCAL.
+  ! FACT  in  scale factor
+
+  real(kind=wp), intent(in) :: FACT
+  integer(kind=iwp) :: iCase, iSym
+
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      if (lgHC(iSym,iCase) == 0) cycle
+      call Resdia_H(iSym,iCase,lgHC(iSym,iCase))
+      if (FACT /= One) call RHS_SCAL(NASUP(iSym,iCase),NISUP(iSym,iCase),lgHC(iSym,iCase),FACT)
+    end do
+  end do
+
+end subroutine Sgm_HCore_Resdia
+
+subroutine Resdia_H(iSym,iCase,lg_V)
+  ! Multiply the case-H block (iSym,iCase) in memory by D_H^-1, element by element exactly as PRESDIA. For
+  ! case H NINDEP = NASUP (no SR transformation). The denominators are read from LUSBT, record IDBMAT.
+  ! iSym, iCase  in  symmetry and case (12 or 13) of the block
+  ! lg_V         in  handle (RHS_ALLO) of the block
+
+  integer(kind=iwp), intent(in) :: iSym, iCase, lg_V
+  integer(kind=iwp) :: JD, NAS, NIS
+  real(kind=wp) :: DOVL
+  real(kind=wp), allocatable :: BD(:), ID(:)
+
+  NAS = NASUP(iSym,iCase)
+  NIS = NISUP(iSym,iCase)
+  if (NINDEP(iSym,iCase) /= NAS) then
+    write(u6,'(1x,a,2i4)') 'Resdia_H: case-H block with linearly dependent functions, iSym, iCase =',iSym,iCase
+    call AbEnd()
+  end if
+  call mma_allocate(BD,NAS,Label='BD')
+  call mma_allocate(ID,NIS,Label='ID')
+  JD = IDBMAT(iSym,iCase)
+  call DDAFILE(LUSBT,2,BD,NAS,JD)
+  call DDAFILE(LUSBT,2,ID,NIS,JD)
+  call RHS_RESDIA(NAS,NIS,lg_V,BD,ID,DOVL)
+  call mma_deallocate(BD)
+  call mma_deallocate(ID)
+
+end subroutine Resdia_H
+
+subroutine Crash()
+  ! Abort on colossal values (linear dependence thresholds too small).
+
+  write(u6,*) ' Colossal value detected in SIGMA.'
+  write(u6,*) ' This implies that the thresholds used for linear'
+  write(u6,*) ' dependence removal must be increased.'
+  write(u6,*) ' Present values, THRSHN, THRSHS:',THRSHN,THRSHS
+  write(u6,*) ' Use keyword THRESHOLD in input to increase these'
+  write(u6,*) ' values and then run again.'
+  call ABEND()
+
+end subroutine Crash
+
+end module Sigma_Passes

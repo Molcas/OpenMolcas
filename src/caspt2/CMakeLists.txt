@@ -26,6 +26,7 @@ set (sources
      caspt2.F90
      caspt2_grad_invaria1.F90
      caspt2_grad_invaria2.F90
+     caspt2_pcg.F90
      caspt2_resd2.F90
      caspt2_resd.F90
      caspt2_res.F90
@@ -346,6 +347,7 @@ set (sources
      sbdiag_mpp.F90
      sbdiag_ser.F90
      sc_nevpt2.F90
+     schur_solver.F90
      set_print_level.F90
      setup_cho.F90
      sgmdia.F90
@@ -354,6 +356,7 @@ set (sources
      sigder.F90
      sigma_caspt2.F90
      sigma_data.F90
+     sigma_passes.F90
      sizes.F90
      solv2dra.F90
      spec1a.F90

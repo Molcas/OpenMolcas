@@ -116,6 +116,11 @@ type InputTable
   integer(kind=iwp) :: maxIter = 20
   ! Conv  convergence criteria for solving a system of linear equations
   real(kind=wp) :: ThrConv = 1.0e-6_wp
+  ! SCHU  solve the CASPT2 equations with case H (BJAI) eliminated exactly
+  !       (Schur complement); PCG is used for the remaining cases only
+  logical(kind=iwp) :: Schur = .false.
+  ! SCHD  with SCHUr: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
+  logical(kind=iwp) :: SchurDisk = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -435,6 +440,12 @@ subroutine readin_CASPT2(LuIn,nSym)
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         read(Line,*,iostat=iError) Input%ThrConv
         if (iError /= 0) call IOError(Line)
+
+      case ('SCHU')
+        Input%Schur = .true.
+
+      case ('SCHD')
+        Input%SchurDisk = .true.
 
       case ('THRE')
         Input%THRE = .true.

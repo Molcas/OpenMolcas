@@ -22,7 +22,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Read_Vec, Cpl_Spec1
+public :: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Range, Cpl_Read_Vec, Cpl_Spec1
 
 contains
 
@@ -46,6 +46,32 @@ function Cpl_Block(iCase,iSym,nAS,nIS) result(Active)
   Active = (nAS*nIS /= 0)
 
 end function Cpl_Block
+
+!> Range iC2Lo..iC2Hi of the cases iCase2 > iCase1 that lie within
+!> iCLo..iCHi, for loops over part of the cases (the Schur-complement
+!> solver treats case H separately); .true. if iCase1 couples in H0
+!> (Cpl_Code) to at least one case of the range.
+function Cpl_Range(iCase1,iCLo,iCHi,iC2Lo,iC2Hi) result(Active)
+
+  use EQSOLV, only: Cpl_Code
+  use caspt2_module, only: nCases
+
+  logical(kind=iwp) :: Active
+  integer(kind=iwp), intent(in) :: iCase1, iCLo, iCHi
+  integer(kind=iwp), intent(out) :: iC2Lo, iC2Hi
+  integer(kind=iwp) :: iCase2
+
+  iC2Lo = max(iCase1+1,iCLo)
+  iC2Hi = min(nCases,iCHi)
+  Active = .false.
+  do iCase2=iC2Lo,iC2Hi
+    if (Cpl_Code(iCase2,iCase1,.true.) /= 0) then
+      Active = .true.
+      return
+    end if
+  end do
+
+end function Cpl_Range
 
 !> Size of the one-electron part (SPEC1A/C/D) of the block (iCase,iSym)
 !> with nIS non-active superindices: cases A (1) and C (4), and D (5) in
