@@ -110,17 +110,19 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   type(LK_Map_Type) :: Map ! map of the current reduced set into L_Full (module Cho_LK_Map)
   type(LK_Work_Type) :: LKW ! state passed to the LK kernels (module Cho_LK_Kernels)
 ! arrays the LK kernels access through the pointers in LKW
-  target :: AbsC, Faa, FaaB, Fia, iOffLab, Indx, InL, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp, tThr, Ylk
+  target :: AbsC, CutV, Faa, FaaB, Fia, iOffLab, Indx, InL, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp
+  target :: tThr, Ylk
   type(V1), allocatable :: LabP(:,:)
-  logical(kind=iwp), allocatable :: InL(:,:), KeepL(:,:)
+  ! the last index of Ylk, MLk, SumAClk, Indx, InL, MLs, KeepL is the MO set (one set here)
+  logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
   integer(kind=iwp) :: JNUM_Alloc, nKSym(8), nOMax, nThr
   integer(kind=iwp), allocatable :: iOffLab(:)
-  integer(kind=iwp), allocatable :: Indx(:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
+  integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
   real(kind=wp), allocatable, target :: LabBig(:)
-  real(kind=wp), allocatable :: FaaB(:,:), MLs(:,:)
-  real(kind=wp), allocatable :: AbsC(:,:), Diag(:), Drs(:,:), Faa(:,:), Fia(:,:), Frs(:,:), KBuf(:,:), Lrs(:,:), MLk(:,:), &
-                                SumAClk(:,:), &
-                                SvShp(:,:), tThr(:,:,:), VJ(:), Ylk(:,:)
+  real(kind=wp), allocatable :: CutV(:,:), FaaB(:,:), MLs(:,:,:)
+  real(kind=wp), allocatable :: AbsC(:,:), Diag(:), Drs(:,:), Faa(:,:), Fia(:,:), Frs(:,:), KBuf(:,:), Lrs(:,:), MLk(:,:,:), &
+                                SumAClk(:,:,:), &
+                                SvShp(:,:), tThr(:,:,:), VJ(:), Ylk(:,:,:)
 #ifdef _MOLCAS_MPP_
   integer(kind=iwp) :: myJRED1, n1, NNBSTMX, ntv0
   real(kind=wp), allocatable :: DiagJ(:)
@@ -354,16 +356,16 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   call mma_allocate(AbsC,[1,MaxB],[0,nThr-1],Label='AbsC')
 
 ! allocate memory for the Y(l)[k] vectors
-  call mma_allocate(Ylk,MaxB,nnO,Label='Ylk')
+  call mma_allocate(Ylk,MaxB,nnO,1,Label='Ylk')
 
 ! allocate memory for the ML[k] list of largest elements in significant shells
-  call mma_allocate(MLk,nShell,nnO,Label='MLk')
+  call mma_allocate(MLk,nShell,nnO,1,Label='MLk')
 
 ! allocate memory for the list of  S:= sum_l abs(C(l)[k]) for each shell
-  call mma_allocate(SumAClk,nShell,nnO,Label='SumAClk')
+  call mma_allocate(SumAClk,nShell,nnO,1,Label='SumAClk')
 
 ! allocate memory for the Index array
-  call mma_allocate(Indx,[0,nShell],[1,nnO],Label='Indx')
+  call mma_allocate(Indx,[0,nShell],[1,nnO],[1,1],Label='Indx')
 
 ! allocate memory for kOffSh
   call mma_allocate(kOffSh,nShell,nSym,Label='kOffSh')
@@ -418,7 +420,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
             SKsh = SKsh+Dens(iKD(jDen))%X%SB(kSym)%A2(ik,jK)**2
           end do
 
-          SumAClk(iaSh,jK_a) = SKsh
+          SumAClk(iaSh,jK_a,1) = SKsh
 
         end do
 
@@ -467,9 +469,10 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
     KLT(jDen)%A0(:) = Zero
   end do
   allocate(LabP(nShell,0:max(nOMax,nThr)))
-  call mma_allocate(KeepL,[1,nShell],[0,max(nOMax,nThr)],Label='KeepL')
-  call mma_allocate(InL,[1,nShell],[1,max(nOMax,1)],Label='InL')
-  call mma_allocate(MLs,[1,nShell],[1,max(nOMax,1)],Label='MLs')
+  call mma_allocate(KeepL,[1,nShell],[0,max(nOMax,nThr)],[1,1],Label='KeepL')
+  call mma_allocate(InL,[1,nShell],[1,max(nOMax,1)],[1,1],Label='InL')
+  call mma_allocate(MLs,[1,nShell],[1,max(nOMax,1)],[1,1],Label='MLs')
+  call mma_allocate(CutV,1,1,Label='CutV') ! the per-orbital cut is not used here (thrv)
   call mma_allocate(FaaB,[1,nShell],[1,max(nOMax,1)],Label='FaaB')
   call mma_allocate(iOffLab,nShell,Label='iOffLab')
 
@@ -783,10 +786,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
           call CWTIME(TCO1,TWO1)
 
           ! state of the LK kernels for this batch: pointers to the arrays of this routine
-          call &
-            LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,Opt%LKExactBound,L_Full,LabBig,LabP,AbsC,Faa,FaaB,Fia,MLk,MLs,SumAClk, &
-                         SvShp, &
-                         tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
+          call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,Opt%LKExactBound,L_Full,LabBig,LabP,AbsC,CutV,Faa,FaaB,Fia,MLk, &
+                            MLs,SumAClk,SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
 
           do jDen=1,nKD
 
@@ -1082,6 +1083,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   texch(:) = texch(:)+sum(tThr(:,3,:),dim=2)
   call mma_deallocate(tThr)
   deallocate(LabP)
+  call mma_deallocate(CutV)
   call mma_deallocate(KeepL)
   call mma_deallocate(InL)
   call mma_deallocate(MLs)

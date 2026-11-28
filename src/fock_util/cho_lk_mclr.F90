@@ -39,10 +39,11 @@ use Index_Functions, only: iTri
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
-use Cho_LK_Kernels, only: LK_ThrV
+use Cho_LK_Kernels, only: LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
+use Data_Structures, only: V1
 use Cho_FockAct, only: FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, &
                        FockAct_VecIO, VecIO_Read, VecIO_Write
-use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
+use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
@@ -64,41 +65,42 @@ type(DSBA_Type), intent(_OUT_) :: FkI, FkA, QVec
 real(kind=wp), intent(inout) :: MO_Int(*)
 integer(kind=iwp), intent(in) :: nOrb(8), nAsh(8), LuAChoVec(8), LuIChoVec(8), iAChoVec
 logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
-integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iag, iaSh, iaSkip, iASQ(8,8,8), ib, iBatch, ibcount, ibg, ibSh, ibSkip, &
-                     iCase, iE, iij, ijS, ik, ikl, iLoc, Inc, ioff, ioffa, iOffAB, ioffb, iOffShb, ipG, irc, ired1, &
-                     IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, IVEC2, iVrs, jab, jAsh, jaSkip, &
-                     jDen, jK, jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, &
-                     kDen, kOff(8), krs, kS, kscreen, kSym, l, l1, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSh, lSym, &
-                     lvec, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, MUSED, MxB, MxBasSh, &
-                     n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nG2, nMat, nnA, nnO, nnShl_2, nRS, NumCV, &
-                     NUMV, NumVT, nVec, nVrs
+integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
+                     ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, &
+                     IVEC2, iVrs, jab, jAsh, jDen, jK, jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, &
+                     kaOff(8), kAsh, kDen, kOff(8), krs, kS, kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, &
+                     lSym, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, NAv, &
+                     NAw, Nax, Nay, nBatch, nChMo(8), nDen, nG2, nMat, nnA, nnO, nnShl_2, nRS, NumCV, NUMV, NumVT, nVec, nVrs
 real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
-                 TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrk, tint1(2), tint2(2), tint3(2), tintg(2), &
-                 tmotr(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, &
-                 TWINT1, TWINT2, TWINT3, TWINT4, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau(2)
+                 TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tint1(2), tint2(2), tint3(2), tintg(2), tmotr(2), TOTCPU, TOTCPU1, &
+                 TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWINT3, TWINT4, &
+                 TWR1, TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
 logical(kind=iwp) :: add, DoScreen, ReadInter, timings
 integer(kind=iwp), save :: nVec_
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Debug
 #endif
 character(len=50) :: CFmt
-character :: mode, mode2
 type(DSBA_Type) :: CM(2), JALT(1), QTmp(2), Tmp(2)
 type(SBA_Type) :: Lpq(3), LpqB
 type(NDSBA_Type) :: DiaH
 type(G2_Type) :: MOScr
 type(L_Full_Type), target :: L_Full
 type(LK_Map_Type) :: Map ! map of the current reduced set into L_Full (module Cho_LK_Map)
-logical(kind=iwp) :: Batch
 logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
-integer(kind=iwp) :: nLD, nO, nOMax, nThr
+integer(kind=iwp) :: nO, nOMax, nThr
 integer(kind=iwp), allocatable :: iOffLab(:)
 real(kind=wp), allocatable, target :: LabBig(:)
 real(kind=wp), allocatable :: AbsT(:,:), FaaB(:,:), CutV(:,:), MLs(:,:,:), tThr(:,:,:)
 real(kind=wp) :: TCO1, TCO2, tgsf(2), torb(2), TWO1, TWO2
-type(Lab_Type) :: Lab
+type(LK_Work_Type) :: LKW ! state passed to the LK kernels (module Cho_LK_Kernels)
+type(V1), allocatable :: LabP(:,:) ! slots of the half-transformed vectors in LabBig (set 1)
+real(kind=wp), allocatable :: KBuf(:,:) ! per-thread exchange of the per-orbital path (not used here)
+! arrays the LK kernels access through the pointers in LKW; the last index of Ylk, MLk, SumAClk,
+! Indx, InL, MLs, KeepL and the second of CutV is the MO set (1:nDen)
+target :: AbsT, CutV, Faa, FaaB, Fia, iOffLab, Indx, InL, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp, tThr, Ylk
 integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
-real(kind=wp), allocatable :: Diag(:), Drs(:), Faa(:), Fia(:), Frs(:,:), Lrs(:,:), MLk(:,:,:), SumAClk(:,:,:), &
+real(kind=wp), allocatable :: Diag(:), Drs(:), Faa(:,:), Fia(:,:), Frs(:,:), Lrs(:,:), MLk(:,:,:), SumAClk(:,:,:), &
                               SvShp(:,:), VJ(:), Ylk(:,:,:)
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: myJRED1, NNBSTMX, ntv0
@@ -326,10 +328,11 @@ do iSyma=1,nSym
 end do
 
 ! allocate memory for the diagonal elements of the Fock matrix
-call mma_allocate(Fia,MxBasSh,Label='Fia')
-call mma_allocate(Faa,nShell,Label='Faa')
-Fia(:) = Zero
-Faa(:) = Zero
+! (Fia, Faa: only for the per-orbital path of the kernels, not used here; one slot)
+call mma_allocate(Fia,[1,MxBasSh],[0,0],Label='Fia')
+call mma_allocate(Faa,[1,nShell],[0,0],Label='Faa')
+Fia(:,:) = Zero
+Faa(:,:) = Zero
 
 ! number of threads for the loop over orbitals
 nThr = 1
@@ -347,6 +350,8 @@ call mma_allocate(MLs,nShell,nOMax,nDen,Label='MLs')
 call mma_allocate(CutV,nOMax,nDen,Label='CutV')
 call mma_allocate(FaaB,nShell,nOMax,Label='FaaB')
 call mma_allocate(iOffLab,nShell,Label='iOffLab')
+! (plain allocate for LabP: derived type with pointer components, which mma_allocate does not handle)
+allocate(LabP(nShell,0:nOMax))
 
 ! *** Determine S:= sum_l C(l)[k]^2  in each shell of C(a,k)
 do jDen=1,nDen
@@ -587,11 +592,9 @@ do jSym=1,nSym
           if (JNUM_Alloc > 0) then
             call mma_deallocate(LabBig)
             call LK_Map_Free(Map)
-            call Deallocate_DT(Lab)
             call Deallocate_DT(L_Full)
           end if
           call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
-          call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
           call LK_Map_Build(Map,L_Full,jSym,iLoc,IREDC,iShp_rs,nnShl)
           call mma_allocate(LabBig,nDen*MaxB*JNUM*nOMax,Label='LabBig')
           JNUM_Alloc = JNUM
@@ -667,265 +670,33 @@ do jSym=1,nSym
 
         call CWTIME(TCO1,TWO1)
 
+        ! state of the LK kernels for this batch (module Cho_LK_Kernels): pointers to the arrays here
+        call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,.false.,L_Full,LabBig,LabP,AbsT,CutV,Faa,FaaB,Fia,MLk,MLs,SumAClk, &
+                          SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
+
         do kSym=1,nSym
 
           lSym = Mul(JSYM,kSym)
-
-          ! batched and threaded exchange for lSym >= kSym (else the per-orbital loop below)
           nO = nOrb(kSym)
-          Batch = (lSym >= kSym) .and. (nO > 0) .and. (nBas(lSym) > 0)
-          if (Batch) then
-            call LK_Batch_M()
-            cycle
+          if ((nO < 1) .or. (nBas(lSym) < 1)) cycle
+
+          ! exchange of this symmetry block: two MO sets (CM(1), and the kappa-rotated CM(2) unless
+          ! Fake_CMO2), square K blocks, the per-orbital vector cut (LK_ThrV), and the set-1 vectors
+          ! stored on (iAChoVec = 1) or read from (ReadInter) LuIChoVec; batched, lSym >= kSym
+          ! (MCLR with Cholesky runs without symmetry)
+          if (nDen == 2) then
+            call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
+                               DiaH%SB(lSym,kSym)%A2,C2=CM(2)%SB(kSym)%A2,xtau2=xtau(2),KSq=.true.,nnO=nnO,NumVT=NumVT, &
+                               SkipSet1=ReadInter)
+          else
+            call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
+                               DiaH%SB(lSym,kSym)%A2,KSq=.true.,nnO=nnO,NumVT=NumVT,SkipSet1=ReadInter)
           end if
-
-          do jK=1,nOrb(kSym)
-
-            jk_a = kOff(kSym)+jK
-
-            Lab%A0(1:nDen*nBas(lSym)*JNUM) = Zero
-
-            ! same screening as in the batched path (serial here: thread slot 0)
-            if (DoScreen) call LK_Screen_M(jK,0)
-
-            ! Transform vectors for shells in the lists ML[k]
-            !
-            ! Screening based on the Frobenius norm: sqrt(sum_ij A(i,j)^2)
-            !
-            !  || La,J[k] ||  <=  || Lab,J || * || Cb[k] ||
-
-            call CWTIME(TCT1,TWT1)
-
-            do jDen=1,nDen
-
-              !MGD maybe check that NumSh1 matches the one on the record?
-
-              thrk = LK_ThrV(tau,nnO,NumVT,MLk(1,jK_a,nDen+1-jDen)) ! vector cut of this orbital and set
-
-              do iSh=1,Indx(0,jk_a,jDen)
-
-                iaSh = Indx(iSh,jk_a,jDen)
-
-                Lab%Keep(iaSh,jDen) = .true.
-
-                ibcount = 0
-
-                do ibSh=1,nShell
-
-                  iOffShb = kOffSh(ibSh,kSym)
-
-                  iShp = iTri(iaSh,ibSh)
-
-                  if (iShp_rs(iShp) <= 0) cycle
-
-                  if (lSym >= kSym) then
-
-                    if ((nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nBasSh(lSym,iaSh)*nBasSh(kSym,ibSh) > 0) .and. &
-                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrk)) then
-
-                      if (ReadInter .and. (jDen == 1)) then
-
-                        !* Read vectors
-
-                        ibcount = 1
-
-                        exit
-                      else
-
-                        !* Or compute them
-
-                        ibcount = ibcount+1
-
-                        l1 = 1
-                        if (iaSh < ibSh) l1 = 2
-
-                        ! LaJ,[k] = sum_b  L(aJ,b) * C(b)[k]
-                        ! ----------------------------------
-
-                        call DGEMV_('N',nBasSh(lSym,iaSh)*JNUM,nBasSh(kSym,ibSh),ONE,L_Full%SPB(lSym,iShp_rs(iShp),l1)%A21, &
-                                    nBasSh(lSym,iaSh)*JNUM,CM(jDen)%SB(kSym)%A2(iOffShb+1:,jK),1,ONE,Lab%SB(iaSh,lSym,jDen)%A,1)
-
-                      end if
-
-                    end if
-
-                  else ! lSym < kSym
-                    if ((nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nBasSh(lSym,iaSh)*nBasSh(kSym,ibSh) > 0) .and. &
-                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrk)) then
-                      ibcount = ibcount+1
-
-                      l1 = 1
-                      if (ibSh < iaSh) l1 = 2
-
-                      ! LJa,[k] = sum_b  L(b,Ja) * C(b)[k]
-                      ! ----------------------------------
-
-                      call DGEMV_('T',nBasSh(kSym,ibSh),JNUM*nBasSh(lSym,iaSh),One,L_Full%SPB(kSym,iShp_rs(iShp),l1)%A12, &
-                                  nBasSh(kSym,ibSh),CM(jDen)%SB(kSym)%A2(iOffShb+1:,jK),1,ONE,Lab%SB(iaSh,lSym,jDen)%A,1)
-
-                    end if
-                  end if
-
-                end do ! ibSh
-
-                if (lSym >= kSym) then
-
-                  if (ReadInter .and. (jDen == 1)) then
-
-                    if (ibcount > 0) then
-                      lvec = nBasSh(lSym,iaSh)*JNUM
-                      call DDAFILE(LuIChoVec(Jsym),2,Lab%SB(iaSh,lSym,jDen)%A,lvec,iAdr)
-                    end if
-
-                  else
-
-                    !* Store vectors
-
-                    if ((iAChoVec == 1) .and. (jDen == 1) .and. (ibcount > 0)) then
-                      lvec = nBasSh(lSym,iaSh)*JNUM
-                      call DDAFILE(LuIChoVec(Jsym),1,Lab%SB(iaSh,lSym,jDen)%A,lvec,iAdr)
-
-                    end if
-                  end if
-                end if
-
-                ! The following re-assignement is used later on to check if the
-                ! iaSh vector LaJ[k] can be neglected because identically zero
-
-                if (ibcount == 0) Lab%Keep(iaSh,jDen) = .false.
-
-              end do ! iSh
-
-              do iSh=Indx(0,jk_a,jDen)+1,nshell
-                iaSh = Indx(iSh,jk_a,jDen)
-                Lab%Keep(iaSh,jDen) = .false.
-              end do
-
-            end do ! jDen
-
-            call CWTIME(TCT2,TWT2)
-            tmotr(1) = tmotr(1)+(TCT2-TCT1)
-            tmotr(2) = tmotr(2)+(TWT2-TWT1)
-
-            ! Prepare the J-screening
-
-            call CWTIME(TCS1,TWS1)
-
-            do iSh=1,Indx(0,jk_a,1)
-
-              iaSh = Indx(iSh,jk_a,1)
-
-              iaSkip = merge(1,0,Lab%Keep(iaSh,1))
-
-              jaSkip = merge(1,0,Lab%Keep(iaSh,kDen))
-
-              if (iaSkip*jaSkip == 0) cycle
-
-              if (lSym >= kSym) then
-
-                ! Faa,[k] = sum_J  LaJ[k2]*LaJ[k1]
-                ! --------------------------------
-                Inc = nBasSh(lSym,iaSh)
-                n1 = 1
-
-              else ! lSym < kSym
-
-                ! Faa,[k] = sum_J  LJa[k2]*LJa[k1]
-                ! --------------------------------
-                Inc = 1
-                n1 = JNUM
-
-              end if
-
-              Temp = Zero
-              do ia=1,nBasSh(lSym,iaSh)
-                Fia(ia) = DDot_(JNUM,Lab%SB(iaSh,lSym,kDen)%A(1+n1*(ia-1):),Inc,Lab%SB(iaSh,lSym,1)%A(1+n1*(ia-1):),Inc)
-                Temp = max(abs(Fia(ia)),Temp)
-              end do
-
-              Faa(iaSh) = Temp
-
-            end do
-
-            call CWTIME(TCS2,TWS2)
-            tscrn(1) = tscrn(1)+(TCS2-TCS1)
-            tscrn(2) = tscrn(2)+(TWS2-TWS1)
-
-            !--------------------------------------------------------
-            ! Compute exchange matrix for the interacting shell pairs
-            !--------------------------------------------------------
-
-            call CWTIME(TCX1,TWX1)
-
-            do lSh=1,Indx(0,jk_a,1)
-
-              iaSh = Indx(lSh,jk_a,1)
-
-              iaSkip = merge(1,0,Lab%Keep(iaSh,kDen))
-
-              mSh = 1
-
-              do while (mSh <= Indx(0,jk_a,kDen))
-
-                ibSh = Indx(mSh,jk_a,kDen)
-
-                ibSkip = merge(1,0,Lab%Keep(ibSh,1))
-
-                iShp = nShell*(iaSh-1)+ibSh
-
-                iOffShb = kOffSh(ibSh,lSym)
-
-                iOffAB = nnBfShp(iShp,lSym)
-
-                xFab = sqrt(abs(Faa(iaSh)*Faa(ibSh)))
-
-                if (MLk(lSh,jK_a,1)*MLk(mSh,jK_a,kDen) < tau) then
-
-                  mSh = Indx(0,jk_a,kDen) ! skip rest
-
-                else if (((xFab >= tau/MaxRedT) .or. (.not. Fake_CMO2)) .and. (iaSkip*ibSkip == 1)) then
-                  ! The estimate xFab from the diagonal exchange elements is not
-                  ! valid for the one-index transformed (kappa) orbitals, whose
-                  ! density has (near) vanishing diagonal elements; using it
-                  ! dropped large contributions and made the Hessian non-symmetric.
-
-                  nBsa = nBasSh(lSym,iaSh)
-                  if (lSym >= kSym) then
-
-                    !  F(a,b)[k] = F(a,b)[k] + FactXI * sum_J  X2(a,J)[k] * X1(b,J)[k]
-                    ! ----------------------------------------------------------------
-                    n1 = nBasSh(lSym,iaSh)
-                    n2 = nBasSh(lSym,ibSh)
-                    Mode = 'N'
-                    Mode2 = 'T'
-
-                  else ! lSym < kSym
-
-                    !  F(a,b)[k] = F(a,b)[k] + FactXI * sum_J  X2(J,a)[k] * X1(J,b)[k]
-                    ! ----------------------------------------------------------------
-                    n1 = JNUM
-                    n2 = JNUM
-                    Mode = 'T'
-                    Mode2 = 'N'
-
-                  end if
-
-                  call DGEMM_(Mode,Mode2,nBasSh(lSym,iaSh),nBasSh(lSym,ibSh),JNUM,FactXI,Lab%SB(iaSh,lSym,kDen)%A,n1, &
-                              Lab%SB(ibSh,lSym,1)%A,n2,ONE,KI%SB(lSym)%A1(1+iOffAB:),nBsa)
-
-                end if
-
-                mSh = mSh+1 ! update shell counter
-
-              end do
-
-            end do
-
-            call CWTIME(TCX2,TWX2)
-            texch(1) = texch(1)+(TCX2-TCX1)
-            texch(2) = texch(2)+(TWX2-TWX1)
-
-          end do ! loop over k MOs
+          if (ReadInter .or. (iAChoVec == 1)) then
+            call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf,XLu=LuIChoVec(JSym),XRead=ReadInter,iAdr=iAdr)
+          else
+            call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf)
+          end if
 
         end do ! loop over MOs symmetry
 
@@ -1159,7 +930,6 @@ do jSym=1,nSym
       if (JNUM_Alloc > 0) then
         call mma_deallocate(LabBig)
         call LK_Map_Free(Map)
-        call Deallocate_DT(Lab)
         call Deallocate_DT(L_Full)
         JNUM_Alloc = 0
       end if
@@ -1346,6 +1116,7 @@ call mma_deallocate(MLs)
 call mma_deallocate(CutV)
 call mma_deallocate(FaaB)
 call mma_deallocate(iOffLab)
+deallocate(LabP)
 call mma_deallocate(Fia)
 call mma_deallocate(SvShp)
 call mma_deallocate(iShp_rs)
@@ -1427,444 +1198,6 @@ return
 
 contains
 
-subroutine LK_Batch_M()
-! Exchange for orbital symmetry kSym (lSym >= kSym) with all orbitals at once: screening per
-! orbital, MO transformation and exchange as DGEMMs over the orbitals that pass the same tests as
-! in the per-orbital loop, threaded over orbitals and shells. The set-1 vectors are written to or
-! read from LuIChoVec serially, in the order of the per-orbital loop.
-
-  integer(kind=iwp) :: iaSh, iOff, iSh, iThr, jD, jK, jK_a
-
-  ! Lab layout: set jD, shell iaSh: block of nBasSh(lSym,iaSh)*JNUM x nO at (jD-1)*nLD+iOffLab(iaSh)
-  iOff = 0
-  do iaSh=1,nShell
-    iOffLab(iaSh) = iOff
-    iOff = iOff+nBasSh(lSym,iaSh)*JNUM*nO
-  end do
-  nLD = iOff
-
-  ! Thread safe: the orbitals (screening, shell flags of orbital jK) and the shells (MO
-  ! transformation of shell iaSh) are independent; see the headers of LK_Screen_M and LK_MOtr_M.
-!$omp parallel default(none) shared(CutV,DoScreen,InL,Indx,kOff,kSym,MLk,MLs,nDen,nnO,nO,nShell,nThr,NumVT,tau) &
-!$omp private(iaSh,iSh,iThr,jD,jK,jK_a) if(nThr > 1)
-  iThr = 0
-# ifdef _OPENMP
-  iThr = omp_get_thread_num()
-# endif
-  if (DoScreen) then
-!$omp do schedule(dynamic)
-    do jK=1,nO
-      call LK_Screen_M(jK,iThr)
-    end do
-!$omp end do
-  end if
-  ! shell lists of the orbitals as flags InL, the shell maxima MLs and the vector cuts CutV
-!$omp do schedule(static)
-  do jK=1,nO
-    jK_a = kOff(kSym)+jK
-    do jD=1,nDen
-      CutV(jK,jD) = LK_ThrV(tau,nnO,NumVT,MLk(1,jK_a,nDen+1-jD))
-      InL(:,jK,jD) = .false.
-      MLs(:,jK,jD) = Zero
-      do iSh=1,Indx(0,jK_a,jD)
-        InL(Indx(iSh,jK_a,jD),jK,jD) = .true.
-        MLs(Indx(iSh,jK_a,jD),jK,jD) = MLk(iSh,jK_a,jD)
-      end do
-    end do
-  end do
-!$omp end do
-!$omp do schedule(dynamic)
-  do iaSh=1,nShell
-    call LK_MOtr_M(iaSh,iThr)
-  end do
-!$omp end do
-!$omp end parallel
-
-  call LK_IO_M()
-
-  ! Thread safe: shell iaSh writes only its own Faa entries and K blocks (iaSh,ibSh)
-!$omp parallel default(none) shared(Fake_CMO2,nShell,nThr) private(iaSh,iThr) if(nThr > 1)
-  iThr = 0
-# ifdef _OPENMP
-  iThr = omp_get_thread_num()
-# endif
-  if (Fake_CMO2) then
-!$omp do schedule(dynamic)
-    do iaSh=1,nShell
-      call LK_Faa_M(iaSh)
-    end do
-!$omp end do
-  end if
-  ! each shell iaSh updates its own K blocks (iaSh,ibSh): no reduction
-!$omp do schedule(dynamic)
-  do iaSh=nShell,1,-1
-    call LK_Exch_M(iaSh,iThr)
-  end do
-!$omp end do
-!$omp end parallel
-
-end subroutine LK_Batch_M
-
-subroutine LK_Screen_M(jK,iThr)
-! LK screening setup for orbital jK of symmetry kSym (both MO sets): Ylk, MLk and the sorted
-! lists Indx. Used by the batched path and by the per-orbital loop (thread slot 0).
-! Thread safe for distinct jK and iThr: writes AbsT(:,iThr), tThr(:,1,iThr) and column
-! kOff(kSym)+jK of Ylk, MLk and Indx.
-
-  integer(kind=iwp), intent(in) :: jK, iThr
-  integer(kind=iwp) :: ibs, ik, iml, ish, iTmp, jDen, jK_a, jml, jmlmax, n1, n2, numSh1, numSh2
-  real(kind=wp) :: TCS1, TCS2, TWS1, TWS2, xTmp, YMax, YshMax
-  character :: Mode
-
-  jK_a = kOff(kSym)+jK
-
-  call CWTIME(TCS1,TWS1)
-  !--------------------------------------------------------------
-  ! Setup the screening
-  !--------------------------------------------------------------
-
-  do jDen=1,nDen
-
-    do ik=1,nBas(kSym)
-      AbsT(ik,iThr) = abs(CM(jDen)%SB(kSym)%A2(ik,jK))
-    end do
-
-    if (lSym >= kSym) then
-      ! ----------------------------------------------------------
-      ! Y(l)[k] = sum_n  DH(l,n) * |C(n)[k]|
-      !===========================================================
-      Mode = 'N'
-      n1 = nBas(lSym)
-      n2 = nBas(kSym)
-
-    else
-      ! ----------------------------------------------------------
-      ! Y(l)[k] = sum_n  DH(n,l) * |C(n)[k]|
-      !===========================================================
-      Mode = 'T'
-      n1 = nBas(kSym)
-      n2 = nBas(lSym)
-
-    end if
-
-    if (n1 > 0) call DGEMV_(Mode,n1,n2,ONE,DiaH%SB(lSym,kSym)%A2,n1,AbsT(:,iThr),1,ZERO,Ylk(1,jK_a,jDen),1)
-
-  end do
-
-  ! List the shells present in Y(l)[k] by the largest element
-  do jDen=1,nDen
-    do ish=1,nShell
-      YshMax = zero
-      do ibs=1,nBasSh(lSym,ish)
-        YshMax = max(YshMax,Ylk(koffSh(ish,lSym)+ibs,jK_a,jDen))
-      end do
-      MLk(ish,jK_a,jDen) = YshMax
-    end do
-  end do
-
-  ! Sort the lists ML[k]
-  do jDen=1,nDen
-    do ish=1,nShell
-      Indx(iSh,jk_a,jDen) = ish
-    end do
-  end do
-
-  ! ****  The Max in the MO set 1 is used as reference
-  numSh1 = 0 ! # of significant shells in MO set 1
-  YMax = MLk(1,jK_a,1)
-  jmlmax = 1
-  do iml=2,nShell ! get the max in the MO set 1
-    if (MLk(iml,jK_a,1) > YMax) then
-      YMax = MLk(iml,jK_a,1)
-      jmlmax = iml
-    end if
-  end do
-  if (jmlmax /= 1) then ! swap positions
-    xTmp = MLk(1,jK_a,1)
-    iTmp = Indx(1,jk_a,1)
-    MLk(1,jK_a,1) = YMax
-    Indx(1,jk_a,1) = Indx(jmlmax,jk_a,1)
-    MLk(jmlmax,jK_a,1) = xTmp
-    Indx(jmlmax,jk_a,1) = iTmp
-  end if
-
-  ! **** Sort the list for the MO set 2   iff  MOs1 /= MOs2
-  if (.not. Fake_CMO2) then
-    numSh2 = 0 ! # of significant shells in MO set 2
-    jml = 1
-    do while (jml <= nShell)
-
-      YMax = MLk(jml,jK_a,2)
-      jmlmax = jml
-
-      do iml=jml+1,nShell ! get the max
-        if (MLk(iml,jK_a,2) > YMax) then
-          YMax = MLk(iml,jK_a,2)
-          jmlmax = iml
-        end if
-      end do
-
-      if (jmlmax /= jml) then ! swap positions
-        xTmp = MLk(jml,jK_a,2)
-        iTmp = Indx(jml,jk_a,2)
-        MLk(jml,jK_a,2) = YMax
-        Indx(jml,jk_a,2) = Indx(jmlmax,jk_a,2)
-        MLk(jmlmax,jK_a,2) = xTmp
-        Indx(jmlmax,jk_a,2) = iTmp
-      end if
-
-      ! Exact bounds (quadratic scaling of the MO transformation)
-      ! Note that in true RASSI the exchange matrix is not
-      ! positive definite.
-
-      if (MLk(jml,jK_a,2) >= xtau(2)) then
-        numSh2 = numSh2+1
-      else
-        jml = nShell ! exit the loop
-      end if
-
-      jml = jml+1
-
-    end do
-
-    Indx(0,jk_a,2) = numSh2
-    numSh1 = 1
-
-  else ! fake biorthonormal basis
-
-    numSh2 = 6669666 ! dummy assignement
-
-    if (MLk(1,jK_a,1) >= xtau(1)) numSh1 = 1
-
-  end if
-
-  ! **** Sort the list for the MO set 1 only if needed
-  if (numSh2 > 0) then
-    jml = 2 ! the 1st element has already been treated
-    do while (jml <= nShell)
-
-      YMax = MLk(jml,jK_a,1)
-      jmlmax = jml
-      do iml=jml+1,nShell ! get the max
-        if (MLk(iml,jK_a,1) > YMax) then
-          YMax = MLk(iml,jK_a,1)
-          jmlmax = iml
-        end if
-      end do
-
-      if (jmlmax /= jml) then ! swap positions
-        xTmp = MLk(jml,jK_a,1)
-        iTmp = Indx(jml,jk_a,1)
-        MLk(jml,jK_a,1) = YMax
-        Indx(jml,jk_a,1) = Indx(jmlmax,jk_a,1)
-        MLk(jmlmax,jK_a,1) = xTmp
-        Indx(jmlmax,jk_a,1) = iTmp
-      end if
-
-      if ((.not. Fake_CMO2) .and. (MLk(jml,jK_a,1) >= xtau(1))) then
-        numSh1 = numSh1+1
-
-        ! Here we use a non-exact bound for the exchange matrix because a
-        ! fake rassi (MOs1=MOs2) has a positive definite exchange
-      else if (Fake_CMO2 .and. (MLk(jml,jK_a,1) >= xtau(1))) then
-        numSh1 = numSh1+1
-      else
-        jml = nShell ! exit the loop
-      end if
-
-      jml = jml+1
-
-    end do
-  else
-    numSh1 = 0
-  end if
-
-  Indx(0,jk_a,1) = numSh1
-
-  call CWTIME(TCS2,TWS2)
-  tThr(1,1,iThr) = tThr(1,1,iThr)+(TCS2-TCS1)
-  tThr(2,1,iThr) = tThr(2,1,iThr)+(TWS2-TWS1)
-  !------------------------------------------------------------------
-
-end subroutine LK_Screen_M
-
-subroutine LK_MOtr_M(iaSh,iThr)
-! Half-transformed vectors La,J[k] of shell iaSh for all orbitals k and both MO sets: one DGEMM
-! per shell pair over the orbitals that pass the screening of the per-orbital loop; for the
-! vectors that are read from LuIChoVec only the flags KeepL are set. Thread-safe for distinct iaSh.
-
-  integer(kind=iwp), intent(in) :: iaSh, iThr
-  integer(kind=iwp) :: i1, ibSh, iOffShb, iShp, j, jD, jK, jK_a, k, kk, n1, nb, nS
-  real(kind=wp) :: TCT1, TCT2, TWT1, TWT2
-  integer(kind=iwp), allocatable :: kS(:)
-  real(kind=wp), allocatable :: Cg(:,:), Tg(:,:)
-
-  call CWTIME(TCT1,TWT1)
-
-  n1 = nBasSh(lSym,iaSh)*JNUM
-  KeepL(iaSh,1:nO,1:nDen) = .false.
-
-  if (n1 > 0) then
-    allocate(kS(nO),Cg(MxBasSh,nO),Tg(n1,nO))
-    do jD=1,nDen
-      kk = (jD-1)*nLD+iOffLab(iaSh)
-      LabBig(kk+1:kk+n1*nO) = Zero
-      if (.not. any(InL(iaSh,1:nO,jD))) cycle
-      do ibSh=1,nShell
-        iShp = iTri(iaSh,ibSh)
-        if (iShp_rs(iShp) <= 0) cycle
-        nb = nBasSh(kSym,ibSh)
-        if (nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nb <= 0) cycle
-        nS = 0
-        do jK=1,nO
-          if (.not. InL(iaSh,jK,jD)) cycle
-          jK_a = kOff(kSym)+jK
-          if (abs(SumAClk(ibSh,jK_a,jD)*SvShp(iShp_rs(iShp),1)) >= CutV(jK,jD)) then
-            nS = nS+1
-            kS(nS) = jK
-          end if
-        end do
-        if (nS == 0) cycle
-        do j=1,nS
-          KeepL(iaSh,kS(j),jD) = .true.
-        end do
-        if (ReadInter .and. (jD == 1)) cycle ! read from LuIChoVec in LK_IO_M
-        iOffShb = kOffSh(ibSh,kSym)
-        i1 = 1
-        if (iaSh < ibSh) i1 = 2
-        ! LaJ,[k] = sum_b  L(aJ,b) * C(b)[k]
-        if (nS == nO) then
-          call DGEMM_('N','N',n1,nO,nb,ONE,L_Full%SPB(lSym,iShp_rs(iShp),i1)%A21,n1, &
-                      CM(jD)%SB(kSym)%A2(iOffShb+1:iOffShb+nb,1:nO),nb,ONE,LabBig(kk+1),n1)
-        else
-          do j=1,nS
-            Cg(1:nb,j) = CM(jD)%SB(kSym)%A2(iOffShb+1:iOffShb+nb,kS(j))
-          end do
-          call DGEMM_('N','N',n1,nS,nb,ONE,L_Full%SPB(lSym,iShp_rs(iShp),i1)%A21,n1,Cg,MxBasSh,ZERO,Tg,n1)
-          do j=1,nS
-            k = kk+(kS(j)-1)*n1
-            LabBig(k+1:k+n1) = LabBig(k+1:k+n1)+Tg(:,j)
-          end do
-        end if
-      end do
-    end do
-    deallocate(kS,Cg,Tg)
-  end if
-
-  call CWTIME(TCT2,TWT2)
-  tThr(1,2,iThr) = tThr(1,2,iThr)+(TCT2-TCT1)
-  tThr(2,2,iThr) = tThr(2,2,iThr)+(TWT2-TWT1)
-
-end subroutine LK_MOtr_M
-
-subroutine LK_IO_M()
-! Store (iAChoVec == 1) or read (ReadInter) the set-1 vectors La,J[k] on LuIChoVec, one record
-! per orbital and significant shell, in the order of the per-orbital loop.
-
-  integer(kind=iwp) :: iaSh, iSh, jK, jK_a, k, lvec
-
-  if (.not.(ReadInter .or. (iAChoVec == 1))) return
-  do jK=1,nO
-    jK_a = kOff(kSym)+jK
-    do iSh=1,Indx(0,jK_a,1)
-      iaSh = Indx(iSh,jK_a,1)
-      if (.not. KeepL(iaSh,jK,1)) cycle
-      lvec = nBasSh(lSym,iaSh)*JNUM
-      k = iOffLab(iaSh)+(jK-1)*lvec
-      if (ReadInter) then
-        call DDAFILE(LuIChoVec(Jsym),2,LabBig(k+1:k+lvec),lvec,iAdr)
-      else
-        call DDAFILE(LuIChoVec(Jsym),1,LabBig(k+1:k+lvec),lvec,iAdr)
-      end if
-    end do
-  end do
-
-end subroutine LK_IO_M
-
-subroutine LK_Faa_M(iaSh)
-! Faa,[k] = max_a |sum_J  LaJ[k2]*LaJ[k1]|  for the shells of list 1 (used only if Fake_CMO2)
-
-  integer(kind=iwp), intent(in) :: iaSh
-  integer(kind=iwp) :: j, jK, k1, k2, n1, na
-
-  na = nBasSh(lSym,iaSh)
-  n1 = na*JNUM
-  do jK=1,nO
-    FaaB(iaSh,jK) = Zero
-    if (.not.(InL(iaSh,jK,1) .and. KeepL(iaSh,jK,1) .and. KeepL(iaSh,jK,kDen))) cycle
-    k1 = iOffLab(iaSh)+(jK-1)*n1
-    k2 = (kDen-1)*nLD+k1
-    do j=1,na
-      FaaB(iaSh,jK) = max(FaaB(iaSh,jK),abs(sum(LabBig(k2+j:k2+n1:na)*LabBig(k1+j:k1+n1:na))))
-    end do
-  end do
-
-end subroutine LK_Faa_M
-
-subroutine LK_Exch_M(iaSh,iThr)
-! Exchange contributions K(a,b) for the shell pairs (iaSh,ibSh), summed over all orbitals k that
-! pass the screening of the per-orbital loop, as one DGEMM with inner dimension JNUM*nk:
-!   K(a,b) = K(a,b) + FactXI * sum_kJ  X2(a,J)[k] * X1(b,J)[k]
-! Thread-safe for distinct iaSh (writes only the K blocks of row iaSh).
-
-  integer(kind=iwp), intent(in) :: iaSh, iThr
-  integer(kind=iwp) :: ibSh, iOffAB, j, jK, kA, kA0, kB, kB0, na, nb, nS
-  real(kind=wp) :: TCX1, TCX2, TWX1, TWX2
-  integer(kind=iwp), allocatable :: kS(:)
-  real(kind=wp), allocatable :: Ag(:), Bg(:)
-
-  na = nBasSh(lSym,iaSh)
-  if (na == 0) return
-  if (.not. any(InL(iaSh,1:nO,1))) return
-
-  call CWTIME(TCX1,TWX1)
-
-  allocate(kS(nO),Ag(na*JNUM*nO),Bg(MxBasSh*JNUM*nO))
-  kA0 = (kDen-1)*nLD+iOffLab(iaSh)
-
-  do ibSh=1,nShell
-
-    nb = nBasSh(lSym,ibSh)
-    if (nb == 0) cycle
-    kB0 = iOffLab(ibSh)
-
-    nS = 0
-    do jK=1,nO
-      if (.not.(InL(iaSh,jK,1) .and. InL(ibSh,jK,kDen))) cycle
-      if (.not.(KeepL(iaSh,jK,kDen) .and. KeepL(ibSh,jK,1))) cycle
-      if (MLs(iaSh,jK,1)*MLs(ibSh,jK,kDen) < tau) cycle
-      ! the estimate from the diagonal exchange elements is used only for MOs1 = MOs2
-      if (Fake_CMO2) then
-        if (sqrt(abs(FaaB(iaSh,jK)*FaaB(ibSh,jK))) < tau/MaxRedT) cycle
-      end if
-      nS = nS+1
-      kS(nS) = jK
-    end do
-    if (nS == 0) cycle
-
-    iOffAB = nnBfShp(nShell*(iaSh-1)+ibSh,lSym)
-
-    if (nS == nO) then
-      call DGEMM_('N','T',na,nb,JNUM*nO,FactXI,LabBig(kA0+1),na,LabBig(kB0+1),nb,ONE,KI%SB(lSym)%A1(iOffAB+1:),na)
-    else
-      do j=1,nS
-        kA = kA0+(kS(j)-1)*na*JNUM
-        Ag((j-1)*na*JNUM+1:j*na*JNUM) = LabBig(kA+1:kA+na*JNUM)
-        kB = kB0+(kS(j)-1)*nb*JNUM
-        Bg((j-1)*nb*JNUM+1:j*nb*JNUM) = LabBig(kB+1:kB+nb*JNUM)
-      end do
-      call DGEMM_('N','T',na,nb,JNUM*nS,FactXI,Ag,na,Bg,nb,ONE,KI%SB(lSym)%A1(iOffAB+1:),na)
-    end if
-
-  end do
-
-  deallocate(kS,Ag,Bg)
-
-  call CWTIME(TCX2,TWX2)
-  tThr(1,3,iThr) = tThr(1,3,iThr)+(TCX2-TCX1)
-  tThr(2,3,iThr) = tThr(2,3,iThr)+(TWX2-TWX1)
-
-end subroutine LK_Exch_M
 
 subroutine LK_Act_Tr(DoT1,DoT2)
 ! First half active transformation of the vectors of the batch, for one or both active MO sets:
