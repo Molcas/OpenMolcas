@@ -54,6 +54,4 @@ end if
 if (Eps_User /= -One) Eps = Eps_User
 if (EpsInf_User /= Zero) EpsInf = EpsInf_User
 
-return
-
 end subroutine DataSol

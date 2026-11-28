@@ -27,8 +27,8 @@ integer(kind=iwp), intent(in) :: n, xord, dkparam
 real(kind=wp), intent(in) :: s(n,n), t(n,n), v(n,n), w(n,n), clight
 real(kind=wp), intent(inout) :: X(n,n), pXp(n,n)
 integer(kind=iwp) :: vord
-real(kind=wp), allocatable :: Tr(:,:), Bk(:,:), EL(:,:), ES(:,:), OL(:,:), OS(:,:), Ep(:), E0(:), KC(:,:), Ws(:,:,:), Co(:), &
-                              SCo(:), MW(:,:,:), ZW(:,:,:,:)
+real(kind=wp), allocatable :: Bk(:,:), Co(:), E0(:), EL(:,:), Ep(:), ES(:,:), KC(:,:), MW(:,:,:), OL(:,:), OS(:,:), SCo(:), &
+                              Tr(:,:), Ws(:,:,:), ZW(:,:,:,:)
 
 ! Transform to free-particle FW picture
 
@@ -84,7 +84,5 @@ call mma_deallocate(OS)
 call mma_deallocate(Ep)
 call mma_deallocate(E0)
 call mma_deallocate(KC)
-
-return
 
 end subroutine dkh_prop

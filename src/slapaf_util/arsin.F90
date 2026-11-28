@@ -34,8 +34,6 @@ end if
 
 ArSin = asin(A)
 
-return
-
 3 format(1X,'Warning argument of aSin= ',1F21.18)
 
 end function arSin

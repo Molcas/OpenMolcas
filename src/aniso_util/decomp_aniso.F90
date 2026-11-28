@@ -57,7 +57,7 @@ if (dbg) then
   end do
 
   write(u6,*)
-  write(u6,*) 'J recovered = '
+  write(u6,*) 'J recovered ='
   do i=1,3
     write(u6,'(3F24.14)') (Dtmp(i,j),j=1,3)
   end do

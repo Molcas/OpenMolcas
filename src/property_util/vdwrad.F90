@@ -49,6 +49,4 @@ if (iAtmNr > size(Radii)) then
 end if
 vdWRad = Radii(iAtmNr)/Angstrom
 
-return
-
 end function vdWRad

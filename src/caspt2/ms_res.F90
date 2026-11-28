@@ -23,13 +23,13 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, JVEC, IST, JST
 real(kind=wp), intent(in) :: Scal
-character(len=1), intent(in) :: CNT
+character, intent(in) :: CNT
 integer(kind=iwp) :: I, IDCI, NTG1, NTG2, NTG3
 real(kind=wp) :: DUMMY(1), DVALUE, OVL
 real(kind=wp), allocatable :: CI1(:), CI2(:), TG1(:), TG2(:), TG3(:)
+integer(kind=iwp), parameter :: iState = 1
 
 NTG1 = NASHT**2
 NTG2 = NASHT**4

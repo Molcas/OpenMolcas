@@ -32,6 +32,7 @@
 
 function Read_Grad(Grad,nGrad,iRoot,iNAC,jNAC)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -69,7 +70,7 @@ else
     call WarningMessage(2,'Bad length in GRADS file')
     call Abend()
   end if
-  nCoup = max(1,nRoots*(nRoots-1)/2)
+  nCoup = max(1,nTri_Elem(nRoots-1))
   call mma_allocate(i_grad,nRoots)
   call mma_allocate(i_nac,nCoup)
   call iDaFile(LuGrad,2,i_grad,nRoots,iAd)
@@ -79,9 +80,9 @@ else
 
   if (iRoot == 0) then
     if ((iNAC /= 0) .and. (jNAC /= 0)) then
-      iSt = max(iNAC,jNAC)-1
+      iSt = max(iNAC,jNAC)
       jSt = min(iNAC,jNAC)
-      idx = iSt*(iSt-1)/2+jSt
+      idx = nTri_Elem(iSt-2)+jSt
       iAd = i_nac(idx)
     else
       iAd = -1

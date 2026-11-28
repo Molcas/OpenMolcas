@@ -17,8 +17,8 @@ subroutine pgamma()
 !                                                                      *
 !***********************************************************************
 
-use Constants, only: Zero, Two, Pi, Half
 use rmat, only: gammaph, gammath, lgamma
+use Constants, only: Zero, Two, Half, Pi
 use Definitions, only: wp, iwp
 
 implicit none
@@ -93,7 +93,5 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine pgamma

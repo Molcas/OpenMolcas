@@ -14,13 +14,13 @@ subroutine PickOrb(Nz,Sort,Gref,Sort_ab,Gref_ab,E,Occ,E_ab,Occ_ab,nShowMOs,nShow
 ! Adapted from SAGIT to work with OpenMolcas (October 2020)            *
 !***********************************************************************
 
-#include "intent.fh"
-
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
-use grid_it_globals, only: iMaxDown, iMaxUp, iReq, isAll, iAuMO, isUHF, itRange, NoSort, nReq, Region
+use grid_it_globals, only: iAuMO, iMaxDown, iMaxUp, iReq, isAll, isUHF, itRange, NoSort, nReq, Region
 use Constants, only: Two
 use Definitions, only: wp, iwp, u6
+
+#include "intent.fh"
 
 implicit none
 integer(kind=iwp), intent(in) :: nMOs, iType(nMOs)
@@ -111,10 +111,8 @@ end if
 if (iAuMO == 0) then
   ishift = 0
   do i=0,nIrrep-1
-    if (nBas(i) > 0) then
-      Sort(i+1) = ishift
-      ! use Sort as temp
-    end if
+    ! use Sort as temp
+    if (nBas(i) > 0) Sort(i+1) = ishift
     ishift = ishift+nBas(i)
   end do
 
@@ -256,7 +254,5 @@ if (isUHF) then
 end if
 nShowMOs = il
 if (isUHF) nShowMOs_ab = il_ab
-
-return
 
 end subroutine PickOrb

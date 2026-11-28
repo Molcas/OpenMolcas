@@ -28,6 +28,4 @@ c(ipos:ipos+linsert-1) = cinsert(1:linsert)
 c(ipos+linsert:lc+linsert) = buff(1:lc-(ipos+idel)+1)
 lc = lc+linsert-idel
 
-return
-
 end subroutine charinsert_cvb

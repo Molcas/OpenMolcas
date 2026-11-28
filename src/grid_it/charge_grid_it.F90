@@ -32,6 +32,7 @@ subroutine Charge_GRID_IT(nSym,nBas,CMO,nCMO,OCCN,iDoIt,long_prt)
 !
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoOri
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -51,7 +52,7 @@ MxTyp = 0
 nTot1 = 0
 do iSym=1,nSym
   MxTyp = MxTyp+nBas(iSym)
-  nTot1 = nTot1+nBas(iSym)*(nBas(iSym)+1)/2
+  nTot1 = nTot1+nTri_Elem(nBas(iSym))
 end do
 call mma_allocate(UBName,MxTyp,label='UBName')
 call Get_cArray('Unique Basis Names',UBName,(LenIn+8)*MxTyp)
@@ -107,7 +108,5 @@ call mma_deallocate(Xocc)
 call mma_deallocate(QQ)
 call mma_deallocate(S)
 call mma_deallocate(UBName)
-
-return
 
 end subroutine Charge_GRID_IT

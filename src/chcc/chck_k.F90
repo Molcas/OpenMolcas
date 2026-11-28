@@ -39,6 +39,4 @@ end do
 write(u6,*) ' Chck K :',bad
 !99 format(a9,1x,i8,1x,4(i3,1x))
 
-return
-
 end subroutine Chck_K

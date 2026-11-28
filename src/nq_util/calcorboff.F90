@@ -17,6 +17,7 @@
 ! ****************************************************************
 subroutine CalcOrbOff()
 
+use Index_Functions, only: nTri_Elem
 use nq_Info, only: iOff_Ash, iOff_Bas, iOff_BasAct, mBas, mIrrep, mOrb, NASH, NASHT, nFro, nIsh, nOrbt, nPot1, OffBas, OffBas2, &
                    OffBasFro, OffOrb, OffOrb2, OffOrbTri
 use Definitions, only: iwp
@@ -40,7 +41,7 @@ do iIrrep=0,mIrrep-1
   OffBasFro(iIrrep) = jOffB_+nFro(iIrrep)
   iOff_BasAct(iIrrep) = jOffB_+nIsh(iIrrep)+nFro(iIrrep)
   OffOrbTri(iIrrep) = nTri
-  nTri = nTri+mOrb(iIrrep)*(mOrb(iIrrep)+1)/2
+  nTri = nTri+nTri_Elem(mOrb(iIrrep))
   jOffA_ = jOffA_+nAsh(iIrrep)
   jOffB_ = jOffB_+mBas(iIrrep)
 end do
@@ -55,7 +56,5 @@ do IIrrep=1,mIrrep-1
   OffBas2(iIrrep) = OffBas2(iIrrep-1)+mBas(iIrrep-1)**2
   OffOrb2(iIrrep) = OffOrb2(iIrrep-1)+mOrb(iIrrep-1)**2
 end do
-
-return
 
 end subroutine CalcOrbOff

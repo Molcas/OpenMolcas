@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-# ifdef _HDF5_
+#ifdef _HDF5_
 integer(kind=iwp) :: pt2wfn_cicoef, pt2wfn_dens, pt2wfn_energy, pt2wfn_heff, pt2wfn_id, pt2wfn_mocoef, pt2wfn_occnum, &
                      pt2wfn_orbene, pt2wfn_refene
 #endif
@@ -178,8 +178,8 @@ subroutine pt2wfn_data()
   use caspt2_module, only: DMRG, iAd1m, nConf, nState
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  real(kind=wp), allocatable :: BUF(:)
   integer(kind=iwp) :: IDISK, ISTATE
+  real(kind=wp), allocatable :: BUF(:)
 
   if (pt2wfn_is_h5) then
     if (.not. DMRG) then
@@ -220,7 +220,7 @@ subroutine pt2wfn_estore(Heff,nState)
   end if
 # else
   unused_var(Heff)
-#endif
+# endif
 
 end subroutine pt2wfn_estore
 
@@ -249,7 +249,7 @@ subroutine pt2wfn_close()
 
   if (pt2wfn_is_h5) call mh5_close_file(pt2wfn_id)
   pt2wfn_id = -1
-#endif
+# endif
 
 end subroutine pt2wfn_close
 

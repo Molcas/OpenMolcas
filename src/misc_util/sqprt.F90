@@ -17,9 +17,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: N
 real(kind=wp), intent(in) :: A(N,N)
-character(len=60) :: FRMT
 integer(kind=iwp) :: I, J
 real(kind=wp) :: BIG
+character(len=60) :: FRMT
 
 BIG = Zero
 do I=1,N
@@ -35,7 +35,5 @@ end if
 do I=1,N
   write(u6,FRMT) A(I,:)
 end do
-
-return
 
 end subroutine SQPRT

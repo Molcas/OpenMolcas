@@ -40,9 +40,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: Nstate
 real(kind=wp), intent(in) :: Heff(Nstate,Nstate), Ueff(Nstate,Nstate), U0(Nstate,Nstate)
-integer(kind=iwp) :: I, IAD15, ID, IDISK, IDR, IDW, IISTATE, ISNUM, ISTATE, J, JOBIPH, JOBMIX, JSNUM, MROOTS, NIDIST, NOLDE
+integer(kind=iwp) :: I, IAD15, ID, IDISK, IDR, IDW, IISTATE, ISNUM, ISTATE, J, JOBIPH, JOBMIX, JSNUM, MROOTS, NIDIST, NOLDE, &
+                     SpaceRec(CI_Space_Rec_Len)
 integer(kind=iwp), allocatable :: IDIST(:), JROOT(:), xL2Act(:), xLevel(:)
-integer(kind=iwp) :: SpaceRec(CI_Space_Rec_Len)
 real(kind=wp), allocatable :: CI1(:), CI2(:), EFFCP(:), OLDE(:), Weight_(:)
 integer(kind=iwp), parameter :: jstate = 1
 
@@ -113,9 +113,8 @@ call mma_allocate(Weight_,MxRoot,Label='Weight_')
 WEIGHT_(1:NROOTS) = WEIGHT(1:NROOTS)
 WEIGHT_(NROOTS+1:) = Zero
 call WR_RASSCF_INFO(JOBMIX,1,iAd15,CI_Lib_Space(jState)%nActEl,CI_Lib_Space(jState)%iSpin,NSYM,CI_Lib_Space(jState)%STSym,NFRO, &
-  NISH,NASH,NDEL,NBAS,8, &
-                    BNAME,(LenIn+8)*MXORB,NCONF,HEADER,144,TITLE,4*18*MXTIT,POTNUC,LROOTS,MROOTS,JROOT,MXROOT,NRAS1,NRAS2,NRAS3, &
-                    NHOLE1,nElec3,IFQCAN,Weight_)
+                    NISH,NASH,NDEL,NBAS,8,BNAME,(LenIn+8)*MXORB,NCONF,HEADER,144,TITLE,4*18*MXTIT,POTNUC,LROOTS,MROOTS,JROOT, &
+                    MXROOT,NRAS1,NRAS2,NRAS3,NHOLE1,nElec3,IFQCAN,Weight_)
 call mma_deallocate(Weight_)
 call mma_deallocate(JROOT)
 ! Copy MO coefficients from JOBIPH to JOBMIX

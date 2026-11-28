@@ -18,7 +18,7 @@ use stdalloc, only: mma_allocate
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: iUHF, iSym, i, nB, nB2, ip, ipO, ipV
+integer(kind=iwp) :: i, ip, ipO, ipV, iSym, iUHF, nB, nB2
 logical(kind=iwp) :: Found
 character(len=*), parameter :: SecNam = 'RPA_RdOrb_FromRunfile'
 integer(kind=iwp), external :: RPA_iUHF
@@ -37,9 +37,7 @@ call mma_allocate(CMO,l_CMO,iUHF,label='CMO(RPA)')
 
 ! Read CMO array(s) from Runfile
 call Get_dArray_chk('Last orbitals',CMO(:,1),nB2)
-if (iUHF == 2) then
-  call Get_dArray('CMO_ab',CMO(:,2),nB2)
-end if
+if (iUHF == 2) call Get_dArray('CMO_ab',CMO(:,2),nB2)
 
 ! Allocate memory for orbital energies
 nB = nBas(1)
@@ -59,14 +57,10 @@ call mma_allocate(VirEn,maxval(l_VirEn),iUHF,label='VirEn')
 
 ! Read orbital energies from Runfile
 call qpg_dArray('OrbE',Found,l_EMO)
-if ((.not. Found) .or. (l_EMO == 0)) then
-  call RPA_Warn(3,SecNam//': Did not find OrbE')
-end if
+if ((.not. Found) .or. (l_EMO == 0)) call RPA_Warn(3,SecNam//': Did not find OrbE')
 call mma_allocate(EMO,l_EMO,iUHF,label='OrbE')
 call Get_dArray('OrbE',EMO(:,1),l_EMO)
-if (l_EMO /= nB) then
-  call RPA_Warn(3,SecNam//': unexpected EMO dimension')
-end if
+if (l_EMO /= nB) call RPA_Warn(3,SecNam//': unexpected EMO dimension')
 ip = 1
 ipO = 1
 ipV = 1

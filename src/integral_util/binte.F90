@@ -57,6 +57,4 @@ call mma_deallocate(grint)
 call RecPrt(' In Binte: Ggrin',' ',Ggrin,nz,(k+1)*(k/2+1)*(k/4+1))
 #endif
 
-return
-
 end subroutine binte

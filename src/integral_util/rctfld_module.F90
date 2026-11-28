@@ -81,7 +81,7 @@ contains
 
 subroutine PCM_Info_Dmp()
 
-  integer(kind=iwp) :: i, l_cRF, l_iRF, l_bRF, l_rRF
+  integer(kind=iwp) :: i, l_bRF, l_cRF, l_iRF, l_rRF
   integer(kind=iwp), allocatable :: bRF(:), iRF(:)
   real(kind=wp), allocatable :: rRF(:)
   character(len=:), allocatable :: cRF
@@ -242,7 +242,7 @@ end subroutine PCM_Info_Dmp
 
 subroutine PCM_Info_Get()
 
-  integer(kind=iwp) :: i, l_cRF, l_iRF, l_bRF, l_rRF
+  integer(kind=iwp) :: i, l_bRF, l_cRF, l_iRF, l_rRF
   integer(kind=iwp), allocatable :: bRF(:), iRF(:)
   real(kind=wp), allocatable :: rRF(:)
   character(len=:), allocatable :: cRF
@@ -279,7 +279,7 @@ subroutine PCM_Info_Get()
   i = i+1
   nTs = iRF(i)
   i = i+1
-  NOrdInp = iRF(i:i+size(NOrdInp)-1)
+  NOrdInp(:) = iRF(i:i+size(NOrdInp)-1)
   i = i+size(NOrdInp)
   nPCM_Info = iRF(i)
   i = i+1
@@ -300,7 +300,7 @@ subroutine PCM_Info_Get()
   i = i+1
   rds = rRF(i)
   i = i+1
-  Cordsi(:,:) = reshape(rRF(i:i+size(Cordsi)-1), shape(Cordsi))
+  Cordsi(:,:) = reshape(rRF(i:i+size(Cordsi)-1),shape(Cordsi))
   i = i+size(Cordsi)
   polsi = rRF(i)
   i = i+1
@@ -358,7 +358,6 @@ subroutine PCM_Info_Get()
   i = i+1
   scal14 = rRF(i)
   call mma_deallocate(rRF)
-
 
   l_bRF = 14
   call mma_allocate(bRF,l_bRF,label='bRF')

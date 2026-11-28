@@ -139,7 +139,7 @@ if (nD == 1) then
       end if
     end do
   else
-    ntmp = nint(sum(OccVec(:,1)))
+    ntmp = nint(sum(OccVec(:,1)),kind=iwp)
     OccVec(:,:) = Zero
     tmp1 = real(ntmp,kind=wp)
     do i=1,(ntmp+1)/2
@@ -179,7 +179,7 @@ else
       end if
     end do
   else
-    ntmp = nint(sum(OccVec(:,1:2)))
+    ntmp = nint(sum(OccVec(:,1:2)),kind=iwp)
     OccVec(:,:) = Zero
     tmp1 = real(ntmp,kind=wp)
     do i=1,(ntmp+1)/2
@@ -243,7 +243,7 @@ if (SpinSet .and. (.not. Skip)) then
   write(u6,*) '   iAu_ab=',iAu_ab
   write(u6,*) '   qa-qb=',qa-qb
 # endif
-  idiff = iAu_ab-int(qa-qb)
+  idiff = iAu_ab-int(qa-qb,kind=iwp)
   if (idiff /= 0) then
 #   ifdef _DEBUGPRINT_
     write(u6,*) '   yes indeed, spin has changed!'
@@ -296,7 +296,7 @@ if (.not. Skip) then
     if (nD == 1) then
       iOff = 0
       do iSym=1,nSym
-        n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1)))
+        n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1),kind=iwp))
         nOcc(iSym,1) = n/2
         iOff = iOff+nBas(iSym)
       end do
@@ -306,13 +306,13 @@ if (.not. Skip) then
     else
       iOff = 0
       do iSym=1,nSym
-        n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1)))
+        n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1),kind=iwp))
         nOcc(iSym,1) = n
         iOff = iOff+nBas(iSym)
       end do
       iOff = 0
       do iSym=1,nSym
-        n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),2)))
+        n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),2),kind=iwp))
         nOcc(iSym,2) = n
         iOff = iOff+nBas(iSym)
       end do
@@ -356,7 +356,7 @@ if (FermSet .and. NoFerm) then
   end do
   OccVec(:,:) = Zero
   if (nD == 1) then
-    ntmp = nint(-Tot_el_charge)/2
+    ntmp = nint(-Tot_el_charge,kind=iwp)/2
     do i=1,ntmp
       if (Ind(i,1) < 0) then
         call WarningMessage(2,'chklumo: Cannot find meaningful occupations')
@@ -366,7 +366,7 @@ if (FermSet .and. NoFerm) then
     end do
     iOff = 0
     do iSym=1,nSym
-      n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1)))
+      n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1),kind=iwp))
       nOcc(iSym,1) = n/2
       iOff = iOff+nBas(iSym)
     end do
@@ -375,7 +375,7 @@ if (FermSet .and. NoFerm) then
     write(u6,'(10f12.6)') (OccVec(i,1),i=1,nVec)
 #   endif
   else
-    ntmp = (nint(-Tot_el_charge)-iAU_AB)/2
+    ntmp = (nint(-Tot_el_charge,kind=iwp)-iAU_AB)/2
     do i=1,ntmp+iAU_AB
       if (Ind(i,1) < 0) then
         call WarningMessage(2,'chklumo: Cannot find meaningful occupations')
@@ -391,13 +391,13 @@ if (FermSet .and. NoFerm) then
     end do
     iOff = 0
     do iSym=1,nSym
-      n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1)))
+      n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),1),kind=iwp))
       nOcc(iSym,1) = n
       iOff = iOff+nBas(iSym)
     end do
     iOff = 0
     do iSym=1,nSym
-      n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),2)))
+      n = sum(int(OccVec(iOff+1:iOff+nBas(iSym),2),kind=iwp))
       nOcc(iSym,2) = n
       iOff = iOff+nBas(iSym)
     end do
@@ -420,6 +420,5 @@ call mma_deallocate(OccVec)
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine ChkLumo

@@ -19,39 +19,39 @@
 !                                                                      *
 !***********************************************************************
 
-subroutine StdIn_Name(Name)
+subroutine StdIn_Name(FName)
 
 use Definitions, only: iwp, u6
 
 implicit none
-character(len=16), intent(out) :: Name
-character(len=132) :: Line
+character(len=16), intent(out) :: FName
 integer(kind=iwp) :: i, ib, ie, Iter, nName
+character(len=132) :: Line
 
-nName = len(Name)
+nName = len(FName)
 if (nName /= 16) then
-  write(u6,*) 'StdIn_Name: Wrong length of character Name'
+  write(u6,*) 'StdIn_Name: Wrong length of character FName'
   call Abend()
 end if
 !write(u6,*) 'nName=',nName
 
-Name = 'Stdin.  '
+FName = 'Stdin.'
 call get_environment_variable('EMIL_RC2',Line)
 read(Line,'(I132.132)') Iter
 !write(u6,*) 'Line=',Line
 !write(u6,*) 'Iter=',Iter
 Iter = Iter+1
 if (Line(1:1) == ' ') then
-  Name(7:7) = '2'
+  FName(7:7) = '2'
 else if (Iter <= 9) then
-  write(Name(7:7),'(I1)') Iter
+  write(FName(7:7),'(I1)') Iter
 else if (Iter <= 99) then
-  write(Name(7:8),'(I2)') Iter
+  write(FName(7:8),'(I2)') Iter
 else
   write(u6,*) 'StdIn_Name: Error in Line!'
   call Abend()
 end if
-Line = ' '
+Line = ''
 call get_environment_variable('EMIL_InLoop',Line)
 ib = -1
 ie = -1
@@ -63,10 +63,8 @@ do i=1,len(Line)
     exit
   end if
 end do
-Name(index(Name,' '):) = '.'//Line(ib:ie)
+FName(index(FName,' '):) = '.'//Line(ib:ie)
 !write(u6,*) '>',Line,'<',ib,ie
-!write(u6,*) 'StdIn=',Name
-
-return
+!write(u6,*) 'StdIn=',FName
 
 end subroutine StdIn_Name

@@ -33,12 +33,12 @@ use Definitions, only: wp, iwp
 
 implicit none
 logical(kind=iwp), intent(in) :: includeFrozen, includeDeleted
-integer(kind=iwp) :: nSpin, iSym, l_lCMO, lnFro, lnOcc, Zeros, lnVir, lnDel, iSpin
+integer(kind=iwp) :: iSpin, iSym, l_lCMO, lnDel, lnFro, lnOcc, lnVir, nSpin, Zeros
 character(len=6) :: BName(2)
 integer(kind=iwp), allocatable :: loc(:,:)
 real(kind=wp), allocatable :: lCMO(:)
-integer(kind=iwp), external :: RPA_iUHF
 character(len=*), parameter :: SecNam = 'ChoRPA_MOTra'
+integer(kind=iwp), external :: RPA_iUHF
 
 nSpin = RPA_iUHF()
 if (nSpin == 1) then

@@ -37,6 +37,4 @@ if (up2date(iobj)) return
 if (iprint >= 1) write(u6,'(/,a,i3,2a)') ' Untouch object no.',iobj,', name : ',charobj(iobj)
 up2date(iobj) = .true.
 
-return
-
 end subroutine untouch_cvb

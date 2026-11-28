@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_FNO(irc,D_ab,D_ii,EOcc,EVir,Sorted,DelOrig)
-!
 ! F. Aquilante, Geneva May 2008  (snick in Pedersen's code)
 
 use ChoMP2, only: nBatch

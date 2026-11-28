@@ -58,6 +58,4 @@ do iCntrc=nCntrc,1,-1
   end if
 end do
 
-return
-
 end subroutine OrdExp1

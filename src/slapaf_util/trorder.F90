@@ -27,6 +27,4 @@ do i=2,nX
   end do
 end do
 
-return
-
 end subroutine TROrder

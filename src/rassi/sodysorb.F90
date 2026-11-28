@@ -99,8 +99,8 @@ if (.not. DYSEXPORT) then ! Approximative amplitude calculation
   call ZTRNSF(NSS,USOR,USOI,SODYSAMPSR,SODYSAMPSI)
 
   ! Compute the magnitude of the complex amplitudes as an approximation
-  SODYSAMPSR(:,:) = SODYSAMPSR*SODYSAMPSR
-  SODYSAMPSI(:,:) = SODYSAMPSI*SODYSAMPSI
+  SODYSAMPSR(:,:) = SODYSAMPSR(:,:)**2
+  SODYSAMPSI(:,:) = SODYSAMPSI(:,:)**2
   SODYSAMPS(:,:) = sqrt(SODYSAMPSR+SODYSAMPSI)
 
 end if ! Approximative amplitude calculation

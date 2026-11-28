@@ -120,6 +120,4 @@ else
   call Quit(_RC_IO_ERROR_READ_)
 end if
 
-return
-
 end subroutine ABBoth

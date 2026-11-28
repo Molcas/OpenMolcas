@@ -32,6 +32,4 @@ else
   call applyt_cvb(civbs,gjorb2)
 end if
 
-return
-
 end subroutine applyts_cvb

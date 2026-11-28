@@ -55,7 +55,7 @@ real(kind=wp), intent(in) :: SCLFAC
 integer(kind=iwp) :: IACT, IDIAG, IEL, IIEL, IIELMAX, IIELMIN, IIORB, IJ, IJOFF, ILEX, ILEX0, ILEX1, ILEX2, IORB1, IORB2, IORBMAX, &
                      IORBMIN, ISCR(1000), JEL, JJ, JJEL, JJELMAX, JJELMIN, JJORB, JORB1, JORB2, JORBMAX, JORBMIN, KEL, KEND, &
                      KKORB, KKSTR
-real(kind=wp) :: SIGNIJ, SIGNJ, SGN, SGNARR(0:63)
+real(kind=wp) :: SGN, SGNARR(0:63), SIGNIJ, SIGNJ
 
 !PAM2009 Array of values, replacing expressions such as (-One)**INT:
 SGNARR(0::2) = One

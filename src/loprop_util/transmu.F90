@@ -30,6 +30,5 @@ call DGEMM_('T','N',nDim,nDim,nDim,One,Ttot,nDim,Temp,nDim,Zero,SqMu,nDim)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine TransMu

@@ -11,7 +11,7 @@
 
 subroutine INTX(FockI,Temp1,Temp2,Temp3,Temp4,Fock,rMo,loper,idisp)
 
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: CMO, DspVec, G1t, ipCM, ipMat, ipMatLT, nA, nB, nDens, SWLbl
 use Orbital_Spaces, only: nAsh, nIsh, nSym
@@ -133,58 +133,58 @@ if (btest(nTPert(iDisp),1)) then ! 1 el contribution
     Label = SwLbl(idisp)
     iopt = 0
     irc = -1
-    Temp1(:)=Zero
+    Temp1(:) = Zero
     call RdOne(irc,iopt,Label,jDisp,Temp1,iop)
     if (iRc /= 0) then
       write(u6,*) 'IntX: Error reading MCKINT'
       write(u6,'(A,A)') 'Label=',Label
       call Abend()
     end if
-    If (Label=="MLTPL  1" .and. iOp==1) Then
-       ! check if we have to correct the dipole moment integrals. They should be expanded around the origin, (0,0,0).
-       nSize=0
-       do iS=1,nSym
+    if ((Label == 'MLTPL  1') .and. (iOp == 1)) then
+      ! check if we have to correct the dipole moment integrals. They should be expanded around the origin, (0,0,0).
+      nSize = 0
+      do iS=1,nSym
+        do jS=1,iS
+          if (nBas(is)*nBas(js) /= 0) then
+            if (Mul(iS,jS) == loper+1) then
+              if (iS == jS) then
+                nSize = nSize+nTri_Elem(nBas(iS))
+              else
+                nSize = nSize+nBas(iS)*nBas(jS)
+              end if
+            end if
+          end if
+        end do
+      end do
+      Origin(1:3) = Temp1(nSize+1:nSize+3)
+      if (Origin(jDisp) /= Zero) then
+        ! We need to correct the matrix
+        Label = 'MLTPL  0'
+        iopt = 0
+        irc = -1
+        Temp2(:) = Zero
+        kDisp = 1
+        call RdOne(irc,iopt,Label,kDisp,Temp2,iop)
+        nSize = 0
+        do iS=1,nSym
           do jS=1,iS
-             If (nBas(is)*nBas(js) /= 0) Then
-                If (Mul(iS,jS) == loper+1) Then
-                   If (iS==jS) Then
-                      nSize=nSize+nBas(iS)*(nBas(iS)+1)/2
-                   Else
-                      nSize=nSize+nBas(iS)*nBas(jS)
-                   End If
-                End If
-             End If
-          End Do
-       End Do
-       Origin(1:3)=Temp1(nSize+1: nSize+3)
-       If (Origin(jDisp)/=Zero) Then
-          ! We need to correct the matrix
-          Label = 'MLTPL  0'
-          iopt = 0
-          irc = -1
-          Temp2(:)=Zero
-          kDisp=1
-          call RdOne(irc,iopt,Label,kDisp,Temp2,iop)
-          nSize=0
-          do iS=1,nSym
-             do jS=1,iS
-                If (nBas(is)*nBas(js) /= 0) Then
-                   If (Mul(iS,jS) == loper+1) Then
-                      If (iS==jS) Then
-                         Temp1(nSize+1:nSize+nBas(iS)*(nBas(iS)+1)/2)=Temp1(nSize+1:nSize+nBas(iS)*(nBas(iS)+1)/2) &
-                                                                    + Origin(jDisp)*Temp2(nSize+1:nSize+nBas(iS)*(nBas(iS)+1)/2)
-                         nSize=nSize+nBas(iS)*(nBas(iS)+1)/2
-                      Else
-                         Write (6,*) 'Ugh!'
-                         Call abend()
-                         nSize=nSize+nBas(iS)*nBas(jS)
-                      End If
-                   End If
-                End If
-             End Do
-          End Do
-       End If
-    End If
+            if (nBas(is)*nBas(js) /= 0) then
+              if (Mul(iS,jS) == loper+1) then
+                if (iS == jS) then
+                  Temp1(nSize+1:nSize+nTri_Elem(nBas(iS))) = Temp1(nSize+1:nSize+nTri_Elem(nBas(iS)))+ &
+                                                             Origin(jDisp)*Temp2(nSize+1:nSize+nTri_Elem(nBas(iS)))
+                  nSize = nSize+nTri_Elem(nBas(iS))
+                else
+                  write(u6,*) 'Ugh!'
+                  call abend()
+                  nSize = nSize+nBas(iS)*nBas(jS)
+                end if
+              end if
+            end if
+          end do
+        end do
+      end if
+    end if
   end if
 end if
 

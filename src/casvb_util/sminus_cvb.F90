@@ -60,6 +60,4 @@ do ivec=1,nvec
   if (cnrmto > 1.0e-10_wp) bikto((ivec-1)*ndetto+1:ivec*ndetto) = cnrmfrom/cnrmto*bikto((ivec-1)*ndetto+1:ivec*ndetto)
 end do
 
-return
-
 end subroutine sminus_cvb

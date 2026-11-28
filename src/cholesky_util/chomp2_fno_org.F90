@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_fno_Org(irc,Delete,P_ab,P_ii,EOcc,EVir,Wrk,lWrk)
-!
 !  F. Aquilante, Geneva May 2008  (snick to Pedersen's code)
 
 use Symmetry_Info, only: Mul

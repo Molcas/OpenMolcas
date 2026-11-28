@@ -18,8 +18,8 @@ integer(kind=iwp), intent(in) :: nCMOs, ihdf5
 real(kind=wp), intent(in) :: CMO(nCMOs)
 logical(kind=iwp), intent(in) :: Do_int
 integer(kind=iwp) :: nAsh(8), nBas(8), nDel(8), nFro(8), nIsh(8), nSsh(8), nSym
-character(len=*), parameter :: BName = '_CHMOT'
 logical(kind=iwp), parameter :: InitChoEnv = .true.
+character(len=*), parameter :: BName = '_CHMOT'
 
 call Get_iScalar('nSym',nSym)
 call Get_iArray('nBas',nBas,nSym)

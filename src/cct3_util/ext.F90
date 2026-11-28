@@ -88,6 +88,7 @@ subroutine ext(wrk,wrksize,nind,exttyp,u,v,ssu,ssv,ssx,a,ssa,b,ssb,rc)
 ! 2       2     A(p,q)     -> B _q (p)             Yes
 !               A(pq)      -> B _q (p)             NCI
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type, mmul, nshf
 use Definitions, only: wp, iwp
 
@@ -215,7 +216,7 @@ if (nind == 4) then
           nhelp1 = dimq*dimr*dims
           call exth1(wrk(posa),wrk(posb),dimp,nhelp1,u,1)
         else if (key == 2) then
-          nhelp1 = dimp*(dimp-1)/2
+          nhelp1 = nTri_Elem(dimp-1)
           nhelp2 = dimr*dims
           call exth4(wrk(posa),wrk(posb),dimp,nhelp1,nhelp2,u)
         else
@@ -258,7 +259,7 @@ if (nind == 4) then
         dimr = dimm(a%d(0,3),a%d(ia,5))
         dims = dimm(a%d(0,4),a%d(ia,6))
         if (symr == syms) then
-          nhelp1 = dimq*dimr*(dimr-1)/2
+          nhelp1 = dimq*nTri_Elem(dimr-1)
         else
           nhelp1 = dimq*dimr*dims
         end if
@@ -312,16 +313,16 @@ if (nind == 4) then
 
         if (key == 1) then
           if (symr == syms) then
-            nhelp1 = dimq*dimr*(dimr-1)/2
+            nhelp1 = dimq*nTri_Elem(dimr-1)
           else
             nhelp1 = dimq*dimr*dims
           end if
           call exth1(wrk(posa),wrk(posb),dimp,nhelp1,u,1)
 
         else if (key == 2) then
-          nhelp1 = dimp*(dimp-1)/2
+          nhelp1 = nTri_Elem(dimp-1)
           if (symr == syms) then
-            nhelp2 = dimr*(dimr-1)/2
+            nhelp2 = nTri_Elem(dimr-1)
           else
             nhelp2 = dimr*dims
           end if
@@ -330,7 +331,7 @@ if (nind == 4) then
         else
           ! key=3
           if (symr == syms) then
-            nhelp1 = dimr*(dimr-1)/2
+            nhelp1 = nTri_Elem(dimr-1)
           else
             nhelp1 = dimr*dims
           end if
@@ -421,7 +422,7 @@ if (nind == 4) then
         dimr = dimm(a%d(0,3),a%d(ia,5))
         dims = dimm(a%d(0,4),a%d(ia,6))
         if (symr == syms) then
-          nhelp1 = dimr*(dimr-1)/2
+          nhelp1 = nTri_Elem(dimr-1)
         else
           nhelp1 = dimr*dims
         end if
@@ -505,7 +506,7 @@ if (nind == 4) then
         dimr = dimm(a%d(0,3),a%d(ia,5))
         dims = dimm(a%d(0,4),a%d(ia,6))
         if (symp == symq) then
-          nhelp1 = dimp*(dimp-1)/2
+          nhelp1 = nTri_Elem(dimp-1)
         else
           nhelp1 = dimp*dimq
         end if
@@ -569,7 +570,7 @@ if (nind == 4) then
           call exth3(wrk(posa),wrk(posb),nhelp1,dimr,dims,u,1)
         else if (key == 2) then
           nhelp1 = dimp*dimq
-          nhelp2 = dimr*(dimr-1)/2
+          nhelp2 = nTri_Elem(dimr-1)
           call exth5(wrk(posa),wrk(posb),nhelp1,dimr,nhelp2,u)
         else
           ! key=3
@@ -622,23 +623,23 @@ if (nind == 4) then
         !4.3.4.* realize extraction
         if (key == 1) then
           if (symp == symq) then
-            nhelp1 = dimp*(dimq-1)/2
+            nhelp1 = nTri_Elem(dimq-1)
           else
             nhelp1 = dimp*dimq
           end if
           call exth3(wrk(posa),wrk(posb),nhelp1,dimr,dims,u,1)
         else if (key == 2) then
           if (symp == symq) then
-            nhelp1 = dimp*(dimq-1)/2
+            nhelp1 = nTri_Elem(dimq-1)
           else
             nhelp1 = dimp*dimq
           end if
-          nhelp2 = dimr*(dimr-1)/2
+          nhelp2 = nTri_Elem(dimr-1)
           call exth5(wrk(posa),wrk(posb),nhelp1,dimr,nhelp2,u)
         else
           ! key=3
           if (symp == symq) then
-            nhelp1 = dimp*(dimq-1)/2
+            nhelp1 = nTri_Elem(dimq-1)
           else
             nhelp1 = dimp*dimq
           end if
@@ -818,13 +819,13 @@ if (nind == 4) then
           dims = dimm(a%d(0,4),a%d(ia,6))
 
           if (ssu == ssv) then
-            nhelp1 = dimp*(dimp-1)/2
+            nhelp1 = nTri_Elem(dimp-1)
           else
             nhelp1 = dimp*dimq
           end if
 
           if (symr == syms) then
-            nhelp2 = dimr*(dimr-1)/2
+            nhelp2 = nTri_Elem(dimr-1)
           else
             nhelp2 = dimr*dims
           end if
@@ -875,7 +876,7 @@ if (nind == 4) then
           nhelp1 = dimp*dimq
 
           if (symr == syms) then
-            nhelp2 = dimr*(dimr-1)/2
+            nhelp2 = nTri_Elem(dimr-1)
           else
             nhelp2 = dimr*dims
           end if
@@ -965,7 +966,7 @@ if (nind == 4) then
           dims = dimm(a%d(0,4),a%d(ia,6))
 
           if (ssu == ssv) then
-            nhelp1 = dimr*(dimr-1)/2
+            nhelp1 = nTri_Elem(dimr-1)
           else
             nhelp1 = dimr*dims
           end if
@@ -1060,13 +1061,13 @@ if (nind == 4) then
           dims = dimm(a%d(0,4),a%d(ia,6))
 
           if (ssu == ssv) then
-            nhelp1 = dimr*(dimr-1)/2
+            nhelp1 = nTri_Elem(dimr-1)
           else
             nhelp1 = dimr*dims
           end if
 
           if (symp == symq) then
-            nhelp2 = dimp*(dimp-1)/2
+            nhelp2 = nTri_Elem(dimp-1)
           else
             nhelp2 = dimp*dimq
           end if
@@ -1117,7 +1118,7 @@ if (nind == 4) then
           nhelp1 = dimr*dims
 
           if (symp == symq) then
-            nhelp2 = dimp*(dimp-1)/2
+            nhelp2 = nTri_Elem(dimp-1)
           else
             nhelp2 = dimp*dimq
           end if
@@ -1237,7 +1238,5 @@ else
   return
 
 end if
-
-return
 
 end subroutine ext

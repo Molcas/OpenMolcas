@@ -17,11 +17,11 @@ subroutine GASCI(ISM,ISPC,nTUVX,TUVX)
 ! Jeppe Olsen, Winter of 1995
 
 use CandS, only: ICSM, ICSPC, ISSM, ISSPC
-use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI_VEC, CI1BT, CIBT, CLBT, CLEBT, Deallocate_Local_Arrays, ECORE, ECORE_ORIG, &
-                      I12, I_RES_AB, nDEXS, nHEXS, IADVICE, IBSPGPFTP, ICISTR, IDC, IDIAG, IDISK, IGSOCC, IH1FORM, IPHGAS, &
-                      IPRCIX, IREFSM, IRESTR, kvec3_length, LCSBLK, LUDIA, LUSC1, MNHL, MXINKA, MXNSTR, MXNTTS, MXPNGAS, MXPNSMST, &
-                      MXSOOB, NCSF_PER_SYM, NELEC, NELFSPGP, NELFTP, NGAS, NHLFSPGP, NIRREP, NOBPT, NOBPTS, NOCSF, NOCTYP, NSMOB, &
-                      NSTFSMSPGP, NSTSO, PSSIGN, VEC3, XISPSM
+use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI1BT, CI_VEC, CIBT, CLBT, CLEBT, Deallocate_Local_Arrays, ECORE, ECORE_ORIG, &
+                      I12, I_RES_AB, IADVICE, IBSPGPFTP, ICISTR, IDC, IDIAG, IDISK, IGSOCC, IH1FORM, IPHGAS, IPRCIX, IREFSM, &
+                      IRESTR, kvec3_length, LCSBLK, LUDIA, LUSC1, MNHL, MXINKA, MXNSTR, MXNTTS, MXPNGAS, MXPNSMST, MXSOOB, &
+                      NCSF_PER_SYM, nDEXS, NELEC, NELFSPGP, NELFTP, NGAS, nHEXS, NHLFSPGP, NIRREP, NOBPT, NOBPTS, NOCSF, NOCTYP, &
+                      NSMOB, NSTFSMSPGP, NSTSO, PSSIGN, VEC3, XISPSM
 #ifdef _DEBUGPRINT_
 use lucia_data, only: ICMBSPC, IGSOCCX, LCMBSPC
 #endif
@@ -83,7 +83,7 @@ do JJGASSPC=1,LCMBSPC(ISPC)
 end do
 #endif
 
-NDET = int(XISPSM(ISM,ISPC))
+NDET = int(XISPSM(ISM,ISPC),kind=iwp)
 !NEL = NELCI(ISPC)
 NEL = 0
 #ifdef _DEBUGPRINT_
@@ -133,8 +133,8 @@ LBLOCK = MXSOOB
 !end if
 LBLOCK = max(LBLOCK,LCSBLK)
 ! JESPER : Should reduce I/O
-LBLOCK = max(int(XISPSM(IREFSM,1)),MXSOOB)
-if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1))
+LBLOCK = max(int(XISPSM(IREFSM,1),kind=iwp),MXSOOB)
+if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1),kind=iwp)
 
 ! Information about block structure- needed by new PICO2 routine.
 ! Memory for partitioning of C vector

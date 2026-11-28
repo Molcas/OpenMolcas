@@ -77,7 +77,7 @@ integer(kind=iwp) :: iDisk_mod, iext, iRc, lStdNam, ltmp, Lu_mod, max_Bytes, max
                      p_Buf, start_char, temp
 character(len=256) :: tmp
 character(len=80) :: Text
-character(len=8) :: Stdnam, ext
+character(len=8) :: ext, Stdnam
 character(len=*), parameter :: TheName = 'MpDaFile'
 integer(kind=iwp), external :: AixOpn, isFreeUnit, StrnLn
 interface
@@ -220,7 +220,5 @@ else
     iDisk_mod = 0
   end do
 end if
-
-return
 
 end subroutine MpDaFile

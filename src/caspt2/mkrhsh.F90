@@ -35,7 +35,7 @@ real(kind=wp), intent(inout) :: ERI1(nERI1), ERI2(nERI2), SCR(nSCR)
 integer(kind=iwp) :: IA, IAABS, IATOT, IB, IBABS, IBTOT, IBUF, ICASE, II, IIABS, IJ, IJABS, ISYM, ISYMA, ISYMB, ISYMI, ISYMJ, &
                      IVAM, IVAP, IVIM, IVIP, IVM, IVP, LVM, LVP, NASM, NASP, NISM, NISP, NVM, NVP
 real(kind=wp) :: A, B
-real(kind=wp), parameter :: SQI2 = sqrt(Half), SQ3 = sqrt(Three)
+real(kind=wp), parameter :: SQ3 = sqrt(Three), SQI2 = sqrt(Half)
 
 do ISYM=1,NSYM
   NASP = NAGEB(ISYM)

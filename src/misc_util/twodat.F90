@@ -102,6 +102,26 @@ private
 !                                                                      *
 !----------------------------------------------------------------------*
 
+integer(kind=iwp), parameter :: sNew = 0
+integer(kind=iwp), parameter :: isId    = 1, &
+                                isVer   = isId+1, &
+                                isOrd   = isVer+1, &
+                                isForm  = isOrd+1, &
+                                isSym   = isForm+1, &
+                                isBas   = isSym+1, &
+                                isSkip  = isBas+8, &
+                                isDAdr  = isSkip+8, &
+                                isMxDa  = isDadr+176, &
+                                isPkTh  = isMxDa+1, &
+                                isPkCt  = isPkTh+2, &   ! unused
+                                isPkSc  = isPkCt+2, &   ! unused
+                                isPkPa  = isPkSc+2, &
+                                isPkAs  = isPkPa+1, &   ! unused
+                                isPkTb  = isPkAs+1, &   ! unused
+                                isFree  = isPkTb+4096, &
+                                lTocTwo = isFree+10
+integer(kind=iwp), parameter :: iNoNum = -1, lBatch = 1296, lDaRec = 1024, nSect = 32, lStRec = nSect*lDaRec, lTop = 4
+
 type FInfo_type
   integer(kind=iwp) :: ID = 4098, VN = 1024
 end type FInfo_type
@@ -126,26 +146,6 @@ type rc_type
                        RD11 = 15
 end type rc_type
 type(rc_type), parameter :: rcTwo = rc_type()
-
-integer(kind=iwp), parameter :: sNew = 0
-integer(kind=iwp), parameter :: isId    = 1, &
-                                isVer   = isId   +1, &
-                                isOrd   = isVer  +1, &
-                                isForm  = isOrd  +1, &
-                                isSym   = isForm +1, &
-                                isBas   = isSym  +1, &
-                                isSkip  = isBas  +8, &
-                                isDAdr  = isSkip +8, &
-                                isMxDa  = isDadr +176, &
-                                isPkTh  = isMxDa +1, &
-                                isPkCt  = isPkTh +2, &   ! unused
-                                isPkSc  = isPkCt +2, &   ! unused
-                                isPkPa  = isPkSc +2, &
-                                isPkAs  = isPkPa +1, &   ! unused
-                                isPkTb  = isPkAs +1, &   ! unused
-                                isFree  = isPkTb +4096, &
-                                lTocTwo = isFree +10
-integer(kind=iwp), parameter :: iNoNum = -1, lBatch = 1296, lDaRec = 1024, nSect = 32, lStRec = nSect*lDaRec, lTop = 4
 
 type AuxTwo_type
   integer(kind=iwp) :: Unt = 0, DaDa = 0, Upk8 = 0, lBf1 = 0, Npq = 0

@@ -38,9 +38,9 @@ use Definitions, only: u6
 
 implicit none
 #include "int_interface.fh"
-integer(kind=iwp) :: i, iAnga(4), iChxyz, iDCRT(0:7), iDum, iFd, iOrdOp, ip1, ip2, ip3, ipI, ipIn, iStb(0:7), &
-                     ix, iy, iz, jCoSet(8,8), jElem, kab, lab, labcd, lcd, lDCRT, LmbdT, mabMax, mabMin, mArr, mcdMax, mcdMin, &
-                     nData, nDCRT, nFLOP, nMem, nOp, nStb, nT
+integer(kind=iwp) :: i, iAnga(4), iChxyz, iDCRT(0:7), iDum, iFd, iOrdOp, ip1, ip2, ip3, ipI, ipIn, iStb(0:7), ix, iy, iz, &
+                     jCoSet(8,8), jElem, kab, lab, labcd, lcd, lDCRT, LmbdT, mabMax, mabMin, mArr, mcdMax, mcdMin, nData, nDCRT, &
+                     nFLOP, nMem, nOp, nStb, nT
 real(kind=wp) :: C(3), CoorAC(3,2), Coori(3,4), Fact, Factx, Facty, Factz, TC(3)
 logical(kind=iwp) :: NoLoop, NoSpecial
 real(kind=wp), allocatable :: ZFd(:), ZRFd(:)
@@ -76,8 +76,8 @@ do iOrdOp=0,nOrdOp
   iAnga(2) = lb
   iAnga(3) = iOrdOp
   iAnga(4) = 0
-  Coori(:,1) = A
-  Coori(:,2) = RB
+  Coori(:,1) = A(:)
+  Coori(:,2) = RB(:)
   mabMin = nTri3_Elem1(max(la,lb)-1)
   mabMax = nTri3_Elem1(la+lb)-1
   if (EQ(A,RB)) mabMin = nTri3_Elem1(la+lb-1)
@@ -101,9 +101,9 @@ do iOrdOp=0,nOrdOp
   ! Find center to accumulate angular momentum on. (HRR)
 
   if (la >= lb) then
-    CoorAC(:,1) = A
+    CoorAC(:,1) = A(:)
   else
-    CoorAC(:,1) = RB
+    CoorAC(:,1) = RB(:)
   end if
 
   ! Loop over centers of the external field.
@@ -175,9 +175,9 @@ do iOrdOp=0,nOrdOp
         end do
       end do
 
-      CoorAC(:,2) = TC
-      Coori(:,3) = TC
-      Coori(:,4) = TC
+      CoorAC(:,2) = TC(:)
+      Coori(:,3) = TC(:)
+      Coori(:,4) = TC(:)
 
       ! Compute integrals with the Rys quadrature.
 
@@ -217,8 +217,8 @@ do iOrdOp=0,nOrdOp
 
 #     ifdef _DEBUGPRINT_
       write(u6,*) (Fact*ZFd(i),i=1,nTri_Elem1(iOrdOp))
-      call RecPrt('Array(ip1)',' ',Array(ip1),nZeta,(la+1)*(la+2)/2*(lb+1)*(lb+2)/2*nTri_Elem1(iOrdOp))
-      call RecPrt('rFinal',' ',rFinal,nZeta,(la+1)*(la+2)/2*(lb+1)*(lb+2)/2*nIC)
+      call RecPrt('Array(ip1)',' ',Array(ip1),nZeta,nTri_Elem1(la)*nTri_Elem1(lb)*nTri_Elem1(iOrdOp))
+      call RecPrt('rFinal',' ',rFinal,nZeta,nTri_Elem1(la)*nTri_Elem1(lb)*nIC)
 #     endif
 
     end do ! End loop over DCRs

@@ -33,6 +33,4 @@ call mxattb_cvb(orbs,orbs,norb,norb,norb,tmp)
 call mxprint_cvb(tmp,norb,norb,0)
 call mma_deallocate(tmp)
 
-return
-
 end subroutine report_cvb

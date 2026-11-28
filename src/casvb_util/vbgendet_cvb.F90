@@ -107,6 +107,4 @@ call mma_deallocate(idetbvb)
 call mma_deallocate(iwrk1)
 call mma_deallocate(iwrk2)
 
-return
-
 end subroutine vbgendet_cvb

@@ -74,6 +74,4 @@ call RecPrt('Final Hessian',' ',H,nInter,nInter)
 call Put_dArray('Hss_Q',H,nInter**2)
 call mma_deallocate(H)
 
-return
-
 end subroutine RowHessian

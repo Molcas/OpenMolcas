@@ -42,6 +42,4 @@ end do
 
 write(u6,*) ' W2+ chck ',bad
 
-return
-
 end subroutine Chck_W2p

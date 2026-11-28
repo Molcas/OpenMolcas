@@ -58,7 +58,7 @@ set (sources
      tractl.F90
      trafo.F90
      transform_procedures.F90
-     transp_MOs.F90
+     transp_mos.F90
      tratoc.F90
 )
 

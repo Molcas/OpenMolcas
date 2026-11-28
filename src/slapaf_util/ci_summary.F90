@@ -187,8 +187,6 @@ call Add_Info('HEADING',[shead],1,4)
 call mma_Deallocate(g)
 call mma_Deallocate(h)
 
-return
-
 100 format(5X,A,T40,ES12.5,A)
 101 format(5X,A,T21,ES12.5)
 110 format(5X,'Average energy: ',F15.8,' + ',F12.8,'*x + ',F12.8,'*y')

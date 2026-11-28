@@ -26,9 +26,9 @@ use Definitions, only: wp, iwp
 implicit none
 character(len=LenIn+8), intent(in) :: Bas1(*), Bas2(*)
 integer(kind=iwp), intent(in) :: nBas1, nBas2, indt1(*)
-integer(kind=iwp), intent(_OUT_) :: indt2(*)
 real(kind=wp), intent(in) :: Orb1(*), occ1(*), eorb1(*)
 real(kind=wp), intent(_OUT_) :: Orb2(*), occ2(*), eorb2(*)
+integer(kind=iwp), intent(_OUT_) :: indt2(*)
 integer(kind=iwp) :: i, Ibas1, Ibas2, imo, lmo1, lmo2, Nzero
 integer(kind=iwp), allocatable :: Izero(:)
 
@@ -103,7 +103,5 @@ if (nBas1 < nBas2) then
 end if
 
 call mma_deallocate(Izero)
-
-return
 
 end subroutine expandbas

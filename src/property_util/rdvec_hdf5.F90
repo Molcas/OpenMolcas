@@ -48,8 +48,8 @@ real(kind=wp), intent(_OUT_) :: CMO(*), Occ(*), Ene(*)
 integer(kind=iwp), intent(_OUT_) :: Ind(*)
 #ifdef _HDF5_
 integer(kind=iwp) :: Beta, nB
-character(len=128) :: DataSet, su, sl
-character(len=1), allocatable :: typestring(:)
+character(len=128) :: DataSet, sl, su
+character, allocatable :: typestring(:)
 
 Beta = 0
 su = ''
@@ -57,7 +57,7 @@ sl = ''
 if (index(Label,'A') > 0) then
   Beta = -1
   su = 'ALPHA_'
-  sl = 'alpha '
+  sl = 'alpha'
 end if
 if (index(Label,'B') > 0) then
   if (Beta /= 0) then
@@ -66,7 +66,7 @@ if (index(Label,'B') > 0) then
   end if
   Beta = 1
   su = 'BETA_'
-  sl = 'beta '
+  sl = 'beta'
 end if
 
 if (index(Label,'E') > 0) then
@@ -124,7 +124,6 @@ unused_var(Ind(1))
 call WarningMessage(2,'Calling RdVec_HDF5, but HDF5 is disabled')
 call AbEnd()
 
-return
 #endif
 
 end subroutine RdVec_HDF5

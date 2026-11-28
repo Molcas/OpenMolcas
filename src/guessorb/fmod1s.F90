@@ -239,7 +239,7 @@ call put_darray('Guessorb',CMOs,nSqrTot)
 call put_darray('Guessorb energies',Evec,nBasTot)
 call Put_iArray('nOrb',nBas,nSym)
 call mma_allocate(Aux1,nBasTot)
-Aux1(:) = 0.0d0
+Aux1(:) = Zero
 Lu = 20
 Title = 'Guess orbitals'
 call WrVec('GSSORB',Lu,'COE',nSym,nBas,nBas,CMOs,Aux1,Evec,iDummy,Title)

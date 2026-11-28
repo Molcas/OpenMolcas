@@ -153,6 +153,4 @@ end if
 call CSCALE(indx,INTSYM,C,SQ2INV)
 call CSCALE(indx,INTSYM,S,SQ2)
 
-return
-
 end subroutine ABCD

@@ -71,6 +71,4 @@ call iDaFile(Lu,iOpt,idum,1,iDisk)
 iPT2 = idum(1)
 call dDaFile(Lu,iOpt,Weight,MxRoot,iDisk)
 
-return
-
 end subroutine WR_RASSCF_Info

@@ -84,8 +84,8 @@ implicit none
 real(kind=wp), intent(inout) :: RHO2(*), RHO2S(*), RHO2A(*), S2_TERM1
 integer(kind=iwp), intent(in) :: IASM, IATP, IBSM, IBTP, NIA, NIB, JASM, JATP, JBSM, JBTP, NJA, NJB, IAGRP, IBGRP, NGAS, IAOC(*), &
                                  IBOC(*), JAOC(*), JBOC(*), MXPNGAS, NOBPTS(MXPNGAS,*), IOBPTS(MXPNGAS,*), MAXK, NSMOB, IUSEAB, NORB
-integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
 real(kind=wp), intent(in) :: SB(*), CB(*), SCLFAC
+integer(kind=iwp), intent(_OUT_) :: I1(*), I2(*), I3(*), I4(*)
 real(kind=wp), intent(_OUT_) :: XI1S(*), XI2S(*), XI3S(*), XI4S(*), X(*), CJRES(*), SIRES(*)
 logical(kind=iwp), intent(in) :: IPACK
 integer(kind=iwp) :: I, IDOCOMP, II, IJ, IJSM, IJTYP, IKABTC, IKORD, IOFF, ISM, ITP(20), ITYP, J, JI, JJ, JOFF, JSM, JTP(20), &
@@ -239,13 +239,12 @@ do IJTYP=1,NIJTYP
 
 #         ifdef _CUDA_BLAS_
           CudaStatus = 0
-          if (NPROCS == 1) then
+          if (NPROCS == 1) &
             CudaStatus = LUCIA_GSBBD2B_CUDA_ROUTE(X,SB,CB,I1,XI1S,I3,XI3S,I4,XI4S,I2,XI2S,NIA,NIB,NJA,NJB,NKASTR,KABOT,LKABTC, &
                                                   NKBSTR,NI,NJ,NK,NL,IKORD,int(IOFF,c_int64_t),int(JOFF,c_int64_t), &
                                                   int(KOFF,c_int64_t),int(LOFF,c_int64_t),int(NORB,c_int64_t), &
                                                   merge(1_c_int64_t,0_c_int64_t,IPACK),merge(1_c_int64_t,0_c_int64_t, &
                                                   (KTYP == JTYP) .and. (KSM == JSM) .and. (ITYP == LTYP) .and. (ISM == LSM)))
-          end if
           if (CudaStatus == -1) call SYSABENDMSG('lucia_util/gsbbd2b','CUDA execution failed','')
           if (CudaStatus /= 1) then
             if (.not. HaveGathered) then

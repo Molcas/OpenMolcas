@@ -39,7 +39,7 @@ real(kind=wp) :: xa, xb, ya, yb, za, zb
 
 !ii = nTri3_Elem(la)
 !jj = nTri3_Elem(lb)
-rKappa(:) = rKappa*Zeta**(-OneHalf)
+rKappa(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 do ixa=0,la
   iyaMax = la-ixa
   do ixb=0,lb
@@ -148,7 +148,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnT1_mck

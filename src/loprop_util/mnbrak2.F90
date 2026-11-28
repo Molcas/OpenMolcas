@@ -22,7 +22,7 @@ real(kind=wp), intent(out) :: cx, fa, fb, fc
 ! External function f and its arguments
 real(kind=wp), external :: f
 real(kind=wp), intent(in) :: q_a, q_b, dipole_a, dipole_b, r_a, r_b
-real(kind=wp) :: vx, fv, coefA, coefB
+real(kind=wp) :: coefA, coefB, fv, vx
 logical(kind=iwp) :: Def
 real(kind=wp), parameter :: Lim = 100.0_wp, Ratio = Half*(One+sqrt(Five)), Thr = 1.0e-20_wp
 logical(kind=iwp), parameter :: Absolute = .true.

@@ -262,8 +262,8 @@ do JCBATCH=JCBAT_INI,JCBAT_END
 
           if (NIA*NIB == 0) cycle
           if ((IRESTRICT == 1) .and. &
-              ((JASM > IASM) .or. (JASM == IASM) .and. (JATP > IATP) .or. (JASM == IASM) .and. (JATP == IATP) .and. &
-               (JBTP > IBTP))) cycle
+              ((JASM > IASM) .or. ((JASM == IASM) .and. (JATP > IATP)) .or. &
+               ((JASM == IASM) .and. (JATP == IATP) .and. (JBTP > IBTP)))) cycle
           ! Are the two blocks connected by allowed excitation
           call CON_BLOCKS(IATP,IBTP,LLATP,LLBTP,IASM,IBSM,LLASM,LLBSM,ICONSPA,ICONSPB,NOCTPA,NOCTPB,MXEXC,IH_OCC_CONS,INTERACT)
 
@@ -276,7 +276,7 @@ do JCBATCH=JCBAT_INI,JCBAT_END
 #         endif
 
           if ((IDC == 2) .and. (IASM == IBSM) .and. (IATP == IBTP) .and. &
-              ((LLBSM > LLASM) .or. (LLASM == LLBSM) .and. (LLBTP > LLATP))) cycle
+              ((LLBSM > LLASM) .or. ((LLASM == LLBSM) .and. (LLBTP > LLATP)))) cycle
 
 #         ifdef _DEBUGPRINT_
           write(u6,*) ' RSSBCB will be called for'

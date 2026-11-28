@@ -32,19 +32,20 @@ subroutine FragPMmG( &
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Definitions, only: iwp
 
 implicit none
 #include "mem_interface.fh"
-integer(kind=iwp) :: nOrder, maxDensSize, iCnttp, jCnttp, iAng, jAng, iShll, jShll, ip, nac, ncb, nExpi, nExpj, nBasisi, nBasisj
+integer(kind=iwp) :: iAng, iCnttp, ip, iShll, jAng, jCnttp, jShll, maxDensSize, nac, nBasisi, nBasisj, ncb, nExpi, nExpj, nOrder
 
 nOrder = 0
 Mem = 0
 maxDensSize = 0
 ! largest possible fragment energy weighted density matrix
 do iCnttp=1,nCnttp
-  if (dbsc(iCnttp)%nFragType > 0) maxDensSize = max(maxDensSize,dbsc(iCnttp)%nFragDens*(dbsc(iCnttp)%nFragDens+1)/2)
+  if (dbsc(iCnttp)%nFragType > 0) maxDensSize = max(maxDensSize,nTri_Elem(dbsc(iCnttp)%nFragDens))
 end do
 
 do iCnttp=1,nCnttp
@@ -54,7 +55,7 @@ do iCnttp=1,nCnttp
     iShll = dbsc(iCnttp)%iVal+iAng
     nExpi = Shells(iShll)%nExp
     nBasisi = Shells(iShll)%nBasis
-    if (nExpi == 0 .or. nBasisi == 0) cycle
+    if ((nExpi == 0) .or. (nBasisi == 0)) cycle
 
     do jCnttp=iCnttp,nCnttp
       ! still figure out how to loop only over the centers belonging to the
@@ -65,10 +66,10 @@ do iCnttp=1,nCnttp
         jShll = dbsc(jCnttp)%iVal+jAng
         nExpj = Shells(jShll)%nExp
         nBasisj = Shells(jShll)%nBasis
-        if (nExpj == 0 .or. nBasisj == 0) cycle
+        if ((nExpj == 0) .or. (nBasisj == 0)) cycle
 
         ip = 2*maxDensSize
-        nac = 4*(la+1)*(la+2)/2*(iAng+1)*(iAng+2)/2
+        nac = 4*nTri_Elem1(la)*nTri_Elem1(iAng)
         ip = ip+nExpi*nac
         ip = ip+3*nExpi
         ip = ip+nExpi
@@ -85,7 +86,7 @@ do iCnttp=1,nCnttp
         Mem = max(Mem,ip)
         ip = ip-nExpi*(6+3*nHer*((la+2)+(iAng+1)+(lr+1)+(la+2)*(iAng+1)*(lr+1))+1)
 
-        ncb = 4*(jAng+1)*(jAng+2)/2*(lb+1)*(lb+2)/2
+        ncb = 4*nTri_Elem1(jAng)*nTri_Elem1(lb)
         ip = ip+nExpj*ncb
         ip = ip+3*nExpj
         ip = ip+nExpj
@@ -112,7 +113,5 @@ do iCnttp=1,nCnttp
 
 end do ! iCnttp
 nHer = nOrder
-
-return
 
 end subroutine FragPMmG

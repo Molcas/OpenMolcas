@@ -34,6 +34,4 @@ do i=1,no
   end do
 end do
 
-return
-
 end subroutine MkD_Q46

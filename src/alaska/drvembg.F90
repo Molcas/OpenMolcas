@@ -32,6 +32,7 @@ subroutine DrvEMBg(Grad,Temp,nGrad)
 !             University of Geneva, Switzerland                        *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
 use Para_Info, only: King
@@ -68,7 +69,7 @@ call Set_Basis_Mode('Valence')
 call Setup_iSD()
 nDens = 0
 do iIrrep=0,nIrrep-1
-  nDens = nDens+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  nDens = nDens+nTri_Elem(nBas(iIrrep))
 end do
 
 !     DFT-OFE    gradient                                              *
@@ -104,7 +105,5 @@ end if
 !                                                                      *
 call Free_iSD()
 call CWTime(TCpu2,TWall2)
-
-return
 
 end subroutine DrvEMBg

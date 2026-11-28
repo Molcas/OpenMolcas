@@ -35,7 +35,7 @@ xdInv = One/ddx
 dddx = ddx/Ten+ddx
 do iArg=1,nArg
   if (Arg(iArg) < TMax) then
-    n = iPntr(int((Arg(iArg)+dddx)*xdInv))
+    n = iPntr(int((Arg(iArg)+dddx)*xdInv,kind=iwp))
     z = Arg(iArg)-x0(n)
     Root(:,iArg) = (((((R6(n,:)*z+R5(n,:))*z+R4(n,:))*z+R3(n,:))*z+R2(n,:))*z+R1(n,:))*z+R0(n,:)
     Weight(:,iArg) = (((((W6(n,:)*z+W5(n,:))*z+W4(n,:))*z+W3(n,:))*z+W2(n,:))*z+W1(n,:))*z+W0(n,:)
@@ -46,7 +46,5 @@ do iArg=1,nArg
     Weight(:,iArg) = HerW(:)*si
   end if
 end do
-
-return
 
 end subroutine Rys66

@@ -22,7 +22,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp) :: iUHF, iSym, iSpin, l_Fro
+integer(kind=iwp) :: iSpin, iSym, iUHF, l_Fro
 logical(kind=iwp) :: Freeze, Prnt
 integer(kind=iwp), allocatable :: Fro(:)
 integer(kind=iwp), external :: RPA_iUHF

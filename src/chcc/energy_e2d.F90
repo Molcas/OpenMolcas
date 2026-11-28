@@ -50,6 +50,4 @@ end do
 e = Two*e+ehlp
 eos = Two*eos+ehlp
 
-return
-
 end subroutine Energy_E2d

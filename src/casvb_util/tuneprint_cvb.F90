@@ -86,6 +86,4 @@ else if (imethod == 4) then
   write(u6,'(/,a)') ' -------------------------------------------------------------------------'
 end if
 
-return
-
 end subroutine tuneprint_cvb

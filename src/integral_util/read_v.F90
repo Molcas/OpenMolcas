@@ -23,6 +23,4 @@ ierr = 0
 read(lunit,*,iostat=istatus) (work(istrt+i),i=0,iend-istrt,inc)
 if (istatus > 0) ierr = 1
 
-return
-
 end subroutine Read_v

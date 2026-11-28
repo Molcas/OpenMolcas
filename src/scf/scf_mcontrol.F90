@@ -42,7 +42,7 @@ else
 
   !1
   call MolcasControl('Cho_ALGO',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) ALGO
     call Error_check()
     if (istatus /= 0) return
@@ -51,7 +51,7 @@ else
   end if
   !2
   call MolcasControl('Chotime',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) timings
     call Error_check()
     if (istatus /= 0) return
@@ -60,7 +60,7 @@ else
   end if
   !3
   call MolcasControl('En_thr',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) Ethr
     call Error_check()
     if (istatus /= 0) return
@@ -69,7 +69,7 @@ else
   end if
   !4
   call MolcasControl('D_thr',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) Dthr
     call Error_check()
     if (istatus /= 0) return
@@ -78,7 +78,7 @@ else
   end if
   !5
   call MolcasControl('F_thr',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) Fthr
     call Error_check()
     if (istatus /= 0) return
@@ -87,7 +87,7 @@ else
   end if
   !6
   call MolcasControl('MaxIter',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) nIter(1)
     call Error_check()
     if (istatus /= 0) return
@@ -96,7 +96,7 @@ else
   end if
   !7
   call MolcasControl('nScreen',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) nScreen
     call Error_check()
     if (istatus /= 0) return
@@ -105,7 +105,7 @@ else
   end if
   !8
   call MolcasControl('dmpK',Val)
-  if (Val(1:4) /= '    ') then
+  if (Val(1:4) /= '') then
     read(Val,*,iostat=istatus) dmpK
     call Error_check()
     if (istatus /= 0) return
@@ -157,11 +157,8 @@ if (icount > 0) then
   ! Initialize the control system with the new values
 
   call MolcasControlInit(List)
-  return
 
 end if
-
-return
 
 100 format(A21,',Cho_ALGO=',I2,',Chotime=',L2,',dmpK=',ES11.4,',En_thr=',ES11.4,',D_thr=',ES11.4,',F_thr=',ES11.4,',MaxIter=',I4, &
            ',nScreen=',I4)

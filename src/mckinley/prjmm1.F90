@@ -74,6 +74,4 @@ end do
 nHer = nOrder
 !write(u6,*) 'mem',Mem
 
-return
-
 end subroutine PrjMm1

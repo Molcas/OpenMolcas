@@ -51,6 +51,4 @@ else
   call Map3_132(Tmp,L2,nc,DimGrpbe(deGrp),DimGrpa(cGrp))
 end if
 
-return
-
 end subroutine GetChVHlp3

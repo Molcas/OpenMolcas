@@ -11,13 +11,13 @@
 
 subroutine GenerateGeoms(Q)
 
-use Quater_globals, only: translate, rotate, ngeoms, list, XYZ1, XYZ2
+use Quater_globals, only: list, ngeoms, rotate, translate, XYZ1, XYZ2
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(in) :: Q(0:3)
-real(kind=wp) :: Vtrans(3)
 integer(kind=iwp) :: igeom, iLU
+real(kind=wp) :: Vtrans(3)
 character(len=6) :: fname
 integer(kind=iwp), external :: isfreeunit
 
@@ -38,7 +38,5 @@ do igeom=1,ngeoms+2
   call PrintGeom(iLU,list(igeom)%nat,list(igeom)%title,list(igeom)%geo,list(igeom)%geolbl)
   close(iLU)
 end do
-
-return
 
 end subroutine GenerateGeoms

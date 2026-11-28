@@ -68,6 +68,4 @@ call mma_deallocate(pSAR)
 call RecPrt('S_AR in Sphericals',' ',SAR,iCmp_a*iCmp_r,nCntrc_a*nCntrc_r)
 #endif
 
-return
-
 end subroutine One_Int

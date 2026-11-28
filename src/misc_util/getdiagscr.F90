@@ -28,8 +28,6 @@ integer(kind=iwp) :: INFO
 real(kind=wp) :: Scr(2)
 
 call DSYEV_('V','U',nDim,Mat,nDim,EigVal,Scr,-1,INFO)
-NScr = int(Scr(1))
-
-return
+NScr = int(Scr(1),kind=iwp)
 
 end subroutine GetDiagScr

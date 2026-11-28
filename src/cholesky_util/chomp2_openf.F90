@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_OpenF(iOpt,iTyp,iSym)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: open (iOpt=1), close and keep (iOpt=2), or close and

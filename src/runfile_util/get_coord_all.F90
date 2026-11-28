@@ -47,6 +47,4 @@ call Get_dArray('Unique Coordinates',CU,3*nAtoms)
 call Get_Coord_All_(CU,nAtoms,Coord_All,nAtoms_All)
 call mma_deallocate(CU)
 
-return
-
 end subroutine Get_Coord_All

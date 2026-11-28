@@ -43,6 +43,4 @@ if (IEL /= 1) then
 end if
 ISTOP = 1
 
-return
-
 end subroutine CHEL

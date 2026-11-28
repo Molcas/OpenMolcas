@@ -27,7 +27,7 @@ subroutine tosigX(m1,m2,m3,m4,angint,mcombina,ncontl1,ncontl2,ncontl3,ncontl4,ca
 !bs with indices one or three  (sigma_+ and sigma_-)- combinations
 
 use AMFI_global, only: Lmax
-use Constants, only: Zero, One, speed => c_in_au
+use Constants, only: Zero, One, c_in_au
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -39,7 +39,7 @@ real(kind=wp), intent(out) :: carteX(ncontl1,ncontl3,ncontl2,ncontl4)
 logical(kind=iwp), intent(in) :: cleaner
 integer(kind=iwp) :: iblock, irun, isgnM(-1:1,-1:1,-1:1,-1:1), ityp, Mabs1, Mabs2, Mabs3, Mabs4
 real(kind=wp) :: factor, prexz1234
-real(kind=wp), parameter :: fine = One/speed, speed2 = speed**2
+real(kind=wp), parameter :: fine = One/c_in_au, speed2 = c_in_au**2
 
 !write(u6,*) ' begin tosigx'
 !bs cleaning up the integral-array
@@ -188,7 +188,5 @@ if (cleaner) then
     carteX(irun,irun,:,:) = Zero
   end do
 end if
-
-return
 
 end subroutine tosigX

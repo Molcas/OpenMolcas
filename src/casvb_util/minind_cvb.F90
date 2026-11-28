@@ -26,6 +26,4 @@ do i=1,i_dim
   minind_cvb = minind_cvb+ixmin(iminor(i)-1,i)
 end do
 
-return
-
 end function minind_cvb

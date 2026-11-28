@@ -247,6 +247,4 @@ do irel=1,nijrel
   call mxatb_cvb(relorb(:,:,irel),orbs(:,jorb),norb,norb,1,orbs(:,iorb))
 end do
 
-return
-
 end subroutine symtrizorbs_cvb

@@ -28,8 +28,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iType, iVec, jVec
-real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 integer(kind=iwp) :: iCase, iSym, lg_v1, lg_v2, NAS, NIN, NIS
+real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 
 call TIMING(CPU0,CPU,TIO0,TIO)
 

@@ -29,7 +29,7 @@ integer(kind=iwp) :: iga_arrays = 0
 real(kind=wp) :: DBL_MB(2)
 type(Alloc1DArray_Type) :: GA_arrays(max_ga_arrays)
 
-public :: GA_arrays, Allocate_GA_Array, Deallocate_GA_Array, DBL_MB
+public :: Allocate_GA_Array, DBL_MB, Deallocate_GA_Array, GA_arrays
 
 contains
 

@@ -56,7 +56,7 @@ if (TraOnly) then
 
   call Allocate_DT(FLT_MO(1),nOrb,nOrb,nSym,aCase='TRI',Ref=FI)
   call Allocate_DT(FLT_MO(2),nOrb,nOrb,nSym,aCase='TRI',Ref=FA)
-  !
+
   ! It only performs the MO transformation of FI and FA
   ! ---------------------------------------------------
   !
@@ -324,7 +324,5 @@ end if
 call Deallocate_DT(CMO)
 call Deallocate_DT(FLT(2))
 call Deallocate_DT(FLT(1))
-
-return
 
 end subroutine CHO_CAS_DRV

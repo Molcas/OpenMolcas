@@ -128,6 +128,5 @@ call mma_deallocate(Tmp2)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Get_H

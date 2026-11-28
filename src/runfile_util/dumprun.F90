@@ -77,6 +77,4 @@ write(u6,*)
 !----------------------------------------------------------------------*
 call DaClos(Lu)
 
-return
-
 end subroutine DumpRun

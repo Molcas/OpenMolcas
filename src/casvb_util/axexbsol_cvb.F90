@@ -114,6 +114,4 @@ if (ipdd >= 2) then
   call vecprint_cvb(solp,itdav)
 end if
 
-return
-
 end subroutine axexbsol_cvb

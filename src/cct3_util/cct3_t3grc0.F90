@@ -38,13 +38,14 @@ subroutine cct3_t3grc0(nind,typ,typp,typq,typr,typs,stot,med,post)
 ! !N.B. (this routine cannot run with +OP2)
 ! N.B. this routine does not test stupidities
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem
 use CCT3_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nind, typ, typp, typq, typr, typs, stot
-integer(kind=iwp), intent(out) :: post
 type(Map_Type), intent(inout) :: med
+integer(kind=iwp), intent(out) :: post
 integer(kind=iwp) :: i, nhelp1, nhelp2, nhelp3, nhelp4, nsymq, nsymr, pos, rsk1, rsk2, sp, spq, spqr, sq, sr, ss
 
 ! To fix some compiler warnings
@@ -111,7 +112,7 @@ else if (nind == 2) then
 
     ! def length
     if ((typ == 1) .and. (sp == sq)) then
-      med%d(i,2) = nhelp1*(nhelp1-1)/2
+      med%d(i,2) = nTri_Elem(nhelp1-1)
     else
       med%d(i,2) = nhelp1*nhelp2
     end if
@@ -185,30 +186,30 @@ else if (nind == 3) then
 
       ! def length
       if ((typ == 1) .and. (sp == sq)) then
-        med%d(i,2) = nhelp1*(nhelp1-1)*nhelp3/2
+        med%d(i,2) = nTri_Elem(nhelp1-1)*nhelp3
       else if ((typ == 2) .and. (sq == sr)) then
-        med%d(i,2) = nhelp1*nhelp2*(nhelp2-1)/2
+        med%d(i,2) = nhelp1*nTri_Elem(nhelp2-1)
       else if (typ == 5) then
         if (sp == sr) then
-          med%d(i,2) = nhelp1*(nhelp1-1)*(nhelp1-2)/6
+          med%d(i,2) = nTri3_Elem(nhelp1-2)
         else if (sp == sq) then
-          med%d(i,2) = nhelp1*(nhelp1-1)*nhelp3/2
+          med%d(i,2) = nTri_Elem(nhelp1-1)*nhelp3
         else if (sq == sr) then
-          med%d(i,2) = nhelp1*nhelp2*(nhelp2-1)/2
+          med%d(i,2) = nhelp1*nTri_Elem(nhelp2-1)
         else
           med%d(i,2) = nhelp1*nhelp2*nhelp3
         end if
       else if ((typ == 7) .and. (sp == sq)) then
-        med%d(i,2) = nhelp1*(nhelp1+1)*nhelp3/2
+        med%d(i,2) = nTri_Elem(nhelp1)*nhelp3
       else if ((typ == 8) .and. (sq == sr)) then
-        med%d(i,2) = nhelp1*nhelp2*(nhelp2+1)/2
+        med%d(i,2) = nhelp1*nTri_Elem(nhelp2)
       else if (typ == 11) then
         if (sp == ss) then
-          med%d(i,2) = nhelp1*(nhelp1+1)*(nhelp1+2)/6
+          med%d(i,2) = nTri3_Elem(nhelp1)
         else if (sp == sq) then
-          med%d(i,2) = nhelp1*(nhelp1+1)*nhelp3/2
+          med%d(i,2) = nTri_Elem(nhelp1)*nhelp3
         else if (sq == sr) then
-          med%d(i,2) = nhelp1*nhelp2*(nhelp2+1)/2
+          med%d(i,2) = nhelp1*nTri_Elem(nhelp2)
         else
           med%d(i,2) = nhelp1*nhelp2*nhelp3
         end if
@@ -314,7 +315,5 @@ med%d(0,3) = typr
 med%d(0,4) = typs
 med%d(0,5) = i-1
 med%d(0,6) = typ
-
-return
 
 end subroutine cct3_t3grc0

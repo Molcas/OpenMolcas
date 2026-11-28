@@ -54,6 +54,4 @@ do i=1,nIrrep-1
   end if
 end do
 
-return
-
 end function iDeg

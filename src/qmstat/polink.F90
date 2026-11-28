@@ -60,10 +60,10 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: iAtom2, iCi, iCstart, iTri, iQ_Atoms
 real(kind=wp), intent(inout) :: Energy, FFp(nPart*nPol,3)
-real(kind=wp), intent(out) :: VpolMat(iTri), Poli(iCi,10), xyzMyQ(3), xyzQuQ(6)
 real(kind=wp), intent(in) :: Fil(nPart*nPol,3,iCi,10), polfac, qTot, ChaNuc(iQ_Atoms), xyzMyI(3), xyzMyP(3), RoMat(iTri), CT(3)
+real(kind=wp), intent(out) :: VpolMat(iTri), Poli(iCi,10), xyzMyQ(3), xyzQuQ(6)
 integer(kind=iwp) :: i, iCnum, Iu, j, l
-real(kind=wp) :: CofC(3), Gunnar(10), G(3), qD(6), qK(6), qQ(6), qs, Trace1, Trace2, xyzMyC(3)
+real(kind=wp) :: CofC(3), G(3), Gunnar(10), qD(6), qK(6), qQ(6), qs, Trace1, Trace2, xyzMyC(3)
 real(kind=wp), allocatable :: Dm(:,:), Eil(:,:), Qm(:), QQm(:,:)
 
 !----------------------------------------------------------------------*
@@ -74,7 +74,7 @@ call mma_allocate(Dm,iCi,3,label='Dm')
 call mma_allocate(QQm,iCi,6,label='QQm')
 call mma_allocate(Eil,iAtom2,3,label='Eil')
 iCnum = iCStart/nCent
-Qm(1:iQ_Atoms) = -ChaNuc !Here is nuclear contribution added to atoms.
+Qm(1:iQ_Atoms) = -ChaNuc(:) !Here is nuclear contribution added to atoms.
 Qm(iQ_Atoms+1:) = Zero
 Dm(:,:) = Zero
 QQm(:,:) = Zero
@@ -135,19 +135,19 @@ Trace1 = qQ(1)+qQ(4)+qQ(6)
 Trace2 = qD(1)+qD(4)+qD(6)
 Trace1 = Trace1
 Trace2 = Trace2
-xyzQuQ(:) = OneHalf*(qQ+qD)+qK
+xyzQuQ(:) = OneHalf*(qQ(:)+qD(:))+qK(:)
 xyzQuQ(1) = xyzQuQ(1)-Half*(Trace1+Trace2)
 xyzQuQ(4) = xyzQuQ(4)-Half*(Trace1+Trace2)
 xyzQuQ(6) = xyzQuQ(6)-Half*(Trace1+Trace2)
 if (ChargedQM) then !If charged system, then do...
   qs = Zero
   do i=1,iCi
-    CofC(:) = CofC+abs(Qm(i))*outxyz(:,i) !Center of charge
+    CofC(:) = CofC(:)+abs(Qm(i))*outxyz(:,i) !Center of charge
     qs = qs+abs(Qm(i))
   end do
-  CofC(:) = CofC/qs
-  G(:) = CofC-outxyz(:,1)+Cordst(:,1) !Where C-of-C is globally
-  xyzMyC(:) = xyzMyC+qtot*G !Dipole
+  CofC(:) = CofC(:)/qs
+  G(:) = CofC(:)-outxyz(:,1)+Cordst(:,1) !Where C-of-C is globally
+  xyzMyC(:) = xyzMyC(:)+qtot*G(:) !Dipole
 end if
 do i=1,3
   ! Change sign on both the dipoles, which in effect gives
@@ -193,7 +193,7 @@ call mma_deallocate(Eil)
 ! small anyway, so this is not a major restriction.                    *
 !----------------------------------------------------------------------*
 Gunnar(:) = Zero
-Gunnar(2:4) = PolFac*(xyzMyP+xyzMyQ+xyzMyI+xyzMyC)
+Gunnar(2:4) = PolFac*(xyzMyP(:)+xyzMyQ(:)+xyzMyI(:)+xyzMyC(:))
 do l=1,iCi
   ! Potential from the apparent surface charge, see Boettcher (4.22).
   Gunnar(1) = Gunnar(2)*outxyz(1,l)+Gunnar(3)*outxyz(2,l)+Gunnar(4)*outxyz(3,l)
@@ -221,7 +221,5 @@ end do
 do i=1,iQ_Atoms
   Energy = Energy-2*Poli(i,1)*ChaNuc(i)
 end do
-
-return
 
 end subroutine Polink

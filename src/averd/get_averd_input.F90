@@ -30,14 +30,14 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 character(len=72), intent(inout) :: Title
-real(kind=wp), intent(inout) :: ThrOcc
 integer(kind=iwp), intent(inout) :: iPrint, nSet
 logical(kind=iwp), intent(inout) :: DensityBased
+real(kind=wp), intent(inout) :: ThrOcc
 integer(kind=iwp) :: iChrct, Last, LuRd
 character(len=180) :: Key
 character(len=4) :: Kword
-character(len=180), external :: Get_Ln
 integer(kind=iwp), external :: iCLast
+character(len=180), external :: Get_Ln
 
 #include "warnings.h"
 
@@ -98,7 +98,7 @@ do
       Key = Get_Ln(LuRd)
       call Get_F1(1,ThrOcc)
 
-    case ('END ')
+    case ('END')
 
       exit
 
@@ -108,7 +108,7 @@ do
 
       iChrct = len(KWord)
       Last = iCLast(KWord,iChrct)
-      write(u6,*) ' '
+      write(u6,*)
       write(u6,'(1x,a,a)') Kword(1:Last),' is not a valid keyword!'
       write(u6,*) ' ERROR!'
       call Quit(_RC_INPUT_ERROR_)
@@ -118,7 +118,5 @@ do
 end do
 
 !-- A most Graceful Exit.
-
-return
 
 end subroutine Get_Averd_input

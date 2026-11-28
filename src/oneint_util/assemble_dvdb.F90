@@ -31,7 +31,7 @@ real(kind=wp), intent(inout) :: EFInt(nZeta*nTri_Elem1(la)*nTri_Elem1(lb),3)
 integer(kind=iwp) :: iVec, nVec
 real(kind=wp) :: EFInt_x, EFInt_y, EFInt_z, RAB(3)
 
-RAB(:) = A-B
+RAB(:) = A(:)-B(:)
 
 ! Recombine in place!
 
@@ -44,7 +44,5 @@ do iVec=1,nVec
   EFInt(iVec,2) = RAB(3)*(EFInt_x+C(1)*NAInt(iVec))-RAB(1)*(EFInt_z+C(3)*NAInt(iVec))
   EFInt(iVec,3) = RAB(1)*(EFInt_y+C(2)*NAInt(iVec))-RAB(2)*(EFInt_x+C(1)*NAInt(iVec))
 end do
-
-return
 
 end subroutine Assemble_dVdB

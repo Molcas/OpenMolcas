@@ -18,7 +18,7 @@ implicit none
 integer(kind=iwp), intent(in) :: n, lda
 real(kind=wp), intent(inout) :: a(lda,n)
 ! number of blocks, remaining elements
-integer(kind=iwp) :: nblk, nrem, iblk, jblk, ista, jsta, i, j
+integer(kind=iwp) :: i, iblk, ista, j, jblk, jsta, nblk, nrem
 ! small buffer block
 integer(kind=iwp), parameter :: nblksz = 8
 

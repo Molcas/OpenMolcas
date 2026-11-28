@@ -11,6 +11,7 @@
 
 subroutine BJAI(IAD,EPSI,EPSE,E2BJAI,VECL2)
 
+use Index_Functions, only: nTri_Elem
 use MBPT2_Global, only: LuIntM
 use Symmetry_Info, only: Mul
 use cOrbInf, only: nExt, nOcc, nOrb, nSym
@@ -26,7 +27,7 @@ integer(kind=iwp) :: i, iA, IAD1, IAD13, IAD2, IADA, IADAB, IADB, iB, iI, iJ, IS
                      LAB1, nExtA, nExtB, nOccI, nOccJ, nOrbA, nOrbB, NRA, NRB, NRI, NRJ
 real(kind=wp) :: A, B, CKAL1, CKAL2, dVectorA(255), dVectorB(255), EDIF, EDIFIJ, SKAL1, SKAL2
 logical(kind=iwp) :: DoCholesky
-real(kind=wp), allocatable :: INT1(:), INT2(:), AIBJ(:), AJBI(:)
+real(kind=wp), allocatable :: AIBJ(:), AJBI(:), INT1(:), INT2(:)
 logical(kind=iwp), parameter :: Debug = .false.
 real(kind=wp), external :: ddot_
 
@@ -100,9 +101,7 @@ do iSymI=1,nSym
                   IADA = nOcc(iSymA)*nOrbB+nOcc(iSymB)
                   if (DoCholesky) IADA = 0  ! CGG
                   I = 1
-                  if (Debug) then
-                    write(u6,*)
-                  end if
+                  if (Debug) write(u6,*)
                   do iA=1,nExtA
                     do iB=1,nExtB
                       A = INT1(IADA+iB)
@@ -152,7 +151,7 @@ do iSymI=1,nSym
               LA = nExtA
               LAB = nOrbA**2
               if (DoCholesky) LAB = nExtA**2
-              LAA = (LA*(LA+1))/2
+              LAA = nTri_Elem(LA)
               call mma_allocate(INT1,2*LAB,label='INT1')
               call mma_allocate(AIBJ,2*LAA,label='AIBJ')
               call mma_allocate(AJBI,2*LAA,label='AJBI')
@@ -217,9 +216,7 @@ do iSymI=1,nSym
                     end do
                   end do
                   SKAL1 = DDOT_(LAA,INT1,1,AIBJ,1)
-                  if (iI /= iJ) then
-                    SKAL2 = Three*DDOT_(LAA,INT1(LAA+1),1,AJBI,1)
-                  end if
+                  if (iI /= iJ) SKAL2 = Three*DDOT_(LAA,INT1(LAA+1),1,AJBI,1)
                   if (iI == iJ) E2BJAI = E2BJAI-Half*SKAL1
                   if (iI /= iJ) E2BJAI = E2BJAI-SKAL1-SKAL2
                   if (iI /= iJ) then
@@ -243,7 +240,5 @@ do iSymI=1,nSym
   NRI = NRI+nOccI
 end do
 VECL2 = sqrt(One/VECL2)
-
-return
 
 end subroutine BJAI

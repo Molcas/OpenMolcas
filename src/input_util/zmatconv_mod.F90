@@ -17,15 +17,15 @@ implicit none
 private
 
 integer(kind=iwp), parameter :: MaxAtoms = 1000
-character(len=48), allocatable :: Base(:)      ! Base: Basis Set string
+integer(kind=iwp), allocatable :: iZmat(:,:), &! Z-Mat indices
+                                  NAT(:)       ! Atomic number
+real(kind=wp), allocatable :: Coords(:,:), &   ! Atomic coordinates
+                              Zmat(:,:)        ! Z-Mat coordinates
 logical(kind=iwp), allocatable :: BasAva(:), & ! Atom with available Basis Set
                                   BasReq(:)    ! Atom requiring Basis Set
-integer(kind=iwp), allocatable :: NAT(:), &    ! Atomic number
-                                  iZmat(:,:)   ! Z-Mat indices
-real(kind=wp), allocatable :: Zmat(:,:), &     ! Z-Mat coordinates
-                              Coords(:,:)      ! Atomic coordinates
+character(len=48), allocatable :: Base(:)      ! Base: Basis Set string
 character(len=5), allocatable :: Symbols(:)    ! Atomic symbol with index. (C12 or Hn)
 
-public :: Base, BasAva, BasReq, Symbols, MaxAtoms, NAT, iZmat, Zmat, Coords
+public :: BasAva, Base, BasReq, Coords, iZmat, MaxAtoms, NAT, Symbols, Zmat
 
 end module ZMatConv_Mod

@@ -52,13 +52,13 @@ implicit none
 private
 
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: mpp_procid, mpp_nprocs
+integer(kind=iwp) :: mpp_nprocs, mpp_procid
 logical(kind=iwp) :: mpp_workshare
-public :: mpp_procid, mpp_nprocs, mpp_workshare
+public :: mpp_nprocs, mpp_procid, mpp_workshare
 #endif
 integer(kind=iwp) :: MyRank, nProcs
 integer(kind=iwp), parameter :: mpp_rootid = 0
-public :: MyRank, nProcs, mpp_rootid, mpp_id, Is_Real_Par, King, Set_Do_Parallel
+public :: Is_Real_Par, King, mpp_id, mpp_rootid, MyRank, nProcs, Set_Do_Parallel
 
 contains
 
@@ -108,7 +108,6 @@ subroutine Set_Do_Parallel(Par_Status)
 # else
 # include "macros.fh"
   unused_var(Par_Status)
-  return
 # endif
 end subroutine Set_Do_Parallel
 

@@ -29,10 +29,11 @@ use Constants, only: Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(iwp), intent(in) :: IVEC
-integer(iwp) :: IA, IAABS, IAEND, IAGEC, IAGECTOT, IAGTC, IAGTCTOT, IAJ, IASTA, IAV, IC, ICABS, iCASE, ICJ, ICV, IDX, IIEND, &
-                IISTA, IJ, IJAGEC, IJAGECEND, IJAGECSTA, IJAGTC, IJAGTCEND, IJAGTCSTA, IOBRA(8,8), IOFF, IOFFAJ, IOFFAV, IOFFCJ, &
-                IOFFCV, IOKET(8,8), ISYA, ISYAC, ISYC, ISYJ, ISYM, ISYV, IV, lg_W, MW, NAC, NAS, NBRABUF, NIS, NJ, NKETBUF, NV, NW
+integer(kind=iwp), intent(in) :: IVEC
+integer(kind=iwp) :: IA, IAABS, IAEND, IAGEC, IAGECTOT, IAGTC, IAGTCTOT, IAJ, IASTA, IAV, IC, ICABS, iCASE, ICJ, ICV, IDX, IIEND, &
+                     IISTA, IJ, IJAGEC, IJAGECEND, IJAGECSTA, IJAGTC, IJAGTCEND, IJAGTCSTA, IOBRA(8,8), IOFF, IOFFAJ, IOFFAV, &
+                     IOFFCJ, IOFFCV, IOKET(8,8), ISYA, ISYAC, ISYC, ISYJ, ISYM, ISYV, IV, lg_W, MW, NAC, NAS, NBRABUF, NIS, NJ, &
+                     NKETBUF, NV, NW
 real(kind=wp) :: AVCJ, CVAJ, GM, GP, SCL
 real(kind=wp), allocatable :: BRABUF(:), KETBUF(:)
 real(kind=wp), parameter :: SQRTA = sqrt(OneHalf), SQRTH = sqrt(Half)

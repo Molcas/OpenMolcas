@@ -39,6 +39,4 @@ else
   Ajk = Zero
 end if
 
-return
-
 end subroutine Compute_A_jk_mp2

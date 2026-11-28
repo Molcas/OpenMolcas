@@ -37,6 +37,4 @@ do iOrdOp=0,1
   Mem = max(Mem,MemTmp)
 end do
 
-return
-
 end subroutine XFdMmg

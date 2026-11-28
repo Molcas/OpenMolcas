@@ -55,6 +55,4 @@ if (Mode == 1) then
   nOrb(1:nSym) = nOrbTmp(1:nSym)
 end if
 
-return
-
 end subroutine TRAFRO

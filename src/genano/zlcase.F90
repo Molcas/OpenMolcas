@@ -25,14 +25,12 @@ use Definitions, only: iwp
 
 implicit none
 character(len=*), intent(inout) :: line
-integer(kind=iwp) :: k, idx
+integer(kind=iwp) :: idx, k
 
 do k=1,len(line)
   idx = ichar(line(k:k))
   !if ((97 <= idx).and.(idx <= 122)) line(k:k) = char(idx-32)
   if ((65 <= idx) .and. (idx <= 90)) line(k:k) = char(idx+32)
 end do
-
-return
 
 end subroutine zlcase

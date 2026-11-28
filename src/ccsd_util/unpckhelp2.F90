@@ -25,6 +25,4 @@ do f=1,nof
   b(1:noe,f) = ap(eadd+1:eadd+noe,fadd+f)-am(fadd+f,eadd+1:eadd+noe)
 end do
 
-return
-
 end subroutine unpckhelp2

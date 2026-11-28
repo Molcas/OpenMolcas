@@ -118,6 +118,4 @@ call mma_allocate(ixapr1,ndavb,label='ixapr1')
 call mma_allocate(ibpr1,ndetvb,label='ibpr1')
 call mma_allocate(ixbpr1,ndbvb,label='ixbpr1')
 
-return
-
 end subroutine chop1_cvb

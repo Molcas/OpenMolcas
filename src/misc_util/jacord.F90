@@ -44,6 +44,4 @@ do I=1,NVEC-1
   end do
 end do
 
-return
-
 end subroutine JACORD

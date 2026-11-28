@@ -213,8 +213,6 @@ end if
 !  end do
 !end if
 
-return
-
 contains
 
 subroutine FDGTRF(DD,FF)

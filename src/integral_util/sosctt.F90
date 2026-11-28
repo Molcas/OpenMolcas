@@ -27,8 +27,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iBas, jBas, nSOInt, nPrp, lOper, iCmp, jCmp, iShell, jShell, iAO, jAO
-real(kind=wp) , intent(in):: SOInt(iBas*jBas,nSOInt), rHrmt
-real(kind=wp) , intent(inout):: PrpInt(nPrp)
+real(kind=wp), intent(in) :: SOInt(iBas*jBas,nSOInt), rHrmt
+real(kind=wp), intent(inout) :: PrpInt(nPrp)
 integer(kind=iwp) :: i1, i2, indAO1, indAO2, Indi, Indj, ip, iPnt, iSO1, iSO2, j1, j12, j2, jBsMax, jjMx, lSO, nRow
 integer(kind=iwp), external :: iPntSO
 
@@ -95,7 +95,5 @@ do j1=0,nIrrep-1
 
   end do
 end do
-
-return
 
 end subroutine SOSctt

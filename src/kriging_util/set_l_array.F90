@@ -73,7 +73,4 @@ write(u6,*) 'H_min=',H_Min
 call RecPrt('Array_l',' ',Array_l,1,nInter)
 #endif
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine set_l_Array

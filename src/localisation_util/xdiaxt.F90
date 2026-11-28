@@ -32,6 +32,4 @@ end do
 ! X * DIA * X(Transposed)
 call dgemm_('N','T',NDIM,NDIM,NDIM,One,X,NDIM,SCR,NDIM,Zero,XDX,NDIM)
 
-return
-
 end subroutine XDIAXT

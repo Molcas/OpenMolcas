@@ -88,6 +88,4 @@ end if
 
 T2p(:,:,:) = Half*T2p(:,:,:)
 
-return
-
 end subroutine makeT2ptHlp3

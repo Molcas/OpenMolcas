@@ -51,6 +51,4 @@ if (debug) then
 end if
 ioffset = ioffset+n
 
-return
-
 end subroutine rdbis_cvb

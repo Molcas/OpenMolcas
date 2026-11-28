@@ -132,7 +132,7 @@ call DGEMM_('T','N',M,M,N,One,C,N,Temp3,N,Zero,Temp2,M)
 ! PAM 2009 Equivalent, DSYEV, note now use just M, not all N:
 INFO = 0
 call dsyev_('V','L',M,Temp2,M,E,WGRONK,-1,INFO)
-NSCRATCH = int(WGRONK(1))
+NSCRATCH = int(WGRONK(1),kind=iwp)
 call mma_allocate(Scratch,NSCRATCH,label='SCRATCH')
 call dsyev_('V','L',M,Temp2,M,E,Scratch,NSCRATCH,INFO)
 call mma_deallocate(Scratch)
@@ -146,7 +146,5 @@ call mma_deallocate(Temp4)
 
 call Timing(Time(2),dum1,dum2,dum3)
 TimeHCSCE = TimeHCSCE+Time(2)-Time(1)
-
-return
 
 end subroutine HCSCE

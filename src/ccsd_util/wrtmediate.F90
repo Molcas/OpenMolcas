@@ -56,6 +56,4 @@ end if
 pos0 = map%d(1,1)
 call wri(lun,length,wrk(pos0))
 
-return
-
 end subroutine wrtmediate

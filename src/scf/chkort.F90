@@ -157,6 +157,4 @@ if (termin) then
   call Abend()
 end if
 
-return
-
 end subroutine ChkOrt

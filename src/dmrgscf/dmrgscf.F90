@@ -17,7 +17,6 @@ use rasscf_global, only: doDMRG
 use Definitions, only: iwp
 
 implicit none
-
 integer(kind=iwp), intent(inout) :: iReturn
 ! ----------------------------------------------------------------------
 

@@ -34,6 +34,4 @@ end do
 ! Radial part
 gaussRad = exp(-alpha*rSquare)
 
-return
-
 end function gaussRad

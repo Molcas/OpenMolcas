@@ -184,6 +184,4 @@ DoPlot = .false.
 nsymm = 1
 ngrid = 15
 
-return
-
 end subroutine set_defaults

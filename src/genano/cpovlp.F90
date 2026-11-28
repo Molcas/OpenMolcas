@@ -23,7 +23,8 @@ subroutine CpOvlp(from,to)
 
 #include "intent.fh"
 
-use Genano_globals, only: MxLqn, nSym, nBas, iSymBk, Center, BasName, symlab
+use Index_Functions, only: nTri_Elem
+use Genano_globals, only: BasName, Center, iSymBk, MxLqn, nBas, nSym, symlab
 use Definitions, only: wp, iwp
 
 implicit none
@@ -51,7 +52,7 @@ do iBlk=1,(MxLqn+1)**2
         okj = okj .and. (BasName(jBasX)(len(Center)+1:) == symlab(iBlk))
         if (okj) jndx = jndx+1
         if (oki .and. okj) then
-          ind = jndx+indx*(indx-1)/2+iSymBk(iBlk)-1
+          ind = jndx+nTri_Elem(indx-1)+iSymBk(iBlk)-1
           to(ind) = from(ijBas)
         end if
       end do
@@ -69,7 +70,5 @@ end do
 !    end if
 !  end do
 !end do
-
-return
 
 end subroutine CpOvlp

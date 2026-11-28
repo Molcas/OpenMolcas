@@ -106,9 +106,8 @@ do iSymIJ=1,nSym
             xipjq = Int1(iP+(iQ-1)*(nOrb(iSymPQ)+nDel(iSymPQ)))
             xijpq = IntC(iP+(iQ-1)*(nOrb(iSymPQ)+nDel(iSymPQ)))
             WDensity%SB(iSymIJ)%A2(iJ,iI) = WDensity%SB(iSymIJ)%A2(iJ,iI)-Density%SB(iSymPQ)%A2(iQ,iP)*(Two*xijpq-xipjq)
-            if (iJ /= iI) then
+            if (iJ /= iI) &
               WDensity%SB(iSymIJ)%A2(iI,iJ) = WDensity%SB(iSymIJ)%A2(iI,iJ)-Density%SB(iSymPQ)%A2(iQ,iP)*(Two*xijpq-xipjq)
-            end if
           end do
         end do
       end do
@@ -138,7 +137,5 @@ end do
 call mma_deallocate(Int1)
 call mma_deallocate(IntC)
 call mma_deallocate(Scr1)
-
-return
 
 end subroutine Finish_WDensity

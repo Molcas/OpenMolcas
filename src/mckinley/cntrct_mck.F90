@@ -69,6 +69,4 @@ First = .false.
 
 !if (iPrint >= 59) call RecPrt(' In Cntrct:  ',' ',ACOut,labcdG,m1*m2*m3*m4)
 
-return
-
 end subroutine Cntrct_mck

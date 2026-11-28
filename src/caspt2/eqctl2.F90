@@ -199,7 +199,7 @@ CPURHS = CPU1-CPU0
 TIORHS = TIO1-TIO0
 
 if (IPRGLB >= INSANE) then
-  write(u6,'("DEBUG> ")')
+  write(u6,'("DEBUG>")')
   write(u6,'("DEBUG> ",A)') 'Norms of the RHS blocks:'
   call RHS_FPRINT('C',IVECW)
 end if
@@ -226,7 +226,7 @@ if (do_FIC) then
   call IO_Stamp('RHS to SR basis')
 
   if (IPRGLB >= INSANE) then
-    write(u6,'("DEBUG> ")')
+    write(u6,'("DEBUG>")')
     write(u6,'("DEBUG> ",A)') 'Norms of the RHS blocks (H0 eigenbasis):'
     call RHS_FPRINT('SR',IRHS)
   end if

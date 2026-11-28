@@ -33,7 +33,8 @@
 
 subroutine Proj1()
 
-use Genano_globals, only: MxLqn, nPrim, iSymBk, Ssym, tDsym
+use Index_Functions, only: iTri
+use Genano_globals, only: iSymBk, MxLqn, nPrim, Ssym, tDsym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Pi
 use Definitions, only: wp, iwp, u6
@@ -41,7 +42,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp) :: err, i, iB, iBlk, iLqn, ind, indT, iO, iShell, j, jB, jO, Lu, nB, nO
 real(kind=wp) :: s
-real(kind=wp), allocatable :: pOrb(:,:), DAO(:,:), DMO(:,:), Sc(:,:), Ovlp(:,:)
+real(kind=wp), allocatable :: DAO(:,:), DMO(:,:), Ovlp(:,:), pOrb(:,:), Sc(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 
 Lu = IsFreeUnit(17)
@@ -84,7 +85,7 @@ do iLqn=0,MxLqn
     !--- Copy and square D and S ---*
     do i=1,nB
       do j=1,nB
-        indT = min(i,j)+max(i,j)*(max(i,j)-1)/2
+        indT = iTri(i,j)
         DAO(i,j) = tDsym(iSymBk(iBlk)-1+indT)
         Ovlp(i,j) = Ssym(iSymBk(iBlk)-1+indT)
       end do
@@ -167,7 +168,5 @@ do iLqn=0,MxLqn
 end do
 !--- Finished ---*
 close(Lu)
-
-return
 
 end subroutine Proj1

@@ -71,7 +71,7 @@ subroutine desym(ireturn)
 !                                                                      *
 !***********************************************************************
 
-  use Basis_Info, only: nBas, nCnttp, dbsc, Shells, MolWgh
+  use Basis_Info, only: dbsc, MolWgh, nBas, nCnttp, Shells
   use Center_Info, only: dc
   use linalg_mod, only: verify_
   use Symmetry_Info, only: nIrrep
@@ -80,32 +80,26 @@ subroutine desym(ireturn)
   use Constants, only: Zero
 
   integer(kind=iwp), intent(out) :: ireturn
-
-  integer(kind=iwp) :: iErr, nOrb(mxsym)
-  real(kind=wp), parameter :: EorbThr = 50.0_wp
-  character(len=512) :: FilesOrb
-# ifdef INTERNAL_PROC_ARG
-  !> This is the orbital kind for each orbital.
-  integer(kind=iwp), allocatable :: kind_per_orb(:)
-  real(kind=wp), allocatable :: energy(:), occ(:), CMO(:,:)
-# endif
-  !> This is the number of orbitals for every kind.
-  integer(kind=iwp) :: n_kinds(n_orb_kinds)
-
-  character(len=50) :: VTitle
-  character(len=128) :: SymOrbName
-  logical(kind=iwp) :: exists, found
-  logical(kind=iwp), parameter :: y_cart = .false.
-
-  integer(kind=iwp) :: nAtom, nData, nDeg, nTot, nTot2, nB, iCnttp, file_id, iWfType, iatom, iDeg, ishell, iIrrep, mdc, kk, i, j, &
-                       ik, k, l, kk_Max, ii, iB, ipp, ic, iv, ipc, icontr, nBasisi, icntr
+  integer(kind=iwp) :: file_id, i, iatom, iB, ic, icntr, iCnttp, icontr, iDeg, iErr, ii, iIrrep, ik, ipc, ipp, ishell, iv, &
+                       iWfType, j, k, kk, kk_Max, l, mdc, n_kinds(n_orb_kinds), nAtom, nB, nBasisi, nData, nDeg, nOrb(mxsym), &
+                       nTot, nTot2
   real(kind=wp) :: dummy(1)
+  logical(kind=iwp) :: exists, found
+  character(len=512) :: FilesOrb
+  character(len=128) :: SymOrbName
+  character(len=50) :: VTitle
+# ifdef INTERNAL_PROC_ARG
+  integer(kind=iwp), allocatable :: kind_per_orb(:)
+  real(kind=wp), allocatable :: CMO(:,:), energy(:), occ(:)
+# endif
   integer(kind=iwp), allocatable :: Cent(:), Center(:), iBas_Lab(:), nCent(:), Phase(:)
   real(kind=wp), allocatable :: AdCMO(:), AdEor(:), AdOcc(:), CMO2(:), Coor(:,:), Vector(:), Znuc(:)
-  character(len=LenIn), allocatable :: AtomLabel(:)
-  character(len=LenIn+8), allocatable :: Label(:)
   character(len=LenIn+9), allocatable :: gtolabel(:)
-  integer(kind=iwp), parameter :: notSymm = 1, arbitrary_number = 42, noUHF = 0, iWarn = 1
+  character(len=LenIn+8), allocatable :: Label(:)
+  character(len=LenIn), allocatable :: AtomLabel(:)
+  integer(kind=iwp), parameter :: arbitrary_number = 42, iWarn = 1, notSymm = 1, noUHF = 0
+  real(kind=wp), parameter :: EorbThr = 50.0_wp
+  logical(kind=iwp), parameter :: y_cart = .false.
   character(len=*), parameter :: baslab_0(1) = ['01s     '], &
                                  baslab_1(3) = ['02px    ','02py    ','02pz    '], &
                                  baslab_2(5) = ['03d02-  ','03d01-  ','03d00   ','03d01+  ','03d02+  '], &
@@ -426,7 +420,6 @@ subroutine reorder_orbitals(nTot,kind_per_orb,CMO,occ,energy)
   integer(kind=iwp), intent(in) :: nTot
   integer(kind=iwp), intent(inout) :: kind_per_orb(nTot)
   real(kind=wp), intent(inout) :: CMO(nTot,nTot), occ(nTot), energy(nTot)
-
   integer(kind=iwp) :: i
   integer(kind=iwp), allocatable :: idx(:)
 
@@ -443,7 +436,7 @@ subroutine reorder_orbitals(nTot,kind_per_orb,CMO,occ,energy)
 
   call mma_deallocate(idx)
 
-contains
+  contains
 
   !> @brief
   !>  Comparison function for generic sort.
@@ -481,7 +474,7 @@ subroutine reorder_orbitals()
 
   use sorting, only: sort
 
-  integer(kind=iwp) :: nTot, i
+  integer(kind=iwp) :: i, nTot
   integer(kind=iwp), allocatable :: idx(:)
 
   nTot = size(kind_per_orb)

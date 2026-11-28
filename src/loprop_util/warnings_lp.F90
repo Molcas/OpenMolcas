@@ -41,6 +41,4 @@ select case (iCode)
     Warning = ''
 end select
 
-return
-
 end subroutine Warnings_lp

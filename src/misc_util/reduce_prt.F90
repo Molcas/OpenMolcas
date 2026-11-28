@@ -16,7 +16,7 @@ use Definitions, only: iwp
 
 implicit none
 logical(kind=iwp) :: Reduce_Prt
-integer(kind=iwp) :: i, Err
+integer(kind=iwp) :: Err, i
 character(len=80) :: Word
 integer(kind=iwp), external :: isStructure
 
@@ -64,7 +64,5 @@ if (.not. Reduce_Prt) then
     if (Word(1:1) /= 'N') Reduce_Prt = .true.
   end if
 end if
-
-return
 
 end function Reduce_Prt

@@ -181,6 +181,4 @@ do kIrrep=0,nIrrep-1
   kk = kk+nAsh(kIrrep)*lcmp*lbas
 end do
 
-return
-
 end subroutine MOAcc

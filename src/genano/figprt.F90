@@ -30,7 +30,7 @@ implicit none
 integer(kind=iwp), intent(in) :: lu, nLqn, nOrb(0:nLqn)
 character(len=*), intent(in) :: Title
 real(kind=wp), intent(in) :: Occ(*)
-integer(kind=iwp) :: i, k0, k1, lqn0, lqn1, mxNqn, n, nOff, iOff(0:25)
+integer(kind=iwp) :: i, iOff(0:25), k0, k1, lqn0, lqn1, mxNqn, n, nOff
 real(kind=wp) :: O, Oa, Ob
 character, parameter :: tp(0:5) = ['s','p','d','f','g','h']
 
@@ -77,7 +77,5 @@ do n=1,mxNqn
     end if
   end do
 end do
-
-return
 
 end subroutine FigPrt

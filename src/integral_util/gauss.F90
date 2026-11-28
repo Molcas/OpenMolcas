@@ -90,6 +90,4 @@ call mma_deallocate(Swap)
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine Gauss

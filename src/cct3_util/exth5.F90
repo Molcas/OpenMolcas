@@ -48,6 +48,4 @@ if (q < dimq) then
   end do
 end if
 
-return
-
 end subroutine exth5

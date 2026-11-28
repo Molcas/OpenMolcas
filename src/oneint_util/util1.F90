@@ -76,45 +76,45 @@ do ixa=la,0,-1
         ipb = C_Ind(lb,ixb,izb)
 
         if ((ixa /= 0) .and. (ixb /= 0)) then
-          rFinal(:,1,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))- &
+          rFinal(:,1,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))- &
                                 real(ixa,kind=wp)*Slamlb(:,C_Ind(la-1,ixa-1,iza),ipb)- &
                                 real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb))
         else if (ixa /= 0) then
-          rFinal(:,1,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))- &
+          rFinal(:,1,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))- &
                                 real(ixa,kind=wp)*Slamlb(:,C_Ind(la-1,ixa-1,iza),ipb)
         else if (ixb /= 0) then
-          rFinal(:,1,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))- &
+          rFinal(:,1,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))- &
                                 real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb))
         else
-          rFinal(:,1,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))
+          rFinal(:,1,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa+1,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb))
         end if
 
         if ((iya /= 0) .and. (iyb /= 0)) then
-          rFinal(:,2,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))- &
+          rFinal(:,2,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))- &
                                 real(iya,kind=wp)*Slamlb(:,C_Ind(la-1,ixa,iza),ipb)- &
                                 real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb))
         else if (iya /= 0) then
-          rFinal(:,2,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))- &
+          rFinal(:,2,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))- &
                                 real(iya,kind=wp)*Slamlb(:,C_Ind(la-1,ixa,iza),ipb)
         else if (iyb /= 0) then
-          rFinal(:,2,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))- &
+          rFinal(:,2,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))- &
                                 real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb))
         else
-          rFinal(:,2,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))
+          rFinal(:,2,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb))
         end if
 
         if ((iza /= 0) .and. (izb /= 0)) then
-          rFinal(:,3,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))- &
+          rFinal(:,3,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))- &
                                 real(iza,kind=wp)*Slamlb(:,C_Ind(la-1,ixa,iza-1),ipb)- &
                                 real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1))
         else if (iza /= 0) then
-          rFinal(:,3,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))- &
+          rFinal(:,3,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))- &
                                 real(iza,kind=wp)*Slamlb(:,C_Ind(la-1,ixa,iza-1),ipb)
         else if (izb /= 0) then
-          rFinal(:,3,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))- &
+          rFinal(:,3,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))- &
                                 real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1))
         else
-          rFinal(:,3,ipa,ipb) = Two*Alpha*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))
+          rFinal(:,3,ipa,ipb) = Two*Alpha(:)*Slaplb(:,C_Ind(la+1,ixa,iza+1),ipb)+Two*Beta(:)*Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1))
         end if
 
       end do

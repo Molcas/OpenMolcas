@@ -59,6 +59,4 @@ end do
 irec0 = ammap(a,symm,symp)
 call dawrite(lunda2,irec0,wrk(map3%pos0),length,reclen)
 
-return
-
 end subroutine ampack

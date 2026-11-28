@@ -76,6 +76,4 @@ call mma_Deallocate(C1)
 call mma_Deallocate(C2)
 call mma_Deallocate(CT)
 
-return
-
 end subroutine TMatrix

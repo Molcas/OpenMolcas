@@ -106,6 +106,4 @@ do a=ngaf,ngal
 
 end do
 
-return
-
 end subroutine gen_vvoo_blocked

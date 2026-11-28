@@ -34,6 +34,4 @@ do iP=1,nEPP
   end if
 end do
 
-return
-
 end subroutine PickPoints

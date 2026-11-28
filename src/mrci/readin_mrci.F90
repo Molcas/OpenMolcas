@@ -11,11 +11,12 @@
 
 subroutine READIN_MRCI()
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: BNAME, CISEL, CSEL, CSPCK, CTRSH, ENP, ETHRE, GFAC, ICH, ICPF, IFIRST, INDX, INTSY, IORB, IPRINT, IRC, &
-                       IREFCI, IREST, IROW, IROOT, ISAB, ITOC17, ITRANS, JJS, JREFX, KBUFF1, LN, LSYM, LUONE, LUSYMB, MAXIT, &
-                       MEMPRM, MEMTOT, MEMWRK, MXREF, MXVEC, NASH, NBAS, NBAST, NBMAX, NBTRI, NCMO, NCSHT, NCSPCK, NCOMP, NCVAL, &
+                       IREFCI, IREST, IROOT, IROW, ISAB, ITOC17, ITRANS, JJS, JREFX, KBUFF1, LN, LSYM, LUONE, LUSYMB, MAXIT, &
+                       MEMPRM, MEMTOT, MEMWRK, MXREF, MXVEC, NASH, NBAS, NBAST, NBMAX, NBTRI, NCMO, NCOMP, NCSHT, NCSPCK, NCVAL, &
                        NDEL, NDMO, NELEC, NFMO, NFRO, NISH, NORB, NORBT, NREF, NRROOT, NSEL, NSM, NSYM, NVIR, NVIRP, NVIRT, &
-                       POTNUC, SSEL, SQNLIM, THRORB
+                       POTNUC, SQNLIM, SSEL, THRORB
 use guga_util_global, only: IAD10, nIOCR
 use Molcas, only: LenIn, MxOrb
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -65,7 +66,7 @@ do I=1,8
   NORB(I) = 0
 end do
 do I=1,IOM+1
-  IROW(I) = I*(I-1)/2
+  IROW(I) = nTri_Elem(I-1)
 end do
 do I=1,12
   IROOT(I) = I
@@ -91,7 +92,7 @@ do
     Command = Line(1:4)
     call UpCase(Command)
     if (Command(1:1) == '*') cycle
-    if (Command == ' ') cycle
+    if (Command == '') cycle
     jCmd = 0
     do iCmd=1,size(Cmd)
       if (Command == Cmd(iCmd)) jCmd = iCmd
@@ -527,7 +528,7 @@ do I=1,NSYM
   if (NBAS(I) > NBMAX) NBMAX = NBAS(I)
   NCMO = NCMO+NBAS(I)**2
 end do
-NBTRI = (NBAST*(NBAST+1))/2
+NBTRI = nTri_Elem(NBAST)
 NVT = IROW(NVIRT+1)
 NVT2 = IROW(NVIRT)
 write(u6,*)
@@ -568,9 +569,7 @@ else
   NREFWR = min(NREF,1000/LN1)
   LN2 = min(32,LN1)
   write(u6,'(6X,A,T47)') 'Occupation of the reference states'
-  if (NREFWR < NREF) then
-    write(u6,'(6X,A,I3,A)') '( Only the ',NREFWR,' first are listed)'
-  end if
+  if (NREFWR < NREF) write(u6,'(6X,A,I3,A)') '( Only the ',NREFWR,' first are listed)'
   write(u6,'(6X,A,T25,32I2)') 'Active orbital nr.',(I,I=1,LN2)
   jEnd = 0
   do iRef=1,NREFWR
@@ -625,14 +624,13 @@ if (NVIRT > 255) then
   write(u6,*) ' Sorry -- The MRCI code uses internal integer codes'
   write(u6,*) ' where the index of virtual orbitals is kept in'
   write(u6,*) ' 8-bit fields. This cannot easily be increased'
-  write(u6,*) ' and limits the number of virtual orbitals to '
+  write(u6,*) ' and limits the number of virtual orbitals to'
   write(u6,*) ' 255. Your input asks for more virtuals than this.'
   write(u6,*) ' The program cannot run.'
   call Quit(_RC_INPUT_ERROR_)
 end if
 ! ----------------------------------------------------------------------
 ! ALLOCATION OF DATA PERMANENTLY IN CORE
-!
 
 ! CSPCK - ARRAY OF BIT-PACKED GUGA CASE NUMBERS OF INTERNAL WALKS.
 ! CONSISTS OF NCSPCK INTEGERS.
@@ -681,8 +679,6 @@ call mma_maxdble(MemWrk)
 MEMPRM = MEMTOT-MEMWRK
 
 call ALLOC_MRCI()
-
-return
 
 101 format(6X,A,T47,9I5)
 215 format(/,6X,'                 VALENCE',I7,/,6X,' DOUBLET COUPLED SINGLES',I7,/,6X,' TRIPLET COUPLED DOUBLES',I7, &

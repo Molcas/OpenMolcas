@@ -46,6 +46,4 @@ mf = .true.
 wa = .false.
 call Daname_Main(Lu,String,mf,wa)
 
-return
-
 end subroutine DaName_MF

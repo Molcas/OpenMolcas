@@ -13,6 +13,7 @@
 
 module Data_Structures
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -21,7 +22,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: Alloc1DiArray_Type, Alloc1DArray_Type, Alloc2DArray_Type, Alloc4DArray_Type, Allocate_DT, Deallocate_DT, DSBA_Type, &
+public :: Alloc1DArray_Type, Alloc1DiArray_Type, Alloc2DArray_Type, Alloc4DArray_Type, Allocate_DT, Deallocate_DT, DSBA_Type, &
           G2_Type, Integer_Pointer, NDSBA_Type, SBA_Type, twxy_Type, V1, V2
 
 type Integer_Pointer
@@ -209,7 +210,7 @@ subroutine Allocate_DSBA(Adam,n,m,nSym,aCase,Ref,Label)
   character(len=3), intent(in), optional :: aCase
   real(kind=wp), target, intent(in), optional :: Ref(*)
   character(len=*), intent(in), optional :: Label
-  integer(kind=iwp) :: iE, iS, iSym, MemTot, iCase = 0
+  integer(kind=iwp) :: iCase = 0, iE, iS, iSym, MemTot
   character(len=3) :: aCase_
 
   if (Adam%Active) then
@@ -255,7 +256,7 @@ subroutine Allocate_DSBA(Adam,n,m,nSym,aCase,Ref,Label)
       end do
     case (2)
       do iSym=1,nSym
-        MemTot = MemTot+n(iSym)*(n(iSym)+1)/2
+        MemTot = MemTot+nTri_Elem(n(iSym))
       end do
   end select
   if (present(Ref)) then
@@ -292,9 +293,9 @@ subroutine Allocate_DSBA(Adam,n,m,nSym,aCase,Ref,Label)
     case (2)
       do iSym=1,nSym
         iS = iE+1
-        iE = iE+n(iSym)*(n(iSym)+1)/2
+        iE = iE+nTri_Elem(n(iSym))
 
-        Adam%SB(iSym)%A1(1:n(iSym)*(n(iSym)+1)/2) => Adam%A0(iS:iE)
+        Adam%SB(iSym)%A1(1:nTri_Elem(n(iSym))) => Adam%A0(iS:iE)
       end do
   end select
 
@@ -376,7 +377,7 @@ subroutine Allocate_SBA(Adam,n,m,NUMV,iSym,nSym,iCase,Memory,Label)
         end if
         iSymb = Mul(iSym,iSyma)
         if (iSyma == iSymb) then
-          n2Dim = n(iSyma)*(n(iSyma)+1)/2
+          n2Dim = nTri_Elem(n(iSyma))
         else
           n2Dim = n(iSyma)*n(iSymb)
         end if
@@ -390,7 +391,7 @@ subroutine Allocate_SBA(Adam,n,m,NUMV,iSym,nSym,iCase,Memory,Label)
         end if
         iSymb = Mul(iSym,iSyma)
         if (iSyma == iSymb) then
-          n2Dim = n(iSyma)*(n(iSyma)+1)/2
+          n2Dim = nTri_Elem(n(iSyma))
         else if (iSymb > iSyma) then
           n2Dim = n(iSyma)*n(iSymb)
         else
@@ -476,7 +477,7 @@ subroutine Allocate_SBA(Adam,n,m,NUMV,iSym,nSym,iCase,Memory,Label)
         iSymb = Mul(iSym,iSyma)
         iS = iE+1
         if (iSyma == iSymb) then
-          n2Dim = n(iSyma)*(n(iSyma)+1)/2
+          n2Dim = nTri_Elem(n(iSyma))
         else
           n2Dim = n(iSyma)*n(iSymb)
         end if
@@ -489,7 +490,7 @@ subroutine Allocate_SBA(Adam,n,m,NUMV,iSym,nSym,iCase,Memory,Label)
         if (iSymb > iSyma) cycle
         iS = iE+1
         if (iSyma == iSymb) then
-          n2Dim = n(iSyma)*(n(iSyma)+1)/2
+          n2Dim = nTri_Elem(n(iSyma))
         else
           n2Dim = n(iSyma)*n(iSymb)
         end if
@@ -537,7 +538,7 @@ subroutine Allocate_twxy(twxy,n,m,JSYM,nSym,iCase)
 
   type(twxy_type), target, intent(out) :: twxy
   integer(kind=iwp), intent(in) :: nSym, n(nSym), m(nSym), JSYM, iCase
-  integer(kind=iwp) :: iSymx, iSymy, iSymt, iSymw, iSyma, mtwxy, iS, iE, n1, n2
+  integer(kind=iwp) :: iE, iS, iSyma, iSymt, iSymw, iSymx, iSymy, mtwxy, n1, n2
 
   twxy%iCase = iCase
   twxy%JSYM = JSYM
@@ -563,7 +564,7 @@ subroutine Allocate_twxy(twxy,n,m,JSYM,nSym,iCase)
       do iSymy=1,nSym
         iSymx = Mul(iSymy,JSYM)
         n2 = n(iSymx)*n(iSymy)
-        if (iSymx == iSymy) n2 = n(iSymx)*(n(iSymx)+1)/2
+        if (iSymx == iSymy) n2 = nTri_Elem(n(iSymx))
         if (iSymx <= iSymy) then
           do iSyma=1,nSym
             iSymw = Mul(iSyma,JSYM)
@@ -580,13 +581,13 @@ subroutine Allocate_twxy(twxy,n,m,JSYM,nSym,iCase)
         end if
         iSymx = Mul(iSymy,JSYM)
         n2 = n(iSymx)*n(iSymy)
-        if (iSymx == iSymy) n2 = n(iSymx)*(n(iSymx)+1)/2
+        if (iSymx == iSymy) n2 = nTri_Elem(n(iSymx))
         if (iSymx >= iSymy) then
           do iSymw=iSymy,nSym
             iSymt = Mul(iSymw,JSYM)
             if (iSymt >= iSymw) then
               n1 = n(iSymt)*n(iSymw)
-              if (iSymt == iSymw) n1 = n(iSymt)*(n(iSymt)+1)/2
+              if (iSymt == iSymw) n1 = nTri_Elem(n(iSymt))
               mtwxy = mtwxy+n1*n2
             end if
           end do
@@ -620,7 +621,7 @@ subroutine Allocate_twxy(twxy,n,m,JSYM,nSym,iCase)
       do iSymy=1,nSym
         iSymx = Mul(iSymy,JSYM)
         n2 = n(iSymx)*n(iSymy)
-        if (iSymx == iSymy) n2 = n(iSymx)*(n(iSymx)+1)/2
+        if (iSymx == iSymy) n2 = nTri_Elem(n(iSymx))
         if (iSymx <= iSymy) then
           do iSyma=1,nSym
             iSymw = Mul(iSyma,JSYM)
@@ -635,13 +636,13 @@ subroutine Allocate_twxy(twxy,n,m,JSYM,nSym,iCase)
       do iSymy=1,nSym
         iSymx = Mul(iSymy,JSYM)
         n2 = n(iSymx)*n(iSymy)
-        if (iSymx == iSymy) n2 = n(iSymx)*(n(iSymx)+1)/2
+        if (iSymx == iSymy) n2 = nTri_Elem(n(iSymx))
         if (iSymx >= iSymy) then
           do iSymw=iSymy,nSym ! iSymw >= iSymy
             iSymt = Mul(iSymw,JSYM)
             if (iSymt >= iSymw) then
               n1 = n(iSymt)*n(iSymw)
-              if (iSymt == iSymw) n1 = n(iSymt)*(n(iSymt)+1)/2
+              if (iSymt == iSymw) n1 = nTri_Elem(n(iSymt))
               iS = iE+1
               iE = iE+n1*n2
               twxy%SB(iSymw,iSymy)%A(1:n1,1:n2) => twxy%twxy_full(iS:iE)
@@ -657,7 +658,7 @@ end subroutine Allocate_twxy
 subroutine Deallocate_twxy(twxy)
 
   type(twxy_type), intent(inout) :: twxy
-  integer(kind=iwp) :: iSymy, iSymw
+  integer(kind=iwp) :: iSymw, iSymy
 
   call mma_deallocate(twxy%twxy_full)
 
@@ -683,7 +684,7 @@ subroutine Allocate_G2(Adam,n,nSym,iCase)
 
   type(G2_Type), target, intent(out) :: Adam
   integer(kind=iwp), intent(in) :: nSym, n(nSym), iCase
-  integer(kind=iwp) :: MemTot, ijSym, iSym, jSym, kSym, lSym, iE, iS, n1, n2, n3, n4, n12, n34
+  integer(kind=iwp) :: iE, ijSym, iS, iSym, jSym, kSym, lSym, MemTot, n1, n12, n2, n3, n34, n4
 
   Adam%nSym = nSym
   Adam%iCase = iCase
@@ -1020,6 +1021,7 @@ end subroutine Free_Alloc1DiArray
 #  define _DIMENSIONS_ 1
 #  define _DEF_LABEL_ 'a1ia_mma'
 #  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
 #  undef _DIMENSIONS_
 #  undef _DEF_LABEL_
 #undef _TYPE_

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_OPEN(LUNIT,FNAME)
-!
 ! Purpose: open sequential unformatted fortran file.
 
 use Definitions, only: iwp

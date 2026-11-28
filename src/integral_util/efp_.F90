@@ -23,6 +23,7 @@
 module EFP
 
 implicit none
+private
 
 contains
 

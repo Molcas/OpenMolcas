@@ -150,7 +150,7 @@ set (sources
      integral_ijij.F90
      integral_interfaces.F90
      integral_wrout2.F90
-     integral_wrout2_BP.F90
+     integral_wrout2_bp.F90
      inter.F90
      inter1.F90
      iobuf.F90
@@ -217,7 +217,7 @@ set (sources
      picky.F90
      picky_inner.F90
      plf2.F90
-     plf2_BP.F90
+     plf2_bp.F90
      poti.F90
      prepp.F90
      priwel.F90

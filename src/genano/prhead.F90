@@ -51,6 +51,4 @@ if (n > 0) line(k+1:k+n) = str
 !-----------------------------------------------------------------------
 write(u6,*) line
 
-return
-
 end subroutine PrHead

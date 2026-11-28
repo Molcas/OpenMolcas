@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PUTRED1(INFRED,NNBSTRSH,INDRED,INDRSH,ISP2F,MRED,MSYM,MMSHL,LMMBSTRT,IPASS,ILOC)
-!
 ! Purpose: write index arrays for current reduced set (reduced set
 !          IPASS).
 

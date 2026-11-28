@@ -45,6 +45,4 @@ fxbest = fx
 ! << Test for convergence or near-convergence >>
 call testconv2_cvb(close2conv,converged,wrongstat,act,zz,dx,w2,npr,eigmn,eigmx,eigmna,nposeig,nnegeig)
 
-return
-
 end subroutine testconv_cvb

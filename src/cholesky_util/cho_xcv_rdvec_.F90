@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_RdVec_(irc,Vec,myRankSP,n_myRankSP,NVT,J1,J2,iSym)
-!
 ! Read the vector blocks.
 
 use Cholesky, only: LuTmp, nnBstRSh

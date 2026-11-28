@@ -52,6 +52,4 @@ do iVec=NUMV,1,-1
   jloc = jloc-nBasT**2
 end do
 
-return
-
 end subroutine R2FIP

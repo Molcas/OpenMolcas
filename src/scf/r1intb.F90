@@ -46,7 +46,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-Label = 'Kinetic '
+Label = 'Kinetic'
 call RdOne(iRc,iOpt,Label,iComp,KntE,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) 'R1Intb: Error readin ONEINT'
@@ -60,7 +60,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-Label = 'MassVel '
+Label = 'MassVel'
 call RdOne(iRc,iOpt,Label,iComp,MssVlc,iSyLbl)
 
 if (iRc == 0) then
@@ -69,7 +69,7 @@ if (iRc == 0) then
   iOpt = ibset(ibset(0,sNoOri),sNoNuc)
   iComp = 1
   iSyLbl = 1
-  Label = 'Darwin  '
+  Label = 'Darwin'
   call RdOne(iRc,iOpt,Label,iComp,Darwin,iSyLbl)
   if (iRc == 0) lRel = .true.
 end if
@@ -84,6 +84,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine R1IntB

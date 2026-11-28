@@ -32,6 +32,4 @@ do iD=1,nD
   end if
 end do
 
-return
-
 end subroutine Mk_EOrb

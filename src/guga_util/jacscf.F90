@@ -20,6 +20,7 @@ subroutine JACSCF(A,B,C,NAA,NQQ,EPSLON)
 ! NQ MUST NOT BE LESS THAN NAA
 ! EPSLON IS THE CONVERGENCE CRITERIA FOR OFF DIAGONAL ELEMENTS
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, One, Two, Three
 use Definitions, only: wp, iwp
 
@@ -39,7 +40,7 @@ TERM = huge(TERM)
 NQ = NQQ
 LOOPC = 0
 NA = NAA
-NN = (NA*(NA+1))/2
+NN = nTri_Elem(NA)
 if (NQ <= 0) then
   K = 1
   NQ = NA
@@ -162,7 +163,5 @@ do L=1,NA
   LL = LL+L
   C(L) = A(LL)
 end do
-
-return
 
 end subroutine JACSCF

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_INT_1_DBG(DIAG,LEVEL)
-!
 ! Purpose: debug seward interface routine CHO_MCA_INT_1.
 !
 ! LEVEL =  1: test diagonal, reduced set 1 (i.e. initial).

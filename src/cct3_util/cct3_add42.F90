@@ -32,6 +32,4 @@ do p=q+1,dimq
   b(pq,:) = b(pq,:)+fact*a(p,:)
 end do
 
-return
-
 end subroutine cct3_add42

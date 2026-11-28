@@ -60,6 +60,4 @@ call izip(iOpt,nData,nByte,InBuf,OutBuf)
 
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine PKI4

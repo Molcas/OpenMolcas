@@ -25,6 +25,4 @@ call icomb_cvb(nel,nalf,ndet)
 nbet = nel-nalf
 call asc2ab2_cvb(detvec,nvec,nel,nalf,nbet,ndet)
 
-return
-
 end subroutine asc2ab_cvb

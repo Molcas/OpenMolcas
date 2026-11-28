@@ -30,7 +30,7 @@ contains
 subroutine ADDRHSA(IVEC,JSYM,ISYJ,ISYX,NT,NJ,NV,NX,TJVX,nBuff,Buff,idxBuf,Cho_Bra,Cho_Ket,NCHO)
 
   use SUPERINDEX, only: KTUV
-  use caspt2_module, only: NINDEP, NTUV, NISH, NAES, NTUVES
+  use caspt2_module, only: NAES, NINDEP, NISH, NTUV, NTUVES
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYX, NT, NJ, NV, NX, nBuff, NCHO
   real(kind=wp), intent(out) :: TJVX(NT,NJ,NV,NX), Buff(nBuff)
@@ -413,7 +413,7 @@ subroutine ADDRHSC(IVEC,JSYM,ISYU,ISYX,NA,NU,NV,NX,AUVX,nBuff,Buff,idxBuf,Cho_Br
   integer(kind=iwp), intent(out) :: idxBuf(nBuff)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NV,NX,NCHO)
   integer(kind=iwp) :: IA, IBUF, ICASE, ISYA, ISYM, ISYV, IU, IUABS, IV, IVABS, IW, IW1, IW2, IX, IXABS, LDC, lg_C, NAS, NIS, NWC
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   integer(kind=iwp) :: IHIV, ILOV, JHIV, JLOV, LDV, MV, myRank
 # endif
 

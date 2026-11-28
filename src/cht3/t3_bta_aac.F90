@@ -168,6 +168,4 @@ do k=1,noab_b
   end do !i
 end do !k
 
-return
-
 end subroutine t3_bta_aac

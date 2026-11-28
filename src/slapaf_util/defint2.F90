@@ -36,8 +36,8 @@ character(len=8), intent(out) :: Lbl(mInt)
 logical(kind=iwp), intent(inout) :: lWrite
 real(kind=wp), intent(inout) :: Value0(nBVct)
 integer(kind=iwp), intent(out) :: iFlip(nBVct)
-integer(kind=iwp) :: i1, i2, i3, iBMtrx, iBVct, iEnd, iFrst, iInt, iLines, iType, jBVct, jEnd, jLines, Lu_UDC, &
-                     mCntr, msAtom, n0, nCntr, neq, nGo, nGo2, nMinus, nPlus, nrInt0, nTemp
+integer(kind=iwp) :: i1, i2, i3, iBMtrx, iBVct, iEnd, iFrst, iInt, iLines, iType, jBVct, jEnd, jLines, Lu_UDC, mCntr, msAtom, n0, &
+                     nCntr, neq, nGo, nGo2, nMinus, nPlus, nrInt0, nTemp
 real(kind=wp) :: Fact, MaxErr, Sgn, Tmp
 logical(kind=iwp) :: Found, InSlapaf, rInt0_in_memory, rInt0_on_file, Skip, Start
 character(len=120) :: Line, Temp
@@ -152,17 +152,17 @@ do iLines=1,nLines
     if (Temp(nGo:nGo2) == 'X') then
       nGo = nGo2+1
       call NxtWrd(Temp,nGo,nGo2)
-      Typ = 'X     '
+      Typ = 'X'
       iType = 1
     else if (Temp(nGo:nGo2) == 'Y') then
       nGo = nGo2+1
       call NxtWrd(Temp,nGo,nGo2)
-      Typ = 'Y     '
+      Typ = 'Y'
       iType = 2
     else if (Temp(nGo:nGo2) == 'Z') then
       nGo = nGo2+1
       call NxtWrd(Temp,nGo,nGo2)
-      Typ = 'Z     '
+      Typ = 'Z'
       iType = 3
     else
       nGo = -1
@@ -193,13 +193,13 @@ do iLines=1,nLines
     nCntr = 3
     nGo = index(Temp,'ANGL')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'BEND  '
+    Typ = 'BEND'
     iType = 7
   else if (index(Temp,'DIHE') /= 0) then
     nCntr = 4
     nGo = index(Temp,'DIHE')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'TRSN  '
+    Typ = 'TRSN'
     ! AOM!! Remove flip for Torsions!!!
     iFlip(iBVct) = NoFlip
     iType = 8
@@ -214,7 +214,7 @@ do iLines=1,nLines
     nCntr = nAtom
     nGo = index(Temp,'EDIF')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'EDIFF '
+    Typ = 'EDIFF'
     iFlip(iBVct) = NoFlip
     iType = 10
   else if (index(Temp,'SPHE') /= 0) then
@@ -227,7 +227,7 @@ do iLines=1,nLines
     nCntr = nAtom
     nGo = index(Temp,'NAC ')
     nGo = nGo-1+index(Temp(nGo:nTemp),' ')
-    Typ = 'NAC   '
+    Typ = 'NAC'
     iType = 12
   else if (index(Temp,'TRAN') /= 0) then
     nCntr = nAtom
@@ -253,10 +253,10 @@ do iLines=1,nLines
     nGo = i3+1
     Temp = Line(i1+1:i2-1)
     read(Temp,Frmt) Tmp
-    nCntr = nint(Tmp)
+    nCntr = nint(Tmp,kind=iwp)
     Temp = Line(i2+1:i3-1)
     read(Temp,Frmt) Tmp
-    mCntr = nint(Tmp)
+    mCntr = nint(Tmp,kind=iwp)
     Typ = 'DISSOC'
     iType = 14
   else
@@ -278,7 +278,7 @@ do iLines=1,nLines
   call Cllct2(Line(nGo:nTemp),BVct(:,iBVct),dBVct(:,:,iBVct),Val(iBVct),nAtom,nCntr,mCntr,xyz,Grad,Ind,Typ,Mass,Labels(iBVct), &
               lWrite,rMult(iBVct,iBVct),Hess,lIter)
 
-  if ((Typ == 'TRSN  ') .and. (abs(Val(iBVct)) < Pi*Half)) iFlip(iBVct) = NoFlip
+  if ((Typ == 'TRSN') .and. (abs(Val(iBVct)) < Pi*Half)) iFlip(iBVct) = NoFlip
 
   call mma_deallocate(Hess)
   call mma_deallocate(Mass)
@@ -421,7 +421,7 @@ do
 
     ! AOM: trying to correct torsion...
     if (tpc(iBVct) == 8) then
-      n0 = int((rInt(iBMtrx)-rInt0(iBMtrx))/(Two*Pi))
+      n0 = int((rInt(iBMtrx)-rInt0(iBMtrx))/(Two*Pi),kind=iwp)
       if (abs(rInt(IBMtrx)-rInt0(iBMtrx)-n0*Two*Pi) > abs(rInt(IBMtrx)-rInt0(iBMtrx)-(n0+1)*Two*Pi)) then
         n0 = n0+1
       else if (abs(rInt(IBMtrx)-rInt0(iBMtrx)-n0*Two*Pi) > abs(rInt(IBMtrx)-rInt0(iBMtrx)-(n0-1)*Two*Pi)) then

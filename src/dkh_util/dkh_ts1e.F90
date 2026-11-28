@@ -22,9 +22,9 @@ integer(kind=iwp), intent(in) :: n, dkord, xord, dkparam
 real(kind=wp), intent(in) :: s(n,n), t(n,n), w(n,n), clight
 real(kind=wp), intent(inout) :: v(n,n)
 real(kind=wp), intent(out) :: ul(n,n), us(n,n)
-integer(kind=iwp) :: word, vord, n2
-real(kind=wp), allocatable :: Tr(:,:), Bk(:,:), El(:,:), ES(:,:), OL(:,:), OS(:,:), Ep(:), E0(:), KC(:,:), Ws(:,:,:), Co(:), &
-                              MW(:,:,:), ZW(:,:,:,:), SCo(:), XL(:,:), XS(:,:)
+integer(kind=iwp) :: n2, vord, word
+real(kind=wp), allocatable :: Bk(:,:), Co(:), E0(:), El(:,:), Ep(:), ES(:,:), KC(:,:), MW(:,:,:), OL(:,:), OS(:,:), SCo(:), &
+                              Tr(:,:), Ws(:,:,:), XL(:,:), XS(:,:), ZW(:,:,:,:)
 
 ! Transform Hamiltonian matrix to the free-particle Foldy-Wouthuysen picture
 
@@ -109,7 +109,5 @@ call mma_deallocate(OS)
 call mma_deallocate(Ep)
 call mma_deallocate(E0)
 call mma_deallocate(KC)
-
-return
 
 end subroutine dkh_ts1e

@@ -41,14 +41,14 @@ if (mCentr <= Max_Center) then
     write(u6,*)
     if (i == 1) then
       Fact = One
-      write(u6,'(19X,A)') ' *************************************** '
-      write(u6,'(19X,A)') ' *    InterNuclear Distances / bohr    * '
-      write(u6,'(19X,A)') ' *************************************** '
+      write(u6,'(19X,A)') ' ***************************************'
+      write(u6,'(19X,A)') ' *    InterNuclear Distances / bohr    *'
+      write(u6,'(19X,A)') ' ***************************************'
     else
       Fact = Angstr
-      write(u6,'(19X,A)') ' ******************************************* '
-      write(u6,'(19X,A)') ' *    InterNuclear Distances / angstrom    * '
-      write(u6,'(19X,A)') ' ******************************************* '
+      write(u6,'(19X,A)') ' *******************************************'
+      write(u6,'(19X,A)') ' *    InterNuclear Distances / angstrom    *'
+      write(u6,'(19X,A)') ' *******************************************'
     end if
     do icc=1,mCentr,iCols
       write(u6,*)
@@ -70,9 +70,9 @@ if (mCentr <= Max_Center) then
 else
 
   write(u6,*)
-  write(u6,'(19X,A)') ' ************************************************* '
-  write(u6,'(19X,A)') ' **** InterNuclear Distances / bohr, angstrom **** '
-  write(u6,'(19X,A)') ' ************************************************* '
+  write(u6,'(19X,A)') ' *************************************************'
+  write(u6,'(19X,A)') ' **** InterNuclear Distances / bohr, angstrom ****'
+  write(u6,'(19X,A)') ' *************************************************'
   write(u6,*)
   write(u6,'(A)') '     Atom centers         bohr        angstrom'
 
@@ -157,9 +157,7 @@ else
   end if
 end if
 
-return
-
-101 format (I5,1X,A,1X,6(F10.6,6X))
-102 format (I5,1X,A,1X,5(F10.6,6X))
+101 format(I5,1X,A,1X,6(F10.6,6X))
+102 format(I5,1X,A,1X,5(F10.6,6X))
 
 end subroutine Dstncs

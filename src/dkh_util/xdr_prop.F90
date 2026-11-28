@@ -25,13 +25,14 @@ use Constants, only: One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nbas, isize, jsize, imethod, paratyp, xorder, iComp
+integer(kind=iwp), intent(in) :: nbas, isize, jsize, imethod, paratyp, xorder, iComp, iSizec
 real(kind=wp), intent(in) :: inS(isize), inK(isize), inV(isize), inpVp(isize), inpXp(isize), clight
 real(kind=wp), intent(inout) :: inX(isize), inUL(jsize), inUS(jsize)
-integer(kind=iwp) :: i, j, k, iSizec, idbg, nSym, iOpt, iRC, Lu_One, lOper, n_Int, iCmp, jComp, iPSOComp, IDUM(1)
-character(len=8) :: Label, magLabel, PSOLabel
-real(kind=wp), allocatable :: sK(:,:), sS(:,:), sV(:,:), spVp(:,:), sX(:,:), spXp(:,:), tmp(:,:), magaPX(:), magaPXs(:,:), &
-                              magaXP(:), magaXPs(:,:), magbPX(:), magbPXs(:,:), magbXP(:), magbXPs(:,:), PSO(:,:), PSOt(:), Ppso(:)
+character(len=8), intent(in) :: Label
+integer(kind=iwp) :: i, iCmp, idbg, IDUM(1), iOpt, iPSOComp, iRC, j, jComp, k, lOper, Lu_One, n_Int, nSym
+character(len=8) :: magLabel, PSOLabel
+real(kind=wp), allocatable :: magaPX(:), magaPXs(:,:), magaXP(:), magaXPs(:,:), magbPX(:), magbPXs(:,:), magbXP(:), magbXPs(:,:), &
+                              Ppso(:), PSO(:,:), PSOt(:), sK(:,:), spVp(:,:), spXp(:,:), sS(:,:), sV(:,:), sX(:,:), tmp(:,:)
 
 ! Convert to square matrices
 
@@ -277,8 +278,6 @@ call mma_deallocate(sV)
 call mma_deallocate(spVp)
 call mma_deallocate(sX)
 call mma_deallocate(spXp)
-
-return
 
 contains
 

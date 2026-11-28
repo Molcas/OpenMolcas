@@ -24,13 +24,13 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: iUHF, lLine, nLine, l_orbitals, i, j, k, left, iSym, nB, l_Name, iCount
+integer(kind=iwp) :: i, iCount, iSym, iUHF, j, k, l_Name, l_orbitals, left, lLine, nB, nLine
 real(kind=wp) :: Dummy(1)
-character(len=3) :: lIrrep(8)
-character(len=7) :: spin(2)
-character(len=8) :: Fmt1, Fmt2
+character(len=120) :: Line
 character(len=13) :: orbitals
-character(len=120) :: Line, BlLine, StLine
+character(len=8) :: Fmt1, Fmt2
+character(len=7) :: spin(2)
+character(len=3) :: lIrrep(8)
 character(len=LenIn+8), allocatable :: UBName(:)
 integer(kind=iwp), parameter :: lPaper = 132
 character(len=*), parameter :: SecNam = 'RPA_PrInp'
@@ -43,8 +43,8 @@ iUHF = RPA_iUHF()
 if (iUHF == 1) then
   orbitals = 'orbitals'
   l_orbitals = 8
-  spin(1) = ' '
-  spin(2) = ' '
+  spin(1) = ''
+  spin(2) = ''
 else if (iUHF == 2) then
   orbitals = 'spin-orbitals'
   l_orbitals = 13
@@ -53,10 +53,10 @@ else if (iUHF == 2) then
 else
   write(u6,'(A,I6)') 'iUHF=',iUHF
   call RPA_Warn(3,SecNam//': iUHF error')
-  orbitals = ' '
+  orbitals = ''
   l_orbitals = 1
-  spin(1) = ' '
-  spin(2) = ' '
+  spin(1) = ''
+  spin(2) = ''
 end if
 
 ! set irrep names
@@ -65,12 +65,7 @@ do iSym=1,nSym
   lIrrep(iSym) = adjustr(lIrrep(iSym))
 end do
 
-! init blank line and "star" line
 lLine = len(Line)
-do i=1,lLine
-  BlLine(i:i) = ' '
-  StLine(i:i) = '*'
-end do
 left = (lPaper-lLine)/2
 write(Fmt1,'(A,I3.3,A)') '(',left,'X,A)'
 write(Fmt2,'(A,I3.3,A)') '(',left,'X,'
@@ -80,8 +75,8 @@ if (nTitle > 0) then
   write(u6,*)
   nLine = nTitle+5
   do i=1,nLine
-    Line = BlLine
-    if ((i == 1) .or. (i == nLine)) Line = StLine
+    Line = ''
+    if ((i == 1) .or. (i == nLine)) Line = repeat('*',lLine)
     if (i == 3) Line = 'Title:'
     if ((i >= 4) .and. (i <= nLine-2)) Line = Title(i-3)
     call Center_Text(Line)
@@ -91,9 +86,7 @@ if (nTitle > 0) then
 end if
 
 ! print coordinates of the molecule
-if (iPrint >= 2) then
-  call PrCoor()
-end if
+if (iPrint >= 2) call PrCoor()
 
 ! print orbital info
 if (iPrint >= 2) then
@@ -101,9 +94,7 @@ if (iPrint >= 2) then
   write(u6,Fmt2//'A,2(1X,A))') Reference,'reference',orbitals
   j = len(Reference)+11+l_orbitals
   write(u6,Fmt2//'A)') repeat('-',j)
-  if (Reference(2:3) == 'KS') then
-    write(u6,Fmt2//'A,A)') 'DFT functional: ',DFTFunctional
-  end if
+  if (Reference(2:3) == 'KS') write(u6,Fmt2//'A,A)') 'DFT functional: ',DFTFunctional
   write(u6,*)
   write(u6,Fmt2//'A,T47,8I4)') 'Symmetry species',(iSym,iSym=1,nSym)
   write(u6,Fmt2//'A,T47,8(1X,A))') '                ',(lIrrep(iSym),iSym=1,nSym)

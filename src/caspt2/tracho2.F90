@@ -569,7 +569,7 @@ write(u6,'(6X,A)')
 write(u6,*) ' NSYM:',NSYM
 write(u6,*) ' NBAS:',(NBAS(ISYM),ISYM=1,8)
 write(u6,'(6X,A)')
-write(u6,'(6X,A)') '***** FROZEN+INACTIVE FOCK MATRIX ***** '
+write(u6,'(6X,A)') '***** FROZEN+INACTIVE FOCK MATRIX *****'
 ISFI = 1
 do ISYM=1,NSYM
   NB = NBAS(ISYM)
@@ -581,7 +581,7 @@ do ISYM=1,NSYM
   end if
 end do
 write(u6,'(6X,A)')
-write(u6,'(6X,A)') '***** ACTIVE FOCK MATRIX ***** '
+write(u6,'(6X,A)') '***** ACTIVE FOCK MATRIX *****'
 ISFA = 1
 do ISYM=1,NSYM
   NB = NBAS(ISYM)

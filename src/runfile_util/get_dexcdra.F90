@@ -30,6 +30,4 @@ if ((.not. Found) .or. (ndExcdRa == 0)) call SysAbendmsg('Get_dExcdRa','Did not 
 call mma_allocate(dExcdRa,ndExcdRa,label='dExcdRa')
 call Get_dArray(Label,dExcdRa,ndExcdRa)
 
-return
-
 end subroutine Get_dExcdRa

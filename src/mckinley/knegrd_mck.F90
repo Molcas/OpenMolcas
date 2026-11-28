@@ -100,7 +100,7 @@ call Assmbl(Array(ipRnxyz),Array(ipAxyz),la+2,Array(ipRxyz),nOrdOp,Array(ipBxyz)
 
 ipAOff = ipA
 do iBeta=1,nBeta
-  Array(ipAOff:ipAOff+nAlpha-1) = Alpha
+  Array(ipAOff:ipAOff+nAlpha-1) = Alpha(:)
   ipAOff = ipAOff+nAlpha
 end do
 
@@ -122,7 +122,5 @@ rFinal(:,:,:,:) = Zero
 ! Symmetry adapt the gradient operator
 
 call SymAdO_mck(Array(ipSc),nZeta*nTri_Elem1(la)*nTri_Elem1(lb),rFinal,nrOp,nop,IndGrd,iu,iv,ifgrad,idCar,trans)
-
-return
 
 end subroutine KnEGrd_mck

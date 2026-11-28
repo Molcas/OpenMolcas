@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_INIT(SKIP_PRESCREEN)
-!
 ! Purpose: initialization of Cholesky decomposition in MOLCAS.
 
 use Index_Functions, only: nTri_Elem

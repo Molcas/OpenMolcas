@@ -45,7 +45,7 @@ use Definitions, only: wp
 
 implicit none
 real(kind=wp), intent(out) :: CPUA, CPUE, TIOA, TIOE
-real(kind=wp) :: elapse, usercpu, syscpu
+real(kind=wp) :: elapse, syscpu, usercpu
 
 call timingc(elapse,usercpu,syscpu)
 ! times relative to saved values

@@ -59,6 +59,4 @@ end do
 call mma_deallocate(TR)
 call mma_deallocate(VecInt)
 
-return
-
 end subroutine Remove_TR

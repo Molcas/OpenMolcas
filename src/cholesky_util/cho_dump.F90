@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_Dump(irc,Lunit)
-!
 ! T.B. Pedersen, March 2005.
 !
 ! Purpose: print some entries in the module Cholesky

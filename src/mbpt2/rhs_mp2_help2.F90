@@ -43,9 +43,7 @@ do iA=1,nExt(iSymA)+nDel(iSymA)
     iBB = iB+nFro(iSymB)+nOcc(iSymB)
 
     call Exch(iSymI,iSymA,iSymJ,iSymB,iA+nOcc(iSymA)+nFro(iSymA),iB+nOcc(iSymB)+nFro(iSymB),Int1,Scr1)
-    if (iSymA /= iSymB) then
-      call Exch(iSymJ,iSymA,iSymI,iSymB,iA+nOcc(iSymA)+nFro(iSymA),iB+nOcc(iSymB)+nFro(iSymB),Int2,Scr1)
-    end if
+    if (iSymA /= iSymB) call Exch(iSymJ,iSymA,iSymI,iSymB,iA+nOcc(iSymA)+nFro(iSymA),iB+nOcc(iSymB)+nFro(iSymB),Int2,Scr1)
     !write(u6,*) 'iOrbA',iA,'iOrbB',iB
     !call RecPrt('Int1:','(8F10.6)',Int1,nOrb(iSymA)+nDel(iSymA),nOrb(iSymB)+nDel(iSymA))
     !if (iSymA /= iSymB) then
@@ -76,9 +74,8 @@ do iA=1,nExt(iSymA)+nDel(iSymA)
             xacbi = Int2(iCI+iC+(iI-1)*(nOrb(iSymB)+nDel(iSymB)))
           end if
           Mp2Lagr%SB(iSymA)%A2(iI,iA) = Mp2Lagr%SB(iSymA)%A2(iI,iA)-Fac*Density%SB(iSymB)%A2(iCC,iBB)*(Two*xaibc-xacbi)
-          if (iSymA == iSymB) then
+          if (iSymA == iSymB) &
             Mp2Lagr%SB(iSymA)%A2(iI,iB) = Mp2Lagr%SB(iSymA)%A2(iI,iB)-Fac*Density%SB(iSymB)%A2(iCC,iAA)*(Two*xacbi-xaibc)
-          end if
           !write(u6,*) 'AIBC',iA,iI,iB,iC
           !write(u6,*) 'AIBC2',iB,iI,iA,iC
           !write(u6,*) 'icab',xaibc
@@ -126,9 +123,7 @@ do iI=1,nFro(iSymI)+nOcc(iSymI)
     ! we need to count each offdiagonal element twice.
     ! Copy one AB-block of integrals to the workspace
     call Exch(iSymA,iSymI,iSymB,iSymJ,iI,iJ,Int1,Scr1)
-    if (iSymI /= iSymJ) then
-      call Exch(iSymB,iSymI,iSymA,iSymJ,iI,iJ,Int2,Scr1)
-    end if
+    if (iSymI /= iSymJ) call Exch(iSymB,iSymI,iSymA,iSymJ,iI,iJ,Int2,Scr1)
     !write(u6,*)
     !write(u6,*) ' *  i,j = ',iI,iJ
     !call RecPrt('Int1:','(8F10.6)',Int1,nOrb(iSymA),nOrb(iSymB))
@@ -160,9 +155,8 @@ do iI=1,nFro(iSymI)+nOcc(iSymI)
             xiajk = Int2(iAK+iA+(iK-1)*(nOrb(iSymJ)+nDel(iSymJ)))
           end if
           Mp2Lagr%SB(iSymJ)%A2(iJ,iA) = Mp2Lagr%SB(iSymJ)%A2(iJ,iA)-Fac*Density%SB(iSymI)%A2(iK,iI)*(Two*xikja-xiajk)
-          if (iSymI == iSymJ) then
+          if (iSymI == iSymJ) &
             Mp2Lagr%SB(iSymJ)%A2(iI,iA) = Mp2Lagr%SB(iSymJ)%A2(iI,iA)-Fac*Density%SB(iSymI)%A2(iK,iJ)*(Two*xiajk-xikja)
-          end if
           !write(u6,*) 'xikja',xikja
           !write(u6,*) 'xiajk',xiajk
         end do
@@ -182,7 +176,5 @@ do iI=1,nFro(iSymI)+nOcc(iSymI)
     end if
   end do
 end do
-
-return
 
 end subroutine rhs_mp2_help2

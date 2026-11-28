@@ -22,7 +22,8 @@ subroutine PrepP_FAIEMP(nBas_Valence,nBT,nBVT)
 ! Based on PrepP                                                       *
 !***********************************************************************
 
-use pso_stuff, only: CMO, D0, DVar, DS, DSVar, G1, G2, Gamma_On, id0Lbl, kCMO, lPSO, lsa, mCMo, mG1, mG2, nDens, nG1, nG2
+use Index_Functions, only: nTri_Elem
+use pso_stuff, only: CMO, D0, DS, DSVar, DVar, G1, G2, Gamma_On, id0Lbl, kCMO, lPSO, lsa, mCMo, mG1, mG2, nDens, nG1, nG2
 use Basis_Info, only: nBas
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
@@ -34,11 +35,11 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nBas_Valence(0:7), nBT, nBVT
-integer(kind=iwp) :: nFro(0:7), i, iBas, iGo, iIrrep, ij, iSpin, jBas, nAct, nDens_Valence, nsa, nTst
+integer(kind=iwp) :: i, iBas, iGo, iIrrep, ij, iSpin, jBas, nAct, nDens_Valence, nFro(0:7), nsa, nTst
+real(kind=wp) :: CoefR, CoefX
 logical(kind=iwp) :: lPrint
-real(kind=wp) :: CoefX, CoefR
-character(len=8) :: Method
 character(len=80) :: KSDFT
+character(len=8) :: Method
 real(kind=wp), allocatable :: D1AV(:), Tmp(:)
 real(kind=wp), external :: Get_ExFac
 #ifdef _DEBUGPRINT_
@@ -61,7 +62,7 @@ lPSO = .false.
 call Get_cArray('Relax Method',Method,8)
 nCMo = S%n2Tot
 mCMo = S%n2Tot
-if (Method == 'KS-DFT  ' .or. Method == 'CASDFT  ') then
+if ((Method == 'KS-DFT') .or. (Method == 'CASDFT')) then
   call Get_iScalar('Multiplicity',iSpin)
   call Get_cArray('DFT functional',KSDFT,80)
   call Get_dScalar('DFT exch coeff',CoefX)
@@ -79,11 +80,11 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (Method == 'RHF-SCF ' .or. Method == 'UHF-SCF ' .or. (Method == 'KS-DFT  ' .and. iSpin == 1) .or. Method == 'ROHF    ') then
+if ((Method == 'RHF-SCF') .or. (Method == 'UHF-SCF') .or. ((Method == 'KS-DFT') .and. (iSpin == 1)) .or. (Method == 'ROHF')) then
   if (lPrint) then
     write(u6,*)
     write(u6,'(2A)') ' Wavefunction type: ',Method
-    if (Method == 'KS-DFT  ') then
+    if (Method == 'KS-DFT') then
       write(u6,'(2A)') ' Functional type:   ',KSDFT
       write(u6,100) 'Exchange scaling factor',CoefX
       write(u6,100) 'Correlation scaling factor',CoefR
@@ -104,7 +105,7 @@ else if (Method == 'Corr. WF') then
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-else if (Method == 'RASSCF  ' .or. Method == 'CASSCF  ' .or. Method == 'CASDFT  ') then
+else if ((Method == 'RASSCF') .or. (Method == 'CASSCF') .or. (Method == 'CASDFT')) then
 
   call Get_iArray('nAsh',nAsh,nIrrep)
   nAct = 0
@@ -118,14 +119,14 @@ else if (Method == 'RASSCF  ' .or. Method == 'CASSCF  ' .or. Method == 'CASDFT  
   mBas(0:nIrrep-1) = nBas(0:nIrrep-1)
   if (lPrint) then
     write(u6,*)
-    write(u6,'(2A)') ' Wavefunction type: ',Method
-    if (Method == 'CASDFT  ') write(u6,'(2A)') ' Functional type:   ',KSDFT
+    write(u6,'(2A)') ' Wavefunction type: ',trim(Method)
+    if (Method == 'CASDFT') write(u6,'(2A)') ' Functional type:   ',trim(KSDFT)
     write(u6,*)
   end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-else if (Method == 'CASSCFSA' .or. Method == 'RASSCFSA') then
+else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA')) then
   call Get_iArray('nAsh',nAsh,nIrrep)
   nAct = 0
   do iIrrep=0,nIrrep-1
@@ -143,15 +144,15 @@ else if (Method == 'CASSCFSA' .or. Method == 'RASSCFSA') then
     write(u6,*)
   else if (lPrint) then
     write(u6,*)
-    write(u6,'(2A)') ' Wavefunction type: ',Method
+    write(u6,'(2A)') ' Wavefunction type: ',trim(Method)
   end if
-  Method = 'RASSCF  '
+  Method = 'RASSCF'
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 else
   write(u6,*)
-  write(u6,*) ' Wavefunction type:',Method
+  write(u6,*) ' Wavefunction type: ',trim(Method)
   write(u6,*) ' Illegal type of wave function!'
   write(u6,*) ' ALASKA cannot continue'
   write(u6,*)
@@ -178,7 +179,7 @@ call mma_allocate(DS,nDens,Label='DS')
 call mma_allocate(DSVar,nDens,Label='DSVar')
 DS(:) = Zero
 DSVar(:) = Zero
-if (Method == 'UHF-SCF ' .or. Method == 'ROHF    ' .or. Method == 'Corr. WF') then
+if ((Method == 'UHF-SCF') .or. (Method == 'ROHF') .or. (Method == 'Corr. WF')) then
   call Get_dArray_chk('D1sao',DS,nDens)
   call Get_D1sao_Var(DSVar,nDens)
 end if
@@ -199,18 +200,18 @@ do iIrrep=0,nIrrep-1
   end do
 end do
 #ifdef _DEBUGPRINT_
-RlxLbl = 'D1AO    '
+RlxLbl = 'D1AO'
 call PrMtrx(RlxLbl,[iD0Lbl],1,[1],D0)
 RlxLbl = 'D1AO-Var'
 call PrMtrx(RlxLbl,[iD0Lbl],1,[1],DVar)
-RlxLbl = 'DSAO    '
+RlxLbl = 'DSAO'
 call PrMtrx(RlxLbl,[iD0Lbl],1,[1],DS)
 RlxLbl = 'DSAO-Var'
 call PrMtrx(RlxLbl,[iD0Lbl],1,[1],DSVar)
 #endif
 
 !...  Get the MO-coefficients
-if (Method == 'UHF-SCF ' .or. Method == 'ROHF    ' .or. Method == 'Corr. WF') then
+if ((Method == 'UHF-SCF') .or. (Method == 'ROHF') .or. (Method == 'Corr. WF')) then
   nsa = 2
 else
   nsa = 1
@@ -255,7 +256,7 @@ if (lpso) then
 
   !...  Get the one body density for the active orbitals
   !     (not needed for SA-CASSCF)
-  nG1 = nAct*(nAct+1)/2
+  nG1 = nTri_Elem(nAct)
   nsa = 1
   if (lsa) nsa = 0
   mG1 = nsa
@@ -268,7 +269,7 @@ if (lpso) then
   end if
 
   !...  Get the two body density for the active orbitals
-  nG2 = nG1*(nG1+1)/2
+  nG2 = nTri_Elem(nG1)
   nsa = 1
   if (lsa) nsa = 2
   mG2 = nsa
@@ -335,7 +336,7 @@ if (lpso) then
 
     ! This is necessary for the kap-lag
 
-    nG1 = nAct*(NAct+1)/2
+    nG1 = nTri_Elem(nAct)
     call mma_Allocate(D1AV,nG1,Label='D1AV')
     call Get_dArray_chk('D1av',D1AV,nG1)
     call Get_D1A(CMO(1,1),D1AV,D0(1,3),nIrrep,nBas_Valence,nish,nash,nDens_Valence)
@@ -348,8 +349,6 @@ if (lpso) then
 # endif
 
 end if
-
-return
 
 100 format(1X,A26,20X,F18.6)
 

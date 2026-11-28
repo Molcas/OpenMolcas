@@ -134,6 +134,4 @@ do iiVec=1,nVec,IncVec
 
 end do     ! iiVec
 
-return
-
 end subroutine Cnthlf

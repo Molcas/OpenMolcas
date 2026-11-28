@@ -54,8 +54,8 @@ iAnga(1) = la
 iAnga(2) = lb
 iAnga(3) = 0
 iAnga(4) = 0
-Coora(:,1) = A
-Coora(:,2) = RB
+Coora(:,1) = A(:)
+Coora(:,2) = RB(:)
 Coori(:,1:2) = Coora(:,1:2)
 mabMin = nTri3_Elem1(max(la,lb)-1)
 mabMax = nTri3_Elem1(la+lb)-1
@@ -68,9 +68,9 @@ call mHrr(la,lb,nFLOP,nMem)
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 
 llOper = lOper(1)
@@ -118,7 +118,5 @@ do lDCRT=0,nDCRT-1
     call SymAdO(Array(ipIn),nZeta,la,lb,nComp,rFinal,nIC,nOp,lOper,iChO,-Fact*Chrg)
   end do
 end do
-
-return
 
 end subroutine PotInt

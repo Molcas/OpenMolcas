@@ -37,6 +37,5 @@ call DGEMM_('N','N',nX,1,nQ,One,BMx,nX,V_Q,nQ,Zero,V_X,nX)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine ReacX

@@ -36,6 +36,4 @@ call str2vbc_cvb(cvb,cvbdet)
 call permvb_cvb(cvbdet,iorbprm)
 call vb2strc_cvb(cvbdet,cvb)
 
-return
-
 end subroutine mkorbperm_cvb

@@ -20,10 +20,10 @@ use Definitions, only: iwp, u6
 
 implicit none
 character(len=256), intent(inout) :: Filename
-character(len=256) :: DirName, OrigName, Line
 integer(kind=iwp) :: i, ia, ib, ileft, irecl, istatus, iunit, LenOrig
+logical(kind=iwp) :: found, is_error
+character(len=256) :: DirName, Line, OrigName
 integer(kind=iwp), external :: isFreeUnit, StrnLn
-logical(kind=iwp) :: is_error, found
 
 iunit = isFreeUnit(20)
 ileft = 0
@@ -85,7 +85,5 @@ if (istatus == 0) then
 # endif
 end if
 close(iunit)
-
-return
 
 end subroutine TransTbl

@@ -127,7 +127,7 @@ select case (Functional_type)
   case (GGA_type)
     !                                                                  *
     !*******************************************************************
-    !
+    !                                                                  *
     call mma_Allocate(Aux,4*nD,mGrid,Label='Aux')
     if (nD == 1) then
       do j=1,mGrid
@@ -388,7 +388,5 @@ call RecPrt('Gradient accumulated so far',' ',Grad,1,nGrad)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine DFT_Grad

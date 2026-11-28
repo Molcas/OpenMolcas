@@ -43,6 +43,4 @@ Dum(1) = Esav
 call dDaFile(iLu,iOpt,Dum,1,iDisk)
 Esav = Dum(1)
 
-return
-
 end subroutine WrRdSim

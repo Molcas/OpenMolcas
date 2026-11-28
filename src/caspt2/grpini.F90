@@ -40,11 +40,11 @@ integer(kind=iwp), intent(in) :: IGROUP, NGRP, JSTATE_OFF, nState
 real(kind=wp), intent(inout) :: Heff(Nstate,Nstate), H0(Nstate,Nstate), U0(Nstate,Nstate)
 integer(kind=iwp) :: I, iDisk, iState, J, K
 ! the CI state of the reference (CI_Lib_Info; iState counts the roots here)
-integer(kind=iwp), parameter :: iState_CI = 1
 real(kind=wp) :: CPE, CPTF0, CPTF10, CPU, CPU0, CPU1, TIO, TIO0, TIO1, TIOE, TIOTF0, TIOTF10
 logical(kind=iwp) :: Initiate
 character(len=27) :: STLNE2
 real(kind=wp), allocatable :: CIRef(:,:), CIXMS(:), HONE(:)
+integer(kind=iwp), parameter :: iState_CI = 1
 
 ! ----------------------------------------------------------------------
 call TIMING(CPTF0,CPE,TIOTF0,TIOE)
@@ -144,7 +144,7 @@ do J=1,Ngrp
       write(u6,*) 'Fock matrix couplings'
       write(u6,*) '---------------------'
       write(u6,*)
-      write(u6,'(10X,6X,A3,I4,A3)') ' | ',MSTATE(Jstate),' > '
+      write(u6,'(10X,6X,A3,I4,A)') ' | ',MSTATE(Jstate),' >'
       do Istate=1,Nstate
         if (Istate /= Jstate) then
           ! Compute matrix element and print it out

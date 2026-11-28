@@ -46,6 +46,4 @@ do iIrrep=0,j1
   end do
 end do
 
-return
-
 end function iPntSO

@@ -36,9 +36,7 @@ integer(kind=iwp) :: i, Lu
 Lu = -1
 do i=1,MxFile
   !write(u6,*) i,FSCB(i),cunit
-  if (FSCB(i) == cunit) then
-    Lu = i
-  end if
+  if (FSCB(i) == cunit) Lu = i
 end do
 #ifndef _I8_
 Lu = MPUnit(0,Lu)
@@ -47,13 +45,9 @@ LuP = -1
 if (Lu == -1) call Abend()
 do i=1,NProfFiles
   !write(u6,*) i,LuNameProf(i),LuName(Lu)
-  if (LuNameProf(i) == LuName(Lu)) then
-    LuP = i
-  end if
+  if (LuNameProf(i) == LuName(Lu)) LuP = i
 end do
 
 if (LuP == -1) call Abend()
-
-return
 
 end subroutine FSCB2UNIT

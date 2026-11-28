@@ -26,7 +26,7 @@ do i=1,n
     i1 = istrt(ic)
     i2 = iend(ic)
     if (i1 <= i2) then
-      string = ' '
+      string = ''
       string(len(string)+i1-i2:) = line(i1:i2)
       read(string,'(i80)',iostat=istatus) ival(i)
       if (istatus /= 0) exit
@@ -45,8 +45,6 @@ if (i <= n) then
   call WarningMessage(2,'Error in Get_I')
   call Quit_OnUserError()
 end if
-
-return
 
 210 format(/' ERROR IN GET_I: TRYING TO READ',i4,' VALUES'/1x,a)
 

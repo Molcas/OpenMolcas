@@ -16,7 +16,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-logical(kind=iwp) :: Do_SpinAV=.FALSE.
+logical(kind=iwp) :: Do_SpinAV = .false.
 real(kind=wp), allocatable :: DSc(:)
 
 public :: Do_SpinAV, DSc

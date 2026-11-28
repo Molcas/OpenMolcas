@@ -25,12 +25,12 @@ use Constants, only: Zero, One, deg2rad
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: mCentr, Max_Center
-character(len=LenIn) :: Lbls(mCentr)
-real(kind=wp) :: xyz(3,mCentr), rtrnc
+integer(kind=iwp), intent(in) :: mCentr, Max_Center
+character(len=LenIn), intent(in) :: Lbls(mCentr)
+real(kind=wp), intent(in) :: xyz(3,mCentr), rtrnc
 integer(kind=iwp) :: ic, jc, kc
-logical(kind=iwp) :: tp
 real(kind=wp) :: Arg, Phi, r1, r2, x1, x2, x3, y1, y2, y3, z1, z2, z3
+logical(kind=iwp) :: tp
 
 if (mCentr > Max_Center) return
 
@@ -46,30 +46,28 @@ do ic=1,mCentr
     y2 = xyz(2,jc)
     z2 = xyz(3,jc)
     r1 = sqrt((x2-x1)**2+(y2-y1)**2+(z2-z1)**2)
-    if (r1 > rtrnc .or. r1 == Zero) cycle
+    if ((r1 > rtrnc) .or. (r1 == Zero)) cycle
     do kc=jc+1,mCentr
       if (kc == ic) cycle
       x3 = xyz(1,kc)
       y3 = xyz(2,kc)
       z3 = xyz(3,kc)
       r2 = sqrt((x3-x1)**2+(y3-y1)**2+(z3-z1)**2)
-      if (r2 > rtrnc .or. r2 == Zero) cycle
+      if ((r2 > rtrnc) .or. (r2 == Zero)) cycle
       arg = ((x2-x1)*(x3-x1)+(y2-y1)*(y3-y1)+(z2-z1)*(z3-z1))/(r1*r2)
       if (abs(arg) > One) arg = sign(One,arg)
       Phi = acos(arg)/deg2rad
       if (.not. tp) then
         tp = .true.
         write(u6,*)
-        write(u6,'(19X,A)') ' ************************************** '
-        write(u6,'(19X,A)') ' *    Valence Bond Angles / degree    * '
-        write(u6,'(19X,A)') ' ************************************** '
+        write(u6,'(19X,A)') ' **************************************'
+        write(u6,'(19X,A)') ' *    Valence Bond Angles / degree    *'
+        write(u6,'(19X,A)') ' **************************************'
         write(u6,'(19X,A)') '       Atom centers                 Phi'
       end if
       write(u6,'(21X,3(I2,1X,A,2X),1X,F6.2)') jc,Lbls(jc),ic,Lbls(ic),kc,Lbls(kc),Phi
     end do
   end do
 end do
-
-return
 
 end subroutine Angles

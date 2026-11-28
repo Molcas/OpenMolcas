@@ -43,6 +43,4 @@ call dirdiag_cvb(asonc,axexsol_cvb,axesxres_cvb,ddres2upd,c,axc,sxc,share,vec,re
                  maxd,nparm,nfrdim,nvguess,nvrestart,isaddledd,ifollow,mxit,resthr_use,orththrdd,nortiterdd,corenrg,ioptc,iter, &
                  fx_exp,ipdd)
 
-return
-
 end subroutine axesx2_cvb

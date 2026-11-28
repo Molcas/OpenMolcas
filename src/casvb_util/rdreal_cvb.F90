@@ -37,6 +37,4 @@ if (jerr == 1) then
   if (ifield /= 1) ierr = 4
 end if
 
-return
-
 end subroutine rdreal_cvb

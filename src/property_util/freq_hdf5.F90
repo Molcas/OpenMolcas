@@ -101,7 +101,7 @@ call mh5_close_dset(dsetid)
 call mma_allocate(Charge,nUnique_Atoms,label='Charge')
 call Get_dArray('Nuclear charge',Charge,nUnique_Atoms)
 call mma_allocate(AtNum,nUnique_Atoms,label='AtNum')
-AtNum(:) = nint(Charge)
+AtNum(:) = nint(Charge(:),kind=iwp)
 call mma_deallocate(Charge)
 dsetid = mh5_create_dset_int(fileid,'CENTER_ATNUMS',1,[nUnique_Atoms])
 call mh5_init_attr(dsetid,'DESCRIPTION','Atomic numbers of the unique centers, stored as array of size [NATOMS_UNIQUE]; '// &

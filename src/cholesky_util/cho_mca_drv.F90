@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_DRV()
-!
 ! Purpose: MOLCAS interface to Cholesky decomposition driver.
 
 #ifdef _DEBUGPRINT_

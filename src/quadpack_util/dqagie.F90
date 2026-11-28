@@ -168,10 +168,10 @@ real(kind=wp), intent(in) :: bound, epsabs, epsrel
 integer(kind=iwp), intent(in) :: inf, limit
 real(kind=wp), intent(out) :: reslt, abserr, alist(limit), blist(limit), rlist(limit), elist(limit)
 integer(kind=iwp), intent(out) :: neval, ier, iord(limit), last
-real(kind=wp) :: abseps, area, area1, area12, area2, a1, a2, boun, b1, b2, correc, defabs, defab1, defab2, dres, epmach, erlarg, &
-                 erlast, errbnd, errmax, error1, error2, erro12, errsum, ertest, oflow, resabs, reseps, res3la(3), rlist2(52), &
-                 small, uflow
 integer(kind=iwp) :: id, ierro, iroff1, iroff2, iroff3, jupbnd, k, ksgn, ktmin, maxerr, nres, nrmax, numrl2
+real(kind=wp) :: a1, a2, abseps, area, area1, area12, area2, b1, b2, boun, correc, defab1, defab2, defabs, dres, epmach, erlarg, &
+                 erlast, errbnd, errmax, erro12, error1, error2, errsum, ertest, oflow, res3la(3), resabs, reseps, rlist2(52), &
+                 small, uflow
 logical(kind=iwp) :: extrap, noext
 real(kind=wp), external :: d1mach
 
@@ -478,8 +478,6 @@ if ((ksgn /= -1) .or. (max(abs(reslt),abs(area)) > defabs*1.0e-2_wp)) then
   if ((1.0e-2_wp > reslt/area) .or. (reslt/area > 100.0_wp) .or. (errsum > abs(area))) ier = 6
 end if
 call finish(compute=.false.)
-
-return
 
 contains
 

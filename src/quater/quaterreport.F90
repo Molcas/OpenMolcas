@@ -11,7 +11,7 @@
 
 subroutine quaterreport(V1best,V2best,V1,V2)
 
-use Quater_globals, only: rotate, ngeoms
+use Quater_globals, only: ngeoms, rotate
 use Definitions, only: wp, u6
 
 implicit none
@@ -31,7 +31,5 @@ if (rotate) then
   write(u6,*) 'V1best.V1 = ',v1dot
   write(u6,*) 'V2best.V2 = ',v2dot
 end if
-
-return
 
 end subroutine quaterreport

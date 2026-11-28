@@ -90,6 +90,4 @@ else if (iLA == 1) then
 !--------------------------------------
 end if
 
-return
-
 end subroutine ABNone

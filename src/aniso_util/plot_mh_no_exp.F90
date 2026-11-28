@@ -19,9 +19,9 @@ integer(kind=iwp), intent(in) :: nH, nTempMagn
 real(kind=wp), intent(in) :: H(nH), TempMagn(nTempMagn), MHcalc(nH,nTempMagn)
 integer(kind=iwp) :: file_number, file_size, ic, iErr, iH, ik, iSeed = 0, iTempMagn, Length, LuData, LuPlt
 real(kind=wp) :: gnuplot_version, hmax, hmin, MHmax, MHmax_calc, MHmin, MHmin_calc, r
+logical(kind=iwp) :: execute_gnuplot_cmd, file_exist, is_file_open
 character(len=1023) :: gnuplot_CMD, realname_dat, realname_eps, realname_plt, realname_png
 character(len=300) :: cdummy, datafile, epsfile, fmtline, imagefile, line1, line2, plotfile
-logical(kind=iwp) :: execute_gnuplot_cmd, file_exist, is_file_open
 character(len=*), parameter :: color(111) = ['#ffffff','#000000','#a0a0a0','#ff0000','#00c000','#0080ff','#c000ff','#00eeee', &
                                              '#c04000','#c8c800','#4169e1','#ffc020','#008040','#c080ff','#306080','#8b0000', &
                                              '#408000','#ff80ff','#7fffd4','#a52a2a','#ffff00','#40e0d0','#000000','#1a1a1a', &
@@ -71,9 +71,9 @@ end do
 #endif
 
 ! generate the GNUPLOT script in the $WorkDir
-line1 = ' '
-line2 = ' '
-gnuplot_CMD = ' '
+line1 = ''
+line2 = ''
+gnuplot_CMD = ''
 file_exist = .false.
 is_file_open = .false.
 file_size = 0
@@ -258,7 +258,7 @@ write(u6,*) 'Opening "'//trim(realname_plt)//'" file'
 if (gnuplot_version < Five) then
   !===  GNUPLOT VERSION 4 and below ==>>  generate EPS
   write(LuPlt,'(A)') 'set terminal postscript eps enhanced color  size 3.0, 2.0 font "arial, 10"'
-  write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'" '
+  write(LuPlt,'(A)') 'set output "'//trim(realname_eps)//'"'
   write(LuPlt,'(A)') 'set grid'
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# Axes'
@@ -285,7 +285,7 @@ if (gnuplot_version < Five) then
   do iTempMagn=1,nTempMagn
     ik = iTempMagn+1
     r = Random_Molcas(iSeed)
-    ic = floor(size(color)*r)+lbound(color,1)
+    ic = floor(size(color)*r,kind=iwp)+lbound(color,1)
     if ((iTempMagn == 1) .and. (nTempMagn > 1)) then
       write(LuPlt,'(A,i0,A,F7.3,A)') 'plot "'//trim(realname_dat)//'" using 1:',ik,' with lines lt 1  lw  8 lc rgb "'//color(ic)// &
                                      '"  title "Calc. M at T=',TempMagn(iTempMagn),'K.", \'
@@ -304,7 +304,7 @@ if (gnuplot_version < Five) then
 else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
   !===  GNUPLOT VERSION 5 and above ==>>  generate PNG
   write(LuPlt,'(A)') 'set terminal pngcairo transparent enhanced font "arial,10" fontscale 4.0 size 1800, 1200'
-  write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'" '
+  write(LuPlt,'(A)') 'set output "'//trim(realname_png)//'"'
   write(LuPlt,'(A)') 'set grid'
   write(LuPlt,'(A)')
   write(LuPlt,'(A)') '# Axes'
@@ -331,7 +331,7 @@ else if ((gnuplot_version >= Five) .and. (gnuplot_version < Six)) then
   do iTempMagn=1,nTempMagn
     ik = iTempMagn+1
     r = Random_Molcas(iSeed)
-    ic = floor(size(color)*r)+lbound(color,1)
+    ic = floor(size(color)*r,kind=iwp)+lbound(color,1)
     if ((iTempMagn == 1) .and. (nTempMagn > 1)) then
       write(LuPlt,'(A,i0,A,F7.3,A)') 'plot "'//trim(realname_dat)//'" using 1:',ik,' with lines lt 1  lw  8 lc rgb "'//color(ic)// &
                                      '"  title "Calc. M at T=',TempMagn(iTempMagn),'K.", \'
@@ -404,7 +404,5 @@ if (execute_gnuplot_cmd) then
     end if
   end if
 end if
-
-return
 
 end subroutine plot_MH_no_Exp

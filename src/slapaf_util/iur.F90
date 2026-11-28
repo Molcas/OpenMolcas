@@ -24,6 +24,4 @@ do i=0,7
 end do
 !write(u6,*) ' iUR=',iUR
 
-return
-
 end function iUR

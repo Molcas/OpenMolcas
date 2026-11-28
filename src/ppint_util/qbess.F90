@@ -14,6 +14,7 @@ subroutine qbess(alpha,binom,dfac,l,lambu,lmahi,lmbhi,ltot1,nu,prd,qsum,rka,rkb)
 ! using the Bessel function formula for
 ! lama=max(l,nu) to lmahi, lamb=max(l,nu) to lmbhi, n=lama+lamb-l-l
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp
@@ -78,7 +79,7 @@ do lamap=lmplo,lmaphi
     fctrud = fctrud+Two
   end do
   do it=1,lamap
-    bterm1(it) = binom((lamap*(lamap-1))/2+it)*bpwr(it)
+    bterm1(it) = binom(nTri_Elem(lamap-1)+it)*bpwr(it)
   end do
   fctrb = fctra
   fctrbn = (2*(lamap+lmplo+num1)-1)
@@ -86,7 +87,7 @@ do lamap=lmplo,lmaphi
   do lambp=lmplo,lmbphi
     n = ((2*(nu-l)-1)+lamap)+lambp
     do iu=1,lambp
-      aterm2(iu) = binom((lambp*(lambp-1))/2+iu)*aterm1(iu)
+      aterm2(iu) = binom(nTri_Elem(lambp-1)+iu)*aterm1(iu)
     end do
     dsum = Zero
     fctrt = One
@@ -117,7 +118,5 @@ call mma_deallocate(bpref)
 call mma_deallocate(bpwr)
 call mma_deallocate(bterm1)
 call mma_deallocate(ssi)
-
-return
 
 end subroutine qbess

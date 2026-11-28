@@ -40,11 +40,11 @@ do ia=0,na
   do ib=0,nb
     if (ib == 0) then
       do iCar=1,3
-        Vxyz(:,iCar,ia,ib) = -Beta*Two*Sxyz(:,iCar,ia,ib+1)
+        Vxyz(:,iCar,ia,ib) = -Beta(:)*Two*Sxyz(:,iCar,ia,ib+1)
       end do
     else
       do iCar=1,3
-        Vxyz(:,iCar,ia,ib) = real(ib,kind=wp)*Sxyz(:,iCar,ia,ib-1)-Beta*Two*Sxyz(:,iCar,ia,ib+1)
+        Vxyz(:,iCar,ia,ib) = real(ib,kind=wp)*Sxyz(:,iCar,ia,ib-1)-Beta(:)*Two*Sxyz(:,iCar,ia,ib+1)
       end do
     end if
 

@@ -450,6 +450,4 @@ do ipa=1,nTri_Elem1(la)
 
 end do
 
-return
-
 end subroutine Assg1_mck

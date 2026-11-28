@@ -30,6 +30,4 @@ endvar = (mod(icode,10) == 2)
 recinp = Zero
 recinp_old = Zero
 
-return
-
 end subroutine cvbstart_cvb_ge9

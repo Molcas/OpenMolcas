@@ -425,6 +425,4 @@ end if
 
 irc = 0
 
-return
-
 end subroutine CHO_REORDR

@@ -25,6 +25,4 @@ else
   is_opened = .false.
 end if
 
-return
-
 end function is_opened

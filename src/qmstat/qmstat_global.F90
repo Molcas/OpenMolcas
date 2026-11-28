@@ -128,10 +128,10 @@ logical(kind=iwp) :: AddExt, Anal, ATitle, ChargedQM, ContrStateB, DelOrAdd(12),
                      lQuad, lSlater, MoAveRed, Mp2DensCorr, ParallelT, Qmeq, QmProd, SingPoint
 character(len=100) :: JobLab
 character(len=10) :: cDumpForm
-character(len=6) :: StFilIn, SaFilIn, StFilUt, SaFilUt, FieldNuc, SimEx, RassiM, EigV, QmType
+character(len=6) :: EigV, FieldNuc, QmType, RassiM, SaFilIn, SaFilUt, SimEx, StFilIn, StFilUt
 integer(kind=iwp), allocatable :: iCIInd(:), iCompExt(:), iExtr_Atm(:), iLvlShift(:), info_atom(:), iQang(:), iQn(:), &
-                                  iWoGehenC(:,:), iWoGehenQ(:,:), mPrimus(:), nPrimus(:), nBA_C(:), nBA_Q(:), nBonA_C(:), &
-                                  nBonA_Q(:), nCBoA_C(:,:), nCBoA_Q(:,:), nCnC_C(:), NrStates(:), nStFilT(:)
+                                  iWoGehenC(:,:), iWoGehenQ(:,:), mPrimus(:), nBA_C(:), nBA_Q(:), nBonA_C(:), nBonA_Q(:), &
+                                  nCBoA_C(:,:), nCBoA_Q(:,:), nCnC_C(:), nPrimus(:), NrStates(:), nStFilT(:)
 real(kind=wp), allocatable :: Alfa(:,:), AvElcPot(:,:), AvRed(:,:), BasOri(:,:), Beta(:,:), BigT(:,:), c_orbene(:), CasOri(:,:), &
                               Cha(:,:), ChaNuc(:), CharDiQ(:), Cont(:,:), CordIm(:,:), Cordst(:,:), dCIRef(:), DenCorrD(:), &
                               DipIm(:,:), DipMy(:,:,:), Disp(:,:), dLvlShift(:), Dont(:,:), FockM(:), HHmat(:), HmatSOld(:), &
@@ -178,9 +178,7 @@ subroutine Qmstat_end()
     call mma_deallocate(iCompExt)
   end if
 
-  if (ParallelT) then
-    call mma_deallocate(nStFilT)
-  end if
+  if (ParallelT) call mma_deallocate(nStFilT)
 
   if (DispDamp) then
     call mma_deallocate(CharDiQ)

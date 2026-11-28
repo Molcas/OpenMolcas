@@ -62,7 +62,7 @@ end if
 
 if ((ioptc > 0) .and. ((.not. opth) .and. (cnrm < cnrmtol))) then
   if (ip >= 0) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,formAD) ' WARNING - predicted update too small :',cnrm,cnrmtol
   end if
   ioptc = -2
@@ -84,7 +84,5 @@ if ((ip >= 2) .and. close2conv .and. ((exp1 < Zero) .or. (exp2 > Zero))) then
   if (nposeig > 0) write(u6,*) ' Expected change for minimized variables :',exp2
 end if
 call mxatb_cvb(heigvec,dxp,nparm,nparm,1,dx)
-
-return
 
 end subroutine makedx_cvb

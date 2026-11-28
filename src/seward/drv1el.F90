@@ -22,12 +22,13 @@ subroutine Drv1El()
 !             January 1991                                             *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem1
 use AMFI_Info, only: No_AMFI
 use Basis_Info, only: dbsc, ExpB, nCnttp, PAMexp, r0
 use GeoList, only: Centr, Chrg
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
-use External_Centers, only: Dxyz, AMP_Center, EF_Centers, DMS_Centers, nDMS, nEF, nOrdEF, nOrd_XF, nWel, OAM_Center, OMQ_Center, &
+use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrd_XF, nOrdEF, nWel, OAM_Center, OMQ_Center, &
                             Wel_Info, XF
 use Symmetry_Info, only: iChBas
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
@@ -54,25 +55,25 @@ integer(kind=iwp) :: i, i2, i3, iAddr, iAtom_Number, iB, iC, iChO, iChO1, iChO2,
                      iTemp, iTol, iWel, ix, ixyz, iy, iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, &
                      mOrdOp, nB, nComp, nOrdOp, nPAMltpl
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
-logical(kind=iwp) :: lECPnp, lECP, lPAM2np, lPAM2, lPP, lFAIEMP
-character(len=8) :: Label
+logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPAM2, lPAM2np, lPP
 character(len=512) :: FName
-integer(kind=iwp), external :: IrrFnc, MltLbl, n2Tri
+character(len=8) :: Label
 ! ipList: list of pointers to the integrals of each component
 !         of the operator
 ! OperI: list which irreps a particular component of the operator
 !        belongs to
 ! OperC: list the character of each component of the operator
 ! CoorO: list of origins of the operator, one for each component
-integer(kind=iwp), allocatable :: ipList(:), OperI(:), OperC(:), iAtmNr2(:)
-real(kind=wp), allocatable :: CoorO(:), Nuc(:), KnE_Int(:), NA_Int(:), FragP(:), OneHam(:), PtEl(:), PtNuc(:), SumEl(:), &
-                              SumNuc(:), Charge2(:)
+integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
+real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
+                              SumEl(:), SumNuc(:)
 procedure(int_kernel) :: AMPInt, CntInt, D1Int, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt, KneInt_GIAO, M1Int, M2Int, &
                          MltInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PAM2Int, PPInt, PrjInt, PXInt, &
                          PXPInt, QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
 procedure(int_mem) :: AMPMem, CntMem, D1Mem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem, KneMem_GIAO, M1Mem, M2Mem, &
                       MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PAM2Mem, PPMem, PrjMem, PXMem, &
                       PXPMem, QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
+integer(kind=iwp), external :: IrrFnc, MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
 integer(kind=iwp) :: iEMb, iunit
@@ -82,7 +83,7 @@ procedure(int_kernel) :: embPotKernel
 procedure(int_mem) :: embPotMem
 #endif
 #ifdef _GEN1INT_
-integer(kind=iwp) :: nAtoms, jCnt
+integer(kind=iwp) :: jCnt, nAtoms
 ! These won't actually be called, but need to be passed around
 procedure(int_kernel) :: DumInt
 procedure(int_mem) :: DumMem
@@ -128,9 +129,7 @@ end if
 
 lECPnp = lECP
 lPAM2np = lPAM2
-if (DKroll .and. Primitive_Pass) then
-  lECPnp = .false.
-end if
+if (DKroll .and. Primitive_Pass) lECPnp = .false.
 if (Prprt) then
   FName = SW_FileOrb
   call GetDens(trim(FName),short)
@@ -147,7 +146,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 iLow = 0
 mMltpl = S%nMltpl
@@ -162,7 +161,7 @@ end if
 
 do iMltpl=iLow,S%nMltpl
   write(Label,'(A,I2)') 'Mltpl ',iMltpl
-  nComp = (iMltpl+1)*(iMltpl+2)/2
+  nComp = nTri_Elem1(iMltpl)
   Ccoor(:) = Coor_MPM(:,iMltpl)
   call Allocate_Auxiliary()
   iComp = 0
@@ -264,7 +263,7 @@ end do
 !***********************************************************************
 if (lPAM2np .and. (.not. Primitive_Pass)) then
   call molcas_open(28,'R_vect')
-  PLabel = ' '
+  PLabel = ''
   rHrmt = One
   iPAMcount = 1
   do kCnttpPAM_=1,nCnttp
@@ -277,9 +276,9 @@ if (lPAM2np .and. (.not. Primitive_Pass)) then
     iAddr = 1
     do iPAMltpl=0,nPAMltpl
       nOrdOp = iPAMltpl
-      nComp = (iPAMltpl+1)*(iPAMltpl+2)/2
-      iPAMPrim = int(dbsc(kCnttpPAM)%PAM2(iAddr))
-      iPAMBas = int(dbsc(kCnttpPAM)%PAM2(iAddr+1))
+      nComp = nTri_Elem1(iPAMltpl)
+      iPAMPrim = int(dbsc(kCnttpPAM)%PAM2(iAddr),kind=iwp)
+      iPAMBas = int(dbsc(kCnttpPAM)%PAM2(iAddr+1),kind=iwp)
 
       if ((iPAMBas /= 0) .and. (iPAMPrim /= 0)) then
         Ccoor(:) = Zero
@@ -358,7 +357,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 nComp = 1
 
@@ -368,19 +367,19 @@ if (.not. Prprt) then
   OperI(1) = 1
   OperC(1) = iChBas(1)
 
-  Label = 'Kinetic '
+  Label = 'Kinetic'
   nOrdOp = 2
   call OneEl(KnEInt,KnEMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
 
   nOrdOp = 0
 
-  Label = 'Attract '
+  Label = 'Attract'
   call OneEl(NAInt,NAMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[PotNuc],rHrmt,OperC,dum,1,0)
 
 # ifdef _FDE_
   ! Embedding
   if (embPot) then
-    Label = 'Embpot '
+    Label = 'Embpot'
     call OneEl(EmbPotKernel,EmbPotMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
   end if
 # endif
@@ -393,29 +392,29 @@ if (.not. Prprt) then
   oneel_NDDO = .false.
   if (.not. Primitive_Pass) then
     if (lECPnp) then
-      Label = 'PrjInt  '
+      Label = 'PrjInt'
       call OneEl(PrjInt,PrjMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'M1Int   '
+      Label = 'M1Int'
       call OneEl(M1Int,M1Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'M2Int   '
+      Label = 'M2Int'
       call OneEl(M2Int,M2Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'SROInt  '
+      Label = 'SROInt'
       call OneEl(SROInt,SROMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
     end if
     if (lPP) then
-      Label = 'PPInt   '
+      Label = 'PPInt'
       call OneEl(PPInt,PPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
     end if
     if (allocated(XF)) then
       mOrdOp = nOrd_XF
-      Label = 'XFdInt  '
+      Label = 'XFdInt'
       call OneEl(XFdInt,XFdMem,Label,ipList,OperI,nComp,CoorO,mOrdOp,[Zero],rHrmt,OperC,dum,1,0)
     end if
     if (lRel) then
-      Label = 'MassVel '
+      Label = 'MassVel'
       nOrdOp = 4
       call OneEl(MVeInt,MVeMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'Darwin  '
+      Label = 'Darwin'
       nOrdOp = 0
       call OneEl(D1Int,D1Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
     end if
@@ -431,7 +430,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = -One
 if (Vlct .and. (.not. Primitive_Pass)) then
   nOrdOp = 1
@@ -464,7 +463,7 @@ end if    ! Vlct
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = -One ! Note used
 if (EMFR .and. (.not. Primitive_Pass)) then
 
@@ -561,11 +560,11 @@ iSymYZ = 2**IrrFnc(ixyz)
 ixyz = 7
 iSyXYZ = 2**IrrFnc(ixyz)
 
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 do nOrdOp=0,nOrdEF
 
-  nComp = (nOrdOp+1)*(nOrdOp+2)/2
+  nComp = nTri_Elem1(nOrdOp)
 
   call Allocate_Auxiliary()
 
@@ -631,7 +630,7 @@ do nOrdOp=0,nOrdEF
 
     if (DKroll .and. Primitive_Pass) then
       write(Label,'(A,I1,I5)') 'PP',nOrdOp,iEF
-      PLabel = 'EFInt '
+      PLabel = 'EFInt'
       Nuc(:) = Zero
       call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+2,Nuc,rHrmt,OperC,dum,1,0)
     end if
@@ -665,7 +664,7 @@ do nOrdOp=0,nOrdEF
     ! set the tolerance according to the total number of centers
     ! (assuming error scales with sqrt(nEF))
     iTol = 5
-    iTol = iTol-nint(Half*log10(real(nEF,kind=wp)))
+    iTol = iTol-nint(Half*log10(real(nEF,kind=wp)),kind=iwp)
     write(label,'(a,i1,a)') 'EF',nOrdOp,'   el'
     call Add_Info(label,SumEl,nComp,iTol)
     write(label,'(a,i1,a)') 'EF',nOrdOp,'  nuc'
@@ -685,10 +684,10 @@ end do
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = -One
 if (allocated(OAM_Center) .and. (.not. Primitive_Pass)) then
-  Label = 'AngMom  '
+  Label = 'AngMom'
   nComp = 3
   nOrdOp = 2
   call Allocate_Auxiliary()
@@ -736,7 +735,7 @@ end if   ! OAM_Center
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = -One
 if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) then
   Label = 'MLTPV  2'
@@ -797,10 +796,10 @@ end if   ! Vlct .and. (S%nMltpl > 2)
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = -One
 if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) then
-  Label = 'OMQ     '
+  Label = 'OMQ'
   nComp = 9
   nOrdOp = 3
   call Allocate_Auxiliary()
@@ -891,8 +890,8 @@ end if   ! OMQ_Center
 !***********************************************************************
 if (DKroll .and. Primitive_Pass) then
   rHrmt = One
-  Label = 'pVp     '
-  PLabel = 'NAInt '
+  Label = 'pVp'
+  PLabel = 'NAInt'
   nOrdOp = 2
   nComp = 1
   call Allocate_Auxiliary()
@@ -924,11 +923,11 @@ if (DKroll .and. Primitive_Pass) then
     OperI(1+2) = 2**IrrFnc(ixyz)
     OperC(1+2) = iChBas(4)
 
-    Label = 'pV      '
-    PLabel = 'NAInt '
+    Label = 'pV'
+    PLabel = 'NAInt'
     call OneEl(PXInt,PXMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
 
-    Label = 'Vp      '
+    Label = 'Vp'
     call OneEl(VPInt,VPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
 
     call Deallocate_Auxiliary()
@@ -942,7 +941,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 
 mDMS = nDMS
@@ -1020,9 +1019,9 @@ end do
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = One
-Label = 'Center  '
+Label = 'Center'
 !***********************************************************************
 !***********************************************************************
 !16)                                                                   *
@@ -1031,7 +1030,7 @@ Label = 'Center  '
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
   nComp = 1
@@ -1067,13 +1066,13 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
   lOper = 0
   iRC = -1
   iCmp = 1
-  Label = 'Kinetic '
+  Label = 'Kinetic'
   call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
   if (iRC /= 0) then
     call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
     call Quit(_RC_IO_ERROR_READ_)
   end if
-  Label = 'Attract '
+  Label = 'Attract'
   lOper = 0
   iRC = -1
   call RdOne(iRC,iOpt,Label,iCmp,NA_Int,lOper)
@@ -1098,7 +1097,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
       end do
       close(iunit)
     else
-      Label = 'embpot  '
+      Label = 'embpot'
       lOper = 0
       iRC = -1
       call RdOne(iRC,iOpt,Label,iCmp,Emb_Int,lOper)
@@ -1114,7 +1113,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
   !--------Add contribution from ECP
 
   if (lECPnp) then
-    Label = 'PrjInt  '
+    Label = 'PrjInt'
     lOper = 0
     iRC = -1
     call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
@@ -1123,7 +1122,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
       call Quit(_RC_IO_ERROR_READ_)
     end if
     NA_Int(:) = NA_Int(:)+KnE_Int(:)
-    Label = 'M1Int   '
+    Label = 'M1Int'
     lOper = 0
     iRC = -1
     call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
@@ -1132,7 +1131,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
       call Quit(_RC_IO_ERROR_READ_)
     end if
     NA_Int(:) = NA_Int(:)+KnE_Int(:)
-    Label = 'M2Int   '
+    Label = 'M2Int'
     lOper = 0
     iRC = -1
     call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
@@ -1141,7 +1140,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
       call Quit(_RC_IO_ERROR_READ_)
     end if
     NA_Int(:) = NA_Int(:)+KnE_Int(:)
-    Label = 'SROInt  '
+    Label = 'SROInt'
     lOper = 0
     iRC = -1
     call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
@@ -1155,7 +1154,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
   !--------Add contributions from the Pseudo Potential
 
   if (lPP) then
-    Label = 'PPInt   '
+    Label = 'PPInt'
     lOper = 0
     iRC = -1
     call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
@@ -1169,7 +1168,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
   !--------Add contributions from the external field
 
   if (allocated(XF)) then
-    Label = 'XFdInt  '
+    Label = 'XFdInt'
     lOper = 0
     iRC = -1
     call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
@@ -1197,7 +1196,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
     end do
   end if  ! nWel /= 0
 
-  Label = 'OneHam  '
+  Label = 'OneHam'
 # ifdef _DEBUGPRINT_
   call PrMtrx(Label,[lOper],1,[1],NA_Int)
 # endif
@@ -1211,7 +1210,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
 # ifdef _FDE_
   ! Embedding
   if (embpot) then
-    Label = 'embpot  '
+    Label = 'embpot'
     iRC = -1
     call WrOne(iRC,iOpt,Label,1,Emb_Int,lOper)
     if (iRC /= 0) then
@@ -1248,10 +1247,10 @@ end if
 ! Component(1) is Lx*Lx
 ! Component(2) is (Lx*Ly+Ly*Lx)/2, etc.
 ! Coded P-A Malmqvist, Garching, Nov 1996
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
-  Label = 'AMProd  '
+  Label = 'AMProd'
   nComp = 6
   nOrdOp = 2
   call Allocate_Auxiliary()
@@ -1328,7 +1327,7 @@ ixyz = 6
 iSymYZ = 2**IrrFnc(ixyz)
 ixyz = 7
 iSyXYZ = 2**IrrFnc(ixyz)
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 
 mCnt = 0
@@ -1394,7 +1393,7 @@ if (PrPrt .and. (mCnt > 0)) then
   ! set the tolerance according to the total number of centers
   ! (assuming error scales with sqrt(mCnt))
   iTol = 5
-  iTol = iTol-nint(Half*log10(real(mCnt,kind=wp)))
+  iTol = iTol-nint(Half*log10(real(mCnt,kind=wp)),kind=iwp)
   write(label,'(a,a)') 'CNT','   el'
   call Add_Info(label,SumEl,1,iTol)
   write(label,'(a,a)') 'CNT','  nuc'
@@ -1413,7 +1412,7 @@ end if
 !***********************************************************************
 !***********************************************************************
 if (GIAO .and. (.not. Primitive_Pass)) then
-  PLabel = ' '
+  PLabel = ''
   rHrmt = -One
   nB = 3
   iLow = 0
@@ -1421,7 +1420,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
   !mMltpl = -1 ! Do only overlap.
   do iMltpl=iLow,mMltpl
     write(Label,'(A,I2)') 'dMP/dB',iMltpl
-    mComp = (iMltpl+1)*(iMltpl+2)/2
+    mComp = nTri_Elem1(iMltpl)
     nComp = mComp*nB
     Ccoor(:) = Coor_MpM(:,iMltpl)
     call Allocate_Auxiliary()
@@ -1517,9 +1516,9 @@ end if
 !***********************************************************************
 !***********************************************************************
 if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) then
-  PLabel = ' '
+  PLabel = ''
   rHrmt = -One
-  Label = 'AMFI    '
+  Label = 'AMFI'
   nComp = 3
   call Allocate_Auxiliary()
   OperI(1) = 2**IrrFnc(6)
@@ -1615,7 +1614,7 @@ end if ! lMXTC
 !***********************************************************************
 !***********************************************************************
 if (GIAO .and. (.not. Primitive_Pass)) then
-  PLabel = ' '
+  PLabel = ''
   rHrmt = -One
   nOrdOp = 0
   nComp = 3
@@ -1633,11 +1632,11 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 
   Nuc(1:3) = Zero
 
-  Label = 'dT/dB   '
+  Label = 'dT/dB'
   call OneEl(KneInt_GIAO,KneMem_GIAO,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
 
   nOrdOp = 1
-  Label = 'dV/dB   '
+  Label = 'dV/dB'
   call OneEl(NAInt_GIAO,NAMem_GIAO,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
 
   call Deallocate_Auxiliary()
@@ -1711,7 +1710,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ' '
+PLabel = ''
 rHrmt = One
 nComp = 1
 nOrdOp = 0
@@ -1721,7 +1720,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass) .and. Do_FckInt) then
   OperI(1) = 1
   OperC(1) = iChBas(1)
 
-  Label = 'FckInt  '
+  Label = 'FckInt'
   call Drv_Fck(Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,dum,idum,0,0,dum,1,0)
 
   call Deallocate_Auxiliary()
@@ -1765,7 +1764,7 @@ if (NEMO) then
   if (Primitive_Pass) then
 
     ! Compute p-matrix and put it temporarily on ONEREL.
-    PLabel = ' '
+    PLabel = ''
     rHrmt = One
     nComp = 3
     nOrdOp = 0
@@ -1800,7 +1799,7 @@ end if
 !***********************************************************************
 if (lFAIEMP .and. (.not. Primitive_Pass)) then
   ! projection integrals
-  PLabel = ' '
+  PLabel = ''
   rHrmt = One
   nComp = 1
   nOrdOp = 0
@@ -1822,7 +1821,7 @@ if (lFAIEMP .and. (.not. Primitive_Pass)) then
     call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
     call Quit(_RC_IO_ERROR_READ_)
   end if
-  Label = 'OneHam  '
+  Label = 'OneHam'
   lOper = 0
   iRC = -1
   call mma_allocate(OneHam,n2Tri(1)+4,label='OneHam')
@@ -1858,7 +1857,6 @@ call Free_iSD()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 contains
 
@@ -1870,7 +1868,6 @@ subroutine Allocate_Auxiliary()
   call mma_Allocate(CoorO,3*nComp,label='CoorO')
   call mma_Allocate(Nuc,nComp,label='Nuc')
 
-  return
 end subroutine Allocate_Auxiliary
 
 subroutine Deallocate_Auxiliary()
@@ -1881,7 +1878,6 @@ subroutine Deallocate_Auxiliary()
   call mma_Deallocate(CoorO)
   call mma_Deallocate(Nuc)
 
-  return
 end subroutine Deallocate_Auxiliary
 
 end subroutine Drv1el
