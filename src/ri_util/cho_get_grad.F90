@@ -119,6 +119,7 @@ use Definitions, only: wp, iwp, u6
 #include "intent.fh"
 
 implicit none
+integer(kind=iwp) :: JNUM_Alloc
 integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp), intent(in) :: nDen, nTxy, ipTxy(8,8,2), nChOrb_(8,5), nAorb(8), nV_k, nZ_p_k, nnP(8), npos(8,3)
 type(DSBA_Type), intent(in) :: DLT(5), DLT2(1), MSQ(nDen), AOrb(*)
@@ -483,7 +484,8 @@ do jSym=1,nSym
   end do
 
   ! re-use memory for the active vec
-  LFMAX = max(nLaq+nLxy,nL_Full(1)+nRik+nLik+nLab(1))
+  ! L_Full and Lab are kept over the batches; re-use memory for the active vec only with Aux
+  LFMAX = max(nLaq+nLxy,nRik+nLik)+nL_Full(1)+nLab(1)
   !                                                                    *
   !*********************************************************************
   !*********************************************************************
@@ -609,6 +611,7 @@ do jSym=1,nSym
       !                                                                *
       !*****************************************************************
       !                                                                *
+      JNUM_Alloc = 0 ! nothing allocated
       do iBatch=1,nBatch
         !                                                              *
         !***************************************************************
@@ -713,9 +716,18 @@ do jSym=1,nSym
           !*************************************************************
           !*************************************************************
           !                                                            *
-          call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+          ! L_Full and Lab are kept over the batches of a reduced set and only reallocated when
+          ! JNUM changes: a fresh allocation of L_Full per batch costs page faults and zeroing.
+          if (JNUM /= JNUM_Alloc) then
+            if (JNUM_Alloc > 0) then
+              call Deallocate_DT(Lab)
+              call Deallocate_DT(L_Full)
+            end if
+            call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+            call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,mDen)
+            JNUM_Alloc = JNUM
+          end if
           call mma_allocate(Aux,(nRik+nLik)*nVec,Label='Aux')
-          call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,mDen)
 
           call CWTIME(TCX1,TWX1)
 
@@ -1104,9 +1116,7 @@ do jSym=1,nSym
 
           end do   ! loop over densities
 
-          call Deallocate_DT(Lab)
           call mma_deallocate(Aux)
-          call Deallocate_DT(L_Full)
           !                                                            *
           !*************************************************************
           !*************************************************************
@@ -1325,6 +1335,11 @@ do jSym=1,nSym
         end if  ! DoCAS
 
       end do  ! end batch loop
+
+      if (JNUM_Alloc > 0) then
+        call Deallocate_DT(Lab)
+        call Deallocate_DT(L_Full)
+      end if
       !                                                                *
       !*****************************************************************
       !*****************************************************************

@@ -48,6 +48,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp) :: JNUM_Alloc
 type(DSBA_Type), intent(in) :: DLT(1), Ash(2)
 type(DSBA_Type), intent(inout) :: MSQ(2), FLT(1), KSQ, FSQ
 integer(kind=iwp), intent(in) :: nTUVX, nScreen
@@ -343,7 +344,7 @@ do jSym=1,nSym
   end do
   mTVec = mTVec1+mTVec2
 
-  LFMAX = max(mTvec,LFULL(1)) ! re-use memory for the active vec
+  LFMAX = mTvec+LFULL(1) ! L_Full is kept over the batches: no re-use of its memory for the active vec
   mTvec = nDen*max(MxB,1) ! mem for storing half-transformed vec
 
   ! ------------------------------------------------------------------
@@ -423,6 +424,7 @@ do jSym=1,nSym
 
       nBatch = (nVrs-1)/nVec+1
 
+      JNUM_Alloc = 0 ! nothing allocated
       do iBatch=1,nBatch
 
         if (iBatch == nBatch) then
@@ -508,8 +510,17 @@ do jSym=1,nSym
         !***************************************************************
         !***************************************************************
         !                                                              *
-        call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
-        call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+        ! L_Full and Lab are kept over the batches of a reduced set and only reallocated when
+        ! JNUM changes: a fresh allocation of L_Full per batch costs page faults and zeroing.
+        if (JNUM /= JNUM_Alloc) then
+          if (JNUM_Alloc > 0) then
+            call Deallocate_DT(Lab)
+            call Deallocate_DT(L_Full)
+          end if
+          call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+          call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+          JNUM_Alloc = JNUM
+        end if
 
         call CWTIME(TCX1,TWX1)
 
@@ -923,8 +934,6 @@ do jSym=1,nSym
 
         end do ! loop over MOs symmetry
 
-        call Deallocate_DT(Lab)
-        call Deallocate_DT(L_Full)
         !                                                              *
         !***************************************************************
         !***************************************************************
@@ -1044,6 +1053,11 @@ do jSym=1,nSym
         call Deallocate_DT(Laq(1))
 
       end do ! end batch loop
+
+      if (JNUM_Alloc > 0) then
+        call Deallocate_DT(Lab)
+        call Deallocate_DT(L_Full)
+      end if
 
       call mma_deallocate(Lrs)
 

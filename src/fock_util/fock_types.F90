@@ -1,0 +1,287 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Roland Lindh                                     *
+!***********************************************************************
+
+!***********************************************************************
+! Module Fock_Types: the types, parameters and helpers of the Fock_Build interface. The
+! interface and the meaning of every member are documented in module Fock_Builder
+! (fock_builder.F90), which re-exports everything public here; callers use Fock_Builder.
+!***********************************************************************
+
+module Fock_Types
+
+use Data_Structures, only: DSBA_Type
+use Cho_PWXY, only: PWXY_Size
+use Cho_JK2, only: JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, JK2_Size, JK2_Work
+use Symmetry_Info, only: Mul
+use Constants, only: One, Half
+use Definitions, only: wp, iwp, u6
+
+implicit none
+private
+
+! return codes
+integer(kind=iwp), parameter :: Fock_OK = 0, Fock_ErrInput = 1, Fock_ErrMem = 2, Fock_ErrIO = 3
+! backends
+integer(kind=iwp), parameter :: Fock_Auto = 0, Fock_Conv = 1, Fock_ChoFull = 2, Fock_ChoRed = 3, Fock_ChoLK = 4, &
+                                Fock_Direct = 5
+! kinds of extras
+integer(kind=iwp), parameter :: Ext_IntPWXY = 1, Ext_IntTUVX = 2, Ext_Q = 3, Ext_Vec = 4, Ext_IntJK2 = 5
+! storage cases of DSBA_Type (iCase set by Allocate_DSBA)
+integer(kind=iwp), parameter :: DSBA_REC = 1, DSBA_TRI = 2
+! the fraction of the free memory that the result and the accumulators of the Ext_IntJK2 extras
+! may take (Fock_Extra_Size + Fock_Extra_Work); the backend checks it, a caller sizes its batches
+! with it (the rest is for the vectors)
+real(kind=wp), parameter :: Fock_JK2_MemFrac = Half
+
+! one density; see the module header for the meaning and layout of each member
+type Fock_Dens
+  integer(kind=iwp) :: Sym = 1                    ! irrep of the density
+  type(DSBA_Type), pointer :: DAO => null()       ! AO density (needed for J)
+  type(DSBA_Type), pointer :: X => null()         ! LK factor orbitals X(a,k), first index (needed for LK K)
+  type(DSBA_Type), pointer :: Y => null()         ! LK factor orbitals, second index (null: Y = X)
+  integer(kind=iwp) :: nX(8) = 0                  ! number of factor orbitals per irrep
+  integer(kind=iwp) :: XVec_Lu(8) = -1            ! units of stored X-half-transformed vectors (-1: off)
+end type Fock_Dens
+
+! options
+type Fock_Opt
+  integer(kind=iwp) :: Backend = Fock_Auto        ! Fock_Auto, Fock_Conv, Fock_ChoFull, Fock_ChoRed, Fock_ChoLK
+  integer(kind=iwp) :: nScreen = -1               ! LK screening: shells per orbital (< 0: Cholesky default)
+  real(kind=wp) :: dmpk = -One                    ! LK damping (< 0: default)
+  real(kind=wp) :: dFmat = -One                   ! LK Fock-matrix threshold (< 0: default)
+  integer(kind=iwp) :: nThr = 0                   ! threads (0: Fock_nThreads())
+  integer(kind=iwp) :: MaxMem = 0                 ! memory in words (0: all available)
+  logical(kind=iwp) :: Timing = .false.           ! print the backend's timing table
+  logical(kind=iwp) :: LKExactBound = .true.      ! LK shell bound: exact (SCF) or non-exact (CASSCF)
+end type Fock_Opt
+
+! one extra request computed in the same pass over the vectors (definitions in Fock_Extra_Size)
+type Fock_Extra
+  integer(kind=iwp) :: Kind = 0                   ! Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec
+  type(DSBA_Type), pointer :: P => null()         ! MO set p: SB(iS)%A2(nBas(iS),>=nP(iS))
+  type(DSBA_Type), pointer :: A => null()         ! active-type set: SB(iS)%A2(nA(iS),nBas(iS))
+  type(DSBA_Type), pointer :: A2 => null()        ! optional second active set (null: A2 = A)
+  integer(kind=iwp) :: nP(8) = 0, nA(8) = 0, nA2(8) = 0
+  integer(kind=iwp) :: iP0(8) = 0                 ! Ext_IntJK2: columns iP0+1..iP0+nP of P are the set p
+  integer(kind=iwp) :: Pairs = JK2_Pairs_Lower    ! Ext_IntJK2: which pairs (t,u), JK2_Pairs_*
+  integer(kind=iwp) :: iU0(8) = 0                 ! Ext_IntJK2: only the pairs with u = iU0+1..nA (0: all)
+  real(kind=wp), pointer :: G2(:) => null()       ! Ext_Q: 2-RDM over A
+  real(kind=wp), pointer :: Res(:) => null()      ! result; size(Res) == Fock_Extra_Size(Ext)
+  integer(kind=iwp) :: Lu(8) = -1                 ! Ext_Vec: units per vector symmetry
+end type Fock_Extra
+
+public :: DSBA_REC, DSBA_TRI, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_ChoFull, Fock_ChoLK, &
+          Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, Fock_ErrMem, Fock_Extra, &
+          Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, Fock_Opt, JK2_Pairs_All, &
+          JK2_Pairs_Diag, JK2_Pairs_Lower
+
+contains
+
+!***********************************************************************
+subroutine Fock_Dens_Set(D,Sym,nBas,rc,DAO,X,nX,Y,XVec_Lu)
+! Fills D after checking the dimensions against nBas(1:nSym) (nSym from DAO or X):
+!   Sym in 1..nSym; DAO 'TRI' iff Y is absent and Sym = 1 (else 'REC' with blocks
+!   nBas(iS) x nBas(Mul(iS,Sym))); X%SB(iS) nBas(iS) x (>= nX(iS)); Y%SB(iS)
+!   nBas(Mul(iS,Sym)) x (>= nX(iS)) (only the first nX(iS) columns are used).
+! DAO (needed for J) and X with nX (needed for the LK exchange) are optional, but at least one
+! must be given; X and nX come together, and Y needs X.
+! D (output) points to DAO, X, Y (inputs, target), see the module header for the lifetime.
+
+  type(Fock_Dens), intent(out) :: D
+  integer(kind=iwp), intent(in) :: Sym, nBas(:)
+  integer(kind=iwp), intent(out) :: rc
+  type(DSBA_Type), target, intent(in), optional :: DAO, X, Y
+  integer(kind=iwp), intent(in), optional :: nX(8), XVec_Lu(8)
+  integer(kind=iwp) :: iS, jS, nSym
+
+  rc = Fock_ErrInput
+  if (present(X) .neqv. present(nX)) then
+    write(u6,*) 'Fock_Dens_Set: X and nX must be given together'
+    return
+  end if
+  if (present(Y) .and. (.not. present(X))) then
+    write(u6,*) 'Fock_Dens_Set: Y given without X'
+    return
+  end if
+  if (present(DAO)) then
+    nSym = DAO%nSym
+  else if (present(X)) then
+    nSym = X%nSym
+  else
+    write(u6,*) 'Fock_Dens_Set: neither DAO nor X given'
+    return
+  end if
+  if ((Sym < 1) .or. (Sym > nSym) .or. (size(nBas) < nSym)) then
+    write(u6,*) 'Fock_Dens_Set: Sym or nBas out of range: ',Sym,nSym,size(nBas)
+    return
+  end if
+  if (present(X)) then
+    if (X%nSym /= nSym) then
+      write(u6,*) 'Fock_Dens_Set: X has nSym = ',X%nSym,', expected ',nSym
+      return
+    end if
+  end if
+  if (present(DAO)) then
+    if ((.not. present(Y)) .and. (Sym == 1)) then
+      if (DAO%iCase /= DSBA_TRI) then
+        write(u6,*) 'Fock_Dens_Set: symmetric density with Sym = 1 needs DAO in TRI storage'
+        return
+      end if
+    else if (DAO%iCase /= DSBA_REC) then
+      write(u6,*) 'Fock_Dens_Set: non-symmetric density or Sym /= 1 needs DAO in REC storage'
+      return
+    end if
+  end if
+  do iS=1,nSym
+    jS = Mul(iS,Sym)
+    if (present(DAO)) then
+      if (DAO%iCase == DSBA_REC) then
+        if (.not. Has_Shape(DAO,iS,nBas(iS),nBas(jS),.true.)) then
+          write(u6,*) 'Fock_Dens_Set: DAO block ',iS,' is not ',nBas(iS),' x ',nBas(jS)
+          return
+        end if
+      end if
+    end if
+    if (present(X)) then
+      if (.not. Has_Shape(X,iS,nBas(iS),nX(iS),.false.)) then
+        write(u6,*) 'Fock_Dens_Set: X block ',iS,' is not ',nBas(iS),' x (>=',nX(iS),')'
+        return
+      end if
+    end if
+    if (present(Y)) then
+      if (.not. Has_Shape(Y,iS,nBas(jS),nX(iS),.false.)) then
+        write(u6,*) 'Fock_Dens_Set: Y block ',iS,' is not ',nBas(jS),' x (>=',nX(iS),')'
+        return
+      end if
+    end if
+  end do
+
+  D%Sym = Sym
+  if (present(DAO)) D%DAO => DAO
+  if (present(X)) then
+    D%X => X
+    D%nX(:) = nX(:)
+  end if
+  if (present(Y)) D%Y => Y
+  if (present(XVec_Lu)) D%XVec_Lu(:) = XVec_Lu(:)
+  rc = Fock_OK
+
+end subroutine Fock_Dens_Set
+
+!***********************************************************************
+function Has_Shape(A,iS,n,m,Exact)
+! .true. if block iS of A has n rows and m columns (Exact) or at least m columns (not Exact);
+! an empty block (n*m = 0) may be unassociated.
+
+  logical(kind=iwp) :: Has_Shape
+  type(DSBA_Type), intent(in) :: A
+  integer(kind=iwp), intent(in) :: iS, n, m
+  logical(kind=iwp), intent(in) :: Exact
+
+  if (associated(A%SB(iS)%A2)) then
+    if (Exact) then
+      Has_Shape = (size(A%SB(iS)%A2,1) == n) .and. (size(A%SB(iS)%A2,2) == m)
+    else
+      Has_Shape = (size(A%SB(iS)%A2,1) == n) .and. (size(A%SB(iS)%A2,2) >= m)
+    end if
+  else
+    Has_Shape = (n*m == 0)
+  end if
+
+end function Has_Shape
+
+!***********************************************************************
+function Fock_Extra_Size(Ext)
+! Number of elements of Ext%Res for the request Ext (the caller allocates Res with it):
+!   Ext_IntPWXY: (pw|xy), p in P, w, x, y in A, blocked over sym(p), sym(w), sym(x) <= sym(y)
+!                as required by RASSCF (layout: module Cho_PWXY): PWXY_Size(nSym,nP,nA).
+!   Ext_IntTUVX: (tu|v x~), t, u, v in A, x in A2 (A2 = A if absent), stored as the triangle
+!                of triangles [[tu][vx]] over all nAct = sum(nA) orbitals:
+!                nTri(nTri(nAct)) with nTri(n) = n(n+1)/2.
+!   Ext_Q:       Q(p,a) = sum_{b in A2; c,d in A} (pb|cd) G2(a,b,c,d), p in P, a in A,
+!                stored per irrep iS as Q(p,a), p = 1..nP(iS), a = 1..nA(iS): sum nP(iS)*nA(iS).
+!   Ext_Vec:     no result in Res (vectors go to Ext%Lu): 0.
+!   Ext_IntJK2:  J^tu(p,q) = (pq|tu) and K^tu(p,q) = (pt|qu), t, u in A, p, q in P (columns
+!                iP0+1..iP0+nP), per pair (t,u) of Ext%Pairs with u = iU0+1..nA; layout and
+!                size: module Cho_JK2 (JK2_Size; -1 for a Pairs value not implemented).
+! Unknown kind: -1.
+
+  integer(kind=iwp) :: Fock_Extra_Size
+  type(Fock_Extra), intent(in) :: Ext
+  integer(kind=iwp) :: nAct, nT
+
+  select case (Ext%Kind)
+    case (Ext_IntPWXY)
+      if (associated(Ext%A)) then
+        Fock_Extra_Size = PWXY_Size(Ext%A%nSym,Ext%nP,Ext%nA)
+      else
+        Fock_Extra_Size = -1
+      end if
+    case (Ext_IntTUVX)
+      nAct = sum(Ext%nA(:))
+      nT = (nAct*(nAct+1))/2
+      Fock_Extra_Size = (nT*(nT+1))/2
+    case (Ext_Q)
+      Fock_Extra_Size = sum(Ext%nP(:)*Ext%nA(:))
+    case (Ext_Vec)
+      Fock_Extra_Size = 0
+    case (Ext_IntJK2)
+      if (associated(Ext%A)) then
+        Fock_Extra_Size = JK2_Size(Ext%A%nSym,Ext%Pairs,Ext%nA,Ext%iU0,Ext%nP)
+      else
+        Fock_Extra_Size = -1
+      end if
+    case default
+      Fock_Extra_Size = -1
+  end select
+
+end function Fock_Extra_Size
+
+!***********************************************************************
+function Fock_Extra_Work(Ext,nBas)
+! Words of backend work space that the request Ext holds over the whole vector pass, in addition
+! to Res (per-batch and per-reduced-set scratch not included):
+!   Ext_IntJK2: the AO accumulators (JK2_Work, module Cho_JK2); all other kinds: 0.
+!   nBas(1:nSym) (in)
+
+  integer(kind=iwp) :: Fock_Extra_Work
+  type(Fock_Extra), intent(in) :: Ext
+  integer(kind=iwp), intent(in) :: nBas(8)
+
+  Fock_Extra_Work = 0
+  if (Ext%Kind == Ext_IntJK2) then
+    if (associated(Ext%A)) Fock_Extra_Work = JK2_Work(Ext%A%nSym,Ext%Pairs,Ext%nA,Ext%iU0,nBas)
+  end if
+
+end function Fock_Extra_Work
+
+!***********************************************************************
+function Fock_nThreads()
+! Number of OpenMP threads of the module (pymolcas sets OMP_NUM_THREADS = MOLCAS_THREADS);
+! 1 without OpenMP. The one place to change if OpenMolcas gets its own thread-count routine.
+
+# ifdef _OPENMP
+  use omp_lib, only: omp_get_max_threads
+# endif
+
+  integer(kind=iwp) :: Fock_nThreads
+
+# ifdef _OPENMP
+  Fock_nThreads = omp_get_max_threads()
+# else
+  Fock_nThreads = 1
+# endif
+
+end function Fock_nThreads
+
+end module Fock_Types

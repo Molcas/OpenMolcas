@@ -21,7 +21,9 @@ subroutine CHO_Fock_MCLR(DA,G2,W_JA,W_KA,W_FkA,CVa,W_CMO,nIsh,nAsh,LuAChoVec)
 use Index_Functions, only: iTri
 use Symmetry_Info, only: Mul
 use Cholesky, only: InfVec, nBas, nBasSh, nDimRS, nShell, nSym, NumCho
-use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
+use Cho_FockAct, only: FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, &
+                       FockAct_VecIO, VecIO_Read
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -34,14 +36,14 @@ real(kind=wp), intent(_OUT_) :: W_JA(*), W_KA(*), W_FkA(*)
 type(DSBA_type), intent(in) :: CVa
 integer(kind=iwp), intent(in) :: nIsh(8), nAsh(8), LuAChoVec(8)
 #include "warnings.h"
-integer(kind=iwp) :: i, ia, iabg, iAdr, iag, iaSh, ib, iBatch, ibg, ibSh, iLoc, ioff, ioffa, ioffb, ipLpq(8,3), ipLtvb, ipLvb, &
-                     ipLvtw, ipLvw, ipLwb, ipLxy, ipVJ, irc, IREDC, is, iSym, iSyma, iSymb, iSymv, IVEC2, iVrs, JNUM, JRED, JRED1, &
-                     JRED2, jS, jSym, JVC, JVEC, k, l, lChoa, LREAD, lvec, LWORK, MaxVecPerBatch, mTvec, MUSED, NAv, NAw, nBatch, &
-                     nMat, nRS, NumCV, NUMV, nVec, nVrs
+integer(kind=iwp) :: ia, iabg, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iLoc, ioff, ioffa, ioffb, irc, IREDC, is, &
+                     iSwap, iSym, iSyma, IVEC2, iVrs, JNUM, JRED, JRED1, JRED2, jS, jSym, JVEC, l, LREAD, LWORK, &
+                     MaxVecPerBatch, mTvec, MUSED, nBatch, nG2, nMat, nRS, NumCV, NUMV, nVec, nVrs
 logical(kind=iwp) :: add
-type(DSBA_type) :: JA(1), KA, Fka, CMO, Scr
+type(DSBA_type) :: JA(1), KA, Fka, CMO, DAs, Scr
+type(SBA_Type) :: Lpq(3) ! Lvb,J; Lvw,J (later Lbv',J); L~vw,J (layouts: module Cho_FockAct)
 integer(kind=iwp), allocatable :: kOffSh(:,:)
-real(kind=wp), allocatable :: Fab(:), LF(:), Lrs(:)
+real(kind=wp), allocatable :: Fab(:), Lrs(:,:)
 real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
 
@@ -49,6 +51,14 @@ call Allocate_DT(JA(1),nBas,nBas,nSym,aCase='TRI',Ref=W_JA)
 call Allocate_DT(KA,nBas,nBas,nSym,Ref=W_KA)
 call Allocate_DT(FkA,nBas,nBas,nSym,Ref=W_FkA)
 call Allocate_DT(CMO,nBas,nBas,nSym,Ref=W_CMO)
+! DA and G2 come as full active matrices of FockGen: symmetry blocks only without symmetry (as the
+! MCLR Cholesky code in general)
+if (nSym /= 1) then
+  write(u6,*) 'CHO_Fock_MCLR: not implemented with symmetry'
+  call Abend()
+end if
+call Allocate_DT(DAs,nAsh,nAsh,nSym,Ref=DA)
+call FockAct_G2Off(nSym,nAsh,iASQ,nG2)
 
 ! Compute Shell Offsets (MOs and transformed vectors)
 
@@ -65,6 +75,7 @@ call Allocate_DT(Scr,nBas,nBas,nSym)
 Scr%A0(:) = Zero
 
 MaxVecPerBatch = Cho_LK_MaxVecPerBatch()
+iSwap = 0 ! Lvb,J layout of the vectors on LuAChoVec
 
 ! Start looping!
 
@@ -124,8 +135,7 @@ do jSym=1,nSym
     end if
     LREAD = nRS*nVec
 
-    call mma_allocate(Lrs,LREAD,Label='Lrs')
-    call mma_allocate(LF,mTvec*nVec,Label='LF')
+    call mma_allocate(Lrs,nRS,nVec,Label='Lrs')
 
     nBatch = (nVrs-1)/nVec+1
 
@@ -151,113 +161,29 @@ do jSym=1,nSym
 
       if ((NUMV <= 0) .or. (NUMV /= JNUM)) return
 
-      !call CWTIME(TCINT1,TWINT1)
+      ! Half-transformed active vectors Lvb,J of this batch (from LuAChoVec, written by
+      ! CHO_LK_MCLR) and the active terms (module Cho_FockAct)
+      call Allocate_DT(Lpq(1),nAsh,nBas,JNUM,JSYM,nSym,iSwap)
+      call Allocate_DT(Lpq(2),nAsh,nAsh,JNUM,JSYM,nSym,iSwap)
+      call Allocate_DT(Lpq(3),nAsh,nAsh,JNUM,JSYM,nSym,iSwap)
+      call FockAct_VecIO(VecIO_Read,LuAChoVec(JSYM),Lpq(1),JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho(JSYM))
 
-      ! Set up the skipping flags and the pointers ipLpq
-      ! The memory used before for the full-dimension AO-vectors
-      !     is now re-used to store half and full transformed
-      !     vectors in the active space
-      !-----------------------------------------------------------------
-      lChoa = 0
-      do i=1,nSym
+      ! Lvw,J = sum_b Lvb,J * C(w,b)
+      call FockAct_Tra(Lpq(1),CVa,Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
+      ! Coulomb term of the active Fock matrix
+      if (JSYM == 1) call FockAct_Coul(Lpq(2),DAs,Lrs,nRS,FactCI=FactCI,Frs=Fab,JSYM=JSYM,nSym=nSym,nAsh=nAsh,JNUM=JNUM)
+      ! Q matrix Qpx = Lpy Lvw Gxyvw
+      call FockAct_G2(Lpq(2),G2,nG2,iASQ,Lpq(3),JSYM,nSym,nAsh,JNUM)
+      call FockAct_QAcc(Lpq(1),Lpq(3),Scr,JSYM,nSym,nAsh,nBas,JNUM)
+      ! Exchange term of the active Fock matrix
+      call Deallocate_DT(Lpq(2))
+      call Allocate_DT(Lpq(2),nAsh,nBas,JNUM,JSYM,nSym,iSwap)
+      call FockAct_ExchHalf(Lpq(1),DAs,Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
+      call FockAct_ExchAcc(Lpq(2),Lpq(1),FactXI=FactXI,K=KA,JSYM=JSYM,nSym=nSym,nAsh=nAsh,nBas=nBas,JNUM=JNUM)
 
-        k = Mul(i,JSYM)
-
-        ipLpq(k,1) = 1+lChoa   ! Lvb,J
-        ipLpq(k,2) = ipLpq(k,1)+nAsh(k)*nBas(i)*JNUM ! Lvi,J i general MO index
-        ipLpq(k,3) = ipLpq(k,2)+nAsh(k)*nBas(i)*JNUM ! L~vi,J ~ transformed index
-
-        lChoa = lChoa+nAsh(k)*nBas(i)*3*JNUM
-
-      end do
-
-      !  Read half-transformed cho vectors
-
-      ioff = 0
-      do i=1,nSym
-        k = Mul(i,JSYM)
-        lvec = nAsh(k)*nBas(i)*JNUM
-        iAdr = (JVEC-1)*nAsh(k)*nBas(i)+ioff
-        call DDAFILE(LuAChoVec(Jsym),2,LF(ipLpq(k,1)),lvec,iAdr)
-        ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
-      end do
-      !call CWTIME(TCINT2,TWINT2)
-      !tint1(1) = tint1(1)+(TCINT2-TCINT1)
-      !tint1(2) = tint1(2)+(TWINT2-TWINT1)
-      !-----------------------------------------------------------------
-      ! Active-Active transformation  Lvw,J = sum_b  Lvb,J * C2(w,b)
-      !-----------------------------------------------------------------
-      do iSymb=1,nSym
-
-        iSymv = Mul(JSYM,iSymb)
-        NAv = nAsh(iSymv)
-        NAw = nAsh(iSymb)
-
-        if (NAv*NBAS(iSymb) /= 0) then
-
-          !call CWTIME(TCINT2,TWINT2)
-
-          do JVC=1,JNUM
-            ipLvb = ipLpq(iSymv,1)+NAv*NBAS(iSymb)*(JVC-1)
-            ipLvw = ipLpq(iSymv,2)+NAv*Naw*(JVC-1)
-            call DGEMM_('N','T',NAv,Naw,NBAS(iSymb),One,LF(ipLvb),NAv,CVa%SB(iSymb)%A2,Naw,Zero,LF(ipLvw),NAv)
-          end do
-          !call CWTIME(TCINT2,TWINT2)
-          !tint1(1) = tint1(1)+(TCINT2-TCINT3)
-          !tint1(2) = tint1(2)+(TWINT2-TWINT3)
-
-          ! ********** EVALUATION OF THE ACTIVE FOCK MATRIX ************
-          ! Coulomb term
-          ipVJ = ipLpq(iSymv,3)
-          ipLvtw = ipLpq(iSymv,2)
-
-          call DGEMV_('T',Nav*Naw,JNUM,One,LF(ipLvtw),Nav*Naw,DA,1,Zero,LF(ipVJ),1)
-
-          call DGEMV_('N',nRS,JNUM,-FactCI,Lrs,nRS,LF(ipVJ),1,One,Fab,1)
-
-          !call CWTIME(TCINT2,TWINT2)
-          !tact(1) = tact(1)+(TCINT2-TCINT3)
-          !tact(2) = tact(2)+(TWINT2-TWINT3)
-          !-------------------------------------------------------------
-          ! Formation of the Q matrix Qpx = L~py Lvw Gxyvw
-          !-------------------------------------------------------------
-          do JVC=1,JNUM
-            ! Lxy=Lvw Gxyvw
-            !MGD probably additional nSym loop
-            ipLvb = ipLpq(iSymv,1)+NAv*NBAS(iSymb)*(JVC-1)
-            ipLvw = ipLpq(iSymv,2)+NAv*Naw*(JVC-1)
-            ipLxy = ipLpq(iSymv,3)+NAv*Naw*(JVC-1)
-            call DGEMV_('N',NAv*Naw,NAv*Naw,One,G2,NAv*Naw,LF(ipLvw),1,Zero,LF(ipLxy),1)
-            ! Qpx=Lpy Lxy
-            call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,One,LF(ipLvb),NAv,LF(ipLxy),Naw,One,Scr%SB(iSymb)%A2,NBAS(iSymb))
-          end do
-          !call CWTIME(TCINT3,TWINT3)
-          !tQmat(1) = tQmat(1)+(TCINT3-TCINT2)
-          !tQmat(2) = tQmat(2)+(TWINT3-TWINT2)
-
-          ! ********** EVALUATION OF THE ACTIVE FOCK MATRIX ************
-          ! Exchange term
-          do JVC=1,JNUM
-            ipLvb = ipLpq(iSymv,1)+NAv*NBAS(iSymb)*(JVC-1)
-            ipLwb = ipLpq(iSymv,2)+NAv*NBAS(iSymb)*(JVC-1)
-            call DGEMM_('T','N',NBAS(iSymb),Nav,Nav,One,LF(ipLvb),Nav,DA,Nav,Zero,LF(ipLwb),NBAS(iSymb))
-          end do
-          !call CWTIME(TCINT2,TWINT2)
-          !tact(1) = tact(1)+(TCINT2-TCINT3)
-          !tact(2) = tact(2)+(TWINT2-TWINT3)
-          do JVC=1,JNUM
-            ipLwb = ipLpq(iSymv,2)+NAv*NBAS(iSymb)*(JVC-1)
-            do is=1,NBAS(iSymb)
-              ipLtvb = ipLpq(iSymv,1)+NAv*NBAS(iSymb)*(JVC-1)+Nav*(is-1)
-              call DGEMV_('N',NBAS(iSymb),Nav,-FactXI,LF(ipLwb),NBAS(iSymb),LF(ipLtvb),1,One,KA%SB(iSymb)%A2(:,is),1)
-
-            end do
-          end do
-          !call CWTIME(TCINT3,TWINT3)
-          !tact(1) = tact(1)+(TCINT3-TCINT2)
-          !tact(2) = tact(2)+(TWINT3-TWINT2)
-        end if
-      end do
+      call Deallocate_DT(Lpq(3))
+      call Deallocate_DT(Lpq(2))
+      call Deallocate_DT(Lpq(1))
 
       ! All good things come to an end
 
@@ -271,7 +197,6 @@ do jSym=1,nSym
       call mma_deallocate(Fab)
     end if
     call mma_deallocate(Lrs)
-    call mma_deallocate(LF)
   end do  ! loop over red sets
 end do    ! loop over JSYM
 !***********************************************************************
@@ -331,6 +256,7 @@ end do
 call deallocate_DT(Scr)
 call mma_deallocate(kOffSh)
 call Deallocate_DT(CMO)
+call Deallocate_DT(DAs)
 call Deallocate_DT(FkA)
 call Deallocate_DT(KA)
 call Deallocate_DT(JA(1))
