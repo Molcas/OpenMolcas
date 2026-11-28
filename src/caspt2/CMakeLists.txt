@@ -238,6 +238,7 @@ set (sources
      newdia.F90
      newfock.F90
      nsind.F90
+     ofe_pt2.F90
      offdns.F90
      olagfinal.F90
      olagfro0.F90

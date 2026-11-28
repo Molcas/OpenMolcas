@@ -751,6 +751,11 @@ do
 
     case ('OFEM')
       !>>>>>>>>>>>>> OFEM <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+      ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+      if (.not. DoCholesky) then
+        call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+        call Quit_OnUserError()
+      end if
       Do_OFemb = .true.
       Line = Get_Ln(LuSpool)
       call UpCase(Line)
