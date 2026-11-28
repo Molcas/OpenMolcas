@@ -2989,7 +2989,12 @@ energies and density matrices; the solver's own settings go in the
   spaces of the two steps do not come closer from one iteration to the next
   (the second-order steps head for another solution), the step is rejected. The
   orbitals at the switch (and, if the CI solver can, its CI vectors) are then
-  restored, and super-CI steps are taken for the rest of the run.
+  restored, and super-CI steps are taken for the rest of the run. The test is
+  cautious: early in a run the two steps may also disagree for a while when
+  both end at the same solution, and such a run then continues with super-CI.
+  The result is then the same as without the rejection, and the run takes
+  about as many iterations as ``TWOStep``; :kword:`TRUEmin` avoids this where
+  any minimum is acceptable.
 
   Where the super-CI solution is a saddle point rather than a minimum, the
   super-CI steps after such a rejection may still end in the lower minimum;
