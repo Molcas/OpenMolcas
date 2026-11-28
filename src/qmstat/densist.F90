@@ -35,6 +35,4 @@ do i=1,nSt
   Dens(kaunt) = StVec(i,iS)*StVec(i,iS)
 end do
 
-return
-
 end subroutine DensiSt

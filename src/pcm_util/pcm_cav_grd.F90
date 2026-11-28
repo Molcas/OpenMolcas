@@ -45,6 +45,5 @@ call mma_deallocate(PCMGrd)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine PCM_Cav_grd

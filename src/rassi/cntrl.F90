@@ -166,8 +166,7 @@ logical(kind=iwp) :: AutoSel_GFac, BINA, ChkHop, CIH5, DCHS, DIPR, Do_Pol, Do_SK
 character(len=LenIn+8) :: bNAME(mxOrb)
 character(len=128) :: JBNAME(MXJOB), MINAME(MXJOB)
 character(len=16) :: OCAA(20)
-character(len=8) :: FnEig, FnToM, PNAME(MXPROP), PTYPE(MXPROP), RASTYP(MXJOB), SOPRNM(MXPROP), &
-                    SOPRTP(MXPROP)
+character(len=8) :: FnEig, FnToM, PNAME(MXPROP), PTYPE(MXPROP), RASTYP(MXJOB), SOPRNM(MXPROP), SOPRTP(MXPROP)
 character(len=4) :: TITLE1(18,mxTit)
 character(len=2) :: HEAD1(72)
 integer(kind=iwp), allocatable :: LCSTATES(:), NucMass(:), SODIAG(:), SONAT(:), SONTO(:,:)

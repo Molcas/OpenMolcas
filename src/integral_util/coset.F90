@@ -11,7 +11,7 @@
 
 subroutine CoSet(iCoSet,nCoSet,iChAtom)
 
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use Definitions, only: iwp
 
 implicit none
@@ -39,7 +39,5 @@ do iIrrep=1,nIrrep-1
     iCoSet(nCoSet-1) = iOper(iIrrep)
   end if
 end do
-
-return
 
 end subroutine CoSet

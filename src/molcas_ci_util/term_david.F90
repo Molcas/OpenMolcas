@@ -85,9 +85,7 @@ end if
 do iRoot=1,lRoots
   call Load_tmp_CI_vec(iRoot,nConf,Vector,LuDavid)
   call DDaFile(JOBIPH,1,Vector,nConf,iDisk)
-  if (ICICH == 1) then
-    call CIovlp(iRoot,Ovlp1,Ovlp2,Vector)
-  end if
+  if (ICICH == 1) call CIovlp(iRoot,Ovlp1,Ovlp2,Vector)
 end do
 
 ! If the root selectioning option has been enabled
@@ -101,7 +99,5 @@ end if
 call mma_deallocate(disk_address)
 call mma_deallocate(memory_vectors)
 call mma_deallocate(LblStk,safe='*')
-
-return
 
 end subroutine Term_David

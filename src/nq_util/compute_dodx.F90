@@ -103,6 +103,4 @@ call RecPrt('Compute_dOdx: dOdx','(3G20.10)',dOdx,3,3)
 !***********************************************************************
 !                                                                      *
 
-return
-
 end subroutine Compute_dOdx

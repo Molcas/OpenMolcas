@@ -29,7 +29,7 @@ call my_block(vblock,vblock_my)
 
 if (printkey >= 10) then
   write(u6,*)
-  write(u6,*) 'check_create_klvab_t3_mem '
+  write(u6,*) 'check_create_klvab_t3_mem'
   write(u6,*)
   write(u6,'(A,3(i5,1x))') 'nc,no,nv',nc,no,nv
   write(u6,'(A,3(i5,1x))') 'maxdim,vblock,vblock_my',maxdim,vblock,vblock_my
@@ -87,10 +87,8 @@ end if
 ! - check, if mem fits
 
 if (mem_avail < mem) then
-  write(u6,*) 'Not enough memory for the transformation step '
+  write(u6,*) 'Not enough memory for the transformation step'
   call Abend()
 end if
-
-return
 
 end subroutine check_create_klvab_t3_mem

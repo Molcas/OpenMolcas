@@ -105,6 +105,4 @@ end do
 call mma_deallocate(CU)
 call mma_deallocate(CMu)
 
-return
-
 end subroutine Get_Nuc_Charge_All

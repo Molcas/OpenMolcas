@@ -27,7 +27,7 @@ private
 
 type InputTable
   ! TITL  one line with a descriptive name
-  character(len=128) :: Title = ' '
+  character(len=128) :: Title = ''
   ! FILE  file to read CAS/RAS reference from
   character(len=128) :: Filename = 'JOBIPH'
   ! MULT  the number of states, followed by the ID of each state
@@ -142,7 +142,7 @@ type InputTable
   ! OFEM  add orbital-free embedding potential to hamiltonian
   logical(kind=iwp) :: OFEmbedding = .false.
   ! OUTP  control extent of orbital printing
-  character(len=8) :: OutFormat = 'DEFAULT '
+  character(len=8) :: OutFormat = 'DEFAULT'
   ! PRWF  print the CI coefficients above this threshold
   real(kind=wp) :: PrWF = 0.05_wp
   ! PRSD  print the determinant expansion of CSFs
@@ -716,7 +716,7 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('GRDT')
         Input%GRDT = .true.
 
-      case ('NAC ')
+      case ('NAC')
         Input%NAC = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         call mma_allocate(dLine,len(Line),label='dLine')
@@ -744,10 +744,10 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       ! NEVPT2-related keywords
 
-      case ('NEV ','NEVP','PCNE','PC-N','PC  ')
+      case ('NEV','NEVP','PCNE','PC-N','PC')
         Input%Hzero = 'DYALL'
 
-      case ('SC  ','SCNE','SC-N')
+      case ('SC','SCNE','SC-N')
         Input%Hzero = 'DYALL'
         Input%SCPROP = .true.
 
@@ -798,7 +798,7 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       ! DONE WITH READING INPUT
 
-      case ('END ')
+      case ('END')
         exit
 
       ! NO MATCH FOUND, UNKOWN KEYWORD
@@ -838,9 +838,6 @@ subroutine readin_CASPT2(LuIn,nSym)
   end if
 
   call mma_deallocate(Line)
-
-  ! Normal exit
-  return
 
 end subroutine readin_CASPT2
 

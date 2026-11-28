@@ -27,7 +27,7 @@ real(kind=wp), intent(inout) :: cvec(0:ndet)
 real(kind=wp), intent(in) :: scl
 integer(kind=iwp) :: iformat, ivec
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iformat = iform_ci(ivec)
 if (iformat == 0) then
   cvec(1:) = scl*cvec(1:)
@@ -35,7 +35,5 @@ else
   write(u6,*) ' Unsupported format in CISCALE :',iformat
   call abend_cvb()
 end if
-
-return
 
 end subroutine ciscale_cvb

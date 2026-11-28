@@ -21,6 +21,4 @@ real(kind=wp), intent(out) :: Y(iB,nMO)
 
 call DGEMM_('T','N',iB,nMO,iA,One,AB,iA,CMO,iA,Zero,Y,iB)
 
-return
-
 end subroutine ProdsA_2t

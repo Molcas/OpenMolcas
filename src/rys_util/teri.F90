@@ -82,6 +82,4 @@ call RecPrt('Tvalue',' ',T,1,nT)
 call RecPrt('Fact  ',' ',Fact,1,nT)
 #endif
 
-return
-
 end subroutine TERI

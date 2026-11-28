@@ -61,8 +61,8 @@ type(twxy_Type) :: Scr
 real(kind=wp), allocatable :: Drs(:), Frs(:), Lrs(:,:)
 real(kind=wp), pointer :: VJ(:)
 real(kind=wp), parameter :: FactCI = One, FactXI = -One
-character(len=*), parameter :: SECNAM = 'CHO_FOCK_RASSI_X'
 logical(kind=iwp), parameter :: DoRead = .false.
+character(len=*), parameter :: SECNAM = 'CHO_FOCK_RASSI_X'
 
 !*************************************************
 #ifdef _DEBUGPRINT_
@@ -257,7 +257,7 @@ do jSym=1,nSym
 
       if (irc /= 0) then
         rc = irc
-        write(u6,*) 'CHO_X_getVtra failed! '
+        write(u6,*) 'CHO_X_getVtra failed!'
         return
       end if
 
@@ -274,12 +274,8 @@ do jSym=1,nSym
         ! ---------------------------------------------------------------------
         NK = nIsh(iSymk)
 
-        if (iSkip(iSymk) /= 0) then
-
-          call DGEMM_('T','N',NBAS(iSyma),NBAS(iSyma),NK*JNUM,FactXI,Laq(kDen)%SB(iSymk)%A3,NK*JNUM,Laq(1)%SB(iSymk)%A3,NK*JNUM, &
-                      One,FSQ%SB(iSyma)%A2,NBAS(iSyma))
-
-        end if
+        if (iSkip(iSymk) /= 0) call DGEMM_('T','N',NBAS(iSyma),NBAS(iSyma),NK*JNUM,FactXI,Laq(kDen)%SB(iSymk)%A3,NK*JNUM, &
+                                           Laq(1)%SB(iSymk)%A3,NK*JNUM,One,FSQ%SB(iSyma)%A2,NBAS(iSyma))
 
         ! --------------------------------------------------------------------
       end do  !loop over MOs symmetries
@@ -392,13 +388,14 @@ end do ! loop over JSYM
 ! Accumulate Coulomb and Exchange contributions
 do iSym=1,nSym
 
+  iabt = 0
   do ia=1,nBas(iSym)
     do ib=1,ia-1
-      iabt = ia*(ia-1)/2+ib
+      iabt = iabt+1
       FSQ%SB(iSym)%A2(ib,ia) = FSQ%SB(iSym)%A2(ib,ia)+FLT(1)%SB(iSym)%A1(iabt)
       FSQ%SB(iSym)%A2(ia,ib) = FSQ%SB(iSym)%A2(ia,ib)+FLT(1)%SB(iSym)%A1(iabt)
     end do
-    iabt = ia*(ia+1)/2
+    iabt = iabt+1
     FSQ%SB(iSym)%A2(ia,ia) = FSQ%SB(iSym)%A2(ia,ia)+FLT(1)%SB(iSym)%A1(iabt)
   end do
 
@@ -417,7 +414,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/TRANSFORM VECTORS                    ',tread(1),tread(2)
@@ -439,7 +436,7 @@ if (Debug) then ! to avoid double printing in RASSI-debug
   write(u6,'(6X,A)')
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
-      write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+      write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
       write(u6,'(6X,A)')
       write(u6,'(6X,A,I2)') 'SYMMETRY SPECIES:',ISYM
       call CHO_OUTPUT(FSQ%SB(ISYM)%A2,1,NBAS(ISYM),1,NBAS(ISYM),NBAS(ISYM),NBAS(ISYM),1,u6)
@@ -450,7 +447,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FOCK_RASSI_X

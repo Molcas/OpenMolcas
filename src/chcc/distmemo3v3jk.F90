@@ -121,6 +121,4 @@ if (printkey >= 10) write(u6,*) 'DM H5 ',PosH5,length
 
 if (printkey >= 10) write(u6,*) 'PosT ',PosT
 
-return
-
 end subroutine DistMemo3v3jk

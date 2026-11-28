@@ -65,6 +65,4 @@ do I=1,NAC
   end do
 end do
 
-return
-
 end subroutine DICE_DENSI_RASSCF

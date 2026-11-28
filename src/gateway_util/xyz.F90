@@ -64,7 +64,7 @@ contains
 subroutine Read_XYZ(Lu,Rot,Trans,Replace)
 
 # ifdef _HDF5_
-  use mh5, only: mh5_is_hdf5, mh5_open_file_r, mh5_fetch_attr, mh5_fetch_dset, mh5_close_file
+  use mh5, only: mh5_close_file, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
   use Molcas, only: LenIn
 # endif
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -74,10 +74,10 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
   integer(kind=iwp), intent(in) :: Lu
   real(kind=wp), allocatable, intent(in) :: Rot(:,:,:), Trans(:,:)
   logical(kind=iwp), intent(in), optional :: Replace
-  integer(kind=iwp) :: i, Idx, Error, Lxyz, NumAt
+  integer(kind=iwp) :: Error, i, Idx, Lxyz, NumAt
   real(kind=wp) :: Factor, Mat(3,5)
   logical(kind=iwp) :: Found, Rep
-  character(len=MAXLEN) :: Line, FName, CurrDir
+  character(len=MAXLEN) :: CurrDir, FName, Line
   type(XYZAtom), allocatable :: ThisGeom(:), TmpGeom(:)
   integer(kind=iwp), external :: IsFreeUnit
 # ifdef _HDF5_
@@ -184,9 +184,7 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
     do i=1,NumAt
       do j=1,LenIn
         c = ichar(Labels(i)(j:j))
-        if ((c >= ichar('0')) .and. (c <= ichar('9'))) then
-          Labels(i)(j:j) = ' '
-        end if
+        if ((c >= ichar('0')) .and. (c <= ichar('9'))) Labels(i)(j:j) = ' '
       end do
     end do
     ! read atom coordinates
@@ -217,9 +215,7 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
     end if
     call UpCase(Line)
     ! Units of the coordinates (default angstrom)
-    if (max(index(Line,'BOHR'),index(Line,'A.U.')) <= 0) then
-      Factor = One/Angstrom
-    end if
+    if (max(index(Line,'BOHR'),index(Line,'A.U.')) <= 0) Factor = One/Angstrom
     do i=1,NumAt
       read(Lxyz,*,iostat=Error) ThisGeom(i)%Lab,ThisGeom(i)%Coord(:)
       if (Error /= 0) then
@@ -425,10 +421,10 @@ subroutine Parse_Group(Group,Thr)
   else if ((Symmetry(1:5) == 'NOSYM') .or. (Symmetry == 'E') .or. (Symmetry == 'C1')) then
     Symmetry = ''
   end if
-  Gen = ''
+  Gen(:) = ''
   read(Symmetry,*,iostat=Error) Gen
   ! Encode generators
-  Oper = 0
+  Oper(:) = 0
   do i=1,3
     if (index(Gen(i),'X') > 0) Oper(i) = Oper(i)+iX
     if (index(Gen(i),'Y') > 0) Oper(i) = Oper(i)+iY
@@ -473,7 +469,7 @@ subroutine DetectSym(Thr)
   real(kind=wp), intent(in) :: Thr
   logical(kind=iwp) :: Op(7)
 
-  Op = .false.
+  Op(:) = .false.
   Op(iX) = CheckOp(iX,Thr)
   Op(iY) = CheckOp(iY,Thr)
   Op(iZ) = CheckOp(iZ,Thr)
@@ -539,16 +535,17 @@ function CheckOp(Op,Thr)
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Angstrom
 
+  logical(kind=iwp) :: CheckOp
   integer(kind=iwp), intent(in) :: Op
   real(kind=wp), intent(in) :: Thr
   integer(kind=iwp) :: i, j, Num
-  real(kind=wp) :: Dist, New(3)
-  logical(kind=iwp) :: CheckOp, Found
+  real(kind=wp) :: Dist
+  logical(kind=iwp) :: Found
   character(len=MAXLEN) :: Bas, Lab, Sym, SymA, SymB
   logical(kind=iwp), allocatable :: Done(:)
 
   call mma_allocate(Done,size(Geom),label='Done')
-  Done = .false.
+  Done(:) = .false.
   ! For each atom, check if any of the following atoms (including itself)
   ! matches the result of the symmetry operation
   Found = .false.
@@ -557,20 +554,21 @@ function CheckOp(Op,Thr)
     call SplitLabel(Geom(i)%Lab,Sym,Num,Lab,Bas)
     SymA = trim(Sym)//trim(Lab)
     call UpCase(SymA)
-    New = ApplySym(Op,Geom(i)%Coord)
-    Found = .false.
-    do j=i,size(Geom)
-      call SplitLabel(Geom(j)%Lab,Sym,Num,Lab,Bas)
-      SymB = trim(Sym)//trim(Lab)
-      call UpCase(SymB)
-      if (SymB /= SymA) cycle
-      Dist = (New(1)-Geom(j)%Coord(1))**2+(New(2)-Geom(j)%Coord(2))**2+(New(3)-Geom(j)%Coord(3))**2
-      if (Dist*Angstrom**2 <= Thr**2) then
-        Done(j) = .true.
-        Found = .true.
-        cycle outer
-      end if
-    end do
+    associate(New => ApplySym(Op,Geom(i)%Coord))
+      Found = .false.
+      do j=i,size(Geom)
+        call SplitLabel(Geom(j)%Lab,Sym,Num,Lab,Bas)
+        SymB = trim(Sym)//trim(Lab)
+        call UpCase(SymB)
+        if (SymB /= SymA) cycle
+        Dist = (New(1)-Geom(j)%Coord(1))**2+(New(2)-Geom(j)%Coord(2))**2+(New(3)-Geom(j)%Coord(3))**2
+        if (Dist*Angstrom**2 <= Thr**2) then
+          Done(j) = .true.
+          Found = .true.
+          cycle outer
+        end if
+      end do
+    end associate
     if (.not. Found) exit
   end do outer
   CheckOp = Found
@@ -588,7 +586,7 @@ subroutine AdaptSym(Thr)
 
   real(kind=wp), intent(in) :: Thr
   integer(kind=iwp) :: i, j, nOp, Num, Op
-  real(kind=wp) :: Aver(3), Dist, New(3)
+  real(kind=wp) :: Aver(3), Dist
   logical(kind=iwp) :: Found, Moved, ZeroAxis(3)
   character(len=MAXLEN) :: Bas, Lab, Sym, SymA, SymB
 
@@ -601,8 +599,8 @@ subroutine AdaptSym(Thr)
     call SplitLabel(Geom(i)%Lab,Sym,Num,Lab,Bas)
     SymA = trim(Sym)//trim(Lab)
     call UpCase(SymA)
-    Aver = Geom(i)%Coord
-    ZeroAxis = .false.
+    Aver(:) = Geom(i)%Coord(:)
+    ZeroAxis(:) = .false.
     do Op=1,7
       if (Oper(Op) == 0) exit
       Found = .false.
@@ -611,21 +609,22 @@ subroutine AdaptSym(Thr)
         SymB = trim(Sym)//trim(Lab)
         call UpCase(SymB)
         if (SymB /= SymA) cycle
-        New = ApplySym(Oper(Op),Geom(j)%Coord)
-        Dist = (New(1)-Geom(i)%Coord(1))**2+(New(2)-Geom(i)%Coord(2))**2+(New(3)-Geom(i)%Coord(3))**2
-        if (Dist*Angstrom**2 <= Thr**2) then
-          Found = .true.
-          Aver = Aver+New
-          if (j == i) then
-            if (btest(Oper(Op),iX_)) ZeroAxis(1) = .true.
-            if (btest(Oper(Op),iY_)) ZeroAxis(2) = .true.
-            if (btest(Oper(Op),iZ_)) ZeroAxis(3) = .true.
-          else
-            Geom(j)%FileNum = 0
+        associate(New => ApplySym(Oper(Op),Geom(j)%Coord))
+          Dist = (New(1)-Geom(i)%Coord(1))**2+(New(2)-Geom(i)%Coord(2))**2+(New(3)-Geom(i)%Coord(3))**2
+          if (Dist*Angstrom**2 <= Thr**2) then
+            Found = .true.
+            Aver(:) = Aver(:)+New(:)
+            if (j == i) then
+              if (btest(Oper(Op),iX_)) ZeroAxis(1) = .true.
+              if (btest(Oper(Op),iY_)) ZeroAxis(2) = .true.
+              if (btest(Oper(Op),iZ_)) ZeroAxis(3) = .true.
+            else
+              Geom(j)%FileNum = 0
+            end if
+            if (Dist > Zero) Moved = .true.
+            exit
           end if
-          if (Dist > Zero) Moved = .true.
-          exit
-        end if
+        end associate
       end do
       if (.not. Found) then
         write(u6,*) 'Symmetry operators do not match the geometry'
@@ -644,11 +643,11 @@ end subroutine AdaptSym
 ! The operation is simply a possible change of sign of each axis
 function ApplySym(Op,Coord)
 
+  real(kind=wp) :: ApplySym(3)
   integer(kind=iwp), intent(in) :: Op
   real(kind=wp), intent(in) :: Coord(3)
-  real(kind=wp) :: ApplySym(3)
 
-  ApplySym = Coord
+  ApplySym(:) = Coord(:)
   if (btest(Op,iX_)) ApplySym(1) = -ApplySym(1)
   if (btest(Op,iY_)) ApplySym(2) = -ApplySym(2)
   if (btest(Op,iZ_)) ApplySym(3) = -ApplySym(3)
@@ -752,8 +751,8 @@ subroutine TransformGeom(G,M)
 
   type(XYZAtom), intent(inout) :: G(:)
   real(kind=wp), intent(in) :: M(3,5)
-  real(kind=wp) :: Old(3)
   integer(kind=iwp) :: i, j
+  real(kind=wp) :: Old(3)
   real(kind=wp), external :: DDot_
 
   ! The matrix has 5 colums: scale (1), rotate (2-4), translate (5)

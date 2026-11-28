@@ -41,6 +41,4 @@ do i=1,dimi
   end do
 end do
 
-return
-
 end subroutine divthelp1

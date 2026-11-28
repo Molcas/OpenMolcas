@@ -59,6 +59,4 @@ end do
 Fact = Four*PI*Eps/(Eps-One)
 GeoGrd = Fact*(SESE+SNSN+Two*SESN)
 
-return
-
 end subroutine Over

@@ -143,6 +143,4 @@ if (.not. FOUND) then
   write(u6,'(5X,A)') 'Absorption intensities will not be computed'
 end if
 
-return
-
 end subroutine fetch_data_RunFile_init

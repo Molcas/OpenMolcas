@@ -564,6 +564,4 @@ do ip1=1,norb*norb
   end do
 end do
 
-return
-
 end subroutine dev2b_2_cvb

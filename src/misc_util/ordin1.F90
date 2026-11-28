@@ -84,8 +84,8 @@ if (iOpt == 1) then
   !                                                                    *
   ! iDisk1=NINT(C2R8(Buf1(1)))                                         *
   !--------------------------------------------------------------------*
-  lBuf1 = nint(C2R8(Buf1(17)))
-  kOpt = nint(C2R8(Buf1(25)))
+  lBuf1 = nint(C2R8(Buf1(17)),kind=iwp)
+  kOpt = nint(C2R8(Buf1(25)),kind=iwp)
   isBuf1 = lTop*RtoB+1
 end if
 if (lBuf0 <= lBuf1) then
@@ -116,9 +116,9 @@ else
     !                                                                  *
     ! iDisk1=NINT(C2R8(Buf1(1)))                                       *
     !------------------------------------------------------------------*
-    lBuf1 = nint(C2R8(Buf1(17)))
+    lBuf1 = nint(C2R8(Buf1(17)),kind=iwp)
     ncopy = min(nleft,lBuf1)
-    kOpt = nint(C2R8(Buf1(25)))
+    kOpt = nint(C2R8(Buf1(25)),kind=iwp)
     isBuf1 = lTop*RtoB+1
     call cUPKR8(kOpt,ncopy,nByte,Buf1(isBuf1),Buf0(isBuf0))
     isBuf0 = isBuf0+ncopy
@@ -137,7 +137,6 @@ AuxTwo%lBf1 = lBuf1
 !----------------------------------------------------------------------*
 ! exit                                                                 *
 !----------------------------------------------------------------------*
-return
 
 !This is to allow type punning without an explicit interface
 contains

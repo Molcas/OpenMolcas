@@ -74,6 +74,4 @@ end do
 !   ind = ind+2*l+1
 !end do
 
-return
-
 end subroutine Mktype

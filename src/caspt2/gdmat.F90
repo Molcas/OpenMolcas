@@ -45,7 +45,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NSYM, NBAS(NSYM), ISTART(NSYM), NUSE(NSYM), nCMO, nOcc, nGDAO
 real(kind=wp), intent(in) :: CNAT(nCMO), OCC(nOcc)
 real(kind=wp), intent(out) :: GDAO(nGDAO)
-integer(kind=iwp) :: IOEND, ICEND, IDAB, ISYM, NB, NW, IW1, IW2, IA, IB, IW
+integer(kind=iwp) :: IA, IB, ICEND, IDAB, IOEND, ISYM, IW, IW1, IW2, NB, NW
 real(kind=wp) :: DAB
 
 IOEND = 0

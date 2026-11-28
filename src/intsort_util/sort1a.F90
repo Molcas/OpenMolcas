@@ -99,15 +99,11 @@ do iUt=1,nUt
   !   strictly ascending order.                                        *
   !--------------------------------------------------------------------*
 
-  if (next >= (lBin-1)) then
-    call SaveBin(iBin,iOpt)
-  end if
+  if (next >= (lBin-1)) call SaveBin(iBin,iOpt)
 end do
 
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine SORT1A

@@ -46,8 +46,6 @@ else
 end if
 call WarningMessage(iLevel,Message)
 call xFlush(u6)
-if (rc /= 0) then
-  call xQuit(rc)
-end if
+if (rc /= 0) call xQuit(rc)
 
 end subroutine RPA_Warn

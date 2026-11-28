@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_VECRD1(SCR,LSCR,JVEC1,IVEC2,ISYM,JNUM,IREDC,MUSED,DOREAD)
-!
 ! Purpose: read as many vectors as fit into SCR array starting
 !          at vector JVEC1 and reading at most until vector IVEC2.
 !          On exit, JNUM is the number of vectors read.

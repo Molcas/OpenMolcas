@@ -125,6 +125,4 @@ if (.not. Alike) then
 
 end if
 
-return
-
 end subroutine Translation

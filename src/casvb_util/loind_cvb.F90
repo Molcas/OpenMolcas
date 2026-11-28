@@ -43,6 +43,4 @@ nk(0:nel-1) = nkmax(0:nel-1)
 call occupy_cvb(nk,nel,locc,lunocc)
 indx = minind_cvb(locc,n,nel,ix)
 
-return
-
 end subroutine loind_cvb

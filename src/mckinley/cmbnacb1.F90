@@ -86,6 +86,4 @@ do iCent=1,2
   end if
 end do ! icent
 
-return
-
 end subroutine CmbnACB1

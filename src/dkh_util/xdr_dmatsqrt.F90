@@ -21,7 +21,7 @@ integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(inout) :: a(n,n)
 integer(kind=iwp) :: i, info
 real(kind=wp) :: dia
-real(kind=wp), allocatable :: Tmp(:), Cr(:,:), W(:)
+real(kind=wp), allocatable :: Cr(:,:), Tmp(:), W(:)
 
 call mma_allocate(Tmp,8*n,label='tmp')
 call mma_allocate(Cr,n,n,label='Cr')
@@ -36,7 +36,5 @@ call dmxma(n,'N','T',Cr,Cr,a,One)
 call mma_deallocate(Tmp)
 call mma_deallocate(Cr)
 call mma_deallocate(W)
-
-return
 
 end subroutine XDR_dmatsqrt

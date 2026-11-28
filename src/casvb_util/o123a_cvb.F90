@@ -31,6 +31,4 @@ if (ip >= 2) then
   call vecprint_cvb(ogradp,nparam)
 end if
 
-return
-
 end subroutine o123a_cvb

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_SrtDrv(irc,DelOrig)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: presort Cholesky vectors according to batch structure in

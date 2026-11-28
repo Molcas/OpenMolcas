@@ -102,6 +102,4 @@ write(lu,'(a)') '-0.45 X -5.0 Y 6 sub moveto (\261 5.0) RightLine'
 write(lu,'(a)') '-0.45 X -6.0 Y 6 sub moveto (\261 6.0) RightLine'
 write(lu,'(a)') 'stroke'
 
-return
-
 end subroutine FigOpn

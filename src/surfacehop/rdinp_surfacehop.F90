@@ -14,7 +14,7 @@ subroutine rdinp_surfacehop()
 use Surfacehop_globals, only: DECO, decoherence, Ethreshold, FixedRand, fixedrandL, InitSeed, iseedL, NSUBSTEPS, RandThreshold, &
                               rassi_ovlp, Run_rassi, tullyL, tullySubVerb
 #ifdef _HDF5_
-use Surfacehop_globals, only: lH5Restart, File_H5Res
+use Surfacehop_globals, only: File_H5Res, lH5Restart
 #endif
 use spool, only: Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -109,7 +109,7 @@ read_input: do
       write(u6,*) 'but this is not supported in this installation.'
       call Quit_OnUserError()
 #     endif
-    case ('END ')
+    case ('END')
       exit
     case default
       write(u6,*) 'Unknown keyword: ',trim(Key)

@@ -22,19 +22,19 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
-integer(kind=iwp), intent(in) :: iRun, LuVal, LID, nShowMOs, nMOs, GRef(*), mCoor, iGauss, nInc, PBlock(*), &
-                                 nBytesPackedVal, iBinary, iType(*), NZ(*), nLine, iCutOff(*), NBYTES, NINLINE
+integer(kind=iwp), intent(in) :: iRun, LuVal, LID, nShowMOs, nMOs, GRef(*), mCoor, iGauss, nInc, PBlock(*), nBytesPackedVal, &
+                                 iBinary, iType(*), NZ(*), nLine, iCutOff(*), NBYTES, NINLINE
 logical(kind=iwp), intent(in) :: isDensity, isMOPack, isTheOne, isLine, isEner, isDebug, isCutOff, isSphere, isColor, isLuscus
-integer(kind=iwp), intent(inout) :: iPrintCount
 real(kind=wp), intent(in) :: Occ(*), MO(*), E(*), WCoor(3,mCoor), SphrDist(mCoor), SphrColor(mCoor)
 real(kind=wp), intent(_OUT_) :: DOut(*)
 character, intent(in) :: cMoBlock(*)
 real(kind=wp), intent(inout) :: dNorm, WLine(nLine,mCoor)
 character(len=7), intent(in) :: Crypt
+integer(kind=iwp), intent(inout) :: iPrintCount
 integer(kind=iwp) :: i, ib, ii, iii, iMOs, j, RC !, iActOrb, iYDelta(3)
 real(kind=wp) :: DumArr(2) !, xLimits(4)
-character :: bb
 character(len=128) :: Line
+character :: bb
 real(kind=wp), allocatable :: CMP(:)
 !character(len=20) :: formt
 ! test
@@ -267,9 +267,7 @@ if (isDensity) then
   !    end if
   !  endif
   !else
-  if (isLuscus) then
-    call dump_lusc(LID,DOut,mCoor)
-  end if
+  if (isLuscus) call dump_lusc(LID,DOut,mCoor)
 
   if (iBinary == 1) then
     ! packing late
@@ -342,8 +340,6 @@ if (isLine .and. (.not. isLuscus)) then
     write(LuVal,'(3F10.6,22ES20.12)') (WCoor(j,i),j=1,3),(WLine(j,i),j=1,nLine)
   end do
 end if
-
-return
 
 contains
 

@@ -31,8 +31,8 @@ use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 use caspt2_global, only: do_lindep, FIFA, idSCMat, idSDMat, LISTS, LUSTD
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: CPUSGM, nASup, nCases, nInDep, nIsh, nOrb, nSsh, nSym, TIOSGM
-use stdalloc, only: mma_allocate, mma_deallocate
 use Vec_Backup, only: BackupVecs
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -42,15 +42,16 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: iVec, jVec
 real(kind=wp), intent(in) :: Scal
-integer(kind=iwp) :: iCase, iCase1, idSDer, IFIFA, iLoop, IMLTOP, ISYM, ISYM1, ISYM2, lCX, lg_CX, lg_D2, lg_Sgm2, Lg_SgmX, lg_V1, &
-                     lSgmX, NA, NAS, NAS1, NAS2, nCX, nD1, NFIA, NFIT, NFTA, NI, NIN1, NIN2, NIS1, NIS2, nLoop, NO, NS, nSgm1, &
-                     nSgm2, nD2, iCase2, nSgmX, MaxLen
+integer(kind=iwp) :: iCase, iCase1, iCase2, idSDer, IFIFA, iLoop, IMLTOP, ISYM, ISYM1, ISYM2, lCX, lg_CX, lg_D2, lg_Sgm2, Lg_SgmX, &
+                     lg_V1, lSgmX, MaxLen, NA, NAS, NAS1, NAS2, nCX, nD1, nD2, NFIA, NFIT, NFTA, NI, NIN1, NIN2, NIS1, NIS2, &
+                     nLoop, NO, NS, nSgm1, nSgm2, nSgmX
 real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 logical(kind=iwp) :: DoSC
 real(kind=wp), allocatable :: D1(:), D2(:), SCDER2(:), SDER1(:), SDER2(:), SGM1(:), SGM2(:), VecKeepI(:), VecKeepJ(:), WRK(:)
 #if defined(_MOLCAS_MPP_) && defined(_GA_)
 logical(kind=iwp) :: bStat
 #endif
+integer(kind=iwp), parameter :: iState = 1
 
 ! Work in the MO basis
 ! We need both explicit and implicit overlap derivatives. The latter
@@ -230,9 +231,7 @@ do ILOOP=1,NLOOP
 
       ! If there are 1-electron contributions, add them into the 2-el
       ! part (This requires a non-empty active space.)
-      if (NSGM1 > 0) then
-        call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,SGM2,size(SGM2),SGM1,size(SGM1))
-      end if
+      if (NSGM1 > 0) call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,SGM2,size(SGM2),SGM1,size(SGM1))
       call mma_deallocate(SGM1)
 
       !-SVC: no need for the replicate arrays any more, fall back to one array

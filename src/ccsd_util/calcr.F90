@@ -22,8 +22,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: wrksize
-integer(kind=iwp), intent(_IN_) :: lune
 real(kind=wp), intent(inout) :: wrk(wrksize)
+integer(kind=iwp), intent(_IN_) :: lune
 integer(kind=iwp) :: rc
 
 !1 rewind lune
@@ -44,7 +44,5 @@ call calcrh1(wrk,wrksize,t13,v1)
 ! T1bb
 call getmediate(wrk,wrksize,lune,v1,rc)
 call calcrh1(wrk,wrksize,t14,v1)
-
-return
 
 end subroutine calcr

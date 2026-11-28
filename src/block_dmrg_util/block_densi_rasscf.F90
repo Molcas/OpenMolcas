@@ -90,6 +90,4 @@ else
   end do
 end if
 
-return
-
 end subroutine BLOCK_DENSI_RASSCF

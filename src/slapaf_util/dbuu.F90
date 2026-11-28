@@ -68,6 +68,4 @@ end do
 
 call mma_deallocate(Temp)
 
-return
-
 end subroutine dBuu

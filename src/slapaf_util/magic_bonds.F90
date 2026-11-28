@@ -90,8 +90,9 @@ do iBond=1,nBonds
         ! is not classified already as a covalent bond.
 
         do kBond=1,nBonds
-          if (((iTabBonds(1,kBond) == iAtom) .and. (iTabBonds(2,kBond) == kAtom)) .or. &
-              ((iTabBonds(1,kBond) == kAtom) .and. (iTabBonds(2,kBond) == iAtom)) .and. (iTabBonds(3,kBond) /= Covalent_Bond)) then
+          if ((((iTabBonds(1,kBond) == iAtom) .and. (iTabBonds(2,kBond) == kAtom)) .or. &
+               ((iTabBonds(1,kBond) == kAtom) .and. (iTabBonds(2,kBond) == iAtom))) .and. &
+              (iTabBonds(3,kBond) /= Covalent_Bond)) then
             iTabBonds(3,kBond) = jAtom+Magic_Bond
             cycle neighbor
           end if
@@ -147,7 +148,5 @@ do iBond=1,nBonds
   end do     ! iCase
 
 end do       ! iBond
-
-return
 
 end subroutine Magic_Bonds

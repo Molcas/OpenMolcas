@@ -12,7 +12,7 @@
 subroutine FixHess(H,nH,iOptC,MF,GNrm,nsAtom,AnalHess,AllowFindTS)
 
 use Index_Functions, only: nTri_Elem
-use Slapaf_Info, only: iNeg, GNrm_Threshold, Mode
+use Slapaf_Info, only: GNrm_Threshold, iNeg, Mode
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -507,6 +507,5 @@ call mma_deallocate(LowVec)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine FixHess

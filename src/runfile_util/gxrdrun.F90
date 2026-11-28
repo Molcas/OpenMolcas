@@ -94,6 +94,4 @@ call gzRWRun(Lu,icRd,cData,nData,iDisk,RecTyp)
 !----------------------------------------------------------------------*
 call DaClos(Lu)
 
-return
-
 end subroutine gxRdRun

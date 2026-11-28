@@ -47,10 +47,10 @@ call hess_cvb(hessdx)
 write(u6,'(a)') ' Simple check of gradient and Hessian using a random update vector :'
 e1 = ddot_(nparm,dx,1,grad,1)
 e2 = ddot_(nparm,dx,1,hessdx,1)
-write(u6,'(a)') ' '
+write(u6,'(a)')
 write(u6,formChk1) ' First-order change  :',e1
 write(u6,formChk1) ' Second-order change :',e2
-write(u6,'(a)') ' '
+write(u6,'(a)')
 
 write(u6,formChk2) 'Norm     ','DFX(act) ','DFX(pred)','Ratio    ','F2(act)'
 cn = One
@@ -66,7 +66,5 @@ call mma_deallocate(grad)
 call mma_deallocate(hessdx)
 
 ioptc = 0
-
-return
 
 end subroutine optize9_cvb

@@ -30,7 +30,7 @@
 
 subroutine SelectLoc(H0,nSize)
 
-use FFPT_Global, only: LCumulate, nSets, nSym, iSelection, Bonds, nBas, Atoms
+use FFPT_Global, only: Atoms, Bonds, iSelection, LCumulate, nBas, nSets, nSym
 use OneDat, only: sNoOri, sOpSiz
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -39,12 +39,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nSize
 real(kind=wp), intent(inout) :: H0(nSize)
-character(len=8) :: Label
-logical(kind=iwp) :: OneOrNot1, OneOrNot2, OneOrNot3, OneOrNot4, OneOrNot, CrazySet
-integer(kind=iwp) :: iComp, idum(1), i, iOpt0, iOpt1, iOpt2, iRc, iSymLbl, j, k, kaunter, l, nInts
+integer(kind=iwp) :: i, iComp, idum(1), iOpt0, iOpt1, iOpt2, iRc, iSymLbl, j, k, kaunter, l, nInts
 real(kind=wp) :: H01, H02, H03, H04, Siff
-integer(kind=iwp), allocatable :: oType(:), Center(:)
-real(kind=wp), allocatable :: STr(:), SSq(:,:), T(:,:), Tinv(:,:), HVac(:), V(:), VS(:,:), TEMP(:,:), VLoP(:,:)
+logical(kind=iwp) :: CrazySet, OneOrNot, OneOrNot1, OneOrNot2, OneOrNot3, OneOrNot4
+character(len=8) :: Label
+integer(kind=iwp), allocatable :: Center(:), oType(:)
+real(kind=wp), allocatable :: HVac(:), SSq(:,:), STr(:), T(:,:), TEMP(:,:), Tinv(:,:), V(:), VLoP(:,:), VS(:,:)
 logical(kind=iwp), parameter :: Debug = .false.
 
 ! Commence!
@@ -81,7 +81,7 @@ call mma_allocate(Center,nBas(1),label='Center_Index')
 call Get_iArray('Orbital Type',oType,nBas(1))
 call Get_iArray('Center Index',Center,nBas(1))
 do i=1,nBas(1)
-  if (oType(i) /= 1 .and. oType(i) /= 0) then
+  if ((oType(i) /= 1) .and. (oType(i) /= 0)) then
     write(u6,*) 'Orbital type vector is corrupted!'
     call Abend()
   end if
@@ -112,9 +112,7 @@ call Square(STr,SSq,1,nBas(1),nBas(1))
 call mma_allocate(T,nBas(1),nBas(1),label='T')
 call mma_allocate(Tinv,nBas(1),nBas(1),label='Tinv')
 call Localize_LoProp(T,Tinv,nBas(1),SSq,Center,oType)
-if (DeBug) then
-  call RecPrt('Total transfMat',' ',T,nBas(1),nBas(1))
-end if
+if (DeBug) call RecPrt('Total transfMat',' ',T,nBas(1),nBas(1))
 
 ! Transform the perturbation to the LoProp basis. FFPT accumulates the
 ! perturbation to H0, but we only want the perturbation V, hence first
@@ -122,7 +120,7 @@ end if
 
 call mma_allocate(HVac,nInts+4,label='VacH0')
 if (LCumulate) then
-  Label = 'OneHam  '
+  Label = 'OneHam'
 else
   Label = 'OneHam 0'
 end if
@@ -143,18 +141,14 @@ call TransNow(V,STr)
 ! You may proceed.
 call mma_allocate(VS,nBas(1),nBas(1),label='PertSq')
 call Square(V,VS,1,nBas(1),nBas(1))
-if (DeBug) then
-  call RecPrt('Pert:(Basis:ord)',' ',VS,nBas(1),nBas(1))
-end if
+if (DeBug) call RecPrt('Pert:(Basis:ord)',' ',VS,nBas(1),nBas(1))
 
 call mma_allocate(TEMP,nBas(1),nBas(1),label='TEMP')
 call mma_allocate(VLoP,nBas(1),nBas(1),label='PertL')
 ! Go to basis where overlap matrix, S, is diagonal.
 call DGEMM_('T','N',nBas(1),nBas(1),nBas(1),One,T,nBas(1),VS,nBas(1),Zero,TEMP,nBas(1))
 call DGEMM_('N','N',nBas(1),nBas(1),nBas(1),One,TEMP,nBas(1),T,nBas(1),Zero,VLoP,nBas(1))
-if (DeBug) then
-  call RecPrt('Pert:(Basis:LoP)',' ',VLoP,nBas(1),nBas(1))
-end if
+if (DeBug) call RecPrt('Pert:(Basis:LoP)',' ',VLoP,nBas(1),nBas(1))
 
 ! Set elements to zero as designated in input. The routine below is
 ! far from optimal, but we are not in need of great speed here so....
@@ -175,9 +169,7 @@ do i=1,nBas(1)
         OneOrNot4 = (j >= iSelection(1,k)) .and. (j <= iSelection(2,k))
         OneOrNot = (OneOrNot1 .and. OneOrNot2) .or. (OneOrNot3 .and. OneOrNot4)
         CrazySet = (OneOrNot1 .and. OneOrNot2) .and. (OneOrNot3 .and. OneOrNot4)
-        if (CrazySet .and. Bonds(k,l) .and. (.not. Atoms(k))) then
-          write(u6,*) 'Your set selection is not exclusive!'
-        end if
+        if (CrazySet .and. Bonds(k,l) .and. (.not. Atoms(k))) write(u6,*) 'Your set selection is not exclusive!'
         if (OneOrNot) Siff = One
         ! Here we enable to set the weight in the bond-domain to some
         ! other number than one.
@@ -199,9 +191,7 @@ end do
 
 call DGEMM_('T','N',nBas(1),nBas(1),nBas(1),One,Tinv,nBas(1),VLoP,nBas(1),Zero,TEMP,nBas(1))
 call DGEMM_('N','N',nBas(1),nBas(1),nBas(1),One,TEMP,nBas(1),Tinv,nBas(1),Zero,VS,nBas(1))
-if (DeBug) then
-  call RecPrt('Pert.Zeroed',' ',VS,nBas(1),nBas(1))
-end if
+if (DeBug) call RecPrt('Pert.Zeroed',' ',VS,nBas(1),nBas(1))
 
 ! Add this perturbation to the one-electron hamiltonian.
 
@@ -237,7 +227,5 @@ call mma_deallocate(VLoP)
 write(u6,*)
 write(u6,*) '  ....Done!'
 write(u6,*)
-
-return
 
 end subroutine SelectLoc

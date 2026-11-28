@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_Fll(irc,Delete,EMP2,EOcc,EVir,Wrk,lWrk)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: compute MP2 energy contribution using original
@@ -32,7 +31,7 @@ integer(kind=iwp), intent(in) :: lWrk
 real(kind=wp), intent(out) :: EMP2, Wrk(lWrk)
 real(kind=wp), intent(in) :: EOcc(*), EVir(*)
 integer(kind=iwp) :: i, iAdr, iBat, iClos, ij, iOpt, iSym, iSyma, iSymab, iSymb, iSymi, iSymij, iSymj, iTyp, iVaJi(8), iVec, &
-                     iVec0, iVec1, j, kEnd0, kEnd1, kEnd2, kMabij, kXaibj, kOff1, kOff2, kOffi, kOffj, kOffM, kVec, kVecai, kXint, &
+                     iVec0, iVec1, j, kEnd0, kEnd1, kEnd2, kMabij, kOff1, kOff2, kOffi, kOffj, kOffM, kVec, kVecai, kXaibj, kXint, &
                      LiT2am(8), LnT2am, lTot, lWrk0, lWrk1, lWrk2, Nai, nBat, nEnrVec(8), NumV, NumVec, nVaJi, nVec
 real(kind=wp) :: Fac
 real(kind=wp), parameter :: X(0:1) = [Zero,One]

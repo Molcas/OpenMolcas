@@ -14,14 +14,13 @@
 
 subroutine molden_cvb()
 
-use rctfld_module,only: lRF
+use rctfld_module, only: lRF
 use rasscf_global, only: iADR15
 use rasscf_files, only: JOBIPH
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp) :: iDisk
 real(kind=wp) :: Dummy(1)
 

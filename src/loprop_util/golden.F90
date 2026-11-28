@@ -20,9 +20,9 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp) :: Golden
 real(kind=wp), intent(in) :: ax, bx, cx, tol_x, tol_f
-real(kind=wp), intent(out) :: xmin
 ! External function f and its arguments
 real(kind=wp), external :: f
+real(kind=wp), intent(out) :: xmin
 integer(kind=iwp), intent(in) :: ij, l, nij, lMax, nElem, nAtoms, nPert, iPrint_Errors
 real(kind=wp), intent(in) :: rMP(nij,0:nElem), xnrMP(nij,nElem), EC(3,nij), R_ij(3), C_o_C(3)
 real(kind=wp), intent(out) :: xrMP(nij,nElem), xxrMP(nij,nElem), Scratch_New(nij*(2+lMax+1)), Scratch_Org(nij*(2+lMax+1))

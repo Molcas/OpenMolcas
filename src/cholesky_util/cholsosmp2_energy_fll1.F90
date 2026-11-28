@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoLSOSMP2_Energy_Fll1(N,w,t,EOcc,EVir,Delete,EMP2,irc)
-!
 ! Thomas Bondo Pedersen, December 2012.
 !
 ! Compute Laplace-SOS-MP2 energy correction from full Cholesky

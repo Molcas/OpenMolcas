@@ -42,6 +42,4 @@ call dgemm_('N','N',nprims,nprims,nprims,One,rootOVLPinv,MxprimL,dummy2,nprims,Z
 call mma_deallocate(dummy)
 call mma_deallocate(dummy2)
 
-return
-
 end subroutine gentkin

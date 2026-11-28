@@ -48,6 +48,4 @@ call mma_deallocate(w)
 call mma_deallocate(z)
 call mma_deallocate(c)
 
-return
-
 end subroutine mxsqrt_cvb

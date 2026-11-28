@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function CHO_RS2F(LAB,ISHLAB,ISYMAB,IRED)
-!
 ! Purpose: return index in reduced set IRED (1,2,3) of
 !          element LAB in shell pair ISHLAB (sym. ISYMAB).
 !          If not included in this reduced set, 0 is returned.

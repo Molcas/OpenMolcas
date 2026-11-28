@@ -155,9 +155,7 @@ outer: do NSJ=1,NAt
       end do
       ! Si accerta che nell'ultimo livello ci siano solo sfere originarie
       do II=34,63
-        if (ALGE(II) > NESFP) then
-          write(u6,10) NSA,ALGE(II)
-        end if
+        if (ALGE(II) > NESFP) write(u6,10) NSA,ALGE(II)
       end do
       ! Quando un elemento di ALGE e' = NESFJ, costruisce la corrispondente
       ! "cascata" di sfere aggiunte che collega NESFJ a NSA
@@ -172,7 +170,7 @@ outer: do NSJ=1,NAt
           K = 2
           do LL=LIVEL,2,-1
             FACT = (idx-2**(LL-1))*Half
-            idx = 2**(LL-2)+int(FACT)
+            idx = 2**(LL-2)+int(FACT,kind=iwp)
             CASCA(K) = ALGE(idx)
             K = K+1
           end do
@@ -359,8 +357,6 @@ Tessera(4,:) = ToBohr*ToBohr*Tessera(4,:)
 Sphere(:,:) = ToBohr*Sphere(:,:)
 Vert(:,:,:) = ToBohr*Vert(:,:,:)
 Centr(:,:,:) = ToBohr*Centr(:,:,:)
-
-return
 
 10 format(/,'SFERA ',I3,/,'AL LIVELLO 5 LA SFERA',I3," E' AGGIUNTA")
 

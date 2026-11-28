@@ -43,6 +43,4 @@ call wrlow_cvb(orbs,norb*norb,66000.2_wp,0)
 call wrlow_cvb(cvb,nvb,66000.2_wp,norb*norb)
 call evb2cas2_cvb(orbs,cvb,ioptc,iter,fx,dxnrm,dx_amx,civb1,civb2,civb3,civb4,civb5)
 
-return
-
 end subroutine evb2cas_cvb

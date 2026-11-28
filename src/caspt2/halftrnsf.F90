@@ -63,8 +63,8 @@ real(kind=wp), intent(in) :: CMO(NCMO)
 real(kind=wp), intent(out) :: Work(nWork)
 integer(kind=iwp) :: iag, ias, ibg, ibs, IOC, IOFFC(8), iRab, ISCA, ISCB, ISYM, iSyma, iSymb, iSymp, jRab, JRED, JVEC, JVTRNS, &
                      kchot, kRab, kscr, NBA, NBB, nElem, NREAD, NUSEA, NUSEB
-integer(kind=iwp), external :: cho_isao
 integer(kind=iwp), parameter :: iLoc = 3 ! this means 'use scratch location in reduced index arrays'
+integer(kind=iwp), external :: cho_isao
 
 ! Offset counter into CMO array:
 IOC = 0

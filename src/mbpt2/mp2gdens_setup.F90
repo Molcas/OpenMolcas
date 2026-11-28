@@ -59,6 +59,4 @@ do iSym=2,nSym
   mAdDel(iSym) = mAdDel(iSym-1)+nDel(iSym-1)
 end do
 
-return
-
 end subroutine MP2gDens_setup

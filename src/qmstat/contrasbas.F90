@@ -61,7 +61,7 @@ if (ContrStateB) then
   nStateRed = iT
   write(u6,6199) '  ----- Contraction:',nStatePrim,' ---> ',nStateRed
 else
-  Eig2(:,:) = Eig1
+  Eig2(:,:) = Eig1(:,:)
   nStateRed = nStatePrim
 end if
 
@@ -121,9 +121,7 @@ call mma_deallocate(RedHTr)
 
 nState = nStateRed
 
-! No parasan!
-
-return
+! No pasaran!
 
 6199 format(A,I3,A,I3)
 

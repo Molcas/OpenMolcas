@@ -141,6 +141,4 @@ else
 
 end if
 
-return
-
 end subroutine map32

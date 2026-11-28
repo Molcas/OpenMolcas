@@ -51,6 +51,4 @@ call Put_dArray('Last Dipole Moments',DMs1,3*nRoots)
 call mma_deallocate(DMs1)
 call mma_deallocate(DMs2)
 
-return
-
 end subroutine ModDip

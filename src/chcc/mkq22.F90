@@ -36,6 +36,4 @@ do k=1,no
   kl = kl+k
 end do
 
-return
-
 end subroutine MkQ22

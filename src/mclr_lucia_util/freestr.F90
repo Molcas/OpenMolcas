@@ -36,4 +36,4 @@ do ITYP=1,ITYP_Dummy
           Str(ITYP)%EL3,Str(ITYP)%EL123,Str(ITYP)%Z,Str(ITYP)%STSTMI,Str(ITYP)%STSTMN,Str(ITYP)%STSTM)
 end do
 
-end subroutine
+end subroutine FreeStr

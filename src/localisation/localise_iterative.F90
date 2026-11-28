@@ -32,9 +32,9 @@ character(len=4), intent(in) :: Model
 real(kind=wp), intent(out) :: Functional
 integer(kind=iwp) :: iSym
 real(kind=wp) :: Thrs_Save, xNrm
+logical(kind=iwp) :: Converged
 character(len=80) :: Txt
 character(len=4) :: myModel
-logical(kind=iwp) :: Converged
 character(len=*), parameter :: SecNam = 'Localise_Iterative'
 
 #ifdef _SCR_

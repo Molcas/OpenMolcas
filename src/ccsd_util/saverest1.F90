@@ -45,6 +45,4 @@ call wrtmediate(wrk,wrksize,lunrst,t22,rc)
 !6 write T2abab
 call wrtmediate(wrk,wrksize,lunrst,t23,rc)
 
-return
-
 end subroutine saverest1

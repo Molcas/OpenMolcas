@@ -46,6 +46,4 @@ iGrid_Set = Final_Grid
 !***********************************************************************
 !                                                                      *
 
-return
-
 end subroutine Reset_NQ_Grid

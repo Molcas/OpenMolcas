@@ -73,10 +73,8 @@ end if
 !***********************************************************************
 !                                                                      *
 #ifdef _DEBUGPRINT_
-write(u6,'(A)') ' In ValANM: New '
+write(u6,'(A)') ' In ValANM: New'
 call RecPrt(Label,' ',rInt(1,iEnd),nInter,iSt-iEnd+1)
 #endif
-
-return
 
 end subroutine ValANM

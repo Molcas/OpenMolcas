@@ -22,6 +22,4 @@ write(u6,'(a,73x,a)') ' ###','###'
 write(u6,'(a,a)') ' ',repeat('#',79)
 write(u6,'(a,a)') ' ',repeat('#',79)
 
-return
-
 end subroutine SysPutsEnd

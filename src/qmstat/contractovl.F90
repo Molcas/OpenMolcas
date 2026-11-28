@@ -189,8 +189,6 @@ if (iPrint >= 30) then !Optional print-out.
   end do
 end if
 
-return
-
 8888 format(I3,'    ',I3,'       ',F12.10)
 
 end subroutine ContractOvl

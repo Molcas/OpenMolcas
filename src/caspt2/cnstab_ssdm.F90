@@ -246,7 +246,7 @@ end do
 #ifdef _MOLCAS_MPP_
 if (is_real_par()) then
   !! Parallel for the exchange part of A_PT2
-  A_PT2(:) = A_PT2/real(NPROCS,kind=wp)
+  A_PT2(:) = A_PT2(:)/real(NPROCS,kind=wp)
   IBATCH_TOT = NBTCHES(iSym)
   do JRED=JRED1,JRED2
     call Cho_X_nVecRS(JRED,iSym,JSTART,NVECS_RED)

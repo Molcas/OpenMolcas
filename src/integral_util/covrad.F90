@@ -26,6 +26,4 @@ else
   CovRad = CovRad_(i)
 end if
 
-return
-
 end function CovRad

@@ -23,8 +23,8 @@ real(kind=wp), intent(inout) :: civbh(0:ndet), civbs(0:ndet)
 real(kind=wp), intent(in) :: orbs(norb,norb)
 integer(kind=iwp) :: icivbh, icivbs
 
-icivbh = nint(civbh(0))
-icivbs = nint(civbs(0))
+icivbh = nint(civbh(0),kind=iwp)
+icivbs = nint(civbs(0),kind=iwp)
 if ((icnt_ci(icivbs) == 4) .and. (icnt_ci(icivbh) == 5)) then
   return
 else if (icnt_ci(icivbs) == 4) then
@@ -36,7 +36,5 @@ else
 end if
 icnt_ci(icivbs) = 4
 icnt_ci(icivbh) = 5
-
-return
 
 end subroutine makecivbhs_cvb

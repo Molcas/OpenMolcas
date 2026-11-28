@@ -21,6 +21,4 @@ logical(kind=iwp), external :: recinpcmp_cvb
 
 if (recinpcmp_cvb(4)) call touch_cvb('ICONFS')
 
-return
-
 end subroutine cnfchk_cvb

@@ -26,7 +26,7 @@ write(u6,*)
 write(u6,*) ' Printing the 2d-integrals'
 write(u6,*)
 
-Label = ' '
+Label = ''
 ja = 0
 if (IfGrad(1,1) .or. IfGrad(2,1) .or. IfGrad(3,1)) ja = 1
 jb = 0
@@ -58,7 +58,5 @@ do ia=0,la+ja
     end do
   end do
 end do
-
-return
 
 end subroutine Pr2D

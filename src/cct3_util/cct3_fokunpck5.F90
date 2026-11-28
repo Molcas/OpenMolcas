@@ -49,7 +49,7 @@ else if (typden == 1) then
   do p=1,dimfok
     dpa(p) = (foka(p,p)+fokb(p,p))*Half
   end do
-  dpb(:) = dpa
+  dpb(:) = dpa(:)
 
 else if (typden == 2) then
   !3 orbital energies are required
@@ -92,7 +92,5 @@ else
   dpb(nob(symp)+1:norb(symp)) = dpb(nob(symp)+1:norb(symp))+shiftv
 
 end if
-
-return
 
 end subroutine cct3_fokunpck5

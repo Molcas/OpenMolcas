@@ -21,7 +21,7 @@
 
 subroutine UpDens()
 
-use Genano_globals, only: nSym, nBas, kSet, tDsym, pDsym, wSet, Cmo, Occ, Eps, thr, wc0, wc1, BasName
+use Genano_globals, only: BasName, Cmo, Eps, kSet, nBas, nSym, Occ, pDsym, tDsym, thr, wc0, wc1, wSet
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -44,9 +44,7 @@ do iSym=1,nSym
     w = wc0-wc1*e
     w = max(w,One)
     !write(u6,'(a,2i3,3f12.6)') 'iSym.iOrb,o,e,w',iSym,iOrb,o,e,w
-    if (abs(o) > thr) then
-      call UpOrb(nBas(iSym),o,w,Cmo(IndCmo),BasName(IndNme))
-    end if
+    if (abs(o) > thr) call UpOrb(nBas(iSym),o,w,Cmo(IndCmo),BasName(IndNme))
     IndCmo = IndCmo+nBas(iSym)
     IndOcc = IndOcc+1
   end do
@@ -75,7 +73,5 @@ tDsym(:) = tDsym(:)+wSet(kSet)*pDsym(:)
 !    end if
 !  end do
 !end do
-
-return
 
 end subroutine UpDens

@@ -18,8 +18,8 @@
 subroutine extf(ireturn)
 
 use spool, only: Spoolinp
-use stdalloc, only: mma_allocate, mma_deallocate
 use Symmetry_Info, only: Symmetry_Info_Dmp, Symmetry_Info_Free, Symmetry_Info_Get, VarR
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Pi, Angstrom, auToN, deg2rad
 use Definitions, only: wp, iwp, u6
 
@@ -214,7 +214,7 @@ if (linear) then
   Label = 'Line'
   call Strtch(fourAtoms,nCent,Dum,Bt,lWrite,Label,dBt,ldB)
 
-  write(u6,*) "Bt vector:"
+  write(u6,*) 'Bt vector:'
   do i=1,nCent
     write(u6,*) i,Bt(:,i)
   end do
@@ -246,7 +246,7 @@ if (bending) then
   Label = 'Angle'
   call Bend(fourAtoms,nCent,Dum,Bt,lWrite,lWarn,Label,dBt,ldB)
 
-  write(u6,*) "Bt vector:"
+  write(u6,*) 'Bt vector:'
   do i=1,nCent
     write(u6,*) i,Bt(:,i)
   end do
@@ -280,7 +280,7 @@ if (torsional) then
   Label = 'Dihedral'
   call Trsn(fourAtoms,nCent,Dum,Bt,lWrite,lWarn,Label,dBt,ldB)
 
-  write(u6,*) "Bt vector:"
+  write(u6,*) 'Bt vector:'
   do i=1,nCent
     write(u6,*) i,Bt(:,i)
   end do
@@ -325,7 +325,7 @@ if (wall) then
 
   if (wall_vdw) then
     do i=1,nsAtom
-      if (vdwRad(nint(charge(i))) <= Zero) then
+      if (vdwRad(nint(charge(i),kind=iwp)) <= Zero) then
         call WarningMessage(2,'Error in EXTF: van der Waals radius not available for some atom')
         call Quit_OnUserError()
       end if
@@ -361,7 +361,7 @@ if (wall) then
   do i=1,nsAtom
     proj = sum(coord(:,i)*nhat(:))
     dperp = sqrt(sum((coord(:,i)-proj*nhat(:))**2))
-    if (wall_vdw) dperp = dperp+vdwRad(nint(charge(i)))/Angstrom
+    if (wall_vdw) dperp = dperp+vdwRad(nint(charge(i),kind=iwp))/Angstrom
     if (dperp > dperpmax) dperpmax = dperp
   end do
   rmaxAng = dperpmax*Angstrom
@@ -505,7 +505,5 @@ call mma_deallocate(modgrad)
 call mma_deallocate(coord)
 
 ireturn = 0
-
-return
 
 end subroutine extf

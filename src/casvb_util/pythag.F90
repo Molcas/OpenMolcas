@@ -37,6 +37,4 @@ if (P /= Zero) then
 end if
 PYTHAG = P
 
-return
-
 end function PYTHAG

@@ -126,6 +126,4 @@ do aGrp=1,NaGrp
   adda = adda+dima
 end do
 
-return
-
 end subroutine InsReqo2v4

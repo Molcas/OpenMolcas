@@ -40,6 +40,11 @@ use Constants, only: Zero, One, Two, Three, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+private
+
+integer(kind=iwp) :: IPCMROOT = 0, nRoots = 0
+
+real(kind=wp), allocatable :: W_SOLV(:)
 
 type type_DW
   logical(kind=iwp) :: do_DW = .false.
@@ -50,22 +55,12 @@ end type type_DW
 
 !! DWSolv: dynamically weighted solvation
 !! DWSCF : dynamically weighted MCSCF
-type(type_DW), target :: DWSolv, DWSCF
+type(type_DW), target :: DWSCF, DWSolv
 
-integer(kind=iwp) :: IPCMROOT = 0, nRoots = 0
-
-real(kind=wp), allocatable :: W_SOLV(:)
+public :: DWSCF_final, DWSCF_init, DWSol_der, DWSol_DWRO, DWSol_final, DWSol_fixed, DWSol_init, DWSol_pos, DWSol_root, DWSol_wgt, &
+          DWSolv, W_SOLV
 
 contains
-
-!-----------------------------------------------------------------------
-
-! dummy subroutine for initialization things
-subroutine DWSol_dummy()
-
-  return
-
-end subroutine DWSol_dummy
 
 !-----------------------------------------------------------------------
 
@@ -87,7 +82,7 @@ subroutine DWSol_init(IPCMROOT_,IROOT_,nRoots_,NonEq_)
   nRoots = nRoots_
 
   DWSolv%DWType = ISlPar(17)
-! DWSolv%DWRoot = IPCMROOT
+  !DWSolv%DWRoot = IPCMROOT
   DWSolv%DWZeta = RSlPar(53)
 
   if (NonEq_) DWSolv%DWZeta = Zero
@@ -139,12 +134,12 @@ subroutine DWSol_root(IPCMROOT_,IROOT_)
   ! Additionally, update W_SOLV
 
   IPCMROOT = IPCMROOT_
-  DWSolv%DWRoot = DWSol_pos(IPCMROOT_,IROOT_)
-  if ((DWSolv%DWRoot == 0) .and. (IPCMROOT_ > 0)) then
+  DWSolv%DWRoot = DWSol_pos(IPCMROOT,IROOT_)
+  if ((DWSolv%DWRoot == 0) .and. (IPCMROOT > 0)) then
     write(u6,*) 'The root of the reaction field must be included in CIROOT (with zero weight if necessary)'
     call Abend()
   end if
-  if ((DWSolv%DWZeta == Zero) .and. (IPCMROOT_ > 0)) then
+  if ((DWSolv%DWZeta == Zero) .and. (IPCMROOT > 0)) then
     W_SOLV(:) = Zero
     if (DWSolv%DWRoot > 0) W_SOLV(DWSolv%DWRoot) = One
   end if
@@ -279,7 +274,7 @@ subroutine DWSol_DWRO(LuInput,nRoots_,i_all)
   call mma_deallocate(W_local)
   call mma_deallocate(IROOT)
 
-contains
+  contains
 
   subroutine Error(rc)
 
@@ -338,8 +333,8 @@ subroutine DWSol_wgt(mode,ENER,weight)
   real(kind=wp), intent(_OUT_), optional :: weight(*)
   integer(kind=iwp) :: i
   real(kind=wp) :: Ealpha, Ebeta, Egamma, wgt, Wtot, xi_ab, xi_ag
-  type(type_DW), pointer :: DWlocal
   real(kind=wp), allocatable :: W_local(:)
+  type(type_DW), pointer :: DWlocal
 
   select case (mode)
     case (1)
@@ -369,7 +364,7 @@ subroutine DWSol_wgt(mode,ENER,weight)
     Wtot = Wtot+wgt
   end do
 
-  W_local = Zero
+  W_local(:) = Zero
   do i=1,nRoots
     Ebeta = ENER(i)
     xi_ab = Ealpha-Ebeta
@@ -417,8 +412,6 @@ function DWSol_func(xx,DWlocal)
       write(u6,*) 'Unrecognized DWType in DWSol...'
       call abend()
   end select
-
-  return
 
 end function DWSol_func
 
@@ -478,8 +471,8 @@ subroutine DWSol_der(mode,DEROMG,DERHII,ENER,weight)
   real(kind=wp), intent(in), optional :: weight(1:nRoots)
   integer(kind=iwp) :: i, j, k
   real(kind=wp) :: Ealpha, Ebeta, Egamma, Scal
-  type(type_DW), pointer :: DWlocal
   real(kind=wp), allocatable :: W_local(:)
+  type(type_DW), pointer :: DWlocal
 
   select case (mode)
     case (1)

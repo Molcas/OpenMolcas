@@ -158,9 +158,9 @@ do
 
         write(u6,*)
         write(u6,*) 'Illegal value of the PRINtkey keyword: ',printkey
-        write(u6,*) ' Use: 1  (Minimal) '
+        write(u6,*) ' Use: 1  (Minimal)'
         write(u6,*) '      2  (Minimal + Timings)'
-        write(u6,*) '      10 (Debug) '
+        write(u6,*) '      10 (Debug)'
         call abend()
       end if
 
@@ -173,7 +173,7 @@ do
     case ('ALOO') ! ALOOp
       read(LuSpool,*) t3_starta,t3_stopa
       if ((t3_starta < -1) .or. (t3_stopa < -1)) then
-        write(u6,*) 'ALOOp values can be either: '
+        write(u6,*) 'ALOOp values can be either:'
         write(u6,*) '-1 : indicating normal run, or'
         write(u6,*) 'positive numbers!'
         call abend()
@@ -182,13 +182,13 @@ do
     case ('BLOO') ! BLOOp
       read(LuSpool,*) t3_startb,t3_stopb
       if ((t3_startb < -1) .or. (t3_stopb < -1)) then
-        write(u6,*) 'BLOOp values can be either: '
+        write(u6,*) 'BLOOp values can be either:'
         write(u6,*) '-1 : indicating normal run, or'
         write(u6,*) 'positive numbers!'
         call abend()
       end if
 
-    case ('END ')
+    case ('END')
       exit
 
   end select
@@ -201,28 +201,28 @@ call Close_LuSpool(LuSpool)
 
 !mp checks
 if (t3_starta > t3_stopa) then
-  write(u6,*) 'Mismatch in input : '
+  write(u6,*) 'Mismatch in input :'
   write(u6,*) 'T3_STARTA = ',t3_starta
   write(u6,*) 'T3_STOPA = ',t3_stopa
   call abend()
 end if
 
 if (t3_startb > t3_stopb) then
-  write(u6,*) 'Mismatch in input : '
+  write(u6,*) 'Mismatch in input :'
   write(u6,*) 'T3_STARTB = ',t3_startb
   write(u6,*) 'T3_STOPB = ',t3_stopb
   call abend()
 end if
 
 if ((t3_starta < 0) .and. (t3_stopa > 0)) then
-  write(u6,*) 'Mismatch in input : '
+  write(u6,*) 'Mismatch in input :'
   write(u6,*) 'T3_STARTA = ',t3_starta
   write(u6,*) 'T3_STOPA = ',t3_stopa
   call abend()
 end if
 
 if ((t3_startb < 0) .and. (t3_stopb > 0)) then
-  write(u6,*) 'Mismatch in input : '
+  write(u6,*) 'Mismatch in input :'
   write(u6,*) 'T3_STARTB = ',t3_startb
   write(u6,*) 'T3_STOPB = ',t3_stopb
   call abend()
@@ -265,14 +265,14 @@ write(u6,'(A,A5)') ' Stop after Scratch Files generation?   : ',msg
 write(u6,*) '--------------------------------------------------'
 
 if (t3_starta == -1) then
-  write(u6,'(A,i4)') ' Calculating full loop A                '
+  write(u6,'(A,i4)') ' Calculating full loop A'
 else
   write(u6,'(A,i4)') ' VO index triplet to start with in loop A : ',t3_starta
   write(u6,'(A,i4)') ' VO index triplet to stop  at   in loop A : ',t3_stopa
 end if
 
 if (t3_starta == -1) then
-  write(u6,'(A,i4)') ' Calculating full loop B                '
+  write(u6,'(A,i4)') ' Calculating full loop B'
 else
   write(u6,'(A,i4)') ' VO index triplet to start with in loop B : ',t3_startb
   write(u6,'(A,i4)') ' VO index triplet to stop  at   in loop B : ',t3_stopb
@@ -291,7 +291,5 @@ write(u6,'(A,i9)') ' Print level                       : ',printkey
 
 write(u6,*) '--------------------------------------------------'
 write(u6,*)
-
-return
 
 end subroutine IniReord_t3

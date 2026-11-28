@@ -19,6 +19,4 @@ implicit none
 call mma_deallocate(iSD,safe='*')
 nSkal_iSD = 0
 
-return
-
 end subroutine Free_iSD

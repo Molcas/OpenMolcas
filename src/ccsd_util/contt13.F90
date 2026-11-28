@@ -47,6 +47,4 @@ if (myRank == idaabb) then
   call add(wrk,wrksize,2,2,0,0,0,0,1,1,-One,m1,1,t14,1,rc)
 end if
 
-return
-
 end subroutine contt13

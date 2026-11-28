@@ -14,19 +14,19 @@
 subroutine pt2init(refwfn_in)
 
 use qcmaquis_info, only: qcm_group_names
-use qcmaquis_interface, only: qcmaquis_interface_measure_and_save_trans3rdm, qcmaquis_interface_get_3rdm_elements, &
-                              qcmaquis_interface_get_4rdm_elements
+use qcmaquis_interface, only: qcmaquis_interface_get_3rdm_elements, qcmaquis_interface_get_4rdm_elements, &
+                              qcmaquis_interface_measure_and_save_trans3rdm
 use qcmaquis_interface_utility_routines, only: str
 #ifdef _HDF5_QCM_
-use hdf5_utils, only: hdf5_init, hdf5_close, hdf5_exit, hdf5_get_data, hdf5_open
+use hdf5_utils, only: hdf5_close, hdf5_exit, hdf5_get_data, hdf5_init, hdf5_open
 use mh5, only: mh5_is_hdf5
 #endif
-use refwfn, only: refwfn_init, refwfn_info, refwfn_data, refwfn_close
+use refwfn, only: refwfn_close, refwfn_data, refwfn_info, refwfn_init
 use nevpt2_cfg, only: curr_dir, do_cholesky, igelo, molcas_project, MultGroup, nr_active_electrons, nr_frozen_orb, nr_states, nspin
 use caspt2_global, only: LUONEM, NCMO
 use info_state_energy, only: e, init_energies                                                     ! energies
 use info_orbital_space, only: datadim, file_id, ijklname, inforb_molcas, initialize_inforb_molcas ! orbital specifications read from JobIph
-use nevpt2wfn, only: nevpt2wfn_init, nevpt2wfn_data
+use nevpt2wfn, only: nevpt2wfn_data, nevpt2wfn_init
 use Orbital_Spaces, only: nAsh
 use CI_Input, only: iSpin, nActel
 use caspt2_module, only: nBas, nBasT, nBSqT, nFro, nIsh, nSsh, nState, nSym, RefEne
@@ -35,10 +35,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 character(len=*), intent(in) :: refwfn_in
-character(len=:), allocatable :: refwfnfile
-integer(kind=iwp) :: istate, ii, j, nDiff, nishprev, nfroprev
+integer(kind=iwp) :: ii, istate, j, nDiff, nfroprev, nishprev
 integer(kind=iwp), allocatable :: nCore_local(:)
 real(kind=wp), allocatable :: readbuf(:,:)
+character(len=:), allocatable :: refwfnfile
 
 ! Save current directory into the CurrDir string
 call get_environment_variable('WorkDir',curr_dir)
@@ -162,9 +162,9 @@ readbuf(:,:) = -1
 call hdf5_get_data(file_id(2),'norb  ',datadim,readbuf(1,1))
 call hdf5_get_data(file_id(2),'nfro  ',datadim,readbuf(1,2))
 call hdf5_get_data(file_id(2),'ndel  ',datadim,readbuf(1,3))
-inforb_molcas%norb(1:nSym) = nint(readbuf(1:nSym,1))
-inforb_molcas%nfro(1:nSym) = nint(readbuf(1:nSym,2))
-inforb_molcas%ndel(1:nSym) = nint(readbuf(1:nSym,3))
+inforb_molcas%norb(1:nSym) = nint(readbuf(1:nSym,1),kind=iwp)
+inforb_molcas%nfro(1:nSym) = nint(readbuf(1:nSym,2),kind=iwp)
+inforb_molcas%ndel(1:nSym) = nint(readbuf(1:nSym,3),kind=iwp)
 call mma_deallocate(readbuf)
 
 call hdf5_close(file_id(2)) ! close ijkl.h5
@@ -241,10 +241,9 @@ if (.not. allocated(igelo)) then
     nr_frozen_orb = 0
   end if
 else
-  if (maxval(inforb_molcas%nfro(1:nSym)) > 0) then
+  if (maxval(inforb_molcas%nfro(1:nSym)) > 0) &
     call WarningMessage(2,'Warning: Orbitals have been frozen in MOTRA and manual freeze specification has been provided in '// &
                         'NEVPT2 input. Make sure you are not double-counting the frozen orbitals!')
-  end if
 end if
 
 inforb_molcas%nash(1:nSym) = nash(1:nSym)
@@ -254,17 +253,15 @@ inforb_molcas%nbast = nbast
 inforb_molcas%ncmo = ncmo
 inforb_molcas%nbsqt = nbsqt
 
-if (maxval(inforb_molcas%nfro(1:nSym)) > 0) then
+if (maxval(inforb_molcas%nfro(1:nSym)) > 0) &
   write(u6,'(a,8(18i4))') ' Frozen orbitals from MOTRA ....... ',(inforb_molcas%nfro(ii),ii=1,nSym)
-end if
 
 write(u6,'(a,8(18i4))') ' Inactive orbitals ................ ',(inforb_molcas%nish(ii),ii=1,nSym)
 write(u6,'(a,8(18i4))') ' Active orbitals .................. ',(inforb_molcas%nash(ii),ii=1,nSym)
 write(u6,'(a,8(18i4))') ' Secondary orbitals ............... ',(inforb_molcas%nssh(ii),ii=1,nSym)
 
-if (maxval(inforb_molcas%ndel(1:nSym)) > 0) then
+if (maxval(inforb_molcas%ndel(1:nSym)) > 0) &
   write(u6,'(a,8(18i4))') ' Deleted orbitals from MOTRA..... ',(inforb_molcas%ndel(ii),ii=1,nSym)
-end if
 
 write(u6,'(a/)') ' ----------------------------------'
 

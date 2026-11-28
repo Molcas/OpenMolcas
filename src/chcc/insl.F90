@@ -23,6 +23,4 @@ real(kind=wp), intent(inout) :: Lg(nc,dim_1)
 
 Lg(ncOff+1:ncOff+ncLoc,:) = Ll(:,:)
 
-return
-
 end subroutine InsL

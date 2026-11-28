@@ -78,9 +78,7 @@ DoCAS = lPSO
 jp_V_k = ipVk(myProc,1)
 jp_Z_p_k = ipZpk(myProc)
 jp_U_k = 1
-if (iMp2prpt == 2) then
-  jp_U_k = ipVk(myProc,2)
-end if
+if (iMp2prpt == 2) jp_U_k = ipVk(myProc,2)
 !***********************************************************************
 !                                                                      *
 !      Get (and transform) the density matrices                        *
@@ -143,16 +141,14 @@ end if
 !DoExchange = Exfac /= Zero
 
 call Get_cArray('Relax Method',Method,8)
-if (Method == 'MCPDFT ') exfac = One
+if (Method == 'MCPDFT') exfac = One
 DoExchange = Exfac /= Zero
 
 if (DoExchange .or. DoCAS) then
   do i=1,nKdens
     call Allocate_DT(ChM(i),nBas,nBas,nSym)
   end do
-  if (lSA) then
-    call mma_allocate(TmpD,nDens,Label='TmpD')
-  end if
+  if (lSA) call mma_allocate(TmpD,nDens,Label='TmpD')
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -359,9 +355,8 @@ end if
 !                                                                      *
 !***********************************************************************
 
-if (Chol .and. (.not. Do_RI)) then ! to cope with the calls below
-  nBas_Aux(0) = nBas_Aux(0)+1
-end if
+! to cope with the calls below
+if (Chol .and. (.not. Do_RI)) nBas_Aux(0) = nBas_Aux(0)+1
 
 call mma_maxDBLE(MemMax)
 
@@ -394,7 +389,7 @@ if (DoCAS) then ! reorder Zp_k
 
     call Mult_Zp_Qv_s(Z_p_k(ipZpk(1),iAvec),nZ_p_k,Qv,nQv,Zv,nZ_p_k,nV_t,nnP,nBas_Aux,nIrrep,'T')
 
-    Z_p_k(ipZpk(1):ipZpk(1)+nZ_p_k-1,iAvec) = Zv
+    Z_p_k(ipZpk(1):ipZpk(1)+nZ_p_k-1,iAvec) = Zv(:)
   end do
   call mma_deallocate(Zv)
 end if
@@ -416,7 +411,5 @@ if (DoExchange) then
   end if
 end if
 if (Chol .and. (.not. Do_RI)) nBas_Aux(0) = nBas_Aux(0)-1
-
-return
 
 end subroutine Compute_AuxVec

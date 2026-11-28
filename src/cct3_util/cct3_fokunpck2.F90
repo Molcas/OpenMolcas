@@ -26,6 +26,4 @@ real(kind=wp), intent(out) :: faa(dimfa,dimfa)
 !1 distribute Fok to Faa
 faa(:,:) = fok(shift+1:shift+dimfa,shift+1:shift+dimfa)
 
-return
-
 end subroutine cct3_fokunpck2

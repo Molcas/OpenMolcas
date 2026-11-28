@@ -41,6 +41,4 @@ do iSym=1,nSym
   iMO = iMO+nOrbI*nOrbI
 end do
 
-return
-
 end subroutine DPT2_TrfStore

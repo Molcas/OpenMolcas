@@ -42,6 +42,4 @@ if (IdSolv == 0) then
 end if
 NumSolv = IdSolv
 
-return
-
 end function NumSolv

@@ -11,8 +11,8 @@
 
 subroutine CutOff_Error(l,lMax,rMP,xrMP,nij,EC,C_o_C,nElem,Scratch_New,Scratch_Org,nAtoms,iPrint,Cut_Off_Error)
 
+use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Real_Spherical, only: ipSph, RSph
-use Index_Functions, only: nTri3_Elem1
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -58,7 +58,7 @@ do k=l+1,lMax
     write(u6,*)
   end if
 
-  kDim = (k+1)*(k+2)/2
+  kDim = nTri_Elem1(k)
   call DGEMM_('N','N',nij,2*k+1,kDim,One,xrMP(1,iElem),nij,RSph(ipSph(k)),kDim,Zero,Scratch_New,nij)
   call DGEMM_('N','N',nij,2*k+1,kDim,One,rMP(1,iElem),nij,RSph(ipSph(k)),kDim,Zero,Scratch_Org,nij)
 
@@ -96,11 +96,9 @@ do k=l+1,lMax
     write(u6,'(A,F16.8)') 'Root mean square = ',rms
   end if
 
-  iElem = iElem+(k+1)*(k+2)/2
+  iElem = iElem+nTri_Elem1(k)
 end do
 
 Cut_Off_Error = rSum
-
-return
 
 end subroutine CutOff_Error

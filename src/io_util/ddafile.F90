@@ -21,7 +21,7 @@ implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf_
 real(kind=wp), intent(inout) :: Buf(lBuf_)
 integer(kind=iwp), intent(inout) :: iDisk_
-integer(kind=iwp) :: lBuf, iDisk
+integer(kind=iwp) :: iDisk, lBuf
 
 call dDaFile_Internal(Buf)
 
@@ -29,7 +29,7 @@ call dDaFile_Internal(Buf)
 contains
 
 subroutine dDaFile_Internal(Buf)
-  real(kind=wp), target :: Buf(*)
+  real(kind=wp), target, intent(inout) :: Buf(*)
   character, pointer :: cBuf(:)
 
   lBuf = lBuf_*RtoB
@@ -41,7 +41,6 @@ subroutine dDaFile_Internal(Buf)
 
   iDisk_ = (iDisk+MBL(Lu)-1)/MBL(Lu)
 
-  return
 end subroutine dDaFile_Internal
 
 end subroutine dDaFile

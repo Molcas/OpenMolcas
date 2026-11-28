@@ -42,6 +42,4 @@ do jPrim=1,mPrim
   A(:,jPrim) = sqrt(A(:,jPrim)*Temp)
 end do
 
-return
-
 end subroutine ConMax

@@ -21,7 +21,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(in) :: dx(*)
 integer(kind=iwp) :: ic
-real(kind=wp), allocatable :: orbs1(:,:), cvb1(:)
+real(kind=wp), allocatable :: cvb1(:), orbs1(:,:)
 logical(kind=iwp), external :: up2date_cvb ! ... Make: up to date? ...
 
 if (orbopt) call touch_cvb('ORBS')
@@ -40,7 +40,5 @@ cvb(1:nvb) = cvb1(:)
 call str2vbc_cvb(cvb,vbdet)
 call mma_deallocate(orbs1)
 call mma_deallocate(cvb1)
-
-return
 
 end subroutine update_cvb

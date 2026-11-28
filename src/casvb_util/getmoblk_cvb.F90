@@ -30,6 +30,4 @@ iad = iadr15(2)
 call dDaFile(lujob,2,cmoblk,nbasisq_mo,iad)
 call daclos_cvb(lujob)
 
-return
-
 end subroutine getmoblk_cvb

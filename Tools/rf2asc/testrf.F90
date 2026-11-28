@@ -29,14 +29,14 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: Mxdata=64
-real(kind=wp), parameter :: Step=0.75_wp, Thr=1.0e-12_wp
+integer(kind=iwp), parameter :: Mxdata = 64
+real(kind=wp), parameter :: Step = 0.75_wp, Thr = 1.0e-12_wp
 integer(kind=iwp) :: i, iOpt, iRc, iSeed, Loop, nDataA, nDataAx, nDataB, nDataBx, nDataC, nDataCx, nDataD, nDataDx, nDataE, &
                      nDataEx, nDataF, nDataFx, RecTypA, RecTypB, RecTypC, RecTypD, RecTypE, RecTypF
 integer(kind=iwp) :: DataC(MxData), DataD(MxData)
 real(kind=wp) :: DataA(MxData), DataB(MxData)
-character :: DataE(MxData), DataF(MxData)
 logical(kind=iwp) :: UseOld
+character :: DataE(MxData), DataF(MxData)
 real(kind=wp), external :: Random_Molcas
 
 call IniMem()
@@ -68,35 +68,35 @@ if (.not. UseOld) then
   iOpt = 0
   do Loop=1,16
     if (Random_Molcas(iSeed) > Step) then
-      nDataA = int((MxData-4)*Random_Molcas(iSeed)+4)
+      nDataA = int((MxData-4)*Random_Molcas(iSeed)+4,kind=iwp)
       write(u6,*) 'Adding A',nDataA
       call dWrRun('Amat',DataA,nDataA)
     end if
     if (Random_Molcas(iSeed) > Step) then
-      nDataB = int((MxData-4)*Random_Molcas(iSeed)+4)
+      nDataB = int((MxData-4)*Random_Molcas(iSeed)+4,kind=iwp)
       write(u6,*) 'Adding B',nDataB
       call dWrRun('Bmat',DataB,nDataB)
     end if
     if (Random_Molcas(iSeed) > Step) then
-      nDataC = int((MxData-4)*Random_Molcas(iSeed)+4)
+      nDataC = int((MxData-4)*Random_Molcas(iSeed)+4,kind=iwp)
       write(u6,*) 'Adding C',nDataC
       call iWrRun('Cmat',DataC,nDataC)
     end if
     if (Random_Molcas(iSeed) > Step) then
-      nDataD = int((MxData-4)*Random_Molcas(iSeed)+4)
+      nDataD = int((MxData-4)*Random_Molcas(iSeed)+4,kind=iwp)
       write(u6,*) 'Adding D',nDataD
       call iWrRun('Dmat',DataD,nDataD)
     end if
     if (Random_Molcas(iSeed) > Step) then
       call NameRun('RUNXXX')
-      i = int((MxData-4)*Random_Molcas(iSeed)/4)
+      i = int((MxData-4)*Random_Molcas(iSeed)/4,kind=iwp)
       nDataE = 4*i+4
       write(u6,*) 'Adding E',nDataE
       call cWrRun('Emat',DataE,nDataE)
       call NameRun('RUNFILE')
     end if
     if (Random_Molcas(iSeed) > Step) then
-      i = int((MxData-4)*Random_Molcas(iSeed)/4)
+      i = int((MxData-4)*Random_Molcas(iSeed)/4,kind=iwp)
       nDataF = 4*i+4
       write(u6,*) 'Adding F',nDataF
       call cWrRun('Fmat',DataF,nDataF)

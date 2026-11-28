@@ -272,6 +272,4 @@ if (iPrGlb >= DEBUG) then
   write(u6,'("DEBUG> ",A,1X,ES21.14)') 'G2:',DNRM2_(NG2,G2,1)
 end if
 
-return
-
 end subroutine DENS2T_RPT2

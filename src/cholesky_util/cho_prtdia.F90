@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PRTDIA(DIAG,ISYLST,NSYLST,IRED)
-!
 ! Purpose: print requested symmetry block(s) of diagonal in
 !          first (IRED=1) or current (IRED=2) reduced set.
 
@@ -18,8 +17,8 @@ use Cholesky, only: iiBstR, iiBstRSh, IndRed, IndRSh, iSP2F, LuPri, nnBstRSh, nn
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: NSYLST, ISYLST(NSYLST), IRED
 real(kind=wp), intent(in) :: Diag(*)
+integer(kind=iwp), intent(in) :: NSYLST, ISYLST(NSYLST), IRED
 integer(kind=iwp) :: IAB, IAB1, IAB2, ILST, ISHLAB, ISYM, JAB
 character(len=*), parameter :: SECNAM = 'CHO_PRTDIA'
 

@@ -214,6 +214,4 @@ do IJ=1,NASHT**2
   TDM2(IJIJ) = Half*TDM2(IJIJ)
 end do
 
-return
-
 end subroutine MKTDM2

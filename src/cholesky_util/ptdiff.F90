@@ -39,6 +39,4 @@ do I=1,I_Dim
   end do
 end do
 
-return
-
 end subroutine PtDiff

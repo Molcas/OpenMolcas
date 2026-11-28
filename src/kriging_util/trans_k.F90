@@ -27,6 +27,4 @@ real(kind=wp), intent(out) :: Y(nInter,nIter)
 call DGEMM_('T','N',nInter,nIter,nInter,One,layer_U,nInter,X,nInter,Zero,Y,nInter)
 !call RecPrt('Y',' ',Y,nInter,nIter)
 
-return
-
 end subroutine Trans_K

@@ -31,6 +31,4 @@ if (nfrag <= 1) then
 end if
 call dpci2vb2_cvb(civec(1:),cvbdet,vbdet,evbdet,0,dum,5)
 
-return
-
 end subroutine ci2ordr_cvb

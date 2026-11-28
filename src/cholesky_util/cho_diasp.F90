@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_DiaSP()
-!
 ! Thomas Bondo Pedersen, March 2006.
 !
 ! Purpose: prescreening of diagonal.

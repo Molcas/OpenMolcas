@@ -11,6 +11,7 @@
 
 set (sources
      alterr.F90
+     build_mp2dens.F90
      ccd_incore.F90
      cd_decomposer.F90
      cd_diag.F90
@@ -384,6 +385,7 @@ set (sources
      chomp2g_density1.F90
      chomp2g_density2.F90
      chomp2g_density3.F90
+     chomp2g_gradsetup.F90
      chomp2g_moreord.F90
      chomp2g_reord_r.F90
      chomp2g_setup.F90
@@ -391,6 +393,7 @@ set (sources
      chomp2g_tra_1.F90
      chomp2g_tradrv.F90
      chomp2g_travec.F90
+     chomp2g_unpack_pairs.F90
      ckaltd.F90
      ckaltt.F90
      conj_grad.F90

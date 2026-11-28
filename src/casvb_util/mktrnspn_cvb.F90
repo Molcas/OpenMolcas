@@ -26,6 +26,4 @@ kbasiscvb = kbasis
 nvb = nvb_cvb(kbasiscvb)
 call vb2strc_cvb(cvbdet,cvb)
 
-return
-
 end subroutine mktrnspn_cvb

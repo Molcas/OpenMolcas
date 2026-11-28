@@ -38,6 +38,4 @@ if (allocated(Indk2)) then
 
 end if
 
-return
-
 end subroutine Freek2

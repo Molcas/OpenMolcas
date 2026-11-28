@@ -44,6 +44,6 @@ function C_F_STRING(CPTR) result(FPTR)
     FPTR => dummy_string
   end if
 
-end function
+end function C_F_STRING
 
 end module ISO_C_UTILITIES

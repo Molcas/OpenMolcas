@@ -28,8 +28,8 @@ use k2_arrays, only: pDq, pFq
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: dbsc, nBas, nBas_Frag, nCnttp
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iOper
-use Gateway_Info, only: ThrInt, CutInt
+use Symmetry_Info, only: iOper, nIrrep
+use Gateway_Info, only: CutInt, ThrInt
 use Int_Options, only: Disc, Disc_Mx, DoFock, DoIntegrals, ExFac, FckNoClmb, FckNoExch, Init_Int_Options, PreSch, Thize, W2Disc
 use Integral_Interfaces, only: DeDe_SCF, Int_PostProcess, int_wrout
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -250,7 +250,7 @@ do
   jS = Pair_Index(2,ijS)
   kS = Pair_Index(1,klS)
   lS = Pair_Index(2,klS)
-  if (ijS > int(P_Eff)) exit
+  if (ijS > int(P_Eff,kind=iwp)) exit
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -329,7 +329,7 @@ end do
 ! Write the results to the one electron integral file
 !
 ! read the one electron hamiltonian
-Label = 'OneHam  '
+Label = 'OneHam'
 iRC = -1
 iOpt = 0
 iComp = 1
@@ -393,6 +393,5 @@ end do
 !***********************************************************************
 !                                                                      *
 call Init_Int_Options()
-return
 
 end subroutine Drv2El_FAIEMP

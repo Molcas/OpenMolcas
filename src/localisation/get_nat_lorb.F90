@@ -22,8 +22,8 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(in) :: Occ(*)
 real(kind=wp), intent(_OUT_) :: FOcc(*)
-real(kind=wp), intent(inout) :: Umat(*)
 integer(kind=iwp), intent(in) :: nO, nX, jOrb(nO)
+real(kind=wp), intent(inout) :: Umat(*)
 integer(kind=iwp) :: i, ii, j, nOx, nXx
 real(kind=wp), allocatable :: eta(:), Z(:), ZZ(:)
 
@@ -52,7 +52,5 @@ end do
 call mma_deallocate(eta)
 call mma_deallocate(Z)
 call mma_deallocate(ZZ)
-
-return
 
 end subroutine Get_Nat_Lorb

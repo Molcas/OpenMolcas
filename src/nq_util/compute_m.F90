@@ -54,6 +54,4 @@ do i=1,3
 end do
 !call RecPrt('Compute_M: M',' ',M,3,3)
 
-return
-
 end subroutine Compute_M

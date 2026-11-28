@@ -29,6 +29,4 @@ do i=1,nvec2
   end do
 end do
 
-return
-
 end subroutine schmidtd2_cvb

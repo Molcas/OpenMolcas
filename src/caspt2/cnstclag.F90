@@ -78,6 +78,4 @@ end if
 call mma_deallocate(CI1)
 call mma_deallocate(idxG3)
 
-return
-
 end subroutine CnstCLag

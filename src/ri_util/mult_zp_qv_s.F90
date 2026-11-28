@@ -77,6 +77,4 @@ do iIrrep=0,nIrrep-1
   call DaClos(Lu_Q)
 end do
 
-return
-
 end subroutine Mult_Zp_Qv_s

@@ -31,10 +31,10 @@ type FileEntry
   character(len=16) :: Attr
 end type FileEntry
 type(FileEntry), allocatable :: FileTable(:)
-character(len=MAXSTR) :: WorkDir = '', FastDir = '', Project = 'Noname', StatusFile = ''
+character(len=MAXSTR) :: FastDir = '', Project = 'Noname', StatusFile = '', WorkDir = ''
 character(len=16) :: SlaveDir = '', SubDir = ''
 
-public :: PrgmInitC, PrgmFree, PrgmTranslate_Mod, SetSubDir
+public :: PrgmFree, PrgmInitC, PrgmTranslate_Mod, SetSubDir
 #ifndef _GA_
 public :: IsInMem
 #endif
@@ -60,12 +60,10 @@ subroutine PrgmInitC(ModName,l)
   call ReadPrgmFile('global')
   ! Save location of the "status" file, since it will be needed after deallocation
   call PrgmTranslate_Mod('status',5,StatusFile,n,0)
-  return
 end subroutine PrgmInitC
 
 subroutine PrgmFree()
   call mma_deallocate(FileTable,safe='*')
-  return
 end subroutine PrgmFree
 
 subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
@@ -73,10 +71,10 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
   integer(kind=iwp), intent(in) :: l1, Par
   character(len=*), intent(out) :: OutStr
   integer(kind=iwp), intent(out) :: l2
-  integer(kind=iwp) :: Num, Loc
+  integer(kind=iwp) :: Loc, Num
   logical(kind=iwp) :: Found, Lustre
   character(len=len(InStr)) :: Input
-  character(len=MAXSTR) :: WD, Ext
+  character(len=MAXSTR) :: Ext, WD
   character(len=16) :: Attr
   unused_var(l1)
   Lustre = .false.
@@ -140,13 +138,11 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Output: ',trim(OutStr)
 # endif
-  return
 end subroutine PrgmTranslate_Mod
 
 subroutine SetSubDir(Dir)
   character(len=*), intent(in) :: Dir
   SubDir = trim(Dir)
-  return
 end subroutine SetSubDir
 
 #ifndef _GA_
@@ -156,7 +152,6 @@ function IsInMem(Filename)
   unused_var(len(Filename)) ! GCC 4.8 doesn't like just "unused_var(Filename)" here
   ! since FiM is not in OpenMolcas, always return 0
   IsInMem = 0
-  return
 end function IsInMem
 #endif
 
@@ -165,12 +160,12 @@ end function IsInMem
 ! Subroutine to read the contents of a .prgm file and append them to FileTable
 subroutine ReadPrgmFile(ModName)
   character(len=*), intent(in) :: ModName
-  character(len=MAXSTR) :: Dir, Line
-  character(len=2*MAXSTR) :: FileName
+  integer(kind=iwp) :: Error, i, j, k, Lu, Num
   logical(kind=iwp) :: Found
-  integer(kind=iwp) :: Lu, Error, Num, i, j, k
+  character(len=2*MAXSTR) :: FileName
+  character(len=MAXSTR) :: Dir, Line
+  type(FileEntry), allocatable :: NewTable(:), TempTable(:)
   integer(kind=iwp), external :: isFreeUnit
-  type(FileEntry), allocatable :: TempTable(:), NewTable(:)
 
 # include "macros.fh"
   unused_proc(mma_allocate(FileTable,[0,0]))
@@ -232,7 +227,7 @@ subroutine ReadPrgmFile(ModName)
     Num = j
     ! Merge and update FileTable
     call mma_allocate(NewTable,size(FileTable)+Num,label='FileTable')
-    NewTable(1:size(FileTable)) = FileTable
+    NewTable(1:size(FileTable)) = FileTable(:)
     k = size(FileTable)
     do i=1,size(TempTable)
       if (TempTable(i)%Shortname == '') exit
@@ -252,15 +247,13 @@ subroutine ReadPrgmFile(ModName)
 # else
   unused_proc(ReportPrgm())
 # endif
-  return
 end subroutine ReadPrgmFile
 
 ! Subroutine to print the contents of FileTable
 subroutine ReportPrgm()
+  integer(kind=iwp) :: i, MaxLen(2)
   character(len=MAXSTR) :: FmtStr
-  integer(kind=iwp) :: MaxLen(2)
-  integer(kind=iwp) :: i
-  MaxLen = 0
+  MaxLen(:) = 0
   do i=1,size(FileTable)
     MaxLen(1) = max(MaxLen(1),len_trim(FileTable(i)%Shortname))
     MaxLen(2) = max(MaxLen(2),len_trim(FileTable(i)%Filename))
@@ -272,7 +265,6 @@ subroutine ReportPrgm()
     write(u6,FmtStr) FileTable(i)%Shortname,FileTable(i)%Filename,trim(FileTable(i)%Attr)
   end do
   write(u6,*) '===================================='
-  return
 end subroutine ReportPrgm
 
 ! Function to strip all the characters in Chars from String (in any position)
@@ -283,8 +275,8 @@ function Strip(String,Chars)
   character(len=len(String)) :: Strip
 # endif
   character(len=*), intent(in) :: String, Chars
-  character(len=len(String)) :: Tmp
   integer(kind=iwp) :: i, j
+  character(len=len(String)) :: Tmp
   j = 0
   do i=1,len_trim(String)
     if (index(Chars,String(i:i)) /= 0) cycle
@@ -292,7 +284,6 @@ function Strip(String,Chars)
     Tmp(j:j) = String(i:i)
   end do
   Strip = trim(Tmp(1:j))
-  return
 end function Strip
 
 ! Function to find a file, given its Shortname, in a file table
@@ -302,8 +293,8 @@ function FindFile(Short,Table,Exact)
   character(len=*), intent(in) :: Short
   type(FileEntry), intent(in) :: Table(:)
   logical(kind=iwp), intent(in), optional :: Exact
-  logical(kind=iwp) :: FindExact
   integer(kind=iwp) :: i, L
+  logical(kind=iwp) :: FindExact
   FindFile = 0
   if (present(Exact)) then
     FindExact = Exact
@@ -331,7 +322,6 @@ function FindFile(Short,Table,Exact)
       end if
     end if
   end do
-  return
 end function FindFile
 
 ! Function to replace environment variables in a string
@@ -345,8 +335,8 @@ function ExpandVars(String,WD)
 # define LEV Len_Trim(ExpandVars)
 # endif
   character(len=*), intent(in) :: String, WD
-  character(len=MAXSTR) :: Var, Val
-  integer(kind=iwp) :: i, j, Ini, Fin
+  integer(kind=iwp) :: Fin, i, Ini, j
+  character(len=MAXSTR) :: Val, Var
   ! start with a copy of the string, this copy will be modified on the fly
   ExpandVars = String
   Ini = 0
@@ -385,7 +375,6 @@ function ExpandVars(String,WD)
       i = Ini+len_trim(Val)-1
     end if
   end do
-  return
 end function ExpandVars
 
 ! Function to replace a substring (between the Ini and Fin positions) with Repl
@@ -403,7 +392,6 @@ function ReplaceSubstr(String,Ini,Fin,Repl)
   j = min(max(1,Fin),len(String))
   j = max(i,j)
   ReplaceSubstr = trim(String(:i-1)//Repl//String(j+1:))
-  return
 end function ReplaceSubstr
 
 ! Save some often used variables as module variables, for faster access
@@ -414,7 +402,6 @@ subroutine PrgmCache()
   call get_environment_variable('Project',Project)
   if (trim(Project) == '') Project = 'Noname'
   if (mpp_id() > 0) write(SlaveDir,'(A,I0)') '/tmp_',mpp_id()
-  return
 end subroutine PrgmCache
 
 ! Private extensions to mma_interfaces, using preprocessor templates

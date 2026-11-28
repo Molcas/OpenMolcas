@@ -44,7 +44,7 @@ real(kind=wp), intent(out) :: cvbdet(ndetvb)
 integer(kind=iwp) :: ic, icivec
 real(kind=wp) :: dum
 
-icivec = nint(civec(0))
+icivec = nint(civec(0),kind=iwp)
 ic = 0
 
 if (iform_ci(icivec) /= 0) then
@@ -56,7 +56,5 @@ if (nfrag <= 1) then
 else
   call dpci2vb_cvb(civec(1:),cvbdet,vbdet,ic,dum,0)
 end if
-
-return
 
 end subroutine ci2vbc_cvb

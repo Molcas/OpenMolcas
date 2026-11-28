@@ -58,6 +58,4 @@ do im=1,map%d(0,5)
 
 end do
 
-return
-
 end subroutine getmap

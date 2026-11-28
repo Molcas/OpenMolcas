@@ -36,6 +36,4 @@ call gaussj_cvb(owrk,gjorb3)
 
 call mma_deallocate(owrk)
 
-return
-
 end subroutine makegjorbs_cvb

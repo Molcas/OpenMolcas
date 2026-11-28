@@ -30,6 +30,4 @@ else
   call StateMMEmo(nAObas,nMObas,nState,nTyp,MME,iCent,Cha,Dip,Qua)
 end if
 
-return
-
 end subroutine StateMME

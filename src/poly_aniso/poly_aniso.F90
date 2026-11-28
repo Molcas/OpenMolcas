@@ -437,7 +437,7 @@ do i=1,nneq
     if (ifHDF) then
       ! set their names:
       if (i < 10) then
-        write(namefile_aniso(i),'(4A)') 'aniso_hdf_',char(48+mod(int(i),10)),'.input'
+        write(namefile_aniso(i),'(4A)') 'aniso_hdf_',char(48+mod(int(i,kind=iwp),10)),'.input'
 #       ifdef _DEBUGPRINT_
         write(u6,'(A,i2,A,A)') 'namefile_aniso(',i,')=',namefile_aniso(i)
 #       endif
@@ -676,7 +676,7 @@ if (compute_barrier) then
   if (nBlock /= 0) then
     imanifold = 1
 
-    write(u6,'(A)') 'UBAR:: matrix elements of the (input) magnetic moment '
+    write(u6,'(A)') 'UBAR:: matrix elements of the (input) magnetic moment'
     write(u6,'(A)') '                |         - projection - X -        |         - projection - Y -        |'// &
                     '         - projection - Z -        |'
     write(u6,'(A)') '----------------|----- Real ------|---- Imaginary --|----- Real ------|---- Imaginary --|-'// &
@@ -693,7 +693,7 @@ if (compute_barrier) then
     call mma_deallocate(dipexch_tmp)
 
   else
-    write(u6,'(A)') 'nBlock parameter is not defined. '
+    write(u6,'(A)') 'nBlock parameter is not defined.'
     write(u6,'(A)') 'Did you specify the MLTP keyword in the input?'
     write(u6,'(A)') 'If the problem persists,please, submit a bug report.'
   end if
@@ -741,7 +741,7 @@ end if
 !-----------------------------------------------------------------------
 
 if (compute_torque) then
-!        set the NM- number of states to be exactly diagonalized in Zeeman Interaction
+  ! set the NM- number of states to be exactly diagonalized in Zeeman Interaction
   call set_nm(exch,ncut,encut_definition,nk,mg,nTempMagn,hmax,w,encut_rate,TempMagn,nM,EM,dbg)
 
   ! nm = exch
@@ -827,7 +827,5 @@ write(u6,'(10X,A)') 'HAPPY   LANDING !!!   POLY_ANISO ENDED  OK !'
 write(u6,*)
 write(u6,'(10A)') ('-*-&-%-$-#-@-',i=1,10)
 call xFlush(u6)
-
-return
 
 end subroutine POLY_ANISO_1

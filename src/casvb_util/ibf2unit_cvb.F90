@@ -55,6 +55,4 @@ call touchord_cvb(ifil,iorder,mxunits)
 lu = 90+ifil
 if (debug) write(u6,*) ' buffer:',ibf,' now associated with unit:',lu
 
-return
-
 end subroutine ibf2unit_cvb

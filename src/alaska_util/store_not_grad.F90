@@ -30,6 +30,7 @@
 
 subroutine Store_Not_Grad(iRoot,iNAC,jNAC)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -64,7 +65,7 @@ if (Length(1) /= nGrad) then
   call WarningMessage(2,'Bad length in GRADS file')
   call Abend()
 end if
-nCoup = max(1,nRoots*(nRoots-1)/2)
+nCoup = max(1,nTri_Elem(nRoots-1))
 call mma_Allocate(i_grad,nRoots)
 call mma_Allocate(i_nac,nCoup)
 call iDaFile(LuGrad,2,i_grad,nRoots,iAd)
@@ -74,9 +75,9 @@ call iDaFile(LuGrad,2,i_nac,nCoup,iAd)
 
 if (iRoot == 0) then
   if ((iNAC /= 0) .and. (jNAC /= 0)) then
-    iSt = max(iNAC,jNAC)-1
+    iSt = max(iNAC,jNAC)
     jSt = min(iNAC,jNAC)
-    idx = iSt*(iSt-1)/2+jSt
+    idx = nTri_Elem(iSt-2)+jSt
     i_nac(idx) = -1
     iAd = TOC(4)
     call iDaFile(LuGrad,1,i_nac,nCoup,iAd)

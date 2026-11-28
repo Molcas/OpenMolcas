@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecChk_2(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
-!
 ! Thomas Bondo Pedersen, Jan. 2008.
 !
 ! Purpose: check MP2 decomposition of the MP2 amplitudes

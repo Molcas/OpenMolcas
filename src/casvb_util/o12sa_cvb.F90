@@ -24,8 +24,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 #include "opta_interface.fh"
-real(kind=wp), pointer :: vuse(:), vuse2(:)
 integer(kind=iwp) :: icivb
+real(kind=wp), pointer :: vuse(:), vuse2(:)
 
 nvrestart = 0
 nvguess = 0
@@ -36,35 +36,35 @@ have_solved_it = .false.
 nullify(vuse)
 vuse2 => civb3
 if (nv >= 1) then
-  icivb = nint(civb1(0))
+  icivb = nint(civb1(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb1
 end if
 if (nv >= 2) then
-  icivb = nint(civb2(0))
+  icivb = nint(civb2(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb2
 end if
 if (nv >= 3) then
-  icivb = nint(civb3(0))
+  icivb = nint(civb3(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb3
 end if
 if (nv >= 4) then
-  icivb = nint(civb4(0))
+  icivb = nint(civb4(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb4
 end if
 if (nv >= 5) then
-  icivb = nint(civb5(0))
+  icivb = nint(civb5(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb5
 end if
 if (nv >= 6) then
-  icivb = nint(civb6(0))
+  icivb = nint(civb6(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb6
 end if
 if (nv >= 7) then
-  icivb = nint(civb7(0))
+  icivb = nint(civb7(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb7
 end if
 if (nv >= 8) then
-  icivb = nint(civb8(0))
+  icivb = nint(civb8(0),kind=iwp)
   if (icnt_ci(icivb) == 4) vuse => civb8
 end if
 if (associated(vuse)) then
@@ -79,7 +79,5 @@ else
 end if
 
 call o12sa3_cvb(odx,cvb,orbs,civb1,civb2,civb3,cvbdet,nparam)
-
-return
 
 end subroutine o12sa_cvb

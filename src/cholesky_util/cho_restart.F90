@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RESTART(DIAG,WRK,LWRK,DSKDIA,LCONV)
-!
 ! Purpose: update and analyze diagonal for restart
 !          (or check of decomposition). Index arrays
 !          for first reduced set must be set up before

@@ -20,15 +20,12 @@ use spool, only: Close_LuSpool, Spoolinp
 use Definitions, only: iwp, u6
 
 implicit none
-! ----------------------------------------------------------------------
-character(len=8)   :: is_solver
-character(len=2)   :: onoff
-integer(kind=iwp)  :: luspool
+integer(kind=iwp) :: luspool
 character(len=180) :: line, line2
-
+character(len=8) :: is_solver
+character(len=2) :: onoff
+integer(kind=iwp), external :: isfreeunit
 character(len=180), external :: get_ln
-integer(kind=iwp), external  :: isfreeunit
-! ----------------------------------------------------------------------
 
 luspool = isfreeunit(18)
 call spoolinp(luspool)
@@ -101,7 +98,7 @@ select case (is_solver)
     write(u6,*) 'unknown DMRG active space solver'
     call abend()
 end select
-write(u6,'(/5x,a,a )') ' DMRGSCF: active space solver is set to ',AS_Input_Name(1:8)
+write(u6,'(/5x,a,a )') ' DMRGSCF: active space solver is set to ',trim(AS_Input_Name)
 write(u6,'( 5x,a,a/)') ' -------                                ','--------'
 call Close_LuSpool(luspool)
 

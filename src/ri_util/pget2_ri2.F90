@@ -39,9 +39,9 @@ implicit none
 integer(kind=iwp), intent(in) :: iCmp(4), jBas, lBas, iAO(4), iAOst(4), nijkl, nPSO, mV_K, nSA, nZ_p_k
 real(kind=wp), intent(out) :: PSO(nijkl,nPSO), PMax
 real(kind=wp), intent(in) :: ExFac, CoulFac, V_K(mV_K,nSA), Z_p_K(nZ_p_k,*)
-integer(kind=iwp) :: CumnnP(0:7), CumnnP2(0:7), i, i2, i4, iAdrJ, iAdrL, iE, iS, iSO, iSym, j, j2, j4, jAOj, jp, jpSOj, jpSOl, js, &
-                     jSO, jSOj, jSym(0:7), kSym, lAOl, ls, lSO, lSOl, lSym(0:7), MemSO2, mijkl, nB, nik, njSym, nlSym
-integer(kind=iwp) :: iAdrA, iAdrAo(0:7), NumAuxS(0:7)
+integer(kind=iwp) :: CumnnP(0:7), CumnnP2(0:7), i, i2, i4, iAdrA, iAdrAo(0:7), iAdrJ, iAdrL, iE, iS, iSO, iSym, j, j2, j4, jAOj, &
+                     jp, jpSOj, jpSOl, js, jSO, jSOj, jSym(0:7), kSym, lAOl, ls, lSO, lSOl, lSym(0:7), MemSO2, mijkl, nB, nik, &
+                     njSym, nlSym, NumAuxS(0:7)
 real(kind=wp) :: Cpu, Cpu1, Cpu2, Fac, Fact, temp, temp2, Wall, Wall1, Wall2
 real(kind=wp), pointer :: CiKj(:), CiKl(:), V2(:)
 
@@ -650,7 +650,5 @@ Cpu = Cpu2-Cpu1
 Wall = Wall2-Wall1
 tavec(1) = tavec(1)+Cpu
 tavec(2) = tavec(2)+Wall
-
-return
 
 end subroutine PGet2_RI2

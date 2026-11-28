@@ -41,6 +41,4 @@ do J=1,NCOL
   C(:,J) = CJ(1:NROW)
 end do
 
-return
-
 end subroutine FMUL2

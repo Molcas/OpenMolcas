@@ -21,7 +21,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: iSymA, iSymB, iSymI, iSymJ
 real(kind=wp), intent(_OUT_) :: Int1(*), Int2(*), Scr1(*)
-integer(kind=iwp) :: iA, iAA, iAB, iAC, iB, iBB, iBA, iBC, iBDel, iBK, iC, iCA, iCB, iCJ, iI, iII, iIJ, iIK, iJ, iJC, iJFroz, iJI, &
+integer(kind=iwp) :: iA, iAA, iAB, iAC, iB, iBA, iBB, iBC, iBDel, iBK, iC, iCA, iCB, iCJ, iI, iII, iIJ, iIK, iJ, iJC, iJFroz, iJI, &
                      iJJ, iJK, iK, iKB, iKI, iKJ, nB, nJ
 real(kind=wp) :: EDenom, EDiff, EDiffac, EDiffbc, EDiffik, EDiffjk, fac_ab, fac_ij, T_ab, T_ba, T_ij, T_ji, Tij, Tji, xacbj, &
                  xaibj, xajbc, xajbi, xbcaj, xbiaj, xiajb, xiajc, xiakb, xibja, xibjc, xibjk, xicja, xicjb, xikjb, xjakb, xkaib, &
@@ -51,9 +51,7 @@ do iI=1,nOcc(iSymI)
 
     ! Copy one AB-block of integrals to the workspace
     call Exch(iSymA,iSymI,iSymB,iSymJ,iI+nFro(iSymI),iJ+nFro(iSymJ),Int1,Scr1)
-    if (iSymI /= iSymJ) then
-      call Exch(iSymB,iSymI,iSymA,iSymJ,iI+nFro(iSymI),iJ+nFro(iSymJ),Int2,Scr1)
-    end if
+    if (iSymI /= iSymJ) call Exch(iSymB,iSymI,iSymA,iSymJ,iI+nFro(iSymI),iJ+nFro(iSymJ),Int2,Scr1)
     !write(u6,*) 'Rhs_mp2_help1'
     !write(u6,*) ' *  i,j = ',iI,iJ
     !call RecPrt('Int1:','(8F10.6)',Int1,nOrb(iSymA)+nDel(iSymA),nOrb(iSymB)+nDel(iSymB))
@@ -328,9 +326,7 @@ do iA=1,nExt(iSymA)
     if (iSymA /= iSymB) fac_ab = Two
 
     call Exch(iSymI,iSymA,iSymJ,iSymB,iA+nOcc(iSymA)+nFro(iSymA),iB+nOcc(iSymB)+nFro(iSymB),Int1,Scr1)
-    if (iSymA /= iSymB) then
-      call Exch(iSymJ,iSymA,iSymI,iSymB,iA+nOcc(iSymA)+nFro(iSymA),iB+nOcc(iSymB)+nFro(iSymB),Int2,Scr1)
-    end if
+    if (iSymA /= iSymB) call Exch(iSymJ,iSymA,iSymI,iSymB,iA+nOcc(iSymA)+nFro(iSymA),iB+nOcc(iSymB)+nFro(iSymB),Int2,Scr1)
     !write(u6,*)
     !write(u6,*) ' *  A,B = ',iA,iB
     !call RecPrt('Int1:','(8F10.6)',Int1,nOrb(iSymI)+nDel(iSymI),nOrb(iSymJ)+nDel(iSymJ))
@@ -515,7 +511,5 @@ do iA=1,nExt(iSymA)
 
   end do
 end do
-
-return
 
 end subroutine rhs_mp2_help1

@@ -28,6 +28,4 @@ do p=1,dimfok
   fok(p,p) = fok(p,p)-dp(p)
 end do
 
-return
-
 end subroutine fokunpck1

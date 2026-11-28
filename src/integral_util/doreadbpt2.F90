@@ -62,6 +62,4 @@ end do
 
 ReadBPT2 = .false.
 
-return
-
 end subroutine DoReadBPT2

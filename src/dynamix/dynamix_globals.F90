@@ -33,20 +33,19 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp) :: THERMO, VELO, POUT, PIN, iPrint
+integer(kind=iwp) :: iPrint, PIN, POUT, THERMO, VELO
 real(kind=wp) :: DT, RESTART, TEMP
 logical(kind=iwp) :: lH5Restart
-integer(kind=iwp), parameter :: nh = 6, iQ1 = 1, iQ2 = 2, iX1 = 3, iX2 = 4, iVx1 = 5, iVx2 = 6
-integer(kind=iwp), parameter :: VelVer = 1, VV_First = 2, VV_Second = 3, Gromacs = 4
+integer(kind=iwp), parameter :: nh = 6, iQ1 = 1, iQ2 = 2, iX1 = 3, iX2 = 4, iVx1 = 5, iVx2 = 6, &
+                                VelVer = 1, VV_First = 2, VV_Second = 3, Gromacs = 4
 
-public :: DT, lH5Restart, iPrint, PIN, POUT, THERMO, TEMP, RESTART, VELO
-public :: nh, iQ1, iQ2, iX1, iX2, iVx1, iVx2
-public :: VelVer, VV_First, VV_Second, Gromacs
+public :: DT, Gromacs, iPrint, iQ1, iQ2, iVx1, iVx2, iX1, iX2, lH5Restart, nh, PIN, POUT, RESTART, TEMP, THERMO, VELO, VelVer, &
+          VV_First, VV_Second
 
 #ifdef _HDF5_
-integer(kind=iwp) :: dyn_fileid, dyn_time, dyn_dt, dyn_etot, dyn_etot0, dyn_vel, dyn_nh, dyn_mass, dyn_geom
+integer(kind=iwp) :: dyn_dt, dyn_etot, dyn_etot0, dyn_fileid, dyn_geom, dyn_mass, dyn_nh, dyn_time, dyn_vel
 character(len=180) :: File_H5Res
-public :: dyn_fileid, dyn_time, dyn_dt, dyn_etot, dyn_etot0, dyn_vel, dyn_nh, dyn_mass, dyn_geom, File_H5Res
+public :: dyn_dt, dyn_etot, dyn_etot0, dyn_fileid, dyn_geom, dyn_mass, dyn_nh, dyn_time, dyn_vel, File_H5Res
 #endif
 
 end module Dynamix_Globals

@@ -18,10 +18,11 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
+real(kind=wp) :: ExtNuc
 integer(kind=iwp), intent(in) :: natom
 real(kind=wp), intent(in) :: Ext(MxExtPotComp,natom)
 integer(kind=iwp) :: INuc, iPL, Len
-real(kind=wp) :: E, ExtNuc
+real(kind=wp) :: E
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: Charge(:)
 integer(kind=iwp), external :: iPL_espf
@@ -47,14 +48,12 @@ do INuc=1,natom
   E = E+Charge(iNuc)*Ext(1,INuc)
 end do
 if ((E /= zero) .and. (iPL >= 3)) then
-  write(u6,*) ' '
+  write(u6,*)
   write(u6,1000) E
 end if
 ExtNuc = E
 
 call mma_deallocate(Charge)
-
-return
 
 1000 format(' Ext Pot/(QM nuclei and MM charges) energy =',F16.10,' hartrees')
 

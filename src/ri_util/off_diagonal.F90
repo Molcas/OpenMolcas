@@ -25,6 +25,4 @@ do j=iB2s,iB2e
   end do
 end do
 
-return
-
 end subroutine Off_Diagonal

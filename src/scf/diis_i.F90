@@ -71,13 +71,13 @@ else
 end if
 #endif
 if (kOptim == 1) then
-  AccCon = 'None     '
+  AccCon = 'None'
   return
 end if
 if (iOpt_DIIS == 1) then
-  AccCon = 'EDIIS    '
+  AccCon = 'EDIIS'
 else
-  AccCon = 'ADIIS    '
+  AccCon = 'ADIIS'
 end if
 
 #ifdef _NEW_CODE_
@@ -342,7 +342,5 @@ TimFld(6) = TimFld(6)+(Cpu2-Cpu1)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine DIIS_i

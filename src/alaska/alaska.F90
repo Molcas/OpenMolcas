@@ -28,11 +28,12 @@ subroutine Alaska(LuSpool,ireturn)
 !          1991 - February 1992.                                       *
 !***********************************************************************
 
+use Index_Functions, only: nTri3_Elem1
 use Alaska_Info, only: Am
 use Basis_Info, only: dbsc, nCnttp
 use Gateway_global, only: Onenly, Test
-use RICD_Info, only: Do_RI, Cholesky
-use Para_Info, only: nProcs, King
+use RICD_Info, only: Cholesky, Do_RI
+use Para_Info, only: King, nProcs
 use OFembed, only: Do_OFemb
 use k2_arrays, only: DeDe
 use rctfld_module, only: iCharge_Ref, lLangevin, lMax, lRF, MM, NonEQ_Ref, PCM
@@ -40,7 +41,7 @@ use pso_stuff, only: No_Nuc
 use Disp, only: HF_Force, IndxEq, InxDsp, lDisp, lEQ, TRSymm
 use NAC, only: DoCSF, EDiff, isNAC
 use spool, only: Close_LuSpool
-use PCM_alaska, only: lSA, PCM_alaska_lSA, PCM_alaska_final, PCM_alaska_prep
+use PCM_alaska, only: lSA, PCM_alaska_final, PCM_alaska_lSA, PCM_alaska_prep
 use PrintLevel, only: nPrint
 use Molcas, only: LenIn, MxAtom
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -50,20 +51,19 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: LuSpool
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: i, iCar, iCnt, iCnttp, iPrint, irlxroot1, irlxroot2, iRout, l1, mdc, nCav, nCnttp_Valence, ndc, nDiff, nsAtom
+integer(kind=iwp) :: colgradmode, Columbus, DaoLen, i, iatom, iCar, icen, iCnt, iCnttp, iPrint, irlxroot1, irlxroot2, iRout, j, &
+                     l1, lcartgrd, mdc, nCav, nCnttp_Valence, ndc, nDiff, nsAtom
 real(kind=wp) :: TCpu1, TCpu2, TWall1, TWall2
-logical(kind=iwp) :: DoRys, Found
+logical(kind=iwp) :: DoRys, Found, FoundDao
 character(len=180) :: Label
-real(kind=wp), allocatable :: Grad(:), Temp(:), Tmp(:), Rlx(:,:), CSFG(:)
+character(len=80) :: Lab
+real(kind=wp), allocatable :: Cgrad(:,:), CSFG(:), Grad(:), Rlx(:,:), Temp(:), Tmp(:)
+character(len=LenIn+5), allocatable :: CNames(:)
 integer(kind=iwp), external :: isFreeUnit
 real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: RF_On
 !*********** columbus interface ****************************************
-integer(kind=iwp) :: Columbus, colgradmode, lcartgrd, iatom, icen, j, DaoLen
-real(kind=wp), allocatable :: Cgrad(:,:)
-character(len=LenIn+5), allocatable :: CNames(:)
-character(len=80) :: Lab
-logical(kind=iwp) :: FoundDao
+! columbus interface: colgradmode, Columbus, DaoLen, iatom, icen, j, lcartgrd, Cgrad, FoundDao, CNames, Lab
 
 !                                                                      *
 !***********************************************************************
@@ -113,7 +113,7 @@ iPrint = nPrint(iRout)
 if (RF_On()) then
   if (lRF .and. (.not. lLangevin) .and. (.not. PCM)) then
     ! Get the multipole moments
-    nCav = (lMax+1)*(lMax+2)*(lMax+3)/6
+    nCav = nTri3_Elem1(lMax)
     call Get_dArray('RCTFLD',MM,nCav*2)
 #   ifdef _DEBUGPRINT_
     call RecPrt('Total Multipole Moments',' ',MM(:,1),1,nCav)
@@ -158,7 +158,7 @@ if (king() .or. HF_Force) then
   ! per default NADC must not have nuclear contributions added
   ! If SA-CASSCF/PCM, call DrvN1 for PCM-related contributions
 
-  if ((NO_NUC .and. (.not.(lRF .and. PCM .and. lSA))) .or. ((Columbus == 1) .and. (colgradmode == 3))) then
+  if ((NO_NUC .and. (.not. (lRF .and. PCM .and. lSA))) .or. ((Columbus == 1) .and. (colgradmode == 3))) then
     write(u6,*) 'Skipping Nuclear Charge Contribution'
     iRout = 33 !! as done in DrvN1
     iPrint = nPrint(iRout)
@@ -175,10 +175,8 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (Do_OFemb) then
-  ! RepNuc term to the Orbital-Free Embedding gradient
-  call DrvN1_EMB(Grad,Temp,lDisp(0))
-end if
+! RepNuc term to the Orbital-Free Embedding gradient
+if (Do_OFemb) call DrvN1_EMB(Grad,Temp,lDisp(0))
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -190,13 +188,9 @@ if (.not. Test) then
   !   electron hamiltonian and the contribution due the re-
   !   normalization.
 
-  if ((nProcs <= 1) .or. Onenly) then
-    call Drvh1(Grad,Temp,lDisp(0))
-  end if
-  if (Do_OFemb) then
-    ! NucAtt term to the Orbital-Free Embedding gradient
-    call Drvh1_EMB(Grad,Temp,lDisp(0))
-  end if
+  if ((nProcs <= 1) .or. Onenly) call Drvh1(Grad,Temp,lDisp(0))
+  ! NucAtt term to the Orbital-Free Embedding gradient
+  if (Do_OFemb) call Drvh1_EMB(Grad,Temp,lDisp(0))
   !Lab = 'Nuc + One-electron Contribution'
   !call PrGrad(Lab,Grad,lDisp(0))
   !                                                                    *
@@ -369,7 +363,7 @@ do iCnttp=1,nCnttp_Valence
     end do
   end if
 end do
-!
+
 if (HF_Force) then
   call Put_dArray('HF-forces',Rlx,l1)
 else if (Columbus == 1) then
@@ -431,17 +425,13 @@ end if
 
 call ClsSew()
 
-if (iPrint >= 6) then
-  call FastIO('STATUS')
-end if
+if (iPrint >= 6) call FastIO('STATUS')
 
 if (Test) then
   ireturn = 20
 else
   ireturn = 0
 end if
-
-return
 
 1010 format(3es15.6)
 

@@ -150,6 +150,4 @@ else
 
 end if
 
-return
-
 end subroutine CHO_GetShFull

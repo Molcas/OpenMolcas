@@ -19,13 +19,10 @@ use spool, only: Close_LuSpool, Spoolinp
 use Definitions, only: iwp, u6
 
 implicit none
-! ----------------------------------------------------------------------
-integer(kind=iwp)  :: luspool, irc, nr_lines
+integer(kind=iwp) :: irc, luspool, nr_lines
 character(len=180) :: line
-
+integer(kind=iwp), external :: isfreeunit
 character(len=180), external :: get_ln
-integer(kind=iwp), external  :: isfreeunit
-! ----------------------------------------------------------------------
 
 nr_lines = 0
 luspool = isfreeunit(18)

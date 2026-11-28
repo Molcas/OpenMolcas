@@ -16,18 +16,18 @@ use gugadrt_global, only: iprint, iref_occ, logic_mr, logic_mrelcas, lsm_inn, lu
                           norb_inn, ns_sm, nstart_act, spin
 use Symmetry_Info, only: Mul
 use Constants, only: Zero, Two
-use Definitions, only: iwp, u6
+use Definitions, only: iwp, u5, u6
 
 implicit none
 integer(kind=iwp) :: err, i, icmd, idisk, idum(1), im, iorb, ispin, itmpstr(72), j, jcmd, ln1, lsm, lsmtmp(8), ms_ref, mult, &
                      nact_sm, nactel, nde, ndisk, ne_act, neact, ngsm, nlsm_act(8), nlsm_dbl(8), nlsm_frz(8), nlsm_inn(8), &
                      noidx(8), norb1, norb2, norb_all_tmp, ntit
 logical(kind=iwp) :: log_debug, skip
-character(len=4) :: command
-character(len=72) :: line
 character(len=132) :: modline
+character(len=72) :: line
+character(len=4) :: command
 ! copy from molcas, bsuo, jun. 30, 2009
-integer(kind=iwp), parameter :: ncmd = 18, mxtit = 10
+integer(kind=iwp), parameter :: mxtit = 10, ncmd = 18
 character(len=*), parameter :: cmd(ncmd) = ['TITL','ELEC','SPIN','SYMM','ACTI','PRIN','REFE','FIRS','INAC','CIAL', &
                                             'VALE','INTE','NOCO','ONEO','EXTR','NONI','NACT','END ']
 
@@ -41,12 +41,12 @@ skip = .false.
 jcmd = 0
 do
   if (.not. skip) then
-    read(5,'(a)',iostat=err) line
+    read(u5,'(a)',iostat=err) line
     if (err < 0) call error(1)
     command = line(1:8)
     call upcase(command)
     if (command(1:1) == '*') cycle
-    if (command == ' ') cycle
+    if (command == '') cycle
     jcmd = 0
     do icmd=1,ncmd
       if (command == cmd(icmd)) jcmd = icmd
@@ -57,7 +57,7 @@ do
     case (1)
       !---  process title    command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         command = line(1:8)
         call upcase(command)
@@ -76,7 +76,7 @@ do
     case (2)
       !---  process electron command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -86,7 +86,7 @@ do
     case (3)
       !---  process spin     command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -98,7 +98,7 @@ do
       !---  process symmetry command ----------------------------------------*
       !write (u6,*)'input_guga: keyword symmetry is obsolete and ignored!
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -108,7 +108,7 @@ do
     case (5)
       !---  process active   command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -119,7 +119,7 @@ do
     case (6)
       !---  process print    command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -129,7 +129,7 @@ do
     case (7)
       !---  process referenc command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -145,7 +145,7 @@ do
         logic_mr = .true.
       else
         do i=1,n_ref
-          read(5,'(80i1)',iostat=err) iref_occ(1:ln1,i)
+          read(u5,'(80i1)',iostat=err) iref_occ(1:ln1,i)
           if (err < 0) call error(1)
           if (err > 0) call error(2)
         end do
@@ -158,7 +158,7 @@ do
     case (9)
       !---  process inactive command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -169,7 +169,7 @@ do
     case (10)
       !---  process ciall    command ----------------------------------------*
       !do
-      !  read(5,'(a)',iostat=err) line
+      !  read(u5,'(a)',iostat=err) line
       !  if (err < 0) call error(1)
       !  if (line(1:1) /= '*') exit
       !end do
@@ -180,7 +180,7 @@ do
     case (11)
       !---  process valence  command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -194,7 +194,7 @@ do
     case (13)
       !---  process nocorr   command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -206,7 +206,7 @@ do
     case (14)
       !---  process oneocc   command ----------------------------------------*
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -226,7 +226,7 @@ do
     case (17)
       !---  process nactel       command -------------------------------------
       do
-        read(5,'(a)',iostat=err) line
+        read(u5,'(a)',iostat=err) line
         if (err < 0) call error(1)
         if (line(1:1) /= '*') exit
       end do
@@ -386,7 +386,7 @@ if (logic_mr) then
       if (iref_occ(j,i) == 1) neact = neact+1
       if (iref_occ(j,i) == 2) neact = neact+2
     end do
-    if (ms_ref /= ns_sm .or. neact /= ne_act) then
+    if ((ms_ref /= ns_sm) .or. (neact /= ne_act)) then
       write(u6,*) '  input ref_conf  err! check again! ',i
       call abend()
     end if
@@ -409,7 +409,7 @@ end if
 
 ! merge into molcas
 ! write date into cidrt for ci calculation
-noidx = 0
+noidx(:) = 0
 idisk = 0
 call idafile(ludrt,1,noidx,2,idisk)
 ! group symmetry
@@ -458,11 +458,11 @@ end if
 noidx(2) = idisk
 idisk = 0
 call idafile(ludrt,1,noidx,2,idisk)
-noidx = 0
+noidx(:) = 0
 do i=1,ng_sm
   noidx(i) = i
 end do
-mult = nint(2*spin)+1
+mult = nint(2*spin,kind=iwp)+1
 write(u6,*) '-----------------------------------------------'
 write(u6,*) '    ci orbitals information'
 ndisk = 0
@@ -489,8 +489,6 @@ write(u6,*) '-----------------------------------------------'
 ! notice we do not close file ludrt here, it will be closed after drt
 ! information is written into this file
 !---------------------------------------------------------------------
-
-return
 
 1001 format(1x,'norb all group sm')
 1002 format(8(1x,i3))

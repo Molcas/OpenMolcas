@@ -31,7 +31,7 @@ integer(kind=iwp), intent(in) :: nZeta, na, nHer
 real(kind=wp), intent(in) :: Zeta(nZeta), P(nZeta,3), A(3), HerR(nHer)
 real(kind=wp), intent(out) :: Axyz(nZeta,3,nHer,0:na)
 logical(kind=iwp), intent(in) :: ABeq(3)
-integer(kind=iwp) :: iHer, iCar, ia
+integer(kind=iwp) :: ia, iCar, iHer
 
 if (na < 0) then
   call WarningMessage(2,'CrtCmp: na < 0')
@@ -68,7 +68,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In CrtCmp: Axyz(out) ',' ',Axyz,nZeta*3,nHer*(na+1))
 #endif
-
-return
 
 end subroutine CrtCmp

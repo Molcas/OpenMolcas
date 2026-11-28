@@ -31,11 +31,11 @@ use Definitions, only: iwp, u6, r4
 
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
-logical(kind=iwp) :: nevpth5_exists = .true.
-character(len=256) :: refwfnfile
 ! dummy variables for the koopro4QD call
 real(kind=r4) :: t13
-logical(kind=iwp), parameter :: rel_ham = .false., from_molcas = .true.
+logical(kind=iwp) :: nevpth5_exists = .true.
+character(len=256) :: refwfnfile
+logical(kind=iwp), parameter :: from_molcas = .true., rel_ham = .false.
 
 ! Make sure we run single-threaded in an MPI environment
 
@@ -63,7 +63,7 @@ if (KING()) then
     call xflush(u6)
   else
     write(u6,*) 'Skipping the calculation of Koopmans'' matrices.'
-    call f_inquire('nevpt.h5', nevpth5_exists)
+    call f_inquire('nevpt.h5',nevpth5_exists)
     if (.not. nevpth5_exists) then
       call WarningMessage(1,'Requested to skip the Koopmans'' matrix calculation step but nevpt.h5 file not found!')
       call Abend()
@@ -79,9 +79,7 @@ if (KING()) then
 
   ! Test verification, a tolerance of 10^-6 is assumed for the test
   call Add_Info('E_SC_NEVPT2',e2mp,nr_states,6)
-  if (.not. no_pc) then
-    call Add_Info('E_PC_NEVPT2',e2en,nr_states,6)
-  end if
+  if (.not. no_pc) call Add_Info('E_PC_NEVPT2',e2en,nr_states,6)
 
   !> clean up and free memory
   call pt2close()

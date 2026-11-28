@@ -33,6 +33,6 @@ else
   LuCVec(2) = -1
 end if
 
-pq1=1
+pq1 = 1
 
 end subroutine Get_Int_Open

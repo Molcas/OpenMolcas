@@ -114,8 +114,6 @@ end if
 call AI_CPF(JSY,INDX,C,S,FC,C,A,B,FK,DBK,ENP,EPP,0)
 if (ITER /= 1) call AB_CPF(ICASE,JSY,INDX,C,S,FC,A,B,FK,ENP)
 
-return
-
 !876 format(1X,'FIJ',5F12.6)
 
 end subroutine FIJ_CPF

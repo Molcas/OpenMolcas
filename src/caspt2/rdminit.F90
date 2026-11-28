@@ -24,7 +24,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: I, J, iDisk
+integer(kind=iwp) :: I, iDisk, J
 real(kind=wp), allocatable :: CI(:)
 
 if (IPRGLB >= DEBUG) write(u6,*) ' Entered rdminit.'

@@ -71,6 +71,4 @@ end do
 
 !call RecPrt(' Exit Phase: AOInt ',' ',AOInt,ijkl,iCmp*jCmp*kCmp*lCmp)
 
-return
-
 end subroutine Phase

@@ -24,11 +24,11 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: Tol, iUHF, l_orbitals, iSpin, iSym, ipO, ipV, i
+integer(kind=iwp) :: i, ipO, ipV, iSpin, iSym, iUHF, l_orbitals, Tol
 real(kind=wp) :: Tst(8)
 character(len=13) :: orbitals
 character(len=*), parameter :: SecNam = 'RPA_Setup_Add_Info'
-integer(kind=iwp), external :: RPA_iUHF, Cho_X_GetTol
+integer(kind=iwp), external :: Cho_X_GetTol, RPA_iUHF
 
 ! Check that molecular geometry is the expected one:
 ! nuclear repulsion energy
@@ -47,7 +47,7 @@ else if (iUHF == 2) then
 else
   write(u6,'(A,I6)') 'iUHF=',iUHF
   call RPA_Warn(3,SecNam//': iUHF error')
-  orbitals = ' '
+  orbitals = ''
   l_orbitals = 1
 end if
 Tst(:) = Zero

@@ -18,7 +18,6 @@ use AS_Solver, only: AS_Input_Lines, AS_Input_Name
 use Definitions, only: iwp
 
 implicit none
-
 integer(kind=iwp), intent(inout) :: iReturn
 ! ----------------------------------------------------------------------
 

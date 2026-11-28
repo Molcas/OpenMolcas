@@ -18,9 +18,9 @@ implicit none
 integer(kind=iwp), intent(in) :: ist
 character(len=5), intent(in) :: s1, s2
 complex(kind=wp), intent(in) :: M(3)
+real(kind=wp) :: R
 character(len=40) :: f1, f2
 character(len=30) :: fx, fy, fz
-real(kind=wp) :: R
 
 write(fx,'(i2,5a)') ist,'. | <',s1,' | mu_X |',s2,' > |'
 write(fy,'(i2,5a)') ist,'. | <',s1,' | mu_Y |',s2,' > |'
@@ -32,7 +32,5 @@ f2 = '(2x,a,2ES19.11,1x,A,ES22.12,1x,A)'
 write(u6,f1) fx,M(1),'|','|'
 write(u6,f2) fy,M(2),'|',R,'|'
 write(u6,f1) fz,M(3),'|','|'
-
-return
 
 end subroutine prbar

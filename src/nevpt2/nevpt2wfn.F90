@@ -23,9 +23,9 @@ use Definitions, only: iwp
 implicit none
 private
 
+integer(kind=iwp) :: pt2wfn_energy_pc, pt2wfn_energy_sc, pt2wfn_heff_pc, pt2wfn_heff_sc, pt2wfn_id, pt2wfn_mocoef, &
+                     pt2wfn_ref_checkpoint, pt2wfn_refene
 logical(kind=iwp) :: pt2wfn_is_h5 = .false.
-integer(kind=iwp) :: pt2wfn_id, pt2wfn_refene, pt2wfn_energy_sc, pt2wfn_energy_pc, pt2wfn_mocoef, pt2wfn_heff_sc, pt2wfn_heff_pc, &
-                     pt2wfn_ref_checkpoint
 
 public :: nevpt2wfn_close, nevpt2wfn_data, nevpt2wfn_estore, nevpt2wfn_init
 
@@ -37,8 +37,7 @@ subroutine nevpt2wfn_init(create_h5)
   use refwfn, only: refwfn_active
 # ifdef _HDF5_
   use nevpt2_cfg, only: MultGroup, no_pc, nr_active_electrons, nr_states, nSpin
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use mh5, only: mh5_create_file, mh5_init_attr, mh5_create_dset_str, mh5_create_dset_real, mh5_put_dset, mh5_close_dset
+  use mh5, only: mh5_close_dset, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, mh5_put_dset
   use CI_Input, only: STSym
   use caspt2_module, only: nBas, nBasT, nBSqT, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nSsh, nSym, Root2State
 # endif
@@ -174,9 +173,9 @@ subroutine nevpt2wfn_data()
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: wp
 
-  real(kind=wp), allocatable :: BUF(:)
   integer(kind=iwp) :: IDISK
   integer(kind=iwp) :: i
+  real(kind=wp), allocatable :: BUF(:)
 
   if (pt2wfn_is_h5) then
     call mma_allocate(BUF,NCMO)

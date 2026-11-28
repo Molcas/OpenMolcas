@@ -13,6 +13,7 @@ subroutine FCIN(FLT,nFLT,DLT,FSQ,DSQ,EMY,CMO)
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: Debug, iPrint, nBas, nFro, nSym, nTot1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -21,13 +22,13 @@ use Definitions, only: wp, iwp, u6, RtoB
 implicit none
 integer(kind=iwp), intent(in) :: nFLT
 real(kind=wp), intent(inout) :: FLT(nFLT)
-real(kind=wp), intent(in) :: CMO(*)
 real(kind=wp), intent(_OUT_) :: DLT(*), FSQ(*), DSQ(*)
 real(kind=wp), intent(out) :: EMY
+real(kind=wp), intent(in) :: CMO(*)
 integer(kind=iwp) :: ISTLTT, ISYM, LBUF, n_Bas, NB, NPQ, NTFRO
 real(kind=wp) :: EONE, ETWO
-real(kind=wp), allocatable :: Temp(:), W1(:), W2(:)
 logical(kind=iwp) :: DoCholesky
+real(kind=wp), allocatable :: Temp(:), W1(:), W2(:)
 integer(kind=iwp), external :: mma_avmem
 
 ! Construct the one-electron density matrix for frozen space
@@ -41,9 +42,7 @@ do NPQ=1,NTOT1
   EONE = EONE+DLT(NPQ)*FLT(NPQ)
 end do
 EMY = EONE
-if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
-  write(u6,'(6X,A,ES20.10)') 'ONE-ELECTRON CORE ENERGY:',EONE
-end if
+if ((IPRINT >= 5) .or. (DEBUG /= 0)) write(u6,'(6X,A,ES20.10)') 'ONE-ELECTRON CORE ENERGY:',EONE
 
 ! Quit here if there are no frozen orbitals
 
@@ -53,9 +52,7 @@ do ISYM=1,NSYM
   NTFRO = NTFRO+NFRO(ISYM)
   n_Bas = max(n_Bas,nBas(iSym))
 end do
-if (NTFRO == 0) then
-  return
-end if
+if (NTFRO == 0) return
 
 ! Compute the two-electron contribution to the Fock matrix
 
@@ -77,7 +74,7 @@ if (DoCholesky) then
       if (NB > 0) then
         write(u6,'(6X,A,I2)') 'symmetry species:',ISYM
         call TRIPRT(' ',' ',Temp(ISTLTT),NB) ! ??? Temp is zero
-        ISTLTT = ISTLTT+NB*(NB+1)/2
+        ISTLTT = ISTLTT+nTri_Elem(NB)
       end if
     end do
   end if
@@ -103,12 +100,8 @@ do NPQ=1,NTOT1
   ETWO = ETWO+DLT(NPQ)*FLT(NPQ)
 end do
 EMY = EONE+Half*ETWO
-if ((IPRINT >= 5) .or. (DEBUG /= 0)) then
-  write(u6,'(6X,A,ES20.10)') 'TWO-ELECTRON CORE ENERGY:',ETWO
-end if
+if ((IPRINT >= 5) .or. (DEBUG /= 0)) write(u6,'(6X,A,ES20.10)') 'TWO-ELECTRON CORE ENERGY:',ETWO
 
 ! Exit
-
-return
 
 end subroutine FCIN

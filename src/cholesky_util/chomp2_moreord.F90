@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_MOReOrd(CMO,COcc,CVir)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: reorder MOs,

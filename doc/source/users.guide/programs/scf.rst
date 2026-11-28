@@ -718,8 +718,9 @@ Below is a list of keywords that should cover the needs of most users.
               The OPTIONAL keyword SAVE forces the program to use spin-averaged wavelets.
 
 :kword:`OFEMbedding`
-  Performs a Orbital-Free Embedding (OFE)SCF calculation, available only in combination with Cholesky or RI integral representation.
-  The runfile of the environment subsystem renamed AUXRFIL is required.
+  Performs an orbital-free embedding (OFE) SCF calculation in the framework of frozen-density embedding theory
+  :cite:`Aquilante:2011`. Requires Cholesky or RI integrals (the program stops otherwise) and the runfile of the
+  environment subsystem, renamed :file:`AUXRFIL`.
   An example of input for the keyword :kword:`OFEM` is the following: ::
 
     OFEMbedding
@@ -739,8 +740,8 @@ Below is a list of keywords that should cover the needs of most users.
   .. xmldoc:: <KEYWORD MODULE="SCF" NAME="OFEMBEDDING" APPEAR="Orbital-free embedding" LEVEL="ADVANCED" KIND="STRING">
               %%Keyword: OFEM <advanced>
               <HELP>
-              Performs a Orbital-Free Embedding (OFE)SCF calculation, available only in combination with Cholesky or RI integral representation.
-              The runfile of the environment subsystem renamed AUXRFIL is required.
+              Performs an orbital-free embedding (OFE) SCF calculation. Requires Cholesky or RI integrals and the
+              runfile of the environment subsystem, renamed AUXRFIL.
               An example of input for the keyword OFEM is the following:
 
                 OFEMbedding

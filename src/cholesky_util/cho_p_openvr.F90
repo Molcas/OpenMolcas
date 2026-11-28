@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_OpenVR(iOpt)
-!
 ! Purpose: open (iOpt=1) or close (iOpt=2) local and global storage
 !          files.
 

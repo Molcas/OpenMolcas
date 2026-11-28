@@ -24,7 +24,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: length, Lun, keyopen, keyclose
 real(kind=wp), intent(out) :: X(length)
-character(len=6) :: LunName
+character(len=6), intent(in) :: LunName
 
 !1
 if (keyopen == 1) then
@@ -46,7 +46,5 @@ call rea_chcc(Lun,length,X)
 
 !3
 if (keyclose == 1) close(Lun)
-
-return
 
 end subroutine GetX

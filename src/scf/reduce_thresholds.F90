@@ -51,6 +51,4 @@ DltNTh = Ten**2*EThr
 FThr = FThr*Relax
 ThrInt = ThrInt*Relax
 
-return
-
 end subroutine Reduce_Thresholds

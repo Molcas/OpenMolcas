@@ -14,11 +14,11 @@ subroutine RDJOB(JOB,READ_STATES)
 use Cntrl, only: bNAME, HAVE_DIAG, HAVE_HEFF, HEAD1, HEff, IDCMO, IFEJOB, IFHEFF, IROOT1, IRREP, ISTAT, iTOC15, JBNAME, LROT1, &
                  LSYM1, LuIPH, MLTPLT, MPLET1, NACTE, NACTE1, NASH1, NBAS1, NCONF, NCONF1, NDEL1, NELE3, NELE31, NFRO1, NHOL11, &
                  NHOLE1, NISH1, NROOT1, NRS11, NRS21, NRS31, NSTAT, NSTATE, NSYM1, RASTYP, RefEne, TITLE1
-use Molcas, only: LenIn, MxOrb, MxRoot, MxSym, MxLev
+use Molcas, only: LenIn, MxLev, MxOrb, MxRoot, MxSym
 use CI_Input, only: NRS1, NRS2, NRS3
 use RASDim, only: MxIter, MxTit
 use rassi_aux, only: ipglob, Level
-use rassi_data, only: WFTYPE, NASH, NSSH, NDEL, NOSH, NASH, NISH, NFRO, NBASF, NDEL, NFRO, NISH
+use rassi_data, only: NASH, NASH, NBASF, NDEL, NDEL, NFRO, NFRO, NISH, NISH, NOSH, NSSH, WFTYPE
 use rassi_global_arrays, only: JBNUM, LROOT
 use Symmetry_Info, only: nIrrep
 use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
@@ -401,7 +401,7 @@ else
   ! table of energies/iteration is the last one with not all zeroes.
   NMAYBE = 0
   do IT=1,MXITER
-    if (maxval(abs(EJOB(MXROOT*(IT-1)+1:MXROOT*IT)))  <= 1.0e-12_wp) exit
+    if (maxval(abs(EJOB(MXROOT*(IT-1)+1:MXROOT*IT))) <= 1.0e-12_wp) exit
     NMAYBE = IT
   end do
   call mma_allocate(EREAD,NSTATE,Label='EREAD')
@@ -472,9 +472,7 @@ else
           if (I == J) REFENE(istate) = HIJ
           if (abs(HIJ) > Zero) ISZERO = .false.
         end do
-        if (ISZERO) then
-          Heff(iState,iState) = EREAD(istate)
-        end if
+        if (ISZERO) Heff(iState,iState) = EREAD(istate)
       end do
     end if
     call mma_deallocate(H_Eff)
@@ -629,6 +627,6 @@ subroutine Error(code)
   write(u6,*) ' Errors occured in RASSI/RDJOB.'
   call ABEND()
 
-end subroutine
+end subroutine Error
 
 end subroutine RDJOB

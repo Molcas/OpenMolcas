@@ -29,8 +29,10 @@ subroutine WriteInt(IntMat,TermMat,mMat,nMat,OccNumMat2,MatEl,ForceField,E1,E2,T
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
-use mula_global, only: broadplot, cmstart, cmend, hbarcm, LifeTime, m_plot, mdim1, mdim2, n_plot, ndim1, ndim2, OscStr, &
+use mula_global, only: broadplot, cmend, cmstart, hbarcm, LifeTime, m_plot, mdim1, mdim2, n_plot, ndim1, ndim2, OscStr, &
                        plotwindow, Use_cm, Use_nm, WriteVibLevels
+use TabMod, only: TabDim
+use VibMod, only: TransEnergy
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, auTocm, auToeV
 use Definitions, only: wp, iwp, u6
@@ -43,8 +45,8 @@ real(kind=wp), intent(in) :: IntMat(0:l_IntMat_1,0:l_IntMat_2), TermMat(0:l_Term
                              x_anharm1(nOsc,nOsc), x_anharm2(nOsc,nOsc)
 logical(kind=iwp), intent(in) :: MatEl, ForceField
 integer(kind=iwp) :: i, ifreq, iOrd, ipoint, iprintLevel, itemp(3), iTrans, ivee_cm, ivee_nm, j, jOrd, k, l_harm, m_plot_max, &
-                     max_mOrd, max_mQuanta, max_nOrd, max_nQuanta, maxQuanta, n, n_plot_max, nval, nvar, plotunit, TermMax, &
-                     TermMin, nvTabDim
+                     max_mOrd, max_mQuanta, max_nOrd, max_nQuanta, maxQuanta, n, n_plot_max, nval, nvar, nvTabDim, plotunit, &
+                     TermMax, TermMin
 real(kind=wp) :: const, conv, FWHM, G1, G2, Intensity, max_Intensity, vee, vee_cm, vee_eV, vee_nm
 character(len=23) :: CharTemp
 character(len=12) :: frmt
@@ -165,11 +167,11 @@ if (WriteVibLevels) then
   call mma_allocate(VibSort2,[1,2],[0,max_nOrd],label='VibSort2')
 
   do iOrd=0,max_mOrd
-    VibSort1(1,iOrd) = int(VibLevel1(iOrd)*auTocm)
+    VibSort1(1,iOrd) = int(VibLevel1(iOrd)*auTocm,kind=iwp)
     VibSort1(2,iOrd) = iOrd
   end do
   do iOrd=0,max_nOrd
-    VibSort2(1,iOrd) = int(VibLevel2(iOrd)*auTocm)
+    VibSort2(1,iOrd) = int(VibLevel2(iOrd)*auTocm,kind=iwp)
     VibSort2(2,iOrd) = iOrd
   end do
   call mma_deallocate(VibLevel1)
@@ -255,7 +257,7 @@ if (MatEl .and. (.not. ForceField)) then
     do i=1,m_plot_max
       do iOrd=mMatStart(m_plot(i)),mMatStop(m_plot(i))
         do jOrd=0,3*max_mOrd/4
-          TermSort(1,nval) = int(TermMat(iOrd,jOrd)*auTocm)
+          TermSort(1,nval) = int(TermMat(iOrd,jOrd)*auTocm,kind=iwp)
           TermSort(2,nval) = iOrd
           TermSort(3,nval) = jOrd
           nval = nval+1
@@ -267,7 +269,7 @@ if (MatEl .and. (.not. ForceField)) then
       do j=1,n_plot_max
         do jOrd=mMatStart(n_plot(j)),mMatStop(n_plot(j))
           if (IntMat(iOrd,jOrd) > max_Intensity) max_Intensity = IntMat(iOrd,jOrd)
-          TermSort(1,nval) = int(abs(TermMat(iOrd,jOrd))*auTocm)
+          TermSort(1,nval) = int(abs(TermMat(iOrd,jOrd))*auTocm,kind=iwp)
           TermSort(2,nval) = iOrd
           TermSort(3,nval) = jOrd
           nval = nval+1
@@ -291,7 +293,7 @@ else
         do jOrd=mMatStart(n_plot(j)),mMatStop(n_plot(j))
           !if ((IntMat(iOrd,jOrd) > int_thrs*max_Intensity) .or. &
           !if ((IntMat(iOrd,jOrd) > 1.0e-3_wp*max_Intensity) .or. ((iOrd == 0 ) .and. (jOrd == 0))) then
-          TermSort(1,nval) = int(abs(TermMat(iOrd,jOrd))*auTocm)
+          TermSort(1,nval) = int(abs(TermMat(iOrd,jOrd))*auTocm,kind=iwp)
           TermSort(2,nval) = iOrd
           TermSort(3,nval) = jOrd
           nval = nval+1
@@ -308,7 +310,7 @@ do i=0,nval
     if (TermSort(1,j) < TermSort(1,i)) then
       itemp(:) = TermSort(:,j)
       TermSort(:,j) = TermSort(:,i)
-      TermSort(:,i) = itemp
+      TermSort(:,i) = itemp(:)
     end if
   end do
 end do
@@ -336,8 +338,8 @@ do i=0,nval
   vee = vee_eV
   if (Use_cm) vee = vee_cm
   if (Use_nm) vee = vee_nm
-  ivee_cm = int(vee_cm+Half)
-  ivee_nm = int(vee_nm+Half)
+  ivee_cm = int(vee_cm+Half,kind=iwp)
+  ivee_nm = int(vee_nm+Half,kind=iwp)
   Intensity = IntMat(iOrd,jOrd)/const
   if ((MatEl) .and. (.not. ForceField)) then
     if (m_plot_max < n_plot_max) then
@@ -393,19 +395,19 @@ if (Use_nm) conv = 1.0e7_wp
 
 ! TermMin/Max must be in cm-1
 if (plotwindow) then
-  if (Use_nm) then                          ! nm -> cm-1
-    TermMin = int(conv/cmend+0.999999_wp)   ! Note the inversion
-    TermMax = int(conv/cmstart-0.999999_wp) ! cmstart <=> cmend
-  else if (Use_cm) then                     ! already cm-1
-    TermMin = int(cmstart)
-    TermMax = int(cmend+0.999999_wp)
-  else                                      ! eV -> cm-1
-    TermMin = int(cmstart/conv+0.999999_wp)
-    TermMax = int(cmend/conv-0.999999_wp)
+  if (Use_nm) then                                   ! nm -> cm-1
+    TermMin = int(conv/cmend+0.999999_wp,kind=iwp)   ! Note the inversion
+    TermMax = int(conv/cmstart-0.999999_wp,kind=iwp) ! cmstart <=> cmend
+  else if (Use_cm) then                              ! already cm-1
+    TermMin = int(cmstart,kind=iwp)
+    TermMax = int(cmend+0.999999_wp,kind=iwp)
+  else                                               ! eV -> cm-1
+    TermMin = int(cmstart/conv+0.999999_wp,kind=iwp)
+    TermMax = int(cmend/conv-0.999999_wp,kind=iwp)
   end if
 else
-  TermMin = int(TermSort(1,0))-nfreq
-  TermMax = int(TermSort(1,nval))+nfreq
+  TermMin = int(TermSort(1,0),kind=iwp)-nfreq
+  TermMax = int(TermSort(1,nval),kind=iwp)+nfreq
 end if
 call mma_allocate(plotvec,[TermMin,TermMax],label='plotvec')
 plotvec(:) = Zero
@@ -438,9 +440,7 @@ else
     iOrd = TermSort(2,iTrans)
     jOrd = TermSort(3,iTrans)
     ifreq = TermSort(1,iTrans)
-    if ((TermMin <= ifreq) .and. (ifreq <= TermMax)) then
-      plotVec(ifreq) = plotVec(ifreq)+IntMat(iOrd,jOrd)
-    end if
+    if ((TermMin <= ifreq) .and. (ifreq <= TermMax)) plotVec(ifreq) = plotVec(ifreq)+IntMat(iOrd,jOrd)
   end do
   do ipoint=TermMin,TermMax
     if (plotVec(ipoint) > Zero) then

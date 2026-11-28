@@ -18,11 +18,11 @@ subroutine Input_Grid_It(iRun,INPORB)
 !                                                                      *
 !***********************************************************************
 
-use grid_it_globals, only: CutOff, Grid, GridAxis1, GridAxis2, GridAxis3, GridDense, GridNormal, GridOrigin, GridSparse, iGauss, &
-                           iGridNpt, iMaxDown, iMaxUp, iReq, isAll, isAtom, iAuMO, iBinary, isColor, isCurDens, isCutOff, isDebug, &
-                           isDensity, iDerivative, isLine, isLuscus, isMOPack, isSphere, isTheOne, isTotal, isUserGrid, isVirt, &
-                           itRange, MAXGRID, nBytesPackedVal, nGridPoints, NoOrb, NoSort, nReq, OneCoor, Region, TheGap, TheName, &
-                           Title1, Virt
+use grid_it_globals, only: CutOff, Grid, GridAxis1, GridAxis2, GridAxis3, GridDense, GridNormal, GridOrigin, GridSparse, iAuMO, &
+                           iBinary, iDerivative, iGauss, iGridNpt, iMaxDown, iMaxUp, iReq, isAll, isAtom, isColor, isCurDens, &
+                           isCutOff, isDebug, isDensity, isLine, isLuscus, isMOPack, isSphere, isTheOne, isTotal, isUserGrid, &
+                           isVirt, itRange, MAXGRID, nBytesPackedVal, nGridPoints, NoOrb, NoSort, nReq, OneCoor, Region, TheGap, &
+                           TheName, Title1, Virt
 use stdalloc, only: mma_allocate
 use Constants, only: Zero, Four
 use Definitions, only: wp, iwp, u5, u6
@@ -30,10 +30,10 @@ use Definitions, only: wp, iwp, u5, u6
 implicit none
 integer(kind=iwp), intent(in) :: iRun
 character(len=*), intent(out) :: INPORB
-integer(kind=iwp) :: i, i_bits, iD, iDum(1), iErr, iKey, inUnit, iNet, iReadNet, iTemp(3), j, magicValue, n
-logical(kind=iwp) :: isAuto, isCustOrig, isFileOrb, isSubBlock
+integer(kind=iwp) :: i, i_bits, iD, iDum(1), iErr, iKey, iNet, inUnit, iReadNet, iTemp(3), j, magicValue, n
 real(kind=wp) :: dTemp(4), rD, rDum(1), rSubBlock, SubBlock(3), XFminCh
-character(len=256) :: FileStr, FileIn
+logical(kind=iwp) :: isAuto, isCustOrig, isFileOrb, isSubBlock
+character(len=256) :: FileIn, FileStr
 character(len=120) :: SelectStr
 character(len=80) :: Key, MULLprt
 character :: What
@@ -53,8 +53,8 @@ isAuto = .true.
 iNet = 0
 iReadNet = 0
 isTheOne = .false.
-Title1 = ' '
-TheName = ' '
+Title1 = ''
+TheName = ''
 TheGap = Four
 !nMOmin = 0
 !nGrid = 5
@@ -156,7 +156,7 @@ do
       ! ASCII = for debug
       !write(u6,*) ' Keyword ASCII is obsolete'
       !write(u6,*) ' It can be used only for debugging purpose'
-      !write(u6,*) ' Note that .lus files produced with this option '
+      !write(u6,*) ' Note that .lus files produced with this option'
       !write(u6,*) '      cannot be visualised'
       iBinary = 0
     case (4)
@@ -198,7 +198,7 @@ do
       itRange = 1
       iAuMO = 1
       write(u6,*) ' *** Warning keyword REGION is obsolete'
-      write(u6,*) ' ***         assumimg Energy range '
+      write(u6,*) ' ***         assumimg Energy range'
     case (9)
       ! ONE - debug option
       What = 'D'
@@ -451,9 +451,7 @@ if (iReadNet > 1) write(u6,'(a)') 'Warning: Double definition of GRID net'
 
 ! Well, there is something to do!
 
-if (isFileOrb) then
-  INPORB = FileStr
-end if
+if (isFileOrb) INPORB = FileStr
 call OpenGrid(INPORB)
 
 ! try to generate grid position automatically
@@ -482,8 +480,6 @@ if (isSubBlock) then
   iGridNpt(2) = 40
   iGridNpt(3) = 40
 end if
-
-return
 
 contains
 

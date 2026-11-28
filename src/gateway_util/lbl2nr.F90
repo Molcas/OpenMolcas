@@ -37,7 +37,7 @@ do i=1,80
   lAtom = lAtom+1
 end do
 if (lAtom > 2) lAtom = 2
-TmpLbl(1) = '  '
+TmpLbl(1) = ''
 if (lAtom > 0) then
   if (lAtom == 1) then
     TmpLbl(1)(2:2) = Atom(1:1)
@@ -58,7 +58,5 @@ if (Lbl2Nr == -1) then
   call WarningMessage(2,'The atom label;-->'//Atom(1:4)//'<--; does not define an element.')
   call Quit_OnUserError()
 end if
-
-return
 
 end function Lbl2Nr

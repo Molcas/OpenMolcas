@@ -36,6 +36,4 @@ do ivec=1,nvec
   call vb2strg_cvb(cvbdet,sxc(:,ivec))
 end do
 
-return
-
 end subroutine asonc1_cvb

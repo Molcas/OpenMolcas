@@ -67,8 +67,8 @@ iAnga(1) = la
 iAnga(2) = lb
 iAnga(3) = nOrdOp
 iAnga(4) = 0
-Coori(:,1) = A
-Coori(:,2) = RB
+Coori(:,1) = A(:)
+Coori(:,2) = RB(:)
 mabMin = nTri3_Elem1(max(la,lb)-1)
 mabMax = nTri3_Elem1(la+lb)-1
 if (EQ(A,RB)) mabMin = nTri3_Elem1(la+lb-1)
@@ -92,9 +92,9 @@ mArr = nArr-max(labcd,lcd*nMem)
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 
 llOper = lOper(1)

@@ -36,6 +36,4 @@ do c=1,dimvc
   v(:,:,c) = r1(adda+1:adda+dimva,c,:)
 end do
 
-return
-
 end subroutine defvhlp62

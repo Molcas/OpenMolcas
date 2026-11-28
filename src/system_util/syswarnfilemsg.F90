@@ -16,7 +16,7 @@ subroutine SysWarnFileMsg(Location,TheFile,Text1,Text2)
 use Definitions, only: iwp
 
 implicit none
-character(len=*), intent(in) :: Location, Text1, Text2, TheFile
+character(len=*), intent(in) :: Location, TheFile, Text1, Text2
 integer(kind=iwp) :: i
 character(len=256) :: Str
 
@@ -31,7 +31,5 @@ else
   call SysPuts(str(:i),' ',Text2)
 end if
 call SysPutsEnd()
-
-return
 
 end subroutine SysWarnFileMsg

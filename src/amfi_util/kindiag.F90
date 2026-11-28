@@ -12,6 +12,7 @@
 subroutine kindiag(TKIN,ndim,evec,eval,breit)
 !bs determines eigenvectors and -values of TKIN
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -25,7 +26,7 @@ integer(kind=iwp) :: irun, irun1, irun2, itria, JRUN
 real(kind=wp) :: fact
 real(kind=wp), allocatable :: TKINTRIA(:)
 
-call mma_allocate(TKINTRIA,ndim*(ndim+1)/2,label='TKINTRIA')
+call mma_allocate(TKINTRIA,nTri_Elem(ndim),label='TKINTRIA')
 
 !bs move symmetric matrix to triangular matrix
 itria = 1
@@ -43,7 +44,7 @@ if (breit) then
   eval(:) = Zero
 else
   do irun=1,ndim
-    eval(irun) = TKINTRIA(irun*(irun+1)/2)
+    eval(irun) = TKINTRIA(nTri_Elem(irun))
   end do
 end if
 call mma_deallocate(TKINTRIA)
@@ -56,7 +57,5 @@ do IRUN=1,ndim
   fact = One/sqrt(fact)
   evec(:,IRUN) = fact*evec(:,IRUN)
 end do
-
-return
 
 end subroutine kindiag

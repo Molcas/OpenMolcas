@@ -56,8 +56,8 @@ call UnFold(Dmb,nBDT,Dm(:,2),nBB,nSym,nBas)
 
 if (Do_SpinAV) then
   if (.not. DECO) then
-    write(u6,*) ' Keywords NODE and SAVE are incompatible. '
-    write(u6,*) ' NODE will be reset to default. '
+    write(u6,*) ' Keywords NODE and SAVE are incompatible.'
+    write(u6,*) ' NODE will be reset to default.'
     DECO = .true.
   end if
   Dm(:,1) = Dm(:,1)-DSc(:)
@@ -127,7 +127,5 @@ call Deallocate_DT(POrb(2))
 call Deallocate_DT(POrb(1))
 call Deallocate_DT(PLT(2))
 call Deallocate_DT(PLT(1))
-
-return
 
 end subroutine Get_Fmat_nondyn

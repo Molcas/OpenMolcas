@@ -75,6 +75,4 @@ do
   if (istr == 0) exit
 end do
 
-return
-
 end subroutine casinfoinp_cvb

@@ -66,8 +66,8 @@ if (iSkip > 0) then
   end if
 else
   write(u6,*)
-  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given '
-  write(u6,*) 'combinations of occupied and virtual orbitals !! '
+  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given'
+  write(u6,*) 'combinations of occupied and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if
@@ -79,7 +79,5 @@ do iSym=1,nSym
   iV = iV+lnVir(iSym)**2
 end do
 call mma_deallocate(X)
-
-return
 
 end subroutine Get_Tr_Dab

@@ -11,6 +11,7 @@
 
 subroutine grc42C(a,b,c,mvec,ssa,ssb,pbar,ix)
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -98,9 +99,9 @@ else if (pbar == 3) then
         nhelp22 = dimm(a%d(0,2),sa2)
         nhelp23 = dimm(a%d(0,3),sa3)
         if ((ntest1 == 1) .and. (sa1 == sa2)) then
-          nhelp2 = nhelp21*(nhelp21-1)*nhelp23/2
+          nhelp2 = nTri_Elem(nhelp21-1)*nhelp23
         else if ((ntest2 == 1) .and. (sa2 == sa3)) then
-          nhelp2 = nhelp21*nhelp22*(nhelp22-1)/2
+          nhelp2 = nhelp21*nTri_Elem(nhelp22-1)
         else
           nhelp2 = nhelp21*nhelp22*nhelp23
         end if
@@ -127,7 +128,5 @@ else if (pbar == 3) then
 
 end if
 ix = ix-1
-
-return
 
 end subroutine grc42C

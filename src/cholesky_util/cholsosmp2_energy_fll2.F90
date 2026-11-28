@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoLSOSMP2_Energy_Fll2(N,w,t,EOcc,EVir,Delete,EMP2,irc)
-!
 ! Thomas Bondo Pedersen, December 2012.
 !
 ! Compute Laplace-SOS-MP2 energy correction from unsorted Cholesky
@@ -90,7 +89,7 @@ do iSym=1,nSym
     lX = max(lX,Half*(xM*(xM+One)+(xn-One)*xb*(xb-One)+xbp*(xbp-One)))
   end if
 end do
-l_X = int(lX)
+l_X = int(lX,kind=iwp)
 #if ! defined (_I8_) || defined (_DEBUGPRINT_)
 if (l_X < 0) then
   write(LuPri,'(A,A)') SecNam,': dimension of X matrix is negative!'

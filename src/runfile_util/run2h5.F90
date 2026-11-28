@@ -26,6 +26,7 @@ subroutine run2h5_molinfo(fileid)
 !   DESYM_CENTER_COORDINATES, DESYM_BASIS_FUNCTION_IDS,
 !   DESYM_MATRIX, PRIMITIVE_IDS, PRIMITIVES
 
+use Index_Functions, only: nTri_Elem
 use mh5, only: mh5_close_dset, mh5_create_dset_int, mh5_create_dset_real, mh5_create_dset_str, mh5_init_attr, mh5_put_dset
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -57,7 +58,7 @@ nbast2 = 0
 do isym=1,nsym
   nb = nbas(isym)
   nbast = nbast+nb
-  nbast1 = nbast1+(nb*(nb+1))/2
+  nbast1 = nbast1+nTri_Elem(nb)
   nbast2 = nbast2+nb**2
 end do
 

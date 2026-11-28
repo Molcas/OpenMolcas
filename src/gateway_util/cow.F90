@@ -28,10 +28,9 @@ real(kind=wp), intent(in) :: Coor(3,nAtom), W(nAtom)
 real(kind=wp), intent(out) :: CoF(3), T
 integer(kind=iwp) :: iAtom
 
-
 #ifdef _DEBUGPRINT_
-  call RecPrt(' In CoW: Coor',' ',Coor,3,nAtom)
-  call RecPrt(' In CoW: W',' ',W,nAtom,1)
+call RecPrt(' In CoW: Coor',' ',Coor,3,nAtom)
+call RecPrt(' In CoW: W',' ',W,nAtom,1)
 #endif
 T = Zero
 do iAtom=1,nAtom
@@ -47,8 +46,8 @@ else
   CoF(:) = Zero
 end if
 #ifdef _DEBUGPRINT_
-  call RecPrt(' In CoW: CoF',' ',CoF,1,3)
-  call RecPrt(' In CoW: T',' ',[T],1,1)
+call RecPrt(' In CoW: CoF',' ',CoF,1,3)
+call RecPrt(' In CoW: T',' ',[T],1,1)
 #endif
 
 end subroutine CoW

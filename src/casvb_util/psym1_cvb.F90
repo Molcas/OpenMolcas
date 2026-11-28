@@ -35,6 +35,4 @@ call psym2_cvb(civec1,civec2,isymalf,isymbet,iasyind,ibsyind,osym,ientry)
 call mma_deallocate(isymalf)
 call mma_deallocate(isymbet)
 
-return
-
 end subroutine psym1_cvb

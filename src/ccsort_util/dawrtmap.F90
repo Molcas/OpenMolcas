@@ -41,6 +41,4 @@ else
   call idafile(lun,1,map%i,size(map%i),daddr(lun))
 end if
 
-return
-
 end subroutine dawrtmap

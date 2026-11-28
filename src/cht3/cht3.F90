@@ -20,8 +20,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: i, maxspace, nBas(8), nOrb(8), nOrbE
-character(len=24) :: Label
 logical(kind=iwp) :: Found
+character(len=24) :: Label
 real(kind=wp), allocatable :: OE(:), oeh(:), oep(:)
 real(kind=wp), parameter :: kb = 1024.0_wp
 
@@ -152,7 +152,5 @@ call mma_deallocate(T2Name)
 !call EndGlb()
 
 ireturn = 0
-
-return
 
 end subroutine cht3

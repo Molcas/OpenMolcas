@@ -30,10 +30,10 @@ character(len=4), intent(in) :: Model
 real(kind=wp), intent(out) :: xNrm
 integer(kind=iwp) :: idum(1), iSym, kOff1, kOffC, kSav, l_Dens, l_Dv, l_R, Lu_, nOrPs
 real(kind=wp) :: dum(1), yNrm
+logical(kind=iwp) :: Normalize
 character(len=80) :: Txt
 character(len=6) :: Namefile
 character(len=4) :: myModel
-logical(kind=iwp) :: Normalize
 real(kind=wp), allocatable :: Dens(:), Dv(:), DvSav(:), R(:)
 logical(kind=iwp), parameter :: Test_OrthoPAO = .false.
 character(len=*), parameter :: SecNam = 'Localise_Noniterative'
@@ -74,7 +74,7 @@ if (myModel == 'CHOL') then
   end do
   xNrm = sqrt(xNrm)
   call mma_deallocate(Dens)
-else if (myModel == 'PAO ') then
+else if (myModel == 'PAO') then
   !if (.not. Silent) then
   write(u6,'(/,1X,A)') 'PAO Cholesky localisation'
   write(u6,'(1X,A,1X,ES12.4,A)') 'Convergence threshold:',Thrs,' (decomposition)'

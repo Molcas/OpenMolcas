@@ -97,6 +97,4 @@ select case (nRys)
     end do
 end select
 
-return
-
 end subroutine RysEF0

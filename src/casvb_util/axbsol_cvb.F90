@@ -32,6 +32,4 @@ solp(:) = rhsp(1:itdav)/eig
 eig_res = eig
 solp_res(:) = solp(:)
 
-return
-
 end subroutine axbsol_cvb

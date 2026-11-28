@@ -55,6 +55,4 @@ if ((ipr(1) >= 0) .and. (.not. up2date_cvb('CNFPRINT'))) then
   call make_cvb('CNFPRINT')
 end if
 
-return
-
 end subroutine cnfprint_cvb

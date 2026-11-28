@@ -783,7 +783,7 @@ else if (ninda == 2) then
 
 else if (ninda == 1) then
 
-! ****** nind A = 1  ******
+  ! ****** nind A = 1  ******
 
   !1x RC=70: nind=1 (NCI)
   rc = 70
@@ -797,7 +797,5 @@ else
   rc = 71
   return
 end if
-
-return
 
 end subroutine ccmult

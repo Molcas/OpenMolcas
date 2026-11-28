@@ -21,6 +21,4 @@ integer(kind=iwp) :: iLog
 call Get_iScalar(Label,iLog)
 Logc = iLog == 1
 
-return
-
 end subroutine Get_lScalar

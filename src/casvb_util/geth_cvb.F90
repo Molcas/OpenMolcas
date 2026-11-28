@@ -27,6 +27,4 @@ else
   iarr(:) = 0
 end if
 
-return
-
 end subroutine geth_cvb

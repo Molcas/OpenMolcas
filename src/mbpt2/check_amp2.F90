@@ -19,7 +19,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp), intent(in) :: nSym, nOcc(nSym), nVir(nSym)
 integer(kind=iwp), intent(out) :: iSkip
-integer(kind=iwp) :: iSym, iSyma, iSymi, nT1amTot, nT1am(8)
+integer(kind=iwp) :: iSym, iSyma, iSymi, nT1am(8), nT1amTot
 
 iSkip = 0
 nT1amTot = 0
@@ -33,7 +33,5 @@ do iSym=1,nSym
 end do
 
 if (nT1amTot > 0) iSkip = 1
-
-return
 
 end subroutine Check_Amp2

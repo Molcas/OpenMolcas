@@ -69,6 +69,4 @@ end do
 call RecPrt('Final',' ',rFinal,nZeta*nTri_Elem1(la)*nTri_Elem1(lb),nComp)
 #endif
 
-return
-
 end subroutine CmbnRF

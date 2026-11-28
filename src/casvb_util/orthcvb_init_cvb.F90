@@ -31,6 +31,4 @@ else
   end do
 end if
 
-return
-
 end subroutine orthcvb_init_cvb
