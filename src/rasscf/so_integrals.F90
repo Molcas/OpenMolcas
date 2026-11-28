@@ -53,7 +53,7 @@ type(LMO_Block) :: LMO(8)
 integer(kind=iwp) :: iOffPQ(8,8) = 0, nPQ(8) = 0
 logical(kind=iwp) :: Use_Cho = .false.
 
-public :: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Spaces, SO_Transform
+public :: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Integrals_Need, SO_Spaces, SO_Transform
 
 contains
 
@@ -91,6 +91,26 @@ subroutine SO_Transform(CMO)
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
   call mma_allocate(Scr,MaxOrb**2,Label='SO_Scr')
 end subroutine SO_Transform
+
+!> Memory (number of reals) that SO_Transform keeps for the integrals: the MO
+!> Cholesky vectors LMO (all pq, all vectors), or nothing for conventional
+!> integrals (on MOLINT, read block by block)
+function SO_Integrals_Need() result(nNeed)
+  use Cholesky, only: NumCho
+  use Orbital_Spaces, only: nSym
+  integer(kind=iwp) :: nNeed
+  integer(kind=iwp) :: i, JSym
+  logical(kind=iwp) :: Cho
+  call SO_Spaces()
+  call DecideOnCholesky(Cho)
+  nNeed = 0
+  if (.not. Cho) return
+  do JSym=1,nSym
+    do i=1,nSym
+      nNeed = nNeed+nOrbSO(i)*nOrbSO(Mul(i,JSym))*NumCho(JSym)
+    end do
+  end do
+end function SO_Integrals_Need
 
 !> The orbital spaces of the transformation (frozen orbitals included)
 subroutine SO_Spaces()

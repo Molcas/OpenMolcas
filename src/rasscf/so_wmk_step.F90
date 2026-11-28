@@ -111,7 +111,8 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Disagree_Prev = huge(1.0_wp)  !< disagreement d of the previous second-order step (guard)
   integer(kind=iwp) :: nSO_Steps = 0           !< second-order steps taken since the switch
   logical(kind=iwp) :: Guard = .true.          !< active-space guard on (.false.: true minimum)
-  logical(kind=iwp) :: Locked = .false.        !< guard tripped: super-CI for the rest of the run
+  logical(kind=iwp) :: Locked = .false.        !< super-CI for the rest of the run (guard tripped, or too little memory)
+  logical(kind=iwp) :: Rejected = .false.      !< the guard rejected a second-order step
   logical(kind=iwp) :: Have_Solver_State = .false.  !< the CI solver saved its state at the switch
   logical(kind=iwp) :: Restored_Now = .false.  !< this iteration restored the switch (or start) orbitals
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
@@ -150,19 +151,21 @@ end function SO_WMK_Requested
 !> (hybrid start, Switch_BLB_Default); second-order steps (WMK_Second_Order)
 !> otherwise. Arguments as for SXCTL.
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: SO_Supported
+  use SO_Dense, only: SO_Memory_Need, SO_Supported
   use rasscf_global, only: CBLBM
   use RAS_Solver, only: Solver_Restore_State, Solver_Save_State
   use Active_Space_Check, only: Act_Deficit
   use Orbital_Spaces, only: nSym, nTot2
-  use stdalloc, only: mma_allocate, mma_deallocate
+  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One
+  use Definitions, only: RtoB
   class(WMK_Step_t),intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
   real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: iRc
+  integer(kind=iwp) :: iRc, MaxDbl, nNeed
+  integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
   real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw, Def_SX
 
   this%Restored_Now = .false.
@@ -173,12 +176,22 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end if
   ! the switch is decided on the gradient of the previous super-CI step
   if ((.not. this%Switched) .and. (.not. this%Locked) .and. (this%Last_BLB < this%Switch_BLB)) then
-    this%Switched = .true.
-    call mma_allocate(this%CMO_Switch,nTot2,Label='WMK_CMOS')
-    this%CMO_Switch(:) = CMO(1:nTot2)
-    ! the CI state that belongs to these orbitals (for a rejection)
-    this%Have_Solver_State = Solver_Save_State()
-    if (Dbg_Print) write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
+    ! the second-order quantities must fit into the memory (MOLCAS_MEM);
+    ! if they do not, super-CI steps for the rest of the run
+    call mma_maxDBLE(MaxDbl)
+    nNeed = SO_Memory_Need(this%Method == Method_SOSCI)
+    if (nNeed > MaxDbl) then
+      write(u6,'(6X,A,I0,A,I0,A)') 'Second-order steps need ',nNeed*RtoB/MB,' MB, available ',MaxDbl*RtoB/MB, &
+        ' MB (MOLCAS_MEM): super-CI steps only'
+      this%Locked = .true.
+    else
+      this%Switched = .true.
+      call mma_allocate(this%CMO_Switch,nTot2,Label='WMK_CMOS')
+      this%CMO_Switch(:) = CMO(1:nTot2)
+      ! the CI state that belongs to these orbitals (for a rejection)
+      this%Have_Solver_State = Solver_Save_State()
+      if (Dbg_Print) write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
+    end if
   end if
   Def_Sw = Zero
   if ((IFINAL /= 0) .or. (.not. this%Switched) .or. (.not. SO_Supported())) then
@@ -221,6 +234,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       this%Restored_Now = .true.
       this%Switched = .false.
       this%Locked = .true.
+      this%Rejected = .true.
       this%nLB = 0
       this%Have_LB_Prev = .false.
       ! the QN vectors of SXCTL refer to the orbitals of the rejected steps
@@ -237,7 +251,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if (IFINAL /= 0) then
       ! for the verification tests: the number of rejected second-order steps
       ! (0 or 1: after a rejection the run is Locked to super-CI)
-      call Add_Info('WMK_REJECT',[merge(One,Zero,this%Locked)],1,8)
+      call Add_Info('WMK_REJECT',[merge(One,Zero,this%Rejected)],1,8)
       call mma_deallocate(this%CMO_Start)
       call mma_deallocate(this%CMO_Switch,safe='*')
       call mma_deallocate(this%CMO_SX,safe='*')
