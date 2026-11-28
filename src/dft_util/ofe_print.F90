@@ -11,7 +11,7 @@
 
 subroutine OFE_print(Energy_A)
 
-use OFembed, only: dFMD, Energy_NAD, Func_A, Func_AB, Func_B, Rep_EN, V_emb, V_Nuc_AB, V_Nuc_BA
+use OFembed, only: dFMD, Energy_AB, Energy_NAD, Func_A, Func_AB, Func_B, Rep_EN, V_emb, V_Nuc_AB, V_Nuc_BA
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -61,7 +61,8 @@ write(u6,100) '        Vnuc(A)*rhoB       : ',V_Nuc_BA
 write(u6,100) '        Electr. repulsion  : ',Rep_EN
 write(u6,*) '     -----------------------------------------------'
 write(u6,100) '       Nuclear rep. (A--B) : ',ZRE_nad
-write(u6,100) '       Energy (A+B)        : ',Energy_B+Energy_A+Energy_NAD+V_Nuc_AB+V_Nuc_BA+Rep_EN+ZRE_nad
+Energy_AB = Energy_B+Energy_A+Energy_NAD+V_Nuc_AB+V_Nuc_BA+Rep_EN+ZRE_nad
+write(u6,100) '       Energy (A+B)        : ',Energy_AB
 if (dFMD > Zero) write(u6,100) '       SCF restoring Ec(A) : ',Ec_A
 write(u6,*) '     -----------------------------------------------'
 write(u6,*)

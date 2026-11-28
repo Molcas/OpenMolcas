@@ -245,6 +245,93 @@ Additionally, the SC-NEVPT2 energy is not invariant to rotations within the inac
 and property calculations with degenerate inactive or secondary orbitals may exhibit numerical instability.
 
 .. index::
+   pair: Orbital-free embedding; CASPT2
+   pair: FDET; CASPT2
+
+.. _UG\:sec\:caspt2_ofe:
+
+Orbital-free embedding
+----------------------
+
+With the keyword :kword:`OFEMbedding`, :program:`CASPT2` treats the embedded subsystem A of an orbital-free
+embedding (OFE) calculation in the framework of frozen-density embedding theory (FDET)
+:cite:`Aquilante:2011,Zech:2015`. The embedding potential of the environment B, i.e. the Coulomb potential of
+:math:`\rho_B` and of the nuclei of B and the non-additive kinetic and exchange-correlation potential, is taken
+from the preceding :program:`RASSCF` calculation with :kword:`OFEMbedding` and added, as a fixed one-electron
+potential, to the Hamiltonian of A. The calculation requires Cholesky or RI integrals in all modules
+(:program:`SCF`, :program:`RASSCF` and :program:`CASPT2` stop with an input error otherwise), the runfile of the
+environment, :file:`AUXRFIL`, and a basis set that includes the (ghost) functions of B.
+
+The energies must be interpreted with some care :cite:`Wesolowski:2020`:
+
+* The second-order energy :math:`E_2` is the correlation energy in the fixed embedding potential :math:`v'` of the
+  reference, :math:`E_c^{v'}` of eq 38 of :cite:`Wesolowski:2020`.
+* The :program:`CASPT2` total energies are the reference (eigenvalue-type) energies, which include the linearised
+  interaction with B, plus :math:`E_2`. Their differences, e.g. vertical excitation energies, are meaningful
+  :cite:`Zech:2015`, but they are not FDET total energies.
+* The FDET total energy is obtained only if the reference is a single-root CASSCF converged with
+  :kword:`OFEMbedding`, so that the embedding potential is self-consistent with the reference wave function
+  (stage B in Fig. 1 of :cite:`Wesolowski:2020`). In that case :program:`CASPT2` prints, in its final OFE summary,
+
+  .. math:: E^\text{FDET} \approx E(\text{A+B})_\text{RASSCF} + E_2,
+
+  where :math:`E(\text{A+B})_\text{RASSCF}` is the "Energy (A+B)" of the :program:`RASSCF` OFE summary. The term
+  that depends on the second functional derivative (kernel) of the non-additive energy (last term of eq 38 of
+  :cite:`Wesolowski:2020`) is neglected. For semi-local approximants this term was found to be small
+  :cite:`Wesolowski:2020,Sen:2021`, but users should check that their system belongs to the class of systems
+  for which this has been shown.
+* For a state-averaged reference or a multi-state calculation the embedding potential is that of the average
+  density and no FDET total energy is printed; use energy differences.
+* If the embedding potential is not self-consistent with the reference wave function, i.e. the :program:`RASSCF`
+  calculation used :kword:`CIONly`, or a fixed potential from a reference density of A (a runfile named
+  :file:`PRERFIL`), :program:`CASPT2` prints a warning: only energy differences are meaningful.
+* For an open-shell subsystem A the embedding potential is computed from the spin densities of A and has an
+  :math:`\alpha` and a :math:`\beta` component, :math:`v^\alpha` and :math:`v^\beta`. Since the Hamiltonians of
+  :program:`RASSCF` and :program:`CASPT2` are spin-free, both programs use the spin-averaged potential
+  :math:`\frac12(v^\alpha + v^\beta)`, which becomes the closed-shell potential for :math:`v^\alpha = v^\beta`. The
+  spin-dependent part of the non-additive potential is thereby neglected.
+
+A minimal example (formaldehyde with one water molecule as environment): ::
+
+  * rho_B: water, with the basis of H2CO as ghost functions
+  &GATEWAY
+  coord = h2co.xyz
+  coord = h2o.xyz
+  bsse = 1
+  basis = ANO-RCC-VDZP
+  NoMove
+  Group = NoSym
+  RICD
+  &SEWARD
+  &SCF
+  KSDFT = PBE
+  >> COPY $Project.RunFile AUXRFIL
+
+  * subsystem A: H2CO in the field of rho_B, with the basis of water as ghost functions
+  &GATEWAY
+  coord = h2co.xyz
+  coord = h2o.xyz
+  bsse = 2
+  basis = ANO-RCC-VDZP
+  NoMove
+  Group = NoSym
+  RICD
+  &SEWARD
+  &SCF
+  OFEMbedding
+   ldtf/pbe
+  * converged CASSCF (no CIONly), self-consistent with the embedding potential
+  &RASSCF
+  OFEMbedding
+   ldtf/pbe
+  LumOrb
+  nActEl = 4 0 0
+  Inactive = 6
+  Ras2 = 3
+  &CASPT2
+  OFEMbedding
+
+.. index::
    pair: Dependencies; CASPT2
 
 .. _UG\:sec\:caspt2_dependencies:
@@ -997,14 +1084,21 @@ Keywords
               </KEYWORD>
 
 :kword:`OFEMbedding`
-  Adds an Orbital-Free Embedding potential to the Hamiltonian. Available only in combination with Cholesky or RI integral representation.
-  No arguments required. The runfile of the environment subsystem (:file:`AUXRFIL`) must be available.
+  Adds the fixed orbital-free embedding (OFE) potential of the environment, from the preceding :program:`RASSCF`
+  calculation with :kword:`OFEMbedding`, to the Hamiltonian of the embedded subsystem.
+  No arguments required. Requires Cholesky or RI integrals and the runfile of the environment subsystem (:file:`AUXRFIL`).
+  For a meaningful FDET total energy the reference must be a single-root CASSCF converged with :kword:`OFEMbedding`;
+  see :numref:`UG:sec:caspt2_ofe` for the interpretation of the energies.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="OFEMBEDDING" APPEAR="Orbital-free embedding" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: OFEM <advanced>
               <HELP>
-              Adds an Orbital-Free Embedding potential to the Hamiltonian. Available only in combination with Cholesky or RI integral representation.
-              No arguments required. The runfile of the environment subsystem (AUXRFIL) must be available.
+              Adds the fixed orbital-free embedding (OFE) potential of the environment, from the preceding RASSCF
+              calculation with OFEMbedding, to the Hamiltonian of the embedded subsystem.
+              No arguments required. Requires Cholesky or RI integrals and the runfile of the environment subsystem (AUXRFIL).
+              E2 is the correlation energy in the fixed embedding potential. The FDET total energy, E(A+B) of RASSCF + E2
+              (kernel term neglected), is printed only if the reference is a single-root CASSCF converged with OFEMbedding
+              (not CIONLY, no fixed potential from PRERFIL); otherwise use energy differences only.
               </HELP>
               </KEYWORD>
 
