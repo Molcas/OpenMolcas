@@ -384,7 +384,6 @@ set (sources
      chomp2g_density1.F90
      chomp2g_density2.F90
      chomp2g_density3.F90
-     chomp2g_gradsetup.F90
      chomp2g_moreord.F90
      chomp2g_reord_r.F90
      chomp2g_setup.F90
