@@ -29,7 +29,7 @@
 !   LK_Exch        exchange of one orbital: K(a,b) = K(a,b) + fX sum_J L(a,J)[k] L(b,J)[k]
 !   LK_Exch_Batch  the same for shell row a, summed over all orbitals (DGEMM; lSym >= kSym);
 !                  triangular (one set) or square K blocks (KSq, non-symmetric K of two sets)
-!   LK_XVec_IO     the set-1 vectors to or from a unit (MCLR's LuIChoVec cache)
+!   LK_XVec_IO     the set-1 vectors of a batch to or from a unit, one record (MCLR's LuIChoVec cache)
 !   LK_Act_Tr1     first half transformation of the batch to one set of active orbitals
 !
 ! All state is passed in W (type LK_Work_Type): the members are pointers to the caller's arrays
@@ -92,6 +92,7 @@ type LK_Work_Type
   logical(kind=iwp) :: KSq = .false.              ! K in square shell-pair blocks (all (a,b); nnBfShp over nShell**2)
   logical(kind=iwp) :: UseCut = .false.           ! vector cut per orbital and set from LK_ThrV (CutV) instead of thrv
   logical(kind=iwp) :: SkipSet1 = .false.         ! the set-1 vectors come from a cache (LK_XVec_IO): KeepL only
+  logical(kind=iwp) :: FullSet1 = .false.         ! the set-1 vectors for all orbitals and shells, without b-cut (cache)
   real(kind=wp), contiguous, pointer :: C(:,:) => null()      ! orbitals C(b,k) of symmetry kSym, nBas(kSym) x nO (set 1)
   real(kind=wp), contiguous, pointer :: C2(:,:) => null()     ! orbitals of set 2 (nSet = 2), same shape
   real(kind=wp), contiguous, pointer :: K(:) => null()        ! exchange output, symmetry block lSym (shell-pair blocked)
@@ -431,6 +432,8 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 ! as in LK_MOtr (UseCut: the cut CutV(k,set) from LK_ThrV, else thrv). Result in the n1 x nO block
 ! of set iSet at (iSet-1)*nLD+iOffLab(iaSh) of LabBig (LabP(iaSh,k) for set 1). With SkipSet1 the
 ! set-1 vectors are not computed (they are read by LK_XVec_IO), only their flags KeepL are set.
+! With FullSet1 the set-1 vectors are computed for all orbitals and all contributing b (no shell
+! list, no cut): the uncut vectors of the cache.
 ! One set: also Faa,[k] = max_a sum_J (LaJ[k])**2 in FaaB (exchange screening).
 ! Thread-safe for distinct iaSh.
 ! Writes through W: the LabBig blocks of shell iaSh, KeepL(iaSh,:,:), FaaB(iaSh,:), tThr(:,2,iThr).
@@ -439,7 +442,7 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
   integer(kind=iwp), intent(in) :: iaSh, iThr
   integer(kind=iwp) :: i1, ibSh, iOffShb, iSet, iShp, j, jK, jK_a, k, kk, n1, na, nb, nO, nS
   real(kind=wp) :: TCT1, TCT2, TWT1, TWT2
-  logical(kind=iwp) :: Contrib
+  logical(kind=iwp) :: Contrib, Full
   integer(kind=iwp), allocatable :: kS(:)
   real(kind=wp), allocatable :: Cg(:,:), Tg(:,:)
   real(kind=wp), contiguous, pointer :: Cs(:,:)
@@ -457,7 +460,8 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 
     kk = (iSet-1)*W%nLD+W%iOffLab(iaSh)
     W%LabBig(kk+1:kk+n1*nO) = Zero
-    if (.not. any(W%InL(iaSh,1:nO,iSet))) cycle
+    Full = W%FullSet1 .and. (iSet == 1)
+    if (.not.(Full .or. any(W%InL(iaSh,1:nO,iSet)))) cycle
     if (iSet == 1) then
       Cs => W%C
     else
@@ -474,6 +478,11 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
       ! orbitals for which this shell pair contributes (same test as LK_MOtr)
       nS = 0
       do jK=1,nO
+        if (Full) then
+          nS = nS+1
+          kS(nS) = jK
+          cycle
+        end if
         if (.not. W%InL(iaSh,jK,iSet)) cycle
         jK_a = jK+W%kOffK
         if (W%UseCut) then
@@ -629,31 +638,24 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 end subroutine LK_Exch_Batch
 
 subroutine LK_XVec_IO(W,Lu,iAdr,DoRead)
-! Store (DoRead = .false.) or read the set-1 vectors La,J[k] of the batch on unit Lu, one record
-! per orbital and significant shell (Indx order, KeepL), sequentially from iAdr (the layout of
-! MCLR's LuIChoVec; replaced by the positional cache of amendment A2bis in step 3c-2b).
-! Serial. Writes through W (read): the set-1 LabBig blocks.
+! Store (DoRead = .false.) or read the set-1 vectors La,J[k] of the batch on unit Lu as ONE record
+! at iAdr (advanced): the whole set-1 block of LabBig, nLD = nBas(lSym)*JNUM*nO words, in the
+! batched layout (per shell iaSh an n1 x nO block at iOffLab(iaSh)). Used with FullSet1, so that
+! the record holds every (k, iaSh), uncut, independent of the screening (MCLR's LuIChoVec cache,
+! amendment A2bis; the caller computes iAdr from the cache header). Serial.
+! Writes through W (read): the set-1 block of LabBig.
 
   type(LK_Work_Type), intent(in) :: W
   integer(kind=iwp), intent(in) :: Lu
   integer(kind=iwp), intent(inout) :: iAdr
   logical(kind=iwp), intent(in) :: DoRead
-  integer(kind=iwp) :: iaSh, iSh, jK, jK_a, k, lvec
 
-  do jK=1,W%nO
-    jK_a = W%kOffK+jK
-    do iSh=1,W%Indx(0,jK_a,1)
-      iaSh = W%Indx(iSh,jK_a,1)
-      if (.not. W%KeepL(iaSh,jK,1)) cycle
-      lvec = nBasSh(W%lSym,iaSh)*W%JNUM
-      k = W%iOffLab(iaSh)+(jK-1)*lvec
-      if (DoRead) then
-        call DDAFILE(Lu,2,W%LabBig(k+1:k+lvec),lvec,iAdr)
-      else
-        call DDAFILE(Lu,1,W%LabBig(k+1:k+lvec),lvec,iAdr)
-      end if
-    end do
-  end do
+  if (W%nLD < 1) return
+  if (DoRead) then
+    call DDAFILE(Lu,2,W%LabBig(1:W%nLD),W%nLD,iAdr)
+  else
+    call DDAFILE(Lu,1,W%LabBig(1:W%nLD),W%nLD,iAdr)
+  end if
 
 end subroutine LK_XVec_IO
 
@@ -865,7 +867,7 @@ subroutine LK_Work_Init(W,jSym,iLoc,JNUM,MxBasSh,MaxRedT,ExactBound,L_Full,LabBi
 end subroutine LK_Work_Init
 
 !***********************************************************************
-subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2,KSq,nnO,NumVT,SkipSet1)
+subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2,KSq,nnO,NumVT,SkipSet1,FullSet1)
 ! Sets the density and symmetry block of W: orbitals of symmetry kSym (nO of them, at offset
 ! kOffK in Ylk/MLk/Indx/SumAClk), AO index kept of symmetry lSym, thresholds, exchange factor
 ! fX (sign included), orbitals C(nBas(kSym),nO), output K (block lSym, shell-pair blocked) and
@@ -875,6 +877,7 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
 !   KSq       K in square shell-pair blocks (nnBfShp over nShell**2)
 !   nnO, NumVT  both given: the per-orbital vector cut from LK_ThrV (UseCut) instead of thrv
 !   SkipSet1  the set-1 vectors come from a cache (LK_XVec_IO)
+!   FullSet1  the set-1 vectors of all orbitals and shells without the b-cut (the content of the cache)
 
   type(LK_Work_Type), intent(inout) :: W
   integer(kind=iwp), intent(in) :: kSym, lSym, kOffK, nO
@@ -882,7 +885,7 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   real(kind=wp), contiguous, pointer, intent(in) :: C(:,:), K(:), DiaH(:,:)
   real(kind=wp), contiguous, pointer, intent(in), optional :: C2(:,:)
   real(kind=wp), intent(in), optional :: xtau2
-  logical(kind=iwp), intent(in), optional :: KSq, SkipSet1
+  logical(kind=iwp), intent(in), optional :: FullSet1, KSq, SkipSet1
   integer(kind=iwp), intent(in), optional :: nnO, NumVT
 
   W%kSym = kSym
@@ -915,6 +918,8 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   end if
   W%SkipSet1 = .false.
   if (present(SkipSet1)) W%SkipSet1 = SkipSet1
+  W%FullSet1 = .false.
+  if (present(FullSet1)) W%FullSet1 = FullSet1
   W%nLD = nBas(lSym)*W%JNUM*nO
 
 end subroutine LK_Work_Block

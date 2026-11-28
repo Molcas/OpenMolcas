@@ -12,7 +12,7 @@
 !***********************************************************************
 
 subroutine CHO_LK_MCLR(DLT,DI,DA,G2,Kappa,JI,KI,JA,KA,FkI,FkA,MO_Int,QVec,Ash,CMO,CMO_Inv,nOrb,nAsh,DoAct,Fake_CMO2,LuAChoVec, &
-                       LuIChoVec,iAChoVec)
+                       LuIChoVec,iAChoVec,XVecOff)
 !*********************************************************************
 !  Author : M. G. Delcey based on cho_LK_rassi_x
 !
@@ -65,6 +65,9 @@ type(DSBA_Type), intent(_OUT_) :: FkI, FkA, QVec
 real(kind=wp), intent(inout) :: MO_Int(*)
 integer(kind=iwp), intent(in) :: nOrb(8), nAsh(8), LuAChoVec(8), LuIChoVec(8), iAChoVec
 logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
+! XVecOff (MCLR keyword NOCAche): no cache of the inactive set-1 vectors on LuIChoVec (the writer
+! stores nothing, the reader computes); iAChoVec (1 store, 2 read) still applies to LuAChoVec
+logical(kind=iwp), intent(in) :: XVecOff
 integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
                      ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, &
                      IVEC2, iVrs, jab, jAsh, jDen, jK, jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, &
@@ -76,7 +79,21 @@ real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1
                  TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWINT3, TWINT4, &
                  TWR1, TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
 logical(kind=iwp) :: add, DoScreen, ReadInter, timings
-integer(kind=iwp), save :: nVec_
+! the inactive-vector cache on LuIChoVec (amendment A2bis): header, its length, the address of the
+! current reduced set, the words per vector, validity flags (see the comment at the JSYM loop)
+real(kind=wp), allocatable :: XHdr(:)
+integer(kind=iwp) :: iAdrH, iAdrRS, ixh, nXHdr, nPerVec
+logical(kind=iwp) :: XNoted, XRecomp, XValid
+integer(kind=iwp) :: iXVec ! iAChoVec for the inactive-vector cache, 0 if XVecOff
+! layout of the header (first word of each item): version, nSym, nBas(8), NumCho(jSym), nOrb(8),
+! fingerprint sum(8) and sum of squares(8) of CM(1); words 1..XHdr_nChk are checked by the reader;
+! then the noted flag, JRED1, JRED2; XHdr_Fix fixed words, then (nVec, nVrs) per reduced set
+integer(kind=iwp), parameter :: XHdr_Ver = 1, XHdr_iVer = 1, XHdr_iSym = 2, XHdr_iBas = 3, XHdr_iCho = 11, XHdr_iOrb = 12, &
+                                XHdr_iSum = 20, XHdr_iSq = 28, XHdr_nChk = 35, XHdr_iNoted = 36, XHdr_iRed1 = 37, &
+                                XHdr_iRed2 = 38, XHdr_Fix = 38
+! relative tolerance of the fingerprint: writer and reader use the same CM(1) of one MCLR run, so
+! the values agree to the last bits, and a real change (other orbitals) is far larger
+real(kind=wp), parameter :: XHdr_Tol = 1.0e-12_wp
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Debug
 #endif
@@ -408,13 +425,49 @@ TOTCPU = TOTCPU2-TOTCPU1
 TOTWALL = TOTWALL2-TOTWALL1
 
 ! *************** BIG LOOP OVER VECTORS SYMMETRY *******************
-do jSym=1,nSym
+! Cache of the inactive set-1 vectors on LuIChoVec(jSym) (amendment A2bis, fock_build_api.md):
+! read22_2 (iAChoVec = 1) writes, rint_generic (iAChoVec = 2) reads; off with XVecOff (NOCAche).
+! Layout per unit:
+!   header (nXHdr = XHdr_Fix+2*MaxRed words at address 0): version, nSym, nBas(8), NumCho(jSym),
+!     nOrb(8), per irrep sum and sum of squares of the set-1 orbitals CM(1) (fingerprint), the
+!     "recompute noted" flag, JRED1, JRED2, and per reduced set JRED: nVec and nVrs;
+!   then, per reduced set, batch and orbital symmetry (lSym >= kSym), ONE record with the whole
+!     set-1 block of the batch (LK_XVec_IO), uncut (FullSet1: every orbital and shell), at the
+!     address nXHdr + nPerVec*(vectors of the earlier reduced sets and batches) + the offset of
+!     the symmetry block; nPerVec = sum_kSym nBas(lSym)*nOrb(kSym).
+! Positional: the address follows from the header alone. Valid for the reader if the version,
+! nSym, nBas, NumCho, nOrb and the fingerprint (relative 1e-12) agree, and for a reduced set also
+! nVec and nVrs; else that reduced set is recomputed (with the same uncut set-1 vectors), and the
+! first such recompute of the run (flag in the header, per process) gives the Add_Info label
+! FOCK_XVEC_RECOMPUTE (once, summed over the processes).
+iXVec = iAChoVec
+if (XVecOff) iXVec = 0
+nXHdr = XHdr_Fix+2*MaxRed
+call mma_allocate(XHdr,nXHdr,Label='XHdr')
+XNoted = .false.
 
-  iAdr = 0
+do jSym=1,nSym
 
   NumCV = NumCho(jSym)
   call GAIGOP_SCAL(NumCV,'max')
   if (NumCV < 1) cycle
+
+  ! the cache header of this vector symmetry: written (iAChoVec = 1) or read and checked (2)
+  nPerVec = 0
+  do kSym=1,nSym
+    lSym = Mul(JSYM,kSym)
+    if ((nOrb(kSym) > 0) .and. (nBas(lSym) > 0)) nPerVec = nPerVec+nBas(lSym)*nOrb(kSym)
+  end do
+  XValid = .false.
+  XRecomp = .false.
+  if (iXVec == 1) then
+    call XHdr_Fill(XHdr)
+  else if (iXVec == 2) then
+    iAdrH = 0
+    call DDAFILE(LuIChoVec(JSym),2,XHdr,nXHdr,iAdrH)
+    XValid = XHdr_Check(XHdr)
+  end if
+  iAdrRS = nXHdr
 
   JNUM = 1
   call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym,Memory=LFULL)
@@ -496,11 +549,16 @@ do jSym=1,nSym
 
       nVec = min((LWORK-LFULL(2))/(nRS+mTvec+LFMAX),min(nVrs,MaxVecPerBatch))
 
-      ! Store nVec to make sure the routine always uses the same
-      if (iAChoVec == 1) nVec_ = nVec
-      ReadInter = (iAChoVec == 2) .and. (nVec == nVec_)
-      ! nVec /= nVec_ should happen only if lack of memory
-      !ReadInter = .false.
+      ! the cache: the writer records the batch structure of this reduced set; the reader reads it
+      ! only if its own batch structure is the same (it can differ only if memory is short)
+      ixh = XHdr_Fix+2*JRED-1
+      if (iXVec == 1) then
+        XHdr(ixh) = real(nVec,kind=wp)
+        XHdr(ixh+1) = real(nVrs,kind=wp)
+      end if
+      ReadInter = (iXVec == 2) .and. XValid
+      if (ReadInter) ReadInter = (nint(XHdr(ixh)) == nVec) .and. (nint(XHdr(ixh+1)) == nVrs)
+      if ((iXVec == 2) .and. (.not. ReadInter)) XRecomp = .true.
 
       if (nVec < 1) then
         write(u6,*) SECNAM//': Insufficient memory for batch'
@@ -540,6 +598,7 @@ do jSym=1,nSym
 
         JVEC = nVec*(iBatch-1)+iVrs
         IVEC2 = JVEC-1+JNUM
+        iAdr = iAdrRS+nPerVec*(JVEC-iVrs) ! cache address of this batch (advanced per symmetry block)
 
         call CWTIME(TCR1,TWR1)
 
@@ -687,12 +746,13 @@ do jSym=1,nSym
           if (nDen == 2) then
             call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
                                DiaH%SB(lSym,kSym)%A2,C2=CM(2)%SB(kSym)%A2,xtau2=xtau(2),KSq=.true.,nnO=nnO,NumVT=NumVT, &
-                               SkipSet1=ReadInter)
+                               SkipSet1=ReadInter,FullSet1=.true.)
           else
             call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
-                               DiaH%SB(lSym,kSym)%A2,KSq=.true.,nnO=nnO,NumVT=NumVT,SkipSet1=ReadInter)
+                               DiaH%SB(lSym,kSym)%A2,KSq=.true.,nnO=nnO,NumVT=NumVT,SkipSet1=ReadInter, &
+                               FullSet1=.true.)
           end if
-          if (ReadInter .or. (iAChoVec == 1)) then
+          if (ReadInter .or. (iXVec == 1)) then
             call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf,XLu=LuIChoVec(JSym),XRead=ReadInter,iAdr=iAdr)
           else
             call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf)
@@ -952,6 +1012,13 @@ do jSym=1,nSym
         call mma_deallocate(Drs)
       end if
 
+      ! the cache address of the next reduced set (from the header's nVrs, i.e. the writer's)
+      if (XValid .or. (iXVec == 1)) then
+        iAdrRS = iAdrRS+nPerVec*nint(XHdr(ixh+1))
+      else
+        iAdrRS = iAdrRS+nPerVec*nVrs
+      end if
+
     end if
 
     ! Screening control section
@@ -982,7 +1049,28 @@ do jSym=1,nSym
 
   end do ! loop over red sets
 
+  ! the cache header: written by the writer; the reader marks the first recompute of the run
+  if (iXVec == 1) then
+    iAdrH = 0
+    call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
+  else if (XRecomp .and. (iXVec == 2) .and. (nint(XHdr(XHdr_iNoted)) == 0)) then
+    ! (also for an invalid header: only the flag word is trusted by later calls)
+    XNoted = .true.
+    XHdr(XHdr_iNoted) = One
+    iAdrH = 0
+    call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
+  end if
+
 end do ! loop over JSYM
+call mma_deallocate(XHdr)
+if (iXVec == 2) then
+  ixh = merge(1,0,XNoted)
+  call GAIGOP_SCAL(ixh,'max')
+  if (ixh > 0) then
+    write(u6,'(1X,A)') SECNAM//': the inactive-vector cache does not match this call (batch structure); vectors recomputed'
+    call Add_Info('FOCK_XVEC_RECOMPUTE',[One],1,0)
+  end if
+end if
 
 ! Accumulate Coulomb and Exchange contributions
 do iSym=1,nSym
@@ -1198,6 +1286,47 @@ return
 
 contains
 
+subroutine XHdr_Fill(H)
+! The cache header of the current vector symmetry for the writer (layout: see the JSYM loop);
+! the batch structure (nVec, nVrs per reduced set) is filled in the loop over reduced sets.
+
+  real(kind=wp), intent(out) :: H(:)
+  integer(kind=iwp) :: iS
+
+  H(:) = Zero
+  H(XHdr_iVer) = real(XHdr_Ver,kind=wp)
+  H(XHdr_iSym) = real(nSym,kind=wp)
+  H(XHdr_iBas:XHdr_iBas+nSym-1) = real(nBas(1:nSym),kind=wp)
+  H(XHdr_iCho) = real(NumCho(jSym),kind=wp)
+  H(XHdr_iOrb:XHdr_iOrb+nSym-1) = real(nOrb(1:nSym),kind=wp)
+  do iS=1,nSym
+    H(XHdr_iSum+iS-1) = sum(CM(1)%SB(iS)%A2(:,1:nOrb(iS)))
+    H(XHdr_iSq+iS-1) = sum(CM(1)%SB(iS)%A2(:,1:nOrb(iS))**2)
+  end do
+  H(XHdr_iNoted) = Zero ! recompute not noted yet
+  H(XHdr_iRed1) = real(JRED1,kind=wp)
+  H(XHdr_iRed2) = real(JRED2,kind=wp)
+
+end subroutine XHdr_Fill
+
+function XHdr_Check(H)
+! .true. if the cache header H (written by read22_2) is valid for the current call: same version,
+! nSym, nBas, NumCho(jSym), nOrb and fingerprint of CM(1) (relative XHdr_Tol). The sum and the sum of
+! squares do not see every change of CM(1) (the sum of squares is invariant under rotations), which
+! is enough here: writer and reader are in the same MCLR run, with the same inactive density.
+
+  logical(kind=iwp) :: XHdr_Check
+  real(kind=wp), intent(in) :: H(:)
+  real(kind=wp) :: Ref(size(H))
+  integer(kind=iwp) :: i
+
+  call XHdr_Fill(Ref)
+  XHdr_Check = .true.
+  do i=1,XHdr_nChk
+    if (abs(H(i)-Ref(i)) > XHdr_Tol*max(One,abs(Ref(i)))) XHdr_Check = .false.
+  end do
+
+end function XHdr_Check
 
 subroutine LK_Act_Tr(DoT1,DoT2)
 ! First half active transformation of the vectors of the batch, for one or both active MO sets:

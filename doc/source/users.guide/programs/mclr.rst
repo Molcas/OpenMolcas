@@ -189,6 +189,23 @@ A list of these keywords is given below:
               entitled "Analytical gradients of the state-average complete active space self-consistent field method with density fitting", doi.org/10.1063/1.4927228.
               </KEYWORD>
 
+:kword:`NOCAche`
+  Only with :kword:`CHOFock`: do not cache the half-transformed inactive Cholesky vectors.
+  By default the first step of :program:`MCLR` stores these vectors on disk (unscreened) and every
+  later iteration reads them instead of computing them again. The cache takes
+  :math:`n_\text{inactive} \times n_\text{basis} \times n_\text{vectors}` words (about 0.5 GB for a
+  system with 40 inactive orbitals, 500 basis functions and 3000 Cholesky vectors). With
+  :kword:`NOCAche` nothing is stored, and the vectors are computed in every iteration: less disk,
+  somewhat more time. The results agree with those of the cached run to numerical precision.
+
+  .. xmldoc:: <KEYWORD MODULE="MCLR" NAME="NOCA" APPEAR="No cache of inactive vectors" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: NOCAche <advanced>
+              <HELP>
+              Only with CHOFock: do not cache the half-transformed inactive Cholesky vectors on disk;
+              they are computed in every iteration instead (less disk, somewhat more time).
+              </HELP>
+              </KEYWORD>
+
 :kword:`NAC`
   Like :kword:`SALA`, but for computing nonadiabatic couplings. It must
   be followed by two integers on the next line, specifying the states
