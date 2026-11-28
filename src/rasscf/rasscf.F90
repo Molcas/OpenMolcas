@@ -95,7 +95,7 @@ use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tol
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Second_Order, Two_Step
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: AH_Step_t, SO_AH_Requested
-use SO_WMK_Step, only: SO_WMK_Requested, WMK_Step_t
+use SO_WMK_Step, only: WMK_Step_t
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -891,13 +891,11 @@ subroutine Optimize(Leave)
     call Free_Orbital_Step()
     allocate(WMK_Step_t :: Orbital_Step)
   end if
-  ! development: second-order orbital steps (MOLCAS_SO_STEP=AH or WMK)
+  ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
+  ! in the input processing, Set_Optimizer_Dev)
   if (SO_AH_Requested()) then
     call Free_Orbital_Step()
     allocate(AH_Step_t :: Orbital_Step)
-  else if (SO_WMK_Requested()) then
-    call Free_Orbital_Step()
-    allocate(WMK_Step_t :: Orbital_Step)
   end if
   ! the second-order optimizer runs, for now, in the macro iterations of
   ! the two-step one (integrals, CI, convergence tests, printing), with the
