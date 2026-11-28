@@ -11,7 +11,7 @@
 
 subroutine SPIND(ISYOP,MS2OP,IORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,PSI1,PSI2,SPD12)
 
-use rassi_global_arrays, only: FSBANN1, FSBANN2
+use RASSI_SD_Data, only: FSBANN1, FSBANN2
 use Symmetry_Info, only: MUL
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One

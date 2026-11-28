@@ -13,7 +13,7 @@ subroutine NEWFSBTAB(NACTEL,MSPIN2,LSYM,REST,SSTAB,ICASE)
 ! Purpose: Construct an FSB table and return its address in the
 ! FSBTAB1/FiSBTAB2 array.
 
-use rassi_global_arrays, only: FSBARR, FSBTAB1, FSBTAB2
+use RASSI_SD_Data, only: FSBARR, FSBTAB1, FSBTAB2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 

@@ -9,27 +9,26 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-function MorsSymm(IMORS,ISMARR)
+function MorsSpin(IMORS,MS2ARR)
 
-use Symmetry_Info, only: MUL
-use Cntrl, only: MORSBITS
+use RASSI_SD_Data, only: MORSBITS
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: MorsSymm
-integer(kind=iwp), intent(in) :: IMORS, ISMARR(*)
+integer(kind=iwp) :: MorsSpin
+integer(kind=iwp), intent(in) :: IMORS, MS2ARR(*)
 integer(kind=iwp) :: I, IB, IBIT
 
-MorsSymm = 1
+MorsSpin = 0
 if (IMORS < 0) then
-  write(u6,*) ' MorsSymm: Bad IMORS=',IMORS
+  write(u6,*) ' MorsSpin: Bad IMORS=',IMORS
   call ABEND()
 end if
 IB = IMORS
 do I=1,MORSBITS
   IBIT = mod(IB,2)
   IB = IB/2
-  if (IBIT == 1) MorsSymm = MUL(MorsSymm,ISMARR(I))
+  if (IBIT == 1) MorsSpin = MorsSpin+MS2ARR(I)
 end do
 
-end function MorsSymm
+end function MorsSpin

@@ -11,7 +11,7 @@
 
 subroutine HSHGET(KEY,KEYDIM,NCOMP,ITEM,NSIZE,ITAB,ITEMID)
 
-use rassi_aux, only: MULT, NHASH
+use RASSI_SD_Data, only: MULT, NHASH
 use Definitions, only: iwp, u6
 
 implicit none

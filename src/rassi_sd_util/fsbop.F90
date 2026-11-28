@@ -11,7 +11,7 @@
 
 subroutine FSBOP(IMODE,ISORB,IORBTAB,ISSTAB,IFSBTAB,ICASE)
 
-use rassi_global_arrays, only: FSBANN1, FSBANN2, FSBANN3, FSBANN4
+use RASSI_SD_Data, only: FSBANN1, FSBANN2, FSBANN3, FSBANN4
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp, u6
 

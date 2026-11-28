@@ -9,23 +9,27 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine HSHINI(NSIZE,ITAB,INULL)
+function MorsSymm(IMORS,ISMARR)
 
-use rassi_aux, only: NHASH
+use Symmetry_Info, only: MUL
+use RASSI_SD_Data, only: MORSBITS
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: NSIZE, INULL
-integer(kind=iwp), intent(out) :: ITAB(NSIZE,2)
-integer(kind=iwp) :: I
+integer(kind=iwp) :: MorsSymm
+integer(kind=iwp), intent(in) :: IMORS, ISMARR(*)
+integer(kind=iwp) :: I, IB, IBIT
 
-if (NSIZE < NHASH) then
-  write(u6,*) ' HSHINI: Table size must be at least as'
-  write(u6,*) '         big as NHASH, presently =',NHASH
+MorsSymm = 1
+if (IMORS < 0) then
+  write(u6,*) ' MorsSymm: Bad IMORS=',IMORS
   call ABEND()
 end if
-ITAB(:,:) = INULL
-ITAB(NHASH+1:NSIZE-1,1) = [(I+1,I=NHASH+1,NSIZE-1)]
-ITAB(NSIZE,2) = NHASH+1
+IB = IMORS
+do I=1,MORSBITS
+  IBIT = mod(IB,2)
+  IB = IB/2
+  if (IBIT == 1) MorsSymm = MUL(MorsSymm,ISMARR(I))
+end do
 
-end subroutine HSHINI
+end function MorsSymm

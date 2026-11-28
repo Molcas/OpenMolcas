@@ -11,7 +11,7 @@
 
 subroutine NEWGASTAB(NSYM,NGAS,NGASORB,NGASLIM,ICASE)
 
-use rassi_global_arrays, only: REST1, REST2
+use RASSI_SD_Data, only: REST1, REST2
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp, u6
 

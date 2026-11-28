@@ -11,7 +11,7 @@
 
 subroutine PrSSTab(SSTAB)
 
-use Cntrl, only: MORSBITS
+use RASSI_SD_Data, only: MORSBITS
 use Definitions, only: iwp, u6
 
 implicit none

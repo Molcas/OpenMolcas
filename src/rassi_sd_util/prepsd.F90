@@ -16,7 +16,7 @@ subroutine PREPSD(WFTP,iState,LSYM,ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,NCONF,CI,DET,d
 ! in the general SD format, using transformed orbitals.
 
 use CI_Lib_States, only: CI_SYG2SGU
-use rassi_aux, only: ipglob
+use RASSI_SD_Data, only: SD_Print
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -37,7 +37,7 @@ if (WFTP == 'GENERAL') then
   ! Transform SGUGA to SymmG:
   call mma_allocate(CTMP,NCONF,Label='CTMP')
   IMODE = 1
-  call CI_SYG2SGU(IMODE,istate,LSYM,ICNFTAB,ISPNTAB,CI,CTMP,ipglob)
+  call CI_SYG2SGU(IMODE,istate,LSYM,ICNFTAB,ISPNTAB,CI,CTMP,SD_Print)
   ! Transform SymmG to Slater Dets:
   call SYGTOSD(ICNFTAB,ISPNTAB,ISSTAB,IFSBTAB,CTMP,DET,detocc,detcoeff,SPTRA)
   call mma_deallocate(CTMP)
