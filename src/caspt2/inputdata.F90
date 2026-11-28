@@ -121,6 +121,9 @@ type InputTable
   logical(kind=iwp) :: Schur = .false.
   ! SCHD  with SCHUr: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
   logical(kind=iwp) :: SchurDisk = .false.
+  ! HDIR  with SCHUr: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
+  !       memory and its energy contributions are formed there (energy-only runs, see Schur_DirectH_Begin)
+  logical(kind=iwp) :: SchurDirectH = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -446,6 +449,9 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('SCHD')
         Input%SchurDisk = .true.
+
+      case ('HDIR')
+        Input%SchurDirectH = .true.
 
       case ('THRE')
         Input%THRE = .true.

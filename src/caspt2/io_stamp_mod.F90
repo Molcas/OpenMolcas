@@ -15,7 +15,8 @@ module IO_Stamp_Mod
 ! Per-phase I/O counters of the CASPT2 module (profiling only, no effect on results). They are printed only at
 ! print level VERBOSE and report the data read and written by this process (read/write system calls, i.e.
 ! including data served from the page cache), taken from /proc/self/io (Linux). Where that file is not
-! available nothing is printed and nothing else happens.
+! available nothing is printed and nothing else happens. Each line also gives the number of case-H (BJAI) blocks
+! read and written with RHS_READ and RHS_SAVE in that phase (IO_Count_H), to check the direct-H option.
 
 use, intrinsic :: iso_fortran_env, only: int64
 use Definitions, only: wp, iwp, u6
@@ -27,8 +28,11 @@ private
 real(kind=wp), parameter :: GB = 1.0e9_wp
 ! rchar and wchar of /proc/self/io at the previous call (-1: no previous call)
 integer(kind=int64) :: R0 = -1, W0 = -1
+integer(kind=iwp) :: nHRead = 0, nHWrite = 0
+! Case-H blocks read and written in the whole run (not reset by IO_Stamp)
+integer(kind=iwp), protected :: nHTotal = 0
 
-public :: IO_Stamp
+public :: IO_Count_H, IO_Stamp, nHTotal
 
 contains
 
@@ -60,11 +64,33 @@ subroutine IO_Stamp(Label)
   end do
   close(Lu)
   if ((R < 0) .or. (W < 0)) return
-  if (R0 >= 0) write(u6,'(1x,a,a32,a,f10.3,a,f10.3,a)') 'I/O stamp: ',Label,' read',real(R-R0,kind=wp)/GB, &
-    ' GB, written',real(W-W0,kind=wp)/GB,' GB'
+  if (R0 >= 0) write(u6,'(1x,a,a32,a,f10.3,a,f10.3,a,i0,a,i0)') 'I/O stamp: ',Label,' read',real(R-R0,kind=wp)/GB, &
+    ' GB, written',real(W-W0,kind=wp)/GB,' GB; case-H blocks read ',nHRead,', written ',nHWrite
   R0 = R
   W0 = W
+  nHRead = 0
+  nHWrite = 0
 
 end subroutine IO_Stamp
+
+subroutine IO_Count_H(iCase,IsWrite)
+  ! Count one block of an RHS vector read from or written to disk, if it belongs to case H.
+  ! iCase    in  case of the block
+  ! IsWrite  in  .true. for a write (RHS_SAVE), .false. for a read (RHS_READ)
+
+  use EQSOLV, only: iCaseH1, iCaseH2
+
+  integer(kind=iwp), intent(in) :: iCase
+  logical(kind=iwp), intent(in) :: IsWrite
+
+  if ((iCase /= iCaseH1) .and. (iCase /= iCaseH2)) return
+  nHTotal = nHTotal+1
+  if (IsWrite) then
+    nHWrite = nHWrite+1
+  else
+    nHRead = nHRead+1
+  end if
+
+end subroutine IO_Count_H
 
 end module IO_Stamp_Mod

@@ -29,6 +29,7 @@ subroutine RHS_SAVE(NIN,NIS,lg_W,iCASE,iSYM,iVEC)
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: LURHS
 use caspt2_module, only: IOFFRHS
+use IO_Stamp_Mod, only: IO_Count_H
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
@@ -41,7 +42,11 @@ integer(kind=iwp), intent(in) :: NIN, NIS, lg_W, iCASE, iSYM, iVEC
 integer(kind=iwp) :: IDISK, NW
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: IEND, ISTA, JEND, JSTA, LDW, mpt_W, myRank, NWPROC
+#endif
 
+call IO_Count_H(iCASE,.true.)
+
+#ifdef _MOLCAS_MPP_
 if (Is_Real_Par()) then
   call GA_Sync()
   myRank = GA_NodeID()

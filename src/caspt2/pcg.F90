@@ -23,9 +23,10 @@ subroutine PCG(ICONV)
 use INPUTDATA, only: INPUT
 use caspt2_global, only: do_grad, EMP2, imag_shift, iPrGlb, LISTS, nStpGrd, real_shift, sigma_p_epsilon
 use PrintLevel, only: TERSE, USUAL
-use EQSOLV, only: iRHS, iVecc2, iVecX, NLSTOT
+use EQSOLV, only: iCaseH1, iCaseH2, iRHS, iVecc2, iVecX, NLSTOT
 use CASPT2_PCG, only: PCG_Iterate
 use IO_Stamp_Mod, only: IO_Stamp
+use Schur_Solver, only: DirectH, HDot_BX, HDot_XDX, HDot_XX, Schur_H_Dots, Schur_Sigma
 use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MxCase, nSym, rNorm
 use SC_NEVPT2, only: Do_SC, ECORR_SC, OVLAPS_SC
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -36,7 +37,7 @@ implicit none
 integer(kind=iwp), intent(out) :: ICONV
 integer(kind=iwp) :: IC, IS, IVECT, LAXITY
 real(kind=wp) :: E2NONV, EAIVX, EATVX, EBJAI, EBJAT, EBVAT, ECORR(0:8,0:MXCASE), ESHIFT, EVJAI, EVJTI, EVJTU, &
-                 OVLAPS(0:8,0:MXCASE), REFWGT, SAV, SAVI, savreg
+                 OVLAPS(0:8,0:MXCASE), REFWGT, SAV, SAVI, savreg, XDX(0:8,0:MXCASE), XDX0(0:8,0:MXCASE)
 integer(kind=iwp), external :: Cho_X_GetTol
 
 ! Flag to tell whether convergence was obtained
@@ -53,7 +54,9 @@ call IO_Stamp('PCG start')
 call PCG_Iterate(Input%Schur,.false.,ICONV)
 
 call IO_Stamp('PCG solution')
+! With direct case H (Schur_Solver) the vector utilities skip case H, its contributions are added from memory
 call POVLVEC(IRHS,IVECX,ECORR)
+if (DirectH) call Schur_H_Dots(HDot_BX,ECORR)
 EVJTU = ECORR(0,1)
 EVJTI = ECORR(0,2)+ECORR(0,3)
 EATVX = ECORR(0,4)
@@ -64,22 +67,36 @@ EBJAT = ECORR(0,10)+ECORR(0,11)
 EBJAI = ECORR(0,12)+ECORR(0,13)
 E2NONV = ECORR(0,0)
 call POVLVEC(IVECX,IVECX,OVLAPS)
+if (DirectH) call Schur_H_Dots(HDot_XX,OVLAPS)
 if ((HZERO == 'DYALL') .and. Do_SC) OVLAPS_SC(1:8,12:13) = OVLAPS(1:8,12:13)
 DENORM = One+OVLAPS(0,0)
 REFWGT = One/DENORM
 !PAM Insert: Compute the variational second-order energy.
 !PAM Use unshifted H0. Save any shifts, then restore them.
+! With direct case H: <X|H0-E0|X> = X_R H_RR X_R + 2 X_H.(H_HR X_R) + X_H D0_H X_H with D0_H unshifted, and
+! H_HR X_R = -(RHS_H + D_H X_H) with the shifted D_H of the equations, so no case H is needed on disk.
+if (DirectH) then
+  XDX(:,:) = Zero
+  call Schur_H_Dots(HDot_XDX,XDX)
+end if
 SAV = real_shift
 SAVI = imag_shift
 savreg = sigma_p_epsilon
 real_shift = Zero
 imag_shift = Zero
 sigma_p_epsilon = Zero
-call SIGMA_CASPT2(One,Zero,IVECX,IVECT)
+if (DirectH) then
+  call Schur_Sigma(IVECX,IVECT,RROnly=.true.)
+  XDX0(:,:) = Zero
+  call Schur_H_Dots(HDot_XDX,XDX0)
+else
+  call SIGMA_CASPT2(One,Zero,IVECX,IVECT)
+end if
 real_shift = SAV
 imag_shift = SAVI
 sigma_p_epsilon = savreg
 call POVLVEC(IVECX,IVECT,OVLAPS)
+if (DirectH) OVLAPS(0,0) = OVLAPS(0,0)-Two*XDX(0,0)-Two*(ECORR(0,iCaseH1)+ECORR(0,iCaseH2))+XDX0(0,0)
 E2CORR = Two*E2NONV+OVLAPS(0,0)
 call IO_Stamp('E2 and variational E2')
 !PAM End of insert.

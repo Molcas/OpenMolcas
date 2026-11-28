@@ -29,6 +29,8 @@ subroutine RHS_READ(NIN,NIS,lg_W,iCASE,iSYM,iVEC)
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: LURHS
 use caspt2_module, only: IOFFRHS
+use IO_Stamp_Mod, only: IO_Count_H
+use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
@@ -41,7 +43,14 @@ integer(kind=iwp), intent(in) :: NIN, NIS, lg_W, iCASE, iSYM, iVEC
 integer(kind=iwp) :: IDISK, NWPROC
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: IEND, ISTA, JEND, JSTA, LDW, mpt_W, myRank
+#endif
 
+call IO_Count_H(iCASE,.false.)
+! With the direct-H option (HDIRect) case H is never written, so its blocks on disk are zeros or stale data
+if ((.not. HOnDisk) .and. ((iCASE == iCaseH1) .or. (iCASE == iCaseH2))) &
+  call SysAbendMsg('RHS_READ','case H is not stored on disk with HDIRect,','this run type must not use HDIRect')
+
+#ifdef _MOLCAS_MPP_
 if (Is_Real_Par()) then
   call GA_Sync()
   myRank = GA_NodeID()

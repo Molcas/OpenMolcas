@@ -31,6 +31,8 @@ use PrintLevel, only: INSANE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
+use Schur_Solver, only: DirectH, Schur_DirectH_Begin, Schur_DirectH_End
+use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
 use caspt2_global, only: iParRHS
@@ -158,6 +160,8 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 !-SVC: initialize the RHS array offsets
 call IO_Stamp('S/B matrices, H0 diagonals')
 call RHS_INIT()
+! Direct case H (keyword HDIRect): from here to Schur_DirectH_End case H is kept in memory only
+if (iStpGrd == 1) call Schur_DirectH_Begin()
 ! at this point LUSOLV is not used as a temporary disk anymore, so it's
 ! safe to initialize it (safe to write zeros to LUSOLV or delete it)
 
@@ -177,7 +181,11 @@ if (IfChol .and. (iALGO == 1)) then
 # endif
   else
     call RHS_ZERO(IVECW)
-    call RHSALL2(IVECW)
+    if (DirectH) then
+      call RHSALL2(IVECW,iVecHCore)
+    else
+      call RHSALL2(IVECW,IVECW)
+    end if
   end if
 else
   call MKRHS(IVECW)
@@ -257,6 +265,10 @@ TIOPCG = TIO1-TIO0
 if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
   if (IPRGLB >= USUAL) call H0SPCT()
 end if
+call IO_Stamp('Denominator report')
+! Always called: frees the direct-H data if Schur_DirectH_Begin set it up (a no-op otherwise, also when
+! Begin was skipped for iStpGrd /= 1) and checks that the vector utilities handle all cases again
+call Schur_DirectH_End()
 
 call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)

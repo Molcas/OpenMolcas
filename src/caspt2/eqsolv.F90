@@ -40,11 +40,15 @@ integer(kind=iwp), parameter :: IFCOUP(MXCASE,MXCASE) = reshape( &
 
 ! Case H (BJAI+, BJAI-) and the last case of the rest (R), as used by the Schur-complement solver
 integer(kind=iwp), parameter :: iCaseH1 = 12, iCaseH2 = 13, iCaseRL = 11
-! Range of excitation cases handled by the vector utilities PSCAVEC, PLCVEC, POVLVEC, PRESDIA and PSGMDIA
+! Range of excitation cases handled by the vector utilities PSCAVEC, PLCVEC, POVLVEC, PRESDIA, PSGMDIA, PTRTOC,
+! PTRTOSR, RHS_ZERO and RHS_FPRINT
 ! (default: all). The Schur-complement solver (Schur_Solver) restricts it to cases 1-11 or to case H (12,13).
 integer(kind=iwp) :: iVecCaseHi = MXCASE, iVecCaseLo = 1
+! Case H of the RHS vectors on LURHS holds valid data (.false. once the direct-H option, keyword HDIRect, is
+! used: case H is then never written, and RHS_READ aborts on any read of it)
+logical(kind=iwp) :: HOnDisk = .true.
 
-public :: Cpl_Code, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, iVecCaseHi, &
+public :: Cpl_Code, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, HOnDisk, iRHS, iVecC, iVecC2, iVecCaseHi, &
           iVecCaseLo, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, NLIST, NLSTOT
 
 contains

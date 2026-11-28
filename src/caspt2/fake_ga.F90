@@ -20,10 +20,10 @@ implicit none
 private
 
 ! Size of the handle table, i.e. the largest number of arrays alive at the same time (one slot costs one array
-! descriptor, no data memory). The bound comes from CASPT2: the in-core case-H scratch of the Schur-complement
-! solver (Sigma_Passes), all alive during a sigma sweep, has at most 2 cases (BJAI+, BJAI-) x 8 irreps arrays;
-! Max_Work_Handles is the headroom for the work arrays alive at the same time (sigma passes, RHS).
-integer(kind=iwp), parameter :: Max_H_Handles = 2*8, Max_Work_Handles = 8, max_ga_arrays = Max_H_Handles+Max_Work_Handles
+! descriptor, no data memory). The bound comes from CASPT2: the in-core case-H arrays of the Schur-complement
+! solver (Sigma_Passes, Schur_Solver), all alive during a sigma sweep, are at most 2 copies x 2 cases (BJAI+, BJAI-)
+! x 8 irreps; Max_Work_Handles is the headroom for the work arrays alive at the same time (sigma passes, RHS).
+integer(kind=iwp), parameter :: Max_H_Handles = 2*2*8, Max_Work_Handles = 8, max_ga_arrays = Max_H_Handles+Max_Work_Handles
 
 integer(kind=iwp) :: iga_arrays = 0
 real(kind=wp) :: DBL_MB(2)

@@ -138,7 +138,7 @@ if (ITIER == 3) then
   ! the fallback is permanent: later calls take the replicated branch in EQCTL2 directly
   iParRHS = 2
   call RHS_ZERO(IVEC)
-  call RHSALL2(IVEC)
+  call RHSALL2(IVEC,IVEC)
   return
 end if
 

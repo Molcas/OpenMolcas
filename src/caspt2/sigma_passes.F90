@@ -56,8 +56,8 @@ integer(kind=iwp) :: lgHC(8,iCaseH1:iCaseH2) = 0
 ! The in-core case-H scratch is allocated (Sgm_HCore_Alloc)
 logical(kind=iwp) :: HInCore = .false.
 
-public :: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Free, Sgm_HCore_Resdia, Sgm_HCore_Zero, &
-          Sgm_Init, Sgm_Lower, Sgm_Upper
+public :: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Block, Sgm_HCore_Free, Sgm_HCore_Resdia, &
+          Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, Sgm_Upper
 
 contains
 
@@ -496,6 +496,17 @@ subroutine Sgm_HCore_Free()
   HInCore = .false.
 
 end subroutine Sgm_HCore_Free
+
+function Sgm_HCore_Block(iSym,iCase) result(lg)
+  ! Handle (RHS_ALLO) of the in-core case-H block (iSym,iCase); 0 if it is not allocated.
+  ! iSym, iCase  in  symmetry and case (iCaseH1 or iCaseH2) of the block
+
+  integer(kind=iwp) :: lg
+  integer(kind=iwp), intent(in) :: iSym, iCase
+
+  lg = lgHC(iSym,iCase)
+
+end function Sgm_HCore_Block
 
 subroutine Sgm_HCore_Zero()
   ! Set the in-core case-H scratch to zero.
