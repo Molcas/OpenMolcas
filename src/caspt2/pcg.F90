@@ -24,6 +24,7 @@ use INPUTDATA, only: INPUT
 use caspt2_global, only: do_grad, EMP2, imag_shift, iPrGlb, LISTS, nStpGrd, real_shift, sigma_p_epsilon
 use PrintLevel, only: TERSE, USUAL
 use EQSOLV, only: iRHS, iVecc, iVecc2, iVecR, iVecX, NLSTOT
+use IO_Stamp_Mod, only: IO_Stamp
 use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MaxIt, MxCase, nSym, rNorm, ThrConv
 use SC_NEVPT2, only: Do_SC, ECORR_SC, OVLAPS_SC
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -56,6 +57,7 @@ IVECU = IVECC2
 
 ! Solve equations for the diagonal case, in eigenbasis:
 ! Current solution vector X, Current residual vector R
+call IO_Stamp('PCG start')
 call PSCAVEC(-One,IRHS,IVECR)
 call PRESDIA(IVECR,IVECX,OVLAPS)
 
@@ -140,6 +142,7 @@ else
 
 end if
 
+call IO_Stamp('PCG solution')
 call POVLVEC(IRHS,IVECX,ECORR)
 EVJTU = ECORR(0,1)
 EVJTI = ECORR(0,2)+ECORR(0,3)
@@ -168,6 +171,7 @@ imag_shift = SAVI
 sigma_p_epsilon = savreg
 call POVLVEC(IVECX,IVECT,OVLAPS)
 E2CORR = Two*E2NONV+OVLAPS(0,0)
+call IO_Stamp('E2 and variational E2')
 !PAM End of insert.
 ESHIFT = E2CORR-E2NONV
 E2TOT = EREF+E2CORR

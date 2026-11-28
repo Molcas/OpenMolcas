@@ -71,6 +71,7 @@ use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPU
                          TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, SC_NEVPT2_initial, SC_NEVPT2_final
 use PrintLevel, only: TERSE, USUAL, VERBOSE
+use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 #ifdef _DMRG_
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
@@ -217,7 +218,9 @@ STATELOOP: do IGROUP=1,NGROUP
   !    to the PCO basis.
   ! 8. Drops the NO CMO orbitals as stored in CMO.
 
+  call IO_Stamp('start')
   call GRPINI(IGROUP,NGROUPSTATE(IGROUP),JSTATE_OFF,HEFF,H0,U0,nState)
+  call IO_Stamp('Group initialization')
 
   if (do_grad) call CNSTFIFAFIMO(1)
 
@@ -242,6 +245,7 @@ STATELOOP: do IGROUP=1,NGROUP
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
 
     call STINI(JSTATE)
+    call IO_Stamp('State initialization')
 
     ! Solve CASPT2 equation system and compute corr energies.
     if (IPRGLB >= USUAL) then
@@ -290,6 +294,7 @@ STATELOOP: do IGROUP=1,NGROUP
     if (IFPROP .or. (do_grad .and. (iRlxRoot == MSTATE(JSTATE)))) then
 
       call PRPCTL(0,UEFF,U0,nState)
+      call IO_Stamp('Properties')
 
     else
       if (IPRGLB >= USUAL) then
@@ -397,6 +402,7 @@ subroutine Post_Process()
       if (IFMSCOUP) then
         call StatusLine('CASPT2: ','Effective Hamiltonian')
         call MLTCTL(HEFF,UEFF,U0)
+        call IO_Stamp('MS coupling')
 
         if ((IPRGLB >= VERBOSE) .and. (NLYROOT == 0)) then
           if (HZERO == 'DYALL') then

@@ -131,6 +131,7 @@ set (sources
      hefval.F90
      inputdata.F90
      intctl2.F90
+     io_stamp_mod.F90
      iprow.F90
      lindeplag.F90
      lindeplag_mpp.F90
