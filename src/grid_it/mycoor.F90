@@ -29,9 +29,9 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: isAuto, isCustOrig
-integer(kind=iwp), intent(in) :: iMagic
 real(kind=wp), intent(inout) :: Ox, Oy, Oz, Rx, Ry, Rz
 integer(kind=iwp), intent(inout) :: iGx, iGy, iGz
+integer(kind=iwp), intent(in) :: iMagic
 integer(kind=iwp) :: iAt, nCenter, NoOrig
 real(kind=wp) :: rrx, rry, rrz, x529
 character(len=128) :: Line
@@ -74,9 +74,7 @@ if (isLuscus .and. (iBinary == 3)) then
       if (index('0123456789',Byte4(2:2)) /= 0) Byte4(2:2) = ' '
       write(LINE,'(1X,A2,2X,3F15.8)') Byte4,Coor(:,iAt)*x529
       call PRINTLINE(LID,LINE,50,.false.)
-      if (isUHF) then
-        call PRINTLINE(LID_ab,LINE,50,.false.)
-      end if
+      if (isUHF) call PRINTLINE(LID_ab,LINE,50,.false.)
     end if
   end do
 end if
@@ -135,12 +133,12 @@ if (.not. isCustOrig) then
 
     ! and now, expand this cub to place all atoms inside
 
-    Ox = int(Ox-TheGap)
-    Oy = int(Oy-TheGap)
-    Oz = int(Oz-TheGap)
-    Rx = int(Rx+Two*TheGap)
-    Ry = int(Ry+Two*TheGap)
-    Rz = int(Rz+Two*TheGap)
+    Ox = int(Ox-TheGap,kind=iwp)
+    Oy = int(Oy-TheGap,kind=iwp)
+    Oz = int(Oz-TheGap,kind=iwp)
+    Rx = int(Rx+Two*TheGap,kind=iwp)
+    Ry = int(Ry+Two*TheGap,kind=iwp)
+    Rz = int(Rz+Two*TheGap,kind=iwp)
   end if ! finish of iAuto.
   !--------------------------------------------------------------------*
   ! Calculate corrected coords                                         *
@@ -148,21 +146,21 @@ if (.not. isCustOrig) then
 
   ! make a stupid Patch: Cerius2 works well only with even nets!
 
-  Rx = 2*(int(Rx)/2)
-  Ry = 2*(int(Ry)/2)
-  Rz = 2*(int(Rz)/2)
+  Rx = 2*(int(Rx,kind=iwp)/2)
+  Ry = 2*(int(Ry,kind=iwp)/2)
+  Rz = 2*(int(Rz,kind=iwp)/2)
 
   if (iMagic > 0) then
-    iGx = int(abs(Rx))*iMagic
-    iGy = int(abs(Ry))*iMagic
-    iGz = int(abs(Rz))*iMagic
+    iGx = int(abs(Rx),kind=iwp)*iMagic
+    iGy = int(abs(Ry),kind=iwp)*iMagic
+    iGz = int(abs(Rz),kind=iwp)*iMagic
   end if
 
   ! make a stupid Patch: Cerius2 works well only with even nets!
 
-  iGx = (iGx+1)/2*2
-  iGy = (iGy+1)/2*2
-  iGz = (iGz+1)/2*2
+  iGx = ((iGx+1)/2)*2
+  iGy = ((iGy+1)/2)*2
+  iGz = ((iGz+1)/2)*2
   !mynCenter = nCenter
 
   !--------------------------------------------------------------------*
@@ -181,7 +179,7 @@ end if
 write(u6,*)
 write(u6,'(6X,A)') 'Cartesian coordinates:'
 write(u6,'(6X,A)') '-----------------------------------------'
-write(u6,'(6X,A)') 'No.  Label     X         Y         Z     '
+write(u6,'(6X,A)') 'No.  Label     X         Y         Z'
 write(u6,'(6X,A)') '-----------------------------------------'
 do iAt=1,nCenter
   write(u6,'(4X,I4,3X,A,2X,3F10.5)') iAt,AtomLbl(iAt),Coor(:,iAt)
@@ -196,6 +194,5 @@ write(u6,*)
 !----------------------------------------------------------------------*
 !     Normal exit                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine MyCoor

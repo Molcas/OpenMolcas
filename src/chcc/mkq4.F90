@@ -36,6 +36,4 @@ do c=1,nv
   cd = cd+c
 end do
 
-return
-
 end subroutine MkQ4

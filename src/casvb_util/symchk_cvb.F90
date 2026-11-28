@@ -53,6 +53,4 @@ if (up2date_cvb('CONSTRUC')) then
   end if
 end if
 
-return
-
 end subroutine symchk_cvb

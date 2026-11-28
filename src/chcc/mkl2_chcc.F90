@@ -30,6 +30,4 @@ do a=1,nv
   ab = ab+a
 end do
 
-return
-
 end subroutine MkL2_chcc

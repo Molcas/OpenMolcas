@@ -81,9 +81,7 @@ do kcr=kcrl,kcru
     else
       nlim = nlim+(ljt-1)
     end if
-    if (qlim*rc**nlim >= eps1) then
-      call ptwt(arc2,dfac,npi,l,lambu,ltot1,lmahi,lmbhi,alpha,rc,rka,rkb,prd,hpt,hwt,qsum)
-    end if
+    if (qlim*rc**nlim >= eps1) call ptwt(arc2,dfac,npi,l,lambu,ltot1,lmahi,lmbhi,alpha,rc,rka,rkb,prd,hpt,hwt,qsum)
   else
     ! rka>0 and rkb>0; use partially asymptotic method
     call qpasy(alpha,dfac,npi,l,lambu,lmahi,lmbhi,ltot1,rka,rkb,fctr2*ccr(kcr),dum+arc2,qsum)
@@ -137,7 +135,5 @@ else if ((rka /= Zero) .and. (rkb /= Zero)) then
     f2lma3 = f2lma3-Two
   end do
 end if
-
-return
 
 end subroutine rad2

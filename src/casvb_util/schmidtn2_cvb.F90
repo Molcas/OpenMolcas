@@ -41,6 +41,4 @@ do i=1,nvec
   if (metr /= 0) sxc(:,i) = fac*sxc(:,i)
 end do
 
-return
-
 end subroutine schmidtn2_cvb

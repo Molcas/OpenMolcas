@@ -171,6 +171,4 @@ end if
 
 !write(IOut,'(I3,2F3.1)') IAn(IAt),HybNew,Chg
 
-return
-
 end function Hybnew

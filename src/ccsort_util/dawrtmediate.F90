@@ -59,6 +59,4 @@ else
   call dawri(lun,length,wrk(pos0))
 end if
 
-return
-
 end subroutine dawrtmediate

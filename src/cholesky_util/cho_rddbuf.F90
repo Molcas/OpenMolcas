@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RDDBUF(DIAG,BUF,IBUF,INDRSH,INDRED,LENBUF,LMMBSTRT,NDUMP)
-!
 ! Purpose: read diagonal from disk and set first reduced set indices.
 
 use Cholesky, only: iiBstR, iiBstRsh, iSP2F, lBuf, LuPri, LuScr

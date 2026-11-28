@@ -54,6 +54,4 @@ do
   end if
 end do
 
-return
-
 end function ioemrg2_cvb

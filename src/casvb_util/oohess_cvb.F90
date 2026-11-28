@@ -78,6 +78,4 @@ else
   call dev2c_cvb(civecp,civb,hessorb,aa1_use)
 end if
 
-return
-
 end subroutine oohess_cvb

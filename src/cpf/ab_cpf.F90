@@ -197,8 +197,6 @@ call DSQ2(C,S,MUL,INDX,JSY,NDIAG,INUM,IRC(3),LSYM,NVIRT,SQ2)
 !write(u6,987) (S(I),I=1,NCONF)
 !write(u6,986) (W(I),I=1,NCONF)
 
-return
-
 310 format(/,6X,'TRACE OF DENSITY MATRIX',F16.8)
 !986 format(1X,'W,AB',5F10.6)
 !987 format(1X,'S,AB',5F10.6)

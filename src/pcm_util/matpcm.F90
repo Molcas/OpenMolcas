@@ -25,8 +25,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NTs, ISPhe(NTs)
 real(kind=wp), intent(in) :: Eps, Coor_Sph(4,*), Tessera(4,NTs)
-real(kind=wp), intent(out) :: DMat(NTs,NTs), SMat(NTs,NTs), SDMat(NTs,NTs), TMat(NTs,NTs), RMat(NTs,NTs)
 logical(kind=iwp), intent(in) :: Conductor
+real(kind=wp), intent(out) :: DMat(NTs,NTs), SMat(NTs,NTs), SDMat(NTs,NTs), TMat(NTs,NTs), RMat(NTs,NTs)
 integer(kind=iwp) :: ITs, JTs, KTs, LI
 real(kind=wp) :: EpsFac, Fac, Prod, RIJ, XI, XJ, XNI, YI, YJ, YNI, ZI, ZJ, ZNI
 real(kind=wp), parameter :: FPI = Four*Pi, TPI = Two*Pi
@@ -136,7 +136,5 @@ do iTs=1,nTs
     DMat(jTs,iTs) = Fac
   end do
 end do
-
-return
 
 end subroutine MatPCM

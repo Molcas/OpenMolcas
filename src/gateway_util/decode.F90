@@ -44,7 +44,7 @@ do i=1,lLBL
   idot = idot+1
   if (idot == N-1) i1 = i+1
   if (idot == N) then
-    xstring = ' '
+    xstring = ''
     !write(u6,'(1x,A,/,1X,A)') ' xstring=',xstring
     if (i > i1) xstring = LBL(i1:i-1)
     !write(u6,'(1x,A,/,1X,A)') ' xstring=',xstring
@@ -57,7 +57,7 @@ if (idot == N) then
 
   Hit = .true.
   i1 = 0
-  string = ' '
+  string = ''
   do i=1,lstring
     if (xstring(i:i) == ' ') cycle
     i1 = i1+1
@@ -68,7 +68,5 @@ else if (Hit) then
   write(u6,'(A,A)') 'LBL=',LBL
   call Abend()
 end if
-
-return
 
 end subroutine Decode

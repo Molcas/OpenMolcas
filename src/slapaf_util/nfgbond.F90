@@ -28,6 +28,4 @@ do i=1,nn
   if (iTabBonds(3,iTabAtoms(2,i,iAtom)) == Fragments_Bond) nFgBond = nFgBond+1
 end do
 
-return
-
 end function nFgBond

@@ -22,8 +22,8 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: MkCouSB11, MkCouSB21, MkCouSB22, MkCouSB31, MkCouSB32, MkCouSB33, &
-          MkExSB11, MkExSB12, MkExSB13, MkExSB21, MkExSB22, MkExSB23, MkExSB31, MkExSB32, MkExSB33
+public :: MkCouSB11, MkCouSB21, MkCouSB22, MkCouSB31, MkCouSB32, MkCouSB33, MkExSB11, MkExSB12, MkExSB13, MkExSB21, MkExSB22, &
+          MkExSB23, MkExSB31, MkExSB32, MkExSB33
 
 contains
 
@@ -64,8 +64,6 @@ subroutine MkCouSB11(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call DGEMM_('N','N',LenAB,1,numV,One,TCVX(1,iSymA,iSymB)%A,LenAB,Lij,numV,Zero,AddSB,LenSB)
 
   call mma_deallocate(Lij)
-
-  return
 
 end subroutine MkCouSB11
 
@@ -111,8 +109,6 @@ subroutine MkCouSB21(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call mma_deallocate(Lij)
   call mma_deallocate(AddSBt)
 
-  return
-
 end subroutine MkCouSB21
 
 subroutine MkCouSB22(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -152,8 +148,6 @@ subroutine MkCouSB22(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call DGEMM_('N','N',LenAB,1,numV,One,TCVX(4,iSymA,iSymB)%A,LenAB,Lij,NumV,Zero,AddSB,LenSB)
 
   call mma_deallocate(Lij)
-
-  return
 
 end subroutine MkCouSB22
 
@@ -199,8 +193,6 @@ subroutine MkCouSB31(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call mma_deallocate(Lij)
   call mma_deallocate(AddSBt)
 
-  return
-
 end subroutine MkCouSB31
 
 subroutine MkCouSB32(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -245,8 +237,6 @@ subroutine MkCouSB32(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call mma_deallocate(Lij)
   call mma_deallocate(AddSBt)
 
-  return
-
 end subroutine MkCouSB32
 
 subroutine MkCouSB33(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -286,8 +276,6 @@ subroutine MkCouSB33(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call DGEMM_('N','N',LenAB,1,numV,One,TCVX(6,iSymA,iSymB)%A,LenAB,Lij,NumV,Zero,AddSB,LenSB)
 
   call mma_deallocate(Lij)
-
-  return
 
 end subroutine MkCouSB33
 
@@ -333,8 +321,6 @@ subroutine MkExSB11(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
 
-  return
-
 end subroutine MkExSB11
 
 subroutine MkExSB12(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -374,8 +360,6 @@ subroutine MkExSB12(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
 
-  return
-
 end subroutine MkExSB12
 
 subroutine MkExSB13(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -414,8 +398,6 @@ subroutine MkExSB13(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
 
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
-
-  return
 
 end subroutine MkExSB13
 
@@ -462,8 +444,6 @@ subroutine MkExSB21(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddSBt)
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
 
-  return
-
 end subroutine MkExSB21
 
 subroutine MkExSB22(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -508,8 +488,6 @@ subroutine MkExSB22(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
 
-  return
-
 end subroutine MkExSB22
 
 subroutine MkExSB23(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -548,8 +526,6 @@ subroutine MkExSB23(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
 
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
-
-  return
 
 end subroutine MkExSB23
 
@@ -596,8 +572,6 @@ subroutine MkExSB31(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddSBt)
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
 
-  return
-
 end subroutine MkExSB31
 
 subroutine MkExSB32(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddSBt)
@@ -643,8 +617,6 @@ subroutine MkExSB32(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddSBt)
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
 
-  return
-
 end subroutine MkExSB32
 
 subroutine MkExSB33(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
@@ -688,8 +660,6 @@ subroutine MkExSB33(AddSB,iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV)
 
   call mma_deallocate(Ly0)
   call mma_deallocate(Lx0)
-
-  return
 
 end subroutine MkExSB33
 

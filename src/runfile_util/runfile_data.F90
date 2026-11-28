@@ -51,7 +51,7 @@ end type Toc_item
 
 integer(kind=iwp) :: i_run_CA_used(nTocCA), i_run_DA_used(nTocDA), i_run_DS_used(nTocDS), i_run_IA_used(nTocIA), &
                      i_run_IS_used(nTocIS), num_DS_init, num_IS_init
-character(len=8) :: RunName, RnNmStk(4)
+character(len=8) :: RnNmStk(4), RunName
 type(DS_cache_item) :: DS_cache(nTocDS)
 type(IS_cache_item) :: IS_cache(nTocIS)
 type(RunHdr_type) :: RunHdr

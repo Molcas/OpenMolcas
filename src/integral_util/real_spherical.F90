@@ -156,7 +156,7 @@ subroutine Sphere(lMax)
 
 # ifdef _DEBUGPRINT_
   write(u6,*)
-  write(u6,*) ' Spherical Harmonic expansions '
+  write(u6,*) ' Spherical Harmonic expansions'
   write(u6,*)
   iLbl = 1
   do n=0,lMax

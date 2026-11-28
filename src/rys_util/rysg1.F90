@@ -39,11 +39,11 @@ implicit none
 integer(kind=iwp), intent(in) :: iAnga(4), nT, nZeta, nEta, lP, lQ, nArray, nPAO, nGrad, IndGrd(3,4), kOp(4), iuvwx(4)
 real(kind=wp), intent(in) :: Alpha(nZeta), Beta(nZeta), Gmma(nEta), Delta(nEta), Zeta(nZeta), ZInv(nZeta), Eta(nEta), EInv(nEta), &
                              P(lP,3), Q(lQ,3), Coori(3,4), Coora(3,4), CoorAC(3,2), PAO(nT,nPAO)
-real(kind=wp), intent(inout) :: Grad(nGrad)
 real(kind=wp), intent(out) :: Array(nArray)
 procedure(tval1_kernel) :: Tvalue
 procedure(modu2_kernel) :: ModU2_k
 procedure(cff2d_kernel) :: Cff2D_k
+real(kind=wp), intent(inout) :: Grad(nGrad)
 logical(kind=iwp), intent(in) :: IfGrad(3,4)
 integer(kind=iwp) :: iEta, Indx(3,4), iOff, ip, ip2D0, ip2D1, ipB00, ipB01, ipB10, ipDiv, ipEInv, ipEta, ipP, ipPAQP, ipQ, ipQCPQ, &
                      ipScr, ipTmp, ipTv, ipU2, ipWgh, ipZeta, ipZInv, iZeta, JndGrd(3,4), la, lab, labMax, lb, lB00, lB01, lB10, &
@@ -266,8 +266,8 @@ ipScr = ip
 ip = ip+nT*nRys
 ipTmp = ip
 ip = ip+nT
-JndGrd(:,:) = IndGrd
-JfGrad(:,:) = IfGrad
+JndGrd(:,:) = IndGrd(:,:)
+JfGrad(:,:) = IfGrad(:,:)
 call Rys2Dg(Array(ip2D0),nT,nRys,la,lb,lc,ld,Array(ip2D1),JfGrad,JndGrd,Coora,Alpha,Beta,Gmma,Delta,nZeta,nEta,Array(ipScr), &
             Array(ipTmp),Indx,nZeta,nEta)
 ! Drop ipScr
@@ -294,7 +294,5 @@ if (ip /= 1) then
   call Abend()
 end if
 #endif
-
-return
 
 end subroutine Rysg1

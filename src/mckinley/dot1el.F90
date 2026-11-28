@@ -155,7 +155,7 @@ do ijS=1,nTasks
 
   ! At this point we can compute Zeta.
 
-  call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+  call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
   ! Find the DCR for A and B
 
@@ -367,18 +367,18 @@ do ijS=1,nTasks
 
         ! Compute kappa and P.
 
-        call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,A,RB,Kappa,PCoor,ZI)
+        call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,A,RB,Kappa,PCoor,ZI)
 
         ! Compute gradients of the primitive integrals and trace the result.
 
         !BS write(u6,*) 'Call the Kernel'
 
-        call Kernel(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,Zeta,ZI,Kappa,Pcoor,Fnl,iPrim*jPrim,iAng,jAng,A,RB,nOrder, &
+        call Kernel(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,Zeta,ZI,Kappa,Pcoor,Fnl,iPrim*jPrim,iAng,jAng,A,RB,nOrder, &
                     Kern,MemKer*iPrim*jPrim,Ccoor,nOrdOp,Hess,nHess,IfHss,IndHss,ifgrd,indgrd,DAO,mdci,mdcj,nOp,lOper,nComp, &
                     iStabM,nStabM,nIrrep)
 
 #       ifdef _DEBUGPRINT_
-        write(u6,*) 'Hess after Kernel call in dot1el '
+        write(u6,*) 'Hess after Kernel call in dot1el'
         call HssPrt(Hess,nHess)
 #       endif
 
@@ -403,7 +403,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine Dot1El

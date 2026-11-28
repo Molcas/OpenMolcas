@@ -22,7 +22,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp) :: D1Mach
 integer(kind=iwp), intent(in) :: I
-real(kind=wp) :: eps, xmin, xmax
+real(kind=wp) :: eps, xmax, xmin
 ! PAM 2008 These declarations should be used with machar
 !real(kind=wp) :: epsneg
 !integer(kind=iwp) :: ibeta, it, irnd, ngrd, machep, negep, iexp, minexp, maxexp
@@ -42,7 +42,5 @@ else if (I == 4) then
 else
   D1Mach = -One
 end if
-
-return
 
 end function D1Mach

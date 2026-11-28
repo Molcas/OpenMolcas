@@ -136,6 +136,4 @@ do iD=1,nD
 end do
 #endif
 
-return
-
 end subroutine SorbCMOs

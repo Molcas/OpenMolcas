@@ -123,6 +123,4 @@ if (orbopt2 .and. (nort > 0)) then
   end do
 end if
 
-return
-
 end subroutine hess_evb1_cvb

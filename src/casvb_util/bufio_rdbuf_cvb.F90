@@ -28,13 +28,12 @@ end if
 ioffset = (ibuf-1)*lbuf/RtoI
 call bufio_rdbuf_cvb_internal(ibuffer)
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 
 subroutine bufio_rdbuf_cvb_internal(ibuffer)
-  integer(kind=iwp), target :: ibuffer(*)
+# include "intent.fh"
+  integer(kind=iwp), target, intent(_OUT_) :: ibuffer(*)
   real(kind=wp), pointer :: buffer(:)
   call c_f_pointer(c_loc(ibuffer(1)),buffer,[nword])
   call rdlow_cvb(buffer,nword,file_id,ioffset+1)

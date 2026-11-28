@@ -19,6 +19,4 @@ implicit none
 
 iGrid_Set = Not_Specified
 
-return
-
 end subroutine NQ_Init

@@ -40,6 +40,4 @@ do l=1,3
 end do
 close(LuAniso)
 
-return
-
 end subroutine write_formatted_aniso_poly

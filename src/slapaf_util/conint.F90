@@ -159,6 +159,4 @@ if (ldB) then
 
 end if
 
-return
-
 end subroutine ConInt

@@ -27,12 +27,12 @@ implicit none
 integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp), intent(in) :: nIF(nSym), nRasO(nSym)
 real(kind=wp), intent(out) :: xNrm
-integer(kind=iwp) :: i, ic1, ic2, iCount, iDab, iOcc, iOff, iOffS(0:8), indxC(16,2,8), ipDab, iSym, j, jc, jCount, jOcc, jOff, &
+integer(kind=iwp) :: i, ic1, ic2, iCount, iDab, indxC(16,2,8), iOcc, iOff, iOffS(0:8), ipDab, iSym, j, jc, jCount, jOcc, jOff, &
                      jSym, k, kbit, kc, kc1, kc2, kOff, l, lc, lc1, lc2, lConstr, lCount, lOcc_, mAdCMOO, MaxBas, nBB, nBLT, nBT, &
                      nSconf
 real(kind=wp) :: Etwo, xnorm, xOkk, yOkk
-character(len=62) :: Line
 logical(kind=iwp) :: DoneCholesky
+character(len=62) :: Line
 integer(kind=iwp), allocatable :: Match(:,:)
 real(kind=wp), allocatable :: CMO_(:), CMO_ab(:), Corb(:), Da(:), Db(:), Occ_ab(:)
 integer(kind=iwp), external :: Cho_irange
@@ -96,33 +96,33 @@ do iCount=0,nSconf-1
     end if
   end do
   write(u6,*) ' -------------------------------------------------'
-  write(u6,*) ' Configuration of the constrained spins (up/down) '
+  write(u6,*) ' Configuration of the constrained spins (up/down)'
   write(u6,*) ' -------------------------------------------------'
   write(u6,'(1X,A,I3)') ' nr ',iCount+1
   do iSym=1,nSym
     write(u6,'(1X,A,I1)') ' sym: ',iSym
-    Line(1:14) = '         (+) '
+    Line(1:14) = '         (+)'
     k = 15
     do j=1,nConstr(iSym)
       if (indxC(j,1,iSym) == 1) then
-        Line(k:k+2) = ' u '
+        Line(k:k+2) = ' u'
       else if (indxC(j,1,iSym) == 2) then
-        Line(k:k+2) = ' d '
+        Line(k:k+2) = ' d'
       else
-        Line(k:k+2) = '   '
+        Line(k:k+2) = ''
       end if
       k = k+3
     end do
     write(u6,*) Line(1:k-1)
-    Line(1:14) = '         (-) '
+    Line(1:14) = '         (-)'
     k = 15
     do j=1,nConstr(iSym)
       if (indxC(j,2,iSym) == 1) then
-        Line(k:k+2) = ' u '
+        Line(k:k+2) = ' u'
       else if (indxC(j,2,iSym) == 2) then
-        Line(k:k+2) = ' d '
+        Line(k:k+2) = ' d'
       else
-        Line(k:k+2) = '   '
+        Line(k:k+2) = ''
       end if
       k = k+3
     end do
@@ -224,7 +224,5 @@ call mma_deallocate(Da)
 call mma_deallocate(Db)
 call mma_deallocate(Match)
 call mma_deallocate(Corb)
-
-return
 
 end subroutine Get_CNOs

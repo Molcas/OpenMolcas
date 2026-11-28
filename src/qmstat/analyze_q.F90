@@ -81,7 +81,7 @@ do iSamp=1,iHowMSamp
           dist2 = dist2+(Co(i,l)-Co(ind,l))**2
         end do
         dist = sqrt(dist2)
-        iH = int((dist+dR*Half)/dR)
+        iH = int((dist+dR*Half)/dR,kind=iwp)
         if (iH > iHMax) then
           iHMax = iH
           if (iH > iHUltraMax) then
@@ -117,7 +117,5 @@ end do
 call mma_deallocate(gR)
 
 call DaClos(iLuSaIn)
-
-return
 
 end subroutine Analyze_Q

@@ -32,7 +32,6 @@ use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC
 integer(kind=iwp) :: IA, IAABS, IAEND, IAEND1, IAEND2, IAJ, IAJTOT, IASTA, IASTA1, IASTA2, IATOT, iCASE, IDX, IFIMOES, IIEND, &
                      IISTA, IJ, IJABS, IOAJ, IOAV, IOBRA1(8,8), IOBRA2(8,8), IOFFAJ, IOFFAV, IOFFTJ, IOFFTV, IOKET1(8,8), &
@@ -40,6 +39,7 @@ integer(kind=iwp) :: IA, IAABS, IAEND, IAEND1, IAEND2, IAJ, IAJTOT, IASTA, IASTA
                      NAS1, NBRABUF1, NBRABUF2, NFIMOES(8), NIS, NKETBUF1, NKETBUF2, NV, NW
 real(kind=wp) :: ACTINV, AJTV, AVTJ, FAJ, ONEADD
 real(kind=wp), allocatable :: BRABUF1(:), BRABUF2(:), KETBUF1(:), KETBUF2(:)
+integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), external :: DDot_
 
 if (iPrGlb >= DEBUG) write(u6,*) 'RHS on demand: case D'

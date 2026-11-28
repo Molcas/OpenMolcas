@@ -27,6 +27,4 @@ l = len(modname)
 !write(u6,*) l
 call prgminitc(modname,l)
 
-return
-
 end subroutine prgminit

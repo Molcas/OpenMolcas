@@ -26,13 +26,12 @@ ioffset = (ibuf-1)*lbuf/RtoI
 call bufio_wrzbuf_cvb_internal(izbuffer)
 if (ibuf > nbuf) nbuf = ibuf
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 
 subroutine bufio_wrzbuf_cvb_internal(izbuffer)
-  integer(kind=iwp), target :: izbuffer(*)
+# include "intent.fh"
+  integer(kind=iwp), target, intent(_IN_) :: izbuffer(*)
   real(kind=wp), pointer :: buffer(:)
   call c_f_pointer(c_loc(izbuffer(1)),buffer,[nword])
   call wrlow_cvb(buffer,nword,file_id,ioffset+1)

@@ -22,6 +22,4 @@ real(kind=wp), intent(out) :: V2(dima,dimb,dimc)
 
 V2(:,:,:) = V1(adda+1:adda+dima,addb+1:addb+dimb,:)
 
-return
-
 end subroutine Ext_L2u

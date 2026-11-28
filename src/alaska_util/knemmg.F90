@@ -29,6 +29,4 @@ Mem = 3*nHer*(la+3)+ &
       3*(la+3)*(lb+3)+ &
       3*(la+2)*(lb+2)+1+1
 
-return
-
 end subroutine KnEMmG

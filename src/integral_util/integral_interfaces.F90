@@ -11,6 +11,7 @@
 
 module Integral_Interfaces
 
+#if (1)
 ! Dummy modules to get correct order of compilation
 use IOBuf, only:
 use Real_Spherical, only:
@@ -27,7 +28,7 @@ use SOAO_Info, only:
 use Dens_Stuff, only:
 use stdalloc, only:
 use Constants, only:
-
+#endif
 use iSD_data, only: nSD
 use Index_Functions, only: nTri_Elem1
 use k2_structure, only: k2_type

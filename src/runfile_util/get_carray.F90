@@ -47,8 +47,8 @@ implicit none
 character(len=*), intent(in) :: Label
 integer(kind=iwp), intent(in) :: nData
 character(len=*), intent(out) :: cData(nData)
-character(len=lw) :: CmpLab1, CmpLab2, RecLab(nTocCA)
 integer(kind=iwp) :: i, item, RecIdx(nTocCA), RecLen(nTocCA)
+character(len=lw) :: CmpLab1, CmpLab2, RecLab(nTocCA)
 
 !----------------------------------------------------------------------*
 ! Read info from runfile.                                              *
@@ -90,6 +90,5 @@ call cRdRun(RecLab(item),cData,nData)
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Get_cArray

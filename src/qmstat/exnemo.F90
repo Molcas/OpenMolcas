@@ -25,6 +25,4 @@ real(kind=wp), intent(in) :: a
 !The function
 ExNemo = exp(-Sexrep(i,j)/a)*Sexre1(i,j)+Sexre2(i,j)*(a**20)
 
-return
-
 end function ExNemo

@@ -17,30 +17,23 @@ implicit none
 private
 
 #ifndef _I8_
-integer(kind=iwp), parameter :: max_ref = 64, iintbit = 32, n32int = 4, n16int = 2
+integer(kind=iwp), parameter :: iintbit = 32, max_ref = 64, n16int = 2, n32int = 4
 #else
-integer(kind=iwp), parameter :: max_ref = 128, iintbit = 64, n32int = 2, n16int = 1
+integer(kind=iwp), parameter :: iintbit = 64, max_ref = 128, n16int = 1, n32int = 2
 #endif
+integer(kind=iwp), parameter :: max_innorb = 60, max_node = 36000, max_orb = 260
 
-integer(kind=iwp), parameter :: max_node = 36000, max_orb = 260, max_innorb = 60
-
+integer(kind=iwp) :: iprint, iref_occ(max_innorb,max_ref), iseg_downwei(25), iseg_sta(26), ja_sys, jb_sys, jc_sys, jd(8), &
+                     jpad_upwei(41), jroute_sys, js(8), jt(8), jv, lsm_inn(max_innorb), ludrt, mxnode, n_electron, n_ref, nci_dim, &
+                     ng_sm, nlsm_all(8), nlsm_bas(8), nlsm_ext(8), nlsmddel(8), nlsmedel(8), no(0:max_innorb), norb_act, norb_all, &
+                     norb_dbl, norb_dz, norb_ext, norb_frz, norb_inn, ns_sm, nstart_act, nu_ad(41), nu_ae(25)
 real(kind=wp) :: spin
-integer(kind=iwp) :: iseg_downwei(25), iseg_sta(26), ja_sys, jb_sys, jc_sys, jpad_upwei(41), jroute_sys, lsm_inn(max_innorb), &
-                     mxnode, n_electron, n_ref, nci_dim, ng_sm, nlsm_all(8), nlsm_bas(8), nlsm_ext(8), nlsmddel(8), nlsmedel(8), &
-                     norb_act, norb_all, norb_dbl, norb_dz, norb_ext, norb_frz, norb_inn, ns_sm, nstart_act, nu_ad(41), nu_ae(25)
 logical(kind=iwp) :: logic_mr, logic_mrelcas
-integer(kind=iwp) :: iref_occ(max_innorb,max_ref)
-integer(kind=iwp) :: jd(8), js(8), jt(8), jv, no(0:max_innorb)
 integer(kind=iwp), allocatable :: ja(:), jb(:), jj(:,:), jm(:), kk(:)
-integer(kind=iwp) :: iprint, ludrt
 
-public :: max_ref, iintbit, n32int, n16int
-public :: max_innorb, max_node, max_orb
-public :: iseg_downwei, iseg_sta, ja_sys, jb_sys, jc_sys, jpad_upwei, jroute_sys, logic_mr, logic_mrelcas, lsm_inn, mxnode, &
-          n_electron, n_ref, nci_dim, ng_sm, nlsm_all, nlsm_bas, nlsm_ext, nlsmddel, nlsmedel, norb_act, norb_all, norb_dbl, &
+public :: iintbit, iprint, iref_occ, iseg_downwei, iseg_sta, ja, ja_sys, jb, jb_sys, jc_sys, jd, jj, jm, jpad_upwei, jroute_sys, &
+          js, jt, jv, kk, logic_mr, logic_mrelcas, lsm_inn, ludrt, max_innorb, max_node, max_orb, max_ref, mxnode, n16int, n32int, &
+          n_electron, n_ref, nci_dim, ng_sm, nlsm_all, nlsm_bas, nlsm_ext, nlsmddel, nlsmedel, no, norb_act, norb_all, norb_dbl, &
           norb_dz, norb_ext, norb_frz, norb_inn, ns_sm, nstart_act, nu_ad, nu_ae, spin
-public :: iref_occ
-public :: ja, jb, jd, jj, jm, jv, js, jt, kk, no
-public :: iprint, ludrt
 
 end module gugadrt_global

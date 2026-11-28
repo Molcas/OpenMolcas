@@ -117,6 +117,4 @@ write(u6,*) EIGVEC
 !Modulus = SQRABS(Z)
 !Modulus = real(Z,kind=wp)**2
 
-return
-
 end subroutine AF3X3LEV

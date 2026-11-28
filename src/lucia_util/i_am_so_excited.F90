@@ -24,8 +24,8 @@ subroutine I_AM_SO_EXCITED(NBATCH,IBATCH,LBATCH,I1BATCH)
 ! Notice that for the doubly excited states (DEXS) all
 ! singly excited states (HEXS) are in effect.
 
-use lucia_data, only: iDEXS, I_AM_OUT, nDEXS, nHEXS, IBSPGPFTP, iHEXS, ISPGPFTP, MXPSTT, &
-                      nDEXS, N_ELIMINATED_BATCHES, nHEXS, NELFGP, NGAS, NSPGPFTP
+use lucia_data, only: I_AM_OUT, IBSPGPFTP, iDEXS, iHEXS, ISPGPFTP, MXPSTT, N_ELIMINATED_BATCHES, nDEXS, nDEXS, NELFGP, NGAS, &
+                      nHEXS, nHEXS, NSPGPFTP
 use Definitions, only: iwp, u6
 
 implicit none
@@ -59,7 +59,7 @@ end if
 ! First we need to find the GAS spaces for which we will eliminate
 ! the maximum occupation.
 
-IMAX_OCC = 0
+IMAX_OCC(:,:,:) = 0
 
 do JBATCH=1,min(NBATCH,2) ! only alpha and beta
   do IBLOCK=I1BATCH(JBATCH),I1BATCH(JBATCH)+LBATCH(JBATCH)-1

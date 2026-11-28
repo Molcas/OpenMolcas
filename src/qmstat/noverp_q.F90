@@ -38,6 +38,4 @@ else
   NoverP_Q = Bino(ind)
 end if
 
-return
-
 end function NoverP_Q

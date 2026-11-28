@@ -128,6 +128,4 @@ do i=3,noab
   end do !j
 end do !i
 
-return
-
 end subroutine t3_bt_aac

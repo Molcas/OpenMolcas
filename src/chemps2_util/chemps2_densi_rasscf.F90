@@ -17,7 +17,7 @@
 
 subroutine CHEMPS2_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
 
-use rasscf_global, only: NACPAR, NACPR2, NAC
+use rasscf_global, only: NAC, NACPAR, NACPR2
 use CI_Input, only: NACTEL
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
@@ -70,7 +70,5 @@ do I=1,NAC
     end do
   end do
 end do
-
-return
 
 end subroutine CHEMPS2_DENSI_RASSCF

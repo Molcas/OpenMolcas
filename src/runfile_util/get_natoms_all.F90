@@ -22,8 +22,8 @@
 
 subroutine Get_nAtoms_All(nAtoms_All)
 
-use stdalloc, only: mma_allocate, mma_deallocate
 use Symmetry_Info, only: iOper, nIrrep, Symmetry_Info_Get
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
@@ -85,6 +85,5 @@ call mma_deallocate(Coord)
 
 !write(u6,*) 'nAtoms_All=',nAtoms_All
 !write(u6,*) 'Exit Get_nAtoms_All'
-return
 
 end subroutine Get_nAtoms_All

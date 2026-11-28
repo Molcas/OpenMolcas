@@ -53,6 +53,4 @@ end do
 lenline = ich2
 call mma_deallocate(lv)
 
-return
-
 end subroutine strip_blanks_cvb

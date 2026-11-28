@@ -278,7 +278,7 @@ if (.not. c1Diis) then
   if (QNRStp) then
     AccCon = 'QNRc2DIIS'
   else
-    AccCon = 'c2DIIS   '
+    AccCon = 'c2DIIS'
   end if
 
   ! Form a unit eigenvector matrix
@@ -418,7 +418,7 @@ if (.not. c1Diis) then
     if ((sqrt(c2) > ThrCff) .and. (ee2 < 1.0e-5_wp) .and. (.not. QNRStp)) then
 #     ifdef _DEBUGPRINT_
       Frmt = '(A,i2,5x,g12.6)'
-      Text = '|c| is too large,     iVec, |c| = '
+      Text = '|c| is too large,     iVec, |c| ='
       write(u6,Frmt) Text(1:36),iVec,sqrt(c2)
 #     endif
       cycle
@@ -506,7 +506,7 @@ else
   if (QNRStp) then
     AccCon = 'QNRc1DIIS'
   else
-    AccCon = 'c1DIIS   '
+    AccCon = 'c1DIIS'
   end if
 
   ! Set up the missing part of the matrix in Eq. (5) and the
@@ -568,7 +568,5 @@ call RecPrt(Text,Frmt,CInter(1,1),1,kOptim)
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(6) = TimFld(6)+(Cpu2-Cpu1)
-
-return
 
 end subroutine DIIS_x

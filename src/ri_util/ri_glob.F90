@@ -18,9 +18,9 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp) :: iMP2prpt, iAdrCVec(8,8,2), iOff_Ymnij(8,5), iOffA(4,0:7), iOpt, ip_Chunk = 0, iRsv, iUHF, jbas_, klS, lbas_, &
+integer(kind=iwp) :: iAdrCVec(8,8,2), iMP2prpt, iOff_Ymnij(8,5), iOffA(4,0:7), iOpt, ip_Chunk = 0, iRsv, iUHF, jbas_, klS, lbas_, &
                      Lu_A(0:7), Lu_Q(0:7), LuAVector(2), LuBVector(2), LuCVector(8,2), MxChVInShl, nAdens, nAuxVe, nAvec, &
-                     nChOrb(0:7,5), nChV(0:7), nIJ1(8,8,2), nIJR(8,8,2), nJdens, nKdens, nKvec, nScreen, nSO, nSkal_Valence, &
+                     nChOrb(0:7,5), nChV(0:7), nIJ1(8,8,2), nIJR(8,8,2), nJdens, nKdens, nKvec, nScreen, nSkal_Valence, nSO, &
                      nTask, NumAuxVec(8), nYmnij(8,5)
 real(kind=wp) :: dmpK = Zero, tavec(2), tbvec(2)
 logical(kind=iwp) :: DoCholExch, Timings_default

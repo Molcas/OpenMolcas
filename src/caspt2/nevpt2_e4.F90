@@ -319,8 +319,8 @@ subroutine NEVPT2_E4_contract1(iSym0,iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XY
         if (abs(tmp1) >= 1.0e-12_wp) then
           do izlev=1,nlev
             iz = CI_Lib_Space(istate)%L2Act(izlev)
-            if ((Mul(CI_Lib_Space(istate)%ISm(izlev),istu) == iSym0) .and. (Mul(CI_Lib_Space(istate)%ISm(izlev), &
-              isvx) == iSym0)) then
+            if ((Mul(CI_Lib_Space(istate)%ISm(izlev),istu) == iSym0) .and. &
+                (Mul(CI_Lib_Space(istate)%ISm(izlev),isvx) == iSym0)) then
               ! A: A_{zut,vzx} <-- -del(zz) Etu Xvx = -Xvx Eut
               ISUP = KTUV(iZ,iU,iT)-nTUVES(iSYM0)
               JSUP = KTUV(iV,iZ,iX)-nTUVES(iSYM0)
@@ -355,8 +355,8 @@ subroutine NEVPT2_E4_contract1(iSym0,iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XY
         if (abs(tmp2) >= 1.0e-12_wp) then
           do izlev=1,nlev
             iz = CI_Lib_Space(istate)%L2Act(izlev)
-            if ((Mul(CI_Lib_Space(istate)%ISm(izlev),istu) == iSym0) .and. (Mul(CI_Lib_Space(istate)%ISm(izlev), &
-              isvx) == iSym0)) then
+            if ((Mul(CI_Lib_Space(istate)%ISm(izlev),istu) == iSym0) .and. &
+                (Mul(CI_Lib_Space(istate)%ISm(izlev),isvx) == iSym0)) then
               ! C: A_{zut,vxz} <-- del(zz) Etu Yvx = Yvx Eut
               ISUP = KTUV(iZ,iU,iT)-nTUVES(iSYM0)
               JSUP = KTUV(iV,iX,iZ)-nTUVES(iSYM0)
@@ -394,11 +394,11 @@ subroutine NEVPT2_E4_contract2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUF
   real(kind=wp), intent(inout) :: BUFT(:), BA(:), BC(:)
   real(kind=wp), intent(in) :: CI(:), XYVEC(MXCI,NXYVEC,2), XYcont(:,:,:)
   real(kind=wp), intent(out) :: XYtmp(:,:,:), ZVEC(:,:)
-  integer(kind=iwp) :: I, ibufxy, ID, ip1, ip2, ipxy, issg1, issg2, istu, ISUP, isvx, isyz, it, itlev, iu, iulev, iv, ivlev, ix, &
-                       ixlev, iy, iylev, iz, izlev, JSUP, nbufxy, nlev2, nsgm1, nsgm2, nTask, nxy
+  ! iTag_E4 : tag of the reused CI vector for CI_Epq_Psi
+  integer(kind=iwp) :: I, ibufxy, ID, ip1, ip2, ipxy, issg1, issg2, istu, ISUP, isvx, isyz, it, iTag_E4, itlev, iu, iulev, iv, &
+                       ivlev, ix, ixlev, iy, iylev, iz, izlev, JSUP, nbufxy, nlev2, nsgm1, nsgm2, nTask, nxy
   real(kind=wp) :: tmp1, tmp2
   logical(kind=iwp) :: do_dgemm
-  integer(kind=iwp) :: iTag_E4 ! tag of the reused CI vector for CI_Epq_Psi
 
   if (NXY_work == NLEV) then
     nxy = ipxyend-ipxysta+1
@@ -561,14 +561,14 @@ subroutine NEVPT2_E4_contract2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUF
       if (ip2 /= ip1) then
         ! EyzEvx = EvxEyz + Eyx del(vz) - Evz del(yx)
         ! Note that the index of ipxy for XYcont is reversed
-        if ((iv == iz) .and. (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iylev),CI_Lib_Space(istate)%ISm(ixlev)), &
-          CI_Lib_Space(istate)%STSym))) then
+        if ((iv == iz) .and. &
+            (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iylev),CI_Lib_Space(istate)%ISm(ixlev)),CI_Lib_Space(istate)%STSym))) then
           ipxy = ij2idx(ixlev,iylev)
           if (do_xvec) XYtmp(1:nxy,ip2-ip1+1,1) = XYtmp(1:nxy,ip2-ip1+1,1)+XYcont(1:nxy,1,ipxy)
           if (do_yvec) XYtmp(1:nxy,ip2-ip1+1,2) = XYtmp(1:nxy,ip2-ip1+1,2)+XYcont(1:nxy,2,ipxy)
         end if
-        if ((iy == ix) .and. (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(izlev)), &
-          CI_Lib_Space(istate)%STSym))) then
+        if ((iy == ix) .and. &
+            (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(izlev)),CI_Lib_Space(istate)%STSym))) then
           ipxy = ij2idx(izlev,ivlev)
           if (do_xvec) XYtmp(1:nxy,ip2-ip1+1,1) = XYtmp(1:nxy,ip2-ip1+1,1)-XYcont(1:nxy,1,ipxy)
           if (do_yvec) XYtmp(1:nxy,ip2-ip1+1,2) = XYtmp(1:nxy,ip2-ip1+1,2)-XYcont(1:nxy,2,ipxy)
@@ -651,8 +651,6 @@ subroutine NEVPT2_E4_contract2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUF
       end if
     end if
 
-    return
-
   end subroutine Add_MKBNEVAC_Xvec
 
   subroutine Add_MKBNEVAC_Yvec(iv_,ix_,iy_,iz_,ivlev_,ixlev_,isvx_,isyz_)
@@ -686,8 +684,6 @@ subroutine NEVPT2_E4_contract2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUF
         BA(I) = BA(I)+tmp2
       end if
     end if
-
-    return
 
   end subroutine Add_MKBNEVAC_Yvec
 
@@ -784,13 +780,12 @@ end subroutine NEVPT2_E4_derivative1
 
 subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,BDERA,BDERC,XYcont,XYcontder,XYder,ZVEC, &
                                  XYtmp)
-  integer(kind=iwp) :: iTag_E4 ! tag of the reused CI vector for CI_Epq_Psi
-
   integer(kind=iwp), intent(in) :: iSym0, iSym, NLEV, idx2ij(2,NLEV**2), ij2idx(NLEV,NLEV), ipxysta, ipxyend
   real(kind=wp), intent(inout) :: BUFT(:), XYcont(:,:,:), XYcontder(:,:,:), XYder(:,:,:), ZVEC(:,:), XYtmp(:,:,:)
   real(kind=wp), intent(in) :: CI(:), BDERA(:,:), BDERC(:,:)
-  integer(kind=iwp) :: ibufxy, ID, ip1, ip2, ip23, ip3, ipxy, issg2, issg3, istu, ISUP, isvx, isyz, it, itlev, iu, iulev, iv, &
-                       ivlev, ix, ixlev, iy, iylev, iz, izlev, JSUP, nbufxy, nlev2, nsgm2, nsgm3, nTask, nxy
+  ! iTag_E4 : tag of the reused CI vector for CI_Epq_Psi
+  integer(kind=iwp) :: ibufxy, ID, ip1, ip2, ip23, ip3, ipxy, issg2, issg3, istu, ISUP, isvx, isyz, it, iTag_E4, itlev, iu, iulev, &
+                       iv, ivlev, ix, ixlev, iy, iylev, iz, izlev, JSUP, nbufxy, nlev2, nsgm2, nsgm3, nTask, nxy
   real(kind=wp) :: tmp1, tmp2
 
   if (NXY_work == NLEV) then
@@ -882,8 +877,8 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
               XYtmp(itlev-ixyzsta+1+nxyzdim*(iulev-1),ip2-ip3+1,2) = XYtmp(itlev-ixyzsta+1+nxyzdim*(iulev-1),ip2-ip3+1,2)+tmp2
             end if
           end if
-          if ((iv == iz) .and. (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iylev),CI_Lib_Space(istate)%ISm(ixlev)), &
-            CI_Lib_Space(istate)%STSym))) then
+          if ((iv == iz) .and. &
+              (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iylev),CI_Lib_Space(istate)%ISm(ixlev)),CI_Lib_Space(istate)%STSym))) then
             ip1 = ij2idx(ixlev,iylev)
             if (NXY_work == NLEV) then
               if (do_xvec) XYcont(ipxy-ipxysta+1,1,ip1) = XYcont(ipxy-ipxysta+1,1,ip1)+tmp1
@@ -893,8 +888,8 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
               if (do_yvec) XYcont(itlev-ixyzsta+1+nxyzdim*(iulev-1),2,ip1) = XYcont(itlev-ixyzsta+1+nxyzdim*(iulev-1),2,ip1)+tmp2
             end if
           end if
-          if ((iy == ix) .and. (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(izlev)), &
-            CI_Lib_Space(istate)%STSym))) then
+          if ((iy == ix) .and. &
+              (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(izlev)),CI_Lib_Space(istate)%STSym))) then
             ip1 = ij2idx(izlev,ivlev)
             if (NXY_work == NLEV) then
               if (do_xvec) XYcont(ipxy-ipxysta+1,1,ip1) = XYcont(ipxy-ipxysta+1,1,ip1)-tmp1
@@ -1006,8 +1001,6 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
 
     output = val
 
-    return
-
   end subroutine Add_MKBNEVAC_Xvec
 
   subroutine Add_MKBNEVAC_Yvec(iv_,ix_,iy_,iz_,ivlev_,ixlev_,isvx_,isyz_,output)
@@ -1038,8 +1031,6 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
     end if
 
     output = val
-
-    return
 
   end subroutine Add_MKBNEVAC_Yvec
 
@@ -1107,11 +1098,11 @@ subroutine NEVPT2_E4_XYder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYde
   integer(kind=iwp), intent(in) :: iSym, NLEV, idx2ij(2,NLEV**2), ij2idx(NLEV,NLEV), ipxysta, ipxyend
   real(kind=wp), intent(inout) :: BUFT(:), Gder(:,:,:,:), Zder(:,:)
   real(kind=wp), intent(in) :: CI(:), XYder(:,:,:)
-  integer(kind=iwp) :: ID, ip1, ip2, ipxy, issg1, issg2, istu, isvx, it, itlev, iu, iulev, iv, ivlev, ix, ixlev, iy, iylev, locx, &
-                       locy, nlev2, nsgm1, nsgm2, nTask, nxy
+  ! iTag_E4 : tag of the reused CI vector for CI_Epq_Psi
+  integer(kind=iwp) :: ID, ip1, ip2, ipxy, issg1, issg2, istu, isvx, it, iTag_E4, itlev, iu, iulev, iv, ivlev, ix, ixlev, iy, &
+                       iylev, locx, locy, nlev2, nsgm1, nsgm2, nTask, nxy
   real(kind=wp), allocatable :: BUF1(:), BUF2(:)
   real(kind=wp), external :: ddot_
-  integer(kind=iwp) :: iTag_E4 ! tag of the reused CI vector for CI_Epq_Psi
 
   locx = 1
   locy = 1
@@ -1236,11 +1227,11 @@ subroutine NEVPT2_E4_XYder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYde
         if (ip1 /= ip2) then
           ! EvxEtu = EtuEvx + Evu del(tx) - Etx del(vu)
           buft(1:nsgm1) = buf2(1:nsgm1)
-          if ((itlev == ixlev) .and. (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iulev),CI_Lib_Space(istate)%ISm(ivlev)), &
-            CI_Lib_Space(istate)%STSym))) &
+          if ((itlev == ixlev) .and. &
+              (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(iulev),CI_Lib_Space(istate)%ISm(ivlev)),CI_Lib_Space(istate)%STSym))) &
             call CI_Epq_Psi(istate,IVLEV,IULEV,+One,CI_Lib_Space(istate)%STSym,CI,BUFT(1:nsgm1))
-          if ((iulev == ivlev) .and. (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(itlev),CI_Lib_Space(istate)%ISm(ixlev)), &
-            CI_Lib_Space(istate)%STSym))) &
+          if ((iulev == ivlev) .and. &
+              (iSym == Mul(Mul(CI_Lib_Space(istate)%ISm(itlev),CI_Lib_Space(istate)%ISm(ixlev)),CI_Lib_Space(istate)%STSym))) &
             call CI_Epq_Psi(istate,ITLEV,IXLEV,-One,CI_Lib_Space(istate)%STSym,CI,BUFT(1:nsgm1))
           do iylev=1,nlev
             iy = CI_Lib_Space(istate)%L2Act(iylev)
@@ -1273,9 +1264,7 @@ subroutine NEVPT2_E4_XYder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYde
   call Free_Tsk(ID)
 
 # ifdef _MOLCAS_MPP_
-  if (is_real_par() .and. do_zder) then
-    call GADGOP(Zder(:,:),MXCI*NXYVEC,'+')
-  end if
+  if (is_real_par() .and. do_zder) call GADGOP(Zder(:,:),MXCI*NXYVEC,'+')
 # endif
 
 end subroutine NEVPT2_E4_XYder1

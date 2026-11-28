@@ -15,7 +15,7 @@
 
 subroutine AI(JTYP,ITAI,L0,L1,L2,L3)
 
-use guga_global, only: COUP, IADD10, ICOUP, ICOUP1, ICH, IJ, IOUT, IRC, IWAY, IX, J1, J2, JNDX, JRC, LN, Lu_10, MXVERT, NBUF, NMAT
+use guga_global, only: COUP, IADD10, ICH, ICOUP, ICOUP1, IJ, IOUT, IRC, IWAY, IX, J1, J2, JNDX, JRC, LN, Lu_10, MXVERT, NBUF, NMAT
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -173,14 +173,10 @@ do I=1,NCOP
 end do
 call ADD_INFO('GUGA_CHKSUM',[CHKSUM],1,8)
 if (JTYP == 0) write(u6,600) NMAT
-if (JTYP == 0) then
-  return
-end if
+if (JTYP == 0) return
 write(u6,601) NMAT
 IAD10(1) = JMAX
 write(u6,602) JMAX
-
-return
 
 600 format(/,6X,'COEFFICIENTS FOR AI',I11)
 601 format(/,6X,'COEFFICIENTS FOR ABCI',I9)

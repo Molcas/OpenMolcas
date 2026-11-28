@@ -59,6 +59,4 @@ call DGEMM_('N','N',nDim,1,mInt,One,uB,nDim,SS,mInt,Zero,F,nDim)
 call mma_deallocate(uB)
 call mma_deallocate(uInv)
 
-return
-
 end subroutine FIXIC

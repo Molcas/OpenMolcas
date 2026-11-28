@@ -184,13 +184,13 @@ do iComp=1,nComp
       lpole = 0
       if (LBL == 'MLTP') then
         read(Label,'(5X,I3)') lpole
-      else if (LBL == 'PAM ') then
+      else if (LBL == 'PAM') then
         read(Label,'(5X,I1)') lpole
       else if (LBL == 'L_MP') then
         read(Label,'(5X,I1)') lpole
       else if (LBL(1:2) == 'EF') then
         read(Label,'(2X,I1)') lpole
-      else if (LBL == 'DMS ') then
+      else if (LBL == 'DMS') then
         lpole = 3
       else if (LBL == 'VELO') then
         lpole = 1
@@ -248,7 +248,7 @@ do iComp=1,nComp
       else
         L_Temp = 'EMFR0  I'
       end if
-    else if (Label(1:5) == 'EMFR ') then
+    else if (Label(1:5) == 'EMFR') then
       iComp_ = mod(iComp+2,3)+1
       if ((iComp+2)/3 == 1) then
         L_Temp = 'EMFR  RS'
@@ -275,7 +275,7 @@ do iComp=1,nComp
         L_Temp = 'TMOM2  I'
         iComp_ = 1
       end if
-    else if (Label(1:5) == 'TMOM ') then
+    else if (Label(1:5) == 'TMOM') then
       iComp_ = mod(iComp+2,3)+1
       if ((iComp+2)/3 == 1) then
         L_Temp = 'TMOM  RS'
@@ -299,8 +299,8 @@ do iComp=1,nComp
   end if
 end do  ! iComp
 
-if (Label == 'Attract ') call Add_info('SEWARD_ATTRACT',Array(ip(1)),1,5)
-if (Label == 'Kinetic ') call Add_info('SEWARD_KINETIC',Array(ip(1)),1,5)
+if (Label == 'Attract') call Add_info('SEWARD_ATTRACT',Array(ip(1)),1,5)
+if (Label == 'Kinetic') call Add_info('SEWARD_KINETIC',Array(ip(1)),1,5)
 if (Label == 'Mltpl  1') call Add_info('SEWARD_MLTPL1X',Array(ip(1)),1,5)
 !                                                                      *
 !***********************************************************************
@@ -311,6 +311,5 @@ call mma_deallocate(Array)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine OneEl

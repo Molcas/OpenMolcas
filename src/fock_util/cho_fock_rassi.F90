@@ -180,7 +180,6 @@ do jSym=1,nSym
 
     do iBatch=1,nBatch
 
-
       if (iBatch == nBatch) then
         JNUM = nVrs-nVec*(nBatch-1)
       else
@@ -265,7 +264,7 @@ do jSym=1,nSym
 
       if (irc /= 0) then
         rc = irc
-        write(u6,*) 'CHO_X_getVtra failed! '
+        write(u6,*) 'CHO_X_getVtra failed!'
         return
       end if
 
@@ -282,12 +281,8 @@ do jSym=1,nSym
         ! ---------------------------------------------------------------------
         NK = nIsh(iSymk)
 
-        if (iSkip(iSymk) /= 0) then
-
-          call DGEMM_Tri('T','N',NBAS(iSyma),NBAS(iSyma),NK*JNUM,FactXI,Laq(kDen)%SB(iSymk)%A3,NK*JNUM,Laq(kDen)%SB(iSymk)%A3, &
-                         NK*JNUM,One,FLT(1)%SB(iSyma)%A1,NBAS(iSyma))
-
-        end if
+        if (iSkip(iSymk) /= 0) call DGEMM_Tri('T','N',NBAS(iSyma),NBAS(iSyma),NK*JNUM,FactXI,Laq(kDen)%SB(iSymk)%A3,NK*JNUM, &
+                                              Laq(kDen)%SB(iSymk)%A3,NK*JNUM,One,FLT(1)%SB(iSyma)%A1,NBAS(iSyma))
 
         ! --------------------------------------------------------------------
       end do ! loop over MOs symmetries
@@ -409,7 +404,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/TRANSFORM VECTORS                    ',tread(1),tread(2)
@@ -431,7 +426,7 @@ if (Debug) then ! to avoid double printing in RASSI-debug
   write(u6,'(6X,A)')
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
-      write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+      write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
       write(u6,'(6X,A)')
       write(u6,'(6X,A,I2)') 'SYMMETRY SPECIES:',ISYM
       call TRIPRT('','',FLT(1)%SB(ISYM)%A1,NBAS(ISYM))
@@ -442,7 +437,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_FOCK_RASSI

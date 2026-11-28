@@ -111,8 +111,8 @@ subroutine Print_Info()
     call xc_f03_func_end(func)
   end do
 
-100 format(6x,'* ',a)
-101 format(8x,'- ',a,' doi:',a)
+  100 format(6x,'* ',a)
+  101 format(8x,'- ',a,' doi:',a)
 
 end subroutine Print_Info
 
@@ -133,9 +133,9 @@ subroutine Find_Functional(Label)
   real(kind=wp) :: Coeff
   character(len=256) :: Line
   character(len=80) :: Labels(nFuncs_max), Word1, Word2
-  integer(kind=iwp), external :: IsFreeUnit
   type(xc_f03_func_t) :: func(nFuncs_max)
   type(xc_f03_func_info_t) :: info(nFuncs_max)
+  integer(kind=iwp), external :: IsFreeUnit
 
   Def_ExFac = Zero
   Def_nFuncs = 0

@@ -22,6 +22,7 @@ integer(kind=iwp), intent(out) :: nfield
 integer(kind=iwp) :: ialias, ich, icom, ieof, ieofield, ieol, iff, ihadchar, ilength, ilinebeg, ilineend, ind, indmin, istatus, &
                      jline
 integer(kind=iwp), parameter :: nalias = 2, nblank = 2, ncomeol = 3, neof = 2, neofield = 1, neol = 4
+logical(kind=iwp), parameter :: blankdelim = .true. ! BLANKDELIM signifies whether blanks are used to delimit fields
 character(len=*), parameter :: alias(nalias,2) = reshape(['={   ',';    ','}    ',';END;'],[nalias,2]), &
                                blanks(nblank) = [' ',','], &
                                comeol(ncomeol) = ['***','!  ','*  '], & ! COMEOL are comments that comment out the rest of the line
@@ -29,7 +30,6 @@ character(len=*), parameter :: alias(nalias,2) = reshape(['={   ',';    ','}    
                                eof(neof) = ['---       ','ENDOFINPUT'], &
                                eofield(neofield) = [' '], &
                                eol(neol) = [';','=','{','}']
-logical(kind=iwp), parameter :: blankdelim = .true. ! BLANKDELIM signifies whether blanks are used to delimit fields
 
 do
   if (nline == -1) then
@@ -143,7 +143,5 @@ do
     if (len_trim(line(ilinebeg:ilineend)) /= 0) exit
   end if
 end do
-
-return
 
 end subroutine rdline_cvb

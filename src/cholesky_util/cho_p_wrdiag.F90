@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_WrDiag()
-!
 ! Purpose: store global diagonal on disk (Parallel only).
 !          NB: on exit, initial global diagonal is stored!
 

@@ -91,6 +91,4 @@ call idafile(lunt3,1,T3IntPos,mbas,iaddr)
 !4 close t3nam file
 call daclos(lunt3)
 
-return
-
 end subroutine t3reorg

@@ -44,7 +44,7 @@ real(kind=wp), intent(out) :: P2_ontop(nP2_ontop,mGrid), P2_ontop_d(np2_ontop,nG
 real(kind=wp), intent(in) :: D1mo(nd1mo), TabMO(mAO,mGrid,nMOs), CMO(nCMO), P2MOCube(NASHT,mGrid), P2MOCubex(NASHT,nPMO3p), &
                              P2MOCubey(NASHT,nPMO3p), P2MOCubez(NASHT,nPMO3p), MOs(NASHT,mGrid), MOx(NASHT,mGrid), &
                              MOy(NASHT,mGrid), MOz(NASHT,mGrid)
-real(kind=wp), intent(inout) :: RhoA(mRho,mGrid), RhoI(mRho,mGrid)
+real(kind=wp), intent(inout) :: RhoI(mRho,mGrid), RhoA(mRho,mGrid)
 logical(kind=iwp), intent(in) :: ft
 integer(kind=iwp) :: g_eff, i, i_, iCoord, iCoord1, iCoord2, iCoord3, iGrid, iIrrep, ilist_s, IOff1, iOff2, iOffF, jOffA_, jOffB_, &
                      k, k_, kIrrep, kl, l, l_, lIrrepx, nBasf, nOccO, NumAsh, NumIsh
@@ -379,7 +379,5 @@ if (NumAsh /= 0) then
 
 end if
 call mma_deallocate(dTabMO)
-
-return
 
 end subroutine Do_Pi2Grad

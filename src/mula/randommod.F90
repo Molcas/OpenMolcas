@@ -97,9 +97,7 @@ subroutine Rmarin(ij,kl)
       j = k
       k = m
       l = mod(53*l+1,169)
-      if (mod(l*m,64) >= 32) then
-        s = s+t
-      end if
+      if (mod(l*m,64) >= 32) s = s+t
       t = Half*t
     end do
     U(ii) = s
@@ -116,7 +114,7 @@ subroutine Rmarin(ij,kl)
 
 end subroutine Rmarin
 
-subroutine Ranmar(rvec,len)
+subroutine Ranmar(rvec,lenr)
 ! This is the random number generator proposed by George Marsaglia in
 ! Florida State University Report: FSU-SCRI-87-50
 ! It was slightly modified by F. James to produce an array of pseudorandom
@@ -125,8 +123,8 @@ subroutine Ranmar(rvec,len)
   use Constants, only: Zero, One
   use Definitions, only: u6
 
-  integer(kind=iwp), intent(in) :: len
-  real(kind=wp), intent(out) :: rvec(len)
+  integer(kind=iwp), intent(in) :: lenr
+  real(kind=wp), intent(out) :: rvec(lenr)
   integer(kind=iwp) :: ivec
   real(kind=wp) :: uni
 
@@ -135,7 +133,7 @@ subroutine Ranmar(rvec,len)
     call abend()
   end if
 
-  do ivec=1,len
+  do ivec=1,lenr
     uni = u(i97)-u(j97)
     if (uni < Zero) uni = uni+One
     u(i97) = uni

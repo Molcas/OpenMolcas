@@ -11,6 +11,7 @@
 
 subroutine EPotPoint(Potte,nPick,Pick,DPick,T,Ti,NucNr,nB,iAtom,jAtom,Center)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -21,14 +22,14 @@ real(kind=wp), intent(out) :: Potte(nPick)
 real(kind=wp), intent(in) :: DPick(nPick), T(nB,nB), Ti(nB,nB)
 integer(kind=iwp) :: iB1, iB2, iC1, iC2, iComp, iOpt, iPo, iPoint, irc, iSmLbl, nB2, nDens
 real(kind=wp) :: dEx
-character(len=10) :: Label
 logical(kind=iwp) :: Found
+character(len=10) :: Label
 real(kind=wp), allocatable :: D1ao(:), D_Sq(:,:), DTrans(:,:), PP(:), PSq(:,:), PTr(:,:), TEMP(:,:)
 
 ! Loop through all points, pick out the relevant ones, obtain the
 ! partial expectation value from the appropriate basis and return.
 
-nB2 = nB*(nB+1)/2
+nB2 = nTri_Elem(nB)
 call mma_allocate(D_Sq,nB,nB,label='DSq')
 call Qpg_darray('D1ao',Found,nDens)
 if (Found .and. (nDens /= 0)) then
@@ -72,9 +73,7 @@ do iPoint=1,nPick
     do iB2=1,nB
       iC1 = Center(iB1)
       iC2 = Center(iB2)
-      if (((iC1 == iAtom) .and. (iC2 == jAtom)) .or. ((iC1 == jAtom) .and. (iC2 == iAtom))) then
-        dEx = dEx+DTrans(iB2,iB1)*PTr(iB2,iB1)
-      end if
+      if (((iC1 == iAtom) .and. (iC2 == jAtom)) .or. ((iC1 == jAtom) .and. (iC2 == iAtom))) dEx = dEx+DTrans(iB2,iB1)*PTr(iB2,iB1)
     end do
   end do
 
@@ -95,7 +94,5 @@ call mma_deallocate(DTrans)
 call mma_deallocate(PP)
 call mma_deallocate(PSq)
 call mma_deallocate(PTr)
-
-return
 
 end subroutine EPotPoint

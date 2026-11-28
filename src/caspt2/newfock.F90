@@ -57,7 +57,7 @@ integer(kind=iwp) :: I, IA, IATOT, IDDVX, IDREF, IDTT, IDTU, IDUT, IFGFOCK, II, 
                      LXPQ, LXQP, MA, MI, MTRES, N3, NA, NA2, NA3, NAS, NASQES, NASQT, NATR, NATRES, NI, NIA, NINTBUF, NO, NOSQES, &
                      NOTRES, NS, NSCR, NSCR1, NSCR2, NSCR3, NSQES, NTRES
 real(kind=wp) :: D, DDVX, EIGVAL, VAL, VALTU, VALUT, X
-real(kind=wp), allocatable :: INTBUF(:), DSQ(:), DD(:), DDTR(:), TWOMDSQ(:), XMAT(:), SC(:)
+real(kind=wp), allocatable :: DD(:), DDTR(:), DSQ(:), INTBUF(:), SC(:), TWOMDSQ(:), XMAT(:)
 
 ! I never meant to cause you any sorrow
 if (FOCKTYPE == 'STANDARD') return

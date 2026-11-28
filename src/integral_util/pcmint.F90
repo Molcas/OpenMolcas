@@ -89,7 +89,7 @@ end if
 ! operator but the unit operator.
 
 nStab_ = 1
-jStab_ = 0
+jStab_(:) = 0
 
 ! Loop over tiles.
 

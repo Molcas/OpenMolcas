@@ -34,8 +34,8 @@ real(kind=wp) :: XYZ(3)
 logical(kind=iwp) :: Do_ESPF, Exists
 character(len=180) :: Line
 character(len=2) :: Symbol
-real(kind=wp), allocatable :: Coor_h(:,:), h_xyz(:,:)
 integer(kind=iwp), allocatable :: AN_h(:), h_AN(:)
+real(kind=wp), allocatable :: Coor_h(:,:), h_xyz(:,:)
 character(len=LenIn), allocatable :: LabMMO(:)
 integer(kind=iwp), external :: iPrintLevel, IsFreeUnit
 character(len=180), external :: Get_Ln
@@ -64,7 +64,7 @@ if (Do_ESPF) then
   if (Exists) then
     ITkQMMM = IsFreeUnit(25)
     call Molcas_Open(ITkQMMM,'QMMM')
-    Line = ' '
+    Line = ''
     do while (index(Line,'TheEnd ') == 0)
       Line = Get_Ln(ITkQMMM)
 
@@ -173,7 +173,4 @@ nHidden = nKept
 call mma_deallocate(h_AN)
 call mma_deallocate(h_xyz)
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine Hidden

@@ -12,8 +12,7 @@
 subroutine CD_AInv(A,n,AInV,Thr_CD)
 
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: One
-use Constants, only: Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -70,7 +69,7 @@ call mma_allocate(Tmp2,n,n,Label='Tmp2')
 
 ! I
 call unitmat(Tmp,n)
-Tmp2(:,:) = Tmp
+Tmp2(:,:) = Tmp(:,:)
 ! I-AA^-1
 call DGEMM_('N','N',n,n,n,-One,A,n,AInv,n,One,Tmp,n)
 call RecPrt('I-AA^-1','(6G20.12)',Tmp,n,n)
@@ -86,6 +85,5 @@ call mma_deallocate(Tmp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine CD_AInv

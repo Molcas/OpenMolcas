@@ -95,6 +95,4 @@ end if
 call Timing(Time(2),dum1,dum2,dum3)
 TimePage = TimePage+Time(2)-Time(1)
 
-return
-
 end subroutine Load_tmp_Sig_vec

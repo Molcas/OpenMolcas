@@ -12,9 +12,8 @@
 subroutine MKSBMAT()
 ! Set up S and B matrices for cases 1..13.
 
-use caspt2_global, only: iPrGlb
 use PrintLevel, only: DEBUG, VERBOSE
-use caspt2_global, only: DREF, LUSOLV, PREF
+use caspt2_global, only: DREF, iPrGlb, LUSOLV, PREF
 use caspt2_module, only: NASHT, NG1, NG2, NG3
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6, byte

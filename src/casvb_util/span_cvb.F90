@@ -47,6 +47,4 @@ end do
 ierr = 1
 call nize_cvb(a,nlin,s,n,metr,ierr)
 
-return
-
 end subroutine span_cvb

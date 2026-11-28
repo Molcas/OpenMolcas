@@ -31,7 +31,7 @@ vblock_isp(1) = maxnu/nprocs
 
 !mp
 tmp = 1
-if (maxnu >= 100) tmp = int((2*nprocs)**(One/Three))
+if (maxnu >= 100) tmp = int((2*nprocs)**(One/Three),kind=iwp)
 
 do while (tmp*nTri_Elem(tmp) < nprocs)
   tmp = tmp+1
@@ -216,7 +216,5 @@ write(u6,'(2x,A,I5)') 'Virtual orbitals will be treated in blocks of:',vblock
 if (printkey >= 10) write(u6,'(2x,A,I11,A,I11,A)') 'Memory requirement:',max(t3_size,t3_size_a),' Words;    remaining:', &
                                                    krem-max(t3_size,t3_size_a),' Words'
 call xflush(u6)
-
-return
 
 end subroutine v_size_t3

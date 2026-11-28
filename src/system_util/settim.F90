@@ -32,7 +32,7 @@ use UnixInfo, only: Heuer
 use Definitions, only: wp
 
 implicit none
-real(kind=wp) :: elapse, usercpu, syscpu
+real(kind=wp) :: elapse, syscpu, usercpu
 
 call timingcinit()
 call timingc(elapse,usercpu,syscpu)

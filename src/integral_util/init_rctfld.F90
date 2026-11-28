@@ -33,9 +33,9 @@ MM(:,:) = Zero
 if (iXPolType > 0) nGrid = nXF
 if (lLangevin .or. (iXPolType > 0)) then
   if (lLangevin) then
-    maxa = int(radlat/scala)
-    maxb = int(radlat/scalb)
-    maxc = int(radlat/scalc)
+    maxa = int(radlat/scala,kind=iwp)
+    maxb = int(radlat/scalb,kind=iwp)
+    maxc = int(radlat/scalc,kind=iwp)
     nabc = (2*maxa+2)*(2*maxb+2)*(2*maxc+2)
     nGrid = nGrid+nabc*latato
   end if
@@ -58,7 +58,5 @@ if (lLangevin .or. (iXPolType > 0)) then
 end if
 if (.not. PCM) NonEq_Ref = NonEq
 call Init_PCM(NonEq,iCharge)
-
-return
 
 end subroutine Init_RctFld

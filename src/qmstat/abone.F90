@@ -46,9 +46,7 @@ else if ((iLdiff == 0) .and. (iLpoi == 1)) then
   ! s-p
 
   Sigma = dMul(3)
-  if (lDiffA) then
-    Sigma = dMul(1)
-  end if
+  if (lDiffA) Sigma = dMul(1)
   DAMP = (One+Two*er+Two*er**2)*Ex
   Colle(1) = Sigma*Rinv**2*(One-DAMP)
 
@@ -56,9 +54,7 @@ else if ((iLdiff == 0) .and. (iLpoi == 2)) then
   ! s-d
 
   Sigma = dMul(3)
-  if (lDiffA) then
-    Sigma = dMul(1)
-  end if
+  if (lDiffA) Sigma = dMul(1)
   DAMP = (One+Two*er+Two*er**2+Four*er**3/Three)*Ex
   Colle(1) = Sigma*Rinv**3*(One-DAMP)
 
@@ -66,9 +62,7 @@ else if ((iLdiff == 1) .and. (iLpoi == 0)) then
   ! p-s
 
   Sigma = dMul(1)
-  if (lDiffA) then
-    Sigma = dMul(3)
-  end if
+  if (lDiffA) Sigma = dMul(3)
   DAMP = (One+Two*er+Two*er**2+er**3)*Ex
   Colle(1) = Sigma*Rinv**2*(One-DAMP)
 
@@ -108,7 +102,5 @@ else
   write(u6,*) 'Too high momentum!'
   call Quit(_RC_IO_ERROR_READ_)
 end if
-
-return
 
 end subroutine ABOne

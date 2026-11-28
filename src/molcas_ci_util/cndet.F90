@@ -88,6 +88,4 @@ end if
 
 IPRINT = 0
 
-return
-
 end subroutine CNDET

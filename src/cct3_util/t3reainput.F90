@@ -71,8 +71,9 @@ subroutine t3reainput()
 !   (default=1)
 !   .....   - can be added
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, eps, filerst, fullprint, ijsegkey, imax, imin, iokey, ispin, jmax, jmin, keysa, lsym, maxorb, &
-                       maxspace, mchntyp, mhkey, mmul, noa, nob, noop, norb, nshf, nsym, nva, nvb, slim, shifto, shiftv, symimax, &
+                       maxspace, mchntyp, mhkey, mmul, noa, nob, noop, norb, nshf, nsym, nva, nvb, shifto, shiftv, slim, symimax, &
                        symimin, symjmax, symjmin, typden, typt3
 use spool, only: Close_LuSpool, Spoolinp
 use Constants, only: Zero, One
@@ -106,7 +107,7 @@ dimm(5,1:nsym) = norb(1:nsym)
 !3 define nshf
 
 do nhelp=1,maxorb
-  nshf(nhelp) = (nhelp-1)*(nhelp-2)/2
+  nshf(nhelp) = nTri_Elem(nhelp-2)
 end do
 
 !4 define defaults
@@ -139,7 +140,7 @@ jmax = 0
 LuSpool = 17
 call SpoolInp(LuSpool)
 rewind(LuSpool)
-TITLE = ' '
+TITLE = ''
 do
   read(LuSpool,'(A80)') LINE
   call UPCASE(LINE)
@@ -161,14 +162,10 @@ do
     read(LuSpool,*) keysa
     if ((keysa > 4) .or. (keysa < 0)) then
       keysa = 0
-      if (fullprint >= 0) then
-        write(u6,*) ' Warning!!!, keysa was changed to 0'
-      end if
+      if (fullprint >= 0) write(u6,*) ' Warning!!!, keysa was changed to 0'
     end if
     if ((keysa /= 0) .and. (typden == 0)) then
-      if (fullprint >= 0) then
-        write(u6,*) ' Warning!!!, typden is incompatible with SA'
-      end if
+      if (fullprint >= 0) write(u6,*) ' Warning!!!, typden is incompatible with SA'
     end if
   else if (LINE(1:4) == 'LOAD') then
     read(LuSpool,*) filerst
@@ -176,9 +173,7 @@ do
     read(LuSpool,*) mchntyp,slim
     if ((mchntyp < 1) .or. (mchntyp > 2)) then
       mchntyp = 1
-      if (fullprint >= 0) then
-        write(u6,*) ' Warning!!!, mchntyp was changed to 1'
-      end if
+      if (fullprint >= 0) write(u6,*) ' Warning!!!, mchntyp was changed to 1'
     end if
   else if (LINE(1:4) == 'T3SH') then
     read(LuSpool,*) shifto,shiftv
@@ -207,12 +202,11 @@ do
   else if (LINE(1:4) == 'IJSE') then
     ijsegkey = 1
     read(LuSpool,*) symimin,imin,symjmin,jmin,symimax,imax,symjmax,jmax
-  else if (LINE(1:4) == 'END ') then
+  else if (LINE(1:4) == 'END') then
     exit
   end if
 end do
 
 call Close_LuSpool(LuSpool)
-return
 
 end subroutine t3reainput

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_WrRstC(iPass)
-!
 ! Purpose: write global restart info to disk.
 
 use Cholesky, only: Cho_Real_Par, LuRst, LuRst_G, nSym, NumCho, NumCho_G, TMISC

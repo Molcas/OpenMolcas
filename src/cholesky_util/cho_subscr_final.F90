@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SubScr_Final()
-!
 ! Purpose: finalize (de-allocate memory) screening in vector
 !          subtraction.
 

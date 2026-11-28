@@ -55,6 +55,4 @@ k = nTri3_Elem1(la+lb)-nTri3_Elem1(max(la,lb)-1)
 
 Mem = MemM10+max(nMem,k)
 
-return
-
 end subroutine M1Mem

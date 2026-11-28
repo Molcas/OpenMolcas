@@ -63,6 +63,4 @@ call Get_Exc_dft(nh1,Grad,nGrad,DFTFOCK,F_DFT,D_DS,nBT,2,KSDFT)
 call mma_deallocate(D_DS)
 call mma_deallocate(F_DFT)
 
-return
-
 end subroutine Get_Enondyn_dft

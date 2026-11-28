@@ -24,6 +24,4 @@ do i=1,nSym
   NVEC(i) = NumCho(i)
 end do
 
-return
-
 end subroutine Get_NVnode

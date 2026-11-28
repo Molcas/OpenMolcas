@@ -49,6 +49,4 @@ do jRab=1,nnBstR(jSym,iLoc)
 
 end do  ! jRab loop
 
-return
-
 end subroutine switch_density

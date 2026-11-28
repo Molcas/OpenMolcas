@@ -132,8 +132,6 @@ subroutine IniLst(iLList,incore)
   call StlLst(iLList)
 # endif
 
-  return
-
 end subroutine IniLst
 
 subroutine PutVec(vec,lvec,iterat,opcode,iLList)
@@ -170,7 +168,7 @@ subroutine PutVec(vec,lvec,iterat,opcode,iLList)
 
       if (iroot > 0) then
         if (nLList(iroot,4) == iterat) return
-      endif
+      end if
 
     case ('OVWR')
       do while ((iroot > 0))
@@ -222,8 +220,6 @@ subroutine PutVec(vec,lvec,iterat,opcode,iLList)
   lislen = lislen+1
   nLList(iLList,1) = iroot
   nLList(iLList,2) = lislen
-
-  return
 
 end subroutine PutVec
 
@@ -319,8 +315,6 @@ subroutine InfNod(inode,iterat,ipnext,ipvec,lvec)
   ipvec = nLList(inode,1)
   lvec = nLList(inode,3)
 
-  return
-
 end subroutine InfNod
 
 function InCore_f(inode)
@@ -334,8 +328,6 @@ function InCore_f(inode)
   else
     InCore_f = .false.
   end if
-
-  return
 
 end function InCore_f
 
@@ -351,8 +343,6 @@ function LLErr(iLList)
     LLErr = .true.
   end if
 
-  return
-
 end function LLErr
 
 function LLLen(iLList)
@@ -362,8 +352,6 @@ function LLLen(iLList)
   integer(kind=iwp), intent(in) :: iLList
 
   LLLen = nLList(iLList,2)
-
-  return
 
 end function LLLen
 
@@ -387,8 +375,6 @@ subroutine iVPtr(vptr1,nvptr1,inode)
   else
     call GetVec(nLList(inode,4),inode,idum1,vptr1,nLList(inode,3))
   end if
-
-  return
 
 end subroutine iVPtr
 

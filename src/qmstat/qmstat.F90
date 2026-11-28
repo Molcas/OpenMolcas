@@ -215,6 +215,4 @@ call Qmstat_end()
 
 ireturn = 0
 
-return
-
 end subroutine Qmstat

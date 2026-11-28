@@ -158,7 +158,7 @@ do lsym=0,mirrep-1
               nskip2 = npam(4,lsym)
               ntuv = nash(isym)*nash(jsym)*nash(ksym)
               do l=lsta,lend
-                ioff1 = iocmox+int(ipam(iopam4+l))
+                ioff1 = iocmox+int(ipam(iopam4+l),kind=iwp)
                 ioff2 = ioff2+1
                 call dcopy_(ncopy,CMO(ioff1,indi(1)),nskip1,Cred(ioff2),nskip2)
               end do
@@ -171,7 +171,7 @@ do lsym=0,mirrep-1
               nskip2 = npam(3,ksym)
               nltu = nash(isym)*nash(jsym)*npam(4,lsym)
               do k=ksta,kend
-                ioff1 = iocmov+int(ipam(iopam3+k))
+                ioff1 = iocmov+int(ipam(iopam3+k),kind=iwp)
                 ioff2 = ioff2+1
                 call dcopy_(ncopy,CMO(ioff1,indi(2)),nskip1,Cred(ioff2),nskip2)
               end do
@@ -184,7 +184,7 @@ do lsym=0,mirrep-1
               nskip2 = npam(2,jsym)
               nklt = nash(isym)*npam(3,ksym)*npam(4,lsym)
               do j=jsta,jend
-                ioff1 = iocmou+int(ipam(iopam2+j))
+                ioff1 = iocmou+int(ipam(iopam2+j),kind=iwp)
                 ioff2 = ioff2+1
                 call dcopy_(ncopy,CMO(ioff1,indi(3)),nskip1,Cred(ioff2),nskip2)
               end do
@@ -198,7 +198,7 @@ do lsym=0,mirrep-1
               nskip2 = npam(1,isym)
               njkl = npam(2,jsym)*npam(3,ksym)*npam(4,lsym)
               do i=ista,iend
-                ioff1 = iocmot+int(ipam(iopam1+i))
+                ioff1 = iocmot+int(ipam(iopam1+i),kind=iwp)
                 ioff2 = ioff2+1
                 call dcopy_(ncopy,CMO(ioff1,indi(4)),nskip1,Cred(ioff2),nskip2)
               end do
@@ -262,7 +262,7 @@ do lsym=0,mirrep-1
             nskip2 = npam(4,lsym)
             ntuv = nash(isym)*nash(jsym)*nash(ksym)
             do l=lsta,lend
-              ioff1 = iocmox+int(ipam(iopam4+l))
+              ioff1 = iocmox+int(ipam(iopam4+l),kind=iwp)
               ioff2 = ioff2+1
               call dcopy_(ncopy,CMO(ioff1,1),nskip1,Cred(ioff2),nskip2)
             end do
@@ -275,7 +275,7 @@ do lsym=0,mirrep-1
             nskip2 = npam(3,ksym)
             nltu = nash(isym)*nash(jsym)*npam(4,lsym)
             do k=ksta,kend
-              ioff1 = iocmov+int(ipam(iopam3+k))
+              ioff1 = iocmov+int(ipam(iopam3+k),kind=iwp)
               ioff2 = ioff2+1
               call dcopy_(ncopy,CMO(ioff1,1),nskip1,Cred(ioff2),nskip2)
             end do
@@ -288,7 +288,7 @@ do lsym=0,mirrep-1
             nskip2 = npam(2,jsym)
             nklt = nash(isym)*npam(3,ksym)*npam(4,lsym)
             do j=jsta,jend
-              ioff1 = iocmou+int(ipam(iopam2+j))
+              ioff1 = iocmou+int(ipam(iopam2+j),kind=iwp)
               ioff2 = ioff2+1
               call dcopy_(ncopy,CMO(ioff1,1),nskip1,Cred(ioff2),nskip2)
             end do
@@ -302,7 +302,7 @@ do lsym=0,mirrep-1
             nskip2 = npam(1,isym)
             njkl = npam(2,jsym)*npam(3,ksym)*npam(4,lsym)
             do i=ista,iend
-              ioff1 = iocmot+int(ipam(iopam1+i))
+              ioff1 = iocmot+int(ipam(iopam1+i),kind=iwp)
               ioff2 = ioff2+1
               call dcopy_(ncopy,CMO(ioff1,1),nskip1,Cred(ioff2),nskip2)
             end do
@@ -355,17 +355,17 @@ do lsym=0,mirrep-1
           end if
 
           do l=lsta,lend
-            is = int(ipam(iopam4+l))
+            is = int(ipam(iopam4+l),kind=iwp)
             loff = nnpam3*(l-1)
             do k=ksta,kend
-              ir = int(ipam(iopam3+k))
+              ir = int(ipam(iopam3+k),kind=iwp)
               irs = iTri(ir,is)
               kloff = nnpam2*(k-1+loff)
               do j=jsta,jend
-                iq = int(ipam(iopam2+j))
+                iq = int(ipam(iopam2+j),kind=iwp)
                 jkloff = nnpam1*(j-1+kloff)
                 do i=ista,iend
-                  ip = int(ipam(iopam1+i))
+                  ip = int(ipam(iopam1+i),kind=iwp)
                   ipq = iTri(ip,iq)
                   ipso = i+jkloff
 
@@ -446,7 +446,5 @@ end do
 #ifdef _DEBUGPRINT_
 call RecPrt('PSOPam',' ',PSOPam,nnPam1*nnPam2,nnPam3*nnPam4)
 #endif
-
-return
 
 end subroutine ptrans_sa

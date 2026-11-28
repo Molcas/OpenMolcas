@@ -35,9 +35,7 @@ end do
 ! Compute eigenvectors and eigenfunctions
 
 iOpt = 1
-if (nX > 0) then
-  call Not_DGeEv(iOpt,H,nX,EVal,EVec,nX,nX)
-end if
+if (nX > 0) call Not_DGeEv(iOpt,H,nX,EVal,EVec,nX,nX)
 
 ! Compute the harmonic frequencies
 
@@ -75,7 +73,5 @@ do iHarm=1,nX-1
     end if
   end do
 end do
-
-return
 
 end subroutine FREQ_i

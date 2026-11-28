@@ -17,8 +17,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: KDGN, IFUNCT, NSS
-complex(kind=wp), intent(in) :: DIPSOm(3,NSS,NSS)
-complex(kind=wp), intent(in) :: SPNSFS(3,NSS,NSS)
+complex(kind=wp), intent(in) :: DIPSOm(3,NSS,NSS), SPNSFS(3,NSS,NSS)
 integer(kind=iwp) :: i, Ico1, Iso1, j, jCo1, Jso2, l
 real(kind=wp) :: gtens(3), maxes(3,3)
 character :: angm
@@ -101,8 +100,8 @@ if (.false.) then
   do l=1,3
     MATL(:,:) = SPNSFS(L,:,:)
 
-    call ZGEMM('C','N',NSS,NSS,NSS,cOne,Z,NSS,MATL,NSS,cZero,TEMP,NSS)
-    call ZGEMM('N','N',NSS,NSS,NSS,cOne,TEMP,NSS,Z,NSS,cZero,MATL,NSS)
+    call ZGEMM_('C','N',NSS,NSS,NSS,cOne,Z,NSS,MATL,NSS,cZero,TEMP,NSS)
+    call ZGEMM_('N','N',NSS,NSS,NSS,cOne,TEMP,NSS,Z,NSS,cZero,MATL,NSS)
 
     SPNSO(L,:,:) = MATL(:,:)
   end do !l

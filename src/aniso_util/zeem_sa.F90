@@ -111,6 +111,4 @@ if (DBG) then
   end do
 end if
 
-return
-
 end subroutine ZEEM_SA

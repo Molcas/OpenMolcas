@@ -45,9 +45,9 @@ implicit none
 integer(kind=iwp) :: i, iBas, iComp, iDummy(7,8), iOff, iOpt, ipCMO(MxSym), ipFock(MxSym), ipX, ipY, iRc, iSym, iSymlb, jBas, k, &
                      kBas, Lu, nBasMax, nBasTot, nSqrTot, nTriTot, RC
 real(kind=wp) :: dsum, eps, orbene(MxBasis), Sik, Sjk
-real(kind=wp), allocatable :: Aux1(:), CMO(:), EVec(:), Fock(:), Hlf(:), Nrm(:), Ovl(:), SFk(:), TFk(:)
 character(len=80) :: Title
 character(len=8) :: Lbl
+real(kind=wp), allocatable :: Aux1(:), CMO(:), EVec(:), Fock(:), Hlf(:), Nrm(:), Ovl(:), SFk(:), TFk(:)
 
 !----------------------------------------------------------------------*
 ! Setup various counters.                                              *

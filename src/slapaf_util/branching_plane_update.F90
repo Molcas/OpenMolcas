@@ -128,6 +128,4 @@ call mma_deallocate(x1)
 call mma_deallocate(x0)
 if (iPrint >= 6) call RecPrt('CDV',' ',CDV,n,1)
 
-return
-
 end subroutine Branching_Plane_Update

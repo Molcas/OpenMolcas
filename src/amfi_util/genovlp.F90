@@ -12,6 +12,7 @@
 subroutine genovlp(Lhigh,coulovlp,eval)
 !bs generates overlap of normalized  primitives.
 
+use Index_Functions, only: nTri_Elem
 use AMFI_global, only: Lmax, MxprimL, normovlp, nprimit, OVLPinv, rootOVLP, rootOVLPinv
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -48,7 +49,7 @@ do L=0,Lhigh
   end do
   call Jacob(scratch,evecinv,n,MxprimL)
   do irun=1,n
-    eval(irun) = sqrt(scratch((irun*(irun+1))/2))
+    eval(irun) = sqrt(scratch(nTri_Elem(irun)))
   end do
   !bs ensure normalization of the vectors.
   do IRUN=1,n
@@ -79,7 +80,5 @@ end do
 nullify(tmp)
 call mma_deallocate(evecinv)
 call mma_deallocate(scratch)
-
-return
 
 end subroutine genovlp

@@ -59,7 +59,7 @@ end if
 
 ! Analyze the effective Hamiltonian:
 DSHIFT = Zero
-if (HEFF(1,1) <= -100.0_wp) DSHIFT = real(ceiling(HEFF(1,1)),kind=wp)
+if (HEFF(1,1) <= -100.0_wp) DSHIFT = real(ceiling(HEFF(1,1),kind=iwp),kind=wp)
 do I=1,NSTATE
   HEFF(I,I) = HEFF(I,I)-DSHIFT
 end do
@@ -130,9 +130,9 @@ do iloop=1,nloop
     else if (IFXMS) then
       variant = 'XMS'
     else if (IFDW) then
-      variant = 'DW '
+      variant = 'DW'
     else
-      variant = 'MS '
+      variant = 'MS'
     end if
     if (HZERO /= 'DYALL') then !! CASPT2
       write(u6,*)

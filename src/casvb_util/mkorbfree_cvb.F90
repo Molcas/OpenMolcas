@@ -130,6 +130,4 @@ end if
 nfr = nfrorb+nfrvb
 orbopt = (nfrorb /= 0)
 
-return
-
 end subroutine mkorbfree_cvb

@@ -74,6 +74,4 @@ call mma_deallocate(Diag)
 call mma_deallocate(EVec)
 call mma_deallocate(EVal)
 
-return
-
 end subroutine DiagMtrx_x

@@ -87,6 +87,4 @@ end if
 ndep_ij = ndep_ij-n_cancelled
 ndep_ji = ndep_ji-m_cancelled
 
-return
-
 end subroutine undepend2_cvb

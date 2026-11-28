@@ -22,8 +22,8 @@ integer(kind=iwp), intent(in) :: nmax, ifc
 character(len=*), intent(inout) :: arr(nmax)
 integer(kind=iwp), intent(inout) :: nread
 integer(kind=iwp) :: i, iaux(1), ierr, ifcuse
-character(len=100) :: string
 logical(kind=iwp) :: done
+character(len=100) :: string
 
 if (inputmode == 2) then
   call geth_cvb(iaux,1)
@@ -60,7 +60,5 @@ if (nmax > 0) then
   if (.not. done) call pushfield_cvb()
 end if
 if (inputmode == 1) call seths_cvb(arr,nread)
-
-return
 
 end subroutine string_cvb

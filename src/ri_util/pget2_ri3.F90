@@ -44,12 +44,11 @@ implicit none
 integer(kind=iwp), intent(in) :: iCmp(4), jBas, kBas, lBas, iAO(4), iAOst(4), nijkl, nPSO, nDSO, mV_k, nSA, nAct(0:7)
 real(kind=wp), intent(out) :: PSO(nijkl,nPSO), PMax
 real(kind=wp), intent(in) :: DSO(nDSO,nSA), ExFac, CoulFac, V_k(mV_k,nSA), Zpk(*)
-integer(kind=iwp) :: i, i2, i3, i4, iAdr, ij, ik, il, imo, iMO1, iMO2, Indkl, iSO, iThpkl, iVec, j, j2, j23, j3, j4, jAOj, jC, &
-                     jmo, jp, js, jSO, jSO_off, jSOj, jSym(0:7), k, kAct, kAOk, kmo, ks, kSO, kSOk, kSym(0:7), l, lAct, lAOl, &
-                     lCVec, lda, lmo, lOper, ls, lSO, lSOl, lSym(0:7), MemSO2, mijkl, n2j, nCumnnP(0:7), nCumnnP2(0:7), nJ, njSym, &
-                     nk, nkSym, nl, nlSym, ntmp
-integer(kind=iwp) :: iAdrBo(0:7), iBMP2, ikl, ilk, iOffLRbS(0:7,0:7), iS, j2s, kBslot(0:7), lBVec, mBMP2, nLRbS(0:7), &
-                     NumAuxS
+integer(kind=iwp) :: i, i2, i3, i4, iAdr, iAdrBo(0:7), iBMP2, ij, ik, ikl, il, ilk, imo, iMO1, iMO2, Indkl, iOffLRbS(0:7,0:7), iS, &
+                     iSO, iThpkl, iVec, j, j2, j23, j2s, j3, j4, jAOj, jC, jmo, jp, js, jSO, jSO_off, jSOj, jSym(0:7), k, kAct, &
+                     kAOk, kBslot(0:7), kmo, ks, kSO, kSOk, kSym(0:7), l, lAct, lAOl, lBVec, lCVec, lda, lmo, lOper, ls, lSO, &
+                     lSOl, lSym(0:7), mBMP2, MemSO2, mijkl, n2j, nCumnnP(0:7), nCumnnP2(0:7), nJ, njSym, nk, nkSym, nl, &
+                     nLRbS(0:7), nlSym, ntmp, NumAuxS
 real(kind=wp) :: B1, B2
 logical(kind=iwp) :: DoMP2
 #ifdef _DEBUGPRINT_
@@ -353,9 +352,7 @@ do i2=1,iCmp(2)
                   iMO1 = 1
                   iMO2 = 1
                   if (iVec == 2) iMO2 = 2
-                  if (iVec == 4) then
-                    iMO1 = 2
-                  end if
+                  if (iVec == 4) iMO1 = 2
 
                   do jAOj=0,jBas-1
                     jSOj = jSO+jAOj-nBas(j2)
@@ -417,9 +414,9 @@ do i2=1,iCmp(2)
               end if
 #             undef _MP2_
             else if (ExFac_ /= Zero) then
-            !                                                          *
-            !***********************************************************
-            !                                                          *
+              !                                                        *
+              !*********************************************************
+              !                                                        *
 
 #             define _EXCHANGE_
               if (j3 /= j4) then
@@ -496,7 +493,5 @@ Cpu = Cpu2-Cpu1
 Wall = Wall2-Wall1
 tbvec(1) = tbvec(1)+Cpu
 tbvec(2) = tbvec(2)+Wall
-
-return
 
 end subroutine PGet2_RI3

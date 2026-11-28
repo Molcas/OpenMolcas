@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_TRDENS(irc,DLT,Salpha,istate,jstate,iType,DoExch,labB)
-!
 ! Author:  F. Aquilante and F. Segatta, Bologna ca. Oct 2015
 ! Modified by A. Kaiser, 2022
 !     Coulomb term from TDMAT  (level 2 BLAS) from Cholesky vectors
@@ -30,7 +29,7 @@ integer(kind=iwp), intent(out) :: irc
 type(DSBA_Type), intent(in) :: DLT(1), Salpha(1)
 integer(kind=iwp), intent(in) :: istate, jstate, iType
 logical(kind=iwp), intent(in) :: DoExch, labB
-integer(kind=iwp) :: dimX, iAddr, iBatch, iCase, iLoc, IREDC, iSym, iSwap, IVEC2, iVrs, JNUM, JRED, JRED_, JRED1, JRED2, JSYM, &
+integer(kind=iwp) :: dimX, iAddr, iBatch, iCase, iLoc, IREDC, iSwap, iSym, IVEC2, iVrs, JNUM, JRED, JRED1, JRED2, JRED_, JSYM, &
                      JVEC, k, kMOs, LREAD, LuT, LuT1, LuT2, LWork, MUSED, nBatch, nDen, nMOs, nRS, NUMV, nVec, nVrs
 real(kind=wp) :: dimX_real(1), TCC1, TCC2, tcoul(2), TCR1, TCR2, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), &
                  TWC1, TWC2, TWR1, TWR2
@@ -241,7 +240,7 @@ if (timings) then
   write(u6,CFmt) '-----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -253,7 +252,5 @@ if (timings) then
 end if
 
 irc = 0
-
-return
 
 end subroutine CHO_TRDENS

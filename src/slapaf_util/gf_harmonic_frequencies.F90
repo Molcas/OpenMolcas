@@ -149,6 +149,5 @@ call RecPrt('Normal Coordinates',' ',EVec,nDoF,nDoF)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine GF_Harmonic_Frequencies

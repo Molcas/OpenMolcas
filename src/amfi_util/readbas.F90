@@ -13,6 +13,7 @@ subroutine ReadBas(Lhigh,makemean,bonn,breit,symmetry,sameorb,AIMP,oneonly,ncont
 ! Supposed to read the maximum of l-values, the number of primitive and
 ! contracted functions, the exponents and contraction coefficients
 
+use Index_Functions, only: nTri_Elem
 use AMFI_global, only: charge, cntscrtch, Exp_finite, exponents, icore, ikeeplist, ikeeporb, incrLM, ipow2ired, ipowxyz, iredLM, &
                        iredoffunctnew, itotalperIR, Lmax, Loffunction, Moffunction, MxcontL, MxprimL, ncontrac, nprimit, &
                        nrtofiperIR, numbofsym, shiftIRED, shiftIRIR
@@ -38,7 +39,7 @@ character(len=21) :: chCharge
 logical(kind=iwp), parameter :: IfTest = _TEST_
 
 #ifdef _DEBUGPRINT_
-chCharge = '  Charge of nucleus: '
+chCharge = '  Charge of nucleus:'
 #endif
 Stars = '******************************************************'
 Bonn = .false.
@@ -76,8 +77,8 @@ do
       read(LUIN,*) lDel,(iCore(I),I=0,ldel)
       if (IfTest) then
         write(u6,*)
-        write(u6,*) 'CORE to be deleted '
-        write(u6,*) '   L   #orbs.  '
+        write(u6,*) 'CORE to be deleted'
+        write(u6,*) '   L   #orbs.'
         write(u6,*)
         do I=0,lDel
           write(u6,'(2I5)') I,iCore(I)
@@ -94,17 +95,15 @@ do
 end do
 
 if (IfTest) then
-  write(u6,*) ' AMFI: '
-  if (BONN) then
-    write(u6,*) ' Bonn-approach for spin-other-orbit part'
-  end if
+  write(u6,*) ' AMFI:'
+  if (BONN) write(u6,*) ' Bonn-approach for spin-other-orbit part'
   if (BREIT) then
     write(u6,*) ' Breit-Pauli type of the SO operator'
   else
     write(u6,*) ' Douglas-Kroll type of the SO operator'
   end if
   if (iFinite == 0) then
-    write(u6,*) ' Point nucleus '
+    write(u6,*) ' Point nucleus'
   else
     write(u6,*) ' Finite nucleus'
   end if
@@ -132,7 +131,7 @@ call InitiRed(Symmetry)
 call mma_allocate(nfunctions,[1,numbofsym],[0,Lhigh],label='nfunctions')
 call mma_allocate(nmbMperIRL,[1,numbofsym],[0,Lhigh],label='nmbMperIRL')
 nmbMperIRL(:,:) = 0
-if (IfTest) write(u6,'(/,A)') '  Used SOC basis set: '
+if (IfTest) write(u6,'(/,A)') '  Used SOC basis set:'
 do Lrun=0,Lhigh
   read(LUIN,*) nprimit(Lrun),ncontrac(Lrun)
   if (IfTest) then
@@ -150,7 +149,7 @@ do Lrun=0,Lhigh
     call Abend()
   end if
   if (ncontrac(Lrun) > nprimit(Lrun)) then
-    write(u6,*) ' You have more contracted than uncontracted functions, I do not believe that. Sorry! '
+    write(u6,*) ' You have more contracted than uncontracted functions, I do not believe that. Sorry!'
     call Abend()
   end if
 
@@ -221,9 +220,7 @@ do iredrun=1,numbofsym
     IREDoffunctnew(iorbrun) = iredrun
   end do
 end do
-if (IfTest) then
-  write(u6,'(A,8I3)') 'including additional functions per IRED ',(itotalperIR(iredrun),iredrun=1,numbofsym)
-end if
+if (IfTest) write(u6,'(A,8I3)') 'including additional functions per IRED ',(itotalperIR(iredrun),iredrun=1,numbofsym)
 ibeginIRED(1:numbofsym) = 0
 do lrun=0,Lhigh
   do mrun=-lrun,lrun
@@ -257,7 +254,7 @@ do ired1=2,numbofsym
   do ired2=1,ired1
     irun = irun+1
     if (ired2 == 1) then
-      shiftIRIR(irun) = shiftIRIR(irun-1)+(itotalperIR(ired1-1)*itotalperIR(ired1-1)+itotalperIR(ired1-1))/2
+      shiftIRIR(irun) = shiftIRIR(irun-1)+nTri_Elem(itotalperIR(ired1-1))
     else
       shiftIRIR(irun) = shiftIRIR(irun-1)+itotalperIR(ired1)*itotalperIR(ired2-1)
     end if
@@ -328,8 +325,6 @@ end do
 ncont4 = nmax*nmax*nmax*nmax
 
 call mma_deallocate(nOff)
-
-return
 
 777 format('  Orbital number ',I4,' is the ',I3,'th of L-value ',I3,' it will be removed !!!')
 

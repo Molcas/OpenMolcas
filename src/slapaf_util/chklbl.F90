@@ -27,6 +27,4 @@ do iList=1,nList
   end if
 end do
 
-return
-
 end subroutine ChkLbl

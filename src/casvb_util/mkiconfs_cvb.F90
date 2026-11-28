@@ -24,6 +24,4 @@ integer(kind=iwp) :: ioffs
 call rdioff_cvb(4,recinp,ioffs)
 call rdis_cvb(iconfs,nconf*noe,recinp,ioffs)
 
-return
-
 end subroutine mkiconfs_cvb

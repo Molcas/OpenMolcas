@@ -24,13 +24,11 @@ type qcm_names
   character(len=256), allocatable :: states(:) ! full checkpoint names for every state
 end type
 
-type(qcm_names), allocatable :: qcm_group_names(:)
 character(len=256), allocatable :: qcm_prefixes(:)
+type(qcm_names), allocatable :: qcm_group_names(:)
 ! prefix for the particular group (although redundant but used in the new MPSSI interface)
 
-public :: qcm_group_names
-public :: qcm_prefixes
-public :: qcmaquis_info_init, qcmaquis_info_deinit
+public :: qcm_group_names, qcm_prefixes, qcmaquis_info_deinit, qcmaquis_info_init
 
 ! Private extension to mma interfaces
 
@@ -90,7 +88,7 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
 
 end subroutine qcmaquis_info_init
 
-subroutine qcmaquis_info_deinit
+subroutine qcmaquis_info_deinit()
 
   use Definitions, only: iwp
 

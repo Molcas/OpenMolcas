@@ -18,7 +18,7 @@
 subroutine IniLLs()
 ! initialize the diverse linked lists
 
-use LnkLst, only: IniLst, Init_LLs, LLDelt, LLdGrd, LLGrad, LLlist, LLlGrd, LLx, LLy
+use LnkLst, only: IniLst, Init_LLs, LLDelt, LLdGrd, LLGrad, LLlGrd, LLlist, LLx, LLy
 use InfSCF, only: MxOptm
 
 implicit none

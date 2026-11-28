@@ -75,6 +75,4 @@ do ixa=0,la
   end do
 end do
 
-return
-
 end subroutine CmbnMP_GIAO

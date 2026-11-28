@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_MaxDX(Diag,Sync,Dmax)
-!
 ! Purpose: get max. diagonal elements in each sym. block,
 !          qualified diagonals excluded.
 
@@ -21,8 +20,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: Diag(*)
-real(kind=wp), intent(_OUT_) :: Dmax(*)
 logical(kind=iwp), intent(in) :: Sync
+real(kind=wp), intent(_OUT_) :: Dmax(*)
 integer(kind=iwp) :: iLoc
 
 if (Cho_Real_Par) then

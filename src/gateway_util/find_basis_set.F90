@@ -26,14 +26,14 @@ character(len=*), intent(in) :: ExtBasDir, bType
 integer(kind=iwp) :: i, iAbsName
 logical(kind=iwp) :: Exists
 character(len=512) :: tmp
-character(len=256) :: Molcas, CurrDir
+character(len=256) :: CurrDir, Molcas
 
-if (ExtBasDir /= ' ') then
+if (ExtBasDir /= '') then
   i = index(ExtBasDir,' ')
   iAbsName = 0
   if (ExtBasDir(1:1) /= '/') then
     iAbsName = 1
-    CurrDir = ' '
+    CurrDir = ''
     call get_environment_variable('CurrDir',CurrDir)
   end if
   if (iAbsName == 0) then
@@ -57,9 +57,9 @@ if (ExtBasDir /= ' ') then
 end if
 if (DirName(1:13) /= 'basis_library') return
 
-Molcas = ' '
+Molcas = ''
 call get_environment_variable('MOLCAS_BASIS',Molcas)
-if (Molcas == ' ') then
+if (Molcas == '') then
   call get_environment_variable('MOLCAS',Molcas)
   i = index(Molcas,' ')
   DirName = Molcas(1:i-1)//'/basis_library'
@@ -72,7 +72,5 @@ if (i == 0) then
   call WarningMessage(2,'Too long path to Molcas')
   call Abend()
 end if
-
-return
 
 end subroutine Find_Basis_Set

@@ -26,6 +26,4 @@ ibegin = len_trim(c)+1+iskip
 iend = min(len(c),ibegin+len_trim(string)-1)
 c(ibegin:iend) = trim(string)
 
-return
-
 end subroutine appendchr_cvb

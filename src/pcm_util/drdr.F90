@@ -61,6 +61,4 @@ else
   DR = (-Three*RJ*RJ+RK*RK+Two*RJ*RK+Three*D*RJ-D*RK)/(Four*D*RI)
 end if
 
-return
-
 end subroutine dRdR

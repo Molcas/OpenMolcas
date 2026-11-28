@@ -28,6 +28,4 @@ do N=1,IMAX
   GA(N) = GAM(N-1)
 end do
 
-return
-
 end subroutine RELOP

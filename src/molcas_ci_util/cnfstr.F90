@@ -28,9 +28,9 @@ use Definitions, only: u6
 
 implicit none
 integer(kind=iwp), intent(in) :: NORB, ICONF(NORB), ITYP, NAEL, NBEL, IDET, IPRODT(*)
-integer(kind=iwp), intent(inout) :: IPREXH
 integer(kind=iwp), intent(out) :: IASTR(NAEL,IDET), IBSTR(NBEL,IDET), ISCR(NAEL+NBEL,0:IDET)
 real(kind=wp), intent(out) :: SGN(IDET)
+integer(kind=iwp), intent(inout) :: IPREXH
 integer(kind=iwp) :: ICLOS, IOPEN, IP, ISGN, JDET, JTYP, NEL
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: IOCC
@@ -68,7 +68,5 @@ call IWRTMA(IBSTR,NBEL,IDET,NBEL,IDET)
 write(u6,*) ' SIGN ARRAY'
 call WRTMAT(SGN,1,IDET,1,IDET)
 #endif
-
-return
 
 end subroutine CNFSTR

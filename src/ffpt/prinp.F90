@@ -16,17 +16,17 @@ subroutine PrInp_FFPT()
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: mLbl, mTit, Title, Header, ComCtl, ComTab, ComStk, ComVal, gLblN, gLblC, gLblW
+use FFPT_Global, only: ComCtl, ComStk, ComTab, ComVal, gLblC, gLblN, gLblW, Header, mLbl, mTit, Title
 use Definitions, only: wp, iwp, u6
 
 implicit none
-character(len=120) :: PrLine, BlLine, StLine
-character(len=72) :: sData, Line
-character(len=8) :: Fmt1, Fmt2
-character(len=4) :: Com, Sub1, Sub2, Parm
-logical(kind=iwp) :: clear, nice
 integer(kind=iwp) :: i, iParm, iPL, iPoint, iPr, ist, iSub1, iSub2, iTbl, jPrint, left, lLine, lPaper, nLine, nParm, nSub1, nSub2
 real(kind=wp) :: z
+logical(kind=iwp) :: clear, nice
+character(len=120) :: PrLine
+character(len=72) :: Line, sData
+character(len=8) :: Fmt1, Fmt2
+character(len=4) :: Com, Parm, Sub1, Sub2
 integer(kind=iwp), external :: iPrintLevel
 logical(kind=iwp), external :: Reduce_Prt
 
@@ -46,10 +46,6 @@ if (jPrint <= 1) return
 !     Initialize blank and header lines                                *
 !----------------------------------------------------------------------*
 lLine = len(PrLine)
-do i=1,lLine
-  BlLine(i:i) = ' '
-  StLine(i:i) = '*'
-end do
 lPaper = 132
 left = (lPaper-lLine)/2
 write(Fmt1,'(A,I3.3,A)') '(',left,'X,A)'
@@ -61,12 +57,10 @@ if (mTit > 0) then
   write(u6,*)
   nLine = mTit+5
   do i=1,nLine
-    PrLine = BlLine
-    if (i == 1 .or. i == nLine) PrLine = StLine
+    PrLine = ''
+    if ((i == 1) .or. (i == nLine)) PrLine = repeat('*',lLine)
     if (i == 3) PrLine = 'Project:'
-    if (i >= 4 .and. i <= nLine-2) then
-      PrLine = Title(i-3)
-    end if
+    if ((i >= 4) .and. (i <= nLine-2)) PrLine = Title(i-3)
     call Center_Text(PrLine)
     write(u6,Fmt1) '*'//PrLine//'*'
   end do
@@ -125,7 +119,7 @@ do iSub1=1,nSub1
       ist = ist+10
     end if
   end do
-  if (PrLine(1:4) /= '    ') then
+  if (PrLine(1:4) /= '') then
     if (clear) then
       write(u6,'(14X,A)') PrLine(9:120)
     else
@@ -166,7 +160,7 @@ do iSub1=1,nSub1
         end if
       end if
     end do
-    if (PrLine(1:4) /= '    ') then
+    if (PrLine(1:4) /= '') then
       if (clear) then
         write(u6,'(22X,A)') PrLine(17:120)
       else
@@ -187,7 +181,5 @@ write(u6,*)
 !----------------------------------------------------------------------*
 !     Terminate procedure                                              *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine PrInp_FFPT

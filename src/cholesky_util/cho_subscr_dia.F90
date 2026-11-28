@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SubScr_Dia(ChoVec,nVec,iSym,iLoc,DSPNorm)
-!
 ! Purpose: compute diagonal from Cholesky vectors and find norm
 !          for each shell pair. Needed for screening of vector
 !          subtraction. Which norm is used is determined by

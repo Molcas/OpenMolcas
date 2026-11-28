@@ -76,7 +76,7 @@ call UpCase(BSLBl)
 
 iLast1 = len_trim(BasDir)
 BasLoc = BasDir
-if (ExtBasDir /= ' ') then
+if (ExtBasDir /= '') then
   Hit = .true.
   call Decode(BSLBl(1:80),bType,2,Hit)
 end if
@@ -117,12 +117,12 @@ if (IfTest) write(u6,'(1x,a,a)') 'CGTO=',CGTO
 
 Hit = .false.
 call Decode(BSLBl(1:80),Aux,6,Hit)
-if (.not. Hit) Aux = ' '
+if (.not. Hit) Aux = ''
 if (IfTest) write(u6,'(1x,a,a)') 'Aux=',Aux
 
 Hit = .false.
 call Decode(BSLBl(1:80),Aux2,7,Hit)
-if (.not. Hit) Aux2 = ' '
+if (.not. Hit) Aux2 = ''
 if (IfTest) write(u6,'(1x,a,a)') 'Aux2=',Aux2
 
 if ((CGTO == '') .and. ((bType == 'ECP') .or. (bType == 'PSD') .or. (bType == 'ANO'))) then
@@ -281,7 +281,7 @@ do i=1,80
       !read(CGTO(i1:i-1),*) nCGTO(k)
       Str16 = CGTO(i1:i-1)
       read(Str16,'(F16.0)') cg
-      nCGTO(k) = nint(cg)
+      nCGTO(k) = nint(cg,kind=iwp)
       i1 = i+1
       if (k /= lAng+1) then
         call WarningMessage(2,'RdBsl: Error in contraction label')
@@ -313,7 +313,7 @@ do i=1,80
       !read(CGTOm(i1:i-1),*) mCGTO(k)
       Str16 = CGTOm(i1:i-1)
       read(Str16,'(F16.0)') cg
-      mCGTO(k) = nint(cg)
+      mCGTO(k) = nint(cg,kind=iwp)
       i1 = i+1
       lAngM = max(lAngM,k)
       exit
@@ -355,8 +355,6 @@ if (lStop) then
   call WarningMessage(2,'Abend in RdBsl:Requested basis inconsistent with library')
   call Quit_OnUserError()
 end if
-
-return
 
 4000 format(/1x,'Too many CGTOs of ',a,'-type ',I3,' Max=',I3)
 4100 format(/1x,'Too few segmented CGTOs of ',a,'-type ',I3,' Min=',I3)

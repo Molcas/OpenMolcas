@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Retrieve(Vec,lVec,jVec1,iVec2,iSym,jNum,iRedC,mUsed)
-!
 ! Thomas Bondo Pedersen, June 2006.
 !
 ! Purpose: copy as many vectors as possible from buffer to array
@@ -38,8 +37,8 @@ integer(kind=iwp), intent(in) :: lVec, jVec1, iVec2, iSym
 real(kind=wp), intent(out) :: Vec(lVec)
 integer(kind=iwp), intent(out) :: jNum, mUsed
 integer(kind=iwp), intent(inout) :: iRedC
-logical(kind=iwp) :: Full
 integer(kind=iwp) :: iLoc, irc, iV2, iVec, jRed, jVec, kB, lTot, nErr
+logical(kind=iwp) :: Full
 character(len=*), parameter :: SecNam = 'Cho_VecBuf_Retrieve'
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: jAdr, kOffV, nTst

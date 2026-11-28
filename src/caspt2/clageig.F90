@@ -109,6 +109,4 @@ call mma_deallocate(WRK)
 
 call mma_deallocate(CI1)
 
-return
-
 end subroutine CLagEig

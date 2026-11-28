@@ -98,6 +98,4 @@ else
 
 end if
 
-return
-
 end subroutine init

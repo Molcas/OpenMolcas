@@ -60,6 +60,4 @@ call DgeTMo(Tmp2,nTri_Elem1(lb)*nVecCB,nTri_Elem1(lb)*nVecCB,nExpi*nBeta*(2*iAng
 call mma_deallocate(Tmp1)
 call mma_deallocate(Tmp2)
 
-return
-
 end subroutine RToSph

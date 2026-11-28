@@ -32,8 +32,8 @@ integer(kind=iwp) :: ICONF, IMS, ISY, it(4), itc(4), K, LENCSF, LEV
 real(kind=wp) :: COEF
 character(len=256) :: LINE
 integer(kind=iwp), allocatable :: ICS(:), LEX(:)
-character, parameter :: CODE(0:3) = ['0','u','d','2']
 integer(kind=iwp), parameter :: istate = 1
+character, parameter :: CODE(0:3) = ['0','u','d','2']
 
 ! The CSFs come from the CI interface in the order of the CI vector, with
 ! their split-graph position (midvertex, upper symmetry, upper and lower
@@ -42,7 +42,7 @@ integer(kind=iwp), parameter :: istate = 1
 call mma_allocate(ICS,CI_Lib_Space(iState)%nLev,Label='ICS')
 
 ! SVC: set up a CSF string length as LENCSF
-LINE = ' '
+LINE = ''
 LENCSF = 0
 ISY = 0
 do LEV=1,CI_Lib_Space(iState)%nLev
@@ -89,7 +89,7 @@ do ICONF=1,mCI
     LINE(K:K) = CODE(ICS(LEV))
   end do
   write(u6,'(2X,I10,2X,"(",I2,":",I1,":",I4,"/",I4,")",2X,A,2(2X,F13.6))') ICONF,itc(1),itc(2),itc(4),itc(3),LINE(1:LENCSF), &
-                                                                          COEF,COEF**2
+                                                                           COEF,COEF**2
   ! SVC2010 experimental: add determinant expansion
   if (PRSD) then
     ! Specify projected spin in half integer units

@@ -68,6 +68,4 @@ select case (itype)
     call Abend()
 end select
 
-return
-
 end function RecNo

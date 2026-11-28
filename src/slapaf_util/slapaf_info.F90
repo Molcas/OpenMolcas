@@ -104,12 +104,12 @@ private
 
 integer(kind=iwp), parameter :: MaxItr = 2000
 integer(kind=iwp) :: iInt = 0, iNeg(2) = 0, iOptC = int(b'111011001000'), iOptH = int(b'100'), IRC = 0, iRef = 0, iRow = 0, &
-                     iRow_c = 0, iState(2) = 0, iter = 0, Max_Center = 15, mB_Tot = 0, mdB_Tot = 0, MEPNum = 0, Mode = -1, &
-                     mq = 0, mTROld = 0, mTtAtm = 0, MxItr = 0, nBVec = 0, nDimBC = 0, nFix = 0, nLambda = 0, nMEP = MaxItr, &
-                     NmIter = 0, nsRot = 0, nUserPT = 0, nWndw = 5
+                     iRow_c = 0, iState(2) = 0, iter = 0, Max_Center = 15, mB_Tot = 0, mdB_Tot = 0, MEPNum = 0, Mode = -1, mq = 0, &
+                     mTROld = 0, mTtAtm = 0, MxItr = 0, nBVec = 0, nDimBC = 0, nFix = 0, nLambda = 0, nMEP = MaxItr, NmIter = 0, &
+                     nsRot = 0, nUserPT = 0, nWndw = 5
 real(kind=wp) :: Beta = 0.3_wp, Beta_Disp = 0.3_wp, CnstWght = One, Delta = 1.0e-2_wp, dMEPStep = 0.1_wp, E_Delta = Zero, &
-                 GNrm_Threshold = 0.2_wp, GrdMax = Zero, StpMax = Zero, rFuzz = Half, rHidden = Zero, RtRnc = Three, &
-                 ThrCons = Zero, ThrMEP = Zero, ThrEne = Zero, ThrGrd = Zero, UserP = Zero, UserT(64) = Zero
+                 GNrm_Threshold = 0.2_wp, GrdMax = Zero, rFuzz = Half, rHidden = Zero, RtRnc = Three, StpMax = Zero, &
+                 ThrCons = Zero, ThrEne = Zero, ThrGrd = Zero, ThrMEP = Zero, UserP = Zero, UserT(64) = Zero
 logical(kind=iwp) :: Analytic_Hessian = .false., ApproxNADC = .false., Baker = .false., BSet = .false., CallLast = .true., &
                      Cubic = .false., Curvilinear = .true., ddV_Schlegel = .false., EDiffZero = .false., eMEPTest = .true., &
                      Fallback = .true., FindTS = .false., Force_dB = .false., HrmFrq_Show = .false., HSet = .false., &
@@ -121,10 +121,10 @@ logical(kind=iwp) :: Analytic_Hessian = .false., ApproxNADC = .false., Baker = .
                      WeightedConstraints = .false.
 character(len=10) :: MEP_TYPE = 'SPHERE'
 character(len=8) :: GrdLbl = '', StpLbl = ''
-character(len=6) :: HUpMet = ' None ', UpMeth = '  RF  '
+character(len=6) :: HUpMet = ' None', UpMeth = '  RF'
 character(len=2) :: MEP_Algo = 'GS'
 character :: Header(144) = ''
-integer(kind=iwp), allocatable :: ANr(:), Atom(:), iBM(:), idBM(:), iCoset(:,:), jStab(:,:), mRowH(:), nqBM(:), nStab(:), NSup(:), &
+integer(kind=iwp), allocatable :: ANr(:), Atom(:), iBM(:), iCoset(:,:), idBM(:), jStab(:,:), mRowH(:), nqBM(:), nStab(:), NSup(:), &
                                   RootMap(:)
 real(kind=wp), allocatable :: BM(:), BMx_kriging(:,:), Coor(:,:), Cx(:,:,:), dBM(:), Degen(:,:), DipM(:,:), dmass(:), dqInt(:,:), &
                               dqInt_Aux(:,:,:), Energy(:), Energy0(:), GNrm(:), Grd(:,:), Gx(:,:,:), Gx0(:,:,:), KtB(:,:), &

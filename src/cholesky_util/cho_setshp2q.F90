@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SetShP2Q(irc,iLoc,iShlAB,nAB)
-!
 ! Purpose: set mapping from shell pair iShlAB to qualified
 !          columns within current reduced set (stored at location
 !          iLoc = 2 or 3).

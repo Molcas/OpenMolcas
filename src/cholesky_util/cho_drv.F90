@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_Drv(iReturn)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: driver for the Cholesky decomposition of two-electron

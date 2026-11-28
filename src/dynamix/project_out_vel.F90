@@ -60,10 +60,8 @@ do p=1,POUT
   pcoo_m(p,:) = pcoo_m(p,:)/sqrt(dot_product(pcoo_m(p,:),pcoo_m(p,:)))
   ! Project out
   pvel = dot_product(pcoo_m(p,:),vel_m)
-  if (pvel > 1.0e-6_wp) then
-    write(u6,'(5x,a,6x,es19.12)') 'Proj comp from velo:',pvel
-  end if
-  vel_m(:) = vel_m-pvel*pcoo_m(p,:)
+  if (pvel > 1.0e-6_wp) write(u6,'(5x,a,6x,es19.12)') 'Proj comp from velo:',pvel
+  vel_m(:) = vel_m(:)-pvel*pcoo_m(p,:)
 end do
 
 ! Un-Mass-weight the velocity vector
@@ -77,7 +75,5 @@ call mma_deallocate(vel_m)
 call mma_deallocate(pcoo)
 call mma_deallocate(pcoo_m)
 call mma_deallocate(Mass)
-
-return
 
 end subroutine project_out_vel

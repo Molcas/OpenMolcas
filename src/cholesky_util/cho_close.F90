@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_CLOSE(LUNIT,STAT)
-!
 ! Purpose: close sequential unformatted fortran file.
 
 use Definitions, only: iwp

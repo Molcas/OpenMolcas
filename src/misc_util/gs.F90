@@ -101,7 +101,7 @@ call RecPrt('1-P(GS)',' ',T,nInter,nInter)
 !                                                                      *
 ! Restore dRdQ
 
-if (.not. RD) drdq(:,:) = Temp
+if (.not. RD) drdq(:,:) = Temp(:,:)
 call mma_deallocate(Temp)
 !                                                                      *
 !***********************************************************************
@@ -126,7 +126,5 @@ call RecPrt('T(ReOrdered)',' ',T,nInter,nInter)
 
 !call GS_(T,nInter,nInter,Thr)
 if (Swap) call dswap_(nInter,T(:,1),1,T(:,3),1)
-
-return
 
 end subroutine GS

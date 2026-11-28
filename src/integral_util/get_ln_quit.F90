@@ -45,14 +45,14 @@ do
   read(lunit,'(A)',iostat=istatus) line
   if (istatus /= 0) exit
   igetline = igetline+1
-  if ((line /= ' ') .and. (line(1:1) /= '*') .and. (line(1:1) /= '!')) exit
+  if ((line /= '') .and. (line(1:1) /= '*') .and. (line(1:1) /= '!')) exit
 end do
 if (istatus >= 0) then
   if (istatus == 0) then
     l = len(line)
     do i=1,l
       if (ichar(line(i:i)) == 9) line(i:i) = ' '
-      if (line(i:i) == ';') line(i:l) = ' '
+      if (line(i:i) == ';') line(i:l) = ''
     end do
     ncol = 0
     j = 1
@@ -79,9 +79,9 @@ if (istatus >= 0) then
     end do
   end if
 
-  filename = ' '
+  filename = ''
   inquire(lunit,name=filename)
-  if (filename /= ' ') then
+  if (filename /= '') then
     write(u6,'(a,a)') 'Error reading file=',filename
   else
     write(u6,'(a,i8)') 'Error reading unit=',lunit
@@ -94,9 +94,9 @@ if (icritical == 0) then
   return
 end if
 
-filename = ' '
+filename = ''
 inquire(lunit,name=filename)
-if (filename /= ' ') then
+if (filename /= '') then
   write(u6,'(a,a)') 'EOF reached for file=',filename
 else
   write(u6,'(a,i8)') 'EOF reached for unit=',lunit

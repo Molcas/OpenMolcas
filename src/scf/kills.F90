@@ -36,6 +36,4 @@ else
   write(u6,*) ' Linked list already killed!'
 end if
 
-return
-
 end subroutine KiLLs

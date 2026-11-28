@@ -30,6 +30,4 @@ if (lEFP) then
   call Put_dArray('EFP_COORS',EFP_COORS,nEFP_Coor*nEFP_fragments)
 end if
 
-return
-
 end subroutine DMP_EFP

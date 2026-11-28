@@ -20,9 +20,9 @@ integer(kind=iwp), intent(in) :: IOpt, IC, NESFJ, L1, L2, IntSph(MxVert), ISphe
 real(kind=wp), intent(in) :: DP(MxVert,3), Vert(3,MxVert), Centr(3,MxVert), Sphere(4,*)
 real(kind=wp), intent(out) :: DA
 integer(kind=iwp) :: JJ, NS1, NS2
-real(kind=wp) :: COSPHI, COSTH, D_COS, Delta, Dist2, DNORM1, DNORM2, DPHI, FACT, PROD, RC2, SENPHI, V1(3), V2(3), T12(3), VEC1(3), &
+real(kind=wp) :: COSPHI, COSTH, D_COS, Delta, Dist2, DNORM1, DNORM2, DPHI, FACT, PROD, RC2, SENPHI, T12(3), V1(3), V2(3), VEC1(3), &
                  VEC2(3), VEC3(3), VEC4(3)
-real(kind=wp), parameter :: Small1 = 1.0e-6_wp, Small = 1.0e-12_wp
+real(kind=wp), parameter :: Small = 1.0e-12_wp, Small1 = 1.0e-6_wp
 
 ! Find the derivative of: Phi(L1) Cos[Theta(L1)]
 !
@@ -127,7 +127,5 @@ if (NS2 == NESFJ) then
 end if
 DA = COSTH*DPHI+acos(COSPHI)*D_COS
 DA = Sphere(4,NS1)*Sphere(4,NS1)*DA
-
-return
 
 end subroutine DerPhi

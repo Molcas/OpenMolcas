@@ -25,6 +25,7 @@ use Cntrl, only: IFTDM, IFTRD1, RHODYN
 #endif
 #ifdef _DMRG_
 use rasscf_global, only: doDMRG
+use Constants, only: cZero
 #endif
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -169,9 +170,9 @@ if (NSOTHR_PRT > 0) then
     N = count(sqrt(HTOTR(:,:)**2+HTOTI(:,:)**2)*auTocm > SOTHR_PRT)
     if (N <= NSOTHR_PRT) exit
     X_THR = X_THR*1.2_wp
-    MAGN = int(log10(X_THR))
+    MAGN = int(log10(X_THR),kind=iwp)
     X = X_THR/real(10**MAGN,kind=wp)
-    X_THR = 0.1_wp*real(nint(Ten*X),kind=wp)*real(10**MAGN,kind=wp)
+    X_THR = 0.1_wp*real(nint(Ten*X,kind=iwp),kind=wp)*real(10**MAGN,kind=wp)
     SOTHR_PRT = X_THR*SOTHR_MIN
   end do
 
@@ -242,9 +243,11 @@ call mma_deallocate(HAMSOR)
 #ifdef _DMRG_
 if (doDMRG) then
   call mma_allocate(hso_tmp,nss,nss)
-  call mma_allocate(ccwork,(2*nss-1))
-  call mma_allocate(rwork,(3*nss-2))
-  hso_tmp = 0; ccwork = 0; rwork = 0
+  call mma_allocate(ccwork,2*nss-1)
+  call mma_allocate(rwork,3*nss-2)
+  hso_tmp(:,:) = cZero
+  ccwork(:) = cZero
+  rwork(:) = Zero
 
   hso_tmp(:,:) = cmplx(HTOTR(:,:),HTOTI(:,:),kind=wp)
   !do jss=1,nss
@@ -253,7 +256,8 @@ if (doDMRG) then
   !  end do
   !end do
 
-  lcwork = (2*nss-1); info = 0
+  lcwork = 2*nss-1
+  info = 0
   call zheev_('V','U',nss,hso_tmp,nss,ensor,ccwork,lcwork,rwork,info)
 
   if (info /= 0) then
@@ -476,7 +480,7 @@ IDX = 100
 do ISS=1,NSS
   EI = (ENSOR(ISS)+EMIN)*EPSS
   ERMS = sqrt(EPSH**2+EI**2)*sum(USOR(:,ISS)**2+USOI(:,ISS)**2)
-  IDX = min(IDX,int(-log10(ERMS)))
+  IDX = min(IDX,int(-log10(ERMS),kind=iwp))
 end do
 iTol = cho_x_gettol(IDX) ! reset thr iff Cholesky
 call Add_Info('ESO_LOW',ENSOR+EMIN,NSS,iTol)

@@ -63,6 +63,4 @@ else
   if (IWAYKM == 2) ISTOP = 1
 end if
 
-return
-
 end subroutine LOOP14

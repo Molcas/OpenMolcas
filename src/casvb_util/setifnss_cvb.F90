@@ -37,6 +37,4 @@ do n=0,nel
   end do
 end do
 
-return
-
 end subroutine setifnss_cvb

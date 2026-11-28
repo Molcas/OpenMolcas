@@ -53,7 +53,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use OneDat, only: AuxOne, LenOp, lTocOne, MxOp, NaN, nBas, nSym, oAddr, oComp, oLabel, oSymLb, pOp, rcOne, sDbg, sNoNuc, sNoOri, &
                   sOpSiz, sRdCur, sRdFst, sRdNxt, TocOne
-use Definitions, only: wp, iwp, u6, RtoI, ItoB
+use Definitions, only: wp, iwp, u6, ItoB, RtoI
 
 #include "intent.fh"
 
@@ -66,8 +66,8 @@ integer(kind=iwp), intent(_OUT_) :: rData(*)
 integer(kind=iwp), parameter :: lBuf = 1024
 integer(kind=iwp) :: CmpTmp, CurrOp = 1, i, iDisk, idx, ij, iLen, IndAux, IndDta, iOpt, iRC, j, Length, LuOne, nCopy, nSave, TmpCmp
 real(kind=wp) :: AuxBuf(4), TmpBuf(lBuf)
-character(len=8) :: Label, TmpLab
 logical(kind=iwp) :: debug, doclose
+character(len=8) :: Label, TmpLab
 integer(kind=iwp), external :: isFreeUnit
 
 !----------------------------------------------------------------------*
@@ -87,7 +87,7 @@ if (.not. AuxOne%Opn) then
 
   LuOne = 77
   LuOne = isFreeUnit(LuOne)
-  Label = 'ONEINT  '
+  Label = 'ONEINT'
   !write(u6,*) 'RdOne: opening OneInt'
   iRC = -1
   iOpt = 0
@@ -262,7 +262,6 @@ end if
 !----------------------------------------------------------------------*
 ! Terminate procedure                                                  *
 !----------------------------------------------------------------------*
-return
 
 ! This is to allow type punning without an explicit interface
 contains

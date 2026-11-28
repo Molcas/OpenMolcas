@@ -15,13 +15,14 @@
 subroutine DKRE1R(A,R,TT,V,G,RE1R,VEXTT,PVPT,N)
 ! CONSTRUCT RE1R FOR DK3
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Four
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(in) :: A(N), R(N), TT(N), VEXTT(N*(N+1)/2), PVPT(N*(N+1)/2)
-real(kind=wp), intent(out) :: V(N*(N+1)/2), G(N*(N+1)/2), RE1R(N,N)
+real(kind=wp), intent(in) :: A(N), R(N), TT(N), VEXTT(nTri_Elem(N)), PVPT(nTri_Elem(N))
+real(kind=wp), intent(out) :: V(nTri_Elem(N)), G(nTri_Elem(N)), RE1R(N,N)
 integer(kind=iwp) :: I, IJ, J
 
 IJ = 0
@@ -54,7 +55,5 @@ do I=1,N
     RE1R(J,I) = RE1R(I,J)
   end do
 end do
-
-return
 
 end subroutine DKRE1R

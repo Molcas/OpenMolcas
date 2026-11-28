@@ -60,6 +60,4 @@ do iab=1,nab
 end do
 #endif
 
-return
-
 end subroutine PckInt

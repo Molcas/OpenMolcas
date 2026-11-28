@@ -52,6 +52,4 @@ nullify(eta,Z)
 call mma_deallocate(eta_t)
 call mma_deallocate(Zt)
 
-return
-
 end subroutine Get_Can_Lorb

@@ -40,7 +40,7 @@ if (szkey == 1) b(:,:,:) = Zero
 if (ns == 1) then
   ! phase +1
 
-  b(:,:,:) = b+a3
+  b(:,:,:) = b(:,:,:)+a3(:,:,:)
 
   do r=1,dimr
     b(:,:,r) = b(:,:,r)-a2(:,r,:)
@@ -49,14 +49,12 @@ if (ns == 1) then
 else
   ! phase -1
 
-  b(:,:,:) = b-a3
+  b(:,:,:) = b(:,:,:)-a3(:,:,:)
 
   do r=1,dimr
     b(:,:,r) = b(:,:,r)+a2(:,r,:)
   end do
 
 end if
-
-return
 
 end subroutine t3aphlp7

@@ -20,6 +20,4 @@ integer(kind=iwp), intent(in) :: iS, jS
 SHA = iS
 SHB = jS
 
-return
-
 end subroutine Cho_x_setab

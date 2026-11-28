@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_CHKINTO(XINT,DIAG,ISYM,NERR,TOL,REPORT)
-!
 ! Purpose: check diagonals in qualified integral columns against
 !          original diagonal (read in here).
 

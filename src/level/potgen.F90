@@ -79,7 +79,7 @@ IORD = NLR
 ! Generate an MLR potential as per Dattani & Le Roy J.Mol.Spec. 2011
 !=======================================================================
 write(u6,*) 'Beginning to process MLR potential!'
-write(u6,*) ''
+write(u6,*)
 !if (IPOTL == 4) then
 if (LNPT > 0) then
   NCN = MMLR(1)
@@ -163,8 +163,6 @@ end do
 !end do
 !write(u6,*) 'V(                 20000)=',VV(20000)
 !write(u6,*) 'V(',NPP,')=',VV(NPP)
-
-return
 
 602 format(/' MLR(n=',i1,'; p=',I1,', q=',I1,') Potential with:   De=',F10.3,'[cm-1]    Re=',F12.8,'[A]')
 607 format('   with exponent coefficient   beta(r)= beta{INF}*y',I1,' + [1-y',i1,']*Sum{beta_i*y',i1,'^i}'/6x, &

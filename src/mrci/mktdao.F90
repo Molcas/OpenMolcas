@@ -64,6 +64,4 @@ do ISYM=1,NSYM
   IECMO = IECMO+NBD
 end do
 
-return
-
 end subroutine MKTDAO

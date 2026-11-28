@@ -225,7 +225,7 @@ subroutine EAFWrite(Lu,Buf,nBuf,Disk)
     end if
   else
 # endif
-    iDisk = int(Disk)
+    iDisk = int(Disk,kind=iwp)
     call iDaFile(Lu,1,Buf,nBuf,iDisk)
     Disk = real(iDisk,kind=wp)
 # ifdef _MOLCAS_MPP_
@@ -259,7 +259,7 @@ subroutine EAFRead(Lu,Buf,nBuf,Disk)
     end if
   else
 # endif
-    iDisk = int(Disk)
+    iDisk = int(Disk,kind=iwp)
     call iDaFile(Lu,2,Buf,nBuf,iDisk)
     Disk = real(iDisk,kind=wp)
 # ifdef _MOLCAS_MPP_

@@ -29,7 +29,7 @@ implicit none
 integer(kind=iwp), intent(in) :: n, m, xord
 real(kind=wp), intent(in) :: c(*), w(n,n,2,xord)
 real(kind=wp), intent(out) :: xl(n,n), xs(n,n), t1(m,m), t2(m,m), t3(m,m)
-integer(kind=iwp) :: i, j, k, iord
+integer(kind=iwp) :: i, iord, j, k
 
 do iord=1,xord
   ! initial unit matrix
@@ -77,7 +77,5 @@ do i=1,n
     xs(j,i) = t1(j+n,i)
   end do
 end do
-
-return
 
 end subroutine dkh_geneu

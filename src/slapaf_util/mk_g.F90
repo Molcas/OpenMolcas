@@ -51,6 +51,5 @@ call RecPrt('G-1 (cartesian)',' ',GInv,nDimBC,nDimBC)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine mk_G

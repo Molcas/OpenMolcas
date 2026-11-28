@@ -247,6 +247,4 @@ end do
 ! EMPTY LAST BUFFER
 if (INSOUT /= 0) call dDAFILE(Lu_TiABCD,1,BUFACBD,KBUFF1,IAD16)
 
-return
-
 end subroutine SORTB_CPF

@@ -20,10 +20,9 @@ subroutine propagate_sph()
 
 use integrators, only: rk4_sph
 use rhodyn_data, only: d, densityt, dgl, dipole_basis, errorthreshold, finaltime, flag_fdm, flag_pulse, hamiltonian, hamiltoniant, &
-                       hamiltoniant, initialtime, ipglob, ispin, k_max, k_ranks, len_sph, list_so_proj, list_so_sf, list_so_spin, &
-                       list_sf_spin, lu_pls, lu_sf, method, midk1, midk2, midk3, midk4, mirr, n, nconftot, Nstate, Nstep, &
-                       Ntime_tmp_dm, Npop, out3_fmt, out_fdmr, out_tfdm, q_max, q_proj, threshold, time_fdm, timestep, tout, v_so, &
-                       v_so_red, Y1, Y2
+                       initialtime, ipglob, ispin, k_max, k_ranks, len_sph, list_sf_spin, list_so_proj, list_so_sf, list_so_spin, &
+                       lu_pls, lu_sf, method, midk1, midk2, midk3, midk4, mirr, n, nconftot, Npop, Nstate, Nstep, Ntime_tmp_dm, &
+                       out3_fmt, out_fdmr, out_tfdm, q_max, q_proj, threshold, time_fdm, timestep, tout, v_so, v_so_red, Y1, Y2
 use rhodyn_utils, only: check_hermicity, compare_matrices, dashes, print_c_matrix, werdm, werdm_back, werso, werso_back
 use wigner_util, only: w3j, w6j
 use mh5, only: mh5_put_dset
@@ -32,8 +31,8 @@ use Constants, only: One, cZero, auToFs
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: a, b, c, i, ihh, ii, imm, iss, jj, k, K_prime, l, q, sa, sb, sc, m, Ntime
-real(kind=wp) :: dum(3), time, timer(3), fact3j
+integer(kind=iwp) :: a, b, c, i, ihh, ii, imm, iss, jj, k, K_prime, l, m, Ntime, q, sa, sb, sc
+real(kind=wp) :: dum(3), fact3j, time, timer(3)
 character(len=64) :: sline
 real(kind=wp), allocatable :: dgl_csf(:)
 complex(kind=wp), allocatable :: density_csf(:,:), rho_init(:,:,:), rho_sph_t(:,:,:), rho_tmp(:,:), tmp_back(:,:)
@@ -112,10 +111,10 @@ do l=1,len_sph
           if (ipglob > 2) write(u6,*) 'i=',i
           ! a loop over rows
           do a=1,d
-            sa = nint(2*list_sf_spin(a))
+            sa = nint(2*list_sf_spin(a),kind=iwp)
             ! b loop over columns
             do b=1,d
-              sb = nint(2*list_sf_spin(b))
+              sb = nint(2*list_sf_spin(b),kind=iwp)
               !if (abs(V_SO_red(a,b,m)) < threshold) cycle
               Y1(a,b,i) = V_SO_red(a,b,m)*sqrt(real(3*(2*k+1)*(2*K_prime+1),kind=wp))*W6J(2*K_prime,2,2*k,sa,sc,sb)* &
                           fact3j*(-1)**((sa+sc)/2-q+m)
@@ -133,18 +132,18 @@ end do
 ! prepare mask matrix for mirroring
 call mma_allocate(mirr,d,d)
 do a=1,d
-  sa = nint(2*list_sf_spin(a))
+  sa = nint(2*list_sf_spin(a),kind=iwp)
   do b=1,d
-    sb = nint(2*list_sf_spin(b))
+    sb = nint(2*list_sf_spin(b),kind=iwp)
     mirr(a,b) = (-1)**((sa-sb)/2+1)
   end do
 end do
 
 ! initialize parameters for solution of Liouville equation
 ii = 1 ! counts output of populations
-Nstep = int((finaltime-initialtime)/timestep)+1
-Npop = int((finaltime-initialtime)/tout)+1
-Ntime_tmp_dm = int(finaltime/time_fdm)+1 !fdm
+Nstep = int((finaltime-initialtime)/timestep,kind=iwp)+1
+Npop = int((finaltime-initialtime)/tout,kind=iwp)+1
+Ntime_tmp_dm = int(finaltime/time_fdm,kind=iwp)+1 !fdm
 time = initialtime
 ! create and initialize h5 output file
 call cre_out()
@@ -164,7 +163,7 @@ call mma_allocate(midk4,len_sph,d,d)
 call mma_deallocate(hamiltoniant,safe='*')
 call mma_allocate(hamiltoniant,d,d,label='hamiltoniant')
 
-rho_sph_t(:,:,:) = rho_init
+rho_sph_t(:,:,:) = rho_init(:,:,:)
 
 ! write initial values at 0th iteration
 call mma_allocate(dgl_csf,nconftot,label='dgl_csf') ! dummy
@@ -175,10 +174,8 @@ do Ntime=1,(Nstep-1)
   write(sline,'(f10.3)') time*auToFs
   call StatusLine('RhoDyn: current time ',sline)
   call Timing(dum(1),dum(2),timer(1),dum(3))
-  if (flag_pulse) then
-    ! update hamiltonian with dipole term
-    call pulse(hamiltonian,hamiltoniant,time,Ntime)
-  end if
+  ! update hamiltonian with dipole term
+  if (flag_pulse) call pulse(hamiltonian,hamiltoniant,time,Ntime)
   if (method == 'RK4_SPH') call rk4_sph(time,rho_sph_t)
   time = initialtime+timestep*Ntime
   if (time >= initialtime+tout*ii) then
@@ -207,9 +204,9 @@ do Ntime=1,(Nstep-1)
   ! timing
   call Timing(dum(1),dum(2),timer(2),dum(3))
   timer(3) = timer(2)-timer(1)
-  ihh = int(timer(3)/3600.0_wp)
-  imm = int((timer(3)-ihh*3600.0_wp)/60.0_wp)
-  iss = int(timer(3)-ihh*3600.0_wp-imm*60.0_wp)
+  ihh = int(timer(3)/3600.0_wp,kind=iwp)
+  imm = int((timer(3)-ihh*3600.0_wp)/60.0_wp,kind=iwp)
+  iss = int(timer(3)-ihh*3600.0_wp-imm*60.0_wp,kind=iwp)
   if (ipglob > 2) write(u6,out3_fmt) time*auToFs,time*auToFs,timestep*auToFs,ihh,':',imm,':',iss
   ! end timing
 end do

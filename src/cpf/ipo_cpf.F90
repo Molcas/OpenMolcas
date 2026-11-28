@@ -14,6 +14,7 @@
 
 subroutine IPO_CPF(IPOA,NVIR,MUL,NSYM,KLS,IFT)
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: iwp
 
 #include "intent.fh"
@@ -30,13 +31,11 @@ do N=1,NSYM
   if (IFT < 0) then
     NSUM = NSUM+NVIR(N)*NVIR(M)
   else if (N == M) then
-    NSUM = NSUM+NVIR(N)*(NVIR(N)+1)/2
+    NSUM = NSUM+nTri_Elem(NVIR(N))
   else if (N > M) then
     NSUM = NSUM+NVIR(N)*NVIR(M)
   end if
 end do
 IPOA(NSYM+1) = NSUM
-
-return
 
 end subroutine IPO_CPF

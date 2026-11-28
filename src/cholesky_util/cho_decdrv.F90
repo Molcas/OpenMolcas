@@ -10,13 +10,12 @@
 !***********************************************************************
 
 subroutine CHO_DECDRV(DIAG)
-!
 ! Purpose: driver for the decomposition of the two-electron integral
 !          matrix based on the reduced diagonal.
 
 use Cholesky, only: CHO_DECALG, Cho_Real_Par, CHO_SIMP, DIAMIN, DID_DECDRV, FRAC_CHVBUF, INF_PASS, INF_VECBUF, InfRed, IPRINT, &
-                    LuPri, LuSel, MaxRed, nDimRS, nnBstR, nnBstRT, nnBstRT_G, nnShl, nnShl_G, nSym, NumCho, TDECDRV, ThrCom, &
-                    Trace_Idle, Span, XnPass
+                    LuPri, LuSel, MaxRed, nDimRS, nnBstR, nnBstRT, nnBstRT_G, nnShl, nnShl_G, nSym, NumCho, Span, TDECDRV, ThrCom, &
+                    Trace_Idle, XnPass
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Definitions, only: wp, iwp
 

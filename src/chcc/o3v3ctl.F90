@@ -43,7 +43,7 @@ else
   ! ktore maju o jeden job navyse nebudu tie, kde je BetaID=1,
   ! resp. nebudu tie, kde sa realizuje X0.1 prispevok a pod)
 
-  nJobs = int((NvGrp*NvGrp)/nProcs)
+  nJobs = int((NvGrp*NvGrp)/nProcs,kind=iwp)
   addJobs = mod((NvGrp*NvGrp),nProcs)
 
   actNode = 0
@@ -91,8 +91,6 @@ if (printkey > 1) write(u6,*) ' o3v3chol done'
 
 call o3v3t2(wrk,wrksize,NvGrp,maxdim,LunAux)
 if (printkey > 1) write(u6,*) ' o3v3t2 done'
-
-return
 
 99 format(1x,i3,1x,i2,5x,24(i1,1x))
 

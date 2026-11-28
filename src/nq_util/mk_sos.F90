@@ -79,6 +79,4 @@ end do
 call RecPrt('mk_SOs: TabSO',' ',TabSO,mAO*mGrid,nMOs)
 #endif
 
-return
-
 end subroutine mk_SOs

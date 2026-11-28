@@ -39,7 +39,7 @@
 
 subroutine Peek_iScalar(Label,val)
 
-use peekpoke, only: is_label, is_value, is_no
+use peekpoke, only: is_label, is_no, is_value
 use Definitions, only: iwp
 
 implicit none
@@ -51,8 +51,8 @@ integer(kind=iwp), intent(out) :: val
 !----------------------------------------------------------------------*
 ! Define local variables                                               *
 !----------------------------------------------------------------------*
+integer(kind=iwp) :: i, indx
 logical(kind=iwp) :: Found
-integer(kind=iwp) :: indx, i
 
 !----------------------------------------------------------------------*
 ! Initialize local variables                                           *
@@ -75,9 +75,7 @@ end do
 ! Get data from buffer.                                                *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (is_no >= size(is_value)) then
-    call SysAbendMsg('Peek_iScalar','Too many fields','Increase nTabIS and recompile')
-  end if
+  if (is_no >= size(is_value)) call SysAbendMsg('Peek_iScalar','Too many fields','Increase nTabIS and recompile')
   is_no = is_no+1
   indx = is_no
   call Qpg_iScalar(Label,Found)
@@ -95,6 +93,5 @@ end if
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Peek_iScalar

@@ -114,6 +114,4 @@ else
   call Abend()
 end if
 
-return
-
 end subroutine NDSD_Ts

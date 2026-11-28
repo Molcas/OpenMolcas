@@ -21,16 +21,14 @@ logical(kind=iwp), intent(in) :: Copy
 
 call idRBuf(Array,nArray/RtoI,Copy)
 
-return
-
 ! This is to allow type punning without an explicit interface
 contains
 
 subroutine idRBuf(Array,nArray,Copy)
 
   integer(kind=iwp), intent(in) :: nArray
-  logical(kind=iwp), intent(in) :: Copy
   integer(kind=iwp), target, intent(inout) :: Array(nArray)
+  logical(kind=iwp), intent(in) :: Copy
   real(kind=wp), pointer :: dArray(:)
 
   call c_f_pointer(c_loc(Array(1)),dArray,[nArray])

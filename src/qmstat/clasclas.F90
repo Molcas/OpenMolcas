@@ -253,6 +253,4 @@ do i=1+nPol*iCnum,IndMa
   DT(:,i) = FP(:,i)*Pol(k)
 end do
 
-return
-
 end subroutine ClasClas

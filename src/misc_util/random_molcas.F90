@@ -35,8 +35,8 @@ function Random_Molcas(iSeed)
 !                                                                      *
 !***********************************************************************
 
-use Definitions, only: wp, iwp
 use, intrinsic :: iso_fortran_env, only: real64
+use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp) :: Random_Molcas
@@ -105,7 +105,7 @@ else
     end do
     ! Break A into two parts such that A = 2^23 * A1 + A2.
     t1 = r23*a
-    a1 = real(int(t1),kind=real64)
+    a1 = real(int(t1,kind=iwp),kind=real64)
     a2 = a-t23*a1
     ks = .false.
   end if
@@ -119,13 +119,13 @@ else
   !   Z = A1 * X2 + A2 * X1  (mod 2^23)
   !   X = 2^23 * Z + A2 * X2  (mod 2^46).
   t1 = r23*x
-  x1 = real(int(t1),kind=real64)
+  x1 = real(int(t1,kind=iwp),kind=real64)
   x2 = x-t23*x1
   t1 = a1*x2+a2*x1
-  t2 = real(int(r23*t1),kind=real64)
+  t2 = real(int(r23*t1,kind=iwp),kind=real64)
   z = t1-t23*t2
   t3 = t23*z+a2*x2
-  t4 = real(int(r46*t3),kind=real64)
+  t4 = real(int(r46*t3,kind=iwp),kind=real64)
   x = t3-t46*t4
   Random_Molcas = real(r46*x,kind=wp)
   ! Should we ensure iseed is odd?
@@ -135,6 +135,5 @@ end if
 !----------------------------------------------------------------------*
 ! exit                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end function Random_Molcas

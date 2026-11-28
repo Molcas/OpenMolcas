@@ -143,11 +143,11 @@ if (nSet >= 2) then
       Model_E(i,2) = Model_E(i,1)+c2*Diff
       Model_E(i,1) = Model_E(i,1)-c2*Diff
       Aux(:) = Model_G(:,i,2)
-      Model_G(:,i,2) = c2*Aux-c1*Model_G(:,i,3)
-      Model_G(:,i,3) = c1*Aux+c2*Model_G(:,i,3)
+      Model_G(:,i,2) = c2*Aux(:)-c1*Model_G(:,i,3)
+      Model_G(:,i,3) = c1*Aux(:)+c2*Model_G(:,i,3)
       Aux(:) = Model_G(:,i,2)
-      Model_G(:,i,2) = Model_G(:,i,1)+Aux
-      Model_G(:,i,1) = Model_G(:,i,1)-Aux
+      Model_G(:,i,2) = Model_G(:,i,1)+Aux(:)
+      Model_G(:,i,1) = Model_G(:,i,1)-Aux(:)
     end do
     call mma_deallocate(M)
     call mma_deallocate(Ref)
@@ -161,8 +161,8 @@ if (nSet >= 2) then
       Model_E(i,1) = c1+Half*Model_E(i,2)
       Model_E(i,2) = c1-Half*Model_E(i,2)
       Aux(:) = Model_G(:,i,1)
-      Model_G(:,i,1) = Aux+Half*Model_G(:,i,2)
-      Model_G(:,i,2) = Aux-Half*Model_G(:,i,2)
+      Model_G(:,i,1) = Aux(:)+Half*Model_G(:,i,2)
+      Model_G(:,i,2) = Aux(:)-Half*Model_G(:,i,2)
     end do
   end if
   call mma_deallocate(Aux)

@@ -116,6 +116,4 @@ end do
 
 ! LBuf = lBufs
 
-return
-
 end subroutine Get_Int

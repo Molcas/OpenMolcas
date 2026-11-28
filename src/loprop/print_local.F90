@@ -12,6 +12,7 @@
 subroutine Print_Local(rMP,nij,nElem,Coor,nAtoms,C_o_C,Q_Nuc,lMax,Lbl_Center,rMPq,EC,Polar,NoField,Temp,xrMP,xxRMP,xnrMP,iANr, &
                        nOcOb,Energy_Without_FFPT,Ene_Occ,MpProp_Level,Bond_Threshold,ChPolBB,LIonize)
 
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
 use Real_Spherical, only: Sphere, Sphere_Free
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -26,11 +27,11 @@ real(kind=wp), intent(in) :: Coor(3,nAtoms), C_o_C(3), Q_Nuc(nAtoms), rMPq(nElem
 character(len=LenIn), intent(in) :: Lbl_Center(nAtoms)
 logical(kind=iwp), intent(in) :: NoField, LIonize
 real(kind=wp), intent(out) :: xrMP(nij,nElem), xxrMP(nij,nElem), xnrMP(nij,nElem)
-integer(kind=iwp) :: iAtom, i_Dim, iElem, iEnd, ij, iPol, iPrint, iStrt, ix, iy, iz, jAtom, l, nReal_Centers
+integer(kind=iwp) :: i_Dim, iAtom, iElem, iEnd, ij, iPol, iPrint, iStrt, ix, iy, iz, jAtom, l, nReal_Centers
 real(kind=wp) :: A(3), Charge_center, CRN, CRX, CRY, CRZ, CX(3), Dip_Tot, DR, LA, LI, LI_MIN, LI_TOT, Pol_Tot, Polar_M(6), &
                  rMP_Tot, rMP_Tot_Electronic, rMP_Tot_Nuclear, rms, Sites, TP, TP_Q
-character(len=80) :: Banner_Line(2)
 logical(kind=iwp) :: Center_OK, Check_Bond, get_BasisType
+character(len=80) :: Banner_Line(2)
 real(kind=wp), allocatable :: Scratch_New(:), Scratch_Org(:)
 
 Sites = Zero
@@ -61,7 +62,7 @@ end do
 if (.not. NoField) then
   do iPol=1,6
     call dcopy_(nij,Polar(iPol,1),6,Temp,1)
-    call Add_Info('LoProp a',Temp,nAtoms*(nAtoms+1)/2,4)
+    call Add_Info('LoProp a',Temp,nTri_Elem(nAtoms),4)
   end do
 end if
 !                                                                      *
@@ -72,7 +73,7 @@ call Set_Binom()
 !***********************************************************************
 !                                                                      *
 ! Set up array for nuclear contributions.
-!
+
 xnrMP(:,:) = Zero
 ij = 0
 do iAtom=1,nAtoms
@@ -172,7 +173,7 @@ do iAtom=1,nAtoms
       iStrt = 1
 
       do l=0,lMax
-        iEnd = iStrt+(l+1)*(l+2)/2-1
+        iEnd = iStrt+nTri_Elem1(l)-1
         if (l == 0) write(u6,'(A)') 'Electronic Charge'
         if (l == 1) write(u6,'(A)') 'Electronic Dipole'
         if (l == 2) write(u6,'(A)') 'Electronic Quadrupole'
@@ -230,25 +231,20 @@ if (.not. NoField) then
   ij = 0
   do jAtom=1,nAtoms
     do iAtom=jAtom+1,nAtoms
-      ij = iAtom*(iAtom-1)/2+jAtom
-      if (iAtom == jAtom) then
-      else
-        CX(1) = (Coor(1,iAtom)-Coor(1,jAtom))
-        CX(2) = (Coor(2,iAtom)-Coor(2,jAtom))
-        CX(3) = (Coor(3,iAtom)-Coor(3,jAtom))
-        CRX = ChPolBB(1,ij)*CX(1)+ChPolBB(2,ij)*CX(2)+ChPolBB(4,ij)*CX(3)
+      ij = iTri(iAtom,jAtom)
+      CX(1) = (Coor(1,iAtom)-Coor(1,jAtom))
+      CX(2) = (Coor(2,iAtom)-Coor(2,jAtom))
+      CX(3) = (Coor(3,iAtom)-Coor(3,jAtom))
+      CRX = ChPolBB(1,ij)*CX(1)+ChPolBB(2,ij)*CX(2)+ChPolBB(4,ij)*CX(3)
 
-        CRY = ChPolBB(2,ij)*CX(1)+ChPolBB(3,ij)*CX(2)+ChPolBB(5,ij)*CX(3)
+      CRY = ChPolBB(2,ij)*CX(1)+ChPolBB(3,ij)*CX(2)+ChPolBB(5,ij)*CX(3)
 
-        CRZ = ChPolBB(4,ij)*CX(1)+ChPolBB(5,ij)*CX(2)+ChPolBB(6,ij)*CX(3)
+      CRZ = ChPolBB(4,ij)*CX(1)+ChPolBB(5,ij)*CX(2)+ChPolBB(6,ij)*CX(3)
 
-        CRN = sqrt(CRX*CRX+CRY*CRY+CRZ*CRZ)
+      CRN = sqrt(CRX*CRX+CRY*CRY+CRZ*CRZ)
 
-        DR = sqrt(CX(1)*CX(1)+CX(2)*CX(2)+CX(3)*CX(3))
-        if (0.001_wp < (CRN/(DR*DR*DR))) then
-          write(u6,' (A, A, F12.8)') Lbl_Center(iAtom),Lbl_Center(jAtom),CRN/(DR*DR*DR)
-        end if
-      end if
+      DR = sqrt(CX(1)*CX(1)+CX(2)*CX(2)+CX(3)*CX(3))
+      if (0.001_wp < (CRN/(DR*DR*DR))) write(u6,' (A, A, F12.8)') Lbl_Center(iAtom),Lbl_Center(jAtom),CRN/(DR*DR*DR)
     end do
   end do
   write(u6,*) '=== =========================== ==='
@@ -288,7 +284,7 @@ do l=0,lMax
   write(u6,*)
   write(u6,'(A,I1)') 'l=',l
   write(u6,*)
-  write(u6,'(A)') 'xyz    Nuclear        Electronic     Molecular   '
+  write(u6,'(A)') 'xyz    Nuclear        Electronic     Molecular'
   write(u6,*)
   do ix=l,0,-1
     do iy=l-ix,0,-1
@@ -347,13 +343,12 @@ call Sphere_Free()
 
 if (.not. get_BasisType('ANO')) then
   write(u6,*)
-  write(u6,*) 'WARNING: The calculation were performed with at '
+  write(u6,*) 'WARNING: The calculation were performed with at'
   write(u6,*) '         least one non-ANO basis! The results'
   write(u6,*) '         might therefore be erroneous.'
 end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Print_Local

@@ -76,7 +76,7 @@ if ((nUniqAt < 1) .or. (nUniqAt > MxAtom)) then
   call Abend()
 end if
 call mma_allocate(NamAct,nUniqAt,label='NamAct')
-NamAct(:) = ' '
+NamAct(:) = ''
 
 ! Allocate and get index arrays for basis functions per atom.
 ! -----------------------------------------------------------
@@ -144,7 +144,7 @@ call mma_deallocate(Qa)
 call mma_allocate(iD,nUniqAt,label='ID_A')
 nActa = 0
 do iAt=1,nUniqAt
-  if (NamAct(iAt)(1:4) /= ' ') then
+  if (NamAct(iAt)(1:4) /= '') then
     nActa = nActa+1
     iD(nActa) = iAt
   end if
@@ -153,21 +153,21 @@ do iAt=1,nActa
   NamAct(iAt) = NamAct(iD(iAt))
 end do
 do iAt=nActa+1,nUniqAt
-  NamAct(iAt)(1:4) = ' '
+  NamAct(iAt)(1:4) = ''
 end do
 write(u6,*)
 write(u6,'(A,F6.3)') ' Threshold for atom selection: ',ThrS
 write(u6,*)
 if (nActa /= 0) then
-  write(u6,'(A,I3,A)') ' Selected ',nActa,' atoms: '
+  write(u6,'(A,I3,A)') ' Selected ',nActa,' atoms:'
   write(u6,*)
   write(u6,*) NamAct(1:nActa)
   write(u6,*)
 else
-  write(u6,*) ' None of the occupied non-frozen orbitals has been '
-  write(u6,*) ' assigned to the Active region of the molecule.    '
-  write(u6,*) ' This is presumably NOT what you want !!!          '
-  write(u6,*) ' I will Stop here. Bye Bye !! '
+  write(u6,*) ' None of the occupied non-frozen orbitals has been'
+  write(u6,*) ' assigned to the Active region of the molecule.'
+  write(u6,*) ' This is presumably NOT what you want !!!'
+  write(u6,*) ' I will Stop here. Bye Bye !!'
   write(u6,*)
   call Abend()
 end if
@@ -271,7 +271,5 @@ CMO(1:NCMO) = LCMO%A0
 call Deallocate_DT(SQ)
 call Deallocate_DT(LCMO)
 call mma_deallocate(NamAct)
-
-return
 
 end subroutine Delete_Ghosts

@@ -180,6 +180,4 @@ if (nss >= 2) then
 # endif
 end if ! nss>=2
 
-return
-
 end subroutine generate_isotrop_site

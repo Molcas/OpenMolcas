@@ -38,8 +38,8 @@ real(kind=wp), intent(inout) :: CLAG(NCONF), DG1(NLEV,NLEV), DG2(NLEV,NLEV,NLEV,
 integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3BK, IG3OFF, IOFFSET, IP1, IP1END, ip1loc, IP1MN, IP1MX, &
                      IP1STA, IP2, IP3, IP3MX, IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, iTask_loc, ITLEV, &
                      IU, IULEV, IVEC, IVLEV, IXLEV, IXLEV0, IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MXTASK, MYBUFFER, MyRank, &
-                     MYTASK, NB, NBTOT, NBUF1, NBUFX, NDAB, NDTU, nFlushed, NLEV2, nProcs, NSGM1, NSGM2, NSUBTASKS, NTASKS, &
-                     NTRI1, NTRI2, NVEC, TAG_BUF2, TAG_CI, TAG_DAB
+                     MYTASK, NB, NBTOT, NBUF1, NBUFX, NDAB, NDTU, nFlushed, NLEV2, nProcs, NSGM1, NSGM2, NSUBTASKS, NTASKS, NTRI1, &
+                     NTRI2, NVEC, TAG_BUF2, TAG_CI, TAG_DAB
 real(kind=wp) :: SCAL, ScalF, ScalG
 integer(kind=iwp), allocatable :: ib_tmp(:,:), ICNJ(:), IDX2IJ(:,:), iG3Off_tmp(:), IJ2IDX(:,:), IP1_BUF(:), IVLEV_tmp(:), &
                                   TASKLIST(:,:)
@@ -47,7 +47,6 @@ real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFF(:,:), BUFX(:,:),
 integer(kind=iwp), parameter :: iState = 1
 
 ! IJ2IDX, IDX2IJ: translation tables for levels i,j to and from pair indices idx
-
 
 ! Put in zeroes. Recognize special cases:
 if (nlev == 0) return

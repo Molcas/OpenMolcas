@@ -28,8 +28,8 @@ subroutine read_abdata()
   use stdalloc, only: mma_allocate
 
   integer(kind=iwp) :: i, k, lu_abdata, maxdeg, ntab1, ntab2
-  character(len=8) :: key
   logical(kind=iwp) :: found_abdata
+  character(len=8) :: key
   character(len=*), parameter :: ABDATA_NAME = 'ABDATA'
   integer(kind=iwp), external :: isFreeUnit
 
@@ -66,8 +66,6 @@ subroutine read_abdata()
   end do
 
   close(lu_abdata)
-
-  return
 
 end subroutine read_abdata
 

@@ -37,27 +37,25 @@ use Dynamix_Globals, only: dyn_etot, dyn_vel
 use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO
 use PrintLevel, only: INSANE
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: kBoltzmann, auTokJ, Zero, One, Two, Three, Half, OneHalf
+use Constants, only: Zero, One, Two, Three, Half, OneHalf, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: i, j, natom, filenum, nsAtom
-real(kind=wp) :: scalfac, tempNow, tolerance, DT2, time, Ekin, Epot, Etot, Etot0, Ekin_target, EtotLastPoint
-logical(kind=iwp) :: hybrid, found
+integer(kind=iwp) :: filenum, i, j, natom, nsAtom
+real(kind=wp) :: DT2, Ekin, Ekin_target, Epot, Etot, Etot0, EtotLastPoint, scalfac, tempNow, time, tolerance
+logical(kind=iwp) :: found, hybrid
+character(len=80) :: filename, lastline, line
 character(len=15) :: caption
-character(len=80) :: lastline, filename, line
-real(kind=wp), allocatable :: Mass(:), vel(:), force(:), xyz(:)
+real(kind=wp), allocatable :: force(:), Mass(:), vel(:), xyz(:)
 character(len=2), allocatable :: atom(:)
+real(kind=wp), parameter :: conv = -One, kb = kBoltzmann/(auTokJ*1.0e3_wp)
 integer(kind=iwp), external :: IsFreeUnit
-
 #include "warnings.h"
 
 ! The parameter conv converts the gradients (hartree/bohr) to
 ! (i)  forces (hartree/bohr)     => -1.0
 ! (ii) forces (kJ/mole/angstrom) => -4961.47525891
-
-real(kind=wp), parameter :: conv = -One, kb = kBoltzmann/(auTokJ*1.0e3_wp)
 
 if (IPRINT == INSANE) write(u6,*) ' Entering VelVer_Second'
 
@@ -108,14 +106,10 @@ do i=1,natom
   end do
 end do
 !  Calling the thermostats for canonical ensemble
-if (THERMO == 2) then
-  call NhcThermo(vel)
-end if
+if (THERMO == 2) call NhcThermo(vel)
 
 ! Check if reduced dimensionality (should not be needed)
-if (POUT /= 0) then
-  call project_out_vel(vel,natom)
-end if
+if (POUT /= 0) call project_out_vel(vel,natom)
 
 ! Final kinetic energy
 do i=1,natom
@@ -143,7 +137,7 @@ if (hybrid) then
     if (line(i:i) == '$') then
       read(filenum,'(es20.13)') Epot
       i = 80
-    else if (i == 80 .and. line(i:i) /= '$') then
+    else if ((i == 80) .and. (line(i:i) /= '$')) then
       write(u6,*) 'No energy found'
       call Abend()
     end if
@@ -175,7 +169,7 @@ tempNow = Two*Ekin/(Three*natom*kb)
 if (THERMO == 2) then
   tempNow = Two*Ekin/(Three*natom*kb)
   write(u6,'(//,5x,a)') 'Canonical Ensemble'
-  write(u6,'(5x,a)') 'The temperature is control with a '
+  write(u6,'(5x,a)') 'The temperature is control with a'
   write(u6,'(5x,a)') 'Nose-Hoover chain of thermostats'
   write(u6,'(5x,a,/)') '========================'
   write(u6,'(5x,a,5x,es11.4,1x,a,//)') 'instantaneous temperature',tempNow,'kelvin'
@@ -228,8 +222,8 @@ if (found) then
   call Get_iScalar('Unique atoms',nsAtom)
   call get_dScalar('MD_Etot',EtotLastPoint)
   Ekin_target = EtotLastPoint-Epot
-  if (Ekin_target < 0.0) then
-    Ekin_target = 0.0
+  if (Ekin_target < Zero) then
+    Ekin_target = Zero
     write(u6,*) 'warning negative kin energy rescaled to 0.0'
   end if
   !write(u6,*) 'DEBUGS'
@@ -279,8 +273,6 @@ call mma_deallocate(xyz)
 ! The return code is set in order to continue the loop
 
 irc = _RC_ALL_IS_WELL_
-
-return
 
 401 format(5x,a,3x,es11.4)
 

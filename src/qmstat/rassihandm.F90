@@ -54,7 +54,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nBas(MxSymQ), iQ_Atoms, nntyp, nOcc(nntyp), natyp(nntyp)
 integer(kind=iwp) :: i, iCi, j, k, kaunter, kk, nTyp
 real(kind=wp) :: D1, D2, D3, dipx, dipx0, dipy, dipy0, dipz, dipz0, dQxx, dQxy, dQxz, dQyy, dQyz, dQzz, dTox, dToy, dToz, Q, qEl, &
-                 quaDxx, quaDxy, quaDxz, quaDyy, quaDyx, quaDyz, quaDzx, quaDzy, quaDzz, quaQxx, quaQxy, quaQxz, quaQyy, quaQyz, &
+                 quaDxx, quaDxy, quaDxz, quaDyx, quaDyy, quaDyz, quaDzx, quaDzy, quaDzz, quaQxx, quaQxy, quaQxz, quaQyy, quaQyz, &
                  quaQzz, quaxx, quaxy, quaxz, quayy, quayz, quazz, Tra, Trace1, Trace2, Trace3
 integer(kind=iwp), allocatable :: Dum(:,:), iCent(:)
 type(Alloc1DArray_Type), allocatable :: MME(:)
@@ -82,7 +82,7 @@ else
 end if
 call Chk_OneHam(nBas)
 call RasH0(nBas(1))
-HMatSOld(:) = HmatState
+HMatSOld(:) = HmatState(:)
 write(u6,*) '     ...Done!'
 write(u6,*)
 
@@ -123,7 +123,7 @@ call Deallocate_DT(MME)
 
 ! Buckinghamification of the quadrupoles.
 
-RasQua(:,:,:) = RasQua*OneHalf
+RasQua(:,:,:) = RasQua(:,:,:)*OneHalf
 kaunter = 0
 do i=1,nState
   do j=1,i
@@ -265,9 +265,7 @@ do i=1,nState !Total charge and dipole.
   dQxy = OneHalf*(dQxy-quaDxy-quaDyx-quaQxy)-quaxy
   dQxz = OneHalf*(dQxz-quaDxz-quaDzx-quaQxz)-quaxz
   dQyz = OneHalf*(dQyz-quaDyz-quaDzy-quaQyz)-quayz
-  if (iPrint >= 5) then
-    write(u6,9001) '      State ',i,'  ',qtot,dTox,dToy,dToz,dQxx,dQxy,dQxz,dQyy,dQyz,dQzz
-  end if
+  if (iPrint >= 5) write(u6,9001) '      State ',i,'  ',qtot,dTox,dToy,dToz,dQxx,dQxy,dQxz,dQyy,dQyz,dQzz
   if (abs(qtot) > 1.0e-4_wp) ChargedQM = .true.
 end do
 write(u6,*) '     ...Done!'
@@ -275,7 +273,6 @@ write(u6,*) '     ...Done!'
 !----------------------------------------------------------------------*
 ! The end has come.                                                    *
 !----------------------------------------------------------------------*
-return
 
 !Jose This format has problems to print anions
 !9001 format(A,i2,A,F5.3,9(F12.8))

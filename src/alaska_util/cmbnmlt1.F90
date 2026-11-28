@@ -21,17 +21,16 @@ subroutine CmbnMlt1(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Beta,Grad,nGrad,D
 !             October '91.                                             *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChBas
-use Index_Functions, only: C_Ind
+use Symmetry_Info, only: iChBas, nIrrep
+use Index_Functions, only: C_Ind, nTri_Elem1
 use Constants, only: Zero, Two, Three
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nZeta, la, lb, nGrad, IndGrd(3,2), iStab, jStab, kOp(2), nOrdOp
 real(kind=wp), intent(in) :: Rnxyz(nZeta,3,0:la+1,0:lb+1,0:nOrdOp), Zeta(nZeta), Alpha(nZeta), Beta(nZeta), &
-                             DAO(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2), Force(*)
-real(kind=wp), intent(inout) :: rKappa(nZeta), Grad(nGrad)
-real(kind=wp), intent(inout) :: rFinal(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2,6)
+                             DAO(nZeta,nTri_Elem1(la),nTri_Elem1(lb)), Force(*)
+real(kind=wp), intent(inout) :: rKappa(nZeta), rFinal(nZeta,nTri_Elem1(la),nTri_Elem1(lb),6), Grad(nGrad)
 logical(kind=iwp), intent(in) :: IfGrad(3,2)
 integer(kind=iwp) :: i1, i2, iCar, iCn, icomp, iGrad, ipa, ipb, ixa, ixb, ixop, iya, iyaMax, iyb, iybMax, iyop, iza, izb, iZeta, &
                      izop, nDAO
@@ -48,7 +47,7 @@ call RecPrt(' In CmbnMlt1: Zeta  ',' ',Zeta,1,nZeta)
 call RecPrt(' In CmbnMlt1: rKappa',' ',rKappa,1,nZeta)
 call RecPrt(' In CmbnMlt1: Alpha ',' ',Alpha,1,nZeta)
 call RecPrt(' In CmbnMlt1: Beta  ',' ',Beta,1,nZeta)
-call RecPrt(' In CmbnMlt1: DAO  ',' ',Dao,nZeta,(la+1)*(la+2)*(lb+1)*(lb+2)/4)
+call RecPrt(' In CmbnMlt1: DAO  ',' ',Dao,nZeta,nTri_Elem1(la)*nTri_Elem1(lb))
 #endif
 !.... Loop over cartesian components of operator.......
 do ixop=0,nOrdOp
@@ -192,7 +191,7 @@ do ixop=0,nOrdOp
 
     ! Trace the gradient integrals
 
-    nDAO = nZeta*(la+1)*(la+2)/2*(lb+1)*(lb+2)/2
+    nDAO = nZeta*nTri_Elem1(la)*nTri_Elem1(lb)
 #   ifdef _DEBUGPRINT_
     call RecPrt(' S(1)',' ',rFinal,nDAO,6)
     call RecPrt('   D ',' ',DAO,nDAO,1)
@@ -225,7 +224,5 @@ do ixop=0,nOrdOp
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnMlt1

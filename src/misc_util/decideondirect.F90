@@ -29,7 +29,7 @@ implicit none
 logical(kind=iwp), intent(in) :: CanDoDirect, FoundTwoEls
 logical(kind=iwp), intent(out) :: DoDirect, DoCholesky
 integer(kind=iwp) :: iOptSeward
-logical(kind=iwp) :: AlwaysDirect, isDirect, Expert, NeverDirect
+logical(kind=iwp) :: AlwaysDirect, Expert, isDirect, NeverDirect
 
 ! Read option variable set in Seward
 call Get_iScalar('System BitSwitch',iOptSeward)
@@ -63,7 +63,5 @@ else if (.not. FoundTwoEls) then
 else
   DoDirect = .false.
 end if
-
-return
 
 end subroutine DecideOnDirect

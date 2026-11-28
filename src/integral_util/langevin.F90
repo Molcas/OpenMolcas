@@ -30,11 +30,11 @@ integer(kind=iwp), intent(in) :: nh1
 real(kind=wp), intent(inout) :: h1(nh1), TwoHam(nh1), RepNuc
 real(kind=wp), intent(in) :: D(nh1)
 logical(kind=iwp), intent(in) :: First, Dff, NonEq
-integer(kind=iwp) :: mdc, ndc, iCnttp, jCnttp, MaxAto, iCnt, jCnt, nC, mCnt, i, nAV, iSeed, iAV, Lu, j, Inc, iOrdOp, iXF, nCnt, &
-                     iEle, k
+integer(kind=iwp) :: i, iAV, iCnt, iCnttp, iEle, Inc, iOrdOp, iSeed, iXF, j, jCnt, jCnttp, k, Lu, MaxAto, mCnt, mdc, nAV, nC, &
+                     nCnt, ndc
 integer(kind=iwp), save :: nAnisopol, nPolComp
-logical(kind=iwp) :: Exists
 real(kind=wp) :: ATOD, ATRad, SUMREPNUC, SumRepNuc2, XA, YA, Z, ZA
+logical(kind=iwp) :: Exists
 real(kind=wp), allocatable :: Atom_R(:), Chrg(:), Cord(:,:), D1ao(:), pField(:,:), tmpField(:,:)
 real(kind=wp), parameter :: auToK = auTokJ/kBoltzmann*1.0e3_wp
 real(kind=wp), external :: CovRadT, Random_molcas
@@ -180,7 +180,7 @@ do iAv=1,nAv
   if (.not. Exists) then
     write(Lu,*) nc
     do i=1,nc
-      write(Lu,11) int(Chrg(i)),Atom_R(i),(Cord(j,i),j=1,3)
+      write(Lu,11) int(Chrg(i),kind=iwp),Atom_R(i),(Cord(j,i),j=1,3)
     end do
     write(Lu,*) nXF
     Inc = 3
@@ -275,7 +275,6 @@ call mma_deallocate(Cord)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 11 format(i3,f10.4,3f16.8)
 12 format(11f20.10)

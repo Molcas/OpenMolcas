@@ -36,6 +36,4 @@ else
   call idafile(lunrst,1,idum,1,daddr)
 end if
 
-return
-
 end subroutine saverest2

@@ -80,6 +80,4 @@ else
   call daclos(lunrst)
 end if
 
-return
-
 end subroutine t3reaccsd

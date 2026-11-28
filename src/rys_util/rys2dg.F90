@@ -423,6 +423,4 @@ end do
 !end do
 !#endif
 
-return
-
 end subroutine Rys2Dg

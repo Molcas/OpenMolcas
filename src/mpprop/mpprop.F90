@@ -11,8 +11,9 @@
 
 subroutine MpProp(iReturn)
 
-use MPProp_globals, only: AtBoMltPl, AtBoMltPlCopy, AtMltPl, AtPol, AtBoPol, BondMat, Cor, CordMltPl, EneV, Frac, iAtomType, &
-                          iAtomPar, iAtPrTab, Labe, Method, MltPl, nAtomPBas, Qnuc
+use Index_Functions, only: nTri_Elem, nTri_Elem1, nTri3_Elem1
+use MPProp_globals, only: AtBoMltPl, AtBoMltPlCopy, AtBoPol, AtMltPl, AtPol, BondMat, Cor, CordMltPl, EneV, Frac, iAtomPar, &
+                          iAtomType, iAtPrTab, Labe, Method, MltPl, nAtomPBas, Qnuc
 use Data_Structures, only: Allocate_DT, Deallocate_DT
 use OneDat, only: sOpSiz
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -22,13 +23,13 @@ use Definitions, only: wp, iwp, u6, RtoB
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
 integer(kind=iwp) :: i, iCmp, iComp, iDum(1), iErr, iMltpl, iOff1, iOff2, iopt, iPol, iPrint, irc, iSmLbl, iSym, iWarn, iWFtype, &
-                     Lu_, LuYou, nAtoms, nBas(8), nCenters, nComp, n_Int, nIrrep, nMltPl, nOcc, NOCOB, nOcOb_b, nOrbi, nPrim(8), &
+                     Lu_, LuYou, n_Int, nAtoms, nBas(8), nCenters, nComp, nIrrep, nMltPl, nOcc, NOCOB, nOcOb_b, nOrbi, nPrim(8), &
                      nSize, nSum, nSym, nThrs, nTM, nVec, nVec_p
 real(kind=wp) :: dLimmo(2), Thrs1, Thrs2, ThrsMul
-character(len=6) :: FName
-character(len=8) :: Label, MemLabel
+logical(kind=iwp) :: AveOrb, Diffuse(3), Exists, LAllCenters, LFirstRun, LLumOrb, LNearestAtom
 character(len=80) :: VTitle
-logical(kind=iwp) :: LNearestAtom, LAllCenters, AveOrb, Diffuse(3), LFirstRun, LLumOrb, Exists
+character(len=8) :: Label, MemLabel
+character(len=6) :: FName
 integer(kind=iwp), allocatable :: ANr(:)
 real(kind=wp), allocatable :: Atype(:), CenX(:), CenY(:), CenZ(:), Coor(:,:), D(:), D_p(:), D_p_b(:), EC(:,:), Ene(:,:), MP(:,:), &
                               Occ(:,:), Ocen(:,:), Ocen_b(:,:), Ocof(:), Ocof_b(:), TM(:), TP(:), Ttot(:,:), Ttot_Inv(:,:), &
@@ -111,12 +112,12 @@ call Get_dArray('Nuclear charge',Atype,nAtoms)
 call Get_dArray('Effective nuclear Charge',Qnuc,nAtoms)
 
 do i=1,nAtoms
-  iAtomType(i) = int(Atype(i))
+  iAtomType(i) = int(Atype(i),kind=iwp)
   Cor(:,i,i) = Coor(:,i)
 end do
 call Wr_Cord(nAtoms)
 call mma_deallocate(Atype)
-nCenters = nAtoms*(nAtoms+1)/2
+nCenters = nTri_Elem(nAtoms)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -132,7 +133,7 @@ call Get_Mpprop_input(nAtoms,iPol,LNearestAtom,LAllCenters,AveOrb,LLumOrb,Diffus
 ! Runfile update
 !call Get_nSym(nSym)
 call Get_iScalar('nSym',nSym)
-!
+
 ! Runfile update
 !call Get_nBas(nBas)
 nIrrep = 1
@@ -153,10 +154,7 @@ end do
 !call Get_nBas(nPrim)
 call Get_iArray('nBas_Prim',nPrim,1)
 
-nSize = 0
-do iSym=1,nSym
-  nSize = nSize+nPrim(iSym)*(nPrim(iSym)+1)/2
-end do
+nSize = sum(nTri_Elem(nPrim(1:nSym)))
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -190,7 +188,7 @@ nSum = nSum+3*(nMltPl+1)
 
 do iMltpl=0,nMltPl
   write(label,'(a,i2)') 'PLTPL ',iMltpl
-  nComp = (iMltpl+1)*(iMltpl+2)/2
+  nComp = nTri_Elem1(iMltpl)
   write(MemLabel,'(A5,i3.3)') 'MltPl',iMltpl
   do iComp=1,nComp
     iCmp = iComp
@@ -238,7 +236,7 @@ call Allocate_DT(AtMltPl,[0,nMltPl],'AtMltPl')
 call Allocate_DT(AtBoMltPl,[0,nMltPl],'AtBoMltPl')
 call Allocate_DT(AtBoMltPlCopy,[0,nMltPl],'AtBoMltPlCopy')
 do iMltpl=0,nMltPl
-  nComp = (iMltpl+1)*(iMltpl+2)/2
+  nComp = nTri_Elem1(iMltpl)
   write(MemLabel,'(A5,i3.3)') 'AMtPl',iMltpl
   call mma_allocate(AtMltPl(iMltpl)%A,nComp,nCenters,label=MemLabel)
   write(MemLabel,'(A5,i3.3)') 'ABMtP',iMltpl
@@ -355,26 +353,20 @@ if (LLumOrb) then
     write(u6,*) ' MpProp not implemented for IVO orbitals!'
     call Abend()
   end if
-  !if (iPol == 2) then
-  !  call LauraPol()
-  !end if
+  !if (iPol == 2) call Polar(iReturn)
   do i=1,nOcc
-    if (Occ(i,1) /= Zero) then
-      nOcOb = nOcOb+1
-    end if
+    if (Occ(i,1) /= Zero) nOcOb = nOcOb+1
   end do
   if (Method == 'UHF-SCF') then
     do i=1,nOcc
-      if (Occ(i,2) /= Zero) then
-        nOcOb_b = nOcOb_b+1
-      end if
+      if (Occ(i,2) /= Zero) nOcOb_b = nOcOb_b+1
     end do
   end if
   !                                                                    *
   !*********************************************************************
   !                                                                    *
   ! Project the MO's on the primitive basis
-  !
+
   nVec_p = 0
   do iSym=1,nSym
     nVec_p = nVec_p+nPrim(iSym)*nBas(iSym)
@@ -416,11 +408,11 @@ if (LLumOrb) then
     call Get_OCOF(nPrim(1),nBas(1),Vec_p_b,nVec_p,Ocof_b)
   end if
 
-  call mma_allocate(D_p,nPrim(1)*(nPrim(1)+1)/2,label='D_p')
+  call mma_allocate(D_p,nTri_Elem(nPrim(1)),label='D_p')
   nSum = nSum+size(D_p)
   call Gen_Prim_Density_Matrix(nBas(1),nPrim(1),D_p,nOcOb,Occ,Ocof)
   if (Method == 'UHF-SCF') then
-    call mma_allocate(D_p_b,nPrim(1)*(nPrim(1)+1)/2,label='D_p_b')
+    call mma_allocate(D_p_b,nTri_Elem(nPrim(1)),label='D_p_b')
     nSum = nSum+size(D_p_b)
     call Gen_Prim_Density_Matrix(nBas(1),nPrim(1),D_p_b,nOcOb_b,Occ(:,2),Ocof_b)
   end if
@@ -439,11 +431,11 @@ else
   else
     Ene(:,:) = Zero
   end if
-  call mma_allocate(D,nBas(1)*(nBas(1)+1)/2,label='D1ao')
+  call mma_allocate(D,nTri_Elem(nBas(1)),label='D1ao')
   call Get_Density_Matrix_mpprop(D,nBas(1),nSym)
   write(u6,*) 'No polarizability will be calculated'
   iPol = 0
-  call mma_allocate(D_p,nPrim(1)*(nPrim(1)+1)/2,label='D_p')
+  call mma_allocate(D_p,nTri_Elem(nPrim(1)),label='D_p')
   nSum = nSum+size(D_p)
   call Get_Prim_Density_Matrix(D,nBas(1),D_p,nPrim(1),TM)
   call mma_deallocate(D)
@@ -503,7 +495,7 @@ if (Diffuse(1)) then
   call mma_allocate(ANr,nAtoms,label='ANr')
   call mma_allocate(Ttot,nBas(1),nBas(1),label='T')
   call mma_allocate(Ttot_Inv,nBas(1),nBas(1),label='Tinv')
-  call mma_allocate(MP,nCenters,(nMltPl+1)*(nMltPl+2)*(nMltPl+3)/6,label='MultMom')
+  call mma_allocate(MP,nCenters,nTri3_Elem1(nMltPl),label='MultMom')
   call mma_allocate(EC,3,nCenters,label='ExpCent')
   call StoreMpAsLop(nAtoms,ANr,nBas(1),Ttot,Ttot_Inv,MP,nMltPl,EC)
   call mma_allocate(TP,nAtoms,label='ToPoint')
@@ -564,7 +556,7 @@ if (iPol > 0) then
       iPol = 0
     end if
   else if (iPol == 2) then
-    call LauraPol()
+    !call Polar(iReturn)
   end if
 end if
 
@@ -621,7 +613,5 @@ call mma_deallocate(iAtPrTab)
 !***********************************************************************
 !                                                                      *
 iReturn = 0
-
-return
 
 end subroutine MpProp

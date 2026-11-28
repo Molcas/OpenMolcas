@@ -15,7 +15,6 @@ subroutine ChoMP2_Vec( &
 #                     define _CALLING_
 #                     include "cdvec_interface.fh"
                      )
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: write (iOpt=1) or read (iOpt=2) "new" vectors to buffer.

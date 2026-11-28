@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_TraVec(VecAO,VecMO,COcc,CVir,Scr,lScr,iSyCho,iSyCO,iSyCV,iLoc)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: compute ai-vector from reduced set AO vector.

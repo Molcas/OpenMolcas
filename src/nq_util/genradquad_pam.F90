@@ -21,11 +21,11 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(out) :: nR_Eff
 real(kind=wp), intent(in) :: mr(2), Alpha(2)
+logical(kind=iwp), intent(in) :: Process
 integer(kind=iwp), intent(in) :: nQuadR
 real(kind=wp), intent(out) :: QuadR(2,nQuadR)
-logical(kind=iwp) :: Process
 integer(kind=iwp) :: i, iR, k, l_Max, n_High
-real(kind=wp) :: a, Alpha_Max, Alpha_Min, C1, C2, Correction, D_m, Dr, Gmma, ggg, h, h_, ln_rn, r1, R_D_0, Relative_Max_Error, rk, &
+real(kind=wp) :: a, Alpha_Max, Alpha_Min, C1, C2, Correction, D_m, Dr, ggg, Gmma, h, h_, ln_rn, r1, R_D_0, Relative_Max_Error, rk, &
                  rn
 #ifdef _DEBUGPRINT_
 real(kind=wp) :: h0
@@ -42,7 +42,7 @@ write(u6,*) 'New Algorithm (Malmqvist)'
 ! Reading of the data
 Alpha_Min = Alpha(1)
 Alpha_Max = Alpha(2)
-l_Max = 2*int(mr(1))
+l_Max = 2*int(mr(1),kind=iwp)
 #ifdef _DEBUGPRINT_
 write(u6,*) 'l_Max=',l_Max
 #endif
@@ -127,7 +127,7 @@ r1 = R_Max(0)
 ln_rn = 1.7_wp-log(Alpha_Min)/Two
 rn = exp(ln_rn)
 Gmma = r1/(exp(h)-One)
-n_High = int(log(rn/Gmma+One)/h+One)
+n_High = int(log(rn/Gmma+One)/h+One,kind=iwp)
 #ifdef _DEBUGPRINT_
 write(u6,*)
 write(u6,*) 'r1,Alpha_Min    =',r1,Alpha_Min
@@ -165,7 +165,5 @@ end do
 ! Store the value of the maximum radius to which we should integrate
 ! for the partitionning and the number of effective radii.
 nR_Eff = iR
-
-return
 
 end subroutine GenRadQuad_PAM

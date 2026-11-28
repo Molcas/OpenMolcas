@@ -1251,11 +1251,7 @@ the :math:`n\pi^*` and :math:`\pi\pi^*` may occur more favorable in solution.
 Similarly, for the ground state as well as nonequilibrium excited state calculation with MCPDFT,
 the input remains same but instead of the CASPT2 block, the following input is given ::
 
-
   &MCPDFT
   FUNC=T:PBE
   RFPErt
   End of input
-
-
-

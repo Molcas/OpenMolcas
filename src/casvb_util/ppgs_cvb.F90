@@ -44,6 +44,4 @@ call str2vbc_cvb(cvb,vbdet)
 kbasiscvb = kbasiscvb_kp
 call vb2strc_cvb(vbdet,cvb)
 
-return
-
 end subroutine ppgs_cvb

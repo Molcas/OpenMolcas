@@ -50,8 +50,8 @@ integer(kind=iwp) :: i
 #endif
 real(kind=wp) :: BVec(MxIter,2)
 real(kind=wp), allocatable :: AMat(:,:,:)
-real(kind=wp), allocatable, target :: DRow(:,:), DCol(:,:)
-real(kind=wp), pointer :: pDR(:,:), pDC(:,:)
+real(kind=wp), allocatable, target :: DCol(:,:), DRow(:,:)
+real(kind=wp), pointer :: pDC(:,:), pDR(:,:)
 real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
@@ -156,5 +156,4 @@ call mma_deallocate(AMat)
 call mma_deallocate(DCol)
 call mma_deallocate(DRow)
 
-#undef _DEBUGPRINT_
 end subroutine MinDns

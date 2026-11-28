@@ -22,7 +22,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: lmax_
+integer(kind=iwp), intent(in) :: lmax_
 real(kind=wp), intent(in) :: gx, gy, gz, Cavxyz(nTri3_Elem1(lMax_))
 real(kind=wp), intent(out) :: V, EFx, EFy, EFz
 integer(kind=iwp) :: ix, iy, iz, lMax
@@ -70,7 +70,5 @@ do ix=0,lmax
     end do
   end do
 end do
-
-return
 
 end subroutine hmod

@@ -26,7 +26,7 @@ call mma_allocate(EVec,nH,nH,label='EVec')
 
 ! Copy elements for H
 
-EVal(:) = H
+EVal(:) = H(:)
 
 ! Set up a unit matrix
 
@@ -46,7 +46,5 @@ write(u6,'(10F15.8)') (EVal(nTri_Elem(i)),i=1,nH)
 
 call mma_deallocate(EVal)
 call mma_deallocate(EVec)
-
-return
 
 end subroutine Print_EigenValues

@@ -57,6 +57,4 @@ call Get_dArray('GRAD',Grad_Full,nGrad)
 call Qpg_dArray('MMO Grad',Found,nGradMM)
 if (Found) call Get_dArray('MMO Grad',Grad_Full(:,nAtoms_All+1:),nGradMM)
 
-return
-
 end subroutine Get_Grad_Full

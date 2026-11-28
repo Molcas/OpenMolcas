@@ -20,6 +20,7 @@ subroutine RdInp_Motra()
 !                                                                      *
 !**** M.P. Fuelscher, University of Lund, Sweden, 1991 *****************
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: CutThrs, FnInpOrb, iAutoCut, iCTonly, iDoInt, ihdf5, iOneOnly, iortho, iPrint, iRFpert, iVecTyp, nBas, &
                         nDel, nFro, nOrb, nOrbt, nOrbtt, nSym, nTit, Title
 use Cholesky, only: tv2disk
@@ -29,9 +30,9 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: iCmd, istatus, iSym, jCmd, LuSpool, mxTit, nDel2(nSym)
-character(len=180) :: Line
 logical(kind=iwp) :: Skip
-integer(kind=iwp), parameter :: nCmd = 17, lCmd = 4
+character(len=180) :: Line
+integer(kind=iwp), parameter :: lCmd = 4, nCmd = 17
 character(len=lCmd), parameter :: CmdTab(nCmd) = ['TITL','FROZ','DELE','PRIN','MOLO','LUMO','JOBI','ONEL','FILE','AUTO', &
                                                   'EXTR','RFPE','CTON','DIAG','HDF5','NOOR','END ']
 character(len=180), external :: Get_Ln
@@ -63,7 +64,7 @@ Skip = .false.
 input: do
   if (.not. Skip) then
     read(LuSpool,'(A)') Line
-    if ((Line(1:72) == ' ') .or. (Line(1:1) == '*')) cycle
+    if ((Line(1:72) == '') .or. (Line(1:1) == '*')) cycle
     call UpCase(Line)
   end if
   Skip = .false.
@@ -85,7 +86,7 @@ input: do
       do
         do
           read(LuSpool,'(A)') Line
-          if ((Line(1:72) /= ' ') .and. (Line(1:1) /= '*')) exit
+          if ((Line(1:72) /= '') .and. (Line(1:1) /= '*')) exit
         end do
         call UpCase(Line)
         if (nTit > 0) then
@@ -110,7 +111,7 @@ input: do
 
       do
         read(LuSpool,'(A)') Line
-        if ((Line(1:72) /= ' ') .and. (Line(1:1) /= '*')) exit
+        if ((Line(1:72) /= '') .and. (Line(1:1) /= '*')) exit
       end do
       read(Line,*,iostat=istatus) nFro(1:nSym)
       if (istatus /= 0) call Error()
@@ -118,7 +119,7 @@ input: do
       !---  Process the "DELEted orbitals" command --------------------*
       do
         read(LuSpool,'(A)') Line
-        if ((Line(1:72) /= ' ') .and. (Line(1:1) /= '*')) exit
+        if ((Line(1:72) /= '') .and. (Line(1:1) /= '*')) exit
       end do
       read(Line,*,iostat=istatus) nDel(1:nSym)
       if (istatus /= 0) call Error()
@@ -126,7 +127,7 @@ input: do
       !---  Process the "PRINt level" command -------------------------*
       do
         read(LuSpool,'(A)') Line
-        if ((Line(1:72) /= ' ') .and. (Line(1:1) /= '*')) exit
+        if ((Line(1:72) /= '') .and. (Line(1:1) /= '*')) exit
       end do
       read(Line,*,iostat=istatus) iPrint
       if (istatus /= 0) call Error()
@@ -158,7 +159,7 @@ input: do
       iAutoCut = 1
       do
         read(LuSpool,'(A)') Line
-        if ((Line(1:72) /= ' ') .and. (Line(1:1) /= '*')) exit
+        if ((Line(1:72) /= '') .and. (Line(1:1) /= '*')) exit
       end do
       read(Line,*,iostat=istatus) CutThrs(1:nSym)
       if (istatus /= 0) call Error()
@@ -223,14 +224,12 @@ nOrbtt = 0
 do iSym=1,nSym
   nOrb(iSym) = nBas(iSym)-nFro(iSym)-nDel(iSym)
   nOrbt = nOrbt+nOrb(iSym)
-  nOrbtt = nOrbtt+nOrb(iSym)*(nOrb(iSym)+1)/2
+  nOrbtt = nOrbtt+nTri_Elem(nOrb(iSym))
 end do
 call Put_iArray('nFro',nFro,nSym)
 ! Bug in original code?? (tps/cdg 20210430)
 call Put_iArray('nDel',nDel,nSym)
 close(LuSpool)
-
-return
 
 contains
 

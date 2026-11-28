@@ -17,8 +17,8 @@ use Constants, only: Zero, One, auTofs
 use Definitions, only: wp, iwp
 
 implicit none
-logical(kind=iwp) :: Found
 real(kind=wp) :: DT
+logical(kind=iwp) :: Found
 
 tullyL = .false.
 decoherence = .false.
@@ -35,7 +35,7 @@ Run_rassi = .true.
 call qpg_dscalar('Timestep',Found)
 if (Found) then
   call Get_dScalar('Timestep',DT)
-  NSUBSTEPS = int(200*DT*auTofs)
+  NSUBSTEPS = int(200*DT*auTofs,kind=iwp)
 else
   NSUBSTEPS = 0
 end if

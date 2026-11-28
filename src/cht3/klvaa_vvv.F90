@@ -130,7 +130,7 @@ do nga=1,nug
     call mma_deallocate(tmp)
     call mma_deallocate(t2_tmp)
 
-    t2_exp(:) = -t2_exp
+    t2_exp(:) = -t2_exp(:)
 
     !mp
     do a=a1,a2
@@ -268,7 +268,5 @@ end do         ! nga
 !mp !write(u6,'(A,10I5)') 'leaving klvaa_vvv',vblock,N,nug,lu,last,iasblock,K,ias
 call xflush(u6)
 !!stop
-
-return
 
 end subroutine klvaa_vvv
