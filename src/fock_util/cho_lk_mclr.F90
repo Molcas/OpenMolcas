@@ -103,7 +103,7 @@ integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(
 real(kind=wp), allocatable :: Diag(:), Drs(:), Faa(:,:), Fia(:,:), Frs(:,:), Lrs(:,:), MLk(:,:,:), SumAClk(:,:,:), &
                               SvShp(:,:), VJ(:), Ylk(:,:,:)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: myJRED1, NNBSTMX, ntv0
+integer(kind=iwp) :: myJRED1, n1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
 real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
