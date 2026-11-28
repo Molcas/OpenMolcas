@@ -85,6 +85,7 @@ set (sources
      prprttab.F90
      prwf_biorth.F90
      rassi_aux.F90
+     rassi_ci_lib.F90
      rassi.F90
      rassi_global_arrays.F90
      rassiwfn.F90

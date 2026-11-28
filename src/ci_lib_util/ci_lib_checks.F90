@@ -363,11 +363,11 @@ if (iR > 0) then
   call mma_allocate(KR,nR,Label='KR')
   call CI_SG_Rel_Embed(iState,LSM,n,B,BR)
   call CI_SG_Rel_Embed(iState,LSM,n,K,KR)
-  call sg_trans_pdm(SGS(iR),CIS(iR),EXS(iR),BR,KR,nR,LSM,nA,TS,TSS,Spin)
+  call sg_trans_pdm(SGS(iR),CIS(iR),EXS(iR),nR,BR,LSM,nR,KR,LSM,nA,TS,TSS,Spin)
   call mma_deallocate(KR)
   call mma_deallocate(BR)
 else
-  call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),B,K,n,LSM,nA,TS,TSS,Spin)
+  call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),n,B,LSM,n,K,LSM,nA,TS,TSS,Spin)
 end if
 end subroutine CI_SG_Trans_PDM_G
 
