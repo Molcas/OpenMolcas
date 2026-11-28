@@ -22,6 +22,7 @@ set (sources
      asind.F90
      backtransform.F90
      bdernev.F90
+     case_pairs.F90
      caspt2.F90
      caspt2_grad_invaria1.F90
      caspt2_grad_invaria2.F90
@@ -237,6 +238,7 @@ set (sources
      newdia.F90
      newfock.F90
      nsind.F90
+     ofe_pt2.F90
      offdns.F90
      olagfinal.F90
      olagfro0.F90

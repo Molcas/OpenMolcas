@@ -9,19 +9,17 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine citrans_free()
+subroutine ExplH_SA_Free()
+! Release the explicit Hamiltonian of the SA CI preconditioner (ExplH_SA)
 
-use citrans, only: citrans_graph_free, citrans_sym_free, ndet_group, ncsf_group, ndoc_group, nsoc_group, spintabs_free
+use MCLR_Data, only: ExplE, ExplV, iSel, nSel
 use stdalloc, only: mma_deallocate
 
 implicit none
 
-call mma_deallocate(ndoc_group,safe='*')
-call mma_deallocate(nsoc_group,safe='*')
-call mma_deallocate(ndet_group,safe='*')
-call mma_deallocate(ncsf_group,safe='*')
-call spintabs_free()
-call citrans_graph_free()
-call citrans_sym_free()
+call mma_deallocate(iSel,safe='*')
+call mma_deallocate(ExplE,safe='*')
+call mma_deallocate(ExplV,safe='*')
+nSel = 0
 
-end subroutine citrans_free
+end subroutine ExplH_SA_Free

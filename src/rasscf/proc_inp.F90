@@ -13,7 +13,7 @@
 
 subroutine Proc_Inp(DSCF,lOPTO,iRc)
 
-use ci_interfaces, only: CI_Basis, CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Initialize, CI_Verify
+use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lucia_Active, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
 use Fock_util_global, only: DoCholesky
@@ -38,10 +38,13 @@ use PrintLevel, only: DEBUG, TERSE, VERBOSE
 use output_ras, only: IPRGLB, IPRLOC
 use rasscf_files, only: JOBIPH, JOBOLD, LUSTARTORB, STARTORBFILE
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NDELT, NFRO, NFROT, NISH, NORB, NSSH, NSYM, NTOT, NTOT1, NTOT2
-use CI_Input, only: iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, STSYM
-use rasscf_global, only: NCONF, NSEL
+use CI_Input, only: DoSGEx, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, &
+                    STSYM
+use Active_Space_Check, only: ActStop, ThrAct, ThrOcc
+use rasscf_global, only: NCONF, nDet, NSEL
 use DWSol, only: DWSol_DWRO
-use CI_Info, only: Space_Inp
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Input, only: HEXS_DEXS_Inp
 use Molcas, only: LenIn, MxAct, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
@@ -56,8 +59,8 @@ use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, C
 #ifdef _ENABLE_DICE_SHCI_
 use rasscf_global, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceOcc, nRef_dice
 #endif
-use rasscf_global, only: DoSGEx
-use CI_Op_Defs, only: CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Core, only: CI_Lib_Initialize
 #ifdef _ENABLE_CHEMPS2_DMRG_
 use rasscf_global, only: ChemPS2_BLB, ChemPS2_Can, ChemPS2_lRestart, ChemPS2_No4RDM, ChemPS2_Noise, ChemPS2_Restart, Davidson_Tol, &
                          Do3RDM, Max_Canonical, Max_Sweep, MxDMRG
@@ -79,6 +82,7 @@ use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+integer(kind=iwp), parameter :: iState_CI = 1
 logical(kind=iwp), intent(in) :: DSCF
 logical(kind=iwp), intent(out) :: lOPTO
 integer(kind=iwp), intent(out) :: iRC
@@ -91,6 +95,7 @@ integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2
 integer(kind=iwp) :: nOrbGAS(MxGAS)
 integer(kind=iwp) :: MaxFaro
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
+character(len=8) :: FaroFB
 logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
 character(len=256) :: myTitle
@@ -124,7 +129,7 @@ character(len=180), external :: Get_LN
 
 DoFaro = .false.
 DoSGEx = .false.
-DoSGCI = .false.
+DoSGCI = .true.
 
 #ifdef _DMRG_
 ! Leon: Prepare 4-RDM calculations for (CD)-DMRG-NEVPT2 at the end of the calculation
@@ -2809,13 +2814,13 @@ else
       call Error(1)
       return
     end if
-    if (Space_Inp%nHEXS /= 0) then
+    if (HEXS_DEXS_Inp%nHEXS /= 0) then
       call WarningMessage(2,'HEXS keyword defined more than once')
       call Error(1)
       return
     end if
     ReadStatus = ' Failure reading data following HEXS keyword.'
-    read(LUInput,*,iostat=istatus) Space_Inp%nHEXS
+    read(LUInput,*,iostat=istatus) HEXS_DEXS_Inp%nHEXS
     if (istatus < 0) then
       call Error(2)
       return
@@ -2825,7 +2830,7 @@ else
     end if
     ReadStatus = ' O.K. after reading data following HEXS keyword.'
     ReadStatus = ' Failure reading data following HEXS keyword.'
-    read(LUInput,*,iostat=istatus) (Space_Inp%iHEXS(I),I=1,Space_Inp%nHEXS)
+    read(LUInput,*,iostat=istatus) (HEXS_DEXS_Inp%iHEXS(I),I=1,HEXS_DEXS_Inp%nHEXS)
     if (istatus < 0) then
       call Error(2)
       return
@@ -2844,13 +2849,13 @@ else
       call Error(1)
       return
     end if
-    if (Space_Inp%nDEXS /= 0) then
+    if (HEXS_DEXS_Inp%nDEXS /= 0) then
       call WarningMessage(2,'DEXS keyword defined more than once')
       call Error(1)
       return
     end if
     ReadStatus = ' Failure reading data following DEXS keyword.'
-    read(LUInput,*,iostat=istatus) Space_Inp%nDEXS
+    read(LUInput,*,iostat=istatus) HEXS_DEXS_Inp%nDEXS
     if (istatus < 0) then
       call Error(2)
       return
@@ -2860,7 +2865,7 @@ else
     end if
     ReadStatus = ' O.K. after reading data following DEXS keyword.'
     ReadStatus = ' Failure reading data following DEXS keyword.'
-    read(LUInput,*,iostat=istatus) (Space_Inp%iDEXS(I),I=1,Space_Inp%nDEXS)
+    read(LUInput,*,iostat=istatus) (HEXS_DEXS_Inp%iDEXS(I),I=1,HEXS_DEXS_Inp%nDEXS)
     if (istatus < 0) then
       call Error(2)
       return
@@ -3049,6 +3054,49 @@ else
     call ChkIfKey()
   end if
 
+  !---  Process ACTT command (threshold of the active-space check)
+  if (Key('ACTT')) then
+    if (DBG) write(u6,*) ' ACTT (active-space check threshold) keyword was used.'
+    call SetPos(LUInput,'ACTT',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the threshold after the ACTThreshold keyword.'
+    read(LUInput,*,iostat=istatus) ThrAct
+    if (istatus < 0) then
+      call Error(2)
+      return
+    else if (istatus > 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading the threshold after the ACTThreshold keyword.'
+    call ChkIfKey()
+  end if
+  !---  Process OCCT command (threshold of the occupation check)
+  if (Key('OCCT')) then
+    if (DBG) write(u6,*) ' OCCT (occupation check threshold) keyword was used.'
+    call SetPos(LUInput,'OCCT',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the threshold after the OCCThreshold keyword.'
+    read(LUInput,*,iostat=istatus) ThrOcc
+    if (istatus < 0) then
+      call Error(2)
+      return
+    else if (istatus > 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading the threshold after the OCCThreshold keyword.'
+    call ChkIfKey()
+  end if
+  ! EXPERT: a lost active space gives a warning only
+  ActStop = .not. Key('EXPE')
+
   !---  Process LEVS command
   if (Key('LEVS')) then
     if (DBG) write(u6,*) ' LEVS (Level Shift) keyword was used.'
@@ -3198,6 +3246,11 @@ else
   !---  Process OFEM commands for Orbital-Free embedding
   if (Key('OFEM')) then
     if (DBG) write(u6,*) ' OFEM (Orbital-Free Embedding activated)'
+    ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+    if (.not. DoCholesky) then
+      call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+      call Quit_OnUserError()
+    end if
     Do_OFemb = .true.
     call SetPos(LuInput,'OFEM',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
@@ -3513,8 +3566,9 @@ else
   ! CI development: MOLCAS_CI_VERIFY=SGEX forces it (see CI_Verify)
   if (CI_Verify('SGEX')) DoSGEx = .true.
 
-  !---  Process SGCI command (the whole CI with SGUGA, in its own CSF basis)
-  if (Key('SGCI')) DoSGCI = .true.
+  !---  SGCI (the default) and LUCIa: the CI with SGUGA in its own CSF basis,
+  !     or with Lucia; FAROald (above) also replaces SGUGA
+  if (Key('LUCI') .or. DoFaro) DoSGCI = .false.
 
   !---  Process NOCA command
   if (DBG) write(u6,*) ' Check if NOCALC case.'
@@ -4084,16 +4138,17 @@ call mma_deallocate(initial_occ,safe='*')
 ! ======================================================================
 
 
-! SGCI: SGUGA covers CAS, RAS and GAS spaces (GAS through the relaxed space,
-! HEXS/DEXS applied by the CI interface), and is not combined with the
-! other CI back ends or wave function types.
+! SGUGA (the default CI library, keyword SGCI) covers CAS, RAS and GAS
+! spaces (GAS through the relaxed space, HEXS/DEXS applied by the CI
+! interface); not with DMRG, NECI or CASVB (CASVB works with the CSF basis
+! of Lucia), which then use Lucia.
 if (DoSGCI) then
-  if (DoFaro .or. DoDMRG .or. DoBlockDMRG .or. DoNECI .or. (IfVB /= 0)) then
-    write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (FARO, DMRG, NECI or CASVB);'
-    write(u6,'(1X,A)') 'the CI is done by the CI backend.'
+  if (DoDMRG .or. DoBlockDMRG .or. DoNECI .or. (IfVB /= 0)) then
+    if (Key('SGCI')) then
+      write(u6,'(1X,A)') 'SGCI keyword was used, but SGUGA cannot run this CI (DMRG, NECI or CASVB);'
+      write(u6,'(1X,A)') 'the CI is done by Lucia.'
+    end if
     DoSGCI = .false.
-  else
-    write(u6,'(1X,A)') '**EXPERIMENTAL** SGCI: the CI is done by SGUGA in its own CSF basis.'
   end if
 end if
 ! ======================================================================
@@ -4105,7 +4160,10 @@ if (.not. SkipGUGA) then
   ! force the Faroald SD CI code, to compare it with Lucia (not with the
   ! expert keyword; the restrictions of FARO below apply). Normal runs use
   ! Faroald only if requested with the FARO keyword.
-  if (CI_Verify('FARO') .and. (.not. DoSGCI) .and. (.not. Key('EXPE'))) DoFaro = .true.
+  if (CI_Verify('FARO') .and. (.not. Key('SGCI')) .and. (.not. Key('LUCI')) .and. (.not. Key('EXPE'))) then
+    DoFaro = .true.
+    DoSGCI = .false.
+  end if
   ! FARO: the CI in the configuration basis of Faroald (citrans), for
   ! CAS, RAS and GAS spaces (with symmetry, also with HEXS/DEXS, applied by
   ! the CI interface), and not with the other CI back ends or CASVB (which
@@ -4114,7 +4172,7 @@ if (.not. SkipGUGA) then
     if (DoDMRG .or. DoBlockDMRG .or. DoNECI .or. (IfVB /= 0)) then
       if (Key('FARO')) then
         write(u6,'(1X,A)') 'FARO keyword was used, but Faroald cannot run this CI (DMRG, NECI'
-        write(u6,'(1X,A)') 'or CASVB); the CI is done by the CI backend.'
+        write(u6,'(1X,A)') 'or CASVB); the CI is done by Lucia.'
       end if
       DoFaro = .false.
     end if
@@ -4125,6 +4183,9 @@ if (.not. SkipGUGA) then
   ! do not fit in the available memory. (The GAS description NGSSH, IGSOCCX
   ! is set for CAS and RAS as well.)
   if (DoFaro) then
+    ! the library used if Faroald cannot run this CI
+    FaroFB = 'SGUGA'
+    if (Key('LUCI')) FaroFB = 'Lucia'
     call mma_maxDBLE(MaxFaro)
     if (iDoGAS .or. (nHole1+nElec3 /= 0)) then
       do iGAS=1,NGAS
@@ -4137,16 +4198,18 @@ if (.not. SkipGUGA) then
     end if
     if (NAC > 30) then
       write(u6,'(1X,A,I0,A)') 'Faroald cannot run this CI: ',NAC,' active orbitals (at most 30, bit strings);'
-      write(u6,'(1X,A)') 'the CI is done by the CI backend.'
+      write(u6,'(1X,A)') 'the CI is done by '//trim(FaroFB)//'.'
       DoFaro = .false.
+      DoSGCI = .not. Key('LUCI')
     else if (8.0_wp*nDetFaro > real(MaxFaro,kind=wp)) then
       write(u6,'(1X,A,ES10.3,A)') 'Faroald cannot run this CI: ',nDetFaro,' determinants'
-      write(u6,'(1X,A)') 'do not fit in the available memory; the CI is done by the CI backend.'
+      write(u6,'(1X,A)') 'do not fit in the available memory; the CI is done by '//trim(FaroFB)//'.'
       DoFaro = .false.
+      DoSGCI = .not. Key('LUCI')
     end if
   end if
 
-  ! the CI library of the run (CI_Op_Defs), read by the CI interface
+  ! the CI library of the run (CI_Lib_Defs), read by the CI interface
   if (DoSGCI) then
     call CI_Lib_Select(CI_Lib_SGUGA)
   else if (DoFaro) then
@@ -4154,7 +4217,19 @@ if (.not. SkipGUGA) then
   else
     call CI_Lib_Select(CI_Lib_Lucia)
   end if
-  call CI_Initialize(.true.)
+  ! the CI state from the CI input (space, graph, library, HEXS/DEXS masks)
+  call CI_Lib_Initialize(iState_CI)
+  ! RASSCF's quantities of the CI space: the super-CI indices, the CSFs of
+  ! the CI symmetry, the determinants of the Davidson scratch (Lucia's, else
+  ! none: the CSF dimension), the explicit subspace at most the kept CSFs
+  call SETSXCI()
+  NCONF = CI_Lib_Space(iState_CI)%nCSF(STSYM)
+  if (CI_Lucia_Active()) then
+    nDet = maxval(CI_Lib_Space(iState_CI)%nDet(:))
+  else
+    nDet = NCONF
+    if (CI_Lib_Space(iState_CI)%Space%nRem > 0) NSEL = min(NSEL,CI_Lib_Space(iState_CI)%nCSF_Kept)
+  end if
 
 else
   ! DMRG, NECI, ...: no CI library of the CI interface (as before, the
@@ -4178,8 +4253,8 @@ end if
 ! (SGCI: the CI vectors are in the split-graph order of the reference CSF
 ! numbers already)
 if (ICICH == 1 .and. (.not. SkipGUGA)) then
-  if (CI_Basis() == 1) then
-    call UG2SG(NROOTS,NCONF,NAC,NACTEL,STSYM,ICI,JCJ,CCI,MXROOT)
+  if (CI_Lib_Is(CI_Lib_Lucia)) then
+    call CI_SG_UG2SG(NROOTS,NCONF,NAC,NACTEL,STSYM,ICI,JCJ,CCI,MXROOT)
   else
     ! SGCI and FARO: map the reference CSFs from the file order
     JCJ(:,:) = 0

@@ -295,10 +295,8 @@ if (Do_OFemb) then
   call NameRun('AUXRFIL') ! switch the RUNFILE name
   call Get_dExcdRa(Tmpx,nVxc)
   Tmp1(:) = Tmp1(:)+Tmpx(1:nTot1)
-  if (nVxc == 2*nTot1) then ! Nuc Attr added twice
-    Tmpx(:) = Tmp1(:)+Tmpx(nTot1+1:2*nTot1)
-    call Get_dArray('Nuc Potential',Tmpx,nTot1)
-    Tmp1(:) = Tmp1(:)-Tmpx(nTot1+1:2*nTot1)
+  if (nVxc == 2*nTot1) then ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
+    Tmp1(:) = Tmp1(:)+Half*(Tmpx(nTot1+1:2*nTot1)-Tmpx(1:nTot1))
   end if
   call mma_deallocate(Tmpx)
   call mma_deallocate(Tmp3)

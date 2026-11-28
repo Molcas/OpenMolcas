@@ -10,6 +10,7 @@
 #***********************************************************************
 
 set (sources
+     active_space_check.F90
      alter_mo.F90
      calceigvec.F90
      calcfcko.F90
@@ -103,6 +104,7 @@ set (sources
      putrlx.F90
      qcmaquis_rdinp.F90
      qune.F90
+     ras_ci_dens.F90
      rasscf.F90
      rasscf_init.F90
      rasscf_mcontrol.F90

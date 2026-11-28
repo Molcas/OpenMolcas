@@ -20,8 +20,9 @@ use qcmaquis_interface_cfg, only: dmrg_file
 use qcmaquis_info, only: qcmaquis_info_deinit
 use caspt2_module, only: DMRG
 #endif
+use OFembed, only: FMaux
 use ChoCASPT2, only: NASplit, NISplit, NumCho_PT2
-use CI_States, only: CI_Free_State
+use CI_Lib_States, only: CI_Free_State
 use Orbital_Spaces, only: NASH
 use caspt2_global, only: CMOPT2, DMIX, DREF, DWGT, FIFA, FIMO, IDCIEX, IDSCT, IDTCEX, PREF, TAT, TORB, Weight
 use caspt2_module, only: IfChol, nIsh, nSsh, nSym
@@ -49,6 +50,9 @@ if (IfChol) then
   ! deallocate chovec_io arrays
   call trachosz_free()
 end if
+
+! Orbital-free embedding potential (allocated in ADD1HAM)
+call mma_deallocate(FMaux,safe='*')
 
 ! Deallocate SGUGA tables:
 call CI_Free_State(iState)
