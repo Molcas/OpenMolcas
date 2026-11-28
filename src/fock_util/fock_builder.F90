@@ -27,10 +27,11 @@
 !
 ! Examples:
 !   RHF (D total):   cJ = [1],             cK = [-1/2]
-!   UHF (Da, Db):    cJ = |1 1|,  cK = |-1  0|      F(1) = F_alpha, F(2) = F_beta;
-!                         |1 1|        | 0 -1|      add F(3) = K[Da], F(4) = K[Db] with cJ = 0,
-!                                                   cK = +1 if the separate exchange is wanted
-!                                                   (sign as stored in SCF's KLT).
+!   UHF:             densities Dtot = Da+Db (DAO only, J), Xa, Xb (factor orbitals of Da, Db,
+!                    X only, K); outputs F(1) = F_alpha, F(2) = F_beta (Fock_Build_JK_Spin):
+!                    cJ = |1 0 0|,  cK = |0 -1  0|
+!                         |1 0 0|        |0  0 -1|
+!                    (a separate exchange output: one more row with cJ = 0 and cK = +1).
 !   CASSCF (DI, DA): cJ = |1 0|,  cK = |-1/2   0 |  F(1) = FI, F(2) = FA
 !                         |0 1|        |  0  -1/2|
 !
@@ -39,15 +40,18 @@
 !   DAO   AO density. 'TRI' (lower triangle per irrep, off-diagonal elements doubled) if the
 !         density is symmetric (Y absent) with Sym = 1, else 'REC' with SB(iS) the block
 !         a in iS, b in Mul(iS,Sym) (nBas(iS) x nBas(Mul(iS,Sym))).
-!   X, Y  LK factor orbitals: D(a,b) = sum_k X(k,a) Y(k,b); X%SB(iS)%A2(nX(iS),nBas(iS)),
-!         Y%SB(iS)%A2(nX(iS),nBas(Mul(iS,Sym))). Y absent: Y = X (symmetric density).
-!         Contract: DAO = X^T Y (with the 'TRI' doubling); checked under _DEBUGPRINT_.
+!   X, Y  LK factor orbitals: D(a,b) = sum_k X(a,k) Y(b,k); X%SB(iS)%A2(nBas(iS),>=nX(iS)),
+!         Y%SB(iS)%A2(nBas(Mul(iS,Sym)),>=nX(iS)) (the first nX(iS) columns are used).
+!         Y absent: Y = X (symmetric density).
+!         Contract: DAO = X Y^T (with the 'TRI' doubling) if both are given; checked under
+!         _DEBUGPRINT_.
 !   XVec_Lu(8)  optional: read the X-half-transformed vectors from these units instead of
 !         transforming (written earlier by an Ext_Vec with the same X); the caller owns the units
 !         and is responsible for their validity (same X, same Cholesky vectors).
-! Required members per backend: DAO always; X (and Y for a non-symmetric density) only for
-! the LK exchange (backend Fock_ChoLK, density with a nonzero cK column). J-only densities and
-! the full/reduced Cholesky and conventional backends need only DAO.
+! Required members: DAO for J (density with a nonzero cJ column) and, on the full/reduced
+! Cholesky and conventional backends, also for K; X (and Y for a non-symmetric density) for the
+! LK exchange (backend Fock_ChoLK, density with a nonzero cK column). A density used only for
+! the LK exchange needs no DAO.
 ! The members are pointers to the caller's arrays (which need the target attribute); nothing is
 ! copied, and a Fock_Dens must not be used after those arrays are deallocated.
 !
@@ -60,8 +64,11 @@
 ! Return codes: Fock_OK, Fock_ErrInput (inconsistent input, message on u6), Fock_ErrMem,
 ! Fock_ErrIO. Fock_Build does not call Abend for input errors.
 !
-! Backends (chosen by Fock_Backend from Opt%Backend): LK (P1), full and reduced Cholesky (P3),
-! conventional (P4); direct is reserved. Backends not implemented yet return Fock_ErrInput.
+! Backends (chosen by Fock_Backend from Opt%Backend): LK (Fock_Build_LK, module
+! Fock_Build_LK_Mod), full and reduced Cholesky (P3), conventional (P4); direct is reserved.
+! Backends not implemented yet return Fock_ErrInput. The LK backend does not yet support
+! extras, SymK, Sym /= 1 or non-symmetric densities (next steps of P1); it returns
+! Fock_ErrInput for them.
 !
 ! Record layout of the half-transformed vectors (Ext_Vec and XVec_Lu share it): unit Lu(jSym)
 ! holds, for every Cholesky vector J of symmetry jSym in the order of the vector file, and for
@@ -71,208 +78,22 @@
 
 module Fock_Builder
 
+use Fock_Types, only: DSBA_REC, DSBA_TRI, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_ChoFull, Fock_ChoLK, &
+                      Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, Fock_ErrMem, &
+                      Fock_Extra, Fock_Extra_Size, Fock_nThreads, Fock_OK, Fock_Opt
+use Fock_Build_LK_Mod, only: Fock_Build_LK
 use Data_Structures, only: DSBA_Type
-use Symmetry_Info, only: Mul
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-! return codes
-integer(kind=iwp), parameter :: Fock_OK = 0, Fock_ErrInput = 1, Fock_ErrMem = 2, Fock_ErrIO = 3
-! backends
-integer(kind=iwp), parameter :: Fock_Auto = 0, Fock_Conv = 1, Fock_ChoFull = 2, Fock_ChoRed = 3, Fock_ChoLK = 4, &
-                                Fock_Direct = 5
-! kinds of extras
-integer(kind=iwp), parameter :: Ext_IntPWXY = 1, Ext_IntTUVX = 2, Ext_Q = 3, Ext_Vec = 4
-! storage cases of DSBA_Type (iCase set by Allocate_DSBA)
-integer(kind=iwp), parameter :: DSBA_REC = 1, DSBA_TRI = 2
-
-! one density; see the module header for the meaning and layout of each member
-type Fock_Dens
-  integer(kind=iwp) :: Sym = 1                    ! irrep of the density
-  type(DSBA_Type), pointer :: DAO => null()       ! AO density
-  type(DSBA_Type), pointer :: X => null()         ! LK factor orbitals, first index
-  type(DSBA_Type), pointer :: Y => null()         ! LK factor orbitals, second index (null: Y = X)
-  integer(kind=iwp) :: nX(8) = 0                  ! number of factor orbitals per irrep
-  integer(kind=iwp) :: XVec_Lu(8) = -1            ! units of stored X-half-transformed vectors (-1: off)
-end type Fock_Dens
-
-! options
-type Fock_Opt
-  integer(kind=iwp) :: Backend = Fock_Auto        ! Fock_Auto, Fock_Conv, Fock_ChoFull, Fock_ChoRed, Fock_ChoLK
-  integer(kind=iwp) :: nScreen = -1               ! LK screening: shells per orbital (< 0: Cholesky default)
-  real(kind=wp) :: dmpk = -One                    ! LK damping (< 0: default)
-  real(kind=wp) :: dFmat = -One                   ! LK Fock-matrix threshold (< 0: default)
-  integer(kind=iwp) :: nThr = 0                   ! threads (0: Fock_nThreads())
-  integer(kind=iwp) :: MaxMem = 0                 ! memory in words (0: all available)
-  logical(kind=iwp) :: Timing = .false.           ! print the backend's timing table
-end type Fock_Opt
-
-! one extra request computed in the same pass over the vectors (definitions in Fock_Extra_Size)
-type Fock_Extra
-  integer(kind=iwp) :: Kind = 0                   ! Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec
-  type(DSBA_Type), pointer :: P => null()         ! MO set p: SB(iS)%A2(nP(iS),nBas(iS))
-  type(DSBA_Type), pointer :: A => null()         ! active-type set: SB(iS)%A2(nA(iS),nBas(iS))
-  type(DSBA_Type), pointer :: A2 => null()        ! optional second active set (null: A2 = A)
-  integer(kind=iwp) :: nP(8) = 0, nA(8) = 0, nA2(8) = 0
-  real(kind=wp), pointer :: G2(:) => null()       ! Ext_Q: 2-RDM over A
-  real(kind=wp), pointer :: Res(:) => null()      ! result; size(Res) == Fock_Extra_Size(Ext)
-  integer(kind=iwp) :: Lu(8) = -1                 ! Ext_Vec: units per vector symmetry
-end type Fock_Extra
-
-public :: Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_Build, Fock_ChoFull, Fock_ChoLK, Fock_ChoRed, Fock_Conv, &
-          Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, Fock_ErrMem, Fock_Extra, Fock_Extra_Size, &
-          Fock_nThreads, Fock_OK, Fock_Opt
+public :: Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_Build, Fock_Build_JK, Fock_Build_JK_Spin, Fock_ChoFull, &
+          Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, Fock_ErrMem, &
+          Fock_Extra, Fock_Extra_Size, Fock_nThreads, Fock_OK, Fock_Opt
 
 contains
-
-!***********************************************************************
-subroutine Fock_Dens_Set(D,Sym,nBas,DAO,rc,X,nX,Y,XVec_Lu)
-! Fills D after checking the dimensions against nBas(1:nSym) (nSym = DAO%nSym):
-!   Sym in 1..nSym; DAO 'TRI' iff Y is absent and Sym = 1 (else 'REC' with blocks
-!   nBas(iS) x nBas(Mul(iS,Sym))); X%SB(iS) nX(iS) x nBas(iS); Y%SB(iS) nX(iS) x nBas(Mul(iS,Sym)).
-! X and nX are optional (needed only for the LK exchange) but must be given together; Y needs X.
-! D (output) points to DAO, X, Y (inputs, target), see the module header for the lifetime.
-
-  type(Fock_Dens), intent(out) :: D
-  integer(kind=iwp), intent(in) :: Sym, nBas(8)
-  type(DSBA_Type), target, intent(in) :: DAO
-  integer(kind=iwp), intent(out) :: rc
-  type(DSBA_Type), target, intent(in), optional :: X, Y
-  integer(kind=iwp), intent(in), optional :: nX(8), XVec_Lu(8)
-  integer(kind=iwp) :: iS, jS, nSym
-
-  rc = Fock_ErrInput
-  nSym = DAO%nSym
-  if (present(X) .neqv. present(nX)) then
-    write(u6,*) 'Fock_Dens_Set: X and nX must be given together'
-    return
-  end if
-  if (present(Y) .and. (.not. present(X))) then
-    write(u6,*) 'Fock_Dens_Set: Y given without X'
-    return
-  end if
-  if ((Sym < 1) .or. (Sym > nSym)) then
-    write(u6,*) 'Fock_Dens_Set: Sym out of range: ',Sym,nSym
-    return
-  end if
-  if (present(X)) then
-    if (X%nSym /= nSym) then
-      write(u6,*) 'Fock_Dens_Set: X has nSym = ',X%nSym,', DAO has ',nSym
-      return
-    end if
-  end if
-  if ((.not. present(Y)) .and. (Sym == 1)) then
-    if (DAO%iCase /= DSBA_TRI) then
-      write(u6,*) 'Fock_Dens_Set: symmetric density with Sym = 1 needs DAO in TRI storage'
-      return
-    end if
-  else if (DAO%iCase /= DSBA_REC) then
-    write(u6,*) 'Fock_Dens_Set: non-symmetric density or Sym /= 1 needs DAO in REC storage'
-    return
-  end if
-  do iS=1,nSym
-    jS = Mul(iS,Sym)
-    if (DAO%iCase == DSBA_REC) then
-      if (.not. Has_Shape(DAO,iS,nBas(iS),nBas(jS))) then
-        write(u6,*) 'Fock_Dens_Set: DAO block ',iS,' is not ',nBas(iS),' x ',nBas(jS)
-        return
-      end if
-    end if
-    if (present(X)) then
-      if (.not. Has_Shape(X,iS,nX(iS),nBas(iS))) then
-        write(u6,*) 'Fock_Dens_Set: X block ',iS,' is not ',nX(iS),' x ',nBas(iS)
-        return
-      end if
-    end if
-    if (present(Y)) then
-      if (.not. Has_Shape(Y,iS,nX(iS),nBas(jS))) then
-        write(u6,*) 'Fock_Dens_Set: Y block ',iS,' is not ',nX(iS),' x ',nBas(jS)
-        return
-      end if
-    end if
-  end do
-
-  D%Sym = Sym
-  D%DAO => DAO
-  if (present(X)) then
-    D%X => X
-    D%nX(:) = nX(:)
-  end if
-  if (present(Y)) D%Y => Y
-  if (present(XVec_Lu)) D%XVec_Lu(:) = XVec_Lu(:)
-  rc = Fock_OK
-
-end subroutine Fock_Dens_Set
-
-!***********************************************************************
-function Has_Shape(A,iS,n,m)
-! .true. if block iS of A is n x m (an empty block n*m = 0 may be unassociated)
-
-  logical(kind=iwp) :: Has_Shape
-  type(DSBA_Type), intent(in) :: A
-  integer(kind=iwp), intent(in) :: iS, n, m
-
-  if (associated(A%SB(iS)%A2)) then
-    Has_Shape = (size(A%SB(iS)%A2,1) == n) .and. (size(A%SB(iS)%A2,2) == m)
-  else
-    Has_Shape = (n*m == 0)
-  end if
-
-end function Has_Shape
-
-!***********************************************************************
-function Fock_Extra_Size(Ext)
-! Number of elements of Ext%Res for the request Ext (the caller allocates Res with it):
-!   Ext_IntPWXY: (pw|xy), p in P, w, x, y in A, compound-symmetry blocked as in CASSCF;
-!                defined with the CASSCF port in P1 (returns -1 until then).
-!   Ext_IntTUVX: (tu|v x~), t, u, v in A, x in A2 (A2 = A if absent), stored as the triangle
-!                of triangles [[tu][vx]] over all nAct = sum(nA) orbitals:
-!                nTri(nTri(nAct)) with nTri(n) = n(n+1)/2.
-!   Ext_Q:       Q(p,a) = sum_{b in A2; c,d in A} (pb|cd) G2(a,b,c,d), p in P, a in A,
-!                stored per irrep iS as Q(p,a), p = 1..nP(iS), a = 1..nA(iS): sum nP(iS)*nA(iS).
-!   Ext_Vec:     no result in Res (vectors go to Ext%Lu): 0.
-! Unknown kind: -1.
-
-  integer(kind=iwp) :: Fock_Extra_Size
-  type(Fock_Extra), intent(in) :: Ext
-  integer(kind=iwp) :: nAct, nT
-
-  select case (Ext%Kind)
-    case (Ext_IntTUVX)
-      nAct = sum(Ext%nA(:))
-      nT = (nAct*(nAct+1))/2
-      Fock_Extra_Size = (nT*(nT+1))/2
-    case (Ext_Q)
-      Fock_Extra_Size = sum(Ext%nP(:)*Ext%nA(:))
-    case (Ext_Vec)
-      Fock_Extra_Size = 0
-    case default
-      Fock_Extra_Size = -1
-  end select
-
-end function Fock_Extra_Size
-
-!***********************************************************************
-function Fock_nThreads()
-! Number of OpenMP threads of the module (pymolcas sets OMP_NUM_THREADS = MOLCAS_THREADS);
-! 1 without OpenMP. The one place to change if OpenMolcas gets its own thread-count routine.
-
-# ifdef _OPENMP
-  use omp_lib, only: omp_get_max_threads
-# endif
-
-  integer(kind=iwp) :: Fock_nThreads
-
-# ifdef _OPENMP
-  Fock_nThreads = omp_get_max_threads()
-# else
-  Fock_nThreads = 1
-# endif
-
-end function Fock_nThreads
 
 !***********************************************************************
 subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
@@ -308,8 +129,12 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     end if
   end if
   do i=1,nDen
-    if (.not. associated(Dens(i)%DAO)) then
+    if (.not.(associated(Dens(i)%DAO) .or. associated(Dens(i)%X))) then
       write(u6,*) 'Fock_Build: density ',i,' not set (use Fock_Dens_Set)'
+      return
+    end if
+    if (any(cJ(:,i) /= Zero) .and. (.not. associated(Dens(i)%DAO))) then
+      write(u6,*) 'Fock_Build: density ',i,' needs the AO density DAO for J'
       return
     end if
   end do
@@ -360,18 +185,47 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   Backend = Fock_Backend(Opt)
 
-  ! required members per backend: the LK exchange needs the factor orbitals
-  if (Backend == Fock_ChoLK) then
-    do i=1,nDen
-      if (all(cK(:,i) == Zero)) cycle
-      if (.not. associated(Dens(i)%X)) then
-        write(u6,*) 'Fock_Build: density ',i,' needs factor orbitals X for the LK exchange'
-        return
-      end if
-    end do
-  end if
+  ! required members per backend: the LK exchange needs the factor orbitals, the other
+  ! backends the AO density
+  do i=1,nDen
+    if (all(cK(:,i) == Zero)) cycle
+    if ((Backend == Fock_ChoLK) .and. (.not. associated(Dens(i)%X))) then
+      write(u6,*) 'Fock_Build: density ',i,' needs factor orbitals X for the LK exchange'
+      return
+    else if ((Backend /= Fock_ChoLK) .and. (.not. associated(Dens(i)%DAO))) then
+      write(u6,*) 'Fock_Build: density ',i,' needs the AO density DAO for K on this backend'
+      return
+    end if
+  end do
 
   select case (Backend)
+    case (Fock_ChoLK)
+      ! not yet in the LK backend (next steps of P1)
+      if (present(Ext)) then
+        if (size(Ext) > 0) then
+          write(u6,*) 'Fock_Build: extras are not supported by the LK backend yet'
+          return
+        end if
+      end if
+      if (present(SymK)) then
+        if (any(SymK)) then
+          write(u6,*) 'Fock_Build: SymK is not supported by the LK backend yet'
+          return
+        end if
+      end if
+      do i=1,nDen
+        if ((Dens(i)%Sym /= 1) .or. associated(Dens(i)%Y)) then
+          write(u6,*) 'Fock_Build: density ',i,': Sym /= 1 or non-symmetric densities are not supported by the LK backend yet'
+          return
+        end if
+      end do
+      do m=1,nOut
+        if (F(m)%iCase /= DSBA_TRI) then
+          write(u6,*) 'Fock_Build: output ',m,' must be in TRI storage for the LK backend (for now)'
+          return
+        end if
+      end do
+      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
     case default
       ! the backends are added phase by phase (LK in P1, full/reduced Cholesky in P3,
       ! conventional in P4); none is implemented yet
@@ -380,6 +234,66 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   end select
 
 end subroutine Fock_Build
+
+!***********************************************************************
+subroutine Fock_Build_JK(rc,F,nBas,D,X,nX,fK,Opt)
+! Convenience entry for one totally symmetric density given both as the AO density D (for J)
+! and as factor orbitals X with D = X X^T (for the exchange):
+!   F(1) = F(1) + J[D] + fK*K[D]
+! i.e. Fock_Build with one density, one output, cJ = 1, cK = fK (fK has the sign: RHF with the
+! total density and X from its Cholesky decomposition: fK = -1/2).
+!   rc (out); F(1) (inout, TRI); nBas(1:nSym) (in); D (in, TRI), X (in, nBas x >=nX), nX(8) (in);
+!   fK (in); Opt (in)
+
+  integer(kind=iwp), intent(out) :: rc
+  type(DSBA_Type), intent(inout) :: F(:)
+  integer(kind=iwp), intent(in) :: nBas(:), nX(8)
+  type(DSBA_Type), target, intent(in) :: D, X
+  real(kind=wp), intent(in) :: fK
+  type(Fock_Opt), intent(in) :: Opt
+  type(Fock_Dens) :: Dens(1)
+  real(kind=wp) :: cJ(1,1), cK(1,1)
+
+  call Fock_Dens_Set(Dens(1),1,nBas,rc,DAO=D,X=X,nX=nX)
+  if (rc /= Fock_OK) return
+  cJ(1,1) = One
+  cK(1,1) = fK
+  call Fock_Build(rc,Dens,F,cJ,cK,Opt)
+
+end subroutine Fock_Build_JK
+
+!***********************************************************************
+subroutine Fock_Build_JK_Spin(rc,F,nBas,D,Xa,nXa,Xb,nXb,fK,Opt)
+! Convenience entry for two spin (or other) components a, b with a common Coulomb density D:
+!   F(1) = F(1) + J[D] + fK*K[Xa Xa^T],   F(2) = F(2) + J[D] + fK*K[Xb Xb^T]
+! i.e. Fock_Build with three densities (D for J only; Xa, Xb for K only) and two outputs:
+!   cJ = |1 0 0|,  cK = |0 fK  0|
+!        |1 0 0|        |0  0 fK|
+! (UHF: D = Da+Db, Xa/Xb the factor orbitals of Da/Db, fK = -1).
+!   rc (out); F(1:2) (inout, TRI); nBas(1:nSym) (in); D (in, TRI); Xa, Xb (in, nBas x >=nXa/nXb),
+!   nXa(8), nXb(8) (in); fK (in); Opt (in)
+
+  integer(kind=iwp), intent(out) :: rc
+  type(DSBA_Type), intent(inout) :: F(:)
+  integer(kind=iwp), intent(in) :: nBas(:), nXa(8), nXb(8)
+  type(DSBA_Type), target, intent(in) :: D, Xa, Xb
+  real(kind=wp), intent(in) :: fK
+  type(Fock_Opt), intent(in) :: Opt
+  type(Fock_Dens) :: Dens(3)
+  real(kind=wp) :: cJ(2,3), cK(2,3)
+
+  call Fock_Dens_Set(Dens(1),1,nBas,rc,DAO=D)
+  if (rc == Fock_OK) call Fock_Dens_Set(Dens(2),1,nBas,rc,X=Xa,nX=nXa)
+  if (rc == Fock_OK) call Fock_Dens_Set(Dens(3),1,nBas,rc,X=Xb,nX=nXb)
+  if (rc /= Fock_OK) return
+  cJ(:,:) = Zero
+  cJ(:,1) = One
+  cK(:,:) = Zero
+  cK(1,2) = fK
+  cK(2,3) = fK
+  call Fock_Build(rc,Dens,F,cJ,cK,Opt)
+
+end subroutine Fock_Build_JK_Spin
 
 !***********************************************************************
 function Fock_Backend(Opt)

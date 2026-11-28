@@ -12,6 +12,7 @@
 subroutine Cho_Fock_MoTra(nSym,nBas,nFro,W_DLT,W_DSQ,W_FLT,nFLT,W_FSQ,ExFac)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Fock_Builder, only: Fock_Build_JK, Fock_ChoLK, Fock_Opt
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
@@ -19,9 +20,9 @@ implicit none
 integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nFLT
 real(kind=wp), intent(in) :: W_DLT(*), ExFac
 real(kind=wp), intent(inout) :: W_DSQ(*), W_FLT(nFLT), W_FSQ(*)
-integer(kind=iwp) :: i, irc, ja, nDen, NScreen, NumV, nXorb(8)
+integer(kind=iwp) :: i, irc, ja, NScreen, NumV, nXorb(8)
 real(kind=wp) :: ChFracMem, dFKmat, dmpk, Thr, Ymax
-type (DSBA_Type) FLT(1), KLT(1), MOs(1), DLT(1), DSQ
+type(DSBA_Type) :: FLT(1), MOs(1), DLT(1), DSQ
 
 !****************************************************************
 ! CALCULATE AND RETURN FMAT DUE TO FROZEN ORBITALS ONLY
@@ -68,18 +69,18 @@ do i=1,nSym
 
 end do
 
-nDen = 1
 call Allocate_DT(FLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FLT)
-call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ) ! not needed on exit
 
-call CHO_LK_SCF(irc,nDen,FLT,KLT,nXorb,nFro,MOs,DLT,Half*ExFac,NScreen,dmpk,dFKmat)
+! FLT += J[DLT] - ExFac/2*K of the frozen orbitals MOs(1) (decomposition of DSQ), by LK
+nXorb(1:nSym) = nFro(1:nSym)
+call Fock_Build_JK(irc,FLT,nBas,DLT(1),MOs(1),nXorb,-Half*ExFac, &
+                   Fock_Opt(Backend=Fock_ChoLK,nScreen=NScreen,dmpk=dmpk,dFmat=dFKmat))
 
 if (irc /= 0) then
-  write(u6,*) 'Cho_Fock_Motra: Cho_LK_scf returns error code ',irc
+  write(u6,*) 'Cho_Fock_Motra: Fock_Build returns error code ',irc
   call AbEnd()
 end if
 
-call Deallocate_DT(KLT(1))
 call Deallocate_DT(FLT(1))
 
 call GADGOP(W_FLT,nFLT,'+')

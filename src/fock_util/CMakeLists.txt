@@ -32,7 +32,6 @@ set (sources
      cho_lk_mclr.F90
      cho_lk_rassi.F90
      cho_lk_rassi_x.F90
-     cho_lk_scf.F90
      cho_lk_screeningthreshold.F90
      cho_rassi_twxy.F90
      cho_sum.F90
@@ -42,7 +41,9 @@ set (sources
      findmax.F90
      fmmfck.F90
      fock_util_global.F90
+     fock_build_lk.F90
      fock_builder.F90
+     fock_types.F90
      fock_util_interface.F90
      focktwo.F90
      focktwo_drv.F90
@@ -71,6 +72,16 @@ set (sources
 )
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+# Fock_Builder (and Fock_Types) are used by programs; the modules they depend on
+# (Fock_Build_LK_Mod -> Cho_LK_Kernels, Cho_LK_Map, Fock_util_global) must be in the same list to be
+# compiled with them
+set (modfile_list
+     cho_lk_kernels.F90
+     cho_lk_map.F90
+     fock_build_lk.F90
+     fock_builder.F90
+     fock_types.F90
+     fock_util_global.F90
+)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

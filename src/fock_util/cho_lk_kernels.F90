@@ -13,7 +13,7 @@
 
 !***********************************************************************
 ! Module Cho_LK_Kernels: the kernels of the LK exchange (Aquilante, Pedersen, Lindh,
-! J. Chem. Phys. 126, 194106 (2007)) shared by CHO_LK_SCF and CHO_LK_CASSCF.
+! J. Chem. Phys. 126, 194106 (2007)) shared by Fock_Build_LK and CHO_LK_CASSCF.
 !
 ! For one batch of JNUM Cholesky vectors in L_Full, one density (factor orbitals C, symmetry
 ! block kSym of the orbitals, lSym = Mul(jSym,kSym) of the AO index kept) and its exchange
@@ -33,7 +33,7 @@
 ! here; the kernels write through the pointers into the parts given in each routine's header.
 ! The caller owns all arrays; W must not be used after they are deallocated.
 !
-! Layouts of the shared arrays (as set up in CHO_LK_SCF / CHO_LK_CASSCF):
+! Layouts of the shared arrays (as set up in Fock_Build_LK / CHO_LK_CASSCF):
 !   LabBig, LabP(iaSh,slot)  half-transformed vectors L(a,J)[k] of shell iaSh; slot = orbital jK
 !                  (batched path: per shell an n1 x nO block at LabBig(iOffLab(iaSh)+1),
 !                  n1 = nBasSh(lSym,iaSh)*JNUM) or thread iThr (per-orbital path)

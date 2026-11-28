@@ -41,6 +41,7 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   use InfSCF, only: Algo, Cho_Aufb, CMO, dFKmat, dmpk, nScreen, ReOrd
   use Fock_util_global, only: Deco, Lunit
   use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, Integer_Pointer
+  use Fock_Builder, only: Fock_Build_JK, Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
   use SpinAV, only: Do_SpinAV
   use Constants, only: Zero, One, Two, Half
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -55,7 +56,7 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   real(kind=wp) :: FactC(MaxDs), FactX(MaxDs), Thr, xFac, YMax
   logical(kind=iwp) :: DoCoulomb(MaxDs), DoExchange(MaxDs), ReOrd_Set = .false.
   character(len=512) :: ww
-  type(DSBA_Type) :: Cka(2), DDec(2), DLT(1), DSQ(3), FLT(2), FSQ(3), KLT(2), MSQ(3), Vec(2)
+  type(DSBA_Type) :: Cka(2), DDec(2), DLT(1), DSQ(3), FLT(2), FSQ(3), MSQ(3), Vec(2)
   type(Integer_Pointer) :: pNocc(3)
   integer(kind=iwp), allocatable, target :: nVec(:,:)
 
@@ -88,7 +89,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Allocate_DT(DSQ(1),nBas,nBas,nSym,Ref=W_DSQ)
     call Allocate_DT(FLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FLT)
     ! trick to use already allocated memory
-    call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ)
     call Allocate_DT(FSQ(1),nBas,nBas,nSym,Ref=W_FSQ)
 
     if (ExFac == Zero) then
@@ -202,10 +202,11 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
           !                                                            *
         case (4)
 
-          nForb(1:nSym,1) = 0
           nIorb(1:nSym,1) = pNocc(1)%I1(1:nSym)
 
-          call CHO_LK_SCF(rc,nDen,FLT,KLT,nForb,nIorb,MSQ,DLT,FactX(1),nSCReen,dmpk,dFKmat)
+          ! FLT += J[DLT] - FactX(1)*K, the exchange of the orbitals MSQ(1) by LK (Fock_Build)
+          call Fock_Build_JK(rc,FLT(1:1),nBas,DLT(1),MSQ(1),nIorb(:,1),-FactX(1), &
+                             Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=dFKmat))
 
           !                                                            *
           !*************************************************************
@@ -239,7 +240,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Deallocate_DT(MSQ(1))
     call Deallocate_DT(FSQ(1))
     call Deallocate_DT(DSQ(1))
-    call Deallocate_DT(KLT(1))
     call Deallocate_DT(FLT(1))
     call Deallocate_DT(DLT(1))
     !                                                                  *
@@ -292,8 +292,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Allocate_DT(FSQ(3),nBas,nBas,nSym,Ref=W_FSQ_ab)
 
     ! trick to use already allocated work
-    call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ)
-    call Allocate_DT(KLT(2),nBas,nBas,nSym,aCase='TRI',Ref=W_FSQ_ab)
 
     FactX(2) = ExFac ! UHF SQ-density is not scaled
     FactX(3) = ExFac
@@ -426,11 +424,13 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
 
           nMat = 2  ! alpha and beta Fock matrices
 
-          nForb(1:nSym,:) = 0
           nIorb(1:nSym,1) = pNocc(2)%I1(1:nSym)
           nIorb(1:nSym,2) = pNocc(3)%I1(1:nSym)
 
-          call CHO_LK_SCF(rc,nMat,FLT,KLT,nForb,nIorb,MSQ(2:3),DLT,FactX(2),nSCReen,dmpk,dFKmat)
+          ! FLT(1:2) += J[DLT] (total density) - FactX(2)*K of the alpha/beta orbitals MSQ(2:3),
+          ! the exchange by LK (Fock_Build)
+          call Fock_Build_JK_Spin(rc,FLT(1:2),nBas,DLT(1),MSQ(2),nIorb(:,1),MSQ(3),nIorb(:,2),-FactX(2), &
+                                  Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=dFKmat))
 
         case default
 
@@ -482,8 +482,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
     call Deallocate_DT(DSQ(2))
     call Deallocate_DT(FSQ(3))
     call Deallocate_DT(FSQ(2))
-    call Deallocate_DT(KLT(2))
-    call Deallocate_DT(KLT(1))
     call Deallocate_DT(FLT(2))
     call Deallocate_DT(FLT(1))
     call Deallocate_DT(DLT(1))
