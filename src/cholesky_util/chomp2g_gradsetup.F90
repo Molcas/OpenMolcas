@@ -12,7 +12,11 @@
 !               2013, Roland Lindh                                     *
 !***********************************************************************
 
-subroutine ChoMP2g_GradSetup(irc,CMO)
+#ifndef _IN_MODULE_
+#error "This file must be compiled inside a module"
+#endif
+
+subroutine ChoMP2g_GradSetup(irc,CMO,nCMO)
 !***********************************************************************
 !                                                                      *
 !     Author: Jonas Bostrom (2010-2012)                                *
@@ -36,12 +40,12 @@ subroutine ChoMP2g_GradSetup(irc,CMO)
 !          transforms A and B to the auxiliary basis.                  *
 !                                                                      *
 ! irc (out) return code (0 = OK)                                       *
-! CMO (in)  MO coefficients, irrep blocks nBas x nOrb                  *
+! CMO (in)  MO coefficients, irrep blocks nBas x nOrb, size nCMO       *
+! nCMO (in) size of CMO, at least sum_iSym nBas(iSym)*nOrb(iSym)       *
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
-use Cholesky_procedures, only: ChoMP2g_Unpack_Pairs
 use OneDat, only: sNoNuc, sNoOri
 use Cholesky, only: nBas, nSym, NumCho
 use ChoMP2, only: iAdrOff, iMoMo, lUnit_F, nFro, nMoMo, nMP2Vec, nOcc, nOrb, nVir
@@ -51,7 +55,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-real(kind=wp), intent(in) :: CMO(*)
+integer(kind=iwp), intent(in) :: nCMO
+real(kind=wp), intent(in) :: CMO(nCMO)
 integer(kind=iwp) :: i, iAdr, iAdr1, iAdr2, iAdrB(8), iAdrR(8), iB3, iClos, iCMOo, iCMOv, iComp, iiJ, iiK, iJ, iK, indx, iOff, &
                      iOff0, iOff1, iOff2, iOff3, iOff_A, iOff_A2, iOff_JL, iOff_WJL(8), iOffA, iOffB, iOffB1, iOffB2, iOffB3(8,8), &
                      iOffBB, iOffCInv(8), iOffCMOo(8), iOffCMOv(8), iOffD(8), iOffL, iOffLRb(8,8), iOffLRo(8,8), iOffR, iOffZ, &
@@ -129,6 +134,8 @@ do iSym=1,nSym
   iAdr = iAdr+nBB*nMP2Vec(iSym)
   jAdr = jAdr+nBB*NumCho(iSym)
 end do
+! ChoMP2_Drv passes nCMO = nOrbBas; this guards against a future caller passing a smaller CMO array
+if (nCMO < nOrbBas) call SysAbendMsg(SecNam,'CMO array too small',' ')
 !                                                                      *
 !***********************************************************************
 !                                                                      *

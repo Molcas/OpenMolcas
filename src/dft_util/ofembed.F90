@@ -21,11 +21,11 @@ private
 
 logical(kind=iwp) :: Do_Core = .false., Do_OFemb = .false., KEonly = .false., OFE_first = .true.
 character(len=80) :: OFE_KSDFT = ''
-real(kind=wp) :: dFMD = Zero, Energy_NAD, Func_A, Func_AB, Func_B, Rep_EN, ThrFThaw = Zero, V_emb, V_Nuc_AB, V_Nuc_BA, &
-                 Xsigma = 1.0e4_wp
+real(kind=wp) :: dFMD = Zero, Energy_AB = Zero, Energy_NAD, Func_A, Func_AB, Func_B, Rep_EN, ThrFThaw = Zero, V_emb, V_Nuc_AB, &
+                 V_Nuc_BA, Xsigma = 1.0e4_wp
 real(kind=wp), allocatable :: FMaux(:), NDSD(:,:)
 
-public :: dFMD, Do_Core, Do_OFemb, Energy_NAD, FMaux, Func_A, Func_AB, Func_B, KEonly, NDSD, OFE_first, OFE_KSDFT, Rep_EN, &
-          ThrFThaw, V_emb, V_Nuc_AB, V_Nuc_BA, Xsigma
+public :: dFMD, Do_Core, Do_OFemb, Energy_AB, Energy_NAD, FMaux, Func_A, Func_AB, Func_B, KEonly, NDSD, OFE_first, OFE_KSDFT, &
+          Rep_EN, ThrFThaw, V_emb, V_Nuc_AB, V_Nuc_BA, Xsigma
 
 end module OFembed

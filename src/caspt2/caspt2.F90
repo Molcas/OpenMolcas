@@ -69,6 +69,8 @@ use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPU
                          IfDens, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, nLyGroup, &
                          nLyRoot, nState, PT2Method, RefEne, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, TIOGRD, TIOINT, TIOLCS, &
                          TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
+use OFembed, only: Do_OFemb
+use OFE_PT2, only: OFE_PT2_Print
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, SC_NEVPT2_initial, SC_NEVPT2_final
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
@@ -388,6 +390,7 @@ subroutine Print_Truff()
       end if
     end if
     write(u6,*)
+    if (Do_OFemb) call OFE_PT2_Print(nState,MState,RefEne,Energy,IFXMS .or. IFRMS)
   end if
 
 end subroutine Print_Truff
