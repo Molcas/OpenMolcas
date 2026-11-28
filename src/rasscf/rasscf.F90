@@ -52,7 +52,8 @@ subroutine RASSCF(IRETURN)
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
 use Index_Functions, only: nTri_Elem
-use ci_interfaces, only: CI_Close, CI_Timer
+use CI_Lib, only: CI_Timer
+use CI_Lib, only: CI_Lib_Close
 use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter
@@ -67,7 +68,7 @@ use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
-use OFembed, only: Do_OFemb, FMaux
+use OFembed, only: Do_OFemb, Energy_AB, FMaux, Rep_EN, V_emb, V_Nuc_AB
 use UnixInfo, only: ProgName
 use rctfld_module, only: lRF
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA, PMAT, TUVX
@@ -75,6 +76,7 @@ use Rank0_Sync, only: Rank0_Bcast
 use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
+use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
 use rasscf_global, only: CBLBM, CMAX, Conv, DE, DoDMRG, DoFCIDump, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, iBLBM, &
                          ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, iSave_Exp, &
                          iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, NACPR2, &
@@ -100,7 +102,8 @@ use CI_Input, only: NACTEL
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
-use ci_interfaces, only: CI_File_To_Basis, Mk_T1DM
+use RAS_CI_Dens, only: RAS_T1DM
+use CI_Lib_Core, only: CI_Lib_File_To_Basis
 use rasscf_global, only: lRoots
 use CI_Input, only: STSYM
 #ifdef _HDF5_
@@ -118,7 +121,7 @@ integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iF
                      RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: DSCF, IfOpened, lOPTO, lTemp
+logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
 character(len=8) :: Label
@@ -152,6 +155,7 @@ call StatusLine('RASSCF: ','Just started.')
 ! Set the return code(s)
 ITERM = 0
 IRETURN = _RC_ALL_IS_WELL_
+Act_Lost = .false.
 
 ! Set the HDF5 file id (a proper id will never be 0)
 wfn_fileid = 0
@@ -397,6 +401,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
   !GG03 Aug 03
   if (NAlter > 0) call Alter_MO(CMO)
+  ! the active space the macro iterations start from (active-space check)
+  if (ifvb /= 2) call Act_Check_Start(NTOT2,CMO,NTOT,OCCN)
 
   ! At this point all is ready to potentially dump MO integrals... just do it if required.
   if ((.not. DumpOnly) .and. (ifvb /= 2) .and. (.not. dofcidump)) then
@@ -1602,14 +1608,16 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         ! Read and reorder the left CI vector
         call DDafile(JOBIPH,2,Tmp,nConf,jDisk)
         ! (JOBIPH holds the split-graph order)
-        call CI_File_To_Basis(iState,STSYM,nConf,Tmp,VecL)
+        VecL(1:nConf) = Tmp(1:nConf)
+        call CI_Lib_File_To_Basis(iState,STSYM,nConf,VecL)
         kDisk = IADR15(4)
         do kRoot=1,jRoot-1
           ! Read and reorder the right CI vector
           call DDafile(JOBIPH,2,Tmp,nConf,kDisk)
-          call CI_File_To_Basis(iState,STSYM,nConf,Tmp,VecR)
+          VecR(1:nConf) = Tmp(1:nConf)
+          call CI_Lib_File_To_Basis(iState,STSYM,nConf,VecR)
           ! Compute TDM and store in h5 file
-          call Mk_T1DM(VECR(:),VECL(:),nConf,DTMP,NAC**2,DSTMP)
+          call RAS_T1DM(VECR(:),VECL(:),nConf,DTMP,NAC**2,DSTMP)
           call mma_allocate(XTmp,NAC**2,Label='XTmp')
           XTmp(:) = abs(DTMP(:))
           call add_info('TDM',XTMP,NAC**2,6)
@@ -1690,6 +1698,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 #   endif
 
     if (ITERM /= 99) call OUTCTL(CMO,OCCN,SMAT,lOPTO)
+    ! how far the active space moved from the start, and the occupation
+    ! numbers of the active natural orbitals
+    if (ifvb /= 2) call Act_Check_Final(NTOT2,NTOT,.true.,wfn_fileid,Act_Lost)
 
     call mma_deallocate(SMAT)
 
@@ -1757,7 +1768,21 @@ if (DoCholesky) then
   end if
   if (Do_OFemb) then
     call mma_deallocate(FMaux)
-    call OFE_print(EAV)
+    ! EAV includes the A-B interaction <A|J_B+Vnuc_B+v_emb|A>, which
+    ! OFE_print adds separately: pass the energy of A alone
+    call OFE_print(EAV-Rep_EN-V_Nuc_AB-V_emb)
+    ! For CASPT2: total FDET energy, and whether the embedding potential
+    ! is self-consistent with the wave function (not so with CIONLY or
+    ! with a fixed potential from rho_A on PRERFIL)
+    call f_Inquire('PRERFIL',OFE_Fixed)
+    if ((ICIONLY /= 0) .or. OFE_Fixed) then
+      call Put_iScalar('FDET SC flag',0)
+    else if (nRoots == 1) then
+      call Put_iScalar('FDET SC flag',1)
+    else
+      call Put_iScalar('FDET SC flag',2)
+    end if
+    call Put_dScalar('FDET energy',Energy_AB)
   end if
 end if
 
@@ -1796,6 +1821,8 @@ else
   call WarningMessage(2,'Something is wrong: Did CI fail?')
   ireturn = _RC_GENERAL_ERROR_
 end if
+! the active space of the start was lost (Active_Space_Check; not with EXPERT)
+if (Act_Lost .and. ActStop) ireturn = _RC_GENERAL_ERROR_
 
 if (Do_OFemb) then
   if (isStructure() == 1) then
@@ -1806,7 +1833,7 @@ if (Do_OFemb) then
 end if
 
 ! Release the CI environment
-call CI_Close(istate)
+call CI_Lib_Close(istate)
 
 if (allocated(CI_solver)) then
   call CI_solver%cleanup()
@@ -1870,6 +1897,9 @@ contains
 subroutine Finalize()
 
   integer(kind=iwp) :: I
+
+  ! the copy of the starting orbitals of the active-space check
+  call Act_Check_Free()
 
   ! Close the one-electron integral file:
   iRC = -1
