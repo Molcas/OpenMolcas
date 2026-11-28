@@ -32,7 +32,7 @@ iDiskSa = iTcSim(1)
 call mma_allocate(CT,nPart*nCent,label='CTemp')
 do i=1,3
   call dDaFile(iLuSaIn,2,CT,nPart*nCent,iDiskSa)
-  Cordst(i,:) = CT
+  Cordst(i,:) = CT(:)
   iDiskSa = iTcSim(i+1)
 end do
 call mma_deallocate(CT)
@@ -62,7 +62,5 @@ if (iPrint >= 15) then
   write(Head,*) 'Coordinates after substitution in configuration read from sampfile.'
   call Cooout(Head,Cordst,nPart,nCent)
 end if
-
-return
 
 end subroutine Get9

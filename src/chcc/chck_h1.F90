@@ -37,6 +37,4 @@ end do
 
 write(u6,*) ' H1 test ',bad,ntot
 
-return
-
 end subroutine Chck_H1

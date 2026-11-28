@@ -79,7 +79,7 @@ end do
 
 if ((ioptc >= -1) .and. (hh /= Zero)) then
   if (ip >= 2) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,formAF) ' HH & norm of update :',hh,dxnrm
   end if
   call update_cvb(odx)
@@ -91,7 +91,5 @@ else if (close2conv .and. endwhenclose) then
 else
   ioptc = 1
 end if
-
-return
 
 end subroutine optize2_cvb

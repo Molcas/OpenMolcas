@@ -32,8 +32,8 @@ use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 use caspt2_global, only: FIFA, LISTS
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: CPUSGM, MaxIt, nCases, nIsh, nOrb, nSsh, nSym, ThrShn, ThrShS, TIOSGM
-use stdalloc, only: mma_allocate, mma_deallocate
 use Vec_Backup, only: BackupVecs
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -44,7 +44,8 @@ integer(kind=iwp) :: iCASE1, iCase2, IFIFA, IMLTOP, ISYM, ISYM1, ISYM2, lCX, lg_
                      NAS2, nCX, ND1, ND2, NFIA, NFIT, NFTA, NI, NIS1, NIS2, NO, NS, nSgm1, nSgm2, nSgmX
 real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1, XTST
 real(kind=wp), allocatable :: D1(:), D2(:), SGM1(:), SGM2(:), VecKeep(:)
-real(kind=wp), external :: RHS_DDot, DDot_
+integer(kind=iwp), parameter :: iState = 1
+real(kind=wp), external :: DDot_, RHS_DDot
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' Entering SIGMA.'

@@ -127,7 +127,7 @@ end type Distinct_Basis_set_centers
 
 type Shell_Info
   integer(kind=iwp) :: nExp = 0
-  real(kind=wp), allocatable :: Exp(:)
+  real(kind=wp), allocatable :: Expn(:)
   integer(kind=iwp) :: nBasis = 0
   integer(kind=iwp) :: nBasis_c = 0
   real(kind=wp), allocatable :: pCff(:,:)
@@ -234,8 +234,6 @@ subroutine Basis_Info_Init()
   write(u6,*)
 # endif
 
-  return
-
 end subroutine Basis_Info_Init
 
 !***********************************************************************
@@ -258,7 +256,7 @@ subroutine Extend_Shells()
   ! We have to copy manually and deal with the allocatable components
   do i=1,init
     newShells(i)%nExp = Shells(i)%nExp
-    if (allocated(Shells(i)%Exp)) call move_alloc(Shells(i)%Exp,newShells(i)%Exp)
+    if (allocated(Shells(i)%Expn)) call move_alloc(Shells(i)%Expn,newShells(i)%Expn)
     newShells(i)%nBasis = Shells(i)%nBasis
     newShells(i)%nBasis_c = Shells(i)%nBasis_c
     if (allocated(Shells(i)%pCff)) call move_alloc(Shells(i)%pCff,newShells(i)%pCff)
@@ -361,9 +359,7 @@ subroutine Basis_Info_Dmp()
     do j=0,iTabMx
       iDmp(35+j,i) = dbsc(i)%kDel(j)
     end do
-    if ((.not. dbsc(i)%Aux) .or. (i == iCnttp_Dummy)) then
-      nAtoms = nAtoms+dbsc(i)%nCntr
-    end if
+    if ((.not. dbsc(i)%Aux) .or. (i == iCnttp_Dummy)) nAtoms = nAtoms+dbsc(i)%nCntr
     nFragCoor = max(0,dbsc(i)%nFragCoor)  ! Fix the misuse in FragExpand
     nAux = nAux+2*dbsc(i)%nM1+2*dbsc(i)%nM2+nFrag_LineWords*dbsc(i)%nFragType+5*nFragCoor+dbsc(i)%nFragEner+ &
            dbsc(i)%nFragDens*dbsc(i)%nFragEner
@@ -529,7 +525,7 @@ subroutine Basis_Info_Dmp()
       end if
       nExp = Shells(i)%nExp
       if (nExp > 0) then
-        call DCopy_(nExp,Shells(i)%Exp,1,rDmp(nAux2+1,1),1)
+        call DCopy_(nExp,Shells(i)%Expn,1,rDmp(nAux2+1,1),1)
         nAux2 = nAux2+nExp
       end if
       nBasis = Shells(i)%nBasis
@@ -563,8 +559,6 @@ subroutine Basis_Info_Dmp()
   write(u6,*) 'Exit Basis_Info_Dmp'
   write(u6,*)
 # endif
-
-  return
 
 end subroutine Basis_Info_Dmp
 
@@ -685,9 +679,7 @@ subroutine Basis_Info_Get()
     Shells(i)%kOffAO = iDmp(11,i)
     nAux2 = nAux2+2*Shells(i)%nBK+2*Shells(i)%nAkl**2+Shells(i)%nFockOp**2+Shells(i)%nExp
     ! Coefficients only there is nBasis =/=0
-    if (Shells(i)%nBasis > 0) then
-      nAux2 = nAux2+2*Shells(i)%nExp*Shells(i)%nBasis+2*Shells(i)%nExp**2
-    end if
+    if (Shells(i)%nBasis > 0) nAux2 = nAux2+2*Shells(i)%nExp*Shells(i)%nBasis+2*Shells(i)%nExp**2
   end do
   call mma_deallocate(iDmp)
 
@@ -832,8 +824,8 @@ subroutine Basis_Info_Get()
 
       nExp = Shells(i)%nExp
       if (nExp > 0) then
-        call mma_allocate(Shells(i)%Exp,nExp,Label='Exp',safe='*')
-        call DCopy_(nExp,rDmp(nAux2+1,1),1,Shells(i)%Exp,1)
+        call mma_allocate(Shells(i)%Expn,nExp,Label='Exp',safe='*')
+        call DCopy_(nExp,rDmp(nAux2+1,1),1,Shells(i)%Expn,1)
         nAux2 = nAux2+nExp
       end if
 
@@ -879,8 +871,6 @@ subroutine Basis_Info_Get()
   write(u6,*)
 # endif
 
-  return
-
 end subroutine Basis_Info_Get
 
 !***********************************************************************
@@ -906,9 +896,7 @@ subroutine Basis_Info_Free()
     ! Molecular Coordinates
 
     if (dbsc(i)%nCntr > 0) then
-      if ((.not. dbsc(i)%Aux) .or. (i == iCnttp_Dummy)) then
-        call mma_deallocate(dbsc(i)%Coor_Hidden)
-      end if
+      if ((.not. dbsc(i)%Aux) .or. (i == iCnttp_Dummy)) call mma_deallocate(dbsc(i)%Coor_Hidden)
       nullify(dbsc(i)%Coor)
       dbsc(i)%nCntr = 0
     end if
@@ -951,7 +939,7 @@ subroutine Basis_Info_Free()
     Shells(i)%nAkl = 0
     call mma_deallocate(Shells(i)%FockOp,safe='*')
     Shells(i)%nFockOp = 0
-    call mma_deallocate(Shells(i)%Exp,safe='*')
+    call mma_deallocate(Shells(i)%Expn,safe='*')
     Shells(i)%nExp = 0
     call mma_deallocate(Shells(i)%pCff,safe='*')
     call mma_deallocate(Shells(i)%Cff_c,safe='*')
@@ -964,8 +952,6 @@ subroutine Basis_Info_Free()
   call mma_deallocate(dbsc,safe='*')
   call mma_deallocate(Shells,safe='*')
   Initiated = .false.
-
-  return
 
 end subroutine Basis_Info_Free
 

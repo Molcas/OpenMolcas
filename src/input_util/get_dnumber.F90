@@ -47,6 +47,4 @@ else
   read(string,*) dNumber
 end if
 
-return
-
 end subroutine Get_dNumber

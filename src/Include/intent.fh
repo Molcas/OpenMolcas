@@ -20,10 +20,16 @@
 
 #define _OUT_ inout
 
-! And this macro is for arguments that should be intent(in) in a subroutine,
+! This macro is for arguments that should be intent(in) in a subroutine,
 ! but are passed to another subroutine where they're formally intent(inout),
 ! although for that specific call they're not modified.
 ! For example, this happens with read/write-to-file subroutines when
 ! they're used in write mode
 
 #define _IN_ inout
+
+! This macro is for arguments that cannot have an explicit intent,
+! because they can be in or out, but can also accept constants, so that
+! intent(inout) is not possible. Use without comma
+
+#define _NO_INTENT_

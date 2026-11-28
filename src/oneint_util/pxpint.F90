@@ -123,10 +123,9 @@ call pXint(Alpha,nAlpha,Beta,nBeta,Zeta,ZInv,rKappa,P,Array(ipS1),nZeta,kIC,kCom
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (lb > 0) then
+if (lb > 0) &
   call pXint(Alpha,nAlpha,Beta,nBeta,Zeta,ZInv,rKappa,P,Array(ipS2),nZeta,kIC,kComp,la,lb-1,A,RB,iDum,Array(ipArr),mArr,CoorO, &
              kOrdOp,kOper,kChO,iStabM,nStabM,PtChrg,nGrid,iAddPot)
-end if
 call mma_deallocate(kChO)
 call mma_deallocate(kOper)
 !                                                                      *

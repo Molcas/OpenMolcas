@@ -44,7 +44,7 @@ do
       Scurr = dum(1)
       if (Scurr == -One) exit
       nS_fr(nfrag) = nS_fr(nfrag)+1
-      i2s_fr(nS_fr(nfrag),nfrag) = nint(Two*Scurr)
+      i2s_fr(nS_fr(nfrag),nfrag) = nint(Two*Scurr,kind=iwp)
     end do
   else if (istr == 2) then
     ! 'CON'
@@ -87,7 +87,5 @@ do
   end if
   if (istr == 0) exit
 end do
-
-return
 
 end subroutine fraginp_cvb

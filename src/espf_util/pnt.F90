@@ -39,9 +39,9 @@ real(kind=wp), intent(in) :: CO(3,nAtoms), DeltaR
 integer(kind=iwp), intent(out) :: nPts
 real(kind=wp), intent(inout) :: Grid(3,*)
 logical(kind=iwp), intent(in) :: Process
+integer(kind=iwp) :: iAtom, iPL, Ipx, Ipy, Ipz, maxpt, nbptx, nbpty, nbptz
 real(kind=wp) :: Distance, pointa, pointb, pointc, RMax, rSpher, RVDWMX, RZ, VDWEnv, VDWFact, xmax, xmin, xrange, ymax, ymin, &
                  yrange, zmax, zmin, zrange
-integer(kind=iwp) :: iAtom, iPL, Ipx, Ipy, Ipz, maxpt, nbptx, nbpty, nbptz
 logical(kind=iwp) :: Retain1, Retain2
 real(kind=wp), parameter :: rHuge = 1.0e8_wp, &
                             ! These are mostly Bondi radii (in angstrom), but there are some differences
@@ -80,9 +80,7 @@ zmin = rHuge
 RVDWMX = Zero
 do iAtom=1,nAtoms
   if (IsMM(iAtom) /= 0) then
-    if (Process .and. (iPL >= 3)) then
-      write(u6,11) iAtom
-    end if
+    if (Process .and. (iPL >= 3)) write(u6,11) iAtom
     cycle
   end if
   xmax = max(xmax,CO(1,iAtom))
@@ -103,9 +101,9 @@ xrange = xmax-xmin+Two*rSpher
 yrange = ymax-ymin+Two*rSpher
 zrange = zmax-zmin+Two*rSpher
 
-nbptx = int(xrange/DeltaR)
-nbpty = int(yrange/DeltaR)
-nbptz = int(zrange/DeltaR)
+nbptx = int(xrange/DeltaR,kind=iwp)
+nbpty = int(yrange/DeltaR,kind=iwp)
+nbptz = int(zrange/DeltaR,kind=iwp)
 
 ! DETERMINE THE MAXIMUM NUMBER OF POINTS FOR THE FITTING PROCEDURE.
 
@@ -114,25 +112,25 @@ maxpt = nbptx*nbpty*nbptz
 ! PRINT OUT INTERMEDIATE RESULTS, IF SO REQUESTED
 
 if (iPL > 2) then
-  write(IOut,'(" EXTREMA OF THE MOLECULAR GEOMETRY : ")')
+  write(IOut,'(" EXTREMA OF THE MOLECULAR GEOMETRY :")')
   write(IOut,'(a)')
   write(IOut,'(" X_min = ",f8.4,4x,"X_max = ",f8.4)') xmin*Angstrom,xmax*Angstrom
   write(IOut,'(" Y_min = ",f8.4,4x,"Y_max = ",f8.4)') ymin*Angstrom,ymax*Angstrom
   write(IOut,'(" Z_min = ",f8.4,4x,"Z_max = ",f8.4)') zmin*Angstrom,zmax*Angstrom
   write(IOut,'(a)')
-  write(IOut,'(" RE-SCALED PARALLELEPIPED SIZE : ")')
+  write(IOut,'(" RE-SCALED PARALLELEPIPED SIZE :")')
   write(IOut,'(a)')
   write(IOut,'(" X = ",f8.4)') xrange*Angstrom
   write(IOut,'(" Y = ",f8.4)') yrange*Angstrom
   write(IOut,'(" Z = ",f8.4)') zrange*Angstrom
   write(IOut,'(a)')
-  write(IOut,'(" NUMBER OF POINTS PER DIRECTION : ")')
+  write(IOut,'(" NUMBER OF POINTS PER DIRECTION :")')
   write(IOut,'(a)')
   write(IOut,'(" Nb_x = ",i5)') nbptx
   write(IOut,'(" Nb_y = ",i5)') nbpty
   write(IOut,'(" Nb_z = ",i5)') nbptz
   write(IOut,'(a)')
-  write(IOut,'(" MAXIMUM POSSIBLE NUMBER OF POINTS : ")')
+  write(IOut,'(" MAXIMUM POSSIBLE NUMBER OF POINTS :")')
   write(IOut,'(a)')
   write(IOut,'(" Nb_max = ",i10)') maxpt
   write(IOut,'(a)')
@@ -185,8 +183,6 @@ do Ipx=0,nbptx
     end do
   end do
 end do
-
-return
 
 11 format(' MM atom',I3,' is ignored in the grid construction')
 

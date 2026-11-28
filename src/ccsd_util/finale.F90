@@ -79,6 +79,4 @@ call contt147(wrk,wrksize,lunt2o1,lunt2o2,lunt2o3)
 !21
 call contt29(wrk,wrksize)
 
-return
-
 end subroutine finale

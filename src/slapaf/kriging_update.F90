@@ -66,8 +66,8 @@ if (nSet >= 2) then
     ! gradients
     vAux(:) = Half*(Aux(:,2)-Aux(:,1))
     Aux(:,1) = Half*(Aux(:,1)+Aux(:,2))
-    Aux(:,2) = Two*(cos(Omega)*vAux+sin(Omega)*Aux(:,3))
-    Aux(:,3) = -sin(Omega)*vAux+cos(Omega)*Aux(:,3)
+    Aux(:,2) = Two*(cos(Omega)*vAux(:)+sin(Omega)*Aux(:,3))
+    Aux(:,3) = -sin(Omega)*vAux(:)+cos(Omega)*Aux(:,3)
   else
     ! energies and dispersion
     Diff = Temp(1)-Temp(2)
@@ -78,7 +78,7 @@ if (nSet >= 2) then
     ! gradients
     vAux(:) = Aux(:,1)-Aux(:,2)
     Aux(:,1) = Half*(Aux(:,1)+Aux(:,2))
-    Aux(:,2) = vAux
+    Aux(:,2) = vAux(:)
   end if
   call mma_deallocate(vAux)
 end if

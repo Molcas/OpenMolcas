@@ -78,6 +78,4 @@ if (pbar == 1) then
 end if
 ix = ix-1
 
-return
-
 end subroutine grc22C

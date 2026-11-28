@@ -81,9 +81,9 @@ mAInt = (mabMax-mabMin+1)
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 
 ! Compute FLOP's and size of work array which HRR will use.
@@ -134,18 +134,18 @@ do kCnttp=1,nCnttp
 
     do lDCRT=0,nDCRT-1
       call OA(iDCRT(lDCRT),C,TC)
-      Coora(:,1) = A
-      Coora(:,2) = RB
+      Coora(:,1) = A(:)
+      Coora(:,2) = RB(:)
       Coori(:,1:2) = Coora(:,1:2)
       if ((.not. EQ(A,RB)) .or. (.not. EQ(A,TC))) then
         Coori(1,1) = Coori(1,1)+One
         !Coora(1,1) = Coora(1,1)+One
       end if
-      CoorAC(:,2) = TC
-      Coori(:,3) = TC
-      Coori(:,4) = TC
-      Coora(:,3) = TC
-      Coora(:,4) = TC
+      CoorAC(:,2) = TC(:)
+      Coori(:,3) = TC(:)
+      Coori(:,4) = TC(:)
+      Coora(:,3) = TC(:)
+      Coora(:,4) = TC(:)
 
       do iM1xp=1,dbsc(kCnttp)%nM1
         Gmma = dbsc(kCnttp)%M1xp(iM1xp)

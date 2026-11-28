@@ -65,6 +65,4 @@ select case (chr)
     call stat_cvb()
 end select
 
-return
-
 end subroutine rules_cvb

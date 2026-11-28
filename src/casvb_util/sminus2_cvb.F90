@@ -56,6 +56,4 @@ call mma_deallocate(xdetto)
 call mma_deallocate(ioccfrom)
 call mma_deallocate(ioccto)
 
-return
-
 end subroutine sminus2_cvb

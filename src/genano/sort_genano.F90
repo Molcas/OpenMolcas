@@ -46,6 +46,4 @@ do i=1,n-1
   end if
 end do
 
-return
-
 end subroutine Sort_genano

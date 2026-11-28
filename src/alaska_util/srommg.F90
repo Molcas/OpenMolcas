@@ -87,6 +87,4 @@ do iCnttp=1,nCnttp
   end do
 end do
 
-return
-
 end subroutine SROMmG

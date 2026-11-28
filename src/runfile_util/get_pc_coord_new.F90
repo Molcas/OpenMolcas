@@ -30,6 +30,4 @@ if ((.not. Found) .or. (nData == 0)) return
 call mma_allocate(Coord,nData,label='Coord')
 call Get_dArray(Label,Coord,nData)
 
-return
-
 end subroutine Get_PC_Coord_New

@@ -64,7 +64,7 @@ real(kind=wp) :: Fact, LKThr, SKsh, tau, TCC1, TCC2, TCINT1, TCINT2, tcoul(2), T
                  texch(2), THRSX, thrv, tintg(2), tmotr(2), Tmp, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), &
                  tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau, xTmp, YMax, &
                  YshMax
-logical(kind=iwp) :: add, DoScreen, DoReord
+logical(kind=iwp) :: add, DoReord, DoScreen
 character(len=50) :: CFmt
 character :: mode, mode2
 type(NDSBA_Type) :: DiaH
@@ -83,9 +83,9 @@ integer(kind=iwp) :: iErr
 integer(kind=iwp) :: i, myJRED1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
-character(len=*), parameter :: SECNAM = 'CHO_LK_RASSI_X'
-logical(kind=iwp), parameter :: DoRead = .false.
 real(kind=wp), parameter :: FactCI = One, FactXI = -One
+logical(kind=iwp), parameter :: DoRead = .false.
+character(len=*), parameter :: SECNAM = 'CHO_LK_RASSI_X'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
 real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
 
@@ -412,7 +412,6 @@ do jSym=1,nSym
       LREAD = nRS*nVec
       call mma_allocate(Lrs,nRS,nVec,Label='Lrs')
 
-
       if (JSYM == 1) then
         ! Transform the density to reduced storage
         add = .false.
@@ -703,9 +702,9 @@ do jSym=1,nSym
                   if ((.not. Fake_CMO2) .and. (MLk(jml,jK_a,1)*MLk(1,jK_a,kDen) >= tau)) then
                     numSh1 = numSh1+1
 
-                  ! Here we use a non-exact bound for the exchange matrix because a
-                  ! fake rassi (MOs1=MOs2) has a positive definite exchange
                   else if (Fake_CMO2 .and. (MLk(jml,jK_a,1) >= xtau)) then
+                    ! Here we use a non-exact bound for the exchange matrix because a
+                    ! fake rassi (MOs1=MOs2) has a positive definite exchange
                     numSh1 = numSh1+1
                   else
                     jml = nShell ! exit the loop
@@ -1170,7 +1169,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1189,7 +1188,7 @@ end if
 !if (Debug) then ! to avoid double printing in RASSI-debug
 write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
 write(u6,'(6X,A)')
-write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
 do ISYM=1,NSYM
   if (NBAS(ISYM) > 0) then
     write(u6,'(6X,A)')
@@ -1204,7 +1203,5 @@ do ISYM=1,NSYM
 end do
 ! endif
 #endif
-
-return
 
 end subroutine CHO_LK_RASSI_X

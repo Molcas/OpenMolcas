@@ -71,7 +71,7 @@ do iComp=1,nComp
           izb = lb-ixb-iyb
           ipb = C_Ind(lb,ixb,izb)
 
-          rFinal(:,ipa,ipb,iComp) = Two*Beta*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),1,iComp)+ &
+          rFinal(:,ipa,ipb,iComp) = Two*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),1,iComp)+ &
                                               Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2,iComp)+ &
                                               Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3,iComp))
 

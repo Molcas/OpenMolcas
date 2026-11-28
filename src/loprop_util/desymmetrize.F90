@@ -70,6 +70,4 @@ end do
 call RecPrt('AOInt',' ',AOInt,nBas1,nBas1)
 #endif
 
-return
-
 end subroutine Desymmetrize

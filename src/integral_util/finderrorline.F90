@@ -15,8 +15,8 @@ use getline_mod, only: iGetLine, MyUnit
 use Definitions, only: iwp, u6
 
 implicit none
-character(len=180) :: line
 integer(kind=iwp) :: isave, istatus, lunit
+character(len=180) :: line
 
 lunit = myunit
 isave = igetline
@@ -53,7 +53,5 @@ if (istatus <= 0) then
   !end do
 end if
 call WarningMessage(1,'FindErrorLine: Error in input was not located;  Please, check it manually!')
-
-return
 
 end subroutine FindErrorLine

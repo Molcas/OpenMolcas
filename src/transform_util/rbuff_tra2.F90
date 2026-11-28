@@ -66,6 +66,4 @@ call dcopy_(NRST,BUF(:,BPASS),1,W(IST),1)
 
 call mma_deallocate(BUF)
 
-return
-
 end subroutine RBufF_tra2

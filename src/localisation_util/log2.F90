@@ -27,6 +27,4 @@ do while (m > 1)
   Log2 = Log2+1
 end do
 
-return
-
 end function Log2

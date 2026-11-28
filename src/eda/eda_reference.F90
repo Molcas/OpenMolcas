@@ -13,25 +13,38 @@
 
 module EDA_Reference
 
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
+use Definitions, only: wp, iwp
 
 implicit none
 private
 
-type, public :: EDA_Reference_Type
+type :: EDA_Reference_Type
   integer(kind=iwp) :: nBas = 0
   integer(kind=iwp) :: nOrb = 0
   integer(kind=iwp) :: nOcc = 0
   integer(kind=iwp) :: nAtoms = 0
   real(kind=wp) :: EHF = Zero
   real(kind=wp) :: ETotal = Zero
-  logical :: HasMP2 = .false.
-  character(len=8) :: Method = '        '
+  logical(kind=iwp) :: HasMP2 = .false.
+  character(len=8) :: Method = ''
   real(kind=wp), allocatable :: COcc(:,:)
 end type EDA_Reference_Type
 
-public :: EDA_Read_Super, EDA_Read_Fragment, EDA_Free_Reference
+public :: Allocate_EDA_Reference_Array, EDA_Free_Reference, EDA_Read_Fragment, EDA_Read_Super, EDA_Reference_Type, &
+          Free_EDA_Reference_Array
+
+! Private extensions to mma interfaces
+
+interface mma_Allocate
+  module procedure :: edaref_mma_allo_1D, edaref_mma_allo_1D_lim
+end interface
+interface mma_Deallocate
+  module procedure :: edaref_mma_free_1D
+end interface
+
+#include "compiler_features.h"
 
 contains
 
@@ -40,89 +53,7 @@ subroutine EDA_Read_Super(Ref,ierr,Message)
   type(EDA_Reference_Type), intent(inout) :: Ref
   integer(kind=iwp), intent(out) :: ierr
   character(len=*), intent(out) :: Message
-
-  call Read_Current_RunFile(Ref,ierr,Message)
-
-end subroutine EDA_Read_Super
-
-subroutine EDA_Read_Fragment(iFrag,Ref,ierr,Message)
-
-  integer(kind=iwp), intent(in) :: iFrag
-  type(EDA_Reference_Type), intent(inout) :: Ref
-  integer(kind=iwp), intent(out) :: ierr
-  character(len=*), intent(out) :: Message
-  logical(kind=iwp) :: Exists
-  character(len=8) :: RunName
-
-  ierr = 1
-  Message = ''
-
-  if (iFrag < 1) then
-    Message = 'EDA fragment index must be positive.'
-    return
-  end if
-
-  call Fragment_RunName(iFrag,RunName,ierr)
-  if (ierr /= 0) then
-    Message = 'Unable to encode the EDA fragment RunFile name.'
-    return
-  end if
-
-  call f_Inquire(trim(RunName),Exists)
-  if (.not. Exists) then
-    write(Message,'(A,I0,2A)') 'Missing EDA fragment RunFile ',iFrag,' (alias ',trim(RunName)//').'
-    return
-  end if
-
-  call NameRun(trim(RunName))
-  call Read_Current_RunFile(Ref,ierr,Message)
-  call NameRun('#Pop')
-
-end subroutine EDA_Read_Fragment
-
-subroutine Fragment_RunName(iFrag,RunName,ierr)
-
-  integer(kind=iwp), intent(in) :: iFrag
-  character(len=8), intent(out) :: RunName
-  integer(kind=iwp), intent(out) :: ierr
-  integer(kind=iwp) :: Value
-  integer :: Pos, Digit
-  character(len=*), parameter :: Digits = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-
-  RunName = '        '
-  ierr = 0
-
-  ! Preserve the historical aliases for ordinary fragment counts.
-  if (iFrag <= 9) then
-    write(RunName,'("EDAFRG",I1)') iFrag
-    return
-  else if (iFrag <= 999) then
-    write(RunName,'("EDAFR",I0)') iFrag
-    return
-  end if
-
-  ! For larger counts, encode the positive fragment index in base 36.
-  ! Six base-36 digits with the two-character prefix "EF" cover more
-  ! than two billion fragment indices while keeping an eight-character
-  ! RunFile alias.  This is far beyond any physically feasible EDA job.
-  Value = iFrag
-  RunName(1:2) = 'EF'
-  do Pos=8,3,-1
-    Digit = int(mod(Value,36_iwp))
-    RunName(Pos:Pos) = Digits(Digit+1:Digit+1)
-    Value = Value/36_iwp
-  end do
-  if (Value /= 0) ierr = 1
-
-end subroutine Fragment_RunName
-
-subroutine Read_Current_RunFile(Ref,ierr,Message)
-
-  type(EDA_Reference_Type), intent(inout) :: Ref
-  integer(kind=iwp), intent(out) :: ierr
-  character(len=*), intent(out) :: Message
-  integer(kind=iwp) :: nSym, nData
-  integer(kind=iwp) :: nBasA(1), nOrbA(1), nOccA(1)
+  integer(kind=iwp) :: nBasA(1), nData, nOccA(1), nOrbA(1), nSym
   logical(kind=iwp) :: Found
   real(kind=wp), allocatable :: CFull(:,:)
 
@@ -167,11 +98,11 @@ subroutine Read_Current_RunFile(Ref,ierr,Message)
     return
   end if
 
-  allocate(CFull(Ref%nBas,Ref%nOrb))
-  allocate(Ref%COcc(Ref%nBas,Ref%nOcc))
+  call mma_allocate(CFull,Ref%nBas,Ref%nOrb,Label='CFull')
+  call mma_allocate(Ref%COcc,Ref%nBas,Ref%nOcc,Label='Ref%COcc')
   call Get_dArray('SCF orbitals',CFull,nData)
   Ref%COcc(:,:) = CFull(:,1:Ref%nOcc)
-  deallocate(CFull)
+  call mma_deallocate(CFull)
 
   call Get_dScalar('SCF energy',Ref%EHF)
   call Get_dScalar('Last energy',Ref%ETotal)
@@ -181,13 +112,83 @@ subroutine Read_Current_RunFile(Ref,ierr,Message)
   ierr = 0
   Message = ''
 
-end subroutine Read_Current_RunFile
+end subroutine EDA_Read_Super
+
+subroutine EDA_Read_Fragment(iFrag,Ref,ierr,Message)
+
+  integer(kind=iwp), intent(in) :: iFrag
+  type(EDA_Reference_Type), intent(inout) :: Ref
+  integer(kind=iwp), intent(out) :: ierr
+  character(len=*), intent(out) :: Message
+  logical(kind=iwp) :: Exists
+  character(len=8) :: RunName
+
+  ierr = 1
+  Message = ''
+
+  if (iFrag < 1) then
+    Message = 'EDA fragment index must be positive.'
+    return
+  end if
+
+  call Fragment_RunName(iFrag,RunName,ierr)
+  if (ierr /= 0) then
+    Message = 'Unable to encode the EDA fragment RunFile name.'
+    return
+  end if
+
+  call f_Inquire(trim(RunName),Exists)
+  if (.not. Exists) then
+    write(Message,'(A,I0,2A)') 'Missing EDA fragment RunFile ',iFrag,' (alias ',trim(RunName)//').'
+    return
+  end if
+
+  call NameRun(trim(RunName))
+  call EDA_Read_Super(Ref,ierr,Message)
+  call NameRun('#Pop')
+
+end subroutine EDA_Read_Fragment
+
+subroutine Fragment_RunName(iFrag,RunName,ierr)
+
+  integer(kind=iwp), intent(in) :: iFrag
+  character(len=8), intent(out) :: RunName
+  integer(kind=iwp), intent(out) :: ierr
+  integer(kind=iwp) :: Digit, Pos, Val
+  character(len=*), parameter :: Digts = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+  RunName = ''
+  ierr = 0
+
+  ! Preserve the historical aliases for ordinary fragment counts.
+  if (iFrag <= 9) then
+    write(RunName,'("EDAFRG",I1)') iFrag
+    return
+  else if (iFrag <= 999) then
+    write(RunName,'("EDAFR",I0)') iFrag
+    return
+  end if
+
+  ! For larger counts, encode the positive fragment index in base 36.
+  ! Six base-36 digits with the two-character prefix "EF" cover more
+  ! than two billion fragment indices while keeping an eight-character
+  ! RunFile alias.  This is far beyond any physically feasible EDA job.
+  Val = iFrag
+  RunName(1:2) = 'EF'
+  do Pos=8,3,-1
+    Digit = int(mod(Val,36),kind=iwp)
+    RunName(Pos:Pos) = Digts(Digit+1:Digit+1)
+    Val = Val/36
+  end do
+  if (Val /= 0) ierr = 1
+
+end subroutine Fragment_RunName
 
 subroutine EDA_Free_Reference(Ref)
 
   type(EDA_Reference_Type), intent(inout) :: Ref
 
-  if (allocated(Ref%COcc)) deallocate(Ref%COcc)
+  call mma_deallocate(Ref%COcc,safe='*')
   Ref%nBas = 0
   Ref%nOrb = 0
   Ref%nOcc = 0
@@ -195,8 +196,57 @@ subroutine EDA_Free_Reference(Ref)
   Ref%EHF = Zero
   Ref%ETotal = Zero
   Ref%HasMP2 = .false.
-  Ref%Method = '        '
+  Ref%Method = ''
 
 end subroutine EDA_Free_Reference
+
+subroutine Allocate_EDA_Reference_Array(Array,N,Label)
+  type(EDA_Reference_Type), allocatable, intent(inout) :: Array(:)
+  integer(kind=iwp), intent(in) :: N
+  character(len=*), intent(in) :: Label
+# ifdef _GARBLE_
+  interface
+    subroutine c_null_alloc(A) _BIND_C_
+      import :: wp
+      real(kind=wp), allocatable :: A(:,:)
+    end subroutine c_null_alloc
+  end interface
+  integer(kind=iwp) :: i
+# endif
+
+  call mma_allocate(Array,N,label=Label)
+# ifdef _GARBLE_
+  ! Garbling corrupts the allocation status of allocatable components, use a hack to reset it
+  do i=1,N
+    call c_null_alloc(Array(i)%COcc)
+  end do
+# endif
+
+# include "macros.fh"
+  unused_proc(mma_allocate(Array,[0,0]))
+end subroutine Allocate_EDA_Reference_Array
+
+subroutine Free_EDA_Reference_Array(Array)
+  type(EDA_Reference_Type), allocatable, intent(inout) :: Array(:)
+  integer(kind=iwp) :: i
+  do i=lbound(Array,1),ubound(Array,1)
+    call mma_deallocate(Array(i)%COcc,safe='*')
+  end do
+  call mma_deallocate(Array)
+end subroutine Free_EDA_Reference_Array
+
+! Private extensions to mma_interfaces, using preprocessor templates
+! (see mma_util/stdalloc.F90)
+
+! Define edaref_mma_allo_1D, edaref_mma_allo_1D_lim, edaref_mma_free_1D
+#define _TYPE_ type(EDA_Reference_Type)
+#  define _SUBR_NAME_ edaref_mma
+#  define _DIMENSIONS_ 1
+#  define _DEF_LABEL_ 'edr_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#undef _TYPE_
 
 end module EDA_Reference

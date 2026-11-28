@@ -85,6 +85,4 @@ end do
 call mma_deallocate(CI1)
 call mma_deallocate(CI2)
 
-return
-
 end subroutine CLagFinal

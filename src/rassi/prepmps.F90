@@ -28,6 +28,7 @@ use qcmaquis_info, only: qcm_group_names, qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_orbital_space, dmrg_state, dmrg_symmetry
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_rotate
 use fortran_strings, only: str
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: u6
 #endif
@@ -88,10 +89,8 @@ if (nsym > 1) then
   call abend()
 end if
 
-!call mma_allocate(tmat,nash(1),nash(1))
-! Leon: I get a maybe-uninitialized error if I use mma_allocate on tmat
-allocate(tmat(nash(1),nash(1)))
-tmat = Zero
+call mma_allocate(tmat,nash(1),nash(1),Label='tmat')
+tmat(:,:) = Zero
 ista = 1
 jorb = 0
 do isym=1,nsym
@@ -107,8 +106,7 @@ end do
 ! rotate MPS
 call qcmaquis_mpssi_rotate(qcm_prefixes(job),istate,tmat,nash(1)**2,fac,mspro)
 
-if (allocated(tmat)) deallocate(tmat)
-!call mma_deallocate(tmat)
+call mma_deallocate(tmat)
 
 #else
 write(lupri,*) ' calling prepMPS w/o DMRG interface - foolish!'

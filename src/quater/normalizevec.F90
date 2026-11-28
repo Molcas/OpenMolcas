@@ -34,6 +34,4 @@ real(kind=wp), external :: dnrm2_
 norm = dnrm2_(3,V,1)
 V(:) = V(:)/norm
 
-return
-
 end subroutine normalizeVec

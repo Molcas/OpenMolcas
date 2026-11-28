@@ -29,6 +29,4 @@ end if
 chpcmp_cvb = (lstprm(iprm) /= itst)
 lstprm(iprm) = itst
 
-return
-
 end function chpcmp_cvb

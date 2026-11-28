@@ -16,15 +16,15 @@ use Definitions, only: iwp
 
 implicit none
 character(len=*), intent(inout) :: line
+integer(kind=iwp) :: linewidth, textoffset, textwidth
 character(len=len(line)) :: text
-integer(kind=iwp) :: linewidth, textwidth, textoffset
 
 text = adjustl(line)
 linewidth = len(line)
 textwidth = len_trim(text)
 textoffset = (linewidth-textwidth)/2
 if (textoffset > 0) then
-  line = ' '
+  line = ''
   line(textoffset+1:textoffset+textwidth) = text
 end if
 

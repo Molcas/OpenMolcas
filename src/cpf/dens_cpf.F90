@@ -14,6 +14,7 @@
 
 subroutine DENS_CPF(C,D,ICASE,AA)
 
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: IREF0, LN, NCONF, NORBT
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -30,7 +31,7 @@ real(kind=wp) :: EMA
 integer(kind=iwp), external :: ICUNP
 real(kind=wp), external :: DDOT_
 
-ILIM = NORBT*(NORBT+1)/2
+ILIM = nTri_Elem(NORBT)
 D(1:ILIM) = Zero
 C(IREF0) = Zero
 AA = DDOT_(NCONF,C,1,C,1)
@@ -41,11 +42,9 @@ II1 = (IREF0-1)*LN
 do I=1,LN
   JOJ = ICUNP(ICASE,II1+I)
   if (JOJ >= 2) JOJ = JOJ-1
-  II = I*(I+1)/2
+  II = nTri_Elem(I)
   D(II) = JOJ*EMA
 end do
-
-return
 
 20 format(5X,'SUM OF SQUARED CPX(BAR)',F10.4)
 

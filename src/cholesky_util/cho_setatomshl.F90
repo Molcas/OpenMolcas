@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SetAtomShl(irc,iAtomShl,n)
-!
 ! Purpose: set mapping from shell to atom (i.e., center).
 
 use Cholesky, only: IPRINT, iSOShl, LuPri, nBasT, nShell, nSym

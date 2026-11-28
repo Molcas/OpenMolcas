@@ -25,14 +25,14 @@ use rctfld_module, only: aFac, CLim, Conductor, CORDSI, DampIter, DieDel, DipCut
                          RadLat, rDS, RotAlpha, RotBeta, RotGamma, rSca, rSLPar, Scaaa, Scal14, Scala, Scalb, Scalc, Solvent, TK
 use CovRad_Data, only: CovRadT_
 use DWSol, only: DWSolv
-use Constants, only: Zero, One, Two, Three, Four, Ten, Half, Pi, deg2rad, auTokJ, kBoltzmann
+use Constants, only: Zero, One, Two, Three, Four, Ten, Half, Pi, auTokJ, deg2rad, kBoltzmann
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: LuSpool
 integer(kind=iwp) :: i, I_Sph, i_sph_inp, iChrct, ii, istatus, ITypRad, Last
 real(kind=wp) :: aArea, epscm, poltot, r_min_Sphere, Radius, tal, Temp, val
-character(len=180) :: KWord, Key
+character(len=180) :: Key, KWord
 integer(kind=iwp), external :: iCLast, nToken, NumSolv
 real(kind=wp), external :: Anal_Gitt
 character(len=180), external :: Get_Ln
@@ -434,7 +434,7 @@ do
       KWord = Get_Ln(LuSpool)
       call Get_I1(1,DWSolv%DWType)
       ISlPar(17) = DWSolv%DWType
-    case ('END ')
+    case ('END')
       !                                                                *
       !***** END  ******************************************************
       !                                                                *

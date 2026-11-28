@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function CHO_IRANGE(I,BIN,NBIN,LOWER)
-!
 ! Purpose: return range to which I belongs.
 !          It is assumed that BIN is sorted
 !          in ascending order so that:

@@ -41,6 +41,7 @@
 !    mDec      : Two dimensional integer array
 subroutine ISC_MakeTab2(m_max,maxOrd,mSiz,mMat,Graph1,Graph2,nOsc)
 
+use TabMod, only: iDetNr, TabDim
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -49,7 +50,6 @@ integer(kind=iwp), intent(in) :: m_max, mSiz, nOsc
 integer(kind=iwp), intent(out) :: maxOrd, mMat(0:mSiz,nOsc), Graph1(m_max+1,nOsc+1), Graph2(m_max+1,m_max+1,nOsc)
 integer(kind=iwp) :: i, iDet, iDNR, iOsc, iQ, iQ1, iQ2, iQuanta, m, n, nd, nQuanta, nTabDim, nvTabDim
 integer(kind=iwp), allocatable :: iVec(:), Num(:)
-integer(kind=iwp), external :: iDetnr
 
 !write(u6,*)
 !write(u6,*) 'CGGt[ISC_MakeTab2] Infos:'
@@ -149,7 +149,5 @@ do iQuanta=1,m_max
 end do
 
 call mma_deallocate(iVec)
-
-return
 
 end subroutine ISC_MakeTab2

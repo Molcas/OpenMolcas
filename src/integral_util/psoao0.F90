@@ -42,7 +42,7 @@ use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use lw_Info, only: lwInt, lwSqn, lwSyb
 use Gateway_global, only: force_part_c, force_part_p
 use RICD_Info, only: Cholesky, Do_RI
-use k2_arrays, only: Sew_Scr, DoGrad_
+use k2_arrays, only: DoGrad_, Sew_Scr
 use Symmetry_Info, only: nIrrep
 use Breit, only: Do_BP_Integrals, nComp
 use Molcas, only: lCache

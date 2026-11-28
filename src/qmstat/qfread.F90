@@ -198,7 +198,7 @@ do i=1,nntyp
     jnd = 0
     iAtom = iAtom+1
     ChaNuc(iAtom) = Chge(iAtom)
-    info_atom(iAtom) = int(Chge(iAtom))
+    info_atom(iAtom) = int(Chge(iAtom),kind=iwp)
     do k=1,nSh(i)
       nnaa = nfSh(i,k)
       do l=1,nnaa
@@ -224,11 +224,11 @@ do i=1,nntyp
         end do
         if (icont > size(cont,2)) then
           call mma_allocate(Tmp,size(alfa,1),icont,label='Tmp')
-          Tmp(:,1:size(alfa,2)) = alfa
+          Tmp(:,1:size(alfa,2)) = alfa(:,:)
           call mma_deallocate(alfa)
           call move_alloc(Tmp,alfa)
           call mma_allocate(Tmp,size(cont,1),icont,label='Tmp')
-          Tmp(:,1:size(cont,2)) = cont
+          Tmp(:,1:size(cont,2)) = cont(:,:)
           call mma_deallocate(cont)
           call move_alloc(Tmp,cont)
         end if
@@ -355,11 +355,11 @@ do i=1,nntypC !Like the corresponding thing above for the QM-region.
         end do
         if (icont > size(dont,2)) then
           call mma_allocate(Tmp,size(beta,1),icont,label='Tmp')
-          Tmp(:,1:size(beta,2)) = beta
+          Tmp(:,1:size(beta,2)) = beta(:,:)
           call mma_deallocate(beta)
           call move_alloc(Tmp,beta)
           call mma_allocate(Tmp,size(dont,1),icont,label='Tmp')
-          Tmp(:,1:size(dont,2)) = dont
+          Tmp(:,1:size(dont,2)) = dont(:,:)
           call mma_deallocate(dont)
           call move_alloc(Tmp,dont)
         end if
@@ -400,6 +400,5 @@ end if
 !----------------------------------------------------------------------*
 ! Here is the end.                                                     *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Qfread

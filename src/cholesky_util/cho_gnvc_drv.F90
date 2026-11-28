@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_GnVc_Drv(irc,Diag)
-!
 ! Purpose: generate vectors from a known "map" and diagonal.
 !          First reduced set must have been set up, which is
 !          reasonable, since it is naturally done along with the
@@ -106,9 +105,7 @@ do iSym=1,nSym
     end if
     nTotVec = nTotVec+nVecRS(iSym,jRed)
   end do
-  if (nTotVec /= NumCho(iSym)) then
-    call Cho_Quit('Initialization error in '//SecNam,102)
-  end if
+  if (nTotVec /= NumCho(iSym)) call Cho_Quit('Initialization error in '//SecNam,102)
 end do
 
 ! Allocate RS-to-RS mapping array.
@@ -324,8 +321,6 @@ end do ! integral pass loop
 ! -------------------------------
 
 call Finish_this()
-
-return
 
 contains
 

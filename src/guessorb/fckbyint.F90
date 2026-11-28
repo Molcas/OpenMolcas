@@ -348,7 +348,7 @@ do iSym=1,nSym
     end if
   end do
 end do
-nActEl = int(dActEl+Half)
+nActEl = int(dActEl+Half,kind=iwp)
 if (PrintMOs) then
   call PriMO('Start orbitals (virtuals shifted)',.true.,.true.,Zero,PrThr,nSym,nBas,nBas,Label,Eps,T1,CMO,iPrFmt)
   call xflush(u6)

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Maintain(irc,iRed,DoTime,DoStat)
-!
 ! Purpose: maintain Cholesky vector buffer:
 !
 !          1) reorder vectors in buffer to current reduced set
@@ -308,7 +307,7 @@ end if
 ! ------------
 
 #ifdef _DEBUGPRINT_
-write(Lupri,*) 'After updating: '
+write(Lupri,*) 'After updating:'
 write(Lupri,'(A,8I8)') 'nVec_in_Buf  : ',(nVec_in_Buf(iSym),iSym=1,nSym)
 write(Lupri,*) '>>>>> Exit  ',SecNam,' <<<<<'
 #endif

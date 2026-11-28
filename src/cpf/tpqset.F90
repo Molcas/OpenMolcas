@@ -79,8 +79,6 @@ do IQ=1,IINT
 end do
 if (IPRINT > 15) write(u6,11) (TPQ(IQ),IQ=1,IINT)
 
-return
-
 11 format(5X,'TPQ',10F5.2)
 
 end subroutine TPQSET

@@ -40,6 +40,4 @@ dimapp = DimSGrpa(aSGrp)
 
 call makeT2pdHlp(T2p,Tau,aGrp,aSGrp,dimi,dimij,dimapp,dimabp)
 
-return
-
 end subroutine MakeT2pd

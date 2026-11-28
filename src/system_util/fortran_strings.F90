@@ -13,22 +13,24 @@
 
 module fortran_strings
 
-use, intrinsic :: iso_c_binding, only: c_ptr, c_f_pointer
+use, intrinsic :: iso_c_binding, only: c_f_pointer, c_ptr
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, MOLCAS_C_INT
 
 implicit none
 private
 
-public :: str, to_lower, to_upper, operator(.in.), split, count_char, StringWrapper_t, Cptr_to_str, char_array
+public :: char_array, count_char, Cptr_to_str, Destroy_StringWrapper_Array, operator(.in.), split, str, StringWrapper_t, to_lower, &
+          to_upper
 
 ! This type exists to have an array of string pointers
 ! and to allow unequally sized strings.
 ! NOTE: Due to old compilers this had to be
-! character(len=1), dimension(:), allocatable
+! character, dimension(:), allocatable
 ! if possible change it to
 ! character(len=:), allocatable
 type :: StringWrapper_t
-  character(len=1), allocatable :: str(:)
+  character, allocatable :: str(:)
 end type
 
 !>  @brief
@@ -57,8 +59,17 @@ interface operator(.in.)
   module procedure :: substr_in_str
 end interface
 
-character(len=*), parameter :: UPPERCASE_chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', &
-                               lowercase_chars = 'abcdefghijklmnopqrstuvwxyz'
+character(len=*), parameter :: lowercase_chars = 'abcdefghijklmnopqrstuvwxyz', &
+                               UPPERCASE_chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+
+! Private extensions to mma interfaces
+
+interface mma_allocate
+  module procedure :: sw_mma_allo_1D, sw_mma_allo_1D_lim
+end interface
+interface mma_deallocate
+  module procedure :: sw_mma_free_1D
+end interface
 
 contains
 
@@ -80,7 +91,7 @@ end function R_to_str
 
 pure function character_array_to_str(array) result(res)
   character(len=:), allocatable :: res
-  character(len=1), intent(in) :: array(:)
+  character, intent(in) :: array(:)
   integer(kind=iwp) :: i, L
 
   L = size(array)
@@ -94,9 +105,9 @@ end function character_array_to_str
 function Cptr_to_str(c_string) result(res)
   character(len=:), allocatable :: res
   type(c_ptr), intent(in) :: c_string
-  character, pointer :: string(:)
   integer(kind=iwp) :: i, L
-  L = int(strlen_c(c_string))
+  character, pointer :: string(:)
+  L = int(strlen_c(c_string),kind=iwp)
   allocate(character(len=L) :: res)
   call c_f_pointer(c_string,string,[L])
   do i=1,L
@@ -108,7 +119,7 @@ end function Cptr_to_str
 pure function to_upper(in_str) result(string)
   character(len=*), intent(in) :: in_str
   character(len=len(in_str)) :: string
-  integer(kind=iwp) :: ic, i, L
+  integer(kind=iwp) :: i, ic, L
 
   L = len_trim(in_str)
   do i=1,L
@@ -126,7 +137,7 @@ end function to_upper
 pure function to_lower(in_str) result(string)
   character(len=*), intent(in) :: in_str
   character(len=len(in_str)) :: string
-  integer(kind=iwp) :: ic, i, L
+  integer(kind=iwp) :: i, ic, L
 
   L = len_trim(in_str)
   do i=1,L
@@ -142,7 +153,7 @@ end function to_lower
 
 pure function substr_in_str(substring,string)
   logical(kind=iwp) :: substr_in_str
-  character(len=*), intent(in) :: string, substring
+  character(len=*), intent(in) :: substring, string
   substr_in_str = index(string,substring) /= 0
 end function substr_in_str
 
@@ -150,20 +161,23 @@ end function substr_in_str
 !> Split a string at delimiter.
 subroutine split(string,delimiter,res)
   character(len=*), intent(in) :: string
-  character(len=1), intent(in) :: delimiter
+  character, intent(in) :: delimiter
   type(StringWrapper_t), allocatable, intent(out) :: res(:)
-  integer(kind=iwp) :: i, n, low
+  integer(kind=iwp) :: i, low, n
 
-  allocate(res(count_char(string,delimiter)+1))
+  call mma_allocate(res,count_char(string,delimiter)+1,Label='res')
+# include "macros.fh"
+  unused_proc(mma_allocate(res,[0,0]))
 
   ! NOTE: this function is unnecessarily complicated,
   ! because StringWrapper_t cannot have character(len=:), allocatable
   ! components. (Old compilers)
 
-  low = 1; n = 1
+  low = 1
+  n = 1
   do i=1,len(string)
     if (string(i:i) == delimiter) then
-      allocate(character(len=1) :: res(n)%str(i-low))
+      call mma_allocate(res(n)%str,i-low,Label='res%str')
       res(n)%str(:) = char_array(string(low:i-1))
       n = n+1
       low = i+1
@@ -171,14 +185,14 @@ subroutine split(string,delimiter,res)
   end do
 
   if (n == size(res)) then
-    allocate(character(len=1) :: res(n)%str(len(string(low:))))
+    call mma_allocate(res(n)%str,len(string(low:)),Label='res%str')
     res(n)%str(:) = char_array(string(low:))
   end if
 end subroutine split
 
 pure function char_array(string) result(res)
   character(len=*), intent(in) :: string
-  character(len=1) :: res(len(string))
+  character :: res(len(string))
   integer(kind=iwp) :: i
   do i=1,len(string)
     res(i) = string(i:i)
@@ -190,12 +204,35 @@ end function char_array
 pure function count_char(str,char) result(c)
   integer(kind=iwp) :: c
   character(len=*), intent(in) :: str
-  character(len=1), intent(in) :: char
+  character, intent(in) :: char
   integer(kind=iwp) :: i
   c = 0
   do i=1,len(str)
     if (str(i:i) == char) c = c+1
   end do
 end function count_char
+
+subroutine Destroy_StringWrapper_Array(strwrp)
+  type(StringWrapper_t), allocatable, intent(inout) :: strwrp(:)
+  integer(kind=iwp) :: i
+  do i=lbound(strwrp,1),ubound(strwrp,1)
+    call mma_deallocate(strwrp(i)%str,safe='*')
+  end do
+  call mma_deallocate(strwrp)
+end subroutine Destroy_StringWrapper_Array
+
+! Define sw_mma_allo_1D, sw_mma_allo_1D_lim, sw_mma_free_1D
+
+! (using _NO_GARBLE_ because all members are allocatable)
+#define _TYPE_ type(StringWrapper_t)
+#  define _NO_GARBLE_
+#  define _SUBR_NAME_ sw_mma
+#  define _DIMENSIONS_ 1
+#  define _DEF_LABEL_ 'sw_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#undef _TYPE_
 
 end module fortran_strings

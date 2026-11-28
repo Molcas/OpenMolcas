@@ -144,6 +144,4 @@ do iSB_A=1,3
   end do
 end do
 
-return
-
 end subroutine Cho_GenE

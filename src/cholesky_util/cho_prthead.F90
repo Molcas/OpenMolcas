@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PRTHEAD(SKIPH)
-!
 ! Purpose: print Cholesky header.
 
 use Cholesky, only: BlockSize, Cho_1Center, Cho_AdrVec, Cho_DecAlg, Cho_IOVec, Cho_No2Center, Cho_PreScreen, Cho_SimRI, &

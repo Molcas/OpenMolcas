@@ -26,8 +26,8 @@ write(u6,'(A)') 'Enter fetch_neq'
 write(u6,'(A,i3)') 'fetch_neq:  nneq=',nneq
 #endif
 
-neq = 0
-nexch = 0
+neq(:) = 0
+nexch(:) = 0
 !=========== End of default settings====================================
 rewind(u5)
 do
@@ -56,7 +56,7 @@ do
   end if
   LINENR = LINENR+1
   call NORMAL(LINE)
-  if ((LINE(1:1) == '*') .or. (LINE == ' ')) cycle
+  if ((LINE(1:1) == '*') .or. (LINE == '')) cycle
   if (LINE(1:3) == 'END') exit
 
   if (LINE(1:4) == 'NNEQ') then
@@ -95,8 +95,6 @@ end do
 write(u6,'(A)') 'Exit fetch_neq'
 #endif
 
-return
-
 contains
 
 subroutine Error(code)
@@ -105,7 +103,7 @@ subroutine Error(code)
 
   select case (code)
     case (1)
-      write(u6,*) ' FETCH_NEQ: Error reading "poly_aniso.input" '
+      write(u6,*) ' FETCH_NEQ: Error reading "poly_aniso.input"'
       write(u6,*) ' near line nr.',LINENR+1
     case (2)
       write(u6,*) ' FETCH_NEQ: Unexpected End of input file.'

@@ -25,6 +25,4 @@ else
   call vbgendet_cvb(iapr,ixapr,ibpr,ixbpr,iconfs,idetvb,nconf,nconfion_fr(0,1),nda,ndb,ndetvb,nel,noe,nalf,nbet,norb)
 end if
 
-return
-
 end subroutine mkvbinfo_cvb

@@ -25,6 +25,4 @@ MorsAnn = ibclr(IMORS,IPOS-1)
 ISGN = MorsParity(MorsAnn/(2**(IPOS-1)))
 MorsAnn = ISGN*MorsAnn
 
-return
-
 end function MorsAnn

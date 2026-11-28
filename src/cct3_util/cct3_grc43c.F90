@@ -11,6 +11,7 @@
 
 subroutine cct3_grc43c(a,b,c,mvec,ssa,ssb,pbar,ix)
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -94,7 +95,7 @@ else if (pbar == 2) then
         nhelp21 = dimm(a%d(0,1),sa1)
         nhelp22 = dimm(a%d(0,2),sa2)
         if ((ntest1 == 1) .and. (sa1 == sa2)) then
-          nhelp2 = nhelp21*(nhelp21-1)/2
+          nhelp2 = nTri_Elem(nhelp21-1)
         else
           nhelp2 = nhelp21*nhelp22
         end if
@@ -125,7 +126,5 @@ else if (pbar == 2) then
   end do
 
 end if
-
-return
 
 end subroutine cct3_grc43c

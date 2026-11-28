@@ -41,7 +41,7 @@ integer(kind=iwp), intent(in) :: IVEC, JVEC, NASHT, NTG3
 real(kind=wp), intent(inout) :: OVL, TG1(NASHT,NASHT), TG2(NASHT,NASHT,NASHT,NASHT), TG3(NTG3)
 real(kind=wp), intent(out) :: HEL
 real(kind=wp), intent(in) :: SCAL
-character(len=1), intent(in) :: CNT
+character, intent(in) :: CNT
 integer(kind=iwp) :: IC, ICASE, iHi1, iHi2, iLo1, iLo2, IS, ISYM, jHi1, jHi2, jLo1, jLo2, lg_V1, lg_V2, MV1, MV2, NAS, NHECOMP, &
                      NIN, NIS, nvlen
 real(kind=wp) :: HEBLK, HECOMP(14,9)
@@ -61,7 +61,7 @@ real(kind=wp) :: HEBLK, HECOMP(14,9)
 !  End of loop.
 
 HEL = Zero
-HECOMP = Zero
+HECOMP(:,:) = Zero
 do ICASE=1,13
   !if ((icase /= 12) .and. (icase /= 13)) cycle ! H
   !if ((icase /= 10) .and. (icase /= 11)) cycle ! G

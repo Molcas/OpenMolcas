@@ -26,7 +26,7 @@ logical(kind=iwp), intent(in) :: NonEq
 integer(kind=iwp) :: I, LcI, LcNAtm
 real(kind=wp) :: Eps_, RJunk(1), TAbs
 integer(kind=iwp), allocatable :: pNs(:), VTS(:)
-real(kind=wp), allocatable :: Xs(:), Ys(:), Zs(:), RM(:,:), Rs(:), SDM(:,:), SM(:,:), TM(:,:)
+real(kind=wp), allocatable :: RM(:,:), Rs(:), SDM(:,:), SM(:,:), TM(:,:), Xs(:), Ys(:), Zs(:)
 
 ! Build the cavity.
 ! Write the input file for GeomView.
@@ -119,7 +119,5 @@ call mma_deallocate(SM)
 call mma_deallocate(SDM)
 call mma_deallocate(TM)
 call mma_deallocate(RM)
-
-return
 
 end subroutine PCM_Init

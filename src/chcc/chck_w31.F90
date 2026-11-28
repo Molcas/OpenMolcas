@@ -41,6 +41,4 @@ end do
 
 write(u6,*) ' W31 tst ',bad,ntot
 
-return
-
 end subroutine Chck_W31

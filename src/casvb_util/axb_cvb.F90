@@ -40,6 +40,4 @@ call dirdiag_cvb(asonc,axbsol_cvb,axbres_cvb,ddres2upd,c,dum,sxc,.false.,vec,res
                  .true.,maxd,nparm,nfrdim,nvguess,nvrestart,isaddledd,ifollow,mxit,resthr_use,orththrdd,nortiterdd,corenrg,ioptc, &
                  iter,fx_exp,ipdd)
 
-return
-
 end subroutine axb_cvb

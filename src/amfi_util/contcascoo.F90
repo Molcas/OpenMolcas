@@ -65,6 +65,4 @@ scratch1(1:ilength) = primints(1:ilength)
 call contract(contrarray(:,3,l1),contrarray(:,1,l2),contrarray(:,1,l3),contrarray(:,3,l4),ncont,nprim,scratch1,scratch2)
 cont4OO(nstart:nstart+nprod-1) = cont4OO(nstart:nstart+nprod-1)+Quart*scratch1(1:nprod)
 
-return
-
 end subroutine contcascOO

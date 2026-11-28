@@ -266,6 +266,4 @@ call mma_deallocate(E)
 call mma_deallocate(WorkM)
 call mma_deallocate(M)
 
-return
-
 end subroutine EU

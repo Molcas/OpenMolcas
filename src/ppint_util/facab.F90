@@ -11,6 +11,7 @@
 
 subroutine facab(binom,na1,nb1,crda,crdb,xab)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -21,14 +22,12 @@ real(kind=wp), intent(out) :: xab(na1+nb1-1)
 integer(kind=iwp) :: ia1, ib1, naind, nbind
 
 xab(:) = Zero
-naind = (na1*(na1-1))/2
-nbind = (nb1*(nb1-1))/2
+naind = nTri_Elem(na1-1)
+nbind = nTri_Elem(nb1-1)
 do ia1=1,na1
   do ib1=1,nb1
     xab((ia1-1)+ib1) = xab((ia1-1)+ib1)+(binom(naind+ia1)*crda((na1+1)-ia1))*binom(nbind+ib1)*crdb((nb1+1)-ib1)
   end do
 end do
-
-return
 
 end subroutine facab

@@ -49,7 +49,7 @@ subroutine ChoMP2_TraCtl(LUINTM,CMO,NCMO)
 ! BUT IT IS STILL INTEGRATED AND DEPENDENT ON THE GENERAL CODE         *
 !***********************************************************************
 
-use Cho_Tra, only: DoCoul, DoFull, DoTCVA, IAD2M, IfTest, nAsh, nBas, nDel, nFro, nIsh, nOrb, nOsh, NumCho, nSsh, nSym, TCVX, &
+use Cho_Tra, only: DoCoul, DoFull, DoTCVA, IAD2M, IfTest, nAsh, nBas, nDel, nFro, nIsh, nOrb, nOsh, nSsh, nSym, NumCho, TCVX, &
                    TCVXist
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_deallocate
@@ -98,9 +98,7 @@ do i=1,nSym
   nAsh(i) = 0
 end do
 call qpg_iArray('nAsh',Found,nData)
-if (Found .and. (nData == nSym)) then
-  call Get_iArray('nAsh',nAsh,nSym)
-end if
+if (Found .and. (nData == nSym)) call Get_iArray('nAsh',nAsh,nSym)
 ! End of replacement
 call Get_iArray('NumCho',NumCho,nSym)
 nBasT = 0
@@ -249,7 +247,5 @@ CPU_Tot = CPU4-CPU0
 TIO_Tot = TIO4-TIO0
 write(u6,'(A,F9.2,1X,F6.1,1X,F12.2)') ' TOTAL              ',CPU_Tot,1.0e2_wp*(CPU_Tot+5.0e-5_wp)/(TIO_Tot+5.0e-5_wp),TIO_Tot
 call XFlush(u6)
-
-return
 
 end subroutine ChoMP2_TraCtl

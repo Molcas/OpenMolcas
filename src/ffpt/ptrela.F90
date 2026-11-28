@@ -17,17 +17,17 @@ subroutine PtRela(H0,nSize,Temp,nTemp)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nBas, nSym, ComStk, ComVal
+use FFPT_Global, only: ComStk, ComVal, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nSize, nTemp
 real(kind=wp), intent(inout) :: H0(nSize), Temp(nTemp)
-character(len=8) :: Label
-character(len=20) :: PriLbl
-integer(kind=iwp) :: idum(1), iComp, iOpt1, iOpt2, iRc, iSyLbl, nInts
+integer(kind=iwp) :: iComp, idum(1), iOpt1, iOpt2, iRc, iSyLbl, nInts
 real(kind=wp) :: Alpha
+character(len=20) :: PriLbl
+character(len=8) :: Label
 logical(kind=iwp), parameter :: Debug = .false.
 
 !----------------------------------------------------------------------*
@@ -38,11 +38,9 @@ logical(kind=iwp), parameter :: Debug = .false.
 !                                                                      *
 !----------------------------------------------------------------------*
 
-if (.not. ComStk(2,5,0,1)) then
-  return
-end if
+if (.not. ComStk(2,5,0,1)) return
 
-Label = 'MassVel '
+Label = 'MassVel'
 iRc = -1
 iOpt1 = ibset(0,sOpSiz)
 iOpt2 = ibset(0,sNoOri)
@@ -58,11 +56,11 @@ call daxpy_(nInts,Alpha,Temp,1,H0,1)
 H0(nInts+4) = H0(nInts+4)-Alpha*Temp(nInts+4)
 if (Debug) then
   write(u6,'(6X,A,F8.6)') 'weight =',Alpha
-  PriLbl = 'Mass-Velocity term  '
+  PriLbl = 'Mass-Velocity term'
   write(PriLbl(19:20),'(I2)') iComp
   call PrDiOp(PriLbl,nSym,nBas,Temp)
 end if
-Label = 'Darwin  '
+Label = 'Darwin'
 iRc = -1
 iOpt1 = ibset(0,sOpSiz)
 iOpt2 = ibset(0,sNoOri)
@@ -77,7 +75,7 @@ call daxpy_(nInts,Alpha,Temp,1,H0,1)
 H0(nInts+4) = H0(nInts+4)-Alpha*Temp(nInts+4)
 if (Debug) then
   write(u6,'(6X,A,F8.6)') 'weight =',Alpha
-  PriLbl = '1el. Darwin term    '
+  PriLbl = '1el. Darwin term'
   write(PriLbl(19:20),'(I2)') iComp
   call PrDiOp(PriLbl,nSym,nBas,Temp)
 end if
@@ -85,8 +83,6 @@ end if
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

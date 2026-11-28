@@ -46,6 +46,4 @@ do ISYM=1,NSYM
   KOCC = KOCC+NORB(ISYM)
 end do
 
-return
-
 end subroutine WRH

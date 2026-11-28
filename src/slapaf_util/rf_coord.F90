@@ -121,7 +121,7 @@ do ixyz=1,3
   if (.not. Proc_dB) mdB_Tot = mdB_Tot+mB**2
   nqRF = nqRF+1
   write(LuIC,'(A,I2.2,2A)') 'TR',nqRF,' = ',TR_type(ixyz)
-  Label = ' '
+  Label = ''
   write(Label,'(A,I2.2)') 'TR',nqRF
 
   Val = COM_xyz
@@ -211,7 +211,7 @@ if (VarR) then
     if (.not. Proc_dB) mdB_Tot = mdB_Tot+mB**2
     nqRF = nqRF+1
     write(LuIC,'(A,I2.2,2A)') 'TR',nqRF,' = ',TR_type(ixyz+3)
-    Label = ' '
+    Label = ''
     write(Label,'(A,I2.2)') 'TR',nqRF
 
     Val = RotVec(ixyz)
@@ -260,7 +260,5 @@ call mma_deallocate(xMass)
 call mma_deallocate(Ind)
 call mma_deallocate(iDCR)
 call mma_deallocate(Hess)
-
-return
 
 end subroutine RF_Coord

@@ -26,6 +26,4 @@ do I=1,N
   V(I) = A(nTri_Elem(I))
 end do
 
-return
-
 end subroutine VEIG

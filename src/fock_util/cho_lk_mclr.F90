@@ -61,15 +61,15 @@ integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iAdr2, iag, iaSh, iaSkip, iASQ(8,8,
                      IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, iTmp, IVEC2, iVrs, jab, jAsh, jaSkip, &
                      jDen, jK, jK_a, jml, jmlmax, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, &
                      kDen, kMOs, kOff(8), krs, kS, kscreen, kSym, l, l1, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSh, lSym, &
-                     lvec, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, MUSED, MxB, MxBasSh, &
-                     n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nMOs, nnA, nnO, nnShl_2, nRS, NumCV, &
-                     numSh1, numSh2, NUMV, NumVT, nVec, nVrs
+                     lvec, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, MUSED, MxB, MxBasSh, n1, &
+                     n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nMOs, nnA, nnO, nnShl_2, nRS, NumCV, numSh1, &
+                     numSh2, NUMV, NumVT, nVec, nVrs
+integer(kind=iwp), save :: nVec_
 real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
                  TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrv(2), tint1(2), tint2(2), tint3(2), tintg(2), &
                  tmotr(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, &
                  TWINT1, TWINT2, TWINT3, TWINT4, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau(2), xTmp, YMax, YshMax
 logical(kind=iwp) :: add, DoScreen, ReadInter, timings
-integer(kind=iwp), save :: nVec_
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Debug
 #endif
@@ -156,9 +156,9 @@ if (DoAct) then
   ioff = 0
   do ijsym=1,nsym
     do isym=1,nsym
-      jsym = ieor(isym-1,ijsym-1)+1
+      jsym = Mul(isym,ijsym)
       do kSym=1,nSym
-        lSym = ieor(kSym-1,ijSym-1)+1
+        lSym = Mul(kSym,ijSym)
         iASQ(isym,jsym,kSym) = ioff
         ioff = ioff+nASh(iSym)*nAsh(jSym)*nASh(kSym)*nASh(lSym)
       end do
@@ -392,20 +392,18 @@ do jSym=1,nSym
 
   iLoc = 3 ! use scratch location in reduced index arrays
 
-! ****************     MEMORY MANAGEMENT SECTION    *****************
-! --------------------------------------------------------------
-! compute memory needed to store at least 1 vector of JSYM
-! and do all the subsequent calculations
-! --------------------------------------------------------------
+  ! ****************     MEMORY MANAGEMENT SECTION    *****************
+  ! --------------------------------------------------------------
+  ! compute memory needed to store at least 1 vector of JSYM
+  ! and do all the subsequent calculations
+  ! --------------------------------------------------------------
   mTvec1 = 0
   MxB = 0
   do l=1,nSym
     k = Mul(l,JSYM)
     Mmax = max(0,nOrb(k))
     if (Mmax > 0) MxB = max(MxB,nBas(l))
-    if (DoAct) then
-      mTvec1 = mTvec1+nAsh(k)*nBas(l)
-    end if
+    if (DoAct) mTvec1 = mTvec1+nAsh(k)*nBas(l)
   end do
 
   LFMAX = max(3*mTvec1,LFULL(1)) ! re-use memory for the active vec
@@ -562,7 +560,7 @@ do jSym=1,nSym
         call CWTIME(TCS1,TWS1)
         ! -----------------------------------------------------------------
         ! Estimate the diagonals :   D(a,b) = sum_J (Lab,J)^2
-        !
+
         if (Estimate) then
 
           DIAG(iiBstR(jSym,1)+1:iiBstR(jSym,1)+NNBSTR(jSym,1)) = Zero
@@ -1277,10 +1275,8 @@ do jSym=1,nSym
 
                 ipG = 1+iASQ(isymb,iSymv,iSymx)
 
-                if (NAx*Nay /= 0) then
-                  call DGEMM_('N','N',Nav*Naw,JNUM,NAx*Nay,One,G2(ipG),NAv*Naw,Lpq(2)%SB(iSymy)%A3,NAx*Nay,ONE, &
-                              Lpq(3)%SB(iSymv)%A3,Nav*Naw)
-                end if
+                if (NAx*Nay /= 0) call DGEMM_('N','N',Nav*Naw,JNUM,NAx*Nay,One,G2(ipG),NAv*Naw,Lpq(2)%SB(iSymy)%A3,NAx*Nay,ONE, &
+                                              Lpq(3)%SB(iSymv)%A3,Nav*Naw)
 
               end do
 
@@ -1389,9 +1385,7 @@ do jSym=1,nSym
         add = .true.
         nMat = 1
         call swap_rs2full(irc,iLoc,nRS,nMat,JSYM,JI,Frs(:,1),add)
-        if (DoAct) then
-          call swap_rs2full(irc,iLoc,nRS,nMat,JSYM,JALT,Frs(:,2),add)
-        end if
+        if (DoAct) call swap_rs2full(irc,iLoc,nRS,nMat,JSYM,JALT,Frs(:,2),add)
       end if
 
       ! free memory
@@ -1487,9 +1481,9 @@ if (DoAct) then
 
   do iS=1,nSym
     do jS=1,nsym
-      ijS = ieor(is-1,js-1)+1
+      ijS = Mul(is,js)
       do kS=1,nSym
-        ls = ieor(ijs-1,ks-1)+1
+        ls = Mul(ijs,ks)
 
         do iAsh=1,nAsh(is)
           do jAsh=1,nAsh(js)
@@ -1589,7 +1583,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1618,7 +1612,7 @@ if (Debug) then ! to avoid double printing in RASSI-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
       write(u6,'(6X,A)')
@@ -1629,7 +1623,5 @@ if (Debug) then ! to avoid double printing in RASSI-debug
 
 end if
 #endif
-
-return
 
 end subroutine CHO_LK_MCLR

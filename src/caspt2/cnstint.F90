@@ -139,6 +139,4 @@ end if
 if (is_real_par()) call GADGOP(INT2,nAshT**4,'+')
 #endif
 
-return
-
 end subroutine CnstInt

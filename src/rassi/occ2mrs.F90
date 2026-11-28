@@ -25,6 +25,4 @@ do I=1,NO
   POW2 = 2*POW2
 end do
 
-return
-
 end function Occ2Mrs

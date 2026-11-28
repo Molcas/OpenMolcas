@@ -36,6 +36,4 @@ MapDns(:) = 0
 
 Two_Thresholds = .not. Do_DCCD
 
-return
-
 end subroutine Init_SCF

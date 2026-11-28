@@ -14,7 +14,7 @@ subroutine SymTrafo(LUPROP,lOper,nComp,nBas,nIrrep,Label,MolWgh)
 !bs integrals on one file AOPROPER_MF_SYM
 
 use AMFI_global, only: Lmax, MxCart
-use index_functions, only: iTri, nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use Molcas, only: MxAtom, MxOrb
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -23,16 +23,16 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: LUPROP, nComp, lOper(nComp), nIrrep, nBas(0:nIrrep-1), MolWgh
 character(len=8), intent(in) :: Label
-integer(kind=iwp) :: I, iBas, icc, iCent, icentprev, icoeff, iComp, idummy(8), iIrrep, ijSO, ilcentprev, imcentprev, indx, indexi, &
-                     indexj, iOff, iOff2, iOpt, iorb, ipSCR, iRC, irun, isame, iSmLbl, iSO, iSO_a, iSO_r, istatus, isymunit, &
+integer(kind=iwp) :: I, iBas, icc, iCent, icentprev, icoeff, iComp, idummy(8), iIrrep, ijSO, ilcentprev, imcentprev, indexi, &
+                     indexj, indx, iOff, iOff2, iOpt, iorb, ipSCR, iRC, irun, isame, iSmLbl, iSO, iSO_a, iSO_r, istatus, isymunit, &
                      iunit, j1, j12, j2, jcent, jcentprev, jlcentprev, jmcentprev, jrun, jsame, jSO, jSO_r, lauf, laufalt, &
                      length3, length3_tot, LenInt, LenTot, LLhigh, Lrun, Mrun, ncontcent(0:Lmax), not_defined, nSOs, numbofcent, &
                      numboffunct, numboffunct3, numbofsym
 real(kind=wp) :: coeff, Sgn
+logical(kind=iwp) :: EX
 !BS character(len=20) :: filename
 character(len=8) :: xa2(4)
 character(len=3) :: send
-logical(kind=iwp) :: EX
 integer(kind=iwp), allocatable :: C(:), ifirstLM(:,:,:), ip(:), iSO_info(:,:), Lcent(:), Lhighcent(:), Lval(:), Mcent(:), mval(:), &
                                   nadpt(:), ncent(:), nphase(:,:), numballcart(:)
 real(kind=wp), allocatable :: AMFI_Int(:,:), Scr(:,:), SOInt(:)
@@ -89,7 +89,7 @@ write(u6,*) 'number of unique centres',numbofcent
 #endif
 
 ! clean up arrays for new integrals
-numboffunct3 = (numboffunct*numboffunct+numboffunct)/2
+numboffunct3 = nTri_Elem(numboffunct)
 
 call mma_allocate(AMFI_Int,numboffunct3,3,label='AMFI_Int')
 AMFI_Int(:,:) = Zero
@@ -351,7 +351,5 @@ call mma_deallocate(AMFI_Int)
 call mma_deallocate(ip)
 call mma_deallocate(SOInt)
 !BS write(u6,*) 'Symmetry transformation successfully done'
-
-return
 
 end subroutine SymTrafo

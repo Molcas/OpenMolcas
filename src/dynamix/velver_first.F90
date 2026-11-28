@@ -30,19 +30,19 @@ use mh5, only: mh5_put_dset
 use Dynamix_Globals, only: dyn_geom, dyn_time, dyn_vel
 #endif
 use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO
-use PrintLevel, only: USUAL, INSANE
+use PrintLevel, only: INSANE, USUAL
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Angstrom, Zero, Two, Half
+use Constants, only: Zero, Two, Half, Angstrom
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: natom, natom2, i, j, filenum
-real(kind=wp) :: DT_2, DTSQ2, Ekin, time, totimpl, RMS
-character(len=15) :: caption
-character(len=80) :: lastline, filename
+integer(kind=iwp) :: filenum, i, j, natom, natom2
+real(kind=wp) :: DT_2, DTSQ2, Ekin, RMS, time, totimpl
 logical(kind=iwp) :: hybrid, qmmm
-real(kind=wp), allocatable :: Coord(:), vel(:), xyz(:), force(:), Mass(:), tstxyz(:), force2(:), xyz2(:)
+character(len=80) :: filename, lastline
+character(len=15) :: caption
+real(kind=wp), allocatable :: Coord(:), force(:), force2(:), Mass(:), tstxyz(:), vel(:), xyz(:), xyz2(:)
 character(len=2), allocatable :: atom(:), atom2(:)
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -96,9 +96,7 @@ end if
 !--------------------------------------------------------------------C
 ! CANONICAL ENSEMBLE
 !--------------------------------------------------------------------C
-if (THERMO == 2) then
-  call NhcThermo(vel)
-end if
+if (THERMO == 2) call NhcThermo(vel)
 !--------------------------------------------------------------------C
 ! Write out the old coordinates
 
@@ -231,8 +229,6 @@ call mma_deallocate(atom2)
 ! The return code is set in order to continue the loop
 
 irc = _RC_ALL_IS_WELL_
-
-return
 
 400 format(5x,a,f8.1,a)
 402 format(5x,a14,8x,es11.4,1x,a)

@@ -27,12 +27,12 @@ character(len=LenIn), intent(in) :: NamAct(nActa)
 logical(kind=iwp), intent(in) :: ortho
 integer(kind=iwp) :: i, ia, iOff, iSym, j, ja, km, lOff, mOx, n_KO, nBa, nBax, nBmx, nBx, nORbmx, nOx
 real(kind=wp) :: ThrS
+character(len=LenIn) :: tmp
 type(DSBA_Type) :: C, S, X
 integer(kind=iwp), allocatable :: iD(:)
 real(kind=wp), allocatable :: Fock(:,:), Q(:), U(:,:)
 real(kind=wp), allocatable, target :: Scr1(:,:), SQt(:)
 real(kind=wp), pointer :: C2(:,:), CC(:,:), Scr(:,:), SQ(:,:), X2(:,:), Z(:,:)
-character(len=LenIn) :: tmp
 real(kind=wp), external :: ddot_
 
 irc = 0
@@ -157,7 +157,5 @@ call mma_deallocate(Fock)
 call Deallocate_DT(C)
 call Deallocate_DT(X)
 call Deallocate_DT(S)
-
-return
 
 end subroutine Get_Orb_Select

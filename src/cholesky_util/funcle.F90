@@ -30,6 +30,4 @@ Varl = X/(One-X)
 Derv = One/((One-X)*(One-X))
 FuncLe = Derv*exp(-Delta*Varl)
 
-return
-
 end function FuncLe

@@ -70,6 +70,4 @@ do i=1,nVec
 # endif
 end do
 
-return
-
 end subroutine GS_

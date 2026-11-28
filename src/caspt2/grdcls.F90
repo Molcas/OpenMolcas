@@ -84,10 +84,8 @@ if (IRETURN == 0) then
   end if
 
   if (IFXMS .or. IFRMS .or. (IFMSCOUP .and. do_nac .and. do_csf)) then
-    if (.not. IFXMS .and. (.not. IFRMS)) then
-      !! For MS-CASPT2, only the second term in eq.(68)
-      call unitmat(U0,nState)
-    end if
+    !! For MS-CASPT2, only the second term in eq.(68)
+    if (.not. IFXMS .and. (.not. IFRMS)) call unitmat(U0,nState)
 
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
     call XMS_Grad(H0,U0,UEFF,WRK2)
@@ -209,7 +207,7 @@ if (IRETURN == 0) then
     write(LuPT2,*) OLagFull(i)
   end do
 
-        !! state Lagrangian (read in RHS_PT2)
+  !! state Lagrangian (read in RHS_PT2)
   if (DEB) call RecPrt('SLag','',SLag,nState,nState)
   do j=1,nState
     do i=1,nState
@@ -368,7 +366,5 @@ end if
 
 if (nFroT /= 0) call mma_deallocate(TraFro)
 call mma_deallocate(iTasks_grad,safe='*')
-
-return
 
 end subroutine GrdCls

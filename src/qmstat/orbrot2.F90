@@ -77,9 +77,9 @@ call dGeMV_('N',3,3,One,Rot,3,Pz,1,Zero,Resz,1)
 
 ! Construct the p-block. Easy since they are linear polynomials in the cartesian R-matrix.
 
-PBlock(:,1) = Resx
-PBlock(:,2) = Resy
-PBlock(:,3) = Resz
+PBlock(:,1) = Resx(:)
+PBlock(:,2) = Resy(:)
+PBlock(:,3) = Resz(:)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_xy.
 
@@ -104,7 +104,7 @@ call Dspr('L',3,-One,Resy,1,Dxmin)
 
 ! Generation of quadratic polynomial of R-matrix elements for d_3zz-1.
 
-Dzz(:) = dUnit
+Dzz(:) = dUnit(:)
 call Dspr('L',3,Three,Resz,1,Dzz)
 
 ! Construct the d-block. This requires knowledge of how Molcas
@@ -194,7 +194,5 @@ do i=1,iOrb
     end select
   end do
 end do
-
-return
 
 end subroutine OrbRot2

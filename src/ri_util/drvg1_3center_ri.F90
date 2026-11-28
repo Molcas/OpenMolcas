@@ -42,7 +42,7 @@ subroutine Drvg1_3Center_RI(Temp,nGrad,ij2,nij_Eff)
 use setup, only: mSkal, MxPrm
 use Index_Functions, only: iTri, nTri_Elem
 use iSD_data, only: iSD
-use pso_stuff, only: DMdiag, lPSO, lSA, n_Txy, nCalAO, nG1, nnP, nZ_p_k, Thpkl, Txy, Z_p_k, ReadBPT2
+use pso_stuff, only: DMdiag, lPSO, lSA, n_Txy, nCalAO, nG1, nnP, nZ_p_k, ReadBPT2, Thpkl, Txy, Z_p_k
 use k2_arrays, only: Sew_Scr
 use Basis_Info, only: nBas, nBas_Aux
 use Sizes_of_Seward, only: S
@@ -461,7 +461,7 @@ nCalAO = 0 !! for CASPT2
 ! 2-center terms.
 
 call Get_cArray('Relax Method',Method,8)
-if (Method /= 'KS-DFT  ') then
+if (Method /= 'KS-DFT') then
   iOpt = 1
 else
   call Get_cArray('DFT functional',KSDFT,80)

@@ -131,6 +131,4 @@ do i=1,ijkl
 end do
 #endif
 
-return
-
 end subroutine PGet1

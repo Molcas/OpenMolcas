@@ -66,6 +66,4 @@ do i=1,k
 end do
 !call RecPrt(' In PriWel:gri',' ',gri,nz,isum)
 
-return
-
 end subroutine priwel

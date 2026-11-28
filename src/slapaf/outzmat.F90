@@ -34,9 +34,9 @@ integer(kind=iwp) :: i, iAtom, iAX, iBonded, iRX, iTX, j, LuWr
 real(kind=wp) :: alpha, arccos, bond, Bt(3,4), CTX(3,4), dBt(3,4,3,4), dMaxTrasl, dvec2, dXYZ(3), dXYZ2(3), prod, theta
 logical(kind=iwp) :: IfTest
 character(len=8) :: Label
-character(len=5), allocatable :: Symbols(:)
 integer(kind=iwp), allocatable :: iZmat(:,:), NAT(:)
 real(kind=wp), allocatable :: ZMAT(:,:), ZMATCoords(:,:)
+character(len=5), allocatable :: Symbols(:)
 real(kind=wp), parameter :: ThrsTrasl = One  ! Threshold for warning
 
 call mma_allocate(Symbols,N_ZMAT,Label='Symbols')
@@ -52,7 +52,7 @@ IfTest = .false.
 
 LuWr = u6
 dMaxTrasl = Zero
-Label = ' '
+Label = ''
 ZMAT(:,:) = Zero
 ZMATCoords(:,:) = Zero
 call Get_cArray('Symbol ZMAT',Symbols,N_ZMAT*5)
@@ -81,7 +81,7 @@ end if
 if (N_ZMAT < 3) return
 if (N_ZMAT > nAtoms+3) then
   write(LuWr,'(A)') ' ZMAT cannot be defined :'
-  write(LuWr,'(A)') ' Too many ghost Z atoms. '
+  write(LuWr,'(A)') ' Too many ghost Z atoms.'
   return
 end if
 
@@ -191,7 +191,7 @@ end if
 
 ! A  Z  B
 if ((NAT(1) >= 0) .and. (NAT(2) == -1) .and. (NAT(3) >= 0)) then
-  dXYZ = XYZCoords(:,1)
+  dXYZ(:) = XYZCoords(:,1)
   do iAtom=1,N_ZMAT-1
     XYZCoords(:,iAtom) = XYZCoords(:,iAtom)-dXYZ(:)
   end do
@@ -212,7 +212,7 @@ end if
 ! A  B  Z
 if ((NAT(1) >= 0) .and. (NAT(2) >= 0) .and. (NAT(3) == -1)) then
   dMaxTrasl = Zero
-  dXYZ = XYZCoords(:,1)
+  dXYZ(:) = XYZCoords(:,1)
   do iAtom=1,N_ZMAT-1
     XYZCoords(:,iAtom) = XYZCoords(:,iAtom)-dXYZ(:)
   end do
@@ -242,7 +242,7 @@ if ((NAT(1) >= 0) .and. (NAT(2) >= 0) .and. (NAT(3) >= 0)) ZMATCoords(:,:) = XYZ
 if (IfTest) then
   write(LuWr,*)
   write(LuWr,*) '------------------------------------------------'
-  write(LuWr,*) 'OutZMat - ZMATCoords : '
+  write(LuWr,*) 'OutZMat - ZMATCoords :'
   do i=1,N_ZMAT
     write(LuWr,99) i,NAT(i),(Angstrom*ZMATCoords(j,i),j=1,3)
   end do
@@ -274,7 +274,7 @@ if (N_ZMAT >= 4) then
   do iAtom=4,N_ZMAT
     if (NAT(iAtom) == -1) then
       write(LuWr,'(A)') ' ZMAT cannot be defined :'
-      write(LuWr,'(A)') ' Found X atom.           '
+      write(LuWr,'(A)') ' Found X atom.'
       return
     end if
     iRX = iZMAT(1,iAtom)
@@ -316,8 +316,6 @@ call mma_deallocate(ZMAT)
 call mma_deallocate(ZMATCoords)
 call mma_deallocate(NAT)
 call mma_deallocate(Symbols)
-
-return
 
 97 format(I3,1X,A,1X,I3,3X,3I4)
 98 format(I3,1X,3(F12.6))

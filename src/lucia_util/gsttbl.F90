@@ -35,11 +35,10 @@ use Definitions, only: wp, iwp, u6
 #include "intent.fh"
 
 implicit none
-real(kind=wp), intent(in) :: C(*)
+real(kind=wp), intent(in) :: C(*), PSSIGN, PLSIGN
 real(kind=wp), intent(_OUT_) :: CTT(*), SCR(*)
 integer(kind=iwp), intent(in) :: IATP, IASM, IBTP, IBSM, NOCTPA, NOCTPB, NSMST, NSASO(NSMST,*), NSBSO(NSMST,*), &
                                  ICOOSC(NOCTPA,NOCTPB,*), IDC, LUC, ISCALE
-real(kind=wp), intent(in) :: PSSIGN, PLSIGN
 real(kind=wp), intent(inout) :: SCLFAC
 integer(kind=iwp) :: IAMPACK, IBASE, IDUMMY(1), IMZERO, ISGVST(1), LBL, LCOMB, LDET, NAST, NBST, NCI, NELMNT, NO_ZEROING, NRI
 real(kind=wp) :: PSIGN

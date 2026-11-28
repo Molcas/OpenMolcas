@@ -597,6 +597,4 @@ if (myRank == idbaab) then
 end if
 !parend
 
-return
-
 end subroutine intermezzo

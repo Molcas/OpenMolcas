@@ -195,7 +195,7 @@ subroutine OrbFiles(JOBIPH,IPRLEV)
 
   return
 
-end subroutine
+end subroutine OrbFiles
 
 function RAS_get_typeidx(nFro,nIsh,nRs1,nRs2,nRs3,nBas,nDel) result(typeidx)
 

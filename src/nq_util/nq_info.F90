@@ -150,15 +150,15 @@ subroutine NQ_Info_Dmp()
   i = i+1
   iDmp(i) = mIrrep
   i = i+1
-  iDmp(i:i+7) = nISh
+  iDmp(i:i+7) = nISh(:)
   i = i+8
-  iDmp(i:i+7) = nAsh
+  iDmp(i:i+7) = nAsh(:)
   i = i+8
-  iDmp(i:i+7) = mBas
+  iDmp(i:i+7) = mBas(:)
   i = i+8
   iDmp(i) = Functional_type
   i = i+1
-  iDmp(i:i+7) = mOrb
+  iDmp(i:i+7) = mOrb(:)
   i = i+8
   iDmp(i) = Grid_Type
   i = i+1
@@ -173,7 +173,7 @@ subroutine NQ_Info_Dmp()
   iDmp(i) = 0
   if (WriteGrid) iDmp(i) = 1
   i = i+1
-  iDmp(i:i+7) = OffPUVX
+  iDmp(i:i+7) = OffPUVX(:)
   i = i+8
   call Put_iArray('Quad_i',iDmp,liDmp)
   call mma_deallocate(iDmp)
@@ -296,15 +296,15 @@ subroutine NQ_Info_Get()
   i = i+1
   mIrrep = iDmp(i)
   i = i+1
-  nISh = iDmp(i:i+7)
+  nISh(:) = iDmp(i:i+7)
   i = i+8
-  nAsh = iDmp(i:i+7)
+  nAsh(:) = iDmp(i:i+7)
   i = i+8
-  mBas = iDmp(i:i+7)
+  mBas(:) = iDmp(i:i+7)
   i = i+8
   Functional_type = iDmp(i)
   i = i+1
-  mOrb = iDmp(i:i+7)
+  mOrb(:) = iDmp(i:i+7)
   i = i+8
   Grid_Type = iDmp(i)
   i = i+1
@@ -324,7 +324,7 @@ subroutine NQ_Info_Get()
   else
     call SysAbendMsg('NQ_Info_Get','Unexpected Quad_i length',' ')
   end if
-  OffPUVX = iDmp(i:i+7)
+  OffPUVX(:) = iDmp(i:i+7)
   i = i+8
   call mma_deallocate(iDmp)
 

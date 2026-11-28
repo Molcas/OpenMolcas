@@ -22,8 +22,8 @@ subroutine DrvMO(iRun,INPORB)
 
 use Symmetry_Info, only: nIrrep
 use Basis_Info, only: nBas
-use grid_it_globals, only: AtomLbl, Coor, CutOff, Grid, GridAxis1, GridAxis2, GridAxis3, GridOrigin, iGauss, iGridNpt, isAtom, &
-                           iBinary, isColor, isCurDens, isCutOff, isDebug, isDensity, iDerivative, isLine, isLuscus, isMOPack, &
+use grid_it_globals, only: AtomLbl, Coor, CutOff, Grid, GridAxis1, GridAxis2, GridAxis3, GridOrigin, iBinary, iDerivative, iGauss, &
+                           iGridNpt, isAtom, isColor, isCurDens, isCutOff, isDebug, isDensity, isLine, isLuscus, isMOPack, &
                            isSphere, isTheOne, isTotal, isUHF, isUserGrid, isVirt, levelprint, LID, LID_ab, LuVal, LuVal_ab, &
                            nAtoms, nBytesPackedVal, nGridPoints, NoOrb, OneCoor, Virt
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -33,9 +33,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: iRun
 character(len=*), intent(in) :: INPORB
-integer(kind=iwp) :: i, i1, i2, i3, iaia, iCRSIZE, idum(1), ie1, ie2, ie3, iErr, ii, iiCoord, iiiCoord, iiMO, iIrrep, iLen, &
-                     istatus, ipPO, iPrintCount, irecl, iSec, iShiftCut, ishow, iv1, iv2, iv3, ive1, ive2, ive3, iWFtype, j, jj, &
-                     jjMO, LuOrb, LuVal_, LuVal_ab_, mCoor, MM, nBlocks, NBYTES, nCMO, nCoor, nDrv, nInc, NINLINE, nLine, nMOs, &
+integer(kind=iwp) :: i, i1, i2, i3, iaia, iCRSIZE, idum(1), ie1, ie2, ie3, iErr, ii, iiCoord, iiiCoord, iiMO, iIrrep, iLen, ipPO, &
+                     iPrintCount, irecl, iSec, iShiftCut, ishow, istatus, iv1, iv2, iv3, ive1, ive2, ive3, iWFtype, j, jj, jjMO, &
+                     LuOrb, LuVal_, LuVal_ab_, mCoor, MM, nBlocks, NBYTES, nCMO, nCoor, nDrv, nInc, NINLINE, nLine, nMOs, &
                      nShowMOs, nShowMOs2, nShowMOs_ab, nTypes(7)
 real(kind=wp) :: dd, det3, dNorm, dum(1), gv1, gv2, gv3, pp(3)
 logical(kind=iwp) :: ifpartial, is_error, isEner
@@ -43,12 +43,12 @@ character(len=128) :: line, str
 character(len=80) :: myTitle
 integer(kind=iwp), allocatable :: DoIt(:), DoIt_ab(:), GRef(:), GRef_ab(:), iCutOff(:), iType(:), NZ(:), PBlock(:), Sort(:), &
                                   Sort_ab(:)
-real(kind=wp), allocatable :: C(:,:), CMO(:), CMO_ab(:), ddNo(:,:), E(:), E_ab(:), MO(:), SLine(:,:), Occ(:), Occ_ab(:), Ooo(:), &
-                              DOut(:), Pab(:), SphrColor(:), SphrDist(:)
+real(kind=wp), allocatable :: C(:,:), CMO(:), CMO_ab(:), ddNo(:,:), DOut(:), E(:), E_ab(:), MO(:), Occ(:), Occ_ab(:), Ooo(:), &
+                              Pab(:), SLine(:,:), SphrColor(:), SphrDist(:)
 character, allocatable :: cMoBlock(:)
-character(len=*), parameter :: Crypt = 'fi123sd'
 !---- Set size of batches
 integer(kind=iwp), parameter :: nIncPack = 18*1024
+character(len=*), parameter :: Crypt = 'fi123sd'
 integer(kind=iwp), external :: isFreeUnit
 
 !                                                                      *
@@ -141,13 +141,9 @@ else !RHF case
     call makePab(CMO,Occ,Pab,nMOs,nMOs,nIrrep,nBas)
     !write(u6,*) 'Pab=',Pab(:)
   end if
-  if (iErr == 1) then
-    E(:) = Zero
-  end if
+  if (iErr == 1) E(:) = Zero
   call RdVec(INPORB,LuOrb,'I',nIrrep,NBAS,NBAS,dum,dum,dum,iType,myTitle,0,iErr)
-  if (iErr == 1) then
-    iType(:) = 0
-  end if
+  if (iErr == 1) iType(:) = 0
 
 end if
 do j=1,7
@@ -219,7 +215,7 @@ if (isCutOff) then
 else
   call mma_allocate(iCutOff,1,label='CUTFL')
 end if
-if (isTheOne) nCoor = int(OneCoor(7)+0.3_wp)
+if (isTheOne) nCoor = int(OneCoor(7)+0.3_wp,kind=iwp)
 if (isAtom) nCoor = nAtoms
 if (isUserGrid) nCoor = nGridPoints
 write(u6,*) ' Number of grid points in file:  ',nCoor
@@ -292,24 +288,16 @@ if (.not. NoOrb) then
   ifpartial = .not. isTotal
   if (isTotal) then
     do i=1,nMOs
-      if (abs(Occ(i)) > Zero) then
-        DoIt(i) = 1
-      end if
+      if (abs(Occ(i)) > Zero) DoIt(i) = 1
       if (isUHF) then
-        if (abs(Occ_ab(i)) > Zero) then
-          DoIt_ab(i) = 1
-        end if
+        if (abs(Occ_ab(i)) > Zero) DoIt_ab(i) = 1
       end if
     end do
   else
     do i=1,nMOs
-      if ((Occ(i) > Zero) .and. (DoIt(i) /= 1)) then
-        ifpartial = .true.
-      end if
+      if ((Occ(i) > Zero) .and. (DoIt(i) /= 1)) ifpartial = .true.
       if (isUHF) then
-        if ((Occ_ab(i) > Zero) .and. (DoIt_ab(i) /= 1)) then
-          ifpartial = .true.
-        end if
+        if ((Occ_ab(i) > Zero) .and. (DoIt_ab(i) /= 1)) ifpartial = .true.
       end if
     end do
   end if
@@ -389,9 +377,7 @@ do iSec=1,nCoor,nInc
       else if (isCutOff) then
         ! using iCutOff
         C(:,ipPO) = 40
-        if (iCutOff(iiiCoord) == 1) then
-          C(:,ipPO) = GridOrigin(:)+GridAxis1(:)*gv1+GridAxis2(:)*gv2+GridAxis3(:)*gv3
-        end if
+        if (iCutOff(iiiCoord) == 1) C(:,ipPO) = GridOrigin(:)+GridAxis1(:)*gv1+GridAxis2(:)*gv2+GridAxis3(:)*gv3
       else
         C(:,ipPO) = GridOrigin(:)+GridAxis1(:)*gv1+GridAxis2(:)*gv2+GridAxis3(:)*gv3
       end if
@@ -505,7 +491,7 @@ end if
 !                                                                      *
 !call DAClos(LuVal)
 if (isLuscus) then
-  LINE = ' '
+  LINE = ''
   call PRINTLINE(LUVAL_,LINE,1,.false.)
   LINE = ' </DENSITY>'
   call PRINTLINE(LUVAL_,LINE,11,.false.)
@@ -624,7 +610,5 @@ call mma_deallocate(AtomLbl)
 call mma_deallocate(Coor)
 
 call mma_deallocate(iCutOff)
-
-return
 
 end subroutine DrvMO

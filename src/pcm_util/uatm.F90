@@ -16,18 +16,18 @@ subroutine UATM(IOut,ICharg,NAt,NSfe,m,Re,Alpha,C,IAn,NOrd,Chg,iPrint)
 
 use Solvent_Data, only: Pauling
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two, Four, Pi
+use Constants, only: Zero, Two, Four, OneHalf, Pi
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: IOut, ICharg, NAt, m, IAn(NAt), iPrint
 integer(kind=iwp), intent(inout) :: NSfe, NOrd(m)
-real(kind=wp), intent(in) :: Alpha, C(3,NAt)
 real(kind=wp), intent(inout) :: Re(m), Chg(NAt)
-logical(kind=iwp) :: AlBond, OKCHG, OKUAH
-character(len=2) :: AtSymb
+real(kind=wp), intent(in) :: Alpha, C(3,NAt)
 integer(kind=iwp) :: i1, IAddH, IAt, IEffbn, IQTot, IRX, IUSE, iverif, J, JE, JHAT, JJ, NH, NHI, NTotH, NUAH
 real(kind=wp) :: area, DAr, DDHYb, DDX, DH, DId, DRQ, FrQ, GX, QTot, RX, surf
+logical(kind=iwp) :: AlBond, OKCHG, OKUAH
+character(len=2) :: AtSymb
 integer(kind=iwp), allocatable :: IBond(:,:), IBtype(:,:), IHNum(:), ITrBnd(:,:), ItrBtp(:,:), NBond(:), NTrBnd(:)
 real(kind=wp), allocatable :: DAl(:), DHyb(:), DX(:), PBO(:,:)
 integer(kind=iwp), parameter :: MxBond = 12, NOKUAH(9) = [6,7,8,9,15,16,17,35,53]
@@ -109,10 +109,10 @@ call mma_deallocate(PBO)
 ! Verify and possibly correct charges
 
 if (QTot >= 1.0e-5_wp) then
-  IQTot = int(QTot+0.1_wp)
+  IQTot = int(QTot+0.1_wp,kind=iwp)
 !else if (QTot < 1.0e-5_wp)
 else
-  IQtot = int(QTot-0.1_wp)
+  IQtot = int(QTot-0.1_wp,kind=iwp)
 end if
 if (IQTot /= ICharg) then
   FrQ = real(ICharg,kind=wp)/real(NAt-NTotH,kind=wp)
@@ -172,7 +172,7 @@ do IAt=1,NAt
         if (IAn(IAt) == 15) DRQ = -Chg(IAt)*0.45_wp
         if (IAn(IAt) == 16) DRQ = -Chg(IAt)*0.55_wp
       end if
-      NHI = int(DHyb(IAt))+1
+      NHI = int(DHyb(IAt),kind=iwp)+1
       if (NHI < 4) then
         DDHyb = (Four-DHyb(IAt))*GX
         if (IAn(IAt) /= 6) DDHyb = DDHyb/Two
@@ -180,7 +180,7 @@ do IAt=1,NAt
       DDX = GX*(DX(IAT)+DAl(IAt))
       Re(I1) = RX+DDX+DDHyb+DRQ
       ! protect for too small C atoms
-      if ((IAn(IAT) == 6) .and. (Re(I1) < 1.5_wp)) Re(I1) = 1.5_wp
+      if ((IAn(IAT) == 6) .and. (Re(I1) < OneHalf)) Re(I1) = OneHalf
     end if
     NH = IHNum(IAt)+1
     JE = min(4,NTrBnd(IAt))
@@ -210,8 +210,6 @@ if (iPrint > 5) then
   write(IOut,'(6X,1X,78("-"))')
   write(IOut,*)
 end if
-
-return
 
 100 format(6X,1X,I3,2X,A2,2A1,3X,3A1,2X,F5.2,3X,F4.2,2X,F5.3,3X,6(1X,A2,3X,'[',A1,']'))
 101 format(6X,40X,4(1X,A2,3X,'[',A1,']'))

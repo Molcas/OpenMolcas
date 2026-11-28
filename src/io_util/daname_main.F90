@@ -95,7 +95,7 @@ if (isOpen(Lu) /= 0) call SysFileMsg(TheName,'MSG: used',Lu,String)
 call StdFmt(String,StdNam)
 
 ! If no file name has been given link it to the default name
-if (StdNam == '        ') write(StdNam,'(A,I2.2,A)') 'FT',Lu,'F001'
+if (StdNam == '') write(StdNam,'(A,I2.2,A)') 'FT',Lu,'F001'
 
 ! Check the storage scheme
 #ifndef _GA_
@@ -128,9 +128,7 @@ FSCB(Lu) = temp
 LuName(Lu) = StdNam
 inUse = 0
 do i=1,NProfFiles
-  if (LuNameProf(i) == StdNam) then
-    inUse = 1
-  end if
+  if (LuNameProf(i) == StdNam) inUse = 1
 end do
 
 if (inUse == 0) then
@@ -151,7 +149,7 @@ MBL(Lu) = merge(MBl_wa,MBl_nwa,wa)
 if (mf) then
   Multi_File(Lu) = .true.
   MaxFileSize = AllocDisk()
-  MFMB = int(real(Max_File_Length,kind=wp)/(1024.0_wp**2))
+  MFMB = int(real(Max_File_Length,kind=wp)/(1024.0_wp**2),kind=iwp)
   if (MaxFileSize > MFMB) then
     write(u6,*)
     write(u6,*) 'DANAME_MF: Requested MaxFileSize is too large!'
@@ -170,10 +168,6 @@ if (mf) then
   end if
 end if
 #endif
-if (Trace) then
-  write(u6,*) ' >>> Exit DaName_Main <<<'
-end if
-
-return
+if (Trace) write(u6,*) ' >>> Exit DaName_Main <<<'
 
 end subroutine DaName_Main

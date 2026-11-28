@@ -1060,7 +1060,7 @@ if (nInter-nLambda > 0) then
   StpMax_Save = StpMax
   StpLbl_Save = StpLbl
   call mma_allocate(LblSave,size(Lbl),Label='LblSave')
-  LblSave(:) = Lbl
+  LblSave(:) = Lbl(:)
   GrdMax = Zero
   do i=1,nInter-nLambda
     write(Lbl(i),'(A,I3.3)') 'dEdx',i
@@ -1076,8 +1076,6 @@ end if
 !                                                                      *
 call mma_deallocate(dq_xy)
 call mma_deallocate(Hessian)
-
-return
 
 contains
 

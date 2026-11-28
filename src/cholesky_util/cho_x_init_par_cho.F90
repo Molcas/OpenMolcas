@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_X_Init_Par_Cho(irc)
-!
 ! Purpose: setup for parallel Cholesky.
 
 #ifdef _MOLCAS_MPP_

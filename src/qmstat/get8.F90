@@ -35,7 +35,7 @@ iDisk = iTcSim(1)
 call mma_allocate(CT,nPart*nCent,label='CTemp')
 do i=1,3
   call dDaFile(iLuStIn,2,CT,nPart*nCent,iDisk)
-  Cordst(i,:) = CT
+  Cordst(i,:) = CT(:)
   iDisk = iTcSim(i+1)
 end do
 call mma_deallocate(CT)
@@ -47,7 +47,5 @@ if (iPrint >= 10) then
   write(Head,*) 'Coordinates read from startfile.'
   call Cooout(Head,Cordst,nPart,nCent)
 end if
-
-return
 
 end subroutine Get8

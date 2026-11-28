@@ -16,18 +16,17 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp) :: nTitle, nSym, nFreeze(2), nBas(8), nOrb(8), nFro(8,2), nOcc(8,2), nVir(8,2), nDel(8,2), l_CMO, l_EMO, &
-                     l_OccEn(2), l_VirEn(2), iPrint
-real(kind=wp) :: NuclearRepulsionEnergy(1)
-logical(kind=iwp) :: dRPA, SOSEX, doCD, doDF, LumOrb
-character(len=3) :: Reference
-character(len=8) :: RPAModel
-character(len=80) :: DFTFunctional
-real(kind=wp), allocatable :: CMO(:,:), EMO(:,:), OccEn(:,:), VirEn(:,:)
 integer(kind=iwp), parameter :: mTitle = 10
-character(len=80) :: Title(mTitle)
+integer(kind=iwp) :: iPrint, l_CMO, l_EMO, l_OccEn(2), l_VirEn(2), nBas(8), nDel(8,2), nFreeze(2), nFro(8,2), nOcc(8,2), nOrb(8), &
+                     nSym, nTitle, nVir(8,2)
+real(kind=wp) :: NuclearRepulsionEnergy(1)
+logical(kind=iwp) :: doCD, doDF, dRPA, LumOrb, SOSEX
+character(len=80) :: DFTFunctional, Title(mTitle)
+character(len=8) :: RPAModel
+character(len=3) :: Reference
+real(kind=wp), allocatable :: CMO(:,:), EMO(:,:), OccEn(:,:), VirEn(:,:)
 
-public :: nTitle, nSym, nFreeze, nBas, nORb, nFro, nOcc, nVir, nDel, CMO, l_CMO, EMO, l_EMO, OccEn, l_OccEn, VirEn, l_VirEn, &
-          iPrint, NuclearRepulsionEnergy, dRPA, SOSEX, doCD, doDF, LumOrb, Reference, RPAModel, DFTFunctional, mTitle, Title
+public :: CMO, DFTFunctional, doCD, doDF, dRPA, EMO, iPrint, l_CMO, l_EMO, l_OccEn, l_VirEn, LumOrb, mTitle, nBas, nDel, nFreeze, &
+          nFro, nOcc, nORb, nSym, nTitle, NuclearRepulsionEnergy, nVir, OccEn, Reference, RPAModel, SOSEX, Title, VirEn
 
 end module RPA_globals

@@ -133,12 +133,12 @@ if (i_root == 0) then
   end if
 
 else
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! --- FOLLOWING FOR NATURAL *SPIN* ORBITALS ---
-!
-! READ IN DENSITIES
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! --- FOLLOWING FOR NATURAL *SPIN* ORBITALS ---
+  !
+  ! READ IN DENSITIES
 
   iad15 = IADR15(3)
   Dum(1) = Zero
@@ -240,7 +240,5 @@ call mma_deallocate(DA)
 call mma_deallocate(DB)
 call mma_deallocate(C)
 call mma_deallocate(Unity)
-
-return
 
 end subroutine Dens_IF

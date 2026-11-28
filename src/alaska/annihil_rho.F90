@@ -13,6 +13,7 @@ subroutine Annihil_rho(Dmat,nBas)
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -68,7 +69,7 @@ if (iAt_B == 1) then ! subsystem B comes first
   nAt_B = nAt_B-1  ! end of atoms of subsystem B
   nBas_B = nBas_Start(nAt_B)-1
   do j=nBas_B,nBas-1
-    jj = j*(j+1)/2
+    jj = nTri_Elem(j)
     do i=1,j
       ijj = i+jj
       Dmat(ijj) = Zero
@@ -76,10 +77,10 @@ if (iAt_B == 1) then ! subsystem B comes first
   end do
 else
   nBas_A = nBas_Start(iAt_B)-1
-  nAA = nBas_A*(nBas_A+1)/2
+  nAA = nTri_Elem(nBas_A)
   DMat(1:nAA) = Zero
   do j=nBas_A,nBas-1
-    jj = j*(j+1)/2
+    jj = nTri_Elem(j)
     do i=1,nBas_A
       ijj = i+jj
       Dmat(ijj) = Zero
@@ -92,9 +93,7 @@ call mma_deallocate(nBas_per_Atom)
 
 ! Annihilated density written to runfile for use in Coulomb gradients
 
-Length = nBas*(nBas+1)/2
+Length = nTri_Elem(nBas)
 call Put_dArray('D1aoVar',Dmat,Length)
-
-return
 
 end subroutine Annihil_rho

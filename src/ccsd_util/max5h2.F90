@@ -53,8 +53,6 @@ write(u6,104) scalar
 
 write(u6,*)
 
-return
-
 101 format(' Five largest amplitudes of :',a8)
 102 format('  SYMA   SYMB   SYMI   SYMJ     A      B      I      J     VALUE')
 103 format(8(2x,i3,2x),f15.10)

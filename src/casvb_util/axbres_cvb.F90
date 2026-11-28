@@ -30,6 +30,4 @@ res(:) = rhs(:)-eig_res*res(:)
 
 is_converged = .true.
 
-return
-
 end subroutine axbres_cvb

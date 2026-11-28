@@ -15,7 +15,7 @@ subroutine Get_Qmstat_Input(iQ_Atoms)
 
 use qmstat_global, only: AddExt, Anal, ATitle, CAFieldG, CBFieldG, cDumpForm, CFExp, CharDi, CharDiQ, ContrStateB, Cordst, &
                          Cut_Elc, Cut_Ex1, Cut_Ex2, dCIRef, DelFi, DelOrAdd, DelR, DelX, Diel, DifSlExp, Disp, DispDamp, dLJRep, &
-                         dLvlShift, EdSt, Enelim, ExtLabel, Exdt1, Exdtal, Exrep10, Exrep2, Exrep4, Exrep6, FieldDamp, Forcek, &
+                         dLvlShift, EdSt, Enelim, Exdt1, Exdtal, Exrep10, Exrep2, Exrep4, Exrep6, ExtLabel, FieldDamp, Forcek, &
                          iCIInd, iCompExt, iExtr_Atm, iExtr_Eig, iExtra, iLuSaIn, iLuSaUt, iLuStIn, iLuStUt, iLvlShift, iNrIn, &
                          iNrUt, Inter, iOcc1, iOrb, iPrint, iRead, iSeed, itMax, Joblab, lCiSelect, lExtr, lMltSlC, lQuad, &
                          lSlater, MoAveRed, Mp2DensCorr, MxPut, nAdd, nAtom, nCent, nCha, nCIRef, nDel, nEqState, nExtAddOns, &
@@ -36,9 +36,9 @@ logical(kind=iwp) :: Changed, YesNo(20)
 character(len=180) :: Key
 character(len=20) :: Kword
 character(len=3) :: VecsQue
+real(kind=wp), allocatable :: Tmp(:), Tmp2(:,:)
 integer(kind=iwp), external :: iClast, IsFreeUnit
 character(len=180), external :: Get_Ln
-real(kind=wp), allocatable :: Tmp(:), Tmp2(:,:)
 
 #include "warnings.h"
 
@@ -155,7 +155,7 @@ do
             call Get_I(1,nStFilT,nTemp)
             Key = Get_Ln(LuRd)
             call Get_F(1,ParaTemps,nTemp)
-          case ('END ')
+          case ('END')
             ! <<<END simulation parameters>>>
             exit
         end select
@@ -176,7 +176,7 @@ do
       call Get_I1(1,nMacro)
       call Get_I1(2,nMicro)
 
-    case ('RUN ')
+    case ('RUN')
       ! <<<RUN >>>   What type of simulation are we to run?
 
       Key = Get_Ln(LuRd)
@@ -243,7 +243,7 @@ do
             call Get_I1(2,NrStartu)
             Key = Get_Ln(LuRd)
             call Get_I1(1,nDel)
-          case ('ADD ')
+          case ('ADD')
             ! <<<ADD >>>    Add solvent molecules.
             DelOrAdd(2) = .true.
             Key = Get_Ln(LuRd)
@@ -265,7 +265,7 @@ do
             cDumpForm = Key(1:4)
             Key = Get_Ln(LuRd)
             call Get_I1(1,NrStarti)
-          case ('END ')
+          case ('END')
             ! <<<END editstartfile>>>
             write(StFilIn(6:6),'(i1.1)') NrStarti
             write(StFilUt(6:6),'(i1.1)') NrStartu
@@ -287,7 +287,7 @@ do
             write(u6,*)
             write(u6,*) ' Unrecognized keyword in the CONFiguration section:',Kword(1:4)
             call Quit(_RC_INPUT_ERROR_)
-          case ('ADD ')
+          case ('ADD')
             ! <<<ADD >>>  How many to add at random.
             Key = Get_Ln(LuRd)
             call Get_I1(1,iExtra)
@@ -330,7 +330,7 @@ do
                     call Get_I1(1,iNrIn)
                     call Get_I1(2,iNrUt)
                     iRead = 7
-                  case ('CM  ')
+                  case ('CM')
                     ! <<<CM  >>> Put QM in CM of QM-place on startfile.
                     Key = Get_Ln(LuRd)
                     call Get_I1(1,iNrIn)
@@ -361,7 +361,7 @@ do
             call Get_I1(1,iNrUt)
             iLuStUt = 16+iNrUt
             YesNo(5) = .true. !User will give coords in input.
-          case ('END ')
+          case ('END')
             YesNo(2) = .true. !Signify that source of starting conf. is specified.
             exit
         end select
@@ -412,7 +412,7 @@ do
                 case ('QUAD')
                   ! <<QUADrupoles>>>  Electrostatic Penetration Computed in quadrupoles.
                   lQuad = .true.
-                case ('END ')
+                case ('END')
                   ! <<<END Electrostatic>>>
                   exit
               end select
@@ -428,19 +428,19 @@ do
                   write(u6,*)
                   write(u6,*) ' Error in QMSUrrounding section, XPARameters subsection.'
                   call Quit(_RC_INPUT_ERROR_)
-                case ('S2  ')
+                case ('S2')
                   ! <<<S2  >>>  The S2 parameter
                   Key = Get_Ln(LuRd)
                   call Get_F1(1,Exrep2)
-                case ('S4  ')
+                case ('S4')
                   ! <<<S4  >>>  The S4 parameter
                   Key = Get_Ln(LuRd)
                   call Get_F1(1,Exrep4)
-                case ('S6  ')
+                case ('S6')
                   ! <<<S6  >>>  The S6 parameter
                   Key = Get_Ln(LuRd)
                   call Get_F1(1,Exrep6)
-                case ('S10 ')
+                case ('S10')
                   ! <<<S10 >>>  The S10 parameter
                   Key = Get_Ln(LuRd)
                   call Get_F1(1,Exrep10)
@@ -451,7 +451,7 @@ do
                   Key = Get_Ln(LuRd)
                   call Get_F1(1,Cut_Ex1)
                   call Get_F1(2,Cut_Ex2)
-                case ('END ')
+                case ('END')
                   ! <<<END xparameters>>>
                   exit
               end select
@@ -500,12 +500,12 @@ do
                   call Get_F1(1,CAFieldG)
                   call Get_F1(2,CBFieldG)
                   call Get_F1(3,CFExp)
-                case ('END ')
+                case ('END')
                   ! <<<END damping>>>
                   exit
               end select
             end do
-          case ('END ')
+          case ('END')
             ! <<<END qmsurrounding>>>
             exit
         end select
@@ -591,47 +591,47 @@ do
             call Get_I1(5,nSlSiteC)
             ! Reallocate Qsta
             call mma_allocate(Tmp,max(size(Qsta),nCha),label='Tmp')
-            Tmp(1:size(Qsta)) = Qsta
+            Tmp(1:size(Qsta)) = Qsta(:)
             call mma_deallocate(Qsta)
             call move_alloc(Tmp,Qsta)
             ! Reallocate Pol
             call mma_allocate(Tmp,max(size(Pol),nPol),label='Tmp')
-            Tmp(1:size(Pol)) = Pol
+            Tmp(1:size(Pol)) = Pol(:)
             call mma_deallocate(Pol)
             call move_alloc(Tmp,Pol)
             ! Reallocate Disp
             call mma_allocate(Tmp2,max(size(Disp,1),nPol),max(size(Disp,2),nPol),label='Tmp')
-            Tmp2(1:size(Disp,1),1:size(Disp,2)) = Disp
+            Tmp2(1:size(Disp,1),1:size(Disp,2)) = Disp(:,:)
             call mma_deallocate(Disp)
             call move_alloc(Tmp2,Disp)
             ! Reallocate SlExpC
             call mma_allocate(Tmp2,2,max(size(SlExpC,2),nSlSiteC),label='Tmp')
-            Tmp2(:,1:size(SlExpC,2)) = SlExpC
+            Tmp2(:,1:size(SlExpC,2)) = SlExpC(:,:)
             call mma_deallocate(SlExpC)
             call move_alloc(Tmp2,SlExpC)
             ! Reallocate SlFactC
             call mma_allocate(Tmp2,4,max(size(SlFactC,2),nSlSiteC),label='Tmp')
-            Tmp2(:,1:size(SlFactC,2)) = SlFactC
+            Tmp2(:,1:size(SlFactC,2)) = SlFactC(:,:)
             call mma_deallocate(SlFactC)
             call move_alloc(Tmp2,SlFactC)
             ! Reallocate SlPC
             call mma_allocate(Tmp,max(size(SlPC),nSlSiteC),label='Tmp')
-            Tmp(1:size(SlPC)) = SlPC
+            Tmp(1:size(SlPC)) = SlPC(:)
             call mma_deallocate(SlPC)
             call move_alloc(Tmp,SlPC)
             ! Reallocate Sexrep
             call mma_allocate(Tmp2,max(size(Sexrep,1),nAtom),max(size(Sexrep,2),nAtom),label='Tmp')
-            Tmp2(1:size(Sexrep,1),1:size(Sexrep,2)) = Sexrep
+            Tmp2(1:size(Sexrep,1),1:size(Sexrep,2)) = Sexrep(:,:)
             call mma_deallocate(Sexrep)
             call move_alloc(Tmp2,Sexrep)
             ! Reallocate Sexre1
             call mma_allocate(Tmp2,max(size(Sexre1,1),nAtom),max(size(Sexre1,2),nAtom),label='Tmp')
-            Tmp2(1:size(Sexre1,1),1:size(Sexre1,2)) = Sexre1
+            Tmp2(1:size(Sexre1,1),1:size(Sexre1,2)) = Sexre1(:,:)
             call mma_deallocate(Sexre1)
             call move_alloc(Tmp2,Sexre1)
             ! Reallocate Sexre2
             call mma_allocate(Tmp2,max(size(Sexre2,1),nAtom),max(size(Sexre2,2),nAtom),label='Tmp')
-            Tmp2(1:size(Sexre2,1),1:size(Sexre2,2)) = Sexre2
+            Tmp2(1:size(Sexre2,1),1:size(Sexre2,2)) = Sexre2(:,:)
             call mma_deallocate(Sexre2)
             call move_alloc(Tmp2,Sexre2)
           case ('CHAR')
@@ -669,7 +669,7 @@ do
               call Get_F(1,SlPC(i),1)
             end do
             !+++++++++++++++++
-          case ('END ')
+          case ('END')
             ! <<<END solvent>>>
             exit
         end select
@@ -748,7 +748,7 @@ do
             call Get_I(1,iCIInd,nCIRef)
             Key = Get_Ln(LuRd)
             call Get_F(1,dCIRef,nCIRef)
-          case ('END ')
+          case ('END')
             ! <<<END rassisection>>>
             YesNo(3) = .true.  !Rassi section has been visited.
             exit
@@ -777,7 +777,7 @@ do
           case ('MP2D')
             ! <<<MP2Denscorr>>>
             Mp2DensCorr = .true.
-          case ('END ')
+          case ('END')
             ! <<<END scfsection>>>
             YesNo(4) = .true.  !Scf section has been visited.
             exit
@@ -844,13 +844,13 @@ do
             ! be used to optimize the intramolecular geometry of the QM system.
             lExtr(8) = .true.
             !*****************************
-          case ('END ')
+          case ('END')
             ! <<<END extract section>>>
             YesNo(10) = .true.
         end select
       end do
 
-    case ('END ')
+    case ('END')
       ! <<<END >>>
 
       exit
@@ -864,7 +864,5 @@ end do
 call MandatoryInp(YesNo)
 
 ! Good bye.
-
-return
 
 end subroutine Get_Qmstat_Input

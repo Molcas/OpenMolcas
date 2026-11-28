@@ -39,6 +39,4 @@ do I=1,n
   end if
 end do
 
-return
-
 end subroutine FindAM

@@ -20,18 +20,19 @@ subroutine AddFragDens(Array,nDens,nBas_Valence)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: dbsc, nBas, nCnttp
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nDens, nBas_Valence(0:7)
 real(kind=wp), intent(inout) :: Array(nDens)
-logical(kind=iwp) :: EnergyWeight
-integer(kind=iwp) :: iPrint, maxDens, iCnttp, iDpos, i, j, iCnt, iFpos, iFD, mdc, iIrrep, nBasC
+integer(kind=iwp) :: i, iCnt, iCnttp, iDpos, iFD, iFpos, iIrrep, iPrint, j, maxDens, mdc, nBasC
 real(kind=wp) :: rDummy(1)
+logical(kind=iwp) :: EnergyWeight
 real(kind=wp), allocatable :: FragDensSO(:)
 
 if (nIrrep /= 1) then
@@ -46,7 +47,7 @@ iPrint = 0
 ! so allocate space for the largest possible density matrix
 maxDens = 0
 do iCnttp=1,nCnttp
-  if (dbsc(iCnttp)%nFragType > 0) maxDens = max(maxDens,dbsc(iCnttp)%nFragDens*(dbsc(iCnttp)%nFragDens+1)/2)
+  if (dbsc(iCnttp)%nFragType > 0) maxDens = max(maxDens,nTri_Elem(dbsc(iCnttp)%nFragDens))
 end do
 call mma_allocate(FragDensSO,maxDens,label='FragDSO')
 !if (nIrrep /= 1) Then
@@ -56,7 +57,7 @@ call mma_allocate(FragDensSO,maxDens,label='FragDSO')
 iDpos = 1 ! position in the total density matrix
 do iIrrep=0,nIrrep-1
   nBasC = nBas_Valence(iIrrep)
-  iDpos = iDpos+nBasC*(nBasC+1)/2
+  iDpos = iDpos+nTri_Elem(nBasC)
   mdc = 0
   do iCnttp=1,nCnttp
     if (dbsc(iCnttp)%nFragType <= 0) then
@@ -98,11 +99,9 @@ if (iPrint >= 19) then
   iFD = 1
   do iIrrep=0,nIrrep-1
     call TriPrt('Combined density',' ',Array(iFD),nBas(iIrrep))
-    iFD = iFD+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+    iFD = iFD+nTri_Elem(nBas(iIrrep))
   end do
 end if
 call mma_deallocate(FragDensSO)
-
-return
 
 end subroutine AddFragDens

@@ -25,7 +25,7 @@ use Definitions, only: iwp
 implicit none
 private
 
-# ifdef _HDF5_
+#ifdef _HDF5_
 character(len=*), parameter :: basename = 'SLAPAFCHK'
 
 integer(kind=iwp) :: chkpnt_appnadc, chkpnt_coor, chkpnt_ener, chkpnt_force, chkpnt_gd, chkpnt_hess, chkpnt_id, chkpnt_iter, &
@@ -113,9 +113,9 @@ subroutine Chkpnt_init()
   use Slapaf_Info, only: AtomLbl, Coor, dMass, dMEPStep, EDiffZero, iCoSet, iState, MEP, NADC, nDimBC, nStab, rMEP, Smmtrc, Track, &
                          TwoRunFiles
   use stdalloc, only: mma_allocate, mma_deallocate
-  character :: lIrrep(24)
   integer(kind=iwp) :: Columbus, dsetid, i, j, k, mAtom, nRoots, nRoots2
   logical(kind=iwp) :: Found
+  character :: lIrrep(24)
   integer(kind=iwp), allocatable :: desym(:,:), symdof(:,:)
   real(kind=wp), allocatable :: charges(:)
 

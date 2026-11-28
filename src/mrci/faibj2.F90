@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(out) :: IFTA, IFTB, INDA, INDB, MYSYM, NYSYM, MYL, NYL, IPOA(9), IPOB(9), INMY, INNY
 integer(kind=iwp), intent(in) :: ICOUP1, ICOUP, INTSYM(*), NSIJ, INDX(*), iTYP
-real(kind=wp) :: FACS
+real(kind=wp), intent(out) :: FACS
 integer(kind=iwp), external :: JSUNP
 
 IFTA = 0
@@ -55,7 +55,5 @@ call IPO(IPOA,NVIR,MUL,NSYM,MYL,IFTA)
 call IPO(IPOB,NVIR,MUL,NSYM,NYL,IFTB)
 INMY = INDX(INDA)+1
 INNY = INDX(INDB)+1
-
-return
 
 end subroutine faibj2

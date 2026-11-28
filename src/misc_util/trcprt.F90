@@ -95,11 +95,11 @@ else
   Amin = Amin*Amin*Scal
   Pmax = Zero
   if (abs(Amax) > 1.0e-72_wp) Pmax = log10(abs(Amax))
-  iPmax = int(One+Pmax)
+  iPmax = int(One+Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   Pmin = Zero
   if (abs(Amin) > 1.0e-72_wp) Pmin = log10(abs(Amin))
-  iPmin = int(One+Pmin)
+  iPmin = int(One+Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   nDigit = 14
   nDecim = min(8,nDigit-max(iPmin,iPmax))

@@ -35,9 +35,9 @@ use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
-use caspt2_module, only: IASYM, ISCF, NASHT, MxCI
+use caspt2_module, only: IASYM, ISCF, MxCI, NASHT
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: Is_Real_Par, nProcs, MyRank
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two
@@ -53,8 +53,8 @@ integer(kind=iwp) :: IL, IND1, IND2, IND3, IP, IP1, IP1END, IP1STA, IP1STAU, IP2
 real(kind=wp) :: OCC, VAL
 integer(kind=iwp), allocatable :: P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: TG3BUF(:), TG3WRK(:)
-real(kind=wp), external :: DDot_
 integer(kind=iwp), parameter :: istate = 1
+real(kind=wp), external :: DDot_
 
 ! Put in zeroes. Recognize special cases:
 OVL = One
@@ -115,7 +115,7 @@ if (ISCF == 0) then
   NVECS = NTG3WRK/MXCI
   NTG3WRK = NVECS*MXCI
   ! Find optimal subdivision of available vectors:
-  NYZBUF = nint(real(NVECS-1,kind=wp)/real(NASHT,kind=wp))
+  NYZBUF = nint(real(NVECS-1,kind=wp)/real(NASHT,kind=wp),kind=iwp)
   NYZBUF = max(1,NYZBUF)
   NTUBUF = min(NASHT**2,NVECS-1-NYZBUF)
   NYZBUF = NVECS-1-NTUBUF

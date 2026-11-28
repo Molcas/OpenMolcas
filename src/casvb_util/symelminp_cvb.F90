@@ -31,7 +31,7 @@ character(len=*), parameter :: sgn(nsign) = ['+       ','-       '], &
                                symelm(nsymelm) = ['IRREPS  ','COEFFS  ','TRANS   ','END     ','ENDSYMEL']
 logical(kind=iwp), external :: mxorth_cvb ! ... Matrices (orthogonal/determinant) ...
 
-tags(nsyme) = ' '
+tags(nsyme) = ''
 call string_cvb(tags(nsyme),1,nread,1)
 call fstring_cvb(sgn,nsign,isgn,ncmp,1)
 if (isgn == 1) then
@@ -48,7 +48,7 @@ do
   if (istr2 == 1) then
     ! 'IRREPS'
     do i=1,mxirrep
-      iaux = 0
+      iaux(1) = 0
       call int_cvb(iaux,1,nread,0)
       irrep = iaux(1)
       if (irrep /= 0) then
@@ -60,7 +60,7 @@ do
   else if (istr2 == 2) then
     ! 'COEFFS'
     do i=1,mxorb
-      iaux = 0
+      iaux(1) = 0
       call int_cvb(iaux,1,nread,0)
       iorb = iaux(1)
       if (iorb /= 0) then
@@ -71,7 +71,7 @@ do
     end do
   else if (istr2 == 3) then
     ! 'TRANS'
-    iaux = 0
+    iaux(1) = 0
     call int_cvb(iaux,1,nread,0)
     i_dim = iaux(1)
     if ((i_dim < 1) .or. (i_dim > mxorb)) then
@@ -92,7 +92,7 @@ do
       iorb = tmp(io)
       do jor=1,i_dim
         jorb = tmp(jor)
-        daux = Zero
+        daux(1) = Zero
         call real_cvb(daux(1),1,nread,0)
         rsymelm(iorb,jorb,nsyme) = daux(1)
       end do
@@ -107,7 +107,5 @@ if (.not. mxorth_cvb(rsymelm(:,:,nsyme),mxorb)) then
   write(u6,*) ' Check usage of TRANS keyword.'
   call abend_cvb()
 end if
-
-return
 
 end subroutine symelminp_cvb

@@ -27,6 +27,4 @@ real(kind=wp), intent(in) :: factor
 
 if (length > 0) vector(1:length) = vector(1:length)*factor
 
-return
-
 end subroutine mkqhelp2

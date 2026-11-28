@@ -95,6 +95,4 @@ end do
 call Free_Tsk(ID)
 call mma_deallocate(Task)
 
-return
-
 end subroutine DENS1_RPT2_CLag

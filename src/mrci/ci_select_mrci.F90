@@ -59,6 +59,4 @@ do IR=1,NREF
   PLEN(IR) = PL-IR*1.0e-12_wp
 end do
 
-return
-
 end subroutine CI_SELECT_MRCI

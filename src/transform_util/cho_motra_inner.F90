@@ -12,6 +12,7 @@
 subroutine Cho_MOTra_Inner(CMO,nCMOs,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,BName,Do_int,ihdf5,Do_ChoInit)
 ! Note: frozen and deleted orbitals are not included in the transformation.
 
+use Index_Functions, only: nTri_Elem
 use Cholesky, only: timings
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
@@ -71,7 +72,7 @@ if (Do_int) then
       nOrbq = nIsh(iSymq)+nAsh(iSymq)+nSsh(iSymq)
       iSymp = Mul(iSymq,jSym)
       if (iSymp == iSymq) then
-        lXint = lXint+nOrbq*(nOrbq+1)/2
+        lXint = lXint+nTri_Elem(nOrbq)
       else if (iSymp < iSymq) then
         nOrbp = nIsh(iSymp)+nAsh(iSymp)+nSsh(iSymp)
         lXint = lXint+nOrbp*nOrbq
@@ -112,7 +113,5 @@ if (Do_int) then
 end if
 call mma_deallocate(XInt)
 call Deallocate_DT(CMOT(1))
-
-return
 
 end subroutine Cho_MOTra_Inner

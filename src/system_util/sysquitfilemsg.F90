@@ -17,11 +17,9 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: rc
-character(len=*), intent(in) :: Location, Text1, Text2, TheFile
+character(len=*), intent(in) :: Location, TheFile, Text1, Text2
 
 call SysWarnFileMsg(Location,TheFile,Text1,Text2)
 call Quit(rc)
-
-return
 
 end subroutine SysQuitFileMsg

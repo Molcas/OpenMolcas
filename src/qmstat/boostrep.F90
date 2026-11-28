@@ -68,6 +68,4 @@ end if
 
 if (InCutOff) AddRep = huge(AddRep)
 
-return
-
 end subroutine BoostRep

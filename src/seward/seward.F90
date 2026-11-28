@@ -43,11 +43,11 @@ use GeoList, only: Centr, Chrg, Mass
 use MpmC, only: Coor_MPM
 use Basis_Info, only: Basis_Info_Dmp, Basis_Info_Free, Basis_Info_Get, Basis_Info_Init, nBas
 use Center_Info, only: Center_Info_Dmp, Center_Info_Free, Center_Info_Get, Center_Info_Init
-use Symmetry_Info, only: nIrrep, lIrrep
+use Symmetry_Info, only: lIrrep, nIrrep
 use DKH_Info, only: DKroll
 use OneDat, only: sNew
-use Gateway_Info, only: NEMO, Do_GuessOrb, Do_FckInt, lRP_Post, PkAcc
-use RICD_Info, only: Do_RI, Cholesky, DiagCheck
+use Gateway_Info, only: Do_FckInt, Do_GuessOrb, lRP_Post, NEMO, PkAcc
+use RICD_Info, only: Cholesky, DiagCheck, Do_RI
 use k2_arrays, only: DeDe
 #ifdef _FDE_
 use Embedding_Global, only: embPot, embPotInBasis
@@ -64,7 +64,7 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: i, iOpt, iOption, iRC, iRout, Lu_One, LuSpool, MaxDax, nChoV(8), nDiff, nDNA
 real(kind=wp) :: ChFracMem, DiagErr(4), Dummy(2), TCpu1, TCpu2, TWall1, Twall2
-logical(kind=iwp) :: PrPrt_Save, Exists, DoRys, lOPTO, IsBorn, Do_OneEl
+logical(kind=iwp) :: Do_OneEl, DoRys, Exists, IsBorn, lOPTO, PrPrt_Save
 !-SVC: identify runfile with a fingerprint
 character(len=256) :: cDNA
 procedure(int_wrout) :: Integral_WrOut2
@@ -264,9 +264,7 @@ do
   !                                                                    *
 # ifdef _FDE_
   ! Embedding
-  if (embPot .and. (.not. embPotInBasis)) then
-    call embPotInit(.false.)
-  end if
+  if (embPot .and. (.not. embPotInBasis)) call embPotInit(.false.)
 # endif
 
   Lu_One = 2
@@ -454,7 +452,5 @@ else if (lRP_Post) then
 else
   ireturn = _RC_ALL_IS_WELL_
 end if
-
-return
 
 end subroutine Seward

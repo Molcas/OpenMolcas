@@ -11,7 +11,7 @@
 
 subroutine WeGotThis(nAt,nB,MP,nij,EC,lMax,iPrint,Pot_Expo,Pot_Point,Pot_Fac,Diffed)
 
-use Index_Functions, only: nTri3_Elem1
+use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Diff_Aux, only: Diff_Aux1
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -25,10 +25,10 @@ integer(kind=iwp) :: iA, iComp, iDC, iOpt, iPP, irc, iSmLbl, jA, k, kaunt, kaunt
 real(kind=wp) :: chP, CorrCoeff, DeNom, Dif1, Dif2, ElPot_APP, ElPot_MP, ElPot_REF, ErrAv1, ErrAv2, ErrCorr, ErrDe1, ErrDe2, &
                  ErrMax1, ErrMax2, ErrRe1, ErrRe2, ErrVar1, ErrVar2, Expo(4), PImp, PP, PShi, r, rinv, x, y, z
 logical(kind=iwp) :: D1, D2, Found, Que
-character(len=10) :: OneFile, Label
+character(len=10) :: Label, OneFile
 real(kind=wp), allocatable :: D1ao(:), dMullig(:), ElP(:), EPCo(:,:)
 character(len=*), parameter :: DistType(2) = ['Monopole  ','Dipole    ']
-real(kind=wp) :: Ddot_, ElPot
+real(kind=wp), external :: Ddot_, ElPot
 
 ! Print exponents and factors.
 
@@ -147,7 +147,7 @@ if (Que) then
         kaunt = 1
         !rmin = min(r,rmin)
         do l=0,lMax
-          kComp = (l+1)*(l+2)/2
+          kComp = nTri_Elem1(l)
           do k=1,kComp
             dMullig(kaunt) = MP(kauntA,kaunt)
             kaunt = kaunt+1
@@ -162,9 +162,7 @@ if (Que) then
 
     ! Print if requested.
 
-    if (iPrint >= 2) then
-      write(u6,441) ElPot_REF,ElPot_APP,ElPot_MP,EPCo(:,iPP)
-    end if
+    if (iPrint >= 2) write(u6,441) ElPot_REF,ElPot_APP,ElPot_MP,EPCo(:,iPP)
 
     ! Third, accumulate to error analysis.
 
@@ -235,7 +233,5 @@ end if
 442 format(A,2(F12.8))
 443 format(A,F12.8)
 444 format(A,F12.8,A)
-
-return
 
 end subroutine WeGotThis

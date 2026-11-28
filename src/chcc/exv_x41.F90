@@ -28,6 +28,4 @@ do i=1,no
   ij = ij+i
 end do
 
-return
-
 end subroutine ExV_X41

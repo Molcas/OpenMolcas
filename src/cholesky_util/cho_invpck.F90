@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INVPCK(IJ,I,J,LOW)
-!
 ! Purpose: invert triangular packing index ij to
 !          rectangular indices i and j.
 !          Flag LOW specifies packing convention:
@@ -28,7 +27,7 @@ integer(kind=iwp) :: RES(2)
 
 if (IJ > 0) then
 
-  RES = iTri_Rev(IJ)
+  RES(:) = iTri_Rev(IJ)
   if (LOW) then
     I = RES(1)
     J = RES(2)

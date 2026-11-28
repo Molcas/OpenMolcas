@@ -17,7 +17,7 @@ subroutine PtEfld(H0,nSize,Temp,nTemp)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nAtoms, nBas, nSym, ComStk, ComVal, Coor
+use FFPT_Global, only: ComStk, ComVal, Coor, nAtoms, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -25,11 +25,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nSize, nTemp
 real(kind=wp), intent(inout) :: H0(nSize), Temp(nTemp)
-character(len=8) :: Label
-character(len=20) :: PriLbl
-logical(kind=iwp) :: Exec, Orig, NoCntr
-integer(kind=iwp) :: idum(1), iAtm, iCmp, iCntr, iComp, iOpt1, iOpt2, iRc, iSyLbl, MxCntr, nInts
+integer(kind=iwp) :: iAtm, iCmp, iCntr, iComp, idum(1), iOpt1, iOpt2, iRc, iSyLbl, MxCntr, nInts
 real(kind=wp) :: Alpha, X, XOrig, Y, YOrig, Z, ZOrig
+logical(kind=iwp) :: Exec, NoCntr, Orig
+character(len=20) :: PriLbl
+character(len=8) :: Label
 logical(kind=iwp), parameter :: Debug = .false.
 
 !----------------------------------------------------------------------*
@@ -43,9 +43,7 @@ Exec = .false.
 Exec = Exec .or. ComStk(2,3,1,1)
 Exec = Exec .or. ComStk(2,3,1,2)
 Exec = Exec .or. ComStk(2,3,1,3)
-if (.not. Exec) then
-  return
-end if
+if (.not. Exec) return
 
 !----------------------------------------------------------------------*
 !     Check if a origin has been specified                             *
@@ -70,7 +68,7 @@ if (ComStk(2,3,2,2)) YOrig = ComVal(2,3,2,2)
 if (ComStk(2,3,2,3)) ZOrig = ComVal(2,3,2,3)
 if (ComStk(2,3,2,4)) then
   iAtm = int(ComVal(2,3,2,4),kind=iwp)
-  if (iAtm < 0 .or. iAtm > nAtoms) then
+  if ((iAtm < 0) .or. (iAtm > nAtoms)) then
     write(u6,*) 'PtEfld: You specified a invalid atom number as the origin of the perturbation operator.'
     call Abend()
   end if
@@ -89,7 +87,7 @@ MxCntr = 9999
 NoCntr = .true.
 do iCntr=1,MxCntr
   if (NoCntr) then
-    Label = 'EF1     '
+    Label = 'EF1'
     write(Label(4:8),'(I5)') iCntr
     iRc = -1
     iOpt1 = ibset(0,sOpSiz)
@@ -104,7 +102,7 @@ do iCntr=1,MxCntr
         X = Temp(nInts+1)
         Y = Temp(nInts+2)
         Z = Temp(nInts+3)
-        if (X == XOrig .and. Y == YOrig .and. Z == ZOrig) NoCntr = .false.
+        if ((X == XOrig) .and. (Y == YOrig) .and. (Z == ZOrig)) NoCntr = .false.
       end if
     end do
   end if
@@ -137,7 +135,7 @@ do iComp=1,3
     H0(nInts+4) = H0(nInts+4)-Alpha*Temp(nInts+4)
     if (Debug) then
       write(u6,'(6X,A,F8.6)') 'weight =',Alpha
-      PriLbl = '        ; Comp =    '
+      PriLbl = '        ; Comp ='
       PriLbl(1:8) = Label
       write(PriLbl(19:20),'(I2)') iComp
       call PrDiOp(PriLbl,nSym,nBas,Temp)
@@ -148,8 +146,6 @@ end do
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

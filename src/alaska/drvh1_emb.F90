@@ -11,7 +11,8 @@
 
 subroutine Drvh1_EMB(Grad,Temp,nGrad)
 
-use Basis_Info, only: dbsc, nCnttp, nBas
+use Index_Functions, only: nTri_Elem, nTri_Elem1
+use Basis_Info, only: dbsc, nBas, nCnttp
 use Symmetry_Info, only: nIrrep
 use Grd_interface, only: grd_kernel, grd_mem
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -30,7 +31,7 @@ integer(kind=iwp) :: i, iIrrep, nComp, nDens, nOrdOp
 integer(kind=iwp) :: ii
 #endif
 real(kind=wp) :: TCpu1, TCpu2, TWall1, TWall2
-logical(kind=iwp) :: DiffOp, lECP, lPP, lFAIEMP
+logical(kind=iwp) :: DiffOp, lECP, lFAIEMP, lPP
 character(len=80) :: Label
 integer(kind=iwp), allocatable :: lOper(:)
 real(kind=wp), allocatable :: Coor(:,:), D_Var(:)
@@ -57,7 +58,7 @@ end do
 
 nDens = 0
 do iIrrep=0,nIrrep-1
-  nDens = nDens+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  nDens = nDens+nTri_Elem(nBas(iIrrep))
 end do
 
 ! Read the variational 1st order density matrix
@@ -73,7 +74,7 @@ ii = 1
 do iIrrep=0,nIrrep-1
   write(u6,*) 'symmetry block',iIrrep
   call TriPrt(' ',' ',D_Var(ii),nBas(iIrrep))
-  ii = ii+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  ii = ii+nTri_Elem(nBas(iIrrep))
 end do
 #endif
 
@@ -91,7 +92,7 @@ call NameRun('#Pop')    ! switch RUNFILE name
 ! lOper(:): lOper of each component of the operator
 
 nOrdOp = 0
-nComp = (nOrdOp+1)*(nOrdOp+2)/2
+nComp = nTri_Elem1(nOrdOp)
 call mma_allocate(Coor,3,nComp)
 call mma_allocate(lOper,nComp,Label='lOper')
 Coor(:,:) = Zero
@@ -164,7 +165,5 @@ call mma_deallocate(D_Var)
 
 call Free_iSD()
 call CWTime(TCpu2,TWall2)
-
-return
 
 end subroutine Drvh1_EMB

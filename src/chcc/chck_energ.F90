@@ -34,6 +34,4 @@ end do
 
 write(u6,*) ' Energia Checkeroo',e
 
-return
-
 end subroutine Chck_Energ

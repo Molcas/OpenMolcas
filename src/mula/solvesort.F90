@@ -38,6 +38,8 @@ subroutine SolveSort(A,C,S,D,W1,W2,W0,C1,C2,C0,r01,r02,r00,icre,iann,nMat,nd1,nd
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
+use Index_Functions, only: nTri_Elem
+use LinAlg, only: Cholesky, Dool_MULA
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight, Half, auTocm
 use Definitions, only: wp, iwp, u6
@@ -48,7 +50,7 @@ real(kind=wp), intent(in) :: A(nDimTot,nDimTot), W1(nOsc,nOsc), W2(nOsc,nOsc), W
                              C0(nOsc,nOsc), r01(nOsc), r02(nOsc), r00(nOsc)
 real(kind=wp), intent(out) :: C(nDimTot,nDimTot), D(nDimTot), OccNumMat(0:nDimTot-1,nOsc)
 real(kind=wp), intent(inout) :: S(nDimTot,nDimTot)
-integer(kind=iwp) :: i, ii, iOsc, j, jOsc, k, l, la, lc, m, n
+integer(kind=iwp) :: i, iOsc, j, jOsc, k, l, la, lc, m, n
 real(kind=wp) :: det
 real(kind=wp), allocatable :: A1(:,:), A2(:,:), alpha(:,:), alpha1(:,:), alpha2(:,:), Asymm(:,:), B1(:,:), B2(:,:), beta(:,:), &
                               C_col(:), d1(:), d2(:), r_temp1(:), r_temp2(:), SC_col(:), Scr(:), T(:,:), temp1(:,:), temp2(:,:), &
@@ -57,7 +59,7 @@ real(kind=wp), external :: Ddot_
 
 ! Initialize.
 n = nDimTot
-call mma_allocate(Scr,n*(n+1)/2,label='Scr')
+call mma_allocate(Scr,nTri_Elem(n),label='Scr')
 call mma_allocate(T,n,n,label='T')
 call mma_allocate(Tmp1,n,n,label='T')
 call mma_allocate(Asymm,n,n,label='Asymm')
@@ -88,8 +90,7 @@ call Jacord(Scr,Tmp1,n,n)
 
 ! Store the eigenvalues in array D and calculate C.
 do i=1,n
-  ii = i*(i+1)/2
-  D(i) = Scr(ii)
+  D(i) = Scr(nTri_Elem(i))
 end do
 
 call DGEMM_('N','N',n,n,n,One,T,n,Tmp1,n,Zero,C,n)
@@ -115,8 +116,8 @@ call mma_allocate(beta,nOsc,nOsc,label='beta')
 call mma_allocate(r_temp1,nOsc,label='r_temp1')
 call mma_allocate(r_temp2,nOsc,label='r_temp2')
 
-temp1(:,:) = alpha1
-temp2(:,:) = Two*alpha
+temp1(:,:) = alpha1(:,:)
+temp2(:,:) = Two*alpha(:,:)
 
 call Dool_MULA(temp2,nOsc,nOsc,temp1,nOsc,nOsc,det)
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,alpha2,nOsc,temp1,nOsc,Zero,beta,nOsc)
@@ -130,14 +131,14 @@ call mma_allocate(d1,nOsc,label='d1')
 call mma_allocate(d2,nOsc,label='d2')
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,C1,nOsc,W0,nOsc,Zero,A1,nOsc)
 call DGEMM_('T','T',nOsc,nOsc,nOsc,One,W1,nOsc,C0,nOsc,Zero,temp1,nOsc)
-B1(:,:) = A1-temp1
-r_temp1(:) = r01-r00
+B1(:,:) = A1(:,:)-temp1(:,:)
+r_temp1(:) = r01(:)-r00(:)
 call DGEMM_('N','N',nOsc,1,nOsc,One,beta,nOsc,r_temp1,nOsc,Zero,r_temp2,nOsc)
 call DGEMM_('T','N',nOsc,1,nOsc,sqrt(Eight),W1,nOsc,r_temp2,nOsc,Zero,d1,nOsc)
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,C2,nOsc,W0,nOsc,Zero,A2,nOsc)
 call DGEMM_('T','T',nOsc,nOsc,nOsc,One,W2,nOsc,C0,nOsc,Zero,temp2,nOsc)
-B2(:,:) = A2-temp2
-r_temp1(:) = r02-r00
+B2(:,:) = A2(:,:)-temp2(:,:)
+r_temp1(:) = r02(:)-r00(:)
 call DGEMM_('N','N',nOsc,1,nOsc,One,beta,nOsc,r_temp1,nOsc,Zero,r_temp2,nOsc)
 call DGEMM_('T','N',nOsc,1,nOsc,sqrt(Eight),W2,nOsc,r_temp2,nOsc,Zero,d2,nOsc)
 
@@ -184,7 +185,7 @@ do k=1,n
 end do
 write(u6,*)
 write(u6,*) 'Frequencies'
-write(u6,'(20i6)') (int((D(i+1)-D(1))*auTocm),i=1,m)
+write(u6,'(20i6)') (int((D(i+1)-D(1))*auTocm,kind=iwp),i=1,m)
 write(u6,*)
 
 call mma_deallocate(A1)

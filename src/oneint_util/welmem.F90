@@ -31,6 +31,4 @@ end do
 nHer = 1
 Mem = jsum+max((k+1)*(k/2+1)*(k/4+1)+1,9+3**k,5)
 
-return
-
 end subroutine WelMem

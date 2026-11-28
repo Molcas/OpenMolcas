@@ -28,6 +28,4 @@ do i=1,size(BasReq)
   end if
 end do
 
-return
-
 end subroutine BasisConsistency

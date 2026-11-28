@@ -65,7 +65,7 @@ subroutine Rysg2(iAnga,nT,Alpha,Beta,Gmma,Delta,Zeta,ZInv,nZeta,Eta,EInv,nEta,P,
 !   @param Tr        True for all centers on which should be calculated via translation invariance
 
 use vRys_RW, only: nMxRys
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use Gateway_Info, only: ChiI2
 use Gateway_global, only: IsChi, NoTab
 use Index_Functions, only: nTri_Elem1
@@ -321,7 +321,7 @@ do iCent=1,4
     end do
   end do
 end do
-KfGrd(:,:) = KfGrd .or. IfGrd
+KfGrd(:,:) = KfGrd(:,:) .or. IfGrd(:,:)
 
 call Rs2Dgh(Array(ip2D0),nT,nRys,la,lb,lc,ld,Array(ip2D1),Array(ip2D2),IfHss,IndHss,KfGrd,JndGrd,IfG,Coora,Alpha,Beta,Gmma,Delta, &
             nZeta,nEta,Array(ipScr),Array(ipScr2),Array(ipTmp),Index1,Index2,Index3,Index4,ng,nh,nZeta,nEta,nIrrep,Tr)
@@ -343,7 +343,7 @@ if (ip-1 > nArray) then
 end if
 
 if (lGrad) then
-  KfGrd(:,:) = KfGrd .and. IfGrd
+  KfGrd(:,:) = KfGrd(:,:) .and. IfGrd(:,:)
   call Assg1_mck(Array,nT,nRys,la,lb,lc,ld,Array(ip2D0),Array(ip2D1),KfGrd,Index1,mVec,Index_out)
 
 end if
@@ -370,8 +370,6 @@ if (ip /= 1+MemFinal) then
   write(u6,*) 'ip,MemFinal=',ip,MemFinal
   call Abend()
 end if
-IfGrd(:,:) = KfGrd
-
-return
+IfGrd(:,:) = KfGrd(:,:)
 
 end subroutine Rysg2

@@ -11,11 +11,7 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
-#ifndef _IN_MODULE_
-#error "This file must be compiled inside a module"
-#endif
-
-subroutine ChoMP2g_Unpack_Pairs(iSym,iVec,iSymP,nTq,Buf,lBuf,kBuf,Out,ldOut,nCol)
+subroutine ChoMP2g_Unpack_Pairs(iSym,iVec,iSymP,nTq,Buf,lBuf,kBuf,Outp,ldOut,nCol)
 !***********************************************************************
 !                                                                      *
 ! Purpose: unpack one MO Cholesky vector, stored as the nine orbital-  *
@@ -46,9 +42,9 @@ subroutine ChoMP2g_Unpack_Pairs(iSym,iVec,iSymP,nTq,Buf,lBuf,kBuf,Out,ldOut,nCol
 !               per vector                                             *
 !   lBuf  (in)  length of Buf                                          *
 !   kBuf  (in)  offsets of the nine pair types in Buf                  *
-!   Out   (out) the block, ldOut x nCol (ldOut >= nOrb(iSymP))         *
-!   ldOut (in)  leading dimension of Out                               *
-!   nCol  (in)  number of columns of Out (>= orbitals of iSymQ of the  *
+!   Outp  (out) the block, ldOut x nCol (ldOut >= nOrb(iSymP))         *
+!   ldOut (in)  leading dimension of Outp                              *
+!   nCol  (in)  number of columns of Outp (>= orbitals of iSymQ of the *
 !               first nTq types)                                       *
 !                                                                      *
 !***********************************************************************
@@ -61,7 +57,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: iSym, iVec, iSymP, nTq, lBuf, kBuf(9), ldOut, nCol
 real(kind=wp), intent(in) :: Buf(lBuf)
-real(kind=wp), intent(out) :: Out(ldOut,nCol)
+real(kind=wp), intent(out) :: Outp(ldOut,nCol)
 integer(kind=iwp) :: i, iOff, iOffP(3), iOffQ(3), iSymQ, iTp, iTq, iType, n, nMOP(3), nMOQ(3)
 
 iSymQ = Mul(iSym,iSymP)
@@ -72,7 +68,7 @@ nMOQ(:) = [nFro(iSymQ),nOcc(iSymQ),nVir(iSymQ)]
 iOffP(:) = [0,nMOP(1),nMOP(1)+nMOP(2)]
 iOffQ(:) = [0,nMOQ(1),nMOQ(1)+nMOQ(2)]
 
-Out(:,:) = Zero
+Outp(:,:) = Zero
 do iTq=1,nTq
   do i=1,nMOQ(iTq)
     do iTp=1,3
@@ -80,7 +76,7 @@ do iTq=1,nTq
       if (n == 0) cycle
       iType = 3*(iTq-1)+iTp
       iOff = kBuf(iType)+nMoMo(iSym,iType)*(iVec-1)+iMoMo(iSymP,iSymQ,iType)+(i-1)*n
-      Out(iOffP(iTp)+1:iOffP(iTp)+n,iOffQ(iTq)+i) = Buf(iOff+1:iOff+n)
+      Outp(iOffP(iTp)+1:iOffP(iTp)+n,iOffQ(iTq)+i) = Buf(iOff+1:iOff+n)
     end do
   end do
 end do

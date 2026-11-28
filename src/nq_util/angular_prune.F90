@@ -58,7 +58,7 @@ do iR=1,nR
   ! Establish L_Eff according to the crowding factor.
 
   ! Avoid overflow by converting to Int at the end
-  iAng = int(Half*min(L_Quad*R_Value/R_Test,real(L_Quad,kind=wp)))
+  iAng = int(Half*min(L_Quad*R_Value/R_Test,real(L_Quad,kind=wp)),kind=iwp)
 # ifdef _DEBUGPRINT_
   write(u6,*) 'iAng=',iAng
 # endif
@@ -78,7 +78,7 @@ do iR=1,nR
 
   R_Test2 = Fade*R_BS
   ! Avoid overflow by converting to Int at the end
-  if (R_Value > R_Test2) iAng = int(Half*min(L_Quad*R_Test2/R_Value,real(L_Quad,kind=wp)))
+  if (R_Value > R_Test2) iAng = int(Half*min(L_Quad*R_Test2/R_Value,real(L_Quad,kind=wp)),kind=iwp)
 
   ! Since the Lebedev grid is not defined for any L_Eff
   ! value we have to find the closest one, i.e. of the same
@@ -125,7 +125,5 @@ end do
 write(u6,*) 'Total grid size:',nTot
 write(u6,*)
 #endif
-
-return
 
 end subroutine Angular_Prune

@@ -22,6 +22,4 @@ real(kind=wp), intent(out) :: M2(nc,dimcpp,no)
 
 M2(:,:,:) = V3(:,addcpp+1:addcpp+dimcpp,:)
 
-return
-
 end subroutine Ext_W3

@@ -35,8 +35,8 @@ implicit none
 integer(kind=iwp), intent(in) :: ijkla, nScrt, kCar, kSph, lCar, lSph, mcd
 real(kind=wp), intent(in) :: Win(ijkla*kSph*lSph), Coeff3(kCar,kCar), Coeff4(lCar,lCar)
 real(kind=wp), intent(out) :: Scrt(nScrt)
-real(kind=wp), intent(inout) :: Wout(mcd*ijkla)
 logical(kind=iwp), intent(in) :: Tr3, Pr3, Tr4, Pr4
+real(kind=wp), intent(inout) :: Wout(mcd*ijkla)
 
 #include "macros.fh"
 unused_var(Pr3)
@@ -80,7 +80,5 @@ else
 end if
 
 !call RecPrt(' In SphCr1: P(AB|cd)  ',' ',Wout,mcd,ijkla)
-
-return
 
 end subroutine SphCr1

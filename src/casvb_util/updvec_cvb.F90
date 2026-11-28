@@ -43,6 +43,4 @@ upd(:) = orbs(:,jorb)
 call schmidtd_cvb(tmp,ncon,upd,1,dum,norb,0)
 call mma_deallocate(tmp)
 
-return
-
 end subroutine updvec_cvb

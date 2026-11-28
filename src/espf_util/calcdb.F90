@@ -66,8 +66,6 @@ if (iPL >= 4) then
   end do
 end if
 
-return
-
 1234 format(I6,3es13.6)
 
 end subroutine CalcDB

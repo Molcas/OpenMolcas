@@ -19,6 +19,6 @@ private
 integer(kind=iwp) :: mBas(0:7), mIrrep, nASh(0:7), nCMo, nCred, nDSO, nISh(0:7), nPSOP, nScr1, nScr2
 real(kind=wp) :: CoulFac, ExFac
 
-public :: CoulFac, ExFac, mBas, mIrrep, nASh, nCMo,nCred, nDSO, nISh, nPSOP, nScr1, nScr2
+public :: CoulFac, ExFac, mBas, mIrrep, nASh, nCMo, nCred, nDSO, nISh, nPSOP, nScr1, nScr2
 
 end module EtWas

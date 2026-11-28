@@ -19,7 +19,7 @@ subroutine StdSewInput(LuRd,ifnr,mdc,iShll,BasisTypes,STDINP,lSTDINP,iErr)
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc, n_dc
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: UnNorm, Do_FckInt
+use Gateway_Info, only: Do_FckInt, UnNorm
 use Gateway_global, only: ExtBasDir
 use PrintLevel, only: nPrint, Show
 use Molcas, only: LenIn, MxAtom, Mxdbsc
@@ -34,13 +34,12 @@ integer(kind=iwp), intent(out) :: BasisTypes(4), iErr
 character(len=180), intent(in) :: STDINP(mxAtom*2)
 integer(kind=iwp) :: i, ib, iend, Indx, iOff, iSh, iSTDINP, itype, jShll, lAng, Last, LenBSL, LuWr, n, nCnt
 character(len=256) :: Basis_lib, Fname
-character(len=180) :: Key, KWord, Line
+character(len=180) :: Key, KWord, Line, Ref(2)
 character(len=80) :: BsLbl
-character(len=180) :: Ref(2)
 character(len=4) :: dbas
-character(len=*), parameter :: DefNm = 'basis_library' !CGGd
-integer(kind=iwp), parameter :: nBuff = 10000
 real(kind=wp), allocatable :: Buffer(:)
+integer(kind=iwp), parameter :: nBuff = 10000
+character(len=*), parameter :: DefNm = 'basis_library' !CGGd
 integer(kind=iwp), external :: iCLast
 
 !                                                                      *
@@ -91,7 +90,7 @@ do
     dbsc(nCnttp)%Bsl = BSLbl
   else
     Fname(1:Last-(Indx+2)+1) = BSLbl(Indx+2:Last)
-    if (Fname == ' ') then
+    if (Fname == '') then
       call WarningMessage(2,' No basis set library specified for;BSLbl='//BSLbl//';Fname='//Fname)
       call Quit_OnUserError()
     end if
@@ -119,9 +118,7 @@ do
     if ((BasisTypes(3) == 1) .or. (BasisTypes(3) == 2)) iType = BasisTypes(3)
   else
     if ((BasisTypes(3) == 1) .or. (BasisTypes(3) == 2)) then
-      if (BasisTypes(3) /= iType) then
-        BasisTypes(3) = -1
-      end if
+      if (BasisTypes(3) /= iType) BasisTypes(3) = -1
       iType = BasisTypes(3)
     end if
   end if
@@ -175,7 +172,7 @@ do
     Line = STDINP(iSTDINP)
     KWord = Line
     call UpCase(KWord)
-    if (KWord(1:4) == 'END ') then
+    if (KWord(1:4) == 'END') then
       if (nCnt == 0) then
         call WarningMessage(2,' Input error, no center specified!')
         call Quit_OnUserError()
@@ -198,9 +195,7 @@ do
       call Quit_OnUserError()
     end if
     iend = index(KWord,' ')
-    if (iEnd > LENIN+1) then
-      write(u6,*) 'Warning: the label ',KWord(1:iEnd),' will be truncated to ',LENIN,' characters!'
-    end if
+    if (iEnd > LENIN+1) write(u6,*) 'Warning: the label ',KWord(1:iEnd),' will be truncated to ',LENIN,' characters!'
     dc(mdc+nCnt)%LblCnt = KWord(1:min(LENIN,iend-1))
     dbas = trim(dc(mdc+nCnt)%LblCnt(1:LENIN))
     call Upcase(dbas)
@@ -212,7 +207,7 @@ do
     iOff = 1+(nCnt-1)*3
     !write(u6,*) line
     read(Line,*)
-    read(Line(6:),*)(Buffer(iOff+i),i=0,2) ! CGGn
+    read(Line(6:),*) (Buffer(iOff+i),i=0,2) ! CGGn
     if (index(KWord,'ANGSTROM') /= 0) then
       do i=0,2
         Buffer(iOff+i) = Buffer(iOff+i)/Angstrom
@@ -232,7 +227,5 @@ if (S%iAngMx < 0) then
   iErr = 1
   return
 end if
-
-return
 
 end subroutine StdSewInput

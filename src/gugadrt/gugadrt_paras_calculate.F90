@@ -13,6 +13,7 @@ subroutine gugadrt_paras_calculate()
 
 use gugadrt_global, only: ja_sys, jb_sys, jc_sys, jroute_sys, n_electron, norb_all, norb_dz, spin
 use Constants, only: Half
+use Definitions, only: iwp
 
 implicit none
 !data inlptb_new/
@@ -65,14 +66,12 @@ implicit none
 !    *   0,  0,  0,  0,  0,  9,  3, 13,  0,  0,  0,  0/
 !data indord_plptype/0,0,0,1,1,3,3,1,1,2,2,2/   !severe_new_error_1
 
-ja_sys = int(n_electron*Half-spin)-norb_dz
-jb_sys = int(spin+spin)
+ja_sys = int(n_electron*Half-spin,kind=iwp)-norb_dz
+jb_sys = int(spin+spin,kind=iwp)
 jc_sys = norb_all-ja_sys-jb_sys
 
 if (jb_sys == 0) jroute_sys = 1
 if (jb_sys == 1) jroute_sys = 2
 if (jb_sys > 1) jroute_sys = 3
-
-return
 
 end subroutine gugadrt_paras_calculate

@@ -11,6 +11,7 @@
 
 subroutine Dynamic_Properties(Temp,nAtoms,rMP,nij,nPert,nElem,Delta,EC,Polar,iANr,Bond_Threshold,ChPol,ChPolBB)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, One, Two, Three, Eight, Half
 use Definitions, only: wp, iwp, u6
 
@@ -32,9 +33,10 @@ write(u6,*) ' Properties computed with FFPT'
 write(u6,*)
 
 do iPol=1,6
+  ij = 0
   do iAtom=1,nAtoms
     do jAtom=1,iAtom
-      ij = iAtom*(iAtom-1)/2+jAtom
+      ij = ij+1
       ChPol(iPol,ij) = Zero
       ChPolBB(iPol,ij) = Zero
     end do
@@ -47,14 +49,15 @@ end do
 do iPol=1,6
   Temp(:) = Zero
   !write (u6,*)
+  ij = 0
   do iAtom=1,nAtoms
-    ii = iAtom*(iAtom+1)/2
+    ii = nTri_Elem(iAtom)
     call dcopy_(3,EC(1,ii),1,A,1)
     do jAtom=1,iAtom
-      jj = jAtom*(jAtom+1)/2
+      jj = nTri_Elem(jAtom)
       call dcopy_(3,EC(1,jj),1,B,1)
 
-      ij = iAtom*(iAtom-1)/2+jAtom
+      ij = ij+1
       !                                                                *
       !*****************************************************************
       !                                                                *
@@ -64,30 +67,30 @@ do iPol=1,6
       !                                                                *
       ! iCar, jCar: index of cartesian for each perturbation
       !           1=x, 2=y, 3=z
-      iCar = int((One+sqrt(Eight*real(iPol,kind=wp)-Three))/Two)
-      jCar = iPol-iCar*(iCar-1)/2
+      iCar = int((One+sqrt(Eight*real(iPol,kind=wp)-Three))*Half,kind=iwp)
+      jCar = iPol-nTri_Elem(iCar-1)
 
       ! iPert, jPert: index vector to actuall perturbation
       !       (1,2,3,4,5,6)=(+dx,-dx,+dy,-dy,+dz,-dz)
       iPert = (jCar-1)*2+1
       jPert = iPert+1
-      !
+
       ! Contribution due to change of localized dipole moment
       !
       !------- mu(iAtom,jAtom,iCar,+dF(jCar))
       !------- mu(iAtom,jAtom,iCar,-dF(jCar))
-      !
+
       Pol1a = (rMP(ij,iCar,iPert)-rMP(ij,iCar,jPert))/(Two*Delta)
-      !
+
       iPert_ = (iCar-1)*2+1
       jPert_ = iPert_+1
       Pol1b = (rMP(ij,jCar,iPert_)-rMP(ij,jCar,jPert_))/(Two*Delta)
       Pol1 = Half*(Pol1a+Pol1b)
       !write(u6,*) 'Pol1',ij,iCar,iPert,jPert
       !write(u6,*) rMP(ij,iCar,iPert),rMP(ij,iCar,jPert)
-      !
+
       ! Contribution due to change of localized charges
-      !
+
       if (iAtom /= jAtom) then
         Rij_iCar = B(iCar)-A(iCar)
         !write(u6,*) rMP(ij,0,iPert),rMP(ij,0,jPert)
@@ -125,7 +128,5 @@ end do   ! iPol
 !                                                                      *
 call Move_Polar(Polar,EC,nAtoms,nij,iANr,Bond_Threshold)
 call Move_Polar(ChPol,EC,nAtoms,nij,iANr,Bond_Threshold)
-
-return
 
 end subroutine Dynamic_Properties

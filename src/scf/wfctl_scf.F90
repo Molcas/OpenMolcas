@@ -995,7 +995,7 @@ do iter_=1,nIter(nIterP)
   !                                                                    *
   if ((EDiff > Zero) .and. (.not. Reset)) EDiff = Ten*EThr
   if ((iter /= 1) .and. (abs(EDiff) <= EThr) .and. (abs(FMOMax) <= FThr) .and. &
-      (((abs(DMOMax) <= DThr) .and. (iOpt < 2)) .or. ((DltNrm <= DltNTh) .and. iOpt >= 2))) then
+      (((abs(DMOMax) <= DThr) .and. (iOpt < 2)) .or. ((DltNrm <= DltNTh) .and. (iOpt >= 2)))) then
     !                                                                  *
     !*******************************************************************
     !                                                                  *

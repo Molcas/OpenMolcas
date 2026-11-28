@@ -59,6 +59,4 @@ else
   DR = (Two*A*B-Two*B*D-A*D)*(COORDJ(ICOORD)-COORDK(ICOORD))/(Four*D2*(Sphere(4,NSI)+RS))
 end if
 
-return
-
 end subroutine dRdC

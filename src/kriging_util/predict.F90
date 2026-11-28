@@ -20,10 +20,10 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: gh
-integer(kind=iwp) :: INFO, i, iSet, k
-integer(kind=iwp), allocatable :: IPIV(:) ! ipiv the pivot indices that define the permutation matrix
+integer(kind=iwp) :: i, INFO, iSet, k
 real(kind=wp) :: tsum
-real(kind=wp), allocatable :: B(:), A(:,:)
+integer(kind=iwp), allocatable :: IPIV(:) ! ipiv the pivot indices that define the permutation matrix
+real(kind=wp), allocatable :: A(:,:), B(:)
 
 if (gh == 0) then ! calculate the energy and dispersion
 

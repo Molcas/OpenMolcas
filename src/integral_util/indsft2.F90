@@ -315,6 +315,4 @@ end do
 call SORT1A(nUt+1,Sew_Scr(lwInt),Sew_Scr(lwSqN),Sew_Scr(lwSyB))
 nUt = 0
 
-return
-
 end subroutine IndSft2

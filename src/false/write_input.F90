@@ -14,11 +14,11 @@
 subroutine Write_Input()
 
 use stdalloc, only: mma_Allocate, mma_Deallocate
-use Definitions, only: wp, iwp
 use Constants, only: Angstrom
+use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: LU, nAtoms, i
+integer(kind=iwp) :: i, LU, nAtoms
 real(kind=wp), allocatable :: Coord(:,:)
 character(len=2), allocatable :: Symbol(:)
 integer(kind=iwp), external :: IsFreeUnit

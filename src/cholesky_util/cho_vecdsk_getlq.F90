@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecDsk_GetLQ(QVec,l_QVec,LstQSP,nQSP,iV1,nV,mSym)
-!
 ! Purpose: extract elements corresponding to qualified columns of
 !          vectors on disk.
 

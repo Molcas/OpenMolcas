@@ -18,8 +18,6 @@ integer(kind=iwp), intent(in) :: nAs
 real(kind=wp), intent(inout) :: As(nAs)
 real(kind=wp), intent(in) :: Ad(nAs,6)
 
-As(:) = As+Ad(:,1)+Ad(:,4)+Ad(:,6)
-
-return
+As(:) = As(:)+Ad(:,1)+Ad(:,4)+Ad(:,6)
 
 end subroutine Assemble_mGauss

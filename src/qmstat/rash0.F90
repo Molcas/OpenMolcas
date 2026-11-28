@@ -51,7 +51,7 @@ else
     iopt = ibset(ibset(0,sNoOri),sNoNuc)
     iSmLbl = 0
     call RdOne(irc,iopt,ExtLabel(iExt),iCompExt(iExt),AOx,iSmLbl)
-    AOx(:) = AOx*ScalExt(iExt)
+    AOx(:) = AOx(:)*ScalExt(iExt)
     if (irc /= 0) then
       write(u6,*)
       write(u6,*) 'ERROR when reading ',ExtLabel(iExt),'.'
@@ -112,8 +112,6 @@ else
     call TriPrt('H_0+External perturbation',' ',HmatState,nState)
   end if
 end if
-
-return
 
 99 format('            ',9(F12.7,'  '))
 

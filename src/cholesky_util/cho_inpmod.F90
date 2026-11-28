@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_InpMod(Mode)
-!
 ! Thomas Bondo Pedersen, Jan. 2005.
 !
 ! Purpose: modify Cholesky settings for

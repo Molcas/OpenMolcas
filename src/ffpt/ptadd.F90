@@ -16,7 +16,7 @@ subroutine PtAdd(H0,RR,nSize,Temp,nTemp)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: LCumulate, nBas, nSym, ComStk
+use FFPT_Global, only: ComStk, LCumulate, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
 use Definitions, only: wp, iwp, u6
 
@@ -24,8 +24,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nSize, nTemp
 real(kind=wp), intent(out) :: H0(nSize)
 real(kind=wp), intent(inout) :: RR(nSize), Temp(nTemp)
+integer(kind=iwp) :: iComp, idum(1), iOpt, iOpt1, iOpt2, iRc, iSyLbl, nInts
 character(len=8) :: Label
-integer(kind=iwp) :: idum(1), iComp, iOpt, iOpt1, iOpt2, iRc, iSyLbl, nInts
 logical(kind=iwp), parameter :: Debug = .false.
 
 !----------------------------------------------------------------------*
@@ -42,7 +42,7 @@ iOpt2 = ibset(0,sNoOri)
 iComp = 1
 iSyLbl = nSym
 if (LCumulate) then
-  Label = 'OneHam  '
+  Label = 'OneHam'
   write(u6,*)
   write(u6,*) 'Adding perturbation cumulatively'
   write(u6,*)
@@ -99,7 +99,7 @@ end if
 iRc = -1
 iOpt = 0
 iComp = 1
-Label = 'OneHam  '
+Label = 'OneHam'
 call WrOne(iRc,iOpt,Label,iComp,H0,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) 'PtAdd: Error writing to ONEINT'
@@ -112,7 +112,5 @@ call Put_dScalar('PotNuc',H0(nInts+4))
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine PtAdd

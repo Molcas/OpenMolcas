@@ -39,6 +39,4 @@ end do
 call RecPrt('GS_Order: T(ordered)','(12F6.2)',T,nInter,nVec)
 #endif
 
-return
-
 end subroutine GS_Order

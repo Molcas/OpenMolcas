@@ -56,7 +56,7 @@ implicit none
 integer(kind=iwp), intent(out) :: rc, nMat
 integer(kind=iwp), intent(in) :: iOpt, iSym, jSym, kSym, lSym, lBuf
 real(kind=wp), intent(_OUT_) :: Buf(*)
-logical(kind=iwp) :: First = .true., DoCholesky = .false.
+logical(kind=iwp) :: DoCholesky = .false., First = .true.
 
 if (First) then
   call DecideOnCholesky(DoCholesky)
@@ -86,7 +86,5 @@ end if
 !write(u6,*)'norm= ',xnrm
 !call cho_output(Buf,1,nMat,1,Nkl,nMat,Nkl,1,u6)
 !call xflush(u6)
-
-return
 
 end subroutine RdOrd

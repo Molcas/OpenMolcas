@@ -61,12 +61,12 @@ procedure(int_kernel) :: EFInt
 procedure(int_mem) :: EFMem
 integer(kind=iwp), external :: IrrFnc
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: lOff, iIrrep, n
+integer(kind=iwp) :: iIrrep, lOff, n
 #endif
 
-!                                                                      *
-!***********************************************************************
-!                                                                      *
+!                                                                        *
+!*************************************************************************
+!                                                                        *
 if (lRFCav) then  !Skip calculation of moments if no cavity
   Origin(:) = Zero
   !                                                                      *
@@ -96,8 +96,8 @@ if (lRFCav) then  !Skip calculation of moments if no cavity
   ! M(el,nl) =  - Sum(p,q) Dpq <p|M(nl)|q>
 
   nOpr = 1
-  FactOp = One
-  l_Oper = 1
+  FactOp(1) = One
+  l_Oper(1) = 1
   ! Reset array for storage of multipole moment expansion
   do iMltpl=1,lMax
     do ix=iMltpl,0,-1
@@ -126,7 +126,7 @@ if (lRFCav) then  !Skip calculation of moments if no cavity
         end if
 
         iTemp = MltLbl(iSymX,MltLbl(iSymY,iSymZ))
-        l_Oper = ior(l_Oper,iTemp)
+        l_Oper(1) = ior(l_Oper(1),iTemp)
       end do
     end do
   end do
@@ -253,7 +253,5 @@ do iGrid=1,nGrid_
 end do ! iGrid
 
 !call RecPrt('eperm: dEF ',' ',dEF,4,nGrid_)
-
-return
 
 end subroutine eperm

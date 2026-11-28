@@ -88,6 +88,4 @@ if (num > 3) then
   rdiis1(4,4) = rdiis1(4,4)+scalar
 end if
 
-return
-
 end subroutine diish1

@@ -11,6 +11,7 @@
 
 subroutine MKHREF(HREF,FC,FIJKL,JREFX)
 
+use Index_Functions, only: iTri, nTri_Elem
 use mrci_global, only: IAD25S, INDSRT, IRC, IROW, IVVER, LASTAD, LN, Lu_25, Lu_70, LUSYMB, NBTRI, NCVAL, NREF, NSRTMX, POTNUC, &
                        VALSRT
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
@@ -23,10 +24,10 @@ implicit none
 real(kind=wp), intent(_OUT_) :: HREF(*), FC(*), FIJKL(*)
 integer(kind=iwp), intent(in) :: JREFX(NCVAL)
 integer(kind=iwp) :: i, IADD10, IADD25, IADR, IBUF, IC1, IC2, ICHK, IIN, IIR, IK, ILEN, IND, INDI, IP, IR, IVEC, IVL, JP, KP, &
-                     LENGTH, LP, NA, NAT, NB, NHREF, NI, NIJ, NIJKL, NK, NKL
+                     LENGTH, LP, NA, NB, NHREF, NI, NIJ, NIJKL, NK, NKL
 real(kind=wp) :: FINI
 
-NHREF = (NREF*(NREF+1))/2
+NHREF = nTri_Elem(NREF)
 HREF(1:NHREF) = Zero
 ICHK = 0
 IK = 0
@@ -59,19 +60,14 @@ do
       IC1 = ibits(IND,19,13)
       NB = JREFX(IC1)
       if (NB == 0) cycle
-      if (NA < NB) then
-        NAT = NA
-        NA = NB
-        NB = NAT
-      end if
-      IVEC = (NA*(NA-1))/2+NB
+      IVEC = iTri(NA,NB)
       HREF(IVEC) = HREF(IVEC)+COP(IIN)*FINI
     end if
   end do
 end do
 ICHK = 0
 NIJ = IROW(LN+1)
-NIJKL = NIJ*(NIJ+1)/2
+NIJKL = nTri_Elem(NIJ)
 FIJKL(1:NIJKL) = Zero
 FINI = Zero
 IADR = LASTAD(1)
@@ -102,7 +98,7 @@ do
       LP = ibits(INDI,24,8)
       NIJ = IROW(IP)+JP
       NKL = IROW(KP)+LP
-      IND = NIJ*(NIJ-1)/2+NKL
+      IND = nTri_Elem(NIJ-1)+NKL
       FINI = FIJKL(IND)
     else if (IND == 0) then
       ICHK = 1
@@ -115,12 +111,7 @@ do
       IC1 = ibits(IND,19,13)
       NB = JREFX(IC1)
       if (NB == 0) cycle
-      if (NA < NB) then
-        NAT = NA
-        NA = NB
-        NB = NAT
-      end if
-      IVEC = (NA*(NA-1))/2+NB
+      IVEC = iTri(NA,NB)
       HREF(IVEC) = HREF(IVEC)+COP(IIN)*FINI
     end if
   end do
@@ -135,11 +126,9 @@ do I=1,IRC(1)
   end if
   IR = JREFX(I)
   if (IR > 0) then
-    IIR = (IR*(IR+1))/2
+    IIR = nTri_Elem(IR)
     HREF(IIR) = HREF(IIR)+COP(IBUF)+POTNUC
   end if
 end do
-
-return
 
 end subroutine MKHREF

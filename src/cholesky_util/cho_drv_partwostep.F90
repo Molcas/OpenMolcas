@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_Drv_ParTwoStep(irc)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Parallel two-step decomposition of two-electron
@@ -46,7 +45,7 @@ logical(kind=iwp) :: ChkOnly_Bak, Cho_1Center_Bak, Cho_DiaChk_Bak, Cho_Fake_Par_
 character(len=2) :: Unt
 integer(kind=iwp), allocatable :: iV1Block(:,:), nBlock(:), nVBlock(:,:), NVT(:), ZBlock(:,:)
 real(kind=wp), allocatable :: Check(:), Err(:), Z(:)
-real(kind=wp), parameter :: DumTst = 0.123456789_wp, DumTol = 1.0e-15_wp
+real(kind=wp), parameter :: DumTol = 1.0e-15_wp, DumTst = 0.123456789_wp
 character(len=*), parameter :: myName = 'DPTS', SecNam = 'Cho_Drv_ParTwoStep'
 
 ! Preliminaries.
@@ -371,9 +370,7 @@ call Cho_PrtMaxMem(SecNam//': After GetZ')
 
 ! Perform second step: calculation of Cholesky vectors from Z
 ! vectors and integrals.
-if (iPrint >= Inf_Timing) then
-  call CWTime(tC0,tW0)
-end if
+if (iPrint >= Inf_Timing) call CWTime(tC0,tW0)
 Free_Z = .true.
 call Cho_X_CompVec(irc,NVT,size(NVT),nBlock,size(nBlock),nVBlock,nB_Max,nSym,iV1Block,nB_Max,nSym,ZBlock,nnBlock,nSym,Z,l_Z,Free_Z)
 if (Free_Z) call mma_deallocate(Z)

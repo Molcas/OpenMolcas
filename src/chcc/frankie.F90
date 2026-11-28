@@ -46,7 +46,7 @@ if (printkey >= 10) then
 end if
 
 if ((no+nfro+nv+ndel) /= nbas) then
-  write(u6,*) 'Problem '
+  write(u6,*) 'Problem'
   write(u6,*) 'nbas from Runfile : ',nbas
   write(u6,*) 'nbas control      : ',nfro+no+nv+ndel
   call abend()
@@ -70,10 +70,10 @@ call Cho_X_init(rc,FracMem) ! initialize cholesky info
 if (printkey >= 10) write(u6,*) 'Dopice 2 ',rc
 
 call CHO_CC_drv(rc,CMO)
-if (printkey >= 10) write(u6,*) 'Dopice 3 '
+if (printkey >= 10) write(u6,*) 'Dopice 3'
 
 call Cho_X_final(rc)
-if (printkey >= 10) write(u6,*) 'Dopice 4 '
+if (printkey >= 10) write(u6,*) 'Dopice 4'
 
 if (rc /= 0) then
   write(u6,*) 'cho_cc_drv failed'
@@ -82,7 +82,5 @@ end if
 
 !. - deallocate CMO
 call Deallocate_DT(CMO)
-
-return
 
 end subroutine frankie

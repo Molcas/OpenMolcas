@@ -42,7 +42,7 @@ if (iPL >= 4) iPrint = 99
 call mma_allocate(AN,natom,label='Atomic Numbers')
 call mma_allocate(Chrg,natom,label='Get_Atoms')
 call Get_dArray('Nuclear charge',Chrg,natom)
-AN(:) = int(Chrg)
+AN(:) = int(Chrg(:),kind=iwp)
 call mma_deallocate(Chrg)
 nGrdPt_old = nGrdPt
 
@@ -65,7 +65,7 @@ if (abs(iGrdTyp) == 1) then
 
   if (Process .and. (.not. DoDeriv)) then
     if (iPL >= 4) then
-      write(u6,'(A,I5,A)') ' PNT grid (in angstrom) '
+      write(u6,'(A,I5,A)') ' PNT grid (in angstrom)'
       do iPt=1,nGrdPt
         write(u6,'(A4,3F15.6)') ' X  ',Grid%A(:,iPt)*Angstrom
       end do
@@ -92,7 +92,7 @@ else
     nTmp = nGrdPt
     nGrdPt = nGrdPt+nTs
     call mma_allocate(Bla,3,nGrdPt,label='Bla')
-    Bla(:,1:nTmp) = Tmp
+    Bla(:,1:nTmp) = Tmp(:,:)
     call move_alloc(Bla,Tmp)
     if (DoDeriv) call mma_allocate(DGrid%A,nGrdPt,nAtQM,3,3,label='ESPF_DGrid')
     Tmp(:,nTmp+1:nTmp+nTs-1) = PCMTess(1:3,:)
@@ -180,7 +180,5 @@ if ((nGrdPt_old /= 0) .and. (nGrdPt /= nGrdPt_old)) then
   call Abend()
 end if
 call mma_deallocate(AN)
-
-return
 
 end subroutine MkGrid

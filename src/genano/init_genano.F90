@@ -26,7 +26,8 @@
 
 subroutine Init_GenANO()
 
-use Genano_globals, only: MxLqn, nSym, nBas, nPrim, nDsym, iSymBk, pDsym, tDsym, Ssym, Center, BasName, symlab
+use Index_Functions, only: nTri_Elem
+use Genano_globals, only: BasName, Center, iSymBk, MxLqn, nBas, nDsym, nPrim, nSym, pDsym, Ssym, symlab, tDsym
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -34,8 +35,8 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, iBas, iComp, ind, iShell, iSym, l, length, nAtoms, next
-character(len=LenIn+4), allocatable :: LblCnt(:)
 logical(kind=iwp) :: Found
+character(len=LenIn+4), allocatable :: LblCnt(:)
 
 call Get_nAtoms_all(nAtoms)
 call mma_allocate(LblCnt,nAtoms,label='LblCnt')
@@ -57,9 +58,7 @@ do iSym=1,nSym
     !write(u6,*) BasName(ind)
     do l=0,MxLqn
       if (BasName(ind)(1:len(Center)) == Center) then
-        if (BasName(ind)(len(Center)+1:) == symlab(l*(l+1)+1)) then
-          nPrim(l) = nPrim(l)+1
-        end if
+        if (BasName(ind)(len(Center)+1:) == symlab(l*(l+1)+1)) nPrim(l) = nPrim(l)+1
       end if
     end do
   end do
@@ -69,7 +68,7 @@ write(u6,'(a,8i5)') 'Number of primitives per shell:',nPrim
 nDsym = 0
 do l=0,MxLqn
   !write(u6,'(1x,a,i5)') symlab(l*(l+1)+1),nPrim(l)
-  nDsym = nDsym+(2*l+1)*nPrim(l)*(nPrim(l)+1)/2
+  nDsym = nDsym+(2*l+1)*nTri_Elem(nPrim(l))
 end do
 call mma_allocate(pDsym,nDsym,label='pDsym')
 call mma_allocate(tDsym,nDsym,label='tDsym')
@@ -81,7 +80,7 @@ ind = 0
 length = 0
 next = 1
 do iShell=0,MxLqn
-  length = nPrim(iShell)*(nPrim(iShell)+1)/2
+  length = nTri_Elem(nPrim(iShell))
   do iComp=-iShell,iShell
     ind = ind+1
     iSymBk(ind) = next
@@ -90,7 +89,5 @@ do iShell=0,MxLqn
 end do
 !write(u6,*) 'In Init: density block pointers'
 !write(u6,'(1x,10i5)') (iSymBk(i),i=1,(MxLqn+1)**2
-
-return
 
 end subroutine Init_GenANO

@@ -12,13 +12,13 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_GetInd(LnT2am,LiT2am,iBatch,jBatch)
-!
 ! Thomas Bondo Pedersen, Dec. 2004 / Feb. 2005.
 !
 ! Purpose: setup (ai|bj) index arrays for batch i,j.
 !          For iBatch=jBatch and ChoAlg=2, (ai|bj) is stored as
 !          the matrix M(ab,ij) with i<=j.
 
+use Index_Functions, only: nTri_Elem
 use Cholesky, only: nSym
 use ChoMP2, only: ChoAlg, LnMatij, LnT1am, nMatab
 use Definitions, only: iwp
@@ -35,7 +35,7 @@ if (iBatch == jBatch) then
   if (ChoAlg == 1) then
     do iSym=1,nSym
       LiT2am(iSym) = LnT2am
-      LnT2am = LnT2am+LnT1am(iSym,iBatch)*(LnT1am(iSym,iBatch)+1)/2
+      LnT2am = LnT2am+nTri_Elem(LnT1am(iSym,iBatch))
     end do
   else if (ChoAlg == 2) then
     do iSym=1,nSym

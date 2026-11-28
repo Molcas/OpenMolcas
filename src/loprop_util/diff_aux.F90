@@ -31,8 +31,8 @@ subroutine Diff_Aux1(nEPotPoints,EPCo,nB,OneFile)
   real(kind=wp), allocatable, intent(out) :: EPCo(:,:)
   integer(kind=iwp), intent(in) :: nB
   character(len=10), intent(in) :: OneFile
-  character(len=10) :: Label
   integer(kind=iwp) :: i, iComp, iopt, irc, iSmLbl, Lu_One, maxCen, n_int(1)
+  character(len=10) :: Label
   real(kind=wp), allocatable :: idiot(:), Tmp(:,:)
   integer(kind=iwp), external :: IsFreeUnit
 
@@ -81,8 +81,6 @@ subroutine Diff_Aux1(nEPotPoints,EPCo,nB,OneFile)
 
   call mma_deallocate(Tmp)
   call mma_deallocate(idiot)
-
-  return
 
 end subroutine Diff_Aux1
 

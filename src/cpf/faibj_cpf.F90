@@ -44,8 +44,8 @@ contains
 subroutine FAIBJ_CPF_INTERNAL(BUFIN)
 
   real(kind=wp), target, intent(_OUT_) :: BUFIN(*)
-  integer(kind=iwp), pointer :: IBUFIN(:)
   integer(kind=iwp) :: IASYM, II
+  integer(kind=iwp), pointer :: IBUFIN(:)
 
   ITYP = 0 ! dummy initialize
   ICOUP = 0 ! dummy initialize
@@ -389,8 +389,6 @@ subroutine FAIBJ_CPF_INTERNAL(BUFIN)
   call DSQ2(C,S,MUL,INDX,JSY,NDIAG,INUM,IRC(3),LSYM,NVIRT,SQ2)
 
   nullify(IBUFIN)
-
-  return
 
 end subroutine FAIBJ_CPF_INTERNAL
 

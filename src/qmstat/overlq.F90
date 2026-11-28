@@ -113,8 +113,8 @@ do iP1=1,nExp1
     Expo = Alfa(iP1)*Beta(iP2)*Separation*Divide
     TheFirstFac = Piconst*exp(-Expo) !This is the exponential factor
     ! Now we should get those difficult f-functions.
-    PAxyz(:) = TheCent-Bori
-    PBxyz(:) = TheCent-Cori
+    PAxyz(:) = TheCent(:)-Bori(:)
+    PBxyz(:) = TheCent(:)-Cori(:)
     kaunter = 0
     do iSp1=1,nSpecific1
       do iSp2=1,nSpecific2
@@ -221,7 +221,5 @@ end do
 !----------------------------------------------------------------------*
 call mma_deallocate(PpS)
 call mma_deallocate(PsphS)
-
-return
 
 end subroutine OverLq

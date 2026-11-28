@@ -156,6 +156,4 @@ do
   end if
 end do
 
-return
-
 end subroutine trust_cvb

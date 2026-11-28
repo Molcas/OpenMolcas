@@ -90,8 +90,6 @@ end if
 
 !----------------------------------------------------------------------*
 
-return
-
 contains
 
 subroutine tcd_r8_wrapper(in_,n_in,out_,n_out,thr,Init_do_setup_d)

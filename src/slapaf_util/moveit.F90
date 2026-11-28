@@ -17,9 +17,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nMass
 real(kind=wp), intent(out) :: CurrXYZ(3,nMass)
 real(kind=wp), intent(in) :: Ref123(3,nMass), Trans(3), RotVec(3)
-real(kind=wp) :: U(3,3)
 integer(kind=iwp) :: i, imass, j
-real(kind=wp) :: rsum
+real(kind=wp) :: rsum, U(3,3)
 
 call mkRotMat(RotVec,U)
 do imass=1,nmass
@@ -31,7 +30,5 @@ do imass=1,nmass
     CurrXYZ(i,imass) = rsum
   end do
 end do
-
-return
 
 end subroutine moveit

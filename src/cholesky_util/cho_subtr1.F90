@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CHO_SUBTR1(XINT,WRK,LWRK,ISYM,FXDMEM)
-!
 ! Purpose: subtract contributions from previous vectors
 !          from the qualified integrals (in XINT).
 !          This version is I/O-driven.
@@ -20,7 +19,7 @@ subroutine CHO_SUBTR1(XINT,WRK,LWRK,ISYM,FXDMEM)
 ! Screening in subtraction introduced Jan. 2006, TBP.
 
 use Cholesky, only: Cho_SScreen, DSPNm, DSubScr, iiBstR, iiBstRSh, INF_SUBTR1, InfVec, IPRINT, iQuAB, iScr, LQ, LuPri, MaxQual, &
-                    N1_Qual, N2_Qual, N1_VecRd, N2_VecRd, N_Subtr, nDGM_call, nnBstR, nnBstRSh, nnShl, nQual, nSys_call, NumCho, &
+                    N1_Qual, N1_VecRd, N2_Qual, N2_VecRd, N_Subtr, nDGM_call, nnBstR, nnBstRSh, nnShl, nQual, nSys_call, NumCho, &
                     nVec_in_Buf, SSNorm, SSTau, SubScrStat, TDECOM
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -28,7 +27,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: LWRK, ISYM
 real(kind=wp), intent(inout) :: XINT(*), WRK(LWRK)
-logical(kind=iwp) :: FXDMEM
+logical(kind=iwp), intent(in) :: FXDMEM
 integer(kind=iwp) :: IAB, IBATCH, ILOC, IMAPC, IOFF(0:1), IREDC, ISHGD, IVEC1, IVEC1_1, IVSTAT(2,2), J, JAB, JRED, JRED1, JRED2, &
                      JVEC1, JVEC2, KCHO1, KCHO2, KEND0, KEND1, KEND2, KJUNK, KOFB0, KOFF1, KOFF2, KOFF3, KOFFA, KOFFB, KREAD, &
                      KVEC, KVEC1, LEFT, LNUM, LREAD, LRED, LVEC, LVEC1, LWRK0, LWRK1, LWRK2, MINLFT, MMEM, MUSED, MUST, NBATCH, &
@@ -93,7 +92,7 @@ X1 = real(N1_VECRD,kind=wp)
 X2 = real(N2_VECRD,kind=wp)
 XM = real(LWRK0,kind=wp)
 XREAD = XM*X1/X2  ! initial guess for buffer size (from input)
-LREAD = int(XREAD)
+LREAD = int(XREAD,kind=iwp)
 LEFT = LWRK0-LREAD
 MINLFT = NNBSTR(ISYM,2)+NQUAL(ISYM)
 

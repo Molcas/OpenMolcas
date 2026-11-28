@@ -51,8 +51,8 @@ character(len=256) :: outGridPath
 ! The output data, for density, electrostatic potential and its gradient
 character(len=256) :: embOutDensPath, embOutEspPath, embOutGradPath, embOutHessPath
 
-public :: nEmbGridPoints, Eemb, embGridCoord, embPotVal, embWeight, embInt, embPot, embPotInBasis, outGridPathGiven, embWriteDens, &
-          embWriteEsp, embWriteGrad, embWriteHess, embDebug, embPotPath, outGridPath, embOutDensPath, embOutEspPath, &
-          embOutGradPath, embOutHessPath
+public :: Eemb, embDebug, embGridCoord, embInt, embOutDensPath, embOutEspPath, embOutGradPath, embOutHessPath, embPot, &
+          embPotInBasis, embPotPath, embPotVal, embWeight, embWriteDens, embWriteEsp, embWriteGrad, embWriteHess, nEmbGridPoints, &
+          outGridPath, outGridPathGiven
 
 end module Embedding_Global

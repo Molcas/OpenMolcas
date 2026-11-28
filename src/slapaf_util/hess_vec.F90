@@ -58,6 +58,5 @@ call TriPrt(' Eigenvalues','(12ES9.2)',Hess,nDim)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Hess_Vec

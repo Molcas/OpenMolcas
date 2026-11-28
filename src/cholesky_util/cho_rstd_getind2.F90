@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RSTD_GETIND2()
-!
 ! Purpose: read mapping arrays for diagonal restart.
 
 use Cholesky, only: IndRed, IndRSh, LuRed, nnBstRT, nnShl, nSym

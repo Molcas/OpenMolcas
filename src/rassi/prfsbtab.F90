@@ -46,6 +46,4 @@ do IFSB=1,NFSB
 end do
 write(u6,*) '============================================='
 
-return
-
 end subroutine PRFSBTAB

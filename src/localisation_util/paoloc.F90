@@ -193,8 +193,6 @@ end do
 
 call FreeMem()
 
-return
-
 contains
 
 subroutine FreeMem()

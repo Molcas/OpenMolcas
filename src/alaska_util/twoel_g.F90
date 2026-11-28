@@ -58,11 +58,11 @@ integer(kind=iwp) :: iAnga(4), iAO(4), iAOst(4), iBasi, iC, iCar, iCent, iCmp(4)
                      nIdent, nOp(4), nW2, nW4, nWrk3, nZeta, nZeta_Tot
 real(kind=wp) :: Aha, CoorAC(3,2), CoorM(3,4), Fact
 logical(kind=iwp) :: ABeqCD, AeqB, AeqC, CeqD, JfGrad(3,4), PreScr, Shijij
+real(kind=wp), pointer :: Coeff1(:,:), Coeff2(:,:), Coeff3(:,:), Coeff4(:,:)
+type(k2_type), pointer :: k2data1(:), k2data2(:)
 procedure(cff2d_kernel) :: vCff2D
 procedure(modu2_kernel) :: ModU2
 procedure(tval1_kernel) :: TERI1
-real(kind=wp), pointer :: Coeff1(:,:), Coeff2(:,:), Coeff3(:,:), Coeff4(:,:)
-type(k2_type), pointer :: k2data1(:), k2data2(:)
 integer(kind=iwp), external :: NrOpr
 real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: EQ

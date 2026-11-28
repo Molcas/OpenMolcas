@@ -22,6 +22,4 @@ call Get_iScalar('System BitSwitch',iOption)
 
 PCM_on = btest(iOption,4)
 
-return
-
 end function PCM_on

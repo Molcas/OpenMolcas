@@ -48,6 +48,4 @@ svb = ovrab_try/sqrt(ovraa_try)
 fx = svb
 if (fast .and. (ipr(3) >= 2)) write(u6,formE) ' Svb :      ',svb
 
-return
-
 end subroutine fx_svb1_cvb

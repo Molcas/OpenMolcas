@@ -42,9 +42,7 @@ integer(kind=iwp), intent(in) :: iRoot
 integer(kind=iwp) :: itmp1
 
 itmp1 = iRoot
-if (iRoot > n_Roots) then
-  itmp1 = n_Roots+mod(istart+iRoot-n_Roots-1,nvec-n_Roots)+1
-end if
+if (iRoot > n_Roots) itmp1 = n_Roots+mod(istart+iRoot-n_Roots-1,nvec-n_Roots)+1
 PageNo = itmp1
 
 end function PageNo

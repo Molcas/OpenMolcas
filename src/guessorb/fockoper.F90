@@ -106,58 +106,58 @@ do iSym=1,nSym
     if (iNuc == 0) call SysAbendMsg('fockoper','Fatal','001')
     energy = Zero
     if (abs(xCharge(iNuc)-One) < 1.0e-3_wp) then
-      if (Label(iBas+iOff)(lenName+1:) == '01s     ') then
+      if (Label(iBas+iOff)(lenName+1:) == '01s') then
         iUse(iNuc,1) = iUse(iNuc,1)+1
         if (iUse(iNuc,1) == 1) energy = -0.50000_wp
       end if
     else if (abs(xCharge(iNuc)-Three) < 1.0e-3_wp) then
-      if (Label(iBas+iOff)(lenName+1:) == '01s     ') then
+      if (Label(iBas+iOff)(lenName+1:) == '01s') then
         iUse(iNuc,1) = iUse(iNuc,1)+1
         if (iUse(iNuc,1) == 1) energy = -2.47773_wp
         if (iUse(iNuc,1) == 2) energy = -0.19632_wp
       end if
     else if (abs(xCharge(iNuc)-Six) < 1.0e-3_wp) then
-      if (Label(iBas+iOff)(lenName+1:) == '01s     ') then
+      if (Label(iBas+iOff)(lenName+1:) == '01s') then
         iUse(iNuc,1) = iUse(iNuc,1)+1
         if (iUse(iNuc,1) == 1) energy = -11.32554_wp
         if (iUse(iNuc,1) == 2) energy = -0.70563_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02px    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02px') then
         iUse(iNuc,2) = iUse(iNuc,2)+1
         if (iUse(iNuc,2) == 1) energy = -0.43335_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02py    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02py') then
         iUse(iNuc,3) = iUse(iNuc,3)+1
         if (iUse(iNuc,3) == 1) energy = -0.43335_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02pz    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02pz') then
         iUse(iNuc,4) = iUse(iNuc,4)+1
         if (iUse(iNuc,4) == 1) energy = -0.43335_wp
       end if
     else if (abs(xCharge(iNuc)-Seven) < 1.0e-3_wp) then
-      if (Label(iBas+iOff)(lenName+1:) == '01s ') then
+      if (Label(iBas+iOff)(lenName+1:) == '01s') then
         iUse(iNuc,1) = iUse(iNuc,1)+1
         if (iUse(iNuc,1) == 1) energy = -15.62909_wp
         if (iUse(iNuc,1) == 2) energy = -0.94531_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02px    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02px') then
         iUse(iNuc,2) = iUse(iNuc,2)+1
         if (iUse(iNuc,2) == 1) energy = -0.56758_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02py    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02py') then
         iUse(iNuc,3) = iUse(iNuc,3)+1
         if (iUse(iNuc,3) == 1) energy = -0.56758_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02pz    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02pz') then
         iUse(iNuc,4) = iUse(iNuc,4)+1
         if (iUse(iNuc,4) == 1) energy = -0.56758_wp
       end if
     else if (abs(xCharge(iNuc)-Eight) < 1.0e-3_wp) then
-      if (Label(iBas+iOff)(lenName+1:) == '01s ') then
+      if (Label(iBas+iOff)(lenName+1:) == '01s') then
         iUse(iNuc,1) = iUse(iNuc,1)+1
         if (iUse(iNuc,1) == 1) energy = -20.66866_wp
         if (iUse(iNuc,1) == 2) energy = -1.24433_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02px    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02px') then
         iUse(iNuc,2) = iUse(iNuc,2)+1
         if (iUse(iNuc,2) == 1) energy = -0.63192_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02py    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02py') then
         iUse(iNuc,3) = iUse(iNuc,3)+1
         if (iUse(iNuc,3) == 1) energy = -0.63192_wp
-      else if (Label(iBas+iOff)(lenName+1:) == '02pz    ') then
+      else if (Label(iBas+iOff)(lenName+1:) == '02pz') then
         iUse(iNuc,4) = iUse(iNuc,4)+1
         if (iUse(iNuc,4) == 1) energy = -0.63192_wp
       end if

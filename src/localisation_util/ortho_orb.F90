@@ -105,6 +105,4 @@ call mma_deallocate(VSqrt)
 call mma_deallocate(VISqrt)
 call mma_deallocate(Scr)
 
-return
-
 end subroutine Ortho_Orb

@@ -20,6 +20,4 @@ implicit none
 
 call mma_deallocate(UpdMask,safe='*')
 
-return
-
 end subroutine free_UpdMask

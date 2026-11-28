@@ -23,6 +23,4 @@ real(kind=wp), intent(out) :: Tmp(nA,nC)
 call DGEMM_('N','N',nA,nC,nC,One,A,nA,C,nC,Zero,Tmp,nA)
 call DGEMM_('N','N',nA,nB,nC,Fact,Tmp,nA,B,nC,One,Res,nA)
 
-return
-
 end subroutine mult_sro

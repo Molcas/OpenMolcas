@@ -18,19 +18,21 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: lenintegral = 4, loputmp = 10000, max_atom = 200, max_extorb = 300, max_h0 = 13000, &
-                                max_innorb = 100, max_iter = 100, max_kspace = 40, max_lpext_mode = 60000, max_node = 36000, &
-                                max_orb = 500, max_ref = 128, max_root = 20, max_tmpvalue = 1000000, max_vector = 800000000, &
-                                max_wei = 208000, maxpl = 300000, mtmp = max_orb*(max_orb-1)/2, ntrabuf = 9600, ntratoc = 106, &
-                                nvaltype = 200000
-integer(kind=iwp), parameter :: istep_occ(4) = [0,1,1,2], &
+! Note that Index_Functions cannot be used for parameters or module array sizes
+#define _nTri_Elem(x) (x)*(x+1)/2
+
+integer(kind=iwp), parameter :: istep_occ(4) = [0,1,1,2], lenintegral = 4, loputmp = 10000, &
                                 map_jplr(6,6) = reshape([25,23,17,10,24,18, &  !v
                                                          26,19,13, 6,22, 0, &  !d
                                                           0,14,11, 2, 0, 0, &  !t
                                                           0, 7, 3, 1, 9, 5, &  !s
                                                           0,21, 0, 8,20,15, &  !dd
                                                           0, 0, 0, 4,16,12], & !tt
-                                                        shape(map_jplr))
+                                                        shape(map_jplr)), &
+                                max_atom = 200, max_extorb = 300, max_h0 = 13000, max_innorb = 100, max_iter = 100, &
+                                max_kspace = 40, max_lpext_mode = 60000, max_node = 36000, max_orb = 500, max_ref = 128, &
+                                max_root = 20, max_tmpvalue = 1000000, max_vector = 800000000, max_wei = 208000, maxpl = 300000, &
+                                mtmp = _nTri_Elem(max_orb-1), ntrabuf = 9600, ntratoc = 106, nvaltype = 200000
 real(kind=wp), parameter :: v_onevsqtwo = sqrt(Half), v_sqthree = sqrt(Three), v_sqthreevsqtwo = sqrt(OneHalf), v_sqtwo = sqrt(Two)
 
 integer(kind=iwp) :: ibsm_ext(MxSym), ican_a(max_orb), ican_b(mtmp+max_orb), icano_nnend, icano_nnsta, icnt_base, idisk_array(13), &
@@ -54,12 +56,12 @@ integer(kind=iwp) :: ibsm_ext(MxSym), ican_a(max_orb), ican_b(mtmp+max_orb), ica
                      nlsm_dbl(MxSym), nlsm_ext(MxSym), nlsm_frz(MxSym), no(0:max_innorb), nohy, noidx(8), norb_act, norb_all, &
                      norb_dbl, norb_dz, norb_ext, norb_frz, norb_inn, norb_number(max_orb), np3_abd_ext, ns_sm, nstart_act, &
                      nstaval(nvaltype), nu_ad(41), nu_ae(25), nvalue(nvaltype), nvalue_space_ss, nwalk(0:max_orb), nwei_g25, &
-                     nwei_g26, nwei_g28 !, jpadlrel(26), len_str, naorbs, ndjgrop, ndjmod, numat
-real(kind=wp) :: cm_cri, dm1tmp(max_orb*(max_orb+1)/2), ecih0(max_root), escf(max_root), fg, pd, pdd, pror, ps1, ps2, ps3, ps4, &
+                     nwei_g26, nwei_g28
+real(kind=wp) :: cm_cri, dm1tmp(_nTri_Elem(max_orb)), ecih0(max_root), escf(max_root), fg, pd, pdd, pror, ps1, ps2, ps3, ps4, &
                  pt, ptt, spin, value_lpext3(max_extorb,max_innorb), value_lpext4(max_extorb,max_innorb), &
                  value_lpext5(max_extorb), vd(max_kspace), vdint(0:max_orb,0:max_orb), ve(max_kspace), &
                  viasum_0(max_innorb,max_extorb), viasum_1(max_innorb,max_extorb), vijkk_0sum(max_tmpvalue), &
-                 vijkk_1sum(max_tmpvalue), voint(0:max_orb,0:max_orb), vp(max_kspace*(max_kspace+1)/2), vpotnuc, vthrealp, &
+                 vijkk_1sum(max_tmpvalue), voint(0:max_orb,0:max_orb), vp(_nTri_Elem(max_kspace)), vpotnuc, vthrealp, &
                  vthreen, vthreresid, vu(max_kspace,max_kspace), w0, w0_d1d(2), w0_d1d1(3), w0_d1s(4), w0_d1t1, w0_d1v(2), &
                  w0_dd(3), w0_dd1, w0_ds(3), w0_dt, w0_dv(2), w0_plp, w0_sd(16), w0_sd1(13), w0_sdplp, w0_sdplp25, w0_ss(20), &
                  w0_sv(3), w0_t1d1(5), w0_t1t1(3), w0_td(5), w0_tt(3), w0_vv, w0g13a, w0g14a, w0g15a, w0g25, w0g25a, w0g25b, &
@@ -70,11 +72,9 @@ real(kind=wp) :: cm_cri, dm1tmp(max_orb*(max_orb+1)/2), ecih0(max_root), escf(ma
                  w1_t1v, w1_td(5), w1_ts(4), w1_tt(3), w1_tv, w1g14a, w1g15a, w1g25a, w1g25b, w1g26a, w1g26b, w1g27, w1g28a, &
                  w1g28b, w1g2a, w1g2b, w1g31, w1g32, w1g34a, w1g34b, w1g35a, w1g35b, w1g36a, w1g36b, w1g4a, w1g4b, w1gdd, w1plp27, &
                  w1plp31, w1plp32
-                 !, cf(max_orb,max_orb), dm1(max_orb,max_orb), dxyz(3,max_atom), p(max_orb,max_orb), xlgrn(max_orb,max_orb)
 logical(kind=iwp) :: logic_assign_actorb, logic_calpro, logic_dh, logic_g13, logic_g1415, logic_g25a, logic_g25b, logic_g26, &
                      logic_g28a, logic_g2g4a, logic_g2g4b, logic_g34a, logic_g34b, logic_g35a, logic_g35b, logic_g36a, logic_g36b, &
-                     logic_g49a, logic_g49b, logic_g50, logic_grad, logic_inivec_read, logic_mr !, logic_mrelcas , logic_tdav
-!character(len=256) :: tmpdir
+                     logic_g49a, logic_g49b, logic_g50, logic_grad, logic_inivec_read, logic_mr
 character(len=8) :: FnOneMO, FnTwoMO
 integer(kind=iwp), allocatable :: ihy(:), ihyl(:), index_lpext(:), index_lpext1(:), index_lpext2(:), intind_abkk(:), &
                                   intind_iabc(:), intind_iaqq(:), intind_ijab(:), intind_ijcc(:), intind_ijka(:), &

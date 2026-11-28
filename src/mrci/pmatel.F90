@@ -114,6 +114,4 @@ do IPROP=1,NPROP
 end do
 ICALL = 1
 
-return
-
 end subroutine PMATEL

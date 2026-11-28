@@ -15,6 +15,7 @@
 
 subroutine Mk_nIncDec(m_max,nOrd,msiz,mInc,mDec,mMat,Graph2,nOsc)
 
+use TabMod, only: iDetNr
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -22,7 +23,6 @@ implicit none
 integer(kind=iwp), intent(in) :: m_max, nOrd, msiz, nOsc, mMat(0:nOrd,nOsc), Graph2(m_max+1,m_max+1,nOsc)
 integer(kind=iwp), intent(out) :: mInc(0:msiz,nOsc), mDec(0:msiz,nOsc)
 integer(kind=iwp) :: i, iv, j
-integer(kind=iwp), external :: iDetnr
 integer(kind=iwp), allocatable :: iVec(:)
 
 call mma_allocate(iVec,nOsc,label='iVec')
@@ -58,7 +58,5 @@ do i=1,msiz
 end do
 
 call mma_deallocate(iVec)
-
-return
 
 end subroutine Mk_nIncDec

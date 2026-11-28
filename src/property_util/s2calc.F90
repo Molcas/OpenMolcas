@@ -30,6 +30,7 @@
 
 subroutine s2calc(Ca,Cb,S,nAlpha,nBeta,nBas,nOrb,nSym,s2)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -41,9 +42,9 @@ implicit none
 real(kind=wp), intent(in) :: Ca(*), Cb(*), S(*)
 integer(kind=iwp), intent(in) :: nAlpha(*), nBeta(*), nBas(*), nOrb(*), nSym
 real(kind=wp), intent(out) :: s2
-real(kind=wp) :: sb, so, sz
 integer(kind=iwp) :: i, idxCMO, idxOvl, iSym, npHalf, npSmat, npTfrm
-real(kind=wp), allocatable :: Smat(:), Halft(:), Tfrm(:)
+real(kind=wp) :: sb, so, sz
+real(kind=wp), allocatable :: Halft(:), Smat(:), Tfrm(:)
 
 !----------------------------------------------------------------------*
 ! Debug printing stuff                                                 *
@@ -122,7 +123,7 @@ do iSym=1,nSym
     end do
   end if
   idxCMO = idxCMO+nBas(iSym)*nOrb(iSym)
-  idxOvl = idxOvl+nBas(iSym)*(nBas(iSym)+1)/2
+  idxOvl = idxOvl+nTri_Elem(nBas(iSym))
 end do
 s2 = s2-so
 !write(u6,'(a,f12.6)') 'so  . . . . . . .',so
@@ -136,6 +137,5 @@ call mma_deallocate(Smat)
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine s2calc

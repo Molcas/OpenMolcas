@@ -24,6 +24,10 @@ public :: algorithms, argsort, bubble_sort_trsh, sort, swap, tAlgorithm
 public :: compare_int_t
 #endif
 
+! When to switch to naive sort, which scales with n^2,
+! but requires less overhead.
+integer(kind=iwp), parameter :: bubble_sort_trsh = 20
+
 ! TODO: Should be changed to default construction in the future.
 ! As of July 2019 the Sun and PGI compiler have problems.
 type :: tAlgorithmValues
@@ -35,10 +39,6 @@ type :: tAlgorithm
   integer(kind=iwp) :: val
 end type
 type(tAlgorithm), parameter :: default_algorithm = tAlgorithm(algorithms%mergesort)
-
-! When to switch to naive sort, which scales with n^2,
-! but requires less overhead.
-integer(kind=iwp), parameter :: bubble_sort_trsh = 20
 
 ! Should be an abstract interface
 interface
@@ -119,9 +119,8 @@ function I1D_argsort(V,compare,algorithm) result(idx)
   integer(kind=iwp), target, intent(inout) :: V(:)
   procedure(compare_int_t) :: compare
   type(tAlgorithm), intent(in), optional :: algorithm
-  integer(kind=iwp) :: idx(size(V))
+  integer(kind=iwp) :: i, idx(size(V))
   type(tAlgorithm) :: algorithm_
-  integer(kind=iwp) :: i
 
   if (present(algorithm)) then
     algorithm_ = algorithm
@@ -129,7 +128,7 @@ function I1D_argsort(V,compare,algorithm) result(idx)
     algorithm_ = default_algorithm
   end if
 
-  idx = [(i,i=1,size(idx))]
+  idx(:) = [(i,i=1,size(idx))]
 
 # ifdef INTERNAL_PROC_ARG
   call sort(idx,my_compare,algorithm_)
@@ -155,9 +154,8 @@ function R1D_argsort(V,compare,algorithm) result(idx)
   real(kind=wp), target, intent(inout) :: V(:)
   procedure(compare_real_t) :: compare
   type(tAlgorithm), intent(in), optional :: algorithm
-  integer(kind=iwp) :: idx(size(V))
+  integer(kind=iwp) :: i, idx(size(V))
   type(tAlgorithm) :: algorithm_
-  integer(kind=iwp) :: i
 
   if (present(algorithm)) then
     algorithm_ = algorithm
@@ -165,7 +163,7 @@ function R1D_argsort(V,compare,algorithm) result(idx)
     algorithm_ = default_algorithm
   end if
 
-  idx = [(i,i=1,size(idx))]
+  idx(:) = [(i,i=1,size(idx))]
 
 # ifdef INTERNAL_PROC_ARG
   call sort(idx,my_compare,algorithm_)
@@ -257,7 +255,7 @@ subroutine bubble_sort(V,compare)
 
   integer(kind=iwp), intent(inout) :: V(:)
   procedure(compare_int_t) :: compare
-  integer(kind=iwp) :: n, i
+  integer(kind=iwp) :: i, n
 
   do n=size(V),2,-1
     do i=1,size(V)-1
@@ -355,9 +353,8 @@ end subroutine mergesort
 
 recursive subroutine mergesort_work(A,compare,work)
 
-  integer(kind=iwp), intent(inout) :: A(:)
+  integer(kind=iwp), intent(inout) :: A(:), work(:)
   procedure(compare_int_t) :: compare
-  integer(kind=iwp), intent(inout) :: work(:)
   integer(kind=iwp) :: half
 
   half = (size(A)-1)/2+1

@@ -50,6 +50,4 @@ end if
 
 call cct3_rea(lun,length,wrk(med%pos0))
 
-return
-
 end subroutine cct3_getmediate

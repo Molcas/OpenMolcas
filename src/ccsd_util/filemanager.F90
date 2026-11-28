@@ -31,7 +31,7 @@ implicit none
 integer(kind=iwp), intent(in) :: request
 integer(kind=iwp), intent(inout) :: lun
 integer(kind=iwp), intent(out) :: rc
-integer(kind=iwp) :: idum(1), ierr, nhelp, mhelp
+integer(kind=iwp) :: idum(1), ierr, mhelp, nhelp
 logical(kind=iwp) :: is_error
 
 rc = 0
@@ -230,7 +230,5 @@ else
   rc = 10
   return
 end if
-
-return
 
 end subroutine filemanager

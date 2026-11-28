@@ -31,6 +31,4 @@ end if
 call mma_deallocate(Chunk)
 #endif
 
-return
-
 end subroutine Destroy_Chunk

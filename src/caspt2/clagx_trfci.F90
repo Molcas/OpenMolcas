@@ -20,10 +20,10 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: NCONF
 real(kind=wp), intent(inout) :: CI(NCONF)
 integer(kind=iwp) :: I, IOFF1, IOFF2, ISYM, NI, NISH_SAVE(8), NR1, NR2, NR3, NS
+integer(kind=iwp), parameter :: iState = 1
 
 TAT(:) = Zero
 

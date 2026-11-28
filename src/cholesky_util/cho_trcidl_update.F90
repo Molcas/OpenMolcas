@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_TrcIdl_Update(IAmIdle)
-!
 ! Thomas Bondo Pedersen, May 2010.
 !
 ! Update array for tracing idle processors

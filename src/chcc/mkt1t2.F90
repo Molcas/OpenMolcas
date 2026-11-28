@@ -24,7 +24,6 @@ integer(kind=iwp) :: b, i, j
 call mma_allocate(T1c,nv,no,label='T1c')
 call mma_allocate(T2c,nv,nv,no,no,label='T2c')
 
-
 T1c(:,:) = Zero
 
 do j=1,no
@@ -34,7 +33,5 @@ do j=1,no
     end do
   end do
 end do
-
-return
 
 end subroutine MkT1T2

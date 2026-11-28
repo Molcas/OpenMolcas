@@ -48,20 +48,20 @@ do ia=0,na
   do ib=0,nb
     if ((ia /= 0) .and. (ib /= 0)) then
       do iCar=1,3
-        Txyz(:,iCar,ia,ib) = Two*Alpha*Beta*Sxyz(:,iCar,ia+1,ib+1)+Half*real(ia*ib,kind=wp)*Sxyz(:,iCar,ia-1,ib-1)- &
-                             Alpha*real(ib,kind=wp)*Sxyz(:,iCar,ia+1,ib-1)-Beta*real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib+1)
+        Txyz(:,iCar,ia,ib) = Two*Alpha(:)*Beta(:)*Sxyz(:,iCar,ia+1,ib+1)+Half*real(ia*ib,kind=wp)*Sxyz(:,iCar,ia-1,ib-1)- &
+                             Alpha(:)*real(ib,kind=wp)*Sxyz(:,iCar,ia+1,ib-1)-Beta(:)*real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib+1)
       end do
     else if (ia /= 0) then
       do iCar=1,3
-        Txyz(:,iCar,ia,ib) = Two*Alpha*Beta*Sxyz(:,iCar,ia+1,ib+1)-Beta*real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib+1)
+        Txyz(:,iCar,ia,ib) = Two*Alpha(:)*Beta(:)*Sxyz(:,iCar,ia+1,ib+1)-Beta(:)*real(ia,kind=wp)*Sxyz(:,iCar,ia-1,ib+1)
       end do
     else if (ib /= 0) then
       do iCar=1,3
-        Txyz(:,iCar,ia,ib) = Two*Alpha*Beta*Sxyz(:,iCar,ia+1,ib+1)-Alpha*real(ib,kind=wp)*Sxyz(:,iCar,ia+1,ib-1)
+        Txyz(:,iCar,ia,ib) = Two*Alpha(:)*Beta(:)*Sxyz(:,iCar,ia+1,ib+1)-Alpha(:)*real(ib,kind=wp)*Sxyz(:,iCar,ia+1,ib-1)
       end do
     else
       do iCar=1,3
-        Txyz(:,iCar,ia,ib) = Two*Alpha*Beta*Sxyz(:,iCar,ia+1,ib+1)
+        Txyz(:,iCar,ia,ib) = Two*Alpha(:)*Beta(:)*Sxyz(:,iCar,ia+1,ib+1)
       end do
     end if
 #   ifdef _DEBUGPRINT_

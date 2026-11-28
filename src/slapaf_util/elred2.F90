@@ -156,6 +156,4 @@ call RecPrt('ElRed2: The NonRedundant eigenvectors','(5es21.12)',EVec,nQ,nK)
 call RecPrt('ElRed2: eigenvalues ','(8ES12.4)',EVal,1,nK)
 #endif
 
-return
-
 end subroutine ElRed2

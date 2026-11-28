@@ -28,7 +28,7 @@ use Cntrl, only: RhoDyn
 #endif
 use wigner_util, only: w3j
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two, Three, Six, Nine, Ten, Half, Quart, OneHalf, Pi, cZero, auTocm, auToeV, auTofs, auTokJ, &
+use Constants, only: Zero, One, Two, Three, Six, Nine, Ten, Half, Quart, OneHalf, cZero, Pi, auTocm, auToeV, auTofs, auTokJ, &
                      auToT, c_in_au, Debye, deg2rad, gElectron, kBoltzmann, mBohr, rNAVO
 use Definitions, only: wp, iwp, u6
 
@@ -50,8 +50,8 @@ real(kind=wp) :: A, AFactor, AX, AY, AZ, B, BFinal, bPhiRes, Bx, By, Bz, c_1(3,3
                  GSTENS(3,3), GTENS(3,3), GTij, GTOTAL(3,3), OSthr, OSThr2, p_Boltz, paramt(3,3), Phi, PLIMIT, PMAX, Q_XXI, Q_XXR, &
                  Q_XYI, Q_XYR, Q_XZI, Q_XZR, Q_YYI, Q_YYR, Q_YZI, Q_YZR, Q_ZZI, Q_ZZR, R, RKT, RMAGM(3), rMagMO, RPart, &
                  Rtensor(6), RXX, RXXY, RXXZ, RXY, RXYX, RXYY, RXYZ, RXZ, RXZX, RXZY, RXZZ, RYX, RYY, RYYX, RYYZ, RYZ, RYZX, RYZY, &
-                 RYZZ, RZX, RZY, RZZ, RZZX, RZZY, S, S1, S2, SOSTERM(3,3), T, TFinal, THE, TMPm(NTS), TMPMAT(3,3), &
-                 TMPVEC(3,3), Zstat
+                 RYZZ, RZX, RZY, RZZ, RZZX, RZZY, S, S1, S2, SOSTERM(3,3), T, TFinal, THE, TMPm(NTS), TMPMAT(3,3), TMPVEC(3,3), &
+                 Zstat
 complex(kind=wp) :: T0(3), TM1
 logical(kind=iwp) :: IFAMFI, IFANGM, IFDIP1
 integer(kind=iwp), allocatable :: PMAP(:)
@@ -66,19 +66,19 @@ real(kind=wp), allocatable :: AMFIINT(:,:,:), ANGMOME(:,:,:), chicuriT_tens(:,:,
                               QYYI(:,:), QYYR(:,:), QYZI(:,:), QYZR(:,:), QZZI(:,:), QZZR(:,:), SOPRI(:,:), SOPRR(:,:), SXI(:,:), &
                               SXR(:,:), SXYI(:,:), SXYR(:,:), SXZI(:,:), SXZR(:,:), SYI(:,:), SYR(:,:), SYXI(:,:), SYXR(:,:), &
                               SYZI(:,:), SYZR(:,:), SZI(:,:), SZR(:,:), SZXI(:,:), SZXR(:,:), SZYI(:,:), SZYR(:,:), TOT2K(:,:), &
-                              UZR(:,:), UZI(:,:), ZI(:,:), ZR(:,:), ZXYZI(:,:,:), ZXYZR(:,:,:)
+                              UZI(:,:), UZR(:,:), ZI(:,:), ZR(:,:), ZXYZI(:,:,:), ZXYZR(:,:,:)
 #ifdef _HDF5_
 real(kind=wp), allocatable :: TMP(:,:,:)
 #endif
 complex(kind=wp), allocatable :: DIPSOm(:,:,:), DIPSOn(:,:,:), GCONT(:,:,:), SPNSFS(:,:,:), Z(:,:), ZEKL(:,:,:,:)
 logical(kind=iwp), allocatable :: ISGS(:)
-character, parameter :: xyzchr(3) = ['x','y','z']
 real(kind=wp), parameter :: AU2J = auTokJ*1.0e3_wp, AU2JTM = (AU2J/auToT)*rNAVO, AU2REDR = 200.0_wp*Debye, &
                             BOLTZ = kBoltzmann/AU2J, BOLTZ_K = kBoltzmann*auTocm/AU2J, &
                             coeff_chi = 0.1_wp*rNAVO/kBoltzmann*mBohr**2, DLT = 1.0e-18_wp, FEGVAL = -gElectron, &
                             J2CM = auTocm/AU2J, ONEOVER10C = One/(Ten*c_in_au**2), ONEOVER30C = ONEOVER10C/Three, &
                             ONEOVER6C2 = One/(Six*c_in_au**2), ONEOVER9C2 = One/(Nine*c_in_au**2), Rmu0 = 4.0e-7_wp*Pi, &
                             THRSH = 1.0e-10_wp, Two3rds = Two/Three, TWOOVERM45C = -Two/(45.0_wp*c_in_au**2)
+character, parameter :: xyzchr(3) = ['x','y','z']
 
 ! D[XYZ][RI]           Dipole
 ! MD[XYZ][RI]          Magnetic-Dipole
@@ -212,7 +212,7 @@ if (IPGLOB > 0) then
       EDIP1MOM(ICOMP(IPROP),:,:) = PROP(:,:,IPROP)
     end if
     ! add spin-orbit AMFI integrals:
-    if (PNAME(IPROP)(1:8) == 'AMFI    ') then
+    if (PNAME(IPROP)(1:8) == 'AMFI') then
       IFAMFI = .true.
       AMFIINT(ICOMP(IPROP),:,:) = PROP(:,:,IPROP)
     end if
@@ -744,7 +744,7 @@ if (IFSO) then
     TOT2K(:,:) = Zero
 
     ! Checking if all are in
-    SECORD = 0
+    SECORD(:) = 0
 
     ! Magnetic-Dipole - Magnetic-Dipole transitions and
     ! Spin-Magnetic-Dipole - Spin-Magnetic-Dipole transitions
@@ -2429,14 +2429,14 @@ else if (IFXCAL) then
     call mma_allocate(MAGM,3*NBSTEP*NTSTEP,Label='MAGM')
     MAGM(:) = Zero
 
-    NPHISTEP = int(360.0_wp/BANGRES)
-    NTHESTEP = int(180.0_wp/BANGRES)
+    NPHISTEP = int(360.0_wp/BANGRES,kind=iwp)
+    NTHESTEP = int(180.0_wp/BANGRES,kind=iwp)
 
     ! scale number of points on phi via sin(theta)
     NORIENT = 0
     do ITHE=1,NTHESTEP+1
       THE = BANGRES*(ITHE-1)*deg2rad
-      IPHISTEP = int((NPHISTEP-1)*sin(THE)+1)
+      IPHISTEP = int((NPHISTEP-1)*sin(THE)+1,kind=iwp)
       BPHIRES = 360/IPHISTEP
       do IPHI=1,IPHISTEP
         PHI = BPHIRES*(IPHI-1)*deg2rad
