@@ -11,7 +11,7 @@
 
 subroutine NEWSCTAB(MINOP,MAXOP,MLTPL,MS2,ICASE)
 
-use rassi_global_arrays, only: SPNTAB1, SPNTAB2, TRANS1, TRANS2
+use RASSI_SD_Data, only: SPNTAB1, SPNTAB2, TRANS1, TRANS2
 use stdalloc, only: mma_allocate
 use Definitions, only: wp, iwp, u6
 

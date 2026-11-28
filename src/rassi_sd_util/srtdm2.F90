@@ -18,7 +18,7 @@ subroutine SRTDM2(IORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,PSI1,PSI2,IF21,IF12,SRT2M)
 ! IF21 D = < N | anni_left anni_left anni_right | N-1 >
 ! reduced 2-electron tdm in the space of active spin-orbitals
 
-use rassi_global_arrays, only: FSBANN1, FSBANN2, FSBANN3
+use RASSI_SD_Data, only: FSBANN1, FSBANN2, FSBANN3
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

@@ -9,26 +9,23 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-function MorsSpin(IMORS,MS2ARR)
+subroutine HSHINI(NSIZE,ITAB,INULL)
 
-use Cntrl, only: MORSBITS
+use RASSI_SD_Data, only: NHASH
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: MorsSpin
-integer(kind=iwp), intent(in) :: IMORS, MS2ARR(*)
-integer(kind=iwp) :: I, IB, IBIT
+integer(kind=iwp), intent(in) :: NSIZE, INULL
+integer(kind=iwp), intent(out) :: ITAB(NSIZE,2)
+integer(kind=iwp) :: I
 
-MorsSpin = 0
-if (IMORS < 0) then
-  write(u6,*) ' MorsSpin: Bad IMORS=',IMORS
+if (NSIZE < NHASH) then
+  write(u6,*) ' HSHINI: Table size must be at least as'
+  write(u6,*) '         big as NHASH, presently =',NHASH
   call ABEND()
 end if
-IB = IMORS
-do I=1,MORSBITS
-  IBIT = mod(IB,2)
-  IB = IB/2
-  if (IBIT == 1) MorsSpin = MorsSpin+MS2ARR(I)
-end do
+ITAB(:,:) = INULL
+ITAB(NHASH+1:NSIZE-1,1) = [(I+1,I=NHASH+1,NSIZE-1)]
+ITAB(NSIZE,2) = NHASH+1
 
-end function MorsSpin
+end subroutine HSHINI

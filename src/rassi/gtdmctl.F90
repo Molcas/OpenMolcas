@@ -15,14 +15,17 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: MUL, nIrrep
 use frenkel_global_vars, only: DoCoul
 use CI_Lib_Info, only: CI_Lib_Space
+use CI_Verify_Options, only: CI_Verify
+use RASSI_CI_Lib, only: RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Overlap, RASSI_CI_Same_Graph, &
+                        RASSI_CI_TDM1, RASSI_CI_TDM2
 use CI_Lib_States, only: CI_CITRA, CI_Free_State, CI_Print_Graph
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
 use CI_Input, only: NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T
 use rasscf_global, only: DoDMRG
 use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
-use rassi_global_arrays, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, HAM, OrbTab, PART, REST1, REST2, SFDYS, SPNTAB1, SPNTAB2, &
-                               SSTAB, TRANS1, TRANS2
+use rassi_global_arrays, only: HAM, PART, SFDYS
+use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, REST1, REST2, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
 use Cntrl, only: CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, ISTAT, &
                  iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, NSTAT, &
                  NSTATE, PRCI, QDPT2EV, QDPT2SC, RASTYP, SAVEDENS, SECOND_TIME, sonatnstate, TDYS
@@ -65,6 +68,8 @@ real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CMO1(:), CMO2(:), DCHSM(
                               ThetaN(:), TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), &
                               WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
+real(kind=wp), allocatable :: CITOT1(:,:), CITOT2(:,:)
+logical(kind=iwp) :: Chk_CI_Lib, Need_SD, Use_CI_Lib
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
 integer(kind=iwp), external :: IsFreeUnit
@@ -586,6 +591,19 @@ else
   NDET2 = 1 ! minimum to avoid runtime error
 end if
 !-------------------------------------------------------------
+! The states of one CI graph (same number of active electrons, spin and
+! RAS restrictions; any symmetries): overlap, 1-TDM, spin 1-TDM and 2-TDM
+! from the CI library. MOLCAS_CI_VERIFY=SIGMA compares them with the
+! determinant code. The determinant expansion is needed only for the other
+! pairs, the check, and the printed or stored determinant coefficients.
+Use_CI_Lib = .not. doDMRG
+if (Use_CI_Lib) Use_CI_Lib = RASSI_CI_Same_Graph(NACTE1,MPLET1,NHOL11,NELE31,WFTP1,NACTE2,MPLET2,NHOL12,NELE32,WFTP2)
+Chk_CI_Lib = Use_CI_Lib .and. CI_Verify('SIGMA')
+Need_SD = (.not. Use_CI_Lib) .or. Chk_CI_Lib .or. CIH5 .or. (PRCI .and. (JOB1 /= JOB2))
+if (Use_CI_Lib) then
+  call mma_allocate(CITOT1,NCONF1,NSTAT(JOB1),Label='CITOT1')
+  call mma_allocate(CITOT2,NCONF2,NSTAT(JOB2),Label='CITOT2')
+end if
 call mma_allocate(DETTOT1,NDET1,NSTAT(JOB1),Label='DETTOT1')
 call mma_allocate(DETTOT2,NDET2,NSTAT(JOB2),Label='DETTOT2')
 call mma_allocate(detocc,max(nDet1,nDet2),label='detocc')
@@ -606,7 +624,8 @@ do IST=1,NSTAT(JOB1)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call CI_CITRA(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,NOSH,NISH,NASH)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
-    call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
+    if (Use_CI_Lib) CITOT1(:,IST) = CI1(:)
+    if (Need_SD) call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -657,7 +676,8 @@ do JST=1,NSTAT(JOB2)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
-    call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
+    if (Use_CI_Lib) CITOT2(:,JST) = CI2(:)
+    if (Need_SD) call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
 
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
@@ -717,6 +737,7 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     SIJ = Zero
     DYSAMP = Zero
+    if (Use_CI_Lib .and. (IF00 .or. IF11 .or. IF22)) call RASSI_CI_Count_Pair()
     ! +++ J. Norell 12/7 - 2018
     ! +++ Modified by Bruno Tenorio, 2020
     ! Dyson amplitudes:
@@ -800,8 +821,13 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     ! General 1-particle transition density matrix:
     if (IF11) then
-      call MKTDM1(LSYM1,MPLET1,MSPROJ1,FSBTAB1,LSYM2,MPLET2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,SIJ,NASHT,TRAD,TRASD,WERD,ISTATE, &
-                  JSTATE,job1,job2,OrbTab)
+      if ((.not. Use_CI_Lib) .or. Chk_CI_Lib) &
+        call MKTDM1(LSYM1,MPLET1,MSPROJ1,FSBTAB1,LSYM2,MPLET2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,SIJ,NASHT,TRAD,TRASD,WERD, &
+                    ISTATE,JSTATE,job1,job2,OrbTab)
+      if (Chk_CI_Lib) call RASSI_CI_Check_TDM1(iState1,LSYM1,MPLET1,MSPROJ1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST), &
+                                               NASHT,SIJ,TRAD(1:NASHT**2),TRASD(1:NASHT**2),WERD(1:NASHT**2))
+      if (Use_CI_Lib) call RASSI_CI_TDM1(iState1,LSYM1,MPLET1,MSPROJ1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT, &
+                                         SIJ,TRAD(1:NASHT**2),TRASD(1:NASHT**2),WERD(1:NASHT**2))
       ! Calculate Natural Transition Orbital (NTO):
       if (IFNTO) then
         DoNTO = job1 /= job2
@@ -912,7 +938,11 @@ job2_loop: do JST=1,NSTAT(JOB2)
 #       ifdef _DMRG_
         if (.not. doDMRG) then
 #       endif
-          SIJ = OVERLAP_RASSI(FSBTAB1,FSBTAB2,DET1,DET2)
+          if (Use_CI_Lib) then
+            SIJ = RASSI_CI_Overlap(LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST))
+          else
+            SIJ = OVERLAP_RASSI(FSBTAB1,FSBTAB2,DET1,DET2)
+          end if
 #       ifdef _DMRG_
         else
           sij = qcmaquis_mpssi_overlap(qcm_prefixes(job1),LROOT(ISTATE),qcm_prefixes(job2),LROOT(JSTATE),.true.)
@@ -928,7 +958,10 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     !> General 2-particle transition density matrix:
     if (IF22) then
-      call MKTDM2(LSYM1,MSPROJ1,FSBTAB1,LSYM2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,NTDM2,TDM2,OrbTab)
+      if ((.not. Use_CI_Lib) .or. Chk_CI_Lib) &
+        call MKTDM2(LSYM1,MSPROJ1,FSBTAB1,LSYM2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,NTDM2,TDM2,OrbTab)
+      if (Chk_CI_Lib) call RASSI_CI_Check_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
+      if (Use_CI_Lib) call RASSI_CI_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
 
       !> Compute 2-electron contribution to Hamiltonian matrix element:
       if (IFTWO .and. (MPLET1 == MPLET2)) HTWO = DDOT_(NTDM2,TDM2,1,TUVX,1)
@@ -1157,6 +1190,8 @@ if (JOB1 /= JOB2) then
 end if
 nullify(DET1,DET2)
 call mma_deallocate(DETTOT1)
+call mma_deallocate(CITOT1,safe='*')
+call mma_deallocate(CITOT2,safe='*')
 call mma_deallocate(DETTOT2)
 call mma_deallocate(detocc)
 call mma_deallocate(CI2)

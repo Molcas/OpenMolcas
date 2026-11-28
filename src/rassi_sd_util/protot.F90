@@ -26,7 +26,7 @@ subroutine PROTOT(NPORB,NPSDSZ,IPSDMS,NPCSFSZ,IPCSFCP,PCSFTOSD)
 !         PCSFTOSD :  NPSDSZ X NPCSFSZ MATRIX
 !                GIVING EXPANSION FROM P-SD'S TO P-CSF'S
 
-use rassi_aux, only: ipglob
+use RASSI_SD_Data, only: SD_Print
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -38,7 +38,7 @@ real(kind=wp) :: COEF1, COEF2
 integer(kind=iwp), parameter :: ASPIN = 1, BSPIN = 0, DWNCPL = 0, UPCPL = 1
 
 do JCSF=1,NPCSFSZ
-  if (IPGLOB >= 5) write(u6,*) ' ....Output for P-CSF ',JCSF
+  if (SD_Print >= 5) write(u6,*) ' ....Output for P-CSF ',JCSF
   do JDET=1,NPSDSZ
     ! EXPANSION COEFFICIENT OF DETERMINANT JDET FOR P-CSF JCSF
     COEF1 = One

@@ -2050,15 +2050,14 @@ subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,R
   call mma_allocate(R1,N,N,Label='R1')
   if (iOpSpin == 1) then
     ! the spin density (M_S = S, Wigner-Eckart form, sg_trans_pdm), the
-    ! states of the same symmetry
-    if ((iLSym /= iRSym) .or. (nL /= nR)) call Not_Yet('CI_Lib_Dens','spin densities between symmetries')
+    ! states of any symmetries
     call mma_allocate(RS,N,N,Label='RS')
-    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),L,R,nL,iLSym,N,RS,R1,.true.)
+    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),nL,L,iLSym,nR,R,iRSym,N,RS,R1,.true.)
     call mma_deallocate(RS)
-  else if ((I12 == 1) .and. (iLSym == iRSym) .and. (nL == nR)) then
-    ! one-body, one symmetry: sg_trans_pdm (no two-body part)
+  else if (I12 == 1) then
+    ! one-body: sg_trans_pdm (no two-body part)
     call mma_allocate(RS,N,N,Label='RS')
-    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),L,R,nL,iLSym,N,R1,RS,.false.)
+    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),nL,L,iLSym,nR,R,iRSym,N,R1,RS,.false.)
     call mma_deallocate(RS)
   else
     call mma_allocate(R2,nTri_Elem(N**2),Label='R2')

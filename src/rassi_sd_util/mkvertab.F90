@@ -11,8 +11,8 @@
 
 subroutine mkVERTAB(NACTEL,M2SPIN,LSYM,NPART,NGASORB,NGASLIM,ISSTAB,NFSB0,NRDETS0,NFSB,NRDETS)
 
-use rassi_global_arrays, only: FSBARR
-use cntrl, only: MORSBITS
+use RASSI_SD_Data, only: FSBARR
+use RASSI_SD_Data, only: MORSBITS
 use Symmetry_Info, only: MUL, nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6

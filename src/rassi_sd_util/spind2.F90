@@ -12,7 +12,7 @@
 subroutine SPIND2(ISYOP,MS2OP,IORBTAB,ISSTAB,IFSBTAB1,IFSBTAB4,PSI1,PSI4,SPD2)
 
 use Index_Functions, only: nTri_Elem
-use rassi_global_arrays, only: FSBANN1, FSBANN2, FSBANN3, FSBANN4
+use RASSI_SD_Data, only: FSBANN1, FSBANN2, FSBANN3, FSBANN4
 use Symmetry_Info, only: MUL
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One

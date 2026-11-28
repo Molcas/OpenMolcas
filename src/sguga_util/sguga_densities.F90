@@ -215,17 +215,20 @@ subroutine SD_Fill(SGS,CIS,EXS,r,Lv,n,ISYCI,CI,nA,A,B,tCI)
 
 end subroutine SD_Fill
 
-!> Transition densities between the CSF vectors Bra and Ket of symmetry
-!> ISYCI (two states of the same spin S, M_S = S), square over the levels,
-!> T1DM(p,q) = <Bra|E_pq|Ket>, and, if Spin, the transition spin density
+!> Transition densities between the CSF vectors Bra (symmetry BraSym) and
+!> Ket (KetSym), two states of the same spin S with M_S = S, square over the
+!> levels: T1DM(p,q) = <Bra|E_pq|Ket> and, if Spin, the transition spin
+!> density
 !>
 !>   T1SDM(p,q) = 1/(S+1) [ (2 - N/2) T_pq - Sum_r <Bra|E_pr E_rq|Ket> + n T_pq ]
 !>
 !> (as in sg_spin_pdm: S_+ annihilates both states, so <Bra|S.T|Ket> =
-!> (S+1) <Bra|T_z|Ket>). The products are taken in the order that is exact
-!> in a RAS graph: (E_rp Bra).(E_rq Ket) for r <= max(p,q), otherwise
+!> (S+1) <Bra|T_z|Ket>; this holds for any spatial symmetries). Only the
+!> elements of the operator symmetry Mul(BraSym,KetSym) are nonzero. The
+!> products are taken in the order that is exact in a RAS graph:
+!> (E_rp Bra).(E_rq Ket) for r <= max(p,q), otherwise
 !> (E_qr Bra).(E_pr Ket) + T_pq - delta_pq T_rr.
-subroutine sg_trans_pdm(SGS,CIS,EXS,Bra,Ket,lCI,ISYCI,nL,T1DM,T1SDM,Spin)
+subroutine sg_trans_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,T1DM,T1SDM,Spin)
 
   use Symmetry_Info, only: Mul
   use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
@@ -237,28 +240,30 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,Bra,Ket,lCI,ISYCI,nL,T1DM,T1SDM,Spin)
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
-  integer(kind=iwp), intent(in) :: lCI, ISYCI, nL
-  real(kind=wp), intent(in) :: Bra(lCI), Ket(lCI)
+  integer(kind=iwp), intent(in) :: nBra, BraSym, nKet, KetSym, nL
+  real(kind=wp), intent(in) :: Bra(nBra), Ket(nKet)
   real(kind=wp), intent(out) :: T1DM(nL,nL), T1SDM(nL,nL)
   logical(kind=iwp), intent(in) :: Spin
-  integer(kind=iwp) :: p, q, r, MaxDim, nS
+  integer(kind=iwp) :: iOpSym, MaxDim, nS, p, q, r, tBra, tKet
   real(kind=wp) :: S, X
-  real(kind=wp), allocatable :: Sgm(:), AB(:,:), AK(:,:), BB(:,:), BK(:,:), G(:,:)
+  real(kind=wp), allocatable :: AB(:,:), AK(:,:), BB(:,:), BK(:,:), G(:,:), Sgm(:)
 
-  integer(kind=iwp) :: tBra, tKet
+  if ((nBra /= CIS%nCSF(BraSym)) .or. (nKet /= CIS%nCSF(KetSym))) &
+    call SysAbendMsg('sg_trans_pdm','the bra or ket length differs from the CSF count of its symmetry','')
+  iOpSym = Mul(BraSym,KetSym)
   tBra = SG_New_Tag()
   tKet = SG_New_Tag()
   T1DM(:,:) = Zero
   T1SDM(:,:) = Zero
   MaxDim = maxval(CIS%nCSF(:))
   call mma_allocate(Sgm,MaxDim,Label='TD_Sgm')
-  ! T_pq = Bra.(E_pq Ket), totally symmetric part only
+  ! T_pq = Bra.(E_pq Ket), the elements of the operator symmetry
   do p=1,nL
     do q=1,nL
-      if (SGS%ISm(p) /= SGS%ISm(q)) cycle
+      if (Mul(SGS%ISm(p),SGS%ISm(q)) /= iOpSym) cycle
       Sgm(:) = Zero
-      call SG_Epq_Psi(SGS,CIS,EXS,p,q,One,ISYCI,Ket,Sgm,CI_Tag=tKet)
-      T1DM(p,q) = dot_product(Bra(1:lCI),Sgm(1:lCI))
+      call SG_Epq_Psi(SGS,CIS,EXS,p,q,One,KetSym,Ket,Sgm,CI_Tag=tKet)
+      T1DM(p,q) = dot_product(Bra(:),Sgm(1:nBra))
     end do
   end do
   call mma_deallocate(Sgm)
@@ -278,18 +283,21 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,Bra,Ket,lCI,ISYCI,nL,T1DM,T1SDM,Spin)
       AK(:,q) = Zero
       BB(:,q) = Zero
       BK(:,q) = Zero
-      call SG_Epq_Psi(SGS,CIS,EXS,r,q,One,ISYCI,Bra,AB(:,q),CI_Tag=tBra)
-      call SG_Epq_Psi(SGS,CIS,EXS,r,q,One,ISYCI,Ket,AK(:,q),CI_Tag=tKet)
-      call SG_Epq_Psi(SGS,CIS,EXS,q,r,One,ISYCI,Bra,BB(:,q),CI_Tag=tBra)
-      call SG_Epq_Psi(SGS,CIS,EXS,q,r,One,ISYCI,Ket,BK(:,q),CI_Tag=tKet)
+      call SG_Epq_Psi(SGS,CIS,EXS,r,q,One,BraSym,Bra,AB(:,q),CI_Tag=tBra)
+      call SG_Epq_Psi(SGS,CIS,EXS,r,q,One,KetSym,Ket,AK(:,q),CI_Tag=tKet)
+      call SG_Epq_Psi(SGS,CIS,EXS,q,r,One,BraSym,Bra,BB(:,q),CI_Tag=tBra)
+      call SG_Epq_Psi(SGS,CIS,EXS,q,r,One,KetSym,Ket,BK(:,q),CI_Tag=tKet)
     end do
     do p=1,nL
       do q=1,nL
-        if (SGS%ISm(p) /= SGS%ISm(q)) cycle
-        nS = CIS%nCSF(Mul(ISYCI,Mul(SGS%ISm(r),SGS%ISm(q))))
+        if (Mul(SGS%ISm(p),SGS%ISm(q)) /= iOpSym) cycle
         if (r <= max(p,q)) then
+          ! E_rp Bra and E_rq Ket: symmetry Mul(KetSym,Gamma_r Gamma_q)
+          nS = CIS%nCSF(Mul(KetSym,Mul(SGS%ISm(r),SGS%ISm(q))))
           X = dot_product(AB(1:nS,p),AK(1:nS,q))
         else
+          ! E_qr Bra and E_pr Ket: symmetry Mul(KetSym,Gamma_p Gamma_r)
+          nS = CIS%nCSF(Mul(KetSym,Mul(SGS%ISm(p),SGS%ISm(r))))
           X = dot_product(BB(1:nS,q),BK(1:nS,p))+T1DM(p,q)
           if (p == q) X = X-T1DM(r,r)
         end if
@@ -299,7 +307,7 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,Bra,Ket,lCI,ISYCI,nL,T1DM,T1SDM,Spin)
   end do
   do p=1,nL
     do q=1,nL
-      if (SGS%ISm(p) /= SGS%ISm(q)) cycle
+      if (Mul(SGS%ISm(p),SGS%ISm(q)) /= iOpSym) cycle
       T1SDM(p,q) = ((Two-Half*real(SGS%nActEl,kind=wp))*T1DM(p,q)-G(p,q)+real(nL,kind=wp)*T1DM(p,q))/(S+One)
     end do
   end do

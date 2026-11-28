@@ -13,7 +13,7 @@
 
 subroutine MKDYSORB(IORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,PSI1,PSI2,IF10,IF01,DYSAMP,DYSCOF)
 
-use rassi_global_arrays, only: FSBANN1, FSBANN2
+use RASSI_SD_Data, only: FSBANN1, FSBANN2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

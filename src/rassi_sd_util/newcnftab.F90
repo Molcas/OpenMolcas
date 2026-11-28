@@ -12,7 +12,7 @@
 subroutine NEWCNFTAB(NEL,NORB,MINOP,MAXOP,LSYM,NGAS,NGASORB,NGASLIM,IFORM,ICASE)
 
 use Index_Functions, only: nTri_Elem, nTri_Elem1
-use rassi_global_arrays, only: CnfTab1, CnfTab2
+use RASSI_SD_Data, only: CnfTab1, CnfTab2
 use Symmetry_Info, only: nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
