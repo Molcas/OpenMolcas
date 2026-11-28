@@ -253,6 +253,7 @@ character(len=lw), parameter :: LabelsDA(nTocDA) = [ &
 !> - '``Total Nuclear Charge``'
 !> - '``Numerical Gradient rDelta``'
 !> - '``Total Charge``'              total number of electrons.
+!> - '``FDET energy``'               Total FDET (orbital-free embedding) energy E(A+B) of the last RASSCF calculation.
 
 character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'CASDFT energy   ','CASPT2 energy   ','CASSCF energy   ','Ener_ab         ', & !  1- 4
@@ -265,7 +266,7 @@ character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'Timestep        ','MD_Etot         ','Max error       ','Total Charge    ', & ! 29-32
                                 'DFT exch coeff  ','DFT corr coeff  ','Value_l         ','R_WF_HMC        ', & ! 33-36
                                 'RF Pot Energy   ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    ', & ! 37-40
-                                '                ','                ','                ','                ', & ! 41-44
+                                'FDET energy     ','                ','                ','                ', & ! 41-44
                                 '                ','                ','                ','                ', & ! 45-48
                                 '                ','                ','                ','                ', & ! 49-52
                                 '                ','                ','                ','                ', & ! 53-56
@@ -357,6 +358,9 @@ character(len=lw), parameter :: LabelsIA(nTocIA) = [ &
 !> - '``Invert constraints``'
 !> - '``Keep old gradient``'
 !> - '``embpot``'                     Flag whether an embedding potential is present
+!> - '``FDET SC flag``'               OFE/FDET (RASSCF): 0 embedding potential not self-consistent with the wave function
+!>                                    (CIONLY, or fixed potential from PRERFIL), 1 self-consistent, one root,
+!>                                    2 self-consistent, state average
 !> - '``EFP``'                        Flag Effective fragment potentials
 !> - '``Coor_Type``'                  EFP fragment coordinate format
 !> - '``nEFP_Coor``'                  Associated number of coordinates per fragment
@@ -386,7 +390,7 @@ character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'nEFP_Coor       ','Relax Original r','Unique centers  ','nXF             ', & !  69- 72
                                 'CSPF            ','NCONF           ','SH RASSI run    ','isCMSNAC        ', & !  73- 76
                                 'isMECIMSPD      ','CalcNAC_Opt     ','MECI_via_SLAPAF ','nPtDisp         ', & !  77- 80
-                                'Slapaf NumDiff  ','                ','                ','                ', & !  81- 84
+                                'Slapaf NumDiff  ','FDET SC flag    ','                ','                ', & !  81- 84
                                 '                ','                ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96
