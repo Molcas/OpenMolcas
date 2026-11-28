@@ -58,7 +58,7 @@ end if
 ! ---------
 
 call mma_allocate(CMOscr,nBasis,nOrb2Loc,label='CMOscr')
-CMOscr(:,:) = CMO
+CMOscr(:,:) = CMO(:,:)
 call DGEMM_('N','N',nBasis,nOrb2Loc,nOrb2Loc,One,CMOscr,nBasis,U,nOrb2Loc,Zero,CMO,nBasis)
 call mma_deallocate(CMOscr)
 

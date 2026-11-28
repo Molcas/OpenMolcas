@@ -197,6 +197,4 @@ end if
 call RecPrt(' PAO',' ',PAO,lZeta*lEta,mPAO)
 #endif
 
-return
-
 end subroutine Screen_mck

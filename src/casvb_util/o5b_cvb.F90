@@ -41,6 +41,4 @@ if ((dxnrm > hh) .or. scalesmall(ipu)) then
   dxnrm = hh
 end if
 
-return
-
 end subroutine o5b_cvb

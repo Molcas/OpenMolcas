@@ -24,7 +24,7 @@ real(kind=wp), intent(inout) :: Frenkeltri(nTri_Elem(ndim))
 integer(kind=iwp) :: a, b, d1lines, d2lines, I, IO, iPL, J, K, L, LUT1, ntrans, run, tri
 real(kind=wp) :: DIPNORM, GS
 character(len=13) :: filnam, filnam1, filnam2, filnam3
-integer(kind=iwp), allocatable :: I1(:), I2(:), F1(:), F2(:)
+integer(kind=iwp), allocatable :: F1(:), F2(:), I1(:), I2(:)
 real(kind=wp), allocatable :: D1X(:), D1Y(:), D1Z(:), D2X(:), D2Y(:), D2Z(:), Dip1(:,:,:), Dip2(:,:,:), DipFrintermx(:,:), &
                               DipFrintermx2(:,:), DipFrintermy(:,:), DipFrintermy2(:,:), DipFrintermz(:,:), DipFrintermz2(:,:), &
                               DipFrx(:,:), DipFry(:,:), DipFrz(:,:), E_FRENKEL(:), EDIFF(:), EigEn(:), EigEnHa(:), &
@@ -164,7 +164,7 @@ end do
 write(u6,*) 'Hamiltonian eigenvalues [eV]:'
 do i=1,ndim
   E_FRENKEL(i) = Frenkeltri(nTri_Elem(i))
-  write(u6,*) Frenkeltri(nTri_ELem(i))
+  write(u6,*) Frenkeltri(nTri_Elem(i))
 end do
 
 call Add_Info('E_FRENKEL',E_FRENKEL,ndim,6)

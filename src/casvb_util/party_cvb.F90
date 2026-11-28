@@ -23,8 +23,8 @@ implicit none
 real(kind=wp) :: party_cvb
 integer(kind=iwp), intent(in) :: n, iperm(n)
 integer(kind=iwp) :: i, iswp, j, ntransp
-integer(kind=iwp), allocatable :: tmp(:)
 logical(kind=iwp) :: done
+integer(kind=iwp), allocatable :: tmp(:)
 
 call mma_allocate(tmp,n,label='tmp')
 tmp(:) = iperm(:)
@@ -60,7 +60,5 @@ else
 end if
 
 call mma_deallocate(tmp)
-
-return
 
 end function party_cvb

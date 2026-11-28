@@ -25,6 +25,4 @@ MorsCre = ibset(IMORS,IPOS-1)
 ISGN = MorsParity(IMORS/(2**(IPOS-1)))
 MorsCre = ISGN*MorsCre
 
-return
-
 end function MorsCre

@@ -130,14 +130,14 @@ do i=1,mAtoms
   do k=1,Subs
     if (.not. lmass) then
       IsoNum = ElementList(AtNum)%Isotopes(k)%A
-      if (IsoNum == nint(dMass/UtoAU)) cycle
+      if (IsoNum == nint(dMass/UtoAU,kind=iwp)) cycle
       call Isotope(IsoNum,AtNum,Mass(i))
     end if
 
     H2(:,:) = H(:,:)
     write(u6,*) 'Masses:'
     write(u6,*) '======='
-    write(u6,'(20I4)') (nint(mass(l)/UtoAU),l=1,mAtoms)
+    write(u6,'(20I4)') (nint(mass(l)/UtoAU,kind=iwp),l=1,mAtoms)
     write(u6,*)
     write(u6,*)
     write(u6,*) 'Frequencies:'
@@ -179,7 +179,7 @@ do iElement=1,MaxAtomNum
       Changed = .false.
       do i=1,mAtoms
         if (PTab(iElement) == Element(i)) then
-          if (IsoNum /= nint(DefMass(i)/UtoAU)) Changed = .true.
+          if (IsoNum /= nint(DefMass(i)/UtoAU,kind=iwp)) Changed = .true.
           Mass(i) = MassIso
         end if
       end do
@@ -188,7 +188,7 @@ do iElement=1,MaxAtomNum
         H2(:,:) = H(:,:)
         write(u6,*) 'Masses:'
         write(u6,*) '======='
-        write(u6,'(20I4)') (nint(mass(l)/UtoAU),l=1,mAtoms)
+        write(u6,'(20I4)') (nint(mass(l)/UtoAU,kind=iwp),l=1,mAtoms)
         write(u6,*)
         write(u6,*)
         write(u6,*) 'Frequencies:'
@@ -235,7 +235,7 @@ if (double) then
     do k=1,Subs
       if (.not. lmass) then
         IsoNum = ElementList(AtNum)%Isotopes(k)%A
-        if (IsoNum == nint(dMass1/UtoAU)) cycle
+        if (IsoNum == nint(dMass1/UtoAU,kind=iwp)) cycle
         call Isotope(IsoNum,AtNum,Mass(i))
       end if
 
@@ -259,14 +259,14 @@ if (double) then
         do l=1,Subs2
           if (.not. lmass) then
             IsoNum = ElementList(AtNum2)%Isotopes(l)%A
-            if (IsoNum == nint(dMass2/UtoAU)) cycle
+            if (IsoNum == nint(dMass2/UtoAU,kind=iwp)) cycle
             call Isotope(IsoNum,AtNum2,Mass(j))
           end if
 
           H2(:,:) = H(:,:)
           write(u6,*) 'Masses:'
           write(u6,*) '======='
-          write(u6,'(20I4)') (nint(mass(m)/UtoAU),m=1,mAtoms)
+          write(u6,'(20I4)') (nint(mass(m)/UtoAU,kind=iwp),m=1,mAtoms)
           write(u6,*)
           write(u6,*)
           write(u6,*) 'Frequencies:'
@@ -303,7 +303,5 @@ call mma_deallocate(Coord)
 
 call CollapseOutput(0,'   Isotopic shifts:')
 write(u6,*)
-
-return
 
 end subroutine isoloop

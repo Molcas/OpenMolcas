@@ -40,6 +40,7 @@ subroutine TRACTL(NCMO,CMO,iPart)
 !
 ! 98-09-02 J.Hasegawa Modified for non-squared integrals.
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use caspt2_global, only: LUINTM
 use Orbital_Spaces, only: nAsh
@@ -53,7 +54,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nCMO, iPart
-real(kind=wp), intent(in):: CMO(nCMO)
+real(kind=wp), intent(in) :: CMO(nCMO)
 integer(kind=iwp) :: I, IERR, iiPart, IRC, ISYM, Keep(8), KEEPP, KEEPQ, KEEPR, KEEPS, KEEPT, L2, L2M, LATRU, LATUS, lBuf, LIADUT, &
                      LMOP1, LMOQ1, LMOR1, LMOS1, LPQRS, LPQTU, LRS, LRSmx, LRUPQM, LTARU, LTAUS, LTUPQM, LTUPQX, LTURS, LTURSM, &
                      LURPQM, LW1, LW2, LW2B, LW3, LW3B, LW4, LW4B, LW5, LW6, MaxRS, MEMLFT, MEMT, MEMX, Mxx1, Mxx2, Mxx3, &
@@ -87,7 +88,7 @@ end do
 
 !*JHsta
 call GetOrd(IRC,iSquar,nSymXX,nBasXX,Keep)
-if (OUTFMT == 'LONG    ') then
+if (OUTFMT == 'LONG') then
   if (iSquar) write(u6,*) 'TRACTL OrdInt status: squared'
   if (.not. iSquar) write(u6,*) 'TRACTL OrdInt status: non-squared'
 end if
@@ -245,15 +246,13 @@ do NSP=1,NSYM
         ! FIRST ALLOCATE AND CHECK MEMORY
 
         NBPQ = NBP*NBQ
-        if (ISP == ISQ) NBPQ = (NBP**2+NBP)/2
+        if (ISP == ISQ) NBPQ = nTri_Elem(NBP)
         NBRS = NBR*NBS
-        if (ISR == ISS) NBRS = (NBR**2+NBR)/2
+        if (ISR == ISS) NBRS = nTri_Elem(NBR)
         NOTU = NOCR*NOCS
-        if (ISR == ISS) NOTU = (NOCR**2+NOCR)/2
+        if (ISR == ISS) NOTU = nTri_Elem(NOCR)
 
-        if (IFTEST) then
-          write(u6,'(1X,4I2,2X,4I4,2X,4I4,2X,4I4)') NSP,NSQ,NSR,NSS,NBP,NBQ,NBR,NBS,NOP,NOQ,NOR,NOS,NOCP,NOCQ,NOCR,NOCS
-        end if
+        if (IFTEST) write(u6,'(1X,4I2,2X,4I4,2X,4I4,2X,4I4)') NSP,NSQ,NSR,NSS,NBP,NBQ,NBR,NBS,NOP,NOQ,NOR,NOS,NOCP,NOCQ,NOCR,NOCS
 
         !JHsta
         Mxx1 = max(lBuf,NOP*NBQ,NBP*NOCQ,NOCP*NBQ)
@@ -288,9 +287,7 @@ do NSP=1,NSYM
           !LRUPQ = INT((One*MEMLFT*LRUPQ+MEMT-1)/MEMT)
           !LURPQ = INT((One*MEMLFT*LURPQ+MEMT-1)/MEMT)
           iiPart = 1
-          if (iPart > 0) then
-            iiPart = iPart
-          end if
+          if (iPart > 0) iiPart = iPart
 
           ! Preserve the historical TRA2 workspace estimate whenever the
           ! resulting partitioned buffers still fit in MEMLFT.
@@ -345,9 +342,9 @@ do NSP=1,NSYM
           XMEMT = XLPQRS+real(LTURS,kind=wp)
           ! XMEMT is NBRS*NBP*NBQ + NOCP*NOCQ*NBR*NBS
           if (XMEMT > real(MEMLFT,kind=wp)) then
-            LPQRS = int((real(MEMLFT,kind=wp)*XLPQRS)/XMEMT+Half)
+            LPQRS = int((real(MEMLFT,kind=wp)*XLPQRS)/XMEMT+Half,kind=iwp)
           else
-            LPQRS = int(XLPQRS)
+            LPQRS = int(XLPQRS,kind=iwp)
           end if
           ! XLPQRS, XMEMT not used after this.
           LRSmx = LPQRS/NBPQ
@@ -383,9 +380,7 @@ do NSP=1,NSYM
     end do
   end do
 end do
-if (IFTEST) then
-  write(u6,*) ' --------------------------------------------------------------'
-end if
+if (IFTEST) write(u6,*) ' --------------------------------------------------------------'
 call mma_deallocate(W1)
 
 ! FINALLY WRITE OUT THE DAFILE ADDRESS LIST ON UNIT 13
@@ -396,12 +391,10 @@ call iDAFILE(LUINTM,1,IAD2M,LIADUT,IAD13)
 !PAM01 Also transform 1-electron integrals, and put CMOs on LUONEM.
 !PAM01 call TRAONE(CMO,KEEP)
 
-return
-
 contains
 
 subroutine Error(code)
-  integer(kind=iwp) :: code
+  integer(kind=iwp), intent(in) :: code
   select case (code)
     case (1)
       ! HERE IF INTERPHASE FROM SORT IN ERROR

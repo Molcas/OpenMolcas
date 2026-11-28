@@ -40,6 +40,4 @@ do nga=1,nuga
   end do
 end do
 
-return
-
 end subroutine check_loops

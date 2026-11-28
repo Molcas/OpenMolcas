@@ -142,6 +142,4 @@ if (ldB) then
 # endif
 end if
 
-return
-
 end subroutine Dissoc

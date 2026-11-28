@@ -22,6 +22,4 @@ integer(kind=iwp), intent(out) :: NumCV(nSym)
 
 NumCV(:) = NumCho(1:nSym)
 
-return
-
 end subroutine INIT_NumCV

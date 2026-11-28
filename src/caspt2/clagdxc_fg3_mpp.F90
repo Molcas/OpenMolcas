@@ -276,7 +276,7 @@ do IBLOCK=1,NBLOCKS
     !  end do
     !end if
 
-     !! remaining F3 and G3 transformation in mkfg3
+    !! remaining F3 and G3 transformation in mkfg3
     if (iY == iX) then
       DF2(iT,iU,iV,iZ) = DF2(iT,iU,iV,iZ)-F3VAL
       DG2(iT,iU,iV,iZ) = DG2(iT,iU,iV,iZ)-EPSA(iU)*F3VAL
@@ -309,8 +309,6 @@ call mma_deallocate(BUFFB)
 call mma_deallocate(BUFFS)
 call mma_deallocate(INDI)
 call mma_deallocate(INDJ)
-
-return
 
 end subroutine CLagDXC_FG3_MPP
 

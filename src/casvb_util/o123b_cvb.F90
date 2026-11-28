@@ -64,6 +64,4 @@ ioptc = 0
 call makedx_cvb(odx,nparm,ioptc,eigvec,eigval,odxp,ogradp,owrk,.false.,nposeig,.false.,.false.,nnegeig,.false.,alfastart,eig)
 dxnrm = dnrm2_(nparm,odx,1)
 
-return
-
 end subroutine o123b_cvb

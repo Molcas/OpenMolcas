@@ -61,6 +61,4 @@ call DGetMo(Tmp2,nVecAC,nVecAC,nAlpha*nExpi*nTri_Elem1(la)*(2*iAng+1),F,nAlpha*n
 call mma_deallocate(Tmp2)
 call mma_deallocate(Tmp1)
 
-return
-
 end subroutine LToSph

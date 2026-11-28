@@ -29,6 +29,4 @@ integer(kind=iwp), parameter :: IRow(0:108) = [ &
 
 IRowAt = IRow(NumAt)
 
-return
-
 end function IRowAt

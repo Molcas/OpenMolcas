@@ -79,6 +79,4 @@ do K=1,ncont
   coeffst2a(:,K) = exponents(1:nprims)*coeffst2(:,K)
 end do
 
-return
-
 end subroutine chngcont

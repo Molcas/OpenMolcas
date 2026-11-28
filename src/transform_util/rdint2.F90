@@ -42,6 +42,7 @@ subroutine RDINT2(IPRX,DoTCVA)
 ! IAD2M(3,iSymIJAB)   EXCHANGE INTEGRALS <AB|TU> FOR SYM T < SYM U
 ! THE LAST ADDRESS IS ZERO IF SYM T = SYM U
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use caspt2_global, only: LUINTM
 use Orbital_Spaces, only: nAsh
@@ -73,9 +74,7 @@ do i=1,nSym
   nAsh(i) = 0
 end do
 call qpg_iArray('nAsh',Found,nData)
-if (Found .and. (nData == nSym)) then
-  call Get_iArray('nAsh',nAsh,nSym)
-end if
+if (Found .and. (nData == nSym)) call Get_iArray('nAsh',nAsh,nSym)
 ! End of replacement
 do i=1,nSym
   nOrb(i) = nBas(i)-nFro(i)-nDel(i)
@@ -173,7 +172,7 @@ do iSymI=1,NSYM
           IAD132 = IADX2
         end if
         LREC = nOrbA*nOrbB
-        if (iSymA == iSymB) LREC = (nOrbA**2+nOrbA)/2
+        if (iSymA == iSymB) LREC = nTri_Elem(nOrbA)
         LRECX = nOrbA*nOrbB
         if (.not. DoTCVA) LRECX = (nOrbA-nOccA)*(nOrbB-nOccB)
         LInt = 0
@@ -242,8 +241,6 @@ write(u6,*)
 write(u6,2010) LTotInt,LTotEx1,LTotEx2
 write(u6,*) '   LTotTot=',LTotInt+LTotEx1+LTotEx2
 write(u6,*)
-
-return
 
 1000 format(/1X,'SYMMETRY BLOCK < A B | I J >',4I4)
 1200 format(1X,A,I8)

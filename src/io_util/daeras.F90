@@ -93,9 +93,7 @@ isOpen(Lu) = 0
 
 if (Multi_File(Lu)) then
   if (MaxFileSize /= 0) then
-    if (Trace) then
-      write(u6,*) ' This is a partitioned data set'
-    end if
+    if (Trace) write(u6,*) ' This is a partitioned data set'
     do i=1,MaxSplitFile-1
       Lu_ = MPUnit(i,Lu)
       if (Lu_ >= 1) then
@@ -117,10 +115,6 @@ if (Multi_File(Lu)) then
   end if
 end if
 
-if (Trace) then
-  write(u6,*) ' >>> Exit DaEras <<<'
-end if
-
-return
+if (Trace) write(u6,*) ' >>> Exit DaEras <<<'
 
 end subroutine DaEras

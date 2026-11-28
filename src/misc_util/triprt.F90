@@ -88,14 +88,14 @@ else
   end do
   if (Amax /= Zero) then
     Pmax = log10(abs(Amax))
-    iPmax = int(One+Pmax)
+    iPmax = int(One+Pmax,kind=iwp)
     iPmax = max(1,iPmax)
   else
     iPmax = 1
   end if
   if (Amin /= Zero) then
     Pmin = log10(abs(Amin))
-    iPmin = int(One+Pmin)
+    iPmin = int(One+Pmin,kind=iwp)
     iPmin = max(1,iPmin)
   else
     iPmin = 1

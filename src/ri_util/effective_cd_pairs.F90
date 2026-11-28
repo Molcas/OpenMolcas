@@ -24,8 +24,8 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp), intent(out) :: nij_Eff
 integer(kind=iwp), allocatable, intent(out) :: ij2(:,:)
+integer(kind=iwp), intent(out) :: nij_Eff
 integer(kind=iwp) :: i, iAng, iCnttp, iIrrep, ij, ij_Eff, iOff, iShll, iSym, j, jOff, nAux_Tot, nij, nSkal_Valence, nVal_Tot
 integer(kind=iwp), allocatable :: ij3(:), SO_ab(:)
 
@@ -113,6 +113,5 @@ call mma_deallocate(ij3)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Effective_CD_Pairs

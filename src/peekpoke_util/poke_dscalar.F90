@@ -39,7 +39,7 @@
 
 subroutine Poke_dScalar(Label,val)
 
-use peekpoke, only: ds_label, ds_value, ds_no
+use peekpoke, only: ds_label, ds_no, ds_value
 use Definitions, only: wp, iwp
 
 implicit none
@@ -51,7 +51,7 @@ real(kind=wp), intent(in) :: val
 !----------------------------------------------------------------------*
 ! Define local variables                                               *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: indx, i
+integer(kind=iwp) :: i, indx
 
 !----------------------------------------------------------------------*
 ! Initialize local variables                                           *
@@ -73,9 +73,7 @@ end do
 ! Save data in buffer.                                                 *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (ds_no >= size(ds_value)) then
-    call SysAbendMsg('Poke_dScalar','Too many fields','Increase nTabDS and recompile')
-  end if
+  if (ds_no >= size(ds_value)) call SysAbendMsg('Poke_dScalar','Too many fields','Increase nTabDS and recompile')
   ds_no = ds_no+1
   indx = ds_no
 end if
@@ -85,6 +83,5 @@ ds_value(indx) = val
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Poke_dScalar

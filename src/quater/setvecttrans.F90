@@ -34,7 +34,7 @@ use Quater_globals, only: debug
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nat1, nat2, XYZ1(3), XYZ2(3)
+integer(kind=iwp), intent(in) :: nat1, XYZ1(3), nat2, XYZ2(3)
 real(kind=wp), intent(in) :: Geom1(3,nat1), Geom2(3,nat2)
 real(kind=wp), intent(out) :: V(3)
 real(kind=wp) :: O1(3), O2(3)
@@ -43,10 +43,6 @@ O1(:) = Geom1(:,XYZ1(1))
 O2(:) = Geom2(:,XYZ2(1))
 V(:) = O1(:)-O2(:)
 
-if (debug) then
-  call RecPrt('Vtrans',' ',V,3,1)
-end if
-
-return
+if (debug) call RecPrt('Vtrans',' ',V,3,1)
 
 end subroutine SetVectTrans

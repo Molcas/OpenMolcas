@@ -23,8 +23,8 @@ implicit none
 integer(kind=iwp), intent(in) :: iL
 real(kind=wp), intent(inout) :: dMul(nTri_Elem1(_MxM_))
 real(kind=wp), intent(in) :: Rotte(3,3), Sigge
-real(kind=wp) :: d1, d2, d3, dMTrans(6), Sig, TD(6,6)
 integer(kind=iwp) :: i, j
+real(kind=wp) :: d1, d2, d3, dMTrans(6), Sig, TD(6,6)
 
 #include "warnings.h"
 
@@ -70,7 +70,5 @@ else
   write(u6,*) 'Nope!, Error in sl_grad'
   call Quit(_RC_IO_ERROR_READ_)
 end if
-
-return
 
 end subroutine Rotation_qmstat

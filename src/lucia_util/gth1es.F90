@@ -11,7 +11,6 @@
 
 !#define _DEBUGPRINT_
 function GTH1ES(IREOTS,IPNT,H,IBSO,MXPNGAS,IBTSOB,NACOBS,IORB,ITP,ISM,JORB,JTP,JSM,IJSM)
-!
 ! correct combination of row and column symmetry is assumed
 ! IJSM = 1 => Lower triangular packed
 !      else=> No triangular packing

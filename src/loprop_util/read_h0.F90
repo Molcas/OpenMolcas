@@ -18,8 +18,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nSize
 real(kind=wp), intent(out) :: h0(nSize)
 logical(kind=iwp), intent(in) :: Restart
-character(len=8) :: Label
 integer(kind=iwp) :: iComp, iOpt0, iOpt1, iRc, iSyLbl, nInts(1)
+character(len=8) :: Label
 
 !                                                                      *
 !***********************************************************************
@@ -29,7 +29,7 @@ iOpt1 = ibset(0,sOpSiz)
 
 iComp = 1
 iSyLbl = 1
-Label = 'OneHam  '
+Label = 'OneHam'
 iRc = -1
 if (Restart) then
   call Get_dArray('LoProp H0',h0,nSize)
@@ -51,6 +51,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Read_h0

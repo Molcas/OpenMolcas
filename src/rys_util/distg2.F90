@@ -23,7 +23,7 @@ subroutine Distg2(g2,Hess,nHess,IndGrd,IfHss,IndHss,iuvwx,kOp,nop,Tr,IfGr)
 !             University of Lund, SWEDEN                               *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChTbl, iChBas
+use Symmetry_Info, only: iChBas, iChTbl, nIrrep
 use Index_Functions, only: iTri
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -186,9 +186,7 @@ do iIrrep=0,nIrrep-1
             ! multiply by two instead!
             !
             !----------------------------------------------------------*
-            if ((iCn /= jCn) .and. (iCar == jCar) .and. (abs(IndGrd(iCar,iCn,iIrrep)) == abs(IndGrd(jCar,jCn,iIrrep)))) then
-              ps = ps*Two
-            end if
+            if ((iCn /= jCn) .and. (iCar == jCar) .and. (abs(IndGrd(iCar,iCn,iIrrep)) == abs(IndGrd(jCar,jCn,iIrrep)))) ps = ps*Two
             !----------------------------------------------------------*
             !
             ! Sign due to which symmetry group the translation is in
@@ -216,7 +214,5 @@ end do
 #ifdef _DEBUGPRINT_
 call recprt('Distg2: Hess ',' ',Hess,1,nHess)
 #endif
-
-return
 
 end subroutine Distg2

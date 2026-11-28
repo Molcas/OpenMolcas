@@ -33,7 +33,7 @@ subroutine CHO_LK_SCF(rc,nDen,FLT,KLT,nForb,nIorb,Porb,PLT,FactXI,nScreen,dmpk,d
 use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRSh, nnBstRT, nnShl, nnShl_tot, nShell, &
                     nSym, NumCho, NumChT, timings
 use Symmetry_Info, only: Mul
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: Estimate, Update
 use Data_Structures, only: DSBA_Type, NDSBA_Type
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
@@ -54,7 +54,7 @@ integer(kind=iwp) :: i, i1, ia, iab, iabg, iag, iaSh, iaSkip, ib, iBatch, ibcoun
                      ioffa, iOffAB, ioffb, iOffShb, irc, ired1, IREDC, iS, ish, iShp, ISYM, iSyma, iTmp, IVEC2, iVrs, jDen, jK, &
                      jK_a, jml, jmlmax, JNUM, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, kOff(8,2), krs, kscreen, kSym, l, &
                      LFULL(2), LKsh, LKshp, LREAD, lSh, lSym, LWORK, MaxB, MaxRedT, MaxVecPerBatch, mDen, Mmax, mrs, mSh, mTvec, &
-                     MUSED, MxBasSh, n1, n2, nBatch, nBs, nMat, nnO, nRS, nT1, nT2, NumCV, numSh, NUMV, NumVT, nVec, nVrs, nOrb(8,2)
+                     MUSED, MxBasSh, n1, n2, nBatch, nBs, nMat, nnO, nOrb(8,2), nRS, nT1, nT2, NumCV, numSh, NUMV, NumVT, nVec, nVrs
 real(kind=wp) :: Fact, fcorr, LKThr, SKsh, tau(2), TCC1, TCC2, tcoul(2), TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, texch(2), &
                  thrv(2), tmotr(2), Tmp, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), tscrn(2), TWC1, TWC2, &
                  TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xTmp, YMax, YshMax
@@ -275,15 +275,17 @@ do iSyma=1,nSym
 
   LKshp = 0
 
+  iShp = 0
+
   do iaSh=1,nShell
 
     do ibSh=1,iaSh
 
-      iShp = iaSh*(iaSh-1)/2+ibSh
+      iShp = iShp+1
 
       nnBfShp(iShp,iSyma) = LKShp
 
-      LKShp = LKShp+nBasSh(iSyma,iaSh)*nBasSh(iSyma,ibSh)-(1-min((iaSh-ibSh),1))*nBasSh(iSyma,iaSh)*(nBasSh(iSyma,iaSh)-1)/2
+      LKShp = LKShp+nBasSh(iSyma,iaSh)*nBasSh(iSyma,ibSh)-(1-min((iaSh-ibSh),1))*nTri_Elem(nBasSh(iSyma,iaSh)-1)
 
     end do
 
@@ -609,12 +611,12 @@ do jSym=1,nSym
                   ! Exact bounds (quadratic scaling of the MO transformation)
                   !tbp, may 2013: reintroduce exact bound
                   if (MLk(jml,jK_a)*MLk(1,jK_a) >= tau(jDen)) then
-                  ! Here we use a non-exact bound for the exchange matrix
-                  ! The positive definiteness of the exchange matrix
-                  ! combined with the structure of the density matrix makes this
-                  ! bound acceptable and likely to be almost exact for what concerns
-                  ! the exchange energy
-                  !tbp if (MLk(jml,jK_a) >= xtau(jDen)) then
+                    ! Here we use a non-exact bound for the exchange matrix
+                    ! The positive definiteness of the exchange matrix
+                    ! combined with the structure of the density matrix makes this
+                    ! bound acceptable and likely to be almost exact for what concerns
+                    ! the exchange energy
+                    !tbp if (MLk(jml,jK_a) >= xtau(jDen)) then
                     numSh = numSh+1
                   else
                     jml = nShell  ! exit the loop
@@ -965,6 +967,8 @@ do jDen=1,nDen
 
   do iSym=1,nSym
 
+    iShp = 0
+
     do iaSh=1,nShell
 
       ioffa = kOffSh(iaSh,iSym)
@@ -973,7 +977,7 @@ do jDen=1,nDen
       ! -----------
       do ibSh=1,iaSh-1
 
-        iShp = iaSh*(iaSh-1)/2+ibSh
+        iShp = iShp+1
 
         iOffAB = nnBfShp(iShp,iSym)
 
@@ -990,7 +994,7 @@ do jDen=1,nDen
 
             iabg = iTri(iag,ibg)
 
-            FLT(jDen)%sb(iSym)%A1(iabg) = FLT(jDen)%sb(iSym)%A1(iabg)+KLT(jDen)%SB(iSym)%A1(iOffAB+iab)
+            FLT(jDen)%SB(iSym)%A1(iabg) = FLT(jDen)%SB(iSym)%A1(iabg)+KLT(jDen)%SB(iSym)%A1(iOffAB+iab)
 
           end do
 
@@ -1000,7 +1004,8 @@ do jDen=1,nDen
 
       ! ibSh = iaSh
       ! -----------
-      iShp = iaSh*(iaSh+1)/2
+
+      iShp = iShp+1
 
       iOffAB = nnBfShp(iShp,iSym)
 
@@ -1008,14 +1013,14 @@ do jDen=1,nDen
 
         do ia=ib,nBasSh(iSym,iaSh)
 
-          iab = ia*(ia-1)/2+ib
+          iab = iTri(ia,ib)
 
           iag = ioffa+ia
           ibg = ioffa+ib
 
-          iabg = iag*(iag-1)/2+ibg
+          iabg = iTri(iag,ibg)
 
-          FLT(jDen)%sb(iSym)%A1(iabg) = FLT(jDen)%sb(iSym)%A1(iabg)+KLT(jDen)%SB(iSym)%A1(iOffAB+iab)
+          FLT(jDen)%SB(iSym)%A1(iabg) = FLT(jDen)%SB(iSym)%A1(iabg)+KLT(jDen)%SB(iSym)%A1(iOffAB+iab)
 
         end do
 
@@ -1057,7 +1062,7 @@ if (timings) then
   write(u6,CFmt) '------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1078,11 +1083,11 @@ if (Debug) then ! to avoid double printing in SCF-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** FOCK MATRIX AO-BASIS ***** '
+  write(u6,'(6X,A)') '***** FOCK MATRIX AO-BASIS *****'
   do jDen=1,nDen
     if (nDen == 2) then
-      if (jden == 1) write(u6,'(6X,A)') '******** ALPHA SPIN ******** '
-      if (jden == 2) write(u6,'(6X,A)') '******** BETA SPIN ********* '
+      if (jden == 1) write(u6,'(6X,A)') '******** ALPHA SPIN ********'
+      if (jden == 2) write(u6,'(6X,A)') '******** BETA SPIN *********'
     end if
     do ISYM=1,NSYM
       if (NBAS(ISYM) > 0) then
@@ -1097,7 +1102,5 @@ end if
 #endif
 
 rc = 0
-
-return
 
 end subroutine CHO_LK_SCF

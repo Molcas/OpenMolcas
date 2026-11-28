@@ -37,7 +37,7 @@ if (INIT == 0) then
     do J=2,I/2
       IPOS = IPOS+1
       X = X*real(I+1-J,kind=wp)/real(J,kind=wp)
-      NOMTAB(IPOS) = nint(X)
+      NOMTAB(IPOS) = nint(X,kind=iwp)
     end do
   end do
   INIT = 1
@@ -49,7 +49,7 @@ else
   do K=2,MM
     X = X*real(N+1-K,kind=wp)/real(K,kind=wp)
   end do
-  NOVERM = nint(X)
+  NOVERM = nint(X,kind=iwp)
   if (X /= real(NOVERM,kind=wp)) then
     write(u6,*) ' NOVERM: Unable to compute N over M'
     write(u6,*) ' N=',N

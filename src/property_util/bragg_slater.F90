@@ -44,6 +44,4 @@ if (iAtmNr > size(BS_Radii)) then
 end if
 Bragg_Slater = BS_Radii(iAtmNr)/Angstrom
 
-return
-
 end function Bragg_Slater

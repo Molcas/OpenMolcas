@@ -38,6 +38,4 @@ nhelp2 = a%d(1,1)
 !3 refactoring
 wrk(nhelp2:nhelp2+nhelp3-1) = factor*wrk(nhelp2:nhelp2+nhelp3-1)
 
-return
-
 end subroutine minusa

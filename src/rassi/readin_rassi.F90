@@ -99,7 +99,7 @@ do
   if (LINE == '') cycle
   select case (LINE(1:4))
 
-    case ('END ')
+    case ('END')
       exit
 
     case ('TEST')
@@ -198,7 +198,7 @@ do
       do I=1,min(MXPROP,NSOPR)
         call UPCASE(SOPRNM(I))
         if (SOPRNM(I)(1:5) == 'MLTPL') then
-          if (SOPRNM(I)(7:8) == '  ') then
+          if (SOPRNM(I)(7:8) == '') then
             SOPRNM(I) = 'MLTPL  '//SOPRNM(I)(6:6)
           else if (SOPRNM(I)(8:8) == ' ') then
             SOPRNM(I) = 'MLTPL '//SOPRNM(I)(6:7)
@@ -212,7 +212,7 @@ do
       do I=1,min(MXPROP,NPROP)
         call UPCASE(PNAME(I))
         if (PNAME(I)(1:5) == 'MLTPL') then
-          if (PNAME(I)(7:8) == '  ') then
+          if (PNAME(I)(7:8) == '') then
             PNAME(I) = 'MLTPL  '//PNAME(I)(6:6)
           else if (PNAME(I)(8:8) == ' ') then
             PNAME(I) = 'MLTPL '//PNAME(I)(6:7)
@@ -464,7 +464,7 @@ do
     case ('MESO')
       PRMES = .true.
 
-    case ('HOP ')
+    case ('HOP')
       HOP = .true.
       NOHAM = .true.
 
@@ -487,7 +487,7 @@ do
       IFTRD1 = .true.
       IFTRD2 = .true.
 
-    case ('TDM ')
+    case ('TDM')
       IFTDM = .true.
 
     case ('DQVD')
@@ -525,7 +525,7 @@ do
       read(LuIn,*,iostat=istatus) RSTHR
       call LineCheck(istatus)
 
-    case ('CD  ')
+    case ('CD')
       ! Perform regular circular dichroism - velocity and mixed gauge
       DOCD = .true.
 

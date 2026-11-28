@@ -23,9 +23,9 @@ use Constants, only: Zero, Half, cZero, auToeV
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, j, k, l, ii, jj, kk, ll, iii, jjj, lu, max_i, max_j, n_sf
+integer(kind=iwp) :: i, ii, iii, j, jj, jjj, k, kk, l, ll, lu, max_i, max_j, n_sf
 real(kind=wp) :: max_k
-real(kind=wp), allocatable :: omega_ab(:,:), kab_real(:,:)
+real(kind=wp), allocatable :: kab_real(:,:), omega_ab(:,:)
 complex(kind=wp), allocatable :: k_ab(:,:)
 character(len=*), parameter :: format1 = '(2(i8),2(g15.8,1x))'
 integer(kind=iwp), external :: isFreeUnit
@@ -41,7 +41,7 @@ call mma_allocate(k_ab,Nstate,Nstate)
 call mma_allocate(omega_ab,Nstate,Nstate)
 
 call dashes()
-write(u6,*) ' Begin reading k-matrix data '
+write(u6,*) ' Begin reading k-matrix data'
 call dashes()
 
 lu = isFreeUnit(11)
@@ -52,11 +52,11 @@ end do
 close(lu)
 
 call dashes()
-write(u6,*) ' End read k-matrix data '
+write(u6,*) ' End read k-matrix data'
 call dashes()
 
 ! expand Kab to pseudo SF
-k_ab = cZero
+k_ab(:,:) = cZero
 ii = 0
 jj = 0
 kk = 0
@@ -86,16 +86,14 @@ call molcas_open(lu,'kab_out.dat')
 do i=1,Nstate
   do j=1,Nstate
     omega_ab(i,j) = real(E_SO(i)-E_SO(j))
-    if (real(k_ab(i,j)) >= (0.01_wp/autoeV)) then
-      write(lu,format1) i,j,real(k_ab(i,j))*autoev,omega_ab(i,j)
-    end if
+    if (real(k_ab(i,j)) >= (0.01_wp/autoeV)) write(lu,format1) i,j,real(k_ab(i,j))*autoev,omega_ab(i,j)
   end do
 end do
 close(lu)
 
 if (ipglob > 3) then
   call dashes()
-  write(u6,*) ' Print matrix k_ab '
+  write(u6,*) ' Print matrix k_ab'
   call dashes()
 
   lu = isFreeUnit(13)
@@ -128,7 +126,7 @@ select case (basis)
   case ('SO')
     call transform(k_ab,SO_CI,kab_basis)
   case ('SF')
-    kab_basis(:,:) = k_ab
+    kab_basis(:,:) = k_ab(:,:)
 end select
 
 ! print out the bigger kab_basis
@@ -149,9 +147,8 @@ write(lu,*) 'the maximum of Kab in ',basis
 write(lu,'(2(i8),g15.8,a)') Max_I,Max_J,Max_K*autoev,' eV'
 do i=1,Nstate
   do j=1,Nstate
-    if (abs(Kab_basis(i,j)) >= (0.01_wp/autoeV)) then
+    if (abs(Kab_basis(i,j)) >= (0.01_wp/autoeV)) &
       write(lu,'(2(i8),3(g15.8,1x))') i,j,abs(kab_basis(i,j)),real(Kab_basis(i,j))*autoev,aimag(Kab_basis(i,j))*autoev
-    end if
   end do
 end do
 close(lu)

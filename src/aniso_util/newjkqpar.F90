@@ -186,6 +186,4 @@ call mma_deallocate(O2)
 call mma_deallocate(W1)
 call mma_deallocate(W2)
 
-return
-
 end subroutine newjkqpar

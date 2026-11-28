@@ -40,6 +40,4 @@ do i=1,no
   end do
 end do
 
-return
-
 end subroutine grow_t2_fblocked1

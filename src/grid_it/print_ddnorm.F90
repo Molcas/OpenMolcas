@@ -28,6 +28,4 @@ do i=1,nMOs
   write(u6,'(20F8.3)') (Wdd(i,j)*det3,j=1,nMOs)
 end do
 
-return
-
 end subroutine print_ddNorm

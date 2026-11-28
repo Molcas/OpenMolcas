@@ -23,7 +23,7 @@ subroutine Set_CanInd()
 !             February 1999                                            *
 !***********************************************************************
 
-use define_af, only: lab, iCan
+use define_af, only: iCan, lab
 use Definitions, only: iwp
 
 implicit none

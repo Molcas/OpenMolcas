@@ -24,7 +24,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NaGrpR
 integer(kind=iwp), intent(out) :: maxdim
-integer(kind=iwp) :: i, j, Low, Up_prev, Up
+integer(kind=iwp) :: i, j, Low, Up, Up_prev
 real(kind=wp) :: rdim
 
 call mma_allocate(DimGrpaR,NaGrpR,label='DimGrpaR')
@@ -43,7 +43,7 @@ do i=1,NaGrpR
   if (i == NaGrpR) then
     Up = nv
   else
-    Up = int(rdim*i)
+    Up = int(rdim*i,kind=iwp)
   end if
   Up_prev = Up
 
@@ -67,7 +67,5 @@ do i=1,NaGrpR
     write(T2Name(i,j),'(A2,I0.2,I0.2)') 'T2',i,j
   end do
 end do
-
-return
 
 end subroutine DefParReord_t3

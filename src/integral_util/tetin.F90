@@ -11,8 +11,8 @@
 
 subroutine tetin(lmax)
 
-use Constants, only: Zero, One
 use welcom, only: binom, tetint
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none

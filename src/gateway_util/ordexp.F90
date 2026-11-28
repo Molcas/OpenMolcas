@@ -38,6 +38,4 @@ do iExp=1,nExp-1
   end if
 end do
 
-return
-
 end subroutine OrdExp

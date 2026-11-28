@@ -135,7 +135,7 @@ outer: do
     end do
   end do
   if (fail) then
-    write(u6,*) ' Error in DPCI2VB '
+    write(u6,*) ' Error in DPCI2VB'
     call abend_cvb()
   end if
   ib = iapr1(ixa+ipr_off(nestlevel))
@@ -277,7 +277,5 @@ if ((ic == 0) .and. (ic1 == 0)) then
     ndetvb_add = ndetvb_add+ndetvb_fr(ifr)
   end do
 end if
-
-return
 
 end subroutine dpci2vb2_cvb

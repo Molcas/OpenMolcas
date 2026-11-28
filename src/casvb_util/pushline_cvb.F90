@@ -26,6 +26,4 @@ else
   iline = iline-1
 end if
 
-return
-
 end subroutine pushline_cvb

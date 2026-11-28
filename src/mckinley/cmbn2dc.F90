@@ -40,7 +40,7 @@ integer(kind=iwp) :: IPA, IPB, IXA, IXB, IYA, IYAMAX, IYB, IYBMAX, IZA, IZB, IZE
 real(kind=wp) :: DIFFX, DIFFY, DIFFZ, OVLX, OVLY, OVLZ
 
 ! PREFACTOR FOR THE PRIMITIVE OVERLAP MATRIX
-RKAPPA(:) = RKAPPA*(ZETA**(-OneHalf))
+RKAPPA(:) = RKAPPA(:)*(ZETA(:)**(-OneHalf))
 
 ! LOOP STRUCTURE FOR THE CARTESIAN ANGULAR PARTS
 do IXA=0,LA
@@ -103,7 +103,5 @@ do IXA=0,LA
     end do
   end do
 end do
-
-return
 
 end subroutine CMBN2DC

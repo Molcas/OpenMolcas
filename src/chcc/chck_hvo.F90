@@ -48,6 +48,4 @@ end do
 
 write(u6,*) ' Hvo Chck :',bad
 
-return
-
 end subroutine Chck_Hvo

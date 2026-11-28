@@ -38,8 +38,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nDens
-real(kind=wp), intent(inout) :: TwoHam(nDens)
-real(kind=wp), intent(inout) :: TCPU, TWall
+real(kind=wp), intent(inout) :: TwoHam(nDens), TCPU, TWall
 #ifdef _MOLCAS_MPP_
 real(kind=wp) :: TCPU1, TCPU2, TWall1, TWall2
 

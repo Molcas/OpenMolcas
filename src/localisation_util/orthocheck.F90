@@ -35,12 +35,12 @@ call mma_allocate(CtSC,nOrb2Loc,nOrb2Loc,Label='CtSC')
 ! C^T*S
 call dgemm_('T','N',nOrb2Loc,nBasis,nBasis, &
             One,CMO,nBasis, &
-                Ovlp,nBasis, &
+            Ovlp,nBasis, &
             Zero,CtS,nOrb2Loc)
 ! (C^T*S)*C
 call dgemm_('N','N',nOrb2Loc,nOrb2Loc,nBasis, &
             One,CtS,nOrb2Loc, &
-                CMO,nBasis, &
+            CMO,nBasis, &
             Zero,CtSC,nOrb2Loc)
 
 #ifdef _DEBUGPRINT_

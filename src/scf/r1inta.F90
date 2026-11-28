@@ -73,7 +73,7 @@ iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
 iComp = 1
 iSyLbl = 1
-Label = 'OneHam  '
+Label = 'OneHam'
 call RdOne(iRc,iOpt,Label,iComp,OneHam,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) 'R1Inta: Error readin ONEINT'
@@ -96,7 +96,7 @@ if (embPot) then
   else
     ! Read one-electron integrals due to embedding potential
     iRc = -1
-    Label = 'embpot  '
+    Label = 'embpot'
     call RdOne(iRc,iOpt,Label,iComp,embInt,iSyLbl)
     if (iRc /= 0) then
       write(u6,*) 'R1Inta: Error readin ONEINT'
@@ -146,6 +146,5 @@ end do
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine R1IntA

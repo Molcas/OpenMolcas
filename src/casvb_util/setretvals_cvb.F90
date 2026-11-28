@@ -19,8 +19,8 @@ use CI_Input, only: STSYM
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: n_iter
 real(kind=wp), intent(in) :: esym(*)
+integer(kind=iwp), intent(in) :: n_iter
 
 if (nac == 0) then
   ener(1,iter) = emy
@@ -28,7 +28,5 @@ else
   ener(1:lroots,iter) = esym(stsym)
 end if
 iterci = n_iter
-
-return
 
 end subroutine setretvals_cvb

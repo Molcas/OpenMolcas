@@ -23,8 +23,8 @@ integer(kind=iwp) :: I, IERR, IKMS2, IKSCR, IKSYM, IMS2, IPOP, ISBS, ISBS1, ISBS
                      ISGN, ISORB, ISPART, ISSTP, ISYM, ITYPE, J, KMRSSBS, KMS2, KOINFO, KSBSANN, KSBSCRE, KSBSMRS, KSSTANN, &
                      KSSTCRE, KSSTP, KSYM, LPOS, MRS, MS2, MXMS2, MXPOP, N, NASPO, NASPRT, NEWMRS, NEWSBS, NEWSST, NO, NSBS, &
                      NSBSTOT, NSCR, NSSTP, NTAB
-integer, external :: MORSANN, MORSCRE, MORSPOP, MORSSPIN, MORSSYMM
-integer, allocatable :: NOSUB(:), OSPN(:), OSYM(:), SCR(:), SCR2(:)
+integer(kind=iwp), allocatable :: NOSUB(:), OSPN(:), OSYM(:), SCR(:), SCR2(:)
+integer(kind=iwp), external :: MORSANN, MORSCRE, MORSPOP, MORSSPIN, MORSSYMM
 
 ! Table type ID:
 ITYPE = 19

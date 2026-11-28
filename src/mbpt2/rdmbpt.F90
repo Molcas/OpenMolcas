@@ -96,9 +96,7 @@ call qpg_dArray(Label,Found,lthEOr)
 if ((.not. Found) .or. (lthEOr == 0)) then
   Label = 'Guessorb energies'
   call qpg_dArray(Label,Found,lthEOr)
-  if ((.not. Found) .or. (lthEOr == 0)) then
-    call SysAbendMsg('RdMBPT','Did not find:',trim(Label))
-  end if
+  if ((.not. Found) .or. (lthEOr == 0)) call SysAbendMsg('RdMBPT','Did not find:',trim(Label))
 end if
 call mma_allocate(EOrb_t,lthEOr,label='OrbE')
 call Get_dArray(Label,EOrb_t,lthEOr)
@@ -120,7 +118,5 @@ do iSym=1,nSym
   iStart = iStart+iLen
 end do
 call mma_deallocate(EOrb_t)
-
-return
 
 end subroutine RdMBPT

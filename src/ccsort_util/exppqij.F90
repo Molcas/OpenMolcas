@@ -125,6 +125,4 @@ do ii=1,map2%d(0,5)
 
 end do
 
-return
-
 end subroutine exppqij

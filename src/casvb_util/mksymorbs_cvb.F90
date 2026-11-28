@@ -47,6 +47,4 @@ if (sym) then
   end if
 end if
 
-return
-
 end subroutine mksymorbs_cvb

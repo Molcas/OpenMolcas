@@ -40,6 +40,4 @@ E0 = E0+PotNuc
 
 Shanks1_E = (E2*E0-E1**2)/(E2-Two*E1+E0)
 
-return
-
 end subroutine Compute_Shanks

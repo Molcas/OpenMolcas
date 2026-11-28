@@ -38,6 +38,4 @@ read(ioUnit,'(a256)') embOutHessPath
 
 close(ioUnit)
 
-return
-
 end subroutine embPotRdRun

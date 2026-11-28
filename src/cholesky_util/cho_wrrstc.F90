@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_WRRSTC(IPASS)
-!
 ! Purpose: write decomposition restart info for integral pass IPASS.
 !
 ! NB!!!  The restart files are assumed open on entry.

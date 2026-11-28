@@ -24,6 +24,4 @@ integer(kind=iwp) :: iwasopen
 call istkpop_cvb(idan,iwasopen)
 if (iwasopen == 0) call daclos(lu)
 
-return
-
 end subroutine daclos_cvb

@@ -54,7 +54,7 @@ do ISORB=2,NASORB
     JSMLAB = IORBTAB(KOINFO+1+8*(JSORB-1))
     JSPLAB = IORBTAB(KOINFO+3+8*(JSORB-1))
     ! Pair index:
-    JISORB = nTri_ELem(ISORB-2)+JSORB
+    JISORB = nTri_Elem(ISORB-2)+JSORB
     ! Annihilate once more, the spin orbital JSORB:
     IMODE = -1
     call FSBOP(IMODE,JSORB,IORBTAB,ISSTAB,FSBANN1,2)

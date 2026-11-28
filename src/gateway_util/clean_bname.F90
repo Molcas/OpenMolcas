@@ -35,7 +35,7 @@ implicit none
 character(len=LenIn+8) :: Clean_BName
 character(len=*), intent(in) :: BName
 integer(kind=iwp), intent(in) :: Offset
-integer(kind=iwp) :: i, Err
+integer(kind=iwp) :: Err, i
 logical(kind=iwp) :: Cart
 character(len=8) :: Clean
 
@@ -64,7 +64,5 @@ else
 end if
 
 Clean_BName = BName(1:Offset)//Clean
-
-return
 
 end function Clean_BName

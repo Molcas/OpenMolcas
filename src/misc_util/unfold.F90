@@ -42,6 +42,7 @@ subroutine UnFold(A,nAA,B,nBB,nSym,nBas)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Half
 use Definitions, only: wp, iwp
 
@@ -61,19 +62,20 @@ k2 = 0
 Factor = Half
 do iSym=1,nSym
   nb = nBas(iSym)
+  l3 = k1
   do ib=1,nb
-    do jb=1,(ib-1)
+    do jb=1,ib-1
       l1 = jb+(ib-1)*nb+k2
       l2 = ib+(jb-1)*nb+k2
-      l3 = jb+ib*(ib-1)/2+k1
+      l3 = l3+1
       B(l1) = Factor*A(l3)
       B(l2) = Factor*A(l3)
     end do
     l2 = ib+(ib-1)*nb+k2
-    l3 = ib+ib*(ib-1)/2+k1
+    l3 = l3+1
     B(l2) = A(l3)
   end do
-  k1 = k1+nb*(nb+1)/2
+  k1 = k1+nTri_Elem(nb)
   k2 = k2+nb*nb
 end do
 

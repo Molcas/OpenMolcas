@@ -91,6 +91,4 @@ else
 
 end if !encut_definition
 
-return
-
 end subroutine set_nm

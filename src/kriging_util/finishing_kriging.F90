@@ -43,6 +43,4 @@ call mma_deallocate(cvMatSder)
 call mma_deallocate(cvMatTder)
 call mma_deallocate(layer_U,safe='*')
 
-return
-
 end subroutine Finish_Kriging

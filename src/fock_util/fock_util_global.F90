@@ -53,7 +53,7 @@ private
 !   Fake_CMO2
 !=======================================================================
 
-integer(kinD=iwp) :: ALGO = 1, Lunit(8) = -1, Nscreen = 10
+integer(kind=iwp) :: ALGO = 1, Lunit(8) = -1, Nscreen = 10
 real(kind=wp) :: dmpk = 0.1_wp
 logical(kind=iwp) :: Deco = .true., DensityCheck = .false., DoActive = .true., DoCholesky = .false., DoLocK = .true., &
                      Estimate = .false., Fake_CMO2 = .false., PseudoChoMOs = .false., REORD = .false., Update = .true.

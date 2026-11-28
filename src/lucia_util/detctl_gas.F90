@@ -14,9 +14,9 @@ subroutine DETCTL_GAS()
 use CandS, only: ICSM, ICSPC, ISSM, ISSPC
 use lucia_data, only: Allocate_Local_Arrays, CBLTP, CI1BT, CIBT, CLBT, CLEBT, Deallocate_Local_Arrays, IADVICE, IBSPGPFTP, IDC, &
                       IGSOCC, IPHGAS, IPRCIX, IREFSM, kvec3_length, LCSBLK, MAX_STR_OC_BLK, MAX_STR_SPGP, Memory_Needed_Lucia, &
-                      MNHL, MXINKA, MXNSTR, MXNTTS, MXPCSM, MXPNGAS, MXPNSMST, MXPORB, MXSOOB, MXTSOB, NCONF_PER_OPEN, &
-                      NCSF_HEXS, NCSF_PER_SYM, NELEC, NELFSPGP, NELFTP, NGAS, NHLFSPGP, NIRREP, NOBPT, NOBPTS, &
-                      NOCOB, NOCSF, NOCTYP, NPCSCNF, NPDTCNF, NSD_PER_SYM, NSMOB, NSTFSMSPGP, NSTSO, NTOOB, PSSIGN, SDREO_I, XISPSM
+                      MNHL, MXINKA, MXNSTR, MXNTTS, MXPCSM, MXPNGAS, MXPNSMST, MXPORB, MXSOOB, MXTSOB, NCONF_PER_OPEN, NCSF_HEXS, &
+                      NCSF_PER_SYM, NELEC, NELFSPGP, NELFTP, NGAS, NHLFSPGP, NIRREP, NOBPT, NOBPTS, NOCOB, NOCSF, NOCTYP, NPCSCNF, &
+                      NPDTCNF, NSD_PER_SYM, NSMOB, NSTFSMSPGP, NSTSO, NTOOB, PSSIGN, SDREO_I, XISPSM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: iwp, u6
@@ -36,7 +36,7 @@ ISSM = JSYM
 ICSPC = 1
 ISSPC = 1
 ! Set NDET
-NDET = int(XISPSM(JSYM,1))
+NDET = int(XISPSM(JSYM,1),kind=iwp)
 ! Number of occupation classes
 IATP = 1
 IBTP = 2
@@ -62,8 +62,8 @@ LBLOCK = MXSOOB
 LBLOCK = max(LBLOCK,LCSBLK)
 ! JESPER : Should reduce I/O
 !PAM06 LBLOCK = MAX(XISPSM(IREFSM,1),real(MXSOOB,kind=wp))
-LBLOCK = max(int(XISPSM(IREFSM,1)),MXSOOB)
-if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1))
+LBLOCK = max(int(XISPSM(IREFSM,1),kind=iwp),MXSOOB)
+if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1),kind=iwp)
 
 ! Information about block structure- needed by new PICO2 routine.
 ! Memory for partitioning of C vector

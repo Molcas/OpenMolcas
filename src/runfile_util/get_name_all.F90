@@ -21,8 +21,8 @@ use Definitions, only: wp, iwp
 implicit none
 character(len=*), intent(_OUT_) :: LblCnt(*)
 integer(kind=iwp) :: Active = 0, i, iAll_Atom, iChAtom, iCoSet(0:7), iGen(3), iUnique_Atom, nAtoms, nCoSet, nGen
-character(len=len(LblCnt)), allocatable :: LblCnt_Unique(:)
 real(kind=wp), allocatable :: Coord(:,:)
+character(len=len(LblCnt)), allocatable :: LblCnt_Unique(:)
 integer(kind=iwp), external :: iChxyz
 
 call Get_iScalar('Unique atoms',nAtoms)
@@ -78,7 +78,5 @@ end do
 
 call mma_deallocate(Coord)
 call mma_deallocate(LblCnt_Unique)
-
-return
 
 end subroutine Get_Name_All

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_CALCINT_4(XINT,LINT,ISHLCD,ISHLAB)
-!
 ! Purpose: calculate qualified integral columns from
 !          shell quadruple (ISHLC ISHLD|ISHLA ISHLB).
 !

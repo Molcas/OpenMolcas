@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETDIAG(LCONV)
-!
 ! Purpose: get diagonal in first reduced set. On exit, DIAG
 !          points to the diagonal and flag LCONV tells
 !          if the diagonal is converged.

@@ -68,7 +68,7 @@ pure function C_Ind3_Rev(lxyz,l)
   integer(kind=iwp) :: C_Ind3_Rev(3)
   integer(kind=iwp), intent(in) :: lxyz, l
   integer(kind=iwp) :: lx, ly, lyz, lz
-  lyz = (int(sqrt(Eight*lxyz-Seven))-1)/2
+  lyz = (int(sqrt(Eight*lxyz-Seven),kind=iwp)-1)/2
   lz = lxyz-lyz*(lyz+1)/2-1
   ly = lyz-lz
   lx = l-lyz
@@ -102,7 +102,7 @@ elemental function nTri_Elem_Rev(n)
   use Constants, only: Seven, Eight
   integer(kind=iwp) :: nTri_Elem_Rev
   integer(kind=iwp), intent(in) :: n
-  nTri_Elem_Rev = (int(sqrt(Eight*n-Seven))+1)/2
+  nTri_Elem_Rev = (int(sqrt(Eight*n-Seven),kind=iwp)+1)/2
 end function nTri_Elem_Rev
 
 ! Like nTri_Elem, but for 3-dimensional arrays
@@ -151,9 +151,9 @@ pure function iTri_Rev(ij)
   integer(kind=iwp) :: iTri_Rev(2)
   integer(kind=iwp), intent(in) :: ij
   integer(kind=iwp) :: i, j
-  i = (int(sqrt(Eight*ij-Seven))+1)/2
+  i = (int(sqrt(Eight*ij-Seven),kind=iwp)+1)/2
   j = ij-i*(i-1)/2
   iTri_Rev(:) = [i,j]
 end function iTri_Rev
 
-end module
+end module Index_Functions

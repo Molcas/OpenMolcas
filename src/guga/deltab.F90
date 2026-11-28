@@ -16,8 +16,8 @@
 subroutine DELTAB(NREF,IOCR,L0,L1,L2,L3,INTNUM,LV,IFCORE,ICOR,NONE_,JONE,K00,K11,K22,K33,L00,L11,L22,L33)
 
 use guga_global, only: IB, ILIM, IV0, IWAY, J2, K0, K1, K2, K3, LN, MXVERT, NIORB, NSM
-use stdalloc, only: mma_allocate, mma_deallocate
 use Symmetry_Info, only: Mul
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
 #include "intent.fh"
@@ -205,7 +205,5 @@ call mma_deallocate(L0M)
 call mma_deallocate(L1M)
 call mma_deallocate(L2M)
 call mma_deallocate(L3M)
-
-return
 
 end subroutine DELTAB

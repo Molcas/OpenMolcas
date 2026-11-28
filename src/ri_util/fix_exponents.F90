@@ -23,7 +23,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nP, nC
 integer(kind=iwp), intent(out) :: mP
 real(kind=wp), allocatable, intent(inout) :: Expn(:), CoeffC(:,:,:), CoeffP(:,:,:)
-integer(kind=iwp) :: i, iC, iP, jP, iSkip
+integer(kind=iwp) :: i, iC, iP, iSkip, jP
 real(kind=wp) :: Temp, Thr_Skip
 real(kind=wp), allocatable :: Scr1(:), Scr2(:,:,:)
 
@@ -131,7 +131,4 @@ else
 # endif
 end if
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine Fix_Exponents

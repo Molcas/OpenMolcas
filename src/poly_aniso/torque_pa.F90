@@ -115,7 +115,7 @@ end if
 if (m_accurate) then
   write(u6,'(2x,A)') 'The contribution of local excited states is computed exactly.'
 else
-  write(u6,'(2x,A)') 'The contribution of local excited states is computed approximately (by using the susceptibility data). '
+  write(u6,'(2x,A)') 'The contribution of local excited states is computed approximately (by using the susceptibility data).'
 end if
 !-----------------------------------------------------------------------
 #ifdef _DEBUGPRINT_
@@ -554,7 +554,5 @@ call mma_deallocate(H)
 #ifdef _DEBUGPRINT_
 write(u6,*) 'TORQ: allocated memory was sucessfully deallocated'
 #endif
-
-return
 
 end subroutine torque_pa

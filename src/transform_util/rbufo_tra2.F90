@@ -36,6 +36,4 @@ do
   if (IST > LL) exit
 end do
 
-return
-
 end subroutine RBufO_tra2

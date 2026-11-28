@@ -24,9 +24,9 @@ implicit none
 character(len=40) :: PIKNAM
 character(len=80), intent(in) :: LINED
 character(len=40), intent(in) :: KEYW
-character(len=80) :: LINE
 integer(kind=iwp) :: I, IK, IL, ISTRT, LK, LL
 logical(kind=iwp) :: FOUND
+character(len=80) :: LINE
 
 IK = 0
 LL = 0
@@ -50,17 +50,17 @@ end do
 ISTRT = index(LINE,KEYW(IK:LK))
 if (ISTRT == 0) then
   ! the keyword has not been found in the line.
-  PIKNAM = ' '
+  PIKNAM = ''
   return
 end if
 ISTRT = ISTRT+LK-IK+1
 if (LINE(ISTRT:ISTRT) /= ' ') then
   ! the keyword is not followed by a blank character.
-  PIKNAM = ' '
+  PIKNAM = ''
   return
 else if (ISTRT >= 80) then
   ! the line finishes after the keyword.
-  PIKNAM = ' '
+  PIKNAM = ''
   return
 else
   ISTRT = ISTRT+1
@@ -86,10 +86,8 @@ if (FOUND) then
   write(LINE,601) LK,LL-IL+1
   !write(u6,LINE) KEYW(:LK),PIKNAM
 else
-  PIKNAM = ' '
+  PIKNAM = ''
 end if
-
-return
 
 601 format("(' PIKNAM:         ',A",I2.2,',1X,A',I2.2,')')
 

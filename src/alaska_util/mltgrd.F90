@@ -49,7 +49,7 @@ unused_var(nStabM)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -109,7 +109,5 @@ do iAlpha=1,nAlpha
 end do
 call CmbnMlt1(Array(ipRnxyz),nZeta,la,lb,Zeta,rKappa,rFinal,Array(ipAlph),Array(ipBeta),Grad,nGrad,DAO,IfGrad,IndGrd, &
               dc(mdc)%nStab,dc(ndc)%nStab,kOp,nOrdOp,Force)
-
-return
 
 end subroutine MltGrd

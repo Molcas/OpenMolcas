@@ -71,8 +71,8 @@ character(len=16) :: lab
 character(len=14) :: Format3
 character(len=13) :: Format2
 character(len=11) :: Format4
-character(len=4) :: lbb4
 character(len=5) :: lab5
+character(len=4) :: lbb4
 
 Format1 = '(2i5,f14.8,6f16.8)'
 Format2 = '(1x,a,6f16.8)'
@@ -86,7 +86,7 @@ do i=1,maxlab
   end do
 end do
 val = max(val,One)
-nLog10 = max(1,int(log10(val)+One)+1)
+nLog10 = max(1,int(log10(val)+One,kind=iwp)+1)
 nDec = min(14-nLog10,8)
 write(Format1(17:17),'(I1)') nDec
 write(Format2(12:12),'(I1)') nDec
@@ -107,7 +107,7 @@ do i=1,maxlab,6
 
   if (Short) then
     if (iPL >= 3) then
-      if ((maxlab > 1) .or. (labs(1) /= ' ')) then
+      if ((maxlab > 1) .or. (labs(1) /= '')) then
         write(outlab,'(1x,a,6a16)') 'Component              ',(labs(j),j=i,min(i+5,maxlab))
         write(u6,'(a)') trim(outlab)
       end if
@@ -123,7 +123,7 @@ do i=1,maxlab,6
     end do
     write(outlab,'(1x,a,6a16)') 'Irrep  Orb   Occupation',(labs(j),j=i,min(i+5,maxlab))
     write(u6,'(a)') trim(outlab)
-    lbb4 = '    '
+    lbb4 = ''
     write(outlab,'(33a4)') (lbb4,j=1,33)
     lbb4 = '----'
     lab = '----------------'
@@ -142,10 +142,8 @@ do i=1,maxlab,6
             TotEl(jcount) = TotEl(jcount)+PrEl(icount,j)
           end if
         end do
-        if (ifallorb .or. (Occ(icount) > ThrSV)) then
-          ! print each orbital's (jj) contribution:
-          write(u6,Format1) ii+1,jj,Occ(icount),(sig*PrEl(icount,j),j=i,min(i+5,maxlab))
-        end if
+        ! print each orbital's (jj) contribution:
+        if (ifallorb .or. (Occ(icount) > ThrSV)) write(u6,Format1) ii+1,jj,Occ(icount),(sig*PrEl(icount,j),j=i,min(i+5,maxlab))
       end do
     end do
     write(u6,'(1x,a)') trim(outlab)
@@ -159,12 +157,10 @@ do i=1,maxlab,6
     write(u6,Format2) 'Total nuclear          ',(PrNu(j),j=i,min(i+5,maxlab))
     write(u6,Format3) 'Total                  ',(PrTot(j),j=i,min(i+5,maxlab))
   else
-    lab5 = '     '
+    lab5 = ''
     if ((iPoint > 0) .and. (i == 1)) write(lab5,'(I5)') iPoint
     write(u6,Format4) lab5,(PrTot(j),j=i,min(i+5,maxlab))
   end if
 end do
-
-return
 
 end subroutine PrOut

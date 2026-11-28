@@ -101,6 +101,4 @@ do iSym=1,nSym
 end do
 call mma_deallocate(EOrb_t)
 
-return
-
 end subroutine DelGHOST_MBPT

@@ -28,6 +28,4 @@ do k=1,ifns/2
   call dswap_(ndet,bikcof(:,k),1,bikcof(:,ifns+1-k),1)
 end do
 
-return
-
 end subroutine kotani_cvb

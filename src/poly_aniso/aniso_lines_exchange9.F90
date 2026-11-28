@@ -43,6 +43,4 @@ do i2=1,N2
   end do
 end do
 
-return
-
 end subroutine Aniso_Lines_Exchange9

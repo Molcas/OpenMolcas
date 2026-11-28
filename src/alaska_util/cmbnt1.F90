@@ -18,17 +18,17 @@ subroutine CmbnT1(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Txyz,Alpha,Beta,Grad,nGra
 !             October '91                                              *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChBas
-use Index_Functions, only: C_Ind
+use Symmetry_Info, only: iChBas, nIrrep
+use Index_Functions, only: C_Ind, nTri_Elem1
 use Constants, only: Two, Three
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nZeta, la, lb, nGrad, IndGrd(3,2), iStab, jStab, kOp(2)
 real(kind=wp), intent(in) :: Rnxyz(nZeta,3,0:la+2,0:lb+2), Zeta(nZeta), Txyz(nZeta,3,0:la+1,0:lb+1), Alpha(nZeta), Beta(nZeta), &
-                             DAO(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2)
+                             DAO(nZeta,nTri_Elem1(la),nTri_Elem1(lb))
 real(kind=wp), intent(inout) :: rKappa(nZeta), Grad(nGrad)
-real(kind=wp), intent(out) :: rFinal(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2,6)
+real(kind=wp), intent(out) :: rFinal(nZeta,nTri_Elem1(la),nTri_Elem1(lb),6)
 logical(kind=iwp), intent(in) :: IfGrad(3,2)
 integer(kind=iwp) :: i1, i2, iCar, iCn, iGrad, ipa, ipb, ixa, ixb, iya, iyaMax, iyb, iybMax, iza, izb, iZeta, nDAO
 real(kind=wp) :: Fact, ps, xa, xb, ya, yb, za, zb
@@ -36,8 +36,8 @@ real(kind=wp), parameter :: exp32 = -Three/Two
 integer(kind=iwp), external :: iPrmt
 real(kind=wp), external :: DDot_
 
-!ii = la*(la+1)*(la+2)/6
-!jj = lb*(lb+1)*(lb+2)/6
+!ii = nTri3_Elem(la)
+!jj = nTri3_Elem(lb)
 rKappa(:) = rKappa(:)*Zeta(:)**exp32
 do ixa=0,la
   iyaMax = la-ixa
@@ -262,7 +262,7 @@ end do
 
 ! Trace the gradient integrals
 
-nDAO = nZeta*(la+1)*(la+2)/2*(lb+1)*(lb+2)/2
+nDAO = nZeta*nTri_Elem1(la)*nTri_Elem1(lb)
 #ifdef _DEBUGPRINT_
 call RecPrt(' T(1)',' ',rFinal,nDAO,6)
 call RecPrt('  D  ',' ',DAO,1,nDAO)
@@ -293,7 +293,5 @@ do iCn=1,2
     end if
   end do
 end do
-
-return
 
 end subroutine CmbnT1

@@ -28,6 +28,4 @@ real(kind=wp) :: dum(1)
 
 call dpci2vb2_cvb(civec,cvbdet,dvbdet,dum,ic1,ret,ic)
 
-return
-
 end subroutine dpci2vb_cvb

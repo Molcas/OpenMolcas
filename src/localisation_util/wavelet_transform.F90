@@ -24,10 +24,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nOrb2Loc(nSym), inv
 real(kind=wp), intent(inout) :: CMO(*)
-real(kind=wp), intent(out) :: xNrm
+integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nOrb2Loc(nSym), inv
 logical(kind=iwp), intent(in) :: Silent
+real(kind=wp), intent(out) :: xNrm
 integer(kind=iwp) :: iSym, kOff1, kOff2, l_Scr, njOrb
 type(DSBA_Type) :: C
 real(kind=wp), allocatable :: Scr(:)
@@ -110,8 +110,6 @@ else
 end if
 
 call FreeMem()
-
-return
 
 contains
 

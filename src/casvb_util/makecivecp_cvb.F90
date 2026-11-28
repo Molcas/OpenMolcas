@@ -26,7 +26,7 @@ integer(kind=iwp) :: icivecp
 type(gjorb_type) :: gjorb
 real(kind=wp), allocatable :: owrk(:,:)
 
-icivecp = nint(civecp(0))
+icivecp = nint(civecp(0),kind=iwp)
 if (icnt_ci(icivecp) == 3) return
 
 call mma_allocate(owrk,norb,norb,label='owrk')
@@ -48,7 +48,5 @@ call mma_deallocate(gjorb%i1)
 call mma_deallocate(gjorb%i2)
 
 icnt_ci(icivecp) = 3
-
-return
 
 end subroutine makecivecp_cvb

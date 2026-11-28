@@ -48,7 +48,7 @@ unused_var(ZInv)
 unused_var(iStabM)
 unused_var(nStabM)
 
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -115,7 +115,5 @@ do iAlpha=1,nAlpha
 end do
 call CmbnRF1(Array(ipRnxyz),nZeta,la,lb,nOrdOp,Zeta,rKappa,rFinal,nComp,Array(ipTemp1),Array(ipTemp2),Array(ipAlph),Array(ipBeta), &
              Grad,nGrad,DAO,IfGrad,IndGrd,dc(mdc)%nStab,dc(ndc)%nStab,kOp,MM(:,2))
-
-return
 
 end subroutine RFGrd

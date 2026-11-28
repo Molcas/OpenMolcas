@@ -39,6 +39,4 @@ do iIrr=0,nIrrep-1
   id2 = id2+nd2
 end do
 
-return
-
 end subroutine MakePab

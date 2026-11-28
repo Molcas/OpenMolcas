@@ -110,6 +110,4 @@ call mma_deallocate(HEXCH3)
 J_tmp(:,:) = Jpar(1,-1:1,1,-1:1)
 call tensor2cart(J_tmp,Jc)
 
-return
-
 end subroutine project_exch

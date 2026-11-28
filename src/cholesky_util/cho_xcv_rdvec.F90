@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_XCV_RdVec(irc,Vec,l_Vec,NVT,myRankSP,n_myRankSP,J1,J2,iSym)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Read partial Cholesky vectors J1 to J2 on disk.

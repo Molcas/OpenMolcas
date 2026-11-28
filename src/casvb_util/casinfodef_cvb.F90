@@ -15,7 +15,7 @@
 subroutine casinfodef_cvb()
 
 use casvb_global, only: inputmode, iorclos_d, iorcore_d, iorocc_d, mxorb_cvb, noe, nstsym_d, recn_jobiph, recn_jobold, &
-                        recn_oneint, recn_vbwfn, strtci, strtint, strtmo, strtvb, savvb, savvbci, variat
+                        recn_oneint, recn_vbwfn, savvb, savvbci, strtci, strtint, strtmo, strtvb, variat
 
 implicit none
 
@@ -39,7 +39,5 @@ if (inputmode == 2) then
   iorclos_d(:) = -1
   iorocc_d(:) = -1
 end if
-
-return
 
 end subroutine casinfodef_cvb

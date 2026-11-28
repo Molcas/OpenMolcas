@@ -33,7 +33,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "prm_interface.fh"
-integer(kind=iwp) :: nip, ipAxyz, ipBxyz, ipRxyz, ipQxyz, ipTxyz, ipA, ipB, ipAOff, ipBOff, iBeta
+integer(kind=iwp) :: iBeta, ipA, ipAOff, ipAxyz, ipB, ipBOff, ipBxyz, ipQxyz, ipRxyz, ipTxyz, nip
 logical(kind=iwp) :: ABeq(3)
 
 #include "macros.fh"
@@ -113,7 +113,5 @@ call Kntc(Array(ipTxyz),Array(ipQxyz),la,lb,Array(ipA),Array(ipB),nZeta)
 ! integral.
 
 call CmbnKE(Array(ipQxyz),nZeta,la,lb,nOrdOp-2,Zeta,rKappa,rFinal,nComp,Array(ipTxyz))
-
-return
 
 end subroutine KnEPrm

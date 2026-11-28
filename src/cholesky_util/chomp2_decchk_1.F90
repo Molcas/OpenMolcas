@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecChk_1(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
-!
 ! Thomas Bondo Pedersen, Jan. 2005.
 !
 ! Purpose: check MP2 decomposition of the (ai|bj) integrals

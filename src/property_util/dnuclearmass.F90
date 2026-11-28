@@ -65,17 +65,12 @@ if (dNuclearMass < Zero) then
   t = t+Coef(4)*A**(Two/Three)
   t = t+Coef(5)*Z*(Z-1)/real(A,kind=wp)**(One/Three)
   t = t+Coef(6)*(Z-Half*A)**2/real(A,kind=wp)
-  if ((mod(Z,2) == 0) .and. (mod(A,2) == 0)) then
-    t = t-Coef(7)/real(A,kind=wp)**(0.75_wp)
-  end if
-  if ((mod(Z,2) == 1) .and. (mod(A,2) == 0)) then
-    t = t+Coef(7)/real(A,kind=wp)**(0.75_wp)
-  end if
+  if ((mod(Z,2) == 0) .and. (mod(A,2) == 0)) t = t-Coef(7)/real(A,kind=wp)**(0.75_wp)
+  if ((mod(Z,2) == 1) .and. (mod(A,2) == 0)) t = t+Coef(7)/real(A,kind=wp)**(0.75_wp)
   dNuclearMass = uToau*t
 end if
 !----------------------------------------------------------------------*
 ! Done.                                                                *
 !----------------------------------------------------------------------*
-return
 
 end function dNuclearMass

@@ -31,6 +31,7 @@ subroutine t3addpck(wrk,wrksize,nind,typap,a,b,ns,szkey,rc)
 !
 ! N.B. typab is redundant, it can be determined from mapd's
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem
 use CCT3_global, only: dimm, Map_Type
 use Definitions, only: wp, iwp
 
@@ -97,8 +98,8 @@ if (typap == 1) then
       posa1 = a%d(ia1,1)
 
       !1.a.* def additional dimensions ab,abc
-      nhelp1 = dima*(dima-1)/2
-      nhelp2 = dima*(dima-1)*(dima-2)/6
+      nhelp1 = nTri_Elem(dima-1)
+      nhelp2 = nTri3_Elem(dima-2)
 
       !1.a.* do packing
       call t3aphlp4(wrk(posa1),wrk(posb),dima,nhelp1,nhelp2,ns,szkey)
@@ -117,7 +118,7 @@ if (typap == 1) then
       posa3 = a%d(ia3,1)
 
       !1.b.* def additional dimensions ab
-      nhelp1 = dima*(dima-1)/2
+      nhelp1 = nTri_Elem(dima-1)
 
       !1.b.* do packing
       call t3aphlp2(wrk(posa1),wrk(posa2),wrk(posa3),wrk(posb),dima,dimb,dimc,nhelp1,ns,szkey)
@@ -136,7 +137,7 @@ if (typap == 1) then
       posa3 = a%d(ia3,1)
 
       !1.c.* def additional dimensions bc
-      nhelp1 = dimb*(dimb-1)/2
+      nhelp1 = nTri_Elem(dimb-1)
 
       !1.c.* do packing
       call t3aphlp3(wrk(posa1),wrk(posa2),wrk(posa3),wrk(posb),dima,dimb,dimc,nhelp1,ns,szkey)
@@ -193,7 +194,7 @@ else if (typap == 2) then
       posa2 = a%d(ia2,1)
 
       !2.a.* def additional dimensions ab
-      nhelp1 = dima*(dima-1)/2
+      nhelp1 = nTri_Elem(dima-1)
 
       !2.a.* do packing
       call t3aphlp6(wrk(posa1),wrk(posa2),wrk(posb),dima,dimb,dimc,nhelp1,ns,szkey)
@@ -248,7 +249,7 @@ else if (typap == 3) then
       posa3 = a%d(ia3,1)
 
       !3.a.* def additional dimensions bc
-      nhelp1 = dimb*(dimb-1)/2
+      nhelp1 = nTri_Elem(dimb-1)
 
       !3.a.* do packing
       call t3aphlp8(wrk(posa2),wrk(posb),dima,dimb,nhelp1,ns,szkey)
@@ -277,7 +278,5 @@ else
   return
 
 end if
-
-return
 
 end subroutine t3addpck

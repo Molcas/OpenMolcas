@@ -42,9 +42,7 @@ if (GetFM) then
 
   FLT(1)%A0(:) = Zero
   call CHO_FOCK_DFT_RED(irc,DLT,FLT)
-  if (irc /= 0) then
-    call SysAbendMsg('Coul_DMB ',' non-zero rc ',' ')
-  end if
+  if (irc /= 0) call SysAbendMsg('Coul_DMB ',' non-zero rc ',' ')
   call GADGOp(FM,lFDM,'+')
 
   call Deallocate_DT(DLT(1))
@@ -55,10 +53,6 @@ if (GetFM) then
 end if
 
 Rep_EN = ddot_(lFDM,DMA,1,FM,1)
-if (nDM == 2) then
-  Rep_EN = Rep_EN+ddot_(lFDM,DMB,1,FM,1)
-end if
-
-return
+if (nDM == 2) Rep_EN = Rep_EN+ddot_(lFDM,DMB,1,FM,1)
 
 end subroutine Coul_DMB

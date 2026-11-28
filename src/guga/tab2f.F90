@@ -30,8 +30,8 @@ IEL = 2
 if (IFIRST /= 0) IEL = 1
 IEL = IEL+1
 IUT = 0
-IBF(1) = int(2*S)
-IAF(1) = int(N-2*S)/2
+IBF(1) = int(2*S,kind=iwp)
+IAF(1) = int(N-2*S,kind=iwp)/2
 IJF(LN+1) = 0
 IJF(LN) = 1
 NIJ = 1
@@ -197,8 +197,6 @@ if (nijj > iver) then
   write(u6,310) IVER
   call Abend()
 end if
-
-return
 
 100 format(6X,I3,5X,2I4,5X,4I4)
 101 format(///,6X,'TAB2F',//,8X,'J',7X,'AF',2X,'BF',6X,'K0F',1X,'K1F',1X,'K2F',1X,'K3F',/)

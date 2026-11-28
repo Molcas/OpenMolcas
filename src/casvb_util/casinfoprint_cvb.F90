@@ -42,6 +42,4 @@ if ((ipr(1) >= 0) .and. (.not. up2date_cvb('CASPRINT'))) then
   call make_cvb('CASPRINT')
 end if
 
-return
-
 end subroutine casinfoprint_cvb

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_HEAD(STRING,LINE,LENMAX,LUNIT)
-!
 ! Purpose: print a header.
 
 use Definitions, only: iwp

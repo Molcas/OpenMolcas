@@ -26,7 +26,7 @@ subroutine Localisation(iReturn)
 !      HDF5 support
 
 use Localisation_globals, only: AnaAtom, Analysis, AnaPAO, AnaPAO_Save, BName, CMO, DoCNOs, DoDomain, EOrb, EvalER, Ind, iWave, &
-                                LC_FileOrb, LocCanOrb, LocModel, LocNatOrb, LocPAO, MOrig, NamAct, nBas, nCMO, nFro,  nOrb, &
+                                LC_FileOrb, LocCanOrb, LocModel, LocNatOrb, LocPAO, MOrig, NamAct, nBas, nCMO, nFro, nOrb, &
                                 nOrb2Loc, nSym, Occ, Order, PrintMOs, Silent, Skip, Test_Localisation, Timing, Wave
 #ifdef _HDF5_
 use Localisation_globals, only: fileorb_id, isHDF5, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
@@ -57,7 +57,7 @@ integer(kind=iwp), external :: isFreeUnit !vv , LocUtil_Models
 character(len=180), external :: Get_Ln
 #ifdef _HDF5_
 integer(kind=iwp) :: IndTypeT(8,7)
-character(len=1), allocatable :: typestring(:)
+character, allocatable :: typestring(:)
 #endif
 
 ! Start timing.
@@ -86,7 +86,7 @@ do
     Line = Get_Ln(LuSpool)
     call FileOrb(Line,LC_FileOrb)
     exit
-  else if (Line(1:4) == 'END ') then
+  else if (Line(1:4) == 'END') then
     exit
   end if
 end do
@@ -159,7 +159,7 @@ end if
 
 if (Skip) then
   write(u6,'(//,5X,A,//)') 'NOTICE: LOCALISATION PROCEDURE SKIPPED BY USER REQUEST!'
-  AddInfoString = 'SKIPPED LOCALI '
+  AddInfoString = 'SKIPPED LOCALI'
   AddInfoVal = Zero
   iTol = 15
 else
@@ -171,11 +171,11 @@ else
       iTol = 6
     else if (LocModel == 2) then
       Model = 'Boys'
-      AddInfoString = 'BOYSFUNCTIONAL '
+      AddInfoString = 'BOYSFUNCTIONAL'
       iTol = 4
     else if (LocModel == 4) then
       Model = 'Edmi'
-      AddInfoString = 'ERFUNCTIONAL   '
+      AddInfoString = 'ERFUNCTIONAL'
       iTol = 4
     end if
     irc = 0
@@ -187,11 +187,11 @@ else
     AddInfoVal = Functional
   else if (LocModel == 3) then
     if (LocPAO) then
-      Model = 'PAO '
-      AddInfoString = 'CHOLESKY PAO   '
+      Model = 'PAO'
+      AddInfoString = 'CHOLESKY PAO'
     else
       Model = 'Chol'
-      AddInfoString = 'CHOLESKY NORM  '
+      AddInfoString = 'CHOLESKY NORM'
     end if
     irc = 0
     call Localise_Noniterative(irc,Model,xNrm)
@@ -343,19 +343,19 @@ if (LocNatOrb .or. LocCanOrb) then
   end if
 
   write(u6,*)
-  write(u6,*) ' ------------------------------------------------- '
-  write(u6,*) ' Sum of the eigenvalues of the partial ',matname,' '
-  write(u6,*) ' matrix of the orbitals that have been localised   '
-  write(u6,*) ' ------------------------------------------------- '
-  write(u6,*) '    Symm.        before     / after localisation   '
-  write(u6,*) ' ------------------------------------------------- '
+  write(u6,*) ' -------------------------------------------------'
+  write(u6,*) ' Sum of the eigenvalues of the partial ',matname
+  write(u6,*) ' matrix of the orbitals that have been localised'
+  write(u6,*) ' -------------------------------------------------'
+  write(u6,*) '    Symm.        before     / after localisation'
+  write(u6,*) ' -------------------------------------------------'
   lOff = 1
   do iSym=1,nSym
     xnr1 = sum(jXarray(lOff+nFro(iSym):lOff+nFro(iSym)+nOrb2Loc(iSym)-1))
     lOff = lOff+nBas(iSym)
     write(u6,'(3X,I4,8X,F11.5,4X,F11.5)') iSym,xnr0(iSym),xnr1
   end do
-  write(u6,*) ' ------------------------------------------------- '
+  write(u6,*) ' -------------------------------------------------'
   write(u6,*)
 
   if (LocNatOrb) then
@@ -419,7 +419,7 @@ if (iCheck == 0) then
 else
   write(u6,*) '****  WARNING  ***  WARNING  ***  WARNING  ****'
   write(u6,*) ' The orbitals for which localisation is requested belong to more than one of the subspaces:'
-  write(u6,*) ' (Froz+Inac|RAS1|RAS2|RAS3|Sec+Del). '
+  write(u6,*) ' (Froz+Inac|RAS1|RAS2|RAS3|Sec+Del).'
   write(u6,*) '***********************************************'
   jPrt = 1
 end if

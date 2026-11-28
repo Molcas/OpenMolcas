@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETPASS(DIAG,DIASH,ISYSH,IRED,CONV,NPOTSH)
-!
 ! Purpose: Check convergence and, if not converged, set up
 !          integral pass.
 

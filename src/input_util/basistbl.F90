@@ -24,10 +24,10 @@ use Definitions, only: u6
 implicit none
 character(len=*), intent(inout) :: Label
 character(len=*), intent(in) :: BasDir
-character(len=256) :: Temp, Line
 integer(kind=iwp) :: i, ia, ib, iLast, irecl, istatus, iUnit, jlast
-integer(kind=iwp), external :: isFreeUnit, StrnLn
 logical(kind=iwp) :: Exists, is_error
+character(len=256) :: Line, Temp
+integer(kind=iwp), external :: isFreeUnit, StrnLn
 
 !i = index(Label,'.')
 !if (i > 0) then
@@ -57,7 +57,7 @@ do
     return
   end if
   if (Line(1:1) == '#') cycle
-  if (Line == ' ') cycle
+  if (Line == '') cycle
   call UpCase(Line)
 
   ! Identify first non-blank segment in Line
@@ -83,7 +83,5 @@ write(u6,'(3a)') Label(1:iLast),'translated to ',Line(ib:ib+ia-1)
 #endif
 Label = Line(ib:ib+ia-1)
 close(iUnit)
-
-return
 
 end subroutine BasisTbl

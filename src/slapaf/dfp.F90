@@ -58,6 +58,4 @@ end if
 call RecPrt('DFP: B',' ',B,nDim,nDim)
 #endif
 
-return
-
 end subroutine DFP

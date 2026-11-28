@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETSTOR_S(VCSTOR,ISYM)
-!
 ! Purpose: get total vector storage (in words), symmetry ISYM.
 
 use Cholesky, only: InfVec, nDimRS, nnBstR, NumCho

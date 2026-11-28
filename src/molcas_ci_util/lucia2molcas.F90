@@ -14,10 +14,9 @@ subroutine LUCIA2MOLCAS(NDET_LUCIA,NCSASM_LUCIA,NDTASM_LUCIA,MXPCSM,MXPORB,NCONF
 ! Transfer arguments to the common blocks used by MOLCAS.
 
 use csfbas, only: maxop_lucia, NAEL, NBEL
-use CI_Input, only: ISPIN, NACTEL, STSYM
-use rasscf_global, only: NSEL, NDET
+use CI_Input, only: HEXS_DEXS_Inp, ISPIN, NACTEL, STSYM
+use rasscf_global, only: NDET, NSEL
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Input, only: HEXS_DEXS_Inp
 use CI_Space_Def, only: Space_Removals
 use lucia_data, only: IDC, MINOP, NCNFTP, NCSFTP, NDTFTP, NTYP
 use Molcas, only: MxSym
@@ -26,8 +25,8 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp), intent(in) :: NDET_LUCIA, MXPCSM, NCSASM_LUCIA(MXPCSM), NDTASM_LUCIA(MXPCSM), MXPORB, &
                                  NCONF_PER_OPEN(MXPORB+1,MXPCSM), NPDTCNF(MXPORB+1), NPCSCNF(MXPORB+1), nCSF_HEXS_LUCIA
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: MS2
+integer(kind=iwp), parameter :: iState = 1
 
 ! the CI dimensions of the RASSCF state (CI_Lib_Info)
 CI_Lib_Space(iState)%nDet(1:MxSym) = NDTASM_LUCIA(1:MxSym)

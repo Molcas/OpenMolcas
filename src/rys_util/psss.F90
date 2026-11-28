@@ -61,7 +61,7 @@ else if (EQ(A,B)) then
       rho = ZE*ZEInv
       T = rho*PQ2
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w = (((((W6(n)*z+W5(n))*z+W4(n))*z+W3(n))*z+W2(n))*z+W1(n))*z+w0(n)
         r = (((((R6(n)*z+R5(n))*z+R4(n))*z+R3(n))*z+R2(n))*z+R1(n))*z+R0(n)
@@ -92,7 +92,7 @@ else
       PQ2 = PQx**2+PQy**2+PQz**2
       T = rho*PQ2
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w = (((((W6(n)*z+W5(n))*z+W4(n))*z+W3(n))*z+W2(n))*z+W1(n))*z+w0(n)
         r = (((((R6(n)*z+R5(n))*z+R4(n))*z+R3(n))*z+R2(n))*z+R1(n))*z+R0(n)
@@ -112,7 +112,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine psss

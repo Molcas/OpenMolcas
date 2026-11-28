@@ -42,9 +42,7 @@ do iA=1,nExt(iSymIA)+nDel(iSymIA)
   if (iSymIA == iSymJB) nB = iA
   do iB=1,nB
     call Exch(iSymIA,iSymIA,iSymJB,iSymJB,iA+nFro(iSymIA)+nOcc(iSymIA),iB+nFro(iSymJB)+nOcc(iSymJB),Int1,Scr1)
-    if (iSymIA /= iSymJB) then
-      call Exch(iSymJB,iSymIA,iSymIA,iSymJB,iA+nFro(iSymIA)+nOcc(iSymIA),iB+nFro(iSymJB)+nOcc(iSymJB),Int2,Scr1)
-    end if
+    if (iSymIA /= iSymJB) call Exch(iSymJB,iSymIA,iSymIA,iSymJB,iA+nFro(iSymIA)+nOcc(iSymIA),iB+nFro(iSymJB)+nOcc(iSymJB),Int2,Scr1)
     call Coul(iSymIA,iSymJB,iSymIA,iSymJB,iA+nFro(iSymIA)+nOcc(iSymIA),iB+nFro(iSymJB)+nOcc(iSymJB),IntC,Scr1)
     !write(u6,*)
     !write(u6,*) ' *  A,B = ',iA,iB
@@ -61,9 +59,7 @@ do iA=1,nExt(iSymIA)+nDel(iSymIA)
       do iJ=1,nJ
         Fac = One
         ! We will count the diagonal twice so the factor half will get it right
-        if ((iA == iB) .and. (iI == iJ) .and. (iSymIA == iSymJB)) then
-          Fac = Half
-        end if
+        if ((iA == iB) .and. (iI == iJ) .and. (iSymIA == iSymJB)) Fac = Half
         ! For multiplication with the BJ element of P
         index1 = iPoVec(iSymJB)+iJ+(nFro(iSymJB)+nOcc(iSymJB))*(iB-1)
         index2 = iPoVec(iSymIA)+iI+(nFro(iSymIA)+nOcc(iSymIA))*(iA-1)
@@ -118,7 +114,5 @@ call mma_deallocate(Int1)
 call mma_deallocate(Int2)
 call mma_deallocate(IntC)
 call mma_deallocate(Scr1)
-
-return
 
 end subroutine MP2Ap

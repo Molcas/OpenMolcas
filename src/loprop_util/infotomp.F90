@@ -52,7 +52,7 @@ if (.not. UserDen) then
 
     Lu_ = 11
     FName = 'INPORB'
-    iDum = 0
+    iDum(1) = 0
     iWarn = 2
     call RdVec(FName,Lu_,'COE',nSym,nBas,nBas,Vec,Occ,Ene_Occ,iDum,VTitle,iWarn,iErr)
     close(Lu_)
@@ -75,7 +75,5 @@ else
   write(Method,'(A)') 'External'
   call Put_cArray('Relax Method',Method,8)
 end if
-
-return
 
 end subroutine InfoToMp

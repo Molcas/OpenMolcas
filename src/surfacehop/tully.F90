@@ -11,8 +11,8 @@
 
 subroutine Tully(CIBigArray,NSTATE,NCI)
 
-use Surfacehop_globals, only: decoherence, tullySubVerb, fixedrandL, iseedL, DECO, Ethreshold, RandThreshold, FixedRand, &
-                              NSUBSTEPS, InitSeed, rassi_ovlp, Run_rassi, firststep
+use Surfacehop_globals, only: DECO, decoherence, Ethreshold, firststep, FixedRand, fixedrandL, InitSeed, iseedL, NSUBSTEPS, &
+                              RandThreshold, rassi_ovlp, Run_rassi, tullySubVerb
 #ifdef _HDF5_
 use Surfacehop_globals, only: lH5Restart
 #endif
@@ -109,7 +109,7 @@ if (.not. Found) then
     Popul(i) = real(Amatrix(i,i))
   end do
   write(u6,*) 'Gnuplot:',Popul(:),Venergy(:),Venergy(iRlxRoot)
-  write(u6,*) 'Cannot do deltas at first step, see you later! '
+  write(u6,*) 'Cannot do deltas at first step, see you later!'
   firststep = .true.
   call cleanup()
   return
@@ -706,9 +706,9 @@ substeps: do ii=1,NSUBSTEPS
 
     do i=1,NSTATE
       do j=1,NSTATE
-        if (i /= temproot .and. j == temproot) then
+        if ((i /= temproot) .and. (j == temproot)) then
           Amatrix(i,j) = Amatrix(i,j)*exp(-Half*(DT/NSUBSTEPS)/TAU(i))*sqrt(Amatrix(temproot,temproot)/ArelaxPrev)
-        else if (i == temproot .and. j /= temproot) then
+        else if ((i == temproot) .and. (j /= temproot)) then
           Amatrix(i,j) = Amatrix(i,j)*exp(-Half*(DT/NSUBSTEPS)/TAU(j))*sqrt(Amatrix(temproot,temproot)/ArelaxPrev)
         end if
       end do
@@ -865,8 +865,7 @@ subroutine solve_cayley_system()
 
   integer(kind=iwp) :: i, k, piv
   real(kind=wp) :: piv_abs, test_abs
-  complex(kind=wp) :: factor
-  complex(kind=wp) :: tmp(NSTATE)
+  complex(kind=wp) :: factor, tmp(NSTATE)
 
   cayley_info = 0
 

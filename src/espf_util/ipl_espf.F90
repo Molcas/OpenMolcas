@@ -24,6 +24,4 @@ iPL = iPrintLevel(-1)
 if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 iPL_espf = iPL
 
-return
-
 end function iPL_espf

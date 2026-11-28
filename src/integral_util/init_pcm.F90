@@ -35,10 +35,10 @@ use Definitions, only: u6
 implicit none
 logical(kind=iwp), intent(in) :: NonEq
 integer(kind=iwp), intent(inout) :: iCharg
-character(len=2) ::Elements(MxAtom*8)
 integer(kind=iwp) :: i, iPrint, j, lCnAtm, nAtoms
-real(kind=wp), allocatable :: Coor(:,:), LcCoor(:,:)
+character(len=2) :: Elements(MxAtom*8)
 integer(kind=iwp), allocatable :: ANr(:), LcANr(:)
+real(kind=wp), allocatable :: Coor(:,:), LcCoor(:,:)
 
 if (.not. PCM) return
 !                                                                      *

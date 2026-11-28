@@ -72,6 +72,4 @@ do iCnttp=1,nCnttp
 end do
 nHer = nOrder
 
-return
-
 end subroutine sroMmH

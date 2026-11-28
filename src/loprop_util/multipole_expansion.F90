@@ -16,7 +16,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp) :: Multipole_Expansion
 real(kind=wp), intent(in) :: q_A, q_B, Dipole_A, Dipole_B, R_A, R_B, R
-logical(kind=iwp) :: Absolute
+logical(kind=iwp), intent(in) :: Absolute
 real(kind=wp) :: dR_A, dR_B, E_A, E_B
 
 dR_A = R_A-R
@@ -29,7 +29,5 @@ if (Absolute) then
 else
   Multipole_Expansion = E_A+E_B
 end if
-
-return
 
 end function Multipole_Expansion

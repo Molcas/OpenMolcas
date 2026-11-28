@@ -78,6 +78,4 @@ end if
 
 nCalls = nCalls+1
 
-return
-
 end subroutine SingP

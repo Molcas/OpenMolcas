@@ -29,6 +29,7 @@
 
 subroutine Store_Grad(Grad,nGrad,iRoot,iNAC,jNAC)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -41,10 +42,10 @@ implicit none
 integer(kind=iwp), intent(in) :: nGrad, iRoot, iNAC, jNAC
 real(kind=wp), intent(_IN_) :: Grad(nGrad)
 integer(kind=iwp) :: iAd, idx, iSt, jSt, Length(1), LuGrad, nCoup, nRoots, TOC(5)
-logical(kind=iwp) :: Found, BadFile
+logical(kind=iwp) :: BadFile, Found
 integer(kind=iwp), allocatable :: i_grad(:), i_nac(:)
-integer(kind=iwp), external :: AixRm
 character(len=*), parameter :: Filename = 'GRADS'
+integer(kind=iwp), external :: AixRm
 
 ! Create GRADS file if it does not exist
 
@@ -74,7 +75,7 @@ if (BadFile) then
   iAd = 0
   call iDaFile(LuGrad,1,TOC,size(TOC),iAd)
 end if
-nCoup = max(1,nRoots*(nRoots-1)/2)
+nCoup = max(1,nTri_Elem(nRoots-1))
 call mma_Allocate(i_grad,nRoots)
 call mma_Allocate(i_nac,nCoup)
 iAd = TOC(3)
@@ -86,9 +87,9 @@ call iDaFile(LuGrad,2,i_nac,nCoup,iAd)
 
 if (iRoot == 0) then
   if ((iNAC /= 0) .and. (jNAC /= 0)) then
-    iSt = max(iNAC,jNAC)-1
+    iSt = max(iNAC,jNAC)
     jSt = min(iNAC,jNAC)
-    idx = iSt*(iSt-1)/2+jSt
+    idx = nTri_Elem(iSt-2)+jSt
     if (i_nac(idx) == 0) then
       i_nac(idx) = TOC(5)
       call dDaFile(LuGrad,1,Grad,nGrad,TOC(5))

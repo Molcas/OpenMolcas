@@ -90,6 +90,4 @@ else
   call hqr(nm,n,is1,is2,a,wr,wi,ierr)
 end if
 
-return
-
 end subroutine rg

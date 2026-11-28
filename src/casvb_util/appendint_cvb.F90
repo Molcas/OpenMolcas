@@ -25,7 +25,7 @@ character(len=10) :: frmt
 ibegin = len_trim(c)+1+iskip
 iend = len(c)
 
-frmt = ' '
+frmt = ''
 if (nmbr >= 0) then
   limit = 0
   do itens=0,99

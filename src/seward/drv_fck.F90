@@ -31,7 +31,6 @@ integer(kind=iwp), external :: n2Tri
 
 #include "warnings.h"
 #include "macros.fh"
-unused_var(CCoor)
 unused_var(nOrdOp)
 unused_var(iChO)
 unused_var(opmol(1))
@@ -157,6 +156,5 @@ call mma_deallocate(Int1El)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Drv_Fck

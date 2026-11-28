@@ -47,7 +47,7 @@ unused_var(nStabM)
 
 !write(u6,*) ' IfGrad=',IfGrad
 !write(u6,*) ' IndGrd=',IndGrd
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -106,7 +106,5 @@ do iAlpha=1,nAlpha
 end do
 call CmbnS1(Array(ipRnxyz),nZeta,la,lb,Zeta,rKappa,rFinal,Array(ipAlph),Array(ipBeta),Grad,nGrad,DAO,IfGrad,IndGrd,dc(mdc)%nStab, &
             dc(ndc)%nStab,kOp)
-
-return
 
 end subroutine OvrGrd

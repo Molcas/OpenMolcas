@@ -124,6 +124,4 @@ do ITT=1,ILIM
   end do
 end do
 
-return
-
 end subroutine INT5

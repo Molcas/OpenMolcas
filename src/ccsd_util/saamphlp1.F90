@@ -71,11 +71,11 @@ nsa = nvb-nva
 
 do a=2,nv
   do b=1,a-1
-    ab = (a-1)*(a-2)/2+b
-    ab1 = (a+nsa-1)*(a+nsa-2)/2+b+nsa
+    ab = nTri_Elem(a-2)+b
+    ab1 = nTri_Elem(a+nsa-2)+b+nsa
     do i=2,nd
       do j=1,i-1
-        ij = (i-1)*(i-2)/2+j
+        ij = nTri_Elem(i-2)+j
 
         taaaa = t24a(ab,ij)
         tbbbb = t24b(ab1,ij)
@@ -101,11 +101,11 @@ end do
 
 do a=2,nv
   do b=1,a-1
-    ab = (a-1)*(a-2)/2+b
-    ab1 = (a+nsa-1)*(a+nsa-2)/2+b+nsa
+    ab = nTri_Elem(a-2)+b
+    ab1 = nTri_Elem(a+nsa-2)+b+nsa
     do i=1,nd
       j = i
-      ij = (i-1)*(i-2)/2+j
+      ij = nTri_Elem(i-2)+j
 
       !taaaa = t24a(ab,ij)
       !tbbbb = t24b(ab1,ij)
@@ -131,11 +131,11 @@ end do
 
 do a=1,nv
   b = a
-  ab = (a-1)*(a-2)/2+b
-  ab1 = (a+nsa-1)*(a+nsa-2)/2+b+nsa
+  ab = nTri_Elem(a-2)+b
+  ab1 = nTri_Elem(a+nsa-2)+b+nsa
   do i=2,nd
     do j=1,i-1
-      ij = (i-1)*(i-2)/2+j
+      ij = nTri_Elem(i-2)+j
 
       !taaaa = t24a(ab,ij)
       !tbbbb = t24b(ab1,ij)
@@ -161,11 +161,11 @@ end do
 
 do a=1,nv
   b = a
-  ab = (a-1)*(a-2)/2+b
-  ab1 = (a+nsa-1)*(a+nsa-2)/2+b+nsa
+  ab = nTri_Elem(a-2)+b
+  ab1 = nTri_Elem(a+nsa-2)+b+nsa
   do i=1,nd
     j = i
-    ij = (i-1)*(i-2)/2+j
+    ij = nTri_Elem(i-2)+j
 
     !taaaa = t24a(ab,ij)
     !tbbbb = t24b(ab1,ij)
@@ -209,10 +209,10 @@ if (((key == 3) .or. (key == 4)) .and. (nsa > 0)) then
 
   b = nsa
   do a=1,nv
-    ab = a*(a-1)/2+b
+    ab = nTri_Elem(a-1)+b
     do i=2,nd
       do j=1,i-1
-        ij = (i-1)*(i-2)/2+j
+        ij = nTri_Elem(i-2)+j
 
         tbbbb = t24b(ab,ij)
         tabab = t22b(a,b,i,j)
@@ -231,10 +231,10 @@ if (((key == 3) .or. (key == 4)) .and. (nsa > 0)) then
 
   b = nsa
   do a=1,nv
-    ab = a*(a-1)/2+b
+    ab = nTri_Elem(a-1)+b
     do i=1,nd
       j = i
-      ij = (i-1)*(i-2)/2+j
+      ij = nTri_Elem(i-2)+j
 
       !tbbbb = t24b(ab,ij)
       tabab = t22b(a,b,i,j)
@@ -275,9 +275,9 @@ if (((key == 3) .or. (key == 4)) .and. (nsi > 0)) then
   i = nd+nsi
   do a=2,nv
     do b=1,a-1
-      ab = (a-1)*(a-2)/2+b
+      ab = nTri_Elem(a-2)+b
       do j=1,nd
-        ij = (i-1)*(i-2)/2+j
+        ij = nTri_Elem(i-2)+j
 
         taaaa = t24a(ab,ij)
         tabab = t22b(a,b+nsa,i,j)
@@ -297,9 +297,9 @@ if (((key == 3) .or. (key == 4)) .and. (nsi > 0)) then
   i = nd+nsi
   do a=1,nv
     b = a
-    ab = (a-1)*(a-2)/2+b
+    ab = nTri_Elem(a-2)+b
     do j=1,nd
-      ij = (i-1)*(i-2)/2+j
+      ij = nTri_Elem(i-2)+j
 
       !taaaa = t24a(ab,ij)
       tabab = t22b(a,b+nsa,i,j)
@@ -317,7 +317,5 @@ if (((key == 3) .or. (key == 4)) .and. (nsi > 0)) then
   end do
 
 end if
-
-return
 
 end subroutine saamphlp1

@@ -23,12 +23,11 @@ subroutine TRACI_Lucia(T,nT,CI_Vector,nCSF)
 !
 ! each transformation is
 
+use CandS, only: ICSM, ICSPC, ISSM, ISSPC
+use lucia_data, only: I12, I_RES_AB, IDISK, IH1FORM, IH1FORM, INT1, INT1, IREFSM, kvec3_length, LUC, LUDIA, LUHC, LUSC1, LUSC2, &
+                      LUSC3, MXNTTS, MXSOOB, NTOOB, PSSIGN, VEC3, XISPSM
 use stdalloc, only: mma_allocate, mma_deallocate
-use CandS, only: ICSPC, ICSM, ISSM, ISSPC
-use lucia_data, only: INT1, IH1FORM, I12, I_RES_AB, IDISK, IH1FORM, INT1, MXNTTS
-use lucia_data, only: LUSC1, LUSC2, LUSC3, LUDIA, LUHC, LUC, IREFSM, NTOOB
-use lucia_data, only: kvec3_length, VEC3, XISPSM, MXSOOB, PSSIGN
-use Constants, only: Zero, One, Half, Two
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -37,15 +36,14 @@ use Definitions, only: u6
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in):: nT, nCSF
+integer(kind=iwp), intent(in) :: nT, nCSF
 real(kind=wp), intent(in) :: T(nT)
 real(kind=wp), intent(inout) :: CI_Vector(nCSF)
-integer(kind=iwp) :: K, I12_SAVE, I_RES_AB_SAVE, nREC, I_Dummy(1)
-integer(kind=iwp), parameter :: LBLK=-1
-integer(kind=iwp), allocatable :: lRec(:)
-real(kind=wp), allocatable :: VEC1(:), VEC2(:), LH1SAVE(:)
+integer(kind=iwp) :: I12_SAVE, I_Dummy(1), I_RES_AB_SAVE, IH1FORM_SAVE, K, LBLOCK, nREC
 real(kind=wp) :: TKK
-integer(kind=iwp) LBLOCK, IH1FORM_SAVE
+integer(kind=iwp), allocatable :: lRec(:)
+real(kind=wp), allocatable :: LH1SAVE(:), VEC1(:), VEC2(:)
+integer(kind=iwp), parameter :: LBLK = -1
 #ifdef _DEBUGPRINT_
 real(kind=wp), external :: INPRDD
 #endif
@@ -56,14 +54,14 @@ call mma_allocate(LH1SAVE,nT,Label='LH1SAVE')
 LH1SAVE(:) = INT1(:)
 IH1FORM_SAVE = IH1FORM
 
-LBLOCK = max(int(XISPSM(IREFSM,1)),MXSOOB)
-if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1))
+LBLOCK = max(int(XISPSM(IREFSM,1),kind=iwp),MXSOOB)
+if (PSSIGN /= Zero) LBLOCK = int(Two*XISPSM(IREFSM,1),kind=iwp)
 
 ! The two scratch  blocks
 call mma_allocate(VEC1,LBLOCK,Label='VEC1')
 call mma_allocate(VEC2,LBLOCK,Label='VEC2')
 
-Call mma_allocate(lRec,MXNTTS,Label='lRec')
+call mma_allocate(lRec,MXNTTS,Label='lRec')
 call BLKFO_MIN(IREFSM,NREC,LREC)
 
 call mma_allocate(VEC3,KVEC3_LENGTH,Label='VEC3')
@@ -75,14 +73,14 @@ call CSDTVC(CI_Vector,VEC1,1,IREFSM,0)
 call TODSCN(VEC1,NREC,LREC,LBLK,LUC)
 I_DUMMY(1) = -1
 call ITODS(I_DUMMY,1,LBLK,LUC)
-IDISK(LUC)=0
+IDISK(LUC) = 0
 IDISK(LUSC1) = 0
 ! Copy the CI vector from file LUC to LUSC1
 call COPVCD(LUC,LUSC1,VEC1,0,LBLK) ! From the current position
-IDISK(LUC)=0
-IDISK(LUHC)=0
+IDISK(LUC) = 0
+IDISK(LUHC) = 0
 call COPVCD(LUSC1,LUHC,VEC1,1,LBLK)! Rewind first
-IDISK(LUDIA)=0
+IDISK(LUDIA) = 0
 
 ICSPC = ISSPC
 ICSM = ISSM
@@ -93,7 +91,7 @@ call COPVCD(LUHC,LUSC1,VEC1,1,LBLK)
 I_RES_AB_SAVE = I_RES_AB
 I_RES_AB = 0
 ! Do one-electron update, i.e. don't use any two-electron integrals
-I12_SAVE=I12
+I12_SAVE = I12
 I12 = 1
 ! With 1-electron integrals in complete block form
 IH1FORM = 2
@@ -129,20 +127,20 @@ end do
 ! And transfer to LUDIA
 IDISK(LUSC1) = 0
 call COPVCD(LUSC1,LUDIA,VEC1,0,LBLK)
-IDISK(LUDIA)=0
+IDISK(LUDIA) = 0
 ! Copy CI-vector back to MOLCAS JOBIPH file
 call FRMDSCN(VEC1,NREC,LBLK,LUDIA)
-IDISK(LUDIA)=0
+IDISK(LUDIA) = 0
 call CSDTVC(VEC2,VEC1,2,IREFSM,0)
 call IFRMDS(I_DUMMY,1,LBLK,LUDIA)
-IDISK(LUDIA)=0
+IDISK(LUDIA) = 0
 
-I12=I12_SAVE
+I12 = I12_SAVE
 I_RES_AB = I_RES_AB_SAVE
 call mma_deallocate(VEC3)
 
-Call mma_deallocate(lRec)
-CI_Vector(1:nCSF)=Vec2(1:nCSF)
+call mma_deallocate(lRec)
+CI_Vector(1:nCSF) = Vec2(1:nCSF)
 
 call mma_deallocate(VEC2)
 call mma_deallocate(VEC1)

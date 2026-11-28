@@ -10,13 +10,12 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Init(Frac,lVec)
-!
 ! Purpose: allocate and initialize vector buffer.
 !          RUN_MODE=RUN_INTERNAL: buffer used during decomposition.
 !          RUN_MODE=RUN_EXTERNAL: buffer used after decomposition,
 !                                 i.e. vectors are available on disk.
 
-use Cholesky, only: ip_CHVBFI_SYM, l_CHVBFI_SYM, nSym, RUN_INTERNAL, RUN_EXTERNAL, RUN_MODE
+use Cholesky, only: ip_CHVBFI_SYM, l_CHVBFI_SYM, nSym, RUN_EXTERNAL, RUN_INTERNAL, RUN_MODE
 #ifdef _DEBUGPRINT_
 use Cholesky, only: LuPri
 use stdalloc, only: mma_maxDBLE
@@ -48,7 +47,7 @@ write(Lupri,*) '>>>>> Enter ',SecNam,' <<<<<'
 write(Lupri,*) 'Memory fraction requested for buffer: ',Frac
 call Cho_Word2Byte(l_Max,8,xMF,Unt)
 write(Lupri,*) 'Memory available: ',l_Max,' = ',xMF,Unt
-MF = int(Frac*real(l_Max,kind=wp))
+MF = int(Frac*real(l_Max,kind=wp),kind=iwp)
 call Cho_Word2Byte(MF,8,xMF,Unt)
 write(Lupri,*) 'Memory fraction : ',MF,' = ',xMF,Unt
 call XFlush(Lupri)

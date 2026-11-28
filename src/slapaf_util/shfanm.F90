@@ -36,6 +36,4 @@ end do
 call RecPrt(' In ShfANM: New Shifts',' ',Shift,nInter,nIter-1)
 #endif
 
-return
-
 end subroutine ShfANM

@@ -24,7 +24,7 @@ character(len=120) :: tmp
 
 ifirst = 0
 ilen = 0
-tmp = ' '
+tmp = ''
 do i=1,len(SelectStr)
   if ((ifirst == 0) .and. (SelectStr(i:i) /= ' ')) then
     ilen = ilen+1
@@ -105,9 +105,7 @@ do
   end if
   !write(u6,*) 'current',tmp(iend+1:)
   tmp = tmp(iend+1:)
-  if (tmp == ' ') exit
+  if (tmp == '') exit
 end do
-
-return
 
 end subroutine GridExpandSelect

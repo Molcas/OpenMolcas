@@ -14,9 +14,14 @@
 !               Per Ake Malmqvist                                      *
 !***********************************************************************
 
-!module IOTools
+module IOTools
 
-!contains
+implicit none
+private
+
+public :: iStrToInt, Keyword, Normalize, StrToDble, WordPos
+
+contains
 
 subroutine MulaRdNLst(iUnit,NameIn)
 !  Locate the beginning of an input stream
@@ -33,33 +38,32 @@ subroutine MulaRdNLst(iUnit,NameIn)
 !  Slightly modified by:
 !    Niclas Forsberg, 1999
 
-use Definitions, only: iwp, u6
+  use Definitions, only: iwp, u6
 
-implicit none
-integer(kind=iwp), intent(in) :: iUnit
-character(len=*), intent(in) :: NameIn
-integer(kind=iwp) :: istatus, lStdNam
-character(len=80) :: Line
-character(len=8) :: StdNam
-integer(kind=iwp), external :: StrnLn
+  integer(kind=iwp), intent(in) :: iUnit
+  character(len=*), intent(in) :: NameIn
+  integer(kind=iwp) :: istatus, lStdNam
+  character(len=80) :: Line
+  character(len=8) :: StdNam
+  integer(kind=iwp), external :: StrnLn
 
-! Convert the Name to internal standard format.
-call StdFmt(NameIn,StdNam)
-lStdNam = StrnLn(StdNam)
+  ! Convert the Name to internal standard format.
+  call StdFmt(NameIn,StdNam)
+  lStdNam = StrnLn(StdNam)
 
-! Read until an input Line is located which starts with
-! the string, Name, not before the second column
-do while (.true.)
-  read(iUnit,'(A80)',iostat=istatus) Line
-  if (istatus < 0) then
-    write(u6,*) 'MulaRdNLst error: Could not locate input.'
-    write(u6,*) 'Looking for: &'//StdNam
-    call Quit_OnUserError()
-  end if
-  call UpCase(Line)
-  Line = adjustl(Line)
-  if ((Line(1:1) == '&') .and. (Line(2:lStdNam+1) == StdNam(1:lStdNam))) exit
-end do
+  ! Read until an input Line is located which starts with
+  ! the string, Name, not before the second column
+  do while (.true.)
+    read(iUnit,'(A80)',iostat=istatus) Line
+    if (istatus < 0) then
+      write(u6,*) 'MulaRdNLst error: Could not locate input.'
+      write(u6,*) 'Looking for: &'//StdNam
+      call Quit_OnUserError()
+    end if
+    call UpCase(Line)
+    Line = adjustl(Line)
+    if ((Line(1:1) == '&') .and. (Line(2:lStdNam+1) == StdNam(1:lStdNam))) exit
+  end do
 
 end subroutine MulaRdNLst
 
@@ -75,34 +79,33 @@ subroutine WordPos(k,InLine,iStart,iStop)
 !    iStart   : Integer - the position of the first non-blank character after position k in InLine.
 !    iStop,k  : Integer - the position of the first blank character after position iStart in InLine.
 
-use Definitions, only: iwp
+  use Definitions, only: iwp
 
-implicit none
-integer(kind=iwp), intent(inout) :: k
-character(len=*), intent(in) :: InLine
-integer(kind=iwp), intent(out) :: iStart, iStop
-integer(kind=iwp) :: Length
-character :: Ch
+  integer(kind=iwp), intent(inout) :: k
+  character(len=*), intent(in) :: InLine
+  integer(kind=iwp), intent(out) :: iStart, iStop
+  integer(kind=iwp) :: Length
+  character :: Ch
 
-Length = len(InLine)
-Ch = InLine(k:k)
-do while ((Ch == ' ') .and. (k < Length))
+  Length = len(InLine)
+  Ch = InLine(k:k)
+  do while ((Ch == ' ') .and. (k < Length))
+    k = k+1
+    Ch = InLine(k:k)
+  end do
+  if (k+1 >= Length) then
+    iStart = Length
+    iStop = Length
+    return
+  end if
+  iStart = k
   k = k+1
   Ch = InLine(k:k)
-end do
-if (k+1 >= Length) then
-  iStart = Length
-  iStop = Length
-  return
-end if
-iStart = k
-k = k+1
-Ch = InLine(k:k)
-do while ((Ch /= ' ') .and. (k < Length))
-  k = k+1
-  Ch = InLine(k:k)
-end do
-iStop = k-1
+  do while ((Ch /= ' ') .and. (k < Length))
+    k = k+1
+    Ch = InLine(k:k)
+  end do
+  iStop = k-1
 
 end subroutine WordPos
 
@@ -122,59 +125,56 @@ subroutine KeyWord(nUnit,KeyWd,rwnd,Exists)
 !    MulaRdNlst
 !    Normalize
 
-use Definitions, only: iwp, u6
+  use Definitions, only: iwp, u6
 
-implicit none
-integer(kind=iwp), intent(in) :: nUnit
-character(len=*), intent(in) :: KeyWd
-logical(kind=iwp), intent(in) :: rwnd
-logical(kind=iwp), intent(out) :: Exists
-integer(kind=iwp) :: BlInd, i, istatus, KLen
-character(len=80) :: InLine, OutLine
-character(len=32) :: TmpKey
+  integer(kind=iwp), intent(in) :: nUnit
+  character(len=*), intent(in) :: KeyWd
+  logical(kind=iwp), intent(in) :: rwnd
+  logical(kind=iwp), intent(out) :: Exists
+  integer(kind=iwp) :: BlInd, i, istatus, KLen
+  character(len=80) :: InLine, OutLine
+  character(len=32) :: TmpKey
 
-InLine = KeyWd
-call Normalize(InLine,OutLine)
-! Index of first blank character from the end:
-BlInd = 81
-do i=80,1,-1
-  if (Outline(i:i) /= ' ') exit
-  BlInd = i
-end do
-if (BlInd > 80) then
-  write(u6,*) 'KEYWORD: KeyWd is too long.'
-  write(u6,*) 'KeyWd:',KeyWd
-  write(u6,*) 'After normalization (OutLine):'
-  write(u6,*) OutLine
-  call abend()
-end if
-Exists = .false.
-if (BlInd == 1) return
-
-KLen = BlInd-1
-TmpKey = OutLine(1:KLen)
-
-if (rwnd) then
-  rewind(nUnit)
-  call MulaRdNlst(nUnit,'MULA')
-end if
-
-read(nUnit,'(a80)',iostat=istatus) InLine
-if (istatus == 0) then
+  InLine = KeyWd
   call Normalize(InLine,OutLine)
-  do while (OutLine(1:KLen) /= TmpKey(1:KLen))
-    read(nUnit,'(a80)',iostat=istatus) InLine
-    if (istatus /= 0) exit
-    call Normalize(InLine,OutLine)
+  ! Index of first blank character from the end:
+  BlInd = 81
+  do i=80,1,-1
+    if (Outline(i:i) /= ' ') exit
+    BlInd = i
   end do
-end if
-if (istatus > 0) then
-  write(u6,*) ' I/O error on unit nUnit=',nUnit
-  call abend()
-end if
-Exists = OutLine(1:KLen) == TmpKey(1:KLen)
+  if (BlInd > 80) then
+    write(u6,*) 'KEYWORD: KeyWd is too long.'
+    write(u6,*) 'KeyWd:',KeyWd
+    write(u6,*) 'After normalization (OutLine):'
+    write(u6,*) OutLine
+    call abend()
+  end if
+  Exists = .false.
+  if (BlInd == 1) return
 
-return
+  KLen = BlInd-1
+  TmpKey = OutLine(1:KLen)
+
+  if (rwnd) then
+    rewind(nUnit)
+    call MulaRdNlst(nUnit,'MULA')
+  end if
+
+  read(nUnit,'(a80)',iostat=istatus) InLine
+  if (istatus == 0) then
+    call Normalize(InLine,OutLine)
+    do while (OutLine(1:KLen) /= TmpKey(1:KLen))
+      read(nUnit,'(a80)',iostat=istatus) InLine
+      if (istatus /= 0) exit
+      call Normalize(InLine,OutLine)
+    end do
+  end if
+  if (istatus > 0) then
+    write(u6,*) ' I/O error on unit nUnit=',nUnit
+    call abend()
+  end if
+  Exists = OutLine(1:KLen) == TmpKey(1:KLen)
 
 end subroutine KeyWord
 
@@ -188,31 +188,30 @@ function StrToDble(InString)
 !  Output:
 !    xNum       : Real.
 
-use Definitions, only: wp, iwp, u6
+  use Definitions, only: wp, iwp, u6
 
-implicit none
-real(kind=wp) :: StrToDble
-character(len=*), intent(in) :: InString
-integer(kind=iwp) :: length
-real(kind=wp) :: xNum
-character(len=2) :: TwoDigits
-character(len=1) :: OneDigit
+  real(kind=wp) :: StrToDble
+  character(len=*), intent(in) :: InString
+  integer(kind=iwp) :: length
+  real(kind=wp) :: xNum
+  character(len=2) :: TwoDigits
+  character :: OneDigit
 
-length = len(InString)
-write(u6,*) ' The string is:',InString
-write(u6,*) ' Its length is:',length
-if (length < 10) then
-  write(OneDigit,'(i1)') length
-  write(u6,*) '   OneDigit is:',OneDigit
-  write(u6,*) ' The format is:','(f'//OneDigit//'.0)'
-  read(InString,'(f'//OneDigit//'.0)') xnum
-else
-  write(TwoDigits,'(i2)') length
-  write(u6,*) '  TwoDigits is:',TwoDigits
-  write(u6,*) ' The format is:','(f'//TwoDigits//'.0)'
-  read(InString,'(f'//TwoDigits//'.0)') xNum
-end if
-StrToDble = xNum
+  length = len(InString)
+  write(u6,*) ' The string is:',InString
+  write(u6,*) ' Its length is:',length
+  if (length < 10) then
+    write(OneDigit,'(i1)') length
+    write(u6,*) '   OneDigit is:',OneDigit
+    write(u6,*) ' The format is:','(f'//OneDigit//'.0)'
+    read(InString,'(f'//OneDigit//'.0)') xnum
+  else
+    write(TwoDigits,'(i2)') length
+    write(u6,*) '  TwoDigits is:',TwoDigits
+    write(u6,*) ' The format is:','(f'//TwoDigits//'.0)'
+    read(InString,'(f'//TwoDigits//'.0)') xNum
+  end if
+  StrToDble = xNum
 
 end function StrToDble
 
@@ -226,38 +225,37 @@ function iStrToInt(InLine)
 !  Output:
 !    num      : Integer.
 
-use Definitions, only: iwp
+  use Definitions, only: iwp
 
-implicit none
-integer(kind=iwp) :: iStrToInt
-character(len=*), intent(in) :: InLine
-integer(kind=iwp) :: i, isum, length, nPos, num
-logical(kind=iwp) :: minus
-character :: ch
+  integer(kind=iwp) :: iStrToInt
+  character(len=*), intent(in) :: InLine
+  integer(kind=iwp) :: i, isum, length, nPos, num
+  logical(kind=iwp) :: minus
+  character :: ch
 
-length = len(InLine)
+  length = len(InLine)
 
-! Convert from string to integer.
-isum = 0
-i = 0
-minus = .false.
-do nPos=length,1,-1
-  if (InLine(nPos:nPos) == '-') then
-    minus = .true.
+  ! Convert from string to integer.
+  isum = 0
+  i = 0
+  minus = .false.
+  do nPos=length,1,-1
+    if (InLine(nPos:nPos) == '-') then
+      minus = .true.
+    else
+      ch = InLine(nPos:nPos)
+      isum = isum+(index('0123456789',ch)-1)*10**(i)
+      i = i+1
+    end if
+  end do
+
+  if (minus) then
+    num = -isum
   else
-    ch = InLine(nPos:nPos)
-    isum = isum+(index('0123456789',ch)-1)*10**(i)
-    i = i+1
+    num = isum
   end if
-end do
 
-if (minus) then
-  num = -isum
-else
-  num = isum
-end if
-
-iStrToInt = num
+  iStrToInt = num
 
 end function iStrToInt
 
@@ -275,69 +273,66 @@ subroutine Normalize(line,line2)
 !    P-AA Malmquist,
 !    Dept. of Theoretical Chemistry, Lund University.
 
-use Definitions, only: iwp, u6
+  use Definitions, only: iwp, u6
 
-implicit none
-character(len=*), intent(in) :: line
-character(len=*), intent(out) :: line2
-integer(kind=iwp), parameter :: ntrans = 256
-integer(kind=iwp) :: i, icalled = 0, ista, itrans(ntrans), j, len1, len2, len2max
-logical(kind=iwp) :: wrdend
-character :: ch
-character(len=*), parameter :: lcase = 'abcdefghijklmnopqrstuvwxyz', &
-                               ucase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+  character(len=*), intent(in) :: line
+  character(len=*), intent(out) :: line2
+  integer(kind=iwp), parameter :: ntrans = 256
+  integer(kind=iwp) :: i, icalled = 0, ista, itrans(ntrans), j, len1, len2, len2max
+  logical(kind=iwp) :: wrdend
+  character :: ch
+  character(len=*), parameter :: lcase = 'abcdefghijklmnopqrstuvwxyz', &
+                                 ucase = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
-! Set up character transformation table:
-if (icalled == 0) then
-  do i=1,ntrans
-    itrans(i) = i
-  end do
-  do j=1,len(lcase)
-    i = ichar(lcase(j:j))
-    itrans(i) = ichar(ucase(j:j))
-  end do
-end if
-len1 = len(line)
-len2max = len(line2)
-ista = 0
-! Find first non-blank character, at position ista.
-do i=1,len1
-  ch = line(i:i)
-  if (ch /= ' ') then
-    ista = i
-    exit
+  ! Set up character transformation table:
+  if (icalled == 0) then
+    do i=1,ntrans
+      itrans(i) = i
+    end do
+    do j=1,len(lcase)
+      i = ichar(lcase(j:j))
+      itrans(i) = ichar(ucase(j:j))
+    end do
   end if
-end do
-line2 = ' '
-if (ista == 0) return
-wrdend = .false.
-len2 = 0
-do i=ista,len1
-  ch = line(i:i)
-  if (ch /= ' ') then
-    if (wrdend) then
+  len1 = len(line)
+  len2max = len(line2)
+  ista = 0
+  ! Find first non-blank character, at position ista.
+  do i=1,len1
+    ch = line(i:i)
+    if (ch /= ' ') then
+      ista = i
+      exit
+    end if
+  end do
+  line2 = ''
+  if (ista == 0) return
+  wrdend = .false.
+  len2 = 0
+  do i=ista,len1
+    ch = line(i:i)
+    if (ch /= ' ') then
+      if (wrdend) then
+        if (len2 > len2max-1) then
+          write(u6,*) ' WARNING: Line truncated in NORMALIZE.'
+          exit
+        end if
+        line2(len2+1:len2+1) = ' '
+        len2 = len2+1
+      end if
       if (len2 > len2max-1) then
         write(u6,*) ' WARNING: Line truncated in NORMALIZE.'
         exit
       end if
-      line2(len2+1:len2+1) = ' '
+      ch = char(itrans(ichar(ch)))
+      line2(len2+1:len2+1) = ch
       len2 = len2+1
+      wrdend = .false.
+    else
+      wrdend = .true.
     end if
-    if (len2 > len2max-1) then
-      write(u6,*) ' WARNING: Line truncated in NORMALIZE.'
-      exit
-    end if
-    ch = char(itrans(ichar(ch)))
-    line2(len2+1:len2+1) = ch
-    len2 = len2+1
-    wrdend = .false.
-  else
-    wrdend = .true.
-  end if
-end do
-
-return
+  end do
 
 end subroutine Normalize
 
-!end module IOTools
+end module IOTools

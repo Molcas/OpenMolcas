@@ -178,6 +178,4 @@ call mma_deallocate(s)
 
 if (dbg) write(u6,*) 'TORQ: allocated memory was sucessfully deallocated'
 
-return
-
 end subroutine torque

@@ -58,8 +58,7 @@ subroutine transform_file()
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One
 
-  integer(kind=iwp) :: file_h5, group_h5, dset_h5, ierr
-  integer(kind=iwp) :: blocksize, group, i, iter, offset
+  integer(kind=iwp) :: blocksize, dset_h5, file_h5, group, group_h5, i, ierr, iter, offset
   logical(kind=iwp) :: exists
   character(len=64) :: source_file, target_file
   character(len=10) :: rootindex

@@ -118,6 +118,4 @@ do jSym=1,nSym
 
 end do
 
-return
-
 end subroutine Cho_Dec_Qual

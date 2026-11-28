@@ -21,6 +21,4 @@ integer(kind=iwp) :: iAnga(4), nRys
 iAnga(:) = iSD4(1,:)
 call MemRg1(iAnga,nRys,MemPrm)
 
-return
-
 end subroutine MemRys_g

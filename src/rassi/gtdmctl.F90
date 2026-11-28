@@ -28,7 +28,7 @@ use rassi_global_arrays, only: HAM, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, REST1, REST2, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
 use Cntrl, only: CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, ISTAT, &
                  iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, NSTAT, &
-                 NSTATE, PRCI, QDPT2EV, QDPT2SC, RASTYP, SAVEDENS, SECOND_TIME, TDYS, sonatnstate
+                 NSTATE, PRCI, QDPT2EV, QDPT2SC, RASTYP, SAVEDENS, SECOND_TIME, sonatnstate, TDYS
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use Cntrl, only: CIH5
@@ -57,11 +57,11 @@ integer(kind=iwp) :: AUGSPIN, DCHIJ, I, IAD, IE1, IE1MN, IE1MX, IE2, IE2MN, IE2M
                      NPART, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, &
                  Norm_fac, OVERLAP_RASSI, SIJ
-real(kind=wp), pointer :: DET1(:), DET2(:)
 logical(kind=iwp) :: DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, TRORB
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
-integer, allocatable :: OMAP(:)
+integer(kind=iwp), allocatable :: OMAP(:)
+real(kind=wp), pointer :: DET1(:), DET2(:)
 real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), detcoeff2(:), DYSAB(:), &
                               DYSCOF(:), DYSZZ(:), FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), &
                               mixed_1p_wtdm(:,:,:), RT2M(:), RT2MAB(:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), &
@@ -71,9 +71,9 @@ real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 real(kind=wp), allocatable :: CITOT1(:,:), CITOT2(:,:)
 logical(kind=iwp) :: Chk_CI_Lib, Need_SD, Use_CI_Lib
 character(len=NASHT+1), allocatable :: detocc(:)
+integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
 integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), external :: DDot_
-integer(kind=iwp), parameter:: iState1 = 1, iState2 = 2
 
 #define _TIME_GTDM
 #ifdef _TIME_GTDM_
@@ -483,11 +483,9 @@ if (.not. doDMRG) then
   NDET1 = FSBTAB1(5)
   if (ndet1 /= ndet(job1)) ndet(job1) = ndet1
   call NEWSCTAB(MINOP,MAXOP,MPLET1,MSPROJ1,1)
-  if (IPGLOB > 4) then
-    !PAM2009: Put in impossible call to PRSCTAB, just so code analyzers
-    ! do not get their knickers into a twist.
-    call PRSCTAB(SPNTAB1,TRANS1)
-  end if
+  !PAM2009: Put in impossible call to PRSCTAB, just so code analyzers
+  ! do not get their knickers into a twist.
+  if (IPGLOB > 4) call PRSCTAB(SPNTAB1,TRANS1)
 else
   NDET1 = 1 ! minimum to avoid runtime error
 end if
@@ -781,13 +779,13 @@ job2_loop: do JST=1,NSTAT(JOB2)
       BEj = HAM(JSTATE,JSTATE)
       BEij = abs(BEi-BEj)*auToEV
 
-      if ((MPLET1-MPLET2) == int(1)) then
+      if (MPLET1-MPLET2 == 1) then
         ! evaluate K-2V spin+1 density
         AUGSPIN = 1
         call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
         call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
 
-      else if ((MPLET1-MPLET2) == int(-1)) then
+      else if (MPLET1-MPLET2 == -1) then
         ! evaluate K-2V spin-1 density
         AUGSPIN = -1
         call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
@@ -1012,7 +1010,7 @@ end do job2_loop
 
 ! For ejob, create an approximate off-diagonal based on the overlap (temporarily stored in HIJ)
 
-if (IFEJOB .and. JOB1 /= JOB2) then
+if (IFEJOB .and. (JOB1 /= JOB2)) then
   do JST=1,NSTAT(JOB2)
     JSTATE = ISTAT(JOB2)-1+JST
     do IST=1,NSTAT(JOB1)
@@ -1028,7 +1026,7 @@ if (IFEJOB .and. JOB1 /= JOB2) then
 end if
 ! For ejob same-job pairs: zero HAM off-diagonals. EJOB uses only the diagonal
 ! (REFENE set by inpprc); same-job off-diagonals must be zero for consistency.
-if (IFEJOB .and. JOB1 == JOB2) then
+if (IFEJOB .and. (JOB1 == JOB2)) then
   do JST=1,NSTAT(JOB2)
     JSTATE = ISTAT(JOB2)-1+JST
     do IST=1,NSTAT(JOB1)

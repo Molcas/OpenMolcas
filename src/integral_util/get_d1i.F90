@@ -46,6 +46,4 @@ do iSym=1,nSym
 end do
 call Fold2(nsym,nBas,D1I,D1It)
 
-return
-
 end subroutine Get_D1I

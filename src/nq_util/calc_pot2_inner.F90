@@ -17,6 +17,7 @@
 ! ****************************************************************
 subroutine Calc_Pot2_Inner(Pot2,mGrid,MOP,MOU,MOV,MOX,lSum)
 
+use Index_Functions, only: nTri_Elem
 use nq_Info, only: mIrrep, mOrb, nAsh, nIsh, nOrbt, nPot2, nUVX, nUVXt, nVX, nVXt, OffOrb, OffPUVX, OffUVX, OffVX
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
@@ -26,7 +27,7 @@ implicit none
 real(kind=wp), intent(inout) :: Pot2(nPot2)
 integer(kind=iwp), intent(in) :: mGrid
 real(kind=wp), intent(in) :: MOP(mGrid,nOrbt), MOU(mGrid,nOrbt), MOV(mGrid,nOrbt), MOX(mGrid,nOrbt)
-logical(kind=iwp) :: lSum
+logical(kind=iwp), intent(in) :: lSum
 ! Note: when lSum is .true., calculate P(U'VX+UV'X+UVX'), otherwise calculate PUVX
 integer(kind=iwp) :: iOff0, iOff1, iOff2, iOff3, ioffu, iStack, iVX, nnUVX, nporb, pIrrep, puIrrep, u, uIrrep, v, vIrrep, vorb, x, &
                      xIrrep, xMax, xorb
@@ -42,7 +43,7 @@ do vIrrep=0,mIrrep-1
       vorb = v+OffOrb(vIrrep)+nIsh(vIrrep)
       if (xIrrep == vIrrep) then
         xMax = v
-        iStack = v*(v-1)/2
+        iStack = nTri_Elem(v-1)
       else
         xMax = nAsh(xIrrep)
         iStack = (v-1)*xMax
@@ -62,7 +63,7 @@ if (lSum) then
         vorb = v+OffOrb(vIrrep)+nIsh(vIrrep)
         if (xIrrep == vIrrep) then
           xMax = v
-          iStack = v*(v-1)/2
+          iStack = nTri_Elem(v-1)
         else
           xMax = nAsh(xIrrep)
           iStack = (v-1)*xMax
@@ -131,7 +132,5 @@ end do
 call mma_deallocate(MOVX1)
 if (lSum) call mma_deallocate(MOVX2)
 call mma_deallocate(MOUVX)
-
-return
 
 end subroutine Calc_Pot2_Inner

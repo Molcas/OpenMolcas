@@ -24,7 +24,7 @@ use Constants, only: Zero, One, Six, Ten, Half, OneHalf
 use Definitions, only: wp
 
 implicit none
-real(kind=wp) :: knm(12,0:12)
+real(kind=wp), intent(out) :: knm(12,0:12)
 
 knm(:,:) = Zero
 
@@ -131,7 +131,5 @@ knm(12,10) = sqrt(88179.000_wp)
 knm(12,11) = sqrt(4056234.000_wp)
 knm(12,12) = sqrt(169009.750_wp)
 !----------------------------------------!
-
-return
 
 end subroutine Set_knm

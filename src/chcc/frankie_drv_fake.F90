@@ -29,6 +29,4 @@ NChHere = NumCho(1)
 
 call Cho_X_final(rc)
 
-return
-
 end subroutine frankie_drv_fake

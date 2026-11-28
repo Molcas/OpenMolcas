@@ -30,6 +30,4 @@ call predict(0)
 ! 95% confidence -> 1.96*sigma
 y_(:) = invnormal*sigma(1:nSet)
 
-return
-
 end subroutine Dispersion_Kriging

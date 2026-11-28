@@ -37,6 +37,4 @@ else
   IER = 129
 end if
 
-return
-
 end subroutine CPLAB

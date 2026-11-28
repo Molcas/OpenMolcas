@@ -55,6 +55,4 @@ end if
 if (chpcmp_cvb(iconstruc)) changed = .true.
 if (changed) call touch_cvb('MEM5')
 
-return
-
 end subroutine change5_cvb

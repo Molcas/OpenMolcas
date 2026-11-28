@@ -34,7 +34,7 @@ subroutine Loc_Nat_orb(irc,Cmo,Xmo,OccN,mOrb)
 !***********************************************************************
 
 use Index_Functions, only: iTri, nTri_Elem
-use Localisation_globals, only: nActa, NamAct, BName, nBas, nFro, nSym, ThrSel
+use Localisation_globals, only: BName, nActa, NamAct, nBas, nFro, nSym, ThrSel
 use OneDat, only: sNoNuc, sNoOri
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -50,7 +50,7 @@ integer(kind=iwp) :: i, ia, iab, iComp, ifr, iOff, iOpt, iSym, isymlbl, j, ja, j
 character(len=len(NamAct)) :: tmp
 character(len=8) :: Label
 integer(kind=iwp), allocatable :: jD(:), kD(:), lD(:)
-real(kind=wp), allocatable :: C(:), CC(:), FOcc(:), S(:), Scr(:), SQ(:), Q(:), U(:), X(:), Z(:)
+real(kind=wp), allocatable :: C(:), CC(:), FOcc(:), Q(:), S(:), Scr(:), SQ(:), U(:), X(:), Z(:)
 real(kind=wp), external :: ddot_
 
 irc = 0
@@ -193,7 +193,5 @@ call mma_deallocate(Scr)
 call mma_deallocate(U)
 call mma_deallocate(Q)
 call mma_deallocate(FOcc)
-
-return
 
 end subroutine Loc_Nat_orb

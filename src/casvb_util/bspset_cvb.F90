@@ -35,6 +35,4 @@ else if (ic == 2) then
 end if
 if (kbasis1 == 6) need = 0
 
-return
-
 end subroutine bspset_cvb

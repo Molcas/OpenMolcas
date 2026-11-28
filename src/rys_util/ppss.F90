@@ -85,7 +85,7 @@ else if (EQ(A,B) .and. (.not. EQ(C,D))) then
       rho = Zeta(iZeta)*(Eta(iEta)*ZEInv)
       T = rho*PQ2
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w1 = (((((CW6(n,1)*z+CW5(n,1))*z+CW4(n,1))*z+CW3(n,1))*z+CW2(n,1))*z+CW1(n,1))*z+Cw0(n,1)
         w2 = (((((CW6(n,2)*z+CW5(n,2))*z+CW4(n,2))*z+CW3(n,2))*z+CW2(n,2))*z+CW1(n,2))*z+Cw0(n,2)
@@ -144,7 +144,7 @@ else if ((.not. EQ(A,B)) .and. EQ(C,D)) then
       PQz = P(iZeta,3)-CoorAC(3,2)
       T = rho*(PQx**2+PQy**2+PQz**2)
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w1 = (((((CW6(n,1)*z+CW5(n,1))*z+CW4(n,1))*z+CW3(n,1))*z+CW2(n,1))*z+CW1(n,1))*z+Cw0(n,1)
         w2 = (((((CW6(n,2)*z+CW5(n,2))*z+CW4(n,2))*z+CW3(n,2))*z+CW2(n,2))*z+CW1(n,2))*z+Cw0(n,2)
@@ -207,7 +207,7 @@ else if (EQ(A,B) .and. EQ(C,D)) then
       rho = Zeta(iZeta)*(Eta(iEta)*ZEInv)
       T = rho*PQ2
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w1 = (((((CW6(n,1)*z+CW5(n,1))*z+CW4(n,1))*z+CW3(n,1))*z+CW2(n,1))*z+CW1(n,1))*z+Cw0(n,1)
         w2 = (((((CW6(n,2)*z+CW5(n,2))*z+CW4(n,2))*z+CW3(n,2))*z+CW2(n,2))*z+CW1(n,2))*z+Cw0(n,2)
@@ -266,7 +266,7 @@ else
       PQz = P(iZeta,3)-Q(iEta,3)
       T = rho*(PQx**2+PQy**2+PQz**2)
       if (T < TMax) then
-        n = iPntr(int((T+dddx)*xdInv))
+        n = iPntr(int((T+dddx)*xdInv,kind=iwp))
         z = T-x0(n)
         w1 = (((((CW6(n,1)*z+CW5(n,1))*z+CW4(n,1))*z+CW3(n,1))*z+CW2(n,1))*z+CW1(n,1))*z+Cw0(n,1)
         w2 = (((((CW6(n,2)*z+CW5(n,2))*z+CW4(n,2))*z+CW3(n,2))*z+CW2(n,2))*z+CW1(n,2))*z+Cw0(n,2)
@@ -316,7 +316,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine ppss

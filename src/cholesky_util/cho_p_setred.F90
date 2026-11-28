@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SetRed(Diag,Sync)
-!
 ! Purpose: set next reduced set after synchronizing the global
 !          diagonal (if requested through flag Sync).
 !          Global as well as local reduced sets are set.

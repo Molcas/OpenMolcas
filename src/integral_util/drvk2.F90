@@ -140,7 +140,7 @@ do iS=1,mSkal
   iPrim = iSD4(5,1)
   iShell = iSD4(11,1)
 
-  if (ReOrder) call OrdExpD2C(iPrim,Shells(iShll)%Exp,iBas,Shells(iShll)%pCff)
+  if (ReOrder) call OrdExpD2C(iPrim,Shells(iShll)%Expn,iBas,Shells(iShll)%pCff)
 
   do jS=1,iS
 
@@ -238,7 +238,7 @@ do iS=1,mSkal
 
     ik2 = Indk2(3,ijS)
 
-    call k2Loop(Coor,iDCRR,nDCRR,k2data(:,ik2),Shells(iShll)%Exp,iPrimi,Shells(jShll)%Exp,jPrimj, &
+    call k2Loop(Coor,iDCRR,nDCRR,k2data(:,ik2),Shells(iShll)%Expn,iPrimi,Shells(jShll)%Expn,jPrimj, &
                 BraKet%xA(:),BraKet%xB(:),Shells(iShll)%pCff,nBasi,Shells(jShll)%pCff,nBasj,BraKet%Zeta(:),BraKet%ZInv(:), &
                 BraKet%KappaAB(:),BraKet%P(:,:),BraKet%IndZet(:),nZeta,ijInc,BraKet%Eta(:),AOInt,size(AOInt),nScree,mScree, &
                 ijCmp,DoFock,Scr,MemTmp,Knew,Lnew,Pnew,Qnew,S%m2Max,DoGrad,HrrMtrx,nHrrMtrx,nSD,iSD4)

@@ -15,7 +15,6 @@
 #endif
 
 subroutine Cho_GetLQ(QVec,l_QVec,LstQSP,nQSP)
-!
 ! Purpose: extract elements corresponding to qualified columns from
 !          the Cholesky vectors in buffer and/or on disk.
 

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_DBGINT_CHO(XINT,NCD,NAB,WRK,LWRK,ERRMAX,ERRMIN,ERRRMS,NCMP,ISHLCD,ISHLAB)
-!
 ! Purpose: calculate integrals in shell quadruple (CD|AB) from
 !          Cholesky vectors on disk and compare to those in
 !          XINT (for debugging).

@@ -37,6 +37,4 @@ do i2=1,N2
   end do
 end do
 
-return
-
 end subroutine Lines_Exchange

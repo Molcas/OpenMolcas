@@ -36,6 +36,4 @@ if (abs(int12b+int34a) == 1) return
 if (abs(int12b-int34a) == 1) return
 mcheckxy = 0
 
-return
-
 end function mcheckxy

@@ -28,8 +28,7 @@ real(kind=wp) :: cnrm, fac, occ_nel, rsum, sum1, sum2, swp, wsym(mxirrep)
 logical(kind=iwp) :: make_sstruc
 real(kind=wp), allocatable :: dmat(:,:), occ(:)
 real(kind=wp), external :: ddot_
-logical(kind=iwp), external :: valid_cvb, ifcasci_cvb ! ... Files available ...
-real(kind=wp), parameter:: c_daxpy=Zero
+logical(kind=iwp), external :: ifcasci_cvb, valid_cvb ! ... Files available ...
 
 if (ipr(5) >= 1) then
   call report_cvb(orbs,norb)
@@ -52,7 +51,7 @@ call symweight_cvb(civb2,civb2,wsym)
 call setsavvb_cvb(savvb)
 if (valid_cvb(savvb)) then
   if (ipr(5) >= 1) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     call prtfid_cvb(' Saving VB wavefunction to ',savvb)
   end if
   call putguess_cvb(orbs,cvb,savvb)
@@ -68,7 +67,7 @@ if (lcalcsvb) then
 end if
 if (lcalcevb) then
   call cicopy_cvb(civb2,civb4)
-  call applyh_cvb(civb4,c_daxpy)
+  call applyh_cvb(civb4,Zero)
   call cidot_cvb(civb2,civb4,evb)
   evb = evb+corenrg
   call untouch_cvb('EVB')
@@ -83,12 +82,12 @@ if (lcalcevb) then
   end do
 end if
 if (lcalcsvb .and. (ipr(5) >= 1)) then
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
   write(u6,formE) ' Svb :      ',svb
   if ((lcalcevb .and. (ipr(5) >= 1)) .or. ((icrit == 2) .and. (ipr(3) < 0) .and. (ipr(5) >= 1))) write(u6,formE) ' Evb :      ',evb
 else
   if ((lcalcevb .and. (ipr(5) >= 1)) .or. ((icrit == 2) .and. (ipr(3) < 0) .and. (ipr(5) >= 1))) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     write(u6,formE) ' Evb :      ',evb
   end if
 end if
@@ -254,7 +253,7 @@ if ((.not. variat) .or. endvar) then
         call vb2cif_cvb(dvbdet,civb2)
         call applyt_cvb(civb2,gjorb)
         call proj_cvb(civb2)
-        call applyh_cvb(civb2,c_daxpy)
+        call applyh_cvb(civb2,Zero)
         call proj_cvb(civb2)
         call applyt_cvb(civb2,gjorb2)
         call ci2vbg_cvb(civb2,dvbdet)
@@ -336,7 +335,5 @@ if ((.not. variat) .or. endvar) then
 end if
 
 call mma_deallocate(dmat)
-
-return
 
 end subroutine reprt_cvb

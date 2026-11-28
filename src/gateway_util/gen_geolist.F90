@@ -14,9 +14,9 @@ subroutine Gen_GeoList()
 use GeoList, only: Centr, Chrg, Mass
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iChCar
+use Symmetry_Info, only: iChCar, nIrrep
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: TMass, qNuc, CoM, CoC
+use Gateway_Info, only: CoC, CoM, qNuc, TMass
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -112,6 +112,5 @@ if (iChCar(3) /= 0) CoM(3) = Zero
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Gen_GeoList

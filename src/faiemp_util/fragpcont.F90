@@ -32,8 +32,8 @@ integer(kind=iwp), intent(in) :: mi, mK, ma, mC, mL, mj, mD, mb
 real(kind=wp), intent(in) :: F1(mi,mK,ma,mC), F2(mL,mj,mD,mb), W(mK,mC,mL,mD), Factor
 real(kind=wp), intent(inout) :: rFinal(mi,mj,ma,mb)
 ! local variables
-integer(kind=iwp) :: ib, ia, ij, ii, iC, iK, iD, iL, j1, j2, j12
-real(kind=wp) :: xt, xt2, WW1(mK*mC*mL*mD), F12(mK*mC*mL*mD)
+integer(kind=iwp) :: ia, ib, iC, iD, ii, ij, iK, iL, j1, j12, j2
+real(kind=wp) :: F12(mK*mC*mL*mD), WW1(mK*mC*mL*mD), xt, xt2
 logical(kind=iwp) :: DBG
 real(kind=wp), external :: ddot_ !, dnrm2_
 
@@ -99,8 +99,8 @@ do ib=1,mb
       do ii=1,mi
         xt = Zero
         xt2 = Zero
-        WW1 = Zero
-        F12 = Zero
+        WW1(:) = Zero
+        F12(:) = Zero
 
         j1 = 0
         j12 = 0
@@ -138,7 +138,5 @@ do ib=1,mb
     end do !ij
   end do !ia
 end do !ib
-
-return
 
 end subroutine FragpCont

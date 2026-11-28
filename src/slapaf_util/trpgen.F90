@@ -72,6 +72,4 @@ call mma_deallocate(G)
 call mma_deallocate(Scrt)
 call mma_deallocate(TR)
 
-return
-
 end subroutine TRPGen

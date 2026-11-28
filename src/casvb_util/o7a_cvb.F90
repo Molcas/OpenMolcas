@@ -33,6 +33,4 @@ nvrhs = 0
 have_solved_it = .false.
 call ddguess_cvb([One],1,0)
 
-return
-
 end subroutine o7a_cvb

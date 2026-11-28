@@ -67,6 +67,4 @@ ML(:,:,:) = -MM(:,:,:)-g_e*MS(:,:,:)
 
 close(LuAniso)
 
-return
-
 end subroutine read_aniso_old_exch

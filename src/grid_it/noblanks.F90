@@ -29,13 +29,11 @@ do i=1,len(strin)
   if ((flag == -1) .and. (strin(i:i) == ' ')) cycle
   flag = 0
   if (i <= len(strin)-1) then
-    if (strin(i:i+1) == '  ') cycle
+    if (strin(i:i+1) == '') cycle
   end if
   j = j+1
   strout(j:j) = strin(i:i)
 end do
-strout(j+1:) = ' '
-
-return
+strout(j+1:) = ''
 
 end subroutine NoBlanks

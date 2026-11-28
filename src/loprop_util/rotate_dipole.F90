@@ -105,6 +105,4 @@ R_B = R_Test(3)-R_temp
 R_A = Zero
 write(u6,*) 'Dipoles = ',Dipole_Rot_A,Dipole_Rot_B,Dipole_Rot_AB
 
-return
-
 end subroutine Rotate_Dipole

@@ -14,8 +14,8 @@
 
 subroutine detsort2_cvb(norb,nalf,nfrag,nda_fr,nalf_fr,ia12ind,astr_fr,mxstack)
 
-use stdalloc, only: mma_allocate, mma_deallocate
 use Data_Structures, only: Alloc1DiArray_Type
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
 #include "intent.fh"
@@ -112,6 +112,5 @@ call mma_deallocate(iastr_acc)
 call mma_deallocate(istack)
 
 ! This is the end ...
-return
 
 end subroutine detsort2_cvb

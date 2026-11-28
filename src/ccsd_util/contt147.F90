@@ -202,6 +202,4 @@ if (myRank == idfin) then
 
 end if
 
-return
-
 end subroutine contt147

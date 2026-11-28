@@ -128,6 +128,4 @@ call RecPrt('HDiag',' ',HDiag(:),1,size(HDiag))
 call NrmClc(HDiag,size(HDiag),'SOIniH','HDiag')
 #endif
 
-return
-
 end subroutine SOiniH

@@ -65,6 +65,7 @@ subroutine t3sgl(wrk,wrksize,w,s1,s2,d1,d2,typdiv,i,j,k,symi,symj,symk,rc1,m1,h1
 ! N.B. spin combinations aaa,bbb for 1; aab for 2; and abb for 3
 ! are automatically assumed
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem
 use CCT3_global, only: dimm, Map_Type, mmul
 use Definitions, only: wp, iwp
 
@@ -142,8 +143,8 @@ if (typdiv == 1) then
         posd1 = m1%d(id1,1)
 
         !1.a.1.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
-        nhelp2 = dima*(dima-1)*(dima-2)/6
+        nhelp1 = nTri_Elem(dima-1)
+        nhelp2 = nTri3_Elem(dima-2)
 
         !1.a.1.* add singly
         call t3sglh11(wrk(posw),dima,nhelp1,nhelp2,wrk(poss1),wrk(posd1),1)
@@ -163,8 +164,8 @@ if (typdiv == 1) then
         posd1 = m2%d(id1,1)
 
         !1.a.2.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
-        nhelp2 = dima*(dima-1)*(dima-2)/6
+        nhelp1 = nTri_Elem(dima-1)
+        nhelp2 = nTri3_Elem(dima-2)
 
         !1.a.2.* add singly
         call t3sglh11(wrk(posw),dima,nhelp1,nhelp2,wrk(poss1),wrk(posd1),-1)
@@ -185,8 +186,8 @@ if (typdiv == 1) then
         posd1 = m3%d(id1,1)
 
         !1.a.3.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
-        nhelp2 = dima*(dima-1)*(dima-2)/6
+        nhelp1 = nTri_Elem(dima-1)
+        nhelp2 = nTri3_Elem(dima-2)
 
         !1.a.3.* add singly
         call t3sglh11(wrk(posw),dima,nhelp1,nhelp2,wrk(poss1),wrk(posd1),1)
@@ -210,7 +211,7 @@ if (typdiv == 1) then
         posd1 = m1%d(id1,1)
 
         !1.b.1.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !1.b.1.* add singly
         call t3sglh121(wrk(posw),dima,nhelp1,dimc,wrk(poss1),wrk(posd1),1)
@@ -224,7 +225,7 @@ if (typdiv == 1) then
         posd3 = m1%d(id3,1)
 
         !1.b.1.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !1.b.1.* add singly
         call t3sglh122(wrk(posw),nhelp1,dimc,wrk(poss3),wrk(posd3),1)
@@ -245,7 +246,7 @@ if (typdiv == 1) then
         posd1 = m2%d(id1,1)
 
         !1.b.2.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !1.b.2.* add singly
         call t3sglh121(wrk(posw),dima,nhelp1,dimc,wrk(poss1),wrk(posd1),-1)
@@ -259,7 +260,7 @@ if (typdiv == 1) then
         posd3 = m2%d(id3,1)
 
         !1.b.2.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !1.b.2.* add singly
         call t3sglh122(wrk(posw),nhelp1,dimc,wrk(poss3),wrk(posd3),-1)
@@ -280,7 +281,7 @@ if (typdiv == 1) then
         posd1 = m3%d(id1,1)
 
         !1.b.3.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !1.b.3.* add singly
         call t3sglh121(wrk(posw),dima,nhelp1,dimc,wrk(poss1),wrk(posd1),1)
@@ -294,7 +295,7 @@ if (typdiv == 1) then
         posd3 = m3%d(id3,1)
 
         !1.b.3.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !1.b.3.* add singly
         call t3sglh122(wrk(posw),nhelp1,dimc,wrk(poss3),wrk(posd3),1)
@@ -318,7 +319,7 @@ if (typdiv == 1) then
         posd1 = m1%d(id1,1)
 
         !1.c.1.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !1.c.1.* add singly
         call t3sglh131(wrk(posw),dima,nhelp1,wrk(poss1),wrk(posd1),1)
@@ -332,7 +333,7 @@ if (typdiv == 1) then
         posd2 = m1%d(id2,1)
 
         !1.c.1.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !1.c.1.* add singly
         call t3sglh132(wrk(posw),dima,dimb,nhelp1,wrk(poss2),wrk(posd2),1)
@@ -353,7 +354,7 @@ if (typdiv == 1) then
         posd1 = m2%d(id1,1)
 
         !1.c.2.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !1.c.2.* add singly
         call t3sglh131(wrk(posw),dima,nhelp1,wrk(poss1),wrk(posd1),-1)
@@ -367,7 +368,7 @@ if (typdiv == 1) then
         posd2 = m2%d(id2,1)
 
         !1.c.2.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !1.c.2.* add singly
         call t3sglh132(wrk(posw),dima,dimb,nhelp1,wrk(poss2),wrk(posd2),-1)
@@ -388,7 +389,7 @@ if (typdiv == 1) then
         posd1 = m3%d(id1,1)
 
         !1.c.3.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !1.c.3.* add singly
         call t3sglh131(wrk(posw),dima,nhelp1,wrk(poss1),wrk(posd1),1)
@@ -402,7 +403,7 @@ if (typdiv == 1) then
         posd2 = m3%d(id2,1)
 
         !1.c.3.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !1.c.3.* add singly
         call t3sglh132(wrk(posw),dima,dimb,nhelp1,wrk(poss2),wrk(posd2),1)
@@ -592,7 +593,7 @@ else if (typdiv == 2) then
         posd1 = m1%d(id1,1)
 
         !2.a.1.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !2.a.1.* add singly
         call t3sglh211(wrk(posw),dima,nhelp1,dimc,wrk(poss1),wrk(posd1),1)
@@ -611,7 +612,7 @@ else if (typdiv == 2) then
         posd1 = m2%d(id1,1)
 
         !2.a.1.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !2.a.2.* add singly
         call t3sglh211(wrk(posw),dima,nhelp1,dimc,wrk(poss1),wrk(posd1),-1)
@@ -629,7 +630,7 @@ else if (typdiv == 2) then
         posd1 = m3%d(id1,1)
 
         !2.a.3.* def additional dimensions
-        nhelp1 = dima*(dima-1)/2
+        nhelp1 = nTri_Elem(dima-1)
 
         !2.a.3.* add singly
         call t3sglh212(wrk(posw),nhelp1,dimc,wrk(poss1),wrk(posd1),1)
@@ -764,7 +765,7 @@ else if (typdiv == 3) then
         posd1 = m1%d(id1,1)
 
         !3.a.1.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !3.a.1.* add singly
         call t3sglh312(wrk(posw),dima,nhelp1,wrk(poss1),wrk(posd1),1)
@@ -783,7 +784,7 @@ else if (typdiv == 3) then
         posd1 = m2%d(id1,1)
 
         !3.a.2.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !3.a.2.* add singly
         call t3sglh311(wrk(posw),dima,dimb,nhelp1,wrk(poss1),wrk(posd1),1)
@@ -802,7 +803,7 @@ else if (typdiv == 3) then
         posd1 = m3%d(id1,1)
 
         !3.a.3.* def additional dimensions
-        nhelp1 = dimb*(dimb-1)/2
+        nhelp1 = nTri_Elem(dimb-1)
 
         !3.a.3.* add singly
         call t3sglh311(wrk(posw),dima,dimb,nhelp1,wrk(poss1),wrk(posd1),-1)
@@ -884,12 +885,8 @@ else if (typdiv == 3) then
 
   end do
 
-else
-  ! RC=1 , typdiv is not 1,2,3 (NCI)
-  return
-
 end if
 
-return
+! RC=1 , typdiv is not 1,2,3 (NCI)
 
 end subroutine t3sgl

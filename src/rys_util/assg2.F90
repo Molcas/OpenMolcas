@@ -170,6 +170,4 @@ end do
 call RecPrt('Assg2: g2 full',' ',g2,1,78)
 #endif
 
-return
-
 end subroutine Assg2

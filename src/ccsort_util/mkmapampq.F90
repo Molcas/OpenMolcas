@@ -59,6 +59,4 @@ end do
 
 map2%d(0,5) = nhelp
 
-return
-
 end subroutine mkmapampq

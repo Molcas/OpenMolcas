@@ -45,7 +45,7 @@ end if
 ! rotated.                                                             *
 !----------------------------------------------------------------------*
 ! Collect original MO-coeff.
-oV2(:,:) = V3
+oV2(:,:) = V3(:,:)
 call OrbRot2(Rot,oV2,iQn,iOrb(2),nBaseC,lMax,nCnC_C)
 if (iPrint >= 25) then !Optional print-out.
   PrOcc = .false.
@@ -72,7 +72,5 @@ end do
 !----------------------------------------------------------------------*
 AOInt(:,:) = Zero
 call ContractOvl(AOint,nBaseQ,nBaseC,N,nCent,iQ_Atoms,nAtomsCC,iPrint,Inside)
-
-return
 
 end subroutine AOIntegrate

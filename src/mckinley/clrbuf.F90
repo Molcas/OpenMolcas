@@ -48,8 +48,8 @@ real(kind=wp), intent(out) :: FckTmp(nFT), Scrtch1(nS1), Scrtch2(nS2), Temp(nTem
 real(kind=wp), intent(inout) :: TwoHam(nTwo), rmoin(nMOIN), buffer(*)
 integer(kind=iwp) :: iCar, iCent, iCnt, iGr, ii, iIrrep, ij1, ij2, ij3, ij4, ik1, ik2, ik3, ik4, il1, il2, il3, il4, ip, ipFin, &
                      jk1, jk2, jk3, jk4, jl1, jl2, jl3, jl4, jOp(6), kl1, kl2, kl3, kl4, nabcd, nao, nijkl
-logical(kind=iwp) :: pert(0:7)
 real(kind=wp) :: dum1, dum2, dum3, ExFac, Time
+logical(kind=iwp) :: pert(0:7)
 
 nijkl = iBasi*jBasj*kBask*lBasl
 nabcd = iCmp(1)*iCmp(2)*iCmp(3)*iCmp(4)
@@ -222,7 +222,5 @@ if (n8 .and. (nmethod == RASSCF)) call MakeMO(rFinal,Scrtch1,nTempTot,nFinal,iCm
 
 call Timing(dum1,Time,dum2,dum3)
 CPUStat(nMOTrans) = CPUStat(nMOTrans)+Time
-
-return
 
 end subroutine ClrBuf

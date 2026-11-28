@@ -68,6 +68,4 @@ end if
 
 irc = 0
 
-return
-
 end subroutine swap_full2rs

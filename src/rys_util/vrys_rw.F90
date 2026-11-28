@@ -18,8 +18,8 @@ private
 
 integer(kind=iwp), parameter :: MaxRys = 9
 integer(kind=iwp) :: iCffR(0:6,MaxRys), iCffW(0:6,MaxRys), iMap(MaxRys), ix0(MaxRys), nMap(MaxRys), nMxRys, nx0(MaxRys)
-real(kind=wp), allocatable :: Cff(:), ddx(:), HerR2(:), HerW2(:), TMax(:), x0(:)
 integer(kind=iwp), allocatable :: iHerR2(:), iHerW2(:), Map(:)
+real(kind=wp), allocatable :: Cff(:), ddx(:), HerR2(:), HerW2(:), TMax(:), x0(:)
 
 public :: Cff, ddx, HerR2, HerW2, iCffR, iCffW, iHerR2, iHerW2, iMap, ix0, Map, nMap, nMxRys, nx0, TMax, x0
 

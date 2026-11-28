@@ -36,7 +36,7 @@ if (lWrite) write(u6,'(1X,A,A,2(F10.6,A))') Label,' : Bond Length=',aRR,' / angs
 if (aRR < 1.0e-6_wp) then
   call WarningMessage(2,'Abend in Strtch')
   write(u6,*) '***************** ERROR **********************'
-  write(u6,*) ' Short (or negative) distance for coordinate: '
+  write(u6,*) ' Short (or negative) distance for coordinate:'
   write(u6,'(1X,A,A,2(F10.6,A))') Label,' : Bond Length=',aRR,' / angstrom',RR,' / bohr'
   write(u6,*) '**********************************************'
   write(u6,*)
@@ -86,7 +86,5 @@ if (ldB) then
   end do
 
 end if
-
-return
 
 end subroutine Strtch

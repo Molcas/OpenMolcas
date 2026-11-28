@@ -30,8 +30,8 @@ real(kind=wp) :: A_dir(3,3), A_inv(3,3), chit_tens_ex(3,3), det, Fa, Fb, Fc, Fd,
 character(len=50) :: label
 real(kind=wp), allocatable :: chi_theta_1(:), chit(:), chit_tens_l(:,:,:), chit_tens_lr(:,:,:), chit_tens_tot(:,:,:), &
                               chit_theta_tens(:,:,:), eso_tmp(:), smu_chit_tens_l(:,:,:), smu_chit_tens_lr(:,:,:), SMUL(:,:,:), &
-                              SMUR(:,:,:), ss_chit_tens_l(:,:,:), ss_chit_tens_lr(:,:,:), SSL(:,:,:), SSR(:,:,:), wt(:), zt(:,:), &
-                              XL(:,:,:), XR(:,:,:), ZL(:), ZR(:), zstat_l(:), zstat_lr(:), zstat_tot(:)
+                              SMUR(:,:,:), ss_chit_tens_l(:,:,:), ss_chit_tens_lr(:,:,:), SSL(:,:,:), SSR(:,:,:), wt(:), &
+                              XL(:,:,:), XR(:,:,:), ZL(:), ZR(:), zstat_l(:), zstat_lr(:), zstat_tot(:), zt(:,:)
 complex(kind=wp), allocatable :: dipso_tmp(:,:,:), s_so_tmp(:,:,:)
 real(kind=wp), parameter :: boltz_k = kBoltzmann/(cm_s*hPlanck), & ! in cm^-1*k-1
                             coeff_chi = rNAVO*mBohr**2/kBoltzmann/Ten ! = n_a*mu_bohr^2/(k_boltz) in cm^3*k/mol
@@ -104,10 +104,10 @@ write(u6,*)
 
 if (tinput) then
   write(u6,'(2x,a)') 'Temperature dependence of the magnetic susceptibility and'
-  write(u6,'(2x,a)') 'high-field magnetization will be calculated according to '
+  write(u6,'(2x,a)') 'high-field magnetization will be calculated according to'
   write(u6,'(2x,a)') 'experimental values provided in the input.'
 else
-  write(u6,'(2x,a,i3,a)') 'Temperature dependence of the magnetic susceptibility will be calculated in',nT,' points, '
+  write(u6,'(2x,a,i3,a)') 'Temperature dependence of the magnetic susceptibility will be calculated in',nT,' points,'
   write(u6,'(2x,a,f4.1,a,f6.1,a)') 'equally distributed in temperature range ',tmin,' ---',tmax,' K.'
 end if
 call XFlush(u6)
@@ -147,7 +147,7 @@ if (zJ == Zero) then
   write(u6,*) 'mem_local=',mem_local
   write(u6,*) 'SUSC:  memory allocated (total):'
   write(u6,*) 'mem_total=',mem+mem_local
-#endif
+# endif
 
   do iT=1,nT+nTempMagn
     ! initialize temporary variables:
@@ -545,10 +545,8 @@ call mma_deallocate(chi_theta_1)
 
 !-----------------------------------------------------------------------
 !write(u6,*)
-!write(u6,'(5x,a)') 'on user request, the magnetic susceptibility and '
+!write(u6,'(5x,a)') 'on user request, the magnetic susceptibility and'
 !write(u6,'(5x,a)') 'the magnetic susceptibility tensor were not calculated.'
 !write(u6,*)
-
-return
 
 end subroutine susceptibility_pa

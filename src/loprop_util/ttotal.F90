@@ -38,6 +38,4 @@ call mma_deallocate(Temp2)
 !lg call RecPrt('T_TOT',' ',Ttot,nDim,nDim)
 call MINV(Ttot,Ttot_Inv,DET,nDim)
 
-return
-
 end subroutine Ttotal

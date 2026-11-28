@@ -110,6 +110,4 @@ Dmax = Diag(Jm)
 ! -------------------
 call mma_deallocate(Diag)
 
-return
-
 end subroutine CHO_GET_ORD_bj

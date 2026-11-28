@@ -41,6 +41,4 @@ end do
 
 write(u6,*) ' W3 test ',bad,ntot
 
-return
-
 end subroutine Chck_W3

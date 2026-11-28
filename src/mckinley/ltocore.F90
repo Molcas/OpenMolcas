@@ -71,6 +71,4 @@ call DgeTMo(Tmp1,nVecAC,nVecAC,nAlpha*nBasisi*nTri_Elem1(la)*(2*iAng+1),F,nAlpha
 call mma_deallocate(Tmp2)
 call mma_deallocate(Tmp1)
 
-return
-
 end subroutine LToCore

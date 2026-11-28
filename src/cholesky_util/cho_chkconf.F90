@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_CHKCONF(NCONFL,VERBOSE)
-!
 ! Purpose: check configuration, return the number of errors NCONFL.
 
 use Index_Functions, only: nTri_Elem
@@ -25,8 +24,8 @@ implicit none
 integer(kind=iwp), intent(out) :: NCONFL
 logical(kind=iwp), intent(in) :: VERBOSE
 integer(kind=iwp) :: INEGRR, MMM, NNN
-logical(kind=iwp) :: REPORT
 real(kind=wp) :: XLBUF, XMBUF
+logical(kind=iwp) :: REPORT
 
 ! Initialize.
 ! -----------
@@ -186,8 +185,8 @@ if (LBUF < 1) then
   NCONFL = NCONFL+1
 else
   XLBUF = real(LBUF,kind=wp)
-  XMBUF = real(NBAST)*(real(NBAST)+One)*Half
-  if (XLBUF > XMBUF) LBUF = nint(XMBUF) ! make sure LBUF is not too large
+  XMBUF = real(NBAST,kind=wp)*(real(NBAST,kind=wp)+One)*Half
+  if (XLBUF > XMBUF) LBUF = nint(XMBUF,kind=iwp) ! make sure LBUF is not too large
 end if
 
 ! Memory split for qualified columns.

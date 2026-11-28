@@ -30,13 +30,13 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, JVEC, nCI
 real(kind=wp), intent(in) :: ci(nCI)
 real(kind=wp), intent(inout) :: sgm(nCI)
 integer(kind=iwp) :: nOp1, nOp2, nOp3
 real(kind=wp) :: OP0
 real(kind=wp), allocatable :: OP1(:), OP2(:), OP3(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! (1): Compute a representation of the operator PCAS*W1T*W2
 NOP1 = NASHT**2

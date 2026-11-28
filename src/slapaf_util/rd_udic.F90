@@ -90,6 +90,4 @@ end if
 
 close(Lu_UDIC)
 
-return
-
 end subroutine Rd_UDIC

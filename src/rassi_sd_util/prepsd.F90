@@ -24,8 +24,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 character(len=8), intent(in) :: WFTP
-integer(kind=iwp), intent(in) :: iState
-integer(kind=iwp), intent(in) :: LSYM, ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*), NCONF
+integer(kind=iwp), intent(in) :: iState, LSYM, ICNFTAB(*), ISPNTAB(*), ISSTAB(*), IFSBTAB(*), NCONF
 real(kind=wp), intent(in) :: CI(*), SPTRA(*)
 real(kind=wp), intent(_OUT_) :: DET(*)
 character(len=*), intent(out) :: detocc(NCONF)

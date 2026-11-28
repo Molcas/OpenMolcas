@@ -102,8 +102,6 @@ do I=1,J1
 end do
 DER = SUM_
 
-return
-
 100 format(' ILLEGAL ANGULAR MOMENTUM (DER)'/,' IDER,IS1,IS2,AL,BE PRINTED'/,1X,7I5,3X,2es20.8)
 
 end function DER

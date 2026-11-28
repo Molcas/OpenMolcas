@@ -37,7 +37,7 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: NIGRP, IGRP(NIGRP), ISYM, LPNT
-integer(kind=iwp), intent(out) :: MNVAL(NIGRP), MXVAL(NIGRP), IPNT(LPNT)
+integer(kind=iwp), intent(out) :: MXVAL(NIGRP), MNVAL(NIGRP), IPNT(LPNT)
 integer(kind=iwp) :: IFIRST, IGAS, IOFF, ISMFGS(MXPNGAS), ISTSMM1, ISYMSTR, MULT, NBLKS, NGASL, NNSTSGP(MXPNSMST,MXPNGAS), NONEW, &
                      NSTRII, NSTRINT
 

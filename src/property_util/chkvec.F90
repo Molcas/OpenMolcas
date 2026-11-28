@@ -112,7 +112,7 @@ else
 end if
 
 ! Intentionally reached end of file:
-InfoLbl = ' '
+InfoLbl = ''
 ip = 0
 ip = ip+iorb
 if (iorb == 1) InfoLbl(ip:ip) = 'C'
@@ -125,8 +125,6 @@ if (iind == 1) InfoLbl(ip:ip) = 'I'
 
 close(LU)
 iRC = _RC_ALL_IS_WELL_
-
-return
 
 contains
 

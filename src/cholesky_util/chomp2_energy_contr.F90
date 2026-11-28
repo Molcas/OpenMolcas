@@ -13,7 +13,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_Contr(EMP2,EOcc,EVir,Xaibj,LnT2am,LiT2am,iBatch,jBatch)
-!
 ! Thomas Bondo Pedersen, Dec. 2004 / Feb. 2005.
 !
 ! Purpose: compute (MINUS the) energy contribution from a

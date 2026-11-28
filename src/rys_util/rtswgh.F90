@@ -60,7 +60,7 @@ do IT=1,NT
   ! xn=interpol. variable.
   ! Ex: T=0.0--0.05 gives xn=0.0--1.0 (approx.)
   xn = Five*T+200.0_wp*T/(14.0_wp+T)
-  nx = int(xn)
+  nx = int(xn,kind=iwp)
   p = xn-real(nx,kind=wp)
   a2 = (p+Two)
   a3 = (p+One)*a2
@@ -177,7 +177,5 @@ if ((nOrdOp == 1) .or. (nOrdOp == 2)) WGH(:,:) = (U2(:,:)/(One-U2(:,:)))**nOrdOp
 call RecPrt(' RTSWGH: Roots',' ',U2,nRys,nT)
 call RecPrt(' RTSWGH: Weights',' ',Wgh,nRys,nT)
 #endif
-
-return
 
 end subroutine RTSWGH

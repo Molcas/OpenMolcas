@@ -33,6 +33,4 @@ else
   call RPA_Warn(3,'Integer read problem for keyword '//Key)
 end if
 
-return
-
 end subroutine RPA_ReadIntegerInput

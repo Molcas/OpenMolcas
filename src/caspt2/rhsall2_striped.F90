@@ -438,7 +438,6 @@ subroutine STRIPED_SIZES()
 
   integer(kind=iwp) :: ICASE, ISYI, ISYK, ISYP, ISYQ, JB1, JB2, JSY, MAXPIQK, MINPIQK, MXVLOC, NI, NK, NP, NPI, NPI_AV, NPI_IA, &
                        NPI_IV, NPIKTR, NPIPCK, NPIQKMAX, NPIQKMIN, NPITRA, NQ, NQK
-
   integer(kind=iwp), allocatable :: NVEFF(:)
   integer(kind=iwp), parameter :: ITYPE(4,9) = reshape([Inactive,  Active,  Active,  Active, &
                                                         Inactive,  Active,Inactive,  Active, &
@@ -703,7 +702,7 @@ subroutine MEMORY_ESTIMATE_STRIPED()
     write(u6,*)
     write(u6,'(A16,2A16)') '  Buffer sizes:','           used','          ideal'
     write(u6,'(A16,2I16)') '  ChoVecs:  ',NBRABUF+NKETBUF+NAABUF+NXTRA, &
-      NPIPER*NVECTOT+max(2*NPITRA*NVECTOT,NPIPCK*NVECTOT,NPIGAT*MXVLOC,NPIKTR)
+                           NPIPER*NVECTOT+max(2*NPITRA*NVECTOT,NPIPCK*NVECTOT,NPIGAT*MXVLOC,NPIKTR)
     write(u6,'(A16,2I16)') '  Integral: ',MXPIQK,MAXPIQK
     write(u6,*)
   end if

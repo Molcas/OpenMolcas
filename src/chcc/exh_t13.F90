@@ -23,6 +23,4 @@ real(kind=wp), intent(in) :: Hvv(nv,nv)
 
 V(:,:) = Hvv(:,addbe+1:addbe+dimbe)
 
-return
-
 end subroutine ExH_T13

@@ -93,6 +93,4 @@ RecTyp = Toc(item)%Typ
 !----------------------------------------------------------------------*
 call DaClos(Lu)
 
-return
-
 end subroutine ffxRun

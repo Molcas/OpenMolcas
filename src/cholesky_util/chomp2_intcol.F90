@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_IntCol(Col,nDim,iCol,nCol,Buf,l_Buf)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 ! Renamed (from ChoMP2_Col), Thomas Bondo Pedersen, Dec. 2007.
 !

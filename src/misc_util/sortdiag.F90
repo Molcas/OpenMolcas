@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nVec, nDim
 real(kind=wp), intent(inout) :: HH(nTri_Elem(nDim)), EigVec(nDim,nVec)
-integer(kind=iwp) :: i, iMax, ii, jj
+integer(kind=iwp) :: i, ii, iMax, jj
 integer(kind=iwp), external :: idAMax_
 
 do i=1,nVec-1

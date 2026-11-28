@@ -51,6 +51,4 @@ end do
 
 write(u6,*) ' Hvv Chck :',bad
 
-return
-
 end subroutine Chck_Hvv

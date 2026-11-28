@@ -81,9 +81,8 @@ integer(kind=iwp), intent(in) :: I12, NOCTPA, NOCTPB, NSMST, NACOB, NSSOA(NSMST,
                                  NGAS, NELFSPGP(MXPNGAS,*), IDC, LUL, LUR, NBATCHL, LBATL(NBATCHL), I1BATL(NBATCHL), IBLOCKL(8,*), &
                                  NBATCHR, LBATR(NBATCHR), I1BATR(NBATCHR), IBLOCKR(8,*), ICONSPA(NOCTPA,NOCTPA), &
                                  ICONSPB(NOCTPB,NOCTPB), IPHGAS(*), IDOSRHO1
-real(kind=wp), intent(inout) :: RHO1(*), RHO2(*), RHO2S(*), RHO2A(*), XI1S(*), XI2S(*), RHO1S(*), SCLFAC_L(*), SCLFAC_R(*), &
-                                S2_TERM1, SRHO1(*)
-real(kind=wp), intent(inout) :: CB(*), SB(*)
+real(kind=wp), intent(inout) :: RHO1(*), RHO2(*), RHO2S(*), RHO2A(*), CB(*), SB(*), XI1S(*), XI2S(*), RHO1S(*), SCLFAC_L(*), &
+                                SCLFAC_R(*), S2_TERM1, SRHO1(*)
 real(kind=wp), intent(_OUT_) :: C2(*), CSCR(*), SSCR(*), XI3S(*), XI4S(*), X(*)
 integer(kind=iwp), intent(inout) :: I1(*), I2(*)
 integer(kind=iwp), intent(_OUT_) :: I3(*), I4(*)
@@ -93,8 +92,8 @@ integer(kind=iwp) :: IABEXC, IAEXC, IASM, IATP, IBATCHL, IBATCHR, IBEXC, IBSM, I
                      IIR, IL, ILPERM, INTERACT, IOFF, IPERM, IR, ISCALE, ISTRFL(1), JASM, JATP, JBSM, JBTP, JOFF, LASM(4), &
                      LATP(4), LBL(1), LBSM(4), LBTP(4), LCOL, LROW, LSGN(5), LTRP(5), NBLKL, NBLKR, NIA, NIB, NIIA, NIIB, NJA, &
                      NJB, NLPERM, NPERM, NRPERM, RASM(4), RATP(4), RBSM(4), RBTP(4), RSGN(5), RTRP(5)
-integer(kind=iwp), allocatable :: ICOOSC(:,:), ISOOSC(:,:)
 real(kind=wp) :: FACTOR, PCL, PL, PLR, PS, SCLFAC
+integer(kind=iwp), allocatable :: ICOOSC(:,:), ISOOSC(:,:)
 
 ! Some dummy initializations
 INTERACT = 0 ! jwk-cleanup

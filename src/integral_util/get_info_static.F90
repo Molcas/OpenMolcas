@@ -37,6 +37,4 @@ call RICD_Info_Get()
 call NQ_Info_Get()
 call External_Centers_Get()
 
-return
-
 end subroutine Get_Info_Static

@@ -86,7 +86,7 @@ end do
 
 call mma_allocate(Scr,nMult,nMult,label='Scr')
 call minv(TT,Scr,Det,nMult)
-TT(:,:) = Scr
+TT(:,:) = Scr(:,:)
 call mma_deallocate(Scr)
 
 ! [TtT^-1]Tt
@@ -125,8 +125,6 @@ if (iPL >= 4) then
     write(u6,1234) iPnt,Grid(:,iPnt),B(iPnt)
   end do
 end if
-
-return
 
 1234 format(I4,4F12.6)
 

@@ -42,7 +42,7 @@ real(kind=wp) :: Fct, ps, rtemp, xa, xb, ya, yb, za, zb
 integer(kind=iwp), external :: iPrmt
 real(kind=wp), external :: DDot_
 
-Fact(:) = rKappa*Zeta**(-OneHalf)
+Fact(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 
 ! Loop over angular components of the basis set
 
@@ -189,7 +189,5 @@ do iIrrep=0,nIrrep-1
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnEldot

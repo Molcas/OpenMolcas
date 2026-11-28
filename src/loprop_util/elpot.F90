@@ -13,13 +13,14 @@ function ElPot(r,rinv,x,y,z,dMullig,lMax,A,chP,lDOrNot1,lDOrNot2)
 ! The electric potential with diffuse s- and p-functions. No
 ! higher than d-functions (with non-zero trace).
 
+use Index_Functions, only: nTri3_Elem1
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp) :: ElPot
 integer(kind=iwp), intent(in) :: lMax
-real(kind=wp), intent(in) :: r, rinv, x, y, z, dMullig((lMax+1)*(lMax+2)*(lMax+3)/6), A(2), chP
+real(kind=wp), intent(in) :: r, rinv, x, y, z, dMullig(nTri3_Elem1(lMax)), A(2), chP
 logical(kind=iwp), intent(in) :: lDOrNot1, lDOrNot2
 real(kind=wp) :: ar, dCh, dL2(6), dL3(10), dL4(15), dL5(21), dM
 real(kind=wp), external :: ElPointPot
@@ -118,7 +119,5 @@ if (lMax >= 6) then
   write(u6,*) 'Oops! You hit the roof with respect to angular momentum. Lower that, or do some programming.'
   call Quit(_RC_GENERAL_ERROR_)
 end if
-
-return
 
 end function ElPot

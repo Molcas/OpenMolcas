@@ -13,25 +13,24 @@
 
 subroutine EDA(iReturn)
 
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use EDA_Data, only: EDA_FragBasis, EDA_Free_Data, EDA_nAtom, EDA_nFrag, EDA_RefMethod
+use EDA_Reference, only: Allocate_EDA_Reference_Array, EDA_Free_Reference, EDA_Read_Fragment, EDA_Read_Super, EDA_Reference_Type, &
+                         Free_EDA_Reference_Array
+use EDA_Energy, only: EDA_Compute_ClosedShell, EDA_Results_Type
+use Constants, only: Zero, auTokcalmol
 use Definitions, only: wp, iwp, u6
-use Constants, only: auTokcalmol, Zero
-use Para_Info, only: nProcs, MyRank, Is_Real_Par
-use EDA_Data, only: EDA_nFrag, EDA_nAtom, EDA_RefMethod, EDA_FragBasis
-use EDA_Parallel, only: EDA_Sync_Error
-use EDA_Reference, only: EDA_Reference_Type, EDA_Read_Super, EDA_Read_Fragment, EDA_Free_Reference
-use EDA_Energy, only: EDA_Results_Type, EDA_Compute_ClosedShell
 
 implicit none
-#include "warnings.h"
-
 integer(kind=iwp), intent(out) :: iReturn
-integer(kind=iwp) :: ierr, iFrag, nAtomsExpected, AnyError, iPass
-integer :: AllocStat
+integer(kind=iwp) :: AnyError, ierr, iFrag, iPass, nAtomsExpected
+logical(kind=iwp) :: IsParallel, IsRoot
 character(len=256) :: Message
 type(EDA_Reference_Type) :: Super
-type(EDA_Reference_Type), allocatable :: Frag(:)
 type(EDA_Results_Type) :: Results
-logical :: IsRoot, IsParallel
+type(EDA_Reference_Type), allocatable :: Frag(:)
+
+#include "warnings.h"
 
 IsParallel = (nProcs > 1) .and. Is_Real_Par()
 IsRoot = (.not. IsParallel) .or. (MyRank == 0)
@@ -47,63 +46,58 @@ end if
 
 processing: do iPass=1,1
 
-allocate(Frag(EDA_nFrag),stat=AllocStat)
-if (AllocStat /= 0) then
-  Message = 'Unable to allocate EDA fragment reference data.'
-  ierr = 1
-  exit processing
-end if
+  call Allocate_EDA_Reference_Array(Frag,EDA_nFrag,Label='Frag')
 
-call EDA_Read_Super(Super,ierr,Message)
-call EDA_Sync_Error(ierr,Message)
-if (ierr /= 0) exit processing
+  call EDA_Read_Super(Super,ierr,Message)
+  call EDA_Sync_Error(ierr,Message)
+  if (ierr /= 0) exit processing
 
-nAtomsExpected = sum(EDA_nAtom(1:EDA_nFrag))
-if (Super%nAtoms /= nAtomsExpected) then
-  write(Message,'(A,I0,A,I0,A)') 'EDA NATOM sum is ',nAtomsExpected, &
-                                  ' but the supermolecule RunFile contains ',Super%nAtoms,' atoms.'
-  ierr = 1
-else
-  ierr = 0
-end if
-call EDA_Sync_Error(ierr,Message)
-if (ierr /= 0) exit processing
-
-if ((trim(EDA_RefMethod) == 'RHF') .and. (Super%Method /= 'RHF-SCF ')) then
-  Message = 'REFERENCE=RHF requires the current supermolecule RunFile to end at RHF-SCF.'
-  ierr = 1
-else if ((trim(EDA_RefMethod) == 'MBPT2') .and. (.not. Super%HasMP2)) then
-  Message = 'REFERENCE=MBPT2 requires the current supermolecule RunFile to contain an MBPT2 result.'
-  ierr = 1
-else
-  ierr = 0
-end if
-call EDA_Sync_Error(ierr,Message)
-if (ierr /= 0) exit processing
-
-fragment_loop: do iFrag=1,EDA_nFrag
-  call EDA_Read_Fragment(iFrag,Frag(iFrag),ierr,Message)
-  if (ierr == 0) then
-    if ((trim(EDA_RefMethod) == 'RHF') .and. (Frag(iFrag)%Method /= 'RHF-SCF ')) then
-      write(Message,'(A,I0,A)') 'REFERENCE=RHF but fragment ',iFrag,' is not an RHF-SCF RunFile.'
-      ierr = 1
-    else if ((trim(EDA_RefMethod) == 'MBPT2') .and. (.not. Frag(iFrag)%HasMP2)) then
-      write(Message,'(A,I0,A)') 'REFERENCE=MBPT2 but fragment ',iFrag,' has no MBPT2 energy.'
-      ierr = 1
-    end if
+  nAtomsExpected = sum(EDA_nAtom(1:EDA_nFrag))
+  if (Super%nAtoms /= nAtomsExpected) then
+    write(Message,'(A,I0,A,I0,A)') 'EDA NATOM sum is ',nAtomsExpected,' but the supermolecule RunFile contains ',Super%nAtoms, &
+                                   ' atoms.'
+    ierr = 1
+  else
+    ierr = 0
   end if
   call EDA_Sync_Error(ierr,Message)
-  if (ierr /= 0) exit fragment_loop
-end do fragment_loop
-if (ierr /= 0) exit processing
+  if (ierr /= 0) exit processing
 
-call EDA_Compute_ClosedShell(Super,Frag,EDA_nFrag,EDA_FragBasis,Results,ierr,Message)
-call EDA_Sync_Error(ierr,Message)
-if (ierr /= 0) exit processing
+  if ((trim(EDA_RefMethod) == 'RHF') .and. (Super%Method /= 'RHF-SCF')) then
+    Message = 'REFERENCE=RHF requires the current supermolecule RunFile to end at RHF-SCF.'
+    ierr = 1
+  else if ((trim(EDA_RefMethod) == 'MBPT2') .and. (.not. Super%HasMP2)) then
+    Message = 'REFERENCE=MBPT2 requires the current supermolecule RunFile to contain an MBPT2 result.'
+    ierr = 1
+  else
+    ierr = 0
+  end if
+  call EDA_Sync_Error(ierr,Message)
+  if (ierr /= 0) exit processing
 
-if (IsRoot) call PrintResults(Super,Frag,EDA_nFrag,Results)
+  fragment_loop: do iFrag=1,EDA_nFrag
+    call EDA_Read_Fragment(iFrag,Frag(iFrag),ierr,Message)
+    if (ierr == 0) then
+      if ((trim(EDA_RefMethod) == 'RHF') .and. (Frag(iFrag)%Method /= 'RHF-SCF')) then
+        write(Message,'(A,I0,A)') 'REFERENCE=RHF but fragment ',iFrag,' is not an RHF-SCF RunFile.'
+        ierr = 1
+      else if ((trim(EDA_RefMethod) == 'MBPT2') .and. (.not. Frag(iFrag)%HasMP2)) then
+        write(Message,'(A,I0,A)') 'REFERENCE=MBPT2 but fragment ',iFrag,' has no MBPT2 energy.'
+        ierr = 1
+      end if
+    end if
+    call EDA_Sync_Error(ierr,Message)
+    if (ierr /= 0) exit fragment_loop
+  end do fragment_loop
+  if (ierr /= 0) exit processing
 
-iReturn = _RC_ALL_IS_WELL_
+  call EDA_Compute_ClosedShell(Super,Frag,EDA_nFrag,EDA_FragBasis,Results,ierr,Message)
+  call EDA_Sync_Error(ierr,Message)
+  if (ierr /= 0) exit processing
+
+  if (IsRoot) call PrintResults(Super,Frag,EDA_nFrag,Results)
+
+  iReturn = _RC_ALL_IS_WELL_
 end do processing
 
 if (ierr /= 0) then
@@ -115,15 +109,15 @@ if (allocated(Frag)) then
   do iFrag=1,size(Frag)
     call EDA_Free_Reference(Frag(iFrag))
   end do
-  deallocate(Frag)
+  call Free_EDA_Reference_Array(Frag)
 end if
+call EDA_Free_Data()
 
 contains
 
 subroutine PrintResults(SuperRef,FragRef,nFrag,Res)
 
-  type(EDA_Reference_Type), intent(in) :: SuperRef
-  type(EDA_Reference_Type), intent(in) :: FragRef(:)
+  type(EDA_Reference_Type), intent(in) :: SuperRef, FragRef(:)
   integer(kind=iwp), intent(in) :: nFrag
   type(EDA_Results_Type), intent(in) :: Res
   integer(kind=iwp) :: i
@@ -131,12 +125,12 @@ subroutine PrintResults(SuperRef,FragRef,nFrag,Res)
 
   SumEHF = Zero
   do i=1,nFrag
-    SumEHF = SumEHF + FragRef(i)%EHF
+    SumEHF = SumEHF+FragRef(i)%EHF
   end do
 
   write(u6,'(/,6X,A)') '=============================================================='
-  write(u6,'(6X,A)')   '  Closed-shell EDA'
-  write(u6,'(6X,A)')   '=============================================================='
+  write(u6,'(6X,A)') '  Closed-shell EDA'
+  write(u6,'(6X,A)') '=============================================================='
   write(u6,'(6X,A,1X,A)') 'Reference method:',trim(EDA_RefMethod)
   write(u6,'(6X,A,1X,A)') 'Fragment basis convention:',trim(EDA_FragBasis)
   write(u6,'(6X,A,I0)') 'Processes:',nProcs

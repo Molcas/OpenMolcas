@@ -26,6 +26,4 @@ dim_(p) = dimp
 dim_(q) = dimq
 call map22(a,b,dimp,dimq,dim_(1),dim_(2),p,nfact)
 
-return
-
 end subroutine map21

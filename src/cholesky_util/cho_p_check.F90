@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_Check(irc)
-!
 ! Purpose: check settings for parallel Cholesky.
 !
 !-TODO/FIXME: The features not allowed in parallel execution of the

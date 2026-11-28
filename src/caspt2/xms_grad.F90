@@ -94,8 +94,7 @@ if (IFXMS .or. IFRMS) then
       NTG3 = nTri3_Elem(NTG1)
       OVL = Zero
       call DERTG3(.false.,CI_Lib_Space(jState)%STSym,CI_Lib_Space(jState)%STSym,NCONF,NASHT,CI1,CI2,OVL,DG1,DG2,NTG3,DG3, &
-        CLag(1,iStat), &
-                  CLag(1,jStat))
+                  CLag(1,iStat),CLag(1,jStat))
       call mma_deallocate(DG3)
     end do
   end do

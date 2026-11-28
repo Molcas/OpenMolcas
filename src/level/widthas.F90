@@ -192,7 +192,7 @@ HBW = Two*Pi/(BFCT*SM)
 ! HBW fix up suggested by Child uses his eqs.(48)&(62) for HBW
 ! Derivative of complex gamma function argument calculated as
 ! per eq.(6.1.27) in Abramowitz and Stegun.
-NST = int(abs(EMSC)*1.0e2_wp)
+NST = int(abs(EMSC)*1.0e2_wp,kind=iwp)
 NST = max(NST,4)
 ARG = PSI0
 do I=0,NST
@@ -223,8 +223,6 @@ else
   TAULG = log10(FACT)-GAMALG
   if (IWR > 0) write(u6,611) TAULG,GAMALG,HBWB,VMAX
 end if
-
-return
 
 601 format('    Lifetime=',ES10.3,'(s)   Width=',ES10.3,'   dG/dv=',F7.2,'   V(max)=',F9.2)
 602 format(' *** WARNING ***  For   v =',I3,'   J =',I3,'   cannot calculate width since barrier maximum beyond range')

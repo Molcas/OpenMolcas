@@ -54,6 +54,4 @@ do
 
 end do
 
-return
-
 end subroutine BestMatch

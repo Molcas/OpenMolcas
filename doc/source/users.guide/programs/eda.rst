@@ -40,113 +40,104 @@ spin multiplicities, and the electronic-structure reference used for
 the decomposition.
 
 Keywords
---------
+........
 
-NFRAG
-.....
+.. class:: keywordlist
 
-.. xmldoc:: <KEYWORD MODULE="EDA" NAME="NFRAG" APPEAR="Number of fragments" KIND="INT" LEVEL="BASIC" MIN_VALUE="1">
-            %%Keyword: NFRAG <basic>
-            <HELP>
-            Number of molecular fragments participating in the decomposition.
-            </HELP>
-            </KEYWORD>
+:kword:`NFRAg`
+  Specifies the number of molecular fragments participating in the
+  decomposition. The value must be a positive integer.
 
-Specifies the number of molecular fragments participating in the
-decomposition. The value must be a positive integer.
+  .. xmldoc:: <KEYWORD MODULE="EDA" NAME="NFRAG" APPEAR="Number of fragments" KIND="INT" LEVEL="BASIC" MIN_VALUE="1">
+              %%Keyword: NFRAG <basic>
+              <HELP>
+              Number of molecular fragments participating in the decomposition.
+              </HELP>
+              </KEYWORD>
 
-NATOM
-.....
+:kword:`NATOm`
+  Specifies the number of atoms belonging to each fragment. One integer
+  must be supplied for every fragment, so the number of values must equal
+  the value specified by :kword:`NFRAG`.
 
-.. xmldoc:: <KEYWORD MODULE="EDA" NAME="NATOM" APPEAR="Atoms per fragment" KIND="INTS_LOOKUP" SIZE="NFRAG" LEVEL="BASIC" REQUIRE="NFRAG">
-            %%Keyword: NATOM <basic>
-            <HELP>
-            Number of atoms belonging to each fragment. One integer must be
-            supplied for every fragment.
-            </HELP>
-            </KEYWORD>
+  .. xmldoc:: <KEYWORD MODULE="EDA" NAME="NATOM" APPEAR="Atoms per fragment" KIND="INTS_LOOKUP" SIZE="NFRAG" LEVEL="BASIC" REQUIRE="NFRAG">
+              %%Keyword: NATOM <basic>
+              <HELP>
+              Number of atoms belonging to each fragment. One integer must be
+              supplied for every fragment.
+              </HELP>
+              </KEYWORD>
 
-Specifies the number of atoms belonging to each fragment. One integer
-must be supplied for every fragment, so the number of values must equal
-the value specified by ``NFRAG``.
+:kword:`CHARge`
+  Specifies the charge of each molecular fragment. One integer must be
+  supplied for every fragment, in the same fragment order used for
+  :kword:`NATOM`.
 
-CHARGE
-......
+  .. xmldoc:: <KEYWORD MODULE="EDA" NAME="CHARGE" APPEAR="Fragment charges" KIND="INTS_LOOKUP" SIZE="NFRAG" LEVEL="BASIC" REQUIRE="NFRAG">
+              %%Keyword: CHARGE <basic>
+              <HELP>
+              Charge of each fragment. One integer must be supplied for every
+              fragment.
+              </HELP>
+              </KEYWORD>
 
-.. xmldoc:: <KEYWORD MODULE="EDA" NAME="CHARGE" APPEAR="Fragment charges" KIND="INTS_LOOKUP" SIZE="NFRAG" LEVEL="BASIC" REQUIRE="NFRAG">
-            %%Keyword: CHARGE <basic>
-            <HELP>
-            Charge of each fragment. One integer must be supplied for every
-            fragment.
-            </HELP>
-            </KEYWORD>
+:kword:`MULTiplicity`
+  Specifies the spin multiplicity of each molecular fragment. One value
+  must be supplied for every fragment. The current implementation supports
+  only closed-shell singlet fragments, and therefore every multiplicity
+  must be ``1``.
 
-Specifies the charge of each molecular fragment. One integer must be
-supplied for every fragment, in the same fragment order used for
-``NATOM``.
+  .. xmldoc:: <KEYWORD MODULE="EDA" NAME="MULT" APPEAR="Fragment multiplicities" KIND="INTS_LOOKUP" SIZE="NFRAG" LEVEL="BASIC" REQUIRE="NFRAG">
+              %%Keyword: MULT <basic>
+              <HELP>
+              Spin multiplicity of each fragment. The current implementation
+              requires closed-shell singlet fragments with MULT=1.
+              </HELP>
+              </KEYWORD>
 
-MULT
-....
+:kword:`REFErence`
+  Selects the electronic-structure reference used for the energy
+  decomposition. The accepted values are:
 
-.. xmldoc:: <KEYWORD MODULE="EDA" NAME="MULT" APPEAR="Fragment multiplicities" KIND="INTS_LOOKUP" SIZE="NFRAG" LEVEL="BASIC" REQUIRE="NFRAG">
-            %%Keyword: MULT <basic>
-            <HELP>
-            Spin multiplicity of each fragment. The current implementation
-            requires closed-shell singlet fragments with MULT=1.
-            </HELP>
-            </KEYWORD>
+  .. container:: list
 
-Specifies the spin multiplicity of each molecular fragment. One value
-must be supplied for every fragment. The current implementation supports
-only closed-shell singlet fragments, and therefore every multiplicity
-must be ``1``.
+    ``AUTO`` --- Select the reference method automatically.
 
-REFERENCE
-.........
+    ``RHF`` --- Use a closed-shell restricted Hartree--Fock reference.
 
-.. xmldoc:: <KEYWORD MODULE="EDA" NAME="REFERENCE" APPEAR="Reference method" KIND="CHOICE" LIST="AUTO:Automatic reference selection,RHF:Closed-shell RHF,MBPT2:Closed-shell MBPT2" LEVEL="BASIC">
-            %%Keyword: REFERENCE <basic>
-            <HELP>
-            Selects the electronic-structure reference. Accepted values are
-            AUTO, RHF, and MBPT2.
-            </HELP>
-            </KEYWORD>
+    ``MBPT2`` --- Use a closed-shell second-order Møller--Plesset reference.
 
-Selects the electronic-structure reference used for the energy
-decomposition. The accepted values are:
+  .. xmldoc:: <KEYWORD MODULE="EDA" NAME="REFERENCE" APPEAR="Reference method" KIND="CHOICE" LIST="AUTO:Automatic reference selection,RHF:Closed-shell RHF,MBPT2:Closed-shell MBPT2" LEVEL="BASIC">
+              %%Keyword: REFERENCE <basic>
+              <HELP>
+              Selects the electronic-structure reference. Accepted values are
+              AUTO, RHF, and MBPT2.
+              </HELP>
+              </KEYWORD>
 
-``AUTO``
-  Select the reference method automatically.
+:kword:`FBASIS`
+  Selects the basis convention used for the fragment calculations. The
+  accepted values are:
 
-``RHF``
-  Use a closed-shell restricted Hartree--Fock reference.
+  .. container:: list
 
-``MBPT2``
-  Use a closed-shell second-order Moller--Plesset reference.
+    ``OWN`` --- Use the basis functions belonging to each individual fragment. This
+    is the currently validated mode and the default.
 
-FBASIS
-......
+    ``SUPER`` --- Use the full supermolecule basis for each fragment.
 
-.. xmldoc:: <KEYWORD MODULE="EDA" NAME="FBASIS" APPEAR="Fragment basis convention" KIND="CHOICE" LIST="OWN:Own fragment basis,SUPER:Supermolecule basis" LEVEL="BASIC" DEFAULT_VALUE="OWN">
-            %%Keyword: FBASIS <basic>
-            <HELP>
-            Selects the fragment-basis convention. Accepted values are OWN
-            and SUPER. OWN is the currently validated mode.
-            </HELP>
-            </KEYWORD>
+  .. xmldoc:: <KEYWORD MODULE="EDA" NAME="FBASIS" APPEAR="Fragment basis convention" KIND="CHOICE" LIST="OWN:Own fragment basis,SUPER:Supermolecule basis" LEVEL="BASIC" DEFAULT_VALUE="OWN">
+              %%Keyword: FBASIS <basic>
+              <HELP>
+              Selects the fragment-basis convention. Accepted values are OWN
+              and SUPER. OWN is the currently validated mode.
+              </HELP>
+              </KEYWORD>
 
-Selects the basis convention used for the fragment calculations. The
-accepted values are:
-
-``OWN``
-  Use the basis functions belonging to each individual fragment. This
-  is the currently validated mode and the default.
-
-``SUPER``
-  Use the full supermolecule basis for each fragment.
-
-DEBUG
-.....
+:kword:`DEBUG`
+  Requests additional diagnostic information from the :program:`EDA`
+  module. This keyword is intended primarily for debugging and
+  development.
 
 .. xmldoc:: <KEYWORD MODULE="EDA" NAME="DEBUG" APPEAR="Debug output" KIND="SINGLE" LEVEL="ADVANCED">
             %%Keyword: DEBUG <advanced>
@@ -154,10 +145,6 @@ DEBUG
             Print additional diagnostic information.
             </HELP>
             </KEYWORD>
-
-Requests additional diagnostic information from the :program:`EDA`
-module. This keyword is intended primarily for debugging and
-development.
 
 Example
 -------

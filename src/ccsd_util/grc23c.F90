@@ -11,6 +11,7 @@
 
 subroutine grc23C(a,b,c,mvec,ssa,ssb,pbar,ix)
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -72,7 +73,7 @@ if (pbar == 1) then
       nhelp31 = dimm(b%d(0,2),sb2)
       nhelp32 = dimm(b%d(0,3),sb3)
       if ((ntest1 == 1) .and. (sb2 == sb3)) then
-        nhelp3 = nhelp31*(nhelp31-1)/2
+        nhelp3 = nTri_Elem(nhelp31-1)
       else
         nhelp3 = nhelp31*nhelp32
       end if
@@ -95,7 +96,5 @@ if (pbar == 1) then
 
 end if
 ix = ix-1
-
-return
 
 end subroutine grc23C

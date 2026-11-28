@@ -46,8 +46,8 @@ implicit none
 integer(kind=iwp) :: AixMv
 character(len=*), intent(in) :: FileName, NewName
 integer(kind=iwp) :: ltmp, rc
-character(len=80) :: ErrTxt
 character(len=256) :: out1, out2
+character(len=80) :: ErrTxt
 interface
   function AixErr(FileName) bind(C,name='aixerr_')
     use, intrinsic :: iso_c_binding, only: c_char
@@ -70,8 +70,8 @@ AixMv = 0
 !----------------------------------------------------------------------*
 ! rename file                                                          *
 !----------------------------------------------------------------------*
-out1 = ' '
-out2 = ' '
+out1 = ''
+out2 = ''
 
 call PrgmTranslate(FileName,out1,ltmp)
 out1(ltmp+1:ltmp+1) = char(0)
@@ -86,6 +86,5 @@ end if
 !----------------------------------------------------------------------*
 ! Finished so return to caller                                         *
 !----------------------------------------------------------------------*
-return
 
 end function AixMv
