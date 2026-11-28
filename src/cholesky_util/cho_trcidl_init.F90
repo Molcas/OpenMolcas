@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_TrcIdl_Init()
-!
 ! Thomas Bondo Pedersen, May 2010.
 !
 ! Allocate and init array for tracing idle processors

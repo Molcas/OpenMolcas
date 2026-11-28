@@ -17,7 +17,7 @@ implicit none
 logical(kind=iwp) :: rc
 character(len=16) :: bomb
 
-bomb = ' '
+bomb = ''
 call get_environment_variable('MOLCAS_BOMB',bomb)
 rc = (bomb(1:1) == 'Y') .or. (bomb(1:1) == 'y') .or. (bomb(1:1) == '1')
 

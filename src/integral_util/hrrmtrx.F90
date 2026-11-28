@@ -420,6 +420,4 @@ call RecPrt('HMat ( np x (nSph_a*nSph_b) )','(30F4.1)',HMtrx,np,nSph_a*nSph_b)
 write(u6,*) DDot_(np*nSph_a*nSph_b,HMtrx,1,HMtrx,1)
 #endif
 
-return
-
 end subroutine HrrMtrx

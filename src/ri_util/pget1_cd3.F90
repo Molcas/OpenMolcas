@@ -276,6 +276,4 @@ Wall = Wall2-Wall1
 tbvec(1) = tbvec(1)+Cpu
 tbvec(2) = tbvec(2)+Wall
 
-return
-
 end subroutine PGet1_CD3

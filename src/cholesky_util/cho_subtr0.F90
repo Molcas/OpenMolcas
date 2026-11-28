@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CHO_SUBTR0(XINT,WRK,LWRK,ISYM)
-!
 ! Purpose: subtract contributions from previous vectors
 !          from the qualified integrals (in XINT).
 !          This version is memory-driven.

@@ -46,6 +46,4 @@ if ((.not. Found) .or. (nAtoms3 == 0)) return
 call mma_allocate(CN,3,nAtoms)
 call Get_dArray(Label,CN,nAtoms3)
 
-return
-
 end subroutine Get_Coord_New

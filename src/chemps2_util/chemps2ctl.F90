@@ -23,9 +23,10 @@ subroutine Chemps2Ctl(W1,TUVX,IFINAL,IRST)
 #ifdef _MOLCAS_MPP_
 use MPI_Wrapper, only: MPI_COMM_WORLD
 use Para_Info, only: Is_Real_Par, King
-use Definitions, only: MPIInt
 use filesystem, only: remove_, symlink_
+use Definitions, only: MPIInt
 #endif
+use Index_Functions, only: nTri_Elem
 use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
                         davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, &
                         MxDMRG, NAC, NACTEL, NASH, NSYM, STSYM, THRE
@@ -36,18 +37,17 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(in) :: W1(*), TUVX(*)
 integer(kind=iwp), intent(in) :: IFINAL, IRST
-integer(kind=iwp) :: iChMolpro(8), LINSIZE, NUM_TEI, dtemp, nooctemp, labelpsi4, conversion(8), activesize(8), chemroot, &
-                     chemps2_info, iOper(0:7), ihfocc, iErr, iOrb, iSigma, iSym, jOrb, lSymMolpro, LUCHEMIN, LUCONV, LUTOTE, &
-                     nIrrep
+integer(kind=iwp) :: activesize(8), chemps2_info, chemroot, conversion(8), dtemp, iChMolpro(8), iErr, ihfocc, iOper(0:7), iOrb, &
+                     iSigma, iSym, jOrb, labelpsi4, LINSIZE, lSymMolpro, LUCHEMIN, LUCONV, LUTOTE, nIrrep, nooctemp, NUM_TEI
 integer(kind=iwp), allocatable :: OrbSym(:)
 #ifdef _MOLCAS_MPP_
 integer(kind=MPIInt) :: IERROR
 #endif
-real(kind=wp) :: chemps2_totale_4d, revdiff, chemps2_conv
+real(kind=wp) :: chemps2_conv, chemps2_totale_4d, revdiff
 logical(kind=iwp) :: fiedler, Found, mps0
-character(len=3) :: Label
-character(len=10) :: rootindex
 character(len=100) :: imp1, imp2
+character(len=10) :: rootindex
+character(len=3) :: Label
 integer(kind=iwp), external :: isFreeUnit
 
 ! A noncanonical calculation must reuse the last optimized (natural-orbital)
@@ -57,7 +57,7 @@ if (.not. chemps2_can) chemps2_lrestart = 2
 
 ! Quan: FIXME: Do we need this?
 ! Load symmetry info from RunFile
-iOper = 0
+iOper(:) = 0
 call Get_iScalar('NSYM',nIrrep)
 call Get_iArray('Symmetry operations',iOper,nIrrep)
 call Get_iScalar('Rotational Symmetry Number',iSigma)
@@ -80,8 +80,8 @@ lSymMolpro = iChMolpro(stSym)
 !  WRITEOUT FCIDUMP  *
 !*********************
 
-LINSIZE = (NAC*(NAC+1))/2
-NUM_TEI = (LINSIZE*(LINSIZE+1))/2
+LINSIZE = nTri_Elem(NAC)
+NUM_TEI = nTri_Elem(LINSIZE)
 call FCIDUMP_OUTPUT(NAC,NACTEL,ISPIN-1,lSymMolpro,OrbSym,Zero,W1,TUVX,LINSIZE,NUM_TEI)
 
 call mma_deallocate(OrbSym)
@@ -406,9 +406,7 @@ if (KING() .or. (.not. Is_Real_Par())) then
 
   ! Quan: save natorb checkpoint file in all iteration
   if ((IFINAL < 2) .or. (.not. chemps2_can)) then
-    if (IFINAL == 1) then
-      write(u6,*) 'CHEMPS2> Save natorb checkpoint files'
-    end if
+    if (IFINAL == 1) write(u6,*) 'CHEMPS2> Save natorb checkpoint files'
     call fcopy('CHEMFIE','CHEMNATFIE',iErr)
     do chemroot=1,lroots
       write(rootindex,'(i2)') chemroot-1
@@ -443,9 +441,7 @@ if (KING() .or. (.not. Is_Real_Par())) then
 #ifdef _MOLCAS_MPP_
 end if
 
-if (Is_Real_Par()) then
-  call MPI_Barrier(MPI_COMM_WORLD,IERROR)
-end if
+if (Is_Real_Par()) call MPI_Barrier(MPI_COMM_WORLD,IERROR)
 
 ! Soft-link all the n-RDM files
 if (Is_Real_Par() .and. (.not. KING())) then
@@ -488,9 +484,8 @@ call molcas_open(LUTOTE,'chemps2_totale_4d')
 do chemroot=1,lroots
   read(LUTOTE,*) chemps2_totale_4d
   revdiff = abs(chemps2_totale_4d-Energy(chemroot))/chemps2_totale_4d
-  if (revdiff > 1.0e-9_wp) then
+  if (revdiff > 1.0e-9_wp) &
     write(u6,*) 'CHEMPS2> large (E(4m) - E(m))/E(4m) = ',revdiff,'for root',chemroot,', consider increasing m!'
-  end if
 end do
 close(LUTOTE)
 
@@ -505,9 +500,7 @@ call molcas_open(LUCONV,'chemps2_conv')
 do chemroot=1,lroots
   read(LUCONV,*) chemps2_conv
   write(u6,'(1x,a14,i3,a30,es10.2)') 'CHEMPS2> Root ',chemroot,' :: DMRG energy convergence : ',chemps2_conv
-  if (abs(chemps2_conv) > THRE*Half) then
-    write(u6,*) 'CHEMPS2> DMRG not converged, consider increasing MXSWeep'
-  end if
+  if (abs(chemps2_conv) > THRE*Half) write(u6,*) 'CHEMPS2> DMRG not converged, consider increasing MXSWeep'
 end do
 close(LUCONV)
 
@@ -519,11 +512,7 @@ LUCONV = isFreeUnit(30)
 call molcas_open(LUCONV,'chemps2_info')
 read(LUCONV,*) chemps2_info
 close(LUCONV)
-if (chemps2_info /= 0) then
-  write(u6,*) 'CHEMPS2> CheMPS2 ends abnormally, check calculation'
-end if
-
-return
+if (chemps2_info /= 0) write(u6,*) 'CHEMPS2> CheMPS2 ends abnormally, check calculation'
 
 ! Vic: Create links to files in the parent work directory without invoking a shell.
 ! Removing the existing destination first preserves the behavior of "ln -sf".

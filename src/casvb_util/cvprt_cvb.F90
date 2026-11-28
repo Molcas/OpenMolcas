@@ -26,6 +26,4 @@ else
   write(u6,'(2a)') a,' Not converged.'
 end if
 
-return
-
 end subroutine cvprt_cvb

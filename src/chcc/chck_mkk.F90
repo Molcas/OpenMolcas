@@ -53,8 +53,6 @@ do a=1,nv
   end do
 end do
 
-write(u6,*) ' K done '
-
-return
+write(u6,*) ' K done'
 
 end subroutine Chck_mkK

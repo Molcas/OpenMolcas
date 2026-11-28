@@ -45,7 +45,7 @@ if (chpcmp_cvb(ndres)) changed = .true.
 ndres_ok = (.not. changed) .and. (up2date_cvb('MEM3'))
 
 if (changed) call touch_cvb('RDCAS')
-if (chpcmp_cvb(nint(strtcas*Ten))) call touch_cvb('RDCAS')
+if (chpcmp_cvb(nint(strtcas*Ten,kind=iwp))) call touch_cvb('RDCAS')
 call chpcmp2_cvb(icrit,icritold)
 call chpcmp2_cvb(ifinish,ifin_old)
 if (.not. ((icritold == 1) .and. (ifin_old == 0))) call touch_cvb('RDCAS')
@@ -98,7 +98,5 @@ end if
 if (chpcmp_cvb(nv)) changed = .true.
 if (chpcmp_cvb(icase)) changed = .true.
 if (changed) call touch_cvb('MEM4')
-
-return
 
 end subroutine change4_cvb

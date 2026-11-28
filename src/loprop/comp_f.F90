@@ -11,20 +11,21 @@
 
 subroutine Comp_F(h0,Ei,nBas,Delta_i,Energy,S,Refx,Originx)
 
+use Index_Functions, only: nTri_Elem
 use spool, only: disable_spool
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nBas
-real(kind=wp), intent(in) :: h0(nBas*(nBas+1)/2+4), Ei(nBas*(nBas+1)/2+4), Delta_i, S(nBas*(nBas+1)/2+4), Refx, Originx
+real(kind=wp), intent(in) :: h0(nTri_Elem(nBas)+4), Ei(nTri_Elem(nBas)+4), Delta_i, S(nTri_Elem(nBas)+4), Refx, Originx
 real(kind=wp), intent(out) :: Energy
-integer(kind=iwp) :: i, iComp, iOpt, ireturn, iRc, iSyLbl, mBas(8), nInts, nsize
+integer(kind=iwp) :: i, iComp, iOpt, iRc, ireturn, iSyLbl, mBas(8), nInts, nsize
 real(kind=wp) :: PotNuc_Save
-character(len=8) :: Method, Label
+character(len=8) :: Label, Method
 real(kind=wp), allocatable :: h0_temp(:)
 
-nInts = nBas*(nBas+1)/2
+nInts = nTri_Elem(nBas)
 call mma_allocate(h0_temp,nInts+4,label='h0_temp')
 
 call Get_cArray('Relax Method',Method,8)
@@ -45,7 +46,7 @@ call Put_dScalar('PotNuc',h0_temp(nInts+4))
 !call TriPrt('H0 before wrone',' ',h0,nBas)
 iComp = 1
 iSyLbl = 1
-Label = 'OneHam  '
+Label = 'OneHam'
 iRc = -1
 iOpt = 0
 call WrOne(iRc,iOpt,Label,iComp,h0_temp,iSyLbl)
@@ -104,8 +105,6 @@ call WrOne(iRc,0,Label,iComp,h0,iSyLbl)
 call Put_dScalar('PotNuc',PotNuc_Save)
 
 call mma_deallocate(h0_temp)
-
-return
 
 contains
 

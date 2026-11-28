@@ -27,7 +27,7 @@ integer(kind=iwp), external :: IsFreeUnit
 real(kind=wp), external :: dnrm2_
 
 Lu_One = IsFreeUnit(49)
-Label_Read = 'OneHam  '
+Label_Read = 'OneHam'
 Label_Pure = 'OneHam 0'
 nBT = nTri_Elem(nBas(1))
 iopt = 0
@@ -44,7 +44,7 @@ irc = -1
 call RdOne(irc,iopt,Label_Pure,iComp,OneP,iSmLbl)
 call ClsOne(irc,Lu_One)
 
-OneP(:) = OneP-OneR
+OneP(:) = OneP(:)-OneR(:)
 
 dNorm = dnrm2_(nBT,OneP,1)
 
@@ -63,7 +63,5 @@ end if
 
 call mma_deallocate(OneP)
 call mma_deallocate(OneR)
-
-return
 
 end subroutine Chk_OneHam

@@ -22,6 +22,4 @@ call Get_nAtoms_All(nAtoms_All)
 call Put_Coord_New(Coord,nAtoms_All)
 call Put_dArray('MMO Coords',Coord(:,min(nAtoms_All+1,nAtoms):),3*(nAtoms-nAtoms_All))
 
-return
-
 end subroutine Put_Coord_Full

@@ -66,7 +66,7 @@ if (Is_Real_Par()) then
 
   else
 
-    IncVec = int(real(NumVec,kind=wp)*(TotalMemory/FullSize))
+    IncVec = int(real(NumVec,kind=wp)*(TotalMemory/FullSize),kind=iwp)
 
   end if
   if (IncVec <= 0) then
@@ -120,7 +120,5 @@ IncVec = min(NumVec,MaxMem/LenVec)
 call mma_allocate(Chunk,LenVec*IncVec,Label='Chunk')
 
 #endif
-
-return
 
 end subroutine Create_Chunk

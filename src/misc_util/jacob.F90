@@ -386,7 +386,4 @@ do I=1,NDIM
   ARRAY(II) = ARRAY(II)+SHIFT
 end do
 
-! STOP
-return
-
 end subroutine JACOB

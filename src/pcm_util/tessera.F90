@@ -22,7 +22,7 @@ real(kind=wp), intent(in) :: XE(*), YE(*), ZE(*), RE(*)
 integer(kind=iwp), intent(out) :: IntSph(MxVert)
 real(kind=wp), intent(inout) :: PTS(3,MxVert)
 real(kind=wp), intent(out) :: CCC(3,MxVert), PP(3), AREA
-integer(kind=iwp) :: I, ICOP, ICUT, IND(MxVert), INTSCR(MxVert), II, IV1, IV2, L, LTYP(MxVert), N, NSFE1
+integer(kind=iwp) :: I, ICOP, ICUT, II, IND(MxVert), INTSCR(MxVert), IV1, IV2, L, LTYP(MxVert), N, NSFE1
 real(kind=wp) :: CCCP(3,MxVert), DE2, DELR, DELR2, DIST, DNORM, P1(3), P2(3), P3(3), P4(3), POINT(3), POINTL(3,MxVert), &
                  PSCR(3,MxVert), RC, RC2
 real(kind=wp), parameter :: Small = 1.0e-12_wp, TOL = -1.0e-10_wp
@@ -243,7 +243,5 @@ end do
 ! l'area e il punto rappresentativo
 
 call GAUBON(XE,YE,ZE,RE,IntSph,NV,NS,PTS,CCC,PP,AREA,IPRINT)
-
-return
 
 end subroutine Tessera

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecDrv(irc,DelOrig,Diag,CD_Type)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 ! * Amplitude extension, Thomas Bondo Pedersen, Dec. 2007/Jan. 2008.
 !
@@ -45,11 +44,11 @@ implicit none
 integer(kind=iwp), intent(out) :: irc
 logical(kind=iwp), intent(in) :: DelOrig
 real(kind=wp), intent(in) :: Diag(*)
-character(len=*) :: CD_Type
+character(len=*), intent(in) :: CD_Type
 integer(kind=iwp) :: iAdr, iBin, iClos(2), iOpt, IOPTION, ISYM, iTyp, kOffD, lB, LEFT, LERRSTAT, lTot, MxCDVec(8), MxQual, nBin, &
                      nDim, nInc
-real(kind=wp) :: THR, XMN, XMX, RMS
-logical(kind=iwp) :: Failed, ConventionalCD
+real(kind=wp) :: RMS, THR, XMN, XMX
+logical(kind=iwp) :: ConventionalCD, Failed
 character(len=18) :: Option
 integer(kind=iwp), allocatable :: iPivot(:), iQual(:)
 real(kind=wp), allocatable :: Bin(:), Buf(:), ErrStat(:), Qual(:)
@@ -70,17 +69,17 @@ ChkDecoMP2 = .true.
 
 if (len(CD_Type) < 1) then ! input error
   iOption = 0
-  Option = 'Unknown !?!?!     '
+  Option = 'Unknown !?!?!'
 else
   if ((CD_Type(1:1) == 'i') .or. (CD_Type(1:1) == 'I')) then
     iOption = 1
-    Option = '(ai|bj) integrals '
+    Option = '(ai|bj) integrals'
   else if ((CD_Type(1:1) == 'a') .or. (CD_Type(1:1) == 'A')) then
     iOption = 2
-    Option = 'MP2 amplitudes    '
+    Option = 'MP2 amplitudes'
   else
     iOption = nOption+1
-    Option = 'Unknown !?!?!     '
+    Option = 'Unknown !?!?!'
   end if
 end if
 if ((iOption < 1) .or. (iOption > nOption)) then

@@ -109,16 +109,12 @@ do i=1,nCntrc
     Coeff(j,i) = Coeff(j,i)*Qtemp*vRR*vR2
   end do
 end do
-if ((nPrim == 1) .and. (nCntrc == 1) .and. (rExp(1) == Zero)) then
-  Coeff(1,1) = One
-end if
+if ((nPrim == 1) .and. (nCntrc == 1) .and. (rExp(1) == Zero)) Coeff(1,1) = One
 #ifdef _DEBUGPRINT_
 call Recprt(' In Nrmlz: Normalized coefficients',' ',Coeff,nPrim,nCntrc)
 #endif
 
 call mma_deallocate(Scrt2)
 call mma_deallocate(Scrt1)
-
-return
 
 end subroutine Nrmlz

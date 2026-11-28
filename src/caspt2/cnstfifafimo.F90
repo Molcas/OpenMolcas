@@ -127,6 +127,4 @@ else
   !end if
 end if
 
-return
-
 end subroutine CnstFIFAFIMO

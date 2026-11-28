@@ -60,6 +60,4 @@ else
 
 end if
 
-return
-
 end subroutine mr0u3wt

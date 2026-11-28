@@ -39,6 +39,4 @@ do i=1,3
   u(i) = r(i)/r2
 end do
 
-return
-
 end subroutine vec

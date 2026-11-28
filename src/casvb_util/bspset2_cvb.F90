@@ -52,6 +52,4 @@ do nel1=0,nel
   end do
 end do
 
-return
-
 end subroutine bspset2_cvb

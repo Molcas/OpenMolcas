@@ -39,8 +39,8 @@ use Definitions, only: u6
 #endif
 
 implicit none
-real(kind=wp), intent(out) :: FOVMax
 logical(kind=iwp), intent(in) :: CanOrb
+real(kind=wp), intent(out) :: FOVMax
 integer(kind=iwp) :: ia, iCMO, iD, iDiag, iDum, iErr, iiCMO, iiEigV, iiScratch, ioFckM, iOff, iptr, iptr2, iSym, jEOr, jjEOr, kk, &
                      kOcc, kOff, n2Sort, n2Zero, nD, nFound, nOccmF, nOrbmF, nVrt
 #ifdef _DEBUGPRINT_
@@ -171,8 +171,6 @@ call mma_deallocate(FckM)
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(13) = TimFld(13)+(Cpu2-Cpu1)
-
-return
 
 contains
 

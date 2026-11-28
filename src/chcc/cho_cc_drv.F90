@@ -263,7 +263,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'MO transf. Cholesky vectors     CPU       WALL   '
+  write(u6,CFmt) 'MO transf. Cholesky vectors     CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/WRITE VECTORS                        ',tread(1),tread(2)
@@ -277,7 +277,5 @@ if (timings) then
 end if
 
 rc = 0
-
-return
 
 end subroutine CHO_CC_drv

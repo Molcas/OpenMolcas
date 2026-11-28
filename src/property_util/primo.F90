@@ -48,15 +48,15 @@ real(kind=wp), intent(in) :: ThrOcc, ThrEne, Ene(*), Occ(*), CMO(*)
 integer(kind=iwp), intent(in) :: nSym, nBas(*), nOrb(*), iPrForm
 character(len=LenIn+8), intent(in) :: BName(*)
 integer(kind=iwp) :: i, iB, IEO, IEO2, Inc, IO, iPL, iPos, ISB, ISCMO, ISO, ISX, iSym, itmp, jB, jSB, nB, nCol, NCOLS, nO, nTot
-real(kind=wp) :: Cff_Mx, Energy, Occupation, tmp, Shift(10)
-logical(kind=iwp) :: Large, Go, Header_Done
+real(kind=wp) :: Cff_Mx, Energy, Occupation, Shift(10), tmp
+logical(kind=iwp) :: Go, Header_Done, Large
 integer(kind=iwp), parameter :: Magic = 5+1+(LenIn+8)+1+6+3
 character(len=Magic) :: ChCMO
 character(len=180) :: Line
 character(len=24) :: FMT0, FMT1, FMT2, LABEL0, LABEL1, LABEL2
-character(len=20) :: Fmt_s, Fmt_l, Fmt_f, Frmt
-character(len=3) :: IrrepName(8)
+character(len=20) :: Fmt_f, Fmt_l, Fmt_s, Frmt
 character(len=4) :: Star(10)
+character(len=3) :: IrrepName(8)
 integer(kind=iwp), external :: iPrintLevel
 logical(kind=iwp), external :: Reduce_Prt
 character(len=LenIn+8), external :: Clean_BName
@@ -65,7 +65,7 @@ character(len=LenIn+8), external :: Clean_BName
 !----------------------------------------------------------------------*
 !                                                                      *
 do i=1,10
-  Star(i) = ' '
+  Star(i) = ''
 end do
 iPL = iPrintLevel(-1)
 if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
@@ -100,8 +100,8 @@ end if
 ! Define standard output format                                        *
 !----------------------------------------------------------------------*
 NCOLS = 10
-LABEL0 = 'Orbital '
-LABEL1 = 'Energy  '
+LABEL0 = 'Orbital'
+LABEL1 = 'Energy'
 LABEL2 = 'Occ. No.'
 FMT0 = '(10X,A12,3X,10(I5,A,1X))'
 FMT1 = '(10X,A12,2X,10F10.4)'
@@ -242,7 +242,7 @@ do iSym=1,nSym
               Line(2+Magic*4:2+Magic*5-1) = ChCMO
               iPos = 1
               write(u6,'(A)') Line
-              Line = ' '
+              Line = ''
             end if
           end if
         end do
@@ -295,23 +295,23 @@ do iSym=1,nSym
           end do
           if (tmp > 1.0e3_wp) then
             write(u6,*)
-            write(u6,'(10X,A)') 'Some orbital energies have been scaled by powers of 10, the power is written right after the &
-                               &orbital index'
+            write(u6,'(10X,A)') 'Some orbital energies have been scaled by powers of 10, the power is written right after '// &
+                                'the orbital index'
             write(u6,*)
             do IO=ISO,IEO
               tmp = abs(Ene(ISX+IO))
               if (tmp > 1.0e3_wp) then
                 tmp = tmp*1.0e-2_wp
-                itmp = int(log10(tmp))
+                itmp = int(log10(tmp),kind=iwp)
                 Shift(IO-ISO+1) = Ten**itmp
                 write(Star(IO-ISO+1),'(A,I1,A)') ' (',itmp,')'
               else
-                Star(IO-ISO+1) = '    '
+                Star(IO-ISO+1) = ''
               end if
             end do
           else
             do IO=ISO,IEO
-              Star(IO-ISO+1) = '    '
+              Star(IO-ISO+1) = ''
             end do
           end if
         end if
@@ -350,7 +350,5 @@ end do
 
 call CollapseOutput(0,'   Molecular orbitals:')
 write(u6,*)
-
-return
 
 end subroutine PRIMO

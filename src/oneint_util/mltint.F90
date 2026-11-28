@@ -59,9 +59,9 @@ unused_var(iAddPot)
 
 rFinal(:,:,:,:) = Zero
 
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 ! switch (only single center overlap matrix...)
-if (oneel_NDDO .and. (.not.(ABeq(1)) .and. ABeq(2) .and. ABeq(3))) return
+if (oneel_NDDO .and. (.not. (ABeq(1)) .and. ABeq(2) .and. ABeq(3))) return
 ! switch
 nip = 1
 ipAxyz = nip

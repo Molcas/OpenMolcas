@@ -29,7 +29,7 @@ real(kind=wp), intent(in) :: GMAIN(3)
 complex(kind=wp), intent(out) :: ZOUT(nDIM,nDIM)
 integer(kind=iwp) :: i, i2, j, l, ms1, ms2, NPAR
 real(kind=wp), allocatable :: ALFA(:)
-complex(kind=wp), allocatable :: PHS(:,:,:), Spin2(:,:,:), PHSA(:,:), PHSA2(:,:)
+complex(kind=wp), allocatable :: PHS(:,:,:), PHSA(:,:), PHSA2(:,:), Spin2(:,:,:)
 
 ! Determine the Parity:
 NPAR = mod(nDIM,2)

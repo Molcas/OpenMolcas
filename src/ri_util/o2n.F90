@@ -36,6 +36,4 @@ call DGEMM_('T','N',nB,nB,nA,One,AB,nA,Temp,nA,Zero,BB,nB)
 
 Error = DDot_(nA,AA,nA+1,AA,nA+1)-DDot_(nB,BB,nB+1,BB,nB+1)
 
-return
-
 end subroutine O2N

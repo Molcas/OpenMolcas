@@ -43,6 +43,4 @@ else
   ifield = min(ifield+1,nfield+1)
 end if
 
-return
-
 end subroutine popfield_cvb

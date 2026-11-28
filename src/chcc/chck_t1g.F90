@@ -40,6 +40,4 @@ end do
 
 write(u6,*) ' T1g   ',bad,ntot
 
-return
-
 end subroutine Chck_T1g

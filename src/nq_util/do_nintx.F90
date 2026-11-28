@@ -13,6 +13,7 @@
 
 subroutine Do_NIntX()
 
+use Index_Functions, only: nTri_Elem
 use nq_Grid, only: Dens_AO, Grid_AO, iBfn_Index, TabAO
 use nq_Info, only: Functional_type, GGA_type, LDA_type, meta_GGA_type1, meta_GGA_type2
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -94,7 +95,7 @@ select case (Functional_type)
     !*******************************************************************
     !*******************************************************************
     !                                                                  *
-    call mma_Allocate(A_tri,nBfn*(nBfn+1)/2,Label='A_tri')
+    call mma_Allocate(A_tri,nTri_Elem(nBfn),Label='A_tri')
     Dens_AO(:,:,:) = Zero
     A2(1:mGrid,1:nBfn) = TabAO(1,1:mGrid,1:nBfn)
     do iD=1,nD
@@ -135,7 +136,7 @@ select case (Functional_type)
     call mma_allocate(A3,3,mGrid,nBfn,Label='A1')
     call mma_allocate(A4,3,mGrid,nBfn,Label='A2')
 
-    call mma_Allocate(A_tri,nBfn*(nBfn+1)/2,Label='A_tri')
+    call mma_Allocate(A_tri,nTri_Elem(nBfn),Label='A_tri')
     A4(1:3,1:mGrid,1:nBfn) = TabAO(2:4,1:mGrid,1:nBfn)
     do iD=1,nD
       A3(1:3,1:mGrid,1:nBfn) = Grid_AO(2:4,1:mGrid,1:nBfn,iD)

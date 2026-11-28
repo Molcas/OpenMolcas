@@ -77,6 +77,4 @@ call nize_cvb(a(:,nvec+1:),n-nvec,dum,n,0,ierr)
 call mma_deallocate(bwrk)
 call mma_deallocate(cwrk)
 
-return
-
 end subroutine compl_cvb

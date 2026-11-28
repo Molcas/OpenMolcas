@@ -67,6 +67,4 @@ if ((iSym /= jSym) .and. (iAsh*jOrb /= 0)) then
   end do
 end if
 
-return
-
 end subroutine Tra2B

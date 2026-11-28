@@ -45,6 +45,4 @@ else
   read(string,*) iNumber
 end if
 
-return
-
 end subroutine Get_iNumber

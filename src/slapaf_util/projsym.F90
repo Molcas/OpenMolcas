@@ -118,6 +118,4 @@ end if
 
 call mma_deallocate(Tx)
 
-return
-
 end subroutine ProjSym

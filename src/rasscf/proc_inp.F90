@@ -3334,6 +3334,11 @@ else
   !---  Process OFEM commands for Orbital-Free embedding
   if (Key('OFEM')) then
     if (DBG) write(u6,*) ' OFEM (Orbital-Free Embedding activated)'
+    ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+    if (.not. DoCholesky) then
+      call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+      call Quit_OnUserError()
+    end if
     Do_OFemb = .true.
     call SetPos(LuInput,'OFEM',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then

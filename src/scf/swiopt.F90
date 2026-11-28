@@ -46,7 +46,7 @@ if (AllCnt .and. twoel_NDDO) then
   call RdOne(iRC,iOpt,Label,iComp,Ovrlp,lOper)
   call Error_check()
   ! read full one-electron Hamiltonian from ONEINT file
-  Label = 'OneHam  '
+  Label = 'OneHam'
   iOpt = ibset(ibset(0,sNoOri),sNoNuc)
   iRC = -1
   call RdOne(iRC,iOpt,Label,iComp,OneHam,lOper)
@@ -88,7 +88,7 @@ else
   nIterP = 0
   ! read kinetic energy matrix, use space for overlap matrix,
   ! since that one is reread afterwards anyway...
-  Label = 'Kinetic '
+  Label = 'Kinetic'
   iOpt = ibset(ibset(0,sNoOri),sNoNuc)
   iRC = -1
   iComp = 1
@@ -124,8 +124,6 @@ else
   ! set twoel to OneCnt...
   twoel_NDDO = .true.
 end if
-
-return
 
 contains
 

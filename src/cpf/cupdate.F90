@@ -121,8 +121,6 @@ if (A > Two) then
 end if
 if (ITPUL == 1) BST(1) = A
 
-return
-
 999 format(6X,'C(UPD)',5F10.6)
 
 end subroutine CUPDATE

@@ -24,6 +24,4 @@ if (is_set == iset) return
 
 call cvbfinit_cvb()
 
-return
-
 end subroutine cvbinit_cvb

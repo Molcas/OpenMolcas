@@ -86,6 +86,4 @@ end if
 call mma_deallocate(eigval)
 call mma_deallocate(eigvec)
 
-return
-
 end subroutine ddsol7_cvb

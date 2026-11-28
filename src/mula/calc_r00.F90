@@ -13,6 +13,7 @@ subroutine Calc_r00(C1,C2,C,W,alpha1,alpha2,r00,r01,r02,det0,det1,det2,FC00,nOsc
 !  Purpose:
 !    Calculate geometry of the intermediate oscillator.
 
+use Linalg, only: Cholesky, Dool_MULA
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -37,16 +38,16 @@ call mma_allocate(alpha,nOsc,nOsc,label='alpha')
 call DGEMM_('T','N',nOsc,nOsc,nOsc,Half,C1,nOsc,C1,nOsc,Zero,alpha1,nOsc)
 call DGEMM_('T','N',nOsc,nOsc,nOsc,Half,C2,nOsc,C2,nOsc,Zero,alpha2,nOsc)
 
-temp(:,:) = alpha1+alpha2
+temp(:,:) = alpha1(:,:)+alpha2(:,:)
 
-alpha(:,:) = Half*temp
+alpha(:,:) = Half*temp(:,:)
 
 ! Calculate C using a Cholesky factorization of 2*alpha.
 call Cholesky(temp,C,nOsc)
 
 ! Calculate W.
 call unitmat(W,nOsc)
-temp(:,:) = C
+temp(:,:) = C(:,:)
 call Dool_MULA(temp,nOsc,nOsc,W,my1,my2,det0)
 det0 = abs(det0)
 
@@ -56,24 +57,24 @@ call mma_allocate(r_temp2,nOsc,label='r_temp2')
 call mma_allocate(r_temp,nOsc,label='r_temp')
 call DGEMM_('N','N',nOsc,1,nOsc,One,alpha1,nOsc,r01,nOsc,Zero,r_temp1,nOsc)
 call DGEMM_('N','N',nOsc,1,nOsc,One,alpha2,nOsc,r02,nOsc,Zero,r_temp2,nOsc)
-r_temp(:) = r_temp1+r_temp2
-temp(:,:) = Two*alpha
+r_temp(:) = r_temp1(:)+r_temp2(:)
+temp(:,:) = Two*alpha(:,:)
 
 call Dool_MULA(temp,nOsc,nOsc,r_temp,nOsc,1,det)
 call mma_allocate(beta,nOsc,nOsc,label='beta')
-r00(:) = r_temp
+r00(:) = r_temp(:)
 
 ! Calculate beta.
 call mma_allocate(temp1,nOsc,nOsc,label='temp1')
-temp1(:,:) = alpha1
+temp1(:,:) = alpha1(:,:)
 
-temp(:,:) = Two*alpha
+temp(:,:) = Two*alpha(:,:)
 
 call Dool_MULA(temp,nOsc,nOsc,temp1,nOsc,nOsc,det)
 call DGEMM_('N','N',nOsc,nOsc,nOsc,One,alpha2,nOsc,temp1,nOsc,Zero,beta,nOsc)
 
 ! Calculate FC00.
-r_temp1(:) = r01-r02
+r_temp1(:) = r01(:)-r02(:)
 
 call DGEMM_('N','N',nOsc,1,nOsc,One,beta,nOsc,r_temp1,nOsc,Zero,r_temp2,nOsc)
 FC00_exp = Ddot_(nOsc,r_temp1,1,r_temp2,1)

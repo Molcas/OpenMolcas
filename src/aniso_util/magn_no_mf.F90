@@ -53,9 +53,8 @@ implicit none
 integer(kind=iwp), intent(in) :: EXCH, N, nT
 real(kind=wp), intent(in) :: X, Y, Z, H, W(EXCH), T(nT)
 complex(kind=wp), intent(in) :: dM(3,EXCH,EXCH), sM(3,EXCH,EXCH)
-logical(kind=iwp), intent(in) :: sopt
+logical(kind=iwp), intent(in) :: sopt, DBG
 real(kind=wp), intent(out) :: WZ(N), ZB(nT), S(3,nT), M(3,nT)
-logical(kind=iwp), intent(in) :: DBG
 integer(kind=iwp) :: iT, l
 real(kind=wp) :: ST(3), zJ
 real(kind=wp), allocatable :: RWORK(:), WM(:)
@@ -167,7 +166,5 @@ call mma_deallocate(WM)
 call mma_deallocate(ZM)
 call mma_deallocate(SZ)
 call mma_deallocate(MZ)
-
-return
 
 end subroutine MAGN_NO_MF

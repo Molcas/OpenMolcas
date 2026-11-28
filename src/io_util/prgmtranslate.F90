@@ -29,18 +29,18 @@ character(len=*), parameter :: LL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789abcdefg
 integer(kind=iwp), external :: Strnln
 interface
   subroutine PrgmTranslateC(InStr,l1,OutStr,l2,Par) bind(C,name='prgmtranslatec_')
-  use, intrinsic :: iso_c_binding, only: c_char
-  use Definitions, only: MOLCAS_C_INT
-# include "intent.fh"
-  character(kind=c_char), intent(in) :: InStr(*)
-  integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
-  character(kind=c_char), intent(_OUT_) :: OutStr(*)
-  integer(kind=MOLCAS_C_INT), intent(out) :: l2
+    use, intrinsic :: iso_c_binding, only: c_char
+    use Definitions, only: MOLCAS_C_INT
+#   include "intent.fh"
+    character(kind=c_char), intent(in) :: InStr(*)
+    integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
+    character(kind=c_char), intent(_OUT_) :: OutStr(*)
+    integer(kind=MOLCAS_C_INT), intent(out) :: l2
   end subroutine PrgmTranslateC
 end interface
 
 lin = Strnln(namein)
-nameout = ' '
+nameout = ''
 if (index(namein,'/') /= 0) then
   ! just in case we process a translated name!
   nameout = namein
@@ -66,7 +66,5 @@ do i=1,lout
   end if
 end do
 #endif
-
-return
 
 end subroutine prgmtranslate

@@ -16,6 +16,7 @@ subroutine Cp_Prop_Int(A_Int,nAInt,B_Int,nBInt,nBas,nIrrep,Label)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Definitions, only: wp, iwp
 
@@ -31,7 +32,7 @@ do iIrrep=1,nIrrep
   do jIrrep=1,iIrrep
     if (.not. btest(Label,Mul(iIrrep,jIrrep)-1)) cycle
     if (iIrrep == jIrrep) then
-      Len_ = nBas(iIrrep-1)*(nBas(iIrrep-1)+1)/2
+      Len_ = nTri_Elem(nBas(iIrrep-1))
       do iLen=0,Len_-1
         !write(u6,*) A_Int(iExp+iLen),B_Int(iCmp+iLen)
         A_Int(iExp+iLen) = B_Int(iCmp+iLen)
@@ -44,7 +45,5 @@ do iIrrep=1,nIrrep
     end if
   end do
 end do
-
-return
 
 end subroutine Cp_Prop_Int

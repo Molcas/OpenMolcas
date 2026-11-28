@@ -88,7 +88,7 @@ select case (ICASE)
   case (4)
     call mma_allocate(FSBANN4,NTAB2,Label='FSBANN4')
     FSBANN => FSBANN4(:)
-  case DEFAULT
+  case default
     write(u6,*) 'FSBOP: Illegal iCase value.'
     write(u6,*) 'ICASE=',ICASE
     call ABEND()

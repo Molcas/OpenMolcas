@@ -68,7 +68,7 @@ use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
-use OFembed, only: Do_OFemb, FMaux
+use OFembed, only: Do_OFemb, Energy_AB, FMaux, Rep_EN, V_emb, V_Nuc_AB
 use UnixInfo, only: ProgName
 use rctfld_module, only: lRF
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FockOcc, OccN, PA, PMAT, TUVX
@@ -118,7 +118,7 @@ integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iF
                      RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, Leave, lOPTO, lTemp
+logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, Leave, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
 character(len=8) :: Label
@@ -808,7 +808,21 @@ if (DoCholesky) then
   end if
   if (Do_OFemb) then
     call mma_deallocate(FMaux)
-    call OFE_print(EAV)
+    ! EAV includes the A-B interaction <A|J_B+Vnuc_B+v_emb|A>, which
+    ! OFE_print adds separately: pass the energy of A alone
+    call OFE_print(EAV-Rep_EN-V_Nuc_AB-V_emb)
+    ! For CASPT2: total FDET energy, and whether the embedding potential
+    ! is self-consistent with the wave function (not so with CIONLY or
+    ! with a fixed potential from rho_A on PRERFIL)
+    call f_Inquire('PRERFIL',OFE_Fixed)
+    if ((ICIONLY /= 0) .or. OFE_Fixed) then
+      call Put_iScalar('FDET SC flag',0)
+    else if (nRoots == 1) then
+      call Put_iScalar('FDET SC flag',1)
+    else
+      call Put_iScalar('FDET SC flag',2)
+    end if
+    call Put_dScalar('FDET energy',Energy_AB)
   end if
 end if
 

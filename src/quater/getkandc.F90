@@ -53,6 +53,4 @@ if (debug) then
   write(u6,*) 'C',C
 end if
 
-return ! K and C
-
 end subroutine GetKandC

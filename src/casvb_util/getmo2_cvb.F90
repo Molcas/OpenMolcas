@@ -49,6 +49,4 @@ if (ic >= 2) then
   end do
 end if
 
-return
-
 end subroutine getmo2_cvb

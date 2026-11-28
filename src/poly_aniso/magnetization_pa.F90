@@ -291,7 +291,7 @@ else
     write(u6,'(2x,A)') 'Use MPAR keyword to compute average spin exactly, for each temperature point, in case higher accuracy '// &
                        'is needed.'
   end if
-  write(u6,'(2x,A)') 'The contribution of local excited states  is computed approximately (by using the susceptibility data). '
+  write(u6,'(2x,A)') 'The contribution of local excited states  is computed approximately (by using the susceptibility data).'
 end if
 if (compute_Mdir_vector) then
   write(u6,'(2x,A,i2,a)') 'The magnetization vector for ',nDir,' directions of the applied magnetic field will be calculated.'
@@ -650,7 +650,5 @@ call mma_deallocate(dHZ)
 call mma_deallocate(dHW)
 
 call mma_deallocate(H)
-
-return
 
 end subroutine magnetization_pa

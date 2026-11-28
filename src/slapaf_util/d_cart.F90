@@ -38,6 +38,4 @@ d_cart = real(iDeg,kind=wp)
 
 !write(u6,*) ' d_cart=',d_cart
 
-return
-
 end function D_Cart

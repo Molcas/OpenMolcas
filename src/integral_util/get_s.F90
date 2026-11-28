@@ -25,7 +25,7 @@ do i=1,n
     if (iend(ic) >= istrt(ic)) then
       str(i) = line(istrt(ic):iend(ic))
     else
-      str(i) = ' '
+      str(i) = ''
     end if
     ic = ic+1
   else

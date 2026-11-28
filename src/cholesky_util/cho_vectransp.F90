@@ -14,7 +14,7 @@ subroutine Cho_VecTransp(Vec,Jin,Jfi,iSym,iRed,iPass)
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: MyRank, nProcs
 use GA_Wrapper, only: MT_DBL
-use Cholesky, only: Cho_AdrVec, Cho_Real_Par, iiBstR, iiBstR_G, iL2G, IndRed, InfVec_G, IndRed, LuCho_G, MaxVec, myNumCho, nnBstR, &
+use Cholesky, only: Cho_AdrVec, Cho_Real_Par, iiBstR, iiBstR_G, iL2G, IndRed, IndRed, InfVec_G, LuCho_G, MaxVec, myNumCho, nnBstR, &
                     nnBstR_G
 #ifdef _DEBUGPRINT_
 use Cholesky, only: LuPri

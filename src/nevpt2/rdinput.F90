@@ -26,9 +26,9 @@ use Definitions, only: iwp, u6
 
 implicit none
 character(len=*), intent(out) :: refwfnfile
-integer(kind=iwp) :: LuSpool, iError, i, isplit
-character(len=180) :: Line, key
+integer(kind=iwp) :: i, iError, isplit, LuSpool
 character(len=9001) :: frozen_str
+character(len=180) :: key, Line
 character(len=:), allocatable :: dLine, Line2
 integer(kind=iwp), external :: isFreeUnit
 character(len=180), external :: Get_Ln
@@ -51,7 +51,7 @@ do
   key = Get_Ln(LuSpool)
   Line = adjustl(key)
   if (Line(1:1) == '*') cycle
-  if (Line == ' ') cycle
+  if (Line == '') cycle
   call UpCase(Line)
   select case (Line(1:4))
     case ('NOPC')
@@ -106,9 +106,7 @@ do
         do while (iError < 0)
           read(frozen_str,*,iostat=iError) (igelo(i),i=1,nr_frozen_orb)
           if (iError > 0) call error(0)
-          if (iError < 0) then
-            frozen_str = trim(frozen_str)//trim(Get_Ln(LuSpool))
-          end if
+          if (iError < 0) frozen_str = trim(frozen_str)//trim(Get_Ln(LuSpool))
         end do
       else ! read only the number of frozen orbitals and fill the frozen
         ! indexes consecutively from 1 to nr_frozen_orb
@@ -166,7 +164,7 @@ do
       if (allocated(MultGroup%State)) deallocate(MultGroup%State)
       allocate(MultGroup%State(nr_states))
       iSplit = scan(Line2,' ')
-      call mma_allocate (dLine,len(Line),label='dLine')
+      call mma_allocate(dLine,len(Line),label='dLine')
       dLine = line2(iSplit:)
       iError = -1
       do while (iError < 0)
@@ -177,7 +175,7 @@ do
           call extend_line(dLine,Line)
         end if
       end do
-      call mma_deallocate (dLine)
+      call mma_deallocate(dLine)
 
     case ('FILE')
       !========= FILE =============
@@ -205,11 +203,11 @@ do
       read(Line2,'(A)') key
       rdm_path = trim(key)
 
-    case ('END ')
+    case ('END')
       exit
 
     case default
-      write(u6,*) 'Unidentified key word  : '
+      write(u6,*) 'Unidentified keyword  :'
       call FindErrorLine()
       call Quit_OnUserError()
 

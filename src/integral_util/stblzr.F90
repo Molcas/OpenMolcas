@@ -70,6 +70,4 @@ else
   call Inter(iU,nU,iV,nV,iM,nM)
 end if
 
-return
-
 end subroutine Stblzr

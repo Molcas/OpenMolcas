@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SetGL()
-!
 ! Purpose: set global and local index arrays and diagonal.
 !          If a sequencial run:
 !             Diag   => Diag_Hidden
@@ -25,7 +24,7 @@ subroutine Cho_P_SetGL()
 use Cholesky, only: Cho_Real_Par, Diag, Diag_G, Diag_G_Hidden, Diag_Hidden, iiBstR, iiBstR_G, iiBstRSh, iiBstRSh_G, &
                     iiBstRsh_L_Hidden, iL2G, IndRed, IndRed_G, IndRed_G_Hidden, IndRSh, IndRSh_G, IndRsh_G_Hidden, InfRed, &
                     InfRed_G, InfRed_G_Hidden, InfVec, InfVec_G, InfVec_G_Hidden, LuPri, mmBstRT, mmBstRT_G, MySP, n_MySP, nnBstR, &
-                    nnBstR_G, nnBstRSh, nnBstRSh_G, nnBstRT, nnBstRT_G, nnBstRsh_L_Hidden, nnShl, nnShl_G, nSym
+                    nnBstR_G, nnBstRSh, nnBstRSh_G, nnBstRsh_L_Hidden, nnBstRT, nnBstRT_G, nnShl, nnShl_G, nSym
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp
 

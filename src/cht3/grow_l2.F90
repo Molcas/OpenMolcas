@@ -29,6 +29,4 @@ do i3=1,nc
   end do
 end do
 
-return
-
 end subroutine grow_l2

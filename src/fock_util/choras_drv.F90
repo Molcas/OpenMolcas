@@ -14,7 +14,7 @@ subroutine CHORAS_DRV(nSym,nBas,nOcc,W_DSQ,W_DLT,W_FLT,ExFac,FSQ,W_CMO)
 use Fock_util_global, only: ALGO, Deco, Lunit, REORD
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, Integer_Pointer
 #ifdef _MOLCAS_MPP_
-Use Para_Info, Only: nProcs
+use Para_Info, only: nProcs
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -27,7 +27,7 @@ real(kind=wp), intent(in) :: W_DSQ(*), W_DLT(*), ExFac, W_CMO(*)
 real(kind=wp), intent(inout) :: W_FLT(*)
 type(DSBA_Type), intent(inout) :: FSQ(1)
 integer(kind=iwp), parameter :: MaxDs = 1
-integer(kind=iwp) :: i, nD, ja, loff1, MinMem(8), nDen, NumV, rc
+integer(kind=iwp) :: i, ja, loff1, MinMem(8), nD, nDen, NumV, rc
 real(kind=wp) :: FactC(MaxDs), FactX(MaxDs), Thr, Ymax
 logical(kind=iwp) :: DoCoulomb(MaxDs), DoExchange(MaxDs)
 type(DSBA_Type) :: DDec, DLT(1), DSQ(1), FLT(1), MSQ(MaxDs), Vec

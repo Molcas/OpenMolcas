@@ -146,6 +146,4 @@ call mma_deallocate(WorkV)
 call mma_deallocate(v)
 call mma_deallocate(u)
 
-return
-
 end subroutine ts_bfgs

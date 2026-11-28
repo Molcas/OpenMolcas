@@ -79,6 +79,4 @@ do while (i >= 1)
 end do
 call mma_deallocate(aux)
 
-return
-
 end subroutine not_DGeEV

@@ -201,7 +201,7 @@ box: do Ir=1,Nr
         if (abs(Phi) < Pi/Four) cycle box
       end do
     end if
-#endif
+#   endif
 
   end if
 
@@ -263,7 +263,5 @@ box: do Ir=1,Nr
   iTabAtoms(2,nNeighbor,jAtom) = nBonds
 
 end do box
-
-return
 
 end subroutine Bond_Tester

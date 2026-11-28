@@ -243,8 +243,6 @@ do i=1,4
   call DaClos(Lu_B(i))
 end do
 
-return
-
 contains
 
 subroutine Read_QVec(iSym,lQ,Q)
@@ -264,5 +262,4 @@ subroutine Read_QVec(iSym,lQ,Q)
   call DaClos(Lu_Q)
 
 end subroutine Read_QVec
-
 end subroutine Mult_with_Q_MP2

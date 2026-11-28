@@ -143,6 +143,4 @@ call mma_deallocate(OMod)
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine DCore

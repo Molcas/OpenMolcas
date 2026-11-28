@@ -66,6 +66,4 @@ else if (ic == 3) then
   end do
 end if
 
-return
-
 end subroutine ci2vb2_cvb

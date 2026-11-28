@@ -40,7 +40,6 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, NDPT1
 real(kind=wp), intent(inout) :: DPT1(NDPT1)
 integer(kind=iwp) :: IA, ICASE, ID, IDOFF, II, IMLTOP, ISYM, IT, ITTOT, IW, IWAI, IWAT, IWOFF, IWTI, lVec, NA, NAS, NI, NIS, NO, &
@@ -50,6 +49,7 @@ real(kind=wp), allocatable :: WAI(:), WAT(:), WTI(:)
 #ifdef _MOLCAS_MPP_
 real(kind=wp), allocatable :: TMP(:)
 #endif
+integer(kind=iwp), parameter :: iState = 1
 
 ! Transform to standard representation, covariant form.
 call PTRTOC(1,IVEC,IVEC)

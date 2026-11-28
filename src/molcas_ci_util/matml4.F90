@@ -70,6 +70,4 @@ if (ITRNSP == 2) then
   end if
 end if
 
-return
-
 end subroutine MATML4

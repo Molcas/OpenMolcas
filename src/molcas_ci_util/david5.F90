@@ -12,11 +12,10 @@
 subroutine David5(nDet,mxItr,nItr,CI_Conv,ThrEne,iSel,ExplE,ExplV,nTU,TU,nTUVX,TUVX)
 
 use timers, only: TimeDavid, TimeSigma
-use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT
+use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, NCONF, NSEL
 use CI_Lib, only: CI_Lib_Sigma
 use rasscf_files, only: ITERFILE, LUDAVID
 use CI_Lib_Info, only: CI_Lib_Space
-use rasscf_global, only: NCONF, NSEL
 use davctl_mod, only: istart, n_Roots, nkeep, nvec
 use Rank0_Sync, only: Rank0_Bcast
 use output_ras, only: IPRLOC, RC_CI
@@ -107,8 +106,8 @@ do it_ci=1,mxItr
     call Timing(Time2(1),dum1,dum2,dum3)
 
     ! H|Psi> of the CI library (H of the CI state, its symmetry)
-    call CI_Lib_Sigma(iState,0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf, &
-      Vec1,nConf,Vec2)
+    call CI_Lib_Sigma(iState,0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf,Vec1, &
+                      nConf,Vec2)
 
     ! Timings on generation of the sigma vector
     call Timing(Time2(2),dum1,dum2,dum3)
@@ -132,12 +131,13 @@ do it_ci=1,mxItr
   ! jtrial=1..mxKeep*lroots correspond to jter=it_ci-mxKeep+1..it_ci
   ! (Fewer, at the beginning)
 
+  ij = 0
   do jRoot=1,nvec
     call Load_CI_vec(jRoot,nConf,Vec1,LuDavid)
     call Load_Sig_vec(jRoot,nConf,Vec2,LuDavid)
     do kRoot=1,jRoot
       call Load_CI_vec(kRoot,nConf,Vec3,LuDavid)
-      ij = kRoot+(jRoot*jRoot-jRoot)/2
+      ij = ij+1
       Sji = dDot_(nConf,Vec1,1,Vec3,1)
       Hji = dDot_(nConf,Vec2,1,Vec3,1)
       Ss(ij) = Sji
@@ -245,9 +245,7 @@ do it_ci=1,mxItr
   end if
   write(IterFile,'(1X,I4,4X,I4,4X,F18.10,4X,F14.10,4X,F14.10)') it_ci,1,CI_conv(1,1,it_ci),dE,CI_conv(2,1,it_ci)
   do jRoot=2,lRoots
-    if (it_ci > 1) then
-      dE = CI_conv(1,jroot,it_ci-1)-CI_conv(1,jroot,it_ci)
-    end if
+    if (it_ci > 1) dE = CI_conv(1,jroot,it_ci-1)-CI_conv(1,jroot,it_ci)
     write(IterFile,'(9X,I4,4X,F18.10,4X,F14.10,4X,F14.10)') jRoot,CI_conv(1,jroot,it_ci),dE,CI_conv(2,jroot,it_ci)
   end do
   if (lRoots > 1) write(IterFile,*)
@@ -436,15 +434,13 @@ do it_ci=1,mxItr
     call Save_Sig_vec(mRoot,nConf,Vec1,LuDavid)
   end do
 
-! end of the long loop over iterations
+  ! end of the long loop over iterations
 end do
 !=======================================================================
 
 if (.not. Skip) then
   mxItr = min(mxCiIt,mxItr+12)
-  if (IPRLEV >= USUAL) then
-    write(u6,*) '       No convergence in the CI section: MAXJT will be increased to ',mxItr
-  end if
+  if (IPRLEV >= USUAL) write(u6,*) '       No convergence in the CI section: MAXJT will be increased to ',mxItr
   Rc_CI = 16
   nItr = nItr-1
 end if
@@ -461,7 +457,6 @@ call mma_deallocate(Cs)
 call mma_deallocate(Scr1)
 call mma_deallocate(Scr2)
 call mma_deallocate(Scr3)
-
 
 call Timing(Time1(2),dum1,dum2,dum3)
 TimeDavid = TimeDavid+Time1(2)-Time1(1)

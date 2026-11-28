@@ -397,7 +397,7 @@ if (debug) then
     call Recprt('ELEC-ST',' ',EG,3*nDisp,1)
     call Recprt('ELEC-TOT',' ',Elec,3*nDisp,1)
   end if
-endif
+end if
 
 Lu_10 = IsFreeUnit(10)
 call molcas_open(lu_10,'UNSYM')

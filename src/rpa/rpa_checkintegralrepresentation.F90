@@ -15,8 +15,6 @@ use RPA_globals, only: doCD, doDF
 
 implicit none
 
-if (.not. (doCD .or. doDF)) then
-  call RPA_Warn(2,'RPA requires CD, DF, or LDF. Conventional integrals not implemented.')
-end if
+if (.not. (doCD .or. doDF)) call RPA_Warn(2,'RPA requires CD, DF, or LDF. Conventional integrals not implemented.')
 
 end subroutine RPA_CheckIntegralRepresentation

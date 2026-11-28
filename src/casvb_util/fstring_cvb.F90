@@ -58,6 +58,4 @@ if (debug) then
   if (istring /= 0) write(u6,*) ' fstring :',strings(istring)
 end if
 
-return
-
 end subroutine fstring_cvb

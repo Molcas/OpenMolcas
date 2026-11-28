@@ -30,7 +30,7 @@ character(len=*), intent(inout) :: Title
 integer(kind=iwp) :: iSym, k1, k2, l_CMO, l_EOr, l_Ind, l_Occ
 logical(kind=iwp) :: Write_CMO, Write_EOr, Write_Ind, Write_Occ
 integer(kind=iwp), allocatable :: Ind_(:)
-real(kind=wp), allocatable :: CMO_(:), Occ_(:), EOr_(:)
+real(kind=wp), allocatable :: CMO_(:), EOr_(:), Occ_(:)
 
 Write_CMO = index(Label,'C') /= 0
 Write_Occ = index(Label,'O') /= 0

@@ -107,6 +107,4 @@ if (.not. InqW4(pqSGrp,rsSGrp)) then
   length = length+abcdLen
 end if
 
-return
-
 end subroutine InsReaW4

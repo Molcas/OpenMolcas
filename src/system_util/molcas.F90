@@ -38,7 +38,6 @@ integer(kind=iwp), parameter :: lCache = 64*1024/8, LenIn = 6, MaxBfn = _MAXBFN_
                                 MxIna = _MAXBFN_, MxLev = 100, MxNemoAtom = _MXNEMOATOM_, MxOrb = _MAXBFN_, MxRoot = _MXROOT_, &
                                 MxSym = 8
 
-
 public :: lCache, LenIn, MaxBfn, MaxBfn_Aux, MxAct, MxAO, MxAtom, MxBas, Mxdbsc, MxGAS, MxIna, MxLev, MxNemoAtom, MxOrb, MxRoot, &
           mxSym
 

@@ -62,7 +62,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp), intent(in) :: nAtom, nOcc, nBas_per_Atom(nAtom), nBas_Start(nAtom), nBas
+integer(kind=iwp), intent(in) :: nAtom, nBas_per_Atom(nAtom), nBas_Start(nAtom), nBas, nOcc
 integer(kind=iwp), intent(inout) :: iDomain(0:nAtom,nOcc)
 real(kind=wp), intent(out) :: QD(nOcc), f(nOcc)
 real(kind=wp), intent(in) :: C(nBas,nOcc), ThrDomain(2)
@@ -296,8 +296,6 @@ if (LocDbg) then
 end if
 
 call FreeMem()
-
-return
 
 contains
 

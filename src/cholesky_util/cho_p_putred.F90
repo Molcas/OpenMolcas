@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_PutRed(iPass,iLoc)
-!
 ! Purpose: write global and local reduced set index arrays
 !          to disk and set
 !          address for next write. iLoc specifies the location in

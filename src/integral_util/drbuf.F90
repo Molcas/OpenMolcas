@@ -76,6 +76,5 @@ do while (mArray >= 1)
 end do
 
 !write(u6,*) 'Exit RBuf: iPos @',iPos,'iBuf=',iBuf
-return
 
 end subroutine dRBuf

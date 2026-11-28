@@ -37,7 +37,7 @@ character, intent(inout) :: Step_Trunc
 integer(kind=iwp), intent(in) :: nWndw, kIter
 integer(kind=iwp) :: iOpt_RS, iter_, nQQ
 real(kind=wp) :: Dummy(1), qBeta, qBeta_Disp
-logical(kind=iwp) :: Kriging_Hessian, Hide
+logical(kind=iwp) :: Hide, Kriging_Hessian
 real(kind=wp), allocatable :: t_qInt(:,:), t_Shift(:,:), tmp(:)
 
 !                                                                      *
@@ -67,11 +67,11 @@ Kriging_Hessian = .false.
 Hide = Step_Trunc == '#'
 Step_Trunc = ' '
 if ((iter == NmIter) .and. (NmIter /= 1)) then
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! On the first iteration after a numerical evaluation of the
-! Hessian we like the step to be relative to the initial structure.
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! On the first iteration after a numerical evaluation of the
+  ! Hessian we like the step to be relative to the initial structure.
 
 # ifdef _DEBUGPRINT_
   write(u6,*) 'UpDate_SL: first iteration'
@@ -131,7 +131,5 @@ call RecPrt('qInt in internal coordinate basis / au or rad',' ',qInt,nQQ,Iter+1)
 Dummy(1) = -Zero
 call Put_dArray('BMxOld',Dummy,0)
 call Put_dArray('TROld',Dummy,0)
-
-return
 
 end subroutine Update_sl

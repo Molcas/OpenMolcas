@@ -40,6 +40,4 @@ do j=1,i
 end do
 iBin = Num/iDen
 
-return
-
 end subroutine Binom

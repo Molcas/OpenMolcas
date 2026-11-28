@@ -16,6 +16,7 @@ subroutine PrDiOp(Text,nSym,nBas,XInt)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -41,13 +42,11 @@ do iSym=1,nSym
     write(u6,'(6X,A,I2)') 'Symmetry species',iSym
     call TriPrt(' ',' ',XInt(iOff),nBs)
   end if
-  iOff = iOff+nBs*(nBs+1)/2
+  iOff = iOff+nTri_Elem(nBs)
 end do
 
 !----------------------------------------------------------------------*
 !     Terminate procedure                                              *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine PrDiOp

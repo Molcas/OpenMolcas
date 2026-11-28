@@ -23,6 +23,7 @@ subroutine defvhlp1(r1,v,dimr1a,dimr1bc,dimvab,dimvc,add)
 ! add     - additional constant (I)
 !           (# of singly occ in syma for alpha, 0 for beta)
 
+use Index_Functions, only: iTri, nTri_Elem
 use CCT3_global, only: nshf
 use Definitions, only: wp, iwp
 
@@ -51,18 +52,18 @@ do c=1,dimvc
     ab0 = nshf(a)
     if (c <= (a-2)) then
       ! b1 <= c1
-      bk = cr1*(cr1-1)/2+add
+      bk = iTri(cr1,add)
       ! bcr1=cr1*(cr1-1)/2+add+b
       v(ab0+1:ab0+c,c) = r1(ar1,bk+1:bk+c)
       ! b1 > c1
-      bk = (add+c+1)*(add+c)/2+cr1
+      bk = nTri_Elem(cr1)+cr1
       do b=c+1,a-1
         ! bcr1=(add+b)*(add+b-1)/2+cr1
         v(ab0+b,c) = r1(ar1,bk)
         bk = bk+add+b
       end do
     else
-      bk = cr1*(cr1-1)/2+add
+      bk = iTri(cr1,add)
       ! b1 <= c1
       ! bcr1=cr1*(cr1-1)/2+add+b
       v(ab0+1:ab0+a-1,c) = r1(ar1,bk+1:bk+a-1)
@@ -75,18 +76,12 @@ do c=1,dimvc
   do a=2,dimvc
     ab0 = nshf(a)
     ! acr1=indab(a+add,cr1)
-    if ((a+add) > cr1) then
-      acr1 = (a+add)*(a+add-1)/2+cr1
-    else
-      acr1 = cr1*(cr1-1)/2+a+add
-    end if
+    acr1 = iTri(a+add,cr1)
     do b=1,a-1
       ab = ab0+b
       v(ab,c) = v(ab,c)-r1(b+add,acr1)
     end do
   end do
 end do
-
-return
 
 end subroutine defvhlp1

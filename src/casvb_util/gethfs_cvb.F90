@@ -23,6 +23,4 @@ integer(kind=iwp) :: istr(1)
 call geth_cvb(istr,1)
 istring = istr(1)
 
-return
-
 end subroutine gethfs_cvb

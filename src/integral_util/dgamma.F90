@@ -20,6 +20,4 @@ real(kind=wp), external :: gammln
 
 DGamma_Molcas = exp(gammln(arg))
 
-return
-
 end function DGamma_Molcas

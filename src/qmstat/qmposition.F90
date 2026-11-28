@@ -35,6 +35,4 @@ do iAt=1,iQ_Atoms
   EHam = EHam+(dLJRep/Diff)**12
 end do
 
-return
-
 end subroutine QMPosition

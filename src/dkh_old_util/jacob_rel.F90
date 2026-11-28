@@ -112,6 +112,4 @@ if (IC /= 0) then
   end do
 end if
 
-return
-
 end subroutine JACOB_REL

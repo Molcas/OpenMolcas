@@ -16,7 +16,7 @@ use mh5, only: mh5_put_dset
 use Dynamix_Globals, only: dyn_dt, dyn_mass, File_H5Res, lH5Restart
 use stdalloc, only: mma_allocate, mma_deallocate
 #endif
-use Dynamix_Globals, only: DT, iPrint, PIN, POUT, RESTART, TEMP, THERMO, VELO, VelVer, VV_First, VV_Second, Gromacs
+use Dynamix_Globals, only: DT, Gromacs, iPrint, PIN, POUT, RESTART, TEMP, THERMO, VELO, VelVer, VV_First, VV_Second
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -25,8 +25,8 @@ integer(kind=iwp), intent(inout) :: Task(nTasks)
 integer(kind=iwp), intent(out) :: mTasks
 integer(kind=iwp) :: maxhop
 real(kind=wp) :: TIME
-character(len=72) :: Title
 character(len=180) :: Key, Line
+character(len=72) :: Title
 character(len=180), external :: Get_Ln
 #ifdef _HDF5_
 integer(kind=iwp) :: natom
@@ -150,7 +150,7 @@ do
     Line = Get_Ln(LuSpool)
     call Get_S(1,File_H5Res,1)
 #   else
-    write(u6,*) 'The user asks to restart the dynamics calculation '
+    write(u6,*) 'The user asks to restart the dynamics calculation'
     write(u6,*) 'from a HDF5 file, but this is not supported in this'
     write(u6,*) 'installation.'
     call Quit_OnUserError()
@@ -192,7 +192,5 @@ call Get_Mass_All(Mass,natom)
 call mh5_put_dset(dyn_mass,Mass)
 call mma_deallocate(Mass)
 #endif
-
-return
 
 end subroutine RdInp_Dynamix

@@ -11,6 +11,7 @@
 
 subroutine DeDe_Funi(Dens,nDens,nr_of_Densities)
 
+use Index_Functions, only: nTri_Elem
 use k2_arrays, only: DeDe, ipD00, ipDeDe, ipDijs, ipOffD, MaxDE, nDeDe_DFT
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
@@ -24,7 +25,7 @@ real(kind=wp), intent(in) :: Dens(nDens,nr_of_Densities)
 integer(kind=iwp) :: mDeDe, mIndij, nField, nIndij
 logical(kind=iwp) :: DFT_Storage, Special_NoSym
 
-nIndij = S%nShlls*(S%nShlls+1)/2
+nIndij = nTri_Elem(S%nShlls)
 nField = 2+nr_of_Densities
 
 call mma_allocate(ipOffD,nField,nIndij,label='ipOffD')
@@ -40,7 +41,5 @@ call mk_DeDe(Dens,nDens,nr_of_Densities,ipOffD,nIndij,ipDeDe,ipD00,MaxDe,mDeDe,m
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine DeDe_Funi

@@ -40,6 +40,4 @@ real(kind=wp), intent(out) :: RealArg
 
 RealArg = transfer(IntArg,RealArg)
 
-return
-
 end subroutine Int2Real

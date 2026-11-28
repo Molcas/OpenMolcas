@@ -54,6 +54,4 @@ else
   end if
 end if
 
-return
-
 end function recinpcmp_cvb

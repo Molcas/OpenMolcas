@@ -237,8 +237,6 @@ if (nFroT == 0) then
   end do
 end if
 
-return
-
 contains
 
 subroutine FDGTRF(ChoVec,DD,FF)

@@ -21,6 +21,7 @@ subroutine Do_Lobatto(L_Eff,nPoints,R)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use nq_Grid, only: Pax
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
@@ -53,12 +54,12 @@ end do
 call mma_allocate(R,4,nPoints,Label='R')
 
 nTheta = (L_Eff+3)/2
-nLabatto = 3*(nTheta+2)*(nTheta+3)/2
+nLabatto = 3*nTri_Elem(nTheta+2)
 call mma_allocate(Labatto,nLabatto,Label='Labatto')
 call Lobatto(ntheta,Labatto)
 
 mTheta = nTheta-1
-iOffT = 1+3*mTheta*(mTheta+1)/2
+iOffT = 1+3*nTri_Elem(mTheta)
 iOff = 1
 do iTheta=1,nTheta
 
@@ -90,7 +91,5 @@ call mma_deallocate(Labatto)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Do_Lobatto

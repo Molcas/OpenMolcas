@@ -28,10 +28,8 @@ if ((ipr(2) >= 1) .and. (.not. up2date_cvb('PRSYMELM'))) then
     write(u6,'(/,a,i4,3x,a)') ' Symmetry element no.',isyme,tags(isyme)
     call mxprint_cvb(symelm(:,:,isyme),norb,norb,0)
   end do
-  if (nsyme > 0) write(u6,*) ' '
+  if (nsyme > 0) write(u6,*)
   call untouch_cvb('PRSYMELM')
 end if
-
-return
 
 end subroutine mksymelm_cvb

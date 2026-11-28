@@ -197,7 +197,7 @@ subroutine QCM_Solve(this,Problem,Energy,Info)
   ! Fiedler order/CI-DEAS run
   if (dmrg_warmup%dofiedler .or. dmrg_warmup%docideas) then
     ilen = fiedlerorder_length(qcmaquis_param%L)
-    allocate(character(len=ilen) :: fiedler_order_str)
+    call mma_allocate(fiedler_order_str,ilen,Label='fiedler_order_str')
     fiedler_order_str(:) = ' '
     ! if an initial guess is present, use it (required for CI-DEAS)
     if (sum(dmrg_orbital_space%initial_occ) > 0) then
@@ -212,7 +212,7 @@ subroutine QCM_Solve(this,Problem,Energy,Info)
     write(u6,*) 'Fiedler orbital ordering: '//fiedler_order_str
     dmrg_warmup%dofiedler = .false.
     dmrg_warmup%docideas = .false.
-    deallocate(fiedler_order_str)
+    call mma_deallocate(fiedler_order_str)
   end if
 
   ! The RDMs of all states, the spin density only when asked for

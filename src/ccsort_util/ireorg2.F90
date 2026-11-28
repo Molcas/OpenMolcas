@@ -43,6 +43,4 @@ select case (typp)
     ! RC=1 : bad typp (Stup)
 end select
 
-return
-
 end subroutine ireorg2

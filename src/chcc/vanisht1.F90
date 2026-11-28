@@ -25,6 +25,4 @@ integer(kind=iwp) :: len_
 len_ = no*nv
 wrk(PosT1o:PosT1o+len_-1) = Zero
 
-return
-
 end subroutine VanishT1

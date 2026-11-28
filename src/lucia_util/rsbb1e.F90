@@ -355,9 +355,7 @@ end if
 #ifdef _CUDA_BLAS_
 if (CudaSession) then
   CudaStatus = LUCIA_RSBB1E_CUDA_END()
-  if (CudaStatus == -1) then
-    call SYSABENDMSG('lucia_util/rsbb1e','CUDA execution failed','')
-  end if
+  if (CudaStatus == -1) call SYSABENDMSG('lucia_util/rsbb1e','CUDA execution failed','')
 end if
 #endif
 

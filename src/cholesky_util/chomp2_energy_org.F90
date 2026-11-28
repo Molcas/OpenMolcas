@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_Org(irc,Delete,EMP2,EOcc,EVir,Wrk,lWrk)
-!
 ! Thomas Bondo Pedersen, Dec. 2004 / Feb. 2005.
 !
 ! Purpose: compute MP2 energy contribution using original (i.e. not

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_MOReOrd(CMO,COrb1,COrb2,iMoType1,iMOType2)
-!
 ! Jonas Bostrom, Jan. 2010. (modified from ChoMP2_MOReOrd)
 !
 ! Purpose: Make CMO:s of appropriate length, transpose COrb2,

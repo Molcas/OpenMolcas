@@ -19,7 +19,7 @@ subroutine Kinetic_Exchange(N1,N2,M1,S1,M2,S2,eso1,eso2,tpar,upar,lant,OPT,HKEX,
 !  HKEX
 
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: cZero, cOne
+use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -36,8 +36,8 @@ complex(kind=wp), allocatable :: ABIT(:,:,:,:), H1(:,:), H1T(:,:), H2(:,:), HCOV
 
 ! determine the pseudospin on each site (Z1 and Z2):
 iprint = 1
-gtens(:,:) = 0.0_wp
-maxes(:,:,:) = 0.0_wp
+gtens(:,:) = Zero
+maxes(:,:,:) = Zero
 call mma_allocate(Z1,N1,N1,label='Z1')
 call mma_allocate(Z2,N2,N2,label='Z2')
 call pseudospin(M1,N1,Z1,3,1,iprint)
@@ -252,7 +252,5 @@ end if
 call mma_deallocate(MM1)
 call mma_deallocate(SM1)
 call mma_deallocate(TMP)
-
-return
 
 end subroutine Kinetic_Exchange

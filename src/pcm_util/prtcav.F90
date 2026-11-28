@@ -16,7 +16,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: IOut, ITyp, NS, NOrd(NS)
-real(kind=wp) :: Alpha, Rad(NS)
+real(kind=wp), intent(in) :: Alpha, Rad(NS)
 integer(kind=iwp) :: IS
 
 write(iOut,*)
@@ -32,7 +32,5 @@ do IS=1,NS
 end do
 write(IOut,'(6X,1X,78("-"))')
 write(IOut,*)
-
-return
 
 end subroutine PrtCav

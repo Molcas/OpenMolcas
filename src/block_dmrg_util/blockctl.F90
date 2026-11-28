@@ -140,14 +140,10 @@ end if
 call block_calldmrg(JRST,lRoots,NAC,NACTEL,ISPIN-1,Label,lSymMolpro,OrbSym,Zero,LW1,TUVX,MxDMRG,NRDM_ORDER,ThDMRG, &
                     ThNoise,Energy(1),HFOCC,NRS2T)
 
-if (IFINAL == 2 .and. Do3RDM .and. NACTEL > 2) then
-  ! Compute 3RDM for DMRG-cu4-CASPT2
-  call block_calldmrg(1,lRoots,NAC,NACTEL,ISPIN-1,Label,lSymMolpro,OrbSym,Zero,LW1,TUVX,MxDMRG,3,THRE,Zero,Energy(1), &
-                      HFOCC,NRS2T)
-end if
+! Compute 3RDM for DMRG-cu4-CASPT2
+if ((IFINAL == 2) .and. Do3RDM .and. (NACTEL > 2)) call block_calldmrg(1,lRoots,NAC,NACTEL,ISPIN-1,Label,lSymMolpro,OrbSym,Zero, &
+                                                                       LW1,TUVX,MxDMRG,3,THRE,Zero,Energy(1),HFOCC,NRS2T)
 
 call mma_deallocate(OrbSym)
-
-return
 
 end subroutine BlockCtl

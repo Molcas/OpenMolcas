@@ -43,6 +43,4 @@ Temp_Line(ix+2:nLine) = Line(1:nLine-ix-1)
 Line = Temp_Line
 call UpCase(Line)
 
-return
-
 end subroutine FixEqualSign

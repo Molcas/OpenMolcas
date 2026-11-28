@@ -52,6 +52,4 @@ do
   if (need <= 0) exit
 end do
 
-return
-
 end subroutine dawrite

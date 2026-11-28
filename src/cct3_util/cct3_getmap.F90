@@ -59,6 +59,4 @@ do im=1,med%d(0,5)
 
 end do
 
-return
-
 end subroutine cct3_getmap

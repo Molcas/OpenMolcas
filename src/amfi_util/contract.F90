@@ -161,6 +161,4 @@ end if
 !bs contracted integrals are now on
 !bs arr1(ncont1,ncont2,ncont3,ncont4)
 
-return
-
 end subroutine contract

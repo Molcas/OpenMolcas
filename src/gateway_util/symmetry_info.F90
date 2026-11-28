@@ -143,7 +143,7 @@ subroutine Symmetry_Info_Get()
   use Definitions, only: u6
 # endif
 
-  integer(kind=iwp) :: i, j, liDmp, lcDmp
+  integer(kind=iwp) :: i, j, lcDmp, liDmp
   logical(kind=iwp) :: Found
   integer(kind=iwp), allocatable :: iDmp(:)
   character, allocatable :: cDmp(:)
@@ -297,6 +297,7 @@ end subroutine Symmetry_Info_Setup
 
 subroutine Symmetry_Info_Set(iAng)
 
+  use Index_Functions, only: nTri3_Elem1
   use stdalloc, only: mma_allocate
 # ifdef _DEBUGPRINT_
   use Definitions, only: u6
@@ -324,7 +325,7 @@ subroutine Symmetry_Info_Set(iAng)
   iChCar(2) = iSymY
   iChCar(3) = iSymZ
 
-  MxFnc = (iAng+1)*(iAng+2)*(iAng+3)/6
+  MxFnc = nTri3_Elem1(iAng)
   call mma_allocate(iChBas,MxFnc,Label='iChBas')
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Symmetry_Info_Set:'
@@ -403,11 +404,11 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
   !*********************************************************************
   !                                                                    *
   if (nIrrep == 1) then
-    SymLab = 'C1 '
+    SymLab = 'C1'
     iSigma = 1
   else if (nIrrep == 2) then
     if (iOper(2) == 7) then
-      SymLab = 'Ci '
+      SymLab = 'Ci'
       iSigma = 1
     else if ((iOper(2) == 1) .or. (iOper(2) == 2) .or. (iOper(2) == 4)) then
       SymLab = 'Cs'
@@ -426,7 +427,7 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
         if ((iOper(i) == 1) .or. (iOper(i) == 2) .or. (iOper(i) == 4)) Rot = .false.
       end do
       if (Rot) then
-        SymLab = 'D2 '
+        SymLab = 'D2'
         iSigma = 2
       else
         SymLab = 'C2v'
@@ -634,7 +635,6 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  return
 
 end subroutine ChTab
 

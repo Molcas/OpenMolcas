@@ -80,7 +80,7 @@ subroutine INV_CHO_FACTOR(A_k,kCol,Am,Qm,nMem,lu_A,lu_Q,Scr,lScr,Z,X,thr,Q_k,lin
 
 use Index_Functions, only: iTri, nTri_Elem
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: MyRank, nProcs, Is_Real_Par
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
 #endif
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -335,7 +335,5 @@ else   ! the first nMem columns of Q are in memory
   end if
 
 end if
-
-return
 
 end subroutine INV_CHO_FACTOR

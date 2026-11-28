@@ -262,6 +262,4 @@ end if
 
 !write(u6,*) 'FMAT,DMAT=',DDot_(nDens,FMat,1,One,0),DDot_(nDens,DMat,1,One,0)
 
-return
-
 end subroutine FckAcc_NoSymq

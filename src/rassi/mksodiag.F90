@@ -16,7 +16,7 @@ use rassi_aux, only: ipglob
 use rassi_data, only: NBST
 use Cntrl, only: IFCURD, SODIAG, SODIAGNSTATE
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, cZero, cOne, cm_s, hPlanck, gElectron, mBohr
+use Constants, only: Zero, One, cZero, cOne, cm_s, gElectron, hPlanck, mBohr
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -27,9 +27,9 @@ real(kind=wp) :: AXI, AXR, AYI, AYR, AZI, AZR, GE, GTENS(3), IDENTMAT(3,3), MAXE
                  SZI, SZR
 character(len=11) :: FILEBASE, FILEBASEL
 character(len=8) :: LAB
-complex(kind=wp), allocatable :: BPTST(:,:), DEIGVEC(:,:), H_ZEE(:,:), PROP(:,:,:), PROP2(:,:,:), ZOUT(:,:), ZWORK(:)
 real(kind=wp), allocatable :: DEIGVAL(:), DMATTMP(:), EIGVECI(:,:), EIGVECR(:,:), LMATI(:,:,:,:), LMATR(:,:,:,:), &
                               MUMAT2I(:,:,:,:), MUMAT2R(:,:,:,:), RWORK(:), SMATI(:,:,:,:), SMATR(:,:,:,:), UWI(:), UWR(:)
+complex(kind=wp), allocatable :: BPTST(:,:), DEIGVEC(:,:), H_ZEE(:,:), PROP(:,:,:), PROP2(:,:,:), ZOUT(:,:), ZWORK(:)
 integer(kind=iwp), external :: IsFreeUnit
 
 !CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC
@@ -184,11 +184,12 @@ do IDIR=1,3
   end if
 
   ! DIAGONALIZE
-  lcwork = (2*n-1); info = 0
+  lcwork = 2*n-1
+  info = 0
   call zheev_('V','U',n,h_zee,n,deigval,zwork,lcwork,rwork,info)
 
   !> put eigenvectors in deigvec
-  call zcopy(n**2,h_zee,1,deigvec,1)
+  deigvec(:,:) = h_zee(:,:)
 
   if (INFO /= 0) then
     write(u6,*) 'DIAGONALIZATION FAILED! ERROR: ',INFO
@@ -210,7 +211,7 @@ do IDIR=1,3
     !CCCCCCCCCCCCCCC
     write(u6,*) 'TESTING EIGENVECTORS'
 
-    call ZGEMM('C','N',N,N,N,cOne,DEIGVEC,N,DEIGVEC,N,cZero,BPTST,N)
+    call ZGEMM_('C','N',N,N,N,cOne,DEIGVEC,N,DEIGVEC,N,cZero,BPTST,N)
 
     write(u6,*) 'V*V: Should be real unit matrix'
     do I=1,N

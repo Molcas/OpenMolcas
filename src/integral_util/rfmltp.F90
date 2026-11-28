@@ -55,7 +55,7 @@ if (lRF .and. (.not. PCM) .and. lRFCav) then
   write(u6,*) '     Multipole analysis of the contributions to the dielectric solvation energy'
   write(u6,*)
   write(u6,*) '     --------------------------------------'
-  write(u6,*) '        l             dE '
+  write(u6,*) '        l             dE'
   write(u6,*) '     --------------------------------------'
   Esolv = Zero
   iOff = 1

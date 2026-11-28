@@ -78,6 +78,4 @@ if (pbar == 1) then
 
 end if
 
-return
-
 end subroutine cct3_grc22c

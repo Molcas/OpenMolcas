@@ -41,6 +41,7 @@
 
 subroutine Create_Grads(FN,nRoots,nGrad)
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -50,7 +51,7 @@ integer(kind=iwp), intent(in) :: nRoots, nGrad
 integer(kind=iwp) :: iAd, iDum(1), Lu, nCoup, TOC(5)
 integer(kind=iwp), allocatable :: i_grad(:), i_nac(:)
 
-nCoup = max(1,nRoots*(nRoots-1)/2)
+nCoup = max(1,nTri_Elem(nRoots-1))
 call mma_allocate(i_grad,nRoots)
 call mma_allocate(i_nac,nCoup)
 TOC(:) = 0

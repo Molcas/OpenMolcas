@@ -96,6 +96,4 @@ call mma_deallocate(St)
 !S2(:,1:n2,1:n2) = S2_tmp(:,:)
 !-----------------------------------------------------------------------
 
-return
-
 end subroutine prep_mom_exchange

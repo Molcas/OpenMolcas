@@ -23,7 +23,7 @@ use GA_Wrapper, only: DBL_MB, GA_NodeId
 use EQSOLV, only: IDBMAT, IRHS, IVECX
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: cmpThr, cntThr, dnmThr, iPrGlb, LUSBT
-use caspt2_module, only: NSYM, NASUP, NISUP, NINDEP, CASES, ORBNAM
+use caspt2_module, only: CASES, NASUP, NINDEP, NISUP, NSYM, ORBNAM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -38,7 +38,7 @@ real(kind=wp), allocatable :: BD(:), ID(:)
 real(kind=wp), allocatable, target :: VALBUF(:,:)
 real(kind=wp), pointer :: VAL(:,:)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: LD, myRank, mRHS, mVEC
+integer(kind=iwp) :: LD, mRHS, mVEC, myRank
 integer(kind=iwp), allocatable, target :: IDX_H(:,:)
 real(kind=wp), allocatable, target :: VAL_H(:,:)
 #endif
@@ -83,7 +83,7 @@ do ICASE=1,13
     if (NIS == 0) cycle
     NIN = NINDEP(ISYM,ICASE)
     if (NIN == 0) cycle
-    LINE(1:12) = CASES(ICASE)//'    '
+    LINE(1:12) = CASES(ICASE)
     write(LINE(10:10),'(i1)') ISYM
 
     ! Remember: NIN values in BDIAG, but must read NAS for correct
@@ -201,12 +201,12 @@ do ICASE=1,13
         LINE(21:28) = ORBNAM(IQ)
         LINE(29:36) = ORBNAM(IR)
         LINE(37:44) = ORBNAM(IS)
-        LINE(45:46) = '  '
+        LINE(45:46) = ''
       else
         write(LINE(13:22),'(A2,I1,A1,I4.4)') 'Mu',ISYM,'.',IAS
         call NSIND(IIS,ISYM,ICASE,IP,IQ,IR)
         LINE(23:30) = ORBNAM(IP)
-        LINE(31:46) = '                '
+        LINE(31:46) = ''
         if (IQ > 0) LINE(31:38) = ORBNAM(IQ)
         if (IR > 0) LINE(39:46) = ORBNAM(IR)
       end if

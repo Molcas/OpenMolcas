@@ -26,6 +26,4 @@ do i=1,n
   b(1:m,i) = a(i,1:m)
 end do
 
-return
-
 end subroutine iTrnsps

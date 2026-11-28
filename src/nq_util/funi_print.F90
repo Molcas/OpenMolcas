@@ -16,10 +16,9 @@ use nq_Info, only: Angular_Pruning, Crowding, Fade, iOpt_Angular, L_Quad, NQ_Dir
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: iOpt, iPrint
+integer(kind=iwp) :: iOpt, iPrint, lGridFileName
 real(kind=wp) :: EThr
 character(len=1024) :: GridFileName
-integer(kind=iwp) :: lGridFileName
 integer(kind=iwp), external :: iPrintLevel
 logical(kind=iwp), external :: Reduce_Prt
 
@@ -60,14 +59,10 @@ if ((.not. Reduce_Prt()) .and. (iPrint >= 2)) then
     write(u6,'(6X,A,1X,ES9.2)') 'Angular grid pruned with the crowding factor:',Crowding
     write(u6,'(6X,A,1X,ES9.2)') '                           and fading factor:',Fade
   end if
-  if (btest(iOpt_Angular,1)) then
-    write(u6,'(6X,A)') 'The whole atomic grid is scanned for each sub block.'
-  end if
+  if (btest(iOpt_Angular,1)) write(u6,'(6X,A)') 'The whole atomic grid is scanned for each sub block.'
 
   write(u6,'(6X,A,2X,ES9.2)') 'Screening threshold for integral computation:',T_Y
-  if (Quadrature(1:3) /= 'LMG') then
-    write(u6,'(6X,A,20X,ES9.2)') 'Radial quadrature accuracy:',Threshold
-  end if
+  if (Quadrature(1:3) /= 'LMG') write(u6,'(6X,A,20X,ES9.2)') 'Radial quadrature accuracy:',Threshold
 
   write(u6,'(6X,A,17X,I7)') 'Maximum batch size:        ',nGridMax
   if (NQ_Direct == On) then
@@ -93,7 +88,5 @@ call Put_iScalar('System BitSwitch',iOpt)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Funi_Print

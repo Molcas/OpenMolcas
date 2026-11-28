@@ -20,8 +20,8 @@ use iSD_data, only: iSD, nSD
 use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: CutInt
 use eval_arrays, only: PSO, Scr
-use setup, only: nSkal => mSkal
-use RICD_Info, only: RI_3C, RI_2C
+use setup, only: mSkal
+use RICD_Info, only: RI_2C, RI_3C
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -35,13 +35,13 @@ real(kind=wp), intent(inout) :: Temp(nGrad)
 real(kind=wp), intent(in) :: A_Int
 integer(kind=iwp) :: iBasAO, iBasi, iBasn, iBsInc, iCar, ijklA, iSD4(0:nSD,4), iSh, jBasAO, jBasj, jBasn, jBsInc, JndGrd(3,4), &
                      kBasAO, kBask, kBasn, kBsInc, lBasAO, lBasl, lBasn, lBsInc, MemMax, nijkl, nPairs, nQuad, nSO
-logical(kind=iwp) :: ABCDeq, JfGrad(3,4), No_batch
 real(kind=wp) :: Coor(3,4), PMax
+logical(kind=iwp) :: ABCDeq, JfGrad(3,4), No_batch
 integer(kind=iwp), external :: MemSO2_P
 logical(kind=iwp), external :: EQ
 
 PMax = Zero
-nPairs = nTri_Elem(nSkal)
+nPairs = nTri_Elem(mSkal)
 nQuad = nTri_Elem(nPairs)
 
 if (.not. allocated(Sew_Scr)) then

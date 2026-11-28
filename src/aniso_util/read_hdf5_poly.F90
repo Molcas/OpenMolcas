@@ -14,12 +14,13 @@
 
 subroutine read_hdf5_poly(file_h5,nss,nstate,eso,MM,MS,iReturn)
 
-use mh5, only: mh5_open_file_r, mh5_fetch_attr, mh5_exists_dset, mh5_fetch_dset, mh5_close_file
+use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_open_file_r
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, Onei, auTocm, gElectron
 use Definitions, only: wp, iwp, u6
 
 implicit none
+character(len=180), intent(in) :: file_h5
 integer(kind=iwp), intent(in) :: nss, nstate
 real(kind=wp), intent(out) :: eso(nss)
 complex(kind=wp), intent(out) :: MM(3,nss,nss), MS(3,nss,nss)
@@ -30,9 +31,8 @@ integer(kind=iwp) :: jend
 #endif
 real(kind=wp) :: RNRM
 !logical(kind=iwp) :: found_amfi, found_angmom, found_edmom, found_esfs, found_eso, found_hso, found_mult, found_sos_coeff
-character(len=180) :: file_h5
 integer(kind=iwp), allocatable :: ibas(:,:), multiplicity(:)
-real(kind=wp), allocatable :: AL(:,:,:), angmom(:,:,:), etmp(:), RR(:,:), RI(:,:) !, amfi(:,:,:), edmom(:,:,:), esfs(:)
+real(kind=wp), allocatable :: AL(:,:,:), angmom(:,:,:), etmp(:), RI(:,:), RR(:,:) !, amfi(:,:,:), edmom(:,:,:), esfs(:)
 complex(kind=wp), allocatable :: tmp(:,:), tmp2(:,:), U(:,:) !, ML(:,:,:), DM(:,:,:), HSO(:,:)
 real(kind=wp), parameter :: g_e = -gElectron
 real(kind=wp), external :: dnrm2_, dznrm2_
@@ -290,7 +290,7 @@ call mma_deallocate(AL)
 ! generate a local indexing table:
 call mma_allocate(Ibas,[1,nstate],[-50,50],label='Ibas')
 iss = 0
-ibas = 0
+ibas(:,:) = 0
 ipar = mod(multiplicity(1),2)
 do Ist=1,nstate
   Mult = Multiplicity(Ist)
@@ -377,8 +377,6 @@ call mma_deallocate(angmom)
 
 ! close the file
 call mh5_close_file(fileid)
-
-return
 
 end subroutine read_hdf5_poly
 

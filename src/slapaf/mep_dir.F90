@@ -149,7 +149,7 @@ end if
 ! A negative curvature means there is no appropriate value
 Curvature = -1.0e-12_wp
 PathLength = dDisp/sqrt(TWeight)
-if (MEP .and. (MEP_Type == 'SPHERE    ')) then
+if (MEP .and. (MEP_Type == 'SPHERE')) then
   ! The curvature is the inverse radius of the circle tangent to
   ! both the current and previous MEP points
   ! The path length is the arc length between these points
@@ -327,8 +327,6 @@ call mma_deallocate(Disp)
 call mma_deallocate(Grad)
 call mma_deallocate(Dir)
 call mma_deallocate(Cen)
-
-return
 
 100 format(1X,A30,1X,F12.6,1X,A)
 

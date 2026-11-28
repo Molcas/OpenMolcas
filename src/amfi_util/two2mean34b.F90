@@ -54,6 +54,4 @@ else
   end do
 end if
 
-return
-
 end subroutine two2mean34b

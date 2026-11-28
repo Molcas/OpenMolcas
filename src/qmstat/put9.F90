@@ -48,6 +48,4 @@ if (iPrint >= 15) then
   call Cooout(Head,Cordst,nPart,nCent)
 end if
 
-return
-
 end subroutine PUT9

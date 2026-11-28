@@ -52,6 +52,4 @@ iGrid_Set = Intermediate
 !***********************************************************************
 !                                                                      *
 
-return
-
 end subroutine Modify_NQ_grid

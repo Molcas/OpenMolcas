@@ -29,6 +29,4 @@ call fmsym_symmetrize_orb_file(ctx,'INPORB')
 call fmsym_release_context(ctx)
 rc = 0
 
-return
-
 end subroutine fmsym

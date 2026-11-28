@@ -28,8 +28,8 @@ use Definitions, only: u6
 ! x_: the coordinates of the sample points
 
 implicit none
-integer(kind=iwp), intent(in) :: nInter_In, nPoints_In
-real(kind=wp), intent(in) :: x_(nInter_In,nPoints_In), y_(nPoints_In,nSet), dy_(nInter_In,nPoints_In,nSet)
+integer(kind=iwp), intent(in) :: nPoints_In, nInter_In
+real(kind=wp), intent(in) :: x_(nInter_In,nPoints_In), dy_(nInter_In,nPoints_In,nSet), y_(nPoints_In,nSet)
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iSet
 
@@ -47,7 +47,7 @@ call Prep_Kriging(nPoints_In,nInter_In,x_,dy_,y_)
 ! Development code for partial gradient enhanced Kriging (PGEK) based on Mutual Information between
 ! the coordinates and the energy.
 
-if (PGEK_On .and. nPoints >= 2) call PGEK()
+if (PGEK_On .and. (nPoints >= 2)) call PGEK()
 
 ! m_t is the dimensionality of the square correlation matrix Gradient-Psi
 ! (equation (2) on:
@@ -117,7 +117,5 @@ call mma_allocate(cv,m_t,nInter,nInter,label='cv')
 call mma_allocate(cvMatFder,nPoints,label='cvMatFder')
 call mma_allocate(cvMatSder,nPoints,label='cvMatSder')
 call mma_allocate(cvMatTder,nPoints,label='cvMatTder')
-
-return
 
 end subroutine Start_Kriging

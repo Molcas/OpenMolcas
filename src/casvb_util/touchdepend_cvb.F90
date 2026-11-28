@@ -48,6 +48,4 @@ joffs(jobj+1:nobj+1) = joffs(jobj+1:nobj+1)+1
 
 if (.not. up2date(jobj)) up2date(iobj) = .false.
 
-return
-
 end subroutine touchdepend_cvb

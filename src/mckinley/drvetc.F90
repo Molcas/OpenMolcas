@@ -35,10 +35,10 @@ integer(kind=iwp), intent(in) :: nGrad
 integer(kind=iwp) :: iCar, iCnt, iCnttp, idCar, idcnt, idum, iIrrep, iopt, irc, isym, loper, nDens
 real(kind=wp) :: Ccoor(3)
 character(len=8) :: Lbl
+real(kind=wp), allocatable :: D0(:), EG(:), Temp(:)
 procedure(mck_mem) :: ElMem
 procedure(oneel_mck_kernel) :: ElGrd
 procedure(oneeldot_mck_kernel) :: ElGrddot
-real(kind=wp), allocatable :: D0(:), EG(:), Temp(:)
 integer(kind=iwp), external :: irrfnc
 
 Ccoor(:) = Zero
@@ -97,7 +97,5 @@ do iCar=1,3
   end do
 
 end do
-
-return
 
 end subroutine Drvetc

@@ -213,8 +213,6 @@ unused_var(NVT)
 
 irc = 999 ! should never be called in serial installation
 
-return
-
 #endif
 
 end subroutine Cho_XCV_DV_P

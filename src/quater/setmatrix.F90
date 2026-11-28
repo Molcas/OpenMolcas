@@ -24,7 +24,7 @@
 
 subroutine setMatrix(Q)
 
-use Quater_globals, only: debug, RotMatrix, matrixSet
+use Quater_globals, only: debug, matrixSet, RotMatrix
 use Constants, only: One, Two
 use Definitions, only: wp
 
@@ -45,7 +45,5 @@ RotMatrix(3,3) = Two*(Q(0)*Q(0)+Q(3)*Q(3))-One
 
 matrixSet = .true.
 if (debug) call RecPrt('Rotation Matrix',' ',RotMatrix,3,3)
-
-return
 
 end subroutine setMatrix

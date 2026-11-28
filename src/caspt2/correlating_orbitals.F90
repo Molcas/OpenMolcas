@@ -76,12 +76,12 @@ if (Input%LovCASPT2) then
     call Quit_OnUserError()
   end if
   if ((Input%thr_atm < Zero) .or. (Input%thr_atm >= One)) then
-    write(u6,*) ' Threshold out of range! Must be in [0,1[ '
+    write(u6,*) ' Threshold out of range! Must be in [0,1['
     call Quit_OnUserError()
   end if
 
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' Start LovCASPT2 section '
+  write(u6,'(A)') ' Start LovCASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   write(u6,'(A,8I4)') ' Frozen orbitals before selection:   ',(nFro(i),i=1,nSym)
@@ -98,7 +98,7 @@ if (Input%LovCASPT2) then
     call abend()
   end if
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' End LovCASPT2 section '
+  write(u6,'(A)') ' End LovCASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   iSkp = maxval(nAsh(1:nSym))
@@ -122,13 +122,13 @@ if (Input%FnoCASPT2) then
   end if
 
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' Start FNO-CASPT2 section '
+  write(u6,'(A)') ' Start FNO-CASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   if (Input%vfrac >= Zero) then
-    write(u6,'(A,I3,A)') ' NOs specified as ',int(Input%vfrac*100.0_wp),'% of the total virtual space'
+    write(u6,'(A,I3,A)') ' NOs specified as ',int(Input%vfrac*100.0_wp,kind=iwp),'% of the total virtual space'
   else
-    write(u6,'(A,I3,A)') ' NOs specified as ',100-int(abs(Input%vfrac)*100.0_wp),'% of DEcorr '
+    write(u6,'(A,I3,A)') ' NOs specified as ',100-int(abs(Input%vfrac)*100.0_wp,kind=iwp),'% of DEcorr'
   end if
   write(u6,'(A,8I4)') ' Secondary orbitals before selection:',(nSsh(i),i=1,nSym)
   write(u6,'(A,8I4)') ' Deleted orbitals before selection:  ',(nDel(i),i=1,nSym)
@@ -142,7 +142,7 @@ if (Input%FnoCASPT2) then
   end if
   write(u6,'(A,8I4)')
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' End FNO-CASPT2 section '
+  write(u6,'(A)') ' End FNO-CASPT2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   write(u6,'(A,8I4)')
@@ -150,7 +150,7 @@ end if
 
 if (Input%GhostDelete) then
   if ((Input%ThrGD < Zero) .or. (Input%ThrGD >= One)) then
-    write(u6,*) ' GHOST threshold out of range! Must be in [0,1[ '
+    write(u6,*) ' GHOST threshold out of range! Must be in [0,1['
     call Quit_OnUserError()
   end if
 

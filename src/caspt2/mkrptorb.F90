@@ -43,7 +43,6 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: NFIFA, NTORB, NCMO
 real(kind=wp), intent(in) :: FIFA(NFIFA)
 real(kind=wp), intent(out) :: TORB(NTORB)
@@ -53,6 +52,7 @@ integer(kind=iwp) :: I, ICMOEND, ICMOSTA, IDR, IDW, IEPS, IEPSA, IEPSE, IEPSI, I
 real(kind=wp), allocatable :: CI(:), CMO2(:), FOCK(:)
 integer(kind=iwp) :: NXMAT
 real(kind=wp), allocatable :: XMAT(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! Allocate space for temporary square Fock matrix in each symmetry:
 ! NBMX=Max number of basis functions in any symmetry, in common in caspt2_module

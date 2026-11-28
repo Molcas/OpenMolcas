@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_P_Distrib_SP(iOpt,mySP,N_mySP)
-!
 ! Thomas Bondo Pedersen, June 2007.
 !
 ! Determine distribution of ShellPairs.

@@ -14,7 +14,7 @@
 
 subroutine testconv2_cvb(close2conv,converged,wrongstat,act,zz,step,grad,npr,eigmn,eigmx,eigmna,nposeig,nnegeig)
 
-use casvb_global, only: dx, dfx, formAD, grd, ipr, sgn, singul, zzmin, zzmax
+use casvb_global, only: dfx, dx, formAD, grd, ipr, sgn, singul, zzmax, zzmin
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -87,7 +87,7 @@ if (ipr(3) >= 2) then
   call cvprt_cvb(' 3) Grad norm      :',grad_is_small)
   call cvprt_cvb(' 4) Hessian index  :',correct_index)
   call cvprt_cvb(' 5) Act/Exp ratio  :',zz_ok)
-  write(u6,*) ' '
+  write(u6,*)
   call cvprt2_cvb(' F(x) change   :',act,dfx(mm),1)
   call cvprt2_cvb(' Norm of step  :',step_nrm,dx(2,mm),1)
   call cvprt2_cvb(' RMS of step   :',step_rms,dx(3,mm),1)
@@ -99,7 +99,7 @@ if (ipr(3) >= 2) then
   call cvprt2_cvb(' Min. eigval   :',eigmn,-sgn(mm),2)
   call cvprt2_cvb(' Act/Exp ratio :',zz,zzmin(mm),2)
   call cvprt2_cvb(' Act/Exp ratio :',zz,zzmax(mm),1)
-  write(u6,*) ' '
+  write(u6,*)
 end if
 
 converged = dfx_is_small .and. step_is_small .and. grad_is_small .and. correct_index .and. zz_ok
@@ -128,7 +128,5 @@ if (converged .and. (ipr(3) >= 0)) then
     write(u6,formAD) ' Smallest Hessian eigenvalue :',eigmna
   end if
 end if
-
-return
 
 end subroutine testconv2_cvb

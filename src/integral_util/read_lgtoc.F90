@@ -18,11 +18,9 @@ subroutine read_lgtoc(lgtoc,gtoc,n)
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: n, lgtoc
+integer(kind=iwp), intent(in) :: lgtoc, n
 real(kind=wp), intent(out) :: gtoc(n)
 
 read(lgtoc) gtoc
-
-return
 
 end subroutine read_lgtoc

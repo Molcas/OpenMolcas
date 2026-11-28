@@ -14,20 +14,20 @@ subroutine cre_dyn()
 !  exists, it will be overwritten.
 
 #ifdef _HDF5_
-use mh5, only: mh5_create_file, mh5_init_attr, mh5_init_dset, mh5_create_dset_real, mh5_create_dset_str, mh5_create_dset_int, &
-               mh5_put_dset, mh5_fetch_attr, mh5_close_file, mh5_open_file_r, mh5_exists_attr, mh5_close_dset
+use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_int, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, &
+               mh5_exists_attr, mh5_fetch_attr, mh5_init_attr, mh5_init_dset, mh5_open_file_r, mh5_put_dset
 use Dynamix_Globals, only: dyn_dt, dyn_etot, dyn_etot0, dyn_fileid, dyn_geom, dyn_mass, dyn_nh, dyn_time, dyn_vel, nh
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp) :: natoms, nsym, nstates, nconfs, ndata, dyn_dsetid, surf_dsetid, wfn_fileid, ii
-character(len=8) :: method
-real(kind=wp), allocatable :: coord(:,:), ener(:), ciarray(:), oldphase(:), overlap_save(:)
-character(len=LenIn), allocatable :: atomlbl(:)
+integer(kind=iwp) :: dyn_dsetid, ii, natoms, nconfs, ndata, nstates, nsym, surf_dsetid, wfn_fileid
 logical(kind=iwp) :: found
+character(len=8) :: method
+real(kind=wp), allocatable :: ciarray(:), coord(:,:), ener(:), oldphase(:), overlap_save(:)
 complex(kind=wp), allocatable :: amatrix(:)
+character(len=LenIn), allocatable :: atomlbl(:)
 
 ! Create a new dynamix file!
 dyn_fileid = mh5_create_file('DYN')

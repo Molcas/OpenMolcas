@@ -39,6 +39,4 @@ unused_var(lr)
 nHer = (la+lb+2)/2
 Mem = 3*nHer*(la+1)+3*nHer*(lb+1)+3*nHer+3*(la+1)*(lb+1)+5+nTri_Elem1(la)*nTri_Elem1(lb)
 
-return
-
 end subroutine M2Mem

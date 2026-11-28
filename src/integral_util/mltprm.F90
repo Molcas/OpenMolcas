@@ -33,8 +33,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "prm_interface.fh"
-logical(kind=iwp) :: ABeq(3)
 integer(kind=iwp) :: ipAxyz, ipBxyz, ipQxyz, ipRxyz, nip
+logical(kind=iwp) :: ABeq(3)
 
 #include "macros.fh"
 unused_var(Alpha)
@@ -88,7 +88,5 @@ call Assmbl(Array(ipQxyz),Array(ipAxyz),la,Array(ipRxyz),nOrdOp,Array(ipBxyz),lb
 ! Combine the cartesian components to the full one electron integral.
 
 call CmbnMP(Array(ipQxyz),nZeta,la,lb,nOrdOp,Zeta,rKappa,rFinal,nComp)
-
-return
 
 end subroutine MltPrm

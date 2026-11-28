@@ -26,6 +26,4 @@ real(kind=wp), intent(in) :: A(3), B(3)
 
 EQ = all(A(:) == B(:))
 
-return
-
 end function EQ

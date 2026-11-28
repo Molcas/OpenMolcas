@@ -55,7 +55,7 @@ call qcmaquis_interface_get_3rdm_full(G3tmp)
 ! call qcmaquis_interface_read_rdm_full(int(JSTATE-1,kind=c_int),int(JSTATE-1,kind=c_int),G3tmp,int(3,kind=c_int))
 
 ! TODO: This should be removed in the future
-TG3tmp = Zero  ! Initialize TG3tmp to zero
+TG3tmp(:,:,:,:,:,:) = Zero  ! Initialize TG3tmp to zero
 call qcmaquis_interface_get_fock_contracted_4rdm_full(EPSA,0)
 call qcmaquis_interface_read_fock_contracted_4rdm(TG3tmp,.false._c_bool)
 
@@ -84,8 +84,8 @@ if (mkF) then
     do u=1,nLev
       do v=1,nLev
         do x=1,nLev
-          if (Mul(CI_Lib_Space(istate)%ISm(x),Mul(CI_Lib_Space(istate)%ISm(v),Mul(CI_Lib_Space(istate)%ISm(u), &
-            CI_Lib_Space(istate)%ISm(t)))) == 1) then
+          if (Mul(CI_Lib_Space(istate)%ISm(x), &
+                  Mul(CI_Lib_Space(istate)%ISm(v),Mul(CI_Lib_Space(istate)%ISm(u),CI_Lib_Space(istate)%ISm(t)))) == 1) then
             do w=1,nLev
               F2(t,u,v,x) = F2(t,u,v,x)+G3tmp(t,v,w,u,x,w)*epsa(w)
             end do

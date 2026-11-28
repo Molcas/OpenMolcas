@@ -32,7 +32,7 @@ use Cntrl, only: Atens_Req, AutoSel_GFac, DEGEN_ETHR, E_HFC_Req, GNuc, GNuc_set,
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Twelve, Half, cZero, cOne, auTocm, auToHz, auTokJ, c_in_au, gElectron, &
                      kBoltzmann, proton_mass_in_au
-use Definitions, only: iwp, wp, u6
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -164,7 +164,7 @@ subroutine setup_hfc_calc(JBNUM,USOR,USOI)
   call mma_allocate(rtemp,NAtoms,Label='rtemp_hfcop')
   call mma_allocate(LAtNumb,NAtoms,Label='LAtNumb')
   call Get_dArray('Nuclear charge',rtemp,nAtoms)
-  LAtNumb(:) = nint(rtemp(:))
+  LAtNumb(:) = nint(rtemp(:),kind=iwp)
   call mma_deallocate(rtemp)
 
   ! MAP: from spin-free and to spin states:
@@ -277,7 +277,7 @@ subroutine setup_pNMR_calc(PROP)
 
   ! Calc 1/dE
   call mma_allocate(dE_inv,NSS,NSS,Label='dE_inv')
-  dE_inv = Zero
+  dE_inv(:,:) = Zero
   do ISS=1,NSS
     do JSS=ISS,NSS
       dlt_E = ESO(ISS)-ESO(JSS)
@@ -311,7 +311,7 @@ subroutine calc_h_HFC(iAtom,PROP)
   real(kind=wp), intent(in) :: PROP(NSTATE,NSTATE,NPROP)
   integer(kind=iwp) :: idx(6), ISS, iState, JSS, jState
   real(kind=wp) :: A_tens(3,3,5)
-  real(kind=wp), allocatable :: MAG(:,:,:), ASD_FC(:,:)
+  real(kind=wp), allocatable :: ASD_FC(:,:), MAG(:,:,:)
 
   idx(:) = MAG_idx(iAtom,:)
   call mma_allocate(MAG,NSS,NSS,6,Label='ASD')
@@ -357,7 +357,7 @@ subroutine calc_h_HFC(iAtom,PROP)
     write(u6,*)
   end if
 
-! CALCULATE HAMILTONIAN
+  ! CALCULATE HAMILTONIAN
   call calc_h_FC(ASD_FC)
   call calc_h_SD(MAG)
   ! Revision for JCTC-2021: https://dx.doi.org/10.1021/acs.jctc.0c01005
@@ -542,18 +542,18 @@ subroutine proc_spin_data()
   if (HypF_rms_Req) then
     do iAtom=1,NAtoms
       if (.not. HypoIso(iAtom)) call proc_nuc_spin(iAtom,icase)
-      if (NucMass(iAtom) /= nint(Weights(iAtom))) then
+      if (NucMass(iAtom) /= nint(Weights(iAtom),kind=iwp)) then
         write(u6,'(11X,A28,I3,A24,I3)') 'Warning: Mass number RASSI= ',NucMass(iAtom),' does NOT match SEWARD= ', &
-                                        nint(Weights(iAtom))
+                                        nint(Weights(iAtom),kind=iwp)
         write(u6,*)
       end if
     end do
   else
     do iAtom=1,NAtoms
       if (.not. HypoIso(iAtom) .and. Atens_Req(iAtom)) call proc_nuc_spin(iAtom,icase)
-      if (NucMass(iAtom) /= nint(Weights(iAtom))) then
+      if (NucMass(iAtom) /= nint(Weights(iAtom),kind=iwp)) then
         write(u6,'(11X,A28,I3,A24,I3)') 'Warning: Mass number RASSI= ',NucMass(iAtom),' does NOT match SEWARD= ', &
-                                        nint(Weights(iAtom))
+                                        nint(Weights(iAtom),kind=iwp)
         write(u6,*)
       end if
     end do
@@ -633,7 +633,7 @@ end subroutine get_prop
 subroutine get_all_prop()
   !PURPOSE: Generate a specific property for iAtom with comps
 
-  integer(kind=iwp) :: iPROP, iAtom
+  integer(kind=iwp) :: iAtom, iPROP
 
   call mma_allocate(MAG_idx,NAtoms,6)
   call mma_allocate(PSO_idx,NAtoms,3)
@@ -759,7 +759,7 @@ end subroutine get_HFSO_ener
 
 subroutine print_pNMR_summary()
 
-  integer(kind=iwp) :: iAtom, iT, iContr
+  integer(kind=iwp) :: iAtom, iContr, iT
   real(kind=wp) :: total_shifts(4)
 
   write(u6,*)
@@ -907,11 +907,11 @@ subroutine print_EPR_summary()
   write(u6,'(7X,A)') '1. All isotropic hyperfine coupling constants (HFCCs) are reported as absolute values.'
   write(u6,'(7X,A)') '2. If a different isotope is required, you can convert the reported values to MHz'
   write(u6,'(7X,A)') '   without restarting by using the provided formula below:'
-  write(u6,'(7X,A)') '3. Principal values a_1, a_2, a_3 are printed in ascending order of |a_i(TOTAL)|. '
+  write(u6,'(7X,A)') '3. Principal values a_1, a_2, a_3 are printed in ascending order of |a_i(TOTAL)|.'
   write(u6,'(7X,A)') '   Each contribution is given along the same principal axis of the TOTAL tensor.'
   write(u6,*)
 
-  write(string_val,'(F12.4)')-gElectron*beta_e*beta_n*1.0e9_wp
+  write(string_val,'(F12.4)') -gElectron*beta_e*beta_n*1.0e9_wp
   write(u6,'(A52,A7,A4)') '                a(MHz) = a(au) * nuclear-g-factor * ',adjustl(string_val(6:12)),'E-09'
   write(string_val,'(F12.4)') con_to_MHz
   write(u6,'(A60,A7)') '             or a(MHz) = a(raw output) * nuclear-g-factor * ',adjustl(string_val(6:12))
@@ -927,7 +927,7 @@ subroutine to_cmpl_SO_states(h)
   complex(kind=wp), allocatable :: tmp_matr(:,:)
 
   call mma_allocate(tmp_matr,NSS,NSS)
-  tmp_matr = cZero
+  tmp_matr(:,:) = cZero
   do u=1,3
     call zgemm_('n','n',NSS,NSS,NSS,cOne,h(u,:,:),NSS,USO,NSS,cZero,tmp_matr,NSS)
     call zgemm_('c','n',NSS,NSS,NSS,cOne,USO,NSS,tmp_matr,NSS,cZero,h(u,:,:),NSS)
@@ -1109,7 +1109,7 @@ subroutine calc_A_tens(A_tens,h_HFC)
   !------> VECTORIZED VERSION
   do u=1,3
     do w=1,3
-      A_tens(u,w) = sum(real(h_temp(u,:,:)*transpose(h_temp(w,:,:)),kind=wp))
+      A_tens(u,w) = sum(real(h_temp(u,:,:)*transpose(h_temp(w,:,:))))
     end do
   end do
 
@@ -1390,10 +1390,10 @@ subroutine save_h_hfc(h_HFC,iAtom,iContr)
 
   complex(kind=wp), intent(in) :: h_HFC(3,NSS,NSS)
   integer(kind=iwp), intent(in) :: iAtom, iContr
-  integer(kind=iwp) :: LU, JSS, ISS, u, istatus
-  integer(kind=iwp), external :: IsFreeUnit
-  character(len=35) :: file_name
+  integer(kind=iwp) :: ISS, istatus, JSS, LU, u
   logical(kind=iwp) :: is_error
+  character(len=35) :: file_name
+  integer(kind=iwp), external :: IsFreeUnit
 
   do u=1,3
     file_name = 'h_'//trim(contrib_lab(iContr))//'_'//trim(LAtomLbl(iAtom))//'_'//xyz(u)//'.txt'
@@ -1427,7 +1427,7 @@ subroutine save_and_print_h_rms()
   Lu = IsFreeUnit(88)
   istatus = 100
   call molcas_open_ext2(Lu,'h_HFC_RMS.txt','SEQUENTIAL','FORMATTED',istatus,.false.,1,'REPLACE',is_error)
-  io_units = [Lu,u6]
+  io_units(:) = [Lu,u6]
   write(u6,*)
 
   do i=1,2
@@ -1505,8 +1505,7 @@ subroutine calc_pNMR_Tensor(iAtom,h_HFC,iContr)
 
   integer(kind=iwp), intent(in) :: iAtom, iContr
   complex(kind=wp), intent(in) :: h_HFC(3,NSS,NSS)
-
-  integer(kind=iwp) :: ISS, iT, lmb, lmb_a, lmb_ap, u, w, ipNMR_contr
+  integer(kind=iwp) :: ipNMR_contr, ISS, iT, lmb, lmb_a, lmb_ap, u, w
   real(kind=wp) :: fac
 
   ! VARIABLES DESCRIPTION
@@ -1531,7 +1530,7 @@ subroutine calc_pNMR_Tensor(iAtom,h_HFC,iContr)
   ! Calculate temperature-indepedent terms (numerator) in ! REF: DOI: 10.1021/acs.jctc.6b00462 Eq. 1
   do u=1,3
     do w=1,3
-      Z_HFC_int_oper(u,w,:,:) = real(h_Zeeman(u,:,:)*conjg(h_HFC(w,:,:)),kind=wp)
+      Z_HFC_int_oper(u,w,:,:) = real(h_Zeeman(u,:,:)*conjg(h_HFC(w,:,:)))
       Z_HFC_over_dE(u,w,:,:) = Z_HFC_int_oper(u,w,:,:)*dE_inv(:,:)
     end do
   end do
@@ -1583,8 +1582,8 @@ end subroutine calc_pNMR_Tensor
 subroutine print_pNMR_tens(temp,LinRes,Curie)
 
   real(kind=wp), intent(in) :: temp, LinRes(3,3), Curie(3,3)
-  real(kind=wp) :: lr_shift, curie_shift
   integer(kind=iwp) :: u
+  real(kind=wp) :: curie_shift, lr_shift
 
   lr_shift = (LinRes(1,1)+LinRes(2,2)+LinRes(3,3))/Three
   curie_shift = (Curie(1,1)+Curie(2,2)+Curie(3,3))/Three

@@ -33,6 +33,4 @@ call MemRg2(iAng,Mem)
 nHer = (la+lb+2+2)/2
 Mem = Mem+2
 
-return
-
 end subroutine NAMem_mck

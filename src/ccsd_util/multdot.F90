@@ -168,6 +168,4 @@ else
   return
 end if
 
-return
-
 end subroutine multdot

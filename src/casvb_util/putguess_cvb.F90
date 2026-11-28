@@ -78,6 +78,4 @@ if (use_ao) then
   call mma_deallocate(orbsao)
 end if
 
-return
-
 end subroutine putguess_cvb

@@ -81,13 +81,12 @@ integer(kind=iwp), intent(in) :: I12, IASM, IATP, IBSM, IBTP, JASM, JATP, JBSM, 
                                  NAEL, NBEL, IJAGRP, IJBGRP, MXPNGAS, NOBPTS(*), IOBPTS(*), MAXI, MAXK, NSMOB, NIA, NIB, NJA, NJB, &
                                  NACOB, IPHGAS(*), IDOSRHO1
 real(kind=wp), intent(inout) :: RHO1(*), RHO2(*), RHO2S(*), RHO2A(*), SB(*), CB(*), XI1S(*), XI2S(*), RHO1S(*), S2_TERM1, SRHO1(*)
-real(kind=wp), intent(_OUT_) :: C2(*), SSCR(*), CSCR(*), XI3S(*), XI4S(*), X(*)
+real(kind=wp), intent(_OUT_) :: C2(*), SSCR(*), CSCR(*), XI3S(*), XI4S(*), X(*), SCLFAC
 integer(kind=iwp), intent(inout) :: I1(*), I2(*)
 integer(kind=iwp), intent(_OUT_) :: I3(*), I4(*)
-real(kind=wp), intent(_OUT_) :: SCLFAC
 logical(kind=iwp), intent(in) :: IPACK
-real(kind=wp) :: CPU, CPU0, CPU1, WALL, WALL0, WALL1
 integer(kind=iwp) :: IAB, IUSEAB
+real(kind=wp) :: CPU, CPU0, CPU1, WALL, WALL0, WALL1
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' =================='

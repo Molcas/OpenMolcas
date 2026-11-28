@@ -31,9 +31,9 @@ implicit none
 integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(in) :: s(n,n), t(n,n), v(n,n), w(n,n), clight
 real(kind=wp), intent(out) :: Tr(n,n), Bk(n,n), EL(n,n), ES(n,n), OL(n,n), OS(n,n), P(n), E0(n), A(n), B(n), R(n)
-integer(kind=iwp) :: i, j, lwork, info
+integer(kind=iwp) :: i, info, j, lwork
 real(kind=wp) :: av, aw
-real(kind=wp), allocatable :: tmp(:), sW(:), sA(:,:), sB(:,:)
+real(kind=wp), allocatable :: sA(:,:), sB(:,:), sW(:), tmp(:)
 
 ! Diagonalization
 
@@ -89,7 +89,5 @@ call mma_deallocate(tmp)
 call mma_deallocate(sW)
 call mma_deallocate(sA)
 call mma_deallocate(sB)
-
-return
 
 end subroutine XDR_fpFW

@@ -31,6 +31,4 @@ if (chpcmp_cvb(norb)) changed = .true.
 if (chpcmp_cvb(nvb_alloc)) changed = .true.
 if (changed) call touch_cvb('MEM2')
 
-return
-
 end subroutine change2_cvb

@@ -30,6 +30,4 @@ intmax = max(nTri_Elem1(la),nTri_Elem1(lb))
 intmax = intmax**2
 Mem = Mem+3*intmax
 
-return
-
 end subroutine PPMem

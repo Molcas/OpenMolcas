@@ -11,6 +11,7 @@
 
 subroutine Fluctuating(AInv,nAtoms,Lambda,dQ,nij,nPert,iANr,rMP,nElem,EC,Alpha)
 
+use Index_Functions, only: iTri, nTri_Elem
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
@@ -25,7 +26,7 @@ real(kind=wp), external :: Bragg_Slater
 
 do iPert=1,6
   do iAtom=1,nAtoms
-    ii = iAtom*(iAtom+1)/2
+    ii = nTri_Elem(iAtom)
     dQ(iAtom) = rMP(ii,0,0)-rMP(ii,0,iPert)
   end do
   !call RecPrt('dQ',' ',dQ,1,nAtoms)
@@ -34,18 +35,18 @@ do iPert=1,6
 
   do iAtom=1,nAtoms
     R_BS_i = Bragg_Slater(iANr(iAtom))
-    ii = iAtom*(iAtom+1)/2
+    ii = nTri_Elem(iAtom)
     A(:) = EC(:,ii)
 
     do jAtom=1,iAtom-1
       R_BS_j = Bragg_Slater(iANr(jAtom))
-      jj = jAtom*(jAtom+1)/2
+      jj = nTri_Elem(jAtom)
       B(:) = EC(:,jj)
       rij2 = (A(1)-B(1))**2+(A(2)-B(2))**2+(A(3)-B(3))**2
       ri = Lambda(iAtom)
       rj = Lambda(jAtom)
       rij02 = ((R_BS_i+R_BS_j))**2
-      ij = iAtom*(iAtom-1)/2+jAtom
+      ij = iTri(iAtom,jAtom)
       !write(u6,*) ij,ri,rj,rij02
       rMP(ij,0,iPert) = -(ri-rj)*exp(-Alpha*(rij2/rij02))/Two
       !write(u6,*) 'RMP',iAtom,jAtom,rMP(ij,0,iPert)
@@ -55,7 +56,5 @@ do iPert=1,6
 
 end do
 !call RecPrt('rMP',' ',rMP,nij,nElem*nPert)
-
-return
 
 end subroutine Fluctuating

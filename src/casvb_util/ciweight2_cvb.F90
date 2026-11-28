@@ -271,13 +271,13 @@ if (btest(iciweights,2)) then
   write(u6,'(a)') ' Sum of inverse-overlap weights :'
   write(u6,form2AD) ' c_cas :',sum1,' expected :',One
   write(u6,form2AD) ' c_res :',sum2,' expected :',One-svb*svb
-  write(u6,'(a)') ' '
+  write(u6,'(a)')
 end if
 lenfld = 8+iprec
 ix1 = max(0,min(3,2*lenfld-16))
 line = ''
 if ((npcf > 0) .or. (npcf == -1)) then
-  line(1:21) = '  Conf. =>  Orbitals '
+  line(1:21) = '  Conf. =>  Orbitals'
   ibeg = max(14+3*nel,22)
   ibegt = ibeg
   if (btest(iciweights,0)) then
@@ -540,7 +540,7 @@ do ion=ionmin,ionmax
   total4 = total4+wghtion4(ion)
   total5 = total5+wghtion5(ion)
   total6 = total6+wghtion6(ion)
-  line(1:19) = ' For ionicity    : '
+  line(1:19) = ' For ionicity    :'
   call int2char_cvb(line(14:16),ion,3)
   nprint = 0
   if (btest(iciweights,0)) then
@@ -577,7 +577,7 @@ if (btest(iciweights,2)) then
   nprint = nprint+2
 end if
 write(u6,formAD) ' Total all       : ',(cprint(mp),mp=1,nprint)
-write(u6,'(a)') ' '
+write(u6,'(a)')
 
 call mma_deallocate(wghtion1)
 call mma_deallocate(wghtion2)
@@ -585,7 +585,5 @@ call mma_deallocate(wghtion3)
 call mma_deallocate(wghtion4)
 call mma_deallocate(wghtion5)
 call mma_deallocate(wghtion6)
-
-return
 
 end subroutine ciweight2_cvb

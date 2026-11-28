@@ -69,6 +69,4 @@ do
   if (icount > nxbas) exit
 end do
 
-return
-
 end subroutine BasisReader

@@ -30,8 +30,8 @@ iPr = 0
 call UpCase(linalg_info)
 linalg_info = adjustl(linalg_info)
 if ((linalg_info(1:1) /= ' ') .and. &
-    (linalg_info(1:3) /= 'NO ') .and. &
-    (linalg_info(1:4) /= 'OFF ') .and. &
+    (linalg_info(1:3) /= 'NO') .and. &
+    (linalg_info(1:4) /= 'OFF') .and. &
     (linalg_info(1:1) /= '0')) iPr = 1
 call Initialize_BLAS(linalg_lib,iPr)
 

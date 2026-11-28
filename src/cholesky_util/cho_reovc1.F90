@@ -10,11 +10,10 @@
 !***********************************************************************
 
 subroutine CHO_REOVC1(IRS2F,N,LRDIM,WRK,LWRK)
-!
 ! Purpose: reorder Cholesky vectors on disk to full storage.
 
 use Symmetry_Info, only: Mul
-use Cholesky, only: iiBstR, LuPri, NABPK, NNBST, nnBstR, nSys_call, nSym, NumCho
+use Cholesky, only: iiBstR, LuPri, NABPK, NNBST, nnBstR, nSym, nSys_call, NumCho
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

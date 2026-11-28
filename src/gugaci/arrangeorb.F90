@@ -97,6 +97,4 @@ do i=1,norb_all
   end do
 end do
 
-return
-
 end subroutine arrange_orbital

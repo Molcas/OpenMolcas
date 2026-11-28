@@ -16,7 +16,9 @@ use Definitions, only: iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: MxIndx = 50, Mx = MxIndx*(MxIndx+1)/2
+! Note that Index_Functions cannot be used for parameters
+#define _nTri_Elem(x) (x)*(x+1)/2
+integer(kind=iwp), parameter :: MxIndx = 50, Mx = _nTri_Elem(MxIndx)
 integer(kind=iwp) :: iDCR_all(0:7,Mx), Indx(MxIndx), Lambda_all(Mx), mDCR_all(Mx), nIndx
 logical(kind=iwp) :: Done(Mx)
 

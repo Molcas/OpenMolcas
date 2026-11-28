@@ -71,6 +71,4 @@ do depp=1,DimSgrpbe(deSGrp)
 
 end do
 
-return
-
 end subroutine ExtractM

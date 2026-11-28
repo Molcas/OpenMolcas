@@ -31,9 +31,9 @@ character(len=7), intent(in) :: mode
 real(kind=wp), intent(out) :: Scr(lScr)
 real(kind=wp), intent(inout) :: Diag(*)
 integer(kind=iwp) :: is, iSym, lu_A
+character(len=6) :: Name_A
 ! 19112013VVP: The threshold changed from 1.0e-14_wp to 1.0e-12_wp
 real(kind=wp), parameter :: Thr = 1.0e-12_wp
-character(len=6) :: Name_A
 
 !write(u6,*) 'Mode=',Mode
 irc = 0
@@ -79,10 +79,8 @@ else if (mode == 'Restore') then !store squared Q-mat (col. piv.)
   end do
 
 else
-  write(u6,*) ' SORT_mat: invalid mode! '
+  write(u6,*) ' SORT_mat: invalid mode!'
   irc = 66
 end if
-
-return
 
 end subroutine SORT_mat

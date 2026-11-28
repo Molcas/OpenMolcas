@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETVEC1(CHOVEC,LENVEC,NUMVEC,IVEC1,ISYM,SCR,LSCR)
-!
 ! Purpose: read Cholesky vectors IVEC=IVEC1,....,IVEC1+NUMVEC-1
 !          of symmetry ISYM from file. The vectors are returned
 !          in the "current" reduced set. This routine attempts

@@ -46,6 +46,4 @@ end do
 !  write(u6,*) iPair(i)
 !end do
 
-return
-
 end subroutine Get_Auxiliary_Shells

@@ -20,8 +20,6 @@ integer(kind=iwp), intent(out) :: ITIME
 real(kind=wp) :: DTIM, DUM1, DUM2, DUM3
 
 call TIMING(DTIM,DUM1,DUM2,DUM3)
-ITIME = int(DTIM)
-
-return
+ITIME = int(DTIM,kind=iwp)
 
 end subroutine JTIME

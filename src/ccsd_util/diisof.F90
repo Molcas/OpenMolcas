@@ -43,6 +43,4 @@ if (ndiis > 3) then
   diispoint(4) = lun
 end if
 
-return
-
 end subroutine diisof
