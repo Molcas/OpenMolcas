@@ -45,6 +45,4 @@ do ITs=1,NTs
   end do
 end do
 
-return
-
 end subroutine DMat_CPCM

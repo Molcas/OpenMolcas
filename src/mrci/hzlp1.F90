@@ -21,9 +21,9 @@ real(kind=wp), intent(out) :: CBUF(MBUF,MXVEC), SBUF(MBUF,MXVEC), DBUF(MBUF), AR
                               RSECT(NSECT,MXVEC), XI1(NSECT,NRROOT), XI2(NSECT,NRROOT)
 integer(kind=iwp), intent(out) :: ICI(MBUF)
 integer(kind=iwp) :: I, IBUF, IDD, IEND, ISECT, ISTA, JEND, JSTA, K
+integer(kind=iwp), allocatable :: IDC(:), IDS(:)
 integer(kind=iwp), parameter :: IX1F = 1, IX2F = 2, IRR = 3, IX1R = 4, IX2R = 5, IX1X1 = 6, IX2X1 = 7, IX2X2 = 8, IFDF = 9, &
                                 IFDR = 10, IRDR = 11
-integer(kind=iwp), allocatable :: IDC(:), IDS(:)
 
 ! THIS SUBROUTINE LOOPS OVER SECTIONS OF PSI AND SIGMA ARRAYS
 ! ON DISK, AND ACCUMULATES OVERLAP MATRICES AND A COUPLE OF
@@ -90,7 +90,5 @@ do ISTA=1,NCONF,MBUF
 end do
 call mma_deallocate(IDC)
 call mma_deallocate(IDS)
-
-return
 
 end subroutine HZLP1

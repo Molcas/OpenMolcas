@@ -50,6 +50,4 @@ do j=1,noa(symj)
   end do
 end do
 
-return
-
 end subroutine addpqij

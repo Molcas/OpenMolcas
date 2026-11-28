@@ -59,6 +59,4 @@ end do
 XInt(iCmp:iCmp+3) = XInt(iExp:iExp+3)
 n_Int = iCmp-1
 
-return
-
 end subroutine CmpInt

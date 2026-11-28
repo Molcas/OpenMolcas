@@ -36,6 +36,4 @@ else
   call MFIJ(ICASE,JSY,INDX,C,S,FC,A,B,FK,DBK,W,THET,ENP,EPP,IRC(ILIM))
 end if
 
-return
-
 end subroutine ONECT

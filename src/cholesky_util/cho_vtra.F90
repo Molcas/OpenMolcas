@@ -146,8 +146,6 @@ end if
 call mma_deallocate(nPorb)
 irc = 0
 
-return
-
 contains
 
 subroutine VTra_Vec(JVEC,kscr0)

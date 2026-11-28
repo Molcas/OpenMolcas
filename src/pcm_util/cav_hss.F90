@@ -30,7 +30,7 @@ Diag = -DiagScale*sqrt(PI)
 dN = Zero
 ! Double loop on atoms and coordinates
 do Index1=1,nAt3
-  iAt1 = int((Index1-1)/3)+1
+  iAt1 = int((Index1-1)/3,kind=iwp)+1
   iCoord1 = Index1-3*(iAt1-1)
   ! Derivative of the PCM matrix
   call DMat_CPCM(iAt1,iCoord1,nTs,nS,nAt,Diag,Tessera,DerDM,DerTes,DerPunt,DerCentr,iSphe)
@@ -38,7 +38,7 @@ do Index1=1,nAt3
   call DGEMM_('N','N',nTs,nTs,nTs,One,DerDM,nTs,DM,nTs,Zero,Temp,nTs)
 
   do Index2=1,nAt3
-    iAt2 = int((Index2-1)/3)+1
+    iAt2 = int((Index2-1)/3,kind=iwp)+1
     iCoord2 = Index2-3*(iAt2-1)
     ! Derivative of the normal factor n_x
     call Der_Norm(iAt1,iCoord1,iAt2,iCOord2,nTs,nAt,nS,Tessera,Der1,DerRad,DerTes,DerPunt,Sphere,iSphe,nOrd)
@@ -74,7 +74,5 @@ do Index1=1,nAt3
     Hess(Index1,Index2) = Fact*(Sum1+Sum2)
   end do
 end do
-
-return
 
 end subroutine Cav_Hss

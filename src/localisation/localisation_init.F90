@@ -19,13 +19,13 @@ use Localisation_globals, only: AnaAtom, AnaDomain, AnalyseLoc, Analysis, AnaNrm
                                 DoCNOs, DoDomain, EvalER, getIMmldn, inpOptMeth, iWave, LocCanOrb, LocModel, LocNatOrb, LocPAO, &
                                 Maximisation, MoldMod, nConstr, nFro, NMxIter, nOrb2Loc, nSym, OptMeth, Order, PrintMOs, Skip, &
                                 Test_Localisation, ThrDomain, ThrGrad, ThrPairDomain, ThrRot, Thrs, Timing, useFH, Wave
-use Definitions, only: wp
 use Constants, only: Ten
+use Definitions, only: wp
 
 implicit none
-real(kind=wp), parameter :: ThrsDef = 1.0e-6_wp, & !functional change
+real(kind=wp), parameter :: ThrGradDef = 1.0e-5_wp, &
                             ThrRotDef = 1.0e-10_wp, & !rotation angle in jacobi sweeps
-                            ThrGradDef = 1.0e-5_wp
+                            ThrsDef = 1.0e-6_wp !functional change
 
 useFH = .false. !use full Pipek-Mezey Hessian in the SGEK
 getIMmldn = .false.

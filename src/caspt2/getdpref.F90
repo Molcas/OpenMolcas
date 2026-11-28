@@ -79,8 +79,6 @@ end do
 
 call mma_deallocate(G2)
 
-if (IPRGLB >= DEBUG) then
-  write(u6,*) ' GETDPREF has constructed DREF and PREF.'
-end if
+if (IPRGLB >= DEBUG) write(u6,*) ' GETDPREF has constructed DREF and PREF.'
 
 end subroutine GETDPREF

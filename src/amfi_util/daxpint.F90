@@ -31,6 +31,4 @@ if (fact /= Zero) then
   end do
 end if
 
-return
-
 end subroutine daxpint

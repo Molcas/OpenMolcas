@@ -124,7 +124,7 @@ do iS=1,nSkal
     ! Allocate memory for the final integrals, all in the
     ! primitive basis.
 
-    nComp = (nOrdOp+1)*(nOrdOp+2)/2
+    nComp = nTri_Elem1(nOrdOp)
     lFinal = S%MaxPrm(iAng)*S%MaxPrm(jAng)*niAng*njAng*nComp
     call mma_allocate(Fnl,lFinal,label='Final')
 
@@ -143,7 +143,7 @@ do iS=1,nSkal
 
     ! At this point we can compute Zeta.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     ! Find the DCR for A and B
 
@@ -196,7 +196,7 @@ do iS=1,nSkal
 
       do iTile=1,nTs
         if (FactOp(iTile) == Zero) cycle
-        C = Ccoor(1:3,iTile)
+        C(:) = Ccoor(1:3,iTile)
 
         ! Generate stabilizer of the operator.
 
@@ -256,13 +256,13 @@ do iS=1,nSkal
 
           ! Compute kappa and P.
 
-          call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,TA,TRB,Kappa,PCoor,ZI)
+          call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,TA,TRB,Kappa,PCoor,ZI)
 
           ! Compute the potential at a tessera.
 
           ! pcm_solvent
-          !write(u6,*) 'Shells(iShll)%Exp(1),iPrim,Shells(jShll)%Exp(1),jPrim'
-          !write(u6,*) Shells(iShll)%Exp(1),iPrim,Shells(jShll)%Exp(1),jPrim
+          !write(u6,*) 'Shells(iShll)%Expn(1),iPrim,Shells(jShll)%Expn(1),jPrim'
+          !write(u6,*) Shells(iShll)%Expn(1),iPrim,Shells(jShll)%Expn(1),jPrim
           !write(u6,*) 'Zeta,ZI,Kappa,Pcoor'
           !write(u6,*) Zeta(1),ZI(1),Kappa(1),Pcoor(:)
           !write(u6,*) 'Fnl,iPrim*jPrim,nComp,iAng,jAng,norder'

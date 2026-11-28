@@ -44,7 +44,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(inout) :: U1(3), U2(3), V1(3), V2(3)
 real(kind=wp), intent(out) :: Q(0:3)
-real(kind=wp) :: U3(3), V3(3), Uref(3), Vref(3), K(3), Vtmp(3), c
+real(kind=wp) :: c, K(3), U3(3), Uref(3), V3(3), Vref(3), Vtmp(3)
 logical(kind=iwp) :: skip
 real(kind=wp), parameter :: thrs = 1.0e-3_wp
 real(kind=wp), external :: ddot_
@@ -92,7 +92,5 @@ end if
 call CheckQuater(Q)
 call setMatrix(Q)
 if (debug) call RecPrt('Quaternion',' ',Q,4,1)
-
-return
 
 end subroutine quatersolve

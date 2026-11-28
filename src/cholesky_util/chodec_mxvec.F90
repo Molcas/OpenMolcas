@@ -112,7 +112,7 @@ integer(kind=iwp), intent(out) :: iPivot(nDim), iQual(MxQual), irc
 integer(kind=iwp), intent(inout) :: NumCho
 integer(kind=iwp) :: MinBuf, mQual, MxNumCho
 logical(kind=iwp) :: Converged
-real(kind=wp), parameter :: DefThr = 1.0e-6_wp, DefSpan = 1.0e-2_wp, dum = 9.876543210e15_wp, ThrFail = -1.0e-8_wp, &
+real(kind=wp), parameter :: DefSpan = 1.0e-2_wp, DefThr = 1.0e-6_wp, dum = 9.876543210e15_wp, ThrFail = -1.0e-8_wp, &
                             ThrNeg = -1.0e-13_wp
 character(len=*), parameter :: SecNam = 'ChoDec_MxVec'
 

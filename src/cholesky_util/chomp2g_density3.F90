@@ -20,7 +20,6 @@ subroutine ChoMP2g_Density3(irc,CMO)
 
 use Index_Functions, only: nTri_Elem
 use Cholesky, only: nSym
-use Cholesky_procedures, only: Build_Mp2Dens
 use ChoMP2, only: MP2D, MP2D_e, MP2W, MP2W_e, nDel, nOrb
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero

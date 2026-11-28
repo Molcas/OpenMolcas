@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Ini2()
-!
 ! Thomas Bondo Pedersen, June 2006.
 !
 ! Purpose: read vectors from disk into buffer.

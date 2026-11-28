@@ -16,10 +16,9 @@ subroutine CWTime(usercpu,elapse)
 use Definitions, only: wp
 
 implicit none
-real(kind=wp) :: elapse, usercpu, syscpu
+real(kind=wp), intent(out) :: usercpu, elapse
+real(kind=wp) :: syscpu
 
 call timingc(elapse,usercpu,syscpu)
-
-return
 
 end subroutine CWTime

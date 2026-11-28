@@ -64,8 +64,6 @@ do i=1,NTs
 end do
 close(Lu)
 
-return
-
 500 format(1x,a)
 1000 format(3i10)
 1100 format('# Minimum and maximum charge density ',2f12.6)

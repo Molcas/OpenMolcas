@@ -31,7 +31,7 @@ use GA_Wrapper, only: DBL_MB
 #endif
 use fake_GA, only: GA_Arrays
 use caspt2_module, only: NASUP, NINDEP, NISUP, NSYM
-use SC_NEVPT2, only: SC_prop, SC_NEVPT2_amplitude
+use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_prop
 use Definitions, only: wp, iwp, u6
 
 implicit none

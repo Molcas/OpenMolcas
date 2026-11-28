@@ -83,6 +83,4 @@ call mma_deallocate(u)
 call mma_deallocate(v)
 call mma_deallocate(indx)
 
-return
-
 end subroutine svd_cvb

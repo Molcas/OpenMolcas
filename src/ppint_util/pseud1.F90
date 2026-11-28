@@ -18,15 +18,15 @@ use Constants, only: Zero, One, Four, Ten, Half
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: ltot1, ncr(*), lit, ljt, kcrs, lproju1, nkcrl(lproju1,*), nkcru(lproju1,*)
 real(kind=wp), intent(in) :: ccr(*), zcr(*), ai, aj, xi, yi, zi, xj, yj, zj, xc, yc, zc
 real(kind=wp), intent(inout) :: gout(*)
+integer(kind=iwp), intent(in) :: ltot1, ncr(*), lproju1, nkcrl(lproju1,*), nkcru(lproju1,*), lit, ljt, kcrs
 real(kind=wp), intent(out) :: crda(lit,3), crdb(ljt,3)
 integer(kind=iwp) :: i, ijt, it, itl, itu, j, jt, jtl, jtu, kcrl, kcru, la1, lam, lamu, lb1, ma1, mb1, n, na1, nb1, nhi
 real(kind=wp) :: aa, aaa, aarr1, alpt, arp2, fctr2, rk, rp, rp2, rr, s, taa, xij, xijm, xk, xka, xkb, yij, yijm, yk, yka, ykb, &
                  zij, zijm, zk, zka, zkb
-integer(kind=iwp), parameter :: llt_(7,2) = reshape([1,2,5,11,21,36,57,1,4,10,20,35,56,84],shape(llt_))
 real(kind=wp), allocatable :: ang(:,:), qsum(:,:), xab(:), yab(:), zab(:)
+integer(kind=iwp), parameter :: llt_(7,2) = reshape([1,2,5,11,21,36,57,1,4,10,20,35,56,84],shape(llt_))
 real(kind=wp), parameter :: tol = 20.0_wp*log(Ten)
 
 call mma_allocate(ang,ltot1,ltot1,label='ang')
@@ -151,7 +151,5 @@ call mma_deallocate(qsum)
 call mma_deallocate(xab)
 call mma_deallocate(yab)
 call mma_deallocate(zab)
-
-return
 
 end subroutine pseud1

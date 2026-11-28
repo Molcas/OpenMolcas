@@ -115,6 +115,4 @@ end do
 
 call mma_deallocate(iList)
 
-return
-
 end subroutine Mk_List2

@@ -32,7 +32,7 @@ integer(kind=iwp), intent(out) :: iRc
 character(len=*), intent(in) :: Label
 character, intent(in) :: cData(*)
 integer(kind=iwp), intent(in) :: nData, iOpt, RecTyp
-integer(kind=iwp) :: Hdr(nHdrSz), DataAdr, i, iDisk, item, Lu, NewLen
+integer(kind=iwp) :: DataAdr, Hdr(nHdrSz), i, iDisk, item, Lu, NewLen
 logical(kind=iwp) :: ok, remove
 character(len=64) :: ErrMsg
 
@@ -90,7 +90,7 @@ if (item /= -1) then
     !write (u6,'(a,a,a,i10)') 'Label=',Label,' expands in RUNFILE with size=',nData
     !write (u6,*) '*******************************************'
     !call Abend()
-    Toc(item)%Lab = 'Empty   '
+    Toc(item)%Lab = 'Empty'
     Toc(item)%Ptr = NulPtr
     Toc(item)%Len = 0
     Toc(item)%Typ = TypUnk
@@ -137,7 +137,5 @@ call wrToc(Lu)
 !                                                                      *
 !----------------------------------------------------------------------*
 call DaClos(Lu)
-
-return
 
 end subroutine gxWrRun

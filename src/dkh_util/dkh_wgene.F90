@@ -18,14 +18,14 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: n, ord, ndk, nst
+integer(kind=iwp), intent(in) :: n, ord, nst, ndk
 logical(kind=iwp), intent(inout) :: ifodd
-integer(kind=iwp), intent(inout) :: info
 real(kind=wp), intent(in) :: cdk(ndk), wr(n,n), rw(n,n)
 real(kind=wp), intent(inout) :: t1(n,n), t2(n,n), e(n,n,ndk), rer(n,n,ndk), or(n,n,ndk), ro(n,n,ndk)
+integer(kind=iwp), intent(inout) :: info
 real(kind=wp), intent(_OUT_) :: s1(n,n,*), s2(n,n,*)
 real(kind=wp), intent(out) :: t3(n,n), t4(n,n)
-integer(kind=iwp) :: m, i, j, k
+integer(kind=iwp) :: i, j, k, m
 real(kind=wp) :: c
 
 m = (ndk-nst)/ord+1

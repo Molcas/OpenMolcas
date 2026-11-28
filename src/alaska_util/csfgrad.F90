@@ -30,7 +30,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nGrad
 real(kind=wp), intent(out) :: Grad(nGrad)
-integer(kind=iwp) :: nD, lOper(1)
+integer(kind=iwp) :: lOper(1), nD
 real(kind=wp) :: CCoor(3)
 logical(kind=iwp) :: Found
 character(len=80) :: Label

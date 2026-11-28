@@ -28,7 +28,7 @@ call mma_Allocate(Chrg,nAtoms)
 call Get_dArray('Nuclear charge',Chrg,nAtoms)
 
 do i=1,nAtoms
-  iElement_Nr = int(Chrg(i))
+  iElement_Nr = int(Chrg(i),kind=iwp)
   if ((iElement_Nr >= lbound(PTab,1)) .and. (iElement_Nr <= ubound(PTab,1))) then
     Element(i) = PTab(iElement_Nr)
   else
@@ -36,7 +36,5 @@ do i=1,nAtoms
   end if
 end do
 call mma_deallocate(Chrg)
-
-return
 
 end subroutine Get_Name

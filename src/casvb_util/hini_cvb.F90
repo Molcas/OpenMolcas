@@ -29,6 +29,4 @@ else if (inputmode == 2) then
   call bufio_init_cvb(recn)
 end if
 
-return
-
 end subroutine hini_cvb

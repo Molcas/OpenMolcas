@@ -360,6 +360,4 @@ select case (ICASE)
     !*******************************************************************
 end select
 
-return
-
 end subroutine DerHEffX_BLK

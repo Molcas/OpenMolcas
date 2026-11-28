@@ -39,7 +39,7 @@
 
 subroutine Poke_iScalar(Label,val)
 
-use peekpoke, only: is_label, is_value, is_no
+use peekpoke, only: is_label, is_no, is_value
 use Definitions, only: iwp
 
 implicit none
@@ -51,7 +51,7 @@ integer(kind=iwp), intent(in) :: val
 !----------------------------------------------------------------------*
 ! Define local variables                                               *
 !----------------------------------------------------------------------*
-integer(kind=iwp) :: indx, i
+integer(kind=iwp) :: i, indx
 
 !----------------------------------------------------------------------*
 ! Initialize local variables                                           *
@@ -70,9 +70,7 @@ end do
 ! Save data in buffer.                                                 *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (is_no >= size(is_value)) then
-    call SysAbendMsg('Poke_iScalar','Too many fields','Increase nTabIS and recompile')
-  end if
+  if (is_no >= size(is_value)) call SysAbendMsg('Poke_iScalar','Too many fields','Increase nTabIS and recompile')
   is_no = is_no+1
   indx = is_no
 end if
@@ -82,6 +80,5 @@ is_value(indx) = val
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Poke_iScalar

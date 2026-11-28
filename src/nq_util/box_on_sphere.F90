@@ -116,6 +116,4 @@ yMax_ = xyz0(2,2)+Delta
 zMin_ = xyz0(3,1)-Delta
 zMax_ = xyz0(3,2)+Delta
 
-return
-
 end subroutine Box_On_Sphere

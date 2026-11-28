@@ -125,8 +125,8 @@ subroutine mma_oom(label,bufsize,mma_avail)
   call getmem('Finish','LIST','REAL',iDum,0)
   write(u6,'(1x,a)') '?mma_allo_?D: error: out-of-memory'
   write(u6,'(1x,a,a)') 'label: ',trim(label)
-  write(u6,'(1x,a,1x,i12)') ' available (kB):',nint(mma_avail*1.0e-3_wp)
-  write(u6,'(1x,a,1x,i12)') ' required  (kB):',nint(bufsize*1.0e-3_wp)
+  write(u6,'(1x,a,1x,i12)') ' available (kB):',nint(mma_avail*1.0e-3_wp,kind=iwp)
+  write(u6,'(1x,a,1x,i12)') ' required  (kB):',nint(bufsize*1.0e-3_wp,kind=iwp)
   call quit(_RC_MEMORY_ERROR_)
 
 end subroutine mma_oom

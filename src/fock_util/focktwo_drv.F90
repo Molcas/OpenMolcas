@@ -64,7 +64,7 @@ if ((.not. DoCholesky) .or. GenInt) then
   else
     LBUF = max(LBUF-LBUF/10,0) ! save some space for Gen_Int
     call mma_allocate(W1,LBUF,Label='W1')
-  endif
+  end if
 
   if (LBUF < 1+NBMX**2) then
     write(u6,*) ' FockTwo_Drv Error: Too little memory remains for the call to FOCKTWO.'

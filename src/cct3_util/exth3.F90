@@ -36,6 +36,4 @@ else if (nfact == 0) then
   b(:,:) = Zero
 end if
 
-return
-
 end subroutine exth3

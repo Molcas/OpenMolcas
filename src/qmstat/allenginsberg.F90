@@ -68,7 +68,7 @@ end do
 
 ! A minor check.
 
-NExpect = NExtrAt*(nExtrAt+1)/2
+NExpect = nTri_Elem(NExtrAt)
 NTotal = kaunt
 if (NTotal /= NExpect) then
   write(u6,*)
@@ -125,7 +125,5 @@ call mma_deallocate(VelP)
 call mma_deallocate(VpoP)
 
 ! Howl
-
-return
 
 end subroutine AllenGinsberg

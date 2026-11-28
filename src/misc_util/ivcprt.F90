@@ -87,13 +87,13 @@ else
   Temp = real(Xmax,kind=wp)
   Pmax = Zero
   if (abs(Temp) > 1.0e-72_wp) Pmax = log10(abs(Temp))
-  iPmax = int(One+Pmax)
+  iPmax = int(One+Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   if (Xmax < 0) iPmax = iPmax+1
   Temp = real(Xmin,kind=wp)
   Pmin = Zero
   if (abs(Temp) > 1.0e-72_wp) Pmin = log10(abs(Temp))
-  iPmin = int(One+Pmin)
+  iPmin = int(One+Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   if (Xmin < 0) iPmin = iPmin+1
   lNumbr = max(iPmax,iPmin)+1
@@ -118,6 +118,5 @@ write(u6,FRMT) X(:)
 !----------------------------------------------------------------------*
 ! End procedure                                                        *
 !----------------------------------------------------------------------*
-return
 
 end subroutine IVcPrt

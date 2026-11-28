@@ -15,6 +15,7 @@ subroutine ccsd_exc(key)
 !     1 - only monoexcitations in expansion
 !     2 - both mono and biexcitations in expansion
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: mmul, noa, nob, nsym, nva, nvb
 use Definitions, only: iwp
 
@@ -41,7 +42,7 @@ do isym=1,nsym
   do jsym=1,isym
     ijsym = mmul(isym,jsym)
     if (isym == jsym) then
-      nij = noa(isym)*(noa(isym)-1)/2
+      nij = nTri_Elem(noa(isym)-1)
     else
       nij = noa(isym)*noa(jsym)
     end if
@@ -50,7 +51,7 @@ do isym=1,nsym
       if (bsym < asym) then
         nab = nva(asym)*nva(bsym)
       else if (bsym == asym) then
-        nab = nva(asym)*(nva(asym)-1)/2
+        nab = nTri_Elem(nva(asym)-1)
       else
         nab = 0
       end if
@@ -64,7 +65,7 @@ do isym=1,nsym
   do jsym=1,isym
     ijsym = mmul(isym,jsym)
     if (isym == jsym) then
-      nij = nob(isym)*(nob(isym)-1)/2
+      nij = nTri_Elem(nob(isym)-1)
     else
       nij = nob(isym)*nob(jsym)
     end if
@@ -73,7 +74,7 @@ do isym=1,nsym
       if (bsym < asym) then
         nab = nvb(asym)*nvb(bsym)
       else if (bsym == asym) then
-        nab = nvb(asym)*(nvb(asym)-1)/2
+        nab = nTri_Elem(nvb(asym)-1)
       else
         nab = 0
       end if
@@ -106,7 +107,5 @@ if ((naaaa+nbbbb+nabab) == 0) then
 else
   key = 2
 end if
-
-return
 
 end subroutine ccsd_exc

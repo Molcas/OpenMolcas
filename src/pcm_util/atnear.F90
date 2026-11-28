@@ -11,7 +11,7 @@
 
 function AtNear(MxBond,IAt,IAn,NBond,IBond,DH,DId,DAr,Chg)
 
-use Constants, only: Zero, Half
+use Constants, only: Zero, Half, OneHalf
 use Definitions, only: wp, iwp
 
 implicit none
@@ -76,7 +76,7 @@ do j=1,NbI
     NF = NF+1
   end if
   ! Positive Phosphorus
-  if ((IAnJ == 15) .and. (NBJ == 4)) DX = DX-1.5_wp
+  if ((IAnJ == 15) .and. (NBJ == 4)) DX = DX-OneHalf
   ! Positive Sulfur
   if ((IAnJ == 16) .and. (NBJ == 3)) DX = DX-2.7_wp
 end do
@@ -92,7 +92,5 @@ AtNear = real(NearAt,kind=wp)-DX
 DH = real(NH,kind=wp)
 DAr = Half*real(NAr,kind=wp)
 DId = Half*real(NId,kind=wp)
-
-return
 
 end function AtNear

@@ -21,9 +21,9 @@ integer(kind=iwp), intent(in) :: nFre, nSym, nFro(nSym), nOcc(nSym)
 logical(kind=iwp), intent(in) :: Prnt
 real(kind=wp), intent(in) :: EOcc(*)
 integer(kind=iwp), intent(out) :: nFro1(nSym)
-integer(kind=iwp) :: l_Point, l_E, iCount, NumFre, iFre, i, iSym
+integer(kind=iwp) :: i, iCount, iFre, iSym, l_E, l_Point, NumFre
 real(kind=wp) :: xMin
-integer(kind=iwp), allocatable :: Point(:), Pivot(:), iOcc(:)
+integer(kind=iwp), allocatable :: iOcc(:), Pivot(:), Point(:)
 real(kind=wp), allocatable :: E(:)
 character(len=*), parameter :: SecNam = 'RPA_Frz'
 integer(kind=iwp), external :: Cho_iRange
@@ -44,9 +44,7 @@ l_E = nOcc(1)
 do iSym=2,nSym
   l_E = l_E+nOcc(iSym)
 end do
-if (nFre > l_E) then
-  call RPA_Warn(4,SecNam//': too many orbitals to freeze')
-end if
+if (nFre > l_E) call RPA_Warn(4,SecNam//': too many orbitals to freeze')
 call mma_allocate(Point,l_Point,label='ScrPnt')
 call mma_allocate(iOcc,l_Point,label='iOcc')
 call mma_allocate(E,l_Point,label='ScrOccE')

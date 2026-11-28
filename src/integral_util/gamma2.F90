@@ -25,14 +25,12 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp) :: Gamma2
 integer(kind=iwp), intent(in) :: m
-real(kind=wp) :: T
+real(kind=wp), intent(in) :: T
 integer(kind=iwp) :: i
 
 Gamma2 = Half*sqrt(Pi/T)
 do i=1,m
   Gamma2 = (real(2*i-1,kind=wp)/(Two*T))*Gamma2
 end do
-
-return
 
 end function Gamma2

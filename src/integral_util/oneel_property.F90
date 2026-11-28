@@ -93,6 +93,5 @@ call mma_deallocate(Integrals)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine OneEl_Property

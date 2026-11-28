@@ -33,6 +33,4 @@ arrin(:) = tmp(:)
 call mma_deallocate(indx)
 call mma_deallocate(tmp)
 
-return
-
 end subroutine sorti_cvb

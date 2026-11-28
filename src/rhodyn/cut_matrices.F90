@@ -40,9 +40,9 @@ call removeLineAndColumn(d2,istates)
 call removeLineAndColumn(d3,istates)
 call mma_deallocate(dipole_basis)
 call mma_allocate(dipole_basis,d,d,3)
-dipole_basis(:,:,1) = d1
-dipole_basis(:,:,2) = d2
-dipole_basis(:,:,3) = d3
+dipole_basis(:,:,1) = d1(:,:)
+dipole_basis(:,:,2) = d2(:,:)
+dipole_basis(:,:,3) = d3(:,:)
 call mma_deallocate(d1)
 call mma_deallocate(d2)
 call mma_deallocate(d3)

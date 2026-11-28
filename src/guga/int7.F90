@@ -16,7 +16,8 @@
 subroutine INT7(I,K,L,IDIAG,BUFOUT,INDOUT,ICAD,IBUFL,KBUF,NTPB)
 ! I < L  I == K  J == L
 
-use guga_global, only: COUP, IADD11, ICOUP, ICOUP1, ILIM, IJ, IRC, IV0, IVF0, IWAY, IX, J1, J2, JM, JM1, JNDX, LNP, Lu_11, MXVERT
+use Index_Functions, only: nTri_Elem
+use guga_global, only: COUP, IADD11, ICOUP, ICOUP1, IJ, ILIM, IRC, IV0, IVF0, IWAY, IX, J1, J2, JM, JM1, JNDX, LNP, Lu_11, MXVERT
 use Constants, only: Half
 use Definitions, only: wp, iwp, RtoI
 
@@ -34,7 +35,7 @@ KBUF1 = KBUF0+KBUF+1
 KBUF2 = KBUF1+1
 IDIV = RtoI
 ITYP = 0
-if (IDIAG == 1) IJJ = L*(L-1)/2+K
+if (IDIAG == 1) IJJ = nTri_Elem(L-1)+K
 LJS = IJ(L+1)+1
 LJM = IJ(L)
 do ITT=1,ILIM
@@ -154,7 +155,5 @@ do ITT=1,ILIM
     end do loop_1
   end do
 end do
-
-return
 
 end subroutine INT7

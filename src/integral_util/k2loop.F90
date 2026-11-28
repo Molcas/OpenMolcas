@@ -58,17 +58,16 @@ integer(kind=iwp), intent(out) :: IndP(nZeta)
 real(kind=wp), intent(inout) :: Wrk(nWork2)
 integer(kind=iwp), intent(inout) :: nScree, mScree
 logical(kind=iwp), intent(in) :: DoFock, DoGrad
-
 integer(kind=iwp) :: i_Int, iAnga(4), iCmp, iCmpa(4), iCmpa_, iCnt, iComp, iIrrep, iOffZ, iShll(4), iShlla, iSmAng, iw2, iw3, &
                      iZeta, jCmpb_, Jnd, jShllb, la, lb, lDCRR, lZeta, mabcd, mabMax, mabMin, mcdMax, mcdMin, mStb(2), mZeta, &
                      nDisp, ne, nT
 real(kind=wp) :: abConMax, abMax, abMaxD, CoorAC(3,2), CoorM(3,4), Delta, Dummy(1), Q(3), TA(3), TB(3), TEMP, ZetaM
 logical(kind=iwp) :: AeqB, NoSpecial
+real(kind=wp), pointer :: Dij(:,:)
 procedure(cff2d_kernel) :: Cff2DS
 procedure(modu2_kernel) :: ModU2
 procedure(rys2d_kernel) :: Rys2D
 procedure(tval_kernel) :: TERIS
-real(kind=wp), pointer :: Dij(:,:)
 real(kind=wp), external :: EstI
 logical(kind=iwp), external :: EQ, TF
 

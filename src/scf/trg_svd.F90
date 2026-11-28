@@ -35,7 +35,6 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(in) :: Nv, No
 real(kind=wp), intent(in) :: X(Nv,No)
 real(kind=wp), intent(inout) :: G(Nv,No)

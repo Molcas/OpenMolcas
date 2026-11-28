@@ -244,6 +244,4 @@ do kCnttp=1,nCnttp
 
 end do
 
-return
-
 end subroutine M2Grd

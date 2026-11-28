@@ -89,7 +89,7 @@ subroutine Allocate_L_Full(Adam,nShell,iShp_rs,JNUM,JSYM,nSym,Memory)
   type(L_Full_Type), target, intent(out) :: Adam
   integer(kind=iwp), intent(in) :: nShell, iShp_rs(nTri_Elem(nShell)), JNUM, JSYM, nSym
   integer(kind=iwp), intent(out), optional :: Memory(2)
-  integer(kind=iwp) :: iaSh, ibSh, iShp, iSyma, iSymb, LFULL, iS, iE, MemSPB, n1, n2
+  integer(kind=iwp) :: iaSh, ibSh, iE, iS, iShp, iSyma, iSymb, LFULL, MemSPB, n1, n2
 
   LFULL = 0
   do iaSh=1,nShell
@@ -118,7 +118,7 @@ subroutine Allocate_L_Full(Adam,nShell,iShp_rs,JNUM,JSYM,nSym,Memory)
   if (present(Memory)) then
     MemSPB = nSym*nShell*(nShell+1)
     MemSPB = (MemSPB*storage_size(Adam%SPB)-1)/storage_size(Adam%A0)+1
-    Memory = [LFULL,MemSPB]
+    Memory(:) = [LFULL,MemSPB]
     return
   end if
 
@@ -223,7 +223,7 @@ subroutine Allocate_Lab(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen,Memory)
   type(Lab_Type), target, intent(out) :: Lab
   integer(kind=iwp), intent(in) :: JNUM, nShell, nSym, nBasSh(nSym,nShell), nBas(nSym), nDen
   integer(kind=iwp), intent(out), optional :: Memory(2)
-  integer(kind=iwp) :: iSym, iDen, Lab_Memory, iE, iS, iSh, MemKeep, MemSB
+  integer(kind=iwp) :: iDen, iE, iS, iSh, iSym, Lab_Memory, MemKeep, MemSB
 
   Lab_Memory = 0
   do iSym=1,nSym
@@ -236,7 +236,7 @@ subroutine Allocate_Lab(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen,Memory)
     MemKeep = (MemKeep*storage_size(Lab%Keep)-1)/storage_size(Lab%A0)+1
     MemSB = nShell*nSym*nDen
     MemSB = (MemSB*storage_size(Lab%SB)-1)/storage_size(Lab%A0)+1
-    Memory = [Lab_Memory,MemKeep+MemSB]
+    Memory(:) = [Lab_Memory,MemKeep+MemSB]
     return
   end if
 
@@ -269,7 +269,7 @@ end subroutine Allocate_Lab
 subroutine Deallocate_Lab(Lab)
 
   type(Lab_Type), intent(inout) :: Lab
-  integer(kind=iwp) :: iSym, iDen, iSh
+  integer(kind=iwp) :: iDen, iSh, iSym
 
   do iSym=1,Lab%nSym
     do iDen=1,Lab%nDen

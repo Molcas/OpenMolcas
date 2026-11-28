@@ -36,6 +36,4 @@ else
   end do
 end if
 
-return
-
 end subroutine cvbnrm_cvb

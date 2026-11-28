@@ -45,7 +45,7 @@ iPL = iPL_espf()
 if (DoTinker) then
   ITkQMMM = IsFreeUnit(30)
   call Molcas_Open(ITkQMMM,'QMMM')
-  Line = ' '
+  Line = ''
   do while (index(Line,'TheEnd ') == 0)
     Line = Get_Ln(ITkQMMM)
     if (index(Line,'MMEnergy ') /= 0) call Get_F1(2,TkE)
@@ -69,7 +69,7 @@ if (nSize /= (nh1+4)) then
   write(u6,*) 'In espf_energy, nSize ne nh1',nSize,nh1+4
   call Abend()
 end if
-opnuc = Zero
+opnuc(1) = Zero
 
 ncmp = 1
 iAddPot = 1
@@ -79,7 +79,7 @@ if (iPL >= 4) then
   end do
 end if
 call DrvPot(Grid,opnuc,ncmp,B,nGrdPt,iAddPot)
-Label = 'Pot     '
+Label = 'Pot'
 iComp = 1
 iSyLbl = 1
 iRc = -1
@@ -123,8 +123,6 @@ if (IsStructure() == 0) then
 else
   call Add_Info('PotNuc',[RepNuc],1,6)
 end if
-
-return
 
 1234 format('Grid point ',I4,/,4F12.6)
 3000 format(/,' RepNuc + MM = ',F13.8,' + ',F13.8,' = ',F13.8)

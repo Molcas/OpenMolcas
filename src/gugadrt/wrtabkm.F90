@@ -23,6 +23,4 @@ call packnod(iabkm,2,jbtmp,nabcbit,iabcbit,labkm)
 call packnod(iabkm,3,jmtmp,nabcbit,iabcbit,labkm)
 call packnod(iabkm,4,kktmp,nabcbit,iabcbit,labkm)
 
-return
-
 end subroutine wrtabkm

@@ -614,8 +614,6 @@ call mma_deallocate(XI2)
 call mma_deallocate(CNEW)
 call mma_deallocate(scr)
 
-return
-
 1234 format(1X,I4,1X,I4,1X,F15.8,9X,ES9.2,1X,F6.3,2(1X,F7.1))
 1235 format(1X,I4,1X,I4,1X,F15.8,ES9.2,ES9.2,1X,F6.3,2(1X,F7.1))
 1236 format(11X,F15.8,9X,ES9.2,1X,F6.3)

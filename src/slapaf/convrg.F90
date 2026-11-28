@@ -21,7 +21,7 @@ use Slapaf_Info, only: Shift
 use Chkpnt, only: Chkpnt_update_MEP
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Four, Six, Half
+use Constants, only: Zero, One, Four, Six, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -36,8 +36,8 @@ real(kind=wp) :: CumLen, E, E0, E1, E2, E_Prod, E_Reac, echng, eDiffMEP, Fabs, M
 logical(kind=iwp) :: BadConstraint, Conv1, Conv2, ConvTmp, eTest, Found, IRCRestart, Last_Energy, Saddle, Terminate, TSReg, TurnBack
 character(len=80) :: Point_Desc
 character(len=16) :: MEP_Text, StdIn
-character(len=5) :: ConLbl(5)
 character(len=8) :: Temp
+character(len=5) :: ConLbl(5)
 integer(kind=iwp), allocatable :: Information(:)
 real(kind=wp), allocatable :: C_IRC(:,:,:), C_P(:,:), C_R(:,:), C_S(:,:,:), Coor1(:,:), Coor2(:,:), Cu_MEP(:), E_IRC(:), E_MEP(:), &
                               E_P(:), E_R(:), E_S(:), G_IRC(:,:,:), G_MEP(:,:,:), G_P(:,:), G_R(:,:), G_S(:,:,:), L_MEP(:), Tmp(:)
@@ -77,9 +77,9 @@ if (iter_S == 0) then
     call NameRun('#Pop')
   end if
 end if
-Temp = ' '
+Temp = ''
 if (Analytic_Hessian) then
-  if ((HUPMET == '  No  ') .or. (HUPMET == ' None ')) then
+  if ((HUPMET == '  No') .or. (HUPMET == ' None')) then
     !Temp = 'Analytic'
     Temp = 'Computed'
   else
@@ -156,7 +156,7 @@ end if
 ! 2) a la Gaussian
 !      Abs(Fabs/Sqrt(mIntEff)) < ThrGrd
 !      and
-!      Abs(GrdMax) < ThrGrd*1.5
+!      Abs(GrdMax) < ThrGrd*OneHalf
 !      and
 !      ((RMS < ThrGrd*4
 !        and
@@ -168,11 +168,11 @@ if (Baker) then
   Val1 = abs(eChng)
   Thr1 = ThrEne
   if (kIter <= 1) then
-    ConLbl(1) = ' --- '
+    ConLbl(1) = ' ---'
   else if (Val1 < Thr1) then
-    ConLbl(1) = ' Yes '
+    ConLbl(1) = ' Yes'
   else
-    ConLbl(1) = ' No  '
+    ConLbl(1) = ' No'
   end if
   Val2 = RMSMax
   Thr2 = ThrGrd
@@ -180,17 +180,17 @@ if (Baker) then
     if (Step_Trunc /= ' ') then
       ConLbl(2) = ' No *'
     else
-      ConLbl(2) = ' Yes '
+      ConLbl(2) = ' Yes'
     end if
   else
-    ConLbl(2) = ' No  '
+    ConLbl(2) = ' No'
   end if
   Val3 = abs(GrdMax)
   Thr3 = ThrGrd
   if (Val3 < Thr3) then
-    ConLbl(3) = ' Yes '
+    ConLbl(3) = ' Yes'
   else
-    ConLbl(3) = ' No  '
+    ConLbl(3) = ' No'
   end if
   Conv1 = (Val1 < Thr1) .and. (kIter > 1)
   Conv1 = Conv1 .or. ((Val2 < Thr2) .and. (Step_Trunc == ' '))
@@ -200,19 +200,19 @@ else
   Thr2 = ThrGrd
   Conv1 = Val2 < Thr2
   if (Conv1) then
-    ConLbl(2) = ' Yes '
+    ConLbl(2) = ' Yes'
   else
-    ConLbl(2) = ' No  '
+    ConLbl(2) = ' No'
   end if
-  Conv1 = Conv1 .and. (abs(GrdMax) < ThrGrd*1.5_wp)
+  Conv1 = Conv1 .and. (abs(GrdMax) < ThrGrd*OneHalf)
   Val4 = abs(GrdMax)
-  Thr4 = ThrGrd*1.5_wp
+  Thr4 = ThrGrd*OneHalf
   ConvTmp = Val4 < Thr4
   Conv1 = Conv1 .and. ConvTmp
   if (ConvTmp) then
-    ConLbl(4) = ' Yes '
+    ConLbl(4) = ' Yes'
   else
-    ConLbl(4) = ' No  '
+    ConLbl(4) = ' No'
   end if
   Conv2 = (RMS < ThrGrd*Four) .and. (Step_Trunc == ' ')
   Val1 = RMS
@@ -223,10 +223,10 @@ else
     if (Step_Trunc /= ' ') then
       ConLbl(1) = ' No *'
     else
-      ConLbl(1) = ' Yes '
+      ConLbl(1) = ' Yes'
     end if
   else
-    ConLbl(1) = ' No  '
+    ConLbl(1) = ' No'
   end if
   Val3 = RMSMax
   Thr3 = ThrGrd*Six
@@ -236,21 +236,21 @@ else
     if (Step_Trunc /= ' ') then
       ConLbl(3) = ' No *'
     else
-      ConLbl(3) = ' Yes '
+      ConLbl(3) = ' Yes'
     end if
   else
-    ConLbl(3) = ' No  '
+    ConLbl(3) = ' No'
   end if
   Val5 = abs(eChng)
   Thr5 = ThrEne
   ConvTmp = (Val5 < Thr5) .and. (kIter > 1)
   if (ConvTmp) then
-    ConLbl(5) = ' Yes '
+    ConLbl(5) = ' Yes'
   else
     if (kIter > 1) then
-      ConLbl(5) = ' No  '
+      ConLbl(5) = ' No'
     else
-      ConLbl(5) = ' --- '
+      ConLbl(5) = ' ---'
     end if
   end if
   Conv2 = Conv2 .or. ConvTmp
@@ -1004,7 +1004,6 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 4 format(A,2(ES11.4,A),A,A)
 5 format(A,2(2(ES11.4,A),A,A))

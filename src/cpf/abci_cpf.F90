@@ -118,6 +118,4 @@ do
 end do
 call DSQ2(C,S,MUL,INDX,JSY,NDIAG,INUM,IRC(3),LSYM,NVIRT,SQ2)
 
-return
-
 end subroutine ABCI_CPF

@@ -18,8 +18,8 @@ use Definitions, only: iwp
 implicit none
 private
 
-character(len=8) :: as_solver = '        '
 logical(kind=iwp) :: as_solver_inp_proc = .false.
+character(len=8) :: as_solver = ''
 
 public :: as_solver, as_solver_inp_proc
 

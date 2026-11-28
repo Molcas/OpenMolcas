@@ -20,7 +20,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: mxorb, mxaobf, kbasis
+integer(kind=iwp), intent(in) :: mxaobf, mxorb, kbasis
 real(kind=wp), intent(inout) :: orbs(mxaobf,mxorb)
 integer(kind=iwp), intent(inout) :: irdorbs(mxorb), nvbinp, kbasiscvb_inp
 real(kind=wp), intent(in) :: strtvb
@@ -201,7 +201,5 @@ do
   ! 'END' , 'ENDGUESS' or unrecognized keyword -- end GUESS input:
   if ((istr == 0) .or. (istr == 6) .or. (istr == 7)) exit
 end do
-
-return
 
 end subroutine gsinp_cvb

@@ -28,7 +28,7 @@ integer(kind=iwp), intent(in) :: ISTATE, iStateX, NCI
 real(kind=wp), intent(out) :: CI(NCI)
 integer(kind=iwp) :: I, IAD, IDISK, JOB, LROOT1, LSYM, LUDUM
 #ifdef _HDF5_
-integer(kind=iwp) :: refwfn_id, IDXCI
+integer(kind=iwp) :: IDXCI, refwfn_id
 integer(kind=iwp), allocatable :: root2state(:)
 #endif
 

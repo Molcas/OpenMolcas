@@ -49,14 +49,14 @@ use Gateway_global, only: PrPrt
 use Gateway_Info, only: PotNuc
 use rctfld_module, only: EPS, EPSINF, lMax, MM, rds
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: One, Zero, Half
-use Definitions, only: wp, iwp
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
 use Definitions, only: u6
-# endif
+#endif
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nh1
@@ -182,7 +182,7 @@ if (First) then
 
   Label2 = 'PotNuc00'
   call Put_Temp(Label2,[RepNuc],1)
-  Label2 = 'h1_raw  '
+  Label2 = 'h1_raw'
   call Put_Temp(Label2,h1,nh1)
 
 else
@@ -202,8 +202,8 @@ FactOp(1) = One
 MM(:,2) = Zero
 do iMltpl=1,lMax
   do ix=iMltpl,0,-1
-  if (mod(ix,2) == 0) then
-        iSymX = 1
+    if (mod(ix,2) == 0) then
+      iSymX = 1
     else
       ixyz = 1
       iSymX = 2**IrrFnc(ixyz)

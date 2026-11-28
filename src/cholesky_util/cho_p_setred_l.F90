@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SetRed_L()
-!
 ! Purpose: set next local reduced set. The next global reduced set
 !          must be available at (global) index array location 2.
 

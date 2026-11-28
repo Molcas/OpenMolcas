@@ -24,8 +24,8 @@ integer(kind=iwp), intent(in) :: nsAtom, iIter, nIter, nB, iRef, LuIC, iPrv, iGl
 real(kind=wp), intent(in) :: Cx(3,nsAtom,nIter), Thr_small
 logical(kind=iwp), intent(in) :: Process, Proc_dB
 real(kind=wp), intent(inout) :: Val(nB,nIter), fconst(nB), rMult(nb), Grad_all(9,iGlow:iGhi,nIter), BM(nB_Tot), dBM(ndB_Tot)
-integer(kind=iwp), intent(inout) :: Indq(3,nB), iBM(nB_Tot), idBM(2,ndB_Tot), mqB(nB)
 character(len=14), intent(inout) :: qLbl(nB)
+integer(kind=iwp), intent(inout) :: Indq(3,nB), iBM(nB_Tot), idBM(2,ndB_Tot), mqB(nB)
 integer(kind=iwp) :: nq_
 
 !                                                                      *
@@ -84,6 +84,5 @@ if (Process) call RecPrt('BM after OutOfPlane_List',' ',BM,1,size(BM))
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Get_CurviL

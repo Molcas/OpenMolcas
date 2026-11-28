@@ -97,7 +97,7 @@ call Assmbl(Array(ipRnxyz),Array(ipAxyz),la+2,Array(ipRxyz),nOrdOp,Array(ipBxyz)
 
 ip = ipAlph
 do iBeta=1,nBeta
-  Array(ip:ip+nAlpha-1) = Alpha
+  Array(ip:ip+nAlpha-1) = Alpha(:)
   ip = ip+nAlpha
 end do
 ip = ipBeta
@@ -108,7 +108,5 @@ end do
 
 call CmbnS2(Array(ipRnxyz),nZeta,la,lb,Zeta,rKappa,rFinal,Array(ipAlph),Hess,nHess,DAO,IfHss,IndHss,indgrd,dc(mdc)%nStab, &
             dc(ndc)%nStab,nOp)
-
-return
 
 end subroutine OvrHss

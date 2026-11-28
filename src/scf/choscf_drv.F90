@@ -13,7 +13,6 @@
 !***********************************************************************
 
 subroutine ChoSCF_Drv(nBSQT,nD,nSym,nBas,DSQ,DLT,DSQ_ab,DLT_ab,FLT,FLT_ab,nFLT,ExFac,FSQ,nOcc,nOcc_ab)
-!
 ! Thomas Bondo Pedersen, September 2010.
 !
 ! This routine calls the original ChoSCF_Drv routine (now
@@ -498,8 +497,6 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   call Error_check(rc)
 
   call mma_deallocate(nVec)
-
-  return
 
 end subroutine ChoSCF_Drv_Inner
 

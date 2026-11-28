@@ -101,7 +101,7 @@ subroutine CHO_GET_GRAD(irc,nDen,DLT,DLT2,MSQ,Txy,nTxy,ipTxy,DoExchange,lSA,nChO
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRSh, nnBstRT, nnShl, nnShl_tot, nShell, &
-                    nSym, NumCho, NumChT, timings, ThrCom
+                    nSym, NumCho, NumChT, ThrCom, timings
 use Data_Structures, only: DSBA_Type, NDSBA_Type, SBA_Type, V2
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
 use RI_glob, only: CMOi, dmpK, iBDsh, iMP2prpt, nAdens, nIJ1, nIJR, nJdens, nKdens, nKvec, nScreen
@@ -479,9 +479,7 @@ do jSym=1,nSym
     k = Mul(l,JSYM)
     do jDen=1,nDen
       nRik = max(nRik,nChOrb_(l,jDen)*nChOrb_(k,jDen))
-      if (nChOrb_(k,jDen) > 0) then
-        nLik = max(nLik,nChOrb_(l,jDen))
-      end if
+      if (nChOrb_(k,jDen) > 0) nLik = max(nLik,nChOrb_(l,jDen))
     end do
   end do
 
@@ -491,7 +489,7 @@ do jSym=1,nSym
   !                                                                    *
   !*********************************************************************
   !*********************************************************************
-!                                                                      *
+  !                                                                    *
 
   iLoc = 3 ! use scratch location in reduced index arrays
 
@@ -551,9 +549,7 @@ do jSym=1,nSym
       if (JSYM == 1) then
         call mma_allocate(Drs,nRS,nJdens,Label='Drs')
         Drs(:,:) = Zero
-        if (iMp2prpt == 2) then
-          call mma_allocate(Drs2,nRS,1,Label='Drs2')
-        end if
+        if (iMp2prpt == 2) call mma_allocate(Drs2,nRS,1,Label='Drs2')
       end if
 
       call mma_maxDBLE(LWORK)
@@ -594,9 +590,7 @@ do jSym=1,nSym
         do jDen=1,nJdens
           call swap_full2rs(irc,iLoc,nRS,nMat,JSYM,DLT(jDen),Drs(:,jDen),add)
         end do
-        if (iMp2prpt == 2) then
-          call swap_full2rs(irc,iLoc,nRS,nMat,JSYM,DLT2,Drs2(:,1),add)
-        end if
+        if (iMp2prpt == 2) call swap_full2rs(irc,iLoc,nRS,nMat,JSYM,DLT2,Drs2(:,1),add)
       end if
 
       ! BATCH over the vectors
@@ -664,9 +658,7 @@ do jSym=1,nSym
 
           ! MP2 Coulomb term
 
-          if (iMp2prpt == 2) then
-            call DGEMV_('T',nRS,JNUM,One,Lrs,nRS,Drs2(:,1),1,zero,U_k(jVec),1)
-          end if
+          if (iMp2prpt == 2) call DGEMV_('T',nRS,JNUM,One,Lrs,nRS,Drs2(:,1),1,zero,U_k(jVec),1)
 
           call CWTIME(TCC2,TWC2)
           tcoul(1) = tcoul(1)+(TCC2-TCC1)
@@ -1224,9 +1216,7 @@ do jSym=1,nSym
 
             call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Aorb(iMO1),Laq(1),DoRead)
 
-            if (irc /= 0) then
-              return
-            end if
+            if (irc /= 0) return
 
             !***********************************************************
             !                                                          *
@@ -1472,7 +1462,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) '                                CPU       WALL   '
+  write(u6,CFmt) '                                CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1489,7 +1479,5 @@ if (timings) then
 end if
 
 irc = 0
-
-return
 
 end subroutine CHO_GET_GRAD

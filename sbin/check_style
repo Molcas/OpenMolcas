@@ -60,7 +60,7 @@ def test_blanks(line, filename):
   return blanks.search(line.decode('ascii', 'ignore').strip('\n'))
 
 # "write" with a star as unit
-write_star = re.compile(r'^ .*write\s*\(\s*\*', re.IGNORECASE)
+write_star = re.compile(r'^(?![cC*!])[^!]*write\s*\(\s*\*', re.IGNORECASE)
 def test_write(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False
@@ -76,8 +76,8 @@ def test_debug_flag(line, filename):
   return compile_flag.search(line.decode('ascii', 'ignore').strip('\n'))
 
 # Bare (without wrapper) LAPACK/BLAS calls
-unwrapped_sub = re.compile(r'call\s*(drot|dswap|dscal|[ds]copy|daxpy|dgemm|dspmv|dgemv|dopmtr|dspgv|dsptrd|dstevr|dgetrs|dspev|dgeev|dgesvd|dgetrf|dgesv|dsyev|dsyevr|dgetri|zheev|zhpev|dsygv|dpotrf|dgels|dsytrd|dposv|dsterf|dsteqr|dlascl|dorgtr|dgecon|dger)\s*\(', re.IGNORECASE)
-unwrapped_func = re.compile(r'\b(ddot|dnrm2|dasum|idamax|ilaenv|dlansy|dlange)\s*\(', re.IGNORECASE)
+unwrapped_sub = re.compile(r'call\s*(drot|dswap|dscal|[dsz]copy|zdscal|daxpy|[dz]gemm|dspmv|dgemv|dopmtr|dspgv|dsptrd|dstevr|dgetrs|dspev|dgees|dgeev|[dz]gesvd|dgetrf|dgesv|dsyev|dsyevr|dgetri|zheev|zhpev|dsygv|dpotrf|dgels|dsytrd|dposv|dsterf|dsteqr|dlascl|dorgtr|dgecon|dger)\s*\(', re.IGNORECASE)
+unwrapped_func = re.compile(r'\b(ddot|dnrm2|dznrm2|dasum|idamax|ilaenv|dlansy|dlange)\s*\(', re.IGNORECASE)
 def test_unwrapped(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False
@@ -88,7 +88,7 @@ def test_unwrapped(line, filename):
   return (unwrapped_sub.search(l) or unwrapped_func.search(l))
 
 # Double precision
-double_precision = re.compile(r'^\s+(implicit\s+)?double\s*(precision|complex)', re.IGNORECASE)
+double_precision = re.compile(r'^\s*(implicit\s+)?double\s*(precision|complex)', re.IGNORECASE)
 def test_dp(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False
@@ -97,7 +97,7 @@ def test_dp(line, filename):
   return double_precision.search(line.decode('ascii', 'ignore').strip('\n'))
 
 # STOP statement
-stop = re.compile(r'[\s\d]*stop(?!\s*=)', re.IGNORECASE)
+stop = re.compile(r'^(?![cC*!])([\s\d]*|[^!]*\)\s*)stop\b(?!\s*=)', re.IGNORECASE)
 def test_stop(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False
@@ -106,14 +106,14 @@ def test_stop(line, filename):
   return stop.match(line.decode('ascii', 'ignore').strip('\n'))
 
 # PRINT statement
-printst = re.compile(r'[\s\d]*print\s*[*"\'\d]', re.IGNORECASE)
+printst = re.compile(r'^(?![cC*!])([\s\d]*|[^!]*\)\s*)print\s*[*"\'\d]', re.IGNORECASE)
 def test_printst(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False
   return printst.match(line.decode('ascii', 'ignore').strip('\n'))
 
 # OPEN statement
-openst = re.compile(r'[\s\d]*open\s*\(', re.IGNORECASE)
+openst = re.compile(r'^(?![cC*!])([\s\d]*|[^!]*\)\s*)open\s*\(', re.IGNORECASE)
 def test_openst(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False
@@ -145,9 +145,9 @@ def test_characternfn(line, filename):
   return (not characternfn2.search(l))
 
 # Wrong KIND
-kindfn1 = re.compile(r'\b(real|complex)\s*\(([^()]|\(.*\))*kind\s*=\s*iwp', re.IGNORECASE)
-kindfn2 = re.compile(r'\b(int(eger)?|logical)\s*\(([^()]|\(.*\))*kind\s*=\s*wp', re.IGNORECASE)
-kindfn3 = re.compile(r'[^0-9ed.+-][0-9+-]*_wp', re.IGNORECASE)
+kindfn1 = re.compile(r'\b(real|cmplx|complex)\s*\(([^()]|\(([^()]|\(([^()]|\([^()]*\))*\))*\))*kind\s*=\s*iwp', re.IGNORECASE)
+kindfn2 = re.compile(r'\b(int(eger)?|nint|ceiling|floor|logical)\s*\(([^()]|\(([^()]|\(([^()]|\([^()]*\))*\))*\))*kind\s*=\s*wp', re.IGNORECASE)
+kindfn3 = re.compile(r'(^[+-]?|[^0-9ed.+-]|[^ed][+-])[0-9]*_wp', re.IGNORECASE)
 def test_kindfn(line, filename):
   if (not filename.endswith(('.f', '.F', '.f90', '.F90'))):
     return False

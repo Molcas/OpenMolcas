@@ -65,6 +65,4 @@ w3y = 1
 w4y = 1
 #endif
 
-return
-
 end subroutine DefW34y

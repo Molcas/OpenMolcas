@@ -27,7 +27,7 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: nSkal
-integer(kind=iwp) :: iCnttp, nTest, iCnt, iAng, iShll, nExpi, nBasisi
+integer(kind=iwp) :: iAng, iCnt, iCnttp, iShll, nBasisi, nExpi, nTest
 
 !                                                                      *
 !***********************************************************************
@@ -103,6 +103,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Nr_Shells

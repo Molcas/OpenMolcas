@@ -12,7 +12,7 @@
 subroutine AixCheck()
 
 use Fast_IO, only: CtlBlk, FCtlBlk, MxFile, pStat
-use Definitions, only: iwp, u6, u5
+use Definitions, only: iwp, u5, u6
 
 implicit none
 integer(kind=iwp) :: n
@@ -40,7 +40,5 @@ do n=1,MxFile
     end if
   end if
 end do
-
-return
 
 end subroutine AixCheck

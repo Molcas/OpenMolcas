@@ -25,6 +25,4 @@ real(kind=wp), intent(out) :: TMatrix(nDim,nDim)
 call unitmat(TMatrix,nDim)
 call GramSchmidt(SMatrix,TMatrix,nDim,iType,iCenter,1)
 
-return
-
 end subroutine Step3

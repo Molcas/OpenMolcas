@@ -27,6 +27,4 @@ else
   PHI = Two*GA(M+1)*GA(N+1)/GA(M+N+2)
 end if
 
-return
-
 end function PHI

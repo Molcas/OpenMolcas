@@ -26,9 +26,7 @@ integer(kind=iwp), intent(in) :: iPrint, nOsc, max_nOrd, minQ, nMaxQ(nOsc), nMat
 integer(kind=iwp), intent(out) :: lVec(0:max_nOrd), nYes
 integer(kind=iwp) :: iOrd, iOsc, nSumQ
 
-if (iPrint >= 3) then
-  write(u6,*) ' Original number of States=',max_nOrd+1
-end if
+if (iPrint >= 3) write(u6,*) ' Original number of States=',max_nOrd+1
 
 do iOrd=0,max_nOrd
   lVec(iOrd) = 1
@@ -44,10 +42,6 @@ do iOrd=0,max_nOrd
   nYes = nYes+lVec(iOrd)
 end do
 
-if (iPrint >= 3) then
-  write(u6,*) ' Selected number of States=',nYes
-end if
-
-return
+if (iPrint >= 3) write(u6,*) ' Selected number of States=',nYes
 
 end subroutine LogEVec

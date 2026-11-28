@@ -19,7 +19,7 @@
 subroutine Calc_Pot1(Pot1,TabMO,mAO,mGrid,nMOs,P2_ontop,nP2_ontop,MOs)
 
 use nq_Grid, only: GradRho, vRho, vSigma, vTau, Weights
-use nq_pdft, only: d2RdRho2, d2RdRhodPi, d2ZdR2, dEdRho, dEdRhox, dEdRhoy, dEdRhoz, dF_dRhoapb, dF_dRhoamb, dF_dRhoxamb, &
+use nq_pdft, only: d2RdRho2, d2RdRhodPi, d2ZdR2, dEdRho, dEdRhox, dEdRhoy, dEdRhoz, dF_dRhoamb, dF_dRhoapb, dF_dRhoxamb, &
                    dF_dRhoxapb, dF_dRhoyamb, dF_dRhoyapb, dF_dRhozamb, dF_dRhozapb, dRdPi, dRdRho, dRhodx, dRhody, dRhodz, dZdR, &
                    dZdRho, fta, ftb, ftc, GradPidFdRho, GradRdFdRho, GradRhodFdRho, lft, lGGA, lmGGA1, Pass1, Pass2, Pass3, &
                    RatioA, RhoAB, TauAB, ThrsNT, ZetaA
@@ -31,14 +31,14 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(inout) :: Pot1(nPot1)
 integer(kind=iwp), intent(in) :: mAO, mGrid, nMOs, nP2_ontop
-real(kind=wp), intent(in) :: TabMO(mAO,mGrid,nMOs), MOs(mGrid,nOrbt), P2_ontop(nP2_ontop,mGrid)
+real(kind=wp), intent(in) :: TabMO(mAO,mGrid,nMOs), P2_ontop(nP2_ontop,mGrid), MOs(mGrid,nOrbt)
 integer(kind=iwp) :: iComp, iGrid, iIrrep, iMO, iOff1, IOff2, iOrb
 real(kind=wp) :: dEdRhop2, dF_dRhoax, dF_dRhoay, dF_dRhoaz, dF_dRhobx, dF_dRhoby, dF_dRhobz, Diff1, dRdx, dRdy, dRdz
 ! PreMO is MO multiplied with things needed for potential calculation
 real(kind=wp), allocatable :: dEdTau(:), GradMO(:,:), PreMO(:,:)
 
 call mma_allocate(PreMO,mGrid,nOrbt)
-PreMO(:,:) = MOs
+PreMO(:,:) = MOs(:,:)
 
 ! black terms in the notes
 do iGrid=1,mGrid
@@ -139,7 +139,7 @@ if (lGGA) then
   end if
 end if
 
-dEdRho(:) = Half*dEdRho
+dEdRho(:) = Half*dEdRho(:)
 
 do iGrid=1,mGrid
   PreMO(iGrid,:) = PreMO(iGrid,:)*dEdRho(iGrid)
@@ -210,7 +210,5 @@ if (lmGGA1) then
 end if
 
 call mma_deallocate(PreMO)
-
-return
 
 end subroutine Calc_Pot1

@@ -101,6 +101,4 @@ nortiter = 50
 mxdav = 200
 follow = .false.
 
-return
-
 end subroutine tunedefs_cvb

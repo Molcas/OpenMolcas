@@ -50,6 +50,4 @@ end do
 
 call mma_deallocate(qLbl)
 
-return
-
 end subroutine Print_qEVec

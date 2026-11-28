@@ -32,7 +32,7 @@ use Constants, only: One, Two, Three, Six, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, nY, nDPT2, mLIST, LIST(mList)
+integer(kind=iwp), intent(in) :: ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, nDPT2, nY, mLIST, LIST(mList)
 real(kind=wp), intent(inout) :: X1(nX1), X2(nX2), DPT2(nDPT2), Y(nY)
 integer(kind=iwp) :: ICD, ICEM, ICEP, ICGM, ICGP, IDIA, IDIT, IDJB, IDOFF, IDTA, IJSYM, IMLTOP, IOFCD(8,8), IOFCEM(8,8), &
                      IOFCEP(8,8), IOFCGM(8,8), IOFCGP(8,8), IOFDIA(8), IOFDIT(8), IOFDTA(8), IOXIA, ISYM, ISYM12, ISYMA, ISYMAB, &

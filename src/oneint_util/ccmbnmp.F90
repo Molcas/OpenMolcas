@@ -27,8 +27,8 @@ complex(kind=wp), intent(in) :: Rnxyz(nZeta,3,0:la,0:lb,0:lr)
 real(kind=wp), intent(in) :: Zeta(nZeta), rKappa(nZeta), kVector(3), P(nZeta,3)
 real(kind=wp), intent(out) :: rFinal(nZeta,nTri_Elem1(la),nTri_Elem1(lb),nComp)
 integer(kind=iwp) :: iComp, ipa, ipb, ix, ixa, ixb, iy, iya, iyaMax, iyb, iybMax, iz, iza, izb, iZeta
-complex(kind=wp) :: Temp
 real(kind=wp) :: Fact, k_Dot_P, kModQ, rTemp
+complex(kind=wp) :: Temp
 
 kModQ = Quart*(kVector(1)**2+kVector(2)**2+kVector(3)**2)
 
@@ -65,7 +65,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CCmbnMP

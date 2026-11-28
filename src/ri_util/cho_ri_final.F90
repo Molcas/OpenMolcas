@@ -25,6 +25,4 @@ else
   call Put_iArray('nVec_RI',nVec_RI,nSym)
 end if
 
-return
-
 end subroutine Cho_RI_Final

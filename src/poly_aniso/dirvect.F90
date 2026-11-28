@@ -36,6 +36,4 @@ end do
 dist = distance(3,C1,C2)
 vec(:) = (C1(:)-C2(:))/dist
 
-return
-
 end subroutine dirvect

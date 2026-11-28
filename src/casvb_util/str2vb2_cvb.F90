@@ -157,6 +157,4 @@ end if
 call mma_deallocate(w)
 nullify(ifnss)
 
-return
-
 end subroutine str2vb2_cvb

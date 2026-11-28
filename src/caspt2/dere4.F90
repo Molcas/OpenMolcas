@@ -38,7 +38,7 @@ integer(kind=iwp) :: I, IALEV, IBLEV, IDCI, IDX, IP1, IP2, IP3, IP4, IPXYEND, IP
                      ISVX, iSym, ISYZ, ITLEV, IULEV, IVLEV, IXLEV, ixy_local, IYLEV, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, &
                      memory_per_xy, memory_per_xy2, memory_per_z, NCI, NLEV2, NSGM1, NSGM2, NSGM3, NSGM4, NTRI1
 real(kind=wp) :: cpe, cptf0, cptf10, cput, tioe, tiotf0, tiotf10, wallt
-integer(kind=iwp), allocatable :: IJ2IDX(:,:), IDX2IJ(:,:)
+integer(kind=iwp), allocatable :: IDX2IJ(:,:), IJ2IDX(:,:)
 real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), XYcont(:,:,:), XYcontder(:,:,:), XYDER(:,:,:), XYtmp(:,:,:), &
                               XYVEC(:,:,:), ZDER(:,:), ZVEC(:,:)
 integer(kind=iwp), parameter :: istate = 1
@@ -93,7 +93,7 @@ end do
 ! Dummy values necessary for fooling syntax checkers:
 call mma_MaxDBLE(memmax)
 ! Use *almost* all remaining memory:
-memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
 call mma_allocate(CI,NCONF,Label='CI')
 if (NCONF > 1) then
@@ -306,7 +306,7 @@ else
   call mma_allocate(BUFT,1,LABEL='BUFT')
 
   call mma_MaxDBLE(memmax)
-  memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+  memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
   if (memmax_safe/mxci <= 4) then
     write(u6,*) ' Too little memory left for MKBNEVAC_E4.'
     write(u6,*) ' Need at least 4 vector of length MXCI=',MXCI

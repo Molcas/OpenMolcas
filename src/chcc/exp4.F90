@@ -42,6 +42,4 @@ do p=1,dimp
   pq = pq+p
 end do
 
-return
-
 end subroutine Exp4

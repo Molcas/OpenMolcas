@@ -149,6 +149,4 @@ end if
 ! Update the suggested value
 x3 = new
 
-return
-
 end subroutine Find_RFO_Root

@@ -33,7 +33,7 @@ use Definitions, only: iwp
 
 implicit none
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: molcas_nprocs, iRC
+integer(kind=iwp) :: iRC, molcas_nprocs
 #ifdef _GA_
 integer(kind=MPIInt) :: iRC2
 #endif

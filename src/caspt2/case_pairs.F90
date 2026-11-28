@@ -79,8 +79,8 @@ subroutine Cpl_Spec1(iMltOp,iCase,iSym,X,nX,Y,nY)
 
   integer(kind=iwp), intent(in) :: iMltOp, iCase, iSym, nX, nY
   real(kind=wp), intent(inout) :: X(nX), Y(nY)
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp) :: Fact
+  integer(kind=iwp), parameter :: iState = 1
 
   Fact = One/real(max(1,CI_Lib_Space(iState)%nActEl),kind=wp)
   if (iCase == 1) then
@@ -150,8 +150,8 @@ subroutine Cpl_GSum(A,n)
 
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(inout) :: A(n)
-  integer(kind=iwp), parameter :: Max_Mesg_Size = 2**27
   integer(kind=iwp) :: iSta, nBlk
+  integer(kind=iwp), parameter :: Max_Mesg_Size = 2**27
 
   do iSta=1,n,Max_Mesg_Size
     nBlk = min(Max_Mesg_Size,n-iSta+1)

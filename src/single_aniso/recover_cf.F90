@@ -131,6 +131,4 @@ call mma_deallocate(O)
 call mma_deallocate(W)
 call mma_deallocate(HCF)
 
-return
-
 end subroutine recover_CF

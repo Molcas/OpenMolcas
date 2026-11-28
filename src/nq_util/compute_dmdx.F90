@@ -35,7 +35,7 @@ real(kind=wp), parameter :: Thrs = 1.0e-14_wp
 #ifdef _DEBUGPRINT_
 delta = 1.0e-4_wp
 call mma_allocate(dRA,3,nAtoms,label='dRA')
-dRA(:,:) = RA
+dRA(:,:) = RA(:,:)
 
 dRA(iCar,iAtom) = RA(iCar,iAtom)+Delta
 call Compute_M(ZA,nAtoms,dRA,T,M)
@@ -45,7 +45,7 @@ call Compute_M(ZA,nAtoms,dRA,T,dMdx)
 
 call mma_deallocate(dRA)
 
-dMdx(:,:) = (M-dMdx)/(Two*Delta)
+dMdx(:,:) = (M(:,:)-dMdx(:,:))/(Two*Delta)
 call RecPrt('dMdx(Numerical)',' ',dMdx,3,3)
 #endif
 
@@ -99,7 +99,5 @@ call RecPrt('dMdx',' ',dMdx,3,3)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Compute_dMdx

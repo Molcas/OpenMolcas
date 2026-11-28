@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Col_Invai(ai,iSymai,a,iSyma,i,iSymi)
-!
 ! Thomas Bondo Pedersen, Dec. 2007.
 !
 ! Purpose: calculate indices a and i (incl. symmetries)
@@ -26,7 +25,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp), intent(in) :: ai, iSymai
 integer(kind=iwp), intent(out) :: a, iSyma, i, iSymi
-integer(kind=iwp) :: iSym, i_, ai_1, ai_2
+integer(kind=iwp) :: ai_1, ai_2, i_, iSym
 #ifdef _DEBUGPRINT_
 character(len=*), parameter :: SecNam = 'ChoMP2_Col_Invai'
 #endif

@@ -11,7 +11,7 @@
 
 subroutine TranslateGeoms(Vtrans)
 
-use Quater_globals, only: debug, ngeoms, list
+use Quater_globals, only: debug, list, ngeoms
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -29,7 +29,5 @@ do igeom=3,ngeoms+2
     call PrintGeom(u6,list(igeom)%nat,list(igeom)%title,list(igeom)%geo,list(igeom)%geolbl)
   end if
 end do
-
-return
 
 end subroutine TranslateGeoms

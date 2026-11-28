@@ -82,6 +82,4 @@ end do
 call Recprt(' In Nrmlz: Normalized coefficients',' ',Coeff,nPrim,nCntrc)
 #endif
 
-return
-
 end subroutine Nrmlx

@@ -232,6 +232,4 @@ do iOrdOp=0,nOrd_XF
 
 end do     ! End loop over charges and dipole moments
 
-return
-
 end subroutine XFdGrd

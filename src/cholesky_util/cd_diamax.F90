@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine CD_DiaMax(Diag,nDim,iPivot,iQual,nQual,DiaMin)
-!
 ! Thomas Bondo Pedersen, October 2004.
 !
 ! Purpose: find nQual largest elements in Diag and leave pointers to

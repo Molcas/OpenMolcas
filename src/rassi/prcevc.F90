@@ -108,6 +108,6 @@ call Put_dArray('UMATI_SINGLE',UMATI,NSS**2)
 call mma_deallocate(weight)
 call mma_deallocate(sstate)
 
-100 format (1x,a)
+100 format(1x,a)
 
 end subroutine PRCEVC

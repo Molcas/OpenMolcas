@@ -32,6 +32,4 @@ if (iobj == 0) then
 end if
 up2date_cvb = up2date(iobj)
 
-return
-
 end function up2date_cvb

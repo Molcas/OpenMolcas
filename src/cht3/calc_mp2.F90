@@ -44,6 +44,4 @@ end do
 
 write(u6,*) 'Druhy rad je asi = ',e2
 
-return
-
 end subroutine calc_MP2

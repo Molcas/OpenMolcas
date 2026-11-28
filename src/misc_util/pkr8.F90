@@ -89,8 +89,6 @@ end if
 !     exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 contains
 
 subroutine tce_r8_wrapper(in_,n_in,out_,n_out,thr,Init_do_setup_e)

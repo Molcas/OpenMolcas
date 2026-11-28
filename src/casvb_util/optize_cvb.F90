@@ -189,6 +189,4 @@ if (.not. done) iter = iter-1
 if (ioptc >= 0) call getfree_cvb(nparm,n_div,nfrdim,-1,fx)
 if ((iter == mxiter) .and. (ioptc > 0)) ioptc = -1
 
-return
-
 end subroutine optize_cvb

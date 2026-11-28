@@ -191,6 +191,4 @@ do ii=2,n
 
 end do
 
-return
-
 end subroutine tql2

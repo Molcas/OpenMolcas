@@ -113,7 +113,7 @@ do JBLOCK=1,NBLOCK
     !                          0.5*SUM(I,J) (J(I,J) - K(I,J))*N(I)*N(J)
 
     ! Obtain alpha strings of sym IASM and type IATP
-    IDUM_ARR = 0
+    IDUM_ARR(1) = 0
     call GETSTR_TOTSM_SPGP(1,IATP,IASM,NAEL,NASTR1,IASTR,NORB,0,IDUM_ARR,IDUM_ARR)
 #   ifdef _DEBUGPRINT_
     write(u6,*) ' After GETSTR for A strings'

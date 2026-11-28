@@ -36,11 +36,11 @@ implicit none
 real(kind=wp), intent(in) :: Eocc(*), Eext(*)
 integer(kind=iwp), intent(in) :: iTst
 integer(kind=iwp) :: i, ii, iOrb, iSym, k, left, lLine, lPaper, nLine
-logical(kind=iwp) :: lFro, lDel
-character(len=3) :: lIrrep(8)
-character(len=8) :: Fmt1, Fmt2
+logical(kind=iwp) :: lDel, lFro
 character(len=120) :: Line, StLine
 character(len=102) :: XLine
+character(len=8) :: Fmt1, Fmt2
+character(len=3) :: lIrrep(8)
 
 !----------------------------------------------------------------------*
 !     Start and define the paper width                                 *
@@ -67,9 +67,7 @@ if (nTit > 0) then
     Line = ''
     if ((i == 1) .or. (i == nLine)) Line = StLine
     if (i == 3) Line = 'Project:'
-    if ((i >= 4) .and. (i <= nLine-2)) then
-      Line = Title(i-3)
-    end if
+    if ((i >= 4) .and. (i <= nLine-2)) Line = Title(i-3)
     call Center_Text(Line)
     write(u6,Fmt1) '*'//Line//'*'
   end do
@@ -114,12 +112,9 @@ if (iPL >= 2) then
     write(u6,*)
     write(u6,Fmt2//'A,T47)') 'Reference numbers of frozen occupied orbitals according to the original input sequence'
     do iSym=1,nSym
-      if (nFro1(iSym) /= 0) then
-        write(u6,Fmt2//'A,I2,T47,20I3,(/T49,20I3))') 'symmetry species',iSym,(iOrb,iOrb=1,nFro1(iSym))
-      end if
-      if (nFro2(iSym) /= 0) then
+      if (nFro1(iSym) /= 0) write(u6,Fmt2//'A,I2,T47,20I3,(/T49,20I3))') 'symmetry species',iSym,(iOrb,iOrb=1,nFro1(iSym))
+      if (nFro2(iSym) /= 0) &
         write(u6,Fmt2//'A,I2,T47,20I3,(/T49,20I3))') 'symmetry species',iSym,(iFro(iSym,iOrb),iOrb=1,nFro2(iSym))
-      end if
     end do
   end if
   write(u6,*)
@@ -147,13 +142,11 @@ if (iPL >= 2) then
     write(u6,*)
     write(u6,Fmt2//'A,T47)') 'Reference numbers of deleted external orbitals according to the original input sequence'
     do iSym=1,nSym
-      if ((nDel1(iSym) /= 0) .or. (nDsto(iSym) /= 0)) then
+      if ((nDel1(iSym) /= 0) .or. (nDsto(iSym) /= 0)) &
         write(u6,Fmt2//'A,I2,T47,20I3,(/T49,20I3))') 'symmetry species',iSym, &
                                                      (nBas(iSym)-nFro(iSym)-nOcc(iSym)-iOrb+1,iOrb=nDsto(iSym)+nDel1(iSym),1,-1)
-      end if
-      if (nDel2(iSym) /= 0) then
+      if (nDel2(iSym) /= 0) &
         write(u6,Fmt2//'A,I2,T47,20I3,(/T49,20I3))') 'symmetry species',iSym,(iDel(iSym,iOrb),iOrb=1,nDel2(iSym))
-      end if
     end do
   end if
   write(u6,*)
@@ -187,6 +180,5 @@ end if
 !----------------------------------------------------------------------*
 !     Normal termination                                               *
 !----------------------------------------------------------------------*
-return
 
 end subroutine PrInp_MBPT2

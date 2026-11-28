@@ -24,6 +24,4 @@ call hello_cvb()
 call parse_init_cvb(luinp)
 call input_cvb()
 
-return
-
 end subroutine cvbinp_cvb

@@ -473,20 +473,18 @@ do jSym=1,nSym
 
   iLoc = 3 ! use scratch location in reduced index arrays
 
-! ****************     MEMORY MANAGEMENT SECTION    *****************
-! --------------------------------------------------------------
-! compute memory needed to store at least 1 vector of JSYM
-! and do all the subsequent calculations
-! --------------------------------------------------------------
+  ! ****************     MEMORY MANAGEMENT SECTION    *****************
+  ! --------------------------------------------------------------
+  ! compute memory needed to store at least 1 vector of JSYM
+  ! and do all the subsequent calculations
+  ! --------------------------------------------------------------
   mTvec1 = 0
   MxB = 0
   do l=1,nSym
     k = Mul(l,JSYM)
     Mmax = max(0,nOrb(k))
     if (Mmax > 0) MxB = max(MxB,nBas(l))
-    if (DoAct) then
-      mTvec1 = mTvec1+nAsh(k)*nBas(l)
-    end if
+    if (DoAct) mTvec1 = mTvec1+nAsh(k)*nBas(l)
   end do
 
   LFMAX = 3*mTvec1+LFULL(1) ! L_Full is kept over the batches: no re-use of its memory for the active vec
@@ -661,7 +659,7 @@ do jSym=1,nSym
         call CWTIME(TCS1,TWS1)
         ! -----------------------------------------------------------------
         ! Estimate the diagonals :   D(a,b) = sum_J (Lab,J)^2
-        !
+
         if (Estimate) then
 
           DIAG(iiBstR(jSym,1)+1:iiBstR(jSym,1)+NNBSTR(jSym,1)) = Zero
@@ -914,9 +912,7 @@ do jSym=1,nSym
         add = .true.
         nMat = 1
         call swap_rs2full(irc,iLoc,nRS,nMat,JSYM,JI,Frs(:,1),add)
-        if (DoAct) then
-          call swap_rs2full(irc,iLoc,nRS,nMat,JSYM,JALT,Frs(:,2),add)
-        end if
+        if (DoAct) call swap_rs2full(irc,iLoc,nRS,nMat,JSYM,JALT,Frs(:,2),add)
       end if
 
       ! free memory
@@ -1040,9 +1036,9 @@ if (DoAct) then
 
   do iS=1,nSym
     do jS=1,nsym
-      ijS = ieor(is-1,js-1)+1
+      ijS = Mul(is,js)
       do kS=1,nSym
-        ls = ieor(ijs-1,ks-1)+1
+        ls = Mul(ijs,ks)
 
         do iAsh=1,nAsh(is)
           do jAsh=1,nAsh(js)
@@ -1153,7 +1149,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1185,7 +1181,7 @@ if (Debug) then ! to avoid double printing in RASSI-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
       write(u6,'(6X,A)')
@@ -1196,8 +1192,6 @@ if (Debug) then ! to avoid double printing in RASSI-debug
 
 end if
 #endif
-
-return
 
 contains
 

@@ -43,8 +43,8 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp) :: AixRm
 character(len=*), intent(in) :: filename
-integer(kind=iwp) :: n, ltmp, rc
-character(len=256) :: tmp, outname
+integer(kind=iwp) :: ltmp, n, rc
+character(len=256) :: outname, tmp
 character(len=80) :: ErrTxt
 interface
   function AixErr(FileName) bind(C,name='aixerr_')
@@ -87,7 +87,7 @@ tmp(n:n) = char(0)
 !----------------------------------------------------------------------*
 ! erase file                                                           *
 !----------------------------------------------------------------------*
-outname = ' '
+outname = ''
 
 call PrgmTranslate(filename,outname,ltmp)
 outname(ltmp+1:ltmp+1) = char(0)
@@ -100,6 +100,5 @@ end if
 !----------------------------------------------------------------------*
 ! Finished so return to caller                                         *
 !----------------------------------------------------------------------*
-return
 
 end function AixRm

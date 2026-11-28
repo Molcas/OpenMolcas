@@ -42,6 +42,4 @@ else
 end if
 call ddproj_cvb(c,n)
 
-return
-
 end subroutine ddres2upd7_cvb

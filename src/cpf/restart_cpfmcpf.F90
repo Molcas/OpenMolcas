@@ -20,13 +20,11 @@ use Definitions, only: wp, iwp
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: NCONF
 real(kind=wp), intent(_OUT_) :: C(*)
+integer(kind=iwp), intent(in) :: NCONF
 integer(kind=iwp) :: IAD
 
 IAD = 0
 call dDAFILE(Lu_CI,2,C,NCONF,IAD)
-
-return
 
 end subroutine RESTART_CPFMCPF

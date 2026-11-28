@@ -131,8 +131,6 @@ end if
 call MAI(JSY,INDX,C,S,FC,C,A,B,FK,DBK,W,THET,ENP,EPP,NII,0)
 if (ITER /= 1) call MAB(ICASE,JSY,INDX,C,S,FC,A,B,FK,W,THET,ENP,NII)
 
-return
-
 !876 format(1X,'FIJ',5F12.6)
 
 end subroutine MFIJ

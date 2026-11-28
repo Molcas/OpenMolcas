@@ -25,10 +25,10 @@ real(kind=wp), intent(in) :: Dma(nBDT), Dmb(nBDT)
 real(kind=wp), intent(out) :: Etwo
 integer(kind=iwp) :: i, iOff, irc, nBB, nForb(8,2), nIorb(8,2), NSCREEN
 real(kind=wp) :: ChFracMem, dFmat, dmpk, FactXI
+type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 !character(len=80) :: KSDFT
 real(kind=wp), allocatable :: Dm1(:), Dm2(:)
 real(kind=wp), external :: ddot_ !, Get_ExFac
-type(DSBA_Type) :: FLT(2), POrb(2), PLT(2)
 
 timings = .false.
 Estimate = .false.
@@ -106,7 +106,5 @@ call mma_deallocate(Dm1)
 call mma_deallocate(Dm2)
 call Deallocate_DT(FLT(2))
 call Deallocate_DT(FLT(1))
-
-return
 
 end subroutine Get_Etwo_act

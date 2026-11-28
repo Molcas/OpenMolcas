@@ -30,8 +30,8 @@ implicit none
 integer(kind=iwp), intent(in) :: ijkl, ncd, nScrt, iCar, iSph, jCar, jSph, mab
 real(kind=wp), intent(in) :: Win(ijkl*ncd*iCar*jCar), Coeff1(iCar,iCar), Coeff2(jCar,jCar)
 real(kind=wp), intent(out) :: Scrt(nScrt)
-real(kind=wp), intent(inout) :: Wout(ijkl*ncd*mab)
 logical(kind=iwp), intent(in) :: Tr1, Tr2
+real(kind=wp), intent(inout) :: Wout(ijkl*ncd*mab)
 
 if (Tr1 .and. Tr2) then
   !call RecPrt(' Right contraction',' ',Coeff2,jCar,jSph)
@@ -75,7 +75,5 @@ else
 end if
 
 !call RecPrt(' In CrSph2: (AB|CD)',' ',Wout,ijkl,ncd*mab)
-
-return
 
 end subroutine CrSph2

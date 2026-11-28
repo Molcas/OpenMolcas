@@ -67,6 +67,4 @@ do iSym=1,nSym
 
 end do
 
-return
-
 end subroutine Fold_Mat

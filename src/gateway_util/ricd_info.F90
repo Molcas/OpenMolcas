@@ -19,17 +19,8 @@ private
 integer(kind=iwp), parameter :: nLen = 13 ! number of elements
 integer(kind=iwp) :: iRI_Type = -1
 real(kind=wp) :: Thrshld_CD = 1.0e-4_wp
-logical(kind=iwp) :: Cho_OneCenter = .false., &
-                     Cholesky = .false., &
-                     DiagCheck = .false., &
-                     Do_acCD_Basis = .true., &
-                     Do_DCCD = .false., &
-                     Do_RI = .false., &
-                     LDF = .false., &
-                     LocalDF = .false., &
-                     RI_2C = .false., &
-                     RI_3C = .false., &
-                     Skip_High_AC = .false.
+logical(kind=iwp) :: Cho_OneCenter = .false., Cholesky = .false., DiagCheck = .false., Do_acCD_Basis = .true., Do_DCCD = .false., &
+                     Do_RI = .false., LDF = .false., LocalDF = .false., RI_2C = .false., RI_3C = .false., Skip_High_AC = .false.
 
 public :: Cho_OneCenter, Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, LDF, LocalDF, RI_2C, RI_3C, RICD_Info_Dmp, &
           RICD_Info_Get, Skip_High_AC, Thrshld_CD
@@ -73,7 +64,7 @@ subroutine RICD_Info_Get()
   call mma_allocate(rDmp,nLen,Label='rDmp:RICD')
   call Get_dArray('RICD_Info',rDmp,nLen)
 
-  iRI_Type = nint(rDmp(1))
+  iRI_Type = nint(rDmp(1),kind=iwp)
   LDF = rDmp(2) > Zero
   Do_RI = rDmp(3) > Zero
   Cholesky = rDmp(4) > Zero

@@ -53,7 +53,7 @@ if (L_Quad > lMax_NQ) then
   write(u6,*) 'L_Quad=',L_Quad
   call Abend()
 end if
-l_Max = int(rm(1))
+l_Max = int(rm(1),kind=iwp)
 Radius_Max = Eval_RMax(Alpha(1),l_Max,rm(2))
 #ifdef _DEBUGPRINT_
 write(u6,*) 'Alpha(1)=',Alpha(1)
@@ -189,7 +189,5 @@ write(u6,*)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine GenVoronoi

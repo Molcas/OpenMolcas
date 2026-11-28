@@ -27,6 +27,4 @@ real(kind=wp) :: cpu, cpusince, wall, wallsince
 call timing(cpu,cpusince,wall,wallsince)
 tim_cvb = cpu-cpu0
 
-return
-
 end function tim_cvb

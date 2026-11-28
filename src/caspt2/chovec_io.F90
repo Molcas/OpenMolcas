@@ -149,7 +149,7 @@ subroutine CHOVEC_READ(ICASE,CHOBUF,nCHOBUF)
   ! are indexed as CHOBUF(IVEC,IQ,IK)
   !*********************************************************************
 
-  use caspt2_module, only: nSym, nBtches, nBtch
+  use caspt2_module, only: nBtch, nBtches, nSym
   use caspt2_global, only: LUDRA
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par
@@ -380,7 +380,7 @@ subroutine MPI_Allgatherv_(SENDBUF,NSENDBUF,NSEND,MPITYPES,RCVBUF,NRCVBUF,NRCV,N
   integer(kind=MPIInt), intent(in) :: MPITYPES, NRCV(MPROCS), NOFF(MPROCS), MPITYPER, MPICOMM
   integer(kind=iwp), intent(out) :: IERROR
   integer(kind=MPIInt) :: IERROR4, NPROCS, NSEND4
-  integer(kind=MPIInt), allocatable :: NRCV4(:), NOFF4(:)
+  integer(kind=MPIInt), allocatable :: NOFF4(:), NRCV4(:)
 # ifdef _I8_
   integer(kind=iwp) :: NRCVTOT
 # endif

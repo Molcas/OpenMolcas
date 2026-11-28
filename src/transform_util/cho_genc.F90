@@ -250,6 +250,4 @@ end do
 !IfTest = .False.
 !-----------------------------------------------------------------------
 
-return
-
 end subroutine Cho_GenC

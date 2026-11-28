@@ -28,9 +28,7 @@ integer(kind=iwp) :: i, j
 do i=1,nDim
   do j=1,nDim
     !write(u6,*) iCenter(i),iCenter(j), Matrix(j,i)
-    if (iCenter(i) /= iCenter(j)) then
-      Matrix(j,i) = Zero
-    end if
+    if (iCenter(i) /= iCenter(j)) Matrix(j,i) = Zero
   end do
 end do
 call GramSchmidt(Matrix,TMatrix,nDim,iType,iCenter,0)
@@ -40,7 +38,5 @@ Matrix(:,:) = Matrix0(:,:)
 
 call DGEMM_('N','N',nDim,nDim,nDim,One,Matrix,nDim,TMatrix,nDim,Zero,Temp,nDim)
 call DGEMM_('T','N',nDim,nDim,nDim,One,TMatrix,nDim,Temp,nDim,Zero,Matrix,nDim)
-
-return
 
 end subroutine Step1

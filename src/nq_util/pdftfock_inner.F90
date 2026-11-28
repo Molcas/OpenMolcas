@@ -43,6 +43,4 @@ end do
 
 call mma_deallocate(KernMO)
 
-return
-
 end subroutine PDFTFock_Inner

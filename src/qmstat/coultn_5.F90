@@ -30,6 +30,4 @@ T3 = (One/Eight)*RB**3
 TB = (One+C)**3*(T1+T2+T3)*ExpB
 CoulTN_5 = dSepInv**3*(One-TA-TB)
 
-return
-
 end function CoulTN_5

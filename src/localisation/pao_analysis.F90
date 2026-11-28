@@ -27,8 +27,8 @@ real(kind=wp), intent(in) :: D(*), R(*), X(*)
 integer(kind=iwp) :: i, iGetVecs, iSym, kC, kCO, kCR, kOff, kOffX, kSX, kX, l_S, l_SX, l_Tst, lDAt, lRAt, lXAt, nB, nB2, nErr, nF, &
                      nFO, nO, nR, nRest, nRO
 real(kind=wp) :: xB2, xFO, xNrm, xRMS, xRO
-character(len=14) :: FilNam
 logical(kind=iwp) :: Debug
+character(len=14) :: FilNam
 integer(kind=iwp), allocatable :: nBas_per_Atom(:), nBas_Start(:)
 real(kind=wp), allocatable :: DAt(:), EigI(:), EigR(:), RAt(:), S(:), SX(:), Tst(:), XAt(:)
 real(kind=wp), parameter :: Tol = 1.0e-10_wp

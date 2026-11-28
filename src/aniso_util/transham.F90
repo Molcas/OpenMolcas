@@ -193,6 +193,4 @@ call mma_deallocate(Z2)
 call mma_deallocate(TMP2)
 call mma_deallocate(HI)
 
-return
-
 end subroutine transHam

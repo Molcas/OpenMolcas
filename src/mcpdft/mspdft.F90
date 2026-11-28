@@ -65,7 +65,7 @@ subroutine mspdft_init()
 
   if (mcpdft_options%grad) call mspdftgrad_init()
 
-end subroutine
+end subroutine mspdft_init
 
 !> @brief determines method by which effective Hamiltonian is constructed
 !>

@@ -12,7 +12,7 @@
 subroutine cartoneX(L,Lmax,onecontr,ncontrac,MxcontL,onecartX)
 !bs arranges the cartesian one-electron-integrals for X on a square matrix
 
-use index_functions, only: iTri
+use Index_Functions, only: iTri
 use Constants, only: Quart
 use Definitions, only: wp, iwp
 
@@ -42,7 +42,5 @@ pre = sqrt(0.125_wp)
 iaddr = iTri(L,L+1)
 onecartX(1:ncontrac,1:ncontrac,iaddr) = onecartX(1:ncontrac,1:ncontrac,iaddr)- &
                                         pre*(onecontr(1:ncontrac,1:ncontrac,0,3)+onecontr(1:ncontrac,1:ncontrac,0,1))
-
-return
 
 end subroutine cartoneX

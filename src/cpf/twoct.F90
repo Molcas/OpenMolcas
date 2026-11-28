@@ -14,15 +14,15 @@
 
 subroutine TWOCT(C,S,W,THET,ENP,EPP,ABIJ,AIBJ,AJBI,BUFAB,A,B,F,FSEC,FIJKL,BUFIJ,BMN,IBMN,AC1,AC2,BUFAC)
 
-use cpf_global, only: ICPF, IFIRST, ILIM, INCPF, INDX, IRC, ISAB, ITER, ISDCI, JSY
+use cpf_global, only: ICPF, IFIRST, ILIM, INCPF, INDX, IRC, ISAB, ISDCI, ITER, JSY
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
 
 implicit none
 real(kind=wp), intent(inout) :: C(*), S(*), W(*), EPP(*), ABIJ(*), AIBJ(*), AJBI(*), FSEC(*)
-real(kind=wp), intent(_OUT_) :: BUFAB(*), A(*), B(*), F(*), FIJKL(*), BUFIJ(*), BMN(*), AC1(*), AC2(*), BUFAC(*)
 real(kind=wp), intent(in) :: THET(*), ENP(*)
+real(kind=wp), intent(_OUT_) :: BUFAB(*), A(*), B(*), F(*), FIJKL(*), BUFIJ(*), BMN(*), AC1(*), AC2(*), BUFAC(*)
 integer(kind=iwp), intent(_OUT_) :: IBMN(*)
 
 if ((ISDCI /= 0) .or. (ICPF /= 0) .or. (INCPF /= 0)) then
@@ -44,7 +44,5 @@ else
   end if
   call MFAIBJ(JSY,INDX,C,S,ABIJ,AIBJ,AJBI,BUFAB,A,B,F,FSEC,W,THET,ENP,EPP,IRC(ILIM))
 end if
-
-return
 
 end subroutine TWOCT

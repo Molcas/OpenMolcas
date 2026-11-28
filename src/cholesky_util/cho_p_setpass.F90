@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SetPass(Diag,Sync,DiaSh,iSySh,iLoc,Conv,nPotSh)
-!
 ! Purpose: check convergence and, if not converged, set up next
 !          next integral pass
 !          Diag is the local diagonal; the global diagonal is

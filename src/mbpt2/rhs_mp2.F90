@@ -145,9 +145,8 @@ do iSymI=1,nSym
       if (iSymB <= iSymA) then
         ! Check if there is any doubly excited configurations in
         ! the current symmetry.
-        if ((nOrb(iSymI)+nDel(iSymI))*(nOrb(iSymJ)+nDel(iSymJ))*(nOrb(iSymA)+nDel(iSymA))*(nOrb(iSymB)+nDel(iSymB)) /= 0) then
+        if ((nOrb(iSymI)+nDel(iSymI))*(nOrb(iSymJ)+nDel(iSymJ))*(nOrb(iSymA)+nDel(iSymA))*(nOrb(iSymB)+nDel(iSymB)) /= 0) &
           call RHS_Mp2_help1(iSymA,iSymB,iSymI,iSymJ,Int1,Int2,Scr1)
-        end if !The constructed symmetry was empty
       end if   !No <occ occ | vir vir> in this symmetry
     end do     !ASym
   end do       !JSym
@@ -197,9 +196,8 @@ do iSymI=1,nSym
       if (iSymB <= iSymA) then
         ! Check if there is any doubly excited configurations in
         ! the current symmetry.
-        if ((nOrb(iSymI)+nDel(iSymI))*(nOrb(iSymJ)+nDel(iSymJ))*(nOrb(iSymA)+nDel(iSymA))*(nOrb(iSymB)+nDel(iSymB)) /= 0) then
+        if ((nOrb(iSymI)+nDel(iSymI))*(nOrb(iSymJ)+nDel(iSymJ))*(nOrb(iSymA)+nDel(iSymA))*(nOrb(iSymB)+nDel(iSymB)) /= 0) &
           call RHS_Mp2_help2(iSymA,iSymB,iSymI,iSymJ,Int1,Int2,Scr1)
-        end if !The constructed symmetry was empty
       end if   !No <occ occ | vir vir> in this symmetry
     end do     !ASym
   end do       !JSym
@@ -235,7 +233,7 @@ call mma_deallocate(Scr1)
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'EMP2 is ',EMP2
-write(u6,*) ' '
+write(u6,*)
 do iSym=1,nSym
   write(u6,*) 'Density matrix for Symm:',iSym
   call RecPrt('MP2Density','',Density%SB(iSym)%A1,nOrb(iSym)+nDel(iSym),nOrb(iSym)+nDel(iSym))
@@ -251,7 +249,5 @@ end do
 #endif
 
 VECL2 = sqrt(One/VECL2)
-
-return
 
 end subroutine RHS_MP2

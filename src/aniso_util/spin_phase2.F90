@@ -121,6 +121,4 @@ call mma_deallocate(phs)
 call mma_deallocate(tmp)
 call mma_deallocate(mm_tmp)
 
-return
-
 end subroutine SPIN_PHASE2

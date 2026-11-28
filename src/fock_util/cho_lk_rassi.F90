@@ -39,7 +39,7 @@ subroutine CHO_LK_RASSI(DLT,MSQ,FLT,FSQ,TUVX,nTUVX,Ash,nScreen,dmpk)
 use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRsh, nnBstRT, nnShl, nnShl_tot, nShell, &
                     nSym, NumCho, NumChT, timings
 use Symmetry_Info, only: Mul
-use Index_Functions, only: iTri
+use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_interface, only: cho_lr_MOs
 use Fock_util_global, only: Deco, Estimate, Fake_CMO2, PseudoChoMOs, Update
 use Data_Structures, only: DSBA_Type, NDSBA_Type, SBA_Type, twxy_Type
@@ -70,7 +70,7 @@ real(kind=wp) :: Fact, LKThr, SKsh, tau, TCC1, TCC2, TCINT1, TCINT2, tcoul(2), T
                  texch(2), THRSX, thrv, tintg(2), tmotr(2), Tmp, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), &
                  tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau, xTmp, YMax, &
                  YshMax
-logical(kind=iwp) :: add, DoScreen, DoReord
+logical(kind=iwp) :: add, DoReord, DoScreen
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Debug
 #endif
@@ -300,15 +300,17 @@ do iSyma=1,nSym
 
   LKshp = 0
 
+  iShp = 0
+
   do iaSh=1,nShell
 
     do ibSh=1,iaSh
 
-      iShp = iaSh*(iaSh-1)/2+ibSh
+      iShp = iShp+1
 
       nnBfShp(iShp,iSyma) = LKShp
 
-      LKShp = LKShp+nBasSh(iSyma,iaSh)*nBasSh(iSyma,ibSh)-(1-min((iaSh-ibSh),1))*nBasSh(iSyma,iaSh)*(nBasSh(iSyma,iaSh)-1)/2
+      LKShp = LKShp+nBasSh(iSyma,iaSh)*nBasSh(iSyma,ibSh)-(1-min((iaSh-ibSh),1))*nTri_Elem(nBasSh(iSyma,iaSh)-1)
 
     end do
 
@@ -1144,6 +1146,8 @@ end do ! loop over JSYM
 ! Accumulate Coulomb and Exchange contributions
 do iSym=1,nSym
 
+  iShp = 0
+
   do iaSh=1,nShell
 
     ioffa = kOffSh(iaSh,iSym)
@@ -1152,7 +1156,7 @@ do iSym=1,nSym
     ! -----------
     do ibSh=1,iaSh-1
 
-      iShp = iaSh*(iaSh-1)/2+ibSh
+      iShp = iShp+1
 
       iOffAB = nnBfShp(iShp,iSym)
 
@@ -1179,7 +1183,7 @@ do iSym=1,nSym
 
     ! ibSh = iaSh
     ! -----------
-    iShp = iaSh*(iaSh+1)/2
+    iShp = iShp+1
 
     iOffAB = nnBfShp(iShp,iSym)
 
@@ -1187,12 +1191,12 @@ do iSym=1,nSym
 
       do ia=ib,nBasSh(iSym,iaSh)
 
-        iab = ia*(ia-1)/2+ib
+        iab = iTri(ia,ib)
 
         iag = ioffa+ia
         ibg = ioffa+ib
 
-        iabg = iag*(iag-1)/2+ibg
+        iabg = iTri(iag,ibg)
 
         FLT(1)%SB(iSym)%A1(iabg) = FLT(1)%SB(iSym)%A1(iabg)+KLT%SB(iSym)%A1(iOffAB+iab)
 
@@ -1242,7 +1246,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1262,7 +1266,7 @@ if (Debug) then ! to avoid double printing in RASSI-debug
 
   write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
   write(u6,'(6X,A)')
-  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+  write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
   do ISYM=1,NSYM
     if (NBAS(ISYM) > 0) then
       write(u6,'(6X,A)')
@@ -1275,7 +1279,5 @@ end if
 #endif
 
 call Deallocate_DT(KLT)
-
-return
 
 end subroutine CHO_LK_RASSI

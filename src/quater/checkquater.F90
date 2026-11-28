@@ -30,7 +30,7 @@ use Definitions, only: wp, u6
 
 implicit none
 real(kind=wp), intent(in) :: Q(0:3)
-real(kind=wp) :: res, angle, axis(3)
+real(kind=wp) :: angle, axis(3), res
 real(kind=wp), parameter :: thrs = 1.0e-6_wp
 real(kind=wp), external :: ddot_, modangle
 
@@ -49,10 +49,6 @@ if (debug) then
 end if
 axis(:) = Q(1:3)
 call normalizeVec(axis)
-if (debug) then
-  call RecPrt('Axis',' ',axis,3,1)
-end if
-
-return
+if (debug) call RecPrt('Axis',' ',axis,3,1)
 
 end subroutine CheckQuater

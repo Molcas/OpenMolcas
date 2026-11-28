@@ -35,6 +35,4 @@ end if
 if (chpcmp_cvb(icase7)) changed = .true.
 if (changed) call touch_cvb('MEM7')
 
-return
-
 end subroutine change7_cvb

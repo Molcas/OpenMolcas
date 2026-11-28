@@ -100,6 +100,4 @@ SvShp(:,1) = max(SvShp(:,1),SvM(:))
 deallocate(SvT,SvM)
 !$omp end parallel
 
-return
-
 end subroutine CHO_GetShFull

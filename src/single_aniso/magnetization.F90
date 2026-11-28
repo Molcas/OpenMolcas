@@ -472,6 +472,4 @@ call mma_deallocate(dHY)
 call mma_deallocate(dHZ)
 call mma_deallocate(dHW)
 
-return
-
 end subroutine magnetization

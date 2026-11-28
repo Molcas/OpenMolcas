@@ -133,6 +133,4 @@ call mma_deallocate(xbet)
 call mma_deallocate(inewocc)
 call mma_deallocate(iaccm)
 
-return
-
 end subroutine vbgenabdet_cvb

@@ -50,6 +50,4 @@ end if
 call ddrhs_cvb(xp,nparm,0)
 call mma_deallocate(xp)
 
-return
-
 end subroutine o10a_cvb

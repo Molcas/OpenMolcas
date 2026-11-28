@@ -101,6 +101,4 @@ end do
 call CSCALE(INDX,INTSYM,C,SQ2INV)
 call CSCALE(INDX,INTSYM,S,SQ2)
 
-return
-
 end subroutine AB

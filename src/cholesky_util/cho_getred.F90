@@ -10,10 +10,9 @@
 !***********************************************************************
 
 subroutine CHO_GETRED(IPASS,ILOC,LRSH)
-!
 ! Purpose: read index arrays for current reduced set (reduced set IPASS).
 
-use Cholesky, only: IndRed, IndRSh, InfRed, iSP2F, LuRed, LuPri, nnBstRSh, nnShl, nSym
+use Cholesky, only: IndRed, IndRSh, InfRed, iSP2F, LuPri, LuRed, nnBstRSh, nnShl, nSym
 #ifdef _DEBUGPRINT_
 use Cholesky, only: nnBstRT
 #endif

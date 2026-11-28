@@ -22,11 +22,10 @@ implicit none
 private
 
 integer(kind=iwp), parameter :: nTabDS = 32, nTabIS = 32
-character(len=24) :: ds_label(nTabDS), is_label(nTabIS)
+integer(kind=iwp) :: ds_no, is_no, is_value(nTabDS)
 real(kind=wp) :: ds_value(nTabIS)
-integer(kind=iwp) :: is_value(nTabDS)
-integer(kind=iwp) :: ds_no, is_no
+character(len=24) :: ds_label(nTabDS), is_label(nTabIS)
 
-public :: ds_label, ds_value, ds_no, is_label, is_value, is_no
+public :: ds_label, ds_no, ds_value, is_label, is_no, is_value
 
 end module peekpoke

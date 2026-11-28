@@ -45,7 +45,7 @@ call Add_Info('RP_EN',[Rep_EN],1,iTol)
 
 write(u6,*)
 write(u6,*) '     -----------------------------------------------'
-write(u6,*) '      Orbital-Free Embedding Calculation : Results  '
+write(u6,*) '      Orbital-Free Embedding Calculation : Results'
 write(u6,*) '     -----------------------------------------------'
 write(u6,100) '        DFT energy  (A)    : ',Func_A
 write(u6,100) '        DFT energy  (B)    : ',Func_B
@@ -69,8 +69,6 @@ write(u6,*)
 write(u6,*)
 
 call Put_dScalar('NAD dft energy',Energy_NAD)
-
-return
 
 100 format(A,F19.10)
 

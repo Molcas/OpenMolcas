@@ -14,18 +14,18 @@
 
 subroutine Restart_Dynamix(File_H5res)
 
-use mh5, only: mh5_open_file_r, mh5_fetch_attr, mh5_open_attr, mh5_get_attr, mh5_close_attr, mh5_fetch_dset, mh5_open_dset, &
-               mh5_get_dset_dims, mh5_close_dset, mh5_close_file
+use mh5, only: mh5_close_attr, mh5_close_dset, mh5_close_file, mh5_fetch_attr, mh5_fetch_dset, mh5_get_attr, mh5_get_dset_dims, &
+               mh5_open_attr, mh5_open_dset, mh5_open_file_r
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 character(len=180), intent(in) :: File_H5Res
-real(kind=wp), allocatable :: vel(:), NHC(:)
-real(kind=wp) :: time, dt, e
-integer(kind=iwp) :: attr_id, i, restart_fileid, natom, nsym, dset_id, nh(1)
-character(len=256) :: tmp, sFile
+integer(kind=iwp) :: attr_id, dset_id, i, natom, nh(1), nsym, restart_fileid
+real(kind=wp) :: dt, e, time
 logical(kind=iwp) :: Exists
+character(len=256) :: sFile, tmp
+real(kind=wp), allocatable :: NHC(:), vel(:)
 
 write(u6,'(A)') 'Restarting dynamix from h5 file',file_h5res
 
@@ -34,7 +34,7 @@ sFile = File_H5Res
 call f_inquire(sFile,Exists)
 if (.not. Exists) then
   call get_environment_variable('MOLCAS_SUBMIT_DIR',tmp)
-  if (tmp /= ' ') then
+  if (tmp /= '') then
     i = index(tmp,' ')
     if (i > 0) then
       sFile = tmp(1:i-1)//'/'//file_h5res
@@ -91,8 +91,6 @@ call Put_dArray('NOSEHOOVER',NHC,nh(1))
 call mma_deallocate(NHC)
 
 call mh5_close_file(restart_fileid)
-
-return
 
 end subroutine Restart_Dynamix
 

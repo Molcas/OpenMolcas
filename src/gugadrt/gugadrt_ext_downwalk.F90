@@ -11,6 +11,7 @@
 
 subroutine gugadrt_ext_downwalk()
 
+use Index_Functions, only: nTri_Elem
 use gugadrt_global, only: iseg_downwei, ng_sm, nlsm_ext, norb_ext, nu_ae
 use Symmetry_Info, only: Mul
 use Definitions, only: iwp
@@ -25,7 +26,7 @@ do im=1,ng_sm
   nu_ae(17+im) = 17+im
 end do
 
-iwmij = 0
+iwmij(:) = 0
 iseg_downwei(nu_ae(1)) = 1
 do imi=1,ng_sm
   iseg_downwei(nu_ae(1+imi)) = nlsm_ext(imi)
@@ -35,7 +36,7 @@ do imi=1,ng_sm
       iwmij(imij) = iwmij(imij)+nlsm_ext(imi)*nlsm_ext(imj)
       cycle
     end if
-    iwmij(1) = iwmij(1)+nlsm_ext(imi)*(nlsm_ext(imi)-1)/2
+    iwmij(1) = iwmij(1)+nTri_Elem(nlsm_ext(imi)-1)
   end do
 end do
 do im=1,ng_sm
@@ -43,7 +44,5 @@ do im=1,ng_sm
   iseg_downwei(nu_ae(17+im)) = iwmij(im)
 end do
 iseg_downwei(nu_ae(18)) = iseg_downwei(nu_ae(18))+norb_ext
-
-return
 
 end subroutine gugadrt_ext_downwalk

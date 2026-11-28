@@ -20,6 +20,7 @@ subroutine Polar(ireturn)
 !             of Lund, SWEDEN.                                         *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri3_Elem1
 use loprop_arrays, only: LP_context_type
 use Data_Structures, only: Allocate_DT, Alloc1DArray_Type, Deallocate_DT
 use Molcas, only: LenIn
@@ -30,15 +31,15 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: i, i_f, iPert, iPlot, iPrint, lMax, LoProp_Mode, LuYou, mElem, MpProp_Level, nAtoms, nBas(8), nBas1, nBas2, &
                      nBasMax, nDim, nij, nOcOb, nOrb(8), nPert, nSize, nStateF, nStateI, nSym, nTemp, nThrs
-real(kind=wp) :: Alpha, Bond_Threshold, CoC(3), Delta, Dlt, dLimmo(2), Energy_Without_FFPT, Ep, SubScale, Thrs1, Thrs2, ThrsMul
-logical(kind=iwp) :: NoField, Standard, Utility, UserDen, PrintDen, SubtractDen, Restart, TDensity, Diffuse(3), Exists, LIonize
+real(kind=wp) :: Alpha, Bond_Threshold, CoC(3), Delta, dLimmo(2), Dlt, Energy_Without_FFPT, Ep, SubScale, Thrs1, Thrs2, ThrsMul
+logical(kind=iwp) :: Diffuse(3), Exists, LIonize, NoField, PrintDen, Restart, Standard, SubtractDen, TDensity, UserDen, Utility
 character(len=12) :: Opt_Method
 type(LP_context_type) :: LP_context
 type(Alloc1DArray_Type) :: D(0:6)
-character(len=LenIn), allocatable :: LblCnt(:)
-character(len=LenIn+4), allocatable :: LblCnt4(:)
 real(kind=wp), allocatable :: Cpl(:,:), CplT(:,:), EC(:,:), Ene_Occ(:), h0(:), MP(:,:,:), MPp(:,:), MPq(:), nxMP(:), Origin(:,:), &
                               Pol(:,:), sq_mu(:,:), sq_temp(:), tmp(:), TP(:), Ttot(:,:), Ttot_Inv(:,:), xMP(:), xxMP(:)
+character(len=LenIn+4), allocatable :: LblCnt4(:)
+character(len=LenIn), allocatable :: LblCnt(:)
 type(Alloc1DArray_Type), allocatable :: imu(:)
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -88,7 +89,7 @@ call mma_deallocate(LP_context%otype)
 call Get_iScalar('Highest Mltpl',lMax)
 write(u6,'(A,I2)') ' Multipole moments will be processed up to order ',lMax
 write(u6,*)
-mElem = (lMax+1)*(lMax+2)*(lMax+3)/6
+mElem = nTri3_Elem1(lMax)
 
 nTemp = nBas1**2
 call mma_allocate(tmp,nTemp,label='tmp')
@@ -118,9 +119,7 @@ if (.not. NoField) then
   do iPert=1,6
     i_f = (iPert+1)/2
     Dlt = -Dlt
-    if ((.not. Restart) .and. (.not. UserDen)) then
-      call Comp_F(h0,imu(i_f)%A,nBas(1),Dlt,Ep,imu(0)%A,CoC(i_f),Origin(i_f,1))
-    end if
+    if ((.not. Restart) .and. (.not. UserDen)) call Comp_F(h0,imu(i_f)%A,nBas(1),Dlt,Ep,imu(0)%A,CoC(i_f),Origin(i_f,1))
     call Get_Density_Matrix(D(iPert),nBas1,nBas2,nBasMax,nBas,nSym,LP_context%P,UserDen,PrintDen,SubtractDen,SubScale, &
                             LP_context%Q_Nuc,nAtoms,iPert,Restart,Utility,TDensity,nStateI,nStateF)
   end do
@@ -138,7 +137,7 @@ call Deallocate_DT(imu)
 
 nPert = 2*3+1
 if (NoField) nPert = 1
-nij = (nAtoms*(nAtoms+1)/2)
+nij = nTri_Elem(nAtoms)
 call mma_allocate(MP,nij,mElem,nPert,label='MP')
 call mma_allocate(sq_temp,nTemp,label='sq_temp')
 call mma_allocate(EC,3,nij,label='EC')
@@ -245,9 +244,7 @@ call mma_deallocate(LP_context%PInv)
 
 if (.not. Restart) then
   LoProp_Mode = 1
-  if (NoField) then
-    LoProp_Mode = 2
-  end if
+  if (NoField) LoProp_Mode = 2
   call Put_iScalar('LoProp Restart',LoProp_Mode)
 end if
 !                                                                      *
@@ -262,4 +259,5 @@ ireturn = 0
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+
 end subroutine Polar

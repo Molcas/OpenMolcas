@@ -23,6 +23,4 @@ integer(kind=iwp) :: i2s_c, isym_c, nel_c, neltot_c, norb_c
 call rdjobiph_cvb('JOBIPH')
 call setjobiph_cvb(nel_c,norb_c,i2s_c,isym_c,neltot_c)
 
-return
-
 end subroutine casinfo2_cvb

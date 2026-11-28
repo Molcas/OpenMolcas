@@ -26,6 +26,4 @@ select case (chr)
     call clearcnt_cvb(3)
 end select
 
-return
-
 end subroutine touchrules_cvb

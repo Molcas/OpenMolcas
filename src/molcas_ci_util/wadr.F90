@@ -22,8 +22,8 @@ implicit none
 private
 
 integer(kind=iwp) :: NLX, nPWXY
-real(kind=wp), allocatable :: CMO(:), D1A(:), D1I(:), DIAF(:), DMAT(:), DSPN(:), FA(:), FI(:), &
-                              FMO(:), FockOcc(:), OccN(:), PA(:), PMAT(:), TUVX(:)
+real(kind=wp), allocatable :: CMO(:), D1A(:), D1I(:), DIAF(:), DMAT(:), DSPN(:), FA(:), FI(:), FMO(:), FockOcc(:), OccN(:), PA(:), &
+                              PMAT(:), TUVX(:)
 
 public :: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FMO, FockOcc, NLX, nPWXY, OccN, PA, PMAT, TUVX
 

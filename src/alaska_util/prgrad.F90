@@ -40,8 +40,8 @@ integer(kind=iwp), external :: isFreeUnit
 ! For Columbus NAC
 call checknadxfl()
 if (nadxfl) then
-   lnadxfl = isFreeUnit(61)
-   call Molcas_Open(lnadxfl,'nadxfl')
+  lnadxfl = isFreeUnit(61)
+  call Molcas_Open(lnadxfl,'nadxfl')
 end if
 
 write(u6,*)
@@ -91,8 +91,6 @@ else
 
 end if
 write(u6,*)
-
-return
 
 contains
 

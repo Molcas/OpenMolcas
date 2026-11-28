@@ -139,6 +139,4 @@ if (nug /= 1) then
 end if
 call mma_deallocate(ka)
 
-return
-
 end subroutine t3loopa

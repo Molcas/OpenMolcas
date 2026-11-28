@@ -85,8 +85,6 @@ call mma_deallocate(DState)
 call mma_deallocate(xxCMO)
 call mma_deallocate(xxOCCN)
 
-return
-
 end subroutine VEMB_Exc_states
 
 #elif ! defined (EMPTY_FILES)

@@ -91,6 +91,4 @@ call mma_deallocate(GrdOO)
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine GrdClc

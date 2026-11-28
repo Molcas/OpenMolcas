@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_CompareNormAndSum(n,nVec,Vec,J1,iSym,irc)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Compare norm and sum of vectors against values stored in buffer

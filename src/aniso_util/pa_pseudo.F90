@@ -157,6 +157,4 @@ call mma_deallocate(hzee)
 call mma_deallocate(s_so2)
 call mma_deallocate(z)
 
-return
-
 end subroutine pa_pseudo

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_Tra_1(COrb1,COrb2,Diag,DoDiag,Wrk,lWrk,iSym,iMoType1,iMoType2)
-!
 ! Thomas Bondo Pedersen, Dec. 2010.
 !
 ! Purpose: transform Cholesky vectors to (pq) MO basis for symmetry

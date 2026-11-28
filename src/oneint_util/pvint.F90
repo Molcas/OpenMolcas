@@ -19,7 +19,7 @@
 subroutine PVInt( &
 #                define _CALLING_
 #                include "int_interface.fh"
-                 , Kernel)
+                 ,Kernel)
 
 !***********************************************************************
 !                                                                      *
@@ -99,7 +99,7 @@ end if
 !                                                                      *
 ipOff = ipA-1
 do iBeta=1,nBeta
-  Array(ipOff+1:ipOff+nAlpha) = Alpha
+  Array(ipOff+1:ipOff+nAlpha) = Alpha(:)
   ipOff = ipOff+nAlpha
 end do
 #ifdef _DEBUGPRINT_

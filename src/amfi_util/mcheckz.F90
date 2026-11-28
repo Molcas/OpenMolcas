@@ -36,6 +36,4 @@ if (abs(int12b+int34a) == 0) return
 if (abs(int12b-int34a) == 0) return
 mcheckz = 0
 
-return
-
 end function mcheckz

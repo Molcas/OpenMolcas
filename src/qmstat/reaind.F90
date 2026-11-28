@@ -17,7 +17,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iCNum, indma, nClas
-real(kind=wp), intent(in) :: GP(3,nPol*nPart), DistIm(nCent,nClas,nCent,nClas), DT(3,nPol*nPart)
+real(kind=wp), intent(in) :: GP(3,nPol*nPart), DT(3,nPol*nPart), DistIm(nCent,nClas,nCent,nClas)
 real(kind=wp), intent(out) :: Sum1, s90um
 integer(kind=iwp) :: i, j, k, l
 real(kind=wp) :: D, D1(3), Q1, Q2, x, X1, y, z
@@ -72,7 +72,5 @@ do i=iCnum+1,nPart
     end do
   end do
 end do
-
-return
 
 end subroutine ReaInd

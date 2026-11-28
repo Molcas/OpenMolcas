@@ -13,6 +13,7 @@ subroutine ORTHO_MOTRA(nSym,nBas,nDel,Ovlp,CMO)
 ! Objective: Orthonormalize input vectors
 !           (Gram-Schmidt orthogonalization)
 
+use Index_Functions, only: nTri_Elem
 use motra_global, only: N2MAX
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -43,8 +44,8 @@ do ISYM=1,NSYM
     call DGEMM_('T','N',NORBI,NORBI,NBAS(ISYM),One,CMO(IM),NBAS(ISYM),W2,NBAS(ISYM),Zero,W1,NORBI)
     call ORTHOX_MOTRA(W1,CMO(IM),NORBI,NBAS(ISYM))
   end if
-  IJ = IJ+NBAS(ISYM)*(NBAS(ISYM)+1)/2
-  IM = IM+NBAS(ISYM)*NBAS(ISYM)
+  IJ = IJ+nTri_Elem(NBAS(ISYM))
+  IM = IM+NBAS(ISYM)**2
 end do
 
 ! Deallocate work space and exit
@@ -52,7 +53,5 @@ end do
 call mma_deallocate(W1)
 call mma_deallocate(W2)
 call mma_deallocate(W3)
-
-return
 
 end subroutine ORTHO_MOTRA

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_X_Init_Par(irc,isDF)
-!
 ! Purpose: setup for parallel Cholesky/DF.
 
 use Definitions, only: iwp

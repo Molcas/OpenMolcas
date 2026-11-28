@@ -73,6 +73,4 @@ if (IPRINT > 30) then
   write(u6,*) ' ISGN : ',ISGN
 end if
 
-return
-
 end subroutine ORDSTR

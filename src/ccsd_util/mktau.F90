@@ -20,6 +20,7 @@ subroutine mktau(wrk,wrksize,t2,t1a,t1b,fact,rc)
 ! fact - numerical factor (I)
 ! rc   - return (error) code
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: Map_Type, noa, nob, nva, nvb
 use Definitions, only: wp, iwp
 
@@ -85,8 +86,8 @@ else if ((t2%d(0,6) == 4) .and. (t2%d(0,1) == 3)) then
     else if ((syma == symi) .and. (symb == symj) .and. (syma == symj) .and. (t2%d(iit2,2) > 0)) then
       !I.2.* case T2(sym1,sym1,sym1,sym1)
 
-      dimab = (dima*(dima-1))/2
-      dimij = (dimi*(dimi-1))/2
+      dimab = nTri_Elem(dima-1)
+      dimij = nTri_Elem(dimi-1)
       call mktauhelp2(wrk(post2),wrk(post11),dimab,dimij,dima,dimi,fact)
 
     end if
@@ -120,8 +121,8 @@ else if ((t2%d(0,6) == 4) .and. (t2%d(0,1) == 4)) then
     else if ((syma == symi) .and. (symb == symj) .and. (syma == symj) .and. (t2%d(iit2,2) > 0)) then
       !I.3.* case T2(sym1,sym1,sym1,sym1)
 
-      dimab = (dima*(dima-1))/2
-      dimij = (dimi*(dimi-1))/2
+      dimab = nTri_Elem(dima-1)
+      dimij = nTri_Elem(dimi-1)
       call mktauhelp2(wrk(post2),wrk(post11),dimab,dimij,dima,dimi,fact)
 
     end if
@@ -133,7 +134,5 @@ else
   rc = 1
   return
 end if
-
-return
 
 end subroutine mktau

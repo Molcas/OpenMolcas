@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_SubScr_Init()
-!
 ! Purpose: initialize screening in vector subtraction.
 
 use Cholesky, only: DSPNm, DSubScr, nnBstR, nnShl, nSym

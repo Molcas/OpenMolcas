@@ -32,6 +32,4 @@ end if
 Mem = Mem+1+nTri_Elem1(la)*nTri_Elem1(lb+1)*3
 Mem = Mem+nTri_Elem1(la)*nTri_Elem1(lb)*6
 
-return
-
 end subroutine QpVmem

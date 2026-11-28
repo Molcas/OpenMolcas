@@ -45,8 +45,8 @@ implicit none
 real(kind=wp), intent(inout) :: S1(lRoots,lRoots)
 real(kind=wp), intent(in) :: S2(lRoots,lRoots)
 integer(kind=iwp) :: istop, jRoot, kRoot, maxS1
-integer(kind=iwp), allocatable :: iTemp(:)
 real(kind=wp) :: S1jk, S1max, S2jk
+integer(kind=iwp), allocatable :: iTemp(:)
 
 if (ITER == 1) return
 
@@ -113,12 +113,8 @@ if (istop >= 1) then
     write(u6,'(6X,A)') 'The projection of the CI vector(s) onto the model vector(s)'
     write(u6,'(6X,A)') 'is smaller than half the norm of the subspace.'
   end if
-  if (btest(istop,1)) then
-    write(u6,'(6X,A)') 'The overlap of the projected CI vector(s) and the model vector(s) is smaller than 0.1'
-  end if
-  if (btest(istop,2)) then
-    write(u6,'(6X,A)') 'The weight(s) of the subspace is(are) smaller than 30% of the total wave function(s)'
-  end if
+  if (btest(istop,1)) write(u6,'(6X,A)') 'The overlap of the projected CI vector(s) and the model vector(s) is smaller than 0.1'
+  if (btest(istop,2)) write(u6,'(6X,A)') 'The weight(s) of the subspace is(are) smaller than 30% of the total wave function(s)'
   write(u6,'(6X,A)') 'Please, check your model space'
   write(u6,'(6X,A)') 'The program stops after the next iteration'
   write(u6,'(6X,A)') repeat('=',120)
@@ -130,7 +126,5 @@ else
 end if
 
 call mma_deallocate(iTemp)
-
-return
 
 end subroutine CiSelect

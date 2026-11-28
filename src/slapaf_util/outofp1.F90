@@ -161,7 +161,6 @@ call RecPrt('Outofp: B matrix',' ',Bt,3,nCent)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine OutofP1
 

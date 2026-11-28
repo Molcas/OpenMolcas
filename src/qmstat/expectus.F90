@@ -62,7 +62,7 @@ if (QMMethod(1:5) == 'RASSI') then
   end do
   call mma_deallocate(DTmp)
 
-else if (QMMethod(1:5) == 'SCF  ') then
+else if (QMMethod(1:5) == 'SCF') then
   ! If it's SCF we are running.
 
   nDTri = nTri_Elem(nDim)
@@ -86,7 +86,5 @@ else
 end if
 
 ! What's you major malfunction, numb nuts!
-
-return
 
 end subroutine Expectus

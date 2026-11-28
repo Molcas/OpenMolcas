@@ -87,6 +87,4 @@ call WRVEC(filename,LUNIT,'COE',NSYM_,NBAS_,NORB,REORD,AMPS,DYSEN,DUMMY,TITLE)
 
 call mma_deallocate(REORD)
 
-return
-
 end subroutine WRVEC_DYSON
