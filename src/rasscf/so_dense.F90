@@ -1083,6 +1083,9 @@ function SO_Supported(Why) result(Res)
   ! adds orbital-dependent terms to the Hamiltonian of SGFCIN (reaction
   ! field, ESPF, CAS-DFT, orbital-free or potential embedding), a CASVB
   ! wave function or RAS/GAS spaces is not covered; super-CI is used then.
+  ! Nor is a CI solver whose states are not RASSCF's own CI vectors (DMRG,
+  ! Dice, NECI, ...): not tested with the second-order steps, whose cost per
+  ! macro iteration (WMK: one full solve per micro-iteration) is not known.
   ! Why (optional out): the reason, blank if supported (printed with the
   ! optimization specifications, WMK_Print_Settings)
   use CI_Input, only: iDoGas, NRS1, NRS3
@@ -1091,6 +1094,7 @@ function SO_Supported(Why) result(Res)
   use rctfld_module, only: lRF
   use OFEmbed, only: Do_OFemb
   use casvb_global, only: ifvb
+  use RAS_Solver, only: Solver_Has_CI_Vectors
   character(len=*), intent(out), optional :: Why
   logical(kind=iwp) :: Res
   logical(kind=iwp) :: Do_ESPF, Found
@@ -1108,6 +1112,7 @@ function SO_Supported(Why) result(Res)
   if (KSDFT(1:3) /= 'SCF') Reason = 'CAS-DFT'
   if (Do_OFemb .or. (iEmb == 1)) Reason = 'embedding'
   if (ifvb /= 0) Reason = 'CASVB'
+  if (.not. Solver_Has_CI_Vectors()) Reason = 'CI solver without CI vectors'
   Res = (Reason == '')
   if (present(Why)) Why = Reason
 end function SO_Supported

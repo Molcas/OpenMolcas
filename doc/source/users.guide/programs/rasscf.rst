@@ -2985,10 +2985,13 @@ energies and density matrices; the solver's own settings go in the
   state in orbital space) is rarely what is wanted; if it is, ``TWOStep`` with
   a larger level shift (:kword:`LEVShft`) may help to force convergence to it.
 
-  Super-CI steps are used throughout in three cases:
+  Super-CI steps are used throughout in four cases:
 
   * wave functions or Hamiltonians that the second-order energy model does not
-    cover (reaction field, ESPF, CAS-DFT, embedding, CASVB);
+    cover (RAS or GAS spaces, reaction field, ESPF, CAS-DFT, embedding, CASVB);
+  * CI solvers other than the CI of RASSCF itself (:kword:`CISOlver` DMRG
+    back-ends, Dice, NECI, ...): the second-order steps are not yet tested with
+    them;
   * when the second-order quantities do not fit into the available memory
     (:variable:`MOLCAS_MEM`; a line in the output gives the memory needed);
   * in the final iteration.
