@@ -22,7 +22,7 @@ subroutine CnstAB_SSDM(NBSQT,DPT2AO,SSDM)
 use Symmetry_Info, only: Mul
 use ChoVec_io, only: NVLOC_CHOBATCH
 use Cholesky, only: InfVec, nnBstR
-use ChoCASPT2, only: MaxVec_PT2, MXNVC, NCHSPC, NumCho_PT2
+use ChoCASPT2, only: MaxVec_PT2, MXNVC, NumCho_PT2
 use caspt2_global, only: LuAPT2, LuGAMMA
 use caspt2_module, only: NASHT, NBAS, NBAST, NBTCH, NBTCHES, NSYM
 #ifdef _MOLCAS_MPP_
@@ -35,20 +35,18 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT
 real(kind=wp), intent(in) :: DPT2AO(NBSQT), SSDM(NBSQT)
-integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, id, iHi, iLo, ILOC, INFO, iost, ipChoV(8), ipV1, ipV2, IRC, iSkip(8), iSym, iVec, j, &
-                     JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, jVec, lRealName, MUSED, MXRED, nBasI, NBATCH, nScr, NUMV, &
-                     NVECS_RED, NVMX, NVRD
+integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, id, iHi, iLo, ILOC, INFO, iost, ipChoV(8), ipV1, ipV2, IRC, iSkip(8), iSym, iVec, &
+                     iVecSTA, j, JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, jVec, lRealName, MaxMem, MUSED, nBasI, NBATCH, &
+                     nScr, NSQV, NUMV, NVCHUNK, NVCMAX, NVECS_RED, nVecT, NVMX, NVRD, NVSUB
 logical(kind=iwp) :: is_error
 character(len=4096) :: RealName
 real(kind=wp) :: Dum(1)
-real(kind=wp), allocatable :: A_PT2(:), ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), Eig(:), EigS(:), Scr(:), V1(:), V2(:), &
-                              Vec(:,:), VecS(:,:), WRK(:)
+real(kind=wp), allocatable :: A_PT2(:), Buffer(:,:), ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoVec(:), Eig(:), EigS(:), Scr(:), &
+                              V1(:), V2(:), Vec(:,:), VecS(:,:), WRK(:)
 integer(kind=iwp), external :: isFreeUnit
 real(kind=wp), external :: ddot_
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: JVG, KNUM, KV1, KV2, MaxMem, nChunk, nVecT
 integer(kind=iwp), allocatable :: map2(:)
-real(kind=wp), allocatable :: Buffer(:,:)
 #endif
 
 iSym = 1 !! iSym0
@@ -68,7 +66,6 @@ call PrgmTranslate('GAMMA',RealName,lRealName)
 LuGAMMA = isFreeUnit(LuGAMMA)
 call MOLCAS_Open_Ext2(LuGamma,RealName(1:lRealName),'DIRECT','UNFORMATTED',iost,.true.,nBas(iSym)**2*8,'OLD',is_error)
 
-call mma_allocate(CHSPC,NCHSPC,Label='CHSPC')
 call mma_allocate(WRK,nBasT**2,Label='WRK')
 !! V(P) = (mu nu|P)*D_{mu nu}
 call mma_allocate(V1,MaxVec_PT2,Label='V1')
@@ -116,15 +113,20 @@ if (is_real_par()) then
 end if
 #endif
 
-!! ChoHalf(mu a,P) = (mu nu|P)*VecS(nu,a), DChoHalf(mu a,P) = D_{mu rho}*ChoHalf(rho a,P)*EigS(a)
+! ChoHalf(mu a,P) = (mu nu|P)*VecS(nu,a), DChoVec(mu a) = D_{mu rho}*ChoHalf(rho a,P)*EigS(a)
 call mma_allocate(ChoHalf,nBasI*nAshT,NumCho_PT2(iSym),Label='ChoHalf')
-call mma_allocate(DChoHalf,nBasI*nAshT,NumCho_PT2(iSym),Label='DChoHalf')
+call mma_allocate(DChoVec,nBasI*nAshT,Label='DChoVec')
 
 ! the most vectors in one batch
 NVMX = maxval(NVLOC_CHOBATCH(NBTCHES(iSym)+1:NBTCHES(iSym)+NBTCH(iSym)))
-! For the reduced vectors: use up to 90% of the free memory
-call mma_MaxDBLE(MXRED)
-call mma_allocate(ChoRed,max(min(nnBstR(iSym,1)*NVMX,int(0.9_wp*MXRED,kind=iwp)),nnBstR(iSym,1)),Label='ChoRed')
+call mma_MaxDBLE(MaxMem)
+NSQV = 0
+do i=1,nSym
+  NSQV = NSQV+NBAS(i)*NBAS(Mul(iSym,i))
+end do
+NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp))/(NSQV+nnBstR(iSym,1))))
+call mma_allocate(CHSPC,NSQV*NVSUB,Label='CHSPC')
+call mma_allocate(ChoRed,nnBstR(iSym,1)*NVSUB,Label='ChoRed')
 
 JRED1 = 1
 JRED2 = 0
@@ -139,6 +141,7 @@ if (is_real_par()) then
   MAP2(:) = 0
   MAP2(myRank+1) = sum(NumCho_PT2(1:nSym)) ! MJRED2-JRED1+1
   call GAIGOP(MAP2,NPROCS,'+')
+  nVecT = sum(MAP2)
 
   do i=nprocs,2,-1
     map2(i) = sum(map2(1:i-1))+1
@@ -146,8 +149,11 @@ if (is_real_par()) then
   map2(1) = 1
   ipV1 = map2(myRank+1)
   ipV2 = map2(myRank+1)
+  call mma_deallocate(MAP2)
+  A_PT2(:) = A_PT2/real(NPROCS,kind=wp)
 else
 #endif
+  nVecT = NumCho_PT2(iSym)
   ipV1 = 1
   ipV2 = 1
 #ifdef _MOLCAS_MPP_
@@ -189,84 +195,76 @@ do JRED=JRED1,JRED2
     JREDC = JRED
     NVRD = 0
     do while (NVRD < JNUM)
-      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+JNUM-1,iSym,NUMV,JREDC,MUSED)
+      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+min(NVRD+NVSUB,JNUM)-1,iSym,NUMV,JREDC,MUSED)
       j = 1
       do i=1,nSym
-        ipChoV(i) = j+NBAS(i)*NBAS(Mul(iSym,i))*NVRD
-        j = j+NBAS(i)*NBAS(Mul(iSym,i))*JNUM
+        ipChoV(i) = j
+        j = j+NBAS(i)*NBAS(Mul(iSym,i))*NUMV
       end do
-      if (NVRD == 0) CHSPC(1:j-1) = Zero
+      CHSPC(1:j-1) = Zero
       call Cho_ReOrdr(IRC,ChoRed,size(ChoRed),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
-      NVRD = NVRD+NUMV
-    end do
 
-    do iVec=1,JNUM
-      jVec = JV1+iVec-1
-      V1(ipV1+jVec-1) = DDot_(nBasI**2,DPT2AO,1,CHSPC(1+nBasI**2*(iVec-1)),1)
-      V2(ipV2+jVec-1) = DDot_(nBasI**2,SSDM,1,CHSPC(1+nBasI**2*(iVec-1)),1)
-      call DGemm_('N','N',nBasI,nAshT,nBasI,One,CHSPC(1+nBasI**2*(iVec-1)),nBasI,VecS,nBasI,Zero,ChoHalf(1,jVec),nBasI)
-      call DGemm_('N','N',nBasI,nAshT,nBasI,One,DPT2AO,nBasI,ChoHalf(1,jVec),nBasI,Zero,DChoHalf(1,jVec),nBasI)
-      do i=1,nAshT
-        call DScal_(nBasI,EigS(i),DChoHalf(1+nBasI*(i-1),jVec),1)
+      do iVec=1,NUMV
+        jVec = JV1+NVRD+iVec-1
+        V1(ipV1+jVec-1) = DDot_(nBasI**2,DPT2AO,1,CHSPC(1+nBasI**2*(iVec-1)),1)
+        V2(ipV2+jVec-1) = DDot_(nBasI**2,SSDM,1,CHSPC(1+nBasI**2*(iVec-1)),1)
+        call DGemm_('N','N',nBasI,nAshT,nBasI,One,CHSPC(1+nBasI**2*(iVec-1)),nBasI,VecS,nBasI,Zero,ChoHalf(1,jVec),nBasI)
+        call DGemm_('N','N',nBasI,nAshT,nBasI,One,DPT2AO,nBasI,ChoHalf(1,jVec),nBasI,Zero,DChoVec,nBasI)
+        do i=1,nAshT
+          call DScal_(nBasI,EigS(i),DChoVec(1+nBasI*(i-1)),1)
+        end do
+        !! Read, add, and save the B_PT2 contribution
+        read(LuGAMMA,rec=jVec) WRK(1:nBasT**2)
+        !! The contributions are doubled,
+        !! because halved in PGet1_RI3?
+        !! Coulomb
+        WRK(1:nBasT**2) = WRK(1:nBasT**2)+V2(ipV2+jVec-1)*DPT2AO(1:nBasT**2)+V1(ipV1+jVec-1)*SSDM(1:nBasT**2)
+        !! Exchange: B_SSDM(mu,nu,P) = D_{mu rho}*(rho sigma|P)*SSDM_{sigma nu}
+        call DGemm_('N','T',nBasI,nBasI,nAshT,-One,DChoVec,nBasI,VecS,nBasI,One,WRK,nBasI)
+        write(LuGAMMA,rec=jVec) WRK(1:nBasT**2)
       end do
-    end do
-
-    !! Read, add, and save the B_PT2 contribution
-    do iVec=1,JNUM
-      read(LuGAMMA,rec=JV1+iVec-1) WRK(1:nBasT**2)
-      !! The contributions are doubled,
-      !! because halved in PGet1_RI3?
-      !! Coulomb
-      WRK(1:nBasT**2) = WRK(1:nBasT**2)+V2(ipV2+JV1+iVec-2)*DPT2AO(1:nBasT**2)+V1(ipV1+JV1+iVec-2)*SSDM(1:nBasT**2)
-      !! Exchange: B_SSDM(mu,nu,P) = D_{mu rho}*(rho sigma|P)*SSDM_{sigma nu}
-      call DGemm_('N','T',nBasI,nBasI,nAshT,-One,DChoHalf(1,JV1+iVec-1),nBasI,VecS,nBasI,One,WRK,nBasI)
-      write(LuGAMMA,rec=JV1+iVec-1) WRK(1:nBasT**2)
+      NVRD = NVRD+NUMV
     end do
     JV1 = JV1+JNUM
   end do
 end do
 call mma_deallocate(ChoRed)
+call mma_deallocate(CHSPC)
+call mma_deallocate(DChoVec)
 
 !! Exchange part of A_PT2
+call mma_MaxDBLE(MaxMem)
+NVCMAX = max(1,min(nVecT,MaxMem/(2*nBasI*nAshT)))
+#ifdef _MOLCAS_MPP_
+if (is_real_par()) call GAIGOP_SCAL(NVCMAX,'min')
+#endif
+call mma_allocate(Buffer,nBasI*nAshT,NVCMAX,Label='Buffer')
+do iVecSTA=0,nVecT-1,NVCMAX
+  NVCHUNK = min(NVCMAX,nVecT-iVecSTA)
+  Buffer(:,1:NVCHUNK) = Zero
+  do jVec=max(iVecSTA-ipV1+2,1),min(iVecSTA+NVCHUNK-ipV1+1,NumCho_PT2(iSym))
+    call DGemm_('N','N',nBasI,nAshT,nBasI,One,DPT2AO,nBasI,ChoHalf(1,jVec),nBasI,Zero,Buffer(1,ipV1+jVec-iVecSTA-1),nBasI)
+    do i=1,nAshT
+      call DScal_(nBasI,EigS(i),Buffer(1+nBasI*(i-1),ipV1+jVec-iVecSTA-1),1)
+    end do
+  end do
+#ifdef _MOLCAS_MPP_
+  if (is_real_par()) call GADGOP(Buffer,nBasI*nAshT*NVCHUNK,'+')
+#endif
+  if (NumCho_PT2(iSym) > 0) &
+    call DGEMM_('T','N',NVCHUNK,NumCho_PT2(iSym),nBasI*nAshT,-One,Buffer,nBasI*nAshT,ChoHalf,nBasI*nAshT, &
+                One,A_PT2(iVecSTA+1+MaxVec_PT2*(ipV1-1)),MaxVec_PT2)
+end do
+call mma_deallocate(Buffer)
 #ifdef _MOLCAS_MPP_
 if (is_real_par()) then
-  !! DChoHalf of all the ranks is collected in chunks of vectors and contracted with the local ChoHalf.
-  A_PT2(:) = A_PT2/real(NPROCS,kind=wp)
-  nVecT = NumCho_PT2(iSym)
-  call GAIGOP_SCAL(nVecT,'+')
-  call mma_MaxDBLE(MaxMem)
-  nChunk = max(1,min(nVecT,MaxMem/(2*nBasI*nAshT)))
-  call GAIGOP_SCAL(nChunk,'min')
-  call mma_allocate(Buffer,nBasI*nAshT,nChunk,Label='Buffer')
-  JVG = MAP2(myRank+1)
-  do KV1=1,nVecT,nChunk
-    KNUM = min(nChunk,nVecT-KV1+1)
-    KV2 = KV1+KNUM-1
-    Buffer(:,1:KNUM) = Zero
-    do jVec=max(KV1-JVG+1,1),min(KV2-JVG+1,NumCho_PT2(iSym))
-      Buffer(:,JVG+jVec-KV1) = DChoHalf(:,jVec)
-    end do
-    call GADGOP(Buffer,nBasI*nAshT*KNUM,'+')
-    if (NumCho_PT2(iSym) > 0) &
-      call DGEMM_('T','N',KNUM,NumCho_PT2(iSym),nBasI*nAshT,-One,Buffer,nBasI*nAshT,ChoHalf,nBasI*nAshT, &
-                  One,A_PT2(KV1+MaxVec_PT2*(JVG-1)),MaxVec_PT2)
-  end do
-  call mma_deallocate(Buffer)
   call GADGOP(A_PT2,MaxVec_PT2**2,'+')
-
   call GADGOP(V1,MaxVec_PT2,'+')
   call GADGOP(V2,MaxVec_PT2,'+')
-  call mma_deallocate(MAP2)
-else
-#endif
-  call DGEMM_('T','N',NumCho_PT2(iSym),NumCho_PT2(iSym),nBasI*nAshT,-One,DChoHalf,nBasI*nAshT,ChoHalf,nBasI*nAshT, &
-              One,A_PT2,MaxVec_PT2)
-#ifdef _MOLCAS_MPP_
 end if
 #endif
 
-!! Coulomb for A_PT2
-!! Consider using DGER?
+! Coulomb for A_PT2
 call DGEMM_('N','T',MaxVec_PT2,MaxVec_PT2,1,Two,V1,MaxVec_PT2,V2,MaxVec_PT2,One,A_PT2,MaxVec_PT2)
 
 ! write to A_PT2 in LUAPT2
@@ -278,13 +276,11 @@ close(LuGAMMA)
 
 call mma_deallocate(A_PT2)
 
-call mma_deallocate(CHSPC)
 call mma_deallocate(WRK)
 call mma_deallocate(V1)
 call mma_deallocate(V2)
 call mma_deallocate(EigS)
 call mma_deallocate(VecS)
 call mma_deallocate(ChoHalf)
-call mma_deallocate(DChoHalf)
 
 end subroutine CnstAB_SSDM

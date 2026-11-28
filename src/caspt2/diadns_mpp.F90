@@ -91,37 +91,46 @@ contains
 
 subroutine Redist_Rows(V,AmpLoc)
 
+use, intrinsic :: iso_c_binding, only: c_int
+use Definitions, only: RtoB
+
 real(kind=wp), intent(in) :: V(NIN,NCOLS)
 real(kind=wp), intent(out) :: AmpLoc(NINLOC,NIS)
-integer(kind=iwp) :: IRANK, IROW, ISD, J, JSTA
+integer(kind=iwp) :: IROW, ISD, J, JOFF, JRANK, JSTA, NCOLMX, NW, NWR
 integer(kind=MPIInt) :: IERR
 integer(kind=MPIInt), allocatable :: RCOUNT(:), RDISP(:), SCOUNT(:), SDISP(:)
 real(kind=wp), allocatable :: SENDBUF(:)
+integer(kind=iwp), parameter :: MAXRECV = (huge(1_c_int)-mod(int(huge(1_c_int),kind=iwp),RtoB))/RtoB
 
-! Redistribute the column stripe V of this rank (NIN,NCOLS) into the row stripe AmpLoc (NINLOC,NIS) with one MPI_AllToAllV
+! Redistribute the column stripe V of this rank (NIN,NCOLS) into the row stripe AmpLoc (NINLOC,NIS) with MPI_AllToAllV
+
+NCOLMX = max(1,MAXRECV/max(NIN,1))
 
 call mma_allocate(RCOUNT,nProcs,Label='RCOUNT')
 call mma_allocate(RDISP,nProcs,Label='RDISP')
 call mma_allocate(SCOUNT,nProcs,Label='SCOUNT')
 call mma_allocate(SDISP,nProcs,Label='SDISP')
-call mma_allocate(SENDBUF,NIN*NCOLS,Label='SENDBUF')
+call mma_allocate(SENDBUF,max(1,NIN*min(NCOLMX,NCOLS)),Label='SENDBUF')
 
-IROW = 1
-JSTA = 0
-do IRANK=1,nProcs
-  ISD = (IROW-1)*NCOLS
-  SCOUNT(IRANK) = int(NROWS(IRANK)*NCOLS,kind=MPIInt)
-  SDISP(IRANK) = int(ISD,kind=MPIInt)
-  do J=1,NCOLS
-    SENDBUF(ISD+(J-1)*NROWS(IRANK)+1:ISD+J*NROWS(IRANK)) = V(IROW:IROW+NROWS(IRANK)-1,J)
+do JOFF=0,maxval(NCOLSP)-1,NCOLMX
+  NW = max(0,min(NCOLMX,NCOLS-JOFF))
+  IROW = 1
+  JSTA = 0
+  do JRANK=1,nProcs
+    ISD = (IROW-1)*NW
+    SCOUNT(JRANK) = int(NROWS(JRANK)*NW,kind=MPIInt)
+    SDISP(JRANK) = int(ISD,kind=MPIInt)
+    do J=1,NW
+      SENDBUF(ISD+(J-1)*NROWS(JRANK)+1:ISD+J*NROWS(JRANK)) = V(IROW:IROW+NROWS(JRANK)-1,JOFF+J)
+    end do
+    NWR = max(0,min(NCOLMX,NCOLSP(JRANK)-JOFF))
+    RCOUNT(JRANK) = int(NINLOC*NWR,kind=MPIInt)
+    RDISP(JRANK) = int(NINLOC*(JSTA+JOFF),kind=MPIInt)
+    IROW = IROW+NROWS(JRANK)
+    JSTA = JSTA+NCOLSP(JRANK)
   end do
-  RCOUNT(IRANK) = int(NINLOC*NCOLSP(IRANK),kind=MPIInt)
-  RDISP(IRANK) = int(NINLOC*JSTA,kind=MPIInt)
-  IROW = IROW+NROWS(IRANK)
-  JSTA = JSTA+NCOLSP(IRANK)
+  call MPI_AllToAllV(SENDBUF,SCOUNT,SDISP,MPI_REAL8,AmpLoc,RCOUNT,RDISP,MPI_REAL8,MPI_COMM_WORLD,IERR)
 end do
-
-call MPI_AllToAllV(SENDBUF,SCOUNT,SDISP,MPI_REAL8,AmpLoc,RCOUNT,RDISP,MPI_REAL8,MPI_COMM_WORLD,IERR)
 
 call mma_deallocate(RCOUNT)
 call mma_deallocate(RDISP)

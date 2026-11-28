@@ -92,6 +92,9 @@ end do
 
 ! Dummy values necessary for fooling syntax checkers:
 call mma_MaxDBLE(memmax)
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call GAIGOP_SCAL(memmax,'min')
+#endif
 ! Use *almost* all remaining memory:
 memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
 

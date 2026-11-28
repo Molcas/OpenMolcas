@@ -77,6 +77,7 @@ use PrintLevel, only: VERBOSE
 use EQSOLV, only: IVECC2
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
+use, intrinsic :: iso_c_binding, only: c_int
 use allgather_wrapper, only: allgather
 use GA_Wrapper, only: GA_NNodes, GA_NodeId
 use Para_Info, only: Is_Real_Par
@@ -113,6 +114,8 @@ real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ05 = sqrt(Half
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: myRank, NPROCS
 integer(kind=iwp), allocatable :: NVRank(:,:)
+! MAXRECV: largest element count passing the 2 GB byte check in ALLGATHER_R
+integer(kind=iwp), parameter :: MAXRECV = (huge(1_c_int)-mod(int(huge(1_c_int),kind=iwp),RtoB))/RtoB
 #endif
 
 nSh(1:nSym,Inactive) = NISH(1:nSym)
@@ -1718,7 +1721,7 @@ subroutine Cnst_A_PT2(block1,block2)
   integer(kind=iwp), intent(in) :: block1, block2
   integer(kind=iwp) :: ndim1
 # ifdef _MOLCAS_MPP_
-  integer(kind=iwp) :: ICOL, iRank, IROW, NSEND, NVR
+  integer(kind=iwp) :: ICOL, iRank, IROW, iVecSTA, NVCHUNK, NVCMAX, NVR
 # endif
 
   ndim1 = nSh(iSym0,block1)*nSh(iSym0,block2)
@@ -1735,11 +1738,17 @@ subroutine Cnst_A_PT2(block1,block2)
     do iRank=0,NPROCS-1
       NVR = NVRank(iRank+1,IBGRP)
       if (NVR == 0) cycle
-      NSEND = 0
-      if (iRank == myRank) NSEND = ndim1*NVR
-      call allgather(BRA,NSEND,BRAD,ndim1*NVR)
       IROW = sum(NVRank(1:iRank,:))+sum(NVRank(iRank+1,1:IBGRP-1))+1
-      call DGEMM_('T','N',NVR,NVJ,ndim1,One,BRAD,ndim1,KET,ndim1,One,A_PT2(IROW,ICOL),MaxVec_PT2)
+      NVCMAX = max(1,MAXRECV/ndim1)
+      do iVecSTA=0,NVR-1,NVCMAX
+        NVCHUNK = min(NVCMAX,NVR-iVecSTA)
+        if (iRank == myRank) then
+          call allgather(BRA(1+ndim1*iVecSTA:),ndim1*NVCHUNK,BRAD,ndim1*NVCHUNK)
+        else
+          call allgather(BRA,0,BRAD,ndim1*NVCHUNK)
+        end if
+        call DGEMM_('T','N',NVCHUNK,NVJ,ndim1,One,BRAD,ndim1,KET,ndim1,One,A_PT2(IROW+iVecSTA,ICOL),MaxVec_PT2)
+      end do
     end do
   else
 # endif
@@ -1754,7 +1763,6 @@ end subroutine Cnst_A_PT2
 subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
 
 # ifdef _MOLCAS_MPP_
-  use, intrinsic :: iso_c_binding, only: c_int
   use caspt2_global, only: LURHS
   use caspt2_module, only: IOFFRHS
 # endif
@@ -1764,8 +1772,6 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
 # ifdef _MOLCAS_MPP_
   integer(kind=iwp) :: IDISK, IHI, ILO, IOFF, JEND, JHI, JLO, JSTA, NCOLMX, NLOC, NSEND
   real(kind=wp), allocatable :: TLOC(:)
-  integer(kind=iwp), parameter :: MAXRECV = (huge(1_c_int)-mod(int(huge(1_c_int),kind=iwp),RtoB))/RtoB
-  ! MAXRECV: largest element count passing the 2 GB byte check in ALLGATHER_R
 # endif
 
   !! Read an amplitude array and replicate it on every process

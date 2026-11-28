@@ -17,7 +17,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
 use Cholesky, only: InfVec, nnBstR
-use ChoCASPT2, only: MXNVC, NCHSPC, NUMCHO_PT2
+use ChoCASPT2, only: MXNVC, NUMCHO_PT2
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
 #endif
@@ -31,9 +31,9 @@ integer(kind=iwp), intent(in) :: NBSQT, iSym0, iSymI, iSymJ, iSymK, iSymL0, nDen
 real(kind=wp), intent(inout) :: DAO(NBSQT,nDens)
 real(kind=wp), intent(out) :: FMO(NBSQT,nDens)
 real(kind=wp), intent(in) :: CMO(NBSQT)
-integer(kind=iwp) :: i, IBATCH, iDens, IBATCH_TOT, ILOC, ipChoV(8), ipVec, IRC, iSkip(8), iSMax, iSym, iSymIJ, iSymL, iVec, j, &
-                     JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, MUSED, MXRED, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, &
-                     nBasL, NBATCH, nOrbI, NUMV, NVECS_RED, NVMX, NVRD
+integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, iDens, ILOC, ipChoV(8), ipVec, IRC, iSkip(8), iSMax, iSym, iSymIJ, iSymL, iVec, j, &
+                     JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, MaxMem, MUSED, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, &
+                     NBATCH, nOrbI, NSQV, NUMV, NVECS_RED, NVMX, NVRD, NVSUB
 real(kind=wp) :: Scal, tmp
 logical(kind=iwp) :: MOtrf
 real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), FAO(:,:), WRK1(:)
@@ -94,10 +94,14 @@ FAO(:,:) = Zero
 
 ! the most vectors in one batch
 NVMX = maxval(NVLOC_CHOBATCH(NBTCHES(iSym)+1:NBTCHES(iSym)+NBTCH(iSym)))
-call mma_allocate(CHSPC,NCHSPC,Label='CHSPC')
-! For the reduced vectors: use up to 90% of the free memory
-call mma_MaxDBLE(MXRED)
-call mma_allocate(ChoRed,max(min(nnBstR(iSym,1)*NVMX,int(0.9_wp*MXRED,kind=iwp)),nnBstR(iSym,1)),Label='ChoRed')
+call mma_MaxDBLE(MaxMem)
+NSQV = 0
+do i=1,nSym
+  NSQV = NSQV+NBAS(i)*NBAS(Mul(iSym,i))
+end do
+NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp))/(NSQV+nnBstR(iSym,1))))
+call mma_allocate(CHSPC,NSQV*NVSUB,Label='CHSPC')
+call mma_allocate(ChoRed,nnBstR(iSym,1)*NVSUB,Label='ChoRed')
 
 IBATCH_TOT = NBTCHES(iSym)
 
@@ -137,35 +141,35 @@ do JRED=JRED1,JRED2
     JREDC = JRED
     NVRD = 0
     do while (NVRD < JNUM)
-      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+JNUM-1,iSym,NUMV,JREDC,MUSED)
+      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+min(NVRD+NVSUB,JNUM)-1,iSym,NUMV,JREDC,MUSED)
       j = 1
       do i=1,nSym
-        ipChoV(i) = j+NBAS(i)*NBAS(Mul(iSym,i))*NVRD
-        j = j+NBAS(i)*NBAS(Mul(iSym,i))*JNUM
+        ipChoV(i) = j
+        j = j+NBAS(i)*NBAS(Mul(iSym,i))*NUMV
       end do
-      if (NVRD == 0) CHSPC(1:j-1) = Zero
+      CHSPC(1:j-1) = Zero
       call Cho_ReOrdr(IRC,ChoRed,size(ChoRed),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
+
+      ! ----- Fock-like transformations -----
+
+      do iVec=1,NUMV
+        ipVec = 1+nBasI**2*(iVec-1)
+        if (MOtrf) then
+          !! ChoHalf = L*C, G = (D.L)*ChoHalf-1/2*L*(D*ChoHalf)
+          call DGEMM_('N','N',nBasI,nCol,nBasI,One,CHSPC(ipVec),nBasI,CMO,nBasI,Zero,ChoHalf,nBasI)
+          do iDens=1,nDens
+            Scal = DDot_(nBasI**2,DAO(1,iDens),1,CHSPC(ipVec),1)
+            call DAXPY_(nBasI*nCol,Scal,ChoHalf,1,FAO(1,iDens),1)
+            call DGEMM_('N','N',nBasI,nCol,nBasI,One,DAO(1,iDens),nBasI,ChoHalf,nBasI,Zero,DChoHalf,nBasI)
+            call DGEMM_('N','N',nBasI,nCol,nBasI,-Half,CHSPC(ipVec),nBasI,DChoHalf,nBasI,One,FAO(1,iDens),nBasI)
+          end do
+        else
+          do iDens=1,nDens
+            call FDGTRF_RI(CHSPC(ipVec),DAO(:,iDens),FAO(:,iDens))
+          end do
+        end if
+      end do
       NVRD = NVRD+NUMV
-    end do
-
-    ! ----- Fock-like transformations -----
-
-    do iVec=1,JNUM
-      ipVec = 1+nBasI**2*(iVec-1)
-      if (MOtrf) then
-        !! ChoHalf = L*C, G = (D.L)*ChoHalf-1/2*L*(D*ChoHalf)
-        call DGEMM_('N','N',nBasI,nCol,nBasI,One,CHSPC(ipVec),nBasI,CMO,nBasI,Zero,ChoHalf,nBasI)
-        do iDens=1,nDens
-          Scal = DDot_(nBasI**2,DAO(1,iDens),1,CHSPC(ipVec),1)
-          call DAXPY_(nBasI*nCol,Scal,ChoHalf,1,FAO(1,iDens),1)
-          call DGEMM_('N','N',nBasI,nCol,nBasI,One,DAO(1,iDens),nBasI,ChoHalf,nBasI,Zero,DChoHalf,nBasI)
-          call DGEMM_('N','N',nBasI,nCol,nBasI,-Half,CHSPC(ipVec),nBasI,DChoHalf,nBasI,One,FAO(1,iDens),nBasI)
-        end do
-      else
-        do iDens=1,nDens
-          call FDGTRF_RI(CHSPC(ipVec),DAO(:,iDens),FAO(:,iDens))
-        end do
-      end if
     end do
     JV1 = JV1+JNUM
   end do

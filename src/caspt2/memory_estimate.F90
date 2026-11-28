@@ -21,7 +21,7 @@ use caspt2_module, only: NASUP
 use caspt2_global, only: iParRHS, iPrGlb, iStpGrd, nAmp_OLagNS
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAGEB, NAGTB, NASHT, NBTCH, NBTCHES, NIGEJ, NIGTJ, NISH, NISUP, NSSH, NSYM, NTGEU, NTGTU, NTU, NTUV
-use stdalloc, only: mma_MaxDBLE
+use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -31,6 +31,7 @@ integer(kind=iwp) :: IB, IB1, IB2, IBGRP, ICASE, ISYI, ISYK, ISYM, ISYP, ISYQ, M
                      MINGOOD, MINNICE, MINPIQK, MINSLOW, MXAVAIL, MXBATCH, MXCHOVEC, MXNPITOT, MXRHS, NCHOVEC, NCHUNK, NI, NK, NP, &
                      NPI, NQ, NQK, nSh(8,3), NV, NVECTOT
 logical(kind=iwp) :: call_from_grad
+integer(kind=iwp), allocatable :: NVBAT(:)
 integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3, &
                                 ITYPE(4,9) = reshape([Inactive,  Active,  Active,  Active, &
                                                       Inactive,  Active,Inactive,  Active, &
@@ -149,8 +150,13 @@ end if
 !SVC: total number of cholesky vectors
 IB1 = NBTCHES(JSYM)+1
 IB2 = NBTCHES(JSYM)+NBTCH(JSYM)
-NVECTOT = sum(NVLOC_CHOBATCH(IB1:IB2))
-MXBATCH = maxval(NVLOC_CHOBATCH(IB1:IB2))
+call mma_allocate(NVBAT,IB2-IB1+1,Label='NVBAT')
+NVBAT(:) = NVLOC_CHOBATCH(IB1:IB2)
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call GAIGOP(NVBAT,IB2-IB1+1,'max')
+#endif
+NVECTOT = sum(NVBAT)
+MXBATCH = maxval(NVBAT)
 MAXCHOL = MXNPITOT*NVECTOT
 MINCHOL = MXNPITOT*MXBATCH
 
@@ -166,10 +172,6 @@ MINGOOD = MXRHS+MINPIQK+2*MINBUFF+2*MAXCHOL
 MINSLOW = MXRHS+MINPIQK+2*MINBUFF+2*MINCHOL
 
 if (call_from_grad) then
-# ifdef _MOLCAS_MPP_
-  !! BRAD receives the vectors of one process in Cnst_A_PT2, which can be one more than the local ones
-  if (is_real_par()) MAXCHOL = MAXCHOL+MXNPITOT
-# endif
   MINNICE = MXRHS+MAXPIQK+2*MAXBUFF+4*MAXCHOL
   MINGOOD = MXRHS+MINPIQK+2*MINBUFF+4*MAXCHOL
   MINSLOW = MXRHS+MINPIQK+2*MINBUFF+4*MINCHOL
@@ -230,7 +232,7 @@ else if (MXAVAIL >= MINSLOW) then
   IBGRP = 1
   LBGRP(1,IBGRP) = IB1
   do IB=IB1,IB2
-    NV = NVLOC_CHOBATCH(IB)
+    NV = NVBAT(IB-IB1+1)
     NCHOVEC = NCHOVEC+NV
     if (NCHOVEC > MXCHOVEC) then
       LBGRP(2,IBGRP) = IB-1
@@ -248,6 +250,7 @@ else
   write(u6,'(A,I16)') '   minimum:        ',MINSLOW
   call AbEnd()
 end if
+call mma_deallocate(NVBAT)
 
 !SVC: sanity check, should not happen.
 if (MXRHS > MXAVAIL-2*NCHOBUF-NPIQK-2*NADDBUF) then

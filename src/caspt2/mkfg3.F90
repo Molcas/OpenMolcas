@@ -66,6 +66,9 @@ use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_global, only: do_grad, iPrGlb, iTasks_grad, nbuf1_grad, nStpGrd, nTasks_grad
 use caspt2_module, only: EPSA, MxCI, nAshT, nBasT, nSym
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, byte, RtoB
@@ -162,6 +165,9 @@ end do
 call mma_deallocate(IJ2IDX)
 
 call mma_MaxDBLE(memmax)
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call GAIGOP_SCAL(memmax,'min')
+#endif
 
 ! Use *almost* all remaining memory:
 memmax_safe = int(real(memmax,kind=wp)*0.95_wp)

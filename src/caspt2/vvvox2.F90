@@ -32,9 +32,9 @@ real(kind=wp), intent(inout) :: vLag(nBasT,nBasT), WRK(nBasT,nBasT), FPT2AO(nBas
                                 FIMO(nBasT**2)
 real(kind=wp), intent(in) :: CMO(nBasT,nBasT), DPT2AO(nBasT**2), DPT2CAO(nBasT**2)
 integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, ILOC, ipChoV(8), IRC, iSkip(8), iSMax, ISTLT(8), ISTSQ(8), iSymIJ, iSymL_, iVec, j, &
-                     JNUM, JRED, JRED1, JRED2, JREDC, JSTART, jSym, JV1, KEEPI, KEEPJ, KEEPK, KEEPL, MUSED, MXRED, nAshI, nB, nB2, &
-                     nB3, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, NBATCH, nIshI, nOcc, nOrbI, nRow, nSshI, NUMV, NVECS_RED, &
-                     NVMX, NVRD
+                     JNUM, JRED, JRED1, JRED2, JREDC, JSTART, jSym, JV1, KEEPI, KEEPJ, KEEPK, KEEPL, MaxMem, MUSED, nAshI, nB, &
+                     nB2, nB3, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, NBATCH, nIshI, nOcc, nOrbI, nRow, nSshI, NUMV, &
+                     NVECS_RED, NVMX, NVRD
 real(kind=wp) :: tmp
 logical(kind=iwp) :: NewPath
 real(kind=wp), allocatable :: ChoHalf(:), CHSPC(:), ChoRed(:), GVirOcc(:,:,:), HTSPC(:), HTVec(:)
@@ -119,8 +119,8 @@ else
 end if
 call mma_allocate(HTVec,nBasT**2,Label='HTVEC')
 ! For the reduced vectors: use up to 90% of the free memory
-call mma_MaxDBLE(MXRED)
-call mma_allocate(ChoRed,max(min(nnBstR(iSym,1)*NVMX,int(0.9_wp*MXRED,kind=iwp)),nnBstR(iSym,1)),Label='ChoRed')
+call mma_MaxDBLE(MaxMem)
+call mma_allocate(ChoRed,max(min(nnBstR(iSym,1)*NVMX,int(0.9_wp*MaxMem,kind=iwp)),nnBstR(iSym,1)),Label='ChoRed')
 
 IBATCH_TOT = NBTCHES(iSym)
 

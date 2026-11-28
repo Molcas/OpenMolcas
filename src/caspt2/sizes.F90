@@ -486,7 +486,7 @@ if (do_grad) then
   ! gradient: state-specific density matrix
   ngrad10 = 0
   ! IFCHOL is always true
-  if (if_SSDM) ngrad10 = NCONF+NumChT**2+2*nBasT**2+2*NumChT+2*nBasT*NASHT*NumChT
+  if (if_SSDM) ngrad10 = NCONF+NumChT**2+2*nBasT**2+2*NumChT+nBasT*NASHT*(NumChT+1)
 
   ! memory in XMS (XMS_Grad)
   ngrad11 = 0
