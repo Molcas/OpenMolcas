@@ -118,7 +118,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
                                 SumAClk(:,:), &
                                 SvShp(:,:), tThr(:,:,:), VJ(:), Ylk(:,:)
 #ifdef _MOLCAS_MPP_
-  integer(kind=iwp) :: myJRED1, NNBSTMX, ntv0
+  integer(kind=iwp) :: myJRED1, n1, NNBSTMX, ntv0
   real(kind=wp), allocatable :: DiagJ(:)
 #endif
   real(kind=wp), parameter :: FactCI = One
