@@ -13,9 +13,9 @@
 
 !> Copy rank 0's values to all processes (Rank0_Bcast).
 !>
-!> RASSCF keeps the orbitals, the CI vectors and the Davidson subspace
-!> replicated on every process, and every process takes the iteration
-!> decisions (convergence, new trial vectors) itself. Rank-local linear
+!> For programs that keep data replicated on every process and let every
+!> process take the iteration decisions itself. Users: RASSCF (orbitals,
+!> CI vectors and Davidson subspace; DavCtl, David5). Rank-local linear
 !> algebra (diagonalizations, threaded BLAS) need not agree bitwise
 !> between processes, and in a degenerate subspace the difference is not
 !> round-off but a different eigenvector. The processes then hold
