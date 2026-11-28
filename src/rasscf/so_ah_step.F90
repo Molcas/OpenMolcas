@@ -47,8 +47,11 @@ public :: AH_Step_t, SO_AH_Requested
 
 contains
 
-!> Development only (not in the manual): MOLCAS_SO_STEP = AH selects this
-!> orbital step for every RASSCF run (WMK and SOSCI: Set_Optimizer_Dev)
+!> Environment variable MOLCAS_SO_STEP, development only (not in the manual;
+!> for stress tests over the whole test set): the value AH (any case) selects
+!> this augmented-Hessian orbital step for every RASSCF run, whatever the
+!> input says. The values WMK and SOSCI are read in Set_Optimizer_Dev
+!> (mcscf_optimizer.F90); unset or any other value: no effect.
 function SO_AH_Requested() result(Res)
   logical(kind=iwp) :: Res
   character(len=8) :: Val

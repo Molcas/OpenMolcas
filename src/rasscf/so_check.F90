@@ -33,6 +33,10 @@ public :: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
 
 contains
 
+!> Environment variable MOLCAS_SO_CHECK, development only (not in the
+!> manual): a value starting with Y or y switches on the checks of this
+!> module (finite differences, active Fock matrix, AH Davidson against the
+!> dense solver), printed to the output; unset or any other value: off.
 function SO_Check_Requested() result(Res)
   logical(kind=iwp) :: Res
   character(len=8) :: Val

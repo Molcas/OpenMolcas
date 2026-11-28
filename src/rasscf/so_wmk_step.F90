@@ -298,35 +298,16 @@ subroutine WMK_Print_Settings(left)
 end subroutine WMK_Print_Settings
 
 !> The method (SO_Method: OPTImizer = SECOnd, SOSCi or WMK) and the guard
-!> (off with TRUEmin) from MCSCF_Optimizer. Development:
-!> MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
-!> MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
+!> (off with TRUEmin) from MCSCF_Optimizer; the switch threshold and the
+!> trust radii are the defaults of WMK_Step_t
 subroutine WMK_Init(this)
   use output_ras, only: IPRLOC
   use PrintLevel, only: DEBUG
   class(WMK_Step_t),intent(inout) :: this
-  character(len=64) :: Val
-  integer(kind=iwp) :: Length, iStat, iErr
-  real(kind=wp) :: T1, T2
   this%Initialized = .true.
   Dbg_Print = (IPRLOC(4) >= DEBUG)
   this%Method = SO_Method
   this%Guard = .not. True_Min
-  call get_environment_variable('MOLCAS_SO_SWITCH',Val,Length,iStat)
-  if (iStat == 0) then
-    read(Val,*,iostat=iErr) T1
-    if (iErr == 0) then
-      this%Switch_BLB = T1
-      if (Dbg_Print) write(u6,'(1X,A,ES10.2)') 'WMK: switch to second order at max|BLB| (MOLCAS_SO_SWITCH):',T1
-    end if
-  end if
-  call get_environment_variable('MOLCAS_SO_TRUST',Val,Length,iStat)
-  if (iStat /= 0) return
-  read(Val,*,iostat=iErr) T1,T2
-  if (iErr /= 0) return
-  this%Trust = T1
-  this%Trust_Tot = T2
-  if (Dbg_Print) write(u6,'(1X,A,2F8.4)') 'WMK: trust radii (micro step, macro iteration) from MOLCAS_SO_TRUST:',T1,T2
 end subroutine WMK_Init
 
 !> One second-order orbital step (see the module header); SXCTL is still
@@ -537,8 +518,8 @@ contains
     call Mat_Expm(nOrbT,X,Y)
   end subroutine Expm
 
-  !> AH step: Davidson (default) or the explicit Hessian (MOLCAS_SO_AH=DENSE);
-  !> with MOLCAS_SO_CHECK=YES both, compared
+  !> AH step: Davidson; with MOLCAS_SO_CHECK=YES (development) also the
+  !> explicit Hessian (AH_Solve_Dense), compared
   subroutine AH_Solve(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
     integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
@@ -546,13 +527,6 @@ contains
     real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
     real(kind=wp) :: DMx, XMx2, QZ(nP,0), QZ1(0)  ! no BFGS correction for WMK
     integer(kind=iwp) :: m
-    character(len=8) :: Val
-    integer(kind=iwp) :: Length, iStat
-    call get_environment_variable('MOLCAS_SO_AH',Val,Length,iStat)
-    if ((iStat == 0) .and. ((Val(1:1) == 'D') .or. (Val(1:1) == 'd'))) then
-      call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx)
-      return
-    end if
     call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,0,QZ,QZ,QZ1,QZ1)
     if (SO_Check_Requested()) then
       allocate(dR2(nOrbT,nOrbT))

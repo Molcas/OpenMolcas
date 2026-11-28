@@ -138,9 +138,11 @@ function Optimizer_Label() result(Label)
   Label = Optimizer_Names(Optimizer_Choice)
 end function Optimizer_Label
 
-!> Development only (not in the manual; stress tests over the whole test
-!> set): MOLCAS_SO_STEP = WMK or SOSCI overrides the optimizer chosen in the
-!> input (as OPTImizer with that name); AH (so_ah_step) is handled in rasscf
+!> Environment variable MOLCAS_SO_STEP, development only (not in the manual;
+!> for stress tests over the whole test set): the values WMK and SOSCI (any
+!> case) override the optimizer chosen in the input, as OPTImizer with that
+!> name would. The value AH is read in SO_AH_Requested (so_ah_step.F90);
+!> unset or any other value: no effect.
 subroutine Set_Optimizer_Dev()
   character(len=8) :: Val
   integer(kind=iwp) :: Length, iRc, iStat
