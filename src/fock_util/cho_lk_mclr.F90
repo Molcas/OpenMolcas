@@ -39,6 +39,7 @@ use Index_Functions, only: iTri
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
+use Cho_LK_Kernels, only: LK_ThrV
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
@@ -70,7 +71,7 @@ integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iAdr2, iag, iaSh, iaSkip, iASQ(8,8,
                      n1, n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nnA, nnO, nnShl_2, nRS, NumCV, &
                      NUMV, NumVT, nVec, nVrs
 real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
-                 TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrv(2), tint1(2), tint2(2), tint3(2), tintg(2), &
+                 TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrk, tint1(2), tint2(2), tint3(2), tintg(2), &
                  tmotr(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, &
                  TWINT1, TWINT2, TWINT3, TWINT4, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau(2)
 logical(kind=iwp) :: add, DoScreen, ReadInter, timings
@@ -91,7 +92,7 @@ logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
 integer(kind=iwp) :: nLD, nO, nOMax, nThr
 integer(kind=iwp), allocatable :: iOffLab(:)
 real(kind=wp), allocatable, target :: LabBig(:)
-real(kind=wp), allocatable :: AbsT(:,:), FaaB(:,:), MLs(:,:,:), tThr(:,:,:)
+real(kind=wp), allocatable :: AbsT(:,:), FaaB(:,:), CutV(:,:), MLs(:,:,:), tThr(:,:,:)
 real(kind=wp) :: TCO1, TCO2, tgsf(2), torb(2), TWO1, TWO2
 type(Lab_Type) :: Lab
 integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
@@ -241,10 +242,10 @@ LKThr = Cho_LK_ScreeningThreshold(-One)
 mydmpk = dmpk
 !mydmpk = Zero
 
-! Vector MO transformation screening thresholds
+! Number of vectors (for the vector MO transformation screening threshold, see LK_ThrV in
+! Cho_LK_Kernels; the other orbital set is nDen+1-jDen)
 NumVT = NumChT
 call GAIGOP_SCAL(NumVT,'+')
-thrv(1) = (LKThr/(max(1,nnO)*NumVT))*mydmpk**2
 xtau(1) = sqrt((LKThr/max(1,nnO))*mydmpk)
 xtau(2) = xtau(1) ! dummy init
 
@@ -252,7 +253,6 @@ if (.not. Fake_CMO2) then
   norm = sqrt(ddot_(size(Kappa%A0),Kappa%A0,1,Kappa%A0,1))
   xtau(2) = sqrt((LKThr/max(1,nnO))*mydmpk)*norm
   mydmpk = min(norm,mydmpk)
-  thrv(2) = (LKThr/(max(1,nnO)*NumVT))*mydmpk**2
 end if
 tau = (LKThr/max(1,nnO))*mydmpk
 
@@ -349,6 +349,8 @@ tThr(:,:,:) = Zero
 call mma_allocate(KeepL,nShell,nOMax,nDen,Label='KeepL')
 call mma_allocate(InL,nShell,nOMax,nDen,Label='InL')
 call mma_allocate(MLs,nShell,nOMax,nDen,Label='MLs')
+! CutV(jK,jD): vector-transformation cut of orbital jK (of the current kSym) and MO set jD (LK_ThrV)
+call mma_allocate(CutV,nOMax,nDen,Label='CutV')
 call mma_allocate(FaaB,nShell,nOMax,Label='FaaB')
 call mma_allocate(iOffLab,nShell,Label='iOffLab')
 
@@ -704,6 +706,8 @@ do jSym=1,nSym
 
               !MGD maybe check that NumSh1 matches the one on the record?
 
+              thrk = LK_ThrV(tau,nnO,NumVT,MLk(1,jK_a,nDen+1-jDen)) ! vector cut of this orbital and set
+
               do iSh=1,Indx(0,jk_a,jDen)
 
                 iaSh = Indx(iSh,jk_a,jDen)
@@ -723,7 +727,7 @@ do jSym=1,nSym
                   if (lSym >= kSym) then
 
                     if ((nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nBasSh(lSym,iaSh)*nBasSh(kSym,ibSh) > 0) .and. &
-                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrv(jDen))) then
+                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrk)) then
 
                       if (ReadInter .and. (jDen == 1)) then
 
@@ -753,7 +757,7 @@ do jSym=1,nSym
 
                   else ! lSym < kSym
                     if ((nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nBasSh(lSym,iaSh)*nBasSh(kSym,ibSh) > 0) .and. &
-                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrv(jDen))) then
+                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrk)) then
                       ibcount = ibcount+1
 
                       l1 = 1
@@ -1461,6 +1465,7 @@ call mma_deallocate(AbsT)
 call mma_deallocate(KeepL)
 call mma_deallocate(InL)
 call mma_deallocate(MLs)
+call mma_deallocate(CutV)
 call mma_deallocate(FaaB)
 call mma_deallocate(iOffLab)
 call mma_deallocate(Fia)
@@ -1562,7 +1567,7 @@ subroutine LK_Batch_M()
 
   ! Thread safe: the orbitals (screening, shell flags of orbital jK) and the shells (MO
   ! transformation of shell iaSh) are independent; see the headers of LK_Screen_M and LK_MOtr_M.
-!$omp parallel default(none) shared(DoScreen,InL,Indx,kOff,kSym,MLk,MLs,nDen,nO,nShell,nThr) &
+!$omp parallel default(none) shared(CutV,DoScreen,InL,Indx,kOff,kSym,MLk,MLs,nDen,nnO,nO,nShell,nThr,NumVT,tau) &
 !$omp private(iaSh,iSh,iThr,jD,jK,jK_a) if(nThr > 1)
   iThr = 0
 # ifdef _OPENMP
@@ -1575,11 +1580,12 @@ subroutine LK_Batch_M()
     end do
 !$omp end do
   end if
-  ! shell lists of the orbitals as flags InL and the shell maxima MLs
+  ! shell lists of the orbitals as flags InL, the shell maxima MLs and the vector cuts CutV
 !$omp do schedule(static)
   do jK=1,nO
     jK_a = kOff(kSym)+jK
     do jD=1,nDen
+      CutV(jK,jD) = LK_ThrV(tau,nnO,NumVT,MLk(1,jK_a,nDen+1-jD))
       InL(:,jK,jD) = .false.
       MLs(:,jK,jD) = Zero
       do iSh=1,Indx(0,jK_a,jD)
@@ -1835,7 +1841,7 @@ subroutine LK_MOtr_M(iaSh,iThr)
         do jK=1,nO
           if (.not. InL(iaSh,jK,jD)) cycle
           jK_a = kOff(kSym)+jK
-          if (abs(SumAClk(ibSh,jK_a,jD)*SvShp(iShp_rs(iShp),1)) >= thrv(jD)) then
+          if (abs(SumAClk(ibSh,jK_a,jD)*SvShp(iShp_rs(iShp),1)) >= CutV(jK,jD)) then
             nS = nS+1
             kS(nS) = jK
           end if

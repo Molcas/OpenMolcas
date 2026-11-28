@@ -92,10 +92,38 @@ type LK_Work_Type
   type(L_Full_Type), pointer :: L_Full => null()  ! the vectors of the batch, shell-pair blocked
 end type LK_Work_Type
 
-public :: LK_Act_Tr1, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Work_Block, LK_Work_Init, &
-          LK_Work_Type
+public :: LK_Act_Tr1, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_ThrV, LK_Work_Block, &
+          LK_Work_Init, LK_Work_Type
 
 contains
+
+!***********************************************************************
+function LK_ThrV(tau,nnO,NumVT,MOther)
+! Screening threshold of the vector MO transformation La,J[k] = sum_b L(ab,J) C(b)[k] for one
+! orbital k: the term of shell pair (a,b) is skipped if SumAClk(b,k)*SvShp(ab) < LK_ThrV. A skipped
+! term changes La,J[k] by at most d, d**2 <= SumAClk(b,k)*SvShp(ab) (SvShp: largest over the
+! vectors J), and so the exchange K(a,c) = sum_Jk La,J[k] Lc,J[k]' (' = the other orbital set,
+! the same set for a symmetric density) by at most sqrt(NumVT*LK_ThrV)*||Lc[k]'|| per orbital
+! (Cauchy-Schwarz over the NumVT vectors J), with ||Lc[k]'|| <= MOther, the largest Schwarz bound
+! MLk(1,k) of the other set. Requiring the sum over the nnO orbitals to stay below tau gives
+! LK_ThrV = tau**2/(NumVT*(nnO*MOther)**2); huge if MOther = 0 (K gets nothing from orbital k).
+! Several skipped shells b of the same a add up; as in the other LK bounds this is not included.
+! tau is the LK exchange threshold LKThr*dmpk/nnO (dmpk limited by |kappa| for the one-index
+! transformed set).
+!   tau (in)    LK exchange threshold (LKThr*dmpk/nnO);  nnO (in) number of orbitals k
+!   NumVT (in)  total number of vectors;           MOther (in) as above
+
+  real(kind=wp) :: LK_ThrV
+  real(kind=wp), intent(in) :: tau, MOther
+  integer(kind=iwp), intent(in) :: nnO, NumVT
+
+  if (MOther > Zero) then
+    LK_ThrV = (tau/(real(max(1,nnO),kind=wp)*MOther))**2/real(max(1,NumVT),kind=wp)
+  else
+    LK_ThrV = huge(One)
+  end if
+
+end function LK_ThrV
 
 subroutine LK_Screen(W,jK,iThr)
 ! LK screening setup for orbital jK (symmetry kSym): Ylk, MLk and the sorted list Indx of
