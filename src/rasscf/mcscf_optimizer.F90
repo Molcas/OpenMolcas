@@ -38,11 +38,26 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-!> Optimizer types (OPTImizer)
+!> Optimizer types
 integer(kind=iwp), parameter :: Two_Step = 1, Second_Order = 2
-character(len=8), parameter :: Optimizer_Names(2) = ['twostep ','second  ']
+!> Second-order methods (Optimizer_Type = Second_Order): WMK (Werner-Meyer-
+!> Knowles micro iterations with CI steps) and SO-SCI (Kreplin-Knowles-Werner
+!> 2020); SO_Recommended is the one OPTImizer = SECOnd selects: WMK until the
+!> SO-SCI integrals avoid the full Cholesky transformation (then SO-SCI)
+integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_WMK
+!> The names after OPTImizer (first four characters significant) and what
+!> each selects: Opt_Type (Optimizer_Type) and Opt_Method (SO_Method; not used
+!> by TWOStep)
+character(len=8), parameter :: Optimizer_Names(4) = ['twostep ','second  ','sosci   ','wmk     ']
+integer(kind=iwp), parameter :: Opt_Type(4) = [Two_Step,Second_Order,Second_Order,Second_Order], &
+                                Opt_Method(4) = [SO_Recommended,SO_Recommended,SO_SOSCI,SO_WMK]
 
-integer(kind=iwp) :: Optimizer_Type = Two_Step
+integer(kind=iwp) :: Optimizer_Type = Two_Step, SO_Method = SO_Recommended
+!> the name chosen after OPTImizer (index into Optimizer_Names)
+integer(kind=iwp) :: Optimizer_Choice = 1
+!> TRUEmin: second-order steps to the true minimum, without the active-space
+!> guard (may leave the active space of the starting orbitals)
+logical(kind=iwp) :: True_Min = .false.
 !> Request from an orbital step to SXCTL to restart its quasi-Newton history
 !> (its update vectors refer to orbitals of iterations that the step has
 !> undone, e.g. a rejection by the active-space guard of SECOnd); SXCTL
@@ -87,7 +102,8 @@ end type SX_Step_t
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
 public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, &
-          Second_Order, Set_Optimizer, SX_Reset_QN, Two_Step
+          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, &
+          Two_Step
 
 contains
 
@@ -104,7 +120,9 @@ subroutine Set_Optimizer(Name,iRc)
   ! the first four characters are enough, as for the keywords
   do i=1,size(Optimizer_Names)
     if (LName(1:4) == Optimizer_Names(i)(1:4)) then
-      Optimizer_Type = i
+      Optimizer_Choice = i
+      Optimizer_Type = Opt_Type(i)
+      SO_Method = Opt_Method(i)
       return
     end if
   end do
@@ -117,8 +135,20 @@ end subroutine Set_Optimizer
 
 function Optimizer_Label() result(Label)
   character(len=8) :: Label
-  Label = Optimizer_Names(Optimizer_Type)
+  Label = Optimizer_Names(Optimizer_Choice)
 end function Optimizer_Label
+
+!> Development only (not in the manual; stress tests over the whole test
+!> set): MOLCAS_SO_STEP = WMK or SOSCI overrides the optimizer chosen in the
+!> input (as OPTImizer with that name); AH (so_ah_step) is handled in rasscf
+subroutine Set_Optimizer_Dev()
+  character(len=8) :: Val
+  integer(kind=iwp) :: Length, iRc, iStat
+  call get_environment_variable('MOLCAS_SO_STEP',Val,Length,iStat)
+  if (iStat /= 0) return
+  call LoCase(Val)
+  if ((Val(1:3) == 'wmk') .or. (Val(1:5) == 'sosci')) call Set_Optimizer(Val,iRc)
+end subroutine Set_Optimizer_Dev
 
 !> The orbital step of the selected optimizer
 subroutine Create_Orbital_Step()

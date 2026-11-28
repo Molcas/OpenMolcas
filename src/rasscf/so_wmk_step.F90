@@ -13,10 +13,10 @@
 !  SO_WMK_Step
 !
 !> @brief
-!>   Development orbital step of the two-step optimizer: the micro-
-!>   iterations of the Werner-Meyer-Knowles method, uncoupled
-!>   (Kreplin, Knowles, Werner 2019, Sec. II-III), dense, small systems
-!>   (MOLCAS_SO_STEP=WMK).
+!>   The orbital step of the second-order optimizers (OPTImizer = SECOnd,
+!>   SOSCi, WMK): the micro-iterations of the Werner-Meyer-Knowles method,
+!>   uncoupled (Kreplin, Knowles, Werner 2019, Sec. II-III), or SO-SCI
+!>   (Kreplin, Knowles, Werner 2020); dense matrices.
 !>
 !> @details
 !> With the integrals of the current orbitals C0 fixed:
@@ -33,7 +33,7 @@
 
 module SO_WMK_Step
 
-use MCSCF_Optimizer, only: Orbital_Step_t, SX_Reset_QN
+use MCSCF_Optimizer, only: Orbital_Step_t, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -59,16 +59,14 @@ real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-2_wp
 !> and the RASSCF tests (2026-11-27): runs ending on the super-CI solution have
 !> d falling by 10-100 per step (e.g. 1.4, 0.12, 1.6e-3, 3e-7); runs that leave
 !> the active space stall or grow (0.17, 1.9e-3, 0.12; 0.043, 0.24; 0.64, 0.60).
-!> MOLCAS_SO_FREE=YES (development) switches the guard off: second order to
-!> the true minimum.
+!> The keyword TRUEmin (True_Min) switches the guard off: second order to the
+!> true minimum.
 !> Disagree_Floor: below it d is converged noise (normal runs reach 1e-8 and less
 !> within 2-3 steps; tests 104/398 sit at 1e-5 near convergence), so it never
 !> trips the guard. Disagree_Factor: normal runs reduce d by 10-100 per step,
 !> the smallest reduction seen in a normal run was 12 (n2 cc-pVTZ r = 0.549),
 !> runs leaving the active space reduce it by less than 2 or let it grow.
 real(kind=wp), parameter :: Disagree_Floor = 1.0e-4_wp, Disagree_Factor = 0.5_wp
-!> the second-order methods (WMK_Step_t%Method)
-integer(kind=iwp), parameter :: Method_WMK = 1, Method_SOSCI = 2
 !> L-BFGS memory of SO-SCI (KKW-II Sec. III: m = 10 pairs)
 integer(kind=iwp), parameter :: LB_Max = 10
 !> L-BFGS pair acceptance: y.s > LB_Curv_Min |y||s| (positive curvature) and
@@ -111,16 +109,19 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Disagree_Prev = huge(1.0_wp)  !< disagreement d of the previous second-order step (guard)
   integer(kind=iwp) :: nSO_Steps = 0           !< second-order steps taken since the switch
   logical(kind=iwp) :: Guard = .true.          !< active-space guard on (.false.: true minimum)
-  logical(kind=iwp) :: Locked = .false.        !< guard tripped: super-CI for the rest of the run
+  logical(kind=iwp) :: Locked = .false.        !< super-CI for the rest of the run (guard tripped, or too little memory)
+  logical(kind=iwp) :: Rejected = .false.      !< the guard rejected a second-order step
+  logical(kind=iwp) :: Mem_Locked = .false.    !< too little memory for the second-order steps
   logical(kind=iwp) :: Have_Solver_State = .false.  !< the CI solver saved its state at the switch
   logical(kind=iwp) :: Restored_Now = .false.  !< this iteration restored the switch (or start) orbitals
   real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
   logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
-  !> the second-order step: Method_WMK (micro-iterations with CI steps) or
-  !> Method_SOSCI (KKW-II SO-SCI: one AH step, exact Hessian for the active
-  !> rotations, super-CI Hessian for the inactive-virtual ones)
-  integer(kind=iwp) :: Method = 1
+  !> the second-order step (SO_Method of MCSCF_Optimizer, set in WMK_Init):
+  !> SO_WMK (micro-iterations with CI steps) or SO_SOSCI (KKW-II SO-SCI: one AH
+  !> step, exact Hessian for the active rotations, super-CI Hessian for the
+  !> inactive-virtual ones)
+  integer(kind=iwp) :: Method = 0
   !> SO-SCI L-BFGS memory (KKW-II Sec. III): steps LB_S and gradient changes
   !> LB_Y (nPar x LB_Max, the non-redundant rotations in a fixed order), the
   !> last step and gradient; cleared after a guard rejection
@@ -133,36 +134,30 @@ contains
   procedure :: restored => WMK_Restored
 end type WMK_Step_t
 
-public :: SO_WMK_Requested, WMK_Print_Settings, WMK_Step_t
+public :: WMK_Print_Settings, WMK_Step_t
 
 contains
-
-function SO_WMK_Requested() result(Res)
-  logical(kind=iwp) :: Res
-  character(len=8) :: Val
-  integer(kind=iwp) :: Length, iStat
-  call get_environment_variable('MOLCAS_SO_STEP',Val,Length,iStat)
-  Res = (iStat == 0) .and. ((Val(1:3) == 'WMK') .or. (Val(1:3) == 'wmk'))
-end function SO_WMK_Requested
 
 !> The orbital step of OPTImizer = SECOnd: super-CI (SXCTL) in the final
 !> iteration, for unsupported cases (SO_Supported) and before the switch
 !> (hybrid start, Switch_BLB_Default); second-order steps (WMK_Second_Order)
 !> otherwise. Arguments as for SXCTL.
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: SO_Supported
+  use SO_Dense, only: SO_Memory_Need, SO_Supported
   use rasscf_global, only: CBLBM
   use RAS_Solver, only: Solver_Restore_State, Solver_Save_State
   use Active_Space_Check, only: Act_Deficit
   use Orbital_Spaces, only: nSym, nTot2
-  use stdalloc, only: mma_allocate, mma_deallocate
+  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One
+  use Definitions, only: RtoB
   class(WMK_Step_t),intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
   real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: iRc
+  integer(kind=iwp) :: iRc, MaxDbl, nNeed
+  integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
   real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw, Def_SX
 
   this%Restored_Now = .false.
@@ -173,19 +168,30 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end if
   ! the switch is decided on the gradient of the previous super-CI step
   if ((.not. this%Switched) .and. (.not. this%Locked) .and. (this%Last_BLB < this%Switch_BLB)) then
-    this%Switched = .true.
-    call mma_allocate(this%CMO_Switch,nTot2,Label='WMK_CMOS')
-    this%CMO_Switch(:) = CMO(1:nTot2)
-    ! the CI state that belongs to these orbitals (for a rejection)
-    this%Have_Solver_State = Solver_Save_State()
-    if (Dbg_Print) write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
+    ! the second-order quantities must fit into the memory (MOLCAS_MEM);
+    ! if they do not, super-CI steps for the rest of the run
+    call mma_maxDBLE(MaxDbl)
+    nNeed = SO_Memory_Need(this%Method == SO_SOSCI)
+    if (nNeed > MaxDbl) then
+      write(u6,'(6X,A,I0,A,I0,A)') 'Second-order steps need ',nNeed*RtoB/MB,' MB, available ',MaxDbl*RtoB/MB, &
+        ' MB (MOLCAS_MEM): super-CI steps only'
+      this%Locked = .true.
+      this%Mem_Locked = .true.
+    else
+      this%Switched = .true.
+      call mma_allocate(this%CMO_Switch,nTot2,Label='WMK_CMOS')
+      this%CMO_Switch(:) = CMO(1:nTot2)
+      ! the CI state that belongs to these orbitals (for a rejection)
+      this%Have_Solver_State = Solver_Save_State()
+      if (Dbg_Print) write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
+    end if
   end if
   Def_Sw = Zero
   if ((IFINAL /= 0) .or. (.not. this%Switched) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%Last_BLB = abs(CBLBM)
   else
-    if (this%Method == Method_SOSCI) then
+    if (this%Method == SO_SOSCI) then
       call SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     else
       call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
@@ -221,6 +227,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       this%Restored_Now = .true.
       this%Switched = .false.
       this%Locked = .true.
+      this%Rejected = .true.
       this%nLB = 0
       this%Have_LB_Prev = .false.
       ! the QN vectors of SXCTL refer to the orbitals of the rejected steps
@@ -237,7 +244,14 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if (IFINAL /= 0) then
       ! for the verification tests: the number of rejected second-order steps
       ! (0 or 1: after a rejection the run is Locked to super-CI)
-      call Add_Info('WMK_REJECT',[merge(One,Zero,this%Locked)],1,8)
+      call Add_Info('WMK_REJECT',[merge(One,Zero,this%Rejected)],1,8)
+      ! and, only if it happened, that the run was held to super-CI for lack
+      ! of memory (so the label is new only in tests that check it)
+      if (this%Mem_Locked) call Add_Info('WMK_MEMLOCK',[One],1,8)
+      ! and, likewise only if so, that the calculation is not covered by the
+      ! second-order model (SO_Supported: super-CI steps throughout); the
+      ! iteration count alone does not show it (verify skips ITER differences < 5)
+      if (.not. SO_Supported()) call Add_Info('WMK_UNSUPPORTED',[One],1,8)
       call mma_deallocate(this%CMO_Start)
       call mma_deallocate(this%CMO_Switch,safe='*')
       call mma_deallocate(this%CMO_SX,safe='*')
@@ -262,19 +276,19 @@ subroutine WMK_Print_Settings(left)
   write(FN,'(A,I3.3,A)') '(',left,'X,A,T45,I6)'
   write(FR,'(A,I3.3,A)') '(',left,'X,A,T45,ES10.3)'
   call WMK_Init(Tmp)
-  if (Tmp%Method == Method_SOSCI) then
+  if (Tmp%Method == SO_SOSCI) then
     write(u6,FA) 'Optimizer: second order (SO-SCI, Kreplin-Knowles-Werner 2020)'
     write(u6,FN) '  L-BFGS update, pairs kept',LB_Max
   else
     write(u6,FA) 'Optimizer: second order (Werner-Meyer-Knowles, uncoupled)'
   end if
   write(u6,FR) '  super-CI steps while max BLB >',Tmp%Switch_BLB
-  if (Tmp%Method == Method_SOSCI) then
+  if (Tmp%Method == SO_SOSCI) then
     write(u6,FR) '  trust radius of a step',Tmp%Trust
   else
     write(u6,FR) '  trust radius of a micro step',Tmp%Trust
   end if
-  if (Tmp%Method /= Method_SOSCI) write(u6,FR) '  trust radius of a macro iteration',Tmp%Trust_Tot
+  if (Tmp%Method /= SO_SOSCI) write(u6,FR) '  trust radius of a macro iteration',Tmp%Trust_Tot
   if (Tmp%Guard) then
     write(u6,FA) '  stays in the active space of the starting orbitals'
   else
@@ -283,8 +297,8 @@ subroutine WMK_Print_Settings(left)
   if (.not. SO_Supported(Why)) write(u6,FA) '  not covered by the second-order model ('//trim(Why)//'): super-CI steps only'
 end subroutine WMK_Print_Settings
 
-!> Development: MOLCAS_SO_METHOD=SOSCI (SO-SCI instead of WMK),
-!> MOLCAS_SO_FREE=YES (no active-space guard),
+!> The method (SO_Method: OPTImizer = SECOnd, SOSCi or WMK) and the guard
+!> (off with TRUEmin) from MCSCF_Optimizer. Development:
 !> MOLCAS_SO_SWITCH=<max|BLB|> (0: no super-CI start),
 !> MOLCAS_SO_TRUST="<micro step> <macro iteration>" (max elements)
 subroutine WMK_Init(this)
@@ -296,13 +310,8 @@ subroutine WMK_Init(this)
   real(kind=wp) :: T1, T2
   this%Initialized = .true.
   Dbg_Print = (IPRLOC(4) >= DEBUG)
-  call get_environment_variable('MOLCAS_SO_FREE',Val,Length,iStat)
-  if ((iStat == 0) .and. ((Val(1:1) == 'Y') .or. (Val(1:1) == 'y'))) then
-    this%Guard = .false.
-    if (Dbg_Print) write(u6,'(1X,A)') 'WMK: active-space guard off (MOLCAS_SO_FREE): second order to the true minimum'
-  end if
-  call get_environment_variable('MOLCAS_SO_METHOD',Val,Length,iStat)
-  if ((iStat == 0) .and. ((Val(1:5) == 'SOSCI') .or. (Val(1:5) == 'sosci'))) this%Method = Method_SOSCI
+  this%Method = SO_Method
+  this%Guard = .not. True_Min
   call get_environment_variable('MOLCAS_SO_SWITCH',Val,Length,iStat)
   if (iStat == 0) then
     read(Val,*,iostat=iErr) T1

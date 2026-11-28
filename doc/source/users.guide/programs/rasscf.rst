@@ -3156,40 +3156,80 @@ energies and density matrices; the solver's own settings go in the
               </KEYWORD>
 
 :kword:`OPTImizer`
-  The optimizer of the orbitals and the CI coefficients.
-  ``TWOStep`` (default): in each macro iteration a CI step with
-  fixed orbitals is followed by an orbital step (super-CI with quasi-Newton
-  updates, see :kword:`QUNE` and :kword:`SXDAmp`) with fixed CI coefficients.
-  ``SECOnd`` (experimental): second-order optimization in the way of Werner, Meyer
-  and Knowles :cite:`Kreplin2019`: in each macro iteration micro iterations
+  The optimizer of the orbitals and the CI coefficients, given by name on the
+  next line.
+
+  ``TWOStep`` (default): in each macro iteration a CI step with fixed orbitals
+  is followed by an orbital step (super-CI with quasi-Newton updates, see
+  :kword:`QUNE` and :kword:`SXDAmp`) with fixed CI coefficients.
+
+  ``SOSCi`` (experimental): the second-order super-CI method of Kreplin, Knowles
+  and Werner :cite:`Kreplin2020`. Each macro iteration takes one augmented-Hessian
+  orbital step in a trust region, with the exact orbital Hessian for the
+  rotations with an active orbital, the super-CI Hessian for the
+  inactive-secondary rotations, and an L-BFGS update of the Hessian over the
+  macro iterations.
+
+  ``WMK`` (experimental): second-order optimization in the way of Werner, Meyer
+  and Knowles :cite:`Kreplin2019`. In each macro iteration, micro iterations
   minimize the energy expanded to second order in the orbital rotations, with
   augmented-Hessian orbital steps in a trust region and CI steps for the
-  second-order Hamiltonian (orbital and CI steps uncoupled). It starts with
-  super-CI steps, as ``TWOStep``, until the largest Brillouin element (max BLB)
-  is below 1.0E-02, and continues with second-order steps. By default the
-  calculation stays in the active space of the starting orbitals, as ``TWOStep``
-  does: in every second-order iteration the super-CI step is computed as well;
-  when the active spaces of the two steps do not come closer from one iteration
-  to the next (the second-order steps head for another solution), the step is
-  rejected, the orbitals at the switch (and, if the CI solver can, its CI
-  vectors) are restored and super-CI steps are taken for the rest of the run.
+  second-order Hamiltonian (orbital and CI steps uncoupled).
+
+  ``SECOnd``: the recommended second-order method (today ``WMK``).
+
+  The second-order methods start with super-CI steps, as ``TWOStep``, until the
+  largest Brillouin element (max BLB) is below 1.0E-02, and continue with
+  second-order steps. They usually need fewer macro iterations than ``TWOStep``,
+  and they work with any CI solver.
+
+  By default they stay in the active space of the starting orbitals, as
+  ``TWOStep`` does (see :kword:`TRUEmin` for the alternative). In every
+  second-order iteration the super-CI step is computed as well. When the active
+  spaces of the two steps do not come closer from one iteration to the next
+  (the second-order steps head for another solution), the step is rejected. The
+  orbitals at the switch (and, if the CI solver can, its CI vectors) are then
+  restored, and super-CI steps are taken for the rest of the run.
+
   Where the super-CI solution is a saddle point rather than a minimum, the
   super-CI steps after such a rejection may still end in the lower minimum;
   ``TWOStep`` is the reference in such cases. A saddle point (a transition
   state in orbital space) is rarely what is wanted; if it is, ``TWOStep`` with
   a larger level shift (:kword:`LEVShft`) may help to force convergence to it.
-  (The second-order steps may otherwise lead to another, lower minimum, where
-  the super-CI solution is a saddle point.) Usually it needs
-  fewer macro iterations than ``TWOStep``. It works with any CI solver.
-  Super-CI steps are used throughout for wave functions or Hamiltonians the
-  second-order energy model does not cover (reaction field, ESPF, CAS-DFT,
-  embedding, CASVB). Today it is limited to CASSCF (no RAS spaces) and small
-  systems (dense matrices).
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OPTIMIZER" APPEAR="Optimizer" KIND="CHOICE" LIST="TWOSTEP,SECOND" LEVEL="ADVANCED">
+  Super-CI steps are used throughout in four cases:
+
+  * wave functions or Hamiltonians that the second-order energy model does not
+    cover (RAS or GAS spaces, reaction field, ESPF, CAS-DFT, embedding, CASVB);
+  * CI solvers other than the CI of RASSCF itself (:kword:`CISOlver` DMRG
+    back-ends, Dice, NECI, ...): the second-order steps are not yet tested with
+    them;
+  * when the second-order quantities do not fit into the available memory
+    (:variable:`MOLCAS_MEM`; a line in the output gives the memory needed);
+  * in the final iteration.
+
+  Today the second-order methods are limited to CASSCF (no RAS or GAS spaces).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="OPTIMIZER" APPEAR="Optimizer" KIND="CHOICE" LIST="TWOSTEP,SECOND,SOSCI,WMK" LEVEL="ADVANCED">
               %%Keyword: OPTImizer <advanced>
               <HELP>
-              The optimizer of orbitals and CI coefficients: TWOStep (default) or SECOnd (second-order, experimental).
+              The optimizer of orbitals and CI coefficients: TWOStep (default), SOSCi or WMK
+              (second order, experimental), or SECOnd (the recommended second-order method).
+              </HELP>
+              </KEYWORD>
+
+:kword:`TRUEmin`
+  With a second-order optimizer (:kword:`OPTImizer` ``SECOnd``, ``SOSCi`` or
+  ``WMK``): optimize to the minimum that the second-order steps reach, even if
+  its active space differs from that of the starting orbitals. Without it, a
+  second-order step that leaves the starting active space is rejected (see
+  :kword:`OPTImizer`). Ignored, with a warning, for ``TWOStep``.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRUEMIN" APPEAR="True minimum" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRUEmin <advanced>
+              <HELP>
+              With a second-order optimizer: go to the minimum the second-order steps reach, even if
+              the active space changes (no active-space guard).
               </HELP>
               </KEYWORD>
 

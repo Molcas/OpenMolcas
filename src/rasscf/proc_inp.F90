@@ -61,7 +61,7 @@ use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, C
 use CI_Lib_Core, only: CI_Lib_Initialize
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
-use MCSCF_Optimizer, only: Optimizer_Type, Set_Optimizer, Two_Step
+use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
                       Solver_Setup
 #ifdef _HDF5_
@@ -2414,7 +2414,8 @@ else
   call LoCase(CI_Solver_Name)
 
   !---  Process OPTI command: the optimizer of orbitals and CI coefficients
-  Optimizer_Type = Two_Step
+  ! default (also resets the second-order method and the chosen name)
+  call Set_Optimizer('twostep',iRC1)
   if (Key('OPTI')) then
     if (DBG) write(u6,*) ' OPTImizer keyword was given.'
     call SetPos(LUInput,'OPTI',Line,iRc)
@@ -2430,6 +2431,22 @@ else
       call WarningMessage(2,'Error in input processing.')
       call Error(0)
       return
+    end if
+    call ChkIfKey()
+  end if
+  ! development: MOLCAS_SO_STEP = WMK or SOSCI overrides OPTImizer
+  call Set_Optimizer_Dev()
+
+  !---  Process TRUE command: second-order steps to the true minimum (no
+  !     active-space guard); only for a second-order optimizer
+  True_Min = .false.
+  if (Key('TRUE')) then
+    if (DBG) write(u6,*) ' TRUEmin keyword was given.'
+    call SetPos(LUInput,'TRUE',Line,iRc)
+    if (Optimizer_Type == Second_Order) then
+      True_Min = .true.
+    else
+      call WarningMessage(1,'TRUEmin is ignored: it needs a second-order optimizer (OPTImizer = SECOnd, SOSCi or WMK).')
     end if
     call ChkIfKey()
   end if

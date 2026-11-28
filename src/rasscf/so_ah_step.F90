@@ -47,6 +47,8 @@ public :: AH_Step_t, SO_AH_Requested
 
 contains
 
+!> Development only (not in the manual): MOLCAS_SO_STEP = AH selects this
+!> orbital step for every RASSCF run (WMK and SOSCI: Set_Optimizer_Dev)
 function SO_AH_Requested() result(Res)
   logical(kind=iwp) :: Res
   character(len=8) :: Val
