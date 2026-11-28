@@ -176,6 +176,7 @@ select case (ICASE)
       ISYMKI = Mul(ISYMA,ISYM)
       NA = NSSH(ISYMA)
       NOA = NORB(ISYMA)
+      NKIY = 0
       if (ICASE == 6) NKIY = NIGEJ(ISYMKI)
       if (ICASE == 7) NKIY = NIGTJ(ISYMKI)
       IY = 1+IYOFF
@@ -279,6 +280,7 @@ select case (ICASE)
       ISYMCA = Mul(ISYMI,ISYM)
       NI = NISH(ISYMI)
       NOI = NORB(ISYMI)
+      NCAY = 0
       if (ICASE == 10) NCAY = NAGEB(ISYMCA)
       if (ICASE == 11) NCAY = NAGTB(ISYMCA)
       IY = 1+IYOFF
