@@ -41,13 +41,14 @@ public :: Fock_Build_LK
 contains
 
 !***********************************************************************
-subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
+subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
 ! LK backend: see the module header. Arguments as for Fock_Build (all checked there):
 !   rc      (out)    Fock_OK, or Fock_ErrIO if the Cholesky vectors could not be read
 !   Dens    (in)     the densities (DAO for J, X/nX for K)
 !   F       (inout)  the outputs (TRI), incremented
 !   cJ, cK  (in)     coefficients (size(F),size(Dens))
-!   Opt     (in)     LK screening (Opt%nScreen, dmpk, dFmat, LKExactBound), threads, timing
+!   Opt     (in)     LK screening (nScreen, dmpk, dFmat, LKExactBound), threads, timing
+!   Ext     (inout)  optional extras; supported: one Ext_IntPWXY (its Res is overwritten)
 
 !***********************************************************************
 ! This file is part of OpenMolcas.                                     *
@@ -67,10 +68,11 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
   use Symmetry_Info, only: Mul
   use Index_Functions, only: iTri
   use Fock_util_global, only: Estimate, Update
-  use Data_Structures, only: DSBA_Type, NDSBA_Type, V1
-  use Fock_Types, only: Fock_Dens, Fock_ErrIO, Fock_nThreads, Fock_OK, Fock_Opt
+  use Data_Structures, only: DSBA_Type, NDSBA_Type, SBA_Type, twxy_Type, V1
+  use Fock_Types, only: Ext_IntPWXY, Fock_Dens, Fock_ErrIO, Fock_Extra, Fock_nThreads, Fock_OK, Fock_Opt
+  use Cho_PWXY, only: PWXY_Acc, PWXY_Tra
   use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
-  use Cho_LK_Kernels, only: LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
+  use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
   use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par, nProcs
@@ -84,6 +86,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
   type(DSBA_Type), intent(inout) :: F(:)
   real(kind=wp), intent(in) :: cJ(:,:), cK(:,:)
   type(Fock_Opt), intent(in) :: Opt
+  type(Fock_Extra), intent(inout), optional :: Ext(:)
   integer(kind=iwp) :: i, ia, iab, iabg, iag, iaSh, ib, iBatch, ibg, ibSh, iE, ik, iLoc, ioffa, iOffAB, ioffb, irc, ired1, IREDC, &
                        iS, iShp, ISYM, iSyma, IVEC2, iVrs, jDen, jK, jK_a, JNUM, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, &
                        krs, kscreen, kSym, l, LFULL(2), LKsh, LKshp, LREAD, lSym, LWORK, MaxB, MaxRedT, MaxVecPerBatch, &
@@ -125,6 +128,13 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
   real(kind=wp), allocatable :: fXK(:), KFold(:,:), tau(:), thrv(:), xtau(:)
 ! exchange of each K density, shell-pair blocked (see the fold at the end)
   type(DSBA_Type), allocatable :: KLT(:)
+  ! the (pw|xy) extra: its index in Ext (0: none), (wa|xy) of the current vector symmetry, the
+  ! half and fully transformed active vectors of a batch, and the active pair dimensions
+  integer(kind=iwp) :: iP0(8), iPW, iSwap, iSymb, iSymv, mAct, myJRED2, NAv, NAw, nnA(8,8)
+  logical(kind=iwp) :: DoTraInt
+  real(kind=wp) :: tintg(2), TCI1, TCI2, TWI1, TWI2
+  type(twxy_Type) :: Scr
+  type(SBA_Type) :: Laq, Lxy
   character(len=*), parameter :: SECNAM = 'Fock_Build_LK'
   integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
   real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
@@ -143,6 +153,15 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
 ! K and J densities, and the factors: a K density feeding a single output gets its factor
 ! inside the kernels (fXK) and is folded with 1, otherwise fXK = 1 and the fold has the factor
   nOut = size(F)
+  iPW = 0
+  if (present(Ext)) then
+    do i=1,size(Ext)
+      if (Ext(i)%Kind == Ext_IntPWXY) iPW = i
+    end do
+  end if
+  if (iPW > 0) call set_nnA(nSym,Ext(iPW)%nA,nnA)
+  iP0(:) = 0 ! P holds only the orbitals p (no columns to skip)
+  tintg(:) = Zero ! time for the (pw|xy) integrals
   nKD = count([(any(cK(:,i) /= Zero),i=1,size(Dens))])
   nJD = count([(any(cJ(:,i) /= Zero),i=1,size(Dens))])
   call mma_allocate(iKD,max(nKD,1),Label='iKD')
@@ -174,6 +193,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
   end do
   call mma_allocate(nOrb,8,max(nKD,1),Label='nOrb')
   call mma_allocate(kOff,8,max(nKD,1),Label='kOff')
+  nOrb(:,:) = 0
+  kOff(:,:) = 0
   call mma_allocate(tau,max(nKD,1),Label='tau')
   call mma_allocate(xtau,max(nKD,1),Label='xtau')
   call mma_allocate(thrv,max(nKD,1),Label='thrv')
@@ -418,6 +439,17 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
     JNUM = 1
     call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym,Memory=LFULL)
 
+    ! (pw|xy): (wa|xy) of this vector symmetry, and the memory per vector of Laq and Lxy
+    mAct = 0
+    if (iPW > 0) then
+      call Allocate_DT(Scr,Ext(iPW)%nA,nBas,JSYM,nSym,1)
+      do l=1,nSym
+        k = Mul(l,JSYM)
+        mAct = mAct+Ext(iPW)%nA(k)*nBas(l)
+        if (k <= l) mAct = mAct+nnA(k,l)
+      end do
+    end if
+
     ! ****************     MEMORY MANAGEMENT SECTION    *****************
     ! --------------------------------------------------------------
     ! compute memory needed to store at least 1 vector of JSYM
@@ -441,6 +473,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
 
     JRED1 = InfVec(1,2,jSym)            ! red set of the 1st vec
     JRED2 = InfVec(NumCho(jSym),2,jSym) ! red set of the last vec
+    myJRED2 = JRED2 ! last red set present on this node
 # ifdef _MOLCAS_MPP_
     myJRED1 = JRED1 ! first red set present on this node
     ntv0 = 0
@@ -487,7 +520,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
 
         call mma_maxDBLE(LWORK)
 
-        nVec = min((LWORK-LFULL(2))/(nRS+mTvec+LFULL(1)),min(nVrs,MaxVecPerBatch))
+        nVec = min((LWORK-LFULL(2))/(nRS+mTvec+LFULL(1)+mAct),min(nVrs,MaxVecPerBatch))
 
         if (nVec < 1) then
           write(u6,*) SECNAM//': Insufficient memory for batch'
@@ -751,8 +784,44 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
 
           end if
 
-          ! --------------------------------------------------------------------
-          ! --------------------------------------------------------------------
+          if (iPW > 0) then
+            ! ------------------------------------------------------------------
+            ! (pw|xy) extra: Lvb,J = sum_a C(v,a) Lab,J (from L_Full), Lvw,J = sum_b Lvb,J C(w,b)
+            ! (lower triangle for sym(v) = sym(w)), (wa|xy) += sum_J L(wa,J) L(xy,J), and at the
+            ! last batch of the last reduced set the transformation to (pw|xy) in Ext%Res
+            ! ------------------------------------------------------------------
+            call CWTIME(TCI1,TWI1)
+            iSwap = 5
+            call Allocate_DT(Lxy,Ext(iPW)%nA,Ext(iPW)%nA,JNUM,JSYM,nSym,iSwap)
+            iSwap = 0
+            call Allocate_DT(Laq,Ext(iPW)%nA,nBas,JNUM,JSYM,nSym,iSwap)
+            call LK_Act_Tr1(Ext(iPW)%A,Ext(iPW)%nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
+            do iSymb=1,nSym
+              iSymv = Mul(JSYM,iSymb)
+              NAv = Ext(iPW)%nA(iSymv)
+              NAw = Ext(iPW)%nA(iSymb)
+              if (NAv*NAw == 0) cycle
+              if (JSYM == 1) then
+                do JVC=1,JNUM
+                  call DGEMM_Tri('N','T',NAv,NAv,NBAS(iSymb),One,Laq%SB(iSymb)%A3(:,:,JVC),NAv,Ext(iPW)%A%SB(iSymb)%A2,NAv, &
+                                 Zero,Lxy%SB(iSymb)%A2(:,JVC),NAv)
+                end do
+              else if (iSymv < iSymb) then
+                do JVC=1,JNUM
+                  call DGEMM_('N','T',NAv,NAw,NBAS(iSymb),One,Laq%SB(iSymv)%A3(:,:,JVC),NAv,Ext(iPW)%A%SB(iSymb)%A2,NAw,Zero, &
+                              Lxy%SB(iSymv)%A2(:,JVC),NAv)
+                end do
+              end if
+            end do
+            call PWXY_Acc(Scr,Laq,Lxy,JSYM,nSym,JNUM)
+            DoTraInt = (JRED == myJRED2) .and. (iBatch == nBatch)
+            if (DoTraInt) call PWXY_Tra(Scr,Ext(iPW)%Res,Ext(iPW)%P,iP0,Ext(iPW)%nP,Ext(iPW)%nA,nBas,nSym,JSYM)
+            call Deallocate_DT(Lxy)
+            call Deallocate_DT(Laq)
+            call CWTIME(TCI2,TWI2)
+            tintg(1) = tintg(1)+(TCI2-TCI1)
+            tintg(2) = tintg(2)+(TWI2-TWI1)
+          end if
 
         end do ! end batch loop
 
@@ -809,6 +878,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
 #   endif
 
     end do ! loop over red sets
+
+    if (iPW > 0) call Deallocate_DT(Scr)
 
   end do ! loop over JSYM
 
@@ -949,6 +1020,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
     write(u6,'(2x,A26,2f10.2)') 'LOOP OVER ORBITALS (elapsed)              ',torb(1),torb(2)
     write(u6,'(2x,A26,2f10.2)') 'ALLOCATE L_FULL, LAB                      ',talloc(1),talloc(2)
     write(u6,'(2x,A,I4)') 'Threads in loop over orbitals: ',nThr
+    if (iPW > 0) write(u6,'(2x,A26,2f10.2)') '(PW|XY) INTEGRALS                         ',tintg(1),tintg(2)
     write(u6,*)
     write(u6,'(2x,A26,2f10.2)') 'TOTAL                                     ',TOTCPU,TOTWALL
     write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'

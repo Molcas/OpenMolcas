@@ -20,6 +20,7 @@
 module Fock_Types
 
 use Data_Structures, only: DSBA_Type
+use Cho_PWXY, only: PWXY_Size
 use Symmetry_Info, only: Mul
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -62,7 +63,7 @@ end type Fock_Opt
 ! one extra request computed in the same pass over the vectors (definitions in Fock_Extra_Size)
 type Fock_Extra
   integer(kind=iwp) :: Kind = 0                   ! Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec
-  type(DSBA_Type), pointer :: P => null()         ! MO set p: SB(iS)%A2(nP(iS),nBas(iS))
+  type(DSBA_Type), pointer :: P => null()         ! MO set p: SB(iS)%A2(nBas(iS),>=nP(iS))
   type(DSBA_Type), pointer :: A => null()         ! active-type set: SB(iS)%A2(nA(iS),nBas(iS))
   type(DSBA_Type), pointer :: A2 => null()        ! optional second active set (null: A2 = A)
   integer(kind=iwp) :: nP(8) = 0, nA(8) = 0, nA2(8) = 0
@@ -193,8 +194,8 @@ end function Has_Shape
 !***********************************************************************
 function Fock_Extra_Size(Ext)
 ! Number of elements of Ext%Res for the request Ext (the caller allocates Res with it):
-!   Ext_IntPWXY: (pw|xy), p in P, w, x, y in A, compound-symmetry blocked as in CASSCF;
-!                defined with the CASSCF port in P1 (returns -1 until then).
+!   Ext_IntPWXY: (pw|xy), p in P, w, x, y in A, blocked over sym(p), sym(w), sym(x) <= sym(y)
+!                as required by RASSCF (layout: module Cho_PWXY): PWXY_Size(nSym,nP,nA).
 !   Ext_IntTUVX: (tu|v x~), t, u, v in A, x in A2 (A2 = A if absent), stored as the triangle
 !                of triangles [[tu][vx]] over all nAct = sum(nA) orbitals:
 !                nTri(nTri(nAct)) with nTri(n) = n(n+1)/2.
@@ -208,6 +209,12 @@ function Fock_Extra_Size(Ext)
   integer(kind=iwp) :: nAct, nT
 
   select case (Ext%Kind)
+    case (Ext_IntPWXY)
+      if (associated(Ext%A)) then
+        Fock_Extra_Size = PWXY_Size(Ext%A%nSym,Ext%nP,Ext%nA)
+      else
+        Fock_Extra_Size = -1
+      end if
     case (Ext_IntTUVX)
       nAct = sum(Ext%nA(:))
       nT = (nAct*(nAct+1))/2

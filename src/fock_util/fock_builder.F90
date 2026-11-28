@@ -66,9 +66,9 @@
 !
 ! Backends (chosen by Fock_Backend from Opt%Backend): LK (Fock_Build_LK, module
 ! Fock_Build_LK_Mod), full and reduced Cholesky (P3), conventional (P4); direct is reserved.
-! Backends not implemented yet return Fock_ErrInput. The LK backend does not yet support
-! extras, SymK, Sym /= 1 or non-symmetric densities (next steps of P1); it returns
-! Fock_ErrInput for them.
+! Backends not implemented yet return Fock_ErrInput. The LK backend supports the extra
+! Ext_IntPWXY (one); it does not yet support the other extras, SymK, Sym /= 1 or non-symmetric
+! densities (next steps of P1) and returns Fock_ErrInput for them.
 !
 ! Record layout of the half-transformed vectors (Ext_Vec and XVec_Lu share it): unit Lu(jSym)
 ! holds, for every Cholesky vector J of symmetry jSym in the order of the vector file, and for
@@ -202,10 +202,27 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     case (Fock_ChoLK)
       ! not yet in the LK backend (next steps of P1)
       if (present(Ext)) then
-        if (size(Ext) > 0) then
-          write(u6,*) 'Fock_Build: extras are not supported by the LK backend yet'
+        ! for now one extra, (pw|xy), with A (nA x nBas) and P (nBas x >= nP)
+        if ((size(Ext) > 1) .or. any(Ext(:)%Kind /= Ext_IntPWXY)) then
+          write(u6,*) 'Fock_Build: the LK backend supports only one extra, Ext_IntPWXY, for now'
           return
         end if
+        do i=1,size(Ext)
+          if (.not.(associated(Ext(i)%A) .and. associated(Ext(i)%P))) then
+            write(u6,*) 'Fock_Build: Ext_IntPWXY needs the orbital sets A and P'
+            return
+          end if
+          do m=1,Ext(i)%A%nSym
+            if ((Ext(i)%nA(m) > 0) .and. (size(Ext(i)%A%SB(m)%A2,1) /= Ext(i)%nA(m))) then
+              write(u6,*) 'Fock_Build: Ext_IntPWXY: A must be nA x nBas, irrep ',m
+              return
+            end if
+            if ((Ext(i)%nP(m) > 0) .and. (size(Ext(i)%P%SB(m)%A2,2) < Ext(i)%nP(m))) then
+              write(u6,*) 'Fock_Build: Ext_IntPWXY: P must be nBas x (>= nP), irrep ',m
+              return
+            end if
+          end do
+        end do
       end if
       if (present(SymK)) then
         if (any(SymK)) then
@@ -225,7 +242,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           return
         end if
       end do
-      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt)
+      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
     case default
       ! the backends are added phase by phase (LK in P1, full/reduced Cholesky in P3,
       ! conventional in P4); none is implemented yet

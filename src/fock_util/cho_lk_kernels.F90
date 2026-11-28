@@ -13,7 +13,7 @@
 
 !***********************************************************************
 ! Module Cho_LK_Kernels: the kernels of the LK exchange (Aquilante, Pedersen, Lindh,
-! J. Chem. Phys. 126, 194106 (2007)) shared by Fock_Build_LK and CHO_LK_CASSCF.
+! J. Chem. Phys. 126, 194106 (2007)) used by Fock_Build_LK (module Fock_Build_LK_Mod).
 !
 ! For one batch of JNUM Cholesky vectors in L_Full, one density (factor orbitals C, symmetry
 ! block kSym of the orbitals, lSym = Mul(jSym,kSym) of the AO index kept) and its exchange
@@ -27,13 +27,14 @@
 !   LK_MOtr_Batch  the same for all orbitals of shell a at once (DGEMM; lSym >= kSym)
 !   LK_Exch        exchange of one orbital: K(a,b) = K(a,b) + fX sum_J L(a,J)[k] L(b,J)[k]
 !   LK_Exch_Batch  the same for shell row a, summed over all orbitals (DGEMM; lSym >= kSym)
+!   LK_Act_Tr1     first half transformation of the batch to one set of active orbitals
 !
 ! All state is passed in W (type LK_Work_Type): the members are pointers to the caller's arrays
 ! (with their bounds), set by the caller before each parallel region and only read through W
 ! here; the kernels write through the pointers into the parts given in each routine's header.
 ! The caller owns all arrays; W must not be used after they are deallocated.
 !
-! Layouts of the shared arrays (as set up in Fock_Build_LK / CHO_LK_CASSCF):
+! Layouts of the shared arrays (as set up in Fock_Build_LK):
 !   LabBig, LabP(iaSh,slot)  half-transformed vectors L(a,J)[k] of shell iaSh; slot = orbital jK
 !                  (batched path: per shell an n1 x nO block at LabBig(iOffLab(iaSh)+1),
 !                  n1 = nBasSh(lSym,iaSh)*JNUM) or thread iThr (per-orbital path)
@@ -46,9 +47,11 @@
 
 module Cho_LK_Kernels
 
-use Cholesky, only: nBas, nBasSh, nnBstRSh, nShell
+use Cholesky, only: nBas, nBasSh, nnBstRSh, nShell, nSym
 use Cholesky_Structures, only: L_Full_Type
-use Data_Structures, only: V1
+use Data_Structures, only: DSBA_Type, SBA_Type, V1
+use Symmetry_Info, only: Mul
+use stdalloc, only: mma_allocate, mma_deallocate
 use Index_Functions, only: iTri
 use Constants, only: Zero, One
 #ifdef _OPENMP
@@ -89,7 +92,7 @@ type LK_Work_Type
   type(L_Full_Type), pointer :: L_Full => null()  ! the vectors of the batch, shell-pair blocked
 end type LK_Work_Type
 
-public :: LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Work_Block, LK_Work_Init, &
+public :: LK_Act_Tr1, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Work_Block, LK_Work_Init, &
           LK_Work_Type
 
 contains
@@ -795,5 +798,88 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf)
 !$omp end parallel
 
 end subroutine LK_Exch_Block
+
+!***********************************************************************
+subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
+! First half active transformation: Laq: L(v,b,J) = sum_a A(v,a) L(a,b,J) for the JNUM vectors
+! of symmetry JSYM in L_Full.
+! Same result as CHO_X_getVtra (iSwap=0), but read from L_Full (built by LK_GetShFull) with one
+! DGEMM per shell pair, instead of a second scatter of the reduced-set vectors. L_Full holds only
+! blocks with Sym(first index) >= Sym(second index), so b is the first index if Sym(b) >= Sym(a),
+! else a. Threaded over the shells of b (distinct output columns).
+!   A        (in)     active orbitals, A%SB(iS)%A2(nA(iS),nBas(iS)) (orbital first)
+!   nA       (in)     number of active orbitals per irrep
+!   L_Full   (in)     the vectors of the batch (Cho_LK_Map)
+!   Laq      (inout)  L(v,b,J), SBA storage iSwap = 0 (Laq%SB(sym(v))%A3(v,b,J)), overwritten
+!   JSYM, iLoc, JNUM, iShp_rs, kOffSh (in)  as in Cho_LK_Map / the LK drivers; nThr (in) threads
+
+  type(DSBA_Type), intent(in) :: A
+  integer(kind=iwp), intent(in) :: nA(8), JSYM, iLoc, JNUM, iShp_rs(:), kOffSh(:,:), nThr
+  type(L_Full_Type), intent(in) :: L_Full
+  type(SBA_Type), intent(inout) :: Laq
+  integer(kind=iwp) :: i1, ib, iShp, iSymA, iSymB, jv, kaSh, kbSh, kOa, kOb, naSh, nb, nv
+  real(kind=wp), allocatable :: CT(:,:), W(:,:,:)
+
+  do iSymB=1,nSym ! symmetry of b (AO index kept)
+    iSymA = Mul(iSymB,JSYM) ! symmetry of a (AO index contracted) and of v
+    nv = nA(iSymA)
+    if (nv*nBas(iSymA)*nBas(iSymB) == 0) cycle
+    call mma_allocate(CT,nBas(iSymA),nv,Label='CT')
+    CT(:,:) = transpose(A%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
+
+    ! Thread safe: shell kbSh writes only the columns kOffSh(kbSh)+1..+nb of Laq and its own
+    ! scratch W (plain allocate: mma_allocate is not thread safe); everything else is read only.
+!$omp parallel do default(none) shared(CT,iLoc,iShp_rs,iSymA,iSymB,JNUM,JSym,kOffSh,L_Full,Laq,nBas,nBasSh,nnBstRSh,nShell,nv) &
+!$omp private(i1,ib,iShp,jv,kaSh,kbSh,kOa,kOb,naSh,nb,W) schedule(dynamic) if(nThr > 1)
+    do kbSh=1,nShell
+      nb = nBasSh(iSymB,kbSh)
+      if (nb == 0) cycle
+      kOb = kOffSh(kbSh,iSymB)
+      if (iSymB >= iSymA) then
+        allocate(W(nb,JNUM,nv))
+      else
+        allocate(W(nv,JNUM,nb))
+      end if
+      W(:,:,:) = Zero
+      do kaSh=1,nShell
+        naSh = nBasSh(iSymA,kaSh)
+        iShp = iTri(kaSh,kbSh)
+        if (iShp_rs(iShp) <= 0) cycle
+        if (naSh*nnBstRSh(JSym,iShp_rs(iShp),iLoc) <= 0) cycle
+        kOa = kOffSh(kaSh,iSymA)
+        if (iSymB >= iSymA) then
+          ! W(bJ,v) += sum_a L(bJ,a) * CT(a,v)
+          i1 = 1
+          if (kbSh < kaSh) i1 = 2
+          call DGEMM_('N','N',nb*JNUM,nv,naSh,One,L_Full%SPB(iSymB,iShp_rs(iShp),i1)%A21,nb*JNUM,CT(kOa+1,1),nBas(iSymA),One,W, &
+                      nb*JNUM)
+        else
+          ! W(v,Jb) += sum_a CT(a,v) * L(a,Jb)
+          i1 = 1
+          if (kaSh < kbSh) i1 = 2
+          call DGEMM_('T','N',nv,JNUM*nb,naSh,One,CT(kOa+1,1),nBas(iSymA),L_Full%SPB(iSymA,iShp_rs(iShp),i1)%A12,naSh,One,W,nv)
+        end if
+      end do
+      if (iSymB >= iSymA) then
+        do jv=1,JNUM
+          do ib=1,nb
+            Laq%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(ib,jv,1:nv)
+          end do
+        end do
+      else
+        do jv=1,JNUM
+          do ib=1,nb
+            Laq%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(1:nv,jv,ib)
+          end do
+        end do
+      end if
+      deallocate(W)
+    end do
+!$omp end parallel do
+
+    call mma_deallocate(CT)
+  end do
+
+end subroutine LK_Act_Tr1
 
 end module Cho_LK_Kernels

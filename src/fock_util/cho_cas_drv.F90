@@ -12,6 +12,9 @@
 subroutine CHO_CAS_DRV(rc,W_CMO,DI,FI,DA1,FA,W_PWXY,TraOnly)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Fock_Builder, only: Ext_IntPWXY, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, Fock_OK, &
+                        Fock_Opt
+use wadr, only: nPWXY
 use Fock_util_global, only: ALGO, Deco, dmpk, DoActive, DoLocK, Nscreen
 use rasscf_global, only: CBLBM, ExFac
 use Orbital_Spaces, only: NASH, NBAS, NBAS, NFRO, NISH, NORB, NSYM, NTOT2
@@ -25,11 +28,17 @@ implicit none
 integer(kind=iwp), intent(out) :: rc
 real(kind=wp), intent(in) :: W_CMO(*), DI(*), DA1(*)
 real(kind=wp), intent(inout) :: FI(*), FA(*)
-real(kind=wp), intent(_OUT_) :: W_PWXY(*)
+real(kind=wp), target, intent(_OUT_) :: W_PWXY(*)
 logical(kind=iwp), intent(in) :: TraOnly
 integer(kind=iwp) :: i, iBas, iFro, ikk, incs, iOrb, iSym, ja, jkk, nAorb(8), nChI(8), nChM(8), nForb(8), nIorb(8), NumV
 real(kind=wp) :: dmpk_old, FactXI, Ymax
-type(DSBA_Type) :: ChoIn, CMO, CVa(2), Ddec, DLT(2), FLT(2), FLT_MO(2), MSQ, POrb(3)
+type(DSBA_Type) :: ChoIn, CMO, Ddec, FLT(2), FLT_MO(2), POrb(3)
+! densities, orbitals and the non-frozen MOs PCMO, also reached through the Fock_Build pointers
+type(DSBA_Type), target :: CVa(2), DLT(2), MSQ, PCMO
+integer(kind=iwp) :: nD
+real(kind=wp) :: cJ(2,2), cK(2,2)
+type(Fock_Dens) :: FDens(2)
+type(Fock_Extra) :: FExt(1)
 real(kind=wp), allocatable :: Tmp1(:), Tmp2(:)
 real(kind=wp), parameter :: Thr = 1.0e-12_wp
 character(len=*), parameter :: SECNAM = 'CHO_CAS_DRV'
@@ -282,7 +291,36 @@ else
 
     !)()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()
 
-    call CHO_LK_CASSCF(DLT,FLT,MSQ,W_PWXY,FactXI,nChI,nAorb,nChM,CVa,DoActive,nScreen,dmpK,abs(CBLBM),CMO,ExFac)
+    ! Fock_Build, LK backend with the non-exact shell bound:
+    !   FI = FI + J[DI] + FactXI*ExFac*K[DI]   (DI: DLT(1), its Cholesky orbitals MSQ)
+    !   FA = FA + J[DA] - ExFac/2*K[DA]        (DA: DLT(2), its Cholesky orbitals CVa(2); DoActive)
+    ! and the (pw|xy) integrals in W_PWXY (w, x, y: the active orbitals CVa(1); p: the non-frozen
+    ! MOs), whose size also goes to wadr%nPWXY for TRACTL2
+    call Allocate_DT(PCMO,nBas,nOrb,nSym)
+    do iSym=1,nSym
+      if (nBas(iSym)*nOrb(iSym) > 0) PCMO%SB(iSym)%A2(:,:) = CMO%SB(iSym)%A2(:,nFro(iSym)+1:nFro(iSym)+nOrb(iSym))
+    end do
+    nD = 1
+    if (DoActive) nD = 2
+    call Fock_Dens_Set(FDens(1),1,nBas,rc,DAO=DLT(1),X=MSQ,nX=nChI)
+    if (DoActive .and. (rc == Fock_OK)) call Fock_Dens_Set(FDens(2),1,nBas,rc,DAO=DLT(2),X=CVa(2),nX=nChM)
+    if (rc /= Fock_OK) return
+    cJ(:,:) = Zero
+    cK(:,:) = Zero
+    cJ(1,1) = One
+    cK(1,1) = FactXI*ExFac
+    cJ(2,2) = One
+    cK(2,2) = -Half*ExFac
+    FExt(1)%Kind = Ext_IntPWXY
+    FExt(1)%P => PCMO
+    FExt(1)%A => CVa(1)
+    FExt(1)%nP(:) = nOrb(:)
+    FExt(1)%nA(:) = nAorb(:)
+    nPWXY = Fock_Extra_Size(FExt(1))
+    FExt(1)%Res => W_PWXY(1:nPWXY)
+    call Fock_Build(rc,FDens(1:nD),FLT(1:nD),cJ(1:nD,1:nD),cK(1:nD,1:nD), &
+                    Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpK,dFmat=abs(CBLBM),LKExactBound=.false.),FExt)
+    call Deallocate_DT(PCMO)
 
     !)()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()
 
