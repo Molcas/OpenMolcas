@@ -1056,9 +1056,10 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 end subroutine LK_Exch_Block
 
 !***********************************************************************
-subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
+subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2,Laq2,DoA)
 ! First half active transformation: Laq: L(v,b,J) = sum_a A(v,a) L(a,b,J) for the JNUM vectors
-! of symmetry JSYM in L_Full.
+! of symmetry JSYM in L_Full, and optionally the same for a second set A2 (same nA) into Laq2, in
+! the SAME DGEMMs (the columns of A and A2 side by side: one DGEMM per shell pair).
 ! Same result as CHO_X_getVtra (iSwap=0), but read from L_Full (built by LK_GetShFull) with one
 ! DGEMM per shell pair, instead of a second scatter of the reduced-set vectors. L_Full holds only
 ! blocks with Sym(first index) >= Sym(second index), so b is the first index if Sym(b) >= Sym(a),
@@ -1066,35 +1067,56 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
 !   A        (in)     active orbitals, A%SB(iS)%A2(nA(iS),nBas(iS)) (orbital first)
 !   nA       (in)     number of active orbitals per irrep
 !   L_Full   (in)     the vectors of the batch (Cho_LK_Map)
-!   Laq      (inout)  L(v,b,J), SBA storage iSwap = 0 (Laq%SB(sym(v))%A3(v,b,J)), overwritten
+!   Laq      (inout)  L(v,b,J), SBA storage iSwap = 0 (Laq%SB(sym(v))%A3(v,b,J)), overwritten (if DoA)
 !   JSYM, iLoc, JNUM, iShp_rs, kOffSh (in)  as in Cho_LK_Map / the LK drivers; nThr (in) threads
+!   A2, Laq2 (in, inout)  optional second set and its result (both or neither)
+!   DoA      (in)     optional (default .true.): .false. skips set A (e.g. read from a cache)
 
   type(DSBA_Type), intent(in) :: A
   integer(kind=iwp), intent(in) :: nA(8), JSYM, iLoc, JNUM, iShp_rs(:), kOffSh(:,:), nThr
   type(L_Full_Type), intent(in) :: L_Full
   type(SBA_Type), intent(inout) :: Laq
-  integer(kind=iwp) :: i1, ib, iShp, iSymA, iSymB, jv, kaSh, kbSh, kOa, kOb, naSh, nb, nv
+  type(DSBA_Type), intent(in), optional :: A2
+  type(SBA_Type), intent(inout), optional :: Laq2
+  logical(kind=iwp), intent(in), optional :: DoA
+  integer(kind=iwp) :: c0, i1, ib, iShp, iSymA, iSymB, jv, kaSh, kbSh, kOa, kOb, mT, naSh, nb, nT, nv, t
+  logical(kind=iwp) :: Do1, Do2
   real(kind=wp), allocatable :: CT(:,:), W(:,:,:)
+
+  Do1 = .true.
+  if (present(DoA)) Do1 = DoA
+  Do2 = present(A2) .and. present(Laq2)
+  nT = 0
+  if (Do1) nT = nT+1
+  if (Do2) nT = nT+1
+  if (nT == 0) return
 
   do iSymB=1,nSym ! symmetry of b (AO index kept)
     iSymA = Mul(iSymB,JSYM) ! symmetry of a (AO index contracted) and of v
     nv = nA(iSymA)
     if (nv*nBas(iSymA)*nBas(iSymB) == 0) cycle
-    call mma_allocate(CT,nBas(iSymA),nv,Label='CT')
-    CT(:,:) = transpose(A%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
+    mT = nT*nv
+    call mma_allocate(CT,nBas(iSymA),mT,Label='CT')
+    c0 = 0
+    if (Do1) then
+      CT(:,1:nv) = transpose(A%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
+      c0 = nv
+    end if
+    if (Do2) CT(:,c0+1:c0+nv) = transpose(A2%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
 
-    ! Thread safe: shell kbSh writes only the columns kOffSh(kbSh)+1..+nb of Laq and its own
+    ! Thread safe: shell kbSh writes only the columns kOffSh(kbSh)+1..+nb of Laq (Laq2) and its own
     ! scratch W (plain allocate: mma_allocate is not thread safe); everything else is read only.
-!$omp parallel do default(none) shared(CT,iLoc,iShp_rs,iSymA,iSymB,JNUM,JSym,kOffSh,L_Full,Laq,nBas,nBasSh,nnBstRSh,nShell,nv) &
-!$omp private(i1,ib,iShp,jv,kaSh,kbSh,kOa,kOb,naSh,nb,W) schedule(dynamic) if(nThr > 1)
+!$omp parallel do default(none) &
+!$omp shared(CT,Do1,Do2,iLoc,iShp_rs,iSymA,iSymB,JNUM,JSym,kOffSh,L_Full,Laq,Laq2,mT,nBas,nBasSh,nnBstRSh,nShell,nv) &
+!$omp private(c0,i1,ib,iShp,jv,kaSh,kbSh,kOa,kOb,naSh,nb,t,W) schedule(dynamic) if(nThr > 1)
     do kbSh=1,nShell
       nb = nBasSh(iSymB,kbSh)
       if (nb == 0) cycle
       kOb = kOffSh(kbSh,iSymB)
       if (iSymB >= iSymA) then
-        allocate(W(nb,JNUM,nv))
+        allocate(W(nb,JNUM,mT))
       else
-        allocate(W(nv,JNUM,nb))
+        allocate(W(mT,JNUM,nb))
       end if
       W(:,:,:) = Zero
       do kaSh=1,nShell
@@ -1107,28 +1129,38 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr)
           ! W(bJ,v) += sum_a L(bJ,a) * CT(a,v)
           i1 = 1
           if (kbSh < kaSh) i1 = 2
-          call DGEMM_('N','N',nb*JNUM,nv,naSh,One,L_Full%SPB(iSymB,iShp_rs(iShp),i1)%A21,nb*JNUM,CT(kOa+1,1),nBas(iSymA),One,W, &
+          call DGEMM_('N','N',nb*JNUM,mT,naSh,One,L_Full%SPB(iSymB,iShp_rs(iShp),i1)%A21,nb*JNUM,CT(kOa+1,1),nBas(iSymA),One,W, &
                       nb*JNUM)
         else
           ! W(v,Jb) += sum_a CT(a,v) * L(a,Jb)
           i1 = 1
           if (kaSh < kbSh) i1 = 2
-          call DGEMM_('T','N',nv,JNUM*nb,naSh,One,CT(kOa+1,1),nBas(iSymA),L_Full%SPB(iSymA,iShp_rs(iShp),i1)%A12,naSh,One,W,nv)
+          call DGEMM_('T','N',mT,JNUM*nb,naSh,One,CT(kOa+1,1),nBas(iSymA),L_Full%SPB(iSymA,iShp_rs(iShp),i1)%A12,naSh,One,W,mT)
         end if
       end do
-      if (iSymB >= iSymA) then
+      c0 = 0
+      do t=1,2
+        if ((t == 1) .and. (.not. Do1)) cycle
+        if ((t == 2) .and. (.not. Do2)) cycle
         do jv=1,JNUM
           do ib=1,nb
-            Laq%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(ib,jv,1:nv)
+            if (iSymB >= iSymA) then
+              if (t == 1) then
+                Laq%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(ib,jv,c0+1:c0+nv)
+              else
+                Laq2%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(ib,jv,c0+1:c0+nv)
+              end if
+            else
+              if (t == 1) then
+                Laq%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(c0+1:c0+nv,jv,ib)
+              else
+                Laq2%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(c0+1:c0+nv,jv,ib)
+              end if
+            end if
           end do
         end do
-      else
-        do jv=1,JNUM
-          do ib=1,nb
-            Laq%SB(iSymA)%A3(1:nv,kOb+ib,jv) = W(1:nv,jv,ib)
-          end do
-        end do
-      end if
+        c0 = c0+nv
+      end do
       deallocate(W)
     end do
 !$omp end parallel do

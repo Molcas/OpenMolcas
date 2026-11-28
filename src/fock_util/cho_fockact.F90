@@ -23,6 +23,12 @@
 !   L(b,v,J)' = sum_v' L(v',b,J) D(v',v)                     (FockAct_ExchHalf)
 !   K(a,b)   += -FactXI * sum_vJ L(a,v,J)' L(v,b,J)          (FockAct_ExchAcc, exchange)
 !
+! FockAct_Batch: the whole active block of MCLR (ChoFock) for one batch, in one fixed order, from
+! the half and fully transformed vectors of the active set and (optionally) of its kappa-rotated
+! set (made by the caller, e.g. LK_Act_Tr1 and FockAct_Tra: this module does not transform):
+! the active Fock matrix terms (J in reduced storage, K), Q, the one-index transformed Q~ and the
+! (tu|v~w) integrals.
+!
 ! The terms are exact (no LK screening). Used by CHO_LK_MCLR (MCLR, ChoFock, with LK for the
 ! inactive part) and CHO_Fock_MCLR (MCLR, ChoFock, active Fock matrix of FockGen); the future
 ! Fock_Build extra Ext_FockAct (fock_build_api.md, A10).
@@ -39,8 +45,8 @@
 module Cho_FockAct
 
 use Symmetry_Info, only: Mul
-use Data_Structures, only: DSBA_Type, SBA_Type
-use Constants, only: Zero, One
+use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, G2_Type, SBA_Type
+use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
 implicit none
@@ -49,8 +55,8 @@ private
 ! options of FockAct_VecIO (the dDaFile codes)
 integer(kind=iwp), parameter :: VecIO_Write = 1, VecIO_Read = 2
 
-public :: FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, FockAct_VecIO, &
-          VecIO_Read, VecIO_Write
+public :: FockAct_Batch, FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, &
+          FockAct_VecIO, VecIO_Read, VecIO_Write
 
 contains
 
@@ -256,5 +262,107 @@ subroutine FockAct_ExchAcc(Lbv,Lvb,FactXI,K,JSYM,nSym,nAsh,nBas,JNUM)
   end do
 
 end subroutine FockAct_ExchAcc
+
+!***********************************************************************
+subroutine FockAct_Batch(Lvb,Lvw,D,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs,K,Q1,Q2,TUVX,JSYM,nSym,nAsh,nBas,JNUM,LvbR,LvwR)
+! The active block of MCLR (ChoFock) for one batch of JNUM vectors of symmetry JSYM, in this order
+! (the order is part of the definition: results are bitwise those of the former inline block):
+!  rotated set present (LvbR, LvwR):
+!   1. Q~(b,w) += 2 sum_vJ L(v,b,J) [G2 L(v~w,J)]            (Q2; one G2 block, C1)
+!   2. (tu|v~w) += sum_J L(t,u,J) L(v,w~,J)                   (TUVX)
+!   3. J: Frs += FactCI * sum_J L(rs,J) sum_vw L(v,w~,J) D(v,w)  (JSYM = 1; FockAct_Coul)
+!   4. L~ = G2 L(v,w,J)  (FockAct_G2);  5. Q(b,w) += sum L(v,b,J) L~  (Q1, FockAct_QAcc)
+!   6. L(b,v,J)' = sum_v' L(v',b,J) D(v',v)  (FockAct_ExchHalf)
+!   7. Q~ += sum L(v~,b,J) L~  (Q2, FockAct_QAcc with LvbR)
+!   8. K(a,b) += -FactXI sum_vJ L(a,v,J)' L(v~,b,J)  (FockAct_ExchAcc with LvbR)
+!  without the rotated set: steps 2, 3, 8 with Lvw and Lvb, no Q~ (Q2 not used).
+!   Lvb, Lvw (in)  L(v,b,J), L(v,w,J) of the active set; LvbR, LvwR (in, optional) of the rotated set
+!   D (in) active density; G2(nG2), iASQ (in) 2-RDM and its block offsets (FockAct_G2Off)
+!   Lrs(nRS,>=JNUM) (in) the vectors in reduced storage; FactCI, FactXI (in)
+!   Frs(nRS) (inout) J accumulator; K, Q1, Q2 (inout) see the module header; TUVX (inout) (tu|v~w)
+!   blocks (G2_Type, case 1); JSYM, nSym, nAsh, nBas, JNUM (in)
+
+  type(SBA_Type), intent(in) :: Lvb, Lvw
+  type(DSBA_Type), intent(in) :: D
+  integer(kind=iwp), intent(in) :: nG2, iASQ(8,8,8), nRS, JSYM, nSym, nAsh(8), nBas(8), JNUM
+  real(kind=wp), intent(in) :: G2(nG2), Lrs(nRS,JNUM), FactCI, FactXI
+  real(kind=wp), intent(inout) :: Frs(nRS)
+  type(DSBA_Type), intent(inout) :: K, Q1, Q2
+  type(G2_Type), intent(inout) :: TUVX
+  type(SBA_Type), intent(in), optional :: LvbR, LvwR
+  integer(kind=iwp) :: iSymb, iSymv, iSymx, iSymy, JVC, NAv, NAw, Nax, Nay
+  logical(kind=iwp) :: Rot
+  type(SBA_Type) :: Lbv, Lgw, Tmp
+
+  Rot = present(LvbR) .and. present(LvwR)
+
+  ! 1. Q~ term with the rotated pair: Lxy~ = G2 L(v~w), Qpx += 2 Lpy Lxy~
+  if (Rot) then
+    call Allocate_DT(Tmp,nAsh,nAsh,JNUM,JSYM,nSym,0)
+    do iSymb=1,nSym
+      iSymv = Mul(JSYM,iSymb)
+      NAv = nAsh(iSymv)
+      NAw = nAsh(iSymb)
+      if (NAv*Naw == 0) cycle
+      do JVC=1,JNUM
+        call DGEMV_('N',NAv*Naw,NAv*Naw,ONE,G2,NAv*Naw,LvwR%SB(iSymv)%A3(:,:,JVC),1,ZERO,Tmp%SB(iSymv)%A3(:,:,JVC),1)
+        call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,Two,Lvb%SB(iSymv)%A3(:,:,JVC),NAv,Tmp%SB(iSymv)%A3(:,:,JVC),Naw, &
+                    ONE,Q2%SB(iSymb)%A2,NBAS(iSymb))
+      end do
+    end do
+    call Deallocate_DT(Tmp)
+  end if
+
+  ! 2. (tu|v~w) = Ltu*Lv~w (Lvw for both indices without the rotated set)
+  do iSymb=1,nSym
+    iSymv = Mul(JSYM,iSymb)
+    NAv = nAsh(iSymv)
+    NAw = nAsh(iSymb)
+    if ((NAv*Naw == 0) .or. (iSymv > iSymb)) cycle
+    do isymx=1,iSymb
+      iSymy = Mul(JSYM,iSymx)
+      if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
+      Nax = nAsh(iSymx)
+      Nay = nAsh(iSymy)
+      if (NAx*Nay == 0) cycle
+      if (Rot) then
+        call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lvw%SB(iSymv)%A3,NAv*Naw,LvwR%SB(iSymx)%A3,NAx*Nay,One, &
+                    TUVX%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
+      else
+        call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lvw%SB(iSymv)%A3,NAv*Naw,Lvw%SB(iSymx)%A3,NAx*Nay,One, &
+                    TUVX%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
+      end if
+    end do
+  end do
+
+  ! 3. Coulomb term (with the rotated set if there is one)
+  if (Rot) then
+    call FockAct_Coul(LvwR,D,Lrs,nRS,FactCI=FactCI,Frs=Frs,JSYM=JSYM,nSym=nSym,nAsh=nAsh,JNUM=JNUM)
+  else
+    call FockAct_Coul(Lvw,D,Lrs,nRS,FactCI=FactCI,Frs=Frs,JSYM=JSYM,nSym=nSym,nAsh=nAsh,JNUM=JNUM)
+  end if
+
+  ! 4., 5. Q matrix Qpx = Lpy Lvw Gxyvw
+  call Allocate_DT(Lgw,nAsh,nAsh,JNUM,JSYM,nSym,0)
+  call FockAct_G2(Lvw,G2,nG2,iASQ,Lgw,JSYM,nSym,nAsh,JNUM)
+  call FockAct_QAcc(Lvb,Lgw,Q1,JSYM,nSym,nAsh,nBas,JNUM)
+
+  ! 6. exchange term, first half: Lbv',J = sum_v' Lv'b,J D(v',v)
+  call Allocate_DT(Lbv,nAsh,nBas,JNUM,JSYM,nSym,0)
+  call FockAct_ExchHalf(Lvb,D,Lbv,JSYM,nSym,nAsh,nBas,JNUM)
+
+  if (Rot) then
+    ! 7. Q~ term with the rotated first index: Qpx += Lp~y Lvw Gxyvw
+    call FockAct_QAcc(LvbR,Lgw,Q2,JSYM,nSym,nAsh,nBas,JNUM)
+    ! 8. exchange term, second half: KA(a,s) -= FactXI * sum_vJ Lav',J L~vs,J
+    call FockAct_ExchAcc(Lbv,LvbR,FactXI=FactXI,K=K,JSYM=JSYM,nSym=nSym,nAsh=nAsh,nBas=nBas,JNUM=JNUM)
+  else
+    call FockAct_ExchAcc(Lbv,Lvb,FactXI=FactXI,K=K,JSYM=JSYM,nSym=nSym,nAsh=nAsh,nBas=nBas,JNUM=JNUM)
+  end if
+
+  call Deallocate_DT(Lbv)
+  call Deallocate_DT(Lgw)
+
+end subroutine FockAct_Batch
 
 end module Cho_FockAct

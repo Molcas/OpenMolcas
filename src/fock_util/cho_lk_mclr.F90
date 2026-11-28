@@ -32,17 +32,16 @@ subroutine CHO_LK_MCLR(DLT,DI,DA,G2,Kappa,JI,KI,JA,KA,FkI,FkA,MO_Int,QVec,Ash,CM
 !
 !*********************************************************************
 
-use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRSh, &
-                    nnBstRT, nnShl, nnShl_tot, nShell, nSym, NumCho, NumChT
+use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRT, nnShl, nnShl_tot, nShell, nSym, NumCho, &
+                    NumChT
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
-use Cho_LK_Kernels, only: LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
+use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
 use Data_Structures, only: V1
-use Cho_FockAct, only: FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, &
-                       FockAct_VecIO, VecIO_Read, VecIO_Write
+use Cho_FockAct, only: FockAct_Batch, FockAct_G2Off, FockAct_Tra, FockAct_VecIO, VecIO_Read, VecIO_Write
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
@@ -68,16 +67,16 @@ logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
 ! XVecOff (MCLR keyword NOCAche): no cache of the inactive set-1 vectors on LuIChoVec (the writer
 ! stores nothing, the reader computes); iAChoVec (1 store, 2 read) still applies to LuAChoVec
 logical(kind=iwp), intent(in) :: XVecOff
-integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
-                     ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, &
-                     IVEC2, iVrs, jab, jAsh, jDen, jK, jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, &
-                     kaOff(8), kAsh, kDen, kOff(8), krs, kS, kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, &
-                     lSym, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, NAv, &
-                     NAw, Nax, Nay, nBatch, nChMo(8), nDen, nG2, nMat, nnA, nnO, nnShl_2, nRS, NumCV, NUMV, NumVT, nVec, nVrs
-real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
-                 TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tint1(2), tint2(2), tint3(2), tintg(2), tmotr(2), TOTCPU, TOTCPU1, &
-                 TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWINT3, TWINT4, &
-                 TWR1, TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
+integer(kind=iwp) :: ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
+                     ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, IVEC2, iVrs, jab, jAsh, jDen, jK, &
+                     jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, kDen, kOff(8), krs, kS, &
+                     kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSym, LWORK, MaxAct, MaxB, MaxRedT, &
+                     MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, nBatch, nChMo(8), nDen, nG2, nMat, nnA, &
+                     nnO, nnShl_2, nRS, NumCV, NUMV, NumVT, nVec, nVrs
+real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, tcoul(2), TCR1, &
+                 TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tint1(2), tint2(2), tint3(2), tintg(2), tmotr(2), TOTCPU, TOTCPU1, &
+                 TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWINT3, TWR1, &
+                 TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
 logical(kind=iwp) :: add, DoScreen, ReadInter, timings
 ! the inactive-vector cache on LuIChoVec (amendment A2bis): header, its length, the address of the
 ! current reduced set, the words per vector, validity flags (see the comment at the JSYM loop)
@@ -120,7 +119,7 @@ integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(
 real(kind=wp), allocatable :: Diag(:), Drs(:), Faa(:,:), Fia(:,:), Frs(:,:), Lrs(:,:), MLk(:,:,:), SumAClk(:,:,:), &
                               SvShp(:,:), VJ(:), Ylk(:,:,:)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: myJRED1, n1, NNBSTMX, ntv0
+integer(kind=iwp) :: i, myJRED1, n1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
 real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
@@ -849,8 +848,12 @@ do jSym=1,nSym
 
           ! both active MO sets from L_Full in one pass (LK_Act_Tr); set 1 is read from LuAChoVec
           ! instead if it was stored there (iAChoVec == 2)
-          if (.not. Fake_CMO2) call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
-          call LK_Act_Tr(iAChoVec /= 2,.not. Fake_CMO2)
+          if (.not. Fake_CMO2) then
+            call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
+            call LK_Act_Tr1(Ash(1),nAsh,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2=Ash(2),Laq2=LpqB,DoA=(iAChoVec /= 2))
+          else
+            call LK_Act_Tr1(Ash(1),nAsh,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,DoA=(iAChoVec /= 2))
+          end if
           ! store (iAChoVec = 1) or read (iAChoVec = 2) the vectors of MO set 1 (module Cho_FockAct)
           if (iAChoVec == 1) then
             call FockAct_VecIO(VecIO_Write,LuAChoVec(JSYM),Lpq(1),JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho(JSYM))
@@ -863,113 +866,25 @@ do jSym=1,nSym
 
           ! ----------------------------------------------------------------
           ! Active-active transformations (module Cho_FockAct): Lv~w,J = sum_b Lvb,J * C~(w,b)
-          ! for the one-index transformed set (Lpq(3)) and Lvw,J = sum_b Lvb,J * C(w,b) (Lpq(2))
+          ! for the one-index transformed set (Lpq(3)) and Lvw,J = sum_b Lvb,J * C(w,b) (Lpq(2)),
+          ! then the whole active block of the batch (FockAct_Batch: Q~, (tu|v~w), JA, Q, KA)
           ! ----------------------------------------------------------------
           call CWTIME(TCINT2,TWINT2)
-          if (.not. Fake_CMO2) then
-            call FockAct_Tra(Lpq(1),Ash(2),Lpq(3),JSYM,nSym,nAsh,nBas,JNUM)
-            call CWTIME(TCINT4,TWINT4)
-            tint1(1) = tint1(1)+(TCINT4-TCINT2)
-            tint1(2) = tint1(2)+(TWINT4-TWINT2)
-            ! ----------------------------------------------------------------
-            ! Formation of the Q matrix Qpx = Lpy Lv~w Gxyvw: ~Lxy = Lv~w Gxyvw (one G2 block,
-            ! MCLR Cholesky runs without symmetry), Qpx = Lpy ~Lxy
-            ! ----------------------------------------------------------------
-            do iSymb=1,nSym
-              iSymv = Mul(JSYM,iSymb)
-              NAv = nAsh(iSymv)
-              NAw = nAsh(iSymb)
-              if (NAv*Naw == 0) cycle
-              do JVC=1,JNUM
-                call DGEMV_('N',NAv*Naw,NAv*Naw,ONE,G2,NAv*Naw,Lpq(3)%SB(iSymv)%A3(:,:,JVC),1,ZERO,Lpq(2)%SB(iSymv)%A3(:,:,JVC),1)
-                call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,Two,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Lpq(2)%SB(iSymv)%A3(:,:,JVC),Naw, &
-                            ONE,QTmp(2)%SB(iSymb)%A2,NBAS(iSymb))
-              end do
-            end do
-            call CWTIME(TCINT2,TWINT2)
-            tQmat(1) = tQmat(1)+(TCINT2-TCINT4)
-            tQmat(2) = tQmat(2)+(TWINT2-TWINT4)
-          end if
+          if (.not. Fake_CMO2) call FockAct_Tra(Lpq(1),Ash(2),Lpq(3),JSYM,nSym,nAsh,nBas,JNUM)
           call FockAct_Tra(Lpq(1),Ash(1),Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
           call CWTIME(TCINT3,TWINT3)
           tint1(1) = tint1(1)+(TCINT3-TCINT2)
           tint1(2) = tint1(2)+(TWINT3-TWINT2)
-
-          ! *************** EVALUATION OF THE (TW|XY) INTEGRALS ***********
-          do iSymb=1,nSym
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-            if ((NAv*Naw == 0) .or. (iSymv > iSymb)) cycle
-            do isymx=1,iSymb
-              iSymy = Mul(JSYM,iSymx)
-              if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
-              Nax = nAsh(iSymx)
-              Nay = nAsh(iSymy)
-              if (NAx*Nay /= 0) then
-
-                i = 2
-                if (.not. Fake_CMO2) i = 3
-
-                ! (tu|v~w) = Ltu*Lv~w
-                call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lpq(2)%SB(iSymv)%A3,NAv*Naw,Lpq(i)%SB(iSymx)%A3,NAx*Nay,One, &
-                            MOScr%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
-              end if
-            end do
-          end do
-          call CWTIME(TCINT2,TWINT2)
-          tint2(1) = tint2(1)+(TCINT2-TCINT3)
-          tint2(2) = tint2(2)+(TWINT2-TWINT3)
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Coulomb term (with the one-index transformed set if there is one)
-          i = 3
-          if (Fake_CMO2) i = 2
-          call FockAct_Coul(Lpq(i),DA,Lrs,nRS,FactCI=FactCI,Frs=Frs(:,2),JSYM=JSYM,nSym=nSym,nAsh=nAsh,JNUM=JNUM)
-          call CWTIME(TCINT3,TWINT3)
-          tact(1) = tact(1)+(TCINT3-TCINT2)
-          tact(2) = tact(2)+(TWINT3-TWINT2)
-          ! ----------------------------------------------------------------
-          ! Formation of the Q matrix Qpx = Lpy Lvw Gxyvw
-          ! ----------------------------------------------------------------
-          call FockAct_G2(Lpq(2),G2,nG2,iASQ,Lpq(3),JSYM,nSym,nAsh,JNUM)
-          call FockAct_QAcc(Lpq(1),Lpq(3),QTmp(1),JSYM,nSym,nAsh,nBas,JNUM)
-          call CWTIME(TCINT2,TWINT2)
-          tQmat(1) = tQmat(1)+(TCINT2-TCINT3)
-          tQmat(2) = tQmat(2)+(TWINT2-TWINT3)
-
-          call Deallocate_DT(Lpq(2))
-
-          call Allocate_DT(Lpq(2),nAsh,nBas,JNUM,JSYM,nSym,iSwap)
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Exchange term, first half: Lbv',J = sum_v' Lv'b,J D(v',v)
-          call FockAct_ExchHalf(Lpq(1),DA,Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
-          call CWTIME(TCINT3,TWINT3)
-          tact(1) = tact(1)+(TCINT3-TCINT2)
-          tact(2) = tact(2)+(TWINT3-TWINT2)
-
-          if (.not. Fake_CMO2) then
-            ! ----------------------------------------------------------------
-            ! First half active transformation L~vb,J = sum_a ~C(v,a) * Lab,J (from LK_Act_Tr)
-            ! and the Q matrix Qpx = Lp~y Lvw Gxyvw
-            ! ----------------------------------------------------------------
-            Lpq(1)%A0(:) = LpqB%A0(:)
-            call FockAct_QAcc(Lpq(1),Lpq(3),QTmp(2),JSYM,nSym,nAsh,nBas,JNUM)
-            call CWTIME(TCINT2,TWINT2)
-            tQmat(1) = tQmat(1)+(TCINT2-TCINT3)
-            tQmat(2) = tQmat(2)+(TWINT2-TWINT3)
-            TCINT3 = TCINT2
-            TWINT3 = TWINT2
+          if (Fake_CMO2) then
+            call FockAct_Batch(Lpq(1),Lpq(2),DA,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs(:,2),KA,QTmp(1),QTmp(2),MOScr,JSYM,nSym, &
+                               nAsh,nBas,JNUM)
+          else
+            call FockAct_Batch(Lpq(1),Lpq(2),DA,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs(:,2),KA,QTmp(1),QTmp(2),MOScr,JSYM,nSym, &
+                               nAsh,nBas,JNUM,LvbR=LpqB,LvwR=Lpq(3))
           end if
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Exchange term, second half: KA(a,s) -= FactXI * sum_vJ Lav',J Lvs,J
-          call FockAct_ExchAcc(Lpq(2),Lpq(1),FactXI=FactXI,K=KA,JSYM=JSYM,nSym=nSym,nAsh=nAsh,nBas=nBas,JNUM=JNUM)
           call CWTIME(TCINT2,TWINT2)
           tact(1) = tact(1)+(TCINT2-TCINT3)
           tact(2) = tact(2)+(TWINT2-TWINT3)
-
           call Deallocate_DT(Lpq(3))
           call Deallocate_DT(Lpq(2))
           call Deallocate_DT(Lpq(1))
@@ -1327,112 +1242,5 @@ function XHdr_Check(H)
   end do
 
 end function XHdr_Check
-
-subroutine LK_Act_Tr(DoT1,DoT2)
-! First half active transformation of the vectors of the batch, for one or both active MO sets:
-!   Lpq(1): L(v,b,J) = sum_a Ash(1)(v,a) L(a,b,J)   (DoT1)
-!   LpqB:   L(v,b,J) = sum_a Ash(2)(v,a) L(a,b,J)   (DoT2)
-! Same result as CHO_X_getVtra (iSwap=0), but read from L_Full (built by LK_GetShFull) with one
-! DGEMM per shell pair for both MO sets together, instead of a second scatter of the reduced-set
-! vectors. L_Full holds only blocks with Sym(first index) >= Sym(second index), so b is the first
-! index if Sym(b) >= Sym(a), else a. Threaded over the shells of b (distinct output columns).
-
-  logical(kind=iwp), intent(in) :: DoT1, DoT2
-  integer(kind=iwp) :: kaSh, kbSh, i1, iShp, iSymA, iSymB, iTs(2), kOa, kOb, mT, na, nb, nT, nv, t
-  real(kind=wp), allocatable :: CT(:,:), W(:)
-
-  nT = 0
-  if (DoT1) then
-    nT = nT+1
-    iTs(nT) = 1
-  end if
-  if (DoT2) then
-    nT = nT+1
-    iTs(nT) = 2
-  end if
-  if (nT == 0) return
-
-  do iSymB=1,nSym ! symmetry of b (AO index kept)
-    iSymA = Mul(iSymB,JSYM) ! symmetry of a (AO index contracted) and of v
-    nv = nAsh(iSymA)
-    if (nv*nBas(iSymA)*nBas(iSymB) == 0) cycle
-    mT = nT*nv
-    call mma_allocate(CT,nBas(iSymA),mT,Label='CT')
-    do t=1,nT
-      CT(:,(t-1)*nv+1:t*nv) = transpose(Ash(iTs(t))%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
-    end do
-
-    ! Thread safe: shell kbSh writes only the columns kOffSh(kbSh)+1..+nb of Lpq(1) and LpqB and its
-    ! own scratch W (plain allocate: mma_allocate is not thread safe); the rest is read only.
-!$omp parallel do default(none) &
-!$omp shared(CT,iLoc,iShp_rs,iSymA,iSymB,iTs,JNUM,JSym,kOffSh,L_Full,Lpq,LpqB,mT,nBas,nBasSh,nnBstRSh,nShell,nT,nThr,nv) &
-!$omp private(i1,iShp,kaSh,kbSh,kOa,kOb,na,nb,t,W) schedule(dynamic) if(nThr > 1)
-    do kbSh=1,nShell
-      nb = nBasSh(iSymB,kbSh)
-      if (nb == 0) cycle
-      kOb = kOffSh(kbSh,iSymB)
-      allocate(W(nb*JNUM*mT))
-      W(:) = Zero
-      do kaSh=1,nShell
-        na = nBasSh(iSymA,kaSh)
-        iShp = iTri(kaSh,kbSh)
-        if (iShp_rs(iShp) <= 0) cycle
-        if (na*nnBstRSh(JSym,iShp_rs(iShp),iLoc) <= 0) cycle
-        kOa = kOffSh(kaSh,iSymA)
-        if (iSymB >= iSymA) then
-          ! W(bJ,c) += sum_a L(bJ,a) * CT(a,c)
-          i1 = 1
-          if (kbSh < kaSh) i1 = 2
-          call DGEMM_('N','N',nb*JNUM,mT,na,One,L_Full%SPB(iSymB,iShp_rs(iShp),i1)%A21,nb*JNUM,CT(kOa+1,1),nBas(iSymA),One,W, &
-                      nb*JNUM)
-        else
-          ! W(c,Jb) += sum_a CT(a,c) * L(a,Jb)
-          i1 = 1
-          if (kaSh < kbSh) i1 = 2
-          call DGEMM_('T','N',mT,JNUM*nb,na,One,CT(kOa+1,1),nBas(iSymA),L_Full%SPB(iSymA,iShp_rs(iShp),i1)%A12,na,One,W,mT)
-        end if
-      end do
-      do t=1,nT
-        if (iTs(t) == 1) then
-          call LK_Act_Put(Lpq(1)%SB(iSymA)%A3,nv,nBas(iSymB),kOb,nb,mT,(t-1)*nv,W,iSymB >= iSymA)
-        else
-          call LK_Act_Put(LpqB%SB(iSymA)%A3,nv,nBas(iSymB),kOb,nb,mT,(t-1)*nv,W,iSymB >= iSymA)
-        end if
-      end do
-      deallocate(W)
-    end do
-!$omp end parallel do
-
-    call mma_deallocate(CT)
-  end do
-
-end subroutine LK_Act_Tr
-
-subroutine LK_Act_Put(X,nv,nbB,kOb,nb,mT,c0,W,bFirst)
-! X(v,kOb+b,J) = W(b,J,c0+v) (bFirst) or W(c0+v,J,b), for the nb functions b of one shell
-
-  integer(kind=iwp), intent(in) :: nv, nbB, kOb, nb, mT, c0
-  real(kind=wp), intent(inout) :: X(nv,nbB,JNUM)
-  real(kind=wp), intent(in) :: W(*)
-  logical(kind=iwp), intent(in) :: bFirst
-  integer(kind=iwp) :: ib, iv, jv
-
-  if (bFirst) then
-    do jv=1,JNUM
-      do ib=1,nb
-        do iv=1,nv
-          X(iv,kOb+ib,jv) = W(ib+nb*(jv-1)+nb*JNUM*(c0+iv-1))
-        end do
-      end do
-    end do
-  else
-    do jv=1,JNUM
-      do ib=1,nb
-        X(1:nv,kOb+ib,jv) = W(c0+1+mT*(jv-1)+mT*JNUM*(ib-1):c0+nv+mT*(jv-1)+mT*JNUM*(ib-1))
-      end do
-    end do
-  end if
-
-end subroutine LK_Act_Put
 
 end subroutine CHO_LK_MCLR
