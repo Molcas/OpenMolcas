@@ -9,6 +9,8 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
+#include "intent.fh"
+
 module RI_glob
 
 use Data_Structures, only: Alloc1DArray_Type, Alloc1DiArray_Type, DSBA_Type
@@ -104,10 +106,11 @@ subroutine CVec_Write(jSym,iSO,Buf,n,iAdr)
 ! Stores Buf(1:n) as the C vectors of file LuCVector(jSym,iSO) at the disk address iAdr and advances
 ! iAdr by n, as dDaFile(LuCVector(jSym,iSO),1,Buf,n,iAdr): into the in-core copy CVecMem if it is
 ! kept (CVec_Cache_Init), else onto the file.
-!   jSym, iSO, n (in); Buf (in) n elements; iAdr (inout)
+!   jSym, iSO, n (in); Buf (in) n elements, declared _IN_ because dDaFile's buffer is inout
+!   (one argument for reading and writing); iAdr (inout)
 
   integer(kind=iwp), intent(in) :: jSym, iSO, n
-  real(kind=wp), intent(in) :: Buf(n)
+  real(kind=wp), intent(_IN_) :: Buf(n)
   integer(kind=iwp), intent(inout) :: iAdr
 
   if (allocated(CVecMem(jSym,iSO)%A)) then
