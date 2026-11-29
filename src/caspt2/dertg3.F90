@@ -11,7 +11,7 @@
 ! Copyright (C) 2021, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine DERTG3(DOG3,DOPAR,LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CLAG1,CLAG2)
+subroutine DERTG3(LSYM1,LSYM2,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CLAG1,CLAG2)
 ! Procedure for computing 1-body, 2-body, and 3-body transition
 ! density elements with active indices only.
 
@@ -46,7 +46,6 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-logical(kind=iwp), intent(in) :: DOG3, DOPAR
 integer(kind=iwp), intent(in) :: LSYM1, LSYM2, NCONF, NASHT, NTG3
 real(kind=wp), intent(in) :: CI1(NCONF), CI2(NCONF), OVL
 ! DTG1/DTG2/DTG3 must be replicated, and CLAG1/CLAG2 must be summed later
@@ -62,13 +61,10 @@ integer(kind=iwp), parameter :: istate = 1
 MyRank = 0
 nProcs = 1
 #ifdef _MOLCAS_MPP_
-if (DOPAR .and. Is_Real_Par()) then
+if (Is_Real_Par()) then
   MyRank = GA_NodeId()
   nProcs = GA_NNodes()
 end if
-#else
-#include "macros.fh"
-unused_var(DOPAR)
 #endif
 
 ! Put in zeroes. Recognize special cases:
@@ -113,39 +109,37 @@ end do
 ! <PSI1|E(T,U,V,X,Y,Z)|PSI2>  = <PSI1|E(TU)E(VX)E(YZ)|PSI2>
 ! -D(Y,X)*(TG2(T,U,V,Z)+D(V,U)*TG1(T,Z))
 ! -D(V,U)*TG2(T,X,Y,Z) C -D(Y,U)*TG2(V,X,T,Z)
-if (DOG3) then
-  do IP1=1,NASHT**2
-    IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
-    IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
-    ITS = IASYM(IT)
-    IUS = IASYM(IU)
-    IS1 = Mul(Mul(ITS,IUS),LSYM1)
-    do IP2=1,IP1
-      IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2))
-      IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2))
-      IVS = IASYM(IV)
-      IXS = IASYM(IX)
-      IS2 = Mul(Mul(IVS,IXS),IS1)
-      do IP3=1,IP2
-        IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
-        IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
-        IYS = IASYM(IY)
-        IZS = IASYM(IZ)
-        IS3 = Mul(Mul(IYS,IZS),IS2)
-        if (IS3 == LSYM2) then
-          call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,JTUVXYZ)
-          VAL = DTG3(JTUVXYZ)
-          if (IY == IX) then
-            DTG2(IT,IU,IV,IZ) = DTG2(IT,IU,IV,IZ)-VAL
-            if (IV == IU) DTG1(IT,IZ) = DTG1(IT,IZ)-VAL
-          end if
-          if (IV == IU) DTG2(IT,IX,IY,IZ) = DTG2(IT,IX,IY,IZ)-VAL
-          if (IY == IU) DTG2(IV,IX,IT,IZ) = DTG2(IV,IX,IT,IZ)-VAL
+do IP1=1,NASHT**2
+  IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
+  IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
+  ITS = IASYM(IT)
+  IUS = IASYM(IU)
+  IS1 = Mul(Mul(ITS,IUS),LSYM1)
+  do IP2=1,IP1
+    IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2))
+    IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2))
+    IVS = IASYM(IV)
+    IXS = IASYM(IX)
+    IS2 = Mul(Mul(IVS,IXS),IS1)
+    do IP3=1,IP2
+      IY = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP3))
+      IZ = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP3))
+      IYS = IASYM(IY)
+      IZS = IASYM(IZ)
+      IS3 = Mul(Mul(IYS,IZS),IS2)
+      if (IS3 == LSYM2) then
+        call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,JTUVXYZ)
+        VAL = DTG3(JTUVXYZ)
+        if (IY == IX) then
+          DTG2(IT,IU,IV,IZ) = DTG2(IT,IU,IV,IZ)-VAL
+          if (IV == IU) DTG1(IT,IZ) = DTG1(IT,IZ)-VAL
         end if
-      end do
+        if (IV == IU) DTG2(IT,IX,IY,IZ) = DTG2(IT,IX,IY,IZ)-VAL
+        if (IY == IU) DTG2(IV,IX,IT,IZ) = DTG2(IV,IX,IT,IZ)-VAL
+      end if
     end do
   end do
-end if
+end do
 
 ! Then, the 2-particle density matrix:
 ! <PSI1|E(T,U,V,X)|PSI2>  = <PSI1|E(TU)E(VX)|PSI2> - D(V,U)*TG2(T,U,V,X)
@@ -334,7 +328,6 @@ do IP3STA=1,NASHT**2,NYZBUF
             end if
             DTG2(IV,IX,IY,IZ) = Zero
           end if
-          if (.not. DOG3) cycle
           ! Coefficients Dtuvxyz of the IP1 sigma vectors with the symmetry of Tau
           do IP1=max(IP2,IP1STA),IP1END
             IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
@@ -346,7 +339,6 @@ do IP3STA=1,NASHT**2,NYZBUF
             CG(IVEC,1+IP1-IP1STA) = DTG3(JTUVXYZ)
           end do
         end do
-        if (.not. DOG3) cycle
         ! For left derivative: <I|Evx Eyz|Psi2> * Dtuvxyz
         call DGEMM_('N','N',MXCI,NB,NVEC,One,BUFX,MXCI,CG(1,ibmn),NLEV,One,DTU(1,ibmn),MXCI)
         ! For right derivative: <Psi1|Etu|I> * Dtuvxyz

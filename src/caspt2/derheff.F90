@@ -87,8 +87,7 @@ if (ISCF == 0) then
   end do
 
   CI3(1:NCONF) = Zero
-  call DERTG3(.true.,.true.,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CI3, &
-              CLag(1,JST))
+  call DERTG3(CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CI3,CLag(1,JST))
 
   do I=1,NSTATE
     IST = I
