@@ -11,19 +11,20 @@
 
 subroutine NATORB_MRCI(CMO,DMO,CNO,OCC,SCR)
 
+use Index_Functions, only: iTri, nTri_Elem
 use mrci_global, only: ICH, NASH, NBAS, NBAST, NBMAX, NBTRI, NCMO, NDEL, NDMO, NFMO, NFRO, NISH, NORB, NSYM, NVIR
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(in) :: CMO(NCMO), DMO(NBTRI)
-real(kind=wp), intent(out) :: CNO(NCMO), OCC(NBAST), SCR((NBMAX*(NBMAX+1))/2)
+real(kind=wp), intent(out) :: CNO(NCMO), OCC(NBAST), SCR(nTri_Elem(NBMAX))
 integer(kind=iwp) :: I, I12, IEB, IECMO, IEO, II, IMAX, IO1, IO12, IO2, ISB, ISCMO, ISO, ISTA1, ISTA2, ISYM, J, NB, NBD, NBF, NBO, &
                      ND, NF, NIAV, NN, NO
 real(kind=wp) :: OC, OMAX
 
 OCC(:) = Zero
-CNO(:) = CMO
+CNO(:) = CMO(:)
 ! LOOP OVER SYMMETRY LABELS
 ! Present index of end of processed CMO block:
 IECMO = 0
@@ -58,8 +59,7 @@ do ISYM=1,NSYM
     IO1 = ICH(I)
     do J=ISO,I
       IO2 = ICH(J)
-      IO12 = (IO1*(IO1-1))/2+IO2
-      if (IO1 < IO2) IO12 = (IO2*(IO2-1))/2+IO1
+      IO12 = iTri(IO1,IO2)
       I12 = I12+1
       SCR(I12) = DMO(IO12)
     end do
@@ -102,7 +102,5 @@ do ISYM=1,NSYM
   IEO = IEO+NDEL(ISYM)
   ! (DO NOTHING WITH THE DELETED ORBITALS)
 end do
-
-return
 
 end subroutine NATORB_MRCI

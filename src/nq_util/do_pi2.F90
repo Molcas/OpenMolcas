@@ -205,6 +205,4 @@ end if
 !write(u6,'(10(F9.6,1X))') (P2_Ontop(1,iGrid),iGrid=1,mGrid)
 !write(u6,*) (P2_Ontop(1,iGrid),iGrid=1,mGrid)
 
-return
-
 end subroutine Do_PI2

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_Final()
-!
 ! Purpose: deallocate and finalize vector buffer.
 
 use Cholesky, only: CHVBFI, CHVBUF, ip_CHVBFI_SYM, ip_CHVBUF_SYM, l_CHVBFI_SYM, l_CHVBUF_SYM, nSym, nVec_in_Buf

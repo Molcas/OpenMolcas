@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_Dealloc(irc)
-!
 ! T.B. Pedersen, July 2004.
 !
 ! Purpose: deallocate ALL index arrays for the Cholesky utility.
@@ -99,7 +98,5 @@ call mma_deallocate(nnBstRSh_L_Hidden,safe='*')
 call mma_deallocate(iL2G,safe='*')
 
 nullify(InfRed,InfVec,IndRed,IndRSh,iiBstRSh,nnBstRSh,iQuAB,iQuAB_L,InfVec_G,IndRed_G,InfRed_G,IndRSh_G,iiBstRSh_G,nnBstRSh_G)
-
-return
 
 end subroutine Cho_X_Dealloc

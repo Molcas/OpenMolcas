@@ -40,6 +40,4 @@ do while (irest > 0)
 end do
 last = kas-1
 
-return
-
 end subroutine multi_wridir

@@ -61,6 +61,4 @@ write(Label,'(A)') 'mk_MOs: MOValue(mAO*nCoor,nMOs)'
 call RecPrt(Label,' ',MOValue(1,1),mAO*nCoor,nMOs)
 #endif
 
-return
-
 end subroutine mk_MOs

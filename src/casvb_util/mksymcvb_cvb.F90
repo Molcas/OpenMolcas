@@ -39,6 +39,4 @@ if (iconstruc > 0) then
 end if
 call str2vbc_cvb(cvb,vbdet)
 
-return
-
 end subroutine mksymcvb_cvb

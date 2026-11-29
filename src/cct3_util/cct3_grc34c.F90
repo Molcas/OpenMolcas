@@ -11,6 +11,7 @@
 
 subroutine cct3_grc34c(a,b,c,mvec,ssa,ssb,pbar,ix)
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -95,7 +96,7 @@ if (pbar == 1) then
         nhelp31 = dimm(b%d(0,3),sb3)
         nhelp32 = dimm(b%d(0,4),sb4)
         if ((ntest2 == 1) .and. (sb3 == sb4)) then
-          nhelp3 = nhelp31*(nhelp31-1)/2
+          nhelp3 = nTri_Elem(nhelp31-1)
         else
           nhelp3 = nhelp31*nhelp32
         end if
@@ -104,7 +105,7 @@ if (pbar == 1) then
         nhelp41 = dimm(a%d(0,2),sa2)
         nhelp42 = dimm(a%d(0,3),sa3)
         if ((ntest1 == 1) .and. (sa2 == sa3)) then
-          nhelp4 = nhelp41*(nhelp41-1)/2
+          nhelp4 = nTri_Elem(nhelp41-1)
         else
           nhelp4 = nhelp41*nhelp42
         end if
@@ -133,7 +134,5 @@ else if (pbar == 3) then
   ! not used
 
 end if
-
-return
 
 end subroutine cct3_grc34c

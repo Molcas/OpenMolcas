@@ -32,7 +32,7 @@ use Constants, only: One
 use Definitions, only: wp
 
 implicit none
-real(kind=wp), intent(inout) :: U1(3), V1(3), U2(3), V2(3)
+real(kind=wp), intent(inout) :: U1(3), U2(3), V1(3), V2(3)
 real(kind=wp) :: coeff, U1dU2, V1dV2
 real(kind=wp), external :: ddot_
 
@@ -54,7 +54,5 @@ coeff = (One-U1dU2**2)/(One-V1dV2**2)
 coeff = sqrt(coeff)
 V2(:) = (U1dU2-V1dV2*coeff)*V1(:)+coeff*V2(:)
 if (debug) call RecPrt('IN QUATERSETUP modified V2','',V2,3,1)
-
-return
 
 end subroutine QuaterSetup

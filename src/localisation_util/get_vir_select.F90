@@ -28,10 +28,10 @@ logical(kind=iwp), intent(in) :: ortho
 integer(kind=iwp) :: i, iOff, iSym, j, ja, km, kx, lOff, mOx, n_KO, nBmx, nBx, nOrbmx, nOx
 character(len=LenIn) :: tmp
 type(DSBA_Type) :: C, S, X
+integer(kind=iwp), allocatable :: iD(:,:)
 real(kind=wp), allocatable :: Fock(:,:), U(:,:)
 real(kind=wp), allocatable, target :: Scr1(:,:)
 real(kind=wp), pointer :: CC(:,:), Scr(:,:), X2(:,:), Z(:,:)
-integer(kind=iwp), allocatable :: iD(:,:)
 
 irc = 0
 
@@ -135,7 +135,5 @@ call mma_deallocate(Fock)
 call Deallocate_DT(C)
 call Deallocate_DT(X)
 call Deallocate_DT(S)
-
-return
 
 end subroutine Get_Vir_Select

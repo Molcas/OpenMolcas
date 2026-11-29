@@ -18,15 +18,14 @@ subroutine Cho_Alaska_RdInp(LuSpool)
 
 use RI_glob, only: dmpK, nScreen
 use Cholesky, only: timings
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: LuSpool
 integer(kind=iwp) :: istatus
 real(kind=wp) :: dmpK_default
-character(len=180) :: KWord, Key
-character(len=*), parameter :: SECNAM = 'CHO_ALASKA_INPUT'
+character(len=180) :: Key, KWord
 character(len=180), external :: Get_Ln
 
 ! Set defaults
@@ -70,7 +69,7 @@ do
       !** ENDChoinput **************************************************
       !                                                                *
       exit
-    case ('END ')
+    case ('END')
       exit
     case ('ENDO')
       exit
@@ -78,16 +77,14 @@ do
   end select
 end do
 
-return
-
 contains
 
 subroutine Error()
-  if (istatus > 0) then
-    write(u6,*) SECNAM,'Premature end of input file.'
+  if (istatus < 0) then
+    write(u6,*) 'CHO_ALASKA_INPUT Premature end of input file.'
     call Quit_onUserError()
   else if (istatus > 0) then
-    write(u6,*) SECNAM,'Error while reading input file.'
+    write(u6,*) 'CHO_ALASKA_INPUT Error while reading input file.'
     call Quit_onUserError()
   end if
 end subroutine Error

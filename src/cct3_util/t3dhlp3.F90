@@ -54,6 +54,4 @@ do q=2,dimq
   end do
 end do
 
-return
-
 end subroutine t3dhlp3

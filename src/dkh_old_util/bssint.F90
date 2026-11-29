@@ -11,6 +11,7 @@
 
 subroutine BSSint()
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, nCnttp, nPrimr, nrBas, nrSym, rCof, rExp
 use Symmetry_Info, only: Mul, nIrrep
 use DKH_Info, only: cLightAU
@@ -26,12 +27,12 @@ integer(kind=iwp) :: i, iAngr, iBas, iCmp, icnt, iCnttp, iComp, idbg, iExp, iip1
                      iSizeab, iSizeb, iSizec, iSyma, iSymb, ixyz, jExp, kAng, kC, kCof, kCofi, kCofj, kExp, kExpi, kExpj, L, &
                      lOper, Lu_One, n, na, nb, nBasMax, ncomp, nSym
 real(kind=wp) :: rCofi, rCofj, rExpi, rExpj, rI, rNorm, Sum_, VELIT
+character(len=8) :: Label
 type(DSBA_Type) :: Aaf, Eigf, Kin, pV, pVf, pVp, Revtf, Rrf, Sinvf, SS, V, Vp, Vpf
 integer(kind=iwp), allocatable :: iLen(:), lOper1(:)
 real(kind=wp), allocatable :: Aa(:), Aux(:), Bu(:), Bu2(:), Bu4(:), Cmm1(:), Cmm2(:), E(:), Eig(:), Ev(:), Ew(:), G(:), H(:), &
                               H_nr(:), H_temp(:), ifpV(:), ifVp(:), ipVa(:), iVpa(:), Ove(:), P(:), Revt(:), Rr(:), ScpV(:), &
                               ScVp(:), Sinv(:), Tt(:)
-character(len=8) :: Label
 #ifdef _DEBUGPRINT_
 #define _TEST_ .true.
 #else
@@ -86,9 +87,7 @@ do iCnttp=1,nCnttp
         if (iprint >= 10) write(u6,*) ' rNorm',kAng,rNorm
         do iExp=1,nPrimr(kAng)
           rCof(kCof+iExp) = rCof(kCof+iExp)*rNorm
-          if (iprint >= 10) then
-            write(u6,'(a24,f20.6)') ' normalized coefficients',rCof(kCof+iExp)
-          end if
+          if (iprint >= 10) write(u6,'(a24,f20.6)') ' normalized coefficients',rCof(kCof+iExp)
         end do
         kCof = kCof+nPrimr(kAng)
       end do
@@ -163,7 +162,7 @@ if (iRC /= 0) then
 end if
 !write(u6,'(8f9.4)') SS%A0
 if (iPrint >= 20) call PrMtrx(Label,[lOper],1,[1],SS%A0)
-Label = 'Attract '
+Label = 'Attract'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,V%A0,lOper)
 if (iRC /= 0) then
@@ -171,7 +170,7 @@ if (iRC /= 0) then
   write(u6,'(A,A)') 'Label=',Label
   call Abend()
 end if
-Label = 'Kinetic '
+Label = 'Kinetic'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,Kin%A0,lOper)
 if (iRC /= 0) then
@@ -179,7 +178,7 @@ if (iRC /= 0) then
   write(u6,'(A,A)') 'Label=',Label
   call Abend()
 end if
-Label = 'pVp     '
+Label = 'pVp'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,pVp%A0,lOper)
 if (iRC /= 0) then
@@ -204,7 +203,7 @@ end do
 
 call Allocate_DT(pV,iLen,iLen,nComp,aCase='ONE',label='pV')
 
-Label = 'pV      '
+Label = 'pV'
 do iComp=1,nComp
 
   iRC = -1
@@ -218,7 +217,7 @@ end do
 
 call Allocate_DT(Vp,iLen,iLen,nComp,aCase='ONE',label='Vp')
 
-Label = 'Vp      '
+Label = 'Vp'
 do iComp=1,nComp
 
   iRC = -1
@@ -248,13 +247,13 @@ do iComp=1,nComp
       if (nb == 0) cycle
       if (.not. btest(lOper1(iComp),Mul(iSyma,iSymb)-1)) cycle
       if (iSyma == iSymb) then
-        iSize = na*(na+1)/2
+        iSize = nTri_Elem(na)
 
         ! Elements <iSyma|pV|iSyma> and <iSyma|Vp|iSyma>
 
         pVf%SB(iComp)%A2(ip1+1:ip1+iSize,1) = pV%SB(iComp)%A1(ip1+1:ip1+iSize)
         Vpf%SB(iComp)%A2(ip1+1:ip1+iSize,1) = Vp%SB(iComp)%A1(ip1+1:ip1+iSize)
-        ip1 = ip1+na*(na+1)/2
+        ip1 = ip1+nTri_Elem(na)
       else
         iSize = na*nb
 
@@ -273,28 +272,28 @@ do iComp=1,nComp
     end do
   end do
 
-  !write(u6,*) 'Created  whole matrix (NAxNB) PV '
+  !write(u6,*) 'Created  whole matrix (NAxNB) PV'
   !
-  !write(u6,*) 'pV matrix <iSyma|pV|iSymb> '
+  !write(u6,*) 'pV matrix <iSyma|pV|iSymb>'
   !write(u6,*)
   !write(u6,*) pVf%SB(iComp)%A2(:,1)
   !write(u6,*)
   !write(u6,*)
-  !write(u6,*) 'pV matrix <iSymb|pV|iSyma> if iSyma /= iSymb otherwise zero matrix '
+  !write(u6,*) 'pV matrix <iSymb|pV|iSyma> if iSyma /= iSymb otherwise zero matrix'
   !write(u6,*)
   !write(u6,*) pVf%SB(iComp)%A2(:,2)
   !
   ! Create the whole matrix (NAxNB) VP
   !
-  !write(u6,*) 'Create the whole matrix (NAxNB) VP '
+  !write(u6,*) 'Create the whole matrix (NAxNB) VP'
   !
   !write(u6,*)
-  !write(u6,*) 'Vp matrix <iSyma|Vp|iSymb> '
+  !write(u6,*) 'Vp matrix <iSyma|Vp|iSymb>'
   !write(u6,*)
   !write(u6,*) Vpf%SB(iComp)%A2(:,1)
   !write(u6,*)
   !write(u6,*)
-  !write(u6,*) 'Vp matrix <iSymb|Vp|iSyma> if iSyma /= iSymb otherwise zero matrix '
+  !write(u6,*) 'Vp matrix <iSymb|Vp|iSyma> if iSyma /= iSymb otherwise zero matrix'
   !write(u6,*)
   !write(u6,*) Vpf%SB(iComp)%A2(:,2)
 
@@ -304,9 +303,9 @@ end do
 
 call mma_deallocate(iLen)
 
-call mma_allocate(Bu,nBasMax*(nBasMax+1)/2,label='Bu')
-call mma_allocate(P,nBasMax*(nBasMax+1)/2,label='P')
-call mma_allocate(Ev,nBasMax*(nBasMax+1)/2,label='Ev')
+call mma_allocate(Bu,nTri_Elem(nBasMax),label='Bu')
+call mma_allocate(P,nTri_Elem(nBasMax),label='P')
+call mma_allocate(Ev,nTri_Elem(nBasMax),label='Ev')
 call mma_allocate(G,nBasMax**2,label='G')
 call mma_allocate(Eig,nBasMax**2,label='Eig')
 call mma_allocate(Sinv,nBasMax**2,label='Sinv')
@@ -323,7 +322,7 @@ call mma_allocate(Tt,nBasMax,label='Tt')
 do L=1,nSym
 
   n = nBas(L-1)
-  iSize = n*(n+1)/2
+  iSize = nTri_Elem(n)
   !AJS protection against zero dimension representation
   if (iSize == 0) cycle
 
@@ -354,8 +353,8 @@ call mma_deallocate(Aa)
 call mma_deallocate(Rr)
 call mma_deallocate(Tt)
 
-call mma_allocate(ipVa,nBasMax*(nBasMax+1)/2,label='ipVa')
-call mma_allocate(iVpa,nBasMax*(nBasMax+1)/2,label='iVpa')
+call mma_allocate(ipVa,nTri_Elem(nBasMax),label='ipVa')
+call mma_allocate(iVpa,nTri_Elem(nBasMax),label='iVpa')
 call mma_allocate(ifpV,nBasMax**2,label='ifpV')
 call mma_allocate(ifVp,nBasMax**2,label='ifVp')
 call mma_allocate(ScpV,nBasMax**2,label='ScpV')
@@ -374,7 +373,7 @@ do iComp=1,nComp
   do iSyma=1,nSym
 
     na = nBas(iSyma-1)
-    iSizea = na*(na+1)/2
+    iSizea = nTri_Elem(na)
     !AJS protection against zero dimension representation
     if (iSizea <= 0) cycle
     !AJS
@@ -382,7 +381,7 @@ do iComp=1,nComp
     do iSymb=1,nSym
 
       nb = nBas(iSymb-1)
-      iSizeb = nb*(nb+1)/2
+      iSizeb = nTri_Elem(nb)
       if (iSizeb <= 0) cycle
       iSizeab = na*nb
       if (.not. btest(lOper1(iComp),Mul(iSyma,iSymb)-1)) cycle
@@ -471,7 +470,7 @@ call Deallocate_DT(pVp)
 
 iSizec = 0
 do L=1,nSym
-  iSizec = iSizec+nrBas(L)*(nrBas(L)+1)/2
+  iSizec = iSizec+nTri_Elem(nrBas(L))
 end do
 call mma_allocate(H,iSizec+4)
 call mma_allocate(H_nr,iSizec+4)
@@ -481,7 +480,7 @@ H_temp(:) = Zero
 
 ! compute stripped non-relativistic H
 
-Label = 'Kinetic '
+Label = 'Kinetic'
 iComp = 1
 call RdOne(iRC,iOpt,Label,iComp,SS%A0,lOper)
 if (iRC /= 0) then
@@ -490,7 +489,7 @@ if (iRC /= 0) then
   call Abend()
 end if
 
-Label = 'Attract '
+Label = 'Attract'
 call RdOne(iRC,iOpt,Label,iComp,V%A0,lOper)
 if (iRC /= 0) then
   write(u6,*) 'BSSInt: Error reading from ONEINT'
@@ -547,7 +546,7 @@ iRC = -1
 ! final Hamiltonian computed as H(nrel) + ( Hrel(s) - Hnrel(s))
 ! where (s) is stripped and with full charge
 
-H(:) = H(:)-H_temp+H_nr
+H(:) = H(:)-H_temp(:)+H_nr(:)
 
 call Get_iArray('nBas',nBas,nSym)
 if (iPrint >= 10) then
@@ -562,7 +561,7 @@ if (iPrint >= 20) call PrMtrx(Label,[lOper],1,[1],H)
 
 iRC = -1
 call WrOne(iRC,iOpt,Label,1,H,lOper)
-Label = 'OneHam  '
+Label = 'OneHam'
 call WrOne(iRC,iOpt,Label,1,H,lOper)
 if (iRC /= 0) then
   write(u6,*) 'BSSInt: Error writing to ONEINT'
@@ -579,7 +578,5 @@ call Deallocate_DT(Sinvf)
 call Deallocate_DT(Revtf)
 call Deallocate_DT(Aaf)
 call Deallocate_DT(Rrf)
-
-return
 
 end subroutine BSSint

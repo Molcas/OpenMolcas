@@ -92,8 +92,6 @@ subroutine Center_Info_Init()
   write(u6,*) 'Exit Center_Info_Init'
 # endif
 
-  return
-
 end subroutine Center_Info_Init
 
 !***********************************************************************
@@ -147,8 +145,6 @@ subroutine Center_Info_Dmp()
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Exit Center_Info_Dmp'
 # endif
-
-  return
 
 end subroutine Center_Info_Dmp
 
@@ -250,8 +246,6 @@ subroutine Center_Info_Free()
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Exit Center_Info_Free'
 # endif
-
-  return
 
 end subroutine Center_Info_Free
 

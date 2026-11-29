@@ -95,8 +95,8 @@ end subroutine allgather_R
 subroutine ALLGATHER_R2(SEND,NSEND,RECV,NRECV)
   ! wrapper for 2-dimensional arrays
 
-  integer(kind=iwp), intent(in) :: nSend, nRecv
   real(kind=wp), intent(in) :: SEND(:,:)
+  integer(kind=iwp), intent(in) :: nSend, nRecv
   real(kind=wp), intent(out) :: RECV(:,:)
 
   call ALLGATHER_R(SEND,NSEND,RECV,NRECV)
@@ -176,7 +176,7 @@ end subroutine allgather_I
 subroutine ALLGATHER_I2(SEND,NSEND,RECV,NRECV)
   ! wrapper for 2-dimensional arrays
 
-  integer(kind=iwp), intent(in) :: nSend, SEND(:,:), nRecv
+  integer(kind=iwp), intent(in) :: SEND(:,:), nSend, nRecv
   integer(kind=iwp), intent(out) :: RECV(:,:)
 
   call ALLGATHER_I(SEND,NSEND,RECV,NRECV)

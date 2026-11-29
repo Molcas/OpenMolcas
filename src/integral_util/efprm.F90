@@ -136,6 +136,4 @@ do iElem=1,nTri_Elem1(la)
 end do
 #endif
 
-return
-
 end subroutine EFPrm

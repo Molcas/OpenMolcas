@@ -42,7 +42,7 @@ implicit none
 integer(kind=iwp) :: i, iAlpha, iAnga(4), iBeta, iCar, iDAO, iDCRT(0:7), ipA, ipAOff, ipB, ipBOff, ipDAO, iStb(0:7), iTs, &
                      iuvwx(4), iZeta, JndGrd(3,4), lDCRT, LmbdT, lOp(4), mGrad, nArray, nDAO, nDCRT, nip, nStb, nT
 real(kind=wp) :: C(3), CoorAC(3,2), Coori(3,4), Fact, Q, TC(3)
-logical(kind=iwp) :: NoLoop, JfGrad(3,4)
+logical(kind=iwp) :: JfGrad(3,4), NoLoop
 procedure(cff2d_kernel) :: XCff2D
 procedure(modu2_kernel) :: Fake
 procedure(tval1_kernel) :: TNAI1
@@ -87,15 +87,15 @@ iAnga(1) = la
 iAnga(2) = lb
 iAnga(3) = nOrdOp
 iAnga(4) = 0
-Coori(:,1) = A
-Coori(:,2) = RB
+Coori(:,1) = A(:)
+Coori(:,2) = RB(:)
 
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 iuvwx(1) = dc(mdc)%nStab
 iuvwx(2) = dc(ndc)%nStab
@@ -119,7 +119,7 @@ end do
 ! pcm_solvent remove the loop
 !do iTs=1,nTs
 do iTs=1,1
-! pcm_solvent end
+  ! pcm_solvent end
   ! pcm_solvent put "charge" to 1
   !Q = PCM_SQ(1,iTs)+PCM_SQ(2,iTs)
   Q = One
@@ -157,8 +157,8 @@ do iTs=1,1
 # endif
   iuvwx(3) = nStb
   iuvwx(4) = nStb
-  JndGrd(:,1:2) = IndGrd
-  JfGrad(:,1:2) = IfGrad
+  JndGrd(:,1:2) = IndGrd(:,:)
+  JfGrad(:,1:2) = IfGrad(:,:)
 
   ! No derivatives with respect to the third or fourth center.
   ! The positions of the points in the external field are frozen.
@@ -180,9 +180,9 @@ do iTs=1,1
     lOp(3) = NrOpr(iDCRT(lDCRT))
     lOp(4) = lOp(3)
     call OA(iDCRT(lDCRT),C,TC)
-    CoorAC(:,2) = TC
-    Coori(:,3) = TC
-    Coori(:,4) = TC
+    CoorAC(:,2) = TC(:)
+    Coori(:,3) = TC(:)
+    Coori(:,4) = TC(:)
 
     Array(ipDAO:ipDAO+nZeta*nDAO-1) = Fact*Q*pack(DAO,.true.)
 

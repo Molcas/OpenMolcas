@@ -74,7 +74,7 @@ if ((String(1:6) == 'STATUS') .and. (iPrintLevel(-1) >= 3)) then
   call CollapseOutput(1,'I/O STATISTICS')
 
   ! Part I: general I/O information
-  write(u6,*) ''
+  write(u6,*)
   write(u6,'(1X,A)') ' I. General I/O information'
   write(u6,'(1X,A)') ' - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(1X,A)') ' Unit  Name          Flsize      Write/Read            MBytes           Write/Read'
@@ -92,19 +92,20 @@ if ((String(1:6) == 'STATUS') .and. (iPrintLevel(-1) >= 3)) then
     file_size = file_size+FlsSize(i)
 
     Frmt = '(2X,I2,2X,A8,3X,F11.2,A2,I8,A1,I8,A2,F9.1,A1,F9.1,A2,I8,A1,I8)'
-    write(u6,Frmt) i,LuNameProf(i),FlsSize(i)/1024.d0/1024.d0,' .',int(PRofData(1,i)),'/',int(PRofData(4,i)),' .', &
-                   PRofData(2,i)/1024**2,'/',PRofData(5,i)/1024**2,' .',int(PRofData(3,i)),'/',int(PRofData(6,i))
+    write(u6,Frmt) i,LuNameProf(i),FlsSize(i)/(1024.0_wp**2),' .',int(PRofData(1,i),kind=iwp),'/',int(PRofData(4,i),kind=iwp), &
+                   ' .',PRofData(2,i)/1024**2,'/',PRofData(5,i)/1024**2,' .',int(PRofData(3,i),kind=iwp),'/', &
+                   int(PRofData(6,i),kind=iwp)
   end do
   write(u6,'(1X,A)') ' - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
 
   Frmt = '(2X,A10,5X,F11.2,A2,I8,A1,I8,A2,F9.1,A1,F9.1,A2,I8,A1,I8)'
-  write(u6,Frmt) '*  TOTAL ',file_size/(1024.0_wp**2),' .',int(tot_Rec_in),'/',int(tot_Rec_out),' .',tot_MB_in/1024**2,'/', &
-                 tot_MB_out/1024**2,' .',int(tot_Time_in),'/',int(tot_Time_out)
+  write(u6,Frmt) '*  TOTAL ',file_size/(1024.0_wp**2),' .',int(tot_Rec_in,kind=iwp),'/',int(tot_Rec_out,kind=iwp),' .', &
+                 tot_MB_in/1024**2,'/',tot_MB_out/1024**2,' .',int(tot_Time_in,kind=iwp),'/',int(tot_Time_out,kind=iwp)
   write(u6,'(1X,A)') ' - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
 
   !Part II: a little bit more about I/O Access Patterns
   ! Percentage of write/read activity that was random writes/reads.
-  write(u6,*) ''
+  write(u6,*)
   write(u6,'(1X,A)') ' II. I/O Access Patterns'
   write(u6,'(1X,A)') ' - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(1X,A)') ' Unit  Name               % of random'
@@ -130,7 +131,5 @@ if ((String(1:6) == 'STATUS') .and. (iPrintLevel(-1) >= 3)) then
   write(u6,'(1X,A)') ' - - - - - - - - - - - - - - - - - - - -'
   call CollapseOutput(0,'I/O STATISTICS')
 end if
-
-return
 
 end subroutine FastIO

@@ -26,7 +26,7 @@ integer(kind=iwp) :: a, b, dimn, I, iAddr, iState, jState, kState, lState, LuT, 
 real(kind=wp) :: AB_Nuc, Discrim, EANucB, EBNucA, EECoupl, exCoupl, rlWKX(1), Vnn_AB
 logical(kind=iwp) :: states1, states2, WK_C_exists, WK_X_exists
 character(len=13) :: filnam1, filnam2, filnam3, filnam4, filnam5, filnam6, filnam9
-character(len=1) :: labi, labj
+character :: labi, labj
 real(kind=wp), allocatable :: Charge(:), Frenkelunknwn(:), rBvA(:), WK1(:), WKX1(:), WKX2(:)
 integer(kind=iwp), external :: isFreeUnit
 real(kind=wp), external :: DDot_

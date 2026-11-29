@@ -28,6 +28,4 @@ call frankie(nfr,no,nv,printkey)
 ! take local # of Cholesky Vectors on this node
 NChHere = NumCho(1)
 
-return
-
 end subroutine frankie_drv

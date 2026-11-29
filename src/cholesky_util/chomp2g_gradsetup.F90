@@ -12,7 +12,7 @@
 !               2013, Roland Lindh                                     *
 !***********************************************************************
 
-subroutine ChoMP2g_GradSetup(irc,CMO)
+subroutine ChoMP2g_GradSetup(irc,CMO,nCMO)
 !***********************************************************************
 !                                                                      *
 !     Author: Jonas Bostrom (2010-2012)                                *
@@ -36,12 +36,12 @@ subroutine ChoMP2g_GradSetup(irc,CMO)
 !          transforms A and B to the auxiliary basis.                  *
 !                                                                      *
 ! irc (out) return code (0 = OK)                                       *
-! CMO (in)  MO coefficients, irrep blocks nBas x nOrb                  *
+! CMO (in)  MO coefficients, irrep blocks nBas x nOrb, size nCMO       *
+! nCMO (in) size of CMO, at least sum_iSym nBas(iSym)*nOrb(iSym)       *
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
-use Cholesky_procedures, only: ChoMP2g_Unpack_Pairs
 use OneDat, only: sNoNuc, sNoOri
 use Cholesky, only: nBas, nSym, NumCho
 use ChoMP2, only: iAdrOff, iMoMo, lUnit_F, nFro, nMoMo, nMP2Vec, nOcc, nOrb, nVir
@@ -51,7 +51,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-real(kind=wp), intent(in) :: CMO(*)
+integer(kind=iwp), intent(in) :: nCMO
+real(kind=wp), intent(in) :: CMO(nCMO)
 integer(kind=iwp) :: i, iAdr, iAdr1, iAdr2, iAdrB(8), iAdrR(8), iB3, iClos, iCMOo, iCMOv, iComp, iiJ, iiK, iJ, iK, indx, iOff, &
                      iOff0, iOff1, iOff2, iOff3, iOff_A, iOff_A2, iOff_JL, iOff_WJL(8), iOffA, iOffB, iOffB1, iOffB2, iOffB3(8,8), &
                      iOffBB, iOffCInv(8), iOffCMOo(8), iOffCMOv(8), iOffD(8), iOffL, iOffLRb(8,8), iOffLRo(8,8), iOffR, iOffZ, &
@@ -64,13 +65,12 @@ real(kind=wp) :: Fact
 character(len=8) :: label
 character(len=6) :: fname2
 character(len=5) :: fname
-real(kind=wp), allocatable :: A1(:), A2(:), B1kl(:), B2kl(:), B3jl(:), B3kl(:), B3kl_s(:), CBuf(:), Cmn(:), CMO_Inv(:), &
-                              CMO_o(:), CMO_v(:), Cpn(:), Cpq(:), &
-                              MP2Density(:), MP2TDensity(:), MP2TTotDensity(:), Ria(:), Rin(:), Rmn(:), SCFDensity(:), &
-                              SCFTDensity(:), SMat(:), STMat(:), Ukn(:), Vkn(:), WJL(:), WmjKJ(:)
-integer(kind=iwp), parameter :: iVecR = 6 ! (vir,occ) pair type of the amplitude vectors, ordered by occ irrep
-! max. number of Cholesky/amplitude vectors per batch (fixed; not yet adapted to the available memory)
-integer(kind=iwp), parameter :: MaxVecBat = 10
+real(kind=wp), allocatable :: A1(:), A2(:), B1kl(:), B2kl(:), B3jl(:), B3kl(:), B3kl_s(:), CBuf(:), Cmn(:), CMO_Inv(:), CMO_o(:), &
+                              CMO_v(:), Cpn(:), Cpq(:), MP2Density(:), MP2TDensity(:), MP2TTotDensity(:), Ria(:), Rin(:), Rmn(:), &
+                              SCFDensity(:), SCFTDensity(:), SMat(:), STMat(:), Ukn(:), Vkn(:), WJL(:), WmjKJ(:)
+integer(kind=iwp), parameter :: iVecR = 6, & ! (vir,occ) pair type of the amplitude vectors, ordered by occ irrep
+                                MaxVecBat = 10 ! max. number of Cholesky/amplitude vectors per batch
+                                               !(fixed; not yet adapted to the available memory)
 character(len=*), parameter :: SecNam = 'ChoMP2g_GradSetup'
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -114,7 +114,7 @@ do iSym=1,nSym
   nBB = 0
   iB3 = 0
   do jSym=1,nSym
-    kSym = ieor(iSym-1,jSym-1)+1
+    kSym = Mul(iSym,jSym)
 
     iOffLRo(iSym,jSym) = nOO
     iOffLRb(iSym,jSym) = nBB
@@ -129,6 +129,8 @@ do iSym=1,nSym
   iAdr = iAdr+nBB*nMP2Vec(iSym)
   jAdr = jAdr+nBB*NumCho(iSym)
 end do
+! ChoMP2_Drv passes nCMO = nOrbBas; this guards against a future caller passing a smaller CMO array
+if (nCMO < nOrbBas) call SysAbendMsg(SecNam,'CMO array too small',' ')
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -236,7 +238,7 @@ iOff2 = 0
 do iSym=1,nSym
   do i=1,nOrb(iSym)
     do j=1,nBas(iSym)
-      if (i > nFro(iSym) .and. (i <= nOccAll(iSym))) then
+      if ((i > nFro(iSym)) .and. (i <= nOccAll(iSym))) then
         CMO_o(k_o) = CMO((i-1)*nBas(iSym)+j+iOff2)
         k_o = k_o+1
       else if (i > nOccAll(iSym)) then
@@ -730,7 +732,7 @@ do iSym=1,nSym
     do iJ=1,nJ
       iOffL = nLRb(iSym)*(iJ-1)
       do jSym=1,nSym
-        kSym = ieor(iSym-1,jSym-1)+1
+        kSym = Mul(iSym,jSym)
 
         do k=1,nBas(jSym)
           do l=1,nBas(kSym)
@@ -759,7 +761,7 @@ do iSym=1,nSym
       ! V_kn^J x D(MP2)_kn, 2nd RHS term Eq. 40
 
       do jSym=1,nSym
-        kSym = ieor(iSym-1,jSym-1)+1
+        kSym = Mul(iSym,jSym)
 
         iOff1 = iOff+iOffLRb(iSym,jSym)
         iOff2 = iOffD(kSym)
@@ -783,7 +785,7 @@ do iSym=1,nSym
   end do ! iiJ
   iOff_A = iOff_A+NumCho(iSym)**2
 end do ! iSym
-!
+
 call mma_deallocate(MP2Density)
 iSym = 1
 !                                                                      *
@@ -905,6 +907,5 @@ call mma_deallocate(CMO_Inv)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine ChoMP2g_GradSetup

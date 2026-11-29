@@ -127,6 +127,4 @@ do LJ=LJS,LJM
   end do loop_1
 end do
 
-return
-
 end subroutine INT4

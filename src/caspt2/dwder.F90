@@ -112,6 +112,4 @@ do ilStat=1,nState
   end do
 end do
 
-return
-
 end subroutine DWDER

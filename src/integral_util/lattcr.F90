@@ -240,6 +240,4 @@ end do  ! ii
 !write(u6,*) 'PolEff...',PolEff(1),PolEff(101)
 !write(u6,*) 'Lattcr: nGrid_Eff=',nGrid_Eff
 
-return
-
 end subroutine lattcr

@@ -37,6 +37,4 @@ call ONECT(C,S,W,THET,ENP,EPP,FC,BUFIN,A,B,FK,DBK)
 if (AA > One) write(u6,*) 'DENSCT_CPF Error: AA>1.0 (See code.)'
 call NATCT(C,FC)
 
-return
-
 end subroutine DENSCT_CPF

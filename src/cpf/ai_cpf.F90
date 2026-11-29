@@ -47,8 +47,8 @@ contains
 subroutine AI_CPF_INTERNAL(BUFIN)
 
   real(kind=wp), target, intent(_OUT_) :: BUFIN(*)
-  integer(kind=iwp), pointer :: IBUFIN(:)
   integer(kind=iwp) :: I, II, J, NA
+  integer(kind=iwp), pointer :: IBUFIN(:)
 
   NK = 0 ! dummy initialize
   NSK = 0 ! dummy initialize
@@ -241,8 +241,6 @@ subroutine AI_CPF_INTERNAL(BUFIN)
   call DSQ2(C,S,MUL,INDX,JSY,NDIAG,INUM,IRC(3),LSYM,NVIRT,SQ2)
 
   nullify(IBUFIN)
-
-  return
 
   !651 format(1X,'FK',5F12.6)
   !652 format(1X,'TYP2',6I7)

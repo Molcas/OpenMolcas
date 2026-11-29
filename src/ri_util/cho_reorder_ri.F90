@@ -26,12 +26,8 @@ real(kind=wp), allocatable :: Scr(:)
 
 if (nVec < 1) return
 if (lVec < 1) return
-if ((lVec /= nnBstR(iSym,1)) .or. (nVec > NumCho(iSym))) then
-  call SysAbendMsg('Cho_Reorder_RI','Input argument error!',' ')
-end if
-if (nnShl /= nnShl_Tot) then
-  call SysAbendMsg('Cho_Reorder_RI','Screening is not allowed!','(nnShl /= nnShl_Tot)')
-end if
+if ((lVec /= nnBstR(iSym,1)) .or. (nVec > NumCho(iSym))) call SysAbendMsg('Cho_Reorder_RI','Input argument error!',' ')
+if (nnShl /= nnShl_Tot) call SysAbendMsg('Cho_Reorder_RI','Screening is not allowed!','(nnShl /= nnShl_Tot)')
 
 ! Set mapping from global address to reduced set.
 ! -----------------------------------------------
@@ -68,9 +64,7 @@ do iVec=1,nVec
           nab = iTri(na,nb)
           iRS = iF2RS(nab)
 #         ifdef _DEBUGPRINT_
-          if ((iRS < 1) .or. (iRS > nnBstR(iSym,1))) then
-            call SysAbendMsg('Cho_Reorder_RI','Index out of bounds',' ')
-          end if
+          if ((iRS < 1) .or. (iRS > nnBstR(iSym,1))) call SysAbendMsg('Cho_Reorder_RI','Index out of bounds',' ')
 #         endif
           kFrom = kFrom+1
           Vec(iRS,iVec) = Scr(kFrom)
@@ -84,9 +78,7 @@ do iVec=1,nVec
           nab = iTri(na,nb)
           iRS = iF2RS(nab)
 #         ifdef _DEBUGPRINT_
-          if ((iRS < 1) .or. (iRS > nnBstR(iSym,1))) then
-            call SysAbendMsg('Cho_Reorder_RI','Index out of bounds',' ')
-          end if
+          if ((iRS < 1) .or. (iRS > nnBstR(iSym,1))) call SysAbendMsg('Cho_Reorder_RI','Index out of bounds',' ')
 #         endif
           kFrom = kFrom+1
           Vec(iRS,iVec) = Scr(kFrom)

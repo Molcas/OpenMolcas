@@ -18,15 +18,15 @@ use EQSOLV, only: IDSMAT
 use caspt2_global, only: ipea_shift, LUSBT, LUSOLV
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: EASUM, EPSA, HZERO, NAES, NASUP, NINDEP, NISUP, NSYM, NTGEUES, NTGTUES, NTUES
-use BDerNEV, only: BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, BDN_G3
-use SC_NEVPT2, only: SC_prop, SC_NEVPT2_CLagD
+use BDerNEV, only: BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG
+use SC_NEVPT2, only: SC_NEVPT2_CLagD, SC_prop
 #ifdef _MOLCAS_MPP_
 use caspt2_global, only: do_lindep, idSCMat, idSDMat, imag_shift, LUSTD, real_shift, sigma_p_epsilon
 use caspt2_module, only: IFMSCOUP
 use Para_Info, only: Is_Real_Par, King
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
-use Definitions, only: u6
 use EQSOLV, only: IDBMAT, IRHS, IVECR, IVECW, IVECX
+use Definitions, only: u6
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Four, Half
@@ -196,8 +196,6 @@ end if
 
 if (HZERO == 'DYALL') call BDN_G3(DG1,DG2,DG3)
 
-return
-
 contains
 
 subroutine CLagDXA(NAS,BDER,SDER)
@@ -226,8 +224,6 @@ subroutine CLagDXA(NAS,BDER,SDER)
   call mma_deallocate(idxG3)
 
   call mma_deallocate(SMat)
-
-  return
 
 end subroutine CLagDXA
 
@@ -439,8 +435,6 @@ subroutine CLagDXB(NAS,BDER,SDER)
   call mma_deallocate(WrkBbf)
   call mma_deallocate(WrkSbf)
 
-  return
-
 end subroutine CLagDXB
 
 subroutine CLagDXC(NAS,BDER,SDER)
@@ -469,8 +463,6 @@ subroutine CLagDXC(NAS,BDER,SDER)
   call mma_deallocate(idxG3)
 
   call mma_deallocate(SMat)
-
-  return
 
 end subroutine CLagDXC
 
@@ -566,8 +558,6 @@ subroutine CLagDXD(NAS,BDER,SDER)
   end do
   if (ipea_shift /= Zero) call mma_deallocate(SMat)
 
-  return
-
 end subroutine CLagDXD
 
 subroutine CLagDXE(NAS,BDER,SDER)
@@ -613,13 +603,11 @@ subroutine CLagDXE(NAS,BDER,SDER)
     end do
   end do
 
-  return
-
 end subroutine CLagDXE
 
 subroutine CLagDXF(NAS,BDER,SDER)
 
-  use SUPERINDEX, only: MTGTU, MTGEU
+  use SUPERINDEX, only: MTGEU, MTGTU
 
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)
@@ -720,8 +708,6 @@ subroutine CLagDXF(NAS,BDER,SDER)
   end do
   if (ipea_shift /= Zero) call mma_deallocate(SMat)
 
-  return
-
 end subroutine CLagDXF
 
 subroutine CLagDXG(NAS,BDER,SDER)
@@ -760,8 +746,6 @@ subroutine CLagDXG(NAS,BDER,SDER)
       DG1(ITABS,IUABS) = DG1(ITABS,IUABS)+SDER(IT,IU)
     end do
   end do
-
-  return
 
 end subroutine CLagDXG
 

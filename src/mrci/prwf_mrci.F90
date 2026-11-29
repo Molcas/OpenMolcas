@@ -24,8 +24,8 @@ integer(kind=iwp) :: I, II, II1, IIN, IJ, ILIM, ILSYM(32), IO, IOC(32), IORBI(32
 real(kind=wp) :: ACI, CI, CLIM, SCL
 character(len=14) :: FRMT
 character(len=12) :: CSFTYP
-character(len=*), parameter :: FORM00 = '(1X,A,6X,53I2)', FORM01 = '(1X,A,3X,54I2)', FORM02 = '(1X,A,55I2)', &
-                               FORM0 = '(1X,A,6X,34I3)', FORM1 = '(1X,A,3X,35I3)', FORM2 = '(1X,A,36I3)'
+character(len=*), parameter :: FORM0 = '(1X,A,6X,34I3)', FORM00 = '(1X,A,6X,53I2)', FORM01 = '(1X,A,3X,54I2)', &
+                               FORM02 = '(1X,A,55I2)', FORM1 = '(1X,A,3X,35I3)', FORM2 = '(1X,A,36I3)'
 integer(kind=iwp), external :: ICUNP, JSUNP
 real(kind=wp), external :: DDOT_
 
@@ -173,8 +173,6 @@ do I=1,NCONF
   write(u6,FRMT) 'OCCUPATION   ',(IOC(J),J=LN1,LN2)
   write(u6,FRMT) 'SPIN-COUPLING',(ISP(J),J=LN1,LN2)
 end do
-
-return
 
 105 format(/6X,'CONFIGURATION',I7,3X,'COEFFICIENT',F10.6,A)
 

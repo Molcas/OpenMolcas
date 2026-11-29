@@ -26,10 +26,11 @@ subroutine DrvDFTg(Grad,Temp,nGrad)
 !             October 2021                                             *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
 use Para_Info, only: King
-use nq_Info, only: nAshT, Grid_Type, Moving_Grid
+use nq_Info, only: Grid_Type, Moving_Grid, nAshT
 use NAC, only: isNAC, NACStates
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -40,14 +41,13 @@ implicit none
 integer(kind=iwp), intent(in) :: nGrad
 real(kind=wp), intent(inout) :: Grad(nGrad)
 real(kind=wp), intent(out) :: Temp(nGrad)
-integer(kind=iwp) :: iDFT, iEnd, iI, iJ, iIrrep, IK, iOpt, iPrint, iRout, iSpin, jPrint, LuWr, nAct(nIrrep), nDens, ng1, ng2, nRoots
+integer(kind=iwp) :: iDFT, iEnd, iI, iIrrep, iJ, IK, iOpt, iPrint, iRout, iSpin, jPrint, LuWr, nAct(nIrrep), nDens, ng1, ng2, nRoots
 real(kind=wp) :: Dummy(1), ExFac, TCpu1, TCpu2, TWall1, TWall2
 logical(kind=iwp) :: Do_Grad, l_casdft
-character(len=80) :: Label
-character(len=80) :: KSDFT
+character(len=80) :: KSDFT, Label
 character(len=8) :: Method
 character(len=4) :: DFTFOCK
-real(kind=wp), allocatable :: Temp2(:), R(:), G1qs(:), G2qs(:), G1qt(:), G2qt(:), D1AOMS(:), D1SAOMS(:), D1AOt(:), D1SAOt(:)
+real(kind=wp), allocatable :: D1AOMS(:), D1AOt(:), D1SAOMS(:), D1SAOt(:), G1qs(:), G1qt(:), G2qs(:), G2qt(:), R(:), Temp2(:)
 
 !                                                                      *
 !***********************************************************************
@@ -57,14 +57,14 @@ call CWTime(TCpu1,TWall1)
 !***********************************************************************
 !                                                                      *
 !...  Prologue
-DFTFOCK = 'SCF '
+DFTFOCK = 'SCF'
 iRout = 131
 iPrint = nPrint(iRout)
 LuWr = u6
 
 nDens = 0
 do iIrrep=0,nIrrep-1
-  nDens = nDens+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  nDens = nDens+nTri_Elem(nBas(iIrrep))
 end do
 
 !     D F T - g r a d i e n t                                          *
@@ -106,8 +106,8 @@ if (btest(iDFT,6)) then
     do iIrrep=1,nIrrep
       NASHT = NASHT+nAct(IIrrep)
     end do
-    NG1 = NASHT*(NASHT+1)/2
-    NG2 = NG1*(NG1+1)/2
+    NG1 = nTri_Elem(NASHT)
+    NG2 = nTri_Elem(NG1)
     call mma_allocate(R,nRoots**2)
     call mma_allocate(Temp2,nGrad)
     call mma_allocate(G1qt,nG1)
@@ -136,9 +136,7 @@ if (btest(iDFT,6)) then
       call Put_dArray('D1mo',G1qs((IK-1)*nG1+1),nG1)
       call Put_dArray('P2mo',G2qs((IK-1)*nG2+1),nG2)
       call Put_dArray('D1ao',D1AOMS((IK-1)*nDens+1),nDens)
-      if (iSpin /= 1) then
-        call Put_dArray('D1sao',D1SAOMS((IK-1)*nDens+1),nDens)
-      end if
+      if (iSpin /= 1) call Put_dArray('D1sao',D1SAOMS((IK-1)*nDens+1),nDens)
       Temp2(:) = Zero
       call DrvDFT(Dummy,nDens,KSDFT,ExFac,Do_Grad,Temp2,nGrad,iSpin,DFTFOCK)
       jPrint = nPrint(112)
@@ -212,6 +210,4 @@ call CWTime(TCpu2,TWall2)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
-
 end subroutine DrvDFTg

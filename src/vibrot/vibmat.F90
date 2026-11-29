@@ -24,20 +24,21 @@
 
 subroutine Vibmat(ne,ndim,Umin,Umax,Title,R,PotR,Temp)
 
-use Vibrot_globals, only: J1A, J2A, Vibwvs, iad12
+use Index_Functions, only: nTri_Elem
+use Vibrot_globals, only: iad12, J1A, J2A, Vibwvs
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, kBoltzmann, auTokJ
+use Constants, only: Zero, One, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: ne, ndim
 real(kind=wp), intent(in) :: Umin, Umax, R(ndim), PotR(ndim), Temp
 character(len=80), intent(in) :: Title
-integer(kind=iwp) :: iPrint, i, J, iad, ind, ist, ist1, ist2, ndim1, nv, nv1, nv2, nv11, nv12, nv22, nwork
-logical(kind=iwp) :: WarnV, WarnR
-real(kind=wp) :: Joule, beta, del, E, O, Obsr, ri, Smax, W, WarnRq, WarnVq, Wfirst, Wlast
+integer(kind=iwp) :: i, iad, ind, iPrint, ist, ist1, ist2, J, ndim1, nv, nv1, nv11, nv12, nv2, nv22, nwork
+real(kind=wp) :: beta, del, E, Joule, O, Obsr, ri, Smax, W, WarnRq, WarnVq, Wfirst, Wlast
+logical(kind=iwp) :: WarnR, WarnV
 integer(kind=iwp), allocatable :: nv1w(:), nv2w(:)
-real(kind=wp), allocatable :: Vib(:), X(:), SumO(:), SumW(:), Wmin(:), Wmax(:), Ener(:), S(:), Obs(:), Sw(:)
+real(kind=wp), allocatable :: Ener(:), Obs(:), S(:), SumO(:), SumW(:), Sw(:), Vib(:), Wmax(:), Wmin(:), X(:)
 
 write(u6,*)
 call CollapseOutput(1,'Matrix elements of observable: '//Title)
@@ -60,11 +61,11 @@ call mma_allocate(SumW,ne,label='SumW')
 call mma_allocate(Wmin,ne,label='Wmin')
 call mma_allocate(Wmax,ne,label='Wmax')
 call mma_allocate(Ener,ne,label='Ener')
-call mma_allocate(nv1w,ne*(ne+1)/2,label='nv1w')
-call mma_allocate(nv2w,ne*(ne+1)/2,label='nv2w')
-call mma_allocate(S,ne*(ne+1)/2,label='S')
-call mma_allocate(Sw,ne*(ne+1)/2,label='Sw')
-call mma_allocate(Obs,ne*(ne+1)/2,label='Obs')
+call mma_allocate(nv1w,nTri_Elem(ne),label='nv1w')
+call mma_allocate(nv2w,nTri_Elem(ne),label='nv2w')
+call mma_allocate(S,nTri_Elem(ne),label='S')
+call mma_allocate(Sw,nTri_Elem(ne),label='Sw')
+call mma_allocate(Obs,nTri_Elem(ne),label='Obs')
 
 SumO(:) = Zero
 SumW(:) = Zero
@@ -170,7 +171,7 @@ do J=J1A,J2A
   Wfirst = One
   Wlast = Zero
   do nv=1,ne
-    ind = nv*(nv+1)/2
+    ind = nTri_Elem(nv)
     O = Obs(ind)
     E = Ener(nv)*Joule
     W = exp(-beta*E)
@@ -251,8 +252,6 @@ call mma_deallocate(Sw)
 call mma_deallocate(OBs)
 
 ! End of calculation for this Observable.
-
-return
 
 !6668 format(/1x,'Vib-values',i3/(1x,6f12.6))
 1200 format(/1x,'***** Warning: Non-orthogonality between vibrational',1x,'wave functions.' &

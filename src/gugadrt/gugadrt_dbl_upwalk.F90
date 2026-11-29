@@ -11,7 +11,7 @@
 
 subroutine gugadrt_dbl_upwalk()
 
-use gugadrt_global, only: jpad_upwei, jroute_sys, lsm_inn, mxnode, ng_sm, norb_dbl, norb_dz, norb_frz, nu_ad, ns_sm
+use gugadrt_global, only: jpad_upwei, jroute_sys, lsm_inn, mxnode, ng_sm, norb_dbl, norb_dz, norb_frz, ns_sm, nu_ad
 use Symmetry_Info, only: Mul
 use Definitions, only: iwp
 
@@ -43,8 +43,8 @@ if (norb_dbl == 1) then
   jpad_upwei(25+lsmid) = 1
   return
 end if
-nu_ad = 0
-jpad_upwei = 0
+nu_ad(:) = 0
+jpad_upwei(:) = 0
 
 nu_ad(1) = 1
 jpad_upwei(1) = 1
@@ -88,7 +88,5 @@ do node=2,mxnode
   if (iw == 0) cycle
   nu_ad(node) = node
 end do
-
-return
 
 end subroutine gugadrt_dbl_upwalk

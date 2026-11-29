@@ -17,6 +17,7 @@ subroutine esb_ic_3(symp,Vic,dimp,pqind)
 ! It finds corresponding (IJ|KL) and expands it to
 ! matrix vic (prqs)
 
+use Index_Functions, only: iTri, nTri_Elem
 use ccsort_global, only: fullprint, idis, LUINTM, mbas, NORB, np, nq, nr, ns
 use TraToc, only: NTRABUF
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -24,7 +25,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: symp, dimp
-real(kind=wp), intent(out) :: Vic((dimp*(dimp+1)/2)*((dimp*(dimp+1)/2)+1)/2)
+real(kind=wp), intent(out) :: Vic(nTri_Elem(nTri_Elem(dimp)))
 integer(kind=iwp), intent(out) :: pqind(mbas,mbas)
 integer(kind=iwp) :: i, i1, idis13, ik, ikjl, ilow, ind(4), indtemp, iold, iup, j, j1, jl, jlow, jold, jup, k1, kold, kup, l1, &
                      lold, lup, maxx, ni, nj, nk, nl, nsi, nsj, nsk, nsl
@@ -39,13 +40,9 @@ maxx = dimp
 !LD   maxx = dimq
 !LD end if
 
-do i=1,maxx
-  do j=1,maxx
-    if (i >= j) then
-      pqind(i,j) = i*(i-1)/2+j
-    else
-      pqind(i,j) = j*(j-1)/2+i
-    end if
+do j=1,maxx
+  do i=1,maxx
+    pqind(i,j) = iTri(i,j)
   end do
 end do
 
@@ -120,11 +117,7 @@ do KOLD=1,KUP
         !:2 def iklj
         ik = pqind(i1,k1)
         jl = pqind(j1,l1)
-        if (ik >= jl) then
-          ikjl = ik*(ik-1)/2+jl
-        else
-          ikjl = jl*(jl-1)/2+ik
-        end if
+        ikjl = iTri(ik,jl)
 
         Vic(ikjl) = val1
 
@@ -136,7 +129,5 @@ do KOLD=1,KUP
 end do
 
 call mma_deallocate(TWO)
-
-return
 
 end subroutine esb_ic_3

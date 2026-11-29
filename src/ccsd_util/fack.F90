@@ -30,6 +30,7 @@ subroutine fack(wrk,wrksize,nind,newtyp,a,ssa,b,rc)
 ! B(pq,rs)  = A(pq,r,s)  - A(pq,s,r)       4       1       4
 ! B(pq,rs)  = A(p,q,rs)  - A(q,p,rs)       4       3       4
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type
 use Definitions, only: wp, iwp
 
@@ -88,7 +89,7 @@ else if (nind == 2) then
       nhelp4 = dimm(b%d(0,1),sb1)
 
       ! def size
-      nhelp9 = nhelp4*(nhelp4-1)/2
+      nhelp9 = nTri_Elem(nhelp4-1)
 
       call pack210(wrk(nhelp2),wrk(nhelp1),nhelp9,nhelp4,rc1)
 
@@ -150,7 +151,7 @@ else if (nind == 3) then
         nhelp6 = dimm(b%d(0,3),sb3)
 
         ! def size
-        nhelp9 = nhelp4*(nhelp4-1)/2
+        nhelp9 = nTri_Elem(nhelp4-1)
 
         call pack310(wrk(nhelp2),wrk(nhelp1),nhelp9,nhelp6,nhelp4,rc1)
 
@@ -203,7 +204,7 @@ else if (nind == 3) then
         nhelp5 = dimm(b%d(0,2),sb2)
 
         ! def size
-        nhelp9 = nhelp5*(nhelp5-1)/2
+        nhelp9 = nTri_Elem(nhelp5-1)
 
         call pack320(wrk(nhelp2),wrk(nhelp1),nhelp4,nhelp9,nhelp5,rc1)
 
@@ -272,7 +273,7 @@ else if (nind == 4) then
           nhelp7 = dimm(b%d(0,4),sb4)
 
           ! def size
-          nhelp8 = nhelp4*(nhelp4-1)/2
+          nhelp8 = nTri_Elem(nhelp4-1)
           nhelp9 = nhelp6*nhelp7
 
           call pack310(wrk(nhelp2),wrk(nhelp1),nhelp8,nhelp9,nhelp4,rc1)
@@ -332,7 +333,7 @@ else if (nind == 4) then
           nhelp6 = dimm(b%d(0,3),sb3)
 
           ! def size
-          nhelp8 = nhelp6*(nhelp6-1)/2
+          nhelp8 = nTri_Elem(nhelp6-1)
           nhelp9 = nhelp4*nhelp5
 
           call pack320(wrk(nhelp2),wrk(nhelp1),nhelp9,nhelp8,nhelp6,rc1)
@@ -410,9 +411,9 @@ else if (nind == 4) then
           nhelp6 = dimm(b%d(0,3),sb3)
 
           ! def size
-          nhelp8 = nhelp6*(nhelp6-1)/2
+          nhelp8 = nTri_Elem(nhelp6-1)
           if (sb1 == sb2) then
-            nhelp9 = nhelp4*(nhelp4-1)/2
+            nhelp9 = nTri_Elem(nhelp4-1)
           else
             nhelp9 = nhelp4*nhelp5
           end if
@@ -439,7 +440,7 @@ else if (nind == 4) then
 
           ! def size
           if (sb1 == sb2) then
-            nhelp9 = nhelp4*(nhelp4-1)/2
+            nhelp9 = nTri_Elem(nhelp4-1)
           else
             nhelp9 = nhelp4*nhelp5
           end if
@@ -488,9 +489,9 @@ else if (nind == 4) then
           nhelp7 = dimm(b%d(0,4),sb4)
 
           ! def size
-          nhelp8 = nhelp4*(nhelp4-1)/2
+          nhelp8 = nTri_Elem(nhelp4-1)
           if (sb3 == sb4) then
-            nhelp9 = nhelp6*(nhelp6-1)/2
+            nhelp9 = nTri_Elem(nhelp6-1)
           else
             nhelp9 = nhelp6*nhelp7
           end if
@@ -517,7 +518,7 @@ else if (nind == 4) then
 
           ! def size
           if (sb3 == sb4) then
-            nhelp9 = nhelp6*(nhelp6-1)/2
+            nhelp9 = nTri_Elem(nhelp6-1)
           else
             nhelp9 = nhelp6*nhelp7
           end if
@@ -548,7 +549,5 @@ else
   rc = 10
   return
 end if
-
-return
 
 end subroutine fack

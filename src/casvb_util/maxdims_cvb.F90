@@ -22,6 +22,4 @@ integer(kind=iwp), external :: nvb_cvb
 
 if (inputmode == 1) mxnvb = max(mxnvb,nvb_cvb(kbasis))
 
-return
-
 end subroutine maxdims_cvb

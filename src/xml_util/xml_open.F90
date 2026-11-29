@@ -48,13 +48,10 @@ end interface
 !----------------------------------------------------------------------*
 myName = TagName
 call Upcase(myName)
-if (myName == 'MODULE') then
-  call poke_iScalar("xml opened",1)
-end if
+if (myName == 'MODULE') call poke_iScalar('xml opened',1)
 call xml_Openc(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,Content,len(Content))
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine xml_Open

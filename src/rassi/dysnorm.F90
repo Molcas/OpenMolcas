@@ -43,7 +43,7 @@ DYSAB(:) = DYSCMO(1:NOSHT)
 
 call mma_allocate(SAO,NBAST1)
 call mma_allocate(IAO,NBAST2)
-IAO = Zero
+IAO(:) = Zero
 
 iRc = -1
 iOpt = 6

@@ -17,18 +17,18 @@ subroutine PtGLbl(H0,nSize,Temp,nTemp)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: mLbl, nBas, nSym, ComStk, gLblN, gLblC, gLblW
+use FFPT_Global, only: ComStk, gLblC, gLblN, gLblW, mLbl, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nSize, nTemp
 real(kind=wp), intent(inout) :: H0(nSize), Temp(nTemp)
-character(len=8) :: Label
-character(len=20) :: PriLbl
-logical(kind=iwp) :: Exec
-integer(kind=iwp) :: idum(1), iComp, iLbl, iOpt1, iOpt2, iRc, iSyLbl, nInts
+integer(kind=iwp) :: iComp, idum(1), iLbl, iOpt1, iOpt2, iRc, iSyLbl, nInts
 real(kind=wp) :: Alpha
+logical(kind=iwp) :: Exec
+character(len=20) :: PriLbl
+character(len=8) :: Label
 logical(kind=iwp), parameter :: Debug = .false.
 
 !----------------------------------------------------------------------*
@@ -40,9 +40,7 @@ logical(kind=iwp), parameter :: Debug = .false.
 
 Exec = .false.
 Exec = Exec .or. ComStk(3,0,0,0)
-if (.not. Exec) then
-  return
-end if
+if (.not. Exec) return
 
 !----------------------------------------------------------------------*
 !     Loop over all components and add contributions to the            *
@@ -53,9 +51,8 @@ do iLbl=1,mLbl
   Label = gLblN(iLbl)
   iComp = gLblC(iLbl)
   Alpha = gLblW(iLbl)
-  if (Debug) then
+  if (Debug) &
     write(u6,'(6X,5A,I2,2A,G9.2)') 'GLBL    ','label  ="',gLblN(iLbl),'",','comp   =',gLblC(iLbl),',','weight =',gLblW(iLbl)
-  end if
   iRc = -1
   iOpt1 = ibset(0,sOpSiz)
   iOpt2 = ibset(0,sNoOri)
@@ -67,7 +64,7 @@ do iLbl=1,mLbl
   if (iRc /= 0) call error()
   call CmpInt(Temp,nInts,nBas,nSym,iSyLbl)
   if (Debug) then
-    PriLbl = Label//'; Comp =    '
+    PriLbl = Label//'; Comp ='
     write(PriLbl(19:20),'(I2)') iComp
     call PrDiOp(PriLbl,nSym,nBas,Temp)
   end if
@@ -78,8 +75,6 @@ end do
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

@@ -37,13 +37,13 @@ use Symmetry_Info, only: Mul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Epq_Psi, CI_New_Tag
 use caspt2_module, only: IASYM, ISCF, MXCI
-use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
-use Constants, only: Zero, One
-use Definitions, only: wp, iwp, u6
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: GA_NNodes, GA_NodeId
 #endif
+use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: DOG3, DOPAR

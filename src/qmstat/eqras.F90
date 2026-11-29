@@ -14,7 +14,7 @@ subroutine EqRas(iQ_Atoms,nAtomsCC,Coord,nBas,nBas_C)
 use qmstat_global, only: AvElcPot, CAFieldG, CBFieldG, CFexp, ChaNuc, CordIm, Cordst, DelFi, DelR, DelX, Diel, DispDamp, dLJrep, &
                          FieldDamp, Forcek, HmatState, iExtr_Eig, iExtra, iLuSaIn, iLuSaUt, info_atom, Inter, iPrint, iRead, &
                          iSeed, lExtr, lSlater, nAtom, nCent, nMacro, nMicro, nPart, nPol, nState, nTemp, OldGeo, outxyzRAS, &
-                         PertNElcInt, Pres, Qmeq, QmProd, ParallelT, RasCha, RasDip, RasQua, rStart, SaFilIn, SaFilUt, SimEx, &
+                         ParallelT, PertNElcInt, Pres, Qmeq, QmProd, RasCha, RasDip, RasQua, rStart, SaFilIn, SaFilUt, SimEx, &
                          SURF, Temp, xyzMyI, xyzMyQ, xyzQuQ
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -28,7 +28,7 @@ integer(kind=iwp) :: i, i9, iAcc, iAt, iCi, iCNum, iCStart, iDisk, iDiskSa, iDum
                      iMicro, IndMa, Inte, iProdMax, iSnurr, it1h, it1m, it2h, it2m, it3h, it3m, it4h, it4m, iTriBasQ, iTriState, &
                      jMacro, nBaseC, nBaseQ, nClas, NCountField, nVarv
 real(kind=wp) :: AddRep, Ax, Ay, Az, BetaBol, Cpu1, Cpu2, Cpu3, Cpu4, Cpu5, dele, DiFac, Dum, E2Die, E_Nuc_Part, E_Nuc_Rubbet, &
-                 Edisp, EEDisp, EHam, Elene, EnCLAS, Energy, Eold, Esav, Etot, Exrep, Expe, Expran, ExDie, Gam, Gmma, &
+                 Edisp, EEDisp, EHam, Elene, EnCLAS, Energy, Eold, Esav, Etot, ExDie, Expe, Expran, Exrep, Gam, Gmma, &
                  PertElcInt(1), Pr, Ract, Rold, RRRnVarv, s90um, Sum1, t1s, t2s, t3s, t4s, Tim1, Tim2, Tim3, timeCLAS, timeEL, &
                  timeEX, timeMC
 logical(kind=iwp) :: CalledBefore, DidWeAccept, Exists, Haveri, InCutOff, Loop, SampleThis, Skip
@@ -396,7 +396,7 @@ outer: do
         !***JoseMEP**********
         ! If MEP option. Add electr. potential, field, etc. for all solvent config.
         if (lExtr(8)) then
-          Labjhr = 'Add '
+          Labjhr = 'Add'
           call AverMEP(Labjhr,Eint,Poli,iCi,SumElcPot,NCountField,PertElcInt,1,1,[1],[1],1)
           NCountField = NCountField+1
         end if
@@ -421,7 +421,7 @@ outer: do
           else
             Etot = Eold
             Ract = Rold
-            Cordst(:,:) = OldGeo
+            Cordst(:,:) = OldGeo(:,:)
             DidWeAccept = .false.
             if (iPrint >= 10) write(u6,*) '         Not accepted!'
           end if
@@ -478,7 +478,7 @@ outer: do
           Labjhr = 'Aver'
           call AverMEP(Labjhr,Eint,Poli,iCi,SumElcPot,NCountField,PertElcInt,1,1,[1],[1],1)
 
-          PertNElcInt(:) = PertNElcInt+AOSum/real(NCountField,kind=wp)
+          PertNElcInt(:) = PertNElcInt(:)+AOSum(:)/real(NCountField,kind=wp)
           call mma_deallocate(AOSum)
         end if
         !********
@@ -559,24 +559,22 @@ write(u6,*)
 write(u6,*)
 write(u6,*) ' Time statistics. (hour:minute:second)'
 write(u6,*) ' -----------------------------------------------------'
-it1h = int(timeCLAS)/3600
-it1m = int(timeCLAS-it1h*3600)/60
+it1h = int(timeCLAS,kind=iwp)/3600
+it1m = int(timeCLAS-it1h*3600,kind=iwp)/60
 t1s = timeCLAS-it1h*3600-it1m*60
 write(u6,9) '   Time spent on pair-wise solvent-solvent interactions: ',it1h,':',it1m,':',t1s
-it2h = int(timeEX)/3600
-it2m = int(timeEX-it2h*3600)/60
+it2h = int(timeEX,kind=iwp)/3600
+it2m = int(timeEX-it2h*3600,kind=iwp)/60
 t2s = timeEX-it2h*3600-it2m*60
 write(u6,9) '   Time spent on solvent-solute overlap calculations: ',it2h,':',it2m,':',t2s
-it3h = int(timeEL)/3600
-it3m = int(timeEL-it3h*3600)/60
+it3h = int(timeEL,kind=iwp)/3600
+it3m = int(timeEL-it3h*3600,kind=iwp)/60
 t3s = timeEL-it3h*3600-it3m*60
 write(u6,9) '   Time spent on solvent and solute electrostatic interaction: ',it3h,':',it3m,':',t3s
-it4h = int(timeMC)/3600
-it4m = int(timeMC-it4h*3600)/60
+it4h = int(timeMC,kind=iwp)/3600
+it4m = int(timeMC-it4h*3600,kind=iwp)/60
 t4s = timeMC-it4h*3600-it4m*60
 write(u6,9) '   Time spent on the Metropolis-Monte Carlo decision: ',it4h,':',it4m,':',t4s
-
-return
 
 9 format(A,I4,A,I3,A,F5.2)
 

@@ -29,7 +29,7 @@ real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: ifcasci_cvb, & ! ... Files/Hamiltonian available ...
                                valid_cvb
 
-icivec = nint(civec(0))
+icivec = nint(civec(0),kind=iwp)
 if (icnt_ci(icivec) == 1) return
 if (.not. ifcasci_cvb()) return
 icnt_ci(icivec) = 1
@@ -42,13 +42,13 @@ end if
 
 if (iwr == 0) then
   if (ipr(1) >= 1) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     call prtfid_cvb(' Restoring CI vector from ',strtci)
   end if
   civec(1:) = Zero
 else if (iwr == 1) then
   if ((ipr(5) >= 1) .and. valid_cvb(savvbci)) then
-    write(u6,'(a)') ' '
+    write(u6,'(a)')
     call prtfid_cvb(' Saving VB CI vector to ',savvbci)
   end if
 end if
@@ -80,7 +80,5 @@ do istsym_d=1,nstsym_d
   end if
   call mma_deallocate(cim)
 end do
-
-return
 
 end subroutine getci_cvb

@@ -109,20 +109,20 @@ if (Exists) then
   do
     Line = Get_Ln(IPotFl)
     ESPFKey = Line(1:10)
-    if (ESPFKey == 'MLTORD    ') then
+    if (ESPFKey == 'MLTORD') then
       call Get_I1(2,MltOrd_old)
       ibla = 0
       do ii=0,MltOrd_old
         ibla = ibla+nTri_Elem1(ii)
       end do
       MltOrd_old = ibla
-    else if (ESPFKey == 'IRMAX     ') then
+    else if (ESPFKey == 'IRMAX') then
       call Get_I1(2,iRMax_old)
-    else if (ESPFKey == 'DELTAR    ') then
+    else if (ESPFKey == 'DELTAR') then
       call Get_F1(2,DeltaR_old)
-    else if (ESPFKey == 'GRIDTYPE  ') then
+    else if (ESPFKey == 'GRIDTYPE') then
       call Get_I1(2,iGrdTyp_old)
-    else if (ESPFKey == 'MULTIPOLE ') then
+    else if (ESPFKey == 'MULTIPOLE') then
       call Get_I1(2,nMult)
       call mma_allocate(Mltp%A,nMult,label='ESPFMltp')
       do iMlt=1,nMult,MltOrd_old
@@ -130,15 +130,15 @@ if (Exists) then
         call Get_I1(1,iAt)
         call Get_F(2,Mltp%A(iMlt:iMlt+MltOrd_old-1),MltOrd_old)
       end do
-    else if (ESPFKey == 'TINKER    ') then
+    else if (ESPFKey == 'TINKER') then
       DoTinker_old = .true.
-    else if (ESPFKey == 'GROMACS   ') then
+    else if (ESPFKey == 'GROMACS') then
       DoGromacs_old = .true.
-    else if (ESPFKey == 'DIRECT    ') then
+    else if (ESPFKey == 'DIRECT') then
       DoDirect_old = .true.
-    else if (ESPFKey == 'LA_MOROK  ') then
+    else if (ESPFKey == 'LA_MOROK') then
       lMorok_old = .true.
-    else if (ESPFKey == 'ENDOFESPF ') then
+    else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
   end do
@@ -351,7 +351,7 @@ if (StandAlone) then
         call Get_F1(1,ConvF)
         ConvF = ConvF*auTokJmolnm
 
-      case ('END ')
+      case ('END')
         !>>>>>>>>>>>>> END  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         exit
 
@@ -582,7 +582,5 @@ write(u6,*)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine ReadIn_ESPF

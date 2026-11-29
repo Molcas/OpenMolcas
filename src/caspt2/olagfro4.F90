@@ -99,7 +99,7 @@ NSQV = 0
 do i=1,nSym
   NSQV = NSQV+NBAS(i)*NBAS(Mul(iSym,i))
 end do
-NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp))/(NSQV+nnBstR(iSym,1))))
+NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp),kind=iwp)/(NSQV+nnBstR(iSym,1))))
 call mma_allocate(CHSPC,NSQV*NVSUB,Label='CHSPC')
 call mma_allocate(ChoRed,nnBstR(iSym,1)*NVSUB,Label='ChoRed')
 
@@ -191,9 +191,7 @@ if (.not. MOtrf) then
 end if
 
 #ifdef _MOLCAS_MPP_
-if (Is_Real_Par()) then
-  call GADGOP(FAO,size(FAO),'+')
-end if
+if (Is_Real_Par()) call GADGOP(FAO,size(FAO),'+')
 #endif
 
 !! AO -> MO transformation
@@ -211,8 +209,6 @@ else
   call mma_deallocate(WRK1)
 end if
 call mma_deallocate(FAO)
-
-return
 
 contains
 

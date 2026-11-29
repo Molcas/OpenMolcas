@@ -40,6 +40,4 @@ else if (metr == 2) then
   end do
 end if
 
-return
-
 end subroutine saoon_cvb

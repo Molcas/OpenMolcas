@@ -14,7 +14,7 @@
 
 function tstfile_cvb(fileid)
 
-use casvb_global, only: ifilio, filename
+use casvb_global, only: filename, ifilio
 use Definitions, only: wp, iwp
 
 implicit none
@@ -34,7 +34,5 @@ if (ifilio(ibf) == 0) then
 else
   tstfile_cvb = .true.
 end if
-
-return
 
 end function tstfile_cvb

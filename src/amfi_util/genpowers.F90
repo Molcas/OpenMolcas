@@ -70,6 +70,4 @@ do l2=0,lhigh
   end do
 end do
 
-return
-
 end subroutine genpowers

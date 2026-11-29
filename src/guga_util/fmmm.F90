@@ -36,6 +36,4 @@ do KK=1,NSUM,KS
   end do
 end do
 
-return
-
 end subroutine FMMM

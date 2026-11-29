@@ -20,7 +20,7 @@ use Definitions, only: iwp, ItoB
 implicit none
 integer(kind=iwp), intent(in) :: Lu, iOpt, lBuf_
 integer(kind=iwp), intent(inout) :: Buf(lBuf_), iDisk_
-integer(kind=iwp) :: lBuf, iDisk
+integer(kind=iwp) :: iDisk, lBuf
 
 call iDaFile_Internal(Buf)
 
@@ -28,7 +28,7 @@ call iDaFile_Internal(Buf)
 contains
 
 subroutine iDaFile_Internal(Buf)
-  integer(kind=iwp), target :: Buf(*)
+  integer(kind=iwp), target, intent(inout) :: Buf(*)
   character, pointer :: cBuf(:)
 
   lBuf = lBuf_*ItoB
@@ -40,7 +40,6 @@ subroutine iDaFile_Internal(Buf)
 
   iDisk_ = (iDisk+MBL(Lu)-1)/MBL(Lu)
 
-  return
 end subroutine iDaFile_Internal
 
 end subroutine iDaFile

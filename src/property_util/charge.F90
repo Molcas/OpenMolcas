@@ -14,6 +14,7 @@
 
 subroutine CHARGE(NSYM,NBAS,BNAME,CMO,OCCN,SMAT,iCase,FullMlk,lSave)
 
+use Index_Functions, only: nTri_Elem
 use SpinAV, only: Do_SpinAV, DSc
 use UnixInfo, only: ProgName
 use define_af, only: AngTp, iTabMx
@@ -27,7 +28,7 @@ integer(kind=iwp), intent(in) :: NSYM, NBAS(NSYM), iCase
 character(len=LenIn+8), intent(in) :: BNAME(*)
 real(kind=wp), intent(in) :: CMO(*), OCCN(*), SMAT(*)
 logical(kind=iwp), intent(in) :: FullMlk, lSave
-integer(kind=iwp) :: AtomA, AtomB, i0, iAB, iAng, iB, iBlo, i, iEnd, iix, iixx, ik, ikk, iM, iMN, IMO, IO, iPair, iPL, IS, ISMO, &
+integer(kind=iwp) :: AtomA, AtomB, i, i0, iAB, iAng, iB, iBlo, iEnd, iix, iixx, ik, ikk, iM, iMN, IMO, IO, iPair, iPL, IS, ISMO, &
                      IST, iStart, iSum, iSwap, iSyLbl, ISYM, IT, ix, J, jAng, jEnd, jM, jx, k, l, lqSwap, MY, MYNUC, MYTYP, NB, &
                      nBas2, NBAST, nNuc, NPBonds, nScr, NXTYP, NY, NYNUC, NYTYP, tNUC
 real(kind=wp) :: BO, BOThrs, DET, DMN, TCh, TERM, xsg
@@ -173,9 +174,7 @@ if (iCase == 0) then
 
   call mma_allocate(qSwap,lqSwap,label='CHRG_SWP')
 
-  if (DoBond) then
-    call mma_allocate(DSswap,NBAST,NBAST,label='DSswap')
-  end if
+  if (DoBond) call mma_allocate(DSswap,NBAST,NBAST,label='DSswap')
 
 end if
 
@@ -316,15 +315,15 @@ do iAB=1,19
   do i=1,NxTyp
     if (TName(i)(1:3) == AufBau(iAB)) then
       TSwap(iStart) = TName(i)
-      TName(i) = '        '
+      TName(i) = ''
       iStart = iStart+1
     end if
   end do
 end do
 do i=1,NxTyp
-  if (TName(i) /= '        ') then
+  if (TName(i) /= '') then
     TSwap(iStart) = TName(i)
-    TName(i) = '        '
+    TName(i) = ''
     iStart = iStart+1
   end if
 end do
@@ -353,23 +352,23 @@ call Get_iScalar('LP_nCenter',tNUC)
 
 if (DoBond) then
 
-!----------------------------------------------------------------------*
-! In case of symmetry we need the desymmetrization matrix,             *
-! for the bond order calculation only.                                 *
-!----------------------------------------------------------------------*
+  !--------------------------------------------------------------------*
+  ! In case of symmetry we need the desymmetrization matrix,           *
+  ! for the bond order calculation only.                               *
+  !--------------------------------------------------------------------*
 
   if (nSym > 1) then
 
     call mma_allocate(P,NBAST,NBAST,label='P')
     call mma_allocate(PInv,NBAST,NBAST,label='PInv')
     call Get_dArray('SM',P,NBAST**2)
-#ifdef _DEBUGPRINT_
+#   ifdef _DEBUGPRINT_
     call RecPrt('SM',' ',P,NBAST,NBAST)
-#endif
+#   endif
     call MINV(P,PInv,DET,NBAST)
-#ifdef _DEBUGPRINT_
+#   ifdef _DEBUGPRINT_
     call RecPrt('SMInv',' ',PInv,NBAST,NBAST)
-#endif
+#   endif
     call DGeTMi(PInv,NBAST,NBAST)
   end if
 
@@ -430,7 +429,7 @@ if (DoBond) then
   ! Initialize bond order vector                                       *
   !--------------------------------------------------------------------*
 
-  NPBonds = tNUC*(tNUC-1)/2
+  NPBonds = nTri_Elem(tNUC-1)
   call mma_allocate(Bonds,NPBonds,label='Bonds')
   Bonds(:) = Zero
 
@@ -464,9 +463,7 @@ do ISYM=1,NSYM
           ISMO = ISMO+NB
         end do
 
-        if (DMN_SpinAV) then
-          DMN = DMN+xsg*DSc((NY-1)*NB+MY+IMO)
-        end if
+        if (DMN_SpinAV) DMN = DMN+xsg*DSc((NY-1)*NB+MY+IMO)
 
         if (DoBond) then
           ! Save the Density matrix element (my,ny) and (ny,my) in D_tmp
@@ -493,7 +490,7 @@ do ISYM=1,NSYM
       end do
     end do
     IB = IB+NB
-    IS = IS+(NB+NB**2)/2
+    IS = IS+nTri_Elem(NB)
     IMO = IMO+NB**2
   end if
 end do
@@ -536,11 +533,11 @@ if (DoBond) then
     end do
 
 #   ifdef _DEBUGPRINT_
-    write(u6,*) 'D_blo = '
+    write(u6,*) 'D_blo ='
     do i=1,nBas2
       write(u6,*) D_blo(I)
     end do
-    write(u6,*) 'S_blo = '
+    write(u6,*) 'S_blo ='
     do i=1,nBas2
       write(u6,*) S_blo(I)
     end do
@@ -593,9 +590,7 @@ if (DoBond) then
 
   ! in case of first call for UHF we dump everything only
 
-  if (iCase == 0) then
-    DSswap(:,:) = DS(:,:)
-  end if
+  if (iCase == 0) DSswap(:,:) = DS(:,:)
 
   ! in case of second call for UHF we add what dumped before
   ! and release swap memory
@@ -671,7 +666,7 @@ if (DoBond .and. (tNUC > 1) .and. (iCase >= 1)) then
       if (ICNT(NY) <= 0) cycle  ! skip pseudo center
       if (AtomA == AtomB) cycle ! same atom
 
-      iPair = (max(AtomA,AtomB)-1)*(max(AtomA,AtomB)-2)/2+min(AtomA,AtomB)
+      iPair = nTri_Elem(max(AtomA,AtomB)-2)+min(AtomA,AtomB)
 
       Bonds(iPair) = Bonds(iPair)+DS(MY,NY)*DS(NY,MY)
 
@@ -743,9 +738,7 @@ if ((iCase == 1) .and. (iPL >= 2)) then
         Q2(J) = qSwap(NNUC+ik)
         ik = ik+1
       end do
-      if (FullMlk) then
-        write(u6,'(5X,A8,12F12.4)') Clean_BName(TNAME(IT),0),(Fac(j)*Q2(J),Fac(j)*QQ(IT,J),J=IST,IEND)
-      end if
+      if (FullMlk) write(u6,'(5X,A8,12F12.4)') Clean_BName(TNAME(IT),0),(Fac(j)*Q2(J),Fac(j)*QQ(IT,J),J=IST,IEND)
     end do
 
     do J=IST,IEND
@@ -817,9 +810,7 @@ if (((iCase == 2) .and. (iPL >= 2)) .or. ((iCase == 3) .and. (iPL >= 2))) then
     call xml_dDump('FormalCharge','Total charge','a.u',0,[TCh],1,1)
   end if
 end if
-if (iCase >= 2) then
-  call mma_deallocate(Chrg)
-end if
+if (iCase >= 2) call mma_deallocate(Chrg)
 
 ! Mulliken bond order print
 
@@ -837,11 +828,9 @@ if (iPL > 2) then
     end if
     do I=1,tNUC-1
       do J=I+1,tNUC
-        iPair = (J-1)*(J-2)/2+I
+        iPair = nTri_Elem(J-2)+I
         BO = Bonds(iPair)
-        if (BO >= BOThrs) then
-          write(u6,'(8X,2(A,4X),F7.3)') LblCnt4(I),LblCnt4(J),BO
-        end if
+        if (BO >= BOThrs) write(u6,'(8X,2(A,4X),F7.3)') LblCnt4(I),LblCnt4(J),BO
       end do
     end do
     write(u6,*)
@@ -880,7 +869,5 @@ call mma_deallocate(QQ)
 call mma_deallocate(QSUM)
 call mma_deallocate(QSUM_TOT)
 call mma_deallocate(Fac)
-
-return
 
 end subroutine CHARGE

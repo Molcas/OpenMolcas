@@ -138,8 +138,8 @@ do ICASE=1,9
     end do
   end do
 end do
-MAXBUFF = nint(sqrt(real(MAXPIQK,kind=wp)))
-MINBUFF = nint(sqrt(real(MINPIQK,kind=wp)))
+MAXBUFF = nint(sqrt(real(MAXPIQK,kind=wp)),kind=iwp)
+MINBUFF = nint(sqrt(real(MINPIQK,kind=wp)),kind=iwp)
 
 ! In some cases, we do not use the buffer arrays
 if (call_from_grad .or. (iParRHS == 2)) then

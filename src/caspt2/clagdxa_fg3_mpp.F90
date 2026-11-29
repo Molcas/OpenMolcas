@@ -20,8 +20,8 @@ use Symmetry_Info, only: Mul
 use SUPERINDEX, only: KTUV
 use Para_Info, only: Is_Real_Par, nProcs
 use caspt2_module, only: EPSA, IASYM, NTUVES
-use Constants, only: Zero
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
+use Constants, only: Zero
 use Definitions, only: wp, iwp, byte, RtoB
 
 implicit none
@@ -300,8 +300,6 @@ call mma_deallocate(BUFFB)
 call mma_deallocate(BUFFS)
 call mma_deallocate(INDI)
 call mma_deallocate(INDJ)
-
-return
 
 end subroutine CLagDXA_FG3_MPP
 

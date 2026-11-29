@@ -17,8 +17,8 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: Lu, f_recl
-integer(kind=iwp), intent(out) :: f_iostat
 character(len=*), intent(in) :: f_Name, f_access, f_form, f_status
+integer(kind=iwp), intent(out) :: f_iostat
 logical(kind=iwp), intent(in) :: is_recl
 logical(kind=iwp), intent(out) :: is_error
 integer(kind=iwp) :: lRealName
@@ -41,7 +41,5 @@ end if
 !write(u6,*) 'Unit ', Lu
 
 if (f_iostat /= 0) is_error = .true.
-
-return
 
 end subroutine molcas_open_ext2

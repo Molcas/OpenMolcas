@@ -35,7 +35,7 @@ real(kind=wp), allocatable :: xMass(:)
 integer(kind=iwp), external :: iDeg, iPrintLevel, iPrmt
 logical(kind=iwp), external :: Reduce_Prt
 
-!
+!                                                                      *
 !***********************************************************************
 !************************* StartUp section   ***************************
 !***********************************************************************
@@ -47,7 +47,7 @@ call DCR_Init()
 
 call get_environment_variable('MOLCAS_MAXITER',CMAX)
 !write(u6,'(3A)') 'CMAX="',CMAX,'"'
-if (CMAX /= ' ') then
+if (CMAX /= '') then
   read(CMAX,'(I8)') iMAX
   MxItr = min(MaxItr,iMax)
 else
@@ -189,8 +189,8 @@ end if
 !                                                                      *
 ! Compute the number of total symmetric displacements
 
-call mma_allocate(jStab,[0,7],[1,size(Coor,2)],Label='jStab ')
-call mma_allocate(nStab,[1,size(Coor,2)],Label='nStab ')
+call mma_allocate(jStab,[0,7],[1,size(Coor,2)],Label='jStab')
+call mma_allocate(nStab,[1,size(Coor,2)],Label='nStab')
 call mma_allocate(iCoSet,[0,7],[1,size(Coor,2)],Label='iCoSet')
 call mma_allocate(Smmtrc,3,size(Coor,2),Label='Smmtrc')
 jStab(:,:) = 0
@@ -279,7 +279,7 @@ call Get_Mass(xMass,size(Coor,2))
 !call RecPrt(' Charges',' ',Q_nuclear,SIZE(Coor,2),1)
 call mma_allocate(ANr,size(Coor,2),Label='ANr')
 do isAtom=1,size(Coor,2)
-  ind = int(Q_nuclear(isAtom))
+  ind = int(Q_nuclear(isAtom),kind=iwp)
   if (ind <= 0) then
     dMass(isAtom) = 1.0e-10_wp
   else
@@ -332,6 +332,5 @@ Force_dB = .false.
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Init_SlapAf

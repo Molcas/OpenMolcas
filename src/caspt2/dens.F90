@@ -23,7 +23,6 @@ use Index_Functions, only: iTri, nTri_Elem
 use CHOVEC_IO, only: nvloc_chobatch
 use PrintLevel, only: DEBUG, VERBOSE
 use EQSOLV, only: IVECC, IVECC2, IVECR, IVECW, IVECX
-use TRDNS2O_Mod, only: TRDNS2O
 use ChoCASPT2, only: iALGO, MaxVec_PT2
 use CI_Lib_Info, only: CI_Lib_Space
 use Orbital_Spaces, only: nAsh
@@ -34,7 +33,7 @@ use caspt2_global, only: CLag, CLagFull, CMOPT2, DMIX, do_csf, do_grad, DPT2_AO_
 use caspt2_module, only: DENORM, HZERO, IfChol, IFDENS, IFDW, IFMSCOUP, IFSADREF, iRlxRoot, JSTATE, MAXIT, NAES, NASHT, NASUP, &
                          NBAS, NBAST, NBSQT, NCONF, NFRO, NFROT, NISH, NISUP, NORB, NOSQT, NRAS1T, NRAS2T, NRAS3T, NROOTS, NSYM, &
                          ORBIN, ZETA
-use BDerNEV, only: BDerNEV_initial, BDerNEV_final1, BDerNEV_final2
+use BDerNEV, only: BDerNEV_final1, BDerNEV_final2, BDerNEV_initial
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
@@ -57,7 +56,7 @@ real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(
                               DFro_AO(:), DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), &
                               DSUM(:), EigT(:,:), FFro(:), FMOs(:,:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), &
                               OMGT(:,:), RDMFock(:,:), T2AO(:), Trf(:), VECROT(:), WRK1(:), WRK2(:)
-real(kind=wp), allocatable, target :: DPT2Canti_(:), DPT2C(:)
+real(kind=wp), allocatable, target :: DPT2C(:), DPT2Canti_(:)
 real(kind=wp), pointer :: DPT2Canti(:)
 integer(kind=iwp), parameter :: kstate = 1
 
@@ -551,12 +550,9 @@ if (do_grad) then
     !! Compute DPT2 density for frozen-inactive
     !write(u6,*) 'dpt2 before frozen'
     !call sqprt(dpt2,nbast)
-    if (.not. ifchol) then
-      !! Construct FIFA and FIMO
-      call OLagFro3(NBSQT,FIFA_all,FIMO_all,WRK1,WRK2)
-      !! if possible, canonicalize frozen orbitals, and update
-      !! FIMO and Trf
-    end if
+    !! Construct FIFA and FIMO
+    if (.not. ifchol) call OLagFro3(NBSQT,FIFA_all,FIMO_all,WRK1,WRK2)
+    !! if possible, canonicalize frozen orbitals, and update FIMO and Trf
     !! Save DPT in order to subtract later
     WRK1(1:nDPTAO) = DPT2(1:nDPTAO)
     !! Add explicit FIMO and FIFA contributions. Implicit

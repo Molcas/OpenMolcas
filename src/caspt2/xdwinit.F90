@@ -24,7 +24,6 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: jState = 1
 integer(kind=iwp), intent(in) :: NState
 real(kind=wp), intent(inout) :: Heff(Nstate,Nstate)
 real(kind=wp), intent(out) :: H0(Nstate,Nstate), U0(Nstate,Nstate)
@@ -32,6 +31,7 @@ integer(kind=iwp) :: I, iDisk, iState, J
 real(kind=wp) :: FIJ, wgt
 logical(kind=iwp) :: Initiate
 real(kind=wp), allocatable :: CI(:), CIRef(:,:), CIXMS(:), DAVE(:), HONE(:)
+integer(kind=iwp), parameter :: jState = 1
 
 ! Allocate memory for CI array state averaged 1-RDM
 call mma_allocATE(CI,NCONF,Label='CI')

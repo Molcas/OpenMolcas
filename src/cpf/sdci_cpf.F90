@@ -14,6 +14,7 @@
 
 subroutine SDCI_CPF(MEMORY)
 
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: ICASE, ICONV, ICPF, IDENS, ILIM, INCPF, INDX, IPRINT, IR1, IRC, IREF0, IREST, IROW, ISDCI, ISMAX, ITER, &
                       ITPUL, JMAX, JSC, JSY, KBUFF1, LBUF, LIC, LN, MAXIT, MX1, MX2, NORBT, NREF, NTMAX, NVMAX
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -62,7 +63,7 @@ call mma_allocate(AIBJ,MX1,label='AIBJ')
 call mma_allocate(AJBI,MX1,label='AJBI')
 call mma_allocate(F,MX1,label='F')
 call mma_allocate(FSEC,2*MX1,label='FSEC') ! it was MX1, but that's not enough
-call mma_allocate(FIJKL,(IROW(LN+1)*(IROW(LN+1)+1))/2,label='FIJKL')
+call mma_allocate(FIJKL,nTri_Elem(IROW(LN+1)),label='FIJKL')
 call mma_allocate(BUFIJ,KBUFF1+2,label='BUFIJ')
 call mma_allocate(BMN,JMAX,label='BMN')
 call mma_allocate(IBMN,JMAX,label='IBMN')
@@ -127,7 +128,5 @@ if (NREF > 1) then
   write(u6,*) ' one reference state has been specified in the'
   write(u6,*) ' GUGA program. Change input to GUGA and run again.'
 end if
-
-return
 
 end subroutine SDCI_CPF

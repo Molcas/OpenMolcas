@@ -27,8 +27,8 @@ subroutine Gateway(iReturn)
 use Period, only: AdCell
 use GeoList, only: Centr, Chrg, Mass
 use MpmC, only: Coor_MPM
-use Basis_Info, only: dbsc, nBas, nCnttp, basis_info_dmp, basis_info_init, basis_info_get, basis_info_free
-use Center_Info, only: dc, center_info_dmp, center_info_init, center_info_get, center_info_free
+use Basis_Info, only: basis_info_dmp, basis_info_free, basis_info_get, basis_info_init, dbsc, nBas, nCnttp
+use Center_Info, only: center_info_dmp, center_info_free, center_info_get, center_info_init, dc
 use external_centers, only: iXPolType, XF
 use Gateway_global, only: DirInt, Expert, G_Mode, Primitive_Pass, Run_Mode
 use Sizes_of_Seward, only: S
@@ -45,14 +45,14 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
 integer(kind=iwp) :: iCnt, iCnttp, iNuc, iOption, iRc, iter_S, LuSpool, mdc, nDNA, nNuc
-integer(kind=iwp), parameter :: nMamn = MaxBfn+MaxBfn_Aux
+logical(kind=iwp) :: Do_OneEl, Found, IsBorn, lOPTO, Pseudo
 character(len=LenIn) :: xLblCnt(MxAtom)
-logical(kind=iwp) :: lOPTO, Pseudo, Do_OneEl, IsBorn, Found
 !-SVC: identify runfile with a fingerprint
 character(len=256) :: cDNA
-character(len=LenIn+8), allocatable :: Mamn(:)
-real(kind=wp), allocatable :: DCo(:,:), DCh(:), DCh_Eff(:)
 integer(kind=iwp), allocatable :: nStab(:)
+real(kind=wp), allocatable :: DCh(:), DCh_Eff(:), DCo(:,:)
+character(len=LenIn+8), allocatable :: Mamn(:)
+integer(kind=iwp), parameter :: nMamn = MaxBfn+MaxBfn_Aux
 integer(kind=iwp), external :: AixRm
 interface
   subroutine get_genome(cDNA,nDNA) bind(C,name='get_genome_')
@@ -258,6 +258,5 @@ call mma_deallocate(Centr)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Gateway

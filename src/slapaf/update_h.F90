@@ -81,6 +81,5 @@ if (jPrint >= 99) call RecPrt('Update_H: Updated Hessian',' ',H,nInter,nInter)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Update_H

@@ -13,7 +13,7 @@ subroutine IniReord(NaGrp,NaSGrp,NchBlk,LunAux)
 ! nacitanie vsupu a inicializacia premnennych
 ! a tlac primitivnej hlavicky pre Reord procesz
 
-use chcc_global, only: conv, generkey, intkey, JoinLkey, maxiter, maxGrp, maxSGrp, mhkey, nc, nfr, no, nv, printkey, restkey, &
+use chcc_global, only: conv, generkey, intkey, JoinLkey, maxGrp, maxiter, maxSGrp, mhkey, nc, nfr, no, nv, printkey, restkey, &
                        W34DistKey
 #ifdef _MOLCAS_MPP_
 use chcc_global, only: NChLoc
@@ -49,15 +49,15 @@ end do
 
 !mp calc reasonable starting value (200-300)
 if (NChLoc_min /= NChLoc_max) then
-  NChBlk = int(NChLoc_min/2)
+  NChBlk = int(NChLoc_min/2,kind=iwp)
 else
   NChBlk = NChLoc_min
 end if
 
-if (NChBlk >= 300) NChBlk = min(200,int(NChBlk/2))
+if (NChBlk >= 300) NChBlk = min(200,int(NChBlk/2,kind=iwp))
 
 !mp fix num of ChV blocks to be less then 100
-if (int(NChLoc_max/NChBlk) >= 100) NChBlk = int(NChLoc_max/100)-1
+if (int(NChLoc_max/NChBlk,kind=iwp) >= 100) NChBlk = int(NChLoc_max/100,kind=iwp)-1
 #else
 NChLoc_max = nc
 !mp calc reasonable starting value (200-300)
@@ -69,7 +69,7 @@ end if
 
 NChLoc_min = NChBlk
 !mp fix num of ChV blocks to be less then 100
-if (int(nc/NChBlk) >= 100) NChBlk = int(nc/100)-1
+if (int(nc/NChBlk,kind=iwp) >= 100) NChBlk = int(nc/100,kind=iwp)-1
 #endif
 
 nfr = nFro(1)
@@ -176,11 +176,11 @@ do
       if ((NchBlk_tmp < 1) .or. (NchBlk_tmp > NChLoc_min)) then
         write(u6,*)
         write(u6,*) 'Illegal value for CHSegment keyword  : ',NchBlk_tmp
-        write(u6,*) 'Reseting to a reasonable value for    '
+        write(u6,*) 'Reseting to a reasonable value for'
         write(u6,*) 'this system :                         ',NchBlk
-      else if (int(NChLoc_max/NchBlk_tmp) >= 100) then
+      else if (int(NChLoc_max/NchBlk_tmp,kind=iwp) >= 100) then
         write(u6,*) 'Number of block of the MO Cholesky vector'
-        write(u6,*) 'exceeded the limit. Increasing value of  '
+        write(u6,*) 'exceeded the limit. Increasing value of'
         write(u6,*) 'the CHSEgmentation keyword to : ',NchBlk
       else
         NchBlk = NchBlk_tmp
@@ -245,13 +245,13 @@ do
 
         write(u6,*)
         write(u6,*) 'Illegal value of the PRINT keyword: ',printkey
-        write(u6,*) ' Use: 1  (Minimal) '
+        write(u6,*) ' Use: 1  (Minimal)'
         write(u6,*) '      2  (Minimal + Timings)'
-        write(u6,*) '      10 (Debug) '
+        write(u6,*) '      10 (Debug)'
         call abend()
       end if
 
-    case ('END ')
+    case ('END')
       exit
 
   end select
@@ -337,7 +337,5 @@ write(u6,'(A,i9)') ' Print level                       : ',printkey
 
 write(u6,*) '---------------------------------------------------'
 write(u6,*)
-
-return
 
 end subroutine IniReord

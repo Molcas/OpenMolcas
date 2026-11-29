@@ -35,6 +35,7 @@ subroutine Prpt_old(nirrep,nbas,ndim,n2dim,vec,occ)
 ! 1991 R. Lindh, Dept. of Theor. Chem. Univ. of Lund, Sweden.          *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use OneDat, only: sOpSiz
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
@@ -46,7 +47,7 @@ real(kind=wp), intent(in) :: vec(n2dim), occ(ndim)
 integer(kind=iwp) :: i, iCmp, iComp, iCount, idum(1), iEF, ii, il, iOcc, iopt, ir, irc, iSmLbl, iVec, j, jCount, jRC, maxCen, &
                      maxGG, mDim, mInt, nblock, nComp, nfblock
 real(kind=wp) :: C1(3), C2(3), dummy
-logical(kind=iwp) :: short, NxtOpr, ifallorb
+logical(kind=iwp) :: ifallorb, NxtOpr, short
 character(len=8) :: label
 real(kind=wp), allocatable :: Den(:), El(:), Nuc(:), Opr(:)
 
@@ -58,11 +59,8 @@ short = .true.
 ifallorb = .false.
 mDim = 1
 
-nblock = 0
-do i=0,nirrep-1
-  nblock = nblock+nbas(i)*(nbas(i)+1)/2
-end do
-nfblock = ndim*(ndim+1)/2
+nblock = sum(nTri_Elem(nbas(0:nirrep-1)))
+nfblock = nTri_Elem(ndim)
 
 ! calculate the density matrix with all off-diagonal elements
 ! multipled by 2
@@ -86,7 +84,7 @@ do i=0,nIrrep-1
     end do
     iVec = iVec+nBas(i)
   end do
-  iCount = iCount+nbas(i)*(nBas(i)+1)/2
+  iCount = iCount+nTri_Elem(nbas(i))
 end do
 !                                                                      *
 !***********************************************************************
@@ -98,7 +96,7 @@ call mma_allocate(Opr,nfblock+4,label='Opr')
 !write(u6,*) ' Starting scan of ONEINT for multipole moments'
 do i=1,99
   NxtOpr = .false.
-  nComp = (i+1)*(i+2)/2
+  nComp = nTri_Elem1(i)
   call mma_deallocate(Nuc,safe='*')
   call mma_allocate(Nuc,nComp,label='Nuc')
   call mma_deallocate(El,safe='*')
@@ -139,7 +137,7 @@ call mma_deallocate(El,safe='*')
 !write(u6,*) ' Starting scan of ONEINT for various elec. field integrals'
 
 do iEF=0,2
-  nComp = (iEF+1)*(iEF+2)/2
+  nComp = nTri_Elem1(iEF)
   call mma_deallocate(Nuc,safe='*')
   call mma_allocate(Nuc,nComp,label='Nuc')
   call mma_deallocate(El,safe='*')

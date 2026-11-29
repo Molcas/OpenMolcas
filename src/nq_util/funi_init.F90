@@ -14,7 +14,7 @@ subroutine Funi_Init()
 use nq_Info, only: Angular_Pruning, Block_Size, Crowding, Fade, Grid_Type, iOpt_Angular, L_Quad, MBC, Moving_Grid, NQ_Direct, nR, &
                    ntotgp, Off, On, Packing, Quadrature, Rotational_Invariance, T_Y, Threshold
 use Constants, only: Two, Three, Six
-use Definitions, only: wp, iwp
+use Definitions, only: wp
 
 implicit none
 
@@ -24,12 +24,12 @@ implicit none
 ! Initialize the default values of the parameters.
 
 ! Default Grid
-Quadrature = 'MHL '
+Quadrature = 'MHL'
 nR = 75
 L_Quad = 29
 Crowding = Three
 Fade = Six
-MBC = ' '
+MBC = ''
 Block_Size = Two  ! bohr
 
 ntotgp = 0
@@ -50,11 +50,9 @@ Packing = Off
 ! Bit 0: set Lobatto, not set Gauss and Gauss-Legendre
 ! Bit 1: set scan the whole atomic grid, not set use subset
 ! Bit 2: set Lebedev, override bit 0
-iOpt_Angular = ibset(0_iwp,2)
+iOpt_Angular = ibset(0,2)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Funi_Init

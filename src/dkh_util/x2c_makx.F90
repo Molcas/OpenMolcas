@@ -23,9 +23,9 @@ implicit none
 integer(kind=iwp), intent(in) :: m, n
 real(kind=wp), intent(in) :: f(m,m), s(m,m)
 real(kind=wp), intent(out) :: x(n,n)
-integer(kind=iwp) :: i, j, k, lwork, info
-real(kind=wp), allocatable, target :: tmp(:), w(:), tF(:,:), tS(:,:)
+integer(kind=iwp) :: i, info, j, k, lwork
 real(kind=wp), pointer :: pF(:), pS(:)
+real(kind=wp), allocatable, target :: tF(:,:), tmp(:), tS(:,:), w(:)
 
 lwork = 8*m
 call mma_allocate(tF,m,m,label='TmpF')
@@ -67,7 +67,5 @@ call mma_deallocate(tF)
 call mma_deallocate(tS)
 call mma_deallocate(w)
 call mma_deallocate(tmp)
-
-return
 
 end subroutine x2c_makx

@@ -26,6 +26,4 @@ call Get_dArray(Label,Grad2,nGrad)
 Label = 'NADC'
 call Get_dArray(Label,NADC,nGrad)
 
-return
-
 end subroutine Get_nadc

@@ -15,7 +15,7 @@ use RI_glob, only: Chunk
 #ifdef _MOLCAS_MPP_
 use RI_glob, only: iMap, ip_Chunk
 use Cholesky, only: InfVec
-use Para_Info, only: MyRank, Is_Real_Par
+use Para_Info, only: Is_Real_Par, MyRank
 use GA_Wrapper, only: DBL_MB
 #endif
 use Definitions, only: iwp
@@ -66,7 +66,5 @@ else
 #ifdef _MOLCAS_MPP_
 end if
 #endif
-
-return
 
 end subroutine Get_Chunk

@@ -313,8 +313,6 @@ write(u6,616) SUMVV,BFCT
 
 write(u6,612) NODE-1
 
-return
-
 600 format(/' *** ERROR in potential array ... V(I) everywhere too big to integrate with given  increment')
 602 format(' *** For  J=',I3,"  integration can't start till past"/23x,'mesh point',I5,' (yp=',f6.2, &
            '),  so YMIN smaller than needed')

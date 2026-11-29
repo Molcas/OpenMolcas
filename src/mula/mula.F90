@@ -29,6 +29,15 @@ subroutine Mula(ireturn)
 use mula_global, only: AtCoord1, AtCoord2, energy1, energy2, Hess1, Hess2, Huge_Print, inpUnit, ipow, m_plot, maxMax_n, MaxNumAt, &
                        mdim1, mdim2, n_plot, ndata, ndim1, ndim2, ngdim, NormModes, nPolyTerm, nvar, OscStr, t_dipin1, t_dipin2, &
                        TranDip, TranDipGrad, var, WriteVibLevels, yin1, yin2
+use InOutMod, only: ExpPointHeader, IntCalcHeader, ISCHeader, ReadInp, WriteDip, WriteHeader, WriteLog
+use IntensityMod, only: Intensity, Intensity2
+use ISC_Routines, only: ISC_Ene, ISC_Rate, ISC_Rho
+use ISCD_Routines, only: ISCD_Ene, ISCD_LogEVec, ISCD_MakeGraphs, ISCD_MakenIncDec, ISCD_MakenMat, ISCD_Rate, ISCD_ReloadNMAT
+use Linalg, only: Dool_MULA, SolveSecEq
+use MatElMod, only: SetUpHMat
+use OptMod, only: PotFit
+use TabMod, only: MakeTab2, TabDim
+use VibMod, only: CalcG, CalcGdbleprime, CalcGprime, CalcS, Int_to_Cart1, TransEnergy, VibFreq
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxINT
 use Constants, only: Zero, One, Half, auTocm
 use Definitions, only: wp, iwp, u5, u6, ItoB
@@ -52,9 +61,9 @@ real(kind=wp), allocatable :: alpha1(:,:), alpha2(:,:), anharmfreq1(:), anharmfr
                               BaseInv(:,:), Bmat(:,:), C(:,:), C1(:,:), C2(:,:), D3_1(:,:,:), D3_2(:,:,:), D4_1(:,:,:,:), &
                               D4_2(:,:,:,:), E1(:), E2(:), eigenVec1(:,:), eigenVec2(:,:), G0(:,:), G1(:,:), G2(:,:), &
                               Gbis0(:,:,:,:), Gbis1(:,:,:,:), Gbis2(:,:,:,:), Gprm0(:,:,:), Gprm1(:,:,:), Gprm2(:,:,:), grad1(:), &
-                              grad2(:), H1(:,:), H2(:,:), harmfreq1(:), harmfreq2(:), IntensityMat(:,:), Lambda(:), &
-                              Mass(:), OccNumMat1(:,:,:), OccNumMat2(:,:,:), PED(:,:,:), PotCoef(:), qMat(:,:), r0(:), r00(:), &
-                              r01(:), r02(:), r1(:), r2(:), rtemp(:), S1(:,:), S2(:,:), Smat(:,:), T4(:), temp(:,:), temp1(:,:), &
+                              grad2(:), H1(:,:), H2(:,:), harmfreq1(:), harmfreq2(:), IntensityMat(:,:), Lambda(:), Mass(:), &
+                              OccNumMat1(:,:,:), OccNumMat2(:,:,:), PED(:,:,:), PotCoef(:), qMat(:,:), r0(:), r00(:), r01(:), &
+                              r02(:), r1(:), r2(:), rtemp(:), S1(:,:), S2(:,:), Smat(:,:), T4(:), temp(:,:), temp1(:,:), &
                               temp2(:,:), TermMat(:,:), TranDipGradInt(:,:), U1(:,:), U2(:,:), W(:,:), W1(:,:), W2(:,:), &
                               x_anharm1(:,:), x_anharm2(:,:)
 character(len=80), allocatable :: trfName1(:), trfName2(:)
@@ -186,7 +195,7 @@ l_Hess_2 = size(Hess1,2)
 
 call mma_allocate(PotCoef,nPolyTerm,label='PotCoef')
 if (ForceField) then
-  AtCoord(:,:) = AtCoord1
+  AtCoord(:,:) = AtCoord1(:,:)
 else
   find_minimum = .true.
   use_weight = .false.
@@ -211,7 +220,7 @@ l_Hess_1 = size(Hess2,1)
 l_Hess_2 = size(Hess2,2)
 
 if (ForceField) then
-  AtCoord(:,:) = AtCoord2
+  AtCoord(:,:) = AtCoord2(:,:)
 else
   find_minimum = .true.
   use_weight = .false.
@@ -267,11 +276,11 @@ end do
 
 ! Calculate C = W^(-1).
 call unitmat(C1,nOsc)
-C2(:,:) = C1
-temp(:,:) = W1
+C2(:,:) = C1(:,:)
+temp(:,:) = W1(:,:)
 call Dool_MULA(temp,nOsc,nOsc,C1,nOsc,nOsc,det)
 det1 = abs(One/det)
-temp(:,:) = W2
+temp(:,:) = W2(:,:)
 call Dool_MULA(temp,nOsc,nOsc,C2,nOsc,nOsc,det)
 det2 = abs(One/det)
 
@@ -283,9 +292,9 @@ call mma_allocate(alpha2,nOsc,nOsc,label='alpha2')
 call Calc_r00(C1,C2,C,W,alpha1,alpha2,r00,r01,r02,det0,det1,det2,FC00,nOsc)
 call mma_deallocate(alpha1)
 call mma_deallocate(alpha2)
-r0(:) = r00
-r1(:) = r01
-r2(:) = r02
+r0(:) = r00(:)
+r1(:) = r01(:)
+r2(:) = r02(:)
 l_a = NumOfAt
 call Int_To_Cart1(InterVec,r00,AtCoord,l_a,nOsc)
 if (iPrint >= 1) call WriteCartCoord(AtomLbl,AtCoord,Mass,NumOfAt)
@@ -359,7 +368,7 @@ do jOsc=1,nOsc
   W1(:,jOsc) = temp(:,jOsc)/sqrt(harmfreq1(jOsc))
 end do
 call unitmat(C1,nOsc)
-temp(:,:) = W1
+temp(:,:) = W1(:,:)
 call Dool_MULA(temp,nOscOld,nOsc,C1,nOsc,nOsc,det)
 det1 = abs(One/det)
 
@@ -384,7 +393,7 @@ do jOsc=1,nOsc
   W2(:,jOsc) = temp(:,jOsc)/sqrt(harmfreq2(jOsc))
 end do
 call unitmat(C2,nOsc)
-temp(:,:) = W2
+temp(:,:) = W2(:,:)
 call Dool_MULA(temp,nOsc,nOsc,C2,nOsc,nOsc,det)
 det2 = abs(One/det)
 
@@ -394,10 +403,10 @@ call mma_deallocate(temp2)
 
 call mma_allocate(rtemp,nOscOld,label='rtemp')
 
-rtemp(:) = r01
+rtemp(:) = r01(:)
 call DGEMM_('N','N',nOsc,1,nOscOld,One,BaseInv,nOsc,rtemp,nOscOld,Zero,r01,nOsc)
 
-rtemp(:) = r02
+rtemp(:) = r02(:)
 call DGEMM_('N','N',nOsc,1,nOscOld,One,BaseInv,nOsc,rtemp,nOscOld,Zero,r02,nOsc)
 
 call mma_deallocate(rtemp)
@@ -409,8 +418,8 @@ call Calc_r00(C1,C2,C,W,alpha1,alpha2,r00,r01,r02,det0,det1,det2,FC00,nOsc)
 call mma_deallocate(alpha1)
 call mma_deallocate(alpha2)
 
-!Base2(:,:) = W2
-!BaseInv2(:,:) = C2
+!Base2(:,:) = W2(:,:)
+!BaseInv2(:,:) = C2(:,:)
 
 !----------------------------------------------------------------------!
 
@@ -580,9 +589,7 @@ if (lISC) then
     if (iPrint >= 2) then
       write(u6,*)
       write(u6,*) ' Energy level calculation.'
-      if (iPrint >= 3) then
-        write(u6,*) ' Memory allocated for energy matrix:',(nTabDim+1),' words,  ',(nTabDim+1)*ItoB/MB,' MB.'
-      end if
+      if (iPrint >= 3) write(u6,*) ' Memory allocated for energy matrix:',(nTabDim+1),' words,  ',(nTabDim+1)*ItoB/MB,' MB.'
       call XFlush(u6)
     end if
     call ISC_Ene(iPrint,nOsc,max_nOrd,nYes,nMat,nTabDim,GE1,GE2,harmfreq1,harmfreq2,x_anharm1,x_anharm2,dMinWind,dRho,lVec)
@@ -657,9 +664,7 @@ if (lISC) then
     if (iPrint >= 2) then
       write(u6,*)
       write(u6,*) ' Index matrix evaluation.'
-      if (iPrint >= 3) then
-        write(u6,*) ' Memory allocated for address array:',(nTabDim+1),' words,  ',(nTabDim+1)*ItoB/MB,' MB.'
-      end if
+      if (iPrint >= 3) write(u6,*) ' Memory allocated for address array:',(nTabDim+1),' words,  ',(nTabDim+1)*ItoB/MB,' MB.'
       call XFlush(u6)
     end if
     call ISCD_MakenMat(n_max,nOsc,lNMAT0,nTabDim,Graph2,nnTabDim,nMat0)
@@ -689,9 +694,7 @@ if (lISC) then
     if (iPrint >= 2) then
       write(u6,*)
       write(u6,*) ' Energy level calculation.'
-      if (iPrint >= 3) then
-        write(u6,*) ' Memory allocated for energy matrix:',(nTabDim+1),' words,  ',(nTabDim+1)*ItoB/MB,' MB.'
-      end if
+      if (iPrint >= 3) write(u6,*) ' Memory allocated for energy matrix:',(nTabDim+1),' words,  ',(nTabDim+1)*ItoB/MB,' MB.'
       call XFlush(u6)
     end if
     call ISCD_Ene(iPrint,nOsc,max_nOrd,nYes,lNMAT0,nTabDim,GE1,GE2,harmfreq1,harmfreq2,x_anharm1,x_anharm2,dMinWind,dRho,nMat0, &
@@ -714,16 +717,13 @@ if (lISC) then
 
     ! Memory estimation & nMat transfer
 
-    if (lOldCode) then
-      iMaxYes = nTabDim
-    end if
+    if (lOldCode) iMaxYes = nTabDim
     call mma_maxINT(lLeft)
-    if (iPrint >= 3) then
+    if (iPrint >= 3) &
       write(u6,'(A,I10,A,I4,A)') '  Available memory                          :',lLeft,' words,  ',lLeft*iToB/MB,' MB.'
-    end if
     iUMem = nTabDim+1  ! Memory for U, 1=> No Hot states
     iRateMem = iUMem+nTabDim+2+13*nOsc*nOsc+5*nOsc
-    iRateMem = int(2.1_wp*iRateMem) ! to convert from INTE to REAL
+    iRateMem = int(2.1_wp*iRateMem,kind=iwp) ! to convert from INTE to REAL
     lLeft = lLeft-iRateMem
     if (iRateMem < 0) then ! .or. (iRateMem > 2048*MB/ItoB)) then
       write(u6,'(A,I10,A,I4,A)') '  Estimated memory for FC factors evaluation:',iRateMem,' words,  ',iRateMem*ItoB/MB,' MB.'
@@ -735,14 +735,14 @@ if (lISC) then
       write(u6,*)
       call Quit_OnUserError()
     end if
-    lMBatch = int(lLeft/3)
+    lMBatch = int(lLeft/3,kind=iwp)
     lMBatch = min(lMBatch,512*MB/ItoB) ! Max 512 MB
     lMBatch = max(lMBatch,64*MB/ItoB)  ! Min  64 MB
     !GGt lMBatch = MB  ! Test only !!!!
-    lBatch = int(lMBatch/nOsc)
+    lBatch = int(lMBatch/nOsc,kind=iwp)
     if (lBatch > (iMaxYes+1)) lBatch = (iMaxYes+1)
     lMBatch = lBatch*nOsc
-    nBatch = int((iMaxYes+1)/lBatch)
+    nBatch = int((iMaxYes+1)/lBatch,kind=iwp)
     leftBatch = (iMaxYes+1)-nBatch*lBatch
     if (nBatch+1 > maxMax_n) then
       write(u6,*)
@@ -1030,7 +1030,7 @@ else
     call mma_allocate(temp,nOscOld,nOscOld,label='temp')
     call mma_allocate(temp2,nOscOld,nOscOld,label='temp2')
 
-    temp(:,:) = G0
+    temp(:,:) = G0(:,:)
     call unitmat(temp2,nOscOld)
     call Dool_MULA(temp,nOscOld,nOscOld,temp2,nOscOld,nOscOld,det)
     call DGEMM_('N','N',nOscOld,nOsc,nOscOld,One,temp2,nOscOld,Base,nOscOld,Zero,temp,nOscOld)
@@ -1057,14 +1057,18 @@ else
       call SolveSecEq(H2,nDimTot,U2,S2,E2)
       write(u6,'(20f10.1)') ((E2(i)-E2(1))*auTocm,i=2,nOsc)
     else
-      call SetUpHmat(energy1,r1,ipow,var,yin1,trfName1,max_term,C1,W1,det1,r01,C2,W2,det2,r02,max_mOrd,max_nOrd,max_nOrd,max_mInc, &
-                     max_nInc,max_nInc,mMat,nMat,mInc,nInc,mDec,nDec,H1,S1,G1,G2,G0,Gprm1,Gprm2,Gprm0,Gbis1,Gbis2,Gbis0,det0,Base, &
-                     r0,r1,r2,nterm,nvar,ndata,nosc,ndimtot)
+      call mma_allocate(rtemp,nosc,Label='rtemp')
+      rtemp(:) = r1(:)
+      call SetUpHmat(energy1,rtemp,ipow,var,yin1,trfName1,max_term,C1,W1,det1,r01,C2,W2,det2,r02,max_mOrd,max_nOrd,max_nOrd, &
+                     max_mInc,max_nInc,max_nInc,mMat,nMat,mInc,nInc,mDec,nDec,H1,S1,G1,G2,G0,Gprm1,Gprm2,Gprm0,Gbis1,Gbis2,Gbis0, &
+                     det0,Base,r0,r1,r2,nterm,nvar,ndata,nosc,ndimtot)
       call SolveSort(H1,U1,S1,E1,W1,W2,W1,C1,C2,C1,r01,r02,r01,mInc,mDec,mMat,mdim1,mdim2,OccNumMat1,nOsc,nDimTot)
-      call SetUpHmat(energy2,r2,ipow,var,yin2,trfName2,max_term,C1,W1,det1,r01,C2,W2,det2,r02,max_mOrd,max_nOrd,max_nOrd,max_mInc, &
-                     max_nInc,max_nInc,mMat,nMat,mInc,nInc,mDec,nDec,H2,S2,G1,G2,G0,Gprm1,Gprm2,Gprm0,Gbis1,Gbis2,Gbis0,det0,Base, &
-                     r0,r1,r2,nterm,nvar,ndata,nosc,ndimtot)
+      rtemp(:) = r2(:)
+      call SetUpHmat(energy2,rtemp,ipow,var,yin2,trfName2,max_term,C1,W1,det1,r01,C2,W2,det2,r02,max_mOrd,max_nOrd,max_nOrd, &
+                     max_mInc,max_nInc,max_nInc,mMat,nMat,mInc,nInc,mDec,nDec,H2,S2,G1,G2,G0,Gprm1,Gprm2,Gprm0,Gbis1,Gbis2,Gbis0, &
+                     det0,Base,r0,r1,r2,nterm,nvar,ndata,nosc,ndimtot)
       call SolveSort(H2,U2,S2,E2,W1,W2,W2,C1,C2,C2,r01,r02,r02,nInc,nDec,nMat,ndim1,ndim2,OccNumMat2,nOsc,nDimTot)
+      call mma_deallocate(rtemp)
       call mma_deallocate(yin1)
       call mma_deallocate(yin2)
 
@@ -1112,9 +1116,7 @@ else
 
   !PAM: If max_dip=0, there are no transition dipole gradients, but the
   !     array TranDipGradInt must be formally all. anyway:
-  if (max_dip == 0) then
-    call mma_allocate(TranDipGradInt,3,nOsc,label='TranDipGradInt')
-  end if
+  if (max_dip == 0) call mma_allocate(TranDipGradInt,3,nOsc,label='TranDipGradInt')
 
   if (Matel) then
     l_IntensityMat_1 = ndimtot-1

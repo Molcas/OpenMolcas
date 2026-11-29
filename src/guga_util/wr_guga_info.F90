@@ -19,8 +19,8 @@ integer(kind=iwp), intent(in) :: Lu, iOpt, MxSym, nJRC, nJJS, nIOCR
 integer(kind=iwp), intent(inout) :: iDisk, NFREF, N, LN, NSYM, IR1, IR2, IFIRST, INTNUM, LSYM, NREF, LN1, NRLN1, NSH(MxSym), &
                                     NISH(MxSym), JRC(nJRC), JJS(nJJS), NVAL(MxSym), IOCR(nIOCR)
 real(kind=wp), intent(inout) :: S
-integer(kind=iwp) :: NFREF_(1), N_(1), LN_(1), NSYM_(1), IR1_(1), IR2_(1), IFIRST_(1), INTNUM_(1), LSYM_(1), NREF_(1), LN1_(1), &
-                     NRLN1_(1)
+integer(kind=iwp) :: IFIRST_(1), INTNUM_(1), IR1_(1), IR2_(1), LN1_(1), LN_(1), LSYM_(1), N_(1), NFREF_(1), NREF_(1), NRLN1_(1), &
+                     NSYM_(1)
 real(kind=wp) :: S_(1)
 
 if (iOpt == 1) then
@@ -72,7 +72,5 @@ call iDaFile(Lu,iOpt,JRC,nJRC,iDisk)
 call iDaFile(Lu,iOpt,JJS,nJJS,iDisk)
 call iDaFile(Lu,iOpt,NVAL,MxSym,iDisk)
 call iDaFile(Lu,iOpt,IOCR,nIOCR,iDisk)
-
-return
 
 end subroutine WR_GUGA

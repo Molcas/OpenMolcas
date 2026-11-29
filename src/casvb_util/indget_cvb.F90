@@ -30,6 +30,4 @@ do i=1,nel
   end if
 end do
 
-return
-
 end function indget_cvb

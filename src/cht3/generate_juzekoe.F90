@@ -31,6 +31,4 @@ oeh(:,2) = oe(1:no)
 oep(:,1) = oe(no+1:no+nv)
 oep(:,2) = oe(no+1:no+nv)
 
-return
-
 end subroutine generate_juzekOE

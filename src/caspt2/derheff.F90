@@ -18,21 +18,21 @@ use Index_Functions, only: nTri3_Elem
 use caspt2_global, only: IDTCEX, LUCIEX
 use EQSOLV, only: IVECC, IVECW
 use caspt2_module, only: ISCF, JSTATE, MXCI, NASHT
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
-use Definitions, only: wp, iwp
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
+use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: nConf, nRoots, nState
 real(kind=wp), intent(inout) :: CLag(nConf,nRoots)
 real(kind=wp), intent(in) :: VECROT(nState)
 integer(kind=iwp) :: I, IDCI, IST, JST, NTG1, NTG2, NTG3
 real(kind=wp) :: DUMMY(1), OVL
 real(kind=wp), allocatable :: CI1(:), CI2(:), CI3(:), DTG1(:), DTG2(:), DTG3(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !return
 
@@ -88,7 +88,7 @@ if (ISCF == 0) then
 
   CI3(1:NCONF) = Zero
   call DERTG3(.true.,.true.,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,NCONF,NASHT,CI1,CI2,OVL,DTG1,DTG2,NTG3,DTG3,CI3, &
-    CLag(1,JST))
+              CLag(1,JST))
 
   do I=1,NSTATE
     IST = I

@@ -25,12 +25,13 @@ subroutine EVEN2(N,V,G,E,A,R,TT,AUXF,AUXG,AUXH,W1W1)
 !     TT      NONREL. KINETIC ENERGY (DIAGONAL)
 !     AUXF,AUXG,AUXH  SCRATCH ARAYS
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(inout) :: V(N*(N+1)/2), G(N*(N+1)/2)
+real(kind=wp), intent(inout) :: V(nTri_Elem(N)), G(nTri_Elem(N))
 real(kind=wp), intent(in) :: E(N), A(N), R(N), TT(N)
 real(kind=wp), intent(out) :: AUXF(N,N), AUXG(N,N), AUXH(N,N), W1W1(N,N)
 integer(kind=iwp) :: I, IE, IJ, J, M
@@ -166,7 +167,5 @@ do I=1,N
   end do
 end do
 !call PRM('OUTPUT  ',G,N)
-
-return
 
 end subroutine EVEN2

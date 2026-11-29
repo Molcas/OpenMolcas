@@ -14,7 +14,7 @@ subroutine Start(ModuleName)
 
 use UnixInfo, only: init_UnixInfo
 use warnings, only: rc_msg_init
-use Para_Info, only: MyRank, King
+use Para_Info, only: King, MyRank
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Set_Do_Parallel
 use Definitions, only: iwp
@@ -22,7 +22,7 @@ use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
 use Para_Info, only: nProcs
 #endif
-use spool, only: LuWr, LuRd, LuWr, Set_Spool
+use spool, only: LuRd, LuWr, LuWr, Set_Spool
 use Definitions, only: u5, u6
 
 implicit none
@@ -43,7 +43,7 @@ call rc_msg_init()
 
 call Init_LinAlg()
 #ifdef _DEBUGPRINT_
-write(u6,*) ' BLAS+LAPACK initialized '
+write(u6,*) ' BLAS+LAPACK initialized'
 #endif
 
 ! Initialize Timing
@@ -92,18 +92,18 @@ write(u6,*) ' CHECKRUN passed'
 
 !  Initialize Memory manager (MOLCAS_MEM)
 !  (DO NOT MOVE FROM HERE)
-!
+
 call IniMem()
 #ifdef _DEBUGPRINT_
 write(u6,*) ' MEMORY MANAGER initialized'
 #endif
-!
+
 !  Get various unix-related information :
 !  (DO NOT MOVE FROM HERE)
-!
+
 call init_UnixInfo(ModuleName,ModuleName)
 #ifdef _DEBUGPRINT_
-write(u6,*) ' UNIXINFO passed '
+write(u6,*) ' UNIXINFO passed'
 #endif
 
 call prgminit(ModuleName)
@@ -120,9 +120,7 @@ parallelized = .true.
 if (.not. parallelized) then
   call Set_Do_Parallel(.false.)
   call GATerminate()
-  if (.not. King()) then
-    call Finish(-2)
-  end if
+  if (.not. King()) call Finish(-2)
 end if
 #endif
 
@@ -132,7 +130,7 @@ LuRd = u5
 close(LuRd)
 call molcas_open(LuRd,'stdin')
 #ifdef _DEBUGPRINT_
-write(u6,*) ' STDIN opened '
+write(u6,*) ' STDIN opened'
 #endif
 
 ! Redirect standard output for slaves to a file 'stdout'.
@@ -144,7 +142,7 @@ if (.not. King()) then
   call Append_file(LuWr)
 end if
 #ifdef _DEBUGPRINT_
-write(u6,*) ' STDOUT opened '
+write(u6,*) ' STDOUT opened'
 #endif
 
 ! Initialize XML
@@ -152,18 +150,18 @@ write(u6,*) ' STDOUT opened '
 call ColorizeInit()
 call xml_Open('module',' ',' ',0,ModuleName)
 #ifdef _DEBUGPRINT_
-write(u6,*) ' XML initialized '
+write(u6,*) ' XML initialized'
 #endif
 
 ! Initiate spool mode to read from standard input
 
-Call Set_Spool()
+call Set_Spool()
 
 ! Initiate I/O
 
 call FIOInit()
 #ifdef _DEBUGPRINT_
-write(u6,*) ' I/O initialized '
+write(u6,*) ' I/O initialized'
 #endif
 
 ! Initialize timings and statistics
@@ -176,7 +174,7 @@ write(u6,*) ' TIMINGS/STATISTICS initialized'
 
 call NameRun('RUNFILE')
 #ifdef _DEBUGPRINT_
-write(u6,*) ' RUNFILE initialized '
+write(u6,*) ' RUNFILE initialized'
 #endif
 call Init_Run_Use()
 
@@ -189,7 +187,7 @@ call poke_iScalar('xml opened',0)
 
 call NQ_Init()
 #ifdef _DEBUGPRINT_
-write(u6,*) ' GRID initialized '
+write(u6,*) ' GRID initialized'
 #endif
 
 !***********************************************************************
@@ -205,7 +203,5 @@ if ((Prin(1:1) /= '0') .and. (Prin(1:1) /= 'S')) then
 end if
 ! Write to the status file that the moduel has started
 call StatusLine(ModuleName,' properly started!')
-
-return
 
 end subroutine Start

@@ -11,7 +11,7 @@
 
 subroutine Mk_Hss_Q()
 
-use Slapaf_Info, only: BMx, BSet, Coor, Cx, Delta, DipM, HSet, iter, lNmHss, mTROld, nDimBC, NmIter, dqInt, mRowH, qInt
+use Slapaf_Info, only: BMx, BSet, Coor, Cx, Delta, DipM, dqInt, HSet, iter, lNmHss, mRowH, mTROld, nDimBC, NmIter, qInt
 use Definitions, only: wp, iwp
 
 implicit none
@@ -45,6 +45,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_Hss_Q

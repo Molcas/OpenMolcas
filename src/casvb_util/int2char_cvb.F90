@@ -20,8 +20,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 character(len=*), intent(out) :: a
 integer(kind=iwp), intent(in) :: intx, iform
-real(kind=wp) :: dum
 integer(kind=iwp) :: i, ia, iamax, idum, int2, la, numb
+real(kind=wp) :: dum
 character, parameter :: blnk = ' ', cnumb(0:9) = ['0','1','2','3','4','5','6','7','8','9'], minus = '-'
 
 la = len(a)
@@ -30,7 +30,7 @@ if (iform > la) then
   call abend_cvb()
 end if
 dum = log10(real(max(abs(intx),1),kind=wp))
-idum = nint(dum)
+idum = nint(dum,kind=iwp)
 if (abs(intx) >= 10**idum) then
   iamax = idum+1
 else
@@ -56,7 +56,5 @@ do i=iamax-1,0,-1
   int2 = int2-numb*(10**i)
 end do
 if (intx == 0) a(iform:iform) = cnumb(0)
-
-return
 
 end subroutine int2char_cvb

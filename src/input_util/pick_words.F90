@@ -29,11 +29,11 @@ character(len=*), intent(out) :: Words(MaxNwords)
 integer(kind=iwp) :: i, ilett
 character(len=64) :: Word
 
-if (string == ' ') then
+if (string == '') then
   Nwords = 0
   return
 end if
-Words(:) = ' '
+Words(:) = ''
 NWords = 0
 i = 0
 do
@@ -55,7 +55,5 @@ do
   Words(NWords) = Word
   if ((i == len(string)) .or. (NWords == MaxNwords)) exit
 end do
-
-return
 
 end subroutine Pick_Words

@@ -527,8 +527,6 @@ do iIrrep=0,nnIrrep-1
   end if
 end do
 
-return
-
 #else
 
 !***********************************************************************
@@ -970,8 +968,6 @@ do iIrrep=0,nnIrrep-1
                           iAOst(2),iAOst(3),fact)
   end if
 end do
-
-return
 
 #endif
 

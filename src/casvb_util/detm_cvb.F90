@@ -51,6 +51,4 @@ call mma_deallocate(tmp1)
 call mma_deallocate(itmp)
 call mma_deallocate(tmp2)
 
-return
-
 end function detm_cvb

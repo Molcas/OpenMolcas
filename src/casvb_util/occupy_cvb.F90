@@ -38,6 +38,4 @@ do iel=1,nel
   end if
 end do
 
-return
-
 end subroutine occupy_cvb

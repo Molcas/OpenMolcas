@@ -33,6 +33,4 @@ dMul(3) = z2-Half*(x2+y2)
 dMul(4) = d3*yz
 dMul(5) = Half*d3*(x2-y2)
 
-return
-
 end subroutine Spherical

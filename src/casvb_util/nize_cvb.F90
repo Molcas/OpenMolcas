@@ -47,6 +47,4 @@ do i=1,nnrm
 end do
 if (metr /= 0) call mma_deallocate(c2)
 
-return
-
 end subroutine nize_cvb

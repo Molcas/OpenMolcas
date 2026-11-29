@@ -43,7 +43,7 @@ unused_var(nOrdOp)
 unused_var(PtChrg)
 unused_var(iAddPot)
 
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip

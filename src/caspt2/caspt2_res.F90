@@ -16,7 +16,7 @@ subroutine CASPT2_Res(VECROT,nVECROT)
 use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift, sigma_p_epsilon
 use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
-use SC_NEVPT2, only: SC_prop, SC_NEVPT2_res
+use SC_NEVPT2, only: SC_NEVPT2_res, SC_prop
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -151,7 +151,5 @@ end if
 !! non-variational T-amplitude
 call PTRTOC(0,IVECX,IVECC)
 call PTRTOC(1,IVECX,IVECC2)
-
-return
 
 end subroutine CASPT2_Res

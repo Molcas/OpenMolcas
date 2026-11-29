@@ -29,6 +29,4 @@ call wri_chcc(LunAux,len_,wrk(PosT1o))
 write(LunAux) E1old,E2old,niter
 close(LunAux)
 
-return
-
 end subroutine SaveRest

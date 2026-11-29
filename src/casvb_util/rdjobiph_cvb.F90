@@ -89,6 +89,4 @@ end if
 
 call daclos_cvb(lujob)
 
-return
-
 end subroutine rdjobiph_cvb

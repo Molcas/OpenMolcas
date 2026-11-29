@@ -51,7 +51,7 @@ real(kind=wp), allocatable :: ChoAA(:), ChoAV(:), ChoDAA(:), ChoDAV(:), ChoDIA(:
 real(kind=wp), allocatable, target :: WRK(:)
 integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3, ITYK(4) = [Inactive,Active,Active,Inactive], &
                                 ITYQ(4) = [Active,Active,Virtual,Virtual], tAA = 2, tAV = 3, tIA = 1, tIV = 4
-real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQH = sqrt(Half), SQ32 = sqrt(OneHalf)
+real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ32 = sqrt(OneHalf), SQH = sqrt(Half)
 
 ! Striped version of OLagNS_RI, selected with PRHS = 4 or STRIPED (iParRHS = 4).
 !
@@ -379,8 +379,8 @@ end subroutine Cnst_A_PT2
 subroutine Get_Stripe(iCase,iSym,iVec,T_Stripe,JLO,JHI)
 
   integer(kind=iwp), intent(in) :: iCase, iSym, iVec
-  integer(kind=iwp), intent(out) :: JLO, JHI
   real(kind=wp), allocatable, intent(inout) :: T_Stripe(:,:)
+  integer(kind=iwp), intent(out) :: JLO, JHI
   integer(kind=iwp) :: IDISK, IHI, ILO, NAS, NLOCT
 
   ! Read the columns JLO:JHI of the amplitudes of one case and symmetry that this process has on LURHS
@@ -496,25 +496,25 @@ subroutine OLagNS_RI2(ITI,ITP,ITK,ITQ,iCase,nBra,nKet,Cho_Bra,Cho_Ket,Cho_BraD,C
 
       ! Cho_Bra and Cho_Ket are the same array for the cases B, F, H, N
       select case (iCase)
-        case ('A ')
+        case ('A')
           call OLagNS_RI_A(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('B ')
+        case ('B')
           call OLagNS_RI_B(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
         case ('D1')
           call OLagNS_RI_D1(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('H ')
+        case ('H')
           call OLagNS_RI_H(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('C ')
+        case ('C')
           call OLagNS_RI_C(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('F ')
+        case ('F')
           call OLagNS_RI_F(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
         case ('D2')
           call OLagNS_RI_D2(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('G ')
+        case ('G')
           call OLagNS_RI_G(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('E ')
+        case ('E')
           call OLagNS_RI_E(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NCHO)
-        case ('N ')
+        case ('N')
           call OLagNS_RI_N(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM+NPI*iOff),Cho_Ket(LKETSM+NQK*iOff),Cho_BraD(LBRASM+NPI*iOff), &
                            Cho_KetD(LKETSM+NQK*iOff),NCHO)
       end select
@@ -538,7 +538,6 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
   real(kind=wp), intent(inout) :: Cho_BraD(NT*NJ,NCHO), Cho_KetD(NV*NX,NCHO)
   integer(kind=iwp) :: iDen, IJ, IJEND, IJSTA, ISYJ, ISYM, ISYT, ISYV, ISYX, IT, ITABS, IV, IVABS, IW, IX, JHI, JLO, NJMX, NJSZ, &
                        nOrbT
-
   real(kind=wp), allocatable :: TA(:,:), TAanti(:,:)
   real(kind=wp), pointer, contiguous :: TJVX(:,:,:,:)
 
@@ -789,7 +788,6 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
   real(kind=wp), intent(inout) :: Cho_BraD(NA*NJ,NCHO), Cho_KetD(NV*NX,NCHO)
   integer(kind=iwp) :: IA, IAEND, IAHI, IALO, IASTA, iDen, IJ, IOFFD, IROFF, ISA, ISYA, ISYJ, ISYM, ISYV, ISYX, IV, IW, JHI, JLO, &
                        NAMX, NASZ, nOrbA, NVX
-
   real(kind=wp), allocatable :: TD(:,:), TDanti(:,:)
   real(kind=wp), pointer, contiguous :: AJVX(:,:)
 
@@ -860,7 +858,6 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
   real(kind=wp), intent(inout) :: Cho_BraD(NA*NU,NCHO), Cho_KetD(NV*NL,NCHO)
   integer(kind=iwp) :: IA, IAEND, IAHI, IALO, IASTA, IL, IOFFD, IROFF, ISA, ISYA, ISYL, ISYM, ISYU, ISYV, IU, JHI, JLO, NAMX, &
                        NAS1, NASZ
-
   real(kind=wp), allocatable :: TD(:,:)
   real(kind=wp), pointer, contiguous :: AUVL(:,:,:)
 

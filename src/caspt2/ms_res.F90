@@ -25,14 +25,14 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, JVEC, stKet
 real(kind=wp), intent(in) :: coeff(NSTATE)
 logical(kind=iwp), intent(in) :: RightKet
-character(len=1), intent(in) :: CNT
+character, intent(in) :: CNT
 integer(kind=iwp) :: I, IDCI, NTG1, NTG2, NTG3
 real(kind=wp) :: DVALUE, OVL, Scal
 real(kind=wp), allocatable :: CIBra(:), CIKet(:), TG1(:), TG2(:), TG3(:)
+integer(kind=iwp), parameter :: iState = 1
 
 if (all(coeff == Zero)) return
 

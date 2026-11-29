@@ -53,6 +53,4 @@ end if
 ! Cely clen ma Faktor 2, tu teda nevydelim 2
 !Ww(:,:,:) = Half*W(:,:,:)
 
-return
-
 end subroutine MakeWwHlp3

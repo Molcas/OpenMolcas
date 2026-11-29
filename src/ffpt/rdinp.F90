@@ -24,22 +24,22 @@ subroutine RdInp_FFPT(LuRd)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: Atoms, TranCoo, LCumulate, iSelection, Bonds, mLbl, mTit, MxTitL, nSets, MxLbl, Title, ComStk, ComVal, &
-                       gLblN, gLblC, gLblW
+use FFPT_Global, only: Atoms, Bonds, ComStk, ComVal, gLblC, gLblN, gLblW, iSelection, LCumulate, mLbl, mTit, MxLbl, MxTitL, nSets, &
+                       Title, TranCoo
 use stdalloc, only: mma_allocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: LuRd
-character(len=20) :: FmtLog
-character(len=72) :: Line, Temp1, Temp2
-character(len=4) :: Token
-integer(kind=iwp) :: i, i1, i2, iCom, iEnd, iSta, j, k, newline, ctrl
+integer(kind=iwp) :: ctrl, i, i1, i2, iCom, iEnd, iSta, j, k, newline
 real(kind=wp) :: C, W, X, Y, Z
-integer(kind=iwp), parameter :: mCom = 11
-character(len=*), parameter :: Com(mCom) = ['TITL','DIPO','EFLD','QUAD','OCTU','EFGR','RELA','GLBL','SELE','CUMU','END ']
 logical(kind=iwp) :: Op0(9) = .false., Op2(3) = .false., Op3(4) = .false., Op4(8) = .false., Op5(12) = .false., Op6(8) = .false., &
                      skip
+character(len=72) :: Line, Temp1, Temp2
+character(len=20) :: FmtLog
+character(len=4) :: Token
+integer(kind=iwp), parameter :: mCom = 11
+character(len=*), parameter :: Com(mCom) = ['TITL','DIPO','EFLD','QUAD','OCTU','EFGR','RELA','GLBL','SELE','CUMU','END ']
 
 LCumulate = .false.
 Op0(:) = .false.
@@ -57,8 +57,8 @@ Op6(:) = .false.
 !----------------------------------------------------------------------*
 
 call RdNlst(LuRd,'FFPT')
-Temp2 = ' '
-Temp1 = ' '
+Temp2 = ''
+Temp1 = ''
 Line = ' &FFPT &END'
 
 !----------------------------------------------------------------------*
@@ -82,7 +82,7 @@ mainLoop: do
     if (ctrl /= 0) call error(991)
     newline = newline+1
     Line = adjustl(Line)
-    if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle mainLoop
+    if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle mainLoop
     call StdFmt(Line,Token)
   end if
   skip = .true.
@@ -101,15 +101,13 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call StdFmt(Line,Token)
         do iCom=1,mCom
           if (Token == Com(iCom)) cycle mainLoop
         end do
         mTit = mTit+1
-        if (mTit <= MxTitL) then
-          Title(mTit) = Line
-        end if
+        if (mTit <= MxTitL) Title(mTit) = Line
       end do
 
     case (Com(2))
@@ -124,7 +122,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
         do i=1,len(Line)
           if (Line(i:i) == '=') Line(i:i) = ' '
@@ -178,7 +176,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
         do i=1,len(Line)
           if (Line(i:i) == '=') Line(i:i) = ' '
@@ -245,7 +243,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (is_iostat_end(ctrl)) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
         do i=1,len(Line)
           if (Line(i:i) == '=') Line(i:i) = ' '
@@ -344,7 +342,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
         do i=1,len(Line)
           if (Line(i:i) == '=') Line(i:i) = ' '
@@ -467,7 +465,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
         do i=1,len(Line)
           if (Line(i:i) == '=') Line(i:i) = ' '
@@ -558,7 +556,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (.not. (Line(1:1) == ' ' .or. Line(1:1) == '*')) exit
+        if (.not. ((Line(1:1) == ' ') .or. (Line(1:1) == '*'))) exit
       end do
       i1 = 1
       i2 = len(Line)
@@ -583,7 +581,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (Line(1:1) == ' ' .or. Line(1:1) == '*') cycle
+        if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
         call StdFmt(Line,Token)
         do iCom=1,mCom
@@ -593,17 +591,17 @@ mainLoop: do
         i2 = len(Line)
         mLbl = mLbl+1
         if (mLbl > MxLbl) call error(994)
-        iSta = index(Line,'''')
-        Line(i1:iSta) = ' '
-        iEnd = index(Line,'''')
+        iSta = index(Line,"'")
+        Line(i1:iSta) = ''
+        iEnd = index(Line,"'")
         gLblN(mLbl) = Line(iSta+1:iEnd-1)
-        Line(i1:iEnd) = ' '
+        Line(i1:iEnd) = ''
         read(Line(i1:i2),*,iostat=ctrl) C,W
         if (ctrl /= 0) call error(991)
         gLblC(mLbl) = nint(C,kind=iwp)
         gLblW(mLbl) = W
         do i=1,mLbl-1
-          if (gLblN(i) == gLblN(mLbl) .and. gLblC(i) == gLblC(mLbl)) call error(993)
+          if ((gLblN(i) == gLblN(mLbl)) .and. (gLblC(i) == gLblC(mLbl))) call error(993)
         end do
       end do
 
@@ -619,7 +617,7 @@ mainLoop: do
         read(LuRd,'(A)',iostat=ctrl) Line
         if (ctrl /= 0) call error(991)
         Line = adjustl(Line)
-        if (.not. (Line(1:1) == ' ' .or. Line(1:1) == '*')) exit
+        if (.not. ((Line(1:1) == ' ') .or. (Line(1:1) == '*'))) exit
       end do
       read(Line,*) nSets
       call mma_allocate(iSelection,2,nSets,label='iSelection')
@@ -676,8 +674,6 @@ end do mainLoop
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 contains
 
 !----------------------------------------------------------------------*
@@ -726,7 +722,7 @@ subroutine error(code)
       call Quit_OnUserError()
     case (996)
       write(u6,*)
-      write(u6,'(2X,A)') 'The definition of the origin of an operator '
+      write(u6,'(2X,A)') 'The definition of the origin of an operator'
       write(u6,'(2X,A)') 'is not unique.  Please correct your input.'
     case default
   end select

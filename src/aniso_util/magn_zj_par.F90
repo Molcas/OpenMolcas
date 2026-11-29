@@ -56,7 +56,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: EXCH, N, nT
-real(kind=wp), intent(in) :: X, Y, Z, H, zJ, W(EXCH), T(nT), thrs
+real(kind=wp), intent(in) :: X, Y, Z, H, W(EXCH), zJ, T(nT), thrs
 complex(kind=wp), intent(in) :: dM(3,EXCH,EXCH), sM(3,EXCH,EXCH)
 logical(kind=iwp), intent(in) :: sopt, m_paranoid, dbg
 real(kind=wp), intent(out) :: WZ(N), ZB(nT), S(3,nT), M(3,nT)
@@ -188,7 +188,5 @@ else
   call mma_deallocate(dM_TMP)
   call mma_deallocate(sM_TMP)
 end if
-
-return
 
 end subroutine MAGN_ZJ_PAR

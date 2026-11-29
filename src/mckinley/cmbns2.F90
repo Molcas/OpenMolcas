@@ -43,7 +43,7 @@ real(kind=wp), external :: DDot_
 iStb(0) = iu
 iStb(1) = iv
 
-rKappa(:) = rKappa*Zeta**(-OneHalf)
+rKappa(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 !if (iPrint >= 99) then
 !  call RecPrt(' In CmbnS2: Zeta  ',' ',Zeta,1,nZeta)
 !  call RecPrt(' In CmbnS2: rKappa',' ',rKappa,1,nZeta)
@@ -96,7 +96,7 @@ do iax=0,la
           do jCoor=1,iCoor-1
             i = iTri(iCoor,jCoor)
             if (IfHss(0,iCoor-1,0,jCoor-1)) then
-              rFinal(:,ipa,ipb,i) = rKappa
+              rFinal(:,ipa,ipb,i) = rKappa(:)
               do kCoor=1,3
                 if ((kCoor == iCoor) .or. (kCoor == jCoor)) then
                   if (ia(kCoor) > 0) then
@@ -173,7 +173,5 @@ do iIrrep=0,nIrrep-1
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnS2

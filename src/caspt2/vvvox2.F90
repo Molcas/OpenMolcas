@@ -37,7 +37,7 @@ integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, ILOC, ipChoV(8), IRC, iSkip(8), iSMa
                      NVECS_RED, NVMX, NVRD
 real(kind=wp) :: tmp
 logical(kind=iwp) :: NewPath
-real(kind=wp), allocatable :: ChoHalf(:), CHSPC(:), ChoRed(:), GVirOcc(:,:,:), HTSPC(:), HTVec(:)
+real(kind=wp), allocatable :: ChoHalf(:), ChoRed(:), CHSPC(:), GVirOcc(:,:,:), HTSPC(:), HTVec(:)
 
 iSkip(1:nSym) = 1
 
@@ -101,7 +101,7 @@ nOrbI = nOcc+nSshI
 
 ! With few occupied orbitals, use the virtual rows of HTSPC as GVirOcc*C_occ^T in (3) and (4)
 ! Otherwise, the conventional algorithm should be more efficient
-NewPath = nOcc > 0 .and. real(nOcc,kind=wp)*(Two*nBasI+nSshI) < real(nOrbI,kind=wp)*nBasI
+NewPath = (nOcc > 0) .and. (real(nOcc,kind=wp)*(Two*nBasI+nSshI) < real(nOrbI,kind=wp)*nBasI)
 nRow = nOrbI
 if (NewPath) nRow = nOcc
 
@@ -265,8 +265,6 @@ if (nFroT == 0) then
     end do
   end do
 end if
-
-return
 
 contains
 

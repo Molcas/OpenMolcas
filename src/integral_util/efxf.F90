@@ -132,5 +132,4 @@ do iFd=1,nXF
 
 end do   !iFd
 
-return
 end subroutine EFXF

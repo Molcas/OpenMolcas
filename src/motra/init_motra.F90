@@ -38,6 +38,4 @@ LuOneMO = 30
 LuTwoMO = 50
 LuHalf = 60
 
-return
-
 end subroutine init_motra

@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_density2(irc,EOcc,EVir,EFro,Wrk,lWrk)
-!
 ! Jonas Bostrom, Mars 2010
 !
 ! Purpose: Solve the CPHF-equations to obtain occ-vir
@@ -33,10 +32,9 @@ subroutine ChoMP2g_density2(irc,EOcc,EVir,EFro,Wrk,lWrk)
 ! lWrk (in)    length of Wrk
 
 use Symmetry_Info, only: Mul
-use Cholesky_procedures, only: ChoMP2g_Unpack_Pairs
 use Cholesky, only: nSym, NumCho
-use ChoMP2, only: iAdrOff, iFro, iOcc, iVir, kFLagr, kLagr, kPab, kPai, kPaK, kPij, kPik, kWab, kWai, kWaK, kWij, kWiK, &
-                  kWJK, lFLagr, lUnit_F, LuVVec, LuWVec, MP2D, MP2W, nFro, nMoMo, nOcc, nOrb, nVir
+use ChoMP2, only: iAdrOff, iFro, iOcc, iVir, kFLagr, kLagr, kPab, kPai, kPaK, kPij, kPik, kWab, kWai, kWaK, kWij, kWiK, kWJK, &
+                  lFLagr, lUnit_F, LuVVec, LuWVec, MP2D, MP2W, nFro, nMoMo, nOcc, nOrb, nVir
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Half
 use Definitions, only: wp, iwp, u6
@@ -46,17 +44,16 @@ integer(kind=iwp), intent(out) :: irc
 real(kind=wp), intent(in) :: EOcc(*), EVir(*), EFro(*)
 integer(kind=iwp), intent(in) :: lWrk
 real(kind=wp), intent(inout) :: Wrk(lWrk)
-integer(kind=iwp) :: i, iA, iAdr, iB, iBat, iClos, iI, iIter, iJ, indx, index1, index2, iOff, iOffL, iOpt, iOrb, iSeed, &
-                     iSym, iSym1, iSymOffFV, iSymOffOV, iTypL, iVec, iVec1, iVecFF, iVecFO, iVecFV, iVecOF, iVecOO, iVecOV, &
-                     iVecVV, j, jOrb, kCGVec(9), kDiag(2), kEndCGVec(9), kEndDiag, kEndFDiag, kEndLab, kEndLfa, kEndLia, kEndLij, &
-                     kEndLiK, kEndLKi, kEndU, kLab, kLfa, kLia, kLij, kLiK, kLJK, kLKi, kU, lCGFVec, lCGOVec, lCGVec, &
-                     lDiag, lFDiag, lLab, lLfa, lLia, lLij, lLiK, lLKi, lScr, lTot, lU, maxvalue, nA, nBatL, nCGvec, nI, &
-                     nIter, nOccAll(8), NumVec, nVec
-integer(kind=iwp) :: iSymI, iSymJ, iSymP, iType, kLBuf(9), kW2(8), lLBuf, lW2, mxLip, nVecJ
+integer(kind=iwp) :: i, iA, iAdr, iB, iBat, iClos, iI, iIter, iJ, index1, index2, indx, iOff, iOffL, iOpt, iOrb, iSeed, iSym, &
+                     iSym1, iSymI, iSymJ, iSymOffFV, iSymOffOV, iSymP, iType, iTypL, iVec, iVec1, iVecFF, iVecFO, iVecFV, iVecOF, &
+                     iVecOO, iVecOV, iVecVV, j, jOrb, kCGVec(9), kDiag(2), kEndCGVec(9), kEndDiag, kEndFDiag, kEndLab, kEndLfa, &
+                     kEndLia, kEndLij, kEndLiK, kEndLKi, kEndU, kLab, kLBuf(9), kLfa, kLia, kLij, kLiK, kLJK, kLKi, kU, kW2(8), &
+                     lCGFVec, lCGOVec, lCGVec, lDiag, lFDiag, lLab, lLBuf, lLfa, lLia, lLij, lLiK, lLKi, lScr, lTot, lU, lW2, &
+                     maxvalue, mxLip, nA, nBatL, nCGvec, nI, nIter, nOccAll(8), NumVec, nVec, nVecJ
 real(kind=wp) :: Ea, Eb, Ei, Ej, Eps, Res, term
 logical(kind=iwp) :: Done
-real(kind=wp), allocatable :: LBuf(:), Lip(:), Vip(:), W2(:)
 character(len=5) :: Fname
+real(kind=wp), allocatable :: LBuf(:), Lip(:), Vip(:), W2(:)
 ! number of orbital-pair types whose second (slow) index is frozen or occupied, see ChoMP2g_Unpack_Pairs
 integer(kind=iwp), parameter :: nTypeFO = 6
 character(len=*), parameter :: SecNam = 'ChoMP2g_Density2'
@@ -301,7 +298,7 @@ do iIter=1,nIter
 end do
 if (.not. Done) then
   write(u6,*) '***************WARNING************************'
-  write(u6,*) ''
+  write(u6,*)
   write(u6,*) 'Too many iterations, this is what you get after:'
   write(u6,*) nIter,' Iterations'
   write(u6,*) 'The residual is',res,'and not',Eps
@@ -725,7 +722,5 @@ do iSym=1,nSym
   call RecPrt('MP2W',' ',MP2W(iSym)%A,nOrb(iSym),nOrb(iSym))
 end do
 #endif
-
-return
 
 end subroutine ChoMP2g_density2

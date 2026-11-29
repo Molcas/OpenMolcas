@@ -57,8 +57,8 @@ integer(kind=iwp), intent(inout) :: handle
 character(len=*), intent(in) :: filename
 logical(kind=iwp), intent(in) :: translate
 integer(kind=iwp) :: desc, ltmp, n, nFile, NVV = 666, rc
-character(len=80) :: ErrTxt
 character(len=256) :: tmp, tmp1
+character(len=80) :: ErrTxt
 integer(kind=iwp), external :: StrnLn
 interface
   function AixErr(FileName) bind(C,name='aixerr_')
@@ -118,9 +118,7 @@ tmp(n:n) = char(0)
 rc = 0
 tmp1 = tmp
 ltmp = StrnLn(tmp1)
-if (translate) then
-  call PrgmTranslate(tmp1,tmp,ltmp)
-end if
+if (translate) call PrgmTranslate(tmp1,tmp,ltmp)
 !write(u6,*) 'DEBUG AIXOPN: what would happen ',tmp(1:ltmp),'<'
 tmp = tmp(1:ltmp)
 
@@ -166,6 +164,5 @@ FCtlBlk(nFile) = filename
 !----------------------------------------------------------------------*
 ! Finished so return to caller                                         *
 !----------------------------------------------------------------------*
-return
 
 end function AixOpn

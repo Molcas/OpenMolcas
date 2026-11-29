@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Col_Comp(Col,nDim,iCol,nCol,Vec,nVec,Buf,lBuf,Fac,irc)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: compute columns from a set of vectors.

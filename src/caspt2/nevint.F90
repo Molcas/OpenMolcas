@@ -210,6 +210,4 @@ do iAshI=1,NASHT ! nAsh(iSym)
   end do
 end do
 
-return
-
 end subroutine nevint

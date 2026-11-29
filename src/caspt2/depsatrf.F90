@@ -78,6 +78,4 @@ else
   end do
 end if
 
-return
-
 end subroutine DEPSATrf

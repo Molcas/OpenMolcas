@@ -28,8 +28,8 @@ integer(kind=iwp) :: icfrom, icto, idens, nvij
 real(kind=wp), allocatable :: vij2(:)
 
 idens = 0
-icfrom = nint(cfrom(0))
-icto = nint(cto(0))
+icfrom = nint(cfrom(0),kind=iwp)
+icto = nint(cto(0),kind=iwp)
 
 if (iform_ci(icfrom) /= 0) then
   write(u6,*) ' Unsupported format in ONEEXC/ONEDENS :',iform_ci(icfrom)
@@ -58,7 +58,5 @@ if (projcas .and. (iPvb /= 0)) then
   if (idens == 1) vij(1:nvij) = vij(1:nvij)-vij2(:)
   call mma_deallocate(vij2)
 end if
-
-return
 
 end subroutine oneexc_cvb

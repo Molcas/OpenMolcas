@@ -37,6 +37,4 @@ Init_LLs = .true.
 call StatLLs()
 #endif
 
-return
-
 end subroutine RclLLs

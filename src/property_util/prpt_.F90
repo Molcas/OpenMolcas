@@ -38,6 +38,7 @@ subroutine Prpt_(nIrrep,nBas,nDim,Occ,n2Tot,Vec,var,Short,iUHF,ifallorb)
 ! (including virtuals) and not weighted by occupation numbers          *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use OneDat, only: sOpSiz
 use hfc_logical, only: MagX2C_Avail, UHF_HFC
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -48,7 +49,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nIrrep, nBas(0:nIrrep-1), nDim, n2Tot, iUHF
 real(kind=wp), intent(in) :: Occ(nDim,*), Vec(n2Tot,*)
 logical(kind=iwp), intent(in) :: var, Short, ifallorb
-integer(kind=iwp) :: i, iCmp, iComp, idum(1), iEF, iOcc, iopt, iPL, iS, irc, iSmLbl, iTol, j, jRC, lpole, maxCen, maxGG, &
+integer(kind=iwp) :: i, iCmp, iComp, idum(1), iEF, iOcc, iopt, iPL, irc, iS, iSmLbl, iTol, j, jRC, lpole, maxCen, maxGG, &
                      mBas(0:nIrrep-1), mDim, mInt, nbast, nblock, nCen, nComp, nfblock, nS, tNUC
 real(kind=wp) :: C1(3), C2(3)
 logical(kind=iwp) :: NxtOpr
@@ -84,11 +85,8 @@ mBas(:) = nS*nBas(:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nblock = 0
-do i=0,nirrep-1
-  nblock = nblock+nbas(i)*(nbas(i)+1)/2
-end do
-nfblock = ndim*(ndim+1)/2
+nblock = sum(nTri_Elem(nbas(0:nirrep-1)))
+nfblock = nTri_Elem(ndim)
 
 !                                                                      *
 !***********************************************************************
@@ -117,7 +115,7 @@ call mma_allocate(Opr,nfblock+4,label='Opr')
 !write(u6,*) ' Starting scan of ONEINT for multipole moments'
 do i=0,99
   NxtOpr = .false.
-  nComp = (i+1)*(i+2)/2
+  nComp = nTri_Elem1(i)
   call mma_deallocate(Nuc,safe='*')
   call mma_allocate(Nuc,nComp,label='Nuc')
   call mma_deallocate(El,safe='*')
@@ -200,7 +198,7 @@ end if
 !write(u6,*) ' Starting scan of ONEINT for various elec. field integrals'
 
 do iEF=0,2
-  nComp = (iEF+1)*(iEF+2)/2
+  nComp = nTri_Elem1(iEF)
   call mma_deallocate(Nuc,safe='*')
   call mma_allocate(Nuc,nComp,label='Nuc')
   call mma_deallocate(El,safe='*')
@@ -267,7 +265,7 @@ do iEF=0,2
     else
       iTol = 5
     end if
-    iTol = iTol-nint(Half*log10(real(nCen,kind=wp)))
+    iTol = iTol-nint(Half*log10(real(nCen,kind=wp)),kind=iwp)
     ! set MAG_X2C to avoid tests of electric field properties when
     ! wavefunction is X2C transformed (there is no way to tell but we
     ! can kind of tell by reading MAG x2c integrals) This is a workaround.
@@ -354,7 +352,7 @@ if (nCen > 0) then
   ! set the tolerance according to the total number of centers
   ! (assuming error scales with sqrt(ncen))
   iTol = 5
-  iTol = iTol-nint(Half*log10(real(nCen,kind=wp)))
+  iTol = iTol-nint(Half*log10(real(nCen,kind=wp)),kind=iwp)
   if (.not. MagX2C_Avail) then
     write(label,'(a,a)') 'CNT','   el'
     call Add_Info(label,ElSum,nComp,iTol)
@@ -432,7 +430,5 @@ if (iPL >= 2) then
   call CollapseOutput(0,'   Molecular properties:')
   write(u6,*)
 end if
-
-return
 
 end subroutine Prpt_

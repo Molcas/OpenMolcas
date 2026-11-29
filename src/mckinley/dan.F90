@@ -75,6 +75,4 @@ call mma_deallocate(Temp3)
 call mma_deallocate(Temp2)
 call mma_deallocate(Temp1)
 
-return
-
 end subroutine DAN

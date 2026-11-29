@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_BackTra(iTyp,COcc,CVir,BaseName_AO,DoDiag,Diag)
-!
 ! Thomas Bondo Pedersen, Dec. 2007.
 !
 ! Purpose: Backtransform MO vectors to AO basis.

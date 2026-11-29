@@ -40,7 +40,7 @@ end do
 
 call JACOB(VTri,Vec,nDim,nDim)
 
-V12(:,:)= Zero
+V12(:,:) = Zero
 do i=1,nDim
 # ifdef _DEBUGPRINT_
   tmp = VTri(iTri(i,i))
@@ -59,7 +59,5 @@ call DGEMM_('N','N',nDim,nDim,nDim,One,Vec,nDim,V,nDim,Zero,V12,nDim)
 
 call mma_deallocate(VTri)
 call mma_deallocate(Vec)
-
-return
 
 end subroutine Compute_V12

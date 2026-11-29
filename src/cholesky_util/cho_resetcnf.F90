@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RESETCNF()
-!
 ! Purpose: reset configuration of decomposition to that read from
 !          restart file. Original configuration will be saved in
 !          restart common block.

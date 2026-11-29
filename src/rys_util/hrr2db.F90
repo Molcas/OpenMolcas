@@ -141,6 +141,4 @@ do iCar=1,3
   end if
 end do
 
-return
-
 end subroutine Hrr2Db

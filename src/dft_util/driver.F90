@@ -16,7 +16,7 @@ subroutine Driver(KSDFA,Do_Grad,Func,Grad,nGrad,Do_MO,Do_TwoEl,D_DS,F_DFT,nh1,nD
 use libxc_parameters, only: Coeffs, Free_External_Params, func_id, Get_External_Params, initiate_libxc_functionals, lExtParams, &
                             libxc_functionals, nFuncs, nFuncs_max, remove_libxc_functionals, Set_External_Params
 use xc_f03_lib_m, only: XC_CORRELATION, XC_EXCHANGE, xc_f03_func_end, xc_f03_func_get_info, xc_f03_func_info_get_kind, &
-                        xc_f03_func_init, xc_f03_func_t, xc_f03_func_info_t, xc_f03_functional_get_number, XC_UNPOLARIZED
+                        xc_f03_func_info_t, xc_f03_func_init, xc_f03_func_t, xc_f03_functional_get_number, XC_UNPOLARIZED
 use Functionals, only: Get_Funcs
 use DFT_Functionals, only: DFT_FUNCTIONAL, NDSD_Ts, NucAtt, Overlap
 use KSDFT_Info, only: Do_PDFTPOT
@@ -43,7 +43,7 @@ type(xc_f03_func_info_t) :: info_
 !***********************************************************************
 ! External functions not defined in LibXC are accessed through either
 ! the procedure pointer Sub or External_sub.
-procedure(DFT_FUNCTIONAL), pointer :: Sub, External_sub
+procedure(DFT_FUNCTIONAL), pointer :: External_sub, Sub
 !***********************************************************************
 
 !                                                                      *

@@ -13,19 +13,15 @@
 
 subroutine UMP2_Read_Reference(ierr,Message)
 
-use Definitions, only: wp, iwp
 use MBPT2_Global, only: MBPT2_All_Finite
+use UMP2_Global, only: CAlpha, CBeta, EOrbA, EOrbB, ESCF, nBas, nOccA, nOccB, nOrb, nSym, ReferenceMethod, UMP2_Clean
 use stdalloc, only: mma_allocate, mma_deallocate
-use UMP2_Global, only: UMP2_Clean, ReferenceMethod, &
-                       nSym, nBas, nOrb, nOccA, nOccB, &
-                       CAlpha, CBeta, EOrbA, EOrbB, ESCF
+use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(out) :: ierr
 character(len=*), intent(out) :: Message
-
-integer(kind=iwp) :: nFrozenSCF, nCoeff, nFull
+integer(kind=iwp) :: nCoeff, nFrozenSCF, nFull
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: Buffer(:)
 
@@ -164,16 +160,14 @@ call mma_deallocate(Buffer)
 
 contains
 
-subroutine ReadCount(Label,Value)
+subroutine ReadCount(Label,val)
 
   character(len=*), intent(in) :: Label
-  integer(kind=iwp), intent(out) :: Value
-
-  integer(kind=iwp) :: nData
-  integer(kind=iwp) :: Values(8)
+  integer(kind=iwp), intent(out) :: val
+  integer(kind=iwp) :: nData, Values(8)
   logical(kind=iwp) :: Exists
 
-  Value = 0
+  val = 0
   nData = 0
   Values(:) = 0
 
@@ -193,16 +187,15 @@ subroutine ReadCount(Label,Value)
   end if
 
   call Get_iArray(Label,Values,nData)
-  Value = Values(1)
+  val = Values(1)
 
 end subroutine ReadCount
 
 subroutine ReadRealRecord(Label,nKeep,nPadded,Values)
 
   character(len=*), intent(in) :: Label
-  integer(kind=iwp), intent(in) :: nKeep,nPadded
+  integer(kind=iwp), intent(in) :: nKeep, nPadded
   real(kind=wp), allocatable, intent(out) :: Values(:)
-
   integer(kind=iwp) :: nData
   logical(kind=iwp) :: Exists
 

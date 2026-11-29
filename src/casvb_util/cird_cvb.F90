@@ -33,7 +33,7 @@ real(kind=wp), intent(inout) :: cvec(0:ndet)
 real(kind=wp), intent(in) :: recn
 integer(kind=iwp) :: idum(1), iformat, ioffs, ivec
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iformat = iform_ci(ivec)
 if (iformat == 0) then
   ioffs = 0
@@ -50,7 +50,5 @@ else
   write(u6,*) ' Unsupported format in CIRD :',iformat
   call abend_cvb()
 end if
-
-return
 
 end subroutine cird_cvb

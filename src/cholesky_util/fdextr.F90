@@ -139,6 +139,4 @@ do I=1,IDimEnd
   DD(I+IDimEnd) = XXMax
 end do
 
-return
-
 end subroutine FdExtr

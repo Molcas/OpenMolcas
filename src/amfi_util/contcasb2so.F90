@@ -42,6 +42,4 @@ scratch1(1:ilength) = primints(1:ilength)
 call contract(contrarray(:,3,l1),contrarray(:,1,l2),contrarray(:,4,l3),contrarray(:,1,l4),ncont,nprim,scratch1,scratch2)
 cont4SO(nstart:nstart+nprod-1) = scratch1(1:nprod)
 
-return
-
 end subroutine contcasb2SO

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_GETSTOR(VCSTOR)
-!
 ! Purpose: get total vector storage (in words).
 
 use Cholesky, only: LuPri, MaxVec, nSym, NumCho

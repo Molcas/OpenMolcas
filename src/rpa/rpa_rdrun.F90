@@ -21,7 +21,7 @@ use RPA_globals, only: DFTFunctional, nBas, nDel, nFro, nOcc, nOrb, nSym, Nuclea
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: iUHF, iSym, i
+integer(kind=iwp) :: i, iSym, iUHF
 logical(kind=iwp) :: Warn
 character(len=8) :: Model
 character(len=*), parameter :: SecNam = 'RPA_RdRun'
@@ -114,9 +114,7 @@ end if
 
 ! Get number of irreps
 call Get_iScalar('nSym',nSym)
-if ((nSym < 1) .or. (nSym > 8)) then
-  call RPA_Warn(3,'nSym out of bonds in RPA')
-end if
+if ((nSym < 1) .or. (nSym > 8)) call RPA_Warn(3,'nSym out of bonds in RPA')
 
 ! Get iUHF (RPA convention: 1->RHF, 2->UHF)
 !          (as opposed to SCF: 0->RHF, 1->UHF)
@@ -129,10 +127,8 @@ call Get_iArray('nOrb',nOrb,nSym)
 call Get_iArray('nDel',nDel(1,1),nSym)
 call Get_iArray('nFro',nFro(1,1),nSym)
 call Get_iArray('nIsh',nOcc(1,1),nSym)
-if (iUHF == 2) then
-  ! unrestricted: read data for beta spin
-  call Get_iArray('nIsh_ab',nOcc(1,2),nSym)
-end if
+! unrestricted: read data for beta spin
+if (iUHF == 2) call Get_iArray('nIsh_ab',nOcc(1,2),nSym)
 
 ! Check for orbitals frozen in SCF and check consistency.
 do iSym=1,nSym

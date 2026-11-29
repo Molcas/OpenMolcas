@@ -65,6 +65,4 @@ do i=1,3
   end do
 end do
 
-return
-
 end subroutine mkRotMat

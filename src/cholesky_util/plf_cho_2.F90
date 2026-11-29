@@ -208,6 +208,4 @@ do i1=1,iCmp
   end do
 end do
 
-return
-
 end subroutine PLF_Cho_2

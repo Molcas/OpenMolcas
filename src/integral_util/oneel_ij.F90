@@ -108,7 +108,7 @@ if (Label(1:3) == 'MAG') then
   jCnt = iSD(14,jS)
   B(1:3) = dbsc(jCnttp)%Coor(1:3,jCnt)
   if (iPrint >= 19) then
-    write(u6,*) 'interacted Ato.Fun '
+    write(u6,*) 'interacted Ato.Fun'
     write(u6,'(A,A,A,A,A)') ' ***** (',AngTp(iAng),',',AngTp(jAng),') *****'
   end if
   lFinal = nIC*S%MaxPrm(iAng)*S%MaxPrm(jAng)*nTri_Elem1(iAng)*nTri_Elem1(jAng)
@@ -152,9 +152,9 @@ if (Label(1:3) == 'MAG') then
         Do_Tran = .false.
       end if
       read(Label(6:),'(I3)') iatom
-      call test_f90mod_sgto_mag(iShell,jShell,iCmp,jCmp,iPrim,jPrim,iAng,jAng,iPrim,jPrim,mdci,mdcj,Shells(iShll)%Exp, &
-                                Shells(jShll)%Exp,Shells(iShll)%Cff_p(1,1,2),Shells(jShll)%Cff_p(1,1,2),nAtoms,Coord,nComp,rFinal, &
-                                .true.,iatom,Do_Tran)
+      call test_f90mod_sgto_mag(iShell,jShell,iCmp,jCmp,iPrim,jPrim,iAng,jAng,iPrim,jPrim,mdci,mdcj,Shells(iShll)%Expn, &
+                                Shells(jShll)%Expn,Shells(iShll)%Cff_p(1,1,2),Shells(jShll)%Cff_p(1,1,2),nAtoms,Coord,nComp, &
+                                rFinal,.true.,iatom,Do_Tran)
 #     else
       call WarningMessage(2,'OneEl_IJ: NO Gen1int interface available!')
       call Abend()
@@ -243,7 +243,7 @@ else  !  MAG Integrals
   !*********************************************************************
   !                                                                    *
   if (iPrint >= 19) then
-    write(u6,*) 'interacted Ato.Fun '
+    write(u6,*) 'interacted Ato.Fun'
     write(u6,'(A,A,A,A,A)') ' ***** (',AngTp(iAng),',',AngTp(jAng),') *****'
   end if
   !                                                                    *
@@ -255,7 +255,7 @@ else  !  MAG Integrals
 
   ! Special additional allocation for PCC integrals
 
-  if (PLabel /= ' ') then
+  if (PLabel /= '') then
     la0 = iAng
     lb0 = jAng
     MemAux = 1+3*nTri_Elem1(la0)*nTri_Elem1(lb0+1)*nIC
@@ -322,7 +322,7 @@ else  !  MAG Integrals
   ! At this point we can compute Zeta.
   ! This is now computed in the ij or ji order.
 
-  call ZXia(xZeta,xZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+  call ZXia(xZeta,xZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -378,12 +378,12 @@ else  !  MAG Integrals
 
       ! Compute kappa and P.
 
-      call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,A,RB,xKappa,xPCoor,xZI)
+      call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,A,RB,xKappa,xPCoor,xZI)
 
       ! Compute primitive integrals. Result is ordered ij,ab.
 
-      call Kernel(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,xZeta,xZI,xKappa,xPCoor,rFinal,iPrim*jPrim,nIC,nComp,iAng,jAng, &
-                  A,RB,nOrder,Kern,MemKer,CoorO,nOrdOp,lOper,iChO,iStabM,nStabM,PtChrg,nGrid,iAddPot)
+      call Kernel(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,xZeta,xZI,xKappa,xPCoor,rFinal,iPrim*jPrim,nIC,nComp,iAng, &
+                  jAng,A,RB,nOrder,Kern,MemKer,CoorO,nOrdOp,lOper,iChO,iStabM,nStabM,PtChrg,nGrid,iAddPot)
       if (iPrint >= 49) call RecPrt(' Primitive Integrals',' ',rFinal,iPrim*jPrim,nTri_Elem1(iAng)*nTri_Elem1(jAng)*nIC)
 
       ! Transform from primitive to contracted basis functions.
@@ -493,7 +493,5 @@ else  !  MAG Integrals
   !                                                                    *
 
 end if
-
-return
 
 end subroutine OneEl_IJ

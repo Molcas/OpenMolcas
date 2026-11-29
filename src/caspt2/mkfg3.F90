@@ -82,8 +82,8 @@ real(kind=wp), intent(out) :: G1(NLEV,NLEV), F1(NLEV,NLEV), G2(NLEV,NLEV,NLEV,NL
 integer(kind=byte), intent(out) :: idxG3(6,nG3)
 integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3OFF, IOFFSET, IP1, IP1END, IP1I, IP1MN, IP1MX, IP1STA, IP2, &
                      IP3, IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, ITLEV, IU, IULEV, IV, IVLEV, IX, IXLEV, &
-                     IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, MXTASK, MYBUFFER, MYTASK, NB, NBTOT, NBUF1, NLEV2, NSGM1, &
-                     NSGM2, NSUBTASKS, NTASKS, NTRI1, NTRI2, NBAT, NBATMX, NCOL, MEMBAT, TAG_CI, TAG_BUF2
+                     IY, IYLEV, IZ, IZLEV, J, JDX, MEMBAT, MEMMAX, MEMMAX_SAFE, MXTASK, MYBUFFER, MYTASK, NB, NBAT, NBATMX, NBTOT, &
+                     NBUF1, NCOL, NLEV2, NSGM1, NSGM2, NSUBTASKS, NTASKS, NTRI1, NTRI2, TAG_BUF2, TAG_CI
 real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
 integer(kind=iwp), allocatable :: BAT_IDX(:,:), ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TASKLIST(:,:)
 real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFR(:,:), BUFT(:,:)
@@ -170,7 +170,7 @@ if (Is_Real_Par()) call GAIGOP_SCAL(memmax,'min')
 #endif
 
 ! Use *almost* all remaining memory:
-memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
 ! Buffers to compute CI expansion vectors into:
 ! <Psi0|E_ip1 | E_ip2 E_ip3|Psi0>
@@ -236,8 +236,6 @@ end if
 
 iG3OFF = 0
 Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
-!                                                                      *
-!***********************************************************************
 
   isp1 = Mul(issg1,CI_Lib_Space(iState)%STSym)       ! Symmetry index of E_ut
 
@@ -475,10 +473,8 @@ Symmetry_Loop: do issg1=1,nsym   ! Symmetry index of E_ut/0>
     if (nSubTasks > 0) write(u6,'("DEBUG> ",A8,1X,A12,1X,A4,1X,A9)') '--------','------------','----','---------'
   end if
 
-!***********************************************************************
-!                                                                      *
-! End of sectioning loop over symmetry of Sgm1 wave functions.
 end do Symmetry_Loop
+! End of sectioning loop over symmetry of Sgm1 wave functions.
 !-SVC20100831: set correct number of elements in new G3
 NG3 = iG3OFF
 !                                                                      *
@@ -660,7 +656,7 @@ contains
 !> the results into G3 (and F3) in the order of the ip2 loop.
 subroutine Flush_Batch()
 
-  integer(kind=iwp) :: ib_, ibat, iblo, ibhi, idx_, iG3_, jcol, nb_, nrow
+  integer(kind=iwp) :: ib_, ibat, ibhi, iblo, idx_, iG3_, jcol, nb_, nrow
 
   if (nbat == 0) return
   iblo = huge(iblo)
@@ -698,10 +694,10 @@ end subroutine Flush_Batch
 ! Build the task list for symmetry issg
 subroutine build_TaskList(issg,nTasks_,nSubTasks_)
 
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: issg
   integer(kind=iwp), intent(out) :: nTasks_, nSubTasks_
   integer(kind=iwp) :: ibuf1, iOffSet, ip1, ip1end, ip1sta, ip3mx, isp1, istu, iTask, itlev, iulev
+  integer(kind=iwp), parameter :: iState = 1
 
   isp1 = Mul(issg,CI_Lib_Space(iState)%STSym)  ! Symmetry index of E_ut
 

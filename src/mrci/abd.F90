@@ -150,8 +150,6 @@ end do
 if (abs(TR-real(NELEC,kind=wp)) > 1.0e-8_wp) write(u6,310) TR
 call CSCALE(INDX,INTSYM,C,SQ2INV)
 
-return
-
 310 format(/,6X,'TRACE OF DENSITY MATRIX',F16.8)
 
 end subroutine ABD

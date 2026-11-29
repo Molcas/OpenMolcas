@@ -29,8 +29,8 @@ integer(kind=iwp) :: ic, im, info, it, j, jc, jm, jT, mem_local
 real(kind=wp) :: a_dir(3,3), a_inv(3,3), det, gtens(3), maxes(3,3), WT(3), XMM(3,3), XSM(3,3), XSS(3,3), xxm, XZJ(3,3), Zst, ZT(3,3)
 character(len=50) :: label
 real(kind=wp), allocatable :: chi_theta_1(:), chit(:), chit_tens(:,:,:), chit_theta_tens(:,:,:), zstat1(:)
-real(kind=wp), parameter :: coeff_X = rNAVO*mBohr**2/kBoltzmann/Ten, &
-                            boltz_k = kBoltzmann/(cm_s*hPlanck) ! boltzmann constant in cm-1*K-1
+real(kind=wp), parameter :: boltz_k = kBoltzmann/(cm_s*hPlanck), & ! boltzmann constant in cm-1*K-1
+                            coeff_X = rNAVO*mBohr**2/kBoltzmann/Ten
 real(kind=wp), external :: dev
 
 ! constants used in this subrutine
@@ -43,7 +43,7 @@ write(u6,'(A)') repeat('%',95)
 
 write(u6,*)
 if (TINPUT) then
-  write(u6,'(5X,A)') 'Temperature dependence of the magnetic susceptibility calculated according '
+  write(u6,'(5X,A)') 'Temperature dependence of the magnetic susceptibility calculated according'
   write(u6,'(5X,A)') 'to experimental values provided in the input'
 else
   write(u6,'(5X,A)') 'Temperature dependence of the magnetic susceptibility calculated in'
@@ -286,7 +286,5 @@ call mma_deallocate(Zstat1)
 call mma_deallocate(chiT_tens)
 call mma_deallocate(chiT)
 call mma_deallocate(chi_theta_1)
-
-return
 
 end subroutine SUSCEPTIBILITY

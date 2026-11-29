@@ -248,7 +248,7 @@ do isp=1,IUHF+1
         call mma_deallocate(tmp)
         call mma_deallocate(t2_tmp)
 
-        t2_exp(:) = -t2_exp
+        t2_exp(:) = -t2_exp(:)
 
         do A=A1,A2
           !mp call EXPA1_UHF(G(IJS),1,NUAB(IS2),1,G(ISCR))
@@ -585,7 +585,5 @@ end do     ! ISP
 !mp?? call mma_deallocate(x)
 !mpn call mma_deallocate(t)
 call xflush(u6)
-
-return
 
 end subroutine create_klvab_t3

@@ -152,17 +152,17 @@ do i1=1,iCmp(1)
                 nijkl = 0
                 do lAOl=0,lBas-1
                   lSOl = lSO+lAOl
-                  k4 = int(MapPam(4,lSOl))
+                  k4 = int(MapPam(4,lSOl),kind=iwp)
                   do kAOk=0,kBas-1
                     kSOk = kSO+kAOk
-                    k3 = int(MapPam(3,kSOk))
+                    k3 = int(MapPam(3,kSOk),kind=iwp)
                     do jAOj=0,jBas-1
                       jSOj = jSO+jAOj
-                      k2 = int(MapPam(2,jSOj))
+                      k2 = int(MapPam(2,jSOj),kind=iwp)
                       do iAOi=0,iBas-1
                         iSOi = iSO+iAOi
                         nijkl = nijkl+1
-                        k1 = int(MapPam(1,iSOi))
+                        k1 = int(MapPam(1,iSOi),kind=iwp)
 
                         ! Pick up the contribution.
 
@@ -187,7 +187,5 @@ if (nPSO /= MemSO2) then
   call WarningMessage(2,'PGet4: nPSO /= MemSO2')
   call Abend()
 end if
-
-return
 
 end subroutine PGet4

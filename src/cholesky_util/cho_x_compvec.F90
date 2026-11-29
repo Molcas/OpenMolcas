@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_CompVec(irc,NVT,l_NVT,nBlock,l_nBlock,nV,l_nV1,l_nV2,iV1,l_iV11,l_iV12,ip_Z,l_Z1,l_Z2,Z,l_Z,Free_Z)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Compute Cholesky vectors from Z vectors in core
@@ -52,7 +51,7 @@ integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp), intent(in) :: l_NVT, NVT(l_NVT), l_nBlock, nBlock(l_nBlock), l_nV1, l_nV2, nV(l_NV1,l_NV2), l_iV11, l_iV12, &
                                  iV1(l_IV11,l_iV12), l_Z1, l_Z2, ip_Z(l_Z1,l_Z2), l_Z
 real(kind=wp), intent(inout) :: Z(l_Z)
-logical(kind=iwp) :: Free_Z
+logical(kind=iwp), intent(in) :: Free_Z
 integer(kind=iwp) :: iAdr(8), iCountSP, incZd, iSp, iSP_, iSP_1, iSP_2, iSym, J, J_inBlock, jBlock, K, K_inBlock, kBlock, kI, kL, &
                      kOffI, kOffZ, kZ, kZd, l_Int, l_Wrk, l_Zd, ldL, ldZ, Left, lTot, MaxQual_SAVE, n, nBatch, nSP, nSP_Max, &
                      nSP_this_batch
@@ -223,7 +222,7 @@ call mma_allocate(iOff_Batch,nSym,nnShl,Label='iOff_Batch')
 ! One for integrals/vectors, one for Seward.
 call mma_maxDBLE(l_Wrk)
 if (l_Wrk < 3) call Cho_Quit('Insufficient memory in '//SecNam,101)
-l_Int = int(real(l_Wrk,kind=wp)/OneHalf)
+l_Int = int(real(l_Wrk,kind=wp)/OneHalf,kind=iwp)
 call mma_allocate(XCVInt,l_Int,Label='XCVInt')
 call mma_MaxDBLE(l_Wrk)
 call xSetMem_Ints(l_Wrk)
@@ -359,7 +358,7 @@ do while (iSP_1 <= iCountSP)
   XCVnBt(nBatch) = nSP_this_batch
 end do
 if (iPrint >= Inf_Pass) then
-  write(LuPri,'(A)') '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - '
+  write(LuPri,'(A)') '- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -'
   call Cho_RWord2Byte(TotMem,Byte,Unt)
   write(LuPri,'(32X,F10.3,1X,A,12X,F9.2,1X,F9.2)') Byte,Unt,TotCPU,TotWall
   write(LuPri,'(A)') '----------------------------------------------------------------------------'

@@ -62,6 +62,4 @@ imax(6,nhelp1) = q
 imax(7,nhelp1) = r
 imax(8,nhelp1) = s
 
-return
-
 end subroutine max5h1

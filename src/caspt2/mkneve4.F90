@@ -105,7 +105,7 @@ call mma_allocate(BUFT,MXCI,LABEL='BUFT')
 ! Dummy values necessary for fooling syntax checkers:
 call mma_MaxDBLE(memmax)
 ! Use *almost* all remaining memory:
-memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
 memory_per_z = mxci+nlev2
 memory_per_xy = mxci+4*nlev2+2
@@ -265,7 +265,7 @@ else
   call mma_allocate(BUFT,1,LABEL='BUFT')
 
   call mma_MaxDBLE(memmax)
-  memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+  memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
   if (memmax_safe/mxci <= 4) then
     write(u6,*) ' Too little memory left for MKBNEVAC_E4.'
     write(u6,*) ' Need at least 4 vector of length MXCI=',MXCI

@@ -92,6 +92,5 @@ call RecPrt('DrvUpH: Updated Hessian',' ',H,nInter,nInter)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine DrvUpH

@@ -49,6 +49,4 @@ do aGrp=1,NaGrp
   end do
 end do
 
-return
-
 end subroutine UrobI2

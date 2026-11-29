@@ -17,7 +17,7 @@ implicit none
 private
 
 integer(kind=iwp) :: iRlxRoot
-logical(kind=iwp) :: DefRoot, ForceNAC, Auto
+logical(kind=iwp) :: Auto, DefRoot, ForceNAC
 real(kind=wp), allocatable :: Am(:,:)
 
 public :: Am, Auto, DefRoot, ForceNAC, iRlxRoot

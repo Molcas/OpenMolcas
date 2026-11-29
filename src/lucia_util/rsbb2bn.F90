@@ -76,8 +76,7 @@ use Para_Info, only: MyRank, nProcs
 use lucia_data, only: MXPNGAS, TSIGMA
 #ifdef _CUDA_BLAS_
 use, intrinsic :: iso_c_binding, only: c_int64_t
-use LUCIA_CUDA_INTERFACE, only: LUCIA_RSBB2BN_CUDA_BEGIN, LUCIA_RSBB2BN_CUDA_END, LUCIA_RSBB2BN_CUDA_FLUSH, &
-                                LUCIA_RSBB2BN_CUDA_ROUTE
+use LUCIA_CUDA_INTERFACE, only: LUCIA_RSBB2BN_CUDA_BEGIN, LUCIA_RSBB2BN_CUDA_END, LUCIA_RSBB2BN_CUDA_FLUSH, LUCIA_RSBB2BN_CUDA_ROUTE
 #endif
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -314,8 +313,8 @@ do IJTYP=1,NIJTYP
           IROUTE = 3
 #         ifdef _CUDA_BLAS_
           CudaStatus = 0
-          if (NPROCS == 1) CudaStatus = LUCIA_RSBB2BN_CUDA_ROUTE(SB,CB,XINT,I1,XI1S,I3,XI3S,I4,XI4S,I2,XI2S,NIA,NIB,NJA,NJB,&
-                                                                 NKASTR,KABOT,LKABTC,NKBSTR,IJ_DIM(1),IJ_DIM(2),KL_DIM(1),&
+          if (NPROCS == 1) CudaStatus = LUCIA_RSBB2BN_CUDA_ROUTE(SB,CB,XINT,I1,XI1S,I3,XI3S,I4,XI4S,I2,XI2S,NIA,NIB,NJA,NJB, &
+                                                                 NKASTR,KABOT,LKABTC,NKBSTR,IJ_DIM(1),IJ_DIM(2),KL_DIM(1), &
                                                                  KL_DIM(2),IKORD)
           if (CudaStatus == -1) then
             call SYSABENDMSG('lucia_util/rsbb2bn','CUDA execution failed','')

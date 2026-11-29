@@ -12,18 +12,19 @@
 subroutine Get_OrbCen(nPrim,NORBI,Q_MltPl,RCHC,CENTX,CENTY,CENTZ,oCof)
 !EB subroutine Get_OrbCen(nPrim,nBas,NORBI,Q_MltPl,RCHC,
 
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nPrim, NORBI
-real(kind=wp), intent(in) :: Q_MltPl(nPrim*(nPrim+1)/2), CENTX(nPrim*(nPrim+1)/2), CENTY(nPrim*(nPrim+1)/2), &
-                             CENTZ(nPrim*(nPrim+1)/2), oCof(NORBI,nPrim)
+real(kind=wp), intent(in) :: Q_MltPl(nTri_Elem(nPrim)), CENTX(nTri_Elem(nPrim)), CENTY(nTri_Elem(nPrim)), CENTZ(nTri_Elem(nPrim)), &
+                             oCof(NORBI,nPrim)
 real(kind=wp), intent(out) :: RCHC(3,NORBI)
-integer(kind=iwp) :: I, J, K
+integer(kind=iwp) :: I, J, JK, K
 real(kind=wp) :: OOQ, QMIN, QPOS
-real(kind=wp), allocatable :: RCPO(:,:), RCMI(:,:)
+real(kind=wp), allocatable :: RCMI(:,:), RCPO(:,:)
 
 ! CALCULATE A CENTER OF CHARGE FOR EACH MOLECULAR ORBITAL
 
@@ -35,35 +36,37 @@ RCMI(:,:) = Zero
 do I=1,NORBI
   QPOS = Zero
   QMIN = Zero
+  JK = 0
   do J=1,nPrim
     do K=1,J
+      JK = JK+1
 
       ! THE WEIGHTED AVERAGE OF THE POSITIVE AND NEGATIVE CONTRIBUTIONS
 
-      OOQ = OCOF(I,J)*OCOF(I,K)*Q_MltPl(J*(J-1)/2+K)*Two
+      OOQ = OCOF(I,J)*OCOF(I,K)*Q_MltPl(JK)*Two
       if (OOQ >= Zero) then
         QPOS = QPOS+OOQ
-        RCPO(1,I) = RCPO(1,I)+OOQ*CENTX(J*(J-1)/2+K)
-        RCPO(2,I) = RCPO(2,I)+OOQ*CENTY(J*(J-1)/2+K)
-        RCPO(3,I) = RCPO(3,I)+OOQ*CENTZ(J*(J-1)/2+K)
+        RCPO(1,I) = RCPO(1,I)+OOQ*CENTX(JK)
+        RCPO(2,I) = RCPO(2,I)+OOQ*CENTY(JK)
+        RCPO(3,I) = RCPO(3,I)+OOQ*CENTZ(JK)
       else
         QMIN = QMIN+OOQ
-        RCMI(1,I) = RCMI(1,I)+OOQ*CENTX(J*(J-1)/2+K)
-        RCMI(2,I) = RCMI(2,I)+OOQ*CENTY(J*(J-1)/2+K)
-        RCMI(3,I) = RCMI(3,I)+OOQ*CENTZ(J*(J-1)/2+K)
+        RCMI(1,I) = RCMI(1,I)+OOQ*CENTX(JK)
+        RCMI(2,I) = RCMI(2,I)+OOQ*CENTY(JK)
+        RCMI(3,I) = RCMI(3,I)+OOQ*CENTZ(JK)
       end if
     end do
-    OOQ = OCOF(I,J)*OCOF(I,J)*Q_MltPl(J*(J+1)/2)
+    OOQ = OCOF(I,J)*OCOF(I,J)*Q_MltPl(JK)
     if (OOQ >= Zero) then
       QPOS = QPOS-OOQ
-      RCPO(1,I) = RCPO(1,I)-OOQ*CENTX(J*(J+1)/2)
-      RCPO(2,I) = RCPO(2,I)-OOQ*CENTY(J*(J+1)/2)
-      RCPO(3,I) = RCPO(3,I)-OOQ*CENTZ(J*(J+1)/2)
+      RCPO(1,I) = RCPO(1,I)-OOQ*CENTX(JK)
+      RCPO(2,I) = RCPO(2,I)-OOQ*CENTY(JK)
+      RCPO(3,I) = RCPO(3,I)-OOQ*CENTZ(JK)
     else
       QMIN = QMIN-OOQ
-      RCMI(1,I) = RCMI(1,I)-OOQ*CENTX(J*(J+1)/2)
-      RCMI(2,I) = RCMI(2,I)-OOQ*CENTY(J*(J+1)/2)
-      RCMI(3,I) = RCMI(3,I)-OOQ*CENTZ(J*(J+1)/2)
+      RCMI(1,I) = RCMI(1,I)-OOQ*CENTX(JK)
+      RCMI(2,I) = RCMI(2,I)-OOQ*CENTY(JK)
+      RCMI(3,I) = RCMI(3,I)-OOQ*CENTZ(JK)
     end if
   end do
   RCHC(:,I) = (RCPO(:,I)-RCMI(:,I))/(QPOS-QMIN)
@@ -71,8 +74,6 @@ end do
 
 call mma_deallocate(RCPO)
 call mma_deallocate(RCMI)
-
-return
 
 !EB 96 format(I5,3ES15.8)
 

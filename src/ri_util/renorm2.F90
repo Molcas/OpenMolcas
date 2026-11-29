@@ -27,6 +27,4 @@ do ire_do=1,2
 
 end do
 
-return
-
 end subroutine ReNorm2

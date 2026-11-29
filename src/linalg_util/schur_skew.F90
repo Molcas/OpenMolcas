@@ -300,10 +300,8 @@ do i=2,n
     Z(1:i-1,j) = Z(1:i-1,j)-s*A(i,1:i-1)
   end do
 end do
-A(:,:) = Z
+A(:,:) = Z(:,:)
 
 call mma_deallocate(Z)
-
-return
 
 end subroutine schur_skew

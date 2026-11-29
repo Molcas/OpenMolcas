@@ -19,9 +19,9 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: LU
-character(len=4) :: Key
-character(len=180) :: Line
 logical(kind=iwp) :: Given
+character(len=180) :: Line
+character(len=4) :: Key
 integer(kind=iwp), external :: IsFreeUnit
 character(len=180), external :: Get_Ln
 
@@ -65,7 +65,5 @@ if (.not. Given) then
   call WarningMessage(2,'Error in FALSE input: RUN keyword not found')
   call Quit_OnUserError()
 end if
-
-return
 
 end subroutine Read_Input

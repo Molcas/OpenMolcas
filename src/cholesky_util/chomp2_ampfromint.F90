@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_AmpFromInt(Col,nDim,iCol,nCol,EOcc,EVir)
-!
 ! Thomas Bondo Pedersen, Dec. 2007.
 !
 ! Purpose: scale integrals with orbital energies to get

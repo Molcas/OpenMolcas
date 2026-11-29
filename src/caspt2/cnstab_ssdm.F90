@@ -38,9 +38,9 @@ real(kind=wp), intent(in) :: DPT2AO(NBSQT), SSDM(NBSQT)
 integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, id, iHi, iLo, ILOC, INFO, iost, ipChoV(8), ipV1, ipV2, IRC, iSkip(8), iSym, iVec, &
                      iVecSTA, j, JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, jVec, lRealName, MaxMem, MUSED, nBasI, NBATCH, &
                      nScr, NSQV, NUMV, NVCHUNK, NVCMAX, NVECS_RED, nVecT, NVMX, NVRD, NVSUB
+real(kind=wp) :: Dum(1)
 logical(kind=iwp) :: is_error
 character(len=4096) :: RealName
-real(kind=wp) :: Dum(1)
 real(kind=wp), allocatable :: A_PT2(:), Buffer(:,:), ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoVec(:), Eig(:), EigS(:), Scr(:), &
                               V1(:), V2(:), Vec(:,:), VecS(:,:), WRK(:)
 integer(kind=iwp), external :: isFreeUnit
@@ -79,7 +79,7 @@ call mma_allocate(Vec,nBasI,nBasI,Label='Vec')
 call mma_allocate(Eig,nBasI,Label='Eig')
 call DCopy_(nBasI**2,SSDM,1,Vec,1)
 call dsyev_('V','U',nBasI,Vec,nBasI,Eig,Dum,-1,INFO)
-nScr = int(Dum(1))
+nScr = int(Dum(1),kind=iwp)
 call mma_allocate(Scr,nScr,Label='Scr')
 call dsyev_('V','U',nBasI,Vec,nBasI,Eig,Scr,nScr,INFO)
 call mma_deallocate(Scr)
@@ -124,7 +124,7 @@ NSQV = 0
 do i=1,nSym
   NSQV = NSQV+NBAS(i)*NBAS(Mul(iSym,i))
 end do
-NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp))/(NSQV+nnBstR(iSym,1))))
+NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp),kind=iwp)/(NSQV+nnBstR(iSym,1))))
 call mma_allocate(CHSPC,NSQV*NVSUB,Label='CHSPC')
 call mma_allocate(ChoRed,nnBstR(iSym,1)*NVSUB,Label='ChoRed')
 
@@ -150,7 +150,7 @@ if (is_real_par()) then
   ipV1 = map2(myRank+1)
   ipV2 = map2(myRank+1)
   call mma_deallocate(MAP2)
-  A_PT2(:) = A_PT2/real(NPROCS,kind=wp)
+  A_PT2(:) = A_PT2(:)/real(NPROCS,kind=wp)
 else
 #endif
   nVecT = NumCho_PT2(iSym)
@@ -248,9 +248,9 @@ do iVecSTA=0,nVecT-1,NVCMAX
       call DScal_(nBasI,EigS(i),Buffer(1+nBasI*(i-1),ipV1+jVec-iVecSTA-1),1)
     end do
   end do
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   if (is_real_par()) call GADGOP(Buffer,nBasI*nAshT*NVCHUNK,'+')
-#endif
+# endif
   if (NumCho_PT2(iSym) > 0) &
     call DGEMM_('T','N',NVCHUNK,NumCho_PT2(iSym),nBasI*nAshT,-One,Buffer,nBasI*nAshT,ChoHalf,nBasI*nAshT, &
                 One,A_PT2(iVecSTA+1+MaxVec_PT2*(ipV1-1)),MaxVec_PT2)

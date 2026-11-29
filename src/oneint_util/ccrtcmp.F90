@@ -62,7 +62,7 @@ if (na /= 0) then
   do iHer=1,nHer
     do iCar=1,3
 
-      Axyz(:,iCar,iHer,1) = cmplx(HerR(iHer)/sqrt(Zeta)+P(:,iCar)-A(iCar),kVector(iCar)/(Two*Zeta),kind=wp)
+      Axyz(:,iCar,iHer,1) = cmplx(HerR(iHer)/sqrt(Zeta(:))+P(:,iCar)-A(iCar),kVector(iCar)/(Two*Zeta(:)),kind=wp)
 
       do ia=2,na
         Axyz(:,iCar,iHer,ia) = Axyz(:,iCar,iHer,1)*Axyz(:,iCar,iHer,ia-1)

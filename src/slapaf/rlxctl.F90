@@ -144,7 +144,7 @@ if ((allocated(mRowH) .and. (iter < NmIter)) .or. (lNmHss .and. (iter < NmIter))
     !------------------------------------------------------------------*
 
     call Freq1()
-    UpMeth = 'RowH  '
+    UpMeth = 'RowH'
   else
 
     !------------------------------------------------------------------*
@@ -159,7 +159,7 @@ if ((allocated(mRowH) .and. (iter < NmIter)) .or. (lNmHss .and. (iter < NmIter))
   call Put_iScalar('Slapaf NumDiff',1)
   call MxLbls(nQQ,dqInt(:,iter),Shift(:,iter),Lbl)
   iNeg(:) = -99
-  HUpMet = ' None '
+  HUpMet = ' None'
   nPrint(116) = nPrint(116)-3
   nPrint(52) = nPrint(52)-1  ! Status
   nPrint(53) = nPrint(53)-1
@@ -309,7 +309,7 @@ if (lNmHss .and. (iter >= NmIter)) then
     call Put_dArray('KtB',KtB,nKtB)
     call Put_iScalar('No of Internal coordinates',nIntCoor)
     ! Pretend the Hessian is analytical
-    nHX2 = int(sqrt(real(nHX,kind=wp)))
+    nHX2 = int(sqrt(real(nHX,kind=wp)),kind=iwp)
     iOff = 0
     do i=1,nHX2
       do j=1,i
@@ -354,7 +354,5 @@ call Chkpnt_close()
 call Free_Slapaf()
 
 ! Terminate the calculations.
-
-return
 
 end subroutine RlxCtl

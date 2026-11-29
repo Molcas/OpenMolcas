@@ -195,7 +195,7 @@ write(u6,'(A)') '   W(n,m) = -0.5 * ( (-1)**m * Y(n,+m) - Y(n,-m) ) * I;   (I = 
 write(u6,'(A)') '   n - the rank of the ITO, = 1, 3, 5, ... 2*spin;'
 write(u6,'(A)') '   m - the component of the ITO, = 0, 1, ... n;'
 write(u6,'(A)') '   i - the Cartesian projection of the magnetic moment, i = x,y,z;'
-write(u6,'(A)') 'These operators have been defined in: '
+write(u6,'(A)') 'These operators have been defined in:'
 write(u6,'(A)') '  L. F. Chibotaru, L.Ungur, J. Chem. Phys., 137, 064112 (2012).'
 write(u6,'(2A)') repeat('-',63),'|'
 write(u6,'(A)') '  n  |  m  | i |        B(i,n,m)       |        C(i,n,m)       |'
@@ -223,10 +223,10 @@ write(u6,'(10x,A)') '2. Implemented in the "EasySpin" function in MATLAB, www.ea
 write(u6,'(A    )') '   k - the rank of the ITO, = 1, 3, 5, 7, 9, 11;'
 write(u6,'(A    )') '   q - the component of the ITO, = -k, -k+1, ... 0, 1, ... k;'
 if (d-1 > 11) then
-  write(u6,'(A)') 'k = 11 may not be the highest rank of the ITO for this case, but it '
+  write(u6,'(A)') 'k = 11 may not be the highest rank of the ITO for this case, but it'
   write(u6,'(A)') 'is the maximal k implemented in the "EasySpin" function in MATLAB.'
 end if
-write(u6,'(A)') 'Knm are proportionality coefficients between the ESO and operators defined in '
+write(u6,'(A)') 'Knm are proportionality coefficients between the ESO and operators defined in'
 write(u6,'(A)') 'J. Chem. Phys., 137, 064112 (2012).'
 write(u6,'(2A)') repeat('-',51),'|'
 write(u6,'(A)') '  k |  q  | i |   (Knm)^2  |         B(k,q)        |'
@@ -430,11 +430,11 @@ if (d > 2) then
   write(u6,'(A)') '   q - the component of the ITO, = -k, -k+1, ... 0, 1, ... k;'
 
   if ((d-1) > 12) then
-    write(u6,'(A)') 'k = 12 may not be the highest rank of the ITO for this case, but it '
+    write(u6,'(A)') 'k = 12 may not be the highest rank of the ITO for this case, but it'
     write(u6,'(A)') 'is the maximal k implemented in the "EasySpin" function in MATLAB.'
   end if
 
-  write(u6,'(A)') 'Knm are proportionality coefficients between the ESO and operators defined in '
+  write(u6,'(A)') 'Knm are proportionality coefficients between the ESO and operators defined in'
   write(u6,'(A)') 'J. Chem. Phys., 137, 064112 (2012).'
   write(u6,'(2A)') repeat('-',48),'|'
   write(u6,'(A)') '  k |  q  |    (Knm)^2  |         B(k,q)        |'
@@ -511,7 +511,5 @@ call mma_deallocate(S_SO2)
 call mma_deallocate(HCF2)
 call mma_deallocate(SP_DIPO)
 call mma_deallocate(SP_DIPW)
-
-return
 
 end subroutine G_HIGH_1

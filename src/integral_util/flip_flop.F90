@@ -52,6 +52,4 @@ do iCnttp=1,nCnttp
   end do ! iAng
 end do   ! iCnttp
 
-return
-
 end subroutine Flip_Flop

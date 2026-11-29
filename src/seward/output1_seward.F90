@@ -35,7 +35,7 @@ use Sizes_of_Seward, only: S
 use Gateway_Info, only: CutInt, DoFMM, EMFR, FNMC, GIAO, kVector, lAMFI, lMXTC, lRel, RPQMin, ThrInt, Vlct
 use RICD_Info, only: Cho_OneCenter, Cholesky, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, Skip_High_AC, Thrshld_CD
 use Symmetry_Info, only: nIrrep
-use Gateway_global, only: GS_Mode, Onenly, Run_Mode, Prprt, Test
+use Gateway_global, only: GS_Mode, Onenly, Prprt, Run_Mode, Test
 use rctfld_module, only: lLangevin, lRF, PCM
 use rmat, only: RMat_On
 use PrintLevel, only: nPrint
@@ -46,7 +46,7 @@ implicit none
 logical(kind=iwp), intent(in) :: lOPTO
 integer(kind=iwp) :: i, iCnttp, iDKH_H_Order, iDKH_X_Order, iParam, iPrint, iRout, iTtl, LuWr, nTtl
 real(kind=wp) :: temp
-logical(kind=iwp) :: l_aCD_Thr, Found, lNoPair, lPam2, lECP, lPP
+logical(kind=iwp) :: Found, l_aCD_Thr, lECP, lNoPair, lPam2, lPP
 character(len=80) :: Title(10)
 
 !                                                                      *
@@ -124,12 +124,8 @@ else
     else
       write(LuWr,'(15X,A)') '   One-Electron Hamiltonian integrals'
     end if
-    if (FNMC) then
-      write(LuWr,'(15X,A)') '   Finite nuclear mass correction added'
-    end if
-    if (lPAM2) then
-      write(LuWr,'(15X,A)') '   Include potentials for DMFT calculation'
-    end if
+    if (FNMC) write(LuWr,'(15X,A)') '   Finite nuclear mass correction added'
+    if (lPAM2) write(LuWr,'(15X,A)') '   Include potentials for DMFT calculation'
     if (lRel) then
       write(LuWr,'(15X,A)') '   Mass-Velocity integrals'
       write(LuWr,'(15X,A)') '   Darwin One-Electron Contact Term integrals'
@@ -229,7 +225,7 @@ else
   end if
   if (lEFP) then
 #   ifdef _EFP_
-    write(LuWr,'(15X,A)') '   Effective Fragment potentials added       '
+    write(LuWr,'(15X,A)') '   Effective Fragment potentials added'
     write(LuWr,'(15X,A,I4)') '    - # of fragments: ',nEFP_fragments
 #   else
     write(LuWr,'(15X,A)') '   EFP input specified but code not enabled for the option'
@@ -266,12 +262,8 @@ else
         do iCnttp=1,nCnttp
           l_aCD_Thr = l_aCD_Thr .or. (dbsc(iCnttp)%aCD_Thr /= One)
         end do
-        if (l_aCD_Thr) then
-          write(LuWr,'(17X,A)') '     Note that the threshold for individual basis sets might be modified!'
-        end if
-        if (Skip_High_AC) then
-          write(LuWr,'(17X,A)') '  - Skip high angular momentum combinations'
-        end if
+        if (l_aCD_Thr) write(LuWr,'(17X,A)') '     Note that the threshold for individual basis sets might be modified!'
+        if (Skip_High_AC) write(LuWr,'(17X,A)') '  - Skip high angular momentum combinations'
       end if
     else
       write(LuWr,'(15X,A)') '   Two-Electron Repulsion integrals'
@@ -283,9 +275,9 @@ else
   end if
   if (GIAO) then
     write(LuWr,'(15X,A)') '   GIAO integrals differentiated with respect to B'
-    write(LuWr,'(15X,A)') '     dS/dB                                        '
-    write(LuWr,'(15X,A)') '     dT/dB                                        '
-    write(LuWr,'(15X,A)') '     dV/dB                                        '
+    write(LuWr,'(15X,A)') '     dS/dB'
+    write(LuWr,'(15X,A)') '     dT/dB'
+    write(LuWr,'(15X,A)') '     dV/dB'
   end if
 
   ! Transition moment integrals for oscillator strengths of
@@ -365,9 +357,9 @@ end if
 if (Cell_l) then
   write(LuWr,'(6X,30(''-''))')
   write(LuWr,'(6X,A)') '* - the centers of the Unit Cell'
-  write(LuWr,'(A)') ' '
+  write(LuWr,'(A)')
   write(LuWr,'(A,3I3)') 'Spread of the unit cell:',(ispread(i),i=1,3)
-  write(LuWr,'(A)') ' '
+  write(LuWr,'(A)')
 end if
 !                                                                      *
 !***********************************************************************
@@ -376,10 +368,10 @@ end if
 
 if (Run_Mode == GS_Mode) then
   call Print_Basis(lOPTO)
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! Write out coordinates, bond, angles and torsional angles
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! Write out coordinates, bond, angles and torsional angles
 
   if (lOPTO) then
     call Print_Geometry(1)
@@ -387,24 +379,23 @@ if (Run_Mode == GS_Mode) then
     call Print_Geometry(0)
   end if
   call Print_Isotopes()
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! Rigid Rotor analysis etc.
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! Rigid Rotor analysis etc.
 
   call RigRot(Centr,Mass,S%kCentr)
-!                                                                      *
-!***********************************************************************
-!                                                                      *
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
   call Print_Basis2()
-!                                                                      *
-!***********************************************************************
-!                                                                      *
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
   call Print_OpInfo()
 end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Output1_Seward

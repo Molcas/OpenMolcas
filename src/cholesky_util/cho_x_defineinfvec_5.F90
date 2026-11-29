@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_X_DefineInfVec_5(isDF)
-!
 ! Purpose: Trivial definition of location 5 of InfVec:
 !          InfVec(i,5,iSym) = i
 !          The routine does nothing in case of parallel DF.

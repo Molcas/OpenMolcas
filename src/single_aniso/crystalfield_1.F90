@@ -141,6 +141,4 @@ call mma_deallocate(BNS)
 call mma_deallocate(Bstev)
 call mma_deallocate(Akq)
 
-return
-
 end subroutine CRYSTALFIELD_1

@@ -32,7 +32,7 @@ real(kind=wp), intent(out) :: PA(nOrb2Loc,nOrb2Loc,nAtoms)
 integer(kind=iwp) :: iAt, iMO_s, iMO_t
 real(kind=wp) :: PAst, PAts
 character(len=LenIn+8) :: PALbl
-real(kind=wp), allocatable :: SBar(:,:), lowdin_prod(:,:)
+real(kind=wp), allocatable :: lowdin_prod(:,:), SBar(:,:)
 logical(kind=iwp), parameter :: Debug_generatep = .false.
 
 select case (ChargeType)
@@ -45,7 +45,7 @@ select case (ChargeType)
     !call RecPrt('CMO','(5F20.10)',CMO,nBasis,nOrb2Loc)
     call DGEMM_('N','N',nBasis,nOrb2Loc,nBasis, &
                 One,Ovlp,nBasis, &
-                    cMO,nBasis, &
+                cMO,nBasis, &
                 Zero,Sbar,nBasis)
     !call RecPrt('SBar','(5F20.10)',Sbar,nBasis,nOrb2Loc)
 
@@ -55,7 +55,7 @@ select case (ChargeType)
 
       call DGEMM_('T','N',nOrb2Loc,nOrb2Loc,nBas_per_Atom(iAt), &
                   One,cMO(nBas_Start(iAt),1),nBasis, &
-                      Sbar(nBas_Start(iAt),1),nBasis, &
+                  Sbar(nBas_Start(iAt),1),nBasis, &
                   Zero,PA(:,:,iAt),nOrb2Loc)
       !call Recprt('PA(:,:,iAt)','(5F20.10)',PA(:,:,iAt),nOrb2Loc,nOrb2Loc)
 
@@ -90,13 +90,13 @@ select case (ChargeType)
     ! compute (lowdin_prod)_{mu,s} = sum_{nu} (S^{1/2})_{mu,nu} (C)_{nu,s}
     call DGEMM_('N','N',nBasis,nOrb2Loc,nBasis, &
                 One,Ovlp_sqrt,nBasis, &
-                    cMO,nBasis, &
+                cMO,nBasis, &
                 Zero,lowdin_prod,nBasis)
 
     do iAt=1,nAtoms
       call DGEMM_('T','N',nOrb2Loc,nOrb2Loc,nBas_per_Atom(iAt), &
                   One,lowdin_prod(nBas_Start(iAt),1),nBasis, &
-                      lowdin_prod(nBas_Start(iAt),1),nBasis, &
+                  lowdin_prod(nBas_Start(iAt),1),nBasis, &
                   Zero,PA(:,:,iAt),nOrb2Loc)
     end do
 

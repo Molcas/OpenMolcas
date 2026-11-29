@@ -11,7 +11,7 @@
 
 subroutine DENSCT(AREF)
 
-use mrci_global, only: CSPCK, DMO, ICPF, INDX, INTSY, JREFX, ITRANS, LUEIG, LUREST, NBAST, NBTRI, NCONF, NRROOT, NVMAX, NVSQ, TDMO
+use mrci_global, only: CSPCK, DMO, ICPF, INDX, INTSY, ITRANS, JREFX, LUEIG, LUREST, NBAST, NBTRI, NCONF, NRROOT, NVMAX, NVSQ, TDMO
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -63,7 +63,5 @@ call mma_deallocate(ASCR2)
 call mma_deallocate(BSCR2)
 call mma_deallocate(FSCR2)
 call mma_deallocate(IDC)
-
-return
 
 end subroutine DENSCT

@@ -39,7 +39,7 @@ real(kind=wp), intent(in) :: SIntTh
 integer(kind=iwp) :: i, iCharge, iDoRI, iSym, iTit, mTmp
 logical(kind=iwp) :: NonEq
 character(len=72) :: Line
-character(len=60) :: Frmt, FmtI, FmtR
+character(len=60) :: FmtI, FmtR, Frmt
 character(len=7) :: ExpMeth
 character(len=3) :: lIrrep(8)
 
@@ -104,7 +104,7 @@ if (Aufb) then
     if (nAufb(1) == -1) then
       Tot_El_Charge = Tot_Charge-Tot_Nuc_Charge
       ! Check that Tot_El_Charge is a multiple of two!
-      mtmp = int(-Tot_El_Charge+0.1_wp)
+      mtmp = int(-Tot_El_Charge+0.1_wp,kind=iwp)
       if (mod(mtmp,2) /= 0) then
         write(u6,*) 'WrInp: Error in definition of molecular charge!'
         write(u6,*) 'Current implementation only allows double occupations.'
@@ -119,10 +119,10 @@ if (Aufb) then
     if (nAufb(1) == -1) then
       Tot_El_Charge = Tot_Charge-Tot_Nuc_Charge
       ! Check that Tot_El_Charge is a multiple of two!
-      mtmp = int(-Tot_El_Charge+0.1_wp)
+      mtmp = int(-Tot_El_Charge+0.1_wp,kind=iwp)
       ! if ZSPIN is not set - make difference alpha-beta = 0 or 1
       nAufb(2) = (mtmp-iAu_ab)/2
-      nAufb(1) = int(-Tot_El_Charge-nAufb(2))
+      nAufb(1) = int(-Tot_El_Charge-nAufb(2),kind=iwp)
     end if
     !write(u6,*) ' CHARGE + UHF is un'
     !call Abend()
@@ -165,7 +165,7 @@ end if
 
 ! Print out reaction field specifications
 
-iCharge = int(Tot_Charge)
+iCharge = int(Tot_Charge,kind=iwp)
 NonEq = .false.
 call PrRF(.false.,NonEq,iCharge,jPrint)
 if (RFpert .and. (jPrint >= 2)) then
@@ -349,7 +349,7 @@ if (jPrint >= 2) then
   end if
   if (RGEK) then
     write(u6,'(6X,A)') 'RVO optimization with a subspace GEK surrogate model'
-    select case(Expand)
+    select case (Expand)
       case (1)
         ExpMeth = 'DIIS'
       case (2)

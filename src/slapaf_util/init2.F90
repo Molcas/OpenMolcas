@@ -19,8 +19,8 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: Columbus, i, iDummy, iMode, i_N, iRoot, j, Length, mLambda, nData, nDip, nGrad, nqInt, nQQ, nRoots
-real(kind=wp) :: Columbus_Energy(2), E0, Temp, Value_l, CoM(3), q_tot
+integer(kind=iwp) :: Columbus, i, i_N, iDummy, iMode, iRoot, j, Length, mLambda, nData, nDip, nGrad, nqInt, nQQ, nRoots
+real(kind=wp) :: Columbus_Energy(2), CoM(3), E0, q_tot, Temp, Value_l
 logical(kind=iwp) :: Exist_2, Found, Is_Roots_Set, lMMGrd
 real(kind=wp), allocatable :: DMs(:,:), MMGrd(:,:), Tmp(:)
 
@@ -181,12 +181,12 @@ else
   end if
   ! Note that the dipole moment operator should be expanded around the origin, not the center of mass.
   ! Hence, we need to correct for that.
-  Call Get_dArray('Center of Mass',CoM,3)
-  Call Qpg_dScalar('Total Charge',Found)
-  If (Found) Then
-     Call Get_dScalar('Total Charge',q_tot)
-     DipM(:,Iter) = DipM(:,Iter) + q_tot*CoM(:)
-  End If
+  call Get_dArray('Center of Mass',CoM,3)
+  call Qpg_dScalar('Total Charge',Found)
+  if (Found) then
+    call Get_dScalar('Total Charge',q_tot)
+    DipM(:,Iter) = DipM(:,Iter)+q_tot*CoM(:)
+  end if
 
 end if
 !                                                                      *
@@ -286,6 +286,5 @@ if (.not. Found) call Put_dScalar('Value_l',Value_l)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Init2

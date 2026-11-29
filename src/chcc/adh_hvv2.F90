@@ -25,6 +25,4 @@ do be=1,dimbe
   Hvv(adda+1:adda+dima,addbe+be) = Hvv(adda+1:adda+dima,addbe+be)-H(be,:)
 end do
 
-return
-
 end subroutine AdH_Hvv2

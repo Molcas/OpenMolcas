@@ -18,7 +18,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: nBasis, nOrb2Loc
+integer(kind=iwp), intent(in) :: nOrb2Loc, nBasis
 real(kind=wp), intent(in) :: CMO(nBasis,nOrb2Loc), unitary_mat(nOrb2Loc,nOrb2Loc)
 real(kind=wp), intent(out) :: rotated_CMO(nBasis,nOrb2Loc)
 
@@ -29,7 +29,7 @@ real(kind=wp), intent(out) :: rotated_CMO(nBasis,nOrb2Loc)
 rotated_CMO(:,:) = Zero
 call dgemm_('N','N',nBasis,nOrb2Loc,nOrb2Loc, &
             One,CMO,nBasis, &
-                unitary_mat,nOrb2Loc, &
+            unitary_mat,nOrb2Loc, &
             Zero,rotated_CMO,nBasis)
 !call recprt('Rotated_CMO','(5F20.10) ',Rotated_CMO,nBasis,nOrb2loc)
 

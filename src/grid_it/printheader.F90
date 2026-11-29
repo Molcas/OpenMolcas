@@ -195,8 +195,6 @@ do iiUHF=0,merge(1,0,isUHF)
 end do
 !call eXML('Header')
 
-return
-
 1000 format(1X,'N_of_MO=',I5,1X,'N_of_Grids=',I4,1X,'N_of_Points=',I8,1X,'Block_Size=',I6,1X,'N_Blocks=',I4,1X,'Is_cutoff=',I1,1X, &
             'CutOff=',F8.4,1X,'N_P=',I8)
 1010 format(1X,'N_INDEX=',7I5)

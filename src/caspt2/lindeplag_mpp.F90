@@ -37,8 +37,8 @@ real(kind=wp) :: Tmp
 logical(kind=iwp) :: bStat
 real(kind=wp), allocatable :: BTri(:), EIG(:), SCA(:), SD(:)
 #if ! defined (_SCALAPACK_)
-real(kind=wp) :: WGRONK(2)
 integer(kind=iwp) :: info, NSCRATCH
+real(kind=wp) :: WGRONK(2)
 real(kind=wp), allocatable :: SCRATCH(:), VEC(:)
 #endif
 
@@ -96,7 +96,7 @@ end if
 bSTAT = GA_Destroy(lg_S)
 if (myRank == 0) then
   call DSYEV_('V','L',NAS,VEC,NAS,EIG,WGRONK,-1,INFO)
-  NSCRATCH = int(WGRONK(1))
+  NSCRATCH = int(WGRONK(1),kind=iwp)
   call mma_allocate(SCRATCH,NSCRATCH,Label='SCRATCH')
   call DSYEV_('V','L',NAS,VEC,NAS,EIG,SCRATCH,NSCRATCH,INFO)
   call mma_deallocate(SCRATCH)

@@ -32,6 +32,4 @@ IT33 = NP+NQ
 ZAV = Half*(ZP+ZQ)
 OVLMP = RT1*DFAC(IT33)/sqrt(ZAV**(IT33+1))
 
-return
-
 end function OVLMP

@@ -19,7 +19,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: INPUT, NSS
 real(kind=wp), intent(in) :: XMATR(NSS,NSS), XMATI(NSS,NSS)
-integer(kind=iwp) :: ISS, JSTA, LU
+integer(kind=iwp) :: f_iostat, ISS, JSTA, LU
+logical(kind=iwp) :: is_error
 character(len=200) :: FILENAME
 character(len=8) :: PROPERTY
 character :: DIRECTION
@@ -58,7 +59,7 @@ else
   return
 end if
 Lu = IsFreeUnit(88)
-open(LU,file=FILENAME,status='REPLACE')
+call molcas_open_ext2(Lu,FILENAME,'SEQUENTIAL','FORMATTED',f_iostat,.false.,1,'REPLACE',is_error)
 write(LU,*) '#NROW NCOL REAL IMAG'
 do JSTA=1,NSS
   do ISS=1,NSS
@@ -66,5 +67,7 @@ do JSTA=1,NSS
   end do
 end do
 close(LU)
+
+contains
 
 end subroutine PRCMAT2

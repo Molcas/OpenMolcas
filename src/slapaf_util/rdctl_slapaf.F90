@@ -89,7 +89,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
     if (Chr == '') cycle
     if (Chr(1:1) == '*') cycle
     select case (Chr(1:4))
-      !case ('AIL ')
+      !case ('AIL')
       !  !                                                              *
       !  !***** AIL  ****************************************************
       !  !                                                              *
@@ -98,7 +98,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
       !  Chr = Get_Ln(LuRd)
       !  call Get_F(1,lb,3)
 
-      !case ('AIP ')
+      !case ('AIP')
       !  !                                                              *
       !  !***** AIP  ****************************************************
       !  !                                                              *
@@ -269,7 +269,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
           write(u6,*)
           write(u6,*) '*********** ERROR ***************'
           write(u6,*) 'CtoF and User-defined Coordinates'
-          write(u6,*) 'are mutually exclusive.          '
+          write(u6,*) 'are mutually exclusive.'
           write(u6,*) '*********************************'
           call Quit_OnUserError()
         end if
@@ -319,7 +319,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         iOptC = ibclr(iOptC,5)
         iOptC = ibclr(iOptC,6)
 
-      case ('DXG ','GDX ')
+      case ('DXG','GDX')
         !                                                              *
         !***** DXG  ****************************************************
         !                                                              *
@@ -327,7 +327,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         iOptC = ibset(iOptC,5)
         iOptC = ibclr(iOptC,6)
 
-      case ('END ')
+      case ('END')
         exit
 
       case ('EXPE')
@@ -366,7 +366,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         if (index(Chr,'ANGSTROM') /= 0) rFuzz = rFuzz/Angstrom
         rFuzz = max(rFuzz,1.0e-3_wp)
 
-      case ('GG  ')
+      case ('GG')
         !                                                              *
         !***** GG   ****************************************************
         !                                                              *
@@ -469,7 +469,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         inte: do
           Key = Get_Ln(LuRd)
           call UpCase(Key)
-          if (Key(1:4) == 'END ') then
+          if (Key(1:4) == 'END') then
             close(Lu_UDIC)
             exit inte
           end if
@@ -500,7 +500,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
           if (index(Key,'&') == 0) NewLine = 1
         end do inte
 
-      case ('IRC ')
+      case ('IRC')
         !                                                              *
         !***** IRC *****************************************************
         !                                                              *
@@ -572,7 +572,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         call Get_F1(1,Beta_Disp)
         Manual_Beta = .true.
 
-      case ('MEP-','MEP ')
+      case ('MEP-','MEP')
         !                                                              *
         !***** MEP-/MEP  ***********************************************
         !                                                              *
@@ -908,7 +908,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         do
           Chr = Get_Ln(LuRd)
           call UpCase(Chr)
-          if (Chr(1:4) == 'END ') then
+          if (Chr(1:4) == 'END') then
             if (nUserPT == 0) then
               nUserPT = 1
               UserT(1) = 298.15_wp
@@ -946,7 +946,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         !                                                              *
         Track = .true.
 
-      case ('TS  ')
+      case ('TS')
         !                                                              *
         !***** TS   ****************************************************
         !                                                              *
@@ -1008,7 +1008,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
           write(u6,*)
           write(u6,*) ' *********** ERROR ***********'
           write(u6,*) ' The program has been supplied'
-          write(u6,*) ' with an unknown command.     '
+          write(u6,*) ' with an unknown command.'
           write(u6,*) ' *****************************'
         end if
         write(u6,'(A)') Chr
@@ -1356,7 +1356,7 @@ if (lNmHss .and. allocated(mRowH)) then
   call WarningMessage(2,'Error in RdCtl_Slapaf')
   write(u6,*)
   write(u6,*) '**************************************************'
-  write(u6,*) ' ERROR: NUMErical and ROWH are mutually exclusive '
+  write(u6,*) ' ERROR: NUMErical and ROWH are mutually exclusive'
   write(u6,*) '**************************************************'
   call Quit_OnUserError()
 end if
@@ -1364,14 +1364,13 @@ if (lCtoF .and. User_Def) then
   call WarningMessage(2,'Error in RdCtl_Slapaf')
   write(u6,*)
   write(u6,*) '******************************************'
-  write(u6,*) ' ERROR: CtoF and User-defined Coordinates '
-  write(u6,*) '        are mutually exclusive.           '
+  write(u6,*) ' ERROR: CtoF and User-defined Coordinates'
+  write(u6,*) '        are mutually exclusive.'
   write(u6,*) '******************************************'
   call Quit_OnUserError()
 end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine RdCtl_Slapaf

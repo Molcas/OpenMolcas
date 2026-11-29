@@ -83,6 +83,4 @@ if (ivbweights == iunset) ivbweights = -1
 if (iciweights == iunset) iciweights = 0
 call tunedefs2_cvb(imethod,.false.)
 
-return
-
 end subroutine defs2_cvb

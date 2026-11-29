@@ -39,10 +39,10 @@ integer(kind=iwp) :: Dum1, Dum2, Dum3, i1, i2, i_R, iAO, iBas, iBas_Eff, iBfn, i
 integer(kind=iwp) :: nGrad_Eff
 #endif
 real(kind=wp) :: DAij, Factor
-integer(kind=iwp), parameter :: Index_d2(3,3) = reshape([5,6,7,6,8,9,7,9,10],[3,3]), &
-                                Index_d3(3,3) = reshape([11,14,16,12,17,19,13,18,20],[3,3])
 integer(kind=iwp), allocatable :: Ind_Grd(:,:)
-integer(kind=iwp), parameter :: SCF = 1
+integer(kind=iwp), parameter :: Index_d2(3,3) = reshape([5,6,7,6,8,9,7,9,10],[3,3]), &
+                                Index_d3(3,3) = reshape([11,14,16,12,17,19,13,18,20],[3,3]), &
+                                SCF = 1
 integer(kind=iwp), external :: NrOpr
 
 !                                                                      *
@@ -541,7 +541,7 @@ write(u6,*) 'Rho Sparsity in %: ',100.0_wp*real(n,kind=wp)/real(mGrid,kind=wp)
 !***********************************************************************
 !                                                                      *
 !      Scale Tau to compy with the Libxc definition.
-!
+
 if (allocated(Tau)) Tau(:,1:mGrid) = Half*Tau(:,1:mGrid)
 !                                                                      *
 !***********************************************************************
@@ -562,7 +562,5 @@ end if
 !***********************************************************************
 !                                                                      *
 call mma_deAllocate(Ind_Grd,safe='*')
-
-return
 
 end subroutine Mk_Rho

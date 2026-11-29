@@ -63,6 +63,4 @@ call mma_deallocate(ifxorb)
 call mma_deallocate(ifxstr)
 call mma_deallocate(idelstr)
 
-return
-
 end subroutine prtopt_cvb

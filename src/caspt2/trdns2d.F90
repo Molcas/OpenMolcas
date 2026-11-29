@@ -148,9 +148,7 @@ do ICASE=1,13
   end do
 end do
 #ifdef _MOLCAS_MPP_
-if (Is_Real_Par()) then
-  call GADGOP(DPT2,NDPT2,'+')
-end if
+if (Is_Real_Par()) call GADGOP(DPT2,NDPT2,'+')
 #endif
 
 if (SC_Prop) call SC_NEVPT2_NINDEP(2)

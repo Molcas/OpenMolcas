@@ -84,6 +84,4 @@ cdiis(1:ndiis) = ci(1:ndiis)/scalar
 
 !FUE write(u6,*) cdiis(1),cdiis(2),cdiis(3),cdiis(4),scalar
 
-return
-
 end subroutine diish2

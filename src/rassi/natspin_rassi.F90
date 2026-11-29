@@ -29,7 +29,7 @@ integer(kind=iwp) :: I, I1, I2, ICMP, ID, ID1, ID2, IDISK, iDummy(7,8), IEMPTY, 
 real(kind=wp) :: Dummy(1), SumOcc, X
 character(len=14) :: FNAME
 character(len=8) :: KNUM, LABEL
-real(kind=wp), allocatable :: SZZ(:), VEC(:), VEC2(:), SCR(:), EIG(:)
+real(kind=wp), allocatable :: EIG(:), SCR(:), SZZ(:), VEC(:), VEC2(:)
 integer(kind=iwp), external :: ISFREEUNIT
 real(kind=wp), external :: DDOT_
 

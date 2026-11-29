@@ -43,6 +43,4 @@ write(u6,*) ' Dynamix back from RdInp_Dynamix.'
 
 close(LuSpool)
 
-return
-
 end subroutine ReadIn_Dynamix

@@ -48,7 +48,6 @@ integer(kind=iwp), parameter :: iState = 1
 
 ! IJ2IDX, IDX2IJ: translation tables for levels i,j to and from pair indices idx
 
-
 ! Put in zeroes. Recognize special cases:
 if (nlev == 0) return
 
@@ -645,7 +644,7 @@ do issg1=1,nsym
       !! right derivative (2): <0|EtuEvx|I>*Dtuvxyz
       do IVEC=1,NVEC
         call CI_Epq_Psi(istate,IXLEV_tmp(IVEC),IVLEV_tmp(IVEC),One,CI_Lib_Space(iState)%STSym,BUFX(:,ICOL_tmp(IVEC)),DYZ, &
-          CI_No_Reuse)
+                        CI_No_Reuse)
       end do
       NVEC = 0
     end do !! end of ixlev0 loop

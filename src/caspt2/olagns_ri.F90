@@ -96,7 +96,6 @@ use Definitions, only: wp, iwp, u6
 #include "macros.fh"
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iSym0, NBSQT, MaxVec_PT2
 real(kind=wp), intent(inout) :: DPT2C(NBSQT), DPT2Canti(NBSQT), A_PT2(MaxVec_PT2,MaxVec_PT2)
 integer(kind=iwp) :: IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, iAtot, IB, IB1, IB2, IBEND, IBGRP, IBSTA, ICABS, ICASE, ICEND, ICL, &
@@ -109,7 +108,7 @@ integer(kind=iwp) :: IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, iAtot, IB, IB1, IB
 real(kind=wp) :: SCL, SCL1, SCLNEL
 integer(kind=iwp), allocatable :: BGRP(:,:)
 real(kind=wp), allocatable :: BRA(:), BRAD(:), KET(:), KETD(:), PIQK(:)
-integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3
+integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3, iState = 1
 real(kind=wp), parameter :: SQ2 = sqrt(Two), SQ3 = sqrt(Three), SQ05 = sqrt(Half), SQ32 = sqrt(OneHalf)
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: myRank, NPROCS
@@ -390,8 +389,6 @@ if (SC_Prop) call SC_NEVPT2_NINDEP(2)
 if (is_real_par()) call GADGOP(A_PT2,MaxVec_PT2**2,'+')
 #endif
 
-return
-
 contains
 
 subroutine OLagNS_RI2(ITI,ITP,ITK,ITQ,iCase,nBra,nKet,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD)
@@ -461,25 +458,25 @@ subroutine OLagNS_RI2(ITI,ITP,ITK,ITQ,iCase,nBra,nKet,Cho_Bra,Cho_Ket,Cho_BraD,C
 
       !! NBUFF(=nAddBuf) is removed
       select case (iCase)
-        case ('A ')
+        case ('A')
           call OLagNS_RI_A(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('B ')
+        case ('B')
           call OLagNS_RI_B(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
         case ('D1')
           call OLagNS_RI_D1(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('H ')
+        case ('H')
           call OLagNS_RI_H(ISYI,ISYK,NP,NI,NQ,NK,PIQK,NPIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('C ')
+        case ('C')
           call OLagNS_RI_C(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('F ')
+        case ('F')
           call OLagNS_RI_F(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
         case ('D2')
           call OLagNS_RI_D2(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('G ')
+        case ('G')
           call OLagNS_RI_G(ISYI,ISYK,NP,NI,NQ,NK,PIQK,NPIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('E ')
+        case ('E')
           call OLagNS_RI_E(ISYI,ISYK,NP,NI,NQ,NK,PIQK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
-        case ('N ')
+        case ('N')
           call OLagNS_RI_N(ISYI,ISYK,NP,NI,NQ,NK,Cho_Bra(LBRASM),Cho_Ket(LKETSM),Cho_BraD(LBRASM),Cho_KetD(LKETSM),NV)
         case default
           call Abend()
@@ -491,8 +488,6 @@ subroutine OLagNS_RI2(ITI,ITP,ITK,ITQ,iCase,nBra,nKet,Cho_Bra,Cho_Ket,Cho_BraD,C
   end do
   call CWTime(TotCPU1,TotWall1)
   if (IPRGLB >= VERBOSE) write(u6,'(" CPU/Wall Time (Case ",A2,"):",2f10.2)') iCase,totcpu1-totcpu0,totwall1-totwall0
-
-  return
 
 end subroutine OLagNS_RI2
 
@@ -570,8 +565,6 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   call Deallocate_GA_Array(ipT)
   if (do_csf) call Deallocate_GA_Array(ipTanti)
-
-  return
 
 end subroutine OLagNS_RI_A
 
@@ -702,8 +695,6 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,TJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     call DGEMM_('N','N',NT*NJ,NCHO,NV*NL,One,TJVL,NT*NJ,Cho_Ket,NV*NL,One,Cho_BraD,NT*NJ)
   end if
 
-  return
-
 end subroutine OLagNS_RI_B
 
 subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
@@ -786,8 +777,6 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   call Deallocate_GA_Array(ipT)
   if (do_csf) call Deallocate_GA_Array(ipTanti)
-
-  return
 
 end subroutine OLagNS_RI_C
 
@@ -888,8 +877,6 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
   call Deallocate_GA_Array(ipT)
   if (do_csf) call Deallocate_GA_Array(ipTanti)
 
-  return
-
 end subroutine OLagNS_RI_D1
 
 subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,AUVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
@@ -963,8 +950,6 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,AUVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
     call Deallocate_GA_Array(ipT)
     if (do_csf) call Deallocate_GA_Array(ipTanti)
   end if
-
-  return
 
 end subroutine OLagNS_RI_D2
 
@@ -1134,13 +1119,11 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     end if
   end if
 
-  return
-
 end subroutine OLagNS_RI_E
 
 subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
 
-  use SUPERINDEX, only: KTGTU, KTGEU, KAGTB, KAGEB
+  use SUPERINDEX, only: KAGEB, KAGTB, KTGEU, KTGTU
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NC, NX, NCHO
   real(kind=wp), intent(out) :: AUCX(NA,NU,NC,NX)
@@ -1268,8 +1251,6 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
     call DGEMM_('T','N',NC*NX,NCHO,NA*NU,One,AUCX,NA*NU,Cho_Bra,NA*NU,One,Cho_KetD,NC*NX)
     call DGEMM_('N','N',NA*NU,NCHO,NC*NX,One,AUCX,NA*NU,Cho_Ket,NC*NX,One,Cho_BraD,NA*NU)
   end if
-
-  return
 
 end subroutine OLagNS_RI_F
 
@@ -1438,8 +1419,6 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD
     if (DoM) call Deallocate_GA_Array(ipTM)
 
   end do
-
-  return
 
 end subroutine OLagNS_RI_G
 
@@ -1677,9 +1656,7 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
           end do
         end do
         call DGEMM_('T','N',NASZ*NJSZ,NCHO,NC*NL,One,AJCL,NC*NL,Cho_Ket,NC*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-        if (.not. Sym_AJCL) then
-          call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1,1),NC*NL,One,Cho_BraD,NA*NJ)
-        end if
+        if (.not. Sym_AJCL) call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1,1),NC*NL,One,Cho_BraD,NA*NJ)
 
       end do
     end do
@@ -1691,8 +1668,6 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
 
   unused_var(cho_bra)
   unused_var(cho_ketd)
-
-  return
 
 end subroutine OLagNS_RI_H
 
@@ -1808,8 +1783,8 @@ end subroutine Read_T
 
 function T_Fits(NASP,NISP,NASM,NISM)
 
-  integer(kind=iwp), intent(in) :: NASP, NISP, NASM, NISM
   logical(kind=iwp) :: T_Fits
+  integer(kind=iwp), intent(in) :: NASP, NISP, NASM, NISM
   integer(kind=iwp) :: memmax, NTLOC
 
   !! Check that both amplitude arrays and the buffer of Read_T fit in memory

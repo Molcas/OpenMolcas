@@ -60,6 +60,4 @@ end do
 nD = mD
 call iVcPrt('Remove_High_Exponents: iD',' ',iD,nD)
 
-return
-
 end subroutine Remove_High_Exponents

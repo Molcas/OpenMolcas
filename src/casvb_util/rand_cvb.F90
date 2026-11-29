@@ -117,7 +117,7 @@ real(kind=wp), parameter :: xx = 4194304.0_wp
 !***FIRST EXECUTABLE STATEMENT  RAND
 if (r > Zero) then
 
-  ix1 = int(mod(r,One)*xx+Half)
+  ix1 = int(mod(r,One)*xx+Half,kind=iwp)
   ix0 = mod(ix1,sc)
   ix1 = (ix1-ix0)/sc
 
@@ -136,7 +136,5 @@ end if
 
 rand = real(ix1*sc+ix0,kind=wp)
 rand_cvb = rand/xx
-
-return
 
 end function rand_cvb

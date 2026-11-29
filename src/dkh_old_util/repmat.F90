@@ -14,6 +14,7 @@
 
 subroutine repmat(idbg,bInt,sInt,donorm)
 
+use Index_Functions, only: iTri, nTri_Elem
 use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, nCnttp, nPrimr, nrBas, rCof
 use Symmetry_Info, only: nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -27,14 +28,13 @@ integer(kind=iwp), intent(in) :: idbg
 real(kind=wp), intent(in) :: bInt(*)
 real(kind=wp), intent(_OUT_) :: sInt(*)
 logical(kind=iwp), intent(in) :: donorm
-integer(kind=iwp) :: ip, istart, jp, kp, nAngrMax, nAtomTot, nc, np, nrBasTot
-real(kind=wp) :: finish, kpp
+integer(kind=iwp) :: i, ia, iBas, ibasL, ic, icnt, iCnttp, icon, iCont, indb, indbL, ip, ipbasL, iPrim, iPrint, istart, iSym, j, &
+                     jbas, jbasL, jcon, jp, jpbasL, jPrim, k, ka, kbias, kc, kcL, kp, la, mp, nAngrMax, nAtomTot, nc, np, &
+                     nrBasTot, nSym, numck, numcl
+real(kind=wp) :: finish, kpp, sum_
 logical(kind=iwp) :: New_Center, New_l, New_m, Old_Center, Old_l
 integer(kind=iwp), allocatable :: icaddr(:), ihelp(:,:), mcaddr(:), numb(:), numc(:)
 real(kind=wp), allocatable :: fin(:,:), mag(:,:), pa(:), scr(:,:), u2c(:,:), u2ct(:,:)
-integer(kind=iwp) :: i, ia, iBas, ibasL, ic, icnt, iCnttp, icon, iCont, ilarge, indb, indbL, ipbasL, iPrim, iPrint, ismall, iSym, &
-                     j, jbas, jbasL, jcon, jpbasL, jPrim, k, ka, kbias, kc, kcL, la, mp, nSym, numck, numcl
-real(kind=wp) :: sum_
 
 ! contracted basis, atomic basis functions
 !
@@ -193,10 +193,8 @@ if (donorm) then
           jpbasL = mcaddr(jbasL)-1
           do jPrim=1,numb(jbasL)
             jpbasL = jpbasL+1
-            ilarge = max(ipbasL,jpbasL)
-            ismall = min(ipbasL,jpbasL)
             kp = kp+1
-            indb = indbL+(ilarge*(ilarge-1))/2+ismall
+            indb = indbL+iTri(ipbasL,jpbasL)
             sum_ = sum_+bint(indb)*rCof(icaddr(ibasL)+iPrim)*rCof(icaddr(jbasL)+jPrim)
             if (idbg > 0) then
               write(idbg,*) indb,icaddr(ibasL)+iPrim,icaddr(jbasL)+jPrim
@@ -209,7 +207,7 @@ if (donorm) then
       end do
     end do
     kcL = kcL+nrBas(iSym)
-    indbL = indbL+(nBas(iSym-1)*(nBas(iSym-1)+1))/2
+    indbL = indbL+nTri_Elem(nBas(iSym-1))
     !if (idbg > 0) write(idbg,*) ipbasL,jpbasL,kp
   end do
 
@@ -302,7 +300,5 @@ call mma_deallocate(icaddr)
 call mma_deallocate(mcaddr)
 call mma_deallocate(numb)
 call mma_deallocate(numc)
-
-return
 
 end subroutine repmat

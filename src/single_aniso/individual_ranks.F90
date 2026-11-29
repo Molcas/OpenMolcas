@@ -276,6 +276,4 @@ call mma_deallocate(ListKQ)
 call mma_deallocate(rankKQ)
 call mma_deallocate(projKQ)
 
-return
-
 end subroutine individual_ranks

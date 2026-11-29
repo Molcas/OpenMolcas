@@ -49,6 +49,4 @@ do u=2,no
   uvm = uvm+u-1
 end do
 
-return
-
 end subroutine MkT_C78od

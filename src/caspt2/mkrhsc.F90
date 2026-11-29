@@ -31,13 +31,12 @@ use caspt2_module, only: NAES, NASHT, NINDEP, NISH, NORB, NSSH, NSSH, NSYM, NTUV
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, NFIMO, nERI, nSCR
 real(kind=wp), intent(inout) :: FIMO(NFIMO), ERI(nERI), SCR(nSCR)
-
 integer(kind=iwp) :: IA, IATOT, IBUF, ICASE, IFIMO, ISYM, ISYMT, ISYMU, ISYMUV, ISYMV, IT, ITABS, ITTOT, IU, IUABS, IUTOT, IV, &
                      IVABS, IVTOT, IW, IW1, IW2, IYABS, IYYW, IYYWA, LW, NAS, NFIMOES, NFNXT, NIS, NV
 real(kind=wp) :: ONEADD, rSUM
+integer(kind=iwp), parameter :: iState = 1
 
 NFNXT = 0
 do ISYM=1,NSYM

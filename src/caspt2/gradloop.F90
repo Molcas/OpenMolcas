@@ -158,8 +158,8 @@ subroutine Iter_Timing()
     write(u6,*)
     write(u6,'(A,I6)') '  CASPT2 TIMING INFO FOR STATE ',MSTATE(JSTATE)
     write(u6,*)
-    write(u6,'(A)') '                         cpu time  (s)  wall time (s) '
-    write(u6,'(A)') '                         -------------  ------------- '
+    write(u6,'(A)') '                         cpu time  (s)  wall time (s)'
+    write(u6,'(A)') '                         -------------  -------------'
     write(u6,*)
     write(u6,'(A,2F14.2)') '  Group initialization  ',CPUGIN,TIOGIN
     write(u6,'(A,2F14.2)') '  - Fock matrix build   ',CPUFMB,TIOFMB

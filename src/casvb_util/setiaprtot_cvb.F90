@@ -27,6 +27,4 @@ call dpci2vb_cvb(tmp,dum1,dum2,0,dum3,4)
 call setiaprtot2_cvb(tmp,iapr,ixapr,ibpr,ixbpr,npvb,nda,ndb)
 call mma_deallocate(tmp)
 
-return
-
 end subroutine setiaprtot_cvb

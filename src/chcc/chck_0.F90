@@ -26,6 +26,4 @@ end do
 
 write(u6,*) ' Nonzero elements ',bad,dim_
 
-return
-
 end subroutine Chck_0

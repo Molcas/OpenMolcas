@@ -19,7 +19,7 @@ subroutine Rd1Int_FFPT()
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nAtoms, nBas, nSym, Coor, Header
+use FFPT_Global, only: Coor, Header, nAtoms, nBas, nSym
 use stdalloc, only: mma_allocate
 
 implicit none
@@ -37,7 +37,5 @@ call Get_iArray('nBas',nBas,nSym)
 call Get_iScalar('Unique atoms',nAtoms)
 call mma_allocate(Coor,3,nAtoms,label='Coor')
 call Get_dArray('Unique Coordinates',Coor,3*nAtoms)
-
-return
 
 end subroutine Rd1Int_FFPT

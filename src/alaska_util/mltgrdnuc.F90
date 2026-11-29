@@ -63,6 +63,4 @@ do ixop=0,nOrdOp
   end do
 end do
 
-return
-
 end subroutine MltGrdNuc

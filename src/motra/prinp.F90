@@ -28,9 +28,9 @@ implicit none
 real(kind=wp), intent(in) :: CMO(*)
 integer(kind=iwp) :: i, left, lLine, lPaper, nLine
 real(kind=wp) :: Ene, ThrEne, ThrOcc
+logical(kind=iwp) :: PrEne, PrOcc
 character(len=120) :: Line, StLine
 character(len=8) :: Frmt
-logical(kind=iwp) :: PrOcc, PrEne
 
 !----------------------------------------------------------------------*
 ! Start and define the paper width                                     *
@@ -53,11 +53,9 @@ if (nTit > 0) then
   nLine = nTit+5
   do i=1,nLine
     Line = ''
-    if (i == 1 .or. i == nLine) Line = StLine
+    if ((i == 1) .or. (i == nLine)) Line = StLine
     if (i == 3) Line = 'Project:'
-    if (i >= 4 .and. i <= nLine-2) then
-      Line = Title(i-3)
-    end if
+    if ((i >= 4) .and. (i <= nLine-2)) Line = Title(i-3)
     call Center_Text(Line)
     write(u6,Frmt) '*'//Line//'*'
   end do
@@ -98,9 +96,7 @@ write(u6,'(6X,A,T35,8i4)') 'Deleted orbitals:',(nDel(i),i=1,nSym)
 write(u6,'(6X,A,T35,8i4)') 'Number of orbitals used:',(nOrb(i),i=1,nSym)
 if (iAutoCut == 1) then
   write(u6,'(6X,A)') 'Automatic orbital deletion is turned on'
-  if (iAutoCut == 1) then
-    write(u6,'(6X,A,T35,8F10.8)') 'Cutting thresholds:',(CutThrs(i),i=1,nSym)
-  end if
+  if (iAutoCut == 1) write(u6,'(6X,A,T35,8F10.8)') 'Cutting thresholds:',(CutThrs(i),i=1,nSym)
 end if
 if (iRFpert /= 0) then
   write(u6,*)
@@ -128,7 +124,5 @@ end if
 !----------------------------------------------------------------------*
 ! Normal termination                                                   *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine PrInp

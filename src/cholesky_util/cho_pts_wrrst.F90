@@ -12,12 +12,11 @@
 !***********************************************************************
 
 subroutine Cho_PTS_WrRst(irc,NVT,l_NVT)
-!
 ! Thomas Bondo Pedersen, April 2010.
 !
 ! Purpose: Write restart files (parallel two-step algorithm).
 
-use Cholesky, only: InfRed, InfVec, LuCho, LuMap, LuRed, LuRst, MaxVec, nnBstR, NumCho, nSym
+use Cholesky, only: InfRed, InfVec, LuCho, LuMap, LuRed, LuRst, MaxVec, nnBstR, nSym, NumCho
 use Cholesky_procedures, only: Cho_X_GetIP_InfVec
 #ifdef _DEBUGPRINT_
 use Cholesky, only: LuPri

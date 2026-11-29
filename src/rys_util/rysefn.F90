@@ -32,7 +32,7 @@ subroutine RysEFn(xyz2D,xyz2Dn,nArg,mArg,nRys,neMin,neMax,nfMin,nfMax,EFInt,meMi
 ! The _CHECK_R3_TERM_ option will test the 1/R**3 code by computing a single integral as (x**2+y**2+z**2)/r**3 = 1/r
 ! That is it should generate the regular ERIs.
 
-use Index_Functions, only: iTri_Rev, C3_Ind
+use Index_Functions, only: C3_Ind, iTri_Rev, nTri_Elem1
 #ifdef _CHECK_R3_TERM_
 use Constants, only: Zero
 #endif
@@ -86,8 +86,8 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-ne = (neMax+1)*(neMax+2)/2
-nf = (nfMax+1)*(nfMax+2)/2
+ne = nTri_Elem1(neMax)
+nf = nTri_Elem1(nfMax)
 
 do ief=1,ne*nf
   if_ = (ief-1)/ne+1
@@ -187,7 +187,5 @@ do iab=meMin,meMax
   end do
 end do
 #endif
-
-return
 
 end subroutine RysEFn

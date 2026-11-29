@@ -11,7 +11,7 @@
 
 subroutine gugadrt_rcas(id,indd)
 
-use gugadrt_global, only: iseg_downwei, iprint, ja, ja_sys, jb, jb_sys, jc_sys, jd, jj, jm, jroute_sys, js, jt, jv, kk, lsm_inn, &
+use gugadrt_global, only: iprint, iseg_downwei, ja, ja_sys, jb, jb_sys, jc_sys, jd, jj, jm, jroute_sys, js, jt, jv, kk, lsm_inn, &
                           max_innorb, max_node, max_ref, mxnode, n_electron, ng_sm, no, norb_dz, norb_inn, ns_sm, nu_ad
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -30,14 +30,14 @@ call mma_allocate(iwy,[1,4],[0,max_node],label='iwy')
 call mma_allocate(jc,max_node,label='jc')
 call mma_allocate(locu,8,max_ref,label='locu')
 call mma_allocate(noh,[0,max_innorb],label='noh')
-write(u6,*) ' '
+write(u6,*)
 write(u6,*) 'now generate distinct row tableau'
-noh = 0
-itm = 0
-iwy = 0
-ind = 0
-locu = 0
-jc = 0
+noh(:) = 0
+itm(:) = 0
+iwy(:,:) = 0
+ind(:,:) = 0
+locu(:,:) = 0
+jc(:) = 0
 
 nel = n_electron
 nm = ns_sm
@@ -98,7 +98,7 @@ do node=18,25
   jm(node) = ims
 end do
 if (jroute_sys > 1) then
-! d'_node
+  ! d'_node
   imd = 0
   do node=26,33
     imd = imd+1
@@ -114,7 +114,7 @@ if (jroute_sys > 1) then
   end do
 end if
 if (jroute_sys > 2) then
-! t'_node
+  ! t'_node
   imt = 0
   do node=34,41
     imt = imt+1
@@ -154,9 +154,7 @@ do
       ind(i,jk) = ind(i,j)
     end do
     inb = 0
-    if (kk(j) == norb_inn-1) then
-      call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
-    end if
+    if (kk(j) == norb_inn-1) call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
     if (inb > 2) then
       jk = jk-1
       jj(1,j) = 0
@@ -180,9 +178,7 @@ do
       if (.not. flag) then
         jj(1,j) = jk
         kk(jk) = kk(j)+1
-        if (kk(jk) /= kk(jk-1)) then
-          no(k0) = jk-1
-        end if
+        if (kk(jk) /= kk(jk-1)) no(k0) = jk-1
       end if
     end if
   end if
@@ -201,9 +197,7 @@ do
     end do
     ind(lsm_inn(kk(j)+1),jk) = ind(lsm_inn(kk(j)+1),j)+1
     inb = 0
-    if (kk(j) == norb_inn-1) then
-      call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
-    end if
+    if (kk(j) == norb_inn-1) call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
     if (inb > 2) then
       jk = jk-1
       jj(2,j) = 0
@@ -227,9 +221,7 @@ do
       if (.not. flag) then
         jj(2,j) = jk
         kk(jk) = kk(j)+1
-        if (kk(jk) /= kk(jk-1)) then
-          no(k0) = jk-1
-        end if
+        if (kk(jk) /= kk(jk-1)) no(k0) = jk-1
       end if
     end if
   end if
@@ -250,9 +242,7 @@ do
       end do
       ind(lsm_inn(kk(j)+1),jk) = ind(lsm_inn(kk(j)+1),j)+1
       inb = 0
-      if (kk(j) == norb_inn-1) then
-        call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
-      end if
+      if (kk(j) == norb_inn-1) call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
       if (inb > 2) then
         jk = jk-1
         jj(3,j) = 0
@@ -276,9 +266,7 @@ do
         if (.not. flag) then
           jj(3,j) = jk
           kk(jk) = kk(j)+1
-          if (kk(jk) /= kk(jk-1)) then
-            no(k0) = jk-1
-          end if
+          if (kk(jk) /= kk(jk-1)) no(k0) = jk-1
         end if
       end if
     end if
@@ -296,9 +284,7 @@ do
     end do
     ind(lsm_inn(kk(j)+1),jk) = ind(lsm_inn(kk(j)+1),j)+2
     inb = 0
-    if (kk(j) == norb_inn-1) then
-      call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
-    end if
+    if (kk(j) == norb_inn-1) call gugadrt_check_rcas3(jk,ind,inb,ndj,locu)
     if (inb > 2) then
       jk = jk-1
       jj(4,j) = 0
@@ -322,9 +308,7 @@ do
       if (.not. flag) then
         jj(4,j) = jk
         kk(jk) = kk(j)+1
-        if (kk(jk) /= kk(jk-1)) then
-          no(k0) = jk-1
-        end if
+        if (kk(jk) /= kk(jk-1)) no(k0) = jk-1
       end if
     end if
     ! v=0
@@ -509,9 +493,8 @@ end if
 
 do j=1,id
   kk(j) = kk(j)+1
-  if (iprint == 1) then
+  if (iprint == 1) &
     write(u6,507) j,kk(j),ja(j),jb(j),jm(j),jj(1,j),jj(2,j),jj(3,j),jj(4,j),iwy(2,j),iwy(3,j),iwy(4,j),iwy(1,j),(ind(i,j),i=1,8)
-  end if
 end do
 write(u6,*) 'end of rcas, drt ..........'
 write(u6,*)

@@ -24,9 +24,9 @@ subroutine DrvNQ_Inner(Kernel,Func,Maps2p,nSym,list_s,list_exp,list_bas,nShell,l
 !***********************************************************************
 
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
-use Symmetry_Info, only: nIrrep, iOper
+use Symmetry_Info, only: iOper, nIrrep
 use KSDFT_Info, only: do_pdftpot, FA_time, FI_time, Funcaa, Funcbb, Funccc, PUVX_time, sp_time
-use nq_Grid, only: l_casdft, D1UnZip, P2UnZip
+use nq_Grid, only: D1UnZip, l_casdft, P2UnZip
 use nq_MO, only: D1MO, P2MO
 use nq_Structure, only: Close_Info_Ang
 use nq_Info, only: Dens_a1, Dens_a2, Dens_b1, Dens_b2, Dens_I, Dens_t1, Dens_t2, Functional_type, Grad_I, iOpt_Angular, &
@@ -38,6 +38,7 @@ use Constants, only: Zero, Half, Quart
 use Definitions, only: wp, iwp
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: nBas
 use KSDFT_Info, only: KSDFA, LuMC, LuMT
 use Definitions, only: u6
@@ -47,8 +48,8 @@ implicit none
 procedure(DFT_FUNCTIONAL) :: Kernel
 integer(kind=iwp), intent(in) :: nShell, nSym, Maps2p(nShell,0:nSym-1), nNQ, nFckDim, nFckInt, nD, mGrid, nP2_ontop, nTmpPUVX, &
                                  nGrad, mAO, mdRho_dR
-integer(kind=iwp), intent(out) :: list_s(nSym*nShell), list_exp(nSym*nShell), list_bas(2,nSym*nShell), list_p(nNQ)
 real(kind=wp), intent(inout) :: Func, FckInt(nFckInt,nFckDim), Grad(nGrad)
+integer(kind=iwp), intent(out) :: list_s(nSym*nShell), list_exp(nSym*nShell), list_bas(2,nSym*nShell), list_p(nNQ)
 real(kind=wp), intent(in) :: Density(nFckInt,nD)
 logical(kind=iwp), intent(in) :: Do_Mo, Do_Grad
 integer(kind=iwp) :: id, iIrrep, iSB, ix, iy, iyz, iz, jx, jxyz, jy, jyz, jz
@@ -87,7 +88,7 @@ if (l_casdft) then
   write(LuMT,'(A)') ' Here densities are original ones.'
   write(LuMT,*) ' Used by translated functional: ',KSDFA(1:8)
   write(LuMT,'(A)') '     X    ,     Y    ,     Z    ,       d_a*W     ,       d_b*W     ,       dTot*W    ,       Weights   ,'// &
-                    '          dTot '
+                    '          dTot'
 # endif
 
   call CalcOrbOff()
@@ -252,7 +253,7 @@ if (.not. Do_Grad) then
     nB = nBas(iIrrep)
     if (nB > 0) then
       call TriPrt('Final FckInt(Alpha)',' ',FckInt(iOff,1),nB)
-      lB = nB*(nB+1)/2
+      lB = nTri_Elem(nB)
       iOff = iOff+lB
     end if
   end do
@@ -262,7 +263,7 @@ if (.not. Do_Grad) then
       nB = nBas(iIrrep)
       if (nB > 0) then
         call TriPrt('Final FckInt(Beta)',' ',FckInt(iOff,2),nB)
-        lB = nB*(nB+1)/2
+        lB = nTri_Elem(nB)
         iOff = iOff+lB
       end if
     end do
@@ -361,7 +362,5 @@ if (l_casdft) then
   close(LuMT)
 end if
 #endif
-
-return
 
 end subroutine DrvNQ_Inner

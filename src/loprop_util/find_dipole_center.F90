@@ -91,6 +91,4 @@ call xflush(u6)
 !?? write(u6,'(A,3F18.10)') 't_sum, r_best, golden = ',t, r_best, golden
 !?? call xflush(u6)
 
-return
-
 end subroutine Find_Dipole_Center

@@ -22,6 +22,4 @@ character(len=*), intent(in) :: Location, Text1, Text2
 call SysWarnMsg(Location,Text1,Text2)
 call Quit(rc)
 
-return
-
 end subroutine SysQuitMsg

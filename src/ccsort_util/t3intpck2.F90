@@ -64,6 +64,4 @@ if (length > 0) then
   call ddafile(lunt3,1,r(1,1,1),length,iaddr)
 end if
 
-return
-
 end subroutine t3intpck2

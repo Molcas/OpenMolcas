@@ -213,6 +213,4 @@ if (iprint >= 2) then
   write(u6,'(a,F12.4)') 'E = ',E_factor
 end if
 
-return
-
 end subroutine DMATRIX

@@ -19,6 +19,7 @@
 
 subroutine EXCH(ISYP,ISYI,ISYQ,ISYJ,II,IJ,ERI,SCR)
 
+use Index_Functions, only: iTri, nTri_Elem
 use Intgrl, only: IAD2M, LUINTMZ, NORBZ, NOSHZ, NSYMZ
 use Definitions, only: wp, iwp
 
@@ -36,7 +37,7 @@ NO2 = NORBZ(ISYQ)
 NBUF = NO1*NO2
 if (NBUF == 0) return
 
-NDIM2M = (NSYMZ*(NSYMZ+1))/2
+NDIM2M = nTri_Elem(NSYMZ)
 if (ISYP >= ISYQ) then
   ISY1 = ISYP
   ISY2 = ISYQ
@@ -59,23 +60,21 @@ end if
 ! block ISY1,ISY3,ISY2,ISY4.
 ! Disk address to symmetry block, and record nr:
 
-IS12 = (ISY1*(ISY1-1))/2+ISY2
+IS12 = iTri(ISY1,ISY2)
+IS34 = iTri(ISY3,ISY4)
 if (ISY3 > ISY4) then
-  IS34 = (ISY3*(ISY3-1))/2+ISY4
   IDISK = IAD2M(2,IS12+NDIM2M*(IS34-1))
   IREC = I4+NOSHZ(ISY4)*(I3-1)
 else if (ISY3 == ISY4) then
-  IS34 = (ISY3*(ISY3-1))/2+ISY4
+  IS34 = iTri(ISY3,ISY4)
+  IREC = iTri(I3,I4)
   if (I3 >= I4) then
     IDISK = IAD2M(2,IS12+NDIM2M*(IS34-1))
-    IREC = (I3*(I3-1))/2+I4
   else
     IDISK = IAD2M(2,IS12+NDIM2M*(IS34-1))
-    IREC = (I4*(I4-1))/2+I3
     TRANSP = .not. TRANSP
   end if
 else
-  IS34 = (ISY4*(ISY4-1))/2+ISY3
   IDISK = IAD2M(3,IS12+NDIM2M*(IS34-1))
   IREC = I3+NOSHZ(ISY3)*(I4-1)
 end if
@@ -97,7 +96,5 @@ if (TRANSP) then
 else
   call dDAFILE(LUINTMZ,2,ERI,NBUF,IDISK)
 end if
-
-return
 
 end subroutine EXCH

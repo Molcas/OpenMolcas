@@ -47,7 +47,6 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "warnings.h"
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: ICASE, ICASE1, ICASE2, ISL1, ISL2, ISL3, ISYM, ISYM1, ISYM2, M, M11, M12, M21, M22, MAXAIS, MEMBASE, MINBUF, &
                      MINPIQK, MMX, MRHS, MXLeft, MXLFT, N, NAS, NAS1, NAS2, NBOTTOM, NCH, nCLag, NCX, NDD, nDens, NEED, NEED0, &
                      NFIA, NFIT, NFTA, NG02, NG10, NG12, NG20, NG30, NGARR, ngrad, ngrad1, ngrad10, ngrad11, ngrad2, ngrad2_1, &
@@ -56,8 +55,8 @@ integer(kind=iwp) :: ICASE, ICASE1, ICASE2, ISL1, ISL2, ISL3, ISYM, ISYM1, ISYM2
                      nOMax, NPLBUF, NPoly, nPrp, nPrp1, nPrp2, nRHSP, nSgm1, nSgm2, nSigma, nSigma_inner, nSigma_outer, NSLag, &
                      nTG1, nTG2, nTG3, NumChT, nV, nVCUtil, nWLag, NX, NXA, NXS
 real(kind=wp) :: XX, YY
+integer(kind=iwp), parameter :: iState = 1, Magic = 119000
 integer(kind=iwp), external :: iParDiv
-integer(kind=iwp), parameter :: Magic = 119000
 
 ! Available workspace right now:
 call mma_MaxDBLE(MXLEFT)
@@ -81,7 +80,7 @@ if (CI_Lib_Space(iState)%nActEl > 0) then
   XX = Half*real(3*MXCI+3,kind=wp)
   YY = real(MXLFT,kind=wp)
   ! Allowed by memory:
-  NPLBUF = int(sqrt(YY+XX**2)-XX)
+  NPLBUF = int(sqrt(YY+XX**2)-XX,kind=iwp)
   ! Preferred size for efficiency:
   NPLBUF = max(MINBUF,NPLBUF)
   ! Actual max needed in-core:
@@ -615,7 +614,7 @@ NEED = max(NEED0,NPRP)
 if (NEED > MXLEFT) then
   if (NEED0 <= MXLEFT) then
     write(u6,'(5X,A)') repeat('*',26)
-    write(u6,'(5X,A)') ' Memory problem!! The memory is insufficient '
+    write(u6,'(5X,A)') ' Memory problem!! The memory is insufficient'
     write(u6,'(5X,A)') ' for the property section.'
     write(u6,'(5X,A,I5,A)') '* Need at least ',2+NEED/Magic,' MB *'
     if (do_grad) then
@@ -646,7 +645,7 @@ if (NEED > MXLEFT) then
     write(u6,'(5X,A)') repeat('*',40)
     write(u6,*)
     write(u6,*) ' Program will try to adapt'
-    write(u6,*) ' If it fails, please raise the memory to at least',2+max(NPOLY,int(0.55_wp*NMKRHS),NSIGMA)/Magic,' MB'
+    write(u6,*) ' If it fails, please raise the memory to at least',2+max(NPOLY,int(0.55_wp*NMKRHS,kind=iwp),NSIGMA)/Magic,' MB'
     write(u6,*) ' (Maybe more, this aint rocket science)'
     write(u6,*)
     write(u6,*) ' With print level DEBUG you will get some more'
@@ -658,7 +657,7 @@ if (NEED > MXLEFT) then
     write(u6,'(5X,A)') repeat('*',26)
     write(u6,*)
     write(u6,'(A,I6,A)') ' If possible, I would like to have   ',NEED0/Magic,' MB'
-    write(u6,'(A,I6,A)') ' Please raise the memory to at least ',max(NPOLY,int(0.55_wp*NMKRHS),NSIGMA)/Magic,' MB'
+    write(u6,'(A,I6,A)') ' Please raise the memory to at least ',max(NPOLY,int(0.55_wp*NMKRHS,kind=iwp),NSIGMA)/Magic,' MB'
     write(u6,*) ' (Maybe more, this aint rocket science)'
     write(u6,*)
     call Quit(_RC_MEMORY_ERROR_)

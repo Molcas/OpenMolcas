@@ -25,9 +25,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NDIMEN, MDIM, N, M
 real(kind=wp), intent(inout) :: A(NDIMEN,NDIMEN), B(NDIMEN,MDIM)
-real(kind=wp), intent(out) :: DET
+real(kind=wp), intent(out) :: DET, BUF(NDIMEN)
 integer(kind=iwp), intent(out) :: IPIV(NDIMEN), JPIV(NDIMEN)
-real(kind=wp), intent(out) :: BUF(NDIMEN)
 integer(kind=iwp) :: I, IDUM, IP, J, JP, K, KP, L, LP
 real(kind=wp) :: AM, AMAX, C, DIAG, SUMMA
 

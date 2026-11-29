@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_Setup(irc,EOcc,EVir)
-!
 ! Jonas Bostrom, Feb 2010
 !
 ! Purpose: Do some additional setup only needed for

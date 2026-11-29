@@ -50,8 +50,8 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: i, iCnttp, iDummer, iopt, iPrint, irc, iRout, lLine, nDiff, nGrad, nHess, nsAtom
 real(kind=wp) :: dum1, dum2, dum3, TCpu1, TCpu2, Time, TWall1, TWall2
-character(len=120) :: Lines
 logical(kind=iwp) :: DoRys, Run_MCLR
+character(len=120) :: Lines
 real(kind=wp), allocatable :: GradN(:), Hess(:), Temp(:)
 !integer(kind=iwp), parameter :: nLines = 12
 
@@ -100,7 +100,7 @@ CpuStat(:) = Zero
 !***********************************************************************
 !                                                                      *
 !     Check if a numerical procedure will be used
-!
+
 call SuperMac()
 !                                                                      *
 !***********************************************************************
@@ -151,7 +151,7 @@ if (lHss) then
   if (iPrint >= 6) then
     write(u6,*)
     write(u6,'(A)') 'The 2nd order derivatives of the one-electron integrals are calculated and contracted with the '// &
-                    'one-electron density matrix. '
+                    'one-electron density matrix.'
     write(u6,*)
   end if
   call Timing(dum1,Time,dum2,dum3)
@@ -168,7 +168,7 @@ end if
 if (lHss) then
   call DrvN2(Temp,nGrad)
   if (SHOW) call HssPrt(Temp,nHess)
-  Hess(:) = Hess+Temp
+  Hess(:) = Hess(:)+Temp(:)
   if (Show) call HssPrt(Hess,nHess)
 end if
 if (lGrd) then
@@ -238,12 +238,12 @@ if (.not. Onenly) then
 
   if (lHss) then
     call GADGOp(Temp,nHess,'+')
-    Temp(:) = Half*Temp
+    Temp(:) = Half*Temp(:)
     if (Show) call HssPrt(Temp,nHess)
 
     ! Accumulate contribution to the hessian!
 
-    Hess(:) = Hess+Temp
+    Hess(:) = Hess(:)+Temp(:)
 
     if (Show) then
       call Banner('Complete static Hessian',1,23)
@@ -287,7 +287,5 @@ if (Test) then
 else
   call Request_MCLR_Run(Run_MCLR,ireturn,iPrint)
 end if
-
-return
 
 end subroutine McKinley
