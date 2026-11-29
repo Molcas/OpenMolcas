@@ -683,7 +683,7 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
   type(LK_Work_Type), intent(in) :: W
   integer(kind=iwp), intent(in) :: jK, iThr, iSl
   real(kind=wp), intent(inout) :: KAcc(:)
-  integer(kind=iwp) :: ia, iaSh, iaSkip, ibSh, ibSkip, Inc, iOffAB, iOffShb, iSh, iShp, jK_a, lSh, mSh, n1, n2, nBs
+  integer(kind=iwp) :: ia, iaSh, iaSkip, ibSh, ibSkip, Inc, iOffAB, iSh, iShp, jK_a, lSh, mSh, n1, n2, nBs
   real(kind=wp) :: TCS1, TCS2, TCX1, TCX2, Tmp, TWS1, TWS2, TWX1, TWX2, xFab
   real(kind=wp), external :: DDot_
   character :: Mode, Mode2
@@ -751,8 +751,6 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
       ibSkip = merge(1,0,W%KeepL(ibSh,iSl,1))
 
       iShp = iTri(iaSh,ibSh)
-
-      iOffShb = W%kOffSh(ibSh,W%lSym)
 
       iOffAB = W%nnBfShp(iShp,W%lSym)
 

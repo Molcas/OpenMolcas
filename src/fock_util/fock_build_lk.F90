@@ -151,7 +151,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   type(SBA_Type) :: Laq, Lxy
   character(len=*), parameter :: SECNAM = 'Fock_Build_LK'
   integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
-  real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
+  real(kind=wp), external :: Cho_LK_ScreeningThreshold
 
 #include "warnings.h"
 

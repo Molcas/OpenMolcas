@@ -69,7 +69,7 @@ logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
 logical(kind=iwp), intent(in) :: XVecOff
 integer(kind=iwp) :: ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
                      ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, IVEC2, iVrs, jab, jAsh, jDen, jK, &
-                     jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, kDen, kOff(8), krs, kS, &
+                     jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, kOff(8), krs, kS, &
                      kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSym, LWORK, MaxAct, MaxB, MaxRedT, &
                      MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, nBatch, nChMo(8), nDen, nG2, nMat, nnA, &
                      nnO, nnShl_2, nRS, NumCV, NUMV, NumVT, nVec, nVrs
@@ -142,7 +142,6 @@ IREDC = -1 ! unknown reduced set in core
 
 nDen = 2 ! the two bi-orthonormal sets of orbitals
 if (Fake_CMO2) nDen = 1 ! MO1 = MO2
-kDen = nDen
 
 call CWTIME(TOTCPU1,TOTWALL1) ! start clock for total time
 
