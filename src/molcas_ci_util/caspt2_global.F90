@@ -73,8 +73,8 @@ integer(kind=iwp), parameter :: iVecG = 8, iVecL = 7
 integer(kind=iwp) :: CompressMPS = 0, idBoriMat(8,13) = 0, IDSAVGRD = 0, idSCMat(8,13) = 0, idSDMat(8,13) = 0, iParRHS, iPrGlb, &
                      iRoot1 = 0, iRoot2 = 0, iStpGrd = 1, jStLag = 0, LuAPT2 = 0, LUCIEX, LuCMOPT2 = 0, LUDMAT, LUDRA, LUDRATOT, &
                      LuGAMMA = 0, LUGRAD = 0, LUH0T(4), LUHLF1, LUHLF2, LUHLF3, LUINTM, LUONEM, LuPT2 = 0, LURHS(8), LUSBT, &
-                     LUSOLV, LuSTD = 0, nbuf1_grad = 0, nCLag = 0, NCMO = 0, NDREF = 0, nOLag = 0, NPREF = 0, nStpGrd = 1, &
-                     nTasks_grad = 0, NTAT = 0, NTORB = 0, nWLag = 0, sigma_p_exponent = 2
+                     LUSOLV, LuSTD = 0, nAmp_OLagNS = 0, nbuf1_grad = 0, nCLag = 0, NCMO = 0, NDREF = 0, nOLag = 0, NPREF = 0, &
+                     nStpGrd = 1, nTasks_grad = 0, NTAT = 0, NTORB = 0, nWLag = 0, sigma_p_exponent = 2
 real(kind=wp) :: cmpThr, cntThr, dnmThr, EMP2, imag_shift = Zero, ipea_shift = Zero, real_shift = Zero, sigma_p_epsilon = Zero
 logical(kind=iwp) :: do_csf = .false., do_grad = .false., do_lindep = .false., do_nac = .false., if_equalW = .true., &
                      if_FroSCF = .false., if_invar = .true., if_invaria = .true., if_SSDM = .false.
@@ -91,8 +91,8 @@ public :: Buff, CLag, CLagFull, CMO, CMO_Internal, CMOPT2, cmpThr, cntThr, Compr
           FIFASA_all, FIMO, FIMO_all, idBoriMat, IDCIEX, IDSAVGRD, idSCMat, IDSCT, idSDMat, IDTCEX, IDXB, if_equalW, if_FroSCF, &
           if_invar, if_invaria, if_SSDM, imag_shift, iParRHS, ipea_shift, iPrGlb, iRoot1, iRoot2, iStpGrd, iTasks_grad, iVecG, &
           iVecL, jStLag, LISTS, LuAPT2, LUCIEX, LuCMOPT2, LUDMAT, LUDRA, LUDRATOT, LuGAMMA, LUGRAD, LUH0T, LUHLF1, LUHLF2, LUHLF3, &
-          LUINTM, LUONEM, LuPT2, LURHS, LUSBT, LUSOLV, LUSTD, nbuf1_grad, nCLag, NCMO, NDREF, nOLag, NPREF, nStpGrd, nTasks_grad, &
-          NTAT, NTORB, nWLag, OLag, OLagFull, OMGDER, PIQK, PREF, RDMSCF, real_shift, sigma_p_epsilon, sigma_p_exponent, SLag, &
-          TAT, TORB, TraFro, Weight, WLag
+          LUINTM, LUONEM, LuPT2, LURHS, LUSBT, LUSOLV, LUSTD, nAmp_OLagNS, nbuf1_grad, nCLag, NCMO, NDREF, nOLag, NPREF, nStpGrd, &
+          nTasks_grad, NTAT, NTORB, nWLag, OLag, OLagFull, OMGDER, PIQK, PREF, RDMSCF, real_shift, sigma_p_epsilon, &
+          sigma_p_exponent, SLag, TAT, TORB, TraFro, Weight, WLag
 
 end module caspt2_global

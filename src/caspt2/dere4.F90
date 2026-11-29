@@ -92,6 +92,9 @@ end do
 
 ! Dummy values necessary for fooling syntax checkers:
 call mma_MaxDBLE(memmax)
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call GAIGOP_SCAL(memmax,'min')
+#endif
 ! Use *almost* all remaining memory:
 memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
@@ -188,9 +191,9 @@ if (iPrGlb >= VERBOSE) then
     end if
   end if
   if (do_xvec .and. do_yvec) then
-    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
-  else if (do_xvec .and. (.not. do_yvec)) then
     i = nconf+mxci+memory_per_xy2*nxyvec+memory_per_z*nzvec
+  else if (do_xvec .and. (.not. do_yvec)) then
+    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
   end if
   write(u6,'(2X,A,F16.9,A)') ' memory allocated:   ',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
   call mma_MaxDBLE(memmax)
@@ -245,7 +248,7 @@ if (NXYVEC > 0) then
         call TIMING(CPTF0,CPE,TIOTF0,TIOE)
       end if
       !! Construct XYder for X*E and Y*E
-      call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYcont,XYder)
+      call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,CI,XYcont,XYder,ZVEC,XYtmp)
       if (iPrGlb >= VERBOSE) then
         call TIMING(CPTF10,CPE,TIOTF10,TIOE)
         CPUT = CPTF10-CPTF0
@@ -282,7 +285,7 @@ if (NXYVEC > 0) then
         call NEVPT2_E4_derivative1(iSym0,iSym,NLEV,idx2ij,ipxysta,ipxyend,BDERA,BDERC,XYcont)
         call NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,BDERA,BDERC,XYcont,XYcontder,XYder,ZVEC, &
                                    XYtmp)
-        call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYcont,XYder)
+        call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,CI,XYcont,XYder,ZVEC,XYtmp)
         call NEVPT2_E4_XYder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYder,Gder,Zder)
         call NEVPT2_E4_XYder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,XYvec,XYder,XYcont,XYcontder,ZVEC,Zder,CLag, &
                               Gder,XYtmp)
