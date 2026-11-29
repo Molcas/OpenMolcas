@@ -949,14 +949,17 @@ subroutine LK_Work_Check(W,C,K,DiaH,C2)
 ! (and W%C2) point at the caller's arrays, i.e. unless no copy-in temporary was made for the TARGET
 ! dummies of LK_Work_Block (the pointers would then dangle). The dummies here are assumed-shape
 ! without CONTIGUOUS and are therefore never copied. One check per block, outside the hot loops.
+! A zero-size array (e.g. a symmetry block without basis functions) is not checked: associated()
+! is always .false. for a zero-size target, and nothing is accessed through such a pointer.
 
   type(LK_Work_Type), intent(in) :: W
   real(kind=wp), target, intent(in) :: C(:,:), K(:), DiaH(:,:)
   real(kind=wp), target, intent(in), optional :: C2(:,:)
   logical(kind=iwp) :: OK
 
-  OK = associated(W%C,C) .and. associated(W%K,K) .and. associated(W%DiaH,DiaH)
-  if (present(C2)) OK = OK .and. associated(W%C2,C2)
+  OK = ((size(C) == 0) .or. associated(W%C,C)) .and. ((size(K) == 0) .or. associated(W%K,K)) .and. &
+       ((size(DiaH) == 0) .or. associated(W%DiaH,DiaH))
+  if (present(C2)) OK = OK .and. ((size(C2) == 0) .or. associated(W%C2,C2))
   if (.not. OK) call SysAbendMsg('LK_Work_Block','work pointers do not alias the caller''s arrays','(copy-in temporary)')
 
 end subroutine LK_Work_Check
