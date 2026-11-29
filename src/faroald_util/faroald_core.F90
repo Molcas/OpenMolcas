@@ -90,27 +90,36 @@ public :: mma_allocate, mma_deallocate
 
 contains
 
-subroutine Faro_Init(nactel,nasht,ispin,full)
+subroutine Faro_Init(nactel,nasht,ispin,full,ms2)
 ! Fills in the global data of the module, in preparation for the
 ! Faro_sigma_update routine.
 ! full: also the excitation tables and occupation patterns of the full
 ! (CAS) string and determinant spaces (Faro_sigma_update, densities, traci);
 ! not needed for the string-driven RAS code (Faroald_RAS), which only uses
 ! the sizes, the rank tables and the integrals.
+! ms2 (optional): 2 M_S of the determinants (default 2S); the CSF -> det
+! expansion at M_S < S is for transition densities between spins (RASSI).
 
 use Faroald_SecQuant, only: Faro_rank_init
 
 integer(kind=iwp), intent(in) :: nactel, nasht, ispin
 logical(kind=iwp), intent(in) :: full
+integer(kind=iwp), intent(in), optional :: ms2
+integer(kind=iwp) :: m2
 
 Faro_nEl = nactel
 Faro_nOrb = nasht
 Faro_mult = ispin
 
-! compute alpha/beta subsets
-Faro_nela = (Faro_nEl+(Faro_mult-1))/2
+! compute alpha/beta subsets: the determinants of M_S = ms2/2 (optional,
+! default M_S = S)
+m2 = Faro_mult-1
+if (present(ms2)) m2 = ms2
+if ((abs(m2) > Faro_mult-1) .or. (mod(Faro_mult-1-m2,2) /= 0)) &
+  call SysAbendMsg('Faro_Init','2 M_S is not one of 2S, 2S-2, ..., -2S','')
+Faro_nela = (Faro_nEl+m2)/2
 Faro_nhoa = Faro_nOrb-Faro_nela
-Faro_nelb = (Faro_nEl-(Faro_mult-1))/2
+Faro_nelb = (Faro_nEl-m2)/2
 Faro_nhob = Faro_nOrb-Faro_nelb
 Faro_ndeta = Faro_Binom(Faro_nela,Faro_nOrb)
 Faro_ndetb = Faro_Binom(Faro_nelb,Faro_nOrb)
@@ -322,7 +331,7 @@ subroutine sigma1(k,g,sgm,psi,ibsta,ibend)
         sgm(1:Faro_ndeta,ib) = sgm(1:Faro_ndeta,ib)+f(jb)*psi(1:Faro_ndeta,jb)
       end if
     end do
-    if (kb > Faro_max_ex2b) stop 'exceeded max double excitations'
+    if (kb > Faro_max_ex2b) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -373,7 +382,7 @@ subroutine sigma2(k,g,sgm,psi,iasta,iaend)
         sgm(1:Faro_ndetb,ia) = sgm(1:Faro_ndetb,ia)+f(ja)*psi(:,ja)
       end if
     end do
-    if (ka > Faro_max_ex2a) stop 'exceeded max double excitations'
+    if (ka > Faro_max_ex2a) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -449,7 +458,7 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
 #         endif
           Vtmp(1:n_couples) = Vtmp(1:n_couples)+f(ib)*Ctmp(1:n_couples,ib)
         end if
-        if (kb > Faro_max_ex1b) stop 'exceeded max single excitations'
+        if (kb > Faro_max_ex1b) call SysAbendMsg('faroald','exceeded max single excitations','')
         ! s3(R_ia,ib) = s3(R_ia,ib) + V(ia)
         do i=1,n_couples
           sgm(ia(i),ib) = sgm(ia(i),ib)+Vtmp(i)

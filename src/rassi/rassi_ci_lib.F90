@@ -28,8 +28,9 @@ private
 logical(kind=iwp) :: Lib_Ready = .false.
 integer(kind=iwp) :: nLib_Pairs = 0
 
-public :: RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Overlap, RASSI_CI_Report, RASSI_CI_Same_Graph, &
-          RASSI_CI_TDM1, RASSI_CI_TDM2
+public :: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, &
+          RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Report, RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, &
+          RASSI_CI_TDM2
 
 contains
 
@@ -62,6 +63,109 @@ function RASSI_CI_Same_Graph(NActE1,MPlet1,nHole11,nEle31,WfTp1,NActE2,MPlet2,nH
          (WfTp1 == 'GENERAL') .and. (WfTp2 == 'GENERAL')
 
 end function RASSI_CI_Same_Graph
+
+!> Are the wave functions of the two JobIphs a pair of spins S and S+-1 with
+!> the same electrons and RAS restrictions (the spin-orbit pairs, whose
+!> 1-TDMs come from a common determinant space, RASSI_CI_Det_Setup)?
+function RASSI_CI_Spin_Pair(NActE1,MPlet1,nHole11,nEle31,WfTp1,NActE2,MPlet2,nHole12,nEle32,WfTp2) result(Pair)
+
+  logical(kind=iwp) :: Pair
+  integer(kind=iwp), intent(in) :: NActE1, MPlet1, nHole11, nEle31, NActE2, MPlet2, nHole12, nEle32
+  character(len=*), intent(in) :: WfTp1, WfTp2
+
+  Pair = (NActE1 == NActE2) .and. (abs(MPlet1-MPlet2) == 2) .and. (nHole11 == nHole12) .and. (nEle31 == nEle32) .and. &
+         (WfTp1 == 'GENERAL') .and. (WfTp2 == 'GENERAL')
+
+end function RASSI_CI_Spin_Pair
+
+!> The determinant space of the CI state iState at M_S = MSProj/2 (Faroald,
+!> CI_Lib_Det_Init): its CI space is described from the RAS input first. The
+!> states of the second JobIph are expanded after a second call for its own
+!> state; both share the determinant space.
+subroutine RASSI_CI_Det_Setup(iState,nSym,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHole1,nEle3)
+
+  use CI_Lib, only: CI_Lib_Det_Init, CI_Lib_Faroald
+  use CI_Lib_States, only: CI_Space_From_RAS
+
+  integer(kind=iwp), intent(in) :: iState, nSym, nActE, MPlet, MSProj, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nEle3
+
+  call RASSI_CI_Lib_Init()
+  call CI_Space_From_RAS(iState,nSym,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
+  call CI_Lib_Det_Init(iState,MSProj,CI_Lib_Faroald)
+
+end subroutine RASSI_CI_Det_Setup
+
+!> Spin-free, spin and Wigner-Eckart reduced 1-TDM of the determinant
+!> vectors Det1 (symmetry LSym1, multiplicity MPlet1) and Det2 (LSym2,
+!> MPlet2) of RASSI_CI_Det_Setup, both at M_S = MSProj/2, square over the
+!> active orbitals in symmetry order
+subroutine RASSI_CI_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,TDM1,TSDM1,WTDM1)
+
+  use CI_Lib, only: CI_Lib_Det_Dens
+
+  integer(kind=iwp), intent(in) :: LSym1, MPlet1, MPlet2, MSProj, nDet1, LSym2, nDet2, nAsh
+  real(kind=wp), intent(in) :: Det1(nDet1), Det2(nDet2)
+  real(kind=wp), intent(out) :: TDM1(nAsh,nAsh), TSDM1(nAsh,nAsh), WTDM1(nAsh,nAsh)
+
+  call CI_Lib_Det_Dens(LSym1,nDet1,Det1,LSym2,nDet2,Det2,nAsh,TDM1,TSDM1)
+  call RASSI_CI_WE(MPlet1,MPlet2,MSProj,nAsh,TSDM1,WTDM1)
+
+end subroutine RASSI_CI_Det_TDM1
+
+!> MOLCAS_CI_VERIFY=SIGMA: the 1-TDMs of a spin pair from the determinant
+!> space of the CI library against RASSI's determinant code
+subroutine RASSI_CI_Check_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,TRAD,TRASD,WERD)
+
+  use CI_Lib_Core, only: CI_Chk_Report_Dev
+  use stdalloc, only: mma_allocate, mma_deallocate
+
+  integer(kind=iwp), intent(in) :: LSym1, MPlet1, MPlet2, MSProj, nDet1, LSym2, nDet2, nAsh
+  real(kind=wp), intent(in) :: Det1(nDet1), Det2(nDet2), TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
+  real(kind=wp), allocatable :: D(:,:), SD(:,:), WD(:,:)
+  ! each check is reported once per run (CI_Chk_Report_Dev)
+  logical(kind=iwp), save :: Done(3) = .false.
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
+
+  call mma_allocate(D,nAsh,nAsh,Label='D')
+  call mma_allocate(SD,nAsh,nAsh,Label='SD')
+  call mma_allocate(WD,nAsh,nAsh,Label='WD')
+  call RASSI_CI_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,D,SD,WD)
+  call CI_Chk_Report_Dev('RASSI: 1-TDM (S /= S''), CI library vs determinants',maxval(abs(D-TRAD)),Thr,Done(1))
+  call CI_Chk_Report_Dev('RASSI: spin 1-TDM (S /= S''), CI library vs determinants',maxval(abs(SD-TRASD)),Thr,Done(2))
+  call CI_Chk_Report_Dev('RASSI: reduced spin 1-TDM (S /= S''), CI library vs determinants',maxval(abs(WD-WERD)),Thr,Done(3))
+  call mma_deallocate(WD)
+  call mma_deallocate(SD)
+  call mma_deallocate(D)
+
+end subroutine RASSI_CI_Check_Det_TDM1
+
+!> The Wigner-Eckart reduced element WTDM1 of the triplet operator between
+!> the multiplicities MPlet1 (bra) and MPlet2 (ket) from the spin 1-TDM
+!> TSDM1 = <a+_ta a_ua - a+_tb a_ub> of the components M_S = MSProj/2 of
+!> both (as MKTDM1: the M = 0 component of the operator is -TSDM1/2)
+subroutine RASSI_CI_WE(MPlet1,MPlet2,MSProj,nAsh,TSDM1,WTDM1)
+
+  use wigner_util, only: dclebs
+  use Constants, only: Zero, One, Half
+
+  integer(kind=iwp), intent(in) :: MPlet1, MPlet2, MSProj, nAsh
+  real(kind=wp), intent(in) :: TSDM1(nAsh,nAsh)
+  real(kind=wp), intent(out) :: WTDM1(nAsh,nAsh)
+  real(kind=wp) :: CGCoef, Fact, S1, S2, SM
+
+  S1 = Half*real(MPlet1-1,kind=wp)
+  S2 = Half*real(MPlet2-1,kind=wp)
+  SM = Half*real(MSProj,kind=wp)
+  Fact = One/sqrt(real(MPlet1,kind=wp))
+  if (MPlet1 == MPlet2-2) Fact = -Fact
+  CGCoef = Fact*DCLEBS(S2,One,S1,SM,Zero,SM)
+  if (CGCoef /= Zero) then
+    WTDM1(:,:) = -Half*TSDM1(:,:)/CGCoef
+  else
+    WTDM1(:,:) = Zero
+  end if
+
+end subroutine RASSI_CI_WE
 
 !> Overlap <1|2> of the CSF vectors CI1 (symmetry LSym1) and CI2 (LSym2) of
 !> one CI graph (zero between different symmetries)
@@ -105,28 +209,17 @@ end subroutine RASSI_CI_Report
 subroutine RASSI_CI_TDM1(iState,LSym1,MPlet,MSProj,nConf1,CI1,LSym2,nConf2,CI2,nAsh,SIJ,TDM1,TSDM1,WTDM1)
 
   use CI_Lib, only: CI_Lib_Dens
-  use wigner_util, only: dclebs
-  use Constants, only: Zero, One, Half
 
   integer(kind=iwp), intent(in) :: iState, LSym1, MPlet, MSProj, nConf1, LSym2, nConf2, nAsh
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2)
   real(kind=wp), intent(out) :: SIJ, TDM1(nAsh,nAsh), TSDM1(nAsh,nAsh), WTDM1(nAsh,nAsh)
-  real(kind=wp) :: CGCoef, Dum(1), S, SM
+  real(kind=wp) :: Dum(1)
 
   call RASSI_CI_Lib_Init()
   SIJ = RASSI_CI_Overlap(LSym1,nConf1,CI1,LSym2,nConf2,CI2)
   call CI_Lib_Dens(iState,1,0,LSym1,LSym2,nConf1,CI1,nConf2,CI2,nAsh**2,TDM1,1,Dum)
   call CI_Lib_Dens(iState,1,1,LSym1,LSym2,nConf1,CI1,nConf2,CI2,nAsh**2,TSDM1,1,Dum)
-  ! Wigner-Eckart: the M = 0 component of the triplet operator is
-  ! -1/2 (a+_ta a_ua - a+_tb a_ub); the Clebsch-Gordan factor as in MKTDM1
-  S = Half*real(MPlet-1,kind=wp)
-  SM = Half*real(MSProj,kind=wp)
-  CGCoef = DCLEBS(S,One,S,SM,Zero,SM)/sqrt(real(MPlet,kind=wp))
-  if (CGCoef /= Zero) then
-    WTDM1(:,:) = -Half*TSDM1(:,:)/CGCoef
-  else
-    WTDM1(:,:) = Zero
-  end if
+  call RASSI_CI_WE(MPlet,MPlet,MSProj,nAsh,TSDM1,WTDM1)
 
 end subroutine RASSI_CI_TDM1
 
