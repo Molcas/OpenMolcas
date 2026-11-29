@@ -974,7 +974,9 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 !    orbitals with the exchange accumulated per thread in KBuf and reduced into W%K at the end;
 !  - optional (batched path): the set-1 vectors stored on or read from unit XLu (XRead) between
 !    the MO transformation and the exchange (LK_XVec_IO, serial; iAdr advanced).
-!   W         (in)     work state (the arrays it points to are written as described in the kernels)
+!   W         (inout)  work state: sets the slot pointers W%LabP(iaSh,:)%A into W%LabBig (inout because
+!                      nvfortran rejects a pointer assignment through an intent(in) dummy); the arrays
+!                      it points to are written as described in the kernels
 !   nK        (in)     length of the output block W%K
 !   nThr      (in)     number of threads
 !   DoScreen  (in)     (re)do the screening of the orbitals (first batch of the reduced set)
@@ -982,7 +984,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 !                      the per-orbital path is used); zero on entry and on exit
 !   XLu, XRead, iAdr (in, in, inout)  optional, all three together
 
-  type(LK_Work_Type), intent(in) :: W
+  type(LK_Work_Type), intent(inout) :: W
   integer(kind=iwp), intent(in) :: nK, nThr
   logical(kind=iwp), intent(in) :: DoScreen
   real(kind=wp), allocatable, intent(inout) :: KBuf(:,:)
