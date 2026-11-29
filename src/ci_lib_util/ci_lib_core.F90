@@ -2155,9 +2155,9 @@ subroutine CI_Faro_Init(iState,ms2)
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp), intent(in), optional :: ms2
   integer(kind=iwp) :: i, iLev, iSpin, iSym, k, nAct, nActEl, nFail, nOff(MxSym), nPrt, nRas(MxSym,3), nRasEl(3)
-  integer(kind=iwp), allocatable :: MaxEl(:), MinEl(:), nOrbP(:), OrbRas(:), OrbSym(:)
   logical(kind=iwp) :: Full
   logical(kind=iwp), save :: Spin_Tabs_Checked = .false.
+  integer(kind=iwp), allocatable :: MaxEl(:), MinEl(:), nOrbP(:), OrbRas(:), OrbSym(:)
   ! the electrons and spin: those of the CI input; with ms2 (a determinant
   ! space at M_S = ms2/2 for transition densities between spins, RASSI)
   ! those of the state iState, whose CI space the program described
@@ -2503,7 +2503,7 @@ end subroutine CI_Faro_Sigma_Act
 !> Faroald: the spin-free transition densities (as CI_SG_Trans_Dens), mapped
 !> from the levels to the symmetry-ordered active orbitals
 subroutine CI_Faro_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2)
-  use Faroald, only: Faro_csf2ras, Faro_RAS_ndet, Faro_nOrb, Faro_RAS_trans_two_pdm
+  use Faroald, only: Faro_csf2ras, Faro_nOrb, Faro_RAS_ndet, Faro_RAS_trans_two_pdm
   use Index_Functions, only: iTri, nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero
