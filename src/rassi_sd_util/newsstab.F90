@@ -11,8 +11,7 @@
 
 subroutine NEWSSTAB(ORBTAB)
 
-use RASSI_SD_Data, only: SSTAB
-use RASSI_SD_Data, only: MORSBITS
+use RASSI_SD_Data, only: MORSBITS, SSTAB
 use Symmetry_Info, only: MUL, nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6

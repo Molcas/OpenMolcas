@@ -70,7 +70,7 @@ module Faroald_CITrans
 use CSF_Graph, only: CSFG_Free, CSFG_Make, CSFG_Graph, CSFG_Walk_Next, CSFG_Walks
 use Molcas, only: MxGAS
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Two
+use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -118,12 +118,10 @@ integer(kind=iwp), allocatable :: orbsym(:), orbras(:), ci_nrasel(:), ci_nrasmx(
 ! with the CI space (Faro_sym_free)
 integer(kind=iwp), allocatable :: det_map(:)
 
-public :: Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_csf_rank, Faro_graph_free, &
-          Faro_graph_init, &
-          Faro_ncsf, Faro_ras2csf, Faro_sd2csf, Faro_sort, Faro_sym_free, Faro_sym_init, Faro_ncsf_group, Faro_ndet_group, &
-          Faro_ndo_max, Faro_ndo_min, Faro_ndoc_group, Faro_nsoc_group, Faro_spintable_create, Faro_spintabs, &
-          Faro_Check_Spintabs, &
-            Faro_spintabs_allocate, Faro_spintabs_free
+public :: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_csf_rank, Faro_graph_free, &
+          Faro_graph_init, Faro_ncsf, Faro_ncsf_group, Faro_ndet_group, Faro_ndo_max, Faro_ndo_min, Faro_ndoc_group, &
+          Faro_nsoc_group, Faro_ras2csf, Faro_sd2csf, Faro_sort, Faro_spintable_create, Faro_spintabs, Faro_spintabs_allocate, &
+          Faro_spintabs_free, Faro_sym_free, Faro_sym_init
 
 ! Private extensions to mma interfaces
 
@@ -1087,7 +1085,7 @@ subroutine Faro_spintabs_allocate()
 
     end subroutine Faro_spintabs_free
 
-    subroutine Faro_spintable_create(nso,ndown,nsoa,spintab)
+subroutine Faro_spintable_create(nso,ndown,nsoa,spintab)
 ! given a number of singly occupied orbitals and down couplings,
 ! construct the table of CSFs and determinant transformation matrices.
 ! nsoa: the alpha electrons among the nso of the determinants (nso-ndown
@@ -1101,41 +1099,41 @@ subroutine Faro_spintabs_allocate()
 ! for now, just print the matrix for testing, later put it in some
 ! memory location to be used by the conversion routine
 
-      integer(kind=iwp), intent(in) :: nso, ndown, nsoa
-      type(spintable), intent(inout) :: spintab
-      integer(kind=iwp) :: idown, icsf, ncsf, ndet
-      integer(kind=iwp), allocatable :: down_orb(:), udvec(:)
+  integer(kind=iwp), intent(in) :: nso, ndown, nsoa
+  type(spintable), intent(inout) :: spintab
+  integer(kind=iwp) :: icsf, idown, ncsf, ndet
+  integer(kind=iwp), allocatable :: down_orb(:), udvec(:)
 
-      ndet = spintab%ndet
-      ncsf = spintab%ncsf
+  ndet = spintab%ndet
+  ncsf = spintab%ncsf
 
-      call mma_allocate(down_orb,ndown+1,label='down_orb')
-      call mma_allocate(udvec,nso,label='udvec')
+  call mma_allocate(down_orb,ndown+1,label='down_orb')
+  call mma_allocate(udvec,nso,label='udvec')
 
-      call mma_allocate(spintab%coef,ndet,ncsf,label='spintab%coef')
+  call mma_allocate(spintab%coef,ndet,ncsf,label='spintab%coef')
 
-      ! The CSFs here are generated in order of ascending rank that matches
-      ! wtab, the ranking table used to sort the CSFs. The most alternating
-      ! udud...ud string comes first, and the u..ud...d string last.
+  ! The CSFs here are generated in order of ascending rank that matches
+  ! wtab, the ranking table used to sort the CSFs. The most alternating
+  ! udud...ud string comes first, and the u..ud...d string last.
 
-      call csf_init(nso,ndown,down_orb)
-      do icsf=1,ncsf
-        ! create udvec of singly occupied orbitals
-        udvec = 1
-        do idown=1,ndown
-          udvec(down_orb(idown)) = 2
-        end do
-        ! expand into determinants, store coefficients
-        call ud2det(udvec,nsoa,spintab%coef(:,icsf))
-        call csf_next(ndown,down_orb)
-      end do
+  call csf_init(nso,ndown,down_orb)
+  do icsf=1,ncsf
+    ! create udvec of singly occupied orbitals
+    udvec(:) = 1
+    do idown=1,ndown
+      udvec(down_orb(idown)) = 2
+    end do
+    ! expand into determinants, store coefficients
+    call ud2det(udvec,nsoa,spintab%coef(:,icsf))
+    call csf_next(ndown,down_orb)
+  end do
 
-      call mma_deallocate(down_orb)
-      call mma_deallocate(udvec)
+  call mma_deallocate(down_orb)
+  call mma_deallocate(udvec)
 
-    end subroutine Faro_spintable_create
+end subroutine Faro_spintable_create
 
-    subroutine Faro_Check_Spintabs(maxso,nFail)
+subroutine Faro_Check_Spintabs(maxso,nFail)
 ! Self-check of the spin tables (MOLCAS_CI_VERIFY=YES): for every number of
 ! open shells nso <= maxso, every spin S and every M_S = S, S-1, ..., -S,
 ! the CSF -> determinant tables of Faro_spintable_create are orthonormal
@@ -1144,86 +1142,86 @@ subroutine Faro_spintabs_allocate()
 ! M' = M+1 (the coefficients are those of the orbital-ordered product, so
 ! flipping the spin of an open shell has no sign).
 
-      use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
+  use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
 
-      integer(kind=iwp), intent(in) :: maxso
-      integer(kind=iwp), intent(out) :: nFail
-      integer(kind=iwp) :: i, ih, il, j, k, nd, ndown, nso, nsoa, ldet
-      integer(kind=iwp), allocatable :: dh(:), dl(:)
-      real(kind=wp) :: Dev, f, s2, m2
-      real(kind=wp), allocatable :: L(:,:)
-      type(spintable) :: Hi, Lo
-      real(kind=wp), parameter :: Thr = 1.0e-12_wp
+  integer(kind=iwp), intent(in) :: maxso
+  integer(kind=iwp), intent(out) :: nFail
+  integer(kind=iwp) :: i, ih, il, j, k, ldet, nd, ndown, nso, nsoa
+  real(kind=wp) :: Dev, f, m2, s2
+  type(spintable) :: Hi, Lo
+  integer(kind=iwp), allocatable :: dh(:), dl(:)
+  real(kind=wp), allocatable :: L(:,:)
+  real(kind=wp), parameter :: Thr = 1.0e-12_wp
 
-      nFail = 0
-      Dev = Zero
-      do nso=1,maxso
-        do ndown=0,nso/2
-          s2 = real(nso-2*ndown,kind=wp)
-          do nsoa=nso-ndown,ndown,-1
-            Lo%ndet = Faro_Binom(nsoa,nso)
-            Lo%ncsf = Faro_Binom(nso-ndown,nso)-Faro_Binom(nso-ndown+1,nso)
-            call Faro_spintable_create(nso,ndown,nsoa,Lo)
-            ! orthonormality
-            do i=1,Lo%ncsf
-              do j=1,Lo%ncsf
-                f = dot_product(Lo%coef(:,i),Lo%coef(:,j))
-                if (i == j) f = f-One
-                Dev = max(Dev,abs(f))
-                if (abs(f) > Thr) nFail = nFail+1
-              end do
-            end do
-            if (nsoa < nso-ndown) then
-              ! S_- of the table one M_S higher
-              Hi%ndet = Faro_Binom(nsoa+1,nso)
-              Hi%ncsf = Lo%ncsf
-              call Faro_spintable_create(nso,ndown,nsoa+1,Hi)
-              call mma_allocate(dh,Hi%ndet,label='dh')
-              call mma_allocate(dl,Lo%ndet,label='dl')
-              ldet = Faro_lex_init(nsoa+1,nso)
-              do ih=1,Hi%ndet
-                dh(ih) = ldet
-                ldet = Faro_lex_next(ldet)
-              end do
-              ldet = Faro_lex_init(nsoa,nso)
-              do il=1,Lo%ndet
-                dl(il) = ldet
-                ldet = Faro_lex_next(ldet)
-              end do
-              call mma_allocate(L,Lo%ndet,Lo%ncsf,label='L')
-              L(:,:) = Zero
-              do ih=1,Hi%ndet
-                do k=0,nso-1
-                  if (.not. btest(dh(ih),k)) cycle
-                  ldet = ibclr(dh(ih),k)
-                  do il=1,Lo%ndet
-                    if (dl(il) == ldet) exit
-                  end do
-                  L(il,:) = L(il,:)+Hi%coef(ih,:)
-                end do
-              end do
-              m2 = real(2*(nsoa+1)-nso,kind=wp)
-              f = sqrt((s2*(s2+Two)-m2*(m2-Two))/4.0_wp)
-              do i=1,Lo%ncsf
-                do nd=1,Lo%ndet
-                  Dev = max(Dev,abs(L(nd,i)/f-Lo%coef(nd,i)))
-                  if (abs(L(nd,i)/f-Lo%coef(nd,i)) > Thr) nFail = nFail+1
-                end do
-              end do
-              call mma_deallocate(L)
-              call mma_deallocate(dl)
-              call mma_deallocate(dh)
-              call mma_deallocate(Hi%coef)
-            end if
-            call mma_deallocate(Lo%coef)
+  nFail = 0
+  Dev = Zero
+  do nso=1,maxso
+    do ndown=0,nso/2
+      s2 = real(nso-2*ndown,kind=wp)
+      do nsoa=nso-ndown,ndown,-1
+        Lo%ndet = Faro_Binom(nsoa,nso)
+        Lo%ncsf = Faro_Binom(nso-ndown,nso)-Faro_Binom(nso-ndown+1,nso)
+        call Faro_spintable_create(nso,ndown,nsoa,Lo)
+        ! orthonormality
+        do i=1,Lo%ncsf
+          do j=1,Lo%ncsf
+            f = dot_product(Lo%coef(:,i),Lo%coef(:,j))
+            if (i == j) f = f-One
+            Dev = max(Dev,abs(f))
+            if (abs(f) > Thr) nFail = nFail+1
           end do
         end do
+        if (nsoa < nso-ndown) then
+          ! S_- of the table one M_S higher
+          Hi%ndet = Faro_Binom(nsoa+1,nso)
+          Hi%ncsf = Lo%ncsf
+          call Faro_spintable_create(nso,ndown,nsoa+1,Hi)
+          call mma_allocate(dh,Hi%ndet,label='dh')
+          call mma_allocate(dl,Lo%ndet,label='dl')
+          ldet = Faro_lex_init(nsoa+1,nso)
+          do ih=1,Hi%ndet
+            dh(ih) = ldet
+            ldet = Faro_lex_next(ldet)
+          end do
+          ldet = Faro_lex_init(nsoa,nso)
+          do il=1,Lo%ndet
+            dl(il) = ldet
+            ldet = Faro_lex_next(ldet)
+          end do
+          call mma_allocate(L,Lo%ndet,Lo%ncsf,label='L')
+          L(:,:) = Zero
+          do ih=1,Hi%ndet
+            do k=0,nso-1
+              if (.not. btest(dh(ih),k)) cycle
+              ldet = ibclr(dh(ih),k)
+              do il=1,Lo%ndet
+                if (dl(il) == ldet) exit
+              end do
+              L(il,:) = L(il,:)+Hi%coef(ih,:)
+            end do
+          end do
+          m2 = real(2*(nsoa+1)-nso,kind=wp)
+          f = sqrt((s2*(s2+Two)-m2*(m2-Two))/Four)
+          do i=1,Lo%ncsf
+            do nd=1,Lo%ndet
+              Dev = max(Dev,abs(L(nd,i)/f-Lo%coef(nd,i)))
+              if (abs(L(nd,i)/f-Lo%coef(nd,i)) > Thr) nFail = nFail+1
+            end do
+          end do
+          call mma_deallocate(L)
+          call mma_deallocate(dl)
+          call mma_deallocate(dh)
+          call mma_deallocate(Hi%coef)
+        end if
+        call mma_deallocate(Lo%coef)
       end do
-      write(u6,'(1X,A,I0,A,ES10.3,A,I0)') 'Faroald spin tables (nso <= ',maxso,'), all M_S: max. deviation ',Dev,', failures ',nFail
+    end do
+  end do
+  write(u6,'(1X,A,I0,A,ES10.3,A,I0)') 'Faroald spin tables (nso <= ',maxso,'), all M_S: max. deviation ',Dev,', failures ',nFail
 
-    end subroutine Faro_Check_Spintabs
+end subroutine Faro_Check_Spintabs
 
-    subroutine ud2det(udvec,nsoa,coef)
+subroutine ud2det(udvec,nsoa,coef)
 ! A stepvector in this case is represented by a series of integers 1,2
 ! for each singly-occupied orbital and corresponds to the steps u, d.
 ! As such it is actually a limited stepvector, since doubly occupied
@@ -1237,86 +1235,85 @@ subroutine Faro_spintabs_allocate()
 ! the determinant at hand, so this is the genealogical formula for any
 ! M_S (an impossible branch meets an exact zero factor first).
 
-      use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
+  use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
 
-      integer(kind=iwp), intent(in) :: udvec(:), nsoa
-      real(kind=wp), intent(out) :: coef(:)
-      ! the coupling coefficient
-      integer(kind=iwp) :: phase, & ! phase factor
-                           iso, nso, nsou, nsod, ialfa, ibeta, ia, ib, idet, ndet, deta, ilev, nlev
-      real(kind=wp) :: nom, den ! fraction holding the coefficient
-      ! lex keeps track of alpha orbitals
-      integer(kind=iwp), parameter :: maxorb = 64
+  integer(kind=iwp), intent(in) :: udvec(:), nsoa
+  real(kind=wp), intent(out) :: coef(:)
+  ! the coupling coefficient: phase = phase factor, nom/den = the fraction holding the coefficient
+  integer(kind=iwp) :: deta, ia, ialfa, ib, ibeta, idet, ilev, iso, ndet, nlev, nso, nsod, nsou, phase
+  real(kind=wp) :: den, nom
+  ! lex keeps track of alpha orbitals
+  integer(kind=iwp), parameter :: maxorb = 64
 
-      ! find number of singly occupied orbitals
-      nsou = 0
-      nsod = 0
-      nlev = size(udvec)
-      do ilev=1,nlev
-        select case (udvec(ilev))
-          case (1)
-            nsou = nsou+1
-          case (2)
-            nsod = nsod+1
-        end select
-      end do
-      nso = nsou+nsod
-      if ((nsoa < nsod) .or. (nsoa > nsou)) call SysAbendMsg('ud2det','M_S outside -S..S','')
+  ! find number of singly occupied orbitals
+  nsou = 0
+  nsod = 0
+  nlev = size(udvec)
+  do ilev=1,nlev
+    select case (udvec(ilev))
+      case (1)
+        nsou = nsou+1
+      case (2)
+        nsod = nsod+1
+    end select
+  end do
+  nso = nsou+nsod
+  if ((nsoa < nsod) .or. (nsoa > nsou)) call SysAbendMsg('ud2det','M_S outside -S..S','')
 
-      ndet = Faro_Binom(nsoa,nso)
-      ! loop over possible determinants
-      deta = Faro_lex_init(nsoa,nso)
-      do idet=1,ndet
-        nom = One
-        den = One
-        phase = 1
-        ialfa = 0
-        ibeta = 0
-        iso = 0
-        ia = 0
-        ib = 0
-        do ilev=1,nlev
-          select case (udvec(ilev))
-            case (1)
-              ib = ib+1
-              if (btest(deta,iso)) then
-                nom = nom*(ia+ib-ibeta)
-                ialfa = ialfa+1
-              else
-                nom = nom*(ia+ib-ialfa)
-                ibeta = ibeta+1
-              end if
-              iso = iso+1
-              den = den*ib
-            case (2)
-              ia = ia+1
-              ib = ib-1
-              if (btest(deta,iso)) then
-                nom = nom*(ibeta-ia+1)
-                if (mod(ib,2) == 0) phase = -phase
-                ialfa = ialfa+1
-              else
-                nom = nom*(ialfa-ia+1)
-                if (mod(ib,2) /= 0) phase = -phase
-                ibeta = ibeta+1
-              end if
-              iso = iso+1
-              den = den*(ib+2)
-            case default
-              write(u6,'(1x,a)') 'ud2det: udvec element /= 1 or 2, fatal...'
-              call AbEnd()
-          end select
-        end do
+  ndet = Faro_Binom(nsoa,nso)
+  ! loop over possible determinants
+  deta = Faro_lex_init(nsoa,nso)
+  do idet=1,ndet
+    nom = One
+    den = One
+    phase = 1
+    ialfa = 0
+    ibeta = 0
+    iso = 0
+    ia = 0
+    ib = 0
+    do ilev=1,nlev
+      select case (udvec(ilev))
+        case (1)
+          ib = ib+1
+          if (btest(deta,iso)) then
+            nom = nom*(ia+ib-ibeta)
+            ialfa = ialfa+1
+          else
+            nom = nom*(ia+ib-ialfa)
+            ibeta = ibeta+1
+          end if
+          iso = iso+1
+          den = den*ib
+        case (2)
+          ia = ia+1
+          ib = ib-1
+          if (btest(deta,iso)) then
+            nom = nom*(ibeta-ia+1)
+            if (mod(ib,2) == 0) phase = -phase
+            ialfa = ialfa+1
+          else
+            nom = nom*(ialfa-ia+1)
+            if (mod(ib,2) /= 0) phase = -phase
+            ibeta = ibeta+1
+          end if
+          iso = iso+1
+          den = den*(ib+2)
+        case default
+          write(u6,'(1x,a)') 'ud2det: udvec element /= 1 or 2, fatal...'
+          call AbEnd()
+      end select
+    end do
 
-        ! Compute the determinant coefficient and position and add the value
-        ! into the determinant array for this configuration. Not that the
-        ! determinant coefficients are stored in lexicographic bit-order.
-        coef(idet) = phase*sqrt(nom/den)
+    ! Compute the determinant coefficient and position and add the value
+    ! into the determinant array for this configuration. Not that the
+    ! determinant coefficients are stored in lexicographic bit-order.
+    coef(idet) = phase*sqrt(nom/den)
 
-        deta = Faro_lex_next(deta)
-      end do
+    deta = Faro_lex_next(deta)
+  end do
 
-    end subroutine ud2det
+end subroutine ud2det
 
     function ds2ab(doub,sing,alfa,beta,deta,detb) result(phase)
 ! convert a determinant characterized by a doubly occupied, singly

@@ -26,8 +26,8 @@ use Faroald_Core, only: Faro_Free, Faro_Full, Faro_Init, Faro_nOrb, Faro_ndeta, 
                         Faro_sigma_update
 use Faroald_RAS, only: Faro_n_ras, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, &
                        Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
-use Faroald_CITrans, only: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_ncsf, &
-                           Faro_ras2csf, Faro_sd2csf, Faro_sort, Faro_sym_init
+use Faroald_CITrans, only: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_ncsf, Faro_ras2csf, &
+                           Faro_sd2csf, Faro_sort, Faro_sym_init
 use Faroald_SecQuant, only: Faro_Binom
 use Definitions, only: wp, iwp
 

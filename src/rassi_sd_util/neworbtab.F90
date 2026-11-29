@@ -11,8 +11,7 @@
 
 subroutine NEWORBTAB(IPRTTAB)
 
-use RASSI_SD_Data, only: OrbTab
-use RASSI_SD_Data, only: MORSBITS
+use RASSI_SD_Data, only: MORSBITS, OrbTab
 use stdalloc, only: mma_allocate
 use Definitions, only: iwp, u6
 

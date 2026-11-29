@@ -25,8 +25,8 @@ private
 
 ! Lib_Ready: the CI library is selected and has the orbital spaces;
 ! nLib_Pairs: the state pairs whose densities came from the library
-logical(kind=iwp) :: Lib_Ready = .false.
 integer(kind=iwp) :: nLib_Pairs = 0
+logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, &
           RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Report, RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, &
@@ -39,13 +39,13 @@ contains
 subroutine RASSI_CI_Lib_Init()
 
   use CI_Lib_Defs, only: CI_Lib_Select, CI_Lib_SGUGA
-  use Orbital_Spaces, only: OS_nAsh => NASH, OS_nSym => NSYM
+  use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
   use rassi_data, only: NASH
   use Symmetry_Info, only: nIrrep
 
   if (Lib_Ready) return
   call CI_Lib_Select(CI_Lib_SGUGA)
-  OS_nSym = nIrrep
+  NSYM = nIrrep
   OS_nAsh(1:nIrrep) = NASH(1:nIrrep)
   Lib_Ready = .true.
 
@@ -121,9 +121,9 @@ subroutine RASSI_CI_Check_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,n
 
   integer(kind=iwp), intent(in) :: LSym1, MPlet1, MPlet2, MSProj, nDet1, LSym2, nDet2, nAsh
   real(kind=wp), intent(in) :: Det1(nDet1), Det2(nDet2), TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
-  real(kind=wp), allocatable :: D(:,:), SD(:,:), WD(:,:)
   ! each check is reported once per run (CI_Chk_Report_Dev)
   logical(kind=iwp), save :: Done(3) = .false.
+  real(kind=wp), allocatable :: D(:,:), SD(:,:), WD(:,:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   call mma_allocate(D,nAsh,nAsh,Label='D')
@@ -233,9 +233,9 @@ subroutine RASSI_CI_Check_TDM1(iState,LSym1,MPlet,MSProj,nConf1,CI1,LSym2,nConf2
   integer(kind=iwp), intent(in) :: iState, LSym1, MPlet, MSProj, nConf1, LSym2, nConf2, nAsh
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2), SIJ, TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
   real(kind=wp) :: S
-  real(kind=wp), allocatable :: D(:,:), SD(:,:), WD(:,:)
   ! each check is reported once per run (CI_Chk_Report_Dev)
   logical(kind=iwp), save :: Done(4) = .false.
+  real(kind=wp), allocatable :: D(:,:), SD(:,:), WD(:,:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   call mma_allocate(D,nAsh,nAsh,Label='D')
@@ -289,9 +289,9 @@ subroutine RASSI_CI_Check_TDM2(iState,LSym1,nConf1,CI1,LSym2,nConf2,CI2,nAsh,nTD
 
   integer(kind=iwp), intent(in) :: iState, LSym1, nConf1, LSym2, nConf2, nAsh, nTDM2
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2), TDM2(nTDM2)
-  real(kind=wp), allocatable :: T2(:)
   ! the check is reported once per run (CI_Chk_Report_Dev)
   logical(kind=iwp), save :: Done = .false.
+  real(kind=wp), allocatable :: T2(:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   call mma_allocate(T2,nTDM2,Label='T2')
