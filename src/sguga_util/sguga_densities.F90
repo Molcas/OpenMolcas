@@ -232,7 +232,7 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,T1DM,T1SD
 
   use Symmetry_Info, only: Mul
   use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate
+  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One, Two, Half
   use Definitions, only: wp, iwp
 
@@ -244,9 +244,9 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,T1DM,T1SD
   real(kind=wp), intent(in) :: Bra(nBra), Ket(nKet)
   real(kind=wp), intent(out) :: T1DM(nL,nL), T1SDM(nL,nL)
   logical(kind=iwp), intent(in) :: Spin
-  integer(kind=iwp) :: iOpSym, MaxDim, nS, p, q, r, tBra, tKet
+  integer(kind=iwp) :: iOpSym, j, k, k0, k1, MaxDim, MaxMem, nC, nS, p, q, r, tBra, tKet
   real(kind=wp) :: S, X
-  real(kind=wp), allocatable :: AB(:,:), AK(:,:), BB(:,:), BK(:,:), G(:,:), Sgm(:)
+  real(kind=wp), allocatable :: AK(:,:), BK(:,:), G(:,:), Sgm(:), VA(:), VB(:)
 
   if ((nBra /= CIS%nCSF(BraSym)) .or. (nKet /= CIS%nCSF(KetSym))) &
     call SysAbendMsg('sg_trans_pdm','the bra or ket length differs from the CSF count of its symmetry','')
@@ -270,38 +270,53 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,T1DM,T1SD
   if ((.not. Spin) .or. (SGS%iSpin == 1)) return
 
   S = Half*real(SGS%iSpin-1,kind=wp)
-  call mma_allocate(AB,MaxDim,nL,Label='TD_AB')
-  call mma_allocate(AK,MaxDim,nL,Label='TD_AK')
-  call mma_allocate(BB,MaxDim,nL,Label='TD_BB')
-  call mma_allocate(BK,MaxDim,nL,Label='TD_BK')
+  ! G(p,q) = Sum_r X_r(p,q), with (r <= max(p,q)) X = (E_rp Bra).(E_rq Ket),
+  ! otherwise X = (E_qr Bra).(E_pr Ket) + T_pq - delta_pq T_rr. The ket
+  ! vectors AK(:,k) = E_rk Ket and BK(:,k) = E_kr Ket are kept for a chunk
+  ! of nC levels k (all nL if they fit), the bra vectors VA = E_rj Bra and
+  ! VB = E_jr Bra are made one level j at a time (once per chunk).
   call mma_allocate(G,nL,nL,Label='TD_G')
+  call mma_allocate(VA,MaxDim,Label='TD_VA')
+  call mma_allocate(VB,MaxDim,Label='TD_VB')
+  call mma_maxDBLE(MaxMem)
+  nC = max(1,min(nL,((4*MaxMem)/5)/max(1,2*MaxDim)))
+  call mma_allocate(AK,MaxDim,nC,Label='TD_AK')
+  call mma_allocate(BK,MaxDim,nC,Label='TD_BK')
   G(:,:) = Zero
   do r=1,nL
-    ! AB(:,p) = E_rp Bra, AK(:,q) = E_rq Ket, BB(:,q) = E_qr Bra, BK(:,p) = E_pr Ket
-    do q=1,nL
-      AB(:,q) = Zero
-      AK(:,q) = Zero
-      BB(:,q) = Zero
-      BK(:,q) = Zero
-      call SG_Epq_Psi(SGS,CIS,EXS,r,q,One,BraSym,Bra,AB(:,q),CI_Tag=tBra)
-      call SG_Epq_Psi(SGS,CIS,EXS,r,q,One,KetSym,Ket,AK(:,q),CI_Tag=tKet)
-      call SG_Epq_Psi(SGS,CIS,EXS,q,r,One,BraSym,Bra,BB(:,q),CI_Tag=tBra)
-      call SG_Epq_Psi(SGS,CIS,EXS,q,r,One,KetSym,Ket,BK(:,q),CI_Tag=tKet)
-    end do
-    do p=1,nL
-      do q=1,nL
-        if (Mul(SGS%ISm(p),SGS%ISm(q)) /= iOpSym) cycle
-        if (r <= max(p,q)) then
-          ! E_rp Bra and E_rq Ket: symmetry Mul(KetSym,Gamma_r Gamma_q)
-          nS = CIS%nCSF(Mul(KetSym,Mul(SGS%ISm(r),SGS%ISm(q))))
-          X = dot_product(AB(1:nS,p),AK(1:nS,q))
-        else
-          ! E_qr Bra and E_pr Ket: symmetry Mul(KetSym,Gamma_p Gamma_r)
-          nS = CIS%nCSF(Mul(KetSym,Mul(SGS%ISm(p),SGS%ISm(r))))
-          X = dot_product(BB(1:nS,q),BK(1:nS,p))+T1DM(p,q)
-          if (p == q) X = X-T1DM(r,r)
-        end if
-        G(p,q) = G(p,q)+X
+    do k0=1,nL,nC
+      k1 = min(nL,k0+nC-1)
+      do k=k0,k1
+        AK(:,k-k0+1) = Zero
+        BK(:,k-k0+1) = Zero
+        call SG_Epq_Psi(SGS,CIS,EXS,r,k,One,KetSym,Ket,AK(:,k-k0+1),CI_Tag=tKet)
+        call SG_Epq_Psi(SGS,CIS,EXS,k,r,One,KetSym,Ket,BK(:,k-k0+1),CI_Tag=tKet)
+      end do
+      do j=1,nL
+        if (all(Mul(SGS%ISm(j),SGS%ISm(k0:k1)) /= iOpSym)) cycle
+        VA(:) = Zero
+        VB(:) = Zero
+        call SG_Epq_Psi(SGS,CIS,EXS,r,j,One,BraSym,Bra,VA,CI_Tag=tBra)
+        call SG_Epq_Psi(SGS,CIS,EXS,j,r,One,BraSym,Bra,VB,CI_Tag=tBra)
+        do k=k0,k1
+          if (Mul(SGS%ISm(j),SGS%ISm(k)) /= iOpSym) cycle
+          ! (p,q) = (j,k): E_rp Bra and E_rq Ket, symmetry Mul(KetSym,Gamma_r Gamma_q)
+          p = j
+          q = k
+          if (r <= max(p,q)) then
+            nS = CIS%nCSF(Mul(KetSym,Mul(SGS%ISm(r),SGS%ISm(q))))
+            G(p,q) = G(p,q)+dot_product(VA(1:nS),AK(1:nS,k-k0+1))
+          end if
+          ! (p,q) = (k,j): E_qr Bra and E_pr Ket, symmetry Mul(KetSym,Gamma_p Gamma_r)
+          p = k
+          q = j
+          if (r > max(p,q)) then
+            nS = CIS%nCSF(Mul(KetSym,Mul(SGS%ISm(p),SGS%ISm(r))))
+            X = dot_product(VB(1:nS),BK(1:nS,k-k0+1))+T1DM(p,q)
+            if (p == q) X = X-T1DM(r,r)
+            G(p,q) = G(p,q)+X
+          end if
+        end do
       end do
     end do
   end do
@@ -311,11 +326,11 @@ subroutine sg_trans_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,T1DM,T1SD
       T1SDM(p,q) = ((Two-Half*real(SGS%nActEl,kind=wp))*T1DM(p,q)-G(p,q)+real(nL,kind=wp)*T1DM(p,q))/(S+One)
     end do
   end do
-  call mma_deallocate(G)
   call mma_deallocate(BK)
-  call mma_deallocate(BB)
   call mma_deallocate(AK)
-  call mma_deallocate(AB)
+  call mma_deallocate(VB)
+  call mma_deallocate(VA)
+  call mma_deallocate(G)
 
 end subroutine sg_trans_pdm
 
