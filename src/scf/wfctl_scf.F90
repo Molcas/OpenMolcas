@@ -289,6 +289,16 @@ do iter_=1,nIter(nIterP)
   !                                                                    *
   ! Do Aufbau procedure, if active...
 
+  ! Parallel runs: the start orbitals (guess, Ortho) and, with MSYM, the symmetrized orbitals are made rank-locally.
+  ! The density built from them enters the distributed two-electron Fock build and is kept for the incremental
+  ! builds. Use rank 0's orbitals, orbital energies and occupations before Aufbau, so that Aufbau (which sorts the
+  ! orbital energies and sets OccNo, nOcc and iAufOK) works on identical data on all processes.
+  if (Rank0_Active()) then
+    call Rank0_Bcast(CMO)
+    call Rank0_Bcast(EOrb)
+    call Rank0_Bcast(OccNo)
+  end if
+
   if (Aufb) call Aufbau(nAufb,OccNo,nnB,iAufOK,nD)
   !                                                                    *
   !*********************************************************************
@@ -301,6 +311,14 @@ do iter_=1,nIter(nIterP)
   !*********************************************************************
   !                                                                    *
   call SCF_Energy(FstItr,E1V,E2V,EneV)
+  ! The energies are rank-local dot products of the (globally summed) Fock matrices with the density. Without
+  ! reproducible BLAS they can differ in the last bits between the processes, and EDiff is at that level near
+  ! convergence: use rank 0's values, so that the convergence test and the other EDiff/E2V decisions agree.
+  if (Rank0_Active()) then
+    call Rank0_Bcast(E1V)
+    call Rank0_Bcast(E2V)
+    call Rank0_Bcast(EneV)
+  end if
   Energy(iter) = EneV
   if (iter == 1) then
     EDiff = Zero
@@ -386,6 +404,9 @@ do iter_=1,nIter(nIterP)
       iOpt_DIIS = 1 ! EDIIS option
 
       call DIIS_i(CInter,nCI,TrDh,TrDP,TrDD,MxIter,nD,iOpt_DIIS,Ind)
+      ! rank-local DIIS coefficients; OptClc stores the interpolated density and Fock matrix, which the next
+      ! (incremental) two-electron Fock build uses: rank 0's coefficients on all processes
+      if (Rank0_Active()) call Rank0_Bcast(CInter)
 
       ! Compute optimal density, dft potentials, and TwoHam
 
@@ -430,6 +451,9 @@ do iter_=1,nIter(nIterP)
       call GrdClc(FrstDs)
 
       call DIIS_x(nD,CInter,nCI,.false.,Ind)
+      ! rank-local DIIS coefficients; OptClc stores the interpolated density and Fock matrix, which the next
+      ! (incremental) two-electron Fock build uses: rank 0's coefficients on all processes
+      if (Rank0_Active()) call Rank0_Bcast(CInter)
 
       ! Compute optimal density, dft potentials, and TwoHam
 
@@ -818,6 +842,14 @@ do iter_=1,nIter(nIterP)
       ! Store X(n+1) and dX(n)
 
       dqdq = sqrt(DDot_(mOV,Disp,1,Disp,1))
+      ! The step and the new point come from rank-local linear algebra (DIIS, BFGS, RS-RFO, S-GEK, with their
+      ! backtracking loops, which contain no collective calls). Store and use rank 0's on all processes, so that
+      ! the step histories (LLx, LLDelt) agree as well.
+      if (Rank0_Active()) then
+        call Rank0_Bcast(Disp)
+        call Rank0_Bcast(Xnp1)
+        call Rank0_Bcast(dqdq)
+      end if
       call PutVec(Xnp1,mOV,iter+1,'OVWR',LLx)
       call PutVec(Disp,mOV,iter,'OVWR',LLDelt)
 
