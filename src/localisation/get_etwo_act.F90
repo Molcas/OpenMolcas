@@ -80,7 +80,6 @@ if (irc /= 0) then
   call Abend()
 end if
 
-
 ! FLT(1:2) += J[PLT(1)] - FactXI*K of the alpha/beta factor orbitals Porb(1:2) (LK, Fock_Build);
 ! dFmat = 0: the tightest LK threshold, as for the other one-shot evaluations (get_fmat_nondyn,
 ! Cho_Fock_MoTra). Master passed an uninitialised dFmat here.

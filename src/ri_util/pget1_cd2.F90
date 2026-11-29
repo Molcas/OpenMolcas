@@ -62,7 +62,6 @@ call RecPrt('PGet1_CD2: V_k',' ',V_k,1,mV_k)
 !
 !Fac = Quart
 
-
 Fac = One
 PMax = Zero
 iPAO = 0
@@ -310,6 +309,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGet1_CD2:PAO ',' ',PAO,ijkl,nPAO)
 #endif
-
 
 end subroutine PGet1_CD2

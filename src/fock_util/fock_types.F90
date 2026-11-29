@@ -23,6 +23,7 @@ use Data_Structures, only: DSBA_Type
 use Cho_PWXY, only: PWXY_Size
 use Cho_JK2, only: JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, JK2_Size, JK2_Work
 use Symmetry_Info, only: Mul
+use Index_Functions, only: nTri_Elem
 use Constants, only: One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -82,8 +83,8 @@ end type Fock_Extra
 
 public :: DSBA_REC, DSBA_TRI, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_ChoFull, Fock_ChoLK, &
           Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, Fock_ErrMem, Fock_Extra, &
-          Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, Fock_Opt, JK2_Pairs_All, &
-          JK2_Pairs_Diag, JK2_Pairs_Lower
+          Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, &
+          JK2_Pairs_Lower
 
 contains
 
@@ -229,8 +230,8 @@ function Fock_Extra_Size(Ext)
       end if
     case (Ext_IntTUVX)
       nAct = sum(Ext%nA(:))
-      nT = (nAct*(nAct+1))/2
-      Fock_Extra_Size = (nT*(nT+1))/2
+      nT = nTri_Elem(nAct)
+      Fock_Extra_Size = nTri_Elem(nT)
     case (Ext_Q)
       Fock_Extra_Size = sum(Ext%nP(:)*Ext%nA(:))
     case (Ext_Vec)

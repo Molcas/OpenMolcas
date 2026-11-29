@@ -92,7 +92,7 @@ subroutine CVec_Cache_Init(nSym,Expanded,OnDisk)
       if (nLen(jSym,iSO) == 0) cycle
       call mma_allocate(CVecMem(jSym,iSO)%A,nLen(jSym,iSO),Label='CVecMem')
       ! the expanded blocks come from CVec_Write, the others are final on the file
-      if (.not.(Expanded .and. (jSym == 1))) then
+      if (.not. (Expanded .and. (jSym == 1))) then
         iAdr = 0
         call dDaFile(LuCVector(jSym,iSO),2,CVecMem(jSym,iSO)%A,nLen(jSym,iSO),iAdr)
       end if
@@ -173,7 +173,7 @@ subroutine CVec_Gather(nI,iMO,NumI,nJ,jMO,NumJ,nAux,CijK,CilK)
 !   nI, NumI, nJ, NumJ, nAux (in); iMO(nI), jMO(nJ) (in) orbital indices (1..NumI, 1..NumJ)
 !   CijK (inout) NumI*NumJ*nAux elements; CilK (out) scratch, nI*nJ*nAux elements
 
-  integer(kind=iwp), intent(in) :: nI, NumI, nJ, NumJ, nAux, iMO(nI), jMO(nJ)
+  integer(kind=iwp), intent(in) :: nI, iMO(nI), NumI, nJ, jMO(nJ), NumJ, nAux
   real(kind=wp), intent(inout) :: CijK(NumI*NumJ*nAux)
   real(kind=wp), intent(out) :: CilK(nI*nJ*nAux)
   integer(kind=iwp) :: i, ij, j, jOff, K

@@ -51,16 +51,14 @@
 !   AbsC, Fia, Faa (:,iThr), tThr(2,3,iThr)  per-thread scratch and timings
 !***********************************************************************
 
-#include "macros.fh"
-
 module Cho_LK_Kernels
 
 use Cholesky, only: nBas, nBasSh, nnBstRSh, nShell, nSym
 use Cholesky_Structures, only: L_Full_Type
 use Data_Structures, only: DSBA_Type, SBA_Type, V1
 use Symmetry_Info, only: Mul
-use stdalloc, only: mma_allocate, mma_deallocate
 use Index_Functions, only: iTri
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 #ifdef _OPENMP
 use omp_lib, only: omp_get_thread_num
@@ -101,18 +99,27 @@ type LK_Work_Type
   real(kind=wp), contiguous, pointer :: DiaH(:,:) => null()   ! sqrt of the diagonals, block (lSym,kSym)
   real(kind=wp), contiguous, pointer :: LabBig(:) => null()   ! storage of the half-transformed vectors
   real(kind=wp), contiguous, pointer :: AbsC(:,:) => null(), CutV(:,:) => null(), Faa(:,:) => null(), FaaB(:,:) => null(), &
-                                        Fia(:,:) => null(), MLk(:,:,:) => null(), MLs(:,:,:) => null(), &
-                                        SumAClk(:,:,:) => null(), SvShp(:,:) => null(), tThr(:,:,:) => null(), &
-                                        Ylk(:,:,:) => null()
+                                        Fia(:,:) => null(), MLk(:,:,:) => null(), MLs(:,:,:) => null(), SumAClk(:,:,:) => null(), &
+                                        SvShp(:,:) => null(), tThr(:,:,:) => null(), Ylk(:,:,:) => null()
   integer(kind=iwp), contiguous, pointer :: Indx(:,:,:) => null(), iOffLab(:) => null(), iShp_rs(:) => null(), &
                                             kOffSh(:,:) => null(), nnBfShp(:,:) => null()
   logical(kind=iwp), contiguous, pointer :: InL(:,:,:) => null(), KeepL(:,:,:) => null()
   type(V1), contiguous, pointer :: LabP(:,:) => null()        ! slots of the half-transformed vectors in LabBig
+  integer(kind=iwp), contiguous, pointer :: ThrI(:,:) => null() ! per-thread scratch of the batched kernels, (>= nO,0:nThr-1)
+  real(kind=wp), contiguous, pointer :: ThrR(:,:) => null()  ! the same, (>= LK_Thr_Size,0:nThr-1)
   type(L_Full_Type), pointer :: L_Full => null()  ! the vectors of the batch, shell-pair blocked
 end type LK_Work_Type
 
-public :: LK_Act_Tr1, LK_Act_Vecs, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_ThrV, &
-          LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type, LK_XVec_IO
+! mma_allocate/mma_deallocate for the LabP slot table, type(V1) 2D (template at the end)
+interface mma_allocate
+  module procedure :: v1_mma_allo_2D, v1_mma_allo_2D_lim
+end interface
+interface mma_deallocate
+  module procedure :: v1_mma_free_2D
+end interface
+
+public :: LK_Act_Tr1, LK_Act_Vecs, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_Thr_Size, LK_ThrV, &
+          LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type, LK_XVec_IO, mma_allocate, mma_deallocate
 
 contains
 
@@ -143,6 +150,19 @@ function LK_ThrV(tau,nnO,NumVT,MOther)
   end if
 
 end function LK_ThrV
+
+!***********************************************************************
+function LK_Thr_Size(MxBasSh,JNUM,nO)
+! Words of real per-thread scratch (ThrR, one column per thread) of LK_MOtr_Batch (Cg(MxBasSh,nO)
+! and Tg(n1,nO), n1 <= MxBasSh*JNUM) and LK_Exch_Batch (Ag and Bg, each <= MxBasSh*JNUM*nO) for a
+! batch of JNUM >= 1 vectors and at most nO orbitals per symmetry.
+
+  integer(kind=iwp) :: LK_Thr_Size
+  integer(kind=iwp), intent(in) :: MxBasSh, JNUM, nO
+
+  LK_Thr_Size = max(2*MxBasSh*max(JNUM,1)*nO,1)
+
+end function LK_Thr_Size
 
 subroutine LK_Screen(W,jK,iThr)
 ! LK screening setup for orbital jK (symmetry kSym) of each MO set: Ylk, MLk and the sorted list
@@ -442,10 +462,8 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 
   type(LK_Work_Type), intent(in) :: W
   integer(kind=iwp), intent(in) :: iaSh, iThr
-  integer(kind=iwp) :: iSet, j, jK, k, n1, na, nO
+  integer(kind=iwp) :: iSet, j, jK, k, lC, n1, na, nO
   real(kind=wp) :: TCT1, TCT2, TWT1, TWT2
-  integer(kind=iwp), allocatable :: kS(:)
-  real(kind=wp), allocatable :: Cg(:,:), Tg(:,:)
 
   call CWTIME(TCT1,TWT1)
 
@@ -454,19 +472,17 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
   W%KeepL(iaSh,1:nO,1:W%nSet) = .false.
   if (n1 == 0) return
 
-  allocate(kS(nO),Cg(W%MxBasSh,nO),Tg(n1,nO))
-
-  ! the orbitals of each set are passed as an explicit-shape argument (no pointer to W%C/W%C2:
-  ! classic ifort rejects a contiguous pointer assigned to them, #8378/#8371)
+  ! the orbitals of each set and the scratch kS, Cg(MxBasSh,nO), Tg(n1,nO) (the thread's column of
+  ! ThrI/ThrR) are passed as explicit-shape arguments (no pointer to W%C/W%C2: classic ifort
+  ! rejects a contiguous pointer assigned to them, #8378/#8371)
+  lC = W%MxBasSh*nO
   do iSet=1,W%nSet
     if (iSet == 1) then
-      call LK_MOtr_Set(W,iaSh,iSet,W%C,n1,nO,kS,Cg,Tg)
+      call LK_MOtr_Set(W,iaSh,iSet,W%C,n1,nO,W%ThrI(1:nO,iThr),W%ThrR(1:lC,iThr),W%ThrR(lC+1:lC+n1*nO,iThr))
     else
-      call LK_MOtr_Set(W,iaSh,iSet,W%C2,n1,nO,kS,Cg,Tg)
+      call LK_MOtr_Set(W,iaSh,iSet,W%C2,n1,nO,W%ThrI(1:nO,iThr),W%ThrR(1:lC,iThr),W%ThrR(lC+1:lC+n1*nO,iThr))
     end if
   end do
-
-  deallocate(kS,Cg,Tg)
 
   if (W%nSet == 1) then
     ! Faa,[k] = max_a sum_J  (LaJ[k])**2  (for the exchange screening)
@@ -503,7 +519,7 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
   kk = (iSet-1)*W%nLD+W%iOffLab(iaSh)
   W%LabBig(kk+1:kk+n1*nO) = Zero
   Full = W%FullSet1 .and. (iSet == 1)
-  if (.not.(Full .or. any(W%InL(iaSh,1:nO,iSet)))) return
+  if (.not. (Full .or. any(W%InL(iaSh,1:nO,iSet)))) return
 
   do ibSh=1,nShell
 
@@ -568,17 +584,14 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 ! KSq = .false.: ibSh <= iaSh, triangular diagonal blocks (DGEMM_Tri; one set, symmetric K);
 ! KSq = .true.: all ibSh, square blocks at nnBfShp(nShell*(iaSh-1)+ibSh) (non-symmetric K; the
 ! diagonal-element estimate Faa is used only with one set: it is not valid for a kappa-rotated set).
-! Thread-safe for distinct iaSh (writes only the K blocks of row iaSh); kS, Ag, Bg are per-call
-! scratch (plain allocate: mma_allocate is not thread safe).
+! Thread-safe for distinct iaSh (writes only the K blocks of row iaSh); the scratch is the
+! thread's column of ThrI/ThrR (LK_Exch_Row).
 ! Writes through W: the K blocks (iaSh,:), tThr(:,3,iThr).
 
   type(LK_Work_Type), intent(in) :: W
   integer(kind=iwp), intent(in) :: iaSh, iThr
-  integer(kind=iwp) :: ibSh, ibShE, iOffAB, j, jK, kA, kA0, kB, kB0, kD, na, nb, nO, nS
-  real(kind=wp) :: TCX1, TCX2, TWX1, TWX2, xFab
-  logical(kind=iwp) :: Tri
-  integer(kind=iwp), allocatable :: kS(:)
-  real(kind=wp), allocatable :: Ag(:), Bg(:)
+  integer(kind=iwp) :: kD, lA, na, nO
+  real(kind=wp) :: TCX1, TCX2, TWX1, TWX2
 
   nO = W%nO
   na = nBasSh(W%lSym,iaSh)
@@ -588,7 +601,27 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 
   call CWTIME(TCX1,TWX1)
 
-  allocate(kS(nO),Ag(na*W%JNUM*nO),Bg(W%MxBasSh*W%JNUM*nO))
+  lA = na*W%JNUM*nO
+  call LK_Exch_Row(W,iaSh,na,nO,kD,W%ThrI(1:nO,iThr),W%ThrR(1:lA,iThr),W%ThrR(lA+1:lA+W%MxBasSh*W%JNUM*nO,iThr))
+
+  call CWTIME(TCX2,TWX2)
+  W%tThr(1,3,iThr) = W%tThr(1,3,iThr)+(TCX2-TCX1)
+  W%tThr(2,3,iThr) = W%tThr(2,3,iThr)+(TWX2-TWX1)
+
+end subroutine LK_Exch_Batch
+
+subroutine LK_Exch_Row(W,iaSh,na,nO,kD,kS,Ag,Bg)
+! The body of LK_Exch_Batch (see there) for shell iaSh (na functions), first-index set kD; kS, Ag,
+! Bg are the caller's scratch. Thread-safe for distinct iaSh. Writes through W: the K blocks (iaSh,:).
+
+  type(LK_Work_Type), intent(in) :: W
+  integer(kind=iwp), intent(in) :: iaSh, na, nO, kD
+  integer(kind=iwp), intent(out) :: kS(nO)
+  real(kind=wp), intent(out) :: Ag(na*W%JNUM*nO), Bg(W%MxBasSh*W%JNUM*nO)
+  integer(kind=iwp) :: ibSh, ibShE, iOffAB, j, jK, kA, kA0, kB, kB0, nb, nS
+  real(kind=wp) :: xFab
+  logical(kind=iwp) :: Tri
+
   kA0 = (kD-1)*W%nLD+W%iOffLab(iaSh)
   ibShE = iaSh
   if (W%KSq) ibShE = nShell
@@ -601,8 +634,8 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 
     nS = 0
     do jK=1,nO
-      if (.not.(W%InL(iaSh,jK,1) .and. W%InL(ibSh,jK,kD))) cycle
-      if (.not.(W%KeepL(iaSh,jK,kD) .and. W%KeepL(ibSh,jK,1))) cycle
+      if (.not. (W%InL(iaSh,jK,1) .and. W%InL(ibSh,jK,kD))) cycle
+      if (.not. (W%KeepL(iaSh,jK,kD) .and. W%KeepL(ibSh,jK,1))) cycle
       if (W%MLs(iaSh,jK,1)*W%MLs(ibSh,jK,kD) < W%tau) cycle
       if (W%nSet == 1) then
         xFab = sqrt(abs(W%FaaB(iaSh,jK)*W%FaaB(ibSh,jK)))
@@ -645,13 +678,7 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 
   end do
 
-  deallocate(kS,Ag,Bg)
-
-  call CWTIME(TCX2,TWX2)
-  W%tThr(1,3,iThr) = W%tThr(1,3,iThr)+(TCX2-TCX1)
-  W%tThr(2,3,iThr) = W%tThr(2,3,iThr)+(TWX2-TWX1)
-
-end subroutine LK_Exch_Batch
+end subroutine LK_Exch_Row
 
 subroutine LK_XVec_IO(W,Lu,iAdr,DoRead)
 ! Store (DoRead = .false.) or read the set-1 vectors La,J[k] of the batch on unit Lu as ONE record
@@ -685,8 +712,8 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
   real(kind=wp), intent(inout) :: KAcc(:)
   integer(kind=iwp) :: ia, iaSh, iaSkip, ibSh, ibSkip, Inc, iOffAB, iSh, iShp, jK_a, lSh, mSh, n1, n2, nBs
   real(kind=wp) :: TCS1, TCS2, TCX1, TCX2, Tmp, TWS1, TWS2, TWX1, TWX2, xFab
-  real(kind=wp), external :: DDot_
   character :: Mode, Mode2
+  real(kind=wp), external :: DDot_
 
   jK_a = jK+W%kOffK
 
@@ -828,13 +855,15 @@ end subroutine LK_Exch
 
 !***********************************************************************
 subroutine LK_Work_Init(W,jSym,iLoc,JNUM,MxBasSh,MaxRedT,ExactBound,L_Full,LabBig,LabP,AbsC,CutV,Faa,FaaB,Fia,MLk,MLs,SumAClk, &
-                        SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
+                        SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL,ThrI,ThrR)
 ! Points W to the arrays of the caller for one batch of JNUM vectors (symmetry jSym, reduced set
 ! at iLoc) and sets the batch scalars. The arrays are allocatable dummies so that W gets their
 ! bounds (e.g. AbsC(:,0:nThr-1), Indx(0:nShell,:,:)); all of them must have the target attribute
 ! in the caller, and W must not be used after they are deallocated. Layouts: see the module header;
 ! the last index of Ylk, MLk, SumAClk, Indx, InL, MLs, KeepL and the second of CutV is the MO set
-! (1, or 1:2 for two sets).
+! (1, or 1:2 for two sets). ThrI(>= nO,0:nThr-1) and ThrR(>= LK_Thr_Size(MxBasSh,JNUM,nO),0:nThr-1)
+! are the per-thread scratch of LK_MOtr_Batch and LK_Exch_Batch (column iThr), allocated by the
+! caller outside the parallel regions (mma_allocate is not thread safe).
 !   W           (inout)  the work state
 !   jSym, iLoc, JNUM, MxBasSh, MaxRedT (in)
 !   ExactBound  (in)     exact (SCF) or non-exact (CASSCF) shell bound in LK_Screen (one set)
@@ -845,9 +874,9 @@ subroutine LK_Work_Init(W,jSym,iLoc,JNUM,MxBasSh,MaxRedT,ExactBound,L_Full,LabBi
   logical(kind=iwp), intent(in) :: ExactBound
   type(L_Full_Type), target, intent(in) :: L_Full
   real(kind=wp), allocatable, target, intent(in) :: LabBig(:), AbsC(:,:), CutV(:,:), Faa(:,:), FaaB(:,:), Fia(:,:), MLk(:,:,:), &
-                                                    MLs(:,:,:), SumAClk(:,:,:), SvShp(:,:), tThr(:,:,:), Ylk(:,:,:)
+                                                    MLs(:,:,:), SumAClk(:,:,:), SvShp(:,:), tThr(:,:,:), Ylk(:,:,:), ThrR(:,:)
   type(V1), allocatable, target, intent(in) :: LabP(:,:)
-  integer(kind=iwp), allocatable, target, intent(in) :: Indx(:,:,:), iOffLab(:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
+  integer(kind=iwp), allocatable, target, intent(in) :: Indx(:,:,:), iOffLab(:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:), ThrI(:,:)
   logical(kind=iwp), allocatable, target, intent(in) :: InL(:,:,:), KeepL(:,:,:)
 
   W%jSym = jSym
@@ -858,6 +887,8 @@ subroutine LK_Work_Init(W,jSym,iLoc,JNUM,MxBasSh,MaxRedT,ExactBound,L_Full,LabBi
   W%ExactBound = ExactBound
   W%L_Full => L_Full
   W%LabBig => LabBig
+  W%ThrI => ThrI
+  W%ThrR => ThrR
   W%LabP => LabP
   W%AbsC => AbsC
   W%CutV => CutV
@@ -904,7 +935,7 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   real(kind=wp), contiguous, target, intent(inout) :: K(:) ! written later, through W%K
   real(kind=wp), contiguous, target, intent(in), optional :: C2(:,:)
   real(kind=wp), intent(in), optional :: xtau2
-  logical(kind=iwp), intent(in), optional :: FullSet1, KSq, SkipSet1
+  logical(kind=iwp), intent(in), optional :: KSq, SkipSet1, FullSet1
   integer(kind=iwp), intent(in), optional :: nnO, NumVT
 
   W%kSym = kSym
@@ -919,7 +950,7 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   W%K => K
   W%DiaH => DiaH
   W%nSet = 1
-  W%C2 => null()
+  nullify(W%C2)
   W%xtau2 = Zero
   if (present(C2)) then
     W%nSet = 2
@@ -1121,13 +1152,12 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2,Laq2
   type(DSBA_Type), intent(in), optional :: A2
   type(SBA_Type), intent(inout), optional :: Laq2
   logical(kind=iwp), intent(in), optional :: DoA
-  integer(kind=iwp) :: c0, i1, ib, iShp, iSymA, iSymB, jv, kaSh, kbSh, kOa, kOb, mT, naSh, nb, nT, nv, t
+  integer(kind=iwp) :: c0, i1, ib, iShp, iSymA, iSymB, iThr, jv, kaSh, kbSh, kOa, kOb, mT, MxB, naSh, nb, nT, nv, t
   logical(kind=iwp) :: Do1, Do2
-  real(kind=wp), allocatable :: CT(:,:), W(:,:,:)
+  real(kind=wp), allocatable :: CT(:,:)
+  real(kind=wp), allocatable, target :: Wt(:,:)
+  real(kind=wp), contiguous, pointer :: W(:,:,:)
 
-#ifndef _OPENMP
-  unused_var(nThr) ! only in the OpenMP clause
-#endif
   Do1 = .true.
   if (present(DoA)) Do1 = DoA
   Do2 = present(A2) .and. present(Laq2)
@@ -1148,20 +1178,29 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2,Laq2
       c0 = nv
     end if
     if (Do2) CT(:,c0+1:c0+nv) = transpose(A2%SB(iSymA)%A2(1:nv,1:nBas(iSymA)))
+    ! per-thread scratch W of one shell kbSh: column iThr of Wt, allocated here (outside the
+    ! parallel region: mma_allocate is not thread safe)
+    MxB = maxval(nBasSh(iSymB,1:nShell))
+    call mma_allocate(Wt,MxB*JNUM*mT,nThr,Label='Wt')
 
-    ! Thread safe: shell kbSh writes only the columns kOffSh(kbSh)+1..+nb of Laq (Laq2) and its own
-    ! scratch W (plain allocate: mma_allocate is not thread safe); everything else is read only.
+    ! Thread safe: shell kbSh writes only the columns kOffSh(kbSh)+1..+nb of Laq (Laq2) and the
+    ! thread's own column of Wt; everything else is read only.
 !$omp parallel do default(none) &
-!$omp shared(CT,Do1,Do2,iLoc,iShp_rs,iSymA,iSymB,JNUM,JSym,kOffSh,L_Full,Laq,Laq2,mT,nBas,nBasSh,nnBstRSh,nShell,nv) &
-!$omp private(c0,i1,ib,iShp,jv,kaSh,kbSh,kOa,kOb,naSh,nb,t,W) schedule(dynamic) if(nThr > 1)
+!$omp shared(CT,Do1,Do2,iLoc,iShp_rs,iSymA,iSymB,JNUM,JSym,kOffSh,L_Full,Laq,Laq2,mT,nBas,nBasSh,nnBstRSh,nShell,nv,Wt) &
+!$omp private(c0,i1,ib,iShp,iThr,jv,kaSh,kbSh,kOa,kOb,naSh,nb,t,W) schedule(dynamic) if(nThr > 1)
     do kbSh=1,nShell
       nb = nBasSh(iSymB,kbSh)
       if (nb == 0) cycle
       kOb = kOffSh(kbSh,iSymB)
+#     ifdef _OPENMP
+      iThr = omp_get_thread_num()+1
+#     else
+      iThr = 1
+#     endif
       if (iSymB >= iSymA) then
-        allocate(W(nb,JNUM,mT))
+        W(1:nb,1:JNUM,1:mT) => Wt(1:nb*JNUM*mT,iThr)
       else
-        allocate(W(mT,JNUM,nb))
+        W(1:mT,1:JNUM,1:nb) => Wt(1:nb*JNUM*mT,iThr)
       end if
       W(:,:,:) = Zero
       do kaSh=1,nShell
@@ -1206,10 +1245,10 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2,Laq2
         end do
         c0 = c0+nv
       end do
-      deallocate(W)
     end do
 !$omp end parallel do
 
+    call mma_deallocate(Wt)
     call mma_deallocate(CT)
   end do
 
@@ -1269,5 +1308,19 @@ subroutine LK_Act_Vecs(A,nA,L_Full,Laq,Lxy,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,La
   end if
 
 end subroutine LK_Act_Vecs
+
+! Define v1_mma_allo_2D, v1_mma_allo_2D_lim, v1_mma_free_2D
+! (using _NO_GARBLE_ because the only member is initialized)
+#define _TYPE_ type(V1)
+#  define _NO_GARBLE_
+#  define _SUBR_NAME_ v1_mma
+#  define _DIMENSIONS_ 2
+#  define _DEF_LABEL_ 'v1_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#  undef _NO_GARBLE_
+#undef _TYPE_
 
 end module Cho_LK_Kernels

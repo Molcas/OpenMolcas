@@ -37,10 +37,10 @@ use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
-use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
+use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type, V1
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
-use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type
-use Data_Structures, only: V1
+use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Thr_Size, LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type, &
+                          mma_allocate, mma_deallocate
 use Cho_FockAct, only: FockAct_Batch, FockAct_G2Off, FockAct_Tra, FockAct_VecIO, VecIO_Read, VecIO_Write
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
@@ -56,73 +56,70 @@ use Definitions, only: wp, iwp, u6
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp) :: JNUM_Alloc
 type(DSBA_Type), intent(in) :: DLT(1), DA, Kappa, Ash(2), CMO, CMO_Inv
 type(DSBA_Type), intent(inout) :: DI, JI(1), KI, JA, KA
 real(kind=wp), intent(in) :: G2(*)
 type(DSBA_Type), intent(_OUT_) :: FkI, FkA, QVec
 real(kind=wp), intent(inout) :: MO_Int(*)
 integer(kind=iwp), intent(in) :: nOrb(8), nAsh(8), LuAChoVec(8), LuIChoVec(8), iAChoVec
-logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
+logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2, XVecOff
 ! XVecOff (MCLR keyword NOCAche): no cache of the inactive set-1 vectors on LuIChoVec (the writer
-! stores nothing, the reader computes); iAChoVec (1 store, 2 read) still applies to LuAChoVec
-logical(kind=iwp), intent(in) :: XVecOff
-integer(kind=iwp) :: ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
-                     ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, IVEC2, iVrs, jab, jAsh, jDen, jK, &
-                     jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, kOff(8), krs, kS, &
-                     kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSym, LWORK, MaxAct, MaxB, MaxRedT, &
-                     MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, nBatch, nChMo(8), nDen, nG2, nMat, nnA, &
-                     nnO, nnShl_2, nRS, NumCV, NUMV, NumVT, nVec, nVrs
-real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, tcoul(2), TCR1, &
-                 TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tint1(2), tint2(2), tint3(2), tintg(2), tmotr(2), TOTCPU, TOTCPU1, &
-                 TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWINT3, TWR1, &
-                 TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
-logical(kind=iwp) :: add, DoScreen, ReadInter, timings
-! the inactive-vector cache on LuIChoVec (amendment A2bis): header, its length, the address of the
-! current reduced set, the words per vector, validity flags (see the comment at the JSYM loop)
-real(kind=wp), allocatable :: XHdr(:)
-integer(kind=iwp) :: iAdrH, iAdrRS, ixh, nXHdr, nPerVec
-logical(kind=iwp) :: XNoted, XRecomp, XValid
-integer(kind=iwp) :: iXVec ! iAChoVec for the inactive-vector cache, 0 if XVecOff
-! layout of the header (first word of each item): version, nSym, nBas(8), NumCho(jSym), nOrb(8),
-! fingerprint sum(8) and sum of squares(8) of CM(1); words 1..XHdr_nChk are checked by the reader;
-! then the noted flag, JRED1, JRED2; XHdr_Fix fixed words, then (nVec, nVrs) per reduced set
-integer(kind=iwp), parameter :: XHdr_Ver = 1, XHdr_iVer = 1, XHdr_iSym = 2, XHdr_iBas = 3, XHdr_iCho = 11, XHdr_iOrb = 12, &
-                                XHdr_iSum = 20, XHdr_iSq = 28, XHdr_nChk = 35, XHdr_iNoted = 36, XHdr_iRed1 = 37, &
-                                XHdr_iRed2 = 38, XHdr_Fix = 38
-! relative tolerance of the fingerprint: writer and reader use the same CM(1) of one MCLR run, so
-! the values agree to the last bits, and a real change (other orbitals) is far larger
-real(kind=wp), parameter :: XHdr_Tol = 1.0e-12_wp
-#ifdef _DEBUGPRINT_
-logical(kind=iwp) :: Debug
-#endif
+! stores nothing, the reader computes); iAChoVec (1 store, 2 read) still applies to LuAChoVec.
+! LKW: the state passed to the LK kernels (module Cho_LK_Kernels); Map: the map of the current
+! reduced set into L_Full (module Cho_LK_Map); LabP: the slots of the half-transformed vectors in
+! LabBig (set 1); KBuf: the per-thread exchange of the per-orbital path (not used here); ThrI,
+! ThrR: the per-thread scratch of the kernels (one column per thread, LK_Work_Init). The arrays in
+! the target statement are accessed by the kernels through the pointers in LKW; the last index of
+! Ylk, MLk, SumAClk, Indx, InL, MLs, KeepL and the second of CutV is the MO set (1:nDen).
+! The inactive-vector cache on LuIChoVec (amendment A2bis): XHdr the header, nXHdr its length,
+! iAdrH and iAdrRS the addresses of the header and of the current reduced set, nPerVec the words
+! per vector, XNoted, XRecomp, XValid validity flags (see the comment at the JSYM loop), iXVec
+! iAChoVec for the inactive-vector cache (0 if XVecOff).
+integer(kind=iwp) :: ia, iab, iabg, iAdr, iAdrH, iAdrRS, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, &
+                     ikl, iLoc, ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, IVEC2, iVrs, ixh, &
+                     iXVec, jab, jAsh, jDen, jK, jK_a, JNUM, JNUM_Alloc, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, &
+                     kaOff(8), kAsh, kOff(8), krs, kS, kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSym, &
+                     LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, nBatch, &
+                     nChMo(8), nDen, nG2, nMat, nnA, nnO, nnShl_2, nO, nOMax, nPerVec, nRS, nThr, NumCV, NUMV, NumVT, nVec, nVrs, &
+                     nXHdr
+real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCO1, TCO2, &
+                 tcoul(2), TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tgsf(2), tint1(2), tint2(2), tint3(2), tintg(2), &
+                 tmotr(2), torb(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, &
+                 TWC2, TWINT1, TWINT2, TWINT3, TWO1, TWO2, TWR1, TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
+logical(kind=iwp) :: add, DoScreen, ReadInter, timings, XNoted, XRecomp, XValid
 character(len=50) :: CFmt
 type(DSBA_Type) :: CM(2), JALT(1), QTmp(2), Tmp(2)
 type(SBA_Type) :: Lpq(3), LpqB
 type(NDSBA_Type) :: DiaH
 type(G2_Type) :: MOScr
 type(L_Full_Type), target :: L_Full
-type(LK_Map_Type) :: Map ! map of the current reduced set into L_Full (module Cho_LK_Map)
-logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
-integer(kind=iwp) :: nO, nOMax, nThr
-integer(kind=iwp), allocatable :: iOffLab(:)
-real(kind=wp), allocatable, target :: LabBig(:)
-real(kind=wp), allocatable :: AbsT(:,:), FaaB(:,:), CutV(:,:), MLs(:,:,:), tThr(:,:,:)
-real(kind=wp) :: TCO1, TCO2, tgsf(2), torb(2), TWO1, TWO2
-type(LK_Work_Type) :: LKW ! state passed to the LK kernels (module Cho_LK_Kernels)
-type(V1), allocatable :: LabP(:,:) ! slots of the half-transformed vectors in LabBig (set 1)
-real(kind=wp), allocatable :: KBuf(:,:) ! per-thread exchange of the per-orbital path (not used here)
-! arrays the LK kernels access through the pointers in LKW; the last index of Ylk, MLk, SumAClk,
-! Indx, InL, MLs, KeepL and the second of CutV is the MO set (1:nDen)
-target :: AbsT, CutV, Faa, FaaB, Fia, iOffLab, Indx, InL, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp, tThr, Ylk
-integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
-real(kind=wp), allocatable :: Diag(:), Drs(:), Faa(:,:), Fia(:,:), Frs(:,:), Lrs(:,:), MLk(:,:,:), SumAClk(:,:,:), &
-                              SvShp(:,:), VJ(:), Ylk(:,:,:)
+type(LK_Map_Type) :: Map
+type(LK_Work_Type) :: LKW
+#ifdef _DEBUGPRINT_
+logical(kind=iwp) :: Debug
+#endif
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: i, myJRED1, n1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
-real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
+integer(kind=iwp), allocatable :: Indx(:,:,:), iOffLab(:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:), ThrI(:,:)
+real(kind=wp), allocatable :: AbsT(:,:), CutV(:,:), Diag(:), Drs(:), Faa(:,:), FaaB(:,:), Fia(:,:), Frs(:,:), KBuf(:,:), Lrs(:,:), &
+                              MLk(:,:,:), MLs(:,:,:), SumAClk(:,:,:), SvShp(:,:), ThrR(:,:), tThr(:,:,:), VJ(:), XHdr(:), Ylk(:,:,:)
+real(kind=wp), allocatable, target :: LabBig(:)
+logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
+type(V1), allocatable :: LabP(:,:)
+target :: AbsT, CutV, Faa, FaaB, Fia, Indx, InL, iOffLab, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp, ThrI, &
+  ThrR, tThr, Ylk
+! layout of the cache header (first word of each item): version, nSym, nBas(8), NumCho(jSym),
+! nOrb(8), fingerprint sum(8) and sum of squares(8) of CM(1); words 1..XHdr_nChk are checked by
+! the reader; then the noted flag, JRED1, JRED2; XHdr_Fix fixed words, then (nVec, nVrs) per
+! reduced set. XHdr_Tol: relative tolerance of the fingerprint: writer and reader use the same
+! CM(1) of one MCLR run, so the values agree to the last bits, and a real change (other
+! orbitals) is far larger.
+integer(kind=iwp), parameter :: XHdr_Ver = 1, XHdr_iVer = 1, XHdr_iSym = 2, XHdr_iBas = 3, XHdr_iCho = 11, XHdr_iOrb = 12, &
+                                XHdr_iSum = 20, XHdr_iSq = 28, XHdr_nChk = 35, XHdr_iNoted = 36, XHdr_iRed1 = 37, XHdr_iRed2 = 38, &
+                                XHdr_Fix = 38
+real(kind=wp), parameter :: FactCI = -Two, FactXI = Half, XHdr_Tol = 1.0e-12_wp
 character(len=*), parameter :: SECNAM = 'CHO_LK_MCLR'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
 real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
@@ -365,8 +362,8 @@ call mma_allocate(MLs,nShell,nOMax,nDen,Label='MLs')
 call mma_allocate(CutV,nOMax,nDen,Label='CutV')
 call mma_allocate(FaaB,nShell,nOMax,Label='FaaB')
 call mma_allocate(iOffLab,nShell,Label='iOffLab')
-! (plain allocate for LabP: derived type with pointer components, which mma_allocate does not handle)
-allocate(LabP(nShell,0:nOMax))
+call mma_allocate(LabP,[1,nShell],[0,nOMax],Label='LabP')
+call mma_allocate(ThrI,[1,nOMax],[0,nThr-1],Label='ThrI')
 
 ! *** Determine S:= sum_l C(l)[k]^2  in each shell of C(a,k)
 do jDen=1,nDen
@@ -488,6 +485,7 @@ do jSym=1,nSym
 
   LFMAX = 3*mTvec1+LFULL(1) ! L_Full is kept over the batches: no re-use of its memory for the active vec
   mTvec = nDen*max(MxB,1)*(1+nOMax) ! mem for storing half-transformed vec (Lab and LabBig)
+  mTvec = mTvec+2*MxBasSh*nOMax*nThr ! ThrR: LK_Thr_Size words per thread
 
   ! ------------------------------------------------------------------
   ! ------------------------------------------------------------------
@@ -553,7 +551,7 @@ do jSym=1,nSym
         XHdr(ixh+1) = real(nVrs,kind=wp)
       end if
       ReadInter = (iXVec == 2) .and. XValid
-      if (ReadInter) ReadInter = (nint(XHdr(ixh)) == nVec) .and. (nint(XHdr(ixh+1)) == nVrs)
+      if (ReadInter) ReadInter = (nint(XHdr(ixh),kind=iwp) == nVec) .and. (nint(XHdr(ixh+1),kind=iwp) == nVrs)
       if ((iXVec == 2) .and. (.not. ReadInter)) XRecomp = .true.
 
       if (nVec < 1) then
@@ -646,12 +644,14 @@ do jSym=1,nSym
         if (JNUM /= JNUM_Alloc) then
           if (JNUM_Alloc > 0) then
             call mma_deallocate(LabBig)
+            call mma_deallocate(ThrR)
             call LK_Map_Free(Map)
             call Deallocate_DT(L_Full)
           end if
           call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
           call LK_Map_Build(Map,L_Full,jSym,iLoc,IREDC,iShp_rs,nnShl)
           call mma_allocate(LabBig,nDen*MaxB*JNUM*nOMax,Label='LabBig')
+          call mma_allocate(ThrR,[1,LK_Thr_Size(MxBasSh,JNUM,nOMax)],[0,nThr-1],Label='ThrR')
           JNUM_Alloc = JNUM
         end if
 
@@ -727,7 +727,7 @@ do jSym=1,nSym
 
         ! state of the LK kernels for this batch (module Cho_LK_Kernels): pointers to the arrays here
         call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,.false.,L_Full,LabBig,LabP,AbsT,CutV,Faa,FaaB,Fia,MLk,MLs,SumAClk, &
-                          SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL)
+                          SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL,ThrI,ThrR)
 
         do kSym=1,nSym
 
@@ -903,6 +903,7 @@ do jSym=1,nSym
 
       if (JNUM_Alloc > 0) then
         call mma_deallocate(LabBig)
+        call mma_deallocate(ThrR)
         call LK_Map_Free(Map)
         call Deallocate_DT(L_Full)
         JNUM_Alloc = 0
@@ -926,7 +927,7 @@ do jSym=1,nSym
 
       ! the cache address of the next reduced set (from the header's nVrs, i.e. the writer's)
       if (XValid .or. (iXVec == 1)) then
-        iAdrRS = iAdrRS+nPerVec*nint(XHdr(ixh+1))
+        iAdrRS = iAdrRS+nPerVec*nint(XHdr(ixh+1),kind=iwp)
       else
         iAdrRS = iAdrRS+nPerVec*nVrs
       end if
@@ -965,7 +966,7 @@ do jSym=1,nSym
   if (iXVec == 1) then
     iAdrH = 0
     call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
-  else if (XRecomp .and. (iXVec == 2) .and. (nint(XHdr(XHdr_iNoted)) == 0)) then
+  else if (XRecomp .and. (iXVec == 2) .and. (nint(XHdr(XHdr_iNoted),kind=iwp) == 0)) then
     ! (also for an invalid header: only the flag word is trusted by later calls)
     XNoted = .true.
     XHdr(XHdr_iNoted) = One
@@ -1116,7 +1117,8 @@ call mma_deallocate(MLs)
 call mma_deallocate(CutV)
 call mma_deallocate(FaaB)
 call mma_deallocate(iOffLab)
-deallocate(LabP)
+call mma_deallocate(LabP)
+call mma_deallocate(ThrI)
 call mma_deallocate(Fia)
 call mma_deallocate(SvShp)
 call mma_deallocate(iShp_rs)
@@ -1227,8 +1229,8 @@ function XHdr_Check(H)
 
   logical(kind=iwp) :: XHdr_Check
   real(kind=wp), intent(in) :: H(:)
-  real(kind=wp) :: Ref(size(H))
   integer(kind=iwp) :: i
+  real(kind=wp) :: Ref(size(H))
 
   call XHdr_Fill(Ref)
   XHdr_Check = .true.

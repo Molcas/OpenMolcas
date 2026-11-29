@@ -124,7 +124,7 @@ if (SameRS) then
     IREDC = JRED
   end if
   n1 = nDimRS(jSym,JRED)
-! thread safe: each JVEC writes only its own slice of ChoT (VTra_Vec); the rest is read only
+  ! thread safe: each JVEC writes only its own slice of ChoT (VTra_Vec); the rest is read only
 !$omp parallel do default(none) shared(JNUM,n1) private(JVEC) schedule(static) if(JNUM > 1)
   do JVEC=1,JNUM
     call VTra_Vec(JVEC,(JVEC-1)*n1)

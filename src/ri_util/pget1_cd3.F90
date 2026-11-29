@@ -62,7 +62,6 @@ call PrMtrx('DSO     ',[iD0Lbl],1,[1],D0)
 !
 !Fac = Quart
 
-
 Fac = Half
 PMax = Zero
 iPAO = 0
@@ -268,6 +267,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGet1_CD3:PAO ',' ',PAO,ijkl,nPAO)
 #endif
-
 
 end subroutine PGet1_CD3

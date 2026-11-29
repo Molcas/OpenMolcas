@@ -65,7 +65,6 @@ end do
 ! symmetry of shell quadruplets. We will have to compensate for that
 ! here since we only have shell doublets.
 
-
 if (min(lBas,jBas) == 0) return
 
 Fac = Quart

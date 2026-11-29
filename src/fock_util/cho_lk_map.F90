@@ -32,13 +32,14 @@
 ! with the block layout A3(1:n1,1:JNUM,1:n2), so they are valid while L_Full is unchanged.
 !***********************************************************************
 
-#include "macros.fh"
-
 module Cho_LK_Map
 
 use Cholesky, only: iBasSh, iiBstR, IndRed, IndRSh, iRS2F, iShlSO, iSOShl, nDimRS, nnBstR
 use Cholesky_Structures, only: L_Full_Type
 use Symmetry_Info, only: Mul
+#ifdef _OPENMP
+use omp_lib, only: omp_get_thread_num
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -209,13 +210,10 @@ subroutine LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
   integer(kind=iwp), intent(in) :: JNUM, nThr
   type(L_Full_Type), intent(inout) :: L_Full
   real(kind=wp), intent(out) :: SvShp(:,:)
-  integer(kind=iwp) :: iRun, jRab, JVEC, nnShl
+  integer(kind=iwp) :: iRun, iThr, jRab, JVEC, nnShl
   real(kind=wp) :: s, sMax, v
-  real(kind=wp), allocatable :: SvM(:), SvT(:)
+  real(kind=wp), allocatable :: SvM(:,:), SvT(:,:)
 
-#ifndef _OPENMP
-  unused_var(nThr) ! only in the OpenMP clauses
-#endif
   if ((size(Lrs,1) < Map%nR) .or. (size(Lrs,2) < JNUM)) then
     write(u6,*) 'LK_GetShFull: Lrs is ',size(Lrs,1),' x ',size(Lrs,2),', needs ',Map%nR,' x ',JNUM
     call Abend()
@@ -258,35 +256,41 @@ subroutine LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
   ! General case (a shell pair split over several runs): threads over vectors. Thread safe:
   ! vector JVEC writes only its own elements of L_Full; the shell-pair norms are accumulated
   ! per thread (SvT, SvM) and combined in a critical section. SvM and SvT are per-thread
-  ! scratch, allocated with plain allocate because mma_allocate is not thread safe.
-!$omp parallel default(none) shared(JNUM,L_Full,Lrs,Map,nnShl,SvShp) private(jRab,JVEC,v,SvM,SvT) if(nThr > 1)
-  allocate(SvM(nnShl),SvT(nnShl))
-  SvM(:) = Zero
+  ! scratch (column iThr), allocated before the parallel region (mma_allocate is not thread safe).
+  call mma_allocate(SvM,[1,nnShl],[0,nThr-1],Label='SvM')
+  call mma_allocate(SvT,[1,nnShl],[0,nThr-1],Label='SvT')
+!$omp parallel default(none) shared(JNUM,L_Full,Lrs,Map,nnShl,SvM,SvShp,SvT) private(iThr,jRab,JVEC,v) if(nThr > 1)
+  iThr = 0
+# ifdef _OPENMP
+  iThr = omp_get_thread_num()
+# endif
+  SvM(:,iThr) = Zero
 !$omp do schedule(static)
   do JVEC=1,JNUM
-    SvT(:) = Zero
+    SvT(:,iThr) = Zero
     if (Map%jSym == 1) then
       do jRab=1,Map%nR
         v = Lrs(jRab,JVEC)
         L_Full%A0(Map%mPos(1,jRab)+Map%mStr(1,jRab)*(JVEC-1)) = v
         L_Full%A0(Map%mPos(2,jRab)+Map%mStr(2,jRab)*(JVEC-1)) = v
-        SvT(Map%mShp(jRab)) = SvT(Map%mShp(jRab))+v**2
+        SvT(Map%mShp(jRab),iThr) = SvT(Map%mShp(jRab),iThr)+v**2
       end do
     else
       do jRab=1,Map%nR
         v = Lrs(jRab,JVEC)
         L_Full%A0(Map%mPos(1,jRab)+Map%mStr(1,jRab)*(JVEC-1)) = v
-        SvT(Map%mShp(jRab)) = SvT(Map%mShp(jRab))+v**2
+        SvT(Map%mShp(jRab),iThr) = SvT(Map%mShp(jRab),iThr)+v**2
       end do
     end if
-    SvM(:) = max(SvM(:),SvT(:))
+    SvM(:,iThr) = max(SvM(:,iThr),SvT(:,iThr))
   end do
 !$omp end do
 !$omp critical (LK_GetShFull_SvShp)
-  SvShp(:,1) = max(SvShp(:,1),SvM(:))
+  SvShp(:,1) = max(SvShp(:,1),SvM(:,iThr))
 !$omp end critical (LK_GetShFull_SvShp)
-  deallocate(SvM,SvT)
 !$omp end parallel
+  call mma_deallocate(SvM)
+  call mma_deallocate(SvT)
 
 end subroutine LK_GetShFull
 

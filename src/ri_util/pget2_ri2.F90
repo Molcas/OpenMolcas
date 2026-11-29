@@ -644,5 +644,4 @@ end if
 call RecPrt(' In PGet2_RI2:PSO ',' ',PSO,nijkl,nPSO)
 #endif
 
-
 end subroutine PGet2_RI2

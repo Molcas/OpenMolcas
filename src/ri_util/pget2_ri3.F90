@@ -304,10 +304,9 @@ do i2=1,iCmp(2)
               ! to belong to the shell-pair and to be of
               ! significance. Use temporary memory location at CilK.
 
-              if (nk*nl < nChOrb(j3,iSO)*nChOrb(j4,iSO)) then
+              if (nk*nl < nChOrb(j3,iSO)*nChOrb(j4,iSO)) &
                 call CVec_Gather(nk,Ymnij(1)%A(iOff_Ymnij(j3+1,1)+1:iOff_Ymnij(j3+1,1)+nk),nChOrb(j3,iSO),nl, &
                                  Ymnij(1)%A(iOff_Ymnij(j4+1,1)+1:iOff_Ymnij(j4+1,1)+nl),nChOrb(j4,iSO),jBas,CijK,CilK)
-              end if
 
               ! Transform according to Eq. 16 (step 4) and
               ! generate B_kl^J. This is a transformation from
@@ -469,6 +468,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGET_RI3:PSO ',' ',PSO,nijkl,nPSO)
 #endif
-
 
 end subroutine PGet2_RI3
