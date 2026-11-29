@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine Cho_Fock_MoTra(nSym,nBas,nFro,W_DLT,W_DSQ,W_FLT,nFLT,W_FSQ,ExFac)
+subroutine Cho_Fock_MoTra(nSym,nBas,nFro,W_DLT,W_DSQ,W_FLT,nFLT,ExFac)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Fock_Builder, only: Fock_Build_JK, Fock_ChoLK, Fock_Opt
@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nSym, nBas(nSym), nFro(nSym), nFLT
 real(kind=wp), intent(in) :: W_DLT(*), ExFac
-real(kind=wp), intent(inout) :: W_DSQ(*), W_FLT(nFLT), W_FSQ(*)
+real(kind=wp), intent(inout) :: W_DSQ(*), W_FLT(nFLT)
 integer(kind=iwp) :: i, irc, ja, NScreen, NumV, nXorb(8)
 real(kind=wp) :: ChFracMem, dFKmat, dmpk, Thr, Ymax
 type(DSBA_Type) :: DLT(1), DSQ, FLT(1), MOs(1)
