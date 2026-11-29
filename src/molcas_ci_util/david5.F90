@@ -58,6 +58,7 @@ use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, NCONF, NSEL
 use CI_Lib, only: CI_Lib_Sigma
 use rasscf_files, only: ITERFILE, LUDAVID
 use CI_Lib_Info, only: CI_Lib_Space
+use Index_Functions, only: nTri_Elem
 use davctl_mod, only: istart, n_Roots, nkeep, nvec
 use Rank0_Sync, only: Rank0_Bcast
 use output_ras, only: IPRLOC, RC_CI
@@ -76,8 +77,7 @@ real(kind=wp), intent(out) :: CI_Conv(2,lRoots,MAXJT)
 real(kind=wp), intent(in) :: ThrEne, ExplE(nSel), ExplV(nSel,nSel), TU(nTU), TUVX(nTUVX)
 integer(kind=iwp) :: i, iConf, iConv, idelta, IPRLEV, iskipconv, it_ci, jEnd, jRoot, l1, l2, l3, lPrint, mRoot, nBasVec, &
                      nconverged, nleft, nnew, nP, nRestart, nRow, ntrial
-real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, ovl, R, RR, scl, ThrRes, Time1(2), Time2(2), &
-                 updsiz, Z
+real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, ovl, R, RR, scl, ThrRes, Time1(2), Time2(2), updsiz, Z
 logical(kind=iwp) :: Skip
 ! Incremental subspace update (see header). HP, SP are indexed by the physical vector page, not by the
 ! subspace index, since the ring moves the vectors between subspace positions:
@@ -88,14 +88,14 @@ logical(kind=iwp) :: Skip
 !   THs, TSs  rows of the new best vectors, (nvec,lRoots), before they are stored on pages 1..lRoots
 ! nRestart counts the thick restarts, nP the previous best vectors kept at a restart.
 integer(kind=iwp), allocatable :: Pg(:)
-logical(kind=iwp), allocatable :: Fresh(:)
-real(kind=wp), allocatable :: HP(:,:), SP(:,:), RScl(:), THs(:,:), TSs(:,:)
-real(kind=wp), allocatable :: Cs(:), Es(:), Hs(:), Scr1(:,:), Scr2(:,:), Scr3(:,:), Ss(:), Vec1(:), Vec3(:)
+real(kind=wp), allocatable :: Cs(:), Es(:), HP(:,:), Hs(:), RScl(:), Scr1(:,:), Scr2(:,:), Scr3(:,:), SP(:,:), Ss(:), THs(:,:), &
+                              TSs(:,:), Vec1(:), Vec3(:)
 real(kind=wp), allocatable, target :: Tmp(:)
 real(kind=wp), pointer, contiguous :: Vec2(:)
+logical(kind=iwp), allocatable :: Fresh(:)
 integer(kind=iwp), parameter :: iState = 1
-real(kind=wp), external :: dDot_, dnrm2_
 integer(kind=iwp), external :: PageNo
+real(kind=wp), external :: dDot_, dnrm2_
 
 !-----------------------------------------------------------------------
 ! MGD dec 2017 : When optimizing many states, the lowest ones tend to
@@ -585,7 +585,7 @@ subroutine Subspace_Rows(nV,nK,nCf,Lu,Pg,Fresh,HP,SP,nTri,Hs,Ss,V1,V2,V3,nRow)
   Fresh(:) = .false.
   do j=1,nV
     do k=1,j
-      ij = k+(j*j-j)/2
+      ij = k+nTri_Elem(j-1)
       Ss(ij) = SP(Pg(j),Pg(k))
       Hs(ij) = HP(Pg(j),Pg(k))
     end do
@@ -661,11 +661,10 @@ subroutine Thick_Restart(nR,nK,nCf,Lu,nV,iStrt,Fresh,V1,V2,V3,nP)
   logical(kind=iwp), intent(inout) :: Fresh(nK)
   real(kind=wp), intent(out) :: V1(nCf), V2(nCf), V3(nCf)
   integer(kind=iwp) :: iPass, m, n
-  real(kind=wp) :: Ov, Nrm0, Nrm
-  ! a previous best vector with a smaller norm after projection is linearly dependent and dropped
-  real(kind=wp), parameter :: ThrLinDep = 1.0e-8_wp
-  ! a second Gram-Schmidt pass if the projection removes more than this fraction of the norm
-  real(kind=wp), parameter :: ThrReorth = Half
+  real(kind=wp) :: Nrm, Nrm0, Ov
+  ! ThrLinDep: a previous best vector with a smaller norm after projection is linearly dependent and dropped
+  ! ThrReorth: a second Gram-Schmidt pass if the projection removes more than this fraction of the norm
+  real(kind=wp), parameter :: ThrLinDep = 1.0e-8_wp, ThrReorth = Half
 
   nV = nR
   iStrt = 0
