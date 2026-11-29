@@ -20,20 +20,18 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
+real(kind=wp) :: e_rf_core, e_rf_pot_scf, e_rf_self_scf
 character(len=8) :: mspdftmethod = ' Unknown'
-real(kind=wp), allocatable :: heff(:,:)
-real(kind=wp), allocatable :: w_rf(:,:)
-real(kind=wp), allocatable :: dao_pair(:,:), dao_core(:)
 integer(kind=iwp), allocatable :: pair_roots(:,:)
-real(kind=wp) :: e_rf_core
-real(kind=wp) :: e_rf_pot_scf, e_rf_self_scf
+real(kind=wp), allocatable :: dao_core(:), dao_pair(:,:), heff(:,:), w_rf(:,:)
 
 ! RUNFILE records that hold the slow component of a non-equilibrium reaction field:
-character(len=16), parameter :: slow_ras(4) = ['RCTFLD          ','W_or_el         ','W_or_Inf        ','E_0_NN          '], &
-                                slow_lpdft(4) = ['LPDFT RCTFLD    ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    ']
+character(len=16), parameter :: slow_lpdft(4) = ['LPDFT RCTFLD    ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    '], &
+                                slow_ras(4) = ['RCTFLD          ','W_or_el         ','W_or_Inf        ','E_0_NN          ']
 
-public :: heff, w_rf, e_rf_core, dao_pair, pair_roots, mspdft_finalize, mspdft_init, mspdftmethod, dao_core, &
-          lpdft_rf_step, lpdft_rf_scf, rf_runold_push, rf_runold_pop
+public :: dao_core, dao_pair, e_rf_core, heff, lpdft_rf_scf, lpdft_rf_step, mspdft_finalize, mspdft_init, mspdftmethod, &
+          pair_roots, rf_runold_pop, rf_runold_push, w_rf
+
 contains
 
 !> @brief Initializes mspdft calculation
@@ -115,9 +113,8 @@ subroutine mspdft_finalize(nroots)
   use mspdftgrad, only: mspdftgrad_free
 
   integer(kind=iwp), intent(in) :: nroots
-  integer(kind=iwp) :: info, dim_scratch, iprlev, iroot
-  real(kind=wp) :: e_mspdft(nroots), si_pdft(nroots,nroots), wgronk(1)
-  real(kind=wp) :: wdiag(nroots), e_rf_pot, e_rf_self
+  integer(kind=iwp) :: dim_scratch, info, iprlev, iroot
+  real(kind=wp) :: e_mspdft(nroots), e_rf_pot, e_rf_self, si_pdft(nroots,nroots), wdiag(nroots), wgronk(1)
   logical(kind=iwp) :: runold
   character(len=120) :: Line
   real(kind=wp), allocatable :: scratch(:)
@@ -145,12 +142,12 @@ subroutine mspdft_finalize(nroots)
 
   ! Since the dsyev_ call will override the heff with the orthonormal
   ! eigenvectors, I am going to set the new variable now.
-  si_pdft = heff
+  si_pdft(:,:) = heff(:,:)
 
   ! This first call is to get how big of a scratch we need
   call dsyev_('V','U',nroots,si_pdft,nroots,e_mspdft,wgronk,-1,info)
 
-  dim_scratch = int(wgronk(1))
+  dim_scratch = int(wgronk(1),kind=iwp)
   call mma_allocate(scratch,dim_scratch,label='XScratch')
   ! Now we actually do the diagonalization
   call dsyev_('V','U',nroots,si_pdft,nroots,e_mspdft,scratch,dim_scratch,info)
@@ -234,13 +231,13 @@ subroutine lpdft_rf_step(nroots,e_states,d_rf,k)
   integer(kind=iwp), intent(in) :: nroots
   real(kind=wp), intent(out) :: e_states(nroots), d_rf(ntot1)
   integer(kind=iwp), intent(out) :: k
-  integer(kind=iwp) :: info, lwork, iroot, iPair, ir, jr
-  real(kind=wp) :: si(nroots,nroots), wdiag(nroots), wq(1), e_rf_pot, e_rf_self, s1
+  integer(kind=iwp) :: info, iPair, ir, iroot, jr, lwork
+  real(kind=wp) :: e_rf_pot, e_rf_self, s1, si(nroots,nroots), wdiag(nroots), wq(1)
   real(kind=wp), allocatable :: work(:)
 
-  si = heff
+  si(:,:) = heff(:,:)
   call dsyev_('V','U',nroots,si,nroots,e_states,wq,-1,info)
-  lwork = int(wq(1))
+  lwork = int(wq(1),kind=iwp)
   call mma_allocate(work,lwork,label='RFWork')
   call dsyev_('V','U',nroots,si,nroots,e_states,work,lwork,info)
   call mma_deallocate(work)
@@ -279,32 +276,22 @@ subroutine lpdft_rf_scf(nroots)
 
   use CI_Lib_Info, only: CI_Lib_Space
   use Orbital_Spaces, only: ntot1
-  use rasscf_global, only: potnuc, exfac, weight
+  use rasscf_global, only: exfac, potnuc, weight
   use Constants, only: Zero
   use mcpdft_input, only: mcpdft_options
   use mcpdft_output, only: iPrLoc
   use PrintLevel, only: TERSE, USUAL
 
-
   integer(kind=iwp), intent(in) :: nroots
-  integer(kind=iwp), parameter :: iState = 1
-  integer(kind=iwp), parameter :: maxit = 50
-  real(kind=wp), parameter :: thr = 1.0e-8_wp
-  integer(kind=iwp) :: it, iroot, iPair, ir, jr, k, icharge
-  real(kind=wp) :: heff0(nroots,nroots), e(nroots)
-  real(kind=wp) :: repnuc, exf, de, e_sa, e_sa_old
-  real(kind=wp), allocatable :: d_rf(:,:), v(:), h1d(:), g2d(:)
-  logical(kind=iwp) :: conv, lFirst, lDff, lNonEq, lRFon, lDoDFT
-  real(kind=wp), allocatable :: q_ras(:), q_lp(:)
-  real(kind=wp) :: s_ras(3), s_lp(3)
-  logical(kind=iwp) :: hq_ras, hs_ras(3), hq_lp, hs_lp(3)
-  real(kind=wp), allocatable :: v_ras(:), c_ras(:)
-  real(kind=wp) :: erfself_ras, erfpot_ras
-  logical(kind=iwp) :: hv_ras, hc_ras, hself_ras, hpot_ras
-  integer(kind=iwp) :: nv_ras, nc_ras
+  integer(kind=iwp) :: icharge, iPair, iprlev, ir, iroot, it, jr, k, nc_ras, nv_ras
+  real(kind=wp) :: de, e(nroots), e_sa, e_sa_old, erfpot_ras, erfself_ras, exf, heff0(nroots,nroots), repnuc, s_lp(3), s_ras(3)
+  logical(kind=iwp) :: conv, hc_ras, hpot_ras, hq_lp, hq_ras, hs_lp(3), hs_ras(3), hself_ras, hv_ras, lDff, lDoDFT, lFirst, &
+                       lNonEq, lRFon
   character(len=4) :: dftfock
+  real(kind=wp), allocatable :: c_ras(:), d_rf(:,:), g2d(:), h1d(:), q_lp(:), q_ras(:), v(:), v_ras(:)
+  integer(kind=iwp), parameter :: iState = 1, maxit = 50
+  real(kind=wp), parameter :: thr = 1.0e-8_wp
   integer(kind=iwp), external :: get_charge
-  integer(kind=iwp) :: iprlev
   real(kind=wp), external :: dDot_
 
   call mma_allocate(d_rf,ntot1,2,label='D_RF_SCF')
@@ -318,7 +305,10 @@ subroutine lpdft_rf_scf(nroots)
     heff0(iroot,iroot) = heff0(iroot,iroot)-e_rf_core
   end do
 
-  lFirst = .true.; lDff = .false.; lRFon = .true.; lDoDFT = .false.
+  lFirst = .true.
+  lDff = .false.
+  lRFon = .true.
+  lDoDFT = .false.
   lNonEq = mcpdft_options%noneq
 
   ! Keep the RASSCF reaction field untouched by L-PDFT, so that later modules
@@ -353,15 +343,15 @@ subroutine lpdft_rf_scf(nroots)
     if (.not. hq_lp) then
       call WarningMessage(2,'NONEQ: no slow charges from a previous equilibrium L-PDFT calculation')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' Run an equilibrium L-PDFT with a  '
-      write(u6,*) ' reaction field first              '
+      write(u6,*) ' Run an equilibrium L-PDFT with a'
+      write(u6,*) ' reaction field first'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     ! DrvPCM/RctFld read the slow component from the standard records
     call put_rf_slow(slow_ras,q_lp,hq_lp,s_lp,hs_lp)
   end if
-  dftfock = 'SCF '
+  dftfock = 'SCF'
   conv = .false.
   e_sa_old = Zero
 

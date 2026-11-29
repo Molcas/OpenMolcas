@@ -27,8 +27,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-logical :: do_lpdft = .false.
 real(kind=wp) :: e_nuc_lpdft = Zero, e_ot_lpdft = Zero, e_wfn_lpdft = Zero, hconst = Zero
+logical(kind=iwp) :: do_lpdft = .false.
 real(kind=wp), allocatable :: casd1_0(:), casd1_0_blocked(:), casd1s_0(:), casd1s_0_blocked(:), casd2_0(:), dm1_core(:), &
                               h1e_lpdft_act(:), h1e_lpdft_ao(:), h2e_lpdft_act(:), v_rf_act(:), veff1(:), veff2(:), vj(:), vjk(:)
 
@@ -81,8 +81,8 @@ end subroutine lpdft_kernel
 subroutine get_zero_order_densities(casd1_0,casd1s_0,casd2_0)
 
   real(kind=wp), intent(out) :: casd1_0(nacpar), casd1s_0(nacpar), casd2_0(nacpr2)
-  real(kind=wp) :: casd1(nacpar), casd1s(nacpar), casd2(nacpr2)
   integer(kind=iwp) :: disk, root
+  real(kind=wp) :: casd1(nacpar), casd1s(nacpar), casd2(nacpr2)
 
   disk = iAdr15(3)
   casd1_0(:) = Zero
@@ -131,11 +131,11 @@ subroutine compute_Eot_and_potentials(CMO)
 
   use KSDFT_Info, only: do_pdftpot
 
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(in) :: CMO(ntot2)
   integer(kind=iwp) :: charge
   real(kind=wp) :: casd1AO_0(ntot2), casD1AO_folded_0(ntot1), casd1sAO_0(ntot2), d1ao_0(ntot1), d1sao_0(ntot1), gtmp(ntot1), &
                    htmp(ntot1)
+  integer(kind=iwp), parameter :: iState = 1
   logical(kind=iwp), parameter :: Dff = .false., Do_DFT = .true., dummy_lrf = .false., dummy_noneq = .false., First = .true.
   integer(kind=iwp), external :: get_charge
 
@@ -615,9 +615,9 @@ subroutine construct_lpdft_ham(CMO)
   integer(kind=iwp) :: iRoot
 # ifdef _HDF5_
   integer(kind=iwp) :: iAct, iPacked, iPair, jAct, jRoot, lFileName, mh5id, nPairs
+  character(len=1024) :: fileName
   integer(kind=iwp), allocatable :: rootPairs(:,:)
   real(kind=wp), allocatable :: aoSq(:), pb(:), pk(:), tdm1(:,:,:), tdm2(:,:)
-  character(len=1024) :: fileName
   character(len=*), parameter :: LPDFTDM = 'LPDFTDM'
 # endif
 # include "macros.fh"
@@ -892,7 +892,7 @@ subroutine set_iadr15()
   integer(kind=iwp) :: iad15
   logical(kind=iwp) :: found
 
-  iadr15 = 0
+  iadr15(:) = 0
   iad15 = 0
   call f_inquire('JOBOLD',Found)
   if (.not. found) then
@@ -911,7 +911,7 @@ end subroutine set_iadr15
 
 subroutine init_vars(CMO)
 
-  real(kind=wp) :: CMO(ntot2)
+  real(kind=wp), intent(in) :: CMO(ntot2)
 
   call mma_allocate(casd1_0,nacpar,Label='CASD1_0')
   call mma_allocate(casd1s_0,nacpar,Label='CASD1s_0')

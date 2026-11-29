@@ -22,12 +22,12 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(in) :: cmo(ntot2)
 integer(kind=iwp) :: comp, counter, i, ibas, isym, j, molet_lu, nActOrb, offset, opt, rc, sylbl, tot_el
 character(len=80) :: FMT1
 character(len=8) :: label
 real(kind=wp), allocatable :: F1_PDFT(:), int1e_ovlp(:), OvMat(:), tmp1(:), tmp3(:), tmp4(:), tmp5(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: isFreeUnit
 
 !overlap matrix - AO

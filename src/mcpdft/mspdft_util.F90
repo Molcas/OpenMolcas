@@ -68,7 +68,7 @@ subroutine print_mspdft_vectors(si_pdft,nroots)
   real(kind=wp) :: eig_vecs_in_ref(nroots,nroots), reference_vectors(nroots,nroots)
   logical(kind=iwp) :: refbas
   character(len=30) :: mspdftfmt
-  character(Len=18) :: MatInfo
+  character(len=18) :: MatInfo
   character(len=9) :: StatVec, VecStat(nroots)
 
   refbas = .false.
@@ -89,7 +89,7 @@ subroutine print_mspdft_vectors(si_pdft,nroots)
   call f_inquire('ROT_VEC',refbas)
   if (refbas) then
     ! Generate reference state basis
-    eig_vecs_in_ref = Zero
+    eig_vecs_in_ref(:,:) = Zero
     call readmat2('ROT_VEC',MatInfo,reference_vectors,nroots,nroots,7,18,'T')
     call dgemm_('n','n',nroots,nroots,nroots,One,reference_vectors,nroots,si_pdft,nroots,Zero,eig_vecs_in_ref,nroots)
     write(u6,'(6X,A)') 'Reference-state Basis'
@@ -123,7 +123,7 @@ subroutine print_effective_ham(heff,nroots,digit)
 
   if (iPrLoc(1) == SILENT) return
 
-  shifted_heff = heff
+  shifted_heff(:,:) = heff(:,:)
 
   call should_shift_diag(heff,nroots,digit,shift)
 

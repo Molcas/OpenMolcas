@@ -28,10 +28,10 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(in) :: si_pdft(lroots,lroots)
 integer(kind=iwp), intent(in) :: states(2)
 real(kind=wp), allocatable :: r_active_dm1(:), r_casdm2(:), r_fock_occ(:), r_Fxy(:), u_rlx_sq(:)
+integer(kind=iwp), parameter :: iState = 1
 ! r_* : rotated (ie, in final MS-PDFT) eigenbasis quantities (i think...)
 
 ! Functions added by Paul Calio for MECI Opt *****

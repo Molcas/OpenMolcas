@@ -39,11 +39,11 @@ subroutine writejob(e_states,nstates,si_pdft)
   integer(kind=iwp), intent(in) :: nstates
   real(kind=wp), intent(in) :: e_states(nstates)
   real(kind=wp), optional, intent(in) :: si_pdft(nstates,nstates)
-  real(kind=wp) :: energy(mxroot*mxiter)
   integer(kind=iwp) :: i, j
+  real(kind=wp) :: energy(mxroot*mxiter)
 
   ! get energies
-  energy = Zero
+  energy(:) = Zero
   do i=1,mxIter
     do j=1,nstates
       energy(mxRoot*(i-1)+j) = e_states(j)
@@ -74,8 +74,8 @@ subroutine save_energies(e_states)
   real(kind=wp), intent(_IN_) :: e_states(:)
   integer(kind=iwp) :: adr19(15), disk
 # ifdef _HDF5_
-  character(len=8) :: module_label
   integer(kind=iwp) :: module_name, refwfn_id, wfn_energy
+  character(len=8) :: module_label
 # endif
 
 # ifdef _HDF5_
