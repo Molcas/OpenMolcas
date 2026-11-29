@@ -559,8 +559,9 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
     if (iaSh < ibSh) i1 = 2
 
     ! LaJ,[k] = sum_b  L(aJ,b) * C(b)[k]
+    ! (C by its first element and leading dimension: a section of its rows would be copied)
     if (nS == nO) then
-      call DGEMM_('N','N',n1,nO,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,C(iOffShb+1:iOffShb+nb,1:nO),nb,ONE, &
+      call DGEMM_('N','N',n1,nO,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,C(iOffShb+1,1),nBas(W%kSym),ONE, &
                   W%LabBig(kk+1:),n1)
     else
       do j=1,nS
