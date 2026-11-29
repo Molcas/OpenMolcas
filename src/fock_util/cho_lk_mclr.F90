@@ -966,12 +966,15 @@ do jSym=1,nSym
   if (iXVec == 1) then
     iAdrH = 0
     call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
-  else if (XRecomp .and. (iXVec == 2) .and. (nint(XHdr(XHdr_iNoted),kind=iwp) == 0)) then
-    ! (also for an invalid header: only the flag word is trusted by later calls)
-    XNoted = .true.
-    XHdr(XHdr_iNoted) = One
-    iAdrH = 0
-    call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
+  else if (XRecomp) then
+    ! (only the reader recomputes; nested: .and. need not short-circuit, and XHdr is not set
+    ! without the cache. Also for an invalid header: only the flag word is trusted by later calls)
+    if (nint(XHdr(XHdr_iNoted),kind=iwp) == 0) then
+      XNoted = .true.
+      XHdr(XHdr_iNoted) = One
+      iAdrH = 0
+      call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
+    end if
   end if
 
 end do ! loop over JSYM
@@ -1235,7 +1238,8 @@ function XHdr_Check(H)
   call XHdr_Fill(Ref)
   XHdr_Check = .true.
   do i=1,XHdr_nChk
-    if (abs(H(i)-Ref(i)) > XHdr_Tol*max(One,abs(Ref(i)))) XHdr_Check = .false.
+    ! (written as .not. <=: a NaN word makes the header invalid)
+    if (.not. (abs(H(i)-Ref(i)) <= XHdr_Tol*max(One,abs(Ref(i))))) XHdr_Check = .false.
   end do
 
 end function XHdr_Check
