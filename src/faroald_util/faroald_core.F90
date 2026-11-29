@@ -90,27 +90,36 @@ public :: mma_allocate, mma_deallocate
 
 contains
 
-subroutine Faro_Init(nactel,nasht,ispin,full)
+subroutine Faro_Init(nactel,nasht,ispin,full,ms2)
 ! Fills in the global data of the module, in preparation for the
 ! Faro_sigma_update routine.
 ! full: also the excitation tables and occupation patterns of the full
 ! (CAS) string and determinant spaces (Faro_sigma_update, densities, traci);
 ! not needed for the string-driven RAS code (Faroald_RAS), which only uses
 ! the sizes, the rank tables and the integrals.
+! ms2 (optional): 2 M_S of the determinants (default 2S); the CSF -> det
+! expansion at M_S < S is for transition densities between spins (RASSI).
 
 use Faroald_SecQuant, only: Faro_rank_init
 
 integer(kind=iwp), intent(in) :: nactel, nasht, ispin
 logical(kind=iwp), intent(in) :: full
+integer(kind=iwp), intent(in), optional :: ms2
+integer(kind=iwp) :: m2
 
 Faro_nEl = nactel
 Faro_nOrb = nasht
 Faro_mult = ispin
 
-! compute alpha/beta subsets
-Faro_nela = (Faro_nEl+(Faro_mult-1))/2
+! compute alpha/beta subsets: the determinants of M_S = ms2/2 (optional,
+! default M_S = S)
+m2 = Faro_mult-1
+if (present(ms2)) m2 = ms2
+if ((abs(m2) > Faro_mult-1) .or. (mod(Faro_mult-1-m2,2) /= 0)) &
+  call SysAbendMsg('Faro_Init','2 M_S is not one of 2S, 2S-2, ..., -2S','')
+Faro_nela = (Faro_nEl+m2)/2
 Faro_nhoa = Faro_nOrb-Faro_nela
-Faro_nelb = (Faro_nEl-(Faro_mult-1))/2
+Faro_nelb = (Faro_nEl-m2)/2
 Faro_nhob = Faro_nOrb-Faro_nelb
 Faro_ndeta = Faro_Binom(Faro_nela,Faro_nOrb)
 Faro_ndetb = Faro_Binom(Faro_nelb,Faro_nOrb)
