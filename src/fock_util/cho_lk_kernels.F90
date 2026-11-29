@@ -112,7 +112,7 @@ type LK_Work_Type
 end type LK_Work_Type
 
 public :: LK_Act_Tr1, LK_Act_Vecs, LK_Exch, LK_Exch_Batch, LK_Exch_Block, LK_MOtr, LK_MOtr_Batch, LK_Screen, LK_ThrV, &
-          LK_Work_Block, LK_Work_Init, LK_Work_Type, LK_XVec_IO
+          LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type, LK_XVec_IO
 
 contains
 
@@ -683,7 +683,7 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
   type(LK_Work_Type), intent(in) :: W
   integer(kind=iwp), intent(in) :: jK, iThr, iSl
   real(kind=wp), intent(inout) :: KAcc(:)
-  integer(kind=iwp) :: ia, iaSh, iaSkip, ibSh, ibSkip, Inc, iOffAB, iOffShb, iSh, iShp, jK_a, lSh, mSh, n1, n2, nBs
+  integer(kind=iwp) :: ia, iaSh, iaSkip, ibSh, ibSkip, Inc, iOffAB, iSh, iShp, jK_a, lSh, mSh, n1, n2, nBs
   real(kind=wp) :: TCS1, TCS2, TCX1, TCX2, Tmp, TWS1, TWS2, TWX1, TWX2, xFab
   real(kind=wp), external :: DDot_
   character :: Mode, Mode2
@@ -751,8 +751,6 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
       ibSkip = merge(1,0,W%KeepL(ibSh,iSl,1))
 
       iShp = iTri(iaSh,ibSh)
-
-      iOffShb = W%kOffSh(ibSh,W%lSym)
 
       iOffAB = W%nnBfShp(iShp,W%lSym)
 
@@ -887,7 +885,11 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
 ! Sets the density and symmetry block of W: orbitals of symmetry kSym (nO of them, at offset
 ! kOffK in Ylk/MLk/Indx/SumAClk), AO index kept of symmetry lSym, thresholds, exchange factor
 ! fX (sign included), orbitals C(nBas(kSym),nO), output K (block lSym, shell-pair blocked) and
-! DiaH(lSym,kSym) block of the square-rooted diagonals. C, K, DiaH are the caller's pointers.
+! DiaH(lSym,kSym) block of the square-rooted diagonals. C, K, DiaH (and C2) are the caller's
+! contiguous arrays (TARGET; W keeps pointers to them until the next LK_Work_Block). They are
+! TARGET dummies, not pointer dummies: classic ifort 13 does not see a contiguous pointer component
+! (e.g. DSBA_Type%SB(i)%A2) as contiguous. A simply contiguous effective argument is not copied, so
+! the pointers stay associated with it after the return; the callers check that (LK_Work_Check).
 ! Optional (CHO_LK_MCLR; the defaults are the one-set, triangular case):
 !   C2        second MO set (nSet = 2), xtau2 its shell-bound threshold
 !   KSq       K in square shell-pair blocks (nnBfShp over nShell**2)
@@ -898,8 +900,9 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   type(LK_Work_Type), intent(inout) :: W
   integer(kind=iwp), intent(in) :: kSym, lSym, kOffK, nO
   real(kind=wp), intent(in) :: tau, xtau, thrv, fX
-  real(kind=wp), contiguous, pointer, intent(in) :: C(:,:), K(:), DiaH(:,:)
-  real(kind=wp), contiguous, pointer, intent(in), optional :: C2(:,:)
+  real(kind=wp), contiguous, target, intent(in) :: C(:,:), DiaH(:,:)
+  real(kind=wp), contiguous, target, intent(inout) :: K(:) ! written later, through W%K
+  real(kind=wp), contiguous, target, intent(in), optional :: C2(:,:)
   real(kind=wp), intent(in), optional :: xtau2
   logical(kind=iwp), intent(in), optional :: FullSet1, KSq, SkipSet1
   integer(kind=iwp), intent(in), optional :: nnO, NumVT
@@ -941,6 +944,24 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
 end subroutine LK_Work_Block
 
 !***********************************************************************
+subroutine LK_Work_Check(W,C,K,DiaH,C2)
+! Called right after LK_Work_Block with the same actual arguments: aborts unless W%C, W%K, W%DiaH
+! (and W%C2) point at the caller's arrays, i.e. unless no copy-in temporary was made for the TARGET
+! dummies of LK_Work_Block (the pointers would then dangle). The dummies here are assumed-shape
+! without CONTIGUOUS and are therefore never copied. One check per block, outside the hot loops.
+
+  type(LK_Work_Type), intent(in) :: W
+  real(kind=wp), target, intent(in) :: C(:,:), K(:), DiaH(:,:)
+  real(kind=wp), target, intent(in), optional :: C2(:,:)
+  logical(kind=iwp) :: OK
+
+  OK = associated(W%C,C) .and. associated(W%K,K) .and. associated(W%DiaH,DiaH)
+  if (present(C2)) OK = OK .and. associated(W%C2,C2)
+  if (.not. OK) call SysAbendMsg('LK_Work_Block','work pointers do not alias the caller''s arrays','(copy-in temporary)')
+
+end subroutine LK_Work_Check
+
+!***********************************************************************
 subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 ! Exchange of the density and symmetry block set in W (LK_Work_Block), added to W%K:
 !  - slots of the half-transformed vectors in W%LabBig: for lSym >= kSym (batched path) one per
@@ -951,7 +972,9 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 !    orbitals with the exchange accumulated per thread in KBuf and reduced into W%K at the end;
 !  - optional (batched path): the set-1 vectors stored on or read from unit XLu (XRead) between
 !    the MO transformation and the exchange (LK_XVec_IO, serial; iAdr advanced).
-!   W         (in)     work state (the arrays it points to are written as described in the kernels)
+!   W         (inout)  work state: sets the slot pointers W%LabP(iaSh,:)%A into W%LabBig (inout because
+!                      nvfortran rejects a pointer assignment through an intent(in) dummy); the arrays
+!                      it points to are written as described in the kernels
 !   nK        (in)     length of the output block W%K
 !   nThr      (in)     number of threads
 !   DoScreen  (in)     (re)do the screening of the orbitals (first batch of the reduced set)
@@ -959,7 +982,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 !                      the per-orbital path is used); zero on entry and on exit
 !   XLu, XRead, iAdr (in, in, inout)  optional, all three together
 
-  type(LK_Work_Type), intent(in) :: W
+  type(LK_Work_Type), intent(inout) :: W
   integer(kind=iwp), intent(in) :: nK, nThr
   logical(kind=iwp), intent(in) :: DoScreen
   real(kind=wp), allocatable, intent(inout) :: KBuf(:,:)

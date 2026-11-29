@@ -23,7 +23,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nBDT, nBas(8), nSym
 real(kind=wp), intent(in) :: Dma(nBDT), Dmb(nBDT)
 real(kind=wp), intent(out) :: Etwo
-integer(kind=iwp) :: i, iOff, irc, nBB, nForb(8,2), nIorb(8,2), NSCREEN
+integer(kind=iwp) :: i, iOff, irc, nBB, nIorb(8,2), NSCREEN
 real(kind=wp) :: ChFracMem, dmpk, FactXI
 type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 !character(len=80) :: KSDFT
@@ -37,7 +37,6 @@ Update = .true.
 dmpk = One
 NSCREEN = 10
 
-nForb(:,:) = 0
 nBB = 0
 do i=1,nSym
   nBB = nBB+nBas(i)**2

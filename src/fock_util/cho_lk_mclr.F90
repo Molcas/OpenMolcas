@@ -39,7 +39,7 @@ use Index_Functions, only: iTri
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
 use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
-use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
+use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type
 use Data_Structures, only: V1
 use Cho_FockAct, only: FockAct_Batch, FockAct_G2Off, FockAct_Tra, FockAct_VecIO, VecIO_Read, VecIO_Write
 use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
@@ -69,7 +69,7 @@ logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
 logical(kind=iwp), intent(in) :: XVecOff
 integer(kind=iwp) :: ia, iab, iabg, iAdr, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, ikl, iLoc, &
                      ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, IVEC2, iVrs, jab, jAsh, jDen, jK, &
-                     jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, kDen, kOff(8), krs, kS, &
+                     jK_a, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, kOff(8), krs, kS, &
                      kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSym, LWORK, MaxAct, MaxB, MaxRedT, &
                      MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, nBatch, nChMo(8), nDen, nG2, nMat, nnA, &
                      nnO, nnShl_2, nRS, NumCV, NUMV, NumVT, nVec, nVrs
@@ -142,7 +142,6 @@ IREDC = -1 ! unknown reduced set in core
 
 nDen = 2 ! the two bi-orthonormal sets of orbitals
 if (Fake_CMO2) nDen = 1 ! MO1 = MO2
-kDen = nDen
 
 call CWTIME(TOTCPU1,TOTWALL1) ! start clock for total time
 
@@ -744,10 +743,12 @@ do jSym=1,nSym
             call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
                                DiaH%SB(lSym,kSym)%A2,C2=CM(2)%SB(kSym)%A2,xtau2=xtau(2),KSq=.true.,nnO=nnO,NumVT=NumVT, &
                                SkipSet1=ReadInter,FullSet1=.true.)
+            call LK_Work_Check(LKW,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2,C2=CM(2)%SB(kSym)%A2)
           else
             call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
                                DiaH%SB(lSym,kSym)%A2,KSq=.true.,nnO=nnO,NumVT=NumVT,SkipSet1=ReadInter, &
                                FullSet1=.true.)
+            call LK_Work_Check(LKW,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2)
           end if
           if (ReadInter .or. (iXVec == 1)) then
             call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf,XLu=LuIChoVec(JSym),XRead=ReadInter,iAdr=iAdr)
