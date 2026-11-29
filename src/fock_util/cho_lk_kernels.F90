@@ -448,7 +448,7 @@ subroutine LK_MOtr(W,jK,iThr,iSl)
 
 end subroutine LK_MOtr
 
-subroutine LK_MOtr_Batch(W,iaSh,iThr)
+subroutine LK_MOtr_Batch(W,iaSh,iThr,nLB,LabBig)
 ! Half-transformed vectors La,J[k] of shell iaSh for all orbitals k at once (lSym >= kSym) and
 ! each MO set: one DGEMM per shell pair (iaSh,ibSh) over the orbitals that pass the same screening
 ! as in LK_MOtr (UseCut: the cut CutV(k,set) from LK_ThrV, else thrv). Result in the n1 x nO block
@@ -458,10 +458,12 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 ! list, no cut): the uncut vectors of the cache.
 ! One set: also Faa,[k] = max_a sum_J (LaJ[k])**2 in FaaB (exchange screening).
 ! Thread-safe for distinct iaSh.
-! Writes through W: the LabBig blocks of shell iaSh, KeepL(iaSh,:,:), FaaB(iaSh,:), tThr(:,2,iThr).
+! LabBig (nLB = size(W%LabBig)) is W%LabBig, passed explicit-shape by LK_Exch_Run (see there).
+! Writes: the LabBig blocks of shell iaSh; through W: KeepL(iaSh,:,:), FaaB(iaSh,:), tThr(:,2,iThr).
 
-  type(LK_Work_Type), intent(in) :: W
-  integer(kind=iwp), intent(in) :: iaSh, iThr
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: iaSh, iThr, nLB
+  real(kind=wp), target, intent(inout) :: LabBig(nLB)
   integer(kind=iwp) :: iSet, j, jK, k, lC, n1, na, nO
   real(kind=wp) :: TCT1, TCT2, TWT1, TWT2
 
@@ -478,9 +480,9 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
   lC = W%MxBasSh*nO
   do iSet=1,W%nSet
     if (iSet == 1) then
-      call LK_MOtr_Set(W,iaSh,iSet,W%C,n1,nO,W%ThrI(1:nO,iThr),W%ThrR(1:lC,iThr),W%ThrR(lC+1:lC+n1*nO,iThr))
+      call LK_MOtr_Set(W,iaSh,iSet,W%C,n1,nO,W%ThrI(1:nO,iThr),W%ThrR(1:lC,iThr),W%ThrR(lC+1:lC+n1*nO,iThr),nLB,LabBig)
     else
-      call LK_MOtr_Set(W,iaSh,iSet,W%C2,n1,nO,W%ThrI(1:nO,iThr),W%ThrR(1:lC,iThr),W%ThrR(lC+1:lC+n1*nO,iThr))
+      call LK_MOtr_Set(W,iaSh,iSet,W%C2,n1,nO,W%ThrI(1:nO,iThr),W%ThrR(1:lC,iThr),W%ThrR(lC+1:lC+n1*nO,iThr),nLB,LabBig)
     end if
   end do
 
@@ -492,7 +494,7 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
       if (.not. W%KeepL(iaSh,jK,1)) cycle
       k = W%iOffLab(iaSh)+(jK-1)*n1
       do j=1,na
-        W%FaaB(iaSh,jK) = max(W%FaaB(iaSh,jK),sum(W%LabBig(k+j:k+n1:na)**2))
+        W%FaaB(iaSh,jK) = max(W%FaaB(iaSh,jK),sum(LabBig(k+j:k+n1:na)**2))
       end do
     end do
   end if
@@ -503,21 +505,22 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 
 end subroutine LK_MOtr_Batch
 
-subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
+subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg,nLB,LabBig)
 ! The half-transformed vectors of shell iaSh for MO set iSet with the orbitals C (= W%C or W%C2),
 ! the body of LK_MOtr_Batch for one set (see there); kS, Cg, Tg are the caller's scratch.
-! Thread-safe for distinct iaSh. Writes through W: the LabBig block of (iaSh, iSet), KeepL(iaSh,:,iSet).
+! Thread-safe for distinct iaSh. Writes: the LabBig block of (iaSh, iSet); through W: KeepL(iaSh,:,iSet).
 
-  type(LK_Work_Type), intent(in) :: W
-  integer(kind=iwp), intent(in) :: iaSh, iSet, n1, nO
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: iaSh, iSet, n1, nO, nLB
   real(kind=wp), intent(in) :: C(nBas(W%kSym),nO)
   integer(kind=iwp), intent(out) :: kS(nO)
   real(kind=wp), intent(out) :: Cg(W%MxBasSh,nO), Tg(n1,nO)
+  real(kind=wp), target, intent(inout) :: LabBig(nLB)
   integer(kind=iwp) :: i1, ibSh, iOffShb, iShp, j, jK, jK_a, k, kk, nb, nS
   logical(kind=iwp) :: Contrib, Full
 
   kk = (iSet-1)*W%nLD+W%iOffLab(iaSh)
-  W%LabBig(kk+1:kk+n1*nO) = Zero
+  LabBig(kk+1:kk+n1*nO) = Zero
   Full = W%FullSet1 .and. (iSet == 1)
   if (.not. (Full .or. any(W%InL(iaSh,1:nO,iSet)))) return
 
@@ -562,7 +565,7 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
     ! (C by its first element and leading dimension: a section of its rows would be copied)
     if (nS == nO) then
       call DGEMM_('N','N',n1,nO,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,C(iOffShb+1,1),nBas(W%kSym),ONE, &
-                  W%LabBig(kk+1:),n1)
+                  LabBig(kk+1:),n1)
     else
       do j=1,nS
         Cg(1:nb,j) = C(iOffShb+1:iOffShb+nb,kS(j))
@@ -570,7 +573,7 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
       call DGEMM_('N','N',n1,nS,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,Cg,W%MxBasSh,ZERO,Tg,n1)
       do j=1,nS
         k = kk+(kS(j)-1)*n1
-        W%LabBig(k+1:k+n1) = W%LabBig(k+1:k+n1)+Tg(:,j)
+        LabBig(k+1:k+n1) = LabBig(k+1:k+n1)+Tg(:,j)
       end do
     end if
 
@@ -578,7 +581,7 @@ subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
 
 end subroutine LK_MOtr_Set
 
-subroutine LK_Exch_Batch(W,iaSh,iThr)
+subroutine LK_Exch_Batch(W,iaSh,iThr,nK,K,nLB,LabBig)
 ! Exchange contributions K(a,b) for the shell pairs (iaSh,ibSh), summed over all orbitals k that
 ! pass the same screening as in LK_Exch, as one DGEMM with inner dimension JNUM*nk:
 !   K(a,b) = K(a,b) + fX * sum_kJ  L(a,J)[k; set nSet] * L(b,J)[k; set 1]
@@ -587,10 +590,13 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 ! diagonal-element estimate Faa is used only with one set: it is not valid for a kappa-rotated set).
 ! Thread-safe for distinct iaSh (writes only the K blocks of row iaSh); the scratch is the
 ! thread's column of ThrI/ThrR (LK_Exch_Row).
-! Writes through W: the K blocks (iaSh,:), tThr(:,3,iThr).
+! K (nK) and LabBig (nLB) are W%K and W%LabBig, passed explicit-shape by LK_Exch_Run (see there).
+! Writes: the K blocks (iaSh,:); through W: tThr(:,3,iThr).
 
-  type(LK_Work_Type), intent(in) :: W
-  integer(kind=iwp), intent(in) :: iaSh, iThr
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: iaSh, iThr, nK, nLB
+  real(kind=wp), target, intent(inout) :: K(nK)
+  real(kind=wp), target, intent(in) :: LabBig(nLB)
   integer(kind=iwp) :: kD, lA, na, nO
   real(kind=wp) :: TCX1, TCX2, TWX1, TWX2
 
@@ -603,7 +609,8 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
   call CWTIME(TCX1,TWX1)
 
   lA = na*W%JNUM*nO
-  call LK_Exch_Row(W,iaSh,na,nO,kD,W%ThrI(1:nO,iThr),W%ThrR(1:lA,iThr),W%ThrR(lA+1:lA+W%MxBasSh*W%JNUM*nO,iThr))
+  call LK_Exch_Row(W,iaSh,na,nO,kD,W%ThrI(1:nO,iThr),W%ThrR(1:lA,iThr),W%ThrR(lA+1:lA+W%MxBasSh*W%JNUM*nO,iThr),nK,K,nLB, &
+                   LabBig)
 
   call CWTIME(TCX2,TWX2)
   W%tThr(1,3,iThr) = W%tThr(1,3,iThr)+(TCX2-TCX1)
@@ -611,14 +618,17 @@ subroutine LK_Exch_Batch(W,iaSh,iThr)
 
 end subroutine LK_Exch_Batch
 
-subroutine LK_Exch_Row(W,iaSh,na,nO,kD,kS,Ag,Bg)
+subroutine LK_Exch_Row(W,iaSh,na,nO,kD,kS,Ag,Bg,nK,K,nLB,LabBig)
 ! The body of LK_Exch_Batch (see there) for shell iaSh (na functions), first-index set kD; kS, Ag,
-! Bg are the caller's scratch. Thread-safe for distinct iaSh. Writes through W: the K blocks (iaSh,:).
+! Bg are the caller's scratch; K, LabBig as in LK_Exch_Batch. Thread-safe for distinct iaSh.
+! Writes: the K blocks (iaSh,:).
 
-  type(LK_Work_Type), intent(in) :: W
-  integer(kind=iwp), intent(in) :: iaSh, na, nO, kD
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: iaSh, na, nO, kD, nK, nLB
   integer(kind=iwp), intent(out) :: kS(nO)
   real(kind=wp), intent(out) :: Ag(na*W%JNUM*nO), Bg(W%MxBasSh*W%JNUM*nO)
+  real(kind=wp), target, intent(inout) :: K(nK)
+  real(kind=wp), target, intent(in) :: LabBig(nLB)
   integer(kind=iwp) :: ibSh, ibShE, iOffAB, j, jK, kA, kA0, kB, kB0, nb, nS
   real(kind=wp) :: xFab
   logical(kind=iwp) :: Tri
@@ -657,23 +667,23 @@ subroutine LK_Exch_Row(W,iaSh,na,nO,kD,kS,Ag,Bg)
 
     if (nS == nO) then
       if (Tri) then
-        call DGEMM_Tri('N','T',na,na,W%JNUM*nO,W%fX,W%LabBig(kA0+1:),na,W%LabBig(kA0+1:),na,ONE,W%K(iOffAB+1:),na)
+        call DGEMM_Tri('N','T',na,na,W%JNUM*nO,W%fX,LabBig(kA0+1:),na,LabBig(kA0+1:),na,ONE,K(iOffAB+1:),na)
       else
-        call DGEMM_('N','T',na,nb,W%JNUM*nO,W%fX,W%LabBig(kA0+1:),na,W%LabBig(kB0+1:),nb,ONE,W%K(iOffAB+1:),na)
+        call DGEMM_('N','T',na,nb,W%JNUM*nO,W%fX,LabBig(kA0+1:),na,LabBig(kB0+1:),nb,ONE,K(iOffAB+1:),na)
       end if
     else
       do j=1,nS
         kA = kA0+(kS(j)-1)*na*W%JNUM
-        Ag((j-1)*na*W%JNUM+1:j*na*W%JNUM) = W%LabBig(kA+1:kA+na*W%JNUM)
+        Ag((j-1)*na*W%JNUM+1:j*na*W%JNUM) = LabBig(kA+1:kA+na*W%JNUM)
       end do
       if (Tri) then
-        call DGEMM_Tri('N','T',na,na,W%JNUM*nS,W%fX,Ag,na,Ag,na,ONE,W%K(iOffAB+1:),na)
+        call DGEMM_Tri('N','T',na,na,W%JNUM*nS,W%fX,Ag,na,Ag,na,ONE,K(iOffAB+1:),na)
       else
         do j=1,nS
           kB = kB0+(kS(j)-1)*nb*W%JNUM
-          Bg((j-1)*nb*W%JNUM+1:j*nb*W%JNUM) = W%LabBig(kB+1:kB+nb*W%JNUM)
+          Bg((j-1)*nb*W%JNUM+1:j*nb*W%JNUM) = LabBig(kB+1:kB+nb*W%JNUM)
         end do
-        call DGEMM_('N','T',na,nb,W%JNUM*nS,W%fX,Ag,na,Bg,nb,ONE,W%K(iOffAB+1:),na)
+        call DGEMM_('N','T',na,nb,W%JNUM*nS,W%fX,Ag,na,Bg,nb,ONE,K(iOffAB+1:),na)
       end if
     end if
 
@@ -681,24 +691,26 @@ subroutine LK_Exch_Row(W,iaSh,na,nO,kD,kS,Ag,Bg)
 
 end subroutine LK_Exch_Row
 
-subroutine LK_XVec_IO(W,Lu,iAdr,DoRead)
+subroutine LK_XVec_IO(W,Lu,iAdr,DoRead,nLB,LabBig)
 ! Store (DoRead = .false.) or read the set-1 vectors La,J[k] of the batch on unit Lu as ONE record
 ! at iAdr (advanced): the whole set-1 block of LabBig, nLD = nBas(lSym)*JNUM*nO words, in the
 ! batched layout (per shell iaSh an n1 x nO block at iOffLab(iaSh)). Used with FullSet1, so that
 ! the record holds every (k, iaSh), uncut, independent of the screening (MCLR's LuIChoVec cache,
 ! amendment A2bis; the caller computes iAdr from the cache header). Serial.
-! Writes through W (read): the set-1 block of LabBig.
+! LabBig (nLB) is W%LabBig, passed explicit-shape by LK_Exch_Run (see there).
+! Writes (read): the set-1 block of LabBig.
 
   type(LK_Work_Type), intent(in) :: W
-  integer(kind=iwp), intent(in) :: Lu
+  integer(kind=iwp), intent(in) :: Lu, nLB
   integer(kind=iwp), intent(inout) :: iAdr
   logical(kind=iwp), intent(in) :: DoRead
+  real(kind=wp), target, intent(inout) :: LabBig(nLB)
 
   if (W%nLD < 1) return
   if (DoRead) then
-    call DDAFILE(Lu,2,W%LabBig(1:W%nLD),W%nLD,iAdr)
+    call DDAFILE(Lu,2,LabBig(1:W%nLD),W%nLD,iAdr)
   else
-    call DDAFILE(Lu,1,W%LabBig(1:W%nLD),W%nLD,iAdr)
+    call DDAFILE(Lu,1,LabBig(1:W%nLD),W%nLD,iAdr)
   end if
 
 end subroutine LK_XVec_IO
@@ -1038,7 +1050,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 !   W         (inout)  work state: sets the slot pointers W%LabP(iaSh,:)%A into W%LabBig (inout because
 !                      nvfortran rejects a pointer assignment through an intent(in) dummy); the arrays
 !                      it points to are written as described in the kernels
-!   nK        (in)     length of the output block W%K
+!   nK        (in)     length of the output block W%K (= size(W%K), checked in LK_Exch_Run)
 !   nThr      (in)     number of threads
 !   DoScreen  (in)     (re)do the screening of the orbitals (first batch of the reduced set)
 !   KBuf      (inout)  KBuf(1:nK,0:nThr-1) per-thread exchange (allocated only if nThr > 1 and
@@ -1052,7 +1064,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
   integer(kind=iwp), intent(in), optional :: XLu
   logical(kind=iwp), intent(in), optional :: XRead
   integer(kind=iwp), intent(inout), optional :: iAdr
-  integer(kind=iwp) :: i, iaSh, iOff, iSet, iSh, iThr, jK, n1, nO
+  integer(kind=iwp) :: iaSh, iOff, iThr, jK, n1, nO
   logical(kind=iwp) :: Batch
 
   nO = W%nO
@@ -1079,11 +1091,45 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
     end if
   end do
 
+  ! the exchange itself, with W%K and W%LabBig as explicit-shape dummies (see LK_Exch_Run)
+  call LK_Exch_Run(W,nK,W%K,size(W%LabBig),W%LabBig,nThr,Batch,DoScreen,KBuf,XLu,XRead,iAdr)
+
+end subroutine LK_Exch_Block
+
+!***********************************************************************
+subroutine LK_Exch_Run(W,nK,K,nLB,LabBig,nThr,Batch,DoScreen,KBuf,XLu,XRead,iAdr)
+! The screening, MO transformation and exchange of LK_Exch_Block (see there), after the Lab slots
+! are set. K(nK) and LabBig(nLB) are W%K and W%LabBig, passed here as explicit-shape TARGET dummies;
+! below, the output K and the batched vectors are accessed only through these dummies (one access
+! path: the batched kernels get them as explicit-shape arguments, and every BLAS operand is a
+! section of an explicit-shape array, i.e. simply contiguous; the per-orbital path accumulates in
+! K or KBuf and reads its vectors only through the slot pointers W%LabP). Classic ifort 13 does
+! not see the contiguous pointer components W%K, W%LabBig as contiguous; with sections of them as
+! DGEMM operands (W%K(iOffAB+1:), W%LabBig(kk+1:)) the batched exchange was lost (K = 0 in C1,
+! test:intel13 of !1004). The entry check aborts if a copy-in temporary was made for K or LabBig.
+!   Batch     (in)     lSym >= kSym (batched path), as in LK_Exch_Block
+!   others as in LK_Exch_Block
+
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: nK, nLB, nThr
+  real(kind=wp), target, intent(inout) :: K(nK), LabBig(nLB)
+  logical(kind=iwp), intent(in) :: Batch, DoScreen
+  real(kind=wp), allocatable, intent(inout) :: KBuf(:,:)
+  integer(kind=iwp), intent(in), optional :: XLu
+  logical(kind=iwp), intent(in), optional :: XRead
+  integer(kind=iwp), intent(inout), optional :: iAdr
+  integer(kind=iwp) :: i, iaSh, iSet, iSh, iThr, jK, nO
+
+  if (((nK > 0) .and. (.not. associated(W%K,K))) .or. ((nLB > 0) .and. (.not. associated(W%LabBig,LabBig)))) &
+    call SysAbendMsg('LK_Exch_Run','K or LabBig does not alias W%K or W%LabBig','(copy-in temporary)')
+  nO = W%nO
+
   ! Thread safe: the orbitals (screening, per-orbital path) and the shells (batched path) are
   ! independent, see the "Writes through W" line of each kernel; in the per-orbital path every
-  ! thread accumulates its exchange in its own column KBuf(:,iThr) (or directly in W%K with one
-  ! thread), and the columns are reduced into W%K after the loop, element by element.
-!$omp parallel default(none) shared(Batch,DoScreen,KBuf,nK,nO,nShell,nThr,W) private(i,iaSh,iSet,iSh,iThr,jK) if(nThr > 1)
+  ! thread accumulates its exchange in its own column KBuf(:,iThr) (or directly in K with one
+  ! thread), and the columns are reduced into K after the loop, element by element.
+!$omp parallel default(none) shared(Batch,DoScreen,K,KBuf,LabBig,nK,nLB,nO,nShell,nThr,W) &
+!$omp private(i,iaSh,iSet,iSh,iThr,jK) if(nThr > 1)
   iThr = 0
 # ifdef _OPENMP
   iThr = omp_get_thread_num()
@@ -1112,7 +1158,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
 !$omp end do
 !$omp do schedule(dynamic)
     do iaSh=1,nShell
-      call LK_MOtr_Batch(W,iaSh,iThr)
+      call LK_MOtr_Batch(W,iaSh,iThr,nLB,LabBig)
     end do
 !$omp end do
   else
@@ -1122,7 +1168,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
       if (nThr > 1) then
         call LK_Exch(W,jK,iThr,iThr,KBuf(1:nK,iThr))
       else
-        call LK_Exch(W,jK,iThr,iThr,W%K)
+        call LK_Exch(W,jK,iThr,iThr,K)
       end if
     end do
 !$omp end do
@@ -1130,7 +1176,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
   if ((nThr > 1) .and. (.not. Batch)) then
 !$omp do schedule(static)
     do i=1,nK
-      W%K(i) = W%K(i)+sum(KBuf(i,:))
+      K(i) = K(i)+sum(KBuf(i,:))
       KBuf(i,:) = Zero
     end do
 !$omp end do
@@ -1140,22 +1186,22 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
   if (.not. Batch) return
 
   ! the set-1 vectors to or from the cache (serial, in the order of the orbitals)
-  if (present(XLu)) call LK_XVec_IO(W,XLu,iAdr,XRead)
+  if (present(XLu)) call LK_XVec_IO(W,XLu,iAdr,XRead,nLB,LabBig)
 
   ! Thread safe: each shell iaSh updates its own K blocks (iaSh,ibSh): no reduction
-!$omp parallel default(none) shared(nShell,nThr,W) private(iaSh,iThr) if(nThr > 1)
+!$omp parallel default(none) shared(K,LabBig,nK,nLB,nShell,nThr,W) private(iaSh,iThr) if(nThr > 1)
   iThr = 0
 # ifdef _OPENMP
   iThr = omp_get_thread_num()
 # endif
 !$omp do schedule(dynamic)
   do iaSh=nShell,1,-1
-    call LK_Exch_Batch(W,iaSh,iThr)
+    call LK_Exch_Batch(W,iaSh,iThr,nK,K,nLB,LabBig)
   end do
 !$omp end do
 !$omp end parallel
 
-end subroutine LK_Exch_Block
+end subroutine LK_Exch_Run
 
 !***********************************************************************
 subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2,Laq2,DoA)
