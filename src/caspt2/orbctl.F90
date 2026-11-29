@@ -28,6 +28,7 @@ use caspt2_global, only: iPrGlb
 use caspt2_module, only: bName, EPS, nBas, nBasT, nDel, nFro, nOrb, nSym, OutFmt, PrOrb, ThrEne, ThrOcc
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Five
+use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -62,6 +63,9 @@ if (IPRGLB >= DEBUG) write(u6,*) ' ORBCTL back from MKRPTORB.'
 if (.not. DoFCIQMC) then
   call TRANSFOCK(TORB,nTORB,FIMO,size(FIMO),1)
   call TRANSFOCK(TORB,nTORB,FIFA,nFIFA,1)
+  ! parallel runs: rank 0's matrices on all processes (as in MKRPTORB)
+  call Rank0_Bcast(FIMO)
+  call Rank0_Bcast(FIFA)
 
   if (IPRGLB >= DEBUG) write(u6,*) ' ORBCTL back from TRANSFOCK.'
 end if
