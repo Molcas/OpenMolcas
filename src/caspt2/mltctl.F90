@@ -26,6 +26,7 @@ use caspt2_module, only: ENERGY, HZERO, IfChol, IFDW, IFRMS, IFXMS, JMS, MSTATE,
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, UEFF_SC
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
+use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -115,6 +116,9 @@ do iloop=1,nloop
   call unitmat(UMAT,NSTATE)
   call NIDiag(HTRI,UMAT,NSTATE,NSTATE)
   call JACORD(HTRI,UMAT,NSTATE,NSTATE)
+  ! parallel runs: rank 0's eigenvalues and eigenvectors on all processes (degenerate states are possible)
+  call Rank0_Bcast(HTRI)
+  call Rank0_Bcast(UMAT)
   do I=1,NSTATE
     ENERGY(I) = DSHIFT+HTRI(nTri_Elem(I))
     EIGVEC(:,I) = UMAT(:,I)
