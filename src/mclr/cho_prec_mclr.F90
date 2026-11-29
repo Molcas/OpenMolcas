@@ -51,16 +51,16 @@ subroutine CHO_Prec_MCLR(CMO,nCMO,nIsh,nAsh,nOrb,LuChoInt)
 
   integer(kind=iwp), intent(in) :: nCMO, nIsh(8), nAsh(8), nOrb(8), LuChoInt(2)
   real(kind=wp), intent(in) :: CMO(nCMO)
-#include "warnings.h"
+# include "warnings.h"
   integer(kind=iwp) :: iAdr(2), iOff, irc, iS, iX, LWORK, nDone(8,2), nPass, nTot(8,2)
-  character(len=20) :: Txt
+  real(kind=wp) :: Budget, cJ(0,0), cK(0,0)
   logical(kind=iwp) :: Added
+  character(len=20) :: Txt
   type(DSBA_Type), target :: AF(2), AP(2), P
   type(Fock_Dens) :: Dens(0)
   type(DSBA_Type) :: F(0)
   type(Fock_Extra) :: Ext(2)
   type(Fock_Opt) :: Opt
-  real(kind=wp) :: Budget, cJ(0,0), cK(0,0)
   real(kind=wp), allocatable, target :: Res1(:), Res2(:)
 
   ! the MO set p, q: all nBas columns (zero beyond nOrb)
@@ -156,7 +156,7 @@ subroutine CHO_Prec_MCLR(CMO,nCMO,nIsh,nAsh,nOrb,LuChoInt)
 
   if (nPass > 1) then
     write(u6,'(1X,A,I4,A)') 'CHO_Prec_MCLR: the preconditioner integrals were computed in ',nPass, &
-      ' passes over the Cholesky vectors (memory)'
+                            ' passes over the Cholesky vectors (memory)'
     ! checked by the test of the multi-pass path (only recorded then, so that the references of
     ! the one-pass runs do not change)
     call Add_Info('CHOPREC_NPASS',[real(nPass,kind=wp)],1,0)

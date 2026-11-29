@@ -76,8 +76,8 @@ integer(kind=iwp) :: iaddressQDAT, iBreak, iMethod, iPt2, iRoot(mxRoot), iToc(it
                      NIRREP, niter, nOrb(mxSym), nRoots, nSkip(mxSym), nsRot, ntAsh, ntAsqr, ntAtri, ntBas, ntBsqr, ntBtri, ntIsh, &
                      ntIsqr, ntItri, nTPert(mxPer), nUserPT
 real(kind=wp) :: Coor(3,MxAtom), Eps, ERASSCF(mxroot), ESCF, Omega, PotNuc, rin_ene, UserP, UserT(64), Weight(mxroot)
-logical(kind=iwp) :: CASINT, ChoNoCache, ColdStart, debug, double, fail, iMCPD, iMSPD, lCalc(3*MxAtom+3), McKinley, newCho, page, &
-                     PT2, RASSI, lSave, Timedep, TwoStep
+logical(kind=iwp) :: CASINT, ChoNoCache, ColdStart, debug, double, fail, iMCPD, iMSPD, lCalc(3*MxAtom+3), lSave, McKinley, newCho, &
+                     page, PT2, RASSI, Timedep, TwoStep
 character(len=LenIn) :: AtLbl(MxAtom)
 character(len=72) :: Header1I(2), HeaderJP(2), TitleJp(mxTit)
 character(len=16) :: Perturbation
