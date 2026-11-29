@@ -31,9 +31,9 @@ use PrintLevel, only: DEBUG, USUAL, VERBOSE
 use caspt2_global, only: CMO, CMO_Internal, CMOPT2, DMIX, DREF, FIFA, FIMO, iPrGlb, LUONEM, NCMO, TORB, Weight
 use caspt2_module, only: CIThr, CPUFMB, CPUGIN, CPUINT, DMRG, DoCumulant, HZERO, iAd1m, IEOF1M, IfChol, IfDW, IfsadRef, IfXMS, &
                          jState, mState, nConf, NoTri, TIOFMB, TIOGIN, TIOINT
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: wp, iwp, u6
 
 implicit none

@@ -47,8 +47,8 @@ use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_rotate_rdms
 use caspt2_module, only: DMRG
 #endif
-use stdalloc, only: mma_allocate, mma_deallocate
 use Rank0_Sync, only: Rank0_Bcast
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none

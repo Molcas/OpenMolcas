@@ -26,9 +26,9 @@ use caspt2_qmc_interface, only: DoFCIQMC
 use Printlevel, only: DEBUG, VERBOSE
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: bName, EPS, nBas, nBasT, nDel, nFro, nOrb, nSym, OutFmt, PrOrb, ThrEne, ThrOcc
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Five
-use Rank0_Sync, only: Rank0_Bcast
 use Definitions, only: wp, iwp, u6
 
 implicit none
