@@ -154,7 +154,7 @@ select case (ICASE)
       NS = NSSH(ISYMA)
       ISYMI = Mul(ISYMA,ISYM)
       NI = NISH(ISYMI)
-      if (NI*NS == 0) cycle
+      if (NROW*NI*NS == 0) cycle
       ! D(A,B) := Add contraction VEC1(MU,I,A)*VEC2(MU,I,B):
       call DGEMM_('T','N',NS,NS,NROW*NI,One,VEC1(IYOFF+1),NROW*NI,VEC2(IYOFF+1),NROW*NI,One,DPT2(IOFDAB(ISYMA)+1),NORB(ISYMA))
       ! D(I,J) := Add contraction -VEC2(MU,I,A)*VEC1(MU,J,A):
@@ -187,7 +187,7 @@ select case (ICASE)
         NK = NISH(ISYMK)
         NI = NISH(ISYMI)
         NAKI = NA*NK*NI
-        if (NAKI == 0) cycle
+        if (NROW*NAKI == 0) cycle
         X1(1:NROW*NAKI) = Zero
         X2(1:NROW*NAKI) = Zero
         if (ICASE == 6) then
@@ -216,7 +216,7 @@ select case (ICASE)
         call DGEMM_('T','N',NI,NI,NROW*NA*NK,-One,X2,NROW*NA*NK,X1,NROW*NA*NK,One,DPT2(IDIJ),NOI)
       end do
       ! Second, contributions to DAB.
-      if (NKIY == 0) cycle
+      if (NROW*NA*NKIY == 0) cycle
       do IPAIR=1,NKIY
         IY = 1+IYOFF+NROW*NA*(IPAIR-1)
         call DGEMM_('T','N',NA,NA,NROW,One,VEC1(IY),NROW,VEC2(IY),NROW,One,DPT2(IOFDAB(ISYMA)+1),NOA)
@@ -291,7 +291,7 @@ select case (ICASE)
         NC = NSSH(ISYMC)
         NA = NSSH(ISYMA)
         NICA = NI*NC*NA
-        if (NICA == 0) cycle
+        if (NROW*NICA == 0) cycle
         X1(1:NROW*NICA) = Zero
         X2(1:NROW*NICA) = Zero
         if (ICASE == 10) then
@@ -320,7 +320,7 @@ select case (ICASE)
         call DGEMM_('T','N',NA,NA,NROW*NI*NC,+One,X1,NROW*NI*NC,X2,NROW*NI*NC,One,DPT2(IDAB),NOA)
       end do
       ! Second, contributions to DIJ.
-      if (NCAY == 0) cycle
+      if (NROW*NI*NCAY == 0) cycle
       do IPAIR=1,NCAY
         IY = 1+IYOFF+NROW*NI*(IPAIR-1)
         call DGEMM_('T','N',NI,NI,NROW,-One,VEC2(IY),NROW,VEC1(IY),NROW,One,DPT2(IOFDIJ(ISYMI)+1),NOI)
