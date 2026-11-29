@@ -53,25 +53,23 @@ integer(kind=iwp), intent(inout) :: IDISK
 integer(kind=iwp) :: AUGSPIN, DCHIJ, I, IAD, IE1, IE1MN, IE1MX, IE2, IE2MN, IE2MX, IE3, IE3MN, IE3MX, IEMPTY, IERR, IFORM, IGO, &
                      IJ, IO, IOP1, IOP2, IOP3, IOPT, IRC, ISOIND, ISORB, ISPART, IST, ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, &
                      J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MAXOP, MINOP, MPLET1, MPLET2, MSPROJ1, MSPROJ2, &
-                     nActE1, NACTE2, NASHES(8), NASORB, NASPRT, NCONF2, NDCHSM, NDET1, NDET2, NDYSAB, NDYSZZ, NELE31, NELE32, &
-                     NGAS, NGASLIM(2,10), NGASORB(100), NGL11, NGL12, NGL13, NGL21, NGL22, NGL23, NHOL11, NHOL12, NI, NJ, NL, NO, &
-                     NPART, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD
+                     nActE1, NACTE2, NASHES(8), NASORB, NASPRT, NCONF2, NDCHSM, NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, &
+                     NELE32, NGAS, NGASLIM(2,10), NGASORB(100), NGL11, NGL12, NGL13, NGL21, NGL22, NGL23, NHOL11, NHOL12, NI, NJ, &
+                     NL, NO, NPART, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, &
                  Norm_fac, OVERLAP_RASSI, SIJ
-logical(kind=iwp) :: DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, TRORB
+logical(kind=iwp) :: Chk_CI_Lib, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, Need_SD, TRORB, &
+                     Use_CI_Lib, Use_Det_Lib
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: OMAP(:)
 real(kind=wp), pointer :: DET1(:), DET2(:)
-real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), detcoeff2(:), DYSAB(:), &
-                              DYSCOF(:), DYSZZ(:), FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), &
-                              mixed_1p_wtdm(:,:,:), RT2M(:), RT2MAB(:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), &
-                              ThetaN(:), TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), &
-                              WERD(:)
+real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), &
+                              detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DYSZZ(:), FMO(:), &
+                              mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), mixed_1p_wtdm(:,:,:), RT2M(:), &
+                              RT2MAB(:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), TRA1(:), TRA2(:), TRAD(:), &
+                              TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
-real(kind=wp), allocatable :: CITOT1(:,:), CITOT2(:,:), DLTOT1(:,:), DLTOT2(:,:)
-integer(kind=iwp) :: nDL1, nDL2
-logical(kind=iwp) :: Chk_CI_Lib, Need_SD, Use_CI_Lib, Use_Det_Lib
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
 integer(kind=iwp), external :: IsFreeUnit
