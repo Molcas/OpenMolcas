@@ -36,11 +36,11 @@ real(kind=wp), intent(_OUT_) :: W_JA(*), W_KA(*), W_FkA(*)
 type(DSBA_type), intent(in) :: CVa
 integer(kind=iwp), intent(in) :: nIsh(8), nAsh(8), LuAChoVec(8)
 #include "warnings.h"
-integer(kind=iwp) :: ia, iabg, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iLoc, ioff, ioffa, ioffb, irc, IREDC, is, &
-                     iSwap, iSym, iSyma, IVEC2, iVrs, JNUM, JRED, JRED1, JRED2, jS, jSym, JVEC, l, LREAD, LWORK, &
-                     MaxVecPerBatch, mTvec, MUSED, nBatch, nG2, nMat, nRS, NumCV, NUMV, nVec, nVrs
+integer(kind=iwp) :: ia, iabg, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iLoc, ioff, ioffa, ioffb, irc, IREDC, is, iSwap, &
+                     iSym, iSyma, IVEC2, iVrs, JNUM, JRED, JRED1, JRED2, jS, jSym, JVEC, l, LREAD, LWORK, MaxVecPerBatch, mTvec, &
+                     MUSED, nBatch, nG2, nMat, nRS, NumCV, NUMV, nVec, nVrs
 logical(kind=iwp) :: add
-type(DSBA_type) :: JA(1), KA, Fka, CMO, DAs, Scr
+type(DSBA_type) :: CMO, DAs, Fka, JA(1), KA, Scr
 type(SBA_Type) :: Lpq(3) ! Lvb,J; Lvw,J (later Lbv',J); L~vw,J (layouts: module Cho_FockAct)
 integer(kind=iwp), allocatable :: kOffSh(:,:)
 real(kind=wp), allocatable :: Fab(:), Lrs(:,:)
