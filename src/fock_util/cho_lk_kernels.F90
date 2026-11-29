@@ -917,10 +917,13 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
 ! kOffK in Ylk/MLk/Indx/SumAClk), AO index kept of symmetry lSym, thresholds, exchange factor
 ! fX (sign included), orbitals C(nBas(kSym),nO), output K (block lSym, shell-pair blocked) and
 ! DiaH(lSym,kSym) block of the square-rooted diagonals. C, K, DiaH (and C2) are the caller's
-! contiguous arrays (TARGET; W keeps pointers to them until the next LK_Work_Block). They are
-! TARGET dummies, not pointer dummies: classic ifort 13 does not see a contiguous pointer component
-! (e.g. DSBA_Type%SB(i)%A2) as contiguous. A simply contiguous effective argument is not copied, so
-! the pointers stay associated with it after the return; the callers check that (LK_Work_Check).
+! contiguous arrays (TARGET; W keeps pointers to them until the next LK_Work_Block). Classic ifort 13
+! does not see a contiguous pointer component (e.g. DSBA_Type%SB(i)%A2) as contiguous, and rejects it
+! as the actual argument of a CONTIGUOUS dummy (#8378/#8372). The dummies here are therefore
+! assumed-shape without CONTIGUOUS (never copied), and the pointers are set in LK_Work_Ptr and
+! LK_Work_Ptr2 through explicit-shape dummies, as master passes these components. A contiguous
+! actual argument is not copied, so the pointers stay associated with the caller's arrays after the
+! return; the callers check that (LK_Work_Check).
 ! Optional (CHO_LK_MCLR; the defaults are the one-set, triangular case):
 !   C2        second MO set (nSet = 2), xtau2 its shell-bound threshold
 !   KSq       K in square shell-pair blocks (nnBfShp over nShell**2)
@@ -931,9 +934,9 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   type(LK_Work_Type), intent(inout) :: W
   integer(kind=iwp), intent(in) :: kSym, lSym, kOffK, nO
   real(kind=wp), intent(in) :: tau, xtau, thrv, fX
-  real(kind=wp), contiguous, target, intent(in) :: C(:,:), DiaH(:,:)
-  real(kind=wp), contiguous, target, intent(inout) :: K(:) ! written later, through W%K
-  real(kind=wp), contiguous, target, intent(in), optional :: C2(:,:)
+  real(kind=wp), target, intent(in) :: C(:,:), DiaH(:,:)
+  real(kind=wp), target, intent(inout) :: K(:) ! written later, through W%K
+  real(kind=wp), target, intent(in), optional :: C2(:,:)
   real(kind=wp), intent(in), optional :: xtau2
   logical(kind=iwp), intent(in), optional :: KSq, SkipSet1, FullSet1
   integer(kind=iwp), intent(in), optional :: nnO, NumVT
@@ -946,15 +949,13 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   W%xtau = xtau
   W%thrv = thrv
   W%fX = fX
-  W%C => C
-  W%K => K
-  W%DiaH => DiaH
+  call LK_Work_Ptr(W,size(C,1),size(C,2),C,size(K),K,size(DiaH,1),size(DiaH,2),DiaH)
   W%nSet = 1
   nullify(W%C2)
   W%xtau2 = Zero
   if (present(C2)) then
     W%nSet = 2
-    W%C2 => C2
+    call LK_Work_Ptr2(W,size(C2,1),size(C2,2),C2)
     if (present(xtau2)) W%xtau2 = xtau2
   end if
   W%KSq = .false.
@@ -973,6 +974,33 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   W%nLD = nBas(lSym)*W%JNUM*nO
 
 end subroutine LK_Work_Block
+
+!***********************************************************************
+subroutine LK_Work_Ptr(W,n1C,n2C,C,nK,K,n1D,n2D,DiaH)
+! Sets W%C, W%K and W%DiaH (LK_Work_Block). Explicit-shape TARGET dummies are simply contiguous.
+
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: n1C, n2C, nK, n1D, n2D
+  real(kind=wp), target, intent(in) :: C(n1C,n2C), DiaH(n1D,n2D)
+  real(kind=wp), target, intent(inout) :: K(nK)
+
+  W%C => C
+  W%K => K
+  W%DiaH => DiaH
+
+end subroutine LK_Work_Ptr
+
+!***********************************************************************
+subroutine LK_Work_Ptr2(W,n1C,n2C,C2)
+! Sets W%C2 (LK_Work_Block, second MO set), as LK_Work_Ptr.
+
+  type(LK_Work_Type), intent(inout) :: W
+  integer(kind=iwp), intent(in) :: n1C, n2C
+  real(kind=wp), target, intent(in) :: C2(n1C,n2C)
+
+  W%C2 => C2
+
+end subroutine LK_Work_Ptr2
 
 !***********************************************************************
 subroutine LK_Work_Check(W,C,K,DiaH,C2)
