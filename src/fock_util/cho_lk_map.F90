@@ -32,6 +32,8 @@
 ! with the block layout A3(1:n1,1:JNUM,1:n2), so they are valid while L_Full is unchanged.
 !***********************************************************************
 
+#include "macros.fh"
+
 module Cho_LK_Map
 
 use Cholesky, only: iBasSh, iiBstR, IndRed, IndRSh, iRS2F, iShlSO, iSOShl, nDimRS, nnBstR
@@ -211,6 +213,9 @@ subroutine LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
   real(kind=wp) :: s, sMax, v
   real(kind=wp), allocatable :: SvM(:), SvT(:)
 
+#ifndef _OPENMP
+  unused_var(nThr) ! only in the OpenMP clauses
+#endif
   if ((size(Lrs,1) < Map%nR) .or. (size(Lrs,2) < JNUM)) then
     write(u6,*) 'LK_GetShFull: Lrs is ',size(Lrs,1),' x ',size(Lrs,2),', needs ',Map%nR,' x ',JNUM
     call Abend()

@@ -51,6 +51,8 @@
 !   AbsC, Fia, Faa (:,iThr), tThr(2,3,iThr)  per-thread scratch and timings
 !***********************************************************************
 
+#include "macros.fh"
+
 module Cho_LK_Kernels
 
 use Cholesky, only: nBas, nBasSh, nnBstRSh, nShell, nSym
@@ -440,12 +442,10 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 
   type(LK_Work_Type), intent(in) :: W
   integer(kind=iwp), intent(in) :: iaSh, iThr
-  integer(kind=iwp) :: i1, ibSh, iOffShb, iSet, iShp, j, jK, jK_a, k, kk, n1, na, nb, nO, nS
+  integer(kind=iwp) :: iSet, j, jK, k, n1, na, nO
   real(kind=wp) :: TCT1, TCT2, TWT1, TWT2
-  logical(kind=iwp) :: Contrib, Full
   integer(kind=iwp), allocatable :: kS(:)
   real(kind=wp), allocatable :: Cg(:,:), Tg(:,:)
-  real(kind=wp), contiguous, pointer :: Cs(:,:)
 
   call CWTIME(TCT1,TWT1)
 
@@ -456,72 +456,14 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
 
   allocate(kS(nO),Cg(W%MxBasSh,nO),Tg(n1,nO))
 
+  ! the orbitals of each set are passed as an explicit-shape argument (no pointer to W%C/W%C2:
+  ! classic ifort rejects a contiguous pointer assigned to them, #8378/#8371)
   do iSet=1,W%nSet
-
-    kk = (iSet-1)*W%nLD+W%iOffLab(iaSh)
-    W%LabBig(kk+1:kk+n1*nO) = Zero
-    Full = W%FullSet1 .and. (iSet == 1)
-    if (.not.(Full .or. any(W%InL(iaSh,1:nO,iSet)))) cycle
     if (iSet == 1) then
-      Cs => W%C
+      call LK_MOtr_Set(W,iaSh,iSet,W%C,n1,nO,kS,Cg,Tg)
     else
-      Cs => W%C2
+      call LK_MOtr_Set(W,iaSh,iSet,W%C2,n1,nO,kS,Cg,Tg)
     end if
-
-    do ibSh=1,nShell
-
-      iShp = iTri(iaSh,ibSh)
-      if (W%iShp_rs(iShp) <= 0) cycle
-      nb = nBasSh(W%kSym,ibSh)
-      if (nnBstRSh(W%jSym,W%iShp_rs(iShp),W%iLoc)*nb <= 0) cycle
-
-      ! orbitals for which this shell pair contributes (same test as LK_MOtr)
-      nS = 0
-      do jK=1,nO
-        if (Full) then
-          nS = nS+1
-          kS(nS) = jK
-          cycle
-        end if
-        if (.not. W%InL(iaSh,jK,iSet)) cycle
-        jK_a = jK+W%kOffK
-        if (W%UseCut) then
-          Contrib = (abs(W%SumAClk(ibSh,jK_a,iSet)*W%SvShp(W%iShp_rs(iShp),1)) >= W%CutV(jK,iSet))
-        else
-          Contrib = (sqrt(abs(W%SumAClk(ibSh,jK_a,iSet)*W%SvShp(W%iShp_rs(iShp),1))) >= W%thrv)
-        end if
-        if (Contrib) then
-          nS = nS+1
-          kS(nS) = jK
-        end if
-      end do
-      if (nS == 0) cycle
-      do j=1,nS
-        W%KeepL(iaSh,kS(j),iSet) = .true.
-      end do
-      if (W%SkipSet1 .and. (iSet == 1)) cycle ! read by LK_XVec_IO
-
-      iOffShb = W%kOffSh(ibSh,W%kSym)
-      i1 = 1
-      if (iaSh < ibSh) i1 = 2
-
-      ! LaJ,[k] = sum_b  L(aJ,b) * C(b)[k]
-      if (nS == nO) then
-        call DGEMM_('N','N',n1,nO,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1, &
-                    Cs(iOffShb+1:iOffShb+nb,1:nO),nb,ONE,W%LabBig(kk+1:),n1)
-      else
-        do j=1,nS
-          Cg(1:nb,j) = Cs(iOffShb+1:iOffShb+nb,kS(j))
-        end do
-        call DGEMM_('N','N',n1,nS,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,Cg,W%MxBasSh,ZERO,Tg,n1)
-        do j=1,nS
-          k = kk+(kS(j)-1)*n1
-          W%LabBig(k+1:k+n1) = W%LabBig(k+1:k+n1)+Tg(:,j)
-        end do
-      end if
-
-    end do
-
   end do
 
   deallocate(kS,Cg,Tg)
@@ -544,6 +486,80 @@ subroutine LK_MOtr_Batch(W,iaSh,iThr)
   W%tThr(2,2,iThr) = W%tThr(2,2,iThr)+(TWT2-TWT1)
 
 end subroutine LK_MOtr_Batch
+
+subroutine LK_MOtr_Set(W,iaSh,iSet,C,n1,nO,kS,Cg,Tg)
+! The half-transformed vectors of shell iaSh for MO set iSet with the orbitals C (= W%C or W%C2),
+! the body of LK_MOtr_Batch for one set (see there); kS, Cg, Tg are the caller's scratch.
+! Thread-safe for distinct iaSh. Writes through W: the LabBig block of (iaSh, iSet), KeepL(iaSh,:,iSet).
+
+  type(LK_Work_Type), intent(in) :: W
+  integer(kind=iwp), intent(in) :: iaSh, iSet, n1, nO
+  real(kind=wp), intent(in) :: C(nBas(W%kSym),nO)
+  integer(kind=iwp), intent(out) :: kS(nO)
+  real(kind=wp), intent(out) :: Cg(W%MxBasSh,nO), Tg(n1,nO)
+  integer(kind=iwp) :: i1, ibSh, iOffShb, iShp, j, jK, jK_a, k, kk, nb, nS
+  logical(kind=iwp) :: Contrib, Full
+
+  kk = (iSet-1)*W%nLD+W%iOffLab(iaSh)
+  W%LabBig(kk+1:kk+n1*nO) = Zero
+  Full = W%FullSet1 .and. (iSet == 1)
+  if (.not.(Full .or. any(W%InL(iaSh,1:nO,iSet)))) return
+
+  do ibSh=1,nShell
+
+    iShp = iTri(iaSh,ibSh)
+    if (W%iShp_rs(iShp) <= 0) cycle
+    nb = nBasSh(W%kSym,ibSh)
+    if (nnBstRSh(W%jSym,W%iShp_rs(iShp),W%iLoc)*nb <= 0) cycle
+
+    ! orbitals for which this shell pair contributes (same test as LK_MOtr)
+    nS = 0
+    do jK=1,nO
+      if (Full) then
+        nS = nS+1
+        kS(nS) = jK
+        cycle
+      end if
+      if (.not. W%InL(iaSh,jK,iSet)) cycle
+      jK_a = jK+W%kOffK
+      if (W%UseCut) then
+        Contrib = (abs(W%SumAClk(ibSh,jK_a,iSet)*W%SvShp(W%iShp_rs(iShp),1)) >= W%CutV(jK,iSet))
+      else
+        Contrib = (sqrt(abs(W%SumAClk(ibSh,jK_a,iSet)*W%SvShp(W%iShp_rs(iShp),1))) >= W%thrv)
+      end if
+      if (Contrib) then
+        nS = nS+1
+        kS(nS) = jK
+      end if
+    end do
+    if (nS == 0) cycle
+    do j=1,nS
+      W%KeepL(iaSh,kS(j),iSet) = .true.
+    end do
+    if (W%SkipSet1 .and. (iSet == 1)) cycle ! read by LK_XVec_IO
+
+    iOffShb = W%kOffSh(ibSh,W%kSym)
+    i1 = 1
+    if (iaSh < ibSh) i1 = 2
+
+    ! LaJ,[k] = sum_b  L(aJ,b) * C(b)[k]
+    if (nS == nO) then
+      call DGEMM_('N','N',n1,nO,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,C(iOffShb+1:iOffShb+nb,1:nO),nb,ONE, &
+                  W%LabBig(kk+1:),n1)
+    else
+      do j=1,nS
+        Cg(1:nb,j) = C(iOffShb+1:iOffShb+nb,kS(j))
+      end do
+      call DGEMM_('N','N',n1,nS,nb,ONE,W%L_Full%SPB(W%lSym,W%iShp_rs(iShp),i1)%A21,n1,Cg,W%MxBasSh,ZERO,Tg,n1)
+      do j=1,nS
+        k = kk+(kS(j)-1)*n1
+        W%LabBig(k+1:k+n1) = W%LabBig(k+1:k+n1)+Tg(:,j)
+      end do
+    end if
+
+  end do
+
+end subroutine LK_MOtr_Set
 
 subroutine LK_Exch_Batch(W,iaSh,iThr)
 ! Exchange contributions K(a,b) for the shell pairs (iaSh,ibSh), summed over all orbitals k that
@@ -1083,6 +1099,9 @@ subroutine LK_Act_Tr1(A,nA,L_Full,Laq,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2,Laq2
   logical(kind=iwp) :: Do1, Do2
   real(kind=wp), allocatable :: CT(:,:), W(:,:,:)
 
+#ifndef _OPENMP
+  unused_var(nThr) ! only in the OpenMP clause
+#endif
   Do1 = .true.
   if (present(DoA)) Do1 = DoA
   Do2 = present(A2) .and. present(Laq2)

@@ -18,6 +18,7 @@ subroutine TraCtl2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
 !                                                                      *
 !***********************************************************************
 
+use Cho_CAS_Drv_Mod, only: CHO_CAS_DRV
 use Fock_util_global, only: ALGO, DoCholesky
 use rasscf_files, only: LUINTM
 #ifdef _MOLCAS_MPP_

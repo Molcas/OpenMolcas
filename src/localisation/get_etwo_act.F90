@@ -24,7 +24,7 @@ integer(kind=iwp), intent(in) :: nBDT, nBas(8), nSym
 real(kind=wp), intent(in) :: Dma(nBDT), Dmb(nBDT)
 real(kind=wp), intent(out) :: Etwo
 integer(kind=iwp) :: i, iOff, irc, nBB, nForb(8,2), nIorb(8,2), NSCREEN
-real(kind=wp) :: ChFracMem, dFmat, dmpk, FactXI
+real(kind=wp) :: ChFracMem, dmpk, FactXI
 type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 !character(len=80) :: KSDFT
 real(kind=wp), allocatable :: Dm1(:), Dm2(:)
@@ -82,9 +82,11 @@ if (irc /= 0) then
 end if
 
 
-! FLT(1:2) += J[PLT(1)] - FactXI*K of the alpha/beta factor orbitals Porb(1:2) (LK, Fock_Build)
+! FLT(1:2) += J[PLT(1)] - FactXI*K of the alpha/beta factor orbitals Porb(1:2) (LK, Fock_Build);
+! dFmat = 0: the tightest LK threshold, as for the other one-shot evaluations (get_fmat_nondyn,
+! Cho_Fock_MoTra). Master passed an uninitialised dFmat here.
 call Fock_Build_JK_Spin(irc,FLT,nBas,PLT(1),Porb(1),nIorb(:,1),Porb(2),nIorb(:,2),-FactXI, &
-                        Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=dFmat))
+                        Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=Zero))
 
 if (irc /= 0) then
   call WarningMessage(2,'Get_CNOs. Non-zero rc in Fock_Build.')

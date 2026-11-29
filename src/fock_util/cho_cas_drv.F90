@@ -9,6 +9,17 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
+! Module Cho_CAS_Drv_Mod: CHO_CAS_DRV as a module procedure, so that its callers have an explicit
+! interface (its dummy W_PWXY has the target attribute: Fock_Build's Ext%Res points into it).
+module Cho_CAS_Drv_Mod
+
+implicit none
+private
+
+public :: CHO_CAS_DRV
+
+contains
+
 subroutine CHO_CAS_DRV(rc,W_CMO,DI,FI,DA1,FA,W_PWXY,TraOnly)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
@@ -364,3 +375,5 @@ call Deallocate_DT(FLT(2))
 call Deallocate_DT(FLT(1))
 
 end subroutine CHO_CAS_DRV
+
+end module Cho_CAS_Drv_Mod

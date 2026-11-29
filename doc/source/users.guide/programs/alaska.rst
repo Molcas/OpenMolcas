@@ -230,6 +230,23 @@ Optional keywords for analytical gradients
               </HELP>
               </KEYWORD>
 
+:kword:`RIDIsk`
+  For RI/Cholesky gradients with exchange: keep the C vectors (the fitting coefficients
+  :math:`C_{ij}^K` of the occupied/Cholesky orbital pairs) on disk and read them from there
+  for every shell pair. The default is to keep them in memory if they need at most half of
+  the free memory, and on disk otherwise (a note is printed). The results are identical;
+  the keyword is meant for testing the disk path and for calculations that need the memory
+  for other purposes.
+
+  .. xmldoc:: <KEYWORD MODULE="ALASKA" NAME="RIDISK" APPEAR="RI C vectors on disk" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword:RIDisk <advanced>
+              <HELP>
+              For RI/Cholesky gradients with exchange: keep the C vectors on disk.
+              The default is to keep them in memory if they need at most half of the
+              free memory, and on disk otherwise. The results are identical.
+              </HELP>
+              </KEYWORD>
+
 :kword:`CUTOff`
   Threshold for ignoring contributions to the molecular gradient
   follows on the next line. The default is ``1.0d-7``. The prescreening
