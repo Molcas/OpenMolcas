@@ -76,7 +76,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
   use Cho_JK2, only: JK2_Acc_Type, JK2_AccJ, JK2_AccK, JK2_Free, JK2_Init, JK2_RS_Begin, JK2_RS_End, JK2_Tra
   use Cho_PWXY, only: PWXY_Acc, PWXY_Tra
   use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_nInt_per_RS, LK_Map_Type
-  use Cho_LK_Kernels, only: LK_Act_Vecs, LK_Exch_Block, LK_Work_Block, LK_Work_Init, LK_Work_Type
+  use Cho_LK_Kernels, only: LK_Act_Vecs, LK_Exch_Block, LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type
   use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par, nProcs
@@ -800,6 +800,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
               ! exchange of this density and symmetry block (module Cho_LK_Kernels)
               call LK_Work_Block(LKW,kSym,lSym,kOff(kSym,jDen),nOrb(kSym,jDen),tau(jDen),xtau(jDen),thrv(jDen),fXK(jDen), &
                                  Dens(iKD(jDen))%X%SB(kSym)%A2,KLT(jDen)%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2)
+              call LK_Work_Check(LKW,Dens(iKD(jDen))%X%SB(kSym)%A2,KLT(jDen)%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2)
               call LK_Exch_Block(LKW,nKSym(lSym),nThr,DoScreen,KBuf)
 
             end do ! loop over MOs symmetry
