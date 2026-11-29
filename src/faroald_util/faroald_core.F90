@@ -322,7 +322,7 @@ subroutine sigma1(k,g,sgm,psi,ibsta,ibend)
         sgm(1:Faro_ndeta,ib) = sgm(1:Faro_ndeta,ib)+f(jb)*psi(1:Faro_ndeta,jb)
       end if
     end do
-    if (kb > Faro_max_ex2b) stop 'exceeded max double excitations'
+    if (kb > Faro_max_ex2b) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -373,7 +373,7 @@ subroutine sigma2(k,g,sgm,psi,iasta,iaend)
         sgm(1:Faro_ndetb,ia) = sgm(1:Faro_ndetb,ia)+f(ja)*psi(:,ja)
       end if
     end do
-    if (ka > Faro_max_ex2a) stop 'exceeded max double excitations'
+    if (ka > Faro_max_ex2a) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -449,7 +449,7 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
 #         endif
           Vtmp(1:n_couples) = Vtmp(1:n_couples)+f(ib)*Ctmp(1:n_couples,ib)
         end if
-        if (kb > Faro_max_ex1b) stop 'exceeded max single excitations'
+        if (kb > Faro_max_ex1b) call SysAbendMsg('faroald','exceeded max single excitations','')
         ! s3(R_ia,ib) = s3(R_ia,ib) + V(ia)
         do i=1,n_couples
           sgm(ia(i),ib) = sgm(ia(i),ib)+Vtmp(i)
