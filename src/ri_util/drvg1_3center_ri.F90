@@ -49,8 +49,8 @@ use Sizes_of_Seward, only: S
 use Gateway_Info, only: CutInt
 use RICD_Info, only: Do_RI, RI_3C
 use Symmetry_Info, only: nIrrep
-use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Cache_Free, CVec_Cache_Init, CVec_Write, DMLT, DoCholExch, iAdrCVec, &
-                   iBDsh, iMP2prpt, iOff_Ymnij, LuCVector, MxChVInShl, nAdens, nAvec, nChOrb, nIJ1, nIJR, nJdens, nKdens, nKvec, &
+use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Cache_Free, CVec_Cache_Init, CVec_Write, DMLT, DoCholExch, iAdrCVec, iBDsh, &
+                   iMP2prpt, iOff_Ymnij, LuCVector, MxChVInShl, nAdens, nAvec, nChOrb, nIJ1, nIJR, nJdens, nKdens, nKvec, &
                    NumAuxVec, nYmnij, Yij, Ymnij
 use Cholesky, only: nSym, ThrCom
 use Data_Structures, only: Deallocate_DT
@@ -60,8 +60,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nGrad, nij_Eff, ij2(2,nij_Eff)
-logical(kind=iwp), intent(in) :: CVecDisk ! keep the C vectors on disk (ALASKA keyword RIDIsk)
 real(kind=wp), intent(out) :: Temp(nGrad)
+logical(kind=iwp), intent(in) :: CVecDisk ! keep the C vectors on disk (ALASKA keyword RIDIsk)
 integer(kind=iwp) :: i, iAdrC, iAng, ib, id, iiQ, ij, ijQ, ijS, iMOleft, iMOright, iOpt, iS, iS_, ish, iSO, iSym, itmp, j, jb, &
                      jjQ, jS, jS_, jsh, jSym, jSym_s, KAux, klS, klS_, kS, kSym, lB_mp2, lBklK, lCijK, lCilK, lMaxDens, lS, &
                      maxnAct, maxnnP, mij, mj, MumOrb, MxBasSh, MxInShl, nAct(0:7), ni, nij, nIJ1Max, nIJRMax, nIMax, nj, nK, &

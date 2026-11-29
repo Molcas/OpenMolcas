@@ -32,7 +32,7 @@ module Cho_PWXY
 
 use Symmetry_Info, only: Mul
 use Data_Structures, only: DSBA_Type, SBA_Type, twxy_Type
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none

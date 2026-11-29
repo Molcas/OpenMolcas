@@ -2042,7 +2042,7 @@ A list of these keywords is given below:
     is still under development; the LK screening is not available with it (:kword:`LOCK` is ignored).
     Other values are ignored.
 
-    .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ALGORITHM" APPEAR="Cholesky algorithm" LEVEL="ADVANCED" KIND="INT" DEFAULT_VALUE="1">
+    .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ALGORITHM" APPEAR="Cholesky algorithm" LEVEL="ADVANCED" KIND="CHOICE" LIST="1: Cholesky vectors (LK unless NoLK),2: Experimental (no LK)" DEFAULT_VALUE="1">
                 %%Keyword: Algorithm <advanced>
                 <HELP>
                 Cholesky algorithm for the Fock matrices: 1 (default) from the Cholesky vectors,

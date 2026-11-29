@@ -80,8 +80,16 @@ type JK2_Acc_Type
   real(kind=wp), allocatable :: Ld(:,:)           ! L(tu,J) of the stored pairs of one irrep and batch, (max nPr,nVec)
 end type JK2_Acc_Type
 
-public :: JK2_AccJ, JK2_AccK, JK2_Acc_Type, JK2_Free, JK2_Init, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, JK2_RS_Begin, &
-          JK2_RS_End, JK2_Size, JK2_Tra, JK2_Work
+! mma_allocate/mma_deallocate for arrays of JK2_Acc_Type (template at the end)
+interface mma_allocate
+  module procedure :: jk2acc_mma_allo_1D, jk2acc_mma_allo_1D_lim
+end interface
+interface mma_deallocate
+  module procedure :: jk2acc_mma_free_1D
+end interface
+
+public :: JK2_Acc_Type, JK2_AccJ, JK2_AccK, JK2_Free, JK2_Init, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, JK2_RS_Begin, &
+          JK2_RS_End, JK2_Size, JK2_Tra, JK2_Work, mma_allocate, mma_deallocate
 
 contains
 
@@ -233,8 +241,8 @@ subroutine JK2_RS_End(Acc,iLoc)
   type(JK2_Acc_Type), target, intent(inout) :: Acc
   integer(kind=iwp), intent(in) :: iLoc
   integer(kind=iwp) :: ip, irc, nRS
-  type(DSBA_Type) :: Tmp(1)
   character(len=40) :: Txt
+  type(DSBA_Type) :: Tmp(1)
 
   nRS = size(Acc%Jrs,1)
   do ip=1,Acc%nPrT
@@ -300,8 +308,8 @@ subroutine JK2_Tra(Acc,P,iP0,nP,Res)
   integer(kind=iwp), intent(in) :: iP0(8), nP(8)
   real(kind=wp), intent(out) :: Res(:)
   integer(kind=iwp) :: ip, iPr, iR, iS, j, kp, nb, np_, st
-  real(kind=wp), allocatable :: Scr(:,:)
   character(len=60) :: Txt
+  real(kind=wp), allocatable :: Scr(:,:)
 
   call mma_allocate(Scr,maxval(Acc%nBas(1:Acc%nSym)),max(1,maxval(nP(1:Acc%nSym))),Label='Scr')
   iR = 0
@@ -351,5 +359,19 @@ subroutine JK2_Free(Acc)
   if (allocated(Acc%Ld)) call mma_deallocate(Acc%Ld)
 
 end subroutine JK2_Free
+
+! Define jk2acc_mma_allo_1D, jk2acc_mma_allo_1D_lim, jk2acc_mma_free_1D
+! (using _NO_GARBLE_: derived type, all members initialized or allocatable)
+#define _TYPE_ type(JK2_Acc_Type)
+#  define _NO_GARBLE_
+#  define _SUBR_NAME_ jk2acc_mma
+#  define _DIMENSIONS_ 1
+#  define _DEF_LABEL_ 'jk2acc_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#  undef _NO_GARBLE_
+#undef _TYPE_
 
 end module Cho_JK2

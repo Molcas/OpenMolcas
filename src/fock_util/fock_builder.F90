@@ -150,7 +150,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     end if
   end if
   do i=1,nDen
-    if (.not.(associated(Dens(i)%DAO) .or. associated(Dens(i)%X))) then
+    if (.not. (associated(Dens(i)%DAO) .or. associated(Dens(i)%X))) then
       write(u6,*) 'Fock_Build: density ',i,' not set (use Fock_Dens_Set)'
       return
     end if
@@ -231,7 +231,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           return
         end if
         do i=1,size(Ext)
-          if (.not.(associated(Ext(i)%A) .and. associated(Ext(i)%P))) then
+          if (.not. (associated(Ext(i)%A) .and. associated(Ext(i)%P))) then
             write(u6,*) 'Fock_Build: extra ',i,' needs the orbital sets A and P'
             return
           end if
@@ -295,8 +295,8 @@ subroutine Fock_Build_JK(rc,F,nBas,D,X,nX,fK,Opt)
   type(DSBA_Type), target, intent(in) :: D, X
   real(kind=wp), intent(in) :: fK
   type(Fock_Opt), intent(in) :: Opt
-  type(Fock_Dens) :: Dens(1)
   real(kind=wp) :: cJ(1,1), cK(1,1)
+  type(Fock_Dens) :: Dens(1)
 
   call Fock_Dens_Set(Dens(1),1,nBas,rc,DAO=D,X=X,nX=nX)
   if (rc /= Fock_OK) return
@@ -323,8 +323,8 @@ subroutine Fock_Build_JK_Spin(rc,F,nBas,D,Xa,nXa,Xb,nXb,fK,Opt)
   type(DSBA_Type), target, intent(in) :: D, Xa, Xb
   real(kind=wp), intent(in) :: fK
   type(Fock_Opt), intent(in) :: Opt
-  type(Fock_Dens) :: Dens(3)
   real(kind=wp) :: cJ(2,3), cK(2,3)
+  type(Fock_Dens) :: Dens(3)
 
   call Fock_Dens_Set(Dens(1),1,nBas,rc,DAO=D)
   if (rc == Fock_OK) call Fock_Dens_Set(Dens(2),1,nBas,rc,X=Xa,nX=nXa)
