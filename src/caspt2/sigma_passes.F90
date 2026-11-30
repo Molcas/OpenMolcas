@@ -37,7 +37,7 @@ module Sigma_Passes
 
 use Index_Functions, only: nTri_Elem
 use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
-use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Range, Cpl_Spec1
+use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Range, Cpl_Spec1
 use EQSOLV, only: Cpl_Code, iCaseH1, iCaseH2, IDBMAT
 use Sigma_data, only: IFTEST, NFDXP, NFMV, NFR1, NFSCA
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
@@ -327,7 +327,7 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
       end do
 
       !-SVC: sum the replicate arrays:
-      call Cpl_GSum(SGM2,NSGM2)
+      if (NSGM2 > 0) call GADGOP(SGM2,NSGM2,'+')
 
       if (NSGM1 > 0) call GADGOP(SGM1,NSGM1,'+')
 
@@ -494,7 +494,7 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
               call RHS_FREE(lg_SGMX)
             end if
           else
-            call Cpl_GSum(GA_Arrays(LSGMX)%A,NSGMX)
+            call GADGOP(GA_Arrays(LSGMX)%A,NSGMX,'+')
             call RHS_ALLO(NAS2,NIS2,lg_SGMX)
             call RHS_READ(NAS2,NIS2,lg_SGMX,ICASE2,ISYM2,JVEC)
             call RHS_ADD(NAS2,NIS2,lg_SGMX,GA_Arrays(LSGMX)%A)

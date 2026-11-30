@@ -22,7 +22,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Range, Cpl_Read_Vec, Cpl_Spec1
+public :: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Range, Cpl_Read_Vec, Cpl_Spec1
 
 contains
 
@@ -169,21 +169,5 @@ subroutine Cpl_Read_Vec(nAS,nIS,lg,iCase,iSym,iVec,jVec,Add_Lambda,Scal)
   call RHS_FREE(lg_V)
 
 end subroutine Cpl_Read_Vec
-
-!> Sum the replicated array A(n) over the processes, in messages of at
-!> most 2**27 elements.
-subroutine Cpl_GSum(A,n)
-
-  integer(kind=iwp), intent(in) :: n
-  real(kind=wp), intent(inout) :: A(n)
-  integer(kind=iwp) :: iSta, nBlk
-  integer(kind=iwp), parameter :: Max_Mesg_Size = 2**27
-
-  do iSta=1,n,Max_Mesg_Size
-    nBlk = min(Max_Mesg_Size,n-iSta+1)
-    call GADGOP(A(iSta:),nBlk,'+')
-  end do
-
-end subroutine Cpl_GSum
 
 end module Case_Pairs
