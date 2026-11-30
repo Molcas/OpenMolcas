@@ -50,9 +50,9 @@ implicit none
 integer(kind=iwp) :: i, i2, i3, iAddr, iAtom_Number, iB, iC, iChO, iChO1, iChO2, iChOx, iChOxx, iChOxy, iChOxz, iChOy, iChOyx, &
                      iChOyy, iChOyz, iChOz, iChOzx, iChOzy, iChOzz, iCmp, iCnt, iCnttp, iComp, iD, iDisk, iDMS, idum(1), iEF, &
                      iLow, iMltpl, iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSym, iSymBx, iSymBy, iSymBz, iSymC, iSymCX, iSymCXY, &
-                     iSymCy, iSymCz, iSymD, iSymLx, iSymLy, iSymLz, iSymR(0:3), iSymRx, iSymRy, iSymRz, iSymX, iSymxLx, iSymxLy, &
-                     iSymxLz, iSymXY, iSymXZ, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymYZ, iSymZ, iSymzLx, iSymzLy, iSymzLz, iSyXYZ, &
-                     iTemp, iTol, iWel, ix, ixyz, iy, iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, &
+                     iSymCy, iSymCz, iSymG(3), iSymLx, iSymLy, iSymLz, iSymO(3), iSymR(0:3), iSymRx, iSymRy, iSymRz, iSymX, &
+                     iSymxLx, iSymxLy, iSymxLz, iSymXY, iSymXZ, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymYZ, iSymZ, iSymzLx, iSymzLy, &
+                     iSymzLz, iSyXYZ, iTemp, iTol, iWel, ix, ixyz, iy, iz, k, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, &
                      mOrdOp, nB, nComp, nOrdOp, nPAMltpl
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPAM2, lPAM2np, lPP
@@ -962,46 +962,37 @@ do iDMS=1,mDMS
   if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymYZ)
   if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSyXYZ)
 
+  ! Component (iC,iD) is (r-G)_iC (r-C)_iD/|r-C|**3, with G the gauge
+  ! origin (Dxyz), for iC /= iD, and the sum of (r-G)_k (r-C)_k/|r-C|**3
+  ! over k /= iC for iC == iD (see Util4). iSymG(k) and iSymO(k) are the
+  ! labels of (r-G)_k and (r-C)_k.
+
+  do k=1,3
+    iSymG(k) = 2**IrrFnc(ibset(0,k-1))
+    iSymO(k) = iSymG(k)
+    if (Dxyz(k) /= Zero) iSymG(k) = ibset(iSymG(k),0)
+    if (Ccoor(k) /= Zero) iSymO(k) = ibset(iSymO(k),0)
+  end do
+
   iComp = 0
-  iC = 0
-  do ix=1,0,-1
-    do iy=1-ix,0,-1
-      iz = 1-ix-iy
-      iC = iC+1
-      iChO1 = iChBas(iC+1)
-      ixyz = 0
-      if (mod(ix,2) /= 0) ixyz = ibset(ixyz,0)
-      if (mod(iy,2) /= 0) ixyz = ibset(ixyz,1)
-      if (mod(iz,2) /= 0) ixyz = ibset(ixyz,2)
-      iSym = 2**IrrFnc(ixyz)
-      if (Ccoor(iC) /= Zero) iSym = ibset(iSym,0)
-      iD = 0
-      do jx=1,0,-1
-        do jy=1-jx,0,-1
-          jz = 1-jx-jy
-          iD = iD+1
-          iChO2 = iChBas(iD+1)
-          jxyz = 0
-          if (mod(jx,2) /= 0) jxyz = ibset(jxyz,0)
-          if (mod(jy,2) /= 0) jxyz = ibset(jxyz,1)
-          if (mod(jz,2) /= 0) jxyz = ibset(jxyz,2)
-          iSymD = 2**IrrFnc(jxyz)
-          if (Dxyz(iD) /= Zero) iSymD = ibset(iSymD,0)
-          if (iC == iD) then
-            i2 = iD+1
-            if (i2 > 3) i2 = i2-3
-            i3 = iD+2
-            if (i3 > 3) i3 = i3-3
-            iChO = iand(iChBas(i2+1),iChBas(i3+1))
-          else
-            iChO = ior(iChO1,iChO2)
-          end if
-          OperI(1+iComp) = MltLbl(iSymD,MltLbl(iSym,iSymC))
-          OperC(1+iComp) = iChO
-          CoorO(iComp*3+1:iComp*3+3) = Ccoor(:)
-          iComp = iComp+1
-        end do
-      end do
+  do iC=1,3
+    iChO1 = iChBas(iC+1)
+    do iD=1,3
+      iChO2 = iChBas(iD+1)
+      if (iC == iD) then
+        i2 = iD+1
+        if (i2 > 3) i2 = i2-3
+        i3 = iD+2
+        if (i3 > 3) i3 = i3-3
+        iChO = iand(iChBas(i2+1),iChBas(i3+1))
+        OperI(1+iComp) = ior(MltLbl(iSymG(i2),MltLbl(iSymO(i2),iSymC)),MltLbl(iSymG(i3),MltLbl(iSymO(i3),iSymC)))
+      else
+        iChO = ior(iChO1,iChO2)
+        OperI(1+iComp) = MltLbl(iSymG(iC),MltLbl(iSymO(iD),iSymC))
+      end if
+      OperC(1+iComp) = iChO
+      CoorO(iComp*3+1:iComp*3+3) = Ccoor(:)
+      iComp = iComp+1
     end do
   end do
   CoorO(4:6) = Dxyz(:)
