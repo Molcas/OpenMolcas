@@ -73,8 +73,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, ia, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, iOpt, &
-                     iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, l, lOper, LuTmp, m, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, &
-                     nComp, nOrdOp
+                     iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, l, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, &
+                     nOrdOp
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPP
 character(len=512) :: FName
@@ -951,14 +951,8 @@ if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
   ! of G. The bit is set, if that irrep is included in the
   ! decomposition of the totally symmetric irrep of Gsub.
   ! Component (k,l), k <= l, is (L_k L_l + L_l L_k)/2.
-  ! Note: the labels of L_k are formed with ibset, i.e. the label of
-  ! the second term is used as a bit position, where iSymAng (used
-  ! for the angular momentum integrals) forms the union with ior.
-
   do k=1,3
-    l = mod(k,3)+1
-    m = mod(l,3)+1
-    iSymR(k) = ibset(MltLbl(iSymCrd(l,Ccoor),iSymCart(m)),MltLbl(iSymCrd(m,Ccoor),iSymCart(l)))
+    iSymR(k) = iSymAng(k,Ccoor)
   end do
   iComp = 0
   do k=1,3
