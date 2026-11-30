@@ -51,6 +51,12 @@ MVAPICH2, or Open MPI.
 **NOTE**: Open MPI versions older than v1.6.5 are not supported. More specifically,
 only Open MPI v1.6.5, and v1.8.1 are tested and known to work correctly with |molcas|.
 
+**NOTE**: Intel MPI has separate Fortran libraries for 4-byte (LP64) and 8-byte (ILP64)
+integers. With 64-bit integers (the default), |molcas| must be linked with the ILP64 library
+:file:`libmpi_ilp64`; CMake finds it in the Intel MPI installation and adds it, or stops with
+an error if it is not there. A program linked with the wrong library stops at start-up
+(in GAInit) with a message about the size of ``MPI_INTEGER``.
+
 It is a very good idea to verify that the correct compiler environment is
 present before configuring |molcas|. You should therefore check that the
 backend compiler of the wrappers is correct by running :command:`/path/to/mpif77
