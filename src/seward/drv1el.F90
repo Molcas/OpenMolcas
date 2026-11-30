@@ -17,6 +17,32 @@ subroutine Drv1El()
 !                                                                      *
 ! Object: driver for computation of one-electron matrices.             *
 !                                                                      *
+! For each operator the sections below set up, per component iComp,    *
+!                                                                      *
+!   OperI(iComp): the symmetry label, the set of irreps the component  *
+!                 spans (bit i-1 for irrep i, bit 0 the totally        *
+!                 symmetric irrep). Only the symmetry blocks allowed   *
+!                 by this set are computed and stored.                 *
+!   OperC(iComp): the character, the parity mask of the component      *
+!                 (bits 0, 1, 2 for x, y, z appearing to an odd        *
+!                 power). It gives the sign of the component under     *
+!                 each operation in the symmetry adaptation.           *
+!   CoorO(:,iComp): the origin of the component.                       *
+!                                                                      *
+! together with rHrmt, +1 (-1) for a Hermitian (anti-Hermitian)        *
+! operator, and nOrdOp, the order of the operator.                     *
+!                                                                      *
+! The labels and characters are built with the functions of the        *
+! module Oper_Symmetry: iSymCart/iChCart (a coordinate), iSymCrd       *
+! (a coordinate about an origin C), iSymMon/iChMon (a monomial),       *
+! iSymPol (a polynomial about C), iSymAng/iChAng (the angular          *
+! momentum about C) and iSymOrb (the images of C). An operator that    *
+! is a polynomial in r-C (multipoles, angular momentum) transforms     *
+! as that polynomial. An operator that is not invariant when C is      *
+! moved by a symmetry operation, e.g. the field (r-C)/|r-C|**3, is     *
+! summed over the images of C by its kernel, and its label also        *
+! includes the irreps of these images (iSymOrb).                       *
+!                                                                      *
 !     Author: Roland Lindh, Dept. of Theoretical Chemistry,            *
 !             University of Lund, SWEDEN                               *
 !             January 1991                                             *
@@ -30,7 +56,7 @@ use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
 use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrd_XF, nOrdEF, nWel, OAM_Center, OMQ_Center, &
                             Wel_Info, XF
-use Symmetry_Info, only: iChBas
+use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use PAM2, only: iPAMcount, iPAMPrim, kCnttpPAM
 use DKH_Info, only: BSS, DKroll
@@ -47,13 +73,9 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, i2, i3, ia, iAddr, iAtom_Number, iB, iC, iChO, iChO1, iChO2, iChOx, iChOxx, iChOxy, iChOxz, iChOy, iChOyx, &
-                     iChOyy, iChOyz, iChOz, iChOzx, iChOzy, iChOzz, iCmp, iCnt, iCnttp, iComp, iD, iDisk, iDMS, idum(1), iEF, &
-                     iLow, iMltpl, iNuc, iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSym, iSymBx, iSymBy, iSymBz, iSymC, iSymCX, &
-                     iSymCXY, iSymCy, iSymCz, iSymD, iSymLx, iSymLy, iSymLz, iSymR(0:3), iSymRx, iSymRy, iSymRz, iSymX, iSymxLx, &
-                     iSymxLy, iSymxLz, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymZ, iSymzLx, iSymzLy, iSymzLz, iTemp, iTol, iWel, ix, &
-                     ixyz, iy, iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, &
-                     nOrdOp, nPAMltpl
+integer(kind=iwp) :: i, ia, iAddr, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, &
+                     iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, kCnttpPAM_, l, lOper, LuTmp, &
+                     m, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, nOrdOp, nPAMltpl
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPAM2, lPAM2np, lPP
 character(len=512) :: FName
@@ -73,7 +95,7 @@ procedure(int_kernel) :: AMPInt, CntInt, D1Int, DMSInt, dTdmu_Int, EFInt, EMFInt
 procedure(int_mem) :: AMPMem, CntMem, D1Mem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem, KneMem_GIAO, M1Mem, M2Mem, &
                       MAGMem, MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PAM2Mem, PPMem, PrjMem, &
                       PXMem, PXPMem, QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
-integer(kind=iwp), external :: IrrFnc, MltLbl, n2Tri
+integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
 integer(kind=iwp) :: iEMb, iunit
@@ -158,37 +180,16 @@ do iMltpl=iLow,S%nMltpl
   nComp = nTri_Elem1(iMltpl)
   Ccoor(:) = Coor_MPM(:,iMltpl)
   call Allocate_Auxiliary()
+  ! Component (x-C_x)**ix (y-C_y)**iy (z-C_z)**iz, C the multipole origin
+
   iComp = 0
   do ix=iMltpl,0,-1
-    if (mod(ix,2) == 0) then
-      iSymX = 1
-    else
-      ixyz = 1
-      iSymX = 2**IrrFnc(ixyz)
-      if (Ccoor(1) /= Zero) iSymX = ibset(iSymX,0)
-    end if
     do iy=iMltpl-ix,0,-1
-      if (mod(iy,2) == 0) then
-        iSymY = 1
-      else
-        ixyz = 2
-        iSymY = 2**IrrFnc(ixyz)
-        if (Ccoor(2) /= Zero) iSymY = ibset(iSymY,0)
-      end if
       iz = iMltpl-ix-iy
-      if (mod(iz,2) == 0) then
-        iSymZ = 1
-      else
-        ixyz = 4
-        iSymZ = 2**IrrFnc(ixyz)
-        if (Ccoor(3) /= Zero) iSymZ = ibset(iSymZ,0)
-      end if
-      iChO = mod(ix,2)*iChBas(2)+mod(iy,2)*iChBas(3)+mod(iz,2)*iChBas(4)
-
-      OperI(1+iComp) = MltLbl(iSymX,MltLbl(iSymY,iSymZ))
-      OperC(1+iComp) = iChO
-      CoorO(iComp*3+1:iComp*3+3) = Coor_MPM(:,iMltpl)
       iComp = iComp+1
+      OperI(iComp) = iSymPol(ix,iy,iz,Ccoor)
+      OperC(iComp) = iChMon(ix,iy,iz)
+      CoorO(3*iComp-2:3*iComp) = Ccoor(:)
     end do
   end do
 
@@ -249,7 +250,7 @@ do iMltpl=iLow,S%nMltpl
 end do
 !***********************************************************************
 !***********************************************************************
-!1a)                                                                   *
+!2)                                                                    *
 !                                                                      *
 !     PAM integrals                                                    *
 !                                                                      *
@@ -275,45 +276,21 @@ if (lPAM2np .and. (.not. Primitive_Pass)) then
       iPAMBas = int(dbsc(kCnttpPAM)%PAM2(iAddr+1),kind=iwp)
 
       if ((iPAMBas /= 0) .and. (iPAMPrim /= 0)) then
-        Ccoor(:) = Zero
         call Allocate_Auxiliary()
         do iComp=0,nComp-1
           CoorO(3*iComp+1:3*iComp+3) = dbsc(kCnttpPAM)%Coor(:,1)
         end do
 
-        !**** Define symmetry properties of the operator:
+        !**** Symmetry: the PAM integrals are computed as totally symmetric
+        !     (OperI = 1), with the characters of the monomials.
 
         iComp = 0
         do ix=iPAMltpl,0,-1
-          if (mod(ix,2) == 0) then
-            iSymX = 1
-          else
-            ixyz = 1
-            iSymX = 2**IrrFnc(ixyz)
-            if (Ccoor(1) /= Zero) iSymX = ibset(iSymX,0)
-          end if
           do iy=iPAMltpl-ix,0,-1
-            if (mod(iy,2) == 0) then
-              iSymY = 1
-            else
-              ixyz = 2
-              iSymY = 2**IrrFnc(ixyz)
-              if (Ccoor(2) /= Zero) iSymY = ibset(iSymY,0)
-            end if
             iz = iPAMltpl-ix-iy
-            if (mod(iz,2) == 0) then
-              iSymZ = 1
-            else
-              ixyz = 4
-              iSymZ = 2**IrrFnc(ixyz)
-              if (Ccoor(3) /= Zero) iSymZ = ibset(iSymZ,0)
-            end if
-            iChO = mod(ix,2)*iChBas(2)+mod(iy,2)*iChBas(3)+mod(iz,2)*iChBas(4)
-
-            OperC(1+iComp) = iChO
-            OperI(1+iComp) = 1
-
             iComp = iComp+1
+            OperI(iComp) = 1
+            OperC(iComp) = iChMon(ix,iy,iz)
           end do
         end do
 
@@ -343,7 +320,7 @@ if (lPAM2np .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!2)                                                                    *
+!3)                                                                    *
 !                                                                      *
 !     Kinetic energy, nuclear attraction and ECP/PP integrals          *
 !                                                                      *
@@ -358,8 +335,8 @@ nComp = 1
 if (.not. Prprt) then
   call Allocate_Auxiliary()
   CoorO(1:3) = Zero
-  OperI(1) = 1
-  OperC(1) = iChBas(1)
+  OperI(1) = 1  ! totally symmetric
+  OperC(1) = 0  ! character of a scalar
 
   Label = 'Kinetic'
   nOrdOp = 2
@@ -418,7 +395,7 @@ if (.not. Prprt) then
 end if
 !***********************************************************************
 !***********************************************************************
-!8a)                                                                   *
+!4)                                                                    *
 !                                                                      *
 !     Velocity integrals.                                              *
 !                                                                      *
@@ -432,15 +409,11 @@ if (Vlct .and. (.not. Primitive_Pass)) then
   nComp = 3
   call Allocate_Auxiliary()
   CoorO(:) = Zero
-  ixyz = 1
-  OperI(1) = 2**IrrFnc(ixyz)
-  OperC(1) = iChBas(2)
-  ixyz = 2
-  OperI(1+1) = 2**IrrFnc(ixyz)
-  OperC(1+1) = iChBas(3)
-  ixyz = 4
-  OperI(1+2) = 2**IrrFnc(ixyz)
-  OperC(1+2) = iChBas(4)
+  ! Component k is d/dr_k
+  do k=1,3
+    OperI(k) = iSymCart(k)
+    OperC(k) = iChCart(k)
+  end do
 
   Nuc(1:3) = Zero
   call OneEl(VeInt,VeMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -449,7 +422,7 @@ if (Vlct .and. (.not. Primitive_Pass)) then
 end if    ! Vlct
 !***********************************************************************
 !***********************************************************************
-!8b)                                                                   *
+!5)                                                                    *
 !                                                                      *
 !     Electromagnetic field radiation integrals.                       *
 !                                                                      *
@@ -475,10 +448,8 @@ if (EMFR .and. (.not. Primitive_Pass)) then
   ! irreducible irreps, hence OperI=255. Since the operator
   ! itself is not symmetry adapted OperC is set to a dummy value.
 
-  OperI(1) = 255
-  OperI(1+1) = 255
-  OperC(1) = 0 ! Dummy
-  OperC(1+1) = 0 ! Dummy
+  OperI(1:nComp) = 255
+  OperC(1:nComp) = 0 ! Dummy
 
   Nuc(:) = Zero
   call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -499,30 +470,8 @@ if (EMFR .and. (.not. Primitive_Pass)) then
   ! irreducible irreps, hence OperI=255. Since the operator
   ! itself is not symmetry adapted OperC is set to a dummy value.
 
-  OperI(1) = 255
-  OperI(1+1) = 255
-  OperI(1+2) = 255
-  OperI(1+3) = 255
-  OperI(1+4) = 255
-  OperI(1+5) = 255
-  OperI(1+6) = 255
-  OperI(1+7) = 255
-  OperI(1+8) = 255
-  OperI(1+9) = 255
-  OperI(1+10) = 255
-  OperI(1+11) = 255
-  OperC(1) = 0 ! Dummy
-  OperC(1+1) = 0 ! Dummy
-  OperC(1+2) = 0 ! Dummy
-  OperC(1+3) = 0 ! Dummy
-  OperC(1+4) = 0 ! Dummy
-  OperC(1+5) = 0 ! Dummy
-  OperC(1+6) = 0 ! Dummy
-  OperC(1+7) = 0 ! Dummy
-  OperC(1+8) = 0 ! Dummy
-  OperC(1+9) = 0 ! Dummy
-  OperC(1+10) = 0 ! Dummy
-  OperC(1+11) = 0 ! Dummy
+  OperI(1:nComp) = 255
+  OperC(1:nComp) = 0 ! Dummy
 
   Nuc(:) = Zero
   call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -531,8 +480,7 @@ if (EMFR .and. (.not. Primitive_Pass)) then
 end if    ! EMFR
 !***********************************************************************
 !***********************************************************************
-!9)                                                                    *
-!10)                                                                   *
+!6)                                                                    *
 !                                                                      *
 !     Electric field integrals.                                        *
 !     Electric field gradient integrals.                               *
@@ -555,42 +503,19 @@ do nOrdOp=0,nOrdEF
     write(Label,'(A,I1,I5)') 'EF',nOrdOp,iEF
     Ccoor(:) = EF_Centers(:,iEF)
 
-    iSymR(0) = iSymOrb(Ccoor)
-
-    ixyz = 1
-    iSym = 2**IrrFnc(ixyz)
-    if (Ccoor(1) /= Zero) iSym = ibset(iSym,0)
-    iSymR(1) = iSym
-
-    ixyz = 2
-    iSym = 2**IrrFnc(ixyz)
-    if (Ccoor(2) /= Zero) iSym = ibset(iSym,0)
-    iSymR(2) = iSym
-
-    ixyz = 4
-    iSym = 2**IrrFnc(ixyz)
-    if (Ccoor(3) /= Zero) iSym = ibset(iSym,0)
-    iSymR(3) = iSym
+    ! Component (ix,iy,iz) of the derivative of order nOrdOp of the
+    ! potential of C: it transforms as the polynomial in (r-C), and as
+    ! 1/|r-C| is not invariant under operations that move C, it also
+    ! carries the irreps of the images of C.
 
     iComp = 0
     do ix=nOrdOp,0,-1
       do iy=nOrdOp-ix,0,-1
         iz = nOrdOp-ix-iy
         iComp = iComp+1
-
-        iSymX = 1
-        if (mod(ix,2) /= 0) iSymX = iSymR(1)
-        iSymCX = MltLbl(iSymR(0),iSymX)
-        iSymY = 1
-        if (mod(iy,2) /= 0) iSymY = iSymR(2)
-        iSymCXY = MltLbl(iSymCX,iSymY)
-        iSymZ = 1
-        if (mod(iz,2) /= 0) iSymZ = iSymR(3)
-
-        OperI(1+(iComp-1)) = MltLbl(iSymCXY,iSymZ)
-        OperC(1+(iComp-1)) = mod(ix,2)*iChBas(2)+mod(iy,2)*iChBas(3)+mod(iz,2)*iChBas(4)
-
-        CoorO((iComp-1)*3+1:iComp*3) = Ccoor(:)
+        OperI(iComp) = MltLbl(iSymOrb(Ccoor),iSymPol(ix,iy,iz,Ccoor))
+        OperC(iComp) = iChMon(ix,iy,iz)
+        CoorO(3*iComp-2:3*iComp) = Ccoor(:)
       end do
     end do
 
@@ -651,7 +576,7 @@ do nOrdOp=0,nOrdEF
 end do
 !***********************************************************************
 !***********************************************************************
-!12)                                                                   *
+!7)                                                                    *
 !                                                                      *
 !     Orbital angular momentum integrals.                              *
 !                                                                      *
@@ -668,31 +593,13 @@ if (allocated(OAM_Center) .and. (.not. Primitive_Pass)) then
   CoorO(4:6) = OAM_Center(:)
   CoorO(7:9) = OAM_Center(:)
   Ccoor(:) = OAM_Center(:)
-  ixyz = 1
-  iSymX = 2**IrrFnc(ixyz)
-  ixyz = 2
-  iSymY = 2**IrrFnc(ixyz)
-  ixyz = 4
-  iSymZ = 2**IrrFnc(ixyz)
-  iSymCx = iSymX
-  if (Ccoor(1) /= Zero) iSymCx = ibset(iSymCx,0)
-  iSymCy = iSymY
-  if (Ccoor(2) /= Zero) iSymCy = ibset(iSymCy,0)
-  iSymCz = iSymZ
-  if (Ccoor(3) /= Zero) iSymCz = ibset(iSymCz,0)
 
-  iSymLx = ior(MltLbl(iSymCy,iSymZ),MltLbl(iSymCz,iSymY))
-  iChOx = iChBas(3)+iChBas(4)
-  OperI(1) = iSymLx
-  OperC(1) = iChOx
-  iSymLy = ior(MltLbl(iSymCz,iSymX),MltLbl(iSymCx,iSymZ))
-  iChOy = iChBas(4)+iChBas(2)
-  OperI(1+1) = iSymLy
-  OperC(1+1) = iChOy
-  iSymLz = ior(MltLbl(iSymCx,iSymY),MltLbl(iSymCy,iSymX))
-  iChOz = iChBas(2)+iChBas(3)
-  OperI(1+2) = iSymLz
-  OperC(1+2) = iChOz
+  ! Component k is L_k about the gauge origin C
+
+  do k=1,3
+    OperI(k) = iSymAng(k,Ccoor)
+    OperC(k) = iChAng(k)
+  end do
 
   Nuc(:) = Zero
   call OneEl(OAMInt,OAMMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -701,7 +608,7 @@ if (allocated(OAM_Center) .and. (.not. Primitive_Pass)) then
 end if   ! OAM_Center
 !***********************************************************************
 !***********************************************************************
-!12b)                                                                  *
+!8)                                                                    *
 !                                                                      *
 !     Velocity quadrupole.                                             *
 !     (the companion symmetric combination to the angular momentum)    *
@@ -722,39 +629,19 @@ if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) then
   end do
   Ccoor(:) = Coor_MPM(:,2)
 
-  ixyz = 1
-  iSymX = 2**IrrFnc(ixyz)
-  ixyz = 2
-  iSymY = 2**IrrFnc(ixyz)
-  ixyz = 4
-  iSymZ = 2**IrrFnc(ixyz)
-  iSymCx = iSymX
-  if (Ccoor(1) /= Zero) iSymCx = ibset(iSymCx,0)
-  iSymCy = iSymY
-  if (Ccoor(2) /= Zero) iSymCy = ibset(iSymCy,0)
-  iSymCz = iSymZ
-  if (Ccoor(3) /= Zero) iSymCz = ibset(iSymCz,0)
+  ! Calculates QpV_ij = r_i*p_j+p_i*r_j (or rather p -> nabla), i <= j,
+  ! with r about C. Component ij transforms as (r-C)_i d/dr_j.
+  ! Note: the character set here is that of r_i or r_j (ior). For
+  ! i = j the product r_i r_j is even, which this does not reflect.
 
-  ! Calculates QpV_ij = r_i*p_j+p_i*r_j (or rater p -> nabla)
-
-  ! QpVxx
-  OperI(1) = MltLbl(iSymCx,iSymX)
-  OperC(1) = iChBas(2)
-  ! QpVxy
-  OperI(1+1) = MltLbl(iSymCx,iSymY)
-  OperC(1+1) = iChBas(2)+iChBas(3)
-  ! QpVxz
-  OperI(1+2) = MltLbl(iSymCx,iSymZ)
-  OperC(1+2) = iChBas(2)+iChBas(4)
-  ! QpVyy
-  OperI(1+3) = MltLbl(iSymCy,iSymY)
-  OperC(1+3) = iChBas(3)
-  ! QpVyz
-  OperI(1+4) = MltLbl(iSymCy,iSymZ)
-  OperC(1+4) = iChBas(3)+iChBas(4)
-  ! QpVzz
-  OperI(1+5) = MltLbl(iSymCz,iSymZ)
-  OperC(1+5) = iChBas(4)
+  iComp = 0
+  do i=1,3
+    do j=i,3
+      iComp = iComp+1
+      OperI(iComp) = MltLbl(iSymCrd(i,Ccoor),iSymCart(j))
+      OperC(iComp) = ior(iChCart(i),iChCart(j))
+    end do
+  end do
 
   Nuc(:) = Zero
   call OneEl(QpVInt,QpVMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -763,7 +650,7 @@ if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) then
 end if   ! Vlct .and. (S%nMltpl > 2)
 !***********************************************************************
 !***********************************************************************
-!12c)                                                                  *
+!9)                                                                    *
 !                                                                      *
 !     Orbital Magnetic Quadrupole integrals.                           *
 !                                                                      *
@@ -782,73 +669,30 @@ if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) then
   end do
   Ccoor(:) = OMQ_Center(:)
 
-  ixyz = 1
-  iSymX = 2**IrrFnc(ixyz)
-  ixyz = 2
-  iSymY = 2**IrrFnc(ixyz)
-  ixyz = 4
-  iSymZ = 2**IrrFnc(ixyz)
-  iSymCx = iSymX
-  if (Ccoor(1) /= Zero) iSymCx = ibset(iSymCx,0)
-  iSymCy = iSymY
-  if (Ccoor(2) /= Zero) iSymCy = ibset(iSymCy,0)
-  iSymCz = iSymZ
-  if (Ccoor(3) /= Zero) iSymCz = ibset(iSymCz,0)
-
-  iSymLx = ior(MltLbl(iSymCy,iSymZ),MltLbl(iSymCz,iSymY))
-  iSymLy = ior(MltLbl(iSymCz,iSymX),MltLbl(iSymCx,iSymZ))
-  iSymLz = ior(MltLbl(iSymCx,iSymY),MltLbl(iSymCy,iSymX))
-
   ! Calculates M_ij = r_j*L_i + L_i*r_j = 2*r_j*L_i + i hbar E_ijk r_k
   ! Since the i hbar is included outside we could do
   ! M_ij = r_j*L_i + L_i*r_j = 2*r_j*L_i + E_ijk r_k
   ! We use all nine components even if we only need 6 of these later.
+  ! Component M_ij (i outer, j inner): for i = j it transforms
+  ! as r_i L_i, otherwise as the remaining coordinate r_k.
+  ! Note: M_yz and M_zy are given the character of z, while their
+  ! labels are those of x.
 
-  ! Mxx
-  iSymxLx = MltLbl(iSymCx,iSymLx)
-  iChOxx = iChBas(15)
-  OperI(1) = iSymxLx
-  OperC(1) = iChOxx
-  ! Mxy
-  iSymxLy = iSymCz
-  iChOxy = iChBas(4)
-  OperI(1+1) = iSymxLy
-  OperC(1+1) = iChOxy
-  ! Mxz
-  iSymxLz = iSymCy
-  iChOxz = iChBas(3)
-  OperI(1+2) = iSymxLz
-  OperC(1+2) = iChOxz
-  ! Myx
-  iSymyLx = iSymCz
-  iChOyx = iChBas(4)
-  OperI(1+3) = iSymyLx
-  OperC(1+3) = iChOyx
-  ! Myy
-  iSymyLy = MltLbl(iSymCy,iSymLy)
-  iChOyy = iChBas(15)
-  OperI(1+4) = iSymyLy
-  OperC(1+4) = iChOyy
-  ! Myz
-  iSymyLz = iSymCx
-  iChOyz = iChBas(4)
-  OperI(1+5) = iSymyLz
-  OperC(1+5) = iChOyz
-  ! Mzx
-  iSymzLx = iSymCy
-  iChOzx = iChBas(3)
-  OperI(1+6) = iSymzLx
-  OperC(1+6) = iChOzx
-  ! Mzy
-  iSymzLy = iSymCx
-  iChOzy = iChBas(4)
-  OperI(1+7) = iSymzLy
-  OperC(1+7) = iChOzy
-  ! Mzz
-  iSymzLz = MltLbl(iSymCz,iSymLz)
-  iChOzz = iChBas(15)
-  OperI(1+8) = iSymzLz
-  OperC(1+8) = iChOzz
+  iComp = 0
+  do i=1,3
+    do j=1,3
+      iComp = iComp+1
+      if (i == j) then
+        OperI(iComp) = MltLbl(iSymCrd(i,Ccoor),iSymAng(i,Ccoor))
+        OperC(iComp) = iChMon(1,1,1)
+      else
+        k = 6-i-j
+        OperI(iComp) = iSymCrd(k,Ccoor)
+        OperC(iComp) = iChCart(k)
+        if (((i == 2) .and. (j == 3)) .or. ((i == 3) .and. (j == 2))) OperC(iComp) = iChCart(3)
+      end if
+    end do
+  end do
 
   Nuc(:) = Zero
   call OneEl(OMQInt,OMQMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -857,7 +701,10 @@ if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) then
 end if   ! OMQ_Center
 !***********************************************************************
 !***********************************************************************
-!13)                                                                   *
+!10)                                                                   *
+!                                                                      *
+!     pVp, and for BSS pV and Vp, integrals for the Douglas-Kroll and  *
+!     BSS transformations.                                             *
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
@@ -869,8 +716,8 @@ if (DKroll .and. Primitive_Pass) then
   nComp = 1
   call Allocate_Auxiliary()
   CoorO(1:3) = Zero
-  OperI(1) = 1
-  OperC(1) = iChBas(1)
+  OperI(1) = 1  ! totally symmetric
+  OperC(1) = 0  ! character of a scalar
 
   Nuc(:) = Zero
   call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -886,15 +733,11 @@ if (DKroll .and. Primitive_Pass) then
     CoorO(:) = Zero
     Nuc(1:3) = Zero
 
-    ixyz = 1
-    OperI(1) = 2**IrrFnc(ixyz)
-    OperC(1) = iChBas(2)
-    ixyz = 2
-    OperI(1+1) = 2**IrrFnc(ixyz)
-    OperC(1+1) = iChBas(3)
-    ixyz = 4
-    OperI(1+2) = 2**IrrFnc(ixyz)
-    OperC(1+2) = iChBas(4)
+    ! Component k is d/dr_k
+    do k=1,3
+      OperI(k) = iSymCart(k)
+      OperC(k) = iChCart(k)
+    end do
 
     Label = 'pV'
     PLabel = 'NAInt'
@@ -908,7 +751,7 @@ if (DKroll .and. Primitive_Pass) then
 end if
 !***********************************************************************
 !***********************************************************************
-!14)                                                                   *
+!11)                                                                   *
 !                                                                      *
 !     Diamagnetic shielding integrals.                                 *
 !                                                                      *
@@ -926,48 +769,16 @@ do iDMS=1,mDMS
   nOrdOp = 2
   CCoor(:) = DMS_Centers(:,iDMS)
   call Allocate_Auxiliary()
-  iSymC = iSymOrb(Ccoor)
+  ! Component (i,j) transforms as (r-C)_i (r-D)_j times the irreps of
+  ! the images of the shielding point C, D the gauge origin.
 
   iComp = 0
-  iC = 0
-  do ix=1,0,-1
-    do iy=1-ix,0,-1
-      iz = 1-ix-iy
-      iC = iC+1
-      iChO1 = iChBas(iC+1)
-      ixyz = 0
-      if (mod(ix,2) /= 0) ixyz = ibset(ixyz,0)
-      if (mod(iy,2) /= 0) ixyz = ibset(ixyz,1)
-      if (mod(iz,2) /= 0) ixyz = ibset(ixyz,2)
-      iSym = 2**IrrFnc(ixyz)
-      if (Ccoor(iC) /= Zero) iSym = ibset(iSym,0)
-      iD = 0
-      do jx=1,0,-1
-        do jy=1-jx,0,-1
-          jz = 1-jx-jy
-          iD = iD+1
-          iChO2 = iChBas(iD+1)
-          jxyz = 0
-          if (mod(jx,2) /= 0) jxyz = ibset(jxyz,0)
-          if (mod(jy,2) /= 0) jxyz = ibset(jxyz,1)
-          if (mod(jz,2) /= 0) jxyz = ibset(jxyz,2)
-          iSymD = 2**IrrFnc(jxyz)
-          if (Dxyz(iD) /= Zero) iSymD = ibset(iSymD,0)
-          if (iC == iD) then
-            i2 = iD+1
-            if (i2 > 3) i2 = i2-3
-            i3 = iD+2
-            if (i3 > 3) i3 = i3-3
-            iChO = iand(iChBas(i2+1),iChBas(i3+1))
-          else
-            iChO = ior(iChO1,iChO2)
-          end if
-          OperI(1+iComp) = MltLbl(iSymD,MltLbl(iSym,iSymC))
-          OperC(1+iComp) = iChO
-          CoorO(iComp*3+1:iComp*3+3) = Ccoor(:)
-          iComp = iComp+1
-        end do
-      end do
+  do i=1,3
+    do j=1,3
+      iComp = iComp+1
+      OperI(iComp) = MltLbl(iSymCrd(j,Dxyz),MltLbl(iSymCrd(i,Ccoor),iSymOrb(Ccoor)))
+      OperC(iComp) = ieor(iChCart(i),iChCart(j))
+      CoorO(3*iComp-2:3*iComp) = Ccoor(:)
     end do
   end do
   CoorO(4:6) = Dxyz(:)
@@ -979,18 +790,7 @@ do iDMS=1,mDMS
 end do
 !***********************************************************************
 !***********************************************************************
-!15)                                                                   *
-!                                                                      *
-!     Nuclear attraction integrals for finite centers.                 *
-!                                                                      *
-!***********************************************************************
-!***********************************************************************
-PLabel = ''
-rHrmt = One
-Label = 'Center'
-!***********************************************************************
-!***********************************************************************
-!16)                                                                   *
+!12)                                                                   *
 !                                                                      *
 !     Spherical well integrals.                                        *
 !                                                                      *
@@ -1003,8 +803,8 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
   iWel = 0
   call Allocate_Auxiliary()
   CoorO(1:3) = Zero
-  OperI(1) = 1
-  OperC(1) = iChBas(1)
+  OperI(1) = 1  ! totally symmetric
+  OperC(1) = 0  ! character of a scalar
   do iWel=1,nWel
     r0 = Wel_Info(1,iWel)
     ExpB = Wel_Info(2,iWel)
@@ -1015,7 +815,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if  ! .not. Prprt
 !***********************************************************************
 !***********************************************************************
-!5)                                                                    *
+!13)                                                                   *
 !                                                                      *
 !     One-electron Hamiltonian integrals.                              *
 !                                                                      *
@@ -1203,7 +1003,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!17)                                                                   *
+!14)                                                                   *
 !                                                                      *
 !     Angular momentum products (PAM)                                  *
 !                                                                      *
@@ -1224,27 +1024,6 @@ if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
     CoorO((iComp-1)*3+1:iComp*3) = AMP_Center(:)
   end do
   CCoor(:) = AMP_Center(:)
-  ! Symmetry labels iSymX  for operator d/dx, etc.
-  ! Symmetry labels iSymLx for operator Lx, etc.
-  ! Characters iChOx for operator Lx, etc.
-  ixyz = 1
-  iSymX = 2**IrrFnc(ixyz)
-  ixyz = 2
-  iSymY = 2**IrrFnc(ixyz)
-  ixyz = 4
-  iSymZ = 2**IrrFnc(ixyz)
-  iSymCx = iSymX
-  if (Ccoor(1) /= Zero) iSymCx = ibset(iSymCx,0)
-  iSymCy = iSymY
-  if (Ccoor(2) /= Zero) iSymCy = ibset(iSymCy,0)
-  iSymCz = iSymZ
-  if (Ccoor(3) /= Zero) iSymCz = ibset(iSymCz,0)
-  iSymLx = ibset(MltLbl(iSymCy,iSymZ),MltLbl(iSymCz,iSymY))
-  iChOx = iChBas(3)+iChBas(4)
-  iSymLy = ibset(MltLbl(iSymCz,iSymX),MltLbl(iSymCx,iSymZ))
-  iChOy = iChBas(4)+iChBas(2)
-  iSymLz = ibset(MltLbl(iSymCx,iSymY),MltLbl(iSymCy,iSymX))
-  iChOz = iChBas(2)+iChBas(3)
 
   ! Symmetry labels and characters of products. Let G be the full
   ! molecular point group, and Gsub=subgroup of G=stabilizer of
@@ -1253,18 +1032,24 @@ if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
   ! Then symmetry label=packed array of bits, one for each irrep
   ! of G. The bit is set, if that irrep is included in the
   ! decomposition of the totally symmetric irrep of Gsub.
-  OperI(1) = MltLbl(iSymLx,iSymLx)
-  OperI(1+1) = MltLbl(iSymLx,iSymLy)
-  OperI(1+2) = MltLbl(iSymLx,iSymLz)
-  OperI(1+3) = MltLbl(iSymLy,iSymLy)
-  OperI(1+4) = MltLbl(iSymLy,iSymLz)
-  OperI(1+5) = MltLbl(iSymLz,iSymLz)
-  OperC(1) = 0
-  OperC(1+1) = ieor(iChOx,iChOy)
-  OperC(1+2) = ieor(iChOx,iChOz)
-  OperC(1+3) = 0
-  OperC(1+4) = ieor(iChOy,iChOz)
-  OperC(1+5) = 0
+  ! Component (k,l), k <= l, is (L_k L_l + L_l L_k)/2.
+  ! Note: the labels of L_k are formed with ibset, i.e. the label of
+  ! the second term is used as a bit position, where iSymAng (used
+  ! for the angular momentum integrals) forms the union with ior.
+
+  do k=1,3
+    l = mod(k,3)+1
+    m = mod(l,3)+1
+    iSymR(k) = ibset(MltLbl(iSymCrd(l,Ccoor),iSymCart(m)),MltLbl(iSymCrd(m,Ccoor),iSymCart(l)))
+  end do
+  iComp = 0
+  do k=1,3
+    do l=k,3
+      iComp = iComp+1
+      OperI(iComp) = MltLbl(iSymR(k),iSymR(l))
+      OperC(iComp) = ieor(iChAng(k),iChAng(l))
+    end do
+  end do
 
   Nuc(:) = Zero
   call OneEl(AMPInt,AMPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
@@ -1273,7 +1058,7 @@ if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!17)                                                                   *
+!15)                                                                   *
 !                                                                      *
 !     Contact term integrals                                           *
 !                                                                      *
@@ -1350,7 +1135,7 @@ if (PrPrt .and. (mCnt > 0)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!18)                                                                   *
+!16)                                                                   *
 !                                                                      *
 !     Gradient of overlap integrals with respect to the magnetic field *
 !                                                                      *
@@ -1370,75 +1155,21 @@ if (GIAO .and. (.not. Primitive_Pass)) then
     Ccoor(:) = Coor_MpM(:,iMltpl)
     call Allocate_Auxiliary()
 
+    ! Component (ix,iy,iz) of the multipole times the derivative with
+    ! respect to B_b, which transforms as the rotation R_b, i.e. as
+    ! r_c r_d with (b,c,d) cyclic.
+    ! Note: the CoorO index below starts at 0 for the first component.
+
     iComp = 0
     do ix=iMltpl,0,-1
-
-      !---- Pick up which irrep each of the cartesian components of
-      !     the operator belongs to. If the operator is associated
-      !     with a center other than origin add the total symmetric
-      !     irrep.
-
-      if (mod(ix,2) == 0) then
-        iSymX = 1
-      else
-        ixyz = 1
-        iSymX = 2**IrrFnc(ixyz)
-        if (Ccoor(1) /= Zero) iSymX = ibset(iSymX,0)
-      end if
       do iy=iMltpl-ix,0,-1
-        if (mod(iy,2) == 0) then
-          iSymY = 1
-        else
-          ixyz = 2
-          iSymY = 2**IrrFnc(ixyz)
-          if (Ccoor(2) /= Zero) iSymY = ibset(iSymY,0)
-        end if
         iz = iMltpl-ix-iy
-        if (mod(iz,2) == 0) then
-          iSymZ = 1
-        else
-          ixyz = 4
-          iSymZ = 2**IrrFnc(ixyz)
-          if (Ccoor(3) /= Zero) iSymZ = ibset(iSymZ,0)
-        end if
-
-        !----- Multiply cartesian components to generate which irreps
-        !      the current element of the multipole moment operator
-        !      belong to. The lowest significant bit if set indicate that
-        !      a particular irrep is included.
-
-        iTemp = MltLbl(iSymX,MltLbl(iSymY,iSymZ))
-
-        iChO = mod(ix,2)*iChBas(2)+mod(iy,2)*iChBas(3)+mod(iz,2)*iChBas(4)
-
-        !----- Now combine with the character of the first derivative
-        !      with respect to the magnetic field.
-
-        iSymRx = 2**IrrFnc(1)
-        iSymRy = 2**IrrFnc(2)
-        iSymRz = 2**IrrFnc(4)
-
-        iB = 1
-        iChOx = mod(ix,2)*iChBas(2)+mod(iy+1,2)*iChBas(3)+mod(iz+1,2)*iChBas(4)
-        OperC(1+(iB-1)*mComp+iComp) = iChOx
-        iSymBx = MltLbl(iSymRy,iSymRz)
-        OperI(1+(iB-1)*mComp+iComp) = MltLbl(iTemp,iSymBx)
-        CoorO(((iB-1)*mComp+iComp)*3:((iB-1)*mComp+iComp)*3+2) = Coor_MPM(:,iMltpl)
-
-        iB = 2
-        iChOy = mod(ix+1,2)*iChBas(2)+mod(iy,2)*iChBas(3)+mod(iz+1,2)*iChBas(4)
-        OperC(1+(iB-1)*mComp+iComp) = iChOy
-        iSymBy = MltLbl(iSymRz,iSymRx)
-        OperI(1+(iB-1)*mComp+iComp) = MltLbl(iTemp,iSymBy)
-        CoorO(((iB-1)*mComp+iComp)*3:((iB-1)*mComp+iComp)*3+2) = Coor_MPM(:,iMltpl)
-
-        iB = 3
-        iChOz = mod(ix+1,2)*iChBas(2)+mod(iy+1,2)*iChBas(3)+mod(iz,2)*iChBas(4)
-        OperC(1+(iB-1)*mComp+iComp) = iChOz
-        iSymBz = MltLbl(iSymRx,iSymRy)
-        OperI(1+(iB-1)*mComp+iComp) = MltLbl(iTemp,iSymBz)
-        CoorO(((iB-1)*mComp+iComp)*3:((iB-1)*mComp+iComp)*3+2) = Coor_MPM(:,iMltpl)
-
+        do iB=1,3
+          iC = (iB-1)*mComp+iComp+1
+          OperI(iC) = MltLbl(iSymPol(ix,iy,iz,Ccoor),iSymAng(iB,[Zero,Zero,Zero]))
+          OperC(iC) = ieor(iChMon(ix,iy,iz),iChAng(iB))
+          CoorO((iC-1)*3:(iC-1)*3+2) = Coor_MPM(:,iMltpl)
+        end do
         iComp = iComp+1
       end do
     end do
@@ -1454,7 +1185,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!19)                                                                   *
+!17)                                                                   *
 !                                                                      *
 !     Atomic mean field integrals for spin-orbit calculations          *
 !                                                                      *
@@ -1466,12 +1197,12 @@ if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) then
   Label = 'AMFI'
   nComp = 3
   call Allocate_Auxiliary()
-  OperI(1) = 2**IrrFnc(6)
-  OperC(1) = iChBas(7)
-  OperI(1+1) = 2**IrrFnc(5)
-  OperC(1+1) = iChBas(6)
-  OperI(1+2) = 2**IrrFnc(3)
-  OperC(1+2) = iChBas(4)
+  ! The spin-orbit operator transforms as the rotations R_k, i.e. as
+  ! the angular momentum about the nuclei. Drv_AMFI takes no
+  ! characters.
+  do k=1,3
+    OperI(k) = iSymAng(k,[Zero,Zero,Zero])
+  end do
 
   ! BP - Turn off AMFI integrals for certain atom types
   !      as requested by the PAMF keyword
@@ -1506,6 +1237,7 @@ if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
+!18)                                                                   *
 !                                                                      *
 !     Hyperfine magnetic integrals for X2C hyperfine coupling (MXTC).  *
 !                                                                      *
@@ -1531,22 +1263,14 @@ if (lMXTC .and. DKroll .and. Primitive_Pass) then
       ! Irreps spanned by the images of the nucleus, and by the
       ! field components (r-R_K)_b of the nucleus
 
-      iSymR(0) = iSymOrb(Ccoor)
-      do ib=1,3
-        ixyz = 2**(ib-1)
-        iSymR(ib) = 2**IrrFnc(ixyz)
-        if (Ccoor(ib) /= Zero) iSymR(ib) = ibset(iSymR(ib),0)
-      end do
-
-      ! Component 3*(a-1)+b transforms as (r-R_K)_b times d/dr_a
+      ! Component 3*(a-1)+b transforms as (r-R_K)_b times d/dr_a, times
+      ! the irreps of the images of the nucleus
 
       do ia=1,3
-        ixyz = 2**(ia-1)
-        iSymD = 2**IrrFnc(ixyz)
         do ib=1,3
           iComp = 3*(ia-1)+ib
-          OperI(iComp) = MltLbl(MltLbl(iSymR(0),iSymR(ib)),iSymD)
-          OperC(iComp) = ieor(iChBas(1+ia),iChBas(1+ib))
+          OperI(iComp) = MltLbl(MltLbl(iSymOrb(Ccoor),iSymCrd(ib,Ccoor)),iSymCart(ia))
+          OperC(iComp) = ieor(iChCart(ia),iChCart(ib))
           OperI(iComp+9) = OperI(iComp)
           OperC(iComp+9) = OperC(iComp)
         end do
@@ -1562,7 +1286,7 @@ if (lMXTC .and. DKroll .and. Primitive_Pass) then
 end if ! lMXTC
 !***********************************************************************
 !***********************************************************************
-!20)                                                                   *
+!19)                                                                   *
 !                                                                      *
 !     The gradient of the kinetic energy and the nuclear attraction    *
 !     energy with respect to the magnetic field.                       *
@@ -1576,15 +1300,11 @@ if (GIAO .and. (.not. Primitive_Pass)) then
   nComp = 3
   call Allocate_Auxiliary()
   CoorO(:) = Zero
-  ixyz = 1
-  OperI(1) = 2**IrrFnc(ixyz)
-  OperC(1) = iChBas(2)
-  ixyz = 2
-  OperI(1+1) = 2**IrrFnc(ixyz)
-  OperC(1+1) = iChBas(3)
-  ixyz = 4
-  OperI(1+2) = 2**IrrFnc(ixyz)
-  OperC(1+2) = iChBas(4)
+  ! Component k is d/dr_k
+  do k=1,3
+    OperI(k) = iSymCart(k)
+    OperC(k) = iChCart(k)
+  end do
 
   Nuc(1:3) = Zero
 
@@ -1610,23 +1330,13 @@ if (GIAO .and. (.not. Primitive_Pass)) then
       write(Label,'(A,I2)') 'dT/dmu',iEF
       CCoor(1:3) = dbsc(iCnttp)%Coor(1:3,iCnt)
       call Allocate_Auxiliary()
-      iSymC = iSymOrb(Ccoor)
+      ! Component k transforms as (r-C)_k, times the irreps of the
+      ! images of the nucleus
 
-      iComp = 0
-      do ix=nOrdOp,0,-1
-        do iy=nOrdOp-ix,0,-1
-          iComp = iComp+1
-          iz = nOrdOp-ix-iy
-          ixyz = 0
-          if (mod(ix,2) /= 0) ixyz = ibset(ixyz,0)
-          if (mod(iy,2) /= 0) ixyz = ibset(ixyz,1)
-          if (mod(iz,2) /= 0) ixyz = ibset(ixyz,2)
-          iSym = 2**IrrFnc(ixyz)
-          if (Ccoor(iComp) /= Zero) iSym = ibset(iSym,0)
-          OperI(1+(iComp-1)) = MltLbl(iSymC,iSym)
-          OperC(1+(iComp-1)) = iChBas(iComp+1)
-          CoorO((iComp-1)*3+1:iComp*3) = Ccoor(:)
-        end do
+      do k=1,3
+        OperI(k) = MltLbl(iSymOrb(Ccoor),iSymCrd(k,Ccoor))
+        OperC(k) = iChCart(k)
+        CoorO(3*k-2:3*k) = Ccoor(:)
       end do
 
       !call EFNuc(CoorO,Chrg,Centr,S%kCentr,Nuc,nOrdOp)
@@ -1639,7 +1349,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!21)                                                                   *
+!20)                                                                   *
 !                                                                      *
 !     Atomic Fock matrix                                               *
 !                                                                      *
@@ -1652,8 +1362,8 @@ nOrdOp = 0
 if ((.not. Prprt) .and. (.not. Primitive_Pass) .and. Do_FckInt) then
   call Allocate_Auxiliary()
   CoorO(1:3) = Zero
-  OperI(1) = 1
-  OperC(1) = iChBas(1)
+  OperI(1) = 1  ! totally symmetric
+  OperC(1) = 0  ! character of a scalar
 
   Label = 'FckInt'
   call Drv_Fck(Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,dum,idum,0,0,dum,1,0)
@@ -1689,7 +1399,7 @@ if (DKroll .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!20)                                                                   *
+!21)                                                                   *
 !                                                                      *
 !     Produce information for the NEMO interface.                      *
 !                                                                      *
@@ -1704,10 +1414,11 @@ if (NEMO) then
     nComp = 3
     nOrdOp = 0
     call Allocate_Auxiliary()
+    ! Computed as totally symmetric
     do iComp=1,nComp
       CoorO((iComp-1)*3+1:iComp*3) = Zero
-      OperI(1+(iComp-1)) = 1
-      OperC(1+(iComp-1)) = iChBas(1)
+      OperI(iComp) = 1
+      OperC(iComp) = 0
     end do
 
     Label = 'P_matrix'
@@ -1724,7 +1435,7 @@ if (NEMO) then
 end if
 !***********************************************************************
 !***********************************************************************
-!21)                                                                   *
+!22)                                                                   *
 !                                                                      *
 !     Fragment AIEMP integrals: projection and 2-electron interaction  *
 !                               integrals contracted with the          *
@@ -1740,8 +1451,8 @@ if (lFAIEMP .and. (.not. Primitive_Pass)) then
   nOrdOp = 0
   call Allocate_Auxiliary()
   CoorO(1:3) = Zero
-  OperI(1) = 1
-  OperC(1) = iChBas(1)
+  OperI(1) = 1  ! totally symmetric
+  OperC(1) = 0  ! character of a scalar
   Label = 'FragProj'
   call OneEl(FragPInt,FragPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
   call Deallocate_Auxiliary()
@@ -1814,23 +1525,5 @@ subroutine Deallocate_Auxiliary()
   call mma_Deallocate(Nuc)
 
 end subroutine Deallocate_Auxiliary
-
-! Symmetry label of the orbit of a center at C: the irreps spanned by
-! those of the monomials 1, x, y, z, xy, xz, yz and xyz whose
-! coordinates are all nonzero at C.
-
-function iSymOrb(C)
-
-  integer(kind=iwp) :: iSymOrb
-  real(kind=wp), intent(in) :: C(3)
-  integer(kind=iwp) :: iMon
-
-  iSymOrb = 1
-  do iMon=1,7
-    if (((C(1) /= Zero) .or. (.not. btest(iMon,0))) .and. ((C(2) /= Zero) .or. (.not. btest(iMon,1))) .and. &
-        ((C(3) /= Zero) .or. (.not. btest(iMon,2)))) iSymOrb = ibset(iSymOrb,IrrFnc(iMon))
-  end do
-
-end function iSymOrb
 
 end subroutine Drv1el

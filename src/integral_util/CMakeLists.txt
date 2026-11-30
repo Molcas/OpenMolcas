@@ -202,6 +202,7 @@ set (sources
      oneel.F90
      oneel_inner.F90
      oneel_property.F90
+     oper_symmetry.F90
      ordexpd2c.F90
      pckint.F90
      pcmint.F90
@@ -334,6 +335,7 @@ set (modfile_list
      mpmc.F90
      nac.F90
      nddo.F90
+     oper_symmetry.F90
      property_label.F90
      rctfld_module.F90
      real_spherical.F90
