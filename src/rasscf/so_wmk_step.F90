@@ -136,9 +136,15 @@ contains
   procedure :: restored => WMK_Restored
 end type WMK_Step_t
 
-public :: WMK_Print_Settings, WMK_Step_t
+public :: Create_WMK_Step, WMK_Print_Settings, WMK_Step_t
 
 contains
+
+!> Make Step a WMK orbital step (Step must not be allocated)
+subroutine Create_WMK_Step(Step)
+  class(Orbital_Step_t), allocatable, intent(inout) :: Step
+  allocate(WMK_Step_t :: Step)
+end subroutine Create_WMK_Step
 
 !> The orbital step of OPTImizer = SECOnd: super-CI (SXCTL) in the final
 !> iteration, for unsupported cases (SO_Supported) and before the switch

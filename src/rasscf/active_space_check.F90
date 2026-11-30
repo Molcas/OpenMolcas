@@ -76,9 +76,8 @@ logical(kind=iwp) :: Restart = .false.
 ! active orbitals per irrep of the start file (type indices; -1: unknown)
 integer(kind=iwp) :: nAct_File(8) = -1
 
-public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_Same_WF, Act_Set_Restart, &
-          Act_Warn_SCF, ActStop, &
-          ThrAct, ThrOcc
+public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF, &
+          ActStop, ThrAct, ThrOcc
 
 contains
 

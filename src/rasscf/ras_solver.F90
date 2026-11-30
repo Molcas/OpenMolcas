@@ -36,17 +36,18 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-class(AS_Solver_t), allocatable :: Solver
 !> The part of the problem that is fixed during the calculation
 type(AS_Problem_t) :: Problem
 !> From the last solve
 type(AS_Info_t) :: Last_Info
-!> Initial occupations given in the input (SOCC, HFOCcupation)
-character, allocatable :: Guess_Occ(:,:)
 !> NEVPt2prep: prepare for multireference perturbation theory
 logical(kind=iwp) :: Prepare_PT2 = .false.
 !> Active Fock matrix in the current orbitals, when known (see Save_Active_Fock)
 real(kind=wp), allocatable :: Active_Fock(:,:)
+!> Initial occupations given in the input (SOCC, HFOCcupation)
+character, allocatable :: Guess_Occ(:,:)
+!> The solver (Create_Solver)
+class(AS_Solver_t), allocatable :: Solver
 
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
           Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, &
@@ -89,7 +90,7 @@ subroutine Create_Solver(Name,iRc)
       iRc = 1
   end select
 
-contains
+  contains
 
   subroutine Check(Code,Option)
     character(len=*), intent(in) :: Code, Option
@@ -106,11 +107,10 @@ end subroutine Create_Solver
 subroutine Solver_Setup(iRc)
   use Orbital_Spaces, only: NASH, NSYM
   use CI_Input, only: ISPIN, NACTEL, STSYM
-  use rasscf_global, only: iRoot, lRoots, NAC, nRoots, ThrE, Weight
+  use rasscf_global, only: iRoot, l_casdft, lRoots, NAC, nRoots, ThrE, Weight
   use input_ras, only: Key
-  use rasscf_global, only: l_casdft
   integer(kind=iwp), intent(out) :: iRc
-  character(len=1) :: No_Lines(0)
+  character :: No_Lines(0)
 
   iRc = 0
   if (.not. allocated(Solver)) return
@@ -303,46 +303,46 @@ end subroutine Set_Active_Fock_Diagonal
 !> @param[out] iRc  0 on success
 subroutine Read_Guess_Occ(Lu,Occ,iRc)
 
-integer(kind=iwp), intent(in) :: Lu
-character, intent(out) :: Occ(:,:)
-integer(kind=iwp), intent(out) :: iRc
-integer(kind=iwp) :: i, io, j, k
-character(len=800) :: Line
-character :: c
+  integer(kind=iwp), intent(in) :: Lu
+  character, intent(out) :: Occ(:,:)
+  integer(kind=iwp), intent(out) :: iRc
+  integer(kind=iwp) :: i, io, j, k
+  character(len=800) :: Line
+  character :: c
 
-iRc = 0
-Occ(:,:) = '0'
-do i=1,size(Occ,2)
-  read(Lu,'(A)',iostat=io) Line
-  if (io /= 0) then
-    iRc = 1
-    return
-  end if
-  j = 0
-  do k=1,len_trim(Line)
-    c = Line(k:k)
-    if ((c == ' ') .or. (c == ',')) cycle
-    j = j+1
-    if (j > size(Occ,1)) exit
-    select case (c)
-      case ('2','0')
-        Occ(j,i) = c
-      case ('u','U')
-        Occ(j,i) = 'u'
-      case ('d','D')
-        Occ(j,i) = 'd'
-      case default
-        write(u6,'(1X,A)') 'Read_Guess_Occ: unknown orbital occupation '//c//' (2, u, d or 0)'
-        iRc = 1
-        return
-    end select
+  iRc = 0
+  Occ(:,:) = '0'
+  do i=1,size(Occ,2)
+    read(Lu,'(A)',iostat=io) Line
+    if (io /= 0) then
+      iRc = 1
+      return
+    end if
+    j = 0
+    do k=1,len_trim(Line)
+      c = Line(k:k)
+      if ((c == ' ') .or. (c == ',')) cycle
+      j = j+1
+      if (j > size(Occ,1)) exit
+      select case (c)
+        case ('2','0')
+          Occ(j,i) = c
+        case ('u','U')
+          Occ(j,i) = 'u'
+        case ('d','D')
+          Occ(j,i) = 'd'
+        case default
+          write(u6,'(1X,A)') 'Read_Guess_Occ: unknown orbital occupation '//c//' (2, u, d or 0)'
+          iRc = 1
+          return
+      end select
+    end do
+    if (j /= size(Occ,1)) then
+      write(u6,'(1X,A)') 'Read_Guess_Occ: wrong number of active orbitals in the occupations'
+      iRc = 1
+      return
+    end if
   end do
-  if (j /= size(Occ,1)) then
-    write(u6,'(1X,A)') 'Read_Guess_Occ: wrong number of active orbitals in the occupations'
-    iRc = 1
-    return
-  end if
-end do
 
 end subroutine Read_Guess_Occ
 

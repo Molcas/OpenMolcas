@@ -77,11 +77,11 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CMAX, Conv, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, iBLBM, &
-                         ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, iSave_Exp, &
-                         iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, NACPR2, &
-                         NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, &
-                         THRTE, TMin, Tot_Charge, VIA_DFT, Weight, NALTER, CRPROJ, CRVec, NCRVEC, INVEC, CleanMask
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
+                         iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
+                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, &
+                         NACPR2, NALTER, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, &
+                         Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
@@ -94,8 +94,8 @@ use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tol
                       Solver_Has_State_Files, Solver_Label
 use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Second_Order, Two_Step
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
-use SO_AH_Step, only: AH_Step_t, SO_AH_Requested
-use SO_WMK_Step, only: WMK_Step_t
+use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
+use SO_WMK_Step, only: Create_WMK_Step
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -113,9 +113,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
-integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, IndType(7,8), iOff, iOpt, &
-                     iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, &
-                     RC_RAS
+integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, IndType(7,8), iOff, iOpt, iPrLev, &
+                     iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
 logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, Leave, lOPTO, lTemp, OFE_Fixed
@@ -565,22 +564,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
     ! (to exclude potential side effects)
     ! but consider extending it to other cases!
-    if (.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) then
-      call CI_solver%run(actual_iter=actual_iter, &
-                         ifinal=ifinal, &
-                         iroot=iroot, &
-                         weight=weight, &
-                         CMO=CMO(:), &
-                         DIAF=DIAF(:), &
-                         D1I_AO=D1I(:), &
-                         D1A_AO=D1A(:), &
-                         TUVX=tuvx(:), &
-                         F_IN=FI(:), &
-                         D1S_MO=DSPN(:), &
-                         DMAT=DMAT(:), &
-                         PSMAT=pmat(:), &
-                         PAMAT=pa(:))
-    end if
+    if (Solver_Allows_Orbital_Change() .or. (ICIONLY == 0)) &
+      call CI_solver%run(actual_iter=actual_iter,ifinal=ifinal,iroot=iroot,weight=weight,CMO=CMO(:),DIAF=DIAF(:),D1I_AO=D1I(:), &
+                         D1A_AO=D1A(:),TUVX=tuvx(:),F_IN=FI(:),D1S_MO=DSPN(:),DMAT=DMAT(:),PSMAT=pmat(:),PAMAT=pa(:))
     if (lRF) then
       IAD15 = IADR15(6)
       call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
@@ -674,7 +660,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
           end if
           call mma_deallocate(XTmp)
 #         ifdef _HDF5_
-          idx = (jRoot-2)*(jRoot-1)/2+kRoot
+          idx = nTri_Elem(jRoot-2)+kRoot
           call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
           if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
 #         endif
@@ -903,13 +889,13 @@ subroutine Optimize(Leave)
       call Quit_OnUserError()
     end if
     call Free_Orbital_Step()
-    allocate(WMK_Step_t :: Orbital_Step)
+    call Create_WMK_Step(Orbital_Step)
   end if
   ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
   ! in the input processing, Set_Optimizer_Dev)
   if (SO_AH_Requested()) then
     call Free_Orbital_Step()
-    allocate(AH_Step_t :: Orbital_Step)
+    call Create_AH_Step(Orbital_Step)
   end if
   ! the second-order optimizer runs, for now, in the macro iterations of
   ! the two-step one (integrals, CI, convergence tests, printing), with the
@@ -1130,19 +1116,19 @@ subroutine Two_Step_Optimizer(Leave)
       end if
 
       call CI_solver%run(actual_iter=actual_iter, &
-                           ifinal=ifinal, &
-                           iroot=iroot, &
-                           weight=weight, &
-                           CMO=CMO(:), &
-                           DIAF=DIAF(:), &
-                           D1I_AO=D1I(:), &
-                           D1A_AO=D1A(:), &
-                           TUVX=tuvx(:), &
-                           F_IN=FI(:), &
-                           D1S_MO=DSPN(:), &
-                           DMAT=DMAT(:), &
-                           PSMAT=pmat(:), &
-                           PAMAT=pa(:))
+                         ifinal=ifinal, &
+                         iroot=iroot, &
+                         weight=weight, &
+                         CMO=CMO(:), &
+                         DIAF=DIAF(:), &
+                         D1I_AO=D1I(:), &
+                         D1A_AO=D1A(:), &
+                         TUVX=tuvx(:), &
+                         F_IN=FI(:), &
+                         D1S_MO=DSPN(:), &
+                         DMAT=DMAT(:), &
+                         PSMAT=pmat(:), &
+                         PAMAT=pa(:))
 
       if (.not. (DoNECI .or. Do_CC_CI)) then
 #       ifdef _FDE_
@@ -1203,7 +1189,7 @@ subroutine Two_Step_Optimizer(Leave)
       end if
 
       ! v GLM for MC-PDFT
-      if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM') .or. l_casdft) then
+      if (((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) .or. l_casdft) then
         if (IPRLEV >= DEBUG) then
           write(u6,*)
           write(u6,*) ' CMO in RASSCF bf call NATORB_RASSCF'
@@ -1286,13 +1272,13 @@ subroutine Two_Step_Optimizer(Leave)
 
     if ((IPRLEV >= DEBUG) .and. l_casdft) then
       write(u6,*) repeat('*',70)
-      write(u6,*) 'we are done withe first standard CAS-CI iteration  '
+      write(u6,*) 'we are done withe first standard CAS-CI iteration'
       write(u6,*) 'CI coeffs are known and mantained fix in next stage'
-      write(u6,*) 'We are now going to remove exchange from FI and FA '
-      write(u6,*) 'in TRACTL2 --> TRA_CTL2 --> TRADRV --> FTWO        '
-      write(u6,*) 'the ExFac is going to be set to 0.0 as DT asked! '
-      write(u6,*) 'FI and FA are going to change... '
-      write(u6,*) 'Check with previous printout to see differences.\  '
+      write(u6,*) 'We are now going to remove exchange from FI and FA'
+      write(u6,*) 'in TRACTL2 --> TRA_CTL2 --> TRADRV --> FTWO'
+      write(u6,*) 'the ExFac is going to be set to 0.0 as DT asked!'
+      write(u6,*) 'FI and FA are going to change...'
+      write(u6,*) 'Check with previous printout to see differences.\'
       write(u6,*) repeat('*',70)
     end if
 
@@ -1388,19 +1374,19 @@ subroutine Two_Step_Optimizer(Leave)
       end if
 
       call CI_solver%run(actual_iter=actual_iter, &
-                           ifinal=ifinal, &
-                           iroot=iroot, &
-                           weight=weight, &
-                           CMO=CMO(:), &
-                           DIAF=DIAF(:), &
-                           D1I_AO=D1I(:), &
-                           D1A_AO=D1A(:), &
-                           TUVX=tuvx(:), &
-                           F_IN=FI(:), &
-                           D1S_MO=DSPN(:), &
-                           DMAT=DMAT(:), &
-                           PSMAT=pmat(:), &
-                           PAMAT=pa(:))
+                         ifinal=ifinal, &
+                         iroot=iroot, &
+                         weight=weight, &
+                         CMO=CMO(:), &
+                         DIAF=DIAF(:), &
+                         D1I_AO=D1I(:), &
+                         D1A_AO=D1A(:), &
+                         TUVX=tuvx(:), &
+                         F_IN=FI(:), &
+                         D1S_MO=DSPN(:), &
+                         DMAT=DMAT(:), &
+                         PSMAT=pmat(:), &
+                         PAMAT=pa(:))
 
       ! call triprt('twxy',' ',TUVX,nTri_Elem(nAc))
       ! call triprt('P-mat 2',' ',PMAT,nTri_Elem(nAc))
@@ -1634,16 +1620,14 @@ subroutine Two_Step_Optimizer(Leave)
       !----------------------------------
       ! Shift total energies (BOR 070411)
       if ((iter == 1) .and. (ICIONLY == 0)) then
-        kau = int(ECAS*1.0e-3_wp)
+        kau = int(ECAS*1.0e-3_wp,kind=iwp)
         EVAC = 1.0e3_wp*real(kau,kind=wp)
-        if (kau /= 0) then
-          write(u6,'(6x,A,f23.2,A)') 'Total energies have been shifted. Add ',EVAC,' au'
-        end if
+        if (kau /= 0) write(u6,'(6x,A,f23.2,A)') 'Total energies have been shifted. Add ',EVAC,' au'
       end if
       !----------------------------------
-      ihh = int(time0(2)/3600)
-      imm = int(time0(2)-ihh*3600)/60
-      iss = int(time0(2)-ihh*3600-imm*60)
+      ihh = int(time0(2)/3600,kind=iwp)
+      imm = int(time0(2)-ihh*3600,kind=iwp)/60
+      iss = int(time0(2)-ihh*3600-imm*60,kind=iwp)
       ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
       if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
         write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
@@ -1713,7 +1697,7 @@ subroutine Two_Step_Optimizer(Leave)
           write(u6,'(6X,A)') repeat('=',120)
           if (DIFFE > 5.0e-4_wp) then
             write(u6,*)
-            write(u6,*) 'Warning : '
+            write(u6,*) 'Warning :'
             write(u6,*) ' Relative difference is near unacceptable'
             write(u6,*) ' If possible, consider a more accurate solution (e.g. a larger M value)'
             write(u6,*)

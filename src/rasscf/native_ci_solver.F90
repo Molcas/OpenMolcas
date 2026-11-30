@@ -179,6 +179,7 @@ end function Yes
 !> (or calculation), kept on the runfile
 function Native_Has_Reference(this) result(Has)
   use rasscf_global, only: NCONF
+  use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   logical(kind=iwp) :: Has
   integer(kind=iwp) :: mConf
@@ -187,8 +188,8 @@ function Native_Has_Reference(this) result(Has)
   call Qpg_dArray('RF CASSCF Vector',Has,mConf)
   Has = Has .and. (mConf == nConf)
   if (.not. Has) return
-  if (allocated(this%RF)) deallocate(this%RF)
-  allocate(this%RF(nConf))
+  call mma_deallocate(this%RF,safe='*')
+  call mma_allocate(this%RF,nConf,Label='RF')
   call Get_dArray('RF CASSCF Vector',this%RF,nConf)
   Has = sqrt(DDot_(nConf,this%RF,1,this%RF,1)) > 1.0e-10_wp
 end function Native_Has_Reference
@@ -217,12 +218,13 @@ end function Native_Reference_Overlap
 subroutine Native_Store_Reference(this,iState)
   use rasscf_global, only: IADR15, NCONF
   use rasscf_files, only: JOBIPH
+  use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: i, jDisk
   real(kind=wp) :: rdum(1)
-  if (allocated(this%RF)) deallocate(this%RF)
-  allocate(this%RF(nConf))
+  call mma_deallocate(this%RF,safe='*')
+  call mma_allocate(this%RF,nConf,Label='RF')
   jDisk = IADR15(4)
   do i=1,iState-1
     call DDafile(JOBIPH,0,rdum,nConf,jDisk)
@@ -272,6 +274,7 @@ subroutine Native_Finalize(this,Problem)
   class(Native_CI_solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   call mma_deallocate(this%Saved_CI,safe='*')
+  call mma_deallocate(this%RF,safe='*')
   unused_var(Problem)
 end subroutine Native_Finalize
 
@@ -287,10 +290,10 @@ subroutine Native_Finish_Iteration(this,Problem)
   use rasscf_files, only: JOBIPH
   use PrintLevel, only: DEBUG, USUAL
   use output_ras, only: IPRLOC
-#ifdef _HDF5_
+# ifdef _HDF5_
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_cicoef
-#endif
+# endif
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this

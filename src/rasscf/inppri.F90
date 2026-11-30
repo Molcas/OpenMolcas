@@ -36,9 +36,9 @@ use Functionals, only: Init_Funcs, Print_Info
 use KSDFT_Info, only: CoefR, CoefX
 use rctfld_module, only: lRF
 use CI_Input, only: iDoGAS, IGSOCCX, NGAS, NGSSH
-use rasscf_global, only: cCI, Header, iCI, ICICH, ICIRST, iPCMRoot, iRLXRoot, iRoot, iSupSM, ITMAX, ixSym, &
-                         KSDFT, l_casdft, lRoots, lSquare, LvShft, MAXIT, n_Det, NAC, NFR, NIN, NONEQ, NQUNE, NROOTS, NSEC, nTit, &
-                         RFPert, ThrE, ThrSX, ThrTE, Title, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, Weight
+use rasscf_global, only: cCI, Header, iCI, ICICH, ICIRST, iPCMRoot, iRLXRoot, iRoot, iSupSM, ITMAX, ixSym, KSDFT, l_casdft, &
+                         lRoots, lSquare, LvShft, MAXIT, n_Det, NAC, NFR, NIN, NONEQ, NQUNE, NROOTS, NSEC, nTit, RFPert, ThrE, &
+                         ThrSX, ThrTE, Title, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, Weight
 use RAS_Solver, only: Solver_Has_CI_Vectors, Solver_Label, Solver_Print_Settings
 use PrintLevel, only: SILENT, USUAL
 use output_ras, only: IPRLOC
@@ -65,9 +65,8 @@ real(kind=wp) :: AvailMB, WillNeedMB
 logical(kind=iwp) :: DoCholesky
 character(len=120) :: Line
 character(len=80) :: KSDFT2
-character(len=8) :: Fmt1, Fmt2, Label
+character(len=8) :: Fmt1, Fmt2, Label, Label_CI
 character(len=3) :: lIrrep(8)
-character(len=8) :: Label_CI
 character(len=2) :: GASidx
 real(kind=wp), allocatable :: Tmp0(:)
 
@@ -195,7 +194,7 @@ if (IPRLEV > SILENT) then
     write(u6,*)
 
     Label_CI = Solver_Label()
-    Line = ' '
+    Line = ''
     if (Label_CI == 'CI') then
       write(Line(left-2:),'(A)') 'CI expansion specifications:'
     else
@@ -208,7 +207,7 @@ if (IPRLEV > SILENT) then
     if (Label_CI == 'CI') then
       write(u6,Fmt2//'A,T40,I11)') 'Number of CSFs',CI_Lib_Space(iState)%nCSF(STSYM)
       if (Space_Removals(HEXS_DEXS_Inp)) write(u6,Fmt2//'A,T40,I11)') 'Number of highly excited CSFs', &
-        CI_Lib_Space(iState)%nCSF_Kept
+                                                                      CI_Lib_Space(iState)%nCSF_Kept
       ! (no determinants without Lucia, SGCI)
       if (.not. CI_Lucia_Active()) then
       else if (CI_Lib_Space(iState)%Spin_Comb) then
@@ -234,7 +233,7 @@ if (IPRLEV > SILENT) then
 
       if (nRoots == 1) then
         write(u6,Fmt2//'A,(T45,10I6))') trim(Label_CI)//' root used',IROOT(1)
-        write(u6,Fmt1) '   '
+        write(u6,Fmt1) ''
       else
         write(u6,Fmt2//'A,(T45,10I6))') trim(Label_CI)//' roots used',(IROOT(i),i=1,nRoots)
         write(u6,Fmt2//'A,(T45,10F6.3))') 'weights',(Weight(i),i=1,nRoots)

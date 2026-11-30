@@ -27,9 +27,9 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(inout) :: iRC
 integer(kind=iwp) :: iCMD, istatus
+logical(kind=iwp) :: qcmaquis_input ! inside RGINput
 character(len=180) :: Line
 character(len=4) :: Command
-logical(kind=iwp) :: qcmaquis_input ! inside RGINput
 #include "warnings.h"
 
 qcmaquis_input = .false.

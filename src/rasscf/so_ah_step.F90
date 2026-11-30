@@ -45,9 +45,15 @@ contains
   procedure :: label => AH_Label
 end type AH_Step_t
 
-public :: AH_Step_t, SO_AH_Requested
+public :: AH_Step_t, Create_AH_Step, SO_AH_Requested
 
 contains
+
+!> Make Step an AH orbital step (Step must not be allocated)
+subroutine Create_AH_Step(Step)
+  class(Orbital_Step_t), allocatable, intent(inout) :: Step
+  allocate(AH_Step_t :: Step)
+end subroutine Create_AH_Step
 
 !> Environment variable MOLCAS_SO_STEP, development only (not in the manual;
 !> for stress tests over the whole test set): the value AH (any case) selects

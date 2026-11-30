@@ -64,9 +64,8 @@ real(kind=wp) :: SDChk(2), CASDFT_Funct, DM(3), Dum(1), EAV, EDC, Emv, Erel, Tem
 logical(kind=iwp) :: Do_DM, Do_ESPF, FullMlk, get_BasisType, lSave
 character(len=120) :: Line
 character(len=80) :: Note
-character(len=8) :: Fmt2, Label
+character(len=8) :: Fmt2, Label, Label_CI
 character(len=3) :: lIrrep(8)
-character(len=8) :: Label_CI
 real(kind=wp), allocatable :: CMON(:), CMOSO(:), DMs(:,:), DSave(:), DState(:), EneTmp(:), HEFF(:,:), Tmp0(:), X1(:), X2(:), &
                               X3(:), X4(:), X6(:)
 integer(kind=iwp), external :: Cho_X_GetTol, IsFreeUnit
@@ -197,7 +196,7 @@ if ((IPRLEV >= DEBUG) .and. (.not. lOPTO)) then
     Tot_El_Charge = -Two*sum(nFro(1:nSym)+nIsh(1:nSym))
     Tot_El_Charge = Tot_El_Charge-real(nActEl,kind=wp)
     Tot_Charge = Tot_Nuc_Charge+Tot_El_Charge
-    iCharge = int(Tot_Charge)
+    iCharge = int(Tot_Charge,kind=iwp)
     call PrRF(.false.,NonEq,iCharge,2)
     if (DWSolv%DWZeta == -12345.0_wp) then
       write(u6,Fmt2//'A)') 'Weights of the reaction field are specified by RFROOT'

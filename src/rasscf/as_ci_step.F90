@@ -73,10 +73,10 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   use PrintLevel, only: DEBUG, INSANE
   use output_ras, only: IPRLOC
   use rasscf_files, only: JOBIPH
-#ifdef _HDF5_
+# ifdef _HDF5_
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_dens, wfn_dmrg_checkpoint, wfn_spindens
-#endif
+# endif
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: u6
@@ -91,10 +91,10 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   logical(kind=iwp) :: Do_ESPF, Solved
   real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Energy(:), P2MO(:), PAtmp(:), Ptmp(:), RCT(:), RCT_F(:), RCT_FS(:), RCT_S(:), &
                                 TmpD1S(:), TmpDS(:)
-#ifdef _HDF5_
-  character(len=256), allocatable :: State_Files(:)
+# ifdef _HDF5_
   real(kind=wp), allocatable :: density_square(:,:)
-#endif
+  character(len=256), allocatable :: State_Files(:)
+# endif
   type(AS_Info_t) :: Info
   integer(kind=iwp), parameter :: istate = 1
 
@@ -334,12 +334,12 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
 #     ifdef _HDF5_
       ! Files that hold the states (e.g. MPS checkpoints), for later programs
       if (Solver%has_state_files()) then
-        allocate(State_Files(lRoots))
+        call mma_allocate(State_Files,lRoots,Label='State_Files')
         do jRoot=1,lRoots
           State_Files(jRoot) = Solver%state_file(jRoot)
         end do
         call mh5_put_dset(wfn_dmrg_checkpoint,State_Files)
-        deallocate(State_Files)
+        call mma_deallocate(State_Files)
       end if
 #     endif
     end if
