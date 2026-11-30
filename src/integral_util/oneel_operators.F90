@@ -19,6 +19,10 @@ module OneEl_Operators
 !    property mode), as Drv1El does, or
 !  - if the optional argument OI is present, returns the integrals in
 !    OI and writes nothing.
+! OI holds the integrals as computed (no picture-change transformation);
+! in a Douglas-Kroll/X2C run, the property integrals on ONEINT are
+! replaced by their transformed form (DKRelInt_DP) after the operator
+! sections of Drv1El.
 
 use Integral_Interfaces, only: EFNuc, int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals
 use Constants, only: Zero
@@ -36,6 +40,7 @@ type OneEl_Ints_t
   integer(kind=iwp), allocatable :: ip(:)  ! ip(iComp): start of component iComp in Ints
   integer(kind=iwp), allocatable :: OperI(:) ! OperI(iComp): irreps spanned (bit i-1 for irrep i)
   integer(kind=iwp), allocatable :: OperC(:) ! OperC(iComp): its character, the parity mask of x, y, z
+  ! As computed, without a picture-change transformation (see above).
   ! For each component iComp: the symmetry adapted integrals (lower
   ! triangles of the symmetry blocks allowed by OperI(iComp)), followed
   ! by 4 elements: the origin of the component (x, y, z) and its nuclear
@@ -45,8 +50,8 @@ end type OneEl_Ints_t
 
 public :: Free_OneEl_Ints, OneEl_AMProd, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Cnt, OneEl_Darwin, OneEl_EF, &
           OneEl_EMFR, OneEl_EMFR0, OneEl_FragProj, OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MAG, OneEl_MassVel, &
-          OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, OneEl_Vp, &
-          OneEl_Well, OneEl_XF
+          OneEl_Mltpl, OneEl_OMQ, OneEl_PMatrix, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, &
+          OneEl_Vp, OneEl_Well, OneEl_XF
 
 contains
 
@@ -830,5 +835,27 @@ subroutine OneEl_FragProj(OI)
   procedure(int_mem) :: FragPMem
   call Scalar_Op(FragPInt,FragPMem,'FragProj',0,Zero,OI)
 end subroutine OneEl_FragProj
+
+!***********************************************************************
+!                                                                      *
+! p-matrix for the NEMO interface (label 'P_matrix', primitive pass),  *
+! three components computed as totally symmetric.                      *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_PMatrix(OI)
+
+  use Constants, only: One
+
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  real(kind=wp) :: CoorO(3,3), Nuc(3)
+  integer(kind=iwp), parameter :: OperC(3) = [0,0,0], OperI(3) = [1,1,1]
+  procedure(int_kernel) :: P_Int
+  procedure(int_mem) :: P_Mem
+
+  CoorO(:,:) = Zero
+  Nuc(:) = Zero
+  call Op_Ints(P_Int,P_Mem,'P_matrix',3,OperI,OperC,CoorO,0,Nuc,One,OI)
+
+end subroutine OneEl_PMatrix
 
 end module OneEl_Operators

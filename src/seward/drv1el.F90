@@ -49,11 +49,11 @@ subroutine Drv1El()
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem1
-use AMFI_Info, only: No_AMFI
 use Basis_Info, only: dbsc, nCnttp
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
-use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, Wel_Info, XF
+use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, XF
+use Drv1El_Steps, only: Make_AMFI, Make_FckInt, Make_NEMO, Make_OneHam
 use OneEl_Operators, only: OneEl_AMProd, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Cnt, OneEl_Darwin, OneEl_EF, &
                            OneEl_EMFR, OneEl_EMFR0, OneEl_FragProj, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MAG, OneEl_MassVel, &
                            OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, &
@@ -67,16 +67,16 @@ use Integral_interfaces, only: int_kernel, int_mem
 use Property_Label, only: PLabel
 use NDDO, only: oneel_NDDO
 #ifdef _FDE_
-use Embedding_Global, only: embPot, embPotInBasis, embPotPath
+use Embedding_Global, only: embPot
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, iOpt, iRC, &
-                     iTol, iWel, ix, iy, iz, j, k, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
-real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
+integer(kind=iwp) :: i, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, iEF, iLow, iMltpl, iNuc, iOpt, iRC, iTol, iWel, ix, iy, &
+                     iz, j, k, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
+real(kind=wp) :: Ccoor(3), dum(1), rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPP
 character(len=512) :: FName
 character(len=8) :: Label
@@ -86,17 +86,13 @@ character(len=8) :: Label
 !        belongs to
 ! OperC: list the character of each component of the operator
 ! CoorO: list of origins of the operator, one for each component
-integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
-real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
-                              SumEl(:), SumNuc(:)
+integer(kind=iwp), allocatable :: ipList(:), OperC(:), OperI(:)
+real(kind=wp), allocatable :: CoorO(:), FragP(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), SumEl(:), SumNuc(:)
 procedure(int_kernel) :: DMSInt, dTdmu_Int, KneInt_GIAO, MltInt_GIAO, NAInt_GIAO, P_Int
 procedure(int_mem) :: DMSMem, dTdmu_Mem, KneMem_GIAO, MltMem_GIAO, NAMem_GIAO, P_Mem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
-integer(kind=iwp) :: iEMb, iunit
-real(kind=wp), allocatable :: Emb_Int(:)
-integer(kind=iwp), external :: isFreeUnit
 procedure(int_kernel) :: embPotKernel
 procedure(int_mem) :: embPotMem
 #endif
@@ -410,186 +406,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
-  call mma_allocate(KnE_Int,n2Tri(1)+4,label='KnE_Int')
-  call mma_allocate(NA_Int,n2Tri(1)+4,label='NA_Int')
-# ifdef _FDE_
-  ! Embedding
-  if (embpot) call mma_allocate(Emb_Int,n2Tri(1)+4,label='Emb_Int')
-# endif
-  iOpt = 0
-  lOper = 0
-  iRC = -1
-  iCmp = 1
-  Label = 'Kinetic'
-  call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-  if (iRC /= 0) then
-    call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-    call Quit(_RC_IO_ERROR_READ_)
-  end if
-  Label = 'Attract'
-  lOper = 0
-  iRC = -1
-  call RdOne(iRC,iOpt,Label,iCmp,NA_Int,lOper)
-  if (iRC /= 0) then
-    call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-    call Quit(_RC_IO_ERROR_READ_)
-  end if
-  NA_Int(:) = NA_Int(:)+KnE_Int(:)
-# ifdef _FDE_
-  ! Embedding
-  if (embpot) then
-    if (embPotInBasis) then
-      !write(u6,*) 'ENTER'
-      ! If the potential is given in basis set representation it
-      ! has not been calculated with a OneEl call and is just read
-      ! from file here.
-      iunit = isFreeUnit(1)
-      call molcas_open(iunit,embPotPath)
-      do iEmb=1,n2Tri(1)
-        read(iunit,*) Emb_Int(iEmb)
-        !write(u6,*) iEmb-1,': ',Emb_Int(iEmb)
-      end do
-      close(iunit)
-    else
-      Label = 'embpot'
-      lOper = 0
-      iRC = -1
-      call RdOne(iRC,iOpt,Label,iCmp,Emb_Int,lOper)
-      if (iRC /= 0) then
-        call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-        call Quit(_RC_IO_ERROR_READ_)
-      end if
-    end if
-    NA_Int(:) = NA_Int(:)+Emb_Int(:)
-  end if
-# endif
-
-  !--------Add contribution from ECP
-
-  if (lECPnp) then
-    Label = 'PrjInt'
-    lOper = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_READ_)
-    end if
-    NA_Int(:) = NA_Int(:)+KnE_Int(:)
-    Label = 'M1Int'
-    lOper = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_READ_)
-    end if
-    NA_Int(:) = NA_Int(:)+KnE_Int(:)
-    Label = 'M2Int'
-    lOper = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_READ_)
-    end if
-    NA_Int(:) = NA_Int(:)+KnE_Int(:)
-    Label = 'SROInt'
-    lOper = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_READ_)
-    end if
-    NA_Int(:) = NA_Int(:)+KnE_Int(:)
-  end if   ! lECPnp
-
-  !--------Add contributions from the Pseudo Potential
-
-  if (lPP) then
-    Label = 'PPInt'
-    lOper = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_READ_)
-    end if
-    NA_Int(:) = NA_Int(:)+KnE_Int(:)
-  end if
-
-  !--------Add contributions from the external field
-
-  if (allocated(XF)) then
-    Label = 'XFdInt'
-    lOper = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_READ_)
-    end if
-    NA_Int(:) = NA_Int(:)+KnE_Int(:)
-  end if ! XF
-
-  !--------Add contributions from Spherical wells
-
-  if (nWel /= 0) then
-    do iWel=1,nWel
-      Fact = Wel_Info(3,iWel)
-      write(Label,'(A,I4)') 'Well',iWel
-      lOper = 0
-      iRC = -1
-      call RdOne(iRC,iOpt,Label,iCmp,KnE_Int,lOper)
-      if (iRC /= 0) then
-        call WarningMessage(2,'Drv1El: Error reading ONEINT;Label='//Label)
-        call Quit(_RC_IO_ERROR_READ_)
-      end if
-      NA_Int(:) = NA_Int(:)+Fact*KnE_Int(:)
-    end do
-  end if  ! nWel /= 0
-
-  Label = 'OneHam'
-# ifdef _DEBUGPRINT_
-  call PrMtrx(Label,[lOper],1,[1],NA_Int)
-# endif
-  iRC = -1
-  call WrOne(iRC,iOpt,Label,1,NA_Int,lOper)
-  if (iRC /= 0) then
-    call WarningMessage(2,'Drv1El: Error writing ONEINT;Label='//Label)
-    call Quit(_RC_IO_ERROR_WRITE_)
-  end if
-
-# ifdef _FDE_
-  ! Embedding
-  if (embpot) then
-    Label = 'embpot'
-    iRC = -1
-    call WrOne(iRC,iOpt,Label,1,Emb_Int,lOper)
-    if (iRC /= 0) then
-      call WarningMessage(2,'Drv1El: Error writing ONEINT;Label='//Label)
-      call Quit(_RC_IO_ERROR_WRITE_)
-    end if
-  end if
-# endif
-
-  Label = 'OneHam 0'
-  iRC = -1
-  call WrOne(iRC,iOpt,Label,1,NA_Int,lOper)
-  if (iRC /= 0) then
-    call WarningMessage(2,'Drv1El: Error writing ONEINT;Label='//Label)
-    call Quit(_RC_IO_ERROR_WRITE_)
-  end if
-  call mma_deallocate(NA_Int)
-  call mma_deallocate(KnE_Int)
-
-# ifdef _FDE_
-  ! Embedding
-  if (embPot) call mma_deallocate(Emb_Int)
-# endif
-end if
+if ((.not. Prprt) .and. (.not. Primitive_Pass)) call Make_OneHam(lECPnp,lPP)
 !***********************************************************************
 !***********************************************************************
 !13)                                                                   *
@@ -716,50 +533,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) then
-  PLabel = ''
-  rHrmt = -One
-  Label = 'AMFI'
-  nComp = 3
-  call Allocate_Auxiliary()
-  ! The spin-orbit operator transforms as the rotations R_k, i.e. as
-  ! the angular momentum about the nuclei. Drv_AMFI takes no
-  ! characters.
-  do k=1,3
-    OperI(k) = iSymAng(k,[Zero,Zero,Zero])
-  end do
-
-  ! BP - Turn off AMFI integrals for certain atom types
-  !      as requested by the PAMF keyword
-  !
-  !      Note that Drv_AMFI will only process dbsc of valence type.
-  !      Hence the restriction on the loop.
-
-  call mma_allocate(iAtmNr2,nCnttp,Label='iAtmNr2')
-  call mma_allocate(Charge2,nCnttp,Label='Charge2')
-  do i=1,nCnttp
-    iAtmNr2(i) = dbsc(i)%AtmNr
-    Charge2(i) = dbsc(i)%Charge
-
-    iAtom_Number = dbsc(i)%AtmNr
-    if ((iAtom_Number < 0) .or. (iAtom_Number > size(No_AMFI))) then
-      write(u6,*) 'Illegal atom number.'
-      write(u6,*) 'Atom number=',iAtom_Number
-      call Abend()
-    end if
-    if (No_AMFI(iAtom_Number)) then
-      write(u6,*) 'Disabling AMFI for atom type ',dbsc(i)%AtmNr
-      iAtmNr2(i) = 0
-      Charge2(i) = Zero
-    end if
-  end do
-
-  call Drv_AMFI(Label,OperI,nComp,iAtmNr2,Charge2)
-
-  call mma_deallocate(iAtmNr2)
-  call mma_deallocate(Charge2)
-  call Deallocate_Auxiliary()
-end if
+if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) call Make_AMFI()
 !***********************************************************************
 !***********************************************************************
 !17)                                                                   *
@@ -854,21 +628,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-PLabel = ''
-rHrmt = One
-nComp = 1
-nOrdOp = 0
-if ((.not. Prprt) .and. (.not. Primitive_Pass) .and. Do_FckInt) then
-  call Allocate_Auxiliary()
-  CoorO(1:3) = Zero
-  OperI(1) = 1  ! totally symmetric
-  OperC(1) = 0  ! character of a scalar
-
-  Label = 'FckInt'
-  call Drv_Fck(Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,dum,idum,0,0,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if
+if ((.not. Prprt) .and. (.not. Primitive_Pass) .and. Do_FckInt) call Make_FckInt()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -904,34 +664,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-if (NEMO) then
-  if (Primitive_Pass) then
-
-    ! Compute p-matrix and put it temporarily on ONEREL.
-    PLabel = ''
-    rHrmt = One
-    nComp = 3
-    nOrdOp = 0
-    call Allocate_Auxiliary()
-    ! Computed as totally symmetric
-    do iComp=1,nComp
-      CoorO((iComp-1)*3+1:iComp*3) = Zero
-      OperI(iComp) = 1
-      OperC(iComp) = 0
-    end do
-
-    Label = 'P_matrix'
-    call OneEl(P_Int,P_Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero,Zero,Zero],rHrmt,OperC,dum,1,0)
-    call Deallocate_Auxiliary()
-  else
-
-    !-------Assemble transformation matrix between the contracted and
-    !       the primitive basis.
-
-    call NEMO_Opt1()
-
-  end if
-end if
+if (NEMO) call Make_NEMO()
 !***********************************************************************
 !***********************************************************************
 !21)                                                                   *
