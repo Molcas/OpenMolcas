@@ -66,6 +66,7 @@ public :: Dice_Solver_t
 contains
 
 subroutine Dice_Setup(this,Problem,Options,iRc)
+  use Dice_Interface, only: molcas2dice
   class(Dice_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   character(len=*), intent(in) :: Options(:)
@@ -140,6 +141,7 @@ subroutine Dice_Setup(this,Problem,Options,iRc)
 end subroutine Dice_Setup
 
 subroutine Dice_Solve(this,Problem,Energy,Info)
+  use Dice_Interface, only: DiceCtl
   class(Dice_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -154,6 +156,7 @@ subroutine Dice_Solve(this,Problem,Energy,Info)
 end subroutine Dice_Solve
 
 subroutine Dice_State_RDMs(this,iState,D,DS,P,PA)
+  use Dice_Interface, only: DICE_DENSI_RASSCF
   class(Dice_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)

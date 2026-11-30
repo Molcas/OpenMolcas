@@ -17,6 +17,7 @@
 subroutine mkfg3cu4_chemps2(mkF,NLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3,TRANS,chemroot)
 
 use caspt2_module, only: EPSA
+use CheMPS2_Interface, only: chemps2_load3pdm, chemps2_load3pdm_all
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, byte

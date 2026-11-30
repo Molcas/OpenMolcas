@@ -103,6 +103,7 @@ subroutine Block_Setup(this,Problem,Options,iRc)
 end subroutine Block_Setup
 
 subroutine Block_Solve(this,Problem,Energy,Info)
+  use Block_Interface, only: BlockCtl
   class(Block_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -127,6 +128,7 @@ subroutine Block_Solve(this,Problem,Energy,Info)
 end subroutine Block_Solve
 
 subroutine Block_State_RDMs(this,iState,D,DS,P,PA)
+  use Block_Interface, only: BLOCK_DENSI_RASSCF
   class(Block_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)

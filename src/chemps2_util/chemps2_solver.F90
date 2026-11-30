@@ -174,6 +174,7 @@ subroutine CheMPS2_Setup(this,Problem,Options,iRc)
 end subroutine CheMPS2_Setup
 
 subroutine CheMPS2_Solve(this,Problem,Energy,Info)
+  use CheMPS2_Interface, only: Chemps2Ctl
   class(CheMPS2_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -224,6 +225,7 @@ subroutine Write_Fock(Problem)
 end subroutine Write_Fock
 
 subroutine CheMPS2_State_RDMs(this,iState,D,DS,P,PA)
+  use CheMPS2_Interface, only: CHEMPS2_DENSI_RASSCF
   class(CheMPS2_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)

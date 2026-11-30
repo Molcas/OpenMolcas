@@ -23,6 +23,7 @@ subroutine MKFG3CU4(mkF,NLEV,G1,F1,G2,F2,G3,F3,idxG3,nG3,W3)
 use caspt2_module, only: EASUM, EPSA, JSTATE
 use CI_Lib_Info, only: CI_Lib_Space
 use Symmetry_Info, only: Mul
+use Block_Interface, only: block_load1pdm, block_load2pdm, block_load3pdm2f
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, byte
 
