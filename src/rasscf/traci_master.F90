@@ -16,7 +16,6 @@ use CI_Lib, only: CI_Lib_Transform
 use TRACI_LT_Mod, only: TRACI_LT
 use CI_Lib_Info, only: CI_Lib_Space
 use rasscf_global, only: NROOTS
-use Orbital_Spaces, only: nSym, NASH
 use rasscf_global, only: NAC, nCSF=>nConf
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
