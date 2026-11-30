@@ -19,12 +19,10 @@ use spool, only: Close_LuSpool, Spoolinp
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp) :: irc, luspool, nr_lines
+integer(kind=iwp) :: irc, luspool
 character(len=180) :: line
 integer(kind=iwp), external :: isfreeunit
-character(len=180), external :: get_ln
 
-nr_lines = 0
 luspool = isfreeunit(18)
 call spoolinp(luspool)
 
@@ -51,7 +49,6 @@ if (irc /= 0) then
   write(u6,*) ' SET_DMRG_SETTINGS: the DMRGSettings section must end with EndDMRGSettings.'
   call abend()
 end if
-nr_lines = size(AS_Input_Lines)
 
 call close_luspool(luspool)
 

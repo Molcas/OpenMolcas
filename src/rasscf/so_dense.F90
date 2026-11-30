@@ -519,7 +519,7 @@ end subroutine SO_GContract
 !>   G^iu_ts   = G^ui_st = sum_w D_uw B_wt(s,i)
 !>   G^ij_tv   = 2 [F_tv delta_ij + 4 KM(i,j,t,v) - KM(i,j,v,t) - JM(i,j,t,v)]  (Eq. 14)
 subroutine GContract_Compact(X,S)
-  use Constants, only: One, Two, Four
+  use Constants, only: Two, Four
   real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
   real(kind=wp), intent(out) :: S(nOrbT,nOrbT)
   integer(kind=iwp) :: i, ig, j, jg, t, u, v, w
@@ -1097,7 +1097,7 @@ subroutine SO_Rotate_Integrals(Um)
 
   subroutine Rot_Occ(X)
     real(kind=wp), intent(inout) :: X(nOrbT,nOrbT,nOcc,nOcc)
-    integer(kind=iwp) :: n2
+    integer(kind=iwp) :: lg, n2
     n2 = nOrbT**2
     ! Tmp4(:,m,l) = sum_n X(:,m,n) U_nl
     call DGEMM_('N','N',n2*nOcc,nOcc,nOcc,One,X,n2*nOcc,Uo,nOcc,Zero,Tmp4,n2*nOcc)

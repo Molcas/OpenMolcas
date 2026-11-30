@@ -45,7 +45,7 @@ use rasscf_global, only: NCONF, nDet, NSEL
 use DWSol, only: DWSol_DWRO
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Input, only: HEXS_DEXS_Inp
-use Molcas, only: LenIn, MxAct, MxGAS, MxOrb, MxRoot, MxSym
+use Molcas, only: LenIn, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
 use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, &
@@ -119,7 +119,7 @@ DoSGCI = .true.
 CI_Solver_Name = AS_Input_Name
 DoBlockDMRG = .false.
 Prepare_PT2 = .false.
-if (allocated(Guess_Occ)) deallocate(Guess_Occ)
+call mma_deallocate(Guess_Occ,safe='*')
 
 ! ======================================================================
 
@@ -2405,7 +2405,8 @@ else
     end if
     ReadStatus = ' Failure reading the solver name after the CISO keyword.'
     Line = Get_Ln(LUInput)
-    CI_Solver_Name = adjustl(Line)
+    Line = adjustl(Line)
+    CI_Solver_Name = Line(1:len(CI_Solver_Name))
     ReadStatus = ' O.K. after reading the solver name after the CISO keyword.'
     call ChkIfKey()
   end if
@@ -3513,8 +3514,8 @@ else
       call Error(1)
       return
     end if
-    if (allocated(Guess_Occ)) deallocate(Guess_Occ)
-    allocate(Guess_Occ(NASHT,NROOTS))
+    call mma_deallocate(Guess_Occ,safe='*')
+    call mma_allocate(Guess_Occ,NASHT,NROOTS,Label='Guess_Occ')
     call Read_Guess_Occ(LUInput,Guess_Occ,iRC1)
     if (iRC1 /= 0) then
       ReadStatus = ' Failure reading the occupations after the SOCC keyword.'
@@ -3594,8 +3595,8 @@ else
       return
     end if
     ReadStatus = ' O.K. reading after HFOC keyword.'
-    if (allocated(Guess_Occ)) deallocate(Guess_Occ)
-    allocate(Guess_Occ(NASHT,1))
+    call mma_deallocate(Guess_Occ,safe='*')
+    call mma_allocate(Guess_Occ,NASHT,1,Label='Guess_Occ')
     do i=1,NASHT
       Guess_Occ(i,1) = achar(iachar('0')+max(0,min(2,HFOcc(i))))
     end do

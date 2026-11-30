@@ -73,7 +73,7 @@ if (abs(tg1(1,1))-abs(tg1_tmp(1,1)) > 1.0e-9_wp) then
       write(u6,'(2I3,2F18.12)') t,u,tg1(t,u),tg1_tmp(t,u)
     end do
   end do
-  call exit(1)
+  call Abend()
 end if
 
 ! Rotating MPS or TDM yields different phase different phase

@@ -139,7 +139,7 @@ subroutine SO_Check(CMO,D,FA,TUVX)
 
   !> Check 0 (C1 only): permutation symmetry of the integrals read back
   subroutine Check_Integral_Symmetry()
-    integer(kind=iwp) :: kk, ll, nO
+    integer(kind=iwp) :: kk, ll, nO, r, s
     real(kind=wp) :: DJ, DK
     real(kind=wp), allocatable :: JAll(:,:,:,:), KAll(:,:,:,:)
     nO = nFro(1)+nIsh(1)+nAsh(1)

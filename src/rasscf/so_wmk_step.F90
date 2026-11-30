@@ -325,7 +325,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
                       SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, Typ, Typ_Act, &
                       Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
-  use AS_Solver, only: AS_Info_t, AS_Problem_t
+  use AS_Solver, only: AS_Info_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
   use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, TMIN, Weight
   use CI_Input, only: NACTEL
@@ -638,9 +638,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   subroutine CI_Step(Tc)
     real(kind=wp), intent(in) :: Tc(nOrbT,nOrbT)
     integer(kind=iwp) :: jRoot, kRoot
-    real(kind=wp) :: Ec2, Wgt
+    real(kind=wp) :: E_Save, Ec2, Wgt
+    logical(kind=iwp) :: R_Save
     type(AS_Info_t) :: CI_Info
-    type(AS_Problem_t) :: P2
     real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Energy(:), g2(:), h1(:), PAtmp(:), Ptmp(:)
     call mma_allocate(h1,NACPAR,Label='h1')
     call mma_allocate(g2,NACPR2,Label='g2')
@@ -652,12 +652,19 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call Tick(4)
     call SO_Pack_H2(Tc,NACTEL,h1,g2,Ec2)
     call Tick(6)
-    P2 = Problem
-    P2%h1 = h1
-    P2%g2 = g2
-    P2%E_Core = Ec2
-    P2%Restart = .true.
-    call Solver%solve(P2,Energy,CI_Info)
+    ! the problem with H^(2)(T): its integrals in place of the current ones
+    ! (exchanged, and back after the solve; no copy of the problem)
+    E_Save = Problem%E_Core
+    R_Save = Problem%Restart
+    call DSWAP_(NACPAR,Problem%h1,1,h1,1)
+    call DSWAP_(NACPR2,Problem%g2,1,g2,1)
+    Problem%E_Core = Ec2
+    Problem%Restart = .true.
+    call Solver%solve(Problem,Energy,CI_Info)
+    call DSWAP_(NACPAR,Problem%h1,1,h1,1)
+    call DSWAP_(NACPR2,Problem%g2,1,g2,1)
+    Problem%E_Core = E_Save
+    Problem%Restart = R_Save
     call Tick(7)
     Dp(:) = Zero
     Pcur(:) = Zero
@@ -688,6 +695,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   !> Gradient and Hessian at U (not 1) against finite differences of
   !> E^(2)(U exp(eps dR) - 1), fixed densities
   subroutine FD_Check_T()
+    integer(kind=iwp) :: i
     real(kind=wp) :: E0, Em, Ep, Eps, gv, vHv
     real(kind=wp), allocatable :: HR(:,:), Up(:,:)
     call mma_allocate(Up,nOrbT,nOrbT,Label='Up')

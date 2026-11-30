@@ -52,19 +52,9 @@ end type AS_CI_Step_t
 !> Calls of the solver in this calculation
 integer(kind=iwp) :: nSolve = 0
 
-interface AS_CI_Step_t
-  module procedure :: New_AS_CI_Step
-end interface AS_CI_Step_t
-
 public :: AS_CI_Step_t
 
 contains
-
-function New_AS_CI_Step() result(res)
-  type(AS_CI_Step_t) :: res
-  nSolve = 0
-  unused_var(res)
-end function New_AS_CI_Step
 
 subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
 
@@ -229,11 +219,14 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   end if
 
   ! The problem: integrals and state of the macro iteration
-  Problem%h1 = FMO
-  Problem%g2 = TUVX
+  call Set_Array(Problem%h1,FMO,'AS_h1')
+  call Set_Array(Problem%g2,TUVX,'AS_g2')
   Problem%E_Core = Emy
-  if (allocated(Problem%Fock)) deallocate(Problem%Fock)
-  if (allocated(Active_Fock)) allocate(Problem%Fock,source=Active_Fock)
+  call mma_deallocate(Problem%Fock,safe='*')
+  if (allocated(Active_Fock)) then
+    call mma_allocate(Problem%Fock,size(Active_Fock,1),size(Active_Fock,2),Label='AS_Fock')
+    Problem%Fock(:,:) = Active_Fock(:,:)
+  end if
   Problem%Iteration = ITER
   Problem%Stage = IFINAL
   Problem%CI_Only = (iCIonly /= 0)
@@ -430,7 +423,21 @@ end subroutine Follow_RF_Root
 
 subroutine AS_CI_Cleanup(this)
   class(AS_CI_Step_t), intent(inout) :: this
+  nSolve = 0
   unused_var(this)
 end subroutine AS_CI_Cleanup
+
+!> A = B with A (re)allocated (mma) to the size of B
+subroutine Set_Array(A,B,Label)
+  use stdalloc, only: mma_allocate, mma_deallocate
+  real(kind=wp), allocatable, intent(inout) :: A(:)
+  real(kind=wp), intent(in) :: B(:)
+  character(len=*), intent(in) :: Label
+  if (allocated(A)) then
+    if (size(A) /= size(B)) call mma_deallocate(A)
+  end if
+  if (.not. allocated(A)) call mma_allocate(A,size(B),Label=Label)
+  A(:) = B(:)
+end subroutine Set_Array
 
 end module AS_CI_Step

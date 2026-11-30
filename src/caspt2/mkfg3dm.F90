@@ -42,7 +42,6 @@ use Symmetry_Info, only: Mul
 use caspt2_global, only: iPrGlb
 use PrintLevel, only: DEBUG, VERBOSE
 use CI_Lib_Info, only: CI_Lib_Space
-use Molcas, only: MxLev
 use caspt2_module, only: DMRG, MxCI, nG1, nG2, nG3, nSym
 use InputData, only: Input
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE

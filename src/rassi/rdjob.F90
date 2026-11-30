@@ -26,8 +26,9 @@ use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
 use CI_Lib_States, only: CI_Space_Rd_H5
 use Cntrl, only: NDET, NROOTS, QDPT2SC
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
+use qcmaquis_info, only: qcm_group_names, qcm_prefixes
 #endif
-use qcmaquis_info, only: qcm_group_names, qcm_prefixes, qcmaquis_info_init
+use qcmaquis_info, only: qcmaquis_info_init
 use rasscf_global, only: doDMRG
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -42,9 +43,10 @@ real(kind=wp) :: E, ENUCDUMMY, HIJ
 logical(kind=iwp) :: Found, GAS, ISZERO
 real(kind=wp), allocatable :: EJOB(:), EREAD(:), H_Eff(:), Weight(:)
 #ifdef _HDF5_
-integer(kind=iwp) :: ref_iSpin, ref_nactel, ref_nash(mxSym), ref_nBas(mxSym), ref_nconf, ref_ndel(mxSym), ref_ndet, ref_nelec3, &
-                     ref_nfro(mxSym), ref_nhole1, ref_nish(mxSym), ref_nroots, ref_nrs1(mxSym), ref_nrs2(mxSym), ref_nrs3(mxSym), &
-                     ref_nssh(mxSym), ref_nstates, ref_nSym, ref_stSym, refwfn_id
+integer(kind=iwp) :: idx, ref_iSpin, ref_nactel, ref_nash(mxSym), ref_nBas(mxSym), ref_nconf, ref_ndel(mxSym), ref_ndet, &
+                     ref_nelec3, ref_nfro(mxSym), ref_nhole1, ref_nish(mxSym), ref_nroots, ref_nrs1(mxSym), ref_nrs2(mxSym), &
+                     ref_nrs3(mxSym), ref_nssh(mxSym), ref_nstates, ref_nSym, ref_stSym, refwfn_id
+character(len=300) :: WorkDir
 character(len=21) :: pt2_e_string
 character(len=16) :: molcas_module
 character(len=8) :: heff_string
@@ -52,8 +54,6 @@ integer(kind=iwp), allocatable :: ref_rootid(:), root2state(:)
 real(kind=wp), allocatable :: ref_energies(:), ref_Heff(:,:)
 character, allocatable :: typestring(:)
 #endif
-integer(kind=iwp) :: idx
-character(len=300) :: WorkDir
 
 #ifdef _HDF5_
 if (mh5_is_hdf5(jbname(job))) then

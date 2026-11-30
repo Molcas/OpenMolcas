@@ -21,7 +21,7 @@ use DWSol, only: DWSol_pos, DWSol_wgt, W_SOLV
 use rasscf_files, only: JOBIPH
 use CI_Input, only: NACTEL
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none

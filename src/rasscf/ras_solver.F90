@@ -29,6 +29,8 @@
 module RAS_Solver
 
 use AS_Solver, only: AS_Info_t, AS_Input_Free, AS_Input_Lines, AS_Input_Name, AS_Problem_t, AS_Solver_t
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -108,7 +110,7 @@ subroutine Solver_Setup(iRc)
   use input_ras, only: Key
   use rasscf_global, only: l_casdft
   integer(kind=iwp), intent(out) :: iRc
-  character(len=1), allocatable :: No_Lines(:)
+  character(len=1) :: No_Lines(0)
 
   iRc = 0
   if (.not. allocated(Solver)) return
@@ -120,13 +122,17 @@ subroutine Solver_Setup(iRc)
   Problem%Spin2 = ISPIN-1
   Problem%Irrep = STSYM
   Problem%nStates = lRoots
-  if (allocated(Problem%Target_State)) deallocate(Problem%Target_State)
-  if (allocated(Problem%Weight)) deallocate(Problem%Weight)
-  allocate(Problem%Target_State(nRoots),Problem%Weight(nRoots))
+  call mma_deallocate(Problem%Target_State,safe='*')
+  call mma_deallocate(Problem%Weight,safe='*')
+  call mma_allocate(Problem%Target_State,nRoots,Label='AS_Target')
+  call mma_allocate(Problem%Weight,nRoots,Label='AS_Weight')
   Problem%Target_State(:) = iRoot(1:nRoots)
   Problem%Weight(:) = Weight(1:nRoots)
-  if (allocated(Problem%Guess_Occ)) deallocate(Problem%Guess_Occ)
-  if (allocated(Guess_Occ)) allocate(Problem%Guess_Occ,source=Guess_Occ)
+  call mma_deallocate(Problem%Guess_Occ,safe='*')
+  if (allocated(Guess_Occ)) then
+    call mma_allocate(Problem%Guess_Occ,size(Guess_Occ,1),size(Guess_Occ,2),Label='AS_Guess_Occ')
+    Problem%Guess_Occ(:,:) = Guess_Occ(:,:)
+  end if
   Problem%E_Thr = ThrE
   Problem%CI_Only = Key('CION')
   Problem%Need_2RDM = l_casdft .or. (.not. Key('CION'))
@@ -135,9 +141,7 @@ subroutine Solver_Setup(iRc)
   if (allocated(AS_Input_Lines)) then
     call Solver%setup(Problem,AS_Input_Lines,iRc)
   else
-    allocate(No_Lines(0))
     call Solver%setup(Problem,No_Lines,iRc)
-    deallocate(No_Lines)
   end if
   if (iRc /= 0) call WarningMessage(2,'Error in the input of the CI solver ('//trim(AS_Input_Name)//').')
 end subroutine Solver_Setup
@@ -185,7 +189,6 @@ end subroutine Solver_Print_Settings
 
 !> Density matrices of state iState of the current solution
 subroutine Solver_State_RDMs(iState,D,DS,P,PA)
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
   D(:) = Zero
@@ -229,8 +232,16 @@ subroutine Solver_Finalize()
     call Solver%finalize(Problem)
     deallocate(Solver)
   end if
-  if (allocated(Active_Fock)) deallocate(Active_Fock)
-  ! the solver input (RGINput, DMRG): read again by the next RASSCF run
+  ! the data of this run: the solver input (RGINput, DMRG; read again by
+  ! the next RASSCF run), the occupation guess, the problem arrays
+  call mma_deallocate(Active_Fock,safe='*')
+  call mma_deallocate(Guess_Occ,safe='*')
+  call mma_deallocate(Problem%Target_State,safe='*')
+  call mma_deallocate(Problem%Weight,safe='*')
+  call mma_deallocate(Problem%Guess_Occ,safe='*')
+  call mma_deallocate(Problem%h1,safe='*')
+  call mma_deallocate(Problem%g2,safe='*')
+  call mma_deallocate(Problem%Fock,safe='*')
   call AS_Input_Free()
 end subroutine Solver_Finalize
 
@@ -242,9 +253,9 @@ subroutine Set_Active_Fock_FA(FA)
   use rasscf_global, only: NAC
   real(kind=wp), intent(in) :: FA(*)
   integer(kind=iwp) :: iAct, iActOffset, iOff, iSym, jAct
-  if (allocated(Active_Fock)) deallocate(Active_Fock)
-  allocate(Active_Fock(NAC,NAC))
-  Active_Fock(:,:) = 0.0_wp
+  call mma_deallocate(Active_Fock,safe='*')
+  call mma_allocate(Active_Fock,NAC,NAC,Label='Active_Fock')
+  Active_Fock(:,:) = Zero
   iOff = 1
   iActOffset = 0
   do iSym=1,NSYM
@@ -265,9 +276,9 @@ subroutine Set_Active_Fock_Diagonal(FDIAG)
   use rasscf_global, only: NAC
   real(kind=wp), intent(in) :: FDIAG(*)
   integer(kind=iwp) :: iAct, iActOffset, iB, iSym
-  if (allocated(Active_Fock)) deallocate(Active_Fock)
-  allocate(Active_Fock(NAC,NAC))
-  Active_Fock(:,:) = 0.0_wp
+  call mma_deallocate(Active_Fock,safe='*')
+  call mma_allocate(Active_Fock,NAC,NAC,Label='Active_Fock')
+  Active_Fock(:,:) = Zero
   iB = 0
   iActOffset = 0
   do iSym=1,NSYM

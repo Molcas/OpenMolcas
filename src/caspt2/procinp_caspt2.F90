@@ -465,8 +465,8 @@ if (DMRG) then
   end if
 
   ! set OpenMolcas environment variables
-  call getenv('Project',qcmaquis_param%project_name)
-  call getenv('WorkDir',qcmaquis_param%workdir)
+  call get_environment_variable('Project',qcmaquis_param%project_name)
+  call get_environment_variable('WorkDir',qcmaquis_param%workdir)
 
   ! save checkpoint paths for all states
   call mma_allocate(dmrg_file%qcmaquis_checkpoint_file,nstate)

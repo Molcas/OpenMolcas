@@ -20,7 +20,6 @@
 module qcmaquis_interface
 
 use iso_c_binding, only: c_bool, c_double, c_int
-use qcmaquis_interface_utility_routines, only: fiedlerorder_length, file_name_generator, str
 use DMRG_Backends, only: Backend_Not_Available
 use Constants, only: Zero
 use Definitions, only: wp, iwp

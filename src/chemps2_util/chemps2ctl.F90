@@ -24,12 +24,13 @@ subroutine Chemps2Ctl(W1,TUVX,IFINAL,IRST)
 use MPI_Wrapper, only: MPI_COMM_WORLD
 use Para_Info, only: Is_Real_Par, King
 use filesystem, only: remove_, symlink_
+use CheMPS2_Data, only: ITER
 use Definitions, only: MPIInt
 #endif
 use Index_Functions, only: nTri_Elem
 use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
-                        davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, &
-                        MxDMRG, NAC, NACTEL, NASH, NSYM, STSYM, THRE
+                        davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, lroots, max_canonical, max_sweep, MxDMRG, &
+                        NAC, NACTEL, NASH, NSYM, STSYM, THRE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Five, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -48,7 +49,7 @@ logical(kind=iwp) :: fiedler, Found, mps0
 character(len=100) :: imp1, imp2
 character(len=10) :: rootindex
 character(len=3) :: Label
-integer(kind=iwp), external :: isFreeUnit
+integer(kind=iwp), external :: AixRm, isFreeUnit
 
 ! A noncanonical calculation must reuse the last optimized (natural-orbital)
 ! MPS when the final RDMs are evaluated.  This replaces the separate,
@@ -103,7 +104,7 @@ if (KING() .or. (.not. Is_Real_Par())) then
     ! Cleanup chemps2.log.total
     imp1 = 'chemps2.log.total'
     call f_inquire(imp1,Found)
-    if (Found) call aixrm(imp1)
+    if (Found) iErr = AixRm(imp1)
     ! Check if checkpoint files exist
     if (chemps2_restart) then
       call f_inquire('CHEMNATFIE',fiedler)
@@ -158,7 +159,7 @@ if (((abs(CBLBM) > chemps2_blb) .and. (IFINAL /= 2)) .or. &
 
   imp1 = 'molcas_fiedler.txt'
   call f_inquire(imp1,Found)
-  if (Found) call aixrm(imp1)
+  if (Found) iErr = AixRm(imp1)
   !Quan: FIXME: how to remove CheMPS2_MPS0.h5, etc with aixrm
   call systemf('rm -f CheMPS2_MPS*.h5',iErr)
   write(LUCHEMIN,*) 'MOLCAS_MPS     = TRUE'
@@ -433,7 +434,7 @@ if (KING() .or. (.not. Is_Real_Par())) then
   if (IFINAL == 2) then
     imp1 = 'molcas_fiedler.txt'
     call f_inquire(imp1,Found)
-    if (Found) call aixrm(imp1)
+    if (Found) iErr = AixRm(imp1)
     !Quan: FIXME: how to remove CheMPS2_MPS0.h5, etc with aixrm
     call systemf('rm -f CheMPS2_MPS*.h5',iErr)
   end if
