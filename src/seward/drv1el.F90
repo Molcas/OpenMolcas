@@ -598,24 +598,17 @@ if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) then
   ! Since the i hbar is included outside we could do
   ! M_ij = r_j*L_i + L_i*r_j = 2*r_j*L_i + E_ijk r_k
   ! We use all nine components even if we only need 6 of these later.
-  ! Component M_ij (i outer, j inner): for i = j it transforms
-  ! as r_i L_i, otherwise as the remaining coordinate r_k.
-  ! Note: M_yz and M_zy are given the character of z, while their
-  ! labels are those of x.
+  ! Component M_ij (i outer, j inner) transforms as (r-C)_j L_i, plus
+  ! for i /= j the term (r-C)_k, k /= i,j, with the character of
+  ! r_j L_i.
 
   iComp = 0
   do i=1,3
     do j=1,3
       iComp = iComp+1
-      if (i == j) then
-        OperI(iComp) = MltLbl(iSymCrd(i,Ccoor),iSymAng(i,Ccoor))
-        OperC(iComp) = iChMon(1,1,1)
-      else
-        k = 6-i-j
-        OperI(iComp) = iSymCrd(k,Ccoor)
-        OperC(iComp) = iChCart(k)
-        if (((i == 2) .and. (j == 3)) .or. ((i == 3) .and. (j == 2))) OperC(iComp) = iChCart(3)
-      end if
+      OperI(iComp) = MltLbl(iSymCrd(j,Ccoor),iSymAng(i,Ccoor))
+      if (i /= j) OperI(iComp) = ior(OperI(iComp),iSymCrd(6-i-j,Ccoor))
+      OperC(iComp) = ieor(iChCart(j),iChAng(i))
     end do
   end do
 
