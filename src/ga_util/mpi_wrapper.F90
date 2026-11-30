@@ -25,10 +25,10 @@ private
 ! Not all implementations provide usable interfaces in the old-style MPI module,
 ! and not all implementations provide an usable MPI_F08 module
 ! External procedures should forgo TKR checks
-external :: MPI_AllGather, MPI_AllGatherV, MPI_AllToAll, MPI_AllToAllV, MPI_Bcast, MPI_Reduce_Scatter
+external :: MPI_AllGather, MPI_AllGatherV, MPI_AllToAll, MPI_AllToAllV, MPI_Bcast, MPI_Reduce_Scatter, MPI_Type_Size
 
 public :: MPI_ADDRESS_KIND, MPI_COMM_WORLD, MPI_INTEGER, MPI_INTEGER4, MPI_INTEGER8, MPI_LOGICAL, MPI_REAL8, MPI_SUM
-public :: MPI_AllGatherV, MPI_AllToAll, MPI_AllToAllV, MPI_Bcast, MPI_Reduce_Scatter
+public :: MPI_AllGatherV, MPI_AllToAll, MPI_AllToAllV, MPI_Bcast, MPI_Reduce_Scatter, MPI_Type_Size
 
 end module MPI_Wrapper
 

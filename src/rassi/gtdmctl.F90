@@ -17,8 +17,8 @@ use frenkel_global_vars, only: DoCoul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
-                        RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, &
-                        RASSI_CI_TDM1, RASSI_CI_TDM2
+                        RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
+                        RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis
 use CI_Lib, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_CITRA, CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
@@ -614,6 +614,8 @@ if (Use_Det_Lib) then
   call mma_allocate(DLTOT2,nDL2,NSTAT(JOB2),Label='DLTOT2')
 end if
 if (Use_CI_Lib) then
+  ! one Faroald setup (of iState1) serves both states of a same-graph pair
+  call RASSI_CI_Pair_Setup(iState1,nIrrep,NACTE1,MPLET1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
   call mma_allocate(CITOT1,NCONF1,NSTAT(JOB1),Label='CITOT1')
   call mma_allocate(CITOT2,NCONF2,NSTAT(JOB2),Label='CITOT2')
 end if
@@ -637,7 +639,10 @@ do IST=1,NSTAT(JOB1)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call CI_CITRA(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,NOSH,NISH,NASH)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
-    if (Use_CI_Lib) CITOT1(:,IST) = CI1(:)
+    if (Use_CI_Lib) then
+      CITOT1(:,IST) = CI1(:)
+      call RASSI_CI_To_Basis(iState1,LSYM1,NCONF1,CITOT1(:,IST))
+    end if
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState1,LSYM1,NCONF1,CI1,nDL1,DLTOT1(:,IST))
     if (Need_SD) call PREPSD(WFTP1,iState1,LSYM1,CNFTAB1,SPNTAB1,SSTAB,FSBTAB1,NCONF1,CI1,DET1,detocc,detcoeff1,TRANS1)
 
@@ -693,7 +698,10 @@ do JST=1,NSTAT(JOB2)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
-    if (Use_CI_Lib) CITOT2(:,JST) = CI2(:)
+    if (Use_CI_Lib) then
+      CITOT2(:,JST) = CI2(:)
+      call RASSI_CI_To_Basis(iState2,LSYM2,NCONF2,CITOT2(:,JST))
+    end if
     if (Use_Det_Lib) call CI_Lib_Det_Expand(iState2,LSYM2,NCONF2,CI2,nDL2,DLTOT2(:,JST))
     if (Need_SD) call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
 
@@ -1219,6 +1227,7 @@ nullify(DET1,DET2)
 call mma_deallocate(DETTOT1)
 call mma_deallocate(CITOT1,safe='*')
 call mma_deallocate(CITOT2,safe='*')
+if (Use_CI_Lib) call RASSI_CI_Pair_Close(iState1)
 if (Use_Det_Lib) then
   call CI_Lib_Det_Close()
   call CI_Space_Free(CI_Lib_Space(iState1)%Space)
