@@ -16,6 +16,7 @@ subroutine putci_cvb(civec)
 
 use casvb_global, only: filename, iform_ci, ipr, istms2_d, istnel_d, istsy_d, mxirrep, ndet, nstats_d, nstsym_d, savvbci, strtci, &
                         variat, weight_d
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -69,6 +70,9 @@ do istsym_d=1,nstsym_d
         call vb2mol_cvb(civec(1:),cim,isyml)
         cnrm = One/dnrm2_(nci,cim,1)
         cim(:) = cnrm*cim(:)
+        ! every process writes rank 0's vector, so RASSCF's work-shared
+        ! steps after CASVB see the same CI vector (see sigmadet_cvb)
+        call Rank0_Bcast(cim)
         call mkfn_cvb(savvbci,ibf)
         call wrcivec_cvb(cim,filename(ibf),.not. variat)
       end if
