@@ -109,7 +109,7 @@ end interface
 procedure(int_wrout), public, pointer :: Int_postprocess => null()
 
 public :: DeDe_SCF, Drv2El_dscf, EFNuc, FckAcc, int_kernel, int_mem, int_wrout, MltNuc, OneEl, OneEl_ij, OneEl_Integrals, &
-          prm_kernel, twoel_kernel
+          OneEl_Put, prm_kernel, twoel_kernel
 
 contains
 
@@ -120,5 +120,6 @@ contains
 #include "fckacc.F90"
 #include "oneel_ij.F90"
 #include "oneel_integrals.F90"
+#include "oneel_put.F90"
 
 end module Integral_Interfaces

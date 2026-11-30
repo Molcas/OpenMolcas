@@ -14,9 +14,11 @@
 module OneEl_Operators
 ! The one-electron operators computed by Seward (Drv1El), one routine
 ! per operator. Each routine sets up the symmetry labels, characters,
-! origins and nuclear contributions of the operator and either
-!  - writes the integrals to ONEINT (or computes the properties, in the
-!    property mode), as Drv1El does, or
+! origins and nuclear contributions of the operator and computes all
+! its components in one pass (OneEl_Integrals). Then it either
+!  - processes the components one at a time (Put_OneEl_Ints): writes
+!    them to ONEINT or, in the property mode, computes the properties,
+!    as Drv1El does, or
 !  - if the optional argument OI is present, returns the integrals in
 !    OI and writes nothing.
 ! OI holds the integrals as computed (no picture-change transformation);
@@ -24,7 +26,7 @@ module OneEl_Operators
 ! replaced by their transformed form (DKRelInt_DP) after the operator
 ! sections of Drv1El.
 
-use Integral_Interfaces, only: EFNuc, int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals
+use Integral_Interfaces, only: EFNuc, int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals, OneEl_Put
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -51,7 +53,7 @@ end type OneEl_Ints_t
 public :: Free_OneEl_Ints, OneEl_AMProd, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Cnt, OneEl_Darwin, OneEl_EF, &
           OneEl_EMFR, OneEl_EMFR0, OneEl_FragProj, OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MAG, OneEl_MassVel, &
           OneEl_Mltpl, OneEl_OMQ, OneEl_PMatrix, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, &
-          OneEl_Vp, OneEl_Well, OneEl_XF
+          OneEl_Vp, OneEl_Well, OneEl_XF, Put_OneEl_Ints
 
 contains
 
@@ -99,6 +101,31 @@ subroutine Fill_OneEl_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rN
 
 end subroutine Fill_OneEl_Ints
 
+! Process the components of OI one at a time: write them to ONEINT, or
+! compute the properties in the property mode. In the property mode the
+! integrals in OI are compressed in place: after Put_OneEl_Ints, OI no
+! longer holds the integrals as computed and must not be used again
+! (only freed).
+subroutine Put_OneEl_Ints(OI)
+
+  use stdalloc, only: mma_allocate, mma_deallocate
+
+  type(OneEl_Ints_t), intent(inout) :: OI
+  integer(kind=iwp) :: iComp, iOrg
+  real(kind=wp), allocatable :: CoorO(:,:)
+  integer(kind=iwp), external :: n2Tri
+
+  ! The origin of each component is stored after its integrals
+  call mma_allocate(CoorO,3,OI%nComp,Label='CoorO')
+  do iComp=1,OI%nComp
+    iOrg = OI%ip(iComp)+n2Tri(OI%OperI(iComp))
+    CoorO(:,iComp) = OI%Ints(iOrg:iOrg+2)
+  end do
+  call OneEl_Put(OI%Label,OI%ip,OI%OperI,OI%nComp,CoorO,OI%Ints)
+  call mma_deallocate(CoorO)
+
+end subroutine Put_OneEl_Ints
+
 !***********************************************************************
 !                                                                      *
 ! Multipole moments of order iMltpl, (x-C_x)**ix (y-C_y)**iy           *
@@ -128,6 +155,7 @@ subroutine OneEl_Mltpl(iMltpl,OI)
   integer(kind=iwp) :: iComp, ix, iy, iz, nComp, nOrdOp
   real(kind=wp) :: Ccoor(3), dum(1), rHrmt
   character(len=8) :: Label
+  type(OneEl_Ints_t) :: OIm
   integer(kind=iwp), allocatable :: ipList(:), OperC(:), OperI(:)
   real(kind=wp), allocatable :: CoorO(:,:), Nuc(:)
   procedure(int_kernel) :: MltInt, PXPInt
@@ -165,13 +193,16 @@ subroutine OneEl_Mltpl(iMltpl,OI)
     !--- pow hack
     if (iMltpl == 0) call Put_dScalar('Total Nuclear Charge',Nuc(1))
     !--- pow hack
-    call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+    call Fill_OneEl_Ints(MltInt,MltMem,Label,nComp,OperI,OperC,CoorO,nOrdOp,Nuc,rHrmt,OIm)
+    call Put_OneEl_Ints(OIm)
 
-    ! Write FMM multipole moments to disk
+    ! Write FMM multipole moments to disk: the same integrals under the
+    ! label FMMInt (not in the property mode, where Put_OneEl_Ints has
+    ! compressed them)
 
     if ((.not. Prprt) .and. DoFMM) then
-      write(Label,'(A,I2)') 'FMMInt',iMltpl
-      call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+      write(OIm%Label,'(A,I2)') 'FMMInt',iMltpl
+      call Put_OneEl_Ints(OIm)
 
       ! FMM overlap distribution centres:
       ! Pretend they are 1-e integrals with three (x,y,z)
@@ -205,6 +236,7 @@ subroutine OneEl_Mltpl(iMltpl,OI)
       ! reset center selector in NDDO to all centers...
       oneel_NDDO = .false.
     end if
+    call Free_OneEl_Ints(OIm)
   end if
 
   call mma_deallocate(ipList)
@@ -217,11 +249,13 @@ end subroutine OneEl_Mltpl
 
 !***********************************************************************
 !                                                                      *
-! An operator with nComp components: either write it (OneEl) or return *
-! it in OI.                                                            *
+! An operator with nComp components: compute all components in one     *
+! pass, then process them (Put_OneEl_Ints) or return them in OI.       *
 !                                                                      *
 !***********************************************************************
 subroutine Op_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
+
+  use Symmetry_Info, only: nIrrep
 
   procedure(int_kernel) :: Kernel
   procedure(int_mem) :: KrnlMm
@@ -229,15 +263,18 @@ subroutine Op_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt
   integer(kind=iwp), intent(in) :: nComp, OperI(nComp), OperC(nComp), nOrdOp
   real(kind=wp), intent(in) :: CoorO(3,nComp), rNuc(nComp), rHrmt
   type(OneEl_Ints_t), intent(out), optional :: OI
-  integer(kind=iwp) :: ipList(nComp)
-  real(kind=wp) :: dum(1)
   character(len=8) :: Lbl
+  type(OneEl_Ints_t) :: OIloc
 
   Lbl = Label
   if (present(OI)) then
     call Fill_OneEl_Ints(Kernel,KrnlMm,Lbl,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
   else
-    call OneEl(Kernel,KrnlMm,Lbl,ipList,OperI,nComp,CoorO,nOrdOp,rNuc,rHrmt,OperC,dum,1,0)
+    ! As OneEl: nothing to do for an operator that spans no irrep
+    if (all(iand(OperI(:),2**nIrrep-1) == 0)) return
+    call Fill_OneEl_Ints(Kernel,KrnlMm,Lbl,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OIloc)
+    call Put_OneEl_Ints(OIloc)
+    call Free_OneEl_Ints(OIloc)
   end if
 
 end subroutine Op_Ints
