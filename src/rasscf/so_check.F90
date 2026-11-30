@@ -72,8 +72,6 @@ subroutine SO_Check(CMO,D,FA,TUVX)
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
   call mma_allocate(FChk,MaxOrb,MaxOrb,Label='FChk')
   call mma_allocate(FOff,MaxOrb,MaxOrb,Label='FOff')
-  call mma_allocate(J,MaxOrb,MaxOrb,Label='J')
-  call mma_allocate(K,MaxOrb,MaxOrb,Label='K')
 
   DMax = Zero
   iOffF = 0
@@ -81,6 +79,9 @@ subroutine SO_Check(CMO,D,FA,TUVX)
   do iSym=1,nSym
     FChk(:,:) = Zero
     FOff(:,:) = Zero
+    ! J, K of this irrep, contiguous: SO_Get_J/K take them as explicit-shape
+    call mma_allocate(J,nOrbSO(iSym),nOrbSO(iSym),Label='J')
+    call mma_allocate(K,nOrbSO(iSym),nOrbSO(iSym),Label='K')
     do jSym=1,nSym
       do t=1,nAsh(jSym)
         tg = iOffA(jSym)+t
@@ -88,18 +89,20 @@ subroutine SO_Check(CMO,D,FA,TUVX)
           ug = iOffA(jSym)+u
           Dtu = Dg(iTri(tg,ug))
           if (Dtu == Zero) cycle
-          call SO_Get_J(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,J(1:nOrbSO(iSym),1:nOrbSO(iSym)))
-          call SO_Get_K(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
+          call SO_Get_J(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,J)
+          call SO_Get_K(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,K)
           if (t == u) then
             FChk(1:nOrbSO(iSym),1:nOrbSO(iSym)) = FChk(1:nOrbSO(iSym),1:nOrbSO(iSym))+ &
-                                              Dtu*(J(1:nOrbSO(iSym),1:nOrbSO(iSym))-Half*K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
+                                              Dtu*(J(:,:)-Half*K(:,:))
           else
             FOff(1:nOrbSO(iSym),1:nOrbSO(iSym)) = FOff(1:nOrbSO(iSym),1:nOrbSO(iSym))+ &
-                                              Dtu*(J(1:nOrbSO(iSym),1:nOrbSO(iSym))-Half*K(1:nOrbSO(iSym),1:nOrbSO(iSym)))
+                                              Dtu*(J(:,:)-Half*K(:,:))
           end if
         end do
       end do
     end do
+    call mma_deallocate(J)
+    call mma_deallocate(K)
     FChk(:,:) = FChk(:,:)+FOff(:,:)
     ! FA of RASSCF (after TRACTL2) is in the AO basis: FA(MO) = C^T FA(AO) C
     nB = nBas(iSym)
@@ -130,8 +133,6 @@ subroutine SO_Check(CMO,D,FA,TUVX)
 
   call mma_deallocate(FChk)
   call mma_deallocate(FOff)
-  call mma_deallocate(J)
-  call mma_deallocate(K)
   call mma_deallocate(Dg)
   call SO_Integrals_Free()
 
@@ -143,12 +144,14 @@ subroutine SO_Check(CMO,D,FA,TUVX)
     real(kind=wp) :: DJ, DK
     real(kind=wp), allocatable :: JAll(:,:,:,:), KAll(:,:,:,:)
     nO = nFro(1)+nIsh(1)+nAsh(1)
+    call mma_allocate(J,nOrbSO(1),nOrbSO(1),Label='J')
+    call mma_allocate(K,nOrbSO(1),nOrbSO(1),Label='K')
     call mma_allocate(JAll,nO,nO,nO,nO,Label='JAll')
     call mma_allocate(KAll,nO,nO,nO,nO,Label='KAll')
     do kk=1,nO
       do ll=1,nO
-        call SO_Get_J(1,1,1,1,kk,ll,J(1:nOrbSO(1),1:nOrbSO(1)))
-        call SO_Get_K(1,1,1,1,kk,ll,K(1:nOrbSO(1),1:nOrbSO(1)))
+        call SO_Get_J(1,1,1,1,kk,ll,J)
+        call SO_Get_K(1,1,1,1,kk,ll,K)
         JAll(:,:,kk,ll) = J(1:nO,1:nO)
         KAll(:,:,kk,ll) = K(1:nO,1:nO)
       end do
@@ -181,6 +184,8 @@ subroutine SO_Check(CMO,D,FA,TUVX)
                                      JAll(nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1),TUVX(1)
     write(u6,'(1X,A,4F14.8)') 'SO_Check: (11|11) (22|11) (12|12) (21|21):',JAll(1,1,1,1),JAll(2,2,1,1),KAll(1,1,2,2), &
                               JAll(1,2,1,2)
+    call mma_deallocate(J)
+    call mma_deallocate(K)
     call mma_deallocate(JAll)
     call mma_deallocate(KAll)
   end subroutine Check_Integral_Symmetry

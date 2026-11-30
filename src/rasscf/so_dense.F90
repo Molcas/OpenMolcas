@@ -247,9 +247,10 @@ subroutine SO_Orbitals(CMO,FI_AO)
   !> A and the exact Hessian between active rotations (SO_HessVec_Mixed,
   !> SO_Hess_Diag), not for WMK.
   real(kind=wp), intent(in), optional :: FI_AO(nTot1)
-  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, ks, l, lg, ls, MaxOrb, nSlot
+  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, ks, l, lg, ls, MaxOrb, nR, &
+                       nSlot, s
   character(len=8) :: Label
-  real(kind=wp), allocatable :: Blk(:,:), HAO(:)
+  real(kind=wp), allocatable :: Blk(:), HAO(:)
 
   iOff(1) = 0
   do iSym=2,nSym
@@ -271,7 +272,8 @@ subroutine SO_Orbitals(CMO,FI_AO)
 
   call SO_Transform(CMO)
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
-  call mma_allocate(Blk,MaxOrb,MaxOrb,Label='Blk')
+  ! one irrep block (r,s), contiguous: SO_Get_J/K take it as explicit-shape (nR,nS)
+  call mma_allocate(Blk,MaxOrb**2,Label='Blk')
   do kg=1,nOcc
     k = Occ(kg)
     iSymK = SymOf(k)
@@ -285,16 +287,20 @@ subroutine SO_Orbitals(CMO,FI_AO)
         ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
         iSymS = Mul(Mul(iSymK,iSymL),iSymR)
         if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
-          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS)))
-          JM(iOff(iSymR)+1:iOff(iSymR)+nOrbSO(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrbSO(iSymS),ks,ls) = &
-            Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS))
+          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
+          nR = nOrbSO(iSymR)
+          do s=1,nOrbSO(iSymS)
+            JM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
+          end do
         end if
         ! K^kl_rs = (rk|sl): Sym(r) x Sym(k) = Sym(s) x Sym(l)
         iSymS = Mul(Mul(iSymR,iSymK),iSymL)
         if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
-          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS)))
-          KM(iOff(iSymR)+1:iOff(iSymR)+nOrbSO(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrbSO(iSymS),ks,ls) = &
-            Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS))
+          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
+          nR = nOrbSO(iSymR)
+          do s=1,nOrbSO(iSymS)
+            KM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
+          end do
         end if
       end do
     end do
