@@ -20,6 +20,7 @@ module OneEl_Operators
 !  - if the optional argument OI is present, returns the integrals in
 !    OI and writes nothing.
 
+use Integral_Interfaces, only: int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -42,7 +43,8 @@ type OneEl_Ints_t
   real(kind=wp), allocatable :: Ints(:)
 end type OneEl_Ints_t
 
-public :: Free_OneEl_Ints, OneEl_Ints_t, OneEl_Mltpl
+public :: Free_OneEl_Ints, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, &
+          OneEl_MassVel, OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_XF
 
 contains
 
@@ -68,7 +70,6 @@ end subroutine Free_OneEl_Ints
 ! nuclear contribution of each component.
 subroutine Fill_OneEl_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
 
-  use Integral_Interfaces, only: int_kernel, int_mem, OneEl_Integrals
   use stdalloc, only: mma_allocate
 
   procedure(int_kernel) :: Kernel
@@ -110,7 +111,6 @@ subroutine OneEl_Mltpl(iMltpl,OI)
   use DKH_Info, only: DKroll
   use Sizes_of_Seward, only: S
   use Gateway_Info, only: DoFMM
-  use Integral_Interfaces, only: int_kernel, int_mem
   use Property_Label, only: PLabel
   use NDDO, only: oneel_NDDO
   use stdalloc, only: mma_allocate, mma_deallocate
@@ -150,7 +150,7 @@ subroutine OneEl_Mltpl(iMltpl,OI)
     end do
   end do
 
-  call MltNuc(CoorO,Chrg,Centr,S%kCentr,Nuc,iMltpl)
+  call MltNuc(CoorO(:,1),Chrg,Centr,S%kCentr,Nuc,iMltpl)
 
   if (present(OI)) then
     call Fill_OneEl_Ints(MltInt,MltMem,Label,nComp,OperI,OperC,CoorO,nOrdOp,Nuc,rHrmt,OI)
@@ -207,5 +207,134 @@ subroutine OneEl_Mltpl(iMltpl,OI)
   call mma_deallocate(Nuc)
 
 end subroutine OneEl_Mltpl
+
+!***********************************************************************
+!                                                                      *
+! Scalar, totally symmetric operators (one component, origin 0).       *
+!                                                                      *
+!***********************************************************************
+subroutine Scalar_Op(Kernel,KrnlMm,Label,nOrdOp,rNuc,OI)
+
+  use Constants, only: One
+
+  procedure(int_kernel) :: Kernel
+  procedure(int_mem) :: KrnlMm
+  character(len=*), intent(in) :: Label
+  integer(kind=iwp), intent(in) :: nOrdOp
+  real(kind=wp), intent(in) :: rNuc
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: ipList(1)
+  real(kind=wp) :: CoorO(3,1), dum(1)
+  character(len=8) :: Lbl
+  integer(kind=iwp), parameter :: OperC(1) = [0], & ! scalar: even in x, y and z
+                                  OperI(1) = [1]    ! totally symmetric
+
+  Lbl = Label
+  CoorO(:,1) = Zero
+  if (present(OI)) then
+    call Fill_OneEl_Ints(Kernel,KrnlMm,Lbl,1,OperI,OperC,CoorO,nOrdOp,[rNuc],One,OI)
+  else
+    call OneEl(Kernel,KrnlMm,Lbl,ipList,OperI,1,CoorO,nOrdOp,[rNuc],One,OperC,dum,1,0)
+  end if
+
+end subroutine Scalar_Op
+
+! Kinetic energy (label 'Kinetic').
+subroutine OneEl_Kinetic(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: KnEInt
+  procedure(int_mem) :: KnEMem
+  call Scalar_Op(KnEInt,KnEMem,'Kinetic',2,Zero,OI)
+end subroutine OneEl_Kinetic
+
+! Nuclear attraction (label 'Attract'); the nuclear contribution is the
+! nuclear repulsion energy PotNuc.
+subroutine OneEl_Attract(OI)
+  use Gateway_Info, only: PotNuc
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: NAInt
+  procedure(int_mem) :: NAMem
+  call Scalar_Op(NAInt,NAMem,'Attract',0,PotNuc,OI)
+end subroutine OneEl_Attract
+
+! Nuclear attraction restricted to two-centre terms for NDDO (label
+! 'AttractS').
+subroutine OneEl_AttractS(OI)
+  use Gateway_Info, only: PotNuc
+  use NDDO, only: oneel_NDDO
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: NAInt
+  procedure(int_mem) :: NAMem
+  ! set center selector in NDDO to two center NA Int...
+  oneel_NDDO = .true.
+  call Scalar_Op(NAInt,NAMem,'AttractS',0,PotNuc,OI)
+  ! reset center selector in NDDO to all centers...
+  oneel_NDDO = .false.
+end subroutine OneEl_AttractS
+
+! ECP: projection operator (label 'PrjInt').
+subroutine OneEl_Prj(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: PrjInt
+  procedure(int_mem) :: PrjMem
+  call Scalar_Op(PrjInt,PrjMem,'PrjInt',0,Zero,OI)
+end subroutine OneEl_Prj
+
+! ECP: M1 term (label 'M1Int').
+subroutine OneEl_M1(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: M1Int
+  procedure(int_mem) :: M1Mem
+  call Scalar_Op(M1Int,M1Mem,'M1Int',0,Zero,OI)
+end subroutine OneEl_M1
+
+! ECP: M2 term (label 'M2Int').
+subroutine OneEl_M2(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: M2Int
+  procedure(int_mem) :: M2Mem
+  call Scalar_Op(M2Int,M2Mem,'M2Int',0,Zero,OI)
+end subroutine OneEl_M2
+
+! ECP: spectral resolution operator (label 'SROInt').
+subroutine OneEl_SRO(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: SROInt
+  procedure(int_mem) :: SROMem
+  call Scalar_Op(SROInt,SROMem,'SROInt',0,Zero,OI)
+end subroutine OneEl_SRO
+
+! Pseudopotential (label 'PPInt').
+subroutine OneEl_PP(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: PPInt
+  procedure(int_mem) :: PPMem
+  call Scalar_Op(PPInt,PPMem,'PPInt',0,Zero,OI)
+end subroutine OneEl_PP
+
+! External field of point multipoles (label 'XFdInt'), of order nOrd_XF.
+subroutine OneEl_XF(OI)
+  use External_Centers, only: nOrd_XF
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: XFdInt
+  procedure(int_mem) :: XFdMem
+  call Scalar_Op(XFdInt,XFdMem,'XFdInt',nOrd_XF,Zero,OI)
+end subroutine OneEl_XF
+
+! Mass-velocity (label 'MassVel').
+subroutine OneEl_MassVel(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: MVeInt
+  procedure(int_mem) :: MVeMem
+  call Scalar_Op(MVeInt,MVeMem,'MassVel',4,Zero,OI)
+end subroutine OneEl_MassVel
+
+! One-electron Darwin contact term (label 'Darwin').
+subroutine OneEl_Darwin(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: D1Int
+  procedure(int_mem) :: D1Mem
+  call Scalar_Op(D1Int,D1Mem,'Darwin',0,Zero,OI)
+end subroutine OneEl_Darwin
 
 end module OneEl_Operators

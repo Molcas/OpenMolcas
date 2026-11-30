@@ -54,14 +54,14 @@ use Basis_Info, only: dbsc, ExpB, nCnttp, r0
 use GeoList, only: Centr, Chrg
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
-use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrd_XF, nOrdEF, nWel, OAM_Center, OMQ_Center, &
-                            Wel_Info, XF
-use OneEl_Operators, only: OneEl_Mltpl
+use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, Wel_Info, XF
+use OneEl_Operators, only: OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, &
+                           OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_XF
 use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use DKH_Info, only: BSS, DKroll
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: Do_FckInt, EMFR, GIAO, kVector, lAMFI, lMXTC, lRel, NEMO, PotNuc, Vlct
+use Gateway_Info, only: Do_FckInt, EMFR, GIAO, kVector, lAMFI, lMXTC, lRel, NEMO, Vlct
 use Integral_interfaces, only: int_kernel, int_mem
 use Property_Label, only: PLabel
 use NDDO, only: oneel_NDDO
@@ -74,8 +74,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, ia, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, iOpt, &
-                     iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, l, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, &
-                     nOrdOp
+                     iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, l, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPP
 character(len=512) :: FName
@@ -89,12 +88,10 @@ character(len=8) :: Label
 integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
-procedure(int_kernel) :: AMPInt, CntInt, D1Int, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt, KneInt_GIAO, M1Int, M2Int, &
-                         MAGInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PPInt, PrjInt, PXInt, PXPInt, &
-                         QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
-procedure(int_mem) :: AMPMem, CntMem, D1Mem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem, KneMem_GIAO, M1Mem, M2Mem, &
-                      MAGMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PPMem, PrjMem, PXMem, PXPMem, QpVMem, &
-                      SROMem, VeMem, VPMem, WelMem, XFdMem
+procedure(int_kernel) :: AMPInt, CntInt, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt_GIAO, MAGInt, MltInt_GIAO, NAInt_GIAO, &
+                         OAMInt, OMQInt, P_Int, PXInt, PXPInt, QpVInt, VeInt, VPInt, WelInt
+procedure(int_mem) :: AMPMem, CntMem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem_GIAO, MAGMem, MltMem_GIAO, NAMem_GIAO, &
+                      OAMMem, OMQMem, P_Mem, PXMem, PXPMem, QpVMem, VeMem, VPMem, WelMem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -190,65 +187,39 @@ rHrmt = One
 nComp = 1
 
 if (.not. Prprt) then
-  call Allocate_Auxiliary()
-  CoorO(1:3) = Zero
-  OperI(1) = 1  ! totally symmetric
-  OperC(1) = 0  ! character of a scalar
-
-  Label = 'Kinetic'
-  nOrdOp = 2
-  call OneEl(KnEInt,KnEMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-
-  nOrdOp = 0
-
-  Label = 'Attract'
-  call OneEl(NAInt,NAMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[PotNuc],rHrmt,OperC,dum,1,0)
+  call OneEl_Kinetic()
+  call OneEl_Attract()
 
 # ifdef _FDE_
-  ! Embedding
+  ! Embedding (here and not in OneEl_Operators: _FDE_ is not defined for
+  ! integral_util)
   if (embPot) then
+    call Allocate_Auxiliary()
+    CoorO(1:3) = Zero
+    OperI(1) = 1  ! totally symmetric
+    OperC(1) = 0  ! character of a scalar
     Label = 'Embpot'
+    nOrdOp = 0
     call OneEl(EmbPotKernel,EmbPotMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
+    call Deallocate_Auxiliary()
   end if
 # endif
 
-  ! set center selector in NDDO to two center NA Int...
-  oneel_NDDO = .true.
-  Label = 'AttractS'
-  call OneEl(NAInt,NAMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[PotNuc],rHrmt,OperC,dum,1,0)
-  ! reset center selector in NDDO to all centers...
-  oneel_NDDO = .false.
+  call OneEl_AttractS()
   if (.not. Primitive_Pass) then
     if (lECPnp) then
-      Label = 'PrjInt'
-      call OneEl(PrjInt,PrjMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'M1Int'
-      call OneEl(M1Int,M1Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'M2Int'
-      call OneEl(M2Int,M2Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'SROInt'
-      call OneEl(SROInt,SROMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
+      call OneEl_Prj()
+      call OneEl_M1()
+      call OneEl_M2()
+      call OneEl_SRO()
     end if
-    if (lPP) then
-      Label = 'PPInt'
-      call OneEl(PPInt,PPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-    end if
-    if (allocated(XF)) then
-      mOrdOp = nOrd_XF
-      Label = 'XFdInt'
-      call OneEl(XFdInt,XFdMem,Label,ipList,OperI,nComp,CoorO,mOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-    end if
+    if (lPP) call OneEl_PP()
+    if (allocated(XF)) call OneEl_XF()
     if (lRel) then
-      Label = 'MassVel'
-      nOrdOp = 4
-      call OneEl(MVeInt,MVeMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-      Label = 'Darwin'
-      nOrdOp = 0
-      call OneEl(D1Int,D1Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
+      call OneEl_MassVel()
+      call OneEl_Darwin()
     end if
   end if
-
-  call Deallocate_Auxiliary()
 end if
 !***********************************************************************
 !***********************************************************************
