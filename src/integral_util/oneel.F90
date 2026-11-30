@@ -21,7 +21,7 @@ use Gateway_global, only: IfAllOrb, PrPrt, Short
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: Thrs
 use Symmetry_Info, only: nIrrep
-use Integral_interfaces, only: int_kernel, int_mem
+use Integral_interfaces, only: int_kernel, int_mem, OneEl_Integrals
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -36,8 +36,8 @@ character(len=8), intent(in) :: Label
 integer(kind=iwp), intent(in) :: nComp, lOper(nComp), nOrdOp, iChO(nComp), nGrid, iAddPot
 integer(kind=iwp), intent(out) :: ip(nComp)
 real(kind=wp), intent(in) :: CoorO(3,nComp), rNuc(nComp), rHrmt, PtChrg(nGrid)
-integer(kind=iwp) :: iAdr, iComp, iComp_, iDIsk, iEF, iInd1, iInd2, iIrrep, iOpt, ipC2, ipEl, ipNuc, ipOut, iRC, iSmLbl, &
-                     iStabO(0:7), jComp, LenInt, LenTot, llOper, lPole, LuTmp, mDim, n_Int, nIC, nStabO
+integer(kind=iwp) :: iComp, iComp_, iDIsk, iEF, iInd1, iInd2, iIrrep, iOpt, ipC2, ipEl, ipNuc, ipOut, iRC, iSmLbl, jComp, lPole, &
+                     LuTmp, mDim, n_Int, nIC
 character(len=8) :: L_Temp
 character(len=4) :: LBL
 real(kind=wp), allocatable :: Array(:), El(:), Nuc(:), Out_(:)
@@ -66,9 +66,7 @@ call RecPrt(' CoorO',' ',CoorO,3,nComp)
 ! and the irreps it will span.
 
 nIC = 0
-llOper = 0
 do iComp=1,nComp
-  llOper = ior(llOper,lOper(iComp))
   do iIrrep=0,nIrrep-1
     if (btest(lOper(iComp),iIrrep)) nIC = nIC+1
   end do
@@ -78,40 +76,14 @@ write(u6,*) ' nIC =',nIC
 #endif
 
 if (nIC == 0) return
-
-call SOS(iStabO,nStabO,llOper)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-! Allocate memory for symmetry adapted one electron integrals.
-! Will just store the unique elements, i.e. low triangular blocks
-! and lower triangular elements in the diagonal blocks.
+! Compute all SO integrals for all components of the operator, with the
+! origin and nuclear contribution of each component (as on ONEINT).
 
-ip(:) = -1
-LenTot = 0
-do iComp=1,nComp
-  LenInt = n2Tri(lOper(iComp))
-  LenTot = LenTot+LenInt+4
-end do
-call mma_allocate(Array,LenTot,label='Array')
-Array(:) = Zero
-ip(1) = 1
-iadr = ip(1)
-do iComp=1,nComp
-  LenInt = n2Tri(lOper(iComp))
-  ip(icomp) = iadr
-  iadr = iadr+LenInt+4
-  ! Copy center of operator to work area.
-  Array(ip(iComp)+LenInt:ip(iComp)+LenInt+2) = CoorO(:,iComp)
-  ! Copy nuclear contribution to work area.
-  Array(ip(iComp)+LenInt+3) = rNuc(iComp)
-end do
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! Compute all SO integrals for all components of the operator.
-
-call OneEl_Inner(Kernel,KrnlMm,Label,ip,lOper,nComp,CoorO,nOrdOp,rHrmt,iChO,iStabO,nStabO,nIC,PtChrg,nGrid,iAddPot,Array,LenTot)
+call OneEl_Integrals(Kernel,KrnlMm,Label,ip,lOper,nComp,CoorO,nOrdOp,rHrmt,iChO,Array,rNuc=rNuc,PtChrg=PtChrg,nGrid=nGrid, &
+                     iAddPot=iAddPot)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
