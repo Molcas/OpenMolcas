@@ -264,7 +264,7 @@ else if (Do_CC_CI) then
   allocate(CI_solver,source=CC_CI_solver_t())
 else
   ! any solver behind the AS_Solver interface (RAS_Solver)
-  allocate(CI_solver,source=AS_CI_Step_t())
+  allocate(AS_CI_Step_t :: CI_solver)
 end if
 Label_CI = Solver_Label()
 
