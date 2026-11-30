@@ -131,7 +131,7 @@ if (iPrint >= 10) then
   end do
 end if
 
-nBas_Cont(:) = nBas
+nBas_Cont(:) = nBas(:)
 nSym = nIrrep
 !                                                                      *
 !***********************************************************************
@@ -156,7 +156,7 @@ call OneBas('PRIM')
 !***********************************************************************
 !                                                                      *
 call Get_iArray('nBas_Prim',nBas,nSym)
-nBas_prim(:) = nBas
+nBas_prim(:) = nBas(:)
 if (iPrint >= 10) then
   write(u6,'(a,8i5)') ' Symmetries          ',nSym
   write(u6,'(a,8i5)') ' Primitive basis fcns',(nBas(i),i=0,nSym-1)

@@ -309,7 +309,7 @@ else ! conventional (possibly with Cholesky)
     nFro_tra(:) = 0
     nDel_tra(:) = 0
   else
-    nIsh(:) = nOcc
+    nIsh(:) = nOcc(:)
   end if
 
   nAsh(:) = 0

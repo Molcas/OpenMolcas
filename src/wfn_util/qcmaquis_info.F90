@@ -67,7 +67,7 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
     call mma_allocate(qcm_prefixes,igroup,label='qcm_prefixes')
   else if (tag == 1) then
     call mma_allocate(qcm_group_names(igroup)%states,nstates,label='qcm_igroup')
-    qcm_group_names(igroup)%states = ''
+    qcm_group_names(igroup)%states(:) = ''
   else if (tag == -1) then
     call mma_allocate(qcm_group_names,igroup,label='qcm_group_names')
 #   ifdef _GARBLE_
@@ -76,7 +76,7 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
     end do
 #   endif
     call mma_allocate(qcm_group_names(igroup)%states,nstates,label='qcm_igroup')
-    qcm_group_names(igroup)%states = ''
+    qcm_group_names(igroup)%states(:) = ''
   else
     write(u6,*) 'unknown tag in qcmaquis_info_init'
     call abend()

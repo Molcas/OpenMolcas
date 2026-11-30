@@ -40,7 +40,7 @@ real(kind=wp), external :: ddot_
 irc = 0
 
 iTyp = 2
-nEnrVec(:) = nMP2Vec
+nEnrVec(:) = nMP2Vec(:)
 
 ! Initialize SOS-MP2 energy correction.
 ! -------------------------------------

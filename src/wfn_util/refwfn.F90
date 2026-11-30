@@ -165,7 +165,7 @@ subroutine refwfn_info()
     call mma_allocate(typestring,sum(ref_nbas(1:nsym)))
     call mh5_fetch_dset(refwfn_id,'MO_TYPEINDICES',typestring)
     call tpstr2orb(ref_nsym,ref_nbas,typestring,nfro,nish,nras1,nras2,nras3,nssh,ndel)
-    nash = nras1+nras2+nras3
+    nash(:) = nras1(:)+nras2(:)+nras3(:)
     call mma_deallocate(typestring)
     ! Leon 14/6/2017 -- do not read CI vectors if NEVPT2 is attempted
     ! because for now we only support DMRG-NEVPT2
@@ -197,7 +197,7 @@ subroutine refwfn_info()
     call WR_RASSCF_Info(refwfn_id,2,iAd15,NACTEL,ISPIN,REF_NSYM,STSYM,NFRO,NISH,NASH,NDEL,REF_NBAS,8,BNAME,(LenIn+8)*MXORB,NCONF, &
                         HEADER,144,TITLE,4*18*mxTit,POTNUC,LROOTS,NROOTS,IROOT,MXROOT,NRAS1,NRAS2,NRAS3,NHOLE1,nElec3,IFQCAN, &
                         lWeight)
-    nssh = ref_nbas-nfro-nish-nash-ndel
+    nssh(:) = ref_nbas(:)-nfro(:)-nish(:)-nash(:)-ndel(:)
 # ifdef _HDF5_
   end if
 # endif

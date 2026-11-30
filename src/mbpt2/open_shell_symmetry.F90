@@ -508,7 +508,7 @@ subroutine ReadConventional(ierr)
   if (.not. MemoryOK(needed+real(nb,kind=wp)**2+Four)) return
   do g=1,ns
     call mma_allocate(blocks(g)%metric,blocks(g)%np,blocks(g)%np,label='symmetry AO pair metric')
-    blocks(g)%metric = Zero
+    blocks(g)%metric(:,:) = Zero
   end do
   call mma_allocate(buffer,nb*nb+1,label='ORDINT symmetry row')
 
@@ -991,7 +991,7 @@ subroutine TransformPairs(ierr)
     end do
     if (cho) then
       call mma_allocate(blocks(g)%projected,nq,nglobal,label='global symmetry OV vectors')
-      blocks(g)%projected = Zero
+      blocks(g)%projected(:,:) = Zero
       start = blocks(g)%voff+1
       if ((np > 0) .and. (nq > 0) .and. (nlocal > 0)) &
         call DGEMM_('T','N',nq,nlocal,np,One,projection,np,blocks(g)%vectors,np,Zero,blocks(g)%projected(1,start),nq)
@@ -1001,7 +1001,7 @@ subroutine TransformPairs(ierr)
     else
       call mma_allocate(blocks(g)%kernel,nq,nq,label='symmetry OV integral kernel')
       call mma_allocate(work,np,1,label='symmetry metric projection')
-      blocks(g)%kernel = Zero
+      blocks(g)%kernel(:,:) = Zero
       if ((np > 0) .and. (nq > 0)) then
         do q=1,nq
           if (mod(q-1,workers) /= rankid) cycle

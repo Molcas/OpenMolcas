@@ -267,7 +267,7 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
         call Quit_OnUserError()
       end if
       do i=1,size(Geom)
-        Geom(i)%Coord = ThisGeom(i)%Coord
+        Geom(i)%Coord(:) = ThisGeom(i)%Coord(:)
       end do
       call mma_deallocate(ThisGeom)
     else
@@ -359,7 +359,7 @@ function Out_Raw(Array)
   j = 0
   do i=1,size(Geom)
     if (Geom(i)%FileNum == 0) cycle
-    Array(j+1:j+3) = Geom(i)%Coord
+    Array(j+1:j+3) = Geom(i)%Coord(:)
     j = j+3
   end do
   Out_Raw = j
@@ -632,7 +632,7 @@ subroutine AdaptSym(Thr)
       end if
     end do
     ! Make sure the axes that should be zero are exactly zero
-    Geom(i)%Coord = merge([Zero,Zero,Zero],Aver/real(nOp,kind=wp),ZeroAxis)
+    Geom(i)%Coord(:) = merge([Zero,Zero,Zero],Aver/real(nOp,kind=wp),ZeroAxis)
   end do
   if (Moved) call WarningMessage(0,'Warning! XYZ coordinates will be modified to match the specified/detected symmetry. '// &
                                  'Use SYMT = 0.0 if this is not desired.')

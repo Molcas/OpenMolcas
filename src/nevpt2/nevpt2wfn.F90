@@ -108,7 +108,7 @@ subroutine nevpt2wfn_init(create_h5)
     !call mh5_init_attr (pt2wfn_id,'STATE_ROOTID',1,[nr_states],MultGroup%state)
 
     !> setup dummy root to state translation
-    root2state = 0
+    root2state(:) = 0
     do i=1,nr_states
       root2state(i) = i
     end do
@@ -116,7 +116,7 @@ subroutine nevpt2wfn_init(create_h5)
     call mh5_init_attr(pt2wfn_id,'STATE_ROOTID',1,[nr_states],root2state)
 
     !> setup dummy root to state translation - part 2 -
-    root2state = 0
+    root2state(:) = 0
     do i=1,nr_states
       root2state(i) = MultGroup%state(i)
     end do

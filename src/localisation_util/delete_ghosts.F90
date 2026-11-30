@@ -266,7 +266,7 @@ call mma_deallocate(iD)
 nDel(:) = nDel(:)+nSsh(:)-n_OK(:)
 nSsh(:) = n_OK(:)
 
-CMO(1:NCMO) = LCMO%A0
+CMO(1:NCMO) = LCMO%A0(:)
 
 call Deallocate_DT(SQ)
 call Deallocate_DT(LCMO)
