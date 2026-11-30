@@ -11,6 +11,8 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
+#include "intent.fh"
+
 module Shannon_Start_Mod
 
 implicit none
@@ -50,7 +52,7 @@ subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
   implicit none
   real(kind=wp), intent(inout) :: CMO(NTOT2), DMAT(NACPAR)
-  real(kind=wp), intent(in) :: OCC(NTOT)
+  real(kind=wp), intent(_IN_) :: OCC(NTOT)
   integer(kind=iwp), intent(in) :: nConf, Iter
   integer(kind=iwp) :: c0, c1, cr
 
@@ -89,7 +91,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
 
   implicit none
   real(kind=wp), intent(inout) :: CMO(NTOT2), DMAT(NACPAR)
-  real(kind=wp), intent(in) :: OCC(NTOT)
+  real(kind=wp), intent(_IN_) :: OCC(NTOT)
   integer(kind=iwp), intent(in) :: nConf, Iter
   integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp, ThrTrk = 1.0e-2_wp, TrkCap = 15.0_wp
