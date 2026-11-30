@@ -556,10 +556,17 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
     real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
     integer(kind=iwp) :: m
-    ! QZ, QZ1: no BFGS correction for WMK
-    real(kind=wp) :: DMx, QZ(nP,0), QZ1(0), XMx2
-    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
+    real(kind=wp) :: DMx, XMx2
+    ! QZ, QZ1: no BFGS correction for WMK (nQN = 0); allocated with size 1
+    ! as in SOSCI_Second_Order, no zero-size automatic arrays
+    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:), QZ(:,:), QZ1(:)
+    call mma_allocate(QZ,nP,1,Label='QZ')
+    call mma_allocate(QZ1,1,Label='QZ1')
+    QZ(:,:) = Zero
+    QZ1(:) = Zero
     call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,0,QZ,QZ,QZ1,QZ1)
+    call mma_deallocate(QZ)
+    call mma_deallocate(QZ1)
     if (SO_Check_Requested()) then
       call mma_allocate(dR2,nOrbT,nOrbT,Label='dR2')
       call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR2,XMx2)
