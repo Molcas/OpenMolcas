@@ -2155,8 +2155,9 @@ subroutine CI_Faro_Init(iState,ms2)
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp), intent(in), optional :: ms2
   integer(kind=iwp) :: i, iLev, iSpin, iSym, k, nAct, nActEl, nFail, nOff(MxSym), nPrt, nRas(MxSym,3), nRasEl(3)
+  real(kind=wp) :: nDetC1
   logical(kind=iwp) :: Full
-  logical(kind=iwp), save :: Spin_Tabs_Checked = .false.
+  logical(kind=iwp), save :: Full_Note = .false., Spin_Tabs_Checked = .false.
   integer(kind=iwp), allocatable :: MaxEl(:), MinEl(:), nOrbP(:), OrbRas(:), OrbSym(:)
   ! the electrons and spin: those of the CI input; with ms2 (a determinant
   ! space at M_S = ms2/2 for transition densities between spins, RASSI)
@@ -2217,13 +2218,16 @@ subroutine CI_Faro_Init(iState,ms2)
     CI_Faro_Lev(iLev) = nOff(OrbSym(iLev))
   end do
   ! the tables of the full (C1) determinant space up front only as the
-  ! reference of MOLCAS_CI_VERIFY=SIGMA (for CAS always, for RAS/GAS for
-  ! small spaces)
+  ! reference of MOLCAS_CI_VERIFY=SIGMA, and only for small spaces (their
+  ! occupation patterns cost O(nDet*nPattern); RASSI sets up every pair)
   Full = .false.
   if (CI_Verify('SIGMA')) then
-    Full = (nPrt == 1)
-    if (.not. Full) &
-      Full = real(Faro_Binom((nActEl+iSpin-1)/2,nAct),kind=wp)*real(Faro_Binom((nActEl-iSpin+1)/2,nAct),kind=wp) <= 1.0e6_wp
+    nDetC1 = real(Faro_Binom((nActEl+iSpin-1)/2,nAct),kind=wp)*real(Faro_Binom((nActEl-iSpin+1)/2,nAct),kind=wp)
+    Full = nDetC1 <= 1.0e6_wp
+    if ((.not. Full) .and. (.not. Full_Note)) then
+      write(u6,'(1X,A,ES10.3,A)') 'Faroald: ',nDetC1,' determinants in the full space (> 1e6): its sigma check is skipped'
+      Full_Note = .true.
+    end if
   end if
   if (present(ms2)) then
     call Faro_Init(nActEl,nAct,iSpin,Full,ms2=ms2)
