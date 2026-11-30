@@ -73,6 +73,7 @@ use OFembed, only: Do_OFemb
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
+use Schur_Solver, only: Schur_DirectH_End
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 #ifdef _DMRG_
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
@@ -272,6 +273,7 @@ STATELOOP: do IGROUP=1,NGROUP
 
     if (ICONV /= 0) then
       ! No convergence. Skip the rest of the calculation.
+      call Schur_DirectH_End()
       IRETURN = _RC_NOT_CONVERGED_
       exit STATELOOP
     end if
@@ -305,6 +307,8 @@ STATELOOP: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
+    ! End of direct case H for a gradient (DENS done); a no-op otherwise
+    call Schur_DirectH_End()
     !! Save many quantities needed for gradient calculations
     if (nStpGrd == 2) call SavGradParams(1,IDSAVGRD)
 

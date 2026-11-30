@@ -40,7 +40,7 @@ subroutine PCG_Iterate(UseSchur,Lambda,ICONV)
   ! rNorm (caspt2_module) its norm. iVecC and iVecC2 are used as scratch (search direction p, (H0-E0)*p).
   ! With MaxIt = 0 only the diagonal approximation X = D^-1 (-RHS) is formed.
   ! UseSchur  in   eliminate case H by the Schur complement (only used with MaxIt > 0)
-  ! Lambda    in   the lambda equation is solved (changes only the printed title)
+  ! Lambda    in   the lambda equation is solved (the printed title; with direct case H, where lambda_H is kept)
   ! ICONV     out  0 if converged (or MaxIt = 0), 16 if not converged in MaxIt iterations
 
   logical(kind=iwp), intent(in) :: UseSchur, Lambda
@@ -122,7 +122,7 @@ subroutine PCG_Iterate(UseSchur,Lambda,ICONV)
         else
           call POVLVEC(iRHS,iVecX,ECORR)
           write(u6,'(1X,I3,1X,10F12.6)') ITER,ECORR(0,1),ECORR(0,2)+ECORR(0,3),ECORR(0,4),ECORR(0,5),ECORR(0,6)+ECORR(0,7), &
-            ECORR(0,8)+ECORR(0,9),ECORR(0,10)+ECORR(0,11),ECORR(0,12)+ECORR(0,13),ECORR(0,0),rNorm
+                                         ECORR(0,8)+ECORR(0,9),ECORR(0,10)+ECORR(0,11),ECORR(0,12)+ECORR(0,13),ECORR(0,0),rNorm
         end if
         call XFLUSH(u6)
       end if
@@ -144,7 +144,7 @@ subroutine PCG_Iterate(UseSchur,Lambda,ICONV)
   end if
 
   if (Schur) then
-    call Schur_Finish(IVECT)
+    call Schur_Finish(IVECT,Lambda)
     call TIMING(CPU1,CPU,TIO1,TIO)
     if (iPrGlb >= USUAL) write(u6,'(1x,a,i4,a,f12.2,a)') 'Schur solver: ',ITER,' iterations, ',CPU1-CPU0,' s CPU'
   end if
@@ -165,7 +165,7 @@ subroutine Print_Header(Lambda)
   end if
   write(u6,'(A)') repeat('-',125)
   write(u6,'(2X,A)') 'IT.      VJTU        VJTI        ATVX        AIVX        VJAI        BVAT        BJAT        BJAI'// &
-    '        TOTAL       RNORM  '
+                     '        TOTAL       RNORM'
   write(u6,'(A)') repeat('-',125)
 
 end subroutine Print_Header

@@ -31,6 +31,7 @@ use caspt2_global, only: LURHS
 use caspt2_module, only: IOFFRHS
 use IO_Stamp_Mod, only: IO_Count_H
 use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2
+use Schur_Solver, only: Schur_H_Read
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
@@ -45,10 +46,13 @@ integer(kind=iwp) :: IDISK, NWPROC
 integer(kind=iwp) :: IEND, ISTA, JEND, JSTA, LDW, mpt_W, myRank
 #endif
 
+! With the direct-H option (HDIRect) case H is never written on disk: the block is copied from memory
+! (Schur_H_Read aborts if the vector has no case H in memory)
+if ((.not. HOnDisk) .and. ((iCASE == iCaseH1) .or. (iCASE == iCaseH2))) then
+  call Schur_H_Read(NIN,NIS,lg_W,iCASE,iSYM,iVEC)
+  return
+end if
 call IO_Count_H(iCASE,.false.)
-! With the direct-H option (HDIRect) case H is never written, so its blocks on disk are zeros or stale data
-if ((.not. HOnDisk) .and. ((iCASE == iCaseH1) .or. (iCASE == iCaseH2))) &
-  call SysAbendMsg('RHS_READ','case H is not stored on disk with HDIRect,','this run type must not use HDIRect')
 
 #ifdef _MOLCAS_MPP_
 if (Is_Real_Par()) then

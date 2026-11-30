@@ -17,6 +17,7 @@ use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift
 use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use SC_NEVPT2, only: SC_NEVPT2_res, SC_prop
+use Schur_Solver, only: DirectH_Grad, Schur_Lambda_RHS
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -39,6 +40,9 @@ if ((HZERO == 'DYALL') .and. (real_shift == Zero) .and. (imag_shift == Zero) .an
   !! The correlation energy of the target state for the plane NEVPT2 is stationary
   !! Note that IVECL for SC-NEVPT2 is in an MO (contravariant) basis
   call RHS_ZERO(iVecL)
+else if (DirectH_Grad) then
+  ! Direct case H (Schur_Solver): the same right-hand side as below, its case-H part in memory
+  call Schur_Lambda_RHS(IVECX,IRHS,iVecL)
 else
   !! 1) Calculate the derivative of the CASPT2 energy with respect
   !!    to the amplitude.
