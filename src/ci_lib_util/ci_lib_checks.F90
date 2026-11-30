@@ -350,25 +350,25 @@ end subroutine CI_SG_Spin_PDM_G
 !> SGUGA transition 1-RDM and spin 1-TDM (sg_trans_pdm) of state iState;
 !> for GAS in the relaxed space.
 subroutine CI_SG_Trans_PDM_G(iState,B,K,n,LSM,nA,TS,TSS,Spin)
-integer(kind=iwp), intent(in) :: iState, n, LSM, nA
-real(kind=wp), intent(in) :: B(n), K(n)
-real(kind=wp), intent(out) :: TS(nA*nA), TSS(nA*nA)
-logical(kind=iwp), intent(in) :: Spin
-integer(kind=iwp) :: iR, nR
-real(kind=wp), allocatable :: BR(:), KR(:)
-iR = CI_Lib_Space(iState)%iRel
-if (iR > 0) then
-  nR = CIS(iR)%NCSF(LSM)
-  call mma_allocate(BR,nR,Label='BR')
-  call mma_allocate(KR,nR,Label='KR')
-  call CI_SG_Rel_Embed(iState,LSM,n,B,BR)
-  call CI_SG_Rel_Embed(iState,LSM,n,K,KR)
-  call sg_trans_pdm(SGS(iR),CIS(iR),EXS(iR),BR,KR,nR,LSM,nA,TS,TSS,Spin)
-  call mma_deallocate(KR)
-  call mma_deallocate(BR)
-else
-  call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),B,K,n,LSM,nA,TS,TSS,Spin)
-end if
+  integer(kind=iwp), intent(in) :: iState, n, LSM, nA
+  real(kind=wp), intent(in) :: B(n), K(n)
+  real(kind=wp), intent(out) :: TS(nA*nA), TSS(nA*nA)
+  logical(kind=iwp), intent(in) :: Spin
+  integer(kind=iwp) :: iR, nR
+  real(kind=wp), allocatable :: BR(:), KR(:)
+  iR = CI_Lib_Space(iState)%iRel
+  if (iR > 0) then
+    nR = CIS(iR)%NCSF(LSM)
+    call mma_allocate(BR,nR,Label='BR')
+    call mma_allocate(KR,nR,Label='KR')
+    call CI_SG_Rel_Embed(iState,LSM,n,B,BR)
+    call CI_SG_Rel_Embed(iState,LSM,n,K,KR)
+    call sg_trans_pdm(SGS(iR),CIS(iR),EXS(iR),nR,BR,LSM,nR,KR,LSM,nA,TS,TSS,Spin)
+    call mma_deallocate(KR)
+    call mma_deallocate(BR)
+  else
+    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),n,B,LSM,n,K,LSM,nA,TS,TSS,Spin)
+  end if
 end subroutine CI_SG_Trans_PDM_G
 
 !> Exact SGUGA diagonal <I|H|I> of state iState (Mode 'FAST': sg_hdiag_fast,

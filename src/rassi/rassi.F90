@@ -20,6 +20,7 @@ use frenkel_global_vars, only: doCoul, doExcitonics, eNucB, vNucB
 use kVectors, only: k_Vector
 use Molcas, only: MxRoot
 use mspt2_eigenvectors, only: deinit_mspt2_eigenvectors
+use RASSI_CI_Lib, only: RASSI_CI_Report
 use rassi_aux, only: CMO1, CMO2, DMAB, ipglob, jDisk_TDM, Job_Index, TocM
 use rassi_data, only: NBASF, NBSQ, NBST, NTDMZZ
 use rassi_global_arrays, only: EIGVEC, ESHFT, HAM, HDIAG, JBNUM, LROOT, SFDYS, SODYSAMPS, SODYSAMPSI, SODYSAMPSR
@@ -127,6 +128,7 @@ do JOB1=1,NJOB
     call GTDMCTL(PROP,JOB1,JOB2,OVLP,DYSAMPS,NZ,IDISK)
   end do
 end do
+call RASSI_CI_Report()
 
 #ifdef _HDF5_
 call mh5_put_dset(wfn_overlap,OVLP,[NSTATE,NSTATE],[0,0])

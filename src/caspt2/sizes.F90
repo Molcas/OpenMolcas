@@ -22,15 +22,22 @@ subroutine SIZES()
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use Symmetry_Info, only: Mul
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+#endif
 use PrintLevel, only: USUAL
 use SUPERINDEX, only: SUPINI
 use Cholesky, only: NumCho
+use ChoCASPT2, only: iALGO
+use Case_Pairs, only: Cpl_Block, Cpl_N1
 use EQSOLV, only: IFCOUP, NLIST, NLSTOT
-use caspt2_global, only: do_csf, do_grad, do_nac, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, NCMO
+use caspt2_global, only: do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar, if_invaria, if_SSDM, ipea_shift, iPrGlb, &
+                         nAmp_OLagNS, NCMO, NTAT, NTORB
 use Orbital_Spaces, only: nAsh
-use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, MxCI, nAshT, nASup, nBasT, nBSqT, nBTri, nCases, &
-                         nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, nSMx, nSsh, nState, &
-                         nSym, nTGTU, nTU, nTUV, Zeta
+use caspt2_module, only: HZero, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iSCF, MaxIt, MxCI, nAshT, nASup, nBasT, nBSqT, &
+                         nBTri, nCases, nConf, nFroT, nG1, nG2, nG3Tot, nIMx, nInDep, nISh, nIshT, nISup, nOrb, nOSqT, nOTri, &
+                         nSMx, nSsh, nSshT, nState, nSym, nTGTU, nTU, nTUV, Zeta
+use SC_NEVPT2, only: SC_Prop
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: NAMX
 #endif
@@ -40,13 +47,13 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "warnings.h"
-integer(kind=iwp) :: ICASE, ICASE1, ICASE2, ISL1, ISL2, ISL3, ISYM, ISYM1, ISYM2, M, M11, M12, M21, M22, M31, MAXAIS, MC1S1DER, &
-                     MC2DER, MEMBASE, MINBUF, MMX, MXLeft, MXLFT, N, NAS, NAS1, NAS2, NBOTTOM, NCH, nCLag, NCX, NDD, NEED, NEED0, &
-                     NFIA, NFIT, NFTA, NG02, NG10, NG12, NG20, NG30, NGARR, ngrad, ngrad1, ngrad10, ngrad11, ngrad11_1, ngrad11_2, &
-                     ngrad2, ngrad3, ngrad4, ngrad5, ngrad6, ngrad6_1, ngrad6_2, ngrad6_3, ngrad6_4, ngrad7, ngrad7_1, ngrad7_2, &
-                     ngrad8, ngrad9, NIN, NIN1, NIS, NIS1, NIS2, NMKRHS, NMX, NNEVE4, nOLag, nOMax, NPLBUF, NPoly, nPrp, nPrp1, &
-                     nPrp2, nRHSP, nSgm1, nSgm2, nSigma, nSigma_inner, nSigma_outer, NSLag, nTG1, nTG2, nTG3, NumChT, nV, nVCUtil, &
-                     nWLag, NX
+integer(kind=iwp) :: ICASE, ICASE1, ICASE2, ISL1, ISL2, ISL3, ISYM, ISYM1, ISYM2, M, M11, M12, M21, M22, MAXAIS, MEMBASE, MINBUF, &
+                     MINPIQK, MMX, MRHS, MXLeft, MXLFT, N, NAS, NAS1, NAS2, NBOTTOM, NCH, nCLag, NCX, NDD, nDens, NEED, NEED0, &
+                     NFIA, NFIT, NFTA, NG02, NG10, NG12, NG20, NG30, NGARR, ngrad, ngrad1, ngrad10, ngrad11, ngrad2, ngrad2_1, &
+                     ngrad2_2, ngrad3, ngrad4, ngrad5, ngrad6, ngrad6_1, ngrad6_2, ngrad6_3, ngrad6_4, ngrad7, ngrad7_1, ngrad7_2, &
+                     ngrad8, ngrad9, NIN, NIN1, NIN2, NIS, NIS1, NIS2, NMKRHS, nMS_Res, NMX, NNEVE4, nOcc, nOLag, nOLagFro4, &
+                     nOMax, NPLBUF, NPoly, nPrp, nPrp1, nPrp2, nRHSP, nSgm1, nSgm2, nSigma, nSigma_inner, nSigma_outer, NSLag, &
+                     nTG1, nTG2, nTG3, NumChT, nV, nVCUtil, nWLag, NX, NXA, NXS
 real(kind=wp) :: XX, YY
 integer(kind=iwp), parameter :: iState = 1, Magic = 119000
 integer(kind=iwp), external :: iParDiv
@@ -92,7 +99,7 @@ if (CI_Lib_Space(iState)%nActEl > 0) then
   !write(u6,*)
   ! For NEVPT2 (MKNEVE4)
   if (HZERO == 'DYALL') then
-    NNEVE4 = NBOTTOM+NCONF+MXCI+(2*MXCI+3*CI_Lib_Space(iState)%nLev**2+2)*CI_Lib_Space(iState)%nLev
+    NNEVE4 = NBOTTOM+NCONF+MXCI+(2*MXCI+5*CI_Lib_Space(iState)%nLev**2+2)*CI_Lib_Space(iState)%nLev
     NPOLY = max(NPOLY,NNEVE4)
   end if
 end if
@@ -207,12 +214,20 @@ MMX = 0
 do ICASE=1,13
   do ISYM=1,NSYM
     NIN = NINDEP(ISYM,ICASE)
+    if (SC_prop) NIN = NASUP(ISYM,ICASE)
     if (NIN == 0) cycle
     NAS = NASUP(ISYM,ICASE)
     NIS = NISUP(ISYM,ICASE)
     NV = NAS*NIS
     if (NV == 0) cycle
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) then
+      M = 0
+      if (SC_Prop .and. (.not. do_grad) .and. (ICASE <= 11)) M = nTri_Elem(NAS)
+    else if (ICASE > 11) then
+#   else
     if (ICASE > 11) then
+#   endif
       M = 2*NV
     else
       M = 3*NV+nTri_Elem(NAS)
@@ -222,10 +237,13 @@ do ICASE=1,13
 end do
 
 NDD = 0
+NXA = 0
+NXS = 0
 do ICASE=1,13
   do ISYM=1,NSYM
     NX = 0
     NIN = NINDEP(ISYM,ICASE)
+    if (SC_prop) NIN = NASUP(ISYM,ICASE)
     if (NIN > 0) then
       NIS = NISUP(ISYM,ICASE)
       if (NIS > 0) then
@@ -235,11 +253,13 @@ do ICASE=1,13
         write(u6,*) ' NIN,NAS,NIS:',NIN,NAS,NIS
         write(u6,*) ' NIMX,NSMX:',NIMX,NAMX
 #       endif
-        if ((ICASE == 2) .or. (ICASE == 3)) NX = NIN*NIMX**2
-        if ((ICASE == 6) .or. (ICASE == 7)) NX = NIN*NSMX*NIMX**2
-        if ((ICASE == 8) .or. (ICASE == 9)) NX = NIN*NSMX**2
-        if ((ICASE == 10) .or. (ICASE == 11)) NX = NIN*NIMX*NSMX**2
-        if ((ICASE == 12) .or. (ICASE == 13)) NX = max(NAS*NIMX**2,NIS*NSMX**2)
+        if ((ICASE == 2) .or. (ICASE == 3)) NX = iPARDIV(NIN,0)*NIMX**2
+        if ((ICASE == 6) .or. (ICASE == 7)) NX = iPARDIV(NIN,0)*NSMX*NIMX**2
+        if ((ICASE == 8) .or. (ICASE == 9)) NX = iPARDIV(NIN,0)*NSMX**2
+        if ((ICASE == 10) .or. (ICASE == 11)) NX = iPARDIV(NIN,0)*NIMX*NSMX**2
+        if ((ICASE == 12) .or. (ICASE == 13)) NX = max(iPARDIV(NAS,0)*NIMX**2,iPARDIV(NIS,0)*NSMX**2)
+        NXA = max(NXA,iPARDIV(NIN,0)*NIS)
+        NXS = max(NXS,NIN*iPARDIV(NIS,0))
       end if
     end if
 #   ifdef _DEBUGPRINT_
@@ -248,6 +268,11 @@ do ICASE=1,13
     NDD = max(2*NX,NDD)
   end do
 end do
+
+! diadns_mpp holds the row stripes of the two amplitudes (NXA each) with the send buffer of the redistribution (NXS) or DIADNS
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) NDD = 2*NXA+max(NDD,NXS)
+#endif
 
 #ifdef _DEBUGPRINT_
 write(u6,*) '       DIADNS needs the maximum, or NDD=',NDD
@@ -281,203 +306,280 @@ write(u6,'(1x,a,i8)') 'NBAST*(NBAST+1)',NBAST*(NBAST+1)
 ! memory used for them are not counted (as in other steps)
 ngrad = 0
 if (do_grad) then
+  ! RHS_ALLO arrays are mma only in serial runs
+  MRHS = 1
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) MRHS = 0
+# endif
+
   ! memory in caspt2_grad
   nCLag = nConf*nState
   nOLag = NBSQT
   NSLag = nState*nState
   nWLag = NBTRI
-  ngrad1 = NBSQT*4+nCLag*2+nOLag*2+nSLag*2+nWLag+NBSQT*2+nAshT**2
+  ngrad1 = NCMO+NTORB+NTAT+NBSQT*4+nCLag*2+nOLag*2+nSLag+nWLag+NBSQT*2
   if (IFXMS .or. IFRMS) ngrad1 = ngrad1+NBSQT
   if (IFDW .and. (zeta >= Zero)) ngrad1 = ngrad1+nState**2
   if (do_nac) ngrad1 = ngrad1+NBSQT
   if (nFroT /= 0) ngrad1 = ngrad1+nFroT**2
+  if (if_SSDM) ngrad1 = ngrad1+nAshT**2
+  if ((nFroT /= 0) .and. IfChol) ngrad1 = ngrad1+nAshT**2
 
+  ! memory in the whole dens (DMAT, LISTS, DPT, DSUM, VECROT)
+  ngrad2_1 = NOTRI+NLSTOT+2*NOSQT+nState
   ! "base" memory in dens
   nch = 0
   !if (IfChol) nch = nvloc_chobatch(1)
-  ngrad2 = NOSQT*2+NBSQT*9+2*max(nbast**2,nch)+2*nAshT**2
-  if ((nFroT /= 0) .or. (.not. if_invaria)) ngrad2 = ngrad2+2*NBSQT
+  ngrad2 = ngrad2_1+NBSQT*9+2*max(nbast**2,nch)+3*nAshT**2
   if (do_csf) ngrad2 = ngrad2+NBSQT
-  ngrad2 = ngrad2+nAshT**2
-  if (.not. if_invaria) ngrad2 = ngrad2+nAshT**2
+  if (.not. if_invar) ngrad2 = ngrad2+2*nAshT**2
+  ! DIA, DI (until the frozen part)
+  ngrad2_2 = 0
+  if ((nFroT /= 0) .or. (.not. if_invaria)) ngrad2_2 = 2*NBSQT
 
-  membase = MXLEFT-ngrad1-ngrad2-NBOTTOM
+  membase = MXLEFT-ngrad1-ngrad2-ngrad2_2-NBOTTOM
 
-  ! gradient: residual
-  ngrad3 = NSIGMA-NBOTTOM
-
-  ! gradient: density (trdns2o)
-  ngrad4 = NDD*3/2
-
-  ! gradient: off-diagonal derivatives (sigder)
   NFIT = sum(NASH(1:NSYM)*NISH(1:NSYM))+1
   NFIA = sum(NSSH(1:NSYM)*NISH(1:NSYM))+1
   NFTA = sum(NSSH(1:NSYM)*NASH(1:NSYM))+1
 
-  MMX = 0
-  do ICASE1=1,11
-    do ISYM1=1,NSYM
-      NIS1 = NISUP(ISYM1,ICASE1)
-      NAS1 = NASUP(ISYM1,ICASE1)
-      NIN1 = NINDEP(ISYM1,ICASE1)
-      NSGM2 = NIS1*NAS1
-      NSGM1 = 1
-      if (ICASE1 == 1) then
-        NSGM1 = NASH(ISYM1)*NISH(ISYM1)
-      else if (ICASE1 == 4) then
-        NSGM1 = NASH(ISYM1)*NSSH(ISYM1)
-      else if ((ICASE1 == 5) .and. (ISYM1 == 1)) then
-        NSGM1 = NIS1
-      end if
-      M11 = NSGM2+NSGM1
-      M12 = 2*iPARDIV(NSGM2,0)+NSGM2
-      if (ICASE1 <= 11) then
-        M12 = M12+iPARDIV(max(NSGM2,nTri_Elem(NAS1)),0)
-      else
-        M12 = M12+iPARDIV(NSGM2,0)
-      end if
-      do ICASE2=ICASE1+1,NCASES
-        ! All couplings: the memory estimate must cover every use, whatever Cpl_Code excludes
-        if (IFCOUP(ICASE2,ICASE1) == 0) cycle
-        do ISYM2=1,NSYM
-          NIS2 = NISUP(ISYM2,ICASE2)
-          NAS2 = NASUP(ISYM2,ICASE2)
-          NCX = NIS2*NAS2
-          ! first loop
-          M21 = M11+2*iPARDIV(NCX,0)
-          M31 = M11-NSGM1+iPARDIV(NCX,0)
-          if (iCASE1 <= 11) then
-            ! C1S1DER
-            MC1S1DER = iPARDIV(NAS1*NAS1+NIN1*NIS1+NAS1*NIN1,0)
-            M31 = M31+iPARDIV(NSGM2,0)+max(MC1S1DER+NAS1*NAS1,iPARDIV(NSGM2,0))
-          end if
+  ! MS_Res
+  nMS_Res = 0
+  if (IFMSCOUP) nMS_Res = NG1+NG2+NG3TOT+max(5*MXCI+NASHT**4+3*NASHT**2,MRHS*NVCUTIL)
 
-          ! second loop
-          M22 = NSGM1+iPARDIV(NCX,0)
-          if (ICASE2 <= 11) then
-            ! C2DER
-            MC2DER = iPARDIV(NAS2*(2*NIS2+max(NAS2,NIS2)),0)
-            M22 = M22+NAS2*NAS2+MC2DER
-          end if
-          M = max(M21,M31,M12,M22)
-          MMX = max(M,MMX)
+  ! gradient: residual
+  ngrad3 = NSIGMA-NBOTTOM
+  if (MAXIT /= 0) ngrad3 = ngrad3+2*(NFIT+NFIA+NFTA)
+  ngrad3 = max(ngrad3,nMS_Res)
+
+  ! gradient: density (trdns2o)
+  ngrad4 = 0
+  if (MAXIT /= 0) then
+    do ICASE1=1,13
+      do ISYM1=1,NSYM
+        if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
+        NSGM2 = NIS1*NAS1
+        NSGM1 = max(1,Cpl_N1(ICASE1,ISYM1,NIS1))
+        M = 2*MRHS*NSGM2
+        if (ICASE1 <= 11) M = max(3*MRHS*NSGM2,M+nTri_Elem(NAS1))
+        ngrad4 = max(ngrad4,M)
+        do ICASE2=ICASE1+1,13
+          if (IFCOUP(ICASE2,ICASE1) == 0) cycle
+          do ISYM2=1,NSYM
+            if (.not. Cpl_Block(ICASE2,ISYM2,NAS2,NIS2)) cycle
+            NCX = NIS2*NAS2
+            ngrad4 = max(ngrad4,NSGM2+NSGM1+(1+MRHS)*NCX)
+          end do
         end do
       end do
     end do
-  end do
-  ngrad5 = NFIT*2+NFIA*2+NFTA*2+max(MMX,maxval(NASUP(1:NSYM,1:11)**2))
+  end if
+
+  ! gradient: off-diagonal derivatives (sigder)
+  ngrad5 = 0
+  if (MAXIT /= 0) then
+    MMX = 0
+    do ICASE1=1,11
+      do ISYM1=1,NSYM
+        if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
+        NIN1 = NINDEP(ISYM1,ICASE1)
+        NSGM2 = NIS1*NAS1
+        NSGM1 = max(1,Cpl_N1(ICASE1,ISYM1,NIS1))
+        M11 = NSGM2+NSGM1
+        ! C1S1DER
+        M = MRHS*NSGM2
+        M12 = max(NSGM2+M,3*M,2*M+nTri_Elem(NAS1),2*M+NAS1**2+MRHS*NIN1*NIS1+NAS1*NIN1)
+        MMX = max(MMX,M12)
+        do ICASE2=ICASE1+1,NCASES
+          ! All couplings: the memory estimate must cover every use, whatever Cpl_Code excludes
+          if (IFCOUP(ICASE2,ICASE1) == 0) cycle
+          do ISYM2=1,NSYM
+            if (.not. Cpl_Block(ICASE2,ISYM2,NAS2,NIS2)) cycle
+            NIN2 = NINDEP(ISYM2,ICASE2)
+            NCX = NIS2*NAS2
+            ! first loop
+            M = NCX
+            if (ICASE2 > 11) M = MRHS*NCX
+            M21 = M11+MRHS*NCX+M
+            ! second loop (C2DER)
+            M22 = 0
+            if (ICASE2 <= 11) M22 = M11+NCX+2*NAS2**2+MRHS*NCX+max(MRHS*NCX,MRHS*NIN2*NIS2+NAS2*NIN2)
+            MMX = max(MMX,M21,M22)
+          end do
+        end do
+      end do
+    end do
+    ngrad5 = max(NFIT*2+NFIA*2+NFTA*2+MMX,maxval(NASUP(1:NSYM,1:11)**2))
+  end if
 
   ! gradient: CI derivatives (clagx)
-  ngrad6 = NG1*4+NG2*4+NG3TOT*2
-  ! CLagD (hmm, not for the A and C subspaces in parallel)
+  ngrad6 = NG1*4+NG2*4+iPARDIV(NG3TOT,NG2)*2
+  ! BDerNEV (before CLagX)
+  ngrad6_4 = 0
+  if (HZERO == 'DYALL') then
+    ngrad6 = NG1*3+NG2*3+iPARDIV(NG3TOT,NG2)
+    ngrad6_4 = 6*NASHT**2+2*NASHT**4+2*sum(NTUV(1:NSYM)**2)
+  end if
+  ngrad6 = ngrad6+ngrad6_4
+  ! CLagD
   MMX = 0
   do ICASE=1,11
     do ISYM=1,NSYM
       NIS = NISUP(ISYM,ICASE)
       NAS = NASUP(ISYM,ICASE)
       NIN = NINDEP(ISYM,ICASE)
-      M = 2*NAS**2+3*NIN*NIS+NAS*NIS
-      if (IFMSCOUP) M = M+NIN*NIS
+      if (NIN == 0) cycle
+      if ((MRHS == 0) .and. ((ICASE == 1) .or. (ICASE == 4))) cycle
       ! inside CLagDX
-      M = M+2*NAS**2+NAS*min(NAS,NIS)+NAS*NIN+NIN
+      M = NIN+NIN**2+2*NAS**2+NAS*NIN+MRHS*(NIN+NAS)*NIS
+      if (do_lindep .and. (NAS /= NIN)) then
+        if (IFMSCOUP) M = M+NIN*NAS
+        M = max(M,NIN+5*NAS**2+2*NAS+nTri_Elem(NAS))
+      end if
+      N = 0
+      if (IPEA_SHIFT /= Zero) N = nTri_Elem(NAS)
       select case (ICASE)
-        case (1)
-          M = M+nTri_Elem(NAS)+NG3TOT
+        case (1,4)
+          N = nTri_Elem(NAS)+3*iPARDIV(NG3TOT,NG2)/4
         case (2,3)
-          M = M+2*NASHT**4
-          if (IPEA_SHIFT /= Zero) M = M+nTri_Elem(NAS)
-        case (4)
-          M = M+nTri_Elem(NAS)+NG3TOT
-        case (5)
-          if (IPEA_SHIFT /= Zero) M = M+nTri_Elem(NAS)
-        case (6,7)
-          if (IPEA_SHIFT /= Zero) M = M+nTri_Elem(NAS)
-        case (8,9)
-          if (IPEA_SHIFT /= Zero) M = M+nTri_Elem(NAS)
-        case (10,11)
-          if (IPEA_SHIFT /= Zero) M = M+nTri_Elem(NAS)
+          N = N+2*NASHT**4
       end select
+      M = 2*NAS**2+max(M,N)
       MMX = max(M,MMX)
     end do
   end do
-  ngrad6_1 = MMX+NG3TOT
+  ngrad6_1 = MMX+iPARDIV(NG3TOT,NG2)
   ! CnstCLag (derfg3)
-  ngrad6_2 = NG3TOT+NCONF
-  MXLFT = membase-ngrad6-ngrad6_2
-  MXLFT = min(MXCI*(3*NASHT**2+NASHT),MXLFT)
-  ngrad6_2 = ngrad6_2+MXLFT
+  ngrad6_2 = NCONF+3*iPARDIV(NG3TOT,NG2)/4
+  if ((ISCF == 0) .and. (NASHT > 0)) then
+    ngrad6_2 = ngrad6_2+MXCI*(NASHT+3)
+    MXLFT = membase-ngrad6-ngrad6_2
+    MXLFT = max(3*(MXCI+NASHT),min(3*(MXCI+NASHT)*NASHT**2,MXLFT))
+    ngrad6_2 = ngrad6_2+MXLFT
+  end if
   ngrad6 = ngrad6+max(ngrad6_1,ngrad6_2)
   ! For NEVPT2
   if (HZERO == 'DYALL') then
     ! DERE4 (inside CLagX)
-    ngrad6_3 = NCONF+MXCI+(4*MXCI+5*CI_Lib_Space(iState)%nLev**2+ &
-               2*nTri_Elem(CI_Lib_Space(iState)%nLev**2))*CI_Lib_Space(iState)%nLev
-    ngrad6_4 = 6*NASHT**2+2*NASHT**4+2*sum(NTUV(1:NSYM)**2) ! BDerNEV (before CLagX)
-    ngrad6 = max(ngrad6,ngrad6_3)+ngrad6_4
+    N = MXCI+(NASHT+1)*(4*MXCI+5*NASHT**2+2*nTri_Elem(NASHT**2))
+    ngrad6_3 = 3*NASHT**2+N+(N+18)/19+1
+    ngrad6 = max(ngrad6,ngrad6_3+ngrad6_4)
   end if
 
   ! gradient: effective Hamiltonian (DerHEff)
-  NTG1 = NASHT**2
-  NTG2 = NASHT**4
-  NTG3 = nTri3_Elem(NTG1)
-  ngrad7 = NTG1+NTG2+NTG3
-  ! DerHeffX
-  MAXAIS = 0
-  do ICASE=1,13
-    do ISYM=1,NSYM
-      NIS = NISUP(ISYM,ICASE)
-      NAS = NASUP(ISYM,ICASE)
-      NIN = NINDEP(ISYM,ICASE)
-      M = 2*iPARDIV(NAS*NIS,0)
-      MAXAIS = max(M,MAXAIS)
+  ngrad7 = 0
+  if (IFMSCOUP) then
+    NTG1 = NASHT**2
+    NTG2 = NASHT**4
+    NTG3 = nTri3_Elem(NTG1)
+    ngrad7 = NTG1+NTG2+NTG3
+    ! DerHeffX
+    MAXAIS = 0
+    do ICASE=1,13
+      do ISYM=1,NSYM
+        NIS = NISUP(ISYM,ICASE)
+        NAS = NASUP(ISYM,ICASE)
+        M = 2*MRHS*NAS*NIS
+        MAXAIS = max(M,MAXAIS)
+      end do
     end do
-  end do
-  ngrad7_1 = MAXAIS
-  ! DERTG3
-  ngrad7_2 = MXCI*3+2*NASHT**2
-  MXLFT = membase-ngrad7-ngrad7_2
-  MXLFT = min(MXCI*(2*NASHT**2+4),MXLFT)
-  ngrad7_2 = ngrad7_2+MXLFT
-  ngrad7 = ngrad7+max(ngrad7_1,ngrad7_2)
+    ngrad7_1 = MAXAIS
+    ! DERTG3
+    ngrad7_2 = 3*MXCI
+    if ((ISCF == 0) .and. (NASHT > 0)) then
+      ngrad7_2 = ngrad7_2+NASHT*(MXCI+NASHT**2+2)+3*NASHT**2
+      MXLFT = membase-ngrad7-ngrad7_2
+      MXLFT = max(4*MXCI,min(4*MXCI*NASHT**2,MXLFT))
+      ngrad7_2 = ngrad7_2+MXLFT
+    end if
+    ngrad7 = max(ngrad7+max(ngrad7_1,ngrad7_2),nMS_Res)
+  end if
 
-  ! gradient: CI derivatives (DEPSAOff)
-  ngrad8 = 0
-  if (.not. if_invar) ngrad8 = 2*nConf
+  ! OLagFro4 for one density (EigDer2)
+  nOcc = nFroT+nIshT+nAshT
+  nOLagFro4 = 0
+  if (IFCHOL) then
+    nOLagFro4 = 2*nBasT**2
+    if (6*nOcc < 4*nBasT) nOLagFro4 = 3*nBasT*nOcc
+    nOLagFro4 = nOLagFro4+nBasT**2+nTri_Elem(nBasT)
+  end if
+
+  ! gradient: CI derivatives (CLagEig, DEPSAOff)
+  ngrad8 = NCONF+NASHT**2
+  if (.not. if_invar) then
+    M = NBSQT
+    if (IFCHOL) M = 3*NBSQT+nOLagFro4
+    ngrad8 = NCONF*NSTATE+NASHT**2+max(ngrad8,2*NCONF+2*NASHT**2,M)
+  end if
 
   ! gradient: kappa (orbital) derivatives
   !           (OLagNS_RI, OLagNS2, OLagVVVO)
   NumChT = 0
+  nAmp_OLagNS = 0
   if (IFCHOL) then
     call Get_iArray('NumCho',NumCho,nSym)
     NumChT = sum(NumCho(1:nSym))
-    ngrad9 = NumChT**2+1
+    ! Largest amplitude array of one case.
+    nAmp_OLagNS = maxval(NASUP(1:NSYM,:)*NISUP(1:NSYM,:))
+    if (do_csf) nAmp_OLagNS = max(nAmp_OLagNS,2*maxval(NASUP(1:NSYM,[1,4,5])*NISUP(1:NSYM,[1,4,5])))
+  end if
+  if (IFCHOL .and. (iALGO == 1)) then
+    ! MEMORY_ESTIMATE
+    MINPIQK = max(NASHT**3*max(NASHT,NISHT,NSSHT),(NASHT*max(NISHT,NSSHT))**2,NISHT**2*NSSHT*NASHT,NSSHT**2*max(NISHT,NASHT))
+    ngrad9 = nAmp_OLagNS+MINPIQK+2+4*max(NISHT,NASHT)*max(NASHT,NSSHT)
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) ngrad9 = ngrad9+iPARDIV(nAmp_OLagNS,maxval(NASUP(1:NSYM,:)))
+#   endif
+    N = 1
   else
-    ngrad9 = (NISHT+NASHT)**2*NBAST**2+1
+    ! OLagNS2
+    ngrad9 = 5*nBasT**2+MRHS*max(maxval(NASUP(1:NSYM,[1,4,5])*NISUP(1:NSYM,[1,4,5])), &
+                                 maxval(NASUP(1:NSYM,[2,6,8,10,12])*NISUP(1:NSYM,[2,6,8,10,12])+ &
+                                        NASUP(1:NSYM,[3,7,9,11,13])*NISUP(1:NSYM,[3,7,9,11,13])))
+    N = (NISHT+NASHT)**2*nBasT**2
+  end if
+  ! OLagVVVO
+  M = 3*nBasT**2+1
+  if (IFCHOL) M = M+nBasT**2+nTri_Elem(nBasT)
+  if (IFCHOL .and. IFMSCOUP) M = max(M,NumChT**2)
+  ngrad9 = max(1,NumChT**2)+N+max(ngrad9,2*nBasT**2+M)
+  ! Fock transformation of the frozen-inactive density
+  if (IFCHOL .and. ((nFroT /= 0) .or. (.not. if_invaria))) then
+    nDens = 2
+    if (nFroT /= 0) nDens = 4
+    M = nBasT**2*(nDens+1)
+    if ((2+4*nDens)*nOcc < 4*nDens*nBasT) M = nBasT*nOcc*(nDens+2)
+    M = 2*nDens*NBSQT+M+nBasT**2+nTri_Elem(nBasT)
+    if (nFroT /= 0) M = M+2*NBSQT
+    ngrad9 = max(ngrad9,M)
   end if
 
   ! gradient: state-specific density matrix
   ngrad10 = 0
   ! IFCHOL is always true
-  if (if_SSDM) ngrad10 = NCONF+NumChT**2+2*nBasT**2+2*NumChT+NBSQT
+  if (IFCHOL) ngrad10 = NumChT**2+2*nBasT**2+2*NumChT+NASHT+nBasT*NASHT*(NumChT+2)+nTri_Elem(nBasT)
 
   ! memory in XMS (XMS_Grad)
   ngrad11 = 0
-  if (IFMSCOUP) then
-    ngrad11_1 = NCONF*4+2*NASHT**2+2*NASHT**4+NASHT**6
-    ngrad11_2 = 3*NASHT**2+NBSQT*4+NCONF
-    ngrad11 = max(ngrad11_1,ngrad11_2)
+  if (IFXMS .or. IFRMS) then
+    M = NBSQT
+    if (IFCHOL) M = 3*NBSQT+nOLagFro4
+    if (.not. if_equalW) M = max(M,NBSQT+ngrad10)
+    ngrad11 = 3*NASHT**2+max(3*NCONF+MXCI,4*NBSQT+max(NCONF,M))
   end if
+  if (.not. if_SSDM) ngrad10 = 0
 
   !! NPRP1 corresponds to trdns2d
-  ngrad = NBOTTOM+ngrad1+ngrad2+max(ngrad3,ngrad4,ngrad5,ngrad6,ngrad7,ngrad8,ngrad9,ngrad10,ngrad11,NPRP1-NBOTTOM)
+  ngrad = NBOTTOM+ngrad1+max(ngrad2_1+max(ngrad3,ngrad4),NPRP1-NBOTTOM-NCMO+nState, &
+                             ngrad2+max(ngrad2_2+max(ngrad5,ngrad6,ngrad7,ngrad9),ngrad8,ngrad10),ngrad11)
 
 # ifdef _DEBUGPRINT_
   write(u6,*) ' PRP3) Gradient.'
   write(u6,*)
   write(u6,'(1x,a,i12,a)') 'NBOTTOM        :',NBOTTOM,' (essential)'
   write(u6,'(1x,a,i12,a)') 'caspt2_grad    :',ngrad1,' (essential)'
-  write(u6,'(1x,a,i12,a)') 'dens           :',ngrad2,' (essential)'
-  write(u6,'(1x,a,i12)') '(Part of) PRP1 :',NPRP1-NBOTTOM
+  write(u6,'(1x,a,i12)') 'dens           :',ngrad2
+  write(u6,'(1x,a,i12)') '(Part of) PRP1 :',NPRP1-NBOTTOM-NCMO+nState
   write(u6,'(1x,a,i12)') 'caspt2_res     :',ngrad3
   write(u6,'(1x,a,i12)') 'trnds2o        :',ngrad4
   write(u6,'(1x,a,i12)') 'sigder         :',ngrad5

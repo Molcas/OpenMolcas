@@ -216,7 +216,7 @@ type InputTable
   ! DOSC      Do SC-NEVPT2 energy
   logical(kind=iwp) :: DOSC = .true.
   ! SC_thres  Threshold for avoiding vanishing denominators
-  real(kind=wp) :: SC_thres = 1.0e-9_wp
+  real(kind=wp) :: SC_thres = 1.0e-14_wp
   ! SCPF      Choose the SC-NEVPT2 perturber functions
   !           'SPLIT' = P and M kept apart, 'MERGE' = one per index set (consistent with QCMaquis etc.)
   character(len=5) :: SCPF = 'SPLIT'
