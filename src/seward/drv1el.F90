@@ -51,17 +51,16 @@ subroutine Drv1El()
 use Index_Functions, only: nTri_Elem1
 use AMFI_Info, only: No_AMFI
 use Basis_Info, only: dbsc, ExpB, nCnttp, r0
-use GeoList, only: Centr, Chrg
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
 use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, Wel_Info, XF
-use OneEl_Operators, only: OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, &
-                           OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_XF
+use OneEl_Operators, only: OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, OneEl_Kinetic, &
+                           OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_Velocity, OneEl_XF
 use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use DKH_Info, only: BSS, DKroll
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: Do_FckInt, EMFR, GIAO, kVector, lAMFI, lMXTC, lRel, NEMO, Vlct
+use Gateway_Info, only: Do_FckInt, EMFR, GIAO, lAMFI, lMXTC, lRel, NEMO, Vlct
 use Integral_interfaces, only: int_kernel, int_mem
 use Property_Label, only: PLabel
 use NDDO, only: oneel_NDDO
@@ -88,10 +87,10 @@ character(len=8) :: Label
 integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
-procedure(int_kernel) :: AMPInt, CntInt, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt_GIAO, MAGInt, MltInt_GIAO, NAInt_GIAO, &
-                         OAMInt, OMQInt, P_Int, PXInt, PXPInt, QpVInt, VeInt, VPInt, WelInt
-procedure(int_mem) :: AMPMem, CntMem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem_GIAO, MAGMem, MltMem_GIAO, NAMem_GIAO, &
-                      OAMMem, OMQMem, P_Mem, PXMem, PXPMem, QpVMem, VeMem, VPMem, WelMem
+procedure(int_kernel) :: AMPInt, CntInt, DMSInt, dTdmu_Int, FragPint, KneInt_GIAO, MAGInt, MltInt_GIAO, NAInt_GIAO, OAMInt, &
+                         OMQInt, P_Int, PXInt, PXPInt, QpVInt, VPInt, WelInt
+procedure(int_mem) :: AMPMem, CntMem, DMSMem, dTdmu_Mem, FragPMem, KneMem_GIAO, MAGMem, MltMem_GIAO, NAMem_GIAO, OAMMem, OMQMem, &
+                      P_Mem, PXMem, PXPMem, QpVMem, VPMem, WelMem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -230,24 +229,7 @@ end if
 !***********************************************************************
 !***********************************************************************
 PLabel = ''
-rHrmt = -One
-if (Vlct .and. (.not. Primitive_Pass)) then
-  nOrdOp = 1
-  Label = 'Velocity'
-  nComp = 3
-  call Allocate_Auxiliary()
-  CoorO(:) = Zero
-  ! Component k is d/dr_k
-  do k=1,3
-    OperI(k) = iSymCart(k)
-    OperC(k) = iChCart(k)
-  end do
-
-  Nuc(1:3) = Zero
-  call OneEl(VeInt,VeMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if    ! Vlct
+if (Vlct .and. (.not. Primitive_Pass)) call OneEl_Velocity()
 !***********************************************************************
 !***********************************************************************
 !4)                                                                    *
@@ -259,53 +241,12 @@ end if    ! Vlct
 !***********************************************************************
 !***********************************************************************
 PLabel = ''
-rHrmt = -One ! Note used
 if (EMFR .and. (.not. Primitive_Pass)) then
-
   ! The second term in eq. 14 of Bernadotte et al
-
-  nOrdOp = 0
-  Label = 'EMFR0'
-  nComp = 2
-  call Allocate_Auxiliary()
-  ! Here we put in the k-vector
-  CoorO(1:3) = KVector(:)
-  CoorO(4:) = Zero
-
-  ! The electromagnetic field operator contributes to all
-  ! irreducible irreps, hence OperI=255. Since the operator
-  ! itself is not symmetry adapted OperC is set to a dummy value.
-
-  OperI(1:nComp) = 255
-  OperC(1:nComp) = 0 ! Dummy
-
-  Nuc(:) = Zero
-  call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-
+  call OneEl_EMFR0()
   ! The first (dominating) term in eq. 14 of Bernadotte et al
-
-  nOrdOp = 1
-  Label = 'EMFR'
-  nComp = 12
-  call Allocate_Auxiliary()
-  ! Here we put in the k-vector
-  CoorO(1:3) = KVector(:)
-  CoorO(4:) = Zero
-
-  ! The electromagnetic field operator contributes to all
-  ! irreducible irreps, hence OperI=255. Since the operator
-  ! itself is not symmetry adapted OperC is set to a dummy value.
-
-  OperI(1:nComp) = 255
-  OperC(1:nComp) = 0 ! Dummy
-
-  Nuc(:) = Zero
-  call OneEl(EMFInt,EMFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if    ! EMFR
+  call OneEl_EMFR()
+end if
 !***********************************************************************
 !***********************************************************************
 !5)                                                                    *
@@ -317,54 +258,12 @@ end if    ! EMFR
 !***********************************************************************
 
 PLabel = ''
-rHrmt = One
 do nOrdOp=0,nOrdEF
 
   nComp = nTri_Elem1(nOrdOp)
-
-  call Allocate_Auxiliary()
-
   do iEF=1,nEF
-
-    ! Note that this parsing is a bit different here!
-
-    write(Label,'(A,I1,I5)') 'EF',nOrdOp,iEF
-    Ccoor(:) = EF_Centers(:,iEF)
-
-    ! Component (ix,iy,iz) of the derivative of order nOrdOp of the
-    ! potential of C: it transforms as the polynomial in (r-C), and as
-    ! 1/|r-C| is not invariant under operations that move C, it also
-    ! carries the irreps of the images of C.
-
-    iComp = 0
-    do ix=nOrdOp,0,-1
-      do iy=nOrdOp-ix,0,-1
-        iz = nOrdOp-ix-iy
-        iComp = iComp+1
-        OperI(iComp) = MltLbl(iSymOrb(Ccoor),iSymPol(ix,iy,iz,Ccoor))
-        OperC(iComp) = iChMon(ix,iy,iz)
-        CoorO(3*iComp-2:3*iComp) = Ccoor(:)
-      end do
-    end do
-
-    call EFNuc(CoorO,Chrg,Centr,S%kCentr,Nuc,nOrdOp)
-    call OneEl(EFInt,EFMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! For picture-change corrected property integrals.
-
-    if (DKroll .and. Primitive_Pass) then
-      write(Label,'(A,I1,I5)') 'PP',nOrdOp,iEF
-      PLabel = 'EFInt'
-      Nuc(:) = Zero
-      call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+2,Nuc,rHrmt,OperC,dum,1,0)
-    end if
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
+    call OneEl_EF(nOrdOp,iEF)
   end do
-  call Deallocate_Auxiliary()
 
   ! For a properties calculation, read the EF values saved in a temp file
   ! and write the sum through Add_Info

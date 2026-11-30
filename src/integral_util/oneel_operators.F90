@@ -20,7 +20,7 @@ module OneEl_Operators
 !  - if the optional argument OI is present, returns the integrals in
 !    OI and writes nothing.
 
-use Integral_Interfaces, only: int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals
+use Integral_Interfaces, only: EFNuc, int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -43,8 +43,8 @@ type OneEl_Ints_t
   real(kind=wp), allocatable :: Ints(:)
 end type OneEl_Ints_t
 
-public :: Free_OneEl_Ints, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, &
-          OneEl_MassVel, OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_XF
+public :: Free_OneEl_Ints, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, OneEl_Ints_t, &
+          OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_Velocity, OneEl_XF
 
 contains
 
@@ -210,6 +210,33 @@ end subroutine OneEl_Mltpl
 
 !***********************************************************************
 !                                                                      *
+! An operator with nComp components: either write it (OneEl) or return *
+! it in OI.                                                            *
+!                                                                      *
+!***********************************************************************
+subroutine Op_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
+
+  procedure(int_kernel) :: Kernel
+  procedure(int_mem) :: KrnlMm
+  character(len=*), intent(in) :: Label
+  integer(kind=iwp), intent(in) :: nComp, OperI(nComp), OperC(nComp), nOrdOp
+  real(kind=wp), intent(in) :: CoorO(3,nComp), rNuc(nComp), rHrmt
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: ipList(nComp)
+  real(kind=wp) :: dum(1)
+  character(len=8) :: Lbl
+
+  Lbl = Label
+  if (present(OI)) then
+    call Fill_OneEl_Ints(Kernel,KrnlMm,Lbl,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
+  else
+    call OneEl(Kernel,KrnlMm,Lbl,ipList,OperI,nComp,CoorO,nOrdOp,rNuc,rHrmt,OperC,dum,1,0)
+  end if
+
+end subroutine Op_Ints
+
+!***********************************************************************
+!                                                                      *
 ! Scalar, totally symmetric operators (one component, origin 0).       *
 !                                                                      *
 !***********************************************************************
@@ -223,19 +250,12 @@ subroutine Scalar_Op(Kernel,KrnlMm,Label,nOrdOp,rNuc,OI)
   integer(kind=iwp), intent(in) :: nOrdOp
   real(kind=wp), intent(in) :: rNuc
   type(OneEl_Ints_t), intent(out), optional :: OI
-  integer(kind=iwp) :: ipList(1)
-  real(kind=wp) :: CoorO(3,1), dum(1)
-  character(len=8) :: Lbl
+  real(kind=wp) :: CoorO(3,1)
   integer(kind=iwp), parameter :: OperC(1) = [0], & ! scalar: even in x, y and z
                                   OperI(1) = [1]    ! totally symmetric
 
-  Lbl = Label
   CoorO(:,1) = Zero
-  if (present(OI)) then
-    call Fill_OneEl_Ints(Kernel,KrnlMm,Lbl,1,OperI,OperC,CoorO,nOrdOp,[rNuc],One,OI)
-  else
-    call OneEl(Kernel,KrnlMm,Lbl,ipList,OperI,1,CoorO,nOrdOp,[rNuc],One,OperC,dum,1,0)
-  end if
+  call Op_Ints(Kernel,KrnlMm,Label,1,OperI,OperC,CoorO,nOrdOp,[rNuc],One,OI)
 
 end subroutine Scalar_Op
 
@@ -336,5 +356,153 @@ subroutine OneEl_Darwin(OI)
   procedure(int_mem) :: D1Mem
   call Scalar_Op(D1Int,D1Mem,'Darwin',0,Zero,OI)
 end subroutine OneEl_Darwin
+
+!***********************************************************************
+!                                                                      *
+! Velocity integrals d/dx, d/dy, d/dz (label 'Velocity'),              *
+! anti-Hermitian.                                                      *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_Velocity(OI)
+
+  use Oper_Symmetry, only: iChCart, iSymCart
+  use Constants, only: One
+
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: k, OperC(3), OperI(3)
+  real(kind=wp) :: CoorO(3,3), Nuc(3)
+  procedure(int_kernel) :: VeInt
+  procedure(int_mem) :: VeMem
+
+  ! Component k is d/dr_k
+  do k=1,3
+    OperI(k) = iSymCart(k)
+    OperC(k) = iChCart(k)
+  end do
+  CoorO(:,:) = Zero
+  Nuc(:) = Zero
+  call Op_Ints(VeInt,VeMem,'Velocity',3,OperI,OperC,CoorO,1,Nuc,-One,OI)
+
+end subroutine OneEl_Velocity
+
+!***********************************************************************
+!                                                                      *
+! Electromagnetic field radiation integrals, eq. 14 of Bernadotte et   *
+! al.: the second term (label 'EMFR0', 2 components, order 0) and the  *
+! first, dominating term (label 'EMFR', 12 components, order 1). The   *
+! k-vector is stored as the origin of the first component. The         *
+! integrals are neither symmetric nor antisymmetric, and the operator  *
+! is not symmetry adapted: it spans all irreps (OperI = 255) and       *
+! OperC is a dummy. On ONEINT, OneEl stores the components under the   *
+! labels 'EMFR0  R'/'EMFR0  I' and 'EMFR  RS'/'RA'/'IS'/'IA' (3        *
+! components each); OI keeps the label and components of the           *
+! operator.                                                            *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_EMFR0(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  call EMFR_Op('EMFR0',2,0,OI)
+end subroutine OneEl_EMFR0
+
+subroutine OneEl_EMFR(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  call EMFR_Op('EMFR',12,1,OI)
+end subroutine OneEl_EMFR
+
+subroutine EMFR_Op(Label,nComp,nOrdOp,OI)
+
+  use Gateway_Info, only: KVector
+  use Constants, only: One
+
+  character(len=*), intent(in) :: Label
+  integer(kind=iwp), intent(in) :: nComp, nOrdOp
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: OperC(nComp), OperI(nComp)
+  real(kind=wp) :: CoorO(3,nComp), Nuc(nComp)
+  procedure(int_kernel) :: EMFInt
+  procedure(int_mem) :: EMFMem
+
+  CoorO(:,:) = Zero
+  CoorO(:,1) = KVector(:)
+  OperI(:) = 255
+  OperC(:) = 0 ! Dummy
+  Nuc(:) = Zero
+  ! rHrmt is not used for these integrals
+  call Op_Ints(EMFInt,EMFMem,Label,nComp,OperI,OperC,CoorO,nOrdOp,Nuc,-One,OI)
+
+end subroutine EMFR_Op
+
+!***********************************************************************
+!                                                                      *
+! Electric potential (nOrdOp = 0), field (1) and field gradient (2) at *
+! the point EF_Centers(:,iEF) (label 'EFnOrdOpiEF'). Component         *
+! (ix,iy,iz) of the derivative of order nOrdOp of the potential of C   *
+! transforms as the polynomial in (r-C) and, as 1/|r-C| is not         *
+! invariant under operations that move C, it also carries the irreps   *
+! of the images of C. Without OI also the picture change integrals     *
+! (label 'PP', primitive Douglas-Kroll pass).                          *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_EF(nOrdOp,iEF,OI)
+
+  use Index_Functions, only: nTri_Elem1
+  use GeoList, only: Centr, Chrg
+  use External_Centers, only: EF_Centers
+  use Oper_Symmetry, only: iChMon, iSymOrb, iSymPol
+  use Gateway_global, only: Primitive_Pass
+  use DKH_Info, only: DKroll
+  use Sizes_of_Seward, only: S
+  use Property_Label, only: PLabel
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: One
+
+  integer(kind=iwp), intent(in) :: nOrdOp, iEF
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: iComp, ipList(nTri_Elem1(nOrdOp)), ix, iy, iz, nComp
+  real(kind=wp) :: Ccoor(3), dum(1)
+  character(len=8) :: Label
+  integer(kind=iwp), allocatable :: OperC(:), OperI(:)
+  real(kind=wp), allocatable :: CoorO(:,:), Nuc(:)
+  procedure(int_kernel) :: EFInt, PXPInt
+  procedure(int_mem) :: EFMem, PXPMem
+  integer(kind=iwp), external :: MltLbl
+
+  nComp = nTri_Elem1(nOrdOp)
+  write(Label,'(A,I1,I5)') 'EF',nOrdOp,iEF
+  Ccoor(:) = EF_Centers(:,iEF)
+  call mma_allocate(OperI,nComp,Label='OperI')
+  call mma_allocate(OperC,nComp,Label='OperC')
+  call mma_allocate(CoorO,3,nComp,Label='CoorO')
+  call mma_allocate(Nuc,nComp,Label='Nuc')
+
+  iComp = 0
+  do ix=nOrdOp,0,-1
+    do iy=nOrdOp-ix,0,-1
+      iz = nOrdOp-ix-iy
+      iComp = iComp+1
+      OperI(iComp) = MltLbl(iSymOrb(Ccoor),iSymPol(ix,iy,iz,Ccoor))
+      OperC(iComp) = iChMon(ix,iy,iz)
+      CoorO(:,iComp) = Ccoor(:)
+    end do
+  end do
+
+  call EFNuc(CoorO(:,1),Chrg,Centr,S%kCentr,Nuc,nOrdOp)
+  call Op_Ints(EFInt,EFMem,Label,nComp,OperI,OperC,CoorO,nOrdOp,Nuc,One,OI)
+
+  ! For picture-change corrected property integrals.
+
+  if ((.not. present(OI)) .and. DKroll .and. Primitive_Pass) then
+    write(Label,'(A,I1,I5)') 'PP',nOrdOp,iEF
+    PLabel = 'EFInt'
+    Nuc(:) = Zero
+    call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+2,Nuc,One,OperC,dum,1,0)
+  end if
+
+  call mma_deallocate(OperI)
+  call mma_deallocate(OperC)
+  call mma_deallocate(CoorO)
+  call mma_deallocate(Nuc)
+
+end subroutine OneEl_EF
 
 end module OneEl_Operators

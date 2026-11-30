@@ -80,7 +80,7 @@ abstract interface
 end interface
 
 ! External routines called with an explicit interface (keep in sync with
-! oneel.F90 and mltnuc.F90)
+! oneel.F90, mltnuc.F90 and efnuc.F90)
 interface
   subroutine OneEl(Kernel,KrnlMm,Label,ip,lOper,nComp,CoorO,nOrdOp,rNuc,rHrmt,iChO,PtChrg,nGrid,iAddPot)
     import :: int_kernel, int_mem, iwp, wp
@@ -97,13 +97,19 @@ interface
     real(kind=wp), intent(in) :: CoOp(3), Chrg(nAtm), Coor(3,nAtm)
     real(kind=wp), intent(out) :: rNucMm(nTri_Elem1(ir))
   end subroutine MltNuc
+  subroutine EFNuc(CoOP,Chrg,Coor,nAtm,ESIT,nOrdOp)
+    import :: iwp, nTri_Elem1, wp
+    integer(kind=iwp), intent(in) :: nAtm, nOrdOp
+    real(kind=wp), intent(in) :: CoOp(3), Chrg(nAtm), Coor(3,nAtm)
+    real(kind=wp), intent(out) :: ESIT(nTri_Elem1(nOrdOp))
+  end subroutine EFNuc
 end interface
 
 ! Intel 13 compiler only works with "public" here
 procedure(int_wrout), public, pointer :: Int_postprocess => null()
 
-public :: DeDe_SCF, Drv2El_dscf, FckAcc, int_kernel, int_mem, int_wrout, MltNuc, OneEl, OneEl_ij, OneEl_Integrals, prm_kernel, &
-          twoel_kernel
+public :: DeDe_SCF, Drv2El_dscf, EFNuc, FckAcc, int_kernel, int_mem, int_wrout, MltNuc, OneEl, OneEl_ij, OneEl_Integrals, &
+          prm_kernel, twoel_kernel
 
 contains
 
