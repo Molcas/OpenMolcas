@@ -19,7 +19,7 @@ subroutine XDR_Prop(nbas,isize,jsize,imethod,paratyp,xorder,inS,inK,inV,inpVp,in
 ! to two-/one-component picture as well as the Hamiltonian in the two-/one-
 ! component relativistic calculations
 
-use OneDat, only: sOpSiz
+use MAG_X2C, only: Rd_MAG_Prim
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp
@@ -29,7 +29,8 @@ integer(kind=iwp), intent(in) :: nbas, isize, jsize, imethod, paratyp, xorder, i
 real(kind=wp), intent(in) :: inS(isize), inK(isize), inV(isize), inpVp(isize), inpXp(isize), clight
 real(kind=wp), intent(inout) :: inX(isize), inUL(jsize), inUS(jsize)
 character(len=8), intent(in) :: Label
-integer(kind=iwp) :: i, iCmp, idbg, IDUM(1), iOpt, iPSOComp, iRC, j, jComp, k, lOper, Lu_One, n_Int, nSym
+integer(kind=iwp) :: i, iCent, idbg, IDUM(1), iOpt, iPSOComp, iRC, j, jComp, k, lOper, Lu_One, n_Int, nSym
+real(kind=wp) :: dum(1)
 character(len=8) :: magLabel, PSOLabel
 real(kind=wp), allocatable :: magaPX(:), magaPXs(:,:), magaXP(:), magaXPs(:,:), magbPX(:), magbPXs(:,:), magbXP(:), magbXPs(:,:), &
                               Ppso(:), PSO(:,:), PSOt(:), sK(:,:), spVp(:,:), spXp(:,:), sS(:,:), sV(:,:), sX(:,:), tmp(:,:)
@@ -62,7 +63,11 @@ call square(inpXp,spXp,nbas,1,nbas)
 
 if ((imethod == 2) .or. (imethod == 3) .or. ((imethod == 1) .and. (xorder >= 15))) then
 
-  ! Handle magnetic integrals if provided by Gen1Int
+  ! Handle the hyperfine magnetic integrals (MXTC, see MAGInt), the
+  ! picture change transformation of Eq. (8) of R. Feng, T. J. Duignan,
+  ! J. Autschbach, J. Chem. Theory Comput. 17, 255 (2021),
+  ! doi:10.1021/acs.jctc.0c01005, with the AO matrices of Eqs. (9a,b)
+  ! and (10a,b) (accepted manuscript numbering, OSTI 1831062).
   !
   !********************************************************************
   !
@@ -92,24 +97,17 @@ if ((imethod == 2) .or. (imethod == 3) .or. ((imethod == 1) .and. (xorder >= 15)
     ! switch basis to primitive functions
     call OneBas('PRIM')
     ! do MAG a
-    write(magLabel,'(A,A3)') 'MAGXP',Label(6:8)
-    iOpt = ibset(0,sOpSiz)
-    iRC = -1
-    lOper = -1
-    iCmp = iComp
-    call iRdOne(iRC,iOpt,magLabel,iCmp,idum,lOper)
-    n_Int = IDUM(1)
+    read(Label(6:8),'(I3)') iCent
+    write(magLabel,'(A,I3)') 'MAGSA',iCent
+    n_Int = 0
+    call Rd_MAG_Prim(iRC,iCent,iComp,'XP',dum,n_Int,lOper)
     if (iRC /= 0) call Error()
     call mma_allocate(magaXP,n_Int+4,label='MAGaXP')
-    iOpt = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,magLabel,iCmp,magaXP,lOper)
+    call Rd_MAG_Prim(iRC,iCent,iComp,'XP',magaXP,n_Int,lOper)
     if (iRC /= 0) call Error()
-    !call CmpInt(magaXP,n_Int,nbas,nSym,lOper)
     call mma_allocate(magaPX,n_Int+4,label='MAGaPX')
-    magLabel(1:5) = 'MAGPX'
-    call RdOne(iRC,iOpt,magLabel,iCmp,magaPX,lOper)
-    !if (iRC /= 0) call Error()
+    call Rd_MAG_Prim(iRC,iCent,iComp,'PX',magaPX,n_Int,lOper)
+    if (iRC /= 0) call Error()
     call mma_allocate(magaXPs,nbas,nbas,label='MAGaXPs')
     call mma_allocate(magaPXs,nbas,nbas,label='MAGaPXs')
     call square(magaXP,magaXPs,nbas,1,nbas)
@@ -142,20 +140,16 @@ if ((imethod == 2) .or. (imethod == 3) .or. ((imethod == 1) .and. (xorder >= 15)
       iPSOComp = 1
     end if
     ! do MAG b
-    write(magLabel,'(A,A3)') 'MAGXP',Label(6:8)
-    iOpt = ibset(0,sOpSiz)
-    iRC = -1
-    lOper = -1
-    call iRdOne(iRC,iOpt,magLabel,jComp,idum,lOper)
-    n_Int = IDUM(1)
+    n_Int = 0
+    call Rd_MAG_Prim(iRC,iCent,jComp,'XP',dum,n_Int,lOper)
     if (iRC /= 0) call Error()
     call mma_allocate(magbXP,n_Int+4,label='MAGbXP')
-    iOpt = 0
-    iRC = -1
-    call RdOne(iRC,iOpt,magLabel,jComp,magbXP,lOper)
+    call Rd_MAG_Prim(iRC,iCent,jComp,'XP',magbXP,n_Int,lOper)
+    if (iRC /= 0) call Error()
     call mma_allocate(magbPX,n_Int+4,label='MAGbPX')
-    magLabel(1:5) = 'MAGPX'
-    call RdOne(iRC,iOpt,magLabel,jComp,magbPX,lOper)
+    call Rd_MAG_Prim(iRC,iCent,jComp,'PX',magbPX,n_Int,lOper)
+    if (iRC /= 0) call Error()
+    iOpt = 0
     call ClsOne(iRC,iOpt)
     call mma_allocate(magbXPs,nbas,nbas,label='MAGbXPs')
     call mma_allocate(magbPXs,nbas,nbas,label='MAGbPXs')
@@ -284,7 +278,7 @@ contains
 subroutine Error()
   use Definitions, only: u6
   write(u6,*) ' *** Error in subroutine XDR_Prop ***'
-  write(u6,*) '     Abend in subroutine OpnOne'
+  write(u6,*) '     Error reading/writing one-electron integrals, label ',magLabel
   call Abend()
 end subroutine Error
 

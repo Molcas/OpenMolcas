@@ -57,6 +57,8 @@ set (sources
      m1mem.F90
      m2int.F90
      m2mem.F90
+     magint.F90
+     magmem.F90
      mltint.F90
      mltint_giao.F90
      mltmem.F90

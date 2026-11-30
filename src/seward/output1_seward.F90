@@ -218,7 +218,7 @@ else
     write(LuWr,'(15X,A,3(F8.4,1X),A)') '   Products of Orbital angular momentum operators around (',(AMP_Center(i),i=1,3),')'
   if (nWel /= 0) write(LuWr,'(15X,A,I4,A)') '   Spherical well for',nWel,' exponent(s) added to the one-electron Hamiltonian'
   if (lAMFI) write(LuWr,'(15X,A)') '   Atomic mean-field integrals'
-  if (lMXTC) write(LuWr,'(15X,A)') '   Hyperfine Magnetic integrals(MAG) calculated from Gen1Int F90 library'
+  if (lMXTC) write(LuWr,'(15X,A)') '   Hyperfine magnetic integrals (MAGSA) for X2C hyperfine coupling'
   if (DoFMM) then
     write(LuWr,'(15X,A)') '   Integral environment set up for FMM option'
     write(LuWr,'(15X,A,F10.5)') '    - RPQMin: ',RPQMin

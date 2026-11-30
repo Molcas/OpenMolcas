@@ -27,6 +27,7 @@ set (sources
      dkh_xpx.F90
      dkrelint_dp.F90
      dmxma.F90
+     mag_x2c.F90
      merge_mag_ints.F90
      x2c_makx.F90
      x2c_ts1e.F90

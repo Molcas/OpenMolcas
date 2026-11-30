@@ -10,26 +10,33 @@
 !                                                                      *
 ! Copyright (C) 2019, Thomas J. Duignan                                *
 !               2021, Rulin Feng                                       *
+!               2026, Roland Lindh                                     *
 !***********************************************************************
 
-subroutine copy_mag_ints(natoms)
+subroutine copy_mag_ints()
 !**************************************************************
 !
-! An interface for handling magnetic integrals from Gen1Int
+! Copy the primitive hyperfine magnetic integrals from ONEREL to
+! ONEINT, where they register the MAGXP/MAGPX properties of each
+! symmetry unique nucleus for the picture change transformation.
+!
+! Seward stores the integrals as symmetric and antisymmetric parts
+! (label MAGSA, see MAGInt), which are here recombined into the
+! lower (MAGXP) and upper (MAGPX) triangles of the square matrix.
 !
 !**************************************************************
 
-use OneDat, only: sOpSiz
+use MAG_X2C, only: Rd_MAG_Prim
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: natoms
-integer(kind=iwp) :: iat, iCmp, icomp, IDUM(1), iopt, irc, jtri, lu_one, ncomp, nmag, toper
+integer(kind=iwp) :: iCent, iComp, iopt, irc, jtri, lMAG, lOper, lu_one, tOper
+real(kind=wp) :: dum(1)
 character(len=8) :: Label
+character(len=2) :: Side
 real(kind=wp), allocatable :: scrt(:)
-
-! Copy magnetic integrals from ONEREL to ONEINT
+integer(kind=iwp), parameter :: MaxCen = 999, nComp = 9
 
 lu_one = 2
 iopt = 0
@@ -37,54 +44,44 @@ irc = -1
 call OpnOne(irc,iopt,'ONEREL',lu_one)
 if (irc /= 0) call Error()
 
-! Primitive integrals stored on ONEREL
-Label = 'MAGXP  1'
-iOpt = ibset(0,sOpSiz)
-iComp = 1
-tOper = 255
-! Integral dimensions
-call iRdOne(irc,iOpt,Label,iComp,idum,tOper)
-if (irc /= 0) call Error()
-nmag = idum(1)
-! Some scratch space
-call mma_allocate(scrt,nmag+4,label='scratch')
-iOpt = 0
-nComp = 9
-do iat=1,nAtoms
+do iCent=1,MaxCen
+  ! Size of the integrals of this nucleus, exit when no more nuclei
+  lMAG = 0
+  call Rd_MAG_Prim(irc,iCent,1,'XP',dum,lMAG,lOper)
+  if (irc /= 0) exit
+  call mma_allocate(scrt,lMAG+4,label='scratch')
   do jtri=1,2
     if (jtri == 1) then
-      write(Label,'(A,I3)') 'MAGXP',iat
+      Side = 'XP'
+      write(Label,'(A,I3)') 'MAGXP',iCent
     else
-      write(Label,'(A,I3)') 'MAGPX',iat
+      Side = 'PX'
+      write(Label,'(A,I3)') 'MAGPX',iCent
     end if
     do iComp=1,nComp
       ! Read the primitives from ONEREL
-      iCmp = iComp
-      call RdOne(iRC,iOpt,Label,iCmp,scrt,tOper)
-      if (iRC /= 0) call Error()
-      ! Close ONEREL
-      call ClsOne(iRC,iOpt)
-      ! Open ONEINT
-      call OpnOne(iRC,iOpt,'ONEINT',Lu_One)
-      if (iRC /= 0) call Error()
-      ! Write the primitives to ONEINT ?
-      call WrOne(iRC,iOpt,Label,iComp,scrt,tOper)
-      call ClsOne(iRC,iOpt)
-      call OpnOne(iRC,iOpt,'ONEREL',Lu_One)
-      if (iRC /= 0) call Error()
+      call Rd_MAG_Prim(irc,iCent,iComp,Side,scrt,lMAG,lOper)
+      if (irc /= 0) call Error()
+      call ClsOne(irc,iopt)
+      ! Write the primitives to ONEINT (C1, as expected by nProp_Int)
+      tOper = 255
+      call OpnOne(irc,iopt,'ONEINT',lu_one)
+      if (irc /= 0) call Error()
+      call WrOne(irc,iopt,Label,iComp,scrt,tOper)
+      if (irc /= 0) call Error()
+      call ClsOne(irc,iopt)
+      call OpnOne(irc,iopt,'ONEREL',lu_one)
+      if (irc /= 0) call Error()
     end do
   end do
+  call mma_deallocate(scrt)
 end do
-call mma_deallocate(scrt)
-call ClsOne(iRC,iOpt)
+call ClsOne(irc,iopt)
 
 contains
 
 subroutine Error()
-  use Definitions, only: u6
-  write(u6,*) ' *** Error in subroutine Copy_Mag_ints ***'
-  write(u6,'(A,A)') '     Label = ',Label
-  call Abend()
+  call SysAbendMsg('Copy_Mag_Ints','error reading or writing the one-electron file','Label = '//Label)
 end subroutine Error
 
 end subroutine copy_mag_ints

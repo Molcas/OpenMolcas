@@ -25,6 +25,7 @@ use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, ncnttp, nP
 use DKH_Info, only: cLightAU, iRelae, LDKroll, radiLD
 use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: lMXTC
+use MAG_X2C, only: Rd_MAG_Prim
 use OneDat, only: sOpSiz
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -34,9 +35,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp) :: dkhorder, dkhparam, i, i_Dim, iAngr, iBas, icnt, iCnttp, iComp, idbg, idum(1), iExp, iibas, iMEF, iOpt, &
                      iPrint, iProps, iRC, iRout, iSize, iSizec, iSizep, iSizes, iTemp, jCent, jExp, k, kAng, kC, kCof, kCofi, &
-                     kCofj, kExp, kExpi, kExpj, ks, kz, L, lOper, lOper_save, Lu_One, n, n_Int, nAtoms, nBas_cont(8), &
-                     nBas_prim(8), nbl, nComp, nSym, numb_props, Op, relmethod, xorder
-real(kind=wp) :: rCofi, rCofj, rEpsilon, rExpi, rExpj, rI, rNorm, rSum, VELIT
+                     kCofj, kExp, kExpi, kExpj, ks, kz, L, lOper, lOper_save, Lu_One, n, n_Int, nBas_cont(8), nBas_prim(8), nbl, &
+                     nComp, nSym, numb_props, Op, relmethod, xorder
+real(kind=wp) :: idum_r(1), rCofi, rCofj, rEpsilon, rExpi, rExpj, rI, rNorm, rSum, VELIT
 logical(kind=iwp) :: DoFullLT
 !character(len=3) :: paramtype
 character(len=8) :: Label, pXpLbl
@@ -144,10 +145,7 @@ call ClsOne(iRC,iOpt)
 !                                                                      *
 ! HFC magnetic integrals
 
-if (lMXTC) then
-  call Get_nAtoms_All(nAtoms)
-  call copy_mag_ints(nAtoms)
-end if
+if (lMXTC) call copy_mag_ints()
 
 ! Open ONEREL
 
@@ -396,16 +394,26 @@ if (IRELAE >= 100) then
       !write(u6,*) 'iComp=',iComp
       !write(u6,*)
 
-      iOpt = ibset(0,sOpSiz)
-      iRC = -1
-      lOper = -1
-      call iRdOne(iRC,iOpt,Label,iComp,idum,lOper)
-      if (iRC == 0) n_Int = idum(1)
-      !write(u6,*) 'lOper=',lOper
-      call mma_allocate(X,n_Int+4,label='X')
-      iRC = -1
-      iOpt = 0
-      call RdOne(iRC,iOpt,Label,iComp,X,lOper)
+      if (Op == 4) then
+        ! Lower triangle of the hyperfine magnetic integrals, the elements
+        ! <mu|F_v|d_u nu> of Eq. (10a) of R. Feng et al., J. Chem. Theory
+        ! Comput. 17, 255 (2021) (accepted manuscript numbering), see MAGInt
+        n_Int = 0
+        call Rd_MAG_Prim(iRC,jCent,iComp,'XP',idum_r,n_Int,lOper)
+        call mma_allocate(X,n_Int+4,label='X')
+        call Rd_MAG_Prim(iRC,jCent,iComp,'XP',X,n_Int,lOper)
+      else
+        iOpt = ibset(0,sOpSiz)
+        iRC = -1
+        lOper = -1
+        call iRdOne(iRC,iOpt,Label,iComp,idum,lOper)
+        if (iRC == 0) n_Int = idum(1)
+        !write(u6,*) 'lOper=',lOper
+        call mma_allocate(X,n_Int+4,label='X')
+        iRC = -1
+        iOpt = 0
+        call RdOne(iRC,iOpt,Label,iComp,X,lOper)
+      end if
       if (iRC /= 0) then
         write(u6,*) 'DKRelInt: Error reading from ONEREL'
         write(u6,'(A,A)') 'Label=',Label
@@ -427,14 +435,23 @@ if (IRELAE >= 100) then
         else if (Op == 4) then
           write(pXpLbl,'(A,I3)') 'MAGPX',jCent
         end if
-        iOpt = ibset(0,sOpSiz)
-        iRC = -1
-        call iRdOne(iRC,iOpt,pXpLbl,iComp,idum,lOper)
-        if (iRC == 0) n_Int = idum(1)
-        call mma_allocate(pXp,n_Int+4,label='pXp')
-        iOpt = 0
-        iRC = -1
-        call RdOne(iRC,iOpt,pXpLbl,iComp,pXp,lOper)
+        if (Op == 4) then
+          ! Upper triangle of the hyperfine magnetic integrals, <d_u mu|F_v|nu>
+          ! of Eq. (10b)
+          n_Int = 0
+          call Rd_MAG_Prim(iRC,jCent,iComp,'PX',idum_r,n_Int,lOper)
+          call mma_allocate(pXp,n_Int+4,label='pXp')
+          call Rd_MAG_Prim(iRC,jCent,iComp,'PX',pXp,n_Int,lOper)
+        else
+          iOpt = ibset(0,sOpSiz)
+          iRC = -1
+          call iRdOne(iRC,iOpt,pXpLbl,iComp,idum,lOper)
+          if (iRC == 0) n_Int = idum(1)
+          call mma_allocate(pXp,n_Int+4,label='pXp')
+          iOpt = 0
+          iRC = -1
+          call RdOne(iRC,iOpt,pXpLbl,iComp,pXp,lOper)
+        end if
         if (iRC /= 0) then
           write(u6,*) 'DKRelInt: Error reading from ONEREL'
           write(u6,'(A,A)') 'pXpLbl=',pXpLbl
