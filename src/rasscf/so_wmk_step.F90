@@ -460,6 +460,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   this%E_Prev = E2Old
   this%At_Boundary = .false.
   E2 = E2Old
+  GThr = Zero
   if (Dbg_Print) write(u6,'(1X,A)') 'WMK micro-iterations:  iter      E^(2)            dE          |g_orb|    max|dR|'
   do iMicro=1,this%Max_Micro
     call SO_Gradient_T(Um,G,At)
