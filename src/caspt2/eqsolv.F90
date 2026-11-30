@@ -47,7 +47,7 @@ integer(kind=iwp) :: iVecCaseHi = MXCASE, iVecCaseLo = 1
 ! used: case H is then never written, and RHS_READ aborts on any read of it)
 logical(kind=iwp) :: HOnDisk = .true.
 
-public :: Cpl_Code, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, HOnDisk, iRHS, iVecC, iVecC2, iVecCaseHi, &
+public :: Cpl_Code, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, iVecCaseHi, &
           iVecCaseLo, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, NLIST, NLSTOT
 
 contains
