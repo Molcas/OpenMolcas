@@ -84,6 +84,9 @@ do IDXTYP=1,NDXTYP
   LTYP = LTP(IDXTYP)
   ! Type of intermediate strings
   call NEWTYP_MCLR(IGRP,ICCTP,[1],[JTYP],1,K1GRP,K1TP)
+  ! no intermediate string of this type (as in MXRESC): K1TP must not be
+  ! used as a type below
+  if (K1TP <= 0) cycle
   call NEWTYP_MCLR(K1GRP,K1TP,[1],[LTYP],1,K2GRP,K2TP)
   if (K2TP <= 0) cycle
   ! Symmetry of allowed Double excitation,loop over excitations

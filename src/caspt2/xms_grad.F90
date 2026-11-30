@@ -13,12 +13,12 @@
 
 subroutine XMS_Grad(H0,U0,UEFF,OMGDER)
 
-use Index_Functions, only: nTri_Elem, nTri3_Elem
+use Index_Functions, only: nTri_Elem
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: CLag, CLagFull, CMOPT2, do_csf, do_nac, DPT2_tot, FIFA, FIFA_all, FIFASA_all, if_equalW, iRoot1, iRoot2, &
                          NDREF, nOLag, OLag, RDMSCF, TORB
 use caspt2_module, only: ENERGY, IFDW, IFRMS, IFXMS, MXCI, NASHT, NBAS, NBAST, NBSQT, NCONF, NDEL, NFRO, NISH, NROOTS, NSTATE, &
-                         ORBIN, ZETA
+                         ORBIN, REFENE, ZETA
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
@@ -29,10 +29,10 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(in) :: H0(nState,nState), U0(nState,nState), OMGDER(nState,nState)
 real(kind=wp), intent(inout) :: UEFF(nState,nState)
-integer(kind=iwp) :: I, iStat, iState, jAsh, jStat, kStat, nBasI, nCor, nLev, nOrbI, NTG1, NTG3
-real(kind=wp) :: EDIFF, EEI, EEJ, EINACT, fact, OVL, Scal, TRC, Wgt
-real(kind=wp), allocatable :: CI1(:), CI2(:), DG1(:), DG2(:), DG3(:), DPT2(:), DPT2_AO(:), DRDMSA(:,:), G1(:,:), RDMSA(:,:), &
-                              SGM1(:), SGM2(:), SLag(:,:), TG1(:,:), TG2(:), Trf(:), WRK1(:), WRK2(:)
+integer(kind=iwp) :: I, iStat, iState, jAsh, jStat, kStat, nBasI, nCor, nLev, nOrbI
+real(kind=wp) :: EDIFF, EEI, EEJ, EINACT, fact, Scal, TRC, Wgt
+real(kind=wp), allocatable :: CI1(:), CI2(:), DPT2(:), DPT2_AO(:), DRDMSA(:,:), G1(:,:), RDMSA(:,:), SGM1(:), SLag(:,:), TG1(:,:), &
+                              Trf(:), WGTU(:,:), WGTUEFF(:,:), WRK1(:), WRK2(:)
 integer(kind=iwp), parameter :: jstate = 1
 real(kind=wp), external :: ddot_
 
@@ -47,66 +47,52 @@ if (IFXMS .or. IFRMS) then
   call mma_allocate(CI1,nConf,Label='CI1')
   call mma_allocate(CI2,nConf,Label='CI2')
   call mma_allocate(SGM1,MXCI,Label='SGM1')
-  call mma_allocate(SGM2,MXCI,Label='SGM2')
   call mma_allocate(TG1,nAshT,nAshT,Label='TG1')
-  call mma_allocate(TG2,nAshT**4,Label='TG2')
-
-  call mma_allocate(DG1,nAshT**2,Label='DG1')
-  call mma_allocate(DG2,nAshT**4,Label='DG2')
 
   ! ----- Construct pseudo-density matrix -----
 
-  !! First, we need to consider the derivative of the rotation
-  !! of the CASSCF energy (Heff[1]).
-
-  !! Forward transformation of UEFF (CASSCF basis to XMS basis)
-  !! SLag is used as a working array
+  ! First, we need to consider the derivative of the rotation of the CASSCF energy (Heff[1]).
+  ! Forward transformation of UEFF (CASSCF basis to XMS basis)
+  ! SLag is used as a working array
   call DGEMM_('T','N',nState,nState,nState,One,U0,nState,UEFF,nState,Zero,SLag,nState)
   UEFF(:,:) = SLag(:,:)
-
-  !! Then actual calculation
-  CLag(1:nconf,1:nstate) = Zero
+  ! The CASSCF states |K> are eigenfunctions of the CAS-CI Hamiltonian, H|K> = REFENE(K)|K>,
+  ! and the XMS states are |I~> = sum_K U0(K,I)|K>, so the CI derivative of Heff[1] is
+  !   d<I~|H|J~>/dc(I~) = H|J~> = sum_K U0(K,J)*REFENE(K)*|K>,
+  ! and no transition density matrix is needed.
+  ! With w_IJ the weight of <I~|H|J~>, both the bra and the ket derivatives contribute:
+  !   CLag(:,I) = sum_K [(w+w^T)*U0^T](I,K)*REFENE(K)*|K>
+  call mma_allocate(WGTU,nState,nState,Label='WGTU')
+  call mma_allocate(WGTUEFF,nState,nState,Label='WGTUEFF')
   do iStat=1,nState
-    call LoadCI_XMS('C',0,nConf,nState,CI1,iStat,U0)
     do jStat=1,nState
-      call LoadCI_XMS('C',0,nConf,nState,CI2,jStat,U0)
-
-      call Dens2T_RPT2(NLEV,NCONF,MXCI,CI1,CI2,SGM1,SGM2,TG1,TG2)
-      TG1(:,:) = TG1(:,:)*Half
-      TG2(:) = TG2(:)*Half
-      DG1(:) = Zero
-      DG2(:) = Zero
-      call CnstInt(1,DG1,DG2)
-
       if (do_nac) then
         Scal = (UEFF(iStat,iRoot1)*UEFF(jStat,iRoot2)+UEFF(jStat,iRoot1)*UEFF(iStat,iRoot2))*Half
       else
         Scal = UEFF(iStat,iRoot1)*UEFF(jStat,iRoot2)
       end if
       if (IFDW .and. (zeta >= Zero)) scal = scal+OMGDER(iStat,jStat)
-      DG1(:) = DG1(:)*Scal
-      DG2(:) = DG2(:)*Scal
-
-      call mma_allocate(DG3,nAshT**6,Label='DG3')
-      DG3(:) = Zero
-
-      NTG1 = NASHT**2
-      NTG3 = nTri3_Elem(NTG1)
-      OVL = Zero
-      call DERTG3(.false.,CI_Lib_Space(jState)%STSym,CI_Lib_Space(jState)%STSym,NCONF,NASHT,CI1,CI2,OVL,DG1,DG2,NTG3,DG3, &
-                  CLag(1,iStat),CLag(1,jStat))
-      call mma_deallocate(DG3)
+      WGTUEFF(iStat,jStat) = Scal
     end do
   end do
-  call mma_deallocate(SGM2)
-  call mma_deallocate(TG2)
+  WGTUEFF(:,:) = WGTUEFF(:,:)+transpose(WGTUEFF(:,:))
+  call DGEMM_('N','T',nState,nState,nState,One,WGTUEFF,nState,U0,nState,Zero,WGTU,nState)
+
+  CLag(1:nconf,1:nstate) = Zero
+  do jStat=1,nState
+    ! CI vector of the jStat-th CASSCF state in the quasi-canonical CSF basis
+    call LoadCI_XMS('C',1,nConf,nState,CI1,jStat,U0)
+    do iStat=1,nState
+      CLag(1:nConf,iStat) = CLag(1:nConf,iStat)+WGTU(iStat,jStat)*REFENE(jStat)*CI1(1:nConf)
+    end do
+  end do
+  call mma_deallocate(WGTU)
+  call mma_deallocate(WGTUEFF)
 
   !! Back transformation of UEFF (XMS basis to CASSCF basis)
   !! SLag is used as a working array
   call DGEMM_('N','N',nState,nState,nState,One,U0,nState,UEFF,nState,Zero,SLag,nState)
   UEFF(:,:) = SLag(:,:)
-  call mma_deallocate(DG1)
-  call mma_deallocate(DG2)
 
   !! Add to the full CI Lagrangian
   !! CLag is in quasi-canonical basis, so transformation

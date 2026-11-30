@@ -47,6 +47,7 @@ use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_rotate_rdms
 use caspt2_module, only: DMRG
 #endif
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -215,6 +216,15 @@ end do
 ! overwrite it with the new ones and get rid of the allocated array.
 CMO(:) = CMO2(:)
 call mma_deallocate(CMO2)
+! Parallel runs: every process diagonalizes its own copy of the replicated matrices. Rank-local BLAS need not
+! agree bitwise between processes, and in a (near-)degenerate subspace the difference is a different
+! eigenvector, not round-off. Rank0_Bcast makes rank 0's result the one all processes use.
+call Rank0_Bcast(TORB)
+call Rank0_Bcast(CMO)
+call Rank0_Bcast(EPS)
+call Rank0_Bcast(EPSI)
+call Rank0_Bcast(EPSA)
+call Rank0_Bcast(EPSE)
 
 ! We will not use the Fock matrix either. It was just used temporarily
 ! for each turn of the symmetry loop. Skip it.
@@ -257,6 +267,8 @@ if (ISCF == 0) then
         call DDAFILE(LUCIEX,2,CI,NCONF,IDR)
 
         call mkTraCI(nTORB,TORB,CI_Lib_Space(iState)%STSym,nConf,CI)
+        ! parallel runs: rank 0's transformed CI vector on all processes
+        call Rank0_Bcast(CI)
 
         IDW = IDTCEX(IST)
         call DDAFILE(LUCIEX,1,CI,NCONF,IDW)

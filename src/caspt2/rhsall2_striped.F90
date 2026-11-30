@@ -29,6 +29,7 @@ use ADDRHS_STRIPED, only: IGRP_A, IGRP_B, IGRP_C, IGRP_D1, IGRP_D2, IGRP_E, IGRP
                           RHSLOC_FINALIZE, RHSLOC_FREE, RHSLOC_LOAD, RHSLOC_SIZES
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NPQ_CHOTYPE, NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Gather_Cholesky_Vectors, Get_Cholesky_Vectors
 use PrintLevel, only: USUAL, VERBOSE
 use caspt2_global, only: Buff, FIMO, idxb, iParRHS, iPrGlb, PIQK
 use Orbital_Spaces, only: NASH

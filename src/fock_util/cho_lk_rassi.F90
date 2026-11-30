@@ -60,9 +60,9 @@ real(kind=wp), intent(inout) :: TUVX(nTUVX)
 real(kind=wp), intent(in) :: dmpk
 integer(kind=iwp) :: ia, iab, iabg, iag, iaSh, iaSkip, ib, iBatch, ibcount, ibg, ibs, ibSh, ibSkip, iCase, iE, ik, iLoc, iml, Inc, &
                      ioffa, iOffAB, ioffb, iOffShb, iOK, irc, ired1, IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, iTmp, &
-                     IVEC2, iVrs, jaSkip, jden, jK, jK_a, jml, jmlmax, JNUM, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, kDen, &
-                     kMOs, kOff(8), krs, kscreen, kSym, l, l1, LFMAX, LFULL(2), LKsh, LKshp, LREAD, lSh, lSym, LWORK, MaxB, &
-                     MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, mTvec2, MUSED, MxB, MxBasSh, myJRED2, n1, n2, &
+                     IVEC2, iVrs, jaSkip, jden, jK, jK_a, jml, jmlmax, JNUM, JNUM_Alloc, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, &
+                     k, kDen, kMOs, kOff(8), krs, kscreen, kSym, l, l1, LFMAX, LFULL(2), LKsh, LKshp, LREAD, lSh, lSym, LWORK, &
+                     MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, mTvec2, MUSED, MxB, MxBasSh, myJRED2, n1, n2, &
                      nAux(8), NAv, NAw, nBatch, nBs, nBsa, nDen, nMat, nMOs, nnO, nRS, NumCV, numSh1, numSh2, NUMV, NumVT, nVec, &
                      nVrs
 real(kind=wp) :: Fact, LKThr, SKsh, tau, TCC1, TCC2, TCINT1, TCINT2, tcoul(2), TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, &
@@ -353,7 +353,7 @@ do jSym=1,nSym
   end do
   mTvec = mTvec1+mTvec2
 
-  LFMAX = max(mTvec,LFULL(1)) ! re-use memory for the active vec
+  LFMAX = mTvec+LFULL(1) ! L_Full is kept over the batches: no re-use of its memory for the active vec
   mTvec = nDen*max(MxB,1) ! mem for storing half-transformed vec
 
   ! ------------------------------------------------------------------
@@ -434,6 +434,7 @@ do jSym=1,nSym
 
       nBatch = (nVrs-1)/nVec+1
 
+      JNUM_Alloc = 0 ! nothing allocated
       do iBatch=1,nBatch
 
         if (iBatch == nBatch) then
@@ -517,8 +518,17 @@ do jSym=1,nSym
         !***************************************************************
         !***************************************************************
         !                                                              *
-        call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
-        call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+        ! L_Full and Lab are kept over the batches of a reduced set and only reallocated when
+        ! JNUM changes: a fresh allocation of L_Full per batch costs page faults and zeroing.
+        if (JNUM /= JNUM_Alloc) then
+          if (JNUM_Alloc > 0) then
+            call Deallocate_DT(Lab)
+            call Deallocate_DT(L_Full)
+          end if
+          call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+          call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+          JNUM_Alloc = JNUM
+        end if
 
         call CWTIME(TCX1,TWX1)
 
@@ -958,8 +968,6 @@ do jSym=1,nSym
 
         end do ! loop over MOs symmetry
 
-        call Deallocate_DT(Lab)
-        call Deallocate_DT(L_Full)
         !                                                              *
         !***************************************************************
         !***************************************************************
@@ -1079,6 +1087,11 @@ do jSym=1,nSym
         call Deallocate_DT(Laq(1))
 
       end do ! end batch loop
+
+      if (JNUM_Alloc > 0) then
+        call Deallocate_DT(Lab)
+        call Deallocate_DT(L_Full)
+      end if
 
       if (JSYM == 1) then
         ! backtransform fock matrix to full storage

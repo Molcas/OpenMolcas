@@ -29,7 +29,7 @@ subroutine Alaska(LuSpool,ireturn)
 !***********************************************************************
 
 use Index_Functions, only: nTri3_Elem1
-use Alaska_Info, only: Am
+use Alaska_Info, only: Am, RIDisk
 use Basis_Info, only: dbsc, nCnttp
 use Gateway_global, only: Onenly, Test
 use RICD_Info, only: Cholesky, Do_RI
@@ -221,7 +221,7 @@ if (.not. Test) then
       else
         if (iPrint >= 6) write(u6,*) 'RI-ERI gradients!'
       end if
-      call Drvg1_RI(Grad,Temp,lDisp(0))
+      call Drvg1_RI(Grad,Temp,lDisp(0),RIDisk)
     else
       if (iPrint >= 6) write(u6,*) 'Conventional ERI gradients!'
       call Drvg1(Grad,Temp,lDisp(0))

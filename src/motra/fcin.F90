@@ -62,7 +62,7 @@ Temp(:) = Zero
 call DecideOnCholesky(DoCholesky)
 
 if (DoCholesky) then
-  call Cho_Fock_MoTra(nSym,nBas,nFro,DLT,DSQ,FLT,nFLT,FSQ,One)
+  call Cho_Fock_MoTra(nSym,nBas,nFro,DLT,DSQ,FLT,nFLT,One)
 
   ! Print the Fock-matrix
 

@@ -20,6 +20,7 @@ subroutine RHSALL2(IVEC,IVECH)
 
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use PrintLevel, only: VERBOSE
 use caspt2_global, only: Buff, FIMO, idxb, iPrGlb, PIQK
 use Orbital_Spaces, only: NASH

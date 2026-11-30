@@ -18,6 +18,8 @@ use Index_Functions, only: iTri
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: G1t, ipCM, ipMat, nA, nDens
 use Orbital_Spaces, only: nAsh, nIsh, nSym
+use CI_Input, only: nRs1, nRs2, nRs3
+use MCLR_RAS, only: Has_RAS_Rotations, Orb_RAS1, Orb_RAS2, Orb_Type
 use input_mclr, only: nBas, Omega
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
@@ -29,8 +31,9 @@ implicit none
 real(kind=wp), intent(in) :: pre2(*)
 real(kind=wp), intent(_OUT_) :: DigPrec(*)
 integer(kind=iwp), intent(in) :: iSym
-integer(kind=iwp) :: i, iA, iB, Inc, ip, ip1, ip2, ip3, iS, j, jA, jB, jS, k, l, nBasTot, nD
+integer(kind=iwp) :: i, iA, iB, Inc, ip, ip1, ip2, ip3, iR, iS, j, jA, jB, jS, k, l, nBasTot, nD, nHi, nLo
 real(kind=wp) :: nonzero
+logical(kind=iwp) :: RAS
 real(kind=wp), allocatable :: Dens(:), PreTd(:), TempTd(:)
 
 !                                                                      *
@@ -82,6 +85,11 @@ end do
 
 call mma_allocate(PreTd,nDens,Label='PreTd')
 PreTd(:) = Zero
+! RAS: the block of an active orbital of RAS space r in Prec_dig spans all
+! orbitals of jS except those of its own RAS space (inactive, the active
+! orbitals of the other RAS spaces, secondary, in this order), not only
+! the inactive and secondary ones as for CAS
+RAS = Has_RAS_Rotations()
 ip1 = 1
 ip2 = 1
 !ipsave = 0
@@ -96,6 +104,30 @@ do iS=1,nSym
   end do
   nD = nBas(jS)-nAsh(jS)
   do k=1,nAsh(iS)
+    if (RAS) then
+      ! the orbitals of the own RAS space of k in jS: nLo+1..nHi
+      iR = Orb_Type(iS,nIsh(iS)+k)
+      select case (iR)
+        case (Orb_RAS1)
+          nLo = nIsh(jS)
+          nHi = nLo+nRs1(jS)
+        case (Orb_RAS2)
+          nLo = nIsh(jS)+nRs1(jS)
+          nHi = nLo+nRs2(jS)
+        case default
+          nLo = nIsh(jS)+nRs1(jS)+nRs2(jS)
+          nHi = nLo+nRs3(jS)
+      end select
+      ! (ip1 and ip2 point at the next row of PreTd and the next element
+      ! of Pre2, as after the inactive rows)
+      do jB=1,nBas(jS)
+        if ((jB > nLo) .and. (jB <= nHi)) cycle
+        PreTd(ip1+jB-1) = Pre2(ip2)
+        ip2 = ip2+1
+      end do
+      ip1 = ip1+nBas(jS)
+      cycle
+    end if
     PreTd(ip1+1:ip1+nIsh(jS)) = Pre2(ip2+1:ip2+nIsh(jS))
     ip1 = ip1+nIsh(jS)+nAsh(jS)
     ip2 = ip2+nIsh(jS)

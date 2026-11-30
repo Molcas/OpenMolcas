@@ -59,6 +59,7 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 
 use Index_Functions, only: nTri_Elem
 use fciqmc, only: DoNECI
+use Cho_CAS_Drv_Mod, only: CHO_CAS_DRV
 use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
