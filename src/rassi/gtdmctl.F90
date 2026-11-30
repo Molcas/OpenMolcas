@@ -18,9 +18,10 @@ use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
                         RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
-                        RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis
+                        RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, &
+                        RASSI_CI_Tra_Lib, RASSI_CI_Transform
 use CI_Lib, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
-use CI_Lib_States, only: CI_CITRA, CI_Free_State, CI_Print_Graph, CI_Space_Free
+use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
 use CI_Input, only: NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T
 use rasscf_global, only: DoDMRG
@@ -52,7 +53,7 @@ integer(kind=iwp) :: AUGSPIN, DCHIJ, I, IAD, IE1, IE1MN, IE1MX, IE2, IE2MN, IE2M
                      J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MAXOP, MINOP, MPLET1, MPLET2, MSPROJ1, MSPROJ2, &
                      nActE1, NACTE2, NASHES(8), NASORB, NASPRT, NCONF2, NDCHSM, NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, &
                      NELE32, NGAS, NGASLIM(2,10), NGASORB(100), NGL11, NGL12, NGL13, NGL21, NGL22, NGL23, NHOL11, NHOL12, NI, NJ, &
-                     NL, NO, NPART, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD
+                     NL, NO, NPART, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD, Tra_Lib
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, &
                  Norm_fac, OVERLAP_RASSI, SIJ
 logical(kind=iwp) :: Chk_CI_Lib, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, Need_SD, TRORB, &
@@ -612,6 +613,8 @@ if (Use_CI_Lib) then
   call mma_allocate(CITOT1,NCONF1,NSTAT(JOB1),Label='CITOT1')
   call mma_allocate(CITOT2,NCONF2,NSTAT(JOB2),Label='CITOT2')
 end if
+! the library of the CI transformation to the biorthonormal orbitals
+Tra_Lib = RASSI_CI_Tra_Lib(Use_CI_Lib .or. Use_Det_Lib)
 call mma_allocate(DETTOT1,NDET1,NSTAT(JOB1),Label='DETTOT1')
 call mma_allocate(DETTOT2,NDET2,NSTAT(JOB2),Label='DETTOT2')
 call mma_allocate(detocc,max(nDet1,nDet2),label='detocc')
@@ -630,7 +633,7 @@ do IST=1,NSTAT(JOB1)
     end if
     DET1(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call CI_CITRA(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,NOSH,NISH,NASH)
+    if (TrOrb) call RASSI_CI_Transform(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
     if (Use_CI_Lib) then
       CITOT1(:,IST) = CI1(:)
@@ -687,7 +690,7 @@ do JST=1,NSTAT(JOB2)
     if (DoGSOR) CI2_o(:) = CI2(:)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
+    if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
     if (Use_CI_Lib) then
       CITOT2(:,JST) = CI2(:)
@@ -1091,7 +1094,7 @@ if (DoGSOR) then
       call READCI(JSTATE,iState2,NCONF2,CI2)
       CI2_o(:) = CI2(:)
       DET2(:) = Zero
-      if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
+      if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
       call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
 
       call mma_allocate(ThetaN,NCONF2,Label='ThetaN')

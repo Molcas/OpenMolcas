@@ -23,7 +23,7 @@ use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Init, SG_Init_Ligh
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_ReOrd_Orig
 use SGUGA_Sigma, only: SG_Occ_Diag
 use SGUGA_Print, only: SG_Print, SG_PRWF
-use SGUGA_Transform, only: SG_CITRA, SYG2SGU
+use SGUGA_Transform, only: SYG2SGU
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Space_Def, only: CI_Space, Space_Free, Space_From_GAS, Space_Pack, Space_Rec_Len, Space_Unpack
 use CI_Verify_Options, only: CI_Verify
@@ -34,7 +34,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: CI_CITRA, CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, &
+public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, &
           CI_Setup_SG, CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
 public :: CI_New_Tag, CI_No_GAS, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, CI_Space_Rec_Len, &
           CI_Space_To_Rec
@@ -268,15 +268,6 @@ subroutine CI_Print_Graph(iState)
   integer(kind=iwp), intent(in) :: iState
   call SG_Print(iState)
 end subroutine CI_Print_Graph
-
-!> The CI transformation for an orbital transformation (SG_CITRA).
-subroutine CI_CITRA(WFTP,iState,LSM,NTRA,TRA,NCO,CI,NOSH,NISH,NASH)
-  character(len=8), intent(in) :: WFTP
-  integer(kind=iwp), intent(in) :: iState, LSM, NCO, NTRA, NOSH(MxSym), NISH(MxSym), NASH(MxSym)
-  real(kind=wp), intent(in) :: TRA(NTRA)
-  real(kind=wp), intent(inout) :: CI(NCO)
-  call SG_CITRA(WFTP,iState,LSM,NTRA,TRA,NCO,CI,NOSH,NISH,NASH)
-end subroutine CI_CITRA
 
 !> Reorder a CI vector between the Lucia and the split-graph order.
 subroutine CI_ReOrd(iState,IREFSM,IMODE,nConf,CIOLD,CINEW)
