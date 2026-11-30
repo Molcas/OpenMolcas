@@ -345,7 +345,8 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   ! Tim: development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
   real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, T0, Tim(8), XMax
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
-  real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
+  real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Unit_M(:,:), &
+                                Wm(:,:), Xm(:,:)
 
   ! the densities and orbitals of this macroiteration (before SXCTL,
   ! which reorders P)
@@ -373,6 +374,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_allocate(Wm,nOrbT,nOrbT,Label='Wm')
   call mma_allocate(Xm,nOrbT,nOrbT,Label='Xm')
   call mma_allocate(Uint,nOrbT,nOrbT,Label='Uint')
+  ! the unit matrix: an array, not a function result of size (nOrbT,nOrbT)
+  ! (nvfortran sized such a result with a stale nOrbT and wrote past its end)
+  call mma_allocate(Unit_M,nOrbT,nOrbT,Label='Unit_M')
+  Unit_M(:,:) = Zero
+  do i=1,nOrbT
+    Unit_M(i,i) = One
+  end do
   ! non-redundant rotations (all), and the internal ones (active-inactive)
   nPar = 0
   nInt = 0
@@ -404,18 +412,18 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
 
   ! 1. internal optimization with the exact energy
-  Uint(:,:) = Ident()
+  Uint(:,:) = Unit_M(:,:)
   if (nInt > 0) then
     if (Dbg_Print) write(u6,'(1X,A)') 'WMK internal optimization:  iter      E              |g_int|'
     do iInt=1,this%Max_Internal
-      Um(:,:) = Ident()
+      Um(:,:) = Unit_M(:,:)
       call SO_Gradient_T(Um,G,At)
       GNorm = Zero
       do i=1,nInt
         GNorm = GNorm+G(Ip(i),Iq(i))**2
       end do
       GNorm = sqrt(GNorm)
-      if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Ident()),GNorm
+      if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Unit_M),GNorm
       if (GNorm < 1.0e-6_wp) exit
       call Tick(5)
       call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
@@ -432,8 +440,8 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end if
 
   ! 2. micro-iterations on E^(2)(T)
-  Um(:,:) = Ident()
-  E2Old = SO_E2_Orbital(Um-Ident())
+  Um(:,:) = Unit_M(:,:)
+  E2Old = SO_E2_Orbital(Um-Unit_M)
   ! trust region of the macroiteration: actual against predicted change
   if (this%Have_Prev) then
     ! a vanishing predicted change carries no information (0/0): keep the radius
@@ -473,13 +481,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     do k=1,30
       call Expm(Rm,Xm)
       call SO_SymGemm('BB','N','N',One,Um,Xm,Zero,Wm)
-      if (maxval(abs(Wm-Ident())) <= this%Trust_Tot) exit
+      if (maxval(abs(Wm-Unit_M)) <= this%Trust_Tot) exit
       Rm(:,:) = Half*Rm(:,:)
       XMax = Half*XMax
       this%At_Boundary = .true.
     end do
     Um(:,:) = Wm(:,:)
-    Tm(:,:) = Um(:,:)-Ident()
+    Tm(:,:) = Um(:,:)-Unit_M(:,:)
     call Tick(5)
     call CI_Step(Tm)
     call Tick(4)
@@ -517,6 +525,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_deallocate(Wm)
   call mma_deallocate(Xm)
   call mma_deallocate(Uint)
+  call mma_deallocate(Unit_M)
   call mma_deallocate(Pp)
   call mma_deallocate(Pq)
   call mma_deallocate(Ip)
@@ -531,15 +540,6 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     Tim(iT) = Tim(iT)+T1-T0
     T0 = T1
   end subroutine Tick
-
-  function Ident() result(Id)
-    real(kind=wp) :: Id(nOrbT,nOrbT)
-    integer(kind=iwp) :: m
-    Id(:,:) = Zero
-    do m=1,nOrbT
-      Id(m,m) = One
-    end do
-  end function Ident
 
   !> Y = exp(X), see Mat_Expm
   subroutine Expm(X,Y)
@@ -575,7 +575,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         call SO_HessVec_T(Uc,Atc,dR2,HRc)
         DMx = max(DMx,abs(HRc(Lp(m),Lq(m))-Hd(m)))
       end do
-      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',maxval(abs(Uc-Ident()))
+      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',maxval(abs(Uc-Unit_M))
       call mma_deallocate(Hd)
       call mma_deallocate(HRc)
       call mma_deallocate(dR2)
@@ -706,13 +706,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call mma_allocate(Up,nOrbT,nOrbT,Label='Up')
     call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
     Eps = 1.0e-4_wp
-    E0 = SO_E2_Orbital(Um-Ident())
+    E0 = SO_E2_Orbital(Um-Unit_M)
     call Expm(Eps*Rm,Xm)
     call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Up,nOrbT)
-    Ep = SO_E2_Orbital(Up-Ident())
+    Ep = SO_E2_Orbital(Up-Unit_M)
     call Expm(-Eps*Rm,Xm)
     call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Up,nOrbT)
-    Em = SO_E2_Orbital(Up-Ident())
+    Em = SO_E2_Orbital(Up-Unit_M)
     call SO_HessVec_T(Um,At,Rm,HR)
     gv = Zero
     vHv = Zero

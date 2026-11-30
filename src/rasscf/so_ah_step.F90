@@ -79,7 +79,7 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, info, iOffC, iOffG, iSym, j, k, lWork, n, nB, nPar, p_, q_
-  real(kind=wp) :: Scal, XMax
+  real(kind=wp) :: GdA, Scal, XMax
   integer(kind=iwp), allocatable :: Pp(:), Pq(:)
   real(kind=wp), allocatable :: AH(:,:), C0(:), Ev(:), G(:,:), HR(:,:), R(:,:), Rb(:,:), T(:,:), U(:,:), W(:,:), Work(:)
 
@@ -154,7 +154,12 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if (XMax > this%Trust) Scal = Scal*this%Trust/XMax
   else
     Scal = this%Trust/XMax
-    if (dot_product(G_Par(),AH(2:nPar+1,1)) > Zero) Scal = -Scal
+    ! sign: the step goes downhill along the gradient G on the parameters
+    GdA = Zero
+    do k=1,nPar
+      GdA = GdA+G(Pp(k),Pq(k))*AH(k+1,1)
+    end do
+    if (GdA > Zero) Scal = -Scal
     XMax = this%Trust
   end if
   do i=1,nPar
@@ -210,16 +215,6 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_deallocate(Pq)
   call mma_deallocate(AH)
   call mma_deallocate(Ev)
-
-  contains
-
-  function G_Par() result(GP)
-    real(kind=wp) :: GP(nPar)
-    integer(kind=iwp) :: m
-    do m=1,nPar
-      GP(m) = G(Pp(m),Pq(m))
-    end do
-  end function G_Par
 
 end subroutine AH_Step
 
