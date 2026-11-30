@@ -460,8 +460,7 @@ else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) th
     write(u6,'(6x,78(''-''))')
     sig = One
     call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
-  end if
-  if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM')) then
+  else if (lab4(1:3) == 'PAM') then
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -518,34 +517,35 @@ else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) th
       sig = One
       call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
     end if
-  end if
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  ! Contact term section
-
-  read(oplab,'(a3,i5)') lab3,icen
-
-  maxlab = 1
-  call mma_allocate(PrTot,maxlab,label='PrTot')
-
-  ! set labels
-  labs(1) = '      Delta(R-C)'
-
-  if ((iPL >= 3) .or. ((.not. Short) .and. (iPL == 2))) then
-    write(u6,'(//6x,a,i5,1x,a,3(f12.8,a))') ' Contact term:  centre no.',icen,'(',cen1(1),',',cen1(2),',',cen1(3),')'
-    write(u6,'(6x,78(''-''))')
   else
-    if (icen == 1) then
-      write(u6,'(//6X,A)') 'Contact term:'
-      write(u6,'(5X,6A16)') (labs(i),i=1,MaxLab)
-    end if
-  end if
-  sig = +One
-  call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,icen,ifallorb)
+    !                                                                    *
+    !*********************************************************************
+    !                                                                    *
+    ! Contact term section
 
-  ! do not write the contact term through Add_Info
-  StoreInfo = .false.
+    read(oplab,'(a3,i5)') lab3,icen
+
+    maxlab = 1
+    call mma_allocate(PrTot,maxlab,label='PrTot')
+
+    ! set labels
+    labs(1) = '      Delta(R-C)'
+
+    if ((iPL >= 3) .or. ((.not. Short) .and. (iPL == 2))) then
+      write(u6,'(//6x,a,i5,1x,a,3(f12.8,a))') ' Contact term:  centre no.',icen,'(',cen1(1),',',cen1(2),',',cen1(3),')'
+      write(u6,'(6x,78(''-''))')
+    else
+      if (icen == 1) then
+        write(u6,'(//6X,A)') 'Contact term:'
+        write(u6,'(5X,6A16)') (labs(i),i=1,MaxLab)
+      end if
+    end if
+    sig = +One
+    call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,icen,ifallorb)
+
+    ! do not write the contact term through Add_Info
+    StoreInfo = .false.
+  end if
 else if (lab4 == 'VELO') then
   call End1()
   return
