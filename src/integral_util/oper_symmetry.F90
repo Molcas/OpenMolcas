@@ -99,9 +99,10 @@ function iChMon(ix,iy,iz)
 end function iChMon
 
 ! Irreps of the polynomial (x-C_x)**ix (y-C_y)**iy (z-C_z)**iz, as the
-! product of the labels of its factors. A factor with an odd power has
-! the label of (r-C)_k, one with an even power the totally symmetric
-! label. The latter is exact if C_k = 0 only.
+! product of the labels of its factors. A factor (r_k-C_k)**n spans,
+! for C_k = 0, the irrep of r_k**n (that of r_k for odd n, the totally
+! symmetric one for even n), and for C_k /= 0 and n > 0 the irreps of
+! all powers r_k**m, m <= n, i.e. those of (r-C)_k.
 
 function iSymPol(ix,iy,iz,C)
 
@@ -113,7 +114,12 @@ function iSymPol(ix,iy,iz,C)
   iPow(:) = [ix,iy,iz]
   iSymPol = 1
   do k=1,3
-    if (mod(iPow(k),2) /= 0) iSymPol = MltLbl(iSymPol,iSymCrd(k,C))
+    if (iPow(k) == 0) cycle
+    if (C(k) /= Zero) then
+      iSymPol = MltLbl(iSymPol,iSymCrd(k,C))
+    else if (mod(iPow(k),2) /= 0) then
+      iSymPol = MltLbl(iSymPol,iSymCart(k))
+    end if
   end do
 
 end function iSymPol
