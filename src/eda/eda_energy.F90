@@ -15,7 +15,6 @@ module EDA_Energy
 
 use EDA_Reference, only: EDA_Reference_Type
 use Para_Info, only: Is_Real_Par, nProcs
-use EDA_Integrals, only: EDA_Read_OneElectron, EDA_TwoElectron_Energies
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
