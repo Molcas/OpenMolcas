@@ -561,6 +561,30 @@ get_filename_component (CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" ABSOLUTE)
 
 if (MPI)
   message ("Configuring with MPI parallellization:")
+
+  # Intel MPI has separate LP64 and ILP64 Fortran interfaces (MPI module and
+  # libmpi_ilp64). With 64-bit integers the code must use the ILP64 one, or the
+  # integer arguments of all Fortran MPI calls are garbled. If FindMPI has to
+  # interrogate Intel's wrapper (Fortran compiler not the wrapper itself), let
+  # it do so with -ilp64, so that it returns the ILP64 module and libraries.
+  if ((ADDRMODE EQUAL 64) AND (NOT DEFINED MPI_Fortran_COMPILER_FLAGS))
+    if (MPI_Fortran_COMPILER)
+      set (MPI_WRAPPER_PROBE ${MPI_Fortran_COMPILER})
+    else ()
+      set (MPI_WRAPPER_PROBE ${CMAKE_Fortran_COMPILER})
+    endif ()
+    execute_process (
+      COMMAND ${MPI_WRAPPER_PROBE} "-v"
+      OUTPUT_VARIABLE MPI_WRAPPER_VERSION
+      ERROR_VARIABLE MPI_WRAPPER_VERSION
+      RESULT_VARIABLE MPI_WRAPPER_RC
+    )
+    if (MPI_WRAPPER_VERSION MATCHES "Intel\\(R\\) MPI")
+      set (MPI_Fortran_COMPILER_FLAGS "-ilp64")
+      message ("-- Intel MPI with 64-bit integers: interrogating ${MPI_WRAPPER_PROBE} with -ilp64")
+    endif ()
+  endif ()
+
   find_package (MPI REQUIRED)
 
   add_compile_definitions (_MOLCAS_MPP_)
@@ -598,6 +622,32 @@ if (MPI)
     endif ()
   endif ()
   message ("-- MPI_IMPLEMENTATION: ${MPI_IMPLEMENTATION}")
+
+  # See above. If the Fortran compiler is Intel's wrapper, FindMPI returns no
+  # libraries: the wrapper compiles against the ILP64 module by itself (it
+  # sees -fdefault-integer-8/-i8), and it would also link libmpi_ilp64, but
+  # CMake puts the LP64 libraries of Intel's mpicc (CMAKE_C_IMPLICIT_LINK_LIBRARIES:
+  # mpifort, mpi) on every mixed C/Fortran link line ahead of the wrapper's own
+  # ones, so these LP64 Fortran bindings win. libmpi_ilp64 must therefore be
+  # an explicit library, which CMake places before the implicit ones.
+  if ((MPI_IMPLEMENTATION STREQUAL "impi") AND (ADDRMODE EQUAL 64) AND (NOT MPI_Fortran_LIBRARIES MATCHES "mpi_ilp64"))
+    if (MPI_Fortran_COMPILER)
+      get_filename_component (MPI_WRAPPER_DIR ${MPI_Fortran_COMPILER} DIRECTORY)
+    else ()
+      get_filename_component (MPI_WRAPPER_DIR ${CMAKE_Fortran_COMPILER} DIRECTORY)
+    endif ()
+    find_library (MPI_ILP64_LIBRARY
+      NAMES "mpi_ilp64"
+      HINTS ${MPI_WRAPPER_DIR}/../lib $ENV{I_MPI_ROOT}/lib
+    )
+    if (NOT MPI_ILP64_LIBRARY)
+      message (FATAL_ERROR
+               "Intel MPI with 64-bit integers needs its ILP64 library (libmpi_ilp64), "
+               "which was not found (MPI Fortran libraries: ${MPI_Fortran_LIBRARIES}).")
+    endif ()
+    message ("-- Intel MPI ILP64 library: ${MPI_ILP64_LIBRARY}")
+    list (APPEND MPI_Fortran_LIBRARIES ${MPI_ILP64_LIBRARY})
+  endif ()
 
   list (APPEND EXTERNAL_LIBRARIES ${MPI_Fortran_LIBRARIES})
 endif ()
