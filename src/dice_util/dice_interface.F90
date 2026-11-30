@@ -52,7 +52,7 @@ subroutine DiceCtl(W1,TUVX,IFINAL,IRST)
   character(len=150) :: imp1, imp2
   character(len=10) :: rootindex
   character(len=3) :: dice_nprocs, Label
-  integer(kind=iwp), external :: isFreeUnit
+  integer(kind=iwp), external :: AixRm, isFreeUnit
 
   unused_var(IFINAL)
 
@@ -99,7 +99,7 @@ subroutine DiceCtl(W1,TUVX,IFINAL,IRST)
       ! Cleanup dice.out.total
       imp1 = 'dice.out.total'
       call f_inquire(imp1,Found)
-      if (Found) call aixrm(imp1)
+      if (Found) iErr = AixRm(imp1)
     end if
 # ifdef _MOLCAS_MPP_
   end if
@@ -177,7 +177,7 @@ subroutine DiceCtl(W1,TUVX,IFINAL,IRST)
   !Always extract variational energy
   imp1 = 'variational.energy'
   call f_inquire(imp1,Found)
-  if (Found) call aixrm(imp1)
+  if (Found) iErr = AixRm(imp1)
   do chemroot=1,lroots
     write(rootindex,'(i2)') chemroot+1
     imp1 = 'grep -i -A '//trim(adjustl(rootindex))// &
