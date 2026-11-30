@@ -52,7 +52,7 @@ class(AS_Solver_t), allocatable :: Solver
 public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
           Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, &
           Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
-          Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_State_File, Solver_State_RDMs
+          Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -186,6 +186,17 @@ subroutine Solver_Print_Settings(Lu)
   integer(kind=iwp), intent(in) :: Lu
   if (allocated(Solver)) call Solver%print_settings(Lu,Problem)
 end subroutine Solver_Print_Settings
+
+!> One solve of Problem: Energy(lRoots) of the roots, Info how it went.
+!> A module procedure on purpose, for callers that are internal procedures
+!> (WMK_Second_Order CI_Step): ifort 13 mishandles type-bound calls on
+!> polymorphic module variables inside internal procedures (internal
+!> compiler error in RASSCF; heap corruption suspected in CI_Step)
+subroutine Solver_Solve(Energy,Info)
+  real(kind=wp), intent(out) :: Energy(:)
+  type(AS_Info_t), intent(out) :: Info
+  call Solver%solve(Problem,Energy,Info)
+end subroutine Solver_Solve
 
 !> Density matrices of state iState of the current solution
 subroutine Solver_State_RDMs(iState,D,DS,P,PA)

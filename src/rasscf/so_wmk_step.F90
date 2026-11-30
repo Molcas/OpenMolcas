@@ -331,7 +331,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
                       Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t
-  use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
+  use RAS_Solver, only: Problem, Solver_Solve, Solver_State_RDMs
   use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, TMIN, Weight
   use CI_Input, only: NACTEL
   use Orbital_Spaces, only: nTot, nTot1, nTot2
@@ -666,7 +666,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call DSWAP_(NACPR2,Problem%g2,1,g2,1)
     Problem%E_Core = Ec2
     Problem%Restart = .true.
-    call Solver%solve(Problem,Energy,CI_Info)
+    call Solver_Solve(Energy,CI_Info)
     call DSWAP_(NACPAR,Problem%h1,1,h1,1)
     call DSWAP_(NACPR2,Problem%g2,1,g2,1)
     Problem%E_Core = E_Save
