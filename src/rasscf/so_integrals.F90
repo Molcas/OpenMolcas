@@ -33,17 +33,18 @@
 module SO_Integrals
 
 use Symmetry_Info, only: Mul
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-integer(kind=iwp) :: LuIntM_SO = -1, LuHlf(3) = -1
+integer(kind=iwp) :: LuHlf(3) = -1, LuIntM_SO = -1
 real(kind=wp), allocatable, target :: CMO_SO(:)
 real(kind=wp), allocatable :: Scr(:)
 !> orbitals and occupied orbitals per irrep of the transformation (with frozen ones)
-integer(kind=iwp) :: nOrbSO(8) = 0, nOccSO(8) = 0
+integer(kind=iwp) :: nOccSO(8) = 0, nOrbSO(8) = 0
 !> MO Cholesky vectors, per compound irrep JSym: LMO(JSym)%A(pq,J), p in irrep
 !> i, q in irrep Mul(i,JSym), pq = iOffPQ(i,JSym)+p+nOrbSO(i)*(q-1)
 type LMO_Block
@@ -62,7 +63,6 @@ subroutine SO_Transform(CMO)
   use transform_procedures, only: SetUp_CASPT2_Tra
   use caspt2_module, only: OutFmt
   use Orbital_Spaces, only: nAsh, nBas, nDel, nFro, nIsh, nSym, nTot2
-  use stdalloc, only: mma_allocate
   real(kind=wp), intent(in) :: CMO(nTot2)
   integer(kind=iwp) :: MaxOrb, nIshF(8), nNoFro(8)
   integer(kind=iwp), external :: IsFreeUnit
@@ -85,7 +85,7 @@ subroutine SO_Transform(CMO)
   nNoFro(:) = 0
   nIshF(1:nSym) = nIsh(1:nSym)+nFro(1:nSym)
   call SetUp_CASPT2_Tra(nSym,nBas,nOrbSO,nIshF,nAsh,nNoFro,nDel,CMO_SO,nTot2,LuIntM_SO,LuHlf(1),LuHlf(2),LuHlf(3))
-  OutFmt = 'DEFAULT '
+  OutFmt = 'DEFAULT'
   ! (rs|kl) and (rk|sl), the latter also for r, s virtual (Exch-2)
   call TraCtl_Drv(2,.true.,1)
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
@@ -168,7 +168,6 @@ subroutine SO_Get_K(iSymR,iSymS,iSymK,iSymL,kk,ll,K)
 end subroutine SO_Get_K
 
 subroutine SO_Integrals_Free()
-  use stdalloc, only: mma_deallocate
   integer(kind=iwp) :: i
   if (LuIntM_SO > 0) then
     call DaClos(LuIntM_SO)
@@ -183,7 +182,7 @@ subroutine SO_Integrals_Free()
   call mma_deallocate(CMO_SO,safe='*')
   call mma_deallocate(Scr,safe='*')
   do i=1,8
-    if (allocated(LMO(i)%A)) deallocate(LMO(i)%A)
+    call mma_deallocate(LMO(i)%A,safe='*')
   end do
   nPQ(:) = 0
   iOffPQ(:,:) = 0
@@ -195,10 +194,10 @@ subroutine SO_Cho_MO(CMO)
   use Cholesky, only: InfVec, nDimRS, NumCho
   use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
   use Orbital_Spaces, only: nBas, nSym, nTot2
-  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+  use stdalloc, only: mma_maxDBLE
   real(kind=wp), intent(in) :: CMO(nTot2)
-  integer(kind=iwp) :: i, iBatch, iOffC, irc, IREDC, iSym, iVrs, IVEC2, jv, JNUM, JRED, JSym, JVEC, k, LRead, LWork, MUSED, &
-                       mVec, nBatch, nRS, NUMV, nVec, nVrs, p_
+  integer(kind=iwp) :: i, iBatch, iOffC, irc, IREDC, iSym, IVEC2, iVrs, JNUM, JRED, JSym, jv, JVEC, k, LRead, LWork, MUSED, mVec, &
+                       nBatch, nRS, NUMV, nVec, nVrs, p_
   type(DSBA_Type) :: CMOT(1)
   type(SBA_Type) :: ChoT(1)
   real(kind=wp), allocatable :: Lrs(:)
@@ -220,7 +219,7 @@ subroutine SO_Cho_MO(CMO)
       nPQ(JSym) = nPQ(JSym)+nOrbSO(i)*nOrbSO(Mul(i,JSym))
     end do
     if ((NumCho(JSym) < 1) .or. (nPQ(JSym) == 0)) cycle
-    allocate(LMO(JSym)%A(nPQ(JSym),NumCho(JSym)))
+    call mma_allocate(LMO(JSym)%A,nPQ(JSym),NumCho(JSym),Label='LMO')
     LMO(JSym)%A(:,:) = Zero
     mVec = 0
     do i=1,nSym
