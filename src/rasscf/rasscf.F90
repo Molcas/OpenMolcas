@@ -92,8 +92,7 @@ use DWSol, only: DWSol_final, DWSol_init
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
-use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order, &
-                           Two_Step
+use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
 use SO_WMK_Step, only: Create_WMK_Step
@@ -114,11 +113,12 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
-integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, IndType(7,8), iOff, iOpt, iPrLev, &
-                     iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, RC_RAS
+integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
+                     iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, &
+                     RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, Leave, lOPTO, lTemp, OFE_Fixed
+logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
 character(len=8) :: Label
@@ -475,8 +475,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  ! the orbital step of the selected optimizer (in the host, not in the
-  ! internal Optimize: classic ifort 13 aborts on polymorphic arguments there)
+  ! the orbital step of the selected optimizer
   call Create_Orbital_Step()
   if (Optimizer_Type == Second_Order) then
     if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
@@ -492,432 +491,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     call Free_Orbital_Step()
     call Create_AH_Step(Orbital_Step)
   end if
-  call Optimize(Leave)
-  call Free_Orbital_Step()
-  if (Leave) return
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  !     Compute Final CI vectors
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  if (.not. DumpOnly) then
-    IFINAL = 2
-    ICICH = 0
-
-    if (Key('WRMA')) call dump_fciqmc_mats(dmat=DMAT(:),dspn=DSPN(:),psmat=pmat(:),pamat=pa(:))
-  end if
-
-  !*********************************************************************
-  !***************           Closing up MC-PDFT      *******************
-  !*********************************************************************
-
-  ! Clean-close as much as you can the CASDFT stuff...
-  if (.not. (l_casdft .or. DumpOnly)) then
-
-    !* IPT2 = 1 for OUTO, CANOnical keyword...
-    if (IPT2 == 1) then
-      IAD = IADR15(9)
-      call DDAFILE(JOBIPH,2,CMO,NTOT2,IAD)
-    else
-      IAD = IADR15(2)
-      call DDAFILE(JOBIPH,2,CMO,NTOT2,IAD)
-    end if
-    if (IPRLEV >= DEBUG) then
-      write(u6,*)
-      write(u6,*) ' CMO in RASSCF after DDAFILE'
-      write(u6,*) ' ---------------------'
-      write(u6,*)
-      ioff = 1
-      do iSym=1,nSym
-        iBas = nBas(iSym)
-        if (iBas /= 0) then
-          write(u6,*) 'Sym =',iSym
-          do i=1,iBas
-            write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
-          end do
-          iOff = iOff+(iBas*iBas)
-        end if
-      end do
-    end if
-    if (NROOTS > 1) then
-      call StatusLine('RASSCF: ','Compute final CI vectors')
-    else
-      call StatusLine('RASSCF: ','Compute final CI vector')
-    end if
-
-    ! Transform two-electron integrals
-
-    call Timing(dum1,dum2,time2(1),dum3)
-    if ((.not. DoCholesky) .or. (ALGO == 1)) then
-      call mma_allocate(PUVX,NFINT,Label='PUVX')
-      PUVX(:) = Zero
-    end if
-
-    call Get_D1I_RASSCF(CMO,D1I)
-
-    IPR = 0
-    if (IPRLOC(2) == 4) IPR = 5
-    if (IPRLOC(2) == 5) IPR = 10
-    call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
-
-    if ((.not. DoCholesky) .or. (ALGO == 1)) call mma_deallocate(PUVX)
-
-    call Timing(dum1,dum2,time2(2),dum3)
-    TimeTrans = TimeTrans+time2(2)-time2(1)
-
-    ! CI-section (to obtain final wave function)
-    ! 1st and 2nd order density matrix in MO basis
-    ! for the gradients.
-
-    ! Print header to file containing informations on CI iterations.
-
-    write(IterFile,*)
-    write(IterFile,'(A)') repeat('*',80)
-    write(IterFile,'(15X,A)') 'RASSCF iteration: Final'
-
-    call Timing(dum1,dum2,time3(1),dum3)
-
-    ! Leon 27/11/2017: Skip the final CI iteration if we're using DMRGCI
-    ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
-    ! (to exclude potential side effects)
-    ! but consider extending it to other cases!
-    if (Solver_Allows_Orbital_Change() .or. (ICIONLY == 0)) &
-      call CI_solver%run(actual_iter=actual_iter,ifinal=ifinal,iroot=iroot,weight=weight,CMO=CMO(:),DIAF=DIAF(:),D1I_AO=D1I(:), &
-                         D1A_AO=D1A(:),TUVX=tuvx(:),F_IN=FI(:),D1S_MO=DSPN(:),DMAT=DMAT(:),PSMAT=pmat(:),PAMAT=pa(:))
-    if (lRF) then
-      IAD15 = IADR15(6)
-      call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
-    end if
-#   ifdef _HDF5_
-    call mh5_put_dset(wfn_energy,ENER(1,Iter))
-#   endif
-
-    EAV = Zero
-    do KROOT=1,NROOTS
-      EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
-    end do
-    if (NAC == 0) EAV = ECAS
-    if (NCRVEC > 0) then
-      ! Core shift has been used
-      call mma_deallocate(CRVEC)
-      call mma_deallocate(CRPROJ)
-    end if
-    call Timing(dum1,dum2,time3(2),dum3)
-    TimeCIOpt = TimeCIOpt+time3(2)-time3(1)
-    TimeWfn = TimeWfn+time3(2)-time1(1)
-    time1(1) = time3(2)
-
-    ! Calculation of natural orbitals. These orbitals are stored on
-    ! JOBIPH in IADR15(12), followed by the occupation numbers.
-    ! Usage: Only for one-electron properties
-    ! Note: in an average calculation natural orbitals are obtained
-    ! for all roots. Stored sequentially at IADR15(12) on JOBPIH.
-    !PAM2009 This is done in NATORB. Note that it places the resulting
-    ! natural orbitals and occ nos into JOBIPH. Thus the arguments nr
-    ! 5 and 6 are simply those for the last root that NATORB processed,
-    ! and they should not be reused for anything after return from NATORB.
-    ! NATORB args: Arg1 is current CMO coeffs, used in CI;
-    !  all the rest should be regarded as scratch.
-
-    call StatusLine('RASSCF: ','Compute natural orbitals')
-    IPR = 0
-    if (IPRLOC(6) == 4) IPR = 5
-    if (IPRLOC(6) == 5) IPR = 10
-    call mma_allocate(CMON,NTOT2,Label='CMON')
-    call mma_allocate(OCCX,NTOT,Label='OCCX')
-    call mma_allocate(scr1,max(NACPAR,NO2M),Label='scr1')
-    call mma_allocate(scr2,NO2M,Label='scr2')
-    call mma_allocate(SMAT,NTOT1,Label='SMAT')
-    !PAM2009 NATORB args: Arg1 is current CMO coeffs, used in CI;
-    !  all the rest should be regarded as scratch.
-    call NATORB_RASSCF(CMO,scr1,scr2,SMAT,CMON,OCCX)
-    call mma_deallocate(scr1)
-    call mma_deallocate(scr2)
-#   ifdef _FDE_
-    if (embpot .and. embWriteDens) then
-      call embPotDensGrid(CMON,OCCX,NTOT,NTOT2)
-      Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
-      call embPotWriteResults('EMBRES',ENER(1,ITER),Eemb,sum(OCCX))
-    end if
-#   endif
-    !PAM2009 Deallocate CMON, OCCX.
-    call mma_deallocate(CMON)
-    call mma_deallocate(OCCX)
-
-    ! Compute transition density matrices
-    ! (recorded with Add_Info always, stored on the HDF5 file when available)
-    if (Key('TDM')) then
-      call mma_allocate(Tmp,NConf,Label='Tmp')
-      call mma_allocate(VecL,NConf,Label='VecL')
-      call mma_allocate(VecR,NConf,Label='VecR')
-      call mma_allocate(Dtmp,NAC*NAC,Label='Dtmp')
-      call mma_allocate(DStmp,NAC*NAC,Label='DStmp')
-      jDisk = IADR15(4)
-      call DDafile(JOBIPH,2,Tmp,nConf,jDisk)
-      do jRoot=2,lRoots
-        ! Read and reorder the left CI vector
-        call DDafile(JOBIPH,2,Tmp,nConf,jDisk)
-        ! (JOBIPH holds the split-graph order)
-        VecL(1:nConf) = Tmp(1:nConf)
-        call CI_Lib_File_To_Basis(iState,STSYM,nConf,VecL)
-        kDisk = IADR15(4)
-        do kRoot=1,jRoot-1
-          ! Read and reorder the right CI vector
-          call DDafile(JOBIPH,2,Tmp,nConf,kDisk)
-          VecR(1:nConf) = Tmp(1:nConf)
-          call CI_Lib_File_To_Basis(iState,STSYM,nConf,VecR)
-          ! Compute TDM and store in h5 file
-          call RAS_T1DM(VECR(:),VECL(:),nConf,DTMP,NAC**2,DSTMP)
-          call mma_allocate(XTmp,NAC**2,Label='XTmp')
-          XTmp(:) = abs(DTMP(:))
-          call add_info('TDM',XTMP,NAC**2,6)
-          if (iSpin > 1) then
-            XTmp(:) = abs(DSTMP(:))
-            call add_info('TSDM',XTMP,NAC**2,6)
-          end if
-          call mma_deallocate(XTmp)
-#         ifdef _HDF5_
-          idx = nTri_Elem(jRoot-2)+kRoot
-          call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
-          if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
-#         endif
-        end do
-      end do
-      call mma_deallocate(TMP)
-      call mma_deallocate(VecL)
-      call mma_deallocate(VecR)
-      call mma_deallocate(Dtmp)
-      call mma_deallocate(DStmp)
-    end if
-
-    if (Key('SSCR')) then
-      call spin_correlation_driver(orb_range_p,orb_range_q,iroot)
-      call mma_deallocate(orb_range_p)
-      call mma_deallocate(orb_range_q)
-    end if
-
-    !*******************************************************************
-    ! Export all information relevant to geometry optimizations.
-    ! Save also the reaction field operator.
-    call Timing(dum1,dum2,time2(1),dum3)
-    if (iRlxRoot == 0) iRlxRoot = iRoot(1)
-
-    ! Replace average occ Fock with occ Fock for state iRlxRoot
-    ! and densities with the densities for state iRLXRoot
-    !write(u6,*) 'I am in RASSCF before call to PutRlx!'
-    if (ITERM /= 99) then
-      call mma_allocate(Dens,nTot1,Label='Dens')
-      call PutRlx(DMAT,DSPN,PMAT,Dens,CMO)
-      call Export1(IFINAL,CMO,DMAT,PMAT,Dens,FockOcc)
-      call mma_deallocate(Dens)
-    end if
-    call Timing(dum1,dum2,time2(2),dum3)
-    TimeRelax = time2(2)-time2(1)
-    !*******************************************************************
-
-    EMY = EMY+CASDFT_Funct
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Output section
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-
-    call StatusLine('RASSCF: ','Printing results')
-    if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
-      write(u6,*)
-      write(u6,'(6X,A)') repeat('*',120)
-      write(u6,'(6X,A,118X,A)') '*','*'
-      write(u6,'(6X,A,52X,A,53X,A)') '*','Final results','*'
-      write(u6,'(6X,A,118X,A)') '*','*'
-      write(u6,'(6X,A)') repeat('*',120)
-      write(u6,*)
-    end if
-#   ifdef _FDE_
-    ! Embedding
-    if (embpot) then
-      Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
-      write(u6,*) 'Final energy from embedding potential: ',Eemb
-      ! Write out ESP on grid if requested
-      if (embWriteEsp) then
-        call Get_iScalar('Unique atoms',nNuc)
-        call embPotOutputMODensities(nNuc,nSym,D1I,D1A,nBas,nTot2)
-      end if
-    end if
-#   endif
-
-    if (ITERM /= 99) call OUTCTL(CMO,OCCN,SMAT,lOPTO)
-    ! how far the active space moved from the start, and the occupation
-    ! numbers of the active natural orbitals
-    if (ifvb /= 2) call Act_Check_Final(NTOT2,NTOT,.true.,wfn_fileid,Act_Lost)
-
-    call mma_deallocate(SMAT)
-
-    ! Write information for MOLDEN
-
-    !  i_root=0 gives state- and spin-averaged natural orbitals
-    !  i_root>0 gives natural spin orbitals for that root
-    mroots = nroots
-    if ((iSpin == 1) .and. (nroots == 1)) mroots = 0
-    do i_root=0,mroots
-      call Interf(i_root,FDIAG,1,0)
-    end do
-
-    ! Create output orbital files:
-    call OrbFiles(JOBIPH,IPRLEV)
-
-  end if
-
-  !*********************************************************************
-  !***************           Closing up RASSCF       *******************
-  !*********************************************************************
-
-  if (DoCholesky .and. (ALGO == 2)) call mma_deallocate(Qmat)
-
-  ! Release  some memory allocations
-  call mma_deallocate(DIAF)
-  call mma_deallocate(FockOcc)
-  call mma_deallocate(FI)
-  call mma_deallocate(FA)
-  call mma_deallocate(D1I)
-  call mma_deallocate(D1A)
-  call mma_deallocate(OccN)
-  call mma_deallocate(CMO)
-# ifdef _FDE_
-  if (embpot) call mma_deallocate(embInt)
-# endif
-  if (lRF) call DWSol_final()
-  !call DWSCF_final()
-
-  ! deallocating TUVX memory...
-  call mma_deallocate(TUVX)
-  call mma_deallocate(DSPN)
-  call mma_deallocate(DMAT)
-  call mma_deallocate(PMAT)
-  call mma_deallocate(PA)
-end if
-
-! release SEWARD
-call ClsSew()
-! ClsSew is needed for releasing memory used by integral_util, rys... which is allocated when MC-PDFT run is performed.
-
-! Finalize Cholesky information if initialized
-if (DoCholesky) then
-  call Cho_X_Final(irc)
-  if (irc /= 0) then
-    write(u6,*) 'RASSCF: Cho_X_Final fails with return code ',irc
-    write(u6,*) ' Try to recover. Calculation continues.'
-  end if
-  if (Do_OFemb) then
-    call mma_deallocate(FMaux)
-    ! EAV includes the A-B interaction <A|J_B+Vnuc_B+v_emb|A>, which
-    ! OFE_print adds separately: pass the energy of A alone
-    call OFE_print(EAV-Rep_EN-V_Nuc_AB-V_emb)
-    ! For CASPT2: total FDET energy, and whether the embedding potential
-    ! is self-consistent with the wave function (not so with CIONLY or
-    ! with a fixed potential from rho_A on PRERFIL)
-    call f_Inquire('PRERFIL',OFE_Fixed)
-    if ((ICIONLY /= 0) .or. OFE_Fixed) then
-      call Put_iScalar('FDET SC flag',0)
-    else if (nRoots == 1) then
-      call Put_iScalar('FDET SC flag',1)
-    else
-      call Put_iScalar('FDET SC flag',2)
-    end if
-    call Put_dScalar('FDET energy',Energy_AB)
-  end if
-end if
-
-!do i=1,NTOT2
-!  write(u6,*) 'A,I',D1A(i),D1I(i)
-!end do
-call mma_deallocate(CleanMask,safe='*')
-
-call StatusLine('RASSCF: ','Finished.')
-if (IPRLEV >= 2) write(u6,*)
-if (ifvb == 1) call make_close_rvb()
-!vv call to grid is moved up, in order to call clssew safely..
-!if (iCIonly == 0) call Grid_driver(-1,'RASSCF','RASORB',iR)
-
-call Timing(dum1,dum2,time1(2),dum3)
-TimeTotal = time1(2)
-TimeOutput = TimeOutput+time1(2)-time1(1)
-if (IPRLEV >= 3) then
-  call CI_Timer('Print')
-  call FastIO('STATUS')
-end if
-call ClsFls_RASSCF()
-
-! Rc_RAS  =  0 : The RASSCF wave function is converged
-!         = 16 : The RASSCF wave function is not(!) converged
-!         = 99 : The RASSCF energy is divergent or
-!                the CI and SX energies differ
-Rc_RAS = ITERM
-Rc_RAS = max(RC_RAS,Rc_CI)
-Rc_RAS = max(RC_RAS,Rc_SX)
-if (Rc_Ras == 0) then
-  ireturn = _RC_ALL_IS_WELL_
-else if (Rc_Ras == 16) then
-  ireturn = _RC_NOT_CONVERGED_
-else
-  call WarningMessage(2,'Something is wrong: Did CI fail?')
-  ireturn = _RC_GENERAL_ERROR_
-end if
-! the active space of the start was lost (Active_Space_Check; not with EXPERT)
-if (Act_Lost .and. ActStop) ireturn = _RC_GENERAL_ERROR_
-
-if (Do_OFemb) then
-  if (isStructure() == 1) then
-    if (iReturn /= _RC_ALL_IS_WELL_) call WarningMessage(1,'RASSCF: non-zero return code.')
-    iReturn = _RC_CONTINUE_LOOP_
-    call Check_FThaw(iReturn)
-  end if
-end if
-
-! Release the CI environment
-call CI_Lib_Close(istate)
-
-if (allocated(CI_solver)) then
-  call CI_solver%cleanup()
-  deallocate(CI_solver)
-end if
-
-! The solver: last work (e.g. preparing NEVPT2) and clean up
-call Solver_Finalize()
-! ==========================================================
-! Exit
-
-call Finalize()
-
-contains
-
-!> The driver: run the macro iterations of the selected optimizer.
-!> Leave: RASSCF is done (CASVB took over and finalized).
-subroutine Optimize(Leave)
-
-  logical(kind=iwp), intent(out) :: Leave
-
-  Leave = .false.
-  ! the second-order optimizer runs, for now, in the macro iterations of
-  ! the two-step one (integrals, CI, convergence tests, printing), with the
-  ! second-order micro iterations as its orbital step
-  select case (Optimizer_Type)
-    case (Two_Step,Second_Order)
-      call Two_Step_Optimizer(Leave)
-  end select
-
-end subroutine Optimize
-
-!> Two-step optimizer: CI step with fixed orbitals, orbital step with
-!> fixed CI coefficients (Orbital_Step), until convergence
-subroutine Two_Step_Optimizer(Leave)
-
-  logical(kind=iwp), intent(inout) :: Leave
-  integer(kind=iwp) :: i, Ind, iSym, j, kRoot
-
+  ! the macro iterations: CI step with fixed orbitals, orbital step with fixed
+  ! CI coefficients (Orbital_Step: super-CI, or the second-order micro
+  ! iterations of OPTImizer = SECOnd/SOSCi/WMK), until convergence
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -1144,8 +720,8 @@ subroutine Two_Step_Optimizer(Leave)
       if (IfVB == 2) then
         ! CASVB takes over (casvb.exe): the CI solver and its data are done
         call Solver_Finalize()
+        call Free_Orbital_Step()
         call Finalize()
-        Leave = .true.
         return
       end if
 
@@ -1768,10 +1344,407 @@ subroutine Two_Step_Optimizer(Leave)
       ITERM = 16
     end if
   end do outer
+  call Free_Orbital_Step()
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  !     Compute Final CI vectors
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  if (.not. DumpOnly) then
+    IFINAL = 2
+    ICICH = 0
 
-  104 format(6X,I3,I4,I5,I5,F15.8,ES12.2,A1,ES10.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I5,A1,I2.2,A1,I2.2)
+    if (Key('WRMA')) call dump_fciqmc_mats(dmat=DMAT(:),dspn=DSPN(:),psmat=pmat(:),pamat=pa(:))
+  end if
 
-end subroutine Two_Step_Optimizer
+  !*********************************************************************
+  !***************           Closing up MC-PDFT      *******************
+  !*********************************************************************
+
+  ! Clean-close as much as you can the CASDFT stuff...
+  if (.not. (l_casdft .or. DumpOnly)) then
+
+    !* IPT2 = 1 for OUTO, CANOnical keyword...
+    if (IPT2 == 1) then
+      IAD = IADR15(9)
+      call DDAFILE(JOBIPH,2,CMO,NTOT2,IAD)
+    else
+      IAD = IADR15(2)
+      call DDAFILE(JOBIPH,2,CMO,NTOT2,IAD)
+    end if
+    if (IPRLEV >= DEBUG) then
+      write(u6,*)
+      write(u6,*) ' CMO in RASSCF after DDAFILE'
+      write(u6,*) ' ---------------------'
+      write(u6,*)
+      ioff = 1
+      do iSym=1,nSym
+        iBas = nBas(iSym)
+        if (iBas /= 0) then
+          write(u6,*) 'Sym =',iSym
+          do i=1,iBas
+            write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
+          end do
+          iOff = iOff+(iBas*iBas)
+        end if
+      end do
+    end if
+    if (NROOTS > 1) then
+      call StatusLine('RASSCF: ','Compute final CI vectors')
+    else
+      call StatusLine('RASSCF: ','Compute final CI vector')
+    end if
+
+    ! Transform two-electron integrals
+
+    call Timing(dum1,dum2,time2(1),dum3)
+    if ((.not. DoCholesky) .or. (ALGO == 1)) then
+      call mma_allocate(PUVX,NFINT,Label='PUVX')
+      PUVX(:) = Zero
+    end if
+
+    call Get_D1I_RASSCF(CMO,D1I)
+
+    IPR = 0
+    if (IPRLOC(2) == 4) IPR = 5
+    if (IPRLOC(2) == 5) IPR = 10
+    call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
+
+    if ((.not. DoCholesky) .or. (ALGO == 1)) call mma_deallocate(PUVX)
+
+    call Timing(dum1,dum2,time2(2),dum3)
+    TimeTrans = TimeTrans+time2(2)-time2(1)
+
+    ! CI-section (to obtain final wave function)
+    ! 1st and 2nd order density matrix in MO basis
+    ! for the gradients.
+
+    ! Print header to file containing informations on CI iterations.
+
+    write(IterFile,*)
+    write(IterFile,'(A)') repeat('*',80)
+    write(IterFile,'(15X,A)') 'RASSCF iteration: Final'
+
+    call Timing(dum1,dum2,time3(1),dum3)
+
+    ! Leon 27/11/2017: Skip the final CI iteration if we're using DMRGCI
+    ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
+    ! (to exclude potential side effects)
+    ! but consider extending it to other cases!
+    if (Solver_Allows_Orbital_Change() .or. (ICIONLY == 0)) &
+      call CI_solver%run(actual_iter=actual_iter,ifinal=ifinal,iroot=iroot,weight=weight,CMO=CMO(:),DIAF=DIAF(:),D1I_AO=D1I(:), &
+                         D1A_AO=D1A(:),TUVX=tuvx(:),F_IN=FI(:),D1S_MO=DSPN(:),DMAT=DMAT(:),PSMAT=pmat(:),PAMAT=pa(:))
+    if (lRF) then
+      IAD15 = IADR15(6)
+      call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
+    end if
+#   ifdef _HDF5_
+    call mh5_put_dset(wfn_energy,ENER(1,Iter))
+#   endif
+
+    EAV = Zero
+    do KROOT=1,NROOTS
+      EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
+    end do
+    if (NAC == 0) EAV = ECAS
+    if (NCRVEC > 0) then
+      ! Core shift has been used
+      call mma_deallocate(CRVEC)
+      call mma_deallocate(CRPROJ)
+    end if
+    call Timing(dum1,dum2,time3(2),dum3)
+    TimeCIOpt = TimeCIOpt+time3(2)-time3(1)
+    TimeWfn = TimeWfn+time3(2)-time1(1)
+    time1(1) = time3(2)
+
+    ! Calculation of natural orbitals. These orbitals are stored on
+    ! JOBIPH in IADR15(12), followed by the occupation numbers.
+    ! Usage: Only for one-electron properties
+    ! Note: in an average calculation natural orbitals are obtained
+    ! for all roots. Stored sequentially at IADR15(12) on JOBPIH.
+    !PAM2009 This is done in NATORB. Note that it places the resulting
+    ! natural orbitals and occ nos into JOBIPH. Thus the arguments nr
+    ! 5 and 6 are simply those for the last root that NATORB processed,
+    ! and they should not be reused for anything after return from NATORB.
+    ! NATORB args: Arg1 is current CMO coeffs, used in CI;
+    !  all the rest should be regarded as scratch.
+
+    call StatusLine('RASSCF: ','Compute natural orbitals')
+    IPR = 0
+    if (IPRLOC(6) == 4) IPR = 5
+    if (IPRLOC(6) == 5) IPR = 10
+    call mma_allocate(CMON,NTOT2,Label='CMON')
+    call mma_allocate(OCCX,NTOT,Label='OCCX')
+    call mma_allocate(scr1,max(NACPAR,NO2M),Label='scr1')
+    call mma_allocate(scr2,NO2M,Label='scr2')
+    call mma_allocate(SMAT,NTOT1,Label='SMAT')
+    !PAM2009 NATORB args: Arg1 is current CMO coeffs, used in CI;
+    !  all the rest should be regarded as scratch.
+    call NATORB_RASSCF(CMO,scr1,scr2,SMAT,CMON,OCCX)
+    call mma_deallocate(scr1)
+    call mma_deallocate(scr2)
+#   ifdef _FDE_
+    if (embpot .and. embWriteDens) then
+      call embPotDensGrid(CMON,OCCX,NTOT,NTOT2)
+      Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
+      call embPotWriteResults('EMBRES',ENER(1,ITER),Eemb,sum(OCCX))
+    end if
+#   endif
+    !PAM2009 Deallocate CMON, OCCX.
+    call mma_deallocate(CMON)
+    call mma_deallocate(OCCX)
+
+    ! Compute transition density matrices
+    ! (recorded with Add_Info always, stored on the HDF5 file when available)
+    if (Key('TDM')) then
+      call mma_allocate(Tmp,NConf,Label='Tmp')
+      call mma_allocate(VecL,NConf,Label='VecL')
+      call mma_allocate(VecR,NConf,Label='VecR')
+      call mma_allocate(Dtmp,NAC*NAC,Label='Dtmp')
+      call mma_allocate(DStmp,NAC*NAC,Label='DStmp')
+      jDisk = IADR15(4)
+      call DDafile(JOBIPH,2,Tmp,nConf,jDisk)
+      do jRoot=2,lRoots
+        ! Read and reorder the left CI vector
+        call DDafile(JOBIPH,2,Tmp,nConf,jDisk)
+        ! (JOBIPH holds the split-graph order)
+        VecL(1:nConf) = Tmp(1:nConf)
+        call CI_Lib_File_To_Basis(iState,STSYM,nConf,VecL)
+        kDisk = IADR15(4)
+        do kRoot=1,jRoot-1
+          ! Read and reorder the right CI vector
+          call DDafile(JOBIPH,2,Tmp,nConf,kDisk)
+          VecR(1:nConf) = Tmp(1:nConf)
+          call CI_Lib_File_To_Basis(iState,STSYM,nConf,VecR)
+          ! Compute TDM and store in h5 file
+          call RAS_T1DM(VECR(:),VECL(:),nConf,DTMP,NAC**2,DSTMP)
+          call mma_allocate(XTmp,NAC**2,Label='XTmp')
+          XTmp(:) = abs(DTMP(:))
+          call add_info('TDM',XTMP,NAC**2,6)
+          if (iSpin > 1) then
+            XTmp(:) = abs(DSTMP(:))
+            call add_info('TSDM',XTMP,NAC**2,6)
+          end if
+          call mma_deallocate(XTmp)
+#         ifdef _HDF5_
+          idx = nTri_Elem(jRoot-2)+kRoot
+          call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
+          if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
+#         endif
+        end do
+      end do
+      call mma_deallocate(TMP)
+      call mma_deallocate(VecL)
+      call mma_deallocate(VecR)
+      call mma_deallocate(Dtmp)
+      call mma_deallocate(DStmp)
+    end if
+
+    if (Key('SSCR')) then
+      call spin_correlation_driver(orb_range_p,orb_range_q,iroot)
+      call mma_deallocate(orb_range_p)
+      call mma_deallocate(orb_range_q)
+    end if
+
+    !*******************************************************************
+    ! Export all information relevant to geometry optimizations.
+    ! Save also the reaction field operator.
+    call Timing(dum1,dum2,time2(1),dum3)
+    if (iRlxRoot == 0) iRlxRoot = iRoot(1)
+
+    ! Replace average occ Fock with occ Fock for state iRlxRoot
+    ! and densities with the densities for state iRLXRoot
+    !write(u6,*) 'I am in RASSCF before call to PutRlx!'
+    if (ITERM /= 99) then
+      call mma_allocate(Dens,nTot1,Label='Dens')
+      call PutRlx(DMAT,DSPN,PMAT,Dens,CMO)
+      call Export1(IFINAL,CMO,DMAT,PMAT,Dens,FockOcc)
+      call mma_deallocate(Dens)
+    end if
+    call Timing(dum1,dum2,time2(2),dum3)
+    TimeRelax = time2(2)-time2(1)
+    !*******************************************************************
+
+    EMY = EMY+CASDFT_Funct
+    !                                                                  *
+    !*******************************************************************
+    !                                                                  *
+    ! Output section
+    !                                                                  *
+    !*******************************************************************
+    !                                                                  *
+
+    call StatusLine('RASSCF: ','Printing results')
+    if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
+      write(u6,*)
+      write(u6,'(6X,A)') repeat('*',120)
+      write(u6,'(6X,A,118X,A)') '*','*'
+      write(u6,'(6X,A,52X,A,53X,A)') '*','Final results','*'
+      write(u6,'(6X,A,118X,A)') '*','*'
+      write(u6,'(6X,A)') repeat('*',120)
+      write(u6,*)
+    end if
+#   ifdef _FDE_
+    ! Embedding
+    if (embpot) then
+      Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
+      write(u6,*) 'Final energy from embedding potential: ',Eemb
+      ! Write out ESP on grid if requested
+      if (embWriteEsp) then
+        call Get_iScalar('Unique atoms',nNuc)
+        call embPotOutputMODensities(nNuc,nSym,D1I,D1A,nBas,nTot2)
+      end if
+    end if
+#   endif
+
+    if (ITERM /= 99) call OUTCTL(CMO,OCCN,SMAT,lOPTO)
+    ! how far the active space moved from the start, and the occupation
+    ! numbers of the active natural orbitals
+    if (ifvb /= 2) call Act_Check_Final(NTOT2,NTOT,.true.,wfn_fileid,Act_Lost)
+
+    call mma_deallocate(SMAT)
+
+    ! Write information for MOLDEN
+
+    !  i_root=0 gives state- and spin-averaged natural orbitals
+    !  i_root>0 gives natural spin orbitals for that root
+    mroots = nroots
+    if ((iSpin == 1) .and. (nroots == 1)) mroots = 0
+    do i_root=0,mroots
+      call Interf(i_root,FDIAG,1,0)
+    end do
+
+    ! Create output orbital files:
+    call OrbFiles(JOBIPH,IPRLEV)
+
+  end if
+
+  !*********************************************************************
+  !***************           Closing up RASSCF       *******************
+  !*********************************************************************
+
+  if (DoCholesky .and. (ALGO == 2)) call mma_deallocate(Qmat)
+
+  ! Release  some memory allocations
+  call mma_deallocate(DIAF)
+  call mma_deallocate(FockOcc)
+  call mma_deallocate(FI)
+  call mma_deallocate(FA)
+  call mma_deallocate(D1I)
+  call mma_deallocate(D1A)
+  call mma_deallocate(OccN)
+  call mma_deallocate(CMO)
+# ifdef _FDE_
+  if (embpot) call mma_deallocate(embInt)
+# endif
+  if (lRF) call DWSol_final()
+  !call DWSCF_final()
+
+  ! deallocating TUVX memory...
+  call mma_deallocate(TUVX)
+  call mma_deallocate(DSPN)
+  call mma_deallocate(DMAT)
+  call mma_deallocate(PMAT)
+  call mma_deallocate(PA)
+end if
+
+! release SEWARD
+call ClsSew()
+! ClsSew is needed for releasing memory used by integral_util, rys... which is allocated when MC-PDFT run is performed.
+
+! Finalize Cholesky information if initialized
+if (DoCholesky) then
+  call Cho_X_Final(irc)
+  if (irc /= 0) then
+    write(u6,*) 'RASSCF: Cho_X_Final fails with return code ',irc
+    write(u6,*) ' Try to recover. Calculation continues.'
+  end if
+  if (Do_OFemb) then
+    call mma_deallocate(FMaux)
+    ! EAV includes the A-B interaction <A|J_B+Vnuc_B+v_emb|A>, which
+    ! OFE_print adds separately: pass the energy of A alone
+    call OFE_print(EAV-Rep_EN-V_Nuc_AB-V_emb)
+    ! For CASPT2: total FDET energy, and whether the embedding potential
+    ! is self-consistent with the wave function (not so with CIONLY or
+    ! with a fixed potential from rho_A on PRERFIL)
+    call f_Inquire('PRERFIL',OFE_Fixed)
+    if ((ICIONLY /= 0) .or. OFE_Fixed) then
+      call Put_iScalar('FDET SC flag',0)
+    else if (nRoots == 1) then
+      call Put_iScalar('FDET SC flag',1)
+    else
+      call Put_iScalar('FDET SC flag',2)
+    end if
+    call Put_dScalar('FDET energy',Energy_AB)
+  end if
+end if
+
+!do i=1,NTOT2
+!  write(u6,*) 'A,I',D1A(i),D1I(i)
+!end do
+call mma_deallocate(CleanMask,safe='*')
+
+call StatusLine('RASSCF: ','Finished.')
+if (IPRLEV >= 2) write(u6,*)
+if (ifvb == 1) call make_close_rvb()
+!vv call to grid is moved up, in order to call clssew safely..
+!if (iCIonly == 0) call Grid_driver(-1,'RASSCF','RASORB',iR)
+
+call Timing(dum1,dum2,time1(2),dum3)
+TimeTotal = time1(2)
+TimeOutput = TimeOutput+time1(2)-time1(1)
+if (IPRLEV >= 3) then
+  call CI_Timer('Print')
+  call FastIO('STATUS')
+end if
+call ClsFls_RASSCF()
+
+! Rc_RAS  =  0 : The RASSCF wave function is converged
+!         = 16 : The RASSCF wave function is not(!) converged
+!         = 99 : The RASSCF energy is divergent or
+!                the CI and SX energies differ
+Rc_RAS = ITERM
+Rc_RAS = max(RC_RAS,Rc_CI)
+Rc_RAS = max(RC_RAS,Rc_SX)
+if (Rc_Ras == 0) then
+  ireturn = _RC_ALL_IS_WELL_
+else if (Rc_Ras == 16) then
+  ireturn = _RC_NOT_CONVERGED_
+else
+  call WarningMessage(2,'Something is wrong: Did CI fail?')
+  ireturn = _RC_GENERAL_ERROR_
+end if
+! the active space of the start was lost (Active_Space_Check; not with EXPERT)
+if (Act_Lost .and. ActStop) ireturn = _RC_GENERAL_ERROR_
+
+if (Do_OFemb) then
+  if (isStructure() == 1) then
+    if (iReturn /= _RC_ALL_IS_WELL_) call WarningMessage(1,'RASSCF: non-zero return code.')
+    iReturn = _RC_CONTINUE_LOOP_
+    call Check_FThaw(iReturn)
+  end if
+end if
+
+! Release the CI environment
+call CI_Lib_Close(istate)
+
+if (allocated(CI_solver)) then
+  call CI_solver%cleanup()
+  deallocate(CI_solver)
+end if
+
+! The solver: last work (e.g. preparing NEVPT2) and clean up
+call Solver_Finalize()
+! ==========================================================
+! Exit
+
+call Finalize()
+
+104 format(6X,I3,I4,I5,I5,F15.8,ES12.2,A1,ES10.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I5,A1,I2.2,A1,I2.2)
+
+contains
 
 subroutine Finalize()
 
