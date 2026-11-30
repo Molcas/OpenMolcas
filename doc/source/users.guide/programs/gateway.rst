@@ -1840,7 +1840,7 @@ Keywords associated to one-electron integrals
   coordinates (in au) for each origin has to be supplied, one entry for each
   origin.
 
-  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="DSHD" APPEAR="Diamagnetic shielding" KIND="STRINGS" SIZE="10" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="DSHD" APPEAR="Diamagnetic shielding" KIND="CUSTOM" LEVEL="ADVANCED">
               %%Keyword: DSHD <basic>
               <HELP>
               Activate the computation of diamagnetic shielding integrals. The first entry
