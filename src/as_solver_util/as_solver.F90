@@ -51,7 +51,8 @@
 
 module AS_Solver
 
-use Constants, only: Zero
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -166,8 +167,8 @@ end interface
 character(len=16) :: AS_Input_Name = ''
 character(len=AS_Line_Len), allocatable :: AS_Input_Lines(:)
 
-public :: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Option_Pairs, AS_Problem_t, &
-          AS_Read_Block, AS_Solver_t, AS_Unknown_Options
+public :: AS_Get_Option, AS_Info_t, AS_Input_Free, AS_Input_Lines, AS_Input_Name, AS_Is_True, AS_Line_Len, AS_Option_Pairs, &
+          AS_Prepend_Lines, AS_Problem_t, AS_Read_Block, AS_Solver_t, AS_Unknown_Options
 
 contains
 
@@ -236,7 +237,7 @@ function Default_Reference_Overlap(this,iState) result(q)
   class(AS_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp) :: q
-  q = -1.0_wp
+  q = -One
   unused_var(this)
   unused_var(iState)
 end function Default_Reference_Overlap
@@ -295,18 +296,20 @@ end subroutine Default_Finalize
 ! Helpers for solver input
 
 !> Read an input block of free lines from unit Lu up to (not including)
-!> a line starting with one of the End markers (case insensitive).
+!> a line starting with one of the End markers (case insensitive). Lines
+!> is (re)allocated with mma_allocate; the caller frees it with
+!> mma_deallocate (AS_Input_Free for AS_Input_Lines).
 subroutine AS_Read_Block(Lu,End_Markers,Lines,iRc)
   integer(kind=iwp), intent(in) :: Lu
   character(len=*), intent(in) :: End_Markers(:)
-  character(len=AS_Line_Len), allocatable, intent(out) :: Lines(:)
+  character(len=AS_Line_Len), allocatable, intent(inout) :: Lines(:)
   integer(kind=iwp), intent(out) :: iRc
   integer(kind=iwp) :: i, io, n
   character(len=AS_Line_Len) :: Line, Up
   character(len=AS_Line_Len), allocatable :: Tmp(:)
 
   iRc = 0
-  allocate(Tmp(16))
+  call mma_allocate(Tmp,16,Label='AS_Read_Tmp')
   n = 0
   do
     read(Lu,'(A)',iostat=io) Line
@@ -323,36 +326,83 @@ subroutine AS_Read_Block(Lu,End_Markers,Lines,iRc)
     if (n > size(Tmp)) call Grow(Tmp)
     Tmp(n) = Line
   end do
-  allocate(Lines(n))
+  call mma_deallocate(Lines,safe='*')
+  call mma_allocate(Lines,n,Label='AS_Lines')
   Lines(:) = Tmp(1:n)
-  deallocate(Tmp)
+  call mma_deallocate(Tmp)
 
-contains
+  contains
 
+  !> Double the size of A, keeping its contents
   subroutine Grow(A)
     character(len=AS_Line_Len), allocatable, intent(inout) :: A(:)
+    integer(kind=iwp) :: m
     character(len=AS_Line_Len), allocatable :: B(:)
-    allocate(B(2*size(A)))
-    B(1:size(A)) = A(:)
-    call move_alloc(B,A)
+    m = size(A)
+    call mma_allocate(B,m,Label='AS_Grow')
+    B(:) = A(:)
+    call mma_deallocate(A)
+    call mma_allocate(A,2*m,Label='AS_Read_Tmp')
+    A(1:m) = B(:)
+    call mma_deallocate(B)
   end subroutine Grow
 
 end subroutine AS_Read_Block
 
-!> The input lines as (key, value) pairs. The input reader turns
+!> Put the lines Front before the lines of Lines (allocated or not; the
+!> result is allocated with mma_allocate)
+subroutine AS_Prepend_Lines(Front,Lines)
+  character(len=*), intent(in) :: Front(:)
+  character(len=AS_Line_Len), allocatable, intent(inout) :: Lines(:)
+  integer(kind=iwp) :: m, n
+  character(len=AS_Line_Len), allocatable :: Tmp(:)
+  m = size(Front)
+  n = 0
+  if (allocated(Lines)) n = size(Lines)
+  call mma_allocate(Tmp,m+n,Label='AS_Prepend')
+  Tmp(1:m) = Front(:)
+  if (n > 0) Tmp(m+1:m+n) = Lines(:)
+  call mma_deallocate(Lines,safe='*')
+  call mma_allocate(Lines,m+n,Label='AS_Lines')
+  Lines(:) = Tmp(:)
+  call mma_deallocate(Tmp)
+end subroutine AS_Prepend_Lines
+
+!> Free the solver input AS_Input_Lines (if any) and clear AS_Input_Name
+subroutine AS_Input_Free()
+  call mma_deallocate(AS_Input_Lines,safe='*')
+  AS_Input_Name = ''
+end subroutine AS_Input_Free
+
+!> The input lines as (key, value) pairs (allocated with mma_allocate;
+!> the caller frees them with mma_deallocate). The input reader turns
 !> "key = value" into the two lines "key" and "value"; a line holding
 !> "key = value" itself is split here as well. Keys are lower case
 !> unless Keep_Case is .true.
 subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
   character(len=*), intent(in) :: Lines(:)
-  character(len=AS_Line_Len), allocatable, intent(out) :: Keys(:), Values(:)
+  character(len=AS_Line_Len), allocatable, intent(inout) :: Keys(:), Values(:)
   logical(kind=iwp), intent(in), optional :: Keep_Case
   integer(kind=iwp) :: i, ie, n
   logical(kind=iwp) :: Lower
 
   Lower = .true.
   if (present(Keep_Case)) Lower = .not. Keep_Case
-  allocate(Keys(size(Lines)),Values(size(Lines)))
+  ! number of pairs
+  n = 0
+  i = 1
+  do while (i <= size(Lines))
+    n = n+1
+    if (index(Lines(i),'=') > 0) then
+      i = i+1
+    else
+      i = i+2
+    end if
+  end do
+  call mma_deallocate(Keys,safe='*')
+  call mma_deallocate(Values,safe='*')
+  call mma_allocate(Keys,n,Label='AS_Keys')
+  call mma_allocate(Values,n,Label='AS_Values')
   n = 0
   i = 1
   do while (i <= size(Lines))
@@ -370,27 +420,27 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
     end if
     if (Lower) call LoCase(Keys(n))
   end do
-  Keys = Keys(1:n)
-  Values = Values(1:n)
 end subroutine AS_Option_Pairs
 
-!> Value of option Key (lower case) in Lines; Found tells if it is there
-subroutine AS_Get_Option(Lines,Key,Value,Found)
+!> Value Opt_Val of option Key (lower case) in Lines; Found tells if it is there
+subroutine AS_Get_Option(Lines,Key,Opt_Val,Found)
   character(len=*), intent(in) :: Lines(:), Key
-  character(len=*), intent(out) :: Value
+  character(len=*), intent(out) :: Opt_Val
   logical(kind=iwp), intent(out) :: Found
   integer(kind=iwp) :: i
   character(len=AS_Line_Len), allocatable :: Keys(:), Values(:)
 
   call AS_Option_Pairs(Lines,Keys,Values)
   Found = .false.
-  Value = ''
+  Opt_Val = ''
   do i=1,size(Keys)
     if (Keys(i) == Key) then
-      Value = Values(i)
+      Opt_Val = Values(i)
       Found = .true.
     end if
   end do
+  call mma_deallocate(Keys)
+  call mma_deallocate(Values)
 end subroutine AS_Get_Option
 
 !> Report options that are not in Known; returns the number of them
@@ -408,8 +458,10 @@ function AS_Unknown_Options(Lines,Known,Solver) result(nUnknown)
     write(u6,'(1X,A)') 'Unknown '//Solver//' option: '//trim(Keys(i))
   end do
   if (nUnknown > 0) write(u6,'(1X,A)') 'Known '//Solver//' options: '//Join(Known)
+  call mma_deallocate(Keys)
+  call mma_deallocate(Values)
 
-contains
+  contains
 
   function Join(Words) result(Text)
     character(len=*), intent(in) :: Words(:)
@@ -424,11 +476,11 @@ contains
 end function AS_Unknown_Options
 
 !> Whether an option value means "true"
-pure function AS_Is_True(Value) result(Res)
-  character(len=*), intent(in) :: Value
+pure function AS_Is_True(Opt_Val) result(Res)
+  character(len=*), intent(in) :: Opt_Val
   logical(kind=iwp) :: Res
   character(len=8) :: V
-  V = adjustl(Value)
+  V = adjustl(Opt_Val)
   Res = any(V == ['true    ','TRUE    ','True    ','1       ','yes     ','YES     ','on      ','ON      ','.true.  ','.TRUE.  '])
 end function AS_Is_True
 

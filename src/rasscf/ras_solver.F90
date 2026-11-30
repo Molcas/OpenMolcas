@@ -28,7 +28,7 @@
 
 module RAS_Solver
 
-use AS_Solver, only: AS_Info_t, AS_Input_Lines, AS_Input_Name, AS_Problem_t, AS_Solver_t
+use AS_Solver, only: AS_Info_t, AS_Input_Free, AS_Input_Lines, AS_Input_Name, AS_Problem_t, AS_Solver_t
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -230,6 +230,8 @@ subroutine Solver_Finalize()
     deallocate(Solver)
   end if
   if (allocated(Active_Fock)) deallocate(Active_Fock)
+  ! the solver input (RGINput, DMRG): read again by the next RASSCF run
+  call AS_Input_Free()
 end subroutine Solver_Finalize
 
 !> Active Fock matrix from FA (triangular per irrep, in the current MOs),

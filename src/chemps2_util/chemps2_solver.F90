@@ -38,10 +38,11 @@ module CheMPS2_Solver
 
 use AS_Solver, only: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Line_Len, AS_Problem_t, AS_Solver_t, AS_Unknown_Options
 use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
-                        davidson_tol, Do3RDM, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, MxDMRG, &
-                        NAC, NACPAR, NACPR2, NACTEL, NASH, NSYM, STSYM, THRE
-use CheMPS2_Data, only: Data_Energy => Energy
+                        davidson_tol, Do3RDM, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, MxDMRG, NAC, &
+                        NACPAR, NACPR2, NACTEL, NASH, NSYM, STSYM, THRE
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -56,6 +57,7 @@ contains
   procedure :: label => CheMPS2_Label
   procedure :: print_settings => CheMPS2_Print_Settings
   procedure :: output_orbitals => CheMPS2_Output_Orbitals
+  procedure :: finalize => CheMPS2_Finalize
 end type CheMPS2_Solver_t
 
 character(len=18), parameter :: Known(11) = ['max_bond_dimension','max_sweeps        ','max_sweeps_rdm    ', &
@@ -80,8 +82,8 @@ subroutine CheMPS2_Setup(this,Problem,Options,iRc)
   NSYM = Problem%nIrrep
   NASH(:) = Problem%nOrb_Irrep(:)
   NAC = Problem%nOrb
-  NACPAR = (NAC*(NAC+1))/2
-  NACPR2 = (NACPAR*(NACPAR+1))/2
+  NACPAR = nTri_Elem(NAC)
+  NACPR2 = nTri_Elem(NACPAR)
   NACTEL = Problem%nElec
   ISPIN = Problem%Spin2+1
   STSYM = Problem%Irrep
@@ -114,8 +116,8 @@ subroutine CheMPS2_Setup(this,Problem,Options,iRc)
   chemps2_no4rdm = Logical_Option('no4rdm')
   chemps2_can = .not. Logical_Option('noncanonical')
 
-  if (allocated(hfocc)) deallocate(hfocc)
-  allocate(hfocc(max(NAC,1)))
+  call mma_deallocate(hfocc,safe='*')
+  call mma_allocate(hfocc,max(NAC,1),Label='hfocc')
   hfocc(:) = 0
   if (allocated(Problem%Guess_Occ)) then
     do i=1,NAC
@@ -128,14 +130,14 @@ subroutine CheMPS2_Setup(this,Problem,Options,iRc)
     end do
   end if
 
-contains
+  contains
 
   subroutine Int_Option(Key,Val)
     character(len=*), intent(in) :: Key
     integer(kind=iwp), intent(inout) :: Val
-    character(len=AS_Line_Len) :: Text
-    logical(kind=iwp) :: Found
     integer(kind=iwp) :: io
+    logical(kind=iwp) :: Found
+    character(len=AS_Line_Len) :: Text
     call AS_Get_Option(Options,Key,Text,Found)
     if (.not. Found) return
     read(Text,*,iostat=io) Val
@@ -148,9 +150,9 @@ contains
   subroutine Real_Option(Key,Val)
     character(len=*), intent(in) :: Key
     real(kind=wp), intent(inout) :: Val
-    character(len=AS_Line_Len) :: Text
-    logical(kind=iwp) :: Found
     integer(kind=iwp) :: io
+    logical(kind=iwp) :: Found
+    character(len=AS_Line_Len) :: Text
     call AS_Get_Option(Options,Key,Text,Found)
     if (.not. Found) return
     read(Text,*,iostat=io) Val
@@ -163,8 +165,8 @@ contains
   function Logical_Option(Key) result(Val)
     character(len=*), intent(in) :: Key
     logical(kind=iwp) :: Val
-    character(len=AS_Line_Len) :: Text
     logical(kind=iwp) :: Found
+    character(len=AS_Line_Len) :: Text
     call AS_Get_Option(Options,Key,Text,Found)
     Val = Found .and. AS_Is_True(Text)
   end function Logical_Option
@@ -181,14 +183,12 @@ subroutine CheMPS2_Solve(this,Problem,Energy,Info)
   iCIonly = merge(1,0,Problem%CI_Only)
   iOrbTyp = merge(2,0,Problem%Canonical)
   CBLBM = Problem%Max_Gradient
-  if (allocated(Data_Energy)) deallocate(Data_Energy)
-  allocate(Data_Energy(lroots))
-  Data_Energy(:) = 0.0_wp
+  call CheMPS2_Energy_Alloc()
   ! The Fock matrix for the F.4-RDM of the final run
   if ((Problem%Stage == 2) .and. Do3RDM .and. allocated(Problem%Fock)) call Write_Fock(Problem)
   call Chemps2Ctl(Problem%h1,Problem%g2,Problem%Stage,merge(1,0,this%Has_Run))
   this%Has_Run = .true.
-  Energy(1:lroots) = Data_Energy(1:lroots)
+  call CheMPS2_Energy_Get(Energy)
   Info%nMicro = 0
   Info%Summary = ''
 end subroutine CheMPS2_Solve
@@ -215,7 +215,7 @@ subroutine Write_Fock(Problem)
   do iOrb=1,NAC
     do jOrb=1,iOrb
       if (Problem%Canonical .and. (jOrb /= iOrb)) cycle
-      if ((jOrb /= iOrb) .and. (Problem%Fock(iOrb,jOrb) == 0.0_wp)) cycle
+      if ((jOrb /= iOrb) .and. (Problem%Fock(iOrb,jOrb) == Zero)) cycle
       write(Lu,'(1X,ES23.16E2,I4,I4)') Problem%Fock(iOrb,jOrb),iOrb,jOrb
       if (iOrb /= jOrb) write(Lu,'(1X,ES23.16E2,I4,I4)') Problem%Fock(iOrb,jOrb),jOrb,iOrb
     end do
@@ -269,7 +269,7 @@ subroutine CheMPS2_Print_Settings(this,Lu,Problem)
   write(Lu,'(6X,A,T45,I6)') 'Maximum number of sweeps in RDM',max_canonical
   write(Lu,'(6X,A,T45,ES10.3)') 'Threshold for restarting',chemps2_blb
   write(Lu,'(6X,A,T45,ES10.3)') 'Minimum Davidson tolerance',davidson_tol
-  write(Lu,'(6X,A,T45,ES10.3)') 'DMRG convergence threshold',0.5_wp*THRE
+  write(Lu,'(6X,A,T45,ES10.3)') 'DMRG convergence threshold',Half*THRE
   write(Lu,'(6X,A,T45,ES10.3)') 'Noise prefactor',chemps2_noise
   write(Lu,'(6X,A,T45,L6)') 'Restart from previous calculation',chemps2_restart
   write(Lu,'(6X,A,T45,L6)') 'Calculate 3-RDM and F.4-RDM',Do3RDM
@@ -280,5 +280,36 @@ subroutine CheMPS2_Print_Settings(this,Lu,Problem)
   write(Lu,*)
   unused_var(this)
 end subroutine CheMPS2_Print_Settings
+
+!> Free the module arrays of CheMPS2_Data
+subroutine CheMPS2_Finalize(this,Problem)
+  class(CheMPS2_Solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
+  call mma_deallocate(hfocc,safe='*')
+  call CheMPS2_Energy_Free()
+  unused_var(this)
+  unused_var(Problem)
+end subroutine CheMPS2_Finalize
+
+!> (Re)allocate the root energies of CheMPS2_Data (zero)
+subroutine CheMPS2_Energy_Alloc()
+  use CheMPS2_Data, only: Energy
+  call mma_deallocate(Energy,safe='*')
+  call mma_allocate(Energy,lroots,Label='CheMPS2_Energy')
+  Energy(:) = Zero
+end subroutine CheMPS2_Energy_Alloc
+
+!> The root energies of the last Chemps2Ctl call
+subroutine CheMPS2_Energy_Get(E)
+  use CheMPS2_Data, only: Energy
+  real(kind=wp), intent(inout) :: E(:)
+  E(1:lroots) = Energy(1:lroots)
+end subroutine CheMPS2_Energy_Get
+
+!> Free the root energies of CheMPS2_Data
+subroutine CheMPS2_Energy_Free()
+  use CheMPS2_Data, only: Energy
+  call mma_deallocate(Energy,safe='*')
+end subroutine CheMPS2_Energy_Free
 
 end module CheMPS2_Solver

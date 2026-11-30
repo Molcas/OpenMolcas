@@ -38,8 +38,9 @@ use AS_Solver, only: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Line_Len, AS_Optio
                      AS_Unknown_Options
 use Dice_Data, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, ISPIN, ITER, lroots, NAC, &
                      NACPAR, NACPR2, NACTEL, NASH, nref_dice, NSYM, STSYM
-use Dice_Data, only: Data_Energy => Energy
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -54,6 +55,7 @@ contains
   procedure :: label => Dice_Label
   procedure :: print_settings => Dice_Print_Settings
   procedure :: energy_tolerance => Dice_Energy_Tolerance
+  procedure :: finalize => Dice_Finalize
 end type Dice_Solver_t
 
 character(len=10), parameter :: Known(7) = ['reference ','epsilon1  ','epsilon2  ','stochastic','sample_n  ','iterations', &
@@ -69,17 +71,17 @@ subroutine Dice_Setup(this,Problem,Options,iRc)
   character(len=*), intent(in) :: Options(:)
   integer(kind=iwp), intent(out) :: iRc
   integer(kind=iwp) :: i, io, j
+  logical(kind=iwp) :: Found
   character(len=AS_Line_Len) :: Text
   character(len=AS_Line_Len), allocatable :: Keys(:), Values(:)
-  logical(kind=iwp) :: Found
 
   iRc = 0
   this%Has_Run = .false.
   NSYM = Problem%nIrrep
   NASH(:) = Problem%nOrb_Irrep(:)
   NAC = Problem%nOrb
-  NACPAR = (NAC*(NAC+1))/2
-  NACPR2 = (NACPAR*(NACPAR+1))/2
+  NACPAR = nTri_Elem(NAC)
+  NACPR2 = nTri_Elem(NACPAR)
   NACTEL = Problem%nElec
   ISPIN = Problem%Spin2+1
   STSYM = Problem%Irrep
@@ -102,6 +104,8 @@ subroutine Dice_Setup(this,Problem,Options,iRc)
     diceocc(nref_dice) = Values(i)
     call molcas2dice(diceocc(nref_dice))
   end do
+  call mma_deallocate(Keys)
+  call mma_deallocate(Values)
   if ((nref_dice == 0) .and. allocated(Problem%Guess_Occ)) then
     do j=1,min(size(Problem%Guess_Occ,2),size(diceocc))
       nref_dice = nref_dice+1
@@ -141,12 +145,10 @@ subroutine Dice_Solve(this,Problem,Energy,Info)
   real(kind=wp), intent(out) :: Energy(:)
   type(AS_Info_t), intent(out) :: Info
   ITER = Problem%Iteration
-  if (allocated(Data_Energy)) deallocate(Data_Energy)
-  allocate(Data_Energy(lroots))
-  Data_Energy(:) = 0.0_wp
+  call Dice_Energy_Alloc()
   call DiceCtl(Problem%h1,Problem%g2,Problem%Stage,merge(1,0,this%Has_Run))
   this%Has_Run = .true.
-  Energy(1:lroots) = Data_Energy(1:lroots)
+  call Dice_Energy_Get(Energy)
   Info%nMicro = 0
   Info%Summary = ''
 end subroutine Dice_Solve
@@ -199,5 +201,35 @@ subroutine Dice_Print_Settings(this,Lu,Problem)
   write(Lu,*)
   unused_var(this)
 end subroutine Dice_Print_Settings
+
+!> Free the module arrays of Dice_Data
+subroutine Dice_Finalize(this,Problem)
+  class(Dice_Solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
+  call Dice_Energy_Free()
+  unused_var(this)
+  unused_var(Problem)
+end subroutine Dice_Finalize
+
+!> (Re)allocate the root energies of Dice_Data (zero)
+subroutine Dice_Energy_Alloc()
+  use Dice_Data, only: Energy
+  call mma_deallocate(Energy,safe='*')
+  call mma_allocate(Energy,lroots,Label='Dice_Energy')
+  Energy(:) = Zero
+end subroutine Dice_Energy_Alloc
+
+!> The root energies of the last DiceCtl call
+subroutine Dice_Energy_Get(E)
+  use Dice_Data, only: Energy
+  real(kind=wp), intent(inout) :: E(:)
+  E(1:lroots) = Energy(1:lroots)
+end subroutine Dice_Energy_Get
+
+!> Free the root energies of Dice_Data
+subroutine Dice_Energy_Free()
+  use Dice_Data, only: Energy
+  call mma_deallocate(Energy,safe='*')
+end subroutine Dice_Energy_Free
 
 end module Dice_Solver
