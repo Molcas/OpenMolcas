@@ -556,16 +556,15 @@ if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) then
   Ccoor(:) = Coor_MPM(:,2)
 
   ! Calculates QpV_ij = r_i*p_j+p_i*r_j (or rather p -> nabla), i <= j,
-  ! with r about C. Component ij transforms as (r-C)_i d/dr_j.
-  ! Note: the character set here is that of r_i or r_j (ior). For
-  ! i = j the product r_i r_j is even, which this does not reflect.
+  ! with r about C. Component ij transforms as (r-C)_i d/dr_j plus
+  ! (r-C)_j d/dr_i, with the character of r_i r_j.
 
   iComp = 0
   do i=1,3
     do j=i,3
       iComp = iComp+1
-      OperI(iComp) = MltLbl(iSymCrd(i,Ccoor),iSymCart(j))
-      OperC(iComp) = ior(iChCart(i),iChCart(j))
+      OperI(iComp) = ior(MltLbl(iSymCrd(i,Ccoor),iSymCart(j)),MltLbl(iSymCart(i),iSymCrd(j,Ccoor)))
+      OperC(iComp) = ieor(iChCart(i),iChCart(j))
     end do
   end do
 
