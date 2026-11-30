@@ -24,6 +24,7 @@ subroutine FinalSCF()
 
 use Index_Functions, only: nTri_Elem
 use Interfaces_SCF, only: dOne_SCF
+use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use OFembed, only: Do_OFemb, FMaux, NDSD
 use SpinAV, only: DSc
 use InfSCF, only: BName, CMO, Darwin, Dens, DMOMax, Do_Addc, Do_Tw, DSCF, E1V, E2V, EneV, EOrb, Falcon, FMOMax, FockAO, FThr, &
@@ -87,6 +88,12 @@ if (nIter(nIterP) <= 0) then
 
   FstItr = .true.
   call SCF_Energy(FstItr,E1V,E2V,EneV)
+  ! rank-local energies (see WfCtl_SCF): use rank 0's values on all processes
+  if (Rank0_Active()) then
+    call Rank0_Bcast(E1V)
+    call Rank0_Bcast(E2V)
+    call Rank0_Bcast(EneV)
+  end if
   Dens(:,:,nDens) = Dens(:,:,1)
   TwoHam(:,:,nDens) = TwoHam(:,:,1)
 
@@ -100,6 +107,11 @@ else
     do iD=1,nD
       call IvoGen(OneHam,nBT,CMO(:,iD),nBO,EOrb(:,iD),nnO,nOcc(:,iD))
     end do
+    ! IvoGen diagonalizes rank-locally; the orbitals go to the runfile and the orbital file of every process
+    if (Rank0_Active()) then
+      call Rank0_Bcast(CMO)
+      call Rank0_Bcast(EOrb)
+    end if
   end if
 
   !------------------------------------------------
@@ -239,6 +251,12 @@ else
     call mma_allocate(Etan,nnB,Label='Etan')
     call mma_allocate(Epsn,nnB,Label='Epsn')
     call NatoUHF(Dens(:,1,1),Dens(:,2,1),FockAO(:,1),FockAO(:,2),nBT,CMO(:,1),nBB,Ovrlp,CMOn,Etan,Epsn,nnB,nSym,nBas,nOrb)
+    ! rank-local diagonalization (degenerate natural occupations are possible): rank 0's natural orbitals
+    if (Rank0_Active()) then
+      call Rank0_Bcast(CMOn)
+      call Rank0_Bcast(Etan)
+      call Rank0_Bcast(Epsn)
+    end if
     call PadCMO(CMOn,nSym,nBas,nOrb)
     call PadEor(Etan,nSym,nBas,nOrb)
     call PadEor(Epsn,nSym,nBas,nOrb)

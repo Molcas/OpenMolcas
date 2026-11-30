@@ -10,12 +10,55 @@
 !***********************************************************************
 
 subroutine David5(nDet,mxItr,nItr,CI_Conv,ThrEne,iSel,ExplE,ExplV,nTU,TU,nTUVX,TUVX)
+!***********************************************************************
+! Davidson diagonalisation of the CI Hamiltonian for the lowest lRoots
+! roots (E.R. Davidson, J. Comput. Phys. 17 (1975) 87), with the
+! preconditioner built from the explicit Hamiltonian of the nSel
+! selected configurations (ExplE, ExplV).
+!
+! Subspace: up to nkeep CI vectors and their sigma vectors in LuDavid
+! (davctl_mod; core, disk or mixed, addressed by PageNo). Slots
+! 1..lRoots hold the current best vectors, slots lRoots+1..nkeep a ring
+! of correction vectors (istart = oldest).
+!
+! Subspace matrices Hsmall/Ssmall are updated incrementally: elements
+! are kept per vector page (HP, SP) and only the rows of new vectors
+! are computed from full-length vectors. The rows of the new best
+! vectors follow from the small eigenvectors (H(R_m,k) = sum_j C(j,m)
+! H(j,k)), so one iteration costs O(nvec) instead of O(nvec**2) dot
+! products. Every 24 iterations (idelta = 0, fixed in the code as on
+! master) the sigma vectors and all rows are recomputed, which also
+! removes the drift of the transformed rows.
+!
+! When the ring is full the subspace is restarted (thick restart) with
+! the new best vectors and the previous best vectors orthogonalised to
+! them (GD+1: C.W. Murray, S.C. Racine, E.R. Davidson, J. Comput. Phys.
+! 103 (1992) 382; A. Stathopoulos, Y. Saad, Electron. Trans. Numer.
+! Anal. 7 (1998) 163). A sliding window that only overwrites the
+! oldest correction can stall in a near-degeneracy; the restart keeps
+! the full convergence rate also for small nkeep.
+!
+! nDet     in     number of determinants (not used here)
+! mxItr    inout  max. number of iterations; increased (up to MxCIIt)
+!                 if not converged
+! nItr     out    number of iterations done
+! CI_Conv  out    energy (1,:,:) and residual norm (2,:,:) per root
+!                 and iteration (2,lRoots,MAXJT)
+! ThrEne   in     energy threshold; residual threshold is
+!                 max(2e-7,sqrt(ThrEne))
+! iSel     in     configuration indices of the nSel selected CSFs
+! ExplE    in     eigenvalues of H in the selected space (nSel)
+! ExplV    in     eigenvectors of H in the selected space (nSel,nSel)
+! TU       in     active one-electron (Fock) integrals (nTU)
+! TUVX     in     active two-electron integrals (nTUVX)
+!***********************************************************************
 
 use timers, only: TimeDavid, TimeSigma
 use rasscf_global, only: DE, hRoots, ICIRST, lRoots, MAXJT, NCONF, NSEL
 use CI_Lib, only: CI_Lib_Sigma
 use rasscf_files, only: ITERFILE, LUDAVID
 use CI_Lib_Info, only: CI_Lib_Space
+use Index_Functions, only: nTri_Elem
 use davctl_mod, only: istart, n_Roots, nkeep, nvec
 use Rank0_Sync, only: Rank0_Bcast
 use output_ras, only: IPRLOC, RC_CI
@@ -23,7 +66,7 @@ use PrintLevel, only: DEBUG, USUAL
 use Molcas, only: MxRoot
 use RASDim, only: MxCIIt
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -32,15 +75,26 @@ integer(kind=iwp), intent(inout) :: mxItr
 integer(kind=iwp), intent(out) :: nItr
 real(kind=wp), intent(out) :: CI_Conv(2,lRoots,MAXJT)
 real(kind=wp), intent(in) :: ThrEne, ExplE(nSel), ExplV(nSel,nSel), TU(nTU), TUVX(nTUVX)
-integer(kind=iwp) :: i, iConf, iConv, idelta, ij, IPRLEV, iskipconv, it_ci, jRoot, kRoot, l1, l2, l3, lPrint, mRoot, nBasVec, &
-                     nconverged, nleft, nnew, ntrial
-real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, Hji, ovl, R, RR, scl, Sji, ThrRes, Time1(2), &
-                 Time2(2), updsiz, Z
+integer(kind=iwp) :: i, iConf, iConv, idelta, IPRLEV, iskipconv, it_ci, jEnd, jRoot, l1, l2, l3, lPrint, mRoot, nBasVec, &
+                     nconverged, nleft, nnew, nP, nRestart, nRow, ntrial
+real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, ovl, R, RR, scl, ThrRes, Time1(2), Time2(2), updsiz, Z
 logical(kind=iwp) :: Skip
-real(kind=wp), allocatable :: Cs(:), Es(:), Hs(:), Scr1(:,:), Scr2(:,:), Scr3(:,:), Ss(:), Vec1(:), Vec3(:)
+! Incremental subspace update (see header). HP, SP are indexed by the physical vector page, not by the
+! subspace index, since the ring moves the vectors between subspace positions:
+!   Pg(j)     page of subspace vector j (= PageNo(j)), j = 1..nvec
+!   Fresh(p)  page p holds a new vector whose row has not been computed yet
+!   HP(p,q)   <c_p|H|c_q> = sigma_p.c_q, SP(p,q) = c_p.c_q (nkeep,nkeep, symmetric)
+!   RScl(m)   normalisation of the new best vector m
+!   THs, TSs  rows of the new best vectors, (nvec,lRoots), before they are stored on pages 1..lRoots
+! nRestart counts the thick restarts, nP the previous best vectors kept at a restart.
+integer(kind=iwp), allocatable :: Pg(:)
+real(kind=wp), allocatable :: Cs(:), Es(:), HP(:,:), Hs(:), RScl(:), Scr1(:,:), Scr2(:,:), Scr3(:,:), SP(:,:), Ss(:), THs(:,:), &
+                              TSs(:,:), Vec1(:), Vec3(:)
 real(kind=wp), allocatable, target :: Tmp(:)
 real(kind=wp), pointer, contiguous :: Vec2(:)
+logical(kind=iwp), allocatable :: Fresh(:)
 integer(kind=iwp), parameter :: iState = 1
+integer(kind=iwp), external :: PageNo
 real(kind=wp), external :: dDot_, dnrm2_
 
 !-----------------------------------------------------------------------
@@ -68,7 +122,18 @@ call mma_allocate(Cs,l2,label='Csmall')
 call mma_allocate(Scr1,nSel,lRoots,label='Scr1')
 call mma_allocate(Scr2,nSel,lRoots,label='Scr2')
 call mma_allocate(Scr3,nSel,lRoots,label='Scr3')
+call mma_allocate(HP,nKeep,nKeep,label='HPage')
+call mma_allocate(SP,nKeep,nKeep,label='SPage')
+call mma_allocate(Pg,nKeep,label='PageOf')
+call mma_allocate(Fresh,nKeep,label='Fresh')
+call mma_allocate(RScl,lRoots,label='RScl')
+call mma_allocate(THs,nKeep,lRoots,label='THs')
+call mma_allocate(TSs,nKeep,lRoots,label='TSs')
+HP(:,:) = Zero
+SP(:,:) = Zero
+Fresh(:) = .true.
 !-----------------------------------------------------------------------
+nRestart = 0
 
 ! Print convergence thresholds in ITERFILE
 ThrRes = max(0.2e-6_wp,sqrt(ThrEne))
@@ -131,19 +196,9 @@ do it_ci=1,mxItr
   ! jtrial=1..mxKeep*lroots correspond to jter=it_ci-mxKeep+1..it_ci
   ! (Fewer, at the beginning)
 
-  ij = 0
-  do jRoot=1,nvec
-    call Load_CI_vec(jRoot,nConf,Vec1,LuDavid)
-    call Load_Sig_vec(jRoot,nConf,Vec2,LuDavid)
-    do kRoot=1,jRoot
-      call Load_CI_vec(kRoot,nConf,Vec3,LuDavid)
-      ij = ij+1
-      Sji = dDot_(nConf,Vec1,1,Vec3,1)
-      Hji = dDot_(nConf,Vec2,1,Vec3,1)
-      Ss(ij) = Sji
-      Hs(ij) = Hji
-    end do
-  end do
+  if (idelta == 0) Fresh(:) = .true.
+  call Subspace_Rows(nvec,nKeep,nConf,LuDavid,Pg,Fresh,HP,SP,l3,Hs,Ss,Vec1,Vec2,Vec3,nRow)
+  if (iprlev >= DEBUG) write(u6,'(1X,A,I5,A,I5,A,I5)') 'David5: iter',it_ci,' nvec',nvec,' rows computed',nRow
   ntrial = nvec
   if (iprlev >= DEBUG) then
     call TriPrt('Hsmall',' ',Hs,ntrial)
@@ -193,6 +248,7 @@ do it_ci=1,mxItr
     end do
     RR = dDot_(nConf,Vec1,1,Vec1,1)
     scl = One/sqrt(RR)
+    RScl(mRoot) = scl
     Vec1(:) = scl*Vec1(:)
     Vec2(:) = scl*Vec2(:)
     call Save_tmp_CI_vec(mRoot,nConf,Vec1,LuDavid)
@@ -230,6 +286,7 @@ do it_ci=1,mxItr
       end do
     end if
   end do
+  call Best_Vec_Rows(nvec,ntrial,lRoots,nKeep,Cs,RScl,Pg,HP,SP,THs,TSs)
   ! Current best CI & Sigma vectors have been stored in a temporary place
   ! for mroot=1..lroots.
   ! Also, the selected elements of the CI and Sigma vectors have been
@@ -383,6 +440,12 @@ do it_ci=1,mxItr
   ! move the index of CI_vec
   istart = istart+nnew
   istart = mod(istart,nkeep-n_Roots)
+  ! Thick restart (GD+1) when the buffer is full, see Thick_Restart
+  if (nvec >= nkeep) then
+    call Thick_Restart(lRoots,nKeep,nConf,LuDavid,nvec,istart,Fresh,Vec1,Vec2,Vec3,nP)
+    nRestart = nRestart+1
+    if (iprlev >= DEBUG) write(u6,'(1X,A,I5,A,I4,A,I3)') 'David5: restart at iter',it_ci,' no.',nRestart,' kept previous',nP
+  end if
 
   nnew = 0
   do mRoot=nconverged+1,lRoots
@@ -407,7 +470,17 @@ do it_ci=1,mxItr
     ! Orthonormalize wrt previous vectors
     updsiz = dnrm2_(nconf,Vec3,1)
     Vec3(:) = Vec3(:)/updsiz
-    do jRoot=lRoots+1,min(nvec,nkeep-nconverged)
+    jEnd = min(nvec,nkeep-nconverged)
+    if (nRestart > 0) then
+      ! after a restart also against the new best vectors (they replace slots 1..lRoots), so that the
+      ! restarted subspace stays orthonormal
+      do jRoot=1,lRoots
+        call Load_tmp_CI_vec(jRoot,nConf,Vec2,LuDavid)
+        ovl = dDot_(nConf,Vec3,1,Vec2,1)
+        Vec3(:) = Vec3(:)-ovl*Vec2(:)
+      end do
+    end if
+    do jRoot=lRoots+1,jEnd
       call Load_CI_vec(jRoot,nConf,Vec2,LuDavid)
       ovl = dDot_(nConf,Vec3,1,Vec2,1)
       Vec3(:) = Vec3(:)-ovl*Vec2(:)
@@ -422,6 +495,7 @@ do it_ci=1,mxItr
       nvec = nvec+1
       nvec = min(nvec,nkeep)
       call Save_CI_vec(lRoots+mRoot-nconverged,nConf,Vec3,LuDavid)
+      Fresh(PageNo(lRoots+mRoot-nconverged)) = .true.
     end if
   end do
   !---------------------------------------------------------------------
@@ -457,8 +531,184 @@ call mma_deallocate(Cs)
 call mma_deallocate(Scr1)
 call mma_deallocate(Scr2)
 call mma_deallocate(Scr3)
+call mma_deallocate(HP)
+call mma_deallocate(SP)
+call mma_deallocate(Pg)
+call mma_deallocate(Fresh)
+call mma_deallocate(RScl)
+call mma_deallocate(THs)
+call mma_deallocate(TSs)
 
 call Timing(Time1(2),dum1,dum2,dum3)
 TimeDavid = TimeDavid+Time1(2)-Time1(1)
+
+contains
+
+subroutine Subspace_Rows(nV,nK,nCf,Lu,Pg,Fresh,HP,SP,nTri,Hs,Ss,V1,V2,V3,nRow)
+  ! Computes the rows of HP, SP for the vectors on Fresh pages from the full-length CI and sigma vectors
+  ! (the other elements are kept from earlier iterations) and copies the nV x nV subspace matrices into
+  ! the packed lower triangles Hs, Ss in subspace order. For a pair of two fresh vectors the element is
+  ! sigma(j).c(k) with k <= j, as in a full rebuild. On exit no page is Fresh.
+  ! nV: subspace size, nK: max. subspace size (nkeep), nCf: CI length, Lu: LuDavid,
+  ! Pg (out): page of each subspace vector, V1, V2, V3: work (nCf), nRow (out): number of rows computed.
+
+  integer(kind=iwp), intent(in) :: nV, nK, nCf, Lu, nTri
+  integer(kind=iwp), intent(out) :: Pg(nK), nRow
+  logical(kind=iwp), intent(inout) :: Fresh(nK)
+  real(kind=wp), intent(inout) :: HP(nK,nK), SP(nK,nK)
+  real(kind=wp), intent(out) :: Hs(nTri), Ss(nTri), V1(nCf), V2(nCf), V3(nCf)
+  integer(kind=iwp) :: ij, j, jP, k, kP
+  real(kind=wp) :: Hjk, Sjk
+
+  do j=1,nV
+    Pg(j) = PageNo(j)
+  end do
+  nRow = 0
+  do j=1,nV
+    jP = Pg(j)
+    if (.not. Fresh(jP)) cycle
+    nRow = nRow+1
+    call Load_CI_vec(j,nCf,V1,Lu)
+    call Load_Sig_vec(j,nCf,V2,Lu)
+    do k=1,nV
+      kP = Pg(k)
+      if ((k > j) .and. Fresh(kP)) cycle
+      call Load_CI_vec(k,nCf,V3,Lu)
+      Sjk = dDot_(nCf,V1,1,V3,1)
+      Hjk = dDot_(nCf,V2,1,V3,1)
+      SP(jP,kP) = Sjk
+      SP(kP,jP) = Sjk
+      HP(jP,kP) = Hjk
+      HP(kP,jP) = Hjk
+    end do
+  end do
+  Fresh(:) = .false.
+  do j=1,nV
+    do k=1,j
+      ij = k+nTri_Elem(j-1)
+      Ss(ij) = SP(Pg(j),Pg(k))
+      Hs(ij) = HP(Pg(j),Pg(k))
+    end do
+  end do
+
+end subroutine Subspace_Rows
+
+subroutine Best_Vec_Rows(nV,nTr,nR,nK,Cs,RScl,Pg,HP,SP,THs,TSs)
+  ! Rows of the new best vectors R_m = RScl(m) sum_j Cs(j,m) c_j in HP, SP, from the old elements:
+  ! H(R_m,k) = RScl(m) sum_j Cs(j,m) H(j,k) for the retained vectors k > nR, and H(R_m,R_n) likewise.
+  ! They are stored on pages 1..nR, where the best vectors are moved at the end of the iteration, so no
+  ! full-length dot products are needed for them.
+  ! nV: subspace size, nTr: leading dimension of Cs (= nV), nR: number of roots, nK: nkeep,
+  ! Cs: small eigenvectors, THs, TSs: work for the transformed rows.
+
+  integer(kind=iwp), intent(in) :: nV, nTr, nR, nK, Pg(nK)
+  real(kind=wp), intent(in) :: Cs(nTr,nR), RScl(nR)
+  real(kind=wp), intent(inout) :: HP(nK,nK), SP(nK,nK)
+  real(kind=wp), intent(out) :: THs(nK,nR), TSs(nK,nR)
+  integer(kind=iwp) :: j, k, m
+  real(kind=wp) :: Hjk, Sjk
+
+  do m=1,nR
+    do k=1,nV
+      Hjk = Zero
+      Sjk = Zero
+      do j=1,nV
+        Hjk = Hjk+Cs(j,m)*HP(Pg(k),Pg(j))
+        Sjk = Sjk+Cs(j,m)*SP(Pg(k),Pg(j))
+      end do
+      THs(k,m) = RScl(m)*Hjk
+      TSs(k,m) = RScl(m)*Sjk
+    end do
+  end do
+  do m=1,nR
+    do k=nR+1,nV
+      HP(m,Pg(k)) = THs(k,m)
+      HP(Pg(k),m) = THs(k,m)
+      SP(m,Pg(k)) = TSs(k,m)
+      SP(Pg(k),m) = TSs(k,m)
+    end do
+  end do
+  do m=1,nR
+    do j=1,m
+      Hjk = Zero
+      Sjk = Zero
+      do k=1,nV
+        Hjk = Hjk+Cs(k,j)*THs(k,m)
+        Sjk = Sjk+Cs(k,j)*TSs(k,m)
+      end do
+      HP(m,j) = RScl(j)*Hjk
+      HP(j,m) = RScl(j)*Hjk
+      SP(m,j) = RScl(j)*Sjk
+      SP(j,m) = RScl(j)*Sjk
+    end do
+  end do
+
+end subroutine Best_Vec_Rows
+
+subroutine Thick_Restart(nR,nK,nCf,Lu,nV,iStrt,Fresh,V1,V2,V3,nP)
+  ! Thick restart of a full subspace (GD+1, see the header of David5): the subspace collapses to the nR new
+  ! best vectors (tmp records, moved to slots 1..nR afterwards) plus, if there is room, the previous best
+  ! vectors (still in slots 1..nR), orthonormalised against the new best vectors and each other by
+  ! classical Gram-Schmidt, repeated once if the norm drops below ThrReorth ("twice is enough"). Their
+  ! sigma vectors follow from the same linear combination. Kept vectors are stored in slots nR+1..nR+nP
+  ! and count as the oldest corrections of the new ring.
+  ! nR: number of roots, nK: nkeep, nCf: CI length, Lu: LuDavid, nV, iStrt: subspace size and ring start
+  ! (davctl_mod nvec, istart), Fresh: pages of the kept vectors are flagged, V1, V2, V3: work (nCf),
+  ! nP (out): number of previous best vectors kept.
+
+  integer(kind=iwp), intent(in) :: nR, nK, nCf, Lu
+  integer(kind=iwp), intent(out) :: nV, iStrt, nP
+  logical(kind=iwp), intent(inout) :: Fresh(nK)
+  real(kind=wp), intent(out) :: V1(nCf), V2(nCf), V3(nCf)
+  integer(kind=iwp) :: iPass, m, n
+  real(kind=wp) :: Nrm, Nrm0, Ov
+  ! ThrLinDep: a previous best vector with a smaller norm after projection is linearly dependent and dropped
+  ! ThrReorth: a second Gram-Schmidt pass if the projection removes more than this fraction of the norm
+  real(kind=wp), parameter :: ThrLinDep = 1.0e-8_wp, ThrReorth = Half
+
+  nV = nR
+  iStrt = 0
+  nP = 0
+  ! GD+1 needs room for 2*nR vectors and at least one correction
+  if (nK < 2*nR+1) return
+  do m=1,nR
+    call Load_CI_vec(m,nCf,V1,Lu)
+    call Load_Sig_vec(m,nCf,V3,Lu)
+    Nrm = dnrm2_(nCf,V1,1)
+    call Rank0_Bcast(Nrm)
+    do iPass=1,2
+      Nrm0 = Nrm
+      do n=1,nR
+        call Load_tmp_CI_vec(n,nCf,V2,Lu)
+        Ov = dDot_(nCf,V1,1,V2,1)
+        V1(:) = V1(:)-Ov*V2(:)
+        call Load_tmp_Sig_vec(n,nCf,V2,Lu)
+        V3(:) = V3(:)-Ov*V2(:)
+      end do
+      do n=1,nP
+        call Load_CI_vec(nR+n,nCf,V2,Lu)
+        Ov = dDot_(nCf,V1,1,V2,1)
+        V1(:) = V1(:)-Ov*V2(:)
+        call Load_Sig_vec(nR+n,nCf,V2,Lu)
+        V3(:) = V3(:)-Ov*V2(:)
+      end do
+      Nrm = dnrm2_(nCf,V1,1)
+      ! the same decision on all processes
+      call Rank0_Bcast(Nrm)
+      if (Nrm >= ThrReorth*Nrm0) exit
+    end do
+    if (Nrm > ThrLinDep) then
+      nP = nP+1
+      nV = nR+nP
+      V1(:) = V1(:)/Nrm
+      V3(:) = V3(:)/Nrm
+      call Save_CI_vec(nR+nP,nCf,V1,Lu)
+      call Save_Sig_vec(nR+nP,nCf,V3,Lu)
+      Fresh(PageNo(nR+nP)) = .true.
+    end if
+  end do
+  iStrt = nP
+
+end subroutine Thick_Restart
 
 end subroutine David5

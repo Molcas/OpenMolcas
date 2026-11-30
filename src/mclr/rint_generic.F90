@@ -22,7 +22,7 @@ use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use MCLR_Data, only: CMO, CMO_Inv, FAMO, FIMO, G1t, G2t, ipCM, ipMat, ipMatBA, nA, nDens, nMBA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use input_mclr, only: iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb
+use input_mclr, only: ChoNoCache, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb
 #ifdef _DEBUGPRINT_
 use Spool, only: LuWr
 #endif
@@ -244,7 +244,7 @@ else  ! Cho-Fock
   iread = 2 ! Asks to read the half-transformed Cho vectors
 
   call CHO_LK_MCLR(DLT,DI,DA,G2x,Kappa,JI,KI,JA,KA,FkI,FkA,rMOs,QVec,CVa,WCMO,WCMO_inv,nIsh,nAsh,DoAct,Fake_CMO2,LuAChoVec, &
-                   LuIChoVec,iread)
+                   LuIChoVec,iread,ChoNoCache)
 
   call Deallocate_DT(WCMO_Inv)
   call Deallocate_DT(WCMO)

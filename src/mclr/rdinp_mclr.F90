@@ -25,9 +25,9 @@ use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
 use MCLR_Data, only: DspVec, ESTERR, FANCY_PRECONDITIONER, ISMECIMSPD, ISNAC, ISTATE, lDisp, NACSTATES, NewPre, nexp_max, nGP, &
                      NoFile, NSSA, OVERRIDE, SA, SwLbl
 use Orbital_Spaces, only: nSym
-use input_mclr, only: CILib, CasInt, ColdStart, Debug, double, Eps, iBreak, kPrint, lCalc, lRoots, lSave, mTit, nAtoms, nDisp, &
-                      NewCho, nIter, nsRot, ntPert, nUserPT, Omega, Page, RASSI, StepType, TimeDep, TitleIn, TwoStep, UserP, &
-                      UserT
+use input_mclr, only: CasInt, ChoNoCache, CILib, ColdStart, Debug, double, Eps, iBreak, kPrint, lCalc, lRoots, lSave, mTit, &
+                      nAtoms, nDisp, NewCho, nIter, nsRot, ntPert, nUserPT, Omega, Page, RASSI, StepType, TimeDep, TitleIn, &
+                      TwoStep, UserP, UserT
 use PCM_grad, only: RFPERT
 use cgs_mod, only: CGS
 use Molcas, only: MxAtom
@@ -46,11 +46,12 @@ character(len=4) :: Command
 character(len=2) :: Element(MxAtom)
 real(kind=wp), allocatable :: umass(:)
 character(len=3), allocatable :: cmass(:)
-integer(kind=iwp), parameter :: nCom = 40
+integer(kind=iwp), parameter :: nCom = 41
 character(len=*), parameter :: ComTab(nCom) = ['TITL','DEBU','ROOT','    ','CGS ','RFPE','ITER','THRE','END ','TIME', &
                                                '    ','NOFI','SEWA','NOCO','NOTW','SPIN','PRIN','PCGD','RESI','NOTO', &
                                                'EXPD','NEGP','LOWM','    ','SAVE','RASS','DISO','CASI','SALA','NODE', &
-                                               'ESTE','    ','MASS','NAC ','    ','THER','CHOF','TWOS','COLD','CILI']
+                                               'ESTE','    ','MASS','NAC ','    ','THER','CHOF','TWOS','COLD','CILI', &
+                                               'NOCA']
 
 !----------------------------------------------------------------------*
 !     Locate "start of input"                                          *
@@ -94,6 +95,7 @@ NSSA(2) = 0
 isNAC = .false.
 isMECIMSPD = .false.
 NewCho = .false.
+ChoNoCache = .false.
 ! Cholesky. Cannot modify it in the input (yet?)
 dmpk = 1.0e-2_wp
 Nscreen = 10
@@ -468,6 +470,10 @@ outer: do
     case (39)
       !---- COLD ------------------------------------------------------*
       ColdStart = .true.
+
+    case (41)
+      !---- NOCA ------------------------------------------------------*
+      ChoNoCache = .true.
 
     case (40)
       !---- CILI ------------------------------------------------------*

@@ -14,7 +14,7 @@
 
 !#define _DEBUGPRINT_
 !#define _CD_TIMING_
-subroutine Drvg1_3Center_RI(Temp,nGrad,ij2,nij_Eff)
+subroutine Drvg1_3Center_RI(Temp,nGrad,ij2,nij_Eff,CVecDisk)
 !***********************************************************************
 !                                                                      *
 !  Object: driver for two-electron integrals. The four outermost loops *
@@ -49,8 +49,9 @@ use Sizes_of_Seward, only: S
 use Gateway_Info, only: CutInt
 use RICD_Info, only: Do_RI, RI_3C
 use Symmetry_Info, only: nIrrep
-use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, DMLT, DoCholExch, iAdrCVec, iBDsh, iMP2prpt, iOff_Ymnij, LuCVector, MxChVInShl, &
-                   nAdens, nAvec, nChOrb, nIJ1, nIJR, nJdens, nKdens, nKvec, NumAuxVec, nYmnij, Yij, Ymnij
+use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Cache_Free, CVec_Cache_Init, CVec_Write, DMLT, DoCholExch, iAdrCVec, iBDsh, &
+                   iMP2prpt, iOff_Ymnij, LuCVector, MxChVInShl, nAdens, nAvec, nChOrb, nIJ1, nIJR, nJdens, nKdens, nKvec, &
+                   NumAuxVec, nYmnij, Yij, Ymnij
 use Cholesky, only: nSym, ThrCom
 use Data_Structures, only: Deallocate_DT
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -60,6 +61,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nGrad, nij_Eff, ij2(2,nij_Eff)
 real(kind=wp), intent(out) :: Temp(nGrad)
+logical(kind=iwp), intent(in) :: CVecDisk ! keep the C vectors on disk (ALASKA keyword RIDIsk)
 integer(kind=iwp) :: i, iAdrC, iAng, ib, id, iiQ, ij, ijQ, ijS, iMOleft, iMOright, iOpt, iS, iS_, ish, iSO, iSym, itmp, j, jb, &
                      jjQ, jS, jS_, jsh, jSym, jSym_s, KAux, klS, klS_, kS, kSym, lB_mp2, lBklK, lCijK, lCilK, lMaxDens, lS, &
                      maxnAct, maxnnP, mij, mj, MumOrb, MxBasSh, MxInShl, nAct(0:7), ni, nij, nIJ1Max, nIJRMax, nIMax, nj, nK, &
@@ -333,6 +335,10 @@ if (DoCholExch) then
   ! elements are rescaled. In case of symmetry this is only
   ! done for the blocks with isym=jSym, i.e. kSym=1
 
+  ! keep the C vectors in core for the PGet* routines if they fit; the expanded blocks below go
+  ! there through CVec_Write
+  call CVec_Cache_Init(nSym,.not. lSA,CVecDisk)
+
   kSym = 1
   nK = NumAuxVec(kSym)
 
@@ -372,7 +378,7 @@ if (DoCholExch) then
       ! back the expanded set to disk without any overwrite problems.
 
       iAdrC = iAdrCVec(kSym,iSym,iSO)
-      call dDaFile(LuCVector(kSym,iSO),1,CVec2,nIJR(iSym,jSym,iSO)*nK,iAdrC)
+      call CVec_Write(kSym,iSO,CVec2,nIJR(iSym,jSym,iSO)*nK,iAdrC)
 
       call mma_deallocate(CVec2)
       call mma_deallocate(CVec)
@@ -610,6 +616,7 @@ if (DoCholExch) then
   do i=1,nKDens
     call mma_deallocate(Ymnij(i)%A)
   end do
+  call CVec_Cache_Free()
 end if
 call mma_deallocate(CijK,safe='*')
 call mma_deallocate(CilK,safe='*')

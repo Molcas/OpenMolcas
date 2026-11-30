@@ -37,7 +37,7 @@ use BDerNEV, only: BDerNEV_final1, BDerNEV_final2, BDerNEV_initial
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
-use caspt2_global, only: nCLag
+use caspt2_global, only: iParRHS, nCLag
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
@@ -47,15 +47,15 @@ implicit none
 integer(kind=iwp), intent(in) :: IVEC, NDMAT, NSTATE
 real(kind=wp), intent(inout) :: DMAT(NDMAT)
 real(kind=wp), intent(in) :: UEFF(nState,nState)
-integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, iStLag, &
+integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, &
                      ISYM, IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, J, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, &
                      nDens, NDPT, nDPTAO, NI, NIS, NLEV, NO, nOcc, nOrbI
-real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, Scal, TIOE, TIOTF0, TIOTF10, val, WALLT, X
+real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, val, WALLT, X
 integer(kind=iwp), allocatable :: ISAV(:)
-real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), DFro_AO(:), &
-                              DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), DSUM(:), &
-                              EigT(:,:), FAOs(:,:), FFro(:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), OMGT(:,:), &
-                              RDMFock(:,:), T2AO(:), Trf(:), VECROT(:), WRK1(:), WRK2(:)
+real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), &
+                              DFro_AO(:), DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), &
+                              DSUM(:), EigT(:,:), FFro(:), FMOs(:,:), FPT2(:), FPT2_AO(:), FPT2C(:), FPT2C_AO(:), FSCF(:), &
+                              OMGT(:,:), RDMFock(:,:), T2AO(:), Trf(:), VECROT(:), WRK1(:), WRK2(:)
 real(kind=wp), allocatable, target :: DPT2C(:), DPT2Canti_(:)
 real(kind=wp), pointer :: DPT2Canti(:)
 integer(kind=iwp), parameter :: kstate = 1
@@ -355,44 +355,38 @@ if (do_grad) then
   !write(u6,*) 'depsad'
   !call sqprt(depsa,nasht)
 
-  !! Transform the quasi-variational amplitude (T+\lambda/2?)
-  !! in SR (iVecX) to C (iVecC2)
-  !! Note that the contribution is multiplied by two
-  !! somewhere else (maybe in olagns?)
+  ! Transform the quasi-variational amplitude (T+\lambda/2?) in SR (iVecX) to C (iVecC2)
+  ! Note that the contribution is multiplied by two somewhere else (maybe in olagns?)
   if ((real_shift /= Zero) .or. (imag_shift /= Zero) .or. (sigma_p_epsilon /= Zero) .or. IFMSCOUP) then
-    !! Have to weight the T-amplitude for MS-CASPT2
+    ! Have to weight the T-amplitude for MS-CASPT2
     if (IFMSCOUP) then
+      call mma_allocate(coeff,nState,Label='coeff')
       if (.not. SC_prop) then
-        !! add lambda
+        ! add lambda
         call PLCVEC(VECROT(jState),Half,IVECX,IVECR)
         call PTRTOC(1,IVECR,IVECC2)
-        !! T-amplitude
-        do iStLag=1,nState
-          if (iStLag == jState) cycle
-          Scal = VECROT(iStLag)
-          if (abs(Scal) <= 1.0e-12_wp) cycle
-          call MS_Res(IVECC,IVECC2,jStLag,iStLag,Scal*Half,'N')
-        end do
+        ! T-amplitude
+        coeff(:) = VECROT(1:nState)*Half
+        coeff(jState) = Zero
+        where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+        call MS_Res(IVECC,IVECC2,jStLag,coeff,.false.,'N')
       end if
       if (do_csf) then
-        !! Prepare for something <\Phi_K^{(1)}|Ers|L>
+        ! Prepare for something <\Phi_K^{(1)}|Ers|L>
         ibk = IVECC2
         IVECC2 = 7
         call RHS_ZERO(IVECC2)
-        do iStLag=1,nState
-          if (iStLag == jState) cycle
-          Scal = UEFF(iStLag,iRoot1)*UEFF(jStLag,iRoot2)-UEFF(jStLag,iRoot1)*UEFF(iStLag,iRoot2)
-          Scal = Scal*Half
-          if (abs(Scal) <= 1.0e-12_wp) cycle
-          if (SC_prop) then
-            ! IVECC is not the amplitude for SC-NEVPT2, so the RHS (IVECW) is used
-            call SC_NEVPT2_NINDEP(1)
-            call MS_Res(IVECW,IVECC2,jStLag,iStLag,Scal,'N')
-            call SC_NEVPT2_NINDEP(2)
-          else
-            call MS_Res(IVECC,IVECC2,jStLag,iStLag,Scal,'N')
-          end if
-        end do
+        coeff(:) = Half*(UEFF(:,iRoot1)*UEFF(jStLag,iRoot2)-UEFF(jStLag,iRoot1)*UEFF(:,iRoot2))
+        coeff(jState) = Zero
+        where (abs(coeff) <= 1.0e-12_wp) coeff = Zero
+        if (SC_prop) then
+          ! IVECC is not the amplitude for SC-NEVPT2, so the RHS (IVECW) is used
+          call SC_NEVPT2_NINDEP(1)
+          call MS_Res(IVECW,IVECC2,jStLag,coeff,.false.,'N')
+          call SC_NEVPT2_NINDEP(2)
+        else
+          call MS_Res(IVECC,IVECC2,jStLag,coeff,.false.,'N')
+        end if
         if (SC_prop) then
           ! We need the denominator for IVECC2
           do iCase=1,11
@@ -410,6 +404,7 @@ if (do_grad) then
         end if
         IVECC2 = ibk
       end if
+      call mma_deallocate(coeff)
     else
       !! Add lambda to the T-amplitude
       call PLCVEC(Half,One,IVECR,IVECX)
@@ -467,7 +462,15 @@ if (do_grad) then
     !write(u6,*) 'ialgo = ',ialgo
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
     if (IfChol .and. (iALGO == 1)) then
-      call OLagNS_RI(iSym,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
+#     ifdef _MOLCAS_MPP_
+      if (iParRHS == 4) then
+        call OLagNS_RI_Striped(iSym,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
+      else
+#     endif
+        call OLagNS_RI(iSym,NBSQT,MaxVec_PT2,DPT2C,DPT2Canti,A_PT2)
+#     ifdef _MOLCAS_MPP_
+      end if
+#     endif
     else
       call OLagNS2(iSym,NBSQT,lT2AO,DPT2C,T2AO)
     end if
@@ -602,17 +605,16 @@ if (do_grad) then
       !! MO -> AO transformations for DPT2 and DPT2C
       call OLagTrf(1,iSym,NBSQT,CMOPT2,DPT2,DPT2_AO,WRK1)
       call OLagTrf(1,iSym,NBSQT,CMOPT2,DPT2C,DPT2C_AO,WRK1)
-      !! For DF-CASPT2, Fock transformation of DPT2, DPT2C, DIA,
-      !! DA is done here, but not OLagVVVO
-      !! It seems that it is not possible to do this
-      !! transformation in OLagVVVO, because the frozen-part of
+      !! For DF-CASPT2, Fock transformation of DPT2, DPT2C, DIA, DA is done here, but not OLagVVVO
+      !! It seems that it is not possible to do this transformation in OLagVVVO, because the frozen-part of
       !! the DPT2 is obtained after OLagVVVO.
       ! With if_FroSCF, the frozen part (3) and the SCF minus the present active density (4) are transformed at the same time.
-      ! The latter gives the Fock matrix of the SCF density.
+      ! Only the occupied columns of the MO Fock matrices are used in EigDer.
       nDens = 2
       if (if_FroSCF) nDens = 4
+      nOcc = nFro(iSym)+nIsh(iSym)+nAsh(iSym)
       call mma_allocate(DAOs,NBSQT,nDens,Label='DAOs')
-      call mma_allocate(FAOs,NBSQT,nDens,Label='FAOs')
+      call mma_allocate(FMOs,NBSQT,nDens,Label='FMOs')
       DAOs(:,1) = DPT2_AO(:)
       DAOs(:,2) = DPT2C_AO(:)
       if (if_FroSCF) then
@@ -622,21 +624,18 @@ if (do_grad) then
         call OLagFroD(NBSQT,nAshT,DAOs(:,4),WRK2,RDMSCF-RDMFock,Trf)
         DAOs(:,4) = DAOs(:,4)-WRK2(1:NBSQT)
       end if
-      call OLagFro4(NBSQT,1,1,1,1,1,nDens,DAOs,FAOs,WRK1)
-      FPT2_AO(:) = FAOs(:,1)
-      FPT2C_AO(:) = FAOs(:,2)
-      !! AO -> MO transformations for FPT2AO and FPT2CAO
-      call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2,FPT2_AO,WRK1)
-      call OLagTrf(2,iSym,NBSQT,CMOPT2,FPT2C,FPT2C_AO,WRK1)
+      call OLagFro4(NBSQT,1,1,1,1,1,nDens,DAOs,FMOs,nOcc,CMOPT2)
+      FPT2(:) = FMOs(:,1)
+      FPT2C(:) = FMOs(:,2)
       if (if_FroSCF) then
         call mma_allocate(FFro,NBSQT,Label='FFro')
         call mma_allocate(FSCF,NBSQT,Label='FSCF')
-        call OLagTrf(2,iSym,NBSQT,CMOPT2,FFro,FAOs(:,3),WRK1)
-        call OLagTrf(2,iSym,NBSQT,CMOPT2,FSCF,FAOs(:,4),WRK1)
-        FSCF(:) = FSCF(:)+FIFA_all(1:NBSQT)
+        FFro(:) = FMOs(:,3)
+        ! FSCF is used with the frozen-inactive DFro in EigDer, so its occupied columns are enough
+        FSCF(:) = FMOs(:,4)+FIFA_all(1:NBSQT)
       end if
       call mma_deallocate(DAOs)
-      call mma_deallocate(FAOs)
+      call mma_deallocate(FMOs)
     else
       !write(u6,*) 'dpt'
       !call sqprt(dpt2,nbast)
@@ -678,7 +677,7 @@ if (do_grad) then
   !call sqprt(olag,nbast)
   !write(u6,*) 'fpt2'
   !call sqprt(fpt2,nbast)
-  call EigDer(NBSQT,nAshT,DPT2,DPT2C,FPT2_AO,FPT2C_AO,DRDMFock,CMOPT2,Trf,FPT2,FPT2C,FIFA_all,FIMO_all,RDMFock)
+  call EigDer(NBSQT,nAshT,DPT2,DPT2C,DRDMFock,Trf,FPT2,FPT2C,FIFA_all,FIMO_all,RDMFock)
   !call test2_dens(olag,depsa)
   !write(u6,*) 'olag after eigder'
   !call sqprt(olag,nbast)
@@ -705,8 +704,7 @@ if (do_grad) then
     call mma_allocate(DRDMSCF,nAshT**2,Label='DRDMSCF')
     WRK2(1:NBSQT) = Zero
     DRDMSCF(:) = Zero
-    ! EigDer reads the AO Fock matrices only without frozen orbitals
-    call EigDer(NBSQT,nAshT,DFro,WRK2,WRK2,WRK2,DRDMSCF,CMOPT2,Trf,FFro,WRK2,FSCF,FIMO_all,RDMSCF)
+    call EigDer(NBSQT,nAshT,DFro,WRK2,DRDMSCF,Trf,FFro,WRK2,FSCF,FIMO_all,RDMSCF)
     ! CI Lagrangian from DRDMSCF is later evaluated once in GrdCls
     iSQ = 1+nFro(1)+nIsh(1)+nBasT*(nFro(1)+nIsh(1))
     if ((jState == iRlxRoot) .or. IFMSCOUP) then

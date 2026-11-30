@@ -90,73 +90,82 @@ public :: mma_allocate, mma_deallocate
 
 contains
 
-subroutine Faro_Init(nactel,nasht,ispin,full)
-! Fills in the global data of the module, in preparation for the
-! Faro_sigma_update routine.
-! full: also the excitation tables and occupation patterns of the full
-! (CAS) string and determinant spaces (Faro_sigma_update, densities, traci);
-! not needed for the string-driven RAS code (Faroald_RAS), which only uses
-! the sizes, the rank tables and the integrals.
+subroutine Faro_Init(nactel,nasht,ispin,full,ms2)
+  ! Fills in the global data of the module, in preparation for the
+  ! Faro_sigma_update routine.
+  ! full: also the excitation tables and occupation patterns of the full
+  ! (CAS) string and determinant spaces (Faro_sigma_update, densities, traci);
+  ! not needed for the string-driven RAS code (Faroald_RAS), which only uses
+  ! the sizes, the rank tables and the integrals.
+  ! ms2 (optional): 2 M_S of the determinants (default 2S); the CSF -> det
+  ! expansion at M_S < S is for transition densities between spins (RASSI).
 
-use Faroald_SecQuant, only: Faro_rank_init
+  use Faroald_SecQuant, only: Faro_rank_init
+  use Index_Functions, only: nTri_Elem
 
-integer(kind=iwp), intent(in) :: nactel, nasht, ispin
-logical(kind=iwp), intent(in) :: full
+  integer(kind=iwp), intent(in) :: nactel, nasht, ispin
+  logical(kind=iwp), intent(in) :: full
+  integer(kind=iwp), intent(in), optional :: ms2
+  integer(kind=iwp) :: m2
 
-Faro_nEl = nactel
-Faro_nOrb = nasht
-Faro_mult = ispin
+  Faro_nEl = nactel
+  Faro_nOrb = nasht
+  Faro_mult = ispin
 
-! compute alpha/beta subsets
-Faro_nela = (Faro_nEl+(Faro_mult-1))/2
-Faro_nhoa = Faro_nOrb-Faro_nela
-Faro_nelb = (Faro_nEl-(Faro_mult-1))/2
-Faro_nhob = Faro_nOrb-Faro_nelb
-Faro_ndeta = Faro_Binom(Faro_nela,Faro_nOrb)
-Faro_ndetb = Faro_Binom(Faro_nelb,Faro_nOrb)
-Faro_nDet = Faro_ndeta*Faro_ndetb
+  ! compute alpha/beta subsets: the determinants of M_S = ms2/2 (optional,
+  ! default M_S = S)
+  m2 = Faro_mult-1
+  if (present(ms2)) m2 = ms2
+  if ((abs(m2) > Faro_mult-1) .or. (mod(Faro_mult-1-m2,2) /= 0)) &
+    call SysAbendMsg('Faro_Init','2 M_S is not one of 2S, 2S-2, ..., -2S','')
+  Faro_nela = (Faro_nEl+m2)/2
+  Faro_nhoa = Faro_nOrb-Faro_nela
+  Faro_nelb = (Faro_nEl-m2)/2
+  Faro_nhob = Faro_nOrb-Faro_nelb
+  Faro_ndeta = Faro_Binom(Faro_nela,Faro_nOrb)
+  Faro_ndetb = Faro_Binom(Faro_nelb,Faro_nOrb)
+  Faro_nDet = Faro_ndeta*Faro_ndetb
 
-! initialize binomial tables needed for ranking
-call Faro_rank_init()
+  ! initialize binomial tables needed for ranking
+  call Faro_rank_init()
 
-! number of possible non-destructive single excitations
-Faro_max_ex1a = Faro_nela*(Faro_nhoa+1)
-Faro_max_ex1b = Faro_nelb*(Faro_nhob+1)
+  ! number of possible non-destructive single excitations
+  Faro_max_ex1a = Faro_nela*(Faro_nhoa+1)
+  Faro_max_ex1b = Faro_nelb*(Faro_nhob+1)
 
-! The number of non-vanishing elements in F is the number of
-! non-vanashing single and double excitations from a string, and
-! computed as the number of strings which differ in two, one, or zero
-! spin orbitals from a given string.
-Faro_max_ex2a = (Faro_nela*(Faro_nela-1)*(Faro_nhoa)*(Faro_nhoa-1))/4+Faro_nela*Faro_nhoa+1
-Faro_max_ex2b = (Faro_nelb*(Faro_nelb-1)*(Faro_nhob)*(Faro_nhob-1))/4+Faro_nelb*Faro_nhob+1
+  ! The number of non-vanishing elements in F is the number of
+  ! non-vanashing single and double excitations from a string, and
+  ! computed as the number of strings which differ in two, one, or zero
+  ! spin orbitals from a given string.
+  Faro_max_ex2a = nTri_Elem(Faro_nela-1)*nTri_Elem(Faro_nhoa-1)+Faro_nela*Faro_nhoa+1
+  Faro_max_ex2b = nTri_Elem(Faro_nelb-1)*nTri_Elem(Faro_nhob-1)+Faro_nelb*Faro_nhob+1
 
-Faro_Full = full
-if (full) then
+  Faro_Full = full
+  if (full) then
 
-! For SG_Epq_Psi, we use an excitation table for the beta strings.
-call mma_allocate(Faro_ex1_b,Faro_max_ex1b,Faro_ndetb,label='ex1_b')
-call Faro_ex1_init(Faro_nelb,Faro_nOrb,Faro_ex1_b)
+    ! For SG_Epq_Psi, we use an excitation table for the beta strings.
+    call mma_allocate(Faro_ex1_b,Faro_max_ex1b,Faro_ndetb,label='ex1_b')
+    call Faro_ex1_init(Faro_nelb,Faro_nOrb,Faro_ex1_b)
 
-! For sigma2, we use an excitation table for the alpha strings, unless
-! Ms = 0 (Faro_mult = 1), as for singlet spins sigma2 is not computed and
-! just taken as the transpose of SG_Epq_Psi.
-!if (Faro_mult /= 1) then
-call mma_allocate(Faro_ex1_a,Faro_max_ex1a,Faro_ndeta,label='ex1_a')
-call Faro_ex1_init(Faro_nela,Faro_nOrb,Faro_ex1_a)
-!end if
+    ! For sigma2, we use an excitation table for the alpha strings, unless
+    ! Ms = 0 (Faro_mult = 1), as for singlet spins sigma2 is not computed and
+    ! just taken as the transpose of SG_Epq_Psi.
+    !if (Faro_mult /= 1) then
+    call mma_allocate(Faro_ex1_a,Faro_max_ex1a,Faro_ndeta,label='ex1_a')
+    call Faro_ex1_init(Faro_nela,Faro_nOrb,Faro_ex1_a)
+    !end if
 
-call Faro_verify_occ_patterns()
-call Faro_build_patterns()
-call Faro_analyse_patterns()
+    call Faro_verify_occ_patterns()
+    call Faro_build_patterns()
+    call Faro_analyse_patterns()
 
-end if
+  end if
 
-! For sigma3, we need to construct a list of determinant couples L(i)
-! = E_pq R(i) for a given p and q for the alpha strings. This is done
-! by a subroutine that takes L, R, and sgn arrays. The maximum size of
-! these arrays is when p=q, at which point the number of couples is:
-Faro_max_LRs = Faro_Binom(Faro_nela-1,Faro_nOrb-1)
-
+  ! For sigma3, we need to construct a list of determinant couples L(i)
+  ! = E_pq R(i) for a given p and q for the alpha strings. This is done
+  ! by a subroutine that takes L, R, and sgn arrays. The maximum size of
+  ! these arrays is when p=q, at which point the number of couples is:
+  Faro_max_LRs = Faro_Binom(Faro_nela-1,Faro_nOrb-1)
 
 end subroutine Faro_Init
 
@@ -322,7 +331,7 @@ subroutine sigma1(k,g,sgm,psi,ibsta,ibend)
         sgm(1:Faro_ndeta,ib) = sgm(1:Faro_ndeta,ib)+f(jb)*psi(1:Faro_ndeta,jb)
       end if
     end do
-    if (kb > Faro_max_ex2b) stop 'exceeded max double excitations'
+    if (kb > Faro_max_ex2b) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -373,7 +382,7 @@ subroutine sigma2(k,g,sgm,psi,iasta,iaend)
         sgm(1:Faro_ndetb,ia) = sgm(1:Faro_ndetb,ia)+f(ja)*psi(:,ja)
       end if
     end do
-    if (ka > Faro_max_ex2a) stop 'exceeded max double excitations'
+    if (ka > Faro_max_ex2a) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -449,7 +458,7 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
 #         endif
           Vtmp(1:n_couples) = Vtmp(1:n_couples)+f(ib)*Ctmp(1:n_couples,ib)
         end if
-        if (kb > Faro_max_ex1b) stop 'exceeded max single excitations'
+        if (kb > Faro_max_ex1b) call SysAbendMsg('faroald','exceeded max single excitations','')
         ! s3(R_ia,ib) = s3(R_ia,ib) + V(ia)
         do i=1,n_couples
           sgm(ia(i),ib) = sgm(ia(i),ib)+Vtmp(i)

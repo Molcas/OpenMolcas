@@ -1038,12 +1038,12 @@ end subroutine NEVPT2_E4_derivative2
 
 !-----------------------------------------------------------------------
 
-subroutine NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYcont,XYder)
+subroutine NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,CI,XYcont,XYder,ZVEC,XYtmp)
 
   integer(kind=iwp), intent(in) :: iSym, NLEV, idx2ij(2,NLEV**2), ipxysta, ipxyend
-  real(kind=wp), intent(inout) :: BUFT(:), XYcont(:,:,:), XYder(:,:,:)
   real(kind=wp), intent(in) :: CI(:)
-  integer(kind=iwp) :: ID, ip1, ipxy, issg1, istu, itlev, iulev, nbufxy, nlev2, nsgm1, nTask, nxy
+  real(kind=wp), intent(inout) :: XYcont(:,:,:), XYder(:,:,:), ZVEC(:,:), XYtmp(:,:,:)
+  integer(kind=iwp) :: ID, ip1, issg1, istu, itlev, iulev, nbufxy, nlev2, nsgm1, nTask, nxy
 
   if (NXY_work == NLEV) then
     nxy = ipxyend-ipxysta+1
@@ -1060,27 +1060,41 @@ subroutine NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYcont
     iulev = idx2ij(2,ip1)
     istu = Mul(CI_Lib_Space(istate)%ISm(itlev),CI_Lib_Space(istate)%ISm(iulev))
     issg1 = Mul(istu,CI_Lib_Space(istate)%STSym)
-    nbufxy = nbufxy+1
     if (issg1 /= iSym) cycle
     nsgm1 = CI_Lib_Space(istate)%nCSF(issg1)
     !it = CI_Lib_Space(istate)%L2Act(itlev)
     !iu = CI_Lib_Space(istate)%L2Act(iulev)
-    BUFT(1:nsgm1) = Zero
-    call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(istate)%STSym,CI,BUFT(:))
-    do ipxy=1,nxy
+    nbufxy = nbufxy+1
+    ZVEC(1:nsgm1,nbufxy) = Zero
+    call CI_Epq_Psi(istate,IULEV,ITLEV,One,CI_Lib_Space(istate)%STSym,CI,ZVEC(:,nbufxy))
+    XYtmp(1:nxy,nbufxy,1) = XYcont(1:nxy,1,ip1)
+    XYtmp(1:nxy,nbufxy,2) = XYcont(1:nxy,2,ip1)
+    if (nbufxy == NZVEC) then
       ! ----- E*X and E*Y terms
       if (do_xvec .and. do_yvec) then
-        XYder(:,ipxy,1) = XYder(:,ipxy,1)+XYcont(ipxy,1,ip1)*BUFT(:)
-        XYder(:,ipxy,2) = XYder(:,ipxy,2)+XYcont(ipxy,2,ip1)*BUFT(:)
+        call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,1),NXYVEC,One,XYder(:,:,1),MXCI)
+        call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,2),NXYVEC,One,XYder(:,:,2),MXCI)
       else if (do_xvec .and. (.not. do_yvec)) then
-        XYder(:,ipxy,1) = XYder(:,ipxy,1)+XYcont(ipxy,1,ip1)*BUFT(:)
+        call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,1),NXYVEC,One,XYder(:,:,1),MXCI)
       else if ((.not. do_xvec) .and. do_yvec) then
-        XYder(:,ipxy,1) = XYder(:,ipxy,1)+XYcont(ipxy,2,ip1)*BUFT(:)
+        call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,2),NXYVEC,One,XYder(:,:,1),MXCI)
       end if
-    end do
+      nbufxy = 0
+    end if
   end do
 
   call Free_Tsk(ID)
+
+  if (nbufxy > 0) then
+    if (do_xvec .and. do_yvec) then
+      call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,1),NXYVEC,One,XYder(:,:,1),MXCI)
+      call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,2),NXYVEC,One,XYder(:,:,2),MXCI)
+    else if (do_xvec .and. (.not. do_yvec)) then
+      call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,1),NXYVEC,One,XYder(:,:,1),MXCI)
+    else if ((.not. do_xvec) .and. do_yvec) then
+      call dgemm_('N','T',nsgm1,nxy,nbufxy,One,ZVEC(:,:),MXCI,XYtmp(:,:,2),NXYVEC,One,XYder(:,:,1),MXCI)
+    end if
+  end if
 
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) then

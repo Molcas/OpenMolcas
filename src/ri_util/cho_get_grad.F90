@@ -129,10 +129,10 @@ real(kind=wp), intent(inout) :: Z_p_k(nZ_p_k,*)
 integer(kind=iwp) :: i, iAdr, iaSh, iAvec, iBatch, ibcount, ibs, ibs_a, ibSh, iE, ij, ik, iLoc, iml, iMO1, iMO2, iMOleft, &
                      iMOright, ioff, iOffShb, iOffZp, iPrint, ipZp, ir, ired1, IREDC, iRout, iS, iSeed, ish, iShp, iSSa, iStart, &
                      iSwap, iSwap_lxy, ISYM, iSym1, iSym2, iSyma, iSymb, iSymv, iSymx, iSymy, it, itk, iTmp, iTxy, IVEC2, iVrs, j, &
-                     jDen, jGam, jK, jK_a, jml, jmlmax, JNUM, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, kMOs, kOff(8,5), krs, &
-                     kscreen, kSym, l, l1, LFMAX, LKsh, LREAD, lSym, LuRVec(8,3), LWORK, MaxB, MaxRedT, mDen, mrs, MUSED, n1, n2, &
-                     nAv, NAw, nBatch, nI2t, nIJMax, Nik, nInd, nIt(5), nItmx, nL_Full(2), nLab(2), nLaq, nLik, nLxy, nLxy0, nMat, &
-                     nMOs, nnA(8,8), npos2, nQo, nQoT, nRik, nRS, NumCV, numSh, NUMV, NumVT, nVec, nVrs
+                     jDen, jGam, jK, jK_a, jml, jmlmax, JNUM, JNUM_Alloc, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, kMOs, &
+                     kOff(8,5), krs, kscreen, kSym, l, l1, LFMAX, LKsh, LREAD, lSym, LuRVec(8,3), LWORK, MaxB, MaxRedT, mDen, mrs, &
+                     MUSED, n1, n2, nAv, NAw, nBatch, nI2t, nIJMax, Nik, nInd, nIt(5), nItmx, nL_Full(2), nLab(2), nLaq, nLik, &
+                     nLxy, nLxy0, nMat, nMOs, nnA(8,8), npos2, nQo, nQoT, nRik, nRS, NumCV, numSh, NUMV, NumVT, nVec, nVrs
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: myJRED1, NNBSTMX, ntv0
 #endif
@@ -483,7 +483,8 @@ do jSym=1,nSym
   end do
 
   ! re-use memory for the active vec
-  LFMAX = max(nLaq+nLxy,nL_Full(1)+nRik+nLik+nLab(1))
+  ! L_Full and Lab are kept over the batches; re-use memory for the active vec only with Aux
+  LFMAX = max(nLaq+nLxy,nRik+nLik)+nL_Full(1)+nLab(1)
   !                                                                    *
   !*********************************************************************
   !*********************************************************************
@@ -609,6 +610,7 @@ do jSym=1,nSym
       !                                                                *
       !*****************************************************************
       !                                                                *
+      JNUM_Alloc = 0 ! nothing allocated
       do iBatch=1,nBatch
         !                                                              *
         !***************************************************************
@@ -713,9 +715,18 @@ do jSym=1,nSym
           !*************************************************************
           !*************************************************************
           !                                                            *
-          call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+          ! L_Full and Lab are kept over the batches of a reduced set and only reallocated when
+          ! JNUM changes: a fresh allocation of L_Full per batch costs page faults and zeroing.
+          if (JNUM /= JNUM_Alloc) then
+            if (JNUM_Alloc > 0) then
+              call Deallocate_DT(Lab)
+              call Deallocate_DT(L_Full)
+            end if
+            call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+            call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,mDen)
+            JNUM_Alloc = JNUM
+          end if
           call mma_allocate(Aux,(nRik+nLik)*nVec,Label='Aux')
-          call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,mDen)
 
           call CWTIME(TCX1,TWX1)
 
@@ -1104,9 +1115,7 @@ do jSym=1,nSym
 
           end do   ! loop over densities
 
-          call Deallocate_DT(Lab)
           call mma_deallocate(Aux)
-          call Deallocate_DT(L_Full)
           !                                                            *
           !*************************************************************
           !*************************************************************
@@ -1325,6 +1334,11 @@ do jSym=1,nSym
         end if  ! DoCAS
 
       end do  ! end batch loop
+
+      if (JNUM_Alloc > 0) then
+        call Deallocate_DT(Lab)
+        call Deallocate_DT(L_Full)
+      end if
       !                                                                *
       !*****************************************************************
       !*****************************************************************

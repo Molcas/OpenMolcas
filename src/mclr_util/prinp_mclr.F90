@@ -28,9 +28,9 @@ use MCLR_Data, only: ChDisp, DspVec, IRLXROOT, ISNAC, ISTATE, lDisp, NACSTATES, 
 use MCLR_Lucia_Data, only: XISPSM
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nElec3, nHole1, nRS1, nRS2, nRS3
-use input_mclr, only: AtLbl, ChIrr, Coor, Eps, ERASSCF, ESCF, Header1I, iMCPD, iMethod, iPT2, iRoot, mTit, nAtoms, nBas, nCSF, &
-                      nDel, nDisp, NewCho, nFro, nIter, nOrb, nRoots, nSkip, ntAsh, ntBas, ntIsh, nTPert, Perturbation, PotNuc, &
-                      PT2, StepType, TitleIn, TwoStep, Weight
+use input_mclr, only: AtLbl, ChIrr, ChoNoCache, Coor, Eps, ERASSCF, ESCF, Header1I, iMCPD, iMethod, iPT2, iRoot, mTit, nAtoms, &
+                      nBas, nCSF, nDel, nDisp, NewCho, nFro, nIter, nOrb, nRoots, nSkip, ntAsh, ntBas, ntIsh, nTPert, &
+                      Perturbation, PotNuc, PT2, StepType, TitleIn, TwoStep, Weight
 use PCM_grad, only: RFPERT
 use Constants, only: Half
 use Definitions, only: wp, iwp, u6
@@ -183,6 +183,7 @@ if (iPL >= 2) then
   if (RICD) then
     if (NewCho) then
       write(u6,Fmt2//'A)') 'Using the Cho-Fock Algorithm'
+      if (ChoNoCache) write(u6,Fmt2//'A)') 'without the cache of the inactive half-transformed vectors (NOCAche)'
     else
       write(u6,Fmt2//'A)') 'Using the Cho-MO Algorithm'
     end if

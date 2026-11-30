@@ -35,7 +35,7 @@ use pso_stuff, only: D0, iD0Lbl
 #endif
 use Basis_Info, only: nBas
 use SOAO_Info, only: iAOtSO
-use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, iAdrCVec, iMP2prpt, LuBVector, LuCVector, nChOrb, nIJR, tbvec
+use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Read, iAdrCVec, iMP2prpt, LuBVector, nChOrb, nIJR
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -45,7 +45,7 @@ real(kind=wp), intent(out) :: PAO(ijkl,nPAO), PMax
 real(kind=wp), intent(in) :: DSO(nDSO), DSO_Var(nDSO), ExFac, CoulFac, V_k(mV_k), U_k(mV_k)
 integer(kind=iwp) :: i, i1, i2, i3, i4, iAdr, iAOi, ijVec, indexB, Indij, Indkl, iPAO, irc, iSO, iSOi, jAOj, jSO, jSOj, jSym, &
                      kAOk, kSO, kSOk, kSym, lAOl, lBVec, lSO, lSOl, lSym, nijkl, nKBas, nLBas, NumOrb
-real(kind=wp) :: Cpu, Cpu1, Cpu2, Fac, Fac_ij, temp, tempJ, tempK, Wall, Wall1, Wall2
+real(kind=wp) :: Fac, Fac_ij, temp, tempJ, tempK
 real(kind=wp), external :: Compute_B
 
 !                                                                      *
@@ -61,8 +61,6 @@ call PrMtrx('DSO     ',[iD0Lbl],1,[1],D0)
 ! Observe that we will walk through the memory in PAO in a sequential way.
 !
 !Fac = Quart
-
-call CWTime(Cpu1,Wall1)
 
 Fac = Half
 PMax = Zero
@@ -98,7 +96,7 @@ if ((ExFac /= Zero) .and. (NumOrb > 0) .and. (iMP2prpt /= 2)) then
 
           if (ijVec /= 0) then
             iAdr = nIJR(kSym,lSym,1)*(ijVec-1)+iAdrCVec(jSym,kSym,1)
-            call dDaFile(LuCVector(jSym,1),2,CijK,nIJR(kSym,lSym,1),iAdr)
+            call CVec_Read(jSym,1,CijK,nIJR(kSym,lSym,1),iAdr)
 
             call dGEMM_('T','N',NumOrb,nKBas,NumOrb,One,CijK,NumOrb,CMOi(1)%SB(1)%A2(:,kSO),NumOrb,Zero,CilK,max(1,NumOrb))
 
@@ -165,7 +163,7 @@ else if ((iMP2prpt == 2) .and. (NumOrb > 0)) then
           ijVec = ij2K(iOff_ij2K(1)+Indij)
           if (ijVec /= 0) then
             iAdr = nIJR(kSym,lSym,1)*(ijVec-1)+iAdrCVec(jSym,kSym,1)
-            call dDaFile(LuCVector(jSym,1),2,CijK,nIJR(kSym,lSym,1),iAdr)
+            call CVec_Read(jSym,1,CijK,nIJR(kSym,lSym,1),iAdr)
 
             call dGEMM_('T','N',NumOrb,nKBas,NumOrb,One,CijK,NumOrb,CMOi(1)%SB(1)%A2(:,kSO),NumOrb,Zero,CilK,max(1,NumOrb))
 
@@ -269,11 +267,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGet1_CD3:PAO ',' ',PAO,ijkl,nPAO)
 #endif
-
-call CWTime(Cpu2,Wall2)
-Cpu = Cpu2-Cpu1
-Wall = Wall2-Wall1
-tbvec(1) = tbvec(1)+Cpu
-tbvec(2) = tbvec(2)+Wall
 
 end subroutine PGet1_CD3
