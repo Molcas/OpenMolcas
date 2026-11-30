@@ -103,8 +103,8 @@ end type SX_Step_t
 
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
-public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, Second_Order, &
-          Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
+public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Orbital_Step_t, &
+          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
 
 contains
 
@@ -165,6 +165,18 @@ end subroutine Create_Orbital_Step
 subroutine Free_Orbital_Step()
   if (allocated(Orbital_Step)) deallocate(Orbital_Step)
 end subroutine Free_Orbital_Step
+
+!> One step of the selected orbital step (Orbital_Step%step). Callers inside
+!> internal procedures use this module procedure instead of the type-bound
+!> call (classic ifort 13 aborts on the latter).
+subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
+  integer(kind=iwp), intent(in) :: IFINAL
+  call Orbital_Step%step(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+end subroutine Orbital_Step_Run
 
 subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use Orbital_Spaces, only: nTot, nTot1, nTot2

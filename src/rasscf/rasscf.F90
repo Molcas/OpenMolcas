@@ -58,7 +58,7 @@ use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter
 use filesystem, only: copy_, real_path
-use generic_CI, only: CI_solver_t
+use generic_CI, only: CI_Solver_Run, CI_solver_t
 use fciqmc, only: DoNECI, fciqmc_solver_t, tGUGA_in
 use fciqmc_read_RDM, only: dump_fciqmc_mats
 use para_info, only: king
@@ -92,7 +92,8 @@ use DWSol, only: DWSol_final, DWSol_init
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
-use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Second_Order, Two_Step
+use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order, &
+                           Two_Step
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
 use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
 use SO_WMK_Step, only: Create_WMK_Step
@@ -474,7 +475,25 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
+  ! the orbital step of the selected optimizer (in the host, not in the
+  ! internal Optimize: classic ifort 13 aborts on polymorphic arguments there)
+  call Create_Orbital_Step()
+  if (Optimizer_Type == Second_Order) then
+    if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
+      call WarningMessage(2,'OPTImizer = SECOnd does not support RAS or GAS spaces yet.')
+      call Quit_OnUserError()
+    end if
+    call Free_Orbital_Step()
+    call Create_WMK_Step(Orbital_Step)
+  end if
+  ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
+  ! in the input processing, Set_Optimizer_Dev)
+  if (SO_AH_Requested()) then
+    call Free_Orbital_Step()
+    call Create_AH_Step(Orbital_Step)
+  end if
   call Optimize(Leave)
+  call Free_Orbital_Step()
   if (Leave) return
   !                                                                    *
   !*********************************************************************
@@ -882,21 +901,6 @@ subroutine Optimize(Leave)
   logical(kind=iwp), intent(out) :: Leave
 
   Leave = .false.
-  call Create_Orbital_Step()
-  if (Optimizer_Type == Second_Order) then
-    if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
-      call WarningMessage(2,'OPTImizer = SECOnd does not support RAS or GAS spaces yet.')
-      call Quit_OnUserError()
-    end if
-    call Free_Orbital_Step()
-    call Create_WMK_Step(Orbital_Step)
-  end if
-  ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
-  ! in the input processing, Set_Optimizer_Dev)
-  if (SO_AH_Requested()) then
-    call Free_Orbital_Step()
-    call Create_AH_Step(Orbital_Step)
-  end if
   ! the second-order optimizer runs, for now, in the macro iterations of
   ! the two-step one (integrals, CI, convergence tests, printing), with the
   ! second-order micro iterations as its orbital step
@@ -904,7 +908,6 @@ subroutine Optimize(Leave)
     case (Two_Step,Second_Order)
       call Two_Step_Optimizer(Leave)
   end select
-  call Free_Orbital_Step()
 
 end subroutine Optimize
 
@@ -1115,20 +1118,7 @@ subroutine Two_Step_Optimizer(Leave)
         exit outer
       end if
 
-      call CI_solver%run(actual_iter=actual_iter, &
-                         ifinal=ifinal, &
-                         iroot=iroot, &
-                         weight=weight, &
-                         CMO=CMO(:), &
-                         DIAF=DIAF(:), &
-                         D1I_AO=D1I(:), &
-                         D1A_AO=D1A(:), &
-                         TUVX=tuvx(:), &
-                         F_IN=FI(:), &
-                         D1S_MO=DSPN(:), &
-                         DMAT=DMAT(:), &
-                         PSMAT=pmat(:), &
-                         PAMAT=pa(:))
+      call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
 
       if (.not. (DoNECI .or. Do_CC_CI)) then
 #       ifdef _FDE_
@@ -1373,20 +1363,7 @@ subroutine Two_Step_Optimizer(Leave)
         write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
       end if
 
-      call CI_solver%run(actual_iter=actual_iter, &
-                         ifinal=ifinal, &
-                         iroot=iroot, &
-                         weight=weight, &
-                         CMO=CMO(:), &
-                         DIAF=DIAF(:), &
-                         D1I_AO=D1I(:), &
-                         D1A_AO=D1A(:), &
-                         TUVX=tuvx(:), &
-                         F_IN=FI(:), &
-                         D1S_MO=DSPN(:), &
-                         DMAT=DMAT(:), &
-                         PSMAT=pmat(:), &
-                         PAMAT=pa(:))
+      call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
 
       ! call triprt('twxy',' ',TUVX,nTri_Elem(nAc))
       ! call triprt('P-mat 2',' ',PMAT,nTri_Elem(nAc))
@@ -1528,7 +1505,7 @@ subroutine Two_Step_Optimizer(Leave)
     end if
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
-    call Orbital_Step%step(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
+    call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take
     ! rank 0's convergence decision (see Rank0_Sync)
