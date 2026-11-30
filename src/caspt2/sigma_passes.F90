@@ -32,6 +32,8 @@ module Sigma_Passes
 !  Sgm_Upper accumulates into it and Sgm_Lower uses it as it is (FACTH and RESH are then ignored; use
 !  Sgm_HCore_Resdia). This keeps H_HR*p off the disk in the Schur solver (serial runs only).
 !  With ICLO=1, ICHI=13 and JVECH=JVEC these are the two passes of SIGMA_CASPT2.
+!  Sgm_Sigma(ALPHA,BETA,IVEC,JVEC[,IVECH]) : the complete sigma operation of SIGMA_CASPT2 (SR basis), or with
+!       IVECH its R part with the case-H sources from IVECH (for the lambda equation with direct case H).
 
 use Index_Functions, only: nTri_Elem
 use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
@@ -57,9 +59,73 @@ integer(kind=iwp) :: lgHC(8,iCaseH1:iCaseH2) = 0
 logical(kind=iwp) :: HInCore = .false.
 
 public :: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Block, Sgm_HCore_Free, Sgm_HCore_Resdia, &
-          Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, Sgm_Upper
+          Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, Sgm_Sigma, Sgm_Upper
 
 contains
+
+subroutine Sgm_Sigma(ALPHA,BETA,IVEC,JVEC,IVECH)
+  ! |JVEC> := BETA*|JVEC> + ALPHA*(H0-E0)*|IVEC>, both vectors in the SR basis (eigenbasis of the diagonal of H0)
+  ! on LURHS: the diagonal (PSGMDIA), then the two coupling passes in the standard representation. This is
+  ! SIGMA_CASPT2.
+  ! With IVECH (vector or iVecHCore), the case-H sources are taken from IVECH and the case-H targets are left
+  ! out (no R -> H contributions): the R part of the sigma operation with case H in memory (Schur_Solver,
+  ! lambda equation with direct case H; the vector utilities are then restricted to cases 1-11).
+  ! ALPHA, BETA  in  factors
+  ! IVEC         in  source vector; unchanged on exit (the rows that the transformations do not recover are
+  !                  restored, see BackupVecs)
+  ! JVEC         in  target vector
+  ! IVECH        in  optional: vector holding the case-H sources
+
+  use Vec_Backup, only: BackupVecs
+  use caspt2_module, only: CPUSGM, MaxIt, nCases, TIOSGM
+
+  real(kind=wp), intent(in) :: ALPHA, BETA
+  integer(kind=iwp), intent(in) :: IVEC, JVEC
+  integer(kind=iwp), intent(in), optional :: IVECH
+  real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
+  real(kind=wp), allocatable :: VecKeep(:)
+
+  ! Flop counters
+  call Sgm_Init()
+  ! First compute diagonal block contributions:
+  call PSGMDIA(ALPHA,BETA,IVEC,JVEC)
+  if (ALPHA == Zero) return
+  if (MAXIT == 0) return
+  ! From now on, scaling with BETA is already done.
+
+  ! Keep the rows of the vector that the transformation below does not recover (see BackupVecs)
+  call BackupVecs(1,IVEC,VecKeep)
+
+  ! Transform to standard representation:
+  call PTRTOC(0,IVEC,IVEC)
+  call PTRTOC(1,JVEC,JVEC)
+
+  ! Set up non-diagonal blocks of Fock matrix:
+  call Sgm_Fock_Setup()
+
+  call TIMING(CPU0,CPU,TIO0,TIO)
+  if (present(IVECH)) then
+    call Sgm_Lower(ALPHA,IVEC,JVEC,1,NCASES,IVECH)
+    call Sgm_Upper(ALPHA,IVEC,JVEC,1,iCaseH1-1,JVEC)
+  else
+    ! Pass 1 (IMLTOP=0): lower case index gets contributions from higher cases.
+    call Sgm_Lower(ALPHA,IVEC,JVEC,1,NCASES)
+    ! Pass 2 (IMLTOP=1): higher case index gets contributions from lower cases.
+    call Sgm_Upper(ALPHA,IVEC,JVEC,1,NCASES,JVEC)
+  end if
+  call TIMING(CPU1,CPU,TIO1,TIO)
+  CPUSGM = CPUSGM+(CPU1-CPU0)
+  TIOSGM = TIOSGM+(TIO1-TIO0)
+
+  call Sgm_Fock_Free()
+
+  ! Transform contrav C  to eigenbasis of H0(diag):
+  call PTRTOSR(1,IVEC,IVEC)
+  call BackupVecs(2,IVEC,VecKeep)
+  ! Transform covar. sigma to eigenbasis of H0(diag):
+  call PTRTOSR(0,JVEC,JVEC)
+
+end subroutine Sgm_Sigma
 
 subroutine Sgm_Init()
   ! Start of a sigma operation: reset the flop counters (printed by SIGMA_CASPT2 with _DEBUGPRINT_).
@@ -165,10 +231,10 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
   logical(kind=iwp), intent(in), optional :: RESH
   integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISRC, ISYM1, ISYM2, lCX, lg_CX, lg_Sgm2, lg_SgmX, NAS1, NAS2, nCX, &
                        NIS1, NIS2, nSgm1, nSgm2
-  logical(kind=iwp) :: IsH, UseHC
   real(kind=wp) :: XTST
+  logical(kind=iwp) :: IsH, UseHC
   real(kind=wp), allocatable :: SGM1(:), SGM2(:)
-  real(kind=wp), external :: RHS_DDot, DDot_
+  real(kind=wp), external :: DDot_, RHS_DDot
 
   IMLTOP = 0
   ICASE2 = 0
@@ -324,12 +390,12 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
   real(kind=wp), intent(in) :: ALPHA
   integer(kind=iwp), intent(in) :: IVEC, JVEC, ICLO, ICHI, JVECH
   logical(kind=iwp), intent(in), optional :: ZEROH
-  logical(kind=iwp) :: HDone(8,iCaseH1:iCaseH2), IsH, NoRead
   integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISYM1, ISYM2, lg_CX, lg_D2, lg_SgmX, lSgmX, NAS1, NAS2, ND1, NIS1, &
                        NIS2, nSgmX
   real(kind=wp) :: XTST
+  logical(kind=iwp) :: HDone(8,iCaseH1:iCaseH2), IsH, NoRead
   real(kind=wp), allocatable :: D1(:), D2(:)
-  real(kind=wp), external :: RHS_DDot, DDot_
+  real(kind=wp), external :: DDot_, RHS_DDot
 
   IMLTOP = 1
   ICASE2 = 0
