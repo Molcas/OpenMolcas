@@ -42,8 +42,8 @@ subroutine file_name_generator(iroot,prototype_name,suffix,generated_name)
   character(len=2300), intent(inout) :: generated_name
   call Backend_Not_Available('QCMaquis','file_name_generator')
   unused_var(iroot)
-  unused_var(prototype_name)
-  unused_var(suffix)
+  unused_var(_str(prototype_name))
+  unused_var(_str(suffix))
   unused_var(generated_name)
 end subroutine file_name_generator
 
@@ -61,7 +61,7 @@ end subroutine find_qcmaquis_keyword
 subroutine lower_to_upper(str)
   character(len=*), intent(inout) :: str
   call Backend_Not_Available('QCMaquis','lower_to_upper')
-  unused_var(str)
+  unused_var(_str(str))
 end subroutine lower_to_upper
 
 subroutine pretty_print_util(AMATRX,ROWLOW,ROWHI,COLLOW,COLHI,ROWDIM,COLDIM,NCTL,LUPRI)
