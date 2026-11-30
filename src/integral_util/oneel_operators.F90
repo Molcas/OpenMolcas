@@ -43,8 +43,9 @@ type OneEl_Ints_t
   real(kind=wp), allocatable :: Ints(:)
 end type OneEl_Ints_t
 
-public :: Free_OneEl_Ints, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, OneEl_Ints_t, &
-          OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_Velocity, OneEl_XF
+public :: Free_OneEl_Ints, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, &
+          OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, &
+          OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, OneEl_Vp, OneEl_XF
 
 contains
 
@@ -504,5 +505,168 @@ subroutine OneEl_EF(nOrdOp,iEF,OI)
   call mma_deallocate(Nuc)
 
 end subroutine OneEl_EF
+
+!***********************************************************************
+!                                                                      *
+! Orbital angular momentum L = (r-C) x nabla about C = OAM_Center      *
+! (label 'AngMom'), anti-Hermitian. Component k is L_k.                *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_AngMom(OI)
+
+  use External_Centers, only: OAM_Center
+  use Oper_Symmetry, only: iChAng, iSymAng
+  use Constants, only: One
+
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: k, OperC(3), OperI(3)
+  real(kind=wp) :: CoorO(3,3), Nuc(3)
+  procedure(int_kernel) :: OAMInt
+  procedure(int_mem) :: OAMMem
+
+  do k=1,3
+    CoorO(:,k) = OAM_Center(:)
+    OperI(k) = iSymAng(k,OAM_Center)
+    OperC(k) = iChAng(k)
+  end do
+  Nuc(:) = Zero
+  call Op_Ints(OAMInt,OAMMem,'AngMom',3,OperI,OperC,CoorO,2,Nuc,-One,OI)
+
+end subroutine OneEl_AngMom
+
+!***********************************************************************
+!                                                                      *
+! Velocity quadrupole (label 'MLTPV  2'), anti-Hermitian, about the    *
+! origin C = Coor_MPM(:,2) of the quadrupole moment. Component ij,     *
+! i <= j, is r_i*p_j+p_i*r_j with r about C (p -> nabla); it           *
+! transforms as (r-C)_i d/dr_j plus (r-C)_j d/dr_i, with the character *
+! of r_i r_j.                                                          *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_QpV(OI)
+
+  use MpmC, only: Coor_MpM
+  use Oper_Symmetry, only: iChCart, iSymCart, iSymCrd
+  use Constants, only: One
+
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: i, iComp, j, OperC(6), OperI(6)
+  real(kind=wp) :: Ccoor(3), CoorO(3,6), Nuc(6)
+  procedure(int_kernel) :: QpVInt
+  procedure(int_mem) :: QpVMem
+  integer(kind=iwp), external :: MltLbl
+
+  Ccoor(:) = Coor_MPM(:,2)
+  iComp = 0
+  do i=1,3
+    do j=i,3
+      iComp = iComp+1
+      OperI(iComp) = ior(MltLbl(iSymCrd(i,Ccoor),iSymCart(j)),MltLbl(iSymCart(i),iSymCrd(j,Ccoor)))
+      OperC(iComp) = ieor(iChCart(i),iChCart(j))
+      CoorO(:,iComp) = Ccoor(:)
+    end do
+  end do
+  Nuc(:) = Zero
+  call Op_Ints(QpVInt,QpVMem,'MLTPV  2',6,OperI,OperC,CoorO,2,Nuc,-One,OI)
+
+end subroutine OneEl_QpV
+
+!***********************************************************************
+!                                                                      *
+! Orbital magnetic quadrupole (label 'OMQ'), anti-Hermitian, about     *
+! C = OMQ_Center. M_ij = r_j*L_i + L_i*r_j = 2*r_j*L_i + E_ijk r_k     *
+! (the factor i hbar is applied outside); all nine components, i       *
+! outer, j inner. M_ij transforms as (r-C)_j L_i, plus for i /= j      *
+! the term (r-C)_k, k /= i,j, with the character of r_j L_i.           *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_OMQ(OI)
+
+  use External_Centers, only: OMQ_Center
+  use Oper_Symmetry, only: iChAng, iChCart, iSymAng, iSymCrd
+  use Constants, only: One
+
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: i, iComp, j, OperC(9), OperI(9)
+  real(kind=wp) :: CoorO(3,9), Nuc(9)
+  procedure(int_kernel) :: OMQInt
+  procedure(int_mem) :: OMQMem
+  integer(kind=iwp), external :: MltLbl
+
+  iComp = 0
+  do i=1,3
+    do j=1,3
+      iComp = iComp+1
+      OperI(iComp) = MltLbl(iSymCrd(j,OMQ_Center),iSymAng(i,OMQ_Center))
+      if (i /= j) OperI(iComp) = ior(OperI(iComp),iSymCrd(6-i-j,OMQ_Center))
+      OperC(iComp) = ieor(iChCart(j),iChAng(i))
+      CoorO(:,iComp) = OMQ_Center(:)
+    end do
+  end do
+  Nuc(:) = Zero
+  call Op_Ints(OMQInt,OMQMem,'OMQ',9,OperI,OperC,CoorO,3,Nuc,-One,OI)
+
+end subroutine OneEl_OMQ
+
+!***********************************************************************
+!                                                                      *
+! Integrals for the Douglas-Kroll and BSS transformations (primitive   *
+! pass): pVp (label 'pVp', Hermitian, scalar), and for BSS pV and Vp   *
+! (labels 'pV', 'Vp', anti-Hermitian, component k with d/dr_k). V is   *
+! the nuclear attraction (PLabel = 'NAInt').                           *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_pVp(OI)
+  use Property_Label, only: PLabel
+  use Constants, only: One
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  real(kind=wp) :: CoorO(3,1)
+  integer(kind=iwp), parameter :: OperC(1) = [0], & ! scalar: even in x, y and z
+                                  OperI(1) = [1]    ! totally symmetric
+  procedure(int_kernel) :: PXPInt
+  procedure(int_mem) :: PXPMem
+  PLabel = 'NAInt'
+  CoorO(:,1) = Zero
+  call Op_Ints(PXPInt,PXPMem,'pVp',1,OperI,OperC,CoorO,2,[Zero],One,OI)
+end subroutine OneEl_pVp
+
+subroutine OneEl_pV(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: PXInt
+  procedure(int_mem) :: PXMem
+  call PV_Op(PXInt,PXMem,'pV',OI)
+end subroutine OneEl_pV
+
+subroutine OneEl_Vp(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: VPInt
+  procedure(int_mem) :: VPMem
+  call PV_Op(VPInt,VPMem,'Vp',OI)
+end subroutine OneEl_Vp
+
+subroutine PV_Op(Kernel,KrnlMm,Label,OI)
+
+  use Property_Label, only: PLabel
+  use Oper_Symmetry, only: iChCart, iSymCart
+  use Constants, only: One
+
+  procedure(int_kernel) :: Kernel
+  procedure(int_mem) :: KrnlMm
+  character(len=*), intent(in) :: Label
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: k, OperC(3), OperI(3)
+  real(kind=wp) :: CoorO(3,3), Nuc(3)
+
+  ! Component k is d/dr_k
+  do k=1,3
+    OperI(k) = iSymCart(k)
+    OperC(k) = iChCart(k)
+  end do
+  CoorO(:,:) = Zero
+  Nuc(:) = Zero
+  PLabel = 'NAInt'
+  call Op_Ints(Kernel,KrnlMm,Label,3,OperI,OperC,CoorO,1,Nuc,-One,OI)
+
+end subroutine PV_Op
 
 end module OneEl_Operators

@@ -54,8 +54,9 @@ use Basis_Info, only: dbsc, ExpB, nCnttp, r0
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
 use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, Wel_Info, XF
-use OneEl_Operators, only: OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, OneEl_Kinetic, &
-                           OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_PP, OneEl_Prj, OneEl_SRO, OneEl_Velocity, OneEl_XF
+use OneEl_Operators, only: OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, &
+                           OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, &
+                           OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, OneEl_Vp, OneEl_XF
 use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use DKH_Info, only: BSS, DKroll
@@ -87,10 +88,10 @@ character(len=8) :: Label
 integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
-procedure(int_kernel) :: AMPInt, CntInt, DMSInt, dTdmu_Int, FragPint, KneInt_GIAO, MAGInt, MltInt_GIAO, NAInt_GIAO, OAMInt, &
-                         OMQInt, P_Int, PXInt, PXPInt, QpVInt, VPInt, WelInt
-procedure(int_mem) :: AMPMem, CntMem, DMSMem, dTdmu_Mem, FragPMem, KneMem_GIAO, MAGMem, MltMem_GIAO, NAMem_GIAO, OAMMem, OMQMem, &
-                      P_Mem, PXMem, PXPMem, QpVMem, VPMem, WelMem
+procedure(int_kernel) :: AMPInt, CntInt, DMSInt, dTdmu_Int, FragPint, KneInt_GIAO, MAGInt, MltInt_GIAO, NAInt_GIAO, P_Int, PXPInt, &
+                         WelInt
+procedure(int_mem) :: AMPMem, CntMem, DMSMem, dTdmu_Mem, FragPMem, KneMem_GIAO, MAGMem, MltMem_GIAO, NAMem_GIAO, P_Mem, PXPMem, &
+                      WelMem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -310,29 +311,7 @@ end do
 !***********************************************************************
 !***********************************************************************
 PLabel = ''
-rHrmt = -One
-if (allocated(OAM_Center) .and. (.not. Primitive_Pass)) then
-  Label = 'AngMom'
-  nComp = 3
-  nOrdOp = 2
-  call Allocate_Auxiliary()
-  CoorO(1:3) = OAM_Center(:)
-  CoorO(4:6) = OAM_Center(:)
-  CoorO(7:9) = OAM_Center(:)
-  Ccoor(:) = OAM_Center(:)
-
-  ! Component k is L_k about the gauge origin C
-
-  do k=1,3
-    OperI(k) = iSymAng(k,Ccoor)
-    OperC(k) = iChAng(k)
-  end do
-
-  Nuc(:) = Zero
-  call OneEl(OAMInt,OAMMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if   ! OAM_Center
+if (allocated(OAM_Center) .and. (.not. Primitive_Pass)) call OneEl_AngMom()
 !***********************************************************************
 !***********************************************************************
 !7)                                                                    *
@@ -343,37 +322,7 @@ end if   ! OAM_Center
 !***********************************************************************
 !***********************************************************************
 PLabel = ''
-rHrmt = -One
-if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) then
-  Label = 'MLTPV  2'
-  nComp = 6
-  nOrdOp = 2
-  call Allocate_Auxiliary()
-
-  ! Use origin for quadrupole moment
-  do iComp=1,nComp
-    CoorO((iComp-1)*3+1:iComp*3) = Coor_MPM(:,2)
-  end do
-  Ccoor(:) = Coor_MPM(:,2)
-
-  ! Calculates QpV_ij = r_i*p_j+p_i*r_j (or rather p -> nabla), i <= j,
-  ! with r about C. Component ij transforms as (r-C)_i d/dr_j plus
-  ! (r-C)_j d/dr_i, with the character of r_i r_j.
-
-  iComp = 0
-  do i=1,3
-    do j=i,3
-      iComp = iComp+1
-      OperI(iComp) = ior(MltLbl(iSymCrd(i,Ccoor),iSymCart(j)),MltLbl(iSymCart(i),iSymCrd(j,Ccoor)))
-      OperC(iComp) = ieor(iChCart(i),iChCart(j))
-    end do
-  end do
-
-  Nuc(:) = Zero
-  call OneEl(QpVInt,QpVMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if   ! Vlct .and. (S%nMltpl > 2)
+if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) call OneEl_QpV()
 !***********************************************************************
 !***********************************************************************
 !8)                                                                    *
@@ -383,41 +332,7 @@ end if   ! Vlct .and. (S%nMltpl > 2)
 !***********************************************************************
 !***********************************************************************
 PLabel = ''
-rHrmt = -One
-if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) then
-  Label = 'OMQ'
-  nComp = 9
-  nOrdOp = 3
-  call Allocate_Auxiliary()
-
-  do iComp=1,nComp
-    CoorO((iComp-1)*3+1:iComp*3) = OMQ_Center(:)
-  end do
-  Ccoor(:) = OMQ_Center(:)
-
-  ! Calculates M_ij = r_j*L_i + L_i*r_j = 2*r_j*L_i + i hbar E_ijk r_k
-  ! Since the i hbar is included outside we could do
-  ! M_ij = r_j*L_i + L_i*r_j = 2*r_j*L_i + E_ijk r_k
-  ! We use all nine components even if we only need 6 of these later.
-  ! Component M_ij (i outer, j inner) transforms as (r-C)_j L_i, plus
-  ! for i /= j the term (r-C)_k, k /= i,j, with the character of
-  ! r_j L_i.
-
-  iComp = 0
-  do i=1,3
-    do j=1,3
-      iComp = iComp+1
-      OperI(iComp) = MltLbl(iSymCrd(j,Ccoor),iSymAng(i,Ccoor))
-      if (i /= j) OperI(iComp) = ior(OperI(iComp),iSymCrd(6-i-j,Ccoor))
-      OperC(iComp) = ieor(iChCart(j),iChAng(i))
-    end do
-  end do
-
-  Nuc(:) = Zero
-  call OneEl(OMQInt,OMQMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if   ! OMQ_Center
+if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) call OneEl_OMQ()
 !***********************************************************************
 !***********************************************************************
 !9)                                                                    *
@@ -428,45 +343,11 @@ end if   ! OMQ_Center
 !***********************************************************************
 !***********************************************************************
 if (DKroll .and. Primitive_Pass) then
-  rHrmt = One
-  Label = 'pVp'
-  PLabel = 'NAInt'
-  nOrdOp = 2
-  nComp = 1
-  call Allocate_Auxiliary()
-  CoorO(1:3) = Zero
-  OperI(1) = 1  ! totally symmetric
-  OperC(1) = 0  ! character of a scalar
-
-  Nuc(:) = Zero
-  call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-
+  call OneEl_pVp()
   if (BSS) then
-    rHrmt = -One
-    nOrdOp = 1
-    nComp = 3
-    call Allocate_Auxiliary()
-
-    CoorO(:) = Zero
-    Nuc(1:3) = Zero
-
-    ! Component k is d/dr_k
-    do k=1,3
-      OperI(k) = iSymCart(k)
-      OperC(k) = iChCart(k)
-    end do
-
-    Label = 'pV'
-    PLabel = 'NAInt'
-    call OneEl(PXInt,PXMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-    Label = 'Vp'
-    call OneEl(VPInt,VPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-    call Deallocate_Auxiliary()
-  end if    ! BSS
+    call OneEl_pV()
+    call OneEl_Vp()
+  end if
 end if
 !***********************************************************************
 !***********************************************************************
