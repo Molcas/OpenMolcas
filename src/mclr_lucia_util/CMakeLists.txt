@@ -43,7 +43,6 @@ set (sources
      detctl.F90
      detstr_mclr.F90
      dihdj2_mclr.F90
-     dmrg_dim_change_mclr.F90
      dxtyp.F90
      freestr.F90
      frmdsc_mclr.F90

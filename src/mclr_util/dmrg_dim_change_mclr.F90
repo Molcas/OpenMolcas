@@ -10,6 +10,13 @@
 !***********************************************************************
 
 subroutine dmrg_dim_change_mclr(orbspc,ndim,iflag)
+! Dimension of an array over the active orbitals, for the DMRG
+! interface of MCLR. Only the first symmetry is used for iflag > 0.
+!
+! orbspc(8) in:  number of orbitals per symmetry
+! ndim      out: iflag 0: sum(orbspc); 1: n**2; 2: n**4; 3: n(n+1)/2;
+!                4: n**2(n**2+1)/2, with n = orbspc(1)
+! iflag     in:  which dimension (0..4); any other value is a user error
 
 use Index_Functions, only: nTri_Elem
 use Definitions, only: iwp, u6
@@ -17,15 +24,6 @@ use Definitions, only: iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: orbspc(8), iflag
 integer(kind=iwp), intent(out) :: ndim
-
-!write(u6,*) '==================================================='
-!write(u6,*) ' Currently, only valid for no symmetry calculation'
-!write(u6,*) '==================================================='
-
-! I remember it was already valid for all symmetry.
-!                  -- yma, need check it again 2015.5.14
-
-!write(u6,*) 'orbspc',orbspc(1:8)
 
 select case (iflag)
   case (0)
@@ -40,7 +38,7 @@ select case (iflag)
     ndim = nTri_Elem(orbspc(1)**2)
   case default
     ndim = 0
-    write(u6,*) 'unknow iflag'
+    write(u6,*) 'dmrg_dim_change_mclr: unknown iflag ',iflag
     call Quit_OnUserError()
 end select
 
