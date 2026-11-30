@@ -25,7 +25,7 @@ use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, ncnttp, nP
 use DKH_Info, only: cLightAU, iRelae, LDKroll, radiLD
 use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: lMXTC
-use MAG_X2C, only: Rd_MAG_Prim
+use MAG_X2C, only: XDR_MAG
 use OneDat, only: sOpSiz
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -35,16 +35,17 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp) :: dkhorder, dkhparam, i, i_Dim, iAngr, iBas, icnt, iCnttp, iComp, idbg, idum(1), iExp, iibas, iMEF, iOpt, &
                      iPrint, iProps, iRC, iRout, iSize, iSizec, iSizep, iSizes, iTemp, jCent, jExp, k, kAng, kC, kCof, kCofi, &
-                     kCofj, kExp, kExpi, kExpj, ks, kz, L, lOper, lOper_save, Lu_One, n, n_Int, nBas_cont(8), nBas_prim(8), nbl, &
-                     nComp, nSym, numb_props, Op, relmethod, xorder
-real(kind=wp) :: idum_r(1), rCofi, rCofj, rEpsilon, rExpi, rExpj, rI, rNorm, rSum, VELIT
+                     kCofj, kExp, kExpi, kExpj, ks, kz, L, lOper, Lu_One, n, n_Int, nBas_cont(8), nBas_prim(8), nbl, nComp, nSym, &
+                     numb_props, Op, relmethod, xorder
+real(kind=wp) :: rCofi, rCofj, rEpsilon, rExpi, rExpj, rI, rNorm, rSum, VELIT
 logical(kind=iwp) :: DoFullLT
 !character(len=3) :: paramtype
 character(len=8) :: Label, pXpLbl
 integer(kind=iwp), allocatable :: Ind(:,:), indx(:), Loc(:), Map(:)
 real(kind=wp), allocatable :: Aa(:), Auxi(:,:), Bu(:), E(:), Eig(:,:), Ev2(:,:), Even1(:,:), Ew(:), G(:), H(:), H_nr(:), &
-                              H_temp(:), iK(:), K_Done(:), K_Save(:), P(:), Pmag(:), Prop(:), pVp(:), Pvpt(:), pXp(:), Re1r(:,:), &
-                              Rr(:), Sinv(:,:), SS(:), Tmp(:), Tt(:), U_L(:), U_S(:), V(:), X(:), Y(:)
+                              H_temp(:), iK(:), K_Done(:), K_Save(:), P(:), Prop(:), pVp(:), Pvpt(:), pXp(:), Re1r(:,:), Rr(:), &
+                              Sinv(:,:), SS(:), Tmp(:), Tt(:), U_L(:), U_S(:), V(:), X(:), Y(:)
+integer(kind=iwp), parameter :: MxCent = 999
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: nProp_Int
 
@@ -143,10 +144,6 @@ call ClsOne(iRC,iOpt)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-! HFC magnetic integrals
-
-if (lMXTC) call copy_mag_ints()
-
 ! Open ONEREL
 
 iOpt = 0
@@ -383,8 +380,6 @@ if (IRELAE >= 100) then
         write(Label,'(a,i1,i5)') 'EF',iMEF,jCent
       else if (Op == 3) then
         write(Label,'(a,i5)') 'Cnt',jCent
-      else if (Op == 4) then
-        write(Label,'(A,I3)') 'MAGXP',jCent
       else
         write(u6,*) 'DKRelInt: illegal property!'
         call Abend()
@@ -394,26 +389,16 @@ if (IRELAE >= 100) then
       !write(u6,*) 'iComp=',iComp
       !write(u6,*)
 
-      if (Op == 4) then
-        ! Lower triangle of the hyperfine magnetic integrals, the elements
-        ! <mu|F_v|d_u nu> of Eq. (10a) of R. Feng et al., J. Chem. Theory
-        ! Comput. 17, 255 (2021) (accepted manuscript numbering), see MAGInt
-        n_Int = 0
-        call Rd_MAG_Prim(iRC,jCent,iComp,'XP',idum_r,n_Int,lOper)
-        call mma_allocate(X,n_Int+4,label='X')
-        call Rd_MAG_Prim(iRC,jCent,iComp,'XP',X,n_Int,lOper)
-      else
-        iOpt = ibset(0,sOpSiz)
-        iRC = -1
-        lOper = -1
-        call iRdOne(iRC,iOpt,Label,iComp,idum,lOper)
-        if (iRC == 0) n_Int = idum(1)
-        !write(u6,*) 'lOper=',lOper
-        call mma_allocate(X,n_Int+4,label='X')
-        iRC = -1
-        iOpt = 0
-        call RdOne(iRC,iOpt,Label,iComp,X,lOper)
-      end if
+      iOpt = ibset(0,sOpSiz)
+      iRC = -1
+      lOper = -1
+      call iRdOne(iRC,iOpt,Label,iComp,idum,lOper)
+      if (iRC == 0) n_Int = idum(1)
+      !write(u6,*) 'lOper=',lOper
+      call mma_allocate(X,n_Int+4,label='X')
+      iRC = -1
+      iOpt = 0
+      call RdOne(iRC,iOpt,Label,iComp,X,lOper)
       if (iRC /= 0) then
         write(u6,*) 'DKRelInt: Error reading from ONEREL'
         write(u6,'(A,A)') 'Label=',Label
@@ -432,26 +417,15 @@ if (IRELAE >= 100) then
           write(pXpLbl,'(A,I1,I5)') 'PP',iMEF,jCent
         else if (Op == 3) then
           write(pXpLbl,'(A,I2)') 'pCp   ',jCent
-        else if (Op == 4) then
-          write(pXpLbl,'(A,I3)') 'MAGPX',jCent
         end if
-        if (Op == 4) then
-          ! Upper triangle of the hyperfine magnetic integrals, <d_u mu|F_v|nu>
-          ! of Eq. (10b)
-          n_Int = 0
-          call Rd_MAG_Prim(iRC,jCent,iComp,'PX',idum_r,n_Int,lOper)
-          call mma_allocate(pXp,n_Int+4,label='pXp')
-          call Rd_MAG_Prim(iRC,jCent,iComp,'PX',pXp,n_Int,lOper)
-        else
-          iOpt = ibset(0,sOpSiz)
-          iRC = -1
-          call iRdOne(iRC,iOpt,pXpLbl,iComp,idum,lOper)
-          if (iRC == 0) n_Int = idum(1)
-          call mma_allocate(pXp,n_Int+4,label='pXp')
-          iOpt = 0
-          iRC = -1
-          call RdOne(iRC,iOpt,pXpLbl,iComp,pXp,lOper)
-        end if
+        iOpt = ibset(0,sOpSiz)
+        iRC = -1
+        call iRdOne(iRC,iOpt,pXpLbl,iComp,idum,lOper)
+        if (iRC == 0) n_Int = idum(1)
+        call mma_allocate(pXp,n_Int+4,label='pXp')
+        iOpt = 0
+        iRC = -1
+        call RdOne(iRC,iOpt,pXpLbl,iComp,pXp,lOper)
         if (iRC /= 0) then
           write(u6,*) 'DKRelInt: Error reading from ONEREL'
           write(u6,'(A,A)') 'pXpLbl=',pXpLbl
@@ -479,8 +453,7 @@ if (IRELAE >= 100) then
             !                                                          *
             !***********************************************************
             !                                                          *
-            call XDR_Prop(n,isize,n*n,relmethod,dkhparam,xorder,SS(k),iK(k),V(k),pVp(k),X(k),pXp(k),U_L(ks),U_S(ks),cLightAU, &
-                          Label,iComp,iSizec)
+            call XDR_Prop(n,isize,n*n,relmethod,dkhparam,xorder,SS(k),iK(k),V(k),pVp(k),X(k),pXp(k),U_L(ks),U_S(ks),cLightAU)
             ks = ks+n*n
           end if
           k = k+isize
@@ -494,7 +467,7 @@ if (IRELAE >= 100) then
         ! First contract the result, store in Prop
 
         call mma_allocate(Prop,iSizec+4,label='Prop')
-        call repmat(idbg,X,Prop,.true.)
+        call repmat(idbg,X,Prop)
         !                                                              *
         !***************************************************************
         !                                                              *
@@ -505,23 +478,6 @@ if (IRELAE >= 100) then
         Lu_One = 2
         call OpnOne(iRC,iOpt,'ONEINT',Lu_One)
         if (iRC /= 0) call Error()
-
-        if (Op == 4) then
-          call mma_allocate(Pmag,iSizec+4,label='Pmag')
-          call repmat(idbg,X,Pmag,.false.)
-          lOper_save = lOper
-          lOper = 255
-          call WrOne(iRC,iOpt,Label,iComp,Pmag,lOper)
-          call WrOne(iRC,iOpt,pXpLbl,iComp,Pmag,lOper)
-          iOpt = 0
-          call ClsOne(iRC,iOpt)
-          call mma_deallocate(X)
-          call mma_deallocate(pXp)
-          call mma_deallocate(Prop)
-          call mma_deallocate(Pmag)
-          lOper = lOper_save
-          cycle
-        end if
 
         iOpt = ibset(0,sOpSiz)
         iRC = -1
@@ -565,6 +521,25 @@ if (IRELAE >= 100) then
 
     call mma_deallocate(Ind)
 #   endif
+    !                                                                  *
+    !*******************************************************************
+    !                                                                  *
+    ! Hyperfine magnetic and PSO integrals of the symmetry unique
+    ! nuclei, all symmetry blocks: Eq. (8) of R. Feng, T. J. Duignan,
+    ! J. Autschbach, J. Chem. Theory Comput. 17, 255 (2021) (accepted
+    ! manuscript numbering, OSTI 1831062), see XDR_MAG.
+
+    if (lMXTC) then
+      if (relmethod /= 2) then
+        call WarningMessage(2,'The hyperfine magnetic integrals (keyword MXTC) require the X2C Hamiltonian;'// &
+                            ' use the keyword RX2C instead of another relativistic Hamiltonian.')
+        call Quit_OnUserError()
+      end if
+      do jCent=1,MxCent
+        call XDR_MAG(iRC,jCent,nSym,nBas_Prim,nrBas,iSizes+4,U_L,U_S,cLightAU)
+        if (iRC /= 0) exit
+      end do
+    end if
   end if
   !                                                                    *
   !*********************************************************************
@@ -662,7 +637,7 @@ H_temp(:) = Zero
 
 #ifdef MOLPRO
 ! store relativistic H
-call repmat(idbg,ik,H_temp,.true.)
+call repmat(idbg,ik,H_temp)
 call fperm(H_temp,H)
 call writem(H,iSizec+2,1,1200,0,'H0')
 call writem(H,iSizec+2,1,1210,0,'H01')
@@ -722,7 +697,7 @@ if (iPrint >= 20) then
 end if
 H_temp(iSizec+1:) = Zero
 ! Contract and store in H_temp
-call repmat(idbg,V,H_temp,.true.)
+call repmat(idbg,V,H_temp)
 
 call mma_deallocate(SS)
 call mma_deallocate(V)
@@ -752,7 +727,7 @@ if (iPrint >= 20) then
   call PrMtrx('iK (prim)',[lOper],nComp,[1],iK)
   call iSwap(8,nBas,1,nBas_Prim,1)
 end if
-call repmat(idbg,iK,H,.true.)
+call repmat(idbg,iK,H)
 if (iPrint >= 20) then
   call iSwap(8,nBas,1,nBas_Cont,1)
   call PrMtrx('H (cont)',[lOper],nComp,[1],H)
@@ -805,7 +780,7 @@ if (IRELAE == 23) then   ! IORA
 
   ! Replace overlap on ONEINT
 
-  call repmat(idbg,pVp,H,.true.)
+  call repmat(idbg,pVp,H)
   iRC = -1
   Label = 'Mltpl  0'
   call WrOne(iRC,iOpt,Label,1,H,lOper)

@@ -33,7 +33,7 @@ subroutine MAGInt( &
 !     component 10-18 : A_ab = (M_ab - M_ab^T)/2   (rHrmt = -1)        *
 !                                                                      *
 !   with the component index iComp = 3*(a-1)+b, which is the order     *
-!   expected by the X2C property code (XDR_Prop) and RASSI (HFCOp).    *
+!   expected by the X2C property code (XDR_MAG) and RASSI (HFCOp).     *
 !                                                                      *
 !   M and M^T are both evaluated for the bra/ket orientation given     *
 !   by the caller, using d/dx x^n exp(-c x^2) = n x^(n-1) - 2c x^(n+1):*
@@ -58,7 +58,7 @@ subroutine MAGInt( &
 !   integrals <mu|F_v|d_u nu> of Eqs. (10a,b), with F = r_K/r_K**3 up  *
 !   to the prefactor, which make up the AO matrices h^UL and h^LU of   *
 !   Eqs. (9a,b) of the hyperfine operator of Eq. (7); the X2C picture  *
-!   change transformation of Eq. (8) is done in XDR_Prop. (Equation    *
+!   change transformation of Eq. (8) is done in XDR_MAG. (Equation     *
 !   numbers of the accepted manuscript, OSTI 1831062.)                 *
 !                                                                      *
 !     Author: Roland Lindh, Dept. of Chemistry - Angstrom,             *
