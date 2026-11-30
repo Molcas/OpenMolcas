@@ -12,7 +12,7 @@
 !***********************************************************************
 
 subroutine CHO_LK_MCLR(DLT,DI,DA,G2,Kappa,JI,KI,JA,KA,FkI,FkA,MO_Int,QVec,Ash,CMO,CMO_Inv,nOrb,nAsh,DoAct,Fake_CMO2,LuAChoVec, &
-                       LuIChoVec,iAChoVec)
+                       LuIChoVec,iAChoVec,XVecOff)
 !*********************************************************************
 !  Author : M. G. Delcey based on cho_LK_rassi_x
 !
@@ -32,15 +32,22 @@ subroutine CHO_LK_MCLR(DLT,DI,DA,G2,Kappa,JI,KI,JA,KA,FkI,FkA,MO_Int,QVec,Ash,CM
 !
 !*********************************************************************
 
-use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRSh, nnBstRT, nnShl, nnShl_tot, nShell, &
-                    nSym, NumCho, NumChT
+use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRT, nnShl, nnShl_tot, nShell, nSym, NumCho, &
+                    NumChT
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Fock_util_global, only: Deco, dmpk, Estimate, Nscreen, Update
-use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type
-use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type, Lab_Type
+use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type, V1
+use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_Type
+use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Exch_Block, LK_Thr_Size, LK_Work_Block, LK_Work_Check, LK_Work_Init, LK_Work_Type, &
+                          mma_allocate, mma_deallocate
+use Cho_FockAct, only: FockAct_Batch, FockAct_G2Off, FockAct_Tra, FockAct_VecIO, VecIO_Read, VecIO_Write
+use Cholesky_Structures, only: Allocate_DT, Deallocate_DT, L_Full_Type
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
+#endif
+#ifdef _OPENMP
+use omp_lib, only: omp_get_max_threads, omp_get_thread_num
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
@@ -55,41 +62,64 @@ real(kind=wp), intent(in) :: G2(*)
 type(DSBA_Type), intent(_OUT_) :: FkI, FkA, QVec
 real(kind=wp), intent(inout) :: MO_Int(*)
 integer(kind=iwp), intent(in) :: nOrb(8), nAsh(8), LuAChoVec(8), LuIChoVec(8), iAChoVec
-logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2
-integer(kind=iwp) :: i, ia, iab, iabg, iAdr, iAdr2, iag, iaSh, iaSkip, iASQ(8,8,8), ib, iBatch, ibcount, ibg, ibs, ibSh, ibSkip, &
-                     iCase, iE, iij, ijS, ijsym, ik, ikl, iLoc, iml, Inc, ioff, ioffa, iOffAB, ioffb, iOffShb, ipG, irc, ired1, &
-                     IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, isymx, iSymy, iTmp, IVEC2, iVrs, jab, jAsh, jaSkip, &
-                     jDen, jK, jK_a, jml, jmlmax, JNUM, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, kaOff(8), kAsh, &
-                     kDen, kMOs, kOff(8), krs, kS, kscreen, kSym, l, l1, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSh, lSym, &
-                     lvec, LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTvec, mTvec1, MUSED, MxB, MxBasSh, n1, &
-                     n2, nA2, NAv, NAw, Nax, Nay, nBatch, nBsa, nChMo(8), nDen, nMat, nMOs, nnA, nnO, nnShl_2, nRS, NumCV, numSh1, &
-                     numSh2, NUMV, NumVT, nVec, nVrs
-integer(kind=iwp), save :: nVec_
-real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCINT4, tcoul(2), &
-                 TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, Temp, texch(2), thrv(2), tint1(2), tint2(2), tint3(2), tintg(2), &
-                 tmotr(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, TWC2, &
-                 TWINT1, TWINT2, TWINT3, TWINT4, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau(2), xTmp, YMax, YshMax
-logical(kind=iwp) :: add, DoScreen, ReadInter, timings
+logical(kind=iwp), intent(in) :: DoAct, Fake_CMO2, XVecOff
+! XVecOff (MCLR keyword NOCAche): no cache of the inactive set-1 vectors on LuIChoVec (the writer
+! stores nothing, the reader computes); iAChoVec (1 store, 2 read) still applies to LuAChoVec.
+! LKW: the state passed to the LK kernels (module Cho_LK_Kernels); Map: the map of the current
+! reduced set into L_Full (module Cho_LK_Map); LabP: the slots of the half-transformed vectors in
+! LabBig (set 1); KBuf: the per-thread exchange of the per-orbital path (not used here); ThrI,
+! ThrR: the per-thread scratch of the kernels (one column per thread, LK_Work_Init). The arrays in
+! the target statement are accessed by the kernels through the pointers in LKW; the last index of
+! Ylk, MLk, SumAClk, Indx, InL, MLs, KeepL and the second of CutV is the MO set (1:nDen).
+! The inactive-vector cache on LuIChoVec (amendment A2bis): XHdr the header, nXHdr its length,
+! iAdrH and iAdrRS the addresses of the header and of the current reduced set, nPerVec the words
+! per vector, XNoted, XRecomp, XValid validity flags (see the comment at the JSYM loop), iXVec
+! iAChoVec for the inactive-vector cache (0 if XVecOff).
+integer(kind=iwp) :: ia, iab, iabg, iAdr, iAdrH, iAdrRS, iag, iaSh, iASQ(8,8,8), ib, iBatch, ibg, ibSh, iCase, iE, iij, ijS, ik, &
+                     ikl, iLoc, ioffa, iOffAB, ioffb, ipG, irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, IVEC2, iVrs, ixh, &
+                     iXVec, jab, jAsh, jDen, jK, jK_a, JNUM, JNUM_Alloc, jOffAB, JRED, JRED1, JRED2, jrs, jS, jsym, jvc, JVEC, k, &
+                     kaOff(8), kAsh, kOff(8), krs, kS, kscreen, kSym, l, lAsh, LFMAX, LFULL(2), LKsh, LKshp, LREAD, ls, lSym, &
+                     LWORK, MaxAct, MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mTvec, mTvec1, MUSED, MxB, MxBasSh, nA2, nBatch, &
+                     nChMo(8), nDen, nG2, nMat, nnA, nnO, nnShl_2, nO, nOMax, nPerVec, nRS, nThr, NumCV, NUMV, NumVT, nVec, nVrs, &
+                     nXHdr
+real(kind=wp) :: Fac1, Fac2, Fact, LKThr, mydmpk, norm, SKsh, tact(2), tau, TCC1, TCC2, TCINT1, TCINT2, TCINT3, TCO1, TCO2, &
+                 tcoul(2), TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tgsf(2), tint1(2), tint2(2), tint3(2), tintg(2), &
+                 tmotr(2), torb(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tQmat(2), tread(2), tscrn(2), TWC1, &
+                 TWC2, TWINT1, TWINT2, TWINT3, TWO1, TWO2, TWR1, TWR2, TWS1, TWS2, TWX1, TWX2, xtau(2)
+logical(kind=iwp) :: add, DoScreen, ReadInter, timings, XNoted, XRecomp, XValid
+character(len=50) :: CFmt
+type(DSBA_Type) :: CM(2), JALT(1), QTmp(2), Tmp(2)
+type(SBA_Type) :: Lpq(3), LpqB
+type(NDSBA_Type) :: DiaH
+type(G2_Type) :: MOScr
+type(L_Full_Type), target :: L_Full
+type(LK_Map_Type) :: Map
+type(LK_Work_Type) :: LKW
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Debug
 #endif
-character(len=50) :: CFmt
-character :: mode, mode2
-type(DSBA_Type) :: CM(2), JALT(1), QTmp(2), Tmp(2)
-type(SBA_Type) :: Lpq(3)
-type(NDSBA_Type) :: DiaH
-type(G2_Type) :: MOScr
-type(L_Full_Type) :: L_Full
-type(Lab_Type) :: Lab
-integer(kind=iwp), allocatable :: Indx(:,:,:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:)
-real(kind=wp), allocatable :: AbsC(:), Diag(:), Drs(:), Faa(:), Fia(:), Frs(:,:), Lrs(:,:), MLk(:,:,:), SumAClk(:,:,:), &
-                              SvShp(:,:), VJ(:), Ylk(:,:,:)
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: myJRED1, NNBSTMX, ntv0
+integer(kind=iwp) :: i, myJRED1, n1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
-real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
-logical(kind=iwp), parameter :: DoRead = .false.
+integer(kind=iwp), allocatable :: Indx(:,:,:), iOffLab(:), iShp_rs(:), kOffSh(:,:), nnBfShp(:,:), ThrI(:,:)
+real(kind=wp), allocatable :: AbsT(:,:), CutV(:,:), Diag(:), Drs(:), Faa(:,:), FaaB(:,:), Fia(:,:), Frs(:,:), KBuf(:,:), Lrs(:,:), &
+                              MLk(:,:,:), MLs(:,:,:), SumAClk(:,:,:), SvShp(:,:), ThrR(:,:), tThr(:,:,:), VJ(:), XHdr(:), Ylk(:,:,:)
+real(kind=wp), allocatable, target :: LabBig(:)
+logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:)
+type(V1), allocatable :: LabP(:,:)
+target :: AbsT, CutV, Faa, FaaB, Fia, Indx, InL, iOffLab, iShp_rs, KeepL, kOffSh, LabP, MLk, MLs, nnBfShp, SumAClk, SvShp, ThrI, &
+  ThrR, tThr, Ylk
+! layout of the cache header (first word of each item): version, nSym, nBas(8), NumCho(jSym),
+! nOrb(8), fingerprint sum(8) and sum of squares(8) of CM(1); words 1..XHdr_nChk are checked by
+! the reader; then the noted flag, JRED1, JRED2; XHdr_Fix fixed words, then (nVec, nVrs) per
+! reduced set. XHdr_Tol: relative tolerance of the fingerprint: writer and reader use the same
+! CM(1) of one MCLR run, so the values agree to the last bits, and a real change (other
+! orbitals) is far larger.
+integer(kind=iwp), parameter :: XHdr_Ver = 1, XHdr_iVer = 1, XHdr_iSym = 2, XHdr_iBas = 3, XHdr_iCho = 11, XHdr_iOrb = 12, &
+                                XHdr_iSum = 20, XHdr_iSq = 28, XHdr_nChk = 35, XHdr_iNoted = 36, XHdr_iRed1 = 37, XHdr_iRed2 = 38, &
+                                XHdr_Fix = 38
+real(kind=wp), parameter :: FactCI = -Two, FactXI = Half, XHdr_Tol = 1.0e-12_wp
 character(len=*), parameter :: SECNAM = 'CHO_LK_MCLR'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
 real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
@@ -109,7 +139,6 @@ IREDC = -1 ! unknown reduced set in core
 
 nDen = 2 ! the two bi-orthonormal sets of orbitals
 if (Fake_CMO2) nDen = 1 ! MO1 = MO2
-kDen = nDen
 
 call CWTIME(TOTCPU1,TOTWALL1) ! start clock for total time
 
@@ -120,6 +149,8 @@ texch(:) = zero ! time for computing Exchange
 tintg(:) = zero ! time for computing (tw|xy) integrals
 tmotr(:) = zero ! time for the half-transf of vectors
 tscrn(:) = zero ! time for screening overhead
+tgsf(:) = zero  ! time in CHO_getShFull (included in exchange)
+torb(:) = zero  ! time of the loop over orbitals
 tint1(:) = zero
 tint2(:) = zero
 tint3(:) = zero
@@ -152,18 +183,10 @@ nA2 = nA2+nAsh(nSym)**2
 
 nChMO(:) = nOrb(:)
 
+nG2 = 0
 if (DoAct) then
-  ioff = 0
-  do ijsym=1,nsym
-    do isym=1,nsym
-      jsym = Mul(isym,ijsym)
-      do kSym=1,nSym
-        lSym = Mul(kSym,ijSym)
-        iASQ(isym,jsym,kSym) = ioff
-        ioff = ioff+nASh(iSym)*nAsh(jSym)*nASh(kSym)*nASh(lSym)
-      end do
-    end do
-  end do
+  ! offsets and size of the symmetry blocks of G2 (module Cho_FockAct)
+  call FockAct_G2Off(nSym,nAsh,iASQ,nG2)
 
   ! *** memory for the Q matrices --- temporary array
   call Allocate_DT(QTmp(1),nBas,nAsh,nSym)
@@ -227,10 +250,10 @@ LKThr = Cho_LK_ScreeningThreshold(-One)
 mydmpk = dmpk
 !mydmpk = Zero
 
-! Vector MO transformation screening thresholds
+! Number of vectors (for the vector MO transformation screening threshold, see LK_ThrV in
+! Cho_LK_Kernels; the other orbital set is nDen+1-jDen)
 NumVT = NumChT
 call GAIGOP_SCAL(NumVT,'+')
-thrv(1) = (LKThr/(max(1,nnO)*NumVT))*mydmpk**2
 xtau(1) = sqrt((LKThr/max(1,nnO))*mydmpk)
 xtau(2) = xtau(1) ! dummy init
 
@@ -238,7 +261,6 @@ if (.not. Fake_CMO2) then
   norm = sqrt(ddot_(size(Kappa%A0),Kappa%A0,1,Kappa%A0,1))
   xtau(2) = sqrt((LKThr/max(1,nnO))*mydmpk)*norm
   mydmpk = min(norm,mydmpk)
-  thrv(2) = (LKThr/(max(1,nnO)*NumVT))*mydmpk**2
 end if
 tau = (LKThr/max(1,nnO))*mydmpk
 
@@ -271,7 +293,6 @@ call Allocate_DT(DiaH,nBas,nBas,nSym)
 DiaH%A0(:) = Zero
 
 ! allocate memory for the abs(C(l)[k])
-call mma_allocate(AbsC,MaxB,Label='AbsC')
 
 ! allocate memory for the Y(l)[k] vectors
 call mma_allocate(Ylk,MaxB,nnO,nDen,Label='Ylk')
@@ -319,10 +340,30 @@ do iSyma=1,nSym
 end do
 
 ! allocate memory for the diagonal elements of the Fock matrix
-call mma_allocate(Fia,MxBasSh,Label='Fia')
-call mma_allocate(Faa,nShell,Label='Faa')
-Fia(:) = Zero
-Faa(:) = Zero
+! (Fia, Faa: only for the per-orbital path of the kernels, not used here; one slot)
+call mma_allocate(Fia,[1,MxBasSh],[0,0],Label='Fia')
+call mma_allocate(Faa,[1,nShell],[0,0],Label='Faa')
+Fia(:,:) = Zero
+Faa(:,:) = Zero
+
+! number of threads for the loop over orbitals
+nThr = 1
+#ifdef _OPENMP
+nThr = omp_get_max_threads()
+#endif
+nOMax = max(maxval(nOrb(1:nSym)),1)
+call mma_allocate(AbsT,[1,MaxB],[0,nThr-1],Label='AbsT')
+call mma_allocate(tThr,[1,2],[1,3],[0,nThr-1],Label='tThr')
+tThr(:,:,:) = Zero
+call mma_allocate(KeepL,nShell,nOMax,nDen,Label='KeepL')
+call mma_allocate(InL,nShell,nOMax,nDen,Label='InL')
+call mma_allocate(MLs,nShell,nOMax,nDen,Label='MLs')
+! CutV(jK,jD): vector-transformation cut of orbital jK (of the current kSym) and MO set jD (LK_ThrV)
+call mma_allocate(CutV,nOMax,nDen,Label='CutV')
+call mma_allocate(FaaB,nShell,nOMax,Label='FaaB')
+call mma_allocate(iOffLab,nShell,Label='iOffLab')
+call mma_allocate(LabP,[1,nShell],[0,nOMax],Label='LabP')
+call mma_allocate(ThrI,[1,nOMax],[0,nThr-1],Label='ThrI')
 
 ! *** Determine S:= sum_l C(l)[k]^2  in each shell of C(a,k)
 do jDen=1,nDen
@@ -379,13 +420,49 @@ TOTCPU = TOTCPU2-TOTCPU1
 TOTWALL = TOTWALL2-TOTWALL1
 
 ! *************** BIG LOOP OVER VECTORS SYMMETRY *******************
-do jSym=1,nSym
+! Cache of the inactive set-1 vectors on LuIChoVec(jSym) (amendment A2bis, fock_build_api.md):
+! read22_2 (iAChoVec = 1) writes, rint_generic (iAChoVec = 2) reads; off with XVecOff (NOCAche).
+! Layout per unit:
+!   header (nXHdr = XHdr_Fix+2*MaxRed words at address 0): version, nSym, nBas(8), NumCho(jSym),
+!     nOrb(8), per irrep sum and sum of squares of the set-1 orbitals CM(1) (fingerprint), the
+!     "recompute noted" flag, JRED1, JRED2, and per reduced set JRED: nVec and nVrs;
+!   then, per reduced set, batch and orbital symmetry (lSym >= kSym), ONE record with the whole
+!     set-1 block of the batch (LK_XVec_IO), uncut (FullSet1: every orbital and shell), at the
+!     address nXHdr + nPerVec*(vectors of the earlier reduced sets and batches) + the offset of
+!     the symmetry block; nPerVec = sum_kSym nBas(lSym)*nOrb(kSym).
+! Positional: the address follows from the header alone. Valid for the reader if the version,
+! nSym, nBas, NumCho, nOrb and the fingerprint (relative 1e-12) agree, and for a reduced set also
+! nVec and nVrs; else that reduced set is recomputed (with the same uncut set-1 vectors), and the
+! first such recompute of the run (flag in the header, per process) gives the Add_Info label
+! FOCK_XVEC_RECOMPUTE (once, summed over the processes).
+iXVec = iAChoVec
+if (XVecOff) iXVec = 0
+nXHdr = XHdr_Fix+2*MaxRed
+call mma_allocate(XHdr,nXHdr,Label='XHdr')
+XNoted = .false.
 
-  iAdr = 0
+do jSym=1,nSym
 
   NumCV = NumCho(jSym)
   call GAIGOP_SCAL(NumCV,'max')
   if (NumCV < 1) cycle
+
+  ! the cache header of this vector symmetry: written (iAChoVec = 1) or read and checked (2)
+  nPerVec = 0
+  do kSym=1,nSym
+    lSym = Mul(JSYM,kSym)
+    if ((nOrb(kSym) > 0) .and. (nBas(lSym) > 0)) nPerVec = nPerVec+nBas(lSym)*nOrb(kSym)
+  end do
+  XValid = .false.
+  XRecomp = .false.
+  if (iXVec == 1) then
+    call XHdr_Fill(XHdr)
+  else if (iXVec == 2) then
+    iAdrH = 0
+    call DDAFILE(LuIChoVec(JSym),2,XHdr,nXHdr,iAdrH)
+    XValid = XHdr_Check(XHdr)
+  end if
+  iAdrRS = nXHdr
 
   JNUM = 1
   call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym,Memory=LFULL)
@@ -406,8 +483,9 @@ do jSym=1,nSym
     if (DoAct) mTvec1 = mTvec1+nAsh(k)*nBas(l)
   end do
 
-  LFMAX = max(3*mTvec1,LFULL(1)) ! re-use memory for the active vec
-  mTvec = nDen*max(MxB,1) ! mem for storing half-transformed vec
+  LFMAX = 3*mTvec1+LFULL(1) ! L_Full is kept over the batches: no re-use of its memory for the active vec
+  mTvec = nDen*max(MxB,1)*(1+nOMax) ! mem for storing half-transformed vec (Lab and LabBig)
+  mTvec = mTvec+2*MxBasSh*nOMax*nThr ! ThrR: LK_Thr_Size words per thread
 
   ! ------------------------------------------------------------------
   ! ------------------------------------------------------------------
@@ -465,11 +543,16 @@ do jSym=1,nSym
 
       nVec = min((LWORK-LFULL(2))/(nRS+mTvec+LFMAX),min(nVrs,MaxVecPerBatch))
 
-      ! Store nVec to make sure the routine always uses the same
-      if (iAChoVec == 1) nVec_ = nVec
-      ReadInter = (iAChoVec == 2) .and. (nVec == nVec_)
-      ! nVec /= nVec_ should happen only if lack of memory
-      !ReadInter = .false.
+      ! the cache: the writer records the batch structure of this reduced set; the reader reads it
+      ! only if its own batch structure is the same (it can differ only if memory is short)
+      ixh = XHdr_Fix+2*JRED-1
+      if (iXVec == 1) then
+        XHdr(ixh) = real(nVec,kind=wp)
+        XHdr(ixh+1) = real(nVrs,kind=wp)
+      end if
+      ReadInter = (iXVec == 2) .and. XValid
+      if (ReadInter) ReadInter = (nint(XHdr(ixh),kind=iwp) == nVec) .and. (nint(XHdr(ixh+1),kind=iwp) == nVrs)
+      if ((iXVec == 2) .and. (.not. ReadInter)) XRecomp = .true.
 
       if (nVec < 1) then
         write(u6,*) SECNAM//': Insufficient memory for batch'
@@ -498,6 +581,7 @@ do jSym=1,nSym
 
       nBatch = (nVrs-1)/nVec+1
 
+      JNUM_Alloc = 0 ! nothing allocated
       do iBatch=1,nBatch
 
         if (iBatch == nBatch) then
@@ -508,6 +592,7 @@ do jSym=1,nSym
 
         JVEC = nVec*(iBatch-1)+iVrs
         IVEC2 = JVEC-1+JNUM
+        iAdr = iAdrRS+nPerVec*(JVEC-iVrs) ! cache address of this batch (advanced per symmetry block)
 
         call CWTIME(TCR1,TWR1)
 
@@ -554,8 +639,21 @@ do jSym=1,nSym
         !***************************************************************
         !***************************************************************
         !                                                              *
-        call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
-        call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+        ! L_Full and Lab are kept over the batches of a reduced set and only reallocated when
+        ! JNUM changes: a fresh allocation of L_Full per batch costs page faults and zeroing.
+        if (JNUM /= JNUM_Alloc) then
+          if (JNUM_Alloc > 0) then
+            call mma_deallocate(LabBig)
+            call mma_deallocate(ThrR)
+            call LK_Map_Free(Map)
+            call Deallocate_DT(L_Full)
+          end if
+          call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+          call LK_Map_Build(Map,L_Full,jSym,iLoc,IREDC,iShp_rs,nnShl)
+          call mma_allocate(LabBig,nDen*MaxB*JNUM*nOMax,Label='LabBig')
+          call mma_allocate(ThrR,[1,LK_Thr_Size(MxBasSh,JNUM,nOMax)],[0,nThr-1],Label='ThrR')
+          JNUM_Alloc = JNUM
+        end if
 
         call CWTIME(TCS1,TWS1)
         ! -----------------------------------------------------------------
@@ -594,11 +692,15 @@ do jSym=1,nSym
         !
         ! and blocked in shell pairs
 
-        call CHO_getShFull(Lrs,lread,JNUM,JSYM,IREDC,L_Full,SvShp,nnShl,iShp_rs,nnShl_tot)
+        ! same as CHO_getShFull(Lrs,lread,JNUM,JSYM,IREDC,L_Full,SvShp,nnShl,iShp_rs,nnShl_tot),
+        ! with the target addresses precomputed in LK_Map_Build
+        call LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
 
         call CWTIME(TCX2,TWX2)
         texch(1) = texch(1)+(TCX2-TCX1)
         texch(2) = texch(2)+(TWX2-TWX1)
+        tgsf(1) = tgsf(1)+(TCX2-TCX1)
+        tgsf(2) = tgsf(2)+(TWX2-TWX1)
 
         if (DoScreen) then
 
@@ -610,6 +712,10 @@ do jSym=1,nSym
           ! ------------------------------------------------------------
           ired1 = 1 ! location of the 1st red set
           call swap_tosqrt(irc,ired1,NNBSTRT(1),JSYM,DIAH,DIAG)
+          if (irc /= 0) then
+            write(u6,*) SECNAM//': swap_tosqrt non-zero return code. rc= ',irc
+            call Abend()
+          end if
 
           call CWTIME(TCS2,TWS2)
           tscrn(1) = tscrn(1)+(TCS2-TCS1)
@@ -617,428 +723,45 @@ do jSym=1,nSym
 
         end if
 
+        call CWTIME(TCO1,TWO1)
+
+        ! state of the LK kernels for this batch (module Cho_LK_Kernels): pointers to the arrays here
+        call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,.false.,L_Full,LabBig,LabP,AbsT,CutV,Faa,FaaB,Fia,MLk,MLs,SumAClk, &
+                          SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL,ThrI,ThrR)
+
         do kSym=1,nSym
 
           lSym = Mul(JSYM,kSym)
-
-          do jK=1,nOrb(kSym)
-
-            jk_a = kOff(kSym)+jK
-
-            Lab%A0(1:nDen*nBas(lSym)*JNUM) = Zero
-
-            if (DoScreen) then
-
-              call CWTIME(TCS1,TWS1)
-              !--------------------------------------------------------------
-              ! Setup the screening
-              !--------------------------------------------------------------
-
-              do jDen=1,nDen
-
-                do ik=1,nBas(kSym)
-                  AbsC(ik) = abs(CM(jDen)%SB(kSym)%A2(ik,jK))
-                end do
-
-                if (lSym >= kSym) then
-                  ! ----------------------------------------------------------
-                  ! Y(l)[k] = sum_n  DH(l,n) * |C(n)[k]|
-                  !===========================================================
-                  Mode = 'N'
-                  n1 = nBas(lSym)
-                  n2 = nBas(kSym)
-
-                else
-                  ! ----------------------------------------------------------
-                  ! Y(l)[k] = sum_n  DH(n,l) * |C(n)[k]|
-                  !===========================================================
-                  Mode = 'T'
-                  n1 = nBas(kSym)
-                  n2 = nBas(lSym)
-
-                end if
-
-                if (n1 > 0) call DGEMV_(Mode,n1,n2,ONE,DiaH%SB(lSym,kSym)%A2,n1,AbsC,1,ZERO,Ylk(1,jK_a,jDen),1)
-
-              end do
-
-              ! List the shells present in Y(l)[k] by the largest element
-              do jDen=1,nDen
-                do ish=1,nShell
-                  YshMax = zero
-                  do ibs=1,nBasSh(lSym,ish)
-                    YshMax = max(YshMax,Ylk(koffSh(ish,lSym)+ibs,jK_a,jDen))
-                  end do
-                  MLk(ish,jK_a,jDen) = YshMax
-                end do
-              end do
-
-              ! Sort the lists ML[k]
-              do jDen=1,nDen
-                do ish=1,nShell
-                  Indx(iSh,jk_a,jDen) = ish
-                end do
-              end do
-
-              ! ****  The Max in the MO set 1 is used as reference
-              numSh1 = 0 ! # of significant shells in MO set 1
-              YMax = MLk(1,jK_a,1)
-              jmlmax = 1
-              do iml=2,nShell ! get the max in the MO set 1
-                if (MLk(iml,jK_a,1) > YMax) then
-                  YMax = MLk(iml,jK_a,1)
-                  jmlmax = iml
-                end if
-              end do
-              if (jmlmax /= 1) then ! swap positions
-                xTmp = MLk(1,jK_a,1)
-                iTmp = Indx(1,jk_a,1)
-                MLk(1,jK_a,1) = YMax
-                Indx(1,jk_a,1) = Indx(jmlmax,jk_a,1)
-                MLk(jmlmax,jK_a,1) = xTmp
-                Indx(jmlmax,jk_a,1) = iTmp
-              end if
-
-              ! **** Sort the list for the MO set 2   iff  MOs1 /= MOs2
-              if (.not. Fake_CMO2) then
-                numSh2 = 0 ! # of significant shells in MO set 2
-                jml = 1
-                do while (jml <= nShell)
-
-                  YMax = MLk(jml,jK_a,2)
-                  jmlmax = jml
-
-                  do iml=jml+1,nShell ! get the max
-                    if (MLk(iml,jK_a,2) > YMax) then
-                      YMax = MLk(iml,jK_a,2)
-                      jmlmax = iml
-                    end if
-                  end do
-
-                  if (jmlmax /= jml) then ! swap positions
-                    xTmp = MLk(jml,jK_a,2)
-                    iTmp = Indx(jml,jk_a,2)
-                    MLk(jml,jK_a,2) = YMax
-                    Indx(jml,jk_a,2) = Indx(jmlmax,jk_a,2)
-                    MLk(jmlmax,jK_a,2) = xTmp
-                    Indx(jmlmax,jk_a,2) = iTmp
-                  end if
-
-                  ! Exact bounds (quadratic scaling of the MO transformation)
-                  ! Note that in true RASSI the exchange matrix is not
-                  ! positive definite.
-
-                  if (MLk(jml,jK_a,2) >= xtau(2)) then
-                    numSh2 = numSh2+1
-                  else
-                    jml = nShell ! exit the loop
-                  end if
-
-                  jml = jml+1
-
-                end do
-
-                Indx(0,jk_a,2) = numSh2
-                numSh1 = 1
-
-              else ! fake biorthonormal basis
-
-                numSh2 = 6669666 ! dummy assignement
-
-                if (MLk(1,jK_a,1) >= xtau(1)) numSh1 = 1
-
-              end if
-
-              ! **** Sort the list for the MO set 1 only if needed
-              if (numSh2 > 0) then
-                jml = 2 ! the 1st element has already been treated
-                do while (jml <= nShell)
-
-                  YMax = MLk(jml,jK_a,1)
-                  jmlmax = jml
-                  do iml=jml+1,nShell ! get the max
-                    if (MLk(iml,jK_a,1) > YMax) then
-                      YMax = MLk(iml,jK_a,1)
-                      jmlmax = iml
-                    end if
-                  end do
-
-                  if (jmlmax /= jml) then ! swap positions
-                    xTmp = MLk(jml,jK_a,1)
-                    iTmp = Indx(jml,jk_a,1)
-                    MLk(jml,jK_a,1) = YMax
-                    Indx(jml,jk_a,1) = Indx(jmlmax,jk_a,1)
-                    MLk(jmlmax,jK_a,1) = xTmp
-                    Indx(jmlmax,jk_a,1) = iTmp
-                  end if
-
-                  if ((.not. Fake_CMO2) .and. (MLk(jml,jK_a,1) >= xtau(1))) then
-                    numSh1 = numSh1+1
-
-                  ! Here we use a non-exact bound for the exchange matrix because a
-                  ! fake rassi (MOs1=MOs2) has a positive definite exchange
-                  else if (Fake_CMO2 .and. (MLk(jml,jK_a,1) >= xtau(1))) then
-                    numSh1 = numSh1+1
-                  else
-                    jml = nShell ! exit the loop
-                  end if
-
-                  jml = jml+1
-
-                end do
-              else
-                numSh1 = 0
-              end if
-
-              Indx(0,jk_a,1) = numSh1
-
-              call CWTIME(TCS2,TWS2)
-              tscrn(1) = tscrn(1)+(TCS2-TCS1)
-              tscrn(2) = tscrn(2)+(TWS2-TWS1)
-              !------------------------------------------------------------------
-            end if ! Screening setup
-
-            ! Transform vectors for shells in the lists ML[k]
-            !
-            ! Screening based on the Frobenius norm: sqrt(sum_ij A(i,j)^2)
-            !
-            !  || La,J[k] ||  <=  || Lab,J || * || Cb[k] ||
-
-            call CWTIME(TCT1,TWT1)
-
-            do jDen=1,nDen
-
-              !MGD maybe check that NumSh1 matches the one on the record?
-
-              do iSh=1,Indx(0,jk_a,jDen)
-
-                iaSh = Indx(iSh,jk_a,jDen)
-
-                Lab%Keep(iaSh,jDen) = .true.
-
-                ibcount = 0
-
-                do ibSh=1,nShell
-
-                  iOffShb = kOffSh(ibSh,kSym)
-
-                  iShp = iTri(iaSh,ibSh)
-
-                  if (iShp_rs(iShp) <= 0) cycle
-
-                  if (lSym >= kSym) then
-
-                    if ((nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nBasSh(lSym,iaSh)*nBasSh(kSym,ibSh) > 0) .and. &
-                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrv(jDen))) then
-
-                      if (ReadInter .and. (jDen == 1)) then
-
-                        !* Read vectors
-
-                        ibcount = 1
-
-                        exit
-                      else
-
-                        !* Or compute them
-
-                        ibcount = ibcount+1
-
-                        l1 = 1
-                        if (iaSh < ibSh) l1 = 2
-
-                        ! LaJ,[k] = sum_b  L(aJ,b) * C(b)[k]
-                        ! ----------------------------------
-
-                        call DGEMV_('N',nBasSh(lSym,iaSh)*JNUM,nBasSh(kSym,ibSh),ONE,L_Full%SPB(lSym,iShp_rs(iShp),l1)%A21, &
-                                    nBasSh(lSym,iaSh)*JNUM,CM(jDen)%SB(kSym)%A2(iOffShb+1:,jK),1,ONE,Lab%SB(iaSh,lSym,jDen)%A,1)
-
-                      end if
-
-                    end if
-
-                  else ! lSym < kSym
-                    if ((nnBstRSh(JSym,iShp_rs(iShp),iLoc)*nBasSh(lSym,iaSh)*nBasSh(kSym,ibSh) > 0) .and. &
-                        (abs(SumAClk(ibSh,jK_a,jDen)*SvShp(iShp_rs(iShp),1)) >= thrv(jDen))) then
-                      ibcount = ibcount+1
-
-                      l1 = 1
-                      if (ibSh < iaSh) l1 = 2
-
-                      ! LJa,[k] = sum_b  L(b,Ja) * C(b)[k]
-                      ! ----------------------------------
-
-                      call DGEMV_('T',nBasSh(kSym,ibSh),JNUM*nBasSh(lSym,iaSh),One,L_Full%SPB(kSym,iShp_rs(iShp),l1)%A12, &
-                                  nBasSh(kSym,ibSh),CM(jDen)%SB(kSym)%A2(iOffShb+1:,jK),1,ONE,Lab%SB(iaSh,lSym,jDen)%A,1)
-
-                    end if
-                  end if
-
-                end do ! ibSh
-
-                if (lSym >= kSym) then
-
-                  if (ReadInter .and. (jDen == 1)) then
-
-                    if (ibcount > 0) then
-                      lvec = nBasSh(lSym,iaSh)*JNUM
-                      call DDAFILE(LuIChoVec(Jsym),2,Lab%SB(iaSh,lSym,jDen)%A,lvec,iAdr)
-                    end if
-
-                  else
-
-                    !* Store vectors
-
-                    if ((iAChoVec == 1) .and. (jDen == 1) .and. (ibcount > 0)) then
-                      lvec = nBasSh(lSym,iaSh)*JNUM
-                      call DDAFILE(LuIChoVec(Jsym),1,Lab%SB(iaSh,lSym,jDen)%A,lvec,iAdr)
-
-                    end if
-                  end if
-                end if
-
-                ! The following re-assignement is used later on to check if the
-                ! iaSh vector LaJ[k] can be neglected because identically zero
-
-                if (ibcount == 0) Lab%Keep(iaSh,jDen) = .false.
-
-              end do ! iSh
-
-              do iSh=Indx(0,jk_a,jDen)+1,nshell
-                iaSh = Indx(iSh,jk_a,jDen)
-                Lab%Keep(iaSh,jDen) = .false.
-              end do
-
-            end do ! jDen
-
-            call CWTIME(TCT2,TWT2)
-            tmotr(1) = tmotr(1)+(TCT2-TCT1)
-            tmotr(2) = tmotr(2)+(TWT2-TWT1)
-
-            ! Prepare the J-screening
-
-            call CWTIME(TCS1,TWS1)
-
-            do iSh=1,Indx(0,jk_a,1)
-
-              iaSh = Indx(iSh,jk_a,1)
-
-              iaSkip = merge(1,0,Lab%Keep(iaSh,1))
-
-              jaSkip = merge(1,0,Lab%Keep(iaSh,kDen))
-
-              if (iaSkip*jaSkip == 0) cycle
-
-              if (lSym >= kSym) then
-
-                ! Faa,[k] = sum_J  LaJ[k2]*LaJ[k1]
-                ! --------------------------------
-                Inc = nBasSh(lSym,iaSh)
-                n1 = 1
-
-              else ! lSym < kSym
-
-                ! Faa,[k] = sum_J  LJa[k2]*LJa[k1]
-                ! --------------------------------
-                Inc = 1
-                n1 = JNUM
-
-              end if
-
-              Temp = Zero
-              do ia=1,nBasSh(lSym,iaSh)
-                Fia(ia) = DDot_(JNUM,Lab%SB(iaSh,lSym,kDen)%A(1+n1*(ia-1):),Inc,Lab%SB(iaSh,lSym,1)%A(1+n1*(ia-1):),Inc)
-                Temp = max(abs(Fia(ia)),Temp)
-              end do
-
-              Faa(iaSh) = Temp
-
-            end do
-
-            call CWTIME(TCS2,TWS2)
-            tscrn(1) = tscrn(1)+(TCS2-TCS1)
-            tscrn(2) = tscrn(2)+(TWS2-TWS1)
-
-            !--------------------------------------------------------
-            ! Compute exchange matrix for the interacting shell pairs
-            !--------------------------------------------------------
-
-            call CWTIME(TCX1,TWX1)
-
-            do lSh=1,Indx(0,jk_a,1)
-
-              iaSh = Indx(lSh,jk_a,1)
-
-              iaSkip = merge(1,0,Lab%Keep(iaSh,kDen))
-
-              mSh = 1
-
-              do while (mSh <= Indx(0,jk_a,kDen))
-
-                ibSh = Indx(mSh,jk_a,kDen)
-
-                ibSkip = merge(1,0,Lab%Keep(ibSh,1))
-
-                iShp = nShell*(iaSh-1)+ibSh
-
-                iOffShb = kOffSh(ibSh,lSym)
-
-                iOffAB = nnBfShp(iShp,lSym)
-
-                xFab = sqrt(abs(Faa(iaSh)*Faa(ibSh)))
-
-                if (MLk(lSh,jK_a,1)*MLk(mSh,jK_a,kDen) < tau) then
-
-                  mSh = Indx(0,jk_a,kDen) ! skip rest
-
-                else if (((xFab >= tau/MaxRedT) .or. (.not. Fake_CMO2)) .and. (iaSkip*ibSkip == 1)) then
-                  ! The estimate xFab from the diagonal exchange elements is not
-                  ! valid for the one-index transformed (kappa) orbitals, whose
-                  ! density has (near) vanishing diagonal elements; using it
-                  ! dropped large contributions and made the Hessian non-symmetric.
-
-                  nBsa = nBasSh(lSym,iaSh)
-                  if (lSym >= kSym) then
-
-                    !  F(a,b)[k] = F(a,b)[k] + FactXI * sum_J  X2(a,J)[k] * X1(b,J)[k]
-                    ! ----------------------------------------------------------------
-                    n1 = nBasSh(lSym,iaSh)
-                    n2 = nBasSh(lSym,ibSh)
-                    Mode = 'N'
-                    Mode2 = 'T'
-
-                  else ! lSym < kSym
-
-                    !  F(a,b)[k] = F(a,b)[k] + FactXI * sum_J  X2(J,a)[k] * X1(J,b)[k]
-                    ! ----------------------------------------------------------------
-                    n1 = JNUM
-                    n2 = JNUM
-                    Mode = 'T'
-                    Mode2 = 'N'
-
-                  end if
-
-                  call DGEMM_(Mode,Mode2,nBasSh(lSym,iaSh),nBasSh(lSym,ibSh),JNUM,FactXI,Lab%SB(iaSh,lSym,kDen)%A,n1, &
-                              Lab%SB(ibSh,lSym,1)%A,n2,ONE,KI%SB(lSym)%A1(1+iOffAB:),nBsa)
-
-                end if
-
-                mSh = mSh+1 ! update shell counter
-
-              end do
-
-            end do
-
-            call CWTIME(TCX2,TWX2)
-            texch(1) = texch(1)+(TCX2-TCX1)
-            texch(2) = texch(2)+(TWX2-TWX1)
-
-          end do ! loop over k MOs
+          nO = nOrb(kSym)
+          if ((nO < 1) .or. (nBas(lSym) < 1)) cycle
+
+          ! exchange of this symmetry block: two MO sets (CM(1), and the kappa-rotated CM(2) unless
+          ! Fake_CMO2), square K blocks, the per-orbital vector cut (LK_ThrV), and the set-1 vectors
+          ! stored on (iAChoVec = 1) or read from (ReadInter) LuIChoVec; batched, lSym >= kSym
+          ! (MCLR with Cholesky runs without symmetry)
+          if (nDen == 2) then
+            call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
+                               DiaH%SB(lSym,kSym)%A2,C2=CM(2)%SB(kSym)%A2,xtau2=xtau(2),KSq=.true.,nnO=nnO,NumVT=NumVT, &
+                               SkipSet1=ReadInter,FullSet1=.true.)
+            call LK_Work_Check(LKW,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2,C2=CM(2)%SB(kSym)%A2)
+          else
+            call LK_Work_Block(LKW,kSym,lSym,kOff(kSym),nO,tau,xtau(1),Zero,FactXI,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1, &
+                               DiaH%SB(lSym,kSym)%A2,KSq=.true.,nnO=nnO,NumVT=NumVT,SkipSet1=ReadInter, &
+                               FullSet1=.true.)
+            call LK_Work_Check(LKW,CM(1)%SB(kSym)%A2,KI%SB(lSym)%A1,DiaH%SB(lSym,kSym)%A2)
+          end if
+          if (ReadInter .or. (iXVec == 1)) then
+            call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf,XLu=LuIChoVec(JSym),XRead=ReadInter,iAdr=iAdr)
+          else
+            call LK_Exch_Block(LKW,size(KI%SB(lSym)%A1),nThr,DoScreen,KBuf)
+          end if
 
         end do ! loop over MOs symmetry
 
-        call Deallocate_DT(Lab)
-        call Deallocate_DT(L_Full)
+        call CWTIME(TCO2,TWO2)
+        torb(1) = torb(1)+(TCO2-TCO1)
+        torb(2) = torb(2)+(TWO2-TWO1)
+
         !                                                              *
         !***************************************************************
         !***************************************************************
@@ -1122,251 +845,49 @@ do jSym=1,nSym
 
           !* Read vectors
 
-          kMOs = 1
-          nMOs = 1 ! Active MOs (1st set)
-          if (iAChoVec == 2) then
-            ioff = 0
-            do i=1,nSym
-              k = Mul(i,JSYM)
-              lvec = nAsh(k)*nBas(i)*JNUM
-              iAdr2 = (JVEC-1)*nAsh(k)*nBas(i)+ioff
-              call DDAFILE(LuAChoVec(Jsym),2,Lpq(1)%SB(k)%A3,lvec,iAdr2)
-              ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
-            end do
+          ! both active MO sets from L_Full in one pass (LK_Act_Tr); set 1 is read from LuAChoVec
+          ! instead if it was stored there (iAChoVec == 2)
+          if (.not. Fake_CMO2) then
+            call Allocate_DT(LpqB,nAsh,nBas,JNUM,JSYM,nSym,iSwap)
+            call LK_Act_Tr1(Ash(1),nAsh,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2=Ash(2),Laq2=LpqB,DoA=(iAChoVec /= 2))
           else
-            ! Lrs * MO
-            call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,ASh(1),Lpq,DoRead)
+            call LK_Act_Tr1(Ash(1),nAsh,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,DoA=(iAChoVec /= 2))
           end if
-
-          if (irc /= 0) return
-
-          !* Store vectors
-
-          ioff = 0
+          ! store (iAChoVec = 1) or read (iAChoVec = 2) the vectors of MO set 1 (module Cho_FockAct)
           if (iAChoVec == 1) then
-            do i=1,nSym
-              k = Mul(i,JSYM)
-              lvec = nAsh(k)*nBas(i)*JNUM
-              iAdr2 = (JVEC-1)*nAsh(k)*nBas(i)+ioff
-              call DDAFILE(LuAChoVec(Jsym),1,Lpq(1)%SB(k)%A3,lvec,iAdr2)
-              ioff = ioff+nAsh(k)*nBas(i)*NumCho(jSym)
-            end do
+            call FockAct_VecIO(VecIO_Write,LuAChoVec(JSYM),Lpq(1),JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho(JSYM))
+          else if (iAChoVec == 2) then
+            call FockAct_VecIO(VecIO_Read,LuAChoVec(JSYM),Lpq(1),JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho(JSYM))
           end if
           call CWTIME(TCINT2,TWINT2)
           tint1(1) = tint1(1)+(TCINT2-TCINT1)
           tint1(2) = tint1(2)+(TWINT2-TWINT1)
 
           ! ----------------------------------------------------------------
-          ! Active-Active transformation  Lvw,J = sum_b  Lvb,J * C2(w,b)
+          ! Active-active transformations (module Cho_FockAct): Lv~w,J = sum_b Lvb,J * C~(w,b)
+          ! for the one-index transformed set (Lpq(3)) and Lvw,J = sum_b Lvb,J * C(w,b) (Lpq(2)),
+          ! then the whole active block of the batch (FockAct_Batch: Q~, (tu|v~w), JA, Q, KA)
           ! ----------------------------------------------------------------
-          do iSymb=1,nSym
-
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*Naw /= 0) then
-
-              do JVC=1,JNUM
-
-                call CWTIME(TCINT2,TWINT2)
-                ! Lv~w
-                if (.not. Fake_CMO2) then
-                  call DGEMM_('N','T',NAv,Naw,NBAS(iSymb),One,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Ash(2)%SB(iSymb)%A2,NAw,Zero, &
-                              Lpq(3)%SB(iSymv)%A3(:,:,JVC),NAv)
-                  call CWTIME(TCINT4,TWINT4)
-                  tint1(1) = tint1(1)+(TCINT4-TCINT2)
-                  tint1(2) = tint1(2)+(TWINT4-TWINT2)
-                  ! ----------------------------------------------------------------
-                  ! Formation of the Q matrix Qpx = Lpy Lv~w Gxyvw
-                  ! ----------------------------------------------------------------
-                  ! ~Lxy=Lv~w Gxyvw
-                  !MGD probably additional nSym loop
-                  call DGEMV_('N',NAv*Naw,NAv*Naw,ONE,G2,NAv*Naw,Lpq(3)%SB(iSymv)%A3(:,:,JVC),1,ZERO,Lpq(2)%SB(iSymv)%A3(:,:,JVC),1)
-                  ! Qpx=Lpy ~Lxy
-                  call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,Two,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Lpq(2)%SB(iSymv)%A3(:,:,JVC),Naw, &
-                              ONE,QTmp(2)%SB(iSymb)%A2,NBAS(iSymb))
-                  call CWTIME(TCINT3,TWINT3)
-                  tQmat(1) = tQmat(1)+(TCINT3-TCINT4)
-                  tQmat(2) = tQmat(2)+(TWINT3-TWINT4)
-                end if
-                call CWTIME(TCINT3,TWINT3)
-                ! ----------------------------------------------------------------
-                ! Active-Active transformation  Lvw,J = sum_b  Lvb,J * C2(w,b)
-                ! ----------------------------------------------------------------
-                ! Lvw
-                call DGEMM_('N','T',NAv,Naw,NBAS(iSymb),One,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Ash(1)%SB(iSymb)%A2,NAw,Zero, &
-                            Lpq(2)%SB(iSymv)%A3(:,:,JVC),NAv)
-
-                call CWTIME(TCINT2,TWINT2)
-                tint1(1) = tint1(1)+(TCINT2-TCINT3)
-                tint1(2) = tint1(2)+(TWINT2-TWINT3)
-              end do
-
-              ! *************** EVALUATION OF THE (TW|XY) INTEGRALS ***********
-              if (iSymv > iSymb) cycle
-              do isymx=1,iSymb
-                iSymy = Mul(JSYM,iSymx)
-                if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
-                Nax = nAsh(iSymx)
-                Nay = nAsh(iSymy)
-                if (NAx*Nay /= 0) then
-
-                  i = 2
-                  if (.not. Fake_CMO2) i = 3
-
-                  ! (tu|v~w) = Ltu*Lv~w
-                  call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lpq(2)%SB(iSymv)%A3,NAv*Naw,Lpq(i)%SB(iSymx)%A3,NAx*Nay,One, &
-                              MOScr%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
-                end if
-              end do
-              call CWTIME(TCINT3,TWINT3)
-              tint2(1) = tint2(1)+(TCINT3-TCINT2)
-              tint2(2) = tint2(2)+(TWINT3-TWINT2)
-            end if
-          end do
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Coulomb term
-          if (JSYM == 1) then
-
-            call mma_allocate(VJ,JNUM,Label='VJ')
-            VJ(:) = Zero
-
-            do iSymb=1,nSym
-
-              iSymv = Mul(JSYM,iSymb)
-              NAv = nAsh(iSymv)
-              NAw = nAsh(iSymb)
-
-              if (NAv*Naw /= 0) then
-                i = 3
-                if (Fake_CMO2) i = 2
-
-                call DGEMV_('T',Nav*Naw,JNUM,ONE,Lpq(i)%SB(iSymv)%A3,Nav*Naw,DA%SB(iSymB)%A2,1,ONE,VJ,1)
-              end if
-            end do
-
-            call DGEMV_('N',nRS,JNUM,-FactCI,Lrs,nRS,VJ,1,One,Frs(:,2),1)
-
-            call mma_deallocate(VJ)
-
+          call CWTIME(TCINT2,TWINT2)
+          if (.not. Fake_CMO2) call FockAct_Tra(Lpq(1),Ash(2),Lpq(3),JSYM,nSym,nAsh,nBas,JNUM)
+          call FockAct_Tra(Lpq(1),Ash(1),Lpq(2),JSYM,nSym,nAsh,nBas,JNUM)
+          call CWTIME(TCINT3,TWINT3)
+          tint1(1) = tint1(1)+(TCINT3-TCINT2)
+          tint1(2) = tint1(2)+(TWINT3-TWINT2)
+          if (Fake_CMO2) then
+            call FockAct_Batch(Lpq(1),Lpq(2),DA,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs(:,2),KA,QTmp(1),QTmp(2),MOScr,JSYM,nSym, &
+                               nAsh,nBas,JNUM)
+          else
+            call FockAct_Batch(Lpq(1),Lpq(2),DA,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs(:,2),KA,QTmp(1),QTmp(2),MOScr,JSYM,nSym, &
+                               nAsh,nBas,JNUM,LvbR=LpqB,LvwR=Lpq(3))
           end if
           call CWTIME(TCINT2,TWINT2)
           tact(1) = tact(1)+(TCINT2-TCINT3)
           tact(2) = tact(2)+(TWINT2-TWINT3)
-          ! ----------------------------------------------------------------
-          ! Formation of the Q matrix Qpx = L~py Lvw Gxyvw
-          ! ----------------------------------------------------------------
-          do iSymb=1,nSym
-
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*Naw /= 0) then
-
-              Lpq(3)%SB(iSymv)%A3(:,:,:) = Zero
-
-              do iSymx=1,nSym
-                iSymy = Mul(JSYM,iSymx)
-                Nax = nAsh(iSymx)
-                Nay = nAsh(iSymy)
-
-                ipG = 1+iASQ(isymb,iSymv,iSymx)
-
-                if (NAx*Nay /= 0) call DGEMM_('N','N',Nav*Naw,JNUM,NAx*Nay,One,G2(ipG),NAv*Naw,Lpq(2)%SB(iSymy)%A3,NAx*Nay,ONE, &
-                                              Lpq(3)%SB(iSymv)%A3,Nav*Naw)
-
-              end do
-
-              do JVC=1,JNUM
-                call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,One,Lpq(1)%SB(iSymv)%A3(:,:,JVC),NAv,Lpq(3)%SB(iSymv)%A3(:,:,JVC),Nav,ONE, &
-                            QTmp(1)%SB(iSymb)%A2,NBAS(iSymb))
-              end do
-
-              !MGD check timing loops are correct (not always timed from previous reference)
-            end if
-          end do
-          call CWTIME(TCINT3,TWINT3)
-          tQmat(1) = tQmat(1)+(TCINT3-TCINT2)
-          tQmat(2) = tQmat(2)+(TWINT3-TWINT2)
-
-          call Deallocate_DT(Lpq(2))
-
-          call Allocate_DT(Lpq(2),nAsh,nBas,JNUM,JSYM,nSym,iSwap)
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Exchange term
-          do iSymb=1,nSym
-
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*nBas(iSymb) /= 0) then
-
-              do JVC=1,JNUM
-                call DGEMM_('T','N',NBAS(iSymb),Nav,Nav,ONE,Lpq(1)%SB(iSymv)%A3(:,:,JVC),Nav,DA%SB(iSymb)%A2,Nav,ZERO, &
-                            Lpq(2)%SB(iSymv)%A3(:,:,JVC),NBAS(iSymb))
-              end do
-              call CWTIME(TCINT2,TWINT2)
-              tact(1) = tact(1)+(TCINT2-TCINT3)
-              tact(2) = tact(2)+(TWINT2-TWINT3)
-
-              ! ----------------------------------------------------------------
-              ! First half Active transformation  L~vb,J = sum_a  ~C(v,a) * Lab,J
-              ! ----------------------------------------------------------------
-              if (.not. Fake_CMO2) then
-                call CWTIME(TCINT2,TWINT2)
-
-                call CHO_X_getVtra(irc,Lrs,LREAD,jVEC,JNUM,JSYM,iSwap,IREDC,nMOs,kMOs,Ash(2),Lpq,DoRead)
-                call CWTIME(TCINT3,TWINT3)
-                tint1(1) = tint1(1)+(TCINT3-TCINT2)
-                tint1(2) = tint1(2)+(TWINT3-TWINT2)
-                ! ----------------------------------------------------------------
-                ! Formation of the Q matrix Qpx = Lp~y Lvw Gxyvw
-                ! ----------------------------------------------------------------
-                do JVC=1,JNUM
-                  call DGEMM_('T','N',NBAS(iSymb),NAw,Nav,One,Lpq(1)%SB(iSymb)%A3(:,:,JVC),NAv,Lpq(3)%SB(iSymv)%A3(:,:,JVC),Naw, &
-                              ONE,QTmp(2)%SB(iSymb)%A2,NBAS(iSymb))
-                end do
-                call CWTIME(TCINT2,TWINT2)
-                tQmat(1) = tQmat(1)+(TCINT2-TCINT3)
-                tQmat(2) = tQmat(2)+(TWINT2-TWINT3)
-              end if
-            end if
-          end do ! iSymb
-
-          ! ************ EVALUATION OF THE ACTIVE FOCK MATRIX *************
-          ! Exchange term
-          !MGD what if Naw=0 but not NBas(b)?
-          do iSymb=1,nSym
-
-            iSymv = Mul(JSYM,iSymb)
-            NAv = nAsh(iSymv)
-            NAw = nAsh(iSymb)
-
-            if (NAv*Naw /= 0) then
-
-              do JVC=1,JNUM
-                do is=1,NBAS(iSymb)
-                  call DGEMV_('N',NBAS(iSymb),Nav,-FactXI,Lpq(2)%SB(iSymb)%A3(:,:,JVC),NBAS(iSymb),Lpq(1)%SB(iSymv)%A3(:,is,JVC), &
-                              1,ONE,KA%SB(iSymB)%A2(:,is),1)
-
-                end do
-              end do
-              call CWTIME(TCINT3,TWINT3)
-              tact(1) = tact(1)+(TCINT3-TCINT2)
-              tact(2) = tact(2)+(TWINT3-TWINT2)
-
-            end if
-
-          end do ! iSymb
-
           call Deallocate_DT(Lpq(3))
           call Deallocate_DT(Lpq(2))
           call Deallocate_DT(Lpq(1))
+          if (.not. Fake_CMO2) call Deallocate_DT(LpqB)
 
         end if ! If (DoAct)
 
@@ -1379,6 +900,14 @@ do jSym=1,nSym
         ! ---------------- END (TW|XY) EVALUATION -----------------------
 
       end do ! end batch loop
+
+      if (JNUM_Alloc > 0) then
+        call mma_deallocate(LabBig)
+        call mma_deallocate(ThrR)
+        call LK_Map_Free(Map)
+        call Deallocate_DT(L_Full)
+        JNUM_Alloc = 0
+      end if
 
       if (JSYM == 1) then
         ! backtransform fock matrix to full storage
@@ -1394,6 +923,13 @@ do jSym=1,nSym
       if (JSYM == 1) then
         call mma_deallocate(Frs)
         call mma_deallocate(Drs)
+      end if
+
+      ! the cache address of the next reduced set (from the header's nVrs, i.e. the writer's)
+      if (XValid .or. (iXVec == 1)) then
+        iAdrRS = iAdrRS+nPerVec*nint(XHdr(ixh+1),kind=iwp)
+      else
+        iAdrRS = iAdrRS+nPerVec*nVrs
       end if
 
     end if
@@ -1426,7 +962,31 @@ do jSym=1,nSym
 
   end do ! loop over red sets
 
+  ! the cache header: written by the writer; the reader marks the first recompute of the run
+  if (iXVec == 1) then
+    iAdrH = 0
+    call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
+  else if (XRecomp) then
+    ! (only the reader recomputes; nested: .and. need not short-circuit, and XHdr is not set
+    ! without the cache. Also for an invalid header: only the flag word is trusted by later calls)
+    if (nint(XHdr(XHdr_iNoted),kind=iwp) == 0) then
+      XNoted = .true.
+      XHdr(XHdr_iNoted) = One
+      iAdrH = 0
+      call DDAFILE(LuIChoVec(JSym),1,XHdr,nXHdr,iAdrH)
+    end if
+  end if
+
 end do ! loop over JSYM
+call mma_deallocate(XHdr)
+if (iXVec == 2) then
+  ixh = merge(1,0,XNoted)
+  call GAIGOP_SCAL(ixh,'max')
+  if (ixh > 0) then
+    write(u6,'(1X,A)') SECNAM//': the inactive-vector cache does not match this call (batch structure); vectors recomputed'
+    call Add_Info('FOCK_XVEC_RECOMPUTE',[One],1,0)
+  end if
+end if
 
 ! Accumulate Coulomb and Exchange contributions
 do iSym=1,nSym
@@ -1549,6 +1109,19 @@ if (DoAct) then
 end if
 
 call mma_deallocate(Faa)
+tscrn(:) = tscrn(:)+sum(tThr(:,1,:),dim=2)
+tmotr(:) = tmotr(:)+sum(tThr(:,2,:),dim=2)
+texch(:) = texch(:)+sum(tThr(:,3,:),dim=2)
+call mma_deallocate(tThr)
+call mma_deallocate(AbsT)
+call mma_deallocate(KeepL)
+call mma_deallocate(InL)
+call mma_deallocate(MLs)
+call mma_deallocate(CutV)
+call mma_deallocate(FaaB)
+call mma_deallocate(iOffLab)
+call mma_deallocate(LabP)
+call mma_deallocate(ThrI)
 call mma_deallocate(Fia)
 call mma_deallocate(SvShp)
 call mma_deallocate(iShp_rs)
@@ -1558,7 +1131,6 @@ call mma_deallocate(Indx)
 call mma_deallocate(SumAClk)
 call mma_deallocate(MLk)
 call mma_deallocate(Ylk)
-call mma_deallocate(AbsC)
 call Deallocate_DT(DiaH)
 #ifdef _MOLCAS_MPP_
 if ((nProcs > 1) .and. Update .and. Is_Real_Par()) call mma_deallocate(DiagJ)
@@ -1592,6 +1164,9 @@ if (timings) then
   write(u6,'(2x,A26,2f10.2)') '  SCREENING                               ',tscrn(1),tscrn(2)
   write(u6,'(2x,A26,2f10.2)') '  MO TRANSFORM                            ',tmotr(1),tmotr(2)
   write(u6,'(2x,A26,2f10.2)') '  FORMATION                               ',texch(1),texch(2)
+  write(u6,'(2x,A26,2f10.2)') '    of which CHO_getShFull                ',tgsf(1),tgsf(2)
+  write(u6,'(2x,A26,2f10.2)') '  LOOP OVER ORBITALS (elapsed)            ',torb(1),torb(2)
+  write(u6,'(2x,A,I4)') '  Threads in loop over orbitals: ',nThr
   write(u6,'(2x,A26,2f10.2)') 'ACTIVE INT, Q AND FOCK MATRIX             ',tint1(1)+tint2(1)+tint3(1)+tQmat(1)+tact(1), &
                               tint1(2)+tint2(2)+tint3(2)+tQmat(2)+tact(2)
   write(u6,'(2x,A26,2f10.2)') '  MO TRANSFORM                            ',tint1(1),tint1(2)
@@ -1623,5 +1198,50 @@ if (Debug) then ! to avoid double printing in RASSI-debug
 
 end if
 #endif
+
+contains
+
+subroutine XHdr_Fill(H)
+! The cache header of the current vector symmetry for the writer (layout: see the JSYM loop);
+! the batch structure (nVec, nVrs per reduced set) is filled in the loop over reduced sets.
+
+  real(kind=wp), intent(out) :: H(:)
+  integer(kind=iwp) :: iS
+
+  H(:) = Zero
+  H(XHdr_iVer) = real(XHdr_Ver,kind=wp)
+  H(XHdr_iSym) = real(nSym,kind=wp)
+  H(XHdr_iBas:XHdr_iBas+nSym-1) = real(nBas(1:nSym),kind=wp)
+  H(XHdr_iCho) = real(NumCho(jSym),kind=wp)
+  H(XHdr_iOrb:XHdr_iOrb+nSym-1) = real(nOrb(1:nSym),kind=wp)
+  do iS=1,nSym
+    H(XHdr_iSum+iS-1) = sum(CM(1)%SB(iS)%A2(:,1:nOrb(iS)))
+    H(XHdr_iSq+iS-1) = sum(CM(1)%SB(iS)%A2(:,1:nOrb(iS))**2)
+  end do
+  H(XHdr_iNoted) = Zero ! recompute not noted yet
+  H(XHdr_iRed1) = real(JRED1,kind=wp)
+  H(XHdr_iRed2) = real(JRED2,kind=wp)
+
+end subroutine XHdr_Fill
+
+function XHdr_Check(H)
+! .true. if the cache header H (written by read22_2) is valid for the current call: same version,
+! nSym, nBas, NumCho(jSym), nOrb and fingerprint of CM(1) (relative XHdr_Tol). The sum and the sum of
+! squares do not see every change of CM(1) (the sum of squares is invariant under rotations), which
+! is enough here: writer and reader are in the same MCLR run, with the same inactive density.
+
+  logical(kind=iwp) :: XHdr_Check
+  real(kind=wp), intent(in) :: H(:)
+  integer(kind=iwp) :: i
+  real(kind=wp) :: Ref(size(H))
+
+  call XHdr_Fill(Ref)
+  XHdr_Check = .true.
+  do i=1,XHdr_nChk
+    ! (written as .not. <=: a NaN word makes the header invalid)
+    if (.not. (abs(H(i)-Ref(i)) <= XHdr_Tol*max(One,abs(Ref(i))))) XHdr_Check = .false.
+  end do
+
+end function XHdr_Check
 
 end subroutine CHO_LK_MCLR

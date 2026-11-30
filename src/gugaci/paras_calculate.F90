@@ -138,9 +138,7 @@ if (jb_sys > 1) jroute_sys = 3
 !end do
 !iwt_dbl(ns_sm,6) = iwt_dbl(ns_sm,6)+norb_dbl
 
-do ismb=1,ng_sm
-  iwt_sm_sab(ismb) = 0
-end do
+iwt_sm_sab(:) = 0
 do ismb=1,ng_sm
   ni = nlsm_ext(ismb)
   ibsta = ibsm_ext(ismb)
@@ -202,9 +200,7 @@ end do
 !  end do
 !end do
 
-do ismb=1,ng_sm
-  iwt_sm_sab(ismb) = 0
-end do
+iwt_sm_sab(:) = 0
 do ismb=1,ng_sm
   ni = nlsm_dbl(ismb)
   !ibsta = ibsm_dbl(ismb)

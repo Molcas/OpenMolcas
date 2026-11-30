@@ -34,8 +34,8 @@ use Basis_Info, only: nBas
 use SOAO_Info, only: iAOtSO
 use pso_stuff, only: AOrb, B_PT2, Gamma_On, lPSO, lSA, Thpkl
 use Data_Structures, only: V1
-use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, iAdrCVec, iMP2prpt, iUHF, LuBVector, LuCVector, nChOrb, nIJR, nKdens, nYmnij, &
-                   tbvec, Yij, Ymnij
+use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Gather, CVec_Read, iAdrCVec, iMP2prpt, iUHF, LuBVector, nChOrb, nIJR, &
+                   nKdens, nYmnij, Yij, Ymnij
 #ifdef _DEBUGPRINT_
 use pso_stuff, only: D0, iD0Lbl
 use RI_glob, only: iOff_Ymnij
@@ -47,14 +47,14 @@ implicit none
 integer(kind=iwp), intent(in) :: ijkl, nPAO, iCmp(4), iAO(4), iAOst(4), jBas, kBas, lBas, kOp(4), nDSO, mV_k, nnP1, nSA, nAct(0:7)
 real(kind=wp), intent(out) :: PAO(ijkl,nPAO), PMax
 real(kind=wp), intent(in) :: DSO(nDSO,nSA), DSO_Var(nDSO), ExFac, CoulFac, V_k(mV_k,nSA), U_k(mV_k), ZpK(nnP1,mV_K,*)
-integer(kind=iwp) :: i, i2, i3, i4, iAdr, ij, ijBas, ijk, ik, ik1, ik2, il, il1, il2, ileft, imo, iMO1, iMO2, iMOleft, iMOright, &
-                     indexB, Indkl, iOff1, iPAO, irc, iright, iSO, iThpkl, iVec, iVec_, j, jAOj, jC, jik, jmo, jSkip(4), jSO, &
-                     jSO_off, jSOj, jSym, k, kAct, kAOk, kmo, kSO, kSOk, kSym, Kth, lAct, lAOl, lBVec, lCVec, lda, lda1, lda2, &
-                     lSO, lSOl, lSym, Lth, n2J, nijkl, nik, nj(4), nj2, njk, nk, nKBas, nLBas, nnk, NumOrb(4)
+integer(kind=iwp) :: i, i2, i3, i4, iAdr, ijBas, ijk, ik, ik1, ik2, il, il1, il2, ileft, imo, iMO1, iMO2, iMOleft, iMOright, &
+                     indexB, Indkl, iOff1, iPAO, irc, iright, iSO, iThpkl, iVec, iVec_, jAOj, jik, jSkip(4), jSO, jSO_off, jSOj, &
+                     jSym, k, kAct, kAOk, kmo, kSO, kSOk, kSym, Kth, lAct, lAOl, lBVec, lCVec, lda, lda1, lda2, lSO, lSOl, lSym, &
+                     Lth, nijkl, nik, nj(4), nj2, njk, nk, nKBas, nLBas, nnk, NumOrb(4)
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iSym
 #endif
-real(kind=wp) :: Cpu, Cpu1, Cpu2, ExFac_, Fac, fact, Factor, temp, tmp, Wall, Wall1, Wall2
+real(kind=wp) :: ExFac_, Fac, fact, Factor, temp, tmp
 type(V1) :: Xki2(2), Xki3(2), Xli2(2), Xli3(2)
 real(kind=wp), pointer :: Xki(:), Xli(:)
 real(kind=wp), external :: Compute_B, dDot_
@@ -80,8 +80,6 @@ write(u6,*) 'jbas,kbas,lbas=',jBas,kBas,lBas
 !                                                                      *
 ! DeSymP will compensate for degeneracy due to permutational
 ! symmetry. We will have to compensate for that here!
-
-call CWTime(Cpu1,Wall1)
 
 iOff1 = nBas(0)
 Fac = Quart
@@ -182,25 +180,13 @@ if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. (.not. lP
 
     lCVec = nIJR(kSym,lSym,1)*jBas ! Block size
     iAdr = nIJR(kSym,lSym,1)*(jSO_off-1)+iAdrCVec(jSym,kSym,1)
-    call dDaFile(LuCVector(jSym,1),2,CijK,lCVec,iAdr)
+    call CVec_Read(jSym,1,CijK,lCVec,iAdr)
 
     ! Extract only those C_kl^Js for which we deem k and l to
     ! belong to the shell-pair and to be of significance.
 
-    if ((nj(1) <= NumOrb(1)) .and. (jSkip(1) == 0)) then
-      ij = 1
-      do j=1,nj(1)
-        jmo = Ymnij(1)%A(j)
-        do i=1,nj(1)
-          imo = Ymnij(1)%A(i)
-          jC = imo+NumOrb(1)*(jmo-1)
-          call dcopy_(jBas,CijK(jC),NumOrb(1)**2,CilK(ij),nj(1)**2)
-          ij = ij+1
-        end do
-      end do
-      n2j = nj(1)**2*jBas
-      CijK(1:n2j) = CilK(1:n2j)
-    end if
+    if ((nj(1) <= NumOrb(1)) .and. (jSkip(1) == 0)) call CVec_Gather(nj(1),Ymnij(1)%A(1:nj(1)),NumOrb(1),nj(1), &
+                                                                     Ymnij(1)%A(1:nj(1)),NumOrb(1),jBas,CijK,CilK)
 
     ! Transform according to Eq. 16 (step 4) and generate B_kl^J
 
@@ -322,25 +308,13 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. (.no
 
         lCVec = nIJR(kSym,lSym,iSO)*jBas ! Block size
         iAdr = nIJR(kSym,lSym,iSO)*(jSO_off-1)+iAdrCVec(jSym,kSym,iSO)
-        call dDaFile(LuCVector(jSym,iSO),2,CijK,lCVec,iAdr)
+        call CVec_Read(jSym,iSO,CijK,lCVec,iAdr)
 
         ! Extract only those C_kl^Js for which we deem k and l to
         ! belong to the shell-pair and to be of significance.
 
-        if ((nj(iSO) <= NumOrb(iSO)) .and. (jSkip(iSO) == 0)) then
-          ij = 1
-          do j=1,nj(iSO)
-            jmo = Ymnij(iSO)%A(j)
-            do i=1,nj(iSO)
-              imo = Ymnij(iSO)%A(i)
-              jC = imo+NumOrb(iSO)*(jmo-1)
-              call dcopy_(jBas,CijK(jC),NumOrb(iSO)**2,Cilk(ij),nj(iSO)**2)
-              ij = ij+1
-            end do
-          end do
-          n2j = nj(iSO)**2*jBas
-          CijK(1:n2j) = CilK(1:n2j)
-        end if
+        if ((nj(iSO) <= NumOrb(iSO)) .and. (jSkip(iSO) == 0)) &
+          call CVec_Gather(nj(iSO),Ymnij(iSO)%A(1:nj(iSO)),NumOrb(iSO),nj(iSO),Ymnij(iSO)%A(1:nj(iSO)),NumOrb(iSO),jBas,CijK,CilK)
 
         ! Transform according to Eq. 16 (step 4) and generate B_kl^J
 
@@ -457,26 +431,14 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. lPSO
 
     lCVec = nIJR(kSym,lSym,1)*jBas ! Block size
     iAdr = nIJR(kSym,lSym,1)*(jSO_off-1)+iAdrCVec(jSym,kSym,1)
-    call dDaFile(LuCVector(jSym,1),2,CijK,lCVec,iAdr)
+    call CVec_Read(jSym,1,CijK,lCVec,iAdr)
 
     ! Extract only those C_kl^Js for which we deem k and l to
     ! belong to the shell-pair and to be of significance.
 
     if (nj(1) /= 0) then
-      if ((nj(1) <= NumOrb(1)) .and. (jSkip(1) == 0)) then
-        ij = 1
-        do j=1,nj(1)
-          jmo = Ymnij(1)%A(j)
-          do i=1,nj(1)
-            imo = Ymnij(1)%A(i)
-            jC = imo+NumOrb(1)*(jmo-1)
-            call dcopy_(jBas,CijK(jC),NumOrb(1)**2,CilK(ij),nj(1)**2)
-            ij = ij+1
-          end do
-        end do
-        n2j = nj(1)**2*jBas
-        CijK(1:n2j) = CilK(1:n2j)
-      end if
+      if ((nj(1) <= NumOrb(1)) .and. (jSkip(1) == 0)) call CVec_Gather(nj(1),Ymnij(1)%A(1:nj(1)),NumOrb(1),nj(1), &
+                                                                       Ymnij(1)%A(1:nj(1)),NumOrb(1),jBas,CijK,CilK)
 
       ! Transform according to Eq. 16 (step 4) and generate B_kl^J
 
@@ -668,26 +630,15 @@ else if ((ExFac_ /= Zero) .and. (iMP2prpt /= 2) .and. lPSO .and. lSA) then
 
         lCVec = nIJR(kSym,lSym,iSO)*jBas ! Block size
         iAdr = nIJR(kSym,lSym,iSO)*(jSO_off-1)+iAdrCVec(jSym,kSym,iSO)
-        call dDaFile(LuCVector(jSym,iSO),2,CijK,lCVec,iAdr)
+        call CVec_Read(jSym,iSO,CijK,lCVec,iAdr)
 
         ! Extract only those C_kl^Js for which we deem k and l to
         ! belong to the shell-pair and to be of significance.
 
         !MGD skipped jSkip() since not used and complicated in this case
-        if ((nj(iMOright) <= NumOrb(iMOright)) .or. (nj(iMOleft) <= NumOrb(iMOleft))) then
-          ij = 1
-          do j=1,nj(iMOleft)
-            jmo = Ymnij(iMOleft)%A(j)
-            do i=1,nj(iMOright)
-              imo = Ymnij(iMOright)%A(i)
-              jC = imo+NumOrb(iMOright)*(jmo-1)
-              call dcopy_(jBas,CijK(jC),NumOrb(iMOright)*NumOrb(iMOleft),CilK(ij),nj(iMOright)*nj(iMOleft))
-              ij = ij+1
-            end do
-          end do
-          n2j = nj(iMOright)*nj(iMOleft)*jBas
-          CijK(1:n2j) = CilK(1:n2j)
-        end if
+        if ((nj(iMOright) <= NumOrb(iMOright)) .or. (nj(iMOleft) <= NumOrb(iMOleft))) &
+          call CVec_Gather(nj(iMOright),Ymnij(iMOright)%A(1:nj(iMOright)),NumOrb(iMOright),nj(iMOleft), &
+                           Ymnij(iMOleft)%A(1:nj(iMOleft)),NumOrb(iMOleft),jBas,CijK,CilK)
 
         ! Transform according to Eq. 16 (step 4) and generate B_kl^J
 
@@ -867,22 +818,10 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt == 2)) then
 
     lCVec = nIJR(kSym,lSym,1)*jBas
     iAdr = nIJR(kSym,lSym,1)*(jSO_off-1)+iAdrCVec(jSym,kSym,1)
-    call dDaFile(LuCVector(jSym,1),2,CijK,lCVec,iAdr)
+    call CVec_Read(jSym,1,CijK,lCVec,iAdr)
 
-    if ((nj(1) <= NumOrb(1)) .and. (jSkip(1) == 0)) then
-      ij = 1
-      do j=1,nj(1)
-        jmo = Ymnij(1)%A(j)
-        do i=1,nj(1)
-          imo = Ymnij(1)%A(i)
-          jC = imo+NumOrb(1)*(jmo-1)
-          call dcopy_(jBas,CijK(jC),NumOrb(1)**2,CilK(ij),nj(1)**2)
-          ij = ij+1
-        end do
-      end do
-      n2j = nj(1)**2*jBas
-      CijK(1:n2j) = CilK(1:n2j)
-    end if
+    if ((nj(1) <= NumOrb(1)) .and. (jSkip(1) == 0)) call CVec_Gather(nj(1),Ymnij(1)%A(1:nj(1)),NumOrb(1),nj(1), &
+                                                                     Ymnij(1)%A(1:nj(1)),NumOrb(1),jBas,CijK,CilK)
 
     ! C(jK,m) = sum_i C(i,jK)' * X(i,m)
 
@@ -1005,10 +944,5 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-call CWTime(Cpu2,Wall2)
-Cpu = Cpu2-Cpu1
-Wall = Wall2-Wall1
-tbvec(1) = tbvec(1)+Cpu
-tbvec(2) = tbvec(2)+Wall
 
 end subroutine PGet1_RI3

@@ -48,8 +48,9 @@ integer(kind=iwp), intent(in) :: LSYM1, LSYM2, NTG3
 real(kind=wp), intent(in) :: CI1(MXCI), CI2(MXCI)
 real(kind=wp), intent(out) :: OVL, TG1(NASHT,NASHT), TG2(NASHT,NASHT,NASHT,NASHT), TG3(NTG3)
 integer(kind=iwp) :: IL, IND1, IND2, IND3, IP, IP1, IP1END, IP1STA, IP1STAU, IP2, IP3, IP3END, IP3STA, IS1, IS2, IS3, ISSG1, &
-                     ISSG2, ISTAU, IT, IT1, IT2, IT3, ITG3, ITS, IU, IU1, IU2, IU3, IUS, IV, IVS, IX, IXS, IY, IYS, IZ, IZS, JL, &
-                     jtuvxyz, L, LFROM, LSGM1, LSGM2, LTAU, LTO, NB, NCI1, NTAU, NTG3WRK, NTUBUF, NVECS, NYZBUF, TAG1, TAG2
+                     ISSG2, ISTAU, IT, IT1, IT2, IT3, ITG3, ITS, IU, IU1, IU2, IU3, IUS, IV, IVS, IVX, IX, IXS, IY, IYS, IZ, IZS, &
+                     JL, jtuvxyz, L, LFROM, LSGM1, LSGM2, LTAU, LTO, NB, NCI1, NTAU, NTG3WRK, NTUBUF, NVECS, NVX, NVXBUF, NYZBUF, &
+                     TAG1, TAG2
 real(kind=wp) :: OCC, VAL
 integer(kind=iwp), allocatable :: P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: TG3BUF(:), TG3WRK(:)
@@ -72,8 +73,8 @@ if (ISCF == 0) then
 
   ! Special pair index allows true RAS cases to be handled:
   call mma_allocate(P2LEV,2,NASHT**2,Label='P2LEV')
-  ! Small buffer for batching <Sigma1|Tau> over the IP1 column block into a single DGEMV
-  call mma_allocate(TG3BUF,NASHT**2,Label='TG3BUF')
+  ! Small buffer for batching <Sigma1|Tau> over the IP1 column block and tau vectors (VX pairs) into a single DGEMM
+  call mma_allocate(TG3BUF,NASHT**4,Label='TG3BUF')
   IP = 0
   ! First, IL < JL pairs.
   do IL=1,CI_Lib_Space(iState)%nLev-1
@@ -103,7 +104,7 @@ if (ISCF == 0) then
   if (LSYM1 == LSYM2) OVL = DDOT_(NCI1,CI1,1,CI2,1)
   ! Allocate as many vectors as possible:
   ! Wishful thinking:
-  NVECS = 2*NASHT**2+1
+  NVECS = 3*NASHT**2
   ! But what is really available?
   ! tags of the CI vectors for CI_Epq_Psi: CI1, CI2 and each buffered
   ! Sigma2 = E(YZ) Psi2 (applied for every IP2)
@@ -114,11 +115,13 @@ if (ISCF == 0) then
   NTG3WRK = min(MXCI*NVECS,NTG3WRK)
   NVECS = NTG3WRK/MXCI
   NTG3WRK = NVECS*MXCI
-  ! Find optimal subdivision of available vectors:
-  NYZBUF = nint(real(NVECS-1,kind=wp)/real(NASHT,kind=wp),kind=iwp)
+  ! Find optimal subdivision of available vectors.
+  ! Tau vectors get what the full sigma buffers leave, but at least 1/(2*NASHT+1) of the vectors.
+  NVXBUF = max(1,NVECS/(2*NASHT+1),NVECS-2*NASHT**2)
+  NYZBUF = nint(real(NVECS-NVXBUF,kind=wp)/real(NASHT,kind=wp),kind=iwp)
   NYZBUF = max(1,NYZBUF)
-  NTUBUF = min(NASHT**2,NVECS-1-NYZBUF)
-  NYZBUF = NVECS-1-NTUBUF
+  NTUBUF = min(NASHT**2,NVECS-NVXBUF-NYZBUF)
+  NYZBUF = NVECS-NVXBUF-NTUBUF
   ! Insufficient memory?
   if (NTUBUF <= 0) then
     write(u6,*) ' Too little memory left for MKTG3.'
@@ -129,11 +132,11 @@ if (ISCF == 0) then
     write(u6,*) ' WARNING: MKTG3 will be inefficient owing to'
     write(u6,*) ' small memory.'
   end if
-  call mma_allocate(TG3WRK,NTG3WRK,Label='TG#WRK')
+  call mma_allocate(TG3WRK,NTG3WRK,Label='TG3WRK')
   ! And divide it up:
   LSGM1 = 1
   LTAU = LSGM1+NTUBUF*MXCI
-  LSGM2 = LTAU+MXCI
+  LSGM2 = LTAU+NVXBUF*MXCI
 
   ! Sectioning loops over pair indices IP3 (ket side):
   do IP3STA=1,NASHT**2,NYZBUF
@@ -189,6 +192,7 @@ if (ISCF == 0) then
         IYS = IASYM(IY)
         IZS = IASYM(IZ)
         ISSG2 = Mul(Mul(IYS,IZS),LSYM2)
+        NVX = 0
         do IP2=IP3,IP1END
           IL = P2LEV(1,IP2)
           JL = P2LEV(2,IP2)
@@ -198,31 +202,44 @@ if (ISCF == 0) then
           IXS = IASYM(IX)
           ISTAU = Mul(Mul(IVS,IXS),ISSG2)
           NTAU = CI_Lib_Space(istate)%nCSF(ISTAU)
-          TG3WRK(LTAU:LTAU+MXCI-1) = Zero
-          ! LTAU  will be start element of Tau=E(VX) Sigma2=E(VX) E(YZ) Psi2
-          call CI_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(LTAU),TAG_S2(IP3-IP3STA+1))
-          if (ISTAU == LSYM1) TG2(IV,IX,IY,IZ) = DDOT_(NTAU,TG3WRK(LTAU),1,CI1,1)
-          IP1STAU = max(IP2,IP1STA)
+          L = LTAU+NVX*MXCI
+          TG3WRK(L:L+MXCI-1) = Zero
+          ! L will be start element of Tau=E(VX) Sigma2=E(VX) E(YZ) Psi2
+          call CI_Epq_Psi(istate,IL,JL,One,ISSG2,TG3WRK(LFROM),TG3WRK(L),TAG_S2(IP3-IP3STA+1))
+          if (ISTAU == LSYM1) TG2(IV,IX,IY,IZ) = DDOT_(NTAU,TG3WRK(L),1,CI1,1)
+          NVX = NVX+1
+          ! Collect tau vectors of the same symmetry and contract them at once with DGEMM
+          if ((NVX < NVXBUF) .and. (IP2 < IP1END)) then
+            IVS = IASYM(CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2+1)))
+            IXS = IASYM(CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2+1)))
+            if (Mul(Mul(IVS,IXS),ISSG2) == ISTAU) cycle
+          end if
+          IP1STAU = max(IP2-NVX+1,IP1STA)
           NB = IP1END-IP1STAU+1
           if (NB > 0) then
             L = LSGM1+MXCI*(IP1STAU-IP1STA)
-            call DGEMV_('T',NTAU,NB,One,TG3WRK(L),MXCI,TG3WRK(LTAU),1,Zero,TG3BUF,1)
-            do IP1=IP1STAU,IP1END
-              IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
-              IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
-              ITS = IASYM(IT)
-              IUS = IASYM(IU)
-              ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
-              if (ISSG1 == ISTAU) then
-                ! Here VAL is the value <PSI1|E(IT1,IU1)E(IT2,IU2)E(IT3,IU3)|PSI2>
-                ! Code to put it in correct place:
-                call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,jtuvxyz)
-                TG3(JTUVXYZ) = TG3BUF(IP1-IP1STAU+1)
-              end if
-              ! End of symmetry requirement IF-clause:
+            call DGEMM_('T','N',NB,NVX,NTAU,One,TG3WRK(L),MXCI,TG3WRK(LTAU),MXCI,Zero,TG3BUF,NB)
+            do IVX=1,NVX
+              IV = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP2-NVX+IVX))
+              IX = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP2-NVX+IVX))
+              do IP1=max(IP2-NVX+IVX,IP1STA),IP1END
+                IT = CI_Lib_Space(istate)%L2Act(P2LEV(1,IP1))
+                IU = CI_Lib_Space(istate)%L2Act(P2LEV(2,IP1))
+                ITS = IASYM(IT)
+                IUS = IASYM(IU)
+                ISSG1 = Mul(Mul(ITS,IUS),LSYM1)
+                if (ISSG1 == ISTAU) then
+                  ! Here VAL is the value <PSI1|E(IT1,IU1)E(IT2,IU2)E(IT3,IU3)|PSI2>
+                  ! Code to put it in correct place:
+                  call get_tg3_index(IT,IU,IV,IX,IY,IZ,NASHT,jtuvxyz)
+                  TG3(JTUVXYZ) = TG3BUF(IP1-IP1STAU+1+NB*(IVX-1))
+                end if
+                ! End of symmetry requirement IF-clause:
+              end do
+              ! End of IP1 loop.
             end do
-            ! End of IP1 loop.
           end if
+          NVX = 0
           ! End of IP2 loop.
         end do
         LFROM = LFROM+MXCI

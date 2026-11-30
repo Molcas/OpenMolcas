@@ -1041,9 +1041,9 @@ end subroutine SC_NEVPT2_CLagD
 
 subroutine SC_NEVPT2_res(VECROT)
 
-  real(kind=wp), intent(in) :: VECROT(*)
-  integer(kind=iwp) :: iCase, iStLag, iSym, lg_V1, lg_V2, NAS, NIS, NVEC
-  real(kind=wp) :: scal
+  real(kind=wp), intent(in) :: VECROT(NSTATE)
+  integer(kind=iwp) :: iCase, iSym, lg_V1, lg_V2, NAS, NIS, NVEC
+  real(kind=wp), allocatable :: coeff(:)
 
   !! Construct the residual vector
   !! IVECC will contain (S+S')/2*T (S' = S transpose) but icase = 12 and 13 is omitted
@@ -1085,15 +1085,15 @@ subroutine SC_NEVPT2_res(VECROT)
   end do
 
   !! derivative of the non-Jth states
+  call mma_allocate(coeff,nState,Label='coeff')
   call SC_NEVPT2_NINDEP(1)
-  do iStLag=1,nState
-    scal = VECROT(iStLag)
-    if (iStLag == jStLag) cycle
-    if (abs(scal) <= 1.0e-12_wp) cycle
-    ! The transpose is needed as well for SC-NEVPT2
-    call MS_Res(IVECW,IVECC,iStLag,jStLag,Half*scal,'T')
-  end do
+  coeff(:) = Half*VECROT(1:nState)
+  coeff(jStLag) = Zero
+  where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+  ! The transpose is needed as well for SC-NEVPT2
+  call MS_Res(IVECW,IVECC,jStLag,coeff,.true.,'T')
   call SC_NEVPT2_NINDEP(2)
+  call mma_deallocate(coeff)
 
 end subroutine SC_NEVPT2_res
 

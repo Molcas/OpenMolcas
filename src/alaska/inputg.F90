@@ -23,7 +23,7 @@ subroutine Inputg(LuSpool)
 !             Modified to complement GetInf, January '92.              *
 !***********************************************************************
 
-use Alaska_Info, only: Am, Auto, ForceNAC
+use Alaska_Info, only: Am, Auto, ForceNAC, RIDisk
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
 use Symmetry_Info, only: iChTbl, iOper, lBsFnc, lIrrep, nIrrep
@@ -69,6 +69,7 @@ if (ForceNAC) isNAC = .true.
 DoCSF = .true.
 isCSF = .false.
 Auto = .false.
+RIDisk = .false.
 Test = .false.
 T_Only = .false.
 TRSymm = .false.
@@ -342,6 +343,14 @@ do
       ! Put the program name and the time stamp onto the extract file
 
       write(LuWr,*) 'InputG: EXTRACT option is redundant and is ignored!'
+    case ('RIDI')
+      !                                                                *
+      !*****************************************************************
+      !                                                                *
+      ! Keep the C vectors of the RI gradient on disk (default: in core
+      ! if they need at most half of the free memory)
+
+      RIDisk = .true.
     case ('CHOI')
       !                                                                *
       !*****************************************************************

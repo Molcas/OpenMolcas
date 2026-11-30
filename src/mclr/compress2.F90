@@ -27,6 +27,7 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipMat, nB, nDens, nDensC
 use Orbital_Spaces, only: nIsh, nSym
 use CI_Input, only: nRs1, nRs2, nRs3
+use MCLR_RAS, only: Orb_Inact, Orb_RAS1, Orb_RAS2, Orb_RAS3, Orb_Type
 use input_mclr, only: nOrb, TimeDep
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -55,59 +56,30 @@ do iSym=1,nSym
 
   do jBas=1,nB(jSym)
 
-    if (jBas <= nIsh(jsym)) then
-      jT = 0
-      i1 = nIsh(isym)
-      !j1 = nIsh(jsym)
-    else if (jBas <= nIsh(jsym)+nRs1(jsym)) then
-      jT = 1
-      i1 = nRs1(isym)
-      !j1 = nRs1(jsym)
-    else if (jBas <= nIsh(jsym)+nRs1(jsym)+nRs2(jsym)) then
-      jT = 2
-      i1 = nRs2(isym)
-      !j1 = nRs2(jsym)
-    else if (jBas <= nIsh(jsym)+nRs1(jsym)+nRs2(jsym)+nRs3(jsym)) then
-      jT = 3
-      i1 = nRs3(isym)
-      !j1 = nRs3(jsym)
-    end if
+    ! the type of jBas (an occupied orbital) and the number i1 of the
+    ! orbitals of that type in iSym
+    select case (Orb_Type(jSym,jBas))
+      case (Orb_Inact)
+        jT = Orb_Inact
+        i1 = nIsh(isym)
+      case (Orb_RAS1)
+        jT = Orb_RAS1
+        i1 = nRs1(isym)
+      case (Orb_RAS2)
+        jT = Orb_RAS2
+        i1 = nRs2(isym)
+      case (Orb_RAS3)
+        jT = Orb_RAS3
+        i1 = nRs3(isym)
+    end select
 
     do iBas=1,nOrb(iSym)
 
-      if (iBas <= nIsh(isym)) then
-        iT = 0
-        ij = 0
-        !ji = j1
-      else if (iBas <= nIsh(isym)+nRs1(isym)) then
-        iT = 1
-        ij = 0
-        !ji = j1
-        if (it > jt) then
-          ij = i1
-          !ji = 0
-        end if
-      else if (iBas <= nIsh(isym)+nRs1(isym)+nRs2(isym)) then
-        iT = 2
-        ij = 0
-        !ji = j1
-        if (it > jt) then
-          ij = i1
-          !ji = 0
-        end if
-      else if (iBas <= nIsh(isym)+nRs1(isym)+nRs2(isym)+nRs3(isym)) then
-        iT = 3
-        ij = 0
-        !ji = j1
-        if (it > jt) then
-          ij = i1
-          !ji = 0
-        end if
-      else
-        iT = 4
-        ij = i1
-        !ji = 0
-      end if
+      ! the rotations with orbitals of a higher type are shifted by i1
+      ! (the secondary orbitals are always higher than jBas)
+      iT = Orb_Type(iSym,iBas)
+      ij = 0
+      if (iT > jT) ij = i1
       !                                                                *
       !*****************************************************************
       !                                                                *

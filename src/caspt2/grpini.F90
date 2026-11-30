@@ -31,6 +31,7 @@ use PrintLevel, only: DEBUG, USUAL, VERBOSE
 use caspt2_global, only: CMO, CMO_Internal, CMOPT2, DMIX, DREF, FIFA, FIMO, iPrGlb, LUONEM, NCMO, TORB, Weight
 use caspt2_module, only: CIThr, CPUFMB, CPUGIN, CPUINT, DMRG, DoCumulant, HZERO, iAd1m, IEOF1M, IfChol, IfDW, IfsadRef, IfXMS, &
                          jState, mState, nConf, NoTri, TIOFMB, TIOGIN, TIOINT
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -119,6 +120,10 @@ do J=1,Ngrp
 
   ! Compute the Fock matrix in MO basis for state Jstate
   call MkFock(CMO,nCMO,FIMO,size(FIMO),FIFA,size(FIFA),DREF,size(DREF),HONE,size(HONE),Initiate)
+  ! Parallel runs: rank 0's Fock matrices on all processes; they are diagonalized rank-locally later (H0,
+  ! ORBCTL), and rank-local BLAS need not agree bitwise between processes
+  call Rank0_Bcast(FIMO)
+  call Rank0_Bcast(FIFA)
 
   ! NN.15, TODO:
   ! the following transformation are skipped in DMRG-CASPT2 run
@@ -184,6 +189,8 @@ if ((Ngrp > 1) .and. IFXMS .and. (.not. IFDW) .and. (HZERO /= 'DYALL')) then
   end if
   ! Diagonalize H0 and save eigenvectors in U0
   call eigen(H0,U0,Ngrp)
+  ! parallel runs: rank 0's eigenvectors on all processes (degenerate H0 eigenvalues are possible)
+  call Rank0_Bcast(U0)
 
   ! Transform the Fock matrix in the new basis
   call transmat(H0,U0,Ngrp)

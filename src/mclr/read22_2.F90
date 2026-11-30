@@ -26,7 +26,8 @@ use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use MCLR_Data, only: CMO, CMO_Inv, G1t, G2t, Int1, ipCM, ipMat, ipMatBA, LuQDat, nA, nB, nDens
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use input_mclr, only: Debug, iAddressQDat, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb, PotNuc, rIn_Ene, StepType, TwoStep
+use input_mclr, only: ChoNoCache, Debug, iAddressQDat, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb, PotNuc, rIn_Ene, &
+                      StepType, TwoStep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
@@ -362,7 +363,7 @@ else
     istore = 1 ! Ask to store the half-transformed vectors
 
     call CHO_LK_MCLR(DLT,DI,DA,G2x,Kappa,JI,KI,JA,KA,FkI,FkA,MO1,QVec,CVa,WCMO,WCMO_inv,nIsh,nAsh,doAct,Fake_CMO2,LuAChoVec, &
-                     LuIChoVec,istore)
+                     LuIChoVec,istore,ChoNoCache)
 
     nAtri = nTri_Elem(nAct)
     nAtri = nTri_Elem(nAtri)
