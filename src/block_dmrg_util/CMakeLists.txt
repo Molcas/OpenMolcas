@@ -17,7 +17,15 @@ if (BLOCK)
        blockctl.F90
   )
 else ()
-  set (sources block_stubs.F90)
+  set (sources
+       stubs/block_densi_rasscf.F90
+       stubs/block_load1pdm.F90
+       stubs/block_load2pdm.F90
+       stubs/block_load3pdm2f.F90
+       stubs/block_tran2pdm.F90
+       stubs/block_tran3pdm.F90
+       stubs/blockctl.F90
+  )
 endif ()
 # The AS_Solver adapter and its data are always compiled
 list (APPEND sources block_data.F90 block_solver.F90)
