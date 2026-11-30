@@ -50,7 +50,7 @@ subroutine Drv1El()
 
 use Index_Functions, only: nTri_Elem1
 use AMFI_Info, only: No_AMFI
-use Basis_Info, only: dbsc, ExpB, nCnttp, PAMexp, r0
+use Basis_Info, only: dbsc, ExpB, nCnttp, r0
 use GeoList, only: Centr, Chrg
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
@@ -58,7 +58,6 @@ use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF
                             Wel_Info, XF
 use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
-use PAM2, only: iPAMcount, iPAMPrim, kCnttpPAM
 use DKH_Info, only: BSS, DKroll
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: Do_FckInt, DoFMM, EMFR, GIAO, kVector, lAMFI, lMXTC, lRel, NEMO, PotNuc, Vlct
@@ -73,11 +72,11 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, ia, iAddr, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, &
-                     iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, kCnttpPAM_, l, lOper, LuTmp, &
-                     m, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, nOrdOp, nPAMltpl
+integer(kind=iwp) :: i, ia, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, iOpt, &
+                     iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, l, lOper, LuTmp, m, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, &
+                     nComp, nOrdOp
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
-logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPAM2, lPAM2np, lPP
+logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPP
 character(len=512) :: FName
 character(len=8) :: Label
 ! ipList: list of pointers to the integrals of each component
@@ -90,11 +89,11 @@ integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
 procedure(int_kernel) :: AMPInt, CntInt, D1Int, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt, KneInt_GIAO, M1Int, M2Int, &
-                         MAGInt, MltInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PAM2Int, PPInt, PrjInt, &
-                         PXInt, PXPInt, QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
+                         MAGInt, MltInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PPInt, PrjInt, PXInt, &
+                         PXPInt, QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
 procedure(int_mem) :: AMPMem, CntMem, D1Mem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem, KneMem_GIAO, M1Mem, M2Mem, &
-                      MAGMem, MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PAM2Mem, PPMem, PrjMem, &
-                      PXMem, PXPMem, QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
+                      MAGMem, MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PPMem, PrjMem, PXMem, PXPMem, &
+                      QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -115,12 +114,10 @@ call Setup_iSD()
 if (embPot) call EmbPotRdRun()
 #endif
 
-lPAM2 = .false.
 lECP = .false.
 lPP = .false.
 lFAIEMP = .false.
 do i=1,nCnttp
-  lPam2 = lPam2 .or. dbsc(i)%lPam2
   lECP = lECP .or. dbsc(i)%ECP
   lPP = lPP .or. (dbsc(i)%nPP /= 0)
   lFAIEMP = lFAIEMP .or. dbsc(i)%Frag
@@ -144,7 +141,6 @@ end if
 ! 7) Darwin 1-electron contact term
 
 lECPnp = lECP
-lPAM2np = lPAM2
 if (DKroll .and. Primitive_Pass) lECPnp = .false.
 if (Prprt) then
   FName = SW_FileOrb
@@ -252,76 +248,6 @@ end do
 !***********************************************************************
 !2)                                                                    *
 !                                                                      *
-!     PAM integrals                                                    *
-!                                                                      *
-!***********************************************************************
-!***********************************************************************
-if (lPAM2np .and. (.not. Primitive_Pass)) then
-  call molcas_open(28,'R_vect')
-  PLabel = ''
-  rHrmt = One
-  iPAMcount = 1
-  do kCnttpPAM_=1,nCnttp
-
-    kCnttpPAM = kCnttpPAM_
-    nPAMltpl = dbsc(kCnttpPAM)%nPAM2
-
-    if (nPAMltpl < 0) cycle
-
-    iAddr = 1
-    do iPAMltpl=0,nPAMltpl
-      nOrdOp = iPAMltpl
-      nComp = nTri_Elem1(iPAMltpl)
-      iPAMPrim = int(dbsc(kCnttpPAM)%PAM2(iAddr),kind=iwp)
-      iPAMBas = int(dbsc(kCnttpPAM)%PAM2(iAddr+1),kind=iwp)
-
-      if ((iPAMBas /= 0) .and. (iPAMPrim /= 0)) then
-        call Allocate_Auxiliary()
-        do iComp=0,nComp-1
-          CoorO(3*iComp+1:3*iComp+3) = dbsc(kCnttpPAM)%Coor(:,1)
-        end do
-
-        !**** Symmetry: the PAM integrals are computed as totally symmetric
-        !     (OperI = 1), with the characters of the monomials.
-
-        iComp = 0
-        do ix=iPAMltpl,0,-1
-          do iy=iPAMltpl-ix,0,-1
-            iz = iPAMltpl-ix-iy
-            iComp = iComp+1
-            OperI(iComp) = 1
-            OperC(iComp) = iChMon(ix,iy,iz)
-          end do
-        end do
-
-        !**** Loop over basis functions
-
-        call mma_allocate(PAMexp,iPAMPrim,2,label='PAMexp')
-        PAMExp(:,1) = dbsc(kCnttpPAM)%PAM2(iAddr+2:iAddr+1+iPAMPrim)
-        do iPAMf=1,iPAMBas
-
-          PAMExp(:,2) = dbsc(kCnttpPAM)%PAM2(iAddr+iPAMPrim*iPAMf+2:iAddr+iPAMPrim*iPAMf+1+iPAMPrim)
-          write(Label,'(A,I2.2,I1.1,I2.2)') 'PAM',kCnttpPAM,iPAMltpl,iPAMf
-
-          Nuc(:) = Zero
-
-          call OneEl(PAM2Int,PAM2Mem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-          !iPAMcount = iPAMcount+1
-
-        end do
-        call mma_deallocate(PAMexp)
-        call Deallocate_Auxiliary()
-      end if
-      iAddr = iAddr+2+iPAMPrim*(iPAMBas+1)
-    end do
-  end do
-  close(28)
-end if
-!***********************************************************************
-!***********************************************************************
-!3)                                                                    *
-!                                                                      *
 !     Kinetic energy, nuclear attraction and ECP/PP integrals          *
 !                                                                      *
 !     Mass-velocity and One-electron Darwin contact term integrals.    *
@@ -395,7 +321,7 @@ if (.not. Prprt) then
 end if
 !***********************************************************************
 !***********************************************************************
-!4)                                                                    *
+!3)                                                                    *
 !                                                                      *
 !     Velocity integrals.                                              *
 !                                                                      *
@@ -422,7 +348,7 @@ if (Vlct .and. (.not. Primitive_Pass)) then
 end if    ! Vlct
 !***********************************************************************
 !***********************************************************************
-!5)                                                                    *
+!4)                                                                    *
 !                                                                      *
 !     Electromagnetic field radiation integrals.                       *
 !                                                                      *
@@ -480,7 +406,7 @@ if (EMFR .and. (.not. Primitive_Pass)) then
 end if    ! EMFR
 !***********************************************************************
 !***********************************************************************
-!6)                                                                    *
+!5)                                                                    *
 !                                                                      *
 !     Electric field integrals.                                        *
 !     Electric field gradient integrals.                               *
@@ -576,7 +502,7 @@ do nOrdOp=0,nOrdEF
 end do
 !***********************************************************************
 !***********************************************************************
-!7)                                                                    *
+!6)                                                                    *
 !                                                                      *
 !     Orbital angular momentum integrals.                              *
 !                                                                      *
@@ -608,7 +534,7 @@ if (allocated(OAM_Center) .and. (.not. Primitive_Pass)) then
 end if   ! OAM_Center
 !***********************************************************************
 !***********************************************************************
-!8)                                                                    *
+!7)                                                                    *
 !                                                                      *
 !     Velocity quadrupole.                                             *
 !     (the companion symmetric combination to the angular momentum)    *
@@ -650,7 +576,7 @@ if (Vlct .and. (S%nMltpl >= 2) .and. (.not. Primitive_Pass)) then
 end if   ! Vlct .and. (S%nMltpl > 2)
 !***********************************************************************
 !***********************************************************************
-!9)                                                                    *
+!8)                                                                    *
 !                                                                      *
 !     Orbital Magnetic Quadrupole integrals.                           *
 !                                                                      *
@@ -701,7 +627,7 @@ if (allocated(OMQ_Center) .and. (.not. Primitive_Pass)) then
 end if   ! OMQ_Center
 !***********************************************************************
 !***********************************************************************
-!10)                                                                   *
+!9)                                                                    *
 !                                                                      *
 !     pVp, and for BSS pV and Vp, integrals for the Douglas-Kroll and  *
 !     BSS transformations.                                             *
@@ -751,7 +677,7 @@ if (DKroll .and. Primitive_Pass) then
 end if
 !***********************************************************************
 !***********************************************************************
-!11)                                                                   *
+!10)                                                                   *
 !                                                                      *
 !     Diamagnetic shielding integrals.                                 *
 !                                                                      *
@@ -790,7 +716,7 @@ do iDMS=1,mDMS
 end do
 !***********************************************************************
 !***********************************************************************
-!12)                                                                   *
+!11)                                                                   *
 !                                                                      *
 !     Spherical well integrals.                                        *
 !                                                                      *
@@ -815,7 +741,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if  ! .not. Prprt
 !***********************************************************************
 !***********************************************************************
-!13)                                                                   *
+!12)                                                                   *
 !                                                                      *
 !     One-electron Hamiltonian integrals.                              *
 !                                                                      *
@@ -1003,7 +929,7 @@ if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!14)                                                                   *
+!13)                                                                   *
 !                                                                      *
 !     Angular momentum products (PAM)                                  *
 !                                                                      *
@@ -1058,7 +984,7 @@ if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!15)                                                                   *
+!14)                                                                   *
 !                                                                      *
 !     Contact term integrals                                           *
 !                                                                      *
@@ -1135,7 +1061,7 @@ if (PrPrt .and. (mCnt > 0)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!16)                                                                   *
+!15)                                                                   *
 !                                                                      *
 !     Gradient of overlap integrals with respect to the magnetic field *
 !                                                                      *
@@ -1185,7 +1111,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!17)                                                                   *
+!16)                                                                   *
 !                                                                      *
 !     Atomic mean field integrals for spin-orbit calculations          *
 !                                                                      *
@@ -1237,7 +1163,7 @@ if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!18)                                                                   *
+!17)                                                                   *
 !                                                                      *
 !     Hyperfine magnetic integrals for X2C hyperfine coupling (MXTC).  *
 !                                                                      *
@@ -1286,7 +1212,7 @@ if (lMXTC .and. DKroll .and. Primitive_Pass) then
 end if ! lMXTC
 !***********************************************************************
 !***********************************************************************
-!19)                                                                   *
+!18)                                                                   *
 !                                                                      *
 !     The gradient of the kinetic energy and the nuclear attraction    *
 !     energy with respect to the magnetic field.                       *
@@ -1349,7 +1275,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!20)                                                                   *
+!19)                                                                   *
 !                                                                      *
 !     Atomic Fock matrix                                               *
 !                                                                      *
@@ -1399,7 +1325,7 @@ if (DKroll .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!21)                                                                   *
+!20)                                                                   *
 !                                                                      *
 !     Produce information for the NEMO interface.                      *
 !                                                                      *
@@ -1435,7 +1361,7 @@ if (NEMO) then
 end if
 !***********************************************************************
 !***********************************************************************
-!22)                                                                   *
+!21)                                                                   *
 !                                                                      *
 !     Fragment AIEMP integrals: projection and 2-electron interaction  *
 !                               integrals contracted with the          *

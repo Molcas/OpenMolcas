@@ -36,9 +36,8 @@ character(len=8), intent(in) :: Label
 integer(kind=iwp), intent(in) :: nComp, lOper(nComp), nOrdOp, iChO(nComp), nGrid, iAddPot
 integer(kind=iwp), intent(out) :: ip(nComp)
 real(kind=wp), intent(in) :: CoorO(3,nComp), rNuc(nComp), rHrmt, PtChrg(nGrid)
-integer(kind=iwp) :: iAdr, iComp, iComp_, iDIsk, iEF, ii, iInd1, iInd2, iIrrep, iOpt, iPAMCount, ipC2, ipEl, ipNuc, ipOut, iRC, &
-                     iSmLbl, iStabO(0:7), jComp, LenInt, LenTot, llOper, lPole, LuTmp, mDim, n_Int, nIC, nStabO
-real(kind=wp) :: rSum
+integer(kind=iwp) :: iAdr, iComp, iComp_, iDIsk, iEF, iInd1, iInd2, iIrrep, iOpt, ipC2, ipEl, ipNuc, ipOut, iRC, iSmLbl, &
+                     iStabO(0:7), jComp, LenInt, LenTot, llOper, lPole, LuTmp, mDim, n_Int, nIC, nStabO
 character(len=8) :: L_Temp
 character(len=4) :: LBL
 real(kind=wp), allocatable :: Array(:), El(:), Nuc(:), Out_(:)
@@ -161,21 +160,6 @@ do iComp=1,nComp
     Nuc(ipNuc+(iComp-1)) = Array(ip(iComp)+n_Int+3)
     if (n_Int /= 0) call XProp(Short,ifallorb,nIrrep,nBas,nVec,Vec,nOcc,Occ,nDen,Array(ip(iComp)),Out_(ipOut+(iComp-1)*mDim))
 
-    if (Label(1:3) == 'PAM') then
-      !open(28,file='R_vect',access='append')
-      endfile(28)
-      if (Short) then
-        write(28,'(a8,2x,f20.14)') Label,Out_(ipOut+(iComp-1)*mDim)
-      else
-        rSum = Zero
-        do ii=1,nOcc
-          rSum = rSum+Out_(ipOut+ii-1+(iComp-1)*mDim)
-        end do
-        write(28,'(a8,2x,f20.14)') Label,-rSum
-      end if
-      !close(28)
-    end if
-
     ! Once all components have been computed print them.
 
     if (iComp == nComp) then
@@ -184,8 +168,6 @@ do iComp=1,nComp
       lpole = 0
       if (LBL == 'MLTP') then
         read(Label,'(5X,I3)') lpole
-      else if (LBL == 'PAM') then
-        read(Label,'(5X,I1)') lpole
       else if (LBL == 'L_MP') then
         read(Label,'(5X,I1)') lpole
       else if (LBL(1:2) == 'EF') then
@@ -237,11 +219,7 @@ do iComp=1,nComp
 
     iOpt = 0
     iRC = -1
-    if (Label(1:3) == 'PAM') then
-      write(L_Temp,'(A5,I3.3)') 'PAM  ',iPAMcount
-      iPAMcount = iPAMcount+1
-      iComp_ = 1
-    else if (Label(1:5) == 'EMFR0') then
+    if (Label(1:5) == 'EMFR0') then
       iComp_ = 1
       if (iComp == 1) then
         L_Temp = 'EMFR0  R'

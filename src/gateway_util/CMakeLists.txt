@@ -38,7 +38,6 @@ set (sources
      geonew_pc.F90
      getbs.F90
      getecp.F90
-     getpam.F90
      index_center.F90
      index_nosym.F90
      info2runfile.F90
