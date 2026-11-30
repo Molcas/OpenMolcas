@@ -34,8 +34,8 @@ integer(kind=byte), intent(in) :: idxG3(6,nG3)
 real(kind=wp), intent(in) :: W3(NLEV,NLEV,NLEV,NLEV)
 integer(kind=iwp) :: IG3, IT, IU, IV, IVXYZSYM, IW, IX, IXYZSYM, IY, IYZSYM, IZ, IZSYM, JT, JU, JV, JX, JY, JZ
 real(kind=wp) :: G1SUM
-real(kind=wp), external :: CU4F3H
 integer(kind=iwp), parameter :: iSpace = 1
+real(kind=wp), external :: CU4F3H
 
 if (CI_Lib_Space(iSpace)%nActEl > 1) then
   ! load 2-el density matrix

@@ -40,8 +40,7 @@ use caspt2_qmc_interface, only: DoFCIQMC, mkfg3fciqmc
 use PrintLevel, only: VERBOSE
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX, LUSOLV
-use caspt2_module, only: CIThr, DoCumulant, EPSA, Eta, iSCF, jState, mState, NAshT, nConf, nG1, nG2, nG3, nG3Tot, nState
-use caspt2_module, only: DMRG
+use caspt2_module, only: CIThr, DMRG, DoCumulant, EPSA, Eta, iSCF, jState, mState, NAshT, nConf, nG1, nG2, nG3, nG3Tot, nState
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, byte

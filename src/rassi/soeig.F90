@@ -26,7 +26,7 @@ use Cntrl, only: IFTDM, IFTRD1, RHODYN
 use rasscf_global, only: doDMRG
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: cZero, Zero, One, Ten, Half, Quart, auTocm, auToeV
+use Constants, only: Zero, One, Ten, Half, Quart, cZero, auTocm, auToeV
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -34,15 +34,13 @@ real(kind=wp), intent(in) :: PROP(NSTATE,NSTATE,NPROP)
 integer(kind=iwp), intent(in) :: NSS
 real(kind=wp), intent(inout) :: USOR(NSS,NSS), USOI(NSS,NSS), ENERGY(NSTATE)
 real(kind=wp), intent(out) :: ENSOR(NSS)
-integer(kind=iwp) :: IAMFIX, IAMFIY, IAMFIZ, IAMX, IAMY, IAMZ, IDX, IPROP, ISS, ISTATE, ITOL, JOB, JSS, JSTATE, MAGN, MPLET, &
-                     MPLET1, MPLET2, MSPROJ, MSPROJ1, MSPROJ2, N
+integer(kind=iwp) :: IAMFIX, IAMFIY, IAMFIZ, IAMX, IAMY, IAMZ, IDX, info, IPROP, ISS, ISTATE, ITOL, JOB, JSS, JSTATE, lcwork, &
+                     MAGN, MPLET, MPLET1, MPLET2, MSPROJ, MSPROJ1, MSPROJ2, N
 real(kind=wp) :: AMFIX, AMFIY, AMFIZ, CG0, CGM, CGP, CGX, CGY, E0, E1, E2, E3, E_TMP, EI, EPSH, EPSS, ERMS, FACT, FRAC, HSOI, &
                  HSOR, HSOTOT, OMEGA, S1, S2, SM1, SM2, SOTHR_MIN, X, X_THR, XJEFF
 integer(kind=iwp), allocatable :: IndexE(:), MAPMS(:), MAPSP(:), MAPST(:)
 real(kind=wp), allocatable :: ESO(:), HAMSOR(:,:), HTOTI(:,:), HTOTR(:,:), J2I(:,:), J2R(:,:), JXI(:), JXR(:), JYI(:), JYR(:), &
-                              JZI(:), JZR(:), LXI(:), LYI(:), LZI(:), OMGI(:,:), OMGR(:,:)
-integer(kind=iwp) :: info, lcwork
-real(kind=wp), allocatable :: rwork(:)
+                              JZI(:), JZR(:), LXI(:), LYI(:), LZI(:), OMGI(:,:), OMGR(:,:), rwork(:)
 complex(kind=wp), allocatable :: ccwork(:), hso_tmp(:,:)
 integer(kind=iwp), external :: cho_x_gettol
 

@@ -18,12 +18,15 @@
 module qcmaquis_interface_mpssi
 
 use iso_c_binding, only: c_double
-use qcmaquis_interface_cfg
 use DMRG_Backends, only: Backend_Not_Available
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
+private
+
+public :: qcmaquis_mpssi_get_onetdm_spin, qcmaquis_mpssi_init, qcmaquis_mpssi_overlap, qcmaquis_mpssi_rotate, &
+          qcmaquis_mpssi_transform
 
 contains
 
@@ -42,9 +45,8 @@ subroutine qcmaquis_mpssi_get_onetdm_spin(bra_name,bra_state,ket_name,ket_state,
 end subroutine qcmaquis_mpssi_get_onetdm_spin
 
 subroutine qcmaquis_mpssi_init(project_names,states,nstates,n_projects)
-  integer(kind=iwp) :: n_projects
-  integer(kind=iwp) :: states(*), nstates(n_projects)
   character(len=*), intent(in) :: project_names(*)
+  integer(kind=iwp), intent(in) :: n_projects, states(*), nstates(n_projects)
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_init')
   unused_var(project_names(1))
   unused_var(states(1))
@@ -68,7 +70,7 @@ end function qcmaquis_mpssi_overlap
 subroutine qcmaquis_mpssi_rotate(pname,state,t,t_size,scale_inactive,Ms)
   character(len=*), intent(in) :: pname
   integer(kind=iwp), intent(in) :: state, t_size, Ms
-  real(kind=wp) :: t(*), scale_inactive
+  real(kind=wp), intent(in) :: t(*), scale_inactive
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_rotate')
   unused_var(pname)
   unused_var(state)

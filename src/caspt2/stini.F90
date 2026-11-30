@@ -16,10 +16,9 @@ subroutine STINI(JSTATE)
 use Index_Functions, only: iTri, nTri_Elem
 use, intrinsic :: iso_c_binding, only: c_int
 use qcmaquis_interface, only: qcmaquis_interface_set_state
-use caspt2_module, only: DMRG
+use caspt2_module, only: CLab10, CPUFG3, CPUSIN, DMRG, EASUM, EPSA, ERef, HZERO, iAdr10, mState, nAshT, RefEne, TIOFG3, TIOSIN
 use PrintLevel, only: DEBUG, USUAL
 use caspt2_global, only: DREF, iPrGlb, PREF
-use caspt2_module, only: CLab10, CPUFG3, CPUSIN, EASUM, EPSA, ERef, HZERO, iAdr10, mState, nAshT, RefEne, TIOFG3, TIOSIN
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 

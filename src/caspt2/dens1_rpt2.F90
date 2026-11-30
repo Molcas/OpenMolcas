@@ -26,10 +26,8 @@ use PrintLevel, only: DEBUG
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: iPrGlb
-use caspt2_module, only: iSCF, jState, mState, nAshT, nG1
+use caspt2_module, only: DMRG, DoCumulant, iSCF, jState, mState, nAshT, nG1
 use qcmaquis_interface, only: qcmaquis_interface_get_1rdm_full
-use caspt2_module, only: DMRG
-use caspt2_module, only: DoCumulant
 use InputData, only: Input
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -41,8 +39,8 @@ real(kind=wp), intent(in) :: CI(nCI)
 real(kind=wp), intent(out) :: SGM1(nSGM1), G1(NLEV,NLEV)
 integer(kind=iwp) :: ID, ISSG, IST, ISTU, ISU, IT, ITASK, IU, LT, LU, NSGM, NTASKS
 real(kind=wp) :: GTU
-real(kind=wp), allocatable :: G2(:,:,:,:)
 integer(kind=iwp), allocatable :: TASK(:,:)
+real(kind=wp), allocatable :: G2(:,:,:,:)
 integer(kind=iwp), parameter :: istate = 1
 real(kind=wp), external :: DDOT_, DNRM2_
 

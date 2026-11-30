@@ -65,10 +65,10 @@ use PT2WFN, only: PT2WFN_DATA, PT2WFN_ESTORE
 use caspt2_qmc_interface, only: DoFCIQMC
 use caspt2_global, only: do_grad, IDSAVGRD, iPrGlb, iStpGrd, nStpGrd
 use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT, CPULCS, CPUNAD, CPUOVL, CPUPCG, &
-                         CPUPRP, CPUPT2, CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, E2ToT, Energy, HZERO, IfChol, &
-                         IfDens, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, nLyGroup, &
-                         nLyRoot, nState, PT2Method, RefEne, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, TIOGRD, TIOINT, TIOLCS, &
-                         TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
+                         CPUPRP, CPUPT2, CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, DMRG, E2ToT, Energy, HZERO, &
+                         IfChol, IfDens, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, &
+                         nLyGroup, nLyRoot, nState, PT2Method, RefEne, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, TIOGRD, TIOINT, &
+                         TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
 use OFembed, only: Do_OFemb
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
@@ -76,15 +76,13 @@ use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_compute_and_store_123rdm_full, &
                               qcmaquis_interface_compute_and_store_trans_123rdm_full
-use caspt2_module, only: DMRG
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, auTocm, auToeV, auTokJmol
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IRETURN
-integer(kind=iwp) :: ICONV, IGROUP, ISTATE, JSTATE_OFF
-integer(kind=iwp) :: I, J
+integer(kind=iwp) :: I, ICONV, IGROUP, ISTATE, J, JSTATE_OFF
 real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, TIOTF12, &
                  TIOTF13, TIOTF14, TIOTOT
 logical(kind=iwp) :: IFGRDT0

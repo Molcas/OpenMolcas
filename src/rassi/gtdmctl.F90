@@ -26,7 +26,7 @@ use CI_Input, only: NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T
 use rasscf_global, only: DoDMRG
 use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
-use rassi_global_arrays, only: HAM, PART, SFDYS
+use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, REST1, REST2, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
 use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, &
                  ISTAT, iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, &
@@ -39,7 +39,6 @@ use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
 use qcmaquis_interface_utility_routines, only: pretty_print_util
-use rassi_global_arrays, only: LROOT
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, auToEV
 use Definitions, only: wp, iwp, u6

@@ -20,30 +20,42 @@
 module qcmaquis_interface
 
 use iso_c_binding, only: c_bool, c_double, c_int
-use qcmaquis_interface_cfg
 use qcmaquis_interface_utility_routines, only: fiedlerorder_length, file_name_generator, str
 use DMRG_Backends, only: Backend_Not_Available
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
+private
 
 ! Higher-order RDM templates for NEVPT2 (same values as the C enum)
 integer(kind=c_int), parameter :: TEMPLATE_4RDM = 0, TEMPLATE_TRANSITION_3RDM = 1
 
+public :: qcmaquis_interface_compute_and_store_123rdm_full, qcmaquis_interface_compute_and_store_trans_123rdm_full, &
+          qcmaquis_interface_deinit, qcmaquis_interface_delete_chkp, qcmaquis_interface_get_1rdm_full, &
+          qcmaquis_interface_get_2rdm_full, qcmaquis_interface_get_3rdm_elements, qcmaquis_interface_get_3rdm_full, &
+          qcmaquis_interface_get_4rdm_elements, qcmaquis_interface_get_fock_contracted_4rdm_full, qcmaquis_interface_get_overlap, &
+          qcmaquis_interface_get_trans_1rdm_full, qcmaquis_interface_get_trans_2rdm_full, qcmaquis_interface_get_trans_3rdm_full, &
+          qcmaquis_interface_init, qcmaquis_interface_init_checkpoint, qcmaquis_interface_measure_and_save_trans3rdm, &
+          qcmaquis_interface_optimize, qcmaquis_interface_prepare_hirdm_template, qcmaquis_interface_read_fock_contracted_4rdm, &
+          qcmaquis_interface_read_rdm_full, qcmaquis_interface_remove_param, qcmaquis_interface_rotate_rdms, &
+          qcmaquis_interface_run_dmrg, qcmaquis_interface_run_starting_guess, qcmaquis_interface_set_param, &
+          qcmaquis_interface_set_state, qcmaquis_interface_stdout, qcmaquis_interface_update_integrals, &
+          qcmaquis_interface_update_integrals_C, remove_comment, TEMPLATE_4RDM, TEMPLATE_TRANSITION_3RDM
+
 contains
 
 subroutine qcmaquis_interface_compute_and_store_123rdm_full(ket,colMajor)
-  integer(kind=c_int), value :: ket
-  logical(kind=c_bool), value :: colMajor
+  integer(kind=c_int), value, intent(in) :: ket
+  logical(kind=c_bool), value, intent(in) :: colMajor
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_compute_and_store_123rdm_full')
   unused_var(ket)
   unused_var(colMajor)
 end subroutine qcmaquis_interface_compute_and_store_123rdm_full
 
 subroutine qcmaquis_interface_compute_and_store_trans_123rdm_full(ket,bra,colMajor)
-  integer(kind=c_int), value :: ket, bra
-  logical(kind=c_bool), value :: colMajor
+  integer(kind=c_int), value, intent(in) :: ket, bra
+  logical(kind=c_bool), value, intent(in) :: colMajor
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_compute_and_store_trans_123rdm_full')
   unused_var(ket)
   unused_var(bra)
@@ -97,11 +109,11 @@ function qcmaquis_interface_get_4rdm_elements(slice) result(res)
 end function qcmaquis_interface_get_4rdm_elements
 
 subroutine qcmaquis_interface_get_fock_contracted_4rdm_full(epsa,CompressMPS)
-  real(kind=c_double) :: epsa(:)
-  integer(kind=iwp), optional :: CompressMPS
+  real(kind=c_double), intent(in) :: epsa(:)
+  integer(kind=iwp), optional, intent(in) :: CompressMPS
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_get_fock_contracted_4rdm_full')
   unused_var(epsa)
-  if (present(CompressMPS)) epsa(:) = epsa(:)
+  if (present(CompressMPS)) return
 end subroutine qcmaquis_interface_get_fock_contracted_4rdm_full
 
 function qcmaquis_interface_get_overlap(state) result(res)
@@ -114,7 +126,7 @@ end function qcmaquis_interface_get_overlap
 
 subroutine qcmaquis_interface_get_trans_1rdm_full(d1,ket,bra)
   real(kind=wp), intent(inout) :: d1(:,:)
-  integer(kind=iwp) :: ket, bra
+  integer(kind=iwp), intent(in) :: ket, bra
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_get_trans_1rdm_full')
   d1(:,:) = Zero
   unused_var(ket)
@@ -123,7 +135,7 @@ end subroutine qcmaquis_interface_get_trans_1rdm_full
 
 subroutine qcmaquis_interface_get_trans_2rdm_full(d2,ket,bra)
   real(kind=wp), intent(inout) :: d2(:,:,:,:)
-  integer(kind=iwp) :: ket, bra
+  integer(kind=iwp), intent(in) :: ket, bra
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_get_trans_2rdm_full')
   d2(:,:,:,:) = Zero
   unused_var(ket)
@@ -132,7 +144,7 @@ end subroutine qcmaquis_interface_get_trans_2rdm_full
 
 subroutine qcmaquis_interface_get_trans_3rdm_full(d3,ket,bra)
   real(kind=wp), intent(inout) :: d3(:,:,:,:,:,:)
-  integer(kind=iwp) :: ket, bra
+  integer(kind=iwp), intent(in) :: ket, bra
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_get_trans_3rdm_full')
   d3(:,:,:,:,:,:) = Zero
   unused_var(ket)
@@ -141,16 +153,11 @@ end subroutine qcmaquis_interface_get_trans_3rdm_full
 
 subroutine qcmaquis_interface_init(nel,L,spin,irrep,nsym,L_per_sym,conv_thresh,m,nsweeps,project_name,meas_2rdm,nroots,lroot, &
                                    iroot,thre,weight,nprocs,myrank,initial_occ,sweep_m)
-  integer(kind=iwp) :: nel, L, spin, irrep, nsym, m, nsweeps
-  integer(kind=iwp) :: L_per_sym(nsym)
-  real(kind=wp) :: conv_thresh
+  integer(kind=iwp), intent(in) :: nel, L, spin, irrep, nsym, L_per_sym(nsym), m, nsweeps, nroots, lroot, iroot(lroot)
+  real(kind=wp), intent(in) :: conv_thresh, thre, weight(lroot)
   character(len=*), intent(in) :: project_name
   logical(kind=iwp), intent(in) :: meas_2rdm
-  integer(kind=iwp), intent(in) :: nroots, lroot
-  integer(kind=iwp), intent(in) :: iroot(lroot)
-  real(kind=wp), intent(in) :: thre, weight(lroot)
-  integer(kind=iwp), optional, intent(in) :: nprocs, myrank
-  integer(kind=iwp), optional, intent(in) :: initial_occ(L,nroots)
+  integer(kind=iwp), optional, intent(in) :: nprocs, myrank, initial_occ(L,nroots)
   integer(kind=c_int), optional, intent(in), target :: sweep_m(:)
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_init')
   unused_var(nel)
@@ -165,7 +172,7 @@ subroutine qcmaquis_interface_init(nel,L,spin,irrep,nsym,L_per_sym,conv_thresh,m
   unused_var(iroot)
   unused_var(thre)
   unused_var(weight)
-  if (present(nprocs) .or. present(myrank) .or. present(initial_occ) .or. present(sweep_m)) nel = 0
+  if (present(nprocs) .or. present(myrank) .or. present(initial_occ) .or. present(sweep_m)) return
 end subroutine qcmaquis_interface_init
 
 subroutine qcmaquis_interface_init_checkpoint(checkpoint)
@@ -198,17 +205,17 @@ subroutine qcmaquis_interface_prepare_hirdm_template(filename,state,tpl,state_j)
 end subroutine qcmaquis_interface_prepare_hirdm_template
 
 subroutine qcmaquis_interface_read_fock_contracted_4rdm(contracted4RDM,rotate)
-  real(kind=c_double) :: contracted4RDM(*)
-  logical(kind=c_bool), value :: rotate
+  real(kind=c_double), intent(out) :: contracted4RDM(*)
+  logical(kind=c_bool), value, intent(in) :: rotate
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_read_fock_contracted_4rdm')
   contracted4RDM(1) = Zero
   unused_var(rotate)
 end subroutine qcmaquis_interface_read_fock_contracted_4rdm
 
 subroutine qcmaquis_interface_read_rdm_full(ket,bra,rdmPtr,rdmRank,isRotated)
-  integer(kind=c_int), value :: ket, bra, rdmRank
-  real(kind=c_double) :: rdmPtr(*)
-  logical(kind=c_bool), value :: isRotated
+  integer(kind=c_int), value, intent(in) :: ket, bra, rdmRank
+  real(kind=c_double), intent(out) :: rdmPtr(*)
+  logical(kind=c_bool), value, intent(in) :: isRotated
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_read_rdm_full')
   rdmPtr(1) = Zero
   unused_var(ket)
@@ -224,9 +231,9 @@ subroutine qcmaquis_interface_remove_param(key)
 end subroutine qcmaquis_interface_remove_param
 
 subroutine qcmaquis_interface_rotate_rdms(ket,bra,rdmRank,rotMat,doInverseRot)
-  integer(kind=c_int), value :: ket, bra, rdmRank
-  real(kind=c_double) :: rotMat(*)
-  logical(kind=c_bool), value :: doInverseRot
+  integer(kind=c_int), value, intent(in) :: ket, bra, rdmRank
+  real(kind=c_double), intent(in) :: rotMat(*)
+  logical(kind=c_bool), value, intent(in) :: doInverseRot
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_rotate_rdms')
   unused_var(ket)
   unused_var(bra)
@@ -250,7 +257,7 @@ end subroutine qcmaquis_interface_run_dmrg
 subroutine qcmaquis_interface_run_starting_guess(nstates,do_fiedler,do_cideas,fiedler_order_str,hf_occupations)
   integer(kind=iwp), intent(in) :: nstates
   logical(kind=iwp), intent(in) :: do_fiedler, do_cideas
-  character(len=:), allocatable :: fiedler_order_str
+  character(len=:), allocatable, intent(inout) :: fiedler_order_str
   integer(kind=iwp), intent(in), optional :: hf_occupations(*)
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_run_starting_guess')
   unused_var(nstates)
@@ -268,7 +275,7 @@ subroutine qcmaquis_interface_set_param(key,value_)
 end subroutine qcmaquis_interface_set_param
 
 subroutine qcmaquis_interface_set_state(state)
-  integer(kind=c_int), value :: state
+  integer(kind=c_int), value, intent(in) :: state
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_set_state')
   unused_var(state)
 end subroutine qcmaquis_interface_set_state
@@ -288,9 +295,9 @@ subroutine qcmaquis_interface_update_integrals(oneint,twoint,corenergy)
 end subroutine qcmaquis_interface_update_integrals
 
 subroutine qcmaquis_interface_update_integrals_C(integral_indices,integral_values,size)
-  integer(kind=c_int) :: integral_indices(*)
-  real(kind=c_double) :: integral_values(*)
-  integer(kind=c_int), value :: size
+  integer(kind=c_int), intent(in) :: integral_indices(*)
+  real(kind=c_double), intent(in) :: integral_values(*)
+  integer(kind=c_int), value, intent(in) :: size
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_update_integrals_C')
   unused_var(integral_indices(1))
   unused_var(integral_values(1))

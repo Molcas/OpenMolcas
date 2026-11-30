@@ -17,9 +17,11 @@
 
 module qcmaquis_interface_cfg
 
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
+private
 
 type dmrg_par
   integer(kind=iwp) :: M = 2000
@@ -42,7 +44,7 @@ type type_host_settings
   logical(kind=iwp) :: runs_parallel = .false.
   integer(kind=iwp) :: myrank = 0
   integer(kind=iwp) :: nprocs = 1
-  character(len=7) :: dmrg_host_program = 'molcas '
+  character(len=7) :: dmrg_host_program = 'molcas'
 end type type_host_settings
 
 type type_symmetry
@@ -75,8 +77,8 @@ type type_orbital_space
 end type type_orbital_space
 
 type type_energy
-  real(kind=wp) :: rdm = 0.0_wp
-  real(kind=wp) :: dmrg = 0.0_wp
+  real(kind=wp) :: rdm = Zero
+  real(kind=wp) :: dmrg = Zero
   real(kind=wp), allocatable :: dmrg_state_specific(:)
   real(kind=wp), allocatable :: max_truncW(:)
   integer(kind=iwp), allocatable :: num_sweeps(:)
@@ -93,7 +95,7 @@ end type external_PARAMETER
 
 type(dmrg_par), save :: qcmaquis_param
 type(qcm_warmup), save :: dmrg_warmup
-real(kind=wp), save :: E_threshold = 0.0_wp
+real(kind=wp), save :: E_threshold = Zero
 type(type_host_settings), save :: dmrg_host_program_settings
 type(type_symmetry), save :: dmrg_symmetry
 type(type_input), save :: dmrg_input
@@ -102,5 +104,9 @@ type(type_state), save :: dmrg_state
 type(type_orbital_space), save :: dmrg_orbital_space
 type(type_energy), save :: dmrg_energy
 type(external_PARAMETER), save :: dmrg_external
+
+public :: dmrg_energy, dmrg_external, dmrg_file, dmrg_host_program_settings, dmrg_input, dmrg_orbital_space, dmrg_par, dmrg_state, &
+          dmrg_symmetry, dmrg_warmup, E_threshold, external_PARAMETER, qcm_warmup, qcmaquis_param, type_dmrgfiles, type_energy, &
+          type_host_settings, type_input, type_orbital_space, type_state, type_symmetry
 
 end module qcmaquis_interface_cfg

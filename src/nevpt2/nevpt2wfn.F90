@@ -173,8 +173,7 @@ subroutine nevpt2wfn_data()
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: wp
 
-  integer(kind=iwp) :: IDISK
-  integer(kind=iwp) :: i
+  integer(kind=iwp) :: i, IDISK
   real(kind=wp), allocatable :: BUF(:)
 
   if (pt2wfn_is_h5) then

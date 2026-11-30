@@ -18,13 +18,12 @@ use Cholesky, only: MaxVec, NumCho
 use ChoCASPT2, only: MaxVec_PT2, NASPlit, NISplit, NumCho_PT2
 use spool, only: Close_LuSpool, SpoolInp
 use Molcas, only: LenIn
-use caspt2_global, only: CMOPT2, DMIX, do_grad, DREF, DWGT, FIFA, FIMO, iStpGrd, NCMO, NDREF, NPREF, NTAT, NTORB, PREF, TAT, TORB
+use caspt2_global, only: CMOPT2, DMIX, do_grad, DREF, DWGT, FIFA, FIMO, iPrGlb, iStpGrd, NCMO, NDREF, NPREF, NTAT, NTORB, PREF, &
+                         TAT, TORB
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: bName, Header, ifChol, jState, nBas, nBasT, nBSqT, nIsh, nOTri, nSsh, nState, nSym
+use caspt2_module, only: bName, DMRG, Header, ifChol, jState, nAshT, nBas, nBasT, nBSqT, nIsh, nOTri, nSsh, nState, nSym
 use qcmaquis_interface_cfg, only: qcmaquis_param
 use PrintLevel, only: DEBUG
-use caspt2_global, only: iPrGlb
-use caspt2_module, only: DMRG, nAshT
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
 use Definitions, only: iwp, u6

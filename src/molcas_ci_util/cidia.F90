@@ -29,8 +29,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NCONF, LUDAVID, nFMO, nTUVX
-real(kind=wp), intent(in) :: FMO(nFMO), TUVX(nTUVX)
 real(kind=wp), intent(out) :: CSFDIA(NCONF)
+real(kind=wp), intent(in) :: FMO(nFMO), TUVX(nTUVX)
 real(kind=wp) :: dum1, dum2, dum3, Time(2)
 integer(kind=iwp), parameter :: iState = 1
 

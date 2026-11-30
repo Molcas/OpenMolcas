@@ -29,8 +29,7 @@ use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_rotate
 use fortran_strings, only: str
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Definitions, only: u6
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: trorb
@@ -104,6 +103,5 @@ end do
 call qcmaquis_mpssi_rotate(qcm_prefixes(job),istate,tmat,nash(1)**2,fac,mspro)
 
 call mma_deallocate(tmat)
-
 
 end subroutine prepMPS

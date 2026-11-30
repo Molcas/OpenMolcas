@@ -15,18 +15,15 @@ use qcmaquis_interface_cfg, only: qcmaquis_param
 use qcmaquis_info, only: qcm_prefixes, qcmaquis_info_init
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_init
 use rasscf_global, only: doDMRG
-use rassi_data, only: NASH
-use Cntrl, only: NACTE
-use Definitions, only: u6
+use rassi_data, only: ENUC, NASH, NBASF
+use Cntrl, only: BINA, HEff, IBINA, IfHDia, IFHEXT, IFShft, ISTAT, MLTPLT, MXJOB, NACTE, NATO, nAtoms, NBINA, NJOB, NRNATO, NSTAT, &
+                 NSTATE, RefEne
 use mspt2_eigenvectors, only: init_mspt2_eigenvectors
 use Symmetry_Info, only: nIrrep
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
-use rassi_data, only: ENUC, NBASF
-use Cntrl, only: BINA, HEff, IBINA, IfHDia, IFHEXT, IFShft, ISTAT, MLTPLT, MXJOB, NATO, nAtoms, NBINA, NJOB, NRNATO, NSTAT, &
-                 NSTATE, RefEne
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: iwp
+use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, JOB

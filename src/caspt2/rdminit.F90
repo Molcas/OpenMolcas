@@ -16,9 +16,8 @@ subroutine rdminit()
 use PrintLevel, only: DEBUG
 use, intrinsic :: iso_c_binding, only: c_int
 use qcmaquis_interface, only: qcmaquis_interface_set_state
-use caspt2_module, only: DMRG, mState
+use caspt2_module, only: DMRG, iAd1m, ISCF, mState, nConf, nState
 use caspt2_global, only: CMO, CMO_Internal, DMIX, DREF, DWGT, iPrGlb, LUONEM, NCMO
-use caspt2_module, only: iAd1m, ISCF, nConf, nState
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
