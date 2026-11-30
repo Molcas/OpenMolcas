@@ -115,7 +115,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
-integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
+integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, IndType(7,8), iOff, iOpt, &
                      iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, &
                      RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
@@ -930,6 +930,7 @@ end subroutine Optimize
 subroutine Two_Step_Optimizer(Leave)
 
   logical(kind=iwp), intent(inout) :: Leave
+  integer(kind=iwp) :: i, Ind, iSym, j, kRoot
 
   !                                                                    *
   !*********************************************************************
@@ -1168,6 +1169,8 @@ subroutine Two_Step_Optimizer(Leave)
       invec_cvb = invec
       if (DSCF) NewFock = 1
       if (IfVB == 2) then
+        ! CASVB takes over (casvb.exe): the CI solver and its data are done
+        call Solver_Finalize()
         call Finalize()
         Leave = .true.
         return

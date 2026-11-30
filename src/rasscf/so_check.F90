@@ -24,6 +24,7 @@
 
 module SO_Check_Mod
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -39,8 +40,8 @@ contains
 !> dense solver), printed to the output; unset or any other value: off.
 function SO_Check_Requested() result(Res)
   logical(kind=iwp) :: Res
+  integer(kind=iwp) :: iStat, Length
   character(len=8) :: Val
-  integer(kind=iwp) :: Length, iStat
   call get_environment_variable('MOLCAS_SO_CHECK',Val,Length,iStat)
   Res = (iStat == 0) .and. ((Val(1:1) == 'Y') .or. (Val(1:1) == 'y'))
 end function SO_Check_Requested
@@ -50,12 +51,12 @@ end function SO_Check_Requested
 subroutine SO_Check(CMO,D,FA,TUVX)
   use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
   use SO_Dense, only: SO_Unblock_D
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot2
+  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   use Index_Functions, only: iTri, nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
-  real(kind=wp), intent(in) :: CMO(nTot2), D(*), FA(*), TUVX(*)
-  integer(kind=iwp) :: iOffA(8), iOffC, iOffF, iSym, jSym, MaxOrb, nB, nO, r, s, t, u, tg, ug
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), FA(nTot1), TUVX(NACPR2)
+  integer(kind=iwp) :: iOffA(8), iOffC, iOffF, iSym, jSym, MaxOrb, nB, nO, r, s, t, tg, u, ug
   real(kind=wp) :: Diff, DMax, Dtu
   real(kind=wp), allocatable :: Dg(:), FAO(:,:), FChk(:,:), FOff(:,:), J(:,:), K(:,:), Tmp(:,:)
 
@@ -125,54 +126,7 @@ subroutine SO_Check(CMO,D,FA,TUVX)
 
   ! Check 0 (C1 only): permutation symmetry of the integrals read back,
   ! (rs|kl) = (kl|rs) and (rk|sl) [EXCH] = (rk|sl) [COUL], all occupied
-  if (nSym == 1) then
-    block
-      integer(kind=iwp) :: kk, ll, nO
-      real(kind=wp) :: DJ, DK
-      real(kind=wp), allocatable :: JAll(:,:,:,:), KAll(:,:,:,:)
-      nO = nFro(1)+nIsh(1)+nAsh(1)
-      call mma_allocate(JAll,nO,nO,nO,nO,Label='JAll')
-      call mma_allocate(KAll,nO,nO,nO,nO,Label='KAll')
-      do kk=1,nO
-        do ll=1,nO
-          call SO_Get_J(1,1,1,1,kk,ll,J(1:nOrbSO(1),1:nOrbSO(1)))
-          call SO_Get_K(1,1,1,1,kk,ll,K(1:nOrbSO(1),1:nOrbSO(1)))
-          JAll(:,:,kk,ll) = J(1:nO,1:nO)
-          KAll(:,:,kk,ll) = K(1:nO,1:nO)
-        end do
-      end do
-      DJ = Zero
-      DK = Zero
-      do kk=1,nO
-        do ll=1,nO
-          do r=1,nO
-            do s=1,nO
-              DJ = max(DJ,abs(JAll(r,s,kk,ll)-JAll(kk,ll,r,s)))
-              DK = max(DK,abs(KAll(r,s,kk,ll)-JAll(r,kk,s,ll)))
-            end do
-          end do
-        end do
-      end do
-      write(u6,'(1X,A,2ES12.3)') 'SO_Check: max |(rs|kl)-(kl|rs)|, max |K-J| =',DJ,DK
-      DJ = Zero
-      do kk=1,nAsh(1)
-        do ll=1,nAsh(1)
-          do r=1,nAsh(1)
-            do s=1,nAsh(1)
-              DJ = max(DJ,abs(JAll(nFro(1)+nIsh(1)+r,nFro(1)+nIsh(1)+s,nFro(1)+nIsh(1)+kk,nFro(1)+nIsh(1)+ll)- &
-                              TUVX(iTri(iTri(r,s),iTri(kk,ll)))))
-            end do
-          end do
-        end do
-      end do
-      write(u6,'(1X,A,ES12.3,2F14.8)') 'SO_Check: max |(tu|vx) - TUVX|, (11|11) both:',DJ, &
-                                       JAll(nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1),TUVX(1)
-      write(u6,'(1X,A,4F14.8)') 'SO_Check: (11|11) (22|11) (12|12) (21|21):',JAll(1,1,1,1),JAll(2,2,1,1),KAll(1,1,2,2), &
-                                JAll(1,2,1,2)
-      call mma_deallocate(JAll)
-      call mma_deallocate(KAll)
-    end block
-  end if
+  if (nSym == 1) call Check_Integral_Symmetry()
 
   call mma_deallocate(FChk)
   call mma_deallocate(FOff)
@@ -180,6 +134,57 @@ subroutine SO_Check(CMO,D,FA,TUVX)
   call mma_deallocate(K)
   call mma_deallocate(Dg)
   call SO_Integrals_Free()
+
+  contains
+
+  !> Check 0 (C1 only): permutation symmetry of the integrals read back
+  subroutine Check_Integral_Symmetry()
+    integer(kind=iwp) :: kk, ll, nO, r, s
+    real(kind=wp) :: DJ, DK
+    real(kind=wp), allocatable :: JAll(:,:,:,:), KAll(:,:,:,:)
+    nO = nFro(1)+nIsh(1)+nAsh(1)
+    call mma_allocate(JAll,nO,nO,nO,nO,Label='JAll')
+    call mma_allocate(KAll,nO,nO,nO,nO,Label='KAll')
+    do kk=1,nO
+      do ll=1,nO
+        call SO_Get_J(1,1,1,1,kk,ll,J(1:nOrbSO(1),1:nOrbSO(1)))
+        call SO_Get_K(1,1,1,1,kk,ll,K(1:nOrbSO(1),1:nOrbSO(1)))
+        JAll(:,:,kk,ll) = J(1:nO,1:nO)
+        KAll(:,:,kk,ll) = K(1:nO,1:nO)
+      end do
+    end do
+    DJ = Zero
+    DK = Zero
+    do kk=1,nO
+      do ll=1,nO
+        do r=1,nO
+          do s=1,nO
+            DJ = max(DJ,abs(JAll(r,s,kk,ll)-JAll(kk,ll,r,s)))
+            DK = max(DK,abs(KAll(r,s,kk,ll)-JAll(r,kk,s,ll)))
+          end do
+        end do
+      end do
+    end do
+    write(u6,'(1X,A,2ES12.3)') 'SO_Check: max |(rs|kl)-(kl|rs)|, max |K-J| =',DJ,DK
+    DJ = Zero
+    do kk=1,nAsh(1)
+      do ll=1,nAsh(1)
+        do r=1,nAsh(1)
+          do s=1,nAsh(1)
+            DJ = max(DJ,abs(JAll(nFro(1)+nIsh(1)+r,nFro(1)+nIsh(1)+s,nFro(1)+nIsh(1)+kk,nFro(1)+nIsh(1)+ll)- &
+                            TUVX(iTri(iTri(r,s),iTri(kk,ll)))))
+          end do
+        end do
+      end do
+    end do
+    write(u6,'(1X,A,ES12.3,2F14.8)') 'SO_Check: max |(tu|vx) - TUVX|, (11|11) both:',DJ, &
+                                     JAll(nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1,nFro(1)+nIsh(1)+1),TUVX(1)
+    write(u6,'(1X,A,4F14.8)') 'SO_Check: (11|11) (22|11) (12|12) (21|21):',JAll(1,1,1,1),JAll(2,2,1,1),KAll(1,1,2,2), &
+                              JAll(1,2,1,2)
+    call mma_deallocate(JAll)
+    call mma_deallocate(KAll)
+  end subroutine Check_Integral_Symmetry
+
 end subroutine SO_Check
 
 !> Check 2: gradient and Hessian of the energy for fixed densities
@@ -190,10 +195,11 @@ subroutine SO_FD_Check(CMO,D,P)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   use Constants, only: Zero, One, Two, Three, Four, Half
-  real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: iTry, p_, q_
-  real(kind=wp) :: E0, Em, Ep, Eps, gFD, gv, hFD, vHv, Seed
+  real(kind=wp) :: E0, Em, Ep, Eps, gFD, gv, hFD, Seed, vHv
   real(kind=wp), allocatable :: CRot(:), G(:,:), HR(:,:), R(:,:)
 
   write(u6,'(/,1X,A)') 'SO_FD_Check: energy expansion for fixed densities vs finite differences'
@@ -201,7 +207,10 @@ subroutine SO_FD_Check(CMO,D,P)
   call SO_Orbitals(CMO)
   E0 = SO_Energy()
   write(u6,'(1X,A,F20.12)') 'SO_FD_Check: E(fixed densities) =',E0
-  allocate(G(nOrbT,nOrbT),HR(nOrbT,nOrbT),R(nOrbT,nOrbT),CRot(nTot2))
+  call mma_allocate(G,nOrbT,nOrbT,Label='G')
+  call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
+  call mma_allocate(R,nOrbT,nOrbT,Label='R')
+  call mma_allocate(CRot,nTot2,Label='CRot')
   call SO_Gradient(G)
   Seed = 0.3_wp
   Eps = 1.0e-3_wp
@@ -211,7 +220,7 @@ subroutine SO_FD_Check(CMO,D,P)
       do q_=1,p_-1
         if (.not. SO_Is_Rotation(p_,q_)) cycle
         Seed = mod(Seed*997.0_wp+0.123_wp,One)
-        R(p_,q_) = Seed-0.5_wp
+        R(p_,q_) = Seed-Half
         R(q_,p_) = -R(p_,q_)
       end do
     end do
@@ -244,15 +253,18 @@ subroutine SO_FD_Check(CMO,D,P)
     gFD = (Four*(Ep-Em)/Eps-gFD)/Three
     write(u6,'(1X,A,I2,2(A,2ES16.8))') 'SO_FD_Check: try',iTry,'  g.v anal/FD',gv,gFD,'  v.H.v anal/FD',vHv,hFD
   end do
-  deallocate(G,HR,R,CRot)
+  call mma_deallocate(G)
+  call mma_deallocate(HR)
+  call mma_deallocate(R)
+  call mma_deallocate(CRot)
   call SO_Dense_Free()
 
-contains
+  contains
 
   !> CRot = CMO exp(Fac R), per irrep (Taylor series)
   subroutine Rotate(Fac)
     real(kind=wp), intent(in) :: Fac
-    integer(kind=iwp) :: iOffC, iOffG, iSym, n, nB, k
+    integer(kind=iwp) :: iOffC, iOffG, iSym, k, n, nB
     real(kind=wp), allocatable :: Rb(:,:), T(:,:), U(:,:), W(:,:)
     CRot(:) = CMO(:)
     iOffC = 0
@@ -261,7 +273,10 @@ contains
       n = nOrbSO(iSym)
       nB = nBas(iSym)
       if (n > 0) then
-        allocate(U(n,n),T(n,n),Rb(n,n),W(n,n))
+        call mma_allocate(U,n,n,Label='U')
+        call mma_allocate(T,n,n,Label='T')
+        call mma_allocate(Rb,n,n,Label='Rb')
+        call mma_allocate(W,n,n,Label='W')
         Rb(:,:) = Fac*R(iOffG+1:iOffG+n,iOffG+1:iOffG+n)
         U(:,:) = Zero
         T(:,:) = Zero
@@ -275,7 +290,10 @@ contains
           U(:,:) = U(:,:)+T(:,:)
         end do
         call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+1),nB,U,n,Zero,CRot(iOffC+1),nB)
-        deallocate(U,T,Rb,W)
+        call mma_deallocate(U)
+        call mma_deallocate(T)
+        call mma_deallocate(Rb)
+        call mma_deallocate(W)
       end if
       iOffC = iOffC+nB**2
       iOffG = iOffG+n
@@ -292,8 +310,9 @@ subroutine SO_E2_Check(CMO,D,P)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Is_Rotation, SO_Orbitals
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
-  use Constants, only: Zero, One
-  real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
+  use rasscf_global, only: NACPAR, NACPR2
+  use Constants, only: Zero, One, Half
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: iScale, k, p_, q_
   real(kind=wp) :: E2i, E2o, Ex, Scal, Seed
   real(kind=wp), allocatable :: CRot(:), R0(:,:), T(:,:), U(:,:), W(:,:), X(:,:)
@@ -301,14 +320,19 @@ subroutine SO_E2_Check(CMO,D,P)
   write(u6,'(/,1X,A)') 'SO_E2_Check: second-order energy (Eq. 9 vs Eq. 25) and exact energy'
   call SO_Dense_Setup(D,P)
   call SO_Orbitals(CMO)
-  allocate(R0(nOrbT,nOrbT),T(nOrbT,nOrbT),U(nOrbT,nOrbT),W(nOrbT,nOrbT),X(nOrbT,nOrbT),CRot(nTot2))
+  call mma_allocate(R0,nOrbT,nOrbT,Label='R0')
+  call mma_allocate(T,nOrbT,nOrbT,Label='T')
+  call mma_allocate(U,nOrbT,nOrbT,Label='U')
+  call mma_allocate(W,nOrbT,nOrbT,Label='W')
+  call mma_allocate(X,nOrbT,nOrbT,Label='X')
+  call mma_allocate(CRot,nTot2,Label='CRot')
   R0(:,:) = Zero
   Seed = 0.71_wp
   do p_=1,nOrbT
     do q_=1,p_-1
       if (.not. SO_Is_Rotation(p_,q_)) cycle
       Seed = mod(Seed*997.0_wp+0.123_wp,One)
-      R0(p_,q_) = Seed-0.5_wp
+      R0(p_,q_) = Seed-Half
       R0(q_,p_) = -R0(p_,q_)
     end do
   end do
@@ -341,10 +365,15 @@ subroutine SO_E2_Check(CMO,D,P)
                                           '  E2-E0 =',E2o-SO_E2_Ref()
     Scal = Scal/2
   end do
-  deallocate(R0,T,U,W,X,CRot)
+  call mma_deallocate(R0)
+  call mma_deallocate(T)
+  call mma_deallocate(U)
+  call mma_deallocate(W)
+  call mma_deallocate(X)
+  call mma_deallocate(CRot)
   call SO_Dense_Free()
 
-contains
+  contains
 
   function SO_E2_Ref() result(E0)
     real(kind=wp) :: E0

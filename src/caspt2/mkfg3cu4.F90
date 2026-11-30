@@ -31,11 +31,11 @@ logical(kind=iwp), intent(in) :: mkF
 integer(kind=iwp), intent(in) :: NLEV, nG3
 real(kind=wp), intent(out) :: G1(NLEV,NLEV), F1(NLEV,NLEV), G2(NLEV,NLEV,NLEV,NLEV), F2(NLEV,NLEV,NLEV,NLEV), G3(nG3), F3(nG3)
 integer(kind=byte), intent(in) :: idxG3(6,nG3)
-real(kind=wp), intent(in) :: W3(NLEV,NLEV,NLEV,NLEV)
+real(kind=wp), intent(inout) :: W3(NLEV,NLEV,NLEV,NLEV)
 integer(kind=iwp) :: IG3, IT, IU, IV, IVXYZSYM, IW, IX, IXYZSYM, IY, IYZSYM, IZ, IZSYM, JT, JU, JV, JX, JY, JZ
 real(kind=wp) :: G1SUM
-real(kind=wp), external :: CU4F3H
 integer(kind=iwp), parameter :: iSpace = 1
+real(kind=wp), external :: CU4F3H
 
 if (CI_Lib_Space(iSpace)%nActEl > 1) then
   ! load 2-el density matrix

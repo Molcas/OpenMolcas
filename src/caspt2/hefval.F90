@@ -23,9 +23,8 @@ use Index_Functions, only: nTri3_Elem
 use PrintLevel, only: debug
 use eqsolv, only: iVecC, iVecW
 use caspt2_global, only: idtcex, iPrGlb, luciex
-use caspt2_module, only: HZERO, iSCF, MxCI, nAshT, nConf, nState
+use caspt2_module, only: DMRG, HZERO, iSCF, MxCI, nAshT, nConf, nState
 use SC_NEVPT2, only: Do_SC, DVALUE_SC, HEFF_SC
-use caspt2_module, only: DMRG
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

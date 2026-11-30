@@ -23,19 +23,18 @@ private
 #define _nTri_Elem(x) (x)*(x+1)/2
 integer(kind=iwp), parameter :: ITRIM = _nTri_Elem(mxAct), MAXALTER = 16
 
-integer(kind=iwp) :: hRoots, IADR15(30), iAlphaBeta, IBLB(8), IBLBM, ICI(mxRoot,mxRef), ICICH, ICICP, iCIonly, &
-                     ICIRFROOT, ICIRST, ICMSIterMax, ICMSIterMin, ICMSP, IEXPAND, IFORDE, INOCALC, INVEC, iOrbOnly, iOrbTyp, &
-                     IORDEM, iOverwr, IPCMROOT, IPR, IPT2, iRlxRoot, IROOT(mxRoot), IRotPsi, ISAVE_EXP, ISCF, ISPDEN, ISTORD(9), &
-                     ISTORP(9), ISUPSM, ISYMBB, ITCORE, ITER, ITERCI, ITERSX, ITMAX, iToc(64), IXMSP, IXSYM(mxOrb), IZROT(ITRIM), &
-                     JBLB(8), JBLBM, JCJ(mxRoot,mxRef), KTIGHT, LOWMS, LROOTS, MALTER(MAXALTER,3), MAXIT, MAXJT, MAXORBOUT, &
-                     n_Det, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, NDIMSX, NewFock, NFINT, NFR, NIN, NO2M, &
-                     NORBT, NQUNE, NROOT, NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4
+integer(kind=iwp) :: hRoots, IADR15(30), iAlphaBeta, IBLB(8), IBLBM, ICI(mxRoot,mxRef), ICICH, ICICP, iCIonly, ICIRFROOT, ICIRST, &
+                     ICMSIterMax, ICMSIterMin, ICMSP, IEXPAND, IFORDE, INOCALC, INVEC, iOrbOnly, iOrbTyp, IORDEM, iOverwr, &
+                     IPCMROOT, IPR, IPT2, iRlxRoot, IROOT(mxRoot), IRotPsi, ISAVE_EXP, ISCF, ISPDEN, ISTORD(9), ISTORP(9), ISUPSM, &
+                     ISYMBB, ITCORE, ITER, ITERCI, ITERSX, ITMAX, iToc(64), IXMSP, IXSYM(mxOrb), IZROT(ITRIM), JBLB(8), JBLBM, &
+                     JCJ(mxRoot,mxRef), KTIGHT, LOWMS, LROOTS, MALTER(MAXALTER,3), MAXIT, MAXJT, MAXORBOUT, n_Det, n_keep, NAC, &
+                     NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, NDIMSX, NewFock, NFINT, NFR, NIN, NO2M, NORBT, NQUNE, NROOT, &
+                     NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4
 real(kind=wp) :: CBLB(8), CBLBM = Zero, CCI(mxRoot,mxRef), CMAX, CMSThreshold, CONV(6,mxIter+2), CoreShift, DE, E2act, &
                  ECAS = Zero, EMY, ENER(mxRoot,mxIter+2), ESX, ExFac, FDIAG(mxOrb) = Zero, HALFQ = Zero, HALFQ1 = Zero, LVSHFT, &
                  POTNUC, PRETHR, PROTHR, PRWTHR, RLXGRD, ROTMAX, S, SXDAMP, SXSHFT = Zero, THFACT, THRE, THREN, THRSX, THRTE, &
                  TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA = Zero, VIA_DFT = Zero, WEIGHT(mxRoot)
-logical(kind=iwp) :: DoBlockDMRG, doDMRG, DoSGEx = .false., IfCRPR, kIvo, l_casdft, Lowdin_On, lSquare, NonEq, RFpert, &
-                     Start_Vectors
+logical(kind=iwp) :: DoBlockDMRG, doDMRG, DoSGEx = .false., IfCRPR, kIvo, l_casdft, Lowdin_On, lSquare, NonEq, RFpert, Start_Vectors
 character(len=LenIn+8) :: BName(mxOrb)
 character(len=256) :: CMSStartMat
 character(len=80) :: KSDFT, KSDFT_TEMP, TITLE(18)
@@ -54,15 +53,14 @@ real(kind=wp), allocatable :: CRPROJ(:), CRVEC(:)
 ! size of the explicit subspace (keyword SDAV, capped by the CI interface)
 
 public :: BName, CBLB, CBLBM, CCI, CleanMask, CMAX, CMSStartMat, CMSThreshold, CONV, CoreShift, CRPROJ, CRVEC, DE, DFTFOCK, &
-          DoBlockDMRG, doDMRG, DoSGEx, E2act, ECAS, EMY, ENER, ESX, ExFac, FDIAG, HALFQ, HALFQ1, HEADER, hRoots, &
-          IADR15, iAlphaBeta, IBLB, IBLBM, ICI, ICICH, ICICP, iCIonly, ICIRFROOT, ICIRST, ICMSIterMax, ICMSIterMin, ICMSP, &
-          IEXPAND, IfCRPR, IFORDE, INOCALC, INVEC, iOrbOnly, iOrbTyp, IORDEM, iOverwr, IPCMROOT, IPHNAME, IPR, IPT2, iRlxRoot, &
-          IROOT, IRotPsi, ISAVE_EXP, ISCF, ISPDEN, ISTORD, ISTORP, ISUPSM, ISYMBB, ITCORE, ITER, ITERCI, ITERSX, ITMAX, iToc, &
-          IXMSP, IXSYM, IZROT, JBLB, JBLBM, JCJ, kIvo, KSDFT, KSDFT_TEMP, KTIGHT, l_casdft, Lowdin_On, LOWMS, LROOTS, lSquare, &
-          LVSHFT, MALTER, MAXALTER, MAXIT, MAXJT, MAXORBOUT, n_Det, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, &
-          NDIMSX, NewFock, NFINT, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, NROOT, NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4, OutFmt1, &
-          OutFmt2, POTNUC, PRETHR, PROTHR, PRWTHR, PURIFY, QNSTEP, QNUPDT, RFpert, RLXGRD, ROTMAX, S, Start_Vectors, SXDAMP, &
-          SXSEL, SXSHFT, THFACT, THRE, THREN, THRSX, THRTE, TITLE, TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA, VIA_DFT, &
-          WEIGHT
+          DoBlockDMRG, doDMRG, DoSGEx, E2act, ECAS, EMY, ENER, ESX, ExFac, FDIAG, HALFQ, HALFQ1, HEADER, hRoots, IADR15, &
+          iAlphaBeta, IBLB, IBLBM, ICI, ICICH, ICICP, iCIonly, ICIRFROOT, ICIRST, ICMSIterMax, ICMSIterMin, ICMSP, IEXPAND, &
+          IfCRPR, IFORDE, INOCALC, INVEC, iOrbOnly, iOrbTyp, IORDEM, iOverwr, IPCMROOT, IPHNAME, IPR, IPT2, iRlxRoot, IROOT, &
+          IRotPsi, ISAVE_EXP, ISCF, ISPDEN, ISTORD, ISTORP, ISUPSM, ISYMBB, ITCORE, ITER, ITERCI, ITERSX, ITMAX, iToc, IXMSP, &
+          IXSYM, IZROT, JBLB, JBLBM, JCJ, kIvo, KSDFT, KSDFT_TEMP, KTIGHT, l_casdft, Lowdin_On, LOWMS, LROOTS, lSquare, LVSHFT, &
+          MALTER, MAXALTER, MAXIT, MAXJT, MAXORBOUT, n_Det, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NDET, NDIMSX, &
+          NewFock, NFINT, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, NROOT, NROOTS, NSEC, NSEL, NTIT, NTOT3, NTOT4, OutFmt1, OutFmt2, &
+          POTNUC, PRETHR, PROTHR, PRWTHR, PURIFY, QNSTEP, QNUPDT, RFpert, RLXGRD, ROTMAX, S, Start_Vectors, SXDAMP, SXSEL, SXSHFT, &
+          THFACT, THRE, THREN, THRSX, THRTE, TITLE, TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA, VIA_DFT, WEIGHT
 
 end module rasscf_global

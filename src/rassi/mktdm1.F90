@@ -35,8 +35,7 @@ real(kind=wp), intent(in) :: DET1(*), DET2(*)
 real(kind=wp), intent(out) :: SIJ, TDM1(NASHT,NASHT), TSDM1(NASHT,NASHT), WTDM1(NASHT,NASHT)
 integer(kind=iwp) :: IORB, ISORB, ISYOP, ITABS, IUABS, JORB, JSORB, MS2OP, NASORB, NSPD1
 real(kind=wp) :: CGCOEF, FACT, GAA, GAB, GBA, GBB, RED, S1, S2, SM, SM1, SM2, TMATEL
-real(kind=wp), allocatable :: SPD1(:)
-real(kind=wp), allocatable :: TDMAA(:), TDMBB(:)
+real(kind=wp), allocatable :: SPD1(:), TDMAA(:), TDMBB(:)
 real(kind=wp), external :: OVERLAP_RASSI
 
 ! Pick out nr of active orbitals from orbital table:

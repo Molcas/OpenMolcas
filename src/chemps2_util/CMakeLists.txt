@@ -24,7 +24,15 @@ if (CHEMPS2)
        molpro2psi.F90
   )
 else ()
-  set (sources chemps2_stubs.F90)
+  set (sources
+       stubs/chemps2_densi_rasscf.F90
+       stubs/chemps2_load2pdm.F90
+       stubs/chemps2_load3pdm.F90
+       stubs/chemps2_load3pdm_all.F90
+       stubs/chemps2_tran2pdm.F90
+       stubs/chemps2_tran3pdm.F90
+       stubs/chemps2ctl.F90
+  )
 endif ()
 # The AS_Solver adapter and its data are always compiled
 list (APPEND sources chemps2_data.F90 chemps2_solver.F90)

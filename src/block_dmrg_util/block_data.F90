@@ -16,19 +16,19 @@
 
 module Block_Data
 
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-integer(kind=iwp) :: ISPIN = 1, lRoots = 1, MxDMRG = 0, NAC = 0, NACPAR = 0, NACPR2 = 0, NACTEL = 0, NASH(8) = 0, NRS2T = 0, &
-                     NSYM = 1, STSYM = 1, iOrbTyp = 0
-real(kind=wp) :: ROTMAX = 0.0_wp, THRE = 1.0e-8_wp
+integer(kind=iwp) :: iOrbTyp = 0, ISPIN = 1, lRoots = 1, MxDMRG = 0, NAC = 0, NACPAR = 0, NACPR2 = 0, NACTEL = 0, NASH(8) = 0, &
+                     NRS2T = 0, NSYM = 1, STSYM = 1
+real(kind=wp) :: ROTMAX = Zero, THRE = 1.0e-8_wp
 logical(kind=iwp) :: Do3RDM = .false.
 integer(kind=iwp), allocatable :: HFOCC(:)
 real(kind=wp), allocatable :: Energy(:)
 
-public :: Do3RDM, Energy, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NRS2T, NSYM, ROTMAX, STSYM, &
-          THRE
+public :: Do3RDM, Energy, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NRS2T, NSYM, ROTMAX, STSYM, THRE
 
 end module Block_Data

@@ -17,11 +17,14 @@
 
 module qcmaquis_interface_utility_routines
 
-use qcmaquis_interface_cfg
 use DMRG_Backends, only: Backend_Not_Available
 use Definitions, only: wp, iwp
 
 implicit none
+private
+
+public :: fiedlerorder_length, file_name_generator, find_qcmaquis_keyword, lower_to_upper, pretty_print_util, print_dmrg_info, &
+          qcmaquis_interface_fcidump, str
 
 contains
 
@@ -45,9 +48,8 @@ subroutine file_name_generator(iroot,prototype_name,suffix,generated_name)
 end subroutine file_name_generator
 
 subroutine find_qcmaquis_keyword(input_string,strdim,keyword,location)
+  character(len=500), intent(in) :: input_string(*), keyword
   integer(kind=iwp), intent(in) :: strdim
-  character(len=500), intent(in) :: input_string(*)
-  character(len=500), intent(in) :: keyword
   integer(kind=iwp), intent(inout) :: location
   call Backend_Not_Available('QCMaquis','find_qcmaquis_keyword')
   unused_var(input_string(1))
@@ -77,9 +79,9 @@ end subroutine pretty_print_util
 
 subroutine print_dmrg_info(lupri,fmt2,switch,start_guess,nroots,thre)
   integer(kind=iwp), intent(in) :: lupri, switch, nroots
-  real(kind=wp), intent(in) :: thre
   character(len=8), intent(in) :: fmt2
   character(len=100), intent(inout) :: start_guess
+  real(kind=wp), intent(in) :: thre
   call Backend_Not_Available('QCMaquis','print_dmrg_info')
   unused_var(lupri)
   unused_var(fmt2)

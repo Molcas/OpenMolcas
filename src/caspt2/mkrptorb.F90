@@ -29,18 +29,14 @@ use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use caspt2_qmc_interface, only: DoFCIQMC, NonDiagonal
 use caspt2_global, only: IDCIEX, IDTCEX, LUCIEX
-use caspt2_module, only: EPS, EPSA, EPSE, EPSI, iSCF, nBas, nConf, nDel, nFro, nIsh, nOMx, nOrb, nRas1, nRas2, nRas3, nSsh, &
-                         nState, nSym
-use caspt2_module, only: DoCumulant
-use caspt2_module, only: jState, nAshT
-use Constants, only: Zero
-use caspt2_module, only: mState
+use caspt2_module, only: DMRG, DoCumulant, EPS, EPSA, EPSE, EPSI, iSCF, jState, mState, nAshT, nBas, nConf, nDel, nFro, nIsh, &
+                         nOMx, nOrb, nRas1, nRas2, nRas3, nSsh, nState, nSym
 use InputData, only: Input
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_rotate_rdms
-use caspt2_module, only: DMRG
 use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -49,10 +45,8 @@ real(kind=wp), intent(in) :: FIFA(NFIFA)
 real(kind=wp), intent(out) :: TORB(NTORB)
 real(kind=wp), intent(inout) :: CMO(NCMO)
 integer(kind=iwp) :: I, ICMOEND, ICMOSTA, IDR, IDW, IEPS, IEPSA, IEPSE, IEPSI, II, IOEND, IOSTA, IST, ISYM, ITOEND, ITOSTA, NB, &
-                     NCMOSCT, NFES, NFOCK, NO, NSCT
-real(kind=wp), allocatable :: CI(:), CMO2(:), FOCK(:)
-integer(kind=iwp) :: NXMAT
-real(kind=wp), allocatable :: XMAT(:)
+                     NCMOSCT, NFES, NFOCK, NO, NSCT, NXMAT
+real(kind=wp), allocatable :: CI(:), CMO2(:), FOCK(:), XMAT(:)
 integer(kind=iwp), parameter :: iState = 1
 
 ! Allocate space for temporary square Fock matrix in each symmetry:
@@ -289,7 +283,7 @@ if (ISCF == 0) then
         write(u6,*) 'CHEMPS2> MKRPTORB assumes PSEUDOCANONICAL orbitals!'
       end if
     end if
-end if
+  end if
 end if
 
 end subroutine MKRPTORB

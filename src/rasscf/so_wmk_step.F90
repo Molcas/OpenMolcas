@@ -34,11 +34,17 @@
 module SO_WMK_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
+!> L-BFGS memory of SO-SCI (KKW-II Sec. III: m = 10 pairs)
+integer(kind=iwp), parameter :: LB_Max = 10
+!> Terms of the Taylor series of exp(X) in Mat_Expm (|X| <= trust radius <= 1)
+integer(kind=iwp), parameter :: nTaylor = 40
 !> Hybrid start: super-CI steps until max|BLB| (largest Brillouin element of
 !> the super-CI step) is below this value, then second-order steps. The
 !> super-CI path then selects the solution as in the two-step optimizer
@@ -66,9 +72,7 @@ real(kind=wp), parameter :: Switch_BLB_Default = 1.0e-2_wp
 !> trips the guard. Disagree_Factor: normal runs reduce d by 10-100 per step,
 !> the smallest reduction seen in a normal run was 12 (n2 cc-pVTZ r = 0.549),
 !> runs leaving the active space reduce it by less than 2 or let it grow.
-real(kind=wp), parameter :: Disagree_Floor = 1.0e-4_wp, Disagree_Factor = 0.5_wp
-!> L-BFGS memory of SO-SCI (KKW-II Sec. III: m = 10 pairs)
-integer(kind=iwp), parameter :: LB_Max = 10
+real(kind=wp), parameter :: Disagree_Factor = 0.5_wp, Disagree_Floor = 1.0e-4_wp
 !> L-BFGS pair acceptance: y.s > LB_Curv_Min |y||s| (positive curvature) and
 !> s.(B s) > LB_Curv_Min |s|^2 with B the model Hessian updated by the pairs
 !> before (the base Hessian of the AH step may be indefinite, so B s need not
@@ -78,12 +82,10 @@ real(kind=wp), parameter :: LB_Curv_Min = 1.0e-10_wp
 !> Trust_Min) if actual/predicted < 0.25, multiplied by Trust_Grow (up to
 !> Trust_Max) if > 0.75 at the boundary; a predicted change below Pred_Min
 !> carries no information (ratio 1/2: no change)
-real(kind=wp), parameter :: Trust_Min = 0.02_wp, Trust_Grow = 1.5_wp, Trust_Max = 1.0_wp, Pred_Min = 1.0e-10_wp
+real(kind=wp), parameter :: Pred_Min = 1.0e-10_wp, Trust_Grow = 1.5_wp, Trust_Max = 1.0_wp, Trust_Min = 0.02_wp
 !> ... the ratio limits (Fletcher, JJ84 Sec. III.A) and the fraction of the
 !> trust radius at which a step counts as at the boundary
-real(kind=wp), parameter :: Ratio_Bad = 0.25_wp, Ratio_Good = 0.75_wp, Bound_Frac = 0.99_wp
-!> Terms of the Taylor series of exp(X) in Mat_Expm (|X| <= trust radius <= 1)
-integer(kind=iwp), parameter :: nTaylor = 40
+real(kind=wp), parameter :: Bound_Frac = 0.99_wp, Ratio_Bad = 0.25_wp, Ratio_Good = 0.75_wp
 
 !> development printout of the second-order steps (RASSCF print level
 !> IPRLOC(4) >= DEBUG; set in WMK_Init); the normal output is the
@@ -92,7 +94,7 @@ logical(kind=iwp) :: Dbg_Print = .false.
 
 type, extends(Orbital_Step_t) :: WMK_Step_t
   real(kind=wp) :: Trust = 0.3_wp             !< largest element of one micro step dR
-  real(kind=wp) :: Trust_Tot = 0.5_wp         !< largest element of T = U - 1 in a macroiteration
+  real(kind=wp) :: Trust_Tot = Half         !< largest element of T = U - 1 in a macroiteration
   real(kind=wp) :: Switch_BLB = Switch_BLB_Default  !< switch threshold on max|BLB| (hybrid start)
   real(kind=wp) :: Last_BLB = huge(1.0_wp)    !< max|BLB| of the last super-CI step
   !> .true. once switched to second-order steps; stays so for the rest of this
@@ -114,7 +116,7 @@ type, extends(Orbital_Step_t) :: WMK_Step_t
   logical(kind=iwp) :: Mem_Locked = .false.    !< too little memory for the second-order steps
   logical(kind=iwp) :: Have_Solver_State = .false.  !< the CI solver saved its state at the switch
   logical(kind=iwp) :: Restored_Now = .false.  !< this iteration restored the switch (or start) orbitals
-  real(kind=wp) :: E_Prev = 0.0_wp, E_Pred = 0.0_wp  !< energy and predicted E^(2) of the previous macroiteration
+  real(kind=wp) :: E_Prev = Zero, E_Pred = Zero  !< energy and predicted E^(2) of the previous macroiteration
   logical(kind=iwp) :: Have_Prev = .false., At_Boundary = .false., Initialized = .false.
   integer(kind=iwp) :: Max_Micro = 30, Max_Internal = 10
   !> the second-order step (SO_Method of MCSCF_Optimizer, set in WMK_Init):
@@ -144,21 +146,21 @@ contains
 !> otherwise. Arguments as for SXCTL.
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: SO_Memory_Need, SO_Supported
-  use rasscf_global, only: CBLBM
+  use rasscf_global, only: CBLBM, NACPAR, NACPR2
   use RAS_Solver, only: Solver_Restore_State, Solver_Save_State
   use Active_Space_Check, only: Act_Deficit
-  use Orbital_Spaces, only: nSym, nTot2
-  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-  use Constants, only: Zero, One
+  use Orbital_Spaces, only: nSym, nTot, nTot1, nTot2
+  use stdalloc, only: mma_maxDBLE
+  use Constants, only: One
   use Definitions, only: RtoB
-  class(WMK_Step_t),intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  class(WMK_Step_t), intent(inout) :: this
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: iRc, MaxDbl, nNeed
-  integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
   real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw, Def_SX
+  integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
 
   this%Restored_Now = .false.
   if (.not. this%Initialized) then
@@ -174,7 +176,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     nNeed = SO_Memory_Need(this%Method == SO_SOSCI)
     if (nNeed > MaxDbl) then
       write(u6,'(6X,A,I0,A,I0,A)') 'Second-order steps need ',nNeed*RtoB/MB,' MB, available ',MaxDbl*RtoB/MB, &
-        ' MB (MOLCAS_MEM): super-CI steps only'
+                                   ' MB (MOLCAS_MEM): super-CI steps only'
       this%Locked = .true.
       this%Mem_Locked = .true.
     else
@@ -269,9 +271,9 @@ end subroutine WMK_Step
 subroutine WMK_Print_Settings(left)
   use SO_Dense, only: SO_Supported
   integer(kind=iwp), intent(in) :: left
-  type(WMK_Step_t) :: Tmp
   character(len=40) :: Why
   character(len=24) :: FA, FN, FR
+  type(WMK_Step_t) :: Tmp
   write(FA,'(A,I3.3,A)') '(',left,'X,A)'
   write(FN,'(A,I3.3,A)') '(',left,'X,A,T45,I6)'
   write(FR,'(A,I3.3,A)') '(',left,'X,A,T45,ES10.3)'
@@ -303,7 +305,7 @@ end subroutine WMK_Print_Settings
 subroutine WMK_Init(this)
   use output_ras, only: IPRLOC
   use PrintLevel, only: DEBUG
-  class(WMK_Step_t),intent(inout) :: this
+  class(WMK_Step_t), intent(inout) :: this
   this%Initialized = .true.
   Dbg_Print = (IPRLOC(4) >= DEBUG)
   this%Method = SO_Method
@@ -323,28 +325,28 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
                       SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, Typ, Typ_Act, &
                       Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
-  use AS_Solver, only: AS_Info_t, AS_Problem_t
+  use AS_Solver, only: AS_Info_t
   use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
   use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, TMIN, Weight
   use CI_Input, only: NACTEL
   use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use Constants, only: Zero, One, Two, Half
-  use stdalloc, only: mma_allocate
-  class(WMK_Step_t),intent(inout) :: this
+  use Constants, only: One, Two, OneHalf
+  class(WMK_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, iInt, iMicro, k, nInt, nPar, p_, q_
+  ! Tim: development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
+  real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, T0, Tim(8), XMax
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
-  real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, XMax
   real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
-  ! development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
-  real(kind=wp) :: Tim(8), T0
 
   ! the densities and orbitals of this macroiteration (before SXCTL,
   ! which reorders P)
-  allocate(C0(nTot2),Dp(NACPAR),Pcur(NACPR2))
+  call mma_allocate(C0,nTot2,Label='C0')
+  call mma_allocate(Dp,NACPAR,Label='Dp')
+  call mma_allocate(Pcur,NACPR2,Label='Pcur')
   C0(:) = CMO(1:nTot2)
   Dp(:) = D(1:NACPAR)
   Pcur(:) = P(1:NACPR2)
@@ -358,8 +360,14 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call SO_Dense_Setup(Dp,Pcur)
   call SO_Orbitals(C0)
   call Tick(2)
-  allocate(G(nOrbT,nOrbT),At(nOrbT,nOrbT),Rm(nOrbT,nOrbT),Um(nOrbT,nOrbT),Tm(nOrbT,nOrbT),Wm(nOrbT,nOrbT),Xm(nOrbT,nOrbT), &
-           Uint(nOrbT,nOrbT))
+  call mma_allocate(G,nOrbT,nOrbT,Label='G')
+  call mma_allocate(At,nOrbT,nOrbT,Label='At')
+  call mma_allocate(Rm,nOrbT,nOrbT,Label='Rm')
+  call mma_allocate(Um,nOrbT,nOrbT,Label='Um')
+  call mma_allocate(Tm,nOrbT,nOrbT,Label='Tm')
+  call mma_allocate(Wm,nOrbT,nOrbT,Label='Wm')
+  call mma_allocate(Xm,nOrbT,nOrbT,Label='Xm')
+  call mma_allocate(Uint,nOrbT,nOrbT,Label='Uint')
   ! non-redundant rotations (all), and the internal ones (active-inactive)
   nPar = 0
   nInt = 0
@@ -370,7 +378,10 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) nInt = nInt+1
     end do
   end do
-  allocate(Pp(nPar),Pq(nPar),Ip(nInt),Iq(nInt))
+  call mma_allocate(Pp,nPar,Label='Pp')
+  call mma_allocate(Pq,nPar,Label='Pq')
+  call mma_allocate(Ip,nInt,Label='Ip')
+  call mma_allocate(Iq,nInt,Label='Iq')
   nPar = 0
   nInt = 0
   do p_=1,nOrbT
@@ -429,7 +440,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if (Ratio < Ratio_Bad) then
       this%Trust_Tot = max(0.05_wp,Half*this%Trust_Tot)
     else if ((Ratio > Ratio_Good) .and. this%At_Boundary) then
-      this%Trust_Tot = min(1.5_wp,1.5_wp*this%Trust_Tot)
+      this%Trust_Tot = min(OneHalf,OneHalf*this%Trust_Tot)
     end if
     if (Dbg_Print) write(u6,'(1X,A,F10.4,A,F8.4)') 'WMK: actual/predicted energy change',Ratio,'  trust radius',this%Trust_Tot
   end if
@@ -484,15 +495,29 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   TMIN = Zero
   call Tick(5)
   if (Dbg_Print) write(u6,'(1X,A,5F9.2,A,3F9.2)') 'WMK timing (s): SXCTL, integrals, AH, CI step, E2/grad:',Tim(1:5), &
-    '  CI step = H2, solver, RDMs:',Tim(6:8)
+                                                  '  CI step = H2, solver, RDMs:',Tim(6:8)
 
   ! new orbitals C0 Uint U
   call SO_SymGemm('BB','N','N',One,Uint,Um,Zero,Wm)
   call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
   call SO_Dense_Free()
-  deallocate(C0,Dp,Pcur,G,At,Rm,Um,Tm,Wm,Xm,Uint,Pp,Pq,Ip,Iq)
+  call mma_deallocate(C0)
+  call mma_deallocate(Dp)
+  call mma_deallocate(Pcur)
+  call mma_deallocate(G)
+  call mma_deallocate(At)
+  call mma_deallocate(Rm)
+  call mma_deallocate(Um)
+  call mma_deallocate(Tm)
+  call mma_deallocate(Wm)
+  call mma_deallocate(Xm)
+  call mma_deallocate(Uint)
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_deallocate(Ip)
+  call mma_deallocate(Iq)
 
-contains
+  contains
 
   subroutine Tick(iT)
     integer(kind=iwp), intent(in) :: iT
@@ -524,16 +549,18 @@ contains
     integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
     real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
-    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
-    real(kind=wp) :: DMx, XMx2, QZ(nP,0), QZ1(0)  ! no BFGS correction for WMK
     integer(kind=iwp) :: m
+    ! QZ, QZ1: no BFGS correction for WMK
+    real(kind=wp) :: DMx, QZ(nP,0), QZ1(0), XMx2
+    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
     call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,0,QZ,QZ,QZ1,QZ1)
     if (SO_Check_Requested()) then
-      allocate(dR2(nOrbT,nOrbT))
+      call mma_allocate(dR2,nOrbT,nOrbT,Label='dR2')
       call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR2,XMx2)
       write(u6,'(1X,A,2ES12.4,A,ES12.4)') 'WMK AH check: max|dR| Davidson/dense',XMx,XMx2,'  max|diff|',maxval(abs(dR-dR2))
       ! exact Hessian diagonal at U = 1 against unit-vector products (at the current U)
-      allocate(Hd(nP),HRc(nOrbT,nOrbT))
+      call mma_allocate(Hd,nP,Label='Hd')
+      call mma_allocate(HRc,nOrbT,nOrbT,Label='HRc')
       call SO_Hess_Diag(nP,Lp,Lq,Hd)
       DMx = Zero
       do m=1,nP
@@ -544,8 +571,9 @@ contains
         DMx = max(DMx,abs(HRc(Lp(m),Lq(m))-Hd(m)))
       end do
       write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',maxval(abs(Uc-Ident()))
-      deallocate(Hd,HRc)
-      deallocate(dR2)
+      call mma_deallocate(Hd)
+      call mma_deallocate(HRc)
+      call mma_deallocate(dR2)
     end if
   end subroutine AH_Solve
 
@@ -556,10 +584,12 @@ contains
     integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
     real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
-    real(kind=wp), allocatable :: AH(:,:), Ev(:), HR(:,:), Work(:)
+    integer(kind=iwp) :: ii, info, jj, lWork
     real(kind=wp) :: Scal
-    integer(kind=iwp) :: ii, jj, info, lWork
-    allocate(AH(nP+1,nP+1),Ev(nP+1),HR(nOrbT,nOrbT))
+    real(kind=wp), allocatable :: AH(:,:), Ev(:), HR(:,:), Work(:)
+    call mma_allocate(AH,nP+1,nP+1,Label='AH')
+    call mma_allocate(Ev,nP+1,Label='Ev')
+    call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
     AH(:,:) = Zero
     do ii=1,nP
       AH(1,ii+1) = Gc(Lp(ii),Lq(ii))
@@ -574,7 +604,7 @@ contains
     end do
     AH(:,:) = Half*(AH(:,:)+transpose(AH(:,:)))
     lWork = max(1,3*(nP+1))
-    allocate(Work(lWork))
+    call mma_allocate(Work,lWork,Label='Work')
     call DSYEV_('V','U',nP+1,AH,nP+1,Ev,Work,lWork,info)
     if (info /= 0) call Abend()
     XMx = Zero
@@ -598,27 +628,43 @@ contains
       dR(Lp(ii),Lq(ii)) = Scal*AH(ii+1,1)
       dR(Lq(ii),Lp(ii)) = -dR(Lp(ii),Lq(ii))
     end do
-    deallocate(AH,Ev,HR,Work)
+    call mma_deallocate(AH)
+    call mma_deallocate(Ev)
+    call mma_deallocate(HR)
+    call mma_deallocate(Work)
   end subroutine AH_Solve_Dense
 
   !> CI step with H^(2)(T) through the solver interface; new averaged densities
   subroutine CI_Step(Tc)
     real(kind=wp), intent(in) :: Tc(nOrbT,nOrbT)
-    real(kind=wp), allocatable :: h1(:), g2(:), Energy(:), Dtmp(:), DStmp(:), Ptmp(:), PAtmp(:)
-    real(kind=wp) :: Ec2, Wgt
     integer(kind=iwp) :: jRoot, kRoot
-    type(AS_Problem_t) :: P2
+    real(kind=wp) :: E_Save, Ec2, Wgt
+    logical(kind=iwp) :: R_Save
     type(AS_Info_t) :: CI_Info
-    allocate(h1(NACPAR),g2(NACPR2),Energy(lRoots),Dtmp(NAC**2),DStmp(NAC**2),Ptmp(NACPR2),PAtmp(NACPR2))
+    real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Energy(:), g2(:), h1(:), PAtmp(:), Ptmp(:)
+    call mma_allocate(h1,NACPAR,Label='h1')
+    call mma_allocate(g2,NACPR2,Label='g2')
+    call mma_allocate(Energy,lRoots,Label='Energy')
+    call mma_allocate(Dtmp,NAC**2,Label='Dtmp')
+    call mma_allocate(DStmp,NAC**2,Label='DStmp')
+    call mma_allocate(Ptmp,NACPR2,Label='Ptmp')
+    call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
     call Tick(4)
     call SO_Pack_H2(Tc,NACTEL,h1,g2,Ec2)
     call Tick(6)
-    P2 = Problem
-    P2%h1 = h1
-    P2%g2 = g2
-    P2%E_Core = Ec2
-    P2%Restart = .true.
-    call Solver%solve(P2,Energy,CI_Info)
+    ! the problem with H^(2)(T): its integrals in place of the current ones
+    ! (exchanged, and back after the solve; no copy of the problem)
+    E_Save = Problem%E_Core
+    R_Save = Problem%Restart
+    call DSWAP_(NACPAR,Problem%h1,1,h1,1)
+    call DSWAP_(NACPR2,Problem%g2,1,g2,1)
+    Problem%E_Core = Ec2
+    Problem%Restart = .true.
+    call Solver%solve(Problem,Energy,CI_Info)
+    call DSWAP_(NACPAR,Problem%h1,1,h1,1)
+    call DSWAP_(NACPR2,Problem%g2,1,g2,1)
+    Problem%E_Core = E_Save
+    Problem%Restart = R_Save
     call Tick(7)
     Dp(:) = Zero
     Pcur(:) = Zero
@@ -637,15 +683,23 @@ contains
     end do
     call SO_Set_Densities(Dp,Pcur)
     call Tick(8)
-    deallocate(h1,g2,Energy,Dtmp,DStmp,Ptmp,PAtmp)
+    call mma_deallocate(h1)
+    call mma_deallocate(g2)
+    call mma_deallocate(Energy)
+    call mma_deallocate(Dtmp)
+    call mma_deallocate(DStmp)
+    call mma_deallocate(Ptmp)
+    call mma_deallocate(PAtmp)
   end subroutine CI_Step
 
   !> Gradient and Hessian at U (not 1) against finite differences of
   !> E^(2)(U exp(eps dR) - 1), fixed densities
   subroutine FD_Check_T()
-    real(kind=wp) :: Ep, Em, E0, Eps, gv, vHv
-    real(kind=wp), allocatable :: Up(:,:), HR(:,:)
-    allocate(Up(nOrbT,nOrbT),HR(nOrbT,nOrbT))
+    integer(kind=iwp) :: i
+    real(kind=wp) :: E0, Em, Ep, Eps, gv, vHv
+    real(kind=wp), allocatable :: HR(:,:), Up(:,:)
+    call mma_allocate(Up,nOrbT,nOrbT,Label='Up')
+    call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
     Eps = 1.0e-4_wp
     E0 = SO_E2_Orbital(Um-Ident())
     call Expm(Eps*Rm,Xm)
@@ -662,8 +716,9 @@ contains
       vHv = vHv+Rm(Pp(i),Pq(i))*HR(Pp(i),Pq(i))
     end do
     write(u6,'(1X,A,2ES16.8,A,2ES16.8)') 'WMK FD check at U: g.v anal/FD',gv,(Ep-Em)/(Two*Eps),'  v.H.v anal/FD',vHv, &
-      (Ep+Em-Two*E0)/Eps**2
-    deallocate(Up,HR)
+                                         (Ep+Em-Two*E0)/Eps**2
+    call mma_deallocate(Up)
+    call mma_deallocate(HR)
   end subroutine FD_Check_T
 
 end subroutine WMK_Second_Order
@@ -676,27 +731,30 @@ end subroutine WMK_Second_Order
 !> diagonal preconditioner (exact Hessian diagonal at U = 1)
 subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,IsA,nIter)
   use SO_Dense, only: SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Half
-  integer(kind=iwp), intent(in) :: nOrbT
-  integer(kind=iwp), intent(in) :: nP, Lp(nP), Lq(nP)
-  real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
+  use Constants, only: One, Two
+  !> BFGS correction (SO-SCI with L-BFGS; nQN = 0 otherwise): B v = H v + sum_j
+  !> [QY_j (QY_j.v)/QRY_j - QW_j (QW_j.v)/QRW_j] with nQN accepted pairs (QY:
+  !> gradient changes, QW = B_(j-1) s_j, QRY = y.s > 0, QRW = s.W > 0)
+  integer(kind=iwp), intent(in) :: nOrbT, nP, Lp(nP), Lq(nP), nQN
+  real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst, QY(nP,nQN), QW(nP,nQN), QRY(nQN), QRW(nQN)
   real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
   !> SO-SCI (optional): the mask of the active rotations; the mixed Hessian
   !> (SO_HessVec_Mixed) at U = 1 is used then (Uc, Atc not referenced)
   logical(kind=iwp), intent(in), optional :: IsA(nOrbT,nOrbT)
   integer(kind=iwp), intent(out), optional :: nIter  !< Davidson iterations used
-  !> BFGS correction (SO-SCI with L-BFGS; nQN = 0 otherwise): B v = H v + sum_j
-  !> [QY_j (QY_j.v)/QRY_j - QW_j (QW_j.v)/QRW_j] with nQN accepted pairs (QY:
-  !> gradient changes, QW = B_(j-1) s_j, QRY = y.s > 0, QRW = s.W > 0)
-  integer(kind=iwp), intent(in) :: nQN
-  real(kind=wp), intent(in) :: QY(nP,nQN), QW(nP,nQN), QRY(nQN), QRW(nQN)
+  integer(kind=iwp) :: iBis, ii, iIt, jj, nB
+  real(kind=wp) :: Den, Gnrm, Hi, Lam, Lo, Mu, RNrm, Tol, v0
+  real(kind=wp), allocatable :: Bv(:,:), c(:), gv(:), Hd(:), HdE(:), HR(:,:), r(:), Rv(:,:), Sv(:,:), x(:)
   integer(kind=iwp), parameter :: MaxSub = 40
-  real(kind=wp), allocatable :: HdE(:)
-  real(kind=wp), allocatable :: Bv(:,:), Sv(:,:), gv(:), Hd(:), x(:), r(:), HR(:,:), Rv(:,:), c(:)
-  real(kind=wp) :: Gnrm, Lam, Lo, Hi, Mu, RNrm, Tol, Den, v0
-  integer(kind=iwp) :: ii, jj, iIt, nB, iBis
-  allocate(Bv(nP,MaxSub),Sv(nP,MaxSub),gv(nP),Hd(nP),x(nP),r(nP),HR(nOrbT,nOrbT),Rv(nOrbT,nOrbT),c(MaxSub))
+  call mma_allocate(Bv,nP,MaxSub,Label='Bv')
+  call mma_allocate(Sv,nP,MaxSub,Label='Sv')
+  call mma_allocate(gv,nP,Label='gv')
+  call mma_allocate(Hd,nP,Label='Hd')
+  call mma_allocate(x,nP,Label='x')
+  call mma_allocate(r,nP,Label='r')
+  call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
+  call mma_allocate(Rv,nOrbT,nOrbT,Label='Rv')
+  call mma_allocate(c,MaxSub,Label='c')
   do ii=1,nP
     gv(ii) = Gc(Lp(ii),Lq(ii))
   end do
@@ -715,7 +773,15 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
   dR(:,:) = Zero
   XMx = Zero
   if (Gnrm < 1.0e-14_wp) then
-    deallocate(Bv,Sv,gv,Hd,x,r,HR,Rv,c)
+    call mma_deallocate(Bv)
+    call mma_deallocate(Sv)
+    call mma_deallocate(gv)
+    call mma_deallocate(Hd)
+    call mma_deallocate(x)
+    call mma_deallocate(r)
+    call mma_deallocate(HR)
+    call mma_deallocate(Rv)
+    call mma_deallocate(c)
     return
   end if
   Tol = max(1.0e-2_wp*Gnrm,1.0e-10_wp)
@@ -784,9 +850,17 @@ subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,Is
   end do
   if (Dbg_Print) write(u6,'(1X,A,I4,A,ES10.2,A,F8.3)') 'WMK AH Davidson: its',nB,'  |res|',RNrm,'  lambda',Lam
   if (present(nIter)) nIter = nB
-  deallocate(Bv,Sv,gv,Hd,x,r,HR,Rv,c)
+  call mma_deallocate(Bv)
+  call mma_deallocate(Sv)
+  call mma_deallocate(gv)
+  call mma_deallocate(Hd)
+  call mma_deallocate(x)
+  call mma_deallocate(r)
+  call mma_deallocate(HR)
+  call mma_deallocate(Rv)
+  call mma_deallocate(c)
 
-contains
+  contains
 
   subroutine HVec(b,sv_)
     real(kind=wp), intent(in) :: b(nP)
@@ -815,10 +889,12 @@ contains
   subroutine Sub_Solve(Lm,xx,Mu_,cc)
     real(kind=wp), intent(in) :: Lm
     real(kind=wp), intent(out) :: xx(nP), Mu_, cc(MaxSub)
-    real(kind=wp), allocatable :: M(:,:), Ev(:), Wk(:)
-    real(kind=wp) :: Big, w0
     integer(kind=iwp) :: a, b, info, iSel
-    allocate(M(nB+1,nB+1),Ev(nB+1),Wk(3*(nB+1)))
+    real(kind=wp) :: Big, w0
+    real(kind=wp), allocatable :: Ev(:), M(:,:), Wk(:)
+    call mma_allocate(M,nB+1,nB+1,Label='M')
+    call mma_allocate(Ev,nB+1,Label='Ev')
+    call mma_allocate(Wk,3*(nB+1),Label='Wk')
     M(:,:) = Zero
     do a=1,nB
       M(1,a+1) = Lm*dot_product(gv,Bv(:,a))
@@ -846,7 +922,9 @@ contains
     do a=1,nB
       xx(:) = xx(:)+cc(a)*Bv(:,a)
     end do
-    deallocate(M,Ev,Wk)
+    call mma_deallocate(M)
+    call mma_deallocate(Ev)
+    call mma_deallocate(Wk)
   end subroutine Sub_Solve
 
 end subroutine AH_Davidson
@@ -865,24 +943,21 @@ end subroutine AH_Davidson
 !> iterations. SXCTL is called first for the bookkeeping and the guard.
 !> Arguments as for WMK_Second_Order.
 subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec_Mixed, &
-                      SO_Is_Rotation, SO_Orbitals, Typ, Typ_Act
+  use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec_Mixed, SO_Is_Rotation, &
+                      SO_Orbitals, Typ, Typ_Act
   use rasscf_global, only: ECAS, ITERSX, NACPAR, NACPR2, QNSTEP, QNUPDT, TMIN
   use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Half
-  class(WMK_Step_t),intent(inout) :: this
+  class(WMK_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, nIt, nPar, p_, q_
-  integer(kind=iwp), allocatable :: Pp(:), Pq(:)
-  logical(kind=iwp), allocatable :: IsA(:,:)
+  integer(kind=iwp) :: i, j, nIt, nPar, nQ, p_, q_
   real(kind=wp) :: E0, gx, Ratio, xHx, XMax
-  integer(kind=iwp) :: j, nQ
-  real(kind=wp), allocatable :: C0(:), Dp(:), FI0(:), Pcur(:), G(:,:), HR(:,:), Rm(:,:), Wm(:,:), Dum(:,:), gv(:), xv(:), QY(:,:), &
-                                QW(:,:), QRY(:), QRW(:)
+  integer(kind=iwp), allocatable :: Pp(:), Pq(:)
+  real(kind=wp), allocatable :: C0(:), Dp(:), Dum(:,:), FI0(:), G(:,:), gv(:), HR(:,:), Pcur(:), QRW(:), QRY(:), QW(:,:), QY(:,:), &
+                                Rm(:,:), Wm(:,:), xv(:)
+  logical(kind=iwp), allocatable :: IsA(:,:)
 
   ! the densities and orbitals of this macro iteration (before SXCTL, which reorders P)
   call mma_allocate(C0,nTot2,Label='SOSCI_C0')
@@ -1047,7 +1122,7 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_deallocate(QRY)
   call mma_deallocate(QRW)
 
-contains
+  contains
 
   !> w = B_k v for the model Hessian with the first k accepted BFGS pairs (QY, QW,
   !> QRY, QRW; parameter space)
@@ -1076,13 +1151,12 @@ end subroutine SOSCI_Second_Order
 !> by the Taylor series (nTaylor terms; |X| is limited by the trust radii)
 subroutine Mat_Expm(n,X,Y)
   use SO_Dense, only: SO_SymGemm
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
+  use Constants, only: One
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: X(n,n)
   real(kind=wp), intent(out) :: Y(n,n)
-  real(kind=wp), allocatable :: Term(:,:), Tmp(:,:)
   integer(kind=iwp) :: m
+  real(kind=wp), allocatable :: Term(:,:), Tmp(:,:)
   call mma_allocate(Term,n,n,Label='Expm_Term')
   call mma_allocate(Tmp,n,n,Label='Expm_Tmp')
   Term(:,:) = Zero
@@ -1107,12 +1181,11 @@ subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
   use rasscf_global, only: ROTMAX
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
+  use Constants, only: One
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: C0(nTot2), W(n,n)
   real(kind=wp), intent(out) :: CMO(nTot2), THMAX
-  integer(kind=iwp) :: iOffC, iOffG, iSym, m, nB, Loc2(2)
+  integer(kind=iwp) :: iOffC, iOffG, iSym, Loc2(2), m, nB
   real(kind=wp), allocatable :: X(:,:)
   CMO(:) = C0(:)
   iOffC = 0
@@ -1137,16 +1210,16 @@ end subroutine Apply_Rotation
 
 !> .true. in the iteration of a guard rejection (orbitals and CI restored)
 function WMK_Restored(this) result(Res)
-  class(WMK_Step_t),intent(in) :: this
+  class(WMK_Step_t), intent(in) :: this
   logical(kind=iwp) :: Res
   Res = this%Restored_Now
 end function WMK_Restored
 
 function WMK_Label(this) result(Label)
-  class(WMK_Step_t),intent(in) :: this
+  class(WMK_Step_t), intent(in) :: this
   character(len=16) :: Label
   Label = 'WMK (dense)'
-  if (this%Trust < 0.0_wp) Label = ''
+  if (this%Trust < Zero) Label = ''
 end function WMK_Label
 
 end module SO_WMK_Step

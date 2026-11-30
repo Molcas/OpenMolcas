@@ -31,6 +31,8 @@
 module SO_AH_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -54,8 +56,8 @@ contains
 !> (mcscf_optimizer.F90); unset or any other value: no effect.
 function SO_AH_Requested() result(Res)
   logical(kind=iwp) :: Res
+  integer(kind=iwp) :: iStat, Length
   character(len=8) :: Val
-  integer(kind=iwp) :: Length, iStat
   call get_environment_variable('MOLCAS_SO_STEP',Val,Length,iStat)
   Res = (iStat == 0) .and. ((Val(1:2) == 'AH') .or. (Val(1:2) == 'ah'))
 end function SO_AH_Requested
@@ -63,17 +65,18 @@ end function SO_AH_Requested
 subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals, SO_Supported
   use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot2
-  use Constants, only: Zero, One
+  use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
+  use Constants, only: One, Half
   class(AH_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, iOffC, iOffG, info, iSym, j, k, lWork, n, nB, nPar, p_, q_
-  integer(kind=iwp), allocatable :: Pp(:), Pq(:)
+  integer(kind=iwp) :: i, info, iOffC, iOffG, iSym, j, k, lWork, n, nB, nPar, p_, q_
   real(kind=wp) :: Scal, XMax
-  real(kind=wp), allocatable :: AH(:,:), C0(:), Ev(:), G(:,:), HR(:,:), R(:,:), T(:,:), U(:,:), W(:,:), Work(:), Rb(:,:)
+  integer(kind=iwp), allocatable :: Pp(:), Pq(:)
+  real(kind=wp), allocatable :: AH(:,:), C0(:), Ev(:), G(:,:), HR(:,:), R(:,:), Rb(:,:), T(:,:), U(:,:), W(:,:), Work(:)
 
   if ((IFINAL /= 0) .or. (.not. SO_Supported())) then
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
@@ -82,11 +85,13 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 
   ! the AH step for the current orbitals and densities (before SXCTL,
   ! which reorders P)
-  allocate(C0(nTot2))
+  call mma_allocate(C0,nTot2,Label='C0')
   C0(:) = CMO(1:nTot2)
   call SO_Dense_Setup(D,P)
   call SO_Orbitals(C0)
-  allocate(G(nOrbT,nOrbT),HR(nOrbT,nOrbT),R(nOrbT,nOrbT))
+  call mma_allocate(G,nOrbT,nOrbT,Label='G')
+  call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
+  call mma_allocate(R,nOrbT,nOrbT,Label='R')
   call SO_Gradient(G)
   nPar = 0
   do p_=1,nOrbT
@@ -94,7 +99,10 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       if (SO_Is_Rotation(p_,q_)) nPar = nPar+1
     end do
   end do
-  allocate(Pp(nPar),Pq(nPar),AH(nPar+1,nPar+1),Ev(nPar+1))
+  call mma_allocate(Pp,nPar,Label='Pp')
+  call mma_allocate(Pq,nPar,Label='Pq')
+  call mma_allocate(AH,nPar+1,nPar+1,Label='AH')
+  call mma_allocate(Ev,nPar+1,Label='Ev')
   nPar = 0
   do p_=1,nOrbT
     do q_=1,p_-1
@@ -118,11 +126,11 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     end do
   end do
   ! symmetrize (numerical noise) and diagonalize
-  AH(:,:) = 0.5_wp*(AH(:,:)+transpose(AH(:,:)))
+  AH(:,:) = Half*(AH(:,:)+transpose(AH(:,:)))
   lWork = max(1,3*(nPar+1))
-  allocate(Work(lWork))
+  call mma_allocate(Work,lWork,Label='Work')
   call DSYEV_('V','U',nPar+1,AH,nPar+1,Ev,Work,lWork,info)
-  deallocate(Work)
+  call mma_deallocate(Work)
   if (info /= 0) then
     write(u6,*) 'AH_Step: DSYEV failed, info =',info
     call Abend()
@@ -163,7 +171,10 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     n = nOrbSO(iSym)
     nB = nBas(iSym)
     if (n > 0) then
-      allocate(U(n,n),T(n,n),W(n,n),Rb(n,n))
+      call mma_allocate(U,n,n,Label='U')
+      call mma_allocate(T,n,n,Label='T')
+      call mma_allocate(W,n,n,Label='W')
+      call mma_allocate(Rb,n,n,Label='Rb')
       Rb(:,:) = R(iOffG+1:iOffG+n,iOffG+1:iOffG+n)
       U(:,:) = Zero
       T(:,:) = Zero
@@ -177,15 +188,25 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         U(:,:) = U(:,:)+T(:,:)
       end do
       call DGEMM_('N','N',nB,n,n,One,C0(iOffC+1),nB,U,n,Zero,CMO(iOffC+1),nB)
-      deallocate(U,T,W,Rb)
+      call mma_deallocate(U)
+      call mma_deallocate(T)
+      call mma_deallocate(W)
+      call mma_deallocate(Rb)
     end if
     iOffC = iOffC+nB**2
     iOffG = iOffG+n
   end do
   THMAX = maxval(abs(R))
-  deallocate(C0,G,HR,R,Pp,Pq,AH,Ev)
+  call mma_deallocate(C0)
+  call mma_deallocate(G)
+  call mma_deallocate(HR)
+  call mma_deallocate(R)
+  call mma_deallocate(Pp)
+  call mma_deallocate(Pq)
+  call mma_deallocate(AH)
+  call mma_deallocate(Ev)
 
-contains
+  contains
 
   function G_Par() result(GP)
     real(kind=wp) :: GP(nPar)
@@ -201,7 +222,7 @@ function AH_Label(this) result(Label)
   class(AH_Step_t), intent(in) :: this
   character(len=16) :: Label
   Label = 'AH (dense)'
-  if (this%Trust < 0.0_wp) Label = ''
+  if (this%Trust < Zero) Label = ''
 end function AH_Label
 
 end module SO_AH_Step

@@ -34,6 +34,7 @@
 module QCMaquis_Solver
 
 use AS_Solver, only: AS_Info_t, AS_Is_True, AS_Line_Len, AS_Option_Pairs, AS_Problem_t, AS_Solver_t
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -68,9 +69,9 @@ contains
 subroutine QCM_Setup(this,Problem,Options,iRc)
   use qcmaquis_interface, only: qcmaquis_interface_init, qcmaquis_interface_set_param, qcmaquis_interface_stdout, remove_comment
   use qcmaquis_interface_cfg, only: dmrg_input, qcmaquis_param
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   use Para_Info, only: mpp_nprocs, mpp_procid
-#endif
+# endif
   class(QCMaquis_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   character(len=*), intent(in) :: Options(:)
@@ -80,9 +81,9 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
   character(len=AS_Line_Len) :: Key
   character(len=256) :: WorkDir
   character(len=72) :: ProjectName
-  character(len=AS_Line_Len), allocatable :: Keys(:), Values(:)
   integer(kind=iwp), allocatable :: initial_occ(:,:), iroot(:)
   real(kind=wp), allocatable :: weight(:)
+  character(len=AS_Line_Len), allocatable :: Keys(:), Values(:)
 
   iRc = 0
   this%Has_Run = .false.
@@ -90,14 +91,10 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
 
   ! The QCMaquis parameters, as (key, value) lines in the order given
   call AS_Option_Pairs(Options,Keys,Values,Keep_Case=.true.)
-  if (allocated(dmrg_input%qcmaquis_input)) deallocate(dmrg_input%qcmaquis_input)
-  allocate(dmrg_input%qcmaquis_input(2*size(Keys)))
   dmrg_input%nr_qcmaquis_input_lines = 2*size(Keys)
   Have_Sweeps = .false.
   Have_M = .false.
   do i=1,size(Keys)
-    dmrg_input%qcmaquis_input(2*i-1) = Keys(i)
-    dmrg_input%qcmaquis_input(2*i) = Values(i)
     Key = Keys(i)
     call LoCase(Key)
     select case (Key)
@@ -121,17 +118,24 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
     write(u6,'(1X,A)') 'QCMaquis: the parameter max_bond_dimension (or sweep_bond_dimensions) is required'
     iRc = 1
   end if
-  if (iRc /= 0) return
+  if (iRc /= 0) then
+    call mma_deallocate(Keys)
+    call mma_deallocate(Values)
+    return
+  end if
 
   ! States in the average and initial occupations
   nRoots = size(Problem%Target_State)
-  allocate(this%Target_State,source=Problem%Target_State)
-  allocate(iroot(max(Problem%nStates,nRoots)),weight(max(Problem%nStates,nRoots)))
+  call mma_deallocate(this%Target_State,safe='*')
+  call mma_allocate(this%Target_State,nRoots,Label='QCM_Target')
+  this%Target_State(:) = Problem%Target_State(:)
+  call mma_allocate(iroot,max(Problem%nStates,nRoots),Label='iroot')
+  call mma_allocate(weight,max(Problem%nStates,nRoots),Label='weight')
   iroot(:) = 0
   weight(:) = Zero
   iroot(1:nRoots) = Problem%Target_State(:)
   weight(1:nRoots) = Problem%Weight(:)
-  allocate(initial_occ(Problem%nOrb,nRoots))
+  call mma_allocate(initial_occ,Problem%nOrb,nRoots,Label='initial_occ')
   initial_occ(:,:) = 0
   if (allocated(Problem%Guess_Occ)) then
     do j=1,min(nRoots,size(Problem%Guess_Occ,2))
@@ -157,17 +161,22 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
                                Problem%nOrb_Irrep(1:Problem%nIrrep),qcmaquis_param%conv_thresh,qcmaquis_param%M, &
                                qcmaquis_param%num_sweeps,trim(WorkDir)//'/'//trim(ProjectName),Problem%Need_2RDM,nRoots, &
                                Problem%nStates,iroot,Problem%E_Thr,weight, &
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
                                nprocs=mpp_nprocs,myrank=mpp_procid, &
-#endif
+# endif
                                initial_occ=initial_occ)
+  call mma_deallocate(iroot)
+  call mma_deallocate(weight)
+  call mma_deallocate(initial_occ)
 
   ! Pass on the parameters, without comments
-  do i=1,size(dmrg_input%qcmaquis_input)/2
-    call remove_comment(dmrg_input%qcmaquis_input(2*i-1),'//')
-    call remove_comment(dmrg_input%qcmaquis_input(2*i),'//')
-    call qcmaquis_interface_set_param(trim(dmrg_input%qcmaquis_input(2*i-1)),trim(dmrg_input%qcmaquis_input(2*i)))
+  do i=1,size(Keys)
+    call remove_comment(Keys(i),'//')
+    call remove_comment(Values(i),'//')
+    call qcmaquis_interface_set_param(trim(Keys(i)),trim(Values(i)))
   end do
+  call mma_deallocate(Keys)
+  call mma_deallocate(Values)
   call qcmaquis_interface_stdout(trim(ProjectName)//'.QCMaquis.log')
 end subroutine QCM_Setup
 
@@ -217,12 +226,12 @@ subroutine QCM_Solve(this,Problem,Energy,Info)
 
   ! The RDMs of all states, the spin density only when asked for
   call Free_RDMs(this)
-  nPair = (Problem%nOrb*(Problem%nOrb+1))/2
+  nPair = nTri_Elem(Problem%nOrb)
   doEntanglement = Problem%Need_Spin_Density
   call mma_allocate(this%d1all,nPair,Problem%nStates,Label='d1all')
   this%d1all(:,:) = Zero
   if (Problem%Need_2RDM) then
-    call mma_allocate(this%d2all,(nPair*(nPair+1))/2,Problem%nStates,Label='d2all')
+    call mma_allocate(this%d2all,nTri_Elem(nPair),Problem%nStates,Label='d2all')
     this%d2all(:,:) = Zero
   end if
   if (doEntanglement) then
@@ -407,6 +416,7 @@ subroutine QCM_Finalize(this,Problem)
     end if
   end if
   call Free_RDMs(this)
+  call mma_deallocate(this%Target_State,safe='*')
   call qcmaquis_interface_deinit()
 end subroutine QCM_Finalize
 

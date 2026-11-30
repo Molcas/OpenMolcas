@@ -30,8 +30,9 @@ module Block_Solver
 use AS_Solver, only: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Line_Len, AS_Problem_t, AS_Solver_t, AS_Unknown_Options
 use Block_Data, only: Do3RDM, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NRS2T, NSYM, ROTMAX, &
                       STSYM, THRE
-use Block_Data, only: Data_Energy => Energy
+use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -45,6 +46,7 @@ contains
   procedure :: state_rdms => Block_State_RDMs
   procedure :: label => Block_Label
   procedure :: print_settings => Block_Print_Settings
+  procedure :: finalize => Block_Finalize
 end type Block_Solver_t
 
 public :: Block_Solver_t
@@ -56,9 +58,9 @@ subroutine Block_Setup(this,Problem,Options,iRc)
   type(AS_Problem_t), intent(in) :: Problem
   character(len=*), intent(in) :: Options(:)
   integer(kind=iwp), intent(out) :: iRc
-  character(len=AS_Line_Len) :: Value
-  logical(kind=iwp) :: Found
   integer(kind=iwp) :: i, io
+  logical(kind=iwp) :: Found
+  character(len=AS_Line_Len) :: Opt_Val
 
   iRc = 0
   this%Has_Run = .false.
@@ -66,8 +68,8 @@ subroutine Block_Setup(this,Problem,Options,iRc)
   NASH(:) = Problem%nOrb_Irrep(:)
   NAC = Problem%nOrb
   NRS2T = NAC
-  NACPAR = (NAC*(NAC+1))/2
-  NACPR2 = (NACPAR*(NACPAR+1))/2
+  NACPAR = nTri_Elem(NAC)
+  NACPR2 = nTri_Elem(NACPAR)
   NACTEL = Problem%nElec
   ISPIN = Problem%Spin2+1
   STSYM = Problem%Irrep
@@ -75,18 +77,18 @@ subroutine Block_Setup(this,Problem,Options,iRc)
   THRE = Problem%E_Thr
 
   if (AS_Unknown_Options(Options,['max_bond_dimension','3rdm              '],'Block') > 0) iRc = 1
-  call AS_Get_Option(Options,'max_bond_dimension',Value,Found)
+  call AS_Get_Option(Options,'max_bond_dimension',Opt_Val,Found)
   MxDMRG = 0
-  if (Found) read(Value,*,iostat=io) MxDMRG
+  if (Found) read(Opt_Val,*,iostat=io) MxDMRG
   if ((.not. Found) .or. (MxDMRG <= 0)) then
     write(u6,'(1X,A)') 'Block: the option max_bond_dimension (a positive integer) is required'
     iRc = 1
   end if
-  call AS_Get_Option(Options,'3rdm',Value,Found)
-  Do3RDM = Found .and. AS_Is_True(Value)
+  call AS_Get_Option(Options,'3rdm',Opt_Val,Found)
+  Do3RDM = Found .and. AS_Is_True(Opt_Val)
 
-  if (allocated(HFOCC)) deallocate(HFOCC)
-  allocate(HFOCC(max(NAC,1)))
+  call mma_deallocate(HFOCC,safe='*')
+  call mma_allocate(HFOCC,max(NAC,1),Label='HFOCC')
   HFOCC(:) = 0
   if (allocated(Problem%Guess_Occ)) then
     do i=1,NAC
@@ -105,20 +107,21 @@ subroutine Block_Solve(this,Problem,Energy,Info)
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
   type(AS_Info_t), intent(out) :: Info
-  real(kind=wp), allocatable :: h1(:), g2(:)
+  real(kind=wp), allocatable :: g2(:), h1(:)
 
   ROTMAX = Problem%Max_Rotation
   iOrbTyp = merge(2,0,Problem%Canonical)
-  if (allocated(Data_Energy)) deallocate(Data_Energy)
-  allocate(Data_Energy(lRoots))
-  Data_Energy(:) = 0.0_wp
+  call Block_Energy_Alloc()
   ! BlockCtl may scale the integrals in place
-  allocate(h1,source=Problem%h1)
-  allocate(g2,source=Problem%g2)
+  call mma_allocate(h1,size(Problem%h1),Label='Block_h1')
+  call mma_allocate(g2,size(Problem%g2),Label='Block_g2')
+  h1(:) = Problem%h1(:)
+  g2(:) = Problem%g2(:)
   call BlockCtl(h1,g2,Problem%Stage,merge(1,0,this%Has_Run))
-  deallocate(h1,g2)
+  call mma_deallocate(h1)
+  call mma_deallocate(g2)
   this%Has_Run = .true.
-  Energy(1:lRoots) = Data_Energy(1:lRoots)
+  call Block_Energy_Get(Energy)
   Info%nMicro = 0
   Info%Summary = ''
 end subroutine Block_Solve
@@ -159,5 +162,36 @@ subroutine Block_Print_Settings(this,Lu,Problem)
   write(Lu,*)
   unused_var(this)
 end subroutine Block_Print_Settings
+
+!> Free the module arrays of Block_Data
+subroutine Block_Finalize(this,Problem)
+  class(Block_Solver_t), intent(inout) :: this
+  type(AS_Problem_t), intent(in) :: Problem
+  call mma_deallocate(HFOCC,safe='*')
+  call Block_Energy_Free()
+  unused_var(this)
+  unused_var(Problem)
+end subroutine Block_Finalize
+
+!> (Re)allocate the root energies of Block_Data (zero)
+subroutine Block_Energy_Alloc()
+  use Block_Data, only: Energy
+  call mma_deallocate(Energy,safe='*')
+  call mma_allocate(Energy,lRoots,Label='Block_Energy')
+  Energy(:) = Zero
+end subroutine Block_Energy_Alloc
+
+!> The root energies of the last BlockCtl call
+subroutine Block_Energy_Get(E)
+  use Block_Data, only: Energy
+  real(kind=wp), intent(inout) :: E(:)
+  E(1:lRoots) = Energy(1:lRoots)
+end subroutine Block_Energy_Get
+
+!> Free the root energies of Block_Data
+subroutine Block_Energy_Free()
+  use Block_Data, only: Energy
+  call mma_deallocate(Energy,safe='*')
+end subroutine Block_Energy_Free
 
 end module Block_Solver

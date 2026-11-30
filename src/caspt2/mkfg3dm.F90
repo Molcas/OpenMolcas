@@ -42,9 +42,7 @@ use Symmetry_Info, only: Mul
 use caspt2_global, only: iPrGlb
 use PrintLevel, only: DEBUG, VERBOSE
 use CI_Lib_Info, only: CI_Lib_Space
-use Molcas, only: MxLev
-use caspt2_module, only: MxCI, nG1, nG2, nG3, nSym
-use caspt2_module, only: DMRG
+use caspt2_module, only: DMRG, MxCI, nG1, nG2, nG3, nSym
 use InputData, only: Input
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero
@@ -58,12 +56,10 @@ integer(kind=byte), intent(out) :: idxG3(6,mG3)
 integer(kind=iwp) :: I, IB, IBMN, IBMX, IBUF, IBUF1, ID, IDX, IG3, IG3OFF, IOFFSET, IP1, IP1END, IP1I, IP1MN, IP1MX, IP1STA, IP2, &
                      IP3, IP3MX, IQ1, ISP1, ISSG1, ISSG2, ISTU, ISUBTASK, ISVX, ISYZ, IT, ITASK, ITLEV, IU, IULEV, IV, IVLEV, IX, &
                      IXLEV, IY, IYLEV, IZ, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, MXTASK, MYBUFFER, MYTASK, NB, NBTOT, NBUF1, NCI, &
-                     NLEV2, NSUBTASKS, NTASKS, NTRI1, NTRI2
+                     NLEV2, NLEV4, NSUBTASKS, NTASKS, NTRI1, NTRI2
 real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
-integer(kind=iwp) :: NLEV4
-real(kind=wp), allocatable :: G3Tmp(:)
 integer(kind=iwp), allocatable :: ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TaskList(:,:)
-real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFT(:)
+real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFT(:), G3Tmp(:)
 integer(kind=iwp), parameter :: istate = 1
 real(kind=wp), external :: DDOT_, DNRM2_
 

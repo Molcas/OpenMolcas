@@ -29,14 +29,13 @@ use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_rotate
 use fortran_strings, only: str
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Definitions, only: u6
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: trorb
 integer(kind=iwp), intent(in) :: istate, lsym, mplet, mspro, nacte, ntra, nsym, nish(nsym), nash(nsym), nosh(nsym), lupri, job, ist
 real(kind=wp), intent(inout) :: tra(ntra)
-integer(kind=iwp) :: i, ii, ista, isym, jorb, ni, no
+integer(kind=iwp) :: i, ii, ista, isym, ni, no
 real(kind=wp) :: fac
 real(kind=wp), allocatable :: tmat(:,:)
 
@@ -89,7 +88,6 @@ end if
 call mma_allocate(tmat,nash(1),nash(1),Label='tmat')
 tmat(:,:) = Zero
 ista = 1
-jorb = 0
 do isym=1,nsym
   ni = nish(isym)
   no = nosh(isym)
@@ -104,6 +102,5 @@ end do
 call qcmaquis_mpssi_rotate(qcm_prefixes(job),istate,tmat,nash(1)**2,fac,mspro)
 
 call mma_deallocate(tmat)
-
 
 end subroutine prepMPS

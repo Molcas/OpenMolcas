@@ -19,7 +19,11 @@ if (DICE)
        molcas2dice.F90
   )
 else ()
-  set (sources dice_stubs.F90)
+  set (sources
+       stubs/dice_densi_rasscf.F90
+       stubs/dicectl.F90
+       stubs/molcas2dice.F90
+  )
 endif ()
 # The AS_Solver adapter and its data are always compiled
 list (APPEND sources dice_data.F90 dice_solver.F90)

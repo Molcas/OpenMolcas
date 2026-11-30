@@ -14,7 +14,7 @@ subroutine procinp_caspt2()
 ! initialize global common-block variables appropriately.
 
 use inputData, only: input
-use PrintLevel, only: TERSE
+use PrintLevel, only: TERSE, VERBOSE
 use UnixInfo, only: SuperName
 use Molcas, only: MxRoot, MxSym
 use caspt2_global, only: cmpThr, cntThr, CompressMPS, dnmThr, do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar, if_invaria, &
@@ -29,7 +29,6 @@ use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
-use PrintLevel, only: VERBOSE
 use stdalloc, only: mma_allocate
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
@@ -466,8 +465,8 @@ if (DMRG) then
   end if
 
   ! set OpenMolcas environment variables
-  call getenv('Project',qcmaquis_param%project_name)
-  call getenv('WorkDir',qcmaquis_param%workdir)
+  call get_environment_variable('Project',qcmaquis_param%project_name)
+  call get_environment_variable('WorkDir',qcmaquis_param%workdir)
 
   ! save checkpoint paths for all states
   call mma_allocate(dmrg_file%qcmaquis_checkpoint_file,nstate)

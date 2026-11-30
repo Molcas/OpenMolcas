@@ -45,7 +45,7 @@ use rasscf_global, only: NCONF, nDet, NSEL
 use DWSol, only: DWSol_DWRO
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Input, only: HEXS_DEXS_Inp
-use Molcas, only: LenIn, MxAct, MxGAS, MxOrb, MxRoot, MxSym
+use Molcas, only: LenIn, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
 use Shannon_Monitor, only: MaskDef, MaskThr, TrN
@@ -59,7 +59,7 @@ use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, C
                          RFPert, S, SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Core, only: CI_Lib_Initialize
-use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Read_Block
+use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
@@ -100,7 +100,7 @@ real(kind=wp), allocatable :: ENC(:), RF(:)
 character(len=:), allocatable :: buffer
 integer(kind=iwp) :: m_DMRG
 character(len=16) :: CI_Solver_Name
-character(len=AS_Line_Len), allocatable :: Extra_Lines(:)
+character(len=AS_Line_Len) :: Extra_Lines(2)
 integer(kind=iwp), allocatable :: HFOcc(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: lRoots_l, mh5id
@@ -121,7 +121,7 @@ DoSGCI = .true.
 CI_Solver_Name = AS_Input_Name
 DoBlockDMRG = .false.
 Prepare_PT2 = .false.
-if (allocated(Guess_Occ)) deallocate(Guess_Occ)
+call mma_deallocate(Guess_Occ,safe='*')
 
 ! ======================================================================
 
@@ -2407,7 +2407,8 @@ else
     end if
     ReadStatus = ' Failure reading the solver name after the CISO keyword.'
     Line = Get_Ln(LUInput)
-    CI_Solver_Name = adjustl(Line)
+    Line = adjustl(Line)
+    CI_Solver_Name = Line(1:len(CI_Solver_Name))
     ReadStatus = ' O.K. after reading the solver name after the CISO keyword.'
     call ChkIfKey()
   end if
@@ -2493,22 +2494,18 @@ else
       call Error(1)
       return
     end if
-    call AS_Read_Block(LUInput,['ENDRG','ENDDM'],Extra_Lines,iRC1)
+    call AS_Read_Block(LUInput,['ENDRG','ENDDM'],AS_Input_Lines,iRC1)
     if (iRC1 /= 0) then
       ReadStatus = ' Failure reading the RGINput block (no EndRG?).'
       call Error(2)
       return
     end if
-    if (allocated(AS_Input_Lines)) deallocate(AS_Input_Lines)
-    call move_alloc(Extra_Lines,AS_Input_Lines)
   end if
   if (m_DMRG > 0) then
     ! the bond dimension of the DMRG keyword goes first; RGINput overrides it
-    allocate(Extra_Lines(2))
     Extra_Lines(1) = 'max_bond_dimension'
     write(Extra_Lines(2),'(I0)') m_DMRG
-    if (allocated(AS_Input_Lines)) Extra_Lines = [Extra_Lines,AS_Input_Lines]
-    call move_alloc(Extra_Lines,AS_Input_Lines)
+    call AS_Prepend_Lines(Extra_Lines,AS_Input_Lines)
   end if
 
   !---  NECI and CC-CI may also be chosen with CISOlver
@@ -3581,8 +3578,8 @@ else
       call Error(1)
       return
     end if
-    if (allocated(Guess_Occ)) deallocate(Guess_Occ)
-    allocate(Guess_Occ(NASHT,NROOTS))
+    call mma_deallocate(Guess_Occ,safe='*')
+    call mma_allocate(Guess_Occ,NASHT,NROOTS,Label='Guess_Occ')
     call Read_Guess_Occ(LUInput,Guess_Occ,iRC1)
     if (iRC1 /= 0) then
       ReadStatus = ' Failure reading the occupations after the SOCC keyword.'
@@ -3662,8 +3659,8 @@ else
       return
     end if
     ReadStatus = ' O.K. reading after HFOC keyword.'
-    if (allocated(Guess_Occ)) deallocate(Guess_Occ)
-    allocate(Guess_Occ(NASHT,1))
+    call mma_deallocate(Guess_Occ,safe='*')
+    call mma_allocate(Guess_Occ,NASHT,1,Label='Guess_Occ')
     do i=1,NASHT
       Guess_Occ(i,1) = achar(iachar('0')+max(0,min(2,HFOcc(i))))
     end do

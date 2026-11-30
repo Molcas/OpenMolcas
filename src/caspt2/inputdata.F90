@@ -17,9 +17,9 @@ module InputData
 use Data_Structures, only: Alloc1DiArray_Type
 use caspt2_qmc_interface, only: DoFCIQMC, NonDiagonal, TransformToNormalOrder
 use fortran_strings, only: str
+use DMRG_Backends, only: Block_Available, CheMPS2_Available, QCMaquis_Available
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use DMRG_Backends, only: Block_Available, CheMPS2_Available, QCMaquis_Available
 use Definitions, only: wp, iwp, u6
 
 implicit none

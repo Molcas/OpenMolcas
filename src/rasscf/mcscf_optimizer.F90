@@ -48,9 +48,9 @@ integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_WM
 !> The names after OPTImizer (first four characters significant) and what
 !> each selects: Opt_Type (Optimizer_Type) and Opt_Method (SO_Method; not used
 !> by TWOStep)
+integer(kind=iwp), parameter :: Opt_Method(4) = [SO_Recommended,SO_Recommended,SO_SOSCI,SO_WMK], &
+                                Opt_Type(4) = [Two_Step,Second_Order,Second_Order,Second_Order]
 character(len=8), parameter :: Optimizer_Names(4) = ['twostep ','second  ','sosci   ','wmk     ']
-integer(kind=iwp), parameter :: Opt_Type(4) = [Two_Step,Second_Order,Second_Order,Second_Order], &
-                                Opt_Method(4) = [SO_Recommended,SO_Recommended,SO_SOSCI,SO_WMK]
 
 integer(kind=iwp) :: Optimizer_Type = Two_Step, SO_Method = SO_Recommended
 !> the name chosen after OPTImizer (index into Optimizer_Names)
@@ -78,10 +78,12 @@ end type Orbital_Step_t
 
 abstract interface
   subroutine Step_I(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    use Orbital_Spaces, only: nTot, nTot1, nTot2
+    use rasscf_global, only: NACPAR, NACPR2
     import :: Orbital_Step_t, wp, iwp
     class(Orbital_Step_t), intent(inout) :: this
-    real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-    real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+    real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+    real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
     real(kind=wp), intent(out) :: THMAX
     integer(kind=iwp), intent(in) :: IFINAL
   end subroutine Step_I
@@ -101,9 +103,8 @@ end type SX_Step_t
 
 class(Orbital_Step_t), allocatable :: Orbital_Step
 
-public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, &
-          Second_Order, Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, &
-          Two_Step
+public :: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Label, Optimizer_Type, Orbital_Step, Orbital_Step_t, Second_Order, &
+          Set_Optimizer, Set_Optimizer_Dev, SO_Method, SO_SOSCI, SO_WMK, SX_Reset_QN, True_Min, Two_Step
 
 contains
 
@@ -111,8 +112,8 @@ contains
 subroutine Set_Optimizer(Name,iRc)
   character(len=*), intent(in) :: Name
   integer(kind=iwp), intent(out) :: iRc
-  character(len=len(Name)) :: LName
   integer(kind=iwp) :: i
+  character(len=len(Name)) :: LName
 
   LName = adjustl(Name)
   call LoCase(LName)
@@ -144,8 +145,8 @@ end function Optimizer_Label
 !> name would. The value AH is read in SO_AH_Requested (so_ah_step.F90);
 !> unset or any other value: no effect.
 subroutine Set_Optimizer_Dev()
+  integer(kind=iwp) :: iRc, iStat, Length
   character(len=8) :: Val
-  integer(kind=iwp) :: Length, iRc, iStat
   call get_environment_variable('MOLCAS_SO_STEP',Val,Length,iStat)
   if (iStat /= 0) return
   call LoCase(Val)
@@ -166,9 +167,11 @@ subroutine Free_Orbital_Step()
 end subroutine Free_Orbital_Step
 
 subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   class(SX_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
