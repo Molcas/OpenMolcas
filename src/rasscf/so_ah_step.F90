@@ -75,9 +75,8 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use rasscf_global, only: NACPAR, NACPR2
   use Constants, only: One, Half
   class(AH_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
-  real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, info, iOffC, iOffG, iSym, j, k, lWork, n, nB, nPar, p_, q_
   real(kind=wp) :: Scal, XMax

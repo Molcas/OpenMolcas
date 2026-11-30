@@ -65,7 +65,8 @@ logical(kind=iwp) :: True_Min = .false.
 logical(kind=iwp) :: SX_Reset_QN = .false.
 
 !> An orbital step: new orbitals from the current orbitals, densities
-!> and Fock matrices. THMAX is the largest rotation angle.
+!> and Fock matrices. THMAX is the largest rotation angle; a step that
+!> does not rotate (final iteration, IFINAL=1) leaves it unchanged.
 type, abstract :: Orbital_Step_t
 contains
   procedure(Step_I), deferred :: step
@@ -82,9 +83,8 @@ abstract interface
     use rasscf_global, only: NACPAR, NACPR2
     import :: Orbital_Step_t, wp, iwp
     class(Orbital_Step_t), intent(inout) :: this
-    real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+    real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
     real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
-    real(kind=wp), intent(out) :: THMAX
     integer(kind=iwp), intent(in) :: IFINAL
   end subroutine Step_I
   function Label_I(this) result(Label)
@@ -170,9 +170,8 @@ subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use Orbital_Spaces, only: nTot, nTot1, nTot2
   use rasscf_global, only: NACPAR, NACPR2
   class(SX_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
-  real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   unused_var(this)

@@ -160,9 +160,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use Constants, only: One
   use Definitions, only: RtoB
   class(WMK_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
-  real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: iRc, MaxDbl, nNeed
   real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw, Def_SX

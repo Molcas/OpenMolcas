@@ -36,6 +36,8 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !           active Fock matrix                                     *
 ! D1A     : array of real*8                                        *
 !           active one-body density matrix in AO basis             *
+! THMAX   : largest rotation angle of this step; unchanged in the   *
+!           final iteration (IFINAL=1), which does not rotate      *
 ! IFINAL  : integer                                                *
 !           termination flag                                       *
 !                                                                  *
@@ -81,9 +83,8 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), THMAX
 real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
-real(kind=wp), intent(out) :: THMAX
 integer(kind=iwp), intent(in) :: IFINAL
 integer(kind=iwp) :: IC, iDisk, IndType(7,8), iPrLev, iRC, iRef, iWay, kMax, LCSXI, LuvvVec, MIAAE, &
                      MNO, NAEAE, NAOAE, NCR1, NIAIA, nP2Act, NQ, NSXS
