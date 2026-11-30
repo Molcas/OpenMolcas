@@ -92,6 +92,16 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
   ! The QCMaquis parameters, as (key, value) lines in the order given
   call AS_Option_Pairs(Options,Keys,Values,Keep_Case=.true.)
   dmrg_input%nr_qcmaquis_input_lines = 2*size(Keys)
+  ! QCMaquis' own driver reads these lines (key and value alternating, as
+  ! master's RGINput block) from dmrg_input%qcmaquis_input (print_dmrg_info).
+  ! QCM_Finalize frees them before qcmaquis_interface_deinit, which would
+  ! otherwise deallocate them itself
+  call mma_deallocate(dmrg_input%qcmaquis_input,safe='*')
+  call mma_allocate(dmrg_input%qcmaquis_input,2*size(Keys),Label='qcmaquis_input')
+  do i=1,size(Keys)
+    dmrg_input%qcmaquis_input(2*i-1) = Keys(i)
+    dmrg_input%qcmaquis_input(2*i) = Values(i)
+  end do
   Have_Sweeps = .false.
   Have_M = .false.
   do i=1,size(Keys)
@@ -385,7 +395,7 @@ end function QCM_State_File
 subroutine QCM_Finalize(this,Problem)
   use qcmaquis_interface, only: qcmaquis_interface_deinit, qcmaquis_interface_prepare_hirdm_template, TEMPLATE_4RDM, &
                                 TEMPLATE_TRANSITION_3RDM
-  use qcmaquis_interface_cfg, only: qcmaquis_param
+  use qcmaquis_interface_cfg, only: dmrg_input, qcmaquis_param
   use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_transform
   use fortran_strings, only: str
   class(QCMaquis_Solver_t), intent(inout) :: this
@@ -417,6 +427,8 @@ subroutine QCM_Finalize(this,Problem)
   end if
   call Free_RDMs(this)
   call mma_deallocate(this%Target_State,safe='*')
+  ! allocated by QCM_Setup with the memory manager (see there)
+  call mma_deallocate(dmrg_input%qcmaquis_input,safe='*')
   call qcmaquis_interface_deinit()
 end subroutine QCM_Finalize
 
