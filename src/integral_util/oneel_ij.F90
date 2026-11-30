@@ -29,7 +29,6 @@ use Real_Spherical, only: ipSph, rSph
 use iSD_data, only: iSD
 use Basis_Info, only: DBSC, MolWgh, Shells
 use Center_Info, only: DC
-use Sizes_of_Seward, only: S
 use Gateway_Info, only: FNMC
 use Symmetry_Info, only: ChOper, nIrrep
 use rmat, only: RMat_Type_Integrals
@@ -53,12 +52,15 @@ character(len=8), intent(in) :: Label
 real(kind=wp), intent(in) :: CoorO(3,nComp), PtChrg(nGrid)
 real(kind=wp), intent(out) :: SOInt(l_SOInt), Scrtch(nScrtch), ScrSph(nScrSph)
 real(kind=wp), target, intent(out) :: rFinal(nFinal), Kern(nKern)
-integer(kind=iwp) :: i, iab, iAng, iAO, iAtom, iBas, iCmp, iCnt, iCnttp, iComp, iDCRR(0:7), iDCRT(0:7), ii, iiC, iIrrep, ipFnl, &
-                     iPrim, ipX, ipY, ipZ, iShell, iShll, iSmLbl, iSOBlk, iStabM(0:7), iuv, jAng, jAO, jBas, jCmp, jCnt, jCnttp, &
-                     jPrim, jShell, jShll, kk, lA0, lA1, LambdT, lB0, lB1, lDCRR, lFinal, Lmbdr, lScrSph, lScrtch, mdci, mdcj, &
-                     MemAux, MemBux, MemCux, MemKer, MemKrn, mSO, nDCRR, nDCRT, nij, nijab, nOp(2), nOrder, NrOpr, nSO, nStabM
+integer(kind=iwp) :: i, iab, iAng, iAO, iAtom, iBas, iCmp, iCnt, iCnttp, iComp, iDCRR(0:7), iDCRT(0:7), iiC, iIrrep, ipFnl, iPrim, &
+                     ipX, ipY, ipZ, iShell, iShll, iSmLbl, iSOBlk, iStabM(0:7), iuv, jAng, jAO, jBas, jCmp, jCnt, jCnttp, jPrim, &
+                     jShell, jShll, kk, lA0, lA1, LambdT, lB0, lB1, lDCRR, lFinal, Lmbdr, lScrSph, lScrtch, mdci, mdcj, MemAux, &
+                     MemBux, MemCux, MemKer, MemKrn, mSO, nDCRR, nDCRT, nij, nijab, nOp(2), nOrder, NrOpr, nSO, nStabM
 real(kind=wp) :: A(3), B(3), Fact, RB(3), xFactor, xMass
 character(len=LenIn) :: dbas
+#ifdef _DEBUGPRINT_
+integer(kind=iwp) :: ii
+#endif
 integer(kind=iwp), external :: MemSO1
 logical(kind=iwp), external :: EQ
 
@@ -226,7 +228,7 @@ if (iPrint >= 19) then
   write(u6,'(9A)') '(U)=',(ChOper(dc(mdci)%iStab(ii)),ii=0,dc(mdci)%nStab-1)
   write(u6,*) ' v      =',dc(mdcj)%nStab
   write(u6,'(9A)') '(V)=',(ChOper(dc(mdcj)%iStab(ii)),ii=0,dc(mdcj)%nStab-1)
-  write(u6,*) ' LambdaR=**',Lmbd
+  write(u6,*) ' LambdaR=**',Lmbdr
   write(u6,*) ' r      =',nDCRR
   write(u6,'(9A)') '(R)=',(ChOper(iDCRR(ii)),ii=0,nDCRR-1)
   write(u6,*) ' m      =',nStabM
