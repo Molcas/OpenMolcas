@@ -209,9 +209,9 @@ subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
   real(kind=wp), intent(inout) :: CI(nConf)
   integer(kind=iwp) :: i, iSta, iSym, iTU, k, nA, nI, nO, nTU
   real(kind=wp) :: Fac
-  real(kind=wp), allocatable :: CI_Ref(:), TU(:)
   ! the check is reported once per run (CI_Chk_Report_Dev)
   logical(kind=iwp), save :: Done = .false.
+  real(kind=wp), allocatable :: CI_Ref(:), TU(:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   ! the inactive orbitals

@@ -2455,11 +2455,11 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym)
   real(kind=wp), intent(in) :: T(nT)
   real(kind=wp), intent(inout) :: vec(:)
   integer(kind=iwp), intent(in), optional :: iSym
-  real(kind=wp), allocatable :: Tc(:), h1(:,:), v0(:), v1(:), v2(:)
   integer(kind=iwp) :: k, p, prt(30), ca, cb, ia, ib, nk, o, ls, nv
   real(kind=wp) :: tkk, fac(0:2)
-  real(kind=wp), parameter :: ThrMix = 1.0e-10_wp
   character(len=40) :: Msg
+  real(kind=wp), allocatable :: h1(:,:), Tc(:), v0(:), v1(:), v2(:)
+  real(kind=wp), parameter :: ThrMix = 1.0e-10_wp
 
   ls = ras_lsym
   if (present(iSym)) ls = iSym
