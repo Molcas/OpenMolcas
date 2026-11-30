@@ -51,9 +51,8 @@ integer(kind=iwp) :: i, i2, i3, iAddr, iAtom_Number, iB, iC, iChO, iChO1, iChO2,
                      iChOyy, iChOyz, iChOz, iChOzx, iChOzy, iChOzz, iCmp, iCnt, iCnttp, iComp, iD, iDisk, iDMS, idum(1), iEF, &
                      iLow, iMltpl, iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSym, iSymBx, iSymBy, iSymBz, iSymC, iSymCX, iSymCXY, &
                      iSymCy, iSymCz, iSymD, iSymLx, iSymLy, iSymLz, iSymR(0:3), iSymRx, iSymRy, iSymRz, iSymX, iSymxLx, iSymxLy, &
-                     iSymxLz, iSymXY, iSymXZ, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymYZ, iSymZ, iSymzLx, iSymzLy, iSymzLz, iSyXYZ, &
-                     iTemp, iTol, iWel, ix, ixyz, iy, iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, &
-                     mOrdOp, nB, nComp, nOrdOp, nPAMltpl
+                     iSymxLz, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymZ, iSymzLx, iSymzLy, iSymzLz, iTemp, iTol, iWel, ix, ixyz, iy, &
+                     iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, nOrdOp, nPAMltpl
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPAM2, lPAM2np, lPP
 character(len=512) :: FName
@@ -545,20 +544,6 @@ end if    ! EMFR
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-ixyz = 1
-iSymX = 2**IrrFnc(ixyz)
-ixyz = 2
-iSymY = 2**IrrFnc(ixyz)
-ixyz = 4
-iSymZ = 2**IrrFnc(ixyz)
-ixyz = 3
-iSymXY = 2**IrrFnc(ixyz)
-ixyz = 5
-iSymXZ = 2**IrrFnc(ixyz)
-ixyz = 6
-iSymYZ = 2**IrrFnc(ixyz)
-ixyz = 7
-iSyXYZ = 2**IrrFnc(ixyz)
 
 PLabel = ''
 rHrmt = One
@@ -575,14 +560,7 @@ do nOrdOp=0,nOrdEF
     write(Label,'(A,I1,I5)') 'EF',nOrdOp,iEF
     Ccoor(:) = EF_Centers(:,iEF)
 
-    iSymR(0) = 1
-    if (Ccoor(1) /= Zero) iSymR(0) = ior(iSymR(0),iSymX)
-    if (Ccoor(2) /= Zero) iSymR(0) = ior(iSymR(0),iSymY)
-    if (Ccoor(3) /= Zero) iSymR(0) = ior(iSymR(0),iSymZ)
-    if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXY)
-    if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXZ)
-    if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymYZ)
-    if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSyXYZ)
+    iSymR(0) = iSymOrb(Ccoor)
 
     ixyz = 1
     iSym = 2**IrrFnc(ixyz)
@@ -953,14 +931,7 @@ do iDMS=1,mDMS
   nOrdOp = 2
   CCoor(:) = DMS_Centers(:,iDMS)
   call Allocate_Auxiliary()
-  iSymC = 1
-  if (Ccoor(1) /= Zero) iSymC = ior(iSymC,iSymX)
-  if (Ccoor(2) /= Zero) iSymC = ior(iSymC,iSymY)
-  if (Ccoor(3) /= Zero) iSymC = ior(iSymC,iSymZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymC = ior(iSymC,iSymXY)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymXZ)
-  if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymYZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSyXYZ)
+  iSymC = iSymOrb(Ccoor)
 
   iComp = 0
   iC = 0
@@ -1313,20 +1284,6 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-ixyz = 1
-iSymX = 2**IrrFnc(ixyz)
-ixyz = 2
-iSymY = 2**IrrFnc(ixyz)
-ixyz = 4
-iSymZ = 2**IrrFnc(ixyz)
-ixyz = 3
-iSymXY = 2**IrrFnc(ixyz)
-ixyz = 5
-iSymXZ = 2**IrrFnc(ixyz)
-ixyz = 6
-iSymYZ = 2**IrrFnc(ixyz)
-ixyz = 7
-iSyXYZ = 2**IrrFnc(ixyz)
 PLabel = ''
 rHrmt = One
 
@@ -1340,14 +1297,7 @@ do iCnt=1,mCnt
   CCoor(:) = EF_Centers(:,iCnt)
   call Allocate_Auxiliary()
 
-  iSymR(0) = 1
-  if (Ccoor(1) /= Zero) iSymR(0) = ior(iSymR(0),iSymX)
-  if (Ccoor(2) /= Zero) iSymR(0) = ior(iSymR(0),iSymY)
-  if (Ccoor(3) /= Zero) iSymR(0) = ior(iSymR(0),iSymZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXY)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXZ)
-  if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymYZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSyXYZ)
+  iSymR(0) = iSymOrb(Ccoor)
 
   OperI(1) = iSymR(0)
   OperC(1) = 0
@@ -1646,20 +1596,6 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 
   nOrdOp = 1
   nComp = 3
-  ixyz = 1
-  iSymX = 2**IrrFnc(ixyz)
-  ixyz = 2
-  iSymY = 2**IrrFnc(ixyz)
-  ixyz = 4
-  iSymZ = 2**IrrFnc(ixyz)
-  ixyz = 3
-  iSymXY = 2**IrrFnc(ixyz)
-  ixyz = 5
-  iSymXZ = 2**IrrFnc(ixyz)
-  ixyz = 6
-  iSymYZ = 2**IrrFnc(ixyz)
-  ixyz = 7
-  iSyXYZ = 2**IrrFnc(ixyz)
 
   iEF = 0
   do iCnttp=1,nCnttp
@@ -1668,14 +1604,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
       write(Label,'(A,I2)') 'dT/dmu',iEF
       CCoor(1:3) = dbsc(iCnttp)%Coor(1:3,iCnt)
       call Allocate_Auxiliary()
-      iSymC = 1
-      if (Ccoor(1) /= Zero) iSymC = ior(iSymC,iSymX)
-      if (Ccoor(2) /= Zero) iSymC = ior(iSymC,iSymY)
-      if (Ccoor(3) /= Zero) iSymC = ior(iSymC,iSymZ)
-      if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymC = ior(iSymC,iSymXY)
-      if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymXZ)
-      if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymYZ)
-      if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSyXYZ)
+      iSymC = iSymOrb(Ccoor)
 
       iComp = 0
       do ix=nOrdOp,0,-1
@@ -1879,5 +1808,23 @@ subroutine Deallocate_Auxiliary()
   call mma_Deallocate(Nuc)
 
 end subroutine Deallocate_Auxiliary
+
+! Symmetry label of the orbit of a center at C: the irreps spanned by
+! those of the monomials 1, x, y, z, xy, xz, yz and xyz whose
+! coordinates are all nonzero at C.
+
+function iSymOrb(C)
+
+  integer(kind=iwp) :: iSymOrb
+  real(kind=wp), intent(in) :: C(3)
+  integer(kind=iwp) :: iMon
+
+  iSymOrb = 1
+  do iMon=1,7
+    if (((C(1) /= Zero) .or. (.not. btest(iMon,0))) .and. ((C(2) /= Zero) .or. (.not. btest(iMon,1))) .and. &
+        ((C(3) /= Zero) .or. (.not. btest(iMon,2)))) iSymOrb = ibset(iSymOrb,IrrFnc(iMon))
+  end do
+
+end function iSymOrb
 
 end subroutine Drv1el
