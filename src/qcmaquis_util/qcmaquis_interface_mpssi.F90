@@ -48,7 +48,7 @@ subroutine qcmaquis_mpssi_init(project_names,states,nstates,n_projects)
   character(len=*), intent(in) :: project_names(*)
   integer(kind=iwp), intent(in) :: n_projects, states(*), nstates(n_projects)
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_init')
-  unused_var(project_names(1))
+  unused_var(_str(project_names(1)))
   unused_var(states(1))
   unused_var(nstates)
 end subroutine qcmaquis_mpssi_init
