@@ -1,0 +1,211 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 1991,2026, Roland Lindh                                *
+!***********************************************************************
+
+module OneEl_Operators
+! The one-electron operators computed by Seward (Drv1El), one routine
+! per operator. Each routine sets up the symmetry labels, characters,
+! origins and nuclear contributions of the operator and either
+!  - writes the integrals to ONEINT (or computes the properties, in the
+!    property mode), as Drv1El does, or
+!  - if the optional argument OI is present, returns the integrals in
+!    OI and writes nothing.
+
+use Constants, only: Zero
+use Definitions, only: wp, iwp
+
+implicit none
+private
+
+! The integrals of one operator, as computed by OneEl_Integrals.
+type OneEl_Ints_t
+  character(len=8) :: Label = ''           ! label of the operator on ONEINT
+  integer(kind=iwp) :: nComp = 0           ! number of components
+  integer(kind=iwp) :: nOrdOp = 0          ! order of the operator
+  real(kind=wp) :: rHrmt = Zero            ! +1 Hermitian, -1 anti-Hermitian
+  integer(kind=iwp), allocatable :: ip(:)  ! ip(iComp): start of component iComp in Ints
+  integer(kind=iwp), allocatable :: OperI(:) ! OperI(iComp): irreps spanned (bit i-1 for irrep i)
+  integer(kind=iwp), allocatable :: OperC(:) ! OperC(iComp): its character, the parity mask of x, y, z
+  ! For each component iComp: the symmetry adapted integrals (lower
+  ! triangles of the symmetry blocks allowed by OperI(iComp)), followed
+  ! by 4 elements: the origin of the component (x, y, z) and its nuclear
+  ! contribution, as on ONEINT.
+  real(kind=wp), allocatable :: Ints(:)
+end type OneEl_Ints_t
+
+public :: Free_OneEl_Ints, OneEl_Ints_t, OneEl_Mltpl
+
+contains
+
+! Release the arrays of OI.
+subroutine Free_OneEl_Ints(OI)
+
+  use stdalloc, only: mma_deallocate
+
+  type(OneEl_Ints_t), intent(inout) :: OI
+
+  if (allocated(OI%ip)) call mma_deallocate(OI%ip)
+  if (allocated(OI%OperI)) call mma_deallocate(OI%OperI)
+  if (allocated(OI%OperC)) call mma_deallocate(OI%OperC)
+  if (allocated(OI%Ints)) call mma_deallocate(OI%Ints)
+  OI%Label = ''
+  OI%nComp = 0
+  OI%nOrdOp = 0
+  OI%rHrmt = Zero
+
+end subroutine Free_OneEl_Ints
+
+! Compute the integrals of an operator into OI, with the origin and
+! nuclear contribution of each component.
+subroutine Fill_OneEl_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
+
+  use Integral_Interfaces, only: int_kernel, int_mem, OneEl_Integrals
+  use stdalloc, only: mma_allocate
+
+  procedure(int_kernel) :: Kernel
+  procedure(int_mem) :: KrnlMm
+  character(len=8), intent(in) :: Label
+  integer(kind=iwp), intent(in) :: nComp, OperI(nComp), OperC(nComp), nOrdOp
+  real(kind=wp), intent(in) :: CoorO(3,nComp), rNuc(nComp), rHrmt
+  type(OneEl_Ints_t), intent(out) :: OI
+
+  OI%Label = Label
+  OI%nComp = nComp
+  OI%nOrdOp = nOrdOp
+  OI%rHrmt = rHrmt
+  call mma_allocate(OI%ip,nComp,Label='OI%ip')
+  call mma_allocate(OI%OperI,nComp,Label='OI%OperI')
+  call mma_allocate(OI%OperC,nComp,Label='OI%OperC')
+  OI%OperI(:) = OperI(:)
+  OI%OperC(:) = OperC(:)
+  call OneEl_Integrals(Kernel,KrnlMm,Label,OI%ip,OperI,nComp,CoorO,nOrdOp,rHrmt,OperC,OI%Ints,rNuc=rNuc)
+
+end subroutine Fill_OneEl_Ints
+
+!***********************************************************************
+!                                                                      *
+! Multipole moments of order iMltpl, (x-C_x)**ix (y-C_y)**iy           *
+! (z-C_z)**iz with ix+iy+iz = iMltpl, about the origin C =             *
+! Coor_MPM(:,iMltpl) (label 'Mltpl  n'). Without OI also the FMM       *
+! copies, the picture change integrals (pMp, primitive Douglas-Kroll   *
+! pass) and, for the overlap, the NDDO single-centre overlap (MltplS). *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_Mltpl(iMltpl,OI)
+
+  use Index_Functions, only: nTri_Elem1
+  use GeoList, only: Centr, Chrg
+  use MpmC, only: Coor_MpM
+  use Oper_Symmetry, only: iChMon, iSymPol
+  use Gateway_global, only: Primitive_Pass, PrPrt
+  use DKH_Info, only: DKroll
+  use Sizes_of_Seward, only: S
+  use Gateway_Info, only: DoFMM
+  use Integral_Interfaces, only: int_kernel, int_mem
+  use Property_Label, only: PLabel
+  use NDDO, only: oneel_NDDO
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: One
+
+  integer(kind=iwp), intent(in) :: iMltpl
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: iComp, ix, iy, iz, nComp, nOrdOp
+  real(kind=wp) :: Ccoor(3), dum(1), rHrmt
+  character(len=8) :: Label
+  integer(kind=iwp), allocatable :: ipList(:), OperC(:), OperI(:)
+  real(kind=wp), allocatable :: CoorO(:,:), Nuc(:)
+  procedure(int_kernel) :: MltInt, PXPInt
+  procedure(int_mem) :: MltMem, PXPMem
+
+  rHrmt = One
+  write(Label,'(A,I2)') 'Mltpl ',iMltpl
+  nComp = nTri_Elem1(iMltpl)
+  nOrdOp = iMltpl
+  Ccoor(:) = Coor_MPM(:,iMltpl)
+  call mma_allocate(ipList,nComp,Label='ipList')
+  call mma_allocate(OperI,nComp,Label='OperI')
+  call mma_allocate(OperC,nComp,Label='OperC')
+  call mma_allocate(CoorO,3,nComp,Label='CoorO')
+  call mma_allocate(Nuc,nComp,Label='Nuc')
+
+  ! Component (x-C_x)**ix (y-C_y)**iy (z-C_z)**iz
+
+  iComp = 0
+  do ix=iMltpl,0,-1
+    do iy=iMltpl-ix,0,-1
+      iz = iMltpl-ix-iy
+      iComp = iComp+1
+      OperI(iComp) = iSymPol(ix,iy,iz,Ccoor)
+      OperC(iComp) = iChMon(ix,iy,iz)
+      CoorO(:,iComp) = Ccoor(:)
+    end do
+  end do
+
+  call MltNuc(CoorO,Chrg,Centr,S%kCentr,Nuc,iMltpl)
+
+  if (present(OI)) then
+    call Fill_OneEl_Ints(MltInt,MltMem,Label,nComp,OperI,OperC,CoorO,nOrdOp,Nuc,rHrmt,OI)
+  else
+    !--- pow hack
+    if (iMltpl == 0) call Put_dScalar('Total Nuclear Charge',Nuc(1))
+    !--- pow hack
+    call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+
+    ! Write FMM multipole moments to disk
+
+    if ((.not. Prprt) .and. DoFMM) then
+      write(Label,'(A,I2)') 'FMMInt',iMltpl
+      call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+
+      ! FMM overlap distribution centres:
+      ! Pretend they are 1-e integrals with three (x,y,z)
+      ! components and write to disk in canonical order
+
+      if (iMltpl == 0) then
+        write(Label,'(A)') 'FMMCnX'
+        call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+1,Nuc,rHrmt,OperC,dum,1,0)
+        write(Label,'(A)') 'FMMCnY'
+        call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+1,Nuc,rHrmt,OperC,dum,1,0)
+        write(Label,'(A)') 'FMMCnZ'
+        call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+1,Nuc,rHrmt,OperC,dum,1,0)
+      end if
+    end if
+
+    ! For picture-change corrected integrals.
+
+    if (DKroll .and. Primitive_Pass) then
+      write(Label,'(A,I2)') 'pMp   ',iMltpl
+      PLabel = 'MltInt'
+      Nuc(:) = Zero
+      call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+2,Nuc,rHrmt,OperC,dum,1,0)
+    end if
+
+    if (iMltpl == 0) then
+      ! these are overlap integrals...
+      ! set center selector in NDDO to single center...
+      oneel_NDDO = .true.
+      write(Label,'(A,I2)') 'MltplS',iMltpl
+      call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+      ! reset center selector in NDDO to all centers...
+      oneel_NDDO = .false.
+    end if
+  end if
+
+  call mma_deallocate(ipList)
+  call mma_deallocate(OperI)
+  call mma_deallocate(OperC)
+  call mma_deallocate(CoorO)
+  call mma_deallocate(Nuc)
+
+end subroutine OneEl_Mltpl
+
+end module OneEl_Operators

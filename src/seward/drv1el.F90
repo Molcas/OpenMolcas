@@ -56,11 +56,12 @@ use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
 use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrd_XF, nOrdEF, nWel, OAM_Center, OMQ_Center, &
                             Wel_Info, XF
+use OneEl_Operators, only: OneEl_Mltpl
 use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use DKH_Info, only: BSS, DKroll
 use Sizes_of_Seward, only: S
-use Gateway_Info, only: Do_FckInt, DoFMM, EMFR, GIAO, kVector, lAMFI, lMXTC, lRel, NEMO, PotNuc, Vlct
+use Gateway_Info, only: Do_FckInt, EMFR, GIAO, kVector, lAMFI, lMXTC, lRel, NEMO, PotNuc, Vlct
 use Integral_interfaces, only: int_kernel, int_mem
 use Property_Label, only: PLabel
 use NDDO, only: oneel_NDDO
@@ -89,11 +90,11 @@ integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
 procedure(int_kernel) :: AMPInt, CntInt, D1Int, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt, KneInt_GIAO, M1Int, M2Int, &
-                         MAGInt, MltInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PPInt, PrjInt, PXInt, &
-                         PXPInt, QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
+                         MAGInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PPInt, PrjInt, PXInt, PXPInt, &
+                         QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
 procedure(int_mem) :: AMPMem, CntMem, D1Mem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem, KneMem_GIAO, M1Mem, M2Mem, &
-                      MAGMem, MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PPMem, PrjMem, PXMem, PXPMem, &
-                      QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
+                      MAGMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PPMem, PrjMem, PXMem, PXPMem, QpVMem, &
+                      SROMem, VeMem, VPMem, WelMem, XFdMem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -172,77 +173,7 @@ if (Primitive_Pass) then
 end if
 
 do iMltpl=iLow,S%nMltpl
-  write(Label,'(A,I2)') 'Mltpl ',iMltpl
-  nComp = nTri_Elem1(iMltpl)
-  Ccoor(:) = Coor_MPM(:,iMltpl)
-  call Allocate_Auxiliary()
-  ! Component (x-C_x)**ix (y-C_y)**iy (z-C_z)**iz, C the multipole origin
-
-  iComp = 0
-  do ix=iMltpl,0,-1
-    do iy=iMltpl-ix,0,-1
-      iz = iMltpl-ix-iy
-      iComp = iComp+1
-      OperI(iComp) = iSymPol(ix,iy,iz,Ccoor)
-      OperC(iComp) = iChMon(ix,iy,iz)
-      CoorO(3*iComp-2:3*iComp) = Ccoor(:)
-    end do
-  end do
-
-  call MltNuc(CoorO,Chrg,Centr,S%kCentr,Nuc,iMltpl)
-  !--- pow hack
-  if (iMltpl == 0) call Put_dScalar('Total Nuclear Charge',Nuc(1))
-  !--- pow hack
-  nOrdOp = iMltpl
-  call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  ! Write FMM multipole moments to disk
-
-  if ((.not. Prprt) .and. DoFMM) then
-    write(Label,'(A,I2)') 'FMMInt',iMltpl
-    call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-    ! FMM overlap distribution centres:
-    ! Pretend they are 1-e integrals with three (x,y,z)
-    ! components and write to disk in canonical order
-
-    if (iMltpl == 0) then
-      write(Label,'(A)') 'FMMCnX'
-      call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+1,Nuc,rHrmt,OperC,dum,1,0)
-      write(Label,'(A)') 'FMMCnY'
-      call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+1,Nuc,rHrmt,OperC,dum,1,0)
-      write(Label,'(A)') 'FMMCnZ'
-      call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+1,Nuc,rHrmt,OperC,dum,1,0)
-    end if
-  end if
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  ! For picture-change corrected integrals.
-
-  if (DKroll .and. Primitive_Pass) then
-    write(Label,'(A,I2)') 'pMp   ',iMltpl
-    PLabel = 'MltInt'
-    Nuc(:) = Zero
-    call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp+2,Nuc,rHrmt,OperC,dum,1,0)
-  end if
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  if (iMltpl == 0) then
-    ! these are overlap integrals...
-    ! set center selector in NDDO to single center...
-    oneel_NDDO = .true.
-    write(Label,'(A,I2)') 'MltplS',iMltpl
-    call OneEl(MltInt,MltMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-    ! reset center selector in NDDO to all centers...
-    oneel_NDDO = .false.
-  end if
-
-  call Deallocate_Auxiliary()
-
+  call OneEl_Mltpl(iMltpl)
 end do
 !***********************************************************************
 !***********************************************************************
