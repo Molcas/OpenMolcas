@@ -78,10 +78,12 @@ end type Orbital_Step_t
 
 abstract interface
   subroutine Step_I(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+    use Orbital_Spaces, only: nTot, nTot1, nTot2
+    use rasscf_global, only: NACPAR, NACPR2
     import :: Orbital_Step_t, wp, iwp
     class(Orbital_Step_t), intent(inout) :: this
-    real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-    real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+    real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+    real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
     real(kind=wp), intent(out) :: THMAX
     integer(kind=iwp), intent(in) :: IFINAL
   end subroutine Step_I
@@ -165,9 +167,11 @@ subroutine Free_Orbital_Step()
 end subroutine Free_Orbital_Step
 
 subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   class(SX_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)

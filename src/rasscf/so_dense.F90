@@ -32,6 +32,7 @@
 
 module SO_Dense
 
+use rasscf_global, only: NACPAR, NACPR2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -102,7 +103,7 @@ subroutine SO_Dense_Setup(D,P)
   use SO_Integrals, only: nOrbSO, SO_Spaces
   use Index_Functions, only: nTri_Elem
   use Orbital_Spaces, only: nAsh, nFro, nIsh, nSym
-  real(kind=wp), intent(in) :: D(*), P(*)
+  real(kind=wp), intent(in) :: D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: ig, iSym, r
   real(kind=wp), allocatable :: Dg(:)
 
@@ -166,8 +167,8 @@ end subroutine SO_Dense_Setup
 subroutine SO_Unblock_D(Db,Dg)
   use Index_Functions, only: iTri, nTri_Elem
   use Orbital_Spaces, only: nAsh, nSym
-  real(kind=wp), intent(in) :: Db(*)
-  real(kind=wp), intent(out) :: Dg(*)
+  real(kind=wp), intent(in) :: Db(NACPAR)
+  real(kind=wp), intent(out) :: Dg(NACPAR)
   integer(kind=iwp) :: iA, iSym, iTU, nA, t, u
   nA = sum(nAsh(1:nSym))
   Dg(1:nTri_Elem(nA)) = Zero
@@ -189,7 +190,7 @@ end subroutine SO_Unblock_D
 subroutine SO_Set_Densities(D,P)
   use Index_Functions, only: iTri
   use Constants, only: One, Two, Four, Half
-  real(kind=wp), intent(in) :: D(*), P(*)
+  real(kind=wp), intent(in) :: D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: ntu, nvx, t, u, v, x
   real(kind=wp) :: Fac
 

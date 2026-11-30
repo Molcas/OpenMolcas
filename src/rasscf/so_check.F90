@@ -51,10 +51,11 @@ end function SO_Check_Requested
 subroutine SO_Check(CMO,D,FA,TUVX)
   use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
   use SO_Dense, only: SO_Unblock_D
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot2
+  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   use Index_Functions, only: iTri, nTri_Elem
   use Constants, only: Zero, One, Half
-  real(kind=wp), intent(in) :: CMO(nTot2), D(*), FA(*), TUVX(*)
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), FA(nTot1), TUVX(NACPR2)
   integer(kind=iwp) :: iOffA(8), iOffC, iOffF, iSym, jSym, MaxOrb, nB, nO, r, s, t, tg, u, ug
   real(kind=wp) :: Diff, DMax, Dtu
   real(kind=wp), allocatable :: Dg(:), FAO(:,:), FChk(:,:), FOff(:,:), J(:,:), K(:,:), Tmp(:,:)
@@ -194,8 +195,9 @@ subroutine SO_FD_Check(CMO,D,P)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   use Constants, only: Zero, One, Two, Three, Four, Half
-  real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: iTry, p_, q_
   real(kind=wp) :: E0, Em, Ep, Eps, gFD, gv, hFD, Seed, vHv
   real(kind=wp), allocatable :: CRot(:), G(:,:), HR(:,:), R(:,:)
@@ -308,8 +310,9 @@ subroutine SO_E2_Check(CMO,D,P)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Is_Rotation, SO_Orbitals
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   use Constants, only: Zero, One, Half
-  real(kind=wp), intent(in) :: CMO(nTot2), D(*), P(*)
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: iScale, k, p_, q_
   real(kind=wp) :: E2i, E2o, Ex, Scal, Seed
   real(kind=wp), allocatable :: CRot(:), R0(:,:), T(:,:), U(:,:), W(:,:), X(:,:)

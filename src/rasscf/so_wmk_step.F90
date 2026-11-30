@@ -146,16 +146,16 @@ contains
 !> otherwise. Arguments as for SXCTL.
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: SO_Memory_Need, SO_Supported
-  use rasscf_global, only: CBLBM
+  use rasscf_global, only: CBLBM, NACPAR, NACPR2
   use RAS_Solver, only: Solver_Restore_State, Solver_Save_State
   use Active_Space_Check, only: Act_Deficit
-  use Orbital_Spaces, only: nSym, nTot2
+  use Orbital_Spaces, only: nSym, nTot, nTot1, nTot2
   use stdalloc, only: mma_maxDBLE
   use Constants, only: One
   use Definitions, only: RtoB
   class(WMK_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: iRc, MaxDbl, nNeed

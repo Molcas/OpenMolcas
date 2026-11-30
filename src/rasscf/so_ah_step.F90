@@ -65,11 +65,12 @@ end function SO_AH_Requested
 subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals, SO_Supported
   use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot2
+  use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
+  use rasscf_global, only: NACPAR, NACPR2
   use Constants, only: One, Half
   class(AH_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
-  real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, info, iOffC, iOffG, iSym, j, k, lWork, n, nB, nPar, p_, q_
