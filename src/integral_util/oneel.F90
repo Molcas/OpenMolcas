@@ -200,7 +200,7 @@ do iComp=1,nComp
       else
         ipC2 = 2 ! Used only for diamagnetic shielding.
       end if
-      call Prop(Short,Label,CoorO(1,1),CoorO(1,ipC2),nIrrep,nBas,mDim,Occ,Thrs,Out_,Nuc,lpole,ifallorb)
+      call Prop(Short,Label,CoorO(1,1),CoorO(1,ipC2),nIrrep,nBas,mDim,Occ,Thrs,Out_,Nuc,nComp,lpole,ifallorb)
 
       ! For a properties calculation, save the values of EF or CNT operators,
       ! they will be used to write the sum through Add_Info in Drv1El

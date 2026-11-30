@@ -9,7 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,lpole,ifallorb)
+subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,nComp,lpole,ifallorb)
 !***********************************************************************
 !                                                                      *
 !     purpose: preprocessing of tables for different tensor            *
@@ -36,9 +36,12 @@ subroutine Prop(Short,qplab,cen1,cen2,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,lpole
 !                     Occ(i) <= ThrSV the contribution will not        *
 !                     be printed                                       *
 !     PrEl(1:nTot,    matrix elements for all components 1,2,...,      *
-!          1:maxlab)  maxlab, nTot entries for each component          *
-!                     maxlab=(lpole+1)*(lpole+2)/2                     *
-!     PrNu(1:maxlab)  nuclear contributions for each component         *
+!          1:nComp)   nComp, nTot entries for each component           *
+!     PrNu(1:nComp)   nuclear contributions for each component         *
+!     nComp           number of components supplied; maxlab of the     *
+!                     operator section must not exceed it. maxlab is   *
+!                     (lpole+1)*(lpole+2)/2, or 9 for the diamagnetic  *
+!                     shielding                                        *
 !     ifallorb        logical option for whether the property of       *
 !                     all orbitals are printed (and not weighted by    *
 !                     occupation number)in property calculation when   *
@@ -63,9 +66,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 logical(kind=iwp), intent(in) :: Short, ifallorb
 character(len=8), intent(in) :: qplab
-integer(kind=iwp), intent(in) :: nIrrep, nBas(0:nIrrep-1), nTot, lpole
+integer(kind=iwp), intent(in) :: nIrrep, nBas(0:nIrrep-1), nTot, nComp, lpole
 real(kind=wp), intent(in) :: cen1(3), cen2(3), Occ(nTot), ThrSV
-real(kind=wp), intent(inout) :: PrEl(nTot,nTri_Elem1(lpole)), PrNu(nTri_Elem1(lpole))
+real(kind=wp), intent(inout) :: PrEl(nTot,nComp), PrNu(nComp)
 integer(kind=iwp) :: i, icen, icen1, ilab, inp, ip_, iPL, iSt, iTol, iTol_E0, iTol_E1, ix, ixx, iy, iyy, iz, izz, j, jMax, maxlab
 real(kind=wp) :: CoM(3), Fact, Molecular_Charge = Zero, sig, tmp, X_Coor, Y_Coor, Z_Coor
 logical(kind=iwp) :: StoreInfo
@@ -78,6 +81,7 @@ character(len=4) :: lab4
 character(len=3) :: lab3
 real(kind=wp), allocatable :: PrElAug(:,:), PrNuAug(:), PrTot(:), temp(:), tmat(:,:)
 character(len=lmax), allocatable :: labs(:), labsAug(:)
+integer(kind=iwp), parameter :: nLabDMS = 9 ! labels of the diamagnetic shielding tensor
 integer(kind=iwp), external :: Cho_X_GetTol, iPrintLevel
 logical(kind=iwp), external :: Reduce_Prt
 
@@ -102,7 +106,9 @@ StoreInfo = .true.
 !                                                                      *
 
 maxlab = nTri_Elem1(lpole)
-call mma_allocate(labs,maxlab,label='labs')
+! The diamagnetic shielding section sets nLabDMS labels, independent of
+! lpole (Prpt_ passes lpole = 2 for it, OneEl lpole = 3).
+call mma_allocate(labs,max(maxlab,nLabDMS),label='labs')
 call mma_allocate(tmat,maxlab,maxlab,label='tmat')
 call mma_allocate(temp,maxlab,label='temp')
 call mma_allocate(PrElAug,nTot,maxlab+1,label='PrElAug')
@@ -429,7 +435,8 @@ else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) th
 
     read(oplab,'(a4,i2,i2)') lab4,i,icen1
 
-    maxlab = 9
+    maxlab = nLabDMS
+    if (maxlab > nComp) call SysAbendMsg('Prop','Too few components supplied for the diamagnetic shielding',qplab)
     call mma_allocate(PrTot,maxlab,label='PrTot')
 
     ! set labels

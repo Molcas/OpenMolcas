@@ -125,7 +125,7 @@ do i=1,99
   end do
   if (.not. NxtOpr) exit
 
-  call prop(short,label,C1,C1,nirrep,nBas,mDim,occ,dummy,El,Nuc,i,ifallorb)
+  call prop(short,label,C1,C1,nirrep,nBas,mDim,occ,dummy,El,Nuc,nComp,i,ifallorb)
 end do
 call mma_deallocate(Nuc,safe='*')
 call mma_deallocate(El,safe='*')
@@ -171,7 +171,7 @@ do iEF=0,2
     end do
     if (.not. NxtOpr) exit
 
-    call prop(short,label,C1,C1,nirrep,nBas,mDim,occ,dummy,El,Nuc,i,ifallorb)
+    call prop(short,label,C1,C1,nirrep,nBas,mDim,occ,dummy,El,Nuc,nComp,i,ifallorb)
   end do
 
 end do
@@ -222,7 +222,7 @@ do j=1,maxGG
     end do
     if (.not. NxtOpr) exit
 
-    call prop(short,label,C1,C2,nirrep,nBas,mDim,occ,dummy,El,Nuc,i,ifallorb)
+    call prop(short,label,C1,C2,nirrep,nBas,mDim,occ,dummy,El,Nuc,nComp,i,ifallorb)
     jRC = 1
   end do
   if (jRC == 0) exit
