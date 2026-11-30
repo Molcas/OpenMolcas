@@ -17,7 +17,13 @@
 *             and the state averaging cannot.
 * Date      : 30/11/2026
 * Responsible person: Roland Lindh
+* Memory    : the RI atomic CD auxiliary basis of Hg needs more than
+*             1200 MB (it fails at 1200 MB and runs at 1400 MB);
+*             MOLCAS_MEM is set so that the test also runs where
+*             the default memory is smaller (e.g. the Garble CI job).
 **************************************************
+
+>>> EXPORT MOLCAS_MEM=1600
 
 * C1
 
