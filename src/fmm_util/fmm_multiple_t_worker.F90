@@ -11,14 +11,13 @@
 
 module fmm_multiple_T_worker
 
-use fmm_global_paras, only: INTK, REALK, One, Two, Half
+use Constants, only: One, Two, Half
+use Definitions, only: wp, iwp
 
 implicit none
 private
-! Public procedures
-public :: fmm_get_SPLTSQ_T_matrices, &
-          fmm_get_FLTSQ_T_matrices, &
-          fmm_contract_multi_Tq
+
+public :: fmm_contract_multi_Tq, fmm_get_FLTSQ_T_matrices, fmm_get_SPLTSQ_T_matrices
 
 contains
 
@@ -28,12 +27,10 @@ contains
 
 subroutine fmm_get_SPLTSQ_T_matrices(ndim,LMAX,r_ab,T_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: ndim, LMAX
-  real(REALK), intent(in)   :: r_ab(:,:)
-  real(REALK), intent(out)  :: T_matrix(:,:,:)
-
-  real(REALK) :: I_sh(ndim,(1+LMAX)**2)
+  integer(kind=iwp), intent(in) :: ndim, LMAX
+  real(kind=wp), intent(in) :: r_ab(:,:)
+  real(kind=wp), intent(out) :: T_matrix(:,:,:)
+  real(kind=wp) :: I_sh(ndim,(1+LMAX)**2)
 
   call fmm_generate_I(ndim,LMAX,r_ab,I_sh)
   call fmm_generate_T(LMAX,.false.,I_sh,T_matrix)
@@ -45,12 +42,10 @@ end subroutine fmm_get_SPLTSQ_T_matrices
 
 subroutine fmm_get_FLTSQ_T_matrices(ndim,LMAX,r_ab,T_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: ndim, LMAX
-  real(REALK), intent(in)   :: r_ab(:,:)
-  real(REALK), intent(out)  :: T_matrix(:,:,:)
-
-  real(REALK) :: I_sh(ndim,(1+2*LMAX)**2)
+  integer(kind=iwp), intent(in) :: ndim, LMAX
+  real(kind=wp), intent(in) :: r_ab(:,:)
+  real(kind=wp), intent(out) :: T_matrix(:,:,:)
+  real(kind=wp) :: I_sh(ndim,(1+2*LMAX)**2)
 
   call fmm_generate_I(ndim,2*LMAX,r_ab,I_sh)
   call fmm_generate_T(LMAX,.true.,I_sh,T_matrix)
@@ -72,16 +67,13 @@ subroutine fmm_generate_I(ndim,LMAX,r_ab,I_sh)
   ! we assume the order 0, -1,1,+1, -2,-1,0,+1,+2 ...
   !--------------------------------------------------------
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX, NDIM
-  real(REALK), intent(in)   :: r_ab(:,:)
-  real(REALK), intent(out)  :: I_sh(:,:)
+  integer(kind=iwp), intent(in) :: NDIM, LMAX
+  real(kind=wp), intent(in) :: r_ab(:,:)
+  real(kind=wp), intent(out) :: I_sh(:,:)
+  integer(kind=iwp) :: i, j, k, L, m, m1, n, p, p1, q, q1, sign_L, u
+  real(kind=wp) :: r_minus2(NDIM), rmin2, var1, var2, var3
 
-  real(REALK) :: r_minus2(NDIM)
-  integer(INTK) :: L, m, i, j, k, p, q, u, sign_L, n, p1, q1, m1
-  real(REALK) :: var1, var2, var3, rmin2
-
-  r_minus2(:) = one/(r_ab(:,1)**2+r_ab(:,2)**2+r_ab(:,3)**2)
+  r_minus2(:) = One/(r_ab(:,1)**2+r_ab(:,2)**2+r_ab(:,3)**2)
 
   if (LMAX == 0) then
     I_sh(:,1) = sqrt(r_minus2(:))
@@ -151,17 +143,14 @@ subroutine fmm_generate_T(LMAX,TOLMAX,I_sh,T_matrix)
 !FIXME: can optimise for j=l by noting that if we build just lower
 ! triangular, we need only half the elements there
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  logical(INTK), intent(in) :: TOLMAX
-  real(REALK), intent(in)   :: I_sh(:,:)
-  real(REALK), intent(out)  :: T_matrix(:,:,:)
-
-  integer(INTK) :: sign_m
-  integer(INTK) :: L, J, k, m, q, pp, qq, u, Jlast
+  integer(kind=iwp), intent(in) :: LMAX
+  logical(kind=iwp), intent(in) :: TOLMAX
+  real(kind=wp), intent(in) :: I_sh(:,:)
+  real(kind=wp), intent(out) :: T_matrix(:,:,:)
+  integer(kind=iwp) :: J, Jlast, k, L, m, pp, q, qq, sign_m, u
 
   if (LMAX == 0) then
-    T_matrix(:,1,1) = two*I_sh(:,1)  ! NB scaling to make T symmetric
+    T_matrix(:,1,1) = Two*I_sh(:,1)  ! NB scaling to make T symmetric
     return
   end if
 
@@ -324,25 +313,22 @@ end subroutine fmm_generate_T
 
 function fmm_contract_multi_Tq(LMAX,vect,T_mats,ndim)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX, ndim
-  real(REALK), intent(in)   :: vect(:)
-  real(REALK), intent(in)   :: T_mats(:,:,:)
-
-  real(REALK) :: fmm_contract_multi_Tq(ndim,(LMAX+1)**2)
-  integer(INTK) :: L, p, q, r, s, u, qmin, qmax
-  real(REALK) :: fac
+  integer(kind=iwp), intent(in) :: LMAX, ndim
+  real(kind=wp) :: fmm_contract_multi_Tq(ndim,(LMAX+1)**2)
+  real(kind=wp), intent(in) :: vect(:), T_mats(:,:,:)
+  integer(kind=iwp) :: L, p, q, qmax, qmin, r, s, u
+  real(kind=wp) :: fac
 
   ! first do L=0 terms
   p = (LMAX+1)*(LMAX+1)
 
-  fac = half*vect(1)
+  fac = Half*vect(1)
   do r=1,ndim
     fmm_contract_multi_Tq(r,1) = fac*T_mats(r,1,1)
   end do
 
   do s=2,p
-    fac = half*vect(s)
+    fac = Half*vect(s)
     do r=1,ndim
       fmm_contract_multi_Tq(r,1) = fmm_contract_multi_Tq(r,1)+fac*T_mats(r,s,1)
     end do
@@ -378,7 +364,7 @@ function fmm_contract_multi_Tq(LMAX,vect,T_mats,ndim)
 
     end do qloop
 
-    fmm_contract_multi_Tq(:,u) = half*fmm_contract_multi_Tq(:,u)    ! m=0
+    fmm_contract_multi_Tq(:,u) = Half*fmm_contract_multi_Tq(:,u)    ! m=0
 
   end do contract
 

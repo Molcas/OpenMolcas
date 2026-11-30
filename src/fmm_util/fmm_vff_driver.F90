@@ -11,30 +11,22 @@
 
 module fmm_Vff_driver
 
-use fmm_global_paras, only: INTK, REALK, LUPRI, raw_mm_data, raw_mm_paras, scheme_paras, gen_mm_paras, box_mm_paras, &
-                            LHS_raw_RHS_raw, LHS_box_RHS_box, DO_NULL, DO_FQ, DO_BQ, DO_NlogN, DO_FMM, TOP_LEVEL, FAR_FIELD, &
-                            NEAR_FIELD, Zero
+use fmm_global_paras, only: box_mm_paras, DO_BQ, DO_FMM, DO_FQ, DO_NlogN, DO_NULL, FAR_FIELD, gen_mm_paras, LHS_box_RHS_box, &
+                            LHS_raw_RHS_raw, NEAR_FIELD, raw_mm_data, raw_mm_paras, scheme_paras, TOP_LEVEL
 use fmm_stats, only: stat_NF_not_FF
-use fmm_T_contractors, only: fmm_set_T_con_ptrs, &
-                             fmm_select_T_con, &
-                             fmm_init_T_contractors, &
-                             fmm_free_T_contractors
-use fmm_W_contractors, only: fmm_init_W_contractors, &
-                             fmm_free_W_contractors
-use fmm_T_pair_builder, only: fmm_init_T_pair_builder, &
-                              fmm_close_T_pair_builder, &
-                              fmm_gen_local_T_pairs, &
-                              fmm_gen_nonlocal_T_pairs
-
+use fmm_T_contractors, only: fmm_free_T_contractors, fmm_init_T_contractors, fmm_select_T_con, fmm_set_T_con_ptrs
+use fmm_W_contractors, only: fmm_free_W_contractors, fmm_init_W_contractors
+use fmm_T_pair_builder, only: fmm_close_T_pair_builder, fmm_gen_local_T_pairs, fmm_gen_nonlocal_T_pairs, fmm_init_T_pair_builder
 use fmm_box_utils, only: fmm_deepest_level
-use fmm_box_builder, only: fmm_get_box_qlm_at_level, &
-                           fmm_get_box_paras_at_level
+use fmm_box_builder, only: fmm_get_box_paras_at_level, fmm_get_box_qlm_at_level
 use fmm_W_pair_builder, only: fmm_get_raw_Vff_from_boxed_Vff
 use fmm_utils, only: fmm_quit
+use Constants, only: Zero
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
-! Public procedures
+
 public :: fmm_get_Vff
 
 contains
@@ -43,9 +35,8 @@ contains
 
 subroutine fmm_verify_data_in(RHS_in)
 
-  implicit none
   type(raw_mm_data), intent(in) :: RHS_in
-  logical :: fail
+  logical(kind=iwp) :: fail
 
   fail = .false.
   if (.not. associated(RHS_in%paras)) fail = .true.
@@ -61,17 +52,15 @@ end subroutine fmm_verify_data_in
 
 subroutine fmm_get_Vff(scheme,LHS_paras,RHS_mms,Vff)
 
-  use fmm_box_builder, only: fmm_init_box_builder, fmm_free_box_builder
-  use fmm_local_search, only: fmm_init_local_search
-  use fmm_local_search, only: fmm_free_local_search
+  use fmm_box_builder, only: fmm_free_box_builder, fmm_init_box_builder
+  use fmm_local_search, only: fmm_free_local_search, fmm_init_local_search
 
-  implicit none
-  type(raw_mm_paras), intent(inout) :: LHS_paras(:)
-  type(raw_mm_data), intent(inout)  :: RHS_mms
   type(scheme_paras), intent(inout) :: scheme
-  real(REALK), target, intent(out)  :: Vff(:,:)
+  type(raw_mm_paras), intent(inout) :: LHS_paras(:)
+  type(raw_mm_data), intent(inout) :: RHS_mms
+  real(kind=wp), target, intent(out) :: Vff(:,:)
 
-  write(LUPRI,*) 'Computing multipole potential...'
+  write(u6,*) 'Computing multipole potential...'
   call fmm_verify_data_in(RHS_mms)
 
   call fmm_init_box_builder(LHS_paras,RHS_mms,scheme)
@@ -112,15 +101,13 @@ subroutine fmm_get_FQ_Vff(scheme,LHS_paras,RHS_mms,Vff)
 
   use fmm_utils, only: fmm_second, TIMTXT
 
-  implicit none
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_paras(:)
-  type(raw_mm_data), intent(in)          :: RHS_mms
-  type(scheme_paras), intent(in)         :: scheme
-  real(REALK), target, intent(inout)     :: Vff(:,:)
-
-  integer(INTK), parameter :: pair_type = LHS_raw_RHS_raw
+  type(raw_mm_data), intent(in) :: RHS_mms
+  real(kind=wp), target, intent(inout) :: Vff(:,:)
+  real(kind=wp) :: T0, TTOTFQ
   type(gen_mm_paras) :: LHS, RHS
-  real(REALK) :: T0, TTOTFQ
+  integer(kind=iwp), parameter :: pair_type = LHS_raw_RHS_raw
 
   T0 = fmm_second()
   nullify(LHS%raw_paras,LHS%box_paras)
@@ -142,7 +129,7 @@ subroutine fmm_get_FQ_Vff(scheme,LHS_paras,RHS_mms,Vff)
   call fmm_free_T_contractors()
 
   TTOTFQ = fmm_second()-T0
-  call TIMTXT('>>> TIME USED in fmm_get_FQ_Vff',TTOTFQ,LUPRI)
+  call TIMTXT('>>> TIME USED in fmm_get_FQ_Vff',TTOTFQ,u6)
 
 end subroutine fmm_get_FQ_Vff
 
@@ -152,17 +139,14 @@ subroutine fmm_get_BQ_Vff(scheme,LHS_raw_paras,Vff)
 
   use fmm_utils, only: fmm_second, TIMTXT
 
-  implicit none
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_raw_paras(:)
-  type(scheme_paras), intent(in)         :: scheme
-  real(REALK), target, intent(inout)     :: Vff(:,:)
-
+  real(kind=wp), target, intent(inout) :: Vff(:,:)
+  integer(kind=iwp) :: foo, level, lm_dim, LMAX
+  real(kind=wp) :: T0, TTOT
   type(gen_mm_paras) :: LHS, RHS
-  real(REALK), pointer :: qlm_T(:,:)
-  real(REALK), pointer :: boxed_Vff(:,:)
-  integer(INTK) :: level, LMAX, lm_dim, foo
-  integer(INTK), parameter :: pair_type = LHS_box_RHS_box
-  real(REALK) :: T0, TTOT
+  real(kind=wp), pointer :: boxed_Vff(:,:), qlm_T(:,:)
+  integer(kind=iwp), parameter :: pair_type = LHS_box_RHS_box
 
   T0 = fmm_second()
   nullify(qlm_T,boxed_Vff)
@@ -184,7 +168,7 @@ subroutine fmm_get_BQ_Vff(scheme,LHS_raw_paras,Vff)
   ! allocate temporary boxed potential
   foo = size(LHS%box_paras)
   allocate(boxed_Vff(lm_dim,foo))
-  boxed_Vff = zero
+  boxed_Vff(:,:) = Zero
 
   ! select the T-contractor to be stored/called via C code
   call fmm_select_T_con(scheme)
@@ -203,7 +187,7 @@ subroutine fmm_get_BQ_Vff(scheme,LHS_raw_paras,Vff)
   deallocate(boxed_Vff)
 
   TTOT = fmm_second()-T0
-  call TIMTXT('>>> TIME USED in fmm_get_BQ_Vff',TTOT,LUPRI)
+  call TIMTXT('>>> TIME USED in fmm_get_BQ_Vff',TTOT,u6)
 
   call fmm_free_W_contractors()
 
@@ -215,18 +199,14 @@ subroutine fmm_get_NlogN_Vff(scheme,LHS_raw_paras,Vff)
 
   use fmm_utils, only: fmm_second, TIMTXT
 
-  implicit none
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_raw_paras(:)
-  type(scheme_paras), intent(in)         :: scheme
-  real(REALK), target, intent(inout)     :: Vff(:,:)
-
+  real(kind=wp), target, intent(inout) :: Vff(:,:)
+  integer(kind=iwp) :: deepest_level, foo, LHS_level, lm_dim, LMAX, RHS_level
+  real(kind=wp) :: T0, TTOT
   type(gen_mm_paras) :: LHS, RHS
-  real(REALK), pointer :: qlm_T(:,:)
-  real(REALK), pointer :: boxed_Vff(:,:)
-  integer(INTK) :: LHS_level, RHS_level, deepest_level
-  integer(INTK) :: LMAX, lm_dim, foo
-  integer(INTK), parameter :: pair_type = LHS_box_RHS_box
-  real(REALK) :: T0, TTOT
+  real(kind=wp), pointer :: boxed_Vff(:,:), qlm_T(:,:)
+  integer(kind=iwp), parameter :: pair_type = LHS_box_RHS_box
 
   T0 = fmm_second()
   nullify(qlm_T,boxed_Vff)
@@ -249,7 +229,7 @@ subroutine fmm_get_NlogN_Vff(scheme,LHS_raw_paras,Vff)
   ! allocate boxed potential based on number of LHS boxes
   foo = size(LHS%box_paras)
   allocate(boxed_Vff(lm_dim,foo))
-  boxed_Vff = zero
+  boxed_Vff(:,:) = Zero
 
   ! generate far-field potential at deepest box centres
   do RHS_level=deepest_level,TOP_LEVEL,-1
@@ -271,7 +251,7 @@ subroutine fmm_get_NlogN_Vff(scheme,LHS_raw_paras,Vff)
   deallocate(boxed_Vff)
 
   TTOT = fmm_second()-T0
-  call TIMTXT('>>> TIME USED in fmm_get_NlogN_Vff',TTOT,LUPRI)
+  call TIMTXT('>>> TIME USED in fmm_get_NlogN_Vff',TTOT,u6)
 
   call fmm_free_W_contractors()
 
@@ -284,22 +264,15 @@ subroutine fmm_get_FMM_Vff(scheme,LHS_raw_paras,Vff)
   use fmm_W_pair_builder, only: fmm_translate_parents_Vff
   use fmm_utils, only: fmm_second, TIMTXT
 
-  implicit none
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_raw_paras(:)
-  type(scheme_paras), intent(in)         :: scheme
-  real(REALK), intent(inout)             :: Vff(:,:)
-
+  real(kind=wp), intent(inout) :: Vff(:,:)
+  integer(kind=iwp) :: deepest_level, foo, l_up, level, lm_dim, LMAX, use_Vff_tmp
+  real(kind=wp) :: T0, TTOT
   type(gen_mm_paras) :: LHS, RHS
+  real(kind=wp), pointer :: qlm_T(:,:), Vff_ptr(:,:), Vff_tmp1(:,:), Vff_tmp2(:,:)
   type(box_mm_paras), pointer :: p_box_paras(:)   ! parents data
-  real(REALK), pointer :: qlm_T(:,:)
-  real(REALK), pointer :: Vff_tmp1(:,:)
-  real(REALK), pointer :: Vff_tmp2(:,:)
-  real(REALK), pointer :: Vff_ptr(:,:)
-  integer(INTK) :: level, l_up, deepest_level
-  integer(INTK) :: LMAX, lm_dim, foo
-  integer(INTK) :: use_Vff_tmp
-  integer(INTK), parameter :: pair_type = LHS_box_RHS_box
-  real(REALK) :: T0, TTOT
+  integer(kind=iwp), parameter :: pair_type = LHS_box_RHS_box
 
   T0 = fmm_second()
   nullify(qlm_T,Vff_tmp1,Vff_tmp2,Vff_ptr)
@@ -330,12 +303,12 @@ subroutine fmm_get_FMM_Vff(scheme,LHS_raw_paras,Vff)
     if (use_Vff_tmp /= 2) then
       foo = size(LHS%box_paras)
       allocate(Vff_tmp1(lm_dim,foo))
-      Vff_tmp1 = zero
+      Vff_tmp1(:,:) = Zero
       Vff_ptr => Vff_tmp1(:,:)
     else
       foo = size(LHS%box_paras)
       allocate(Vff_tmp2(lm_dim,foo))
-      Vff_tmp2 = zero
+      Vff_tmp2(:,:) = Zero
       Vff_ptr => Vff_tmp2(:,:)
     end if
     ! set T_contractor pointers
@@ -378,7 +351,7 @@ subroutine fmm_get_FMM_Vff(scheme,LHS_raw_paras,Vff)
   if (associated(Vff_tmp2)) deallocate(Vff_tmp2)
 
   TTOT = fmm_second()-T0
-  call TIMTXT('>>> TIME USED in fmm_get_FMM_Vff',TTOT,LUPRI)
+  call TIMTXT('>>> TIME USED in fmm_get_FMM_Vff',TTOT,u6)
 
   call fmm_free_W_contractors()
 

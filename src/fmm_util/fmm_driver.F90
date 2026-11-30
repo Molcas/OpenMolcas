@@ -15,18 +15,20 @@
 
 module fmm_driver
 
-use fmm_global_paras, only: INTK, REALK, LUPRI, raw_mm_data, scheme_paras, Zero, ELECTRONIC_ONLY, NUCLEAR_ONLY, ALL_MOMENTS, GFC_FMM
+use fmm_global_paras, only: ALL_MOMENTS, ELECTRONIC_ONLY, GFC_FMM, NUCLEAR_ONLY, raw_mm_data, scheme_paras
 use fmm_utils, only: fmm_quit
+use Constants, only: Zero
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
-! Public procedures
-public :: fmm_build_J_matrix, &
-          fmm_get_multipole_potential
 
 ! The multipole potential
-real(REALK), pointer, save :: Vff(:,:)
+real(kind=wp), pointer :: Vff(:,:)
 ! The (modified) multipole expansions
-type(raw_mm_data), save :: LHS_mms, RHS_mms
+type(raw_mm_data) :: LHS_mms, RHS_mms
+
+public :: fmm_build_J_matrix, fmm_get_multipole_potential
 
 contains
 
@@ -37,9 +39,8 @@ subroutine fmm_init_driver(scheme,dens)
   use fmm_qlm_builder, only: fmm_get_raw_qlm
   use fmm_aux_qlm_builder, only: fmm_get_aux_qlm
 
-  implicit none
   type(scheme_paras), intent(inout) :: scheme
-  real(REALK), intent(in)           :: dens(:,:)
+  real(kind=wp), intent(in) :: dens(:,:)
 
   nullify(Vff)
 
@@ -58,7 +59,6 @@ subroutine fmm_free_driver()
 
   use fmm_qlm_builder, only: fmm_deallocate_qlm
 
-  implicit none
   deallocate(Vff)
   nullify(Vff)
   call fmm_deallocate_qlm(LHS_mms,RHS_mms)
@@ -69,9 +69,8 @@ end subroutine fmm_free_driver
 
 subroutine fmm_allocate_Vff(scheme)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK) :: lm_dim, mms_dim, alloc_error
+  integer(kind=iwp) :: alloc_error, lm_dim, mms_dim
 
   if (.not. associated(LHS_mms%paras)) call fmm_quit('mms ptrs not set in fmm_driver!')
   if (associated(Vff)) call fmm_quit('Vff should NOT be allocated already!')
@@ -81,12 +80,12 @@ subroutine fmm_allocate_Vff(scheme)
   lm_dim = (1+scheme%raw_LMAX)**2
   if (scheme%job_type == GFC_FMM) lm_dim = 1
 
-  write(LUPRI,*) 'Vff: Attempting to allocate',max(1,lm_dim*mms_dim*8/1000000),'MB of memory...'
+  write(u6,*) 'Vff: Attempting to allocate',max(1,lm_dim*mms_dim*8/1000000),'MB of memory...'
   allocate(Vff(lm_dim,mms_dim),stat=alloc_error)
-  if (alloc_error /= 0) write(LUPRI,*) '... Failed!'
+  if (alloc_error /= 0) write(u6,*) '... Failed!'
 
   ! Must zero out since Vff is built additively in general
-  Vff(:,:) = zero
+  Vff(:,:) = Zero
 
 end subroutine fmm_allocate_Vff
 
@@ -95,18 +94,13 @@ end subroutine fmm_allocate_Vff
 subroutine fmm_get_J_via_raw_potentials(scheme,dens,J_matrix,energy,txt)
 
   use fmm_Vff_driver, only: fmm_get_Vff
-  use fmm_J_builder, only: fmm_get_J_from_Vff, &
-                           fmm_get_J_from_pkd_Vff, &
-                           fmm_get_E_from_pkd_Vff, &
-                           fmm_get_E_from_Vff
+  use fmm_J_builder, only: fmm_get_E_from_pkd_Vff, fmm_get_E_from_Vff, fmm_get_J_from_pkd_Vff, fmm_get_J_from_Vff
   use fmm_qlm_utils, only: fmm_factor_in_dens
 
-  implicit none
   type(scheme_paras), intent(inout) :: scheme
-  real(REALK), intent(in)           :: dens(:,:)
-  real(REALK), intent(out)          :: J_matrix(:,:)
-  real(REALK), intent(out)          :: energy
-  character(len=*), intent(out)     :: txt
+  real(kind=wp), intent(in) :: dens(:,:)
+  real(kind=wp), intent(out) :: J_matrix(:,:), energy
+  character(len=*), intent(out) :: txt
 
   ! We only have the density on RHS when getting J-matrix
   ! via far-field potential
@@ -119,8 +113,8 @@ subroutine fmm_get_J_via_raw_potentials(scheme,dens,J_matrix,energy,txt)
   call fmm_get_Vff(scheme,LHS_mms%paras,RHS_mms,Vff)
 
   ! Get J-matrix
-  J_matrix = zero
-  energy = zero
+  J_matrix(:,:) = Zero
+  energy = Zero
   if (scheme%pack_LHS) then
     call fmm_get_J_from_pkd_Vff(scheme,LHS_mms,Vff,J_matrix)
     ! Get energy after factoring in density to LHS
@@ -145,14 +139,12 @@ subroutine fmm_build_J_matrix(n_el,dens,J_matrix)
   use fmm_scheme_builder, only: fmm_get_scheme
   use fmm_utils, only: fmm_second, TIMTXT
 
-  implicit none
   character(len=6), intent(in) :: n_el
-  real(REALK), intent(in)      :: dens(:,:)
-  real(REALK), intent(out)     :: J_matrix(:,:)
-
-  type(scheme_paras), pointer :: scheme
+  real(kind=wp), intent(in) :: dens(:,:)
+  real(kind=wp), intent(out) :: J_matrix(:,:)
+  real(kind=wp) :: energy, T0, TTOT
   character(len=36) :: E_text
-  real(REALK) :: energy, T0, TTOT
+  type(scheme_paras), pointer :: scheme
 
   T0 = fmm_second()
 
@@ -175,10 +167,10 @@ subroutine fmm_build_J_matrix(n_el,dens,J_matrix)
   end select
 
   call fmm_get_J_via_raw_potentials(scheme,dens,J_matrix,energy,E_text)
-  write(LUPRI,'(1X,A," = ",ES20.12)') E_text,energy
+  write(u6,'(1X,A," = ",ES20.12)') E_text,energy
 
   TTOT = fmm_second()-T0
-  call TIMTXT('>>> TIME USED in fmm_get_J_matrix',TTOT,LUPRI)
+  call TIMTXT('>>> TIME USED in fmm_get_J_matrix',TTOT,u6)
   call fmm_print_stats()
 
 end subroutine fmm_build_J_matrix
@@ -195,14 +187,12 @@ subroutine fmm_get_multipole_potential(mode,dens,potential)
   use fmm_Vff_driver, only: fmm_get_Vff
   use fmm_utils, only: fmm_second, TIMTXT
 
-  implicit none
-  integer(INTK), intent(in) :: mode
-  real(REALK), intent(in)   :: dens(:,:)
-  real(REALK), intent(out)  :: potential(:,:)
-
+  integer(kind=iwp), intent(in) :: mode
+  real(kind=wp), intent(in) :: dens(:,:)
+  real(kind=wp), intent(out) :: potential(:,:)
+  integer(kind=iwp) :: lmdim
+  real(kind=wp) :: T0, TTOT
   type(scheme_paras), pointer :: scheme
-  real(REALK) :: T0, TTOT
-  integer(INTK) :: lmdim
 
   T0 = fmm_second()
 
@@ -218,9 +208,7 @@ subroutine fmm_get_multipole_potential(mode,dens,potential)
   call fmm_init_driver(scheme,dens)
 
   ! Test if we can skip the near-field interactions
-  if (mode == GFC_FMM) then
-    call fmm_opt_near_field(scheme,LHS_mms%paras,RHS_mms%paras)
-  end if
+  if (mode == GFC_FMM) call fmm_opt_near_field(scheme,LHS_mms%paras,RHS_mms%paras)
 
   ! Get potential
   call fmm_get_Vff(scheme,LHS_mms%paras,RHS_mms,Vff)
@@ -233,7 +221,7 @@ subroutine fmm_get_multipole_potential(mode,dens,potential)
   call fmm_free_driver()
 
   TTOT = fmm_second()-T0
-  call TIMTXT('>>> TIME USED in fmm_get_multipole_potential',TTOT,LUPRI)
+  call TIMTXT('>>> TIME USED in fmm_get_multipole_potential',TTOT,u6)
   call fmm_print_stats()
 
 end subroutine fmm_get_multipole_potential

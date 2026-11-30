@@ -11,28 +11,19 @@
 
 module fmm_multipole_ints
 
-use fmm_global_paras, only: INTK, REALK, LUINTM, fmm_basis, fmm_sh_pairs, fmm_prim_batch, Zero, Pi
+use Index_Functions, only: nTri_Elem1
+use fmm_global_paras, only: fmm_basis, fmm_prim_batch, fmm_sh_pairs, LUINTM
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Pi
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_init_multipole_ints, &
-          fmm_free_multipole_ints, &
-          fmm_build_multipoles
 
-real(REALK), allocatable :: ECoefX(:,:,:,:)
-real(REALK), allocatable :: ECoefY(:,:,:,:)
-real(REALK), allocatable :: ECoefZ(:,:,:,:)
+real(kind=wp), allocatable :: CarMpole(:,:,:), ECoefX(:,:,:,:), ECoefY(:,:,:,:), ECoefZ(:,:,:,:), MIntX(:,:,:), MIntY(:,:,:), &
+                              MIntZ(:,:,:), MpoleX(:,:,:,:), MpoleY(:,:,:,:), MpoleZ(:,:,:,:), SphMpole(:,:,:)
 
-real(REALK), allocatable :: MIntX(:,:,:)
-real(REALK), allocatable :: MIntY(:,:,:)
-real(REALK), allocatable :: MIntZ(:,:,:)
-
-real(REALK), allocatable :: MpoleX(:,:,:,:)
-real(REALK), allocatable :: MpoleY(:,:,:,:)
-real(REALK), allocatable :: MpoleZ(:,:,:,:)
-
-real(REALK), allocatable :: CarMpole(:,:,:)
-real(REALK), allocatable :: SphMpole(:,:,:)
+public :: fmm_build_multipoles, fmm_free_multipole_ints, fmm_init_multipole_ints
 
 contains
 
@@ -40,25 +31,24 @@ contains
 
 subroutine fmm_init_multipole_ints(basis,MaxMul)
 
-  implicit none
   type(fmm_basis), intent(in) :: basis
-  integer(INTK), intent(in)   :: MaxMul
+  integer(kind=iwp), intent(in) :: MaxMul
+  integer(kind=iwp) :: MaxAngl, MaxSgm2
 
-  integer(INTK) :: MaxAngl, MaxSgm2
   MaxAngl = basis%maxangl
   MaxSgm2 = basis%maxsgm2
 
-  allocate(ECoefX(0:MaxAngl,0:MaxAngl,0:MaxAngl*2,MaxSgm2))
-  allocate(ECoefY(0:MaxAngl,0:MaxAngl,0:MaxAngl*2,MaxSgm2))
-  allocate(ECoefZ(0:MaxAngl,0:MaxAngl,0:MaxAngl*2,MaxSgm2))
+  call mma_allocate(ECoefX,[0,MaxAngl],[0,MaxAngl],[0,MaxAngl*2],[1,MaxSgm2],Label='ECoefX')
+  call mma_allocate(ECoefY,[0,MaxAngl],[0,MaxAngl],[0,MaxAngl*2],[1,MaxSgm2],Label='ECoefY')
+  call mma_allocate(ECoefZ,[0,MaxAngl],[0,MaxAngl],[0,MaxAngl*2],[1,MaxSgm2],Label='ECoefZ')
 
-  allocate(MIntX(-1:MaxMul+1,-1:MaxMul+1,MaxSgm2))
-  allocate(MIntY(-1:MaxMul+1,-1:MaxMul+1,MaxSgm2))
-  allocate(MIntZ(-1:MaxMul+1,-1:MaxMul+1,MaxSgm2))
+  call mma_allocate(MIntX,[-1,MaxMul+1],[-1,MaxMul+1],[1,MaxSgm2],Label='MIntX')
+  call mma_allocate(MIntY,[-1,MaxMul+1],[-1,MaxMul+1],[1,MaxSgm2],Label='MIntY')
+  call mma_allocate(MIntZ,[-1,MaxMul+1],[-1,MaxMul+1],[1,MaxSgm2],Label='MIntZ')
 
-  allocate(MpoleX(0:MaxAngl,0:MaxAngl,0:MaxMul,MaxSgm2))
-  allocate(MpoleY(0:MaxAngl,0:MaxAngl,0:MaxMul,MaxSgm2))
-  allocate(MpoleZ(0:MaxAngl,0:MaxAngl,0:MaxMul,MaxSgm2))
+  call mma_allocate(MpoleX,[0,MaxAngl],[0,MaxAngl],[0,MaxMul],[1,MaxSgm2],Label='MpoleX')
+  call mma_allocate(MpoleY,[0,MaxAngl],[0,MaxAngl],[0,MaxMul],[1,MaxSgm2],Label='MpoleY')
+  call mma_allocate(MpoleZ,[0,MaxAngl],[0,MaxAngl],[0,MaxMul],[1,MaxSgm2],Label='MpoleZ')
 
 end subroutine fmm_init_multipole_ints
 
@@ -66,21 +56,20 @@ end subroutine fmm_init_multipole_ints
 
 subroutine fmm_free_multipole_ints()
 
-  implicit none
-  deallocate(ECoefX)
-  deallocate(ECoefY)
-  deallocate(ECoefZ)
+  call mma_deallocate(ECoefX)
+  call mma_deallocate(ECoefY)
+  call mma_deallocate(ECoefZ)
 
-  deallocate(MIntX)
-  deallocate(MIntY)
-  deallocate(MIntZ)
+  call mma_deallocate(MIntX)
+  call mma_deallocate(MIntY)
+  call mma_deallocate(MIntZ)
 
-  deallocate(MpoleX)
-  deallocate(MpoleY)
-  deallocate(MpoleZ)
+  call mma_deallocate(MpoleX)
+  call mma_deallocate(MpoleY)
+  call mma_deallocate(MpoleZ)
 
-  if (allocated(CarMpole)) deallocate(CarMpole)
-  if (allocated(SphMpole)) deallocate(SphMpole)
+  call mma_deallocate(CarMpole,safe='*')
+  call mma_deallocate(SphMpole,safe='*')
 
 end subroutine fmm_free_multipole_ints
 
@@ -88,31 +77,22 @@ end subroutine fmm_free_multipole_ints
 
 subroutine fmm_build_multipoles(basis,MaxMul,sh_pairs)
 
-  use fmm_car_to_sph, only: fmm_init_car_to_sph, &
-                            fmm_free_car_to_sph
-  use fmm_integral_utils, only: fmm_get_prim_batch, &
-                                fmm_build_Ecoef1, &
-                                fmm_build_Ecoef2
+  use fmm_car_to_sph, only: fmm_free_car_to_sph, fmm_init_car_to_sph
+  use fmm_integral_utils, only: fmm_build_Ecoef1, fmm_build_Ecoef2, fmm_get_prim_batch
 
-  implicit none
-  type(fmm_basis), intent(in)    :: basis
-  integer(INTK), intent(in)      :: MaxMul
+  type(fmm_basis), intent(in) :: basis
+  integer(kind=iwp), intent(in) :: MaxMul
   type(fmm_sh_pairs), intent(in) :: sh_pairs(:)
-
+  integer(kind=iwp) :: i, IAnglA, IAnglB, ij, Ish, Jsh, nmoms, NPrim
+  character(len=255) :: FBuf
+  type(fmm_prim_batch) :: batch(basis%MaxSgm2)
   !fixme
   character(len=*), parameter :: FName = 'multipoles'
-
-  type(fmm_prim_batch) :: batch(basis%MaxSgm2)
-  character(len=255) :: FBuf
-  integer(INTK) :: Ish, Jsh, NPrim, IAnglA, IAnglB
-  integer(INTK) :: i, ij, nmoms
-  integer(INTK), external :: IsFreeUnit
 
   call fmm_init_car_to_sph(MaxMul)
 
   FBuf = trim(FName)//'.fmm1'
-  LUINTM = IsFreeUnit(LUINTM)
-  open(LUINTM,file=trim(FBuf),status='REPLACE',access='SEQUENTIAL',form='UNFORMATTED')
+  call fmm_open(LUINTM,trim(FBuf),.true.)
   rewind(LUINTM)
 
   nmoms = 0
@@ -151,14 +131,13 @@ subroutine fmm_build_multipoles(basis,MaxMul,sh_pairs)
   end do
 
   ! Mark end of file with negative L-index
-  write(LUINTM) 0,-1,0,0,0,zero,zero,zero,zero
-  close(LUINTM,status='KEEP')
+  write(LUINTM) 0,-1,0,0,0,Zero,Zero,Zero,Zero
+  close(LUINTM)
 
   FBuf = trim(FName)//'.fmm1header'
-  LUINTM = IsFreeUnit(LUINTM)
-  open(LUINTM,file=trim(FBuf),status='REPLACE',access='SEQUENTIAL',form='UNFORMATTED')
+  call fmm_open(LUINTM,trim(FBuf),.true.)
   write(LUINTM) MaxMul,basis%nbas,nmoms
-  close(LUINTM,status='KEEP')
+  close(LUINTM)
 
   call fmm_free_car_to_sph()
 
@@ -170,15 +149,10 @@ subroutine fmm_build_Mints(batch,NPrim,MaxMul)
 
   ! o Evaluate 1D multipole-moment integrals
 
-  implicit none
-
   type(fmm_prim_batch), intent(in) :: batch(:)
-  integer(INTK), intent(in)        :: NPrim, MaxMul
-
-  integer(INTK) :: Ie, It, IJ
-
-  real(REALK) :: PXCX(NPrim), PYCY(NPrim), PZCZ(NPrim)
-  real(REALK) :: ExpPHalf(NPrim), ExpntP(NPrim)
+  integer(kind=iwp), intent(in) :: NPrim, MaxMul
+  integer(kind=iwp) :: Ie, IJ, It
+  real(kind=wp) :: ExpntP(NPrim), ExpPHalf(NPrim), PXCX(NPrim), PYCY(NPrim), PZCZ(NPrim)
 
   PXCX(:) = batch(1:Nprim)%PC(1)
   PYCY(:) = batch(1:Nprim)%PC(2)
@@ -200,9 +174,9 @@ subroutine fmm_build_Mints(batch,NPrim,MaxMul)
   do Ie=1,MaxMul
     do It=0,Ie
       do IJ=1,NPrim
-        MIntX(It,Ie,IJ) = real(It,kind=REALK)*MIntX(It-1,Ie-1,IJ)
-        MIntY(It,Ie,IJ) = real(It,kind=REALK)*MIntY(It-1,Ie-1,IJ)
-        MIntZ(It,Ie,IJ) = real(It,kind=REALK)*MIntZ(It-1,Ie-1,IJ)
+        MIntX(It,Ie,IJ) = real(It,kind=wp)*MIntX(It-1,Ie-1,IJ)
+        MIntY(It,Ie,IJ) = real(It,kind=wp)*MIntY(It-1,Ie-1,IJ)
+        MIntZ(It,Ie,IJ) = real(It,kind=wp)*MIntZ(It-1,Ie-1,IJ)
       end do
       do IJ=1,NPrim
         MIntX(It,Ie,IJ) = MIntX(It,Ie,IJ)+PXCX(IJ)*MIntX(It,Ie-1,IJ)
@@ -223,16 +197,12 @@ end subroutine fmm_build_Mints
 
 subroutine fmm_build_Mpole_ints(IAnglA,IAnglB,NPrim,MaxMul)
 
-  implicit none
+  integer(kind=iwp), intent(in) :: IAnglA, IAnglB, NPrim, MaxMul
+  integer(kind=iwp) :: Ie, IJ, It, It1, It2, ItMax
 
-  integer(INTK), intent(in) :: IAnglA, IAnglB, NPrim, MaxMul
-
-  integer(INTK) :: It1, It2, Ie, It, IJ
-  integer(INTK) :: ItMax
-
-  MpoleX(:,:,:,:) = zero
-  MpoleY(:,:,:,:) = zero
-  MpoleZ(:,:,:,:) = zero
+  MpoleX(:,:,:,:) = Zero
+  MpoleY(:,:,:,:) = Zero
+  MpoleZ(:,:,:,:) = Zero
 
   do It1=0,IAnglA
     do It2=0,IAnglB
@@ -257,25 +227,15 @@ subroutine fmm_build_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul)
 
   use fmm_car_to_sph, only: fmm_transform_car_to_sph
 
-  implicit none
-  type(fmm_basis), intent(in)      :: basis
+  type(fmm_basis), intent(in) :: basis
   type(fmm_prim_batch), intent(in) :: batch(:)
-  integer(INTK), intent(in)        :: Ish, Jsh, NPrim, MaxMul
-
+  integer(kind=iwp), intent(in) :: Ish, Jsh, NPrim, MaxMul
+  integer(kind=iwp) :: IAnglA, IAnglB, IBatch, IeX, IeY, IeZ, IJ, IL1, IL2, IL2Temp, IL3, It1, It2, Iu1, Iu2, Iv1, Iv2, Labelp, &
+                       Labelq, MCar, MType, ndim
+  real(kind=wp) :: Temp1, Temp2
+  logical(kind=iwp) :: IEqJ
   !fixme
-  real(REALK), parameter :: ThrInt = 1.0e-12_REALK
-
-  logical :: IEqJ
-  integer(INTK) :: IAnglA, IAnglB
-  integer(INTK) :: IL1, IL2, IL3
-  integer(INTK) :: IeX, IeY, IeZ, MType, MCar
-  integer(INTK) :: It1, Iu1, Iv1
-  integer(INTK) :: It2, Iu2, Iv2
-  integer(INTK) :: IJ, IBatch
-  !integer(INTK) :: IIBatch
-  integer(INTK) :: IL2Temp
-  integer(INTK) :: Labelp, Labelq, ndim
-  real(REALK) :: Temp1, Temp2
+  real(kind=wp), parameter :: ThrInt = 1.0e-12_wp
 
   IAnglA = basis%KType(Ish)
   IAnglB = basis%KType(Jsh)
@@ -283,12 +243,10 @@ subroutine fmm_build_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul)
   ndim = (basis%LtuvMax_Car(IAnglA)-basis%LtuvMin_Car(IAnglA)+1)*(basis%LtuvMax_Car(IAnglB)-basis%LtuvMin_Car(IAnglB)+1)
   ndim = ndim*NPrim
 
-  allocate(CarMpole(ndim,(MaxMul+1)*(MaxMul+2)/2,0:MaxMul))
-  if (.not. allocated(SphMpole)) then
-    allocate(SphMpole(ndim,(2*MaxMul+1),0:MaxMul))
-  end if
+  call mma_allocate(CarMpole,[1,ndim],[1,nTri_Elem1(MaxMul)],[0,MaxMul],Label='CarMpole')
+  if (.not. allocated(SphMpole)) call mma_allocate(SphMpole,[1,ndim],[1,2*MaxMul+1],[0,MaxMul],Label='SphMpole')
 
-  CarMpole(:,:,:) = zero
+  CarMpole(:,:,:) = Zero
 
   IEqJ = (ISh == JSh)
   IBatch = 0
@@ -312,7 +270,7 @@ subroutine fmm_build_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul)
 
       !contracted functions
       do MType=0,MaxMul
-        do MCar=1,(MType+1)*(MType+2)/2
+        do MCar=1,nTri_Elem1(MType)
           IL3 = MCar+basis%LtuvMin_Car(MType)-1
           IeX = basis%Lt(IL3)
           IeY = basis%Lu(IL3)
@@ -364,7 +322,7 @@ subroutine fmm_build_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul)
   ndim = size(CarMpole,1)
   call fmm_transform_car_to_sph(CarMpole,SphMpole,ndim,MaxMul)
 
-  deallocate(CarMpole)
+  call mma_deallocate(CarMpole)
 
 end subroutine fmm_build_SphMpole
 
@@ -372,24 +330,16 @@ end subroutine fmm_build_SphMpole
 
 subroutine fmm_store_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul,mcntr,nmoms)
 
-#include "macros.fh"
+# include "macros.fh"
 
-  implicit none
-  type(fmm_basis), intent(in)      :: basis
+  type(fmm_basis), intent(in) :: basis
   type(fmm_prim_batch), intent(in) :: batch(:)
-  integer(INTK), intent(in)        :: ISh, JSh, MaxMul, NPrim
-  real(REALK), intent(in)          :: mcntr(3)
-  integer(INTK), intent(inout)     :: nmoms
-
-  real(REALK), parameter :: MomScrn = 1.0e-15_REALK
-  logical :: IEqJ, flag
-  integer(INTK) :: IAnglA, IAnglB
-  integer(INTK) :: IL1, IL2 !, IJ
-  integer(INTK) :: MType, MSph
-  integer(INTK) :: IBatch
-  !integer(INTK) :: IIBatch
-  integer(INTK) :: IL2Temp
-  integer(INTK) :: Labelp, Labelq
+  integer(kind=iwp), intent(in) :: ISh, JSh, NPrim, MaxMul
+  real(kind=wp), intent(in) :: mcntr(3)
+  integer(kind=iwp), intent(inout) :: nmoms
+  integer(kind=iwp) :: IAnglA, IAnglB, IBatch, IL1, IL2, IL2Temp, Labelp, Labelq, MSph, MType
+  logical(kind=iwp) :: flag, IEqJ
+  real(kind=wp), parameter :: MomScrn = 1.0e-15_wp
 
   IEqJ = (ISh == JSh)
   IAnglA = basis%KType(Ish)
@@ -441,7 +391,7 @@ subroutine fmm_store_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul,mcntr,nmoms)
     end do
   end do
 
-  if (allocated(SphMpole)) deallocate(SphMpole)
+  call mma_deallocate(SphMpole,safe='*')
 
 end subroutine fmm_store_SphMpole
 

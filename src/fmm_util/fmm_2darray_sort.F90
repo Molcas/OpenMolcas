@@ -14,10 +14,11 @@ module fmm_2darray_sort
 ! Sorting module with a very simple O(N^2) insertion sort algorithm
 ! for integer 2-d arrays like (3,:) according to input key 1-3
 
-use fmm_global_paras, only: INTK
+use Definitions, only: iwp
+
 implicit none
 private
-! Public procedures
+
 public :: fmm_insertion_sort
 
 contains
@@ -26,12 +27,9 @@ contains
 
 subroutine fmm_insertion_sort(arr,xyz)
 
-  implicit none
-  integer(INTK), intent(inout) :: arr(:,:)
-  integer(INTK), intent(in)    :: xyz
-
-  integer(INTK) :: tmp(3)
-  integer(INTK) :: i, j
+  integer(kind=iwp), intent(inout) :: arr(:,:)
+  integer(kind=iwp), intent(in) :: xyz
+  integer(kind=iwp) :: i, j, tmp(3)
 
   iloop: do i=1,size(arr,2)
     tmp(:) = arr(:,i)

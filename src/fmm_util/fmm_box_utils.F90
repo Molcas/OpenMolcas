@@ -11,26 +11,17 @@
 
 module fmm_box_utils
 
-use fmm_global_paras, only: INTK, REALK, scheme_paras, gen_mm_paras, LHS_RHS_TYPE, box_mm_paras, MAX_LEVEL, TOP_LEVEL, WS_MIN, &
-                            Two, Half
+use fmm_global_paras, only: box_mm_paras, gen_mm_paras, LHS_RHS_TYPE, MAX_LEVEL, scheme_paras, TOP_LEVEL, WS_MIN
 use fmm_stats, only: stat_level_saturation, stat_max_branch, stat_min_branch
 use fmm_utils, only: fmm_quit
+use Constants, only: Two, Half
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_box, &
-          fmm_box_centre, &
-          fmm_branch, &
-          fmm_grain, &
-          fmm_parent_box, &
-          fmm_parent_bra, &
-          fmm_deepest_level, &
-          fmm_def_WS_NF, &
-          fmm_def_WS_RFF, &
-          fmm_same_box, &
-          fmm_RFF_boxes, &
-          fmm_NF_boxes, &
-          fmm_translate_to_common_grid
+
+public :: fmm_box, fmm_box_centre, fmm_branch, fmm_deepest_level, fmm_def_WS_NF, fmm_def_WS_RFF, fmm_grain, fmm_NF_boxes, &
+          fmm_parent_box, fmm_parent_bra, fmm_RFF_boxes, fmm_same_box, fmm_translate_to_common_grid
 
 contains
 
@@ -38,11 +29,10 @@ contains
 
 function fmm_parent_box(box)
 
-  implicit none
-  integer(INTK), intent(in) :: box(3)
-  integer(INTK) :: fmm_parent_box(3)
+  integer(kind=iwp) :: fmm_parent_box(3)
+  integer(kind=iwp), intent(in) :: box(3)
 
-  fmm_parent_box = 1+((box-1)/2)    ! get largest integer after /2
+  fmm_parent_box(:) = 1+((box(:)-1)/2)    ! get largest integer after /2
 
 end function fmm_parent_box
 
@@ -52,9 +42,8 @@ function fmm_parent_bra(branch)
 
 # include "macros.fh"
 
-  implicit none
-  integer(INTK), intent(in) :: branch
-  integer(INTK) :: fmm_parent_bra
+  integer(kind=iwp) :: fmm_parent_bra
+  integer(kind=iwp), intent(in) :: branch
 
   unused_var(branch)
 
@@ -71,13 +60,11 @@ function fmm_box(centre,grain_inv)
 
   use fmm_qlm_builder, only: fmm_coord_shift
 
-  implicit none
-  real(REALK), intent(in) :: centre(3)
-  real(REALK), intent(in) :: grain_inv
-  integer(INTK) :: fmm_box(3)
+  real(kind=wp), intent(in) :: centre(3), grain_inv
+  integer(kind=iwp) :: fmm_box(3)
 
-  !fmm_box(:) = 1+int(centre(:)*grain_inv)
-  fmm_box(:) = 1+int((centre(:)-fmm_coord_shift(:))*grain_inv)
+  !fmm_box(:) = 1+int(centre(:)*grain_inv,kind=iwp)
+  fmm_box(:) = 1+int((centre(:)-fmm_coord_shift(:))*grain_inv,kind=iwp)
 
 end function fmm_box
 
@@ -88,13 +75,12 @@ function fmm_box_centre(box,grain)
 
   use fmm_qlm_builder, only: fmm_coord_shift
 
-  implicit none
-  integer(INTK), intent(in) :: box(3)
-  real(REALK), intent(in)   :: grain
-  real(REALK) :: fmm_box_centre(3)
+  integer(kind=iwp), intent(in) :: box(3)
+  real(kind=wp), intent(in) :: grain
+  real(kind=wp) :: fmm_box_centre(3)
 
-  !fmm_box_centre(:) = grain*(box(:)-half)
-  fmm_box_centre(:) = grain*(box(:)-half)+fmm_coord_shift(:)
+  !fmm_box_centre(:) = grain*(box(:)-Half)
+  fmm_box_centre(:) = grain*(box(:)-Half)+fmm_coord_shift(:)
 
 end function fmm_box_centre
 
@@ -104,10 +90,9 @@ function fmm_branch(extent,grain_inv)
 
 # include "macros.fh"
 
-  implicit none
   !type(scheme_paras), intent(in) :: scheme
-  real(REALK), intent(in) :: extent, grain_inv
-  integer(INTK) :: fmm_branch
+  real(kind=wp), intent(in) :: extent, grain_inv
+  integer(kind=iwp) :: fmm_branch
 
   unused_var(extent)
   unused_var(grain_inv)
@@ -134,14 +119,14 @@ end function fmm_branch
 function fmm_deepest_level(scheme)
 
   use fmm_qlm_builder, only: fmm_system_size
-  implicit none
+
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK) :: fmm_deepest_level
-  real(REALK) :: x
+  integer(kind=iwp) :: fmm_deepest_level
+  real(kind=wp) :: x
 
   x = fmm_system_size/scheme%grain
   ! Note we round UP the integer
-  fmm_deepest_level = max(TOP_LEVEL,(1+int(log(x)/log(two))))
+  fmm_deepest_level = max(TOP_LEVEL,(1+int(log(x)/log(Two),kind=iwp)))
 
   if (fmm_deepest_level > MAX_LEVEL) then
     stat_level_saturation = fmm_deepest_level
@@ -155,11 +140,10 @@ end function fmm_deepest_level
 
 function fmm_grain(scheme,level)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK), intent(in)      :: level
-  real(REALK) :: fmm_grain
-  integer(INTK) :: deepest_level
+  integer(kind=iwp), intent(in) :: level
+  real(kind=wp) :: fmm_grain
+  integer(kind=iwp) :: deepest_level
 
   deepest_level = fmm_deepest_level(scheme)
   fmm_grain = (scheme%grain)*(2**(deepest_level-level))
@@ -173,10 +157,9 @@ end function fmm_grain
 
 subroutine fmm_def_WS_NF(LHS,RHS,id,WS_para)
 
-  implicit none
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  integer(INTK), intent(out)     :: WS_para
+  integer(kind=iwp), intent(out) :: WS_para
 
   WS_para = (LHS%box_paras(id%LHS)%bra+RHS%box_paras(id%RHS)%bra)/2
 
@@ -192,10 +175,9 @@ end subroutine fmm_def_WS_NF
 
 subroutine fmm_def_WS_RFF(LHS_in,RHS_in,id,WS_para)
 
-  implicit none
   type(gen_mm_paras), intent(in) :: LHS_in, RHS_in
   type(LHS_RHS_type), intent(in) :: id
-  integer(INTK), intent(out)     :: WS_para
+  integer(kind=iwp), intent(out) :: WS_para
   type(box_mm_paras) :: LHS, RHS
 
   LHS = LHS_in%box_paras(id%LHS)
@@ -223,11 +205,9 @@ end subroutine fmm_def_WS_RFF
 
 function fmm_NF_boxes(LHS,RHS)
 
-  implicit none
+  logical(kind=iwp) :: fmm_NF_boxes
   type(box_mm_paras), intent(in) :: LHS, RHS
-  logical :: fmm_NF_boxes
-  integer(INTK) :: WS_NF
-  integer(INTK) :: space
+  integer(kind=iwp) :: space, WS_NF
 
   ! test only valid if box grids are at the same level depth
   if (LHS%level /= RHS%level) call fmm_quit('levels not equal in NF_boxes')
@@ -240,10 +220,8 @@ function fmm_NF_boxes(LHS,RHS)
     space = abs(LHS%box(2)-RHS%box(2))
     if (space <= WS_NF) then
       space = abs(LHS%box(1)-RHS%box(1))
-      if (space <= WS_NF) then
-        ! pair are in near field
-        fmm_NF_boxes = .true.
-      end if
+      ! pair are in near field
+      if (space <= WS_NF) fmm_NF_boxes = .true.
     end if
   end if
 
@@ -255,10 +233,8 @@ end function fmm_NF_boxes
 
 function fmm_RFF_boxes(LHS,RHS)
 
-  implicit none
   type(box_mm_paras), intent(in) :: LHS, RHS
-  logical :: fmm_RFF_boxes
-
+  logical(kind=iwp) :: fmm_RFF_boxes
   type(box_mm_paras) :: LHS_up, RHS_up
 
   ! test only valid if box grids are at the same level depth
@@ -266,12 +242,12 @@ function fmm_RFF_boxes(LHS,RHS)
 
   LHS_up = LHS
   RHS_up = RHS
-  LHS_up%box = fmm_parent_box(LHS%box)
+  LHS_up%box(:) = fmm_parent_box(LHS%box)
   LHS_up%bra = fmm_parent_bra(LHS%bra)
-  RHS_up%box = fmm_parent_box(RHS%box)
+  RHS_up%box(:) = fmm_parent_box(RHS%box)
   RHS_up%bra = fmm_parent_bra(RHS%bra)
 
-  fmm_RFF_boxes = .not. (fmm_NF_boxes(LHS_up,RHS_up))
+  fmm_RFF_boxes = .not. fmm_NF_boxes(LHS_up,RHS_up)
 
 end function fmm_RFF_boxes
 
@@ -279,17 +255,12 @@ end function fmm_RFF_boxes
 
 function fmm_same_box(LHS,RHS)
 
-  implicit none
   type(box_mm_paras), intent(in) :: LHS, RHS
-  logical :: fmm_same_box
+  logical(kind=iwp) :: fmm_same_box
 
   if (LHS%level /= RHS%level) call fmm_quit('levels not equal in same_box')
   fmm_same_box = .false.
-  if (LHS%box(1) == RHS%box(1) .and. &
-      LHS%box(2) == RHS%box(2) .and. &
-      LHS%box(3) == RHS%box(3)) then
-    fmm_same_box = .true.
-  end if
+  if ((LHS%box(1) == RHS%box(1)) .and. (LHS%box(2) == RHS%box(2)) .and. (LHS%box(3) == RHS%box(3))) fmm_same_box = .true.
 
 end function fmm_same_box
 
@@ -300,19 +271,18 @@ end function fmm_same_box
 
 subroutine fmm_translate_to_common_grid(LHS,RHS)
 
-  implicit none
   type(box_mm_paras), intent(inout) :: LHS, RHS
 
   if (LHS%level == RHS%level) return
   if (LHS%level > RHS%level) then
     do while (LHS%level > RHS%level)
-      LHS%box = fmm_parent_box(LHS%box)
+      LHS%box(:) = fmm_parent_box(LHS%box)
       LHS%bra = fmm_parent_bra(LHS%bra)
       LHS%level = LHS%level-1
     end do
   else
     do while (RHS%level > LHS%level)
-      RHS%box = fmm_parent_box(RHS%box)
+      RHS%box(:) = fmm_parent_box(RHS%box)
       RHS%bra = fmm_parent_bra(RHS%bra)
       RHS%level = RHS%level-1
     end do

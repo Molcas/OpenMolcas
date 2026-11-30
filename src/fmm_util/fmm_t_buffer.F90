@@ -11,23 +11,23 @@
 
 module fmm_T_buffer
 
-use fmm_global_paras, only: INTK, T_pair_single, scheme_paras, SKIP_T_BUFFER, NULL_T_BUFFER, TREE_T_BUFFER, MULTI_T_BUFFER, &
-                            SCALE_T_BUFFER, NEAR_FIELD, TMATM_DF, TREE_LENGTH, One
-use fmm_stats, only: stat_T_mat_builds, stat_tpack_total, fmm_init_buffer_stats
+use fmm_global_paras, only: MULTI_T_BUFFER, NEAR_FIELD, NULL_T_BUFFER, SCALE_T_BUFFER, scheme_paras, SKIP_T_BUFFER, T_pair_single, &
+                            TMATM_DF, TREE_LENGTH, TREE_T_BUFFER
+use fmm_stats, only: fmm_init_buffer_stats, stat_T_mat_builds, stat_tpack_total
 use fmm_utils, only: fmm_quit
+use Constants, only: One
+use Definitions, only: iwp
 
 implicit none
 private
-! public procedures
-public :: fmm_add_to_T_buffer, &
-          fmm_open_T_buffer, &
-          fmm_close_T_buffer
 
 ! only one T_buffer can be open at once
-integer(INTK), save :: buffer = -1
+integer(kind=iwp) :: buffer = -1
 
 ! diagnostic flag
-character(len=4), save :: T_buffer_stat
+character(len=4) :: T_buffer_stat
+
+public :: fmm_add_to_T_buffer, fmm_close_T_buffer, fmm_open_T_buffer
 
 contains
 
@@ -35,9 +35,7 @@ contains
 
 subroutine fmm_add_to_T_buffer(T_pair)
 
-  implicit none
   type(T_pair_single), intent(in) :: T_pair
-  external :: fmm_selected_t_buffer
   external :: fmm_selected_t_contractor
 
   call fmm_selected_t_buffer(fmm_selected_t_contractor,T_pair)
@@ -53,7 +51,6 @@ subroutine fmm_close_T_buffer()
   use fmm_multi_T_buffer, only: fmm_free_multi_T_buffer
   use fmm_scale_T_buffer, only: fmm_free_scale_T_buffer
 
-  implicit none
   external :: fmm_selected_t_contractor
 
   if (T_buffer_stat /= 'OPEN') call fmm_quit('T_buffer already closed!')
@@ -82,11 +79,10 @@ end subroutine fmm_close_T_buffer
 
 subroutine fmm_null_T_buffer(T_contractor,T_pair)
 
-  implicit none
+  external :: T_contractor
   type(T_pair_single), intent(in) :: T_pair
-  external                        :: T_contractor
 
-  stat_tpack_total = stat_tpack_total+one
+  stat_tpack_total = stat_tpack_total+One
   call T_contractor(T_pair)
 
 end subroutine fmm_null_T_buffer
@@ -98,14 +94,12 @@ subroutine fmm_skip_T_buffer(T_contractor,T_pair)
 
 # include "macros.fh"
 
-  implicit none
+  external :: T_contractor
   type(T_pair_single), intent(in) :: T_pair
-  external                        :: T_contractor
 
   unused_proc(T_contractor(T_pair))
 
   stat_T_mat_builds = stat_T_mat_builds+1
-  return
 
 end subroutine fmm_skip_T_buffer
 
@@ -114,17 +108,12 @@ end subroutine fmm_skip_T_buffer
 subroutine fmm_open_T_buffer(scheme)
 
   use fmm_T_contractors, only: fmm_lock_T_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_init, &
-                             fmm_tree_buffer_add
-  use fmm_multi_T_buffer, only: fmm_init_multi_T_buffer, &
-                                fmm_multi_T_buffer_add
-  use fmm_scale_T_buffer, only: fmm_init_scale_T_buffer, &
-                                fmm_scale_T_buffer_add
+  use fmm_tree_buffer, only: fmm_tree_buffer_add, fmm_tree_buffer_init
+  use fmm_multi_T_buffer, only: fmm_init_multi_T_buffer, fmm_multi_T_buffer_add
+  use fmm_scale_T_buffer, only: fmm_init_scale_T_buffer, fmm_scale_T_buffer_add
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK) :: sort_para
-  external :: fmm_store_t_buffer
+  integer(kind=iwp) :: sort_para
 
   call fmm_init_buffer_stats('T')
   if (T_buffer_stat == 'OPEN') call fmm_quit('cannot reopen T_buffer')

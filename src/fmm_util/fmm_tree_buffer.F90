@@ -35,51 +35,56 @@ module fmm_tree_buffer
 ! surfaces, then into lines within surfaces, and finally into
 ! unique points.
 
-use fmm_global_paras, only: INTK, REALK, T_paras, T_pair_single, T_pair_list, DISTINCT_T_TOL, MAX_AVG_PER_NODE, &
-                            SORT_BY_RHS_MMS, START_LEN, One
+use fmm_global_paras, only: DISTINCT_T_TOL, MAX_AVG_PER_NODE, SORT_BY_RHS_MMS, START_LEN, T_pair_list, T_pair_single, T_paras
 use fmm_stats, only: stat_tpack_chunks, stat_tpack_total, stat_tpack_unique
 use fmm_utils, only: fmm_quit
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp
 
 implicit none
-
-! Public functions:
-public :: fmm_tree_buffer_init, &
-          fmm_tree_buffer_finish, &
-          fmm_tree_buffer_add
-
-! Public types:
-public :: PointNode
-
 private
-integer(INTK), save :: pack_sort_order
+
+integer(kind=iwp) :: pack_sort_order
 
 ! PointNode: private structure used
 ! for on-the-fly packing of the interactions.
-!
+
 type PointNode
-  integer(INTK)            :: level !for debugging:1-plane, 2-line, etc
-  real(REALK)              :: coord ! normalized, the vector scale==1
-  type(PointNode), pointer :: left, right
+  integer(kind=iwp) :: level = -1 !for debugging:1-plane, 2-line, etc
+  real(kind=wp) :: coord = -1 ! normalized, the vector scale==1
+  type(PointNode), pointer :: left => null(), right => null()
   ! the one below used by non-leaves only
-  type(PointNode), pointer :: this ! for level==1: this plane,
-  !     level==2: this line
-  !     level==3: self (for consistency)
-  ! the three below used by leaves only (i.e. ones with level==3)
-  type(T_paras), pointer   :: abl1l2(:)
+  type(PointNode), pointer :: this => null() ! for level==1: this plane,
+  !                                                level==2: this line
+  !                                                level==3: self (for consistency)
+  !                                            the three below used by leaves only (i.e. ones with level==3)
+  type(T_paras), pointer :: abl1l2(:) => null()
   ! largest LMAX in each abl1l2 set stored here
-  integer(INTK)            :: entries_used
-  integer(INTK)            :: LHS_LMAX, RHS_LMAX, LMAX
+  integer(kind=iwp) :: entries_used = -1
+  integer(kind=iwp) :: LHS_LMAX = -1, RHS_LMAX = -1, LMAX = -1
   ! For translations must know if qlm or Vff translation
-  character                :: N_or_T
+  character :: N_or_T = ' '
 end type PointNode
 
 ! PRIVATE DATA
 ! pack_inter_tree is a pack-on-the-fly, evaluate-when-needed structure for
 ! efficient, memory-adapted, R-vector packed evaluation of the
 ! interaction pairs.
-type(PointNode), allocatable, target, save :: pack_inter_tree(:)
-integer(INTK), save :: pack_inter_tree_used
-integer(INTK), save :: pack_total_in_current_chunk
+type(PointNode), allocatable, target :: pack_inter_tree(:)
+integer(kind=iwp) :: pack_inter_tree_used
+integer(kind=iwp) :: pack_total_in_current_chunk
+
+public :: fmm_tree_buffer_add, fmm_tree_buffer_finish, fmm_tree_buffer_init, PointNode
+
+! Private extensions to mma interfaces
+
+interface mma_allocate
+  module procedure :: pn_mma_allo_1D, pn_mma_allo_1D_lim
+end interface
+interface mma_deallocate
+  module procedure :: pn_mma_free_1D
+end interface
 
 contains
 
@@ -89,22 +94,25 @@ contains
 ! interaction sorting depends on whether the contraction scheme is
 ! T-matrix driven or U-matrix driven.  Here we initialise a
 ! module-wide logical to determine this for all schemes
-!
-subroutine fmm_tree_buffer_init(t_size,sort_order)
-  implicit none
-  integer(INTK), intent(in) :: t_size
-  integer(INTK), intent(in) :: sort_order
 
-  allocate(pack_inter_tree(t_size))
+subroutine fmm_tree_buffer_init(t_size,sort_order)
+
+  integer(kind=iwp), intent(in) :: t_size, sort_order
+
+  call mma_allocate(pack_inter_tree,t_size,Label='pack_inter_tree')
   pack_inter_tree_used = 0
   pack_sort_order = sort_order
   pack_total_in_current_chunk = 0
+
+# include "macros.fh"
+  unused_proc(mma_allocate(pack_inter_tree,[0,0]))
+
 end subroutine fmm_tree_buffer_init
 
 !---------------------------------------------------------------------------
 
 subroutine fmm_tree_buffer_finish(pack_ev)
-  implicit none
+
   external :: pack_ev
   type(PointNode), pointer :: root
 
@@ -114,17 +122,17 @@ subroutine fmm_tree_buffer_finish(pack_ev)
     pack_inter_tree_used = 0
     pack_total_in_current_chunk = 0
   end if
-  if (allocated(pack_inter_tree)) deallocate(pack_inter_tree)
+  call mma_deallocate(pack_inter_tree,safe='*')
+
 end subroutine fmm_tree_buffer_finish
 
 !---------------------------------------------------------------------------
 
 subroutine fmm_tpack_process(root,pack_ev)
-  implicit none
-  type(PointNode), pointer :: root
-  external                 :: pack_ev
 
-  integer(INTK) :: i
+  type(PointNode), pointer, intent(inout) :: root
+  external :: pack_ev
+  integer(kind=iwp) :: i
 
   call node_evaluator(root,1,pack_ev)
 
@@ -135,6 +143,7 @@ subroutine fmm_tpack_process(root,pack_ev)
   pack_inter_tree_used = 0
   pack_total_in_current_chunk = 0
   nullify(root)
+
 end subroutine fmm_tpack_process
 
 !====================================================================
@@ -143,15 +152,14 @@ end subroutine fmm_tpack_process
 ! a). non-leaves have abl1l2 not associated.
 ! b). leaves have leaf%this => leaf
 recursive subroutine point_node_new(node,level,r,ll,lr,lm,NT,T_pair)
-  implicit none
-  type(PointNode), pointer  :: node
-  type(T_paras), intent(in) :: T_pair
-  real(REALK), intent(in)   :: r(3)
-  integer(INTK), intent(in) :: level
-  ! put these variables in a TYPE ??
-  integer(INTK), intent(in) :: ll, lr, lm
+
+  ! put these variables (ll, lr, lm) in a TYPE ??
+  type(PointNode), pointer, intent(out) :: node
+  integer(kind=iwp), intent(in) :: level, ll, lr, lm
+  real(kind=wp), intent(in) :: r(3)
   ! For translations must know if qlm or Vff translation
-  character, intent(in)     :: NT
+  character, intent(in) :: NT
+  type(T_paras), intent(in) :: T_pair
 
   pack_inter_tree_used = pack_inter_tree_used+1
   node => pack_inter_tree(pack_inter_tree_used)
@@ -173,19 +181,25 @@ recursive subroutine point_node_new(node,level,r,ll,lr,lm,NT,T_pair)
     allocate(node%abl1l2(START_LEN))
     node%abl1l2(1) = T_pair
   end if
+
 end subroutine point_node_new
 
 !---------------------------------------------------------------------------
 ! node_evaluator:
 ! walks over the tree and evaluates the interaction pairs.
-!
-recursive subroutine node_evaluator(node,level,pack_ev)
-  implicit none
-  type(PointNode), pointer  :: node
-  integer(INTK), intent(in) :: level
-  external                  ::  pack_ev   ! pair evaluator
 
-  real(REALK), save :: r(3)
+recursive subroutine node_evaluator(node,level,pack_ev)
+
+# include "compiler_features.h"
+# ifdef _PROPER_POINTER_INTENT_
+  type(PointNode), pointer, intent(in) :: node
+# else
+# include "intent.fh"
+  type(PointNode), pointer, intent(_IN_) :: node
+# endif
+  integer(kind=iwp), intent(in) :: level
+  external :: pack_ev   ! pair evaluator
+  real(kind=wp), save :: r(3)
 
   if (.not. associated(node)) return
   if (associated(node%left)) call node_evaluator(node%left,level,pack_ev)
@@ -196,9 +210,7 @@ recursive subroutine node_evaluator(node,level,pack_ev)
   else
     ! evaluate current point using provided evaluator.
     ! We sort node%ratio node%abl1l2 wrt to abl1l2(:)%RHS_id first.
-    if (node%entries_used > 1) then
-      call momentsort(node%abl1l2,node%entries_used)
-    end if
+    if (node%entries_used > 1) call momentsort(node%abl1l2,node%entries_used)
     call fmm_interface_T_pair_out(pack_ev,r,node)
   end if
 
@@ -207,11 +219,11 @@ end subroutine node_evaluator
 !---------------------------------------------------------------------------
 
 subroutine momentsort(abl1l2,N)
-  implicit none
+
   type(T_paras), intent(inout) :: abl1l2(:)
-  integer(INTK), intent(in)    :: N
+  integer(kind=iwp), intent(in) :: N
+  integer(kind=iwp) :: i
   type(T_paras) :: idxs
-  integer(INTK) :: i
 
   do i=N/2,1,-1
     call downheap(abl1l2,i,N)
@@ -225,19 +237,19 @@ subroutine momentsort(abl1l2,N)
     abl1l2(1) = idxs
     call downheap(abl1l2,1,i-1) ! restore a[1..i-1] heap
   end do
+
 end subroutine momentsort
 
 !---------------------------------------------------------------------------
 
 subroutine downheap(abl1l2,lo,hi)
-  implicit none
-  type(T_paras), intent(inout) :: abl1l2(:)
-  integer(INTK), intent(in)    :: lo, hi
 
+  type(T_paras), intent(inout) :: abl1l2(:)
+  integer(kind=iwp), intent(in) :: lo, hi
   !  PRE: a[lo+1..hi] is a heap
   ! POST:  a[lo..hi]  is a heap
+  integer(kind=iwp) :: child, idx
   type(T_paras) :: idxs
-  integer(INTK) :: idx, child
 
   idxs = abl1l2(lo)
 
@@ -248,8 +260,7 @@ subroutine downheap(abl1l2,lo,hi)
     if (child < hi) then ! exists right branch
       if (pack_sort_order == SORT_BY_RHS_MMS) then
         if ((abl1l2(child)%RHS_id < abl1l2(child+1)%RHS_id) .or. &
-            ((abl1l2(child)%RHS_id == abl1l2(child+1)%RHS_id) .and. &
-             (abl1l2(child)%ratio < abl1l2(child+1)%ratio))) child = child+1
+            ((abl1l2(child)%RHS_id == abl1l2(child+1)%RHS_id) .and. (abl1l2(child)%ratio < abl1l2(child+1)%ratio))) child = child+1
       else
         if ((abl1l2(child)%ratio < abl1l2(child+1)%ratio) .or. &
             ((abs(abl1l2(child)%ratio-abl1l2(child+1)%ratio) < DISTINCT_T_TOL) .and. &
@@ -266,6 +277,7 @@ subroutine downheap(abl1l2,lo,hi)
   end do makeheap
 
   abl1l2(idx) = idxs
+
 end subroutine downheap
 
 !---------------------------------------------------------------------------
@@ -276,23 +288,20 @@ end subroutine downheap
 ! Appends given data to specified tree.
 ! direction is a normalized r_pq with positive x component.
 subroutine fmm_tree_buffer_add(pack_ev,T_pair_in)
-  implicit none
-  type(T_pair_single), intent(in) :: T_pair_in
-  external                        ::  pack_ev ! packed pair evaluator
 
+  external :: pack_ev ! packed pair evaluator
+  type(T_pair_single), intent(in) :: T_pair_in
   ! Local variables.
-  type(PointNode), pointer :: node
-  type(T_paras), pointer :: newblock(:)
-  type(T_paras) :: new_T_pair
-  integer(INTK) :: level
-  real(REALK) :: r_pq(3)
-  real(REALK) :: direction(3), r_pq_scale
-  ! orders of multipole expanions per node
-  integer(INTK) :: ll, lr, lm
+  ! orders of multipole expanions per node: ll, lr, lm
+  integer(kind=iwp) :: level, ll, lm, lr
+  real(kind=wp) :: direction(3), r_pq(3), r_pq_scale
   ! for translations must know if qlm or Vff translation per node
   character :: NT
+  type(T_paras) :: new_T_pair
+  type(PointNode), pointer :: node
+  type(T_paras), pointer :: newblock(:)
 
-  r_pq = T_pair_in%r_ab
+  r_pq(:) = T_pair_in%r_ab(:)
   new_T_pair = T_pair_in%paras
   NT = T_pair_in%N_or_T
   ll = T_pair_in%paras%LHS_LMAX
@@ -300,8 +309,9 @@ subroutine fmm_tree_buffer_add(pack_ev,T_pair_in)
   lm = T_pair_in%LMAX
 
   node => pack_inter_tree(1) ! root is the first element of pack_inter_tree
-  if (pack_inter_tree_used+3 > size(pack_inter_tree) .or. pack_total_in_current_chunk > MAX_AVG_PER_NODE*size(pack_inter_tree)) then
-    stat_tpack_chunks = stat_tpack_chunks+one
+  if ((pack_inter_tree_used+3 > size(pack_inter_tree)) .or. &
+      (pack_total_in_current_chunk > MAX_AVG_PER_NODE*size(pack_inter_tree))) then
+    stat_tpack_chunks = stat_tpack_chunks+One
     call fmm_tpack_process(node,pack_ev)
   end if
 
@@ -309,13 +319,13 @@ subroutine fmm_tree_buffer_add(pack_ev,T_pair_in)
   stat_tpack_total = stat_tpack_total+1
   pack_total_in_current_chunk = pack_total_in_current_chunk+1
   r_pq_scale = sqrt(sum(r_pq*r_pq))
-  if (r_pq(1) < 0.0) r_pq_scale = -r_pq_scale
-  direction = r_pq/r_pq_scale
+  if (r_pq(1) < Zero) r_pq_scale = -r_pq_scale
+  direction(:) = r_pq(:)/r_pq_scale
   ! update ratio (r_ab is now the normalised vector)
   new_T_pair%ratio = r_pq_scale
 
   if (pack_inter_tree_used == 0) then
-    call point_node_new(node,1_INTK,direction,ll,lr,lm,NT,new_T_pair)
+    call point_node_new(node,1,direction,ll,lr,lm,NT,new_T_pair)
     return
   end if
 
@@ -346,7 +356,7 @@ subroutine fmm_tree_buffer_add(pack_ev,T_pair_in)
   if (node%entries_used == size(node%abl1l2)) then
     allocate(newblock(node%entries_used*2))
     !node%abl1l2(1:node%entries_used): index removed to avoid crash on IBM
-    newblock(1:node%entries_used) = node%abl1l2
+    newblock(1:node%entries_used) = node%abl1l2(:)
     deallocate(node%abl1l2)
     node%abl1l2 => newblock
   end if
@@ -365,15 +375,13 @@ end subroutine fmm_tree_buffer_add
 
 subroutine fmm_interface_T_pair_out(pack_ev,r,node)
 
-  implicit none
+  external :: pack_ev
+  real(kind=wp), intent(in) :: r(3)
   type(PointNode), intent(in) :: node
-  real(REALK), intent(in)     :: r(3)
-  external                    :: pack_ev
-
   type(T_pair_list) :: T_pairs_out
 
   T_pairs_out%N_or_T = node%N_or_T
-  T_pairs_out%r_ab = r  ! normalised vector
+  T_pairs_out%r_ab(:) = r(:)  ! normalised vector
   T_pairs_out%paras => node%abl1l2(1:node%entries_used)
 
   T_pairs_out%LMAX = node%LMAX
@@ -386,5 +394,21 @@ subroutine fmm_interface_T_pair_out(pack_ev,r,node)
 end subroutine fmm_interface_T_pair_out
 
 !---------------------------------------------------------------------------
+
+! Private extensions to mma_interfaces, using preprocessor templates
+! (see mma_util/stdalloc.F90)
+
+! Define pn_mma_allo_1D, pn_mma_allo_1D_lim, pn_mma_free_1D
+! (using _NO_GARBLE_ because all members are initialized)
+#define _TYPE_ type(PointNode)
+#  define _NO_GARBLE_
+#  define _SUBR_NAME_ pn_mma
+#  define _DIMENSIONS_ 1
+#  define _DEF_LABEL_ 'pn_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#undef _TYPE_
 
 end module fmm_tree_buffer

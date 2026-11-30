@@ -11,17 +11,15 @@
 
 module fmm_T_worker
 
-use fmm_global_paras, only: INTK, REALK, LUPRI, ZERO_VECT_TOL, Zero, One, Two, Half
+use fmm_global_paras, only: ZERO_VECT_TOL
 use fmm_utils, only: fmm_quit
+use Constants, only: Zero, One, Two, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
-! Public procedures
-public :: fmm_get_SPLTSQ_T_matrix, &
-          fmm_get_FLTSQ_T_matrix, &
-          fmm_get_boundary_T_matrix, &
-          fmm_contract_Tq, &
-          fmm_postfac_Vff, &
+
+public :: fmm_contract_Tq, fmm_get_boundary_T_matrix, fmm_get_FLTSQ_T_matrix, fmm_get_SPLTSQ_T_matrix, fmm_postfac_Vff, &
           fmm_scale_vec
 
 contains
@@ -32,12 +30,10 @@ contains
 
 subroutine fmm_get_SPLTSQ_T_matrix(LMAX,r_ab,T_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: r_ab(3)
-  real(REALK), intent(out)  :: T_matrix(:,:)
-
-  real(REALK) :: I_sh((1+LMAX)**2)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: r_ab(3)
+  real(kind=wp), intent(out) :: T_matrix(:,:)
+  real(kind=wp) :: I_sh((1+LMAX)**2)
 
   call fmm_generate_I(LMAX,r_ab,I_sh)
   call fmm_generate_T(LMAX,fmm_SPLTSQ_JMAX,I_sh,T_matrix)
@@ -45,10 +41,12 @@ subroutine fmm_get_SPLTSQ_T_matrix(LMAX,r_ab,T_matrix)
 end subroutine fmm_get_SPLTSQ_T_matrix
 
 function fmm_SPLTSQ_JMAX(L,LMAX)
-  implicit none
-  integer(INTK), intent(in) :: L, LMAX
-  integer(INTK) :: fmm_SPLTSQ_JMAX
+
+  integer(kind=iwp) :: fmm_SPLTSQ_JMAX
+  integer(kind=iwp), intent(in) :: L, LMAX
+
   fmm_SPLTSQ_JMAX = LMAX-L
+
 end function fmm_SPLTSQ_JMAX
 
 !------------------------------------------------------------------------------
@@ -56,12 +54,10 @@ end function fmm_SPLTSQ_JMAX
 
 subroutine fmm_get_FLTSQ_T_matrix(LMAX,r_ab,T_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: r_ab(3)
-  real(REALK), intent(out)  :: T_matrix(:,:)
-
-  real(REALK) :: I_sh((1+2*LMAX)**2)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: r_ab(3)
+  real(kind=wp), intent(out) :: T_matrix(:,:)
+  real(kind=wp) :: I_sh((1+2*LMAX)**2)
 
   call fmm_generate_I(2*LMAX,r_ab,I_sh)
   call fmm_generate_T(LMAX,fmm_FLTSQ_JMAX,I_sh,T_matrix)
@@ -69,12 +65,14 @@ subroutine fmm_get_FLTSQ_T_matrix(LMAX,r_ab,T_matrix)
 end subroutine fmm_get_FLTSQ_T_matrix
 
 function fmm_FLTSQ_JMAX(L,LMAX)
+
+  integer(kind=iwp) :: fmm_FLTSQ_JMAX
+  integer(kind=iwp), intent(in) :: L, LMAX
+
 # include "macros.fh"
-  implicit none
-  integer(INTK), intent(in) :: L, LMAX
-  integer(INTK) :: fmm_FLTSQ_JMAX
   unused_var(L)
   fmm_FLTSQ_JMAX = LMAX
+
 end function fmm_FLTSQ_JMAX
 
 !------------------------------------------------------------------------------
@@ -82,12 +80,10 @@ end function fmm_FLTSQ_JMAX
 
 subroutine fmm_get_boundary_T_matrix(LMAX,r_ab,T_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: r_ab(3)
-  real(REALK), intent(out)  :: T_matrix(:,:)
-
-  real(REALK) :: I_sh((1+2*LMAX)**2)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: r_ab(3)
+  real(kind=wp), intent(out) :: T_matrix(:,:)
+  real(kind=wp) :: I_sh((1+2*LMAX)**2)
 
   call fmm_generate_I(2*LMAX,r_ab,I_sh)
   call fmm_generate_boundary_T(LMAX,I_sh,T_matrix)
@@ -109,24 +105,21 @@ subroutine fmm_generate_I(LMAX,vector,I_sh)
   ! we assume the order 0, -1,1,+1, -2,-1,0,+1,+2 ...
   !--------------------------------------------------------
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: vector(3)
-  real(REALK), intent(out)  :: I_sh((LMAX+1)**2)
-
-  real(REALK) :: tmp1, tmp2, tmp3
-  real(REALK) :: x, y, z, r_2, r_minus2
-  integer(INTK) :: L, m, i, j, k, p, q, u, sign_L
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: vector(3)
+  real(kind=wp), intent(out) :: I_sh((LMAX+1)**2)
+  integer(kind=iwp) :: i, j, k, L, m, p, q, sign_L, u
+  real(kind=wp) :: r_2, r_minus2, tmp1, tmp2, tmp3, x, y, z
 
   x = vector(1)
   y = vector(2)
   z = vector(3)
   r_2 = x**2+y**2+z**2
-  r_minus2 = one/(r_2)
+  r_minus2 = One/(r_2)
 
   !FIXME;
   if (r_2 < ZERO_VECT_TOL) then
-    write(LUPRI,'(3ES25.15)') vector
+    write(u6,'(3ES25.15)') vector
     call fmm_quit('Why do we try to do a zero T_vector?')
   end if
 
@@ -152,10 +145,10 @@ subroutine fmm_generate_I(LMAX,vector,I_sh)
     tmp1 = (2*L-1)*r_minus2
     tmp2 = tmp1*y*sign_L
     tmp3 = tmp1*x
-    !
+
     I_sh(i) = tmp2*I_sh(p)-tmp3*I_sh(q)
     I_sh(j) = tmp2*I_sh(q)+tmp3*I_sh(p)
-    !
+
     p = p+L-1
     q = L*(L-3)+3
     u = q+L-2
@@ -163,11 +156,11 @@ subroutine fmm_generate_I(LMAX,vector,I_sh)
     tmp2 = tmp1*z
     do m=0,(L-2)
       tmp3 = (u-m*m)*(r_minus2)
-      !
+
       I_sh(k+m) = tmp2*I_sh(p+m)-tmp3*I_sh(q+m)
       I_sh(k-m) = tmp2*I_sh(p-m)-tmp3*I_sh(q-m)
       ! I_sh(L,0)=0
-      !
+
     end do
     ! Now do (L, L-1) terms to avoid calling elements that do not exist
     m = L-1
@@ -193,17 +186,14 @@ subroutine fmm_generate_T(LMAX,JMAX,I_sh,T_matrix)
   !FIXME: can optimise for j=l by noting that if we build just lower
   ! triangular, we need only half the elements there
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: I_sh(:)
-  real(REALK), intent(out)  :: T_matrix(:,:)
-  integer(INTK), external   :: JMAX
-
-  integer(INTK) :: sign_k, sign_m
-  integer(INTK) :: L, J, k, m, q, pp, qq, u
+  integer(kind=iwp), intent(in) :: LMAX
+  integer(kind=iwp), external :: JMAX
+  real(kind=wp), intent(in) :: I_sh(:)
+  real(kind=wp), intent(out) :: T_matrix(:,:)
+  integer(kind=iwp) :: J, k, L, m, pp, q, qq, sign_k, sign_m, u
 
   if (LMAX == 0) then
-    T_matrix(1,1) = two*I_sh(1)     ! NB scaling to make T symmetric
+    T_matrix(1,1) = Two*I_sh(1)     ! NB scaling to make T symmetric
     return
   end if
 
@@ -320,15 +310,13 @@ subroutine fmm_generate_boundary_T(LMAX,I_sh,T_matrix)
 ! only the boundary potential, when only one column of the T_matrix
 ! is required.
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: I_sh(:)
-  real(REALK), intent(out)  :: T_matrix(:,:)
-
-  integer(INTK) :: J, k, pp, u
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: I_sh(:)
+  real(kind=wp), intent(out) :: T_matrix(:,:)
+  integer(kind=iwp) :: J, k, pp, u
 
   if (LMAX == 0) then
-    T_matrix(1,1) = two*I_sh(1)     ! NB scaling to make T symmetric
+    T_matrix(1,1) = Two*I_sh(1)     ! NB scaling to make T symmetric
     return
   end if
 
@@ -336,7 +324,7 @@ subroutine fmm_generate_boundary_T(LMAX,I_sh,T_matrix)
     pp = J*(J+1)+1
     u = 1+(J)*(J+1)
     do k=-J,J
-      T_matrix(pp+k,1) = two*I_sh(u+k)
+      T_matrix(pp+k,1) = Two*I_sh(u+k)
     end do
   end do
 
@@ -346,17 +334,14 @@ end subroutine fmm_generate_boundary_T
 
 function fmm_contract_Tq(LMAX,vect,T_matrix)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: vect(:)
-  real(REALK), intent(in)   :: T_matrix(:,:)
-  real(REALK) :: fmm_contract_Tq(size(vect))
-
-  integer(INTK) :: L, p, q, s, u, qmin, qmax
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: vect(:), T_matrix(:,:)
+  real(kind=wp) :: fmm_contract_Tq(size(vect))
+  integer(kind=iwp) :: L, p, q, qmax, qmin, s, u
 
   ! do L=0 terms first
   p = (LMAX+1)*(LMAX+1)
-  fmm_contract_Tq(1) = half*dot_product(vect(1:p),T_matrix(1:p,1))
+  fmm_contract_Tq(1) = Half*dot_product(vect(1:p),T_matrix(1:p,1))
   do s=2,p
     fmm_contract_Tq(s) = vect(1)*T_matrix(s,1)
   end do
@@ -377,7 +362,7 @@ function fmm_contract_Tq(LMAX,vect,T_matrix)
     end do qloop
 
     ! add on extra post-factors "after" contraction
-    fmm_contract_Tq(u) = half*fmm_contract_Tq(u)    ! m=0
+    fmm_contract_Tq(u) = Half*fmm_contract_Tq(u)    ! m=0
 
   end do contract
 
@@ -387,17 +372,15 @@ end function fmm_contract_Tq
 
 subroutine fmm_scale_vec(LMAX,scl_fact,scale_vec,prefactor)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: scl_fact
-  real(REALK), intent(out)  :: scale_vec(:), prefactor
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: scl_fact
+  real(kind=wp), intent(out) :: scale_vec(:), prefactor
+  integer(kind=iwp) :: hi, L, L2, lo, u
+  real(kind=wp) :: prefactor1, prevec
 
-  integer(INTK) :: L, L2, lo, hi, u
-  real(REALK) :: prefactor1, prevec
+  prefactor1 = One/scl_fact
 
-  prefactor1 = one/scl_fact
-
-  prevec = one
+  prevec = One
   scale_vec(1) = prevec
   do L=1,LMAX
     prevec = prefactor1*prevec
@@ -409,7 +392,7 @@ subroutine fmm_scale_vec(LMAX,scl_fact,scale_vec,prefactor)
     end do
   end do
 
-  if (scl_fact < zero) then
+  if (scl_fact < Zero) then
     prefactor = -prefactor1
   else
     prefactor = prefactor1
@@ -421,15 +404,14 @@ end subroutine fmm_scale_vec
 
 subroutine fmm_postfac_Vff(LMAX,Vff_tmp)
 
-  implicit none
-  integer(INTK), intent(in)  :: LMAX
-  real(REALK), intent(inout) :: Vff_tmp(:)
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(inout) :: Vff_tmp(:)
+  integer(kind=iwp) :: l, u
 
-  integer(INTK) :: l, u
-  ! add extra postfactors  (for half**(delta(0,m))
+  ! add extra postfactors  (for Half**(delta(0,m))
   do l=0,LMAX
     u = l*(l+1)+1
-    Vff_tmp(u) = half*Vff_tmp(u)
+    Vff_tmp(u) = Half*Vff_tmp(u)
   end do
 
 end subroutine fmm_postfac_Vff
