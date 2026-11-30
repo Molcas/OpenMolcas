@@ -877,7 +877,7 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
       Lm(:,:) = Four*KM(:,:,ig,jg)-transpose(KM(:,:,ig,jg))-JM(:,:,ig,jg)
       if (i == j) Lm(:,:) = Lm(:,:)+FI(:,:)
       ! [T^T Lm T]_ij = Tm(:,i)^T Lm Tm(:,j)
-      Ec2 = Ec2+Two*dot_product(Tm(:,i),matvec(Lm,Tm(:,j)))
+      Ec2 = Ec2+Two*xAy(Tm(:,i),Lm,Tm(:,j))
     end do
   end do
 
@@ -886,17 +886,17 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
     tg = OccOf(Act(t))
     do u=1,nAct
       ug = OccOf(Act(u))
-      Fc2(t,u) = dot_product(Um(:,Act(t)),matvec(FI,Um(:,Act(u))))
+      Fc2(t,u) = xAy(Um(:,Act(t)),FI,Um(:,Act(u)))
       do ig=1,nOcc
         i = Occ(ig)
         if (Typ(i) > Typ_Inact) cycle
-        Fc2(t,u) = Fc2(t,u)+Two*(dot_product(Um(:,i),matvec(JM(:,:,tg,ug),Um(:,i)))-JM(i,i,tg,ug)) &
-                   -(dot_product(Um(:,i),matvec(KM(:,:,tg,ug),Um(:,i)))-KM(i,i,tg,ug))
+        Fc2(t,u) = Fc2(t,u)+Two*(xAy(Um(:,i),JM(:,:,tg,ug),Um(:,i))-JM(i,i,tg,ug)) &
+                   -(xAy(Um(:,i),KM(:,:,tg,ug),Um(:,i))-KM(i,i,tg,ug))
         ! (T^T L^ui Tm)_ti + (T^T L^ti Tm)_ui
         Lm(:,:) = Four*KM(:,:,ug,ig)-transpose(KM(:,:,ug,ig))-JM(:,:,ug,ig)
-        Fc2(t,u) = Fc2(t,u)+dot_product(Tm(:,Act(t)),matvec(Lm,Tm(:,i)))
+        Fc2(t,u) = Fc2(t,u)+xAy(Tm(:,Act(t)),Lm,Tm(:,i))
         Lm(:,:) = Four*KM(:,:,tg,ig)-transpose(KM(:,:,tg,ig))-JM(:,:,tg,ig)
-        Fc2(t,u) = Fc2(t,u)+dot_product(Tm(:,Act(u)),matvec(Lm,Tm(:,i)))
+        Fc2(t,u) = Fc2(t,u)+xAy(Tm(:,Act(u)),Lm,Tm(:,i))
       end do
     end do
   end do
@@ -957,13 +957,19 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
     call mma_deallocate(UJU)
   end subroutine Fix_J_Terms
 
-  function matvec(A,x) result(y)
-    real(kind=wp), intent(in) :: A(:,:), x(:)
-    real(kind=wp) :: y(size(A,1))
-    call DGEMV_('N',size(A,1),size(A,2),One,A,size(A,1),x,1,Zero,y,1)
-  end function matvec
-
 end subroutine SO_Second_Order
+
+!> x^T A y for nOrbT x nOrbT A (a scalar function: no array-valued function
+!> result or matrix-vector temporary)
+function xAy(x,A,y) result(Res)
+  real(kind=wp), intent(in) :: x(nOrbT), A(nOrbT,nOrbT), y(nOrbT)
+  real(kind=wp) :: Res
+  integer(kind=iwp) :: j
+  Res = Zero
+  do j=1,nOrbT
+    Res = Res+y(j)*dot_product(x(:),A(:,j))
+  end do
+end function xAy
 
 !> E^(2)(T) from the second-order active-space Hamiltonian, Eq. (25)
 function SO_E2_Integrals(T) result(E2)
