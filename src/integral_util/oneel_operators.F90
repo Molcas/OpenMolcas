@@ -43,9 +43,10 @@ type OneEl_Ints_t
   real(kind=wp), allocatable :: Ints(:)
 end type OneEl_Ints_t
 
-public :: Free_OneEl_Ints, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, &
-          OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, &
-          OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, OneEl_Vp, OneEl_XF
+public :: Free_OneEl_Ints, OneEl_AMProd, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Cnt, OneEl_Darwin, OneEl_EF, &
+          OneEl_EMFR, OneEl_EMFR0, OneEl_FragProj, OneEl_Ints_t, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MAG, OneEl_MassVel, &
+          OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, OneEl_Vp, &
+          OneEl_Well, OneEl_XF
 
 contains
 
@@ -668,5 +669,166 @@ subroutine PV_Op(Kernel,KrnlMm,Label,OI)
   call Op_Ints(Kernel,KrnlMm,Label,3,OperI,OperC,CoorO,1,Nuc,-One,OI)
 
 end subroutine PV_Op
+
+!***********************************************************************
+!                                                                      *
+! Spherical well iWel (label 'Welliiii'), with the radius and exponent *
+! from Wel_Info(:,iWel); the kernel takes iWel as the operator order.  *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_Well(iWel,OI)
+
+  use Basis_Info, only: ExpB, r0
+  use External_Centers, only: Wel_Info
+  use Constants, only: One
+
+  integer(kind=iwp), intent(in) :: iWel
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  real(kind=wp) :: CoorO(3,1)
+  character(len=8) :: Label
+  integer(kind=iwp), parameter :: OperC(1) = [0], & ! scalar: even in x, y and z
+                                  OperI(1) = [1]    ! totally symmetric
+  procedure(int_kernel) :: WelInt
+  procedure(int_mem) :: WelMem
+
+  r0 = Wel_Info(1,iWel)
+  ExpB = Wel_Info(2,iWel)
+  write(Label,'(A,I4)') 'Well',iWel
+  CoorO(:,1) = Zero
+  call Op_Ints(WelInt,WelMem,Label,1,OperI,OperC,CoorO,iWel,[Zero],One,OI)
+
+end subroutine OneEl_Well
+
+!***********************************************************************
+!                                                                      *
+! Hermitized products of angular momenta about C = AMP_Center (label   *
+! 'AMProd', P-A Malmqvist). Component (k,l), k <= l, is                *
+! (L_k L_l + L_l L_k)/2; its label is the product of those of L_k and  *
+! L_l, and its character that of L_k L_l.                              *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_AMProd(OI)
+
+  use External_Centers, only: AMP_Center
+  use Oper_Symmetry, only: iChAng, iSymAng
+  use Constants, only: One
+
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: iComp, k, l, OperC(6), OperI(6)
+  real(kind=wp) :: CoorO(3,6), Nuc(6)
+  procedure(int_kernel) :: AMPInt
+  procedure(int_mem) :: AMPMem
+  integer(kind=iwp), external :: MltLbl
+
+  iComp = 0
+  do k=1,3
+    do l=k,3
+      iComp = iComp+1
+      OperI(iComp) = MltLbl(iSymAng(k,AMP_Center),iSymAng(l,AMP_Center))
+      OperC(iComp) = ieor(iChAng(k),iChAng(l))
+      CoorO(:,iComp) = AMP_Center(:)
+    end do
+  end do
+  Nuc(:) = Zero
+  call Op_Ints(AMPInt,AMPMem,'AMProd',6,OperI,OperC,CoorO,2,Nuc,One,OI)
+
+end subroutine OneEl_AMProd
+
+!***********************************************************************
+!                                                                      *
+! Contact term at the point EF_Centers(:,iCnt) (label 'Cnt' iCnt). Its *
+! label is that of the images of the point. Without OI also the        *
+! picture change integrals (label 'pCp', primitive Douglas-Kroll       *
+! pass).                                                               *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_Cnt(iCnt,OI)
+
+  use External_Centers, only: EF_Centers
+  use Oper_Symmetry, only: iSymOrb
+  use Gateway_global, only: Primitive_Pass
+  use DKH_Info, only: DKroll
+  use Property_Label, only: PLabel
+  use Constants, only: One
+
+  integer(kind=iwp), intent(in) :: iCnt
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: ipList(1), OperC(1), OperI(1)
+  real(kind=wp) :: CoorO(3,1), dum(1), Nuc(1)
+  character(len=8) :: Label
+  procedure(int_kernel) :: CntInt, PXPInt
+  procedure(int_mem) :: CntMem, PXPMem
+
+  write(Label,'(A,I5)') 'Cnt',iCnt
+  CoorO(:,1) = EF_Centers(:,iCnt)
+  OperI(1) = iSymOrb(CoorO(:,1))
+  OperC(1) = 0
+  Nuc(:) = Zero
+  call Op_Ints(CntInt,CntMem,Label,1,OperI,OperC,CoorO,1,Nuc,One,OI)
+
+  ! For picture-change corrected integrals.
+
+  if ((.not. present(OI)) .and. DKroll .and. Primitive_Pass) then
+    write(Label,'(A,I2)') 'pCp   ',iCnt
+    PLabel = 'CntInt'
+    call OneEl(PXPInt,PXPMem,Label,ipList,OperI,1,CoorO,3,Nuc,One,OperC,dum,1,0)
+  end if
+
+end subroutine OneEl_Cnt
+
+!***********************************************************************
+!                                                                      *
+! Hyperfine magnetic integrals for X2C hyperfine coupling (MXTC) of    *
+! the nucleus iNuc at Ccoor (label 'MAGSA' iNuc, primitive pass):      *
+! <mu|(r-R_K)_b/r_K**3 d/dr_a|nu>, stored as its symmetric (components *
+! 1-9) and antisymmetric (10-18) parts. Component 3*(a-1)+b transforms *
+! as (r-R_K)_b times d/dr_a, times the irreps of the images of the     *
+! nucleus; rHrmt is overridden per component in OneEl_Inner.           *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_MAG(iNuc,Ccoor,OI)
+
+  use Oper_Symmetry, only: iChCart, iSymCart, iSymCrd, iSymOrb
+  use Constants, only: One
+
+  integer(kind=iwp), intent(in) :: iNuc
+  real(kind=wp), intent(in) :: Ccoor(3)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  integer(kind=iwp) :: ia, ib, iComp, OperC(18), OperI(18)
+  real(kind=wp) :: CoorO(3,18), Nuc(18)
+  character(len=8) :: Label
+  procedure(int_kernel) :: MAGInt
+  procedure(int_mem) :: MAGMem
+  integer(kind=iwp), external :: MltLbl
+
+  write(Label,'(A,I3)') 'MAGSA',iNuc
+  do ia=1,3
+    do ib=1,3
+      iComp = 3*(ia-1)+ib
+      OperI(iComp) = MltLbl(MltLbl(iSymOrb(Ccoor),iSymCrd(ib,Ccoor)),iSymCart(ia))
+      OperC(iComp) = ieor(iChCart(ia),iChCart(ib))
+      OperI(iComp+9) = OperI(iComp)
+      OperC(iComp+9) = OperC(iComp)
+    end do
+  end do
+  do iComp=1,18
+    CoorO(:,iComp) = Ccoor(:)
+  end do
+  Nuc(:) = Zero
+  call Op_Ints(MAGInt,MAGMem,Label,18,OperI,OperC,CoorO,1,Nuc,One,OI)
+
+end subroutine OneEl_MAG
+
+!***********************************************************************
+!                                                                      *
+! Fragment AIEMP projection integrals (label 'FragProj').              *
+!                                                                      *
+!***********************************************************************
+subroutine OneEl_FragProj(OI)
+  type(OneEl_Ints_t), intent(out), optional :: OI
+  procedure(int_kernel) :: FragPInt
+  procedure(int_mem) :: FragPMem
+  call Scalar_Op(FragPInt,FragPMem,'FragProj',0,Zero,OI)
+end subroutine OneEl_FragProj
 
 end module OneEl_Operators

@@ -50,13 +50,14 @@ subroutine Drv1El()
 
 use Index_Functions, only: nTri_Elem1
 use AMFI_Info, only: No_AMFI
-use Basis_Info, only: dbsc, ExpB, nCnttp, r0
+use Basis_Info, only: dbsc, nCnttp
 use MpmC, only: Coor_MpM
 use PrpPnt, only: Den, Occ, Vec
-use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, EF_Centers, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, Wel_Info, XF
-use OneEl_Operators, only: OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Darwin, OneEl_EF, OneEl_EMFR, OneEl_EMFR0, &
-                           OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MassVel, OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, &
-                           OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, OneEl_Vp, OneEl_XF
+use External_Centers, only: AMP_Center, DMS_Centers, Dxyz, nDMS, nEF, nOrdEF, nWel, OAM_Center, OMQ_Center, Wel_Info, XF
+use OneEl_Operators, only: OneEl_AMProd, OneEl_AngMom, OneEl_Attract, OneEl_AttractS, OneEl_Cnt, OneEl_Darwin, OneEl_EF, &
+                           OneEl_EMFR, OneEl_EMFR0, OneEl_FragProj, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MAG, OneEl_MassVel, &
+                           OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, &
+                           OneEl_Vp, OneEl_Well, OneEl_XF
 use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use DKH_Info, only: BSS, DKroll
@@ -73,8 +74,8 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, ia, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, iOpt, &
-                     iRC, iSymR(0:3), iTol, iWel, ix, iy, iz, j, k, l, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
+integer(kind=iwp) :: i, iAtom_Number, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, idum(1), iEF, iLow, iMltpl, iNuc, iOpt, iRC, &
+                     iTol, iWel, ix, iy, iz, j, k, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPP
 character(len=512) :: FName
@@ -88,10 +89,8 @@ character(len=8) :: Label
 integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
-procedure(int_kernel) :: AMPInt, CntInt, DMSInt, dTdmu_Int, FragPint, KneInt_GIAO, MAGInt, MltInt_GIAO, NAInt_GIAO, P_Int, PXPInt, &
-                         WelInt
-procedure(int_mem) :: AMPMem, CntMem, DMSMem, dTdmu_Mem, FragPMem, KneMem_GIAO, MAGMem, MltMem_GIAO, NAMem_GIAO, P_Mem, PXPMem, &
-                      WelMem
+procedure(int_kernel) :: DMSInt, dTdmu_Int, KneInt_GIAO, MltInt_GIAO, NAInt_GIAO, P_Int
+procedure(int_mem) :: DMSMem, dTdmu_Mem, KneMem_GIAO, MltMem_GIAO, NAMem_GIAO, P_Mem
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -399,20 +398,10 @@ end do
 PLabel = ''
 rHrmt = One
 if ((.not. Prprt) .and. (.not. Primitive_Pass)) then
-  nComp = 1
-  iWel = 0
-  call Allocate_Auxiliary()
-  CoorO(1:3) = Zero
-  OperI(1) = 1  ! totally symmetric
-  OperC(1) = 0  ! character of a scalar
   do iWel=1,nWel
-    r0 = Wel_Info(1,iWel)
-    ExpB = Wel_Info(2,iWel)
-    write(Label,'(A,I4)') 'Well',iWel
-    call OneEl(WelInt,WelMem,Label,ipList,OperI,nComp,CoorO,iWel,[Zero],rHrmt,OperC,dum,1,0)
+    call OneEl_Well(iWel)
   end do
-  call Deallocate_Auxiliary()
-end if  ! .not. Prprt
+end if
 !***********************************************************************
 !***********************************************************************
 !12)                                                                   *
@@ -615,41 +604,7 @@ end if
 ! Coded P-A Malmqvist, Garching, Nov 1996
 PLabel = ''
 rHrmt = One
-if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) then
-  Label = 'AMProd'
-  nComp = 6
-  nOrdOp = 2
-  call Allocate_Auxiliary()
-  do iComp=1,nComp
-    CoorO((iComp-1)*3+1:iComp*3) = AMP_Center(:)
-  end do
-  CCoor(:) = AMP_Center(:)
-
-  ! Symmetry labels and characters of products. Let G be the full
-  ! molecular point group, and Gsub=subgroup of G=stabilizer of
-  ! gauge origin. The totally symmetric irrep of Gsub can be
-  ! decomposed into irreps of G.
-  ! Then symmetry label=packed array of bits, one for each irrep
-  ! of G. The bit is set, if that irrep is included in the
-  ! decomposition of the totally symmetric irrep of Gsub.
-  ! Component (k,l), k <= l, is (L_k L_l + L_l L_k)/2.
-  do k=1,3
-    iSymR(k) = iSymAng(k,Ccoor)
-  end do
-  iComp = 0
-  do k=1,3
-    do l=k,3
-      iComp = iComp+1
-      OperI(iComp) = MltLbl(iSymR(k),iSymR(l))
-      OperC(iComp) = ieor(iChAng(k),iChAng(l))
-    end do
-  end do
-
-  Nuc(:) = Zero
-  call OneEl(AMPInt,AMPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-
-  call Deallocate_Auxiliary()
-end if
+if (allocated(AMP_Center) .and. (.not. Primitive_Pass)) call OneEl_AMProd()
 !***********************************************************************
 !***********************************************************************
 !14)                                                                   *
@@ -664,33 +619,8 @@ rHrmt = One
 mCnt = 0
 if (nOrdEF == 2) mCnt = nEF
 
-nComp = 1
-nOrdOp = 1
 do iCnt=1,mCnt
-  write(Label,'(A,I5)') 'Cnt',iCnt
-  CCoor(:) = EF_Centers(:,iCnt)
-  call Allocate_Auxiliary()
-
-  iSymR(0) = iSymOrb(Ccoor)
-
-  OperI(1) = iSymR(0)
-  OperC(1) = 0
-
-  Nuc(:) = Zero
-  call OneEl(CntInt,CntMem,Label,ipList,OperI,nComp,Ccoor,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  ! For picture-change corrected integrals.
-
-  if (DKroll .and. Primitive_Pass) then
-    write(Label,'(A,I2)') 'pCp   ',iCnt
-    PLabel = 'CntInt'
-    Nuc(:) = Zero
-    call OneEl(PXPInt,PXPMem,Label,ipList,OperI,nComp,CCoor,nOrdOp+2,Nuc,rHrmt,OperC,dum,1,0)
-  end if
-
-  call Deallocate_Auxiliary()
+  call OneEl_Cnt(iCnt)
 end do
 
 ! For a properties calculation, read the CNT values saved in a temp file
@@ -735,6 +665,7 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
+! GIAO: deferred, see the master crash at CoorO(0); not in OneEl_Operators yet
 if (GIAO .and. (.not. Primitive_Pass)) then
   PLabel = ''
   rHrmt = -One
@@ -842,39 +773,12 @@ end if
 !***********************************************************************
 if (lMXTC .and. DKroll .and. Primitive_Pass) then
   PLabel = ''
-  nOrdOp = 1
-  rHrmt = One ! per component override in OneEl_Inner
-  nComp = 18
   iNuc = 0
   do iCnttp=1,nCnttp
     if (dbsc(iCnttp)%Frag .or. dbsc(iCnttp)%Aux) cycle
     do iCnt=1,dbsc(iCnttp)%nCntr
       iNuc = iNuc+1
-      write(Label,'(A,I3)') 'MAGSA',iNuc
-      Ccoor(:) = dbsc(iCnttp)%Coor(1:3,iCnt)
-      call Allocate_Auxiliary()
-
-      ! Irreps spanned by the images of the nucleus, and by the
-      ! field components (r-R_K)_b of the nucleus
-
-      ! Component 3*(a-1)+b transforms as (r-R_K)_b times d/dr_a, times
-      ! the irreps of the images of the nucleus
-
-      do ia=1,3
-        do ib=1,3
-          iComp = 3*(ia-1)+ib
-          OperI(iComp) = MltLbl(MltLbl(iSymOrb(Ccoor),iSymCrd(ib,Ccoor)),iSymCart(ia))
-          OperC(iComp) = ieor(iChCart(ia),iChCart(ib))
-          OperI(iComp+9) = OperI(iComp)
-          OperC(iComp+9) = OperC(iComp)
-        end do
-      end do
-      do iComp=1,nComp
-        CoorO((iComp-1)*3+1:iComp*3) = Ccoor(:)
-      end do
-      Nuc(:) = Zero
-      call OneEl(MAGInt,MAGMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
-      call Deallocate_Auxiliary()
+      call OneEl_MAG(iNuc,dbsc(iCnttp)%Coor(1:3,iCnt))
     end do
   end do
 end if ! lMXTC
@@ -887,6 +791,7 @@ end if ! lMXTC
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
+! GIAO: deferred, see the master crash at CoorO(0); not in OneEl_Operators yet
 if (GIAO .and. (.not. Primitive_Pass)) then
   PLabel = ''
   rHrmt = -One
@@ -1040,16 +945,8 @@ end if
 if (lFAIEMP .and. (.not. Primitive_Pass)) then
   ! projection integrals
   PLabel = ''
-  rHrmt = One
-  nComp = 1
-  nOrdOp = 0
-  call Allocate_Auxiliary()
-  CoorO(1:3) = Zero
-  OperI(1) = 1  ! totally symmetric
-  OperC(1) = 0  ! character of a scalar
+  call OneEl_FragProj()
   Label = 'FragProj'
-  call OneEl(FragPInt,FragPMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,[Zero],rHrmt,OperC,dum,1,0)
-  call Deallocate_Auxiliary()
   ! add the results to the one-electron hamiltonian
   iOpt = 0
   lOper = 0
