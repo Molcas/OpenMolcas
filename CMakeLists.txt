@@ -141,7 +141,6 @@ endif ()
 option (DMRG     "Activate QCMaquis DMRG driver and library."                                                 OFF)
 option (EFPLIB   "Enable EFPLib library for effective fragment potentials (requires External/efp submodule)." OFF)
 option (GA_BUILD "Build Global Arrays."                                                                       OFF)
-option (GEN1INT  "Enable Gen1Int library for 1-electron integrals."                                           OFF)
 option (MolGUI   "Enable the Molcas Graphical User Interface."                                                OFF)
 option (MSYM     "Activate MSYM support (requires External/libmsym submodule)."                               OFF)
 option (NECI     "Activate NECI support (requires External/NECI submodule)."                                  OFF)
@@ -1947,28 +1946,6 @@ else ()
   message ("EFP interface DISABLED")
 endif ()
 
-# Gen1Int interface
-if (GEN1INT)
-  message ("Configuring Gen1Int:")
-
-  set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
-  set (proj_bin ${PROJECT_BINARY_DIR}/External/gen1int)
-
-  configure_file (${custom_dir}/gen1int.cmake ${proj_bin}/CMakeLists.txt COPYONLY)
-  add_subdirectory (${proj_bin} ${proj_bin})
-
-  get_directory_property (${GEN1INT_INCLUDE} DIRECTORY ${proj_bin} DEFINITION ${GEN1INT_INCLUDE})
-  get_directory_property (${GEN1INT_LIBRARIES} DIRECTORY ${proj_bin} DEFINITION ${GEN1INT_LIBRARIES})
-  include_directories (${GEN1INT_INCLUDE})
-
-  message ("-- GEN1INT_INCLUDE_PATH: ${GEN1INT_INCLUDE}")
-  message ("-- GEN1INT_LIBRARIES:    ${GEN1INT_LIBRARIES}")
-
-  list (APPEND EXTERNAL_LIBRARIES ${GEN1INT_LIBRARIES})
-else ()
-  message ("GEN1INT support DISABLED")
-endif ()
-
 # libwfa interface
 if (WFA)
   if (NOT HDF5)
@@ -2438,15 +2415,6 @@ if (WFA AND WFA_FOUND)
   list (APPEND wfa_defs "_WFA_")
 endif ()
 
-if (GEN1INT)
-  foreach (prog
-    seward
-    integral_util
-  )
-    list (APPEND ${prog}_defs "_GEN1INT_")
-  endforeach ()
-endif ()
-
 # programs doing HDF5 calls
 if (HDF5 AND HDF5_FOUND)
   foreach (prog
@@ -2643,9 +2611,6 @@ if (TARGET Libxc)
 endif ()
 if (GA_BUILD AND MPI)
   add_dependencies (mods_obj GlobalArrays)
-endif ()
-if (GEN1INT)
-  add_dependencies (mods_obj gen1int)
 endif ()
 if (WIGNERNJ_BUILD)
   add_dependencies (mods_obj wignernj)
@@ -2895,11 +2860,6 @@ file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
 if (DEFINED EXTRA_DIR)
   file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
     ${EXTRA_DIR}/test\n
-  )
-endif ()
-if (GEN1INT)
-  file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
-    ${extprojsdir}/gen1int-molcaslib/test\n
   )
 endif ()
 
@@ -3272,8 +3232,3 @@ endforeach ()
 if (IS_DIRECTORY "$ENV{HOME}/.Molcas")
   install (CODE "execute_process (COMMAND sh \"-c\" \"cd ${CMAKE_INSTALL_PREFIX}; echo `pwd` > $HOME/.Molcas/molcas 2> /dev/null\")")
 endif ()
-
-# Final warning(s)
-if (GEN1INT)
-  message (WARNING "OpenMolcas is LGPL code, but Gen1Int's original license is GPL.\nThe generated binaries *cannot* be redistributed.")
-endif()
