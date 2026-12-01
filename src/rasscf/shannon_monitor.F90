@@ -167,7 +167,9 @@ subroutine Sift(n,A,iTop,iEnd)
   do
     j = 2*i
     if (j > iEnd) exit
-    if ((j < iEnd) .and. (A(j+1) < A(j))) j = j+1
+    if (j < iEnd) then
+      if (A(j+1) < A(j)) j = j+1
+    end if
     if (A(j) >= x) exit
     A(i) = A(j)
     i = j
