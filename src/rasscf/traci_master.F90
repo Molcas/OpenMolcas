@@ -18,7 +18,6 @@ use CI_Lib_Info, only: CI_Lib_Space
 use rasscf_global, only: NROOTS
 use rasscf_global, only: NAC, nCSF=>nConf
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6

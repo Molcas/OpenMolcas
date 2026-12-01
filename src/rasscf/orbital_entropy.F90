@@ -366,7 +366,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   !>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
   subroutine Rotation_Gradient()
     use CI_Lib_States, only: CI_Epq_Psi
-    integer(kind=iwp) :: iA, iMax(3), iP, jA, lr, ls, nPair
+    integer(kind=iwp) :: iA, iC, iMax(3), iP, jA, k, Lev, lr, ls, nPair
     real(kind=wp) :: dw1, g(3), gMax(3), gNorm(3), v
     logical(kind=iwp) :: Det0
     integer(kind=iwp), allocatable :: OrbA(:), Part(:), SymA(:)

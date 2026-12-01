@@ -763,8 +763,9 @@ subroutine Shannon_Core(iState,ISYCI,CI,nConf,CMO,iMode,CINew,CMONew,UNew)
   subroutine PM_Start()
     use OneDat, only: sNoOri
     use Molcas, only: LenIn
-    integer(kind=iwp) :: iAt, iB, iComp, iOffB, iOffS, iOpt, irc, iSwp, iSy, iSyLbl, jj, kB, mB, mm, nAcc, nBT, nn
-    real(kind=wp) :: cs, Func, gain, gainSw, P0, P4, P8, q0, q1, q2, sn, t4
+    integer(kind=iwp) :: iA, iAt, iB, iComp, iOffA, iOffB, iOffC, iOffS, iOpt, iP, irc, iSwp, iSy, iSyLbl, jj, kB, mB, mm, nAcc, &
+                         nBT, nCol0, nn
+    real(kind=wp) :: cs, Func, gain, gainSw, P0, P4, P8, q0, q1, q2, sn, t, t4
     character(len=8) :: Label
     integer(kind=iwp), allocatable :: SOff(:)
     real(kind=wp), allocatable :: Sao(:), tmp(:)
