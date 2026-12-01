@@ -348,8 +348,8 @@ end subroutine Schur_HR
 
 subroutine Schur_DirectH_Begin()
   ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
-  ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr, RI/Cholesky integrals with the
-  ! RHSALL2 algorithm, a serial run, an energy (also with densities and properties) or an analytic gradient
+  ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr (any integrals: the RHS of case H is
+  ! formed in memory by RHSALL2 or MKRHSH), a serial run, an energy (also with densities and properties) or an analytic gradient
   ! (no nonadiabatic couplings) and memory for two (gradients, also both passes of a multi-state gradient,
   ! and properties: three) copies of case H; otherwise the standard storage is used and a message says why. In the second
   ! pass of a multi-state gradient (iStpGrd = 2) it is direct exactly if the first pass did not save x_H
@@ -361,8 +361,7 @@ subroutine Schur_DirectH_Begin()
   use Para_Info, only: Is_Real_Par
 # endif
   use caspt2_global, only: do_grad, do_nac, iStpGrd, nStpGrd
-  use caspt2_module, only: HZERO, IfChol, IFPROP, MaxIt, RHSDIRECT
-  use ChoCASPT2, only: iALGO
+  use caspt2_module, only: HZERO, IFPROP, MaxIt, RHSDIRECT
   use SC_NEVPT2, only: do_FIC
 
   integer(kind=iwp) :: iCase, iSym, MaxMem, NCopy, NH
@@ -393,8 +392,6 @@ subroutine Schur_DirectH_Begin()
     Why = 'needs SCHUr'
   else if (Input%SchurDisk) then
     Why = 'not with SCHDisk'
-  else if (.not. (IfChol .and. (iALGO == 1))) then
-    Why = 'needs RI or Cholesky integrals'
   else if (RHSDIRECT) then
     Why = 'not with RHSD'
   else if (do_nac) then

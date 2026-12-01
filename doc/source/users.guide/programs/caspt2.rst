@@ -992,8 +992,7 @@ Keywords
   first pass saves the amplitudes without :math:`\mathbf{x}_H`, and the second pass regenerates it from
   the other amplitudes. This removes the I/O of the largest
   excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
-  given (and not :kword:`SCHDisk`); the integrals are RI or Cholesky vectors, with the default
-  algorithm (not RHSDirect); the run is serial; energies or analytic gradients, also MS-, XMS- and
+  given (and not :kword:`SCHDisk`); not RHSDirect; the run is serial; energies or analytic gradients, also MS-, XMS- and
   RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP` (no nonadiabatic couplings); the CASPT2
   :math:`\hat{H}_0` is used (not PC-NEVPT2), also with :kword:`MAXIter` = 0 (diagonal CASPT2); and two copies
   (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory.
@@ -1007,8 +1006,8 @@ Keywords
               %%Keyword: HDirect <advanced>
               <HELP>
               With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
-              and amplitudes are kept in memory (serial RI/Cholesky energies, also with properties, and
-              analytic gradients, also multi-state).
+              and amplitudes are kept in memory (serial energies, also with properties, and analytic
+              gradients, also multi-state).
               </HELP>
               </KEYWORD>
 

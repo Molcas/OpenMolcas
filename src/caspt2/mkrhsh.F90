@@ -20,10 +20,14 @@
 subroutine MKRHSH(IVEC,ERI1,nERI1,ERI2,nERI2,SCR,nSCR)
 ! Set up RHS vector of PT2 Linear Equation System, in vector
 ! number IVEC of LUSOLV, for cases 12 and 13 (BJAI).
+! IVEC = iVecHCore (direct case H, HDIRect): the blocks are formed in the
+! in-core case-H scratch (Sigma_Passes, zeroed by Schur_DirectH_Begin)
+! instead of temporary arrays, and nothing is written to disk.
 
 use Symmetry_Info, only: Mul
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
+use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NISH, NORB, NSES, NSSH, NSYM
 use Constants, only: Three, Half
@@ -45,8 +49,13 @@ do ISYM=1,NSYM
   NASM = NAGTB(ISYM)
   NISM = NIGTJ(ISYM)
   NVM = NASM*NISM
-  LVP = Allocate_GA_Array(NVP,'WHP')
-  if (NVM > 0) LVM = Allocate_GA_Array(NVM,'WHM')
+  if (IVEC == iVecHCore) then
+    LVP = Sgm_HCore_Block(ISYM,12)
+    if (NVM > 0) LVM = Sgm_HCore_Block(ISYM,13)
+  else
+    LVP = Allocate_GA_Array(NVP,'WHP')
+    if (NVM > 0) LVM = Allocate_GA_Array(NVM,'WHM')
+  end if
   !  VP(ij,ab)=2*((aibj)+(ajbi))
   ! With new norm., divide by /SQRT(4*(1+Kron(ij))*(1+Kron(ab))
   !   VM(ij,ab)=6*((aibj)-(ajbi))
@@ -101,6 +110,8 @@ do ISYM=1,NSYM
     end do
   end do
 
+  ! Direct case H: the blocks stay in the in-core scratch
+  if (IVEC == iVecHCore) cycle
   ICASE = 12
   call MKRHS_SAVE(ICASE,ISYM,IVEC,LVP)
   call Deallocate_GA_Array(LVP)

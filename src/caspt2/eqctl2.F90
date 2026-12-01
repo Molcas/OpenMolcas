@@ -187,8 +187,10 @@ if (IfChol .and. (iALGO == 1)) then
       call RHSALL2(IVECW,IVECW)
     end if
   end if
+else if (DirectH) then
+  call MKRHS(IVECW,iVecHCore)
 else
-  call MKRHS(IVECW)
+  call MKRHS(IVECW,IVECW)
 end if
 if (Do_SC) call SC_NEVPT2_NINDEP(2)
 call IO_Stamp('RHS construction')
