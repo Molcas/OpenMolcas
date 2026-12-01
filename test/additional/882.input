@@ -13,17 +13,11 @@
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: Inactive 2 with Frozen = 0, so that case H is not empty. An
 *           imaginary shift makes the lambda equation and its case-H
-*           right-hand side non-trivial. RI integrals (RICD, needed by
-*           HDIRect) and IPEA = 0 are set explicitly; CDThreshold 1.0d-8
+*           right-hand side non-trivial. RI integrals (RICD)
+*           and IPEA = 0 are set explicitly; CDThreshold 1.0d-8
 *           (default 1.0d-4) tightens the reference tolerance from 1e-4 to
-*           1e-8 (it scales with the RI threshold). HDIRect is serial only,
-*           so the test is skipped in parallel runs.
+*           1e-8 (it scales with the RI threshold).
 *-------------------------------------------------------------------------------
-
-* HDIRect is serial only
-> IF ( $MOLCAS_NPROCS != 1 )
->   EXIT 36
-> ENDIF
 
 &GATEWAY
   Coord

@@ -13,16 +13,10 @@
 *                  written on disk.
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: Inactive 2 with Frozen = 0, so that case H is not empty; an
-*           imaginary shift. RI integrals (RICD, needed by HDIRect) and
+*           imaginary shift. RI integrals (RICD) and
 *           IPEA = 0 are set explicitly; CDThreshold 1.0d-8 tightens the
-*           reference tolerance to 1e-8. HDIRect is serial only, so the test
-*           is skipped in parallel runs.
+*           reference tolerance to 1e-8.
 *-------------------------------------------------------------------------------
-
-* HDIRect is serial only
-> IF ( $MOLCAS_NPROCS != 1 )
->   EXIT 36
-> ENDIF
 
 &GATEWAY
   Coord

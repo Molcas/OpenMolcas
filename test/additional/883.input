@@ -10,17 +10,12 @@
 *                  of SCHUr with case H on disk (computed first).
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: three roots of the same symmetry, so that the effective
-*           Hamiltonian has off-diagonal elements. RI integrals (RICD, needed
-*           by HDIRect) with CDThreshold 1.0d-8, IPEA = 0 and an imaginary
+*           Hamiltonian has off-diagonal elements. RI integrals (RICD)
+*           with CDThreshold 1.0d-8, IPEA = 0 and an imaginary
 *           shift are set explicitly. A multi-state gradient keeps its data
 *           (PT2GRD) for later calls, so it is removed before the second
 *           calculation.
 *-------------------------------------------------------------------------------
-
-* HDIRect is serial only
-> IF ( $MOLCAS_NPROCS != 1 )
->   EXIT 36
-> ENDIF
 
 &GATEWAY
   Coord

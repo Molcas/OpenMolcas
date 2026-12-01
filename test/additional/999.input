@@ -10,16 +10,11 @@
 *                  regularizer, and in MS-CASPT2 (couplings with case H in
 *                  memory only).
 * Responsible person: Roland Lindh, Uppsala University, 2026
-* Comments: RI integrals (RICD, needed by HDIRect) and IPEA = 0 are set
+* Comments: RI integrals (RICD) and IPEA = 0 are set
 *           explicitly, so that the reference does not depend on the defaults.
 *           CDThreshold 1.0d-8 (default 1.0d-4) tightens the reference
 *           tolerance from 1e-4 to 1e-8 (it scales with the RI threshold).
 *-------------------------------------------------------------------------------
-
-* HDIRect is serial only
-> IF ( $MOLCAS_NPROCS != 1 )
->   EXIT 36
-> ENDIF
 
  &GATEWAY
 Coord

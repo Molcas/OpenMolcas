@@ -109,18 +109,20 @@ integer(kind=iwp) :: lgBH(8,iCaseH1:iCaseH2) = 0, lgXH(8,iCaseH1:iCaseH2) = 0
 integer(kind=iwp) :: HSrc(MxVec) = HSrc_None
 ! Case-H blocks read or written on disk (IO_Stamp_Mod nHTotal) at Schur_DirectH_Begin
 integer(kind=iwp) :: nHTotal0 = 0
-! With DirectH for an energy, kept by Schur_DirectH_End for the multi-state couplings (HCOUP): b_H.x_H per block,
-! and whether they are set (until the next Schur_DirectH_Begin)
-real(kind=wp) :: HDotBX(8,iCaseH1:iCaseH2) = Zero
-logical(kind=iwp) :: HDotBX_Set = .false.
+! HDotBX: with DirectH for an energy, kept by Schur_DirectH_End for the multi-state couplings (HCOUP), b_H.x_H per
+! block; HDotWW: in parallel runs, for the exact density (TRDTMP), the case-H term of MKWWOPH per block, formed by all
+! processes (Schur_H_WW_Prepare), since MKWWOPH runs on the master process only
+real(kind=wp) :: HDotBX(8,iCaseH1:iCaseH2) = Zero, HDotWW(8,iCaseH1:iCaseH2) = Zero
+! Whether HDotBX and HDotWW are set (until the next Schur_DirectH_Begin)
+logical(kind=iwp) :: HDotBX_Set = .false., HDotWW_Set = .false.
 ! Direct case H is active (set by Schur_DirectH_Begin, reset by Schur_DirectH_End); DirectH_Grad: also for the
 ! analytic gradient of the state; DirectH_Keep: x_H is kept (lgXH) until after the properties of the state, for a
 ! gradient or for properties (PROP), and Schur_DirectH_End is called by CASPT2 after PRPCTL
 logical(kind=iwp), protected :: DirectH = .false., DirectH_Grad = .false., DirectH_Keep = .false.
 
 public :: DirectH, DirectH_Grad, DirectH_Keep, Schur_Diag, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, &
-          Schur_H_Add_Lambda, Schur_H_Copy, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_MS_Lambda, Schur_H_Read, Schur_H_Scale, &
-          Schur_H_Src, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma, Schur_XH_Regen
+          Schur_H_Add_Lambda, Schur_H_Copy, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Handle, Schur_H_MS_Lambda, Schur_H_Read, &
+          Schur_H_Scale, Schur_H_Src, Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma, Schur_XH_Regen
 
 contains
 
@@ -351,7 +353,8 @@ end subroutine Schur_HR
 subroutine Schur_DirectH_Begin()
   ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
   ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr (any integrals: the RHS of case H is
-  ! formed in memory by RHSALL2 or MKRHSH), a serial run, an energy (also with densities and properties), an
+  ! formed in memory by RHSALL2 or MKRHSH), in parallel runs not RHSD or PRHS = STRIPED, an energy (also with
+  ! densities and properties), an
   ! analytic gradient or nonadiabatic couplings, and memory for two (gradients, also both passes of a
   ! multi-state gradient, and properties: three) copies of case H; otherwise the standard storage is used and a message says why. In the second
   ! pass of a multi-state gradient (iStpGrd = 2) it is direct exactly if the first pass did not save x_H
@@ -360,13 +363,15 @@ subroutine Schur_DirectH_Begin()
   ! cases 1-11.
 
 # ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
+  use Para_Info, only: Is_Real_Par, nProcs
+  use caspt2_global, only: iParRHS
 # endif
   use caspt2_global, only: do_grad, iStpGrd, nStpGrd
   use caspt2_module, only: HZERO, IFPROP, MaxIt, RHSDIRECT
   use SC_NEVPT2, only: do_FIC
 
-  integer(kind=iwp) :: iCase, iSym, MaxMem, NCopy, NH
+  integer(kind=iwp) :: iCase, iSym, MaxMem, NCopy, NH, NHr
+  real(kind=wp) :: NoFit(1)
   logical(kind=iwp) :: GradRun, Keep
   character(len=80) :: Why
 
@@ -376,6 +381,7 @@ subroutine Schur_DirectH_Begin()
   HOnDisk = .true.
   HSrc(:) = HSrc_None
   HDotBX_Set = .false.
+  HDotWW_Set = .false.
   ! Second pass of a multi-state gradient: direct exactly if the first pass was (also in a later CASPT2 call
   ! that reads the saved first pass back)
   if (iStpGrd == 2) then
@@ -400,17 +406,29 @@ subroutine Schur_DirectH_Begin()
     Why = 'not with PC-NEVPT2'
   end if
 # ifdef _MOLCAS_MPP_
-  if ((Why == '') .and. Is_Real_Par()) Why = 'serial runs only'
+  ! The parallel RHS builders other than the default one store case H on disk
+  if ((Why == '') .and. Is_Real_Par() .and. (iParRHS == 4)) Why = 'not with PRHS = STRIPED'
 # endif
   if (Why == '') then
     NH = Case_Size(iCaseH1,iCaseH2)
     NCopy = 2
     if (GradRun .or. Keep) NCopy = 3
+    ! Share of one process (the blocks are global arrays distributed by columns); all processes take the same
+    ! decision
+    NHr = NH
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) NHr = (NH+nProcs-1)/nProcs
+#   endif
     call mma_maxDBLE(MaxMem)
-    if (DirectH_MemFactor*NCopy*NH > MaxMem) then
+    NoFit(1) = Zero
+    if (DirectH_MemFactor*NCopy*NHr > MaxMem) NoFit(1) = One
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) call GADGOP(NoFit,1,'max')
+#   endif
+    if (NoFit(1) > Zero) then
       write(Why,'(a,i0,a)') 'not enough memory for ',NCopy,' copies of case H'
     else
-      call Sgm_HCore_Alloc(.false.)
+      call Sgm_HCore_Alloc(.false.,Par=.true.)
       if (.not. HInCore) Why = 'not enough memory for the in-core case-H scratch'
     end if
   end if
@@ -446,16 +464,26 @@ subroutine Schur_DirectH_Begin()
 end subroutine Schur_DirectH_Begin
 
 subroutine Schur_DirectH_End()
+# ifdef _MOLCAS_MPP_
+  use Para_Info, only: Is_Real_Par
+# endif
+
   ! End of direct case H for a state (EQCTL2; with DirectH_Keep CASPT2, after PRPCTL): with DirectH free the
   ! in-core copies of case H and give the vector utilities all cases again; for an energy, first keep b_H.x_H
   ! per block for the multi-state couplings (Schur_H_Coup_Dot). Otherwise only check that the utilities
   ! handle all cases (a range left restricted would silently drop case H in later steps).
 
+  real(kind=wp) :: HCount(1)
   character(len=80) :: Line
 
   if (DirectH) then
-    ! For the tests: the direct path was taken, and case H was neither read nor written on disk
-    call Add_Info('CASPT2_HDIRECT',[One,real(nHTotal-nHTotal0,kind=wp)],2,1)
+    ! For the tests: the direct path was taken, and case H was neither read nor written on disk (summed over the
+    ! processes, so that any process touching case H on disk shows)
+    HCount(1) = real(nHTotal-nHTotal0,kind=wp)
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) call GADGOP(HCount,1,'+')
+#   endif
+    call Add_Info('CASPT2_HDIRECT',[One,HCount(1)],2,1)
     ! x_H is in the in-core scratch (Schur_Finish)
     if (.not. DirectH_Grad) call Keep_HDotBX()
     call Free_H(lgBH)
@@ -750,22 +778,14 @@ subroutine Schur_H_Read(nAS,nIS,lg,iCase,iSym,iVec)
   ! iVec         in  vector number on LURHS
 
   integer(kind=iwp), intent(in) :: nAS, nIS, lg, iCase, iSym, iVec
-  integer(kind=iwp) :: iSrc, lg_S
+  integer(kind=iwp) :: lg_S
   character(len=80) :: Line
 
-  iSrc = HSrc_None
-  if ((iVec >= 1) .and. (iVec <= MxVec)) iSrc = HSrc(iVec)
-  if ((iSrc == HSrc_None) .or. (nAS /= nASup(iSym,iCase)) .or. (nIS /= nISup(iSym,iCase))) then
+  if ((nAS /= nASup(iSym,iCase)) .or. (nIS /= nISup(iSym,iCase))) then
     write(Line,'(a,i0,a,i0,a,i0)') 'case-H block of vector ',iVec,', case ',iCase,', symmetry ',iSym
-    call SysAbendMsg('Schur_H_Read','not in memory with HDIRect:',trim(Line))
+    call SysAbendMsg('Schur_H_Read','wrong dimensions:',trim(Line))
   end if
-  if (iSrc == HSrc_X) then
-    lg_S = lgXH(iSym,iCase)
-  else if (iSrc == HSrc_Zero) then
-    lg_S = 0
-  else
-    lg_S = Sgm_HCore_Block(iSym,iCase)
-  end if
+  lg_S = Schur_H_Handle(iSym,iCase,iVec)
   if (lg_S /= 0) then
     call Copy_Block(iSym,iCase,lg_S,lg)
   else
@@ -773,6 +793,90 @@ subroutine Schur_H_Read(nAS,nIS,lg,iCase,iSym,iVec)
   end if
 
 end subroutine Schur_H_Read
+
+function Schur_H_Handle(iSym,iCase,iVec) result(lg)
+  ! With direct case H: the handle (RHS_ALLO; a global array in parallel runs) of the in-memory case-H block
+  ! (iSym,iCase) of vector iVec, as registered by Schur_H_Src; 0 if the block is zero or empty. Abort if the vector
+  ! has no case H in memory. Not collective: with RHS_GET (one-sided) also usable on one process (MKWWOPH).
+  ! iSym, iCase  in  block (iCase = iCaseH1 or iCaseH2)
+  ! iVec         in  vector number on LURHS
+
+  integer(kind=iwp) :: lg
+  integer(kind=iwp), intent(in) :: iSym, iCase, iVec
+  integer(kind=iwp) :: iSrc
+  character(len=80) :: Line
+
+  iSrc = HSrc_None
+  if ((iVec >= 1) .and. (iVec <= MxVec)) iSrc = HSrc(iVec)
+  select case (iSrc)
+    case (HSrc_X)
+      lg = lgXH(iSym,iCase)
+    case (HSrc_Zero)
+      lg = 0
+    case (HSrc_Lambda)
+      lg = Sgm_HCore_Block(iSym,iCase)
+    case default
+      write(Line,'(a,i0,a,i0,a,i0)') 'case-H block of vector ',iVec,', case ',iCase,', symmetry ',iSym
+      call SysAbendMsg('Schur_H_Handle','not in memory with HDIRect:',trim(Line))
+      lg = 0
+  end select
+
+end function Schur_H_Handle
+
+subroutine Schur_H_WW_Prepare(iVec,jVec)
+  ! With direct case H in parallel runs (TRDTMP, before the master process alone runs TRDACT/MKWWOP): form the
+  ! case-H term of MKWWOPH, the dot product of the blocks of iVec and jVec summed over the sections of MODVEC
+  ! columns as MKWWOPH does, on all processes (one-sided gets, then a synchronization), for Schur_H_WW_Dot.
+  ! iVec, jVec  in  vector numbers on LURHS
+
+  use EQSOLV, only: MODVEC
+
+  integer(kind=iwp), intent(in) :: iVec, jVec
+  integer(kind=iwp) :: iCase, IIEND, IISTA, iSym, lg_V1, lg_V2, MDVEC, nAS, nIS, NOFF, NSCT
+  real(kind=wp), allocatable :: W1(:), W2(:)
+  real(kind=wp), external :: DDot_
+
+  HDotWW(:,:) = Zero
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      nAS = nASup(iSym,iCase)
+      nIS = nISup(iSym,iCase)
+      if (NINDEP(iSym,iCase)*nAS*nIS == 0) cycle
+      MDVEC = MODVEC(iSym,iCase)
+      call mma_allocate(W1,nAS*nIS,Label='W1')
+      call mma_allocate(W2,nAS*nIS,Label='W2')
+      W1(:) = Zero
+      W2(:) = Zero
+      lg_V1 = Schur_H_Handle(iSym,iCase,iVec)
+      lg_V2 = Schur_H_Handle(iSym,iCase,jVec)
+      if (lg_V1 /= 0) call RHS_GET(nAS,nIS,lg_V1,W1)
+      if (lg_V2 /= 0) call RHS_GET(nAS,nIS,lg_V2,W2)
+      call GASync()
+      do IISTA=1,nIS,MDVEC
+        IIEND = min(IISTA-1+MDVEC,nIS)
+        NSCT = nAS*(1+IIEND-IISTA)
+        NOFF = nAS*(IISTA-1)
+        HDotWW(iSym,iCase) = HDotWW(iSym,iCase)+DDot_(NSCT,W1(NOFF+1:),1,W2(NOFF+1:),1)
+      end do
+      call mma_deallocate(W1)
+      call mma_deallocate(W2)
+    end do
+  end do
+  HDotWW_Set = .true.
+
+end subroutine Schur_H_WW_Prepare
+
+function Schur_H_WW_Dot(iSym,iCase)
+  ! The case-H term of MKWWOPH for block (iSym,iCase), formed by Schur_H_WW_Prepare (parallel runs).
+  ! iSym, iCase  in  block (iCase = iCaseH1 or iCaseH2)
+
+  real(kind=wp) :: Schur_H_WW_Dot
+  integer(kind=iwp), intent(in) :: iSym, iCase
+
+  if (.not. HDotWW_Set) call SysAbendMsg('Schur_H_WW_Dot','case-H term of the exact density not prepared',' ')
+  Schur_H_WW_Dot = HDotWW(iSym,iCase)
+
+end function Schur_H_WW_Dot
 
 subroutine Schur_H_Add_Lambda(Scal)
   ! With DirectH_Grad, after the lambda equation (DENS): x_H := x_H + Scal lambda_H in memory, the case-H part of

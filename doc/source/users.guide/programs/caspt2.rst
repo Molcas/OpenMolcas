@@ -992,10 +992,12 @@ Keywords
   first pass saves the amplitudes without :math:`\mathbf{x}_H`, and the second pass regenerates it from
   the other amplitudes. This removes the I/O of the largest
   excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
-  given (and not :kword:`SCHDisk`); not RHSDirect; the run is serial; energies or analytic gradients, also MS-, XMS- and
+  given (and not :kword:`SCHDisk`); in parallel runs not with RHSDirect or the striped RHS construction
+  (PRHS = STRIPED), whose RHS is stored on disk; energies or analytic gradients, also MS-, XMS- and
   RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP`, and nonadiabatic couplings (:kword:`NAC`); the CASPT2
   :math:`\hat{H}_0` is used (not PC-NEVPT2), also with :kword:`MAXIter` = 0 (diagonal CASPT2); and two copies
-  (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory.
+  (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory
+  (per process in parallel runs, where the amplitudes are distributed over the processes).
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
   A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
   as well, also in a later CASPT2 call that reuses the first pass (another root, or a :kword:`NAC`): if that is not possible
@@ -1006,8 +1008,8 @@ Keywords
               %%Keyword: HDirect <advanced>
               <HELP>
               With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
-              and amplitudes are kept in memory (serial energies, also with properties, and analytic
-              gradients, also multi-state).
+              and amplitudes are kept in memory (energies, also with properties, and analytic
+              gradients, also multi-state; serial and parallel).
               </HELP>
               </KEYWORD>
 

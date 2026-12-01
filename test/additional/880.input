@@ -13,11 +13,11 @@
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: Inactive 2 with Frozen = 0, so that case H is not empty; an
 *           imaginary shift. Conventional integrals (NoCD) and IPEA = 0 are
-*           set explicitly. HDIRect is serial only, so the test is skipped in
-*           parallel runs.
+*           set explicitly. Analytic gradients with conventional integrals
+*           are serial only, so the test is skipped in parallel runs.
 *-------------------------------------------------------------------------------
 
-* HDIRect is serial only
+* Analytic gradients with conventional integrals are serial only (CASPT2)
 > IF ( $MOLCAS_NPROCS != 1 )
 >   EXIT 36
 > ENDIF

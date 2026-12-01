@@ -35,6 +35,7 @@ use caspt2_global, only: iPrGlb
 use caspt2_module, only: CASES, HZERO, NASUP, NINDEP, NISUP, NSYM
 use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2
 use Schur_Solver, only: Schur_H_Coup_Dot
+use Para_Info, only: MyRank
 use SC_NEVPT2, only: Do_FIC, Do_SC, DVALUE_SC, SC_NEVPT2_amplitude
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -78,7 +79,8 @@ do ICASE=1,13
       ! Case H kept in memory only (HDIRect): the HCOUP_BLK term OVL*(IVEC.JVEC) from the dot product kept
       ! by the Schur solver. Case H has no active indices, so its transition density is the overlap OVL of
       ! the reference states (zero for orthonormal roots, but not dropped here: same guard as HCOUP_BLK).
-      if ((NAS*NIS /= 0) .and. (abs(OVL) >= 1.0e-12_wp)) HEBLK = OVL*Schur_H_Coup_Dot(ISYM,ICASE)
+      ! (a global value: added once, on process 0, to the sum over the processes below)
+      if ((NAS*NIS /= 0) .and. (abs(OVL) >= 1.0e-12_wp) .and. (MyRank == 0)) HEBLK = OVL*Schur_H_Coup_Dot(ISYM,ICASE)
     else if ((NAS*NIS /= 0) .and. ((NIN /= 0) .or. ((HZERO == 'DYALL') .and. Do_SC))) then
 
       call RHS_ALLO(NAS,NIS,lg_V1)

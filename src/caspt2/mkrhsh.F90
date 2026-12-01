@@ -22,12 +22,16 @@ subroutine MKRHSH(IVEC,ERI1,nERI1,ERI2,nERI2,SCR,nSCR)
 ! number IVEC of LUSOLV, for cases 12 and 13 (BJAI).
 ! IVEC = iVecHCore (direct case H, HDIRect): the blocks are formed in the
 ! in-core case-H scratch (Sigma_Passes, zeroed by Schur_DirectH_Begin)
-! instead of temporary arrays, and nothing is written to disk.
+! instead of temporary arrays (in parallel runs put there from them), and
+! nothing is written to disk.
 
 use Symmetry_Info, only: Mul
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+#endif
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NISH, NORB, NSES, NSSH, NSYM
 use Constants, only: Three, Half
@@ -39,8 +43,14 @@ real(kind=wp), intent(inout) :: ERI1(nERI1), ERI2(nERI2), SCR(nSCR)
 integer(kind=iwp) :: IA, IAABS, IATOT, IB, IBABS, IBTOT, IBUF, ICASE, II, IIABS, IJ, IJABS, ISYM, ISYMA, ISYMB, ISYMI, ISYMJ, &
                      IVAM, IVAP, IVIM, IVIP, IVM, IVP, LVM, LVP, NASM, NASP, NISM, NISP, NVM, NVP
 real(kind=wp) :: A, B
+logical(kind=iwp) :: Par
 real(kind=wp), parameter :: SQ3 = sqrt(Three), SQI2 = sqrt(Half)
 
+! Parallel run: the blocks are formed in replicated temporary arrays, also with direct case H
+Par = .false.
+#ifdef _MOLCAS_MPP_
+Par = Is_Real_Par()
+#endif
 do ISYM=1,NSYM
   NASP = NAGEB(ISYM)
   NISP = NIGEJ(ISYM)
@@ -49,7 +59,7 @@ do ISYM=1,NSYM
   NASM = NAGTB(ISYM)
   NISM = NIGTJ(ISYM)
   NVM = NASM*NISM
-  if (IVEC == iVecHCore) then
+  if ((IVEC == iVecHCore) .and. (.not. Par)) then
     LVP = Sgm_HCore_Block(ISYM,12)
     if (NVM > 0) LVM = Sgm_HCore_Block(ISYM,13)
   else
@@ -110,8 +120,18 @@ do ISYM=1,NSYM
     end do
   end do
 
-  ! Direct case H: the blocks stay in the in-core scratch
-  if (IVEC == iVecHCore) cycle
+  ! Direct case H: the blocks stay in the in-core scratch (in parallel runs, where it is a global array, put there)
+  if (IVEC == iVecHCore) then
+    if (Par) then
+      call RHS_PUT(NASP,NISP,Sgm_HCore_Block(ISYM,12),GA_Arrays(LVP)%A)
+      call Deallocate_GA_Array(LVP)
+      if (NVM > 0) then
+        call RHS_PUT(NASM,NISM,Sgm_HCore_Block(ISYM,13),GA_Arrays(LVM)%A)
+        call Deallocate_GA_Array(LVM)
+      end if
+    end if
+    cycle
+  end if
   ICASE = 12
   call MKRHS_SAVE(ICASE,ISYM,IVEC,LVP)
   call Deallocate_GA_Array(LVP)

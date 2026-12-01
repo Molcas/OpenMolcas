@@ -33,7 +33,9 @@ use fake_GA, only: GA_Arrays
 use caspt2_module, only: NASUP, NINDEP, NISUP, NSYM
 use EQSOLV, only: HOnDisk, iCaseH1, iVecC, iVecW
 use Schur_Solver, only: Schur_H_Coup_Dot
+use Para_Info, only: MyRank
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_prop
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -70,7 +72,9 @@ do ICASE=1,13
       ! each block), with IVEC the RHS and JVEC the amplitudes, is b_H.x_H as kept by the Schur solver
       if ((IVEC /= iVecW) .or. (JVEC /= iVecC)) call SysAbendMsg('DerHeffX','case H is in memory only:', &
                                                                  'only the RHS and the amplitudes are available')
-      OVL = Schur_H_Coup_Dot(ISYM,ICASE)
+      ! (in parallel runs each process has its part of the dot product; the global value goes to process 0)
+      OVL = Zero
+      if (MyRank == 0) OVL = Schur_H_Coup_Dot(ISYM,ICASE)
       cycle
     end if
 
