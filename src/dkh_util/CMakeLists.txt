@@ -26,7 +26,6 @@ set (sources
      dkh_xpx.F90
      dkrelint_dp.F90
      dmxma.F90
-     mag_x2c.F90
      x2c_makx.F90
      x2c_ts1e.F90
      xdr_dmatinv.F90
@@ -37,6 +36,7 @@ set (sources
      xdr_indx.F90
      xdr_info_local.F90
      xdr_local_ham.F90
+     xdr_mag.F90
      xdr_mkutls.F90
      xdr_prop.F90
 )

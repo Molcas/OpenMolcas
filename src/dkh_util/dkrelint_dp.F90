@@ -25,7 +25,6 @@ use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, ncnttp, nP
 use DKH_Info, only: cLightAU, iRelae, LDKroll, radiLD
 use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: lMXTC
-use MAG_X2C, only: XDR_MAG
 use OneDat, only: sOpSiz
 use PrintLevel, only: nPrint
 use stdalloc, only: mma_allocate, mma_deallocate

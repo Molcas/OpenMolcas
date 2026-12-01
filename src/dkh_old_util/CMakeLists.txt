@@ -28,13 +28,14 @@ set (sources
      even3r.F90
      extc.F90
      gam.F90
+     get_cont_info.F90
+     get_u2c.F90
      jacob_rel.F90
      matinv.F90
      minvd.F90
      nprop_int.F90
      phi.F90
      piknam.F90
-     prim2cont.F90
      prmat.F90
      prsq.F90
      rdname.F90
@@ -57,8 +58,6 @@ set (sources
 )
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list
-     prim2cont.F90
-)
+set (modfile_list "")
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

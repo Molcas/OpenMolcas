@@ -18,7 +18,6 @@ subroutine repmat(idbg,bInt,sInt)
 ! operator from the primitive (bInt) to the contracted (sInt) basis.
 
 use Index_Functions, only: iTri, nTri_Elem
-use Prim2Cont, only: Get_Cont_Info
 use Basis_Info, only: nBas, nrBas, rCof
 use Symmetry_Info, only: nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
