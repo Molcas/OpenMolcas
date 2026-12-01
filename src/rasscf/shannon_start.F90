@@ -50,7 +50,6 @@ subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
   use Constants, only: Zero
   use Definitions, only: wp, iwp
 
-  implicit none
   real(kind=wp), intent(inout) :: CMO(NTOT2), DMAT(NACPAR)
   real(kind=wp), intent(_IN_) :: OCC(NTOT)
   integer(kind=iwp), intent(in) :: nConf, Iter
@@ -71,37 +70,33 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   use CI_Lib_Checks, only: CI_Basis_To_File, CI_File_To_Basis
   use Shannon_Optimize_Mod, only: Shannon_Core
   use MCSCF_Optimizer, only: SX_Reset_QN
-  use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, Shannon_Record, ShanMode, Started, SpD, SpG, StepStat, &
-                             TrackOnly, TrkConv
+  use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ShanMode, Shannon_Record, SpD, SpG, Started, StepStat, TrackOnly, TrkConv
   use wadr, only: PMAT
-  use CI_Input, only: NACTEL
+  use CI_Input, only: NACTEL, STSYM
   use Index_Functions, only: iTri
   use input_ras, only: Key
   use rasscf_global, only: ECAS, IADR15, lRoots, NACPAR
   use rasscf_files, only: JOBIPH
   use Orbital_Spaces, only: NTOT, NTOT2
-  use CI_Input, only: STSYM
-#ifdef _HDF5_
+# ifdef _HDF5_
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_mocoef
-#endif
+# endif
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp, u6
 
-  implicit none
   real(kind=wp), intent(inout) :: CMO(NTOT2), DMAT(NACPAR)
   real(kind=wp), intent(_IN_) :: OCC(NTOT)
   integer(kind=iwp), intent(in) :: nConf, Iter
-  integer(kind=iwp), parameter :: iState = 1
-  real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp, ThrTrk = 1.0e-2_wp, TrkCap = 15.0_wp
-  integer(kind=iwp), parameter :: MxRep = 5
-! TrkTol: slack (deg) of the test whether a sweep reached the cap TrkCap; ThrZero: smaller elements of U^T D U are zeroed
-  real(kind=wp), parameter :: TrkTol = 1.0e-8_wp, ThrZero = 1.0e-14_wp
   integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev, nRep
   real(kind=wp) :: x
   character(len=40) :: Tag
   real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), CMOr(:), Dsq(:,:), DU(:,:), U(:,:), Uc(:,:), Ur(:,:)
+  integer(kind=iwp), parameter :: iState = 1, MxRep = 5
+  ! TrkTol: slack (deg) of the test whether a sweep reached the cap TrkCap; ThrZero: smaller elements of U^T D U are zeroed
+  real(kind=wp), parameter :: ThrExch = 1.0e-4_wp, ThrStart = 1.0e-3_wp, ThrTrk = 1.0e-2_wp, ThrZero = 1.0e-14_wp, &
+                              TrkCap = 15.0_wp, TrkTol = 1.0e-8_wp
 
   if (Iter == 1) then
     Started = .false.
@@ -130,9 +125,9 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     return
   end if
 
-! TRACk (TRPOlish and the default): keep the current orbitals as the start of the final optimization; no step.
-! TRACk default: also the active 1- and 2-RDM of this iteration (in these orbitals), for the final rotation to the
-! minimum of the spatial entropy
+  ! TRACk (TRPOlish and the default): keep the current orbitals as the start of the final optimization; no step.
+  ! TRACk default: also the active 1- and 2-RDM of this iteration (in these orbitals), for the final rotation to the
+  ! minimum of the spatial entropy
   if ((ShanMode == 1) .or. (ShanMode == 3)) then
     if (.not. allocated(CMOTrk)) call mma_allocate(CMOTrk,NTOT2,Label='CMOTrk')
     CMOTrk(1:NTOT2) = CMO(1:NTOT2)
@@ -152,7 +147,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   call mma_allocate(CMOn,NTOT2,Label='CMOn')
   call mma_allocate(U,nLev,nLev,Label='U')
 
-! the CI vector of this iteration (basis of the CI back end) -> file order
+  ! the CI vector of this iteration (basis of the CI back end) -> file order
   iDisk = IADR15(4)
   call DDafile(JOBIPH,2,CIb,nConf,iDisk)
   call CI_Basis_To_File(iState,STSYM,nConf,CIb,CIf)
@@ -216,7 +211,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   end if
   EPrev = ECAS
 
-! back to JOBIPH: the start vector of the next CI and the new orbitals
+  ! back to JOBIPH: the start vector of the next CI and the new orbitals
   call Shannon_Record(iState,STSYM,CIn,nConf,Iter,Tag)
   call CI_File_To_Basis(iState,STSYM,nConf,CIn,CIb)
   iDisk = IADR15(4)
@@ -225,19 +220,19 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   iDisk = IADR15(2)
   call DDafile(JOBIPH,1,CMO,NTOT2,iDisk)
   call DDafile(JOBIPH,1,OCC,NTOT,iDisk)
-#ifdef _HDF5_
+# ifdef _HDF5_
   call mh5_put_dset(wfn_mocoef,CMO)
-#endif
+# endif
   if (.not. allocated(CMOTrk)) call mma_allocate(CMOTrk,NTOT2,Label='CMOTrk')
   CMOTrk(1:NTOT2) = CMO(1:NTOT2)
   HaveTrk = .true.
 
-! DMAT <- U^T DMAT U (active orbitals in symmetry order, as U)
+  ! DMAT <- U^T DMAT U (active orbitals in symmetry order, as U)
   call mma_allocate(Dsq,nLev,nLev,Label='Dsq')
   call mma_allocate(DU,nLev,nLev,Label='DU')
   do i=1,nLev
     do j=1,i
-      Dsq(i,j) = DMAT(i*(i-1)/2+j)
+      Dsq(i,j) = DMAT(iTri(i,j))
       Dsq(j,i) = Dsq(i,j)
     end do
   end do
@@ -247,7 +242,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     do b=1,a
       x = Dsq(a,b)
       if (abs(x) < ThrZero) x = Zero
-      DMAT(a*(a-1)/2+b) = x
+      DMAT(iTri(a,b)) = x
     end do
   end do
   call mma_deallocate(DU)
@@ -259,18 +254,18 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   call mma_deallocate(CIf)
   call mma_deallocate(CIb)
 
-contains
+  contains
 
-!> SpD, SpG from DMAT (triangular) and PMAT (packed as in UnzipP2), the 2-RDM scaled to the trace
-!> sum_pr Gamma_pprr = N(N-1); the partial trace sum_r Gamma_pqrr = (N-1) D_pq is printed as a check.
+  !> SpD, SpG from DMAT (triangular) and PMAT (packed as in UnzipP2), the 2-RDM scaled to the trace
+  !> sum_pr Gamma_pprr = N(N-1); the partial trace sum_r Gamma_pqrr = (N-1) D_pq is printed as a check.
   subroutine Spatial_RDMs()
-    integer(kind=iwp) :: p, q, r, s, ij, kl
-    real(kind=wp) :: Fact, Trc, Y, Dev
+    integer(kind=iwp) :: ij, kl, p, q, r, s
+    real(kind=wp) :: Dev, Fact, Trc, Y
     call mma_allocate(SpD,nLev,nLev,Label='SpD')
     call mma_allocate(SpG,nLev,nLev,nLev,nLev,Label='SpG')
     do p=1,nLev
       do q=1,p
-        SpD(p,q) = DMAT(p*(p-1)/2+q)
+        SpD(p,q) = DMAT(iTri(p,q))
         SpD(q,p) = SpD(p,q)
       end do
     end do
@@ -306,7 +301,7 @@ contains
       end do
     end do
     if (Iter <= 2) write(u6,'(6X,A,ES12.4,A,ES10.2)') 'SHANnon spatial: 2-RDM scale ', &
-      real(NACTEL*(NACTEL-1),kind=wp)/Trc,', partial-trace check',Dev
+                                                      real(NACTEL*(NACTEL-1),kind=wp)/Trc,', partial-trace check',Dev
   end subroutine Spatial_RDMs
 
 end subroutine Shannon_Start_Step
@@ -327,7 +322,6 @@ subroutine Shannon_Restored(CMO,ECAS_R)
   use stdalloc, only: mma_deallocate
   use Definitions, only: wp, u6
 
-  implicit none
   real(kind=wp), intent(in) :: CMO(NTOT2), ECAS_R
 
   if (allocated(CMOTrk) .and. HaveTrk) CMOTrk(1:NTOT2) = CMO(1:NTOT2)

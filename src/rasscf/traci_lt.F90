@@ -25,23 +25,22 @@ contains
 !> blocks): the symmetry blocks are extracted and factorized by PAMTMT.
 subroutine TRACI_LT(CMOMO,LT)
 
-  use Orbital_Spaces, only: nSym, NASH
+  use Orbital_Spaces, only: NASH, nSym
   use rasscf_global, only: NAC
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero
   use Definitions, only: wp, iwp
 
-  implicit none
   real(kind=wp), intent(in) :: CMOMO(NAC**2)
   real(kind=wp), intent(out) :: LT(NAC**2)
   integer(kind=iwp) :: I, IADR, ICOL, IOFF, IROW, ISM, J
   real(kind=wp), allocatable :: TransMat(:)
 
-! The input transformation matrix, CMOMO is over the full basis but it
-! has non-zero values just in the block-diagonal sections. Here we
-! remove those blocks.
+  ! The input transformation matrix, CMOMO is over the full basis but it
+  ! has non-zero values just in the block-diagonal sections. Here we
+  ! remove those blocks.
 
-! MO-MO transformation matrix :
+  ! MO-MO transformation matrix :
   call mma_allocate(TransMat,NAC**2,Label='TransMat')
   TransMat(:) = Zero
   IOFF = 1
@@ -59,7 +58,7 @@ subroutine TRACI_LT(CMOMO,LT)
     IOFF = IOFF+NASH(ISM)**2
   end do
 
-! T matrix used for the transformation, for each symmetry separately
+  ! T matrix used for the transformation, for each symmetry separately
   LT(:) = Zero
   IOFF = 1
   do ISM=1,nSym

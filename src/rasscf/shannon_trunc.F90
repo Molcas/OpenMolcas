@@ -43,21 +43,19 @@ subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp, u6
 
-  implicit none
   integer(kind=iwp), intent(in) :: iState, STSYM, nConf, nTU, nTUVX
   real(kind=wp), intent(in) :: CI(nConf), TU(nTU), TUVX(nTUVX)
   character(len=*), intent(in) :: Basis
-  integer(kind=iwp), parameter :: MxK = 40
-  real(kind=wp), parameter :: ThrE = 1.0e-8_wp
-! ThrBis: relative width at which the bisection for the selection threshold stops; ThrLin: norm below which a new
-! Lanczos vector is linearly dependent; ThrDg: relative deviation of the exact diagonal from <I|H|I> that is
-! reported; ThrBW: convergence of the Brillouin-Wigner energy
-  real(kind=wp), parameter :: ThrBis = 1.0e-15_wp, ThrLin = 1.0e-10_wp, ThrDg = 1.0e-8_wp, ThrBW = 1.0e-10_wp
-  integer(kind=iwp) :: i, iBis, iN, Info, it, iNew, k, nIntr, nK, nWork
+  integer(kind=iwp) :: i, iBis, iN, iNew, Info, it, k, nIntr, nK, nWork
   real(kind=wp) :: cMax, dE, E0, E2, Ebw, Ek, Eprev, Etr, fd, fv, hi, lo, mid, rNorm, Wsel
   logical(kind=iwp) :: DoPT2
   integer(kind=iwp), allocatable :: Idx(:)
-  real(kind=wp), allocatable :: Dg(:), Ev(:), Hs(:,:), Hw(:,:), Map(:), Q(:,:), SQ(:,:), Ov(:), Sg(:), V(:), Work(:)
+  real(kind=wp), allocatable :: Dg(:), Ev(:), Hs(:,:), Hw(:,:), Map(:), Ov(:), Q(:,:), Sg(:), SQ(:,:), V(:), Work(:)
+  integer(kind=iwp), parameter :: MxK = 40
+  ! ThrBis: relative width at which the bisection for the selection threshold stops; ThrLin: norm below which a new
+  ! Lanczos vector is linearly dependent; ThrDg: relative deviation of the exact diagonal from <I|H|I> that is
+  ! reported; ThrBW: convergence of the Brillouin-Wigner energy
+  real(kind=wp), parameter :: ThrBis = 1.0e-15_wp, ThrBW = 1.0e-10_wp, ThrDg = 1.0e-8_wp, ThrE = 1.0e-8_wp, ThrLin = 1.0e-10_wp
   real(kind=wp), external :: dDot_
 
   if (.not. allocated(TrN)) return
@@ -66,14 +64,14 @@ subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
   V(:) = Zero
   Sg(:) = Zero
 
-! energy of the full vector with the same sigma routine
+  ! energy of the full vector with the same sigma routine
   rNorm = sqrt(dDot_(nConf,CI,1,CI,1))
   V(1:nConf) = CI(:)/rNorm
   call CI_Lib_Sigma(iState,0,STSYM,STSYM,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf,V,nConf,Sg)
   E0 = dDot_(nConf,V,1,Sg,1)
   cMax = maxval(abs(V(1:nConf)))
 
-! exact diagonal <I|H|I> (split-graph order) permuted to the CI-basis order
+  ! exact diagonal <I|H|I> (split-graph order) permuted to the CI-basis order
   DoPT2 = CI_SG_Avail()
   if (DoPT2) then
     call mma_allocate(Dg,nConf,Label='TrDg')
@@ -85,7 +83,7 @@ subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
     call CI_File_To_Basis(iState,STSYM,nConf,Map,Dg)
     Map(:) = Dg(:)
     do i=1,nConf
-      Dg(i) = Sg(nint(abs(Map(i))))
+      Dg(i) = Sg(nint(abs(Map(i)),kind=iwp))
     end do
     call mma_deallocate(Map)
     Sg(:) = Zero
@@ -102,7 +100,7 @@ subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
     write(u6,'(6X,A)') 'dE(EN2), dE(BW): dE(diag) with the second-order correction from the other CSFs (Epstein-Nesbet,'
     write(u6,'(6X,A)') 'exact diagonal; Brillouin-Wigner, self-consistent in E); nIntr: other CSFs with H_QQ < E_P'
     write(u6,'(6X,A)') '         N   weight(N)       dE(trunc)        dE(diag)   Lanczos it.         dE(EN2)          dE(BW)'// &
-      '      nIntr'
+                       '      nIntr'
   else
     write(u6,'(6X,A)') '         N   weight(N)       dE(trunc)        dE(diag)   Lanczos it.'
   end if
@@ -240,19 +238,18 @@ end subroutine Shannon_Trunc
 !> the rotated vector CIF (file order).
 subroutine Shannon_Trunc_Rot(iState,STSYM,nConf,CIF,nAc,U,nTU,TU,nTUVX,TUVX)
 
-  use Index_Functions, only: iTri
+  use Index_Functions, only: iTri, nTri_Elem
   use CI_Lib_Checks, only: CI_File_To_Basis
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp
 
-  implicit none
   integer(kind=iwp), intent(in) :: iState, STSYM, nConf, nAc, nTU, nTUVX
   real(kind=wp), intent(in) :: CIF(nConf), U(nAc,nAc), TU(nTU), TUVX(nTUVX)
   integer(kind=iwp) :: p, q, r, s
   real(kind=wp), allocatable :: CIB(:), F(:,:), G(:,:,:,:), G2(:,:,:,:), TUn(:), TUVXn(:)
 
-  if (nTU /= nAc*(nAc+1)/2) return
+  if (nTU /= nTri_Elem(nAc)) return
   call mma_allocate(F,nAc,nAc,Label='TrF')
   call mma_allocate(G,nAc,nAc,nAc,nAc,Label='TrG')
   call mma_allocate(G2,nAc,nAc,nAc,nAc,Label='TrG2')
@@ -273,7 +270,7 @@ subroutine Shannon_Trunc_Rot(iState,STSYM,nConf,CIF,nAc,U,nTU,TU,nTUVX,TUVX)
       end do
     end do
   end do
-! four quarter transformations
+  ! four quarter transformations
   call Quarter(G,G2)
   call Quarter(G2,G)
   call Quarter(G,G2)
@@ -301,10 +298,10 @@ subroutine Shannon_Trunc_Rot(iState,STSYM,nConf,CIF,nAc,U,nTU,TU,nTUVX,TUVX)
   call mma_deallocate(G)
   call mma_deallocate(F)
 
-contains
+  contains
 
-!> B(q,r,s,p') = sum_p A(p,q,r,s) U(p,p'): transform the first index and
-!> move it to the end (four calls transform all indices).
+  !> B(q,r,s,p') = sum_p A(p,q,r,s) U(p,p'): transform the first index and
+  !> move it to the end (four calls transform all indices).
   subroutine Quarter(A,B)
     real(kind=wp), intent(in) :: A(nAc,nAc**3)
     real(kind=wp), intent(out) :: B(nAc**3,nAc)

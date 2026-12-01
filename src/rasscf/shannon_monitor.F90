@@ -27,28 +27,25 @@ implicit none
 private
 
 integer(kind=iwp), parameter :: MxMon = 1000
-!> weights below WZero are taken as zero in -w ln w; F99, F999: the fractions of N(99%) and N(99.9%)
-real(kind=wp), parameter :: WZero = 1.0e-14_wp, WTiny = 1.0e-300_wp, F99 = 0.99_wp, F999 = 0.999_wp
-integer(kind=iwp) :: nMon = 0, MonIter(MxMon), MonN99(MxMon)
-real(kind=wp) :: MonVal(2,MxMon)
-character(len=40) :: MonTag(MxMon)
-!> tracked active orbitals (full CMO) of the last macro-iteration
-logical(kind=iwp) :: HaveTrk = .false.
-real(kind=wp), allocatable :: CMOTrk(:)
-!> last Shannon_Core call: I_tot before, after, number of rotations, max |angle| (deg)
-real(kind=wp) :: StepStat(4) = Zero
-!> CASSCF energy at the previous tracking step
-real(kind=wp) :: EPrev = Zero
-!> the Pipek-Mezey + Shannon start has been made
-logical(kind=iwp) :: Started = .false.
-!> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
-logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
+!> SHMAsk default (see MaskThr)
+real(kind=wp), parameter :: MaskDef = 1.0e-7_wp
+integer(kind=iwp) :: MonIter(MxMon), MonN99(MxMon), nMon = 0
 !> TRACk schedule: 3 (default) no SHANnon steps in the macro-iterations, the final step an RDM-only
 !> spatial-entropy rotation from the orbitals of the last macro-iteration (one TRACI); 1 (TRPOlish)
 !> no steps in the macro-iterations, the final CSF optimization starts from the orbitals of the last
 !> macro-iteration and stops once a sweep lowers I_tot by less than 0.2 % (loose stop); 0 (TRSWeeps,
 !> or no TRACk) the steps of the macro-iterations as described above
 integer(kind=iwp) :: ShanMode = 0
+!> CASSCF energy at the previous tracking step
+real(kind=wp) :: EPrev = Zero
+!> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
+!> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
+real(kind=wp) :: MaskThr = MaskDef
+real(kind=wp) :: MonVal(2,MxMon)
+!> last Shannon_Core call: I_tot before, after, number of rotations, max |angle| (deg)
+real(kind=wp) :: StepStat(4) = Zero
+!> wall time (s) of the SHANnon steps inside the macro-iterations
+real(kind=wp) :: TShan = Zero
 !> Orbital_Entropy without the determinant analysis and the gradient (natural-orbital analysis, TRACk)
 logical(kind=iwp) :: EntBrief = .false.
 !> the analysis is in the orbitals of the final CI (natural orbitals, or for CIONLY the input orbitals, which may be
@@ -56,24 +53,27 @@ logical(kind=iwp) :: EntBrief = .false.
 !> occupations (e.g. dissociated N2) the values depend on the arbitrary mixing of the two and are not recorded as
 !> check values
 logical(kind=iwp) :: EntNO = .false.
-!> SHMAsk: CSFs with all |c|,|A^k c| below MaskThr are left out of the label-resolved products of
-!> the line searches (0: no mask; set in proc_inp); the reported I_tot values are always exact
-real(kind=wp), parameter :: MaskDef = 1.0e-7_wp
-real(kind=wp) :: MaskThr = MaskDef
-!> TRACk default: active 1-RDM and spin-free 2-RDM (pyscf convention, Gamma_pqrs =
-!> <E_pq E_rs> - delta_qr D_ps) of the current CI vector, for the RDM-only spatial-entropy rotation
-real(kind=wp), allocatable :: SpD(:,:), SpG(:,:,:,:)
-!> wall time (s) of the SHANnon steps inside the macro-iterations
-real(kind=wp) :: TShan = Zero
+!> tracked active orbitals (full CMO, CMOTrk) of the last macro-iteration are available
+logical(kind=iwp) :: HaveTrk = .false.
+!> the Pipek-Mezey + Shannon start has been made
+logical(kind=iwp) :: Started = .false.
+!> TRACk: tracking only (no start, no exchanges, no TRACI); TrkConv: last step below ThrTrk
+logical(kind=iwp) :: TrackOnly = .false., TrkConv = .true.
+character(len=40) :: MonTag(MxMon)
 !> CITRuncation: numbers of CSFs of the truncated CI tests (Shannon_Trunc)
 integer(kind=iwp), allocatable :: TrN(:)
 !> CITRuncation: rotated CI vector (file order) and rotation of the ShaOrb optimum
 real(kind=wp), allocatable :: CISha(:), USha(:)
+!> tracked active orbitals (full CMO) of the last macro-iteration
+real(kind=wp), allocatable :: CMOTrk(:)
+!> TRACk default: active 1-RDM and spin-free 2-RDM (pyscf convention, Gamma_pqrs =
+!> <E_pq E_rs> - delta_qr D_ps) of the current CI vector, for the RDM-only spatial-entropy rotation
+real(kind=wp), allocatable :: SpD(:,:), SpG(:,:,:,:)
+!> weights below WZero are taken as zero in -w ln w; F99, F999: the fractions of N(99%) and N(99.9%)
+real(kind=wp), parameter :: F99 = 0.99_wp, F999 = 0.999_wp, WTiny = 1.0e-300_wp, WZero = 1.0e-14_wp
 
-public :: Shan_Pairs, Shan_Sort_Desc, Shan_xln, Shan_xlnx
-public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, F99, F999, HaveTrk, MaskDef, MaskThr, nMon, Shannon_Print, &
-          Shannon_Record, &
-          ShanMode, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TrN, TShan, USha
+public :: CISha, CMOTrk, EntBrief, EntNO, EPrev, F99, F999, HaveTrk, MaskDef, MaskThr, nMon, Shan_Pairs, Shan_Sort_Desc, Shan_xln, &
+          Shan_xlnx, ShanMode, Shannon_Print, Shannon_Record, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TrN, TShan, USha
 
 contains
 
@@ -82,10 +82,10 @@ subroutine Shannon_Record(iState,ISYCI,CI,nConf,Iter,Tag)
   integer(kind=iwp), intent(in) :: iState, ISYCI, nConf, Iter
   real(kind=wp), intent(in) :: CI(nConf)
   character(len=*), intent(in) :: Tag
-  integer(kind=iwp) :: iC, it(4), Lev, nLev, n99
-  real(kind=wp) :: rNorm, H, w, cum
+  integer(kind=iwp) :: iC, it(4), Lev, n99, nLev
+  real(kind=wp) :: cum, H, rNorm, w
   integer(kind=iwp), allocatable :: ICS(:)
-  real(kind=wp), allocatable :: Wt(:,:), W2(:)
+  real(kind=wp), allocatable :: W2(:), Wt(:,:)
   if (nMon >= MxMon) return
   nLev = CI_Lib_Space(iState)%nLev
   call mma_allocate(ICS,max(1,nLev),Label='ICS')

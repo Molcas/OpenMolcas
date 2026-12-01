@@ -49,32 +49,28 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   use CI_Lib_Info, only: CI_Lib_Space
   use CI_Lib_States, only: CI_Walk_Next
   use Orbital_Spaces, only: NFRO, NISH
-  use Shannon_Monitor, only: EntBrief, EntNO, F99, F999, Shan_Pairs, Shan_Sort_Desc, xln => Shan_xln, xlnx => Shan_xlnx
+  use Shannon_Monitor, only: EntBrief, EntNO, F99, F999, Shan_Pairs, Shan_Sort_Desc, Shan_xln, Shan_xlnx
   use input_ras, only: InKey => Key
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Half
   use Definitions, only: wp, iwp, u6
 
-  implicit none
   integer(kind=iwp), intent(in) :: iState, ISYCI, nConf, iRoot
   real(kind=wp), intent(in) :: CI(nConf)
-! levels per packed integer (2 bits per level)
-  integer(kind=iwp), parameter :: nPL = 31
-! the determinant analysis is skipped beyond this many determinants
-  integer(kind=iwp), parameter :: MxDet = 50000000
-! largest deviation of the norm of the determinant expansion from one without a warning
-  real(kind=wp), parameter :: ThrNorm = 1.0e-10_wp
-  ! natural orbitals of the same symmetry and RAS/GAS space whose occupations differ by less are degenerate
-  real(kind=wp), parameter :: ThrDeg = 1.0e-5_wp
-  integer(kind=iwp) :: i, iAct, ib, iC, iCnt(2), iG, iMs, iSpin, iSym, it(4), iw, j, jC, k, kAct(8), Lev, nAlpha, nG, nLev, nMs, &
-                       nSomo, nW, TwoMs(2), nDet(2), N99(4), N999(4), nFun(4)
-  real(kind=wp) :: d, d2, ErrNorm, Hc, Hd(2), Hs, Occ, rNorm, s, sCSF, sDet(2), sSpat, TotCSF, TotDet(2), TotSpat, wg, wsum
+  integer(kind=iwp) :: i, iAct, ib, iC, iCnt(2), iG, iMs, iSpin, iSym, it(4), iw, j, jC, k, kAct(8), Lev, N99(4), N999(4), nAlpha, &
+                       nDet(2), nFun(4), nG, nLev, nMs, nSomo, nW, TwoMs(2)
+  real(kind=wp) :: d, d2, ErrNorm, Hc, Hd(2), Hs, Occ, rNorm, s, sCSF, sDet(2), sSpat, TA(2), TB(2), TC(2), TD(2), TotCSF, &
+                   TotDet(2), TotSpat, wg, wsum
   logical(kind=iwp) :: DoDet(2), IsAlpha, Last, Record
-  character(len=12) :: MsLab(2)
   character(len=28) :: RowLab
-  real(kind=wp) :: TA(2), TB(2), TC(2), TD(2)
+  character(len=12) :: MsLab(2)
   integer(kind=iwp), allocatable :: Comb(:), ICS(:), Key(:,:), Perm(:), StepG(:,:), Steps(:,:)
   real(kind=wp), allocatable :: cG(:), OmDet(:,:,:), Omega(:,:), WCSF(:), WDet1(:), WDet2(:), WSpat(:)
+  ! nPL: levels per packed integer (2 bits per level); MxDet: the determinant analysis is skipped beyond this many determinants
+  integer(kind=iwp), parameter :: MxDet = 50000000, nPL = 31
+  ! ThrDeg: natural orbitals of the same symmetry and RAS/GAS space whose occupations differ by less are degenerate;
+  ! ThrNorm: largest deviation of the norm of the determinant expansion from one without a warning
+  real(kind=wp), parameter :: ThrDeg = 1.0e-5_wp, ThrNorm = 1.0e-10_wp
 
   nLev = CI_Lib_Space(iState)%nLev
   if ((nLev <= 0) .or. (nConf <= 0)) return
@@ -92,10 +88,10 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   if (rNorm <= Zero) rNorm = One
   call CWTime(TA(1),TA(2))
 
-!-----------------------------------------------------------------------
-! CSF representation: one pass over the CSFs; pack the step vectors and
-! the spatial occupations (the configuration key) of each CSF.
-!-----------------------------------------------------------------------
+  !-----------------------------------------------------------------------
+  ! CSF representation: one pass over the CSFs; pack the step vectors and
+  ! the spatial occupations (the configuration key) of each CSF.
+  !-----------------------------------------------------------------------
   Omega(:,:) = Zero
   Steps(:,:) = 0
   Key(:,:) = 0
@@ -107,7 +103,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   do iC=1,nConf
     call CI_Walk_Next(iState,ISYCI,it,ICS)
     WCSF(iC) = CI(iC)**2/rNorm
-    Hc = Hc-xlnx(WCSF(iC))
+    Hc = Hc-Shan_xlnx(WCSF(iC))
     do Lev=1,nLev
       Omega(ICS(Lev),Lev) = Omega(ICS(Lev),Lev)+WCSF(iC)
       iw = (Lev-1)/nPL+1
@@ -117,15 +113,15 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
     end do
   end do
 
-!-----------------------------------------------------------------------
-! Group the CSFs by spatial configuration.
-!-----------------------------------------------------------------------
+  !-----------------------------------------------------------------------
+  ! Group the CSFs by spatial configuration.
+  !-----------------------------------------------------------------------
   do iC=1,nConf
     Perm(iC) = iC
   end do
   call Sort_By_Key(nConf,nW,Key,Perm)
 
-! the Ms values: S and the lowest one (in units of 1/2)
+  ! the Ms values: S and the lowest one (in units of 1/2)
   TwoMs(1) = iSpin-1
   TwoMs(2) = mod(iSpin-1,2)
   nMs = 2
@@ -138,7 +134,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
     end if
   end do
 
-! number of determinants of each projection
+  ! number of determinants of each projection
   nDet(:) = 0
   i = 1
   do while (i <= nConf)
@@ -161,9 +157,9 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   call mma_allocate(Comb,nLev,Label='Comb')
 
   call CWTime(TB(1),TB(2))
-!-----------------------------------------------------------------------
-! Determinant representation, configuration by configuration.
-!-----------------------------------------------------------------------
+  !-----------------------------------------------------------------------
+  ! Determinant representation, configuration by configuration.
+  !-----------------------------------------------------------------------
   OmDet(:,:,:) = Zero
   Hd(:) = Zero
   Hs = Zero
@@ -177,7 +173,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
     wg = sum(WCSF(Perm(i:j)))
     k = k+1
     WSpat(k) = wg
-    Hs = Hs-xlnx(wg)
+    Hs = Hs-Shan_xlnx(wg)
     nSomo = Count_Somo(Perm(i))
     call mma_allocate(StepG,nLev,nG,Label='StepG')
     call mma_allocate(cG,nG,Label='cG')
@@ -209,7 +205,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
         else
           WDet2(iCnt(iMs)) = d2
         end if
-        Hd(iMs) = Hd(iMs)-xlnx(d2)
+        Hd(iMs) = Hd(iMs)-Shan_xlnx(d2)
         ! local states of the orbitals: 0 empty, 1 alpha, 2 beta, 3 doubly
         iw = 0
         ib = 1
@@ -241,9 +237,9 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   end do
 
   call CWTime(TC(1),TC(2))
-!-----------------------------------------------------------------------
-! Print-out
-!-----------------------------------------------------------------------
+  !-----------------------------------------------------------------------
+  ! Print-out
+  !-----------------------------------------------------------------------
   write(u6,*)
   write(u6,'(6X,A,I3)') 'Orbital entropies and total quantum information (SHANnon), root',iRoot
   write(u6,'(6X,A)') repeat('-',100)
@@ -263,17 +259,17 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
     iSym = CI_Lib_Space(iState)%ISm(Lev)
     kAct(iSym) = kAct(iSym)+1
     Occ = Omega(1,Lev)+Omega(2,Lev)+Two*Omega(3,Lev)
-    sSpat = -(xlnx(Omega(0,Lev))+xlnx(Omega(1,Lev)+Omega(2,Lev))+xlnx(Omega(3,Lev)))
-    sCSF = -(xlnx(Omega(0,Lev))+xlnx(Omega(1,Lev))+xlnx(Omega(2,Lev))+xlnx(Omega(3,Lev)))
+    sSpat = -(Shan_xlnx(Omega(0,Lev))+Shan_xlnx(Omega(1,Lev)+Omega(2,Lev))+Shan_xlnx(Omega(3,Lev)))
+    sCSF = -(Shan_xlnx(Omega(0,Lev))+Shan_xlnx(Omega(1,Lev))+Shan_xlnx(Omega(2,Lev))+Shan_xlnx(Omega(3,Lev)))
     do iMs=1,nMs
-      sDet(iMs) = -(xlnx(OmDet(0,Lev,iMs))+xlnx(OmDet(1,Lev,iMs))+xlnx(OmDet(2,Lev,iMs))+xlnx(OmDet(3,Lev,iMs)))
+      sDet(iMs) = -(Shan_xlnx(OmDet(0,Lev,iMs))+Shan_xlnx(OmDet(1,Lev,iMs))+Shan_xlnx(OmDet(2,Lev,iMs))+Shan_xlnx(OmDet(3,Lev,iMs)))
       TotDet(iMs) = TotDet(iMs)+sDet(iMs)
     end do
     TotSpat = TotSpat+sSpat
     TotCSF = TotCSF+sCSF
     if (DoDet(1)) then
       write(u6,'(6X,I3,I5,F8.4,4F8.4,F9.5,1X,2F8.4,F9.5,1X,F9.5)') iSym,NFRO(iSym)+NISH(iSym)+kAct(iSym),Occ,Omega(0:3,Lev), &
-        sCSF,OmDet(1:2,Lev,1),sDet(1),sSpat
+                                                                   sCSF,OmDet(1:2,Lev,1),sDet(1),sSpat
     else
       write(u6,'(6X,I3,I5,F8.4,4F8.4,F9.5,1X,26X,F9.5)') iSym,NFRO(iSym)+NISH(iSym)+kAct(iSym),Occ,Omega(0:3,Lev),sCSF,sSpat
     end if
@@ -287,12 +283,12 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
       Lev = CI_Lib_Space(iState)%Level(iAct)
       iSym = CI_Lib_Space(iState)%ISm(Lev)
       kAct(iSym) = kAct(iSym)+1
-      s = -(xlnx(OmDet(0,Lev,2))+xlnx(OmDet(1,Lev,2))+xlnx(OmDet(2,Lev,2))+xlnx(OmDet(3,Lev,2)))
+      s = -(Shan_xlnx(OmDet(0,Lev,2))+Shan_xlnx(OmDet(1,Lev,2))+Shan_xlnx(OmDet(2,Lev,2))+Shan_xlnx(OmDet(3,Lev,2)))
       write(u6,'(6X,I3,I5,2F8.4,F9.5)') iSym,NFRO(iSym)+NISH(iSym)+kAct(iSym),OmDet(1:2,Lev,2),s
     end do
   end if
 
-! compactness of the expansions
+  ! compactness of the expansions
   nFun(1) = nConf
   nFun(2) = nDet(1)
   nFun(3) = nDet(2)
@@ -342,7 +338,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   if (.not. EntBrief) call Rotation_Gradient()
   call CWTime(TD(1),TD(2))
   write(u6,'(6X,A,3(2F9.2,3X))') 'Timings (CPU/wall, s): CSF pass + grouping, determinants, gradient:',TB(:)-TA(:),TC(:)-TB(:), &
-    TD(:)-TC(:)
+                                 TD(:)-TC(:)
 
   call mma_deallocate(Comb)
   call mma_deallocate(OmDet)
@@ -356,26 +352,26 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   call mma_deallocate(Omega)
   call mma_deallocate(ICS)
 
-contains
+  contains
 
-!> Gradient of I_tot with respect to the rotations of the active orbitals
-!> that leave the energy invariant (same symmetry and the same RAS/GAS
-!> space): phi' = phi exp(K), kappa_rs = K(r,s) = -K(s,r), r > s. The state
-!> is fixed and the projectors transform as P' = exp(K^) P exp(-K^), so for
-!> a projector diagonal in the CSFs
-!>   dw/dkappa_rs = <[E_rs-E_sr, P]> = -2 sum_CSF P(CSF) C sigma,
-!>   sigma = (E_rs-E_sr) Psi,
-!> and dI_tot/dkappa_rs = -sum_p sum_x ln w_x(p) dw_x(p)/dkappa_rs. For the
-!> spatial projectors this equals the RDM expression
-!>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
+  !> Gradient of I_tot with respect to the rotations of the active orbitals
+  !> that leave the energy invariant (same symmetry and the same RAS/GAS
+  !> space): phi' = phi exp(K), kappa_rs = K(r,s) = -K(s,r), r > s. The state
+  !> is fixed and the projectors transform as P' = exp(K^) P exp(-K^), so for
+  !> a projector diagonal in the CSFs
+  !>   dw/dkappa_rs = <[E_rs-E_sr, P]> = -2 sum_CSF P(CSF) C sigma,
+  !>   sigma = (E_rs-E_sr) Psi,
+  !> and dI_tot/dkappa_rs = -sum_p sum_x ln w_x(p) dw_x(p)/dkappa_rs. For the
+  !> spatial projectors this equals the RDM expression
+  !>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
   subroutine Rotation_Gradient()
     use CI_Lib_States, only: CI_Epq_Psi
-    integer(kind=iwp) :: iA, iP, jA, lr, ls, nPair, iMax(3)
-    integer(kind=iwp), allocatable :: Part(:), SymA(:), OrbA(:)
-    real(kind=wp) :: g(3), gMax(3), gNorm(3), v, dw1
-    real(kind=wp), allocatable :: CIn(:), Sgm(:), Gx(:,:)
-    integer(kind=iwp), parameter :: MxPrint = 100
+    integer(kind=iwp) :: iA, iMax(3), iP, jA, lr, ls, nPair
+    real(kind=wp) :: dw1, g(3), gMax(3), gNorm(3), v
     logical(kind=iwp) :: Det0
+    integer(kind=iwp), allocatable :: OrbA(:), Part(:), SymA(:)
+    real(kind=wp), allocatable :: CIn(:), Gx(:,:), Sgm(:)
+    integer(kind=iwp), parameter :: MxPrint = 100
 
     ! symmetry, orbital number and RAS/GAS space of the active orbitals
     call mma_allocate(Part,nLev,Label='Part')
@@ -428,11 +424,12 @@ contains
         g(:) = Zero
         do Lev=1,nLev
           dw1 = Gx(1,Lev)+Gx(2,Lev)
-          g(1) = g(1)-(xln(Omega(0,Lev))*Gx(0,Lev)+xln(Omega(1,Lev))*Gx(1,Lev)+xln(Omega(2,Lev))*Gx(2,Lev)+ &
-                       xln(Omega(3,Lev))*Gx(3,Lev))
-          g(3) = g(3)-(xln(Omega(0,Lev))*Gx(0,Lev)+xln(Omega(1,Lev)+Omega(2,Lev))*dw1+xln(Omega(3,Lev))*Gx(3,Lev))
+          g(1) = g(1)-(Shan_xln(Omega(0,Lev))*Gx(0,Lev)+Shan_xln(Omega(1,Lev))*Gx(1,Lev)+Shan_xln(Omega(2,Lev))*Gx(2,Lev)+ &
+                       Shan_xln(Omega(3,Lev))*Gx(3,Lev))
+          g(3) = g(3)-(Shan_xln(Omega(0,Lev))*Gx(0,Lev)+Shan_xln(Omega(1,Lev)+Omega(2,Lev))*dw1+Shan_xln(Omega(3,Lev))*Gx(3,Lev))
           ! Ms = 0 determinants: w_a = w_b = w1/2
-          g(2) = g(2)-(xln(Omega(0,Lev))*Gx(0,Lev)+xln(Half*(Omega(1,Lev)+Omega(2,Lev)))*dw1+xln(Omega(3,Lev))*Gx(3,Lev))
+          g(2) = g(2)-(Shan_xln(Omega(0,Lev))*Gx(0,Lev)+Shan_xln(Half*(Omega(1,Lev)+Omega(2,Lev)))*dw1+ &
+                       Shan_xln(Omega(3,Lev))*Gx(3,Lev))
         end do
         do k=1,3
           gNorm(k) = gNorm(k)+g(k)**2
@@ -495,14 +492,14 @@ contains
     call mma_deallocate(Part)
   end function Degenerate_NOs
 
-!> Step value of level Lev of CSF iCSF.
+  !> Step value of level Lev of CSF iCSF.
   pure function Step_Of(iCSF,Lev)
     integer(kind=iwp) :: Step_Of
     integer(kind=iwp), intent(in) :: iCSF, Lev
     Step_Of = ibits(Steps((Lev-1)/nPL+1,iCSF),2*mod(Lev-1,nPL),2)
   end function Step_Of
 
-!> Number of singly occupied levels of CSF iCSF.
+  !> Number of singly occupied levels of CSF iCSF.
   function Count_Somo(iCSF)
     integer(kind=iwp) :: Count_Somo
     integer(kind=iwp), intent(in) :: iCSF
@@ -514,7 +511,7 @@ contains
     end do
   end function Count_Somo
 
-!> Last position in Perm of the configuration starting at position iStart.
+  !> Last position in Perm of the configuration starting at position iStart.
   function Group_End(iStart)
     integer(kind=iwp) :: Group_End
     integer(kind=iwp), intent(in) :: iStart
@@ -525,15 +522,15 @@ contains
     end do
   end function Group_End
 
-!> <D|CSF> for the step vector IST and the determinant whose alpha
-!> electrons sit in the singly occupied orbitals Comb(1:nA) (counted in
-!> level order); Shavitt's procedure, phase convention of EXPCSF.
+  !> <D|CSF> for the step vector IST and the determinant whose alpha
+  !> electrons sit in the singly occupied orbitals Comb(1:nA) (counted in
+  !> level order); Shavitt's procedure, phase convention of EXPCSF.
   function Det_Coef(IST,nA)
     real(kind=wp) :: Det_Coef
     integer(kind=iwp), intent(in) :: IST(nLev), nA
-    integer(kind=iwp) :: L, iA, iB, iAl, iBe, iSo, iLx, nNum, nDen
-    logical(kind=iwp) :: Phase, Alpha
+    integer(kind=iwp) :: iA, iAl, iB, iBe, iLx, iSo, L, nDen, nNum
     real(kind=wp) :: r
+    logical(kind=iwp) :: Alpha, Phase
     iA = 0
     iB = 0
     iAl = 0
@@ -593,12 +590,12 @@ contains
     if (.not. Phase) Det_Coef = -Det_Coef
   end function Det_Coef
 
-!> Next combination of nK out of nN in lexical order.
+  !> Next combination of nK out of nN in lexical order.
   subroutine Next_Comb(nN,nK,C,Done)
     integer(kind=iwp), intent(in) :: nN, nK
     integer(kind=iwp), intent(inout) :: C(nK)
     logical(kind=iwp), intent(out) :: Done
-    integer(kind=iwp) :: m, l
+    integer(kind=iwp) :: l, m
     Done = .true.
     do m=nK,1,-1
       if (C(m) < nN-nK+m) then
@@ -622,7 +619,7 @@ contains
     end do
   end function Binom
 
-!> Number of largest weights W(1:n) needed for 99% and 99.9% of the sum.
+  !> Number of largest weights W(1:n) needed for 99% and 99.9% of the sum.
   subroutine Cover(n,W,n99,n999)
     integer(kind=iwp), intent(in) :: n
     real(kind=wp), intent(inout) :: W(n)
@@ -654,10 +651,9 @@ subroutine Sort_By_Key(n,nW,Key,Perm)
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: iwp
 
-  implicit none
   integer(kind=iwp), intent(in) :: n, nW, Key(nW,n)
   integer(kind=iwp), intent(inout) :: Perm(n)
-  integer(kind=iwp) :: i, iL, iR, iEndL, iEndR, k, nRun
+  integer(kind=iwp) :: i, iEndL, iEndR, iL, iR, k, nRun
   integer(kind=iwp), allocatable :: Tmp(:)
 
   call mma_allocate(Tmp,n,Label='Tmp')
@@ -697,7 +693,7 @@ subroutine Sort_By_Key(n,nW,Key,Perm)
   end do
   call mma_deallocate(Tmp)
 
-contains
+  contains
 
   function Less_Eq(a,b)
     logical(kind=iwp) :: Less_Eq
