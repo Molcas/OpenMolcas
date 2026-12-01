@@ -20,7 +20,7 @@
 
 &SEWARD
 
-> file INPORB
+> file $CurrDir/N2.InOrb
 #INPORB 2.2
 #INFO
 * RASSCF average (pseudo-natural) orbitals
@@ -266,6 +266,7 @@
 0.0
 > EOF
 
+>>> COPY $CurrDir/N2.InOrb INPORB
 &RASSCF
 LumOrb
 ENEX
