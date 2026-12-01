@@ -1228,7 +1228,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       ! matrices agree; approximate solvers (DMRG, ...) get advice, not a stop
       DIFFETol = Solver_Energy_Tolerance()
       Approximate = (DIFFETol >= 1.0e-6_wp)
-      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. (.not. (Approximate .and. Key('CION'))) .and. (.not. Calculate_Exp_Hamil)) then
+      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. &
+          (.not. (Approximate .and. Key('CION'))) .and. &
+          (.not. Calculate_Exp_Hamil)) then
         write(u6,'(6X,A)') repeat('=',120)
         if (Label_CI == 'CI') then
           call WarningMessage(2,'Rasscf and CI energies differ.')
@@ -1268,6 +1270,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
             exit outer
           end if
         end if
+      end if
     end if
 
     if (write_orb_per_iter .and. king()) then
