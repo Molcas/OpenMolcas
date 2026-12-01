@@ -53,15 +53,21 @@
 !         stored; XVec_Store: the same, and written to XVec_Lu; XVec_Read: read from XVec_Lu where
 !         the cache is valid for this call, else recomputed (uncut). At most one density per call
 !         uses the cache. Layout per unit XVec_Lu(jSym), all words real:
-!           header (Fock_XHdr_Fix + 2*MaxRed words at address 0): version, nSym, nBas(8),
-!             NumCho(jSym), nX(8), per irrep sum and sum of squares of X(:,1:nX) (fingerprint), the
+!           header (XHdr_Fix + 2*MaxRed words at address 0, the layout shared with the Ext_Vec
+!             cache, module Fock_Build_LK_Mod): version (2), kind (1 = XVec), nSym, nBas(8),
+!             NumCho(jSym), nX(8), per irrep the fingerprint of X(:,1:nX) (sum, sum of squares, and
+!             the sum weighted by position, which sees permutations and sign changes), the
 !             "recompute noted" flag, JRED1, JRED2, and per reduced set JRED its nVec and nVrs;
+!             the writer first writes a header of kind 0 (invalid) and the full one after the
+!             vectors, so a writer that stops half-way leaves no valid header;
 !           then per reduced set, batch and orbital symmetry kSym (lSym = Mul(jSym,kSym) >= kSym)
 !             one record with the whole X block of the batch (LK_XVec_IO), at the address
 !             header + nPerVec*(vectors of the earlier reduced sets and batches) + the offset of the
 !             symmetry block, nPerVec = sum_kSym nBas(lSym)*nX(kSym).
-!         Valid for a reader if version, nSym, nBas, NumCho, nX and the fingerprint (relative
-!         1e-12) agree, and for a reduced set also its nVec and nVrs (the batch structure). An
+!         Valid for a reader if version, kind, nSym, nBas, NumCho, nX and the fingerprint
+!         (relative 1e-12) agree, and for a reduced set also its nVec and nVrs (the batch
+!         structure); a header of version 1 (before the Ext_Vec header) is invalid, i.e. the
+!         vectors are recomputed, never read wrongly. An
 !         invalid reduced set is recomputed with the same uncut vectors; the first recompute of a
 !         run (flag in the header) prints a line and gives the Add_Info label FOCK_XVEC_RECOMPUTE
 !         once. The caller owns the units. The fingerprint does not see every change of X (the sum
@@ -143,7 +149,14 @@
 ! Record layout of the half-transformed vectors (Ext_Vec and XVec_Lu share it): unit Lu(jSym)
 ! holds, for every Cholesky vector J of symmetry jSym in the order of the vector file, and for
 ! each irrep iS with b in iS, the block L(k,b,J), k = 1..nP(Mul(iS,jSym)), b = 1..nBas(iS),
-! k fastest (the layout of the active vectors on LuAChoVec in MCLR today).
+! k fastest (the layout of the active vectors on LuAChoVec in MCLR). For Ext_Vec the records
+! follow a header of XHdr_Fix + 2*MaxRed words at address 0: the XVec header layout above with
+! kind 2 (Ext_Vec), nA as nX, the fingerprint of A(1:nA,:), no batch words (the records are
+! positional per vector, so the batching does not matter). Written as for XVec (kind 0 first,
+! the full header after the vectors). A reader (XVec_Read) checks it per vector symmetry; if it
+! is invalid, the vectors of A of that symmetry are recomputed from the Cholesky vectors as the
+! writer did (the same values), the cache is not rewritten, and the first recompute of a run
+! prints a line and gives the Add_Info label FOCK_AVEC_RECOMPUTE once.
 !***********************************************************************
 
 module Fock_Builder

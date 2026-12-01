@@ -42,15 +42,17 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-! layout of the header of the vector cache (first word of each item, see module Fock_Builder):
-! version, nSym, nBas(8), NumCho(jSym), nX(8), fingerprint sum(8) and sum of squares(8) of X;
-! words 1..XHdr_nChk are checked by a reader; then the noted flag, JRED1, JRED2; XHdr_Fix fixed
-! words, then (nVec, nVrs) per reduced set. XHdr_Tol: relative tolerance of the fingerprint
-! (writer and reader use the same X of one run, so the values agree to the last bits, and a real
-! change, other orbitals, is far larger).
-integer(kind=iwp), parameter :: XHdr_Ver = 1, XHdr_iVer = 1, XHdr_iSym = 2, XHdr_iBas = 3, XHdr_iCho = 11, XHdr_iOrb = 12, &
-                                XHdr_iSum = 20, XHdr_iSq = 28, XHdr_nChk = 35, XHdr_iNoted = 36, XHdr_iRed1 = 37, XHdr_iRed2 = 38, &
-                                XHdr_Fix = 38
+! layout of the header of the vector caches (first word of each item, see module Fock_Builder),
+! one layout for both: version, kind (XHdr_XVec: XVec_Lu, X-half-transformed vectors; XHdr_AVec:
+! Ext_Vec, active vectors; 0: being written), nSym, nBas(8), NumCho(jSym), nX(8), fingerprint of
+! the orbitals: sum(8), sum of squares(8) and position-weighted sum(8); words 1..XHdr_nChk are
+! checked by a reader; then the noted flag, JRED1, JRED2; XHdr_Fix fixed words, then (nVec, nVrs)
+! per reduced set (XVec only). XHdr_Tol: relative tolerance of the fingerprint (writer and reader
+! use the same orbitals of one run, but the reader may rebuild them, e.g. the Cholesky orbitals of
+! DI in MCLR, so the last bits need not agree; a real change, other orbitals, is far larger).
+integer(kind=iwp), parameter :: XHdr_AVec = 2, XHdr_Fix = 47, XHdr_iBas = 4, XHdr_iCho = 12, XHdr_iKind = 2, XHdr_iNoted = 45, &
+                                XHdr_iOrb = 13, XHdr_iRed1 = 46, XHdr_iRed2 = 47, XHdr_iSq = 29, XHdr_iSum = 21, XHdr_iSym = 3, &
+                                XHdr_iVer = 1, XHdr_iWgt = 37, XHdr_nChk = 44, XHdr_Ver = 2, XHdr_XVec = 1
 real(kind=wp), parameter :: XHdr_Tol = 1.0e-12_wp
 
 public :: Fock_Build_LK
@@ -134,7 +136,10 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   ! nPerVec the words per vector, ixh the word of the reduced set in XHdr, ReadInter: this reduced
   ! set is read, XValid, XRecomp, XNoted: header valid, a reduced set recomputed, recompute noted.
   ! The active group (Ext_FockAct): iFA, iQ(1:2) (Ext_Q without/with A2), iTU (Ext_IntTUVX), iVc
-  ! (Ext_Vec) their indices in Ext (0: none), Rot: A2 present, VecRead: the A vectors are read;
+  ! (Ext_Vec) their indices in Ext (0: none), Rot: A2 present, VecRead: the A vectors are to be read,
+  ! VecReadJ: and they are (header of this vector symmetry valid); AHdr the Ext_Vec header, ARecomp,
+  ! ANoted: the A vectors of this vector symmetry recomputed, recompute noted; NeedLF0: L_Full needed
+  ! apart from the active group, NeedLF: needed for this vector symmetry;
   ! accumulators JAT (J in TRI), KAct (K, square), QAct(1:2) (Q, Q~; nBas x nA), TUAct (the (tu|v~x)
   ! blocks), FrsA (J of the reduced set); Lpq(1) L(v,b,J) of A, LpqB of A2, Lpq(2), Lpq(3) L(v,w,J)
   ! of A and A2; iASQ, nG2 the offsets and size of G2.
@@ -149,7 +154,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
                    tcoul(2), TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tgsf(2), tintg(2), tjk(2), tmotr(2), torb(2), TOTCPU, &
                    TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), tscrn(2), TWA1, TWA2, TWC1, TWC2, TWI1, TWI2, TWO1, &
                    TWO2, TWR1, TWR2, TWS1, TWS2, TWX1, TWX2
-  logical(kind=iwp) :: DoScreen, DoTraInt, Full, KSq, NeedLF, ReadInter, Rot, Skip, VecRead, XNoted, XRecomp, XValid
+  logical(kind=iwp) :: ANoted, ARecomp, DoScreen, DoTraInt, Full, KSq, NeedLF, NeedLF0, ReadInter, Rot, Skip, VecRead, VecReadJ, &
+                       XNoted, XRecomp, XValid
   character(len=80) :: Txt
   character(len=50) :: CFmt
   type(NDSBA_type) :: DiaH
@@ -170,9 +176,9 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   integer(kind=iwp), allocatable :: iJD(:), iJK(:), iKD(:), Indx(:,:,:), iOffLab(:), iShp_rs(:), kOff(:,:), kOffSh(:,:), &
                                     nnBfShp(:,:), nOrb(:,:), ThrI(:,:)
   real(kind=wp), allocatable, target :: LabBig(:)
-  real(kind=wp), allocatable :: AbsC(:,:), CutV(:,:), Diag(:), Drs(:,:), Faa(:,:), FaaB(:,:), Fia(:,:), Frs(:,:), FrsA(:), fXK(:), &
-                                KBuf(:,:), KFold(:,:), Lrs(:,:), MLk(:,:,:), MLs(:,:,:), QM(:), SumAClk(:,:,:), SvShp(:,:), &
-                                tau(:), ThrR(:,:), thrv(:), tThr(:,:,:), VJ(:), XHdr(:), xtau(:), xtau2(:), Ylk(:,:,:)
+  real(kind=wp), allocatable :: AbsC(:,:), AHdr(:), CutV(:,:), Diag(:), Drs(:,:), Faa(:,:), FaaB(:,:), Fia(:,:), Frs(:,:), &
+                                FrsA(:), fXK(:), KBuf(:,:), KFold(:,:), Lrs(:,:), MLk(:,:,:), MLs(:,:,:), QM(:), SumAClk(:,:,:), &
+                                SvShp(:,:), tau(:), ThrR(:,:), thrv(:), tThr(:,:,:), VJ(:), XHdr(:), xtau(:), xtau2(:), Ylk(:,:,:)
   logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:), SymKm(:)
   type(V1), allocatable :: LabP(:,:)
   type(DSBA_Type), allocatable :: KLT(:)
@@ -341,8 +347,10 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   end if
 
   ! L_Full (and the map, the scatter LK_GetShFull) is needed by the exchange, the (pw|xy) and JK2
-  ! extras and the active group unless it reads its only set from Ext_Vec
-  NeedLF = (nKD > 0) .or. (iPW > 0) .or. (nJK > 0) .or. ((iFA > 0) .and. (Rot .or. (.not. VecRead)))
+  ! extras and the active group unless it reads its only set from Ext_Vec (decided per vector
+  ! symmetry from the Ext_Vec header, NeedLF)
+  NeedLF0 = (nKD > 0) .or. (iPW > 0) .or. (nJK > 0)
+  NeedLF = NeedLF0
 
   call mma_allocate(nOrb,8,max(nKD,1),Label='nOrb')
   call mma_allocate(kOff,8,max(nKD,1),Label='kOff')
@@ -649,8 +657,11 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   ! the vector cache (module Fock_Builder): header buffer
   nXHdr = XHdr_Fix+2*MaxRed
   call mma_allocate(XHdr,nXHdr,Label='XHdr')
+  call mma_allocate(AHdr,nXHdr,Label='AHdr')
   XHdr(:) = Zero
+  AHdr(:) = Zero
   XNoted = .false.
+  ANoted = .false.
   iAdrRS = 0
   ixh = 0
   XValid = .false.
@@ -750,13 +761,37 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
         if ((nOrb(kSym,jDC) > 0) .and. (nBas(lSym) > 0)) nPerVec = nPerVec+nBas(lSym)*nOrb(kSym,jDC)
       end do
       if (XMode == XVec_Store) then
-        call XHdr_Fill(XHdr,Dens(iKD(jDC))%X,nOrb(:,jDC),jSym,JRED1,JRED2)
+        ! (invalidate first: a writer that stops before the end leaves no valid header over a
+        ! partly overwritten file; the full header is written after the reduced sets)
+        XHdr(:) = Zero
+        iAdrH = 0
+        call DDAFILE(Dens(iKD(jDC))%XVec_Lu(JSym),1,XHdr,nXHdr,iAdrH)
+        call XHdr_Fill(XHdr,XHdr_XVec,Dens(iKD(jDC))%X,nOrb(:,jDC),jSym,JRED1,JRED2)
       else if (XMode == XVec_Read) then
         iAdrH = 0
         call DDAFILE(Dens(iKD(jDC))%XVec_Lu(JSym),2,XHdr,nXHdr,iAdrH)
-        XValid = XHdr_Check(XHdr,Dens(iKD(jDC))%X,nOrb(:,jDC),jSym,JRED1,JRED2)
+        XValid = XHdr_Check(XHdr,XHdr_XVec,Dens(iKD(jDC))%X,nOrb(:,jDC),jSym,JRED1,JRED2)
       end if
     end if
+
+    ! the Ext_Vec header of this vector symmetry (the same layout, kind XHdr_AVec; no batch
+    ! structure: the records are positional per vector): the writer invalidates it first and writes
+    ! it after the reduced sets; the reader reads the A vectors only if it is valid, else it
+    ! recomputes them from L_Full like the writer did
+    VecReadJ = VecRead
+    ARecomp = .false.
+    if (iVc > 0) then
+      iAdrH = 0
+      if (Ext(iVc)%Vec_Mode == XVec_Store) then
+        AHdr(:) = Zero
+        call DDAFILE(Ext(iVc)%Lu(JSym),1,AHdr,nXHdr,iAdrH)
+      else
+        call DDAFILE(Ext(iVc)%Lu(JSym),2,AHdr,nXHdr,iAdrH)
+        VecReadJ = XHdr_Check(AHdr,XHdr_AVec,Ext(iVc)%A,Ext(iVc)%nA,jSym,0,0)
+        ARecomp = .not. VecReadJ
+      end if
+    end if
+    NeedLF = NeedLF0 .or. ((iFA > 0) .and. (Rot .or. (.not. VecReadJ)))
 
     kscreen = 1
     DoScreen = .true.
@@ -1132,15 +1167,18 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
             if (Rot) then
               call Allocate_DT(LpqB,Ext(iFA)%nA,nBas,JNUM,JSYM,nSym,iSwap)
               call LK_Act_Tr1(Ext(iFA)%A,Ext(iFA)%nA,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,A2=Ext(iFA)%A2,Laq2=LpqB, &
-                              DoA=(.not. VecRead))
+                              DoA=(.not. VecReadJ))
             else
-              call LK_Act_Tr1(Ext(iFA)%A,Ext(iFA)%nA,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,DoA=(.not. VecRead))
+              call LK_Act_Tr1(Ext(iFA)%A,Ext(iFA)%nA,L_Full,Lpq(1),JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,DoA=(.not. VecReadJ))
             end if
+            ! (an invalid cache is not rewritten by a reader)
             if (iVc > 0) then
-              if (VecRead) then
-                call FockAct_VecIO(VecIO_Read,Ext(iVc)%Lu(JSYM),Lpq(1),JVEC,JSYM,nSym,Ext(iFA)%nA,nBas,JNUM,NumCho(JSYM))
-              else
-                call FockAct_VecIO(VecIO_Write,Ext(iVc)%Lu(JSYM),Lpq(1),JVEC,JSYM,nSym,Ext(iFA)%nA,nBas,JNUM,NumCho(JSYM))
+              if (VecReadJ) then
+                call FockAct_VecIO(VecIO_Read,Ext(iVc)%Lu(JSYM),nXHdr,Lpq(1),JVEC,JSYM,nSym,Ext(iFA)%nA,nBas,JNUM, &
+                                   NumCho(JSYM))
+              else if (Ext(iVc)%Vec_Mode == XVec_Store) then
+                call FockAct_VecIO(VecIO_Write,Ext(iVc)%Lu(JSYM),nXHdr,Lpq(1),JVEC,JSYM,nSym,Ext(iFA)%nA,nBas,JNUM, &
+                                   NumCho(JSYM))
               end if
             end if
             if (Rot) call FockAct_Tra(Lpq(1),Ext(iFA)%A2,Lpq(3),JSYM,nSym,Ext(iFA)%nA,nBas,JNUM)
@@ -1310,15 +1348,38 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
         call DDAFILE(Dens(iKD(jDC))%XVec_Lu(JSym),1,XHdr,nXHdr,iAdrH)
       end if
     end if
+    ! the Ext_Vec header: the same for the active vectors
+    if (iVc > 0) then
+      iAdrH = 0
+      if (Ext(iVc)%Vec_Mode == XVec_Store) then
+        call XHdr_Fill(AHdr,XHdr_AVec,Ext(iVc)%A,Ext(iVc)%nA,jSym,0,0)
+        call DDAFILE(Ext(iVc)%Lu(JSym),1,AHdr,nXHdr,iAdrH)
+      else if (ARecomp) then
+        if (nint(AHdr(XHdr_iNoted),kind=iwp) == 0) then
+          ANoted = .true.
+          AHdr(XHdr_iNoted) = One
+          call DDAFILE(Ext(iVc)%Lu(JSym),1,AHdr,nXHdr,iAdrH)
+        end if
+      end if
+    end if
 
   end do ! loop over JSYM
   call mma_deallocate(XHdr)
+  call mma_deallocate(AHdr)
   if (XMode == XVec_Read) then
     ixh = merge(1,0,XNoted)
     call GAIGOP_SCAL(ixh,'max')
     if (ixh > 0) then
       write(u6,'(1X,A)') SECNAM//': the vector cache does not match this call (batch structure); vectors recomputed'
       call Add_Info('FOCK_XVEC_RECOMPUTE',[One],1,0)
+    end if
+  end if
+  if (VecRead) then
+    ixh = merge(1,0,ANoted)
+    call GAIGOP_SCAL(ixh,'max')
+    if (ixh > 0) then
+      write(u6,'(1X,A)') SECNAM//': the active vector cache does not match this call; vectors recomputed'
+      call Add_Info('FOCK_AVEC_RECOMPUTE',[One],1,0)
     end if
   end if
 
@@ -1704,30 +1765,36 @@ subroutine LK_Fold_Sq(F,K,fK,SymK,kOffSh,nnBfShp)
 end subroutine LK_Fold_Sq
 
 !***********************************************************************
-subroutine XHdr_Fill(H,X,nX,jSym,JRED1,JRED2)
-! The header of the vector cache of vector symmetry jSym (layout: module parameters XHdr_* and
-! module Fock_Builder) for the writer; the batch structure (nVec, nVrs per reduced set) is filled
-! in the loop over reduced sets.
-!   H (out); X (in) the factor orbitals, X%SB(iS)%A2(nBas,>=nX); nX(8), jSym, JRED1, JRED2 (in)
+subroutine XHdr_Fill(H,Kind,M,nX,jSym,JRED1,JRED2)
+! The header of a vector cache of vector symmetry jSym (layout: module parameters XHdr_* and
+! module Fock_Builder) for the writer; for XVec the batch structure (nVec, nVrs per reduced set) is
+! filled in the loop over reduced sets.
+!   H (out); Kind (in) XHdr_XVec or XHdr_AVec; M (in) the orbitals of the cache: XVec the factor
+!   orbitals X%SB(iS)%A2(nBas,>=nX), AVec the active set A%SB(iS)%A2(>=nX,nBas); nX(8) (in) their
+!   numbers; jSym, JRED1, JRED2 (in) (JRED1, JRED2 unused for AVec: pass 0)
 
   use Cholesky, only: nBas, nSym, NumCho
   use Data_Structures, only: DSBA_Type
   use Constants, only: Zero
 
   real(kind=wp), intent(out) :: H(:)
-  type(DSBA_Type), intent(in) :: X
-  integer(kind=iwp), intent(in) :: nX(8), jSym, JRED1, JRED2
+  integer(kind=iwp), intent(in) :: Kind, nX(8), jSym, JRED1, JRED2
+  type(DSBA_Type), intent(in) :: M
   integer(kind=iwp) :: iS
 
   H(:) = Zero
   H(XHdr_iVer) = real(XHdr_Ver,kind=wp)
+  H(XHdr_iKind) = real(Kind,kind=wp)
   H(XHdr_iSym) = real(nSym,kind=wp)
   H(XHdr_iBas:XHdr_iBas+nSym-1) = real(nBas(1:nSym),kind=wp)
   H(XHdr_iCho) = real(NumCho(jSym),kind=wp)
   H(XHdr_iOrb:XHdr_iOrb+nSym-1) = real(nX(1:nSym),kind=wp)
   do iS=1,nSym
-    H(XHdr_iSum+iS-1) = sum(X%SB(iS)%A2(:,1:nX(iS)))
-    H(XHdr_iSq+iS-1) = sum(X%SB(iS)%A2(:,1:nX(iS))**2)
+    if (Kind == XHdr_XVec) then
+      call XHdr_FP(M%SB(iS)%A2(:,1:nX(iS)),.false.,H(XHdr_iSum+iS-1),H(XHdr_iSq+iS-1),H(XHdr_iWgt+iS-1))
+    else
+      call XHdr_FP(M%SB(iS)%A2(1:nX(iS),:),.true.,H(XHdr_iSum+iS-1),H(XHdr_iSq+iS-1),H(XHdr_iWgt+iS-1))
+    end if
   end do
   H(XHdr_iNoted) = Zero ! recompute not noted yet
   H(XHdr_iRed1) = real(JRED1,kind=wp)
@@ -1736,24 +1803,61 @@ subroutine XHdr_Fill(H,X,nX,jSym,JRED1,JRED2)
 end subroutine XHdr_Fill
 
 !***********************************************************************
-function XHdr_Check(H,X,nX,jSym,JRED1,JRED2)
+subroutine XHdr_FP(B,Trans,FSum,FSq,FWgt)
+! The fingerprint of one irrep block of orbitals: the sum, the sum of squares and the sum weighted
+! by the position, w(k,b) = (1+mod(31*k+17*b,97))/97 (k the orbital, b the basis function). The
+! weighted sum sees what the other two do not: a permutation of orbitals, sign changes.
+!   B (in) the block, B(b,k) (Trans = .false.) or B(k,b) (Trans = .true.); FSum, FSq, FWgt (out)
+
+  use Constants, only: Zero
+
+  real(kind=wp), intent(in) :: B(:,:)
+  logical(kind=iwp), intent(in) :: Trans
+  real(kind=wp), intent(out) :: FSum, FSq, FWgt
+  integer(kind=iwp) :: i, j, k, l
+  real(kind=wp) :: v
+
+  FSum = Zero
+  FSq = Zero
+  FWgt = Zero
+  do j=1,size(B,2)
+    do i=1,size(B,1)
+      if (Trans) then
+        k = i
+        l = j
+      else
+        k = j
+        l = i
+      end if
+      v = B(i,j)
+      FSum = FSum+v
+      FSq = FSq+v**2
+      FWgt = FWgt+v*real(1+mod(31*k+17*l,97),kind=wp)
+    end do
+  end do
+  FWgt = FWgt/97.0_wp
+
+end subroutine XHdr_FP
+
+!***********************************************************************
+function XHdr_Check(H,Kind,M,nX,jSym,JRED1,JRED2)
 ! .true. if the cache header H (written earlier by a writer) is valid for this call: same
-! version, nSym, nBas, NumCho(jSym), nX and fingerprint of X (relative XHdr_Tol). The sum and the
-! sum of squares do not see every change of X (the sum of squares is invariant under rotations),
-! which is enough for writer and reader in one run with the same X.
-!   H (in); X, nX, jSym, JRED1, JRED2 (in) as for XHdr_Fill
+! version, kind, nSym, nBas, NumCho(jSym), nX and fingerprint of the orbitals (relative XHdr_Tol).
+! A header of another version (also version 1) or of kind 0 (writer did not finish) is invalid,
+! i.e. the vectors are recomputed.
+!   H (in); Kind, M, nX, jSym, JRED1, JRED2 (in) as for XHdr_Fill
 
   use Data_Structures, only: DSBA_Type
   use Constants, only: One
 
   logical(kind=iwp) :: XHdr_Check
   real(kind=wp), intent(in) :: H(:)
-  type(DSBA_Type), intent(in) :: X
-  integer(kind=iwp), intent(in) :: nX(8), jSym, JRED1, JRED2
+  integer(kind=iwp), intent(in) :: Kind, nX(8), jSym, JRED1, JRED2
+  type(DSBA_Type), intent(in) :: M
   integer(kind=iwp) :: i
   real(kind=wp) :: Ref(size(H))
 
-  call XHdr_Fill(Ref,X,nX,jSym,JRED1,JRED2)
+  call XHdr_Fill(Ref,Kind,M,nX,jSym,JRED1,JRED2)
   XHdr_Check = .true.
   do i=1,XHdr_nChk
     ! (written as .not. <=: a NaN word makes the header invalid)

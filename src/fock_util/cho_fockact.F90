@@ -86,18 +86,19 @@ subroutine FockAct_G2Off(nSym,nAsh,iASQ,nG2)
 end subroutine FockAct_G2Off
 
 !***********************************************************************
-subroutine FockAct_VecIO(iOpt,Lu,Lvb,JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho)
+subroutine FockAct_VecIO(iOpt,Lu,iAdr0,Lvb,JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho)
 ! Writes (iOpt = VecIO_Write) or reads (iOpt = VecIO_Read) the half-transformed active vectors L(v,b,J) of the batch
-! J = JVEC..JVEC+JNUM-1 to/from the cache file Lu (= LuAChoVec(JSYM) of MCLR): per symmetry block
-! iSymv = Mul(iSymb,JSYM) in the order iSymb = 1..nSym, all NumCho vectors of a block contiguous,
-! nAsh(iSymv)*nBas(iSymb) elements per vector.
-!   Lvb (inout: in for VecIO_Write, out for VecIO_Read), layout in the module header
+! J = JVEC..JVEC+JNUM-1 to/from the cache file Lu (= LuAChoVec(JSYM) of MCLR), from address iAdr0 on (the words
+! before it hold the header of the cache): per symmetry block iSymv = Mul(iSymb,JSYM) in the order iSymb = 1..nSym,
+! all NumCho vectors of a block contiguous, nAsh(iSymv)*nBas(iSymb) elements per vector.
+!   iAdr0 (in) the address of the first vector; Lvb (inout: in for VecIO_Write, out for VecIO_Read), layout in the
+!   module header
 
-  integer(kind=iwp), intent(in) :: iOpt, Lu, JVEC, JSYM, nSym, nAsh(8), nBas(8), JNUM, NumCho
+  integer(kind=iwp), intent(in) :: iOpt, Lu, iAdr0, JVEC, JSYM, nSym, nAsh(8), nBas(8), JNUM, NumCho
   type(SBA_Type), intent(inout) :: Lvb
   integer(kind=iwp) :: iAdr, iOff, iSymb, iSymv, lVec
 
-  iOff = 0
+  iOff = iAdr0
   do iSymb=1,nSym
     iSymv = Mul(iSymb,JSYM)
     lVec = nAsh(iSymv)*nBas(iSymb)*JNUM
