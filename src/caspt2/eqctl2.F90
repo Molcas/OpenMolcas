@@ -31,7 +31,7 @@ use PrintLevel, only: INSANE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
-use Schur_Solver, only: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
+use Schur_Solver, only: DirectH, DirectH_Keep, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
 use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
@@ -268,10 +268,11 @@ if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
   if (IPRGLB >= USUAL) call H0SPCT()
 end if
 call IO_Stamp('Denominator report')
-! Always called (except for a gradient with direct case H, where CASPT2 calls it after DENS): frees the
+! Always called (except when direct case H keeps x_H for a gradient or properties, where CASPT2 calls it
+! after PRPCTL): frees the
 ! direct-H data if Schur_DirectH_Begin set it up (a no-op otherwise, also when Begin was skipped for
 ! iStpGrd /= 1) and checks that the vector utilities handle all cases again
-if (.not. DirectH_Grad) call Schur_DirectH_End()
+if (.not. DirectH_Keep) call Schur_DirectH_End()
 
 call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)
