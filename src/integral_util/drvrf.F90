@@ -116,7 +116,7 @@ h1_RF(1:nh1) = h1(1:nh1)-h1_XX(1:nh1)
 h1_RF(nh1+1:) = Zero
 call mma_deallocate(h1_XX)
 
-h1_RF(nh1+3) = RepNuc_RF
+h1_RF(nh1+4) = RepNuc_RF
 
 iSyLbl = 1
 iRc = -1
