@@ -41,7 +41,6 @@ use Orbital_Spaces, only: NASH, NBAS, NDEL, NDELT, NFRO, NFROT, NISH, NORB, NSSH
 use CI_Input, only: DoSGEx, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, &
                     STSYM
 use Active_Space_Check, only: ActStop, ThrAct, ThrOcc
-use rasscf_global, only: NCONF, nDet, NSEL
 use DWSol, only: DWSol_DWRO
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Input, only: HEXS_DEXS_Inp
@@ -49,14 +48,14 @@ use Molcas, only: LenIn, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
 use Shannon_Monitor, only: MaskDef, MaskThr, TrN
-use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, &
-                         ExFac, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, &
-                         iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, &
-                         iOverWr, iPCMRoot, iPhName, iPT2, IRLXROOT, IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, &
-                         ITMAX, IXMSP, ixSym, iZRot, JCJ, kivo, KSDFT, kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, &
-                         MAXALTER, MaxIt, MaxJt, MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCRVEc, NFR, NIN, NO2M, NonEq, &
-                         NORBT, NQUNE, NROOTS, NSEC, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, &
-                         RFPert, S, SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
+use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, ExFac, &
+                         hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, &
+                         IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, iOverWr, iPCMRoot, iPhName, iPT2, IRLXROOT, &
+                         IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, ITMAX, IXMSP, ixSym, iZRot, JCJ, kivo, KSDFT, &
+                         kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, MAXALTER, MaxIt, MaxJt, MaxOrbOut, n_keep, &
+                         NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, NROOTS, NSEC, &
+                         NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, RFPert, S, SXDAMP, SXSEL, &
+                         ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Core, only: CI_Lib_Initialize
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
@@ -78,30 +77,27 @@ logical(kind=iwp), intent(out) :: lOPTO
 integer(kind=iwp), intent(out) :: iRC
 integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2, iDisk, iEnd, iErr, iGAS, iGrp, ii, ij, iJOB, &
                      iMAlter(MaxAlter,2), inporb_version, iod_save, iOffSet, iOrb, iOrbData, IPRGLB_IN, iPrLev, IPRLOC_IN(7), iR, &
-                     iRC1, iRef, iReturn, is_in_group, IScratch(10), iStart, istatus, iSum, iSym, itu, j, jpcmroot, k, korb, kref, &
-                     length, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, nClean, nCof, NCRPROJ, NDEL_L(8), &
-                     nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, nItems, nNUc, NORB_L(8), nOrbRoot, &
-                     nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, nT, nU, nW, start, step
-integer(kind=iwp) :: nOrbGAS(MxGAS)
-integer(kind=iwp) :: iShan, MaxFaro, nTrN
-character(len=4), parameter :: ShanKeys(5) = ['SHAN','DETE','TRAC','TRSW','TRPO']
+                     iRC1, iRef, iReturn, is_in_group, IScratch(10), iShan, iStart, istatus, iSum, iSym, itu, j, jpcmroot, k, &
+                     korb, kref, length, m_DMRG, MaxFaro, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, &
+                     nClean, nCof, NCRPROJ, NDEL_L(8), nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, &
+                     nItems, nNUc, NORB_L(8), nOrbGAS(MxGAS), nOrbRoot, nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, &
+                     nT, nTrN, nU, nW, start, step
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
 character(len=8) :: FaroFB
 logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
+character(len=AS_Line_Len) :: Extra_Lines(2)
 character(len=256) :: myTitle
 character(len=180) :: Line
 character(len=2*72) :: lJobH2
 character(len=72) :: JobTit(mxTit), ReadStatus
 character(len=50) :: ON_scheme_inp, uppercased
+character(len=16) :: CI_Solver_Name
 character(len=8) :: InfoLbl, MaxLab, NewJobIphName
-integer(kind=iwp), allocatable :: iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:)
+integer(kind=iwp), allocatable :: HFOcc(:), iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:)
 real(kind=wp), allocatable :: ENC(:), RF(:)
 character(len=:), allocatable :: buffer
-integer(kind=iwp) :: m_DMRG
-character(len=16) :: CI_Solver_Name
-character(len=AS_Line_Len) :: Extra_Lines(2)
-integer(kind=iwp), allocatable :: HFOcc(:)
+character(len=4), parameter :: ShanKeys(5) = ['SHAN','DETE','TRAC','TRSW','TRPO']
 #ifdef _HDF5_
 integer(kind=iwp) :: lRoots_l, mh5id
 character, allocatable :: typestring(:)
@@ -3649,7 +3645,7 @@ else
       return
     end if
     ReadStatus = ' Failure reading after HFOC keyword.'
-    allocate(HFOcc(NASHT))
+    call mma_allocate(HFOcc,NASHT,Label='HFOcc')
     read(LUInput,*,iostat=istatus) (HFOcc(i),i=1,NASHT)
     if (istatus < 0) then
       call Error(2)
@@ -3664,7 +3660,7 @@ else
     do i=1,NASHT
       Guess_Occ(i,1) = achar(iachar('0')+max(0,min(2,HFOcc(i))))
     end do
-    deallocate(HFOcc)
+    call mma_deallocate(HFOcc)
   end if
 
 
@@ -4057,8 +4053,6 @@ end subroutine Error
 subroutine Moved_Keywords(iRcM)
   integer(kind=iwp), intent(out) :: iRcM
   integer(kind=iwp) :: k
-  character(len=4), parameter :: Old(17) = ['CHBL','MXSW','NOIS','DAVT','CHRE','DMRE','MXCA','NO4R','CHNO','3RDM','DICE','STOC', &
-                                            'EPSI','SAMP','DITE','DIRE','DIOC']
   character(len=40), parameter :: New(17) = ['CheMPS2:  restart_threshold = ...      ','CheMPS2:  max_sweeps = ...             ', &
                                              'CheMPS2:  noise = ...                  ','CheMPS2:  davidson_tol = ...           ', &
                                              'CheMPS2:  restart = true               ','CheMPS2:  restart_scheme = ...         ', &
@@ -4068,6 +4062,8 @@ subroutine Moved_Keywords(iRcM)
                                              'Dice:  epsilon1 = ...; epsilon2 = ...  ','Dice:  sample_n = ...                  ', &
                                              'Dice:  iterations = ...                ','Dice:  restart = true                  ', &
                                              'Dice:  reference = ... (one per det.)  ']
+  character(len=4), parameter :: Old(17) = ['CHBL','MXSW','NOIS','DAVT','CHRE','DMRE','MXCA','NO4R','CHNO','3RDM','DICE','STOC', &
+                                            'EPSI','SAMP','DITE','DIRE','DIOC']
   iRcM = 0
   do k=1,size(Old)
     if (.not. Key(Old(k))) cycle

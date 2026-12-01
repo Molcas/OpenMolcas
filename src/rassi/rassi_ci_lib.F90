@@ -12,9 +12,11 @@
 !***********************************************************************
 
 !> RASSI through the generic CI library (ci_lib_util): the transition
-!> densities of two CI states from CI_Lib_Dens. Step 1: the states of one
-!> CI graph (same number of active electrons, spin and RAS restrictions,
-!> any symmetries); under MOLCAS_CI_VERIFY=SIGMA they are compared with the
+!> densities of two CI states from CI_Lib_Dens. The states of one CI graph
+!> (same number of active electrons, spin and RAS restrictions, any
+!> symmetries) with the library of the keyword CILIbrary (SGUGA or
+!> Faroald); the spin pairs (S, S+-1) from a common determinant space of
+!> Faroald. Under MOLCAS_CI_VERIFY=SIGMA they are compared with the
 !> densities of RASSI's determinant code (rassi_sd_util).
 module RASSI_CI_Lib
 
@@ -24,27 +26,34 @@ implicit none
 private
 
 ! Lib_Ready: the CI library is selected and has the orbital spaces;
-! nLib_Pairs: the state pairs whose densities came from the library
-integer(kind=iwp) :: nLib_Pairs = 0
+! nLib_Pairs: the state pairs whose densities came from the library;
+! nFaro_Vec: the CI vectors of pairs of one CI graph given to Faroald
+integer(kind=iwp) :: nFaro_Vec = 0, nLib_Pairs = 0
 logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, &
-          RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Report, RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, &
-          RASSI_CI_TDM2
+          RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_Same_Graph, &
+          RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis
 
 contains
 
-!> Select the CI library of RASSI (SGUGA: the CI vectors on the files are
-!> in its split-graph basis) and hand it the active orbital spaces
+!> Select the CI library of RASSI (keyword CILIbrary: SGUGA, whose
+!> split-graph basis is that of the CI vectors on the files, or Faroald)
+!> and hand it the active orbital spaces
 subroutine RASSI_CI_Lib_Init()
 
-  use CI_Lib_Defs, only: CI_Lib_Select, CI_Lib_SGUGA
+  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Select, CI_Lib_SGUGA
+  use Cntrl, only: CILib
   use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
   use rassi_data, only: NASH
   use Symmetry_Info, only: nIrrep
 
   if (Lib_Ready) return
-  call CI_Lib_Select(CI_Lib_SGUGA)
+  if (CILib == 'FAROALD') then
+    call CI_Lib_Select(CI_Lib_Faroald)
+  else
+    call CI_Lib_Select(CI_Lib_SGUGA)
+  end if
   NSYM = nIrrep
   OS_nAsh(1:nIrrep) = NASH(1:nIrrep)
   Lib_Ready = .true.
@@ -94,6 +103,54 @@ subroutine RASSI_CI_Det_Setup(iState,nSym,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHol
   call CI_Lib_Det_Init(iState,MSProj,CI_Lib_Faroald)
 
 end subroutine RASSI_CI_Det_Setup
+
+!> The library setup for the pairs of one CI graph of the CI state iState
+!> (multiplicity MPlet; the split graph is set up by RASSI itself): SGUGA
+!> needs nothing more, Faroald its determinant space at M_S = S. Freed by
+!> RASSI_CI_Pair_Close.
+subroutine RASSI_CI_Pair_Setup(iState,nSym,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
+
+  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is
+
+  integer(kind=iwp), intent(in) :: iState, nSym, nActE, MPlet, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nEle3
+
+  call RASSI_CI_Lib_Init()
+  if (CI_Lib_Is(CI_Lib_Faroald)) call RASSI_CI_Det_Setup(iState,nSym,nActE,MPlet,MPlet-1,nRs1,nRs2,nRs3,nHole1,nEle3)
+
+end subroutine RASSI_CI_Pair_Setup
+
+!> Free the setup of RASSI_CI_Pair_Setup
+subroutine RASSI_CI_Pair_Close(iState)
+
+  use CI_Lib, only: CI_Lib_Det_Close
+  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is
+  use CI_Lib_Info, only: CI_Lib_Space
+  use CI_Lib_States, only: CI_Space_Free
+
+  integer(kind=iwp), intent(in) :: iState
+
+  if (.not. CI_Lib_Is(CI_Lib_Faroald)) return
+  call CI_Lib_Det_Close()
+  call CI_Space_Free(CI_Lib_Space(iState)%Space)
+
+end subroutine RASSI_CI_Pair_Close
+
+!> A CSF vector CI (symmetry LSym, in the order of the files) of the CI state
+!> iState into the basis of the CI library (a signed permutation for
+!> Faroald, none for SGUGA; overlaps are unchanged)
+subroutine RASSI_CI_To_Basis(iState,LSym,nConf,CI)
+
+  use CI_Lib, only: CI_Lib_File_To_Basis
+  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is
+
+  integer(kind=iwp), intent(in) :: iState, LSym, nConf
+  real(kind=wp), intent(inout) :: CI(nConf)
+
+  call RASSI_CI_Lib_Init()
+  if (CI_Lib_Is(CI_Lib_Faroald)) nFaro_Vec = nFaro_Vec+1
+  call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
+
+end subroutine RASSI_CI_To_Basis
 
 !> Spin-free, spin and Wigner-Eckart reduced 1-TDM of the determinant
 !> vectors Det1 (symmetry LSym1, multiplicity MPlet1) and Det2 (LSym2,
@@ -193,15 +250,21 @@ end subroutine RASSI_CI_Count_Pair
 
 !> The number of state pairs done by the CI library, for the verification
 !> (written only if there are any, so a run on the determinant path alone
-!> fails the check)
+!> fails the check); with the keyword CILIbrary = FAROALD also the number of
+!> CI vectors of pairs of one CI graph that went to Faroald (so an ignored
+!> selection fails; not with RASSI_CILIB, which runs the existing tests)
 subroutine RASSI_CI_Report()
 
+  use Cntrl, only: CILib_Kw
+
   if (nLib_Pairs > 0) call Add_Info('RASSI_CILIB_PAIRS',[real(nLib_Pairs,kind=wp)],1,1)
+  if (CILib_Kw .and. (nFaro_Vec > 0)) call Add_Info('RASSI_CILIB_FAROALD',[real(nFaro_Vec,kind=wp)],1,1)
 
 end subroutine RASSI_CI_Report
 
 !> Overlap, spin-free, spin and Wigner-Eckart reduced 1-TDM of the CSF
-!> vectors CI1 (symmetry LSym1) and CI2 (LSym2) of the CI state iState
+!> vectors CI1 (symmetry LSym1) and CI2 (LSym2, both in the basis of the
+!> library, RASSI_CI_To_Basis) of the CI state iState
 !> (multiplicity MPlet, the components M_S = S, MSProj = 2 M_S):
 !>   TDM1(t,u) = <1|E_tu|2>, TSDM1(t,u) = <1|a+_ta a_ua - a+_tb a_ub|2>,
 !>   WTDM1 = the reduced element of the triplet operator (as in MKTDM1),
@@ -252,8 +315,8 @@ subroutine RASSI_CI_Check_TDM1(iState,LSym1,MPlet,MSProj,nConf1,CI1,LSym2,nConf2
 
 end subroutine RASSI_CI_Check_TDM1
 
-!> Spin-free 2-TDM of the CSF vectors CI1 (symmetry LSym1) and CI2 (LSym2)
-!> of the CI state iState in RASSI's layout:
+!> Spin-free 2-TDM of the CSF vectors CI1 (symmetry LSym1) and CI2 (LSym2,
+!> in the basis of the library) of the CI state iState in RASSI's layout:
 !>   TDM2(iTri(tu,vx)) = <1|E_tu E_vx - delta_uv E_tx|2>, tu = t+nAsh*(u-1),
 !> the diagonal elements tu = vx halved (for the contraction with TUVX)
 subroutine RASSI_CI_TDM2(iState,LSym1,nConf1,CI1,LSym2,nConf2,CI2,nAsh,nTDM2,TDM2)

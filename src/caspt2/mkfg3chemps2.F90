@@ -21,6 +21,7 @@ use Symmetry_Info, only: Mul
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_module, only: EPSA, jState, mState
 use InputData, only: Input
+use CheMPS2_Interface, only: chemps2_load2pdm, chemps2_load3pdm
 use Constants, only: Zero
 use Definitions, only: wp, iwp, byte, u6
 

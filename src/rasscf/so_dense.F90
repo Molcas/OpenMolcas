@@ -247,9 +247,10 @@ subroutine SO_Orbitals(CMO,FI_AO)
   !> A and the exact Hessian between active rotations (SO_HessVec_Mixed,
   !> SO_Hess_Diag), not for WMK.
   real(kind=wp), intent(in), optional :: FI_AO(nTot1)
-  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, ks, l, lg, ls, MaxOrb, nSlot
+  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, ks, l, lg, ls, MaxOrb, nR, &
+                       nSlot, s
   character(len=8) :: Label
-  real(kind=wp), allocatable :: Blk(:,:), HAO(:)
+  real(kind=wp), allocatable :: Blk(:), HAO(:)
 
   iOff(1) = 0
   do iSym=2,nSym
@@ -271,7 +272,8 @@ subroutine SO_Orbitals(CMO,FI_AO)
 
   call SO_Transform(CMO)
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
-  call mma_allocate(Blk,MaxOrb,MaxOrb,Label='Blk')
+  ! one irrep block (r,s), contiguous: SO_Get_J/K take it as explicit-shape (nR,nS)
+  call mma_allocate(Blk,MaxOrb**2,Label='Blk')
   do kg=1,nOcc
     k = Occ(kg)
     iSymK = SymOf(k)
@@ -285,16 +287,20 @@ subroutine SO_Orbitals(CMO,FI_AO)
         ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
         iSymS = Mul(Mul(iSymK,iSymL),iSymR)
         if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
-          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS)))
-          JM(iOff(iSymR)+1:iOff(iSymR)+nOrbSO(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrbSO(iSymS),ks,ls) = &
-            Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS))
+          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
+          nR = nOrbSO(iSymR)
+          do s=1,nOrbSO(iSymS)
+            JM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
+          end do
         end if
         ! K^kl_rs = (rk|sl): Sym(r) x Sym(k) = Sym(s) x Sym(l)
         iSymS = Mul(Mul(iSymR,iSymK),iSymL)
         if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
-          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS)))
-          KM(iOff(iSymR)+1:iOff(iSymR)+nOrbSO(iSymR),iOff(iSymS)+1:iOff(iSymS)+nOrbSO(iSymS),ks,ls) = &
-            Blk(1:nOrbSO(iSymR),1:nOrbSO(iSymS))
+          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
+          nR = nOrbSO(iSymR)
+          do s=1,nOrbSO(iSymS)
+            KM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
+          end do
         end if
       end do
     end do
@@ -871,7 +877,7 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
       Lm(:,:) = Four*KM(:,:,ig,jg)-transpose(KM(:,:,ig,jg))-JM(:,:,ig,jg)
       if (i == j) Lm(:,:) = Lm(:,:)+FI(:,:)
       ! [T^T Lm T]_ij = Tm(:,i)^T Lm Tm(:,j)
-      Ec2 = Ec2+Two*dot_product(Tm(:,i),matvec(Lm,Tm(:,j)))
+      Ec2 = Ec2+Two*xAy(Tm(:,i),Lm,Tm(:,j))
     end do
   end do
 
@@ -880,17 +886,17 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
     tg = OccOf(Act(t))
     do u=1,nAct
       ug = OccOf(Act(u))
-      Fc2(t,u) = dot_product(Um(:,Act(t)),matvec(FI,Um(:,Act(u))))
+      Fc2(t,u) = xAy(Um(:,Act(t)),FI,Um(:,Act(u)))
       do ig=1,nOcc
         i = Occ(ig)
         if (Typ(i) > Typ_Inact) cycle
-        Fc2(t,u) = Fc2(t,u)+Two*(dot_product(Um(:,i),matvec(JM(:,:,tg,ug),Um(:,i)))-JM(i,i,tg,ug)) &
-                   -(dot_product(Um(:,i),matvec(KM(:,:,tg,ug),Um(:,i)))-KM(i,i,tg,ug))
+        Fc2(t,u) = Fc2(t,u)+Two*(xAy(Um(:,i),JM(:,:,tg,ug),Um(:,i))-JM(i,i,tg,ug)) &
+                   -(xAy(Um(:,i),KM(:,:,tg,ug),Um(:,i))-KM(i,i,tg,ug))
         ! (T^T L^ui Tm)_ti + (T^T L^ti Tm)_ui
         Lm(:,:) = Four*KM(:,:,ug,ig)-transpose(KM(:,:,ug,ig))-JM(:,:,ug,ig)
-        Fc2(t,u) = Fc2(t,u)+dot_product(Tm(:,Act(t)),matvec(Lm,Tm(:,i)))
+        Fc2(t,u) = Fc2(t,u)+xAy(Tm(:,Act(t)),Lm,Tm(:,i))
         Lm(:,:) = Four*KM(:,:,tg,ig)-transpose(KM(:,:,tg,ig))-JM(:,:,tg,ig)
-        Fc2(t,u) = Fc2(t,u)+dot_product(Tm(:,Act(u)),matvec(Lm,Tm(:,i)))
+        Fc2(t,u) = Fc2(t,u)+xAy(Tm(:,Act(u)),Lm,Tm(:,i))
       end do
     end do
   end do
@@ -951,13 +957,19 @@ subroutine SO_Second_Order(Tm,Ec2,Fc2,G2)
     call mma_deallocate(UJU)
   end subroutine Fix_J_Terms
 
-  function matvec(A,x) result(y)
-    real(kind=wp), intent(in) :: A(:,:), x(:)
-    real(kind=wp) :: y(size(A,1))
-    call DGEMV_('N',size(A,1),size(A,2),One,A,size(A,1),x,1,Zero,y,1)
-  end function matvec
-
 end subroutine SO_Second_Order
+
+!> x^T A y for nOrbT x nOrbT A (a scalar function: no array-valued function
+!> result or matrix-vector temporary)
+function xAy(x,A,y) result(Res)
+  real(kind=wp), intent(in) :: x(nOrbT), A(nOrbT,nOrbT), y(nOrbT)
+  real(kind=wp) :: Res
+  integer(kind=iwp) :: j
+  Res = Zero
+  do j=1,nOrbT
+    Res = Res+y(j)*dot_product(x(:),A(:,j))
+  end do
+end function xAy
 
 !> E^(2)(T) from the second-order active-space Hamiltonian, Eq. (25)
 function SO_E2_Integrals(T) result(E2)
@@ -1101,9 +1113,11 @@ subroutine SO_Rotate_Integrals(Um)
     n2 = nOrbT**2
     ! Tmp4(:,m,l) = sum_n X(:,m,n) U_nl
     call DGEMM_('N','N',n2*nOcc,nOcc,nOcc,One,X,n2*nOcc,Uo,nOcc,Zero,Tmp4,n2*nOcc)
-    ! X(:,k,l) = sum_m Tmp4(:,m,l) U_mk
+    ! X(:,k,l) = sum_m Tmp4(:,m,l) U_mk; the slabs (:,:,:,lg) are passed whole:
+    ! DGEMM_ reads and writes n2*nOcc elements, and a section (:,:,1,lg)
+    ! covers only n2 of them (a compiler may pass it as a copy of that size)
     do lg=1,nOcc
-      call DGEMM_('N','N',n2,nOcc,nOcc,One,Tmp4(:,:,1,lg),n2,Uo,nOcc,Zero,X(:,:,1,lg),n2)
+      call DGEMM_('N','N',n2,nOcc,nOcc,One,Tmp4(:,:,:,lg),n2,Uo,nOcc,Zero,X(:,:,:,lg),n2)
     end do
   end subroutine Rot_Occ
 

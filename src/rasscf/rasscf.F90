@@ -58,7 +58,7 @@ use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter
 use filesystem, only: copy_, real_path
-use generic_CI, only: CI_solver_t
+use generic_CI, only: CI_Solver_Run, CI_solver_t
 use fciqmc, only: DoNECI, fciqmc_solver_t, tGUGA_in
 use fciqmc_read_RDM, only: dump_fciqmc_mats
 use para_info, only: king
@@ -77,11 +77,11 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CMAX, Conv, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, iBLBM, &
-                         ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, iSave_Exp, &
-                         iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, NACPR2, &
-                         NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, &
-                         THRTE, TMin, Tot_Charge, VIA_DFT, Weight, NALTER, CRPROJ, CRVec, NCRVEC, INVEC, CleanMask
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
+                         iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
+                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, &
+                         NACPR2, NALTER, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, &
+                         Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
@@ -92,10 +92,10 @@ use DWSol, only: DWSol_final, DWSol_init
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
                       Solver_Has_State_Files, Solver_Label
-use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Second_Order, Two_Step
+use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order
 use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
-use SO_AH_Step, only: AH_Step_t, SO_AH_Requested
-use SO_WMK_Step, only: WMK_Step_t
+use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
+use SO_WMK_Step, only: Create_WMK_Step
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -115,12 +115,12 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
-integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, IndType(7,8), iOff, iOpt, &
+integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
                      iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, &
                      RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, Leave, lOPTO, lTemp, OFE_Fixed
+logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
 character(len=8) :: Label
@@ -266,7 +266,7 @@ else if (Do_CC_CI) then
   allocate(CI_solver,source=CC_CI_solver_t())
 else
   ! any solver behind the AS_Solver interface (RAS_Solver)
-  allocate(CI_solver,source=AS_CI_Step_t())
+  allocate(AS_CI_Step_t :: CI_solver)
 end if
 Label_CI = Solver_Label()
 
@@ -477,8 +477,884 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  call Optimize(Leave)
-  if (Leave) return
+  ! the orbital step of the selected optimizer
+  call Create_Orbital_Step()
+  if (Optimizer_Type == Second_Order) then
+    if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
+      call WarningMessage(2,'OPTImizer = SECOnd does not support RAS or GAS spaces yet.')
+      call Quit_OnUserError()
+    end if
+    call Free_Orbital_Step()
+    call Create_WMK_Step(Orbital_Step)
+  end if
+  ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
+  ! in the input processing, Set_Optimizer_Dev)
+  if (SO_AH_Requested()) then
+    call Free_Orbital_Step()
+    call Create_AH_Step(Orbital_Step)
+  end if
+  ! the macro iterations: CI step with fixed orbitals, orbital step with fixed
+  ! CI coefficients (Orbital_Step: super-CI, or the second-order micro
+  ! iterations of OPTImizer = SECOnd/SOSCi/WMK), until convergence
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  !     Entry point for second and successive iterations
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  outer: do
+
+    if (l_casdft) then
+      KSDFT_TEMP = KSDFT
+      KSDFT = 'SCF'
+      ExFac = One
+    else
+      KSDFT_TEMP = KSDFT
+      ExFac = Get_ExFac(KSDFT)
+    end if
+
+    ITER = ITER+1
+    write(STLNE2,'(A12,I3)') 'Iteration ',ITER
+    call StatusLine('RASSCF: ',STLNE2)
+    call Timing(dum1,dum2,time0(1),dum3)
+    ! Leon 27/11/2017: Skip the first CI iteration if we're using
+    ! DMRGCI and CIOnly.It's enabled only for DMRGCI with QCMaquis
+    ! now, (to exclude potential side effects)
+    ! but consider extending it to other cases!
+    call DecideOnESPF(Do_ESPF)
+    ! A solver whose wave function cannot follow the orbitals (DMRG, ...)
+    ! skips the first CI with CIONLY: the final one gives the same.
+    if ((ITER == 1) .and. ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. &
+                           Do_ESPF)) then
+      !*****************************************************************
+      !     ^   First iteration
+      !*****************************************************************
+
+      ! Print header to file containing informations on CI iterations.
+
+      write(IterFile,'(A)') repeat('*',80)
+      write(IterFile,'(15X,A)') 'RASSCF iteration: 1A'
+
+      Start_Vectors = .true.
+      lTemp = lRf
+
+      ! Transform two-electron integrals and compute at the same time
+      ! the Fock matrices FI and FA
+
+      call Timing(dum1,dum2,time2(1),dum3)
+
+      if ((.not. DoCholesky) .or. (ALGO == 1)) then
+        call mma_allocate(PUVX,NFINT,Label='PUVX')
+        PUVX(:) = Zero
+      end if
+
+      call Get_D1I_RASSCF(CMO,D1I)
+      if (IPRLEV >= DEBUG) then
+        write(u6,*)
+        write(u6,*) ' D1I in AO basis in RASSCF'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call wrtmat(D1I(ioff),iBas,iBas,iBas,iBas)
+          iOff = iOff+iBas*iBas
+        end do
+      end if
+
+      ! Compute D1A from CMO coefficients and, if CIREstart, old DMAT.
+      if (iCIRST == 1) then
+
+        call mma_allocate(TmpDMAT,NACPAR,Label='TmpDMAT')
+        TmpDMAT(:) = DMAT(:)
+        if (NASH(1) /= NAC) call DBLOCK(TmpDMAT)
+        call Get_D1A_RASSCF(CMO,TmpDMAT,D1A)
+        call mma_deallocate(TmpDMAT)
+
+        DoActive = .true.
+
+      else
+
+        lRf = .false.
+        if (.not. l_casdft) then
+          KSDFT = 'SCF'
+          ExFac = One
+        end if
+        D1A(:) = Zero
+
+        DoActive = .false.
+
+      end if
+
+      IPR = 0
+      if (IPRLOC(2) == 4) IPR = 5
+      if (IPRLOC(2) == 5) IPR = 10
+
+      if (IPRLEV >= DEBUG) then
+        write(u6,*)
+        write(u6,*) ' PUVX in rasscf bf first TRACTL2'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        call wrtmat(PUVX,1,nFint,1,nFint)
+
+        write(u6,*)
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        write(u6,*) ' D1A in AO basis in RASSCF bf TRACTL2 1'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+          iOff = iOff+iBas*iBas
+        end do
+      end if
+
+      ! Transform two-electron integrals and compute the Fock matrices FI and FA
+      ! FI and FA are output from TRACTL2...
+      call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
+
+      !write(u6,*) ' TUVX after TRACTL2'
+      !write(u6,*) (UVX(ind),ind=1,NACPR2)
+      ! Core shift applied to projection of WF with doubly occupied core
+      if ((ITER == 1) .and. IfCRPR) call MkCRVEC(CMO,CRVEC)
+
+      if (IPRLEV >= DEBUG) then
+        write(u6,*)
+        write(u6,*) ' D1A in AO basis in RASSCF af TRACTL2 1'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+          iOff = iOff+iBas*iBas
+        end do
+
+        write(u6,*)
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        write(u6,*) ' PUVX in rasscf af first TRACTL2'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        call wrtmat(PUVX,1,nFint,1,nFint)
+
+        write(u6,*)
+        write(u6,*) ' ---------------------'
+
+        write(u6,*) ' TUVX after TRACTL2'
+        write(u6,*) (TUVX(ind),ind=1,NACPR2)
+        write(u6,*)
+        write(u6,*) ' ---------------------'
+      end if
+
+      if ((.not. DoCholesky) .or. (ALGO == 1)) call mma_deallocate(PUVX)
+
+      call Timing(dum1,dum2,time2(2),dum3)
+      TimeTrans = TimeTrans+time2(2)-time2(1)
+
+      if (IPRLEV >= DEBUG) then
+        write(u6,*)
+        write(u6,*) ' CMO in RASSCF bf first call to CICTL'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        ioff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          if (iBas /= 0) then
+            write(u6,*) 'Sym =',iSym
+            do i=1,iBas
+              write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
+            end do
+            iOff = iOff+(iBas*iBas)
+          end if
+        end do
+      end if
+
+      ! Compute initial CI vectors and density matrices
+
+      call Timing(dum1,dum2,time3(1),dum3)
+
+      if (DumpOnly) then
+        call mma_allocate(orbital_E,nTot)
+        call mma_allocate(folded_Fock,nAcPar)
+        call transform(iter, &
+                       CMO=CMO(:), &
+                       DIAF=DIAF(:), &
+                       D1I_AO=D1I(:), &
+                       D1A_AO=D1A(:), &
+                       D1S_MO=DSPN(:), &
+                       F_IN=FI(:), &
+                       orbital_E=orbital_E, &
+                       folded_Fock=folded_Fock)
+        call make_fcidumps('FCIDUMP','H5FCIDUMP',orbital_E,folded_Fock,TUVX=tuvx(:),core_energy=EMY,fort55_path='FORT55')
+        call mma_deallocate(orbital_E)
+        call mma_deallocate(folded_Fock)
+        write(u6,*) 'FCIDMP file generated. Here for serving you!'
+        exit outer
+      end if
+
+      call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
+
+      if (.not. (DoNECI .or. Do_CC_CI)) then
+#       ifdef _FDE_
+        !Thomas Dresselhaus
+        if (embpot) then
+          !Eemb = DDot_(NACPAR,embInt,1,DMAT,1)
+          !Eemb = embPotEne(D1I,D1A,embInt,CMO,nBasFunc,nFrozenOrbs,.true.)
+          Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
+          write(u6,*) 'Energy from embedding potential with the'
+          write(u6,*) 'initial CI vectors: ',Eemb
+        end if
+        !!!!!!!!!!!!!!!!!!!
+#       endif
+        ! PAM 2015: Additional output line.
+        if ((IPRLEV >= USUAL) .and. Solver_Has_CI_Vectors()) write(u6,'(a,i4)') ' Nr of preliminary CI iterations:',ITERCI
+      end if
+
+      !.. dongxia testing jobiph
+      !.. upt to here, jobiph are all zeros at iadr15(2)
+      ! If CASVB job, go directly to return.
+      invec_cvb = invec
+      if (DSCF) NewFock = 1
+      if (IfVB == 2) then
+        ! CASVB takes over (casvb.exe): the CI solver and its data are done
+        call Solver_Finalize()
+        call Free_Orbital_Step()
+        call Finalize()
+        return
+      end if
+
+      EAV = Zero
+      do KROOT=1,NROOTS
+        EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
+      end do
+
+      call Get_D1A_RASSCF(CMO,DMAT,D1A)
+
+      if (IPRLEV >= DEBUG) then
+        write(u6,*)
+        write(u6,*) ' D1A in AO basis in RASSCF af Get_D1A_RASSCF'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+          iOff = iOff+iBas*iBas
+        end do
+      end if
+
+      call Timing(dum1,dum2,time3(2),dum3)
+      TimeCIOpt = TimeCIOpt+time3(2)-time3(1)
+      lRf = lTemp
+
+      if (.not. l_casdft) then
+        KSDFT = KSDFT_TEMP
+        ExFac = Get_ExFac(KSDFT)
+      end if
+
+      ! v GLM for MC-PDFT
+      if (((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) .or. l_casdft) then
+        if (IPRLEV >= DEBUG) then
+          write(u6,*)
+          write(u6,*) ' CMO in RASSCF bf call NATORB_RASSCF'
+          write(u6,*) ' ---------------------'
+          write(u6,*)
+          ioff = 1
+          do iSym=1,nSym
+            iBas = nBas(iSym)
+            if (iBas /= 0) then
+              write(u6,*) 'Sym =',iSym
+              do i=1,iBas
+                write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
+              end do
+              iOff = iOff+(iBas*iBas)
+            end if
+          end do
+        end if
+
+        call mma_allocate(CMON,NTOT2,Label='CMON')
+        call mma_allocate(OCCX,NTOT,Label='OCCX')
+        noscr1 = max(nacpar,no2m)
+        call mma_allocate(scr1,noscr1,Label='Scr1')
+        call mma_allocate(scr2,NO2M,Label='Scr2')
+        call mma_allocate(SMAT,NTOT1,Label='SMAT')
+        call NATORB_RASSCF(CMO,scr1,scr2,SMAT,CMON,OCCX)
+        CMO(:) = CMON(:)
+        ! rank 0's natural orbitals (degenerate occupations, see Rank0_Sync)
+        call Rank0_Bcast(CMO)
+        call Put_dArray('Last orbitals',CMO,ntot2)
+        call mma_deallocate(scr1)
+        call mma_deallocate(scr2)
+        call mma_deallocate(SMAT)
+        call mma_deallocate(OCCX)
+        call mma_deallocate(CMON)
+        if (IPRLEV >= DEBUG) then
+          write(u6,*)
+          write(u6,*) ' CMO in RASSCF af call NATORB_RASSCF & bf 2 CICTL'
+          write(u6,*) ' ---------------------'
+          write(u6,*)
+          ioff = 1
+          do iSym=1,nSym
+            iBas = nBas(iSym)
+            if (iBas /= 0) then
+              write(u6,*) 'Sym =',iSym
+              do i=1,iBas
+                write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
+              end do
+              iOff = iOff+(iBas*iBas)
+            end if
+          end do
+        end if
+      end if
+      !^ GLM End If for MC-PDFT
+
+      EAV = Zero
+      do KROOT=1,NROOTS
+        EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
+      end do
+      if (IPRLEV >= DEBUG) then
+        if (l_casdft) then
+          write(u6,*) 'EAV value in RASSCF after first call to CICTL:'
+          write(u6,*) EAV
+        end if
+      end if
+    end if
+    !*******************************************************************
+    !^ End First iteration
+    !*******************************************************************
+
+    ! Print header to file containing informations on CI iterations.
+
+    actual_iter = actual_iter+1
+    write(IterFile,*)
+    write(IterFile,'(A)') repeat('*',80)
+    if (Iter == 1) then
+      write(IterFile,'(15X,A)') 'RASSCF iteration: 1B'
+    else
+      write(IterFile,'(15X,A,I3)') 'RASSCF iteration: ',Iter
+    end if
+
+    if ((IPRLEV >= DEBUG) .and. l_casdft) then
+      write(u6,*) repeat('*',70)
+      write(u6,*) 'we are done withe first standard CAS-CI iteration'
+      write(u6,*) 'CI coeffs are known and mantained fix in next stage'
+      write(u6,*) 'We are now going to remove exchange from FI and FA'
+      write(u6,*) 'in TRACTL2 --> TRA_CTL2 --> TRADRV --> FTWO'
+      write(u6,*) 'the ExFac is going to be set to 0.0 as DT asked!'
+      write(u6,*) 'FI and FA are going to change...'
+      write(u6,*) 'Check with previous printout to see differences.\'
+      write(u6,*) repeat('*',70)
+    end if
+
+    if (l_casdft) then
+      KSDFT = KSDFT_TEMP
+      ExFac = Zero
+    end if
+
+    if (ICIONLY /= 0) IFINAL = 1
+
+    ! Transform two-electron integrals and compute at the same time
+    ! the Fock matrices FI and FA
+
+    call Timing(dum1,dum2,time2(1),dum3)
+    if (.not. DoCholesky .or. (ALGO == 1)) then
+      call mma_allocate(PUVX,NFINT,Label='PUVX')
+      PUVX(:) = Zero
+    end if
+    call Get_D1I_RASSCF(CMO,D1I)
+
+    DoActive = .true.
+
+    if (DoCholesky .and. (ALGO == 2)) then
+      NTav = sum(nBas(1:nSym)*nAsh(1:nSym))
+      call mma_allocate(Qmat,NTav,Label='QMat')
+      QMat(:) = Zero
+    end if
+
+    IPR = 0
+    if (IPRLOC(2) == 4) IPR = 5
+    if (IPRLOC(2) == 5) IPR = 10
+    if (IPRLEV >= DEBUG) then
+      write(u6,*)
+      write(u6,*) ' D1A in AO basis in RASSCF bf TRACTL2 2'
+      write(u6,*) ' ---------------------'
+      write(u6,*)
+      iOff = 1
+      do iSym=1,nSym
+        iBas = nBas(iSym)
+        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+        iOff = iOff+iBas*iBas
+      end do
+    end if
+    call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
+    ! development checks of the second-order optimizer (MOLCAS_SO_CHECK=YES)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Check(CMO,DMAT,FA,TUVX)
+
+    if (IPRLEV >= DEBUG) then
+      write(u6,*)
+      write(u6,*) ' D1A in AO basis in RASSCF af TRACTL2 2'
+      write(u6,*) ' ---------------------'
+      write(u6,*)
+      iOff = 1
+      do iSym=1,nSym
+        iBas = nBas(iSym)
+        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+        iOff = iOff+iBas*iBas
+      end do
+    end if
+
+    if ((.not. DoCholesky) .or. (ALGO == 1)) call mma_deallocate(PUVX)
+
+    call Timing(dum1,dum2,time2(2),dum3)
+    TimeTrans = TimeTrans+time2(2)-time2(1)
+
+    ! Compute the CI vectors and density matrices
+
+    call Timing(dum1,dum2,time3(1),dum3)
+    if (.not. l_casdft) then !the following is skipped in CASDFT-GLM
+
+      if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Put_dArray('Last orbitals',CMO,ntot2)
+
+      if (DoNECI .or. Do_CC_CI) then
+        ! The following is adapted from sxctl.f
+        ! In addition to writing the last RasOrb to disk, the current
+        ! orbitals have to be dumped *before* the CI step. The PERI
+        ! keyword writes only the orbitals from the last iteration.
+        IndType(:,:) = 0
+        do ISYM=1,NSYM
+          IndType(:,ISYM) = [NFRO(ISYM),NISH(ISYM),NRS1(ISYM),NRS2(ISYM),NRS3(ISYM),NDEL(ISYM),NBAS(ISYM)]
+          IndType(7,ISYM) = IndType(7,ISYM)-sum(IndType(1:6,ISYM))
+        end do
+        call mma_allocate(EDUM,NTOT,Label='EDum')
+        EDum(:) = Zero
+        write(VecTyp,'(A)')
+        VecTyp = '* RASSCF average (pseudo-natural) orbitals (Not final)'
+        LuvvVec = 50
+        LuvvVec = isfreeunit(LuvvVec)
+        call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
+        call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
+        call mma_deallocate(EDUM)
+        write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+      end if
+
+      call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
+
+      ! call triprt('twxy',' ',TUVX,nTri_Elem(nAc))
+      ! call triprt('P-mat 2',' ',PMAT,nTri_Elem(nAc))
+
+      EAV = Zero
+      do KROOT=1,NROOTS
+        EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
+      end do
+
+      if (IPRLEV >= DEBUG) then
+        write(u6,*) 'EAV value in RASSCF after second call to CICTL:'
+        write(u6,*) EAV
+
+        write(u6,*) 'Printing matrices in RASSCF'
+        write(u6,*)
+        write(u6,*) ' CMO in RASSCF'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        ioff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          if (iBas /= 0) then
+            write(u6,*) 'Sym =',iSym
+            do i=1,iBas
+              write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
+            end do
+            iOff = iOff+(iBas*iBas)
+          end if
+        end do
+
+        write(u6,*)
+        write(u6,*) ' D1I in AO basis in RASSCF'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call wrtmat(D1I(ioff),iBas,iBas,iBas,iBas)
+          iOff = iOff+iBas*iBas
+        end do
+        write(u6,*)
+        write(u6,*) 'Total Charge :',Tot_Charge
+
+        call mma_allocate(Tmp1,nTot1,Label='Tmp1')
+        iComp = 1
+        iSyLbl = 1
+        iRc = -1
+        iOpt = ibset(ibset(0,sNoOri),sNoNuc)
+        Label = 'OneHam'
+        call RdOne(iRc,iOpt,Label,iComp,Tmp1,iSyLbl)
+        if (iRc /= 0) then
+          write(u6,*) 'SGFCIN: iRc from Call RdOne not 0'
+#         ifdef _FDE_
+          write(u6,*) 'Label = ',Label
+#         endif
+          write(u6,*) 'iRc = ',iRc
+          call Abend()
+        end if
+
+        write(u6,*)
+        write(u6,*) ' OneHam in AO basis in RASSCF'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call TriPrt(' ','(5G17.11)',Tmp1(iOff),iBas)
+          iOff = iOff+nTri_Elem(iBas)
+        end do
+
+        call mma_deallocate(Tmp1)
+        call Get_dScalar('PotNuc',potNuc)
+
+        write(u6,*)
+        write(u6,*) 'PotNuc :',PotNuc
+
+        write(u6,*)
+        write(u6,*) ' D1A in AO basis in RASSCF'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        iOff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+          iOff = iOff+iBas*iBas
+        end do
+      end if
+    else
+      call mma_allocate(FOCK,NACPAR,Label='Fock')
+      ! To fix the DS bug... I forgot to transform it to the AO basis... Agrrrrhhh!
+      if (iSpin == 1) then
+        if (IPRLEV >= DEBUG) write(u6,*) 'running a singlet. DSPN set to zero!'
+        DSPN(:) = Zero
+      end if
+      call mma_allocate(TmpDS,NACPAR,Label='TmpDS')
+      call mma_allocate(TmpD1S,NTOT2,Label='TmpD1S')
+      TmpDS(:) = DSPN(:)
+      if (NASH(1) /= NAC) call DBLOCK(TmpDS)
+      call Get_D1A_RASSCF(CMO,TmpDS,TmpD1S)
+      call mma_deallocate(TmpDS)
+      call CASDFT_terms(CMO,FOCK,FI,D1I,D1A,TmpD1S)
+      call mma_deallocate(TmpD1S)
+      call mma_deallocate(FOCK)
+    end if
+
+    !call TRIPRT('Averaged one-body density matrix, D, in RASSCF',' ',DMAT,NAC)
+    !call TRIPRT('Averaged one-body spin density matrix DS, RASSCF',' ',DSPN,NAC)
+    !call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
+    !call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
+
+    call Get_D1A_RASSCF(CMO,DMAT,D1A)
+    if (IPRLEV >= DEBUG) then
+      write(u6,*)
+      write(u6,*) ' D1A in AO basis in RASSCF bf SXCTL'
+      write(u6,*) ' ---------------------'
+      write(u6,*)
+      iOff = 1
+      do iSym=1,nSym
+        iBas = nBas(iSym)
+        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+        iOff = iOff+iBas*iBas
+      end do
+    end if
+    call Timing(dum1,dum2,time3(2),dum3)
+    TimeCIOpt = TimeCIOpt+time3(2)-time3(1)
+
+    !call rasscf_xml(Iter)
+    call rasscf_mcontrol(Iter)
+
+    ! SX-section
+
+    call Timing(dum1,dum2,time2(1),dum3)
+
+    if (IPRLEV >= DEBUG) then
+      write(u6,*) ' In RASSCF bf SXCTL'
+      call TRIPRT('Averaged one-body density matrix, D, in RASSCF',' ',DMAT,NAC)
+      call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
+      call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
+    end if
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
+    call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
+    if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
+    ! Under MPI all processes continue with rank 0's orbitals and take
+    ! rank 0's convergence decision (see Rank0_Sync)
+    call Rank0_Bcast(CMO)
+    call Rank0_Bcast(OCCN)
+    call Rank0_Bcast(ECAS)
+    call Rank0_Bcast(ROTMAX)
+    call Rank0_Bcast(CBLBM)
+    call Rank0_Bcast(THMAX)
+
+    if (IPRLEV >= DEBUG) then
+      write(u6,*)
+      write(u6,*) ' FI+FA in RASSCF after SXCTL'
+      write(u6,*) ' ---------------------'
+      write(u6,*)
+      iOff = 1
+      do iSym=1,nSym
+        iBas = nBas(iSym)
+        call TriPrt(' ',' ',FA(iOff),iBas)
+        iOff = iOff+nTri_Elem(iBas)
+      end do
+    end if
+
+    !GLM write(u6,*) 'ECAS in RASSCF after call to SXCTL',ECAS
+    if (IPRLEV >= DEBUG) then
+      write(u6,*)
+      write(u6,*) ' D1A in AO basis in RASSCF af SXCTL'
+      write(u6,*) ' ---------------------'
+      write(u6,*)
+      iOff = 1
+      do iSym=1,nSym
+        iBas = nBas(iSym)
+        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
+        iOff = iOff+iBas*iBas
+      end do
+    end if
+    ! SHANnon: active-active rotations between the orbital step and the next CI
+    ! (redundant for the CASSCF energy, so the same for both optimizers)
+    if (Key('SHAN') .and. (IFINAL == 0) .and. (ICIONLY == 0) .and. Solver_Has_CI_Vectors()) then
+      ! the orbital step restored earlier orbitals and CI vectors (SECOnd guard)
+      if (Orbital_Step%restored()) call Shannon_Restored(CMO,ECAS)
+      call Shannon_Start(CMO,OCCN,DMAT,NCONF,ITER)
+    end if
+    call Get_D1A_RASSCF(CMO,DMAT,D1A)
+    CASDFT_Funct = Zero
+    if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Get_dScalar('CASDFT energy',CASDFT_Funct)
+
+    DE = (ECAS+CASDFT_Funct)-ECAS1
+    ECAS1 = ECAS+CASDFT_Funct
+
+    if (NAC == 0) EAV = ECAS
+
+    if ((KSDFT(1:3) /= 'SCF') .and. (KSDFT(1:3) /= 'PAM')) then
+      if (nConf == 1) then
+        EAV = ECAS
+      else
+        EAV = EAV-VIA_DFT-HALFQ
+      end if
+    end if
+
+    if (ITER == 1) DE = Zero
+    call Timing(dum1,dum2,time2(2),dum3)
+    TimeOrb = TimeOrb+time2(2)-time2(1)
+    TMXTOT = max(TMXTOT,THMAX)
+
+    ! Save energies and convergence parameters
+
+    CONV(1,ITER) = ECAS
+    CONV(2,ITER) = ESX
+    CONV(3,ITER) = CMAX
+    CONV(4,ITER) = DE
+    CONV(5,ITER) = CBLBM
+    CONV(6,ITER) = ROTMAX
+    IAD15 = IADR15(6)
+    call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
+    call DDAFILE(JOBIPH,1,CONV,6*mxIter,IAD15)
+#   ifdef _HDF5_
+    call mh5_put_attr(wfn_iter,Iter)
+    call mh5_put_dset(wfn_energy,ENER(1,Iter))
+#   endif
+
+    ! Print output of energies and convergence parameters
+
+    call Timing(dum1,dum2,time0(2),dum3)
+    time0(2) = time0(2)-time0(1)
+    ! Character indicating unconvergence/convergence criterion fulfilled:
+    CTHRE = ' '
+    CTHRSX = ' '
+    CTHRTE = ' '
+    if (abs(DE) > THRE) CTHRE = '*'
+    if (abs(CBLBM) > THRSX) CTHRSX = '*'
+    if (abs(ROTMAX) > THRTE) CTHRTE = '*'
+    IROT = 0
+    if (NROOTS == 1) IROT = IROOT(1)
+    if ((IPRLEV >= 2) .and. (IPRLEV <= 3) .and. (.not. lOPTO)) then
+      !----------------------------------
+      ! Shift total energies (BOR 070411)
+      if ((iter == 1) .and. (ICIONLY == 0)) then
+        kau = int(ECAS*1.0e-3_wp,kind=iwp)
+        EVAC = 1.0e3_wp*real(kau,kind=wp)
+        if (kau /= 0) write(u6,'(6x,A,f23.2,A)') 'Total energies have been shifted. Add ',EVAC,' au'
+      end if
+      !----------------------------------
+      ihh = int(time0(2)/3600,kind=iwp)
+      imm = int(time0(2)-ihh*3600,kind=iwp)/60
+      iss = int(time0(2)-ihh*3600-imm*60,kind=iwp)
+      ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
+      if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
+        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
+        write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
+      else
+        write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
+                      SXSHFT,TMIN,QNSTEP,QNUPDT,ihh,':',imm,':',iss
+        if (Last_Info%Summary /= '') write(u6,'(13X,A)') trim(Label_CI)//': '//trim(Last_Info%Summary)
+      end if
+    else if (IPRLEV >= 4) then
+      write(u6,'(6X,A,I4)') 'Energy statistics and convergence in iteration',ITER
+      write(u6,'(6X,A,10X,F26.6)') 'Average of CI energies',EAV-EVAC
+      write(u6,'(6X,A,F26.6)') 'Complete active space SCF energy',ECAS-EVAC
+      write(u6,'(6X,A,17X,F26.6)') 'Super-CI energy',ESX
+      write(u6,'(6X,A,12X,F26.6,3X,A1)') 'RASSCF energy change',DE,CTHRE
+      write(u6,'(6X,A,I1,A1,2I3,F19.6)') 'Maximum BLB matrix element(sym=',ISYMBB,')',IBLBM,JBLBM,CBLBM
+      write(u6,'(6X,A,10X,F26.6,3X,A1)') 'Max rotation parameter',ROTMAX,CTHRSX
+      write(u6,'(6X,A,14X,F26.6,3X,A1)') 'Max rotation angle',THMAX,CTHRTE
+      write(u6,'(6X,A,3X,F26.6)') 'Max change in MO coefficients',CMAX
+    end if
+#   ifdef _FDE_
+    ! Embedding
+    if (embpot) then
+      Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
+      write(u6,*) 'E from embedding potential (<Psi|v_emb|Psi>): ',Eemb
+    end if
+#   endif
+    !GLM some additional printout for MC-PDFT
+
+    if (l_casdft) then
+      CASDFT_E = ECAS-EVAC+CASDFT_Funct
+      call print_mcpdft(CASDFT_E)
+    end if
+
+    ! Compare RASSCF energy and average CI energy
+
+    DIFFE = abs((ECAS-EAV)/ECAS)
+    if (l_casdft) then
+      write(u6,'(6X,A)') repeat('=',80)
+      write(u6,'(10X,A)') 'This is a POST-SCF correction using a modified  Hamiltonian.'
+      write(u6,'(10X,A)') 'The RASSCF energy has been corrected and it will differ from'
+      write(u6,'(10X,A)') 'the preceding CI energy.'
+      write(u6,'(6X,A)') repeat('=',80)
+    else
+      ! How well the solver's energy and the RASSCF energy from its density
+      ! matrices agree; approximate solvers (DMRG, ...) get advice, not a stop
+      DIFFETol = Solver_Energy_Tolerance()
+      Approximate = (DIFFETol >= 1.0e-6_wp)
+      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. (.not. (Approximate .and. Key('CION')))) then
+        write(u6,'(6X,A)') repeat('=',120)
+        if (Label_CI == 'CI') then
+          call WarningMessage(2,'Rasscf and CI energies differ.')
+          write(u6,'(6X,A,I11)') 'iteration           ',ITER
+          write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
+        else
+          call WarningMessage(2,trim(Label_CI)//'SCF and '//trim(Label_CI)//' energies differ.')
+          write(u6,'(6X,A,I11)') 'iteration           ',ITER
+          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI)),ECAS
+        end if
+        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI)),EAV
+        write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+        if (Approximate) then
+          write(u6,*) 'About this difference:'
+          write(u6,*) '1) If possible, consider a more accurate solution (e.g. a larger M value)'
+          write(u6,*) '2) Severe convergence problems. Maybe active'
+          write(u6,*) '   space is unsuitable for this system?'
+          write(u6,'(6X,A)') repeat('=',120)
+          if (DIFFE > 5.0e-4_wp) then
+            write(u6,*)
+            write(u6,*) 'Warning :'
+            write(u6,*) ' Relative difference is near unacceptable'
+            write(u6,*) ' If possible, consider a more accurate solution (e.g. a larger M value)'
+            write(u6,*)
+          end if
+        else
+          write(u6,*) 'Severe convergence problems. Maybe the active'
+          write(u6,*) '   space is unsuitable for this system?'
+          write(u6,'(6X,A)') repeat('=',120)
+          if (DIFFE > 1.0e-4_wp) then
+            write(u6,*)
+            write(u6,'(6X,A)') 'The program has to stop !!!'
+            write(u6,*)
+            write(u6,'(6X,A)') repeat('=',120)
+            write(u6,*)
+            ITERM = 99
+            exit outer
+          end if
+        end if
+      end if
+    end if
+
+    if (write_orb_per_iter .and. king()) then
+      call copy_(real_path('RASORB'),real_path('ITERORB.'//str(actual_iter)))
+#     ifdef _HDF5_
+      call copy_(real_path('RASWFN'),real_path('RASWFN.'//str(actual_iter)))
+#     endif
+    end if
+
+    ! Convergence check:
+    ! check is done on largest BLB matrix
+    ! element (CBLBM), on difference in
+    ! average energy, DE and on maximum value of non-
+    ! diagonal rotation matrix element.
+    !
+    !*******************************************************************
+    !*******************************************************************
+    ! IF CIONLY calculation the convergence is skipped
+    !*******************************************************************
+    !*******************************************************************
+
+    if (IFINAL == 1) exit outer
+    if (DE > One) then
+      call StatusLine('RASSCF: ','No convergence.')
+      write(u6,*)
+      write(u6,'(6X,A)') repeat('=',120)
+      call WarningMessage(2,'Rasscf energy diverges.')
+      write(u6,'(6X,A,I11)') 'iteration           ',ITER
+      write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
+      write(u6,'(6X,A,F22.10)') 'energy difference   ',DE
+      write(u6,'(6X,A)') repeat('=',120)
+      write(u6,*)
+      write(u6,'(6X,A)') '!!! The program was forced to stop !!!'
+      write(u6,*)
+      write(u6,'(6X,A)') repeat('=',120)
+      write(u6,*)
+      ITERM = 99
+      exit outer
+    else if (ITER < MAXIT) then
+      write(STLNE2,'(A12,I3)') 'Iteration ',ITER
+      call StatusLine('RASSCF converged: ',STLNE2)
+      if (abs(DE) > THRE) cycle outer
+      if (abs(CBLBM) > THRSX) cycle outer
+      if (abs(ROTMAX) > THRTE) cycle outer
+      if ((ITER <= 3) .and. (ICIONLY == 0)) cycle outer  ! 3->0 checking
+      if (.not. TrkConv) cycle outer  ! SHANnon + TRACk: orbitals still tracking the I_tot minimum
+      if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'Convergence after',ITER,' iterations'
+      if (IPRLEV >= DEBUG) then
+        write(u6,*)
+        write(u6,*) ' CMO in RASSCF after convergence printout'
+        write(u6,*) ' ---------------------'
+        write(u6,*)
+        ioff = 1
+        do iSym=1,nSym
+          iBas = nBas(iSym)
+          if (iBas /= 0) then
+            write(u6,*) 'Sym =',iSym
+            do i=1,iBas
+              write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
+            end do
+            iOff = iOff+(iBas*iBas)
+          end if
+        end do
+      end if
+      IFINAL = 1
+      call Add_Info('RASSCF_ITER',[real(ITER,kind=wp)],1,8)
+      !call Add_Info('RASSCF_THMX',TMXTOT,1,5)
+    else
+      if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'No convergence after',ITER,' iterations'
+      write(STLNE2,'(A12,I3)') 'Iteration ',ITER
+      call StatusLine('RASSCF max iter: ',STLNE2)
+      IFINAL = 1
+      ITERM = 16
+    end if
+  end do outer
+  call Free_Orbital_Step()
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -567,22 +1443,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
     ! (to exclude potential side effects)
     ! but consider extending it to other cases!
-    if (.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) then
-      call CI_solver%run(actual_iter=actual_iter, &
-                         ifinal=ifinal, &
-                         iroot=iroot, &
-                         weight=weight, &
-                         CMO=CMO(:), &
-                         DIAF=DIAF(:), &
-                         D1I_AO=D1I(:), &
-                         D1A_AO=D1A(:), &
-                         TUVX=tuvx(:), &
-                         F_IN=FI(:), &
-                         D1S_MO=DSPN(:), &
-                         DMAT=DMAT(:), &
-                         PSMAT=pmat(:), &
-                         PAMAT=pa(:))
-    end if
+    if (Solver_Allows_Orbital_Change() .or. (ICIONLY == 0)) &
+      call CI_solver%run(actual_iter=actual_iter,ifinal=ifinal,iroot=iroot,weight=weight,CMO=CMO(:),DIAF=DIAF(:),D1I_AO=D1I(:), &
+                         D1A_AO=D1A(:),TUVX=tuvx(:),F_IN=FI(:),D1S_MO=DSPN(:),DMAT=DMAT(:),PSMAT=pmat(:),PAMAT=pa(:))
     if (lRF) then
       IAD15 = IADR15(6)
       call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
@@ -676,7 +1539,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
           end if
           call mma_deallocate(XTmp)
 #         ifdef _HDF5_
-          idx = (jRoot-2)*(jRoot-1)/2+kRoot
+          idx = nTri_Elem(jRoot-2)+kRoot
           call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
           if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
 #         endif
@@ -890,938 +1753,9 @@ call Solver_Finalize()
 
 call Finalize()
 
+104 format(6X,I3,I4,I5,I5,F15.8,ES12.2,A1,ES10.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I5,A1,I2.2,A1,I2.2)
+
 contains
-
-!> The driver: run the macro iterations of the selected optimizer.
-!> Leave: RASSCF is done (CASVB took over and finalized).
-subroutine Optimize(Leave)
-
-  logical(kind=iwp), intent(out) :: Leave
-
-  Leave = .false.
-  call Create_Orbital_Step()
-  if (Optimizer_Type == Second_Order) then
-    if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
-      call WarningMessage(2,'OPTImizer = SECOnd does not support RAS or GAS spaces yet.')
-      call Quit_OnUserError()
-    end if
-    call Free_Orbital_Step()
-    allocate(WMK_Step_t :: Orbital_Step)
-  end if
-  ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
-  ! in the input processing, Set_Optimizer_Dev)
-  if (SO_AH_Requested()) then
-    call Free_Orbital_Step()
-    allocate(AH_Step_t :: Orbital_Step)
-  end if
-  ! the second-order optimizer runs, for now, in the macro iterations of
-  ! the two-step one (integrals, CI, convergence tests, printing), with the
-  ! second-order micro iterations as its orbital step
-  select case (Optimizer_Type)
-    case (Two_Step,Second_Order)
-      call Two_Step_Optimizer(Leave)
-  end select
-  call Free_Orbital_Step()
-
-end subroutine Optimize
-
-!> Two-step optimizer: CI step with fixed orbitals, orbital step with
-!> fixed CI coefficients (Orbital_Step), until convergence
-subroutine Two_Step_Optimizer(Leave)
-
-  logical(kind=iwp), intent(inout) :: Leave
-  integer(kind=iwp) :: i, Ind, iSym, j, kRoot
-
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  !     Entry point for second and successive iterations
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  outer: do
-
-    if (l_casdft) then
-      KSDFT_TEMP = KSDFT
-      KSDFT = 'SCF'
-      ExFac = One
-    else
-      KSDFT_TEMP = KSDFT
-      ExFac = Get_ExFac(KSDFT)
-    end if
-
-    ITER = ITER+1
-    write(STLNE2,'(A12,I3)') 'Iteration ',ITER
-    call StatusLine('RASSCF: ',STLNE2)
-    call Timing(dum1,dum2,time0(1),dum3)
-    ! Leon 27/11/2017: Skip the first CI iteration if we're using
-    ! DMRGCI and CIOnly.It's enabled only for DMRGCI with QCMaquis
-    ! now, (to exclude potential side effects)
-    ! but consider extending it to other cases!
-    call DecideOnESPF(Do_ESPF)
-    ! A solver whose wave function cannot follow the orbitals (DMRG, ...)
-    ! skips the first CI with CIONLY: the final one gives the same.
-    if ((ITER == 1) .and. ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. &
-                           Do_ESPF)) then
-      !*****************************************************************
-      !     ^   First iteration
-      !*****************************************************************
-
-      ! Print header to file containing informations on CI iterations.
-
-      write(IterFile,'(A)') repeat('*',80)
-      write(IterFile,'(15X,A)') 'RASSCF iteration: 1A'
-
-      Start_Vectors = .true.
-      lTemp = lRf
-
-      ! Transform two-electron integrals and compute at the same time
-      ! the Fock matrices FI and FA
-
-      call Timing(dum1,dum2,time2(1),dum3)
-
-      if ((.not. DoCholesky) .or. (ALGO == 1)) then
-        call mma_allocate(PUVX,NFINT,Label='PUVX')
-        PUVX(:) = Zero
-      end if
-
-      call Get_D1I_RASSCF(CMO,D1I)
-      if (IPRLEV >= DEBUG) then
-        write(u6,*)
-        write(u6,*) ' D1I in AO basis in RASSCF'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call wrtmat(D1I(ioff),iBas,iBas,iBas,iBas)
-          iOff = iOff+iBas*iBas
-        end do
-      end if
-
-      ! Compute D1A from CMO coefficients and, if CIREstart, old DMAT.
-      if (iCIRST == 1) then
-
-        call mma_allocate(TmpDMAT,NACPAR,Label='TmpDMAT')
-        TmpDMAT(:) = DMAT(:)
-        if (NASH(1) /= NAC) call DBLOCK(TmpDMAT)
-        call Get_D1A_RASSCF(CMO,TmpDMAT,D1A)
-        call mma_deallocate(TmpDMAT)
-
-        DoActive = .true.
-
-      else
-
-        lRf = .false.
-        if (.not. l_casdft) then
-          KSDFT = 'SCF'
-          ExFac = One
-        end if
-        D1A(:) = Zero
-
-        DoActive = .false.
-
-      end if
-
-      IPR = 0
-      if (IPRLOC(2) == 4) IPR = 5
-      if (IPRLOC(2) == 5) IPR = 10
-
-      if (IPRLEV >= DEBUG) then
-        write(u6,*)
-        write(u6,*) ' PUVX in rasscf bf first TRACTL2'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        call wrtmat(PUVX,1,nFint,1,nFint)
-
-        write(u6,*)
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        write(u6,*) ' D1A in AO basis in RASSCF bf TRACTL2 1'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-          iOff = iOff+iBas*iBas
-        end do
-      end if
-
-      ! Transform two-electron integrals and compute the Fock matrices FI and FA
-      ! FI and FA are output from TRACTL2...
-      call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
-
-      !write(u6,*) ' TUVX after TRACTL2'
-      !write(u6,*) (UVX(ind),ind=1,NACPR2)
-      ! Core shift applied to projection of WF with doubly occupied core
-      if ((ITER == 1) .and. IfCRPR) call MkCRVEC(CMO,CRVEC)
-
-      if (IPRLEV >= DEBUG) then
-        write(u6,*)
-        write(u6,*) ' D1A in AO basis in RASSCF af TRACTL2 1'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-          iOff = iOff+iBas*iBas
-        end do
-
-        write(u6,*)
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        write(u6,*) ' PUVX in rasscf af first TRACTL2'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        call wrtmat(PUVX,1,nFint,1,nFint)
-
-        write(u6,*)
-        write(u6,*) ' ---------------------'
-
-        write(u6,*) ' TUVX after TRACTL2'
-        write(u6,*) (TUVX(ind),ind=1,NACPR2)
-        write(u6,*)
-        write(u6,*) ' ---------------------'
-      end if
-
-      if ((.not. DoCholesky) .or. (ALGO == 1)) call mma_deallocate(PUVX)
-
-      call Timing(dum1,dum2,time2(2),dum3)
-      TimeTrans = TimeTrans+time2(2)-time2(1)
-
-      if (IPRLEV >= DEBUG) then
-        write(u6,*)
-        write(u6,*) ' CMO in RASSCF bf first call to CICTL'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        ioff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          if (iBas /= 0) then
-            write(u6,*) 'Sym =',iSym
-            do i=1,iBas
-              write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
-            end do
-            iOff = iOff+(iBas*iBas)
-          end if
-        end do
-      end if
-
-      ! Compute initial CI vectors and density matrices
-
-      call Timing(dum1,dum2,time3(1),dum3)
-
-      if (DumpOnly) then
-        call mma_allocate(orbital_E,nTot)
-        call mma_allocate(folded_Fock,nAcPar)
-        call transform(iter, &
-                       CMO=CMO(:), &
-                       DIAF=DIAF(:), &
-                       D1I_AO=D1I(:), &
-                       D1A_AO=D1A(:), &
-                       D1S_MO=DSPN(:), &
-                       F_IN=FI(:), &
-                       orbital_E=orbital_E, &
-                       folded_Fock=folded_Fock)
-        call make_fcidumps('FCIDUMP','H5FCIDUMP',orbital_E,folded_Fock,TUVX=tuvx(:),core_energy=EMY,fort55_path='FORT55')
-        call mma_deallocate(orbital_E)
-        call mma_deallocate(folded_Fock)
-        write(u6,*) 'FCIDMP file generated. Here for serving you!'
-        exit outer
-      end if
-
-      call CI_solver%run(actual_iter=actual_iter, &
-                           ifinal=ifinal, &
-                           iroot=iroot, &
-                           weight=weight, &
-                           CMO=CMO(:), &
-                           DIAF=DIAF(:), &
-                           D1I_AO=D1I(:), &
-                           D1A_AO=D1A(:), &
-                           TUVX=tuvx(:), &
-                           F_IN=FI(:), &
-                           D1S_MO=DSPN(:), &
-                           DMAT=DMAT(:), &
-                           PSMAT=pmat(:), &
-                           PAMAT=pa(:))
-
-      if (.not. (DoNECI .or. Do_CC_CI)) then
-#       ifdef _FDE_
-        !Thomas Dresselhaus
-        if (embpot) then
-          !Eemb = DDot_(NACPAR,embInt,1,DMAT,1)
-          !Eemb = embPotEne(D1I,D1A,embInt,CMO,nBasFunc,nFrozenOrbs,.true.)
-          Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
-          write(u6,*) 'Energy from embedding potential with the'
-          write(u6,*) 'initial CI vectors: ',Eemb
-        end if
-        !!!!!!!!!!!!!!!!!!!
-#       endif
-        ! PAM 2015: Additional output line.
-        if ((IPRLEV >= USUAL) .and. Solver_Has_CI_Vectors()) write(u6,'(a,i4)') ' Nr of preliminary CI iterations:',ITERCI
-      end if
-
-      !.. dongxia testing jobiph
-      !.. upt to here, jobiph are all zeros at iadr15(2)
-      ! If CASVB job, go directly to return.
-      invec_cvb = invec
-      if (DSCF) NewFock = 1
-      if (IfVB == 2) then
-        ! CASVB takes over (casvb.exe): the CI solver and its data are done
-        call Solver_Finalize()
-        call Finalize()
-        Leave = .true.
-        return
-      end if
-
-      EAV = Zero
-      do KROOT=1,NROOTS
-        EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
-      end do
-
-      call Get_D1A_RASSCF(CMO,DMAT,D1A)
-
-      if (IPRLEV >= DEBUG) then
-        write(u6,*)
-        write(u6,*) ' D1A in AO basis in RASSCF af Get_D1A_RASSCF'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-          iOff = iOff+iBas*iBas
-        end do
-      end if
-
-      call Timing(dum1,dum2,time3(2),dum3)
-      TimeCIOpt = TimeCIOpt+time3(2)-time3(1)
-      lRf = lTemp
-
-      if (.not. l_casdft) then
-        KSDFT = KSDFT_TEMP
-        ExFac = Get_ExFac(KSDFT)
-      end if
-
-      ! v GLM for MC-PDFT
-      if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM') .or. l_casdft) then
-        if (IPRLEV >= DEBUG) then
-          write(u6,*)
-          write(u6,*) ' CMO in RASSCF bf call NATORB_RASSCF'
-          write(u6,*) ' ---------------------'
-          write(u6,*)
-          ioff = 1
-          do iSym=1,nSym
-            iBas = nBas(iSym)
-            if (iBas /= 0) then
-              write(u6,*) 'Sym =',iSym
-              do i=1,iBas
-                write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
-              end do
-              iOff = iOff+(iBas*iBas)
-            end if
-          end do
-        end if
-
-        call mma_allocate(CMON,NTOT2,Label='CMON')
-        call mma_allocate(OCCX,NTOT,Label='OCCX')
-        noscr1 = max(nacpar,no2m)
-        call mma_allocate(scr1,noscr1,Label='Scr1')
-        call mma_allocate(scr2,NO2M,Label='Scr2')
-        call mma_allocate(SMAT,NTOT1,Label='SMAT')
-        call NATORB_RASSCF(CMO,scr1,scr2,SMAT,CMON,OCCX)
-        CMO(:) = CMON(:)
-        ! rank 0's natural orbitals (degenerate occupations, see Rank0_Sync)
-        call Rank0_Bcast(CMO)
-        call Put_dArray('Last orbitals',CMO,ntot2)
-        call mma_deallocate(scr1)
-        call mma_deallocate(scr2)
-        call mma_deallocate(SMAT)
-        call mma_deallocate(OCCX)
-        call mma_deallocate(CMON)
-        if (IPRLEV >= DEBUG) then
-          write(u6,*)
-          write(u6,*) ' CMO in RASSCF af call NATORB_RASSCF & bf 2 CICTL'
-          write(u6,*) ' ---------------------'
-          write(u6,*)
-          ioff = 1
-          do iSym=1,nSym
-            iBas = nBas(iSym)
-            if (iBas /= 0) then
-              write(u6,*) 'Sym =',iSym
-              do i=1,iBas
-                write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
-              end do
-              iOff = iOff+(iBas*iBas)
-            end if
-          end do
-        end if
-      end if
-      !^ GLM End If for MC-PDFT
-
-      EAV = Zero
-      do KROOT=1,NROOTS
-        EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
-      end do
-      if (IPRLEV >= DEBUG) then
-        if (l_casdft) then
-          write(u6,*) 'EAV value in RASSCF after first call to CICTL:'
-          write(u6,*) EAV
-        end if
-      end if
-    end if
-    !*******************************************************************
-    !^ End First iteration
-    !*******************************************************************
-
-    ! Print header to file containing informations on CI iterations.
-
-    actual_iter = actual_iter+1
-    write(IterFile,*)
-    write(IterFile,'(A)') repeat('*',80)
-    if (Iter == 1) then
-      write(IterFile,'(15X,A)') 'RASSCF iteration: 1B'
-    else
-      write(IterFile,'(15X,A,I3)') 'RASSCF iteration: ',Iter
-    end if
-
-    if ((IPRLEV >= DEBUG) .and. l_casdft) then
-      write(u6,*) repeat('*',70)
-      write(u6,*) 'we are done withe first standard CAS-CI iteration  '
-      write(u6,*) 'CI coeffs are known and mantained fix in next stage'
-      write(u6,*) 'We are now going to remove exchange from FI and FA '
-      write(u6,*) 'in TRACTL2 --> TRA_CTL2 --> TRADRV --> FTWO        '
-      write(u6,*) 'the ExFac is going to be set to 0.0 as DT asked! '
-      write(u6,*) 'FI and FA are going to change... '
-      write(u6,*) 'Check with previous printout to see differences.\  '
-      write(u6,*) repeat('*',70)
-    end if
-
-    if (l_casdft) then
-      KSDFT = KSDFT_TEMP
-      ExFac = Zero
-    end if
-
-    if (ICIONLY /= 0) IFINAL = 1
-
-    ! Transform two-electron integrals and compute at the same time
-    ! the Fock matrices FI and FA
-
-    call Timing(dum1,dum2,time2(1),dum3)
-    if (.not. DoCholesky .or. (ALGO == 1)) then
-      call mma_allocate(PUVX,NFINT,Label='PUVX')
-      PUVX(:) = Zero
-    end if
-    call Get_D1I_RASSCF(CMO,D1I)
-
-    DoActive = .true.
-
-    if (DoCholesky .and. (ALGO == 2)) then
-      NTav = sum(nBas(1:nSym)*nAsh(1:nSym))
-      call mma_allocate(Qmat,NTav,Label='QMat')
-      QMat(:) = Zero
-    end if
-
-    IPR = 0
-    if (IPRLOC(2) == 4) IPR = 5
-    if (IPRLOC(2) == 5) IPR = 10
-    if (IPRLEV >= DEBUG) then
-      write(u6,*)
-      write(u6,*) ' D1A in AO basis in RASSCF bf TRACTL2 2'
-      write(u6,*) ' ---------------------'
-      write(u6,*)
-      iOff = 1
-      do iSym=1,nSym
-        iBas = nBas(iSym)
-        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-        iOff = iOff+iBas*iBas
-      end do
-    end if
-    call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
-    ! development checks of the second-order optimizer (MOLCAS_SO_CHECK=YES)
-    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Check(CMO,DMAT,FA,TUVX)
-
-    if (IPRLEV >= DEBUG) then
-      write(u6,*)
-      write(u6,*) ' D1A in AO basis in RASSCF af TRACTL2 2'
-      write(u6,*) ' ---------------------'
-      write(u6,*)
-      iOff = 1
-      do iSym=1,nSym
-        iBas = nBas(iSym)
-        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-        iOff = iOff+iBas*iBas
-      end do
-    end if
-
-    if ((.not. DoCholesky) .or. (ALGO == 1)) call mma_deallocate(PUVX)
-
-    call Timing(dum1,dum2,time2(2),dum3)
-    TimeTrans = TimeTrans+time2(2)-time2(1)
-
-    ! Compute the CI vectors and density matrices
-
-    call Timing(dum1,dum2,time3(1),dum3)
-    if (.not. l_casdft) then !the following is skipped in CASDFT-GLM
-
-      if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Put_dArray('Last orbitals',CMO,ntot2)
-
-      if (DoNECI .or. Do_CC_CI) then
-        ! The following is adapted from sxctl.f
-        ! In addition to writing the last RasOrb to disk, the current
-        ! orbitals have to be dumped *before* the CI step. The PERI
-        ! keyword writes only the orbitals from the last iteration.
-        IndType(:,:) = 0
-        do ISYM=1,NSYM
-          IndType(:,ISYM) = [NFRO(ISYM),NISH(ISYM),NRS1(ISYM),NRS2(ISYM),NRS3(ISYM),NDEL(ISYM),NBAS(ISYM)]
-          IndType(7,ISYM) = IndType(7,ISYM)-sum(IndType(1:6,ISYM))
-        end do
-        call mma_allocate(EDUM,NTOT,Label='EDum')
-        EDum(:) = Zero
-        write(VecTyp,'(A)')
-        VecTyp = '* RASSCF average (pseudo-natural) orbitals (Not final)'
-        LuvvVec = 50
-        LuvvVec = isfreeunit(LuvvVec)
-        call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
-        call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
-        call mma_deallocate(EDUM)
-        write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
-      end if
-
-      call CI_solver%run(actual_iter=actual_iter, &
-                           ifinal=ifinal, &
-                           iroot=iroot, &
-                           weight=weight, &
-                           CMO=CMO(:), &
-                           DIAF=DIAF(:), &
-                           D1I_AO=D1I(:), &
-                           D1A_AO=D1A(:), &
-                           TUVX=tuvx(:), &
-                           F_IN=FI(:), &
-                           D1S_MO=DSPN(:), &
-                           DMAT=DMAT(:), &
-                           PSMAT=pmat(:), &
-                           PAMAT=pa(:))
-
-      ! call triprt('twxy',' ',TUVX,nTri_Elem(nAc))
-      ! call triprt('P-mat 2',' ',PMAT,nTri_Elem(nAc))
-
-      EAV = Zero
-      do KROOT=1,NROOTS
-        EAV = EAV+ENER(IROOT(KROOT),ITER)*WEIGHT(KROOT)
-      end do
-
-      if (IPRLEV >= DEBUG) then
-        write(u6,*) 'EAV value in RASSCF after second call to CICTL:'
-        write(u6,*) EAV
-
-        write(u6,*) 'Printing matrices in RASSCF'
-        write(u6,*)
-        write(u6,*) ' CMO in RASSCF'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        ioff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          if (iBas /= 0) then
-            write(u6,*) 'Sym =',iSym
-            do i=1,iBas
-              write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
-            end do
-            iOff = iOff+(iBas*iBas)
-          end if
-        end do
-
-        write(u6,*)
-        write(u6,*) ' D1I in AO basis in RASSCF'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call wrtmat(D1I(ioff),iBas,iBas,iBas,iBas)
-          iOff = iOff+iBas*iBas
-        end do
-        write(u6,*)
-        write(u6,*) 'Total Charge :',Tot_Charge
-
-        call mma_allocate(Tmp1,nTot1,Label='Tmp1')
-        iComp = 1
-        iSyLbl = 1
-        iRc = -1
-        iOpt = ibset(ibset(0,sNoOri),sNoNuc)
-        Label = 'OneHam'
-        call RdOne(iRc,iOpt,Label,iComp,Tmp1,iSyLbl)
-        if (iRc /= 0) then
-          write(u6,*) 'SGFCIN: iRc from Call RdOne not 0'
-#         ifdef _FDE_
-          write(u6,*) 'Label = ',Label
-#         endif
-          write(u6,*) 'iRc = ',iRc
-          call Abend()
-        end if
-
-        write(u6,*)
-        write(u6,*) ' OneHam in AO basis in RASSCF'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call TriPrt(' ','(5G17.11)',Tmp1(iOff),iBas)
-          iOff = iOff+nTri_Elem(iBas)
-        end do
-
-        call mma_deallocate(Tmp1)
-        call Get_dScalar('PotNuc',potNuc)
-
-        write(u6,*)
-        write(u6,*) 'PotNuc :',PotNuc
-
-        write(u6,*)
-        write(u6,*) ' D1A in AO basis in RASSCF'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        iOff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-          iOff = iOff+iBas*iBas
-        end do
-      end if
-    else
-      call mma_allocate(FOCK,NACPAR,Label='Fock')
-      ! To fix the DS bug... I forgot to transform it to the AO basis... Agrrrrhhh!
-      if (iSpin == 1) then
-        if (IPRLEV >= DEBUG) write(u6,*) 'running a singlet. DSPN set to zero!'
-        DSPN(:) = Zero
-      end if
-      call mma_allocate(TmpDS,NACPAR,Label='TmpDS')
-      call mma_allocate(TmpD1S,NTOT2,Label='TmpD1S')
-      TmpDS(:) = DSPN(:)
-      if (NASH(1) /= NAC) call DBLOCK(TmpDS)
-      call Get_D1A_RASSCF(CMO,TmpDS,TmpD1S)
-      call mma_deallocate(TmpDS)
-      call CASDFT_terms(CMO,FOCK,FI,D1I,D1A,TmpD1S)
-      call mma_deallocate(TmpD1S)
-      call mma_deallocate(FOCK)
-    end if
-
-    !call TRIPRT('Averaged one-body density matrix, D, in RASSCF',' ',DMAT,NAC)
-    !call TRIPRT('Averaged one-body spin density matrix DS, RASSCF',' ',DSPN,NAC)
-    !call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
-    !call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
-
-    call Get_D1A_RASSCF(CMO,DMAT,D1A)
-    if (IPRLEV >= DEBUG) then
-      write(u6,*)
-      write(u6,*) ' D1A in AO basis in RASSCF bf SXCTL'
-      write(u6,*) ' ---------------------'
-      write(u6,*)
-      iOff = 1
-      do iSym=1,nSym
-        iBas = nBas(iSym)
-        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-        iOff = iOff+iBas*iBas
-      end do
-    end if
-    call Timing(dum1,dum2,time3(2),dum3)
-    TimeCIOpt = TimeCIOpt+time3(2)-time3(1)
-
-    !call rasscf_xml(Iter)
-    call rasscf_mcontrol(Iter)
-
-    ! SX-section
-
-    call Timing(dum1,dum2,time2(1),dum3)
-
-    if (IPRLEV >= DEBUG) then
-      write(u6,*) ' In RASSCF bf SXCTL'
-      call TRIPRT('Averaged one-body density matrix, D, in RASSCF',' ',DMAT,NAC)
-      call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
-      call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
-    end if
-    if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
-    if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
-    call Orbital_Step%step(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
-    if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
-    ! Under MPI all processes continue with rank 0's orbitals and take
-    ! rank 0's convergence decision (see Rank0_Sync)
-    call Rank0_Bcast(CMO)
-    call Rank0_Bcast(OCCN)
-    call Rank0_Bcast(ECAS)
-    call Rank0_Bcast(ROTMAX)
-    call Rank0_Bcast(CBLBM)
-    call Rank0_Bcast(THMAX)
-
-    if (IPRLEV >= DEBUG) then
-      write(u6,*)
-      write(u6,*) ' FI+FA in RASSCF after SXCTL'
-      write(u6,*) ' ---------------------'
-      write(u6,*)
-      iOff = 1
-      do iSym=1,nSym
-        iBas = nBas(iSym)
-        call TriPrt(' ',' ',FA(iOff),iBas)
-        iOff = iOff+nTri_Elem(iBas)
-      end do
-    end if
-
-    !GLM write(u6,*) 'ECAS in RASSCF after call to SXCTL',ECAS
-    if (IPRLEV >= DEBUG) then
-      write(u6,*)
-      write(u6,*) ' D1A in AO basis in RASSCF af SXCTL'
-      write(u6,*) ' ---------------------'
-      write(u6,*)
-      iOff = 1
-      do iSym=1,nSym
-        iBas = nBas(iSym)
-        call wrtmat(D1A(ioff),iBas,iBas,iBas,iBas)
-        iOff = iOff+iBas*iBas
-      end do
-    end if
-    ! SHANnon: active-active rotations between the orbital step and the next CI
-    ! (redundant for the CASSCF energy, so the same for both optimizers)
-    if (Key('SHAN') .and. (IFINAL == 0) .and. (ICIONLY == 0) .and. Solver_Has_CI_Vectors()) then
-      ! the orbital step restored earlier orbitals and CI vectors (SECOnd guard)
-      if (Orbital_Step%restored()) call Shannon_Restored(CMO,ECAS)
-      call Shannon_Start(CMO,OCCN,DMAT,NCONF,ITER)
-    end if
-    call Get_D1A_RASSCF(CMO,DMAT,D1A)
-    CASDFT_Funct = Zero
-    if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Get_dScalar('CASDFT energy',CASDFT_Funct)
-
-    DE = (ECAS+CASDFT_Funct)-ECAS1
-    ECAS1 = ECAS+CASDFT_Funct
-
-    if (NAC == 0) EAV = ECAS
-
-    if ((KSDFT(1:3) /= 'SCF') .and. (KSDFT(1:3) /= 'PAM')) then
-      if (nConf == 1) then
-        EAV = ECAS
-      else
-        EAV = EAV-VIA_DFT-HALFQ
-      end if
-    end if
-
-    if (ITER == 1) DE = Zero
-    call Timing(dum1,dum2,time2(2),dum3)
-    TimeOrb = TimeOrb+time2(2)-time2(1)
-    TMXTOT = max(TMXTOT,THMAX)
-
-    ! Save energies and convergence parameters
-
-    CONV(1,ITER) = ECAS
-    CONV(2,ITER) = ESX
-    CONV(3,ITER) = CMAX
-    CONV(4,ITER) = DE
-    CONV(5,ITER) = CBLBM
-    CONV(6,ITER) = ROTMAX
-    IAD15 = IADR15(6)
-    call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
-    call DDAFILE(JOBIPH,1,CONV,6*mxIter,IAD15)
-#   ifdef _HDF5_
-    call mh5_put_attr(wfn_iter,Iter)
-    call mh5_put_dset(wfn_energy,ENER(1,Iter))
-#   endif
-
-    ! Print output of energies and convergence parameters
-
-    call Timing(dum1,dum2,time0(2),dum3)
-    time0(2) = time0(2)-time0(1)
-    ! Character indicating unconvergence/convergence criterion fulfilled:
-    CTHRE = ' '
-    CTHRSX = ' '
-    CTHRTE = ' '
-    if (abs(DE) > THRE) CTHRE = '*'
-    if (abs(CBLBM) > THRSX) CTHRSX = '*'
-    if (abs(ROTMAX) > THRTE) CTHRTE = '*'
-    IROT = 0
-    if (NROOTS == 1) IROT = IROOT(1)
-    if ((IPRLEV >= 2) .and. (IPRLEV <= 3) .and. (.not. lOPTO)) then
-      !----------------------------------
-      ! Shift total energies (BOR 070411)
-      if ((iter == 1) .and. (ICIONLY == 0)) then
-        kau = int(ECAS*1.0e-3_wp)
-        EVAC = 1.0e3_wp*real(kau,kind=wp)
-        if (kau /= 0) then
-          write(u6,'(6x,A,f23.2,A)') 'Total energies have been shifted. Add ',EVAC,' au'
-        end if
-      end if
-      !----------------------------------
-      ihh = int(time0(2)/3600)
-      imm = int(time0(2)-ihh*3600)/60
-      iss = int(time0(2)-ihh*3600-imm*60)
-      ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
-      if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
-        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
-        write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
-      else
-        write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
-                      SXSHFT,TMIN,QNSTEP,QNUPDT,ihh,':',imm,':',iss
-        if (Last_Info%Summary /= '') write(u6,'(13X,A)') trim(Label_CI)//': '//trim(Last_Info%Summary)
-      end if
-    else if (IPRLEV >= 4) then
-      write(u6,'(6X,A,I4)') 'Energy statistics and convergence in iteration',ITER
-      write(u6,'(6X,A,10X,F26.6)') 'Average of CI energies',EAV-EVAC
-      write(u6,'(6X,A,F26.6)') 'Complete active space SCF energy',ECAS-EVAC
-      write(u6,'(6X,A,17X,F26.6)') 'Super-CI energy',ESX
-      write(u6,'(6X,A,12X,F26.6,3X,A1)') 'RASSCF energy change',DE,CTHRE
-      write(u6,'(6X,A,I1,A1,2I3,F19.6)') 'Maximum BLB matrix element(sym=',ISYMBB,')',IBLBM,JBLBM,CBLBM
-      write(u6,'(6X,A,10X,F26.6,3X,A1)') 'Max rotation parameter',ROTMAX,CTHRSX
-      write(u6,'(6X,A,14X,F26.6,3X,A1)') 'Max rotation angle',THMAX,CTHRTE
-      write(u6,'(6X,A,3X,F26.6)') 'Max change in MO coefficients',CMAX
-    end if
-#   ifdef _FDE_
-    ! Embedding
-    if (embpot) then
-      Eemb = embPotEneMODensities(D1I,D1A,embInt,nBas,nTot2,nSym)
-      write(u6,*) 'E from embedding potential (<Psi|v_emb|Psi>): ',Eemb
-    end if
-#   endif
-    !GLM some additional printout for MC-PDFT
-
-    if (l_casdft) then
-      CASDFT_E = ECAS-EVAC+CASDFT_Funct
-      call print_mcpdft(CASDFT_E)
-    end if
-
-    ! Compare RASSCF energy and average CI energy
-
-    DIFFE = abs((ECAS-EAV)/ECAS)
-    if (l_casdft) then
-      write(u6,'(6X,A)') repeat('=',80)
-      write(u6,'(10X,A)') 'This is a POST-SCF correction using a modified  Hamiltonian.'
-      write(u6,'(10X,A)') 'The RASSCF energy has been corrected and it will differ from'
-      write(u6,'(10X,A)') 'the preceding CI energy.'
-      write(u6,'(6X,A)') repeat('=',80)
-    else
-      ! How well the solver's energy and the RASSCF energy from its density
-      ! matrices agree; approximate solvers (DMRG, ...) get advice, not a stop
-      DIFFETol = Solver_Energy_Tolerance()
-      Approximate = (DIFFETol >= 1.0e-6_wp)
-      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. (.not. (Approximate .and. Key('CION')))) then
-        write(u6,'(6X,A)') repeat('=',120)
-        if (Label_CI == 'CI') then
-          call WarningMessage(2,'Rasscf and CI energies differ.')
-          write(u6,'(6X,A,I11)') 'iteration           ',ITER
-          write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-        else
-          call WarningMessage(2,trim(Label_CI)//'SCF and '//trim(Label_CI)//' energies differ.')
-          write(u6,'(6X,A,I11)') 'iteration           ',ITER
-          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI)),ECAS
-        end if
-        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI)),EAV
-        write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-        if (Approximate) then
-          write(u6,*) 'About this difference:'
-          write(u6,*) '1) If possible, consider a more accurate solution (e.g. a larger M value)'
-          write(u6,*) '2) Severe convergence problems. Maybe active'
-          write(u6,*) '   space is unsuitable for this system?'
-          write(u6,'(6X,A)') repeat('=',120)
-          if (DIFFE > 5.0e-4_wp) then
-            write(u6,*)
-            write(u6,*) 'Warning : '
-            write(u6,*) ' Relative difference is near unacceptable'
-            write(u6,*) ' If possible, consider a more accurate solution (e.g. a larger M value)'
-            write(u6,*)
-          end if
-        else
-          write(u6,*) 'Severe convergence problems. Maybe the active'
-          write(u6,*) '   space is unsuitable for this system?'
-          write(u6,'(6X,A)') repeat('=',120)
-          if (DIFFE > 1.0e-4_wp) then
-            write(u6,*)
-            write(u6,'(6X,A)') 'The program has to stop !!!'
-            write(u6,*)
-            write(u6,'(6X,A)') repeat('=',120)
-            write(u6,*)
-            ITERM = 99
-            exit outer
-          end if
-        end if
-      end if
-    end if
-
-    if (write_orb_per_iter .and. king()) then
-      call copy_(real_path('RASORB'),real_path('ITERORB.'//str(actual_iter)))
-#     ifdef _HDF5_
-      call copy_(real_path('RASWFN'),real_path('RASWFN.'//str(actual_iter)))
-#     endif
-    end if
-
-    ! Convergence check:
-    ! check is done on largest BLB matrix
-    ! element (CBLBM), on difference in
-    ! average energy, DE and on maximum value of non-
-    ! diagonal rotation matrix element.
-    !
-    !*******************************************************************
-    !*******************************************************************
-    ! IF CIONLY calculation the convergence is skipped
-    !*******************************************************************
-    !*******************************************************************
-
-    if (IFINAL == 1) exit outer
-    if (DE > One) then
-      call StatusLine('RASSCF: ','No convergence.')
-      write(u6,*)
-      write(u6,'(6X,A)') repeat('=',120)
-      call WarningMessage(2,'Rasscf energy diverges.')
-      write(u6,'(6X,A,I11)') 'iteration           ',ITER
-      write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-      write(u6,'(6X,A,F22.10)') 'energy difference   ',DE
-      write(u6,'(6X,A)') repeat('=',120)
-      write(u6,*)
-      write(u6,'(6X,A)') '!!! The program was forced to stop !!!'
-      write(u6,*)
-      write(u6,'(6X,A)') repeat('=',120)
-      write(u6,*)
-      ITERM = 99
-      exit outer
-    else if (ITER < MAXIT) then
-      write(STLNE2,'(A12,I3)') 'Iteration ',ITER
-      call StatusLine('RASSCF converged: ',STLNE2)
-      if (abs(DE) > THRE) cycle outer
-      if (abs(CBLBM) > THRSX) cycle outer
-      if (abs(ROTMAX) > THRTE) cycle outer
-      if ((ITER <= 3) .and. (ICIONLY == 0)) cycle outer  ! 3->0 checking
-      if (.not. TrkConv) cycle outer  ! SHANnon + TRACk: orbitals still tracking the I_tot minimum
-      if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'Convergence after',ITER,' iterations'
-      if (IPRLEV >= DEBUG) then
-        write(u6,*)
-        write(u6,*) ' CMO in RASSCF after convergence printout'
-        write(u6,*) ' ---------------------'
-        write(u6,*)
-        ioff = 1
-        do iSym=1,nSym
-          iBas = nBas(iSym)
-          if (iBas /= 0) then
-            write(u6,*) 'Sym =',iSym
-            do i=1,iBas
-              write(u6,*) (CMO(ioff+iBas*(i-1)+j),j=0,iBas-1)
-            end do
-            iOff = iOff+(iBas*iBas)
-          end if
-        end do
-      end if
-      IFINAL = 1
-      call Add_Info('RASSCF_ITER',[real(ITER,kind=wp)],1,8)
-      !call Add_Info('RASSCF_THMX',TMXTOT,1,5)
-    else
-      if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'No convergence after',ITER,' iterations'
-      write(STLNE2,'(A12,I3)') 'Iteration ',ITER
-      call StatusLine('RASSCF max iter: ',STLNE2)
-      IFINAL = 1
-      ITERM = 16
-    end if
-  end do outer
-
-  104 format(6X,I3,I4,I5,I5,F15.8,ES12.2,A1,ES10.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I5,A1,I2.2,A1,I2.2)
-
-end subroutine Two_Step_Optimizer
 
 subroutine Finalize()
 

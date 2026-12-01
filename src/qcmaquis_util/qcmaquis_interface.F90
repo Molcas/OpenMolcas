@@ -166,7 +166,7 @@ subroutine qcmaquis_interface_init(nel,L,spin,irrep,nsym,L_per_sym,conv_thresh,m
   unused_var(conv_thresh)
   unused_var(m)
   unused_var(nsweeps)
-  unused_var(project_name)
+  unused_var(_str(project_name))
   unused_var(meas_2rdm)
   unused_var(iroot)
   unused_var(thre)
@@ -177,7 +177,7 @@ end subroutine qcmaquis_interface_init
 subroutine qcmaquis_interface_init_checkpoint(checkpoint)
   character(len=*), intent(in) :: checkpoint
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_init_checkpoint')
-  unused_var(checkpoint)
+  unused_var(_str(checkpoint))
 end subroutine qcmaquis_interface_init_checkpoint
 
 subroutine qcmaquis_interface_measure_and_save_trans3rdm(state,bra_state)
@@ -197,7 +197,7 @@ subroutine qcmaquis_interface_prepare_hirdm_template(filename,state,tpl,state_j)
   integer(kind=c_int), intent(in) :: tpl
   integer(kind=iwp), intent(in), optional :: state_j
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_prepare_hirdm_template')
-  unused_var(filename)
+  unused_var(_str(filename))
   unused_var(state)
   unused_var(tpl)
   if (present(state_j)) return
@@ -226,7 +226,7 @@ end subroutine qcmaquis_interface_read_rdm_full
 subroutine qcmaquis_interface_remove_param(key)
   character(len=*), intent(in) :: key
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_remove_param')
-  unused_var(key)
+  unused_var(_str(key))
 end subroutine qcmaquis_interface_remove_param
 
 subroutine qcmaquis_interface_rotate_rdms(ket,bra,rdmRank,rotMat,doInverseRot)
@@ -262,15 +262,15 @@ subroutine qcmaquis_interface_run_starting_guess(nstates,do_fiedler,do_cideas,fi
   unused_var(nstates)
   unused_var(do_fiedler)
   unused_var(do_cideas)
-  unused_var(fiedler_order_str)
+  unused_var(allocated(fiedler_order_str))
   if (present(hf_occupations)) return
 end subroutine qcmaquis_interface_run_starting_guess
 
 subroutine qcmaquis_interface_set_param(key,value_)
   character(len=*), intent(in) :: key, value_
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_set_param')
-  unused_var(key)
-  unused_var(value_)
+  unused_var(_str(key))
+  unused_var(_str(value_))
 end subroutine qcmaquis_interface_set_param
 
 subroutine qcmaquis_interface_set_state(state)
@@ -282,7 +282,7 @@ end subroutine qcmaquis_interface_set_state
 subroutine qcmaquis_interface_stdout(filename)
   character(len=*), intent(in) :: filename
   call Backend_Not_Available('QCMaquis','qcmaquis_interface_stdout')
-  unused_var(filename)
+  unused_var(_str(filename))
 end subroutine qcmaquis_interface_stdout
 
 subroutine qcmaquis_interface_update_integrals(oneint,twoint,corenergy)
@@ -307,8 +307,8 @@ subroutine remove_comment(instring,comment_string)
   character(len=*), intent(inout) :: instring
   character(len=*), intent(in) :: comment_string
   call Backend_Not_Available('QCMaquis','remove_comment')
-  unused_var(instring)
-  unused_var(comment_string)
+  unused_var(_str(instring))
+  unused_var(_str(comment_string))
 end subroutine remove_comment
 
 end module qcmaquis_interface

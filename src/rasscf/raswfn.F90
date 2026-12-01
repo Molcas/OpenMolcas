@@ -203,11 +203,11 @@ subroutine cre_raswfn(With_CI_Vectors,With_State_Files)
     call mh5_init_attr(wfn_dmrg_checkpoint,'DESCRIPTION','QCMaquis checkpoint directory names for each root in [NROOTS].')
   end if
 
-#else
+# else
   logical(kind=iwp), intent(in) :: With_CI_Vectors, With_State_Files
   unused_var(With_CI_Vectors)
   unused_var(With_State_Files)
-#endif
+# endif
 end subroutine cre_raswfn
 
 end module RASWfn

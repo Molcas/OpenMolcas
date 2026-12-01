@@ -36,6 +36,8 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !           active Fock matrix                                     *
 ! D1A     : array of real*8                                        *
 !           active one-body density matrix in AO basis             *
+! THMAX   : largest rotation angle of this step; unchanged in the   *
+!           final iteration (IFINAL=1), which does not rotate      *
 ! IFINAL  : integer                                                *
 !           termination flag                                       *
 !                                                                  *
@@ -63,8 +65,8 @@ use Cho_CAS_Drv_Mod, only: CHO_CAS_DRV
 use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
-use rasscf_global, only: ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, &
-                         l_casdft, NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
+use rasscf_global, only: ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, NAC, nDimSX, &
+                         nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
 use RAS_Solver, only: Set_Active_Fock_FA, Solver_Allows_Orbital_Change, Solver_Has_CI_Vectors
 use MCSCF_Optimizer, only: SX_Reset_QN
 use PrintLevel, only: DEBUG
@@ -81,9 +83,8 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), THMAX
 real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
-real(kind=wp), intent(out) :: THMAX
 integer(kind=iwp), intent(in) :: IFINAL
 integer(kind=iwp) :: IC, iDisk, IndType(7,8), iPrLev, iRC, iRef, iWay, kMax, LCSXI, LuvvVec, MIAAE, &
                      MNO, NAEAE, NAOAE, NCR1, NIAIA, nP2Act, NQ, NSXS

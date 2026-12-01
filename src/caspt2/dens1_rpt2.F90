@@ -29,6 +29,7 @@ use caspt2_global, only: iPrGlb
 use caspt2_module, only: DMRG, DoCumulant, iSCF, jState, mState, nAshT, nG1
 use qcmaquis_interface, only: qcmaquis_interface_get_1rdm_full
 use InputData, only: Input
+use CheMPS2_Interface, only: chemps2_load2pdm
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6

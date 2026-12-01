@@ -136,9 +136,15 @@ contains
   procedure :: restored => WMK_Restored
 end type WMK_Step_t
 
-public :: WMK_Print_Settings, WMK_Step_t
+public :: Create_WMK_Step, WMK_Print_Settings, WMK_Step_t
 
 contains
+
+!> Make Step a WMK orbital step (Step must not be allocated)
+subroutine Create_WMK_Step(Step)
+  class(Orbital_Step_t), allocatable, intent(inout) :: Step
+  allocate(WMK_Step_t :: Step)
+end subroutine Create_WMK_Step
 
 !> The orbital step of OPTImizer = SECOnd: super-CI (SXCTL) in the final
 !> iteration, for unsupported cases (SO_Supported) and before the switch
@@ -154,9 +160,8 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use Constants, only: One
   use Definitions, only: RtoB
   class(WMK_Step_t), intent(inout) :: this
-  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
+  real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
-  real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: iRc, MaxDbl, nNeed
   real(kind=wp) :: Def, Def_Irr(8), Def_Irr_Sw(8), Def_Sw, Def_SX
@@ -326,7 +331,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
                       Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t
-  use RAS_Solver, only: Problem, Solver, Solver_State_RDMs
+  use RAS_Solver, only: Problem, Solver_Solve, Solver_State_RDMs
   use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, TMIN, Weight
   use CI_Input, only: NACTEL
   use Orbital_Spaces, only: nTot, nTot1, nTot2
@@ -340,7 +345,8 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   ! Tim: development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
   real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, T0, Tim(8), XMax
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
-  real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Wm(:,:), Xm(:,:)
+  real(kind=wp), allocatable :: At(:,:), C0(:), Dp(:), G(:,:), Pcur(:), Rm(:,:), Tm(:,:), Uint(:,:), Um(:,:), Unit_M(:,:), &
+                                Wm(:,:), Xm(:,:)
 
   ! the densities and orbitals of this macroiteration (before SXCTL,
   ! which reorders P)
@@ -368,6 +374,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_allocate(Wm,nOrbT,nOrbT,Label='Wm')
   call mma_allocate(Xm,nOrbT,nOrbT,Label='Xm')
   call mma_allocate(Uint,nOrbT,nOrbT,Label='Uint')
+  ! the unit matrix: an array, not a function result of size (nOrbT,nOrbT)
+  ! (nvfortran sized such a result with a stale nOrbT and wrote past its end)
+  call mma_allocate(Unit_M,nOrbT,nOrbT,Label='Unit_M')
+  Unit_M(:,:) = Zero
+  do i=1,nOrbT
+    Unit_M(i,i) = One
+  end do
   ! non-redundant rotations (all), and the internal ones (active-inactive)
   nPar = 0
   nInt = 0
@@ -399,18 +412,21 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
 
   ! 1. internal optimization with the exact energy
-  Uint(:,:) = Ident()
+  Uint(:,:) = Unit_M(:,:)
   if (nInt > 0) then
     if (Dbg_Print) write(u6,'(1X,A)') 'WMK internal optimization:  iter      E              |g_int|'
     do iInt=1,this%Max_Internal
-      Um(:,:) = Ident()
+      Um(:,:) = Unit_M(:,:)
       call SO_Gradient_T(Um,G,At)
       GNorm = Zero
       do i=1,nInt
         GNorm = GNorm+G(Ip(i),Iq(i))**2
       end do
       GNorm = sqrt(GNorm)
-      if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Ident()),GNorm
+      if (Dbg_Print) then
+        Tm(:,:) = Um(:,:)-Unit_M(:,:)
+        write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Tm),GNorm
+      end if
       if (GNorm < 1.0e-6_wp) exit
       call Tick(5)
       call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
@@ -427,8 +443,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end if
 
   ! 2. micro-iterations on E^(2)(T)
-  Um(:,:) = Ident()
-  E2Old = SO_E2_Orbital(Um-Ident())
+  Um(:,:) = Unit_M(:,:)
+  Tm(:,:) = Zero
+  E2Old = SO_E2_Orbital(Tm)
   ! trust region of the macroiteration: actual against predicted change
   if (this%Have_Prev) then
     ! a vanishing predicted change carries no information (0/0): keep the radius
@@ -447,6 +464,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   this%E_Prev = E2Old
   this%At_Boundary = .false.
   E2 = E2Old
+  GThr = Zero
   if (Dbg_Print) write(u6,'(1X,A)') 'WMK micro-iterations:  iter      E^(2)            dE          |g_orb|    max|dR|'
   do iMicro=1,this%Max_Micro
     call SO_Gradient_T(Um,G,At)
@@ -468,13 +486,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     do k=1,30
       call Expm(Rm,Xm)
       call SO_SymGemm('BB','N','N',One,Um,Xm,Zero,Wm)
-      if (maxval(abs(Wm-Ident())) <= this%Trust_Tot) exit
+      if (Max_Abs_Diff(nOrbT,Wm,Unit_M) <= this%Trust_Tot) exit
       Rm(:,:) = Half*Rm(:,:)
       XMax = Half*XMax
       this%At_Boundary = .true.
     end do
     Um(:,:) = Wm(:,:)
-    Tm(:,:) = Um(:,:)-Ident()
+    Tm(:,:) = Um(:,:)-Unit_M(:,:)
     call Tick(5)
     call CI_Step(Tm)
     call Tick(4)
@@ -512,6 +530,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_deallocate(Wm)
   call mma_deallocate(Xm)
   call mma_deallocate(Uint)
+  call mma_deallocate(Unit_M)
   call mma_deallocate(Pp)
   call mma_deallocate(Pq)
   call mma_deallocate(Ip)
@@ -527,15 +546,6 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     T0 = T1
   end subroutine Tick
 
-  function Ident() result(Id)
-    real(kind=wp) :: Id(nOrbT,nOrbT)
-    integer(kind=iwp) :: m
-    Id(:,:) = Zero
-    do m=1,nOrbT
-      Id(m,m) = One
-    end do
-  end function Ident
-
   !> Y = exp(X), see Mat_Expm
   subroutine Expm(X,Y)
     real(kind=wp), intent(in) :: X(nOrbT,nOrbT)
@@ -550,14 +560,21 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     real(kind=wp), intent(in) :: Uc(nOrbT,nOrbT), Atc(nOrbT,nOrbT), Gc(nOrbT,nOrbT), Trst
     real(kind=wp), intent(out) :: dR(nOrbT,nOrbT), XMx
     integer(kind=iwp) :: m
-    ! QZ, QZ1: no BFGS correction for WMK
-    real(kind=wp) :: DMx, QZ(nP,0), QZ1(0), XMx2
-    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:)
+    real(kind=wp) :: DMx, XMx2
+    ! QZ, QZ1: no BFGS correction for WMK (nQN = 0); allocated with size 1
+    ! as in SOSCI_Second_Order, no zero-size automatic arrays
+    real(kind=wp), allocatable :: dR2(:,:), Hd(:), HRc(:,:), QZ(:,:), QZ1(:)
+    call mma_allocate(QZ,nP,1,Label='QZ')
+    call mma_allocate(QZ1,1,Label='QZ1')
+    QZ(:,:) = Zero
+    QZ1(:) = Zero
     call AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,0,QZ,QZ,QZ1,QZ1)
+    call mma_deallocate(QZ)
+    call mma_deallocate(QZ1)
     if (SO_Check_Requested()) then
       call mma_allocate(dR2,nOrbT,nOrbT,Label='dR2')
       call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR2,XMx2)
-      write(u6,'(1X,A,2ES12.4,A,ES12.4)') 'WMK AH check: max|dR| Davidson/dense',XMx,XMx2,'  max|diff|',maxval(abs(dR-dR2))
+      write(u6,'(1X,A,2ES12.4,A,ES12.4)') 'WMK AH check: max|dR| Davidson/dense',XMx,XMx2,'  max|diff|',Max_Abs_Diff(nOrbT,dR,dR2)
       ! exact Hessian diagonal at U = 1 against unit-vector products (at the current U)
       call mma_allocate(Hd,nP,Label='Hd')
       call mma_allocate(HRc,nOrbT,nOrbT,Label='HRc')
@@ -570,7 +587,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         call SO_HessVec_T(Uc,Atc,dR2,HRc)
         DMx = max(DMx,abs(HRc(Lp(m),Lq(m))-Hd(m)))
       end do
-      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',maxval(abs(Uc-Ident()))
+      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',Max_Abs_Diff(nOrbT,Uc,Unit_M)
       call mma_deallocate(Hd)
       call mma_deallocate(HRc)
       call mma_deallocate(dR2)
@@ -660,7 +677,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call DSWAP_(NACPR2,Problem%g2,1,g2,1)
     Problem%E_Core = Ec2
     Problem%Restart = .true.
-    call Solver%solve(Problem,Energy,CI_Info)
+    call Solver_Solve(Energy,CI_Info)
     call DSWAP_(NACPAR,Problem%h1,1,h1,1)
     call DSWAP_(NACPR2,Problem%g2,1,g2,1)
     Problem%E_Core = E_Save
@@ -701,13 +718,18 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call mma_allocate(Up,nOrbT,nOrbT,Label='Up')
     call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
     Eps = 1.0e-4_wp
-    E0 = SO_E2_Orbital(Um-Ident())
-    call Expm(Eps*Rm,Xm)
+    Up(:,:) = Um(:,:)-Unit_M(:,:)
+    E0 = SO_E2_Orbital(Up)
+    HR(:,:) = Eps*Rm(:,:)
+    call Expm(HR,Xm)
     call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Up,nOrbT)
-    Ep = SO_E2_Orbital(Up-Ident())
-    call Expm(-Eps*Rm,Xm)
+    Up(:,:) = Up(:,:)-Unit_M(:,:)
+    Ep = SO_E2_Orbital(Up)
+    HR(:,:) = -Eps*Rm(:,:)
+    call Expm(HR,Xm)
     call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Up,nOrbT)
-    Em = SO_E2_Orbital(Up-Ident())
+    Up(:,:) = Up(:,:)-Unit_M(:,:)
+    Em = SO_E2_Orbital(Up)
     call SO_HessVec_T(Um,At,Rm,HR)
     gv = Zero
     vHv = Zero
@@ -1177,6 +1199,20 @@ end subroutine Mat_Expm
 !> SO_Dense, irrep-blocked); THMAX = max|W - 1|, and ROTMAX (the convergence
 !> test of RASSCF, set by SXCTL for its super-CI step) = the largest element
 !> of W - 1 with its sign
+!> max |A - B| over all elements of two n x n matrices (no array temporary)
+function Max_Abs_Diff(n,A,B) result(XMx)
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(in) :: A(n,n), B(n,n)
+  real(kind=wp) :: XMx
+  integer(kind=iwp) :: i, j
+  XMx = Zero
+  do j=1,n
+    do i=1,n
+      XMx = max(XMx,abs(A(i,j)-B(i,j)))
+    end do
+  end do
+end function Max_Abs_Diff
+
 subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2

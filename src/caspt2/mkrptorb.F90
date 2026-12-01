@@ -35,6 +35,8 @@ use InputData, only: Input
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_rotate_rdms
 use Rank0_Sync, only: Rank0_Bcast
+use Block_Interface, only: block_tran2pdm, block_tran3pdm
+use CheMPS2_Interface, only: chemps2_tran2pdm, chemps2_tran3pdm
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

@@ -37,8 +37,8 @@ subroutine qcmaquis_mpssi_get_onetdm_spin(bra_name,bra_state,ket_name,ket_state,
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_get_onetdm_spin')
   tdmaa(1) = Zero
   tdmbb(1) = Zero
-  unused_var(bra_name)
-  unused_var(ket_name)
+  unused_var(_str(bra_name))
+  unused_var(_str(ket_name))
   unused_var(bra_state)
   unused_var(ket_state)
   unused_var(size)
@@ -48,7 +48,7 @@ subroutine qcmaquis_mpssi_init(project_names,states,nstates,n_projects)
   character(len=*), intent(in) :: project_names(*)
   integer(kind=iwp), intent(in) :: n_projects, states(*), nstates(n_projects)
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_init')
-  unused_var(project_names(1))
+  unused_var(_str(project_names(1)))
   unused_var(states(1))
   unused_var(nstates)
 end subroutine qcmaquis_mpssi_init
@@ -60,8 +60,8 @@ function qcmaquis_mpssi_overlap(bra_name,bra_state,ket_name,ket_state,su2u1) res
   real(kind=c_double) :: res
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_overlap')
   res = Zero
-  unused_var(bra_name)
-  unused_var(ket_name)
+  unused_var(_str(bra_name))
+  unused_var(_str(ket_name))
   unused_var(bra_state)
   unused_var(ket_state)
   unused_var(su2u1)
@@ -72,7 +72,7 @@ subroutine qcmaquis_mpssi_rotate(pname,state,t,t_size,scale_inactive,Ms)
   integer(kind=iwp), intent(in) :: state, t_size, Ms
   real(kind=wp), intent(in) :: t(*), scale_inactive
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_rotate')
-  unused_var(pname)
+  unused_var(_str(pname))
   unused_var(state)
   unused_var(t(1))
   unused_var(t_size)
@@ -85,7 +85,7 @@ subroutine qcmaquis_mpssi_transform(pname,state,Ms)
   integer(kind=iwp), intent(in) :: state
   integer(kind=iwp), intent(in), optional :: Ms
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_transform')
-  unused_var(pname)
+  unused_var(_str(pname))
   unused_var(state)
   if (present(Ms)) return
 end subroutine qcmaquis_mpssi_transform
