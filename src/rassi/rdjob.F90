@@ -26,11 +26,10 @@ use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
 use CI_Lib_States, only: CI_Space_Rd_H5
 use Cntrl, only: NDET, NROOTS, QDPT2SC
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
+use qcmaquis_info, only: qcm_group_names, qcm_prefixes
 #endif
-#ifdef _DMRG_
-use qcmaquis_info, only: qcm_group_names, qcm_prefixes, qcmaquis_info_init
+use qcmaquis_info, only: qcmaquis_info_init
 use rasscf_global, only: doDMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -44,19 +43,16 @@ real(kind=wp) :: E, ENUCDUMMY, HIJ
 logical(kind=iwp) :: Found, GAS, ISZERO
 real(kind=wp), allocatable :: EJOB(:), EREAD(:), H_Eff(:), Weight(:)
 #ifdef _HDF5_
-integer(kind=iwp) :: ref_iSpin, ref_nactel, ref_nash(mxSym), ref_nBas(mxSym), ref_nconf, ref_ndel(mxSym), ref_ndet, ref_nelec3, &
-                     ref_nfro(mxSym), ref_nhole1, ref_nish(mxSym), ref_nroots, ref_nrs1(mxSym), ref_nrs2(mxSym), ref_nrs3(mxSym), &
-                     ref_nssh(mxSym), ref_nstates, ref_nSym, ref_stSym, refwfn_id
+integer(kind=iwp) :: idx, ref_iSpin, ref_nactel, ref_nash(mxSym), ref_nBas(mxSym), ref_nconf, ref_ndel(mxSym), ref_ndet, &
+                     ref_nelec3, ref_nfro(mxSym), ref_nhole1, ref_nish(mxSym), ref_nroots, ref_nrs1(mxSym), ref_nrs2(mxSym), &
+                     ref_nrs3(mxSym), ref_nssh(mxSym), ref_nstates, ref_nSym, ref_stSym, refwfn_id
+character(len=300) :: WorkDir
 character(len=21) :: pt2_e_string
 character(len=16) :: molcas_module
 character(len=8) :: heff_string
 integer(kind=iwp), allocatable :: ref_rootid(:), root2state(:)
 real(kind=wp), allocatable :: ref_energies(:), ref_Heff(:,:)
 character, allocatable :: typestring(:)
-#endif
-#ifdef _DMRG_
-integer(kind=iwp) :: idx
-character(len=300) :: WorkDir
 #endif
 
 #ifdef _HDF5_
@@ -115,13 +111,9 @@ if (mh5_is_hdf5(jbname(job))) then
   ref_nash(1:nIrrep) = ref_nrs1(1:nIrrep)+ref_nrs2(1:nIrrep)+ref_nrs3(1:nIrrep)
   call mma_deallocate(typestring)
 
-# ifdef _DMRG_
   if ((.not. mh5_exists_dset(refwfn_id,'CI_VECTORS')) .and. (.not. doDMRG)) then
     ! Leon: TODO: This must be also extended for other DMRG interfaces
     ! than QCMaquis
-# else
-  if (.not. mh5_exists_dset(refwfn_id,'CI_VECTORS')) then
-# endif
     write(u6,'(1X,A)') 'The HDF5 file does not contain CI vectors,'
     write(u6,'(1X,A)') 'make sure it was created by rasscf/caspt2.'
     call AbEnd()
@@ -225,7 +217,6 @@ if (mh5_is_hdf5(jbname(job))) then
   end if
   call mma_deallocate(root2state)
 
-# ifdef _DMRG_
   call get_environment_variable('WorkDir',WorkDir)
   ! Leon 5/12/2016: Fetch QCMaquis checkpoint names if requested
   if (doDMRG) then
@@ -262,7 +253,6 @@ if (mh5_is_hdf5(jbname(job))) then
       call Quit_OnUserError()
     end if
   end if
-# endif
   if (ref_nsym /= nIrrep) then
     call WarningMessage(2,'NSYM not consistent with RunFile')
     call Quit_OnUserError()
@@ -324,15 +314,11 @@ if (mh5_is_hdf5(jbname(job))) then
     write(u6,'(A,I9)') '  STATE IRREP:        ',IRREP(JOB)
     write(u6,'(A,I9)') '  SPIN MULTIPLICITY:  ',MLTPLT(JOB)
     write(u6,'(A,I9)') '  ACTIVE ELECTRONS:   ',NACTE(JOB)
-#   ifdef _DMRG_
     if (.not. doDMRG) then
-#   endif
       write(u6,'(A,I9)') '  MAX RAS1 HOLES:     ',NHOLE1(JOB)
       write(u6,'(A,I9)') '  MAX RAS3 ELECTRONS: ',NELE3(JOB)
       write(u6,'(A,I9)') '  NR OF CONFIG:       ',NCONF(JOB)
-#   ifdef _DMRG_
     end if
-#   endif
   end if
   if (IPGLOB >= 3) write(u6,*) '  Wave function type WFTYPE=',WFTYPE
 
@@ -346,13 +332,11 @@ else
   ! For JOBIPH/JOBMIX formatted job files
   !
   !*********************************************************************
-# ifdef _DMRG_
   if (doDMRG) then
     call WarningMessage(3,'QCMaquis requires checkpoint names from JOBxxx. This works only with HDF5 JobIph files. Please make '// &
                         'sure you use a .h5 file as JOBxxx.')
     call abend()
   end if
-# endif
   if (IPGLOB >= 2) then
     if (JOB == 1) then
       write(u6,*)
@@ -423,15 +407,11 @@ else
   call mma_allocate(EREAD,NSTATE,Label='EREAD')
   do I=1,NSTAT(JOB)
     ISTATE = ISTAT(JOB)-1+I
-#   ifdef _DMRG_
     if (doDMRG) then
       E = EJOB(LROOT(ISTATE)-ISTAT(JOB)+1+MXROOT*(NMAYBE-1))
     else
-#   endif
       E = EJOB(LROOT(ISTATE)+MXROOT*(NMAYBE-1))
-#   ifdef _DMRG_
     end if
-#   endif
     EREAD(istate) = E
   end do
   call mma_deallocate(EJOB)

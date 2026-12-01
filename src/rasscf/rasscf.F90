@@ -58,7 +58,7 @@ use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter
 use filesystem, only: copy_, real_path
-use generic_CI, only: CI_solver_t
+use generic_CI, only: CI_Solver_Run, CI_solver_t
 use fciqmc, only: DoNECI, fciqmc_solver_t, tGUGA_in
 use fciqmc_read_RDM, only: dump_fciqmc_mats
 use para_info, only: king
@@ -77,11 +77,11 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CMAX, Conv, DE, DoDMRG, DoFCIDump, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, iBLBM, &
-                         ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, iSave_Exp, &
-                         iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, NACPR2, &
-                         NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, &
-                         THRTE, TMin, Tot_Charge, VIA_DFT, Weight, NALTER, CRPROJ, CRVec, NCRVEC, INVEC, CleanMask
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
+                         iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
+                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, &
+                         NACPR2, NALTER, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, &
+                         Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
@@ -89,16 +89,13 @@ use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
 use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
 use rasscf_global, only: NCONF
 use DWSol, only: DWSol_final, DWSol_init
-#if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-use rasscf_global, only: DOBLOCKDMRG
-#endif
-#ifdef _DMRG_
-use qcmaquis_interface, only: dmrg_energy, qcmaquis_interface_deinit, qcmaquis_interface_delete_chkp, &
-                              qcmaquis_interface_prepare_hirdm_template, qcmaquis_param, TEMPLATE_4RDM, TEMPLATE_TRANSITION_3RDM
-use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_transform
-use rasscf_global, only: DoDelChk, DoMCPDFTDMRG, DoNEVPT2Prep, RF1, RF2, Twordm_qcm
-use CI_Input, only: NACTEL
-#endif
+use AS_CI_Step, only: AS_CI_Step_t
+use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
+                      Solver_Has_State_Files, Solver_Label
+use MCSCF_Optimizer, only: Create_Orbital_Step, Free_Orbital_Step, Optimizer_Type, Orbital_Step, Orbital_Step_Run, Second_Order
+use SO_Check_Mod, only: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
+use SO_AH_Step, only: Create_AH_Step, SO_AH_Requested
+use SO_WMK_Step, only: Create_WMK_Step
 #ifdef _FDE_
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
@@ -138,12 +135,8 @@ integer(kind=iwp) :: iDX
 integer(kind=iwp) :: iDummyEmb, iEmb, iUnit, nNuc
 real(kind=wp), external :: EmbPotEneMODensities
 #endif
-#ifdef _DMRG_
-integer(kind=iwp) :: maxBD, maxtrR
-real(kind=wp) :: maxtrW
-logical(kind=iwp) :: Do_ESPF
-logical(kind=iwp), external :: PCM_On
-#endif
+logical(kind=iwp) :: Approximate, Do_ESPF
+character(len=8) :: Label_CI
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit, isStructure
 real(kind=wp), external :: Get_ExFac
@@ -162,11 +155,6 @@ wfn_fileid = 0
 
 ! Set some Cholesky stuff
 DoActive = .true.
-! Initialise doDMRG if compiled without QCMaquis
-#ifndef _DMRG_
-DoDMRG = .false.
-#endif
-
 ! Set variable IfVB to check if this is a VB job.
 IfVB = 0
 if (ProgName(1:5) == 'casvb') IfVB = 2
@@ -252,6 +240,10 @@ if (iRc /= _RC_ALL_IS_WELL_) then
     end do
   end if
   IRETURN = iRc
+  ! the files opened by OpnFls_RASSCF (an open TRAINT stops the program)
+  ! and the Cholesky information, if Proc_Inp got as far as initializing it
+  call ClsFls_RASSCF()
+  if (DoCholesky) call Cho_X_Final(iRc)
   call Finalize()
   return
 end if
@@ -270,7 +262,11 @@ if (DoNECI) then
   allocate(CI_solver,source=fciqmc_solver_t(tGUGA_in))
 else if (Do_CC_CI) then
   allocate(CI_solver,source=CC_CI_solver_t())
+else
+  ! any solver behind the AS_Solver interface (RAS_Solver)
+  allocate(AS_CI_Step_t :: CI_solver)
 end if
+Label_CI = Solver_Label()
 
 ! If this is not CASDFT make sure the DFT flag is unset
 
@@ -282,15 +278,6 @@ end if
 ! If the ORBONLY option was chosen, then Proc_Inp just generated
 ! orbitals from the JOBIPH file. Nothing more to do:
 if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
-# ifdef _DMRG_
-  ! delete old checkpoints, unless requested otherwise
-  ! this flag is set in proc_inp
-  if (.not. DoDelChk) then
-    do kroot=1,nroots
-      call qcmaquis_interface_delete_chkp(iroot(kroot))
-    end do
-  end if
-# endif
 
   ! Allocate various matrices
 
@@ -301,13 +288,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   call mma_allocate(OCCN,NTOT,Label='OccN')
   call mma_allocate(CMO,NTOT2,Label='CMO')
   call mma_allocate(DIAF,NTOT,Label='DIAF')
-# ifdef _DMRG_
-  ! Allocate RDMs for the reaction field reference root in QCMaquis calculations
-  if (doDMRG .and. PCM_On()) then
-    call mma_allocate(RF1,NACPAR,Label='RF1')
-    if (twordm_qcm) call mma_allocate(RF2,NACPR2,Label='RF2')
-  end if
-# endif
   FI(:) = Zero
   FA(:) = Zero
   DIAF(:) = Zero
@@ -392,7 +372,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
   if (ifvb /= 2) then
     call CREIPH()
-    call cre_raswfn()
+    call cre_raswfn(Label_CI == 'CI',Solver_Has_State_Files())
   end if
   if (ifvb == 1) call casinfo2_cvb()
 
@@ -405,7 +385,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   if (ifvb /= 2) call Act_Check_Start(NTOT2,CMO,NTOT,OCCN)
 
   ! At this point all is ready to potentially dump MO integrals... just do it if required.
-  if ((.not. DumpOnly) .and. (ifvb /= 2) .and. (.not. dofcidump)) then
+  if ((.not. DumpOnly) .and. (ifvb /= 2)) then
 
     !*******************************************************************
     !
@@ -427,38 +407,25 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     if ((IPRLEV >= 2) .and. (.not. lOPTO)) then
       if (ICIONLY == 0) then
         write(u6,*)
-        if (doDMRG) then
-          write(u6,'(41X,A)') 'DMRGSCF iterations: Energy and convergence statistics'
-          write(u6,'(41X,A)') '-----------------------------------------------------'
+        if (Label_CI /= 'CI') then
+          write(u6,'(41X,A)') trim(Label_CI)//'SCF iterations: Energy and convergence statistics'
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+49)
         else
           write(u6,'(41X,A)') 'RASSCF iterations: Energy and convergence statistics'
-          write(u6,'(41X,A)') '----------------------------------------------------'
+          write(u6,'(41X,A)') repeat('-',52)
         end if
         write(u6,*)
       else
         write(u6,*)
-        if (doDMRG) then
-          write(u6,'(41X,A)') 'DMRGCI only, no orbital optimization will be done.'
-          write(u6,'(41X,A)') '--------------------------------------------------'
+        if (Label_CI /= 'CI') then
+          write(u6,'(41X,A)') trim(Label_CI)//'CI only, no orbital optimization will be done.'
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+46)
         else
           write(u6,'(41X,A)') 'CASCI only, no orbital optimization will be done.'
-          write(u6,'(41X,A)') '-------------------------------------------------'
+          write(u6,'(41X,A)') repeat('-',49)
         end if
         write(u6,*)
       end if
-#     ifdef _DMRG_
-      if (doDMRG) then
-        write(u6,'(45x,a//,36x,a/,36x,a/,36x,a//,45x,a//,36x,a/,36x,a/,36x,a//,36x,a/,36x,a,a/,36x,a//)') &
-          'Please cite for the QCMaquis-Molcas driver:', &
-          'Freitag L.; Keller S.; Knecht S.; Lindh R.; Ma Y.; ', &
-          'Stein C. J. and Reiher M., in preparation. (2018).', &
-          '---------------------------------------------------------------', &
-          'Please cite for the QCMaquis DMRG software:', &
-          'S. Keller, M. Dolfi, M. Troyer, M. Reiher,', &
-          'J. Chem. Phys. 143, 244118 (2015)', &
-          '---------------------------------------------------------------'
-      end if
-#     endif
       if (INOCALC == 1) then
         write(u6,*)
         write(u6,'(26X,A)') ' No calculation will be performed. Stopping in LUCIA'
@@ -472,12 +439,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,'(26X,A)') ' A shorter vector will be expanded in a longer'
       end if
       if (IPRLEV <= 3) then
-        if (DoDMRG .and. (ICIONLY == 0)) then
-          write(u6,'(6X,A)') 'Iter num   Bond  DMRG max tr DMRG  SX      DMRGSCF       Energy    max ROT   max BLB     '// &
-                             'max BLB  Level Ln srch  Step   QN     CPU Time'
-          write(u6,'(6X,A)') '   sweeps/ dim  /root weight/root iter     energy        change     param    element     '// &
-                             ' value   shift minimum  type update   hh:mm:ss'
-        else if (DoDMRG .and. (ICIONLY /= 0)) then
+        if ((.not. Solver_Has_CI_Vectors()) .and. (ICIONLY /= 0) .and. (.not. (DoNECI .or. Do_CC_CI))) then
 
         else if (l_casdft) then
 
@@ -489,9 +451,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         end if
       end if
     end if
-  else if (dofcidump) then
-    write(u6,*)
-    write(u6,'(26X,A)') 'Dumping integrals on file FCIDUMP - nothing else to be done'
   end if
   !                                                                    *
   !*********************************************************************
@@ -509,6 +468,32 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
   IFINAL = 0
   TMXTOT = Zero
   call mma_allocate(FockOcc,nTot1,Label='FockOcc')
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  !     The optimizer of the orbitals and the CI coefficients
+  !                                                                    *
+  !*********************************************************************
+  !                                                                    *
+  ! the orbital step of the selected optimizer
+  call Create_Orbital_Step()
+  if (Optimizer_Type == Second_Order) then
+    if (iDoGAS .or. any(NRS1(1:nSym) > 0) .or. any(NRS3(1:nSym) > 0)) then
+      call WarningMessage(2,'OPTImizer = SECOnd does not support RAS or GAS spaces yet.')
+      call Quit_OnUserError()
+    end if
+    call Free_Orbital_Step()
+    call Create_WMK_Step(Orbital_Step)
+  end if
+  ! development: AH orbital steps (MOLCAS_SO_STEP=AH; WMK and SOSCI are set
+  ! in the input processing, Set_Optimizer_Dev)
+  if (SO_AH_Requested()) then
+    call Free_Orbital_Step()
+    call Create_AH_Step(Orbital_Step)
+  end if
+  ! the macro iterations: CI step with fixed orbitals, orbital step with fixed
+  ! CI coefficients (Orbital_Step: super-CI, or the second-order micro
+  ! iterations of OPTImizer = SECOnd/SOSCi/WMK), until convergence
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -531,17 +516,15 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     write(STLNE2,'(A12,I3)') 'Iteration ',ITER
     call StatusLine('RASSCF: ',STLNE2)
     call Timing(dum1,dum2,time0(1),dum3)
-#   ifdef _DMRG_
     ! Leon 27/11/2017: Skip the first CI iteration if we're using
     ! DMRGCI and CIOnly.It's enabled only for DMRGCI with QCMaquis
     ! now, (to exclude potential side effects)
     ! but consider extending it to other cases!
     call DecideOnESPF(Do_ESPF)
-    !write(u6,*) ' |rasscf> DecideOnESPF == ',Do_ESPF
-    if ((ITER == 1) .and. ((.not. (DoDMRG .and. (ICIONLY /= 0))) .or. lRf .or. domcpdftDMRG .or. Do_ESPF)) then
-#   else
-    if (ITER == 1) then
-#   endif
+    ! A solver whose wave function cannot follow the orbitals (DMRG, ...)
+    ! skips the first CI with CIONLY: the final one gives the same.
+    if ((ITER == 1) .and. ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. &
+                           Do_ESPF)) then
       !*****************************************************************
       !     ^   First iteration
       !*****************************************************************
@@ -711,34 +694,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         exit outer
       end if
 
-      if (allocated(CI_solver)) then
-        call CI_solver%run(actual_iter=actual_iter, &
-                           ifinal=ifinal, &
-                           iroot=iroot, &
-                           weight=weight, &
-                           CMO=CMO(:), &
-                           DIAF=DIAF(:), &
-                           D1I_AO=D1I(:), &
-                           D1A_AO=D1A(:), &
-                           TUVX=tuvx(:), &
-                           F_IN=FI(:), &
-                           D1S_MO=DSPN(:), &
-                           DMAT=DMAT(:), &
-                           PSMAT=pmat(:), &
-                           PAMAT=pa(:))
+      call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
 
-#     if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-      else if (DoBlockDMRG) then
-        call DMRGCTL(CMO,DMAT,DSPN,PMAT,PA,FI,D1I,D1A,TUVX,IFINAL,0)
-#     endif
-      else
-        call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
-
-        if (dofcidump) then
-          write(u6,*) ' FCIDUMP file generated. This is the end...'
-          call Finalize()
-          return
-        end if
+      if (.not. (DoNECI .or. Do_CC_CI)) then
 #       ifdef _FDE_
         !Thomas Dresselhaus
         if (embpot) then
@@ -751,7 +709,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         !!!!!!!!!!!!!!!!!!!
 #       endif
         ! PAM 2015: Additional output line.
-        if ((IPRLEV >= USUAL) .and. (.not. doDMRG)) write(u6,'(a,i4)') ' Nr of preliminary CI iterations:',ITERCI
+        if ((IPRLEV >= USUAL) .and. Solver_Has_CI_Vectors()) write(u6,'(a,i4)') ' Nr of preliminary CI iterations:',ITERCI
       end if
 
       !.. dongxia testing jobiph
@@ -760,6 +718,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       invec_cvb = invec
       if (DSCF) NewFock = 1
       if (IfVB == 2) then
+        ! CASVB takes over (casvb.exe): the CI solver and its data are done
+        call Solver_Finalize()
+        call Free_Orbital_Step()
         call Finalize()
         return
       end if
@@ -794,7 +755,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       end if
 
       ! v GLM for MC-PDFT
-      if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM') .or. l_casdft) then
+      if (((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) .or. l_casdft) then
         if (IPRLEV >= DEBUG) then
           write(u6,*)
           write(u6,*) ' CMO in RASSCF bf call NATORB_RASSCF'
@@ -877,13 +838,13 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
     if ((IPRLEV >= DEBUG) .and. l_casdft) then
       write(u6,*) repeat('*',70)
-      write(u6,*) 'we are done withe first standard CAS-CI iteration  '
+      write(u6,*) 'we are done withe first standard CAS-CI iteration'
       write(u6,*) 'CI coeffs are known and mantained fix in next stage'
-      write(u6,*) 'We are now going to remove exchange from FI and FA '
-      write(u6,*) 'in TRACTL2 --> TRA_CTL2 --> TRADRV --> FTWO        '
-      write(u6,*) 'the ExFac is going to be set to 0.0 as DT asked! '
-      write(u6,*) 'FI and FA are going to change... '
-      write(u6,*) 'Check with previous printout to see differences.\  '
+      write(u6,*) 'We are now going to remove exchange from FI and FA'
+      write(u6,*) 'in TRACTL2 --> TRA_CTL2 --> TRADRV --> FTWO'
+      write(u6,*) 'the ExFac is going to be set to 0.0 as DT asked!'
+      write(u6,*) 'FI and FA are going to change...'
+      write(u6,*) 'Check with previous printout to see differences.\'
       write(u6,*) repeat('*',70)
     end if
 
@@ -928,6 +889,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       end do
     end if
     call TRACTL2(CMO,PUVX,TUVX,D1I,FI,D1A,FA,IPR,lSquare,ExFac)
+    ! development checks of the second-order optimizer (MOLCAS_SO_CHECK=YES)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Check(CMO,DMAT,FA,TUVX)
 
     if (IPRLEV >= DEBUG) then
       write(u6,*)
@@ -954,7 +917,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
       if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Put_dArray('Last orbitals',CMO,ntot2)
 
-      if (allocated(CI_solver)) then
+      if (DoNECI .or. Do_CC_CI) then
         ! The following is adapted from sxctl.f
         ! In addition to writing the last RasOrb to disk, the current
         ! orbitals have to be dumped *before* the CI step. The PERI
@@ -974,28 +937,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
         write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
-
-        call CI_solver%run(actual_iter=actual_iter, &
-                           ifinal=ifinal, &
-                           iroot=iroot, &
-                           weight=weight, &
-                           CMO=CMO(:), &
-                           DIAF=DIAF(:), &
-                           D1I_AO=D1I(:), &
-                           D1A_AO=D1A(:), &
-                           TUVX=tuvx(:), &
-                           F_IN=FI(:), &
-                           D1S_MO=DSPN(:), &
-                           DMAT=DMAT(:), &
-                           PSMAT=pmat(:), &
-                           PAMAT=pa(:))
-#     if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-      else if (DoBlockDMRG) then
-        call DMRGCTL(CMO,DMAT,DSPN,PMAT,PA,FI,D1I,D1A,TUVX,IFINAL,1)
-#     endif
-      else
-        call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
       end if
+
+      call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
 
       ! call triprt('twxy',' ',TUVX,nTri_Elem(nAc))
       ! call triprt('P-mat 2',' ',PMAT,nTri_Elem(nAc))
@@ -1135,7 +1079,10 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       call TRIPRT('Averaged two-body density matrix, P',' ',PMAT,NACPAR)
       call TRIPRT('Averaged antisym 2-body density matrix PA RASSCF',' ',PA,NACPAR)
     end if
-    call SXCTL(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
+    call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
+    if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take
     ! rank 0's convergence decision (see Rank0_Sync)
     call Rank0_Bcast(CMO)
@@ -1226,36 +1173,22 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       !----------------------------------
       ! Shift total energies (BOR 070411)
       if ((iter == 1) .and. (ICIONLY == 0)) then
-        kau = int(ECAS*1.0e-3_wp)
+        kau = int(ECAS*1.0e-3_wp,kind=iwp)
         EVAC = 1.0e3_wp*real(kau,kind=wp)
-        if (kau /= 0) then
-          write(u6,'(6x,A,f23.2,A)') 'Total energies have been shifted. Add ',EVAC,' au'
-        end if
+        if (kau /= 0) write(u6,'(6x,A,f23.2,A)') 'Total energies have been shifted. Add ',EVAC,' au'
       end if
       !----------------------------------
-      ihh = int(time0(2)/3600)
-      imm = int(time0(2)-ihh*3600)/60
-      iss = int(time0(2)-ihh*3600-imm*60)
-      if (doDMRG .and. Key('CION')) then ! If DMRG only -- yma
-        write(u6,'(/6X,a,F19.10)') 'DMRGCI energy              :',EAV+CASDFT_Funct
+      ihh = int(time0(2)/3600,kind=iwp)
+      imm = int(time0(2)-ihh*3600,kind=iwp)/60
+      iss = int(time0(2)-ihh*3600-imm*60,kind=iwp)
+      ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
+      if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
+        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
         write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
-      else if (doDMRG) then
-#       ifdef _DMRG_
-        maxtrW = Zero
-        maxtrR = -1
-        maxBD = -1
-        ! These dmrg variables are arrays of rank 1
-        ITERCI = maxval(dmrg_energy%num_sweeps)
-        IROT = maxloc(dmrg_energy%num_sweeps,1)
-        maxtrW = maxval(dmrg_energy%max_truncW)
-        maxtrR = maxloc(dmrg_energy%max_truncW,1)
-        maxBD = maxval(dmrg_energy%bond_dim)
-        write(u6,103) ITER,ITERCI,IROT,maxBD,maxtrW,maxtrR,ITERSX,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM, &
-                      ISYMBB,CBLBM,CTHRSX,SXSHFT,TMIN,QNSTEP,QNUPDT,ihh,':',imm,':',iss
-#       endif
       else
         write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
                       SXSHFT,TMIN,QNSTEP,QNUPDT,ihh,':',imm,':',iss
+        if (Last_Info%Summary /= '') write(u6,'(13X,A)') trim(Label_CI)//': '//trim(Last_Info%Summary)
       end if
     else if (IPRLEV >= 4) then
       write(u6,'(6X,A,I4)') 'Energy statistics and convergence in iteration',ITER
@@ -1291,58 +1224,50 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       write(u6,'(10X,A)') 'The RASSCF energy has been corrected and it will differ from'
       write(u6,'(10X,A)') 'the preceding CI energy.'
       write(u6,'(6X,A)') repeat('=',80)
-    else if (doDMRG) then
-
-#     ifdef _DMRG_DEBUGPRINT_
-      write(u6,*) 'DMRG-SCF energy    ',ECAS
-      write(u6,*) 'DMRG sweeped energy',EAV
-#     endif
-
-      if (.not. Key('CION')) then
-        if ((DIFFE > 1.0e-6_wp) .and. (NROOTS == 1)) then
-          write(u6,'(6X,A)') repeat('=',120)
-          call WarningMessage(2,'DMRGSCF and DMRG energies differ.')
+    else
+      ! How well the solver's energy and the RASSCF energy from its density
+      ! matrices agree; approximate solvers (DMRG, ...) get advice, not a stop
+      DIFFETol = Solver_Energy_Tolerance()
+      Approximate = (DIFFETol >= 1.0e-6_wp)
+      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. (.not. (Approximate .and. Key('CION')))) then
+        write(u6,'(6X,A)') repeat('=',120)
+        if (Label_CI == 'CI') then
+          call WarningMessage(2,'Rasscf and CI energies differ.')
           write(u6,'(6X,A,I11)') 'iteration           ',ITER
-          write(u6,'(6X,A,F22.10)') 'DMRGSCF energy      ',ECAS
-          write(u6,'(6X,A,F22.10)') 'DMRG energy         ',EAV
-          write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+          write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
+        else
+          call WarningMessage(2,trim(Label_CI)//'SCF and '//trim(Label_CI)//' energies differ.')
+          write(u6,'(6X,A,I11)') 'iteration           ',ITER
+          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI)),ECAS
+        end if
+        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI)),EAV
+        write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
+        if (Approximate) then
           write(u6,*) 'About this difference:'
-          write(u6,*) '1) If possible, consider a larger M value'
+          write(u6,*) '1) If possible, consider a more accurate solution (e.g. a larger M value)'
           write(u6,*) '2) Severe convergence problems. Maybe active'
           write(u6,*) '   space is unsuitable for this system?'
           write(u6,'(6X,A)') repeat('=',120)
-          if ((DIFFE > 5.0e-4_wp) .and. (NROOTS == 1)) then
+          if (DIFFE > 5.0e-4_wp) then
             write(u6,*)
-            write(u6,*) 'Warning : '
+            write(u6,*) 'Warning :'
             write(u6,*) ' Relative difference is near unacceptable'
-            write(u6,*) ' If possible, consider a larger M value'
+            write(u6,*) ' If possible, consider a more accurate solution (e.g. a larger M value)'
             write(u6,*)
           end if
-        end if
-      end if
-    else
-      DIFFETol = 1.0e-10_wp
-#     ifdef _ENABLE_DICE_SHCI_
-      if (DoBlockDMRG) DIFFETol = 1.0e-8_wp
-#     endif
-      if ((DIFFE > DIFFETol) .and. (NROOTS == 1)) then
-        write(u6,'(6X,A)') repeat('=',120)
-        call WarningMessage(2,'Rasscf and CI energies differ.')
-        write(u6,'(6X,A,I11)') 'iteration           ',ITER
-        write(u6,'(6X,A,F22.10)') 'RASSCF energy       ',ECAS
-        write(u6,'(6X,A,F22.10)') 'CI energy           ',EAV
-        write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
-        write(u6,*) 'Severe convergence problems. Maybe the active'
-        write(u6,*) '   space is unsuitable for this system?'
-        write(u6,'(6X,A)') repeat('=',120)
-        if ((DIFFE > 1.0e-4_wp) .and. (NROOTS == 1) .and. (.not. l_casdft)) then
-          write(u6,*)
-          write(u6,'(6X,A)') 'The program has to stop !!!'
-          write(u6,*)
+        else
+          write(u6,*) 'Severe convergence problems. Maybe the active'
+          write(u6,*) '   space is unsuitable for this system?'
           write(u6,'(6X,A)') repeat('=',120)
-          write(u6,*)
-          ITERM = 99
-          exit outer
+          if (DIFFE > 1.0e-4_wp) then
+            write(u6,*)
+            write(u6,'(6X,A)') 'The program has to stop !!!'
+            write(u6,*)
+            write(u6,'(6X,A)') repeat('=',120)
+            write(u6,*)
+            ITERM = 99
+            exit outer
+          end if
         end if
       end if
     end if
@@ -1419,6 +1344,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       ITERM = 16
     end if
   end do outer
+  call Free_Orbital_Step()
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -1503,37 +1429,13 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
     call Timing(dum1,dum2,time3(1),dum3)
 
-    if (allocated(CI_solver)) then
-      call CI_solver%run(actual_iter=actual_iter, &
-                         ifinal=ifinal, &
-                         iroot=iroot, &
-                         weight=weight, &
-                         CMO=CMO(:), &
-                         DIAF=DIAF(:), &
-                         D1I_AO=D1I(:), &
-                         D1A_AO=D1A(:), &
-                         TUVX=tuvx(:), &
-                         F_IN=FI(:), &
-                         D1S_MO=DSPN(:), &
-                         DMAT=DMAT(:), &
-                         PSMAT=pmat(:), &
-                         PAMAT=pa(:))
-
-#   if defined (_ENABLE_BLOCK_DMRG_) || defined (_ENABLE_CHEMPS2_DMRG_) || defined (_ENABLE_DICE_SHCI_)
-    else if (DoBlockDMRG) then
-      call DMRGCTL(CMO,DMAT,DSPN,PMAT,PA,FI,D1I,D1A,TUVX,IFINAL,1)
-#   endif
-#   ifdef _DMRG_
-    else if (doDMRG .and. (ICIONLY /= 0)) then
-      ! Leon 27/11/2017: Skip the final CI iteration if we're using DMRGCI
-      ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
-      ! (to exclude potential side effects)
-      ! but consider extending it to other cases!
-      continue
-#   endif
-    else
-      call CICTL(CMO,DMAT,DSPN,PMAT,PA,FI,FA,D1I,D1A,size(TUVX),TUVX,IFINAL)
-    end if
+    ! Leon 27/11/2017: Skip the final CI iteration if we're using DMRGCI
+    ! and CIOnly. It's enabled only for DMRGCI with QCMaquis now
+    ! (to exclude potential side effects)
+    ! but consider extending it to other cases!
+    if (Solver_Allows_Orbital_Change() .or. (ICIONLY == 0)) &
+      call CI_solver%run(actual_iter=actual_iter,ifinal=ifinal,iroot=iroot,weight=weight,CMO=CMO(:),DIAF=DIAF(:),D1I_AO=D1I(:), &
+                         D1A_AO=D1A(:),TUVX=tuvx(:),F_IN=FI(:),D1S_MO=DSPN(:),DMAT=DMAT(:),PSMAT=pmat(:),PAMAT=pa(:))
     if (lRF) then
       IAD15 = IADR15(6)
       call DDAFILE(JOBIPH,1,ENER,mxRoot*mxIter,IAD15)
@@ -1627,7 +1529,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
           end if
           call mma_deallocate(XTmp)
 #         ifdef _HDF5_
-          idx = (jRoot-2)*(jRoot-1)/2+kRoot
+          idx = nTri_Elem(jRoot-2)+kRoot
           call mh5_put_dset(wfn_transdens,Dtmp(1:NAC*NAC),[NAC,NAC,1],[0,0,idx-1])
           if (iSpin > 1) call mh5_put_dset(wfn_transsdens,DStmp(1:NAC**2),[NAC,NAC,1],[0,0,idx-1])
 #         endif
@@ -1737,13 +1639,6 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 # ifdef _FDE_
   if (embpot) call mma_deallocate(embInt)
 # endif
-# ifdef _DMRG_
-  ! Free RDMs for the reaction field reference root in QCMaquis calculations
-  if (doDMRG .and. PCM_On()) then
-    call mma_deallocate(RF1)
-    if (twordm_qcm) call mma_deallocate(RF2)
-  end if
-# endif
   if (lRF) call DWSol_final()
   !call DWSCF_final()
 
@@ -1840,56 +1735,13 @@ if (allocated(CI_solver)) then
   deallocate(CI_solver)
 end if
 
-! DMRG: Save results for other use
-! ==========================================================
-if (doDMRG) then
-# ifdef _DMRG_
-  !Leon: Generate 4-RDM evaluation templates for NEVPT2
-
-  ! In the new interface the EvRDM keyword will be ignored.
-  ! Instead, NEVPT2Prep will always generate the template.
-  ! RDM evaluation will now happen in the NEVPT2 module
-  ! where NEVPT2 either can attempt to compute it directly
-  ! with the new interface or read from QCMaquis HDF5 result
-  ! file.
-  if (DoNEVPT2Prep) then
-    if (MAXIT == 0) write(u6,*) ' --- DMRG-SCF iterations are skipped, only QCMaquis input for higher-order RDMs will be generated.'
-    if (NACTEL > 3) then ! Ignore 4-RDM if we have <4 electrons
-      do i=1,NROOTS
-        write(u6,'(a)') 'Writing 4-RDM QCMaquis template for state '//str(i)
-        call qcmaquis_interface_prepare_hirdm_template(filename='meas-4rdm.'//str(i-1)//'.in',state=i-1,tpl=TEMPLATE_4RDM)
-        call qcmaquis_mpssi_transform(trim(qcmaquis_param%workdir)//'/'//trim(qcmaquis_param%project_name),i)
-      end do
-    else
-      write(u6,*) 'Skipping 4-RDM QCMaquis template generation since we have less than 4 electrons.'
-    end if
-    ! Generate 3-TDM templates
-    if (NACTEL > 2) then ! but only if we have more than 3 el.
-      do i=1,NROOTS
-        do j=i+1,NROOTS
-          write(u6,'(a)') 'Writing 3-TDM QCMaquis template for states '//str(i)//' and '//str(j)
-          call qcmaquis_interface_prepare_hirdm_template(filename='meas-3tdm.'//str(i-1)//'.'//str(j-1)//'.in', &
-                                                         state=i-1, &
-                                                         state_j=j-1, &
-                                                         tpl=TEMPLATE_TRANSITION_3RDM)
-        end do
-      end do
-    else
-      write(u6,*) 'Skipping 3-RDM QCMaquis template generation since we have less than 3 electrons.'
-    end if
-  end if
-  ! is it really needed in the times of Fortran 2008?
-  call qcmaquis_interface_deinit()
-# endif
-end if
+! The solver: last work (e.g. preparing NEVPT2) and clean up
+call Solver_Finalize()
 ! ==========================================================
 ! Exit
 
 call Finalize()
 
-#ifdef _DMRG_
-103 format(6X,I3,I3,I4,I7,ES12.2,I4,I5,F15.8,ES12.2,A1,ES9.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I7,A1,I2.2,A1,I2.2)
-#endif
 104 format(6X,I3,I4,I5,I5,F15.8,ES12.2,A1,ES10.2,A1,2I4,I2,ES10.2,A1,F6.2,F7.2,4X,A2,3X,A3,I5,A1,I2.2,A1,I2.2)
 
 contains
