@@ -25,8 +25,7 @@ private
 real(kind=wp), allocatable :: Gact(:,:,:,:), Gder(:,:,:,:), Hact(:,:), Hbar(:,:), Hbder(:,:), Hder(:,:), Htder(:,:), Htilde(:,:)
 real(kind=wp), allocatable, target :: BDERA_save(:), BDERC_save(:)
 
-public :: BDerNEV_E4, BDerNEV_final1, BDerNEV_final2, BDerNEV_initial, BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, &
-          Gact, Gder
+public :: BDerNEV_E4, BDerNEV_final1, BDerNEV_final2, BDerNEV_initial, BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, Gact, Gder
 
 contains
 
@@ -1395,10 +1394,10 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
   use NEVPT2_mod, only: derex2, derex3, ex2, ex3
   use SUPERINDEX, only: KTUV
   use Symmetry_Info, only: Mul
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par
   use GA_Wrapper, only: GA_NNodes, GA_NodeId
-#endif
+# endif
 
   integer(kind=iwp), intent(in) :: NG3
   integer(kind=byte), intent(in) :: idxG3(6,NG3)
@@ -1417,12 +1416,12 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
 
   MyRank = 0
   nProcs = 1
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   if (Is_Real_Par()) then
     MyRank = GA_NodeId()
     nProcs = GA_NNodes()
   end if
-#endif
+# endif
 
   call mma_allocate(WD2,nAshT,nAshT,nAshT,nAshT,Label='WD2')
   call mma_allocate(WD3,nAshT,nAshT,nAshT,nAshT,nAshT,nAshT,Label='WD3')
