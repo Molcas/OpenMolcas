@@ -194,7 +194,7 @@ if (is_real_par() .and. (HZERO /= 'DYALL')) then
 end if
 #endif
 
-if (HZERO == 'DYALL') call BDN_G3(DG1,DG2,DG3)
+if (HZERO == 'DYALL') call BDN_G3(G1,G2,G3,DG1,DG2,DG3)
 
 contains
 

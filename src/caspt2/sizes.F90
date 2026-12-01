@@ -99,7 +99,8 @@ if (CI_Lib_Space(iState)%nActEl > 0) then
   !write(u6,*)
   ! For NEVPT2 (MKNEVE4)
   if (HZERO == 'DYALL') then
-    NNEVE4 = NBOTTOM+NCONF+MXCI+(2*MXCI+5*CI_Lib_Space(iState)%nLev**2+2)*CI_Lib_Space(iState)%nLev
+    N = CI_Lib_Space(iState)%nLev
+    NNEVE4 = NBOTTOM+NCONF+MXCI+(2*MXCI+3*N**2+2)*N+2*N**6+2*N**4
     NPOLY = max(NPOLY,NNEVE4)
   end if
 end if
@@ -461,8 +462,8 @@ if (do_grad) then
   ! For NEVPT2
   if (HZERO == 'DYALL') then
     ! DERE4 (inside CLagX)
-    N = MXCI+(NASHT+1)*(4*MXCI+5*NASHT**2+2*nTri_Elem(NASHT**2))
-    ngrad6_3 = 3*NASHT**2+N+(N+18)/19+1
+    N = MXCI+(NASHT+1)*(4*MXCI+3*NASHT**2+nTri_Elem(NASHT**2))
+    ngrad6_3 = 3*NASHT**2+max(N+(N+18)/19+1,NASHT**6+3*NASHT**4+NASHT**2)
     ngrad6 = max(ngrad6,ngrad6_3+ngrad6_4)
   end if
 
