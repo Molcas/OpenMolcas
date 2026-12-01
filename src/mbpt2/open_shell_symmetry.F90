@@ -22,6 +22,7 @@ use MBPT2_Global, only: MBPT2_All_Finite
 use Symmetry_Info, only: Mul
 use Index_Functions, only: nTri_Elem
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Three, Four, Five, Eleven, Half
 use Definitions, only: wp, iwp, u6, RtoB
@@ -1036,7 +1037,6 @@ function MOIntegral(i,a,spin,j,b,other)
   real(kind=wp) :: MOIntegral
   integer(kind=iwp), intent(in) :: i, a, spin, j, b, other
   integer(kind=iwp) :: g, p, q
-  real(kind=wp), external :: ddot_
   g = Mul(symorb(i),symorb(a))
   MOIntegral = Zero
   if (g /= Mul(symorb(j),symorb(b))) return

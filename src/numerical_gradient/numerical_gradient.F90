@@ -23,6 +23,7 @@ use Para_Info, only: King
 #endif
 use spool, only: disable_spool, LuWr
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight, Twelve, OneHalf, Angstrom, auTokcalmol
 use Definitions, only: wp, iwp, u6

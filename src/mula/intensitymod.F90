@@ -373,6 +373,7 @@ subroutine DipMatEl(Dij,W,L,U,FC00,nMat,nInc,nDec,D0,D1,D2,D3,D4,max_term,Base,m
 !    Dij      : Real two dimensional array - contains the matrix elements of the transition dipole.
 
   use mula_global, only: ndim1, ndim2
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp

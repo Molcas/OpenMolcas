@@ -13,6 +13,7 @@ subroutine XDR_fpFW(n,s,t,v,w,Tr,Bk,EL,ES,OL,OS,P,E0,A,B,R,clight)
 ! Transform to moment space ( eigenfunction space of non-relativistic kinetic matrix T )
 !   and apply the free-particle Foldy-Wothuysen transformation to the Fock matrices
 
+use LAPACK_wrappers, only: dsygv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Two
 use Definitions, only: wp, iwp

@@ -21,6 +21,7 @@ subroutine GenerateP(cMO,nBasis,nOrb2Loc,nAtoms,PA)
 
 use Localisation_globals, only: BName, ChargeType, IAO_Proj, nBas_per_Atom, nBas_Start, nIAO_per_Atom, nIAO_Start, Ovlp, Ovlp_sqrt
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

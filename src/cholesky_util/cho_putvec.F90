@@ -14,6 +14,7 @@ subroutine CHO_PUTVEC(CHOVEC,LENVEC,NUMVEC,IVEC1,ISYM)
 !          of symmetry ISYM to file.
 
 use Cholesky, only: Cho_AdrVec, Cho_Real_Par, InfVec, LuCho, LuPri, MaxVec, nnBstR, nSym
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -26,7 +27,6 @@ real(kind=wp) :: XNRM
 logical(kind=iwp) :: CHK_OVERFLOW
 logical(kind=iwp), parameter :: LOCDBG = .false.
 character(len=*), parameter :: SECNAM = 'CHO_PUTVEC'
-real(kind=wp), external :: ddot_
 
 CHK_OVERFLOW = .not. Cho_Real_Par
 

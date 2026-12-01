@@ -83,6 +83,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par, nProcs
 # endif
+  use BLAS_wrappers, only: dgemv_
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp, u6

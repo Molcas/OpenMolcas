@@ -20,6 +20,7 @@ use Orbital_Spaces, only: nash, nbas, nfro, nish, norb, nsym, ntot1, ntot2
 use mcpdft_input, only: mcpdft_options
 use rasscf_files, only: jobiph, jobold
 use rasscf_global, only: dftfock, exfac, iadr15, istord, istorp, lroots, nac, nacpar, nacpr2, nfint, nroots, potnuc, weight
+use BLAS_wrappers, only: daxpy_, ddot_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -311,7 +312,6 @@ function get_core_energy(CMO) result(e_core)
   real(kind=wp), intent(in) :: CMO(ntot2)
   logical(kind=iwp) :: runold
   real(kind=wp), allocatable :: d1i_sq(:), dm1_core_mo(:), hcore_mo(:), v_rf(:), v_rf_mo(:), vj_mo(:)
-  real(kind=wp), external :: dDot_
 
   call mma_allocate(dm1_core_mo,ntot1,Label='DM1_CORE_MO')
   call mma_allocate(hcore_mo,ntot1,Label='HCORE_MO_LPDFT')
@@ -373,7 +373,7 @@ subroutine compute_hconst(CMO)
   real(kind=wp), intent(in) :: CMO(ntot2)
   real(kind=wp) :: e1_lpdft, e2_lpdft, e_core_lpdft, e_coul_lpdft, e_vhf_c, e_vhf_c_core, hnuc, lpdft_comp
   real(kind=wp), allocatable :: casd1AO_0(:), casD1AO_folded_0(:), d1ao_0(:), d1mo_0(:)
-  real(kind=wp), external :: dDot_, energy_mcwfn
+  real(kind=wp), external :: energy_mcwfn
 
   hnuc = Zero
   e1_lpdft = Zero

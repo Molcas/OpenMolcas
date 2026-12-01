@@ -17,6 +17,7 @@ module Basis_Info
 
 use define_af, only: iTabMx
 use Molcas, only: MxAO, Mxdbsc
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -40,6 +40,7 @@ subroutine SXHAM(D,P,PA,FP,SXN,nSXS,F1,F2,DIA,G,nIAIA,H,nAOAE,HDIAG,nDF,nDDIAG)
 !
 ! ********** IBM-3090 RELEASE 89 01 23 **********
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_deallocate, mma_allocate
 use Index_Functions, only: iTri, nTri_Elem
 use rasscf_global, only: Ener, ExFac, ICICP, IROOT, ISCF, ITER, IXSYM, IZROT, LVSHFT, NROOT, SXSHFT

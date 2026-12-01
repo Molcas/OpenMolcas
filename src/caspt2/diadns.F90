@@ -36,6 +36,7 @@ use EQSOLV, only: LLIST, NLIST
 use Sigma_data, only: IFTEST, INCX1, INCX2, INCX3, INCY1, INCY2, LEN1, NLST1, VAL1
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAGEB, NAGTB, NIGEJ, NIGTJ, NIMX, NINDEP, NISH, NISUP, NORB, NSMX, NSSH, NSYM
+use BLAS_wrappers, only: daxpy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -50,7 +51,6 @@ integer(kind=iwp) :: IA, IDAB, IDII, IDIJ, IDTU, III, IOFDAB(8), IOFDIJ(8), IPAI
 real(kind=wp) :: OVL
 real(kind=wp), allocatable :: X1(:), X2(:)
 real(kind=wp), parameter :: SQR2 = sqrt(Two)
-real(kind=wp), external :: DDOT_
 
 NIN = NINDEP(ISYM,ICASE)
 if (NIN == 0) return

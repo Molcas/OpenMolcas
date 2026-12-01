@@ -11,6 +11,7 @@
 
 subroutine O2N(AA,AB,BB,Temp,nA,nB,Error)
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -18,7 +19,6 @@ implicit none
 integer(kind=iwp), intent(in) :: nA, nB
 real(kind=wp), intent(in) :: AA(nA,nA), AB(nA,nB)
 real(kind=wp), intent(out) :: BB(nB,nB), Temp(nA,nB), Error
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

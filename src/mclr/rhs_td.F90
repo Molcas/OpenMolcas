@@ -40,6 +40,7 @@ use MCLR_Data, only: DspVec, G1t, G2sq, ipCI, ipCM, ipMat, ipMatBA, ipMatLT, n2D
 use MCLR_procedures, only: CISigma_td
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: Debug, iMethod, nBas, nTPert
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

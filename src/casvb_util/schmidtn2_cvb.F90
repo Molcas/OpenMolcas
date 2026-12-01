@@ -14,6 +14,7 @@
 
 subroutine schmidtn2_cvb(c,sxc,nvec,sao,n,metr)
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(in) :: sao(*)
 integer(kind=iwp) :: i, j
 real(kind=wp) :: cnrm, fac
 real(kind=wp), parameter :: thresh = 1.0e-20_wp
-real(kind=wp), external :: ddot_
 
 do i=1,nvec
   do j=1,i-1

@@ -15,8 +15,9 @@ subroutine QUNE(NCALLS,ENOW,BK,XSX,NDIM,LUQUNE,TMIN,QNSTEP,QNUPDT,KSDFT)
 ! PURPOSE: THIS SUBROUTINE MAKES A QUASI NEWTON UPDATE
 !          OF THE ROTATION MATRIX X, OR A LINE SEARCH.
 
-use stdalloc, only: mma_allocate, mma_deallocate
 use RASDim, only: MxIter
+use BLAS_wrappers, only: ddot_, dnrm2_
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half
 use Definitions, only: wp, iwp
 
@@ -37,7 +38,6 @@ real(kind=wp) :: C0, C1, C2, C3, E0, E1, ELM, EMIN, EPRED_LS, EPRED_QN, EPRED_SX
                  XSXNRM, Y
 integer(kind=iwp), save :: NLS, NVEC
 real(kind=wp), save :: ALPHA(mxiter+2), BETA(mxiter+2), ELAST, FPLAST
-real(kind=wp), external :: DDot_, DNrm2_
 real(kind=wp), allocatable :: VL(:), VM(:), XQN(:), XOLD(:), V1(:), V2(:)
 
 call mma_allocate(VL,NDIM,Label='VT')

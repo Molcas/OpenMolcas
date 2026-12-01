@@ -71,6 +71,7 @@ subroutine DGEDI(A,LDA,N,IPVT,DET,W,JOB)
 !
 ! Updated to Fortran 90+ (Sep. 2023)
 
+use BLAS_wrappers, only: dswap_
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp
 

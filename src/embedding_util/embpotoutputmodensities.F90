@@ -15,6 +15,7 @@
 subroutine embPotOutputMODensities(nAtoms,nSym,densInact,densAct,nBasPerSym,nBasTotSquare)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Two
 use Definitions, only: wp, iwp

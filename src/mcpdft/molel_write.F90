@@ -17,6 +17,7 @@ use CI_Lib_Info, only: CI_Lib_Space
 use onedat, only: snoori
 use rasscf_global, only: lRoots
 use Orbital_Spaces, only: nash, nbas, nfro, nish, nsym, ntot, ntot1, ntot2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

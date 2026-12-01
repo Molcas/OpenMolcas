@@ -16,6 +16,7 @@ subroutine MATML4(C,A,B,NCROW,NCCOL,NAROW,NACOL,NBROW,NBCOL,ITRNSP)
 ! C = A(TRANSPOSED) * B FOR ITRNSP = 1
 ! C = A * B(TRANSPOSED) FOR ITRNSP = 2
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -25,7 +26,6 @@ real(kind=wp), intent(out) :: C(NCROW,NCCOL)
 real(kind=wp), intent(in) :: A(NAROW,NACOL), B(NBROW,NBCOL)
 integer(kind=iwp) :: I, IZERO, J, K
 real(kind=wp) :: BJK, BKJ
-real(kind=wp), external :: DDOT_
 
 IZERO = 0
 if ((NAROW*NACOL == 0) .or. (NBROW*NBCOL == 0) .or. (NCROW*NCCOL == 0)) IZERO = 1

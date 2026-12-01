@@ -13,6 +13,7 @@
 
 subroutine CASPT2_BTAMP(LuGAMMA,iS,jS,kS,lS,nBasI,nBasJ,nBasK,nBasL,iOffAO,nBasT,nOcc,CMOPT2,WRK1,WRK2,G_toc)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

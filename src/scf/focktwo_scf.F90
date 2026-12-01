@@ -19,6 +19,7 @@ subroutine FOCKTWO_scf(NSYM,NBAS,NFRO,KEEP,DLT,DSQ,FLT,nFlt,FSQ,X1,nX1,X2,nX2,Ex
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use RICD_Info, only: Do_DCCD
+use BLAS_wrappers, only: ddot_, dgemv_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -30,7 +31,6 @@ real(kind=wp), intent(out) :: X1(nX1), X2(nX2)
 integer(kind=iwp) :: IB, IJB, IJS, IK, iOpt, IRC, ISD, ISF, ISTLT(8), ISTSQ(8), ISX, ISYM, JB, JK, K1, K2, KB, KK, KLB, LB, LK, &
                      LPQ, LSMAX, NB, NB2, NB3, NFI, NFJ, NFK, NFL, NPQ
 real(kind=wp) :: Factor, temp, temp_ab
-real(kind=wp), external :: DDot_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ISTLTT
 #endif

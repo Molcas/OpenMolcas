@@ -51,6 +51,7 @@ use transform_procedures, only: SetUp_CASPT2_Tra
 use trafo, only: IADOUT
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
 use Open_Shell_Symmetry, only: Open_Shell_Symmetry_Driver
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -64,7 +65,7 @@ logical(kind=iwp) :: Conventional, Exists, IsDirect, Ready
 character(len=8) :: Method, Method1
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: Cho_X_GetTol
-real(kind=wp), external :: ddot_, Seconds
+real(kind=wp), external :: Seconds
 #include "warnings.h"
 
 !                                                                      *

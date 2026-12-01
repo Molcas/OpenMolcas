@@ -46,6 +46,7 @@ use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Grd_interface, only: grd_kernel, grd_mem
 use NAC, only: IsCSF
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

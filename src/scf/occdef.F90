@@ -21,6 +21,7 @@ subroutine OccDef(Occ,mmB,nD,CMO,mBB)
 #include "compiler_features.h"
 
 use InfSCF, only: kOV, mOV, nBas, nFro, nnb, nOcc, nOrb, nOV, nSym, OccSet_e, OccSet_m, OnlyProp, OrbType
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp

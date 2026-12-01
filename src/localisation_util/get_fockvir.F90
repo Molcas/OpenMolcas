@@ -17,6 +17,7 @@ subroutine Get_FockVir(CMOVir,EVir,nBas,nVir,FockV)
 !          CMOVir with orbital energies EVir:  FockV = S C e C^T S.
 
 use Localisation_globals, only: Ovlp
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

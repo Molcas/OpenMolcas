@@ -53,6 +53,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use OneDat, only: AuxOne, LenOp, lTocOne, MxOp, NaN, nBas, nSym, oAddr, oComp, oLabel, oSymLb, pOp, rcOne, sDbg, sNoNuc, sNoOri, &
                   sOpSiz, sRdCur, sRdFst, sRdNxt, TocOne
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6, ItoB, RtoI
 
 #include "intent.fh"

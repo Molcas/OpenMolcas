@@ -40,6 +40,7 @@ use Schur_Solver, only: HSrc_Zero, Schur_H_Add_Lambda, Schur_H_MS_Lambda, Schur_
 use Para_Info, only: Is_Real_Par, King
 use caspt2_global, only: iParRHS, nCLag
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

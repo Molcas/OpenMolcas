@@ -22,6 +22,7 @@ use Para_Info, only: Is_Real_Par
 use caspt2_global, only: nOLag
 use caspt2_module, only: NFROT
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

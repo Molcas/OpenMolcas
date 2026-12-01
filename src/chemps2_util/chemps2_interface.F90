@@ -876,6 +876,7 @@ subroutine chemps2_tran2pdm(nact,xmat,chemroot)
   subroutine transform_tensor(rank,rdm)
 
     use filesystem, only: copy_
+    use BLAS_wrappers, only: dgemv_
     use stdalloc, only: mma_allocate, mma_deallocate
     use Constants, only: Zero, One
 
@@ -949,6 +950,7 @@ subroutine chemps2_tran3pdm(nact,xmat,chemroot,tran3rdm)
 
     use mh5, only: mh5_close_dset, mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_dset, mh5_open_file_r, &
                    mh5_open_file_rw, mh5_open_group, mh5_put_dset
+    use BLAS_wrappers, only: dgemv_
     use filesystem, only: copy_
     use stdalloc, only: mma_allocate, mma_deallocate
     use Constants, only: Zero, One

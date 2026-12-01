@@ -26,6 +26,7 @@ use GA_Wrapper, only: GA_Create
 use Para_Info, only: Is_Real_Par
 use Definitions, only: MPIInt
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

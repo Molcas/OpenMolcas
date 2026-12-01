@@ -14,6 +14,8 @@
 
 module mspdft
 
+use LAPACK_wrappers, only: dsyev_
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -225,8 +227,9 @@ end subroutine mspdft_finalize
 subroutine lpdft_rf_step(nroots,e_states,d_rf,k)
 
   use Orbital_Spaces, only: ntot1
-  use Constants, only: Two
   use mcpdft_input, only: mcpdft_options
+  use BLAS_wrappers, only: daxpy_
+  use Constants, only: Two
 
   integer(kind=iwp), intent(in) :: nroots
   real(kind=wp), intent(out) :: e_states(nroots), d_rf(ntot1)
@@ -292,7 +295,6 @@ subroutine lpdft_rf_scf(nroots)
   integer(kind=iwp), parameter :: iState = 1, maxit = 50
   real(kind=wp), parameter :: thr = 1.0e-8_wp
   integer(kind=iwp), external :: get_charge
-  real(kind=wp), external :: dDot_
 
   call mma_allocate(d_rf,ntot1,2,label='D_RF_SCF')
   call mma_allocate(v,ntot1,label='V_RF_SCF')
@@ -512,7 +514,6 @@ subroutine rf_rot_diag(n,w,s,d)
   real(kind=wp), intent(out) :: d(n)
   integer(kind=iwp) :: i
   real(kind=wp) :: ws(n,n)
-  real(kind=wp), external :: dDot_
 
   call dgemm_('N','N',n,n,n,One,w,n,s,n,Zero,ws,n)
   do i=1,n

@@ -24,6 +24,7 @@ use Cholesky, only: InfVec, nBas, nBasSh, nDimRS, nShell, nSym, NumCho
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
 use Cho_FockAct, only: FockAct_Coul, FockAct_ExchAcc, FockAct_ExchHalf, FockAct_G2, FockAct_G2Off, FockAct_QAcc, FockAct_Tra, &
                        FockAct_VecIO, VecIO_Read
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

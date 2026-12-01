@@ -26,10 +26,12 @@ use caspt2_module, only: jstate, mstate
 use linalg_mod, only: verify_
 use fortran_strings, only: str
 use filesystem, only: getcwd_
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: u6
 #endif
+
 use Constants, only: Zero
 use Definitions, only: wp, iwp, byte
 

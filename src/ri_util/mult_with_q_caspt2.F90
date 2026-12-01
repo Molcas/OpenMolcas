@@ -23,6 +23,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym, NumCho
 use pso_stuff, only: A_PT2, LuGamma2
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp

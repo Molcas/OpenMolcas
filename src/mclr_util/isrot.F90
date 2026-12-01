@@ -50,6 +50,7 @@
 module ISRotation
 
 use CI_Lib_Info, only: CI_Lib_Space
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -224,7 +225,6 @@ subroutine ISR_RHS(CI,CIDER)
   real(kind=wp), intent(in) :: CI(ncsf(CI_Lib_Space(iState)%STSym),nRoots), CIDER(ncsf(CI_Lib_Space(iState)%STSym),nRoots)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: scal
-  real(kind=wp), external :: ddot_
 
   ! Construct the RHS (with minus) of state rotation
 
@@ -259,7 +259,6 @@ subroutine ISR_projection(CI,CIDER)
   real(kind=wp), intent(inout) :: CIDER(ncsf(CI_Lib_Space(iState)%STSym),nRoots)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: scal
-  real(kind=wp), external :: ddot_
 
   ! Project out the internal rotation contribution
 
@@ -286,7 +285,6 @@ subroutine ISR_TimesE2(MODE,CI,CIDER)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: fact, scal
   !real(kind=wp), allocatable :: DERHII(:), DEROMG(:)
-  real(kind=wp), external :: ddot_
 
 # include "macros.fh"
   unused_var(mode)

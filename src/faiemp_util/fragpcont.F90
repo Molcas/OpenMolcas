@@ -24,6 +24,7 @@ subroutine FragpCont(F1,mi,mK,ma,mC,F2,mL,mj,mD,mb,W,rFinal,Factor)
 !   Modified: Liviu Ungur                                              *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -35,7 +36,6 @@ real(kind=wp), intent(inout) :: rFinal(mi,mj,ma,mb)
 integer(kind=iwp) :: ia, ib, iC, iD, ii, ij, iK, iL, j1, j12, j2
 real(kind=wp) :: F12(mK*mC*mL*mD), WW1(mK*mC*mL*mD), xt, xt2
 logical(kind=iwp) :: DBG
-real(kind=wp), external :: ddot_ !, dnrm2_
 
 DBG = .false.
 

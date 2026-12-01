@@ -749,11 +749,12 @@ end function FindBasis
 ! Subroutine to transform a geometry according to the matrix M
 subroutine TransformGeom(G,M)
 
+  use BLAS_wrappers, only: ddot_
+
   type(XYZAtom), intent(inout) :: G(:)
   real(kind=wp), intent(in) :: M(3,5)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: Old(3)
-  real(kind=wp), external :: DDot_
 
   ! The matrix has 5 colums: scale (1), rotate (2-4), translate (5)
   do i=1,size(G)

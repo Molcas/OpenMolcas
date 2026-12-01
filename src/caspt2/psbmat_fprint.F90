@@ -18,12 +18,12 @@ use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: GA_DDot
 #endif
 use fake_ga, only: GA_arrays
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp) :: PSBMAT_FPRINT
 integer(kind=iwp), intent(in) :: lg_M, NM
-real(kind=wp), external :: DNRM2_
 
 #ifdef _MOLCAS_MPP_
 if (Is_Real_Par()) then

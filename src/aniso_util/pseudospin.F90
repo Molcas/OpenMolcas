@@ -14,6 +14,7 @@ subroutine pseudospin(M,d,z,iDir,iOpt,iprint)
 ! moment(l,d,d) (input)
 ! z - pseudospin eigenfunctions (output)
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -24,7 +25,6 @@ complex(kind=wp), intent(out) :: z(d,d)
 integer(kind=iwp) :: i, info
 real(kind=wp), allocatable :: w(:)
 complex(kind=wp), allocatable :: M_tmp(:,:), z1(:,:)
-real(kind=wp), external :: dznrm2_
 !cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 
 call mma_allocate(W,d,'W')

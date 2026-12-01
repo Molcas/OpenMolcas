@@ -38,6 +38,7 @@ use rmat, only: RMat_Type_Integrals
 use define_af, only: AngTp
 use property_label, only: PLabel
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 

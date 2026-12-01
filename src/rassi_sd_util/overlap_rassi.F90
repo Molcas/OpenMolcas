@@ -13,6 +13,7 @@ function OVERLAP_RASSI(IFSBTAB1,IFSBTAB2,PSI1,PSI2)
 ! Purpose: Compute the overlap of two wave functions
 ! The FS blocks of the two wave functions:
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -22,7 +23,6 @@ integer(kind=iwp), intent(in) :: IFSBTAB1(*), IFSBTAB2(*)
 real(kind=wp), intent(in) :: PSI1(*), PSI2(*)
 integer(kind=iwp) :: IBLKPOS1, IBLKPOS2, IFSB1, IFSB2, ISSTARR(50), KHSH2, KPOS1, KPOS2, KSTARR1, KSTARR2, NASPRT1, NASPRT2, &
                      NBLKSIZ1, NBLKSIZ2, NDETS1, NDETS2, NFSB1, NFSB2, NHSH2
-real(kind=wp), external :: ddot_
 
 NFSB1 = IFSBTAB1(3)
 NASPRT1 = IFSBTAB1(4)

@@ -19,6 +19,7 @@ subroutine RelEne(ErelMV,ErelDC,nSym,nBas,CMO,OCC,D,OP)
 
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri, sOpSiz
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
@@ -31,7 +32,6 @@ real(kind=wp), intent(in) :: CMO(*), OCC(*)
 real(kind=wp), intent(_OUT_) :: D(*), OP(*)
 integer(kind=iwp) :: iBas, iComp, ij, iOff1, iOff2, iOff3, iOpt, iOrb, iRc, iSyLbl, iSym, jBas, lOp, nBs
 character(len=8) :: Label
-real(kind=wp), external :: DDOT_
 
 !----------------------------------------------------------------------*
 ! Compute 1-particle density matrix in AO basis                        *

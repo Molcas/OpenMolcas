@@ -54,6 +54,7 @@ subroutine MatrixElements(L,U,FC00,Hmat,C,W,r_diff,nMat,iCre,iann,max_nOrd,max_m
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
   use mula_global, only: ndim1, ndim2
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp
@@ -115,6 +116,7 @@ subroutine LSPotFit(r01,energy1,grad1,Hess1,D3_1,D4_1,r02,energy2,grad2,Hess2,D3
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Ten, Pi, auTocm
   use Definitions, only: wp, iwp

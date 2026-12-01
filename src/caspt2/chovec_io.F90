@@ -208,6 +208,7 @@ subroutine CHOVEC_SAVE(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
 
   use caspt2_global, only: LUDRA
 # ifdef _DEBUGPRINT_
+  use BLAS_wrappers, only: dnrm2_
   use Definitions, only: u6
 # endif
 
@@ -217,7 +218,6 @@ subroutine CHOVEC_SAVE(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: NBUF
   real(kind=wp) :: SQFP
-  real(kind=wp), external :: DNRM2_
 # endif
 
   ! always write the chunks to LUDRA, both for serial and parallel
@@ -242,6 +242,7 @@ subroutine CHOVEC_LOAD(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
 
   use caspt2_global, only: LUDRA
 # ifdef _DEBUGPRINT_
+  use BLAS_wrappers, only: dnrm2_
   use Definitions, only: u6
 # endif
 
@@ -251,7 +252,6 @@ subroutine CHOVEC_LOAD(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: NBUF
   real(kind=wp) :: SQFP
-  real(kind=wp), external :: DNRM2_
 # endif
 
   ! always write the chunks to LUDRA, both for serial and parallel
@@ -284,6 +284,9 @@ subroutine CHOVEC_COLL(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: MPIInt
 # endif
+# ifdef _DEBUGPRINT_
+  use BLAS_wrappers, only: ddot_
+# endif
 
   integer(kind=iwp), intent(in) :: NCHOBUF, ICASE, ISYQ, JSYM, IB
   real(kind=wp), intent(inout) :: CHOBUF(NCHOBUF)
@@ -295,7 +298,6 @@ subroutine CHOVEC_COLL(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: MY_N, NOFF
   real(kind=wp) :: SQFP
-  real(kind=wp), external :: DDOT_
 # endif
 # endif
 

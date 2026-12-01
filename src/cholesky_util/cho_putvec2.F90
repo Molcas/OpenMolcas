@@ -16,6 +16,7 @@ subroutine CHO_PUTVEC2(CHOVEC,NUMVEC,IVEC1,ISYM)
 ! Version 2: handles several reduced set at a time.
 
 use Cholesky, only: CHO_ADRVEC, InfVec, LuCho, LuPri, MaxVec, nDimRS, nSym
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -27,7 +28,6 @@ integer(kind=iwp) :: IADR, IADR2, IOPT, IVEC, IVEC2, JADR, JRED, JVEC, KOFF, LTO
 real(kind=wp) :: XNRM
 logical(kind=iwp), parameter :: LOCDBG = .false.
 character(len=*), parameter :: SECNAM = 'CHO_PUTVEC2'
-real(kind=wp), external :: ddot_
 
 ! Return if no vectors.
 ! ---------------------

@@ -26,6 +26,7 @@ use Cholesky, only: nSym, NumCho
 use Cholesky, only: LuPri
 #endif
 use ChoMP2, only: DecoMP2, iOcc, iT1am, iVir, Laplace_BlockSize, Laplace_nGridPoints, lUNit_F, nMP2Vec, nOcc, nT1am, nVir
+use BLAS_wrappers, only: ddot_, dgemm_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -48,7 +49,6 @@ character(len=2) :: Unt
 #endif
 real(kind=wp), allocatable :: V(:), X(:)
 character(len=*), parameter :: SecNam = 'ChoLSOSMP2_Energy_Fll2'
-real(kind=wp), external :: dDot_
 
 ! init return code
 irc = 0

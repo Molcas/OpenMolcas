@@ -46,6 +46,7 @@ use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
 use Disp, only: IndDsp
 use PrintLevel, only: Show
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -68,7 +69,6 @@ logical(kind=iwp) :: DiffCnt, IfGrd(3,2), Trans(2)
 character(len=8) :: LabDsk
 real(kind=wp), allocatable :: Fnl(:), Integrals(:), Kappa(:), Kern(:), PCoor(:,:), Scr(:), ScrSph(:), SO(:), Zeta(:), ZI(:)
 integer(kind=iwp), external :: MemSO1, NrOpr
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: EQ, TF
 
 !                                                                      *

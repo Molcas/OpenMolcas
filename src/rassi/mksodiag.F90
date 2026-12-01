@@ -15,6 +15,8 @@ use Index_Functions, only: nTri_Elem
 use rassi_aux, only: ipglob
 use rassi_data, only: NBST
 use Cntrl, only: IFCURD, SODIAG, SODIAGNSTATE
+use BLAS_wrappers, only: dgemm_, zgemm_
+use LAPACK_wrappers, only: zheev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, cZero, cOne, cm_s, gElectron, hPlanck, mBohr
 use Definitions, only: wp, iwp, u6

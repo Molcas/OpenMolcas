@@ -29,6 +29,7 @@ subroutine Fmod1s()
 use Index_Functions, only: nTri_Elem
 use GuessOrb_Global, only: Label, nBas, nSym, PrintMOs
 use OneDat, only: sNoOri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

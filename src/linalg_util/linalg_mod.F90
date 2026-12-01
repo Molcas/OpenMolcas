@@ -19,6 +19,8 @@ module linalg_mod
 
 use sorting, only: argsort, sort
 use sorting_funcs, only: geq_r, leq_i, leq_r
+use BLAS_wrappers, only: dgemm_, zgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, cZero, cOne
 use Definitions, only: wp, iwp

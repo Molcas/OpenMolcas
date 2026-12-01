@@ -73,6 +73,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
                          inpUnit, ipow, LifeTime, m_plot, MaxNumAt, n_plot, ndata, NormModes, nPolyTerm, nvar, OscStr, plotwindow, &
                          t_dipin1, t_dipin2, TranDip, TranDipGrad, Use_cm, Use_nm, var, VibModPlot, WriteVibLevels, yin1, yin2
   use Isotopes, only: Isotope
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Eight, Quart, Angstrom, auTocm, auToeV, deg2rad, uToau
   use Definitions, only: wp, iwp, u6
@@ -1756,6 +1757,7 @@ subroutine WriteLog(PotCoef,AtomLbl,AtCoord,Mass,InterVec,stand_dev,max_err,ener
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
   use mula_global, only: Huge_Print, ipow, MaxNumAt, nPolyTerm, VibModPlot
+  use BLAS_wrappers, only: dnrm2_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: auTocm
   use Definitions, only: wp, iwp, u6
@@ -1774,7 +1776,6 @@ subroutine WriteLog(PotCoef,AtomLbl,AtCoord,Mass,InterVec,stand_dev,max_err,ener
   character(len=8) :: BondString
   integer(kind=iwp), allocatable :: aNormModes(:)
   integer(kind=iwp), external :: isfreeunit
-  real(kind=wp), external :: Dnrm2_
 
   NumInt = nOsc
   call mma_allocate(aNormModes,NumInt,label='aNormModes')

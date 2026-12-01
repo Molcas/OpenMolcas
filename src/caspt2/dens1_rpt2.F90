@@ -30,6 +30,7 @@ use caspt2_module, only: DMRG, DoCumulant, iSCF, jState, mState, nAshT, nG1
 use qcmaquis_interface, only: qcmaquis_interface_get_1rdm_full
 use InputData, only: Input
 use CheMPS2_Interface, only: chemps2_load2pdm
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -43,7 +44,6 @@ real(kind=wp) :: GTU
 integer(kind=iwp), allocatable :: TASK(:,:)
 real(kind=wp), allocatable :: G2(:,:,:,:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: DDOT_, DNRM2_
 
 ! Purpose: Compute the 1-electron density matrix array G1.
 

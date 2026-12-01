@@ -15,6 +15,7 @@
 subroutine Diagr(A,N,EIG,EW,SINV,AUX,AUXI)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

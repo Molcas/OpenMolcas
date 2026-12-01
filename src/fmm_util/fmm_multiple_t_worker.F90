@@ -11,6 +11,7 @@
 
 module fmm_multiple_T_worker
 
+use BLAS_wrappers, only: daxpy_
 use Constants, only: One, Two, Half
 use Definitions, only: wp, iwp
 

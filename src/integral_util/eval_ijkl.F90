@@ -55,6 +55,7 @@ use eval_arrays, only: AOInt, PAO, PSO, Scr, SOInt
 use Breit, only: nOrdOp
 use UnixInfo, only: SuperName
 #endif
+use BLAS_wrappers, only: idamax_
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -72,7 +73,7 @@ logical(kind=iwp) :: NoInts
 integer(kind=iwp), parameter :: SCF = 1
 procedure(twoel_kernel) :: TwoEl_NoSym, TwoEl_Sym
 procedure(twoel_kernel), pointer :: Do_TwoEl
-integer(kind=iwp), external :: iDAMax_, MemSO2
+integer(kind=iwp), external :: MemSO2
 !                                                                      *
 !***********************************************************************
 !                                                                      *

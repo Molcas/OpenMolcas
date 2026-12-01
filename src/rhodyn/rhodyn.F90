@@ -28,6 +28,7 @@ use rhodyn_data, only: a_einstein, alpha, amp, basis, CI, CSF2SO, d, decay, dens
 use rhodyn_utils, only: dashes, sortci, transform
 use linalg_mod, only: mult
 use mh5, only: mh5_close_file, mh5_put_dset
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, auToeV
 use Definitions, only: wp, iwp, u6

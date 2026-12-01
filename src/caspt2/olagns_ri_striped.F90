@@ -33,6 +33,7 @@ use caspt2_module, only: HZERO, IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, N
                          NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
                          NTUES, NTUV, NTUVES
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
@@ -913,9 +914,9 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
           end do
         end do
         do IU=1,NU
-          call DGEMM_('T','N',NASZ,NCHO,NV,One,AUVL(1,IU,1),NV*NU,Cho_Ket(1+NV*(IL-1),1),NV*NL, &
+          call DGEMM_('T','N',NASZ,NCHO,NV,One,AUVL(:,IU:,1),NV*NU,Cho_Ket(1+NV*(IL-1),1),NV*NL, &
                       One,Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
-          call DGEMM_('N','N',NV,NCHO,NASZ,One,AUVL(1,IU,1),NV*NU,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
+          call DGEMM_('N','N',NV,NCHO,NASZ,One,AUVL(:,IU:,1),NV*NU,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
                       One,Cho_KetD(1+NV*(IL-1),1),NV*NL)
         end do
       end do
@@ -1232,9 +1233,9 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
             end do
           end do
           do IU=1,NU
-            call DGEMM_('N','N',NASZ,NCHO,NCSZ,One,AUCL(1,1,IU),NASZ,Cho_Ket(ICLO+NC*(IL-1),1),NC*NL, &
+            call DGEMM_('N','N',NASZ,NCHO,NCSZ,One,AUCL(:,:,IU),NASZ,Cho_Ket(ICLO+NC*(IL-1),1),NC*NL, &
                         One,Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
-            call DGEMM_('T','N',NCSZ,NCHO,NASZ,One,AUCL(1,1,IU),NASZ,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
+            call DGEMM_('T','N',NCSZ,NCHO,NASZ,One,AUCL(:,:,IU),NASZ,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
                         One,Cho_KetD(ICLO+NC*(IL-1),1),NC*NL)
           end do
         end do

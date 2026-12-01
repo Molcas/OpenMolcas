@@ -25,6 +25,7 @@ use rasscf_files, only: jobiph, jobold
 use Orbital_Spaces, only: nash, nbas, nish, norb, nsym, ntot1, ntot2
 use mcpdft_output, only: iPrGlb
 use PrintLevel, only: DEBUG
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -39,7 +40,7 @@ real(kind=wp), allocatable :: casdm1(:), casdm1s(:), Coul(:), dm1_cas(:), dm1_co
                               folded_dm1s(:), hcore(:), P2D(:), P2t(:), v_rf(:)
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: get_charge
-real(kind=wp), external :: dDot_, energy_mcwfn
+real(kind=wp), external :: energy_mcwfn
 
 ! Molecular charge
 charge = get_charge()

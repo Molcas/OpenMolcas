@@ -11,7 +11,6 @@
 
 set (sources
      apply_rotation.F90
-     blas_wrappers.F90
      breakpoint.F90
      build_k_matrix.F90
      build_polynomial.F90
@@ -85,7 +84,6 @@ set (sources
      jacob.F90
      jacord.F90
      langevin_on.F90
-     lapack_wrappers.F90
      lineqsolv.F90
      mckdat.F90
      minv.F90

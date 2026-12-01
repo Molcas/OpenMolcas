@@ -16,6 +16,7 @@ subroutine transformPA(PA,nOrb2Loc,Umat,forward)
 
 use Localisation_globals, only: BName, Debug, nAtoms, nBas_Start
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

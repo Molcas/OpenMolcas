@@ -22,6 +22,7 @@ subroutine ExpHinvv(rdia,v,u,alpha,beta)
 !                          0  0
 
 use MCLR_Data, only: H0F, H0S, nConf1, nExp, SBIDT
+use LAPACK_wrappers, only: dgetrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

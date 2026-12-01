@@ -34,6 +34,7 @@ subroutine MinDns(Dens,mBT,NumD,XCff,ltXCff,nD)
 
 use InfSCF, only: iDisk, iPsLst, Iter, MapDns, MxIter, nBT
 use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -53,7 +54,6 @@ real(kind=wp) :: BVec(MxIter,2)
 real(kind=wp), allocatable :: AMat(:,:,:)
 real(kind=wp), allocatable, target :: DCol(:,:), DRow(:,:)
 real(kind=wp), pointer :: pDC(:,:), pDR(:,:)
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

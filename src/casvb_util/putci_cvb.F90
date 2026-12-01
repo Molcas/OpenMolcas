@@ -16,6 +16,7 @@ subroutine putci_cvb(civec)
 
 use casvb_global, only: filename, iform_ci, ipr, istms2_d, istnel_d, istsy_d, mxirrep, ndet, nstats_d, nstsym_d, savvbci, strtci, &
                         variat, weight_d
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -25,7 +26,6 @@ real(kind=wp), intent(inout) :: civec(0:ndet)
 integer(kind=iwp) :: ibf, icivec, istate, istsym_d, isyml, iwr, nci, ncix(mxirrep)
 real(kind=wp) :: cnrm, fac
 real(kind=wp), allocatable :: cim(:)
-real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: valid_cvb ! ... Files/Hamiltonian available ...
 
 icivec = nint(civec(0),kind=iwp)

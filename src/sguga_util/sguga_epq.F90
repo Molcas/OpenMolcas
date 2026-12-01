@@ -29,6 +29,7 @@ contains
 subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
 
   use Symmetry_Info, only: Mul
+  use BLAS_wrappers, only: daxpy_
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp
 

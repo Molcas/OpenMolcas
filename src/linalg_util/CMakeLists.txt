@@ -10,6 +10,7 @@
 #***********************************************************************
 
 set (sources
+     blas_wrappers.F90
      blockdiagonal_matrices.F90
      dgeacc.F90
      dgemm_tri.F90
@@ -26,6 +27,7 @@ set (sources
      idmin.F90
      ilasrt.F90
      isunit.F90
+     lapack_wrappers.F90
      large_svd.F90
      linalg_mod.F90
      matinvert.F90
@@ -41,7 +43,9 @@ set (sources
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
+     blas_wrappers.F90
      blockdiagonal_matrices.F90
+     lapack_wrappers.F90
      linalg_mod.F90
 )
 

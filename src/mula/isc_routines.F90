@@ -376,6 +376,7 @@ subroutine ISC_FCval(iPrint,iMaxYes,nTabDim,C1,det1,r01,C2,W2,det2,r02,max_mOrd,
                      nDec,C,W,det0,FC00,nOsc,nYes,VibWind2,FCWind2)
 
   use mula_global, only: ndim1, ndim2
+  use BLAS_wrappers, only: ddot_, dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Half
   use Definitions, only: wp, iwp, u6
@@ -391,7 +392,6 @@ subroutine ISC_FCval(iPrint,iMaxYes,nTabDim,C1,det1,r01,C2,W2,det2,r02,max_mOrd,
   real(kind=wp) :: const, det, dFC, FC00_exp
   real(kind=wp), allocatable :: A2(:,:), A2B2T(:,:), Alpha(:,:), Alpha1(:,:), Alpha2(:,:), B2(:,:), Beta(:,:), d2(:), L(:,:), &
                                 r_temp1(:), r_temp2(:), sqr(:), temp(:,:), temp1(:,:), temp2(:,:), U(:,:)
-  real(kind=wp), external :: Ddot_
 
   !write(u6,*) 'CGGt[ISC_FCval] Enter'
   !write(u6,*) '                nYes = ',nYes

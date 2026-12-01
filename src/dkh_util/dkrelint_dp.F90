@@ -27,6 +27,7 @@ use Symmetry_Info, only: nIrrep
 use Gateway_Info, only: lMXTC
 use OneDat, only: sOpSiz
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

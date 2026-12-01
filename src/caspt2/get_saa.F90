@@ -13,6 +13,7 @@
 
 subroutine get_Saa(nSym,nBas,nOrb,Smn,nSmn,Xmo,nXmo,Saa,nSaa)
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -23,7 +24,6 @@ real(kind=wp), intent(in) :: Smn(nSmn), Xmo(nXmo)
 real(kind=wp), intent(out) :: Saa(nSaa)
 integer(kind=iwp) :: iSym, iX, j, jK, jX, jZ, kX, lk, lX, mOb, nBX
 real(kind=wp), allocatable :: Z(:)
-real(kind=wp), external :: DDot_
 
 mOb = maxval(nBas(:)*nOrb(:))
 call mma_allocate(Z,mOb,Label='Z')

@@ -69,6 +69,7 @@ use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, byte
@@ -965,7 +966,6 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
   integer(kind=iwp) :: ID, ip1, ip2, ipxy, issg1, issg2, istu, isvx, it, iTag_E4, itlev, iu, iulev, iv, ivlev, ix, ixlev, iy, &
                        iylev, nlev2, nsgm1, nsgm2, nTask, nxy
   real(kind=wp), allocatable :: BUF1(:), BUF2(:)
-  real(kind=wp), external :: ddot_
 
   if (NXY_work == NLEV) then
     nxy = ipxyend-ipxysta+1

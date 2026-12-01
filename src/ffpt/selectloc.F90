@@ -32,6 +32,7 @@ subroutine SelectLoc(H0,nSize)
 
 use FFPT_Global, only: Atoms, Bonds, iSelection, LCumulate, nBas, nSets, nSym
 use OneDat, only: sNoOri, sOpSiz
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

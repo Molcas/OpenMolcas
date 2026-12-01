@@ -12,6 +12,7 @@
 subroutine transden(ngsm,nsbas,denao,cno,lmo,occ,loc)
 ! calculate density matrix in ao basis
 
+use BLAS_wrappers, only: dger_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

@@ -78,6 +78,7 @@ use CI_Input, only: NACTEL, NRS1, NRS2, NRS3
 use mh5, only: mh5_put_dset
 use raswfn, only: wfn_mocoef, wfn_occnum
 #endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -97,7 +98,6 @@ real(kind=wp), allocatable :: CMON(:), CMOX(:), CSX(:), DA(:), EDum(:), Fck(:), 
                               WO(:), DIA(:), F1(:), F2(:), SXH(:), SXN(:), BM(:)
 real(kind=wp), allocatable, target :: SMAT(:)
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: DDot_
 
 ! PAM01 The SXCI part has been slightly modified by P-AA M Jan 15, 2001:
 ! Changes affect several of the subroutines of this part.

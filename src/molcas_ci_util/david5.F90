@@ -65,6 +65,7 @@ use output_ras, only: IPRLOC, RC_CI
 use PrintLevel, only: DEBUG, USUAL
 use Molcas, only: MxRoot
 use RASDim, only: MxCIIt
+use BLAS_wrappers, only: ddot_, dgemm_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -95,7 +96,6 @@ real(kind=wp), pointer, contiguous :: Vec2(:)
 logical(kind=iwp), allocatable :: Fresh(:)
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: PageNo
-real(kind=wp), external :: dDot_, dnrm2_
 
 !-----------------------------------------------------------------------
 ! MGD dec 2017 : When optimizing many states, the lowest ones tend to

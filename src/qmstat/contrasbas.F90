@@ -13,6 +13,7 @@ subroutine ContRASBas(nStatePrim,NonH,NonS,Eig2)
 
 use qmstat_global, only: ContrStateB, dLvlShift, HmatSOld, HmatState, iLvlShift, iPrint, nLvlShift, nState, ThrsCont
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, one
 use Definitions, only: wp, iwp, u6

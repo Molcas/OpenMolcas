@@ -17,6 +17,7 @@ use Index_Functions, only: nTri_Elem
 use caspt2_global, only: CMOPT2
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NBAS, NFRO, NISH, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

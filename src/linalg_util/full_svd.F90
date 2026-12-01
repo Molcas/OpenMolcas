@@ -11,6 +11,7 @@
 
 subroutine full_svd(m,n,amat,umat,vmat,svals)
 
+use LAPACK_wrappers, only: dgesvd_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

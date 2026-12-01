@@ -25,6 +25,7 @@ module ADDRHS_STRIPED
 #include "macros.fh"
 
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: daxpy_, dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6

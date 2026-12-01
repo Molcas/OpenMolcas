@@ -40,6 +40,7 @@ use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
 #ifdef _DEBUGPRINT_
 use Symmetry_Info, only: ChOper
 #endif
+use BLAS_wrappers, only: dcopy_, ddot_, dscal_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -64,7 +65,6 @@ procedure(cff2d_kernel) :: vCff2D
 procedure(modu2_kernel) :: ModU2
 procedure(tval1_kernel) :: TERI1
 integer(kind=iwp), external :: NrOpr
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: EQ
 
 !                                                                      *

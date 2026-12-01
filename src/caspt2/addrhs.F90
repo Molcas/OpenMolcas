@@ -17,6 +17,7 @@ use GA_Wrapper, only: DBL_MB, GA_NodeId
 use caspt2_global, only: iParRHS
 use Symmetry_Info, only: Mul
 use SC_NEVPT2, only: Do_SC
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
 

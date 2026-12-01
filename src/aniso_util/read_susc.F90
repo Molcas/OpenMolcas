@@ -21,6 +21,7 @@ subroutine read_susc(DATA_FILE,s,n,field,zj,t,x,x_tens,dbg)
 ! x     : susceptibility X
 ! x_tens: susceptibility tensor, X_tens
 
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp, u6
 
@@ -33,7 +34,6 @@ logical(kind=iwp), intent(in) :: dbg
 integer(kind=iwp) :: i, ierr, j, k
 character(len=500) :: line
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
-real(kind=wp), external :: dnrm2_
 
 t(:) = Zero
 x(:) = Zero

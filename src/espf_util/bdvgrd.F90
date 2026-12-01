@@ -18,6 +18,7 @@ use Index_Functions, only: nTri_Elem1
 use Symmetry_Info, only: ChOper
 use Center_Info, only: dc
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 

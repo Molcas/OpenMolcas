@@ -682,6 +682,7 @@ subroutine ISCD_FCval(iPrint,iMaxYes,lnTabDim,nnTabDim,lNMAT0,lNMAT,lNINC,lNDEC,
                       max_nOrd,max_nOrd2,max_nInc,max_nInc2,nMat,nInc,nDec,C,W,det0,FC00,nOsc,nYes,VibWind2,FCWind2)
 
   use mula_global, only: maxMax_n
+  use BLAS_wrappers, only: ddot_, dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Half
   use Definitions, only: wp, iwp, u6
@@ -699,7 +700,6 @@ subroutine ISCD_FCval(iPrint,iMaxYes,lnTabDim,nnTabDim,lNMAT0,lNMAT,lNINC,lNDEC,
   integer(kind=iwp), allocatable :: nMat0(:)
   real(kind=wp), allocatable :: A2(:,:), A2B2T(:,:), Alpha(:,:), Alpha1(:,:), Alpha2(:,:), B2(:,:), Beta(:,:), d2(:), L(:,:), &
                                 r_temp1(:), r_temp2(:), sqr(:), temp(:,:), temp1(:,:), temp2(:,:), U(:,:)
-  real(kind=wp), external :: Ddot_
 
   call mma_allocate(nMat0,nOsc,label='nMat0')
 

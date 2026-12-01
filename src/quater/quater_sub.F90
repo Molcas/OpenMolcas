@@ -14,6 +14,7 @@
 subroutine quater_sub(nAtoms,G1,G2,ireturn)
 
 use Quater_globals, only: debug, list, ngeoms, rotate, translate
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

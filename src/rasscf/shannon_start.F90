@@ -82,6 +82,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_mocoef
 # endif
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp, u6

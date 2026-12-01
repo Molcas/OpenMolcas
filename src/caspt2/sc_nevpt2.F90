@@ -25,6 +25,7 @@ use fake_GA, only: GA_Arrays
 use GA_Wrapper, only: DBL_MB, GA_NodeId
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -543,7 +544,6 @@ subroutine SC_NEVPT2_ValHN(iCase,iSym,NAS,NIS,ValHN,nVal)
   integer(kind=iwp) :: LDC, LDV, MC, MV, myRank
 # endif
   real(kind=wp), allocatable :: BMAT(:), SMAT(:)
-  real(kind=wp), external :: ddot_
 
   ! Compute H and N
   ! ValHN(:,1): <Psi|V[H,V]|Psi> (Eq. (A2), (A6), ...)
@@ -663,7 +663,6 @@ subroutine SC_NEVPT2_ValHN_MPP2(V1,V2,JLO,JHI,LDV,LDC,NAS,NIS,ValHN)
   real(kind=wp), intent(in) :: V1(LDV,JHI-JLO+1), V2(LDC,JHI-JLO+1)
   real(kind=wp), intent(inout) :: ValHN(NIS)
   integer(kind=iwp) :: isp
-  real(kind=wp), external :: ddot_
 
   do isp=JLO,JHI
     ValHN(isp) = ddot_(NAS,V1(1,isp-JLO+1),1,V2(1,isp-JLO+1),1)

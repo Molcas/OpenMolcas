@@ -16,6 +16,7 @@ subroutine Opt_MMO(nAtIn,Coord,nAtOut,CoordMMO,nAtGMX,AT,ipGMS)
 
 use, intrinsic :: iso_c_binding, only: c_loc, c_ptr
 use espf_global, only: ConvF, MMI, MMIterMax, MMO, QM
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Angstrom, auTokJmol, auTokJmolnm
 use Definitions, only: wp, iwp, u6
@@ -31,7 +32,6 @@ character(len=256) :: Message
 real(kind=wp), allocatable :: CoordGMX(:,:), FieldGMX(:,:), ForceGMX(:,:), GradMMO(:,:), NewCoord(:,:), OldCoord(:,:)
 real(kind=wp), parameter :: AuToNm = Angstrom/Ten, NmToAng = Ten, TinyStep = 1.0e-50_wp*AuToNm
 integer(kind=iwp), external :: iPL_espf
-real(kind=wp), external :: ddot_
 
 iPL = iPL_espf()
 

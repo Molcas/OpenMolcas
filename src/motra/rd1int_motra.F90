@@ -25,6 +25,7 @@ use Index_Functions, only: nTri_Elem
 use motra_global, only: BsLbl, Header, HOne, iRFpert, Kine, n2max, nBas, nSym, nTot1, nTot2, Ovlp, PotNuc
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: MxOrb
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6

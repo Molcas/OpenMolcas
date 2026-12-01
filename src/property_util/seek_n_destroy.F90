@@ -19,6 +19,7 @@ subroutine Seek_n_Destroy(nBasAtoms,SubVal,SubVec,nBast,Threshold,ThrsD,TotElec,
 ! deplete the corresponding scaled eigenvector from the main matrix.   *
 !----------------------------------------------------------------------*
 
+use BLAS_wrappers, only: dgemm_, dnrm2_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -35,7 +36,6 @@ integer(kind=iwp) :: I, iCounterOld, iCounterTrue, iFound, iFoundOrb, iStHas2bFn
 real(kind=wp) :: Accumulate, E, EigenNorm, Thrs, Thrs_Original, TotElecAvail, TotElecCount, TotElecFound
 integer(kind=iwp), allocatable :: Good(:)
 real(kind=wp), allocatable :: EiVal(:), ScrM(:,:), ScrV(:)
-real(kind=wp), external :: DNRM2_
 
 Thrs = Threshold
 Thrs_Original = Threshold

@@ -73,6 +73,8 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
   use rasscf_global, only: NACPAR, NACPR2
+  use BLAS_wrappers, only: dgemm_
+  use LAPACK_wrappers, only: dsyev_
   use Constants, only: One, Half
   class(AH_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX

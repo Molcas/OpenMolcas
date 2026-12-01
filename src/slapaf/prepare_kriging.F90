@@ -16,6 +16,7 @@ subroutine Prepare_Kriging(Model_E,Model_G,nData,nDim,iFirst)
 
 use Slapaf_Info, only: dqInt, dqInt_Aux, Energy, Energy0, NADC
 use Kriging_mod, only: Model_Type, nSet
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half, Pi
 use Definitions, only: wp, iwp
@@ -26,7 +27,6 @@ real(kind=wp), intent(out) :: Model_E(nData,nSet), Model_G(nDim,nData,nSet)
 integer(kind=iwp) :: i, iLast, iRef
 real(kind=wp) :: c1, c2, c3, Diff, Omega, Phi
 real(kind=wp), allocatable :: Aux(:), BP(:,:), M(:,:), Ref(:,:)
-real(kind=wp), external :: DDot_
 
 iLast = iFirst+nData-1
 

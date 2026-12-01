@@ -21,6 +21,7 @@ subroutine CmbnS2(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Hess,nHess,DAO,IfHs
 
 use Index_Functions, only: C_Ind, iTri, nTri_Elem1
 use Symmetry_Info, only: iChTbl, nIrrep
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Four, OneHalf
 use Definitions, only: wp, iwp
 
@@ -35,7 +36,6 @@ integer(kind=iwp) :: i, ia(3), iax, iay, ib(3), ibx, iby, iCar, iCh, iCnt, iCoor
                      iyaMax, iybMax, jCar, jCnt, jCoor, kCoor, nDAO
 real(kind=wp) :: Fact, ps, rtemp
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 !EAW 970912 ixyz = ixLoc(DAO(1,1,1))
 !iRout = 134

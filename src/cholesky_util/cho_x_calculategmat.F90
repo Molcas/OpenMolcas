@@ -43,6 +43,7 @@ use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
 use Definitions, only: u6
 #endif
 
@@ -56,9 +57,6 @@ character(len=6) :: FileName
 integer(kind=iwp), pointer :: InfVcT(:,:,:)
 integer(kind=iwp), allocatable :: iRS2RS(:), NVT(:)
 real(kind=wp), allocatable :: G(:), Wrk(:)
-#ifdef _DEBUGPRINT_
-real(kind=wp), external :: ddot_
-#endif
 
 ! Set return code.
 ! ----------------

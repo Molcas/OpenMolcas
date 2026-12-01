@@ -30,6 +30,7 @@ subroutine ao2moact_1e(cmo,d_ao,d_act,nSym,nBas,nAsh,nFro,nIsh)
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: ntot1, ntot2
 use rasscf_global, only: nacpar
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

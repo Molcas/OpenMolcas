@@ -28,6 +28,7 @@ subroutine Nrmlz(rExp,nPrim,Coeff,nCntrc,iAng)
 !             January '90                                              *
 !***********************************************************************
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, OneHalf, TwoP34
 use Definitions, only: wp, iwp
