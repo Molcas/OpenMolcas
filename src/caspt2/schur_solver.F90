@@ -403,7 +403,8 @@ subroutine Schur_DirectH_Begin()
   else if (RHSDIRECT) then
     Why = 'not with RHSD'
   else if ((HZERO == 'DYALL') .or. (.not. do_FIC)) then
-    Why = 'not with PC-NEVPT2'
+    ! PC-/SC-NEVPT2 never runs the Schur solver (MAXIter is set to 0 with the Dyall H0, see PROCINP_CASPT2)
+    Why = 'not with PC-/SC-NEVPT2 (no Schur solver: MAXIter is 0 with the Dyall H0)'
   end if
 # ifdef _MOLCAS_MPP_
   ! The parallel RHS builders other than the default one store case H on disk

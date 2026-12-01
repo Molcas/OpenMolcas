@@ -995,7 +995,8 @@ Keywords
   given (and not :kword:`SCHDisk`); in parallel runs not with RHSDirect or the striped RHS construction
   (PRHS = STRIPED), whose RHS is stored on disk; energies or analytic gradients, also MS-, XMS- and
   RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP`, and nonadiabatic couplings (:kword:`NAC`); the CASPT2
-  :math:`\hat{H}_0` is used (not PC-NEVPT2), also with :kword:`MAXIter` = 0 (diagonal CASPT2); and two copies
+  :math:`\hat{H}_0` is used, also with :kword:`MAXIter` = 0 (diagonal CASPT2); PC-/SC-NEVPT2 never runs the Schur
+  solver (:kword:`MAXIter` is 0 with the Dyall :math:`\hat{H}_0`), so :kword:`HDIRect` is not applied there; and two copies
   (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory
   (per process in parallel runs, where the amplitudes are distributed over the processes).
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
