@@ -161,8 +161,8 @@ do jSym=1,nSym
 
       if ((NUMV <= 0) .or. (NUMV /= JNUM)) return
 
-      ! Half-transformed active vectors Lvb,J of this batch (from LuAChoVec, written by
-      ! CHO_LK_MCLR) and the active terms (module Cho_FockAct)
+      ! Half-transformed active vectors Lvb,J of this batch (from LuAChoVec, written by the
+      ! Ext_Vec of MCLR_Fock_LK) and the active terms (module Cho_FockAct)
       call Allocate_DT(Lpq(1),nAsh,nBas,JNUM,JSYM,nSym,iSwap)
       call Allocate_DT(Lpq(2),nAsh,nAsh,JNUM,JSYM,nSym,iSwap)
       call Allocate_DT(Lpq(3),nAsh,nAsh,JNUM,JSYM,nSym,iSwap)

@@ -24,6 +24,7 @@ subroutine Read22_2(MO1,Fock,Q,FockI,FockA,Temp2,Scr,Temp3)
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Cho_MCLR_Fock, only: MCLR_Fock_LK
 use MCLR_Data, only: CMO, CMO_Inv, G1t, G2t, Int1, ipCM, ipMat, ipMatBA, LuQDat, nA, nB, nDens
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: ChoNoCache, Debug, iAddressQDat, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb, PotNuc, rIn_Ene, &
@@ -42,7 +43,7 @@ integer(kind=iwp) :: iAsh, iB, iiB, iIJ, ijB, ijB1, ijS, iK, iKK, iKL, iL, iLL, 
                      nAtri, nG2, nI, nJ, nm, nNB, nNK, nNL
 real(kind=wp) :: Fact, rCor, rCora, rCore, rCoreA, rCoreI, rEnergy
 logical(kind=iwp) :: DoAct, Fake_CMO2
-type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI, JA, JI(1), KA, Kappa, KI, QVec, WCMO, WCMO_Inv
+type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI(1), Kappa, QVec, WCMO, WCMO_Inv
 real(kind=wp), allocatable :: G2x(:)
 
 !                                                                      *
@@ -341,20 +342,11 @@ else
 
     ! Let's go
 
-    call Allocate_DT(JA,nBas,nBas,nSym)
-    JA%A0(:) = Zero
-    call Allocate_DT(KA,nBas,nBas,nSym)
-    KA%A0(:) = Zero
-
     Q(:) = Zero
 
     call Allocate_DT(DI,nBas,nBas,nSym,Ref=Temp2)
-    call Allocate_DT(JI(1),nBas,nBas,nSym,aCase='TRI',Ref=Temp3)
-    JI(1)%A0(:) = Zero
-    call Allocate_DT(KI,nBas,nBas,nSym,Ref=Scr)
-    KI%A0(:) = Zero
-    call Allocate_DT(FkI,nBas,nBas,nSym,Ref=FockI)
-    FkI%A0(:) = Zero
+    call Allocate_DT(FkI(1),nBas,nBas,nSym,Ref=FockI)
+    FkI(1)%A0(:) = Zero
     call Allocate_DT(FkA,nBas,nBas,nSym,Ref=FockA)
     FkA%A0(:) = Zero
     call Allocate_DT(QVec,nBas,nAsh,nSym,Ref=Q)
@@ -362,24 +354,21 @@ else
     call Allocate_DT(WCMO_Inv,nBas,nBas,nSym,Ref=CMO_Inv)
     istore = 1 ! Ask to store the half-transformed vectors
 
-    call CHO_LK_MCLR(DLT,DI,DA,G2x,Kappa,JI,KI,JA,KA,FkI,FkA,MO1,QVec,CVa,WCMO,WCMO_inv,nIsh,nAsh,doAct,Fake_CMO2,LuAChoVec, &
-                     LuIChoVec,istore,ChoNoCache)
-
     nAtri = nTri_Elem(nAct)
     nAtri = nTri_Elem(nAtri)
+    ! (FockA, Q and MO1 are summed over the processes inside, FockI is not)
+    call MCLR_Fock_LK(DLT(1),DA,CVa,WCMO,Kappa,WCMO_inv,G2x,nIsh,nAsh,LuAChoVec,LuIChoVec,istore,doAct,Fake_CMO2,ChoNoCache,DI, &
+                      FkI,FkA,QVec,MO1(1:nAtri))
+
     MO1(1:nAtri) = Quart*MO1(1:nAtri)
-    FkI%A0(:) = -Half*FkI%A0(:)
+    FkI(1)%A0(:) = -Half*FkI(1)%A0(:)
 
     call Deallocate_DT(WCMO_Inv)
     call Deallocate_DT(WCMO)
     call Deallocate_DT(QVec)
     call Deallocate_DT(FkA)
-    call Deallocate_DT(FkI)
-    call Deallocate_DT(KI)
-    call Deallocate_DT(JI(1))
+    call Deallocate_DT(FkI(1))
     call Deallocate_DT(DI)
-    call Deallocate_DT(JA)
-    call Deallocate_DT(KA)
     call deallocate_DT(DLT(1))
     call mma_deallocate(G2x)
     call Deallocate_DT(CVa(2))
@@ -387,9 +376,6 @@ else
     call deallocate_DT(DA)
 
     call GADGOp(FockI,nDens,'+')
-    call GADGOp(FockA,nDens,'+')
-    call GADGOp(Q,nDens,'+')
-    call GADGOp(MO1,nAtri,'+')
 
   end if
   !                                                                    *

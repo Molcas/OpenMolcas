@@ -29,9 +29,9 @@
 ! the active Fock matrix terms (J in reduced storage, K), Q, the one-index transformed Q~ and the
 ! (tu|v~w) integrals.
 !
-! The terms are exact (no LK screening). Used by CHO_LK_MCLR (MCLR, ChoFock, with LK for the
-! inactive part) and CHO_Fock_MCLR (MCLR, ChoFock, active Fock matrix of FockGen); the future
-! Fock_Build extra Ext_FockAct (fock_build_api.md, A10).
+! The terms are exact (no LK screening). Used by the Fock_Build extra Ext_FockAct (LK backend,
+! Fock_Build_LK; MCLR ChoFock through MCLR_Fock_LK, with LK for the inactive part) and by
+! CHO_Fock_MCLR (MCLR, ChoFock, active Fock matrix of FockGen).
 ! Layouts (type SBA_Type, Allocate_DT(L,nAsh,nX,JNUM,JSYM,nSym,0)): block SB(iSymv) holds
 ! A3(nAsh(iSymv),nX(iSymb),JNUM) with iSymb = Mul(iSymv,JSYM); L(v,b,J) has nX = nBas, L(v,w,J)
 ! and L~(v,w,J) have nX = nAsh, L(b,v,J)' is stored in an nAsh x nBas block as nBas(iSymb) x

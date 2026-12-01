@@ -45,9 +45,28 @@
 !         Y absent: Y = X (symmetric density).
 !         Contract: DAO = X Y^T (with the 'TRI' doubling) if both are given; checked under
 !         _DEBUGPRINT_.
-!   XVec_Lu(8)  optional: read the X-half-transformed vectors from these units instead of
-!         transforming (written earlier by an Ext_Vec with the same X); the caller owns the units
-!         and is responsible for their validity (same X, same Cholesky vectors).
+!   YNorm with Y (required, >= 0): the size of the generator of Y (MCLR: the Frobenius norm of
+!         kappa). Used only by the LK screening (Opt%LKOrbCut), see below.
+!   XVec_Mode, XVec_Lu(8)  the cache of the X-half-transformed vectors (amendment A2bis), LK only:
+!         XVec_None (default): the vectors are screened as usual; XVec_Uncut: the vectors of X are
+!         computed for all orbitals and shells without the b-cut (what a cache holds), nothing
+!         stored; XVec_Store: the same, and written to XVec_Lu; XVec_Read: read from XVec_Lu where
+!         the cache is valid for this call, else recomputed (uncut). At most one density per call
+!         uses the cache. Layout per unit XVec_Lu(jSym), all words real:
+!           header (Fock_XHdr_Fix + 2*MaxRed words at address 0): version, nSym, nBas(8),
+!             NumCho(jSym), nX(8), per irrep sum and sum of squares of X(:,1:nX) (fingerprint), the
+!             "recompute noted" flag, JRED1, JRED2, and per reduced set JRED its nVec and nVrs;
+!           then per reduced set, batch and orbital symmetry kSym (lSym = Mul(jSym,kSym) >= kSym)
+!             one record with the whole X block of the batch (LK_XVec_IO), at the address
+!             header + nPerVec*(vectors of the earlier reduced sets and batches) + the offset of the
+!             symmetry block, nPerVec = sum_kSym nBas(lSym)*nX(kSym).
+!         Valid for a reader if version, nSym, nBas, NumCho, nX and the fingerprint (relative
+!         1e-12) agree, and for a reduced set also its nVec and nVrs (the batch structure). An
+!         invalid reduced set is recomputed with the same uncut vectors; the first recompute of a
+!         run (flag in the header) prints a line and gives the Add_Info label FOCK_XVEC_RECOMPUTE
+!         once. The caller owns the units. The fingerprint does not see every change of X (the sum
+!         of squares is invariant under rotations): writer and reader must belong to one run with
+!         the same X (MCLR: read22_2 writes, rint_generic reads).
 ! Required members: DAO for J (density with a nonzero cJ column) and, on the full/reduced
 ! Cholesky and conventional backends, also for K; X (and Y for a non-symmetric density) for the
 ! LK exchange (backend Fock_ChoLK, density with a nonzero cK column). A density used only for
@@ -60,6 +79,16 @@
 ! both accepted. All densities contributing to one F(m) have the same Sym. With SymK(m) and
 ! Sym /= 1, the K^T contribution of block (iS,Mul(iS,Sym)) goes into SB(Mul(iS,Sym))
 ! (transposed).
+!
+! LK screening options (Fock_Opt): LKExactBound (exact shell bound, SCF; non-exact, CASSCF and
+! MCLR) and LKOrbCut. With LKOrbCut the vectors are cut per orbital k and set by LK_ThrV (module
+! Cho_LK_Kernels) instead of one threshold thrv, and the thresholds of a density are, with
+! LKThr = Cho_LK_ScreeningThreshold(dFmat), n = sum(nX) and N = all reduced-set elements:
+!   tau = LKThr/n*min(dmpk,YNorm)/N,  xtau(X) = sqrt(LKThr/n*dmpk)/sqrt(N),
+!   xtau(Y) = sqrt(LKThr/n*dmpk)*YNorm/sqrt(N)   (with Y; YNorm absent: min(dmpk,YNorm) = dmpk)
+! (/N only with the Cholesky option Estimate). A density with Y needs LKOrbCut (the pair screening
+! of two sets is defined only with the per-orbital cut). Exchange of a density with a REC output
+! is accumulated in square shell-pair blocks; all exchange outputs of one call are then REC.
 !
 ! Return codes: Fock_OK, Fock_ErrInput (inconsistent input, message on u6), Fock_ErrMem,
 ! Fock_ErrIO. Fock_Build does not call Abend for input errors.
@@ -83,11 +112,33 @@
 ! module Cho_JK2. Known gap: nSym > 1 is implemented but untested (MCLR with Cholesky is C1 only);
 ! the symmetry test is owed by the first user with nSym > 1 (SO-SCI: C1 vs C2v, equal results).
 !
+! Extra Ext_FockAct (exact, unscreened), with the active orbitals A (A%SB(iS)%A2(nA,nBas), orbital
+! first), optionally their kappa-rotated set A2 (same layout), the active density D
+! (D%SB(iS)%A2(nA,nA)) and the 2-RDM G2 (the unfolded layout of FockAct_G2Off):
+!   Res = F(a,b) = Jt(ab) + Kt(a,b) + Kt(b,a)  (AO, REC per irrep, Sym = 1), with
+!   Jt = 2 sum_J L(ab,J) sum_vw L(v,w~,J) D(v,w),  Kt(a,b) = -1/2 sum_vJ L(a,v,J)' L(v~,b,J),
+!   L(a,v,J)' = sum_v' L(v',a,J) D(v',v), w~/v~ in A2 (in A if A2 is absent);
+! i.e. the active Fock matrix of MCLR (ChoFock) before its MO transformation. In the same pass
+! and from the same active vectors (one handler, FockAct_Batch, in its fixed order):
+!   Ext_Q with A, G2 (A2 absent): Q(p,a) = sum_b P(b,p) Q1(b,a), Q1(b,w) = sum_vJ L(v,b,J) L~(v,w,J),
+!       L~(v,w,J) = sum_xy G2(vw,xy) L(x,y,J);
+!   Ext_Q with A2 (C1 only): the one-index-transformed Q~(p,a) = sum_b P(b,p) Q2(b,a),
+!       Q2 = 2 sum L(v,b,J) [G2 L(v~,w,J)] + sum L(v~,b,J) L~(v,w,J);
+!   Ext_IntTUVX with Layout = TUVX_Blocks: (tu|v x~) (x~ in A2, in A if absent) in raw blocks;
+!   Ext_Vec with A and Vec_Mode = XVec_Store/XVec_Read: the vectors L(v,b,J) of A to/from Ext%Lu
+!       (record layout below) instead of transforming them.
+! These must have the same A (and A2) as the Ext_FockAct; Ext_FockAct carries D and G2, Ext_Q its
+! P (nBas x >= nP). Reduction over the processes: the Res of Ext_IntJK2 and of the active group
+! are summed inside Fock_Build; the outputs F are not, nor is the Res of Ext_IntPWXY (its caller,
+! tractl2, sums it with FI and FA).
+!
 ! Backends (chosen by Fock_Backend from Opt%Backend): LK (Fock_Build_LK, module
 ! Fock_Build_LK_Mod), full and reduced Cholesky (P3), conventional (P4); direct is reserved.
 ! Backends not implemented yet return Fock_ErrInput. The LK backend supports the extras
-! Ext_IntPWXY (one) and Ext_IntJK2 (any number); it does not yet support the other extras, SymK, Sym /= 1 or non-symmetric
-! densities (next steps of P1) and returns Fock_ErrInput for them.
+! Ext_IntPWXY (one), Ext_IntJK2 (any number) and the active group above (one Ext_FockAct); not
+! the packed Ext_IntTUVX or a standalone Ext_Q/Ext_Vec (P2). Densities with Y, Sym /= 1 or
+! square exchange (REC outputs) only for nSym = 1 (MCLR with Cholesky is C1 only; the batched
+! kernels need sym(l) >= sym(k)); returns Fock_ErrInput otherwise.
 !
 ! Record layout of the half-transformed vectors (Ext_Vec and XVec_Lu share it): unit Lu(jSym)
 ! holds, for every Cholesky vector J of symmetry jSym in the order of the vector file, and for
@@ -97,10 +148,11 @@
 
 module Fock_Builder
 
-use Fock_Types, only: DSBA_REC, DSBA_TRI, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_ChoFull, &
-                      Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, &
-                      Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, &
-                      Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower
+use Fock_Types, only: DSBA_REC, DSBA_TRI, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, &
+                      Fock_ChoFull, Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, &
+                      Fock_ErrIO, Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, &
+                      Fock_OK, Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, TUVX_Blocks, TUVX_Packed, XVec_None, &
+                      XVec_Read, XVec_Store, XVec_Uncut
 use Fock_Build_LK_Mod, only: Fock_Build_LK
 use Data_Structures, only: DSBA_Type
 use Constants, only: Zero, One
@@ -109,10 +161,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_Build, Fock_Build_JK, Fock_Build_JK_Spin, &
-          Fock_ChoFull, Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, &
-          Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, Fock_Opt, &
-          JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower
+public :: Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_Build, Fock_Build_JK, &
+          Fock_Build_JK_Spin, Fock_ChoFull, Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, &
+          Fock_ErrInput, Fock_ErrIO, Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, &
+          Fock_OK, Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, TUVX_Blocks, TUVX_Packed, XVec_None, XVec_Read, &
+          XVec_Store, XVec_Uncut
 
 contains
 
@@ -221,55 +274,8 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   select case (Backend)
     case (Fock_ChoLK)
-      ! not yet in the LK backend (next steps of P1)
-      if (present(Ext)) then
-        ! for now at most one (pw|xy) and any number of JK2 extras, each with A (nA x nBas) and
-        ! P (nBas x >= iP0+nP; iP0 = 0 for (pw|xy))
-        if ((count(Ext(:)%Kind == Ext_IntPWXY) > 1) .or. any((Ext(:)%Kind /= Ext_IntPWXY) .and. (Ext(:)%Kind /= Ext_IntJK2))) &
-          then
-          write(u6,*) 'Fock_Build: the LK backend supports only one Ext_IntPWXY and Ext_IntJK2 extras, for now'
-          return
-        end if
-        do i=1,size(Ext)
-          if (.not. (associated(Ext(i)%A) .and. associated(Ext(i)%P))) then
-            write(u6,*) 'Fock_Build: extra ',i,' needs the orbital sets A and P'
-            return
-          end if
-          if ((Ext(i)%Kind == Ext_IntPWXY) .and. (any(Ext(i)%iP0(:) /= 0) .or. any(Ext(i)%iU0(:) /= 0))) then
-            write(u6,*) 'Fock_Build: Ext_IntPWXY does not use iP0 or iU0'
-            return
-          end if
-          do m=1,Ext(i)%A%nSym
-            if ((Ext(i)%nA(m) > 0) .and. (size(Ext(i)%A%SB(m)%A2,1) /= Ext(i)%nA(m))) then
-              write(u6,*) 'Fock_Build: extra ',i,': A must be nA x nBas, irrep ',m
-              return
-            end if
-            if ((Ext(i)%nP(m) > 0) .and. (size(Ext(i)%P%SB(m)%A2,2) < Ext(i)%iP0(m)+Ext(i)%nP(m))) then
-              write(u6,*) 'Fock_Build: extra ',i,': P must be nBas x (>= iP0+nP), irrep ',m
-              return
-            end if
-          end do
-        end do
-      end if
-      if (present(SymK)) then
-        if (any(SymK)) then
-          write(u6,*) 'Fock_Build: SymK is not supported by the LK backend yet'
-          return
-        end if
-      end if
-      do i=1,nDen
-        if ((Dens(i)%Sym /= 1) .or. associated(Dens(i)%Y)) then
-          write(u6,*) 'Fock_Build: density ',i,': Sym /= 1 or non-symmetric densities are not supported by the LK backend yet'
-          return
-        end if
-      end do
-      do m=1,nOut
-        if (F(m)%iCase /= DSBA_TRI) then
-          write(u6,*) 'Fock_Build: output ',m,' must be in TRI storage for the LK backend (for now)'
-          return
-        end if
-      end do
-      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext)
+      if (.not. LK_Supported(Dens,F,cK,Opt,Ext,SymK)) return
+      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     case default
       ! the backends are added phase by phase (LK in P1, full/reduced Cholesky in P3,
       ! conventional in P4); none is implemented yet
@@ -278,6 +284,169 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   end select
 
 end subroutine Fock_Build
+
+!***********************************************************************
+function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
+! .true. if the LK backend supports this call (see the module header); else a message on u6.
+! The general checks of Fock_Build have passed.
+
+  logical(kind=iwp) :: LK_Supported
+  type(Fock_Dens), intent(in) :: Dens(:)
+  type(DSBA_Type), intent(in) :: F(:)
+  real(kind=wp), intent(in) :: cK(:,:)
+  type(Fock_Opt), intent(in) :: Opt
+  type(Fock_Extra), intent(in), optional :: Ext(:)
+  logical(kind=iwp), intent(in), optional :: SymK(:)
+  integer(kind=iwp) :: i, iFA, m, nSym
+  logical(kind=iwp) :: KRec, KTri, NeedP
+
+  LK_Supported = .false.
+  nSym = 0
+  do i=1,size(Dens)
+    if (associated(Dens(i)%X)) nSym = max(nSym,Dens(i)%X%nSym)
+    if (associated(Dens(i)%DAO)) nSym = max(nSym,Dens(i)%DAO%nSym)
+  end do
+  do m=1,size(F)
+    nSym = max(nSym,F(m)%nSym)
+  end do
+
+  ! densities: two sets (Y) need the per-orbital cut; at most one uses the vector cache
+  do i=1,size(Dens)
+    if (associated(Dens(i)%Y) .and. (.not. Opt%LKOrbCut)) then
+      write(u6,*) 'Fock_Build: density ',i,': a density with Y needs Opt%LKOrbCut in the LK backend'
+      return
+    end if
+    if ((Dens(i)%XVec_Mode /= XVec_None) .and. all(cK(:,i) == Zero)) then
+      write(u6,*) 'Fock_Build: density ',i,': XVec_Mode without exchange'
+      return
+    end if
+  end do
+  if (count(Dens(:)%XVec_Mode /= XVec_None) > 1) then
+    write(u6,*) 'Fock_Build: at most one density may use the vector cache (XVec_Mode)'
+    return
+  end if
+
+  ! exchange outputs: all REC (square exchange) or all TRI
+  KRec = .false.
+  KTri = .false.
+  do m=1,size(F)
+    if (all(cK(m,:) == Zero)) cycle
+    if (F(m)%iCase == DSBA_REC) then
+      KRec = .true.
+    else
+      KTri = .true.
+    end if
+  end do
+  if (KRec .and. KTri) then
+    write(u6,*) 'Fock_Build: the LK backend needs all exchange outputs of a call in the same storage (REC or TRI)'
+    return
+  end if
+  if (present(SymK)) then
+    do m=1,size(F)
+      if (SymK(m) .and. (F(m)%iCase /= DSBA_REC)) then
+        write(u6,*) 'Fock_Build: output ',m,': SymK needs REC storage in the LK backend'
+        return
+      end if
+    end do
+  end if
+  if ((nSym > 1) .and. (KRec .or. any(Dens(:)%Sym /= 1) .or. any([(associated(Dens(i)%Y),i=1,size(Dens))]))) then
+    write(u6,*) 'Fock_Build: Y, Sym /= 1 or REC exchange outputs need nSym = 1 in the LK backend (for now)'
+    return
+  end if
+
+  if (present(Ext)) then
+    ! at most one (pw|xy), any number of JK2, and at most one active group
+    if (count(Ext(:)%Kind == Ext_IntPWXY) > 1) then
+      write(u6,*) 'Fock_Build: the LK backend supports one Ext_IntPWXY'
+      return
+    end if
+    if (count(Ext(:)%Kind == Ext_FockAct) > 1) then
+      write(u6,*) 'Fock_Build: the LK backend supports one Ext_FockAct'
+      return
+    end if
+    iFA = 0
+    do i=1,size(Ext)
+      if (Ext(i)%Kind == Ext_FockAct) iFA = i
+    end do
+    do i=1,size(Ext)
+      if (.not. associated(Ext(i)%A)) then
+        write(u6,*) 'Fock_Build: extra ',i,' needs the orbital set A'
+        return
+      end if
+      do m=1,Ext(i)%A%nSym
+        if ((Ext(i)%nA(m) > 0) .and. (size(Ext(i)%A%SB(m)%A2,1) /= Ext(i)%nA(m))) then
+          write(u6,*) 'Fock_Build: extra ',i,': A must be nA x nBas, irrep ',m
+          return
+        end if
+      end do
+      NeedP = .true.
+      select case (Ext(i)%Kind)
+        case (Ext_IntPWXY)
+          if (any(Ext(i)%iP0(:) /= 0) .or. any(Ext(i)%iU0(:) /= 0)) then
+            write(u6,*) 'Fock_Build: Ext_IntPWXY does not use iP0 or iU0'
+            return
+          end if
+        case (Ext_IntJK2)
+        case (Ext_FockAct)
+          NeedP = .false.
+          if (.not. (associated(Ext(i)%D) .and. associated(Ext(i)%G2))) then
+            write(u6,*) 'Fock_Build: Ext_FockAct needs the active density D and the 2-RDM G2'
+            return
+          end if
+          if (associated(Ext(i)%A2) .and. (Ext(i)%A%nSym > 1)) then
+            write(u6,*) 'Fock_Build: Ext_FockAct with a rotated set A2 needs nSym = 1 (for now)'
+            return
+          end if
+        case (Ext_Q,Ext_IntTUVX,Ext_Vec)
+          NeedP = Ext(i)%Kind == Ext_Q
+          if (iFA == 0) then
+            write(u6,*) 'Fock_Build: extra ',i,' (kind ',Ext(i)%Kind,') needs an Ext_FockAct in the LK backend (for now)'
+            return
+          end if
+          if (.not. associated(Ext(i)%A,Ext(iFA)%A)) then
+            write(u6,*) 'Fock_Build: extra ',i,' must have the A of the Ext_FockAct'
+            return
+          end if
+          if (associated(Ext(i)%A2) .and. (.not. associated(Ext(i)%A2,Ext(iFA)%A2))) then
+            write(u6,*) 'Fock_Build: extra ',i,' must have no A2 or the A2 of the Ext_FockAct'
+            return
+          end if
+          if ((Ext(i)%Kind == Ext_IntTUVX) .and. (Ext(i)%Layout /= TUVX_Blocks)) then
+            write(u6,*) 'Fock_Build: the LK backend supports Ext_IntTUVX only with Layout = TUVX_Blocks (for now)'
+            return
+          end if
+          if ((Ext(i)%Kind == Ext_Vec) .and. (Ext(i)%Vec_Mode /= XVec_Store) .and. (Ext(i)%Vec_Mode /= XVec_Read)) then
+            write(u6,*) 'Fock_Build: Ext_Vec needs Vec_Mode = XVec_Store or XVec_Read'
+            return
+          end if
+        case default
+          write(u6,*) 'Fock_Build: extra kind ',Ext(i)%Kind,' is not supported by the LK backend'
+          return
+      end select
+      if (NeedP) then
+        if (.not. associated(Ext(i)%P)) then
+          write(u6,*) 'Fock_Build: extra ',i,' needs the orbital set P'
+          return
+        end if
+        do m=1,Ext(i)%A%nSym
+          if ((Ext(i)%nP(m) > 0) .and. (size(Ext(i)%P%SB(m)%A2,2) < Ext(i)%iP0(m)+Ext(i)%nP(m))) then
+            write(u6,*) 'Fock_Build: extra ',i,': P must be nBas x (>= iP0+nP), irrep ',m
+            return
+          end if
+        end do
+      end if
+    end do
+    if ((count(Ext(:)%Kind == Ext_Vec) > 1) .or. (count(Ext(:)%Kind == Ext_IntTUVX) > 1) .or. &
+        (count([(((Ext(i)%Kind == Ext_Q) .and. associated(Ext(i)%A2)),i=1,size(Ext))]) > 1) .or. &
+        (count([(((Ext(i)%Kind == Ext_Q) .and. (.not. associated(Ext(i)%A2))),i=1,size(Ext))]) > 1)) then
+      write(u6,*) 'Fock_Build: the LK backend supports one Ext_Vec, one Ext_IntTUVX and one Ext_Q with and one without A2'
+      return
+    end if
+  end if
+
+  LK_Supported = .true.
+
+end function LK_Supported
 
 !***********************************************************************
 subroutine Fock_Build_JK(rc,F,nBas,D,X,nX,fK,Opt)

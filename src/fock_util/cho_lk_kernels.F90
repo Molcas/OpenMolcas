@@ -23,7 +23,7 @@
 !   LK_Exch_Block  the exchange of that block: slot layout of the half-transformed vectors and
 !                  the OpenMP region over orbitals and shells that calls the kernels below
 !   LK_Screen      screening of orbital k: Y(l)[k], shell maxima MLk, sorted significant shells
-!                  (one MO set, or two: the pair screening of a kappa-rotated set, CHO_LK_MCLR)
+!                  (one MO set, or two: the pair screening of a kappa-rotated set, MCLR)
 !   LK_MOtr        half transformation La,J[k] = sum_b L(aJ,b) C(b)[k] of one orbital (DGEMV)
 !   LK_MOtr_Batch  the same for all orbitals of shell a at once (DGEMM; lSym >= kSym)
 !   LK_Exch        exchange of one orbital: K(a,b) = K(a,b) + fX sum_J L(a,J)[k] L(b,J)[k]
@@ -168,7 +168,7 @@ subroutine LK_Screen(W,jK,iThr)
 ! LK screening setup for orbital jK (symmetry kSym) of each MO set: Ylk, MLk and the sorted list
 ! Indx of significant shells. Thread safe for distinct jK and iThr.
 ! One set: the significant shells by W%ExactBound (exact: MLk(l)*MLk(1) >= tau, else MLk(l) >= xtau).
-! Two sets (C, C2; CHO_LK_MCLR's kappa-rotated set, the pair screening of CHO_LK_RASSI_X):
+! Two sets (C, C2; MCLR's kappa-rotated set, the pair screening of CHO_LK_RASSI_X):
 ! set 2 is sorted with the bound MLk >= xtau2; set 1 has its maximum first and, only if set 2 has
 ! significant shells, is sorted with MLk >= xtau (its first shell always counts then).
 ! Writes through W: AbsC(:,iThr), tThr(:,1,iThr), column jK+kOffK of Ylk, MLk and Indx (all sets).
@@ -925,7 +925,7 @@ subroutine LK_Work_Init(W,jSym,iLoc,JNUM,MxBasSh,MaxRedT,ExactBound,L_Full,LabBi
 end subroutine LK_Work_Init
 
 !***********************************************************************
-subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2,KSq,nnO,NumVT,SkipSet1,FullSet1)
+subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2,KSq,nnO,NumVT,UseCut,SkipSet1,FullSet1)
 ! Sets the density and symmetry block of W: orbitals of symmetry kSym (nO of them, at offset
 ! kOffK in Ylk/MLk/Indx/SumAClk), AO index kept of symmetry lSym, thresholds, exchange factor
 ! fX (sign included), orbitals C(nBas(kSym),nO), output K (block lSym, shell-pair blocked) and
@@ -937,10 +937,11 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
 ! LK_Work_Ptr2 through explicit-shape dummies, as master passes these components. A contiguous
 ! actual argument is not copied, so the pointers stay associated with the caller's arrays after the
 ! return; the callers check that (LK_Work_Check).
-! Optional (CHO_LK_MCLR; the defaults are the one-set, triangular case):
+! Optional (MCLR through Fock_Build; the defaults are the one-set, triangular case):
 !   C2        second MO set (nSet = 2), xtau2 its shell-bound threshold
 !   KSq       K in square shell-pair blocks (nnBfShp over nShell**2)
-!   nnO, NumVT  both given: the per-orbital vector cut from LK_ThrV (UseCut) instead of thrv
+!   nnO, NumVT  both given: the per-orbital vector cut from LK_ThrV (UseCut) instead of thrv;
+!   UseCut    (default .true.) .false. switches that cut off although nnO and NumVT are given
 !   SkipSet1  the set-1 vectors come from a cache (LK_XVec_IO)
 !   FullSet1  the set-1 vectors of all orbitals and shells without the b-cut (the content of the cache)
 
@@ -951,7 +952,7 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   real(kind=wp), target, intent(inout) :: K(:) ! written later, through W%K
   real(kind=wp), target, intent(in), optional :: C2(:,:)
   real(kind=wp), intent(in), optional :: xtau2
-  logical(kind=iwp), intent(in), optional :: KSq, SkipSet1, FullSet1
+  logical(kind=iwp), intent(in), optional :: KSq, UseCut, SkipSet1, FullSet1
   integer(kind=iwp), intent(in), optional :: nnO, NumVT
 
   W%kSym = kSym
@@ -974,6 +975,7 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   W%KSq = .false.
   if (present(KSq)) W%KSq = KSq
   W%UseCut = present(nnO) .and. present(NumVT)
+  if (present(UseCut)) W%UseCut = W%UseCut .and. UseCut
   W%nnO = 0
   W%NumVT = 0
   if (W%UseCut) then
