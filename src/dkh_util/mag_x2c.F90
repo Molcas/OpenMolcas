@@ -89,8 +89,8 @@ subroutine XDR_MAG(iRC,iCent,nSym,nBP,nBC,nU,U_L,U_S,cLight)
   integer(kind=iwp), intent(in) :: iCent, nSym, nBP(nSym), nBC(nSym), nU
   real(kind=wp), intent(in) :: U_L(nU), U_S(nU), cLight
   integer(kind=iwp), parameter :: iPSO(2,3) = reshape([8,6,3,7,4,2],[2,3]), mComp = 9, nAux = 4
-  integer(kind=iwp) :: a, iComp, idum(1), iOff, iOffC(8), iOffU(8), iOpt, iS, jPSO, lOp(2*mComp), Lu_One, mBC, mBP, n_Int, nCInt, &
-                       nPInt, nPSz(2*mComp)
+  integer(kind=iwp) :: a, iComp, idum(1), iOff, iOffC(8), iOffU(8), iOpt, iS, jPSO, kComp, lOp(2*mComp), Lu_One, mBC, mBP, n_Int, &
+                       nCInt, nPInt, nPSz(2*mComp)
   logical(kind=iwp) :: Need_T
   character(len=8) :: Label
   real(kind=wp), allocatable :: AM(:,:), Mt(:,:), Mx(:,:), Prim(:,:), Q(:), R(:), Scr(:,:), T(:,:), U2C(:), ULC(:), USC(:), &
@@ -122,7 +122,8 @@ subroutine XDR_MAG(iRC,iCent,nSym,nBP,nBC,nU,U_L,U_S,cLight)
   do iComp=1,2*mComp
     iOpt = ibset(0,sOpSiz)
     iRC = -1
-    call iRdOne(iRC,iOpt,Label,iComp,idum,lOp(iComp))
+    kComp = iComp
+    call iRdOne(iRC,iOpt,Label,kComp,idum,lOp(iComp))
     if (iRC /= 0) call Error('reading '//Label)
     nPSz(iComp) = idum(1)
     nPInt = max(nPInt,idum(1))
@@ -131,7 +132,8 @@ subroutine XDR_MAG(iRC,iCent,nSym,nBP,nBC,nU,U_L,U_S,cLight)
   do iComp=1,2*mComp
     iOpt = 0
     iRC = -1
-    call RdOne(iRC,iOpt,Label,iComp,Prim(:,iComp),lOp(iComp))
+    kComp = iComp
+    call RdOne(iRC,iOpt,Label,kComp,Prim(:,iComp),lOp(iComp))
     if (iRC /= 0) call Error('reading '//Label)
   end do
   iOpt = 0
