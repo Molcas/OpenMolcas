@@ -10,7 +10,7 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine Read22_2(MO1,Fock,Q,FockI,FockA,Temp2,Scr,Temp3)
+subroutine Read22_2(MO1,nMO1,Fock,Q,FockI,FockA,Temp2,Scr,Temp3)
 !***********************************************************************
 !                                                                      *
 !   Constructs         everything                                      *
@@ -33,11 +33,12 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
 
-#include "intent.fh"
-
 implicit none
-real(kind=wp), intent(_OUT_) :: MO1(*), Scr(*)
-real(kind=wp), intent(out) :: Fock(nDens), Q(nDens), FockI(nDens), FockA(nDens), Temp2(nDens), Temp3(nDens)
+integer(kind=iwp), intent(in) :: nMO1
+! MO1 (nMO1 >= the number of active integrals for CASSCF, else any size): inout as before, the
+! paths that do not write it keep the caller's contents; Scr: scratch
+real(kind=wp), intent(inout) :: MO1(nMO1)
+real(kind=wp), intent(out) :: Fock(nDens), Q(nDens), FockI(nDens), FockA(nDens), Temp2(nDens), Scr(nDens), Temp3(nDens)
 integer(kind=iwp) :: iAsh, iB, iiB, iIJ, ijB, ijB1, ijS, iK, iKK, iKL, iL, iLL, iOff, iOff2, iOff3, ip1, ip2, ipD, ipGx, ipi, ipj, &
                      ipTmp, iS, iStore, iSym, jAsh, jB, jjB, jS, jSym, kAsh, kB, kkB, kS, lAsh, lB, llB, lS, nA2, nAct, nAG2, &
                      nAtri, nG2, nI, nJ, nm, nNB, nNK, nNL
@@ -54,6 +55,7 @@ FockA(:) = Zero
 if (TwoStep .and. (StepType == 'RUN2')) then
   nm = sum(nAsh(1:nSym))
   nAtri = nTri_Elem(nTri_Elem(nm))
+  call Check_MO1(nAtri)
   Fock(:) = Zero
   Q(:) = Zero
   MO1(1:nAtri) = Zero
@@ -143,6 +145,8 @@ else
     !                      pi                 ijkl
 
     if (iMethod == 2) then
+
+      call Check_MO1(nTri_Elem(nTri_Elem(sum(nAsh(1:nSym)))))
 
       call CreQ2(Q,G2t,1,Temp2,Scr,nDens)
 
@@ -356,6 +360,7 @@ else
 
     nAtri = nTri_Elem(nAct)
     nAtri = nTri_Elem(nAtri)
+    call Check_MO1(nAtri)
     ! (FockA, Q and MO1 are summed over the processes inside, FockI is not)
     call MCLR_Fock_LK(DLT(1),DA,CVa,WCMO,Kappa,WCMO_inv,G2x,nIsh,nAsh,LuAChoVec,LuIChoVec,istore,doAct,Fake_CMO2,ChoNoCache,DI, &
                       FkI,FkA,QVec,MO1(1:nAtri))
@@ -463,6 +468,7 @@ if (TwoStep .and. (StepType == 'RUN1')) then
   iaddressQDAT = 0
   nm = sum(nAsh(1:nSym))
   nAtri = nTri_Elem(nTri_Elem(nm))
+  call Check_MO1(nAtri)
   call ddafile(LuQDAT,1,FockA,nDens,iaddressQDAT)
   call ddafile(LuQDAT,1,FockI,nDens,iaddressQDAT)
   call ddafile(LuQDAT,1,Fock,nDens,iaddressQDAT)
@@ -472,6 +478,21 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
+
+contains
+
+subroutine Check_MO1(n)
+! MO1 holds the n active two-electron integrals (tu|vx) only for CASSCF (the caller passes a
+! size-1 array otherwise): stop if it is too small where they are written.
+
+  integer(kind=iwp), intent(in) :: n
+  character(len=40) :: Txt
+
+  if (nMO1 < n) then
+    write(Txt,'(A,I0,A,I0)') 'size(MO1) = ',nMO1,', needed ',n
+    call SysAbendMsg('Read22_2','MO1 too small for the active integrals',Txt)
+  end if
+
+end subroutine Check_MO1
 
 end subroutine Read22_2

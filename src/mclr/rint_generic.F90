@@ -12,7 +12,7 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine RInt_Generic(rkappa,rmos,rmoa,Fock,Q,Focki,Focka,idsym,reco,jspin)
+subroutine RInt_Generic(rkappa,rMOs,nMOs,Fock,Q,Focki,Focka,idsym,reco,jspin)
 !                          ~
 ! Constructs  F  = <0|[E  ,H]|0> (+ <0|[[E  , Kappa],H]|0>)
 !              pq       pq                pq
@@ -31,19 +31,19 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
-#include "intent.fh"
-#include "macros.fh"
-
 implicit none
+! rMOs (nMOs >= the number of active integrals for CASSCF, else any size): inout as before, the
+! non-ChoFock path (Pickmo_MCLR) writes only the symmetry-allowed elements, the others keep the
+! callers' contents
+integer(kind=iwp), intent(in) :: nMOs, iDSym, jSpin
 real(kind=wp), intent(in) :: rkappa(nDens), reco
-real(kind=wp), intent(_OUT_) :: rMOs(*), rmoa(*)
+real(kind=wp), intent(inout) :: rMOs(nMOs), Q(nDens), FockI(nDens), FockA(nDens)
 real(kind=wp), intent(out) :: Fock(nDens)
-real(kind=wp), intent(inout) :: Q(nDens), FockI(nDens), FockA(nDens)
-integer(kind=iwp), intent(in) :: iDSym, jSpin
 integer(kind=iwp) :: iAsh, iB, iij, ijS, ikl, iOff, iOff2, iOff3, iOff4, iOff5, ip2, ipF, ipFI, ipGx, iRead, iS, iSym, jAsh, jB, &
                      jS, jSym, kAsh, kS, lAsh, lS, nAct, nAG2, nAtri, nG2
 real(kind=wp) :: Dij, Fact
 logical(kind=iwp) :: DoAct, Fake_CMO2
+character(len=40) :: Txt
 type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI(1), Kappa, QVec, WCMO, WCMO_Inv
 real(kind=wp), allocatable :: Dens2(:), G2x(:), MT1(:), MT2(:), MT3(:), QTemp(:)
 #ifdef _DEBUGPRINT_
@@ -58,11 +58,17 @@ write(LuWr,*) 'Focki=',DDot_(nDens,Focki,1,Focki,1)
 write(LuWr,*) 'Focka=',DDot_(nDens,Focka,1,Focka,1)
 #endif
 
-! rmoa (antisymmetric integrals) was only needed for the retired spin polarization
-unused_var(rmoa(1))
-
 Fact = -One
 Fock(:) = Zero
+
+! rMOs receives the active integrals (tu|vx~) on both paths below, only for CASSCF (callers may pass
+! a size-1 array otherwise): stop if it is too small
+nAct = sum(nAsh(1:nSym))
+nAtri = nTri_Elem(nTri_Elem(nAct))
+if (nMOs < nAtri) then
+  write(Txt,'(A,I0,A,I0)') 'size(rMOs) = ',nMOs,', needed ',nAtri
+  call SysAbendMsg('RInt_Generic','rMOs too small for the active integrals',Txt)
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -152,8 +158,6 @@ else  ! Cho-Fock
 
   ! Form active density and MO coefficients
 
-  nAct = sum(nAsh(1:nSym))
-  nAtri = nTri_Elem(nTri_Elem(nAct))
   if (iMethod == 2) then
     nG2 = 0
     do iSym=1,nSym
