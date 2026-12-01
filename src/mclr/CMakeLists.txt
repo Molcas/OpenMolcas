@@ -35,7 +35,6 @@ set (sources
      cgs_pre.F90
      cgs_x.F90
      check_caspt2.F90
-     cho_fock_mclr.F90
      cho_mclr_fock.F90
      cho_prec_mclr.F90
      ci_ci.F90

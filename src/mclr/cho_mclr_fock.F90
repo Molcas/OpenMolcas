@@ -14,9 +14,10 @@
 
 !***********************************************************************
 ! Module Cho_MCLR_Fock: the Fock-type matrices of MCLR with Cholesky/RI vectors and LK exchange
-! (MCLR keyword ChoFock), through Fock_Build (module Fock_Builder). Replaces CHO_LK_MCLR
-! (M. G. Delcey, after CHO_LK_RASSI_X); the computation is the same, the vector pass is the LK
-! backend of Fock_Build.
+! (MCLR keyword ChoFock), through Fock_Build (module Fock_Builder): MCLR_Fock_LK (read22_2,
+! rint_generic; replaces CHO_LK_MCLR, M. G. Delcey, after CHO_LK_RASSI_X) and MCLR_FockAct_LK
+! (FockGen; replaces CHO_Fock_MCLR, M. G. Delcey). The computations are the same, the vector pass
+! is the LK backend of Fock_Build.
 !***********************************************************************
 
 module Cho_MCLR_Fock
@@ -24,7 +25,7 @@ module Cho_MCLR_Fock
 implicit none
 private
 
-public :: MCLR_Fock_LK
+public :: MCLR_Fock_LK, MCLR_FockAct_LK
 
 contains
 
@@ -278,5 +279,96 @@ subroutine MCLR_Fock_LK(DLT,DA,Ash,CMO,Kappa,CMO_Inv,G2,nOcc,nAsh,LuAChoVec,LuIC
   if (allocated(Q1)) call mma_deallocate(Q1)
 
 end subroutine MCLR_Fock_LK
+
+!***********************************************************************
+subroutine MCLR_FockAct_LK(DA,CVa,CMO,G2,nIsh,nAsh,LuAChoVec,Fock)
+! For FockGen (MCLR ChoFock): the active Fock matrix and Q from the active half-transformed vectors
+! stored on LuAChoVec by MCLR_Fock_LK (read22_2), exact:
+!
+!   Fock(:,1:nIsh)           = C^T F_act C (the first nIsh columns), F_act = 2 J[DA] - 1/2 (K + K^T)
+!   Fock(:,nIsh+1:nIsh+nAsh) = C^T Q,  Q(b,w) = sum_vJ L(v,b,J) sum_xy G2(vw,xy) L(x,y,J)
+!
+! i.e. Fock_Build with no densities and the extras Ext_FockAct (A = CVa, D = DA, G2), Ext_Q (P = C)
+! and Ext_Vec (the vectors of CVa read from LuAChoVec). Fock is summed over the processes inside
+! (Fock_Build sums the extras). Without symmetry only (DA and G2 are FockGen's full active
+! matrices, as in all of MCLR's Cholesky code).
+!   DA       (in)     active density, DA%SB(1)%A2(nAsh,nAsh)
+!   CVa      (in)     active orbitals, CVa%SB(iS)%A2(nAsh,nBas) (orbital first)
+!   CMO      (in)     MO coefficients, nBas x nBas per irrep
+!   G2       (in)     unfolded 2-RDM (layout FockAct_G2Off)
+!   nIsh, nAsh, LuAChoVec (in)
+!   Fock     (inout)  REC nBas x nBas per irrep; columns 1..nIsh+nAsh overwritten, the rest zeroed
+
+  use Fock_Builder, only: Ext_FockAct, Ext_Q, Ext_Vec, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Extra, Fock_Extra_Size, Fock_OK, &
+                          Fock_Opt, XVec_Read
+  use Cholesky, only: nBas, nSym
+  use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, One
+  use Definitions, only: wp, iwp
+
+  type(DSBA_Type), target, intent(in) :: DA, CVa, CMO
+  real(kind=wp), allocatable, target, intent(in) :: G2(:)
+  integer(kind=iwp), intent(in) :: nIsh(8), nAsh(8), LuAChoVec(8)
+  type(DSBA_Type), intent(inout) :: Fock
+  ! Ext: the extras; FA, QR: their results (F_act in AO, C^T Q); Tmp: scratch of C^T F_act
+  integer(kind=iwp) :: iE, irc, iS, iX, j
+  real(kind=wp) :: cJ(0,0), cK(0,0)
+  character(len=20) :: Txt
+  type(DSBA_Type) :: F(0), Tmp
+  type(Fock_Dens) :: Dens(0)
+  type(Fock_Extra) :: Ext(3)
+  type(Fock_Opt) :: Opt
+  real(kind=wp), allocatable, target :: FA(:), QR(:)
+  character(len=*), parameter :: SECNAM = 'MCLR_FockAct_LK'
+
+  if (nSym /= 1) call SysAbendMsg(SECNAM,'not implemented with symmetry','(MCLR Cholesky/RI runs without symmetry)')
+
+  Ext(1)%Kind = Ext_FockAct
+  Ext(1)%D => DA
+  Ext(1)%G2 => G2
+  Ext(2)%Kind = Ext_Q
+  Ext(2)%P => CMO
+  Ext(2)%nP(1:nSym) = nBas(1:nSym)
+  Ext(3)%Kind = Ext_Vec
+  Ext(3)%Lu(:) = LuAChoVec(:)
+  Ext(3)%Vec_Mode = XVec_Read
+  do iE=1,3
+    Ext(iE)%A => CVa
+    Ext(iE)%nA(:) = nAsh(:)
+  end do
+  call mma_allocate(FA,Fock_Extra_Size(Ext(1)),Label='FA')
+  call mma_allocate(QR,Fock_Extra_Size(Ext(2)),Label='QR')
+  Ext(1)%Res => FA
+  Ext(2)%Res => QR
+  Opt%Backend = Fock_ChoLK
+  call Fock_Build(irc,Dens,F,cJ,cK,Opt,Ext)
+  if (irc /= Fock_OK) then
+    write(Txt,'(A,I0)') 'rc = ',irc
+    call SysAbendMsg(SECNAM,'Fock_Build failed',Txt)
+  end if
+
+  ! C^T F_act C (first nIsh columns) and C^T Q into Fock
+  call Allocate_DT(Tmp,nBas,nBas,nSym,Label='Tmp')
+  iX = 0
+  iE = 0
+  do iS=1,nSym
+    if (nBas(iS) /= 0) then
+      call DGEMM_('T','N',nBas(iS),nBas(iS),nBas(iS),One,FA(iX+1),nBas(iS),CMO%SB(iS)%A2,nBas(iS),Zero,Tmp%SB(iS)%A2,nBas(iS))
+      Fock%SB(iS)%A2(:,:) = Zero
+      call DGEMM_('T','N',nBas(iS),nIsh(iS),nBas(iS),One,Tmp%SB(iS)%A2,nBas(iS),CMO%SB(iS)%A2,nBas(iS),Zero,Fock%SB(iS)%A2, &
+                  nBas(iS))
+      do j=1,nAsh(iS)
+        Fock%SB(iS)%A2(:,nIsh(iS)+j) = QR(iE+nBas(iS)*(j-1)+1:iE+nBas(iS)*j)
+      end do
+    end if
+    iX = iX+nBas(iS)**2
+    iE = iE+nBas(iS)*nAsh(iS)
+  end do
+  call Deallocate_DT(Tmp)
+  call mma_deallocate(QR)
+  call mma_deallocate(FA)
+
+end subroutine MCLR_FockAct_LK
 
 end module Cho_MCLR_Fock

@@ -143,12 +143,13 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
                        IVEC2, iVrs, iX, ixh, jDC, jDen, jK, jK_a, JNUM, JNUM_Alloc, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, &
                        krs, kscreen, kSym, l, LFULL(2), LKsh, LKshp, LREAD, lSym, LWORK, m, mAct, MaxB, MaxRedT, MaxVecPerBatch, &
                        mJK, mJKrs, Mmax, mrs, mTvec, MUSED, MxBasSh, myJRED2, nBatch, nG2, nJD, nJK, nKD, nKSym(8), nnA(8,8), &
-                       nNeed, nnO, nnOD, nOMax, nOut, nPerVec, nRes, nRS, nSet, nThr, NumCV, NUMV, NumVT, nVec, nVrs, nXHdr, XMode
+                       nNeed, nnO, nnOD, nOMax, nOut, nPA, nPerVec, nRes, nRS, nSet, nThr, NumCV, NUMV, NumVT, nVec, nVrs, nXHdr, &
+                       XMode
   real(kind=wp) :: Fact, fcorr, fK, LKThr, mydmpk, SKsh, tact(2), talloc(2), TCA1, TCA2, TCC1, TCC2, TCI1, TCI2, TCO1, TCO2, &
                    tcoul(2), TCR1, TCR2, TCS1, TCS2, TCX1, TCX2, texch(2), tgsf(2), tintg(2), tjk(2), tmotr(2), torb(2), TOTCPU, &
                    TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), tscrn(2), TWA1, TWA2, TWC1, TWC2, TWI1, TWI2, TWO1, &
                    TWO2, TWR1, TWR2, TWS1, TWS2, TWX1, TWX2
-  logical(kind=iwp) :: DoScreen, DoTraInt, Full, KSq, ReadInter, Rot, Skip, VecRead, XNoted, XRecomp, XValid
+  logical(kind=iwp) :: DoScreen, DoTraInt, Full, KSq, NeedLF, ReadInter, Rot, Skip, VecRead, XNoted, XRecomp, XValid
   character(len=80) :: Txt
   character(len=50) :: CFmt
   type(NDSBA_type) :: DiaH
@@ -170,8 +171,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
                                     nnBfShp(:,:), nOrb(:,:), ThrI(:,:)
   real(kind=wp), allocatable, target :: LabBig(:)
   real(kind=wp), allocatable :: AbsC(:,:), CutV(:,:), Diag(:), Drs(:,:), Faa(:,:), FaaB(:,:), Fia(:,:), Frs(:,:), FrsA(:), fXK(:), &
-                                KBuf(:,:), KFold(:,:), Lrs(:,:), MLk(:,:,:), MLs(:,:,:), SumAClk(:,:,:), SvShp(:,:), tau(:), &
-                                ThrR(:,:), thrv(:), tThr(:,:,:), VJ(:), XHdr(:), xtau(:), xtau2(:), Ylk(:,:,:)
+                                KBuf(:,:), KFold(:,:), Lrs(:,:), MLk(:,:,:), MLs(:,:,:), QM(:), SumAClk(:,:,:), SvShp(:,:), &
+                                tau(:), ThrR(:,:), thrv(:), tThr(:,:,:), VJ(:), XHdr(:), xtau(:), xtau2(:), Ylk(:,:,:)
   logical(kind=iwp), allocatable :: InL(:,:,:), KeepL(:,:,:), SymKm(:)
   type(V1), allocatable :: LabP(:,:)
   type(DSBA_Type), allocatable :: KLT(:)
@@ -331,13 +332,17 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     call Allocate_DT(KAct,nBas,nBas,nSym,Label='KAct')
     call Allocate_DT(QAct(1),nBas,Ext(iFA)%nA,nSym,Label='QAct1')
     call Allocate_DT(QAct(2),nBas,Ext(iFA)%nA,nSym,Label='QAct2')
-    call Allocate_DT(TUAct,Ext(iFA)%nA,nSym,1)
+    if (iTU > 0) call Allocate_DT(TUAct,Ext(iFA)%nA,nSym,1)
     JAT%A0(:) = Zero
     KAct%A0(:) = Zero
     QAct(1)%A0(:) = Zero
     QAct(2)%A0(:) = Zero
-    TUAct%A0(:) = Zero
+    if (iTU > 0) TUAct%A0(:) = Zero
   end if
+
+  ! L_Full (and the map, the scatter LK_GetShFull) is needed by the exchange, the (pw|xy) and JK2
+  ! extras and the active group unless it reads its only set from Ext_Vec
+  NeedLF = (nKD > 0) .or. (iPW > 0) .or. (nJK > 0) .or. ((iFA > 0) .and. (Rot .or. (.not. VecRead)))
 
   call mma_allocate(nOrb,8,max(nKD,1),Label='nOrb')
   call mma_allocate(kOff,8,max(nKD,1),Label='kOff')
@@ -908,9 +913,9 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
           call CWTIME(TCS1,TWS1)
           ! -----------------------------------------------------------------
-          ! Estimate the diagonals :   D(a,b) = sum_J (Lab,J)^2
+          ! Estimate the diagonals :   D(a,b) = sum_J (Lab,J)^2 (only for the exchange)
 
-          if (Estimate) then
+          if (Estimate .and. (nKD > 0)) then
 
             DIAG(iiBstR(jSym,1)+1:iiBstR(jSym,1)+NNBSTR(jSym,1)) = Zero
 
@@ -939,9 +944,10 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           !***************************************************************
           !                                                              *
           ! L_Full and Lab are kept over the batches of this reduced set and only reallocated
-          ! when JNUM changes (a fresh allocation of L_Full per batch costs page faults)
+          ! when JNUM changes (a fresh allocation of L_Full per batch costs page faults); not at
+          ! all if nothing uses L_Full (NeedLF)
           call CWTIME(TCA1,TWA1)
-          if (JNUM /= JNUM_Alloc) then
+          if (NeedLF .and. (JNUM /= JNUM_Alloc)) then
             if (JNUM_Alloc > 0) then
               call mma_deallocate(LabBig)
               call mma_deallocate(ThrR)
@@ -977,7 +983,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
           ! same as CHO_getShFull(Lrs,lread,JNUM,JSYM,IREDC,L_Full,SvShp,nnShl,iShp_rs,nnShl_tot),
           ! with the target addresses precomputed in LK_Map_Build
-          call LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
+          if (NeedLF) call LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
 
           call CWTIME(TCX2,TWX2)
           texch(1) = texch(1)+(TCX2-TCX1)
@@ -985,7 +991,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           tgsf(1) = tgsf(1)+(TCX2-TCX1)
           tgsf(2) = tgsf(2)+(TWX2-TWX1)
 
-          if (DoScreen) then
+          if (DoScreen .and. (nKD > 0)) then
 
             call CWTIME(TCS1,TWS1)
 
@@ -1009,8 +1015,9 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           call CWTIME(TCO1,TWO1)
 
           ! state of the LK kernels for this batch: pointers to the arrays of this routine
-          call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,Opt%LKExactBound,L_Full,LabBig,LabP,AbsC,CutV,Faa,FaaB,Fia,MLk, &
-                            MLs,SumAClk,SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL,ThrI,ThrR)
+          if (nKD > 0) &
+            call LK_Work_Init(LKW,JSYM,iLoc,JNUM,MxBasSh,MaxRedT,Opt%LKExactBound,L_Full,LabBig,LabP,AbsC,CutV,Faa,FaaB,Fia,MLk, &
+                              MLs,SumAClk,SvShp,tThr,Ylk,Indx,iOffLab,iShp_rs,kOffSh,nnBfShp,InL,KeepL,ThrI,ThrR)
 
           do jDen=1,nKD
 
@@ -1063,7 +1070,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
           ! Diagonals updating. It only makes sense if Opt%nScreen > 0
 
-          if (Update .and. (Opt%nScreen > 0)) then
+          if (Update .and. (Opt%nScreen > 0) .and. (nKD > 0)) then
 
             call CWTIME(TCS1,TWS1)
             ! -----------------------------------------------------------------
@@ -1139,12 +1146,19 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
             if (Rot) call FockAct_Tra(Lpq(1),Ext(iFA)%A2,Lpq(3),JSYM,nSym,Ext(iFA)%nA,nBas,JNUM)
             call FockAct_Tra(Lpq(1),Ext(iFA)%A,Lpq(2),JSYM,nSym,Ext(iFA)%nA,nBas,JNUM)
             ! (the factors of the definition of Ext_FockAct: FactCI = -2, FactXI = 1/2)
-            if (Rot) then
+            ! (the (tu|v~x) blocks only if an Ext_IntTUVX asks for them)
+            if (Rot .and. (iTU > 0)) then
               call FockAct_Batch(Lpq(1),Lpq(2),Ext(iFA)%D,Ext(iFA)%G2,nG2,iASQ,Lrs,nRS,-Two,Half,FrsA,KAct,QAct(1),QAct(2), &
-                                 TUAct,JSYM,nSym,Ext(iFA)%nA,nBas,JNUM,LvbR=LpqB,LvwR=Lpq(3))
+                                 TUVX=TUAct,JSYM=JSYM,nSym=nSym,nAsh=Ext(iFA)%nA,nBas=nBas,JNUM=JNUM,LvbR=LpqB,LvwR=Lpq(3))
+            else if (Rot) then
+              call FockAct_Batch(Lpq(1),Lpq(2),Ext(iFA)%D,Ext(iFA)%G2,nG2,iASQ,Lrs,nRS,-Two,Half,FrsA,KAct,QAct(1),QAct(2), &
+                                 JSYM=JSYM,nSym=nSym,nAsh=Ext(iFA)%nA,nBas=nBas,JNUM=JNUM,LvbR=LpqB,LvwR=Lpq(3))
+            else if (iTU > 0) then
+              call FockAct_Batch(Lpq(1),Lpq(2),Ext(iFA)%D,Ext(iFA)%G2,nG2,iASQ,Lrs,nRS,-Two,Half,FrsA,KAct,QAct(1),QAct(2), &
+                                 TUVX=TUAct,JSYM=JSYM,nSym=nSym,nAsh=Ext(iFA)%nA,nBas=nBas,JNUM=JNUM)
             else
               call FockAct_Batch(Lpq(1),Lpq(2),Ext(iFA)%D,Ext(iFA)%G2,nG2,iASQ,Lrs,nRS,-Two,Half,FrsA,KAct,QAct(1),QAct(2), &
-                                 TUAct,JSYM,nSym,Ext(iFA)%nA,nBas,JNUM)
+                                 JSYM=JSYM,nSym=nSym,nAsh=Ext(iFA)%nA,nBas=nBas,JNUM=JNUM)
             end if
             call Deallocate_DT(Lpq(3))
             call Deallocate_DT(Lpq(2))
@@ -1417,10 +1431,18 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
       if (i == 0) cycle
       iX = 0
       do iSym=1,nSym
-        if (Ext(i)%nP(iSym)*Ext(iFA)%nA(iSym)*nBas(iSym) > 0) &
-          call DGEMM_('T','N',Ext(i)%nP(iSym),Ext(iFA)%nA(iSym),nBas(iSym),One,Ext(i)%P%SB(iSym)%A2(1,Ext(i)%iP0(iSym)+1), &
-                      nBas(iSym),QAct(k)%SB(iSym)%A2,nBas(iSym),Zero,Ext(i)%Res(iX+1),Ext(i)%nP(iSym))
-        iX = iX+Ext(i)%nP(iSym)*Ext(iFA)%nA(iSym)
+        ! (P by the exact section of its columns, the result through an allocatable: elements of pointer
+        ! arrays are not sequence associated)
+        nPA = Ext(i)%nP(iSym)*Ext(iFA)%nA(iSym)
+        if (nPA*nBas(iSym) > 0) then
+          call mma_allocate(QM,nPA,Label='QM')
+          call DGEMM_('T','N',Ext(i)%nP(iSym),Ext(iFA)%nA(iSym),nBas(iSym),One, &
+                      Ext(i)%P%SB(iSym)%A2(:,Ext(i)%iP0(iSym)+1:Ext(i)%iP0(iSym)+Ext(i)%nP(iSym)),nBas(iSym),QAct(k)%SB(iSym)%A2, &
+                      nBas(iSym),Zero,QM,Ext(i)%nP(iSym))
+          Ext(i)%Res(iX+1:iX+nPA) = QM(:)
+          call mma_deallocate(QM)
+        end if
+        iX = iX+nPA
       end do
     end do
     if (iTU > 0) Ext(iTU)%Res(:) = TUAct%A0(:)
@@ -1433,7 +1455,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     if (iTU > 0) then
       if (size(Ext(iTU)%Res) > 0) call GADGOp(Ext(iTU)%Res,size(Ext(iTU)%Res),'+')
     end if
-    call Deallocate_DT(TUAct)
+    if (iTU > 0) call Deallocate_DT(TUAct)
     call Deallocate_DT(QAct(2))
     call Deallocate_DT(QAct(1))
     call Deallocate_DT(KAct)
