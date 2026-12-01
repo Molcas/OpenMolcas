@@ -88,6 +88,7 @@ set (sources
      make_conn.F90
      mclr_banner.F90
      mclr.F90
+     mclr_ras.F90
      mmsort2.F90
      mmsort.F90
      natorb_mclr.F90

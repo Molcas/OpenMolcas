@@ -18,14 +18,10 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), allocatable :: FSBARR(:), JBNUM(:), LROOT(:), OrbTab(:), PART(:), SSTAB(:)
-integer(kind=iwp), allocatable, target :: CNFTAB1(:), CNFTAB2(:), FSBANN1(:), FSBANN2(:), FSBANN3(:), FSBANN4(:), FSBTAB1(:), &
-                                          FSBTAB2(:), REST1(:), REST2(:), SPNTAB1(:), SPNTAB2(:)
+integer(kind=iwp), allocatable :: JBNUM(:), LROOT(:), PART(:)
 real(kind=wp), allocatable :: EIGVEC(:,:), ESHFT(:), HAM(:,:), HDIAG(:), SFDYS(:,:,:), SODYSAMPS(:,:), SODYSAMPSI(:,:), &
                               SODYSAMPSR(:,:)
-real(kind=wp), allocatable, target :: TRANS1(:), TRANS2(:)
 
-public :: CNFTAB1, CNFTAB2, EIGVEC, ESHFT, FSBANN1, FSBANN2, FSBANN3, FSBANN4, FSBARR, FSBTAB1, FSBTAB2, HAM, HDIAG, JBNUM, LROOT, &
-          OrbTab, PART, REST1, REST2, SFDYS, SODYSAMPS, SODYSAMPSI, SODYSAMPSR, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
+public :: EIGVEC, ESHFT, HAM, HDIAG, JBNUM, LROOT, PART, SFDYS, SODYSAMPS, SODYSAMPSI, SODYSAMPSR
 
 end module RASSI_GLOBAL_ARRAYS

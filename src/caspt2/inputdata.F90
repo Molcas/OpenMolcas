@@ -17,6 +17,7 @@ module InputData
 use Data_Structures, only: Alloc1DiArray_Type
 use caspt2_qmc_interface, only: DoFCIQMC, NonDiagonal, TransformToNormalOrder
 use fortran_strings, only: str
+use DMRG_Backends, only: Block_Available, CheMPS2_Available, QCMaquis_Available
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -159,6 +160,9 @@ type InputTable
   logical(kind=iwp) :: DoApproRDM = .false.
   ! DMRG  DMRG-CASPT2 using QCMaquis
   logical(kind=iwp) :: DMRG = .false.
+  ! The DMRG code of the reference: 'block' (CUMU), 'chemps2' (CHEM) or
+  ! 'qcmaquis' (DMRG); blank for a CI reference
+  character(len=8) :: DMRG_Code = ''
 
   ! Gradient-related keywords
   ! SADREF  use state-averaged density even for SS-CASPT2 with
@@ -212,7 +216,7 @@ type InputTable
   ! DOSC      Do SC-NEVPT2 energy
   logical(kind=iwp) :: DOSC = .true.
   ! SC_thres  Threshold for avoiding vanishing denominators
-  real(kind=wp) :: SC_thres = 1.0e-9_wp
+  real(kind=wp) :: SC_thres = 1.0e-14_wp
   ! SCPF      Choose the SC-NEVPT2 perturber functions
   !           'SPLIT' = P and M kept apart, 'MERGE' = one per index set (consistent with QCMaquis etc.)
   character(len=5) :: SCPF = 'SPLIT'
@@ -236,13 +240,12 @@ subroutine readin_CASPT2(LuIn,nSym)
 
   integer(kind=iwp), intent(in) :: LuIn, nSym
   integer(kind=iwp) :: i, iError, iSplit, iSym, j, nStates
-# ifdef _ENABLE_CHEMPS2_DMRG_
-  logical(kind=iwp) :: dochemps2 = .false.
-# endif
+  logical(kind=iwp) :: dochemps2
   character(len=4) :: Command, Word
   character(len=:), allocatable :: dLine, Line
 
   nStates = 0
+  dochemps2 = .false.
   ! even if SCF was performed with FCIQMC, stochastic CASPT2 requires manual invocation.
   DoFCIQMC = .false.
   ! User needs to specify that they do not want to sample in pseudo-canonical orbitals.
@@ -639,14 +642,15 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('RHSD')
         Input%RHSD = .true.
 
-#     ifdef _ENABLE_BLOCK_DMRG_
       case ('CUMU')
+        ! Block
         Input%doCumulant = .true.
+        Input%DMRG_Code = 'block'
 
-#     elif _ENABLE_CHEMPS2_DMRG_
       case ('CHEM')
         !Quan: Using the same variable doCumulant in Block
         Input%doCumulant = .true.
+        Input%DMRG_Code = 'chemps2'
         dochemps2 = .true.
 
       case ('CHTR')
@@ -655,15 +659,15 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('CHCU')
         Input%DoApproRDM = .true.
 
-#     elif _DMRG_
       case ('DMRG')
+        ! QCMaquis
         Input%DMRG = .true.
+        Input%DMRG_Code = 'qcmaquis'
 
       case ('CMPS')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         read(Line,*,iostat=iError) Input%CompressMPS
         if (iError /= 0) call IOError(Line)
-#     endif
 
       case ('FCIQ')
         DoFciQMC = .true.
@@ -807,7 +811,15 @@ subroutine readin_CASPT2(LuIn,nSym)
 
   end do ! end of reading loop
 
-# ifdef _ENABLE_CHEMPS2_DMRG_
+  ! The DMRG code must be compiled in
+  select case (Input%DMRG_Code)
+    case ('block')
+      if (.not. Block_Available) call Not_Compiled('CUMUlant (Block)','BLOCK')
+    case ('chemps2')
+      if (.not. CheMPS2_Available) call Not_Compiled('CHEMps2','CHEMPS2')
+    case ('qcmaquis')
+      if (.not. QCMaquis_Available) call Not_Compiled('DMRG (QCMaquis)','DMRG')
+  end select
   ! Check if nState>1
   if (dochemps2 .and. (nStates > 1)) then
     write(u6,*) 'CHEMPS2> Only State Specific calculation supported'
@@ -817,7 +829,6 @@ subroutine readin_CASPT2(LuIn,nSym)
     write(u6,*) 'CHEMPS2> CHCU requires the CHEM keyword'
     call Quit_OnUserError()
   end if
-# endif
 
   if (DoFCIQMC .and. (nStates > 1)) then
     write(u6,*) 'FCIQMC supports only state-specific CASPT2.'
@@ -855,6 +866,16 @@ subroutine IOError(line)
   call Quit_OnUserError()
 
 end subroutine IOError
+
+subroutine Not_Compiled(Keyword,Option)
+
+  character(len=*), intent(in) :: Keyword, Option
+
+  call WarningMessage(2,'Error in input processing.')
+  write(u6,*) 'The keyword '//Keyword//' needs a DMRG code that was not compiled in ('//Option//'=OFF).'
+  call Quit_OnUserError()
+
+end subroutine Not_Compiled
 
 subroutine EOFError(line)
 

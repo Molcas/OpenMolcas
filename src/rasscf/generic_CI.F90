@@ -21,7 +21,7 @@ module generic_CI
 implicit none
 private
 
-public :: CI_solver_t
+public :: CI_Solver_Run, CI_solver_t
 
 type, abstract :: CI_solver_t
 contains
@@ -57,8 +57,8 @@ abstract interface
     import :: CI_solver_t
     class(CI_solver_t), intent(in) :: this
     integer(kind=iwp), intent(in) :: actual_iter, ifinal, iroot(nroots)
-    real(wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2), D1A_AO(nTot2), TUVX(nAcpr2)
-    real(wp), intent(inout) :: F_In(nTot1), D1S_MO(nAcPar)
+    real(wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2)
+    real(wp), intent(inout) :: D1A_AO(nTot2), TUVX(nAcpr2), F_In(nTot1), D1S_MO(nAcPar)
     real(wp), intent(out) :: DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
 
   end subroutine CI_run_t
@@ -81,5 +81,26 @@ abstract interface
   end subroutine CI_cleanup_t
 
 end interface
+
+contains
+
+!> Run the CI step of Solver (its deferred run, arguments see CI_run_t).
+!> Callers inside internal procedures use this module procedure instead of
+!> the type-bound call (classic ifort 13 aborts on the latter).
+subroutine CI_Solver_Run(Solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
+
+  use Orbital_Spaces, only: nTot, nTot1, nTot2
+  use rasscf_global, only: nAcPar, nAcpr2, nRoots
+  use Definitions, only: wp, iwp
+
+  class(CI_solver_t), intent(in) :: Solver
+  integer(kind=iwp), intent(in) :: actual_iter, ifinal, iroot(nRoots)
+  real(kind=wp), intent(in) :: weight(nRoots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2)
+  real(kind=wp), intent(inout) :: D1A_AO(nTot2), TUVX(nAcpr2), F_In(nTot1), D1S_MO(nAcPar)
+  real(kind=wp), intent(out) :: DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
+
+  call Solver%run(actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
+
+end subroutine CI_Solver_Run
 
 end module generic_CI

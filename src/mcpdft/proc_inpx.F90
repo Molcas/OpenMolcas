@@ -195,9 +195,7 @@ if (mcpdft_options%is_hdf5_wfn) then
     call Quit(_RC_INPUT_ERROR_)
   end if
 
-# ifdef _DMRG_
   if (.not. mh5_exists_dset(mh5id,'QCMAQUIS_CHECKPOINT')) then
-# endif
     if (mh5_exists_dset(mh5id,'CI_VECTORS')) then
       write(u6,*) ' CI vectors will be read from HDF5 ref file.'
     else
@@ -205,9 +203,7 @@ if (mcpdft_options%is_hdf5_wfn) then
       write(u6,*) 'Fatal error, the calculation will stop now.'
       call Quit(_RC_INPUT_ERROR_)
     end if
-# ifdef _DMRG_
   end if
-# endif
 
   call mh5_close_file(mh5id)
 # else

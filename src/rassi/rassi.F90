@@ -20,6 +20,7 @@ use frenkel_global_vars, only: doCoul, doExcitonics, eNucB, vNucB
 use kVectors, only: k_Vector
 use Molcas, only: MxRoot
 use mspt2_eigenvectors, only: deinit_mspt2_eigenvectors
+use RASSI_CI_Lib, only: RASSI_CI_Report
 use rassi_aux, only: CMO1, CMO2, DMAB, ipglob, jDisk_TDM, Job_Index, TocM
 use rassi_data, only: NBASF, NBSQ, NBST, NTDMZZ
 use rassi_global_arrays, only: EIGVEC, ESHFT, HAM, HDIAG, JBNUM, LROOT, SFDYS, SODYSAMPS, SODYSAMPSI, SODYSAMPSR
@@ -29,11 +30,9 @@ use Dens2HDF5, only: StoreDens
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_overlap
 #endif
-#ifdef _DMRG_
 use qcmaquis_info, only: qcmaquis_info_deinit
 use qcmaquis_interface, only: qcmaquis_interface_deinit
 use rasscf_global, only: doDMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -129,6 +128,7 @@ do JOB1=1,NJOB
     call GTDMCTL(PROP,JOB1,JOB2,OVLP,DYSAMPS,NZ,IDISK)
   end do
 end do
+call RASSI_CI_Report()
 
 #ifdef _HDF5_
 call mh5_put_dset(wfn_overlap,OVLP,[NSTATE,NSTATE],[0,0])
@@ -343,13 +343,11 @@ if (CLOSEONE) then
   end if
 end if
 
-#ifdef _DMRG_
 !> finalize MPS-SI interface
 if (doDMRG) then
   call qcmaquis_interface_deinit()
   call qcmaquis_info_deinit()
 end if
-#endif
 !> free memory (if allocated at all - currently only for QD-NEVPT2 as ref wfn)
 call deinit_mspt2_eigenvectors()
 !                                                                      *

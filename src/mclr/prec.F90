@@ -38,6 +38,7 @@ use MCLR_Data, only: F0SQMO, FAMO, FIMO, ipCM, nrec
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nRS1, nRS2, nRS3
 use input_mclr, only: iMethod, nBas, NewCho, nOrb, ntAsh
+use MCLR_RAS, only: Has_RAS_Rotations, Orb_Type
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -62,7 +63,9 @@ nmm = nmm**2
 call mma_allocate(JA,n2,Label='JA')
 call mma_allocate(KA,n2,Label='KA')
 call mma_allocate(Scr,n2,Label='Scr')
-if ((nRs1(iDSym) /= 0) .or. (nRs3(iDSym) /= 0)) then
+! the active integrals of Precaaa, if any symmetry has RAS1 or RAS3
+! orbitals (Precaaa is called for every such symmetry iS)
+if (Has_RAS_Rotations()) then
   call mma_allocate(ActInt,ntAsh**4,Label='ActInt')
   call Precaaa_Pre(ActInt,JA,Scr)
 end if
@@ -163,9 +166,8 @@ do iS=1,nSym
   !                                                                    *
   do iB=1,nAsh(iS)
     ibb = nOrb(is)*(nish(is)+ib-1)+nish(is)+ib-2
-    if (ib <= nRs1(iS)+nRs2(is)+nRs3(is)) iR = 3
-    if (ib <= nRs1(iS)+nRs2(is)) iR = 2
-    if (ib <= nRs1(iS)) iR = 1
+    ! the RAS space (1..3) of the active orbital ib
+    iR = Orb_Type(iS,nIsh(iS)+ib)
     if (ir == 1) nD = nOrb(js)-nRs1(js)
     if (ir == 2) nD = nOrb(js)-nRs2(js)
     if (ir == 3) nD = nOrb(js)-nRs3(js)
@@ -190,10 +192,10 @@ do iS=1,nSym
         if (nOrb(js) > 0) &
           call Precabb_2(ib,is,js,nd,nOrb(js),Temp3,Temp1(:,1),ntemp,Temp1(:,2),Temp2,F0SQMO(1+ipCM(is)+ibb),FiMo(ipCM(js)),Sgn)
 
-        ! symmetry not yet
-        ! Eq. (C.12e)
+        ! Eq. (C.12e), also for iS /= jS (see Precaaa)
         if ((nRs1(iS) /= 0) .or. (nRs3(iS) /= 0)) &
-          call Precaaa(ib,is,js,nd,ir,Temp3,nOrb(js),FIMO(ipCM(js)),F0SqMO(ipCM(js)),Sgn,Scr,n2,ActInt) ! OK
+          call Precaaa(ib,is,js,nd,ir,Temp3,nOrb(is),FIMO(ipCM(is)),F0SqMO(ipCM(is)),nOrb(js),FIMO(ipCM(js)),F0SqMO(ipCM(js)),Sgn, &
+                       Scr,n2,ActInt) ! OK
 
       end if
       !                                                                *
@@ -226,7 +228,7 @@ end do
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if ((nRs1(iDSym) /= 0) .or. (nRs3(iDSym) /= 0)) call mma_deallocate(ActInt)
+call mma_deallocate(ActInt,safe='*')
 call mma_deallocate(Scr)
 call mma_deallocate(KA)
 call mma_deallocate(JA)

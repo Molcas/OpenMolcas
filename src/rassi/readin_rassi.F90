@@ -14,17 +14,18 @@
 subroutine READIN_RASSI()
 
 use Cholesky, only: timings
-use Cntrl, only: ALGO, ALPHZ, Atens_Req, AutoSel_GFac, BANGRES, BETAE, BINA, BINCRE, BSTART, CIH5, CIThr, DCHO, DCHS, DEGEN_ETHR, &
-                 DIPR, dmpk, Do_Pol, Do_SK, DO_TMOM, DOCD, DOGSOR, DQVD, DYSEXPORT, DYSEXPSF, DYSEXPSO, DYSO, E_HFC_Req, EPrThr, &
-                 GNuc, GNuc_set, HOP, HypF_rms_Req, HypoIso, IBINA, ICOMP, IFARGU, IFCURD, IFDCPL, IFEJOB, IFGCAL, IFGTCALSA, &
-                 IFGTSHSA, IFHAM, IfHCOM, IfHDia, IfHEff, IfHEXT, IfJ2, IfJZ, IFMCAL, IFNTO, IfShft, IFSO, IFTDM, IFTRD1, IFTRD2, &
-                 IFVANVLECK, IFXCAL, ISOCMP, ISTAT, JBNAME, l_Eff, LCSTATES, lHami, LOOPDIVIDE, LOOPMAX, LPRPR, MULTIP, MXJOB, &
-                 MXPROP, NATens_Calc, NATO, NAtoms, NBINA, NBSTEP, NCOUP, NJOB, NMass_set, NOHAM, NOSO, NPNMR_Calc, NPROP, NRNATO, &
-                 Nscreen, NSOPR, nSOThr_Prt, NSpin_set, NSTAT, nState, NTP, NTS, NTSTEP, NucMass, NucSpin, OCAA, OCAN, &
-                 ONLY_OVERLAPS, OSTHR_DIPR, OSTHR_QIPR, PNAME, pNMR_req, PRCI, PRDIPCOM, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, &
-                 PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, QDPT2EV, QDPT2SC, QIALL, QIPR, REDUCELOOP, RFPERT, RHODYN, &
-                 RSPR, RSThr, SDFlip, SECOND_TIME, SODIAG, SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, SONTOSTATES, SOPRNM, &
-                 SOThr_Prt, TDIPMIN, TDYS, TINCRE, TMAXP, TMAXS, TMGR_Thrs, TMINP, TMINS, ToFile, TOLERANCE, TRACK, TSTART
+use Cntrl, only: ALGO, ALPHZ, Atens_Req, AutoSel_GFac, BANGRES, BETAE, BINA, BINCRE, BSTART, CIH5, CILib, CILib_Kw, CIThr, DCHO, &
+                 DCHS, DEGEN_ETHR, DIPR, dmpk, Do_Pol, Do_SK, DO_TMOM, DOCD, DOGSOR, DQVD, DYSEXPORT, DYSEXPSF, DYSEXPSO, DYSO, &
+                 E_HFC_Req, EPrThr, GNuc, GNuc_set, HOP, HypF_rms_Req, HypoIso, IBINA, ICOMP, IFARGU, IFCURD, IFDCPL, IFEJOB, &
+                 IFGCAL, IFGTCALSA, IFGTSHSA, IFHAM, IfHCOM, IfHDia, IfHEff, IfHEXT, IfJ2, IfJZ, IFMCAL, IFNTO, IfShft, IFSO, &
+                 IFTDM, IFTRD1, IFTRD2, IFVANVLECK, IFXCAL, ISOCMP, ISTAT, JBNAME, l_Eff, LCSTATES, lHami, LOOPDIVIDE, LOOPMAX, &
+                 LPRPR, MULTIP, MXJOB, MXPROP, NATens_Calc, NATO, NAtoms, NBINA, NBSTEP, NCOUP, NJOB, NMass_set, NOHAM, NOSO, &
+                 NPNMR_Calc, NPROP, NRNATO, Nscreen, NSOPR, nSOThr_Prt, NSpin_set, NSTAT, nState, NTP, NTS, NTSTEP, NucMass, &
+                 NucSpin, OCAA, OCAN, ONLY_OVERLAPS, OSTHR_DIPR, OSTHR_QIPR, PNAME, pNMR_req, PRCI, PRDIPCOM, PRDIPVEC, PRMEE, &
+                 PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, QDPT2EV, QDPT2SC, QIALL, QIPR, &
+                 REDUCELOOP, RFPERT, RHODYN, RSPR, RSThr, SDFlip, SECOND_TIME, SODIAG, SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, &
+                 SONTOSTATES, SOPRNM, SOThr_Prt, TDIPMIN, TDYS, TINCRE, TMAXP, TMAXS, TMGR_Thrs, TMINP, TMINS, ToFile, TOLERANCE, &
+                 TRACK, TSTART
 use Fock_util_global, only: Deco, Estimate, PseudoChoMOs, Update
 use frenkel_global_vars, only: DoCoul, doexch, DoExcitonics, excl, iTyp, labB, nestla, nestlb, valst
 use kVectors, only: e_Vector, k_Vector, nk_Vector
@@ -32,9 +33,7 @@ use Lebedev_quadrature, only: available_table, rule_max
 use rassi_data, only: CHFRACMEM
 use rassi_global_arrays, only: ESHFT, HAM, HDIAG, JBNUM, LROOT
 use spool, only: Close_LuSpool, Spoolinp
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -73,10 +72,8 @@ COREST = 0
 QDPT2SC = .true.
 QDPT2EV = .false.
 input_id = '&RASSI'
-#ifdef _DMRG_
 !> make sure that we read checkpoint names from xxx.h5 files, for example: rasscf.h5, nevpt2.h5, caspt2.h5, ...
 if (doDMRG) input_id = '&MPSSI'
-#endif
 
 ! Defaults for SI-PDFT runs:
 Second_time = .false.
@@ -242,6 +239,19 @@ do
 
     case ('CIPR')
       PRCI = .true.
+
+    case ('CILI')
+      ! the CI library of the transition densities
+      read(LuIn,'(A)',iostat=istatus) LINE
+      call LineCheck(istatus)
+      LINE = adjustl(LINE)
+      call UpCase(LINE)
+      CILib = LINE(1:8)
+      CILib_Kw = .true.
+      if ((CILib /= 'SGUGA') .and. (CILib /= 'FAROALD')) then
+        call WarningMessage(2,'CILIbrary: unknown CI library '//trim(CILib)//' (SGUGA or FAROALD)')
+        call Quit_OnUserError()
+      end if
 
     case ('CIH5')
       if (NJOB <= 2) then
@@ -794,13 +804,11 @@ do
       end do
       call mma_deallocate(rTemp_arr)
 
-#   ifdef _DMRG_
     case ('QDSC')
       QDPT2SC = .true.
 
     case ('QDPC')
       QDPT2SC = .false.
-#   endif
 
     case ('EXTR')
       call WarningMessage(2,' Keyword EXTR is obsolete.')
