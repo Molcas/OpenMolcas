@@ -109,6 +109,8 @@ use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
+use Shannon_Monitor, only: TrkConv, TrN
+use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -1118,6 +1120,13 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         iOff = iOff+iBas*iBas
       end do
     end if
+    ! SHANnon: active-active rotations between the orbital step and the next CI
+    ! (redundant for the CASSCF energy, so the same for both optimizers)
+    if (Key('SHAN') .and. (IFINAL == 0) .and. (ICIONLY == 0) .and. Solver_Has_CI_Vectors()) then
+      ! the orbital step restored earlier orbitals and CI vectors (SECOnd guard)
+      if (Orbital_Step%restored()) call Shannon_Restored(CMO,ECAS)
+      call Shannon_Start(CMO,OCCN,DMAT,NCONF,ITER)
+    end if
     call Get_D1A_RASSCF(CMO,DMAT,D1A)
     CASDFT_Funct = Zero
     if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Get_dScalar('CASDFT energy',CASDFT_Funct)
@@ -1315,6 +1324,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       if (abs(CBLBM) > THRSX) cycle outer
       if (abs(ROTMAX) > THRTE) cycle outer
       if ((ITER <= 3) .and. (ICIONLY == 0)) cycle outer  ! 3->0 checking
+      if (.not. TrkConv) cycle outer  ! SHANnon + TRACk: orbitals still tracking the I_tot minimum
       if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'Convergence after',ITER,' iterations'
       if (IPRLEV >= DEBUG) then
         write(u6,*)
@@ -1685,6 +1695,7 @@ end if
 !  write(u6,*) 'A,I',D1A(i),D1I(i)
 !end do
 call mma_deallocate(CleanMask,safe='*')
+call mma_deallocate(TrN,safe='*')
 
 call StatusLine('RASSCF: ','Finished.')
 if (IPRLEV >= 2) write(u6,*)

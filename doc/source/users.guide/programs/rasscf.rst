@@ -928,6 +928,13 @@ Output files
   of individual states in an average-state calculation are also produced,
   and are named :file:`RASORB.1`, :file:`RASORB.2`, etc.
 
+:file:`SHAORB`
+  Produced with :kword:`SHANnon` (single root): the orbitals in which the CSF
+  expansion is most compact (minimum of the total quantum information), obtained
+  by energy-invariant rotations of the active orbitals. The energy is that of the
+  RASSCF wave function; the active occupation numbers are the diagonal elements of
+  the density matrix (the orbitals are not natural orbitals).
+
 :file:`FORT55`
   :program:`MRCC`-compatible integral file (:file:`fort.55`). Produced when the
   ``DMPF`` keyword is used.
@@ -2793,6 +2800,211 @@ A list of these keywords is given below:
               %%Keyword: PRSD <advanced>
               <HELP>
               Activate printing of CSFs in terms of determinants.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SHANnon`
+  Compute and print, for each root of the final CI wave function, the
+  single-orbital entropies of the active orbitals and the total quantum
+  information :math:`I_\text{tot} = \sum_p s_p`.
+  The occupation projectors of an active orbital :math:`p`,
+  :math:`\hat P_0 = \frac12(1-\hat E_{pp})(2-\hat E_{pp})`,
+  :math:`\hat P_1 = \hat E_{pp}(2-\hat E_{pp})` and
+  :math:`\hat P_2 = \frac12\hat E_{pp}(\hat E_{pp}-1)`,
+  as well as the projectors on the up and down spin coupling of a singly
+  occupied orbital (:math:`\hat P_1 = \hat P_u + \hat P_d`), are diagonal in the
+  CSF basis, and their expectation values :math:`w` are evaluated exactly from
+  the CI vector. With :kword:`DETEntropy` the same quantities are also given in the determinant
+  representation, obtained by expanding each CSF in determinants (as for
+  :kword:`PRSD`) for the projections :math:`M_S=S` and the lowest :math:`M_S`
+  (0 or 1/2); there the four local states :math:`\ket{0}, \ket{\alpha},
+  \ket{\beta}, \ket{\alpha\beta}` give the eigenvalues of the one-orbital
+  reduced density matrix (Boguslawski et al., J. Phys. Chem. Lett. 3, 3129 (2012)).
+  For each orbital the output lists
+  :math:`s^\text{CSF}_p = -\sum_{d=0,u,d,2} w_d \ln w_d` (GUGA step labels; depends on
+  the orbital ordering of the graph), :math:`s^\text{det}_p` (von Neumann entropy of
+  the one-orbital reduced density matrix) and
+  :math:`s^\text{spat}_p = -\sum_{n=0}^{2} w_n \ln w_n` (spin free, independent of
+  :math:`M_S`). For the CSFs, the determinants and the spatial configurations it
+  then lists :math:`I_\text{tot}`, the Shannon entropy of the expansion
+  :math:`H = -\sum_I C_I^2 \ln C_I^2`, :math:`\exp(H)` (the effective number of
+  functions) and the number of functions needed for 99% and 99.9% of the norm.
+  The determinant analysis is skipped beyond :math:`5\cdot 10^7` determinants.
+
+  The gradient of :math:`I_\text{tot}` with respect to the rotations of the active
+  orbitals that leave the energy invariant (same symmetry and the same RAS/GAS
+  space), :math:`\phi' = \phi\, e^{K}`, :math:`\kappa_{rs} = K_{rs} = -K_{sr}`, is
+  printed for the CSF, the :math:`M_S=0` determinant and the spatial entropies:
+  :math:`\partial w/\partial\kappa_{rs} = \braopket{\Psi}{[\hat E_{rs}-\hat E_{sr},\hat P]}{\Psi}`
+  for each projector :math:`\hat P` (:math:`\Psi`: the CI wave function of the root).
+
+  For a single root, the active orbitals are then rotated to the most compact CSF
+  expansion: :math:`I_\text{tot}` of the CSFs is minimized by Jacobi sweeps over
+  these rotations, with the orbital order of the graph fixed. For one pair the CI
+  vector in the rotated orbitals is
+  :math:`\Psi(\theta) = \sum_{k=0}^{4} c_k(\theta)\,(\hat E_{rs}-\hat E_{sr})^k\Psi`
+  exactly, for every angle (:math:`\theta=\pi/2` exchanges the two orbitals), so the
+  line search is exact and needs no CI solution. The accumulated rotation is
+  applied to the CI vector with TRACI, checked against the closed form, the wave
+  function is analysed again in the new orbitals, and the orbitals are written to
+  :file:`$Project.ShaOrb`.
+
+  In a CASSCF/RASSCF optimization (not with :kword:`CIONly`, single root) the
+  keyword also changes the active orbitals during the optimization: once the
+  energy has settled (change below :math:`10^{-3}\,E_h` between macro-iterations;
+  earlier, a poor CI start vector in localized orbitals can lead the Davidson
+  solver to an excited state), after the orbital step the active orbitals are
+  Pipek--Mezey localized within each of
+  these blocks (Mulliken charges on the symmetry-unique centres, exact pair
+  maximization) and then rotated to the minimum of :math:`I_\text{tot}` as above.
+  The CI start vector of the next iteration is transformed with TRACI; the
+  energy is unchanged. In every later
+  macro-iteration the active orbitals follow the minimum of :math:`I_\text{tot}`
+  of the current CI vector with one small rotation: a single sweep in which each
+  pair angle is limited to 15° (no exchange of orbitals), applied in the same
+  way. Once the energy changes by less than :math:`10^{-4}\,E_h` between
+  macro-iterations, the step is the full optimization instead (exchanges
+  allowed, taken only when they lower :math:`I_\text{tot}`); after an exchange the
+  quasi-Newton update of the orbital step is restarted. The final optimization (:file:`$Project.ShaOrb`) is then done from these
+  tracked orbitals and from the natural orbitals, and the lower minimum is kept.
+  The compactness of the CI vector (:math:`I_\text{tot}`, :math:`H` and the number of
+  CSFs for 99% of the norm) in each macro-iteration is printed with the final
+  analysis.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SHANNON" APPEAR="Orbital entropies" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: SHANnon <advanced>
+              <HELP>
+              Compute the single-orbital entropies of the active orbitals, the
+              total quantum information and the compactness of each root of the
+              final CI vector, in the CSF and in the determinant representation,
+              with the orbital gradient; for a single root, rotate the active
+              orbitals to the most compact CSF expansion and write them to
+              $Project.ShaOrb. In a CASSCF optimization, once the energy has
+              settled, the active orbitals are replaced by Pipek-Mezey localized
+              orbitals rotated in the same way, and in each later macro-iteration
+              the active orbitals follow the minimum with one small rotation
+              (near convergence also with orbital exchanges).
+              </HELP>
+              </KEYWORD>
+
+:kword:`DETEntropy`
+  Used with :kword:`SHANnon`. Adds the determinant analysis to the printed analysis: the
+  single-orbital entropies, :math:`I_\text{tot}`, :math:`H` and the coverage numbers of the
+  determinant expansion for :math:`M_S=S` and the lowest :math:`M_S`. Off by default: the
+  expansion of every CSF in determinants is expensive for large expansions, and the
+  optimization never needs it.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DETENTROPY" APPEAR="Shannon determinant analysis" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: DETEntropy <advanced>
+              <HELP>
+              With SHANnon: also print the orbital entropies and the compactness of the
+              determinant expansion (M_S = S and the lowest M_S).
+              </HELP>
+              </KEYWORD>
+
+:kword:`TRACk`
+  Used with :kword:`SHANnon`. Intended for starting orbitals that are already well ordered,
+  e.g.\ localized orbitals in an ordering from a separate search. The active orbitals are not
+  changed during the CASSCF: no localization, no rotations and no orbital exchanges, so the
+  CASSCF itself costs as much as without :kword:`SHANnon`; the active one- and two-particle
+  density matrices of each macro-iteration are kept. After convergence the active orbitals of the
+  last macro-iteration are rotated to the minimum of the spin-free orbital entropy
+  :math:`\sum_p s^\text{spat}_p`, evaluated from these density matrices only
+  (:math:`w_2(p)=\Gamma_{pppp}/2`, :math:`w_1=D_{pp}-2w_2`), by Jacobi sweeps with each pair angle
+  limited to 45° (the spin-free entropy is invariant to exchanges, the orbital order is kept);
+  the CI vector is transformed once with TRACI. No CSF sweeps are made. Compared with the CSF
+  optimization (:kword:`TRPOlish`) the expansion usually has a slightly larger
+  :math:`I_\text{tot}`, but the same or fewer CSFs for a given weight, at a lower cost. The
+  analysis in the natural orbitals is brief (no determinant analysis and no gradient).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRACK" APPEAR="Shannon from the input order" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRACk <advanced>
+              <HELP>
+              With SHANnon: the active orbitals are not changed during the CASSCF; after
+              convergence the active orbitals of the last macro-iteration are rotated to the
+              minimum of the spin-free orbital entropy from the 1- and 2-RDM (pair angles at
+              most 45 degrees, no exchanges) and the CI vector is transformed once with TRACI.
+              No CSF sweeps.
+              </HELP>
+              </KEYWORD>
+
+:kword:`TRPOlish`
+  Used with :kword:`SHANnon` and :kword:`TRACk`. Instead of the spatial rotation, the final step
+  minimizes :math:`I_\text{tot}` of the CSF expansion locally (the default of :kword:`TRACk` in
+  earlier versions): starting from the active orbitals of the last macro-iteration, each pair
+  angle at most 15° in a sweep (no exchanges), stopping once a sweep lowers :math:`I_\text{tot}`
+  by less than 0.2% (the compactness, e.g.\ the number of CSFs for 99% of the norm, then no
+  longer changes visibly).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRPOLISH" APPEAR="Shannon final CSF sweeps" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRPOlish <advanced>
+              <HELP>
+              With SHANnon and TRACk: after convergence I_tot of the CSF expansion is minimized
+              locally (pair angles at most 15 degrees per sweep, no exchanges) from the orbitals
+              of the last macro-iteration, stopping once a sweep lowers I_tot by less than 0.2 %.
+              </HELP>
+              </KEYWORD>
+
+:kword:`TRSWeeps`
+  Used with :kword:`SHANnon` and :kword:`TRACk`. The active orbitals track the minimum of
+  :math:`I_\text{tot}` during the CASSCF: from the second macro-iteration on, one sweep of pair
+  rotations, each at most 15°; the CI vector is transformed with the exact closed form (no
+  TRACI). Once the energy changes by less than :math:`10^{-4}\,E_h`, the sweep is repeated (at
+  most five sweeps per macro-iteration) as long as the previous sweep reached the 15° limit. The
+  CASSCF is converged only when, in addition to the usual criteria, the largest tracking angle
+  is below 0.01°, and the final CSF optimization is converged fully. The result is the same
+  minimum as with :kword:`TRPOlish` to within its loose stop, at a cost of several sweeps per
+  macro-iteration. :kword:`TRSWeeps` takes precedence over :kword:`TRPOlish`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRSWEEPS" APPEAR="Shannon tracking sweeps" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: TRSWeeps <advanced>
+              <HELP>
+              With SHANnon and TRACk: small tracking rotations toward the minimum of I_tot in
+              every macro-iteration; convergence also requires the tracking step to vanish; the
+              final CSF optimization is converged fully.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SHMAsk`
+  Used with :kword:`SHANnon`. Followed by a threshold (default :math:`10^{-7}`; 0 switches the
+  mask off). In the line searches of the optimization of :math:`I_\text{tot}`, CSFs whose
+  coefficient and whose coefficients in all four :math:`(\hat E_{rs}-\hat E_{sr})^k\Psi` are
+  below the threshold in absolute value are left out of the label-resolved products. The
+  printed :math:`I_\text{tot}` values are always computed from the full vector.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SHMASK" APPEAR="Shannon mask threshold" KIND="REAL" LEVEL="ADVANCED">
+              %%Keyword: SHMAsk <advanced>
+              <HELP>
+              With SHANnon: threshold below which CSFs are left out of the line searches of the
+              I_tot minimization (default 1.0e-7; 0 = no mask).
+              </HELP>
+              </KEYWORD>
+
+:kword:`CITRuncation`
+  Truncated CI test (for the study of the compactness of the CI expansion; single root, no
+  symmetry for the second part). Followed by a line with the number of entries and the list of
+  the numbers :math:`N` of CSFs. For each :math:`N` the :math:`N` CSFs of largest weight in the
+  final CI vector are selected and the Hamiltonian is diagonalized in the space they span
+  (Lanczos with full reorthogonalization, started from the truncated vector). The weight of the
+  selected CSFs, the energy of the truncated vector and the lowest eigenvalue in the selected space
+  are printed, relative to the full CI. The test is made in the natural orbitals of the final CI
+  (with :kword:`CIONly`: in the input orbitals, e.g.\ localized orbitals in a chosen order)
+  and, with :kword:`SHANnon`, in the Shannon orbitals (integrals transformed with the optimized
+  rotation; :math:`C_1` symmetry only). Where the exact SGUGA diagonal is available (CAS and RAS)
+  the eigenvector :math:`\Psi_P` of the selected space :math:`P` is also corrected at second order
+  from the other CSFs :math:`Q` with the diagonal :math:`H_{QQ}` (Löwdin partitioning): the
+  Epstein--Nesbet energy :math:`E_P+\sum_Q \braopket{Q}{\hat H}{\Psi_P}^2/(E_P-H_{QQ})` and the
+  Brillouin--Wigner form, solved self-consistently in :math:`E` (for :math:`N=1` the SplitGAS energy of a
+  single CSF in fixed orbitals), with the number of intruders (:math:`H_{QQ}<E_P`). This costs one
+  sigma vector per :math:`N`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CITR" APPEAR="Truncated CI test" KIND="INTS_COMPUTED" SIZE="1" LEVEL="ADVANCED">
+              %%Keyword: CITRuncation <advanced>
+              <HELP>
+              Truncated CI test: CI in the N CSFs of largest weight, for a list of N given on the next
+              line (number of entries, then the list), in the natural (CIONly: input) and the Shannon
+              orbitals; with the Epstein-Nesbet and Brillouin-Wigner second-order corrections from the
+              other CSFs.
               </HELP>
               </KEYWORD>
 
