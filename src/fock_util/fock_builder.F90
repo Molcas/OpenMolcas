@@ -161,11 +161,11 @@
 
 module Fock_Builder
 
-use Fock_Types, only: DSBA_REC, DSBA_TRI, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, &
-                      Fock_ChoFull, Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, &
-                      Fock_ErrIO, Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, &
-                      Fock_OK, Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, TUVX_Blocks, TUVX_Packed, XVec_None, &
-                      XVec_Read, XVec_Store, XVec_Uncut
+use Fock_Types, only: DSBA_REC, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Auto, Fock_ChoFull, &
+                      Fock_ChoLK, Fock_ChoRed, Fock_Conv, Fock_Dens, Fock_Dens_Set, Fock_Direct, Fock_ErrInput, Fock_ErrIO, &
+                      Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, &
+                      Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, TUVX_Blocks, TUVX_Packed, XVec_None, XVec_Read, &
+                      XVec_Store, XVec_Uncut
 use Fock_Build_LK_Mod, only: Fock_Build_LK
 use Data_Structures, only: DSBA_Type
 use Constants, only: Zero, One
