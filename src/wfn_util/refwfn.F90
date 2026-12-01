@@ -117,10 +117,9 @@ subroutine refwfn_info()
   use CI_Input, only: iSpin, nActel, nElec3, nHole1, STSym
   use caspt2_module, only: bName, header, IFQCAN, iRoot, lRoots, nBas, nConf, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, &
                            nSym, PotNuc, Title
-# ifdef _DMRG_
-  use qcmaquis_info, only: qcm_group_names, qcmaquis_info_init
-# endif
+  use qcmaquis_info, only: qcmaquis_info_init
 # ifdef _HDF5_
+  use qcmaquis_info, only: qcm_group_names
   use mh5, only: mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset
   use caspt2_module, only: nDet
 # endif
@@ -183,12 +182,10 @@ subroutine refwfn_info()
       call AbEnd()
     end if
     IFQCAN = 0
-#   ifdef _DMRG_
     if (mh5_exists_dset(refwfn_id,'QCMAQUIS_CHECKPOINT')) then
       call qcmaquis_info_init(1,nroots,-1)
       call mh5_fetch_dset(refwfn_id,'QCMAQUIS_CHECKPOINT',qcm_group_names(1)%states)
     end if
-#   endif
   else
 # endif
     ! Sizes in the GSLIST is counted in INTEGERS.

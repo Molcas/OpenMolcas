@@ -9,14 +9,19 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-set (sources
-     dice_densi_rasscf.F90
-     dice_load2pdm.F90
-     dicectl.F90
-     molcas2dice.F90
-)
+# Module Dice_Interface: the real routines when DICE is enabled, stand-ins that
+# stop with a message otherwise (same module name), so that callers never
+# need the preprocessor to know whether it is available
+if (DICE)
+  set (iface dice_interface.F90)
+else ()
+  set (iface dice_stubs.F90)
+endif ()
+set (sources ${iface})
+# The AS_Solver adapter and its data are always compiled
+list (APPEND sources dice_data.F90 dice_solver.F90)
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+set (modfile_list dice_data.F90 dice_solver.F90 ${iface})
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

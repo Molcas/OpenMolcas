@@ -58,8 +58,11 @@ Inactive
 Ras2
 0 0 2 2
 CIROOT = 1 1 ; 1
-DMRG = 1000
-3RDM
+CISOlver = CheMPS2
+RGINput
+  max_bond_dimension = 1000
+  3rdm = true
+EndRG
 
 &CASPT2
  CheMPS2
@@ -77,8 +80,11 @@ Inactive
 Ras2
 0 0 2 2
 CIROOT = 1 2 ; 2
-DMRG = 1000
-3RDM
+CISOlver = CheMPS2
+RGINput
+  max_bond_dimension = 1000
+  3rdm = true
+EndRG
 
 &CASPT2
  CheMPS2
