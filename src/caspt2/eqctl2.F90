@@ -31,7 +31,7 @@ use PrintLevel, only: INSANE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
-use Schur_Solver, only: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End
+use Schur_Solver, only: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
 use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
@@ -161,7 +161,7 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 call IO_Stamp('S/B matrices, H0 diagonals')
 call RHS_INIT()
 ! Direct case H (keyword HDIRect): from here to Schur_DirectH_End case H is kept in memory only
-if (iStpGrd == 1) call Schur_DirectH_Begin()
+call Schur_DirectH_Begin()
 ! at this point LUSOLV is not used as a temporary disk anymore, so it's
 ! safe to initialize it (safe to write zeros to LUSOLV or delete it)
 
@@ -234,6 +234,8 @@ if (do_FIC) then
   if (iStpGrd == 1) call PCG(ICONV)
   if (iStpGrd == 2) then
     call RHS_ZERO(IVECR)
+    ! Direct case H: x_H was not saved by the first pass
+    if (DirectH) call Schur_XH_Regen()
     ICONV = 0
     !! Just for verification
     LAXITY = 8

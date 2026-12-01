@@ -57,8 +57,17 @@ module Schur_Solver
 ! through RHS_READ as before: for the vectors registered here (Schur_H_Read) the block is copied from memory
 ! instead of the disk. DENS forms T + lambda/2 in memory (Schur_H_Add_Lambda). Direct case H then lasts until
 ! the end of DENS (Schur_DirectH_End is called by CASPT2 after the properties of the state).
+!
+! Multi-state gradients (two passes, CASPT2 and GradLoop): the first pass is an energy run with direct case H
+! that also requires memory for the three copies of the second pass, so that both passes are direct or both
+! use the disk. Its amplitudes are saved on LUGRAD without case H (SavGradParams, flag EQSOLV HNotSaved).
+! The second pass reads x_R back, regenerates x_H = -D_H^-1 (b_H + H_HR x_R) after the RHS (Schur_XH_Regen,
+! the same operations as the back substitution) and continues as a single-state gradient, with the
+! multi-state terms of CASPT2_Res (Schur_H_Scale) and DENS (Schur_H_MS_Lambda) applied in memory; MS_STRANS
+! adds nothing to case H, and DerHeffX takes b_H.x_H (Schur_H_Coup_Dot). If the second pass cannot keep
+! case H in memory after all (e.g. a later CASPT2 call for another root with less memory), it stops.
 
-use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, iVecX
+use EQSOLV, only: HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, iVecX
 use INPUTDATA, only: Input
 use caspt2_global, only: iPrGlb, LUSBT
 use caspt2_module, only: CPUSGM, MxCase, nASup, nCases, nInDep, nISup, nSym, TIOSGM
@@ -76,8 +85,9 @@ private
 
 ! Selectors of Schur_H_Dots and Schur_H_Copy
 integer(kind=iwp), parameter, public :: HDot_BX = 1, HDot_XX = 2, HDot_XDX = 3, HVec_B = 1, HVec_X = 2
-! Source of a case-H block in memory (Schur_H_Read): none, x_H (lgXH), lambda_H (in-core scratch)
-integer(kind=iwp), parameter :: HSrc_None = 0, HSrc_X = 1, HSrc_Lambda = 2
+! Source of a case-H block in memory (Schur_H_Read, Schur_H_Src): none (a read aborts), x_H (lgXH), the in-core
+! scratch (lambda_H), zero (the vector was zeroed, RHS_ZERO)
+integer(kind=iwp), parameter, public :: HSrc_None = 0, HSrc_X = 1, HSrc_Lambda = 2, HSrc_Zero = 3
 ! Highest vector number on LURHS
 integer(kind=iwp), parameter :: MxVec = 8
 ! HDIRect needs DirectH_MemFactor x |H| reals per in-core copy of case H (two for energies, three for
@@ -101,7 +111,8 @@ logical(kind=iwp) :: HDotBX_Set = .false.
 logical(kind=iwp), protected :: DirectH = .false., DirectH_Grad = .false.
 
 public :: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, Schur_H_Add_Lambda, Schur_H_Copy, &
-          Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Read, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma
+          Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_MS_Lambda, Schur_H_Read, Schur_H_Scale, Schur_H_Src, Schur_Lambda_RHS, &
+          Schur_Setup, Schur_Sigma, Schur_XH_Regen
 
 contains
 
@@ -170,14 +181,14 @@ subroutine Schur_Finish(IVECT,Lambda)
     call Sgm_HCore_Resdia(-One)
     if (DirectH_Grad) then
       if (Lambda) then
-        call Set_HSrc(iVecX,HSrc_Lambda)
+        call Schur_H_Src(iVecX,HSrc_Lambda)
         ! b_H (here the lambda right-hand side) is not needed any more
         call Free_H(lgBH)
       else
         call Copy_H(lgXH,.true.)
-        call Set_HSrc(iVecX,HSrc_X)
-        call Set_HSrc(iVecC,HSrc_X)
-        call Set_HSrc(iVecC2,HSrc_X)
+        call Schur_H_Src(iVecX,HSrc_X)
+        call Schur_H_Src(iVecC,HSrc_X)
+        call Schur_H_Src(iVecC2,HSrc_X)
       end if
     end if
     call IO_Stamp('Schur back substitution')
@@ -300,21 +311,24 @@ end subroutine Schur_HR
 subroutine Schur_DirectH_Begin()
   ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
   ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr, RI/Cholesky integrals with the
-  ! RHSALL2 algorithm, a serial run, an energy (also multi-state) or a single-state analytic gradient (no
-  ! densities, properties or nonadiabatic couplings) and memory for two (gradients: three) copies of case H;
-  ! otherwise the standard storage is used and a message says why. With DirectH the in-core case-H scratch
-  ! (zeroed, for b_H) and the copy lgBH (gradients: also lgXH) are allocated, and the vector utilities are
-  ! restricted to cases 1-11.
+  ! RHSALL2 algorithm, a serial run, an energy or an analytic gradient (no densities, properties or
+  ! nonadiabatic couplings) and memory for two (gradients, also both passes of a multi-state gradient:
+  ! three) copies of case H; otherwise the standard storage is used and a message says why. In the second
+  ! pass of a multi-state gradient (iStpGrd = 2) it is direct exactly if the first pass did not save x_H
+  ! (EQSOLV HNotSaved); if it cannot be, it stops. With DirectH the in-core case-H scratch (zeroed, for b_H)
+  ! and the copy lgBH (gradients: also lgXH) are allocated, and the vector utilities are restricted to
+  ! cases 1-11.
 
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par
 # endif
-  use caspt2_global, only: do_grad, do_nac, nStpGrd
+  use caspt2_global, only: do_grad, do_nac, iStpGrd, nStpGrd
   use caspt2_module, only: HZERO, IfChol, IFDENS, IFPROP, MaxIt, RHSDIRECT
   use ChoCASPT2, only: iALGO
   use SC_NEVPT2, only: do_FIC
 
   integer(kind=iwp) :: iCase, iSym, MaxMem, NCopy, NH
+  logical(kind=iwp) :: GradRun
   character(len=80) :: Why
 
   DirectH = .false.
@@ -322,9 +336,19 @@ subroutine Schur_DirectH_Begin()
   HOnDisk = .true.
   HSrc(:) = HSrc_None
   HDotBX_Set = .false.
-  if (.not. Input%SchurDirectH) return
+  ! Second pass of a multi-state gradient: direct exactly if the first pass was (also in a later CASPT2 call
+  ! that reads the saved first pass back)
+  if (iStpGrd == 2) then
+    if (.not. HNotSaved) return
+  else if (.not. Input%SchurDirectH) then
+    return
+  end if
+  ! (the first pass of a multi-state gradient runs with do_grad false)
+  GradRun = do_grad .or. (nStpGrd == 2)
   Why = ''
-  if (.not. Input%Schur) then
+  if (.not. Input%SchurDirectH) then
+    Why = 'HDIRect is not given'
+  else if (.not. Input%Schur) then
     Why = 'needs SCHUr'
   else if (Input%SchurDisk) then
     Why = 'not with SCHDisk'
@@ -332,9 +356,7 @@ subroutine Schur_DirectH_Begin()
     Why = 'needs RI or Cholesky integrals'
   else if (RHSDIRECT) then
     Why = 'not with RHSD'
-  else if (nStpGrd /= 1) then
-    Why = 'not with multi-state gradients'
-  else if ((IFDENS .and. (.not. do_grad)) .or. IFPROP) then
+  else if ((IFDENS .and. (.not. GradRun)) .or. IFPROP) then
     ! (gradients set IFDENS for their own density)
     Why = 'not with densities or properties'
   else if (do_nac) then
@@ -350,7 +372,7 @@ subroutine Schur_DirectH_Begin()
   if (Why == '') then
     NH = Case_Size(iCaseH1,iCaseH2)
     NCopy = 2
-    if (do_grad) NCopy = 3
+    if (GradRun) NCopy = 3
     call mma_maxDBLE(MaxMem)
     if (DirectH_MemFactor*NCopy*NH > MaxMem) then
       write(Why,'(a,i0,a)') 'not enough memory for ',NCopy,' copies of case H'
@@ -360,6 +382,11 @@ subroutine Schur_DirectH_Begin()
     end if
   end if
   if (Why /= '') then
+    ! Last-resort guard: the first pass decided for both passes, so this is reached only if the conditions
+    ! changed in between (e.g. a later CASPT2 call for another root with less memory)
+    if (iStpGrd == 2) call SysAbendMsg('Schur_DirectH_Begin','Case H of the first pass was not saved (HDIRect), and '// &
+                                       'the second pass cannot keep it in memory: '//trim(Why)//'.', &
+                                       ' Rerun the gradient calculation without HDIRect.')
     if (iPrGlb >= TERSE) write(u6,'(1x,a,a)') 'HDIRect ignored, case H is stored on disk: ',trim(Why)
     return
   end if
@@ -390,24 +417,13 @@ subroutine Schur_DirectH_End()
   ! per block for the multi-state couplings (Schur_H_Coup_Dot). Otherwise only check that the utilities
   ! handle all cases (a range left restricted would silently drop case H in later steps).
 
-  integer(kind=iwp) :: iCase, iSym, lg_X
   character(len=80) :: Line
-  real(kind=wp), external :: RHS_DDot
 
   if (DirectH) then
     ! For the tests: the direct path was taken, and case H was neither read nor written on disk
     call Add_Info('CASPT2_HDIRECT',[One,real(nHTotal-nHTotal0,kind=wp)],2,1)
-    if (.not. DirectH_Grad) then
-      ! x_H is in the in-core scratch (Schur_Finish); the order of the products is that of HCOUP_BLK
-      HDotBX(:,:) = Zero
-      do iCase=iCaseH1,iCaseH2
-        do iSym=1,nSym
-          lg_X = Sgm_HCore_Block(iSym,iCase)
-          if (lg_X /= 0) HDotBX(iSym,iCase) = RHS_DDot(nASup(iSym,iCase),nISup(iSym,iCase),lg_X,lgBH(iSym,iCase))
-        end do
-      end do
-      HDotBX_Set = .true.
-    end if
+    ! x_H is in the in-core scratch (Schur_Finish)
+    if (.not. DirectH_Grad) call Keep_HDotBX()
     call Free_H(lgBH)
     call Free_H(lgXH)
     call Sgm_HCore_Free()
@@ -474,6 +490,100 @@ function Schur_H_Coup_Dot(iSym,iCase)
   Schur_H_Coup_Dot = HDotBX(iSym,iCase)
 
 end function Schur_H_Coup_Dot
+
+subroutine Keep_HDotBX()
+  ! Keep b_H.x_H per block (HDotBX) for Schur_H_Coup_Dot, with b_H in lgBH and x_H in the in-core scratch; the
+  ! order of the products is that of HCOUP_BLK and DerHEffX_BLK.
+
+  integer(kind=iwp) :: iCase, iSym, lg_X
+  real(kind=wp), external :: RHS_DDot
+
+  HDotBX(:,:) = Zero
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      lg_X = Sgm_HCore_Block(iSym,iCase)
+      if (lg_X /= 0) HDotBX(iSym,iCase) = RHS_DDot(nASup(iSym,iCase),nISup(iSym,iCase),lg_X,lgBH(iSym,iCase))
+    end do
+  end do
+  HDotBX_Set = .true.
+
+end subroutine Keep_HDotBX
+
+subroutine Schur_XH_Regen()
+  ! With DirectH_Grad in the second pass of a multi-state gradient (EQCTL2, after the RHS; there is no
+  ! amplitude equation): the first pass did not save x_H, so regenerate it from x_R (iVecX, read back from
+  ! LUGRAD) as the back substitution of Schur_Finish does, x_H = -D_H^-1 (b_H + H_HR x_R), with b_H from RHSALL2
+  ! in the in-core scratch. Keeps b_H in lgBH, b_H.x_H for DerHeffX and x_H in lgXH, and registers x_H as case H
+  ! of iVecX, iVecC and iVecC2.
+
+  use caspt2_global, only: LISTS
+  use EQSOLV, only: NLSTOT
+
+  if (.not. DirectH_Grad) call SysAbendMsg('Schur_XH_Regen','only with direct case H for gradients',' ')
+  call Copy_H(lgBH,.true.)
+  ! Lists of coupling coefficients for the coupling pass (as PCG, which the second pass does not call)
+  call mma_allocate(LISTS,NLSTOT,Label='LISTS')
+  call MKLIST(LISTS,NLSTOT)
+  call Schur_HR(iVecX,iVecHCore,.false.)
+  call mma_deallocate(LISTS)
+  call Sgm_HCore_Resdia(-One)
+  call Keep_HDotBX()
+  call Copy_H(lgXH,.true.)
+  call Schur_H_Src(iVecX,HSrc_X)
+  call Schur_H_Src(iVecC,HSrc_X)
+  call Schur_H_Src(iVecC2,HSrc_X)
+  call IO_Stamp('Schur regeneration of x_H')
+
+end subroutine Schur_XH_Regen
+
+subroutine Schur_H_Scale(Fact)
+  ! With DirectH_Grad, before the lambda equation (CASPT2_Res, multi-state): scale the case-H part of its
+  ! right-hand side, in the in-core scratch, as PSCAVEC(Fact,iVecL,iVecL) does for the rest.
+  ! Fact  in  factor
+
+  real(kind=wp), intent(in) :: Fact
+  integer(kind=iwp) :: iCase, iSym, lg
+
+  if (.not. DirectH_Grad) return
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      lg = Sgm_HCore_Block(iSym,iCase)
+      if (lg /= 0) call RHS_SCAL(nASup(iSym,iCase),nISup(iSym,iCase),lg,Fact)
+    end do
+  end do
+
+end subroutine Schur_H_Scale
+
+subroutine Schur_H_MS_Lambda(Alpha,Beta)
+  ! With DirectH_Grad, after the lambda equation (DENS, multi-state): the case-H part of
+  ! PLCVEC(Alpha,Beta,iVecX,iVecR), in memory: scratch := Beta lambda_H + Alpha x_H, in the order of PLCVEC
+  ! (RHS_SCAL, then RHS_DAXPY). The scratch then stands for case H of iVecR and of iVecC2 (made from iVecR).
+  ! Alpha, Beta  in  factors of x_H and lambda_H
+
+  real(kind=wp), intent(in) :: Alpha, Beta
+  integer(kind=iwp) :: iCase, iSym, lg, nAS, nIS
+
+  if (.not. DirectH_Grad) return
+  if ((Beta == One) .and. (Alpha == Zero)) return
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      lg = Sgm_HCore_Block(iSym,iCase)
+      if (lg == 0) cycle
+      nAS = nASup(iSym,iCase)
+      nIS = nISup(iSym,iCase)
+      if (Beta == Zero) then
+        call Copy_Block(iSym,iCase,lgXH(iSym,iCase),lg)
+        call RHS_SCAL(nAS,nIS,lg,Alpha)
+      else
+        call RHS_SCAL(nAS,nIS,lg,Beta)
+        if (Alpha /= Zero) call RHS_DAXPY(nAS,nIS,Alpha,lgXH(iSym,iCase),lg)
+      end if
+    end do
+  end do
+  call Schur_H_Src(iVecR,HSrc_Lambda)
+  call Schur_H_Src(iVecC2,HSrc_Lambda)
+
+end subroutine Schur_H_MS_Lambda
 
 subroutine Schur_H_Copy(iSym,iCase,Which,lg)
   ! With DirectH, after Schur_Finish: copy the case-H block (iSym,iCase) of b_H (the RHS) or of x_H from memory
@@ -611,6 +721,8 @@ subroutine Schur_H_Read(nAS,nIS,lg,iCase,iSym,iVec)
   end if
   if (iSrc == HSrc_X) then
     lg_S = lgXH(iSym,iCase)
+  else if (iSrc == HSrc_Zero) then
+    lg_S = 0
   else
     lg_S = Sgm_HCore_Block(iSym,iCase)
   end if
@@ -640,17 +752,18 @@ subroutine Schur_H_Add_Lambda(Scal)
 
 end subroutine Schur_H_Add_Lambda
 
-subroutine Set_HSrc(iVec,iSrc)
+subroutine Schur_H_Src(iVec,iSrc)
   ! Register the case-H source in memory of vector iVec for Schur_H_Read.
   ! iVec  in  vector number on LURHS
-  ! iSrc  in  HSrc_X or HSrc_Lambda
+  ! iSrc  in  HSrc_None, HSrc_X, HSrc_Lambda or HSrc_Zero
 
   integer(kind=iwp), intent(in) :: iVec, iSrc
 
-  if ((iVec < 1) .or. (iVec > MxVec)) call SysAbendMsg('Set_HSrc','vector number out of range',' ')
+  if ((iVec < 1) .or. (iVec > MxVec)) call SysAbendMsg('Schur_H_Src','vector number out of range',' ')
+  if (.not. DirectH) return
   HSrc(iVec) = iSrc
 
-end subroutine Set_HSrc
+end subroutine Schur_H_Src
 
 subroutine Free_H(lgC)
   ! Free an in-core copy of case H (lgBH or lgXH) and zero its handles.

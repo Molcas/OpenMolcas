@@ -17,7 +17,7 @@ use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift
 use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use SC_NEVPT2, only: SC_NEVPT2_res, SC_prop
-use Schur_Solver, only: DirectH_Grad, Schur_Lambda_RHS
+use Schur_Solver, only: DirectH_Grad, HSrc_X, HSrc_Zero, Schur_H_Scale, Schur_H_Src, Schur_Lambda_RHS
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -81,6 +81,11 @@ end if
 if (IFMSCOUP) then
   call RHS_ZERO(IVECC)
   call PSCAVEC(VECROT(jStLag),iVecL,iVecL)
+  ! Direct case H: the same for case H, in memory (MS_Res adds nothing to case H of IVECC)
+  if (DirectH_Grad) then
+    call Schur_H_Src(IVECC,HSrc_Zero)
+    call Schur_H_Scale(VECROT(jStLag))
+  end if
   call mma_allocate(coeff,nState,Label='coeff')
   coeff(:) = VECROT(1:nState)
   coeff(jStLag) = Zero
@@ -155,5 +160,6 @@ end if
 !! non-variational T-amplitude
 call PTRTOC(0,IVECX,IVECC)
 call PTRTOC(1,IVECX,IVECC2)
+if (DirectH_Grad) call Schur_H_Src(IVECC,HSrc_X)
 
 end subroutine CASPT2_Res

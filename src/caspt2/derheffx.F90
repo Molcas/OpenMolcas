@@ -31,6 +31,8 @@ use GA_Wrapper, only: DBL_MB
 #endif
 use fake_GA, only: GA_Arrays
 use caspt2_module, only: NASUP, NINDEP, NISUP, NSYM
+use EQSOLV, only: HOnDisk, iCaseH1, iVecC, iVecW
+use Schur_Solver, only: Schur_H_Coup_Dot
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_prop
 use Definitions, only: wp, iwp, u6
 
@@ -62,6 +64,15 @@ do ICASE=1,13
 
     if (NAS*NIS == 0) cycle
     if ((NIN == 0) .and. (.not. SC_prop)) cycle
+
+    if ((ICASE >= iCaseH1) .and. (.not. HOnDisk)) then
+      ! Case H kept in memory only (HDIRect): the DerHEffX_BLK result OVL = IVEC.JVEC (DerHEffX_BLK sets OVL for
+      ! each block), with IVEC the RHS and JVEC the amplitudes, is b_H.x_H as kept by the Schur solver
+      if ((IVEC /= iVecW) .or. (JVEC /= iVecC)) call SysAbendMsg('DerHeffX','case H is in memory only:', &
+                                                                 'only the RHS and the amplitudes are available')
+      OVL = Schur_H_Coup_Dot(ISYM,ICASE)
+      cycle
+    end if
 
     call RHS_ALLO(NAS,NIS,lg_V1)
     call RHS_ALLO(NAS,NIS,lg_V2)

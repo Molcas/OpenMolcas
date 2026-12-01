@@ -46,9 +46,12 @@ integer(kind=iwp) :: iVecCaseHi = MXCASE, iVecCaseLo = 1
 ! Case H of the RHS vectors on LURHS holds valid data (.false. once the direct-H option, keyword HDIRect, is
 ! used: case H is then never written, and RHS_READ aborts on any read of it)
 logical(kind=iwp) :: HOnDisk = .true.
+! Multi-state gradients: the first pass did not save case H of the amplitudes on LUGRAD (HDIRect); set by
+! SavGradParams when it reads the records of a state back, and the second pass then regenerates it
+logical(kind=iwp) :: HNotSaved = .false.
 
-public :: Cpl_Code, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, iVecCaseHi, &
-          iVecCaseLo, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, NLIST, NLSTOT
+public :: Cpl_Code, HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, &
+          iVecCaseHi, iVecCaseLo, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, NLIST, NLSTOT
 
 contains
 

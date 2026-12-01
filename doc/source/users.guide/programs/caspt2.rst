@@ -988,22 +988,28 @@ Keywords
   energy, the norm and the variational energy are computed there. In analytic gradient calculations
   (:kword:`GRDT`) the right-hand side of the lambda equation, the BJAI part of the multipliers
   :math:`\boldsymbol{\lambda}_H` and of :math:`\mathbf{x}_H+\boldsymbol{\lambda}_H/2` are also kept in
-  memory, and the density and Lagrangian code reads them from there. This removes the I/O of the largest
+  memory, and the density and Lagrangian code reads them from there. For multi-state gradients the
+  first pass saves the amplitudes without :math:`\mathbf{x}_H`, and the second pass regenerates it from
+  the other amplitudes. This removes the I/O of the largest
   excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
   given (and not :kword:`SCHDisk`); the integrals are RI or Cholesky vectors, with the default
-  algorithm (not RHSDirect); the run is serial; energies (also MS-, XMS- and RMS-CASPT2) or single-state
-  analytic gradients (no :kword:`DENS` or :kword:`PROP`, no multi-state gradients, no nonadiabatic
-  couplings); the CASPT2 :math:`\hat{H}_0` is used (not PC-NEVPT2) with
+  algorithm (not RHSDirect); the run is serial; energies or analytic gradients, also MS-, XMS- and
+  RMS-CASPT2 (no :kword:`DENS` or :kword:`PROP`, no nonadiabatic couplings); the CASPT2
+  :math:`\hat{H}_0` is used (not PC-NEVPT2) with
   :kword:`MAXIter` larger than 0; and two copies (three for gradients) of the BJAI amplitudes fit in at
   most half of the available memory.
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
+  A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
+  as well, also in a later CASPT2 call that reuses the first pass (another root): if that is not possible
+  (for example less memory, or no :kword:`HDIRect` in the later call), the calculation stops with a message,
+  and has to be rerun without :kword:`HDIRect`.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDIRECT" APPEAR="Case H in memory only" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: HDirect <advanced>
               <HELP>
               With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
-              and amplitudes are kept in memory (serial RI/Cholesky energies, also multi-state, and
-              single-state analytic gradients only).
+              and amplitudes are kept in memory (serial RI/Cholesky energies and analytic gradients,
+              also multi-state).
               </HELP>
               </KEYWORD>
 
