@@ -44,14 +44,13 @@ subroutine CStart(C,h0,TUVX,iSel,ExplE,ExplV,nMaxSel,iFinal)
 !                                                                      *
 !***********************************************************************
 
-use rasscf_global, only: hRoots, IADR15, ICIRST, iTOC, lRoots, NAC, Start_Vectors
+use rasscf_global, only: hRoots, IADR15, ICIRST, iTOC, lRoots, NAC, NCONF, NSEL, Start_Vectors
 use rasscf_files, only: JOBIPH, JOBOLD, LUDAVID
-use CI_Info, only: CI_St
-use rasscf_global, only: NCONF, NSEL
-use CI_Operations, only: CI_Lib_File_To_Basis
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_File_To_Basis
 #ifdef _HDF5_
 use rasscf_files, only: STARTORBFILE
-use mh5, only: mh5_is_hdf5, mh5_open_file_r, mh5_fetch_dset, mh5_close_file
+use mh5, only: mh5_close_file, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG, INSANE, TERSE
@@ -122,16 +121,14 @@ if (Start_Vectors) then
     call f_Inquire(StartOrbFile,Exists)
     if (Exists) then
       if (mh5_is_hdf5(StartOrbFile)) then
-        if (IPRLEV >= TERSE) then
-          write(u6,'(1x,a)') 'reading initial CI vectors from '//StartOrbFile
-        end if
+        if (IPRLEV >= TERSE) write(u6,'(1x,a)') 'reading initial CI vectors from '//StartOrbFile
         mh5id = mh5_open_file_r(StartOrbFile)
 
         call mma_allocate(Tmp1,nConf,label='Scr1')
         do i=1,lRoots
           call mh5_fetch_dset(mh5id,'CI_VECTORS',Tmp1,[nconf,1],[0,i-1])
           C(1:nConf) = Tmp1(1:nConf)
-          call CI_Lib_File_To_Basis(iState,CI_St(iState)%STSym,nConf,C)
+          call CI_Lib_File_To_Basis(iState,CI_Lib_Space(iState)%STSym,nConf,C)
           call Save_CI_vec(i,nConf,C,LuDavid)
         end do
         call mma_deallocate(Tmp1)
@@ -148,17 +145,13 @@ if (Start_Vectors) then
       call f_Inquire('JOBOLD',Exists)
       if (Exists) iJOB = 1
       if (iJOB == 1) then
-        if (IPRLEV >= TERSE) then
-          write(u6,'(1x,a)') 'reading initial CI vectors from JOBOLD'
-        end if
+        if (IPRLEV >= TERSE) write(u6,'(1x,a)') 'reading initial CI vectors from JOBOLD'
         if (JOBOLD <= 0) then
           JOBOLD = 20
           call DaName(JOBOLD,'JOBOLD')
         end if
       else
-        if (IPRLEV >= TERSE) then
-          write(u6,'(1x,a)') 'reading initial CI vectors from JOBIPH'
-        end if
+        if (IPRLEV >= TERSE) write(u6,'(1x,a)') 'reading initial CI vectors from JOBIPH'
         JOBOLD = JOBIPH
       end if
 
@@ -169,7 +162,7 @@ if (Start_Vectors) then
       do i=1,lRoots
         call DDafile(JOBOLD,2,Tmp1,nConf,iDisk)
         C(1:nConf) = Tmp1(1:nConf)
-        call CI_Lib_File_To_Basis(iState,CI_St(iState)%STSym,nConf,C)
+        call CI_Lib_File_To_Basis(iState,CI_Lib_Space(iState)%STSym,nConf,C)
         call Save_CI_vec(i,nConf,C,LuDavid)
         if (IPRLEV >= INSANE) then
           write(String,'(A,I2)') 'Start vector of root',i
@@ -242,7 +235,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine CStart

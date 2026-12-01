@@ -20,6 +20,7 @@ Programs
    programs/dimerpert
    programs/dmrgscf
    programs/dynamix
+   programs/eda
    programs/embq
    programs/espf
    programs/expbas

@@ -15,6 +15,7 @@ subroutine Get_Fmat_nondyn(Dma,Dmb,nBDT,DFTX)
 
 use Fock_util_global, only: Deco
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Fock_Builder, only: Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
 use SpinAV, only: Do_SpinAV, DSC
 use InfSCF, only: dmpk, E_nondyn, Erest_xc, KSDFT, nBas, nBB, nScreen, nSym
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -25,14 +26,12 @@ implicit none
 integer(kind=iwp), intent(in) :: nBDT
 real(kind=wp), intent(inout) :: Dma(nBDT), Dmb(nBDT)
 logical(kind=iwp), intent(in) :: DFTX
-integer(kind=iwp) :: i, iOff, ipDai, ipDbi, iRC, nDMat, nForb(8,2), nIorb(8,2)
-real(kind=wp) :: dFMat, E2act(1), FactXI
-type(DSBA_Type) :: FLT(2), KLT(2), PLT(2), POrb(2)
+integer(kind=iwp) :: i, iOff, ipDai, ipDbi, iRC, nIorb(8,2)
+real(kind=wp) :: E2act(1), FactXI
+type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 real(kind=wp), allocatable :: Dm(:,:)
 real(kind=wp), external :: DDot_, Get_ExFac
 
-nDMat = 2
-nForb(1:nSym,:) = 0
 if (DFTX) then
   FactXI = Get_ExFac(KSDFT)-One ! note this trick
 else
@@ -56,8 +55,8 @@ call UnFold(Dmb,nBDT,Dm(:,2),nBB,nSym,nBas)
 
 if (Do_SpinAV) then
   if (.not. DECO) then
-    write(u6,*) ' Keywords NODE and SAVE are incompatible. '
-    write(u6,*) ' NODE will be reset to default. '
+    write(u6,*) ' Keywords NODE and SAVE are incompatible.'
+    write(u6,*) ' NODE will be reset to default.'
     DECO = .true.
   end if
   Dm(:,1) = Dm(:,1)-DSc(:)
@@ -88,15 +87,11 @@ call Allocate_DT(FLT(2),nBas,nBas,nSym,aCase='TRI')
 FLT(1)%A0(:) = Zero
 FLT(2)%A0(:) = Zero
 
-call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI')
-call Allocate_DT(KLT(2),nBas,nBas,nSym,aCase='TRI')
-KLT(1)%A0(:) = Zero
-KLT(2)%A0(:) = Zero
-
-dFmat = Zero
-call CHO_LK_SCF(irc,nDMat,FLT,KLT,nForb,nIorb,Porb,PLT,FactXI,nSCReen,dmpk,dFmat)
+! FLT(1:2) += J[PLT(1)] - FactXI*K of the alpha/beta factor orbitals Porb(1:2) (LK, Fock_Build)
+call Fock_Build_JK_Spin(irc,FLT,nBas,PLT(1),Porb(1),nIorb(:,1),Porb(2),nIorb(:,2),-FactXI, &
+                        Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=Zero))
 if (irc /= 0) then
-  call WarningMessage(2,'Start6. Non-zero rc in Cho_LK_scf.')
+  call WarningMessage(2,'Start6. Non-zero rc in Fock_Build.')
   call Abend()
 end if
 
@@ -118,8 +113,6 @@ else
   E_nondyn = E_nondyn-E2act(1)
 end if
 
-call Deallocate_DT(KLT(2))
-call Deallocate_DT(KLT(1))
 call Deallocate_DT(FLT(2))
 call Deallocate_DT(FLT(1))
 call mma_deallocate(Dm)
@@ -127,7 +120,5 @@ call Deallocate_DT(POrb(2))
 call Deallocate_DT(POrb(1))
 call Deallocate_DT(PLT(2))
 call Deallocate_DT(PLT(1))
-
-return
 
 end subroutine Get_Fmat_nondyn

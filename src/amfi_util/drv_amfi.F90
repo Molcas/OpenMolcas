@@ -27,8 +27,8 @@ implicit none
 character(len=8), intent(in) :: Label
 integer(kind=iwp), intent(in) :: nComp, lOper(nComp), iAtmNr2(mxdbsc)
 real(kind=wp), intent(in) :: Charge2(mxdbsc)
-integer(kind=iwp) :: i, iCase, iCenter, iCff_x, iCnt, iCnttp, id_Tsk, iExp_x, iShll, iSkal, jCnt, jCnttp, l, l_max, lDel, &
-                     Lu_AMFI, LUPROP, mdci, nBas_x, nCenter, nCenter_node, nCore, nExp_x, nSkal
+integer(kind=iwp) :: i, iCase, iCenter, iCff_x, iCnt, iCnttp, id_Tsk, iExp_x, iShll, iSkal, jCnt, jCnttp, l, l_max, lDel, Lu_AMFI, &
+                     LUPROP, mdci, nBas_x, nCenter, nCenter_node, nCore, nExp_x, nSkal
 real(kind=wp) :: charge_x, Coor(3), Eta_Nuc
 integer(kind=iwp), allocatable :: iDel(:)
 !#define _DEBUGPRINT_
@@ -213,7 +213,7 @@ do
     call mma_deallocate(iDel)
   end if
 
-  write(Lu_AMFI,'(A)') '     '
+  write(Lu_AMFI,'(A)')
   write(Lu_AMFI,'(3X,F5.1,I4)') charge_x,l_max
   if (IfTest) write(u6,*) charge_x,l_max
 
@@ -244,8 +244,8 @@ do
         if (IfTest) write(u6,*) 'iShll=',iShll
         write(Lu_AMFI,*) nExp_x,nBas_x
         if (IfTest) write(u6,*) nExp_x,nBas_x
-        write(Lu_AMFI,*) (Shells(iShll)%Exp(iExp_x),iExp_x=1,nExp_x)
-        if (IfTest) write(u6,*) (Shells(iShll)%Exp(iExp_x),iExp_x=1,nExp_x)
+        write(Lu_AMFI,*) (Shells(iShll)%Expn(iExp_x),iExp_x=1,nExp_x)
+        if (IfTest) write(u6,*) (Shells(iShll)%Expn(iExp_x),iExp_x=1,nExp_x)
         do iExp_x=1,nExp_x
           write(Lu_AMFI,*) (Shells(iShll)%Cff_c(iExp_x,iCff_x,iCase),iCff_x=1,nBas_x)
           if (IfTest) write(u6,*) (Shells(iShll)%Cff_c(iExp_x,iCff_x,iCase),iCff_x=1,nBas_x)
@@ -276,7 +276,5 @@ rewind(LUPROP)
 call SymTrafo(LUPROP,lOper,nComp,nBas,nIrrep,Label,MolWgh)
 
 close(LUPROP)
-
-return
 
 end subroutine Drv_AMFI

@@ -1220,6 +1220,4 @@ if (lmax >= 0) call mma_deallocate(intcR)
 !end do
 !199 continue
 
-return
-
 end subroutine exchctl

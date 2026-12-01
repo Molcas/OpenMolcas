@@ -47,6 +47,7 @@ subroutine expand(wrk,wrksize,nind,exptyp,a,ssa,b,rc)
 !
 ! 1       0     A(p)       -> B(p)           Realized in map
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: dimm, Map_Type
 use Definitions, only: wp, iwp
 
@@ -80,10 +81,8 @@ end if
 
 call grc0(nind,nhelp1,a%d(0,1),a%d(0,2),a%d(0,3),a%d(0,4),ssa,post,b)
 
-if (nind < 2) then
-  ! RC=2 - number of indices < 2 (NCI)
-  rc = 2
-end if
+! RC=2 - number of indices < 2 (NCI)
+if (nind < 2) rc = 2
 
 if (nind == 2) then
 
@@ -210,7 +209,7 @@ else if (nind == 3) then
         nhelp2 = b%d(ib1,1)
         ! dimpq
         nhelp3 = dimm(a%d(0,1),sa1)
-        nhelp3 = nhelp3*(nhelp3-1)/2
+        nhelp3 = nTri_Elem(nhelp3-1)
         ! dimp,dimr
         nhelp4 = dimm(a%d(0,1),sa1)
         nhelp5 = dimm(a%d(0,3),sa3)
@@ -347,7 +346,7 @@ else if (nind == 4) then
         nhelp2 = b%d(ib1,1)
         ! dimpq
         nhelp3 = dimm(a%d(0,1),sa1)
-        nhelp3 = nhelp3*(nhelp3-1)/2
+        nhelp3 = nTri_Elem(nhelp3-1)
         ! dimp,dimr_s
         nhelp4 = dimm(a%d(0,1),sa1)
         nhelp5 = dimm(a%d(0,3),sa3)*dimm(a%d(0,4),sa4)
@@ -413,7 +412,7 @@ else if (nind == 4) then
         nhelp2 = b%d(ib1,1)
         ! dimqr
         nhelp3 = dimm(a%d(0,2),sa1)
-        nhelp3 = nhelp3*(nhelp3-1)/2
+        nhelp3 = nTri_Elem(nhelp3-1)
         ! dimp,dims,dimq
         nhelp4 = dimm(a%d(0,1),sa1)
         nhelp5 = dimm(a%d(0,4),sa4)
@@ -556,8 +555,8 @@ else if (nind == 4) then
         nhelp5 = dimm(a%d(0,1),sa1)
         nhelp6 = dimm(a%d(0,3),sa3)
         ! dimpq,dimrs
-        nhelp3 = nhelp5*(nhelp5-1)/2
-        nhelp4 = nhelp6*(nhelp6-1)/2
+        nhelp3 = nTri_Elem(nhelp5-1)
+        nhelp4 = nTri_Elem(nhelp6-1)
 
         call expand40(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp4,nhelp5,nhelp6)
 
@@ -572,7 +571,7 @@ else if (nind == 4) then
         nhelp6 = dimm(a%d(0,4),sa4)
         ! dimpq
         nhelp4 = dimm(a%d(0,1),sa1)
-        nhelp3 = nhelp4*(nhelp4-1)/2
+        nhelp3 = nTri_Elem(nhelp4-1)
 
         ! posB1
         nhelp2 = b%d(ib1,1)
@@ -595,7 +594,7 @@ else if (nind == 4) then
         nhelp6 = dimm(a%d(0,2),sa2)
         ! dimrs
         nhelp4 = dimm(a%d(0,3),sa3)
-        nhelp3 = nhelp4*(nhelp4-1)/2
+        nhelp3 = nTri_Elem(nhelp4-1)
 
         ! posB1
         nhelp2 = b%d(ib1,1)
@@ -667,8 +666,8 @@ else if (nind == 4) then
         nhelp5 = dimm(a%d(0,1),sa1)
         nhelp6 = dimm(a%d(0,3),sa3)
         ! dimpq,dimrs
-        nhelp3 = nhelp5*(nhelp5-1)/2
-        nhelp4 = nhelp6*(nhelp6-1)/2
+        nhelp3 = nTri_Elem(nhelp5-1)
+        nhelp4 = nTri_Elem(nhelp6-1)
 
         call expand1(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp4,nhelp5)
 
@@ -683,7 +682,7 @@ else if (nind == 4) then
         nhelp6 = dimm(a%d(0,4),sa4)
         ! dimpq
         nhelp4 = dimm(a%d(0,1),sa1)
-        nhelp3 = nhelp4*(nhelp4-1)/2
+        nhelp3 = nTri_Elem(nhelp4-1)
 
         ! posB1
         nhelp2 = b%d(ib1,1)
@@ -700,7 +699,7 @@ else if (nind == 4) then
         nhelp6 = dimm(a%d(0,2),sa2)
         ! dimrs
         nhelp4 = dimm(a%d(0,3),sa3)
-        nhelp3 = nhelp4*(nhelp4-1)/2
+        nhelp3 = nTri_Elem(nhelp4-1)
 
         ! posB1
         nhelp2 = b%d(ib1,1)
@@ -774,7 +773,7 @@ else if (nind == 4) then
         nhelp5 = dimm(a%d(0,1),sa1)
         nhelp6 = dimm(a%d(0,3),sa3)
         ! dimpq,dimrs
-        nhelp3 = nhelp5*(nhelp5-1)/2
+        nhelp3 = nTri_Elem(nhelp5-1)
 
         !@@? call expand4(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp4,nhelp5,nhelp6)
         call expand3(wrk(nhelp1),wrk(nhelp2),nhelp3,nhelp6)
@@ -790,7 +789,7 @@ else if (nind == 4) then
         nhelp4 = dimm(a%d(0,3),sa3)
         nhelp5 = dimm(a%d(0,4),sa4)
         ! dimpq
-        nhelp6 = nhelp3*(nhelp3-1)/2
+        nhelp6 = nTri_Elem(nhelp3-1)
 
         ! posB1
         nhelp2 = b%d(ib1,1)
@@ -831,7 +830,5 @@ else
   ! RC=15: nind=@ (number of indices >4, NCI)
   rc = 15
 end if
-
-return
 
 end subroutine expand

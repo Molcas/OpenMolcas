@@ -22,6 +22,4 @@ complex(kind=wp), intent(in) :: zData(nData)
 call Put_dArray('R'//Label,real(zData),nData)
 call Put_dArray('I'//Label,aimag(zData),nData)
 
-return
-
 end subroutine Put_zArray

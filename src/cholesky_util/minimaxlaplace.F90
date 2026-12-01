@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine MinimaxLaplace(Verbose,N,xmin,xmax,l_wt,w,t,irc)
-!
 ! Thomas Bondo Pedersen, November 2012.
 !
 ! Generate grid (weights w and points t) for the
@@ -82,7 +81,7 @@ K_Lap = N
 if (N == 0) then
   Demand = DefaultGrid
 else
-  Demand = '        '
+  Demand = ''
 end if
 call mma_Allocate(Coeff,2,mGrid,Label='LapCoef')
 Inf = .false.

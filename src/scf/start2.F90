@@ -214,6 +214,4 @@ else
               iWFtype)
 end if
 
-return
-
 end subroutine Start2

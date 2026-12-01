@@ -33,13 +33,13 @@ use Definitions, only: u6
 #endif
 
 implicit none
-integer(kind=iwp), intent(in) :: nWndw
 character, intent(out) :: Step_Trunc
+integer(kind=iwp), intent(in) :: nWndw
 integer(kind=iwp) :: HessIter, i, iFirst, iInter, iOpt_RS, iRef, iRef_Save, iterAI, iterK, j, kIter, nQQ, nRaw, nWndw_
 real(kind=wp) :: Beta, Beta_Disp, dEner, dqdq, dqdq1, dqdq2, dqdq3, Dummy(1), E_Disp, FAbs, FAbs_Ini, GrdMax_Save, GrdMx, MaxErr, &
                  MaxErr_Ini, qBeta, qBeta_Disp, RMS, RMSMx, tmp
-character(len=8) :: GrdLbl_Save
 logical(kind=iwp) :: CheckCons, Error, First_MicroIteration, Force_RS, Found, Kriging_Hessian, Not_Converged
+character(len=8) :: GrdLbl_Save
 real(kind=wp), allocatable :: ETemp(:,:), Hessian(:,:,:), Temp(:,:,:)
 real(kind=wp), parameter :: Beta_Disp_Min = 1.0e-10_wp
 real(kind=wp), external :: DDot_
@@ -379,7 +379,7 @@ end do  ! Do While (Not_Converged)
 
 ! Change label of updating method
 
-UpMeth = 'RVO   '
+UpMeth = 'RVO'
 write(UpMeth(4:6),'(I3)') iterK
 
 #ifdef _OVERSHOOT_
@@ -480,7 +480,5 @@ call Put_dArray('TROld',Dummy(1),0)
 ! Restore previous values
 call Put_iScalar('HessIter',HessIter)
 if (MaxErr_Ini >= Zero) call Put_dScalar('Max error',MaxErr_Ini)
-
-return
 
 end subroutine Update_Kriging

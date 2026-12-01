@@ -23,12 +23,10 @@ use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_SOS_CoefI, wfn_SOS_CoefR, wfn_SOS_Energy, wfn_SOS_HSOI, wfn_SOS_HSOR, wfn_SOS_VSOI, wfn_SOS_VSOR
 use Cntrl, only: IFTDM, IFTRD1, RHODYN
 #endif
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
 use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, Ten, Half, Quart, auTocm, auToeV
+use Constants, only: Zero, One, Ten, Half, Quart, cZero, auTocm, auToeV
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -36,18 +34,14 @@ real(kind=wp), intent(in) :: PROP(NSTATE,NSTATE,NPROP)
 integer(kind=iwp), intent(in) :: NSS
 real(kind=wp), intent(inout) :: USOR(NSS,NSS), USOI(NSS,NSS), ENERGY(NSTATE)
 real(kind=wp), intent(out) :: ENSOR(NSS)
-integer(kind=iwp) :: IAMFIX, IAMFIY, IAMFIZ, IAMX, IAMY, IAMZ, IDX, IPROP, ISS, ISTATE, ITOL, JOB, JSS, JSTATE, MAGN, MPLET, &
-                     MPLET1, MPLET2, MSPROJ, MSPROJ1, MSPROJ2, N
+integer(kind=iwp) :: IAMFIX, IAMFIY, IAMFIZ, IAMX, IAMY, IAMZ, IDX, info, IPROP, ISS, ISTATE, ITOL, JOB, JSS, JSTATE, lcwork, &
+                     MAGN, MPLET, MPLET1, MPLET2, MSPROJ, MSPROJ1, MSPROJ2, N
 real(kind=wp) :: AMFIX, AMFIY, AMFIZ, CG0, CGM, CGP, CGX, CGY, E0, E1, E2, E3, E_TMP, EI, EPSH, EPSS, ERMS, FACT, FRAC, HSOI, &
                  HSOR, HSOTOT, OMEGA, S1, S2, SM1, SM2, SOTHR_MIN, X, X_THR, XJEFF
 integer(kind=iwp), allocatable :: IndexE(:), MAPMS(:), MAPSP(:), MAPST(:)
 real(kind=wp), allocatable :: ESO(:), HAMSOR(:,:), HTOTI(:,:), HTOTR(:,:), J2I(:,:), J2R(:,:), JXI(:), JXR(:), JYI(:), JYR(:), &
-                              JZI(:), JZR(:), LXI(:), LYI(:), LZI(:), OMGI(:,:), OMGR(:,:)
-#ifdef _DMRG_
-integer(kind=iwp) :: info, lcwork
-real(kind=wp), allocatable :: rwork(:)
+                              JZI(:), JZR(:), LXI(:), LYI(:), LZI(:), OMGI(:,:), OMGR(:,:), rwork(:)
 complex(kind=wp), allocatable :: ccwork(:), hso_tmp(:,:)
-#endif
 integer(kind=iwp), external :: cho_x_gettol
 
 ! Identify AMFI and ANGMOM matrix elements:
@@ -169,9 +163,9 @@ if (NSOTHR_PRT > 0) then
     N = count(sqrt(HTOTR(:,:)**2+HTOTI(:,:)**2)*auTocm > SOTHR_PRT)
     if (N <= NSOTHR_PRT) exit
     X_THR = X_THR*1.2_wp
-    MAGN = int(log10(X_THR))
+    MAGN = int(log10(X_THR),kind=iwp)
     X = X_THR/real(10**MAGN,kind=wp)
-    X_THR = 0.1_wp*real(nint(Ten*X),kind=wp)*real(10**MAGN,kind=wp)
+    X_THR = 0.1_wp*real(nint(Ten*X,kind=iwp),kind=wp)*real(10**MAGN,kind=wp)
     SOTHR_PRT = X_THR*SOTHR_MIN
   end do
 
@@ -239,12 +233,13 @@ call mh5_put_dset(wfn_sos_hsoi,HTOTI)
 call mma_deallocate(HAMSOR)
 
 !> use complex matrix diagonalization
-#ifdef _DMRG_
 if (doDMRG) then
   call mma_allocate(hso_tmp,nss,nss)
-  call mma_allocate(ccwork,(2*nss-1))
-  call mma_allocate(rwork,(3*nss-2))
-  hso_tmp = 0; ccwork = 0; rwork = 0
+  call mma_allocate(ccwork,2*nss-1)
+  call mma_allocate(rwork,3*nss-2)
+  hso_tmp(:,:) = cZero
+  ccwork(:) = cZero
+  rwork(:) = Zero
 
   hso_tmp(:,:) = cmplx(HTOTR(:,:),HTOTI(:,:),kind=wp)
   !do jss=1,nss
@@ -253,7 +248,8 @@ if (doDMRG) then
   !  end do
   !end do
 
-  lcwork = (2*nss-1); info = 0
+  lcwork = 2*nss-1
+  info = 0
   call zheev_('V','U',nss,hso_tmp,nss,ensor,ccwork,lcwork,rwork,info)
 
   if (info /= 0) then
@@ -279,15 +275,12 @@ if (doDMRG) then
   call MMA_DEALLOCATE(ccwork)
   call MMA_DEALLOCATE(rwork)
 else
-#endif
   !> diagonalize H_SO and get array of eigenvalues/eigenvectors
   call ZJAC(NSS,HTOTR,HTOTI,NSS,USOR,USOI)
   do ISS=1,NSS
     ENSOR(ISS) = HTOTR(ISS,ISS)
   end do
-#ifdef _DMRG_
 end if
-#endif
 
 !write(u6,*) 'eigenvectors of zheev/zjac (real)'
 !do iss=1,nss
@@ -476,7 +469,7 @@ IDX = 100
 do ISS=1,NSS
   EI = (ENSOR(ISS)+EMIN)*EPSS
   ERMS = sqrt(EPSH**2+EI**2)*sum(USOR(:,ISS)**2+USOI(:,ISS)**2)
-  IDX = min(IDX,int(-log10(ERMS)))
+  IDX = min(IDX,int(-log10(ERMS),kind=iwp))
 end do
 iTol = cho_x_gettol(IDX) ! reset thr iff Cholesky
 call Add_Info('ESO_LOW',ENSOR+EMIN,NSS,iTol)

@@ -55,7 +55,7 @@ do iLines=1,nInter
     call UpCase(Temp)
     if (Temp(1:3) /= 'FIX') exit
   end do
-  cLbl = '        '
+  cLbl = ''
   do j=1,120
     if (Temp(j:j) == ' ') exit
     cLbl(j:j) = Temp(j:j)
@@ -80,7 +80,7 @@ outer: do iRowH=1,nRowH
   end do
   call WarningMessage(2,'Error in rd_udic')
   write(u6,*) '**********************************************'
-  write(u6,*) ' ERROR: Undefined internal ROWH coordinate in '
+  write(u6,*) ' ERROR: Undefined internal ROWH coordinate in'
   write(u6,*) ' ',Temp(1:60)
   write(u6,*) '**********************************************'
   call Quit_OnUserError()
@@ -88,7 +88,5 @@ end do outer
 close(Lu_UDIC)
 
 call mma_deallocate(Labels)
-
-return
 
 end subroutine Rd_UDIC_RowH

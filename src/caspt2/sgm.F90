@@ -48,11 +48,11 @@ use Constants, only: One, Two, Three, Six, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IMLTOP, ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, mList, LIST(mLIST)
+integer(kind=iwp), intent(in) :: IMLTOP, ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, lg_Y, mList, LIST(mLIST)
 real(kind=wp), intent(inout) :: X1(nX1), X2(nX2)
 integer(kind=iwp) :: ICD, ICEM, ICEP, ICGM, ICGP, IJSYM, IOFCD(8,8), IOFCEM(8,8), IOFCEP(8,8), IOFCGM(8,8), IOFCGP(8,8), ISYM, &
-                     ISYM12, ISYMA, ISYMAB, ISYMB, ISYMI, ISYMIJ, ISYMJ, IX, IXIA, IXTA, IXTI, IY, JSYM, JXOFF, KOD, lg_Y, LLST1, &
-                     LLST2, NA, NAS1, NAS2, NB, NFA, NFI, NFT, NI, NIS1, NIS2, NJ, NT, NU
+                     ISYM12, ISYMA, ISYMAB, ISYMB, ISYMI, ISYMIJ, ISYMJ, IX, IXIA, IXTA, IXTI, IY, JSYM, JXOFF, KOD, LLST1, LLST2, &
+                     NA, NAS1, NAS2, NB, NFA, NFI, NFT, NI, NIS1, NIS2, NJ, NT, NU
 real(kind=wp), parameter :: SQR2 = sqrt(Two), SQR3 = sqrt(Three), SQR32 = sqrt(OneHalf), SQRI2 = sqrt(Half), SQRI6 = One/sqrt(Six)
 
 ! Compute a contribution from a single block (ISYM2,ICASE2)
@@ -76,7 +76,7 @@ if ((IMLTOP < 0) .or. (IMLTOP > 2)) then
   call AbEnd()
 end if
 
-! SVC: IFCOUP is set in SIGMA_CASPT2
+! The callers (sigma_caspt2, SIGDER) check with Cpl_Code whether this coupling is used
 KOD = IFCOUP(ICASE2,ICASE1)
 if (KOD == 0) return
 
@@ -254,8 +254,10 @@ select case (KOD)
           NLST1 = NLIST(ISYM1,ISYMIJ,14)
           if (NA*NLST1 /= 0) then
             LLST1 = LLIST(ISYM1,ISYMIJ,14)
-            VAL1(1) = One
-            VAL1(2) = SQR2
+            ! A-E coupling factors: was (1, sqrt(2)), a factor sqrt(2) too large
+            ! compared with H0 = P F P (checked against an explicit P F P and ORCA FIC-CASPT2)
+            VAL1(1) = SQRI2
+            VAL1(2) = One
             IXTI = 1
             INCX1 = NT
             INCX2 = 1
@@ -288,8 +290,9 @@ select case (KOD)
           NLST1 = NLIST(ISYM1,ISYMIJ,15)
           if (NA*NLST1 /= 0) then
             LLST1 = LLIST(ISYM1,ISYMIJ,15)
-            VAL1(1) = -SQR3
-            VAL1(2) = SQR3
+            ! was (-sqrt(3), sqrt(3)), see case (4)
+            VAL1(1) = -SQR32
+            VAL1(2) = SQR32
             IXTI = 1
             INCX1 = NT
             INCX2 = 1

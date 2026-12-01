@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_OpenR(iOpt)
-!
 ! Purpose: open (iOpt=1) or close (iOpt=2) files for storing global
 !          reduced set indices.
 

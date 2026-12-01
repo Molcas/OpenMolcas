@@ -52,7 +52,7 @@ if (lft .and. lGGA) then
   ! in which FI_pq=0.5(FI_pq+FI_qp)
   ! However, we do not want the factor of 0.5 for p'qrs part
   ! So we add another copy of GdEdPiMO to pick up the factor of 0.5
-  dEdPiMO(:,:) = dEdPiMO+GdEdPiMO
+  dEdPiMO(:,:) = dEdPiMO(:,:)+GdEdPiMO(:,:)
   ! Also the pqr's part is needed with the help of the following! array
   call mma_allocate(dEdPiAct,NASHT,mGrid,label='dEdPiAct')
   call TransActMO2(dEdPiAct,GdEdPiMO,mGrid)
@@ -90,7 +90,5 @@ if (lft .and. lGGA) then
 end if
 call mma_deallocate(Fact2)
 call mma_deallocate(SumDX)
-
-return
 
 end subroutine PDFTFock

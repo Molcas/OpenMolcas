@@ -11,34 +11,36 @@
 ! Copyright (C) 2021, Yoshio Nishimoto                                 *
 !***********************************************************************
 
-subroutine OLagFro4(NBSQT,iSym0,iSymI,iSymJ,iSymK,iSymL0,nDens,DAO,FAO,WRK1)
+subroutine OLagFro4(NBSQT,iSym0,iSymI,iSymJ,iSymK,iSymL0,nDens,DAO,FMO,nCol,CMO)
 
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
-use Cholesky, only: InfVec, nDimRS, nnBstR
-use ChoCASPT2, only: MXNVC, NCHSPC, NUMCHO_PT2
+use Cholesky, only: InfVec, nnBstR
+use ChoCASPT2, only: MXNVC, NUMCHO_PT2
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
 #endif
-use caspt2_module, only: NBAS, NBTCHES, NSYM
-use stdalloc, only: mma_allocate, mma_deallocate
+use caspt2_module, only: NBAS, NBTCH, NBTCHES, NDEL, NSYM
+use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Half
-use Definitions, only: wp, iwp, u6
+use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: NBSQT, iSym0, iSymI, iSymJ, iSymK, iSymL0, nDens
+integer(kind=iwp), intent(in) :: NBSQT, iSym0, iSymI, iSymJ, iSymK, iSymL0, nDens, nCol
 real(kind=wp), intent(inout) :: DAO(NBSQT,nDens)
-real(kind=wp), intent(out) :: FAO(NBSQT,nDens), WRK1(NBSQT)
-integer(kind=iwp) :: i, IBATCH, iDens, IBATCH_TOT, ILOC, ipVecL, ipWRK(8), IRC, iSkip(8), iSMax, ISTLT(8), ISTSQ(8), iSwap, iSym, &
-                     iSymIJ, iSymL, iVec, j, JNUM, JRED, JRED1, JRED2, JREDC, JREDL, JSTART, jSym, JV1, JV2, JVEC1, jVref, lscr, &
-                     MUSED, nB, nB2, nB3, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, NBATCH, NUMV, NVECS_RED
-real(kind=wp) :: tmp
-real(kind=wp), allocatable :: CHSPC(:), WRK2(:)
-#include "warnings.h"
+real(kind=wp), intent(out) :: FMO(NBSQT,nDens)
+real(kind=wp), intent(in) :: CMO(NBSQT)
+integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, iDens, ILOC, ipChoV(8), ipVec, IRC, iSkip(8), iSMax, iSym, iSymIJ, iSymL, iVec, j, &
+                     JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, MaxMem, MUSED, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, &
+                     NBATCH, nOrbI, NSQV, NUMV, NVECS_RED, NVMX, NVRD, NVSUB
+real(kind=wp) :: Scal, tmp
+logical(kind=iwp) :: MOtrf
+real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), FAO(:,:), WRK1(:)
+real(kind=wp), external :: ddot_
 
-!! It shoudl be zero, but just in case
-FAO(:,:) = Zero
+!! FMO is the Fock matrix in MO of each density, where only the columns 1:nCol are computed and the others are zero
+FMO(:,:) = Zero
 
 #ifdef _MOLCAS_MPP_
 if (Is_Real_Par()) then
@@ -49,18 +51,7 @@ end if
 #endif
 
 iSym = iSym0
-
-ISTSQ(1) = 0
-ISTLT(1) = 0
-do jSym=2,nSym
-  nB = nBas(jSym-1)
-  nB2 = nB**2
-  nB3 = nTri_Elem(nB)
-  ISTSQ(jSym) = ISTSQ(jSym-1)+nB2
-  ISTLT(jSym) = ISTLT(jSym-1)+nB3
-end do
 iSkip(1:nSym) = 1
-ipWRK(1:nSym) = 1
 
 nBasI = nBas(iSymI)
 nBasJ = nBas(iSymJ)
@@ -79,19 +70,47 @@ nBasKL = nBasK*nBasL
 if (iSymK == iSymL0) nBasKL = nTri_Elem(nBasK)
 if (nBasKL == 0) return
 
-call mma_allocate(CHSPC,NCHSPC,Label='CHSPC')
-call mma_allocate(WRK2,NBSQT,Label='WRK2')
+!! Either G = F[D]*C(:,1:nCol) (AO x MO) or the whole F[D] (AO) is computed, whichever needs fewer operations
+nOrbI = nBasI-nDel(iSymI)
+MOtrf = real(2+4*nDens,kind=wp)*real(nCol,kind=wp) < real(4*nDens,kind=wp)*real(nBasI,kind=wp)
+if (MOtrf) then
+  call mma_allocate(FAO,nBasI*nCol,nDens,Label='FAO')
+  do iDens=1,nDens
+    do i=1,nBasI
+      do j=1,i-1
+        tmp = (DAO(i+nBasI*(j-1),iDens)+DAO(j+nBasI*(i-1),iDens))*Half
+        DAO(i+nBasI*(j-1),iDens) = tmp
+        DAO(j+nBasI*(i-1),iDens) = tmp
+      end do
+    end do
+  end do
+  call mma_allocate(ChoHalf,nBasI,nCol,Label='ChoHalf')
+  call mma_allocate(DChoHalf,nBasI,nCol,Label='DChoHalf')
+else
+  call mma_allocate(FAO,nBasI**2,nDens,Label='FAO')
+  call mma_allocate(WRK1,nBasI**2,Label='WRK1')
+end if
+FAO(:,:) = Zero
+
+! the most vectors in one batch
+NVMX = maxval(NVLOC_CHOBATCH(NBTCHES(iSym)+1:NBTCHES(iSym)+NBTCH(iSym)))
+call mma_MaxDBLE(MaxMem)
+NSQV = 0
+do i=1,nSym
+  NSQV = NSQV+NBAS(i)*NBAS(Mul(iSym,i))
+end do
+NVSUB = max(1,min(NVMX,int(0.9_wp*real(MaxMem,kind=wp),kind=iwp)/(NSQV+nnBstR(iSym,1))))
+call mma_allocate(CHSPC,NSQV*NVSUB,Label='CHSPC')
+call mma_allocate(ChoRed,nnBstR(iSym,1)*NVSUB,Label='ChoRed')
 
 IBATCH_TOT = NBTCHES(iSym)
 
-if (NUMCHO_PT2(iSym) == 0) return
-
-!ipnt = ip_InfVec+MaxVec_PT2*(1+InfVec_N2_PT2*(iSym-1))
-!JRED1 = iWork(ipnt)
-!JRED2 = iWork(ipnt-1+NumCho_PT2(iSym))
-JRED1 = InfVec(1,2,iSym)
-JRED2 = InfVec(NumCho_PT2(iSym),2,iSym)
-!write(u6,*) 'jred1,jred2 = ',jred1,jred2
+JRED1 = 1
+JRED2 = 0
+if (NumCho_PT2(iSym) > 0) then
+  JRED1 = InfVec(1,2,iSym)
+  JRED2 = InfVec(NumCho_PT2(iSym),2,iSym)
+end if
 
 ! Loop over JRED
 do JRED=JRED1,JRED2
@@ -105,7 +124,6 @@ do JRED=JRED1,JRED2
   ! the mapping between reduced index and basis set pairs.
   ! The reduced set is divided into suitable batches.
   ! First vector is JSTART. Nr of vectors in r.s. is NVECS_RED.
-  !JEND = JSTART+NVECS_RED-1
 
   ! Determine batch length for this reduced set.
   ! Make sure to use the same formula as in the creation of disk
@@ -118,78 +136,79 @@ do JRED=JRED1,JRED2
     IBATCH_TOT = IBATCH_TOT+1
 
     JNUM = NVLOC_CHOBATCH(IBATCH_TOT)
-    JV2 = JV1+JNUM-1
 
+    ! Read the AO Cholesky vectors in the squared form (mu nu|iVec)
     JREDC = JRED
-    ! Read a batch of reduced vectors
-    call CHO_VECRD(CHSPC,NCHSPC,JV1,JV2,iSym,NUMV,JREDC,MUSED)
-
-    if (NUMV /= JNUM) then
-      write(u6,*) ' Rats! CHO_VECRD was called, assuming it to'
-      write(u6,*) ' read JNUM vectors. Instead it returned NUMV'
-      write(u6,*) ' vectors: JNUM, NUMV=',JNUM,NUMV
-      write(u6,*) ' Back to the drawing board?'
-      call QUIT(_RC_INTERNAL_ERROR_)
-    end if
-    if (JREDC /= JRED) then
-      write(u6,*) ' Rats! It was assumed that the Cholesky vectors'
-      write(u6,*) ' in HALFTRNSF all belonged to a given reduced'
-      write(u6,*) ' set, but they don''t!'
-      write(u6,*) ' JRED, JREDC:',JRED,JREDC
-      write(u6,*) ' Back to the drawing board?'
-      write(u6,*) ' Let the program continue and see what happens.'
-    end if
-
-    ipVecL = 1
-    do iVec=1,NUMV
-      !! (strange) reduced form -> squared AO vector (mu nu|iVec)
-      jVref = 1 !! only for iSwap=1
-      !lscr = nTri_Elem(nBasI)
-      !if (l_NDIMRS < 1) then
-      if (size(nDimRS) < 1) then
-        lscr = NNBSTR(iSym,3)
-      else
-        JREDL = INFVEC(iVec,2,iSym)
-        !lscr = iWork(ip_nDimRS+iSym-1+nSym*(JREDL-1)) !! JRED?
-        lscr = nDimRS(iSym,JREDL)
-      end if
-      JVEC1 = 1
-      iSwap = 2
-      WRK2(:) = Zero
-      call Cho_ReOrdr(irc,CHSPC(ipVecL),lscr,jVref,JVEC1,1,1,iSym,JREDC,iSwap,ipWRK,WRK2,iSkip)
-      ipVecL = ipVecL+lscr
+    NVRD = 0
+    do while (NVRD < JNUM)
+      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+min(NVRD+NVSUB,JNUM)-1,iSym,NUMV,JREDC,MUSED)
+      j = 1
+      do i=1,nSym
+        ipChoV(i) = j
+        j = j+NBAS(i)*NBAS(Mul(iSym,i))*NUMV
+      end do
+      CHSPC(1:j-1) = Zero
+      call Cho_ReOrdr(IRC,ChoRed,size(ChoRed),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
 
       ! ----- Fock-like transformations -----
 
-      do iDens=1,nDens
-        call FDGTRF_RI(WRK2,DAO(:,iDens),FAO(:,iDens))
+      do iVec=1,NUMV
+        ipVec = 1+nBasI**2*(iVec-1)
+        if (MOtrf) then
+          !! ChoHalf = L*C, G = (D.L)*ChoHalf-1/2*L*(D*ChoHalf)
+          call DGEMM_('N','N',nBasI,nCol,nBasI,One,CHSPC(ipVec),nBasI,CMO,nBasI,Zero,ChoHalf,nBasI)
+          do iDens=1,nDens
+            Scal = DDot_(nBasI**2,DAO(1,iDens),1,CHSPC(ipVec),1)
+            call DAXPY_(nBasI*nCol,Scal,ChoHalf,1,FAO(1,iDens),1)
+            call DGEMM_('N','N',nBasI,nCol,nBasI,One,DAO(1,iDens),nBasI,ChoHalf,nBasI,Zero,DChoHalf,nBasI)
+            call DGEMM_('N','N',nBasI,nCol,nBasI,-Half,CHSPC(ipVec),nBasI,DChoHalf,nBasI,One,FAO(1,iDens),nBasI)
+          end do
+        else
+          do iDens=1,nDens
+            call FDGTRF_RI(CHSPC(ipVec),DAO(:,iDens),FAO(:,iDens))
+          end do
+        end if
       end do
+      NVRD = NVRD+NUMV
     end do
     JV1 = JV1+JNUM
   end do
 end do
 
 call mma_deallocate(CHSPC)
-call mma_deallocate(WRK2)
-
-!! Have to symmetrize Fock-transformed matrices
-do iDens=1,nDens
-  do i=1,nBasI
-    do j=1,i-1
-      tmp = (FAO(i+nBasI*(j-1),iDens)+FAO(j+nBasI*(i-1),iDens))*Half
-      FAO(i+nBasI*(j-1),iDens) = Tmp
-      FAO(j+nBasI*(i-1),iDens) = Tmp
+call mma_deallocate(ChoRed)
+if (.not. MOtrf) then
+  !! Have to symmetrize Fock-transformed matrices
+  do iDens=1,nDens
+    do i=1,nBasI
+      do j=1,i-1
+        tmp = (FAO(i+nBasI*(j-1),iDens)+FAO(j+nBasI*(i-1),iDens))*Half
+        FAO(i+nBasI*(j-1),iDens) = tmp
+        FAO(j+nBasI*(i-1),iDens) = tmp
+      end do
     end do
   end do
-end do
+end if
 
 #ifdef _MOLCAS_MPP_
-if (Is_Real_Par()) then
-  call GADGOP(FAO,NBSQT*nDens,'+')
-end if
+if (Is_Real_Par()) call GADGOP(FAO,size(FAO),'+')
 #endif
 
-return
+!! AO -> MO transformation
+if (MOtrf) then
+  call mma_deallocate(ChoHalf)
+  call mma_deallocate(DChoHalf)
+  do iDens=1,nDens
+    call DGEMM_('T','N',nOrbI,nCol,nBasI,One,CMO,nBasI,FAO(1,iDens),nBasI,Zero,FMO(1,iDens),nOrbI)
+  end do
+else
+  do iDens=1,nDens
+    call OLagTrf(2,iSym,NBSQT,CMO,FMO(:,iDens),FAO(:,iDens),WRK1)
+    FMO(nOrbI*nCol+1:,iDens) = Zero
+  end do
+  call mma_deallocate(WRK1)
+end if
+call mma_deallocate(FAO)
 
 contains
 
@@ -198,7 +217,6 @@ subroutine FDGTRF_RI(ChoVec,DD,FF)
   real(kind=wp), intent(in) :: ChoVec(nBasI**2), DD(nBasI**2)
   real(kind=wp), intent(inout) :: FF(nBasI**2)
   real(kind=wp) :: Scal
-  real(kind=wp), external :: ddot_
 
   !! Coulomb
   Scal = DDot_(nBasI**2,DD,1,ChoVec,1)

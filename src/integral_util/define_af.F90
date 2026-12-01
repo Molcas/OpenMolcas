@@ -26,9 +26,11 @@ integer(kind=iwp), parameter :: iTabMx = 3
 character, parameter :: AngTp(0:iTabMx) = ['s','p','d']
 #endif
 
-integer(kind=iwp), parameter :: lab = 2*iTabMx+1, ipMax = lab*(lab+1)*(lab+2)/6
-real(kind=wp) :: Binom(0:2*iTabMx,-1:2*iTabMx)
+! Note that Index_Functions cannot be used for module parameters
+#define nTri3_Elem(x) (x)*(x+1)*(x+2)/6
+integer(kind=iwp), parameter :: lab = 2*iTabMx+1, ipMax = nTri3_Elem(lab)
 integer(kind=iwp) :: iCan(3,ipMax)
+real(kind=wp) :: Binom(0:2*iTabMx,-1:2*iTabMx)
 
 public :: AngTp, Binom, iCan, ipMax, iTabMx, lab
 

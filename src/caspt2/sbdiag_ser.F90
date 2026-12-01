@@ -42,6 +42,7 @@ use PrintLevel, only: INSANE
 use EQSOLV, only: IDBMAT, IDSMAT, IDSTMAT, IDTMAT
 use caspt2_global, only: do_grad, do_lindep, idBoriMat, iPrGlb, LUSBT, LUSOLV, LUSTD, nStpGrd
 use caspt2_module, only: BMatrix, BSpect, BTrans, Cases, IfDOrtho, nASup, nG3, nInDep, nISup, ThrShn, ThrShs
+use Rank0_Sync, only: Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, ItoB
@@ -139,11 +140,17 @@ do J=1,NAS
 end do
 INFO = 0
 call dsyev_('V','L',NAS,VEC,NAS,EIG,WGRONK,-1,INFO)
-NSCRATCH = int(WGRONK(1))
+NSCRATCH = int(WGRONK(1),kind=iwp)
 call mma_allocate(SCRATCH,NSCRATCH,Label='SCRATCH')
 call dsyev_('V','U',NAS,VEC,NAS,EIG,SCRATCH,NSCRATCH,INFO)
 call mma_deallocate(SCRATCH)
 call mma_deallocate(S)
+! Parallel runs: every process diagonalizes its own copy of the replicated matrices. Rank-local BLAS need not
+! agree bitwise between processes, and in a (near-)degenerate subspace the difference is a different
+! eigenvector, not round-off. Rank0_Bcast makes rank 0's result the one all processes use.
+! Here the eigenvalues decide NINDEP (THRSHS), and the eigenvectors span the kept space.
+call Rank0_Bcast(EIG)
+call Rank0_Bcast(VEC)
 
 call TIMING(CPU2,CPUE,TIO,TIOE)
 CPU = CPU+CPU2-CPU1
@@ -316,11 +323,14 @@ else
     IJ = IJ+J
   end do
   call DSYEV_('V','U',NIN,VEC,NIN,EIG,WGRONK,-1,INFO)
-  NSCRATCH = int(WGRONK(1))
+  NSCRATCH = int(WGRONK(1),kind=iwp)
   call mma_allocate(SCRATCH,NSCRATCH,Label='SCRATCH')
   call DSYEV_('V','U',NIN,VEC,NIN,EIG,SCRATCH,NSCRATCH,INFO)
   call mma_deallocate(SCRATCH)
   call mma_deallocate(B)
+  ! Parallel runs: rank 0's eigenbasis of B on all processes (see above; B can have degenerate eigenvalues)
+  call Rank0_Bcast(EIG)
+  call Rank0_Bcast(VEC)
 end if
 call TIMING(CPU2,CPUE,TIO,TIOE)
 CPU = CPU+CPU2-CPU1
@@ -363,6 +373,8 @@ do KSTA=NAUX+1,NIN,NAUX
 end do
 call mma_deallocate(AUX)
 call mma_deallocate(VEC)
+! Parallel runs: bitwise the same T (and S*T below) on all processes, also in the last digit of the DGEMM
+call Rank0_Bcast(TRANS)
 IDT = IDTMAT(ISYM,ICASE)
 call DDAFILE(LUSBT,1,TRANS,NAS*NIN,IDT)
 if (IPRGLB >= INSANE) then
@@ -380,6 +392,7 @@ ST(:) = Zero
 call TRIMUL(NAS,NIN,One,S,TRANS,NAS,ST,NAS)
 call mma_deallocate(S)
 call mma_deallocate(TRANS)
+call Rank0_Bcast(ST)
 IDST = IDSTMAT(ISYM,ICASE)
 call DDAFILE(LUSBT,1,ST,NAS*NIN,IDST)
 if (IPRGLB >= INSANE) then

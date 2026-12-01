@@ -27,9 +27,9 @@ integer(kind=iwp) :: iAddr, iAddr_, iOff, kCol, kQm, lAm, LinDep, lQm, lScr, Lu_
 real(kind=wp) :: a, b, Thr, ThrQ
 logical(kind=iwp) :: Out_of_Core
 integer(kind=iwp), allocatable :: iADiag(:)
-real(kind=wp), allocatable :: Scr(:), Z(:), X(:)
-real(kind=wp), allocatable, target :: Qm(:), Am(:), Q_k(:), A_k(:)
-real(kind=wp), pointer :: Q_l(:), A_l(:)
+real(kind=wp), allocatable :: Scr(:), X(:), Z(:)
+real(kind=wp), allocatable, target :: A_k(:), Am(:), Q_k(:), Qm(:)
+real(kind=wp), pointer :: A_l(:), Q_l(:)
 
 nScr = 3*n
 call mma_maxDBLE(MaxMem)
@@ -74,7 +74,7 @@ if (nB /= 0) then
     mQm = (nQm*MaxMem-5*nXZ)/(2*nQm_full)
     a = One
     b = -Two*real(mQm,kind=wp)
-    mB = int(-a*Half+sqrt((a*Half)**2-b))
+    mB = int(-a*Half+sqrt((a*Half)**2-b),kind=iwp)
     kQm = nTri_Elem(mB)
     if (kQm > mQm) then
       call WarningMessage(2,'Error in CD_AInv_Inner')
@@ -200,6 +200,5 @@ call mma_deallocate(iADiag)
 !***********************************************************************
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine CD_AInv_Inner

@@ -20,7 +20,7 @@ subroutine GetT2n(T2n1,T2n2,beSGrp,gaSGrp,LunAux)
 ! LunAux  - Lun (I)
 
 use Index_Functions, only: nTri_Elem
-use chcc_global, only: DimSGrpbe, Tmp3Name, no
+use chcc_global, only: DimSGrpbe, no, Tmp3Name
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -47,7 +47,5 @@ end if
 LunName = Tmp3Name(beSGrp,gaSGrp)
 call GetX(T2n1,length1,LunAux,LunName,1,0)
 call GetX(T2n2,length2,LunAux,LunName,0,1)
-
-return
 
 end subroutine GetT2n

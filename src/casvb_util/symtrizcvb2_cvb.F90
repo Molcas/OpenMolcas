@@ -40,6 +40,4 @@ call mma_deallocate(dvbdet)
 call mma_deallocate(vecstr2)
 if (izeta1 > 0) vecstr(:) = vecstr(:)/real(2**izeta1,kind=wp)
 
-return
-
 end subroutine symtrizcvb2_cvb

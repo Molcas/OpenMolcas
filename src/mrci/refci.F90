@@ -11,11 +11,12 @@
 
 subroutine REFCI(HREF,AREF,EREF,ICSPCK,CISEL,PLEN)
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: CSEL, IREFX, IROOT, LN, NCOMP, NCSPCK, NREF, NRROOT, NSEL, SSEL
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: HREF((NREF*(NREF+1))/2)
+real(kind=wp), intent(inout) :: HREF(nTri_Elem(NREF))
 real(kind=wp), intent(out) :: AREF(NREF,NREF), EREF(NREF), PLEN(NREF)
 integer(kind=iwp), intent(in) :: ICSPCK(NCSPCK)
 real(kind=wp), intent(in) :: CISEL(NREF,NSEL)
@@ -87,7 +88,5 @@ do K1=1,NPRT,3
   write(u6,*)
 end do
 write(u6,*)
-
-return
 
 end subroutine REFCI

@@ -28,7 +28,7 @@ real(kind=wp), intent(out) :: cnrm
 integer(kind=iwp) :: iformat, ivec
 real(kind=wp), external :: ddot_
 
-ivec = nint(cvec(0))
+ivec = nint(cvec(0),kind=iwp)
 iformat = iform_ci(ivec)
 if (iformat == 0) then
   cnrm = ddot_(ndet,cvec(1:),1,cvec(1:),1)
@@ -36,7 +36,5 @@ else
   write(u6,*) ' Unsupported format in CINORM :',iformat
   call abend_cvb()
 end if
-
-return
 
 end subroutine cinorm_cvb

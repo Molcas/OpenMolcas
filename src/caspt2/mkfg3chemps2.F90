@@ -14,14 +14,14 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _ENABLE_CHEMPS2_DMRG_
 
 subroutine mkfg3chemps2(mkF,NLEV,G1,F1,G2,F2,G3,F3,idxG3,NG3)
 
 use Symmetry_Info, only: Mul
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_module, only: EPSA, jState, mState
 use InputData, only: Input
+use CheMPS2_Interface, only: chemps2_load2pdm, chemps2_load3pdm
 use Constants, only: Zero
 use Definitions, only: wp, iwp, byte, u6
 
@@ -30,22 +30,21 @@ logical(kind=iwp), intent(in) :: mkF
 integer(kind=iwp), intent(in) :: NLEV, NG3
 real(kind=wp), intent(out) :: G1(NLEV,NLEV), F1(NLEV,NLEV), G2(NLEV,NLEV,NLEV,NLEV), F2(NLEV,NLEV,NLEV,NLEV), G3(NG3), F3(nG3)
 integer(kind=byte), intent(in) :: idxG3(6,nG3)
-integer(kind=iwp) :: IW, IXYSYM, IY, IYSYM, IZ, NAC4
+integer(kind=iwp) :: IW, IXYSYM, IY, IYSYM, IZ
 integer(kind=iwp), parameter :: istate = 1
 
-if (CI_St(iState)%nActEl > 1) then
-  NAC4 = NLEV*NLEV*NLEV*NLEV
+if (CI_Lib_Space(iState)%nActEl > 1) then
   call chemps2_load2pdm(nlev,G2,MSTATE(JSTATE),Input%DoTranRDM)
-  call two2onerdm(nlev,CI_St(iState)%nActEl,G2,G1)
+  call two2onerdm(nlev,CI_Lib_Space(iState)%nActEl,G2,G1)
 else
   write(u6,*) 'FATAL ERROR: DMRG-CASPT2 with CHEMPS2 does not work with NACTEL=1'
 end if
 
 ! Double checked with CheMPS2::CASPT2::create_f_dots()
 do iz=1,nlev
-  iySym = CI_St(istate)%ISm(iz)
+  iySym = CI_Lib_Space(istate)%ISm(iz)
   do iy=1,nlev
-    ixySym = Mul(CI_St(istate)%ISm(iy),iySym)
+    ixySym = Mul(CI_Lib_Space(istate)%ISm(iy),iySym)
     if (mkF .and. (ixySym == 1)) then
       F1(iy,iz) = Zero
       do iw=1,nlev
@@ -55,7 +54,7 @@ do iz=1,nlev
   end do
 end do
 
-if (CI_St(iState)%nActEl >= 3) then
+if (CI_Lib_Space(iState)%nActEl >= 3) then
 
   if (Input%DoApproRDM) then
     write(u6,*) 'CHEMPS2> Cumulant approximation for F.4-RDM'
@@ -70,10 +69,3 @@ end if
 
 end subroutine mkfg3chemps2
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(mkfg3chemps2)
-
-#endif

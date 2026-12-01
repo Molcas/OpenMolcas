@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PUTVEC2(CHOVEC,NUMVEC,IVEC1,ISYM)
-!
 ! Purpose: write Cholesky vectors IVEC=IVEC1,...,IVEC1+NUMVEC-1
 !          of symmetry ISYM to file.
 !

@@ -51,7 +51,7 @@ use MckDat, only: AuxMck, LenOp, lTocMck, MxOp, NaN, NotNaN, nTitle, oAddr, oCom
                   pEnd, pFID, pish, pldisp, pndisp, pNext, pnrdisp, pOp, pPert, pSym, pSymOp, ptdisp, pTitle, pVersN, rcMck, sDbg, &
                   sLength, TocMck
 use Molcas, only: MxSym
-use Definitions, only: iwp, u6, RtoI, ItoB
+use Definitions, only: iwp, ItoB, RtoI, u6
 
 #include "intent.fh"
 
@@ -60,8 +60,7 @@ integer(kind=iwp), intent(inout) :: rc
 integer(kind=iwp), intent(in) :: Option, iComp, iSymLab
 character(len=*), intent(in) :: InLab
 integer(kind=iwp), intent(_IN_) :: iData(*)
-integer(kind=iwp) :: Comp, i, iBas, icpi, iDisk, ij, ijS, iS, iSym, j, jBas, jS, k, Len_, Length, LuMCK, nA, SymLab, &
-                     LabTmp(2)
+integer(kind=iwp) :: Comp, i, iBas, icpi, iDisk, ij, ijS, iS, iSym, j, jBas, jS, k, LabTmp(2), Len_, Length, LuMCK, nA, SymLab
 logical(kind=iwp) :: Debug
 !character(len=11) :: Label_Add
 character(len=8) :: Label
@@ -117,268 +116,270 @@ end if
 ! Store data in TocMck                                                 *
 !----------------------------------------------------------------------*
 
-if (Label == 'TITLE') then
+select case (Label)
+  case ('TITLE')
 
-  TocMck(pTitle) = NotNaN
-  TocMck(pTitle+1:pTitle+nTitle) = iData(1:nTitle)
+    TocMck(pTitle) = NotNaN
+    TocMck(pTitle+1:pTitle+nTitle) = iData(1:nTitle)
   !--------------------------------------------------------------------*
 
-else if (Label == 'NSYM') then
+  case ('NSYM')
 
-  if ((iData(1) > MxSym) .or. (iData(1) < 1)) then
-    call SysWarnMsg(TheName,'Label=',Label)
-    call SysValueMsg('iData(1)=',iData(1))
-  end if
-  TocMck(pSym) = iData(1)
-  !--------------------------------------------------------------------*
-
-else if (Label == 'NBAS') then
-
-  if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pSym)
-  TocMck(pbas:pbas+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'NISH') then
-
-  if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pSym)
-  TocMck(pISH:pISH+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'NASH') then
-
-  if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pSym)
-  TocMck(pASH:pASH+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'LDISP') then
-
-  if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pSym)
-  TocMck(pldisp:pldisp+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'TDISP') then
-
-  if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pndisp)
-  TocMck(ptdisp:ptdisp+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'NDISP') then
-
-  TocMck(pnDisp) = iData(1)
-  !--------------------------------------------------------------------*
-
-else if (label == 'CHDISP') then
-
-  if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pndisp)*30/icpi+1
-  TocMck(pchdisp:pchdisp+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'NRCTDISP') then
-
-  if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pndisp)
-  TocMck(pnrdisp:pnrdisp+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'DEGDISP ') then
-
-  if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = TocMck(pndisp)
-  TocMck(pdegdisp:pdegdisp+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (Label == 'SYMOP') then
-
-  if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  Length = (3*TocMck(pSym)+ItoB-1)/ItoB
-  TocMck(pSymOp:pSymOp+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else if (label == 'PERT') then
-
-  Length = 16/icpi
-  TocMck(pPert:pPert+Length-1) = iData(1:Length)
-  !--------------------------------------------------------------------*
-
-else
-  !--------------------------------------------------------------------*
-  ! Store operators as individual records on disk                      *
-  ! Note: If the incoming operator has already been stored             *
-  ! previously (label, component and symmetry labels are identical)    *
-  ! it will replace the existing one.                                  *
-  !--------------------------------------------------------------------*
-  if ((label == 'STATHESS') .or. (label == 'RESPHESS') .or. (label == 'CONNHESS') .or. (label == 'HESS') .or. (label == 'NUCGRAD') &
-      .or. (label == 'TWOGRAD')) then
-    Comp = 1
-    SymLab = 1
-  end if
-
-  if (TocMck(pBas) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-
-  k = 0
-  do i=MxOp,1,-1
-#   ifdef _I8_
-    if ((TocMck(pOp+LenOp*(i-1)+oLabel) == LabTmp(1)) .and. (TocMck(pOp+LenOp*(i-1)+oComp) == Comp)) k = i
-    !   .and. (TocMck(pOp+LenOp*(i-1)+oSymLb) == SymLab)) k = i
-#   else
-    if ((TocMck(pOp+LenOp*(i-1)+oLabel) == LabTmp(1)) .and. (TocMck(pOp+LenOp*(i-1)+oLabel+1) == LabTmp(2)) .and. &
-        (TocMck(pOp+LenOp*(i-1)+oComp) == Comp)) k = i
-    !   .and. (TocMck(pOp+LenOp*(i-1)+oSymLb) == SymLab)) k = i
-#   endif
-  end do
-
-  iDisk = TocMck(pOp+LenOp*(k-1)+oAddr)
-  if (k == 0) then
-    do i=MxOp,1,-1
-      if (TocMck(pOp+LenOp*(i-1)+oLabel) == NaN) k = i
-    end do
-    iDisk = TocMck(pNext)
-    if (Debug) then
-      write(u6,*) ' This is a new field!'
-      write(u6,*) ' iDisk=',iDisk
-      write(u6,*) ' FldNo=',k
-      write(u6,*) ' pNext=',pNext
+    if ((iData(1) > MxSym) .or. (iData(1) < 1)) then
+      call SysWarnMsg(TheName,'Label=',Label)
+      call SysValueMsg('iData(1)=',iData(1))
     end if
-  else
-    if (Debug) then
-      write(u6,*) ' This is an old field!'
-      write(u6,*) ' iDisk=',iDisk
-      write(u6,*) ' FldNo=',k
-      write(u6,*) ' pNext=',pNext
-    end if
-  end if
-  if (k == 0) call SysAbendMsg(TheName,'Undefined Label:',Label)
-  !write(u6,*) isymlab,label
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  if (Label == 'MOPERT') then
+    TocMck(pSym) = iData(1)
+  !--------------------------------------------------------------------*
 
-    nA = 0
-    do i=0,TocMck(psym)-1
-      nA = TocMck(pAsh+i)+nA
-    end do
-    Length = nTri_Elem(nA)
-    Length = nTri_Elem(Length)
-    !write(u6,*) Length
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-  else if (label == 'NUCGRAD') then
-    Comp = 1
-    SymLab = 1
-    if (TocMck(pldisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-    Length = TocMck(pldisp)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-  else if (label == 'TWOGRAD') then
-    Comp = 1
-    SymLab = 1
-    if (TocMck(pldisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-    Length = TocMck(pldisp)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-  else if ((label == 'STATHESS') .or. (label == 'RESPHESS') .or. (label == 'CONNHESS') .or. (label == 'HESS')) then
-    Comp = 1
-    SymLab = 1
+  case ('NBAS')
+
+    if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pSym)
+    TocMck(pbas:pbas+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('NISH')
+
+    if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pSym)
+    TocMck(pISH:pISH+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('NASH')
+
+    if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pSym)
+    TocMck(pASH:pASH+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('LDISP')
+
+    if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pSym)
+    TocMck(pldisp:pldisp+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('TDISP')
+
     if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
-    Length = 0
-    do iSym=0,TocMck(pSym)-1
-      Length = Length+nTri_Elem(TocMck(pldisp+isym))
+    Length = TocMck(pndisp)
+    TocMck(ptdisp:ptdisp+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('NDISP')
+
+    TocMck(pnDisp) = iData(1)
+  !--------------------------------------------------------------------*
+
+  case ('CHDISP')
+
+    if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pndisp)*30/icpi+1
+    TocMck(pchdisp:pchdisp+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('NRCTDISP')
+
+    if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pndisp)
+    TocMck(pnrdisp:pnrdisp+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('DEGDISP')
+
+    if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = TocMck(pndisp)
+    TocMck(pdegdisp:pdegdisp+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('SYMOP')
+
+    if (TocMck(pSym) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    Length = (3*TocMck(pSym)+ItoB-1)/ItoB
+    TocMck(pSymOp:pSymOp+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case ('PERT')
+
+    Length = 16/icpi
+    TocMck(pPert:pPert+Length-1) = iData(1:Length)
+  !--------------------------------------------------------------------*
+
+  case default
+    !--------------------------------------------------------------------*
+    ! Store operators as individual records on disk                      *
+    ! Note: If the incoming operator has already been stored             *
+    ! previously (label, component and symmetry labels are identical)    *
+    ! it will replace the existing one.                                  *
+    !--------------------------------------------------------------------*
+    if ((label == 'STATHESS') .or. (label == 'RESPHESS') .or. (label == 'CONNHESS') .or. (label == 'HESS') .or. &
+        (label == 'NUCGRAD') .or. (label == 'TWOGRAD')) then
+      Comp = 1
+      SymLab = 1
+    end if
+
+    if (TocMck(pBas) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+
+    k = 0
+    do i=MxOp,1,-1
+#     ifdef _I8_
+      if ((TocMck(pOp+LenOp*(i-1)+oLabel) == LabTmp(1)) .and. (TocMck(pOp+LenOp*(i-1)+oComp) == Comp)) k = i
+      !   .and. (TocMck(pOp+LenOp*(i-1)+oSymLb) == SymLab)) k = i
+#     else
+      if ((TocMck(pOp+LenOp*(i-1)+oLabel) == LabTmp(1)) .and. (TocMck(pOp+LenOp*(i-1)+oLabel+1) == LabTmp(2)) .and. &
+          (TocMck(pOp+LenOp*(i-1)+oComp) == Comp)) k = i
+      !   .and. (TocMck(pOp+LenOp*(i-1)+oSymLb) == SymLab)) k = i
+#     endif
     end do
+
+    iDisk = TocMck(pOp+LenOp*(k-1)+oAddr)
+    if (k == 0) then
+      do i=MxOp,1,-1
+        if (TocMck(pOp+LenOp*(i-1)+oLabel) == NaN) k = i
+      end do
+      iDisk = TocMck(pNext)
+      if (Debug) then
+        write(u6,*) ' This is a new field!'
+        write(u6,*) ' iDisk=',iDisk
+        write(u6,*) ' FldNo=',k
+        write(u6,*) ' pNext=',pNext
+      end if
+    else
+      if (Debug) then
+        write(u6,*) ' This is an old field!'
+        write(u6,*) ' iDisk=',iDisk
+        write(u6,*) ' FldNo=',k
+        write(u6,*) ' pNext=',pNext
+      end if
+    end if
+    if (k == 0) call SysAbendMsg(TheName,'Undefined Label:',Label)
+    !write(u6,*) isymlab,label
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-  else if (label == 'INACTIVE') then
-    Length = 0
-    do iS=1,TocMck(pSym)
-      do jS=1,TocMck(pSym)
-        ijS = Mul(iS,jS)-1
-        if (btest(iSymLab,ijS)) then
-          jBas = TocMck(pbas+jS-1)
-          iBas = TocMck(pbas+iS-1)
-          if (jBas == NaN) call SysAbendMsg(TheName,'jBas == NaN at label',Label)
-          if (iBas == NaN) call SysAbendMsg(TheName,'iBas == NaN at label',Label)
-          Length = Length+iBas*jBas
-        end if
-      end do
-    end do
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-  else if (label == 'TOTAL') then
-    Length = 0
-    do iS=1,TocMck(pSym)
-      do jS=1,TocMck(pSym)
-        ijS = Mul(iS,jS)-1
-        if (btest(iSymLab,ijS)) then
-          jBas = TocMck(pbas+jS-1)
-          iBas = TocMck(pbas+iS-1)
-          if (jBas == NaN) call SysAbendMsg(TheName,'jBas == NaN at label',Label)
-          if (iBas == NaN) call SysAbendMsg(TheName,'iBas == NaN at label',Label)
-          Length = Length+iBas*jBas
-        end if
-      end do
-    end do
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-  else
-    Length = 0
-    do i=1,TocMck(pSym)
-      do j=1,i
-        ij = Mul(i,j)-1
-        if (btest(iSymLab,ij)) then
-          if (i == j) then
-            Length = Length+nTri_Elem(TocMck(pBas-1+i))
-          else
-            Length = Length+TocMck(pBas-1+i)*TocMck(pBas-1+j)
-          end if
-        end if
-      end do
-    end do
-    if (btest(Option,sLength)) Length = Len_
-  end if
-  !                                                                    *
-  !*********************************************************************
-  !                                                                    *
-  Length = RtoI*Length
-  TocMck(pOp+LenOp*(k-1)+oLabel) = LabTmp(1)
-# ifndef _I8_
-  TocMck(pOp+LenOp*(k-1)+oLabel+1) = LabTmp(2)
-# endif
-  TocMck(pOp+LenOp*(k-1)+oComp) = Comp
-  TocMck(pOp+LenOp*(k-1)+oSymLb) = iSymLab
-  TocMck(pOp+LenOp*(k-1)+oAddr) = iDisk
-  !write(u6,*) Length,idisk
-  call iDAFile(LuMCK,1,iData,Length,iDisk)
-  !if ((Label == 'TOTAL') .or. (Label == 'INACTIVE') .or. (Label == 'MOPERT')) then
-  !  !write(u6,*) 'iComp=',iComp
-  !  !call RecPrt(Label,' ',iData,1,Length/RtoI)
-  !  Check = DDot_(Length/RtoI,iData,1,iData,1)
-  !  Label_Add = ' '
-  !  Label_Add = Label
-  !  write(Label_Add(9:11),'(I3.3)') iComp
-  !  !write(u6,*) Label_Add,Label,iComp,Check(1)
-  !  if (Label == 'TOTAL') then
-  !    call Add_Info(Label_Add,Check,1,6)
-  !  else if (Label == 'INACTIVE') then
-  !    call Add_Info(Label_Add,Check,1,7)
-  !  else
-  !    call Add_Info(Label_Add,Check,1,1)
-  !  end if
-  !end if
-  !TocMck(pNext) = iDisk
-  TocMck(pNext) = max(TocMck(pNext),iDisk)
-end if
+    select case (Label)
+      case ('MOPERT')
+
+        nA = 0
+        do i=0,TocMck(psym)-1
+          nA = TocMck(pAsh+i)+nA
+        end do
+        Length = nTri_Elem(nA)
+        Length = nTri_Elem(Length)
+        !write(u6,*) Length
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      case ('NUCGRAD')
+        Comp = 1
+        SymLab = 1
+        if (TocMck(pldisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+        Length = TocMck(pldisp)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      case ('TWOGRAD')
+        Comp = 1
+        SymLab = 1
+        if (TocMck(pldisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+        Length = TocMck(pldisp)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      case ('STATHESS','RESPHESS','CONNHESS','HESS')
+        Comp = 1
+        SymLab = 1
+        if (TocMck(pndisp) == NaN) call SysAbendMsg(TheName,'Undefined Label:',Label)
+        Length = 0
+        do iSym=0,TocMck(pSym)-1
+          Length = Length+nTri_Elem(TocMck(pldisp+isym))
+        end do
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      case ('INACTIVE')
+        Length = 0
+        do iS=1,TocMck(pSym)
+          do jS=1,TocMck(pSym)
+            ijS = Mul(iS,jS)-1
+            if (btest(iSymLab,ijS)) then
+              jBas = TocMck(pbas+jS-1)
+              iBas = TocMck(pbas+iS-1)
+              if (jBas == NaN) call SysAbendMsg(TheName,'jBas == NaN at label',Label)
+              if (iBas == NaN) call SysAbendMsg(TheName,'iBas == NaN at label',Label)
+              Length = Length+iBas*jBas
+            end if
+          end do
+        end do
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      case ('TOTAL')
+        Length = 0
+        do iS=1,TocMck(pSym)
+          do jS=1,TocMck(pSym)
+            ijS = Mul(iS,jS)-1
+            if (btest(iSymLab,ijS)) then
+              jBas = TocMck(pbas+jS-1)
+              iBas = TocMck(pbas+iS-1)
+              if (jBas == NaN) call SysAbendMsg(TheName,'jBas == NaN at label',Label)
+              if (iBas == NaN) call SysAbendMsg(TheName,'iBas == NaN at label',Label)
+              Length = Length+iBas*jBas
+            end if
+          end do
+        end do
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      case default
+        Length = 0
+        do i=1,TocMck(pSym)
+          do j=1,i
+            ij = Mul(i,j)-1
+            if (btest(iSymLab,ij)) then
+              if (i == j) then
+                Length = Length+nTri_Elem(TocMck(pBas-1+i))
+              else
+                Length = Length+TocMck(pBas-1+i)*TocMck(pBas-1+j)
+              end if
+            end if
+          end do
+        end do
+        if (btest(Option,sLength)) Length = Len_
+    end select
+    !                                                                    *
+    !*********************************************************************
+    !                                                                    *
+    Length = RtoI*Length
+    TocMck(pOp+LenOp*(k-1)+oLabel) = LabTmp(1)
+#   ifndef _I8_
+    TocMck(pOp+LenOp*(k-1)+oLabel+1) = LabTmp(2)
+#   endif
+    TocMck(pOp+LenOp*(k-1)+oComp) = Comp
+    TocMck(pOp+LenOp*(k-1)+oSymLb) = iSymLab
+    TocMck(pOp+LenOp*(k-1)+oAddr) = iDisk
+    !write(u6,*) Length,idisk
+    call iDAFile(LuMCK,1,iData,Length,iDisk)
+    !if ((Label == 'TOTAL') .or. (Label == 'INACTIVE') .or. (Label == 'MOPERT')) then
+    !  !write(u6,*) 'iComp=',iComp
+    !  !call RecPrt(Label,' ',iData,1,Length/RtoI)
+    !  Check = DDot_(Length/RtoI,iData,1,iData,1)
+    !  Label_Add = ' '
+    !  Label_Add = Label
+    !  write(Label_Add(9:11),'(I3.3)') iComp
+    !  !write(u6,*) Label_Add,Label,iComp,Check(1)
+    !  if (Label == 'TOTAL') then
+    !    call Add_Info(Label_Add,Check,1,6)
+    !  else if (Label == 'INACTIVE') then
+    !    call Add_Info(Label_Add,Check,1,7)
+    !  else
+    !    call Add_Info(Label_Add,Check,1,1)
+    !  end if
+    !end if
+    !TocMck(pNext) = iDisk
+    TocMck(pNext) = max(TocMck(pNext),iDisk)
+end select
 !----------------------------------------------------------------------*
 ! Finally copy the TocMck back to disk                                 *
 !----------------------------------------------------------------------*
@@ -399,6 +400,5 @@ end if
 !----------------------------------------------------------------------*
 ! Terminate procedure                                                  *
 !----------------------------------------------------------------------*
-return
 
 end subroutine WrMCK

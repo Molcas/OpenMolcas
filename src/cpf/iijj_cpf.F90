@@ -14,6 +14,7 @@
 
 subroutine IIJJ_CPF(ICASE,JSY,HDIAG,FC,FIJ,FJI)
 
+use Index_Functions, only: iTri, nTri_Elem
 use cpf_global, only: ILIM, IRC, IROW, LN, LSYM, Lu_27, NSM, NSYS, NVIRT
 use Symmetry_Info, only: Mul
 use Constants, only: Zero
@@ -43,13 +44,13 @@ do IR=1,IRL
   do I=1,LN
     if (IOC(I) /= 0) then
       do J=1,I-1
-        IJ = (I*(I-1))/2+J
+        IJ = iTri(I,J)
         if (IOC(J) /= 0) then
           TERM = IOC(I)*(IOC(J)*FIJ(IJ)-FJI(IJ))
           SUM1 = SUM1+TERM
         end if
       end do
-      II = (I*(I+1))/2
+      II = nTri_Elem(I)
       TERM = (IOC(I)-1)*FIJ(II)+IOC(I)*FC(II)
       SUM1 = SUM1+TERM
     end if
@@ -113,7 +114,5 @@ do IR=1,IRL
 
   end if
 end do
-
-return
 
 end subroutine IIJJ_CPF

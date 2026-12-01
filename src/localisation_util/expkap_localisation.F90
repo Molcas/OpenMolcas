@@ -86,7 +86,7 @@ do while (ithrsh > thrsh_taylor)
   ! kappa_cnt <= 1*kappa_cnt*kappa + 0*kappa_cnt
   call dgemm_('N','N',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
               One/real(cnt,kind=wp),xkappa_cnt,nOrb2Loc, &
-                                    kappa,nOrb2Loc, &
+              kappa,nOrb2Loc, &
               Zero,kappa_cnt,norb2Loc)
 
   xkappa_cnt(:,:) = kappa_cnt(:,:)
@@ -130,12 +130,12 @@ kappa_cnt(:,:) = Zero
 
 call dgemm_('N','T',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
             One,Umat,nOrb2Loc, &
-                Umat,nOrb2Loc, &
+            Umat,nOrb2Loc, &
             Zero,kappa_cnt,norb2Loc)
 call RecPrt('kappa',' ',kappa(:,:),nOrb2Loc,nOrb2Loc)
 call RecPrt('Umat',' ',Umat(:,:),nOrb2Loc,nOrb2Loc)
 call RecPrt('U^(T)U = I',' ',kappa_cnt(:,:),nOrb2Loc,nOrb2Loc)
-# endif
+#endif
 
 #ifdef _TEST_
 call mma_allocate(UnitMatrix,nOrb2Loc,nOrb2Loc,Label='UM')
@@ -143,7 +143,7 @@ UnitMatrix(:,:) = Zero
 
 call dgemm_('N','T',nOrb2Loc,nOrb2Loc,nOrb2Loc, &
             One,UMat,nOrb2Loc, &
-                UMat,nOrb2Loc, &
+            UMat,nOrb2Loc, &
             Zero,UnitMatrix,nOrb2Loc)
 
 do i=1,nOrb2Loc

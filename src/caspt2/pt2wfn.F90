@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-# ifdef _HDF5_
+#ifdef _HDF5_
 integer(kind=iwp) :: pt2wfn_cicoef, pt2wfn_dens, pt2wfn_energy, pt2wfn_heff, pt2wfn_id, pt2wfn_mocoef, pt2wfn_occnum, &
                      pt2wfn_orbene, pt2wfn_refene
 #endif
@@ -41,7 +41,7 @@ subroutine pt2wfn_init()
 # ifdef _HDF5_
   use refwfn, only: refwfn_is_h5
   use mh5, only: mh5_close_dset, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, mh5_put_dset
-  use CI_Info, only: CI_St
+  use CI_Lib_Info, only: CI_Lib_Space
   use CI_Input, only: iSpin, nActEl, nElec3, nHole1, STSym
   use caspt2_global, only: do_grad
   use caspt2_module, only: DMRG, IfMix, IfMSCOUP, IfProp, lRoots, mState, nBas, nBasT, nBSqT, nConf, nDel, nDet, nFro, nIsh, nOrb, &
@@ -94,8 +94,8 @@ subroutine pt2wfn_init()
     call mh5_init_attr(pt2wfn_id,'NSTATES',NSTATE)
     call mh5_init_attr(pt2wfn_id,'NDET',NDET)
 
-    call mh5_init_attr(pt2wfn_id,'L2ACT',1,[mxAct],CI_St(istate)%L2Act)
-    call mh5_init_attr(pt2wfn_id,'A2LEV',1,[mxAct],CI_St(istate)%Level)
+    call mh5_init_attr(pt2wfn_id,'L2ACT',1,[mxAct],CI_Lib_Space(istate)%L2Act)
+    call mh5_init_attr(pt2wfn_id,'A2LEV',1,[mxAct],CI_Lib_Space(istate)%Level)
 
     ! molecular orbital type index
     call mma_allocate(typestring,nbast)
@@ -178,8 +178,8 @@ subroutine pt2wfn_data()
   use caspt2_module, only: DMRG, iAd1m, nConf, nState
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  real(kind=wp), allocatable :: BUF(:)
   integer(kind=iwp) :: IDISK, ISTATE
+  real(kind=wp), allocatable :: BUF(:)
 
   if (pt2wfn_is_h5) then
     if (.not. DMRG) then
@@ -220,7 +220,7 @@ subroutine pt2wfn_estore(Heff,nState)
   end if
 # else
   unused_var(Heff)
-#endif
+# endif
 
 end subroutine pt2wfn_estore
 
@@ -249,7 +249,7 @@ subroutine pt2wfn_close()
 
   if (pt2wfn_is_h5) call mh5_close_file(pt2wfn_id)
   pt2wfn_id = -1
-#endif
+# endif
 
 end subroutine pt2wfn_close
 

@@ -54,13 +54,13 @@ use Definitions, only: iwp
 implicit none
 character(len=*), intent(in) :: Label
 character(len=*), intent(out) :: Val
-character(len=80) :: Line(20)
-character(len=*), parameter :: filename = 'molcas.control'
 integer(kind=iwp) :: i, ic, iLine, Lu, stat
 logical(kind=iwp) :: Exists, Modify
+character(len=80) :: Line(20)
+character(len=*), parameter :: filename = 'molcas.control'
 integer(kind=iwp), external :: StrnLn
 
-Val = ' '
+Val = ''
 Modify = .false.
 call f_inquire(filename,Exists)
 if (.not. Exists) return
@@ -95,7 +95,5 @@ do ic=1,iLine-1
   write(Lu,'(a)') Line(ic)(1:i)
 end do
 close(Lu)
-
-return
 
 end subroutine MolcasControl

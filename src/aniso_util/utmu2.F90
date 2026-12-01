@@ -124,6 +124,4 @@ write(u6,*) 'at the end of utmu2'
 call prmom('utmu2, moment',m,n)
 #endif
 
-return
-
 end subroutine utmu2

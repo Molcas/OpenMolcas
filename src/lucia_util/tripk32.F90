@@ -28,9 +28,9 @@ use Definitions, only: u6
 #endif
 
 implicit none
-real(kind=wp), intent(in) :: APAK(*), SGN
 integer(kind=iwp), intent(in) :: MATDIM, NDIM
 real(kind=wp), intent(inout) :: AUTPAK(MATDIM,MATDIM)
+real(kind=wp), intent(in) :: APAK(*), SGN
 integer(kind=iwp) :: I, IBLK, IEND, IJ, IJOFF, IMET, IOFF, IOFF2, J, JBLK, JEND, JOFF, LBLK, NBLK
 
 ! Use blocked algorithm

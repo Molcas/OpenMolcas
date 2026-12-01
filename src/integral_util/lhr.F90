@@ -24,6 +24,4 @@ ivv2 = (jAtom-1)*3+j
 ivv = max(ivv1,ivv2)
 LHR = ivv*(ivv-3)/2+ivv1+ivv2
 
-return
-
 end function LHR

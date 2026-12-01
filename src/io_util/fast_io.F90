@@ -46,11 +46,12 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: MxFile = 199, MaxSplitFile = 20
-integer(kind=iwp) :: Addr(MxFile), FlsSize(MxFile), FSCB(MxFile), isFiM(MxFile), isOpen(MxFile), MaxFileSize, MBL(MxFile), &
-                     MPUnit(0:MaxSplitFile-1,MxFile), NProfFiles
-logical(kind=iwp) :: Multi_File(MxFile), Query, Trace
+integer(kind=iwp), parameter :: MaxSplitFile = 20, MxFile = 199
+integer(kind=iwp) :: Addr(MxFile), CtlBlk(4,MxFile), FlsSize(MxFile), FSCB(MxFile), isFiM(MxFile), isOpen(MxFile), MaxFileSize, &
+                     MBL(MxFile), MPUnit(0:MaxSplitFile-1,MxFile), NProfFiles
 real(kind=wp) :: ProfData(8,MxFile)
+logical(kind=iwp) :: Multi_File(MxFile), Query, Trace
+character(len=80) :: FCtlBlk(MxFile)
 character(len=8) :: LuName(MxFile), LuNameProf(MxFile)
 !-----------------------------------------------
 ! Error codes for AIX/IO and FIM/IO routines.
@@ -68,8 +69,6 @@ integer(kind=iwp), parameter :: pHndle = 1, &
                                 pWhere = 2, &
                                 pDesc  = 3, &
                                 pStat  = 4
-integer(kind=iwp) :: CtlBlk(4,MxFile)
-character(len=80) :: FCtlBlk(MxFile)
 !-----------------------------------------------
 ! Define the largest file that can be handled by the IO system (units=Bytes)
 #ifdef _I8_

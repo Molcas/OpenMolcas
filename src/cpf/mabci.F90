@@ -129,6 +129,4 @@ do
 end do
 call MDSQ2(C,S,W,MUL,INDX,JSY,NDIAG,INUM,IRC(3),LSYM,NVIRT,SQ2)
 
-return
-
 end subroutine MABCI

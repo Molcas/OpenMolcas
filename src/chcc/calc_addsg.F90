@@ -21,6 +21,4 @@ integer(kind=iwp), intent(out) :: adda
 
 adda = sum(DimSGrpa(1:aSGrp-1))
 
-return
-
 end subroutine Calc_addSG

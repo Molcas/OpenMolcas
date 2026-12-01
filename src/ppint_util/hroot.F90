@@ -34,6 +34,4 @@ do iter=1,10
 end do
 dpn = dp
 
-return
-
 end subroutine hroot

@@ -15,6 +15,7 @@ subroutine nevint(nAshT,INT1,INT2,Hbar,Htilde)
 
 use Index_Functions, only: iTri, nTri_Elem
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use caspt2_global, only: FIMO
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: IfChol, NAES, NBSQT, NBTCH, NBTCHES, NISH, NORB, NSYM
@@ -208,7 +209,5 @@ do iAshI=1,NASHT ! nAsh(iSym)
     Htilde(iAshI,jAshI) = Htilde(iAshI,jAshI)-Scal
   end do
 end do
-
-return
 
 end subroutine nevint

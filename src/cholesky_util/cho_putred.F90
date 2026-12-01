@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PUTRED(IPASS,IRED)
-!
 ! Purpose: write reduced set indices to disk and set address for
 !          next write.
 

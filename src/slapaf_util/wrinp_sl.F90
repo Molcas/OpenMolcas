@@ -14,7 +14,7 @@ subroutine WrInp_sl()
 use Slapaf_Info, only: Analytic_Hessian, AtomLbl, Baker, Beta, Beta_Disp, Coor, Cubic, Curvilinear, ddV_Schlegel, Delta, eMEPTest, &
                        FindTS, GNrm_Threshold, Header, HWRS, iOptC, iOptH, IRC, iRow, Line_Search, lNmHss, lOld, MEP, MEP_Algo, &
                        MEP_Type, Mode, MxItr, nMEP, nWndw, Redundant, rHidden, rMEP, ThrEne, ThrGrd
-use kriging_mod, only: blaAI, blavAI, blAI, blvAI, Kriging, Max_Microiterations, mblAI, nD_In, set_l
+use kriging_mod, only: blaAI, blAI, blavAI, blvAI, Kriging, Max_Microiterations, mblAI, nD_In, set_l
 use PrintLevel, only: nPrint
 use Constants, only: Two, auTokJmol
 use Definitions, only: wp, iwp, u6
@@ -119,7 +119,7 @@ if (iPrint >= 5) then
       else if (MEP_Algo == 'MB') then
         write(u6,'(1X,A)') ' MEP optimization algorithm: Mueller-Brown'
       end if
-      if (MEP_Type == 'SPHERE    ') then
+      if (MEP_Type == 'SPHERE') then
         write(u6,'(1X,A)') ' Type of constraint: Hypersphere'
       else if (MEP_Type == 'TRANSVERSE') then
         write(u6,'(1X,A)') ' Type of constraint: Hyperplane'
@@ -130,7 +130,7 @@ if (iPrint >= 5) then
       write(u6,'(1X,A)') ' Reverse Minimum Energy Path (rMEP) search'
       write(u6,'(1X,A,I3)') ' Maximum number of points:',nMEP
       if (eMEPtest) write(u6,'(1X,A)') ' Stop when energy decreases'
-      if (MEP_Type == 'SPHERE    ') then
+      if (MEP_Type == 'SPHERE') then
         write(u6,'(1X,A)') ' Type of constraint: Hypersphere'
       else if (MEP_Type == 'TRANSVERSE') then
         write(u6,'(1X,A)') ' Type of constraint: Hyperplane'
@@ -343,7 +343,5 @@ end if
 !***********************************************************************
 !                                                                      *
 if (iPrint >= 5) call CollapseOutput(0,'      Slapaf input parameters:')
-
-return
 
 end subroutine WrInp_sl

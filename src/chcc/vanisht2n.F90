@@ -42,6 +42,4 @@ end if
 T2n1(1:length1) = Zero
 T2n2(1:length2) = Zero
 
-return
-
 end subroutine VanishT2n

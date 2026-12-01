@@ -35,7 +35,7 @@ real(kind=wp), intent(inout) :: ERI1(nERI1), ERI2(nERI2), SCR(nSCR)
 integer(kind=iwp) :: IA, IAABS, IAGEB, IAGTB, IATOT, IB, IBABS, IBTOT, IBUF, ICASE, II, IO1, IO2, IOFF1(8), IOFF2(8), ISYM, ISYMA, &
                      ISYMAB, ISYMB, ISYMI, IT, ITTOT, IWA, IWIM, IWIP, IWM, JWP, LWM, LWP, NAS, NISM, NISP, NVM, NVP
 real(kind=wp) :: A, B
-real(kind=wp), parameter :: SQI2 = sqrt(Half), SQ32 = sqrt(OneHalf)
+real(kind=wp), parameter :: SQ32 = sqrt(OneHalf), SQI2 = sqrt(Half)
 
 do ISYM=1,NSYM
   if (NINDEP(ISYM,10)+NINDEP(ISYM,11) == 0) cycle

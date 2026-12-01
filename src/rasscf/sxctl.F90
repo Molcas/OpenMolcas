@@ -37,6 +37,8 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !           active Fock matrix                                     *
 ! D1A     : array of real*8                                        *
 !           active one-body density matrix in AO basis             *
+! THMAX   : largest rotation angle of this step; unchanged in the   *
+!           final iteration (IFINAL=1), which does not rotate      *
 ! IFINAL  : integer                                                *
 !           termination flag                                       *
 !                                                                  *
@@ -58,15 +60,15 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !                                                                  *
 !*******************************************************************
 use Index_Functions, only: nTri_Elem
-use fciqmc, only: DoNECI
+use CC_CI_mod, only: Do_CC_CI
+use Cho_CAS_Drv_Mod, only: CHO_CAS_DRV
 use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
-use rasscf_global, only: DoBlockDMRG, DoDMRG, ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, &
-                         l_casdft, NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
-#ifdef _ENABLE_CHEMPS2_DMRG_
-use rasscf_global, only: ChemPS2_Can
-#endif
+use rasscf_global, only: ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, NAC, nDimSX, &
+                         nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
+use RAS_Solver, only: Set_Active_Fock_FA, Solver_Allows_Orbital_Change, Solver_Has_CI_Vectors
+use MCSCF_Optimizer, only: SX_Reset_QN
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH, LUINTM, LUQUNE
@@ -80,9 +82,8 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 implicit none
-real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*)
+real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), THMAX
 real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
-real(kind=wp), intent(out) :: THMAX
 integer(kind=iwp), intent(in) :: IFINAL
 integer(kind=iwp) :: IC, iDisk, IndType(7,8), iPrLev, iRC, iRef, iWay, kMax, LCSXI, LuvvVec, MIAAE, &
                      MNO, NAEAE, NAOAE, NCR1, NIAIA, nP2Act, NQ, NSXS
@@ -90,11 +91,6 @@ real(kind=wp) :: CASDFT_En, CIDUMMY(1), CPES, CPTS, Dummy(1), P2act(1), P2reo_si
 character(len=80) :: VecTyp
 logical(kind=iwp) :: TraOnly
 integer(kind=iwp), save :: nCall
-#ifdef _ENABLE_CHEMPS2_DMRG_
-integer(kind=iwp) :: ChemCh(8), iAct, iActOffset, iFockIndex, jAct, LuChemFck, nActTotal
-character(len=3) :: ChemLabel
-integer(kind=iwp), allocatable :: ChemOrbSym(:)
-#endif
 real(kind=wp), allocatable :: CMON(:), CMOX(:), CSX(:), DA(:), EDum(:), Fck(:), FTR(:),  P2Raw(:), &
                               P2reo(:), PUVX(:), QMat(:), SQ(:), STRP(:), SXG(:), SXHD(:), VEC(:), &
                               WO(:), DIA(:), F1(:), F2(:), SXH(:), SXN(:), BM(:)
@@ -259,50 +255,10 @@ call mma_allocate(BM,NSXS,Label='BM')
 call mma_allocate(QMat,NQ,Label='QMat') ! q-matrix(1symmblock)
 call FOCK(FCK,BM,FI,FA,D,STRP,QMat,PUVX,IFINAL,CMO)
 
-#ifdef _ENABLE_CHEMPS2_DMRG_
-! For noncanonical CheMPS2-CASPT2, IPT2 is zero and FCKPT2 is skipped.
-! Write the active-space Fock matrix before the final CheMPS2 call.
-if ((IFINAL == 1) .and. (.not. ChemPS2_Can)) then
-  nActTotal = sum(nAsh(1:nSym))
-
-  call MOLPRO_ChTab(nSym,ChemLabel,ChemCh)
-  call mma_allocate(ChemOrbSym,nActTotal,Label='ChemOrbSym')
-  iOrb = 1
-  do iSym=1,nSym
-    do jAct=1,nAsh(iSym)
-      ChemOrbSym(iOrb) = ChemCh(iSym)
-      iOrb = iOrb+1
-    end do
-  end do
-
-  LuChemFck = IsFreeUnit(27)
-  call molcas_open(LuChemFck,'FOCK_CHEMPS2')
-  write(LuChemFck,'(1X,A12,I2,A1)') '&FOCK NACT= ',nActTotal,','
-  write(LuChemFck,'(2X,A7)',advance='no') 'ORBSYM='
-  do iOrb=1,nActTotal
-    write(LuChemFck,'(I1,A1)',advance='no') ChemOrbSym(iOrb),','
-  end do
-  write(LuChemFck,*)
-  write(LuChemFck,*) '/'
-
-  iOff = 1
-  iActOffset = 0
-  do iSym=1,nSym
-    iOrb = nOrb(iSym)
-    do iAct=1,nAsh(iSym)
-      do jAct=1,iAct
-        iFockIndex = (iOff-1)+nTri_Elem(nIsh(iSym)+iAct)-(iAct-jAct)
-        write(LuChemFck,'(1X,ES23.16E2,I4,I4)') FA(iFockIndex),iAct+iActOffset,jAct+iActOffset
-        if (iAct /= jAct) write(LuChemFck,'(1X,ES23.16E2,I4,I4)') FA(iFockIndex),jAct+iActOffset,iAct+iActOffset
-      end do
-    end do
-    iOff = iOff+nTri_Elem(iOrb)
-    iActOffset = iActOffset+nAsh(iSym)
-  end do
-  close(LuChemFck)
-  call mma_deallocate(ChemOrbSym)
-end if
-#endif
+! With converged orbitals: the active Fock matrix for the CI solver
+! (perturbation theory after it, e.g. the F.4-RDM of CheMPS2); FCKPT2
+! below replaces it for pseudo-canonical orbitals.
+if (IFINAL == 1) call Set_Active_Fock_FA(FA)
 
 ! Now FA = FI + FA. Original FA has been overwritten in FOCK routine.
 
@@ -417,13 +373,9 @@ integer(kind=iwp) :: i, j, iBas, iOff, iSym
       IWAY = 1
       call OVLP(IWAY,CMO,CMON,SMAT)
 
-      if (dodmrg) then
-#       ifdef _DMRG_
-#       ifdef BLUBB
-        call mpsrot(mat,nac,nrs2,nsym)
-#       endif
-#       endif
-      else if (doBlockDMRG .or. DoNECI) then
+      if (.not. (Solver_Has_CI_Vectors() .or. Do_CC_CI)) then
+        ! The wave function of the other solvers is not rotated along with
+        ! the orbitals (an MPS rotation, mpsrot, was never enabled for QCMaquis)
       else !CI
         ! Transform the CI vectors
         iDisk = IADR15(4) ! Disk adress where the CI vectors are stored on JOBIPH
@@ -533,8 +485,14 @@ Subroutine SXCTL_Iterate()
   !if (ITER == 1) NCALL = 0
   if (ITER <= 4) NCALL = 0
   if (Key('HEUR') .and. (ITER > 10) .and. (mod(ITER,10) < 4)) NCALL = 0
-  if (doDMRG .and. (ITER <= 2)) NCALL = 0  ! YM: change 4 -> 2, for saving time
+  ! YM: wave functions that do not follow the orbitals (DMRG, ...): 4 -> 2, for saving time
+  if ((.not. Solver_Allows_Orbital_Change()) .and. (ITER <= 2)) NCALL = 0
   if (XSXMAX > Half) NCALL = 0
+  ! an orbital step undid the orbitals the stored update vectors refer to
+  if (SX_Reset_QN) then
+    NCALL = 0
+    SX_Reset_QN = .false.
+  end if
   if ((NQUNE /= 0) .and. (XSXMAX < Half)) then
 
     CASDFT_En = Zero

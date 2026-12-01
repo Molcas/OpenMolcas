@@ -10,7 +10,9 @@
 #***********************************************************************
 
 set (sources
+     active_space_check.F90
      alter_mo.F90
+     as_ci_step.F90
      calceigvec.F90
      calcfcko.F90
      calcfcks.F90
@@ -29,7 +31,6 @@ set (sources
      chkinp.F90
      cho_rasscf_rdinp.F90
      ci_solver_util.F90
-     cictl.F90
      cisx.F90
      clnmo.F90
      clsfls_rasscf.F90
@@ -50,7 +51,6 @@ set (sources
      cvbmn_rvb.F90
      cvbstart_rvb_lt9.F90
      davcre.F90
-     dmrgctl.F90
      done_rasscf.F90
      dwdens_rasscf.F90
      export1.F90
@@ -80,10 +80,12 @@ set (sources
      lpdft_tdm.F90
      main.F90
      make_close_rvb.F90
+     mcscf_optimizer.F90
      mkcrvec.F90
      mkproj.F90
      mod_p2.F90
      natorb_rasscf.F90
+     native_ci_solver.F90
      neworb_rasscf.F90
      nstateopt.F90
      nstateopt2.F90
@@ -102,9 +104,9 @@ set (sources
      printmat.F90
      proc_inp.F90
      putrlx.F90
-     qcmaquis_rdinp.F90
      qune.F90
      ras_ci_dens.F90
+     ras_solver.F90
      rasscf.F90
      rasscf_init.F90
      rasscf_mcontrol.F90
@@ -121,8 +123,12 @@ set (sources
      setpos.F90
      setprlev.F90
      sgfcin.F90
+     so_ah_step.F90
+     so_check.F90
+     so_dense.F90
+     so_integrals.F90
+     so_wmk_step.F90
      sigvec.F90
-     socc_dmrg_rdinp.F90
      sphpur.F90
      spin_correlation.F90
      spinorb.F90

@@ -14,7 +14,7 @@
 
 subroutine xdwinit(Heff,H0,U0,nState)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri
 use PrintLevel, only: DEBUG, INSANE, USUAL, VERBOSE
 use caspt2_global, only: CMO, CMO_Internal, CMOPT2, do_grad, DREF, FIFA, FIMO, iPrGlb, LUONEM, NCMO
@@ -24,7 +24,6 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: jState = 1
 integer(kind=iwp), intent(in) :: NState
 real(kind=wp), intent(inout) :: Heff(Nstate,Nstate)
 real(kind=wp), intent(out) :: H0(Nstate,Nstate), U0(Nstate,Nstate)
@@ -32,6 +31,7 @@ integer(kind=iwp) :: I, iDisk, iState, J
 real(kind=wp) :: FIJ, wgt
 logical(kind=iwp) :: Initiate
 real(kind=wp), allocatable :: CI(:), CIRef(:,:), CIXMS(:), DAVE(:), HONE(:)
+integer(kind=iwp), parameter :: jState = 1
 
 ! Allocate memory for CI array state averaged 1-RDM
 call mma_allocATE(CI,NCONF,Label='CI')
@@ -166,7 +166,7 @@ do J=1,Nstate
 
   if (IPRGLB >= VERBOSE) then
     write(u6,'(1x,a,i3)') ' The CI coefficients of rotated model state nr. ',MSTATE(J)
-    call PRWF_CP2(CI_St(jState)%STSym,NCONF,CIXMS,CITHR)
+    call PRWF_CP2(CI_Lib_Space(jState)%STSym,NCONF,CIXMS,CITHR)
   end if
 end do
 

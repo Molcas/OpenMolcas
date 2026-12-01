@@ -83,7 +83,7 @@ else
       write(u6,*) 'The contributions to the second order correlation energy in atomic units.'
       write(u6,'(A)') repeat('-',125)
       write(u6,'(2X,A)') 'IT.      VJTU        VJTI        ATVX        AIVX        VJAI        BVAT        BJAT        BJAI'// &
-                         '        TOTAL       RNORM  '
+                         '        TOTAL       RNORM'
       write(u6,'(A)') repeat('-',125)
     end if
 
@@ -201,10 +201,10 @@ if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
       if (.not. Input%FnoCASPT2) then
         write(u6,'(6x,a,f18.10)') 'Total energy:         ',E2TOT
       else
-        write(u6,'(6x,a,f18.10,a)') 'FNO correction:       ',EMP2,'   (estimate)   '
+        write(u6,'(6x,a,f18.10,a)') 'FNO correction:       ',EMP2,'   (estimate)'
         write(u6,'(6x,a,f13.5)')
         E2TOT = E2TOT+EMP2
-        write(u6,'(6x,a,f18.10,a)') 'Total energy:         ',E2TOT,'   (FNO-CASPT2) '
+        write(u6,'(6x,a,f18.10,a)') 'Total energy:         ',E2TOT,'   (FNO-CASPT2)'
       end if
       write(u6,'(6x,a,f18.10)') 'Residual norm:        ',RNORM
       write(u6,'(6x,a,f13.5)') 'Reference weight:     ',REFWGT

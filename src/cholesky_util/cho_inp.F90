@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INP(DFONLY,LUNIT,LUOUT)
-!
 ! Purpose: If DFONLY, set defaults only.
 !          Else, read and process input for Cholesky decomposition
 !          from unit LUNIT. LUOUT is the unit of the output file
@@ -21,9 +20,9 @@ use Para_Info, only: Is_Real_Par
 use Cholesky, only: BLOCKSIZE, CHKONLY, CHO_1CENTER, CHO_ADRVEC, CHO_DECALG, CHO_DECALG_DEF, CHO_DIACHK, CHO_FAKE_PAR, CHO_INTCHK, &
                     CHO_IOVEC, CHO_MINCHK, CHO_NO2CENTER, CHO_PRESCREEN, Cho_Real_Par, CHO_REORD, CHO_SIMP, CHO_SIMRI, &
                     Cho_SScreen, CHO_TRCNEG, CHO_TSTSCREEN, CHO_USEABS, Damp, FRAC_CHVBUF, HALTIT, IALQUA, IFCSEW, IPRINT, LBUF, &
-                    LuPri, MaxQual, MaxRed, MaxVec, MinQual, ModRst, MXSHPR, N1_Qual, N1_VecRd, N2_Qual, N2_VecRd, N_Subtr, &
-                    NCOL_CHK, n_MySP, RstCho, RstDia, RUN_INTERNAL, RUN_MODE, SCDIAG, Span, SSNorm, SSTau, SubScrStat, &
-                    Thr_PreScreen, THR_SIMRI, ThrCom, ThrDef, ThrDiag, Tol_DiaChk, Trace_Idle, ThrNeg, TOONEG, WARNEG, XlDiag
+                    LuPri, MaxQual, MaxRed, MaxVec, MinQual, ModRst, MXSHPR, N1_Qual, N1_VecRd, N2_Qual, N2_VecRd, n_MySP, &
+                    N_Subtr, NCOL_CHK, RstCho, RstDia, RUN_INTERNAL, RUN_MODE, SCDIAG, Span, SSNorm, SSTau, SubScrStat, &
+                    Thr_PreScreen, THR_SIMRI, ThrCom, ThrDef, ThrDiag, ThrNeg, Tol_DiaChk, TOONEG, Trace_Idle, WARNEG, XlDiag
 use RICD_Info, only: Do_RI, Thrshld_CD
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -719,11 +718,6 @@ end if
 ! -----------------------------------------
 
 if (.not. Do_RI) Thrshld_CD = THRCOM
-
-! Normal exit.
-! ------------
-
-return
 
 ! "Line" is unused, but the function it comes from (Get_Ln) has side effects
 #include "macros.fh"

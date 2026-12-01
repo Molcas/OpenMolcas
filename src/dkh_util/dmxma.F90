@@ -23,6 +23,4 @@ real(kind=wp), intent(out) :: c(n,n)
 
 call dgemm_(transa,transb,n,n,n,alpha,a,n,b,n,Zero,c,n)
 
-return
-
 end subroutine dmxma

@@ -44,6 +44,4 @@ if (q /= dimq) then
 
 end if
 
-return
-
 end subroutine add42

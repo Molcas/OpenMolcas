@@ -36,6 +36,4 @@ do a=1,d1
   BB(a,a,:,:) = AA(ab,:,:)
 end do
 
-return
-
 end subroutine expand4_12

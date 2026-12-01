@@ -21,9 +21,9 @@ use Definitions, only: iwp
 implicit none
 private
 
-logical(kind=iwp) :: doDMRG, doMCLR
-
 integer(kind=iwp) :: LRras2(8), MS2_RGLR, ndets_RGLR, nele_RGLR, nstates_RGLR, RGras2(8)
+
+logical(kind=iwp) :: doDMRG, doMCLR
 
 public :: DoDMRG, DoMCLR, LRras2, MS2_RGLR, ndets_RGLR, nele_RGLR, nstates_RGLR, RGras2
 

@@ -33,7 +33,7 @@ write(u6,'(A)') 'Restarting surfacehop from h5 file',file_h5res
 call f_inquire(sFile,Exists)
 if (.not. Exists) then
   call get_environment_variable('MOLCAS_SUBMIT_DIR',tmp)
-  if (tmp /= ' ') then
+  if (tmp /= '') then
     i = index(tmp,' ')
     if (i > 0) then
       sFile = tmp(1:i-1)//'/'//File_H5Res
@@ -50,7 +50,7 @@ end if
 call restart_dynamix(File_H5Res)
 
 call Get_dScalar('Timestep',DT)
-NSUBSTEPS = int(200*DT*auTofs)
+NSUBSTEPS = int(200*DT*auTofs,kind=iwp)
 restart_fileid = mh5_open_file_r(sFile)
 call mh5_fetch_attr(restart_fileid,'NSTATES',nstates)
 call mh5_fetch_attr(restart_fileid,'NCONFS',nconfs)
@@ -113,7 +113,7 @@ call mma_allocate(imag_amatrix,nstates*nstates)
 call mma_allocate(amatrix,nstates*nstates)
 call mh5_fetch_dset(restart_fileid,'AMATRIXV-R',real_amatrix)
 call mh5_fetch_dset(restart_fileid,'AMATRIXV-I',imag_amatrix)
-amatrix(:) = cmplx(real_amatrix,imag_amatrix,kind=wp)
+amatrix(:) = cmplx(real_amatrix(:),imag_amatrix(:),kind=wp)
 call Put_zarray('AmatrixV',amatrix,nstates*nstates)
 call mma_deallocate(amatrix)
 call mma_deallocate(real_amatrix)

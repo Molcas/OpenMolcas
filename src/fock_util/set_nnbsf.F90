@@ -37,6 +37,4 @@ do j=1,nSym
   end do
 end do
 
-return
-
 end subroutine set_nnBSF

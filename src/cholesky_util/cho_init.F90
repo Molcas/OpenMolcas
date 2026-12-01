@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INIT(SKIP_PRESCREEN,ALLOCATE_BOOKMARKS)
-!
 ! Purpose: initializations.
 !
 ! IF (SKIP_PRESCREEN): skip prescreening of diagonal.
@@ -37,7 +36,7 @@ logical(kind=iwp), intent(in) :: SKIP_PRESCREEN, ALLOCATE_BOOKMARKS
 integer(kind=iwp) :: I, IA, IRC, ISHL, ISYM, ISYMA, ISYMB, nBsMax, nConfl, nnBMx, nnBT
 real(kind=wp) :: XA, XB, XXB(8), XXBMx, XXBT
 real(kind=wp), parameter :: GBLIM = 2.147483648e9_wp
-character(len=*), parameter :: LINE = '=', SECNAM = 'CHO_INIT', STRING = 'Information from '
+character(len=*), parameter :: LINE = '=', SECNAM = 'CHO_INIT'
 
 ! Check settings for parallel runs.
 ! Return code: 3 will cause verification to accept this as a passed
@@ -154,14 +153,14 @@ if ((MAXRED < 1) .or. (MAXVEC < 1)) then
     end do
     MAXVEC = 20*NBSMAX ! default max. #vectors
     if (XXBMX < GBLIM) then
-      NNBMX = int(XXBMX)
+      NNBMX = int(XXBMX,kind=iwp)
       MAXVEC = min(MAXVEC,NNBMX) ! reset if less than default
     end if
   end if
   if (MAXRED < 1) then
     MAXRED = NSYM*MAXVEC ! default max. #red. sets
     if (XXBT < GBLIM) then
-      NNBT = int(XXBT)
+      NNBT = int(XXBT,kind=iwp)
       MAXRED = min(MAXRED,NNBT) ! reset if less than default
     end if
   end if
@@ -282,7 +281,7 @@ end if
 
 if (IPRINT >= INF_INIT) then
 
-  call CHO_HEAD(STRING//SECNAM,LINE,80,LUPRI)
+  call CHO_HEAD('Information from '//SECNAM,LINE,80,LUPRI)
 
   write(LUPRI,'(/,2X,A,I10)') 'Number of irreps        : ',NSYM
   write(LUPRI,'(2X,A,I10)') 'Number of SOs           : ',NBAST
@@ -320,7 +319,7 @@ if (IPRINT >= INF_INIT) then
     end do
     write(LUPRI,'(2X,A)') '----------------------------------------------------------'
 
-    write(LUPRI,'(/,2X,A,/,2X,A,/,2X,A)') '    SO        SO    sym    Shell     Index ', &
+    write(LUPRI,'(/,2X,A,/,2X,A,/,2X,A)') '    SO        SO    sym    Shell     Index', &
                                           ' (global) (reduced)      (ISOSHL)  (ISHLSO)', &
                                           '-------------------------------------------'
     do ISYM=1,NSYM

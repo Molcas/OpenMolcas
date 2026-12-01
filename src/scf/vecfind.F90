@@ -251,7 +251,7 @@ else if (Invec == 4) then
 # endif
 else if (Invec == 8) then
 
-! We will use old SCF orbitals
+  ! We will use old SCF orbitals
 
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Using SCF orbitals'
@@ -365,7 +365,7 @@ else if (Invec == 9) then
     write(u6,*) 'Must decide if to use Fermi'
 #   endif
     if (nAufb(1) == -1) then
-      mtmp = int(-Tot_El_Charge+0.1_wp)
+      mtmp = int(-Tot_El_Charge+0.1_wp,kind=iwp)
       if (nD == 1) then
         if (mod(mtmp,2) /= 0) then
           write(u6,*) 'VecFind: Error in number of electrons'
@@ -376,7 +376,7 @@ else if (Invec == 9) then
         nAufb(1) = mtmp/2
       else
         nAufb(2) = (mtmp-iAu_ab)/2
-        nAufb(1) = int(-Tot_El_Charge-nAufb(2))
+        nAufb(1) = int(-Tot_El_Charge-nAufb(2),kind=iwp)
       end if
     end if
 #   ifdef _DEBUGPRINT_
@@ -459,6 +459,5 @@ write(u6,*) 'FermSet=',FermSet
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-return
 
 end subroutine VecFind

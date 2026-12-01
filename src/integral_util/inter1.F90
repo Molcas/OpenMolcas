@@ -56,6 +56,4 @@ do iCnttp=1,nCnttp
 end do
 n_cent = ndc
 
-return
-
 end subroutine inter1

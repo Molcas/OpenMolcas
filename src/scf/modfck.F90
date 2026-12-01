@@ -106,6 +106,4 @@ call mma_deallocate(DFro)
 !     Exit                                                             *
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine ModFck

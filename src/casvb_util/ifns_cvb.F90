@@ -38,6 +38,4 @@ else
 end if
 ifns_cvb = ifn
 
-return
-
 end function ifns_cvb

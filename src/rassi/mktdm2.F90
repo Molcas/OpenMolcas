@@ -11,17 +11,12 @@
 
 subroutine MKTDM2(LSYM1,MSPROJ1,IFSBTAB1,LSYM2,MSPROJ2,IFSBTAB2,ISSTAB,MAPORB,DET1,DET2,NTDM2,TDM2,OrbTab)
 
-#ifdef _DMRG_
 use rasscf_global, only: doDMRG
-#endif
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: MUL
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
-use Definitions, only: wp, iwp
-#if defined (_DEBUGPRINT_) || defined (_DMRG_)
-use Definitions, only: u6
-#endif
+use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: LSYM1, MSPROJ1, IFSBTAB1(*), LSYM2, MSPROJ2, IFSBTAB2(*), ISSTAB(*), MAPORB(*), NTDM2, OrbTab(*)
@@ -47,11 +42,8 @@ SPD2(:) = Zero
 ISYOP = MUL(LSYM1,LSYM2)
 MS2OP = MSPROJ1-MSPROJ2
 
-#ifdef _DMRG_
 if (.not. doDMRG) then
-#endif
   call SPIND2(ISYOP,MS2OP,ORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,DET1,DET2,SPD2)
-#ifdef _DMRG_
 else
 
   write(u6,*) '2-TDM import with QCMaquis in MPSSI not implemented yet'
@@ -101,7 +93,6 @@ end if
 !#ifdef BLUBB
 !if (.false.) then
 !#endif
-#endif
 
 SGNJL = One ! dummy initialize
 SGNIK = One ! dummy initialize
@@ -221,7 +212,5 @@ do IJ=1,NASHT**2
   IJIJ = IJIJ+IJ
   TDM2(IJIJ) = Half*TDM2(IJIJ)
 end do
-
-return
 
 end subroutine MKTDM2

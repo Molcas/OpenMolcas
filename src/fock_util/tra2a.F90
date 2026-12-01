@@ -57,6 +57,4 @@ do kl=1,kl_Orb_pairs
   VXIJ(ij_pair,kl) = IJVX(kl)
 end do
 
-return
-
 end subroutine Tra2A

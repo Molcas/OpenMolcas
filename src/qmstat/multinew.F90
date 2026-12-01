@@ -296,6 +296,4 @@ call Deallocate_DT(Mult)
 
 call ClsOne(irc,Lu_One)
 
-return
-
 end subroutine MultiNew

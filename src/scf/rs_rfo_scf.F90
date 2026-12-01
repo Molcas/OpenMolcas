@@ -33,7 +33,7 @@ subroutine RS_RFO_SCF(g,nInter,dq,UpMeth,dqdq,dqHdq,StepMax_Seed,Step_Trunc,ValM
 
 use InfSCF, only: IterSO, kOptim
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half, One, Two, Three, Pi
+use Constants, only: Zero, One, Two, Three, Half, Pi
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -302,6 +302,6 @@ subroutine resetBFGS()
     Unreliable = .true.
   end if
 
-end subroutine
+end subroutine resetBFGS
 
 end subroutine RS_RFO_SCF

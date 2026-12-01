@@ -65,29 +65,24 @@ use PT2WFN, only: PT2WFN_DATA, PT2WFN_ESTORE
 use caspt2_qmc_interface, only: DoFCIQMC
 use caspt2_global, only: do_grad, IDSAVGRD, iPrGlb, iStpGrd, nStpGrd
 use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT, CPULCS, CPUNAD, CPUOVL, CPUPCG, &
-                         CPUPRP, CPUPT2, CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, E2ToT, Energy, HZERO, IfChol, &
-                         IfDens, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, nLyGroup, &
-                         nLyRoot, nState, PT2Method, RefEne, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, TIOGRD, TIOINT, TIOLCS, &
-                         TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
-use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, SC_NEVPT2_initial, SC_NEVPT2_final
+                         CPUPRP, CPUPT2, CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, DMRG, E2ToT, Energy, HZERO, &
+                         IfChol, IfDens, IfDW, IfMSCoup, IfProp, IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, &
+                         nLyGroup, nLyRoot, nState, PT2Method, RefEne, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, TIOGRD, TIOINT, &
+                         TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, TIOSIN, TIOVEC
+use OFembed, only: Do_OFemb
+use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
-#ifdef _DMRG_
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_compute_and_store_123rdm_full, &
                               qcmaquis_interface_compute_and_store_trans_123rdm_full
-use caspt2_module, only: DMRG
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, auTocm, auToeV, auTokJmol
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IRETURN
-integer(kind=iwp) :: ICONV, IGROUP, ISTATE, JSTATE_OFF
-#ifdef _DMRG_
-integer(kind=iwp) :: I, J
-#endif
+integer(kind=iwp) :: I, ICONV, IGROUP, ISTATE, J, JSTATE_OFF
 real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, TIOTF12, &
                  TIOTF13, TIOTF14, TIOTOT
 logical(kind=iwp) :: IFGRDT0
@@ -159,7 +154,6 @@ if (iStpGrd == 0) then
 end if
 
 ! FIRST GRAD LOOP ITER
-#ifdef _DMRG_
 if (DMRG) then
   do I=1,NSTATE
     call qcmaquis_interface_compute_and_store_123rdm_full(int(I-1,c_int),.true._c_bool)
@@ -168,7 +162,6 @@ if (DMRG) then
     end do
   end do
 end if
-#endif
 
 !***********************************************************************
 !                                                                      *
@@ -276,7 +269,8 @@ STATELOOP: do IGROUP=1,NGROUP
     ! if the dens keyword is used, need accurate density and
     ! for that the serial LUSOLV file is needed, in that case copy
     ! the distributed LURHS() to LUSOLV here.
-    if (IFDENS .and. ((.not. do_grad) .or. (IFPROP .and. (iRlxRoot /= MSTATE(JSTATE))))) then
+    ! Only PRPCTL below reads it, and only for the properties.
+    if (IFDENS .and. IFPROP .and. ((.not. do_grad) .or. (iRlxRoot /= MSTATE(JSTATE)))) then
       if (do_FIC) then
         call PCOLLVEC(IRHS,0)
         call PCOLLVEC(IVECX,0)
@@ -383,6 +377,7 @@ subroutine Print_Truff()
       end if
     end if
     write(u6,*)
+    if (Do_OFemb) call OFE_PT2_Print(nState,MState,RefEne,Energy,IFXMS .or. IFRMS)
   end if
 
 end subroutine Print_Truff
@@ -609,9 +604,8 @@ subroutine Iter_Timing()
     write(u6,'(A,2F14.2)') '    - diagonal routines ',CPUDIA,TIODIA
     write(u6,'(A,2F14.2)') '  - array collection    ',CPUSER,TIOSER
     write(u6,'(A,2F14.2)') '  Properties            ',CPUPRP,TIOPRP
-    if (.not. DoFCIQMC) then ! MS-CASPT2 currently not possible
-      write(u6,'(A,2F14.2)') '  MS coupling           ',CPUGRD,TIOGRD
-    end if
+    ! MS-CASPT2 currently not possible
+    if (.not. DoFCIQMC) write(u6,'(A,2F14.2)') '  MS coupling           ',CPUGRD,TIOGRD
     write(u6,'(A,2F14.2)') ' Total time             ',CPUTOT,TIOTOT
     write(u6,*)
   end if

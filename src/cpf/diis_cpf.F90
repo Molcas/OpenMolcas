@@ -22,9 +22,8 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: MIT, ITP
-real(kind=wp), intent(inout) :: DPI(*), BST(MIT,MIT)
+real(kind=wp), intent(inout) :: DPI(*), BST(MIT,MIT), BIJ(ITP,ITP)
 real(kind=wp), intent(_OUT_) :: DPJ(*), CN(*)
-real(kind=wp), intent(inout) :: BIJ(ITP,ITP)
 integer(kind=iwp) :: I, IAD, ITM, J
 real(kind=wp) :: T, WHS(50)
 real(kind=wp), external :: DDOT_
@@ -87,8 +86,6 @@ else
 
   ITPUL = 0
 end if
-
-return
 
 14 format(6X,'C(DIIS)',5F10.6)
 16 format(6X,'BIJ ',6F12.6)

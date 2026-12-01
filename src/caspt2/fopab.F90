@@ -12,8 +12,8 @@
 subroutine FOPAB(FIFA,NFIFA,IBRA,IKET,FOPEL)
 
 use Index_Functions, only: iTri, nTri_Elem
-use CI_Info, only: CI_St
-use CI_States, only: CI_Epq_Psi
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Epq_Psi
 use caspt2_global, only: IDCIEX, LUCIEX
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: ISCF, NAES, NCONF, NISH, NORB, NSYM
@@ -29,8 +29,8 @@ integer(kind=iwp) :: I, ID, IFTEST, II, IJ, IOFF(8), ISCR, IST, ISU, ISYM, IT, I
                      LEVU, NI
 real(kind=wp) :: EINACT, ESUM, FTU, OCC, TRC
 real(kind=wp), allocatable :: BRA(:), KET(:), SGM(:)
-real(kind=wp), external :: DDot_
 integer(kind=iwp), parameter :: istate = 1
+real(kind=wp), external :: DDot_
 
 ! Procedure for computing one matrix element of the Fock matrix in the
 ! basis of the CASSCF states: <BRA|FOP|KET>
@@ -115,22 +115,22 @@ end if
 ! Compute (lowering part of) FIFA operator acting on
 ! the ket wave function.
 SGM(:) = Zero
-do LEVU=1,CI_St(iState)%nLev
-  IUABS = CI_St(istate)%L2Act(LEVU)
-  ISU = CI_St(istate)%ISm(LEVU)
+do LEVU=1,CI_Lib_Space(iState)%nLev
+  IUABS = CI_Lib_Space(istate)%L2Act(LEVU)
+  ISU = CI_Lib_Space(istate)%ISm(LEVU)
   IU = IUABS-NAES(ISU)
   NI = NISH(ISU)
   IUTOT = NI+IU
   do LEVT=1,LEVU
-    if (CI_St(istate)%ISm(LEVT) /= ISU) cycle
-    ITABS = CI_St(istate)%L2Act(LEVT)
+    if (CI_Lib_Space(istate)%ISm(LEVT) /= ISU) cycle
+    ITABS = CI_Lib_Space(istate)%L2Act(LEVT)
     IST = ISU
     IT = ITABS-NAES(IST)
     ITTOT = NI+IT
     ITUTOT = iTri(IUTOT,ITTOT)
     FTU = FIFA(IOFF(ISU)+ITUTOT)
     if (abs(FTU) < 1.0e-16_wp) cycle
-    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_St(iState)%STSym,KET,SGM)
+    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_Lib_Space(iState)%STSym,KET,SGM)
   end do
 end do
 ! Add contribution from inactive part:
@@ -158,22 +158,22 @@ end if
 ! using them as <BRA|Eut|KET>
 ! Note that I already have BRA in memory
 SGM(:) = Zero
-do LEVU=2,CI_St(iState)%nLev
-  IUABS = CI_St(istate)%L2Act(LEVU)
-  ISU = CI_St(istate)%ISm(LEVU)
+do LEVU=2,CI_Lib_Space(iState)%nLev
+  IUABS = CI_Lib_Space(istate)%L2Act(LEVU)
+  ISU = CI_Lib_Space(istate)%ISm(LEVU)
   IU = IUABS-NAES(ISU)
   NI = NISH(ISU)
   IUTOT = NI+IU
   do LEVT=1,LEVU-1
-    if (CI_St(istate)%ISm(LEVT) /= ISU) cycle
-    ITABS = CI_St(istate)%L2Act(LEVT)
+    if (CI_Lib_Space(istate)%ISm(LEVT) /= ISU) cycle
+    ITABS = CI_Lib_Space(istate)%L2Act(LEVT)
     IST = ISU
     IT = ITABS-NAES(IST)
     ITTOT = NI+IT
     ITUTOT = iTri(IUTOT,ITTOT)
     FTU = FIFA(IOFF(ISU)+ITUTOT)
     if (abs(FTU) < 1.0e-16_wp) cycle
-    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_St(iState)%STSym,BRA,SGM)
+    call CI_Epq_Psi(istate,LEVT,LEVU,FTU,CI_Lib_Space(iState)%STSym,BRA,SGM)
   end do
 end do
 

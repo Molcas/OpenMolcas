@@ -11,7 +11,7 @@
 
 subroutine SIGMADET_CVB(C,HC,IREFSM_CASVB,NCI)
 
-use CI_Library, only: CI_Lib_Sigma_Det
+use CI_Lib, only: CI_Lib_Sigma_Det
 use wadr, only: FMO, TUVX
 use Definitions, only: wp, iwp
 
@@ -21,7 +21,7 @@ implicit none
 integer(kind=iwp), intent(in) :: IREFSM_CASVB, NCI
 real(kind=wp), intent(_IN_) :: C(NCI)
 real(kind=wp), intent(out) :: HC(NCI)
-integer(kind=iwp), parameter :: iState=1
+integer(kind=iwp), parameter :: iState = 1
 
 call CI_Lib_Sigma_Det(iState,IREFSM_CASVB,size(FMO),FMO,size(TUVX),TUVX,nCI,C,HC)
 

@@ -103,7 +103,7 @@ else if (btest(iOptC,0)) then
 
   ! quasi Newton-Raphson
 
-  UpMeth = ' qNR  '
+  UpMeth = ' qNR'
   call QNR(nInter,nIter,dq,H,g)
   Beta_New = sqrt(DDot_(nInter,dq(:,nIter),1,dq(:,nIter),1))
   if (Beta_New > Beta) then
@@ -146,7 +146,7 @@ else if (btest(iOptC,3)) then
 
   ! Rational Function Optimization (RFO)
 
-  UpMeth = '  RF  '
+  UpMeth = '  RF'
 
   if (.not. btest(iOptC,7)) then
 

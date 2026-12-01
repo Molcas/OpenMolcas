@@ -126,7 +126,7 @@ do
     call UpCase(Line1)
     Line1 = adjustl(Line1)
   end do
-  if (Line1(1:4) == 'END ') exit
+  if (Line1(1:4) == 'END') exit
   iPos = index(Line1,'=')
   if (iPos > 0) then
     Line2 = Line1(iPos+1:)
@@ -168,7 +168,7 @@ if (EDiffValue == Zero) then
     write(u6,*) 'Energy difference constraint with zero value.'
     write(u6,*) 'This may be a conical intersection search.'
   end if
-else if (EDiffName(1:4) /= '    ') then
+else if (EDiffName(1:4) /= '') then
   if (iPrint >= 6) then
     write(u6,*) 'Energy difference constraint with non-zero value.'
     write(u6,*) 'This will not be a conical intersection search.'

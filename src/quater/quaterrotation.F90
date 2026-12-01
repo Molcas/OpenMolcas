@@ -32,7 +32,7 @@ use Definitions, only: wp
 implicit none
 real(kind=wp), intent(in) :: Q(0:3), U(3)
 real(kind=wp), intent(out) :: V(3)
-real(kind=wp) :: T(3), C1, C2, C3
+real(kind=wp) :: C1, C2, C3, T(3)
 real(kind=wp), external :: ddot_
 
 call CheckQuater(Q)
@@ -42,7 +42,5 @@ C1 = Two*Q(0)**2-One           ! C1 = 2 * Q(0)^2 - 1
 C2 = Two*Q(0)                  ! C2 = 2 * Q(0)
 C3 = Two*ddot_(3,Q(1:3),1,U,1) ! C3 = 2 * Q.U
 V(:) = C1*U(:)-C2*T(:)+C3*Q(1:3)
-
-return
 
 end subroutine quaterRotation

@@ -13,18 +13,20 @@
 
 subroutine CASPT2_Res(VECROT,nVECROT)
 
-use caspt2_global, only: imag_shift, iVecG, iVecL, jStLag, real_shift, sigma_p_epsilon
-use caspt2_module, only: HZERO, IFMSCOUP, NSTATE
+use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift, sigma_p_epsilon
+use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
-use SC_NEVPT2, only: SC_prop, SC_NEVPT2_res
+use SC_NEVPT2, only: SC_NEVPT2_res, SC_prop
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: nVECROT
 real(kind=wp), intent(in) :: VECROT(nVECROT)
-integer(kind=iwp) :: ICONV, iRHSbk, iStLag, iVecRbk, iVecXbk
-real(kind=wp) :: SAV, SAVI, savreg, Scal
+integer(kind=iwp) :: iCase, ICONV, iRHSbk, iSym, iVecRbk, iVecXbk, lg_V1, NAS, NIS
+real(kind=wp) :: SAV, SAVI, savreg
+real(kind=wp), allocatable :: coeff(:)
 
 !! Some subroutines (e.g., PSCAVEC) use NINDEP, so they cannot be
 !! directly used for SC-NEVPT2. It should be easier to write from scratch
@@ -75,12 +77,11 @@ end if
 if (IFMSCOUP) then
   call RHS_ZERO(IVECC)
   call PSCAVEC(VECROT(jStLag),iVecL,iVecL)
-  do iStLag=1,nState
-    Scal = VECROT(iStLag)
-    if (iStLag == jStLag) Scal = Zero
-    if (abs(VECROT(iStLag)) <= 1.0e-12_wp) cycle
-    call MS_Res(IVECW,IVECC,iStLag,jStLag,Scal,'N')
-  end do
+  call mma_allocate(coeff,nState,Label='coeff')
+  coeff(:) = VECROT(1:nState)
+  coeff(jStLag) = Zero
+  where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+  call MS_Res(IVECW,IVECC,jStLag,coeff,.true.,'N')
   !! Transform to SR representatin (IRHS).
   call PTRTOSR(0,IVECC,IRHS)
   !! Add to iVecL
@@ -111,31 +112,44 @@ iVecX = iVecXbk
 iVecR = iVecRbk
 iRHS = iRHSbk
 
-!! For implicit derivative of S
+! For implicit derivative of S
 ! The contribution of the other states is kept in the MO basis on iVecG.
-! LinDepLag needs it for the derivative of the removal of linearly dependent functions.
 if (IFMSCOUP) then
-  call PTRTOSR(1,IVECW,IRHS)
-  call RHS_ZERO(IVECC)
-  call RHS_ZERO(iVecG)
-  do iStLag=1,nState
-    if (abs(VECROT(iStLag)) <= 1.0e-12_wp) cycle
-    if (iStLag == jStLag) then
-      call MS_Res(IVECW,IVECC,iStLag,jStLag,VECROT(iStLag),'N')
+  ! LinDepLag needs it for the derivative of the removal of linearly dependent functions.
+  if (do_lindep .and. any(NASUP(1:nSym,1:11) /= NINDEP(1:nSym,1:11))) then
+    if (MAXIT == 0) then
+      ! IVECC still has the contributions of the other states with twice the coefficients
+      do iSym=1,nSym
+        do iCase=1,MXCASE
+          NAS = NASUP(iSym,iCase)
+          NIS = NISUP(iSym,iCase)
+          if (NAS*NIS == 0) cycle
+          call RHS_ALLO(NAS,NIS,lg_V1)
+          call RHS_READ(NAS,NIS,lg_V1,iCase,iSym,IVECC)
+          call RHS_SCAL(NAS,NIS,lg_V1,Half)
+          call RHS_SAVE(NAS,NIS,lg_V1,iCase,iSym,iVecG)
+          call RHS_FREE(lg_V1)
+        end do
+      end do
     else
-      call MS_Res(IVECW,iVecG,iStLag,jStLag,VECROT(iStLag)*Half,'N')
+      call RHS_ZERO(iVecG)
+      coeff(:) = Half*VECROT(1:nState)
+      coeff(jStLag) = Zero
+      where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+      call MS_Res(IVECW,iVecG,jStLag,coeff,.true.,'N')
     end if
-  end do
-  call PTRTOSR(0,IVECC,iVecL)
-  call PTRTOSR(0,iVecG,IVECC2)
-  call PLCVEC(One,One,IVECC2,iVecL)
+  end if
+  call mma_deallocate(coeff)
+  ! The jStLag contribution is just half of S*W,
+  ! whereas the contributions from the other states can be computed with the IRHS constructed above
+  call PSCAVEC(Half,IRHS,iVecL)
+  call PTRTOSR(1,IVECW,IRHS)
+  call PLCVEC(VECROT(jStLag),One,IRHS,iVecL)
 end if
 
 !! Restore contravariant and covariant representations of the
 !! non-variational T-amplitude
 call PTRTOC(0,IVECX,IVECC)
 call PTRTOC(1,IVECX,IVECC2)
-
-return
 
 end subroutine CASPT2_Res

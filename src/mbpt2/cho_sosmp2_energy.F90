@@ -115,9 +115,7 @@ do jSym=1,nSym
       ! -----------------------------------
 
       nVec = min(lWrk/(Nai+NKVec),nEnrVec(jSym))
-      if (nVec < 1) then
-        call SysAbendMsg(SecNam,'Insufficient memory','Batch setup')
-      end if
+      if (nVec < 1) call SysAbendMsg(SecNam,'Insufficient memory','Batch setup')
       nBat = (nEnrVec(jSym)-1)/nVec+1
 
       kRead = NKVec*nVec+1
@@ -189,7 +187,5 @@ end if
 !-tbp  (wrong result for two-electron systems with factor 2)
 !-tbp EMP2 = -Two*EMP2
 EMP2 = -EMP2
-
-return
 
 end subroutine Cho_SOSmp2_Energy

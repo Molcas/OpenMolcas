@@ -53,6 +53,4 @@ if (btest(ioptcode(ioptim),4)) then
   end do
 end if
 
-return
-
 end subroutine initopt_cvb

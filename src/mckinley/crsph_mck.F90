@@ -35,8 +35,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nijx, nab, n1, mab
 real(kind=wp), intent(in) :: Win(nab*nijx), Coeff1(nTri_Elem1(n1),nTri_Elem1(n1))
-real(kind=wp), intent(out) :: Wout(mab*nijx)
 logical(kind=iwp), intent(in) :: Tr1, Pr1
+real(kind=wp), intent(out) :: Wout(mab*nijx)
 integer(kind=iwp) :: k1, l1
 
 !iRout = 26
@@ -60,7 +60,5 @@ else
   ! Start transforming b,IJ,x,a to IJ,x,aB
 
 end if
-
-return
 
 end subroutine CrSph_mck

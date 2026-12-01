@@ -25,6 +25,4 @@ nHer = ((la+1)+(lb+1)+lr+3)/2
 Mem = 3*nHer*(la+2)+3*nHer*(lb+2)+3*nHer*(lr+2)+3*(la+2)*(lb+2)*(lr+2)+3*(la+1)*(lb+1)*(lr+2)+3*(la+1)*(lb+1)*2+1+1+ &
       nTri_Elem1(la)*nTri_Elem1(lb)*3
 
-return
-
 end subroutine KnEMem_GIAO

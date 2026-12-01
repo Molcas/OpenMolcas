@@ -37,18 +37,18 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: LuRd
 integer(kind=iwp), parameter :: storageSize = 200, LineWords = storageSize/8
-real(kind=wp) :: eqBasis(LineWords), x1, y1, z1
-integer(kind=iwp) :: BasisTypes(4), LenLbl, iAtom, ib, iBas, iCnttp, iCntr, ii, Indx, iSh, iShll, jShll, lAng, Last, LenBSL, &
+integer(kind=iwp) :: BasisTypes(4), iAtom, ib, iBas, iCntr, iCnttp, ii, Indx, iSh, iShll, jShll, lAng, Last, LenBSL, LenLbl, &
                      lSTDINP, mCnttp, mdc, ndc
+real(kind=wp) :: eqBasis(LineWords), x1, y1, z1
 logical(kind=iwp) :: UnNorm
-character(len=4) :: label
-character(len=13) :: DefNm = 'basis_library'
-character(len=180) :: Ref(2)
 character(len=storageSize) :: sBasis
 character(len=256) :: Basis_lib, Fname
+character(len=180) :: Ref(2)
+character(len=4) :: label
 character(len=180), allocatable :: STDINP(:)
+character(len=13), parameter :: DefNm = 'basis_library'
 ! external functions and procedures
-integer(kind=iwp), external :: iMostAbundantIsotope, iCLast
+integer(kind=iwp), external :: iCLast, iMostAbundantIsotope
 real(kind=wp), external :: NucExp, rMass
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i
@@ -73,7 +73,7 @@ write(u6,*) 'nCnttp, iShll, mdc = ',nCnttp,iShll,mdc
 write(u6,'(A,i6)') 'FragExpand: just before the ''Do iCnttp'''
 write(u6,'(A,i6)') 'FragExpand:       mdc          = ',mdc
 write(u6,'(A,i6)') 'FragExpand:    mCnttp          = ',mCnttp
-write(u6,'(A)') ' dbsc(nCnttp)%mdci   dbsc(nCnttp)%nCntr  nFragType(nCnttp)   nFragCoor(nCnttp)  '
+write(u6,'(A)') ' dbsc(nCnttp)%mdci   dbsc(nCnttp)%nCntr  nFragType(nCnttp)   nFragCoor(nCnttp)'
 do i=1,mCnttp
   write(u6,'(4(3X,I6,11X))') dbsc(i)%mdci,dbsc(i)%nCntr,dbsc(i)%nFragType,dbsc(i)%nFragCoor
 end do
@@ -110,7 +110,7 @@ do iCnttp=1,mCnttp
 
       ! Read the associated basis set in sBasis
 
-      iBas = int(dbsc(iCnttp)%FragCoor(1,iAtom))
+      iBas = int(dbsc(iCnttp)%FragCoor(1,iAtom),kind=iwp)
       call dcopy_(LineWords,dbsc(iCnttp)%FragType(1,iBas),1,eqBasis,1)
       sBasis = transfer(eqBasis,sBasis) ! ???
 
@@ -132,7 +132,7 @@ do iCnttp=1,mCnttp
         dbsc(nCnttp)%Bsl = trim(sBasis)
       else
         Fname(1:Last-(Indx+2)+1) = sBasis(Indx+2:Last)
-        if (Fname == ' ') then
+        if (Fname == '') then
           write(u6,*) ' No basis set library specified for'
           write(u6,'(A,A)') 'Fname=',Fname
           call Quit_OnUserError()
@@ -245,7 +245,7 @@ end do      ! iCnttp
 write(u6,'(A,i6)') 'FragExpand: After the ''Do iCnttp'''
 write(u6,'(A,i6)') 'FragExpand:       mdc          = ',mdc
 write(u6,'(A,i6)') 'FragExpand:    nCnttp          = ',nCnttp
-write(u6,'(A)') ' dbsc(nCnttp)%mdci   dbsc(nCnttp)%nCntr  nFragType(nCnttp)   nFragCoor(nCnttp)  '
+write(u6,'(A)') ' dbsc(nCnttp)%mdci   dbsc(nCnttp)%nCntr  nFragType(nCnttp)   nFragCoor(nCnttp)'
 do i=1,nCnttp
   write(u6,'(4(3X,I6,11X))') dbsc(i)%mdci,dbsc(i)%nCntr,dbsc(i)%nFragType,dbsc(i)%nFragCoor
 end do
@@ -259,7 +259,5 @@ Max_Shells = S%Mx_Shll
 !***********************************************************************
 !                                                                      *
 call mma_deallocate(STDINP)
-
-return
 
 end subroutine FragExpand

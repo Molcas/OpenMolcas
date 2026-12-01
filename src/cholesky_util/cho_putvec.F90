@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PUTVEC(CHOVEC,LENVEC,NUMVEC,IVEC1,ISYM)
-!
 ! Purpose: write Cholesky vectors IVEC=IVEC1,...,IVEC1+NUMVEC-1
 !          of symmetry ISYM to file.
 
@@ -45,9 +44,7 @@ end if
 ! Check vector dimension: should be the same as current reduced set.
 ! ------------------------------------------------------------------
 
-if (LENVEC /= NNBSTR(ISYM,2)) then
-  call CHO_QUIT('Illegal vector dimension in '//SECNAM,104)
-end if
+if (LENVEC /= NNBSTR(ISYM,2)) call CHO_QUIT('Illegal vector dimension in '//SECNAM,104)
 if (LENVEC < 1) then
   if (LOCDBG) then
     write(LUPRI,*) SECNAM,': WARNING: negative vector dimension'

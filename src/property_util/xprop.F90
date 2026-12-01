@@ -57,6 +57,7 @@ subroutine Xprop(short,ifallorb,nirrep,nbas,ntotv,vec,ntoto,occ,ntotd,opel,dout)
 ! (including virtuals) and not weighted by occupation numbers          *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
@@ -100,7 +101,7 @@ else if (.not. ifallorb) then
       dout(iadout) = occ(iado)*dsum
       iadv = iadv+nbas(i)
     end do
-    jCount = jCount+nBas(i)*(nBas(i)+1)/2
+    jCount = jCount+nTri_Elem(nBas(i))
   end do
 else if (ifallorb) then
   ndim2 = 0
@@ -129,7 +130,7 @@ else if (ifallorb) then
       dout(iadout) = dsum
       iadv = iadv+nbas(i)
     end do
-    jCount = jCount+nBas(i)*(nBas(i)+1)/2
+    jCount = jCount+nTri_Elem(nBas(i))
   end do
 end if
 
@@ -143,7 +144,5 @@ end if
 !    ii = ii+nbas(i)
 !  end do
 !end if
-
-return
 
 end subroutine Xprop

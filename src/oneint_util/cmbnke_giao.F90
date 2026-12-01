@@ -39,7 +39,7 @@ real(kind=wp) :: Fact, RAB(3), temp1, temp2a, temp2b, temp2c
 !iRout = 134
 !iPrint = nPrint(iRout)
 
-RAB(:) = A-RB
+RAB(:) = A(:)-RB(:)
 
 iComp = 1
 do ixa=0,la
@@ -126,7 +126,5 @@ do ixa=0,la
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnKE_GIAO

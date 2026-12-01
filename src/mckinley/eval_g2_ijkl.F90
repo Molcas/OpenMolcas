@@ -29,12 +29,12 @@ integer(kind=iwp), intent(in) :: iS, jS, kS, lS, nHess, n_Int, nACO, nBuffer, nD
 real(kind=wp), intent(inout) :: Hess(nHess), iInt(n_Int), Buffer(nBuffer), DTemp(nDens), DInAc(nDens)
 logical(kind=iwp), intent(inout) :: Post_Process
 logical(kind=iwp), intent(in) :: lGrad, lHess, lPick
-real(kind=wp) :: Coor(3,4), PMax
 integer(kind=iwp) :: iBasAO, iBasi, iBasn, iBsInc, ipFin, ipMem2, ipMem3, ipMem4, ipMemX, ipMOC, ipPSO, iSD4(0:nSD,4), jBasAO, &
                      jBasj, jBasn, jBsInc, JndGrd(3,4,0:7), JndHss(4,3,4,3,0:7), kBasAO, kBask, kBasn, kBsInc, kCmp, lBasAO, &
                      lBasl, lBasn, lBsInc, lCmp, Mem1, Mem2, Mem3, Mem4, MemCMO, MemFck, MemFin, MemMax, MemX, nijkl, nSO, nTemp
+real(kind=wp) :: Coor(3,4), PMax
 logical(kind=iwp) :: JfG(4), JfGrd(3,4), JfHss(4,3,4,3), lDot, lDot2, lTri
-real(kind=wp), pointer :: Fin(:), MOC(:), PSO(:,:), Work2(:), Work3(:), Work4(:), WorkX(:), Temp(:)
+real(kind=wp), pointer :: Fin(:), MOC(:), PSO(:,:), Temp(:), Work2(:), Work3(:), Work4(:), WorkX(:)
 logical(kind=iwp), parameter :: n8 = .true.
 integer(kind=iwp), external :: MemSO2_P
 

@@ -10,15 +10,20 @@
 #***********************************************************************
 
 set (sources
+     apply_rotation.F90
      blas_wrappers.F90
      breakpoint.F90
+     build_k_matrix.F90
+     build_polynomial.F90
      c2r8.F90
+     center_mol.F90
      check_parallel_data.F90
      chk4nan.F90
      clsmck.F90
      clsone.F90
      clsord.F90
      cmpint.F90
+     cofactor.F90
      crdmck.F90
      crecprt.F90
      cwrmck.F90
@@ -28,6 +33,7 @@ set (sources
      decideondf.F90
      decideondirect.F90
      decideonespf.F90
+     determinant3.F90
      diag_driver.F90
      dmpone.F90
      drdmck.F90
@@ -36,14 +42,19 @@ set (sources
      dwrmck.F90
      expand_coor.F90
      fcidump_output.F90
+     find_lambda.F90
      fix_symmetry.F90
      fold.F90
      gen_int.F90
      gen_int_dccd.F90
+     get_eigenvector.F90
      get_int.F90
      get_int_close.F90
      get_int_dccd.F90
      get_int_open.F90
+     get_rmsd.F90
+     get_rmsd_w.F90
+     get_rotation.F90
      getdiagscr.F90
      getfullcoord.F90
      getint_mod.F90
@@ -60,6 +71,8 @@ set (sources
      inipkr8.F90
      init_getint.F90
      init_numcv.F90
+     inner_mat.F90
+     inner_prod.F90
      int2real.F90
      irdone.F90
      is_first_iter.F90
@@ -130,6 +143,7 @@ set (sources
      strnln.F90
      subrecprt.F90
      superpose.F90
+     superpose_w.F90
      tcd_r8.c
      tce_r8.c
      tcl_r8.c

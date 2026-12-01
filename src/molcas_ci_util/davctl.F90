@@ -48,11 +48,11 @@ subroutine DavCtl(nFMO,FMO,nTUVX,TUVX,IFINAL)
 !                                                                      *
 !***********************************************************************
 
-use rasscf_global, only: Conv, Emy, Ener, hRoots, IADR15, ICICH, iCIOnly, Iter, ITERCI, kTight, lRoots, MAXJT, n_Keep, NAC, &
-                         ThFact, ThrEn
+use rasscf_global, only: Conv, Emy, Ener, hRoots, IADR15, ICICH, iCIOnly, Iter, ITERCI, kTight, lRoots, MAXJT, n_Keep, NAC, NCONF, &
+                         NDET, NSEL, ThFact, ThrEn
 use rasscf_files, only: JOBIPH, LUDAVID
-use rasscf_global, only: NCONF, NDET, NSEL
-use CI_Info, only: CI_St, Space_Inp
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Input, only: HEXS_DEXS_Inp
 use CI_Space_Def, only: Space_Removals
 use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -60,14 +60,13 @@ use Constants, only: Quart
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
-integer(kind=iwp), intent(in) :: nFMO, nTUVX
+integer(kind=iwp), intent(in) :: nFMO, nTUVX, IFINAL
 real(kind=wp), intent(in) :: FMO(nFMO), TUVX(nTUVX)
-integer(kind=iwp), intent(in) :: IFINAL
 integer(kind=iwp) :: iDisk, ItLimit, jRoot, m_Sel, mSel, nMaxSel
 real(kind=wp) :: ESize, Threshold, ThrRule
 integer(kind=iwp), allocatable :: iSel(:)
 real(kind=wp), allocatable :: CI_conv(:,:,:), CIVEC(:), ExplE(:), ExplV(:,:), Vec(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !-----------------------------------------------------------------------
 ! INITIALIZE THE DAVIDSON DIAGONALIZATION
@@ -83,7 +82,7 @@ call Ini_David(lRoots,nConf,nDet,nSel,n_keep,nAc,LuDavid)
 ! CIVEC: TEMPORARY CI VECTOR IN CSF BASIS
 
 call mma_allocate(CIVEC,NCONF,label='CIVEC')
-if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID)
+if (NAC > 0) call CIDIA(NCONF,CIVEC,LUDAVID,nFMO,FMO,nTUVX,TUVX)
 
 !-----------------------------------------------------------------------
 ! OBTAIN STARTING VECTORS
@@ -97,7 +96,7 @@ call mma_allocate(ExplE,m_Sel,label='ExplE')
 call mma_allocate(ExplV,m_Sel,mSel,label='ExplV')
 ! with HEXS/DEXS the explicit subspace holds at most the kept CSFs
 nMaxSel = nConf
-if (Space_Removals(Space_Inp)) nMaxSel = CI_St(iState)%nCSF_Kept
+if (Space_Removals(HEXS_DEXS_Inp)) nMaxSel = CI_Lib_Space(iState)%nCSF_Kept
 
 call CStart(CIVEC,FMO,TUVX,iSel,ExplE,ExplV,nMaxSel,IFINAL)
 
@@ -161,7 +160,7 @@ ITERCI = 1
 if (NAC == 0) then
   ENER(1,ITER) = EMY
 else
-  if ((nSel == nConf) .or. (Space_Removals(Space_Inp) .and. (nSel == CI_St(iState)%nCSF_Kept))) then
+  if ((nSel == nConf) .or. (Space_Removals(HEXS_DEXS_Inp) .and. (nSel == CI_Lib_Space(iState)%nCSF_Kept))) then
     do jRoot=1,lRoots-hRoots
       ENER(jRoot,ITER) = ExplE(jRoot)
     end do

@@ -119,6 +119,4 @@ do iCent=0,1
   end if ! uf eq
 end do !icent
 
-return
-
 end subroutine NucInd

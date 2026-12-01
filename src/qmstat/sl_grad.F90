@@ -263,6 +263,4 @@ do iCA=1,nCentA
 
 end do
 
-return
-
 end subroutine Sl_Grad

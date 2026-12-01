@@ -182,7 +182,7 @@ RepNuc = RepNuc+Eself+agsum+Eint+Half*Enucdip
 
 ! Retrieve the statatic h1
 
-Label = 'h1_raw  '
+Label = 'h1_raw'
 call Get_Temp(Label,h1,nh1)
 
 ! Compute the modification to h1
@@ -296,6 +296,5 @@ call mma_deallocate(ips)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine ener

@@ -37,6 +37,4 @@ else
 
 end if
 
-return
-
 end subroutine cct3_mc0c1a3b

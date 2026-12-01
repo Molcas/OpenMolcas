@@ -546,14 +546,8 @@ endif ()
 #                                                                              #
 ################################################################################
 
-if ((BLOCK AND CHEMPS2) OR
-    (BLOCK AND DMRG) OR
-    (BLOCK AND DICE) OR
-    (CHEMPS2 AND DMRG) OR
-    (CHEMPS2 AND DICE) OR
-    (DICE AND DMRG))
-  message (FATAL_ERROR "BLOCK, CHEMPS2, DICE, and DMRG options are not compatible.")
-endif ()
+# BLOCK, CHEMPS2, DICE and DMRG (QCMaquis) may be enabled in any combination;
+# the CI solver is chosen at run time (CISOlver in RASSCF), see DMRG_Backends.
 
 # Install directory
 #==================
@@ -567,6 +561,30 @@ get_filename_component (CMAKE_INSTALL_PREFIX "${CMAKE_INSTALL_PREFIX}" ABSOLUTE)
 
 if (MPI)
   message ("Configuring with MPI parallellization:")
+
+  # Intel MPI has separate LP64 and ILP64 Fortran interfaces (MPI module and
+  # libmpi_ilp64). With 64-bit integers the code must use the ILP64 one, or the
+  # integer arguments of all Fortran MPI calls are garbled. If FindMPI has to
+  # interrogate Intel's wrapper (Fortran compiler not the wrapper itself), let
+  # it do so with -ilp64, so that it returns the ILP64 module and libraries.
+  if ((ADDRMODE EQUAL 64) AND (NOT DEFINED MPI_Fortran_COMPILER_FLAGS))
+    if (MPI_Fortran_COMPILER)
+      set (MPI_WRAPPER_PROBE ${MPI_Fortran_COMPILER})
+    else ()
+      set (MPI_WRAPPER_PROBE ${CMAKE_Fortran_COMPILER})
+    endif ()
+    execute_process (
+      COMMAND ${MPI_WRAPPER_PROBE} "-v"
+      OUTPUT_VARIABLE MPI_WRAPPER_VERSION
+      ERROR_VARIABLE MPI_WRAPPER_VERSION
+      RESULT_VARIABLE MPI_WRAPPER_RC
+    )
+    if (MPI_WRAPPER_VERSION MATCHES "Intel\\(R\\) MPI")
+      set (MPI_Fortran_COMPILER_FLAGS "-ilp64")
+      message ("-- Intel MPI with 64-bit integers: interrogating ${MPI_WRAPPER_PROBE} with -ilp64")
+    endif ()
+  endif ()
+
   find_package (MPI REQUIRED)
 
   add_compile_definitions (_MOLCAS_MPP_)
@@ -604,6 +622,32 @@ if (MPI)
     endif ()
   endif ()
   message ("-- MPI_IMPLEMENTATION: ${MPI_IMPLEMENTATION}")
+
+  # See above. If the Fortran compiler is Intel's wrapper, FindMPI returns no
+  # libraries: the wrapper compiles against the ILP64 module by itself (it
+  # sees -fdefault-integer-8/-i8), and it would also link libmpi_ilp64, but
+  # CMake puts the LP64 libraries of Intel's mpicc (CMAKE_C_IMPLICIT_LINK_LIBRARIES:
+  # mpifort, mpi) on every mixed C/Fortran link line ahead of the wrapper's own
+  # ones, so these LP64 Fortran bindings win. libmpi_ilp64 must therefore be
+  # an explicit library, which CMake places before the implicit ones.
+  if ((MPI_IMPLEMENTATION STREQUAL "impi") AND (ADDRMODE EQUAL 64) AND (NOT MPI_Fortran_LIBRARIES MATCHES "mpi_ilp64"))
+    if (MPI_Fortran_COMPILER)
+      get_filename_component (MPI_WRAPPER_DIR ${MPI_Fortran_COMPILER} DIRECTORY)
+    else ()
+      get_filename_component (MPI_WRAPPER_DIR ${CMAKE_Fortran_COMPILER} DIRECTORY)
+    endif ()
+    find_library (MPI_ILP64_LIBRARY
+      NAMES "mpi_ilp64"
+      HINTS ${MPI_WRAPPER_DIR}/../lib $ENV{I_MPI_ROOT}/lib
+    )
+    if (NOT MPI_ILP64_LIBRARY)
+      message (FATAL_ERROR
+               "Intel MPI with 64-bit integers needs its ILP64 library (libmpi_ilp64), "
+               "which was not found (MPI Fortran libraries: ${MPI_Fortran_LIBRARIES}).")
+    endif ()
+    message ("-- Intel MPI ILP64 library: ${MPI_ILP64_LIBRARY}")
+    list (APPEND MPI_Fortran_LIBRARIES ${MPI_ILP64_LIBRARY})
+  endif ()
 
   list (APPEND EXTERNAL_LIBRARIES ${MPI_Fortran_LIBRARIES})
 endif ()
@@ -1602,14 +1646,6 @@ if (BLOCK)
   endif ()
 
   if (EXISTS ${BLOCK_DIR}/libqcdmrg.so)
-    foreach (prog
-      wfn_util
-      caspt2
-      rasscf
-    )
-      list (APPEND ${prog}_defs "_ENABLE_BLOCK_DMRG_")
-    endforeach ()
-
     link_directories (${BLOCK_DIR})
     add_library (block_dmrg_lib_name SHARED IMPORTED)
     set_target_properties (block_dmrg_lib_name PROPERTIES IMPORTED_LOCATION ${BLOCK_DIR}/libqcdmrg.so)
@@ -1644,13 +1680,6 @@ if (CHEMPS2)
     message (WARNING "No CheMPS2 installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    molcas_ci_util
-    caspt2
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_CHEMPS2_DMRG_")
-  endforeach ()
   message ("-- CHEMPS2_EXE: ${CHEMPS2_EXE}")
   unset (CHEMPS2_EXE CACHE)
 else ()
@@ -1671,12 +1700,6 @@ if (DICE)
     message (WARNING "No Dice installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    wfn_util
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_DICE_SHCI_")
-  endforeach ()
   message ("-- DICE_EXE: ${DICE_EXE}")
   unset (DICE_EXE CACHE)
 else ()
@@ -1780,22 +1803,6 @@ if (DMRG)
     set (MAQUIS_DMRG_DIR ${QCMaquis_ROOT}/share/cmake)
     find_package (MAQUIS_DMRG PATHS ${QCMaquis_ROOT} NO_DEFAULT_PATH)
   endif ()
-
-  foreach (prog
-    dmrgscf
-    last_energy
-    mclr
-    mcpdft
-    molcas_ci_util
-    mpssi
-    nevpt2
-    caspt2
-    rasscf
-    rassi
-    wfn_util
-  )
-    list (APPEND ${prog}_defs "_DMRG_")
-  endforeach ()
 
   set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
   set (proj_bin ${PROJECT_BINARY_DIR}/External/qcmaquis)
@@ -2371,38 +2378,24 @@ if (MSYM AND MSYM_FOUND)
   list (APPEND progs symmetrize)
 endif ()
 
-if (BLOCK)
-  set (util block_dmrg_util)
+# External DMRG/SHCI back-end interfaces. These directories are always
+# compiled: with the option ON they contain the real interface, with it OFF
+# stand-in routines that stop with a message (see each CMakeLists.txt and
+# the DMRG_Backends module generated in wfn_util).
+foreach (util
+  block_dmrg_util
+  chemps2_util
+  dice_util
+)
   find_source (${util} ${source_roots})
   if (DEFINED ${util}_src)
     list (APPEND utils ${util})
-    list (APPEND ${util}_defs "_ENABLE_BLOCK_DMRG_")
   else ()
     message (FATAL_ERROR "\"${util}\" not found in source directories.")
   endif ()
-endif ()
-
+endforeach ()
 if (CHEMPS2)
-  set (util chemps2_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_incs ${HDF5_INCLUDE_DIRS})
-    list (APPEND ${util}_defs "_ENABLE_CHEMPS2_DMRG_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
-endif ()
-
-if (DICE)
-  set (util dice_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_defs "_ENABLE_DICE_SHCI_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
+  list (APPEND chemps2_util_incs ${HDF5_INCLUDE_DIRS})
 endif ()
 
 # activate libwfa support
@@ -2410,13 +2403,9 @@ if (WFA AND WFA_FOUND)
   list (APPEND progs wfa)
 endif ()
 
-if (BLOCK OR DMRG)
-  list (APPEND progs dmrgscf)
-endif ()
-
-if (DMRG)
-  list (APPEND progs mpssi)
-endif ()
+# DMRGSCF and MPSSI are always built; they stop at run time when the DMRG
+# code they need is not compiled in
+list (APPEND progs dmrgscf mpssi)
 
 # finally, sort the list
 list (SORT utils)
@@ -2572,9 +2561,7 @@ set (seward_deplibs
   guessorb
 )
 
-if (DMRG)
-  list (APPEND last_energy_deplibs dmrgscf)
-endif ()
+list (APPEND last_energy_deplibs dmrgscf)
 
 ################################################################################
 #                                                                              #
@@ -2654,6 +2641,10 @@ if (BUILD_SHARED_LIBS)
   set_target_properties (mods_obj PROPERTIES POSITION_INDEPENDENT_CODE "TRUE")
 endif ()
 set_target_properties (mods_obj PROPERTIES Fortran_MODULE_DIRECTORY ${MAIN_MOD_DIR})
+# The QCMaquis adapter (qcmaquis_util) uses the QCMaquis Fortran modules
+if (DMRG AND TARGET qcmaquis)
+  add_dependencies (mods_obj qcmaquis)
+endif ()
 
 # set the module directory for internal linalg
 if (LINALG STREQUAL "Internal")
@@ -2687,6 +2678,11 @@ set_target_properties (libmolcas PROPERTIES PREFIX "")
 set (MOLCAS_LIBRARIES "libmolcas")
 target_link_libraries (libmolcas ${utils_obj})
 target_link_libraries (libmolcas mods_obj)
+# The QCMaquis adapter of the CI-solver interface (qcmaquis_util) is in
+# libmolcas, so QCMaquis must come after it on the link line
+if (DMRG)
+  target_link_libraries (libmolcas ${MAQUIS_DMRG_LIBRARIES} -lstdc++)
+endif ()
 # also create a static library!
 if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   add_library (libmolcas_static STATIC "")

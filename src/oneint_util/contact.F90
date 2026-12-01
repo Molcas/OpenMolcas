@@ -110,7 +110,7 @@ do lDCRT=0,nDCRT-1
         do iyb=lb-ixb,0,-1
           izb = lb-ixb-iyb
           ipb = C_Ind(lb,ixb,izb)
-          Array(:,ipa,ipb) = Array(:,ipa,ipb)+rKappa*Axyz(:,1,ixa)*Axyz(:,2,iya)*Axyz(:,3,iza)*Bxyz(:,1,ixb)*Bxyz(:,2,iyb)* &
+          Array(:,ipa,ipb) = Array(:,ipa,ipb)+rKappa(:)*Axyz(:,1,ixa)*Axyz(:,2,iya)*Axyz(:,3,iza)*Bxyz(:,1,ixb)*Bxyz(:,2,iyb)* &
                              Bxyz(:,3,izb)
         end do
       end do

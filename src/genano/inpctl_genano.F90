@@ -21,23 +21,23 @@
 
 subroutine InpCtl_GenANO()
 
-use Genano_globals, only: nSets, iProj, kRfSet, nPrim, nCore, kSet, isUHF, thr, wSet, wc0, wc1, rowise, lftdeg, rydgen, Center, &
-                          Title
+use Genano_globals, only: Center, iProj, isUHF, kRfSet, kSet, lftdeg, nCore, nPrim, nSets, rowise, rydgen, thr, Title, wc0, wc1, &
+                          wSet
 use spool, only: Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: LuIn, i, err
-logical(kind=iwp) :: RdHead, done
+integer(kind=iwp) :: err, i, LuIn
+logical(kind=iwp) :: done, RdHead
 character(len=72) :: Key, KeyIn
 integer(kind=iwp), external :: IsFreeUnit
 
 Title = 'Atom'
 RdHead = .false.
 nSets = 1
-Center = 'ANO '
+Center = 'ANO'
 thr = 1.0e-8_wp
 wc0 = Zero
 wc1 = Zero
@@ -66,7 +66,7 @@ do
   call zlcase(Key)
   if (Key(1:1) == '*') then
     !continue
-  else if (Key == ' ') then
+  else if (Key == '') then
     !continue
   else if (Key == 'title') then
     RdHead = .true.
@@ -131,7 +131,5 @@ do
   end if
   if (done) exit
 end do
-
-return
 
 end subroutine InpCtl_GenANO

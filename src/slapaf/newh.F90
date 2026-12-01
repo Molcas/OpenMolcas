@@ -94,13 +94,13 @@ if (btest(iOptH,3)) then
 
   ! No update
 
-  HUpMet = ' None '
+  HUpMet = ' None'
 
 else if (btest(iOptH,0)) then
 
   !Fletcher (or Meyer) update
 
-  HUpMet = '  F   '
+  HUpMet = '  F'
   write(u6,*) 'Deleted option in NewH'
   call Abend()
 
@@ -108,7 +108,7 @@ else if (btest(iOptH,1)) then
 
   ! Broyden-Powel Symmetric Rank-2 update
 
-  HUpMet = '  BP  '
+  HUpMet = '  BP'
   write(u6,*) 'Deleted option in NewH'
   call Abend()
 
@@ -116,14 +116,14 @@ else if (btest(iOptH,2)) then
 
   ! Broyden-Fletcher-Goldfarb-Shanno update
 
-  HUpMet = ' BFGS '
+  HUpMet = ' BFGS'
   call DFP(H,nInter,gi,dq(1,nIter-1),dg)
 
 else if (btest(iOptH,4)) then
 
   ! Murtagh-Sargent-Powell update
 
-  HUpMet = ' MSP  '
+  HUpMet = ' MSP'
   call dGeMV_('N',nInter,nInter,-One,H,nInter,dq(1,nIter-1),1,One,dg,1)
 # ifdef _DEBUGPRINT_
   call RecPrt(' NewH: gamma',' ',dg,nInter,1)
@@ -134,7 +134,7 @@ else if (btest(iOptH,5)) then
 
   ! EU update
 
-  HUpMet = '  EU  '
+  HUpMet = '  EU'
 
   ! Some precalculations:
   gi(:) = -g(:,nIter-1)
@@ -175,6 +175,5 @@ call mma_deallocate(dq)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine NewH

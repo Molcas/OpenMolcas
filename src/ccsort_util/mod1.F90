@@ -85,6 +85,4 @@ nssh(1:nsym) = nssh(1:nsym)-ndelr(1:nsym)+ndel(1:nsym)
 norb(1:nsym) = norb(1:nsym)-nfror(1:nsym)+nfro(1:nsym)-ndelr(1:nsym)+ndel(1:nsym)
 nfro(1:nsym) = nfror(1:nsym)
 
-return
-
 end subroutine mod1

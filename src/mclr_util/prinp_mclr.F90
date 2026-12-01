@@ -23,14 +23,14 @@ subroutine PrInp_MCLR(iPL)
 !                                                                      *
 !***********************************************************************
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use MCLR_Data, only: ChDisp, DspVec, IRLXROOT, ISNAC, ISTATE, lDisp, NACSTATES, nexp_max, NSSA, SA, SwLbl
 use MCLR_Lucia_Data, only: XISPSM
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nElec3, nHole1, nRS1, nRS2, nRS3
-use input_mclr, only: AtLbl, ChIrr, Coor, Eps, ERASSCF, ESCF, Header1I, iMCPD, iMethod, iPT2, iRoot, mTit, nAtoms, nBas, nCSF, &
-                      nDel, nDisp, NewCho, nFro, nIter, nOrb, nRoots, nSkip, ntAsh, ntBas, ntIsh, nTPert, Perturbation, PotNuc, &
-                      PT2, StepType, TitleIn, TwoStep, Weight
+use input_mclr, only: AtLbl, ChIrr, ChoNoCache, Coor, Eps, ERASSCF, ESCF, Header1I, iMCPD, iMethod, iPT2, iRoot, mTit, nAtoms, &
+                      nBas, nCSF, nDel, nDisp, NewCho, nFro, nIter, nOrb, nRoots, nSkip, ntAsh, ntBas, ntIsh, nTPert, &
+                      Perturbation, PotNuc, PT2, StepType, TitleIn, TwoStep, Weight
 use PCM_grad, only: RFPERT
 use Constants, only: Half
 use Definitions, only: wp, iwp, u6
@@ -118,14 +118,14 @@ if (iMethod == 2) then
     write(u6,Fmt1) '-----------------------------'
     write(u6,*)
     write(u6,Fmt2//'A,T47,I6)') 'Number of closed shell electrons',2*ntIsh
-    write(u6,Fmt2//'A,T47,I6)') 'Number of electrons in active shells',CI_St(iState_CI)%nActEl
+    write(u6,Fmt2//'A,T47,I6)') 'Number of electrons in active shells',CI_Lib_Space(iState_CI)%nActEl
     write(u6,Fmt2//'A,T47,I6)') 'Max number of holes in RAS1 space',nHole1
     write(u6,Fmt2//'A,T47,I6)') 'Max number of electrons in RAS3 space',nElec3
     write(u6,Fmt2//'A,T47,I6)') 'Number of inactive orbitals',ntIsh
     write(u6,Fmt2//'A,T47,I6)') 'Number of active orbitals',ntAsh
     write(u6,Fmt2//'A,T47,I6)') 'Number of secondary orbitals',ntSsh
-    write(u6,Fmt2//'A,T47,F6.1)') 'Spin quantum number',real(CI_St(iState_CI)%iSpin-1,kind=wp)*Half
-    write(u6,Fmt2//'A,T47,I6)') 'State symmetry',CI_St(iState_CI)%STSym
+    write(u6,Fmt2//'A,T47,F6.1)') 'Spin quantum number',real(CI_Lib_Space(iState_CI)%iSpin-1,kind=wp)*Half
+    write(u6,Fmt2//'A,T47,I6)') 'State symmetry',CI_Lib_Space(iState_CI)%STSym
     write(u6,Fmt2//'A,T47,I6)') 'Number of CI roots',nroots
     write(u6,Fmt2//'A,(T47,10I6))') 'States considered',(iroot(i),i=1,nroots)
     write(u6,Fmt2//'A,(T47,10F6.3))') 'Weights',(weight(i),i=1,nroots)
@@ -183,6 +183,7 @@ if (iPL >= 2) then
   if (RICD) then
     if (NewCho) then
       write(u6,Fmt2//'A)') 'Using the Cho-Fock Algorithm'
+      if (ChoNoCache) write(u6,Fmt2//'A)') 'without the cache of the inactive half-transformed vectors (NOCAche)'
     else
       write(u6,Fmt2//'A)') 'Using the Cho-MO Algorithm'
     end if

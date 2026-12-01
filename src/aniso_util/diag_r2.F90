@@ -49,6 +49,4 @@ call DSPEV_('V','U',N,AP,W,Z,N,WORK,INFO)
 call mma_deallocate(AP)
 call mma_deallocate(WORK)
 
-return
-
 end subroutine DIAG_R2

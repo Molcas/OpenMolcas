@@ -29,6 +29,7 @@ use ADDRHS_STRIPED, only: IGRP_A, IGRP_B, IGRP_C, IGRP_D1, IGRP_D2, IGRP_E, IGRP
                           RHSLOC_FINALIZE, RHSLOC_FREE, RHSLOC_LOAD, RHSLOC_SIZES
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NPQ_CHOTYPE, NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Gather_Cholesky_Vectors, Get_Cholesky_Vectors
 use PrintLevel, only: USUAL, VERBOSE
 use caspt2_global, only: Buff, FIMO, idxb, iParRHS, iPrGlb, PIQK
 use Orbital_Spaces, only: NASH
@@ -438,7 +439,6 @@ subroutine STRIPED_SIZES()
 
   integer(kind=iwp) :: ICASE, ISYI, ISYK, ISYP, ISYQ, JB1, JB2, JSY, MAXPIQK, MINPIQK, MXVLOC, NI, NK, NP, NPI, NPI_AV, NPI_IA, &
                        NPI_IV, NPIKTR, NPIPCK, NPIQKMAX, NPIQKMIN, NPITRA, NQ, NQK
-
   integer(kind=iwp), allocatable :: NVEFF(:)
   integer(kind=iwp), parameter :: ITYPE(4,9) = reshape([Inactive,  Active,  Active,  Active, &
                                                         Inactive,  Active,Inactive,  Active, &
@@ -703,7 +703,7 @@ subroutine MEMORY_ESTIMATE_STRIPED()
     write(u6,*)
     write(u6,'(A16,2A16)') '  Buffer sizes:','           used','          ideal'
     write(u6,'(A16,2I16)') '  ChoVecs:  ',NBRABUF+NKETBUF+NAABUF+NXTRA, &
-      NPIPER*NVECTOT+max(2*NPITRA*NVECTOT,NPIPCK*NVECTOT,NPIGAT*MXVLOC,NPIKTR)
+                           NPIPER*NVECTOT+max(2*NPITRA*NVECTOT,NPIPCK*NVECTOT,NPIGAT*MXVLOC,NPIKTR)
     write(u6,'(A16,2I16)') '  Integral: ',MXPIQK,MAXPIQK
     write(u6,*)
   end if

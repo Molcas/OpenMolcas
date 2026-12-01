@@ -355,7 +355,7 @@ end subroutine ga_pdsyevd_
 
 subroutine slinit2_(n)
 
-  integer(kind=BLASInt) :: n
+  integer(kind=BLASInt), intent(in) :: n
 
   if (init) return
 
@@ -391,8 +391,8 @@ function slgetmxproc_(n,nnodes)
   use Constants, only: Two, Eight
 
   integer(kind=BLASInt) :: slgetmxproc_
-  integer(kind=BLASInt) :: n
-  integer(kind=BLASInt) :: i, nnodes, twoi
+  integer(kind=BLASInt), intent(in) :: n, nnodes
+  integer(kind=BLASInt) :: i, twoi
   real(kind=wp) :: nprocs0
   integer(kind=iwp), parameter :: nmax = 11
   real(kind=wp), parameter :: fact = 7108.0_wp**2/1024.0_wp
@@ -404,7 +404,7 @@ function slgetmxproc_(n,nnodes)
   ! try to get powers of two
 
   do i=nmax,0,-1
-    if (nint(nprocs0/(Two**i)) == 1) exit
+    if (nint(nprocs0/(Two**i),kind=iwp) == 1) exit
   end do
   if (i < 0) i = 4
   twoi = 2**i
@@ -416,12 +416,13 @@ subroutine FindGrid_(nnodes,npr,npc)
 !*** determine npr, npc from nnodes
 !*** solution is searched in the neighborhood of the square grid
 
-  integer(kind=BLASInt) :: nnodes, npr, npc
+  integer(kind=BLASInt), intent(in) :: nnodes
+  integer(kind=BLASInt), intent(out) :: npr, npc
   integer(kind=BLASInt) :: i
 
   ! try to get the 1:4 ratio
 
-  npc = 2*int(sqrt(real(nnodes,kind=wp)))
+  npc = 2*int(sqrt(real(nnodes,kind=wp)),kind=iwp)
   do i=npc,1,-1
     if (mod(nnodes,i) == 0) exit
   end do
@@ -453,7 +454,7 @@ subroutine ga_to_SL2_(g_a,dim_1,dim_2,nbr,nbc,s_a,lda4)
   integer(kind=BLASInt) :: pcol, prow
   logical(kind=iwp) :: putpending
 
-!***  Synchronize at the beginning
+  !***  Synchronize at the beginning
 
   lda = lda4
   rbase = 1

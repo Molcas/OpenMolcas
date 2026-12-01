@@ -788,6 +788,6 @@ end subroutine read_hdf5_denmats
 ! Add your deallocations here. Called when exiting rasscf.
 subroutine cleanup()
 
-end subroutine
+end subroutine cleanup
 
 end module fciqmc_read_RDM

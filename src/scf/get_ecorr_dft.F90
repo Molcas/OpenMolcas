@@ -72,6 +72,4 @@ end do
 
 dFMD = dFMD_
 
-return
-
 end subroutine Get_Ecorr_dft

@@ -35,6 +35,4 @@ do ISYM=1,NSYM
   end do
 end do
 
-return
-
 end subroutine MKDAO

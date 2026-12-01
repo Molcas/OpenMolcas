@@ -61,6 +61,4 @@ call wrtmediate(wrk,wrksize,lun1,t14,rc)
 !2.1 rewind lun1 file
 call filemanager(2,lun1,rc)
 
-return
-
 end subroutine diiswa1

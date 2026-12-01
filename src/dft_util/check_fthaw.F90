@@ -50,7 +50,7 @@ else
 
   read(Lu,'(I4,2F18.10)') iter0,E1,E3
   if (iter0 == 1000) then
-    write(u6,*) ' Error! check_Fthaw: maxIter reached! '
+    write(u6,*) ' Error! check_Fthaw: maxIter reached!'
     call Abend()
   end if
   call mma_allocate(Ene,iter0,4,label='Ene')
@@ -95,7 +95,5 @@ else
   end if
   call mma_deallocate(Ene)
 end if
-
-return
 
 end subroutine check_Fthaw

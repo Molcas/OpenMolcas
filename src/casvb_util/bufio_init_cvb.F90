@@ -26,15 +26,13 @@ file_id = file_id1
 ibuf = 0
 if (.not. tstfile_cvb(file_id)) then
   nbuf = 0
-  dnbuf = real(nbuf,kind=wp)
+  dnbuf(1) = real(nbuf,kind=wp)
   call wrlow_cvb(dnbuf,1,file_id,0)
 else
   call rdlow_cvb(dnbuf,1,file_id,0)
-  nbuf = nint(dnbuf(1))
+  nbuf = nint(dnbuf(1),kind=iwp)
 end if
 nword = lbuf/RtoI
 izbuffer(:) = 0
-
-return
 
 end subroutine bufio_init_cvb

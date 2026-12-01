@@ -60,6 +60,4 @@ do iV=1,numV
   iAddLx = iAddLx+nAsh(iSymA)
 end do
 
-return
-
 end subroutine MkL2

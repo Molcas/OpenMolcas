@@ -18,7 +18,7 @@
 subroutine PFGet_ASCII(FName)
 
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: mpp_rootid, King
+use Para_Info, only: King, mpp_rootid
 use GA_Wrapper, only: GA_Brdcst, MT_BYTE, MT_INT
 use Definitions, only: iwp, u6, ItoB
 #endif
@@ -39,12 +39,12 @@ LU = IsFreeUnit(10)
 if (King()) then
   call f_Inquire(FName,Found)
   if (Found) then
-    call Molcas_Open_Ext2(LU,FName,"stream","unformatted",Err,.false.,0,"old",Failed)
+    call Molcas_Open_Ext2(LU,FName,'stream','unformatted',Err,.false.,0,'old',Failed)
     if (Failed .or. (Err /= 0)) then
-      write(u6,*) "Failed to open file ",trim(FName)
+      write(u6,*) 'Failed to open file ',trim(FName)
       call AbEnd()
     end if
-    inquire(LU,Size=FLen)
+    inquire(LU,size=FLen)
   else
     FLen = 0
   end if
@@ -55,9 +55,9 @@ call GA_Brdcst(MT_INT,FLen,1*ItoB,mpp_rootid)
 if (FLen <= 0) return
 ! Open file for writing in the slaves
 if (.not. King()) then
-  call Molcas_Open_Ext2(LU,FName,"stream","unformatted",Err,.false.,0,"replace",Failed)
+  call Molcas_Open_Ext2(LU,FName,'stream','unformatted',Err,.false.,0,'replace',Failed)
   if (Failed .or. (Err /= 0)) then
-    write(u6,*) "Failed to open file ",trim(FName)
+    write(u6,*) 'Failed to open file ',trim(FName)
     call AbEnd()
   end if
 end if
@@ -68,18 +68,18 @@ do while (Pos < FLen)
   Num = min(LBuf,FLen-Pos)
   ! The master reads the file
   if (King()) then
-    read(LU,IOStat=Err) Buf(1:Num)
+    read(LU,iostat=Err) Buf(1:Num)
     if (Err /= 0) then
-      write(u6,*) "Error reading the file ",trim(FName)
+      write(u6,*) 'Error reading the file ',trim(FName)
       call AbEnd()
     end if
   end if
   call GA_Brdcst(MT_BYTE,Buf,Num,mpp_rootid)
   ! The slaves write the file
   if (.not. King()) then
-    write(LU,IOStat=Err) Buf(1:Num)
+    write(LU,iostat=Err) Buf(1:Num)
     if (Err /= 0) then
-      write(u6,*) "Error writing the file ",trim(FName)
+      write(u6,*) 'Error writing the file ',trim(FName)
       call AbEnd()
     end if
   end if

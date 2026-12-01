@@ -40,6 +40,4 @@ character(len=*), intent(in) :: Location
 
 call SysAbendMsg(Location,'Internal error',' ')
 
-return
-
 end subroutine SysHalt

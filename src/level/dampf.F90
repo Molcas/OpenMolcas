@@ -62,8 +62,6 @@ do m=1,NCMM
   end select
 end do
 
-return
-
 !600 format(/,' *** ERROR ***  For  IDSTT=',i3,'   IVSR=',i3,' no damping function is defined')
 !602 format( /,' ***ERROR ***  RHOAB=', F7.4,'  yields an invalid Damping Function definition')
 

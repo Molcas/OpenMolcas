@@ -42,7 +42,7 @@ call mma_allocate(x_prll,n,nProcs,label='x_prll')
 x_prll(:,:) = Zero
 
 this = MyRank+1
-x_prll(:,this) = x
+x_prll(:,this) = x(:)
 call GADgop(x_prll,n*nProcs,'+')
 
 if (act == 'C') then
@@ -69,8 +69,6 @@ else
 end if
 
 call mma_deallocate(x_prll)
-
-return
 
 end subroutine check_parallel_data
 

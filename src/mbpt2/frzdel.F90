@@ -104,6 +104,4 @@ do ISYM=1,NSYM
   NORB(ISYM) = NBAS(ISYM)-NFRO(ISYM)-NDEL(ISYM)
 end do
 
-return
-
 end subroutine FrzDel

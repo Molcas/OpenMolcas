@@ -70,8 +70,6 @@ if (MASS < Zero) then
   end if
 end if
 
-return
-
 601 format(' *** Isotopes database does not include Atomic Number=',i4)
 602 format(' *** Isotopes database does not include ',A2,'(',i3,'), so use average atomic mass.')
 

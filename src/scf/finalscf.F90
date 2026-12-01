@@ -24,6 +24,7 @@ subroutine FinalSCF()
 
 use Index_Functions, only: nTri_Elem
 use Interfaces_SCF, only: dOne_SCF
+use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
 use OFembed, only: Do_OFemb, FMaux, NDSD
 use SpinAV, only: DSc
 use InfSCF, only: BName, CMO, Darwin, Dens, DMOMax, Do_Addc, Do_Tw, DSCF, E1V, E2V, EneV, EOrb, Falcon, FMOMax, FockAO, FThr, &
@@ -58,7 +59,7 @@ character(len=80) :: Note
 character(len=60) :: Frmt
 character(len=8) :: Method, RlxLbl, What
 real(kind=wp), allocatable :: CMOn(:), DMat(:,:), E_Or(:,:), Epsn(:), Etan(:), GVFck(:,:), Scrt1(:,:), Scrt2(:,:), Temp(:)
-logical(kind=iwp), external :: RF_On, Langevin_On, PCM_On
+logical(kind=iwp), external :: Langevin_On, PCM_On, RF_On
 #ifdef _HDF5_
 integer(kind=iwp) :: IndTypeT(8,7), nSSh(mxSym), nZero(mxSym)
 character, allocatable :: typestring(:)
@@ -87,6 +88,12 @@ if (nIter(nIterP) <= 0) then
 
   FstItr = .true.
   call SCF_Energy(FstItr,E1V,E2V,EneV)
+  ! rank-local energies (see WfCtl_SCF): use rank 0's values on all processes
+  if (Rank0_Active()) then
+    call Rank0_Bcast(E1V)
+    call Rank0_Bcast(E2V)
+    call Rank0_Bcast(EneV)
+  end if
   Dens(:,:,nDens) = Dens(:,:,1)
   TwoHam(:,:,nDens) = TwoHam(:,:,1)
 
@@ -100,6 +107,11 @@ else
     do iD=1,nD
       call IvoGen(OneHam,nBT,CMO(:,iD),nBO,EOrb(:,iD),nnO,nOcc(:,iD))
     end do
+    ! IvoGen diagonalizes rank-locally; the orbitals go to the runfile and the orbital file of every process
+    if (Rank0_Active()) then
+      call Rank0_Bcast(CMO)
+      call Rank0_Bcast(EOrb)
+    end if
   end if
 
   !------------------------------------------------
@@ -119,7 +131,7 @@ else
     Temp(1:nBT) = FockAO(:,iD)
     iRc = -1
     iOpt = 0
-    RlxLbl = 'Fock Op '
+    RlxLbl = 'Fock Op'
     if (iD == 2) RlxLbl = 'Fock Op2'
     iSymLb = 1
     call WrOne(iRc,iOpt,RlxLbl,1,Temp,iSymLb)
@@ -192,11 +204,11 @@ else
   call mma_deallocate(Scrt1)
 
   ! Add elementary info
-  Method = 'RHF-SCF '
-  if (nD == 2) Method = 'UHF-SCF '
+  Method = 'RHF-SCF'
+  if (nD == 2) Method = 'UHF-SCF'
 
-  if (kIvo /= 0) Method = 'IVO-SCF '
-  if (KSDFT /= 'SCF') Method = 'KS-DFT  '
+  if (kIvo /= 0) Method = 'IVO-SCF'
+  if (KSDFT /= 'SCF') Method = 'KS-DFT'
   call Put_cArray('Relax Method',Method,8)
   !call Put_Energy(EneV)
   call Store_Energies(1,[EneV],1)
@@ -239,6 +251,12 @@ else
     call mma_allocate(Etan,nnB,Label='Etan')
     call mma_allocate(Epsn,nnB,Label='Epsn')
     call NatoUHF(Dens(:,1,1),Dens(:,2,1),FockAO(:,1),FockAO(:,2),nBT,CMO(:,1),nBB,Ovrlp,CMOn,Etan,Epsn,nnB,nSym,nBas,nOrb)
+    ! rank-local diagonalization (degenerate natural occupations are possible): rank 0's natural orbitals
+    if (Rank0_Active()) then
+      call Rank0_Bcast(CMOn)
+      call Rank0_Bcast(Etan)
+      call Rank0_Bcast(Epsn)
+    end if
     call PadCMO(CMOn,nSym,nBas,nOrb)
     call PadEor(Etan,nSym,nBas,nOrb)
     call PadEor(Epsn,nSym,nBas,nOrb)
@@ -344,7 +362,7 @@ if (nD == 1) then
   end if
   call WrVec_(OrbName,LuOut,What,nD-1,nSym,nBas,nBas,CMO(:,1),Dummy,OccNo(:,1),Dummy,E_Or(:,1),Dummy,IndType,Note,iWFtype)
 # ifdef _HDF5_
-  nZero = 0
+  nZero(:) = 0
   call mma_allocate(typestring,nnB)
   nSSh(1:nSym) = nBas(1:nSym)-nFro(1:nSym)-nOcc(1:nSym,1)-nDel(1:nSym)
   call orb2tpstr(NSYM,NBAS,NFRO,NOCC(1,1),NZERO,NZERO,NZERO,NSSH,NDEL,typestring)
@@ -365,7 +383,7 @@ else
   call WrVec_(OrbName,LuOut,What,nD-1,nSym,nBas,nBas,CMO(:,1),CMO(:,2),OccNo(:,1),OccNo(:,2),E_Or(:,1),E_Or(:,2),IndType,Note, &
               iWFtype)
 # ifdef _HDF5_
-  nZero = 0
+  nZero(:) = 0
   call mma_allocate(typestring,nnB)
   nSSh(1:nSym) = nBas(1:nSym)-nFro(1:nSym)-nOcc(1:nSym,1)-nDel(1:nSym)
   call orb2tpstr(NSYM,NBAS,NFRO,NOCC(1,1),NZERO,NZERO,NZERO,NSSH,NDEL,typestring)
@@ -409,7 +427,7 @@ else
   end if
   call WrVec_(OrbName,LuOut,What,0,nSym,nBas,nBas,CMOn,Dummy,Etan,Dummy,Epsn,Dummy,IndType,Note,iWFtype)
 # ifdef _HDF5_
-  IndTypeT = transpose(IndType)
+  IndTypeT(:,:) = transpose(IndType(:,:))
   call orb2tpstr(NSYM,NBAS,NFRO,IndTypeT(:,2),NZERO,IndTypeT(:,4),NZERO,IndTypeT(:,6),NDEL,typestring)
   call mh5_put_dset(wfn_tpidx,typestring)
   call mma_deallocate(typestring)

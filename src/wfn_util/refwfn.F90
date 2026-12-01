@@ -13,22 +13,18 @@ module refwfn
 
 use UnixInfo, only: ProgName
 use Molcas, only: MxLev
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
+integer(kind=iwp) :: IADR15(30), iq, L2ACT(MXLEV) = [(1,iq=1,MXLEV)], LEVEL(MXLEV) = [(1,iq=1,MXLEV)], refwfn_id
 logical(kind=iwp) :: refwfn_active = .false., refwfn_is_h5
 character(len=128) :: refwfn_filename
-integer(kind=iwp) :: refwfn_id, IADR15(30)
 
-integer(kind=iwp) :: iq
-integer(kind=iwp) :: L2ACT(MXLEV)=[(1,iq=1,MXLEV)]
-integer(kind=iwp) :: LEVEL(MXLEV)=[(1,iq=1,MXLEV)]
-
-public :: refwfn_active, refwfn_is_h5, refwfn_filename, refwfn_id, IADR15
-public :: refwfn_init, refwfn_close, refwfn_info, refwfn_data
-public :: L2Act, Level
+public :: IADR15, L2Act, Level, refwfn_active, refwfn_close, refwfn_data, refwfn_filename, refwfn_id, refwfn_info, refwfn_init, &
+          refwfn_is_h5
 
 contains
 
@@ -121,22 +117,21 @@ subroutine refwfn_info()
   use CI_Input, only: iSpin, nActel, nElec3, nHole1, STSym
   use caspt2_module, only: bName, header, IFQCAN, iRoot, lRoots, nBas, nConf, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, &
                            nSym, PotNuc, Title
-# ifdef _DMRG_
-  use qcmaquis_info, only: qcmaquis_info_init, qcm_group_names
-# endif
+  use qcmaquis_info, only: qcmaquis_info_init
 # ifdef _HDF5_
-  use mh5, only: mh5_fetch_attr, mh5_exists_attr, mh5_exists_dset, mh5_fetch_dset
+  use qcmaquis_info, only: qcm_group_names
+  use mh5, only: mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset
   use caspt2_module, only: nDet
 # endif
   use stdalloc, only: mma_allocate, mma_deallocate
-  use CI_States, only: CI_No_GAS, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph
+  use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_H5, CI_Space_Rd_JobIph
 
 # ifdef _HDF5_
-  character(len=1), allocatable :: typestring(:)
+  character, allocatable :: typestring(:)
 # endif
-  integer(kind=iwp) :: iSym, ref_nSym, ref_nBas(mxSym), IAD15
-  logical(kind=iwp) :: Found, GAS
+  integer(kind=iwp) :: IAD15, iSym, ref_nBas(mxSym), ref_nSym
   real(kind=wp) :: lWeight(mxRoot)
+  logical(kind=iwp) :: Found, GAS
 
   if (.not. refwfn_active) then
     write(u6,*) ' refwfn not yet activated, aborting!'
@@ -187,12 +182,10 @@ subroutine refwfn_info()
       call AbEnd()
     end if
     IFQCAN = 0
-#   ifdef _DMRG_
     if (mh5_exists_dset(refwfn_id,'QCMAQUIS_CHECKPOINT')) then
       call qcmaquis_info_init(1,nroots,-1)
       call mh5_fetch_dset(refwfn_id,'QCMAQUIS_CHECKPOINT',qcm_group_names(1)%states)
     end if
-#   endif
   else
 # endif
     ! Sizes in the GSLIST is counted in INTEGERS.
@@ -215,7 +208,6 @@ subroutine refwfn_info()
     call CI_Space_Rd_JobIph(refwfn_id,IADR15(19),Found,GAS)
   end if
   if (GAS) call CI_No_GAS(ProgName)
-  call CI_Space_Free()
   if (nSym /= ref_nSym) then
     write(u6,*) ' Number of irreps of the reference wavefunction'
     write(u6,*) ' does not match the data on the RunFile, abort!'
@@ -253,9 +245,9 @@ subroutine refwfn_data()
 # endif
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  integer(kind=iwp) :: I, IAD15, II, IDISK, ID, IAD, NEJOB, IT, NMAYBE, ISNUM
-  real(kind=wp) :: Root_Energies(mxRoot), AEMAX, E
-  real(kind=wp), allocatable :: tmp(:), ejob(:,:)
+  integer(kind=iwp) :: I, IAD, IAD15, ID, IDISK, II, ISNUM, IT, NEJOB, NMAYBE
+  real(kind=wp) :: AEMAX, E, Root_Energies(mxRoot)
+  real(kind=wp), allocatable :: ejob(:,:), tmp(:)
 
   if (.not. refwfn_active) then
     write(u6,*) ' refwfn not yet activated, aborting!'
@@ -310,7 +302,7 @@ subroutine refwfn_data()
             ! if this is a DMRG calculation we fake the CI array,
             ! for each state we store a CI array of one element
             ! on LUCIEX with a 1.0 inside
-            tmp(1) = 1.0_wp
+            tmp(1) = One
             call DDAFILE(LUCIEX,1,tmp,NCONF,ID)
           end if
         else
@@ -332,7 +324,7 @@ subroutine refwfn_data()
       if (ORBIN == 'TRANSFOR') then
         ! Dummy writes:
         do II=1,NSTATE
-           IDTCEX(II) = ID
+          IDTCEX(II) = ID
           call DDAFILE(LUCIEX,0,tmp,NCONF,ID)
         end do
       else
@@ -342,7 +334,7 @@ subroutine refwfn_data()
     else
       ! If this is Closed-shell or Hi-spin SCF case
       ! Just in case...
-      if (.not. DoCumulant .and. (NSTATE /= 1 .or. NCONF /= 1) .and. (.not. DMRG)) then
+      if ((.not. DoCumulant) .and. ((NSTATE /= 1) .or. (NCONF /= 1)) .and. (.not. DMRG)) then
         write(u6,*) ' readin_caspt2: A Closed-shell or Hi-spin SCF'
         write(u6,*) ' but nr of states is: NSTATE=',NSTATE
         write(u6,*) ' and nr of CSFs is    NCONF= ',NCONF
@@ -354,7 +346,7 @@ subroutine refwfn_data()
       ! their knickers into a twist:
       NCONF = 1
       call mma_allocate(tmp,NCONF,label='LCI')
-      tmp(1) = 1.0_wp
+      tmp(1) = One
       call DDAFILE(LUCIEX,1,tmp,NCONF,ID)
       call mma_deallocate(tmp)
     end if
@@ -376,8 +368,8 @@ subroutine refwfn_data()
   end if
 # endif
   ! If not properly initiated default to incremental indexation.
-  If (Level(1)==0) Level(1:Size(Level))=[(iq,iq=1,Size(Level))]
-  If (L2Act(1)==0) L2Act(1:Size(L2Act))=[(iq,iq=1,Size(L2Act))]
+  if (Level(1) == 0) Level(:) = [(iq,iq=1,size(Level))]
+  if (L2Act(1) == 0) L2Act(:) = [(iq,iq=1,size(L2Act))]
 
 # ifdef _HDF5_
   if (refwfn_is_h5) then
@@ -398,7 +390,7 @@ subroutine refwfn_data()
     ! table of energies/iteration is the last one with not all zeroes.
     NMAYBE = 0
     do IT=1,MXITER
-      AEMAX = 0.0_wp
+      AEMAX = Zero
       do I=1,MXROOT
         E = ejob(I,IT)
         AEMAX = max(AEMAX,abs(E))

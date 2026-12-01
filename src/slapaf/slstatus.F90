@@ -48,7 +48,7 @@ call mma_allocate(Lines,[-1,nLines],Label='Lines')
 ! Pick up previous energy
 
 if (kIter == 1) then
-  Lines(:) = ' '
+  Lines(:) = ''
   iter = 1
   write(Lines(-1),'(A)') '                       Energy     Grad      Grad              Step                 Estimated   '// &
                          'Geom       Hessian'
@@ -117,8 +117,6 @@ end do
 !                                                                      *
 call Put_cArray('Slapaf Info 3',Lines(-1),(nLines+2)*128)
 call mma_deallocate(Lines)
-
-return
 
 100 format(I3,F16.8,F12.8,2(F9.6,1X),A8,F9.6,A1,1X,A8,F16.8,1X,A,1X,A,1X,A)
 

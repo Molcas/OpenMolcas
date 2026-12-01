@@ -15,30 +15,22 @@
 
 subroutine DWDens_RASSCF(CMO,D1A,RCT_FS,IFINAL)
 
-use RAS_CI_Dens, only: RAS_PDMs
-use rasscf_global, only: DoDMRG, Ener, IADR15, IROOT, ITER, lRoots, NAC, NACPAR, NACPR2, nRoots
+use RAS_Solver, only: Solver_State_RDMs
+use rasscf_global, only: Ener, IADR15, IROOT, ITER, lRoots, NAC, NACPAR, NACPR2, nRoots
 use DWSol, only: DWSol_pos, DWSol_wgt, W_SOLV
-use CI_Input, only: iDoGAS
 use rasscf_files, only: JOBIPH
 use CI_Input, only: NACTEL
-use rasscf_global, only: NCONF
-use CI_Info, only: CI_St
-use sxci, only: IDXSX
-#ifdef _DMRG_
-use rasscf_global, only: RF1, RF2, TwoRDM_qcm
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(in) :: CMO(*)
 real(kind=wp), intent(out) :: D1A(NACPAR), RCT_FS(NACPAR)
 integer(kind=iwp), intent(in) :: IFINAL
-integer(kind=iwp) :: i, iDisk, iOpt, ITERcurr, j, jDisk
+integer(kind=iwp) :: i, ITERcurr, j, jDisk
 real(kind=wp) :: rdum(1), wgt
-real(kind=wp), allocatable :: CIVEC(:), DA_ave(:), DS_ave(:), DStmp(:), Dtmp(:), DX(:), PAtmp(:), PTmp(:)
-integer(kind=iwp), parameter :: istate = 1
+real(kind=wp), allocatable :: DA_ave(:), DS_ave(:), DStmp(:), Dtmp(:), DX(:), PAtmp(:), PTmp(:)
 
 call mma_allocate(DA_ave,NACPAR,Label='DA_ave')
 call mma_allocate(DS_ave,NACPAR,Label='DS_ave')
@@ -65,60 +57,28 @@ if ((iFinal == 0) .or. (iFinal == 1)) then
     DS_ave(:) = DS_ave(:)+wgt*RCT_FS(:)
   end do
 else if (iFinal == 2) then
-  call mma_allocate(CIVEC,NCONF,Label='CIVEC')
+  ! the densities of the states of the current solution, from the CI solver
   call mma_allocate(Dtmp,NAC**2,Label='Dtmp')
   call mma_allocate(DStmp,NAC**2,Label='DStmp')
   call mma_allocate(Ptmp,NACPR2,Label='Ptmp')
-
-  iDisk = IADR15(4)
+  call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
   do i=1,lRoots
     j = DWSol_pos(i,IROOT)
-    if (NACTEL == 0) then
-      CIVEC(1) = One
-    else
-      if (.not. doDMRG) then
-        iOpt = 2
-        ! load back one CI vector at the time
-        call DDafile(JOBIPH,iOpt,CIVEC,nConf,iDisk)
-      end if
-    end if
     if (j == 0) cycle
     wgt = W_SOLV(j)
-
-    ! compute density matrices
-
-    if (NAC >= 1) then
-      if (NACTEL == 0) then
-        Dtmp(:) = Zero
-        DStmp(:) = Zero
-        Ptmp(:) = Zero
-      else if (doDMRG) then
-#       ifdef _DMRG_
-        ! copy the DMs from d1rf/d2rf for ipcmroot
-        Dtmp(:) = rf1(1:NACPAR)
-        if (twordm_qcm) Ptmp(:) = rf2(1:NACPR2)
-        DStmp(:) = Zero
-#       endif
-      else
-        call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
-        call RAS_PDMs(CIVEC,size(CIVEC),D=Dtmp,SD=DStmp,P=Ptmp,PA=PAtmp,nD=NAC**2,nP=NACPR2)
-        if ((CI_St(istate)%IFRAS > 2) .or. (iDoGAS)) then
-          call CISX(IDXSX,Dtmp,DStmp,Ptmp,PAtmp)
-        end if
-        call mma_deallocate(PAtmp)
-      end if ! doDMRG/doBLOK or CI
+    if ((NAC >= 1) .and. (NACTEL > 0)) then
+      call Solver_State_RDMs(i,Dtmp,DStmp,Ptmp,PAtmp)
     else
       Dtmp(:) = Zero
       DStmp(:) = Zero
-      Ptmp(:) = Zero
     end if
     DA_ave(1:NACPAR) = DA_ave(1:NACPAR)+wgt*Dtmp(1:NACPAR)
     DS_ave(1:NACPAR) = DS_ave(1:NACPAR)+wgt*DStmp(1:NACPAR)
   end do
+  call mma_deallocate(PAtmp)
   call mma_deallocate(DStmp)
   call mma_deallocate(Dtmp)
   call mma_deallocate(Ptmp)
-  call mma_deallocate(CIVEC)
 end if
 
 ! Construct D-ACTIVE AND D-INACTIVE IN AO BASIS

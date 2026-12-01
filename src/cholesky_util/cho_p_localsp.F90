@@ -10,7 +10,6 @@
 !***********************************************************************
 
 function Cho_P_LocalSP(iShlAB)
-!
 ! Purpose: return local shell pair corresponding to global shell
 !          pair iShlAB (returns 0 if not found).
 

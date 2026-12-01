@@ -42,6 +42,4 @@ do ib=1,a%d(0,5)
 
 end do
 
-return
-
 end subroutine cct3_noperm

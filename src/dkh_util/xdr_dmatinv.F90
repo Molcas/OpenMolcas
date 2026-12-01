@@ -38,6 +38,4 @@ call mma_deallocate(Tmp)
 if (isCloneQ) call check_parallel_data(a,n*n,isCloneQ,'S')
 #endif
 
-return
-
 end subroutine XDR_dmatinv

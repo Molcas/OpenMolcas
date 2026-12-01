@@ -20,6 +20,7 @@ subroutine DKRelint_DP()
 !       exact decoupling X2C method &
 !       exact decoupling BSS method.
 
+use Index_Functions, only: nTri_Elem
 use Basis_Info, only: dbsc, icent, lmag, lnang, nAngr, nBas, nBasisr, ncnttp, nPrimr, nrBas, nrSym, rCof, rExp
 use DKH_Info, only: cLightAU, iRelae, LDKroll, radiLD
 use Symmetry_Info, only: nIrrep
@@ -39,10 +40,10 @@ real(kind=wp) :: rCofi, rCofj, rEpsilon, rExpi, rExpj, rI, rNorm, rSum, VELIT
 logical(kind=iwp) :: DoFullLT
 !character(len=3) :: paramtype
 character(len=8) :: Label, pXpLbl
-integer(kind=iwp), allocatable :: indx(:), Loc(:), Map(:), Ind(:,:)
-real(kind=wp), allocatable :: iK(:), SS(:), V(:), pVp(:), K_Save(:), K_Done(:), U_L(:), U_S(:), X(:), pXp(:), Prop(:), Pmag(:), &
-                              Y(:), P(:), G(:), Ev2(:,:), Eig(:,:), Sinv(:,:), Ew(:), E(:), Aa(:), Rr(:), Tt(:), Re1r(:,:), &
-                              Auxi(:,:), Tmp(:), Even1(:,:), Pvpt(:), Bu(:), H(:), H_nr(:), H_temp(:)
+integer(kind=iwp), allocatable :: Ind(:,:), indx(:), Loc(:), Map(:)
+real(kind=wp), allocatable :: Aa(:), Auxi(:,:), Bu(:), E(:), Eig(:,:), Ev2(:,:), Even1(:,:), Ew(:), G(:), H(:), H_nr(:), &
+                              H_temp(:), iK(:), K_Done(:), K_Save(:), P(:), Pmag(:), Prop(:), pVp(:), Pvpt(:), pXp(:), Re1r(:,:), &
+                              Rr(:), Sinv(:,:), SS(:), Tmp(:), Tt(:), U_L(:), U_S(:), V(:), X(:), Y(:)
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: nProp_Int
 
@@ -107,9 +108,7 @@ do iCnttp=1,nCnttp
         if (iprint >= 10) write(u6,*) ' rNorm',kAng,rNorm
         do iExp=1,nPrimr(kAng)
           rCof(kCof+iExp) = rCof(kCof+iExp)*rNorm
-          if (iprint >= 10) then
-            write(u6,'(a24,f20.6)') ' normalized coefficients',rCof(kCof+iExp)
-          end if
+          if (iprint >= 10) write(u6,'(a24,f20.6)') ' normalized coefficients',rCof(kCof+iExp)
         end do
         kCof = kCof+nPrimr(kAng)
       end do
@@ -177,9 +176,9 @@ iSizes = 0
 iSizec = 0
 iibas = 0
 do L=0,nSym-1
-  iSizep = iSizep+nBas(L)*(nBas(L)+1)/2
+  iSizep = iSizep+nTri_Elem(nBas(L))
   iSizes = iSizes+nBas(L)*nBas(L)
-  iSizec = iSizec+nrBas(L+1)*(nrBas(L+1)+1)/2
+  iSizec = iSizec+nTri_Elem(nrBas(L+1))
   iibas = iibas+nbas(L)
 end do
 if (iPrint >= 10) write(u6,*) ' iSizep',iSizep
@@ -201,7 +200,7 @@ if (iRC /= 0) then
 end if
 nComp = 1
 if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],SS)
-Label = 'Attract '
+Label = 'Attract'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,V,lOper)
 if (iRC /= 0) then
@@ -210,7 +209,7 @@ if (iRC /= 0) then
   call Abend()
 end if
 if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],V)
-Label = 'Kinetic '
+Label = 'Kinetic'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,iK,lOper)
 if (iRC /= 0) then
@@ -219,7 +218,7 @@ if (iRC /= 0) then
   call Abend()
 end if
 if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],iK)
-Label = 'pVp     '
+Label = 'pVp'
 iRC = -1
 call RdOne(iRC,iOpt,Label,iComp,pVp,lOper)
 if (iRC /= 0) then
@@ -302,9 +301,7 @@ if (IRELAE >= 100) then
     DoFullLT = .true.
     if (radiLD == Zero) DoFullLT = .false.
     if (DoFullLT) then
-      if ((relmethod == 1) .and. (xorder == 0)) then
-        xorder = dkhorder
-      end if
+      if ((relmethod == 1) .and. (xorder == 0)) xorder = dkhorder
       write(u6,'(A)') '   DLU Local Transformation'
     else
       write(u6,'(A)') '   DLH Local Transformation'
@@ -319,7 +316,7 @@ if (IRELAE >= 100) then
 
   do L=0,nSym-1
     n = nBas(L)
-    iSize = n*(n+1)/2
+    iSize = nTri_Elem(n)
     if (iSize == 0) cycle
     !                                                                  *
     !*******************************************************************
@@ -455,7 +452,7 @@ if (IRELAE >= 100) then
         ks = 1
         do L=0,nSym-1
           n = nBas(L)
-          iSize = n*(n+1)/2
+          iSize = nTri_Elem(n)
           if (iSize == 0) cycle
 
           ! Skip if the propetry operator does not have a total
@@ -560,9 +557,7 @@ if (IRELAE >= 100) then
   call mma_deallocate(K_Done)
   call mma_deallocate(U_L)
   call mma_deallocate(U_S)
-  if (LDKroll) then
-    call mma_deallocate(indx)
-  end if
+  if (LDKroll) call mma_deallocate(indx)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -577,12 +572,12 @@ else
   !*********************************************************************
   !                                                                    *
   !      Loop over the symmetry blocks
-  !
+
   rEpsilon = 1.0e-10_wp
   k = 1
   do L=0,nSym-1
     n = nBas(L)
-    iSize = n*(n+1)/2
+    iSize = nTri_Elem(n)
     if (iSize == 0) cycle
     ! Allocate
 
@@ -659,7 +654,7 @@ call lesw(SS,iSizec,1,1400,0)
 call daxpy_(iSizec,-One,SS,1,H,1)
 call writem(H,iSizec+2,1,1410,0,'POT')
 ! reset contracted basis size
-nBas(:) = nBas_Cont
+nBas(:) = nBas_Cont(:)
 call mma_deallocate(iK)
 call mma_deallocate(SS)
 call mma_deallocate(V)
@@ -685,7 +680,7 @@ if (iRC /= 0) call Error()
 
 call OneBas('PRIM')
 
-Label = 'Kinetic '
+Label = 'Kinetic'
 iComp = 1
 call RdOne(iRC,iOpt,Label,iComp,SS,lOper)
 if (iRC /= 0) then
@@ -693,7 +688,7 @@ if (iRC /= 0) then
   write(u6,'(A,A)') 'Label=',Label
   call Abend()
 end if
-Label = 'Attract '
+Label = 'Attract'
 call RdOne(iRC,iOpt,Label,iComp,V,lOper)
 if (iRC /= 0) then
   write(u6,*) 'DKRelInt: Error reading from ONEINT'
@@ -781,7 +776,7 @@ if (iPrint >= 20) call PrMtrx(Label,[lOper],nComp,[1],H)
 
 iRC = -1
 call WrOne(iRC,iOpt,Label,1,H,lOper)
-Label = 'OneHam  '
+Label = 'OneHam'
 call WrOne(iRC,iOpt,Label,1,H,lOper)
 if (iRC /= 0) then
   write(u6,*) 'DKRelInt: Error reading from ONEINT'
@@ -809,8 +804,6 @@ call mma_deallocate(pVp)
 call mma_deallocate(H)
 call mma_deallocate(H_nr)
 call mma_deallocate(H_temp)
-
-return
 
 contains
 

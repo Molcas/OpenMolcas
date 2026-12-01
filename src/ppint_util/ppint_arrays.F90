@@ -19,6 +19,6 @@ private
 integer(kind=iwp), allocatable :: lmf(:), lml(:), lmnv(:,:), lmx(:), lmy(:), lmz(:)
 real(kind=wp), allocatable :: binom(:), dfac(:), hpt(:), hwt(:), zlm(:)
 
-public :: binom, dfac, lmf, lml, lmnv, lmx, lmy, lmz, hpt, hwt, zlm
+public :: binom, dfac, hpt, hwt, lmf, lml, lmnv, lmx, lmy, lmz, zlm
 
-end module
+end module ppint_arrays

@@ -36,8 +36,8 @@ private
 
 integer(kind=iwp) :: NAES(8), NASH(8), NASHT, NBASF(8), NBMX, NBSQ, NBSQPR(8), NBST, NBTRI, NCMO, NDEL(8), NFRO(8), NISH(8), &
                      NISHT, NOSH(8), NOSHT, NSSH(8), NSSHT, NSXY, NTDMAB, NTDMZZ, NTRA
-character(len=8) :: WFTYPE
 real(kind=wp) :: ChFracMem, ENUC
+character(len=8) :: WFTYPE
 
 public :: ChFracMem, ENUC, NAES, NASH, NASHT, NBASF, NBMX, NBSQ, NBSQPR, NBST, NBTRI, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NOSHT, &
           NSSH, NSSHT, NSXY, NTDMAB, NTDMZZ, NTRA, WFTYPE

@@ -59,6 +59,4 @@ do iCntrc=1,nCntrc-1
 end do
 #endif
 
-return
-
 end subroutine OrdExpD2C

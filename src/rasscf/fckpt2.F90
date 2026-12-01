@@ -41,11 +41,9 @@ use CI_Input, only: NRS1, NRS2, NRS3
 use mh5, only: mh5_close_dset, mh5_create_dset_int, mh5_create_dset_real, mh5_create_file, mh5_put_dset
 use fciqmc, only: tNonDiagStochPT2, tPrepStochCASPT2
 use RASWfn, only: wfn_mocoef
+#endif
+use RAS_Solver, only: Set_Active_Fock_Diagonal
 use stdalloc, only: mma_allocate, mma_deallocate
-#endif
-#ifdef _ENABLE_CHEMPS2_DMRG_
-use rasscf_global, only: NAC
-#endif
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -59,12 +57,6 @@ integer(kind=iwp) :: i, I_F, iAd15, IB, iBas, ID, IFD, II, ioff, iPrLev, IST, IS
                      NAB, NABT, NAO, NAT, NB, NBF, NBT, NDNB, NDO, NEO, NEO1, NFNB, NFO, NI, NI1, NIJ, NIO, NIO1, NJ, NO1, NOC, &
                      NOO, NP, NPQ, NQ, NR1, NR11, NR2, NR21, NR3, NR31, NT, NT1, NTT, NTU, NTUT, NU, NUT
 real(kind=wp) :: FMIN
-#ifdef _ENABLE_CHEMPS2_DMRG_
-integer(kind=iwp) :: iChMolpro(8), ifock, iOrb, LuFck, nOrbTot
-character(len=3) :: Label
-integer(kind=iwp), allocatable :: OrbSym(:)
-integer(kind=iwp), external :: IsFreeUnit
-#endif
 #ifdef _HDF5_
 integer(kind=iwp) :: dset_id, file_id, idx, k, nActOrb, nOrbCount, offset
 integer(kind=iwp), allocatable :: indices(:,:)
@@ -100,33 +92,6 @@ if (tPrepStochCASPT2 .or. tNonDiagStochPT2) then
 end if
 #endif
 
-#ifdef _ENABLE_CHEMPS2_DMRG_
-ifock = 1
-norbtot = sum(nAsh(1:nsym))
-
-! Get character table to convert MOLPRO symmetry format
-call MOLPRO_ChTab(nSym,Label,iChMolpro)
-
-! Convert orbital symmetry into MOLPRO format
-call mma_allocate(OrbSym,NAC,Label='OrbSym')
-iOrb = 1
-do iSym=1,nSym
-  OrbSym(iOrb:iOrb+NASH(iSym)-1) = iChMolpro(iSym)
-  iOrb = iOrb+NASH(iSym)
-end do
-
-LuFCK = isFreeUnit(27)
-!open(LuFCK,file='FOCK_CHEMPS2',action='write' status='replace')
-call molcas_open(LuFCK,'FOCK_CHEMPS2')
-write(LuFCK,'(1X,A12,I2,A1)') '&FOCK NACT= ',norbtot,','
-write(LuFCK,'(2X,A7)',advance='NO') 'ORBSYM='
-do iOrb=1,norbtot
-  write(LuFCK,'(I1,A1)',advance='NO') OrbSym(iOrb),','
-end do
-write(LuFCK,*)
-write(LuFCK,*) '/'
-call mma_deallocate(OrbSym)
-#endif
 
 do ISYM=1,NSYM
   NBF = NBAS(ISYM)
@@ -255,14 +220,6 @@ do ISYM=1,NSYM
       end if
       call DGEACC(One,VEC,NR1,'N',CMOX(1+N_OT*NIO+NIO),N_OT,NR1,NR1)
 
-#     ifdef _ENABLE_CHEMPS2_DMRG_
-      II = 0
-      NO1 = IB+NFO+NIO
-      do NT=1,NR1
-        write(LuFCK,'(1X,ES23.16E2,I4,I4)') FDIAG(NO1+NT),ifock,ifock
-        ifock = ifock+1
-      end do
-#     endif
     end if ! NR1
 
     !*******************************************************************
@@ -345,14 +302,6 @@ do ISYM=1,NSYM
       end if
 #     endif
 
-#     ifdef _ENABLE_CHEMPS2_DMRG_
-      II = 0
-      NO1 = IB+NFO+NIO+NR1
-      do NT=1,NR2
-        write(LuFCK,'(1X,ES23.16E2,I4,I4)') FDIAG(NO1+NT),ifock,ifock
-        ifock = ifock+1
-      end do
-#     endif
     end if ! NR2
 
     !*******************************************************************
@@ -404,14 +353,6 @@ do ISYM=1,NSYM
       end if
       call DGEACC(One,VEC,NR3,'N',CMOX(1+N_OT*(NIO+NR1+NR2)+NIO+NR1+NR2),N_OT,NR3,NR3)
 
-#     ifdef _ENABLE_CHEMPS2_DMRG_
-      II = 0
-      NO1 = IB+NFO+NIO+NR1+NR2
-      do NT=1,NR3
-        write(LuFCK,'(1X,ES23.16E2,I4,I4)') FDIAG(NO1+NT),ifock,ifock
-        ifock = ifock+1
-      end do
-#     endif
     end if ! NR3
 
   end if ! NAO
@@ -552,9 +493,8 @@ if (tPrepStochCASPT2 .or. tNonDiagStochPT2) then
 end if
 #endif
 
-#ifdef _ENABLE_CHEMPS2_DMRG_
-close(LuFCK)
-#endif
+! the active Fock matrix of the pseudo-canonical orbitals, for the CI solver
+call Set_Active_Fock_Diagonal(FDIAG)
 if (IPRLEV >= VERBOSE) then
   write(u6,*) ' Diagonal elements of the Fock matrix in FCKPT2:'
   write(u6,'(1X,10F11.6)') (FDIAG(I),I=1,NTOT)

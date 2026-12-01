@@ -23,8 +23,8 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nb, jz
-logical(kind=iwp), intent(in) :: dotran
 real(kind=wp), intent(inout) :: lt(jz), ut(jz)
+logical(kind=iwp), intent(in) :: dotran
 integer(kind=iwp) :: im, jm, km, lm
 
 do im=1,nb

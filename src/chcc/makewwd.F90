@@ -53,6 +53,4 @@ else
   call MakeWwdHlp2(Ww,W1,dima,dimbe,dimga)
 end if
 
-return
-
 end subroutine MakeWwd

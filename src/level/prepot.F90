@@ -57,11 +57,11 @@ integer(kind=iwp), intent(in) :: NPP, OMEGA, PPAR, QPAR, NSR, NLR, MMLR(3), NCMM
 real(kind=wp), intent(in) :: RR(NPP), VLIM, DSCM, REQ, RREF, PARM(4), CMM(3), RHOAB
 real(kind=wp), intent(inout) :: RM2(NPP), CNN
 real(kind=wp), intent(out) :: VV(NPP)
+integer(kind=iwp), parameter :: NTPMX = 1600
 integer(kind=iwp) :: I, INPTS, J, JWR, LPPOT, LWR, NLIN, NROW, NTP
+integer(kind=iwp), save :: ILR, IR2, NUSE
 real(kind=wp) :: D1V(3), D1VB(3), D2V(3), EFACT, RFACT, RH, RWR(3), RWRB(3), VSHIFT, VWR(3), VWRB(3)
 ! Save variables needed for 'subsequent' LNPT <= 0 calls
-integer(kind=iwp), parameter :: NTPMX = 1600
-integer(kind=iwp), save :: ILR, IR2, NUSE
 real(kind=wp), save :: XI(NTPMX), YI(NTPMX)
 
 D2V(:) = Zero
@@ -280,10 +280,10 @@ else
   !do I=1,3
   !  write(u6,*) RR(I)
   !end do
-  write(u6,*) ''
+  write(u6,*)
   write(u6,*) 'Exiting prepot'
   write(u6,*) 'Entering potgen'
-  write(u6,*) ''
+  write(u6,*)
   ! VV is not yet defined.
   call POTGEN(LNPT,NPP,VLIM,RR,RM2,VV,NCN,CNN,PPAR,QPAR,NSR,NLR,DSCM,REQ,RREF,PARM,MMLR,CMM,NCMM,IVSR,IDSTT,RHOAB)
   !call POTGEN(LNPT,NPP,IAN1,IAN2,IMN1,IMN2,VLIM,RR,RM2,VV,NCN,CNN)
@@ -334,8 +334,6 @@ if (LPPOT /= 0) then
   end if
 end if
 if (LNPT > 0) write(u6,624)
-
-return
 
 600 format(' State has  OMEGA=',i2,'   and energy asymptote:   Y(lim)=',F12.4,'(cm-1)')
 602 format(/' **** ERROR in dimensioning of arrays required',' by GENINT;   No. input points ',I5,' > NTPMX =',I4)

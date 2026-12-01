@@ -12,7 +12,7 @@
 subroutine READCI(ISTATE,iStateX,NCI,CI)
 
 use rassi_aux, only: ipglob
-use CI_States, only: CI_PrWF
+use CI_Lib_States, only: CI_PrWF
 use rassi_global_arrays, only: JBNUM, LROOT
 use Cntrl, only: CITHR, IRREP, iTOC15, JBNAME, LuIph, MLTPLT, NSTATE, PRCI
 use Molcas, only: MxRoot
@@ -28,7 +28,7 @@ integer(kind=iwp), intent(in) :: ISTATE, iStateX, NCI
 real(kind=wp), intent(out) :: CI(NCI)
 integer(kind=iwp) :: I, IAD, IDISK, JOB, LROOT1, LSYM, LUDUM
 #ifdef _HDF5_
-integer(kind=iwp) :: refwfn_id, IDXCI
+integer(kind=iwp) :: IDXCI, refwfn_id
 integer(kind=iwp), allocatable :: root2state(:)
 #endif
 

@@ -68,6 +68,4 @@ call mma_deallocate(tmp1)
 call mma_deallocate(tmp2)
 call mma_deallocate(itmp)
 
-return
-
 end subroutine mxinv_cvb

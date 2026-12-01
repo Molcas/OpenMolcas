@@ -22,7 +22,7 @@ subroutine DrvEMB_(nh1,KSDFT,Do_Grad,Grad,nGrad,DFTFOCK)
 !***********************************************************************
 !***********************************************************************
 
-use OFembed, only: Xsigma, dFMD
+use OFembed, only: dFMD, Xsigma
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -35,7 +35,7 @@ real(kind=wp), intent(out) :: Grad(nGrad)
 character(len=4), intent(in) :: DFTFOCK
 integer(kind=iwp) :: i, iSpin, kSpin, nD, nFckDim
 real(kind=wp) :: d_Alpha, d_Beta, DSpn, DTot, Energy_NAD, Fakt_, Func_A, Func_AB, Func_B, Func_X
-real(kind=wp), allocatable :: Grad_A(:), F_DFT(:,:), D_DS(:,:), Fcorr(:,:)
+real(kind=wp), allocatable :: D_DS(:,:), F_DFT(:,:), Fcorr(:,:), Grad_A(:)
 real(kind=wp), external :: Xlambda
 
 !                                                                      *
@@ -114,10 +114,8 @@ call Get_dArray_chk('D1ao',D_DS(1,3),nh1)
 !call RecPrt('D_DS(1,3)',' ',D_DS(1,3),nh1,1)
 
 call Get_iScalar('Multiplicity',iSpin)
-if ((iSpin == 1) .and. (kSpin /= 1)) then
-  call WarningMessage(0,' Non-singlet environment perturbation on singlet state!'// &
-                      ' Spin-components of the OFE potential will be averaged.')
-end if
+if ((iSpin == 1) .and. (kSpin /= 1)) call WarningMessage(0,' Non-singlet environment perturbation on singlet state!'// &
+                                                         ' Spin-components of the OFE potential will be averaged.')
 
 ! Get the spin density matrix of A
 
@@ -191,7 +189,5 @@ call wrap_DrvNQ(KSDFT,F_DFT,nFckDim,Func_AB,D_DS,nh1,nFckDim,Do_Grad,Grad,nGrad,
 
 call mma_deallocate(F_DFT)
 call mma_deallocate(D_DS)
-
-return
 
 end subroutine DrvEMB_

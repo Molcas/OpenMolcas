@@ -29,13 +29,14 @@ subroutine PGet2_RI3(iCmp,jBas,kBas,lBas,iAO,iAOst,nijkl,PSO,nPSO,DSO,nDSO,ExFac
 
 use Index_Functions, only: iTri, nTri_Elem
 use SOAO_Info, only: iAOtSO
-use pso_stuff, only: AOrb, lPSO, nnP, Thpkl
+use pso_stuff, only: AOrb, DVar, lPSO, nnP, Thpkl, U_k
 #ifdef _DEBUGPRINT_
 use pso_stuff, only: D0, iD0Lbl
 #endif
 use Basis_Info, only: nBas, nBas_Aux
 use Symmetry_Info, only: Mul, nIrrep
-use RI_glob, only: BklK, CijK, CilK, CMOi, iAdrCVec, iOff_Ymnij, LuCVector, nAvec, nChOrb, nIJR, nYmnij, tbvec, Yij, Ymnij
+use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Gather, CVec_Read, iAdrCVec, iMP2prpt, iOff_Ymnij, LuBVector, nAvec, nChOrb, &
+                   nIJR, nYmnij, Yij, Ymnij
 use Constants, only: Zero, One, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -43,14 +44,17 @@ implicit none
 integer(kind=iwp), intent(in) :: iCmp(4), jBas, kBas, lBas, iAO(4), iAOst(4), nijkl, nPSO, nDSO, mV_k, nSA, nAct(0:7)
 real(kind=wp), intent(out) :: PSO(nijkl,nPSO), PMax
 real(kind=wp), intent(in) :: DSO(nDSO,nSA), ExFac, CoulFac, V_k(mV_k,nSA), Zpk(*)
-integer(kind=iwp) :: i, i2, i3, i4, iAdr, ij, ik, il, imo, iMO1, iMO2, Indkl, iSO, iThpkl, iVec, j, j2, j23, j3, j4, jAOj, jC, &
-                     jmo, jp, js, jSO, jSO_off, jSOj, jSym(0:7), k, kAct, kAOk, kmo, ks, kSO, kSOk, kSym(0:7), l, lAct, lAOl, &
-                     lCVec, lda, lmo, lOper, ls, lSO, lSOl, lSym(0:7), MemSO2, mijkl, n2j, nCumnnP(0:7), nCumnnP2(0:7), nJ, njSym, &
-                     nk, nkSym, nl, nlSym, ntmp
+integer(kind=iwp) :: i, i2, i3, i4, iAdr, iAdrBo(0:7), iBMP2, ik, ikl, il, ilk, imo, iMO1, iMO2, Indkl, iOffLRbS(0:7,0:7), iS, &
+                     iSO, iThpkl, iVec, j, j2, j23, j2s, j3, j4, jAOj, jp, js, jSO, jSO_off, jSOj, jSym(0:7), k, kAct, kAOk, &
+                     kBslot(0:7), kmo, ks, kSO, kSOk, kSym(0:7), l, lAct, lAOl, lBVec, lCVec, lda, lmo, lOper, ls, lSO, lSOl, &
+                     lSym(0:7), mBMP2, MemSO2, mijkl, nCumnnP(0:7), nCumnnP2(0:7), nJ, njSym, nk, nkSym, nl, nLRbS(0:7), nlSym, &
+                     ntmp, NumAuxS
+real(kind=wp) :: B1, B2
+logical(kind=iwp) :: DoMP2
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iSym
 #endif
-real(kind=wp) :: Cpu, Cpu1, Cpu2, ExFac_, Fac, temp, tmp, Wall, Wall1, Wall2
+real(kind=wp) :: ExFac_, Fac, temp, tmp
 real(kind=wp), pointer :: Xki(:), Xli(:)
 integer(kind=iwp), external :: iPntSO
 real(kind=wp), external :: ddot_
@@ -76,13 +80,43 @@ write(u6,*) 'jbas,kbas,lbas=',jBas,kBas,lBas
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-call CWTime(Cpu1,Wall1)
 
 Fac = Quart
 lOper = 1
 PMax = Zero
 iSO = 1
 PSO(:,:) = Zero
+
+! MP2: layout of the back-transformed 3-center MP2 densities B-tilde
+! (files BMP2V3/4, written by Mult_with_Q_MP2). For an auxiliary function
+! of irrep iS there is one vector of nLRbS(iS) = sum_j nBas(j)*nBas(j x iS)
+! elements; block (j,k=j x iS) is nBas(j) x nBas(k) (j fastest) and starts
+! at iOffLRbS(iS,j). The vectors of irrep iS start at file address
+! iAdrBo(iS) (no dummy function except in irrep 0).
+! In memory (BMP2) the jBas vectors of one auxiliary component are held for
+! all irreps in which that component has an SO, irrep j2 at offset
+! kBslot(j2); they are read once per component i2 because the irrep loop
+! (js) is inside the i3/i4 loops. The buffer is allocated in
+! Drvg1_3Center_RI with this bound.
+
+DoMP2 = iMP2prpt == 2
+mBMP2 = 0
+if (DoMP2) then
+  iBMP2 = 1
+  do iS=0,nIrrep-1
+    nLRbS(iS) = 0
+    do j=0,nIrrep-1
+      k = Mul(iS+1,j+1)-1
+      iOffLRbS(iS,j) = nLRbS(iS)
+      nLRbS(iS) = nLRbS(iS)+nBas(j)*nBas(k)
+    end do
+    iAdrBo(iS) = iBMP2
+    NumAuxS = nBas_Aux(iS)
+    if (iS == 0) NumAuxS = NumAuxS-1
+    iBMP2 = iBMP2+nLRbS(iS)*NumAuxS
+  end do
+  mBMP2 = size(BMP2,1)
+end if
 
 if (lPSO) then
   nCumnnP(0) = 0
@@ -110,6 +144,28 @@ do i2=1,iCmp(2)
       njSym = njSym+1
     end if
   end do
+
+  if (DoMP2) then
+    ! Read the B-tilde vectors of the jBas auxiliary SOs of this
+    ! component in each irrep.
+    kBslot(:) = 0
+    lBVec = 0
+    do js=0,njSym-1
+      j2s = jSym(js)
+      kBslot(j2s) = lBVec
+      lBVec = lBVec+nLRbS(j2s)*jBas
+    end do
+    if (lBVec > mBMP2) call SysAbendMsg('PGet2_RI3','BMP2 too small',' ')
+    do js=0,njSym-1
+      j2s = jSym(js)
+      if (nLRbS(j2s) == 0) cycle
+      jSO_off = iAOtSO(iAO(2)+i2,j2s)+iAOst(2)-nBas(j2s)
+      iAdr = iAdrBo(j2s)+nLRbS(j2s)*(jSO_off-1)
+      call dDaFile(LuBVector(1),2,BMP2(1+kBslot(j2s):,1),nLRbS(j2s)*jBas,iAdr)
+      iAdr = iAdrBo(j2s)+nLRbS(j2s)*(jSO_off-1)
+      call dDaFile(LuBVector(2),2,BMP2(1+kBslot(j2s):,2),nLRbS(j2s)*jBas,iAdr)
+    end do
+  end if
   do i3=1,iCmp(3)
     nkSym = 0
     do j=0,nIrrep-1
@@ -241,34 +297,16 @@ do i2=1,iCmp(2)
 
               lCVec = nIJR(j3+1,j4+1,iSO)*jBas
               iAdr = iAdrCVec(j2+1,j3+1,1)+nIJR(j3+1,j4+1,iSO)*(jSO_Off-1)
-              call dDaFile(LuCVector(j2+1,1),2,Cijk,lCVec,iAdr)
+              call CVec_Read(j2+1,1,Cijk,lCVec,iAdr)
               !call RecPrt('C(ij,K)',' ',CijK,nIJR(j3+1,j4+1,iSO),jBas)
 
               ! Extract only those C_kl^Js for which we deem k and l
               ! to belong to the shell-pair and to be of
               ! significance. Use temporary memory location at CilK.
 
-              if (nk*nl < nChOrb(j3,iSO)*nChOrb(j4,iSO)) then
-                ij = 1
-                do j=1,nl
-                  jmo = Ymnij(1)%A(j+iOff_Ymnij(j4+1,1))
-                  do i=1,nk
-                    imo = Ymnij(1)%A(i+iOff_Ymnij(j3+1,1))
-
-                    jC = imo+nChOrb(j3,iSO)*(jmo-1)
-
-                    ! For this particular ij combination pick the whole row.
-
-                    call dcopy_(jBas,CijK(jC),nChOrb(j3,iSO)*nChOrb(j4,iSO),CilK(ij),nk*nl)
-                    ij = ij+1
-                  end do
-                end do
-
-                ! Copy back to original memory position.
-
-                n2j = nk*nl*jBas
-                CijK(1:n2j) = CilK(1:n2j)
-              end if
+              if (nk*nl < nChOrb(j3,iSO)*nChOrb(j4,iSO)) &
+                call CVec_Gather(nk,Ymnij(1)%A(iOff_Ymnij(j3+1,1)+1:iOff_Ymnij(j3+1,1)+nk),nChOrb(j3,iSO),nl, &
+                                 Ymnij(1)%A(iOff_Ymnij(j4+1,1)+1:iOff_Ymnij(j4+1,1)+nl),nChOrb(j4,iSO),jBas,CijK,CilK)
 
               ! Transform according to Eq. 16 (step 4) and
               ! generate B_kl^J. This is a transformation from
@@ -295,9 +333,7 @@ do i2=1,iCmp(2)
                   iMO1 = 1
                   iMO2 = 1
                   if (iVec == 2) iMO2 = 2
-                  if (iVec == 4) then
-                    iMO1 = 2
-                  end if
+                  if (iVec == 4) iMO1 = 2
 
                   do jAOj=0,jBas-1
                     jSOj = jSO+jAOj-nBas(j2)
@@ -334,10 +370,34 @@ do i2=1,iCmp(2)
             !                                                          *
             !***********************************************************
             !                                                          *
-            if (ExFac_ /= Zero) then
-            !                                                          *
-            !***********************************************************
-            !                                                          *
+            if (DoMP2) then
+              ! MP2: SCF-like terms plus the nonseparable MP2 terms
+
+#             define _MP2_
+              if (ExFac_ /= Zero) then
+#               define _EXCHANGE_
+                if (j3 /= j4) then
+#                 include "pget2_ri3.fh"
+                else
+#                 define _COULOMB_
+#                 include "pget2_ri3.fh"
+#                 undef _COULOMB_
+                end if
+#               undef _EXCHANGE_
+              else
+                if (j3 /= j4) then
+#                 include "pget2_ri3.fh"
+                else
+#                 define _COULOMB_
+#                 include "pget2_ri3.fh"
+#                 undef _COULOMB_
+                end if
+              end if
+#             undef _MP2_
+            else if (ExFac_ /= Zero) then
+              !                                                        *
+              !*********************************************************
+              !                                                        *
 
 #             define _EXCHANGE_
               if (j3 /= j4) then
@@ -408,13 +468,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGET_RI3:PSO ',' ',PSO,nijkl,nPSO)
 #endif
-
-call CWTime(Cpu2,Wall2)
-Cpu = Cpu2-Cpu1
-Wall = Wall2-Wall1
-tbvec(1) = tbvec(1)+Cpu
-tbvec(2) = tbvec(2)+Wall
-
-return
 
 end subroutine PGet2_RI3

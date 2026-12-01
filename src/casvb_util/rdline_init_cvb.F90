@@ -39,6 +39,4 @@ do
   !if (((.not. blankdelim) .and. (line(1:10) == '&CASVB&END')) .or. (blankdelim .and. (line(1:11) == '&CASVB &END'))) exit
 end do
 
-return
-
 end subroutine rdline_init_cvb

@@ -14,6 +14,7 @@ subroutine Get_Etwo_act(Dma,Dmb,nBDT,nBas,nSym,Etwo)
 use Fock_util_global, only: Estimate, Update
 use Cholesky, only: timings
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Fock_Builder, only: Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -22,12 +23,12 @@ implicit none
 integer(kind=iwp), intent(in) :: nBDT, nBas(8), nSym
 real(kind=wp), intent(in) :: Dma(nBDT), Dmb(nBDT)
 real(kind=wp), intent(out) :: Etwo
-integer(kind=iwp) :: i, iOff, irc, nBB, nForb(8,2), nIorb(8,2), NSCREEN
-real(kind=wp) :: ChFracMem, dFmat, dmpk, FactXI
+integer(kind=iwp) :: i, iOff, irc, nBB, nIorb(8,2), NSCREEN
+real(kind=wp) :: ChFracMem, dmpk, FactXI
+type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 !character(len=80) :: KSDFT
 real(kind=wp), allocatable :: Dm1(:), Dm2(:)
 real(kind=wp), external :: ddot_ !, Get_ExFac
-type (DSBA_Type) :: FLT(2), KLT(2), POrb(2), PLT(2)
 
 timings = .false.
 Estimate = .false.
@@ -36,7 +37,6 @@ Update = .true.
 dmpk = One
 NSCREEN = 10
 
-nForb(:,:) = 0
 nBB = 0
 do i=1,nSym
   nBB = nBB+nBas(i)**2
@@ -74,22 +74,20 @@ call Allocate_DT(FLT(2),nBas,nBas,nSym,aCase='TRI')
 FLT(1)%A0(:) = Zero
 FLT(2)%A0(:) = Zero
 
-call Allocate_DT(KLT(1),nBas,nBas,nSym,aCase='TRI')
-call Allocate_DT(KLT(2),nBas,nBas,nSym,aCase='TRI')
-KLT(1)%A0(:) = Zero
-KLT(2)%A0(:) = Zero
-
 call Cho_X_init(irc,ChFracMem)
 if (irc /= 0) then
   call WarningMessage(2,'Get_CNOs. Non-zero rc in Cho_X_init.')
   call Abend()
 end if
 
-
-call CHO_LK_SCF(irc,2,FLT,KLT,nForb,nIorb,Porb,PLT,FactXI,nSCReen,dmpk,dFmat)
+! FLT(1:2) += J[PLT(1)] - FactXI*K of the alpha/beta factor orbitals Porb(1:2) (LK, Fock_Build);
+! dFmat = 0: the tightest LK threshold, as for the other one-shot evaluations (get_fmat_nondyn,
+! Cho_Fock_MoTra). Master passed an uninitialised dFmat here.
+call Fock_Build_JK_Spin(irc,FLT,nBas,PLT(1),Porb(1),nIorb(:,1),Porb(2),nIorb(:,2),-FactXI, &
+                        Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpk,dFmat=Zero))
 
 if (irc /= 0) then
-  call WarningMessage(2,'Get_CNOs. Non-zero rc in Cho_LK_scf.')
+  call WarningMessage(2,'Get_CNOs. Non-zero rc in Fock_Build.')
   call Abend()
 end if
 
@@ -108,9 +106,5 @@ call mma_deallocate(Dm1)
 call mma_deallocate(Dm2)
 call Deallocate_DT(FLT(2))
 call Deallocate_DT(FLT(1))
-call Deallocate_DT(KLT(2))
-call Deallocate_DT(KLT(1))
-
-return
 
 end subroutine Get_Etwo_act

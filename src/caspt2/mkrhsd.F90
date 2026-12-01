@@ -21,7 +21,7 @@ subroutine MKRHSD(IVEC,FIMO,NFIMO,ERI1,nERI1,ERI2,nERI2,SCR,nSCR)
 ! Set up RHS vector of PT2 Linear Equation System, in vector
 ! number IVEC of LUSOLV, for case 5, AIVX.
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use SUPERINDEX, only: KTU
@@ -32,12 +32,12 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC, NFIMO, nERI1, nERI2, nSCR
 real(kind=wp), intent(inout) :: FIMO(NFIMO), ERI1(nERI1), ERI2(nERI2), SCR(nSCR)
 integer(kind=iwp) :: IA, IATOT, IBUF1, IBUF2, ICASE, II, IO, IOFF(8), ISYM, ISYMA, ISYMI, ISYMT, ISYMU, IT, ITABS, ITTOT, IU, &
                      IUABS, IUTOT, IW1, IW2, IWA, IWI, LW, NAS, NAS1, NFIMOES, NFSUM, NIS, NV
 real(kind=wp) :: FAI, ONEADD, WAITU
+integer(kind=iwp), parameter :: iState = 1
 
 do ISYM=1,NSYM
   if (NINDEP(ISYM,5) == 0) cycle
@@ -75,7 +75,7 @@ do ISYM=1,NSYM
             ONEADD = Zero
             if (ISYM == 1) then
               FAI = FIMO(NFIMOES+iTri(IATOT,II))
-              ONEADD = FAI/real(max(1,CI_St(iState)%nActEl),kind=wp)
+              ONEADD = FAI/real(max(1,CI_Lib_Space(iState)%nActEl),kind=wp)
             end if
             do IT=1,NASH(ISYMT)
               ITABS = IT+NAES(ISYMT)

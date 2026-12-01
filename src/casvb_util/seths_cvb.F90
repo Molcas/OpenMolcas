@@ -29,6 +29,4 @@ do i=1,n
   end do
 end do
 
-return
-
 end subroutine seths_cvb

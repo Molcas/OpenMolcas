@@ -22,6 +22,7 @@ set (sources
      asind.F90
      backtransform.F90
      bdernev.F90
+     case_pairs.F90
      caspt2.F90
      caspt2_grad_invaria1.F90
      caspt2_grad_invaria2.F90
@@ -57,7 +58,6 @@ set (sources
      cnstantic.F90
      cnstclag.F90
      cnstfifafimo.F90
-     cnstint.F90
      cnsttrf.F90
      commwew.F90
      compute_tr_dab.F90
@@ -81,6 +81,7 @@ set (sources
      dertg3.F90
      df3_depsa_mpp.F90
      diadns.F90
+     diadns_mpp.F90
      diafck.F90
      done_caspt2.F90
      dpt2_trf.F90
@@ -107,10 +108,8 @@ set (sources
      fulltrnsf_boxed.F90
      fulltrnsf.F90
      ga_create_striped.F90
-     gather_cholesky_vectors.F90
      gather_striped.F90
      gdmat.F90
-     get_cholesky_vectors.F90
      getdpref.F90
      getdref.F90
      get_saa.F90
@@ -237,6 +236,7 @@ set (sources
      newdia.F90
      newfock.F90
      nsind.F90
+     ofe_pt2_print.F90
      offdns.F90
      olagfinal.F90
      olagfro0.F90
@@ -248,6 +248,7 @@ set (sources
      olagns2.F90
      olagns_hel2.F90
      olagns_ri.F90
+     olagns_ri_striped.F90
      olagtrf.F90
      olagvvvo.F90
      opnfls_caspt2.F90

@@ -15,7 +15,6 @@
 #endif
 
 subroutine Cho_VecBuf_Subtr(xInt,Wrk,lWrk,iSym,DoTime,DoStat)
-!
 ! Purpose: subtract contributions to qualified columns from the
 !          vectors stored in the buffer (if any).
 !

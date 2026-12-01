@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_MCA_DBGINT_S(ISHLQ,NSHLQ,PRTLAB)
-!
 ! Purpose: regenerate and check a specified set of integrals.
 !
 ! NOTE: this is *not* meant for production calculations, only for
@@ -133,7 +132,7 @@ do I=1,NSHLQ
     ! -------------
 
     if (NCMP < 1) then
-      write(LUPRI,'(4(I5,1X),5X,A)') ISHLC,ISHLD,ISHLA,ISHLB,' !!! nothing compared !!! '
+      write(LUPRI,'(4(I5,1X),5X,A)') ISHLC,ISHLD,ISHLA,ISHLB,' !!! nothing compared !!!'
     else
       XCMP = real(NCMP,kind=wp)
       XTCMP = XTCMP+XCMP
@@ -160,7 +159,7 @@ end do
 
 write(LUPRI,'(A)') '--------------------------------------------------------------'
 if (XTCMP < One) then
-  write(LUPRI,'(A,23X,A)') 'Total:',' !!! nothing compared !!! '
+  write(LUPRI,'(A,23X,A)') 'Total:',' !!! nothing compared !!!'
 else
   GLRMS = sqrt(GLRMS/XTCMP)
   write(LUPRI,'(A,18X,3(ES12.4,1X))') 'Total:',GLMIN,GLMAX,GLRMS

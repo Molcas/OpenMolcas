@@ -21,7 +21,7 @@ use caspt2_global, only: imag_shift, iPrGlb, jStLag, LUSBT, real_shift, sigma_p_
 use caspt2_module, only: CASES, EREF, IfChol, JSTATE, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
 use EQSOLV, only: IDBMAT, IDSMAT, IVECC, IVECC2, IVECW
 use fake_GA, only: GA_Arrays
-# ifdef _MOLCAS_MPP_
+#ifdef _MOLCAS_MPP_
 use GA_Wrapper, only: DBL_MB, GA_NodeId
 use Para_Info, only: Is_Real_Par
 #endif
@@ -57,8 +57,8 @@ logical(kind=iwp) :: Do_FIC, Do_SC, SC_amplitude = .false., SC_merge = .false., 
 real(kind=wp), allocatable :: ENERGY_SC(:), HEFF_SC(:,:), UEFF_SC(:,:)
 
 public :: Do_FIC, Do_SC, DVALUE_SC, ECORR_SC, ENERGY_SC, HEFF_SC, IDBMAT_NEVPT2, OVLAPS_SC, SC_amplitude, SC_merge, &
-          SC_NEVPT2_amplitude, SC_NEVPT2_CLagD, SC_NEVPT2_final, SC_NEVPT2_initial, SC_NEVPT2_Print, SC_NEVPT2_res, &
-          SC_NEVPT2_NINDEP, SC_prop, SC_thres, UEFF_SC
+          SC_NEVPT2_amplitude, SC_NEVPT2_CLagD, SC_NEVPT2_final, SC_NEVPT2_initial, SC_NEVPT2_NINDEP, SC_NEVPT2_Print, &
+          SC_NEVPT2_res, SC_prop, SC_thres, UEFF_SC
 
 contains
 
@@ -490,8 +490,6 @@ subroutine SC_NEVPT2_Energy()
   end if
 # endif
 
-  return
-
 end subroutine SC_NEVPT2_Energy
 
 !-----------------------------------------------------------------------
@@ -618,7 +616,7 @@ end subroutine SC_NEVPT2_ValHN
 
 !-----------------------------------------------------------------------
 
-# ifdef _MOLCAS_MPP_
+#ifdef _MOLCAS_MPP_
 subroutine SC_NEVPT2_Energy_H_MPP(V,LDV,JLO,JHI,NAS,NIS,LBD,LID,etmp,otmp)
 
   integer(kind=iwp), intent(in) :: LDV, JLO, JHI, NAS, NIS
@@ -758,7 +756,7 @@ end subroutine SC_NEVPT2_Amplitude
 
 !-----------------------------------------------------------------------
 
-# ifdef _MOLCAS_MPP_
+#ifdef _MOLCAS_MPP_
 subroutine SC_NEVPT2_Amplitude_MPP(V,LDV,ILO,IHI,JLO,JHI,LBD,LID,use_bd)
 
   integer(kind=iwp), intent(in) :: LDV, ILO, IHI, JLO, JHI
@@ -1043,9 +1041,9 @@ end subroutine SC_NEVPT2_CLagD
 
 subroutine SC_NEVPT2_res(VECROT)
 
-  real(kind=wp), intent(in) :: VECROT(*)
-  integer(kind=iwp) :: iCase, iStLag, iSym, lg_V1, lg_V2, NAS, NIS, NVEC
-  real(kind=wp) :: scal
+  real(kind=wp), intent(in) :: VECROT(NSTATE)
+  integer(kind=iwp) :: iCase, iSym, lg_V1, lg_V2, NAS, NIS, NVEC
+  real(kind=wp), allocatable :: coeff(:)
 
   !! Construct the residual vector
   !! IVECC will contain (S+S')/2*T (S' = S transpose) but icase = 12 and 13 is omitted
@@ -1087,21 +1085,21 @@ subroutine SC_NEVPT2_res(VECROT)
   end do
 
   !! derivative of the non-Jth states
+  call mma_allocate(coeff,nState,Label='coeff')
   call SC_NEVPT2_NINDEP(1)
-  do iStLag=1,nState
-    scal = VECROT(iStLag)
-    if (iStLag == jStLag) cycle
-    if (abs(scal) <= 1.0e-12_wp) cycle
-    ! The transpose is needed as well for SC-NEVPT2
-    call MS_Res(IVECW,IVECC,iStLag,jStLag,Half*scal,'T')
-  end do
+  coeff(:) = Half*VECROT(1:nState)
+  coeff(jStLag) = Zero
+  where (abs(VECROT(1:nState)) <= 1.0e-12_wp) coeff = Zero
+  ! The transpose is needed as well for SC-NEVPT2
+  call MS_Res(IVECW,IVECC,jStLag,coeff,.true.,'T')
   call SC_NEVPT2_NINDEP(2)
+  call mma_deallocate(coeff)
 
 end subroutine SC_NEVPT2_res
 
 !-----------------------------------------------------------------------
 
-# ifdef _MOLCAS_MPP_
+#ifdef _MOLCAS_MPP_
 subroutine SC_NEVPT2_CLagD1_MPP(V1,LDV1,JLO,JHI,NAS,NIS,derHNS,scal,BDER,SDER)
 
   integer(kind=iwp), intent(in) :: LDV1, JLO, JHI, NAS, NIS

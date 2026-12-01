@@ -21,7 +21,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: iRC
 integer(kind=iwp) :: Columbus, iGo, iMp2Prpt, iPL, iReturn, istatus, LuInput, LuSpool, LuSpool2, nGrad, nsAtom, nSym
-logical(kind=iwp) :: Do_Cholesky, Numerical, Do_DF, Do_ESPF, StandAlone, Exists, Do_Numerical_Cholesky, Do_1CCD, MCLR_Ready
+logical(kind=iwp) :: Do_1CCD, Do_Cholesky, Do_DF, Do_ESPF, Do_Numerical_Cholesky, Exists, MCLR_Ready, Numerical, StandAlone
 character(len=180) :: Line
 character(len=128) :: FileName
 character(len=80) :: KSDFT
@@ -70,7 +70,7 @@ call Get_iScalar('NSYM',nSym)
 ! Default for MBPT2 is the numerical procedure but if variational
 ! densities are calculated analytical gradients shall be used.
 iMp2Prpt = 0
-if (Method == 'MBPT2   ') then
+if (Method == 'MBPT2') then
   call Get_iScalar('mp2prpt',iMp2Prpt)
 
   ! Make sure that the analytic procedure is used if possible.
@@ -87,23 +87,21 @@ end if
 
 Do_Numerical_Cholesky = Do_Cholesky .or. Do_DF
 
-if ((Method == 'KS-DFT  ') .and. Do_Numerical_Cholesky) then
+if ((Method == 'KS-DFT') .and. Do_Numerical_Cholesky) then
   call Get_cArray('DFT functional',KSDFT,80)
 
   !   RI/DF                         1C-CD
-  if (Do_DF .or. (Do_Cholesky .and. Do_1CCD .and. (nSym == 1))) then
-    Do_Numerical_Cholesky = .false.
-  end if
+  if (Do_DF .or. (Do_Cholesky .and. Do_1CCD .and. (nSym == 1))) Do_Numerical_Cholesky = .false.
 
 end if
 
 if ((Do_DF .or. (Do_Cholesky .and. Do_1CCD .and. (nSym == 1)))) then
 
-  if ((Method == 'KS-DFT  ') .or. (Method == 'UHF-SCF ') .or. (Method == 'RHF-SCF ') .or. (Method == 'CASSCF  ') .or. &
-      (Method == 'RASSCF  ') .or. (Method == 'GASSCF  ') .or. (Method == 'DMRGSCF ') .or. (Method == 'CASSCFSA') .or. &
-      (Method == 'RASSCFSA') .or. (Method == 'CASPT2  ') .or. (Method == 'MCPDFT  ') .or. (Method == 'MSPDFT  ')) then
+  if ((Method == 'KS-DFT') .or. (Method == 'UHF-SCF') .or. (Method == 'RHF-SCF') .or. (Method == 'CASSCF') .or. &
+      (Method == 'RASSCF') .or. (Method == 'GASSCF') .or. (Method == 'DMRGSCF') .or. (Method == 'CASSCFSA') .or. &
+      (Method == 'RASSCFSA') .or. (Method == 'CASPT2') .or. (Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
     Do_Numerical_Cholesky = .false.
-  else if ((Method == 'MBPT2   ') .and. (nSym == 1)) then
+  else if ((Method == 'MBPT2') .and. (iMp2Prpt == 2)) then
     Do_Numerical_Cholesky = .false.
     !write(u6,*) 'Do Numerical', Do_Numerical_Cholesky
   end if
@@ -118,9 +116,7 @@ call DecideOnESPF(Do_ESPF)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (Method == 'DMRGSCFS') then
-  call Get_iScalar('SA ready',iGo)
-end if
+if (Method == 'DMRGSCFS') call Get_iScalar('SA ready',iGo)
 
 ! UMP2 and ROMP2 have energies only: always request finite differences,
 ! regardless of mp2prpt.  For ROMP2 the numerical-gradient driver reruns
@@ -128,7 +124,7 @@ end if
 ! The MBPT2 analytic-density branches above remain unchanged.
 if (Numerical .or. Do_Numerical_Cholesky .or. (Method == 'GASSCFSA') .or. ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. &
     ((Method == 'CASPT2') .and. (iMp2Prpt /= 2)) .or. ((Method == 'MBPT2') .and. (iMp2Prpt /= 2)) .or. &
-    (Method == 'UMP2    ') .or. (Method == 'ROMP2   ') .or. (Method == 'CCSDT') .or. (Method == 'EXTERNAL')) then
+    (Method == 'UMP2') .or. (Method == 'ROMP2') .or. (Method == 'CCSDT') .or. (Method == 'EXTERNAL')) then
   if (isNAC) then
     call Store_Not_Grad(0,NACstates(1),NACstates(2))
     call WarningMessage(2,'Numerical nonadiabatic coupling not implemented')
@@ -185,7 +181,7 @@ else if (Do_Cholesky .and. (Method == 'MBPT2') .and. (nProcs > 1)) then
   !*********************************************************************
   !                                                                    *
 else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DMRGSCFS') .and. (iGo /= 2)) .or. &
-         (Method == 'CASPT2  ')) then
+         (Method == 'CASPT2')) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -206,9 +202,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   ! iGo = 2  single root SA-CASSCF
   ! iGo = 3  CASPT2 density has been computed, but MCLR has not
   mstate2 = ''
-  if (iGo /= 2) then
-    call Get_cArray('MCLR Root',mstate2,16)
-  end if
+  if (iGo /= 2) call Get_cArray('MCLR Root',mstate2,16)
 
   ! If an explicit root was requested in MCLR and none in ALASKA,
   ! go for it
@@ -243,7 +237,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
     ! Reset iGO to 0 to allow for new MCLR/ALASKA calculations
     if (iGo == 1) iGo = 0
     call Put_iScalar('SA ready',iGo)
-    if (Method == 'CASPT2  ') then
+    if (Method == 'CASPT2') then
       !! Reset MCLR Root so as not to use leftover states
       write(mstate2,'(1X,I7,1X,I7)') 0,0
       call Put_cArray('MCLR Root',mstate2,16)
@@ -270,7 +264,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
       write(LuInput,'(I5,1X,I5)') NACstates(1),NACstates(2)
     end if
     write(LuInput,'(A)') 'End of Input'
-    write(LuInput,'(A)') ' '
+    write(LuInput,'(A)')
 
     FileName = 'ALASKINP'
     call f_inquire(Filename,Exists)
@@ -304,7 +298,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
     write(LuInput,'(A)') '>ECHO ON'
     close(LuInput)
 
-    if (Method == 'CASPT2  ') then
+    if (Method == 'CASPT2') then
       !! if states computed in CASPT2 and MCLR are inconsistent,
       !! do CASPT2 again
       if ((iGo == 1) .and. (mstate1 /= mstate2)) then
@@ -355,9 +349,7 @@ else if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
   ! iGo = 0  equivalent multi state SA-CASSCF
   ! iGo = 2  single root SA-CASSCF
   mstate2 = ''
-  if (iGo /= 2) then
-    call Get_cArray('MCLR Root',mstate2,16)
-  end if
+  if (iGo /= 2) call Get_cArray('MCLR Root',mstate2,16)
 
   ! If an explicit root was requested in MCLR and none in ALASKA,
   ! go for it
@@ -419,7 +411,7 @@ else if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
       write(LuInput,'(I5,1X,I5)') NACstates(1),NACstates(2)
     end if
     write(LuInput,'(A)') 'End of Input'
-    write(LuInput,'(A)') ' '
+    write(LuInput,'(A)')
 
     FileName = 'ALASKINP'
     call f_inquire(Filename,Exists)
@@ -458,7 +450,7 @@ else if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
 
 !*********** columbus interface ****************************************
 
-else if ((method == 'MR-CISD ') .and. (Columbus == 1)) then
+else if ((method == 'MR-CISD') .and. (Columbus == 1)) then
 
   ! COLUMBUS MR-CI gradient:
   !     effective density matrix on RUNFILE 'densao_var'
@@ -526,6 +518,5 @@ call mma_deallocate(Grad)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Alaska_Super_Driver

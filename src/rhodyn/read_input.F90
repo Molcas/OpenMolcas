@@ -14,15 +14,15 @@
 subroutine read_input()
 ! process input file and print summary at the end
 
-use rhodyn_data, only: alpha, amp, basis, dm_basis, errorthreshold, finaltime, flag_acorrection, flag_decay, flag_dipole, &
-                       flag_diss, flag_dyson, flag_emiss, flag_fdm, flag_pulse, flag_so, cgamma, HRSO, initialtime, ion_diss, &
-                       ipglob, ispin, istates, kext, k_max, linear_chirp, lroots, method, N, N_L2, N_L3, N_Populated, N_pulse, &
-                       nconf, ndet, Nmode, Nstate, Nval, omega, p_style, phi, power_shape, pulse_type, pulse_vector, q_max, &
-                       runmode, safety, scha, scmp, sdbl, sigma, sint, slog, T, tau_L2, tau_L3, taushift, time_fdm, timestep, tout
+use rhodyn_data, only: alpha, amp, basis, cgamma, dm_basis, errorthreshold, finaltime, flag_acorrection, flag_decay, flag_dipole, &
+                       flag_diss, flag_dyson, flag_emiss, flag_fdm, flag_pulse, flag_so, HRSO, initialtime, ion_diss, ipglob, &
+                       ispin, istates, k_max, kext, linear_chirp, lroots, method, N, N_L2, N_L3, N_Populated, N_pulse, nconf, &
+                       ndet, Nmode, Nstate, Nval, omega, p_style, phi, power_shape, pulse_type, pulse_vector, q_max, runmode, &
+                       safety, scha, scmp, sdbl, sigma, sint, slog, T, tau_L2, tau_L3, taushift, time_fdm, timestep, tout
 use rhodyn_utils, only: dashes
 use spool, only: Close_LuSpool, Spoolinp
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One, cZero, cOne, auToFs, auToCm, auToeV, pi
+use Constants, only: Zero, One, cZero, cOne, Pi, auToCm, auToeV, auToFs
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -44,7 +44,7 @@ do
   if (istatus < 0) exit
   call normal(line)
   if (line(1:1) == '*') cycle
-  if (line == ' ') cycle
+  if (line == '') cycle
   select case (line(1:4))
     case ('NRSM')
       read(luin,*) N
@@ -208,12 +208,10 @@ do
         call abend()
       end if
       ! check which power has the shape in case of SIN^N or COS^N
-      if ((pulse_type(1:3) == 'COS') .or. (pulse_type(1:3) == 'SIN')) then
-        read(pulse_type(4:),*) power_shape
-      end if
+      if ((pulse_type(1:3) == 'COS') .or. (pulse_type(1:3) == 'SIN')) read(pulse_type(4:),*) power_shape
     case ('TAUS')
       read(luin,*) (taushift(i),i=1,N_pulse)
-      taushift(:) = taushift/auToFs
+      taushift(:) = taushift(:)/auToFs
     case ('AMPL')
       read(luin,*) (amp(i),i=1,N_pulse)
     case ('POLA')
@@ -222,18 +220,18 @@ do
       end do
     case ('SIGM')
       read(luin,*) (sigma(i),i=1,N_pulse)
-      sigma(:) = sigma/auToFs
+      sigma(:) = sigma(:)/auToFs
     case ('OMEG')
       read(luin,*) (omega(i),i=1,N_pulse)
-      omega(:) = omega/autoev
+      omega(:) = omega(:)/autoev
     case ('PHAS')
       read(luin,*) (phi(i),i=1,N_pulse)
-      phi(:) = phi*pi
+      phi(:) = phi(:)*pi
     case ('CHIR')
       read(luin,*) linear_chirp
     case ('ACOR')
       flag_acorrection = .true.
-    case ('END ')
+    case ('END')
       exit
     case default
       call WarningMessage(2,'Error while processing input')
@@ -244,7 +242,7 @@ end do
 
 if (ipglob > 1) then
   call dashes()
-  write(u6,*) 'Input variables '
+  write(u6,*) 'Input variables'
   call dashes()
   write(u6,sint) 'Number of spin manifolds:',N
   call dashes()
@@ -255,9 +253,7 @@ if (ipglob > 1) then
   call dashes()
   write(u6,scha) 'State basis to be populated:',trim(p_style)
   write(u6,sint) 'Number of populated states:',n_populated
-  if ((p_style == 'SO_THERMAL') .or. (p_style == 'SF_THERMAL')) then
-    write(u6,sdbl) 'Temperature:',T
-  end if
+  if ((p_style == 'SO_THERMAL') .or. (p_style == 'SF_THERMAL')) write(u6,sdbl) 'Temperature:',T
   write(u6,scha) 'Basis for propagation:',trim(basis)
   write(u6,sint) 'Number of states:',Nstate
   write(u6,sdbl) 'Initial time:',initialtime*auToFs
@@ -290,7 +286,5 @@ if (ipglob > 1) then
   call dashes()
 end if
 call close_luSpool(luin)
-
-return
 
 end subroutine read_input

@@ -96,8 +96,6 @@ do I=1,NORBM
   kp = kp+NBM
 end do
 
-return
-
 1 format(///,5X,'SYMMETRY NUMBER',I3)
 30 format(//,5X,'NATURAL ORBITALS IN MO-BASIS',//,7X,'OCCUPATION NUMBER',5X,'COEFFICIENTS')
 40 format(/,5X,I4,F10.6,5F10.6,/(19X,5F10.6))

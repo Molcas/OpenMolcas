@@ -81,6 +81,4 @@ else if (ic == 4) then
   call wrlow_cvb(c,min(nbas_mo1,n),recn,ioffs)
 end if
 
-return
-
 end subroutine wrgspr_cvb

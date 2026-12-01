@@ -30,7 +30,7 @@ use Definitions, only: u6
 
 implicit none
 integer(kind=iwp) :: i, io, iOff, iRys, lu_rysrw, mRys, nCff, nMap_Tot, nMem, nMem_Tot, nOrder, nx0_Tot
-real(kind=wp) :: acc(size(iMap))
+real(kind=wp) :: Acc(size(iMap))
 logical(kind=iwp) :: found_rysrw
 character(len=*), parameter :: RYSRW_NAME = 'RYSRW'
 integer(kind=iwp), external :: isFreeUnit
@@ -65,6 +65,9 @@ write(u6,*) ' Highest order is:',mRys
 write(u6,*) ' Order of approximating polynomial:',nOrder
 write(u6,*) ' Relative accuracy of computed values:',(Acc(i),i=1,mRys)
 write(u6,*)
+#else
+#include "macros.fh"
+unused_var(Acc)
 #endif
 
 ! Read value of T at which asymptotic formulas will be used
@@ -152,10 +155,5 @@ do iRys=1,mRys
 end do
 
 close(lu_rysrw)
-
-return
-#ifdef _WARNING_WORKAROUND_
-if (.false.) call Unused_real_array(Acc)
-#endif
 
 end subroutine read_rysrw

@@ -39,6 +39,4 @@ call dmxma(n,'N','N',M2,TS,M4,One)
 M3(:,:) = M3(:,:)+M4(:,:)
 call dmxma(n,'N','N',M3,Bk,US,One)
 
-return
-
 end subroutine XDR_mkutls

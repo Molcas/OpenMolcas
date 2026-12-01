@@ -42,7 +42,7 @@ implicit none
 integer(kind=iwp), intent(in) :: ITOTSM, NSMST, NOCTPA, NOCTPB, NSSOA(NSMST,NOCTPA), NSSOB(NSMST,NOCTPB), IBLTP(NSMST), &
                                  IOCOC(NOCTPA,NOCTPB)
 integer(kind=iwp), intent(out) :: NCOMB, MXSOOB, NTTSBL, LCOL, MXSOOB_AS
-real(kind=wp) :: XNCOMB
+real(kind=wp), intent(out) :: XNCOMB
 integer(kind=iwp) :: IASM, IATP, IBSM, IBTP, ISYM, LASTR, LBSTR, LTTS_AS, LTTSBL, LTTSUP
 
 #ifdef _DEBUGPRINT_

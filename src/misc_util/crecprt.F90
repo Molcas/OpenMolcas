@@ -49,11 +49,11 @@ character(len=20) :: FRMT
 
 !----------------------------------------------------------------------*
 if (nRow*nCol == 0) return
-#ifdef _DEBUGPRINT_
+!#ifdef _DEBUGPRINT_
 !call CTrcPrt(Title,FmtIn,A,nRow,nCol,'R')
 !call CTrcPrt(Title,FmtIn,A,nRow,nCol,'I')
-return
-#endif
+!return
+!#endif
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
@@ -110,11 +110,11 @@ else
   end if
   Pmax = Zero
   if (abs(Amax) > 1.0e-72_wp) Pmax = log10(abs(Amax))
-  iPmax = 1+int(Pmax)
+  iPmax = 1+int(Pmax,kind=iwp)
   iPmax = max(1,iPmax)
   Pmin = Zero
   if (abs(Amin) > 1.0e-72_wp) Pmin = log10(abs(Amin))
-  iPmin = 1+int(Pmin)
+  iPmin = 1+int(Pmin,kind=iwp)
   iPmin = max(1,iPmin)
   nDigit = 15
   nDecim = min(9,nDigit-max(iPmin,iPmax))

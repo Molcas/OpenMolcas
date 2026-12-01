@@ -27,6 +27,4 @@ dim_(q) = dimq
 dim_(r) = dimr
 call map32(a,b,dimp,dimq,dimr,dim_(1),dim_(2),dim_(3),p,q,nfact)
 
-return
-
 end subroutine map31

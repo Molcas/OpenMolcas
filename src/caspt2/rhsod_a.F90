@@ -13,7 +13,7 @@
 
 subroutine RHSOD_A(IVEC)
 
-use CI_Info, only: CI_St
+use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use SUPERINDEX, only: MTREL, MTUV
@@ -31,13 +31,13 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC
 integer(kind=iwp) :: IAEND, IASTA, ICASE, IDX, IIEND, IISTA, IJ, IOBRA(8,8), IOFFTJ, IOFFVX, IOKET(8,8), ISYJ, ISYM, ISYT, ISYV, &
                      ISYX, IT, ITABS, ITJ, ITTOT, ITVX, ITVXTOT, IV, IVABS, IVX, IX, IXABS, lg_W, MW, NAS, NBRA, NFIMOES, NIS, &
                      NKET, NV, NW
 real(kind=wp) :: ATVXJ, FTJ, TJVX
 real(kind=wp), allocatable :: BRA(:), KET(:)
+integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), external :: DDot_
 
 if (iPrGlb >= DEBUG) write(u6,*) 'RHS on demand: case A'
@@ -105,7 +105,7 @@ do ISYM=1,NSYM
       if ((ISYT == ISYJ) .and. (IVABS == IXABS)) then
         ITTOT = IT+NISH(ISYT)
         FTJ = FIMO(NFIMOES+iTri(ITTOT,IJ))
-        ATVXJ = TJVX+FTJ/real(max(1,CI_St(iState)%nActEl),kind=wp)
+        ATVXJ = TJVX+FTJ/real(max(1,CI_Lib_Space(iState)%nActEl),kind=wp)
       else
         ATVXJ = TJVX
       end if

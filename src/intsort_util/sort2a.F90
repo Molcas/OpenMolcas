@@ -117,9 +117,7 @@ do while (iDaTmp >= 0)
   end if
   IOStk(nStk) = iDaTwo
   iOpt = 2
-  if (iPrint >= 10) then
-    write(u6,*) ' read records: iDaTmp,iDaTwo ',iDaTmp,iDaTwo
-  end if
+  if (iPrint >= 10) write(u6,*) ' read records: iDaTmp,iDaTwo ',iDaTmp,iDaTwo
   call iDAFILE(LuTmp,iOpt,PkIBin,mStRec,iDaTmp)
   call dDAFILE(LuTwo,iOpt,PkVBin,lStRec,iDaTwo)
   ist1 = lTop

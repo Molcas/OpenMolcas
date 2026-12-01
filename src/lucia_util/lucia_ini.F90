@@ -12,19 +12,19 @@
 !#define _DEBUGPRINT_
 subroutine Lucia_Ini()
 
-use lucia_data, only: ECORE, ENVIRO, iDEXS, nDEXS, nHEXS, IADVICE, ICISTR, ICJKAIB, ICMBSPC, IDC, IDIAG, &
-                      iHEXS, IGSOCCX, IH0INSPC, IH0SPC, ini_h0, IPART, IPRCIX, IPRDEN, IREFSM, IRESTR, ISIMSYM, &
-                      LCMBSPC, LCSBLK, MOCAA, MS2, MULTS, MXINKA, nDEXS, nHEXS, NACTEL, NCISPC, NCMBSPC, &
-                      NGAS, NGSSH, NIRREP, NOINT, NPTSPC, NROOT, NSMOB, PSSIGN, Sigma_on_disk, IH1FORM, I12
-use CI_Info, only: Space_Inp
+use lucia_data, only: ECORE, ENVIRO, I12, IADVICE, ICISTR, ICJKAIB, ICMBSPC, IDC, iDEXS, IDIAG, IGSOCCX, IH0INSPC, IH0SPC, &
+                      IH1FORM, iHEXS, ini_h0, IPART, IPRCIX, IPRDEN, IREFSM, IRESTR, ISIMSYM, LCMBSPC, LCSBLK, MOCAA, MS2, MULTS, &
+                      MXINKA, NACTEL, NCISPC, NCMBSPC, nDEXS, nDEXS, NGAS, NGSSH, nHEXS, nHEXS, NIRREP, NOINT, NPTSPC, NROOT, &
+                      NSMOB, PSSIGN, Sigma_on_disk
 use Orbital_Spaces, only: NSYM
-use CI_Input, only: IGSOCCX_MOLCAS => IGSOCCX, iSpin, NACTEL_MOLCAS => NACTEL, nGAS_MOLCAS => nGAS, NGSSH_MOLCAS => NGSSH, STSYM
+use CI_Input, only: HEXS_DEXS_Inp, IGSOCCX_MOLCAS => IGSOCCX, iSpin, NACTEL_MOLCAS => NACTEL, nGAS_MOLCAS => nGAS, &
+                    NGSSH_MOLCAS => NGSSH, STSYM
 use rasscf_global, only: ITMAX, lROOTS, nROOTS, POTNUC
 use output_ras, only: iPrLoc
 use casvb_global, only: ifvb
 #ifdef _DEBUGPRINT_
 use lucia_data, only: NOCSF
-use rasscf_global, only: IEXPAND, THRE, IPT2, INOCALC, ISAVE_EXP
+use rasscf_global, only: IEXPAND, INOCALC, IPT2, ISAVE_EXP, THRE
 #endif
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -48,10 +48,10 @@ character(len=4) :: ITRACI_CN, ITRACI_CR
 
 INI_H0 = 1
 ! Assign the form in which the one-electron orbitals are stored.
-IH1FORM=0 ! default unassigned value.
+IH1FORM = 0 ! default unassigned value.
 ! Assign if the one is computing sigma vectors over E_pq or H. In the latter case
 ! one will need two-electron integrals in addition to thw one-electron integrals.
-I12=0 ! default unassigned value.
+I12 = 0 ! default unassigned value.
 ! Flag for compatibility with normal MOLCAS input format
 
 IEXPERT = 0
@@ -159,7 +159,7 @@ MXINKA = 150
 !  Generalized active space concept invoked, orbital spaces
 ! ==========================================================
 ngas = ngas_molcas
-ngssh = 0
+ngssh(:,:) = 0
 do irrep=1,nirrep
   ngssh(irrep,1:ngas) = ngssh_molcas(1:ngas,irrep)
 end do
@@ -195,7 +195,7 @@ idensi = 2
 ! ============================================
 ! 87 : Allow the sigma routine to take advice
 ! ============================================
-!
+
 IADVICE = 1
 
 ! ============================================================
@@ -215,10 +215,10 @@ end if
 !  DEXS - Doubly excited states
 ! ==============================
 ! HEXS/DEXS from the input requests of the CI space
-nHEXS = Space_Inp%nHEXS
-nDEXS = Space_Inp%nDEXS
-iHEXS(1:nHEXS) = Space_Inp%iHEXS(1:nHEXS)
-iDEXS(1:nDEXS) = Space_Inp%iDEXS(1:nDEXS)
+nHEXS = HEXS_DEXS_Inp%nHEXS
+nDEXS = HEXS_DEXS_Inp%nDEXS
+iHEXS(1:nHEXS) = HEXS_DEXS_Inp%iHEXS(1:nHEXS)
+iDEXS(1:nDEXS) = HEXS_DEXS_Inp%iDEXS(1:nDEXS)
 
 ! =============
 !  Printlevels
@@ -299,7 +299,7 @@ end if
 PLSIGN = Zero
 #endif
 
-! IDC = 2: spin combinations (lucia2molcas sets CI_St%Spin_Comb from it)
+! IDC = 2: spin combinations (lucia2molcas sets CI_Lib_Space%Spin_Comb from it)
 if (PSSIGN == Zero) then
   IDC = 1
 else
@@ -546,9 +546,7 @@ end if
 
 ! 75 : Perturbation expansion of EKT, default is no
 
-if (ISETKW(75) == 0) then
-  ISETKW(75) = 2
-end if
+if (ISETKW(75) == 0) ISETKW(75) = 2
 
 ! 76 : Root for zero order operator, default is NROOT
 

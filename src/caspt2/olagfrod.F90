@@ -73,6 +73,4 @@ end do
 call mma_deallocate(WRK1)
 call mma_deallocate(WRK2)
 
-return
-
 end subroutine OLagFroD

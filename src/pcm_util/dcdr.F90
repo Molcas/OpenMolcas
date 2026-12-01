@@ -52,6 +52,4 @@ else
   DC = -(COORDJ(JJ)-COORDK(JJ))/(Two*D)
 end if
 
-return
-
 end subroutine dCdR

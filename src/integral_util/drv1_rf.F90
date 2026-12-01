@@ -144,7 +144,7 @@ do iS=1,nSkal
 
     ! At this point we can compute Zeta.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     ! Find the DCR for A and B
 
@@ -153,7 +153,7 @@ do iS=1,nSkal
     write(u6,'(10A)') ' {R}=(',(ChOper(iDCRR(i)),i=0,nDCRR-1),')'
 #   endif
 
-!-----------Find the stabilizer for A and B
+    !-----------Find the stabilizer for A and B
 
     call Inter(dc(mdci)%iStab,dc(mdci)%nStab,dc(mdcj)%iStab,dc(mdcj)%nStab,iStabM,nStabM)
 
@@ -257,7 +257,7 @@ do iS=1,nSkal
 
           ! Compute kappa and P.
 
-          call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,TA,TRB,Kappa,PCoor,ZI)
+          call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,TA,TRB,Kappa,PCoor,ZI)
 
           ! Compute primitive multipole moments.
 
@@ -295,7 +295,5 @@ call mma_deallocate(PCoor)
 call mma_deallocate(Kappa)
 call mma_deallocate(ZI)
 call mma_deallocate(Zeta)
-
-return
 
 end subroutine Drv1_RF

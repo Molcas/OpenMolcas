@@ -56,7 +56,7 @@ subroutine Initiate_Libxc_functionals(nD)
   ! further analysis.
   if ((nFuncs == 1) .and. l_casdft) then
     call xc_f03_func_init(xc_func(1),func_id(1),int(nD,kind=LibxcInt))
-    nFuncs = max(1,int(xc_f03_num_aux_funcs(xc_func(1))))
+    nFuncs = max(1,int(xc_f03_num_aux_funcs(xc_func(1)),kind=iwp))
 
     if (nFuncs /= 1) then
       call xc_f03_aux_func_ids(xc_func(1),func_id)
@@ -131,8 +131,6 @@ subroutine libxc_functionals(mGrid,nD)
     call libxc_interface(xc_func(iFunc),xc_info(iFunc),mGrid,nD,F_xc,Coeff)
   end do
 
-  return
-
 end subroutine libxc_functionals
 !                                                                      *
 !***********************************************************************
@@ -203,7 +201,7 @@ subroutine Get_External_Params()
 
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  integer(kind=iwp) :: nF, nP, nFlat
+  integer(kind=iwp) :: nF, nFlat, nP
   logical(kind=iwp) :: Found
   real(kind=wp), allocatable :: Flat(:)
 
@@ -212,8 +210,8 @@ subroutine Get_External_Params()
   if ((.not. Found) .or. (nFlat < 2)) return
   call mma_allocate(Flat,nFlat,Label='ExtFuncParams')
   call Get_dArray('ExtFuncParams',Flat,nFlat)
-  nF = nint(Flat(1))
-  nP = nint(Flat(2))
+  nF = nint(Flat(1),kind=iwp)
+  nP = nint(Flat(2),kind=iwp)
   if ((nF > 0) .and. (nP > 0)) then
     if (nFlat /= 2+nP*nF) then
       call WarningMessage(2,'Corrupted external functional parameters on the RunFile!')

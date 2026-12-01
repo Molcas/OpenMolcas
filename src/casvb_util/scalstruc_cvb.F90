@@ -27,6 +27,4 @@ else
   call scalstruc2_cvb(orbs,cvb,iconfs,ifnss1)
 end if
 
-return
-
 end subroutine scalstruc_cvb

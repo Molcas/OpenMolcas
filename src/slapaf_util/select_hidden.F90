@@ -46,6 +46,4 @@ end do
 
 if ((iPL > 3) .and. (nKept > 0)) write(u6,'(A,i3,A)') ' Select_Hidden: ',nKept,' hidden atoms are kept'
 
-return
-
 end subroutine Select_Hidden

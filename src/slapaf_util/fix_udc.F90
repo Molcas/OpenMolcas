@@ -34,8 +34,8 @@ character(len=180) :: Label1, Label2, Label3, Label4, Line, Line2
 character(len=16) :: FilNam
 integer(kind=iwp), allocatable :: FragZMat(:,:)
 character(len=180), allocatable :: FragLabels(:), Lines(:), SoftLabels(:)
-character(len=180), external :: Get_Ln
 integer(kind=iwp), external :: IsFreeUnit
+character(len=180), external :: Get_Ln
 
 !                                                                      *
 !***********************************************************************
@@ -110,7 +110,7 @@ do
     iFrst = iEq+1
     call NxtWrd(Line,iFrst,iEnd)
     if ((Line(iFrst:iFrst+3) == 'SPHE') .or. (Line(iFrst:iFrst+3) == 'TRAN') .or. (Line(iFrst:iFrst+3) == 'EDIF') .or. &
-        (Line(iFrst:iFrst+3) == 'NAC ')) then
+        (Line(iFrst:iFrst+3) == 'NAC')) then
       nSoft = nSoft+1
       iFrst = 1
       call NxtWrd(Line,iFrst,iEnd)
@@ -373,7 +373,7 @@ do
   !write(u6,*) Line
 
   write(Lu_UDC,'(A)') trim(Line)
-  if (Line(1:4) == 'END ') exit
+  if (Line(1:4) == 'END') exit
 end do
 !write(u6,*) 'iRow_C,nLambda=',iRow_C,nLambda
 
@@ -387,6 +387,5 @@ close(Lu_UDC)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Fix_UDC

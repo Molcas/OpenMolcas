@@ -14,13 +14,13 @@
 
 subroutine cvbmn_cvb(icode)
 
-use CI_Library, only: CI_Lib_Close
+use CI_Lib, only: CI_Lib_Close
 use casvb_global, only: esym, n_iter
 use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: icode
-integer(kind=iwp), parameter:: iState = 1
+integer(kind=iwp), parameter :: iState = 1
 
 ! ICODE=0 standard casvb calculation
 ! ICODE=1 variational calculation

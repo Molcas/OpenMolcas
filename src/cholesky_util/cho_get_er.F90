@@ -256,7 +256,7 @@ if (timings) then
 
   write(u6,*)
   write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,*) 'Timing from ',SECNAM,'            CPU      WALL '
+  write(u6,*) 'Timing from ',SECNAM,'            CPU      WALL'
   write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
   write(u6,'(2x,A26,2f10.2)') 'COMPUTE (ii|ii)                           ',tintg(1),tintg(2)
@@ -267,7 +267,5 @@ if (timings) then
 end if
 
 irc = 0
-
-return
 
 end subroutine CHO_get_ER

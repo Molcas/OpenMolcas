@@ -33,6 +33,4 @@ if (((.not. variat) .or. (nmcscf == 1)) .or. ((ipr(3) >= 1) .and. ((.not. endvar
 end if
 n_iter = 0
 
-return
-
 end subroutine stat1_cvb

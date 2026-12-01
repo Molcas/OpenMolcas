@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETRED(DIAG)
-!
 ! Purpose: set next reduced set. A copy of the previous set
 !          is stored in location 3.
 

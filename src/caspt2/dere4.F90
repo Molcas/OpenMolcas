@@ -17,8 +17,8 @@ use Index_Functions, only: nTri_Elem
 use BDerNEV, only: Gact, Gder
 use caspt2_global, only: IDTCEX, iPrGlb, LUCIEX
 use caspt2_module, only: JSTATE, MXCI, NSYM
-use CI_Info, only: CI_St
-use CI_States, only: CI_Epq_Psi
+use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_States, only: CI_Epq_Psi
 use NEVPT2_E4, only: do_xvec, do_yvec, ixyzend, ixyzsta, NEVPT2_E4_derivative1, NEVPT2_E4_derivative2, NEVPT2_E4_derivative3, &
                      NEVPT2_E4_XYder1, NEVPT2_E4_XYder2, NEVPT2_E4_XYVEC, NEVPT2_E4_ZVEC, NXY_work, NXYVEC, nxyzdim, NZVEC
 use PrintLevel, only: verbose
@@ -38,7 +38,7 @@ integer(kind=iwp) :: I, IALEV, IBLEV, IDCI, IDX, IP1, IP2, IP3, IP4, IPXYEND, IP
                      ISVX, iSym, ISYZ, ITLEV, IULEV, IVLEV, IXLEV, ixy_local, IYLEV, IZLEV, J, JDX, MEMMAX, MEMMAX_SAFE, &
                      memory_per_xy, memory_per_xy2, memory_per_z, NCI, NLEV2, NSGM1, NSGM2, NSGM3, NSGM4, NTRI1
 real(kind=wp) :: cpe, cptf0, cptf10, cput, tioe, tiotf0, tiotf10, wallt
-integer(kind=iwp), allocatable :: IJ2IDX(:,:), IDX2IJ(:,:)
+integer(kind=iwp), allocatable :: IDX2IJ(:,:), IJ2IDX(:,:)
 real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), XYcont(:,:,:), XYcontder(:,:,:), XYDER(:,:,:), XYtmp(:,:,:), &
                               XYVEC(:,:,:), ZDER(:,:), ZVEC(:,:)
 integer(kind=iwp), parameter :: istate = 1
@@ -53,9 +53,9 @@ integer(kind=iwp), parameter :: istate = 1
 ! only lowering operation is permitted
 
 if (nlev == 0) return
-if (CI_St(iState)%nActEl == 0) return
+if (CI_Lib_Space(iState)%nActEl == 0) return
 
-NCI = CI_St(istate)%nCSF(CI_St(iState)%STSym)
+NCI = CI_Lib_Space(istate)%nCSF(CI_Lib_Space(iState)%STSym)
 ! This should not happen, but...
 if (NCI == 0) return
 
@@ -92,8 +92,11 @@ end do
 
 ! Dummy values necessary for fooling syntax checkers:
 call mma_MaxDBLE(memmax)
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par()) call GAIGOP_SCAL(memmax,'min')
+#endif
 ! Use *almost* all remaining memory:
-memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
 
 call mma_allocate(CI,NCONF,Label='CI')
 if (NCONF > 1) then
@@ -188,9 +191,9 @@ if (iPrGlb >= VERBOSE) then
     end if
   end if
   if (do_xvec .and. do_yvec) then
-    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
-  else if (do_xvec .and. (.not. do_yvec)) then
     i = nconf+mxci+memory_per_xy2*nxyvec+memory_per_z*nzvec
+  else if (do_xvec .and. (.not. do_yvec)) then
+    i = nconf+mxci+memory_per_xy*nxyvec+memory_per_z*nzvec
   end if
   write(u6,'(2X,A,F16.9,A)') ' memory allocated:   ',real(i*RtoB,kind=wp)*1.0e-9_wp,' GB'
   call mma_MaxDBLE(memmax)
@@ -245,7 +248,7 @@ if (NXYVEC > 0) then
         call TIMING(CPTF0,CPE,TIOTF0,TIOE)
       end if
       !! Construct XYder for X*E and Y*E
-      call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYcont,XYder)
+      call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,CI,XYcont,XYder,ZVEC,XYtmp)
       if (iPrGlb >= VERBOSE) then
         call TIMING(CPTF10,CPE,TIOTF10,TIOE)
         CPUT = CPTF10-CPTF0
@@ -282,7 +285,7 @@ if (NXYVEC > 0) then
         call NEVPT2_E4_derivative1(iSym0,iSym,NLEV,idx2ij,ipxysta,ipxyend,BDERA,BDERC,XYcont)
         call NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,BDERA,BDERC,XYcont,XYcontder,XYder,ZVEC, &
                                    XYtmp)
-        call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,BUFT,CI,XYcont,XYder)
+        call NEVPT2_E4_derivative3(iSym,NLEV,idx2ij,ipxysta,ipxyend,CI,XYcont,XYder,ZVEC,XYtmp)
         call NEVPT2_E4_XYder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,XYder,Gder,Zder)
         call NEVPT2_E4_XYder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,XYvec,XYder,XYcont,XYcontder,ZVEC,Zder,CLag, &
                               Gder,XYtmp)
@@ -306,7 +309,7 @@ else
   call mma_allocate(BUFT,1,LABEL='BUFT')
 
   call mma_MaxDBLE(memmax)
-  memmax_safe = int(real(memmax,kind=wp)*0.95_wp)
+  memmax_safe = int(real(memmax,kind=wp)*0.95_wp,kind=iwp)
   if (memmax_safe/mxci <= 4) then
     write(u6,*) ' Too little memory left for MKBNEVAC_E4.'
     write(u6,*) ' Need at least 4 vector of length MXCI=',MXCI
@@ -317,21 +320,21 @@ else
   do ip4=1,nlev2
     ialev = idx2ij(1,ip4)
     iblev = idx2ij(2,ip4)
-    isab = Mul(CI_St(istate)%ISm(ialev),CI_St(istate)%ISm(iblev))
-    issg4 = Mul(isab,CI_St(iState)%STSym)
-    nsgm4 = CI_St(istate)%nCSF(issg4)
-    !ia = CI_St(istate)%L2Act(ialev)
-    !ib = CI_St(istate)%L2Act(iblev)
+    isab = Mul(CI_Lib_Space(istate)%ISm(ialev),CI_Lib_Space(istate)%ISm(iblev))
+    issg4 = Mul(isab,CI_Lib_Space(iState)%STSym)
+    nsgm4 = CI_Lib_Space(istate)%nCSF(issg4)
+    !ia = CI_Lib_Space(istate)%L2Act(ialev)
+    !ib = CI_Lib_Space(istate)%L2Act(iblev)
     BUF2(1:nsgm4,4) = Zero
-    call CI_Epq_Psi(istate,IALEV,IBLEV,One,CI_St(iState)%STSym,CI,BUF2(:,4))
+    call CI_Epq_Psi(istate,IALEV,IBLEV,One,CI_Lib_Space(iState)%STSym,CI,BUF2(:,4))
     do ip3=ip4,nlev2
       iylev = idx2ij(1,ip3)
       izlev = idx2ij(2,ip3)
-      isyz = Mul(CI_St(istate)%ISm(iylev),CI_St(istate)%ISm(izlev))
+      isyz = Mul(CI_Lib_Space(istate)%ISm(iylev),CI_Lib_Space(istate)%ISm(izlev))
       issg3 = Mul(isyz,issg4)
-      nsgm3 = CI_St(istate)%nCSF(issg3)
-      !iy = CI_St(istate)%L2Act(iylev)
-      !iz = CI_St(istate)%L2Act(izlev)
+      nsgm3 = CI_Lib_Space(istate)%nCSF(issg3)
+      !iy = CI_Lib_Space(istate)%L2Act(iylev)
+      !iz = CI_Lib_Space(istate)%L2Act(izlev)
       BUF2(1:nsgm3,3) = Zero
       call CI_Epq_Psi(istate,IYLEV,IZLEV,One,issg4,BUF2(:,4),BUF2(:,3))
       write(u6,'(a,2f10.3)') ' AC_E4(1): CPU/WALL TIME=',cput,wallt
@@ -339,21 +342,21 @@ else
     do ip2=ip3,nlev2
       ivlev = idx2ij(1,ip2)
       ixlev = idx2ij(2,ip2)
-      isvx = Mul(CI_St(istate)%ISm(ivlev),CI_St(istate)%ISm(ixlev))
+      isvx = Mul(CI_Lib_Space(istate)%ISm(ivlev),CI_Lib_Space(istate)%ISm(ixlev))
       issg2 = Mul(isvx,issg3)
-      nsgm2 = CI_St(istate)%nCSF(issg2)
-      !iv = CI_St(istate)%L2Act(ivlev)
-      !ix = CI_St(istate)%L2Act(ixlev)
+      nsgm2 = CI_Lib_Space(istate)%nCSF(issg2)
+      !iv = CI_Lib_Space(istate)%L2Act(ivlev)
+      !ix = CI_Lib_Space(istate)%L2Act(ixlev)
       BUF2(1:nsgm2,2) = Zero
       call CI_Epq_Psi(istate,IVLEV,IXLEV,One,issg3,BUF2(:,3),BUF2(:,2))
       do ip1=ip2,nlev2
         itlev = idx2ij(1,ip1)
         iulev = idx2ij(2,ip1)
-        istu = Mul(CI_St(istate)%ISm(itlev),CI_St(istate)%ISm(iulev))
+        istu = Mul(CI_Lib_Space(istate)%ISm(itlev),CI_Lib_Space(istate)%ISm(iulev))
         issg1 = Mul(istu,issg2)
-        nsgm1 = CI_St(istate)%nCSF(issg1)
-        !it = CI_St(istate)%L2Act(itlev)
-        !iu = CI_St(istate)%L2Act(iulev)
+        nsgm1 = CI_Lib_Space(istate)%nCSF(issg1)
+        !it = CI_Lib_Space(istate)%L2Act(itlev)
+        !iu = CI_Lib_Space(istate)%L2Act(iulev)
         BUF2(1:nsgm1,1) = Zero
         call CI_Epq_Psi(istate,ITLEV,IULEV,One,issg2,BUF2(:,2),BUF2(:,1))
       end do

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_RdQCol_Indx(xInt,IDCol,nRow,nCol,Lunit)
-!
 ! Purpose: read indexed qualified columns from WA file with unit
 !          Lunit. (WA=word-addressable)
 

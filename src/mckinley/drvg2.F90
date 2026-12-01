@@ -57,7 +57,7 @@ integer(kind=iwp) :: i, iAng, iBas, iCmp, iCnttp, id, id_Tsk, idd, iDisk, iDisp,
 real(kind=wp) :: A_int, ThrAO, TMax_all
 logical(kind=iwp) :: DoFock, DoGrad, Indexation, lpick, Post_Process
 integer(kind=iwp), allocatable :: Pair_Index(:,:)
-real(kind=wp), allocatable :: DInAc(:), DTemp(:), iInt(:), TMax(:,:), Buffer(:)
+real(kind=wp), allocatable :: Buffer(:), DInAc(:), DTemp(:), iInt(:), TMax(:,:)
 real(kind=wp), pointer :: Temp(:)
 integer(kind=iwp), parameter :: Nr_of_Densities = 1
 logical(kind=iwp), parameter :: Int_Direct = .true.
@@ -200,7 +200,7 @@ if (lGrad) then
   if (nIrrep == 1) then
     if (nmethod /= RASSCF) then
       call Get_D1ao_Var(DTemp,nDens)
-      DTemp(:) = Half*DTemp
+      DTemp(:) = Half*DTemp(:)
       ij = 0
       do i=1,nBas(0)
         ij = ij+i
@@ -208,14 +208,14 @@ if (lGrad) then
       end do
     else
       call Din(DInAc)
-      DInAc(:) = Half*DInAc
+      DInAc(:) = Half*DInAc(:)
       ij = 0
       do i=1,nBas(0)
         ij = ij+i
         DInAc(ij) = Two*DInAc(ij)
       end do
       call Dan(DTemp)
-      DTemp(:) = Half*DTemp
+      DTemp(:) = Half*DTemp(:)
       ij = 0
       do i=1,nBas(0)
         ij = ij+i
@@ -409,9 +409,7 @@ call mma_deallocate(DeDe)
 call mma_deallocate(DeDe2)
 if (nIrrep /= 1) then
   call mma_deallocate(ipOffD)
-  if (nMethod == RASSCF) then
-    call mma_deallocate(ipOffDA)
-  end if
+  if (nMethod == RASSCF) call mma_deallocate(ipOffDA)
 end if
 
 call mma_deallocate(DInAc)

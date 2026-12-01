@@ -17,6 +17,7 @@ subroutine SORTA_CPF(BUFOUT,INDOUT,ICAD,IBUFL,TIBUF,ISAB,BUFBI,INDBI,BIAC,BICA,N
 ! FOR FIXED B,I ALL A,C
 ! FIRST CHAIN FOR IJKL
 
+use Index_Functions, only: nTri_Elem
 use cpf_global, only: IADABCI, ICH, IFIRST, IPRINT, IROW, KBUF, KBUFF1, LASTAD, LN, Lu_CIGuga, Lu_TiABCI, Lu_TiABIJ, Lu_TraInt, &
                       MADR, NNS, NORB, NSM, NSYM, NVIRT
 use TraToc, only: ITRATOC, NTRABUF, NTRATOC
@@ -188,7 +189,7 @@ do NSP=1,NSYM
 
                 IIJ = IROW(NI)+NJ
                 KL = IROW(NK)+NL
-                IJKL = IIJ*(IIJ-1)/2+KL
+                IJKL = nTri_Elem(IIJ-1)+KL
                 IJ = 1
                 IBUFL(IJ) = IBUFL(IJ)+1
                 ICQ = ICAD(IJ)
@@ -339,7 +340,5 @@ do
 end do
 ! EMPTY LAST BUFFER
 if (INSOUT /= 0) call dDAFILE(Lu_TiABCI,1,BUFBI,KBUFF1,IAD15)
-
-return
 
 end subroutine SORTA_CPF

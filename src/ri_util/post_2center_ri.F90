@@ -142,7 +142,7 @@ do iIrrep=0,nIrrep-1
     mQm = (nQm*MaxMem-5*nXZ)/(2*nQm_full)
     a = One
     b = -Two*real(mQm,kind=wp)
-    mB = int(-a*Half+sqrt((a*Half)**2-b))
+    mB = int(-a*Half+sqrt((a*Half)**2-b),kind=iwp)
     kQm = nTri_Elem(mB)
     if (kQm > mQm) then
       call WarningMessage(2,'Error in Post_2Center_RI')
@@ -269,6 +269,5 @@ call mma_deallocate(iDiag)
 !***********************************************************************
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Post_2Center_RI

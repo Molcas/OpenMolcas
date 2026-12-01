@@ -9,18 +9,19 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-set (sources
-     chemps2_densi_rasscf.F90
-     chemps2_load2pdm.F90
-     chemps2_load3pdm.F90
-     chemps2_load3pdm_all.F90
-     chemps2_tran2pdm.F90
-     chemps2_tran3pdm.F90
-     chemps2ctl.F90
-     irreps.F90
-)
+# Module CheMPS2_Interface: the real routines when CHEMPS2 is enabled, stand-ins that
+# stop with a message otherwise (same module name), so that callers never
+# need the preprocessor to know whether it is available
+if (CHEMPS2)
+  set (iface chemps2_interface.F90)
+else ()
+  set (iface chemps2_stubs.F90)
+endif ()
+set (sources ${iface})
+# The AS_Solver adapter and its data are always compiled
+list (APPEND sources chemps2_data.F90 chemps2_solver.F90)
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list "")
+set (modfile_list chemps2_data.F90 chemps2_solver.F90 ${iface})
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

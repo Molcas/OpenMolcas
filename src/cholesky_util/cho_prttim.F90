@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PRTTIM(SECTION,TCPU2,TCPU1,TWALL2,TWALL1,IOPT)
-!
 ! Purpose: print timing for a section.
 
 use Cholesky, only: LuPri
@@ -18,7 +17,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 character(len=*), intent(in) :: SECTION
-real(kind=wp), intent(in) :: TCPU1, TCPU2, TWALL1, TWALL2
+real(kind=wp), intent(in) :: TCPU2, TCPU1, TWALL2, TWALL1
 integer(kind=iwp), intent(in) :: IOPT
 integer(kind=iwp) :: IHRC, IHRW, IMNC, IMNW, LENSEC
 real(kind=wp) :: SECC, SECW, TCPUT, TWALLT

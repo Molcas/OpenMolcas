@@ -26,6 +26,4 @@ real(kind=wp), intent(out) :: fii(dimfi,dimfi)
 !1 distribute Fok to Fii
 fii(:,:) = fok(1:dimfi,1:dimfi)
 
-return
-
 end subroutine cct3_fokunpck4

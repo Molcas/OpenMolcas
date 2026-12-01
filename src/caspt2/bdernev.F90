@@ -65,15 +65,15 @@ end subroutine BDerNEV_initial
 
 subroutine BDerNEV_final1(NDPT2C,DPT2C)
 
-  use CI_Info, only: CI_St
+  use CI_Lib_Info, only: CI_Lib_Space
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par
 # endif
 
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp), intent(in) :: NDPT2C
   real(kind=wp), intent(inout) :: DPT2C(NDPT2C)
   integer(kind=iwp) :: kk
+  integer(kind=iwp), parameter :: iState = 1
 
   call mma_deallocate(Hact,safe='*')
   call mma_deallocate(Gact,safe='*')
@@ -85,7 +85,7 @@ subroutine BDerNEV_final1(NDPT2C,DPT2C)
   end do
   Hder(:,:) = Hder(:,:)+Hbder(:,:)+Htder(:,:)
   !! Compensate the division by the number of electrons in OLagNS2 or OLagNS_RI
-  Hder(:,:) = Hder(:,:)*real(max(1,CI_St(iState)%nActEl),kind=wp)
+  Hder(:,:) = Hder(:,:)*real(max(1,CI_Lib_Space(iState)%nActEl),kind=wp)
 
 # ifdef _MOLCAS_MPP_
   if (Is_Real_Par()) then
@@ -728,7 +728,7 @@ end subroutine BDNC
 
 subroutine BDND(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
-  use caspt2_module, only: NTUES, IASYM
+  use caspt2_module, only: IASYM, NTUES
   use nevpt2_mod, only: derex2, derex3, ex2, ex3
   use SUPERINDEX, only: MTU
   use Symmetry_Info, only: Mul
@@ -1027,7 +1027,6 @@ subroutine BDNE(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
   integer(kind=iwp), intent(in) :: iSym, NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT)
-
   integer(kind=iwp) :: ID, it, itabs, iu, iuabs, ivabs, ixabs, iyabs, nTask
 
   nTask = NAS

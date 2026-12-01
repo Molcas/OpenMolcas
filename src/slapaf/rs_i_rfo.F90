@@ -162,6 +162,4 @@ call RecPrt(' In RS_I_RFO: g','(10f10.6)',g,nInter,1)
 call RecPrt(' In RS_I_RFO:dq','(10f10.6)',dq,nInter,1)
 #endif
 
-return
-
 end subroutine RS_I_RFO

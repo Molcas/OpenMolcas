@@ -112,6 +112,4 @@ end do
 if (N < EXCH) call mma_deallocate(MTMP)
 call mma_deallocate(TMP)
 
-return
-
 end subroutine utmul

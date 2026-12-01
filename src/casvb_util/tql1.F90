@@ -162,6 +162,4 @@ do l=1,n
   d(i) = p
 end do
 
-return
-
 end subroutine tql1

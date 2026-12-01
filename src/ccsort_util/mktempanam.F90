@@ -48,8 +48,6 @@ rewind(lun)
 write(lun,*) ' File scratched'
 close(lun)
 
-return
-
 99 format('TEMP00',i1)
 199 format('TEMP0',i2)
 299 format('TEMP',i3)

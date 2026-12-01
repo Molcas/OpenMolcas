@@ -39,7 +39,7 @@
 
 subroutine Peek_dScalar(Label,val)
 
-use peekpoke, only: ds_label, ds_value, ds_no
+use peekpoke, only: ds_label, ds_no, ds_value
 use Definitions, only: wp, iwp
 
 implicit none
@@ -51,8 +51,8 @@ real(kind=wp), intent(out) :: val
 !----------------------------------------------------------------------*
 ! Define local variables                                               *
 !----------------------------------------------------------------------*
+integer(kind=iwp) :: i, indx
 logical(kind=iwp) :: Found
-integer(kind=iwp) :: indx, i
 
 !----------------------------------------------------------------------*
 ! Initialize local variables                                           *
@@ -75,9 +75,7 @@ end do
 ! Get data from buffer.                                                *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (ds_no >= size(ds_value)) then
-    call SysAbendMsg('Peek_dScalar','Too many fields','Increase nTabDS and recompile')
-  end if
+  if (ds_no >= size(ds_value)) call SysAbendMsg('Peek_dScalar','Too many fields','Increase nTabDS and recompile')
   ds_no = ds_no+1
   indx = ds_no
   call Qpg_dScalar(Label,Found)
@@ -95,6 +93,5 @@ end if
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Peek_dScalar

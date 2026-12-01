@@ -15,7 +15,7 @@ subroutine cre_expwfn()
 ! If another .expbas.h5 file already exists, it will be overwritten.
 #ifdef _HDF5_
 use info_expbas_mod, only: nBas2, nSym2, wfn_fileid, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
-use mh5, only: mh5_create_file, mh5_init_attr, mh5_create_dset_real, mh5_create_dset_str
+use mh5, only: mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr
 use Definitions, only: iwp
 
 implicit none

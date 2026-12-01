@@ -19,7 +19,7 @@
 
 subroutine MKBD(DREF,NDREF,PREF,NPREF,FD,FP)
 
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use SUPERINDEX, only: MTU
 use EQSOLV, only: IDBMAT, IDSMAT
 use caspt2_global, only: ipea_shift, LUSBT
@@ -31,8 +31,8 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NDREF, NPREF
 real(kind=wp), intent(in) :: DREF(NDREF), PREF(NPREF), FD(NDREF), FP(NPREF)
-integer(kind=iwp) :: I, IB11, IB12, IB21, IB22, ID, ID1, ID2, IDIAG, IDISK, IDS, IDT, IDU, IP, IP1, IP2, ISYM, ITABS, ITU, ITU2, &
-                     ITUABS, IUABS, IUTP, IUYP, IXABS, IXTP, IXY, IXY2, IXYABS, IXYP, IYABS, NAS, NAS2, NBD, NIN
+integer(kind=iwp) :: I, IB11, IB12, IB21, IB22, ID, IDIAG, IDISK, IDS, IDT, IDU, IP, ISYM, ITABS, ITU, ITU2, ITUABS, IUABS, IUTP, &
+                     IUYP, IXABS, IXTP, IXY, IXY2, IXYABS, IXYP, IYABS, NAS, NAS2, NBD, NIN
 real(kind=wp) :: B11, B22, DUY, ET, ETX, EX, FUY
 real(kind=wp), allocatable :: BD(:), S(:), SD(:)
 
@@ -79,27 +79,21 @@ do ISYM=1,NSYM
       IXABS = MTU(1,IXYABS)
       IYABS = MTU(2,IXYABS)
       EX = EPSA(IXABS)
-      IB11 = (ITU*(ITU-1))/2+IXY
-      IB21 = (ITU2*(ITU2-1))/2+IXY
-      IB12 = (IXY2*(IXY2-1))/2+ITU
-      IB22 = (ITU2*(ITU2-1))/2+IXY2
+      IB11 = iTri(ITU,IXY)
+      IB21 = iTri(ITU2,IXY)
+      IB12 = iTri(ITU,IXY2)
+      IB22 = iTri(ITU2,IXY2)
       IUTP = IUABS+NASHT*(ITABS-1)
       IXYP = IXABS+NASHT*(IYABS-1)
-      IP1 = max(IUTP,IXYP)
-      IP2 = min(IUTP,IXYP)
-      IP = (IP1*(IP1-1))/2+IP2
+      IP = iTri(IUTP,IXYP)
       ETX = ET+EX
       B11 = Four*(FP(IP)+(ETX-EASUM)*PREF(IP))
       IXTP = IXABS+NASHT*(ITABS-1)
       IUYP = IUABS+NASHT*(IYABS-1)
-      IP1 = max(IXTP,IUYP)
-      IP2 = min(IXTP,IUYP)
-      IP = (IP1*(IP1-1))/2+IP2
+      IP = iTri(IXTP,IUYP)
       B22 = -Two*(FP(IP)+(ETX-EASUM)*PREF(IP))
       if (IXABS == ITABS) then
-        ID1 = max(IUABS,IYABS)
-        ID2 = min(IUABS,IYABS)
-        ID = (ID1*(ID1-1))/2+ID2
+        ID = iTri(IUABS,IYABS)
         FUY = FD(ID)
         DUY = DREF(ID)
         B11 = B11+Two*(FUY+(ET-EASUM)*DUY)
@@ -111,8 +105,8 @@ do ISYM=1,NSYM
       BD(IB22) = B22
       !GG.Nov03
       if (ITU == IXY) then
-        IDT = (ITABS*(ITABS+1))/2
-        IDU = (IUABS*(IUABS+1))/2
+        IDT = nTri_Elem(ITABS)
+        IDU = nTri_Elem(IUABS)
         BD(IB11) = BD(IB11)+ipea_shift*Half*(Two-DREF(IDU)+DREF(IDT))*SD(ITU)
         BD(IB22) = BD(IB22)+ipea_shift*Half*(Two-DREF(IDU)+DREF(IDT))*SD(ITU+NAS)
       end if

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_PRTRED(IOPT)
-!
 ! Purpose: print information about reduced set.
 
 use Symmetry_Info, only: Mul

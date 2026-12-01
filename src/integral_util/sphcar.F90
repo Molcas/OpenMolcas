@@ -89,6 +89,4 @@ else
   call DGeTmO(Scrt,l1*l2,l1*l2,nijx,Wout,nijx)
 end if
 
-return
-
 end subroutine SphCar

@@ -71,8 +71,8 @@ subroutine CC_CI_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
 
   class(CC_CI_solver_t), intent(in) :: this
   integer, intent(in) :: actual_iter, ifinal, iroot(nroots)
-  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2), D1A_AO(nTot2), TUVX(nAcpr2)
-  real(kind=wp), intent(inout) :: F_In(nTot1), D1S_MO(nAcPar)
+  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2)
+  real(kind=wp), intent(inout) :: D1A_AO(nTot2), TUVX(nAcpr2), F_In(nTot1), D1S_MO(nAcPar)
   real(kind=wp), intent(out) :: DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
 # ifdef _MOLCAS_MPP_
   integer(kind=MPIInt) :: error
@@ -147,7 +147,7 @@ subroutine make_inp(input_name)
   write(u6,*) input_name
   call abort_('make_inp has to be implemented.')
 
-end subroutine
+end subroutine make_inp
 
 subroutine cleanup(this)
 
@@ -176,7 +176,7 @@ function construct_CC_CI_solver_t() result(res)
   write(u6,*) ' nConf variable is set to zero to avoid JOBIPH i/o'
   nConf = 0
 
-end function
+end function construct_CC_CI_solver_t
 
 subroutine check_options(lroots,lRf,KSDFT,DoGAS)
 

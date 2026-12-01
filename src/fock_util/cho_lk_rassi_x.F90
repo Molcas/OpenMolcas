@@ -55,16 +55,16 @@ real(kind=wp), intent(inout) :: TUVX(nTUVX)
 real(kind=wp), intent(in) :: dmpk
 integer(kind=iwp) :: ia, iab, iabg, iag, iaSh, iaSkip, ib, iBatch, ibcount, ibg, ibs, ibSh, ibSkip, iCase, iE, ik, iLoc, iml, Inc, &
                      ioffa, iOffAB, ioffb, iOffShb, iOK, irc, ired1, IREDC, iS, ish, iShp, iSwap, ISYM, iSyma, iSymb, iSymv, iTmp, &
-                     IVEC2, iVrs, jaSkip, jden, jK, jK_a, jml, jmlmax, JNUM, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, kDen, &
-                     kMOs, kOff(8), krs, kscreen, kSym, l, l1, LFMAX, LFULL(2), LKsh, LKshp, LREAD, lSh, lSym, LWORK, MaxB, &
-                     MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTVec, mTvec1, mTvec2, MUSED, MxB, MxBasSh, myJRED2, n1, n2, &
+                     IVEC2, iVrs, jaSkip, jden, jK, jK_a, jml, jmlmax, JNUM, JNUM_Alloc, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, &
+                     k, kDen, kMOs, kOff(8), krs, kscreen, kSym, l, l1, LFMAX, LFULL(2), LKsh, LKshp, LREAD, lSh, lSym, LWORK, &
+                     MaxB, MaxRedT, MaxVecPerBatch, Mmax, mrs, mSh, mTVec, mTvec1, mTvec2, MUSED, MxB, MxBasSh, myJRED2, n1, n2, &
                      nAux(8), NAv, NAw, nBatch, nBsa, nDen, nMat, nMOs, nnO, nnShl_2, nRS, NumCV, numSh1, numSh2, NUMV, NumVT, &
                      nVec, nVrs
 real(kind=wp) :: Fact, LKThr, SKsh, tau, TCC1, TCC2, TCINT1, TCINT2, tcoul(2), TCR1, TCR2, TCS1, TCS2, TCT1, TCT2, TCX1, TCX2, &
                  texch(2), THRSX, thrv, tintg(2), tmotr(2), Tmp, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, tread(2), &
                  tscrn(2), TWC1, TWC2, TWINT1, TWINT2, TWR1, TWR2, TWS1, TWS2, TWT1, TWT2, TWX1, TWX2, xFab, xtau, xTmp, YMax, &
                  YshMax
-logical(kind=iwp) :: add, DoScreen, DoReord
+logical(kind=iwp) :: add, DoReord, DoScreen
 character(len=50) :: CFmt
 character :: mode, mode2
 type(NDSBA_Type) :: DiaH
@@ -83,9 +83,9 @@ integer(kind=iwp) :: iErr
 integer(kind=iwp) :: i, myJRED1, NNBSTMX, ntv0
 real(kind=wp), allocatable :: DiagJ(:)
 #endif
-character(len=*), parameter :: SECNAM = 'CHO_LK_RASSI_X'
-logical(kind=iwp), parameter :: DoRead = .false.
 real(kind=wp), parameter :: FactCI = One, FactXI = -One
+logical(kind=iwp), parameter :: DoRead = .false.
+character(len=*), parameter :: SECNAM = 'CHO_LK_RASSI_X'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
 real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
 
@@ -343,7 +343,7 @@ do jSym=1,nSym
   end do
   mTVec = mTVec1+mTVec2
 
-  LFMAX = max(mTvec,LFULL(1)) ! re-use memory for the active vec
+  LFMAX = mTvec+LFULL(1) ! L_Full is kept over the batches: no re-use of its memory for the active vec
   mTvec = nDen*max(MxB,1) ! mem for storing half-transformed vec
 
   ! ------------------------------------------------------------------
@@ -412,7 +412,6 @@ do jSym=1,nSym
       LREAD = nRS*nVec
       call mma_allocate(Lrs,nRS,nVec,Label='Lrs')
 
-
       if (JSYM == 1) then
         ! Transform the density to reduced storage
         add = .false.
@@ -424,6 +423,7 @@ do jSym=1,nSym
 
       nBatch = (nVrs-1)/nVec+1
 
+      JNUM_Alloc = 0 ! nothing allocated
       do iBatch=1,nBatch
 
         if (iBatch == nBatch) then
@@ -509,8 +509,17 @@ do jSym=1,nSym
         !***************************************************************
         !***************************************************************
         !                                                              *
-        call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
-        call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+        ! L_Full and Lab are kept over the batches of a reduced set and only reallocated when
+        ! JNUM changes: a fresh allocation of L_Full per batch costs page faults and zeroing.
+        if (JNUM /= JNUM_Alloc) then
+          if (JNUM_Alloc > 0) then
+            call Deallocate_DT(Lab)
+            call Deallocate_DT(L_Full)
+          end if
+          call Allocate_DT(L_Full,nShell,iShp_rs,JNUM,JSYM,nSym)
+          call Allocate_DT(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen)
+          JNUM_Alloc = JNUM
+        end if
 
         call CWTIME(TCX1,TWX1)
 
@@ -703,9 +712,9 @@ do jSym=1,nSym
                   if ((.not. Fake_CMO2) .and. (MLk(jml,jK_a,1)*MLk(1,jK_a,kDen) >= tau)) then
                     numSh1 = numSh1+1
 
-                  ! Here we use a non-exact bound for the exchange matrix because a
-                  ! fake rassi (MOs1=MOs2) has a positive definite exchange
                   else if (Fake_CMO2 .and. (MLk(jml,jK_a,1) >= xtau)) then
+                    ! Here we use a non-exact bound for the exchange matrix because a
+                    ! fake rassi (MOs1=MOs2) has a positive definite exchange
                     numSh1 = numSh1+1
                   else
                     jml = nShell ! exit the loop
@@ -924,8 +933,6 @@ do jSym=1,nSym
 
         end do ! loop over MOs symmetry
 
-        call Deallocate_DT(Lab)
-        call Deallocate_DT(L_Full)
         !                                                              *
         !***************************************************************
         !***************************************************************
@@ -1045,6 +1052,11 @@ do jSym=1,nSym
         call Deallocate_DT(Laq(1))
 
       end do ! end batch loop
+
+      if (JNUM_Alloc > 0) then
+        call Deallocate_DT(Lab)
+        call Deallocate_DT(L_Full)
+      end if
 
       call mma_deallocate(Lrs)
 
@@ -1170,7 +1182,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -1189,7 +1201,7 @@ end if
 !if (Debug) then ! to avoid double printing in RASSI-debug
 write(u6,'(6X,A)') 'TEST PRINT FROM '//SECNAM
 write(u6,'(6X,A)')
-write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX ***** '
+write(u6,'(6X,A)') '***** INACTIVE FOCK MATRIX *****'
 do ISYM=1,NSYM
   if (NBAS(ISYM) > 0) then
     write(u6,'(6X,A)')
@@ -1204,7 +1216,5 @@ do ISYM=1,NSYM
 end do
 ! endif
 #endif
-
-return
 
 end subroutine CHO_LK_RASSI_X

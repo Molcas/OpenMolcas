@@ -48,6 +48,4 @@ do I=1,NREF
 end do
 call mma_deallocate(TMP)
 
-return
-
 end subroutine CSFTRA

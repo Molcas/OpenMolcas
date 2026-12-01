@@ -22,6 +22,4 @@ call Get_iScalar('System BitSwitch',iOption)
 
 Langevin_on = btest(iOption,3)
 
-return
-
 end function Langevin_on

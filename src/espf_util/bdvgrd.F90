@@ -23,9 +23,9 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "grd_interface.fh"
-integer(kind=iwp) :: i, iAlpha, iAnga(4), iBeta, iCar, iChxyz, iDAO, iDCRT(0:7), iDum, ii, iStb(0:7), iOrdOp, ipA, ipAOff, ipB, &
-                     ipBOff, ipDAO, iPnt, IPotFl, iPrint, iuvwx(4), iZeta, jCoSet(8,8), JndGrd(3,4), jpDAO, lDCRT, LmbdT, lOp(4), &
-                     mGrad, nArray, nDAO, nDCRT, nGrdPt, nip, nStb, nT
+integer(kind=iwp) :: i, iAlpha, iAnga(4), iBeta, iCar, iChxyz, iDAO, iDCRT(0:7), iDum, ii, iOrdOp, ipA, ipAOff, ipB, ipBOff, &
+                     ipDAO, iPnt, IPotFl, iPrint, iStb(0:7), iuvwx(4), iZeta, jCoSet(8,8), JndGrd(3,4), jpDAO, lDCRT, LmbdT, &
+                     lOp(4), mGrad, nArray, nDAO, nDCRT, nGrdPt, nip, nStb, nT
 real(kind=wp) :: C(3), CoorAC(3,2), Coori(3,4), Fact, TC(3), TZFd(3), ZFd(3)
 logical(kind=iwp) :: ESPFexist, JfGrad(3,4), NoLoop
 character(len=180) :: Key
@@ -79,15 +79,15 @@ iAnga(1) = la
 iAnga(2) = lb
 iAnga(3) = iOrdOp
 iAnga(4) = 0
-Coori(:,1) = A
-Coori(:,2) = RB
+Coori(:,1) = A(:)
+Coori(:,2) = RB(:)
 
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 iuvwx(1) = dc(mdc)%nStab
 iuvwx(2) = dc(ndc)%nStab
@@ -118,7 +118,7 @@ IPotFl = IsFreeUnit(1)
 call Molcas_Open(IPotFl,'ESPF.DATA')
 do
   Key = Get_Ln(IPotFl)
-  if (Key(1:10) == 'GRID      ') then
+  if (Key(1:10) == 'GRID') then
     call Get_I1(2,nGrdPt)
     exit
   end if
@@ -161,8 +161,8 @@ do iPnt=1,nGrdPt
   end if
   iuvwx(3) = nStb
   iuvwx(4) = nStb
-  JndGrd(:,1:2) = IndGrd
-  JfGrad(:,1:2) = IfGrad
+  JndGrd(:,1:2) = IndGrd(:,:)
+  JfGrad(:,1:2) = IfGrad(:,:)
 
   ! No derivatives with respect to the third or fourth center.
   ! The positions of the points in the external field are frozen.
@@ -182,9 +182,9 @@ do iPnt=1,nGrdPt
     lOp(3) = NrOpr(iDCRT(lDCRT))
     lOp(4) = lOp(3)
     call OA(iDCRT(lDCRT),C,TC)
-    CoorAC(:,2) = TC
-    Coori(:,3) = TC
-    Coori(:,4) = TC
+    CoorAC(:,2) = TC(:)
+    Coori(:,3) = TC(:)
+    Coori(:,4) = TC(:)
 
     if (iOrdOp == 0) then
       Array(ipDAO:ipDAO+nZeta*nDAO-1) = Fact*ZFd(1)*pack(DAO(:,:),.true.)
@@ -210,7 +210,5 @@ do iPnt=1,nGrdPt
   end do  ! End loop over DCRs
 
 end do  ! End loop over centers in the grid
-
-return
 
 end subroutine BdVGrd

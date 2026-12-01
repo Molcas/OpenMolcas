@@ -32,7 +32,7 @@ use Constants, only: One, Two, Three, Six, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, nY, nDPT2, mLIST, LIST(mList)
+integer(kind=iwp), intent(in) :: ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, nDPT2, nY, mLIST, LIST(mList)
 real(kind=wp), intent(inout) :: X1(nX1), X2(nX2), DPT2(nDPT2), Y(nY)
 integer(kind=iwp) :: ICD, ICEM, ICEP, ICGM, ICGP, IDIA, IDIT, IDJB, IDOFF, IDTA, IJSYM, IMLTOP, IOFCD(8,8), IOFCEM(8,8), &
                      IOFCEP(8,8), IOFCGM(8,8), IOFCGP(8,8), IOFDIA(8), IOFDIT(8), IOFDTA(8), IOXIA, ISYM, ISYM12, ISYMA, ISYMAB, &
@@ -44,6 +44,7 @@ NA = 0 ! dummy initialize
 
 IFTEST = 0
 IMLTOP = 2
+! The caller (TRDNS2O) checks with Cpl_Code whether this coupling is used
 KOD = IFCOUP(ICASE2,ICASE1)
 if (KOD == 0) return
 
@@ -215,8 +216,10 @@ select case (KOD)
         NLST1 = NLIST(ISYM1,ISYMIJ,14)
         if (NA*NLST1 /= 0) then
           LLST1 = LLIST(ISYM1,ISYMIJ,14)
-          VAL1(1) = One
-          VAL1(2) = SQR2
+          ! A-E coupling factors: was (1, sqrt(2)), a factor sqrt(2) too large
+          ! compared with H0 = P F P (checked against an explicit P F P and ORCA FIC-CASPT2)
+          VAL1(1) = SQRI2
+          VAL1(2) = One
           IXTI = 1
           INCX1 = NT
           INCX2 = 1
@@ -244,8 +247,9 @@ select case (KOD)
         NLST1 = NLIST(ISYM1,ISYMIJ,15)
         if (NA*NLST1 /= 0) then
           LLST1 = LLIST(ISYM1,ISYMIJ,15)
-          VAL1(1) = -SQR3
-          VAL1(2) = SQR3
+          ! was (-sqrt(3), sqrt(3)), see case (4)
+          VAL1(1) = -SQR32
+          VAL1(2) = SQR32
           IXTI = 1
           INCX1 = NT
           INCX2 = 1

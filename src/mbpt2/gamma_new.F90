@@ -13,6 +13,7 @@ subroutine Gamma_new(Int1,Int2,Int1_2,Int2_2,Scr1)
 
 #include "intent.fh"
 
+use Index_Functions, only: iTri, nTri_Elem
 use MBPT2_Global, only: CMO, EOcc, EVir, mAdOcc, mAdVir, nBas
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -182,9 +183,7 @@ iBinLength = lAllBins/iMaxBasProd
 
 !FIXME: Mixed types in Bin/Bin2
 call mma_allocate(Bin,[1,2],[0,iBinLength/2-1],[1,iMaxBasProd],label='Bins1')
-if (nBlocks /= 1) then
-  call mma_allocate(Bin2,[1,2],[0,iBinLength/2-1],[1,iMaxBasProd],label='Bins2')
-end if
+if (nBlocks /= 1) call mma_allocate(Bin2,[1,2],[0,iBinLength/2-1],[1,iMaxBasProd],label='Bins2')
 
 ! The construction and transformation of Tiajb are now made
 ! looping over symmetryblocks
@@ -227,7 +226,7 @@ do iBlock=1,nBlocks
   iAdrBin = 1
   ! Setup the number of bins needed.
   if (Triangular) then
-    nBins = nBas(iSym_C)*(nBas(iSym_C)+1)/2
+    nBins = nTri_Elem(nBas(iSym_C))
   else
     nBins = nBas(iSym_C)*nBas(iSym_D)
   end if
@@ -253,7 +252,7 @@ do iBlock=1,nBlocks
   ! some zeros.
 
   if (Triangular) then
-    nABCD = (nBas(iSym_A)*(nBas(iSym_A)+1)/2)*(nBas(iSym_C)*(nBas(iSym_C)+1)/2)
+    nABCD = nTri_Elem(nBas(iSym_A))*nTri_Elem(nBas(iSym_C))
   else
     nABCD = nBas(iSym_A)*nBas(iSym_B)*nBas(iSym_C)*nBas(iSym_D)
   end if
@@ -376,12 +375,12 @@ do iBlock=1,nBlocks
           do iLam=1,nLam
             iRec = iLam+(iKap-1)*nBas(iSym_D)
             if (Triangular) then
-              iBin = max(iKap,iLam)*(max(iKap,iLam)-1)/2+min(iKap,iLam)
+              iBin = iTri(iKap,iLam)
             else
               iBin = iRec
             end if
             !write(u6,*) 'iKap,iLam,iBin=',iKap,iLam,iBin
-            iNextX = nint(Bin(1,0,iBin))
+            iNextX = nint(Bin(1,0,iBin),kind=iwp)
             iNextX = iNextX+1
             iBinSize = iNextX*2+2
             if (iBinSize > iBinLength) then
@@ -491,7 +490,7 @@ do iBlock=1,nBlocks
               iRec = iLam+(iKap-1)*nBas(iSym_D)
               iBin = iRec
               !write(u6,*) 'iKap,iLam,iBin=',iKap,iLam,iBin
-              iNextX = nint(Bin2(1,0,iBin))
+              iNextX = nint(Bin2(1,0,iBin),kind=iwp)
               iNextX = iNextX+1
 
               iBinSize = iNextX*2+2
@@ -522,13 +521,13 @@ do iBlock=1,nBlocks
   do iBin=1,nBins
     if (NonZeroSym(1) .or. NonZeroSym(2)) then
       do
-        iLen = nint(Bin(1,0,iBin))
+        iLen = nint(Bin(1,0,iBin),kind=iwp)
         do i=1,iLen
-          iIA = nint(Bin(1,i,iBin))+1
+          iIA = nint(Bin(1,i,iBin),kind=iwp)+1
           Temp1(iIA) = Bin(2,i,iBin)
         end do
 
-        iNextAdr = nint(Bin(2,0,iBin))
+        iNextAdr = nint(Bin(2,0,iBin),kind=iwp)
         if (iNextAdr == -1) exit
         iAdrRdBin = iNextAdr
         call dDaFile(LuBin,2,Bin(:,:,iBin),iBinLength,iAdrRdBin)
@@ -543,13 +542,13 @@ do iBlock=1,nBlocks
 
     if ((NonZeroSym(3) .or. NonZeroSym(4)) .and. (.not. Triangular)) then
       do
-        iLen = nint(Bin2(1,0,iBin))
+        iLen = nint(Bin2(1,0,iBin),kind=iwp)
         do i=1,iLen
-          iIA = nint(Bin2(1,i,iBin))+1
+          iIA = nint(Bin2(1,i,iBin),kind=iwp)+1
           Temp1_2(iIA) = Bin2(2,i,iBin)
         end do
 
-        iNextAdr = nint(Bin2(2,0,iBin))
+        iNextAdr = nint(Bin2(2,0,iBin),kind=iwp)
         if (iNextAdr == -1) exit
         iAdrRdBin = iNextAdr
         call dDaFile(LuBin,2,Bin2(:,:,iBin),iBinLength,iAdrRdBin)
@@ -565,7 +564,7 @@ do iBlock=1,nBlocks
         nNu = nBas(iSym_B)
         if (Triangular) nNu = iMu
         do iNu=1,nNu
-          iTriMuNu = max(iNu,iMu)*(max(iNu,iMu)-1)/2+min(iNu,iMu)
+          iTriMuNu = iTri(iNu,iMu)
           iMuNu1 = iNu+(iMu-1)*nBas(iSym_B)
           iMuNu2 = iMu+(iNu-1)*nBas(iSym_A)
           Temp2(iTriMuNu) = (Temp1(iMuNu1)+Temp1(iMuNu2))/2
@@ -587,13 +586,11 @@ do iBlock=1,nBlocks
       end do
     end if
     ! Fix the special case with empty iajb:s but "nonempty" (mu nu|kap lam)
-    if (LoadZeros) then
-      Temp2(:) = Zero
-    end if
+    if (LoadZeros) Temp2(:) = Zero
 
     ! Store the result on disk.
     if (Triangular) then
-      iSize = nBas(iSym_A)*(nBas(iSym_A)+1)/2
+      iSize = nTri_Elem(nBas(iSym_A))
 #     ifdef _DEBUGPRINT_
       call TriPrt('(Gamma)',' ',Temp2,nBas(iSym_A))
 #     endif
@@ -626,7 +623,5 @@ if (nBlocks /= 1) then
   call mma_deallocate(Temp2_2)
   call mma_deallocate(Bin2)
 end if
-
-return
 
 end subroutine Gamma_new
