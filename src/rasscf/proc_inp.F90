@@ -77,11 +77,11 @@ logical(kind=iwp), intent(out) :: lOPTO
 integer(kind=iwp), intent(out) :: iRC
 integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2, iDisk, iEnd, iErr, iGAS, iGrp, ii, ij, iJOB, &
                      iMAlter(MaxAlter,2), inporb_version, iod_save, iOffSet, iOrb, iOrbData, IPRGLB_IN, iPrLev, IPRLOC_IN(7), iR, &
-                     iRC1, iRef, iReturn, is_in_group, IScratch(10), iShan, iStart, istatus, iSum, iSym, itu, j, jpcmroot, k, &
-                     korb, kref, length, m_DMRG, MaxFaro, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, &
-                     nClean, nCof, NCRPROJ, NDEL_L(8), nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, &
-                     nItems, nNUc, NORB_L(8), nOrbGAS(MxGAS), nOrbRoot, nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, &
-                     nT, nTrN, nU, nW, start, step
+                     iRC1, iRef, iReturn, is_in_group, IScratch(10), iStart, istatus, iSum, iSym, itu, j, jpcmroot, k, korb, kref, &
+                     length, m_DMRG, MaxFaro, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, nClean, nCof, &
+                     NCRPROJ, NDEL_L(8), nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, nItems, nNUc, &
+                     NORB_L(8), nOrbGAS(MxGAS), nOrbRoot, nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, nT, nTrN, nU, &
+                     nW, start, step
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
 character(len=8) :: FaroFB
 logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
@@ -97,7 +97,6 @@ character(len=8) :: InfoLbl, MaxLab, NewJobIphName
 integer(kind=iwp), allocatable :: HFOcc(:), iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:)
 real(kind=wp), allocatable :: ENC(:), RF(:)
 character(len=:), allocatable :: buffer
-character(len=4), parameter :: ShanKeys(5) = ['SHAN','DETE','TRAC','TRSW','TRPO']
 #ifdef _HDF5_
 integer(kind=iwp) :: lRoots_l, mh5id
 character, allocatable :: typestring(:)
@@ -3503,19 +3502,60 @@ else
     call ChkIfKey()
   end if
 
-  !---  Process SHANnon and its options without data: DETEntropy (also the determinant analysis), TRACk
-  !     (tracking only), TRSWeeps (tracking sweeps in every macro-iteration), TRPOlish (final CSF sweeps
-  !     instead of the spatial rotation)
-  do iShan=1,size(ShanKeys)
-    if (.not. Key(ShanKeys(iShan))) cycle
-    if (DBG) write(u6,*) ' The keyword ',ShanKeys(iShan),' was used.'
-    call SetPos(LUInput,ShanKeys(iShan),Line,iRc)
+  !---  Process SHANnon command (orbital entropies of the CSF expansion, Shannon orbitals)
+  if (Key('SHAN')) then
+    if (DBG) write(u6,*) ' The SHANNON keyword was used.'
+    call SetPos(LUInput,'SHAN',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
       return
     end if
     call ChkIfKey()
-  end do
+  end if
+
+  !---  Process DETEntropy command (SHANnon: also the determinant analysis)
+  if (Key('DETE')) then
+    if (DBG) write(u6,*) ' The DETENTROPY keyword was used.'
+    call SetPos(LUInput,'DETE',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRACk command (SHANnon: tracking only in the macro-iterations)
+  if (Key('TRAC')) then
+    if (DBG) write(u6,*) ' The TRACK keyword was used.'
+    call SetPos(LUInput,'TRAC',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRSWeeps command (SHANnon + TRACk: tracking sweeps in every macro-iteration)
+  if (Key('TRSW')) then
+    if (DBG) write(u6,*) ' The TRSWEEPS keyword was used.'
+    call SetPos(LUInput,'TRSW',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRPOlish command (SHANnon + TRACk: final CSF sweeps instead of the spatial rotation)
+  if (Key('TRPO')) then
+    if (DBG) write(u6,*) ' The TRPOLISH keyword was used.'
+    call SetPos(LUInput,'TRPO',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
 
   !---  Process SHMAsk command (SHANnon: mask threshold of the line searches)
   MaskThr = MaskDef

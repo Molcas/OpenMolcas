@@ -2817,8 +2817,8 @@ A list of these keywords is given below:
   the CI vector. With :kword:`DETEntropy` the same quantities are also given in the determinant
   representation, obtained by expanding each CSF in determinants (as for
   :kword:`PRSD`) for the projections :math:`M_S=S` and the lowest :math:`M_S`
-  (0 or 1/2); there the four local states :math:`|0\rangle, |\alpha\rangle,
-  |\beta\rangle, |\alpha\beta\rangle` give the eigenvalues of the one-orbital
+  (0 or 1/2); there the four local states :math:`\ket{0}, \ket{\alpha},
+  \ket{\beta}, \ket{\alpha\beta}` give the eigenvalues of the one-orbital
   reduced density matrix (Boguslawski et al., J. Phys. Chem. Lett. 3, 3129 (2012)).
   For each orbital the output lists
   :math:`s^\text{CSF}_p = -\sum_{d=0,u,d,2} w_d \ln w_d` (GUGA step labels; depends on
@@ -2835,8 +2835,8 @@ A list of these keywords is given below:
   orbitals that leave the energy invariant (same symmetry and the same RAS/GAS
   space), :math:`\phi' = \phi\, e^{K}`, :math:`\kappa_{rs} = K_{rs} = -K_{sr}`, is
   printed for the CSF, the :math:`M_S=0` determinant and the spatial entropies:
-  :math:`\partial w/\partial\kappa_{rs} = \langle[\hat E_{rs}-\hat E_{sr},\hat P]\rangle`
-  for each projector :math:`\hat P`.
+  :math:`\partial w/\partial\kappa_{rs} = \braopket{\Psi}{[\hat E_{rs}-\hat E_{sr},\hat P]}{\Psi}`
+  for each projector :math:`\hat P` (:math:`\Psi`: the CI wave function of the root).
 
   For a single root, the active orbitals are then rotated to the most compact CSF
   expansion: :math:`I_\text{tot}` of the CSFs is minimized by Jacobi sweeps over
@@ -2993,7 +2993,7 @@ A list of these keywords is given below:
   rotation; :math:`C_1` symmetry only). Where the exact SGUGA diagonal is available (CAS and RAS)
   the eigenvector :math:`\Psi_P` of the selected space :math:`P` is also corrected at second order
   from the other CSFs :math:`Q` with the diagonal :math:`H_{QQ}` (Löwdin partitioning): the
-  Epstein--Nesbet energy :math:`E_P+\sum_Q \langle Q|H|\Psi_P\rangle^2/(E_P-H_{QQ})` and the
+  Epstein--Nesbet energy :math:`E_P+\sum_Q \braopket{Q}{\hat H}{\Psi_P}^2/(E_P-H_{QQ})` and the
   Brillouin--Wigner form, solved self-consistently in :math:`E` (for :math:`N=1` the SplitGAS energy of a
   single CSF in fixed orbitals), with the number of intruders (:math:`H_{QQ}<E_P`). This costs one
   sigma vector per :math:`N`.
