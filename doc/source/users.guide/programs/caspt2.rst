@@ -991,9 +991,9 @@ Keywords
   memory, and the density and Lagrangian code reads them from there. This removes the I/O of the largest
   excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
   given (and not :kword:`SCHDisk`); the integrals are RI or Cholesky vectors, with the default
-  algorithm (not RHSDirect); the run is serial; single-state CASPT2 for one or several roots, energies or
-  analytic gradients (no :kword:`DENS`, :kword:`PROP`, :kword:`MULTistate` or :kword:`XMULtistate`
-  couplings, no nonadiabatic couplings); the CASPT2 :math:`\hat{H}_0` is used (not PC-NEVPT2) with
+  algorithm (not RHSDirect); the run is serial; energies (also MS-, XMS- and RMS-CASPT2) or single-state
+  analytic gradients (no :kword:`DENS` or :kword:`PROP`, no multi-state gradients, no nonadiabatic
+  couplings); the CASPT2 :math:`\hat{H}_0` is used (not PC-NEVPT2) with
   :kword:`MAXIter` larger than 0; and two copies (three for gradients) of the BJAI amplitudes fit in at
   most half of the available memory.
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
@@ -1002,8 +1002,8 @@ Keywords
               %%Keyword: HDirect <advanced>
               <HELP>
               With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
-              and amplitudes are kept in memory (serial RI/Cholesky single-state energies and
-              analytic gradients only).
+              and amplitudes are kept in memory (serial RI/Cholesky energies, also multi-state, and
+              single-state analytic gradients only).
               </HELP>
               </KEYWORD>
 

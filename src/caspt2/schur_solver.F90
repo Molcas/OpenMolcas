@@ -36,7 +36,7 @@ module Schur_Solver
 ! Between Schur_Setup and Schur_Finish the vector utilities PSCAVEC, PLCVEC, POVLVEC, PRESDIA and PSGMDIA
 ! are restricted to cases 1-11 (EQSOLV iVecCaseLo, iVecCaseHi), so the iterations never touch case H.
 !
-! Direct case H (keyword HDIRect, energy-only runs; DirectH, decided by Schur_DirectH_Begin before the RHS is
+! Direct case H (keyword HDIRect, energies; DirectH, decided by Schur_DirectH_Begin before the RHS is
 ! formed): case H is never stored on disk. Its right-hand side b_H goes from RHSALL2 into the in-core scratch
 ! and is kept in a second in-core copy (lgBH); after the iterations the scratch holds x_H. The vector
 ! utilities stay restricted to cases 1-11 until Schur_DirectH_End, and the case-H parts of the energy, the
@@ -45,6 +45,11 @@ module Schur_Solver
 ! Case H on disk is then never written (EQSOLV HOnDisk = .false.), and RHS_READ aborts on any read of it.
 ! Schur_DirectH_End reports CASPT2_HDIRECT (Add_Info) = 1 and the number of case-H blocks read or written on
 ! disk in between, which must be 0.
+! Multi-state couplings (MCCTL, after Schur_DirectH_End of the ket state): case H has no active indices, so
+! its transition density between two reference states is their overlap OVL, and case H enters an element of
+! the effective Hamiltonian only as OVL*(b_H.x_H). OVL vanishes for orthonormal (also XMS/RMS-rotated) roots
+! (HCOUP_BLK skips the term below 1e-12), but the term must stay for overlaps that do not vanish;
+! Schur_DirectH_End therefore keeps b_H.x_H per block for HCOUP (Schur_H_Coup_Dot).
 !
 ! Single-state analytic gradients with direct case H (DirectH_Grad): x_H is kept in a third in-core copy
 ! (lgXH) after the amplitude equation. The lambda equation is set up in memory (Schur_Lambda_RHS) and solved
@@ -87,12 +92,16 @@ integer(kind=iwp) :: lgBH(8,iCaseH1:iCaseH2) = 0, lgXH(8,iCaseH1:iCaseH2) = 0
 integer(kind=iwp) :: HSrc(MxVec) = HSrc_None
 ! Case-H blocks read or written on disk (IO_Stamp_Mod nHTotal) at Schur_DirectH_Begin
 integer(kind=iwp) :: nHTotal0 = 0
+! With DirectH for an energy, kept by Schur_DirectH_End for the multi-state couplings (HCOUP): b_H.x_H per block,
+! and whether they are set (until the next Schur_DirectH_Begin)
+real(kind=wp) :: HDotBX(8,iCaseH1:iCaseH2) = Zero
+logical(kind=iwp) :: HDotBX_Set = .false.
 ! Direct case H is active (set by Schur_DirectH_Begin, reset by Schur_DirectH_End); DirectH_Grad: also for the
 ! analytic gradient of the state
 logical(kind=iwp), protected :: DirectH = .false., DirectH_Grad = .false.
 
 public :: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, Schur_H_Add_Lambda, Schur_H_Copy, &
-          Schur_H_Dots, Schur_H_Read, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma
+          Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Read, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma
 
 contains
 
@@ -291,7 +300,7 @@ end subroutine Schur_HR
 subroutine Schur_DirectH_Begin()
   ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
   ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr, RI/Cholesky integrals with the
-  ! RHSALL2 algorithm, a serial run, a single-state energy or analytic gradient (no multi-state couplings,
+  ! RHSALL2 algorithm, a serial run, an energy (also multi-state) or a single-state analytic gradient (no
   ! densities, properties or nonadiabatic couplings) and memory for two (gradients: three) copies of case H;
   ! otherwise the standard storage is used and a message says why. With DirectH the in-core case-H scratch
   ! (zeroed, for b_H) and the copy lgBH (gradients: also lgXH) are allocated, and the vector utilities are
@@ -301,7 +310,7 @@ subroutine Schur_DirectH_Begin()
   use Para_Info, only: Is_Real_Par
 # endif
   use caspt2_global, only: do_grad, do_nac, nStpGrd
-  use caspt2_module, only: HZERO, IfChol, IFDENS, IFMSCOUP, IFPROP, MaxIt, RHSDIRECT
+  use caspt2_module, only: HZERO, IfChol, IFDENS, IFPROP, MaxIt, RHSDIRECT
   use ChoCASPT2, only: iALGO
   use SC_NEVPT2, only: do_FIC
 
@@ -312,6 +321,7 @@ subroutine Schur_DirectH_Begin()
   DirectH_Grad = .false.
   HOnDisk = .true.
   HSrc(:) = HSrc_None
+  HDotBX_Set = .false.
   if (.not. Input%SchurDirectH) return
   Why = ''
   if (.not. Input%Schur) then
@@ -322,8 +332,8 @@ subroutine Schur_DirectH_Begin()
     Why = 'needs RI or Cholesky integrals'
   else if (RHSDIRECT) then
     Why = 'not with RHSD'
-  else if (IFMSCOUP .or. (nStpGrd /= 1)) then
-    Why = 'single-state only: not with multi-state couplings'
+  else if (nStpGrd /= 1) then
+    Why = 'not with multi-state gradients'
   else if ((IFDENS .and. (.not. do_grad)) .or. IFPROP) then
     ! (gradients set IFDENS for their own density)
     Why = 'not with densities or properties'
@@ -376,14 +386,28 @@ end subroutine Schur_DirectH_Begin
 
 subroutine Schur_DirectH_End()
   ! End of direct case H for a state (EQCTL2; with DirectH_Grad CASPT2, after DENS): with DirectH free the
-  ! in-core copies of case H and give the vector utilities all cases again. Otherwise only check that they
+  ! in-core copies of case H and give the vector utilities all cases again; for an energy, first keep b_H.x_H
+  ! per block for the multi-state couplings (Schur_H_Coup_Dot). Otherwise only check that the utilities
   ! handle all cases (a range left restricted would silently drop case H in later steps).
 
+  integer(kind=iwp) :: iCase, iSym, lg_X
   character(len=80) :: Line
+  real(kind=wp), external :: RHS_DDot
 
   if (DirectH) then
     ! For the tests: the direct path was taken, and case H was neither read nor written on disk
     call Add_Info('CASPT2_HDIRECT',[One,real(nHTotal-nHTotal0,kind=wp)],2,1)
+    if (.not. DirectH_Grad) then
+      ! x_H is in the in-core scratch (Schur_Finish); the order of the products is that of HCOUP_BLK
+      HDotBX(:,:) = Zero
+      do iCase=iCaseH1,iCaseH2
+        do iSym=1,nSym
+          lg_X = Sgm_HCore_Block(iSym,iCase)
+          if (lg_X /= 0) HDotBX(iSym,iCase) = RHS_DDot(nASup(iSym,iCase),nISup(iSym,iCase),lg_X,lgBH(iSym,iCase))
+        end do
+      end do
+      HDotBX_Set = .true.
+    end if
     call Free_H(lgBH)
     call Free_H(lgXH)
     call Sgm_HCore_Free()
@@ -437,6 +461,19 @@ subroutine Schur_H_Dots(What,V)
   end do
 
 end subroutine Schur_H_Dots
+
+function Schur_H_Coup_Dot(iSym,iCase)
+  ! With DirectH, after Schur_DirectH_End of an energy: b_H.x_H of block (iSym,iCase), the case-H part of the
+  ! multi-state coupling (HCOUP: the contravariant RHS is b_H and the contravariant solution x_H in case H)
+  ! iSym, iCase  in  block (iCase = iCaseH1 or iCaseH2)
+
+  real(kind=wp) :: Schur_H_Coup_Dot
+  integer(kind=iwp), intent(in) :: iSym, iCase
+
+  if (.not. HDotBX_Set) call SysAbendMsg('Schur_H_Coup_Dot','case H is not on disk and not kept for the couplings',' ')
+  Schur_H_Coup_Dot = HDotBX(iSym,iCase)
+
+end function Schur_H_Coup_Dot
 
 subroutine Schur_H_Copy(iSym,iCase,Which,lg)
   ! With DirectH, after Schur_Finish: copy the case-H block (iSym,iCase) of b_H (the RHS) or of x_H from memory

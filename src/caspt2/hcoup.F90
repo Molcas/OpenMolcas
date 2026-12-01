@@ -33,6 +33,8 @@ use GA_Wrapper, only: DBL_MB
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: CASES, HZERO, NASUP, NINDEP, NISUP, NSYM
+use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2
+use Schur_Solver, only: Schur_H_Coup_Dot
 use SC_NEVPT2, only: Do_FIC, Do_SC, DVALUE_SC, SC_NEVPT2_amplitude
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -72,7 +74,12 @@ do ICASE=1,13
 
     ! NIN = 0: no FIC contribution (and no IVEC block on disk), only the
     ! SC-NEVPT2 part needs the block
-    if ((NAS*NIS /= 0) .and. ((NIN /= 0) .or. ((HZERO == 'DYALL') .and. Do_SC))) then
+    if ((ICASE >= iCaseH1) .and. (ICASE <= iCaseH2) .and. (.not. HOnDisk)) then
+      ! Case H kept in memory only (HDIRect): the HCOUP_BLK term OVL*(IVEC.JVEC) from the dot product kept
+      ! by the Schur solver. Case H has no active indices, so its transition density is the overlap OVL of
+      ! the reference states (zero for orthonormal roots, but not dropped here: same guard as HCOUP_BLK).
+      if ((NAS*NIS /= 0) .and. (abs(OVL) >= 1.0e-12_wp)) HEBLK = OVL*Schur_H_Coup_Dot(ISYM,ICASE)
+    else if ((NAS*NIS /= 0) .and. ((NIN /= 0) .or. ((HZERO == 'DYALL') .and. Do_SC))) then
 
       call RHS_ALLO(NAS,NIS,lg_V1)
       call RHS_ALLO(NAS,NIS,lg_V2)
