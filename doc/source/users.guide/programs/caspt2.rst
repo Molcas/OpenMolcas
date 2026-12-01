@@ -995,9 +995,8 @@ Keywords
   given (and not :kword:`SCHDisk`); the integrals are RI or Cholesky vectors, with the default
   algorithm (not RHSDirect); the run is serial; energies or analytic gradients, also MS-, XMS- and
   RMS-CASPT2 (no :kword:`DENS` or :kword:`PROP`, no nonadiabatic couplings); the CASPT2
-  :math:`\hat{H}_0` is used (not PC-NEVPT2) with
-  :kword:`MAXIter` larger than 0; and two copies (three for gradients) of the BJAI amplitudes fit in at
-  most half of the available memory.
+  :math:`\hat{H}_0` is used (not PC-NEVPT2), also with :kword:`MAXIter` = 0 (diagonal CASPT2); and two copies
+  (three for gradients) of the BJAI amplitudes fit in at most half of the available memory.
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
   A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
   as well, also in a later CASPT2 call that reuses the first pass (another root): if that is not possible

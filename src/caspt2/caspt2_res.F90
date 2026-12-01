@@ -15,7 +15,7 @@ subroutine CASPT2_Res(VECROT,nVECROT)
 
 use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift, sigma_p_epsilon
 use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
-use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
+use EQSOLV, only: iCaseH1, IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use SC_NEVPT2, only: SC_NEVPT2_res, SC_prop
 use Schur_Solver, only: DirectH_Grad, HSrc_X, HSrc_Zero, Schur_H_Scale, Schur_H_Src, Schur_Lambda_RHS
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -127,12 +127,15 @@ if (IFMSCOUP) then
   ! LinDepLag needs it for the derivative of the removal of linearly dependent functions.
   if (do_lindep .and. any(NASUP(1:nSym,1:11) /= NINDEP(1:nSym,1:11))) then
     if (MAXIT == 0) then
-      ! IVECC still has the contributions of the other states with twice the coefficients
+      ! IVECC still has the contributions of the other states with twice the coefficients (none in case H,
+      ! which is zero there; with direct case H it stays in memory, registered as zero)
+      if (DirectH_Grad) call Schur_H_Src(iVecG,HSrc_Zero)
       do iSym=1,nSym
         do iCase=1,MXCASE
           NAS = NASUP(iSym,iCase)
           NIS = NISUP(iSym,iCase)
           if (NAS*NIS == 0) cycle
+          if (DirectH_Grad .and. (iCase >= iCaseH1)) cycle
           call RHS_ALLO(NAS,NIS,lg_V1)
           call RHS_READ(NAS,NIS,lg_V1,iCase,iSym,IVECC)
           call RHS_SCAL(NAS,NIS,lg_V1,Half)

@@ -110,9 +110,9 @@ logical(kind=iwp) :: HDotBX_Set = .false.
 ! analytic gradient of the state
 logical(kind=iwp), protected :: DirectH = .false., DirectH_Grad = .false.
 
-public :: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, Schur_H_Add_Lambda, Schur_H_Copy, &
-          Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_MS_Lambda, Schur_H_Read, Schur_H_Scale, Schur_H_Src, Schur_Lambda_RHS, &
-          Schur_Setup, Schur_Sigma, Schur_XH_Regen
+public :: DirectH, DirectH_Grad, Schur_Diag, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, Schur_H_Add_Lambda, &
+          Schur_H_Copy, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_MS_Lambda, Schur_H_Read, Schur_H_Scale, Schur_H_Src, &
+          Schur_Lambda_RHS, Schur_Setup, Schur_Sigma, Schur_XH_Regen
 
 contains
 
@@ -179,18 +179,7 @@ subroutine Schur_Finish(IVECT,Lambda)
     call Copy_H(lgBH,.false.)
     call Schur_HR(iVecX,iVecHCore,.false.)
     call Sgm_HCore_Resdia(-One)
-    if (DirectH_Grad) then
-      if (Lambda) then
-        call Schur_H_Src(iVecX,HSrc_Lambda)
-        ! b_H (here the lambda right-hand side) is not needed any more
-        call Free_H(lgBH)
-      else
-        call Copy_H(lgXH,.true.)
-        call Schur_H_Src(iVecX,HSrc_X)
-        call Schur_H_Src(iVecC,HSrc_X)
-        call Schur_H_Src(iVecC2,HSrc_X)
-      end if
-    end if
+    call Direct_Solution(Lambda)
     call IO_Stamp('Schur back substitution')
     if (iPrGlb >= DEBUG) write(u6,'(1x,a)') 'Schur solver: no check of the full residual with HDIRect'
     return
@@ -217,6 +206,45 @@ subroutine Schur_Finish(IVECT,Lambda)
 
 end subroutine Schur_Finish
 
+subroutine Direct_Solution(Lambda)
+  ! With DirectH, once the in-core scratch holds the solution x_H (or lambda_H): with DirectH_Grad, keep x_H in
+  ! lgXH and register it as case H of iVecX, iVecC and iVecC2, or after the lambda equation register lambda_H as
+  ! case H of iVecX and free lgBH (the lambda right-hand side).
+  ! Lambda  in  the lambda equation was solved
+
+  logical(kind=iwp), intent(in) :: Lambda
+
+  if (.not. DirectH_Grad) return
+  if (Lambda) then
+    call Schur_H_Src(iVecX,HSrc_Lambda)
+    ! b_H (here the lambda right-hand side) is not needed any more
+    call Free_H(lgBH)
+  else
+    call Copy_H(lgXH,.true.)
+    call Schur_H_Src(iVecX,HSrc_X)
+    call Schur_H_Src(iVecC,HSrc_X)
+    call Schur_H_Src(iVecC2,HSrc_X)
+  end if
+
+end subroutine Direct_Solution
+
+subroutine Schur_Diag(Lambda)
+  ! With DirectH and MAXIter 0 (PCG_Iterate: the diagonal approximation X = D^-1 (-RHS), no Schur solver): the
+  ! case-H part in memory, x_H = -D_H^-1 b_H with b_H (RHSALL2, or the lambda right-hand side) in the in-core
+  ! scratch, element by element as PSCAVEC(-One) and PRESDIA; b_H is kept in lgBH. Then as Schur_Finish. (With
+  ! MAXIter 0, H0 is its diagonal also in the sigma operations, see Sgm_Sigma and Schur_Sigma.)
+  ! Lambda  in  the lambda equation is solved
+
+  logical(kind=iwp), intent(in) :: Lambda
+
+  if (.not. DirectH) return
+  call Copy_H(lgBH,.true.)
+  call Sgm_HCore_Resdia(-One)
+  call Direct_Solution(Lambda)
+  call IO_Stamp('Diagonal approximation, case H in memory')
+
+end subroutine Schur_Diag
+
 subroutine Schur_Sigma(IVEC,JVEC,RROnly)
   ! JVEC_R := S IVEC_R, S = H_RR - H_RH D_H^-1 H_HR, in one sweep over the couplings, i.e. at the cost of one
   ! SIGMA_CASPT2: the diagonal; the upper pass (R -> R into JVEC, R -> H into the H scratch, whose old content
@@ -228,6 +256,8 @@ subroutine Schur_Sigma(IVEC,JVEC,RROnly)
   ! IVEC    in  vector p (SR basis)
   ! JVEC    in  vector receiving S*p (SR basis); IVEC and JVEC must differ
   ! RROnly  in  optional: only the RR block of H0-E0
+
+  use caspt2_module, only: MaxIt
 
   integer(kind=iwp), intent(in) :: IVEC, JVEC
   logical(kind=iwp), intent(in), optional :: RROnly
@@ -241,6 +271,8 @@ subroutine Schur_Sigma(IVEC,JVEC,RROnly)
   call Sgm_Init()
   call SetRange(1,iCaseRL)
   call PSGMDIA(One,Zero,IVEC,JVEC)
+  ! MAXIter 0 (diagonal CASPT2): H0 is its diagonal, as in Sgm_Sigma
+  if (MaxIt == 0) return
   call BackupVecs(1,IVEC,VecKeep)
   call PTRTOC(0,IVEC,IVEC)
   call PTRTOC(1,JVEC,JVEC)
@@ -363,8 +395,6 @@ subroutine Schur_DirectH_Begin()
     Why = 'not with nonadiabatic couplings'
   else if ((HZERO == 'DYALL') .or. (.not. do_FIC)) then
     Why = 'not with PC-NEVPT2'
-  else if (MaxIt == 0) then
-    Why = 'not with MAXIter 0'
   end if
 # ifdef _MOLCAS_MPP_
   if ((Why == '') .and. Is_Real_Par()) Why = 'serial runs only'
@@ -514,18 +544,22 @@ subroutine Schur_XH_Regen()
   ! amplitude equation): the first pass did not save x_H, so regenerate it from x_R (iVecX, read back from
   ! LUGRAD) as the back substitution of Schur_Finish does, x_H = -D_H^-1 (b_H + H_HR x_R), with b_H from RHSALL2
   ! in the in-core scratch. Keeps b_H in lgBH, b_H.x_H for DerHeffX and x_H in lgXH, and registers x_H as case H
-  ! of iVecX, iVecC and iVecC2.
+  ! of iVecX, iVecC and iVecC2. With MAXIter 0, x_H = -D_H^-1 b_H as in Schur_Diag.
 
   use caspt2_global, only: LISTS
+  use caspt2_module, only: MaxIt
   use EQSOLV, only: NLSTOT
 
   if (.not. DirectH_Grad) call SysAbendMsg('Schur_XH_Regen','only with direct case H for gradients',' ')
   call Copy_H(lgBH,.true.)
-  ! Lists of coupling coefficients for the coupling pass (as PCG, which the second pass does not call)
-  call mma_allocate(LISTS,NLSTOT,Label='LISTS')
-  call MKLIST(LISTS,NLSTOT)
-  call Schur_HR(iVecX,iVecHCore,.false.)
-  call mma_deallocate(LISTS)
+  ! With MAXIter 0 (diagonal CASPT2, H0 is its diagonal) the first pass formed x_H = -D_H^-1 b_H
+  if (MaxIt > 0) then
+    ! Lists of coupling coefficients for the coupling pass (as PCG, which the second pass does not call)
+    call mma_allocate(LISTS,NLSTOT,Label='LISTS')
+    call MKLIST(LISTS,NLSTOT)
+    call Schur_HR(iVecX,iVecHCore,.false.)
+    call mma_deallocate(LISTS)
+  end if
   call Sgm_HCore_Resdia(-One)
   call Keep_HDotBX()
   call Copy_H(lgXH,.true.)
@@ -617,7 +651,8 @@ subroutine Schur_Lambda_RHS(IVECX_,IRHS_,IVECL)
   !           from memory and no R -> H contributions;
   !   H part: 2 b_H + 2 (D0_H x_H + H_HR x_R) = 2 (D0_H - D_H) x_H, by the identity b_H + H_HR x_R = -D_H x_H of the
   !           back substitution (D_H with, D0_H without the shifts), into the in-core scratch, where Schur_Setup
-  !           takes it as the right-hand side of the lambda equation.
+  !           takes it as the right-hand side of the lambda equation. With MAXIter 0 (diagonal CASPT2: H0 is
+  !           its diagonal, and x_H = -D_H^-1 b_H) the identity holds as well, H_HR being absent.
   ! IVECX_  in  vector with the amplitudes x_R (iVecX of the amplitude equation); unchanged on exit
   ! IRHS_   in  vector with b_R (iRHS of the amplitude equation)
   ! IVECL   in  vector receiving the right-hand side (R part)
