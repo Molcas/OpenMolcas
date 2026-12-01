@@ -1113,9 +1113,11 @@ subroutine SO_Rotate_Integrals(Um)
     n2 = nOrbT**2
     ! Tmp4(:,m,l) = sum_n X(:,m,n) U_nl
     call DGEMM_('N','N',n2*nOcc,nOcc,nOcc,One,X,n2*nOcc,Uo,nOcc,Zero,Tmp4,n2*nOcc)
-    ! X(:,k,l) = sum_m Tmp4(:,m,l) U_mk
+    ! X(:,k,l) = sum_m Tmp4(:,m,l) U_mk; the slabs (:,:,:,lg) are passed whole:
+    ! DGEMM_ reads and writes n2*nOcc elements, and a section (:,:,1,lg)
+    ! covers only n2 of them (a compiler may pass it as a copy of that size)
     do lg=1,nOcc
-      call DGEMM_('N','N',n2,nOcc,nOcc,One,Tmp4(:,:,1,lg),n2,Uo,nOcc,Zero,X(:,:,1,lg),n2)
+      call DGEMM_('N','N',n2,nOcc,nOcc,One,Tmp4(:,:,:,lg),n2,Uo,nOcc,Zero,X(:,:,:,lg),n2)
     end do
   end subroutine Rot_Occ
 
