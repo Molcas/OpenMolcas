@@ -24,7 +24,6 @@ use INPUTDATA, only: INPUT
 use caspt2_global, only: do_grad, EMP2, imag_shift, iPrGlb, LISTS, nStpGrd, real_shift, sigma_p_epsilon
 use PrintLevel, only: TERSE, USUAL
 use EQSOLV, only: iCaseH1, iCaseH2, iRHS, iVecc2, iVecX, NLSTOT
-use CASPT2_PCG, only: PCG_Iterate
 use IO_Stamp_Mod, only: IO_Stamp
 use Schur_Solver, only: DirectH, HDot_BX, HDot_XDX, HDot_XX, Schur_H_Dots, Schur_Sigma
 use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MxCase, nSym, rNorm

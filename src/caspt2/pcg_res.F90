@@ -18,7 +18,6 @@ subroutine PCG_RES(ICONV)
 ! ICONV  out  0 if converged, 16 if not converged in MaxIt iterations
 
 use INPUTDATA, only: Input
-use CASPT2_PCG, only: PCG_Iterate
 use caspt2_global, only: iPrGlb
 use PrintLevel, only: TERSE
 use Definitions, only: iwp, u6
