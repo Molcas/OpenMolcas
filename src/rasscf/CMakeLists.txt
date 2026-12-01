@@ -91,6 +91,7 @@ set (sources
      opnfls_rasscf.F90
      optoneangle.F90
      optoneangle2.F90
+     orbital_entropy.F90
      ortho1.F90
      ortho2.F90
      ortho_rasscf.F90
@@ -122,6 +123,10 @@ set (sources
      setpos.F90
      setprlev.F90
      sgfcin.F90
+     shannon_monitor.F90
+     shannon_optimize.F90
+     shannon_start.F90
+     shannon_trunc.F90
      so_ah_step.F90
      so_check.F90
      so_dense.F90
@@ -137,6 +142,7 @@ set (sources
      sxham.F90
      thetaopt.F90
      thetaopt2.F90
+     traci_lt.F90
      traci_master.F90
      upd_fa.F90
      updaterotmat.F90

@@ -1033,7 +1033,7 @@ subroutine SC_NEVPT2_CLagD(NASHT,NG3,NSTATE,G1,G2,G3,DG1,DG2,DG3,VECROT)
 
   !! Compute correct DG3 contributions
   !! E4 contributions are evaluated elsewhere
-  call BDN_G3(DG1,DG2,DG3)
+  call BDN_G3(G1,G2,G3,DG1,DG2,DG3)
 
 end subroutine SC_NEVPT2_CLagD
 

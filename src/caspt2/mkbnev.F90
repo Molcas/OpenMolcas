@@ -21,6 +21,7 @@ use PrintLevel, only: debug, verbose
 use EQSOLV, only: IDBMAT, IDSMAT
 use SC_NEVPT2, only: Do_SC, ECORR_SC, IDBMAT_NEVPT2, OVLAPS_SC
 use NEVPT2_mod, only: NASHT
+use NEVPT2_E4, only: NEVPT2_E4_Ydelta
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, byte
@@ -101,6 +102,9 @@ if (nAshT /= 0) then
     write(u6,'(a,2f10.3)') ' MKBNEV2 : CPU/WALL TIME=',cput,wallt
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
   end if
+
+  ! The Delta terms that replace the Y vectors in E4 need G1, G2 and G3, so they are built before these are released.
+  call NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
 
   call mma_deallocate(Hact)
   call mma_deallocate(Hbar)
