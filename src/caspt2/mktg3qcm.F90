@@ -12,7 +12,6 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _DMRG_
 
 subroutine mktg3qcm(lsym1,lsym2,state1,state2,ovl,tg1,tg2,ntg3,tg3)
 ! state 1: bra
@@ -74,7 +73,7 @@ if (abs(tg1(1,1))-abs(tg1_tmp(1,1)) > 1.0e-9_wp) then
       write(u6,'(2I3,2F18.12)') t,u,tg1(t,u),tg1_tmp(t,u)
     end do
   end do
-  call exit(1)
+  call Abend()
 end if
 
 ! Rotating MPS or TDM yields different phase different phase
@@ -123,10 +122,3 @@ end do
 call mma_deallocate(tg3_tmp)
 end subroutine mktg3qcm
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(mktg3qcm)
-
-#endif

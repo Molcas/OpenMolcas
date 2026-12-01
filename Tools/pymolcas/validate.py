@@ -1704,9 +1704,15 @@ def validate(inp, db):
         elif (n < 1):
           n = 0
     # if nothing has matched, it's either an unknown keyword or syntax error
+    # (in a group with CONTENT="ANY" any line is accepted: it is passed on unread)
     else:
       # consume one line
       n = 1
+      if (group.get('CONTENT') == 'ANY'):
+        result.append('    |{0}'.format(inputlines[nline]).strip('\n'))
+        bad = False
+        nline += 1
+        continue
       # print message only for first one of consecutive bad lines
       if (not bad):
         if (anykw):

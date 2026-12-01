@@ -24,9 +24,7 @@ subroutine GRPINI(IGROUP,NGRP,JSTATE_OFF,HEFF,H0,U0,nState)
 
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_qmc_interface, only: DoFCIQMC
-#ifdef _DMRG_
 use qcmaquis_interface, only: qcmaquis_interface_set_param
-#endif
 use PrintLevel, only: DEBUG, USUAL, VERBOSE
 use caspt2_global, only: CMO, CMO_Internal, CMOPT2, DMIX, DREF, FIFA, FIMO, iPrGlb, LUONEM, NCMO, TORB, Weight
 use caspt2_module, only: CIThr, CPUFMB, CPUGIN, CPUINT, DMRG, DoCumulant, HZERO, iAd1m, IEOF1M, IfChol, IfDW, IfsadRef, IfXMS, &
@@ -286,7 +284,6 @@ subroutine GPRINI_FINISH()
   call mma_deallocate(CMO_Internal)
   nullify(CMO)
 
-# ifdef _DMRG_
   if (DMRG) then
     !*******************************************************************
     ! load back two-electron integrals (pu|vx)
@@ -300,7 +297,6 @@ subroutine GPRINI_FINISH()
     call qcmaquis_interface_set_param('MEASURE[3rdm]','1')
     ! call qcmaquis_interface_set_param('MEASURE[4rdm]','1')
   end if
-# endif
   ! --------------------------------------------------------------------
   call TIMING(CPTF10,CPE,TIOTF10,TIOE)
   CPUGIN = CPTF10-CPTF0

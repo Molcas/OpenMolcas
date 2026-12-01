@@ -14,6 +14,7 @@
 subroutine dmrgscf(iReturn)
 
 use rasscf_global, only: doDMRG
+use AS_Solver, only: AS_Input_Free
 use Definitions, only: iwp
 
 implicit none
@@ -30,10 +31,9 @@ call set_dmrg_settings()
 iReturn = 0
 call rasscf(iReturn)
 
-#ifdef _DMRG_
 !> reset in case we call RASSCF (or RASSI or CASPT2) afterwards requesting a CI driver
-if (doDMRG) doDMRG = .false.
-#endif
+doDMRG = .false.
+call AS_Input_Free()
 
 end subroutine dmrgscf
 ! ----------------------------------------------------------------------

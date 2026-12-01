@@ -26,7 +26,7 @@ use CI_Input, only: NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T
 use rasscf_global, only: DoDMRG
 use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
-use rassi_global_arrays, only: HAM, PART, SFDYS
+use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, REST1, REST2, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
 use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, &
                  ISTAT, iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, &
@@ -35,13 +35,10 @@ use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, I
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_CMO, wfn_CMO_OR, wfn_DetCoeff, wfn_DetCoeff_OR, wfn_DetOcc, wfn_DetOcc_OR
 #endif
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
 use qcmaquis_interface_utility_routines, only: pretty_print_util
-use rassi_global_arrays, only: LROOT
-#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, auToEV
 use Definitions, only: wp, iwp, u6
@@ -289,9 +286,7 @@ if (mstate_dens) then
   mixed_1p_overlap(:,:) = 0
 end if
 
-#ifdef _DMRG_
 dmrg_external%MPSrotated = trorb
-#endif
 
 ! OBTAIN CORE ENERGY, FOCK MATRIX, AND TWO-ELECTRON INTEGRALS
 ! IN THE MIXED ACTIVE MO BASIS:
@@ -325,13 +320,11 @@ else
   end if
 end if
 
-#ifdef _DMRG_
 !> set spin-up/spin-down # of electrons for target state(s)
 if (doDMRG) then
   dmrg_external%nalpha = (nacte1+msproj1)/2
   dmrg_external%nbeta = (nacte1-msproj1)/2
 end if
-#endif
 
 !---------------  For all wave functions: ---------------------
 ! Define structures ('tables') pertinent all jobs.
@@ -666,10 +659,8 @@ do IST=1,NSTAT(JOB1)
 
     call mma_deallocate(detcoeff1)
 
-# ifdef _DMRG_
   else ! doDMRG
     call prepMPS(TRORB,LROOT(ISTATE),LSYM1,MPLET1,MSPROJ1,NACTE1,TRA1,NTRA,NISH,NASH,NOSH,nIrrep,6,job1,ist)
-# endif
   end if
 end do
 
@@ -719,9 +710,7 @@ do JST=1,NSTAT(JOB2)
     call mma_deallocate(detcoeff2)
 
   else
-#   ifdef _DMRG_
     call prepMPS(TRORB,lroot(JSTATE),LSYM2,MPLET2,MSPROJ2,NACTE2,TRA2,NTRA,NISH,NASH,NOSH,nIrrep,6,job2,jst)
-#   endif
   end if
 end do
 
@@ -739,14 +728,10 @@ job2_loop: do JST=1,NSTAT(JOB2)
     call StatusLine('RASSI: ',STLNE2)
 
     ! Read ISTATE WF from TOTDET1 and JSTATE WF from TOTDET2
-#   ifdef _DMRG_
     if (.not. doDMRG) then
-#   endif
       DET1 => DETTOT1(1:NDET1,IST)
       DET2 => DETTOT2(1:NDET2,JST)
-#   ifdef _DMRG_
     end if
-#   endif
 
     if (doGSOR) then
       if (JOB1 /= JOB2) then
@@ -970,19 +955,15 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
       !> overlap
       if (IF00) then
-#       ifdef _DMRG_
         if (.not. doDMRG) then
-#       endif
           if (Use_CI_Lib) then
             SIJ = RASSI_CI_Overlap(LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST))
           else
             SIJ = OVERLAP_RASSI(FSBTAB1,FSBTAB2,DET1,DET2)
           end if
-#       ifdef _DMRG_
         else
           sij = qcmaquis_mpssi_overlap(qcm_prefixes(job1),LROOT(ISTATE),qcm_prefixes(job2),LROOT(JSTATE),.true.)
         end if !doDMRG
-#       endif
       end if ! IF00
     end if ! IF11
 
@@ -1185,13 +1166,11 @@ if (DoGSOR) then
   call mma_deallocate(Theta1)
 end if !DoGSOR
 
-#ifdef _DMRG_
 if (IPGLOB >= 4) then
   write(u6,*) 'full SF-HAMILTONIAN'
   write(u6,*) 'dimension: ',nstate**2
   call pretty_print_util(HAM,1,nstate,1,nstate,nstate,nstate,1,u6)
 end if
-#endif
 
 !> create actual property data and put everything to file (if requested)
 !> in case of using eigenvectors of a multi-state (PT2) Hamiltonian

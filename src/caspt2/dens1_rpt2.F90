@@ -26,14 +26,10 @@ use PrintLevel, only: DEBUG
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: iPrGlb
-use caspt2_module, only: iSCF, jState, mState, nAshT, nG1
-#ifdef _DMRG_
+use caspt2_module, only: DMRG, DoCumulant, iSCF, jState, mState, nAshT, nG1
 use qcmaquis_interface, only: qcmaquis_interface_get_1rdm_full
-use caspt2_module, only: DMRG
-#endif
-#ifdef _ENABLE_CHEMPS2_DMRG_
-use caspt2_module, only: DoCumulant
-#endif
+use InputData, only: Input
+use CheMPS2_Interface, only: chemps2_load2pdm
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -44,10 +40,8 @@ real(kind=wp), intent(in) :: CI(nCI)
 real(kind=wp), intent(out) :: SGM1(nSGM1), G1(NLEV,NLEV)
 integer(kind=iwp) :: ID, ISSG, IST, ISTU, ISU, IT, ITASK, IU, LT, LU, NSGM, NTASKS
 real(kind=wp) :: GTU
-#ifdef _ENABLE_CHEMPS2_DMRG_
-real(kind=wp) :: G2(NLEV,NLEV,NLEV,NLEV)
-#endif
 integer(kind=iwp), allocatable :: TASK(:,:)
+real(kind=wp), allocatable :: G2(:,:,:,:)
 integer(kind=iwp), parameter :: istate = 1
 real(kind=wp), external :: DDOT_, DNRM2_
 
@@ -61,14 +55,12 @@ if (DoFCIQMC) then
   return
 end if
 
-#ifdef _DMRG_
 if (DMRG) then
   if (iPrGlb >= DEBUG) write(u6,*) 'DENS1_RPT2> Calculating 1RDM...'
   call qcmaquis_interface_get_1rdm_full(G1)
   call End_Stuff()
   return
 end if
-#endif
 
 ! For the special cases, there is no actual CI-routines involved:
 ! Special code for hi-spin case:
@@ -152,17 +144,17 @@ contains
 
 subroutine End_Stuff()
 
-# ifdef _ENABLE_CHEMPS2_DMRG_
-  if (DoCumulant) then
+  if (DoCumulant .and. (Input%DMRG_Code == 'chemps2')) then
     if (CI_Lib_Space(iState)%nActEl > 1) then
       !QP: At this point, only load 2RDM of one state, JSTATE=1
+      call mma_allocate(G2,NLEV,NLEV,NLEV,NLEV,Label='G2')
       call chemps2_load2pdm(nlev,G2,MSTATE(1),.false.)
       call two2onerdm(nlev,CI_Lib_Space(iState)%nActEl,G2,G1)
+      call mma_deallocate(G2)
     else
       write(u6,*) 'FATAL ERROR: DMRG-CASPT2 with CHEMPS2 does not work with NACTEL=1'
     end if
   end if
-# endif
 
   ! DEBUG print while developing DMRG-CASPT2
   !do i=1,nLev
