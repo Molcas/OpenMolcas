@@ -69,7 +69,6 @@ real(kind=wp), allocatable :: GOp(:,:,:,:)
 !> so only F_E = F and the A matrix AM_E are stored (GContract_Eff)
 real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
 
-public :: SO_Diag
 public :: nAct, nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_GContract, &
           SO_Gradient, SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Mixed, SO_HessVec_T, SO_Is_Rotation, &
           SO_Memory_Need, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Supported, &
@@ -270,10 +269,8 @@ subroutine SO_Orbitals(CMO,FI_AO)
   call mma_allocate(AM,nOrbT,nOrbT,Label='SO_AM')
   JM(:,:,:,:) = Zero
   KM(:,:,:,:) = Zero
-  call SO_Diag('SO_Orbitals allocations')
 
   call SO_Transform(CMO)
-  call SO_Diag('SO_Orbitals SO_Transform')
   MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
   ! one irrep block (r,s), contiguous: SO_Get_J/K take it as explicit-shape (nR,nS)
   call mma_allocate(Blk,MaxOrb**2,Label='Blk')
@@ -309,9 +306,7 @@ subroutine SO_Orbitals(CMO,FI_AO)
     end do
   end do
   call mma_deallocate(Blk)
-  call SO_Diag('SO_Orbitals J/K blocks')
   call SO_Integrals_Free()
-  call SO_Diag('SO_Orbitals SO_Integrals_Free')
 
   ! one-electron Hamiltonian in the MO basis
   call mma_allocate(HAO,nTot1+4,Label='HAO')
@@ -325,7 +320,6 @@ subroutine SO_Orbitals(CMO,FI_AO)
   if (iRc /= 0) call Abend()
   call To_MO(HAO,H)
   call mma_deallocate(HAO)
-  call SO_Diag('SO_Orbitals OneHam')
 
   if (Compact) then
     ! FI of RASSCF (the integrals of the inactive pairs are not formed)
@@ -339,7 +333,6 @@ subroutine SO_Orbitals(CMO,FI_AO)
     end do
   end if
   call SO_Derived()
-  call SO_Diag('SO_Orbitals SO_Derived')
 
   contains
 
@@ -988,7 +981,6 @@ function SO_E2_Integrals(T) result(E2)
   call mma_allocate(Fc2,nAct,nAct,Label='Fc2')
   call mma_allocate(G2,nAct,nAct,nAct,nAct,Label='G2')
   call SO_Second_Order(T,Ec2,Fc2,G2)
-  call SO_Diag('SO_Pack_H2/E2_Integrals SO_Second_Order')
   E2 = Ec2+sum(Fc2(:,:)*Dact(1:nAct,1:nAct))+Half*sum(G2(:,:,:,:)*Gam(1:nAct,1:nAct,1:nAct,1:nAct))
   call mma_deallocate(Fc2)
   call mma_deallocate(G2)
@@ -1270,14 +1262,5 @@ subroutine SO_Dense_Free()
   nAct = 0
   Compact = .false.
 end subroutine SO_Dense_Free
-
-!> TEMPORARY (CI ifort 13 diagnosis, to be reverted): checkpoint line
-subroutine SO_Diag(Txt)
-  use rasscf_global, only: ITER
-  use Definitions, only: u6
-  character(len=*), intent(in) :: Txt
-  write(u6,'(1X,A,I4,1X,A)') 'WMK-DIAG iter',ITER,Txt
-  call xflush(u6)
-end subroutine SO_Diag
 
 end module SO_Dense

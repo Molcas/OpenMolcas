@@ -758,9 +758,6 @@ NoCD
 &SEWARD
 
 >> COPY StartOrb.1 INPORB
->>> EXPORT MALLOC_CHECK_ = 3
->>> EXPORT MALLOC_PERTURB_ = 165
->>> EXPORT LD_PRELOAD = libc_malloc_debug.so.0
 &RASSCF
 Title
 FormAldehyd, a test.
