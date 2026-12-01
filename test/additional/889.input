@@ -4,7 +4,7 @@
 *             their picture change transformation (XDR_MAG) for a
 *             symmetry unique nucleus in C2v, checked against C1.
 * Molecule  : HgF S=1/2, 199Hg, 19F
-* Basis set : Inline (CC-PVTZ-DK), as test 932
+* Basis set : Inline (CC-PVTZ-DK), as test 874
 * Method    : CAS(1,4) CI on HgF+ RHF orbitals: one electron in the
 *             Hg 6s/6p derived sigma, pi, pi, sigma orbitals. This is a
 *             complete CI, so the four doublet states of the C1 run are
@@ -12,7 +12,7 @@
 *             spin-orbit coupling mixes the Sigma and Pi states, so the
 *             PSO integrals enter through the off-diagonal irrep blocks
 *             (A1-B1, A1-B2, B1-B2). The C2v results must equal the C1
-*             results. The SA-10 CAS(3,6) of test 932 cannot be
+*             results. The SA-10 CAS(3,6) of test 874 cannot be
 *             reproduced in C2v, since its roots span several irreps
 *             and the state averaging cannot.
 * Date      : 30/11/2026
