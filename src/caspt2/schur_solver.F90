@@ -70,7 +70,9 @@ module Schur_Solver
 ! the same operations as the back substitution) and continues as a single-state gradient, with the
 ! multi-state terms of CASPT2_Res (Schur_H_Scale) and DENS (Schur_H_MS_Lambda) applied in memory; MS_STRANS
 ! adds nothing to case H, and DerHeffX takes b_H.x_H (Schur_H_Coup_Dot). If the second pass cannot keep
-! case H in memory after all (e.g. a later CASPT2 call for another root with less memory), it stops.
+! case H in memory after all (e.g. a later CASPT2 call for another root or a NAC with less memory), it stops.
+! Nonadiabatic couplings (NAC) use the same two passes; their CSF term zeroes a vector (DENS), registered as a
+! zero case-H source, whose case H is otherwise only touched by MS_STRANS.
 
 use EQSOLV, only: HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, iVecX
 use INPUTDATA, only: Input
@@ -349,9 +351,9 @@ end subroutine Schur_HR
 subroutine Schur_DirectH_Begin()
   ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
   ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr (any integrals: the RHS of case H is
-  ! formed in memory by RHSALL2 or MKRHSH), a serial run, an energy (also with densities and properties) or an analytic gradient
-  ! (no nonadiabatic couplings) and memory for two (gradients, also both passes of a multi-state gradient,
-  ! and properties: three) copies of case H; otherwise the standard storage is used and a message says why. In the second
+  ! formed in memory by RHSALL2 or MKRHSH), a serial run, an energy (also with densities and properties), an
+  ! analytic gradient or nonadiabatic couplings, and memory for two (gradients, also both passes of a
+  ! multi-state gradient, and properties: three) copies of case H; otherwise the standard storage is used and a message says why. In the second
   ! pass of a multi-state gradient (iStpGrd = 2) it is direct exactly if the first pass did not save x_H
   ! (EQSOLV HNotSaved); if it cannot be, it stops. With DirectH the in-core case-H scratch (zeroed, for b_H)
   ! and the copy lgBH (gradients: also lgXH) are allocated, and the vector utilities are restricted to
@@ -360,7 +362,7 @@ subroutine Schur_DirectH_Begin()
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par
 # endif
-  use caspt2_global, only: do_grad, do_nac, iStpGrd, nStpGrd
+  use caspt2_global, only: do_grad, iStpGrd, nStpGrd
   use caspt2_module, only: HZERO, IFPROP, MaxIt, RHSDIRECT
   use SC_NEVPT2, only: do_FIC
 
@@ -394,8 +396,6 @@ subroutine Schur_DirectH_Begin()
     Why = 'not with SCHDisk'
   else if (RHSDIRECT) then
     Why = 'not with RHSD'
-  else if (do_nac) then
-    Why = 'not with nonadiabatic couplings'
   else if ((HZERO == 'DYALL') .or. (.not. do_FIC)) then
     Why = 'not with PC-NEVPT2'
   end if
