@@ -423,7 +423,10 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         GNorm = GNorm+G(Ip(i),Iq(i))**2
       end do
       GNorm = sqrt(GNorm)
-      if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Um-Unit_M),GNorm
+      if (Dbg_Print) then
+        Tm(:,:) = Um(:,:)-Unit_M(:,:)
+        write(u6,'(1X,A,I8,F20.10,ES12.3)') 'WMK internal optimization:',iInt,SO_E2_Orbital(Tm),GNorm
+      end if
       if (GNorm < 1.0e-6_wp) exit
       call Tick(5)
       call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
@@ -441,7 +444,8 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 
   ! 2. micro-iterations on E^(2)(T)
   Um(:,:) = Unit_M(:,:)
-  E2Old = SO_E2_Orbital(Um-Unit_M)
+  Tm(:,:) = Zero
+  E2Old = SO_E2_Orbital(Tm)
   ! trust region of the macroiteration: actual against predicted change
   if (this%Have_Prev) then
     ! a vanishing predicted change carries no information (0/0): keep the radius
@@ -482,7 +486,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     do k=1,30
       call Expm(Rm,Xm)
       call SO_SymGemm('BB','N','N',One,Um,Xm,Zero,Wm)
-      if (maxval(abs(Wm-Unit_M)) <= this%Trust_Tot) exit
+      if (Max_Abs_Diff(nOrbT,Wm,Unit_M) <= this%Trust_Tot) exit
       Rm(:,:) = Half*Rm(:,:)
       XMax = Half*XMax
       this%At_Boundary = .true.
@@ -570,7 +574,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if (SO_Check_Requested()) then
       call mma_allocate(dR2,nOrbT,nOrbT,Label='dR2')
       call AH_Solve_Dense(nP,Lp,Lq,Uc,Atc,Gc,Trst,dR2,XMx2)
-      write(u6,'(1X,A,2ES12.4,A,ES12.4)') 'WMK AH check: max|dR| Davidson/dense',XMx,XMx2,'  max|diff|',maxval(abs(dR-dR2))
+      write(u6,'(1X,A,2ES12.4,A,ES12.4)') 'WMK AH check: max|dR| Davidson/dense',XMx,XMx2,'  max|diff|',Max_Abs_Diff(nOrbT,dR,dR2)
       ! exact Hessian diagonal at U = 1 against unit-vector products (at the current U)
       call mma_allocate(Hd,nP,Label='Hd')
       call mma_allocate(HRc,nOrbT,nOrbT,Label='HRc')
@@ -583,7 +587,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
         call SO_HessVec_T(Uc,Atc,dR2,HRc)
         DMx = max(DMx,abs(HRc(Lp(m),Lq(m))-Hd(m)))
       end do
-      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',maxval(abs(Uc-Unit_M))
+      write(u6,'(1X,A,ES12.4,A,ES12.4)') 'WMK AH check: max|Hdiag(U=1) - H(U)_ii|',DMx,'  max|U-1|',Max_Abs_Diff(nOrbT,Uc,Unit_M)
       call mma_deallocate(Hd)
       call mma_deallocate(HRc)
       call mma_deallocate(dR2)
@@ -714,13 +718,18 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call mma_allocate(Up,nOrbT,nOrbT,Label='Up')
     call mma_allocate(HR,nOrbT,nOrbT,Label='HR')
     Eps = 1.0e-4_wp
-    E0 = SO_E2_Orbital(Um-Unit_M)
-    call Expm(Eps*Rm,Xm)
+    Up(:,:) = Um(:,:)-Unit_M(:,:)
+    E0 = SO_E2_Orbital(Up)
+    HR(:,:) = Eps*Rm(:,:)
+    call Expm(HR,Xm)
     call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Up,nOrbT)
-    Ep = SO_E2_Orbital(Up-Unit_M)
-    call Expm(-Eps*Rm,Xm)
+    Up(:,:) = Up(:,:)-Unit_M(:,:)
+    Ep = SO_E2_Orbital(Up)
+    HR(:,:) = -Eps*Rm(:,:)
+    call Expm(HR,Xm)
     call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,One,Um,nOrbT,Xm,nOrbT,Zero,Up,nOrbT)
-    Em = SO_E2_Orbital(Up-Unit_M)
+    Up(:,:) = Up(:,:)-Unit_M(:,:)
+    Em = SO_E2_Orbital(Up)
     call SO_HessVec_T(Um,At,Rm,HR)
     gv = Zero
     vHv = Zero
@@ -1190,6 +1199,20 @@ end subroutine Mat_Expm
 !> SO_Dense, irrep-blocked); THMAX = max|W - 1|, and ROTMAX (the convergence
 !> test of RASSCF, set by SXCTL for its super-CI step) = the largest element
 !> of W - 1 with its sign
+!> max |A - B| over all elements of two n x n matrices (no array temporary)
+function Max_Abs_Diff(n,A,B) result(XMx)
+  integer(kind=iwp), intent(in) :: n
+  real(kind=wp), intent(in) :: A(n,n), B(n,n)
+  real(kind=wp) :: XMx
+  integer(kind=iwp) :: i, j
+  XMx = Zero
+  do j=1,n
+    do i=1,n
+      XMx = max(XMx,abs(A(i,j)-B(i,j)))
+    end do
+  end do
+end function Max_Abs_Diff
+
 subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
   use SO_Integrals, only: nOrbSO
   use Orbital_Spaces, only: nBas, nSym, nTot2
