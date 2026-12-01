@@ -34,6 +34,7 @@
 module SO_WMK_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
+use SO_Dense, only: SO_Diag  ! TEMPORARY (CI ifort 13 diagnosis)
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
@@ -168,6 +169,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
 
   this%Restored_Now = .false.
+  call SO_Diag('WMK_Step entry')
   if (.not. this%Initialized) then
     call WMK_Init(this)
     call mma_allocate(this%CMO_Start,nTot2,Label='WMK_CMO0')
@@ -190,11 +192,13 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       this%CMO_Switch(:) = CMO(1:nTot2)
       ! the CI state that belongs to these orbitals (for a rejection)
       this%Have_Solver_State = Solver_Save_State()
+      call SO_Diag('WMK_Step Solver_Save_State')
       if (Dbg_Print) write(u6,'(1X,A,ES10.2,A)') 'WMK: max|BLB| below',this%Switch_BLB,': second-order steps from here'
     end if
   end if
   Def_Sw = Zero
   if ((IFINAL /= 0) .or. (.not. this%Switched) .or. (.not. SO_Supported())) then
+    call SO_Diag('before SXCTL')
     call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     this%Last_BLB = abs(CBLBM)
   else
@@ -202,11 +206,14 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       call SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     else
       call WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
+      call SO_Diag('WMK_Step WMK_Second_Order')
     end if
     ! active-space guard: deficit against the orbitals at the switch
     call Act_Deficit(nTot2,this%CMO_Switch,CMO(1:nTot2),Def_Sw,Def_Irr_Sw,iRc)
+    call SO_Diag('WMK_Step Act_Deficit switch')
     ! active-space guard: disagreement between the second-order and the super-CI step
     call Act_Deficit(nTot2,this%CMO_SX,CMO(1:nTot2),Def_SX,Def_Irr_Sw,iRc)
+    call SO_Diag('WMK_Step Act_Deficit SX')
     this%nSO_Steps = this%nSO_Steps+1
     if (Dbg_Print) write(u6,'(1X,A,ES11.3)') 'WMK: active-space deficit second-order vs super-CI step',Def_SX
     if (iRc /= 0) write(u6,'(6X,A)') 'No AO overlap on ONEINT: the active-space guard of the second-order steps is not applied'
@@ -246,6 +253,7 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   ! how far the active space has moved from the start and from the switch (0: not at all)
   if (allocated(this%CMO_Start)) then
     call Act_Deficit(nTot2,this%CMO_Start,CMO(1:nTot2),Def,Def_Irr,iRc)
+    call SO_Diag('WMK_Step Act_Deficit start')
     if ((iRc == 0) .and. Dbg_Print) write(u6,'(1X,A,F10.6,A,F10.6,A,8F9.5)') 'WMK: active-space deficit vs start',Def, &
       '  vs switch',Def_Sw,'  per irrep vs start',Def_Irr(1:nSym)
     if (IFINAL /= 0) then
@@ -356,15 +364,20 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   C0(:) = CMO(1:nTot2)
   Dp(:) = D(1:NACPAR)
   Pcur(:) = P(1:NACPR2)
+  call SO_Diag('WMK2 copies')
   Tim(:) = Zero
   call cpu_time(T0)
+  call SO_Diag('before SXCTL')
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call Tick(1)
   if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
   this%CMO_SX(:) = CMO(1:nTot2)
+  call SO_Diag('WMK2 SXCTL+CMO_SX')
 
   call SO_Dense_Setup(Dp,Pcur)
+  call SO_Diag('WMK2 SO_Dense_Setup')
   call SO_Orbitals(C0)
+  call SO_Diag('WMK2 SO_Orbitals')
   call Tick(2)
   call mma_allocate(G,nOrbT,nOrbT,Label='G')
   call mma_allocate(At,nOrbT,nOrbT,Label='At')
@@ -395,6 +408,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_allocate(Pq,nPar,Label='Pq')
   call mma_allocate(Ip,nInt,Label='Ip')
   call mma_allocate(Iq,nInt,Label='Iq')
+  call SO_Diag('WMK2 allocations')
   nPar = 0
   nInt = 0
   do p_=1,nOrbT
@@ -413,11 +427,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 
   ! 1. internal optimization with the exact energy
   Uint(:,:) = Unit_M(:,:)
+  call SO_Diag('WMK2 pairs')
   if (nInt > 0) then
     if (Dbg_Print) write(u6,'(1X,A)') 'WMK internal optimization:  iter      E              |g_int|'
     do iInt=1,this%Max_Internal
       Um(:,:) = Unit_M(:,:)
       call SO_Gradient_T(Um,G,At)
+      call SO_Diag('WMK2 SO_Gradient_T')
       GNorm = Zero
       do i=1,nInt
         GNorm = GNorm+G(Ip(i),Iq(i))**2
@@ -430,14 +446,18 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       if (GNorm < 1.0e-6_wp) exit
       call Tick(5)
       call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
+      call SO_Diag('WMK2 AH_Solve internal')
       call Tick(3)
       call Expm(Rm,Xm)
+      call SO_Diag('WMK2 Expm')
       call SO_Rotate_Integrals(Xm)
+      call SO_Diag('WMK2 SO_Rotate_Integrals')
       call SO_SymGemm('BB','N','N',One,Uint,Xm,Zero,Wm)
       Uint(:,:) = Wm(:,:)
       Tm(:,:) = Zero
       call Tick(5)
       call CI_Step(Tm)
+      call SO_Diag('WMK2 CI_Step')
       call Tick(4)
     end do
   end if
@@ -446,6 +466,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   Um(:,:) = Unit_M(:,:)
   Tm(:,:) = Zero
   E2Old = SO_E2_Orbital(Tm)
+  call SO_Diag('WMK2 E2Old')
   ! trust region of the macroiteration: actual against predicted change
   if (this%Have_Prev) then
     ! a vanishing predicted change carries no information (0/0): keep the radius
@@ -468,6 +489,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   if (Dbg_Print) write(u6,'(1X,A)') 'WMK micro-iterations:  iter      E^(2)            dE          |g_orb|    max|dR|'
   do iMicro=1,this%Max_Micro
     call SO_Gradient_T(Um,G,At)
+    call SO_Diag('WMK2 SO_Gradient_T')
     GNorm = Zero
     do i=1,nPar
       GNorm = GNorm+G(Pp(i),Pq(i))**2
@@ -480,11 +502,13 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((GNorm < GThr) .and. (iMicro > 1)) exit
     call Tick(5)
     call AH_Solve(nPar,Pp,Pq,Um,At,G,this%Trust,Rm,XMax)
+    call SO_Diag('WMK2 AH_Solve micro')
     call Tick(3)
     if ((iMicro == 2) .and. SO_Check_Requested()) call FD_Check_T()
     ! U <- U exp(dR), with max|U - 1| <= Trust_Tot (bisection on dR)
     do k=1,30
       call Expm(Rm,Xm)
+      call SO_Diag('WMK2 Expm')
       call SO_SymGemm('BB','N','N',One,Um,Xm,Zero,Wm)
       if (Max_Abs_Diff(nOrbT,Wm,Unit_M) <= this%Trust_Tot) exit
       Rm(:,:) = Half*Rm(:,:)
@@ -495,8 +519,10 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     Tm(:,:) = Um(:,:)-Unit_M(:,:)
     call Tick(5)
     call CI_Step(Tm)
+    call SO_Diag('WMK2 CI_Step')
     call Tick(4)
     E2 = SO_E2_Orbital(Tm)
+    call SO_Diag('WMK2 E2')
     dE = E2-E2Old
     E2Old = E2
     if (Dbg_Print) write(u6,'(1X,A,I8,F20.10,3ES12.3)') 'WMK micro-iterations:',iMicro,E2,dE,GNorm,XMax
@@ -518,7 +544,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   ! new orbitals C0 Uint U
   call SO_SymGemm('BB','N','N',One,Uint,Um,Zero,Wm)
   call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
+  call SO_Diag('WMK2 Apply_Rotation')
   call SO_Dense_Free()
+  call SO_Diag('WMK2 SO_Dense_Free')
   call mma_deallocate(C0)
   call mma_deallocate(Dp)
   call mma_deallocate(Pcur)
@@ -535,6 +563,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call mma_deallocate(Pq)
   call mma_deallocate(Ip)
   call mma_deallocate(Iq)
+  call SO_Diag('WMK2 deallocations')
 
   contains
 
@@ -668,6 +697,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call mma_allocate(PAtmp,NACPR2,Label='PAtmp')
     call Tick(4)
     call SO_Pack_H2(Tc,NACTEL,h1,g2,Ec2)
+    call SO_Diag('CI_Step SO_Pack_H2')
     call Tick(6)
     ! the problem with H^(2)(T): its integrals in place of the current ones
     ! (exchanged, and back after the solve; no copy of the problem)
@@ -678,6 +708,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     Problem%E_Core = Ec2
     Problem%Restart = .true.
     call Solver_Solve(Energy,CI_Info)
+    call SO_Diag('CI_Step Solver_Solve')
     call DSWAP_(NACPAR,Problem%h1,1,h1,1)
     call DSWAP_(NACPR2,Problem%g2,1,g2,1)
     Problem%E_Core = E_Save
@@ -699,6 +730,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       Pcur(:) = Pcur(:)+Wgt*Ptmp(1:NACPR2)
     end do
     call SO_Set_Densities(Dp,Pcur)
+    call SO_Diag('CI_Step SO_Set_Densities')
     call Tick(8)
     call mma_deallocate(h1)
     call mma_deallocate(g2)
@@ -707,6 +739,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
     call mma_deallocate(DStmp)
     call mma_deallocate(Ptmp)
     call mma_deallocate(PAtmp)
+    call SO_Diag('CI_Step deallocations')
   end subroutine CI_Step
 
   !> Gradient and Hessian at U (not 1) against finite differences of
@@ -990,6 +1023,7 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   Dp(:) = D(:)
   Pcur(:) = P(:)
   FI0(:) = FI(:)  ! AO basis (after TRACTL2); SXCTL changes FI
+  call SO_Diag('before SXCTL')
   call SXCTL(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
   this%CMO_SX(:) = CMO(:)
@@ -1125,6 +1159,7 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   QNUPDT = ' NO'
   TMIN = Zero
   call SO_Dense_Free()
+  call SO_Diag('WMK2 SO_Dense_Free')
   call mma_deallocate(C0)
   call mma_deallocate(Dp)
   call mma_deallocate(Pcur)

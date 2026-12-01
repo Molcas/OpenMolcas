@@ -25,6 +25,9 @@
 
 &SCF
 
+>>> EXPORT MALLOC_CHECK_ = 3
+>>> EXPORT MALLOC_PERTURB_ = 165
+>>> EXPORT LD_PRELOAD = libc_malloc_debug.so.0
 &RASSCF
   nActEl = 8 0 0
   Inactive = 1 0 0 0
