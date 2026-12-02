@@ -41,22 +41,23 @@ integer(kind=iwp) :: wfn_fileid, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
 real(kind=wp) :: bias = Ten, GEKThr_Grad = 0.1_wp, GEKThr_Kappa = 0.1_wp, ScrFac = Zero, ThrDomain(2), ThrGrad, ThrPairDomain(3), &
                  ThrRot, Thrs, ThrSel
 logical(kind=iwp) :: AnaAtom, AnaDomain, Analysis, AnaPAO, AnaPAO_Save, ChoStart, Debug = .false., DoCNOs, DoDomain, EvalER, &
-                     getIMmldn, isHDF5 = .false., LocCanOrb, LocNatOrb, LocPAO, Maximisation, Order, PrintMOs, Silent, Skip, &
-                     Test_Localisation, Timing, useFH, Wave
+                     getIMmldn, isHDF5 = .false., LocCanOrb, LocNatOrb, LocPAO, LocVVHV, LocVVO, Maximisation, Order, PrintMOs, &
+                     Silent, Skip, Test_Localisation, Timing, useFH, Wave
 character(len=512) :: LC_FileOrb
 character(len=3) :: AnaNrm
-integer(kind=iwp), allocatable :: Ind(:), nBas_per_Atom(:), nBas_Start(:), posel(:)
-real(kind=wp), allocatable :: CMO(:), DispList(:,:), EOrb(:), FuncList(:), GradList(:,:), kappa_cnt(:,:), MOrig(:), Occ(:), &
-                              Ovlp(:,:), Ovlp_sqrt(:,:), xkappa_cnt(:,:)
+integer(kind=iwp), allocatable :: Ind(:), nBas_per_Atom(:), nBas_Start(:), nIAO_per_Atom(:), nIAO_Start(:), posel(:)
+real(kind=wp), allocatable :: CMO(:), DispList(:,:), EOrb(:), FuncList(:), GradList(:,:), IAO_Proj(:,:), kappa_cnt(:,:), &
+                              MOrig(:), Occ(:), Ovlp(:,:), Ovlp_sqrt(:,:), xkappa_cnt(:,:)
 character(len=LenIn+8), allocatable :: BName(:)
 character(len=LenIn), allocatable :: NamAct(:)
 
 public :: AnaAtom, AnaDomain, AnalyseLoc, Analysis, AnaNrm, AnaPAO, AnaPAO_Save, bias, BName, ChargeType, ChoStart, CMO, Debug, &
-          DispList, DoCNOs, DoDomain, EOrb, EvalER, fileorb_id, FuncList, GEKThr_Grad, GEKThr_Kappa, getIMmldn, GradList, Ind, &
-          inpOptMeth, isHDF5, iWave, kappa_cnt, LC_FileOrb, LocCanOrb, LocModel, LocNatOrb, LocPAO, Maximisation, MoldMod, MOrig, &
-          MxConstr, nActa, NamAct, nAtoms, nBas, nBas_per_Atom, nBas_Start, nCMO, nConstr, nFro, nMxIter, nOccInp, nOrb, nOrb2Loc, &
-          nSym, nVirInp, Occ, OptMeth, Order, Ovlp, Ovlp_sqrt, posel, PrintMOs, ScrFac, Silent, Skip, Test_Localisation, &
-          ThrDomain, ThrGrad, ThrPairDomain, ThrRot, Thrs, ThrSel, Timing, useFH, Wave, xkappa_cnt
+          DispList, DoCNOs, DoDomain, EOrb, EvalER, fileorb_id, FuncList, GEKThr_Grad, GEKThr_Kappa, getIMmldn, GradList, &
+          IAO_Proj, Ind, inpOptMeth, isHDF5, iWave, kappa_cnt, LC_FileOrb, LocCanOrb, LocModel, LocNatOrb, LocPAO, LocVVHV, &
+          LocVVO, Maximisation, MoldMod, MOrig, MxConstr, nActa, NamAct, nAtoms, nBas, nBas_per_Atom, nBas_Start, nCMO, nConstr, &
+          nFro, nIAO_per_Atom, nIAO_Start, nMxIter, nOccInp, nOrb, nOrb2Loc, nSym, nVirInp, Occ, OptMeth, Order, Ovlp, Ovlp_sqrt, &
+          posel, PrintMOs, ScrFac, Silent, Skip, Test_Localisation, ThrDomain, ThrGrad, ThrPairDomain, ThrRot, Thrs, ThrSel, &
+          Timing, useFH, Wave, xkappa_cnt
 #ifdef _HDF5_
 public :: wfn_fileid, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
 #endif
