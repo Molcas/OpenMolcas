@@ -9,6 +9,14 @@
 *             of Hg takes most of the time of the test (beyond the
 *             time limit of the NAG CI job) and does not affect the
 *             hyperfine integrals that the test checks.
+* Tolerance : MOLCAS_THR=2 for RASSCF only (reset to 0 for RASSI, so
+*             the hyperfine checks keep their own tolerance). The
+*             SA-CASSCF energies and moments vary by up to 9e-8 Eh
+*             and 5e-5 between compilers and memory settings.
+* Note      : the SA-CASSCF converges (default thresholds) to a point
+*             that is not a stable SA minimum: with tighter thresholds
+*             it drifts to a lower SA solution and does not converge.
+*             Do not tighten the RASSCF thresholds of this test.
 **************************************************
 
 &SEWARD
@@ -158,6 +166,7 @@ End of basis
 UHF
 End of input
 
+>>> EXPORT MOLCAS_THR=2
 &RASSCF
 Symmetry
 1
@@ -177,6 +186,7 @@ OrbAppear
 Compact
 LumOrb
 
+>>> EXPORT MOLCAS_THR=0
 &RASSI
 NrofJobIphs
 1 all
