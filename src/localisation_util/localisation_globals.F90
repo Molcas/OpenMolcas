@@ -45,6 +45,9 @@ logical(kind=iwp) :: AnaAtom, AnaDomain, Analysis, AnaPAO, AnaPAO_Save, ChoStart
                      Test_Localisation, Timing, useFH, Wave
 character(len=512) :: LC_FileOrb
 character(len=3) :: AnaNrm
+! nWindowGEK: number of iterations used in the S-GEK model; the history lists (DispList, GradList,
+!             FuncList) hold the last nWindowGEK+1 iterations, iteration i in column iHist(i)
+integer(kind=iwp), parameter :: nWindowGEK = 20
 integer(kind=iwp), allocatable :: Ind(:), nBas_per_Atom(:), nBas_Start(:), posel(:)
 real(kind=wp), allocatable :: CMO(:), DispList(:,:), EOrb(:), FuncList(:), GradList(:,:), kappa_cnt(:,:), MOrig(:), Occ(:), &
                               Ovlp(:,:), Ovlp_sqrt(:,:), xkappa_cnt(:,:)
@@ -57,8 +60,18 @@ public :: AnaAtom, AnaDomain, AnalyseLoc, Analysis, AnaNrm, AnaPAO, AnaPAO_Save,
           MxConstr, nActa, NamAct, nAtoms, nBas, nBas_per_Atom, nBas_Start, nCMO, nConstr, nFro, nMxIter, nOccInp, nOrb, nOrb2Loc, &
           nSym, nVirInp, Occ, OptMeth, Order, Ovlp, Ovlp_sqrt, posel, PrintMOs, ScrFac, Silent, Skip, Test_Localisation, &
           ThrDomain, ThrGrad, ThrPairDomain, ThrRot, Thrs, ThrSel, Timing, useFH, Wave, xkappa_cnt
+public :: iHist, nWindowGEK
 #ifdef _HDF5_
 public :: wfn_fileid, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_tpidx
 #endif
+
+contains
+
+! column of the history lists holding iteration i
+pure function iHist(i)
+  integer(kind=iwp) :: iHist
+  integer(kind=iwp), intent(in) :: i
+  iHist = mod(i-1,nWindowGEK+1)+1
+end function iHist
 
 end module Localisation_globals

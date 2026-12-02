@@ -17,7 +17,7 @@
 !#define _DEBUGPRINT_
 subroutine S_GEK_localisation(nIter,IterGEK,fsdim,dqdq,dq,UpMeth,nOrb2Loc,nDIIS,HDiag,CMO,nBasis,PA,nAtoms)
 
-use Localisation_globals, only: bias, DispList, FuncList, GradList, inpOptMeth, OptMeth, useFH
+use Localisation_globals, only: bias, DispList, FuncList, GradList, iHist, inpOptMeth, nWindowGEK, OptMeth, useFH
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -40,7 +40,7 @@ real(kind=wp) :: norm_dq, norm_dq_NR
 character :: Step_Trunc
 real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR(:), dq_NR_diis(:), e_diis(:,:), Energy_w(:), &
                               FHrow_k(:), g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
-integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2, nWindow = 20
+integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2
 real(kind=wp), parameter :: SOFact = 1.0e4_wp
 real(kind=wp), external :: DDot_
 
@@ -53,7 +53,7 @@ write(u6,*) 'Enter S-GEK Optimizer'
 #endif
 
 ! number of iterations used to build the subspace
-nDIIS = min(IterGEK,nWindow)
+nDIIS = min(IterGEK,nWindowGEK)
 
 ! leave this subroutine if not enough data points were collected
 if (nDIIS < mindp) then
@@ -77,8 +77,10 @@ write(u6,*) 'iLast   =',iLast
 ! read in coordinates and gradients to build the GEK model
 call mma_Allocate(coords,fsdim,nDiis,Label='coords')
 call mma_Allocate(grads,fsdim,nDiis,Label='grads')
-coords(:,1:iLast-iFirst+1) = DispList(:,iFirst:iLast)
-grads(:,1:iLast-iFirst+1) = GradList(:,iFirst:iLast)
+do i=iFirst,iLast
+  coords(:,i-iFirst+1) = DispList(:,iHist(i))
+  grads(:,i-iFirst+1) = GradList(:,iHist(i))
+end do
 
 call moveref()
 
@@ -324,7 +326,9 @@ end do
 ! not a section of FuncList, which may be shorter than that beyond iFirst
 call mma_allocate(Energy_w,nDiis+Max_IterGEK,Label='Energy_w')
 Energy_w(:) = Zero
-Energy_w(1:nDiis) = FuncList(iFirst:iLast)
+do i=iFirst,iLast
+  Energy_w(i-iFirst+1) = FuncList(iHist(i))
+end do
 call GEK_Optimizer(mDiis,nDiis,Max_IterGEK,q_diis,g_diis,dq_diis,Energy_w,H_diis,dqdq,Step_Trunc,UpMeth,SOFact,bias)
 call mma_deallocate(Energy_w)
 
@@ -456,7 +460,7 @@ subroutine getUtot()
 
   do i=iFirst,iLast
 
-    call vec2upper_triag(kappa_summed,nOrb2Loc,DispList(:,i),fsdim,.true.)
+    call vec2upper_triag(kappa_summed,nOrb2Loc,DispList(:,iHist(i)),fsdim,.true.)
     !call expkap_localisation(kappa_summed,nOrb2Loc,Umat_i,xUmatProd,UmatKsum)
     call expkap_localisation(kappa_summed,nOrb2Loc,Umat_i,aux_mat)
 
@@ -475,7 +479,7 @@ subroutine getUtot()
   UmatKsum(:,:) = Zero
 
   do i=iFirst,iLast
-    disp_summed(:) = disp_summed(:)+DispList(:,i)
+    disp_summed(:) = disp_summed(:)+DispList(:,iHist(i))
   end do
 
   call vec2upper_triag(kappa_summed,nOrb2Loc,disp_summed,fsdim,.true.)

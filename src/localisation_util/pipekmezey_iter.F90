@@ -24,8 +24,8 @@ subroutine PipekMezey_Iter(Functional,CMO,PA,nBasis,nOrb2Loc,Converged)
 
 use Index_Functions, only: nTri_Elem
 use Localisation_globals, only: AnalyseLoc, bias, BName, ChargeType, Debug, Debug, DispList, FuncList, GEKThr_Grad, GEKThr_Kappa, &
-                                getIMmldn, GradList, inpOptMeth, kappa_cnt, MoldMod, nAtoms, nBas_per_Atom, nBas_Start, nMxIter, &
-                                OptMeth, Ovlp, Ovlp_sqrt, posel, ThrGrad, Thrs, xkappa_cnt
+                                getIMmldn, GradList, iHist, inpOptMeth, kappa_cnt, MoldMod, nAtoms, nBas_per_Atom, nBas_Start, &
+                                nMxIter, nWindowGEK, OptMeth, Ovlp, Ovlp_sqrt, posel, ThrGrad, Thrs, xkappa_cnt
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Pi
 use Definitions, only: wp, iwp, u6
@@ -117,11 +117,12 @@ call mma_Allocate(Hdiagvec,fsdim,Label='Hdiagvec')
 call mma_Allocate(kappa,nOrb2Loc,nOrb2Loc,Label='kappa')
 call mma_Allocate(Gradient,fsdim,Label='Gradient')
 call mma_Allocate(posel,fsdim,Label='posel')
-call mma_Allocate(DispList,fsdim,nMxIter,Label='DispList')  ! kappa matrices
+! history of the last nWindowGEK+1 iterations only (see iHist)
+call mma_Allocate(DispList,fsdim,nWindowGEK+1,Label='DispList')  ! kappa matrices
 call mma_allocate(Disp,fsdim,Label='Disp')
 call mma_allocate(SearchDir,fsdim,Label='SearchDir')
-call mma_Allocate(GradList,fsdim,nMxIter,Label='GradList')
-call mma_Allocate(FuncList,nMxIter,Label='FuncList')
+call mma_Allocate(GradList,fsdim,nWindowGEK+1,Label='GradList')
+call mma_Allocate(FuncList,nWindowGEK+1,Label='FuncList')
 call mma_Allocate(kappa_cnt,nOrb2Loc,nOrb2Loc,Label='kappa_cnt') != kappa^cnt
 call mma_Allocate(xkappa_cnt,nOrb2Loc,nOrb2Loc,Label='xkappa_cnt') !saves the previous kappa_cnt
 call mma_Allocate(Umat,nOrb2Loc,nOrb2Loc,Label='Umat')
@@ -275,8 +276,9 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       ! EVALUATE FUNCTIONAL, GRADIENT, HESSIAN DIAGONAL AT CURRENT POINT
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      FuncList(nIter) = -Functional ! y_i
-      GradList(:,nIter) = -Gradient(:) ! g_i
+      FuncList(iHist(nIter)) = -Functional ! y_i
+      GradList(:,iHist(nIter)) = -Gradient(:) ! g_i
+      DispList(:,iHist(nIter)) = Zero
 
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       ! GRADIENT ASCENT STEP
@@ -399,7 +401,7 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       call RecPrt('Unitary Mat','(10F18.9)',Umat,norb2loc,norb2loc)
 #     endif
 
-      DispList(:,nIter) = Disp(:) ! q_i
+      DispList(:,iHist(nIter)) = Disp(:) ! q_i
       CMO(:,:) = rotated_CMO(:,:)
       Stepnorm = sqrt(dot_product(Disp,Disp))
   end select ! 2x2 or NxN rotations
