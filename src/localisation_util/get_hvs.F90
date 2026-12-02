@@ -45,8 +45,8 @@ real(kind=wp), intent(in) :: FockV(nBas,nBas)
 integer(kind=iwp) :: iAt, iBas, iComp, iEnd, irc, k, kOff, nBlk, nHV, nMin, nNonMin
 real(kind=wp) :: Orig1(3), Orig2(3), rc(3), rr
 logical(kind=iwp) :: DoCanon
-integer(kind=iwp), allocatable :: iMin(:), iNonMin(:), nMin_per_Atom(:), nHV_per_Atom(:)
-real(kind=wp), allocatable :: Eps(:), FHH(:,:), M(:,:), MX(:,:), R(:,:), Spread(:), V(:,:), X(:,:)
+integer(kind=iwp), allocatable :: iMin(:), iNonMin(:), nHV_per_Atom(:), nMin_per_Atom(:)
+real(kind=wp), allocatable :: Eps(:), FHH(:,:), M(:,:), MX(:,:), R(:,:), Sig2(:), V(:,:), X(:,:)
 integer(kind=iwp), parameter :: nPass = 2 ! orthonormalisation passes (as for PAOs)
 character(len=*), parameter :: SecNam = 'Get_HVs'
 
@@ -88,7 +88,7 @@ call mma_deallocate(R)
 ! 2. Spatial spreads and weighted symmetric orthonormalisation.
 ! -------------------------------------------------------------
 
-call mma_allocate(Spread,nHV,label='Spread')
+call mma_allocate(Sig2,nHV,label='Sig2')
 call mma_allocate(M,nBas,nBas,label='Mltpl')
 call mma_allocate(MX,nBas,nHV,label='MX')
 call mma_allocate(V,3,nHV,label='rExp')
@@ -101,29 +101,29 @@ do iComp=1,3
   end do
 end do
 ! <|r-O2|^2> from the diagonal quadrupole components xx, yy, zz
-Spread(:) = Zero
+Sig2(:) = Zero
 do iComp=1,6
   if ((iComp /= 1) .and. (iComp /= 4) .and. (iComp /= 6)) cycle
   call Get_Mltpl('Mltpl  2',iComp,M,Orig2)
   call DGEMM_('N','N',nBas,nHV,nBas,One,M,nBas,X,nBas,Zero,MX,nBas)
   do k=1,nHV
-    Spread(k) = Spread(k)+dot_product(X(:,k),MX(:,k))
+    Sig2(k) = Sig2(k)+dot_product(X(:,k),MX(:,k))
   end do
 end do
-! spread = <|r-O2|^2> - |<r>-O2|^2
+! spread sigma^2 = <|r-O2|^2> - |<r>-O2|^2
 do k=1,nHV
   rc(:) = V(:,k)+Orig1(:)-Orig2(:)
   rr = dot_product(rc,rc)
-  Spread(k) = Spread(k)-rr
-  if (Spread(k) <= Zero) call SysAbendMsg(SecNam,'Non-positive spread of a projected AO',' ')
-  X(:,k) = X(:,k)/Spread(k)
+  Sig2(k) = Sig2(k)-rr
+  if (Sig2(k) <= Zero) call SysAbendMsg(SecNam,'Non-positive spread of a projected AO',' ')
+  X(:,k) = X(:,k)/Sig2(k)
 end do
 call mma_deallocate(V)
 call mma_deallocate(M)
 write(u6,'(/,1X,A)') 'Hard virtual orbitals (VV-HV), refs. Subotnik et al. JCP 123, 114108 (2005); Wang et al.'
 write(u6,'(1X,A,I6)') 'Number of hard virtuals        :',nHV
-write(u6,'(1X,A,2ES12.4)') 'Min./max. spread of projected AOs (bohr^2):',minval(Spread),maxval(Spread)
-call mma_deallocate(Spread)
+write(u6,'(1X,A,2ES12.4)') 'Min./max. spread of projected AOs (bohr^2):',minval(Sig2),maxval(Sig2)
+call mma_deallocate(Sig2)
 
 call Ortho_Orb(X,Ovlp,nBas,nHV,nPass,.false.)
 
@@ -191,32 +191,3 @@ subroutine Get_Mltpl(Label,iComp,Mat,Orig)
 end subroutine Get_Mltpl
 
 end subroutine Get_HVs
-
-subroutine Get_FockVir(CMOVir,EVir,nBas,nVir,FockV)
-! Purpose: covariant AO representation of the Fock operator restricted to
-!          the virtual space spanned by the (pseudo)canonical orbitals
-!          CMOVir with orbital energies EVir:  FockV = S C e C^T S.
-
-use Localisation_globals, only: Ovlp
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
-use Definitions, only: wp, iwp
-
-implicit none
-integer(kind=iwp), intent(in) :: nBas, nVir
-real(kind=wp), intent(in) :: CMOVir(nBas,nVir), EVir(nVir)
-real(kind=wp), intent(out) :: FockV(nBas,nBas)
-integer(kind=iwp) :: k
-real(kind=wp), allocatable :: SC(:,:), SCe(:,:)
-
-call mma_allocate(SC,nBas,nVir,label='SC')
-call mma_allocate(SCe,nBas,nVir,label='SCe')
-call DGEMM_('N','N',nBas,nVir,nBas,One,Ovlp,nBas,CMOVir,nBas,Zero,SC,nBas)
-do k=1,nVir
-  SCe(:,k) = SC(:,k)*EVir(k)
-end do
-call DGEMM_('N','T',nBas,nBas,nVir,One,SCe,nBas,SC,nBas,Zero,FockV,nBas)
-call mma_deallocate(SCe)
-call mma_deallocate(SC)
-
-end subroutine Get_FockVir

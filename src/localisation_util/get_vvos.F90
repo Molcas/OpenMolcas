@@ -37,7 +37,7 @@ real(kind=wp), intent(inout) :: CMOVir(nBas,nVir)
 integer(kind=iwp), intent(out) :: nVVO
 integer(kind=iwp) :: nIAO
 real(kind=wp) :: DevMax, SNext
-real(kind=wp), allocatable :: SVir(:,:), SVal(:), U(:,:), VT(:,:), X(:,:)
+real(kind=wp), allocatable :: SVal(:), SVir(:,:), U(:,:), VT(:,:), X(:,:)
 real(kind=wp), parameter :: Tol = 1.0e-6_wp
 character(len=*), parameter :: SecNam = 'Get_VVOs'
 

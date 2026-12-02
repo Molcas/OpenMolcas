@@ -46,8 +46,8 @@ logical(kind=iwp) :: AnaAtom, AnaDomain, Analysis, AnaPAO, AnaPAO_Save, ChoStart
 character(len=512) :: LC_FileOrb
 character(len=3) :: AnaNrm
 integer(kind=iwp), allocatable :: Ind(:), nBas_per_Atom(:), nBas_Start(:), nIAO_per_Atom(:), nIAO_Start(:), posel(:)
-real(kind=wp), allocatable :: CMO(:), DispList(:,:), EOrb(:), FuncList(:), GradList(:,:), IAO_Proj(:,:), kappa_cnt(:,:), &
-                              MOrig(:), Occ(:), Ovlp(:,:), Ovlp_sqrt(:,:), xkappa_cnt(:,:)
+real(kind=wp), allocatable :: CMO(:), DispList(:,:), EOrb(:), FuncList(:), GradList(:,:), IAO_Proj(:,:), kappa_cnt(:,:), MOrig(:), &
+                              Occ(:), Ovlp(:,:), Ovlp_sqrt(:,:), xkappa_cnt(:,:)
 character(len=LenIn+8), allocatable :: BName(:)
 character(len=LenIn), allocatable :: NamAct(:)
 

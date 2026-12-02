@@ -19,8 +19,7 @@ subroutine GenerateP(cMO,nBasis,nOrb2Loc,nAtoms,PA)
 !    - October 6, 2005 (Thomas Bondo Pedersen):
 !      Reduce operation count and use BLAS.
 
-use Localisation_globals, only: BName, ChargeType, IAO_Proj, nBas_per_Atom, nBas_Start, nIAO_per_Atom, nIAO_Start, Ovlp, &
-                                Ovlp_sqrt
+use Localisation_globals, only: BName, ChargeType, IAO_Proj, nBas_per_Atom, nBas_Start, nIAO_per_Atom, nIAO_Start, Ovlp, Ovlp_sqrt
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half

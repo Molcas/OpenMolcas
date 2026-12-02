@@ -42,8 +42,10 @@ set (sources
      generateb.F90
      generatep.F90
      get_can_lorb.F90
+     get_fockvir.F90
      get_hvs.F90
      get_intermediate_molden.F90
+     get_minbas.F90
      get_orb_select.F90
      get_vir_select.F90
      get_vvos.F90
@@ -62,13 +64,14 @@ set (sources
      getrawpaos.F90
      getsh_localisation.F90
      getu_er.F90
-     iao_setup.F90
      getumat_localisation.F90
+     iao_setup.F90
      inv_fwt_haar.F90
      irnge.F90
      localisation_globals.F90
      log2.F90
      makedomaincomplete.F90
+     minbas_ano.F90
      ortho_orb.F90
      orthocheck.F90
      orthopao_localisation.F90
