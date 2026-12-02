@@ -23,6 +23,8 @@ private
 
 integer(kind=iwp) :: m_t, Max_MicroIterations = 50, nD_In = 0, nInter_Eff = 0, nSet = 1, nspAI = 1, pAI = 2
 integer(kind=iwp), protected :: nD = 0, nInter = 0, nPoints = 0
+! lower bound on the model curvature used to set the characteristic lengths (see set_l_Array)
+real(kind=wp) :: H_min_l = 0.025_wp
 real(kind=wp) :: blavAI = Ten, blvAI = Zero, detR, sbmev, sbO, Thr_MicroIterations = 1.0e-8_wp, var
 logical(kind=iwp) :: anMd = .true., &
                      blaAI = .true., &
@@ -50,6 +52,7 @@ real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 !
 ! We will assume that nD >= 0
 
+public :: H_min_l
 public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, detR, dl, dy, eps, eps2, &
           full_R, full_R_Fac, gpred, h, hpred, Index_PGEK, ipiv_R, Kriging, kv, l, layer_U, lh, m_t, Max_MicroIterations, mblAI, &
           Model_Type, nD, nD_In, nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, Prep_Kriging, R_Chol, rl, &
