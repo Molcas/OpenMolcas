@@ -38,8 +38,8 @@ real(kind=wp) :: Cpu1, Cpu2, gg, norm, thr, Tim1, Tim2, Tim3
 real(kind=wp) :: norm_dq, norm_dq_NR
 #endif
 character :: Step_Trunc
-real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR(:), dq_NR_diis(:), e_diis(:,:), FHrow_k(:), &
-                              g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
+real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR(:), dq_NR_diis(:), e_diis(:,:), Energy_w(:), &
+                              FHrow_k(:), g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
 integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2, nWindow = 20
 real(kind=wp), parameter :: SOFact = 1.0e4_wp
 real(kind=wp), external :: DDot_
@@ -265,11 +265,10 @@ H_diis(:,:) = Zero
 if (useFH) then
   do k=1,fsdim
     call GetFHrow_PM(nAtoms,nOrb2Loc,PA,fsdim,FHrow_k,k,CMO,nBasis)
-    write(u6,*) 'Hessian row k',FHrow_k
     do i=1,mDiis
       do j=1,mDiis
         ! the minus sign is because we flip everything in GEK, to minimize the PM functional
-        H_diis(i,j) = H_diis(i,j)-e_diis(i,k)*sum(FHrow_k(:)*e_diis(:,j))
+        H_diis(i,j) = H_diis(i,j)-e_diis(k,i)*sum(FHrow_k(:)*e_diis(:,j))
       end do
     end do
   end do
@@ -321,7 +320,13 @@ end do
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-call GEK_Optimizer(mDiis,nDiis,Max_IterGEK,q_diis,g_diis,dq_diis,FuncList(iFirst:),H_diis,dqdq,Step_Trunc,UpMeth,SOFact,bias)
+! GEK_Optimizer uses Energy(1:nDiis+Max_IterGEK) as workspace: pass a local copy,
+! not a section of FuncList, which may be shorter than that beyond iFirst
+call mma_allocate(Energy_w,nDiis+Max_IterGEK,Label='Energy_w')
+Energy_w(:) = Zero
+Energy_w(1:nDiis) = FuncList(iFirst:iLast)
+call GEK_Optimizer(mDiis,nDiis,Max_IterGEK,q_diis,g_diis,dq_diis,Energy_w,H_diis,dqdq,Step_Trunc,UpMeth,SOFact,bias)
+call mma_deallocate(Energy_w)
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
