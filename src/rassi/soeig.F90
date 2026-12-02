@@ -131,11 +131,13 @@ do ISS=1,NSS
     CGP = FACT*DCLEBS(S2,One,S1,SM2,One,SM1)
     CGX = sqrt(Half)*(CGM-CGP)
     CGY = -sqrt(Half)*(CGM+CGP)
-    ! SPIN-ORBIT HAMILTONIAN MATRIX ELEMENTS:
-    !  according to expressions between eqs. (5) and (6)
-    !  in Malmqvist et all CPL 357 (2002) 230-240, but real and
-    !  imaginary parts are swapped here!!! more precisely the Hamiltonian
-    !  is multiplied by imaginary unit to keep its hermicity
+    ! SPIN-ORBIT HAMILTONIAN MATRIX ELEMENTS, Malmqvist et al., CPL 357 (2002) 230,
+    !  expressions between eqs. (5) and (6).
+    !  The AMFI property matrices are real antisymmetric: they hold the imaginary
+    !  part of the matrix elements of the Hermitian operator h_c = i*V_c
+    !  (PROP = -i <I|h_c|J>). With the real spin factors CGX, CG0 for x, z and
+    !  the imaginary one (-i*CGY) for y this gives:
+    !    Re H = CGY*V_y,  Im H = CGX*V_x + CG0*V_z
     HSOR = CGY*AMFIY
     HSOI = CGX*AMFIX+CG0*AMFIZ
     ! PAM07: Delay addition of diagonal scalar part until later, see below:
