@@ -1654,6 +1654,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   !   WM(jl,ac)=((ajcl)-(alcj))*SQRT(Three)
 
   use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
+  use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
   use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINABX, NSECBX, NSES
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYL, NA, NJ, NC, NL, NAJCL, nBuff, NCHO
@@ -1741,9 +1742,13 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   ! The plus combination:
   if (NWHP > 0) then
     ICASE = 12
-    ! Read WP:
-    call RHS_ALLO(NASP,NISP,lg_HP)
-    call RHS_READ(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
+    ! Read WP (or use the in-core case-H block, IVEC = iVecHCore, see Sigma_Passes):
+    if (IVEC == iVecHCore) then
+      lg_HP = Sgm_HCore_Block(iSYM,iCASE)
+    else
+      call RHS_ALLO(NASP,NISP,lg_HP)
+      call RHS_READ(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
+    end if
 
 #   ifdef _MOLCAS_MPP_
     if (iParRHS == 2) then
@@ -1884,8 +1889,10 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
 #   ifdef _MOLCAS_MPP_
     if ((iParRHS == 2) .and. (JLOV > 0)) call GA_Release_Update(lg_HP,ILOV,IHIV,JLOV,JHIV,MV,LDV)
 #   endif
-    call RHS_SAVE(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
-    call RHS_FREE(lg_HP)
+    if (IVEC /= iVecHCore) then
+      call RHS_SAVE(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
+      call RHS_FREE(lg_HP)
+    end if
   end if
   !                                                                    *
   !*********************************************************************
@@ -1893,9 +1900,13 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   ! The minus combination:
   if (NWHM == 0) return
   ICASE = 13
-  ! Read WM:
-  call RHS_ALLO(NASM,NISM,lg_HM)
-  call RHS_READ(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
+  ! Read WM (or use the in-core case-H block):
+  if (IVEC == iVecHCore) then
+    lg_HM = Sgm_HCore_Block(iSYM,iCASE)
+  else
+    call RHS_ALLO(NASM,NISM,lg_HM)
+    call RHS_READ(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
+  end if
 
 # ifdef _MOLCAS_MPP_
   if (iParRHS == 2) then
@@ -2032,8 +2043,10 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
 # ifdef _MOLCAS_MPP_
   if ((iParRHS == 2) .and. (JLOV > 0)) call GA_Release_Update(lg_HM,ILOV,IHIV,JLOV,JHIV,MV,LDV)
 # endif
-  call RHS_SAVE(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
-  call RHS_FREE(lg_HM)
+  if (IVEC /= iVecHCore) then
+    call RHS_SAVE(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
+    call RHS_FREE(lg_HM)
+  end if
   !                                                                    *
   !*********************************************************************
   !                                                                    *

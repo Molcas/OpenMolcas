@@ -72,6 +72,8 @@ use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPU
 use OFembed, only: Do_OFemb
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
+use IO_Stamp_Mod, only: IO_Stamp
+use Schur_Solver, only: Schur_DirectH_End
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_compute_and_store_123rdm_full, &
@@ -210,7 +212,9 @@ STATELOOP: do IGROUP=1,NGROUP
   !    to the PCO basis.
   ! 8. Drops the NO CMO orbitals as stored in CMO.
 
+  call IO_Stamp('start')
   call GRPINI(IGROUP,NGROUPSTATE(IGROUP),JSTATE_OFF,HEFF,H0,U0,nState)
+  call IO_Stamp('Group initialization')
 
   if (do_grad) call CNSTFIFAFIMO(1)
 
@@ -235,6 +239,7 @@ STATELOOP: do IGROUP=1,NGROUP
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
 
     call STINI(JSTATE)
+    call IO_Stamp('State initialization')
 
     ! Solve CASPT2 equation system and compute corr energies.
     if (IPRGLB >= USUAL) then
@@ -260,6 +265,7 @@ STATELOOP: do IGROUP=1,NGROUP
 
     if (ICONV /= 0) then
       ! No convergence. Skip the rest of the calculation.
+      call Schur_DirectH_End()
       IRETURN = _RC_NOT_CONVERGED_
       exit STATELOOP
     end if
@@ -284,6 +290,7 @@ STATELOOP: do IGROUP=1,NGROUP
     if (IFPROP .or. (do_grad .and. (iRlxRoot == MSTATE(JSTATE)))) then
 
       call PRPCTL(0,UEFF,U0,nState)
+      call IO_Stamp('Properties')
 
     else
       if (IPRGLB >= USUAL) then
@@ -292,6 +299,8 @@ STATELOOP: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
+    ! End of direct case H for a gradient (DENS done); a no-op otherwise
+    call Schur_DirectH_End()
     !! Save many quantities needed for gradient calculations
     if (nStpGrd == 2) call SavGradParams(1,IDSAVGRD)
 
@@ -392,6 +401,7 @@ subroutine Post_Process()
       if (IFMSCOUP) then
         call StatusLine('CASPT2: ','Effective Hamiltonian')
         call MLTCTL(HEFF,UEFF,U0)
+        call IO_Stamp('MS coupling')
 
         if ((IPRGLB >= VERBOSE) .and. (NLYROOT == 0)) then
           if (HZERO == 'DYALL') then

@@ -28,8 +28,11 @@ subroutine EQCTL2(ICONV)
 ! At position IVEC=IVECW, the RHS array, in contravariant repr.
 
 use PrintLevel, only: INSANE, USUAL, VERBOSE
+use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
+use Schur_Solver, only: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End
+use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
 use caspt2_global, only: iParRHS
@@ -155,7 +158,10 @@ call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)
 
 !-SVC: initialize the RHS array offsets
+call IO_Stamp('S/B matrices, H0 diagonals')
 call RHS_INIT()
+! Direct case H (keyword HDIRect): from here to Schur_DirectH_End case H is kept in memory only
+if (iStpGrd == 1) call Schur_DirectH_Begin()
 ! at this point LUSOLV is not used as a temporary disk anymore, so it's
 ! safe to initialize it (safe to write zeros to LUSOLV or delete it)
 
@@ -175,12 +181,17 @@ if (IfChol .and. (iALGO == 1)) then
 # endif
   else
     call RHS_ZERO(IVECW)
-    call RHSALL2(IVECW)
+    if (DirectH) then
+      call RHSALL2(IVECW,iVecHCore)
+    else
+      call RHSALL2(IVECW,IVECW)
+    end if
   end if
 else
   call MKRHS(IVECW)
 end if
 if (Do_SC) call SC_NEVPT2_NINDEP(2)
+call IO_Stamp('RHS construction')
 
 call GASync()
 call TIMING(CPU1,CPU,TIO1,TIO)
@@ -212,6 +223,7 @@ TIODIA = 0
 if (do_FIC) then
   ! Transform RHS of CASPT2 equations to eigenbasis for H0:
   call PTRTOSR(1,IVECW,IRHS)
+  call IO_Stamp('RHS to SR basis')
 
   if (IPRGLB >= INSANE) then
     write(u6,'("DEBUG>")')
@@ -234,6 +246,7 @@ if (do_FIC) then
   if (IFDENS .or. IFPROP .or. do_grad .or. IFMSCOUP) then
     call PTRTOC(0,IVECX,IVECC)
     call PTRTOC(1,IVECX,IVECC2)
+    call IO_Stamp('Solution to C and covariant')
   end if
 else
   ! Sole SC-NEVPT2: it is a direct summation, so we assume the convergence is always achieved
@@ -252,6 +265,11 @@ TIOPCG = TIO1-TIO0
 if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
   if (IPRGLB >= USUAL) call H0SPCT()
 end if
+call IO_Stamp('Denominator report')
+! Always called (except for a gradient with direct case H, where CASPT2 calls it after DENS): frees the
+! direct-H data if Schur_DirectH_Begin set it up (a no-op otherwise, also when Begin was skipped for
+! iStpGrd /= 1) and checks that the vector utilities handle all cases again
+if (.not. DirectH_Grad) call Schur_DirectH_End()
 
 call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)

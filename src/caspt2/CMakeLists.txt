@@ -129,6 +129,7 @@ set (sources
      hefval.F90
      inputdata.F90
      intctl2.F90
+     io_stamp_mod.F90
      iprow.F90
      lindeplag.F90
      lindeplag_mpp.F90
@@ -254,6 +255,7 @@ set (sources
      opnfls_caspt2.F90
      orbctl.F90
      pcg.F90
+     pcg_iterate.F90
      pcg_res.F90
      pcollvec.F90
      plcvec.F90
@@ -345,6 +347,7 @@ set (sources
      sbdiag_mpp.F90
      sbdiag_ser.F90
      sc_nevpt2.F90
+     schur_solver.F90
      set_print_level.F90
      setup_cho.F90
      sgmdia.F90
@@ -353,6 +356,7 @@ set (sources
      sigder.F90
      sigma_caspt2.F90
      sigma_data.F90
+     sigma_passes.F90
      sizes.F90
      solv2dra.F90
      spec1a.F90
