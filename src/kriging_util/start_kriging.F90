@@ -13,8 +13,9 @@
 
 subroutine Start_Kriging(nPoints_In,nInter_In,x_,dy_,y_)
 
-use kriging_mod, only: cv, cvMatFder, cvMatSder, cvMatTder, dl, full_R, full_RInv, gpred, hpred, Kv, l, lh, m_t, mblAI, nD, &
-                       nInter, nInter_Eff, nPoints, nSet, PGEK_On, pred, Prep_Kriging, rl, Rones, sb, sbmev, sigma, variance, x0, y
+use kriging_mod, only: cv, cvMatFder, cvMatSder, cvMatTder, dl, full_R, full_R_Fac, gpred, hpred, ipiv_R, Kv, l, lh, m_t, &
+                       mblAI, nD, nInter, nInter_Eff, nPoints, nSet, PGEK_On, pred, Prep_Kriging, rl, Rones, sb, sbmev, sigma, &
+                       variance, x0, y
 use stdalloc, only: mma_allocate
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -65,7 +66,8 @@ m_t = nPoints+nInter_Eff*(nPoints-nD)
 ! full_R correspond to the gradient of Psi (eq. (2) ref.)
 
 call mma_Allocate(full_R,m_t,m_t,label='full_R')
-call mma_Allocate(full_RInv,m_t,m_t,label='full_RInv')
+call mma_Allocate(full_R_Fac,m_t,m_t,label='full_R_Fac')
+call mma_Allocate(ipiv_R,m_t,label='ipiv_R')
 
 if (mblAI) sbmev = maxval(y(:,1))
 

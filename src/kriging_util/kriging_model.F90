@@ -18,8 +18,8 @@ subroutine kriging_model()
 ! DGESV is an alternative backup if there for some reasons is a problem. It is the general solver for a
 ! general matrix, and is slower than the DPOSV option.
 
-use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, full_R, Index_PGEK, Kv, lh, m_t, mblAI, Model_Type, nD, nInter_Eff, &
-                       nPoints, nSet, ordinary, Rones, sb, sbmev, sbO, variance, y
+use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, full_R, full_R_Fac, Index_PGEK, ipiv_R, Kv, lh, m_t, mblAI, R_Chol, &
+                       Model_Type, nD, nInter_Eff, nPoints, nSet, ordinary, Rones, sb, sbmev, sbO, variance, y
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 #ifdef _DPOSV_
@@ -74,6 +74,16 @@ call RecPrt('X=PSI^{-1}f',' ',B,1,m_t)
 #endif
 
 rones(:) = B(:)  ! Move result over to storage for later use, (R^{-1} f)
+
+! Store the factors of R for all later solves with R (below, and in predict for the dispersion),
+! instead of refactorizing R for every right-hand side.
+full_R_Fac(:,:) = A(:,:)
+#ifdef _DPOSV_
+R_Chol = .true.
+#else
+R_Chol = .false.
+ipiv_R(:) = IPIV(:)
+#endif
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
@@ -201,12 +211,10 @@ do iSet=1,nSet
   !
   ! Solve R x = (y - mu f), i.e. x = R^{-1} (y - mu f)
 
-  A(:,:) = full_R(:,:)
-
 # ifdef _DPOSV_
-  call DPOSV_('U',m_t,1,A,m_t,Kv(:,iSet),m_t,INFO)
+  call DPOTRS_('U',m_t,1,full_R_Fac,m_t,Kv(:,iSet),m_t,INFO)
 # else
-  call DGESV_(m_t,1,A,m_t,IPIV,Kv(:,iSet),m_t,INFO)
+  call DGETRS_('N',m_t,1,full_R_Fac,m_t,ipiv_R,Kv(:,iSet),m_t,INFO)
 # endif
 
   ! Compute the dispersion

@@ -30,13 +30,14 @@ logical(kind=iwp) :: anMd = .true., &
                      Kriging = .false., &
                      mblAI = .false., &
                      ordinary = .false., &
+                     R_Chol = .true., &
                      PGEK_On = .false., &
                      set_l = .false.
 
-integer(kind=iwp), allocatable :: Index_PGEK(:), Model_Type(:)
-real(kind=wp), allocatable :: cv(:,:,:), cvMatFder(:), cvMatSder(:), cvMatTder(:), dl(:), full_R(:,:), full_Rinv(:,:), gpred(:,:), &
-                              hpred(:,:,:), Kv(:,:), l(:), layer_U(:,:), lh(:), pred(:), rl(:,:), Rones(:), sb(:), sigma(:), &
-                              variance(:), x0(:)
+integer(kind=iwp), allocatable :: Index_PGEK(:), ipiv_R(:), Model_Type(:)
+real(kind=wp), allocatable :: cv(:,:,:), cvMatFder(:), cvMatSder(:), cvMatTder(:), dl(:), full_R(:,:), full_R_Fac(:,:), &
+                              gpred(:,:), hpred(:,:,:), Kv(:,:), l(:), layer_U(:,:), lh(:), pred(:), rl(:,:), Rones(:), sb(:), &
+                              sigma(:), variance(:), x0(:)
 real(kind=wp), allocatable, protected :: dy(:,:), x(:,:), y(:,:)
 real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 
@@ -50,9 +51,9 @@ real(kind=wp), parameter :: eps = 1.0e-13_wp, eps2 = 1.0e-10_wp, h = 1.0e-5_wp
 ! We will assume that nD >= 0
 
 public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, detR, dl, dy, eps, eps2, &
-          full_R, full_RInv, gpred, h, hpred, Index_PGEK, Kriging, kv, l, layer_U, lh, m_t, Max_MicroIterations, mblAI, &
-          Model_Type, nD, nD_In, nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, Prep_Kriging, rl, Rones, &
-          sb, sbmev, sbO, set_l, sigma, Thr_MicroIterations, var, variance, x, x0, y
+          full_R, full_R_Fac, gpred, h, hpred, Index_PGEK, ipiv_R, Kriging, kv, l, layer_U, lh, m_t, Max_MicroIterations, mblAI, &
+          Model_Type, nD, nD_In, nInter, nInter_Eff, nPoints, nSet, nspAI, ordinary, pAI, PGEK_On, pred, Prep_Kriging, R_Chol, rl, &
+          Rones, sb, sbmev, sbO, set_l, sigma, Thr_MicroIterations, var, variance, x, x0, y
 
 contains
 
