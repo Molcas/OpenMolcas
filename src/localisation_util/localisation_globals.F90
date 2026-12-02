@@ -47,7 +47,7 @@ character(len=512) :: LC_FileOrb
 character(len=3) :: AnaNrm
 ! nWindowGEK: number of iterations used in the S-GEK model; the history lists (DispList, GradList,
 !             FuncList) hold the last nWindowGEK+1 iterations, iteration i in column iHist(i)
-integer(kind=iwp), parameter :: nWindowGEK = 20
+integer(kind=iwp), parameter :: nWindowGEK = 10
 integer(kind=iwp), allocatable :: Ind(:), nBas_per_Atom(:), nBas_Start(:), posel(:)
 real(kind=wp), allocatable :: CMO(:), DispList(:,:), EOrb(:), FuncList(:), GradList(:,:), kappa_cnt(:,:), MOrig(:), Occ(:), &
                               Ovlp(:,:), Ovlp_sqrt(:,:), xkappa_cnt(:,:)
