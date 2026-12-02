@@ -1481,7 +1481,7 @@ Keywords
 
   By default, most-abudance nonzero nuclear g-factor will be selected if all keywords :kword:`NMASs`, :kword:`NSPIn`, :kword:`GNUC` are absent.
 
-  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required. |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
+  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 
@@ -1623,8 +1623,7 @@ Keywords
     NMRAt
     all
 
-  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required.
-  |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
+  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 
