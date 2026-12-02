@@ -30,7 +30,10 @@ use iSD_data, only: iSD
 use Basis_Info, only: DBSC, MolWgh, Shells
 use Center_Info, only: DC
 use Gateway_Info, only: FNMC
-use Symmetry_Info, only: ChOper, nIrrep
+use Symmetry_Info, only: nIrrep
+#ifdef _DEBUGPRINT_
+use Symmetry_Info, only: ChOper
+#endif
 use rmat, only: RMat_Type_Integrals
 use define_af, only: AngTp
 use property_label, only: PLabel
