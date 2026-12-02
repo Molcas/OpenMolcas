@@ -40,8 +40,8 @@ integer(kind=iwp) :: fsdim, IterGEK, large_elements, lSCR, maxel, nDIIS, nIter, 
 integer(kind=iwp) :: kl
 #endif
 real(kind=wp) :: a, alpha, b, best_eta, C1, C2, DD, Delta, dqdq, eta1, eta2, FirstFunctional, GradNorm, largest, OldFunctional, &
-                 P_eta0, P_eta1, P_eta2, PctSkp, scalingfac, StepNorm, Thr, TimC, TimW, W1, W2
-logical(kind=iwp) :: GEKRange, linesearch, ResetGEK, switched
+                 P_eta0, P_eta1, P_eta2, PctSkp, scalingfac, StepNorm, Thr, TimC, TimW, TrNR, W1, W2
+logical(kind=iwp) :: ForceJS, GEKRange, linesearch, PrevNR, ResetGEK, switched
 character(len=6) :: UpMeth
 real(kind=wp), allocatable :: CMO_Ref(:,:), Disp(:), Gradient(:), hdiagvec(:), kappa(:,:), Ovlp_aux(:,:), PACol(:,:), &
                               rotated_CMO(:,:), SCR(:), SearchDir(:), Umat(:,:)
@@ -195,6 +195,9 @@ GEKRange = .false.
 ResetGEK = .false.
 switched = .false.
 IterGEK = -1
+ForceJS = .false.
+PrevNR = .false.
+TrNR = One
 PctSkp = 0
 Converged = .false.
 
@@ -248,8 +251,33 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
   call GetGrad_PM(nAtoms,nOrb2Loc,PA,GradNorm,Gradient)
   call GetHdiag_PM(nAtoms,nOrb2Loc,PA,Hdiagvec,npos,gradnorm,modHess)
 
+  ! Acceptance test of the NR step: the diagonal-Hessian NR step can fail to increase P far from
+  ! the quadratic region (and then diverge). If the last NR step lowered P, do one Jacobi sweep
+  ! (HYBR, monotone by construction), or halve the scale of the following NR steps (other methods);
+  ! the scale is doubled again, up to one, after each successful NR step.
+  if (PrevNR .and. (nIter > 1)) then
+    if (Functional < OldFunctional) then
+      if (inpOptMeth == 6) then
+        ForceJS = .true.
+      else
+        TrNR = Half*TrNR
+      end if
+    else
+      TrNR = min(One,Two*TrNR)
+    end if
+  end if
+  PrevNR = .false.
+
   if (inpOptMeth == 6) then
-    if ((npos /= 0) .and. (.not. switched)) then
+    if (ForceJS) then
+      ! the Jacobi rotation is not recorded in the S-GEK history: restart the S-GEK window
+      OptMeth = 1
+      ForceJS = .false.
+      GEKRange = .false.
+      ResetGEK = .false.
+      IterGEK = 0
+      nDIIS = 0
+    else if ((npos /= 0) .and. (.not. switched)) then
       ! request to start with one Jacobi Sweep, then switch to NR (6) or GEK (7)
       OptMeth = 1
     else
@@ -341,7 +369,7 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
           UpMeth = 'NR   0'
         end if
 
-        Disp(:) = best_eta*SearchDir(:)
+        Disp(:) = TrNR*best_eta*SearchDir(:)
       end if
 
       ! keep norm of kappa matrix below pi/4
@@ -402,6 +430,7 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
 #     endif
 
       DispList(:,iHist(nIter)) = Disp(:) ! q_i
+      PrevNR = (UpMeth(1:2) == 'NR')
       CMO(:,:) = rotated_CMO(:,:)
       Stepnorm = sqrt(dot_product(Disp,Disp))
   end select ! 2x2 or NxN rotations
