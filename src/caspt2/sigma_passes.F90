@@ -36,6 +36,8 @@ module Sigma_Passes
 !  Sgm_Sigma(ALPHA,BETA,IVEC,JVEC[,IVECH]) : the complete sigma operation of SIGMA_CASPT2 (SR basis), or with
 !       IVECH its R part with the case-H sources from IVECH (for the lambda equation with direct case H).
 
+#include "macros.fh"
+
 use Index_Functions, only: nTri_Elem
 use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
 use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Range, Cpl_Spec1
@@ -528,6 +530,10 @@ subroutine Sgm_HCore_Alloc(OnDisk,Par)
   logical(kind=iwp), intent(in), optional :: Par
   integer(kind=iwp) :: iCase, iSym, MaxMem, NH, NPr
   real(kind=wp) :: NoFit(1)
+
+# ifndef _MOLCAS_MPP_
+  unused_opt(Par)
+# endif
 
   HInCore = .false.
   if (OnDisk) return

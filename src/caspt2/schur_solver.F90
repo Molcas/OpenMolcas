@@ -366,7 +366,7 @@ subroutine Schur_DirectH_Begin()
   use Para_Info, only: Is_Real_Par, nProcs
 # endif
   use caspt2_global, only: do_grad, iStpGrd, nStpGrd
-  use caspt2_module, only: HZERO, IFPROP, MaxIt
+  use caspt2_module, only: HZERO, IFPROP
   use SC_NEVPT2, only: do_FIC
 
   integer(kind=iwp) :: iCase, iSym, MaxMem, NCopy, NH, NHr
