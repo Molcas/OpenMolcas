@@ -38,7 +38,8 @@ character, intent(inout) :: Step_Trunc
 logical(kind=iwp), intent(in) :: SOrange
 integer(kind=iwp) :: i, iFirst, ipg, ipq, j, k, l, mDIIS, nDIIS, nExplicit
 real(kind=wp) :: Cpu1, Cpu2, gg, SOFact, Tim1, Tim2, Tim3
-real(kind=wp), allocatable :: D(:,:), dq_diis(:), e_diis(:,:), g(:,:), g_diis(:,:), H_Diis(:,:), q(:,:), q_diis(:,:), w(:,:)
+real(kind=wp), allocatable :: D(:,:), dq_diis(:), e_diis(:,:), Energy_w(:), g(:,:), g_diis(:,:), H_Diis(:,:), q(:,:), q_diis(:,:), &
+                              w(:,:)
 integer(kind=iwp), parameter :: Max_Iter = 50, nWindow = 20
 real(kind=wp), parameter :: Beta_Disp_Min = 5.0e-3_wp, Beta_Disp_Seed = 0.05_wp, StepMax_Seed = 0.1_wp, Thr_RS = 1.0e-7_wp, &
                             ThrGrd = 1.0e-7_wp
@@ -288,7 +289,13 @@ else
 end if
 
 !=======================================================================
-call GEK_Optimizer(mDiis,nDiis,Max_Iter,q_diis,g_diis,dq_diis,Energy(iFirst:),H_diis,dqdq,Step_Trunc,UpMeth,SOFact,Ten)
+! GEK_Optimizer uses Energy(1:nDiis+Max_Iter) as workspace: pass a local copy, not a section
+! of Energy(MxIter), which is too short near MxIter and would get its later entries overwritten
+call mma_allocate(Energy_w,nDiis+Max_Iter,Label='Energy_w')
+Energy_w(:) = Zero
+Energy_w(1:nDiis) = Energy(iFirst:iter)
+call GEK_Optimizer(mDiis,nDiis,Max_Iter,q_diis,g_diis,dq_diis,Energy_w,H_diis,dqdq,Step_Trunc,UpMeth,SOFact,Ten)
+call mma_deallocate(Energy_w)
 !=======================================================================
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
