@@ -13,6 +13,7 @@ module fmm_multipole_ints
 
 use Index_Functions, only: nTri_Elem1
 use fmm_global_paras, only: fmm_basis, fmm_prim_batch, fmm_sh_pairs, LUINTM
+use fmm_car_to_sph, only: fmm_free_car_to_sph, fmm_init_car_to_sph, fmm_transform_car_to_sph
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Pi
 use Definitions, only: wp, iwp
@@ -77,7 +78,6 @@ end subroutine fmm_free_multipole_ints
 
 subroutine fmm_build_multipoles(basis,MaxMul,sh_pairs)
 
-  use fmm_car_to_sph, only: fmm_free_car_to_sph, fmm_init_car_to_sph
   use fmm_integral_utils, only: fmm_build_Ecoef1, fmm_build_Ecoef2, fmm_get_prim_batch
 
   type(fmm_basis), intent(in) :: basis
@@ -224,8 +224,6 @@ end subroutine fmm_build_Mpole_ints
 !-------------------------------------------------------------------------------
 
 subroutine fmm_build_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul)
-
-  use fmm_car_to_sph, only: fmm_transform_car_to_sph
 
   type(fmm_basis), intent(in) :: basis
   type(fmm_prim_batch), intent(in) :: batch(:)

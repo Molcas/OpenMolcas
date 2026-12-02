@@ -22,9 +22,6 @@ implicit none
 private
 
 public :: SYG2SGU
-# ifdef _DEBUGPRINT_
-  use BLAS_wrappers, only: ddot_
-# endif
 
 contains
 

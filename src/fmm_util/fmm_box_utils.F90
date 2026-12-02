@@ -13,6 +13,7 @@ module fmm_box_utils
 
 use fmm_global_paras, only: box_mm_paras, gen_mm_paras, LHS_RHS_TYPE, MAX_LEVEL, scheme_paras, TOP_LEVEL, WS_MIN
 use fmm_stats, only: stat_level_saturation, stat_max_branch, stat_min_branch
+use fmm_qlm_builder, only: fmm_coord_shift, fmm_system_size
 use fmm_utils, only: fmm_quit
 use Constants, only: Two, Half
 use Definitions, only: wp, iwp
@@ -58,8 +59,6 @@ end function fmm_parent_bra
 
 function fmm_box(centre,grain_inv)
 
-  use fmm_qlm_builder, only: fmm_coord_shift
-
   real(kind=wp), intent(in) :: centre(3), grain_inv
   integer(kind=iwp) :: fmm_box(3)
 
@@ -72,8 +71,6 @@ end function fmm_box
 ! We take account of the coordinate shift used in fmm_box
 
 function fmm_box_centre(box,grain)
-
-  use fmm_qlm_builder, only: fmm_coord_shift
 
   integer(kind=iwp), intent(in) :: box(3)
   real(kind=wp), intent(in) :: grain
@@ -117,8 +114,6 @@ end function fmm_branch
 !-------------------------------------------------------------------------------
 
 function fmm_deepest_level(scheme)
-
-  use fmm_qlm_builder, only: fmm_system_size
 
   type(scheme_paras), intent(in) :: scheme
   integer(kind=iwp) :: fmm_deepest_level

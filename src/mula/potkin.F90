@@ -23,8 +23,12 @@ module PotKin
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 !    Dept. of Theoretical Chemistry, Lund University, 1999.
 
+use mula_global, only: ndim1, ndim2
 use TabMod, only: Mul1, Mul2, Mul3, Mul4
-use BLAS_wrappers, only: dcopy_, dgemv_, dnrm2_
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_, dgemv_, dnrm2_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three, Six, Half, OneHalf
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -40,12 +44,6 @@ subroutine PotEnergy(A,nMat,iCre,iAnn,energy,grad,Hess,D3,D4,max_term,W,max_Ord,
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use mula_global, only: ndim1, ndim2
-  use BLAS_wrappers, only: dgemm_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nMat(0:ndim1,ndim2), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2), max_term, max_Ord, nOsc, nOscOld
   real(kind=wp), intent(out) :: A(0:max_Ord,0:max_Ord)
@@ -121,12 +119,6 @@ subroutine KinEnergy(A,nMat,iCre,iAnn,G,Gprime,Gdbleprime,max_term,C,W,alpha1,al
 !    Niclas Forsberg,Anders Bernhardsson
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 !    Dept. of Theoretical Chemistry, Lund University, 1999.
-
-  use mula_global, only: ndim1, ndim2
-  use BLAS_wrappers, only: ddot_, dgemm_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Three, Six, Half, OneHalf
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nMat(0:ndim1,ndim2), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2), max_term, max_Ord, nOsc, nOscOld
   real(kind=wp), intent(out) :: A(0:max_Ord,0:max_Ord)

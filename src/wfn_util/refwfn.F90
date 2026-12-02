@@ -12,7 +12,16 @@
 module refwfn
 
 use UnixInfo, only: ProgName
-use Molcas, only: MxLev
+use Molcas, only: LenIn, MxAct, MxLev, MxOrb, MxRoot, MxSym
+use caspt2_global, only: CMO, CMO_Internal, IDCIEX, IDTCEX, LUCIEX, LUONEM, NCMO, Weight
+use caspt2_module, only: bName, DMRG, DoCumulant, header, iAd1m, IEOF1M, IFQCAN, iRoot, ISCF, lRoots, mState, nBas, nBSqt, nConf, &
+                         nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, nState, nSym, OrbIn, PotNuc, RefEne, Title
+use RASDim, only: MxIter, MxTit
+#ifdef _HDF5_
+use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
+use caspt2_module, only: nDet
+#endif
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -31,10 +40,6 @@ contains
 !***********************************************************************
 subroutine refwfn_init(Filename)
 !***********************************************************************
-
-# ifdef _HDF5_
-  use mh5, only: mh5_is_hdf5, mh5_open_file_r
-# endif
 
   character(len=*), intent(in) :: Filename
   integer(kind=iwp) :: I, IAD15
@@ -91,8 +96,6 @@ subroutine refwfn_close()
 !***********************************************************************
 
 # ifdef _HDF5_
-  use mh5, only: mh5_close_file
-
   if (refwfn_is_h5) then
     call mh5_close_file(refwfn_id)
   else
@@ -110,20 +113,12 @@ subroutine refwfn_info()
 !***********************************************************************
 !SVC: initialize the reference wavefunction info
 
-  use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
-  use RASDim, only: MxTit
-  use caspt2_global, only: Weight
   use Orbital_Spaces, only: nAsh
   use CI_Input, only: iSpin, nActel, nElec3, nHole1, STSym
-  use caspt2_module, only: bName, header, IFQCAN, iRoot, lRoots, nBas, nConf, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nRoots, nSsh, &
-                           nSym, PotNuc, Title
   use qcmaquis_info, only: qcmaquis_info_init
 # ifdef _HDF5_
   use qcmaquis_info, only: qcm_group_names
-  use mh5, only: mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset
-  use caspt2_module, only: nDet
 # endif
-  use stdalloc, only: mma_allocate, mma_deallocate
   use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_H5, CI_Space_Rd_JobIph
 
 # ifdef _HDF5_
@@ -235,15 +230,6 @@ end subroutine refwfn_info
 subroutine refwfn_data()
 !***********************************************************************
 !SVC: initialize the reference wavefunction data
-
-  use Molcas, only: MxAct, MxRoot
-  use RASDim, only: MxIter
-  use caspt2_global, only: CMO, CMO_Internal, IDCIEX, IDTCEX, LUCIEX, LUONEM, NCMO
-  use caspt2_module, only: DMRG, DoCumulant, iAd1m, IEOF1M, IFQCAN, ISCF, mState, nBSqt, nConf, nRoots, nState, OrbIn, RefEne
-# ifdef _HDF5_
-  use mh5, only: mh5_fetch_attr, mh5_fetch_dset
-# endif
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: I, IAD, IAD15, ID, IDISK, II, ISNUM, IT, NEJOB, NMAYBE
   real(kind=wp) :: AEMAX, E, Root_Energies(mxRoot)

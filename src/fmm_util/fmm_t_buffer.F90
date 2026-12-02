@@ -14,6 +14,10 @@ module fmm_T_buffer
 use fmm_global_paras, only: MULTI_T_BUFFER, NEAR_FIELD, NULL_T_BUFFER, SCALE_T_BUFFER, scheme_paras, SKIP_T_BUFFER, T_pair_single, &
                             TMATM_DF, TREE_LENGTH, TREE_T_BUFFER
 use fmm_stats, only: fmm_init_buffer_stats, stat_T_mat_builds, stat_tpack_total
+use fmm_T_contractors, only: fmm_lock_T_con
+use fmm_tree_buffer, only: fmm_tree_buffer_add, fmm_tree_buffer_finish, fmm_tree_buffer_init
+use fmm_multi_T_buffer, only: fmm_free_multi_T_buffer, fmm_init_multi_T_buffer, fmm_multi_T_buffer_add
+use fmm_scale_T_buffer, only: fmm_free_scale_T_buffer, fmm_init_scale_T_buffer, fmm_scale_T_buffer_add
 use fmm_utils, only: fmm_quit
 use Constants, only: One
 use Definitions, only: iwp
@@ -45,11 +49,6 @@ end subroutine fmm_add_to_T_buffer
 !-------------------------------------------------------------------------------
 
 subroutine fmm_close_T_buffer()
-
-  use fmm_T_contractors, only: fmm_lock_T_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_finish
-  use fmm_multi_T_buffer, only: fmm_free_multi_T_buffer
-  use fmm_scale_T_buffer, only: fmm_free_scale_T_buffer
 
   external :: fmm_selected_t_contractor
 
@@ -106,11 +105,6 @@ end subroutine fmm_skip_T_buffer
 !-------------------------------------------------------------------------------
 
 subroutine fmm_open_T_buffer(scheme)
-
-  use fmm_T_contractors, only: fmm_lock_T_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_add, fmm_tree_buffer_init
-  use fmm_multi_T_buffer, only: fmm_init_multi_T_buffer, fmm_multi_T_buffer_add
-  use fmm_scale_T_buffer, only: fmm_init_scale_T_buffer, fmm_scale_T_buffer_add
 
   type(scheme_paras), intent(in) :: scheme
   integer(kind=iwp) :: sort_para

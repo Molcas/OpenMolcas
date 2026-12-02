@@ -25,6 +25,10 @@ module LinAlg
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -50,10 +54,6 @@ subroutine Dool_MULA(A,LA1,LA2,B,LB1,LB2,det)
 !  Modified by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: LA1, LA2, LB1, LB2
   real(kind=wp), intent(inout) :: A(LA1,LA2), B(LB1,LB2)
@@ -180,9 +180,6 @@ subroutine SolveSecEq(A,n,C,S,D)
 
   use Index_Functions, only: nTri_Elem
   use BLAS_wrappers, only: dgemm_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: A(n,n), S(n,n)
@@ -261,10 +258,6 @@ subroutine PolFit(ipow,nvar,var,yin,ndata,coef,nterm,stand_dev,max_err,diff_vec,
 !
 !  Modified by:
 !    Niclas Forsberg
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: nvar, nterm, ipow(nvar,nterm), ndata
   real(kind=wp), intent(in) :: var(ndata,nvar), yin(ndata)
@@ -401,8 +394,6 @@ subroutine factor(expnt,nder,rfactor)
 !  Purpose:
 !    Calculate coefficient for n'th derivative.
 
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: expnt, nder
   real(kind=wp), intent(out) :: rfactor
   integer(kind=iwp) :: i, isum, ntot
@@ -433,10 +424,6 @@ subroutine Cholesky(A,L,nd)
 !
 !  Output:
 !    L      : Real two dimensional array - lower triangular matrix.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: nd
   real(kind=wp), intent(in) :: A(nd,nd)

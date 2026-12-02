@@ -18,7 +18,8 @@ module SC_NEVPT2
 
 use Index_Functions, only: iTri, nTri_Elem
 use caspt2_global, only: imag_shift, iPrGlb, jStLag, LUSBT, real_shift, sigma_p_epsilon
-use caspt2_module, only: CASES, EREF, IfChol, JSTATE, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
+use caspt2_module, only: CASES, EREF, IfChol, JSTATE, MXCASE, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NIGEJ, NIGEJES, NIGTJ, &
+                         NIGTJES, NINDEP, NISH, NISUP, NSSH, NSTATE, NSYM
 use EQSOLV, only: IDBMAT, IDSMAT, IVECC, IVECC2, IVECW
 use fake_GA, only: GA_Arrays
 #ifdef _MOLCAS_MPP_
@@ -137,7 +138,6 @@ subroutine SC_NEVPT2_Map(iCase,iSym,NIS,Map)
 
   use Symmetry_Info, only: Mul
   use SUPERINDEX, only: KAGEB, KIGEJ, MAGTB, MIGTJ
-  use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NISH, NSSH
 
   integer(kind=iwp), intent(in) :: iCase, iSym, NIS
   integer(kind=iwp), intent(out) :: Map(NIS)

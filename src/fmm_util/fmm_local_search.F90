@@ -13,7 +13,7 @@ module fmm_local_search
 
 use fmm_global_paras, only: box_mm_data, box_mm_paras, DO_FMM, gen_mm_paras, id_list, id_node, LHS_box_RHS_box, LHS_raw_RHS_raw, &
                             mma_allocate, mma_deallocate, scheme_paras, TOP_LEVEL
-use fmm_box_utils, only: fmm_parent_box, fmm_RFF_boxes, fmm_same_box
+use fmm_box_utils, only: fmm_deepest_level, fmm_parent_box, fmm_RFF_boxes, fmm_same_box
 use fmm_utils, only: fmm_quit
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
@@ -46,7 +46,6 @@ contains
 subroutine fmm_init_local_search(scheme)
 
   use fmm_box_builder, only: fmm_get_box_paras_at_level
-  use fmm_box_utils, only: fmm_deepest_level
 
   type(scheme_paras), intent(in) :: scheme
   integer(kind=iwp) :: j, level

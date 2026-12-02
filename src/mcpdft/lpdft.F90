@@ -18,6 +18,11 @@ use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri, nTri_Elem
 use Orbital_Spaces, only: nash, nbas, nfro, nish, norb, nsym, ntot1, ntot2
 use mcpdft_input, only: mcpdft_options
+use mspdft, only: dao_core, e_rf_core, heff, rf_runold_pop, rf_runold_push
+#ifdef _HDF5_
+use mcpdft_output, only: iprglb
+use PrintLevel, only: DEBUG, USUAL
+#endif
 use rasscf_files, only: jobiph, jobold
 use rasscf_global, only: dftfock, exfac, iadr15, istord, istorp, lroots, nac, nacpar, nacpr2, nfint, nroots, potnuc, weight
 use BLAS_wrappers, only: daxpy_, ddot_, dscal_
@@ -306,8 +311,6 @@ end function get_e_vhf_core
 !***********************************************************************
 function get_core_energy(CMO) result(e_core)
 
-  use mspdft, only: dao_core, e_rf_core, rf_runold_pop, rf_runold_push
-
   real(kind=wp) :: e_core
   real(kind=wp), intent(in) :: CMO(ntot2)
   logical(kind=iwp) :: runold
@@ -504,8 +507,6 @@ end function contract_puvx_2rdm
 !***********************************************************************
 subroutine compute_h1e_lpdft(CMO)
 
-  use mspdft, only: rf_runold_pop, rf_runold_push
-
   real(kind=wp), intent(in) :: CMO(ntot2)
   real(kind=wp) :: lpdft_comp
   logical(kind=iwp) :: runold
@@ -603,12 +604,9 @@ end subroutine compute_h2e_lpdft
 !***********************************************************************
 subroutine construct_lpdft_ham(CMO)
 
-  use mspdft, only: heff
 # ifdef _HDF5_
-  use mcpdft_output, only: iprglb
   use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
   use mspdft, only: dao_pair, pair_roots, w_rf
-  use PrintLevel, only: DEBUG
 # endif
 
   real(kind=wp), intent(in) :: CMO(ntot2)
@@ -749,8 +747,6 @@ end subroutine construct_lpdft_ham
 !***********************************************************************
 subroutine hybridize_lpdft_ham(e_mcscf)
 
-  use mspdft, only: heff, rf_runold_pop, rf_runold_push
-
   real(kind=wp), intent(in) :: e_mcscf(:)
   integer(kind=iwp) :: iRoot
   real(kind=wp) :: e_rf_self, lambda
@@ -774,9 +770,6 @@ end subroutine hybridize_lpdft_ham
 
 #ifdef _HDF5_
 subroutine print_lpdft_initial_info(fileName,nPairs)
-
-  use mcpdft_output, only: iprglb
-  use PrintLevel, only: USUAL
 
   character(len=*), intent(in) :: fileName
   integer(kind=iwp), intent(in) :: nPairs

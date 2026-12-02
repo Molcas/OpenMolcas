@@ -16,7 +16,11 @@
 module fmm_driver
 
 use fmm_global_paras, only: ALL_MOMENTS, ELECTRONIC_ONLY, GFC_FMM, NUCLEAR_ONLY, raw_mm_data, scheme_paras
-use fmm_utils, only: fmm_quit
+use fmm_stats, only: fmm_print_stats
+use fmm_scheme_builder, only: fmm_get_scheme
+use fmm_qlm_builder, only: fmm_deallocate_qlm, fmm_get_raw_qlm
+use fmm_Vff_driver, only: fmm_get_Vff
+use fmm_utils, only: fmm_quit, fmm_second, TIMTXT
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -36,7 +40,6 @@ contains
 
 subroutine fmm_init_driver(scheme,dens)
 
-  use fmm_qlm_builder, only: fmm_get_raw_qlm
   use fmm_aux_qlm_builder, only: fmm_get_aux_qlm
 
   type(scheme_paras), intent(inout) :: scheme
@@ -56,8 +59,6 @@ end subroutine fmm_init_driver
 !-------------------------------------------------------------------------------
 
 subroutine fmm_free_driver()
-
-  use fmm_qlm_builder, only: fmm_deallocate_qlm
 
   deallocate(Vff)
   nullify(Vff)
@@ -93,7 +94,6 @@ end subroutine fmm_allocate_Vff
 
 subroutine fmm_get_J_via_raw_potentials(scheme,dens,J_matrix,energy,txt)
 
-  use fmm_Vff_driver, only: fmm_get_Vff
   use fmm_J_builder, only: fmm_get_E_from_pkd_Vff, fmm_get_E_from_Vff, fmm_get_J_from_pkd_Vff, fmm_get_J_from_Vff
   use fmm_qlm_utils, only: fmm_factor_in_dens
 
@@ -134,10 +134,6 @@ end subroutine fmm_get_J_via_raw_potentials
 !-------------------------------------------------------------------------------
 
 subroutine fmm_build_J_matrix(n_el,dens,J_matrix)
-
-  use fmm_stats, only: fmm_print_stats
-  use fmm_scheme_builder, only: fmm_get_scheme
-  use fmm_utils, only: fmm_second, TIMTXT
 
   character(len=6), intent(in) :: n_el
   real(kind=wp), intent(in) :: dens(:,:)
@@ -181,11 +177,7 @@ end subroutine fmm_build_J_matrix
 
 subroutine fmm_get_multipole_potential(mode,dens,potential)
 
-  use fmm_stats, only: fmm_print_stats
-  use fmm_scheme_builder, only: fmm_get_scheme
   use fmm_boundary, only: fmm_opt_near_field
-  use fmm_Vff_driver, only: fmm_get_Vff
-  use fmm_utils, only: fmm_second, TIMTXT
 
   integer(kind=iwp), intent(in) :: mode
   real(kind=wp), intent(in) :: dens(:,:)

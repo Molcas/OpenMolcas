@@ -18,6 +18,22 @@
 !> CheMPS2 interface (CHEMPS2=ON): RASSCF control, densities, RDM files for CASPT2
 module CheMPS2_Interface
 
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par, King
+use MPI, only: MPI_COMM_WORLD
+use Definitions, only: MPIInt
+#endif
+use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
+                        davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, lroots, max_canonical, max_sweep, MxDMRG, &
+                        NAC, NACPAR, NACPR2, NACTEL, NASH, NSYM, STSYM, THRE
+use mh5, only: mh5_close_dset, mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_dset, mh5_open_file_r, mh5_open_file_rw, &
+               mh5_open_group, mh5_put_dset
+use filesystem, only: copy_
+use BLAS_wrappers, only: dgemv_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Five, Ten, Half
+use Definitions, only: wp, iwp, byte, u6
+
 implicit none
 private
 
@@ -36,18 +52,10 @@ subroutine Chemps2Ctl(W1,TUVX,IFINAL,IRST)
 
 # ifdef _MOLCAS_MPP_
   use MPI_Wrapper, only: MPI_COMM_WORLD
-  use Para_Info, only: Is_Real_Par, King
   use filesystem, only: remove_, symlink_
   use CheMPS2_Data, only: ITER
-  use Definitions, only: MPIInt
 # endif
   use Index_Functions, only: nTri_Elem
-  use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
-                          davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, lroots, max_canonical, max_sweep, MxDMRG, &
-                          NAC, NACTEL, NASH, NSYM, STSYM, THRE
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Five, Ten, Half
-  use Definitions, only: wp, iwp, u6
 
   real(kind=wp), intent(in) :: W1(*), TUVX(*)
   integer(kind=iwp), intent(in) :: IFINAL, IRST
@@ -557,10 +565,6 @@ end subroutine Chemps2Ctl
 
 subroutine CHEMPS2_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
 
-  use CheMPS2_Data, only: NAC, NACPAR, NACPR2, NACTEL
-  use Constants, only: Zero, Half
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: jRoot
   real(kind=wp), intent(out) :: D(NACPAR), DS(NACPAR), PS(NACPR2), PA(NACPR2), PT(NAC,NAC,NAC,NAC)
   integer(kind=iwp) :: I, IJ_pack, IJKL_pack, J, K, L, LLIM
@@ -615,10 +619,6 @@ end subroutine CHEMPS2_DENSI_RASSCF
 ! Written by Quan Phung and Sebastian Wouters, Leuven, Aug 2016
 
 subroutine chemps2_load2pdm(NAC,PT,CHEMROOT,TRANS)
-
-  use mh5, only: mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_file_r, mh5_open_group
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: NAC, CHEMROOT
   real(kind=wp), intent(out) :: PT(NAC,NAC,NAC,NAC)
@@ -675,11 +675,6 @@ end subroutine chemps2_load2pdm
 ! Adapted to Molcas 26.06 by Vic Austen, Nagoya, Sep 2026
 
 subroutine chemps2_load3pdm(NAC,idxG3,NG3,storage,doG3,EPSA,F2,chemroot,TRANS)
-
-  use mh5, only: mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_file_r, mh5_open_group
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, byte, u6
 
   integer(kind=iwp), intent(in) :: NAC, NG3, chemroot
   integer(kind=byte), intent(in) :: idxG3(6,NG3)
@@ -772,9 +767,6 @@ end subroutine chemps2_load3pdm
 
 subroutine chemps2_load3pdm_all(NAC,storage,chemroot,TRANS)
 
-  use mh5, only: mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_file_r, mh5_open_group
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: NAC, chemroot
   real(kind=wp), intent(out) :: storage(NAC**6)
   logical(kind=iwp), intent(in) :: TRANS
@@ -807,13 +799,6 @@ end subroutine chemps2_load3pdm_all
 
 subroutine chemps2_tran2pdm(nact,xmat,chemroot)
 
-# ifdef _MOLCAS_MPP_
-  use MPI, only: MPI_COMM_WORLD
-  use Para_Info, only: Is_Real_Par, King
-  use Definitions, only: MPIInt
-# endif
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: nact, chemroot
   real(kind=wp), intent(in) :: xmat(nact,nact)
 # ifdef _MOLCAS_MPP_
@@ -828,11 +813,6 @@ subroutine chemps2_tran2pdm(nact,xmat,chemroot)
   contains
 
   subroutine transform_file(rank,group_name,base_name)
-
-    use mh5, only: mh5_close_dset, mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_dset, mh5_open_file_r, &
-                   mh5_open_file_rw, mh5_open_group, mh5_put_dset
-    use filesystem, only: copy_
-    use stdalloc, only: mma_allocate, mma_deallocate
 
     integer(kind=iwp), intent(in) :: rank
     character(len=*), intent(in) :: group_name, base_name
@@ -875,11 +855,6 @@ subroutine chemps2_tran2pdm(nact,xmat,chemroot)
 
   subroutine transform_tensor(rank,rdm)
 
-    use filesystem, only: copy_
-    use BLAS_wrappers, only: dgemv_
-    use stdalloc, only: mma_allocate, mma_deallocate
-    use Constants, only: Zero, One
-
     integer(kind=iwp), intent(in) :: rank
     real(kind=wp), intent(inout) :: rdm(nact**rank)
     integer(kind=iwp) :: blocksize, group, i, iter, offset
@@ -914,13 +889,6 @@ end subroutine chemps2_tran2pdm
 
 subroutine chemps2_tran3pdm(nact,xmat,chemroot,tran3rdm)
 
-# ifdef _MOLCAS_MPP_
-  use MPI, only: MPI_COMM_WORLD
-  use Para_Info, only: Is_Real_Par, King
-  use Definitions, only: MPIInt
-# endif
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: nact, chemroot
   real(kind=wp), intent(in) :: xmat(nact,nact)
   logical(kind=iwp), intent(in) :: tran3rdm
@@ -947,13 +915,6 @@ subroutine chemps2_tran3pdm(nact,xmat,chemroot,tran3rdm)
   contains
 
   subroutine transform_file()
-
-    use mh5, only: mh5_close_dset, mh5_close_file, mh5_close_group, mh5_fetch_dset, mh5_open_dset, mh5_open_file_r, &
-                   mh5_open_file_rw, mh5_open_group, mh5_put_dset
-    use BLAS_wrappers, only: dgemv_
-    use filesystem, only: copy_
-    use stdalloc, only: mma_allocate, mma_deallocate
-    use Constants, only: Zero, One
 
     integer(kind=iwp) :: blocksize, dset_h5, file_h5, group, group_h5, i, ierr, iter, offset
     logical(kind=iwp) :: exists
@@ -1049,8 +1010,6 @@ end subroutine chemps2_tran3pdm
 
 subroutine group_psi4number(groupname,psi4number)
 
-  use Definitions, only: iwp
-
   character(len=3), intent(in) :: groupname
   integer(kind=iwp), intent(out) :: psi4number
 
@@ -1078,8 +1037,6 @@ subroutine group_psi4number(groupname,psi4number)
 end subroutine group_psi4number
 
 subroutine molpro2psi(groupname,conversion)
-
-  use Definitions, only: iwp
 
   character(len=3), intent(in) :: groupname
   integer(kind=iwp), intent(out) :: conversion(8)

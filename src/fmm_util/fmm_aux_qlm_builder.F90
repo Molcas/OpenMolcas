@@ -12,6 +12,8 @@
 module fmm_aux_qlm_builder
 
 use fmm_global_paras, only: raw_mm_data, scheme_paras, USE_RAW_QLM, USE_T_SYM_QLM
+use fmm_qlm_utils, only: fmm_assign_batches, fmm_factor_in_dens, fmm_get_T_sym_qlm, fmm_pack_raw_moments, fmm_pack_raw_parameters, &
+                         fmm_renormalise_qlm, fmm_sort_paras_wrt_centre
 use fmm_utils, only: fmm_quit
 use Definitions, only: wp, iwp, u6
 
@@ -25,8 +27,6 @@ contains
 !-------------------------------------------------------------------------------
 
 subroutine fmm_get_aux_qlm(scheme,LHS_mms,RHS_mms)
-
-  use fmm_qlm_utils, only: fmm_renormalise_qlm
 
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: LHS_mms, RHS_mms
@@ -53,8 +53,6 @@ end subroutine fmm_get_aux_qlm
 
 subroutine sort_centres_and_assign_batches(scheme,LHS,RHS)
 
-  use fmm_qlm_utils, only: fmm_assign_batches, fmm_sort_paras_wrt_centre
-
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: LHS, RHS
 
@@ -72,8 +70,6 @@ end subroutine sort_centres_and_assign_batches
 !-------------------------------------------------------------------------------
 
 subroutine get_LHS_data(scheme,LHS)
-
-  use fmm_qlm_utils, only: fmm_factor_in_dens, fmm_pack_raw_parameters
 
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: LHS
@@ -113,8 +109,6 @@ end subroutine get_LHS_data
 !-------------------------------------------------------------------------------
 
 subroutine get_RHS_data(scheme,RHS)
-
-  use fmm_qlm_utils, only: fmm_factor_in_dens, fmm_get_T_sym_qlm, fmm_pack_raw_moments
 
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: RHS

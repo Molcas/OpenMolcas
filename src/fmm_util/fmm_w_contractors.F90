@@ -22,6 +22,7 @@ module fmm_W_contractors
 
 use fmm_global_paras, only: DISTINCT_T_TOL, T_pair_list, T_pair_single, W_CONTRACTOR_BOUNDARY, W_CONTRACTOR_DIRECT, &
                             W_CONTRACTOR_FAST, W_CONTRACTOR_X, ZERO_VECT_TOL
+use fmm_W_worker, only: fmm_contract_Wq, fmm_get_boundary_W_matrix, fmm_get_ltsqr_W_matrix
 use fmm_stats, only: stat_W_mat_builds
 use fmm_utils, only: fmm_quit
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -91,8 +92,6 @@ end subroutine fmm_check_W_status
 
 subroutine fmm_W_con_direct(W_pair)
 
-  use fmm_W_worker, only: fmm_contract_Wq, fmm_get_ltsqr_W_matrix
-
   type(T_pair_single), intent(in) :: W_pair
   integer(kind=iwp) :: hi, JMAX, lm_dim, LMAX, m, n, p, q
   real(kind=wp) :: arr_tmp(W_pair%lm_max), r_mod2
@@ -130,8 +129,6 @@ end subroutine fmm_W_con_direct
 !-------------------------------------------------------------------------------
 
 subroutine fmm_W_con_X(W_pairs)
-
-  use fmm_W_worker, only: fmm_get_ltsqr_W_matrix
 
   type(T_pair_list), intent(in) :: W_pairs
   integer(kind=iwp) :: hi, i, lm_dim, LMAX, p, q
@@ -185,8 +182,6 @@ end subroutine fmm_W_con_X
 
 subroutine fmm_W_con_FAST(W_pairs)
 
-  use fmm_W_worker, only: fmm_contract_Wq, fmm_get_ltsqr_W_matrix
-
   type(T_pair_list), intent(in) :: W_pairs
   integer(kind=iwp) :: hi, i, JMAX, lm_dim, LMAX, m, n, p, q
   real(kind=wp) :: arr_tmp(W_pairs%lm_max), lastlen, r_pq(3), r_pq_mod(3)
@@ -238,8 +233,6 @@ end subroutine fmm_W_con_FAST
 !-------------------------------------------------------------------------------
 
 subroutine fmm_W_con_BOUNDARY(W_pairs)
-
-  use fmm_W_worker, only: fmm_get_boundary_W_matrix
 
   type(T_pair_list), intent(in) :: W_pairs
   integer(kind=iwp) :: i, LMAX, n, p, q

@@ -20,6 +20,8 @@ use fmm_global_paras, only: DISTINCT_T_TOL, NEAR_FIELD, scheme_paras, T_CONTRACT
                             T_CONTRACTOR_FULL, T_CONTRACTOR_MULTI, T_CONTRACTOR_SCALE, T_CONTRACTOR_SCALE_TREE, T_CONTRACTOR_TREE, &
                             T_pair_batch, T_pair_list, T_pair_single, TMATM_DF
 use fmm_stats, only: fmm_init_matrix_stats, stat_T_mat_builds
+use fmm_T_worker, only: fmm_contract_Tq, fmm_get_boundary_T_matrix, fmm_get_FLTSQ_T_matrix, fmm_get_SPLTSQ_T_matrix, &
+                        fmm_postfac_Vff, fmm_scale_vec
 use fmm_utils, only: fmm_quit
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -111,8 +113,6 @@ end subroutine fmm_set_T_con_ptrs
 
 subroutine fmm_T_con_DIRECT(T_pair)
 
-  use fmm_T_worker, only: fmm_contract_Tq, fmm_get_SPLTSQ_T_matrix
-
   type(T_pair_single), intent(in) :: T_pair
   integer(kind=iwp) :: hi, iLHS, iRHS, weight
   real(kind=wp) :: Vff_tmp(T_pair%lm_max)
@@ -138,8 +138,6 @@ end subroutine fmm_T_con_DIRECT
 
 subroutine fmm_T_con_BOUNDARY(T_pair)
 
-  use fmm_T_worker, only: fmm_get_boundary_T_matrix
-
   type(T_pair_single), intent(in) :: T_pair
   integer(kind=iwp) :: hi, iLHS, iRHS, weight
   real(kind=wp) :: Vff_tmp
@@ -164,8 +162,6 @@ end subroutine fmm_T_con_BOUNDARY
 !-------------------------------------------------------------------------------
 
 subroutine fmm_T_con_TREE(T_pairs)
-
-  use fmm_T_worker, only: fmm_contract_Tq, fmm_get_SPLTSQ_T_matrix
 
   type(T_pair_list), intent(in) :: T_pairs
   integer(kind=iwp) :: hi, i, LMAX, p, q, weight
@@ -200,8 +196,6 @@ end subroutine fmm_T_con_TREE
 !-------------------------------------------------------------------------------
 
 subroutine fmm_T_con_SCALE(T_pairs)
-
-  use fmm_T_worker, only: fmm_contract_Tq, fmm_get_SPLTSQ_T_matrix, fmm_scale_vec
 
   type(T_pair_batch), intent(in) :: T_pairs
   integer(kind=iwp) :: hi, i, lastq, LMAX, p, q
@@ -248,8 +242,6 @@ end subroutine fmm_T_con_SCALE
 !-------------------------------------------------------------------------------
 
 subroutine fmm_T_con_SCALE_TREE(T_pairs)
-
-  use fmm_T_worker, only: fmm_contract_Tq, fmm_get_SPLTSQ_T_matrix, fmm_scale_vec
 
   type(T_pair_list), intent(in) :: T_pairs
   integer(kind=iwp) :: hi, i, lastq, LMAX, p, q
@@ -302,7 +294,6 @@ end subroutine fmm_T_con_SCALE_TREE
 !subroutine fmm_T_con_MULTI(T_pairs)
 !
 !  use fmm_T_worker_multi, only: fmm_get_SPLTSQ_T_matrices, fmm_contract_multi_Tq
-!  use fmm_T_worker, only: fmm_contract_Tq, fmm_scale_vec
 !
 !  implicit none
 !  type(T_pair_batch), intent(in) :: T_pairs
@@ -417,8 +408,6 @@ end subroutine fmm_T_con_MULTI
 ! Builds full T-matrix for exact contraction at low orders
 
 subroutine fmm_T_con_FULL(T_pair)
-
-  use fmm_T_worker, only: fmm_get_FLTSQ_T_matrix, fmm_postfac_Vff
 
   type(T_pair_single), intent(in) :: T_pair
   integer(kind=iwp) :: hi, iLHS, iRHS

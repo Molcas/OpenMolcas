@@ -13,7 +13,8 @@
 
 module mcpdft_input
 
-use ontop_functional, only: OTFNAL_t
+use ontop_functional, only: get_base, OTFNAL_t
+use UnixInfo, only: SuperName
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -52,7 +53,6 @@ subroutine parse_input()
 
   use spool, only: Close_LuSpool, Spoolinp
   use text_file, only: next_non_comment
-  use unixinfo, only: supername
   use KSDFT_Info, only: CoefR, CoefX
 # ifdef _HDF5_
   use mh5, only: mh5_is_hdf5
@@ -189,7 +189,6 @@ end subroutine parse_input
 subroutine verify_input()
 
   use Functionals, only: Get_Func_Type
-  use ontop_functional, only: get_base
   use nq_Info, only: meta_GGA_Type1
   use Fock_util_global, only: DoCholesky
 
@@ -391,8 +390,6 @@ end subroutine verify_input
 !>
 !> @param[in] grad whether analytical potential terms were requested to be computed in input
 function decide_on_grad(grad)
-
-  use UnixInfo, only: SuperName
 
   logical(kind=iwp) :: decide_on_grad
   logical(kind=iwp), intent(in) :: grad

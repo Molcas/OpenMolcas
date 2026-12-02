@@ -13,8 +13,10 @@ module fmm_W_pair_builder
 
 use fmm_global_paras, only: box_mm_data, box_mm_paras, old_new, raw_mm_data, raw_mm_paras, scheme_paras, T_pair_single
 use fmm_stats, only: fmm_init_buffer_stats, fmm_init_matrix_stats
-use fmm_W_contractors, only: fmm_select_W_con
+use fmm_W_contractors, only: fmm_select_W_con, fmm_set_W_con_ptrs
+use fmm_W_buffer, only: fmm_add_to_W_buffer, fmm_close_W_buffer, fmm_open_W_buffer
 use fmm_utils, only: fmm_quit
+use fmm_qlm_utils, only: fmm_get_T_sym_qlm
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -29,8 +31,6 @@ contains
 
 subroutine fmm_init_W_pair_builder(scheme)
 
-  use fmm_W_buffer, only: fmm_open_W_buffer
-
   type(scheme_paras), intent(in) :: scheme
 
   call fmm_open_W_buffer(scheme)
@@ -40,8 +40,6 @@ end subroutine fmm_init_W_pair_builder
 !-------------------------------------------------------------------------------
 
 subroutine fmm_free_W_pair_builder(scheme)
-
-  use fmm_W_buffer, only: fmm_close_W_buffer
 
   type(scheme_paras), intent(in) :: scheme
 
@@ -91,10 +89,6 @@ end subroutine fmm_get_W_pair
 
 subroutine fmm_translate_raw_moments(scheme,mms_in,mms_out)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-  use fmm_qlm_utils, only: fmm_get_T_sym_qlm
-
   type(scheme_paras), intent(in) :: scheme
   !FIXME: do not need to pass all this in! (just the moments)
   type(raw_mm_data), intent(in) :: mms_in
@@ -138,10 +132,6 @@ end subroutine fmm_translate_raw_moments
 
 subroutine fmm_translate_boxed_moments(scheme,mms_in,mms_out)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-  use fmm_qlm_utils, only: fmm_get_T_sym_qlm
-
   type(scheme_paras), intent(in) :: scheme
   type(box_mm_data), intent(in) :: mms_in
   type(box_mm_data), intent(inout) :: mms_out
@@ -184,9 +174,6 @@ end subroutine fmm_translate_boxed_moments
 
 subroutine fmm_translate_parents_Vff(level,scheme,Vff_p,Vff_c,c_box_paras)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-
   integer(kind=iwp), intent(in) :: level
   type(scheme_paras), intent(in) :: scheme
   real(kind=wp), intent(in) :: Vff_p(:,:)
@@ -224,9 +211,6 @@ end subroutine fmm_translate_parents_Vff
 !-------------------------------------------------------------------------------
 
 subroutine fmm_get_raw_Vff_from_boxed_Vff(raw_paras,scheme,boxed_Vff,Vff)
-
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
 
   type(raw_mm_paras), intent(in) :: raw_paras(:)
   type(scheme_paras), intent(in) :: scheme

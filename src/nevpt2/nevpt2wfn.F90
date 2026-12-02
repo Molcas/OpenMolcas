@@ -18,6 +18,12 @@
 module nevpt2wfn
 
 use Molcas, only: MxLev
+#ifdef _HDF5_
+use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, &
+               mh5_put_dset
+use nevpt2_cfg, only: MultGroup, no_pc, nr_active_electrons, nr_states, nSpin
+use qcmaquis_info, only: qcm_group_names, qcmaquis_info_deinit
+#endif
 use Definitions, only: iwp
 
 implicit none
@@ -36,8 +42,6 @@ subroutine nevpt2wfn_init(create_h5)
 
   use refwfn, only: refwfn_active
 # ifdef _HDF5_
-  use nevpt2_cfg, only: MultGroup, no_pc, nr_active_electrons, nr_states, nSpin
-  use mh5, only: mh5_close_dset, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, mh5_put_dset
   use CI_Input, only: STSym
   use caspt2_module, only: nBas, nBasT, nBSqT, nDel, nFro, nIsh, nRas1, nRas2, nRas3, nSsh, nSym, Root2State
 # endif
@@ -166,10 +170,7 @@ end subroutine nevpt2wfn_init
 subroutine nevpt2wfn_data()
 
 # ifdef _HDF5_
-  use qcmaquis_info, only: qcm_group_names
-  use nevpt2_cfg, only: MultGroup
   use caspt2_global, only: LUONEM, NCMO
-  use mh5, only: mh5_put_dset
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: wp
 
@@ -196,9 +197,7 @@ end subroutine nevpt2wfn_data
 subroutine nevpt2wfn_estore()
 
 # ifdef _HDF5_
-  use nevpt2_cfg, only: no_pc
   use info_state_energy, only: e, e2en, e2mp, psien, psimp ! energies + effective Hamiltonian
-  use mh5, only: mh5_put_dset
 
   if (pt2wfn_is_h5) then
     !> reference energies aka DMRG-SCF energies
@@ -220,9 +219,6 @@ end subroutine nevpt2wfn_estore
 subroutine nevpt2wfn_close()
 
 # ifdef _HDF5_
-  use qcmaquis_info, only: qcmaquis_info_deinit
-  use mh5, only: mh5_close_file
-
   if (pt2wfn_is_h5) then
     call mh5_close_file(pt2wfn_id)
     pt2wfn_is_h5 = .false.

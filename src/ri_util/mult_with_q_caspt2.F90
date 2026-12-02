@@ -19,7 +19,7 @@ subroutine Mult_with_Q_CASPT2(nBas_aux,nBas,nV_t,nIrrep,SubAux)
 !
 !***********************************************************************
 
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym, NumCho
 use pso_stuff, only: A_PT2, LuGamma2
@@ -356,14 +356,11 @@ contains
 
 subroutine construct_AOList()
 
-  use Index_Functions, only: iTri, nTri_Elem
   use Gateway_Info, only: CutInt
   use Gateway_global, only: force_part_c
   use iSD_data, only: iSD
   use RI_glob, only: DMLT, iBDsh, nJDens
   use SOAO_Info, only: iAOtSO
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp) :: i3, i4, iiQ, ij, ij_Shell, ijQ, ijS, iloc, indS, iS, ish, iSkal, iSO, iSym_, jjQ, jloc, jS, jsh, jSkal, &
                        kAO, kAOk, kBas, kBsInc, kCmp, klS, kS, kSO, kSOk, lAO, lAOl, lBas, lBsInc, lCmp, lMaxDens, lS, lSO, lSOl, &

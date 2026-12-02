@@ -12,6 +12,8 @@
 module fmm_W_buffer
 
 use fmm_global_paras, only: NULL_W_BUFFER, scheme_paras, SKIP_W_BUFFER, T_pair_single, TREE_LENGTH, TREE_W_BUFFER
+use fmm_W_contractors, only: fmm_lock_W_con
+use fmm_tree_buffer, only: fmm_tree_buffer_add, fmm_tree_buffer_finish, fmm_tree_buffer_init
 use fmm_utils, only: fmm_quit
 
 implicit none
@@ -38,9 +40,6 @@ end subroutine fmm_add_to_W_buffer
 !-------------------------------------------------------------------------------
 
 subroutine fmm_close_W_buffer(scheme)
-
-  use fmm_W_contractors, only: fmm_lock_W_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_finish
 
   type(scheme_paras), intent(in) :: scheme
   external :: fmm_selected_w_contractor
@@ -89,9 +88,6 @@ end subroutine fmm_skip_W_buffer
 !-------------------------------------------------------------------------------
 
 subroutine fmm_open_W_buffer(scheme)
-
-  use fmm_W_contractors, only: fmm_lock_W_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_add, fmm_tree_buffer_init
 
   type(scheme_paras), intent(in) :: scheme
 

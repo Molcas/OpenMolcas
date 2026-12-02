@@ -18,9 +18,9 @@ use fmm_T_contractors, only: fmm_free_T_contractors, fmm_init_T_contractors, fmm
 use fmm_W_contractors, only: fmm_free_W_contractors, fmm_init_W_contractors
 use fmm_T_pair_builder, only: fmm_close_T_pair_builder, fmm_gen_local_T_pairs, fmm_gen_nonlocal_T_pairs, fmm_init_T_pair_builder
 use fmm_box_utils, only: fmm_deepest_level
-use fmm_box_builder, only: fmm_get_box_paras_at_level, fmm_get_box_qlm_at_level
-use fmm_W_pair_builder, only: fmm_get_raw_Vff_from_boxed_Vff
-use fmm_utils, only: fmm_quit
+use fmm_box_builder, only: fmm_free_box_builder, fmm_get_box_paras_at_level, fmm_get_box_qlm_at_level, fmm_init_box_builder
+use fmm_W_pair_builder, only: fmm_get_raw_Vff_from_boxed_Vff, fmm_translate_parents_Vff
+use fmm_utils, only: fmm_quit, fmm_second, TIMTXT
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -52,7 +52,6 @@ end subroutine fmm_verify_data_in
 
 subroutine fmm_get_Vff(scheme,LHS_paras,RHS_mms,Vff)
 
-  use fmm_box_builder, only: fmm_free_box_builder, fmm_init_box_builder
   use fmm_local_search, only: fmm_free_local_search, fmm_init_local_search
 
   type(scheme_paras), intent(inout) :: scheme
@@ -99,8 +98,6 @@ end subroutine fmm_get_Vff
 
 subroutine fmm_get_FQ_Vff(scheme,LHS_paras,RHS_mms,Vff)
 
-  use fmm_utils, only: fmm_second, TIMTXT
-
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_paras(:)
   type(raw_mm_data), intent(in) :: RHS_mms
@@ -136,8 +133,6 @@ end subroutine fmm_get_FQ_Vff
 !-------------------------------------------------------------------------------
 
 subroutine fmm_get_BQ_Vff(scheme,LHS_raw_paras,Vff)
-
-  use fmm_utils, only: fmm_second, TIMTXT
 
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_raw_paras(:)
@@ -196,8 +191,6 @@ end subroutine fmm_get_BQ_Vff
 !-------------------------------------------------------------------------------
 
 subroutine fmm_get_NlogN_Vff(scheme,LHS_raw_paras,Vff)
-
-  use fmm_utils, only: fmm_second, TIMTXT
 
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_raw_paras(:)
@@ -260,9 +253,6 @@ end subroutine fmm_get_NlogN_Vff
 !-------------------------------------------------------------------------------
 
 subroutine fmm_get_FMM_Vff(scheme,LHS_raw_paras,Vff)
-
-  use fmm_W_pair_builder, only: fmm_translate_parents_Vff
-  use fmm_utils, only: fmm_second, TIMTXT
 
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), target, intent(in) :: LHS_raw_paras(:)

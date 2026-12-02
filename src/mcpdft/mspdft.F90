@@ -14,9 +14,16 @@
 
 module mspdft
 
+use rasscf_global, only: exfac, lroots, potnuc, weight
+use mcpdft_input, only: mcpdft_options
+use mcpdft_output, only: iPrLoc
+use mspdftgrad, only: mspdftgrad_free, mspdftgrad_init
+use PrintLevel, only: TERSE, USUAL, VERBOSE
+use Orbital_Spaces, only: ntot1
 use LAPACK_wrappers, only: dsyev_
-use BLAS_wrappers, only: ddot_, dgemm_
+use BLAS_wrappers, only: daxpy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -42,11 +49,6 @@ contains
 !>
 !> @author Matthew R. Hennefarth
 subroutine mspdft_init()
-
-  use rasscf_global, only: lroots
-  use mcpdft_input, only: mcpdft_options
-  use mspdftgrad, only: mspdftgrad_init
-  use Constants, only: Zero
 
   character(len=18) :: matrix_info
 
@@ -76,9 +78,6 @@ end subroutine mspdft_init
 !> @param[in] matrix_info string
 subroutine determine_method(matrix_info)
 
-  use PrintLevel, only: VERBOSE
-  use mcpdft_output, only: iprloc
-
   character(len=*), intent(in) :: matrix_info
   integer(kind=iwp) :: print_level
   character(len=len(mspdftmethod)) :: buffer
@@ -107,12 +106,8 @@ end subroutine determine_method
 !> @param[in]   nroots number of roots, or dimension of heff
 subroutine mspdft_finalize(nroots)
 
-  use mcpdft_output, only: iprloc
   use mspdft_util, only: print_effective_ham, print_final_energies, print_mspdft_vectors
-  use mcpdft_input, only: mcpdft_options
   use write_pdft_job, only: writejob
-  use PrintLevel, only: TERSE, USUAL
-  use mspdftgrad, only: mspdftgrad_free
 
   integer(kind=iwp), intent(in) :: nroots
   integer(kind=iwp) :: dim_scratch, info, iprlev, iroot
@@ -226,11 +221,6 @@ end subroutine mspdft_finalize
 !> @param[out] k            the RF root
 subroutine lpdft_rf_step(nroots,e_states,d_rf,k)
 
-  use Orbital_Spaces, only: ntot1
-  use mcpdft_input, only: mcpdft_options
-  use BLAS_wrappers, only: daxpy_
-  use Constants, only: Two
-
   integer(kind=iwp), intent(in) :: nroots
   real(kind=wp), intent(out) :: e_states(nroots), d_rf(ntot1)
   integer(kind=iwp), intent(out) :: k
@@ -278,12 +268,6 @@ end subroutine lpdft_rf_step
 subroutine lpdft_rf_scf(nroots)
 
   use CI_Lib_Info, only: CI_Lib_Space
-  use Orbital_Spaces, only: ntot1
-  use rasscf_global, only: exfac, potnuc, weight
-  use Constants, only: Zero
-  use mcpdft_input, only: mcpdft_options
-  use mcpdft_output, only: iPrLoc
-  use PrintLevel, only: TERSE, USUAL
 
   integer(kind=iwp), intent(in) :: nroots
   integer(kind=iwp) :: icharge, iPair, iprlev, ir, iroot, it, jr, k, nc_ras, nv_ras
@@ -440,8 +424,6 @@ end subroutine lpdft_rf_scf
 !> @brief Read the slow-component records from RUNFILE.
 subroutine get_rf_slow(lab,q,has_q,s,has_s)
 
-  use Constants, only: Zero
-
   character(len=16), intent(in) :: lab(4)
   real(kind=wp), allocatable, intent(inout) :: q(:)
   logical(kind=iwp), intent(out) :: has_q, has_s(3)
@@ -485,8 +467,6 @@ end subroutine put_rf_slow
 !>   self-consistent L-PDFT field, which is written to RUNFILE) nothing changes.
 subroutine rf_runold_push(switched)
 
-  use mcpdft_input, only: mcpdft_options
-
   logical(kind=iwp), intent(out) :: switched
 
   switched = .false.
@@ -506,8 +486,6 @@ end subroutine rf_runold_pop
 
 !> @brief Diagonal of S^T W S, the interaction of each rotated state with the reaction field.
 subroutine rf_rot_diag(n,w,s,d)
-
-  use Constants, only: Zero, One
 
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: w(n,n), s(n,n)

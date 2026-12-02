@@ -13,7 +13,7 @@ module fmm_T_pair_tests
 
 use fmm_global_paras, only: box_mm_paras, DO_BQ, DO_FMM, DO_FQ, DO_NlogN, gen_mm_paras, LHS_RHS_type, NEAR_FIELD, scheme_paras, &
                             T_pair_single, ZERO_DIST_TOL
-use fmm_box_utils, only: fmm_NF_boxes, fmm_RFF_boxes
+use fmm_box_utils, only: fmm_NF_boxes, fmm_RFF_boxes, fmm_translate_to_common_grid
 use fmm_utils, only: fmm_quit
 use Definitions, only: wp, iwp
 
@@ -196,8 +196,6 @@ end function fmm_test_FF
 ! FIXME: how about branch scheme where branches don't join at higher levels??
 
 function fmm_test_LFF(LHS_in,RHS_in,id)
-
-  use fmm_box_utils, only: fmm_translate_to_common_grid
 
   logical(kind=iwp) :: fmm_test_LFF
   type(gen_mm_paras), intent(in) :: LHS_in, RHS_in

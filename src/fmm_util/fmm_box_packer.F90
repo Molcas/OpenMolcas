@@ -12,6 +12,7 @@
 module fmm_box_packer
 
 use fmm_global_paras, only: box_mm_paras, raw_mm_paras, scheme_paras
+use fmm_box_utils, only: fmm_box_centre, fmm_grain, fmm_parent_box, fmm_parent_bra
 use fmm_utils, only: fmm_quit
 use Definitions, only: wp, iwp
 
@@ -25,8 +26,6 @@ contains
 !-------------------------------------------------------------------------------
 
 subroutine fmm_init_pkd_paras(deepest_level,scheme,raw_paras,pkd_paras)
-
-  use fmm_box_utils, only: fmm_box_centre, fmm_grain, fmm_parent_box
 
   integer(kind=iwp), intent(in) :: deepest_level
   type(scheme_paras), intent(in) :: scheme
@@ -68,8 +67,6 @@ end subroutine fmm_init_pkd_paras
 !-------------------------------------------------------------------------------
 
 subroutine fmm_shift_and_pack_paras(level,scheme,paras_in,paras_out)
-
-  use fmm_box_utils, only: fmm_box_centre, fmm_grain, fmm_parent_box, fmm_parent_bra
 
   integer(kind=iwp), intent(in) :: level
   type(scheme_paras), intent(in) :: scheme

@@ -14,6 +14,11 @@
 !> Block-DMRG interface (BLOCK=ON): RASSCF control, densities, and the Block library routines
 module Block_Interface
 
+use Block_Data, only: Do3RDM, Energy, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NRS2T, NSYM, &
+                      ROTMAX, STSYM, THRE
+use Constants, only: Zero, Five, Ten, Half
+use Definitions, only: wp, iwp
+
 implicit none
 private
 
@@ -78,10 +83,7 @@ subroutine BlockCtl(LW1,TUVX,IFINAL,IRST)
   !                                                                      *
   !***********************************************************************
 
-  use Block_Data, only: Do3RDM, Energy, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACTEL, NASH, NRS2T, NSYM, ROTMAX, STSYM, THRE
   use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Five, Ten
-  use Definitions, only: wp, iwp
 
   real(kind=wp), intent(inout) :: LW1(*), TUVX(*)
   integer(kind=iwp), intent(in) :: IFINAL, IRST
@@ -199,10 +201,6 @@ subroutine BLOCK_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
   ! PA  : anti-symmetrized 2-El density matrix
   !
   ! PT  : working space for 2-El density matrix (NAC**4)
-
-  use Block_Data, only: NAC, NACPAR, NACPR2, NACTEL
-  use Constants, only: Zero, Half
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(inout) :: jRoot
   real(kind=wp), intent(out) :: D(NACPAR), DS(NACPAR), PS(NACPR2), PA(NACPR2)

@@ -13,6 +13,9 @@ module fmm_box_builder
 
 use fmm_global_paras, only: box_mm_data, box_mm_paras, raw_mm_data, raw_mm_paras, scheme_paras, TOP_LEVEL
 use fmm_stats, only: stat_deepest_level, stat_LHS_boxes, stat_RHS_boxes
+use fmm_box_utils, only: fmm_box, fmm_box_centre, fmm_branch, fmm_deepest_level, fmm_grain
+use fmm_box_packer, only: fmm_init_pkd_paras, fmm_shift_and_pack_paras
+use fmm_W_pair_builder, only: fmm_translate_boxed_moments, fmm_translate_raw_moments
 use fmm_utils, only: fmm_quit
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -36,8 +39,6 @@ contains
 
 subroutine fmm_init_box_builder(LHS_paras,RHS_mms,scheme)
 
-  use fmm_box_utils, only: fmm_deepest_level
-
   type(raw_mm_paras), target, intent(inout) :: LHS_paras(:)
   type(raw_mm_data), target, intent(inout) :: RHS_mms
   type(scheme_paras), intent(in) :: scheme
@@ -59,8 +60,6 @@ end subroutine fmm_init_box_builder
 !-------------------------------------------------------------------------------
 
 subroutine init_box_paras(LHS,RHS,scheme)
-
-  use fmm_box_utils, only: fmm_box, fmm_box_centre, fmm_branch, fmm_grain
 
   type(raw_mm_paras), intent(inout) :: LHS(:), RHS(:)
   type(scheme_paras), intent(in) :: scheme
@@ -90,8 +89,6 @@ end subroutine init_box_paras
 
 subroutine build_paras_at_level(level,scheme)
 
-  use fmm_box_packer, only: fmm_init_pkd_paras
-
   integer(kind=iwp), intent(in) :: level
   type(scheme_paras), intent(in) :: scheme
   type(raw_mm_paras), pointer :: ptr(:)
@@ -119,8 +116,6 @@ end subroutine build_paras_at_level
 !-------------------------------------------------------------------------------
 
 recursive subroutine iterate_paras_to_level(l,scheme,side)
-
-  use fmm_box_packer, only: fmm_shift_and_pack_paras
 
   integer(kind=iwp), intent(in) :: l         ! level in box hierarchy
   type(scheme_paras), intent(in) :: scheme
@@ -152,8 +147,6 @@ end subroutine iterate_paras_to_level
 
 subroutine build_qlm_at_level(level,scheme,memory)
 
-  use fmm_W_pair_builder, only: fmm_translate_raw_moments
-
   integer(kind=iwp), intent(in) :: level
   type(scheme_paras), intent(in) :: scheme
   character(len=4), intent(in) :: memory
@@ -181,8 +174,6 @@ end subroutine build_qlm_at_level
 !-------------------------------------------------------------------------------
 
 recursive subroutine iterate_qlm_to_level(level,scheme,memory)
-
-  use fmm_W_pair_builder, only: fmm_translate_boxed_moments
 
   integer(kind=iwp), intent(in) :: level
   type(scheme_paras), intent(in) :: scheme

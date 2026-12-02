@@ -26,9 +26,13 @@ module IntensityMod
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
+use mula_global, only: mdim1, mdim2, ndim1, ndim2
 use OptMod, only: PotFit
 use PotKin, only: PotEnergy
 use TabMod, only: MakeTab2, TabDim
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -64,11 +68,6 @@ subroutine Intensity(IntensityMat,TermMat,ipow,var,Tdip_x,Tdip_y,trfName,U1,U2,C
 !  Output:
 !    IntensityMat : Real two dimensional array - intensities of the transitions.
 !    TermMat      : Real two dimensional array - energies of transitions.
-
-  use mula_global, only: mdim1, mdim2, ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Two, Three
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nPolyTerm, nvar, ipow(nPolyTerm,nvar), m_max, n_max, max_dip, l_n_plot, l_m_plot, &
                                    m_plot(l_m_plot), n_plot(l_n_plot), l_IntensityMat_1, l_IntensityMat_2, l_TermMat_1, &
@@ -224,11 +223,6 @@ subroutine Intensity2(IntensityMat,TermMat,U1,U2,C1,W1,det1,r01,C2,W2,det2,r02,d
 !    IntensityMat : Real two dimensional array - intensities of the transitions.
 !    TermMat      : Real two dimensional array - energies of transitions.
 
-  use mula_global, only: mdim1, mdim2, ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Two, Three
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: m_max, n_max, max_dip, l_n_plot, l_m_plot, m_plot(l_m_plot), n_plot(l_n_plot), &
                                    l_IntensityMat_1, l_IntensityMat_2, l_TermMat_1, l_TermMat_2, nOsc
   real(kind=wp), intent(out) :: IntensityMat(0:l_IntensityMat_1,0:l_IntensityMat_2), det0
@@ -372,11 +366,7 @@ subroutine DipMatEl(Dij,W,L,U,FC00,nMat,nInc,nDec,D0,D1,D2,D3,D4,max_term,Base,m
 !  Output:
 !    Dij      : Real two dimensional array - contains the matrix elements of the transition dipole.
 
-  use mula_global, only: ndim1, ndim2
   use BLAS_wrappers, only: dgemm_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nMat(0:ndim1,ndim2), nInc(0:ndim1,ndim2), nDec(0:ndim1,ndim2), max_term, m_ord, nOsc, max_mOrd, &
                                    max_nOrd2
@@ -436,10 +426,6 @@ subroutine SetUpDipMat(DipMat,max_term,ipow,var,dip,trfName,C1,W1,det1,r01,C2,W2
 !
 !  Output:
 !    DipMat     : Real two dimensional array - contains the matrix elements of the transition dipole.
-
-  use mula_global, only: mdim1, mdim2, ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: max_term, nPolyTerm, nvar, ipow(nPolyTerm,nvar), max_mOrd, max_nOrd, max_nOrd2, max_mInc, &
                                    max_nInc, max_nInc2, mMat(0:mdim1,mdim2), nMat(0:ndim1,ndim2), mInc(0:mdim1,mdim2), &

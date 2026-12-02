@@ -28,8 +28,15 @@ module InOutMod
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
+use mula_global, only: AtCoord1, AtCoord2, broadplot, cmend, cmstart, energy1, energy2, hbarcm, Hess1, Hess2, Huge_Print, inpUnit, &
+                       ipow, LifeTime, m_plot, MaxNumAt, n_plot, ndata, NormModes, nPolyTerm, nvar, OscStr, plotwindow, t_dipin1, &
+                       t_dipin2, TranDip, TranDipGrad, Use_cm, Use_nm, var, VibModPlot, WriteVibLevels, yin1, yin2
 use IOTools, only: iStrToInt, Keyword, Normalize, StrToDble, WordPos
 use VibMod, only: CalcS, Int_to_Cart1
+use BLAS_wrappers, only: dgemm_, dnrm2_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Eight, Quart, Angstrom, auTocm, auToeV, deg2rad, uToau
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -69,14 +76,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
 !  Modified to use isotopes module
 !    Ignacio Fdez. Galvan, 2017
 
-  use mula_global, only: AtCoord1, AtCoord2, broadplot, cmend, cmstart, energy1, energy2, hbarcm, Hess1, Hess2, Huge_Print, &
-                         inpUnit, ipow, LifeTime, m_plot, MaxNumAt, n_plot, ndata, NormModes, nPolyTerm, nvar, OscStr, plotwindow, &
-                         t_dipin1, t_dipin2, TranDip, TranDipGrad, Use_cm, Use_nm, var, VibModPlot, WriteVibLevels, yin1, yin2
   use Isotopes, only: Isotope
-  use BLAS_wrappers, only: dgemm_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Eight, Quart, Angstrom, auTocm, auToeV, deg2rad, uToau
-  use Definitions, only: wp, iwp, u6
 
   character(len=80), intent(out) :: Title, trfName1(MaxNumAt), trfName2(MaxNumAt)
   character(len=4), intent(out) :: AtomLbl(MaxNumAt)
@@ -1756,12 +1756,6 @@ subroutine WriteLog(PotCoef,AtomLbl,AtCoord,Mass,InterVec,stand_dev,max_err,ener
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
-  use mula_global, only: Huge_Print, ipow, MaxNumAt, nPolyTerm, VibModPlot
-  use BLAS_wrappers, only: dnrm2_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: auTocm
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: InterVec(MaxNumAt*15), Bond(MaxNumAt*2), nBond, max_term, nState, NumOfAt, nOsc
   real(kind=wp), intent(in) :: PotCoef(nPolyTerm,1), AtCoord(3,NumOfAt), Mass(MaxNumAt), stand_dev, max_err, energy, &
                                Hess(nOsc,nOsc), G(nOsc,nOsc), V(nOsc,nOsc), harmfreq(nOsc), qMat(3*NumOfAt,nOsc), xvec(nOsc), &
@@ -2119,8 +2113,6 @@ end subroutine WriteLog
 
 subroutine WriteDip(DipGrad,Modes,Title,nOsc)
 
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: nOsc, Modes(nOsc)
   real(kind=wp), intent(in) :: DipGrad(3,nOsc)
   character(len=*), intent(in) :: Title
@@ -2142,8 +2134,6 @@ end subroutine WriteDip
 
 subroutine IntCalcHeader()
 
-  use Definitions, only: u6
-
   write(u6,*)
   write(u6,*)
   write(u6,'(27x,a)') ' ================================================='
@@ -2157,8 +2147,6 @@ end subroutine IntCalcHeader
 
 subroutine ExpPointHeader()
 
-  use Definitions, only: u6
-
   write(u6,*)
   write(u6,*)
   write(u6,'(27x,a)') ' ================================================='
@@ -2171,8 +2159,6 @@ subroutine ExpPointHeader()
 end subroutine ExpPointHeader
 
 subroutine ISCHeader()
-
-  use Definitions, only: u6
 
   write(u6,*)
   write(u6,*)
@@ -2193,8 +2179,6 @@ subroutine WriteHeader(Title)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
-  use Definitions, only: u6
-
   character(len=80), intent(in) :: Title
 
   write(u6,*)
@@ -2211,9 +2195,6 @@ end subroutine WriteHeader
 
 subroutine WrMold(FName,NumOfAt,AtomLbl,AtCoord,NumInt,HarmFreq,QMat)
 ! Open file named FName, and create a MOLDEN input file.
-
-  use Constants, only: Zero, auTocm
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: NumOfAt, NumInt
   character(len=*), intent(in) :: FName, AtomLbl(NumOfAt)

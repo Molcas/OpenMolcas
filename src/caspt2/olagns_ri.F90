@@ -73,7 +73,7 @@ use CI_Lib_Info, only: CI_Lib_Space
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
 use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cholesky_VectorsD
-use PrintLevel, only: VERBOSE
+use PrintLevel, only: DEBUG, VERBOSE
 use EQSOLV, only: IVECC2
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
@@ -88,6 +88,7 @@ use Orbital_Spaces, only: NASH
 use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBTCH, NBTCHES, NFRO, NIES, NIGEJ, NIGEJES, NIGTJ, &
                          NIGTJES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
                          NTUES, NTUV, NTUVES
+use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGEJ, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
@@ -394,9 +395,6 @@ contains
 
 subroutine OLagNS_RI2(ITI,ITP,ITK,ITQ,iCase,nBra,nKet,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD)
 
-  use caspt2_global, only: iPrGlb
-  use PrintLevel, only: DEBUG
-
   integer(kind=iwp), intent(in) :: ITI, ITP, ITK, ITQ, nBra, nKet
   character(len=2), intent(in) :: iCase
   real(kind=wp), intent(in) :: Cho_Bra(nBra), Cho_Ket(nKet)
@@ -494,9 +492,6 @@ end subroutine OLagNS_RI2
 
 subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
 
-  use SUPERINDEX, only: KTUV
-  use caspt2_global, only: do_csf
-
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NT, NJ, NV, NX, NCHO
   real(kind=wp), intent(out) :: TJVX(NT,NJ,NV,NX)
   real(kind=wp), intent(in) :: Cho_Bra(NT,NJ,NCHO), Cho_Ket(NV,NX,NCHO)
@@ -570,8 +565,6 @@ subroutine OLagNS_RI_A(ISYI,ISYK,NT,NJ,NV,NX,TJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 end subroutine OLagNS_RI_A
 
 subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,TJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
-
-  use SUPERINDEX, only: KIGEJ, KIGTJ, KTGEU, KTGTU
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NT, NJ, NV, NL, NCHO
   real(kind=wp), intent(out) :: TJVL(NT,NJ,NV,NL)
@@ -700,9 +693,6 @@ end subroutine OLagNS_RI_B
 
 subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
 
-  use SUPERINDEX, only: KTUV
-  use caspt2_global, only: do_csf
-
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NV, NX, NCHO
   real(kind=wp), intent(out) :: AUVX(NA,NU,NV,NX)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NV,NX,NCHO)
@@ -782,9 +772,6 @@ subroutine OLagNS_RI_C(ISYI,ISYK,NA,NU,NV,NX,AUVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 end subroutine OLagNS_RI_C
 
 subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
-
-  use SUPERINDEX, only: KTU
-  use caspt2_global, only: do_csf
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NV, NX, NCHO
   real(kind=wp), intent(out) :: AJVX(NV,NX,NA*NJ)
@@ -882,8 +869,6 @@ end subroutine OLagNS_RI_D1
 
 subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,AUVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
 
-  use SUPERINDEX, only: KTU
-
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NV, NL, NCHO
   real(kind=wp), intent(out) :: AUVL(NA,NU,NV,NL)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NV,NL,NCHO)
@@ -955,8 +940,6 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,AUVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
 end subroutine OLagNS_RI_D2
 
 subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
-
-  use SUPERINDEX, only: KIGEJ, KIGTJ
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NV, NL, NCHO
   real(kind=wp), intent(out) :: AJVL(NV,NL,NA*NJ)
@@ -1124,8 +1107,6 @@ end subroutine OLagNS_RI_E
 
 subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
 
-  use SUPERINDEX, only: KAGEB, KAGTB, KTGEU, KTGTU
-
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NC, NX, NCHO
   real(kind=wp), intent(out) :: AUCX(NA,NU,NC,NX)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NC,NX,NCHO)
@@ -1256,8 +1237,6 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,AUCX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 end subroutine OLagNS_RI_F
 
 subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NC, NL, NAUCL, NCHO
   real(kind=wp), intent(out) :: AUCL(NA,NU,NAUCL/(NA*NU))
@@ -1425,8 +1404,6 @@ end subroutine OLagNS_RI_G
 
 !! ADDRHSH
 subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NC, NL, NAJCL, NCHO
   real(kind=wp), intent(out) :: AJCL(NC*NL,NAJCL/(NC*NL))

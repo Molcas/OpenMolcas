@@ -16,7 +16,7 @@
 !#define _DEBUGPRINT_
 subroutine FOCKTWO_scf(NSYM,NBAS,NFRO,KEEP,DLT,DSQ,FLT,nFlt,FSQ,X1,nX1,X2,nX2,ExFac,nD,nBSQT)
 
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use RICD_Info, only: Do_DCCD
 use BLAS_wrappers, only: ddot_, dgemv_
@@ -420,7 +420,6 @@ end subroutine FOCKTWO_scf_NoSym
 subroutine FOCKTWO_scf_DCCD()
 
   use GetInt_mod, only: Basis_IDs, hash_table, I, ID_IP, lists, LuCVec, nPQ, NumCho, NumV, nVec, Vec2
-  use Index_Functions, only: iTri
   use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: IB, IP, IP_, IPQ, IRP, IRQ, IRS, IS, ISP, ISQ, ISR, iVec1, J, JQ, JQ_, KR, KR_, LS, LS_, nData

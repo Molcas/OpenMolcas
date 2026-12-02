@@ -28,6 +28,11 @@ module TabMod
 !    Niclas Forsberg & Anders Bernhardsson,
 !    Dept. of Theoretical Chemistry, Lund University, 1995&1998.
 
+use mula_global, only: mdim1, ndim1, ndim2
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Six, Half, Quart
+use Definitions, only: wp, iwp
+
 implicit none
 private
 
@@ -54,9 +59,6 @@ subroutine MakeTab(m_max,maxOrd,maxIncOrd,mMat,mInc,mDec,nOsc)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(in) :: m_max, nOsc
   integer(kind=iwp), intent(inout) :: maxOrd
@@ -214,9 +216,6 @@ subroutine MakeTab2(m_max,maxOrd,maxIncOrd,msiz,mMat,mInc,mDec,nOsc)
 !    Niclas Forsberg Anders Bernhardsson,
 !    Dept. of Theoretical Chemistry, Lund University, 1995&1998
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
-
   integer(kind=iwp), intent(in) :: m_max, msiz, nOsc
   integer(kind=iwp), intent(inout) :: maxOrd, maxIncOrd
   integer(kind=iwp), intent(out) :: mMat(0:msiz,nOsc), mInc(0:msiz,nOsc), mDec(0:msiz,nOsc)
@@ -359,9 +358,6 @@ subroutine TabDim(nDim,nOsc,nTabDim)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
-
   integer(kind=iwp), intent(in) :: nDim, nOsc
   integer(kind=iwp), intent(out) :: nTabDim
   integer(kind=iwp) :: iRow, jCol
@@ -397,8 +393,6 @@ subroutine TabDim(nDim,nOsc,nTabDim)
 end subroutine TabDim
 
 function iDetNr(iocc,graph2,nOsc,m)
-
-  use Definitions, only: iwp
 
   integer(kind=iwp) :: iDetNr
   integer(kind=iwp), intent(in) :: nOsc, iocc(nOsc), m, graph2(0:m,0:m,nOsc)
@@ -439,10 +433,6 @@ end function iDetNr
 
 subroutine Mul1(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
 
-  use mula_global, only: mdim1, ndim1, ndim2
-  use Constants, only: Half
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: m_Ord, nOsc, nMat(0:m_Ord,nOsc), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2)
   real(kind=wp), intent(out) :: F(0:mdim1,0:ndim1)
   real(kind=wp), intent(in) :: Mat(nOsc), rdx(1)
@@ -474,10 +464,6 @@ subroutine Mul1(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
 end subroutine Mul1
 
 subroutine Mul2(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
-
-  use mula_global, only: mdim1, ndim1, ndim2
-  use Constants, only: Zero, Half
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: m_Ord, nOsc, nMat(0:m_Ord,nOsc), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2)
   real(kind=wp), intent(inout) :: F(0:mdim1,0:ndim1)
@@ -545,10 +531,6 @@ subroutine Mul2(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
 end subroutine Mul2
 
 subroutine Mul3(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
-
-  use mula_global, only: mdim1, ndim1, ndim2
-  use Constants, only: One, Six, Half
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: m_Ord, nOsc, nMat(0:m_Ord,nOsc), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2)
   real(kind=wp), intent(inout) :: F(0:mdim1,0:ndim1)
@@ -672,10 +654,6 @@ subroutine Mul3(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
 end subroutine Mul3
 
 subroutine Mul4(nMat,F,iCre,iAnn,mat,m_Ord,nOsc,rdx)
-
-  use mula_global, only: mdim1, ndim1, ndim2
-  use Constants, only: One, Half, Quart
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: m_Ord, nOsc, nMat(0:m_Ord,nOsc), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2)
   real(kind=wp), intent(inout) :: F(0:mdim1,0:ndim1)

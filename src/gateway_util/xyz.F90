@@ -29,7 +29,9 @@
 
 module XYZ
 
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Angstrom
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -67,9 +69,6 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
   use mh5, only: mh5_close_file, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
   use Molcas, only: LenIn
 # endif
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Angstrom
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: Lu
   real(kind=wp), allocatable, intent(in) :: Rot(:,:,:), Trans(:,:)
@@ -289,8 +288,6 @@ end subroutine Read_XYZ
 ! Clear allocations
 subroutine Clear_XYZ()
 
-  use stdalloc, only: mma_deallocate
-
   call mma_deallocate(Geom,safe='*')
   call mma_deallocate(BasisSets,safe='*')
   FileNum = 0
@@ -300,8 +297,6 @@ end subroutine Clear_XYZ
 ! Write an input file for seward
 ! Atoms belonging to GhostFiles have no charge
 subroutine Write_SewInp(FName,GhostFiles)
-
-  use Constants, only: Zero
 
   character(len=*), intent(in) :: FName
   integer(kind=iwp), intent(in) :: GhostFiles(:)
@@ -371,7 +366,6 @@ end function Out_Raw
 subroutine Parse_Basis(Basis)
 
   use fortran_strings, only: char_array
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   character(len=*), intent(in) :: Basis
   integer(kind=iwp) :: i, Idx, IdxDot, Next, Num
@@ -464,8 +458,6 @@ end subroutine Parse_Group
 ! The result is stored in Symmetry (compatible with molcas-extra)
 subroutine DetectSym(Thr)
 
-  use Definitions, only: u6
-
   real(kind=wp), intent(in) :: Thr
   logical(kind=iwp) :: Op(7)
 
@@ -532,9 +524,6 @@ end subroutine DetectSym
 ! Function to check if a symmetry operation conserves the geometry
 function CheckOp(Op,Thr)
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Angstrom
-
   logical(kind=iwp) :: CheckOp
   integer(kind=iwp), intent(in) :: Op
   real(kind=wp), intent(in) :: Thr
@@ -580,9 +569,6 @@ end function CheckOp
 ! Coordinates of the atoms that are close enough are averaged
 ! Symmetry-superfluous atoms are marked with FileNum=0
 subroutine AdaptSym(Thr)
-
-  use Constants, only: Zero, Angstrom
-  use Definitions, only: wp, u6
 
   real(kind=wp), intent(in) :: Thr
   integer(kind=iwp) :: i, j, nOp, Num, Op
@@ -702,8 +688,6 @@ end subroutine SplitLabel
 
 ! Function to find the basis set that applies to a given atom
 function FindBasis(AtSym,AtLab,AtBas)
-
-  use Definitions, only: u6
 
   character(len=*), intent(in) :: AtSym, AtLab, AtBas
   integer(kind=iwp) :: i

@@ -13,6 +13,9 @@ module fmm_interface
 
 use Index_Functions, only: nTri_Elem, nTri_Elem1, nTri3_Elem1
 use fmm_global_paras, only: fmm_basis, fmm_sh_pairs, GFC_FMM, LUINTM, scheme_paras
+use fmm_scheme_builder, only: fmm_get_scheme, fmm_init_scheme
+use fmm_shell_pairs, only: fmm_free_shell_pairs, fmm_get_shell_pairs
+use fmm_driver, only: fmm_build_J_matrix, fmm_get_multipole_potential
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -49,9 +52,6 @@ contains
 !-------------------------------------------------------------------------------
 
 subroutine fmm_initial(NAtom,NShel,NPrim,NBF_Car,MaxAngl,MaxSgm2,KAtom,KType,KStart,KontG,KLoc_Car,Centr,Expnt,CCoef,mode)
-
-  use fmm_scheme_builder, only: fmm_get_scheme, fmm_init_scheme
-  use fmm_shell_pairs, only: fmm_get_shell_pairs
 
   integer(kind=iwp), intent(in) :: NAtom, NShel, NPrim, NBF_Car, MaxAngl, MaxSgm2, KAtom(NShel), KType(NShel), KStart(NShel), &
                                    KontG(NShel), KLoc_Car(NShel), mode
@@ -103,8 +103,6 @@ end subroutine fmm_init_md4fmm
 
 subroutine fmm_get_J_matrix(nBas,dens,fockAO)
 
-  use fmm_driver, only: fmm_build_J_matrix
-
   integer(kind=iwp), intent(in) :: nBas
   real(kind=wp), intent(in) :: dens(nTri_Elem(nBas))
   real(kind=wp), intent(inout) :: fockAO(nTri_Elem(nBas))
@@ -147,8 +145,6 @@ end subroutine fmm_get_J_matrix
 subroutine fmm_get_boundary_potential(npoints,nBas,coor,dens,potential)
 
   use fmm_stats, only: stat_points
-  use fmm_scheme_builder, only: fmm_get_scheme
-  use fmm_driver, only: fmm_get_multipole_potential
   !use fmm_boxed_multipole_ints, only: fmm_pack_boxed_mpoles
   use fmm_utils, only: fmm_matrix_norm
 
@@ -333,8 +329,6 @@ end subroutine fmm_init_basis
 !-------------------------------------------------------------------------------
 
 subroutine fmm_final()
-
-  use fmm_shell_pairs, only: fmm_free_shell_pairs
 
   deallocate(basis%Centr)
   deallocate(basis%KAtom)

@@ -14,6 +14,7 @@
 module qcmaquis_info
 
 use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 
@@ -43,8 +44,6 @@ end interface
 contains
 
 subroutine qcmaquis_info_init(igroup,nstates,tag)
-
-  use Definitions, only: iwp, u6
 
   integer(kind=iwp), intent(in) :: igroup, nstates, tag
 # ifdef _GARBLE_
@@ -88,8 +87,6 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
 end subroutine qcmaquis_info_init
 
 subroutine qcmaquis_info_deinit()
-
-  use Definitions, only: iwp
 
   integer(kind=iwp) :: i
 
