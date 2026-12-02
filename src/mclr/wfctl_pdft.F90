@@ -26,9 +26,7 @@ use MCLR_Data, only: Do_Hybrid, ipCI, ipDia, ipMat, IRLXROOT, ISNAC, LuTemp, nAc
                      nNA, PDFT_Ratio, WF_Ratio
 use MCLR_procedures, only: CISigma_sa
 use Orbital_Spaces, only: nAsh, nSym
-use CI_Input, only: nRs2
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nBas, nCSF, nDisp, nIter, nRoots, ntAsh, Weight
-use dmrginfo, only: DoDMRG, RGRAS2
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -436,7 +434,7 @@ do iDisp=1,nDisp
   ! Warm start from the solution at the previous geometry: add x0 to the
   ! solution and subtract A*x0 from the residual. The stored CI part has the
   ! reference space projected out; that part is set analytically above.
-  WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. doDMRG)
+  WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI
   Warm = .false.
   if (WarmOK) then
     call mma_allocate(X0k,nDensC,Label='X0k')
@@ -625,7 +623,6 @@ do iDisp=1,nDisp
       if (abs(delta) < abs(Eps**2*delta0)) exit
     else if (iBreak == 2) then
       res = sqrt(resk**2+resci**2)
-      if (doDMRG) res = sqrt(resk**2)
       if (res < abs(Eps)) exit
     else
       if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
@@ -720,10 +717,6 @@ if (.not. CI) call ipclose(ipPre2)
 if (debug) then
   write(u6,*) '********************************************************************************'
   write(u6,*)
-end if
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
 end if
 
 !----------------------------------------------------------------------*

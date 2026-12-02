@@ -34,9 +34,6 @@
 !>    preconditioner (the configurations chosen from the diagonal by one
 !>    rule for every library), then its block.
 !>    (Integrals of all of them: those of CI_Lib_Sigma.)
-!>  - CI_Lib_Dets_To_Basis: a vector of nD determinants DetVec (IdxD: their
-!>    indices in the determinant space of the library) into the CSF basis
-!>    of symmetry iSym (used for CI vectors reconstructed from DMRG).
 !>  - CI_Lib_File_To_Basis, CI_Lib_Basis_To_File: a CI vector of symmetry
 !>    iSym between the stored basis (JobIph) and the CSF basis of the
 !>    selected library, in place.
@@ -65,8 +62,8 @@ use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, &
                        CI_Lib_None, &
                       CI_Lib_Select, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
-use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Dets, &
-                         MCLR_Lucia_Diag_Act, MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
+use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Diag_Act, &
+                         MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -140,11 +137,10 @@ logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 public :: CI_Lib_Input_State, CI_Lucia_Active, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj
 public :: CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, CI_Lib_Det_nDet
 public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
-          CI_Lib_Dens, CI_Lib_Dets_To_Basis, CI_Lib_Diag, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, &
-          CI_Lib_Initialize, CI_Lib_Level_Map, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, &
-          CI_Lib_PSpace, CI_Lib_Select, CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Transform, CI_To_Basis, &
-          CI_To_File, CI_Cnf_Exc, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, CI_Lucia_Block, CI_Lucia_Block_SG, &
-            CI_Rel_Map, &
+          CI_Lib_Dens, CI_Lib_Diag, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Level_Map, &
+          CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_SGEX, &
+          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Transform, CI_To_Basis, CI_To_File, CI_Cnf_Exc, CI_Faro_G, &
+          CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, &
             CI_Chk_Report_Dev, &
           CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project
 
@@ -1820,16 +1816,6 @@ subroutine CI_Lucia_Sort(iState,iSym,iWay,n,CI)
   CI(:) = V(:)
   call mma_deallocate(V)
 end subroutine CI_Lucia_Sort
-
-subroutine CI_Lib_Dets_To_Basis(iState,iSym,nD,DetVec,IdxD,n,CI)
-  integer(kind=iwp), intent(in) :: iState, iSym, nD, IdxD(nD), n
-  real(kind=wp), intent(in) :: DetVec(nD)
-  real(kind=wp), intent(out) :: CI(n)
-  if ((CI_Lib_Selected == CI_Lib_SGUGA) .or. (CI_Lib_Selected == CI_Lib_Faroald)) &
-    call Not_Yet('CI_Lib_Dets_To_Basis','determinant vectors (DMRG)')
-  call Check_Lib('CI_Lib_Dets_To_Basis')
-  call MCLR_Lucia_Dets(iState,iSym,nD,DetVec,IdxD,n,CI)
-end subroutine CI_Lib_Dets_To_Basis
 
 subroutine CI_Lib_File_To_Basis(iState,iSym,n,CI)
   integer(kind=iwp), intent(in) :: iState, iSym, n

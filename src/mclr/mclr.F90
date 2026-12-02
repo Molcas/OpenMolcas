@@ -45,9 +45,7 @@ use ipPage, only: ipclose
 use MCLR_Data, only: CMO, CMO_Inv, Do_Hybrid, F0SQMO, FAMO, FIMO, G1t, G2sq, G2t, Hss, Int1, INT2, LuPT2, nA, nAcPar, nAcPr2, &
                      NACSTATES, nNA, nrec, PDFT_Ratio, SA, SS, WF_Ratio
 use PCM_grad, only: PCM_grad_final
-use dmrginfo, only: DoDMRG, DoMCLR, RGRAS2
 use Orbital_Spaces, only: nAsh, nSym
-use CI_Input, only: nRS2
 use CI_Lib_States, only: CI_Free_State
 use input_mclr, only: double, Fail, iMCPD, iMethod, iMSPD, LuAChoVec, LuChoInt, LuIChoVec, McKinley, nDisp, NewCho, ntAsh, ntASqr, &
                       ntAtri, PT2, RASSI, StepType, TimeDep, TwoStep
@@ -176,20 +174,6 @@ end if
 
 call Init_Data()
 
-doDMRG = .false.
-doMCLR = .false.
-!#ifdef _DMRG_
-! read dmrg parameters for mclr part
-!call read_dmrg_parameter_for_mclr()
-!if (doDMRG) then
-!  doMCLR = .true.
-!  write(u6,*) 'ndets_RGLR : ',ndets_RGLR
-!  write(u6,*) 'nstates_RGLR ',nstates_RGLR
-!  write(u6,*) 'RGras2 : ',RGras2
-!  write(u6,*) 'LRras2 : ',LRras2
-!  open(117,file='mclr_dets.initial')
-!end if
-!#endif
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -207,10 +191,6 @@ call InpCtl_MCLR(iPL)
 !                                                                      *
 ! Transform integrals and calculate fock matrixes etc.
 
-if (doDMRG) then  ! yma
-  nAsh(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
-end if
 ntAsh = sum(nAsh(1:nSym))
 ntAsqr = sum(nAsh(1:nSym)**2)
 ntAtri = 0

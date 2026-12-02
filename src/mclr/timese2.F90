@@ -15,12 +15,9 @@ subroutine TimesE2(Kap,ipCId,isym,reco,jspin,ipS2,KapOut,ipCiOut)
 
 use ipPage, only: ipin, opout, W
 use MCLR_Data, only: ipCI, n2Dens, nConf1, nDens, nDensC
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRS2
 use input_mclr, only: nRoots
 use PCM_grad, only: do_RF, PCM_grad_TimesE2
 use ISRotation, only: InvSCF, ISR, ISR_projection, ISR_TimesE2, unequal_SA
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -41,10 +38,6 @@ call mma_allocate(Temp3,nDens,Label='Temp3')
 call mma_allocate(Temp4,nDens,Label='Temp4')
 if (.not. InvSCF) ISR%Ap = Zero
 
-if (doDMRG) then ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
-end if
 call Uncompress(Kap,Sc1,isym)
 
 ! Integral derivative !yma
@@ -92,6 +85,5 @@ call mma_deallocate(Sc2)
 call mma_deallocate(Sc1)
 call mma_deallocate(rmoaa)
 
-if (doDMRG) nash(:) = LRras2(:)  ! yma
 
 end subroutine TimesE2

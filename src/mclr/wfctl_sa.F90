@@ -21,14 +21,11 @@ subroutine WfCtl_SA(iKapDisp,iSigDisp,iCIDisp,iCIsigDisp,iRHSDisp,converged,iPL)
 use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, IRLXROOT, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRS2
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, NROOTS, PT2, STEPTYPE, &
                       TWOSTEP
 use PCM_grad, only: def_solv, do_RF, iStpPCM, PCM_grad_CLag, PCM_grad_PT2
 use ISRotation, only: DMInvISR, InvSCF, ISR, ISR_final, ISR_init, ISR_projection, ISR_RHS
 use cgs_mod, only: CGS, CGS_init, CGS_final
-use dmrginfo, only: DoDMRG, RGRAS2
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -262,7 +259,7 @@ else
     call dDaFile(LuTemp,1,Sigma,iLen,iDis)
 
     ! Warm start from the solution of the previous call (previous geometry, same target)
-    WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF .or. doDMRG))
+    WarmOK = ZG_Active() .and. (nDisp == 1) .and. (iSym == 1) .and. CI .and. (.not. (CGS .or. do_RF))
     Warm = .false.
     if (WarmOK) then
       call mma_allocate(X0k,nDensC,Label='X0k')
@@ -493,7 +490,6 @@ else
         if (abs(delta) < abs(Eps**2*delta0)) exit
       else if (iBreak == 2) then
         res = sqrt(resk**2+resci**2)
-        if (doDMRG) res = sqrt(resk**2)
         if (res < abs(Eps)) exit
       else
         if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
@@ -579,10 +575,6 @@ if (.not. CI) call ipclose(ipPre2)
 if (debug) then
   write(u6,*) '********************************************************************************'
   write(u6,*)
-end if
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
 end if
 iStpPCM = 3
 
