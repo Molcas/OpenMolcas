@@ -26,7 +26,6 @@ set (sources
      caspt2.F90
      caspt2_grad_invaria1.F90
      caspt2_grad_invaria2.F90
-     caspt2_pcg.F90
      caspt2_resd2.F90
      caspt2_resd.F90
      caspt2_res.F90
@@ -256,6 +255,7 @@ set (sources
      opnfls_caspt2.F90
      orbctl.F90
      pcg.F90
+     pcg_iterate.F90
      pcg_res.F90
      pcollvec.F90
      plcvec.F90

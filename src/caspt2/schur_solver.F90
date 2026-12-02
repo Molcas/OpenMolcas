@@ -14,7 +14,7 @@
 module Schur_Solver
 ! Exact elimination of the BJAI excitations (case H = cases 12,13) from the CASPT2 equations by a Schur
 ! complement (UDL partitioning, P.-A. Malmqvist), keyword SCHUr. Used for the amplitude equation (PCG) and for
-! the lambda equation of the analytic gradients (PCG_RES); the PCG iterations are in CASPT2_PCG.
+! the lambda equation of the analytic gradients (PCG_RES); the PCG iterations are in PCG_Iterate.
 !
 ! With R = cases 1-11, H = cases 12,13 and B = -RHS: in the SR basis the HH block of (H0-E0) is diagonal,
 ! D_H (orbital-energy denominators, including real, imaginary and sigma-p shifts), and

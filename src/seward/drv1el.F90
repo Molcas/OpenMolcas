@@ -47,13 +47,13 @@ use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, i2, i3, iAddr, iAtom_Number, iB, iC, iChO, iChO1, iChO2, iChOx, iChOxx, iChOxy, iChOxz, iChOy, iChOyx, &
+integer(kind=iwp) :: i, i2, i3, ia, iAddr, iAtom_Number, iB, iC, iChO, iChO1, iChO2, iChOx, iChOxx, iChOxy, iChOxz, iChOy, iChOyx, &
                      iChOyy, iChOyz, iChOz, iChOzx, iChOzy, iChOzz, iCmp, iCnt, iCnttp, iComp, iD, iDisk, iDMS, idum(1), iEF, &
-                     iLow, iMltpl, iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSym, iSymBx, iSymBy, iSymBz, iSymC, iSymCX, iSymCXY, &
-                     iSymCy, iSymCz, iSymD, iSymLx, iSymLy, iSymLz, iSymR(0:3), iSymRx, iSymRy, iSymRz, iSymX, iSymxLx, iSymxLy, &
-                     iSymxLz, iSymXY, iSymXZ, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymYZ, iSymZ, iSymzLx, iSymzLy, iSymzLz, iSyXYZ, &
-                     iTemp, iTol, iWel, ix, ixyz, iy, iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, &
-                     mOrdOp, nB, nComp, nOrdOp, nPAMltpl
+                     iLow, iMltpl, iNuc, iOpt, iPAMBas, iPAMf, iPAMltpl, iRC, iSym, iSymBx, iSymBy, iSymBz, iSymC, iSymCX, &
+                     iSymCXY, iSymCy, iSymCz, iSymD, iSymLx, iSymLy, iSymLz, iSymR(0:3), iSymRx, iSymRy, iSymRz, iSymX, iSymxLx, &
+                     iSymxLy, iSymxLz, iSymY, iSymyLx, iSymyLy, iSymyLz, iSymZ, iSymzLx, iSymzLy, iSymzLz, iTemp, iTol, iWel, ix, &
+                     ixyz, iy, iz, jx, jxyz, jy, jz, kCnttpPAM_, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, mOrdOp, nB, nComp, &
+                     nOrdOp, nPAMltpl
 real(kind=wp) :: Ccoor(3), dum(1), Fact, rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPAM2, lPAM2np, lPP
 character(len=512) :: FName
@@ -68,11 +68,11 @@ integer(kind=iwp), allocatable :: iAtmNr2(:), ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: Charge2(:), CoorO(:), FragP(:), KnE_Int(:), NA_Int(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), &
                               SumEl(:), SumNuc(:)
 procedure(int_kernel) :: AMPInt, CntInt, D1Int, DMSInt, dTdmu_Int, EFInt, EMFInt, FragPint, KneInt, KneInt_GIAO, M1Int, M2Int, &
-                         MltInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PAM2Int, PPInt, PrjInt, PXInt, &
-                         PXPInt, QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
+                         MAGInt, MltInt, MltInt_GIAO, MVeInt, NAInt, NAInt_GIAO, OAMInt, OMQInt, P_Int, PAM2Int, PPInt, PrjInt, &
+                         PXInt, PXPInt, QpVInt, SROInt, VeInt, VPInt, WelInt, XFdInt
 procedure(int_mem) :: AMPMem, CntMem, D1Mem, DMSMem, dTdmu_Mem, EFMem, EMFMem, FragPMem, KneMem, KneMem_GIAO, M1Mem, M2Mem, &
-                      MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PAM2Mem, PPMem, PrjMem, PXMem, &
-                      PXPMem, QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
+                      MAGMem, MltMem, MltMem_GIAO, MVeMem, NAMem, NAMem_GIAO, OAMMem, OMQMem, P_Mem, PAM2Mem, PPMem, PrjMem, &
+                      PXMem, PXPMem, QpVMem, SROMem, VeMem, VPMem, WelMem, XFdMem
 integer(kind=iwp), external :: IrrFnc, MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
@@ -81,12 +81,6 @@ real(kind=wp), allocatable :: Emb_Int(:)
 integer(kind=iwp), external :: isFreeUnit
 procedure(int_kernel) :: embPotKernel
 procedure(int_mem) :: embPotMem
-#endif
-#ifdef _GEN1INT_
-integer(kind=iwp) :: jCnt, nAtoms
-! These won't actually be called, but need to be passed around
-procedure(int_kernel) :: DumInt
-procedure(int_mem) :: DumMem
 #endif
 
 #include "warnings.h"
@@ -545,20 +539,6 @@ end if    ! EMFR
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-ixyz = 1
-iSymX = 2**IrrFnc(ixyz)
-ixyz = 2
-iSymY = 2**IrrFnc(ixyz)
-ixyz = 4
-iSymZ = 2**IrrFnc(ixyz)
-ixyz = 3
-iSymXY = 2**IrrFnc(ixyz)
-ixyz = 5
-iSymXZ = 2**IrrFnc(ixyz)
-ixyz = 6
-iSymYZ = 2**IrrFnc(ixyz)
-ixyz = 7
-iSyXYZ = 2**IrrFnc(ixyz)
 
 PLabel = ''
 rHrmt = One
@@ -575,14 +555,7 @@ do nOrdOp=0,nOrdEF
     write(Label,'(A,I1,I5)') 'EF',nOrdOp,iEF
     Ccoor(:) = EF_Centers(:,iEF)
 
-    iSymR(0) = 1
-    if (Ccoor(1) /= Zero) iSymR(0) = ior(iSymR(0),iSymX)
-    if (Ccoor(2) /= Zero) iSymR(0) = ior(iSymR(0),iSymY)
-    if (Ccoor(3) /= Zero) iSymR(0) = ior(iSymR(0),iSymZ)
-    if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXY)
-    if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXZ)
-    if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymYZ)
-    if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSyXYZ)
+    iSymR(0) = iSymOrb(Ccoor)
 
     ixyz = 1
     iSym = 2**IrrFnc(ixyz)
@@ -953,14 +926,7 @@ do iDMS=1,mDMS
   nOrdOp = 2
   CCoor(:) = DMS_Centers(:,iDMS)
   call Allocate_Auxiliary()
-  iSymC = 1
-  if (Ccoor(1) /= Zero) iSymC = ior(iSymC,iSymX)
-  if (Ccoor(2) /= Zero) iSymC = ior(iSymC,iSymY)
-  if (Ccoor(3) /= Zero) iSymC = ior(iSymC,iSymZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymC = ior(iSymC,iSymXY)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymXZ)
-  if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymYZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSyXYZ)
+  iSymC = iSymOrb(Ccoor)
 
   iComp = 0
   iC = 0
@@ -1313,20 +1279,6 @@ end if
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-ixyz = 1
-iSymX = 2**IrrFnc(ixyz)
-ixyz = 2
-iSymY = 2**IrrFnc(ixyz)
-ixyz = 4
-iSymZ = 2**IrrFnc(ixyz)
-ixyz = 3
-iSymXY = 2**IrrFnc(ixyz)
-ixyz = 5
-iSymXZ = 2**IrrFnc(ixyz)
-ixyz = 6
-iSymYZ = 2**IrrFnc(ixyz)
-ixyz = 7
-iSyXYZ = 2**IrrFnc(ixyz)
 PLabel = ''
 rHrmt = One
 
@@ -1340,14 +1292,7 @@ do iCnt=1,mCnt
   CCoor(:) = EF_Centers(:,iCnt)
   call Allocate_Auxiliary()
 
-  iSymR(0) = 1
-  if (Ccoor(1) /= Zero) iSymR(0) = ior(iSymR(0),iSymX)
-  if (Ccoor(2) /= Zero) iSymR(0) = ior(iSymR(0),iSymY)
-  if (Ccoor(3) /= Zero) iSymR(0) = ior(iSymR(0),iSymZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXY)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymXZ)
-  if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSymYZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymR(0) = ior(iSymR(0),iSyXYZ)
+  iSymR(0) = iSymOrb(Ccoor)
 
   OperI(1) = iSymR(0)
   OperC(1) = 0
@@ -1561,48 +1506,59 @@ if (lAMFI .and. (.not. Prprt) .and. (.not. Primitive_Pass)) then
 end if
 !***********************************************************************
 !***********************************************************************
-!KAMAL,Rulin Update)                                                   *
 !                                                                      *
-!              GEN1INT                                                 *
+!     Hyperfine magnetic integrals for X2C hyperfine coupling (MXTC).  *
+!                                                                      *
+!     For each symmetry unique nucleus K, M_ab = (r-R_K)_b/r_K^3 d/dr_a*
+!     stored as its symmetric (1-9) and antisymmetric (10-18) parts.   *
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
-!!!MXTC
 if (lMXTC .and. DKroll .and. Primitive_Pass) then
-# ifdef _GEN1INT_
-  nOrdOp = 0
-  ! Assume symmetric
-  rHrmt = One
-  nComp = 9
-  call Get_nAtoms_All(nAtoms)
-  do iCnt=1,nAtoms
-    do jCnt=1,2
-      if (jCnt == 1) then
-        ! Label for lower triangular portion
-        write(Label,'(A,I3)') 'MAGXP',iCnt
-        write(PLabel,'(A6)') 'MagInt'
-      else
-        ! Label for upper triangular portion
-        write(Label,'(A,I3)') 'MAGPX',iCnt
-        write(PLabel,'(A6)') 'MagInt'
-      end if
+  PLabel = ''
+  nOrdOp = 1
+  rHrmt = One ! per component override in OneEl_Inner
+  nComp = 18
+  iNuc = 0
+  do iCnttp=1,nCnttp
+    if (dbsc(iCnttp)%Frag .or. dbsc(iCnttp)%Aux) cycle
+    do iCnt=1,dbsc(iCnttp)%nCntr
+      iNuc = iNuc+1
+      write(Label,'(A,I3)') 'MAGSA',iNuc
+      Ccoor(:) = dbsc(iCnttp)%Coor(1:3,iCnt)
       call Allocate_Auxiliary()
-      ! Dummy symmetry indices
-      do i=1,nComp
-        OperI(i) = 255
-        OperC(i) = 0
+
+      ! Irreps spanned by the images of the nucleus, and by the
+      ! field components (r-R_K)_b of the nucleus
+
+      iSymR(0) = iSymOrb(Ccoor)
+      do ib=1,3
+        ixyz = 2**(ib-1)
+        iSymR(ib) = 2**IrrFnc(ixyz)
+        if (Ccoor(ib) /= Zero) iSymR(ib) = ibset(iSymR(ib),0)
       end do
-      ! Zero nuclear contribution
+
+      ! Component 3*(a-1)+b transforms as (r-R_K)_b times d/dr_a
+
+      do ia=1,3
+        ixyz = 2**(ia-1)
+        iSymD = 2**IrrFnc(ixyz)
+        do ib=1,3
+          iComp = 3*(ia-1)+ib
+          OperI(iComp) = MltLbl(MltLbl(iSymR(0),iSymR(ib)),iSymD)
+          OperC(iComp) = ieor(iChBas(1+ia),iChBas(1+ib))
+          OperI(iComp+9) = OperI(iComp)
+          OperC(iComp+9) = OperC(iComp)
+        end do
+      end do
+      do iComp=1,nComp
+        CoorO((iComp-1)*3+1:iComp*3) = Ccoor(:)
+      end do
       Nuc(:) = Zero
-      ! Compute one electron integrals
-      call OneEl(DumInt,DumMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
+      call OneEl(MAGInt,MAGMem,Label,ipList,OperI,nComp,CoorO,nOrdOp,Nuc,rHrmt,OperC,dum,1,0)
       call Deallocate_Auxiliary()
     end do
   end do
-# else
-  call WarningMessage(2,'Drv1El: NO Gen1int interface available!')
-  call Abend()
-# endif
 end if ! lMXTC
 !***********************************************************************
 !***********************************************************************
@@ -1646,20 +1602,6 @@ if (GIAO .and. (.not. Primitive_Pass)) then
 
   nOrdOp = 1
   nComp = 3
-  ixyz = 1
-  iSymX = 2**IrrFnc(ixyz)
-  ixyz = 2
-  iSymY = 2**IrrFnc(ixyz)
-  ixyz = 4
-  iSymZ = 2**IrrFnc(ixyz)
-  ixyz = 3
-  iSymXY = 2**IrrFnc(ixyz)
-  ixyz = 5
-  iSymXZ = 2**IrrFnc(ixyz)
-  ixyz = 6
-  iSymYZ = 2**IrrFnc(ixyz)
-  ixyz = 7
-  iSyXYZ = 2**IrrFnc(ixyz)
 
   iEF = 0
   do iCnttp=1,nCnttp
@@ -1668,14 +1610,7 @@ if (GIAO .and. (.not. Primitive_Pass)) then
       write(Label,'(A,I2)') 'dT/dmu',iEF
       CCoor(1:3) = dbsc(iCnttp)%Coor(1:3,iCnt)
       call Allocate_Auxiliary()
-      iSymC = 1
-      if (Ccoor(1) /= Zero) iSymC = ior(iSymC,iSymX)
-      if (Ccoor(2) /= Zero) iSymC = ior(iSymC,iSymY)
-      if (Ccoor(3) /= Zero) iSymC = ior(iSymC,iSymZ)
-      if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymC = ior(iSymC,iSymXY)
-      if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymXZ)
-      if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSymYZ)
-      if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ior(iSymC,iSyXYZ)
+      iSymC = iSymOrb(Ccoor)
 
       iComp = 0
       do ix=nOrdOp,0,-1
@@ -1879,5 +1814,23 @@ subroutine Deallocate_Auxiliary()
   call mma_Deallocate(Nuc)
 
 end subroutine Deallocate_Auxiliary
+
+! Symmetry label of the orbit of a center at C: the irreps spanned by
+! those of the monomials 1, x, y, z, xy, xz, yz and xyz whose
+! coordinates are all nonzero at C.
+
+function iSymOrb(C)
+
+  integer(kind=iwp) :: iSymOrb
+  real(kind=wp), intent(in) :: C(3)
+  integer(kind=iwp) :: iMon
+
+  iSymOrb = 1
+  do iMon=1,7
+    if (((C(1) /= Zero) .or. (.not. btest(iMon,0))) .and. ((C(2) /= Zero) .or. (.not. btest(iMon,1))) .and. &
+        ((C(3) /= Zero) .or. (.not. btest(iMon,2)))) iSymOrb = ibset(iSymOrb,IrrFnc(iMon))
+  end do
+
+end function iSymOrb
 
 end subroutine Drv1el

@@ -2551,7 +2551,7 @@ do
         !                                                              *
         !**** MXTC *****************************************************
         !                                                              *
-        ! GEN1INT integrals
+        ! Hyperfine magnetic integrals for X2C hyperfine coupling
 
         if (IRELAE == 101) then
           lMXTC = .true.

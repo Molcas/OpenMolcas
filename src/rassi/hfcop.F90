@@ -808,7 +808,7 @@ end subroutine print_pNMR_summary
 subroutine print_EPR_summary()
 
   integer(kind=iwp) :: iAtom, iAxis, iCheckVal, iContr
-  real(kind=wp) :: Aiso_tot, conv
+  real(kind=wp) :: Aiso_tot, conv, prvl(5,3)
   character(len=12) :: string_val
   real(kind=wp), allocatable :: checkfile_vals(:)
   character(len=*), parameter :: undef_res = '-/+/-/+/-', unt = '(MHz)'
@@ -851,7 +851,9 @@ subroutine print_EPR_summary()
   do iAtom=1,nAtoms
     if (Atens_Req(iAtom)) then
       iACalc = iACalc+1
-      call assign_hfc_prvl_signs(pr_vals(iACalc,:,:),signs_resolved(iACalc))
+      prvl(:,:) = pr_vals(iACalc,:,:)
+      call assign_hfc_prvl_signs(prvl,signs_resolved(iACalc))
+      pr_vals(iACalc,:,:) = prvl(:,:)
       conv = con_to_MHz*GNuc(iAtom)
       pr_vals(iACalc,:,:) = abs(conv)*pr_vals(iACalc,:,:)
     end if
@@ -922,16 +924,22 @@ end subroutine print_EPR_summary
 
 subroutine to_cmpl_SO_states(h)
 
-  complex(kind=wp), intent(out) :: h(3,NSS,NSS)
+  complex(kind=wp), intent(inout) :: h(3,NSS,NSS)
   integer(kind=iwp) :: u
-  complex(kind=wp), allocatable :: tmp_matr(:,:)
+  complex(kind=wp), allocatable :: h_u(:,:), tmp_matr(:,:)
 
+  ! h(u,:,:) is not contiguous; copy it so that zgemm gets contiguous
+  ! arrays (without the copy the compiler creates array temporaries)
+  call mma_allocate(h_u,NSS,NSS,Label='h_u')
   call mma_allocate(tmp_matr,NSS,NSS)
   tmp_matr(:,:) = cZero
   do u=1,3
-    call zgemm_('n','n',NSS,NSS,NSS,cOne,h(u,:,:),NSS,USO,NSS,cZero,tmp_matr,NSS)
-    call zgemm_('c','n',NSS,NSS,NSS,cOne,USO,NSS,tmp_matr,NSS,cZero,h(u,:,:),NSS)
+    h_u(:,:) = h(u,:,:)
+    call zgemm_('n','n',NSS,NSS,NSS,cOne,h_u,NSS,USO,NSS,cZero,tmp_matr,NSS)
+    call zgemm_('c','n',NSS,NSS,NSS,cOne,USO,NSS,tmp_matr,NSS,cZero,h_u,NSS)
+    h(u,:,:) = h_u(:,:)
   end do
+  call mma_deallocate(h_u)
   call mma_deallocate(tmp_matr)
 
 end subroutine to_cmpl_SO_states
