@@ -45,7 +45,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(inout) :: ICONV
-integer(kind=iwp) :: ICASE, ISYM, LAXITY
+integer(kind=iwp) :: ICASE, ISYM, IVECH, LAXITY
 real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 integer(kind=iwp), external :: Cho_X_GetTol
 
@@ -167,30 +167,27 @@ call Schur_DirectH_Begin()
 
 ! Set up right-hand side matrix elements.
 if (Do_SC) call SC_NEVPT2_NINDEP(1)
+! With direct case H (HDIRect) case H goes to the in-core blocks of Sigma_Passes instead of IVECW
+IVECH = IVECW
+if (DirectH) IVECH = iVecHCore
 if (IfChol .and. (iALGO == 1)) then
   if (RHSDIRECT) then
     if (NSYM == 1) then
-      call RHSOD_NOSYM(IVECW)
+      call RHSOD_NOSYM(IVECW,IVECH)
     else
-      call RHSOD(IVECW)
+      call RHSOD(IVECW,IVECH)
     end if
 # ifdef _MOLCAS_MPP_
   else if (iParRHS == 4) then
     ! every stripe of every block is written in full, no need to zero first
-    call RHSALL2_STRIPED(IVECW)
+    call RHSALL2_STRIPED(IVECW,IVECH)
 # endif
   else
     call RHS_ZERO(IVECW)
-    if (DirectH) then
-      call RHSALL2(IVECW,iVecHCore)
-    else
-      call RHSALL2(IVECW,IVECW)
-    end if
+    call RHSALL2(IVECW,IVECH)
   end if
-else if (DirectH) then
-  call MKRHS(IVECW,iVecHCore)
 else
-  call MKRHS(IVECW,IVECW)
+  call MKRHS(IVECW,IVECH)
 end if
 if (Do_SC) call SC_NEVPT2_NINDEP(2)
 call IO_Stamp('RHS construction')

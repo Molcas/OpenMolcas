@@ -352,11 +352,11 @@ end subroutine Schur_HR
 
 subroutine Schur_DirectH_Begin()
   ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
-  ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr (any integrals: the RHS of case H is
-  ! formed in memory by RHSALL2 or MKRHSH), in parallel runs not RHSD or PRHS = STRIPED, an energy (also with
-  ! densities and properties), an
-  ! analytic gradient or nonadiabatic couplings, and memory for two (gradients, also both passes of a
-  ! multi-state gradient, and properties: three) copies of case H; otherwise the standard storage is used and a message says why. In the second
+  ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr (any integrals and any parallel RHS
+  ! builder: the RHS of case H is formed in memory by RHSALL2, RHSALL2_STRIPED, RHSOD or MKRHSH), an energy (also
+  ! with densities and properties), an analytic gradient or nonadiabatic couplings, and memory for two (gradients,
+  ! also both passes of a multi-state gradient, and properties: three) copies of case H; otherwise the standard
+  ! storage is used and a message says why. In the second
   ! pass of a multi-state gradient (iStpGrd = 2) it is direct exactly if the first pass did not save x_H
   ! (EQSOLV HNotSaved); if it cannot be, it stops. With DirectH the in-core case-H scratch (zeroed, for b_H)
   ! and the copy lgBH (gradients: also lgXH) are allocated, and the vector utilities are restricted to
@@ -364,10 +364,9 @@ subroutine Schur_DirectH_Begin()
 
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: Is_Real_Par, nProcs
-  use caspt2_global, only: iParRHS
 # endif
   use caspt2_global, only: do_grad, iStpGrd, nStpGrd
-  use caspt2_module, only: HZERO, IFPROP, MaxIt, RHSDIRECT
+  use caspt2_module, only: HZERO, IFPROP, MaxIt
   use SC_NEVPT2, only: do_FIC
 
   integer(kind=iwp) :: iCase, iSym, MaxMem, NCopy, NH, NHr
@@ -400,16 +399,10 @@ subroutine Schur_DirectH_Begin()
     Why = 'needs SCHUr'
   else if (Input%SchurDisk) then
     Why = 'not with SCHDisk'
-  else if (RHSDIRECT) then
-    Why = 'not with RHSD'
   else if ((HZERO == 'DYALL') .or. (.not. do_FIC)) then
     ! PC-/SC-NEVPT2 never runs the Schur solver (MAXIter is set to 0 with the Dyall H0, see PROCINP_CASPT2)
     Why = 'not with PC-/SC-NEVPT2 (no Schur solver: MAXIter is 0 with the Dyall H0)'
   end if
-# ifdef _MOLCAS_MPP_
-  ! The parallel RHS builders other than the default one store case H on disk
-  if ((Why == '') .and. Is_Real_Par() .and. (iParRHS == 4)) Why = 'not with PRHS = STRIPED'
-# endif
   if (Why == '') then
     NH = Case_Size(iCaseH1,iCaseH2)
     NCopy = 2
@@ -797,8 +790,10 @@ end subroutine Schur_H_Read
 
 function Schur_H_Handle(iSym,iCase,iVec) result(lg)
   ! With direct case H: the handle (RHS_ALLO; a global array in parallel runs) of the in-memory case-H block
-  ! (iSym,iCase) of vector iVec, as registered by Schur_H_Src; 0 if the block is zero or empty. Abort if the vector
-  ! has no case H in memory. Not collective: with RHS_GET (one-sided) also usable on one process (MKWWOPH).
+  ! (iSym,iCase) of vector iVec, as registered by Schur_H_Src; 0 if case H of the vector is zero (HSrc_Zero) or the
+  ! block is empty. Abort if the vector has no case H in memory, or if a non-empty block of it has no in-memory array
+  ! (a zero handle there would silently be read as zeros). Not collective: with RHS_GET (one-sided) also usable on one
+  ! process (MKWWOPH).
   ! iSym, iCase  in  block (iCase = iCaseH1 or iCaseH2)
   ! iVec         in  vector number on LURHS
 
@@ -821,6 +816,10 @@ function Schur_H_Handle(iSym,iCase,iVec) result(lg)
       call SysAbendMsg('Schur_H_Handle','not in memory with HDIRect:',trim(Line))
       lg = 0
   end select
+  if ((lg == 0) .and. (iSrc /= HSrc_Zero) .and. (nASup(iSym,iCase)*nISup(iSym,iCase) > 0)) then
+    write(Line,'(a,i0,a,i0,a,i0)') 'case-H block of vector ',iVec,', case ',iCase,', symmetry ',iSym
+    call SysAbendMsg('Schur_H_Handle','no in-memory array for the non-empty',trim(Line))
+  end if
 
 end function Schur_H_Handle
 
