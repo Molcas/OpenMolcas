@@ -75,6 +75,10 @@ contains
   !> CI vectors) instead of taking a step, e.g. a rejection by the active-space
   !> guard of SECOnd; for code that keeps state of its own across iterations
   procedure :: restored => Default_Restored
+  !> frees what the step keeps across iterations (memory of the mma registry);
+  !> called by Free_Orbital_Step, so also when the macro loop ends without a
+  !> final iteration (e.g. RASSCF stops on divergence)
+  procedure :: free => Default_Free
 end type Orbital_Step_t
 
 abstract interface
@@ -163,7 +167,10 @@ subroutine Create_Orbital_Step()
 end subroutine Create_Orbital_Step
 
 subroutine Free_Orbital_Step()
-  if (allocated(Orbital_Step)) deallocate(Orbital_Step)
+  if (allocated(Orbital_Step)) then
+    call Orbital_Step%free()
+    deallocate(Orbital_Step)
+  end if
 end subroutine Free_Orbital_Step
 
 !> One step of the selected orbital step (Orbital_Step%step). Callers inside
@@ -203,5 +210,11 @@ function Default_Restored(this) result(Res)
   Res = .false.
   unused_var(this)
 end function Default_Restored
+
+!> Default: the step keeps nothing across iterations
+subroutine Default_Free(this)
+  class(Orbital_Step_t), intent(inout) :: this
+  unused_var(this)
+end subroutine Default_Free
 
 end module MCSCF_Optimizer

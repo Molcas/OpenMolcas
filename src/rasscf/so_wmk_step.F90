@@ -134,6 +134,7 @@ contains
   procedure :: step => WMK_Step
   procedure :: label => WMK_Label
   procedure :: restored => WMK_Restored
+  procedure :: free => WMK_Free
 end type WMK_Step_t
 
 public :: Create_WMK_Step, WMK_Print_Settings, WMK_Step_t
@@ -269,16 +270,24 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       ! second-order model (SO_Supported: super-CI steps throughout); the
       ! iteration count alone does not show it (verify skips ITER differences < 5)
       if (.not. SO_Supported()) call Add_Info('WMK_UNSUPPORTED',[One],1,8)
-      call mma_deallocate(this%CMO_Start)
-      call mma_deallocate(this%CMO_Switch,safe='*')
-      call mma_deallocate(this%CMO_SX,safe='*')
-      call mma_deallocate(this%LB_S,safe='*')
-      call mma_deallocate(this%LB_Y,safe='*')
-      call mma_deallocate(this%LB_XPrev,safe='*')
-      call mma_deallocate(this%LB_GPrev,safe='*')
+      call this%free()
     end if
   end if
 end subroutine WMK_Step
+
+!> Frees the arrays the step keeps across iterations: in the final iteration,
+!> and from Free_Orbital_Step when the macro loop ends without one (RASSCF
+!> stops on divergence or on differing CI and RASSCF energies)
+subroutine WMK_Free(this)
+  class(WMK_Step_t), intent(inout) :: this
+  call mma_deallocate(this%CMO_Start,safe='*')
+  call mma_deallocate(this%CMO_Switch,safe='*')
+  call mma_deallocate(this%CMO_SX,safe='*')
+  call mma_deallocate(this%LB_S,safe='*')
+  call mma_deallocate(this%LB_Y,safe='*')
+  call mma_deallocate(this%LB_XPrev,safe='*')
+  call mma_deallocate(this%LB_GPrev,safe='*')
+end subroutine WMK_Free
 
 !> The settings of the second-order optimizer for the optimization
 !> specifications of RASSCF (InpPri): left = indentation of that section.
