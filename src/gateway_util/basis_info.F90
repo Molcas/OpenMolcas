@@ -283,7 +283,9 @@ end subroutine Extend_Shells
 subroutine Basis_Info_Dmp()
 
   use stdalloc, only: mma_allocate, mma_deallocate
+# ifdef _DEBUGPRINT_
   use Definitions, only: u6
+# endif
 
   integer(kind=iwp) :: i, j, lcDmp, nAkl, nAtoms, nAux, nAux2, nBasis, nBk, nExp, nFockOp, nFragCoor, nM1, nM2
   integer(kind=iwp), allocatable :: iDmp(:,:)

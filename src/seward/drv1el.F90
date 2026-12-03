@@ -58,7 +58,7 @@ use OneEl_Operators, only: OneEl_AMProd, OneEl_AngMom, OneEl_Attract, OneEl_Attr
                            OneEl_EMFR, OneEl_EMFR0, OneEl_FragProj, OneEl_Kinetic, OneEl_M1, OneEl_M2, OneEl_MAG, OneEl_MassVel, &
                            OneEl_Mltpl, OneEl_OMQ, OneEl_PP, OneEl_Prj, OneEl_pV, OneEl_pVp, OneEl_QpV, OneEl_SRO, OneEl_Velocity, &
                            OneEl_Vp, OneEl_Well, OneEl_XF
-use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymMon, iSymOrb, iSymPol
+use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymOrb, iSymPol
 use Gateway_global, only: Primitive_Pass, PrPrt, Short, SW_FileOrb
 use DKH_Info, only: BSS, DKroll
 use Sizes_of_Seward, only: S
@@ -88,8 +88,8 @@ character(len=8) :: Label
 ! CoorO: list of origins of the operator, one for each component
 integer(kind=iwp), allocatable :: ipList(:), OperC(:), OperI(:)
 real(kind=wp), allocatable :: CoorO(:), FragP(:), Nuc(:), OneHam(:), PtEl(:), PtNuc(:), SumEl(:), SumNuc(:)
-procedure(int_kernel) :: DMSInt, dTdmu_Int, KneInt_GIAO, MltInt_GIAO, NAInt_GIAO, P_Int
-procedure(int_mem) :: DMSMem, dTdmu_Mem, KneMem_GIAO, MltMem_GIAO, NAMem_GIAO, P_Mem
+procedure(int_kernel) :: DMSInt, dTdmu_Int, KneInt_GIAO, MltInt_GIAO, NAInt_GIAO
+procedure(int_mem) :: DMSMem, dTdmu_Mem, KneMem_GIAO, MltMem_GIAO, NAMem_GIAO
 integer(kind=iwp), external :: MltLbl, n2Tri
 #ifdef _FDE_
 ! Embedding
