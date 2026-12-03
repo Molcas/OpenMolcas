@@ -27,7 +27,8 @@ module k2_arrays
 !  this case picky will extract those elements and put them into
 !  this part of DeDe on the fly.
 
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -55,8 +56,6 @@ contains
 
 subroutine Create_BraKet_Base(nZeta)
 
-  use stdalloc, only: mma_allocate
-
   integer(kind=iwp), intent(in) :: nZeta
   integer(kind=iwp) :: Mem
 
@@ -70,16 +69,12 @@ end subroutine Create_BraKet_Base
 
 subroutine Destroy_BraKet_Base()
 
-  use stdalloc, only: mma_deallocate
-
   call mma_deallocate(BraKet_Base_R,safe='*')
   call mma_deallocate(BraKet_Base_I,safe='*')
 
 end subroutine Destroy_BraKet_Base
 
 subroutine Create_BraKet(nZeta,nEta)
-
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nZeta, nEta
   integer(kind=iwp) :: iE, iS

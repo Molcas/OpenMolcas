@@ -25,6 +25,8 @@ use scalapack_mod, only: GA_PDSYEVX_
 use caspt2_global, only: idBoriMat, LUSBT, LUSTD
 use caspt2_module, only: HZERO, IFDORTHO, IFMSCOUP, MAXIT, THRSHN
 use SC_NEVPT2, only: IDBMAT_NEVPT2
+use BLAS_wrappers, only: dscal_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6

@@ -43,6 +43,7 @@
 subroutine Cho_Dec_Qual(Diag,Lab,Q,Kab,iD,NumV,QDiag)
 
 use Cholesky, only: Cho_1Center, nQual, nSym, Span, ThrCom
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

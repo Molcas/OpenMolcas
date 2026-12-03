@@ -46,7 +46,6 @@ subroutine SpoolInp(LuSpool)
 !***********************************************************************
 
   use UnixInfo, only: ProgName
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(out) :: LuSpool
   integer(kind=iwp) :: iEnd

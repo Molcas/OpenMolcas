@@ -15,6 +15,7 @@ subroutine OLagFro1(NBSQT,nOLag,Trf,DFro,OLag)
 
 use caspt2_global, only: FIFA_all, if_FroSCF
 use caspt2_module, only: NBAS, NBAST, NDEL, NFRO, NISH, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp

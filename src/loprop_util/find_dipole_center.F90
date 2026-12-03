@@ -20,7 +20,7 @@ real(kind=wp), intent(out) :: t
 integer(kind=iwp), intent(in) :: iPlot
 integer(kind=iwp) :: i
 real(kind=wp) :: ax, bx, cx, Delta, E, fa, fb, fc, golden, R, r_best, r_best2, R_Test
-integer(kind=iwp) :: nSteps = 100
+integer(kind=iwp), parameter :: nSteps = 100
 real(kind=wp), parameter :: E_Threshold = 1.0e-12_wp, R_Threshold = 1.0e-12_wp
 logical(kind=iwp), parameter :: Absolute = .false.
 real(kind=wp), external :: Golden2, Multipole_Expansion

@@ -18,6 +18,7 @@ subroutine RdMx(RadMax,rExp,nExp,Cff,nCff,cdMax,EtMax)
 !             August '91                                               *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two, Three, Pi
 use Definitions, only: wp, iwp
 
@@ -27,7 +28,6 @@ integer(kind=iwp), intent(in) :: nExp, nCff
 real(kind=wp), intent(in) :: rExp(nExp), Cff(nExp,nCff)
 integer(kind=iwp) :: iExp
 real(kind=wp) :: Alpha, Beta, c, cc, Eta, Rho, ssss, Zeta
-real(kind=wp), external :: DDot_
 
 #ifdef _DEBUGPRINT_
 call RecPrt('rExp',' ',rExp,nExp,1)

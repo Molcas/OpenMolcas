@@ -28,6 +28,7 @@
 
 subroutine get_eigenvector(K,r,V)
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -38,7 +39,7 @@ real(kind=wp), intent(out) :: V(4)
 integer(kind=iwp) :: i, j
 real(kind=wp) :: n
 real(kind=wp), parameter :: thr = 1.0e-12_wp
-real(kind=wp), external :: cofactor, DDot_
+real(kind=wp), external :: cofactor
 
 ! Get the matrix K-rI
 K(1,1) = K(1,1)-r

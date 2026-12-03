@@ -14,6 +14,7 @@ subroutine Build_Mp2Dens(TriDens,nTriDens,MP2X_e,CMO,mSym,nOrbAll,Diagonalize)
 use Index_Functions, only: iTri, nTri_Elem
 use Data_Structures, only: V2
 use cOrbInf, only: nDel, nFro, nOcc, nOrb
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

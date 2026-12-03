@@ -17,6 +17,7 @@
 
 subroutine GetDiagScr(nScr,Mat,EigVal,nDim)
 
+use LAPACK_wrappers, only: dsyev_
 use Definitions, only: wp, iwp
 
 implicit none

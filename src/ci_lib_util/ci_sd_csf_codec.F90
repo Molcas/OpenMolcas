@@ -15,6 +15,7 @@ module CI_SD_CSF_Codec
   use stdalloc, only: mma_allocate, mma_deallocate
   use constants, only: Zero, One
   use sguga, only: SGS, SG_Mk_SDREO
+  use BLAS_wrappers, only: dgemm_
   use Definitions, only: wp, iwp, u6
   use CI_Verify_Options, only: CI_Verify
   implicit none

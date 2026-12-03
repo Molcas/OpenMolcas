@@ -15,6 +15,7 @@ use Index_Functions, only: nTri_Elem
 use mrci_global, only: IRC, IREST, IROW, ITER, LASTAD, LN, Lu_60, LUSYMB, NBITM3, NSM, NSYM, NVIR, NVIRT, SQ2, SQ2INV
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -32,7 +33,6 @@ real(kind=wp) :: COPI, CPL, CPLA, FAC, FACS, TERM
 logical(kind=iwp) :: Skip
 integer(kind=iwp), allocatable :: iBuf(:)
 real(kind=wp), allocatable :: Buf(:)
-real(kind=wp), external :: DDOT_
 
 call mma_allocate(Buf,NBITM3,label='Buf')
 call mma_allocate(iBuf,NBITM3+2,label='iBuf')

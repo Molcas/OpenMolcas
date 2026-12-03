@@ -41,6 +41,7 @@ use ipPage, only: ipclose, ipget, ipin, W
 use MCLR_Data, only: Hss, lDisp, LuTEMP, nConf1, nDensC, nHess
 use Orbital_Spaces, only: nSym
 use input_mclr, only: Coor, Debug, iMethod, lCalc, McKinley, nCSF, nDisp, nTPert
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -64,7 +65,6 @@ integer(kind=iwp), allocatable :: DegDisp(:), NrDisp(:)
 real(kind=wp), allocatable :: EG(:), ELEC(:), ELOUT(:), Hess(:), Hess2(:), Kap1(:), Kap2(:), RHss(:), rKap1(:), rKap2(:), sKap(:), &
                               Temp(:)
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

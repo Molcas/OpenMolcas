@@ -20,6 +20,7 @@ subroutine ChoMP2_GenE(iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddEx,LenE)
 !***********************************************************************
 
 use Cho_Tra, only: nSsh
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp

@@ -23,8 +23,8 @@ use Symmetry_Info, only: Mul
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
-use NEVPT2_E4, only: ixyzend, ixyzsta, NEVPT2_E4_contract1, NEVPT2_E4_contract2, NEVPT2_E4_XVEC, NEVPT2_E4_ZVEC, NXVEC, &
-                     NXY_work, nxyzdim, NZVEC
+use NEVPT2_E4, only: ixyzend, ixyzsta, NEVPT2_E4_contract1, NEVPT2_E4_contract2, NEVPT2_E4_XVEC, NEVPT2_E4_ZVEC, NXVEC, NXY_work, &
+                     nxyzdim, NZVEC
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, RtoB

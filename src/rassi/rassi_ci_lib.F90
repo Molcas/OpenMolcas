@@ -20,6 +20,16 @@
 !> densities of RASSI's determinant code (rassi_sd_util).
 module RASSI_CI_Lib
 
+use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib, only: CI_Lib_Basis_To_File, CI_Lib_Dens, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Faroald, &
+                  CI_Lib_File_To_Basis, CI_Lib_Transform
+use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
+use CI_Lib_Core, only: CI_Chk_Report_Dev
+use Cntrl, only: CILib, CILib_Kw
+use rassi_data, only: NASH, NISH, NOSH
+use Symmetry_Info, only: nIrrep
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -44,11 +54,7 @@ contains
 !> and hand it the active orbital spaces
 subroutine RASSI_CI_Lib_Init()
 
-  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Select, CI_Lib_SGUGA
-  use Cntrl, only: CILib
   use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
-  use rassi_data, only: NASH
-  use Symmetry_Info, only: nIrrep
 
   if (Lib_Ready) return
   if (CILib == 'FAROALD') then
@@ -95,9 +101,6 @@ end function RASSI_CI_Spin_Pair
 !> state; both share the determinant space.
 subroutine RASSI_CI_Det_Setup(iState,nSym,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHole1,nEle3)
 
-  use CI_Lib, only: CI_Lib_Det_Init, CI_Lib_Faroald
-  use CI_Lib_States, only: CI_Space_From_RAS
-
   integer(kind=iwp), intent(in) :: iState, nSym, nActE, MPlet, MSProj, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nEle3
 
   call RASSI_CI_Lib_Init()
@@ -112,8 +115,6 @@ end subroutine RASSI_CI_Det_Setup
 !> RASSI_CI_Pair_Close.
 subroutine RASSI_CI_Pair_Setup(iState,nSym,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
 
-  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is
-
   integer(kind=iwp), intent(in) :: iState, nSym, nActE, MPlet, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nEle3
 
   call RASSI_CI_Lib_Init()
@@ -124,10 +125,7 @@ end subroutine RASSI_CI_Pair_Setup
 !> Free the setup of RASSI_CI_Pair_Setup
 subroutine RASSI_CI_Pair_Close(iState)
 
-  use CI_Lib, only: CI_Lib_Det_Close
-  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is
   use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_States, only: CI_Space_Free
 
   integer(kind=iwp), intent(in) :: iState
 
@@ -141,9 +139,6 @@ end subroutine RASSI_CI_Pair_Close
 !> iState into the basis of the CI library (a signed permutation for
 !> Faroald, none for SGUGA; overlaps are unchanged)
 subroutine RASSI_CI_To_Basis(iState,LSym,nConf,CI)
-
-  use CI_Lib, only: CI_Lib_File_To_Basis
-  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is
 
   integer(kind=iwp), intent(in) :: iState, LSym, nConf
   real(kind=wp), intent(inout) :: CI(nConf)
@@ -194,14 +189,8 @@ end function RASSI_CI_Tra_Lib
 !> conserves S.
 subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
 
-  use CI_Lib, only: CI_Lib_Basis_To_File, CI_Lib_File_To_Basis, CI_Lib_Transform
-  use CI_Lib_Core, only: CI_Chk_Report_Dev
   use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_SGUGA
   use CI_Verify_Options, only: CI_Verify
-  use rassi_data, only: NASH, NISH, NOSH
-  use Symmetry_Info, only: nIrrep
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
 
   character(len=8), intent(in) :: WfTp
   integer(kind=iwp), intent(in) :: iState, LSym, nTra, nConf, Lib
@@ -294,8 +283,6 @@ end subroutine RASSI_CI_Transform
 !> active orbitals in symmetry order
 subroutine RASSI_CI_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,TDM1,TSDM1,WTDM1)
 
-  use CI_Lib, only: CI_Lib_Det_Dens
-
   integer(kind=iwp), intent(in) :: LSym1, MPlet1, MPlet2, MSProj, nDet1, LSym2, nDet2, nAsh
   real(kind=wp), intent(in) :: Det1(nDet1), Det2(nDet2)
   real(kind=wp), intent(out) :: TDM1(nAsh,nAsh), TSDM1(nAsh,nAsh), WTDM1(nAsh,nAsh)
@@ -308,9 +295,6 @@ end subroutine RASSI_CI_Det_TDM1
 !> MOLCAS_CI_VERIFY=SIGMA: the 1-TDMs of a spin pair from the determinant
 !> space of the CI library against RASSI's determinant code
 subroutine RASSI_CI_Check_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,TRAD,TRASD,WERD)
-
-  use CI_Lib_Core, only: CI_Chk_Report_Dev
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: LSym1, MPlet1, MPlet2, MSProj, nDet1, LSym2, nDet2, nAsh
   real(kind=wp), intent(in) :: Det1(nDet1), Det2(nDet2), TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
@@ -339,7 +323,6 @@ end subroutine RASSI_CI_Check_Det_TDM1
 subroutine RASSI_CI_WE(MPlet1,MPlet2,MSProj,nAsh,TSDM1,WTDM1)
 
   use wigner_util, only: dclebs
-  use Constants, only: Zero, One, Half
 
   integer(kind=iwp), intent(in) :: MPlet1, MPlet2, MSProj, nAsh
   real(kind=wp), intent(in) :: TSDM1(nAsh,nAsh)
@@ -363,8 +346,6 @@ end subroutine RASSI_CI_WE
 !> Overlap <1|2> of the CSF vectors CI1 (symmetry LSym1) and CI2 (LSym2) of
 !> one CI graph (zero between different symmetries)
 function RASSI_CI_Overlap(LSym1,nConf1,CI1,LSym2,nConf2,CI2) result(SIJ)
-
-  use Constants, only: Zero
 
   real(kind=wp) :: SIJ
   integer(kind=iwp), intent(in) :: LSym1, nConf1, LSym2, nConf2
@@ -392,8 +373,6 @@ end subroutine RASSI_CI_Count_Pair
 !> with RASSI_CILIB, which runs the existing tests)
 subroutine RASSI_CI_Report()
 
-  use Cntrl, only: CILib_Kw
-
   if (nLib_Pairs > 0) call Add_Info('RASSI_CILIB_PAIRS',[real(nLib_Pairs,kind=wp)],1,1)
   if (CILib_Kw .and. (nFaro_Vec > 0)) call Add_Info('RASSI_CILIB_FAROALD',[real(nFaro_Vec,kind=wp)],1,1)
   if (CILib_Kw .and. (nFaro_Tra > 0)) call Add_Info('RASSI_CILIB_FARO_TRA',[real(nFaro_Tra,kind=wp)],1,1)
@@ -408,8 +387,6 @@ end subroutine RASSI_CI_Report
 !>   WTDM1 = the reduced element of the triplet operator (as in MKTDM1),
 !> all square over the active orbitals in symmetry order
 subroutine RASSI_CI_TDM1(iState,LSym1,MPlet,MSProj,nConf1,CI1,LSym2,nConf2,CI2,nAsh,SIJ,TDM1,TSDM1,WTDM1)
-
-  use CI_Lib, only: CI_Lib_Dens
 
   integer(kind=iwp), intent(in) :: iState, LSym1, MPlet, MSProj, nConf1, LSym2, nConf2, nAsh
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2)
@@ -427,9 +404,6 @@ end subroutine RASSI_CI_TDM1
 !> MOLCAS_CI_VERIFY=SIGMA: compare the overlap and 1-TDMs of RASSI's
 !> determinant code (SIJ, TRAD, TRASD, WERD) with those of the CI library
 subroutine RASSI_CI_Check_TDM1(iState,LSym1,MPlet,MSProj,nConf1,CI1,LSym2,nConf2,CI2,nAsh,SIJ,TRAD,TRASD,WERD)
-
-  use CI_Lib_Core, only: CI_Chk_Report_Dev
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: iState, LSym1, MPlet, MSProj, nConf1, LSym2, nConf2, nAsh
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2), SIJ, TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
@@ -459,10 +433,7 @@ end subroutine RASSI_CI_Check_TDM1
 !> the diagonal elements tu = vx halved (for the contraction with TUVX)
 subroutine RASSI_CI_TDM2(iState,LSym1,nConf1,CI1,LSym2,nConf2,CI2,nAsh,nTDM2,TDM2)
 
-  use CI_Lib, only: CI_Lib_Dens
   use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Half
 
   integer(kind=iwp), intent(in) :: iState, LSym1, nConf1, LSym2, nConf2, nAsh, nTDM2
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2)
@@ -484,9 +455,6 @@ end subroutine RASSI_CI_TDM2
 !> MOLCAS_CI_VERIFY=SIGMA: compare the 2-TDM of RASSI's determinant code
 !> with that of the CI library
 subroutine RASSI_CI_Check_TDM2(iState,LSym1,nConf1,CI1,LSym2,nConf2,CI2,nAsh,nTDM2,TDM2)
-
-  use CI_Lib_Core, only: CI_Chk_Report_Dev
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: iState, LSym1, nConf1, LSym2, nConf2, nAsh, nTDM2
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2), TDM2(nTDM2)

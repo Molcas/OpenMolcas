@@ -16,6 +16,7 @@ subroutine mkangL0(Lmax,l1,l2,l3,l4,m1,m2,m3,m4,angintSO,angintOO,Lfirst,Llast,L
 !bs this routine mkangL0 = make angular factors for the L0-part
 !bs includes both, spin-same and spin-other-orbit parts.
 
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero, One, Four
 use Definitions, only: wp, iwp
 

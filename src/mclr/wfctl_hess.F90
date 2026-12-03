@@ -39,6 +39,7 @@ use Orbital_Spaces, only: nAsh, nSym
 use CI_Input, only: nRs2
 use input_mclr, only: Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nTPert, PotNuc, PT2, rIn_Ene, TimeDep
 use dmrginfo, only: DoDMRG, RGRAS2
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -68,7 +69,6 @@ real(kind=wp), allocatable :: Dens(:), dKappa(:), Kappa(:), Pens(:), rmoaa(:), S
                               Temp2(:), Temp3(:), Temp4(:)
 integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: IsFreeUnit, niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

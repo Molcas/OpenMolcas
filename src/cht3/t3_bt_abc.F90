@@ -13,6 +13,7 @@ subroutine t3_bt_abc(nug,ka,kb,kc,la,lb,lc,adim,bdim,cdim,N,noab,nnoab,lu,iasblo
                      t1aa,t1ba,t1ab,t1bb,t1ac,t1bc,t3a,t3b,ifvo)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: daxpy_, ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -29,7 +30,6 @@ logical(kind=iwp), intent(in) :: ifvo
 integer(kind=iwp) :: a, ac, b, c, ca, i, ias, iasai, iasbi, iasci, ij, ik, j, jk, k, nadim, nbdim, ncdim, nga_offset, ngb_offset, &
                      ngc_offset, nug_offset
 real(kind=wp) :: den, dena, denb, denc
-real(kind=wp), external :: ddot_
 
 !!write(u6,*) 'enter_abc enx,nga,ngb,ngc',nga,ngb,ngc,enx
 nadim = adim*bdim

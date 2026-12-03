@@ -45,6 +45,7 @@ use caspt2_module, only: nSym
 use Intgrl, only: IAD2M
 use trafo, only: IAD13, ISP, ISQ, ISR, ISS, LMOP2, LMOQ2, LMOR2, LMOS2, LTUPQ, NBP, NBPQ, NBQ, NBR, NBRS, NBS, NOCP, NOCQ, NOR, &
                  NOS, NPQ
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

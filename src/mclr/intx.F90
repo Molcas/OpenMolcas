@@ -16,6 +16,7 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: CMO, DspVec, G1t, ipCM, ipMat, ipMatLT, nA, nB, nDens, SWLbl
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: iMethod, nBas, nOrb, nTPert
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 

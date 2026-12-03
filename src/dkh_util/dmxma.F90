@@ -12,6 +12,7 @@
 subroutine dmxma(n,transa,transb,a,b,c,alpha)
 ! Square real matrices multiplication
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

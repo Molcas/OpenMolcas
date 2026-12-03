@@ -17,6 +17,7 @@ use Slapaf_Info, only: BMx, BSet, Curvilinear, Cx, HSet, iRef, KtB, Lbl, lOld, M
                        Redundant, Shift, Smmtrc, User_Def
 use Slapaf_procedures, only: Box, Hidden
 use UnixInfo, only: SuperName
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

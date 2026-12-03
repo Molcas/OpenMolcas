@@ -48,6 +48,7 @@ use External_Centers, only: XF
 use Gateway_global, only: PrPrt
 use Gateway_Info, only: PotNuc
 use rctfld_module, only: EPS, EPSINF, lMax, MM, rds
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 #ifdef _DEBUGPRINT_
 use Index_Functions, only: nTri_Elem
@@ -72,7 +73,6 @@ character(len=72) :: Label
 #endif
 real(kind=wp), allocatable :: QV(:,:), Vs(:,:)
 integer(kind=iwp), external :: IrrFnc, MltLbl
-real(kind=wp), external :: DDot_
 
 #include "macros.fh"
 unused_var(Dff)

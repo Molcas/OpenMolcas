@@ -11,12 +11,14 @@
 
 module fmm_boundary
 
-use fmm_global_paras, only: INTK, REALK, LUPRI, raw_mm_paras, fmm_planes, scheme_paras, Zero, One
+use fmm_global_paras, only: fmm_planes, raw_mm_paras, scheme_paras
 use fmm_utils, only: fmm_quit
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
-! Public procedures
+
 public :: fmm_opt_near_field
 
 contains
@@ -25,22 +27,16 @@ contains
 
 subroutine verify_planes(grid,planes)
 
-  implicit none
-  type(raw_mm_paras), intent(in)  :: grid(:)
+  type(raw_mm_paras), intent(in) :: grid(:)
   type(fmm_planes), intent(inout) :: planes
-
-  real(REALK), parameter :: THR = 1.0e-15_REALK
-  integer(INTK) :: i
+  integer(kind=iwp) :: i
+  real(kind=wp), parameter :: THR = 1.0e-15_wp
 
   do i=1,size(grid)
-    if (abs(grid(i)%cntr(1)-planes%xmin) > THR .and. &
-        abs(grid(i)%cntr(1)-planes%xmax) > THR .and. &
-        abs(grid(i)%cntr(2)-planes%ymin) > THR .and. &
-        abs(grid(i)%cntr(2)-planes%ymax) > THR .and. &
-        abs(grid(i)%cntr(3)-planes%zmin) > THR .and. &
-        abs(grid(i)%cntr(3)-planes%zmax) > THR) then
+    if ((abs(grid(i)%cntr(1)-planes%xmin) > THR) .and. (abs(grid(i)%cntr(1)-planes%xmax) > THR) .and. &
+        (abs(grid(i)%cntr(2)-planes%ymin) > THR) .and. (abs(grid(i)%cntr(2)-planes%ymax) > THR) .and. &
+        (abs(grid(i)%cntr(3)-planes%zmin) > THR) .and. (abs(grid(i)%cntr(3)-planes%zmax) > THR)) &
       call fmm_quit('boundary planes not // to coordinate axes!')
-    end if
   end do
 
 end subroutine verify_planes
@@ -49,18 +45,16 @@ end subroutine verify_planes
 
 subroutine get_boundary_planes(grid,planes)
 
-  implicit none
-  type(raw_mm_paras), intent(in)  :: grid(:)
+  type(raw_mm_paras), intent(in) :: grid(:)
   type(fmm_planes), intent(inout) :: planes
+  integer(kind=iwp) :: i
 
-  integer(INTK) :: i
-
-  planes%xmin = zero
-  planes%xmax = zero
-  planes%ymin = zero
-  planes%ymax = zero
-  planes%zmin = zero
-  planes%zmax = zero
+  planes%xmin = Zero
+  planes%xmax = Zero
+  planes%ymin = Zero
+  planes%ymax = Zero
+  planes%zmin = Zero
+  planes%zmax = Zero
   do i=1,size(grid)
     planes%xmin = min(planes%xmin,grid(i)%cntr(1))
     planes%xmax = max(planes%xmax,grid(i)%cntr(1))
@@ -76,14 +70,12 @@ end subroutine get_boundary_planes
 
 subroutine get_closest_approach(RHS,planes,gap)
 
-  implicit none
   type(raw_mm_paras), intent(in) :: RHS(:)
-  type(fmm_planes), intent(in)   :: planes
-  real(REALK), intent(out)       :: gap
+  type(fmm_planes), intent(in) :: planes
+  real(kind=wp), intent(out) :: gap
+  integer(kind=iwp) :: i
 
-  integer(INTK) :: i
-
-  gap = 1.0e10_REALK
+  gap = 1.0e10_wp
   do i=1,size(RHS)
     gap = min(gap,abs(RHS(i)%cntr(1)-planes%xmin))
     gap = min(gap,abs(RHS(i)%cntr(1)-planes%xmax))
@@ -99,17 +91,13 @@ end subroutine get_closest_approach
 
 subroutine fmm_opt_near_field(scheme,LHS,RHS)
 
-  use fmm_box_utils, only: fmm_deepest_level, fmm_branch, fmm_grain
+  use fmm_box_utils, only: fmm_branch, fmm_deepest_level, fmm_grain
 
-  implicit none
-  type(raw_mm_paras), intent(in)    :: LHS(:)
-  type(raw_mm_paras), intent(in)    :: RHS(:)
   type(scheme_paras), intent(inout) :: scheme
-
+  type(raw_mm_paras), intent(in) :: LHS(:), RHS(:)
+  integer(kind=iwp) :: branch
+  real(kind=wp) :: dummy, gap, grain
   type(fmm_planes) :: planes
-  real(REALK) :: gap, dummy
-  real(REALK) :: grain
-  integer(INTK) :: branch
 
   ! We have only considered branch-free algorithm
   if (.not. scheme%branch_free) return
@@ -117,18 +105,16 @@ subroutine fmm_opt_near_field(scheme,LHS,RHS)
   call get_boundary_planes(LHS,planes)
   call verify_planes(LHS,planes)
   call get_closest_approach(RHS,planes,gap)
-  write(LUPRI,'(a,es15.7)') ' Minimum distance to boundary =',gap
+  write(u6,'(a,es15.7)') ' Minimum distance to boundary =',gap
 
-  if (gap < scheme%extent_min) then
-    call fmm_quit('conflict between branch-free radius and boundary gap!')
-  end if
+  if (gap < scheme%extent_min) call fmm_quit('conflict between branch-free radius and boundary gap!')
 
   grain = fmm_grain(scheme,fmm_deepest_level(scheme))
-  branch = fmm_branch(dummy,one/grain)
+  branch = fmm_branch(dummy,One/grain)
 
   ! we choose this condition to skip the NF conservatively
   if (gap > (branch+2)*grain) then
-    write(LUPRI,*) 'There are no near-field interactions!'
+    write(u6,*) 'There are no near-field interactions!'
     scheme%include_near_field = .false.
   end if
 

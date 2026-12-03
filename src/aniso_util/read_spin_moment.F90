@@ -15,6 +15,7 @@
 
 subroutine read_spin_moment(DATA_FILE,n,moment,dbg)
 
+use BLAS_wrappers, only: dnrm2_, dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Ten, cZero
 use Definitions, only: wp, iwp, u6
@@ -27,7 +28,6 @@ integer(kind=iwp) :: i, j
 real(kind=wp), allocatable :: ri(:,:), rr(:,:)
 complex(kind=wp), allocatable :: M(:,:)
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
-real(kind=wp), external :: dnrm2_, dznrm2_
 logical(kind=iwp), external :: inquire_key_presence
 
 if (dbg) write(u6,*) 'ENTER read_spin_moment'

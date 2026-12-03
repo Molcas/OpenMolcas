@@ -14,6 +14,7 @@ subroutine Local_Properties(Coor,nAtoms,sq_Mu,nElem,Sq_Temp,Origin,iCenter,Ttot_
 
 use Index_Functions, only: iTri, nTri_Elem, nTri3_Elem1
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp

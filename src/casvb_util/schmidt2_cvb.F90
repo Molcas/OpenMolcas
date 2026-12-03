@@ -14,6 +14,7 @@
 
 subroutine schmidt2_cvb(c,sxc,nvec,sao,n,metr)
 
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(in) :: sao(*)
 integer(kind=iwp) :: i, j
 real(kind=wp), allocatable :: cnrm(:)
 real(kind=wp), parameter :: thresh = 1.0e-20_wp
-real(kind=wp), external :: ddot_
 
 call mma_allocate(cnrm,nvec,label='cnrm')
 do i=1,nvec

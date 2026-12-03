@@ -50,6 +50,7 @@
 
 subroutine OrbRot2(Rot,Cmo,iQ,iOrb,nBas,lMax,nCnC)
 
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
 

@@ -21,6 +21,7 @@ use cpf_global, only: IDENS, IRC, IREF0, IROW, ITER, LASTAD, LBUF, LN, LSYM, Lu_
                       NVIR, NVIRT, SQ2
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, RtoI
 
@@ -37,7 +38,6 @@ integer(kind=iwp) :: IADD10, IADR, ICHK, ICP1, ICP2, IFT, IJ, IJOLD, ILEN, IND, 
 real(kind=wp) :: COPI, ENPQ, FACS, FACW, FACWA, FACWB, SGN, TERM
 logical(kind=iwp) :: Skip
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 call MAI_INTERNAL(BUFIN)
 

@@ -15,6 +15,7 @@ use Index_Functions, only: nTri_Elem
 use MBPT2_Global, only: LuIntM
 use Symmetry_Info, only: Mul
 use cOrbInf, only: nExt, nOcc, nOrb, nSym
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half
 use Definitions, only: wp, iwp, u6
@@ -29,7 +30,6 @@ real(kind=wp) :: A, B, CKAL1, CKAL2, dVectorA(255), dVectorB(255), EDIF, EDIFIJ,
 logical(kind=iwp) :: DoCholesky
 real(kind=wp), allocatable :: AIBJ(:), AJBI(:), INT1(:), INT2(:)
 logical(kind=iwp), parameter :: Debug = .false.
-real(kind=wp), external :: ddot_
 
 SKAL2 = -huge(SKAL2)
 IAD13 = 0

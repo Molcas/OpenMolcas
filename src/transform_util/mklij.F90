@@ -22,6 +22,7 @@ subroutine MkLij(iSymI,iSymJ,iI,iJ,numV,Lij)
 !***********************************************************************
 
 use Cho_Tra, only: IfTest, nAsh, nIsh, TCVX
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6
 
 implicit none

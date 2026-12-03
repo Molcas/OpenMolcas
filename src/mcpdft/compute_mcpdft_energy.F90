@@ -23,24 +23,24 @@ use mspdftgrad, only: D1aoMS, D1SaoMS, DIDA, P2MOT
 use rasscf_global, only: IADR15, lRoots, NAC, NACPAR, NACPR2, PotNuc
 use rasscf_files, only: jobiph, jobold
 use Orbital_Spaces, only: nash, nbas, nish, norb, nsym, ntot1, ntot2
+use mcpdft_output, only: iPrGlb
+use PrintLevel, only: DEBUG
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
-use mcpdft_output, only: iPrGlb
-use PrintLevel, only: DEBUG
-
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(in) :: cmo(ntot2), e_mcscf(lroots)
 real(kind=wp), intent(out) :: e_states(lroots)
 integer(kind=iwp) :: charge, dmDisk, IAD19, IADR19(30), iJOB, iSA, isym, jroot, niaia, NQ
-real(kind=wp) :: e_ot, e_state, e_wfn, e_rf, e_rf_pot, e_rf_self, e_rf_state, lambda
+real(kind=wp) :: e_ot, e_rf, e_rf_pot, e_rf_self, e_rf_state, e_state, e_wfn, lambda
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: casdm1(:), casdm1s(:), Coul(:), dm1_cas(:), dm1_core(:), dm1s(:), folded_dm1(:), folded_dm1_cas(:), &
                               folded_dm1s(:), hcore(:), P2D(:), P2t(:), v_rf(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: get_charge
-real(kind=wp), external :: dDot_, energy_mcwfn
+real(kind=wp), external :: energy_mcwfn
 
 ! Molecular charge
 charge = get_charge()
@@ -71,7 +71,7 @@ if (iJOB == 1) then
 end if
 IADR19(:) = 0
 call IDaFile(JOBOLD,2,IADR19,15,IAD19)
-IADR15 = IADR19
+IADR15(:) = IADR19(:)
 dmDisk = IADR19(3)
 
 call mma_allocate(casdm1,NACPAR,Label='casdm1')
@@ -132,7 +132,7 @@ do jroot=1,lroots
 
   call Fold(nSym,nBas,dm1_core,folded_dm1)
   call Fold(nSym,nBas,dm1_cas,folded_dm1_cas)
-  folded_dm1(:) = folded_dm1(:)+folded_dm1_cas
+  folded_dm1(:) = folded_dm1(:)+folded_dm1_cas(:)
 
   call Fold(nSym,nBas,dm1s,folded_dm1s)
 

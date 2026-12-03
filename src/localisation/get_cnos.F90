@@ -19,6 +19,7 @@ subroutine Get_CNOs(irc,nIF,nRASO,xNrm)
 
 use Index_Functions, only: iTri, nTri_Elem
 use Localisation_globals, only: CMO, MxConstr, nBas, nConstr, nSym, Occ
+use BLAS_wrappers, only: daxpy_, dcopy_, ddot_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -36,7 +37,6 @@ character(len=62) :: Line
 integer(kind=iwp), allocatable :: Match(:,:)
 real(kind=wp), allocatable :: CMO_(:), CMO_ab(:), Corb(:), Da(:), Db(:), Occ_ab(:)
 integer(kind=iwp), external :: Cho_irange
-real(kind=wp), external :: ddot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

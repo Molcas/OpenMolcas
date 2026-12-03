@@ -39,6 +39,10 @@ use Index_Functions, only: nTri_Elem, nTri_Elem1
 use define_af, only: iTabMx
 use Integral_interfaces, only: prm_kernel
 use Molcas, only: MxAtom, Mxdbsc
+use BLAS_wrappers, only: daxpy_, ddot_, dgemm_
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dscal_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Six, Eight, Ten, Twelve
 use Definitions, only: wp, iwp, u6
@@ -61,7 +65,6 @@ real(kind=wp), allocatable :: C(:,:), E_R(:), EVal(:), EVec(:,:), FockOp_t(:,:),
 character(len=180), allocatable :: STDINP(:) ! CGGn
 character(len=*), parameter :: DefNm = 'basis_library'
 procedure(prm_kernel) :: KnEPrm, MltPrm, NAPrm
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

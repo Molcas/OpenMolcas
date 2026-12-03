@@ -78,12 +78,12 @@ call MKNEVE4(NLEV,NBAT,NBCT,Gact,BA,BC,iOffA,iOffC)
 ! The Delta tensors are not needed beyond MKNEVE4, so they are freed before the write-back copies.
 call NEVPT2_E4_Ydelta_Free()
 
-# ifdef _MOLCAS_MPP_
+#ifdef _MOLCAS_MPP_
 if (is_real_par()) then
   call GADGOP(BA,NBAT,'+')
   call GADGOP(BC,NBCT,'+')
 end if
-# endif
+#endif
 
 ! write on the disk by symmetry
 do ISYM=1,NSYM

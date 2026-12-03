@@ -14,6 +14,7 @@ subroutine Get_Density_Matrix(D,nBas1,nBas2,nBasMax,nBas,nSym,P,UserDen,PrintDen
 
 use Index_Functions, only: nTri_Elem
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6

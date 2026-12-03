@@ -13,6 +13,7 @@ subroutine Comp_F(h0,Ei,nBas,Delta_i,Energy,S,Refx,Originx)
 
 use Index_Functions, only: nTri_Elem
 use spool, only: disable_spool
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

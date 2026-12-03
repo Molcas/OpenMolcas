@@ -46,6 +46,7 @@
 subroutine dGeMM_Tri(TransA,TransB,m,n,k,alpha,A,ldA,B,ldB,beta,C,ldC)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

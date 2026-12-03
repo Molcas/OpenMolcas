@@ -17,8 +17,10 @@ module Basis_Info
 
 use define_af, only: iTabMx
 use Molcas, only: MxAO, Mxdbsc
+use BLAS_wrappers, only: dcopy_
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -192,8 +194,6 @@ contains
 
 subroutine Basis_Info_Init()
 
-  use Definitions, only: u6
-
 # include "macros.fh"
   unused_proc(mma_allocate(dbsc,[0,0]))
   unused_proc(mma_allocate(Shells,[0,0]))
@@ -239,8 +239,6 @@ end subroutine Basis_Info_Init
 
 subroutine Extend_Shells()
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   integer(kind=iwp) :: i, init, new
   type(Shell_Info), allocatable :: newShells(:)
 
@@ -281,11 +279,6 @@ end subroutine Extend_Shells
 !***********************************************************************
 
 subroutine Basis_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp) :: i, j, lcDmp, nAkl, nAtoms, nAux, nAux2, nBasis, nBk, nExp, nFockOp, nFragCoor, nM1, nM2
   integer(kind=iwp), allocatable :: iDmp(:,:)
@@ -558,9 +551,6 @@ end subroutine Basis_Info_Dmp
 !***********************************************************************
 
 subroutine Basis_Info_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
 
   integer(kind=iwp) :: i, j, lcDmp, Len1, Len2, nAkl, nAtoms, nAux, nAux2, nBasis, nBK, nExp, nFockOp, nFragCoor, nFragDens, &
                        nFragEner, nFragType, nM1, nM2
@@ -868,11 +858,6 @@ end subroutine Basis_Info_Get
 !***********************************************************************
 
 subroutine Basis_Info_Free()
-
-  use stdalloc, only: mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp) :: i
 

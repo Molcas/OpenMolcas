@@ -13,6 +13,7 @@ subroutine CHO_get_MO(iOK,nDen,nSym,nBas,nIsh,CM,MSQ)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use OneDat, only: sNoOri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

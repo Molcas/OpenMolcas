@@ -13,6 +13,7 @@ subroutine mc0c2a3b(rowa,cola,rowb,colb,rowc,colc,row,isum,col,a,b,c)
 ! C = C + A*B
 
 use chcc_global, only: mhkey
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

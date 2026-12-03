@@ -28,8 +28,9 @@
 module Block_Solver
 
 use AS_Solver, only: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Line_Len, AS_Problem_t, AS_Solver_t, AS_Unknown_Options
-use Block_Data, only: Do3RDM, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NRS2T, NSYM, ROTMAX, &
-                      STSYM, THRE
+use Block_Data, only: Do3RDM, Energy, HFOCC, iOrbTyp, ISPIN, lRoots, MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NRS2T, NSYM, &
+                      ROTMAX, STSYM, THRE
+use Block_Interface, only: BLOCK_DENSI_RASSCF, BlockCtl
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -103,7 +104,6 @@ subroutine Block_Setup(this,Problem,Options,iRc)
 end subroutine Block_Setup
 
 subroutine Block_Solve(this,Problem,Energy,Info)
-  use Block_Interface, only: BlockCtl
   class(Block_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -128,7 +128,6 @@ subroutine Block_Solve(this,Problem,Energy,Info)
 end subroutine Block_Solve
 
 subroutine Block_State_RDMs(this,iState,D,DS,P,PA)
-  use Block_Interface, only: BLOCK_DENSI_RASSCF
   class(Block_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
@@ -177,7 +176,6 @@ end subroutine Block_Finalize
 
 !> (Re)allocate the root energies of Block_Data (zero)
 subroutine Block_Energy_Alloc()
-  use Block_Data, only: Energy
   call mma_deallocate(Energy,safe='*')
   call mma_allocate(Energy,lRoots,Label='Block_Energy')
   Energy(:) = Zero
@@ -185,14 +183,12 @@ end subroutine Block_Energy_Alloc
 
 !> The root energies of the last BlockCtl call
 subroutine Block_Energy_Get(E)
-  use Block_Data, only: Energy
   real(kind=wp), intent(inout) :: E(:)
   E(1:lRoots) = Energy(1:lRoots)
 end subroutine Block_Energy_Get
 
 !> Free the root energies of Block_Data
 subroutine Block_Energy_Free()
-  use Block_Data, only: Energy
   call mma_deallocate(Energy,safe='*')
 end subroutine Block_Energy_Free
 

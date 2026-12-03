@@ -17,6 +17,7 @@ subroutine MakeDomainComplete(iDomain,f,S,T,Threshold,nBas_per_Atom,nBas_Start,n
 ! Purpose: Boughton-Pulay completeness check of an orbital domain.
 !          Extend domain as needed to obtain completeness.
 
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -31,7 +32,6 @@ logical(kind=iwp) :: Complete
 character(len=80) :: Txt
 real(kind=wp), allocatable :: Scr(:), Si(:,:), Sl(:,:), Ti(:)
 character(len=*), parameter :: SecNam = 'MakeDomainComplete'
-real(kind=wp), external :: ddot_
 
 nA = iDomain(0)
 f = Zero

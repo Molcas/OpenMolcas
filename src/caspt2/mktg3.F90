@@ -39,6 +39,7 @@ use caspt2_module, only: IASYM, ISCF, MxCI, NASHT
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -55,7 +56,6 @@ real(kind=wp) :: OCC, VAL
 integer(kind=iwp), allocatable :: P2LEV(:,:), TAG_S2(:)
 real(kind=wp), allocatable :: TG3BUF(:), TG3WRK(:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: DDot_
 
 ! Put in zeroes. Recognize special cases:
 OVL = One

@@ -39,6 +39,7 @@ use Basis_Info, only: nBas
 use Gateway_global, only: PrPrt
 use Integral_Interfaces, only: int_kernel, int_mem, OneEl_Integrals
 use rctfld_module, only: lRFCav, TK
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -62,7 +63,6 @@ real(kind=wp), allocatable :: C_Coor(:,:), Integrals(:)
 procedure(int_kernel) :: EFInt
 procedure(int_mem) :: EFMem
 integer(kind=iwp), external :: n2Tri
-real(kind=wp), external :: DDOt_
 
 !                                                                      *
 !***********************************************************************

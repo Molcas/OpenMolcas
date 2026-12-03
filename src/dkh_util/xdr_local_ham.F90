@@ -12,6 +12,7 @@
 subroutine XDR_Local_Ham(nbas,isize,jsize,imethod,paratyp,dkhorder,xorder,inS,inK,inV,inpVp,inUL,inUS,nbl,ibl,Lmap,DoFullLT,clight)
 ! Local (Atom/Block) relativistic transformation of Hamiltonian
 
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

@@ -497,7 +497,7 @@ if (iRC /= 0) then
   call Abend()
 end if
 
-V%A0(:) = V%A0+SS%A0
+V%A0(:) = V%A0(:)+SS%A0(:)
 
 call repmat(idbg,V%A0,H_temp)
 

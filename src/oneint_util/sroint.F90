@@ -31,6 +31,7 @@ use Center_Info, only: dc
 use Real_Spherical, only: ipSph, RSph
 use Symmetry_Info, only: iChTbl, nIrrep
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

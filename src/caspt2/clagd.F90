@@ -19,6 +19,7 @@ use caspt2_global, only: ipea_shift, LUSBT, LUSOLV
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: EASUM, EPSA, HZERO, NAES, NASUP, NINDEP, NISUP, NSYM, NTGEUES, NTGTUES, NTUES
 use BDerNEV, only: BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG
+use SUPERINDEX, only: MTGEU, MTGTU, MTU
 use SC_NEVPT2, only: SC_NEVPT2_CLagD, SC_prop
 #ifdef _MOLCAS_MPP_
 use caspt2_global, only: do_lindep, idSCMat, idSDMat, imag_shift, LUSTD, real_shift, sigma_p_epsilon
@@ -228,8 +229,6 @@ subroutine CLagDXA(NAS,BDER,SDER)
 end subroutine CLagDXA
 
 subroutine CLagDXB(NAS,BDER,SDER)
-
-  use SUPERINDEX, only: MTGEU, MTGTU
 
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)
@@ -468,8 +467,6 @@ end subroutine CLagDXC
 
 subroutine CLagDXD(NAS,BDER,SDER)
 
-  use SUPERINDEX, only: MTU
-
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)
   real(kind=wp), intent(inout) :: SDER(NAS,NAS)
@@ -606,8 +603,6 @@ subroutine CLagDXE(NAS,BDER,SDER)
 end subroutine CLagDXE
 
 subroutine CLagDXF(NAS,BDER,SDER)
-
-  use SUPERINDEX, only: MTGEU, MTGTU
 
   integer(kind=iwp), intent(in) :: NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS)

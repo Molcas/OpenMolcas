@@ -50,6 +50,8 @@
 !> orbital it overlaps most.
 module Active_Space_Check
 
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 

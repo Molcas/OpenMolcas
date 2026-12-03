@@ -49,6 +49,7 @@ use Para_Info, only: Is_Real_Par, nProcs
 #ifdef _OPENMP
 use omp_lib, only: omp_get_max_threads, omp_get_thread_num
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -122,7 +123,7 @@ integer(kind=iwp), parameter :: XHdr_Ver = 1, XHdr_iVer = 1, XHdr_iSym = 2, XHdr
 real(kind=wp), parameter :: FactCI = -Two, FactXI = Half, XHdr_Tol = 1.0e-12_wp
 character(len=*), parameter :: SECNAM = 'CHO_LK_MCLR'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
-real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
+real(kind=wp), external :: Cho_LK_ScreeningThreshold
 
 #include "warnings.h"
 

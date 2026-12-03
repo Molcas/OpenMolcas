@@ -47,6 +47,7 @@ use Grd_interface, only: grd_kernel, grd_mem
 use rctfld_module, only: lLangevin, lMax, lRF, nTS, PCM
 use Disp, only: HF_Force
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

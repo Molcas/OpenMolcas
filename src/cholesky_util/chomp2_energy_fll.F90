@@ -21,6 +21,7 @@ use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: ChoAlg, DecoMP2, iMatab, iT1am, LiMatij, lUnit_F, nBatch, nMatab, nMP2Vec, nOcc, nT1am, nVir, Wref
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

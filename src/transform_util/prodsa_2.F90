@@ -11,6 +11,7 @@
 
 subroutine ProdsA_2(AB,iA,iB,CMO,nMO,Y)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

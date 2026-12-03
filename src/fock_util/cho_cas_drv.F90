@@ -29,6 +29,7 @@ subroutine CHO_CAS_DRV(rc,W_CMO,DI,FI,DA1,FA,W_PWXY,TraOnly)
   use Fock_util_global, only: ALGO, Deco, dmpk, DoActive, DoLocK, Nscreen
   use rasscf_global, only: CBLBM, ExFac
   use Orbital_Spaces, only: NASH, NBAS, NBAS, NFRO, NISH, NORB, NSYM, NTOT2
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp, u6

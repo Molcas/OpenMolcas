@@ -12,6 +12,7 @@
 !#define _DEBUGPRINT_
 subroutine SorbCMOs(CMO,nCMO,nD,EOrb,Occ,nnB,nBas,nOrb,nSym)
 
+use BLAS_wrappers, only: dswap_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

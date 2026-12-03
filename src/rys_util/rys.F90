@@ -40,6 +40,7 @@ use vRys_RW, only: nMxRys
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
 use Breit, only: nOrdOp
 use Index_Functions, only: iTri
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6
 
 implicit none

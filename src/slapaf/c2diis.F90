@@ -26,6 +26,8 @@ subroutine C2DIIS(q,nInter,nIter,dq,H,g,error,B,RHS,Scrt1,nScrt1,nFix,iP)
 
 use Index_Functions, only: iTri
 use Slapaf_Info, only: iOptC
+use BLAS_wrappers, only: ddot_
+use LAPACK_wrappers, only: dpotrf_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Five, Ten
 use Definitions, only: wp, iwp, u6
@@ -40,7 +42,6 @@ integer(kind=iwp) :: i, ii, iIter, iOff, iRc, iSave, iVec, iVec_old, j, MaxWdw, 
 real(kind=wp) :: Alpha, c2_new, c2_old, ee_new, ee_old, Err1, Err2, t1, t2, ThrCff, Thrhld, ThrLdp
 logical(kind=iwp) :: Fail
 real(kind=wp), allocatable :: A(:,:)
-real(kind=wp), external :: DDot_
 
 Error(:,:) = Zero
 

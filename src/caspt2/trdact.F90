@@ -30,6 +30,7 @@ use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: IDTCEX, LUCIEX
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: iASym, iSCF, jState, MxCI, nAes, nAshT, nAshT, nConf, nSym
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -42,7 +43,6 @@ real(kind=wp) :: OCCNUM, OP0, SCP
 integer(kind=iwp), allocatable :: IATOG(:)
 real(kind=wp), allocatable :: TRDCI(:), TRDOP1(:), TRDOP2(:), TRDOP3(:), TRDSGM(:), TRDTMP(:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: DDOT_
 
 ! (1): Compute a representation of the operator PCAS*W1T*W2
 NOP1 = NASHT**2

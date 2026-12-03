@@ -23,6 +23,7 @@ subroutine HCOUP_BLK(ICASE,ISYM,NAS,IISTA,IIEND,V1,nV1,V2,nV2,OVL,HEBLK,TG1,TG2,
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use SUPERINDEX, only: MTGEU, MTGTU, MTU, MTUV
 use caspt2_module, only: NAES, NTGEUES, NTGTUES, NTUES, NTUVES
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two, Four, Eight
 use Definitions, only: wp, iwp
 
@@ -33,7 +34,6 @@ real(kind=wp), intent(out) :: HEBLK
 integer(kind=iwp) :: IAS, IAS1, IAS2, IASABS, IND1, IND2, IND3, ITABS, ITG3, IUABS, IVABS, IXABS, IYABS, IZABS, JAS, JAS1, JAS2, &
                      JASABS, JND1, JND2, JND3, NAS1, NISBLK
 real(kind=wp) :: GUTXY, GUY, SA, SBM, SBP, SBtuxy, SBtuyx, SC, SD11, SD12, SD21, SD22, SE, SFM, SFP, SFtuxy, SFtuyx, SG, TMP
-real(kind=wp), external :: DDot_
 
 ! The dimension of TG3 is NTG3=(NASHT**2+2 over 3)
 

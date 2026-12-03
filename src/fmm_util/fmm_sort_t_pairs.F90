@@ -19,16 +19,16 @@ module fmm_sort_T_pairs
 !     (b) T-vector component
 !     (c) T-vector modulus (ratio)
 
-use fmm_global_paras, only: INTK, REALK, T_pair_single
+use fmm_global_paras, only: T_pair_single
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_quicksort_wrt_RHS, &
-          fmm_quicksort_wrt_vector, &
-          fmm_quicksort_wrt_ratio
 
 ! criteria for switching from Quicksort to Insertion-Sort algorithms
-integer(INTK), parameter :: quicksort_CUTOFF = 10
+integer(kind=iwp), parameter :: quicksort_CUTOFF = 10
+
+public :: fmm_quicksort_wrt_ratio, fmm_quicksort_wrt_RHS, fmm_quicksort_wrt_vector
 
 contains
 
@@ -36,10 +36,9 @@ contains
 
 subroutine insertion_sort_wrt_RHS(arr)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
+  integer(kind=iwp) :: i, j
   type(T_pair_single) :: tmp
-  integer(INTK) :: i, j
 
   iloop: do i=1,size(arr)
     tmp = arr(i)
@@ -60,9 +59,8 @@ end subroutine insertion_sort_wrt_RHS
 
 subroutine RHS_swap_elements(arr,i,j)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: i, j
+  integer(kind=iwp), intent(in) :: i, j
   type(T_pair_single) :: tmp
 
   tmp = arr(i)
@@ -78,11 +76,10 @@ end subroutine RHS_swap_elements
 
 function RHS_median_of_three(arr,left,right)
 
-  implicit none
+  integer(kind=iwp) :: RHS_median_of_three
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: left, right
-  integer(INTK) :: RHS_median_of_three
-  integer(INTK) :: cntr
+  integer(kind=iwp), intent(in) :: left, right
+  integer(kind=iwp) :: cntr
 
   cntr = (left+right)/2
 
@@ -99,11 +96,8 @@ end function RHS_median_of_three
 
 recursive subroutine fmm_quicksort_wrt_RHS(arr)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-
-  integer(INTK) :: left, right
-  integer(INTK) :: i, j, pivot
+  integer(kind=iwp) :: i, j, left, pivot, right
 
   left = 1
   right = size(arr)
@@ -153,12 +147,10 @@ end subroutine fmm_quicksort_wrt_RHS
 
 subroutine insertion_sort_wrt_vector(arr,xyz)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: xyz
-
+  integer(kind=iwp), intent(in) :: xyz
+  integer(kind=iwp) :: i, j
   type(T_pair_single) :: tmp
-  integer(INTK) :: i, j
 
   iloop: do i=1,size(arr)
     tmp = arr(i)
@@ -181,9 +173,8 @@ end subroutine insertion_sort_wrt_vector
 
 subroutine vector_swap_elements(arr,i,j)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: i, j
+  integer(kind=iwp), intent(in) :: i, j
   type(T_pair_single) :: tmp
 
   tmp = arr(i)
@@ -199,13 +190,10 @@ end subroutine vector_swap_elements
 
 function vector_median_of_three(arr,left,right,xyz)
 
-  implicit none
+  real(kind=wp) :: vector_median_of_three
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: left, right
-  integer(INTK), intent(in)          :: xyz
-
-  real(REALK) :: vector_median_of_three
-  integer(INTK) :: cntr
+  integer(kind=iwp), intent(in) :: left, right, xyz
+  integer(kind=iwp) :: cntr
 
   cntr = (left+right)/2
 
@@ -222,13 +210,10 @@ end function vector_median_of_three
 
 recursive subroutine fmm_quicksort_wrt_vector(arr,xyz)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: xyz
-
-  integer(INTK) :: left, right
-  integer(INTK) :: i, j
-  real(REALK) :: pivot
+  integer(kind=iwp), intent(in) :: xyz
+  integer(kind=iwp) :: i, j, left, right
+  real(kind=wp) :: pivot
 
   left = 1
   right = size(arr)
@@ -278,11 +263,9 @@ end subroutine fmm_quicksort_wrt_vector
 
 subroutine insertion_sort_wrt_ratio(arr)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-
+  integer(kind=iwp) :: i, j
   type(T_pair_single) :: tmp
-  integer(INTK) :: i, j
 
   iloop: do i=1,size(arr)
     tmp = arr(i)
@@ -305,9 +288,8 @@ end subroutine insertion_sort_wrt_ratio
 
 subroutine ratio_swap_elements(arr,i,j)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: i, j
+  integer(kind=iwp), intent(in) :: i, j
   type(T_pair_single) :: tmp
 
   tmp = arr(i)
@@ -323,12 +305,10 @@ end subroutine ratio_swap_elements
 
 function ratio_median_of_three(arr,left,right)
 
-  implicit none
+  real(kind=wp) :: ratio_median_of_three
   type(T_pair_single), intent(inout) :: arr(:)
-  integer(INTK), intent(in)          :: left, right
-
-  real(REALK) :: ratio_median_of_three
-  integer(INTK) :: cntr
+  integer(kind=iwp), intent(in) :: left, right
+  integer(kind=iwp) :: cntr
 
   cntr = (left+right)/2
 
@@ -345,12 +325,9 @@ end function ratio_median_of_three
 
 recursive subroutine fmm_quicksort_wrt_ratio(arr)
 
-  implicit none
   type(T_pair_single), intent(inout) :: arr(:)
-
-  integer(INTK) :: left, right
-  integer(INTK) :: i, j
-  real(REALK) :: pivot
+  integer(kind=iwp) :: i, j, left, right
+  real(kind=wp) :: pivot
 
   left = 1
   right = size(arr)

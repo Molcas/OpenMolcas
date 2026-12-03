@@ -34,6 +34,7 @@ use Index_Functions, only: nTri_Elem, nTri3_Elem1
 use Sizes_of_Seward, only: S
 use Gateway_Info, only: CoM, PAX, Prin, rMI, TMass
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Eight, Half, auTocm, auToHz, uToau
 use Definitions, only: wp, iwp, u6

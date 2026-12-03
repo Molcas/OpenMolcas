@@ -15,6 +15,7 @@ use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipin, W
 use MCLR_Data, only: FANCY_PRECONDITIONER, ipCI, ipDia, nConf1
 use input_mclr, only: ERASSCF, nCSF, nRoots, Weight
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
@@ -27,7 +28,6 @@ real(kind=wp), intent(in) :: S(nRoots,nRoots,nRoots)
 integer(kind=iwp) :: iR, jR, k, n
 real(kind=wp) :: alpha(nRoots), rcoeff(nRoots)
 real(kind=wp), allocatable :: den(:,:), Tmp(:)
-real(kind=wp), external :: DDot_
 
 !                                  -1           -1
 !                             (H -E) |0><0|(H -E) |Sigma>

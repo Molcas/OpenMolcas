@@ -19,6 +19,7 @@ use frenkel_global_vars, only: doexch, eNucB, iTyp, labb, VNucB
 use Cntrl, only: MLTPLT, NSTATE
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: CHFRACMEM, NASHT, NBASF, NCMO, NTDMAB, NTDMZZ
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
@@ -39,7 +40,6 @@ real(kind=wp), allocatable :: STDMZZ_mtx(:,:), STDMZZ_new(:), TDMZZ_mtx(:,:), TD
 integer(kind=iwp) :: a, K
 #endif
 integer(kind=iwp), external :: isFreeUnit
-real(kind=wp), external :: DDot_
 
 !write(u6,*) 'MLTPL', MLTPLT(1)
 ! Write number of states in files, since they can differ on monomers

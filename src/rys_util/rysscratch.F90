@@ -16,7 +16,9 @@
 module RysScratch
 ! Compute Rys roots and weights from scratch
 
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Four, Five, Half, Quart
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -43,10 +45,6 @@ contains
 ! Different sets of roots and weights are computed
 
 subroutine SetAux(eps)
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One, Four, Half, Quart
-  use Definitions, only: u6
 
   real(kind=wp), intent(in) :: eps
   integer(kind=iwp) :: Err, i, j, maux
@@ -80,8 +78,6 @@ end subroutine SetAux
 
 subroutine UnSetAux()
 
-  use stdalloc, only: mma_deallocate
-
   call mma_deallocate(Leg_r,safe='*')
   call mma_deallocate(Leg_w,safe='*')
 
@@ -96,9 +92,6 @@ subroutine RysRtsWgh(TValues,nT,Roots,Weights,Order)
 
   use vRys_RW, only: HerR2, HerW2, iHerR2, iHerW2
   use Gateway_global, only: asymptotic_Rys
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Five
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nT, Order
   real(kind=wp), intent(in) :: TValues(nT)
@@ -192,9 +185,6 @@ subroutine GaussQuad(n,alpha,beta,eps,roots,weights,ierr)
 !                      i-th eigenvalue, equal to  -1  if  n  is not in
 !                      range, and equal to  -2  if one of the beta's is
 !                      negative.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two
 
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: alpha(n), beta(n), eps
@@ -357,9 +347,6 @@ subroutine Lanczos(n,ncap,x,w,alpha,beta,ierr)
 ! instability developing. (See W. Gautschi, "Is the recurrence relation
 ! for orthogonal polynomials always stable?", BIT, 1993, to appear.)
 ! In that case, the routine  lancz  should be used.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
 
   integer(kind=iwp), intent(in) :: n, ncap
   real(kind=wp), intent(in) :: x(ncap), w(ncap)

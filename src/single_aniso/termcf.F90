@@ -37,6 +37,7 @@ subroutine termCF(ANGMOM,AMFI,ESFS,ldimcf,d,maxes2,iopt,nlanth,iprint)
 use wigner_util, only: wcg_real
 use Constants, only: One, Two, Half
 #endif
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, Onei, auTocm
 use Definitions, only: wp, iwp, u6

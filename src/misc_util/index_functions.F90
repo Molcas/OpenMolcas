@@ -11,6 +11,7 @@
 
 module Index_Functions
 
+use Constants, only: Seven, Eight
 use Definitions, only: iwp
 
 implicit none
@@ -64,7 +65,6 @@ end function C3_Ind3
 
 ! Inverse of C_Ind3: from the index and l, return lx, ly, lz
 pure function C_Ind3_Rev(lxyz,l)
-  use Constants, only: Seven, Eight
   integer(kind=iwp) :: C_Ind3_Rev(3)
   integer(kind=iwp), intent(in) :: lxyz, l
   integer(kind=iwp) :: lx, ly, lyz, lz
@@ -99,7 +99,6 @@ end function nTri_Elem1
 
 ! Inverse of nTri_Elem: returns the minimum x such that nTri_Elem(x) >= n
 elemental function nTri_Elem_Rev(n)
-  use Constants, only: Seven, Eight
   integer(kind=iwp) :: nTri_Elem_Rev
   integer(kind=iwp), intent(in) :: n
   nTri_Elem_Rev = (int(sqrt(Eight*n-Seven),kind=iwp)+1)/2
@@ -147,7 +146,6 @@ end function iTri
 
 ! Inverse of iTri: from the index, return i and j
 pure function iTri_Rev(ij)
-  use Constants, only: Seven, Eight
   integer(kind=iwp) :: iTri_Rev(2)
   integer(kind=iwp), intent(in) :: ij
   integer(kind=iwp) :: i, j

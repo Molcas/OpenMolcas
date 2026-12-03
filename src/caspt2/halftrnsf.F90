@@ -52,6 +52,7 @@ subroutine HALFTRNSF(irc,scr,lscr,jVref,JVEC1,JNUM,NUMV,JSYM,JREDC,CMO,NCMO,ISTA
 
 use Symmetry_Info, only: Mul
 use Cholesky, only: iBas, iiBstR, IndRed, InfVec, iRS2F, nBas, nDimRS, nnBstR, nSym
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 

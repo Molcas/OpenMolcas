@@ -32,6 +32,7 @@ subroutine RS_RFO_SCF(g,nInter,dq,UpMeth,dqdq,dqHdq,StepMax_Seed,Step_Trunc,ValM
 !***********************************************************************
 
 use InfSCF, only: IterSO, kOptim
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Pi
 use Definitions, only: wp, iwp
@@ -53,7 +54,6 @@ logical(kind=iwp) :: Iterate, Restart, Unreliable
 real(kind=wp), allocatable :: Tmp(:), Val(:), Vec(:,:)
 integer(kind=iwp), parameter :: IterMx = 20
 real(kind=wp), parameter :: Step_Factor = Three, StepMax_Min = 1.0e-2_wp, Thr = 1.0e-4_wp
-real(kind=wp), external :: DDot_
 
 UpMeth = 'RS-RFO'
 Step_Trunc = ' '

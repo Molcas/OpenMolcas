@@ -17,6 +17,8 @@ module libxc_parameters
 use xc_f03_lib_m, only: XC_CORRELATION, XC_EXCHANGE, xc_f03_aux_func_ids, xc_f03_aux_func_weights, xc_f03_func_end, &
                         xc_f03_func_get_info, xc_f03_func_info_get_kind, xc_f03_func_info_get_n_ext_params, xc_f03_func_info_t, &
                         xc_f03_func_init, xc_f03_func_set_ext_params, xc_f03_func_t, xc_f03_num_aux_funcs
+use nq_Grid, only: F_xc, F_xca, F_xcb, l_casdft, vLapl, vRho, vSigma, vTau
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, LibxcInt
 
@@ -45,7 +47,6 @@ contains
 !                                                                      *
 subroutine Initiate_Libxc_functionals(nD)
 
-  use nq_Grid, only: l_casdft
   use KSDFT_Info, only: CoefR, CoefX
 
   integer(kind=iwp), intent(in) :: nD
@@ -103,8 +104,6 @@ end subroutine Remove_Libxc_functionals
 !***********************************************************************
 !                                                                      *
 subroutine libxc_functionals(mGrid,nD)
-
-  use nq_Grid, only: F_xc, F_xca, F_xcb, l_casdft, vLapl, vRho, vSigma, vTau
 
   integer(kind=iwp), intent(in) :: mGrid, nD
   integer(kind=iwp) :: iFunc
@@ -169,8 +168,6 @@ end subroutine Set_External_Params
 ! they are kept on the RunFile as [number of functions, parameters per function, values].
 subroutine Put_External_Params()
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   integer(kind=iwp) :: nF, nP
   real(kind=wp), allocatable :: Flat(:)
 
@@ -198,8 +195,6 @@ end subroutine Clear_External_Params
 !***********************************************************************
 !                                                                      *
 subroutine Get_External_Params()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: nF, nFlat, nP
   logical(kind=iwp) :: Found
@@ -229,8 +224,6 @@ end subroutine Get_External_Params
 !***********************************************************************
 !                                                                      *
 subroutine Free_External_Params()
-
-  use stdalloc, only: mma_deallocate
 
   if (allocated(FuncExtParams)) call mma_deallocate(FuncExtParams)
   lExtParams = .false.

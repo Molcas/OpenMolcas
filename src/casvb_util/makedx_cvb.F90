@@ -16,6 +16,7 @@ subroutine makedx_cvb(dx,nparm,ioptc,heigvec,heigval,dxp,gradp,w2,close2conv,npo
                       alfa)
 
 use casvb_global, only: alftol, cnrm, cnrmtol, eigwrngtol, exp12tol, expct, form2AF, formAD, formAF, grdwrngtol, hh, ip
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -28,7 +29,6 @@ real(kind=wp), intent(inout) :: dxp(nparm)
 logical(kind=iwp), intent(in) :: close2conv, scalesmall, wrongstat, opth
 integer(kind=iwp) :: i
 real(kind=wp) :: exp1, exp2
-real(kind=wp), external :: dnrm2_
 
 alfa = alfastart
 ! << Update is small >>

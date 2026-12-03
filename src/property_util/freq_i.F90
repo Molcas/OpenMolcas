@@ -11,6 +11,7 @@
 
 subroutine FREQ_i(nX,H,mass,EVec,EVal,iNeg)
 
+use BLAS_wrappers, only: ddot_, dscal_, dswap_
 use Constants, only: Zero, One, autocm
 use Definitions, only: wp, iwp
 
@@ -22,7 +23,6 @@ real(kind=wp), intent(out) :: EVec(2*nX,nX), EVal(2*nX)
 integer(kind=iwp), intent(out) :: iNeg
 integer(kind=iwp) :: i, iHarm, ii, iOpt, iprint, j, jHarm
 real(kind=wp) :: r2, rlow, temp
-real(kind=wp), external :: DDot_
 
 iprint = 0
 do i=1,nX

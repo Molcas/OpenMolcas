@@ -21,6 +21,7 @@ subroutine ChoMP2_MOReOrd(CMO,COcc,CVir)
 
 use Cholesky, only: nBas, nSym
 use ChoMP2, only: iAOVir, iT1AOT, nFro, nOcc, nVir
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"

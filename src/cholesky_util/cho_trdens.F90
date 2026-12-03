@@ -20,6 +20,10 @@ subroutine CHO_TRDENS(irc,DLT,Salpha,istate,jstate,iType,DoExch,labB)
 
 use Cholesky, only: InfVec, nBas, nDimRS, nSym, NumCho, timings
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
+use BLAS_wrappers, only: dgemv_
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -41,9 +45,6 @@ type(SBA_Type), target :: Ya(1)
 real(kind=wp), allocatable :: Drs(:), Frs(:), Lrs(:), VJ(:)
 character(len=*), parameter :: SECNAM = 'CHO_TRDENS'
 integer(kind=iwp), external :: isFreeUnit
-#ifdef _DEBUGPRINT_
-real(kind=wp), external :: ddot_
-#endif
 
 irc = 0
 

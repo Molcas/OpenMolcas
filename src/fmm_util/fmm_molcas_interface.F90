@@ -11,15 +11,13 @@
 
 !subroutine fmm_call_car_to_sph(CarMoms,SphMoms,ndim,LMAX)
 !
-!  use fmm_global_paras, only: INTK, REALK
-!  use fmm_car_to_sph, only: fmm_init_car_to_sph, &
-!                            fmm_free_car_to_sph, &
-!                            fmm_transform_car_to_sph
+!  use fmm_car_to_sph, only: fmm_init_car_to_sph, fmm_free_car_to_sph, fmm_transform_car_to_sph
+!  use Definitions only: wp, iwp
 !
 !  implicit none
-!  integer(INTK), intent(in) :: ndim, LMAX
-!  real(REALK), intent(in)   :: CarMoms(ndim,(LMAX+1)*(LMAX+2)/2,0:LMAX)
-!  real(REALK), intent(out)  :: SphMoms(ndim,2*LMAX+1,0:LMAX)
+!  integer(kind=iwp), intent(in) :: ndim, LMAX
+!  real(kind=wp), intent(in) :: CarMoms(ndim,(LMAX+1)*(LMAX+2)/2,0:LMAX)
+!  real(kind=wp), intent(out) :: SphMoms(ndim,2*LMAX+1,0:LMAX)
 !
 !  call fmm_init_car_to_sph(LMAX)
 !  call fmm_transform_car_to_sph(CarMoms,SphMoms,ndim,LMAX)
@@ -33,13 +31,13 @@ subroutine fmm_call_get_J_matrix(ndim,nBas,dens,Fock)
 
 #include "macros.fh"
 
-use fmm_global_paras, only: INTK, REALK
 !use fmm_interface, only: fmm_get_J_matrix
+use Definitions, only: wp, iwp
 
 implicit none
-integer(INTK), intent(in)  :: ndim, nBas
-real(REALK), intent(in)    :: dens(ndim)
-real(REALK), intent(inout) :: Fock(ndim)
+integer(kind=iwp), intent(in) :: ndim, nBas
+real(kind=wp), intent(in) :: dens(ndim)
+real(kind=wp), intent(inout) :: Fock(ndim)
 
 unused_var(nBas)
 unused_var(dens)
