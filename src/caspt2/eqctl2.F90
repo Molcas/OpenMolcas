@@ -31,7 +31,7 @@ use PrintLevel, only: INSANE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
-use Schur_Solver, only: DirectH, DirectH_Grad, Schur_DirectH_Begin, Schur_DirectH_End
+use Schur_Solver, only: DirectH, DirectH_Keep, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
 use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
@@ -45,7 +45,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(inout) :: ICONV
-integer(kind=iwp) :: ICASE, ISYM, LAXITY
+integer(kind=iwp) :: ICASE, ISYM, IVECH, LAXITY
 real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 integer(kind=iwp), external :: Cho_X_GetTol
 
@@ -161,34 +161,33 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 call IO_Stamp('S/B matrices, H0 diagonals')
 call RHS_INIT()
 ! Direct case H (keyword HDIRect): from here to Schur_DirectH_End case H is kept in memory only
-if (iStpGrd == 1) call Schur_DirectH_Begin()
+call Schur_DirectH_Begin()
 ! at this point LUSOLV is not used as a temporary disk anymore, so it's
 ! safe to initialize it (safe to write zeros to LUSOLV or delete it)
 
 ! Set up right-hand side matrix elements.
 if (Do_SC) call SC_NEVPT2_NINDEP(1)
+! With direct case H (HDIRect) case H goes to the in-core blocks of Sigma_Passes instead of IVECW
+IVECH = IVECW
+if (DirectH) IVECH = iVecHCore
 if (IfChol .and. (iALGO == 1)) then
   if (RHSDIRECT) then
     if (NSYM == 1) then
-      call RHSOD_NOSYM(IVECW)
+      call RHSOD_NOSYM(IVECW,IVECH)
     else
-      call RHSOD(IVECW)
+      call RHSOD(IVECW,IVECH)
     end if
 # ifdef _MOLCAS_MPP_
   else if (iParRHS == 4) then
     ! every stripe of every block is written in full, no need to zero first
-    call RHSALL2_STRIPED(IVECW)
+    call RHSALL2_STRIPED(IVECW,IVECH)
 # endif
   else
     call RHS_ZERO(IVECW)
-    if (DirectH) then
-      call RHSALL2(IVECW,iVecHCore)
-    else
-      call RHSALL2(IVECW,IVECW)
-    end if
+    call RHSALL2(IVECW,IVECH)
   end if
 else
-  call MKRHS(IVECW)
+  call MKRHS(IVECW,IVECH)
 end if
 if (Do_SC) call SC_NEVPT2_NINDEP(2)
 call IO_Stamp('RHS construction')
@@ -234,6 +233,8 @@ if (do_FIC) then
   if (iStpGrd == 1) call PCG(ICONV)
   if (iStpGrd == 2) then
     call RHS_ZERO(IVECR)
+    ! Direct case H: x_H was not saved by the first pass
+    if (DirectH) call Schur_XH_Regen()
     ICONV = 0
     !! Just for verification
     LAXITY = 8
@@ -266,10 +267,11 @@ if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
   if (IPRGLB >= USUAL) call H0SPCT()
 end if
 call IO_Stamp('Denominator report')
-! Always called (except for a gradient with direct case H, where CASPT2 calls it after DENS): frees the
+! Always called (except when direct case H keeps x_H for a gradient or properties, where CASPT2 calls it
+! after PRPCTL): frees the
 ! direct-H data if Schur_DirectH_Begin set it up (a no-op otherwise, also when Begin was skipped for
 ! iStpGrd /= 1) and checks that the vector utilities handle all cases again
-if (.not. DirectH_Grad) call Schur_DirectH_End()
+if (.not. DirectH_Keep) call Schur_DirectH_End()
 
 call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)

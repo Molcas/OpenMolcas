@@ -1740,12 +1740,14 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
 # ifdef _MOLCAS_MPP_
   use caspt2_global, only: LURHS
   use caspt2_module, only: IOFFRHS
+  use EQSOLV, only: HOnDisk, iCaseH1
+  use Schur_Solver, only: Schur_H_Handle
 # endif
 
   integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
   integer(kind=iwp), intent(out) :: ipT
 # ifdef _MOLCAS_MPP_
-  integer(kind=iwp) :: IDISK, IHI, ILO, IOFF, JEND, JHI, JLO, JSTA, NCOLMX, NLOC, NSEND
+  integer(kind=iwp) :: IDISK, IHI, ILO, IOFF, JEND, JHI, JLO, JSTA, lg_H, NCOLMX, NLOC, NSEND
   real(kind=wp), allocatable :: TLOC(:)
 # endif
 
@@ -1754,7 +1756,13 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
   ipT = Allocate_GA_Array(NAS*NIS,'ipT')
 
 # ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) then
+  if (Is_Real_Par() .and. (iCASE >= iCaseH1) .and. (.not. HOnDisk)) then
+    !! Case H kept in memory only (HDIRect): replicate the global array (one-sided get)
+    lg_H = Schur_H_Handle(iSYM,iCASE,iVEC)
+    if (lg_H /= 0) call RHS_GET(NAS,NIS,lg_H,GA_Arrays(ipT)%A)
+    !! all processes wait until every one-sided get is complete (the targets must make progress)
+    call GASync()
+  else if (Is_Real_Par()) then
     !! Each process has its own columns JLO:JHI on disk
     call RHS_DISTRIBUTION(NAS,NIS,ILO,IHI,JLO,JHI)
     NLOC = NAS*(JHI-JLO+1)

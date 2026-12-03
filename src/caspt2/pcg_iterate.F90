@@ -30,7 +30,7 @@ subroutine PCG_Iterate(UseSchur,Lambda,ICONV)
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecX
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: HZERO, MaxIt, MxCase, rNorm, ThrConv
-use Schur_Solver, only: Schur_Finish, Schur_Setup, Schur_Sigma
+use Schur_Solver, only: Schur_Diag, Schur_Finish, Schur_Setup, Schur_Sigma
 use PrintLevel, only: TERSE, USUAL
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -60,6 +60,8 @@ else
 end if
 
 if (MaxIt == 0) then
+  ! Direct case H: its part of the diagonal approximation in memory
+  call Schur_Diag(Lambda)
   if ((iPrGlb >= TERSE) .and. (HZERO /= 'DYALL')) then
     write(u6,*)
     write(u6,'(A)') repeat('-',115)

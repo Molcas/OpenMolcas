@@ -25,6 +25,7 @@ use caspt2_module, only: CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT,
                          IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, PT2Method, TIODIA, TIOEIG, TIOFG3, TIOFMB, &
                          TIOGIN, TIOGRD, TIOINT, TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, &
                          TIOSGM, TIOSIN, TIOVEC
+use Schur_Solver, only: Schur_DirectH_End
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -113,6 +114,8 @@ stateloop2: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
+    ! End of direct case H for the state (after DENS)
+    call Schur_DirectH_End()
 
     call TIMING(CPTF13,CPE,TIOTF13,TIOE)
     CPUPRP = CPTF13-CPTF12

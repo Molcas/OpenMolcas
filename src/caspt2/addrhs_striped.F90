@@ -36,6 +36,7 @@ integer(kind=iwp) :: iOffRHSLoc(8,13) = 0         ! offset of a block in it, 0 i
 integer(kind=iwp) :: iRHSLocGrp = 0               ! case group currently in memory, 0 if none was ever loaded
 integer(kind=iwp) :: iRHSLocSym = 0               ! symmetry of that group, only meaningful at tier 2
 integer(kind=iwp) :: iRHSLocTier = 0              ! how much stays in memory: 0 all blocks, 1 one case group, 2 one symmetry of one
+integer(kind=iwp) :: iVecHLoc = 0                 ! vector receiving case H: the RHS vector, or iVecHCore (HDIRect)
 integer(kind=iwp) :: ISYMTGT = 0                  ! the only symmetry the kernels accumulate at tier 2, 0 when none is skipped
 integer(kind=iwp) :: jLoRHSLoc(8,13) = 0          ! lower bound of the block owned by this process
 integer(kind=iwp) :: jHiRHSLoc(8,13) = 0          ! upper bound of the block owned by this process
@@ -132,18 +133,21 @@ end subroutine RHSLOC_SIZES
 
 !-----------------------------------------------------------------------
 
-subroutine RHSLOC_ALLOCATE(ITIER,NBUF)
+subroutine RHSLOC_ALLOCATE(ITIER,NBUF,IVECH)
 
   use caspt2_module, only: NSYM
 
-  integer(kind=iwp), intent(in) :: ITIER, NBUF
+  integer(kind=iwp), intent(in) :: ITIER, NBUF, IVECH
   integer(kind=iwp) :: ICASE, IOFF, ISYM
 
   ! Allocate the buffer depending on the tier (ITIER).
   ! At tier 0 the whole layout is fixed here and RHSLOC_LOAD does nothing
   ! The lower tiers lay out one group at a time
+  ! IVECH is the vector that receives case H: the RHS vector, or iVecHCore, the in-core case-H blocks of
+  ! Sigma_Passes (HDIRect), which RHSLOC_IO then uses in place of the disk slots
 
   iRHSLocTier = ITIER
+  iVecHLoc = IVECH
   iRHSLocGrp = 0
   iRHSLocSym = 0
   ISYMTGT = 0
@@ -235,12 +239,33 @@ end subroutine RHSLOC_SAVE
 subroutine RHSLOC_IO(IVEC,ISYM,ICASE,IOPT,IOFF,NBLK)
 
   use caspt2_global, only: LURHS
-  use caspt2_module, only: IOFFRHS
+  use caspt2_module, only: IOFFRHS, NASUP, NISUP
+  use EQSOLV, only: iCaseH1, iCaseH2
+  use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
+  use GA_Wrapper, only: DBL_MB
 
   integer(kind=iwp), intent(in) :: IVEC, ISYM, ICASE, IOPT, IOFF, NBLK
-  integer(kind=iwp) :: IDISK
+  integer(kind=iwp) :: IDISK, IHI, ILO, JHI, JLO, lg_W, MW
 
   ! One block of RHSLoc to (IOPT = 1) or from (IOPT = 2) its slot on LURHS.
+  ! With direct case H (iVecHLoc = iVecHCore) the case-H blocks go to (or come from) the columns this process owns of
+  ! the in-core block instead: the stripe and the global array have the same column distribution (RHS_DISTRIBUTION).
+
+  if ((iVecHLoc == iVecHCore) .and. (ICASE >= iCaseH1) .and. (ICASE <= iCaseH2)) then
+    lg_W = Sgm_HCore_Block(ISYM,ICASE)
+    if (lg_W == 0) call SysAbendMsg('RHSLOC_IO','No in-memory array for a non-empty case-H block',' ')
+    call RHS_ACCESS(NASUP(ISYM,ICASE),NISUP(ISYM,ICASE),lg_W,ILO,IHI,JLO,JHI,MW)
+    if ((IHI-ILO+1)*(JHI-JLO+1) /= NBLK) &
+      call SysAbendMsg('RHSLOC_IO','The stripe of a case-H block differs from the local part of its in-core block',' ')
+    if (IOPT == 1) then
+      DBL_MB(MW:MW+NBLK-1) = RHSLoc(IOFF:IOFF+NBLK-1)
+      call RHS_RELEASE_UPDATE(lg_W,ILO,IHI,JLO,JHI)
+    else
+      RHSLoc(IOFF:IOFF+NBLK-1) = DBL_MB(MW:MW+NBLK-1)
+      call RHS_RELEASE(lg_W,ILO,IHI,JLO,JHI)
+    end if
+    return
+  end if
 
   IDISK = IOFFRHS(ISYM,ICASE)
   call DDAFILE(LURHS(IVEC),IOPT,RHSLoc(IOFF),NBLK,IDISK)
