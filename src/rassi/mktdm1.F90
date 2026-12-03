@@ -9,95 +9,25 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine MKTDM1(LSYM1,MPLET1,MSPROJ1,IFSBTAB1,LSYM2,MPLET2,MSPROJ2,IFSBTAB2,ISSTAB,MAPORB,DET1,DET2,SIJ,NASHT,TDM1,TSDM1,WTDM1, &
-                  ISTATE,JSTATE,job1,job2,OrbTab)
-! Given two CI expansions, using a biorthonormal set of SD's,
-! calculate the following quantities:
-! (1) The overlap
-! (2) The spin-summed 1-particle transition density matrix
-! (3) The WE-reduced transition spin density matrix
-! in the biorthonormal active orbital basis.
+subroutine MKTDM1(MPLET1,MSPROJ1,MPLET2,MSPROJ2,MAPORB,NASHT,GAA,GAB,GBA,GBB,TDM1,TSDM1,WTDM1)
+! Given the spin blocks of the 1-particle transition density matrix
+! between two states (from SD_TDM1_Spin or DMRG_TDM1_Spin), form
+! (1) the spin-summed 1-particle transition density matrix
+! (2) the spin transition density matrix
+! (3) the WE-reduced transition spin density matrix
+! in the biorthonormal active orbital basis, in external order.
 
-use rasscf_global, only: doDMRG
-use qcmaquis_info, only: qcm_prefixes
-use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_get_onetdm_spin, qcmaquis_mpssi_overlap
-use rassi_global_arrays, only: LROOT
-use Symmetry_Info, only: MUL
 use wigner_util, only: dclebs
-use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: LSYM1, MPLET1, MSPROJ1, IFSBTAB1(*), LSYM2, MPLET2, MSPROJ2, IFSBTAB2(*), ISSTAB(*), MAPORB(*), &
-                                 NASHT, ISTATE, JSTATE, job1, job2, OrbTab(*)
-real(kind=wp), intent(in) :: DET1(*), DET2(*)
-real(kind=wp), intent(out) :: SIJ, TDM1(NASHT,NASHT), TSDM1(NASHT,NASHT), WTDM1(NASHT,NASHT)
-integer(kind=iwp) :: IORB, ISORB, ISYOP, ITABS, IUABS, JORB, JSORB, MS2OP, NASORB, NSPD1
-real(kind=wp) :: CGCOEF, FACT, GAA, GAB, GBA, GBB, RED, S1, S2, SM, SM1, SM2, TMATEL
-real(kind=wp), allocatable :: SPD1(:), TDMAA(:), TDMBB(:)
-real(kind=wp), external :: OVERLAP_RASSI
+integer(kind=iwp), intent(in) :: MPLET1, MSPROJ1, MPLET2, MSPROJ2, MAPORB(*), NASHT
+real(kind=wp), intent(in) :: GAA(NASHT,NASHT), GAB(NASHT,NASHT), GBA(NASHT,NASHT), GBB(NASHT,NASHT)
+real(kind=wp), intent(out) :: TDM1(NASHT,NASHT), TSDM1(NASHT,NASHT), WTDM1(NASHT,NASHT)
+integer(kind=iwp) :: IORB, ISORB, ITABS, IUABS, JORB, JSORB
+real(kind=wp) :: CGCOEF, FACT, RED, S1, S2, SM, SM1, SM2, TMATEL
 
-! Pick out nr of active orbitals from orbital table:
-NASORB = ORBTAB(4)
-
-! Overlap:
-
-SIJ = Zero
-
-if ((MPLET1 == MPLET2) .and. (MSPROJ1 == MSPROJ2)) then
-
-  if (.not. doDMRG) then
-
-    SIJ = OVERLAP_RASSI(IFSBTAB1,IFSBTAB2,DET1,DET2)
-
-  else
-    sij = qcmaquis_mpssi_overlap(qcm_prefixes(job1),LROOT(istate),qcm_prefixes(job2),LROOT(jstate),.true.)
-
-  end if ! DMRG or not
-
-end if ! mmplet and msproj check
-
-! General 1-particle transition density matrix:
-NSPD1 = NASORB**2
-if (.not. doDMRG) then
-  call mma_allocate(SPD1,nSPD1,Label='SPD1')
-  SPD1(:) = Zero
-else
-  ! For DMRG, we only need the AA and BB spin components
-  ! Let's allocate two different arrays for them because that's
-  ! easier for the new QCMaquis interface
-  NSPD1 = NASHT**2
-  call mma_allocate(TDMAA,nSPD1,Label='TDMAA')
-  call mma_allocate(TDMBB,nSPD1,Label='TDMBB')
-  TDMAA(:) = Zero
-  TDMBB(:) = Zero
-end if
-ISYOP = MUL(LSYM1,LSYM2)
-MS2OP = MSPROJ1-MSPROJ2
-
-if (abs(MS2OP) <= 2) then
-  if (.not. doDMRG) then
-    !> spind constructs the 1-particle transition density matrix
-    !> output in SPD1
-    !> main input: DET1 and DET2
-    call SPIND(ISYOP,MS2OP,ORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,DET1,DET2,SPD1)
-
-  else
-    if (isyop /= 1) then
-      write(u6,*) 'MPS property density with spatial symm irrep > 1: FIXME!'
-      call abend()
-    end if
-    ! calculate 1-TDMs: Must always be calculated with the higher multiplicity as <T|o|S>
-    ! where T always has a higher multiplicity than S
-
-    if (MPLET1 < MPLET2) then
-      call qcmaquis_mpssi_get_onetdm_spin(qcm_prefixes(job2),LROOT(JSTATE),qcm_prefixes(job1),LROOT(ISTATE),TDMAA,TDMBB,NSPD1)
-    else
-      call qcmaquis_mpssi_get_onetdm_spin(qcm_prefixes(job1),LROOT(ISTATE),qcm_prefixes(job2),LROOT(JSTATE),TDMAA,TDMBB,NSPD1)
-    end if
-  end if
-end if
 ! Create a scalar, and an WE-reduced spin, transition density matrix.
 ! The scalar matrix is simply the usual spin-summed density matrix.
 ! The WE-reduced matrix is the one defined through Wigner-Eckarts thm:
@@ -113,28 +43,14 @@ do IORB=1,NASHT
   ISORB = 2*IORB-1
   do JORB=1,NASHT
     JSORB = 2*JORB-1
-    if (.not. doDMRG) then
-      GAA = SPD1(ISORB+NASORB*(JSORB-1))
-      GAB = SPD1(ISORB+NASORB*(JSORB))
-      GBA = SPD1(1+ISORB+NASORB*(JSORB-1))
-      GBB = SPD1(1+ISORB+NASORB*(JSORB))
-    else
-      GAA = TDMAA(JORB+NASHT*(IORB-1))
-      GBB = TDMBB(JORB+NASHT*(IORB-1))
-      ! transpose from row-major order,
-      ! as it comes from C++ this way
-      GAB = Zero
-      GBA = Zero
-    end if
-
     ! Position determined by active orbital index in external order:
     ITABS = MAPORB(ISORB)
     IUABS = MAPORB(JSORB)
 
     !> scalar TDM
-    TDM1(ITABS,IUABS) = GAA+GBB
+    TDM1(ITABS,IUABS) = GAA(IORB,JORB)+GBB(IORB,JORB)
     !> spin TDM
-    TSDM1(ITABS,IUABS) = GAA-GBB
+    TSDM1(ITABS,IUABS) = GAA(IORB,JORB)-GBB(IORB,JORB)
 
     ! Clebsch-Gordan coefficient:
     SM = SM1-SM2
@@ -143,11 +59,11 @@ do IORB=1,NASHT
     CGCOEF = FACT*DCLEBS(S2,One,S1,SM2,SM,SM1)
     ! Spin tensor component matrix element
     if (MSPROJ2 == MSPROJ1+2) then
-      TMATEL = sqrt(Two)*GBA
+      TMATEL = sqrt(Two)*GBA(IORB,JORB)
     else if (MSPROJ2 == MSPROJ1-2) then
-      TMATEL = -sqrt(Two)*GAB
+      TMATEL = -sqrt(Two)*GAB(IORB,JORB)
     else if (MSPROJ2 == MSPROJ1) then
-      TMATEL = Half*(GBB-GAA)
+      TMATEL = Half*(GBB(IORB,JORB)-GAA(IORB,JORB))
     end if
     ! Thus obtain reduced matrix element from Wigner-Eckart theorem:
     RED = Zero
@@ -171,13 +87,5 @@ do IORB=1,NASHT
 
   end do
 end do
-
-if (.not. doDMRG) then
-  call mma_deallocate(SPD1)
-
-else
-  call mma_deallocate(TDMAA)
-  call mma_deallocate(TDMBB)
-end if
 
 end subroutine MKTDM1
