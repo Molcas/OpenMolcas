@@ -1652,9 +1652,14 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   ! Case H:
   !   WP(jl,ac)=((ajcl)+(alcj))/SQRT((1+Kron(jl))*(1+Kron(ac))
   !   WM(jl,ac)=((ajcl)-(alcj))*SQRT(Three)
+  ! With IVEC = iVecHCore the blocks are added into the in-core case-H scratch of Sigma_Passes (HDIRect). If the
+  ! scratch holds chunks (column ranges jl of a block), only those columns are formed, and the loop over j is
+  ! restricted to the j that occur in them (H_J_Range); blocks without columns in the scratch are skipped. The
+  ! (aj|cl) integrals are then built for that j range only; the remaining overhead per chunk is the full range of
+  ! a and of cl, and the Cholesky vectors.
 
   use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
-  use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
+  use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block, Sgm_HCore_Cols
   use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINABX, NSECBX, NSES
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYL, NA, NJ, NC, NL, NAJCL, nBuff, NCHO
@@ -1662,11 +1667,12 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   integer(kind=iwp), intent(out) :: idxBuf(nBuff)
   real(kind=wp), intent(in) :: Cho_Bra(NA*NJ,NCHO), Cho_Ket(NC*NL,NCHO)
   integer(kind=iwp) :: IA, IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, IASTA, IBUF, IC, ICABS, ICASE, ICEND, ICL, ICLSTA, ICSTA, IJ, &
-                       IJABS, IJEND, IJGEL, IJGTL, IJSTA, IL, ILABS, ILEND, ILMAX, ILSTA, ISYA, ISYAC, ISYC, ISYJL, ISYM, IW, KAJ, &
-                       LDHM, LDHP, lg_HM, lg_HP, NASM, NASP, NASZ, NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCSZ, NISM, NISP, NJSZ, NWHM, &
-                       NWHP
+                       IJABS, IJEND, IJGEL, IJGTL, IJHIM, IJHIP, IJLOM, IJLOP, IJSTA, IL, ILABS, ILEND, ILMAX, ILSTA, ISYA, ISYAC, &
+                       ISYC, ISYJL, ISYM, IW, JHIM, JHIP, JLOM, JLOP, KAJ, LDHM, LDHP, lg_HM, lg_HP, NASM, NASP, NASZ, NBXSZA, &
+                       NBXSZC, NBXSZJ, NBXSZL, NCSZ, NISM, NISP, NJSZ, NWHM, NWHP
   real(kind=wp) :: SCL, SCL1
-  logical(kind=iwp) :: DGEMM_ONCE ! whether the (aj|cl) integral is built once
+  ! DGEMM_ONCE: whether the (aj|cl) integral is built once; DOM, DOP: whether the minus and the plus block are formed
+  logical(kind=iwp) :: DGEMM_ONCE, DOM, DOP
 # ifdef _MOLCAS_MPP_
   integer(kind=iwp) :: IHIV, ILOV, ITMP1, ITMP2, JHIV, JLOV, LDV, MV, myRank
 # endif
@@ -1689,6 +1695,27 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   NASM = NAGTB(ISYM)
   NISM = NIGTJ(ISYM)
   NWHM = NASM*NISM
+  ! Blocks and columns to form: whole blocks, or the chunks held by the in-core case-H scratch (HDIRect)
+  DOP = .true.
+  DOM = NWHM > 0
+  JLOP = 1
+  JHIP = NISP
+  JLOM = 1
+  JHIM = NISM
+  if (IVEC == iVecHCore) then
+    DOP = Sgm_HCore_Block(ISYM,12) /= 0
+    if (DOP) call Sgm_HCore_Cols(ISYM,12,JLOP,JHIP)
+    DOM = DOM .and. (Sgm_HCore_Block(ISYM,13) /= 0)
+    if (DOM) call Sgm_HCore_Cols(ISYM,13,JLOM,JHIM)
+  end if
+  if (.not. (DOP .or. DOM)) return
+  ! Range of j: all for a whole block, else the j occurring in the columns of the chunk
+  IJLOP = 1
+  IJHIP = NJ
+  IJLOM = 1
+  IJHIM = NJ
+  if (DOP .and. ((JLOP /= 1) .or. (JHIP /= NISP))) call H_J_Range(.true.,ISYJ,ISYL,ISYJL,NJ,NL,JLOP,JHIP,IJLOP,IJHIP)
+  if (DOM .and. ((JLOM /= 1) .or. (JHIM /= NISM))) call H_J_Range(.false.,ISYJ,ISYL,ISYJL,NJ,NL,JLOM,JHIM,IJLOM,IJHIM)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -1731,7 +1758,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
 
   ! The two combinations (plus/minus) are built from the same integrals,
   ! so build them only once when the whole (aj|cl) block fits in AJCL.
-  DGEMM_ONCE = (NBXSZA >= NA) .and. (NBXSZJ >= NJ)
+  DGEMM_ONCE = (NBXSZA >= NA) .and. (NBXSZJ >= NJ) .and. (IJLOP == 1) .and. (IJHIP == NJ) .and. (IJLOM == 1) .and. (IJHIM == NJ)
   if (DGEMM_ONCE) then
     call DGEMM_('N','T',NC*NL,NA*NJ,NCHO,One,Cho_Ket,NC*NL,Cho_Bra,NA*NJ,Zero,AJCL,NC*NL)
 #   ifdef _MOLCAS_MPP_
@@ -1740,7 +1767,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   end if
 
   ! The plus combination:
-  if (NWHP > 0) then
+  if (DOP) then
     ICASE = 12
     ! Read WP (or use the in-core case-H block, IVEC = iVecHCore, see Sigma_Passes):
     if (IVEC == iVecHCore) then
@@ -1765,8 +1792,8 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
     do IASTA=1,NA,NBXSZA
       IAEND = min(IASTA-1+NBXSZA,NA)
       NASZ = IAEND-IASTA+1
-      do IJSTA=1,NJ,NBXSZJ
-        IJEND = min(IJSTA-1+NBXSZJ,NJ)
+      do IJSTA=IJLOP,IJHIP,NBXSZJ
+        IJEND = min(IJSTA-1+NBXSZJ,IJHIP)
         NJSZ = IJEND-IJSTA+1
 
         IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
@@ -1796,6 +1823,10 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
                     ILABS = IL+NIES(ISYL)
                     SCL1 = One
                     IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
+                    if ((IJGEL < JLOP) .or. (IJGEL > JHIP)) then
+                      ICL = ICL+ICEND-ICSTA+1
+                      cycle
+                    end if
                     if (IJABS == ILABS) SCL1 = sqrt(Half)
                     do IC=ICSTA,ICEND
                       ICABS = IC+NSES(ISYC)
@@ -1808,7 +1839,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
                       else
                         IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
                       end if
-                      IW = IAGEC+NAGEB(ISYM)*(IJGEL-1)
+                      IW = IAGEC+NAGEB(ISYM)*(IJGEL-JLOP)
                       !Buff(LWHP-1+IW) = Buff(LWHP-1+IW)+SCL*AJCL(ICLSTA+ICL-1,IAJ)
                       IBUF = IBUF+1
                       idxBuf(IBUF) = IW
@@ -1851,7 +1882,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
                     do IL=ILSTA,min(ILEND,ILMAX)
                       ILABS = IL+NIES(ISYL)
                       SCL1 = One
-                      IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
+                      IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)-JLOP+1
                       if ((IJGEL < JLOV) .or. (IJGEL > JHIV)) then
                         ICL = ICL+ICEND-ICSTA+1
                         cycle
@@ -1898,7 +1929,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   !*********************************************************************
   !                                                                    *
   ! The minus combination:
-  if (NWHM == 0) return
+  if (.not. DOM) return
   ICASE = 13
   ! Read WM (or use the in-core case-H block):
   if (IVEC == iVecHCore) then
@@ -1920,8 +1951,8 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   do IASTA=1,NA,NBXSZA
     IAEND = min(IASTA-1+NBXSZA,NA)
     NASZ = IAEND-IASTA+1
-    do IJSTA=1,NJ,NBXSZJ
-      IJEND = min(IJSTA-1+NBXSZJ,NJ)
+    do IJSTA=IJLOM,IJHIM,NBXSZJ
+      IJEND = min(IJSTA-1+NBXSZJ,IJHIM)
       NJSZ = IJEND-IJSTA+1
 
       IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
@@ -1950,6 +1981,10 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
                 do IL=ILSTA,min(ILMAX,ILEND)
                   ILABS = IL+NIES(ISYL)
                   IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)
+                  if ((IJGTL < JLOM) .or. (IJGTL > JHIM)) then
+                    ICL = ICL+ICEND-ICSTA+1
+                    cycle
+                  end if
                   do IC=ICSTA,ICEND
                     ICABS = IC+NSES(ISYC)
                     ICL = ICL+1
@@ -1963,7 +1998,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
                     else
                       cycle
                     end if
-                    IW = IAGTC+NAGTB(ISYM)*(IJGTL-1)
+                    IW = IAGTC+NAGTB(ISYM)*(IJGTL-JLOM)
                     !Buff(LWHM-1+IW) = Buff(LWHM-1+IW)+SCL*AJCL(ICLSTA+ICL-1,IAJ)
                     IBUF = IBUF+1
                     idxBuf(IBUF) = IW
@@ -2005,7 +2040,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
                   ICL = 0
                   do IL=ILSTA,min(ILMAX,ILEND)
                     ILABS = IL+NIES(ISYL)
-                    IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)
+                    IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)-JLOM+1
                     if ((IJGTL < JLOV) .or. (IJGTL > JHIV)) then
                       ICL = ICL+ICEND-ICSTA+1
                       cycle
@@ -2050,6 +2085,49 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   !                                                                    *
   !*********************************************************************
   !                                                                    *
+  contains
+
+  subroutine H_J_Range(Plus,ISYJ,ISYL,ISYJL,NJ,NL,JLO,JHI,IJLO,IJHI)
+    ! For ADDRHSH with a chunk of a case-H block (HDIRect): the range IJLO..IJHI of the inactive index j (within
+    ! symmetry ISYJ) of the pairs jl (l in symmetry ISYL) that are columns JLO..JHI of the block, in the order of
+    ! ADDRHSH (plus: j >= l, column KIGEJ; minus: j > l, column KIGTJ). IJLO > IJHI if there is none.
+    ! Plus        in   plus (case 12) or minus (case 13) combination
+    ! ISYJ, ISYL  in   symmetries of j and l
+    ! ISYJL       in   symmetry of the pair (of the block)
+    ! NJ, NL      in   number of inactive orbitals in ISYJ and ISYL
+    ! JLO, JHI    in   first and last column of the chunk
+    ! IJLO, IJHI  out  range of j
+
+    logical(kind=iwp), intent(in) :: Plus
+    integer(kind=iwp), intent(in) :: ISYJ, ISYL, ISYJL, NJ, NL, JLO, JHI
+    integer(kind=iwp), intent(out) :: IJLO, IJHI
+    integer(kind=iwp) :: IJ, IJABS, IL, ILMAX, JCOL
+
+    IJLO = NJ+1
+    IJHI = 0
+    do IJ=1,NJ
+      IJABS = IJ+NIES(ISYJ)
+      ILMAX = NL
+      if (ISYJ == ISYL) then
+        ILMAX = IJ
+        if (.not. Plus) ILMAX = IJ-1
+      end if
+      do IL=1,ILMAX
+        if (Plus) then
+          JCOL = KIGEJ(IJABS,IL+NIES(ISYL))-NIGEJES(ISYJL)
+        else
+          JCOL = KIGTJ(IJABS,IL+NIES(ISYL))-NIGTJES(ISYJL)
+        end if
+        if ((JCOL >= JLO) .and. (JCOL <= JHI)) then
+          IJLO = min(IJLO,IJ)
+          IJHI = max(IJHI,IJ)
+          exit
+        end if
+      end do
+    end do
+
+  end subroutine H_J_Range
+
 end subroutine ADDRHSH
 
 end module ADDRHS

@@ -125,6 +125,8 @@ type InputTable
   ! HDIR  with SCHUr: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
   !       memory and its energy contributions are formed there (energy-only runs, see Schur_DirectH_Begin)
   logical(kind=iwp) :: SchurDirectH = .false.
+  ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
+  integer(kind=iwp) :: SchurHMaxMB = 0
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -455,6 +457,15 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('HDIR')
         Input%SchurDirectH = .true.
+
+      case ('HDMA')
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) Input%SchurHMaxMB
+        if (iError /= 0) call IOError(Line)
+        if (Input%SchurHMaxMB <= 0) then
+          call WarningMessage(2,'HDMAx: the memory limit for case H must be a positive number of MB')
+          call Quit_OnUserError()
+        end if
 
       case ('THRE')
         Input%THRE = .true.

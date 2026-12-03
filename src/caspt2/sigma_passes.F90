@@ -33,6 +33,10 @@ module Sigma_Passes
 !  Sgm_HCore_Resdia). This keeps H_HR*p off the disk in the Schur solver (in parallel runs only with direct case H,
 !  HDIRect: the blocks are then distributed global arrays).
 !  With ICLO=1, ICHI=13 and JVECH=JVEC these are the two passes of SIGMA_CASPT2.
+!  The in-core scratch holds either whole blocks (Sgm_HCore_Alloc) or, when case H does not fit in memory (HDIRect
+!  with chunks, Schur_Solver), column ranges of blocks (Sgm_HCore_Alloc_Chunk; at most one range per block). Sgm_Upper
+!  and Sgm_Lower then skip the case-H blocks that hold no columns and pass the column range to SGM, whose case-H
+!  kernels work on that range only. Sgm_HCore_Cols gives the range of a block (1..NISUP for a whole block).
 !  Sgm_Sigma(ALPHA,BETA,IVEC,JVEC[,IVECH]) : the complete sigma operation of SIGMA_CASPT2 (SR basis), or with
 !       IVECH its R part with the case-H sources from IVECH (for the lambda equation with direct case H).
 
@@ -58,11 +62,13 @@ private
 integer(kind=iwp), parameter :: iVecHCore = -1
 ! lgHC(iSym,iCase): handle (RHS_ALLO) of the in-core block of case iCase (H), symmetry iSym (0: not allocated)
 integer(kind=iwp) :: lgHC(8,iCaseH1:iCaseH2) = 0
-! The in-core case-H scratch is allocated (Sgm_HCore_Alloc)
+! jHC(1:2,iSym,iCase): first and last column of the block held by lgHC(iSym,iCase) (whole block: 1, NISUP; none: 0, 0)
+integer(kind=iwp) :: jHC(2,8,iCaseH1:iCaseH2) = 0
+! The in-core case-H scratch is allocated (Sgm_HCore_Alloc or Sgm_HCore_Alloc_Chunk)
 logical(kind=iwp) :: HInCore = .false.
 
-public :: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Block, Sgm_HCore_Free, Sgm_HCore_Resdia, &
-          Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, Sgm_Sigma, Sgm_Upper
+public :: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Alloc_Chunk, Sgm_HCore_Block, &
+          Sgm_HCore_Cols, Sgm_HCore_Free, Sgm_HCore_Resdia, Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, Sgm_Sigma, Sgm_Upper
 
 contains
 
@@ -232,8 +238,8 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
   integer(kind=iwp), intent(in), optional :: IVECH
   real(kind=wp), intent(in), optional :: FACTH
   logical(kind=iwp), intent(in), optional :: RESH
-  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISRC, ISYM1, ISYM2, lCX, lg_CX, lg_Sgm2, lg_SgmX, NAS1, NAS2, nCX, &
-                       NIS1, NIS2, nSgm1, nSgm2
+  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISRC, ISYM1, ISYM2, jHi, jLo, lCX, lg_CX, lg_Sgm2, lg_SgmX, NAS1, &
+                       NAS2, NC2, nCX, NIS1, NIS2, nSgm1, nSgm2
   real(kind=wp) :: XTST
   logical(kind=iwp) :: IsH, UseHC
   real(kind=wp), allocatable :: SGM1(:), SGM2(:)
@@ -264,15 +270,22 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
           IsH = (ICASE2 == iCaseH1) .or. (ICASE2 == iCaseH2)
           UseHC = .false.
           if (present(IVECH)) UseHC = IsH .and. (IVECH == iVecHCore)
+          ! Columns of the case-H source block held by the array (the in-core scratch may hold a chunk)
+          jLo = 1
+          jHi = NIS2
           if (UseHC) then
             lg_CX = lgHC(ISYM2,ICASE2)
+            ! Block not in the in-core scratch (chunks of another batch): no contribution in this pass
+            if (lg_CX == 0) cycle
+            jLo = jHC(1,ISYM2,ICASE2)
+            jHi = jHC(2,ISYM2,ICASE2)
           else
             call RHS_ALLO(NAS2,NIS2,lg_CX)
             ISRC = IVEC
             if (present(IVECH) .and. IsH) ISRC = IVECH
             call RHS_READ(NAS2,NIS2,lg_CX,ICASE2,ISYM2,ISRC)
             if (present(RESH) .and. IsH) then
-              if (RESH) call Resdia_H(ISYM2,ICASE2,lg_CX)
+              if (RESH) call Resdia_H(ISYM2,ICASE2,lg_CX,1,NIS2)
             end if
             if (present(FACTH) .and. IsH) then
               if (FACTH /= One) call RHS_SCAL(NAS2,NIS2,lg_CX,FACTH)
@@ -280,9 +293,10 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
           end if
           ! SVC: for case H (12,13) we can now pass the distributed array ID to
           ! the SGM subroutines
+          NC2 = jHi-jLo+1
           if (IsH) then
             LCX = lg_CX
-            XTST = RHS_DDOT(NAS2,NIS2,lg_CX,lg_CX)
+            XTST = RHS_DDOT(NAS2,NC2,lg_CX,lg_CX)
           else
             LCX = Allocate_GA_Array(NCX,'CX')
             call RHS_GET(NAS2,NIS2,lg_CX,GA_Arrays(LCX)%A)
@@ -301,7 +315,7 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGM2 <- CX, and SGM1 <- CX  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,jLo,jHi,LISTS,size(LISTS))
 
           if (IsH) then
             if (.not. UseHC) call RHS_FREE(lg_CX)
@@ -393,8 +407,8 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
   real(kind=wp), intent(in) :: ALPHA
   integer(kind=iwp), intent(in) :: IVEC, JVEC, ICLO, ICHI, JVECH
   logical(kind=iwp), intent(in), optional :: ZEROH
-  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISYM1, ISYM2, lg_CX, lg_D2, lg_SgmX, lSgmX, NAS1, NAS2, ND1, NIS1, &
-                       NIS2, nSgmX
+  integer(kind=iwp) :: IC2HI, IC2LO, iCASE1, iCase2, IMLTOP, ISYM1, ISYM2, jHi, jLo, lg_CX, lg_D2, lg_SgmX, lSgmX, NAS1, NAS2, &
+                       NC2, ND1, NIS1, NIS2, nSgmX
   real(kind=wp) :: XTST
   logical(kind=iwp) :: HDone(8,iCaseH1:iCaseH2), IsH, NoRead
   real(kind=wp), allocatable :: D1(:), D2(:)
@@ -453,9 +467,16 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
           NSGMX = NIS2*NAS2
 
           IsH = (ICASE2 == iCaseH1) .or. (ICASE2 == iCaseH2)
+          ! Columns of the case-H target block held by the array (the in-core scratch may hold a chunk)
+          jLo = 1
+          jHi = NIS2
           if (IsH) then
             if (JVECH == iVecHCore) then
               lg_SGMX = lgHC(ISYM2,ICASE2)
+              ! Block not in the in-core scratch (chunks of another batch): no contribution in this pass
+              if (lg_SGMX == 0) cycle
+              jLo = jHC(1,ISYM2,ICASE2)
+              jHi = jHC(2,ISYM2,ICASE2)
             else
               call RHS_ALLO(NAS2,NIS2,lg_SGMX)
               if (NoRead .and. (.not. HDone(ISYM2,ICASE2))) then
@@ -476,10 +497,11 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGMX <- D2, and SGMX <- D1  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,jLo,jHi,LISTS,size(LISTS))
 
+          NC2 = jHi-jLo+1
           if (IsH) then
-            XTST = RHS_DDOT(NAS2,NIS2,lg_SGMX,lg_SGMX)
+            XTST = RHS_DDOT(NAS2,NC2,lg_SGMX,lg_SGMX)
           else
             XTST = DDOT_(NSGMX,GA_Arrays(LSGMX)%A,1,GA_Arrays(LSGMX)%A,1)
           end if
@@ -561,15 +583,39 @@ subroutine Sgm_HCore_Alloc(OnDisk,Par)
 # endif
   if (NoFit(1) > Zero) return
   lgHC(:,:) = 0
+  jHC(:,:,:) = 0
   do iCase=iCaseH1,iCaseH2
     do iSym=1,nSym
       if (NINDEP(iSym,iCase)*NASUP(iSym,iCase)*NISUP(iSym,iCase) == 0) cycle
       call RHS_ALLO(NASUP(iSym,iCase),NISUP(iSym,iCase),lgHC(iSym,iCase))
+      jHC(:,iSym,iCase) = [1,NISUP(iSym,iCase)]
     end do
   end do
   HInCore = .true.
 
 end subroutine Sgm_HCore_Alloc
+
+subroutine Sgm_HCore_Alloc_Chunk(iSym,iCase,jLo,jHi)
+  ! Add the columns jLo..jHi of the case-H block (iSym,iCase) to the in-core scratch (HDIRect with chunks, decided
+  ! and sized by Schur_Solver; the memory test is the caller's). A block holds at most one column range: call
+  ! Sgm_HCore_Free first when the scratch moves to the next batch of chunks. In parallel runs the chunk is a global
+  ! array distributed by columns, like a whole block. The new chunk is not initialized.
+  ! iSym, iCase  in  block (iCase = iCaseH1 or iCaseH2), non-empty
+  ! jLo, jHi     in  first and last column of the chunk, 1 <= jLo <= jHi <= NISUP
+
+  integer(kind=iwp), intent(in) :: iSym, iCase, jLo, jHi
+  character(len=80) :: Line
+
+  if ((lgHC(iSym,iCase) /= 0) .or. (jLo < 1) .or. (jHi < jLo) .or. (jHi > NISUP(iSym,iCase)) .or. &
+      (NINDEP(iSym,iCase)*NASUP(iSym,iCase) == 0)) then
+    write(Line,'(a,4(1x,i0))') 'invalid chunk (iSym, iCase, jLo, jHi):',iSym,iCase,jLo,jHi
+    call SysAbendMsg('Sgm_HCore_Alloc_Chunk',trim(Line),' ')
+  end if
+  call RHS_ALLO(NASUP(iSym,iCase),jHi-jLo+1,lgHC(iSym,iCase))
+  jHC(:,iSym,iCase) = [jLo,jHi]
+  HInCore = .true.
+
+end subroutine Sgm_HCore_Alloc_Chunk
 
 subroutine Sgm_HCore_Free()
   ! Free the in-core case-H scratch, if allocated.
@@ -581,6 +627,7 @@ subroutine Sgm_HCore_Free()
     do iSym=1,nSym
       if (lgHC(iSym,iCase) /= 0) call RHS_FREE(lgHC(iSym,iCase))
       lgHC(iSym,iCase) = 0
+      jHC(:,iSym,iCase) = 0
     end do
   end do
   HInCore = .false.
@@ -598,6 +645,20 @@ function Sgm_HCore_Block(iSym,iCase) result(lg)
 
 end function Sgm_HCore_Block
 
+subroutine Sgm_HCore_Cols(iSym,iCase,jLo,jHi)
+  ! Columns jLo..jHi of the case-H block (iSym,iCase) held by the in-core scratch (1..NISUP for a whole block);
+  ! jLo = jHi = 0 if the block holds none.
+  ! iSym, iCase  in   block (iCase = iCaseH1 or iCaseH2)
+  ! jLo, jHi     out  first and last column
+
+  integer(kind=iwp), intent(in) :: iSym, iCase
+  integer(kind=iwp), intent(out) :: jLo, jHi
+
+  jLo = jHC(1,iSym,iCase)
+  jHi = jHC(2,iSym,iCase)
+
+end subroutine Sgm_HCore_Cols
+
 subroutine Sgm_HCore_Zero()
   ! Set the in-core case-H scratch to zero.
 
@@ -605,7 +666,7 @@ subroutine Sgm_HCore_Zero()
 
   do iCase=iCaseH1,iCaseH2
     do iSym=1,nSym
-      if (lgHC(iSym,iCase) /= 0) call RHS_SCAL(NASUP(iSym,iCase),NISUP(iSym,iCase),lgHC(iSym,iCase),Zero)
+      if (lgHC(iSym,iCase) /= 0) call RHS_SCAL(NASUP(iSym,iCase),jHC(2,iSym,iCase)-jHC(1,iSym,iCase)+1,lgHC(iSym,iCase),Zero)
     end do
   end do
 
@@ -621,20 +682,22 @@ subroutine Sgm_HCore_Resdia(FACT)
   do iCase=iCaseH1,iCaseH2
     do iSym=1,nSym
       if (lgHC(iSym,iCase) == 0) cycle
-      call Resdia_H(iSym,iCase,lgHC(iSym,iCase))
-      if (FACT /= One) call RHS_SCAL(NASUP(iSym,iCase),NISUP(iSym,iCase),lgHC(iSym,iCase),FACT)
+      call Resdia_H(iSym,iCase,lgHC(iSym,iCase),jHC(1,iSym,iCase),jHC(2,iSym,iCase))
+      if (FACT /= One) call RHS_SCAL(NASUP(iSym,iCase),jHC(2,iSym,iCase)-jHC(1,iSym,iCase)+1,lgHC(iSym,iCase),FACT)
     end do
   end do
 
 end subroutine Sgm_HCore_Resdia
 
-subroutine Resdia_H(iSym,iCase,lg_V)
-  ! Multiply the case-H block (iSym,iCase) in memory by D_H^-1, element by element exactly as PRESDIA. For
-  ! case H NINDEP = NASUP (no SR transformation). The denominators are read from LUSBT, record IDBMAT.
+subroutine Resdia_H(iSym,iCase,lg_V,jLo,jHi)
+  ! Multiply the columns jLo..jHi of the case-H block (iSym,iCase) in memory by D_H^-1, element by element exactly
+  ! as PRESDIA. For case H NINDEP = NASUP (no SR transformation). The denominators are read from LUSBT, record
+  ! IDBMAT.
   ! iSym, iCase  in  symmetry and case (12 or 13) of the block
-  ! lg_V         in  handle (RHS_ALLO) of the block
+  ! lg_V         in  handle (RHS_ALLO) of the array holding the columns jLo..jHi of the block
+  ! jLo, jHi     in  first and last column (1, NISUP for a whole block)
 
-  integer(kind=iwp), intent(in) :: iSym, iCase, lg_V
+  integer(kind=iwp), intent(in) :: iSym, iCase, lg_V, jLo, jHi
   integer(kind=iwp) :: JD, NAS, NIS
   real(kind=wp) :: DOVL
   real(kind=wp), allocatable :: BD(:), ID(:)
@@ -650,7 +713,7 @@ subroutine Resdia_H(iSym,iCase,lg_V)
   JD = IDBMAT(iSym,iCase)
   call DDAFILE(LUSBT,2,BD,NAS,JD)
   call DDAFILE(LUSBT,2,ID,NIS,JD)
-  call RHS_RESDIA(NAS,NIS,lg_V,BD,ID,DOVL)
+  call RHS_RESDIA(NAS,jHi-jLo+1,lg_V,BD,ID(jLo:jHi),DOVL)
   call mma_deallocate(BD)
   call mma_deallocate(ID)
 
