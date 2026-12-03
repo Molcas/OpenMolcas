@@ -233,7 +233,7 @@ subroutine Shannon_Core(iState,ISYCI,CI,nConf,CMO,iMode,CINew,CMONew,UNew)
     call CI_Walk_Next(iState,ISYCI,it,ICS)
     do Lev=1,nLev
       iw = (Lev-1)/nPL+1
-      Steps(iw,iC) = ior(Steps(iw,iC),ishft(iand(ICS(Lev),3_iwp),2*mod(Lev-1,nPL)))
+      Steps(iw,iC) = ior(Steps(iw,iC),ishft(iand(ICS(Lev),3),2*mod(Lev-1,nPL)))
     end do
   end do
   call mma_allocate(CIw,nConf,Label='CIw')
@@ -549,7 +549,7 @@ subroutine Shannon_Core(iState,ISYCI,CI,nConf,CMO,iMode,CINew,CMONew,UNew)
   pure function Step_Of(iCSF,L)
     integer(kind=iwp) :: Step_Of
     integer(kind=iwp), intent(in) :: iCSF, L
-    Step_Of = iand(ishft(Steps((L-1)/nPL+1,iCSF),-2*mod(L-1,nPL)),3_iwp)
+    Step_Of = iand(ishft(Steps((L-1)/nPL+1,iCSF),-2*mod(L-1,nPL)),3)
   end function Step_Of
 
   !> TRACk default (final step): Jacobi sweeps minimizing the spatial orbital entropy

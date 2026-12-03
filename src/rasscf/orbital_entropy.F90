@@ -108,8 +108,8 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
       Omega(ICS(Lev),Lev) = Omega(ICS(Lev),Lev)+WCSF(iC)
       iw = (Lev-1)/nPL+1
       ib = 2*mod(Lev-1,nPL)
-      Steps(iw,iC) = ior(Steps(iw,iC),ishft(iand(ICS(Lev),3_iwp),ib))
-      Key(iw,iC) = ior(Key(iw,iC),ishft(iand((ICS(Lev)+1)/2,3_iwp),ib))
+      Steps(iw,iC) = ior(Steps(iw,iC),ishft(iand(ICS(Lev),3),ib))
+      Key(iw,iC) = ior(Key(iw,iC),ishft(iand((ICS(Lev)+1)/2,3),ib))
     end do
   end do
 
@@ -500,7 +500,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   pure function Step_Of(iCSF,Lev)
     integer(kind=iwp) :: Step_Of
     integer(kind=iwp), intent(in) :: iCSF, Lev
-    Step_Of = iand(ishft(Steps((Lev-1)/nPL+1,iCSF),-2*mod(Lev-1,nPL)),3_iwp)
+    Step_Of = iand(ishft(Steps((Lev-1)/nPL+1,iCSF),-2*mod(Lev-1,nPL)),3)
   end function Step_Of
 
   !> Number of singly occupied levels of CSF iCSF.

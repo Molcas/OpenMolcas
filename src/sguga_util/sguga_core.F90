@@ -977,7 +977,7 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
   use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iA, iB, ISY, nA
   integer(kind=iwp), intent(out) :: Map(nA)
-  integer(kind=iwp), parameter :: nPerWord = (bit_size(0_iwp)-2)/2
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
   integer(kind=iwp) :: nL, nW, nB, I, lo, hi, md, c
   integer(kind=iwp), allocatable :: Step(:), KB(:,:), KA(:), Ord(:)
 
@@ -1032,7 +1032,7 @@ contains
     K(:) = 0
     do iLev=1,nL
       iW = (iLev-1)/nPerWord+1
-      K(iW) = K(iW)+St(iLev)*4_iwp**(iLev-1-(iW-1)*nPerWord)
+      K(iW) = K(iW)+St(iLev)*4**(iLev-1-(iW-1)*nPerWord)
     end do
   end subroutine Pack_Step
 

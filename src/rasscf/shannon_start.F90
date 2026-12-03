@@ -59,7 +59,7 @@ subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
   call system_clock(c0,cr)
   call Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   call system_clock(c1)
-  TShan = TShan+real(c1-c0,kind=wp)/real(max(cr,1_iwp),kind=wp)
+  TShan = TShan+real(c1-c0,kind=wp)/real(max(cr,1),kind=wp)
 
 end subroutine Shannon_Start
 

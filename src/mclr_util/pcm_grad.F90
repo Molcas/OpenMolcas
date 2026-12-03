@@ -62,7 +62,7 @@ logical(kind=iwp) :: do_RF = .false.
 ! def_solv = 3 : \Delta F = D^SS * (V^N + V(D^SA)) - D^SA*V(D^SA)/2
 ! def_solv = 4 : \Delta F = D^SS * V(D^SA)/2 = D^SS * (V^N + V(D^SA)) - D^SS*V(D^SA)/2
 ! def_solv = 5 : \Delta F = D^SA * V(D^SA)/2
-integer(kind=iwp) :: def_solv = 0_iwp
+integer(kind=iwp) :: def_solv = 0
 ! whether RFpert has been used in CASPT2
 logical(kind=iwp) :: PT2_solv = .false.
 ! RFPERT

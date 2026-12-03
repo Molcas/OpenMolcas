@@ -491,7 +491,7 @@ subroutine RMVERT(SGS)
   call mma_allocate(Lim,SGS%nLev,Label='Lim')
   call mma_allocate(LimMx,SGS%nLev,Label='LimMx')
   Lim(:) = 0
-  LimMx(:) = huge(1_iwp)
+  LimMx(:) = huge(LimMx)
 
   Lev = 0
   do iRO = 1, SGS%nRsPrt
