@@ -27,7 +27,21 @@ module OneEl_Operators
 ! sections of Drv1El.
 
 use Integral_Interfaces, only: EFNuc, int_kernel, int_mem, MltNuc, OneEl, OneEl_Integrals, OneEl_Put
-use Constants, only: Zero
+use Index_Functions, only: nTri_Elem1
+use GeoList, only: Centr, Chrg
+use MpmC, only: Coor_MpM
+use Oper_Symmetry, only: iChAng, iChCart, iChMon, iSymAng, iSymCart, iSymCrd, iSymOrb, iSymPol
+use Gateway_global, only: Primitive_Pass, PrPrt
+use DKH_Info, only: DKroll
+use Sizes_of_Seward, only: S
+use Gateway_Info, only: DoFMM, KVector, PotNuc
+use Property_Label, only: PLabel
+use NDDO, only: oneel_NDDO
+use Symmetry_Info, only: nIrrep
+use External_Centers, only: AMP_Center, EF_Centers, nOrd_XF, OAM_Center, OMQ_Center, Wel_Info
+use Basis_Info, only: ExpB, r0
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
@@ -60,8 +74,6 @@ contains
 ! Release the arrays of OI.
 subroutine Free_OneEl_Ints(OI)
 
-  use stdalloc, only: mma_deallocate
-
   type(OneEl_Ints_t), intent(inout) :: OI
 
   if (allocated(OI%ip)) call mma_deallocate(OI%ip)
@@ -78,8 +90,6 @@ end subroutine Free_OneEl_Ints
 ! Compute the integrals of an operator into OI, with the origin and
 ! nuclear contribution of each component.
 subroutine Fill_OneEl_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
-
-  use stdalloc, only: mma_allocate
 
   procedure(int_kernel) :: Kernel
   procedure(int_mem) :: KrnlMm
@@ -108,8 +118,6 @@ end subroutine Fill_OneEl_Ints
 ! (only freed).
 subroutine Put_OneEl_Ints(OI)
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   type(OneEl_Ints_t), intent(inout) :: OI
   integer(kind=iwp) :: iComp, iOrg
   real(kind=wp), allocatable :: CoorO(:,:)
@@ -136,19 +144,6 @@ end subroutine Put_OneEl_Ints
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_Mltpl(iMltpl,OI)
-
-  use Index_Functions, only: nTri_Elem1
-  use GeoList, only: Centr, Chrg
-  use MpmC, only: Coor_MpM
-  use Oper_Symmetry, only: iChMon, iSymPol
-  use Gateway_global, only: Primitive_Pass, PrPrt
-  use DKH_Info, only: DKroll
-  use Sizes_of_Seward, only: S
-  use Gateway_Info, only: DoFMM
-  use Property_Label, only: PLabel
-  use NDDO, only: oneel_NDDO
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: iMltpl
   type(OneEl_Ints_t), intent(out), optional :: OI
@@ -255,8 +250,6 @@ end subroutine OneEl_Mltpl
 !***********************************************************************
 subroutine Op_Ints(Kernel,KrnlMm,Label,nComp,OperI,OperC,CoorO,nOrdOp,rNuc,rHrmt,OI)
 
-  use Symmetry_Info, only: nIrrep
-
   procedure(int_kernel) :: Kernel
   procedure(int_mem) :: KrnlMm
   character(len=*), intent(in) :: Label
@@ -286,8 +279,6 @@ end subroutine Op_Ints
 !***********************************************************************
 subroutine Scalar_Op(Kernel,KrnlMm,Label,nOrdOp,rNuc,OI)
 
-  use Constants, only: One
-
   procedure(int_kernel) :: Kernel
   procedure(int_mem) :: KrnlMm
   character(len=*), intent(in) :: Label
@@ -314,7 +305,6 @@ end subroutine OneEl_Kinetic
 ! Nuclear attraction (label 'Attract'); the nuclear contribution is the
 ! nuclear repulsion energy PotNuc.
 subroutine OneEl_Attract(OI)
-  use Gateway_Info, only: PotNuc
   type(OneEl_Ints_t), intent(out), optional :: OI
   procedure(int_kernel) :: NAInt
   procedure(int_mem) :: NAMem
@@ -324,8 +314,6 @@ end subroutine OneEl_Attract
 ! Nuclear attraction restricted to two-centre terms for NDDO (label
 ! 'AttractS').
 subroutine OneEl_AttractS(OI)
-  use Gateway_Info, only: PotNuc
-  use NDDO, only: oneel_NDDO
   type(OneEl_Ints_t), intent(out), optional :: OI
   procedure(int_kernel) :: NAInt
   procedure(int_mem) :: NAMem
@@ -378,7 +366,6 @@ end subroutine OneEl_PP
 
 ! External field of point multipoles (label 'XFdInt'), of order nOrd_XF.
 subroutine OneEl_XF(OI)
-  use External_Centers, only: nOrd_XF
   type(OneEl_Ints_t), intent(out), optional :: OI
   procedure(int_kernel) :: XFdInt
   procedure(int_mem) :: XFdMem
@@ -408,9 +395,6 @@ end subroutine OneEl_Darwin
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_Velocity(OI)
-
-  use Oper_Symmetry, only: iChCart, iSymCart
-  use Constants, only: One
 
   type(OneEl_Ints_t), intent(out), optional :: OI
   integer(kind=iwp) :: k, OperC(3), OperI(3)
@@ -455,9 +439,6 @@ end subroutine OneEl_EMFR
 
 subroutine EMFR_Op(Label,nComp,nOrdOp,OI)
 
-  use Gateway_Info, only: KVector
-  use Constants, only: One
-
   character(len=*), intent(in) :: Label
   integer(kind=iwp), intent(in) :: nComp, nOrdOp
   type(OneEl_Ints_t), intent(out), optional :: OI
@@ -488,17 +469,6 @@ end subroutine EMFR_Op
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_EF(nOrdOp,iEF,OI)
-
-  use Index_Functions, only: nTri_Elem1
-  use GeoList, only: Centr, Chrg
-  use External_Centers, only: EF_Centers
-  use Oper_Symmetry, only: iChMon, iSymOrb, iSymPol
-  use Gateway_global, only: Primitive_Pass
-  use DKH_Info, only: DKroll
-  use Sizes_of_Seward, only: S
-  use Property_Label, only: PLabel
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: nOrdOp, iEF
   type(OneEl_Ints_t), intent(out), optional :: OI
@@ -557,10 +527,6 @@ end subroutine OneEl_EF
 !***********************************************************************
 subroutine OneEl_AngMom(OI)
 
-  use External_Centers, only: OAM_Center
-  use Oper_Symmetry, only: iChAng, iSymAng
-  use Constants, only: One
-
   type(OneEl_Ints_t), intent(out), optional :: OI
   integer(kind=iwp) :: k, OperC(3), OperI(3)
   real(kind=wp) :: CoorO(3,3), Nuc(3)
@@ -587,10 +553,6 @@ end subroutine OneEl_AngMom
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_QpV(OI)
-
-  use MpmC, only: Coor_MpM
-  use Oper_Symmetry, only: iChCart, iSymCart, iSymCrd
-  use Constants, only: One
 
   type(OneEl_Ints_t), intent(out), optional :: OI
   integer(kind=iwp) :: i, iComp, j, OperC(6), OperI(6)
@@ -625,10 +587,6 @@ end subroutine OneEl_QpV
 !***********************************************************************
 subroutine OneEl_OMQ(OI)
 
-  use External_Centers, only: OMQ_Center
-  use Oper_Symmetry, only: iChAng, iChCart, iSymAng, iSymCrd
-  use Constants, only: One
-
   type(OneEl_Ints_t), intent(out), optional :: OI
   integer(kind=iwp) :: i, iComp, j, OperC(9), OperI(9)
   real(kind=wp) :: CoorO(3,9), Nuc(9)
@@ -660,8 +618,6 @@ end subroutine OneEl_OMQ
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_pVp(OI)
-  use Property_Label, only: PLabel
-  use Constants, only: One
   type(OneEl_Ints_t), intent(out), optional :: OI
   real(kind=wp) :: CoorO(3,1)
   integer(kind=iwp), parameter :: OperC(1) = [0], & ! scalar: even in x, y and z
@@ -688,10 +644,6 @@ subroutine OneEl_Vp(OI)
 end subroutine OneEl_Vp
 
 subroutine PV_Op(Kernel,KrnlMm,Label,OI)
-
-  use Property_Label, only: PLabel
-  use Oper_Symmetry, only: iChCart, iSymCart
-  use Constants, only: One
 
   procedure(int_kernel) :: Kernel
   procedure(int_mem) :: KrnlMm
@@ -720,10 +672,6 @@ end subroutine PV_Op
 !***********************************************************************
 subroutine OneEl_Well(iWel,OI)
 
-  use Basis_Info, only: ExpB, r0
-  use External_Centers, only: Wel_Info
-  use Constants, only: One
-
   integer(kind=iwp), intent(in) :: iWel
   type(OneEl_Ints_t), intent(out), optional :: OI
   real(kind=wp) :: CoorO(3,1)
@@ -750,10 +698,6 @@ end subroutine OneEl_Well
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_AMProd(OI)
-
-  use External_Centers, only: AMP_Center
-  use Oper_Symmetry, only: iChAng, iSymAng
-  use Constants, only: One
 
   type(OneEl_Ints_t), intent(out), optional :: OI
   integer(kind=iwp) :: iComp, k, l, OperC(6), OperI(6)
@@ -785,13 +729,6 @@ end subroutine OneEl_AMProd
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_Cnt(iCnt,OI)
-
-  use External_Centers, only: EF_Centers
-  use Oper_Symmetry, only: iSymOrb
-  use Gateway_global, only: Primitive_Pass
-  use DKH_Info, only: DKroll
-  use Property_Label, only: PLabel
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: iCnt
   type(OneEl_Ints_t), intent(out), optional :: OI
@@ -829,9 +766,6 @@ end subroutine OneEl_Cnt
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_MAG(iNuc,Ccoor,OI)
-
-  use Oper_Symmetry, only: iChCart, iSymCart, iSymCrd, iSymOrb
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: iNuc
   real(kind=wp), intent(in) :: Ccoor(3)
@@ -880,8 +814,6 @@ end subroutine OneEl_FragProj
 !                                                                      *
 !***********************************************************************
 subroutine OneEl_PMatrix(OI)
-
-  use Constants, only: One
 
   type(OneEl_Ints_t), intent(out), optional :: OI
   real(kind=wp) :: CoorO(3,3), Nuc(3)

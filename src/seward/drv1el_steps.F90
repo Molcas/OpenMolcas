@@ -16,7 +16,16 @@ module Drv1El_Steps
 ! assemble or export integrals already on ONEINT, or call other
 ! drivers. The operators themselves are in OneEl_Operators.
 
-use Definitions, only: wp, iwp
+use External_Centers, only: nWel, Wel_Info, XF
+use AMFI_Info, only: No_AMFI
+use Basis_Info, only: dbsc, nCnttp
+use Oper_Symmetry, only: iSymAng
+use Property_Label, only: PLabel
+use OneEl_Operators, only: OneEl_PMatrix
+use Gateway_global, only: Primitive_Pass
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -35,11 +44,9 @@ contains
 !***********************************************************************
 subroutine Make_OneHam(lECPnp,lPP)
 
-  use External_Centers, only: nWel, Wel_Info, XF
 # ifdef _FDE_
   use Embedding_Global, only: embPot, embPotInBasis, embPotPath
 # endif
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   logical(kind=iwp), intent(in) :: lECPnp, lPP
   integer(kind=iwp) :: iCmp, iOpt, iRC, iWel, lOper
@@ -246,14 +253,6 @@ end subroutine Make_OneHam
 !***********************************************************************
 subroutine Make_AMFI()
 
-  use AMFI_Info, only: No_AMFI
-  use Basis_Info, only: dbsc, nCnttp
-  use Oper_Symmetry, only: iSymAng
-  use Property_Label, only: PLabel
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: u6
-
   integer(kind=iwp) :: i, iAtom_Number, k, nComp, OperI(3)
   character(len=8) :: Label
   integer(kind=iwp), allocatable :: iAtmNr2(:)
@@ -308,9 +307,6 @@ end subroutine Make_AMFI
 !***********************************************************************
 subroutine Make_FckInt()
 
-  use Property_Label, only: PLabel
-  use Constants, only: Zero, One
-
   integer(kind=iwp) :: idum(1), ipList(1)
   real(kind=wp) :: CoorO(3), dum(1)
   character(len=8) :: Label
@@ -332,10 +328,6 @@ end subroutine Make_FckInt
 !                                                                      *
 !***********************************************************************
 subroutine Make_NEMO()
-
-  use OneEl_Operators, only: OneEl_PMatrix
-  use Gateway_global, only: Primitive_Pass
-  use Property_Label, only: PLabel
 
   if (Primitive_Pass) then
     PLabel = ''
