@@ -35,13 +35,14 @@ integer(kind=iwp), intent(in) :: nBasis, nOrb2Loc
 real(kind=wp), intent(out) :: Functional, PA(nOrb2Loc,nOrb2Loc,nAtoms)
 real(kind=wp), intent(inout) :: CMO(nBasis,nOrb2Loc)
 logical(kind=iwp), intent(out) :: Converged
-integer(kind=iwp) :: fsdim, IterGEK, large_elements, lSCR, maxel, nDIIS, nIter, npos
+integer(kind=iwp), parameter :: MaxSaddleJS = 10
+integer(kind=iwp) :: fsdim, IterGEK, large_elements, lSCR, maxel, nDIIS, nIter, npos, nSaddleJS
 #ifdef _JSINSP_
 integer(kind=iwp) :: kl
 #endif
 real(kind=wp) :: a, alpha, b, best_eta, C1, C2, DD, Delta, dqdq, eta1, eta2, FirstFunctional, GradNorm, largest, OldFunctional, &
                  P_eta0, P_eta1, P_eta2, PctSkp, scalingfac, StepNorm, Thr, TimC, TimW, TrNR, W1, W2
-logical(kind=iwp) :: ForceJS, GEKRange, linesearch, PrevNR, ResetGEK, switched
+logical(kind=iwp) :: EscapeJS, ForceJS, GEKRange, linesearch, PrevNR, ResetGEK, switched
 character(len=6) :: UpMeth
 real(kind=wp), allocatable :: CMO_Ref(:,:), Disp(:), Gradient(:), hdiagvec(:), kappa(:,:), Ovlp_aux(:,:), PACol(:,:), &
                               rotated_CMO(:,:), SCR(:), SearchDir(:), Umat(:,:)
@@ -136,7 +137,8 @@ Gradient(:) = Zero
 GradList(:,:) = Zero
 DispList(:,:) = Zero
 posel(:) = 0
-if ((OptMeth == 1) .or. (OptMeth == 6)) call mma_Allocate(PACol,nOrb2Loc,2,Label='PACol')
+! all methods: NEWT/SGEK also do a Jacobi sweep to leave a saddle point (see the convergence test)
+call mma_Allocate(PACol,nOrb2Loc,2,Label='PACol')
 
 !  case default
 !    write(u6,*) 'ERROR: The chosen opt method is not implemented for localisation'
@@ -196,6 +198,8 @@ ResetGEK = .false.
 switched = .false.
 IterGEK = -1
 ForceJS = .false.
+EscapeJS = .false.
+nSaddleJS = 0
 PrevNR = .false.
 TrNR = One
 PctSkp = 0
@@ -283,6 +287,18 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
     else
       OptMeth = 5
       switched = .true.
+    end if
+  else if (inpOptMeth /= 1) then
+    OptMeth = inpOptMeth
+    EscapeJS = ForceJS
+    if (ForceJS) then
+      ! one Jacobi sweep to leave a saddle point; it is not recorded in the S-GEK history: restart the window
+      OptMeth = 1
+      ForceJS = .false.
+      GEKRange = .false.
+      ResetGEK = .false.
+      IterGEK = 0
+      nDIIS = 0
     end if
   end if
 
@@ -456,7 +472,16 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       call Abend()
   end select
 
-  Converged = (GradNorm <= ThrGrad) .and. (abs(Delta) <= Thrs)
+  ! (GradNorm and Delta refer to the point before this iteration's step: never stop on a saddle-escape sweep)
+  Converged = (GradNorm <= ThrGrad) .and. (abs(Delta) <= Thrs) .and. (.not. EscapeJS)
+  ! A stationary point with positive Hessian diagonal elements is not a maximum but a saddle point, typically
+  ! reached from symmetric start orbitals. Each positive element belongs to one orbital pair, along which a
+  ! Jacobi rotation increases P exactly: do one sweep and continue (at most MaxSaddleJS times).
+  if (Converged .and. (npos > 0) .and. (OptMeth /= 1) .and. (nSaddleJS < MaxSaddleJS)) then
+    Converged = .false.
+    ForceJS = .true.
+    nSaddleJS = nSaddleJS+1
+  end if
 
 end do !Iterations
 
