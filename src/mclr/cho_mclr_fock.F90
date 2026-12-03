@@ -22,6 +22,14 @@
 
 module Cho_MCLR_Fock
 
+use Fock_Builder, only: Ext_FockAct, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, &
+                        Fock_Extra_Size, Fock_OK, Fock_Opt, TUVX_Blocks, XVec_Read, XVec_Store, XVec_Uncut
+use Cholesky, only: nBas, nSym
+use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, G2_Type
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Half
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -72,16 +80,9 @@ subroutine MCLR_Fock_LK(DLT,DA,Ash,CMO,Kappa,CMO_Inv,G2,nOcc,nAsh,LuAChoVec,LuIC
 !   MO_Int     (inout)  the (tu|v x~) integrals are added to it (triangle of triangles over the
 !                       active orbitals)
 
-  use Fock_Builder, only: Ext_FockAct, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, &
-                          Fock_OK, Fock_Opt, TUVX_Blocks, XVec_Read, XVec_Store, XVec_Uncut
-  use Cholesky, only: nBas, nSym
   use Symmetry_Info, only: Mul
   use Index_Functions, only: iTri
   use Fock_util_global, only: Deco, dmpk, Nscreen
-  use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, G2_Type
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp, u6
 
   type(DSBA_Type), target, intent(in) :: DLT, DA, Ash(2), CMO
   type(DSBA_Type), intent(in) :: Kappa, CMO_Inv
@@ -298,14 +299,6 @@ subroutine MCLR_FockAct_LK(DA,CVa,CMO,G2,nIsh,nAsh,LuAChoVec,Fock)
 !   G2       (in)     unfolded 2-RDM (layout FockAct_G2Off)
 !   nIsh, nAsh, LuAChoVec (in)
 !   Fock     (inout)  REC nBas x nBas per irrep; columns 1..nIsh+nAsh overwritten, the rest zeroed
-
-  use Fock_Builder, only: Ext_FockAct, Ext_Q, Ext_Vec, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Extra, Fock_Extra_Size, Fock_OK, &
-                          Fock_Opt, XVec_Read
-  use Cholesky, only: nBas, nSym
-  use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   type(DSBA_Type), target, intent(in) :: DA, CVa, CMO
   real(kind=wp), allocatable, target, intent(in) :: G2(:)

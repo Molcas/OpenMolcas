@@ -37,7 +37,12 @@
 
 module Fock_Build_LK_Mod
 
-use Definitions, only: wp, iwp
+use Cholesky, only: iBas, iiBstR, IndRed, InfVec, iRS2F, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRT, nnShl, nnShl_tot, nShell, &
+                    nSym, NumCho, NumChT, timings
+use Index_Functions, only: iTri, nTri_Elem
+use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type, twxy_Type, V1
+use Constants, only: Zero, One, Two, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -85,12 +90,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 ! Copyright (C) Francesco Aquilante                                    *
 !***********************************************************************
 
-  use Cholesky, only: iiBstR, IndRed, InfVec, MaxRed, nBas, nBasSh, nDimRS, nnBstR, nnBstRT, nnShl, nnShl_tot, nShell, nSym, &
-                      NumCho, NumChT, timings
   use Symmetry_Info, only: Mul
-  use Index_Functions, only: iTri, nTri_Elem
   use Fock_util_global, only: Estimate, Update
-  use Data_Structures, only: DSBA_Type, G2_Type, NDSBA_Type, SBA_Type, twxy_Type, V1
   use Fock_Types, only: DSBA_REC, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Dens, Fock_ErrIO, &
                         Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, &
                         Fock_Opt, XVec_None, XVec_Read, XVec_Store
@@ -106,8 +107,6 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   use Para_Info, only: Is_Real_Par, nProcs
 # endif
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(out) :: rc
   type(Fock_Dens), intent(in) :: Dens(:)
@@ -1634,11 +1633,6 @@ subroutine LK_Full2RS(XLT,Xab,jSym,iLoc)
 ! Xab(jRab) = XLT(ab) for the element jRab = (a,b) of the reduced set (as swap_full2rs).
 !   XLT (in)  matrix in TRI storage; Xab (out) size nnBstR(jSym,iLoc); jSym = 1, iLoc (in)
 
-  use Cholesky, only: iBas, iiBstR, IndRed, iRS2F, nnBstR
-  use Index_Functions, only: iTri
-  use Data_Structures, only: DSBA_Type
-  use Definitions, only: wp, iwp
-
   type(DSBA_Type), intent(in) :: XLT
   real(kind=wp), intent(out) :: Xab(:)
   integer(kind=iwp), intent(in) :: jSym, iLoc
@@ -1665,11 +1659,6 @@ subroutine LK_RS2Full_Add(XLT,Xab,Fact,jSym,iLoc)
 ! matrix XLT (TRI storage): XLT(ab) = XLT(ab) + Fact*Xab(jRab) (as swap_rs2full with add).
 !   XLT (inout) matrix in TRI storage; Xab (in) size nnBstR(jSym,iLoc); Fact, jSym = 1, iLoc (in)
 
-  use Cholesky, only: iBas, iiBstR, IndRed, iRS2F, nnBstR
-  use Index_Functions, only: iTri
-  use Data_Structures, only: DSBA_Type
-  use Definitions, only: wp, iwp
-
   type(DSBA_Type), intent(inout) :: XLT
   real(kind=wp), intent(in) :: Xab(:), Fact
   integer(kind=iwp), intent(in) :: jSym, iLoc
@@ -1695,9 +1684,6 @@ subroutine LK_RS2Full_AddSq(XSq,Xab,Fact,jSym,iLoc)
 ! As LK_RS2Full_Add, into the totally symmetric matrix XSq in REC (square) storage: both
 ! XSq(a,b) and XSq(b,a) get Fact*Xab(jRab) (the diagonal once).
 !   XSq (inout) matrix in REC storage; Xab (in) size nnBstR(jSym,iLoc); Fact, jSym = 1, iLoc (in)
-
-  use Cholesky, only: iBas, iiBstR, IndRed, iRS2F, nnBstR
-  use Data_Structures, only: DSBA_Type
 
   type(DSBA_Type), intent(inout) :: XSq
   real(kind=wp), intent(in) :: Xab(:), Fact
@@ -1727,9 +1713,6 @@ subroutine LK_Fold_Sq(F,K,fK,SymK,kOffSh,nnBfShp)
 !   F(a,b) = (F(a,b) + fK*K(a,b)) + fK*K(b,a)     (SymK = .true., in this order)
 !   F (inout) REC; K (in) the blocked exchange (A1 per irrep); fK, SymK (in);
 !   kOffSh(nShell,nSym), nnBfShp (in) the shell and shell-pair offsets (Fock_Build_LK)
-
-  use Cholesky, only: nBasSh, nShell, nSym
-  use Data_Structures, only: DSBA_Type
 
   type(DSBA_Type), intent(inout) :: F
   type(DSBA_Type), intent(in) :: K
@@ -1773,10 +1756,6 @@ subroutine XHdr_Fill(H,Kind,M,nX,jSym,JRED1,JRED2)
 !   orbitals X%SB(iS)%A2(nBas,>=nX), AVec the active set A%SB(iS)%A2(>=nX,nBas); nX(8) (in) their
 !   numbers; jSym, JRED1, JRED2 (in) (JRED1, JRED2 unused for AVec: pass 0)
 
-  use Cholesky, only: nBas, nSym, NumCho
-  use Data_Structures, only: DSBA_Type
-  use Constants, only: Zero
-
   real(kind=wp), intent(out) :: H(:)
   integer(kind=iwp), intent(in) :: Kind, nX(8), jSym, JRED1, JRED2
   type(DSBA_Type), intent(in) :: M
@@ -1808,8 +1787,6 @@ subroutine XHdr_FP(B,Trans,FSum,FSq,FWgt)
 ! by the position, w(k,b) = (1+mod(31*k+17*b,97))/97 (k the orbital, b the basis function). The
 ! weighted sum sees what the other two do not: a permutation of orbitals, sign changes.
 !   B (in) the block, B(b,k) (Trans = .false.) or B(k,b) (Trans = .true.); FSum, FSq, FWgt (out)
-
-  use Constants, only: Zero
 
   real(kind=wp), intent(in) :: B(:,:)
   logical(kind=iwp), intent(in) :: Trans
@@ -1846,9 +1823,6 @@ function XHdr_Check(H,Kind,M,nX,jSym,JRED1,JRED2)
 ! A header of another version (also version 1) or of kind 0 (writer did not finish) is invalid,
 ! i.e. the vectors are recomputed.
 !   H (in); Kind, M, nX, jSym, JRED1, JRED2 (in) as for XHdr_Fill
-
-  use Data_Structures, only: DSBA_Type
-  use Constants, only: One
 
   logical(kind=iwp) :: XHdr_Check
   real(kind=wp), intent(in) :: H(:)
