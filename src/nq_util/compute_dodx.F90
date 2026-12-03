@@ -11,6 +11,7 @@
 
 subroutine Compute_dOdx(ZA,RA,nAtoms,T,O,EVal,iAtom,iCar,dTdRAi,dMdx,dOdx,Px)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_

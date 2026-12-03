@@ -24,6 +24,7 @@ use rasscf_files, only: JOBIPH
 use rasscf_global, only: NCONF
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

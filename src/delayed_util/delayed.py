@@ -79,19 +79,19 @@ with open('f1.fh', 'w') as f:
   for n,i in enumerate(blas_functions):
     if n > 0:
       f.write(',')
-    f.write(f' &\n    int_{i}=>{i}')
+    f.write(f' &\n                    int_{i} => {i}')
   f.write('\n')
   f.write('use lapack_mod, only:')
   for n,i in enumerate(lapack_functions):
     if n > 0:
       f.write(',')
-    f.write(f' &\n    int_{i}=>{i}')
+    f.write(f' &\n                      int_{i} => {i}')
   f.write('\n')
   f.write('use legacy_mod, only:')
   for n,i in enumerate(legacy_functions):
     if n > 0:
       f.write(',')
-    f.write(f' &\n    int_{i}=>{i}')
+    f.write(f' &\n                      int_{i} => {i}')
   f.write('\n')
 
 with open('f2.fh', 'w') as f:

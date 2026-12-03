@@ -19,7 +19,7 @@
 subroutine SavGradParams(Mode,IDSAVGRD)
 
 use Index_Functions, only: nTri_Elem
-use EQSOLV, only: IDBMAT, IDSMAT, IDSTMAT, IDTMAT, IVECX
+use EQSOLV, only: HNotSaved, HOnDisk, IDBMAT, IDSMAT, IDSTMAT, IDTMAT, IVECX
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: do_lindep, DREF, IDBoriMat, iTasks_grad, LUGRAD, LUSBT, LUSOLV, LUSTD, NBUF1_GRAD, nTasks_grad, PREF
 use caspt2_module, only: E2Tot, EASum, ERef, HZERO, jState, MxCase, nASup, nBTri, nCases, nG1, nG2, nG3, nG3Tot, nInDep, nISup, &
@@ -74,7 +74,8 @@ call IDAFILE(LUGRAD,IORW,NISUP(1,1),8*MXCASE,IDSAVGRD)
 
 !! 2. RDMs
 !! - NG1, NG2, NG3
-call mma_allocate(IWRK1,6,Label='IWRK1')
+! IWRK1(7): case H of the amplitudes is not saved (direct case H, HDIRect; the second pass regenerates it)
+call mma_allocate(IWRK1,7,Label='IWRK1')
 if (IORW == 1) then
   IWRK1(1) = NG1
   IWRK1(2) = NG2
@@ -82,15 +83,18 @@ if (IORW == 1) then
   IWRK1(4) = NG3TOT
   IWRK1(5) = NBUF1_GRAD
   IWRK1(6) = nTasks_grad
-  call IDAFILE(LUGRAD,IORW,IWRK1,6,IDSAVGRD)
+  IWRK1(7) = 0
+  if (.not. HOnDisk) IWRK1(7) = 1
+  call IDAFILE(LUGRAD,IORW,IWRK1,7,IDSAVGRD)
 else if (IORW == 2) then
-  call IDAFILE(LUGRAD,IORW,IWRK1,6,IDSAVGRD)
+  call IDAFILE(LUGRAD,IORW,IWRK1,7,IDSAVGRD)
   NG1 = IWRK1(1)
   NG2 = IWRK1(2)
   NG3 = IWRK1(3)
   NG3TOT = IWRK1(4)
   NBUF1_GRAD = IWRK1(5)
   nTasks_grad = IWRK1(6)
+  HNotSaved = IWRK1(7) == 1
   !! Allocate iTasks_grad to the exact size just read from disk
   call mma_deallocate(iTasks_grad,safe='*')
   !! One additional element is used as the signal of termination (only for parallel)
@@ -451,8 +455,14 @@ if ((HZERO == 'DYALL') .and. SC_prop .and. (IORW == 2)) call RHS_ZERO(IVECX)
 contains
 
 subroutine SaveReadT1()
+  ! Write (IORW = 1) or read (IORW = 2) the amplitudes. Case H is skipped, with the same disk address advance,
+  ! if it is not saved (IWRK1(7), EQSOLV HNotSaved: direct case H, the second pass regenerates it).
 
   integer(kind=iwp) :: ICASE_, ISYM_, lg_V1, NVEC
+  real(kind=wp) :: Dum(1)
+  logical(kind=iwp) :: SkipH
+
+  SkipH = IWRK1_H()
 
   !! IVECX = T (solution; not quasi-variational, before lambda-eq)
   IVECX = 2
@@ -466,6 +476,10 @@ subroutine SaveReadT1()
       NVEC = NIN*NIS
       if ((ICASE_ == 12) .or. (ICASE_ == 13)) NVEC = NAS*NIS
       if (NVEC == 0) cycle
+      if (((ICASE_ == 12) .or. (ICASE_ == 13)) .and. SkipH) then
+        call DDAFILE(LUGRAD,0,Dum,NAS*NIS,IDSAVGRD)
+        cycle
+      end if
       if ((ICASE_ == 12) .or. (ICASE_ == 13)) then
         call RHS_ALLO(NAS,NIS,lg_V1)
         if (IORW == 1) then
@@ -563,5 +577,19 @@ subroutine SaveReadT1()
   end do
 
 end subroutine SaveReadT1
+
+function IWRK1_H()
+  ! Case H of the amplitudes is not on LUGRAD (written: case H was not stored, EQSOLV HOnDisk false; read:
+  ! the flag read back into HNotSaved)
+
+  logical(kind=iwp) :: IWRK1_H
+
+  if (IORW == 1) then
+    IWRK1_H = .not. HOnDisk
+  else
+    IWRK1_H = HNotSaved
+  end if
+
+end function IWRK1_H
 
 end subroutine SavGradParams

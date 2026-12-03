@@ -16,6 +16,9 @@
 !> Dice interface without Dice (DICE=OFF): stand-ins that stop with a message
 module Dice_Interface
 
+use DMRG_Backends, only: Backend_Not_Available
+use Definitions, only: wp, iwp
+
 implicit none
 private
 
@@ -28,8 +31,6 @@ contains
 ! stops with a message if it is ever called.
 
 subroutine DiceCtl(W1,TUVX,IFINAL,IRST)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   real(kind=wp), intent(in) :: W1(*), TUVX(*)
   integer(kind=iwp), intent(in) :: IFINAL, IRST
   call Backend_Not_Available('Dice','DiceCtl')
@@ -44,9 +45,7 @@ end subroutine DiceCtl
 ! stops with a message if it is ever called.
 
 subroutine DICE_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
-  use DMRG_Backends, only: Backend_Not_Available
   use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: jRoot
   real(kind=wp), intent(out) :: D(*), DS(*), PS(*), PA(*), PT(*)
   call Backend_Not_Available('Dice','DICE_DENSI_RASSCF')
@@ -63,7 +62,6 @@ end subroutine DICE_DENSI_RASSCF
 ! stops with a message if it is ever called.
 
 subroutine molcas2dice(str)
-  use DMRG_Backends, only: Backend_Not_Available
   character(len=500), intent(inout) :: str
   call Backend_Not_Available('Dice','molcas2dice')
   unused_var(str)

@@ -19,6 +19,7 @@ subroutine o7b_cvb( &
 
 use casvb_global, only: expct, have_solved_it, hh, ip, odx, scalesmall
 use casvb_interfaces, only: ddasonc_sub, ddres2upd_sub
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -27,7 +28,6 @@ implicit none
 integer(kind=iwp) :: ioptc2, ipu, iter2
 real(kind=wp) :: fac1, fx_exp, resthr_old = -One, resthr_use
 logical(kind=iwp) :: skip
-real(kind=wp), external :: dnrm2_
 procedure(ddasonc_sub) :: asonc7_cvb
 procedure(ddres2upd_sub) :: ddres2upd7_cvb
 

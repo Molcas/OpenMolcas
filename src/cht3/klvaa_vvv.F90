@@ -24,6 +24,7 @@ subroutine klvaa_vvv(x,g,vblock,N,nug,lu,last,iasblock,K,ias)
 
 use ChT3_global, only: DimGrpaR, maxdim, no, NOAB, NUAB, printkey
 use Index_Functions, only: iTri, nTri_Elem
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

@@ -23,6 +23,7 @@ subroutine CmbnMlt1(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Beta,Grad,nGrad,D
 
 use Symmetry_Info, only: iChBas, nIrrep
 use Index_Functions, only: C_Ind, nTri_Elem1
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two, Three
 use Definitions, only: wp, iwp
 
@@ -37,7 +38,6 @@ integer(kind=iwp) :: i1, i2, iCar, iCn, icomp, iGrad, ipa, ipb, ixa, ixb, ixop, 
 real(kind=wp) :: Fact, ff, ps, xa, xb, ya, yb, za, zb
 real(kind=wp), parameter :: exp32 = -Three/Two
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 do iZeta=1,nZeta
   rKappa(iZeta) = rKappa(iZeta)*Zeta(iZeta)**exp32

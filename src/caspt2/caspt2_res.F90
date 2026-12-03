@@ -15,8 +15,9 @@ subroutine CASPT2_Res(VECROT,nVECROT)
 
 use caspt2_global, only: do_lindep, imag_shift, iVecG, iVecL, jStLag, real_shift, sigma_p_epsilon
 use caspt2_module, only: HZERO, IFMSCOUP, MAXIT, MXCASE, NASUP, NINDEP, NISUP, NSTATE, NSYM
-use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
+use EQSOLV, only: iCaseH1, IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use SC_NEVPT2, only: SC_NEVPT2_res, SC_prop
+use Schur_Solver, only: DirectH_Grad, HSrc_X, HSrc_Zero, Schur_H_Scale, Schur_H_Src, Schur_Lambda_RHS
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -39,6 +40,9 @@ if ((HZERO == 'DYALL') .and. (real_shift == Zero) .and. (imag_shift == Zero) .an
   !! The correlation energy of the target state for the plane NEVPT2 is stationary
   !! Note that IVECL for SC-NEVPT2 is in an MO (contravariant) basis
   call RHS_ZERO(iVecL)
+else if (DirectH_Grad) then
+  ! Direct case H (Schur_Solver): the same right-hand side as below, its case-H part in memory
+  call Schur_Lambda_RHS(IVECX,IRHS,iVecL)
 else
   !! 1) Calculate the derivative of the CASPT2 energy with respect
   !!    to the amplitude.
@@ -77,6 +81,11 @@ end if
 if (IFMSCOUP) then
   call RHS_ZERO(IVECC)
   call PSCAVEC(VECROT(jStLag),iVecL,iVecL)
+  ! Direct case H: the same for case H, in memory (MS_Res adds nothing to case H of IVECC)
+  if (DirectH_Grad) then
+    call Schur_H_Src(IVECC,HSrc_Zero)
+    call Schur_H_Scale(VECROT(jStLag))
+  end if
   call mma_allocate(coeff,nState,Label='coeff')
   coeff(:) = VECROT(1:nState)
   coeff(jStLag) = Zero
@@ -118,12 +127,15 @@ if (IFMSCOUP) then
   ! LinDepLag needs it for the derivative of the removal of linearly dependent functions.
   if (do_lindep .and. any(NASUP(1:nSym,1:11) /= NINDEP(1:nSym,1:11))) then
     if (MAXIT == 0) then
-      ! IVECC still has the contributions of the other states with twice the coefficients
+      ! IVECC still has the contributions of the other states with twice the coefficients (none in case H,
+      ! which is zero there; with direct case H it stays in memory, registered as zero)
+      if (DirectH_Grad) call Schur_H_Src(iVecG,HSrc_Zero)
       do iSym=1,nSym
         do iCase=1,MXCASE
           NAS = NASUP(iSym,iCase)
           NIS = NISUP(iSym,iCase)
           if (NAS*NIS == 0) cycle
+          if (DirectH_Grad .and. (iCase >= iCaseH1)) cycle
           call RHS_ALLO(NAS,NIS,lg_V1)
           call RHS_READ(NAS,NIS,lg_V1,iCase,iSym,IVECC)
           call RHS_SCAL(NAS,NIS,lg_V1,Half)
@@ -151,5 +163,6 @@ end if
 !! non-variational T-amplitude
 call PTRTOC(0,IVECX,IVECC)
 call PTRTOC(1,IVECX,IVECC2)
+if (DirectH_Grad) call Schur_H_Src(IVECC,HSrc_X)
 
 end subroutine CASPT2_Res

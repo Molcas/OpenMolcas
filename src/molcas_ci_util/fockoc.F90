@@ -28,6 +28,7 @@ use wadr, only: FockOcc
 use rasscf_global, only: IADR15, NO2M
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NISH, NORB, NSYM, NTOT1
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

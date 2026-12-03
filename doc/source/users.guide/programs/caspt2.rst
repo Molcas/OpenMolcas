@@ -930,6 +930,89 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`SCHUr`
+  Solve the CASPT2 equations with the BJAI excitations (two inactive
+  orbitals excited into two secondary orbitals, cases H+ and H\ :math:`-`)
+  eliminated exactly by a Schur complement, instead of iterating over them.
+  In the orthonormalized basis the BJAI block of :math:`\hat{H}_0-E_0` is diagonal,
+  so the equations for the remaining excitation cases can be written as
+
+  .. math:: \left(\mathbf{H}_{RR}-\mathbf{H}_{RH}\mathbf{D}_H^{-1}\mathbf{H}_{HR}\right)\mathbf{x}_R
+            =\mathbf{b}_R-\mathbf{H}_{RH}\mathbf{D}_H^{-1}\mathbf{b}_H,\qquad
+            \mathbf{x}_H=\mathbf{D}_H^{-1}\left(\mathbf{b}_H-\mathbf{H}_{HR}\mathbf{x}_R\right)
+
+  which are solved with the same preconditioned conjugate gradient method as the
+  full equations (keywords :kword:`MAXIter` and :kword:`CONVergence` apply).
+  The solution is identical to that of the standard solver, also with
+  :kword:`SHIFt`, :kword:`IMAGinary`, :kword:`SIG1`/:kword:`SIG2`, multistate
+  calculations and analytic gradients, and the residual norm of the reduced
+  equations equals that of the full equations.
+  Each iteration costs one sigma operation, as in the standard solver, but the
+  BJAI part of the vectors is not touched during the iterations. This reduces the
+  data traffic in calculations where the BJAI excitations dominate the size of the
+  first-order wave function, i.e. with many correlated inactive orbitals and a
+  large basis (e.g. transition-metal complexes with large ligands).
+  In analytic gradient calculations the keyword also applies to the lambda
+  equation (the CASPT2 Lagrangian multipliers), which is then solved in the same
+  way; without it both equations are solved with the standard solver.
+  The keyword has no effect with :kword:`MAXIter` = 0.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHUR" APPEAR="Schur-complement solver" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: Schur <advanced>
+              <HELP>
+              Eliminate the BJAI excitations (case H) exactly by a Schur complement
+              and iterate only over the remaining excitation cases.
+              Also used for the lambda equation of analytic gradients.
+              Gives the same result as the standard solver.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SCHDisk`
+  With :kword:`SCHUr`: keep the scratch vector :math:`\mathbf{H}_{HR}\mathbf{p}` of the
+  Schur-complement solver on disk, in the BJAI part of a work vector, even if it would
+  fit in memory. By default it is kept in memory when it fits (serial runs). This
+  keyword is mainly used to test the out-of-core path; the results are identical.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHDISK" APPEAR="Schur scratch on disk" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: SchDisk <advanced>
+              <HELP>
+              With SCHUr: keep the scratch of the Schur-complement solver on disk
+              instead of in memory (mainly for testing).
+              </HELP>
+              </KEYWORD>
+
+:kword:`HDIRect`
+  With :kword:`SCHUr`: never store the BJAI part (case H) of the right-hand side and of the
+  first-order wave function on disk. Its right-hand side is formed in memory, the BJAI amplitudes
+  :math:`\mathbf{x}_H` are formed in memory after the iterations, and their contributions to the
+  energy, the norm and the variational energy are computed there. In analytic gradient calculations
+  (:kword:`GRDT`) the right-hand side of the lambda equation, the BJAI part of the multipliers
+  :math:`\boldsymbol{\lambda}_H` and of :math:`\mathbf{x}_H+\boldsymbol{\lambda}_H/2` are also kept in
+  memory, and the density and Lagrangian code reads them from there. For multi-state gradients the
+  first pass saves the amplitudes without :math:`\mathbf{x}_H`, and the second pass regenerates it from
+  the other amplitudes. This removes the I/O of the largest
+  excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
+  given (and not :kword:`SCHDisk`); energies or analytic gradients, also MS-, XMS- and
+  RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP`, and nonadiabatic couplings (:kword:`NAC`); the CASPT2
+  :math:`\hat{H}_0` is used, also with :kword:`MAXIter` = 0 (diagonal CASPT2); PC-/SC-NEVPT2 never runs the Schur
+  solver (:kword:`MAXIter` is 0 with the Dyall :math:`\hat{H}_0`), so :kword:`HDIRect` is not applied there; and two copies
+  (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory
+  (per process in parallel runs, where the amplitudes are distributed over the processes).
+  Otherwise the keyword is ignored, with a message. The results are the same as without it.
+  A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
+  as well, also in a later CASPT2 call that reuses the first pass (another root, or a :kword:`NAC`): if that is not possible
+  (for example less memory, or no :kword:`HDIRect` in the later call), the calculation stops with a message,
+  and has to be rerun without :kword:`HDIRect`.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDIRECT" APPEAR="Case H in memory only" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: HDirect <advanced>
+              <HELP>
+              With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
+              and amplitudes are kept in memory (energies, also with properties, and analytic
+              gradients, also multi-state; serial and parallel).
+              </HELP>
+              </KEYWORD>
+
 :kword:`CONVergence`
   On next line, enter the convergence threshold for the procedure described above.
   The iterative procedure is repeated until the norm of the residual

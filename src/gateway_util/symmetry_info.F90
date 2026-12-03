@@ -13,7 +13,9 @@
 
 module Symmetry_Info
 
-use Definitions, only: iwp
+use fortran_strings, only: char_array, str
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 private
@@ -53,12 +55,6 @@ contains
 !***********************************************************************
 
 subroutine Symmetry_Info_Dmp()
-
-  use fortran_strings, only: char_array
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp) :: i, j, lcDmp, liDmp
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -137,12 +133,6 @@ end subroutine Symmetry_Info_Dmp
 
 subroutine Symmetry_Info_Get()
 
-  use fortran_strings, only: str
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
-
   integer(kind=iwp) :: i, j, lcDmp, liDmp
   logical(kind=iwp) :: Found
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -216,8 +206,6 @@ end subroutine Symmetry_Info_Get
 
 subroutine Symmetry_Info_Free()
 
-  use stdalloc, only: mma_deallocate
-
   if (.not. allocated(iChBas)) return
   call mma_deallocate(iChBas)
   MxFnc = 0
@@ -228,8 +216,6 @@ end subroutine Symmetry_Info_Free
 !***********************************************************************
 
 subroutine Symmetry_Info_Setup(nOper,Oper,iAng)
-
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nOper, iAng
   character(len=3), intent(in) :: Oper(3)
@@ -298,10 +284,6 @@ end subroutine Symmetry_Info_Setup
 subroutine Symmetry_Info_Set(iAng)
 
   use Index_Functions, only: nTri3_Elem1
-  use stdalloc, only: mma_allocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp), intent(in) :: iAng
   integer(kind=iwp) :: i, iIrrep, iSymX, iSymY, iSymZ, ix, ixyz, iy, iyMax, iz, jIrrep, jx, jxyz, jy, jz, lxyz
@@ -383,8 +365,6 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
   !             University of Lund, SWEDEN                             *
   !             September '91                                          *
   !*********************************************************************
-
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nIrrep, iOper(nIrrep)
   integer(kind=iwp), intent(out) :: outChTbl(1:8,1:8) ! ugly dimensions change to 0:7!

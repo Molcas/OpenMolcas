@@ -17,20 +17,20 @@ use Cholesky, only: ChFracMem
 use PrintLevel, only: DEBUG, INSANE, TERSE
 use mcpdft_input, only: mcpdft_options
 use mcpdft_output, only: iPrLoc
-use rasscf_global, only: IPT2, iRoot, lRoots, NAC, NACPAR, NACPR2, NFR, NIN, NO2M, NORBT, NROOTS, NSEC, nTot3, nTot4, Weight, INVEC
+use rasscf_global, only: INVEC, IPT2, iRoot, lRoots, NAC, NACPAR, NACPR2, nconf, NFR, NIN, NO2M, NORBT, NROOTS, NSEC, nTot3, &
+                         nTot4, Weight
 use rasscf_files, only: jobiph, jobold
 use Orbital_Spaces, only: nash, nbas, ndel, ndelt, nfro, nish, norb, nssh, nsym, ntot, ntot1, ntot2
 use CI_Input, only: ispin, nactel, nelec3, nhole1, nrs1, nrs1t, nrs2, nrs2t, nrs3, nrs3t, stsym
-use rasscf_global, only: nconf
 use rctfld_module, only: lrf
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_open_file_r
-use stdalloc, only: mma_allocate, mma_deallocate
 use CI_Lib_States, only: CI_Space_Rd_H5
 #endif
 use CI_Lib_States, only: CI_Space, CI_Space_Free, CI_Space_Rd_JobIph
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxTit
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -40,12 +40,12 @@ integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp) :: i, iad19, IADR19(30), iorbdata, iprlev, isym, ndiff
 real(kind=wp) :: potnucdummy
 logical(kind=iwp) :: DBG, FoundSpace, GAS, keyjobi, lExists, RunFile_Exists
+character(len=(LenIn+8)*mxOrb) :: lJobH1
+character(len=2*72) :: lJobH2
+character(len=120) :: msg
+character(len=72) :: JobTit(mxTit), ReadStatus
 ! the CI space of the reference wave function (its CI-space record)
 type(CI_Space) :: Space_Ref
-character(len=(LenIn+8)*mxOrb) :: lJobH1
-character(len=72) :: JobTit(mxTit), ReadStatus
-character(len=120) :: msg
-character(len=2*72) :: lJobH2
 #ifdef _HDF5_
 integer(kind=iwp) :: mh5id, NBAS_L(MxSym), nsym_l
 character, allocatable :: typestring(:)
@@ -130,8 +130,8 @@ if (keyJOBI) then
     if (.not. lexists) then
       write(u6,*)
       write(u6,*) '******************************************'
-      write(u6,*) 'JOBIPH and JOBOLD does not seem to exist, '
-      write(u6,*) 'so the calculation cannot continue.       '
+      write(u6,*) 'JOBIPH and JOBOLD does not seem to exist,'
+      write(u6,*) 'so the calculation cannot continue.'
       write(u6,*) '******************************************'
       call Abend()
     end if
@@ -372,8 +372,8 @@ end if
 if (mcpdft_options%noneq .and. (.not. mcpdft_options%rf_scf)) then
   call WarningMessage(2,'NONEQ requires a reaction field')
   write(u6,*) ' ************* ERROR **************'
-  write(u6,*) ' NONEQ requires a reaction field   '
-  write(u6,*) ' defined in GATEWAY/SEWARD         '
+  write(u6,*) ' NONEQ requires a reaction field'
+  write(u6,*) ' defined in GATEWAY/SEWARD'
   write(u6,*) ' **********************************'
   call Quit_OnUserError()
 end if

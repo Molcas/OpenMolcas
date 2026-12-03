@@ -14,6 +14,7 @@ subroutine MomentMod(Re,NRe,Cmo,nBRe,nBNRe,LindMOs,iS1,iS2,First,DiffMax)
 use qmstat_global, only: iPrint
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,6 @@ integer(kind=iwp) :: i, icomp, iopt, irc, iSmLbl, j, kaunt1, nSize1, nSize2
 real(kind=wp) :: Diffx, Diffy, Diffz, DipNRe(3), DipRe(3)
 character(len=8) :: Label
 real(kind=wp), allocatable :: D(:), Dsq(:,:), DxM(:,:), DxRe(:), DyM(:,:), DyRe(:), DzM(:,:), DzRe(:), TEMP(:,:)
-real(kind=wp), external :: Ddot_
 
 if (First .and. (iPrint >= 5)) then
   write(u6,*)

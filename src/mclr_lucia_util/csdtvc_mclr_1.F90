@@ -18,6 +18,7 @@ subroutine CSDTVC_MCLR_1(CSFVEC,DETVEC,DTOCMT,ICTSDT,IREFSM,ICOPY)
 
 use MCLR_Lucia_Data, only: NDPCNT, NDTASM
 use MCLR_Lucia_Data, only: NCNFTP, NCSFTP, NTYP
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

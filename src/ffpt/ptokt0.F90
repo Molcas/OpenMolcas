@@ -19,6 +19,7 @@ subroutine PtOkt0(H0,RR,nSize,Temp,nTemp)
 
 use FFPT_Global, only: ComStk, ComVal, Coor, nAtoms, nBas, nSym
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: daxpy_, dscal_
 use Constants, only: Zero, One, Three, Five, Half
 use Definitions, only: wp, iwp, u6
 

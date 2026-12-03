@@ -120,7 +120,6 @@ if ($git and -d '.git') {
             system('git', 'submodule', 'update', '--init', 'External/libmsym');
         }
         if ($opt{dmrg}) {
-            system('git', 'submodule', 'update', '--init', 'External/gen1int-molcaslib');
             system('git', 'submodule', 'update', '--init', 'External/hdf5_f2003_interface');
             system('git', 'submodule', 'update', '--init', 'External/qcmaquis_driver');
             system('git', 'submodule', 'update', '--init', 'External/qcmaquis_sutie');

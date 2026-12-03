@@ -22,6 +22,7 @@ subroutine write_susc(ANISO_FILE,s,n,field,zj,t,z,x,x_tens,dbg)
 ! x     :  susceptibility X
 ! x_tens:  susceptibility tensor X_tens
 
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Ten
 use Definitions, only: wp, iwp, u6
 
@@ -34,7 +35,6 @@ integer(kind=iwp) :: i, ierr, j, k
 character(len=500) :: line
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
 character(len=*), parameter :: FMTI = '(20(I0,1x))', FMTR = '(5ES22.14)'
-real(kind=wp), external :: dnrm2_
 
 ! s takes the values:
 ! 'x'

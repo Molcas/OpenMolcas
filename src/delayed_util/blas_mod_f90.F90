@@ -12,6 +12,9 @@
 module BLAS_MOD_F90
 
 implicit none
+private
+
+public :: dnrm2, dznrm2
 
 contains
 

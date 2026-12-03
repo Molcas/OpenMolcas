@@ -22,6 +22,7 @@ use PCM_grad, only: DSCFAO, DSSAO, PCM_grad_D2v, PCMSCFAO, PCMSCFMO
 use rctfld_module, only: lRF
 use ISRotation, only: ISR_final2
 use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp

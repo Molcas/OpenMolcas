@@ -23,7 +23,12 @@ module PotKin
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 !    Dept. of Theoretical Chemistry, Lund University, 1999.
 
+use mula_global, only: ndim1, ndim2
 use TabMod, only: Mul1, Mul2, Mul3, Mul4
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_, dgemv_, dnrm2_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three, Six, Half, OneHalf
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -39,11 +44,6 @@ subroutine PotEnergy(A,nMat,iCre,iAnn,energy,grad,Hess,D3,D4,max_term,W,max_Ord,
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use mula_global, only: ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nMat(0:ndim1,ndim2), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2), max_term, max_Ord, nOsc, nOscOld
   real(kind=wp), intent(out) :: A(0:max_Ord,0:max_Ord)
@@ -120,11 +120,6 @@ subroutine KinEnergy(A,nMat,iCre,iAnn,G,Gprime,Gdbleprime,max_term,C,W,alpha1,al
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 !    Dept. of Theoretical Chemistry, Lund University, 1999.
 
-  use mula_global, only: ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Three, Six, Half, OneHalf
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: nMat(0:ndim1,ndim2), iCre(0:ndim1,ndim2), iAnn(0:ndim1,ndim2), max_term, max_Ord, nOsc, nOscOld
   real(kind=wp), intent(out) :: A(0:max_Ord,0:max_Ord)
   real(kind=wp), intent(in) :: G(nOsc,nOsc), Gprime(nOsc,nOsc,nOsc), Gdbleprime(nOsc,nOsc,nOsc,nOsc), C(nOsc,nOsc), W(nOsc,nOsc), &
@@ -134,7 +129,6 @@ subroutine KinEnergy(A,nMat,iCre,iAnn,G,Gprime,Gdbleprime,max_term,C,W,alpha1,al
   real(kind=wp), allocatable :: G_2(:,:), r_temp(:), T1(:), T2(:), Temp(:,:), Temp1(:,:,:), Temp2(:,:,:), Temp3(:,:,:,:), &
                                 Temp4(:,:,:,:), Tempa(:,:), Tempb(:,:)
   real(kind=wp), parameter :: Thrs = 1.0e-15_wp
-  real(kind=wp), external :: Ddot_, Dnrm2_
 
   ! Initialize.
   call mma_allocate(Temp,nOsc,nOsc,label='Temp')

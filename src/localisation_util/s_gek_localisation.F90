@@ -19,6 +19,10 @@ subroutine S_GEK_localisation(nIter,IterGEK,fsdim,dqdq,dq,UpMeth,nOrb2Loc,nDIIS,
 
 use Localisation_globals, only: bias, DispList, FuncList, GradList, iHist, inpOptMeth, nWindowGEK, OptMeth, useFH
 use Kriging_mod, only: H_min_l
+use BLAS_wrappers, only: ddot_
+#ifdef _NOT_USED_
+use BLAS_wrappers, only: dgemm_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -43,7 +47,6 @@ real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR
                               FHrow_k(:), g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
 integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2
 real(kind=wp), parameter :: H_min_Default = 0.025_wp, H_min_PM = 1.0e-4_wp, SOFact = 1.0e4_wp
-real(kind=wp), external :: DDot_
 
 if (nOrb2Loc == 0) call abend() ! Dummy statement
 

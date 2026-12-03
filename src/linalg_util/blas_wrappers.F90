@@ -13,58 +13,26 @@
 ! requirements related to e.g. matrix size on GPUs. Any BLAS call in
 ! Molcas should use these wrappers.
 
-#ifdef _DISABLED_
 module blas_wrappers
-implicit none
-private
-public :: dasum_, daxpy_, dcopy_, ddot_, dgemm_, dgemm_cpu_, dgemv_, dger_, dnrm2_, drot_, dscal_, dspmv_, dswap_, dznrm2_, &
-          idamax_, scopy_, zcopy_, zdscal_, zgemm_
-contains
-#endif
-
-! List of BLAS wrappers currently implemented:
-! dasum_
-! daxpy_
-! dcopy_
-! ddot_
-! dgemm_
-! dgemm_cpu_
-! dgemv_
-! dger_
-! dnrm2_
-! drot_
-! dscal_
-! dspmv_
-! dswap_
-! dznrm2_
-! idamax_
-! scopy_
-! zcopy_
-! zdscal_
-! zgemm_
 
 ! Specify if integer conversion will be needed.
 ! (real conversion is not implemented yet)
-#if defined (LINALG_I4) && defined (_I8_)
-# define MOLCAS_TO_BLAS_INT
-# define _BLAS_INT_use_ use Definitions, only: BLASInt
-#else
-# define _BLAS_INT_use_
-#endif
 #ifdef _CUDA_BLAS_
-# define _CUDA_INT_use_ use Definitions, only: CUDAInt
-#else
-# define _CUDA_INT_use_
+use Definitions, only: CUDAInt
 #endif
+use Definitions, only: iwp, BLASInt, BLASR4, BLASR8
+
+implicit none
+private
+
+public :: dasum_, daxpy_, dcopy_, ddot_, dgemm_, dgemm_cpu_, dgemv_, dger_, dnrm2_, drot_, dscal_, dspmv_, dswap_, dznrm2_, &
+          idamax_, scopy_, zcopy_, zdscal_, zgemm_
 
 #include "intent.fh"
 
+contains
+
 function dasum_(n_,dx,incx_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   real(kind=BLASR8) :: dasum_
   integer(kind=iwp), intent(in) :: n_, incx_
   real(kind=BLASR8), intent(in) :: dx(*)
@@ -80,11 +48,6 @@ function dasum_(n_,dx,incx_)
 end function dasum_
 
 subroutine daxpy_(n_,da,dx,incx_,dy,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(in) :: da, dx(*)
   real(kind=BLASR8), intent(inout) :: dy(*)
@@ -100,11 +63,6 @@ subroutine daxpy_(n_,da,dx,incx_,dy,incy_)
 end subroutine daxpy_
 
 subroutine dcopy_(n_,dx,incx_,dy,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(in) :: dx(*)
   real(kind=BLASR8), intent(_OUT_) :: dy(*)
@@ -120,11 +78,6 @@ subroutine dcopy_(n_,dx,incx_,dy,incy_)
 end subroutine dcopy_
 
 function ddot_(n_,dx,incx_,dy,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   real(kind=BLASR8) :: ddot_
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(in) :: dx(*), dy(*)
@@ -141,12 +94,6 @@ function ddot_(n_,dx,incx_,dy,incy_)
 end function ddot_
 
 subroutine dgemm_(transa,transb,m_,n_,k_,alpha,a,lda_,b,ldb_,beta,c,ldc_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _CUDA_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: transa, transb
   integer(kind=iwp), intent(in) :: m_, n_, k_, lda_, ldb_, ldc_
   real(kind=BLASR8), intent(in) :: alpha, a(lda_,*), b(ldb_,*), beta
@@ -242,11 +189,6 @@ end subroutine dgemm_
 
 ! Call the configured CPU BLAS directly, bypassing the generic CUDA threshold.
 subroutine dgemm_cpu_(transa,transb,m_,n_,k_,alpha,a,lda_,b,ldb_,beta,c,ldc_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: transa, transb
   integer(kind=iwp), intent(in) :: m_, n_, k_, lda_, ldb_, ldc_
   real(kind=BLASR8), intent(in) :: alpha, a(lda_,*), b(ldb_,*), beta
@@ -267,12 +209,6 @@ subroutine dgemm_cpu_(transa,transb,m_,n_,k_,alpha,a,lda_,b,ldb_,beta,c,ldc_)
 end subroutine dgemm_cpu_
 
 subroutine dgemv_(trans,m_,n_,alpha,a,lda_,x,incx_,beta,y,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _CUDA_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: trans
   integer(kind=iwp), intent(in) :: m_, n_, lda_, incx_, incy_
   real(kind=BLASR8), intent(in) :: alpha, a(lda_,*), x(*), beta
@@ -345,11 +281,6 @@ subroutine dgemv_(trans,m_,n_,alpha,a,lda_,x,incx_,beta,y,incy_)
 end subroutine dgemv_
 
 subroutine dger_(m_,n_,alpha,x,incx_,y,incy_,a,lda_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: m_, n_, incx_, incy_, lda_
   real(kind=BLASR8), intent(in) :: alpha, x(*), y(*)
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -367,11 +298,6 @@ subroutine dger_(m_,n_,alpha,x,incx_,y,incy_,a,lda_)
 end subroutine dger_
 
 function dnrm2_(n_,x,incx_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   real(kind=BLASR8) :: dnrm2_
   integer(kind=iwp), intent(in) :: n_, incx_
   real(kind=BLASR8), intent(in) :: x(*)
@@ -387,11 +313,6 @@ function dnrm2_(n_,x,incx_)
 end function dnrm2_
 
 subroutine drot_(n_,dx,incx_,dy,incy_,c,s)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(inout) :: dx(*), dy(*)
   real(kind=BLASR8), intent(in) :: c, s
@@ -407,11 +328,6 @@ subroutine drot_(n_,dx,incx_,dy,incy_,c,s)
 end subroutine drot_
 
 subroutine dscal_(n_,da,dx,incx_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_
   real(kind=BLASR8), intent(in) :: da
   real(kind=BLASR8), intent(inout) :: dx(*)
@@ -426,12 +342,6 @@ subroutine dscal_(n_,da,dx,incx_)
 end subroutine dscal_
 
 subroutine dspmv_(uplo,n_,alpha,ap,x,incx_,beta,y,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _CUDA_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(in) :: alpha, ap(*), x(*), beta
@@ -468,11 +378,6 @@ subroutine dspmv_(uplo,n_,alpha,ap,x,incx_,beta,y,incy_)
 end subroutine dspmv_
 
 subroutine dswap_(n_,dx,incx_,dy,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(inout) :: dx(*), dy(*)
 # ifdef MOLCAS_TO_BLAS_INT
@@ -487,11 +392,6 @@ subroutine dswap_(n_,dx,incx_,dy,incy_)
 end subroutine dswap_
 
 function dznrm2_(n_,x,incx_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   real(kind=BLASR8) :: dznrm2_
   integer(kind=iwp), intent(in) :: n_, incx_
   complex(kind=BLASR8), intent(in) :: x(*)
@@ -507,10 +407,6 @@ function dznrm2_(n_,x,incx_)
 end function dznrm2_
 
 function idamax_(n_,dx,incx_)
-  use Definitions, only: BLASR8, iwp, BLASInt
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp) :: idamax_
   integer(kind=iwp), intent(in) :: n_, incx_
   real(kind=BLASR8), intent(in) :: dx(*)
@@ -526,11 +422,6 @@ function idamax_(n_,dx,incx_)
 end function idamax_
 
 subroutine scopy_(n_,sx,incx_,sy,incy_)
-  use Definitions, only: BLASR4, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR4), intent(in) :: sx(*)
   real(kind=BLASR4), intent(_OUT_) :: sy(*)
@@ -546,11 +437,6 @@ subroutine scopy_(n_,sx,incx_,sy,incy_)
 end subroutine scopy_
 
 subroutine zcopy_(n_,dx,incx_,dy,incy_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   complex(kind=BLASR8), intent(in) :: dx(*)
   complex(kind=BLASR8), intent(_OUT_) :: dy(*)
@@ -566,11 +452,6 @@ subroutine zcopy_(n_,dx,incx_,dy,incy_)
 end subroutine zcopy_
 
 subroutine zdscal_(n_,da,dx,incx_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, incx_
   real(kind=BLASR8), intent(in) :: da
   complex(kind=BLASR8), intent(inout) :: dx(*)
@@ -585,12 +466,6 @@ subroutine zdscal_(n_,da,dx,incx_)
 end subroutine zdscal_
 
 subroutine zgemm_(transa,transb,m_,n_,k_,alpha,a,lda_,b,ldb_,beta,c,ldc_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _CUDA_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: transa, transb
   integer(kind=iwp), intent(in) :: m_, n_, k_, lda_, ldb_, ldc_
   complex(kind=BLASR8), intent(in) :: alpha, a(lda_,*), b(ldb_,*), beta
@@ -634,6 +509,4 @@ subroutine zgemm_(transa,transb,m_,n_,k_,alpha,a,lda_,b,ldb_,beta,c,ldc_)
 # endif
 end subroutine zgemm_
 
-#ifdef _DISABLED_
 end module blas_wrappers
-#endif

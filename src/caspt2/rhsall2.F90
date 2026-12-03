@@ -9,11 +9,13 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-subroutine RHSALL2(IVEC)
+subroutine RHSALL2(IVEC,IVECH)
 ! ----------------------------------------------------------------
 ! Code for processing all the cholesky vectors
 ! in construction of caspt2 right-hand-side array
 ! Also form the active two-electron integrals 'TUVX'.
+! IVEC   in  vector receiving the RHS, except case H
+! IVECH  in  vector receiving case H: IVEC, or iVecHCore, the in-core case-H scratch of Sigma_Passes (HDIRect)
 ! ================================================================
 
 use Symmetry_Info, only: Mul
@@ -26,12 +28,13 @@ use caspt2_module, only: NAES, NASHT, NBTCH, NBTCHES, NISH, NSSH, NSYM
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: NASUP, NISUP
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IVEC
+integer(kind=iwp), intent(in) :: IVEC, IVECH
 integer(kind=iwp) :: IB, IB1, IB2, IBEND, IBGRP, IBSTA, iOffi, iOffK, iOffp, iOffQ, ISYI, ISYK, ISYP, ISYQ, JSYM, LBRASM, LKETSM, &
                      MXBGRP, MXPIQK, NADDBUF, NBGRP, nBra, NBRASM, NCHOBUF, NG1, NG2, NI, NK, nKet, NKETSM, NP, NPI, NQ, NQK, &
                      nSh(8,3), NTUVX, NUMERR = 0, NV
@@ -214,7 +217,7 @@ do JSYM=1,NSYM
     ! AJCL RHSH
     ! AJCL: Use AJ buffer still in core as if it was CL, form <H|0>
 
-    call Process_RHS_Block(Inactive,Virtual,Inactive,Virtual,'H ',BRA,nBra,BRA,nBra,nSh,JSYM,IVEC,NV)
+    call Process_RHS_Block(Inactive,Virtual,Inactive,Virtual,'H ',BRA,nBra,BRA,nBra,nSh,JSYM,IVECH,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *

@@ -24,6 +24,7 @@ use nq_pdft, only: d2RdRho2, d2RdRhodPi, d2ZdR2, dEdRho, dEdRhox, dEdRhoy, dEdRh
                    dZdRho, fta, ftb, ftc, GradPidFdRho, GradRdFdRho, GradRhodFdRho, lft, lGGA, lmGGA1, Pass1, Pass2, Pass3, &
                    RatioA, RhoAB, TauAB, ThrsNT, ZetaA
 use nq_Info, only: mIrrep, mOrb, nOrbt, nPot1, OffBasFro, OffOrb, OffOrb2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Six, Twelve, Half, Quart
 use Definitions, only: wp, iwp

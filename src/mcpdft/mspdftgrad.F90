@@ -15,7 +15,7 @@ module mspdftgrad
 
 use CI_Lib_Info, only: CI_Lib_Space
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: wp
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -32,7 +32,7 @@ subroutine mspdftgrad_init()
   use mcpdft_input, only: mcpdft_options
   use Orbital_Spaces, only: ntot1
   use Constants, only: Zero
-  use Definitions, only: iwp
+
   integer(kind=iwp), parameter :: iState = 1
 
   call mma_allocate(F1MS,nTot1,nRoots,label='F1MS')

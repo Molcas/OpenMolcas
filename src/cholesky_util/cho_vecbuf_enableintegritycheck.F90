@@ -19,13 +19,13 @@ subroutine Cho_VecBuf_EnableIntegrityCheck(irc)
 
 use Cholesky, only: CHVBFI, CHVBUF, InfVec, ip_CHVBFI_SYM, ip_CHVBUF_SYM, IPRINT, l_CHVBFI_SYM, LuPri, nDimRS, nSym, nVec_in_Buf, &
                     RUN_EXTERNAL, RUN_MODE
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate
-use Definitions, only: wp, iwp
+use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp) :: ip, ipV, iSym, jRed, jVec, l_ChVBfI
-real(kind=wp), external :: dDot_
 
 ! Set return code
 irc = 0

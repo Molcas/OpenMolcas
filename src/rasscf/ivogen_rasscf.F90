@@ -53,6 +53,7 @@ subroutine IvoGen_rasscf(nSym,nBas,nFro,nIsh,nAsh,nCMO,nEOrb,CMO,EOrb)
 
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

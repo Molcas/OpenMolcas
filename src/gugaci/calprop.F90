@@ -12,6 +12,7 @@
 subroutine calprop(ngsm,nsbas,mroot,istate,jstate,nsi,npro,pname,ipcom,ptyp,aden,lmo,vprop,pgauge,pnuc,icall)
 
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,6 @@ integer(kind=iwp), intent(inout) :: icall
 integer(kind=iwp) :: i, idummy(1), im, iopt, irtc, isymlb, j, nc, nc0, nc1, nsiz
 real(kind=wp) :: sgn, val
 real(kind=wp), allocatable :: amat(:), pint(:), smat(:)
-real(kind=wp), external :: ddot_
 
 ! we have two kind of density matrix, symm or anti-symm
 ! compress density matrix

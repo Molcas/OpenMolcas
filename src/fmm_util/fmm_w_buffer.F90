@@ -11,18 +11,18 @@
 
 module fmm_W_buffer
 
-use fmm_global_paras, only: T_pair_single, scheme_paras, SKIP_W_BUFFER, NULL_W_BUFFER, TREE_W_BUFFER, TREE_LENGTH
+use fmm_global_paras, only: NULL_W_BUFFER, scheme_paras, SKIP_W_BUFFER, T_pair_single, TREE_LENGTH, TREE_W_BUFFER
+use fmm_W_contractors, only: fmm_lock_W_con
+use fmm_tree_buffer, only: fmm_tree_buffer_add, fmm_tree_buffer_finish, fmm_tree_buffer_init
 use fmm_utils, only: fmm_quit
 
 implicit none
 private
-! Public procedures
-public :: fmm_add_to_W_buffer, &
-          fmm_open_W_buffer, &
-          fmm_close_W_buffer
 
 ! diagnostic flag
-character(len=4), save :: W_buffer_stat
+character(len=4) :: W_buffer_stat
+
+public :: fmm_add_to_W_buffer, fmm_close_W_buffer, fmm_open_W_buffer
 
 contains
 
@@ -30,9 +30,7 @@ contains
 
 subroutine fmm_add_to_W_buffer(W_pair)
 
-  implicit none
   type(T_pair_single), intent(in) :: W_pair
-  external :: fmm_selected_w_buffer
   external :: fmm_selected_w_contractor
 
   call fmm_selected_w_buffer(fmm_selected_w_contractor,W_pair)
@@ -43,10 +41,6 @@ end subroutine fmm_add_to_W_buffer
 
 subroutine fmm_close_W_buffer(scheme)
 
-  use fmm_W_contractors, only: fmm_lock_W_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_finish
-
-  implicit none
   type(scheme_paras), intent(in) :: scheme
   external :: fmm_selected_w_contractor
 
@@ -70,9 +64,8 @@ end subroutine fmm_close_W_buffer
 
 subroutine fmm_null_W_buffer(W_contractor,W_pair)
 
-  implicit none
+  external :: W_contractor
   type(T_pair_single), intent(in) :: W_pair
-  external                        :: W_contractor
 
   call W_contractor(W_pair)
 
@@ -85,13 +78,10 @@ subroutine fmm_skip_W_buffer(W_contractor,W_pair)
 
 # include "macros.fh"
 
-  implicit none
+  external :: W_contractor
   type(T_pair_single), intent(in) :: W_pair
-  external                        :: W_contractor
 
   unused_proc(W_contractor(W_pair))
-
-  return
 
 end subroutine fmm_skip_W_buffer
 
@@ -99,13 +89,7 @@ end subroutine fmm_skip_W_buffer
 
 subroutine fmm_open_W_buffer(scheme)
 
-  use fmm_W_contractors, only: fmm_lock_W_con
-  use fmm_tree_buffer, only: fmm_tree_buffer_init, &
-                             fmm_tree_buffer_add
-
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  external :: fmm_store_w_buffer
 
   if (W_buffer_stat == 'OPEN') call fmm_quit('cannot reopen W_buffer')
 

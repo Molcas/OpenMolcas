@@ -15,6 +15,7 @@ subroutine predict(gh)
 
 use kriging_mod, only: cv, full_R_Fac, gpred, hpred, ipiv_R, Kv, m_t, nInter, nSet, ordinary, pred, R_Chol, Rones, sb, sigma, var, &
                        variance
+use LAPACK_wrappers, only: dgetrs_, dpotrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

@@ -15,8 +15,13 @@ module ADDRHS
 use GA_Wrapper, only: DBL_MB, GA_NodeId
 #endif
 use caspt2_global, only: iParRHS
+use caspt2_module, only: NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINABX, NINDEP, NISH, NISUP, &
+                         NSECBX, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, NTUES, NTUV, NTUVES
+use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use Symmetry_Info, only: Mul
 use SC_NEVPT2, only: Do_SC
+use Orbital_Spaces, only: NASH
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
 
@@ -28,9 +33,6 @@ public :: ADDRHSA, ADDRHSB, ADDRHSC, ADDRHSD1, ADDRHSD2, ADDRHSE, ADDRHSF, ADDRH
 contains
 
 subroutine ADDRHSA(IVEC,JSYM,ISYJ,ISYX,NT,NJ,NV,NX,TJVX,nBuff,Buff,idxBuf,Cho_Bra,Cho_Ket,NCHO)
-
-  use SUPERINDEX, only: KTUV
-  use caspt2_module, only: NAES, NINDEP, NISH, NTUV, NTUVES
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYX, NT, NJ, NV, NX, nBuff, NCHO
   real(kind=wp), intent(out) :: TJVX(NT,NJ,NV,NX), Buff(nBuff)
@@ -147,9 +149,6 @@ subroutine ADDRHSB(IVEC,JSYM,ISYJ,ISYL,NT,NJ,NV,NL,TJVL,nBuff,Buff,idxBuf,Cho_Br
   ! t=v j>l WP(tv,jl)=add ((tj,vl))*(1/4)
   ! t=v j=l WP(tv,jl)=add ((tj,vl))*(1/4)*(SQRT(2))
   ! t=v j<l WP(tv,lj)=add ((tj,vl))*(1/4)
-
-  use SUPERINDEX, only: KIGEJ, KIGTJ, KTGEU, KTGTU
-  use caspt2_module, only: NAES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINDEP, NTGEU, NTGEUES, NTGTU, NTGTUES
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYL, NT, NJ, NV, NL, nBuff, NCHO
   real(kind=wp), intent(out) :: TJVL(NT,NJ,NV,NL), Buff(nBuff)
@@ -405,9 +404,6 @@ subroutine ADDRHSC(IVEC,JSYM,ISYU,ISYX,NA,NU,NV,NX,AUVX,nBuff,Buff,idxBuf,Cho_Br
   !   Allocate W. Put in W(uvx,a)=(au,vx) +
   !             (FIMO(a,t)-sum(y)(ay,yt))*delta(u,v)/NACTEL.
 
-  use SUPERINDEX, only: KTUV
-  use caspt2_module, only: NAES, NINDEP, NSSH, NTUV, NTUVES
-
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYU, ISYX, NA, NU, NV, NX, nBuff, NCHO
   real(kind=wp), intent(out) :: AUVX(NA,NU,NV,NX), Buff(nBuff)
   integer(kind=iwp), intent(out) :: idxBuf(nBuff)
@@ -514,9 +510,6 @@ subroutine ADDRHSD1(IVEC,JSYM,ISYJ,ISYX,NA,NJ,NV,NX,AJVX,nBuff,Buff,idxBuf,Cho_B
   ! Case D:
   ! Compute W1(vx,aj)=(aj,vx) + FIMO(a,j)*delta(v,x)/NACTEL
   ! Compute W2(vu,al)=(au,vl)
-
-  use SUPERINDEX, only: KTU
-  use caspt2_module, only: NAES, NINABX, NINDEP, NISH, NISUP, NSECBX, NSSH, NSYM, NTU, NTUES
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYX, NA, NJ, NV, NX, nBuff, NCHO
   real(kind=wp), intent(out) :: AJVX(NV,NX,*), Buff(nBuff)
@@ -667,9 +660,6 @@ subroutine ADDRHSD2(IVEC,JSYM,ISYU,ISYL,NA,NU,NV,NL,AUVL,nBuff,Buff,idxBuf,Cho_B
   ! Compute W1(vx,aj)=(aj,vx) + FIMO(a,j)*delta(v,x)/NACTEL
   ! Compute W2(vu,al)=(au,vl)
 
-  use SUPERINDEX, only: KTU
-  use caspt2_module, only: NAES, NINDEP, NISH, NISUP, NSSH, NSYM, NTU, NTUES
-
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYU, ISYL, NA, NU, NV, NL, nBuff, NCHO
   real(kind=wp), intent(out) :: AUVL(NA,NU,NV,NL), Buff(nBuff)
   integer(kind=iwp), intent(out) :: idxBuf(nBuff)
@@ -787,10 +777,6 @@ end subroutine ADDRHSD2
 
 subroutine ADDRHSE(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NV,NL,AJVL,nBuff,Buff,idxBuf,Cho_Bra,Cho_Ket,NCHO)
   ! Case E:
-
-  use SUPERINDEX, only: KIGEJ, KIGTJ
-  use Orbital_Spaces, only: NASH
-  use caspt2_module, only: NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINABX, NISUP, NSECBX, NSSH, NSYM
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYL, NA, NJ, NV, NL, nBuff, NCHO
   real(kind=wp), intent(out) :: AJVL(NV,NL,*), Buff(nBuff)
@@ -1081,9 +1067,6 @@ subroutine ADDRHSF(IVEC,JSYM,ISYU,ISYX,NA,NU,NC,NX,AUCX,nBuff,Buff,idxBuf,Cho_Br
   ! With new normalisation, replace /2 with /(2*SQRT(1+Kron(ac))
   !   WM(ux,ac)= -((aucx)-(axcu))/2
 
-  use SUPERINDEX, only: KAGEB, KAGTB, KTGEU, KTGTU
-  use caspt2_module, only: NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NINDEP, NSES, NTGEU, NTGEUES, NTGTU, NTGTUES
-
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYU, ISYX, NA, NU, NC, NX, nBuff, NCHO
   real(kind=wp), intent(out) :: AUCX(NA,NU,NC,NX), Buff(nBuff)
   integer(kind=iwp), intent(out) :: idxBuf(nBuff)
@@ -1336,10 +1319,6 @@ subroutine ADDRHSG(IVEC,JSYM,ISYU,ISYL,NA,NU,NC,NL,AUCL,NAUCL,nBuff,Buff,idxBuf,
   ! Case G:
   !   WP(u,l,ac)=  ((aucl)+cual))/SQRT(2+2*Kron(ab))
   !   WM(u,l,ac)=  ((aucl)-cual))*SQRT(OneHalf)
-
-  use SUPERINDEX, only: KAGEB, KAGTB
-  use Orbital_Spaces, only: NASH
-  use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NISH, NISUP, NSECBX, NSES, NSYM
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYU, ISYL, NA, NU, NC, NL, NAUCL, nBuff, NCHO
   real(kind=wp), intent(out) :: AUCL(NA,NU,*), Buff(nBuff)
@@ -1652,9 +1631,7 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   ! Case H:
   !   WP(jl,ac)=((ajcl)+(alcj))/SQRT((1+Kron(jl))*(1+Kron(ac))
   !   WM(jl,ac)=((ajcl)-(alcj))*SQRT(Three)
-
-  use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
-  use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINABX, NSECBX, NSES
+  use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
 
   integer(kind=iwp), intent(in) :: IVEC, JSYM, ISYJ, ISYL, NA, NJ, NC, NL, NAJCL, nBuff, NCHO
   real(kind=wp), intent(out) :: AJCL(NC*NL,*), Buff(nBuff)
@@ -1741,9 +1718,13 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   ! The plus combination:
   if (NWHP > 0) then
     ICASE = 12
-    ! Read WP:
-    call RHS_ALLO(NASP,NISP,lg_HP)
-    call RHS_READ(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
+    ! Read WP (or use the in-core case-H block, IVEC = iVecHCore, see Sigma_Passes):
+    if (IVEC == iVecHCore) then
+      lg_HP = Sgm_HCore_Block(iSYM,iCASE)
+    else
+      call RHS_ALLO(NASP,NISP,lg_HP)
+      call RHS_READ(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
+    end if
 
 #   ifdef _MOLCAS_MPP_
     if (iParRHS == 2) then
@@ -1884,8 +1865,10 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
 #   ifdef _MOLCAS_MPP_
     if ((iParRHS == 2) .and. (JLOV > 0)) call GA_Release_Update(lg_HP,ILOV,IHIV,JLOV,JHIV,MV,LDV)
 #   endif
-    call RHS_SAVE(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
-    call RHS_FREE(lg_HP)
+    if (IVEC /= iVecHCore) then
+      call RHS_SAVE(NASP,NISP,lg_HP,iCASE,iSYM,iVEC)
+      call RHS_FREE(lg_HP)
+    end if
   end if
   !                                                                    *
   !*********************************************************************
@@ -1893,9 +1876,13 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   ! The minus combination:
   if (NWHM == 0) return
   ICASE = 13
-  ! Read WM:
-  call RHS_ALLO(NASM,NISM,lg_HM)
-  call RHS_READ(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
+  ! Read WM (or use the in-core case-H block):
+  if (IVEC == iVecHCore) then
+    lg_HM = Sgm_HCore_Block(iSYM,iCASE)
+  else
+    call RHS_ALLO(NASM,NISM,lg_HM)
+    call RHS_READ(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
+  end if
 
 # ifdef _MOLCAS_MPP_
   if (iParRHS == 2) then
@@ -2032,8 +2019,10 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
 # ifdef _MOLCAS_MPP_
   if ((iParRHS == 2) .and. (JLOV > 0)) call GA_Release_Update(lg_HM,ILOV,IHIV,JLOV,JHIV,MV,LDV)
 # endif
-  call RHS_SAVE(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
-  call RHS_FREE(lg_HM)
+  if (IVEC /= iVecHCore) then
+    call RHS_SAVE(NASM,NISM,lg_HM,iCASE,iSYM,iVEC)
+    call RHS_FREE(lg_HM)
+  end if
   !                                                                    *
   !*********************************************************************
   !                                                                    *

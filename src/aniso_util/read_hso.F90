@@ -15,6 +15,7 @@
 
 subroutine read_hso(DATA_FILE,n,array,dbg)
 
+use BLAS_wrappers, only: dznrm2_
 use Constants, only: Ten, cZero
 use Definitions, only: wp, iwp, u6
 
@@ -23,7 +24,6 @@ integer(kind=iwp), intent(in) :: DATA_FILE, n
 complex(kind=wp), intent(out) :: array(n)
 logical(kind=iwp), intent(in) :: dbg
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
-real(kind=wp), external :: dznrm2_
 logical(kind=iwp), external :: inquire_key_presence
 
 array(:) = cZero

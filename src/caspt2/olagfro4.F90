@@ -22,6 +22,7 @@ use ChoCASPT2, only: MXNVC, NUMCHO_PT2
 use Para_Info, only: Is_Real_Par, King
 #endif
 use caspt2_module, only: NBAS, NBTCH, NBTCHES, NDEL, NSYM
+use BLAS_wrappers, only: daxpy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -37,7 +38,6 @@ integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, iDens, ILOC, ipChoV(8), ipVec, IRC, 
 real(kind=wp) :: Scal, tmp
 logical(kind=iwp) :: MOtrf
 real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), FAO(:,:), WRK1(:)
-real(kind=wp), external :: ddot_
 
 !! FMO is the Fock matrix in MO of each density, where only the columns 1:nCol are computed and the others are zero
 FMO(:,:) = Zero

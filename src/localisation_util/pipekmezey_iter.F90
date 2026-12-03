@@ -26,6 +26,7 @@ use Index_Functions, only: nTri_Elem
 use Localisation_globals, only: AnalyseLoc, bias, BName, ChargeType, Debug, Debug, DispList, FuncList, GEKThr_Grad, GEKThr_Kappa, &
                                 getIMmldn, GradList, iHist, inpOptMeth, kappa_cnt, MoldMod, nAtoms, nBas_per_Atom, nBas_Start, &
                                 nMxIter, nWindowGEK, OptMeth, Ovlp, Ovlp_sqrt, posel, ThrGrad, Thrs, xkappa_cnt
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Pi
 use Definitions, only: wp, iwp, u6

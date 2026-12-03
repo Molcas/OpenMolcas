@@ -179,11 +179,11 @@ end function Yes
 !> (or calculation), kept on the runfile
 function Native_Has_Reference(this) result(Has)
   use rasscf_global, only: NCONF
+  use BLAS_wrappers, only: ddot_
   use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   logical(kind=iwp) :: Has
   integer(kind=iwp) :: mConf
-  real(kind=wp), external :: DDot_
   mConf = 0
   call Qpg_dArray('RF CASSCF Vector',Has,mConf)
   Has = Has .and. (mConf == nConf)
@@ -197,6 +197,7 @@ end function Native_Has_Reference
 function Native_Reference_Overlap(this,iState) result(q)
   use rasscf_global, only: IADR15, NCONF
   use rasscf_files, only: JOBIPH
+  use BLAS_wrappers, only: ddot_
   use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
@@ -204,7 +205,6 @@ function Native_Reference_Overlap(this,iState) result(q)
   integer(kind=iwp) :: i, jDisk
   real(kind=wp) :: rdum(1)
   real(kind=wp), allocatable :: Temp(:)
-  real(kind=wp), external :: DDot_
   jDisk = IADR15(4)
   do i=1,iState-1
     call DDafile(JOBIPH,0,rdum,nConf,jDisk)
@@ -282,7 +282,7 @@ end subroutine Native_Finalize
 !> conventions, save and print them.
 subroutine Native_Finish_Iteration(this,Problem)
   use input_ras, only: Key
-  use rasscf_global, only: ENER, IADR15, ITER, lRoots, NAC, NCONF, PrwThr
+  use rasscf_global, only: ENER, IADR15, ICIONLY, ITER, lRoots, NAC, NCONF, PrwThr
   use Orbital_Spaces, only: NISH
   use CI_Input, only: ISPIN, STSYM
   use CI_Lib_States, only: CI_PrWF
@@ -294,6 +294,11 @@ subroutine Native_Finish_Iteration(this,Problem)
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_cicoef
 # endif
+  use wadr, only: CMO, FMO, TUVX
+  use Shannon_Monitor, only: CISha, EntBrief, EntNO, ShanMode, USha
+  use Orbital_Entropy_Mod, only: Orbital_Entropy
+  use Shannon_Optimize_Mod, only: Shannon_Optimize
+  use Shannon_Trunc_Mod, only: Shannon_Trunc, Shannon_Trunc_Rot
   use stdalloc, only: mma_allocate, mma_deallocate
   use Definitions, only: u6
   class(Native_CI_solver_t), intent(inout) :: this
@@ -324,6 +329,15 @@ subroutine Native_Finish_Iteration(this,Problem)
     ! load back one CI vector at the time
     call DDafile(JOBIPH,2,CIV,nConf,iDisk)
     if (IPRLEV >= DEBUG) call DVcPrt('CI-Vec in CI step, last cycle',' ',CIV,nConf)
+    ! CITRuncation: truncated CI test in the orbitals of the final CI (natural orbitals,
+    ! or the input orbitals for CIONLY), in the basis of the CI library
+    if (Key('CITR') .and. (lRoots == 1)) then
+      if (ICIONLY /= 0) then
+        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO),FMO,size(TUVX),TUVX,'input orbitals (CIONLY)')
+      else
+        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO),FMO,size(TUVX),TUVX,'natural orbitals of the final CI')
+      end if
+    end if
     ! to the split-graph order of the files
     call CI_Lib_Basis_To_File(iSpace,STSYM,nConf,CIV)
     ! the phase in this common order, the same for all CI back ends
@@ -350,6 +364,25 @@ subroutine Native_Finish_Iteration(this,Problem)
       call CI_PrWF(iSpace,STSYM,PRWTHR,iSpin,CIV,nConf,Key('PRSD'),LUVECDET)
       ! Close GronOR vecdet file (tps/cdg 20210430)
       if (Key('PRSD')) close(LuVecDet)
+    end if
+    ! SHANnon: orbital entropies, total quantum information and the rotation of
+    ! the active orbitals to the most compact CSF expansion (ShaOrb)
+    if (Key('SHAN')) then
+      EntBrief = (ShanMode /= 0)
+      EntNO = .true.
+      call Orbital_Entropy(iSpace,STSYM,CIV,nConf,i)
+      EntNO = .false.
+      EntBrief = .false.
+      if (lRoots == 1) then
+        call Shannon_Optimize(iSpace,STSYM,CIV,nConf,CMO)
+        if (Key('CITR') .and. allocated(CISha)) then
+          call Shannon_Trunc_Rot(iSpace,STSYM,nConf,CISha,NAC,USha,size(FMO),FMO,size(TUVX),TUVX)
+          call mma_deallocate(CISha)
+          call mma_deallocate(USha)
+        end if
+      else if (i == 1) then
+        write(u6,'(6X,A)') 'SHANnon: the orbital optimization (ShaOrb) is done for a single root only.'
+      end if
     end if
   end do
   call mma_deallocate(CIV)

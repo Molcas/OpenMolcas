@@ -16,6 +16,7 @@ subroutine EPSBIS(JSY,INDX,C,W,EPB)
 
 use cpf_global, only: ICPF, INCPF, IPRINT, IRC, ISDCI, LSYM, NNS, NVIR
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -27,7 +28,6 @@ real(kind=wp), intent(in) :: C(*), W(*)
 real(kind=wp), intent(_OUT_) :: EPB(*)
 integer(kind=iwp) :: I, IIN, INUM, IP, IST, NS1, NSIL
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 EPB(1:IRC(4)) = Zero
 if ((ICPF == 1) .or. (ISDCI == 1) .or. (INCPF == 1)) return

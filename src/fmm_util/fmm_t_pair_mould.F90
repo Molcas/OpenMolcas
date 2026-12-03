@@ -11,17 +11,19 @@
 
 module fmm_T_pair_mould
 
-use fmm_global_paras, only: INTK, gen_mm_paras, LHS_RHS_type, T_pair_single, scheme_paras, LHS_raw_RHS_raw, LHS_box_RHS_box, One
+use fmm_global_paras, only: gen_mm_paras, LHS_box_RHS_box, LHS_raw_RHS_raw, LHS_RHS_type, scheme_paras, T_pair_single
 use fmm_utils, only: fmm_quit
+use Constants, only: One
+use Definitions, only: iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_init_T_pair_mould, &
-          fmm_close_T_pair_mould
 
-integer(INTK), save :: LHS_LMAX, RHS_LMAX
+integer(kind=iwp) :: LHS_LMAX, RHS_LMAX
 ! flag to test initialisation
-character(len=11), save :: fmm_init_mould
+character(len=11) :: fmm_init_mould
+
+public :: fmm_close_T_pair_mould, fmm_init_T_pair_mould
 
 contains
 
@@ -29,9 +31,8 @@ contains
 
 subroutine fmm_close_T_pair_mould()
 
-  implicit none
   if (fmm_init_mould /= 'initialised') call fmm_quit('mm_T_pair_mould init')
-  fmm_init_mould = ' '
+  fmm_init_mould = ''
   LHS_LMAX = 0
   RHS_LMAX = 0
 
@@ -43,10 +44,9 @@ subroutine fmm_set_T_pair_basics(LHS,RHS,id,weight,T_pair)
 
 # include "macros.fh"
 
-  implicit none
-  type(gen_mm_paras), intent(in)   :: LHS, RHS
-  type(LHS_RHS_type), intent(in)   :: id
-  integer(INTK), intent(in)        :: weight
+  type(gen_mm_paras), intent(in) :: LHS, RHS
+  type(LHS_RHS_type), intent(in) :: id
+  integer(kind=iwp), intent(in) :: weight
   type(T_pair_single), intent(out) :: T_pair
 
   unused_var(LHS)
@@ -55,7 +55,7 @@ subroutine fmm_set_T_pair_basics(LHS,RHS,id,weight,T_pair)
 
   T_pair%N_or_T = 'N' ! not used for T contractions, so null
   ! init. normalisation scalar for other options
-  T_pair%paras%ratio = one
+  T_pair%paras%ratio = One
   ! here, T_pair%r_ab is the unnormalised vector
 
   ! weighting to account for double-counting in T-pair generation
@@ -70,13 +70,12 @@ end subroutine fmm_set_T_pair_basics
 
 subroutine fmm_set_RR_paras(LHS,RHS,id,T_pair)
 
-  implicit none
-  type(gen_mm_paras), intent(in)   :: LHS, RHS
-  type(LHS_RHS_type), intent(in)   :: id
+  type(gen_mm_paras), intent(in) :: LHS, RHS
+  type(LHS_RHS_type), intent(in) :: id
   type(T_pair_single), intent(out) :: T_pair
 
   ! interaction vector for building T-matrix
-  T_pair%r_ab = RHS%raw_paras(id%RHS)%cntr-LHS%raw_paras(id%LHS)%cntr
+  T_pair%r_ab(:) = RHS%raw_paras(id%RHS)%cntr(:)-LHS%raw_paras(id%LHS)%cntr(:)
   ! indices to map back to actual moments in separate array
   T_pair%paras%LHS_id = LHS%raw_paras(id%LHS)%id
   T_pair%paras%RHS_id = RHS%raw_paras(id%RHS)%id
@@ -90,13 +89,12 @@ end subroutine fmm_set_RR_paras
 
 subroutine fmm_set_BB_paras(LHS,RHS,id,T_pair)
 
-  implicit none
-  type(gen_mm_paras), intent(in)   :: LHS, RHS
-  type(LHS_RHS_type), intent(in)   :: id
+  type(gen_mm_paras), intent(in) :: LHS, RHS
+  type(LHS_RHS_type), intent(in) :: id
   type(T_pair_single), intent(out) :: T_pair
 
   ! interaction vector for building T-matrix
-  T_pair%r_ab = RHS%box_paras(id%RHS)%cntr-LHS%box_paras(id%LHS)%cntr
+  T_pair%r_ab(:) = RHS%box_paras(id%RHS)%cntr(:)-LHS%box_paras(id%LHS)%cntr(:)
   ! indices to map back to actual moments in separate array
   T_pair%paras%LHS_id = LHS%box_paras(id%LHS)%id
   T_pair%paras%RHS_id = RHS%box_paras(id%RHS)%id
@@ -112,9 +110,8 @@ subroutine fmm_set_LHS_LMAX(X,Y,T_pair)
 
 # include "macros.fh"
 
-  implicit none
-  type(gen_mm_paras), intent(in)   :: X        ! dummy variables
-  type(LHS_RHS_type), intent(in)   :: Y        ! dummy variables
+  type(gen_mm_paras), intent(in) :: X        ! dummy variables
+  type(LHS_RHS_type), intent(in) :: Y        ! dummy variables
   type(T_pair_single), intent(out) :: T_pair
 
   unused_var(X)
@@ -130,9 +127,8 @@ subroutine fmm_set_RHS_LMAX(X,Y,T_pair)
 
 # include "macros.fh"
 
-  implicit none
-  type(gen_mm_paras), intent(in)   :: X        ! dummy variables
-  type(LHS_RHS_type), intent(in)   :: Y        ! dummy variables
+  type(gen_mm_paras), intent(in) :: X        ! dummy variables
+  type(LHS_RHS_type), intent(in) :: Y        ! dummy variables
   type(T_pair_single), intent(out) :: T_pair
 
   unused_var(X)
@@ -154,26 +150,21 @@ end subroutine fmm_set_RHS_LMAX
 
 subroutine fmm_init_T_pair_mould(scheme,pair_type)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK), intent(in)      :: pair_type
-  external :: fmm_store_t_pair_mould1   ! raw/box dependent variables
-  external :: fmm_store_t_pair_mould2   ! set LMAX (LHS)
-  external :: fmm_store_t_pair_mould3   ! set LMAX (RHS)
-  external :: fmm_store_t_pair_mould4   ! common to all T-pair builds
+  integer(kind=iwp), intent(in) :: pair_type
 
   call fmm_store_t_pair_mould2(fmm_set_LHS_LMAX)
   call fmm_store_t_pair_mould3(fmm_set_RHS_LMAX)
-  call fmm_store_t_pair_mould4(fmm_set_T_pair_basics)
+  call fmm_store_t_pair_mould4(fmm_set_T_pair_basics)  ! common to all T-pair builds
   select case (pair_type)
     case (LHS_raw_RHS_raw)
       LHS_LMAX = scheme%raw_LMAX
       RHS_LMAX = scheme%raw_LMAX
-      call fmm_store_t_pair_mould1(fmm_set_RR_paras)
+      call fmm_store_t_pair_mould1(fmm_set_RR_paras)   ! raw/box dependent variables
     case (LHS_box_RHS_box)
       LHS_LMAX = scheme%trans_LMAX
       RHS_LMAX = scheme%trans_LMAX
-      call fmm_store_t_pair_mould1(fmm_set_BB_paras)
+      call fmm_store_t_pair_mould1(fmm_set_BB_paras)   ! raw/box dependent variables
     case default
       call fmm_quit('cannot recognise T_pair type!')
   end select

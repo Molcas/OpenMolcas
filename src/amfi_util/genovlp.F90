@@ -14,6 +14,7 @@ subroutine genovlp(Lhigh,coulovlp,eval)
 
 use Index_Functions, only: nTri_Elem
 use AMFI_global, only: Lmax, MxprimL, normovlp, nprimit, OVLPinv, rootOVLP, rootOVLPinv
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

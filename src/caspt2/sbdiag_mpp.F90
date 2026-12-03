@@ -48,6 +48,8 @@ use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
 use EQSOLV, only: IDBMAT, IDSMAT, IDTMAT
 use caspt2_global, only: do_grad, do_lindep, idBoriMat, iPrGlb, LUSBT, LUSTD, nStpGrd
 use caspt2_module, only: BMATRIX, BSPECT, BTRANS, Cases, IfDOrtho, nASup, nInDep, nISup, ThrShn, ThrShs
+use BLAS_wrappers, only: dgemm_, dnrm2_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -68,7 +70,7 @@ integer(kind=iwp) :: Info, NSCRATCH
 real(kind=wp) :: WGRONK(2)
 real(kind=wp), allocatable :: SCRATCH(:), VEC(:)
 #endif
-real(kind=wp), external :: DNRM2_, PSBMAT_FPRINT
+real(kind=wp), external :: PSBMAT_FPRINT
 
 ! Initialize the DRA I/O subsystem with default values.
 

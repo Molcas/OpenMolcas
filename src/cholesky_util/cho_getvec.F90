@@ -16,6 +16,7 @@ subroutine CHO_GETVEC(CHOVEC,LENVEC,NUMVEC,IVEC1,ISYM,SCR,LSCR)
 !          reading is taken from input (via Cholesky module).
 
 use Cholesky, only: CHO_IOVEC, InfVec, iScr, LuCho, LuPri, MaxVec, nnBstR, nSym
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -25,7 +26,6 @@ integer(kind=iwp) :: IFAIL, IVEC, IVEC2, JADR, JVEC
 real(kind=wp) :: XNRM
 logical(kind=iwp), parameter :: LOCDBG = .false.
 character(len=*), parameter :: SECNAM = 'CHO_GETVEC'
-real(kind=wp), external :: ddot_
 
 ! Return if no vectors requested.
 ! -------------------------------

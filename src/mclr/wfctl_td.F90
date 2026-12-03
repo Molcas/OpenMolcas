@@ -27,6 +27,7 @@ use MCLR_RAS, only: Has_RAS_Rotations, TD_RAS_Act_Kappa, TD_RAS_Metric_Kappa
 use Orbital_Spaces, only: nSym
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lCalc, lSave, nCSF, nDisp, nIter, nTPert, Omega, PotNuc, &
                       PT2, rIn_Ene
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -47,7 +48,6 @@ real(kind=wp), allocatable :: Dens(:), DigPrec(:), dKappa(:), KapAA(:), Kappa(:)
                               Sc4(:), Sigma(:), Temp1(:), Temp2(:), Temp3(:), Temp4(:), TempTD(:)
 integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

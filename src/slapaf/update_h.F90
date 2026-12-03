@@ -12,6 +12,7 @@
 subroutine Update_H(nWndw,H,nInter,nIter,iOptC,dq,g,iOptH,jPrint,GNrm,nsAtom,Store,AllowFindTS)
 
 use Slapaf_Info, only: IRC, MF, Mode
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -25,7 +26,6 @@ logical(kind=iwp), intent(in) :: Store, AllowFindTS
 integer(kind=iwp) :: ierr, IterHess
 logical(kind=iwp) :: Old_MF
 real(kind=wp), allocatable :: Tmp(:,:)
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

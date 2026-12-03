@@ -19,6 +19,7 @@ subroutine CMSOpt(TUVX)
 
 use CMS, only: CMSNotConverged, RGD
 use rasscf_global, only: CMSStartMat, lRoots, NAC, NACPR2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

@@ -13,6 +13,7 @@ subroutine Tranca(Cavxyz,Cavsph,lMax,CarSph)
 
 use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Real_Spherical, only: ipSph, RSph
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -22,6 +22,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Slapaf_Info, only: AtomLbl, dMass
 use PrintLevel, only: nPrint
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

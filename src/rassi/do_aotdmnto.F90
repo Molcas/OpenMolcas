@@ -33,6 +33,8 @@ subroutine DO_AOTDMNTO(TDMZZ,TSDMZZ,ANTSIN,ISTATE,JSTATE,nb,nb2)
 use OneDat, only: sNoNuc, sNoOri, sOpSiz
 use Cntrl, only: IfArgu
 use rassi_data, only: NBTRI
+use BLAS_wrappers, only: dgemm_, zgemm_
+use LAPACK_wrappers, only: dgetrf_, dgetri_, dsyev_, zgesvd_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Half, cZero, cOne, Pi
 use Definitions, only: wp, iwp, u6

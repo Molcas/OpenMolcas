@@ -45,6 +45,7 @@ use PrintLevel, only: DEBUG, INSANE
 use output_ras, only: IPRLOC, RC_SX
 use RASDim, only: MxSXIt
 use rasscf_global, only: iter, iCIRst
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -62,7 +63,6 @@ real(kind=wp) :: ASQ, Ei, ENO, Ovl, QNorm, SWAP, THRA_, XMX, XNorm, XX
 character(len=4) :: IOUTW, IOUTX
 real(kind=wp), allocatable :: C1(:), C2(:), X(:), HC(:), HH(:), CC(:), E(:), SC(:), Q(:), QQ(:), S(:)
 real(kind=wp), parameter :: THRA = 1.0e-13_wp, THRLD1 = 1.0e-8_wp, THRLD2 = 5.0e-14_wp, THRQ = 1.0e-7_wp, THRZ = 1.0e-6_wp
-real(kind=wp), external :: DDot_
 #include "warnings.h"
 
 call mma_allocate(HC,(NROOT+NSXS)*NROOT*ITMAX,Label='HC')

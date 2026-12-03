@@ -39,8 +39,8 @@ integer(kind=iwp) :: I, IALEV, IBLEV, IDCI, IDX, IP1, IP2, IP3, IP4, IPXYEND, IP
                      memory_per_x, memory_per_z, NCI, NLEV2, NSGM1, NSGM2, NSGM3, NSGM4, NTRI1
 real(kind=wp) :: cpe, cptf0, cptf10, cput, tioe, tiotf0, tiotf10, wallt
 integer(kind=iwp), allocatable :: IDX2IJ(:,:), IJ2IDX(:,:)
-real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), Xcont(:,:), Xcontder(:,:), XDER(:,:), Xtmp(:,:), XVEC(:,:), &
-                              ZDER(:,:), ZVEC(:,:)
+real(kind=wp), allocatable :: BUF2(:,:), BUFT(:), CI(:), Xcont(:,:), Xcontder(:,:), XDER(:,:), Xtmp(:,:), XVEC(:,:), ZDER(:,:), &
+                              ZVEC(:,:)
 integer(kind=iwp), parameter :: istate = 1
 
 ! translation tables for levels i,j to and from pair indices idx: IJ2IDX, IDX2IJ
@@ -239,8 +239,7 @@ if (NXVEC > 0) then
         call TIMING(CPTF0,CPE,TIOTF0,TIOE)
       end if
       !! Complete CI and ERI derivatives of Zder
-      call NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,Xvec,Xder,Xcont,Xcontder,ZVEC,Zder,CLag,Gder, &
-                            Xtmp)
+      call NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,Xvec,Xder,Xcont,Xcontder,ZVEC,Zder,CLag,Gder,Xtmp)
       if (iPrGlb >= VERBOSE) then
         call TIMING(CPTF10,CPE,TIOTF10,TIOE)
         CPUT = CPTF10-CPTF0

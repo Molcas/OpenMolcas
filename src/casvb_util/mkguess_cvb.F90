@@ -16,6 +16,7 @@ subroutine mkguess_cvb()
 
 use casvb_global, only: cvb, cvbdet, endvar, iapr, ipr, ixapr, kbasis, kbasiscvb, mxaobf, nbas_mo, norb, nvb, nvbinp, orbs, &
                         recinp, strtvb
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,7 @@ real(kind=wp) :: c, cnrm, dum(1)
 integer(kind=iwp), allocatable :: irdorbs(:), itmp(:)
 real(kind=wp), allocatable :: orbsao(:,:), tmp(:), tmp2(:,:)
 real(kind=wp), parameter :: thresh = 1.0e-10_wp
-real(kind=wp), external :: detm_cvb, dnrm2_, rand_cvb
+real(kind=wp), external :: detm_cvb, rand_cvb
 logical(kind=iwp), external :: tstfile_cvb, & ! ... Files/Hamiltonian available ...
                                up2date_cvb    ! ... Make: up to date? ...
 

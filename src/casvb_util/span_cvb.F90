@@ -20,6 +20,7 @@ subroutine span_cvb(a,nvec,nlin,s,n,metr)
 !              spanning the same set as the NVEC input vectors
 !              Vectors will be orthonormal on exit
 
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -30,7 +31,6 @@ real(kind=wp), intent(in) :: s(*)
 integer(kind=iwp) :: i, ierr, nvect
 real(kind=wp) :: cnrm
 real(kind=wp), parameter :: thresh = 1.0e-10_wp
-real(kind=wp), external :: dnrm2_
 
 nvect = nvec
 ierr = 1

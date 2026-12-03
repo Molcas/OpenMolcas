@@ -11,19 +11,19 @@
 
 module fmm_W_pair_builder
 
-use fmm_global_paras, only: INTK, REALK, scheme_paras, old_new, T_pair_single, raw_mm_data, raw_mm_paras, box_mm_data, &
-                            box_mm_paras, One
-use fmm_stats, only: fmm_init_matrix_stats, fmm_init_buffer_stats
-use fmm_W_contractors, only: fmm_select_W_con
+use fmm_global_paras, only: box_mm_data, box_mm_paras, old_new, raw_mm_data, raw_mm_paras, scheme_paras, T_pair_single
+use fmm_stats, only: fmm_init_buffer_stats, fmm_init_matrix_stats
+use fmm_W_contractors, only: fmm_select_W_con, fmm_set_W_con_ptrs
+use fmm_W_buffer, only: fmm_add_to_W_buffer, fmm_close_W_buffer, fmm_open_W_buffer
 use fmm_utils, only: fmm_quit
+use fmm_qlm_utils, only: fmm_get_T_sym_qlm
+use Constants, only: One
+use Definitions, only: wp, iwp
 
 implicit none
 private
-! Public procedures
-public :: fmm_translate_raw_moments, &
-          fmm_translate_boxed_moments, &
-          fmm_translate_parents_Vff, &
-          fmm_get_raw_Vff_from_boxed_Vff
+
+public :: fmm_get_raw_Vff_from_boxed_Vff, fmm_translate_boxed_moments, fmm_translate_parents_Vff, fmm_translate_raw_moments
 
 contains
 
@@ -31,9 +31,8 @@ contains
 
 subroutine fmm_init_W_pair_builder(scheme)
 
-  use fmm_W_buffer, only: fmm_open_W_buffer
-  implicit none
   type(scheme_paras), intent(in) :: scheme
+
   call fmm_open_W_buffer(scheme)
 
 end subroutine fmm_init_W_pair_builder
@@ -42,9 +41,8 @@ end subroutine fmm_init_W_pair_builder
 
 subroutine fmm_free_W_pair_builder(scheme)
 
-  use fmm_W_buffer, only: fmm_close_W_buffer
-  implicit none
   type(scheme_paras), intent(in) :: scheme
+
   call fmm_close_W_buffer(scheme)
 
 end subroutine fmm_free_W_pair_builder
@@ -53,14 +51,13 @@ end subroutine fmm_free_W_pair_builder
 
 subroutine fmm_get_W_pair(addr,r_ab,new_LMAX,old_LMAX,object,W_pair)
 
-  implicit none
-  type(old_new), intent(in)        :: addr
-  real(REALK), intent(in)          :: r_ab(3)
-  integer(INTK), intent(in)        :: new_LMAX, old_LMAX
-  character(len=3), intent(in)     :: object
+  type(old_new), intent(in) :: addr
+  real(kind=wp), intent(in) :: r_ab(3)
+  integer(kind=iwp), intent(in) :: new_LMAX, old_LMAX
+  character(len=3), intent(in) :: object
   type(T_pair_single), intent(out) :: W_pair
 
-  W_pair%paras%ratio = one ! i.e. W_pair%r_ab is the actual vector
+  W_pair%paras%ratio = One ! i.e. W_pair%r_ab is the actual vector
 
   ! indices to map back to actual moments in separate array
   W_pair%paras%LHS_id = addr%new
@@ -92,20 +89,14 @@ end subroutine fmm_get_W_pair
 
 subroutine fmm_translate_raw_moments(scheme,mms_in,mms_out)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-  use fmm_qlm_utils, only: fmm_get_T_sym_qlm
-
-  implicit none
-  type(scheme_paras), intent(in)   :: scheme
+  type(scheme_paras), intent(in) :: scheme
   !FIXME: do not need to pass all this in! (just the moments)
-  type(raw_mm_data), intent(in)    :: mms_in
+  type(raw_mm_data), intent(in) :: mms_in
   type(box_mm_data), intent(inout) :: mms_out
-
+  integer(kind=iwp) :: i, new_LMAX, old_LMAX
+  real(kind=wp) :: new_centre(3), old_centre(3), trans_vec(3)
   type(T_pair_single) :: W_pair
   type(old_new) :: addr
-  integer(INTK) :: i, new_LMAX, old_LMAX
-  real(REALK) :: new_centre(3), old_centre(3), trans_vec(3)
 
   call fmm_select_W_con(scheme%W_con%ID)
   old_LMAX = scheme%raw_LMAX
@@ -122,10 +113,10 @@ subroutine fmm_translate_raw_moments(scheme,mms_in,mms_out)
     addr%old = mms_in%paras(i)%id
     addr%new = mms_in%paras(i)%map_up
     if (addr%new == 0) call fmm_quit('parameter mappings incomplete! 1')
-    old_centre = mms_in%paras(i)%cntr
-    new_centre = mms_in%paras(i)%box_cntr
+    old_centre(:) = mms_in%paras(i)%cntr(:)
+    new_centre(:) = mms_in%paras(i)%box_cntr(:)
     ! make W_pair and throw into W-buffer
-    trans_vec = new_centre-old_centre
+    trans_vec(:) = new_centre(:)-old_centre(:)
     call fmm_get_W_pair(addr,trans_vec,new_LMAX,old_LMAX,'qlm',W_pair)
     call fmm_add_to_W_buffer(W_pair)
   end do
@@ -141,19 +132,13 @@ end subroutine fmm_translate_raw_moments
 
 subroutine fmm_translate_boxed_moments(scheme,mms_in,mms_out)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-  use fmm_qlm_utils, only: fmm_get_T_sym_qlm
-
-  implicit none
-  type(scheme_paras), intent(in)   :: scheme
-  type(box_mm_data), intent(in)    :: mms_in
+  type(scheme_paras), intent(in) :: scheme
+  type(box_mm_data), intent(in) :: mms_in
   type(box_mm_data), intent(inout) :: mms_out
-
+  integer(kind=iwp) :: i, new_LMAX, old_LMAX
+  real(kind=wp) :: new_centre(3), old_centre(3), trans_vec(3)
   type(T_pair_single) :: W_pair
   type(old_new) :: addr
-  integer(INTK) :: i, new_LMAX, old_LMAX
-  real(REALK) :: new_centre(3), old_centre(3), trans_vec(3)
 
   call fmm_select_W_con(scheme%W_con%ID)
   old_LMAX = scheme%trans_LMAX
@@ -170,10 +155,10 @@ subroutine fmm_translate_boxed_moments(scheme,mms_in,mms_out)
     addr%old = mms_in%RHS_paras(i)%id
     addr%new = mms_in%RHS_paras(i)%map_up
     if (addr%new == 0) call fmm_quit('parameter mappings incomplete! 2')
-    old_centre = mms_in%RHS_paras(i)%cntr
-    new_centre = mms_in%RHS_paras(i)%cntr_up
+    old_centre(:) = mms_in%RHS_paras(i)%cntr(:)
+    new_centre(:) = mms_in%RHS_paras(i)%cntr_up(:)
     ! make W_pair and throw into W-buffer
-    trans_vec = new_centre-old_centre
+    trans_vec(:) = new_centre(:)-old_centre(:)
     call fmm_get_W_pair(addr,trans_vec,new_LMAX,old_LMAX,'qlm',W_pair)
     call fmm_add_to_W_buffer(W_pair)
   end do
@@ -189,20 +174,15 @@ end subroutine fmm_translate_boxed_moments
 
 subroutine fmm_translate_parents_Vff(level,scheme,Vff_p,Vff_c,c_box_paras)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-
-  implicit none
-  integer(INTK), intent(in)      :: level
+  integer(kind=iwp), intent(in) :: level
   type(scheme_paras), intent(in) :: scheme
-  real(REALK), intent(in)        :: Vff_p(:,:)
-  real(REALK), intent(inout)     :: Vff_c(:,:)
+  real(kind=wp), intent(in) :: Vff_p(:,:)
+  real(kind=wp), intent(inout) :: Vff_c(:,:)
   type(box_mm_paras), intent(in) :: c_box_paras(:)   ! child
-
+  integer(kind=iwp) :: i, new_LMAX, old_LMAX
+  real(kind=wp) :: new_centre(3), old_centre(3), trans_vec(3)
   type(T_pair_single) :: W_pair
   type(old_new) :: addr
-  integer(INTK) :: i, new_LMAX, old_LMAX
-  real(REALK) :: new_centre(3), old_centre(3), trans_vec(3)
 
   if (level <= 2) return
 
@@ -218,9 +198,9 @@ subroutine fmm_translate_parents_Vff(level,scheme,Vff_p,Vff_c,c_box_paras)
     addr%new = c_box_paras(i)%id
     addr%old = c_box_paras(i)%map_up
     if (addr%old == 0) call fmm_quit('parameter mappings incomplete! 3')
-    new_centre = c_box_paras(i)%cntr
-    old_centre = c_box_paras(i)%cntr_up
-    trans_vec = new_centre-old_centre
+    new_centre(:) = c_box_paras(i)%cntr(:)
+    old_centre(:) = c_box_paras(i)%cntr_up(:)
+    trans_vec(:) = new_centre(:)-old_centre(:)
     call fmm_get_W_pair(addr,trans_vec,new_LMAX,old_LMAX,'Vff',W_pair)
     call fmm_add_to_W_buffer(W_pair)
   end do
@@ -232,19 +212,14 @@ end subroutine fmm_translate_parents_Vff
 
 subroutine fmm_get_raw_Vff_from_boxed_Vff(raw_paras,scheme,boxed_Vff,Vff)
 
-  use fmm_W_contractors, only: fmm_set_W_con_ptrs
-  use fmm_W_buffer, only: fmm_add_to_W_buffer
-
-  implicit none
   type(raw_mm_paras), intent(in) :: raw_paras(:)
   type(scheme_paras), intent(in) :: scheme
-  real(REALK), intent(in)        :: boxed_Vff(:,:)
-  real(REALK), intent(inout)     :: Vff(:,:)
-
+  real(kind=wp), intent(in) :: boxed_Vff(:,:)
+  real(kind=wp), intent(inout) :: Vff(:,:)
+  integer(kind=iwp) :: i, new_LMAX, old_LMAX
+  real(kind=wp) :: new_centre(3), old_centre(3), trans_vec(3)
   type(T_pair_single) :: W_pair
   type(old_new) :: addr
-  integer(INTK) :: i, new_LMAX, old_LMAX
-  real(REALK) :: new_centre(3), old_centre(3), trans_vec(3)
 
   new_LMAX = scheme%raw_LMAX
   old_LMAX = scheme%trans_LMAX
@@ -258,9 +233,9 @@ subroutine fmm_get_raw_Vff_from_boxed_Vff(raw_paras,scheme,boxed_Vff,Vff)
     addr%new = raw_paras(i)%id
     addr%old = raw_paras(i)%map_up
     if (addr%old == 0) call fmm_quit('parameter mappings incomplete! 4')
-    new_centre = raw_paras(i)%cntr
-    old_centre = raw_paras(i)%box_cntr
-    trans_vec = new_centre-old_centre
+    new_centre(:) = raw_paras(i)%cntr(:)
+    old_centre(:) = raw_paras(i)%box_cntr(:)
+    trans_vec(:) = new_centre(:)-old_centre(:)
     call fmm_get_W_pair(addr,trans_vec,new_LMAX,old_LMAX,'Vff',W_pair)
     call fmm_add_to_W_buffer(W_pair)
   end do

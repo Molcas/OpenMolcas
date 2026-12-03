@@ -16,34 +16,30 @@ module fmm_T_contractors
 ! Note that another module allows contraction of T-pairs to generate
 ! an energy or J-matrix directly (e.g.to exploit symmetry).
 
-use fmm_global_paras, only: INTK, REALK, scheme_paras, T_pair_single, T_pair_list, T_pair_batch, T_CONTRACTOR_MULTI, &
-                            T_CONTRACTOR_BOUNDARY, T_CONTRACTOR_DIRECT, T_CONTRACTOR_TREE, T_CONTRACTOR_SCALE_TREE, &
-                            T_CONTRACTOR_SCALE, T_CONTRACTOR_FULL, NEAR_FIELD, DISTINCT_T_TOL, TMATM_DF, Zero, One, Half
-use fmm_stats, only: stat_T_mat_builds, fmm_init_matrix_stats
+use fmm_global_paras, only: DISTINCT_T_TOL, NEAR_FIELD, scheme_paras, T_CONTRACTOR_BOUNDARY, T_CONTRACTOR_DIRECT, &
+                            T_CONTRACTOR_FULL, T_CONTRACTOR_MULTI, T_CONTRACTOR_SCALE, T_CONTRACTOR_SCALE_TREE, T_CONTRACTOR_TREE, &
+                            T_pair_batch, T_pair_list, T_pair_single, TMATM_DF
+use fmm_stats, only: fmm_init_matrix_stats, stat_T_mat_builds
+use fmm_T_worker, only: fmm_contract_Tq, fmm_get_boundary_T_matrix, fmm_get_FLTSQ_T_matrix, fmm_get_SPLTSQ_T_matrix, &
+                        fmm_postfac_Vff, fmm_scale_vec
 use fmm_utils, only: fmm_quit
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_init_T_contractors, &
-          fmm_free_T_contractors, &
-          fmm_select_T_con, &
-          fmm_set_T_con_ptrs
 
-! Public variable to stop the resetting of T_con pointers with open T-buffer
-public :: fmm_lock_T_con
+! T_mats: when building multiple T matrices together
+! Vff_ptr, qlm_ptr: Pointers to actual moments and potentials described elsewhere
+! fmm_lock_T_con, T_con_stat: Diagnostic variables
+integer(kind=iwp) :: TLDA
+logical(kind=iwp) :: fmm_lock_T_con
+character(len=11) :: T_con_stat
+real(kind=wp), pointer :: qlm_ptr(:,:), Vff_ptr(:,:)
+real(kind=wp), allocatable :: T_matrix(:,:), T_mats(:,:,:)
 
-real(REALK), allocatable, save :: T_matrix(:,:)
-integer(INTK), save :: TLDA
-! when building multiple T matrices together
-real(REALK), allocatable, save :: T_mats(:,:,:)
-
-! Pointers to actual moments and potentials described elsewhere
-real(REALK), pointer, save :: Vff_ptr(:,:)
-real(REALK), pointer, save :: qlm_ptr(:,:)
-
-! Diagnostic variables
-character(len=11), save :: T_con_stat
-logical(INTK), save :: fmm_lock_T_con
+public :: fmm_free_T_contractors, fmm_init_T_contractors, fmm_lock_T_con, fmm_select_T_con, fmm_set_T_con_ptrs
 
 contains
 
@@ -51,10 +47,8 @@ contains
 
 subroutine fmm_init_T_contractors(scheme)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK) :: LMAX, T_con
-  integer(INTK) :: lm_max
+  integer(kind=iwp) :: lm_max, LMAX, T_con
 
   LMAX = scheme%trans_lmax
   lm_max = (LMAX+1)**2
@@ -68,16 +62,16 @@ subroutine fmm_init_T_contractors(scheme)
     case (T_CONTRACTOR_MULTI)
       if (allocated(T_mats)) call fmm_quit('T_mats not deallocated!')
       !FIXME: will need to change TMATM_DF if changed elsewhere
-      allocate(T_mats(TMATM_DF,lm_max,lm_max))
-      T_mats = zero
+      call mma_allocate(T_mats,TMATM_DF,lm_max,lm_max,Label='T_mats')
+      T_mats(:,:,:) = Zero
     case (T_CONTRACTOR_BOUNDARY)
       if (allocated(T_matrix)) call fmm_quit('T_matrix not deallocated!')
-      allocate(T_matrix(lm_max,1))
-      T_matrix = zero
+      call mma_allocate(T_matrix,lm_max,1,Label='T_matrix')
+      T_matrix(:,:) = Zero
     case default
       if (allocated(T_matrix)) call fmm_quit('T_matrix not deallocated!')
-      allocate(T_matrix(lm_max,lm_max))
-      T_matrix = zero
+      call mma_allocate(T_matrix,lm_max,lm_max,Label='T_matrix')
+      T_matrix(:,:) = Zero
   end select
   TLDA = lm_max
 
@@ -90,10 +84,8 @@ end subroutine fmm_init_T_contractors
 
 subroutine fmm_free_T_contractors()
 
-  implicit none
-
-  if (allocated(T_matrix)) deallocate(T_matrix)
-  if (allocated(T_mats)) deallocate(T_mats)
+  call mma_deallocate(T_matrix,safe='*')
+  call mma_deallocate(T_mats,safe='*')
 
 end subroutine fmm_free_T_contractors
 
@@ -101,8 +93,7 @@ end subroutine fmm_free_T_contractors
 
 subroutine fmm_set_T_con_ptrs(Vff,qlm)
 
-  implicit none
-  real(REALK), target, intent(in) :: Vff(:,:), qlm(:,:)
+  real(kind=wp), target, intent(in) :: Vff(:,:), qlm(:,:)
 
   if (T_con_stat /= 'initialised') call fmm_quit('no T_contractor preselected!')
   if (fmm_lock_T_con) call fmm_quit('T_buffer not empty! Cannot reset T_con!')
@@ -122,26 +113,21 @@ end subroutine fmm_set_T_con_ptrs
 
 subroutine fmm_T_con_DIRECT(T_pair)
 
-  use fmm_T_worker, only: fmm_get_SPLTSQ_T_matrix, &
-                          fmm_contract_Tq
-
-  implicit none
   type(T_pair_single), intent(in) :: T_pair
+  integer(kind=iwp) :: hi, iLHS, iRHS, weight
+  real(kind=wp) :: Vff_tmp(T_pair%lm_max)
 
-  real(REALK) :: Vff_tmp(T_pair%lm_max)
-  integer(INTK) :: weight, iLHS, iRHS, hi
-
-  stat_T_mat_builds = stat_T_mat_builds+one
+  stat_T_mat_builds = stat_T_mat_builds+One
   call fmm_get_SPLTSQ_T_matrix(T_pair%LMAX,T_pair%r_ab,T_matrix)
 
   iRHS = T_pair%paras%RHS_id
   hi = T_pair%lm_max
 
-  Vff_tmp = fmm_contract_Tq(T_pair%LMAX,qlm_ptr(:hi,iRHS),T_matrix)
+  Vff_tmp(:) = fmm_contract_Tq(T_pair%LMAX,qlm_ptr(:hi,iRHS),T_matrix)
   iLHS = T_pair%paras%LHS_id
   hi = (1+T_pair%paras%LHS_LMAX)**2
   weight = T_pair%paras%weight
-  !write(LUPRI,*) iRHS,qlm_ptr(1,iRHS),weight,Vff_tmp(:hi)
+  !write(u6,*) iRHS,qlm_ptr(1,iRHS),weight,Vff_tmp(:hi)
   Vff_ptr(:hi,iLHS) = Vff_ptr(:hi,iLHS)+weight*Vff_tmp(:hi)
 
 end subroutine fmm_T_con_DIRECT
@@ -152,26 +138,22 @@ end subroutine fmm_T_con_DIRECT
 
 subroutine fmm_T_con_BOUNDARY(T_pair)
 
-  use fmm_T_worker, only: fmm_get_boundary_T_matrix
-
-  implicit none
   type(T_pair_single), intent(in) :: T_pair
+  integer(kind=iwp) :: hi, iLHS, iRHS, weight
+  real(kind=wp) :: Vff_tmp
 
-  real(REALK) :: Vff_tmp
-  integer(INTK) :: weight, iLHS, iRHS, hi
-
-  stat_T_mat_builds = stat_T_mat_builds+one
+  stat_T_mat_builds = stat_T_mat_builds+One
   call fmm_get_boundary_T_matrix(T_pair%LMAX,T_pair%r_ab,T_matrix)
 
   iRHS = T_pair%paras%RHS_id
   hi = T_pair%lm_max
 
-  Vff_tmp = half*dot_product(qlm_ptr(:hi,iRHS),T_matrix(:hi,1))
+  Vff_tmp = Half*dot_product(qlm_ptr(:hi,iRHS),T_matrix(:hi,1))
 
   iLHS = T_pair%paras%LHS_id
   hi = (1+T_pair%paras%LHS_LMAX)**2
   weight = T_pair%paras%weight
-  !write(LUPRI,*) iRHS,qlm_ptr(1,iRHS),weight,Vff_tmp
+  !write(u6,*) iRHS,qlm_ptr(1,iRHS),weight,Vff_tmp
 
   Vff_ptr(1,iLHS) = Vff_ptr(1,iLHS)+weight*Vff_tmp
 
@@ -181,19 +163,13 @@ end subroutine fmm_T_con_BOUNDARY
 
 subroutine fmm_T_con_TREE(T_pairs)
 
-  use fmm_T_worker, only: fmm_get_SPLTSQ_T_matrix, &
-                          fmm_contract_Tq
-
-  implicit none
   type(T_pair_list), intent(in) :: T_pairs
-
-  real(REALK) :: Vff_tmp(T_pairs%lm_max)
-  real(REALK) :: lastlen, r_pq(3), r_pq_mod(3)
-  integer(INTK) :: LMAX, weight, i, p, q, hi
+  integer(kind=iwp) :: hi, i, LMAX, p, q, weight
+  real(kind=wp) :: lastlen, r_pq(3), r_pq_mod(3), Vff_tmp(T_pairs%lm_max)
 
   r_pq_mod(:) = T_pairs%r_ab(:)
   LMAX = T_pairs%LMAX
-  lastlen = zero
+  lastlen = Zero
 
   do i=1,size(T_pairs%paras)
 
@@ -201,14 +177,14 @@ subroutine fmm_T_con_TREE(T_pairs)
     q = T_pairs%paras(i)%RHS_id
 
     if (abs(T_pairs%paras(i)%ratio-lastlen) > DISTINCT_T_TOL) then
-      stat_T_mat_builds = stat_T_mat_builds+one
-      r_pq = r_pq_mod*T_pairs%paras(i)%ratio
+      stat_T_mat_builds = stat_T_mat_builds+One
+      r_pq(:) = r_pq_mod(:)*T_pairs%paras(i)%ratio
       call fmm_get_SPLTSQ_T_matrix(LMAX,r_pq,T_matrix)
       lastlen = T_pairs%paras(i)%ratio
     end if
 
     hi = T_pairs%lm_max
-    Vff_tmp = fmm_contract_Tq(LMAX,qlm_ptr(:hi,q),T_matrix)
+    Vff_tmp(:) = fmm_contract_Tq(LMAX,qlm_ptr(:hi,q),T_matrix)
     hi = (1+T_pairs%paras(i)%LHS_LMAX)**2
     weight = T_pairs%paras(i)%weight
     Vff_ptr(:hi,p) = Vff_ptr(:hi,p)+weight*Vff_tmp(:hi)
@@ -221,26 +197,18 @@ end subroutine fmm_T_con_TREE
 
 subroutine fmm_T_con_SCALE(T_pairs)
 
-  use fmm_T_worker, only: fmm_get_SPLTSQ_T_matrix, &
-                          fmm_contract_Tq, &
-                          fmm_scale_vec
-
-  implicit none
   type(T_pair_batch), intent(in) :: T_pairs
+  integer(kind=iwp) :: hi, i, lastq, LMAX, p, q
+  real(kind=wp) :: lastlen, pref, ratio, scale_vec(T_pairs%items(1)%lm_max), scaled_qlm(T_pairs%items(1)%lm_max), &
+                   Vff_tmp(T_pairs%items(1)%lm_max)
+  logical(kind=iwp) :: new_vec
 
-  integer(INTK) :: LMAX, i, p, q, hi, lastq
-  real(REALK) :: ratio, lastlen, pref
-  real(REALK) :: Vff_tmp(T_pairs%items(1)%lm_max)
-  real(REALK) :: scaled_qlm(T_pairs%items(1)%lm_max)
-  real(REALK) :: scale_vec(T_pairs%items(1)%lm_max)
-  logical :: new_vec
-
-  pref = one
+  pref = One
   lastq = -1
-  lastlen = one
-  scale_vec(:) = one
+  lastlen = One
+  scale_vec(:) = One
   LMAX = T_pairs%items(1)%LMAX
-  stat_T_mat_builds = stat_T_mat_builds+one
+  stat_T_mat_builds = stat_T_mat_builds+One
   call fmm_get_SPLTSQ_T_matrix(LMAX,T_pairs%items(1)%r_ab,T_matrix)
 
   iloop: do i=1,T_pairs%ndim
@@ -258,11 +226,11 @@ subroutine fmm_T_con_SCALE(T_pairs)
 
     hi = T_pairs%items(i)%lm_max
     if (new_vec .or. (q /= lastq)) then
-      scaled_qlm = scale_vec(:hi)*qlm_ptr(:hi,q)
+      scaled_qlm(:) = scale_vec(:hi)*qlm_ptr(:hi,q)
       lastq = q
     end if
 
-    Vff_tmp = fmm_contract_Tq(LMAX,scaled_qlm(:hi),T_matrix(:hi,:hi))
+    Vff_tmp(:) = fmm_contract_Tq(LMAX,scaled_qlm(:hi),T_matrix(:hi,:hi))
 
     hi = (1+T_pairs%items(i)%paras%LHS_LMAX)**2
     Vff_ptr(:hi,p) = Vff_ptr(:hi,p)+pref*scale_vec(:hi)*Vff_tmp(:hi)
@@ -275,26 +243,17 @@ end subroutine fmm_T_con_SCALE
 
 subroutine fmm_T_con_SCALE_TREE(T_pairs)
 
-  use fmm_T_worker, only: fmm_get_SPLTSQ_T_matrix, &
-                          fmm_contract_Tq, &
-                          fmm_scale_vec
-
-  implicit none
   type(T_pair_list), intent(in) :: T_pairs
+  integer(kind=iwp) :: hi, i, lastq, LMAX, p, q
+  real(kind=wp) :: lastlen, pref, scale_vec(T_pairs%lm_max), scaled_qlm(T_pairs%lm_max), Vff_tmp(T_pairs%lm_max), weight
+  logical(kind=iwp) :: new_vec
 
-  integer(INTK) :: LMAX, i, p, q, hi, lastq
-  real(REALK) :: weight, lastlen, pref
-  real(REALK) :: Vff_tmp(T_pairs%lm_max)
-  real(REALK) :: scaled_qlm(T_pairs%lm_max)
-  real(REALK) :: scale_vec(T_pairs%lm_max)
-  logical :: new_vec
-
-  pref = one
+  pref = One
   lastq = -1
-  lastlen = one
-  scale_vec(:) = one
+  lastlen = One
+  scale_vec(:) = One
   LMAX = T_pairs%LMAX
-  stat_T_mat_builds = stat_T_mat_builds+one
+  stat_T_mat_builds = stat_T_mat_builds+One
   call fmm_get_SPLTSQ_T_matrix(LMAX,T_pairs%r_ab,T_matrix)
 
   iloop: do i=1,size(T_pairs%paras)
@@ -311,11 +270,11 @@ subroutine fmm_T_con_SCALE_TREE(T_pairs)
 
     hi = T_pairs%lm_max
     if (new_vec .or. (q /= lastq)) then
-      scaled_qlm = scale_vec(:hi)*qlm_ptr(:hi,q)
+      scaled_qlm(:) = scale_vec(:hi)*qlm_ptr(:hi,q)
       lastq = q
     end if
 
-    Vff_tmp = fmm_contract_Tq(LMAX,scaled_qlm(:hi),T_matrix(:hi,:hi))
+    Vff_tmp(:) = fmm_contract_Tq(LMAX,scaled_qlm(:hi),T_matrix(:hi,:hi))
 
     hi = (1+T_pairs%paras(i)%LHS_LMAX)**2
     weight = pref*T_pairs%paras(i)%weight
@@ -334,21 +293,19 @@ end subroutine fmm_T_con_SCALE_TREE
 !
 !subroutine fmm_T_con_MULTI(T_pairs)
 !
-!  use fmm_T_worker_multi, only: fmm_get_SPLTSQ_T_matrices,    &
-!                                fmm_contract_multi_Tq
-!  use fmm_T_worker, only: fmm_contract_Tq, fmm_scale_vec
+!  use fmm_T_worker_multi, only: fmm_get_SPLTSQ_T_matrices, fmm_contract_multi_Tq
 !
 !  implicit none
 !  type(T_pair_batch), intent(in) :: T_pairs
 !
-!  real(REALK), allocatable :: Vff_tmp(:,:)
+!  real(kind=wp), allocatable :: Vff_tmp(:,:)
 !
-!  real(REALK), allocatable :: scaled_qlm(:)
-!  real(REALK), allocatable :: scale_vec(:)
+!  real(kind=wp), allocatable :: scaled_qlm(:)
+!  real(kind=wp), allocatable :: scale_vec(:)
 !
-!  real(REALK) :: T_vectors((T_pairs%ndim/2),3)
-!  real(REALK) :: pref, weight
-!  integer(INTK) :: i, j, iLHS, iRHS, iRHS_last, hi, LMAX, nT
+!  real(kind=wp) :: T_vectors((T_pairs%ndim/2),3)
+!  real(kind=wp) :: pref, weight
+!  integer(kind=iwp) :: i, j, iLHS, iRHS, iRHS_last, hi, LMAX, nT
 !
 !  ! FIRST DO MULTIPLE T contracted with SAME RHS
 !  !---------------------------------------------
@@ -375,8 +332,8 @@ end subroutine fmm_T_con_SCALE_TREE
 !  allocate(Vff_tmp(nT,hi))
 !  allocate(scaled_qlm(hi))
 !  allocate(scale_vec(hi))
-!  Vff_tmp(:,:) = zero
-!  scale_vec(:) = one
+!  Vff_tmp(:,:) = Zero
+!  scale_vec(:) = One
 !
 !  iRHS = T_pairs%items(1)%paras%RHS_id
 !
@@ -396,7 +353,7 @@ end subroutine fmm_T_con_SCALE_TREE
 !  iLHS = T_pairs%items(2)%paras%LHS_id
 !  do i=1,nT
 !    ! get T_matrix corresponding to the minus T-vector
-!    call fmm_scale_vec(LMAX,-one,scale_vec,pref)
+!    call fmm_scale_vec(LMAX,-One,scale_vec,pref)
 !    iRHS = T_pairs%items(2*i)%paras%RHS_id
 !    scaled_qlm = scale_vec(:hi)*qlm_ptr(:hi,iRHS)
 !    Vff_tmp(1,:hi) = fmm_contract_Tq(LMAX,scaled_qlm(:hi),T_mats(i,:,:))
@@ -417,25 +374,19 @@ end subroutine fmm_T_con_SCALE_TREE
 
 subroutine fmm_T_con_MULTI(T_pairs)
 
-  use fmm_multiple_T_worker, only: fmm_get_SPLTSQ_T_matrices, &
-                                   fmm_contract_multi_Tq
+  use fmm_multiple_T_worker, only: fmm_contract_multi_Tq, fmm_get_SPLTSQ_T_matrices
 
-  implicit none
   type(T_pair_batch), intent(in) :: T_pairs
-
-  real(REALK) :: Vff_tmp(T_pairs%ndim,T_pairs%items(1)%lm_max)
-  real(REALK) :: T_vectors(T_pairs%ndim,3)
-  integer(INTK) :: i, iLHS, iRHS, hi, LMAX, nT
+  integer(kind=iwp) :: hi, i, iLHS, iRHS, LMAX, nT
+  real(kind=wp) :: T_vectors(T_pairs%ndim,3), Vff_tmp(T_pairs%ndim,T_pairs%items(1)%lm_max)
 
   nT = T_pairs%ndim
   LMAX = T_pairs%items(1)%LMAX
 
   do i=1,nT
-    T_vectors(i,:) = T_pairs%items(i)%r_ab
+    T_vectors(i,:) = T_pairs%items(i)%r_ab(:)
     iRHS = T_pairs%items(i)%paras%RHS_id
-    if (iRHS /= T_pairs%items(max(i-1,1))%paras%RHS_id) then
-      call fmm_quit('RHS moments not sorted in fmm_T_con_MULTI')
-    end if
+    if (iRHS /= T_pairs%items(max(i-1,1))%paras%RHS_id) call fmm_quit('RHS moments not sorted in fmm_T_con_MULTI')
   end do
 
   stat_T_mat_builds = stat_T_mat_builds+nT
@@ -458,20 +409,16 @@ end subroutine fmm_T_con_MULTI
 
 subroutine fmm_T_con_FULL(T_pair)
 
-  use fmm_T_worker, only: fmm_get_FLTSQ_T_matrix, fmm_postfac_Vff
-
-  implicit none
   type(T_pair_single), intent(in) :: T_pair
+  integer(kind=iwp) :: hi, iLHS, iRHS
+  real(kind=wp) :: Vff_tmp(T_pair%lm_max)
 
-  real(REALK) :: Vff_tmp(T_pair%lm_max)
-  integer(INTK) :: iLHS, iRHS, hi
-
-  stat_T_mat_builds = stat_T_mat_builds+one
+  stat_T_mat_builds = stat_T_mat_builds+One
   call fmm_get_FLTSQ_T_matrix(T_pair%LMAX,T_pair%r_ab,T_matrix)
 
   iRHS = T_pair%paras%RHS_id
   hi = T_pair%lm_max
-  call DSYMV('L',hi,one,T_matrix,TLDA,qlm_ptr(:,iRHS),1,zero,Vff_tmp,1)
+  call DSYMV('L',hi,One,T_matrix,TLDA,qlm_ptr(:,iRHS),1,Zero,Vff_tmp,1)
 
   iLHS = T_pair%paras%LHS_id
   hi = (1+T_pair%paras%LHS_LMAX)**2
@@ -484,10 +431,8 @@ end subroutine fmm_T_con_FULL
 
 subroutine fmm_select_T_con(scheme)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  integer(INTK) :: T_con_ID
-  external :: fmm_store_t_contractor
+  integer(kind=iwp) :: T_con_ID
 
   if (scheme%phase == NEAR_FIELD) then
     T_con_ID = scheme%T_con%NF_id

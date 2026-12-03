@@ -16,6 +16,10 @@
 !> Block-DMRG interface without Block (BLOCK=OFF): stand-ins that stop with a message
 module Block_Interface
 
+use DMRG_Backends, only: Backend_Not_Available
+use Constants, only: Zero
+use Definitions, only: wp, iwp
+
 implicit none
 private
 
@@ -28,8 +32,6 @@ contains
 ! stops with a message if it is ever called.
 
 subroutine BlockCtl(LW1,TUVX,IFINAL,IRST)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   real(kind=wp), intent(inout) :: LW1(*), TUVX(*)
   integer(kind=iwp), intent(in) :: IFINAL, IRST
   call Backend_Not_Available('Block','BlockCtl')
@@ -44,9 +46,6 @@ end subroutine BlockCtl
 ! stops with a message if it is ever called.
 
 subroutine BLOCK_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(inout) :: jRoot
   real(kind=wp), intent(out) :: D(*), DS(*), PS(*), PA(*)
   real(kind=wp), intent(inout) :: PT(*)
@@ -64,9 +63,6 @@ end subroutine BLOCK_DENSI_RASSCF
 ! stops with a message if it is ever called.
 
 subroutine block_load1pdm(N,P,iRoot,jRoot)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: N, iRoot, jRoot
   real(kind=wp), intent(out) :: P(*)
   call Backend_Not_Available('Block','block_load1pdm')
@@ -81,9 +77,6 @@ end subroutine block_load1pdm
 ! stops with a message if it is ever called.
 
 subroutine block_load2pdm(N,P,iRoot,jRoot)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: N, iRoot, jRoot
   real(kind=wp), intent(out) :: P(*)
   call Backend_Not_Available('Block','block_load2pdm')
@@ -98,9 +91,6 @@ end subroutine block_load2pdm
 ! stops with a message if it is ever called.
 
 subroutine block_load3pdm2f(N,P,iRoot,jRoot,iY,iZ)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: N, iRoot, jRoot, iY, iZ
   real(kind=wp), intent(out) :: P(*)
   call Backend_Not_Available('Block','block_load3pdm2f')
@@ -117,8 +107,6 @@ end subroutine block_load3pdm2f
 ! stops with a message if it is ever called.
 
 subroutine block_tran2pdm(N,X,iRoot,jRoot)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: N, iRoot, jRoot
   real(kind=wp), intent(in) :: X(*)
   call Backend_Not_Available('Block','block_tran2pdm')
@@ -133,8 +121,6 @@ end subroutine block_tran2pdm
 ! stops with a message if it is ever called.
 
 subroutine block_tran3pdm(N,X,iRoot,jRoot)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: N, iRoot, jRoot
   real(kind=wp), intent(in) :: X(*)
   call Backend_Not_Available('Block','block_tran3pdm')

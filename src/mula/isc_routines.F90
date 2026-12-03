@@ -24,9 +24,13 @@ module ISC_Routines
 !          Dip. Chimica Generale e Chimica Organica, Torino (ITALY)
 !          28 Dec-08 - 06 Jan-09
 
+use mula_global, only: hbarcm, ndim1, ndim2, TranDip
 use Linalg, only: Dool_MULA
 use TabMod, only: TabDim
 use VibMod, only: TransEnergy
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Six, Twelve, Half, Pi, auTocm, auToeV
+use Definitions, only: wp, iwp, u6, ItoB
 
 implicit none
 private
@@ -38,9 +42,6 @@ contains
 subroutine ISC_Rho(iPrint,nOsc,new_n_max,dRho,energy1,energy2,minQ,dMinWind0,nMaxQ,harmfreq1,harmfreq2)
 ! Calculate State Density  dRho  GG 30-Dec-08
 ! Formula (86) taken from  M. Bixon, J. Jortner  JCP,48,715 (1969)
-
-  use Constants, only: Zero, One, Two, Six, Twelve, Half, Pi, auTocm, auToeV
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iPrint, nOsc
   integer(kind=iwp), intent(out) :: new_n_max, minQ, nMaxQ(nOsc)
@@ -136,10 +137,6 @@ end subroutine ISC_Rho
 
 subroutine ISC_Ene(iPrint,nOsc,max_nOrd,nYes,nMat,nTabDim,GE1,GE2,harmfreq1,harmfreq2,x_anharm1,x_anharm2,dMinWind,dRho,lVec)
 ! Calculate Energy of Levels  GG 30-Dec-08 - 08-Jan-09
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Half, auTocm
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iPrint, nOsc, max_nOrd, nTabDim, nMat(0:nTabDim,nOsc)
   integer(kind=iwp), intent(inout) :: nYes, lVec(0:nTabDim)
@@ -275,11 +272,6 @@ subroutine ISC_Rate(iPrint,nOsc,max_nOrd,iMaxYes,nYes,dMinWind,VibWind2,C1,C2,W2
                     nDec,m_max,n_max,FC00,dRho)
 ! Estimate ISC rate  GG 30-Dec-08
 
-  use mula_global, only: hbarcm, TranDip
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Pi, auTocm
-  use Definitions, only: wp, iwp, u6, ItoB
-
   integer(kind=iwp), intent(inout) :: nTabDim
   integer(kind=iwp), intent(in) :: iPrint, nOsc, iMaxYes, nYes, VibWind2(nYes), nMat(0:nTabDim,nOsc), nInc(0:iMaxYes,nOsc), &
                                    nDec(0:iMaxYes,nOsc), m_max, n_max
@@ -375,10 +367,7 @@ end subroutine ISC_Rate
 subroutine ISC_FCval(iPrint,iMaxYes,nTabDim,C1,det1,r01,C2,W2,det2,r02,max_mOrd,max_nOrd,max_nOrd2,max_nInc,max_nInc2,nMat,nInc, &
                      nDec,C,W,det0,FC00,nOsc,nYes,VibWind2,FCWind2)
 
-  use mula_global, only: ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp, u6
+  use BLAS_wrappers, only: ddot_, dgemm_
 
   integer(kind=iwp), intent(in) :: iPrint, iMaxYes, max_mOrd, max_nOrd, max_nOrd2, max_nInc2, nOsc, nMat(0:ndim1,ndim2), &
                                    nInc(0:iMaxYes,nOsc), nDec(0:iMaxYes,nOsc), nYes, VibWind2(nYes)
@@ -391,7 +380,6 @@ subroutine ISC_FCval(iPrint,iMaxYes,nTabDim,C1,det1,r01,C2,W2,det2,r02,max_mOrd,
   real(kind=wp) :: const, det, dFC, FC00_exp
   real(kind=wp), allocatable :: A2(:,:), A2B2T(:,:), Alpha(:,:), Alpha1(:,:), Alpha2(:,:), B2(:,:), Beta(:,:), d2(:), L(:,:), &
                                 r_temp1(:), r_temp2(:), sqr(:), temp(:,:), temp1(:,:), temp2(:,:), U(:,:)
-  real(kind=wp), external :: Ddot_
 
   !write(u6,*) 'CGGt[ISC_FCval] Enter'
   !write(u6,*) '                nYes = ',nYes

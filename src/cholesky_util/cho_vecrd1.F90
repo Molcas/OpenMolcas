@@ -23,6 +23,7 @@ subroutine CHO_VECRD1(SCR,LSCR,JVEC1,IVEC2,ISYM,JNUM,IREDC,MUSED,DOREAD)
 !       but execution is NOT stopped here!!!
 
 use Cholesky, only: Cho_AdrVec, InfVec, LuCho, LuPri, nDimRS, nnBstR
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -36,7 +37,6 @@ real(kind=wp) :: XNRM
 logical(kind=iwp) :: FULL
 logical(kind=iwp), parameter :: LOCDBG = .false.
 character(len=*), parameter :: SECNAM = 'CHO_VECRD1'
-real(kind=wp), external :: ddot_
 
 JRED = 0  ! fix compiler warning
 

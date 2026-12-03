@@ -12,6 +12,7 @@
 subroutine bss_ts1e(n,s,t,v,w,ul,us,clight)
 ! Evaluate the BSS Hamiltonian matrix and store the transform matrices
 
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp

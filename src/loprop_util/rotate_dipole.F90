@@ -11,6 +11,7 @@
 
 subroutine Rotate_Dipole(rMP,EC,nij,nElem,nPert,ij,ii,jj,Dipole_Rot_A,Dipole_Rot_B,Dipole_Rot_AB,R_A,R_B)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 

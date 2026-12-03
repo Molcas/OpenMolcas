@@ -26,6 +26,7 @@ use Cholesky, only: Cho_SScreen, CHVBUF, DSPNm, DSubScr, iiBstR, iiBstRSh, ip_CH
 #ifdef _DEBUGPRINT_
 use Cholesky, only: LuPri
 #endif
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

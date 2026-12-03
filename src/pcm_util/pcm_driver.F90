@@ -11,6 +11,7 @@
 
 subroutine PCM_Driver(DMat,V,Q,nTs)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -13,59 +13,21 @@
 ! requirements related to matrix size on GPUs. Any call to LAPACK in
 ! Molcas should use these wrappers.
 
-#ifdef _DISABLED_
 module lapack_wrappers
-implicit none
-private
-public :: dgecon_, dgees_, dgeev_, dgels_, dgesv_, dgesvd_, dgetrf_, dgetri_, dgetrs_, dlange_, dlascl_, dopmtr_, dorgtr_, dposv_, &
-          dpotrf_, dpotrs_, dspev_, dspgv_, dsptrd_, dsteqr_, dsterf_, dstevr_, dsyev_, dsyevr_, dsygv_, dsytrd_, ilaenv_, &
-          zgesvd_, zheev_, zhpev_
-contains
-#endif
-
-! List of LAPACK wrappers currently implemented:
-! dgecon_
-! dgees_
-! dgeev_
-! dgels_
-! dgesv_
-! dgesvd_
-! dgetrf_
-! dgetri_
-! dgetrs_
-! dlange_
-! dlascl_
-! dopmtr_
-! dorgtr_
-! dposv_
-! dpotrf_
-! dpotrs_
-! dspev_
-! dspgv_
-! dsptrd_
-! dsteqr_
-! dsterf_
-! dstevr_
-! dsyev_
-! dsyevr_
-! dsygv_
-! dsytrd_
-! ilaenv_
-! zgesvd_
-! zheev_
-! zhpev_
 
 ! Specify if integer (and logical) conversion will be needed.
 ! (real conversion is not implemented yet)
 #if defined (LINALG_I4) && defined (_I8_)
-# define MOLCAS_TO_BLAS_INT
-# define _BLAS_INT_use_ use Definitions, only: BLASInt
-# define _BLAS_INT_stdalloc_ \
-  use stdalloc, only: mma_allocate, mma_deallocate
-#else
-# define _BLAS_INT_use_
-# define _BLAS_INT_stdalloc_ !
+use stdalloc, only: mma_allocate, mma_deallocate
 #endif
+use Definitions, only: iwp, BLASInt, BLASR8
+
+implicit none
+private
+
+public :: dgecon_, dgees_, dgeev_, dgels_, dgesv_, dgesvd_, dgetrf_, dgetri_, dgetrs_, dlange_, dlascl_, dopmtr_, dorgtr_, dposv_, &
+          dpotrf_, dpotrs_, dspev_, dspgv_, dsptrd_, dsteqr_, dsterf_, dstevr_, dsyev_, dsyevr_, dsygv_, dsytrd_, ilaenv_, &
+          zgesvd_, zheev_, zhpev_
 
 #include "intent.fh"
 
@@ -88,13 +50,9 @@ contains
 # define _FPE_TRAP_end_ !
 #endif
 
+contains
+
 subroutine dgecon_(norm,n_,a,lda_,anorm,rcond,work,iwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: norm
   integer(kind=iwp), intent(in) :: n_, lda_
   real(kind=BLASR8), intent(in) :: a(lda_,*), anorm
@@ -117,12 +75,6 @@ subroutine dgecon_(norm,n_,a,lda_,anorm,rcond,work,iwork_,info_)
 end subroutine dgecon_
 
 subroutine dgees_(jobvs,sort,slct_,n_,a,lda_,sdim_,wr,wi,vs,ldvs_,work,lwork_,bwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobvs, sort
   logical(kind=iwp), external :: slct_
   integer(kind=iwp), intent(in) :: n_, lda_, ldvs_, lwork_
@@ -155,12 +107,7 @@ subroutine dgees_(jobvs,sort,slct_,n_,a,lda_,sdim_,wr,wi,vs,ldvs_,work,lwork_,bw
 end subroutine dgees_
 
 subroutine dgeev_(jobvl,jobvr,n_,a,lda_,wr,wi,vl,ldvl_,vr,ldvr_,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
   _FPE_TRAP_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobvl, jobvr
   integer(kind=iwp), intent(in) :: n_, lda_, ldvl_, ldvr_, lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -184,11 +131,6 @@ subroutine dgeev_(jobvl,jobvr,n_,a,lda_,wr,wi,vl,ldvl_,vr,ldvr_,work,lwork_,info
 end subroutine dgeev_
 
 subroutine dgels_(trans,m_,n_,nrhs_,a,lda_,b,ldb_,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: trans
   integer(kind=iwp), intent(in) :: m_, n_, nrhs_, lda_, ldb_, lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*), b(ldb_,*)
@@ -210,12 +152,6 @@ subroutine dgels_(trans,m_,n_,nrhs_,a,lda_,b,ldb_,work,lwork_,info_)
 end subroutine dgels_
 
 subroutine dgesv_(n_,nrhs_,a,lda_,ipiv_,b,ldb_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, nrhs_, lda_, ldb_
   real(kind=BLASR8), intent(inout) :: a(lda_,*), b(ldb_,*)
   integer(kind=iwp), intent(_OUT_) :: ipiv_(*)
@@ -238,11 +174,6 @@ subroutine dgesv_(n_,nrhs_,a,lda_,ipiv_,b,ldb_,info_)
 end subroutine dgesv_
 
 subroutine dgesvd_(jobu,jobvt,m_,n_,a,lda_,s,u,ldu_,vt,ldvt_,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobu, jobvt
   integer(kind=iwp), intent(in) :: m_, n_, lda_, ldu_, ldvt_, lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -264,12 +195,6 @@ subroutine dgesvd_(jobu,jobvt,m_,n_,a,lda_,s,u,ldu_,vt,ldvt_,work,lwork_,info_)
 end subroutine dgesvd_
 
 subroutine dgetrf_(m_,n_,a,lda_,ipiv_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: m_, n_, lda_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
   integer(kind=iwp), intent(_OUT_) :: ipiv_(*)
@@ -293,12 +218,6 @@ subroutine dgetrf_(m_,n_,a,lda_,ipiv_,info_)
 end subroutine dgetrf_
 
 subroutine dgetri_(n_,a,lda_,ipiv_,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_, lda_, ipiv_(*), lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
   real(kind=BLASR8), intent(_OUT_) :: work(*)
@@ -320,12 +239,6 @@ subroutine dgetri_(n_,a,lda_,ipiv_,work,lwork_,info_)
 end subroutine dgetri_
 
 subroutine dgetrs_(trans,n_,nrhs_,a,lda_,ipiv_,b,ldb_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: trans
   integer(kind=iwp), intent(in) :: n_, nrhs_, lda_, ipiv_(*), ldb_
   real(kind=BLASR8), intent(in) :: a(lda_,*)
@@ -349,11 +262,6 @@ subroutine dgetrs_(trans,n_,nrhs_,a,lda_,ipiv_,b,ldb_,info_)
 end subroutine dgetrs_
 
 function dlange_(norm,m_,n_,a,lda_,work)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   real(kind=BLASR8) :: dlange_
   character, intent(in) :: norm
   integer(kind=iwp), intent(in) :: m_, n_, lda_
@@ -372,11 +280,6 @@ function dlange_(norm,m_,n_,a,lda_,work)
 end function dlange_
 
 subroutine dlascl_(tp,kl_,ku_,cfrom,cto,m_,n_,a,lda_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: tp
   integer(kind=iwp), intent(in) :: kl_, ku_, m_, n_, lda_
   real(kind=BLASR8), intent(in) :: cfrom, cto
@@ -397,11 +300,6 @@ subroutine dlascl_(tp,kl_,ku_,cfrom,cto,m_,n_,a,lda_,info_)
 end subroutine dlascl_
 
 subroutine dopmtr_(side,uplo,trans,m_,n_,ap,tau,c,ldc_,work,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: side, uplo, trans
   integer(kind=iwp), intent(in) :: m_, n_, ldc_
   real(kind=BLASR8), intent(in) :: ap(*), tau(*)
@@ -421,11 +319,6 @@ subroutine dopmtr_(side,uplo,trans,m_,n_,ap,tau,c,ldc_,work,info_)
 end subroutine dopmtr_
 
 subroutine dorgtr_(uplo,n_,a,lda_,tau,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_, lda_, lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*), tau(*)
@@ -444,11 +337,6 @@ subroutine dorgtr_(uplo,n_,a,lda_,tau,work,lwork_,info_)
 end subroutine dorgtr_
 
 subroutine dposv_(uplo,n_,nrhs_,a,lda_,b,ldb_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_, nrhs_, lda_, ldb_
   real(kind=BLASR8), intent(inout) :: a(lda_,*), b(ldb_,*)
@@ -467,11 +355,6 @@ subroutine dposv_(uplo,n_,nrhs_,a,lda_,b,ldb_,info_)
 end subroutine dposv_
 
 subroutine dpotrf_(uplo,n_,a,lda_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_, lda_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -488,11 +371,6 @@ subroutine dpotrf_(uplo,n_,a,lda_,info_)
 end subroutine dpotrf_
 
 subroutine dpotrs_(uplo,n_,nrhs_,a,lda_,b,ldb_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_, nrhs_, lda_, ldb_
   real(kind=BLASR8), intent(in) :: a(lda_,*)
@@ -512,11 +390,6 @@ subroutine dpotrs_(uplo,n_,nrhs_,a,lda_,b,ldb_,info_)
 end subroutine dpotrs_
 
 subroutine dspev_(jobz,uplo,n_,ap,w,z,ldz_,work,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobz, uplo
   integer(kind=iwp), intent(in) :: n_, ldz_
   real(kind=BLASR8), intent(inout) :: ap(*)
@@ -534,11 +407,6 @@ subroutine dspev_(jobz,uplo,n_,ap,w,z,ldz_,work,info_)
 end subroutine dspev_
 
 subroutine dspgv_(itype_,jobz,uplo,n_,ap,bp,w,z,ldz_,work,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: itype_, n_, ldz_
   character, intent(in) :: jobz, uplo
   real(kind=BLASR8), intent(inout) :: ap(*), bp(*)
@@ -557,11 +425,6 @@ subroutine dspgv_(itype_,jobz,uplo,n_,ap,bp,w,z,ldz_,work,info_)
 end subroutine dspgv_
 
 subroutine dsptrd_(uplo,n_,ap,d,e,tau,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_
   real(kind=BLASR8), intent(inout) :: ap(*)
@@ -578,11 +441,6 @@ subroutine dsptrd_(uplo,n_,ap,d,e,tau,info_)
 end subroutine dsptrd_
 
 subroutine dsteqr_(compz,n_,d,e,z,ldz_,work,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: compz
   integer(kind=iwp), intent(in) :: n_, ldz_
   real(kind=BLASR8), intent(inout) :: d(*), e(*), z(ldz_,*)
@@ -600,11 +458,6 @@ subroutine dsteqr_(compz,n_,d,e,z,ldz_,work,info_)
 end subroutine dsteqr_
 
 subroutine dsterf_(n_,d,e,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: n_
   real(kind=BLASR8), intent(inout) :: d(*), e(*)
   integer(kind=iwp), intent(out) :: info_
@@ -619,13 +472,7 @@ subroutine dsterf_(n_,d,e,info_)
 end subroutine dsterf_
 
 subroutine dstevr_(jobz,rng,n_,d,e,vl,vu,il_,iu_,abstol,m_,w,z,ldz_,isuppz_,work,lwork_,iwork_,liwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
   _FPE_TRAP_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobz, rng
   integer(kind=iwp), intent(in) :: n_, il_, iu_, ldz_, lwork_, liwork_
   real(kind=BLASR8), intent(inout) :: d(*), e(*)
@@ -663,11 +510,6 @@ subroutine dstevr_(jobz,rng,n_,d,e,vl,vu,il_,iu_,abstol,m_,w,z,ldz_,isuppz_,work
 end subroutine dstevr_
 
 subroutine dsyev_(jobz,uplo,n_,a,lda_,w,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobz, uplo
   integer(kind=iwp), intent(in) :: n_, lda_, lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -686,12 +528,6 @@ subroutine dsyev_(jobz,uplo,n_,a,lda_,w,work,lwork_,info_)
 end subroutine dsyev_
 
 subroutine dsyevr_(jobz,rng,uplo,n_,a,lda_,vl,vu,il_,iu_,abstol,m_,w,z,ldz_,isuppz_,work,lwork_,iwork_,liwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-  _BLAS_INT_stdalloc_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobz, rng, uplo
   integer(kind=iwp), intent(in) :: n_, lda_, il_, iu_, ldz_, lwork_, liwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -727,11 +563,6 @@ subroutine dsyevr_(jobz,rng,uplo,n_,a,lda_,vl,vu,il_,iu_,abstol,m_,w,z,ldz_,isup
 end subroutine dsyevr_
 
 subroutine dsygv_(itype_,jobz,uplo,n_,a,lda_,b,ldb_,w,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp), intent(in) :: itype_, n_, lda_, ldb_, lwork_
   character, intent(in) :: jobz, uplo
   real(kind=BLASR8), intent(inout) :: a(lda_,*), b(ldb_,*)
@@ -752,11 +583,6 @@ subroutine dsygv_(itype_,jobz,uplo,n_,a,lda_,b,ldb_,w,work,lwork_,info_)
 end subroutine dsygv_
 
 subroutine dsytrd_(uplo,n_,a,lda_,d,e,tau,work,lwork_,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: uplo
   integer(kind=iwp), intent(in) :: n_, lda_, lwork_
   real(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -775,10 +601,6 @@ subroutine dsytrd_(uplo,n_,a,lda_,d,e,tau,work,lwork_,info_)
 end subroutine dsytrd_
 
 function ilaenv_(ispec_,nm,opts,n1_,n2_,n3_,n4_)
-  use Definitions, only: iwp, BLASInt
-# ifndef _DISABLED_
-  implicit none
-# endif
   integer(kind=iwp) :: ilaenv_
   integer(kind=iwp), intent(in) :: ispec_, n1_, n2_, n3_, n4_
   character(len=*), intent(in) :: nm, opts
@@ -797,11 +619,6 @@ function ilaenv_(ispec_,nm,opts,n1_,n2_,n3_,n4_)
 end function ilaenv_
 
 subroutine zgesvd_(jobu,jobvt,m_,n_,a,lda_,s,u,ldu_,vt,ldvt_,work,lwork_,rwork,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobu, jobvt
   integer(kind=iwp), intent(in) :: m_, n_, lda_, ldu_, ldvt_, lwork_
   complex(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -824,11 +641,6 @@ subroutine zgesvd_(jobu,jobvt,m_,n_,a,lda_,s,u,ldu_,vt,ldvt_,work,lwork_,rwork,i
 end subroutine zgesvd_
 
 subroutine zheev_(jobz,uplo,n_,a,lda_,w,work,lwork_,rwork,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobz, uplo
   integer(kind=iwp), intent(in) :: n_, lda_, lwork_
   complex(kind=BLASR8), intent(inout) :: a(lda_,*)
@@ -848,11 +660,6 @@ subroutine zheev_(jobz,uplo,n_,a,lda_,w,work,lwork_,rwork,info_)
 end subroutine zheev_
 
 subroutine zhpev_(jobz,uplo,n_,ap,w,z,ldz_,work,rwork,info_)
-  use Definitions, only: BLASR8, iwp
-  _BLAS_INT_use_
-# ifndef _DISABLED_
-  implicit none
-# endif
   character, intent(in) :: jobz, uplo
   integer(kind=iwp), intent(in) :: n_, ldz_
   complex(kind=BLASR8), intent(inout) :: ap(*)
@@ -870,6 +677,4 @@ subroutine zhpev_(jobz,uplo,n_,ap,w,z,ldz_,work,rwork,info_)
 # endif
 end subroutine zhpev_
 
-#ifdef _DISABLED_
 end module lapack_wrappers
-#endif

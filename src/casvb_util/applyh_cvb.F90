@@ -15,6 +15,7 @@
 subroutine applyh_cvb(civec,c_daxpy)
 
 use casvb_global, only: icnt_ci, iform_ci, n_applyh, ncivb, ndet, nirrep
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,6 @@ integer(kind=iwp) :: icivec, isyml, isymmx, nci
 real(kind=wp) :: cnrm
 real(kind=wp), allocatable :: cim(:), cim2(:)
 real(kind=wp), parameter :: thr2 = 1.0e-20_wp
-real(kind=wp), external :: ddot_
 
 n_applyh = n_applyh+1
 icivec = nint(civec(0),kind=iwp)

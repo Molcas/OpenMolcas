@@ -14,6 +14,7 @@ subroutine PMATEL(ISTATE,JSTATE,PROP,PINT,SMAT,CNO,OCC,SFOLD,AFOLD,TDAO)
 use mrci_global, only: BNAME, IPCOMP, NBAS, NBAST, NBTRI, NCMO, NPROP, NRROOT, NSYM, PNAME, PNUC, PORIG, PTYPE
 use Symmetry_Info, only: Mul
 use OneDat, only: sNoNuc, sNoOri, sOpSiz
+use BLAS_wrappers, only: dcopy_, ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -29,7 +30,6 @@ integer(kind=iwp) :: I, ICALL = 0, ICOMP, IDUM(1), IDUMMY, IEND, IFROM, IJ, IOPT
                      ISYMLB, ITO, J, NB1, NB12, NB2, NSIZ
 real(kind=wp) :: SGN, X
 character(len=8) :: LABEL
-real(kind=wp), external :: DDOT_
 
 if (ISTATE == JSTATE) then
   ! READ OVERLAP INTEGRALS FROM TRAONE.

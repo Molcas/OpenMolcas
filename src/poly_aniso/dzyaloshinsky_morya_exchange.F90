@@ -13,6 +13,7 @@ subroutine Dzyaloshinsky_Morya_Exchange(Jex,N1,N2,S1,S2,HAM)
 ! this Subroutine calculates the Dzyaloshinsky-Morya exchange interaction between
 ! two sites, of the one interacting pair
 
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp
 
@@ -23,7 +24,6 @@ complex(kind=wp), intent(in) :: S1(3,N1,N1), S2(3,N2,N2)
 complex(kind=wp), intent(out) :: HAM(N1,N1,N2,N2)
 integer(kind=iwp) :: i1, i2, j1, j2
 complex(kind=wp) :: Jc(3), X, Y, Z
-real(kind=wp), external :: dnrm2_
 
 if ((N1 <= 0) .or. (N2 <= 0)) return
 HAM(:,:,:,:) = cZero

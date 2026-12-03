@@ -30,6 +30,7 @@ subroutine RHS_ADD(NAS,NIS,lg_W,W)
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
+use BLAS_wrappers, only: daxpy_
 use Constants, only: One
 use Definitions, only: u6
 #endif

@@ -23,6 +23,7 @@ use linalg_mod, only: mult
 use linalg_mod, only: abort_
 #endif
 use wigner_util, only: w3j
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, cZero
 use Definitions, only: wp, iwp, u6

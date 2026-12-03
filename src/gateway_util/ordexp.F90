@@ -11,6 +11,7 @@
 
 subroutine OrdExp(nExp,rExp,nCntrc,Cff)
 
+use BLAS_wrappers, only: dswap_
 use Definitions, only: wp, iwp
 
 implicit none

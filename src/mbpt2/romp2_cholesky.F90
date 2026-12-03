@@ -146,7 +146,7 @@ subroutine ROMP2_Cho_Open(ierr,Message)
   Dims(1) = nBas
   call Allocate_DT(AO,Dims,Dims,1,1,1,0,Label='ROMP2 AO Cholesky vector')
   HaveAO = .true.
-  AO%ipOff = 1
+  AO%ipOff(:) = 1
   Skip(1) = 1
   Skip(2:) = 0
   iRedC = -1

@@ -32,6 +32,7 @@ use TwoDat, only: AuxTwo
 use UMP2_Global, only: CAlpha, CBeta, DenTol, EAA, EAB, EBB, EOccA, EOccB, EVirA, EVirB, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, &
                        nSym, nVA, nVB
 use MBPT2_Global, only: MBPT2_All_Finite
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Quart
 use Definitions, only: wp, iwp, u6, RtoB

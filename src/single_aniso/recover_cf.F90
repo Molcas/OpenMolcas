@@ -11,6 +11,7 @@
 
 subroutine recover_CF(N,HAM,Akq,B,C,Bstev)
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero
 use Definitions, only: wp, iwp, u6
@@ -24,7 +25,6 @@ real(kind=wp) :: c0, tdiff
 complex(kind=wp) :: redME
 real(kind=wp), allocatable :: w1(:), w2(:)
 complex(kind=wp), allocatable :: Cm(:,:), Cp(:,:), HCF(:,:), O(:,:), W(:,:), Z(:,:)
-real(kind=wp), external :: dznrm2_
 
 do k=2,n-1
   do q=-k,k

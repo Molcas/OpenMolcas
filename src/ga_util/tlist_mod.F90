@@ -14,9 +14,9 @@
 module TList_Mod
 
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
-use stdalloc, only: mma_deallocate
-use Constants, only: One
-use Definitions, only: wp, iwp, u6
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two
+use Definitions, only: wp, iwp, u6, RtoI
 
 implicit none
 private
@@ -37,9 +37,6 @@ public :: Free_GTList, Free_PPList, Free_TList, Init_GTList, Init_PPList, Init_T
 contains
 
 subroutine Init_TList(Triangular,P_Eff)
-
-  use stdalloc, only: mma_allocate
-  use Constants, only: Zero, Two
 
   logical(kind=iwp), intent(in) :: Triangular
   real(kind=wp), intent(in) :: P_Eff
@@ -375,8 +372,6 @@ subroutine Put_QLast()
 end subroutine Put_QLast
 
 subroutine Pos_QLast(Disc)
-
-  use Definitions, only: RtoI
 
   real(kind=wp), intent(inout) :: Disc
   integer(kind=iwp) :: iWR(2), mInts

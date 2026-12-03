@@ -51,6 +51,7 @@ use Para_Info, only: Is_Real_Par
 #endif
 use PrintLevel, only: nPrint, Show
 use Molcas, only: LenIn, MxAtom, Mxdbsc
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Ten, Pi, Angstrom, mu2elmass, UtoAU
 use Definitions, only: wp, iwp, u6
@@ -2551,7 +2552,7 @@ do
         !                                                              *
         !**** MXTC *****************************************************
         !                                                              *
-        ! GEN1INT integrals
+        ! Hyperfine magnetic integrals for X2C hyperfine coupling
 
         if (IRELAE == 101) then
           lMXTC = .true.

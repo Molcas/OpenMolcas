@@ -14,6 +14,7 @@
 
 subroutine mxatbp_cvb(a,b,n1,n2,n3,c)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

@@ -18,6 +18,7 @@ subroutine TrSmr2(A,B,C,N,H,G,W)
 ! and where C and A are triangular packed.
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
