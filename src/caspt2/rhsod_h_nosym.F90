@@ -16,6 +16,7 @@ subroutine RHSOD_H_NOSYM(IVEC)
 use SUPERINDEX, only: MAGEB, MAGTB, MIGEJ, MIGTJ
 use CHOVEC_IO, only: ChoVec_Read, ChoVec_Size, NVTOT_CHOSYM
 use PrintLevel, only: DEBUG
+use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
 #ifdef _MOLCAS_MPP_
 use GA_Wrapper, only: DBL_MB
 #else
@@ -28,6 +29,7 @@ use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+! IVEC  in  vector receiving case H, or iVecHCore: the in-core case-H blocks of Sigma_Passes (HDIRect)
 integer(kind=iwp), intent(in) :: IVEC
 integer(kind=iwp) :: IA, IAEND, IAGEB, IAGTB, IASTA, IC, iCASE, IDX, IIEND, IISTA, IJ, IJGEL, IJGTL, IL, IOSYM(8,8), lg_W, LIJOFF, &
                      LILOFF, MW, NAS, NBLOCK, NCHOBUF, NIS, NV, NW
@@ -65,7 +67,11 @@ NW = NAS*NIS
 
 if (NW /= 0) then
 
-  call RHS_ALLO(NAS,NIS,lg_W)
+  if (IVEC == iVecHCore) then
+    lg_W = Sgm_HCore_Block(NOSYM,iCASE)
+  else
+    call RHS_ALLO(NAS,NIS,lg_W)
+  end if
   call RHS_ACCESS(NAS,NIS,lg_W,IASTA,IAEND,IISTA,IIEND,MW)
   NW = NAS*(IIEND-IISTA+1)
 
@@ -97,8 +103,10 @@ if (NW /= 0) then
   end do
   !*********************************************************************
   call RHS_RELEASE_UPDATE(lg_W,IASTA,IAEND,IISTA,IIEND)
-  call RHS_SAVE(NAS,NIS,lg_W,iCASE,NOSYM,iVEC)
-  call RHS_FREE(lg_W)
+  if (IVEC /= iVecHCore) then
+    call RHS_SAVE(NAS,NIS,lg_W,iCASE,NOSYM,iVEC)
+    call RHS_FREE(lg_W)
+  end if
   !*********************************************************************
 end if
 
@@ -110,7 +118,11 @@ NW = NAS*NIS
 
 if (NW /= 0) then
 
-  call RHS_ALLO(NAS,NIS,lg_W)
+  if (IVEC == iVecHCore) then
+    lg_W = Sgm_HCore_Block(NOSYM,iCASE)
+  else
+    call RHS_ALLO(NAS,NIS,lg_W)
+  end if
   call RHS_ACCESS(NAS,NIS,lg_W,IASTA,IAEND,IISTA,IIEND,MW)
   NW = NAS*(IIEND-IISTA+1)
 
@@ -141,8 +153,10 @@ if (NW /= 0) then
   !*********************************************************************
 
   call RHS_RELEASE_UPDATE(lg_W,IASTA,IAEND,IISTA,IIEND)
-  call RHS_SAVE(NAS,NIS,lg_W,iCASE,NOSYM,iVEC)
-  call RHS_FREE(lg_W)
+  if (IVEC /= iVecHCore) then
+    call RHS_SAVE(NAS,NIS,lg_W,iCASE,NOSYM,iVEC)
+    call RHS_FREE(lg_W)
+  end if
 end if
 !***********************************************************************
 

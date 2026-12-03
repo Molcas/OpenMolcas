@@ -830,7 +830,8 @@ Keywords
   matrices. The keyword is followed by ``SGUGA`` (the split-graph GUGA library, default) or ``FAROALD``.
   Both give the same results within round-off. The pairs of spins :math:`S` and :math:`S\pm 1` are done
   by ``FAROALD`` in either case; the other pairs (different numbers of electrons or RAS restrictions)
-  use the determinant code of :program:`RASSI`. Since :program:`RASSI` is often called implicitly, the
+  use the determinant code of :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
+  to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the
   default can also be set with the environment variable :variable:`RASSI_CILIB` (``SGUGA`` or
   ``FAROALD``); the keyword takes precedence.
 

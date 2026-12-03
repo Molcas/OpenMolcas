@@ -20,7 +20,9 @@
 ! This is a special optimized version for non-symmetric molecules, as
 ! this allows for convenient sub-blocking of cholesky vectors.
 
-subroutine RHSOD_NOSYM(IVEC)
+subroutine RHSOD_NOSYM(IVEC,IVECH)
+! IVEC   in  vector receiving the RHS, except case H
+! IVECH  in  vector receiving case H: IVEC, or iVecHCore, the in-core case-H scratch of Sigma_Passes (HDIRect)
 
 use PrintLevel, only: VERBOSE
 #ifdef _MOLCAS_MPP_
@@ -34,7 +36,7 @@ use Definitions, only: wp
 use Definitions, only: iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IVEC
+integer(kind=iwp), intent(in) :: IVEC, IVECH
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iCase, iSym, lg_W, NAS, NIS
 real(kind=wp) :: DNRM2
@@ -60,7 +62,7 @@ call RHSOD_D_NOSYM(IVEC)
 call RHSOD_E_NOSYM(IVEC)
 call RHSOD_F_NOSYM(IVEC)
 call RHSOD_G_NOSYM(IVEC)
-call RHSOD_H_NOSYM(IVEC)
+call RHSOD_H_NOSYM(IVECH)
 
 #ifdef _DEBUGPRINT_
 ! compute and print RHS fingerprints
@@ -70,6 +72,8 @@ do ICASE=1,13
   do ISYM=1,NSYM
     NAS = NASUP(ISYM,ICASE)
     NIS = NISUP(ISYM,ICASE)
+    ! case H is not on disk when it was formed in memory (HDIRect)
+    if ((ICASE >= 12) .and. (IVECH /= IVEC)) cycle
     if (NAS*NIS /= 0) then
       call RHS_ALLO(NAS,NIS,lg_W)
       call RHS_READ(NAS,NIS,lg_W,iCASE,iSYM,iVEC)
