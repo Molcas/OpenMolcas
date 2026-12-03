@@ -26,7 +26,7 @@ use PrintLevel, only: TERSE, USUAL
 use EQSOLV, only: iCaseH1, iCaseH2, iRHS, iVecc2, iVecX, NLSTOT
 use IO_Stamp_Mod, only: IO_Stamp
 use Schur_Solver, only: DirectH, HDot_BX, HDot_XDX, HDot_XX, Schur_H_Dots, Schur_Sigma
-use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MxCase, nSym, rNorm
+use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MaxIt, MxCase, nSym, rNorm
 use SC_NEVPT2, only: Do_SC, ECORR_SC, OVLAPS_SC
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -73,7 +73,8 @@ REFWGT = One/DENORM
 !PAM Insert: Compute the variational second-order energy.
 !PAM Use unshifted H0. Save any shifts, then restore them.
 ! With direct case H: <X|H0-E0|X> = X_R H_RR X_R + 2 X_H.(H_HR X_R) + X_H D0_H X_H with D0_H unshifted, and
-! H_HR X_R = -(RHS_H + D_H X_H) with the shifted D_H of the equations, so no case H is needed on disk.
+! H_HR X_R = -(RHS_H + D_H X_H) with the shifted D_H of the equations, so no case H is needed on disk (with
+! MAXIter 0, diagonal CASPT2, H0 is its diagonal and there is no coupling term).
 if (DirectH) then
   XDX(:,:) = Zero
   call Schur_H_Dots(HDot_XDX,XDX)
@@ -95,7 +96,14 @@ real_shift = SAV
 imag_shift = SAVI
 sigma_p_epsilon = savreg
 call POVLVEC(IVECX,IVECT,OVLAPS)
-if (DirectH) OVLAPS(0,0) = OVLAPS(0,0)-Two*XDX(0,0)-Two*(ECORR(0,iCaseH1)+ECORR(0,iCaseH2))+XDX0(0,0)
+if (DirectH) then
+  if (MaxIt == 0) then
+    ! Diagonal CASPT2: H0 is its diagonal (no R-H coupling term), X_H D0_H X_H only
+    OVLAPS(0,0) = OVLAPS(0,0)+XDX0(0,0)
+  else
+    OVLAPS(0,0) = OVLAPS(0,0)-Two*XDX(0,0)-Two*(ECORR(0,iCaseH1)+ECORR(0,iCaseH2))+XDX0(0,0)
+  end if
+end if
 E2CORR = Two*E2NONV+OVLAPS(0,0)
 call IO_Stamp('E2 and variational E2')
 !PAM End of insert.

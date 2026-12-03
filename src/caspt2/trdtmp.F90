@@ -13,6 +13,11 @@ subroutine TRDTMP(DPT2,NDPT2)
 
 use Para_Info, only: King
 use EQSOLV, only: iVecc
+#ifdef _MOLCAS_MPP_
+use EQSOLV, only: HOnDisk
+use Para_Info, only: Is_Real_Par
+use Schur_Solver, only: Schur_H_WW_Prepare
+#endif
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nAES, nAshT, nIsh, nOrb, nSym
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -34,6 +39,10 @@ DTemp(:,:) = Zero
 ! which is only on the master node. As long as the MKWW subroutines are
 ! not functioning in parallel, this part should be done only on the
 ! master node:
+! Direct case H (HDIRect), parallel run: its term of MKWWOPH is formed by all processes first
+#ifdef _MOLCAS_MPP_
+if (Is_Real_Par() .and. (.not. HOnDisk)) call Schur_H_WW_Prepare(IVECC,IVECC)
+#endif
 if (KING()) call trdact(IVECC,IVECC,dtemp)
 
 call GADGOP(DTEMP,NDTEMP,'+')

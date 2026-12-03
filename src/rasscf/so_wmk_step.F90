@@ -134,6 +134,7 @@ contains
   procedure :: step => WMK_Step
   procedure :: label => WMK_Label
   procedure :: restored => WMK_Restored
+  procedure :: free => WMK_Free
 end type WMK_Step_t
 
 public :: Create_WMK_Step, WMK_Print_Settings, WMK_Step_t
@@ -168,6 +169,16 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
 
   this%Restored_Now = .false.
+  ! the orbitals were changed between the steps in a way that invalidates the
+  ! history of the orbital step (SX_Reset_QN, e.g. SHANnon's localization and
+  ! rotation of the active orbitals or an orbital exchange): the L-BFGS pairs
+  ! (in the coordinates of the old orbitals) are dropped and the guard's
+  ! disagreement test starts again; SXCTL, called below, clears the flag
+  if (SX_Reset_QN) then
+    this%nLB = 0
+    this%Have_LB_Prev = .false.
+    this%Disagree_Prev = huge(One)
+  end if
   if (.not. this%Initialized) then
     call WMK_Init(this)
     call mma_allocate(this%CMO_Start,nTot2,Label='WMK_CMO0')
@@ -259,16 +270,24 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       ! second-order model (SO_Supported: super-CI steps throughout); the
       ! iteration count alone does not show it (verify skips ITER differences < 5)
       if (.not. SO_Supported()) call Add_Info('WMK_UNSUPPORTED',[One],1,8)
-      call mma_deallocate(this%CMO_Start)
-      call mma_deallocate(this%CMO_Switch,safe='*')
-      call mma_deallocate(this%CMO_SX,safe='*')
-      call mma_deallocate(this%LB_S,safe='*')
-      call mma_deallocate(this%LB_Y,safe='*')
-      call mma_deallocate(this%LB_XPrev,safe='*')
-      call mma_deallocate(this%LB_GPrev,safe='*')
+      call this%free()
     end if
   end if
 end subroutine WMK_Step
+
+!> Frees the arrays the step keeps across iterations: in the final iteration,
+!> and from Free_Orbital_Step when the macro loop ends without one (RASSCF
+!> stops on divergence or on differing CI and RASSCF energies)
+subroutine WMK_Free(this)
+  class(WMK_Step_t), intent(inout) :: this
+  call mma_deallocate(this%CMO_Start,safe='*')
+  call mma_deallocate(this%CMO_Switch,safe='*')
+  call mma_deallocate(this%CMO_SX,safe='*')
+  call mma_deallocate(this%LB_S,safe='*')
+  call mma_deallocate(this%LB_Y,safe='*')
+  call mma_deallocate(this%LB_XPrev,safe='*')
+  call mma_deallocate(this%LB_GPrev,safe='*')
+end subroutine WMK_Free
 
 !> The settings of the second-order optimizer for the optimization
 !> specifications of RASSCF (InpPri): left = indentation of that section.
@@ -362,6 +381,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call Tick(1)
   if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
   this%CMO_SX(:) = CMO(1:nTot2)
+  ! SXCTL rotated the CI vectors on JOBIPH to its own active orbitals; back to
+  ! those of C0, in which the CI steps of the micro-iterations are made
+  call CI_Follow(this%CMO_SX,C0)
 
   call SO_Dense_Setup(Dp,Pcur)
   call SO_Orbitals(C0)
@@ -1119,6 +1141,9 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
   call Mat_Expm(nOrbT,Rm,Wm)
   call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
+  ! SXCTL rotated the CI vectors on JOBIPH to its own active orbitals: to the
+  ! active orbitals of this step instead (the start vector of the next CI)
+  call CI_Follow(this%CMO_SX,CMO)
   ! the iteration table: second-order step, Davidson iterations in the SX column
   ITERSX = nIt
   QNSTEP = 'SO'
@@ -1243,6 +1268,30 @@ subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
   ROTMAX = X(Loc2(1),Loc2(2))
   call mma_deallocate(X)
 end subroutine Apply_Rotation
+
+!> The CI vectors on JOBIPH follow the active orbitals from C_From to C_To:
+!> TraCI_Master with their overlap (Ovlp), as SXCTL does for its own step.
+!> SXCTL, called first in a second-order iteration for its bookkeeping,
+!> rotates the CI vectors to the super-CI orbitals; the second-order steps take
+!> other orbitals, so the CI start vectors must follow those (otherwise the next
+!> CI starts from a vector in another active basis). Only for solvers with CI
+!> vectors (the others are not rotated by SXCTL either)
+subroutine CI_Follow(C_From,C_To)
+  use RAS_Solver, only: Solver_Has_CI_Vectors
+  use rasscf_global, only: IADR15, NAC
+  use rasscf_files, only: JOBIPH
+  use CI_Input, only: NACTEL
+  use Orbital_Spaces, only: nTot2
+  real(kind=wp), intent(in) :: C_From(nTot2), C_To(nTot2)
+  integer(kind=iwp) :: iDisk
+  real(kind=wp), allocatable :: SMat(:)
+  if ((NACTEL == 0) .or. (.not. Solver_Has_CI_Vectors())) return
+  call mma_allocate(SMat,NAC**2,Label='CIF_SMat')
+  call Ovlp(1,C_From,C_To,SMat)
+  iDisk = IADR15(4)
+  call TraCI_Master(iDisk,JOBIPH,SMat)
+  call mma_deallocate(SMat)
+end subroutine CI_Follow
 
 !> .true. in the iteration of a guard rejection (orbitals and CI restored)
 function WMK_Restored(this) result(Res)

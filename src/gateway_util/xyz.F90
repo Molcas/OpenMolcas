@@ -517,7 +517,7 @@ subroutine DetectSym(Thr)
           ! No rotation: check the third, and inversion if necessary
           Op(iYZ) = CheckOp(iYZ,Thr)
           if (.not. Op(iYZ)) Op(iXYZ) = CheckOp(iXYZ,Thr)
-          if (Op(iXY)) Symmetry = 'yz'
+          if (Op(iYZ)) Symmetry = 'yz'
           if (Op(iXYZ)) Symmetry = 'xyz'
       end select
   end select
