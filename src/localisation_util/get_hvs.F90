@@ -171,7 +171,8 @@ subroutine Get_Mltpl(Label,iComp,Mat,Orig)
   character(len=8), intent(in) :: Label
   integer(kind=iwp), intent(in) :: iComp
   real(kind=wp), intent(out) :: Mat(nBas,nBas), Orig(3)
-  integer(kind=iwp) :: iOpt, iSyLbl, lAux
+  integer(kind=iwp) :: iCmp, iOpt, iSyLbl, lAux
+  character(len=8) :: Lbl
   real(kind=wp), allocatable :: Aux(:)
 
   lAux = nTri_Elem(nBas)+4
@@ -179,7 +180,10 @@ subroutine Get_Mltpl(Label,iComp,Mat,Orig)
   irc = -1
   iOpt = 0
   iSyLbl = 1
-  call RdOne(irc,iOpt,Label,iComp,Aux,iSyLbl)
+  ! RdOne may modify label and component, pass copies
+  Lbl = Label
+  iCmp = iComp
+  call RdOne(irc,iOpt,Lbl,iCmp,Aux,iSyLbl)
   if (irc /= 0) then
     write(u6,*) SecNam,': RdOne returned ',irc,' for ',Label,' component ',iComp
     call SysAbendMsg(SecNam,'I/O error in RdOne',' ')
