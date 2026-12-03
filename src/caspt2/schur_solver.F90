@@ -91,10 +91,14 @@ module Schur_Solver
 ! Nothing of case H is kept after the solve. The results equal those with whole blocks up to the order of the sums
 ! over the chunks.
 
-use EQSOLV, only: HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, iVecX
+use EQSOLV, only: HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, &
+                  iVecX, MODVEC, NLSTOT
 use INPUTDATA, only: Input
-use caspt2_global, only: iPrGlb, LUSBT
-use caspt2_module, only: CPUSGM, IfChol, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, TIOSGM
+use caspt2_global, only: do_grad, imag_shift, iPrGlb, iStpGrd, LISTS, LUSBT, nStpGrd, real_shift, sigma_p_epsilon
+use caspt2_module, only: CPUSGM, HZERO, IfChol, IFPROP, MaxIt, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, TIOSGM
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par, nProcs
+#endif
 use Sigma_Passes, only: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Alloc_Chunk, &
                         Sgm_HCore_Block, Sgm_HCore_Cols, Sgm_HCore_Free, Sgm_HCore_Resdia, Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, &
                         Sgm_Sigma, Sgm_Upper
@@ -323,8 +327,6 @@ subroutine Schur_Sigma(IVEC,JVEC,RROnly)
   ! JVEC    in  vector receiving S*p (SR basis); IVEC and JVEC must differ
   ! RROnly  in  optional: only the RR block of H0-E0
 
-  use caspt2_module, only: MaxIt
-
   integer(kind=iwp), intent(in) :: IVEC, JVEC
   logical(kind=iwp), intent(in), optional :: RROnly
   integer(kind=iwp) :: iB
@@ -432,11 +434,6 @@ subroutine Schur_DirectH_Begin()
   ! and the copy lgBH (gradients: also lgXH) are allocated, and the vector utilities are restricted to
   ! cases 1-11.
 
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par, nProcs
-# endif
-  use caspt2_global, only: do_grad, iStpGrd, nStpGrd
-  use caspt2_module, only: HZERO, IFPROP
   use SC_NEVPT2, only: do_FIC
 
   integer(kind=iwp) :: iC, iCase, iSym, MaxMem, NCopy, NH, NHr, NPr
@@ -555,9 +552,6 @@ subroutine Schur_DirectH_Begin()
 end subroutine Schur_DirectH_Begin
 
 subroutine Schur_DirectH_End()
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
-# endif
 
   ! End of direct case H for a state (EQCTL2; with DirectH_Keep CASPT2, after PRPCTL): with DirectH free the
   ! in-core copies of case H and give the vector utilities all cases again; for an energy, first keep b_H.x_H
@@ -670,10 +664,6 @@ subroutine Schur_XH_Regen()
   ! in the in-core scratch. Keeps b_H in lgBH, b_H.x_H for DerHeffX and x_H in lgXH, and registers x_H as case H
   ! of iVecX, iVecC and iVecC2. With MAXIter 0, x_H = -D_H^-1 b_H as in Schur_Diag.
 
-  use caspt2_global, only: LISTS
-  use caspt2_module, only: MaxIt
-  use EQSOLV, only: NLSTOT
-
   if (.not. DirectH_Grad) call SysAbendMsg('Schur_XH_Regen','only with direct case H for gradients',' ')
   call Copy_H(lgBH,.true.)
   ! With MAXIter 0 (diagonal CASPT2, H0 is its diagonal) the first pass formed x_H = -D_H^-1 b_H
@@ -756,8 +746,6 @@ subroutine Schur_Lambda_RHS(IVECX_,IRHS_,IVECL)
   ! IRHS_   in  vector with b_R (iRHS of the amplitude equation)
   ! IVECL   in  vector receiving the right-hand side (R part)
 
-  use caspt2_global, only: imag_shift, real_shift, sigma_p_epsilon
-
   integer(kind=iwp), intent(in) :: IVECX_, IRHS_, IVECL
   integer(kind=iwp) :: iCase, iSym, lg_D, lg_T, nAS, nIS
   real(kind=wp) :: SavImag, SavReal, SavSigP
@@ -801,8 +789,6 @@ subroutine H_Diag(iSym,iCase,lg,Shifted)
   ! iSym, iCase  in  block
   ! lg           in  handle (RHS_ALLO) of the array
   ! Shifted      in  with the current real, imaginary and sigma-p shifts (D_H); otherwise without (D0_H)
-
-  use caspt2_global, only: imag_shift, real_shift, sigma_p_epsilon
 
   integer(kind=iwp), intent(in) :: iSym, iCase, lg
   logical(kind=iwp), intent(in) :: Shifted
@@ -902,8 +888,6 @@ subroutine Schur_H_WW_Prepare(iVec,jVec)
   ! case-H term of MKWWOPH, the dot product of the blocks of iVec and jVec summed over the sections of MODVEC
   ! columns as MKWWOPH does, on all processes (one-sided gets, then a synchronization), for Schur_H_WW_Dot.
   ! iVec, jVec  in  vector numbers on LURHS
-
-  use EQSOLV, only: MODVEC
 
   integer(kind=iwp), intent(in) :: iVec, jVec
   integer(kind=iwp) :: iCase, IIEND, IISTA, iSym, lg_V1, lg_V2, MDVEC, nAS, nIS, NOFF, NSCT

@@ -50,7 +50,7 @@ use Sigma_data, only: IFTEST, NFDXP, NFMV, NFR1, NFSCA
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 use caspt2_global, only: FIFA, LISTS, LUSBT
 use Orbital_Spaces, only: nAsh
-use caspt2_module, only: nASup, nInDep, nIsh, nISup, nOrb, nSsh, nSym, ThrShn, ThrShS
+use caspt2_module, only: CPUSGM, MaxIt, nASup, nCases, nInDep, nIsh, nISup, nOrb, nSsh, nSym, ThrShn, ThrShS, TIOSGM
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -86,7 +86,6 @@ subroutine Sgm_Sigma(ALPHA,BETA,IVEC,JVEC,IVECH)
   ! IVECH        in  optional: vector holding the case-H sources
 
   use Vec_Backup, only: BackupVecs
-  use caspt2_module, only: CPUSGM, MaxIt, nCases, TIOSGM
 
   real(kind=wp), intent(in) :: ALPHA, BETA
   integer(kind=iwp), intent(in) :: IVEC, JVEC
