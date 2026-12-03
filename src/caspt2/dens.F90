@@ -35,6 +35,7 @@ use caspt2_module, only: DENORM, HZERO, IfChol, IFDENS, IFDW, IFMSCOUP, IFSADREF
                          ORBIN, ZETA
 use BDerNEV, only: BDerNEV_final1, BDerNEV_final2, BDerNEV_initial
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
+use Schur_Solver, only: HSrc_Zero, Schur_H_Add_Lambda, Schur_H_MS_Lambda, Schur_H_Src
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
 use caspt2_global, only: iParRHS, nCLag
@@ -365,6 +366,8 @@ if (do_grad) then
         ! add lambda
         call PLCVEC(VECROT(jState),Half,IVECX,IVECR)
         call PTRTOC(1,IVECR,IVECC2)
+        ! Case H with direct case H (in memory, skipped by PLCVEC and PTRTOC)
+        call Schur_H_MS_Lambda(VECROT(jState),Half)
         ! T-amplitude
         coeff(:) = VECROT(1:nState)*Half
         coeff(jState) = Zero
@@ -376,6 +379,7 @@ if (do_grad) then
         ibk = IVECC2
         IVECC2 = 7
         call RHS_ZERO(IVECC2)
+        call Schur_H_Src(IVECC2,HSrc_Zero)
         coeff(:) = Half*(UEFF(:,iRoot1)*UEFF(jStLag,iRoot2)-UEFF(jStLag,iRoot1)*UEFF(:,iRoot2))
         coeff(jState) = Zero
         where (abs(coeff) <= 1.0e-12_wp) coeff = Zero
@@ -408,6 +412,8 @@ if (do_grad) then
     else
       !! Add lambda to the T-amplitude
       call PLCVEC(Half,One,IVECR,IVECX)
+      ! Case H with direct case H (in memory, skipped by PLCVEC)
+      call Schur_H_Add_Lambda(Half)
       call PTRTOC(1,IVECX,IVECC2)
     end if
   end if

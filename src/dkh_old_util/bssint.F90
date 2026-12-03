@@ -499,7 +499,7 @@ end if
 
 V%A0(:) = V%A0+SS%A0
 
-call repmat(idbg,V%A0,H_temp,.true.)
+call repmat(idbg,V%A0,H_temp)
 
 call Deallocate_DT(SS)
 call Deallocate_DT(V)
@@ -528,7 +528,7 @@ end if
 
 ! The Hamiltonian is now in Kin.
 
-call repmat(idbg,Kin%A0,H,.true.)
+call repmat(idbg,Kin%A0,H)
 
 call Deallocate_DT(Kin)
 

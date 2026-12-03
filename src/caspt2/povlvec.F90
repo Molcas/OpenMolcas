@@ -22,6 +22,7 @@ subroutine POVLVEC(IVEC,JVEC,OVLAPS)
 ! symmetry in OVLAPS(0,ICASE), summed over case in OVLAPS(ISYM,0), total
 ! sum in OVLAPS(0,0).
 
+use EQSOLV, only: iVecCaseHi, iVecCaseLo
 use caspt2_module, only: CPUOVL, MxCase, nCASES, NINDEP, NISUP, nSym, TIOOVL
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -36,9 +37,9 @@ real(kind=wp), external :: RHS_DDOT
 call TIMING(CPU0,CPU,TIO0,TIO)
 
 OVLTOT = Zero
-OVLAPS(:,0) = Zero
+OVLAPS(:,:) = Zero
 
-do ICASE=1,NCASES
+do ICASE=iVecCaseLo,min(NCASES,iVecCaseHi)
   OVLSUM = Zero
   do ISYM=1,NSYM
     OVL = Zero

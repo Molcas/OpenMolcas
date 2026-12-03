@@ -20,7 +20,8 @@ use allgather_wrapper, only: allgather
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: DBL_MB, GA_NodeId
 #endif
-use EQSOLV, only: IDBMAT, IRHS, IVECX
+use EQSOLV, only: iCaseH1, IDBMAT, IRHS, IVECX
+use Schur_Solver, only: DirectH, HVec_B, HVec_X, Schur_H_Copy
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: cmpThr, cntThr, dnmThr, iPrGlb, LUSBT
 use caspt2_module, only: CASES, NASUP, NINDEP, NISUP, NSYM, ORBNAM
@@ -96,8 +97,14 @@ do ICASE=1,13
 
     call RHS_ALLO(NIN,NIS,lg_RHS)
     call RHS_ALLO(NIN,NIS,lg_VEC)
-    call RHS_READ_SR(lg_RHS,ICASE,ISYM,IRHS)
-    call RHS_READ_SR(lg_VEC,ICASE,ISYM,IVECX)
+    if (DirectH .and. (ICASE >= iCaseH1)) then
+      ! Direct case H (keyword HDIRect): the RHS and the solution are in memory only
+      call Schur_H_Copy(ISYM,ICASE,HVec_B,lg_RHS)
+      call Schur_H_Copy(ISYM,ICASE,HVec_X,lg_VEC)
+    else
+      call RHS_READ_SR(lg_RHS,ICASE,ISYM,IRHS)
+      call RHS_READ_SR(lg_VEC,ICASE,ISYM,IVECX)
+    end if
     IBUF = 0
 #   ifdef _MOLCAS_MPP_
     if (Is_Real_Par()) then

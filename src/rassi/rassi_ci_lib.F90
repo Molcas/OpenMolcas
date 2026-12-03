@@ -27,13 +27,15 @@ private
 
 ! Lib_Ready: the CI library is selected and has the orbital spaces;
 ! nLib_Pairs: the state pairs whose densities came from the library;
-! nFaro_Vec: the CI vectors of pairs of one CI graph given to Faroald
-integer(kind=iwp) :: nFaro_Vec = 0, nLib_Pairs = 0
+! nFaro_Vec: the CI vectors of pairs of one CI graph given to Faroald;
+! nFaro_Tra: the CI transformations to the biorthonormal orbitals done by
+! Faroald
+integer(kind=iwp) :: nFaro_Tra = 0, nFaro_Vec = 0, nLib_Pairs = 0
 logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, &
           RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_Same_Graph, &
-          RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis
+          RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -152,6 +154,140 @@ subroutine RASSI_CI_To_Basis(iState,LSym,nConf,CI)
 
 end subroutine RASSI_CI_To_Basis
 
+!> The library of the CI transformation to the biorthonormal orbitals
+!> (RASSI_CI_Transform) for the states of a pair: Faroald if it is selected
+!> and the pair has a Faroald setup (Use_Lib: RASSI_CI_Pair_Setup or
+!> RASSI_CI_Det_Setup), SGUGA otherwise (its split graph is set up for every
+!> state)
+function RASSI_CI_Tra_Lib(Use_Lib) result(Lib)
+
+  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_SGUGA
+
+  integer(kind=iwp) :: Lib
+  logical(kind=iwp), intent(in) :: Use_Lib
+
+  ! (the selection is made by the setups of Use_Lib, RASSI_CI_Lib_Init)
+  Lib = CI_Lib_SGUGA
+  if (Use_Lib) then
+    if (CI_Lib_Is(CI_Lib_Faroald)) Lib = CI_Lib_Faroald
+  end if
+
+end function RASSI_CI_Tra_Lib
+
+!> The CSF vector CI (symmetry LSym, in the order of the files) of the CI
+!> state iState for the orbitals of the single-orbital transformation Tra
+!> (FINDT: per symmetry a square nOsh x nOsh block, inactive then active;
+!> Malmqvist, IJQC 30, 479 (1986)), in place. The inactive orbitals give
+!> the factor (prod_i Tra_ii)**2. Of the active orbitals only the
+!> active-active block is used: the inactive-active elements of Tra (PART's
+!> block upper triangle) multiply E_pk with p doubly occupied, which gives
+!> zero. The active part is the CI transformation of the library Lib
+!> (RASSI_CI_Tra_Lib): SGUGA in the order of the files, Faroald in its
+!> basis (converted there and back); under MOLCAS_CI_VERIFY=SIGMA the
+!> Faroald result is compared with SGUGA's, element by element (printed
+!> once per run). The Faroald setup is the one active for the state: for a
+!> pair of one CI graph that of the first state (RASSI_CI_Pair_Setup), which
+!> serves both; for a spin pair (S, S+-1) first that of the first state and
+!> then that of the second (RASSI_CI_Det_Setup), each at its own S and the
+!> common M_S. The conversion CSF -> determinants -> CSF around the
+!> transformation is exact there because the orbital transformation
+!> conserves S.
+subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
+
+  use CI_Lib, only: CI_Lib_Basis_To_File, CI_Lib_File_To_Basis, CI_Lib_Transform
+  use CI_Lib_Core, only: CI_Chk_Report_Dev
+  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_SGUGA
+  use CI_Verify_Options, only: CI_Verify
+  use rassi_data, only: NASH, NISH, NOSH
+  use Symmetry_Info, only: nIrrep
+  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: One
+
+  character(len=8), intent(in) :: WfTp
+  integer(kind=iwp), intent(in) :: iState, LSym, nTra, nConf, Lib
+  real(kind=wp), intent(in) :: Tra(nTra)
+  real(kind=wp), intent(inout) :: CI(nConf)
+  integer(kind=iwp) :: i, iSta, iSym, iTU, k, nA, nI, nO, nTU
+  real(kind=wp) :: Fac
+  ! the check is reported once per run (CI_Chk_Report_Dev)
+  logical(kind=iwp), save :: Done = .false.
+  real(kind=wp), allocatable :: CI_Ref(:), TU(:)
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
+
+  ! the inactive orbitals
+  Fac = One
+  iSta = 1
+  do iSym=1,nIrrep
+    nO = NOSH(iSym)
+    do i=1,NISH(iSym)
+      Fac = Fac*Tra(iSta+(nO+1)*(i-1))
+    end do
+    iSta = iSta+nO**2
+  end do
+  Fac = Fac**2
+  CI(:) = Fac*CI(:)
+
+  select case (WfTp)
+
+    case ('HISPIN','CLOSED')
+      ! no CI expansion: the active orbitals give one more factor
+      iSta = 1
+      do iSym=1,nIrrep
+        nI = NISH(iSym)
+        nO = NOSH(iSym)
+        do i=nI+1,nI+NASH(iSym)
+          Fac = Fac*Tra(iSta+(nO+1)*(i-1))
+        end do
+        iSta = iSta+nO**2
+      end do
+      if (WfTp == 'CLOSED') Fac = Fac**2
+      CI(:) = Fac*CI(:)
+
+    case ('EMPTY')
+
+    case ('GENERAL')
+      ! the active-active blocks, nAsh x nAsh per symmetry
+      nTU = sum(NASH(1:nIrrep)**2)
+      call mma_allocate(TU,max(1,nTU),Label='TU')
+      iSta = 0
+      iTU = 0
+      do iSym=1,nIrrep
+        nI = NISH(iSym)
+        nA = NASH(iSym)
+        nO = NOSH(iSym)
+        do k=1,nA
+          TU(iTU+1:iTU+nA) = Tra(iSta+(nI+k-1)*nO+nI+1:iSta+(nI+k-1)*nO+nI+nA)
+          iTU = iTU+nA
+        end do
+        iSta = iSta+nO**2
+      end do
+      if (Lib == CI_Lib_Faroald) then
+        if (.not. CI_Lib_Is(CI_Lib_Faroald)) call SysAbendMsg('RASSI_CI_Transform','Faroald is not the selected CI library','')
+        if (CI_Verify('SIGMA')) then
+          call mma_allocate(CI_Ref,nConf,Label='CI_Ref')
+          CI_Ref(:) = CI(:)
+          call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI_Ref,CI_Lib_SGUGA)
+        end if
+        call CI_Lib_File_To_Basis(iState,LSym,nConf,CI)
+        call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_Faroald)
+        call CI_Lib_Basis_To_File(iState,LSym,nConf,CI)
+        nFaro_Tra = nFaro_Tra+1
+        if (CI_Verify('SIGMA')) then
+          call CI_Chk_Report_Dev('RASSI: CI transformation, Faroald vs SGUGA',maxval(abs(CI(:)-CI_Ref(:))),Thr,Done)
+          call mma_deallocate(CI_Ref)
+        end if
+      else
+        call CI_Lib_Transform(iState,LSym,nTU,TU,nConf,CI,CI_Lib_SGUGA)
+      end if
+      call mma_deallocate(TU)
+
+    case default
+      call SysAbendMsg('RASSI_CI_Transform','illegal WFTP value',WfTp)
+
+  end select
+
+end subroutine RASSI_CI_Transform
+
 !> Spin-free, spin and Wigner-Eckart reduced 1-TDM of the determinant
 !> vectors Det1 (symmetry LSym1, multiplicity MPlet1) and Det2 (LSym2,
 !> MPlet2) of RASSI_CI_Det_Setup, both at M_S = MSProj/2, square over the
@@ -251,14 +387,16 @@ end subroutine RASSI_CI_Count_Pair
 !> The number of state pairs done by the CI library, for the verification
 !> (written only if there are any, so a run on the determinant path alone
 !> fails the check); with the keyword CILIbrary = FAROALD also the number of
-!> CI vectors of pairs of one CI graph that went to Faroald (so an ignored
-!> selection fails; not with RASSI_CILIB, which runs the existing tests)
+!> CI vectors of pairs of one CI graph that went to Faroald and the number of
+!> CI transformations done by Faroald (so an ignored selection fails; not
+!> with RASSI_CILIB, which runs the existing tests)
 subroutine RASSI_CI_Report()
 
   use Cntrl, only: CILib_Kw
 
   if (nLib_Pairs > 0) call Add_Info('RASSI_CILIB_PAIRS',[real(nLib_Pairs,kind=wp)],1,1)
   if (CILib_Kw .and. (nFaro_Vec > 0)) call Add_Info('RASSI_CILIB_FAROALD',[real(nFaro_Vec,kind=wp)],1,1)
+  if (CILib_Kw .and. (nFaro_Tra > 0)) call Add_Info('RASSI_CILIB_FARO_TRA',[real(nFaro_Tra,kind=wp)],1,1)
 
 end subroutine RASSI_CI_Report
 

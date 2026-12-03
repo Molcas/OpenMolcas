@@ -15,7 +15,7 @@
 #ifdef _MOLCAS_MPP_
 
 !#define _STRIPED_MEMTEST_
-subroutine RHSALL2_STRIPED(IVEC)
+subroutine RHSALL2_STRIPED(IVEC,IVECH)
 ! Striped construction of the CASPT2 right-hand side, selected with PRHS = 4 or STRIPED (iParRHS = 4).
 ! This algorithm can be considered an improved version of the direct RHS (iParRHS = 3)
 !
@@ -24,6 +24,8 @@ subroutine RHSALL2_STRIPED(IVEC)
 ! so the RHS is never communicated.
 ! This is basically similar to what the direct RHS does.
 ! The kernels that do the accumulation are in ADDRHS_STRIPED.
+! IVEC   in  vector receiving the RHS, except case H
+! IVECH  in  vector receiving case H: IVEC, or iVecHCore, the in-core case-H scratch of Sigma_Passes (HDIRect)
 
 use ADDRHS_STRIPED, only: IGRP_A, IGRP_B, IGRP_C, IGRP_D1, IGRP_D2, IGRP_E, IGRP_F, IGRP_G, IGRP_H, RHSLOC_ALLOCATE, &
                           RHSLOC_FINALIZE, RHSLOC_FREE, RHSLOC_LOAD, RHSLOC_SIZES
@@ -39,7 +41,7 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IVEC
+integer(kind=iwp), intent(in) :: IVEC, IVECH
 integer(kind=iwp) :: IB, IB1, IB2, IBEND, IBGRP, IBSTA, iOffi, iOffK, iOffp, iOffQ, ISYI, ISYK, ISYMT, ISYP, ISYQ, ITIER, IV, &
                      JSYM, LBRASM, LKETSM, MAXPIQK_J(8), MINPIQK_J(8), MINREQ, MXAVAIL, MXBATCH_J(8), MXBGRP, MXPIQK, MXVLOC_J(8), &
                      nAA, NAAPI_J(8), NBGRP, nBra, NBRABUF, NBRASM, NI, NK, nKet, NKETBUF, NKETSM, NP, NPI, NPIBRA_J(8), &
@@ -139,11 +141,11 @@ if (ITIER == 3) then
   ! the fallback is permanent: later calls take the replicated branch in EQCTL2 directly
   iParRHS = 2
   call RHS_ZERO(IVEC)
-  call RHSALL2(IVEC)
+  call RHSALL2(IVEC,IVECH)
   return
 end if
 
-call RHSLOC_ALLOCATE(ITIER,NRHSLOC)
+call RHSLOC_ALLOCATE(ITIER,NRHSLOC,IVECH)
 
 ! TUVX RHSX        Na^4
 ! TJVX RHSA        Na^3 Ni
