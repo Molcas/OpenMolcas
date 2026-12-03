@@ -272,6 +272,9 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
   end if
   PrevNR = .false.
 
+  ! a forced Jacobi sweep (saddle escape, or failed NR step in HYBR) can not end the optimisation
+  EscapeJS = ForceJS
+
   if (inpOptMeth == 6) then
     if (ForceJS) then
       ! the Jacobi rotation is not recorded in the S-GEK history: restart the S-GEK window
@@ -290,7 +293,6 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
     end if
   else if (inpOptMeth /= 1) then
     OptMeth = inpOptMeth
-    EscapeJS = ForceJS
     if (ForceJS) then
       ! one Jacobi sweep to leave a saddle point; it is not recorded in the S-GEK history: restart the window
       OptMeth = 1
