@@ -2435,11 +2435,18 @@ end subroutine col_apply_1e
 
 !> The CI transformation for a non-unitary orbital transformation T, one
 !> orbital at a time (P.-A. Malmqvist, Int. J. Quantum Chem. 30, 479
-!> (1986)), in the RAS space; T (norb x norb over the orbitals of Faroald)
-!> must not mix the RAS partitions, so that every step stays in the RAS
-!> space: elements between partitions up to ThrMix (rounding noise) are set
-!> to zero in a local copy Tc, larger ones are an error; T must not mix
-!> the symmetries.
+!> (1986)), in the RAS space. T (norb x norb over the orbitals of Faroald)
+!> may couple the RAS partitions only one way: T(p,k) /= 0 for p in an
+!> earlier partition than k (RAS1 < RAS2 < RAS3). This is the block upper
+!> triangular form of RASSI's biorthonormalization (PART, Malmqvist,
+!> IJQC 30, 479 (1986)); E_pk then moves an electron into an earlier
+!> partition (fills a RAS1 hole or empties RAS3), so every step stays in the
+!> RAS space and the transformation is exact there. This needs RAS limits
+!> (minimum electrons in RAS1, maximum in RAS3); it does not hold for
+!> cumulative upper bounds of GAS (RASSI stops on GAS wave functions).
+!> Elements of the other direction must be zero: up to ThrMix (rounding
+!> noise) they are set to zero in a local copy Tc, larger ones are an
+!> error. T must not mix the symmetries.
 !> T(nT) (in): norb x norb, column-major, nT = norb**2.
 !> vec (inout): the RAS vector of symmetry iSym (in, optional, default the
 !> CI symmetry), at least Faro_RAS_ndet(iSym) elements.
@@ -2448,9 +2455,10 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym)
   real(kind=wp), intent(in) :: T(nT)
   real(kind=wp), intent(inout) :: vec(:)
   integer(kind=iwp), intent(in), optional :: iSym
-  real(kind=wp), allocatable :: Tc(:), h1(:,:), v0(:), v1(:), v2(:)
   integer(kind=iwp) :: k, p, prt(30), ca, cb, ia, ib, nk, o, ls, nv
   real(kind=wp) :: tkk, fac(0:2)
+  character(len=40) :: Msg
+  real(kind=wp), allocatable :: h1(:,:), Tc(:), v0(:), v1(:), v2(:)
   real(kind=wp), parameter :: ThrMix = 1.0e-10_wp
 
   ls = ras_lsym
@@ -2464,10 +2472,10 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym)
   Tc(:) = T(:)
   do k=1,ras_norb
     do p=1,ras_norb
-      if (prt(p) == prt(k)) cycle
+      if (prt(p) <= prt(k)) cycle
       if (abs(Tc((k-1)*ras_norb+p)) > ThrMix) then
-        write(u6,*) 'ras_traci: the transformation mixes RAS partitions',p,k,Tc((k-1)*ras_norb+p)
-        call Abend()
+        write(Msg,'(A,2I4,ES12.4)') 'T(p,k):',p,k,Tc((k-1)*ras_norb+p)
+        call SysAbendMsg('Faro_RAS_traci','the transformation couples a RAS partition to an earlier one',Msg)
       end if
       Tc((k-1)*ras_norb+p) = Zero
     end do

@@ -30,10 +30,13 @@ module Sigma_Passes
 !       corresponding Sgm_Lower); blocks not touched are left as they are.
 !  IVECH or JVECH = iVecHCore selects the in-core case-H scratch (Sgm_HCore_*) instead of a vector on disk:
 !  Sgm_Upper accumulates into it and Sgm_Lower uses it as it is (FACTH and RESH are then ignored; use
-!  Sgm_HCore_Resdia). This keeps H_HR*p off the disk in the Schur solver (serial runs only).
+!  Sgm_HCore_Resdia). This keeps H_HR*p off the disk in the Schur solver (in parallel runs only with direct case H,
+!  HDIRect: the blocks are then distributed global arrays).
 !  With ICLO=1, ICHI=13 and JVECH=JVEC these are the two passes of SIGMA_CASPT2.
 !  Sgm_Sigma(ALPHA,BETA,IVEC,JVEC[,IVECH]) : the complete sigma operation of SIGMA_CASPT2 (SR basis), or with
 !       IVECH its R part with the case-H sources from IVECH (for the lambda equation with direct case H).
+
+#include "macros.fh"
 
 use Index_Functions, only: nTri_Elem
 use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
@@ -511,22 +514,36 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
 
 end subroutine Sgm_Upper
 
-subroutine Sgm_HCore_Alloc(OnDisk)
+subroutine Sgm_HCore_Alloc(OnDisk,Par)
   ! Allocate the in-core case-H scratch if it fits comfortably in the memory left (3/4 of it at most);
-  ! otherwise HInCore stays false and the Schur solver uses a vector on disk instead. Serial runs only.
+  ! otherwise HInCore stays false and the Schur solver uses a vector on disk instead. In parallel runs only with
+  ! Par (direct case H): the blocks are distributed global arrays, each process needs its share of them, and all
+  ! processes take the same decision (the memory test is reduced over the processes).
   ! OnDisk  in  do not allocate, keep the scratch on disk (keyword SCHDisk, used to test that path)
+  ! Par     in  optional: allow the in-core scratch in parallel runs (default .false.)
 
 # ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
+  use Para_Info, only: Is_Real_Par, nProcs
 # endif
 
   logical(kind=iwp), intent(in) :: OnDisk
-  integer(kind=iwp) :: iCase, iSym, MaxMem, NH
+  logical(kind=iwp), intent(in), optional :: Par
+  integer(kind=iwp) :: iCase, iSym, MaxMem, NH, NPr
+  real(kind=wp) :: NoFit(1)
+
+# ifndef _MOLCAS_MPP_
+  unused_opt(Par)
+# endif
 
   HInCore = .false.
   if (OnDisk) return
+  NPr = 1
 # ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) return
+  if (Is_Real_Par()) then
+    if (.not. present(Par)) return
+    if (.not. Par) return
+    NPr = nProcs
+  end if
 # endif
   NH = 0
   do iCase=iCaseH1,iCaseH2
@@ -534,8 +551,15 @@ subroutine Sgm_HCore_Alloc(OnDisk)
       if (NINDEP(iSym,iCase) > 0) NH = NH+NASUP(iSym,iCase)*NISUP(iSym,iCase)
     end do
   end do
+  ! Share of one process (the global arrays are distributed by columns)
+  NH = (NH+NPr-1)/NPr
   call mma_maxDBLE(MaxMem)
-  if (4*NH > 3*MaxMem) return
+  NoFit(1) = Zero
+  if (4*NH > 3*MaxMem) NoFit(1) = One
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) call GADGOP(NoFit,1,'max')
+# endif
+  if (NoFit(1) > Zero) return
   lgHC(:,:) = 0
   do iCase=iCaseH1,iCaseH2
     do iSym=1,nSym

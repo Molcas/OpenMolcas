@@ -378,17 +378,35 @@ end subroutine Cnst_A_PT2
 
 subroutine Get_Stripe(iCase,iSym,iVec,T_Stripe,JLO,JHI)
 
+  use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2
+  use Schur_Solver, only: Schur_H_Handle
+  use GA_Wrapper, only: DBL_MB
+
   integer(kind=iwp), intent(in) :: iCase, iSym, iVec
   real(kind=wp), allocatable, intent(inout) :: T_Stripe(:,:)
   integer(kind=iwp), intent(out) :: JLO, JHI
-  integer(kind=iwp) :: IDISK, IHI, ILO, NAS, NLOCT
+  integer(kind=iwp) :: IDISK, IHI, IHI2, ILO, ILO2, JHI2, JLO2, lg_H, MW, NAS, NLOCT
 
-  ! Read the columns JLO:JHI of the amplitudes of one case and symmetry that this process has on LURHS
+  ! Read the columns JLO:JHI of the amplitudes of one case and symmetry that this process has on LURHS.
+  ! With direct case H (HDIRect) case H is not on LURHS: the columns are those of the local part of its in-memory
+  ! block (Schur_H_Handle), which has the same column distribution (RHS_DISTRIBUTION). A zero handle means that case H
+  ! of the vector is zero or the block is empty (Schur_H_Handle aborts on a missing block), so the stripe is zero.
 
   NAS = NASUP(iSym,iCase)
   call RHS_DISTRIBUTION(NAS,NISUP(iSym,iCase),ILO,IHI,JLO,JHI)
   NLOCT = NAS*max(JHI-JLO+1,0)
   call mma_allocate(T_Stripe,[1,max(NAS,1)],[JLO,max(JHI,JLO)],Label='T_Stripe')
+  if ((iCase >= iCaseH1) .and. (iCase <= iCaseH2) .and. (.not. HOnDisk)) then
+    T_Stripe(:,:) = Zero
+    lg_H = Schur_H_Handle(iSym,iCase,iVec)
+    if ((lg_H == 0) .or. (NLOCT == 0)) return
+    call RHS_ACCESS(NAS,NISUP(iSym,iCase),lg_H,ILO2,IHI2,JLO2,JHI2,MW)
+    if ((JLO2 /= JLO) .or. (JHI2 /= JHI) .or. ((IHI2-ILO2+1) /= NAS)) &
+      call SysAbendMsg('Get_Stripe','The local part of an in-memory case-H block is not the stripe of this process',' ')
+    call DCopy_(NLOCT,DBL_MB(MW),1,T_Stripe,1)
+    call RHS_RELEASE(lg_H,ILO2,IHI2,JLO2,JHI2)
+    return
+  end if
   IDISK = IOFFRHS(iSym,iCase)
   if (NLOCT > 0) call DDAFILE(LURHS(iVec),2,T_Stripe,NLOCT,IDISK)
 
