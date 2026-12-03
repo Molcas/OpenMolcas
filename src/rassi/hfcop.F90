@@ -29,6 +29,8 @@ use spin_data, only: free_spin_data, get_first_nonzero_GNUC, GNUC_by_nucspin, GN
 use Cntrl, only: Atens_Req, AutoSel_GFac, DEGEN_ETHR, E_HFC_Req, GNuc, GNuc_set, HypF_rms_Req, HypoIso, ICOMP, IFSO, LCSTATES, &
                  LPRPR, MLTPLT, NATens_Calc, NAtoms, NCOUP, NMass_set, NPNMR_Calc, NPROP, NSpin_set, NSTATE, NTP, NucMass, &
                  NucSpin, NucSpin, PNAME, pNMR_req, SDFlip, TMAXP, TMINP
+use BLAS_wrappers, only: dgemm_, dnrm2_, zgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Twelve, Half, cZero, cOne, auTocm, auToHz, auTokJ, c_in_au, gElectron, &
                      kBoltzmann, proton_mass_in_au
@@ -1210,7 +1212,6 @@ subroutine transf_prin_axes(A,X,a_prin,a_lab)
   real(kind=wp), intent(out) :: a_prin(3,5), a_lab(3,3,5)
   integer(kind=iwp) :: iAxis, iContr
   real(kind=wp) :: A_pf(3,3), fnorm_diag, fnorm_off_diag, sqrtD(3,3), tmpmat(3,3)
-  real(kind=wp), external :: dnrm2_
 
   ! VARIABLE DESCRIPTION:
   !   fnorm_diag:       Frobenius norm of diag(A_pf)

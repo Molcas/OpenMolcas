@@ -15,6 +15,7 @@ use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Basis_Info, only: dbsc, nBas, nCnttp
 use Symmetry_Info, only: nIrrep
 use Grd_interface, only: grd_kernel, grd_mem
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

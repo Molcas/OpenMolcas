@@ -15,6 +15,7 @@
 
 subroutine read_amfi(DATA_FILE,n,moment,dbg)
 
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp, u6
@@ -25,7 +26,6 @@ real(kind=wp), intent(out) :: moment(3,N,N)
 logical(kind=iwp), intent(in) :: dbg
 real(kind=wp), allocatable :: rr(:,:)
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
-real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: inquire_key_presence
 
 moment(:,:,:) = Zero

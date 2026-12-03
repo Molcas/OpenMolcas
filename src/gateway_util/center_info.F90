@@ -14,7 +14,8 @@
 module Center_Info
 
 use Molcas, only: LenIn, MxAtom
-use Definitions, only: iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 private
@@ -68,8 +69,6 @@ contains
 
 subroutine Center_Info_Init()
 
-  use Definitions, only: u6
-
 # include "macros.fh"
   unused_proc(mma_allocate(dc,[0,0]))
 
@@ -98,11 +97,6 @@ end subroutine Center_Info_Init
 !***********************************************************************
 
 subroutine Center_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp) :: i, j, lcDmp, licDmp
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -152,9 +146,6 @@ end subroutine Center_Info_Dmp
 !***********************************************************************
 
 subroutine Center_Info_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
 
   integer(kind=iwp) :: i, j, lcDmp, Len1
   logical(kind=iwp) :: Found
@@ -227,10 +218,6 @@ end subroutine Center_Info_Get
 !***********************************************************************
 
 subroutine Center_Info_Free()
-
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   ! Deallocate all allocatable parts of dc.
 

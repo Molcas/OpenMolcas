@@ -36,6 +36,7 @@ subroutine IvoGen(OneHam,nOneH,CMO,nCMO,EOrb,nEOrb,mynOcc)
 
 use Index_Functions, only: nTri_Elem
 use InfSCF, only: MaxBas, MaxBOO, MaxOrO, nBas, nOrb, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

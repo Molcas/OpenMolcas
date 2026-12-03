@@ -16,6 +16,7 @@ use OneDat, only: sNoNuc, sNoOri, sOpSiz
 use rassi_aux, only: ipglob
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NBASF, NBMX, NBSQ, NBST, NBTRI
+use BLAS_wrappers, only: dgemm_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6

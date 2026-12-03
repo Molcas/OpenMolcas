@@ -19,11 +19,11 @@ set (sources
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
-     faroald_citrans.F90
      faroald.F90
-     faroald_core.F90
-     faroald_ras.F90
-     faroald_secquant.F90
+     faroald_citrans.F90 # dependency from faroald.F90
+     faroald_core.F90 # dependency from faroald.F90
+     faroald_ras.F90 # dependency from faroald.F90
+     faroald_secquant.F90 # dependency from faroald.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

@@ -46,7 +46,8 @@ use Sigma_data, only: IFTEST, NFDXP, NFMV, NFR1, NFSCA
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 use caspt2_global, only: FIFA, LISTS, LUSBT
 use Orbital_Spaces, only: nAsh
-use caspt2_module, only: nASup, nInDep, nIsh, nISup, nOrb, nSsh, nSym, ThrShn, ThrShS
+use caspt2_module, only: CPUSGM, MaxIt, nASup, nCases, nInDep, nIsh, nISup, nOrb, nSsh, nSym, ThrShn, ThrShS, TIOSGM
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -80,7 +81,6 @@ subroutine Sgm_Sigma(ALPHA,BETA,IVEC,JVEC,IVECH)
   ! IVECH        in  optional: vector holding the case-H sources
 
   use Vec_Backup, only: BackupVecs
-  use caspt2_module, only: CPUSGM, MaxIt, nCases, TIOSGM
 
   real(kind=wp), intent(in) :: ALPHA, BETA
   integer(kind=iwp), intent(in) :: IVEC, JVEC
@@ -237,7 +237,7 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
   real(kind=wp) :: XTST
   logical(kind=iwp) :: IsH, UseHC
   real(kind=wp), allocatable :: SGM1(:), SGM2(:)
-  real(kind=wp), external :: DDot_, RHS_DDot
+  real(kind=wp), external :: RHS_DDot
 
   IMLTOP = 0
   ICASE2 = 0
@@ -398,7 +398,7 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
   real(kind=wp) :: XTST
   logical(kind=iwp) :: HDone(8,iCaseH1:iCaseH2), IsH, NoRead
   real(kind=wp), allocatable :: D1(:), D2(:)
-  real(kind=wp), external :: DDot_, RHS_DDot
+  real(kind=wp), external :: RHS_DDot
 
   IMLTOP = 1
   ICASE2 = 0

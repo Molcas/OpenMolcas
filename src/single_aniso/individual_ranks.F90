@@ -11,6 +11,7 @@
 
 subroutine individual_ranks(nDIMCF,BC,BS,Hinit,LJ,iprint)
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,6 @@ character(len=6) :: iprog
 integer(kind=iwp), allocatable :: projKQ(:), rankKQ(:)
 real(kind=wp), allocatable :: ListKQ(:), Rnrm(:), RnrmKQ(:,:), Snrm(:), Winit(:), Wk(:,:), Ws(:,:), Wtmp(:)
 complex(kind=wp), allocatable :: HCF(:,:,:), HCFS(:,:,:), HKQ(:,:), O(:,:), Tmp(:,:), W(:,:), Ztmp(:,:)
-real(kind=wp), external :: dznrm2_
 
 !-----------------------------------------------------------------------
 call mma_allocate(Rnrm,nDIMCF,label='Rnrm')

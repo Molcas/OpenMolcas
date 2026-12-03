@@ -24,6 +24,7 @@ subroutine create_klvab_t3(vblock)
 use ChT3_global, only: DimGrpaR, ICH, IOPT, maxdim, nblock, nc, NNOAB, no, NOAB, NUAB, nv, NvGrp, printkey
 use ChT3_procedures, only: klvaa_oovo
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

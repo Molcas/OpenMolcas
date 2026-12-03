@@ -55,6 +55,7 @@ subroutine FCval(C1,W1,det1,r01,C2,W2,det2,r02,FC,max_mOrd,max_nOrd,max_nOrd2,ma
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
 use Linalg, only: Dool_MULA
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -71,7 +72,6 @@ integer(kind=iwp) :: i, iOrd, j, jOrd, kOrd, kOsc, kOsc_start, lOsc, nMaxMat, nT
 real(kind=wp) :: const, det, FC00_exp, rsum
 real(kind=wp), allocatable :: A1(:,:), A1B1T(:,:), A2(:,:), A2B2T(:,:), alpha(:,:), B1(:,:), B2(:,:), d1(:), d2(:), r_temp1(:), &
                               r_temp2(:), sqr(:), temp(:,:), temp1(:,:), temp2(:,:)
-real(kind=wp), external :: Ddot_
 
 ! Initialize.
 nMaxMat = max(max_mord+1,max_nord+1)

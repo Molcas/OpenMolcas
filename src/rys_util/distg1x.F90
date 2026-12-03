@@ -23,6 +23,7 @@ subroutine Distg1X(g1,PAO,nT,mPAO,mVec,Grad,nGrad,IfGrad,IndGrd,iStab,kOp)
 !***********************************************************************
 
 use Symmetry_Info, only: iChBas, nIrrep
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_

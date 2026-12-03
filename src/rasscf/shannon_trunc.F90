@@ -39,6 +39,8 @@ subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
   use Shannon_Monitor, only: TrN
   use CI_Lib_Checks, only: CI_File_To_Basis, CI_SG_Avail, CI_SG_HDiag_G
   use CI_Lib, only: CI_Lib_Sigma
+  use BLAS_wrappers, only: ddot_, dgemv_
+  use LAPACK_wrappers, only: dsyev_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp, u6
@@ -56,7 +58,6 @@ subroutine Shannon_Trunc(iState,STSYM,nConf,CI,nTU,TU,nTUVX,TUVX,Basis)
   ! Lanczos vector is linearly dependent; ThrDg: relative deviation of the exact diagonal from <I|H|I> that is
   ! reported; ThrBW: convergence of the Brillouin-Wigner energy
   real(kind=wp), parameter :: ThrBis = 1.0e-15_wp, ThrBW = 1.0e-10_wp, ThrDg = 1.0e-8_wp, ThrE = 1.0e-8_wp, ThrLin = 1.0e-10_wp
-  real(kind=wp), external :: dDot_
 
   if (.not. allocated(TrN)) return
   call mma_allocate(V,nConf,Label='TrV')
@@ -240,6 +241,7 @@ subroutine Shannon_Trunc_Rot(iState,STSYM,nConf,CIF,nAc,U,nTU,TU,nTUVX,TUVX)
 
   use Index_Functions, only: iTri, nTri_Elem
   use CI_Lib_Checks, only: CI_File_To_Basis
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp

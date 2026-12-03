@@ -28,6 +28,7 @@ use MCLR_Data, only: CMO, CMO_Inv, G1t, G2t, Int1, ipCM, ipMat, ipMatBA, LuQDat,
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: ChoNoCache, Debug, iAddressQDat, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb, PotNuc, rIn_Ene, &
                       StepType, TwoStep
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6

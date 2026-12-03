@@ -13,6 +13,7 @@ subroutine pr_ito_int(npair,i_pair,lmax,nexch,nneq,neqv,itype,neq,nmax,soe,MM,SM
                       DM_exchange,JITO_exchange,HLIN1,HLIN3,HLIN9,HDIP,HDMO,HITO)
 ! this function prints the parameters of the exchange interaction in an accessible format
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -34,7 +35,6 @@ real(kind=wp) :: g1(3), g2(3), J1C(3,3), J1Cr(3,3), mg1(3,3), mg2(3,3), RDI, RDM
 complex(kind=wp) :: J_tmp(-1:1,-1:1)
 complex(kind=wp), allocatable :: HTMP(:,:,:,:), JB(:,:,:,:), JN(:,:,:,:), JS(:,:,:,:), MM_tmp1(:,:,:), MM_tmp2(:,:,:)
 !real(kind=wp), parameter :: cm_to_MHz = cm_s*1.0e-6_wp
-real(kind=wp), external :: dznrm2_
 
 #include "macros.fh"
 unused_var(SM)

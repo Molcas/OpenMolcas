@@ -14,6 +14,7 @@
 subroutine CalcEigVec(Matrix,NDIM,EigVec)
 
 use Index_Functions, only: nTri_Elem
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp

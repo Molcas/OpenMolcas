@@ -15,6 +15,7 @@ subroutine SA_PREC2(rdia,S,CI,ENE)
 
 use CI_Lib_Info, only: CI_Lib_Space
 use input_mclr, only: nCSF, nRoots
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(in) :: rdia(nCSF(CI_Lib_Space(iState)%STSym)), CI(nCSF(CI_
 real(kind=wp), intent(out) :: S(nroots,nroots)
 integer(kind=iwp) :: i, j, n
 real(kind=wp), allocatable :: Tmp(:)
-real(kind=wp), external :: DDot_
 
 n = nCSF(CI_Lib_Space(iState)%STSym)
 call mma_allocate(Tmp,n,Label='Tmp')

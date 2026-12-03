@@ -56,6 +56,7 @@ module Cho_JK2
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
+use BLAS_wrappers, only: dgemm_, dspmv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

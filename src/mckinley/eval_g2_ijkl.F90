@@ -19,7 +19,7 @@ use setup, only: nAux
 use McKinley_global, only: nMethod, RASSCF
 use Index_Functions, only: iTri
 use iSD_data, only: iSD, nSD
-use k2_arrays, only: Aux, Create_Braket, Destroy_Braket, nFT, Sew_Scr
+use k2_arrays, only: Aux, Create_Braket, Destroy_Braket, ipDijS, ipDijS2, nFT, Sew_Scr
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -232,8 +232,6 @@ subroutine Dens_Infos(nMethod)
   use Dens_stuff, only: ipDDij, ipDDij2, ipDDik, ipDDik2, ipDDil, ipDDil2, ipDDjk, ipDDjk2, ipDDjl, ipDDjl2, ipDDkl, ipDDkl2, &
                         ipDij, ipDij2, ipDik, ipDik2, ipDil, ipDil2, ipDjk, ipDjk2, ipDjl, ipDjl2, ipDkl, ipDkl2, mDCRij, mDCRik, &
                         mDCRil, mDCRjk, mDCRjl, mDCRkl
-  use k2_arrays, only: ipDijS, ipDijS2
-  use Index_Functions, only: iTri
 
   integer(kind=iwp), intent(in) :: nMethod
   integer(kind=iwp) :: ijS, ikS, ilS, ipDum, ipTmp, ipTmp2, iS, jkS, jlS, jS, klS, kS, lS

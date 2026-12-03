@@ -23,6 +23,8 @@ use EQSOLV, only: idSMAT
 use caspt2_global, only: idBoriMat, LUSBT, LUSTD
 use caspt2_module, only: HZERO, IFDORTHO, IFMSCOUP, MAXIT, THRSHN
 use SC_NEVPT2, only: IDBMAT_NEVPT2
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

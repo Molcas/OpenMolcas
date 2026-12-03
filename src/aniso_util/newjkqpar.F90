@@ -15,6 +15,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, cZero, cOne, Onei
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dznrm2_
 use Definitions, only: u6
 #endif
 
@@ -30,7 +31,6 @@ complex(kind=wp), allocatable :: O1(:,:), O2(:,:), W1(:,:), W2(:,:)
 complex(kind=wp), external :: trace_exch2
 #ifdef _DEBUGPRINT_
 complex(kind=wp), allocatable :: HAM(:,:,:,:)
-real(kind=wp), external :: dznrm2_
 #endif
 
 !-------------------------------------------

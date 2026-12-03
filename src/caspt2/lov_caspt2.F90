@@ -30,6 +30,7 @@ subroutine Lov_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,bNAME,nName,nUniqAt
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn, MxAtom, MxBas
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -55,7 +56,6 @@ integer(kind=iwp), allocatable :: D_A(:), D_Vir(:), nBas_per_Atom(:), nBas_Start
 real(kind=wp), allocatable :: CMOX(:,:), DMat(:), OrbE(:,:), Q(:), Saa(:), SLT(:), SQ(:), XMO(:,:), Z(:)
 character(len=LenIn), allocatable :: NamAct(:)
 real(kind=wp), parameter :: Thrd = 1.0e-6_wp
-real(kind=wp), external :: DDot_
 
 irc = 0
 EMP2 = Zero

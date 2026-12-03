@@ -25,6 +25,7 @@ use rasscf_global, only: NROOT
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NISH, NSSH, NSYM
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
 
@@ -35,7 +36,6 @@ real(kind=wp), intent(out) :: C1(NSXS), C2(NSXS), X(NSXS), OVL
 integer(kind=iwp) :: iAshI, iAshJ, iC1, iC2, iPrLev, ISTBM, ISTC2, iSTIA, ISYM, JSYM, NAE, NAEJ, NAO, NAOJ, NEO, NIA, NIAJ, NIO, &
                      NIOJ, NP, NQ, NT, NTT, NTUT, NTUVX, NU, NUT, NV, NVT, NVXT, NX, NXT
 real(kind=wp) :: C1C2, FAC, OVLADD, PRQS, TERM
-real(kind=wp), external :: DDot_
 
 IPRLEV = IPRLOC(4)
 if (IPRLEV >= DEBUG) write(u6,*) ' Entering COVLP'

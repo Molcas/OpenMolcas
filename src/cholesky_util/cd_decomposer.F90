@@ -43,6 +43,7 @@ subroutine CD_Decomposer(CD_Col,CD_Vec,MxNumCho,Thr,Span,MxQual,ThrNeg,ThrFail,D
 ! CD_Vec : external routine for Cholesky vectors
 
 use Cho_interfaces, only: cdcol_kernel, cdvec_kernel
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

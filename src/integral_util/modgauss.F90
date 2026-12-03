@@ -11,7 +11,7 @@
 
 subroutine ModGauss(A,Xi,w)
 
-use Constants, only: Zero, One, Two, Three, Half, rBohr
+use Constants, only: Zero, One, Two, Three, Five, Half, rBohr
 use Definitions, only: wp, iwp
 
 implicit none
@@ -143,8 +143,6 @@ pure function f(x,w)
 end function f
 
 pure function R(w)
-
-  use Constants, only: Five
 
   real(kind=wp) :: R
   real(kind=wp), intent(in) :: w

@@ -59,6 +59,7 @@ use RAS_Solver, only: Solver_Allows_Orbital_Change
 use mh5, only: mh5_put_dset
 use RASWfn, only: wfn_mocoef, wfn_occnum, wfn_orbene
 #endif
+use BLAS_wrappers, only: dgemm_, dswap_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 

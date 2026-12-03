@@ -16,6 +16,7 @@ subroutine VVVOX(NSYM,NBAS,NFRO,KEEP,iSymI,iSymJ,iSymK,iSymL,NBMX,T2AO,vLag,CMO,
 
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -221,7 +222,6 @@ subroutine FDGTRF(DD,FF)
   real(kind=wp), intent(inout) :: FF(nBasT**2)
   integer(kind=iwp) :: iSD, iSF
   real(kind=wp) :: Val
-  real(kind=wp), external :: ddot_
 
   !! Coulomb
   Val = DDot_(nBasK*nBasL,X2,1,DD(ISTSQ(iSymI)+1),1)

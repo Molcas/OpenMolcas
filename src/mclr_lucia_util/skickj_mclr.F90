@@ -17,6 +17,7 @@ subroutine SKICKJ_MCLR(SKII,CKJJ,NKA,NIB,NJB,NKB,XIJKL,NI,NJ,NK,NL,MAXK,KBIB,XKB
 !
 ! Jeppe Olsen, Spring of 94
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Half
 use Definitions, only: wp, iwp, u6

@@ -13,6 +13,7 @@ subroutine Diag_Driver(JobZ,Rng,UpLo,nDim,Triangular,Aux,lDimAux,vLower,vUpper,i
                        iSort,Method,nFound,Ierr)
 
 use Index_Functions, only: nTri_Elem
+use LAPACK_wrappers, only: dsyevr_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6, BLASR8
 

@@ -14,6 +14,7 @@
 subroutine NewGS(N,S,C,Temp,M)
 ! PAM 2009, New Gram-Schmidt 090216
 
+use BLAS_wrappers, only: ddot_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -25,7 +26,6 @@ real(kind=wp), intent(out) :: Temp(N)
 integer(kind=iwp), intent(out) :: M
 integer(kind=iwp) :: i, isfail, k, Loop
 real(kind=wp) :: ovl, X, xn2, Y
-real(kind=wp), external :: DDOT_
 
 M = 0
 outer: do i=1,N

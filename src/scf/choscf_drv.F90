@@ -42,8 +42,8 @@ subroutine CHOSCF_DRV_Inner(nD,nSym,nBas,W_DSQ,W_DLT,W_DSQ_ab,W_DLT_ab,W_FLT,W_F
   use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, Integer_Pointer
   use Fock_Builder, only: Fock_Build_JK, Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
   use SpinAV, only: Do_SpinAV
-  use Constants, only: Zero, One, Two, Half
   use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: Zero, One, Two, Half
 
   integer(kind=iwp), intent(in) :: nD, nSym, nBas(nSym), nFLT
   real(kind=wp), intent(in) :: W_DSQ(*), W_DLT(*), W_DSQ_ab(*), ExFac

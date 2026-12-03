@@ -63,6 +63,7 @@ subroutine XDR_MAG(iRC,iCent,nSym,nBP,nBC,nU,U_L,U_S,cLight)
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

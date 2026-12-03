@@ -40,6 +40,7 @@ use Schur_Solver, only: HSrc_Zero, Schur_H_Add_Lambda, Schur_H_MS_Lambda, Schur_
 use Para_Info, only: Is_Real_Par, King
 use caspt2_global, only: iParRHS, nCLag
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -48,9 +49,9 @@ implicit none
 integer(kind=iwp), intent(in) :: IVEC, NDMAT, NSTATE
 real(kind=wp), intent(inout) :: DMAT(NDMAT)
 real(kind=wp), intent(in) :: UEFF(nState,nState)
-integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, &
-                     ISYM, IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, J, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, &
-                     nDens, NDPT, nDPTAO, NI, NIS, NLEV, NO, nOcc, nOrbI
+integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, ISYM, &
+                     IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, J, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, nDens, &
+                     NDPT, nDPTAO, NI, NIS, NLEV, NO, nOcc, nOrbI
 real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, val, WALLT, X
 integer(kind=iwp), allocatable :: ISAV(:)
 real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), &

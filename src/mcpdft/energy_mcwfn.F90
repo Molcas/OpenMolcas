@@ -15,6 +15,7 @@ function energy_mcwfn(dm1,h1e,vj,energy_nuc,n)
 
 use PrintLevel, only: DEBUG
 use mcpdft_output, only: iPrGlb
+use BLAS_wrappers, only: ddot_
 use Constants, only: Half
 use Definitions, only: wp, iwp, u6
 
@@ -23,7 +24,6 @@ real(kind=wp) :: energy_mcwfn
 integer(kind=iwp), intent(in) :: n
 real(kind=wp), intent(in) :: dm1(n), h1e(n), vj(n), energy_nuc
 real(kind=wp) :: e_j, te_vne
-real(kind=wp), external :: ddot_
 
 te_vne = dDot_(n,h1e,1,dm1,1)
 e_j = Half*dDot_(n,vj,1,dm1,1)

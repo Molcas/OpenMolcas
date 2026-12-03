@@ -16,6 +16,11 @@
 !> Dice interface (DICE=ON): RASSCF control, densities, input conversion
 module Dice_Interface
 
+use Dice_Data, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, Energy, ISPIN, ITER, lroots, &
+                     NAC, NACPAR, NACPR2, NACTEL, NASH, nref_dice, NSYM, STSYM
+use Constants, only: Zero, Ten, Half
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -33,11 +38,7 @@ subroutine DiceCtl(W1,TUVX,IFINAL,IRST)
   use Definitions, only: MPIInt
 # endif
   use Index_Functions, only: nTri_Elem
-  use Dice_Data, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, Energy, ISPIN, ITER, &
-                       lroots, NAC, NACTEL, NASH, nref_dice, NSYM, STSYM
   use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Ten
-  use Definitions, only: wp, iwp, u6
 
   real(kind=wp), intent(in) :: W1(*), TUVX(*)
   integer(kind=iwp), intent(in) :: IFINAL, IRST
@@ -223,10 +224,6 @@ end subroutine DiceCtl
 
 subroutine DICE_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
 
-  use Dice_Data, only: NAC, NACPAR, NACPR2, NACTEL
-  use Constants, only: Zero, Half
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: jRoot
   real(kind=wp), intent(out) :: D(NACPAR), DS(NACPAR), PS(NACPR2), PA(NACPR2), PT(NAC,NAC,NAC,NAC)
   integer(kind=iwp) :: I, IJ_pack, IJKL_pack, J, K, L, LLIM
@@ -282,9 +279,6 @@ end subroutine DICE_DENSI_RASSCF
 
 subroutine dice_load2pdm(NAC,PT,CHEMROOT)
 
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: NAC, CHEMROOT
   real(kind=wp), intent(out) :: PT(NAC,NAC,NAC,NAC)
   integer(kind=iwp) :: idx1, idx2, idx3, idx4, ierr, lu, nact
@@ -331,8 +325,6 @@ end subroutine dice_load2pdm
 !                        Nagoya, Oct 2022
 
 subroutine molcas2dice(str)
-
-  use Definitions, only: iwp
 
   ! This supports up to about 100 active orbitals
   character(len=500), intent(inout) :: str

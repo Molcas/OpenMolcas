@@ -15,6 +15,7 @@ use qmstat_global, only: AvRed, BigT, iPrint, MxSymQ, nState, ThrsRedOcc
 use Index_Functions, only: iTri, nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -37,7 +38,6 @@ logical(kind=iwp), allocatable :: LindMOs(:)
 character(len=LenIn+8), allocatable :: BsLbl(:)
 real(kind=wp), parameter :: ReduceWarning = Half
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: Ddot_
 
 ! A word of welcome.
 

@@ -17,6 +17,8 @@
 !> iCase2 > iCase1 that couple to it (Cpl_Code in EQSOLV).
 module Case_Pairs
 
+use caspt2_module, only: nASup, nCases, nInDep, nIsh, nISup, nSsh
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
@@ -30,8 +32,6 @@ contains
 !> anything (independent functions and a non-empty nAS x nIS array);
 !> nAS, nIS (out): its dimensions.
 function Cpl_Block(iCase,iSym,nAS,nIS) result(Active)
-
-  use caspt2_module, only: nASup, nInDep, nISup
 
   logical(kind=iwp) :: Active
   integer(kind=iwp), intent(in) :: iCase, iSym
@@ -54,7 +54,6 @@ end function Cpl_Block
 function Cpl_Range(iCase1,iCLo,iCHi,iC2Lo,iC2Hi) result(Active)
 
   use EQSOLV, only: Cpl_Code
-  use caspt2_module, only: nCases
 
   logical(kind=iwp) :: Active
   integer(kind=iwp), intent(in) :: iCase1, iCLo, iCHi
@@ -79,7 +78,6 @@ end function Cpl_Range
 function Cpl_N1(iCase,iSym,nIS) result(n1)
 
   use Orbital_Spaces, only: nAsh
-  use caspt2_module, only: nIsh, nSsh
 
   integer(kind=iwp) :: n1
   integer(kind=iwp), intent(in) :: iCase, iSym, nIS
@@ -101,7 +99,6 @@ end function Cpl_N1
 subroutine Cpl_Spec1(iMltOp,iCase,iSym,X,nX,Y,nY)
 
   use CI_Lib_Info, only: CI_Lib_Space
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: iMltOp, iCase, iSym, nX, nY
   real(kind=wp), intent(inout) :: X(nX), Y(nY)
@@ -126,7 +123,6 @@ end subroutine Cpl_Spec1
 subroutine Cpl_D_Arrays(iCase,iSym,nAS,nIS,lg_D2,D2,D1,nD1)
 
   use stdalloc, only: mma_allocate
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: iCase, iSym, nAS, nIS
   integer(kind=iwp), intent(inout) :: lg_D2
@@ -152,8 +148,6 @@ end subroutine Cpl_D_Arrays
 !> nIS, allocated by the caller); with Add_Lambda the gradient form
 !> T + lambda: scaled by Scal, plus the same block of vector jVec.
 subroutine Cpl_Read_Vec(nAS,nIS,lg,iCase,iSym,iVec,jVec,Add_Lambda,Scal)
-
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: nAS, nIS, lg, iCase, iSym, iVec, jVec
   logical(kind=iwp), intent(in) :: Add_Lambda

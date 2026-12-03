@@ -11,6 +11,7 @@
 
 subroutine SINANI(KDGN,IFUNCT,NSS,DIPSOm,SPNSFS)
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne
 use Definitions, only: wp, iwp, u6

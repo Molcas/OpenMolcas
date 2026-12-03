@@ -16,6 +16,7 @@ subroutine GetDens_Localisation(Dens,CMO,nBas,nOcc)
 !
 ! Purpose: compute density from CMOs as Dens = CMO * (CMO)^T
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

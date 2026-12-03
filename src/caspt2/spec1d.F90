@@ -24,6 +24,7 @@ subroutine SPEC1D(IFC,FACT,X,nX,Y,nY)
 
 use SUPERINDEX, only: KTU
 use caspt2_module, only: nAshT, nASup, nISup
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

@@ -24,6 +24,7 @@ use fake_GA, only: GA_Arrays
 #endif
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: NAGEB, NAGTB, NIGEJ, NIGTJ, NSSHT
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6

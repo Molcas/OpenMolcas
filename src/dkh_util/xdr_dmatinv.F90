@@ -12,6 +12,7 @@
 subroutine XDR_dmatinv(a,n)
 ! Invert a real square matrix
 
+use LAPACK_wrappers, only: dgetrf_, dgetri_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

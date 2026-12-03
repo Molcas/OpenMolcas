@@ -16,8 +16,9 @@ module mspt2_eigenvectors
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 #endif
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -29,9 +30,6 @@ public :: deinit_mspt2_eigenvectors, Heff_evc_pc, Heff_evc_sc, init_mspt2_eigenv
 contains
 
 subroutine init_mspt2_eigenvectors(ijob,nstates,tag)
-
-  use stdalloc, only: mma_allocate
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: ijob, nstates, tag
 
@@ -51,8 +49,6 @@ subroutine init_mspt2_eigenvectors(ijob,nstates,tag)
 end subroutine init_mspt2_eigenvectors
 
 subroutine deinit_mspt2_eigenvectors()
-
-  use stdalloc, only: mma_deallocate
 
   call mma_deallocate(Heff_evc_pc,safe='*')
   call mma_deallocate(Heff_evc_sc,safe='*')

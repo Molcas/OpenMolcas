@@ -14,6 +14,7 @@
 
 subroutine mxgendiag_cvb(a,s,eigval,n)
 
+use LAPACK_wrappers, only: dsygv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

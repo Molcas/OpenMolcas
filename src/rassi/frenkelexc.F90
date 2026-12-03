@@ -14,6 +14,7 @@ subroutine frenkelexc(Frenkeltri,ndim,nst1,nst2)
 
 use Index_Functions, only: nTri_Elem
 use frenkel_global_vars, only: excl, iTyp, jTyp, nestla, nestlb, valst
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, auToEV
 use Definitions, only: wp, iwp, u6

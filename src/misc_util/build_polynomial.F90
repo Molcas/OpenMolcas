@@ -26,6 +26,7 @@
 
 subroutine build_polynomial(M,P)
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Eight
 use Definitions, only: wp
 
@@ -33,7 +34,7 @@ implicit none
 real(kind=wp), intent(in) :: M(3,3)
 real(kind=wp), intent(out) :: P(5)
 real(kind=wp) :: a1, a2, a3, a4, a5, a6
-real(kind=wp), external :: DDot_, determinant3
+real(kind=wp), external :: determinant3
 
 ! The x^4 and x^3 coefficients are constant
 P(5) = One

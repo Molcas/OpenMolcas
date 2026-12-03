@@ -40,6 +40,7 @@ use Constants, only: Zero, One, Four, Quart
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use pso_stuff, only: D0, DVar, iD0Lbl
+use BLAS_wrappers, only: ddot_
 use Definitions, only: u6
 #endif
 
@@ -55,7 +56,6 @@ real(kind=wp) :: t14, Temp
 real(kind=wp), parameter :: exfac = One
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i, iComp
-real(kind=wp), external :: DDOt_
 #endif
 
 !                                                                      *

@@ -24,6 +24,7 @@
 
 module SO_Check_Mod
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

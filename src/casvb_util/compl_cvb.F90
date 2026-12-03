@@ -18,6 +18,7 @@ subroutine compl_cvb(a,nvec,n)
 ! On exit  : A is a full matrix, NVEC first vectors are untouched,
 ! remaining orthonormal vectors span the orthogonal complement.
 
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -27,7 +28,6 @@ real(kind=wp), intent(inout) :: a(n,n)
 integer(kind=iwp) :: i, ierr, imx, j
 real(kind=wp) :: cmx, dum(1)
 real(kind=wp), allocatable :: awrk(:,:), bwrk(:,:), cwrk(:), dwrk(:,:)
-real(kind=wp), external :: ddot_
 
 call mma_allocate(awrk,n,nvec,label='awrk')
 call mma_allocate(dwrk,n,n,label='dwrk')

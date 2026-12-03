@@ -63,7 +63,7 @@ if (iPrGlb >= USUAL) then
     write(u6,*)
   end if
 
-  if ((CoefX*CoefR /= Zero) .and. (CoefX /= One .or. CoefR /= One)) then
+  if ((CoefX*CoefR /= Zero) .and. ((CoefX /= One) .or. (CoefR /= One))) then
     Funcaa1 = Funcaa/CoefX
     Funcbb1 = Funcbb/CoefX
     Funccc1 = Funccc/CoefR

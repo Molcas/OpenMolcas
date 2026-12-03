@@ -52,6 +52,7 @@ use InfSCF, only: AccCon, Aufb, CMO, CMO_Ref, CPUItr, Damping, DIIS, DIISTh, Dlt
                   Two_Thresholds, WarnCfg, WarnPocc
 use Cholesky, only: ChFracMem
 use SCFFiles, only: LuOut
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Ten, Pi
 use Definitions, only: wp, iwp, u6
@@ -79,7 +80,7 @@ type(c_ptr) :: msym_ctx
 #endif
 real(kind=wp), allocatable :: CInter(:,:), D1Sao(:), Disp(:), Grd1(:), Prev(:), Xn(:), Xnp1(:)
 real(kind=wp), parameter :: E2VTolerance = -1.0e-8_wp, StepMax = Ten
-real(kind=wp), external :: DDot_, Seconds
+real(kind=wp), external :: Seconds
 
 #include "warnings.h"
 

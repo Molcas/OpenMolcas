@@ -213,7 +213,7 @@ else
   Dims(1) = nBas
   call Allocate_DT(AO,Dims,Dims,1,1,1,0,Label='UMP2 full AO vector')
   HaveAO = .true.
-  AO%ipOff = 1
+  AO%ipOff(:) = 1
   Skip(:) = 0
   Skip(1) = 1
   iRedC = -1

@@ -127,9 +127,9 @@ end subroutine lb_close
 
 subroutine split_string(string,array)
 
-  character(len=*) :: string
+  character(len=*), intent(in) :: string
+  character(len=*), allocatable, intent(out) :: array(:)
   integer(kind=iwp) :: i, lim, n, offset
-  character(len=*), allocatable :: array(:)
 
   n = 1
   do i=1,len(string)

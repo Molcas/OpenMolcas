@@ -17,6 +17,7 @@ subroutine TrSmr(A,B,C,N,H,W)
 ! IN B. RESULT IS IN C
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

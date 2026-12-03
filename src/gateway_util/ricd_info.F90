@@ -11,6 +11,8 @@
 
 module RICD_Info
 
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
@@ -27,9 +29,6 @@ public :: Cho_OneCenter, Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI
 contains
 
 subroutine RICD_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
 
   real(kind=wp), allocatable :: rDmp(:)
 
@@ -55,9 +54,6 @@ subroutine RICD_Info_Dmp()
 end subroutine RICD_Info_Dmp
 
 subroutine RICD_Info_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
 
   real(kind=wp), allocatable :: rDmp(:)
 

@@ -70,6 +70,7 @@ use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: Deco, DensityCheck
 use Data_structures, only: Deallocate_DT, DSBA_Type, Integer_Pointer, SBA_Type
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -100,7 +101,6 @@ real(kind=wp), pointer :: LrJs(:,:,:), Scr(:), VJ(:), XgJk(:), XkJb(:), XkJs(:)
 real(kind=wp), parameter :: Thr = 1.0e-12_wp
 logical(kind=iwp), parameter :: DoRead = .true.
 character(len=*), parameter :: SECNAM = 'CHO_FMO_RED'
-real(kind=wp), external :: ddot_
 
 !                                                                      *
 !***********************************************************************

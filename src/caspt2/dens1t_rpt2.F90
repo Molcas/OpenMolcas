@@ -19,6 +19,7 @@ use PrintLevel, only: DEBUG
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: iSCF, MxCI, nAshT, nG1
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -31,7 +32,6 @@ integer(kind=iwp) :: ID, ISSG, IST, ISTU, ISU, IT, ITASK, IU, LT, LU, NSGM, NTAS
 real(kind=wp) :: GTU
 integer(kind=iwp), allocatable :: TASK(:,:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: ddot_, dnrm2_
 
 ! Purpose: Compute the 1- and 2-electron density matrix
 ! arrays G1 and G2.

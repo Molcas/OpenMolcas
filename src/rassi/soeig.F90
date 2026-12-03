@@ -25,6 +25,8 @@ use Cntrl, only: IFTDM, IFTRD1, RHODYN
 #endif
 use rasscf_global, only: doDMRG
 use wigner_util, only: dclebs
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: zheev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Half, Quart, cZero, auTocm, auToeV
 use Definitions, only: wp, iwp, u6

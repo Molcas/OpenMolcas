@@ -29,7 +29,9 @@
 
 module XYZ
 
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Angstrom
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -67,9 +69,6 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
   use mh5, only: mh5_close_file, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
   use Molcas, only: LenIn
 # endif
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Angstrom
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: Lu
   real(kind=wp), allocatable, intent(in) :: Rot(:,:,:), Trans(:,:)
@@ -267,7 +266,7 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
         call Quit_OnUserError()
       end if
       do i=1,size(Geom)
-        Geom(i)%Coord = ThisGeom(i)%Coord
+        Geom(i)%Coord(:) = ThisGeom(i)%Coord(:)
       end do
       call mma_deallocate(ThisGeom)
     else
@@ -289,8 +288,6 @@ end subroutine Read_XYZ
 ! Clear allocations
 subroutine Clear_XYZ()
 
-  use stdalloc, only: mma_deallocate
-
   call mma_deallocate(Geom,safe='*')
   call mma_deallocate(BasisSets,safe='*')
   FileNum = 0
@@ -300,8 +297,6 @@ end subroutine Clear_XYZ
 ! Write an input file for seward
 ! Atoms belonging to GhostFiles have no charge
 subroutine Write_SewInp(FName,GhostFiles)
-
-  use Constants, only: Zero
 
   character(len=*), intent(in) :: FName
   integer(kind=iwp), intent(in) :: GhostFiles(:)
@@ -359,7 +354,7 @@ function Out_Raw(Array)
   j = 0
   do i=1,size(Geom)
     if (Geom(i)%FileNum == 0) cycle
-    Array(j+1:j+3) = Geom(i)%Coord
+    Array(j+1:j+3) = Geom(i)%Coord(:)
     j = j+3
   end do
   Out_Raw = j
@@ -371,7 +366,6 @@ end function Out_Raw
 subroutine Parse_Basis(Basis)
 
   use fortran_strings, only: char_array
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   character(len=*), intent(in) :: Basis
   integer(kind=iwp) :: i, Idx, IdxDot, Next, Num
@@ -464,8 +458,6 @@ end subroutine Parse_Group
 ! The result is stored in Symmetry (compatible with molcas-extra)
 subroutine DetectSym(Thr)
 
-  use Definitions, only: u6
-
   real(kind=wp), intent(in) :: Thr
   logical(kind=iwp) :: Op(7)
 
@@ -532,9 +524,6 @@ end subroutine DetectSym
 ! Function to check if a symmetry operation conserves the geometry
 function CheckOp(Op,Thr)
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Angstrom
-
   logical(kind=iwp) :: CheckOp
   integer(kind=iwp), intent(in) :: Op
   real(kind=wp), intent(in) :: Thr
@@ -580,9 +569,6 @@ end function CheckOp
 ! Coordinates of the atoms that are close enough are averaged
 ! Symmetry-superfluous atoms are marked with FileNum=0
 subroutine AdaptSym(Thr)
-
-  use Constants, only: Zero, Angstrom
-  use Definitions, only: wp, u6
 
   real(kind=wp), intent(in) :: Thr
   integer(kind=iwp) :: i, j, nOp, Num, Op
@@ -632,7 +618,7 @@ subroutine AdaptSym(Thr)
       end if
     end do
     ! Make sure the axes that should be zero are exactly zero
-    Geom(i)%Coord = merge([Zero,Zero,Zero],Aver/real(nOp,kind=wp),ZeroAxis)
+    Geom(i)%Coord(:) = merge([Zero,Zero,Zero],Aver/real(nOp,kind=wp),ZeroAxis)
   end do
   if (Moved) call WarningMessage(0,'Warning! XYZ coordinates will be modified to match the specified/detected symmetry. '// &
                                  'Use SYMT = 0.0 if this is not desired.')
@@ -703,8 +689,6 @@ end subroutine SplitLabel
 ! Function to find the basis set that applies to a given atom
 function FindBasis(AtSym,AtLab,AtBas)
 
-  use Definitions, only: u6
-
   character(len=*), intent(in) :: AtSym, AtLab, AtBas
   integer(kind=iwp) :: i
   character(len=len(AtSym)) :: UpSym
@@ -749,11 +733,12 @@ end function FindBasis
 ! Subroutine to transform a geometry according to the matrix M
 subroutine TransformGeom(G,M)
 
+  use BLAS_wrappers, only: ddot_
+
   type(XYZAtom), intent(inout) :: G(:)
   real(kind=wp), intent(in) :: M(3,5)
   integer(kind=iwp) :: i, j
   real(kind=wp) :: Old(3)
-  real(kind=wp), external :: DDot_
 
   ! The matrix has 5 colums: scale (1), rotate (2-4), translate (5)
   do i=1,size(G)

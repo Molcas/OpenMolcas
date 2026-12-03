@@ -19,6 +19,7 @@ subroutine FNO_MP2(irc,nSym,nBas,nFro,nIsh,nSsh,nDel,CMOI,EOcc,EVir,vfrac,DoMP2,
 use Index_Functions, only: nTri_Elem
 use ChoMP2, only: DeMP2, MP2_small, shf
 use Molcas, only: MxBas
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

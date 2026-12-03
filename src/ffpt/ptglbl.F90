@@ -19,6 +19,7 @@ subroutine PtGLbl(H0,nSize,Temp,nTemp)
 
 use FFPT_Global, only: ComStk, gLblC, gLblN, gLblW, mLbl, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
+use BLAS_wrappers, only: daxpy_
 use Definitions, only: wp, iwp, u6
 
 implicit none
