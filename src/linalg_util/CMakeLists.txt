@@ -44,7 +44,6 @@ set (sources
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
      blas_wrappers.F90
-     blockdiagonal_matrices.F90
      lapack_wrappers.F90
      linalg_mod.F90
 )

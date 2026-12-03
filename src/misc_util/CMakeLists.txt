@@ -168,7 +168,6 @@ set (sources
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
-     getint_mod.F90
      index_functions.F90
      mckdat.F90
      onedat.F90

@@ -12,16 +12,19 @@
 # Module Block_Interface: the real routines when BLOCK is enabled, stand-ins that
 # stop with a message otherwise (same module name), so that callers never
 # need the preprocessor to know whether it is available
+
 if (BLOCK)
   set (iface block_interface.F90)
 else ()
   set (iface block_stubs.F90)
 endif ()
-set (sources ${iface})
-# The AS_Solver adapter and its data are always compiled
-list (APPEND sources block_data.F90 block_solver.F90)
+set (sources
+     ${iface}
+     block_data.F90
+     block_solver.F90
+)
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list block_data.F90 block_solver.F90 ${iface})
+set (modfile_list "")
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)
