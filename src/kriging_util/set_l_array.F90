@@ -32,8 +32,7 @@ real(kind=wp), intent(out) :: Array_l(nInter)
 real(kind=wp), intent(in) :: BaseLine
 real(kind=wp), intent(inout), optional :: Hessian(nInter,nInter), HDiag(nInter)
 integer(kind=iwp) :: i
-real(kind=wp) :: Hss
-real(kind=wp) :: H_min
+real(kind=wp) :: H_min, Hss
 
 ! Gives a Kriging Hessian for a single point of Kriging with
 ! a diagonal which is identical to the diagonal values of

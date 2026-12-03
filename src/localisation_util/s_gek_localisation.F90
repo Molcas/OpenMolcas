@@ -42,8 +42,7 @@ character :: Step_Trunc
 real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR(:), dq_NR_diis(:), e_diis(:,:), Energy_w(:), &
                               FHrow_k(:), g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
 integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2
-real(kind=wp), parameter :: SOFact = 1.0e4_wp
-real(kind=wp), parameter :: H_min_Default = 0.025_wp, H_min_PM = 1.0e-4_wp
+real(kind=wp), parameter :: H_min_Default = 0.025_wp, H_min_PM = 1.0e-4_wp, SOFact = 1.0e4_wp
 real(kind=wp), external :: DDot_
 
 if (nOrb2Loc == 0) call abend() ! Dummy statement

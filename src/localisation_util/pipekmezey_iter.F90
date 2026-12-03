@@ -35,7 +35,6 @@ integer(kind=iwp), intent(in) :: nBasis, nOrb2Loc
 real(kind=wp), intent(out) :: Functional, PA(nOrb2Loc,nOrb2Loc,nAtoms)
 real(kind=wp), intent(inout) :: CMO(nBasis,nOrb2Loc)
 logical(kind=iwp), intent(out) :: Converged
-integer(kind=iwp), parameter :: MaxSaddleJS = 10
 integer(kind=iwp) :: fsdim, IterGEK, large_elements, lSCR, maxel, nDIIS, nIter, npos, nSaddleJS
 #ifdef _JSINSP_
 integer(kind=iwp) :: kl
@@ -52,6 +51,7 @@ real(kind=wp), allocatable :: NumGrad(:)
 #if defined(_TESTNUMERICALLY_) || defined(_JSINSP_)
 real(kind=wp), allocatable :: Hessian(:)
 #endif
+integer(kind=iwp), parameter :: MaxSaddleJS = 10
 logical(kind=iwp), parameter :: debug_lowd = .false., modHess = .true., trafoPA = .false.
 
 call CWTime(C1,W1)
