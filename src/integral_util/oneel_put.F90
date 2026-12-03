@@ -40,7 +40,7 @@ implicit none
 character(len=8), intent(in) :: Label
 integer(kind=iwp), intent(in) :: nComp, ip(nComp), lOper(nComp)
 real(kind=wp), intent(in) :: CoorO(3,nComp)
-real(kind=wp), intent(inout) :: Array(:)
+real(kind=wp), intent(inout) :: Array(*)
 integer(kind=iwp) :: iComp, iComp_, iDisk, iEF, iInd1, iInd2, iOpt, ipC2, ipEl, ipNuc, ipOut, iRC, iSmLbl, jComp, lPole, LuTmp, &
                      mDim, n_Int
 character(len=8) :: L_Temp
