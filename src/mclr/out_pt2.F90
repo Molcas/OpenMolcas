@@ -28,9 +28,9 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
-integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, &
-                     iSym, j, jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, &
-                     nBuf, nDLMO, nG1, nG2, nLCMO, nNac, nPLMO, nTot1
+integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, iSym, j, &
+                     jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, nBuf, nDLMO, nG1, &
+                     nG2, nLCMO, nNac, nPLMO, nTot1
 real(kind=wp) :: DM(3), rdum(1), Val
 logical(kind=iwp) :: CI, Is_Roots_Set
 character(len=80) :: Note
