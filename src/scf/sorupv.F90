@@ -52,6 +52,7 @@ use LnkLst, only: GetNod, iVPtr, LLDelt, LLdGrd, LLLen, LLy, LstPtr, PutVec, SCF
 use Interfaces_SCF, only: yHx
 use InfSCF, only: HDiag, Iter, IterSO, TimFld
 use SCFFiles, only: LuDel, LuDGd
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -67,7 +68,6 @@ logical(kind=iwp) :: diag, Inverse_H, updy
 character(len=8) :: Mode_Old = ''
 real(kind=wp), allocatable :: SODel(:), SOGrd(:), SOScr(:)
 real(kind=wp), parameter :: Thr = 1.0e-9_wp
-real(kind=wp), external :: ddot_
 
 if (DDot_(lVec,V,1,V,1) == Zero) then
   W(:) = Zero

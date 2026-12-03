@@ -29,6 +29,7 @@ subroutine CrSph_mck(Win,nijx,nab,Coeff1,n1,Tr1,Pr1,Wout,mab)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

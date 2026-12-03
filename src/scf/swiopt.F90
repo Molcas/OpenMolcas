@@ -25,7 +25,7 @@ use InfSCF, only: DltNth, DThr, EThr, FThr, nBO, nBT, nIterP, PotNuc
 use SCFFiles, only: FnDel, FnDGd, FnDSt, FnGrd, FnOSt, FnTSt, Fnx, Fny, LuDel, LuDGd, LuDSt, LuGrd, LuOSt, LuTSt, Lux, Luy
 use NDDO, only: twoel_NDDO
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 logical(kind=iwp), intent(in) :: AllCnt
@@ -128,8 +128,6 @@ end if
 contains
 
 subroutine Error_check()
-
-  use Definitions, only: u6
 
   if (iRC /= 0) then
     write(u6,*) 'SwiOpt: Error reading ONEINT'

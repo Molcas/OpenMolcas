@@ -32,6 +32,7 @@ use caspt2_global, only: do_lindep, FIFA, idSCMat, idSDMat, LISTS, LUSTD
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: CPUSGM, nASup, nCases, nInDep, nIsh, nOrb, nSsh, nSym, TIOSGM
 use Vec_Backup, only: BackupVecs
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

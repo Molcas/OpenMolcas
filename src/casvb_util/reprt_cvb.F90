@@ -18,6 +18,7 @@ use casvb_global, only: civb1, civb2, civb3, civb4, civb5, corenrg, cvb, cvbdet,
                         evbdet, formE, formroot, formSymW, formVBWnorm, gjorb, gjorb2, gjorb3, icrit, ifhamil, ipr, ishstruc, &
                         ivbweights, lcalccivbs, lcalcevb, lcalcsvb, lciweights, mxirrep, nel, nirrep, norb, nvb, orbinv, orbs, &
                         owrk2, proj, savvb, sc, sij, sorbs, sstruc, sstruc2, svb, variat
+use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -27,7 +28,6 @@ integer(kind=iwp) :: i, ii, iimx, iorb, iroot, k, l, nr_print
 real(kind=wp) :: cnrm, fac, occ_nel, rsum, sum1, sum2, swp, wsym(mxirrep)
 logical(kind=iwp) :: make_sstruc
 real(kind=wp), allocatable :: dmat(:,:), occ(:)
-real(kind=wp), external :: ddot_
 logical(kind=iwp), external :: ifcasci_cvb, valid_cvb ! ... Files available ...
 
 if (ipr(5) >= 1) then

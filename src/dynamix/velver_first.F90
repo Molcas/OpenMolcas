@@ -31,6 +31,7 @@ use Dynamix_Globals, only: dyn_geom, dyn_time, dyn_vel
 #endif
 use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO
 use PrintLevel, only: INSANE, USUAL
+use BLAS_wrappers, only: dcopy_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half, Angstrom
 use Definitions, only: wp, iwp, u6

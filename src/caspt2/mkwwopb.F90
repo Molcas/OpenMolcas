@@ -32,6 +32,7 @@ use Index_Functions, only: iTri
 use SUPERINDEX, only: MTGEU, MTGTU
 use EQSOLV, only: MODVEC
 use caspt2_module, only: NASHT, NASUP, NINDEP, NISUP, NSYM, NTGEUES, NTGTUES
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Six, Twelve
 use Definitions, only: wp, iwp

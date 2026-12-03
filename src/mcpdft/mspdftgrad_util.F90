@@ -23,15 +23,16 @@ use CI_Lib_Info, only: CI_Lib_Space
 use mspdftgrad, only: D1aoMS, D1SAOMS, DIDA, F1MS, F2MS, FocMS, FxyMS, P2MOT
 use rasscf_global, only: lroots, NACPR2, nTot4
 use Orbital_Spaces, only: ntot1
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(in) :: si_pdft(lroots,lroots)
 integer(kind=iwp), intent(in) :: states(2)
 real(kind=wp), allocatable :: r_active_dm1(:), r_casdm2(:), r_fock_occ(:), r_Fxy(:), u_rlx_sq(:)
+integer(kind=iwp), parameter :: iState = 1
 ! r_* : rotated (ie, in final MS-PDFT) eigenbasis quantities (i think...)
 
 ! Functions added by Paul Calio for MECI Opt *****

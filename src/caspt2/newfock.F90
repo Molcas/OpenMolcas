@@ -44,6 +44,7 @@ use caspt2_global, only: iPrGlb
 use PrintLevel, only: USUAL
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: FockType, IfChol, nAES, nAMx, nAshT, nIMx, nIsh, nOMx, nOrb, nOSqT, nSMx, nSsh, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

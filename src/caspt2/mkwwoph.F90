@@ -25,6 +25,7 @@ use Schur_Solver, only: Schur_H_Handle, Schur_H_WW_Dot
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -35,7 +36,6 @@ real(kind=wp), intent(inout) :: OP0
 integer(kind=iwp) :: ICASE, IIEND, IISTA, ISCT, ISYM, lg_V1, lg_V2, MDVEC, NAS, NCOL, NIS, NOFF, NSCT
 logical(kind=iwp) :: Par
 real(kind=wp), allocatable :: W1(:), W2(:)
-real(kind=wp), external :: DDot_
 
 Par = .false.
 #ifdef _MOLCAS_MPP_

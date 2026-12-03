@@ -56,6 +56,7 @@
 
 subroutine DefineDomain(irc,iDomain,QD,f,C,ThrDomain,nBas_per_Atom,nBas_Start,nAtom,nBas,nOcc)
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -76,7 +77,6 @@ real(kind=wp), allocatable :: absQ(:), Q(:,:), S(:,:), T(:,:)
 #define DBG .false.
 #endif
 logical(kind=iwp), parameter :: LocDbg = DBG
-real(kind=wp), external :: ddot_
 
 ! Check input.
 ! ------------

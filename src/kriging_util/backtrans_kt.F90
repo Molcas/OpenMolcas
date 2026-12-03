@@ -14,6 +14,7 @@
 subroutine BackTrans_Kt(X,Y,nInter,nIter)
 
 use kriging_mod, only: layer_U
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

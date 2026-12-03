@@ -179,11 +179,11 @@ end function Yes
 !> (or calculation), kept on the runfile
 function Native_Has_Reference(this) result(Has)
   use rasscf_global, only: NCONF
+  use BLAS_wrappers, only: ddot_
   use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   logical(kind=iwp) :: Has
   integer(kind=iwp) :: mConf
-  real(kind=wp), external :: DDot_
   mConf = 0
   call Qpg_dArray('RF CASSCF Vector',Has,mConf)
   Has = Has .and. (mConf == nConf)
@@ -197,6 +197,7 @@ end function Native_Has_Reference
 function Native_Reference_Overlap(this,iState) result(q)
   use rasscf_global, only: IADR15, NCONF
   use rasscf_files, only: JOBIPH
+  use BLAS_wrappers, only: ddot_
   use stdalloc, only: mma_allocate, mma_deallocate
   class(Native_CI_solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
@@ -204,7 +205,6 @@ function Native_Reference_Overlap(this,iState) result(q)
   integer(kind=iwp) :: i, jDisk
   real(kind=wp) :: rdum(1)
   real(kind=wp), allocatable :: Temp(:)
-  real(kind=wp), external :: DDot_
   jDisk = IADR15(4)
   do i=1,iState-1
     call DDafile(JOBIPH,0,rdum,nConf,jDisk)

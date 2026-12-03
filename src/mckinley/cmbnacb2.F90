@@ -40,6 +40,7 @@ subroutine CmbnACB2(FA1,FA2,FB1,FB2,rFinal,Fact,nAlpha,nBeta,C,nC,la,lb,iang,jfh
 !******************************************************************************
 
 use Index_Functions, only: iTri, nTri_Elem1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

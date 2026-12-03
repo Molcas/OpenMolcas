@@ -20,10 +20,14 @@ subroutine kriging_model()
 
 use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, full_R, Index_PGEK, Kv, lh, m_t, mblAI, Model_Type, nD, nInter_Eff, &
                        nPoints, nSet, ordinary, Rones, sb, sbmev, sbO, variance, y
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 #ifdef _DPOSV_
+use LAPACK_wrappers, only: dposv_
 use Constants, only: Two
+#else
+use LAPACK_wrappers, only: dgesv_
 #endif
 use Definitions, only: wp, iwp, u6
 
@@ -31,7 +35,6 @@ implicit none
 integer(kind=iwp) :: i, i_eff, ie, iee, INFO, is, ise, iSet, mt
 integer(kind=iwp), allocatable :: IPIV(:) ! ipiv the pivot indices that define the permutation matrix
 real(kind=wp), allocatable :: A(:,:), B(:)
-real(kind=wp), external :: dDot_
 
 call mma_Allocate(B,m_t,label='B')      ! the f vector
 call mma_Allocate(A,m_t,m_t,label='A')  ! the correlation matrix

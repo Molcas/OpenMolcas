@@ -40,6 +40,7 @@ use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
 use qcmaquis_interface_utility_routines, only: pretty_print_util
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, auToEV
 use Definitions, only: wp, iwp, u6
@@ -71,7 +72,6 @@ real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: DDot_
 
 #define _TIME_GTDM
 #ifdef _TIME_GTDM_

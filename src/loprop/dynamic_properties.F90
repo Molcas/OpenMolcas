@@ -12,6 +12,7 @@
 subroutine Dynamic_Properties(Temp,nAtoms,rMP,nij,nPert,nElem,Delta,EC,Polar,iANr,Bond_Threshold,ChPol,ChPolBB)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Three, Eight, Half
 use Definitions, only: wp, iwp, u6
 

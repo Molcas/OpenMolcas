@@ -36,6 +36,7 @@ use RICD_Info, only: Do_DCCD
 use Int_Options, only: Exfac_Int => ExFac, FckNoClmb, PreSch_Int => PreSch, Thize_Int => Thize
 use rctfld_module, only: lRF
 use Integral_interfaces, only: Drv2El_dscf
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
@@ -51,7 +52,6 @@ logical(kind=iwp) :: Do_DFT, Do_ESPF, First = .true., Found, ltmp1, ltmp2, NonEq
 real(kind=wp), allocatable :: D(:), DnsS(:,:), RFfld(:), Saved(:,:), tVxc(:,:)
 real(kind=wp), allocatable, target :: Aux(:,:), Temp(:,:)
 real(kind=wp), pointer :: pTwoHam(:,:)
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: EFP_On
 
 if (PmTime) call CWTime(xCPM1,xWPM1)

@@ -94,11 +94,11 @@ module Schur_Solver
 use EQSOLV, only: HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, &
                   iVecX, MODVEC, NLSTOT
 use INPUTDATA, only: Input
-use caspt2_global, only: do_grad, imag_shift, iPrGlb, iStpGrd, LISTS, LUSBT, nStpGrd, real_shift, sigma_p_epsilon
-use caspt2_module, only: CPUSGM, HZERO, IfChol, IFPROP, MaxIt, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, TIOSGM
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
+use caspt2_global, only: do_grad, imag_shift, iPrGlb, iStpGrd, LISTS, LUSBT, nStpGrd, real_shift, sigma_p_epsilon
+use caspt2_module, only: CPUSGM, HZERO, IfChol, IFPROP, MaxIt, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, TIOSGM
 use Sigma_Passes, only: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Alloc_Chunk, &
                         Sgm_HCore_Block, Sgm_HCore_Cols, Sgm_HCore_Free, Sgm_HCore_Resdia, Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, &
                         Sgm_Sigma, Sgm_Upper
@@ -889,10 +889,11 @@ subroutine Schur_H_WW_Prepare(iVec,jVec)
   ! columns as MKWWOPH does, on all processes (one-sided gets, then a synchronization), for Schur_H_WW_Dot.
   ! iVec, jVec  in  vector numbers on LURHS
 
+  use BLAS_wrappers, only: ddot_
+
   integer(kind=iwp), intent(in) :: iVec, jVec
   integer(kind=iwp) :: iCase, IIEND, IISTA, iSym, lg_V1, lg_V2, MDVEC, nAS, nIS, NOFF, NSCT
   real(kind=wp), allocatable :: W1(:), W2(:)
-  real(kind=wp), external :: DDot_
 
   HDotWW(:,:) = Zero
   do iCase=iCaseH1,iCaseH2

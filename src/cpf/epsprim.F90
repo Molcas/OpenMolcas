@@ -16,6 +16,7 @@ subroutine EPSPRIM(JSY,INDX,C,S,EPP)
 
 use cpf_global, only: IPRINT, IRC, LSYM, NNS, NVIR
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -25,7 +26,6 @@ real(kind=wp), intent(inout) :: EPP(*)
 integer(kind=iwp) :: I, IIN, INUM, IP, IST, NS1, NSIL
 real(kind=wp) :: T
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 ! VALENCE
 

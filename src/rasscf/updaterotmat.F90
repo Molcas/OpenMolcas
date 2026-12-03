@@ -18,6 +18,7 @@
 subroutine UpdateRotMat(RMat,ExpX,X,lRoots,nSPair)
 
 use Index_Functions, only: iTri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

@@ -59,8 +59,9 @@ module Faroald_RAS
 
 use Faroald_SecQuant, only: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, &
                             Faro_lex_next, Faro_lexrank
-use stdalloc, only: mma_allocate, mma_deallocate
 use Molcas, only: MxGAS
+use BLAS_wrappers, only: dgemm_
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 

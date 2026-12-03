@@ -87,7 +87,6 @@ contains
 ! Since each array has a different size, it has to be done dynamically
 
 subroutine Initialize_Isotopes()
-  use Definitions, only: u6
   integer(kind=iwp) :: Err, i, Lu_iso, Most, n1, n2, NumElem, NumIso, NumNat
   logical(kind=iwp) :: Found
   character(len=180) :: Line

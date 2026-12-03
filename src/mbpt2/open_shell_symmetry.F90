@@ -22,6 +22,7 @@ use MBPT2_Global, only: MBPT2_All_Finite
 use Symmetry_Info, only: Mul
 use Index_Functions, only: nTri_Elem
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Three, Four, Five, Eleven, Half
 use Definitions, only: wp, iwp, u6, RtoB
@@ -508,7 +509,7 @@ subroutine ReadConventional(ierr)
   if (.not. MemoryOK(needed+real(nb,kind=wp)**2+Four)) return
   do g=1,ns
     call mma_allocate(blocks(g)%metric,blocks(g)%np,blocks(g)%np,label='symmetry AO pair metric')
-    blocks(g)%metric = Zero
+    blocks(g)%metric(:,:) = Zero
   end do
   call mma_allocate(buffer,nb*nb+1,label='ORDINT symmetry row')
 
@@ -991,7 +992,7 @@ subroutine TransformPairs(ierr)
     end do
     if (cho) then
       call mma_allocate(blocks(g)%projected,nq,nglobal,label='global symmetry OV vectors')
-      blocks(g)%projected = Zero
+      blocks(g)%projected(:,:) = Zero
       start = blocks(g)%voff+1
       if ((np > 0) .and. (nq > 0) .and. (nlocal > 0)) &
         call DGEMM_('T','N',nq,nlocal,np,One,projection,np,blocks(g)%vectors,np,Zero,blocks(g)%projected(1,start),nq)
@@ -1001,7 +1002,7 @@ subroutine TransformPairs(ierr)
     else
       call mma_allocate(blocks(g)%kernel,nq,nq,label='symmetry OV integral kernel')
       call mma_allocate(work,np,1,label='symmetry metric projection')
-      blocks(g)%kernel = Zero
+      blocks(g)%kernel(:,:) = Zero
       if ((np > 0) .and. (nq > 0)) then
         do q=1,nq
           if (mod(q-1,workers) /= rankid) cycle
@@ -1036,7 +1037,6 @@ function MOIntegral(i,a,spin,j,b,other)
   real(kind=wp) :: MOIntegral
   integer(kind=iwp), intent(in) :: i, a, spin, j, b, other
   integer(kind=iwp) :: g, p, q
-  real(kind=wp), external :: ddot_
   g = Mul(symorb(i),symorb(a))
   MOIntegral = Zero
   if (g /= Mul(symorb(j),symorb(b))) return

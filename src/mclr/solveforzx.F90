@@ -20,6 +20,8 @@ subroutine SolveforzX(zX,AXX,bX)
 use Index_Functions, only: nTri_Elem
 use MCLR_Data, only: ResQaaLag2
 use input_mclr, only: Eps, nRoots
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6

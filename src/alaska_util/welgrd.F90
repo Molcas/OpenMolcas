@@ -29,6 +29,7 @@ subroutine WelGrd( &
 use Center_Info, only: dc
 use Basis_Info, only: ExpB, r0
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6
 
 implicit none

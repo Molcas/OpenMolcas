@@ -14,6 +14,7 @@ subroutine ChoMP2g_ConstrAP(irc,Scr,lScr,typ,iSym,nVec,Ap,lAp,Dens,lDens,factor)
 use Symmetry_Info, only: Mul
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: iAdrOff, lUnit_F, LuVVec, LuWVec, nFro, nMoMo, nOcc, nVir
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
 

@@ -69,9 +69,10 @@ use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
-use Definitions, only: byte, iwp, wp
+use Definitions, only: wp, iwp, byte
 
 implicit none
 private
@@ -151,7 +152,7 @@ subroutine NEVPT2_E4_ZVEC(NLEV,idx2ij,Gact,CI,ZVEC,WRK)
     WRK(:,ibuf) = Zero
     call CI_Epq_Psi(istate,IVLEV,IXLEV,One,CI_Lib_Space(istate)%STSym,CI,WRK(:,ibuf))
     if (ibuf == NZVEC) then
-      !! Finalize the contribution
+      ! Finalize the contribution
       call dgemm_('N','T',MXCI,nxy,ibuf,One,WRK,MXCI,Gact_sort,nxy,Scal,ZVEC,MXCI)
       ibuf = 0
       Scal = One
@@ -227,9 +228,7 @@ subroutine NEVPT2_E4_XVEC(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,ZVEC,XVEC
   call Free_Tsk(ID)
 
 # ifdef _MOLCAS_MPP_
-  if (is_real_par()) then
-    call GADGOP(Xvec(:,:),MXCI*NXVEC,'+')
-  end if
+  if (is_real_par()) call GADGOP(Xvec(:,:),MXCI*NXVEC,'+')
 # endif
 
 end subroutine NEVPT2_E4_XVEC
@@ -615,7 +614,7 @@ subroutine NEVPT2_E4_derivative1(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
   integer(kind=iwp), intent(in) :: iSym0, iSym, NLEV, idx2ij(2,NLEV**2), ij2idx(NLEV,NLEV), ipxysta, ipxyend
   real(kind=wp), intent(in) :: BDERA(:,:), BDERC(:,:)
   real(kind=wp), intent(out) :: Xcont(:,:)
-  integer(kind=iwp) :: ID, ip1, ipxy, iput, issg1, istu, ISUP, isvx, it, itlev, iu, iulev, iv, ivlev, ix, ixlev, iz, izlev, JSUP, &
+  integer(kind=iwp) :: ID, ip1, iput, ipxy, issg1, istu, ISUP, isvx, it, itlev, iu, iulev, iv, ivlev, ix, ixlev, iz, izlev, JSUP, &
                        nlev2, nTask, nxy
   real(kind=wp) :: tmp1, tmp2
 
@@ -809,7 +808,7 @@ subroutine NEVPT2_E4_derivative2(iSym0,iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,B
       issg2 = Mul(isvx,issg3) ! symmetry of <I|EvxEyz|Psi>
       nsgm2 = CI_Lib_Space(istate)%nCSF(issg2)
       nbufxy = nbufxy+1
-      !! see contract2, if symmetries are to be actived
+      ! see contract2, if symmetries are to be actived
       if (issg2 /= iSym) cycle
       iv = CI_Lib_Space(istate)%L2Act(ivlev)
       ix = CI_Lib_Space(istate)%L2Act(ixlev)
@@ -967,7 +966,6 @@ subroutine NEVPT2_E4_Xder1(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Xder,
   integer(kind=iwp) :: ID, ip1, ip2, ipxy, issg1, issg2, istu, isvx, it, iTag_E4, itlev, iu, iulev, iv, ivlev, ix, ixlev, iy, &
                        iylev, nlev2, nsgm1, nsgm2, nTask, nxy
   real(kind=wp), allocatable :: BUF1(:), BUF2(:)
-  real(kind=wp), external :: ddot_
 
   if (NXY_work == NLEV) then
     nxy = ipxyend-ipxysta+1
@@ -1095,7 +1093,7 @@ end subroutine NEVPT2_E4_Xder1
 !-----------------------------------------------------------------------
 
 subroutine NEVPT2_E4_Xder2(iSym,NLEV,idx2ij,ij2idx,ipxysta,ipxyend,BUFT,CI,Gact,Xvec,Xder,Xcont,Xcontder,ZVEC,Zder,CLag,Gder, &
-                            Xtmp)
+                           Xtmp)
 
   integer(kind=iwp), intent(in) :: iSym, NLEV, idx2ij(2,NLEV**2), ij2idx(NLEV,NLEV), ipxysta, ipxyend
   real(kind=wp), intent(inout) :: BUFT(:), ZVEC(:,:), CLag(:), Gder(:,:,:,:), Xtmp(:,:)
@@ -1426,7 +1424,6 @@ subroutine NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
     call GADGOP(XcontG3,nAshT**4,'+')
   end if
 # endif
-
 
   contains
 

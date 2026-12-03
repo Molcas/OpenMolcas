@@ -16,6 +16,7 @@ subroutine OneCenter_ChkDiag(Diag,l_D,Stat,DoPrint)
 
 use Cholesky, only: iRS2F, nBasT, nnBstRT
 use Molcas, only: LenIn, MaxBfn
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -28,7 +29,6 @@ integer(kind=iwp) :: ia, ib, krs
 real(kind=wp) :: Err(4)
 character(len=LenIn+8) :: BName(maxbfn)
 character(len=LenIn) :: ctmp1, ctmp2
-real(kind=wp), external :: dDot_
 
 call Get_cArray('Unique Basis Names',BName,(LenIn+8)*nBasT)
 

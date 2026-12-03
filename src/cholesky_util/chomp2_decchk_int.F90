@@ -18,6 +18,7 @@ subroutine ChoMP2_DecChk_Int(irc,lUnit,Col,Nai,Nbj,ibj1,NumVec,Work,lWork,Fac)
 !          vectors on file (unit: lUnit)
 !          vectors from MP2 decomposition).
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

@@ -19,6 +19,7 @@ use SpinAV, only: Do_SpinAV, DSc
 use UnixInfo, only: ProgName
 use define_af, only: AngTp, iTabMx
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

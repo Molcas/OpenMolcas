@@ -23,6 +23,7 @@ subroutine Do_Lebedev(L_Eff,mPt,R,Sym)
 
 use nq_Grid, only: Pax
 use Lebedev_quadrature, only: available_table, ld_by_rule, order_table
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Four, Pi
 use Definitions, only: wp, iwp, u6

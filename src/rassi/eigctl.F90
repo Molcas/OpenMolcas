@@ -30,6 +30,7 @@ use mh5, only: mh5_put_dset
 use Cntrl, only: IfTDM, IfTrD1
 use RASSIWfn, only: wfn_SFS_Coef, wfn_SFS_Energy, WFN_SFS_TM
 #endif
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Six, Nine, Ten, Half, Quart, OneHalf, Pi, auTocm, auToeV, auTofs, c_in_au, Debye
 use Definitions, only: wp, iwp, u6
@@ -73,7 +74,6 @@ real(kind=wp), parameter :: AU2REDR = 200.0_wp*Debye, DLT = 1.0e-18_wp, ONEOVER1
                             ONEOVER30C = ONEOVER10C/Three, ONEOVER6C2 = One/(Six*c_in_au**2), ONEOVER9C2 = One/(Nine*c_in_au**2), &
                             Two3rds = Two/Three, TWOOVERM45C = -Two/(45.0_wp*c_in_au**2)
 integer(kind=iwp), external :: cho_x_gettol, IsFreeUnit
-real(kind=wp), external :: DDOt_
 
 DIAGONAL = .true.
 

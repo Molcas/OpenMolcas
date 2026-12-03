@@ -57,6 +57,7 @@ use OFEmbed, only: Do_OFemb, FMaux, OFE_first, Rep_EN
 use rctfld_module, only: lRF
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -72,7 +73,6 @@ character(len=8) :: Label
 logical(kind=iwp) :: Dff, Do_DFT, Do_ESPF, First, Found
 real(kind=wp), allocatable :: Tmp0(:), Tmp1(:), Tmp2(:), Tmp3(:), Tmp4(:), Tmp5(:), Tmp6(:), Tmp7(:), TmpFckI(:), Tmpx(:), &
                               Tmpz(:), X0(:), X1(:), X2(:), X3(:)
-real(kind=wp), external :: dDot_
 
 ! Local print level (if any)
 IPRLEV = IPRLOC(3)

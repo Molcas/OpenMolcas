@@ -15,6 +15,7 @@
 subroutine OLagTrf(mode,iSym,NBSQT,CMO,DPT2,DPT2AO,WRK)
 
 use caspt2_module, only: NBAS, NDEL, NFRO, NORB
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 

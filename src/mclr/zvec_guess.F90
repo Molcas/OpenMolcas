@@ -23,6 +23,7 @@
 
 module ZVec_Guess
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -152,7 +153,6 @@ subroutine ZG_Load(Kappa,CIT,Xvec,CI,Found,Method)
   character(len=8) :: Label
   real(kind=wp), allocatable :: CIOld(:), CITOld(:), CMOOld(:), Kf(:), Kn(:), KapOld(:), O(:,:), S(:), Sq(:), T(:), Tmp(:), &
                                 Tmp2(:), XOld(:,:), X(:,:)
-  real(kind=wp), external :: DDot_
 
   iMeth = 0
   if (present(Method)) iMeth = Method

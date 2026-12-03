@@ -20,6 +20,7 @@ subroutine PriMO_Localisation(Header,PrOcc,PrEne,ThrOcc,ThrEne,nSym,nBas,nOrb,Nm
 !
 ! F. Aquilante, Nov 2011   (Print only non-deleted orbitals)
 
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

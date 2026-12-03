@@ -712,7 +712,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         read(Line,*,iostat=iError) nStates
         if (iError /= 0) call IOError(Line)
         call mma_allocate(Input%Heff,nStates,nStates,label='Heff')
-        Input%Heff = Zero
+        Input%Heff(:,:) = Zero
         do i=1,nStates
           if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
           call mma_allocate(dLine,len(Line),label='dLine')

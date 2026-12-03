@@ -31,6 +31,9 @@ module OptMod
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
 use LinAlg, only: Dool_MULA, factor, PolFit
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three, Four, Six, Half, deg2rad
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -71,9 +74,6 @@ subroutine PotFit(nterm,nvar,ndata,ipow,var,yin,coef,x,nOsc,energy,grad,Hess,D3,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
   use RandomMod, only: Ranmar, Rmarin
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: nterm, nvar, ndata, iPow(nterm,nvar), nOsc, max_term, l_Hess_1, l_Hess_2, l_D
   real(kind=wp), intent(in) :: var(ndata,nvar), yin(ndata)
@@ -253,10 +253,6 @@ subroutine Optimize(ipow,var,coef,x,energy,Hess,nterm,nvar,ndata)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two
-  use Definitions, only: wp, iwp, u6
-
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar), ndata
   real(kind=wp), intent(in) :: var(ndata,nvar), coef(nterm,1)
   real(kind=wp), intent(out) :: x(nvar), energy, Hess(nterm,nvar)
@@ -358,10 +354,6 @@ subroutine var_to_qvar(var,qvar,ref,qref,alpha,trfName,ndata,nvar)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, deg2rad
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: ndata, nvar
   real(kind=wp), intent(in) :: var(ndata,nvar)
@@ -476,10 +468,6 @@ subroutine x_to_qvar(x,ref,qref,alpha,trfName,nDimX)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: nDimX
   real(kind=wp), intent(inout) :: x(nDimX), alpha(nDimx)
   real(kind=wp), intent(in) :: ref(nDimX), qref(nDimX)
@@ -550,10 +538,6 @@ subroutine qvar_to_var(x,grad,Hess,D3,D4,ref,qref,trfName,alpha,nvar)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Three, Four, Six
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: nvar
   real(kind=wp), intent(inout) :: x(nvar), grad(nvar), Hess(nvar,nvar), D3(nvar,nvar,nvar), D4(nvar,nvar,nvar,nvar)
@@ -762,9 +746,6 @@ subroutine funcval(x,coef,ipow,fval,nterm,nvar)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar)
   real(kind=wp), intent(in) :: x(nvar), coef(nterm)
   real(kind=wp), intent(out) :: fval
@@ -791,9 +772,6 @@ subroutine gradient(x,coef,ipow,grad,nterm,nvar)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar)
   real(kind=wp), intent(in) :: x(nvar), coef(nvar)
@@ -835,9 +813,6 @@ subroutine Hessian(x,coef,ipow,Hess,nterm,nvar)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar)
   real(kind=wp), intent(in) :: x(nvar), coef(nvar)
@@ -887,9 +862,6 @@ subroutine thirdDer(x,coef,ipow,D3,nterm,nvar)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar)
   real(kind=wp), intent(in) :: x(nvar), coef(nvar)
@@ -952,9 +924,6 @@ subroutine fourthDer(x,coef,ipow,D4,nterm,nvar)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar)
   real(kind=wp), intent(in) :: x(nvar), coef(nvar)
@@ -1049,9 +1018,6 @@ subroutine ShiftHess(Hess,shift,nDim,nDim2)
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
   use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nDim, nDim2
   real(kind=wp), intent(inout) :: Hess(nDim,nDim2)

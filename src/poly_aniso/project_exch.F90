@@ -17,6 +17,7 @@ subroutine project_exch(N1,N2,S1,S2,M1,M2,E1,E2,HEXCH,Jpar,Jc)
 ! M1, M2 : magnetic moment matrices on each site
 ! HEXCH, HEXCH2, HEXCH3  : exchange hamiltonian
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp, u6

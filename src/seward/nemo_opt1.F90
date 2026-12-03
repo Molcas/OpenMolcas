@@ -139,7 +139,7 @@ end do
 !                                                                      *
 ! Close ONEINT and re-open ONEREL
 
-nBas_Cont(:) = nBas
+nBas_Cont(:) = nBas(:)
 
 iOpt = 0
 call ClsOne(iRC,iOpt)

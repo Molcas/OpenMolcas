@@ -18,6 +18,7 @@ use Basis_Info, only: nBas
 use pso_stuff, only: CMO, G1, nDens
 use Symmetry_Info, only: nIrrep
 use Etwas, only: nAsh, nIsh
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

@@ -33,6 +33,7 @@ subroutine OvrGrd( &
 use Her_RW, only: HerR, HerW, iHerR, iHerW
 use Center_Info, only: dc
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6
 
 implicit none

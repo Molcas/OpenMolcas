@@ -26,6 +26,7 @@ use Index_Functions, only: nTri_Elem
 use MCLR_Data, only: ipMat, ISTATE, nDens
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas, ntAsh
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -36,7 +37,6 @@ integer(kind=iwp), intent(in) :: ieState
 integer(kind=iwp) :: iS, nG1
 real(kind=wp) :: dejdw
 real(kind=wp), allocatable :: G1q(:), G1r(:), G2r(:), Q(:), T(:)
-real(kind=wp), external :: DDot_
 
 ng1 = nTri_Elem(ntash)
 

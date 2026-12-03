@@ -14,12 +14,12 @@
 
 subroutine Cho_PrtSt(Vec,lVec,Stat)
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: lVec
 real(kind=wp), intent(in) :: Vec(lVec), Stat(7)
-real(kind=wp), external :: dDot_
 
 write(u6,'(/,1X,A,I15)') 'No. of elements: ',lVec
 write(u6,'(1X,A,ES15.6)') 'Frobenius norm : ',sqrt(dDot_(lVec,Vec,1,Vec,1))

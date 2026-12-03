@@ -15,6 +15,7 @@
 subroutine testconv2_cvb(close2conv,converged,wrongstat,act,zz,step,grad,npr,eigmn,eigmx,eigmna,nposeig,nnegeig)
 
 use casvb_global, only: dfx, dx, formAD, grd, ipr, sgn, singul, zzmax, zzmin
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -25,7 +26,6 @@ real(kind=wp), intent(in) :: act, zz, step(npr), grad(npr), eigmn, eigmx, eigmna
 integer(kind=iwp) :: idum, mm
 real(kind=wp) :: grad_amx, grad_nrm, grad_rms, step_amx, step_nrm, step_rms
 logical(kind=iwp) :: close_old, correct_index, dfx_is_small, grad_is_small, step_is_small, zz_ok
-real(kind=wp), external :: dnrm2_
 
 close_old = close2conv
 

@@ -14,6 +14,7 @@ subroutine DMATRIX(E,F,Z,IPRINT)
 ! OF THE STEVENS OPERATORS OF ORDER 2 (ES AND FS) AND DIAGONALIZES IT
 ! TO OBTAIN THE MAIN ANISOTROPY AXES
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 

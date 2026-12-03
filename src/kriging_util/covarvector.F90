@@ -18,7 +18,7 @@ use kriging_mod, only: cv, cvMatFder, cvMatSder, cvMatTder, dl, Index_PGEK, l, n
 use kriging_mod, only: m_t
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Two, Three
+use Constants, only: Zero, Two, Three
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -129,9 +129,6 @@ call mma_deallocate(diffxk)
 contains
 
 subroutine defdlrl()
-
-  use Constants, only: Zero
-  use Definitions, only: iwp
 
   integer(kind=iwp) :: i, j
 

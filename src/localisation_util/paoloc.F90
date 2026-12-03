@@ -138,7 +138,7 @@ Normalize = .true.
 call GetRawPAOs(R%A0,CMO,nBas,nOrb,nOcc,nVir,nSym,Normalize)
 
 if (Level == 1) then
-  PAO(1:size(R%A0)) = R%A0
+  PAO(1:size(R%A0)) = R%A0(:)
   call FreeMem()
   return
 end if

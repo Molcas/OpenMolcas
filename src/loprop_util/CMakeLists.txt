@@ -34,7 +34,6 @@ set (sources
      localize_loprop.F90
      localize_loprop_drv.F90
      loprop.F90
-     loprop_arrays.F90
      loprop_print.F90
      lowdin_lp.F90
      min_mult_error.F90

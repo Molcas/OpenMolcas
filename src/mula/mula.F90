@@ -38,6 +38,7 @@ use MatElMod, only: SetUpHMat
 use OptMod, only: PotFit
 use TabMod, only: MakeTab2, TabDim
 use VibMod, only: CalcG, CalcGdbleprime, CalcGprime, CalcS, Int_to_Cart1, TransEnergy, VibFreq
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxINT
 use Constants, only: Zero, One, Half, auTocm
 use Definitions, only: wp, iwp, u5, u6, ItoB

@@ -21,6 +21,7 @@
 subroutine RotGD(GD,R,nGD,lRoots,NAC2)
 
 use CMS, only: RGD
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

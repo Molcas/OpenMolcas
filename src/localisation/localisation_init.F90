@@ -17,8 +17,9 @@ subroutine localisation_init()
 
 use Localisation_globals, only: AnaAtom, AnaDomain, AnalyseLoc, Analysis, AnaNrm, AnaPAO, AnaPAO_Save, ChargeType, ChoStart, &
                                 DoCNOs, DoDomain, EvalER, getIMmldn, inpOptMeth, iWave, LocCanOrb, LocModel, LocNatOrb, LocPAO, &
-                                Maximisation, MoldMod, nConstr, nFro, NMxIter, nOrb2Loc, nSym, OptMeth, Order, PrintMOs, Skip, &
-                                Test_Localisation, ThrDomain, ThrGrad, ThrPairDomain, ThrRot, Thrs, Timing, useFH, Wave
+                                LocVVHV, LocVVO, Maximisation, MoldMod, nConstr, nFro, NMxIter, nOrb2Loc, nSym, OptMeth, Order, &
+                                PrintMOs, Skip, Test_Localisation, ThrDomain, ThrGrad, ThrPairDomain, ThrRot, Thrs, Timing, useFH, &
+                                Wave
 use Constants, only: Ten
 use Definitions, only: wp
 
@@ -55,6 +56,8 @@ Timing = .true.
 EvalER = .false.
 Order = .false.
 LocPAO = .false.
+LocVVO = .false.
+LocVVHV = .false.
 AnaPAO = .false.
 AnaPAO_Save = AnaPAO
 DoDomain = .false.

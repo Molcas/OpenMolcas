@@ -15,6 +15,7 @@ use Fock_util_global, only: Estimate, Update
 use Cholesky, only: timings
 use Data_structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Fock_Builder, only: Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,6 @@ real(kind=wp) :: ChFracMem, dmpk, FactXI
 type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 !character(len=80) :: KSDFT
 real(kind=wp), allocatable :: Dm1(:), Dm2(:)
-real(kind=wp), external :: ddot_ !, Get_ExFac
 
 timings = .false.
 Estimate = .false.
