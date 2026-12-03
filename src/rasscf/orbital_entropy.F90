@@ -457,7 +457,11 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
       '   (sym,r,s =',SymA(iMax(2)/(nLev+1)),OrbA(iMax(2)/(nLev+1)),OrbA(mod(iMax(2),nLev+1)),')'
     write(u6,'(6X,A,F17.10,A,F17.10,A,I3,2I7,A)') '  spatial             ',gNorm(3),'   max',gMax(3), &
       '   (sym,r,s =',SymA(iMax(3)/(nLev+1)),OrbA(iMax(3)/(nLev+1)),OrbA(mod(iMax(3),nLev+1)),')'
-    if (Record) call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,4)
+    ! check value only in the natural orbitals (EntNO): at the optimized orbitals
+    ! the gradient norms are converged values of order 1e-4 (the CSF optimization
+    ! stops at 0.2% of I_tot), ill-defined as check values (they vary from run to
+    ! run in parallel); SHANNON_OPT and the entropies are recorded there
+    if (Record .and. EntNO) call Add_Info('SHANNON_GRAD',[gNorm(1),gNorm(3)],2,4)
 
     call mma_deallocate(Gx)
     call mma_deallocate(Sgm)

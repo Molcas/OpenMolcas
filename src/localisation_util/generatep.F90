@@ -19,7 +19,7 @@ subroutine GenerateP(cMO,nBasis,nOrb2Loc,nAtoms,PA)
 !    - October 6, 2005 (Thomas Bondo Pedersen):
 !      Reduce operation count and use BLAS.
 
-use Localisation_globals, only: BName, ChargeType, nBas_per_Atom, nBas_Start, Ovlp, Ovlp_sqrt
+use Localisation_globals, only: BName, ChargeType, IAO_Proj, nBas_per_Atom, nBas_Start, nIAO_per_Atom, nIAO_Start, Ovlp, Ovlp_sqrt
 use Molcas, only: LenIn
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -29,10 +29,10 @@ implicit none
 integer(kind=iwp), intent(in) :: nBasis, nOrb2Loc, nAtoms
 real(kind=wp), intent(in) :: cMO(nBasis,*)
 real(kind=wp), intent(out) :: PA(nOrb2Loc,nOrb2Loc,nAtoms)
-integer(kind=iwp) :: iAt, iMO_s, iMO_t
+integer(kind=iwp) :: iAt, iMO_s, iMO_t, nIAO
 real(kind=wp) :: PAst, PAts
 character(len=LenIn+8) :: PALbl
-real(kind=wp), allocatable :: lowdin_prod(:,:), SBar(:,:)
+real(kind=wp), allocatable :: iao_prod(:,:), lowdin_prod(:,:), SBar(:,:)
 logical(kind=iwp), parameter :: Debug_generatep = .false.
 
 select case (ChargeType)
@@ -112,6 +112,39 @@ select case (ChargeType)
       end do
     end if
     call mma_deallocate(lowdin_prod)
+
+  case (3) ! IAO framework (intrinsic bond orbitals, Knizia 2013)
+    nIAO = size(IAO_Proj,1)
+    call mma_Allocate(iao_prod,nIAO,nOrb2Loc,Label='iao_prod')
+
+    ! compute (iao_prod)_{k,s} = sum_{nu} (A^T S)_{k,nu} (C)_{nu,s},
+    ! i.e. the coefficients of orbital s in the orthonormal IAO basis
+    call DGEMM_('N','N',nIAO,nOrb2Loc,nBasis, &
+                One,IAO_Proj,nIAO, &
+                cMO,nBasis, &
+                Zero,iao_prod,nIAO)
+
+    do iAt=1,nAtoms
+      if (nIAO_per_Atom(iAt) > 0) then
+        call DGEMM_('T','N',nOrb2Loc,nOrb2Loc,nIAO_per_Atom(iAt), &
+                    One,iao_prod(nIAO_Start(iAt),1),nIAO, &
+                    iao_prod(nIAO_Start(iAt),1),nIAO, &
+                    Zero,PA(:,:,iAt),nOrb2Loc)
+      else
+        PA(:,:,iAt) = Zero
+      end if
+    end do
+
+    if (Debug_generatep) then
+      write(u6,*) 'In GenerateP'
+      write(u6,*) '------------'
+      call RecPrt('iao_prod',' ',iao_prod,nIAO,nOrb2Loc)
+      do iAt=1,nAtoms
+        PALbl = 'PA__'//BName(nBas_Start(iAt))(1:LenIn)
+        call RecPrt(PALbl,' ',PA(:,:,iAt),nOrb2Loc,nOrb2Loc)
+      end do
+    end if
+    call mma_deallocate(iao_prod)
 
 end select
 
