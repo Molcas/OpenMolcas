@@ -35,6 +35,7 @@ do
     call int_cvb(nel_fr(nfrag),1,nread,1)
     nMs_fr(nfrag) = 0
     nS_fr(nfrag) = 0
+    nconf_fr(nfrag) = 0
     nalf_fr(1,nfrag) = 0
     nbet_fr(1,nfrag) = 0
     i2s_fr(1,nfrag) = -1
