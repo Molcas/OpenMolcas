@@ -16,10 +16,10 @@ module fcidump_transformations
 
 use Orbital_Spaces, only: nAsh, nBas, nSym, ntot1, ntot2
 use CI_Input, only: nActEl
-use rasscf_global, only: nAc, nAcPar, Emy
+use rasscf_global, only: Emy, nAc, nAcPar
 use index_symmetry, only: one_el_idx_flatten
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -47,7 +47,7 @@ subroutine get_orbital_E(actual_iter,DIAF,orbital_energies)
   real(kind=wp), intent(in) :: DIAF(:)
   real(kind=wp), intent(out) :: orbital_energies(:)
 
-  orbital_energies = Zero
+  orbital_energies(:) = Zero
   if ((0 <= actual_iter) .or. (actual_iter <= 1)) then
     call read_orbital_energies(nSym,nBas,orbital_energies)
   else
@@ -58,14 +58,12 @@ subroutine get_orbital_E(actual_iter,DIAF,orbital_energies)
 
   subroutine read_orbital_energies(nSym,nBas,orbital_energies)
 
-    use Definitions, only: u6
-
     integer(kind=iwp), intent(in) :: nSym, nBas(:)
     real(kind=wp), intent(inout) :: orbital_energies(:)
     integer(kind=iwp) :: err, iDummy(1)
     real(kind=wp) :: Dummy(1)
-    character(len=80) :: VecTit
     logical(kind=iwp) :: okay
+    character(len=80) :: VecTit
     integer(kind=iwp), parameter :: LuInpOrb = 10
     character(len=*), parameter :: FnInpOrb = 'INPORB'
 
@@ -112,7 +110,7 @@ subroutine fold_Fock(CMO,D1I_AO,D1A_AO,D1S_MO,F_In,folded_Fock)
 
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  real(kind=wp), intent(in) :: CMO(nTot2), D1A_AO(nTot2), D1I_AO(nTot2), D1S_MO(nAcPar)
+  real(kind=wp), intent(in) :: CMO(nTot2), D1I_AO(nTot2), D1A_AO(nTot2), D1S_MO(nAcPar)
   real(kind=wp), intent(inout) :: F_In(nTot1)
   real(kind=wp), intent(out) :: folded_Fock(nAcPar)
   integer(kind=iwp) :: i, n

@@ -11,7 +11,7 @@
 
 module Input_RAS
 
-use Definitions, only: iwp
+use Definitions, only: iwp, u6
 
 implicit none
 private
@@ -59,8 +59,6 @@ pure function Key(Keyword)
 end function Key
 
 subroutine SetKey(Keyword,Val)
-
-  use Definitions, only: u6
 
   character(len=*), intent(in) :: Keyword
   logical(kind=iwp), intent(in) :: Val

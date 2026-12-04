@@ -15,6 +15,14 @@
 
 module Shannon_Start_Mod
 
+use Index_Functions, only: iTri, nTri_Elem
+use rasscf_global, only: ECAS, IADR15, lRoots, NACPAR
+use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ShanMode, Shannon_Record, SpD, SpG, Started, StepStat, TrackOnly, TrkConv, TShan
+use Orbital_Spaces, only: NASH, NSYM, NTOT, NTOT2
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -44,12 +52,6 @@ contains
 !> previous sweep reached the cap.
 subroutine Shannon_Start(CMO,OCC,DMAT,nConf,Iter)
 
-  use Shannon_Monitor, only: TShan
-  use Orbital_Spaces, only: NTOT, NTOT2
-  use rasscf_global, only: NACPAR
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
-
   real(kind=wp), intent(inout) :: CMO(NTOT2), DMAT(NACPAR)
   real(kind=wp), intent(_IN_) :: OCC(NTOT)
   integer(kind=iwp), intent(in) :: nConf, Iter
@@ -68,29 +70,21 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
 
   use CI_Lib_Info, only: CI_Lib_Space
   use CI_Lib_Checks, only: CI_Basis_To_File, CI_File_To_Basis
-  use Shannon_Optimize_Mod, only: Shannon_Core
   use MCSCF_Optimizer, only: SX_Reset_QN
-  use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ShanMode, Shannon_Record, SpD, SpG, Started, StepStat, TrackOnly, TrkConv
   use wadr, only: PMAT
   use CI_Input, only: NACTEL, STSYM
-  use Index_Functions, only: iTri
   use input_ras, only: Key
-  use rasscf_global, only: ECAS, IADR15, lRoots, NACPAR
   use rasscf_files, only: JOBIPH
-  use Orbital_Spaces, only: NTOT, NTOT2
 # ifdef _HDF5_
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_mocoef
 # endif
   use BLAS_wrappers, only: dgemm_
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Half
-  use Definitions, only: wp, iwp, u6
 
   real(kind=wp), intent(inout) :: CMO(NTOT2), DMAT(NACPAR)
   real(kind=wp), intent(_IN_) :: OCC(NTOT)
   integer(kind=iwp), intent(in) :: nConf, Iter
-  integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev, nRep
+  integer(kind=iwp) :: a, b, i, iDisk, iMode, j, nLev_, nRep
   real(kind=wp) :: x
   character(len=40) :: Tag
   real(kind=wp), allocatable :: CIb(:), CIf(:), CIn(:), CMOn(:), CMOr(:), Dsq(:,:), DU(:,:), U(:,:), Uc(:,:), Ur(:,:)
@@ -120,8 +114,8 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     if (Iter == 1) write(u6,'(6X,A)') 'SHANnon: the starting orbitals are optimized for a single root only; skipped.'
     return
   end if
-  nLev = CI_Lib_Space(iState)%nLev
-  if (nLev < 2) then
+  nLev_ = CI_Lib_Space(iState)%nLev
+  if (nLev_ < 2) then
     TrkConv = .true.
     return
   end if
@@ -146,7 +140,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   call mma_allocate(CIf,nConf,Label='CIf')
   call mma_allocate(CIn,nConf,Label='CIn')
   call mma_allocate(CMOn,NTOT2,Label='CMOn')
-  call mma_allocate(U,nLev,nLev,Label='U')
+  call mma_allocate(U,nLev_,nLev_,Label='U')
 
   ! the CI vector of this iteration (basis of the CI back end) -> file order
   iDisk = IADR15(4)
@@ -187,15 +181,15 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     nRep = 1
     if (TrackOnly .and. (ShanMode == 0) .and. (abs(ECAS-EPrev) < ThrExch)) then
       call mma_allocate(CMOr,NTOT2,Label='CMOr')
-      call mma_allocate(Ur,nLev,nLev,Label='Ur')
-      call mma_allocate(Uc,nLev,nLev,Label='Uc')
+      call mma_allocate(Ur,nLev_,nLev_,Label='Ur')
+      call mma_allocate(Uc,nLev_,nLev_,Label='Uc')
       do while ((nRep < MxRep) .and. (StepStat(4) >= TrkCap-TrkTol))
         nRep = nRep+1
         CIf(:) = CIn(:)
         CMOr(1:NTOT2) = CMOn(1:NTOT2)
         call Shannon_Core(iState,STSYM,CIf,nConf,CMOr,2,CIn,CMOn,Ur)
         ! C_new = C U U_r
-        call DGEMM_('N','N',nLev,nLev,nLev,One,U,nLev,Ur,nLev,Zero,Uc,nLev)
+        call DGEMM_('N','N',nLev_,nLev_,nLev_,One,U,nLev_,Ur,nLev_,Zero,Uc,nLev_)
         U(:,:) = Uc(:,:)
       end do
       call mma_deallocate(Uc)
@@ -232,17 +226,17 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   ! symmetry-blocked as RASSCF keeps it after the CI step (one triangle per
   ! irrep, DBLOCK); U rotates only within irreps, so the blocks are read and
   ! written in place (D_Index) and the elements between irreps stay zero
-  call mma_allocate(Dsq,nLev,nLev,Label='Dsq')
-  call mma_allocate(DU,nLev,nLev,Label='DU')
-  do i=1,nLev
+  call mma_allocate(Dsq,nLev_,nLev_,Label='Dsq')
+  call mma_allocate(DU,nLev_,nLev_,Label='DU')
+  do i=1,nLev_
     do j=1,i
       Dsq(i,j) = D_Elem(i,j)
       Dsq(j,i) = Dsq(i,j)
     end do
   end do
-  call DGEMM_('N','N',nLev,nLev,nLev,One,Dsq,nLev,U,nLev,Zero,DU,nLev)
-  call DGEMM_('T','N',nLev,nLev,nLev,One,U,nLev,DU,nLev,Zero,Dsq,nLev)
-  do a=1,nLev
+  call DGEMM_('N','N',nLev_,nLev_,nLev_,One,Dsq,nLev_,U,nLev_,Zero,DU,nLev_)
+  call DGEMM_('T','N',nLev_,nLev_,nLev_,One,U,nLev_,DU,nLev_,Zero,Dsq,nLev_)
+  do a=1,nLev_
     do b=1,a
       if (D_Index(a,b) == 0) cycle
       x = Dsq(a,b)
@@ -266,19 +260,19 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   subroutine Spatial_RDMs()
     integer(kind=iwp) :: ij, kl, p, q, r, s
     real(kind=wp) :: Dev, Fact, Trc, Y
-    call mma_allocate(SpD,nLev,nLev,Label='SpD')
-    call mma_allocate(SpG,nLev,nLev,nLev,nLev,Label='SpG')
-    do p=1,nLev
+    call mma_allocate(SpD,nLev_,nLev_,Label='SpD')
+    call mma_allocate(SpG,nLev_,nLev_,nLev_,nLev_,Label='SpG')
+    do p=1,nLev_
       do q=1,p
         SpD(p,q) = D_Elem(p,q)
         SpD(q,p) = SpD(p,q)
       end do
     end do
-    do p=1,nLev
-      do q=1,nLev
+    do p=1,nLev_
+      do q=1,nLev_
         ij = iTri(p,q)
-        do r=1,nLev
-          do s=1,nLev
+        do r=1,nLev_
+          do s=1,nLev_
             kl = iTri(r,s)
             Fact = Half
             if ((ij >= kl) .and. (r == s)) Fact = One
@@ -289,17 +283,17 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
       end do
     end do
     Trc = Zero
-    do p=1,nLev
-      do r=1,nLev
+    do p=1,nLev_
+      do r=1,nLev_
         Trc = Trc+SpG(p,p,r,r)
       end do
     end do
     SpG(:,:,:,:) = SpG(:,:,:,:)*real(NACTEL*(NACTEL-1),kind=wp)/Trc
     Dev = Zero
-    do p=1,nLev
-      do q=1,nLev
+    do p=1,nLev_
+      do q=1,nLev_
         Y = -real(NACTEL-1,kind=wp)*SpD(p,q)
-        do r=1,nLev
+        do r=1,nLev_
           Y = Y+SpG(p,q,r,r)
         end do
         Dev = max(Dev,abs(Y))
@@ -313,8 +307,6 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   !> it after the CI step: one lower triangle per irrep, the irreps in order
   !> (DBLOCK); 0 if p and q are in different irreps
   function D_Index(p,q) result(k)
-    use Index_Functions, only: nTri_Elem
-    use Orbital_Spaces, only: NASH, NSYM
     integer(kind=iwp), intent(in) :: p, q
     integer(kind=iwp) :: k
     integer(kind=iwp) :: iA, iSym, kOff
@@ -353,11 +345,6 @@ end subroutine Shannon_Start_Step
 !> start (Pipek-Mezey + Shannon) again, since the restored orbitals may be
 !> those from before it.
 subroutine Shannon_Restored(CMO,ECAS_R)
-
-  use Shannon_Monitor, only: CMOTrk, EPrev, HaveTrk, ShanMode, SpD, SpG, Started, TrackOnly, TrkConv
-  use Orbital_Spaces, only: NTOT2
-  use stdalloc, only: mma_deallocate
-  use Definitions, only: wp, u6
 
   real(kind=wp), intent(in) :: CMO(NTOT2), ECAS_R
 

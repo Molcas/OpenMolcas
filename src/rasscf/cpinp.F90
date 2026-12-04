@@ -18,9 +18,8 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp), intent(out) :: LUnit, iRC
 integer(kind=iwp) :: istatus, LUSpool
-character(len=180) :: line
+character(len=180) :: line, line2
 character :: ch
-character(len=180) :: line2
 integer(kind=iwp), external :: IsFreeUnit
 #include "warnings.h"
 
@@ -50,7 +49,7 @@ LUnit = 99
 LUnit = IsFreeUnit(LUnit)
 call Molcas_Open(LUnit,'CleanInput')
 ! Copy only the relevant lines of input:
-line = ' '
+line = ''
 line(1:7) = '&RASSCF'
 write(LUnit,'(A180)') line
 do
@@ -65,7 +64,7 @@ do
     line2 = line
     call upcase(line2(1:4))
     if (line2(1:4) == 'ENDO') then
-      line = ' '
+      line = ''
       line(1:12) = 'End of Input'
       write(LUnit,'(A180)') line
       exit
@@ -77,7 +76,5 @@ do
   if (line(1:12) == 'END OF INPUT') exit
 end do
 call close_luspool(LUSpool)
-
-return
 
 end subroutine cpinp

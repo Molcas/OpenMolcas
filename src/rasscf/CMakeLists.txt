@@ -64,7 +64,7 @@ set (sources
      fckpt2.F90
      fmat.F90
      fock.F90
-     generic_CI.F90
+     generic_ci.F90
      getddgmat.F90
      getgdmat.F90
      guess.F90
@@ -83,15 +83,15 @@ set (sources
      mkcrvec.F90
      mkproj.F90
      mod_p2.F90
-     natorb_rasscf.F90
      native_ci_solver.F90
+     natorb_rasscf.F90
      neworb_rasscf.F90
      nstateopt.F90
      nstateopt2.F90
      opnfls_rasscf.F90
      optoneangle.F90
      optoneangle2.F90
-     orbital_entropy.F90
+     orbital_entropy_mod.F90
      ortho1.F90
      ortho2.F90
      ortho_rasscf.F90
@@ -123,16 +123,18 @@ set (sources
      setpos.F90
      setprlev.F90
      sgfcin.F90
+     shannon_core.F90
      shannon_monitor.F90
      shannon_optimize.F90
      shannon_start.F90
      shannon_trunc.F90
+     shannon_trunc_rot.F90
+     sigvec.F90
      so_ah_step.F90
      so_check.F90
      so_dense.F90
      so_integrals.F90
      so_wmk_step.F90
-     sigvec.F90
      sphpur.F90
      spin_correlation.F90
      spinorb.F90

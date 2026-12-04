@@ -18,11 +18,11 @@
 module fcidump
 
 use rasscf_global, only: nacpar
-use Orbital_Spaces, only: nTot, nTot1, nTot2
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot, nTot1, nTot2
 use fcidump_tables, only: fill_2ElInt, fill_fock, fill_orbitals, FockTable, mma_allocate, mma_deallocate, OrbitalTable, &
                           TwoElIntTable
 use fcidump_transformations, only: fold_Fock, get_orbital_E
-use fcidump_reorder, only: reorder
+use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup, reorder
 use fcidump_dump, only: dump_ascii, dump_fort55, dump_hdf5
 use Definitions, only: wp, iwp
 
@@ -37,8 +37,6 @@ public :: cleanup, DmpMode, DumpOnly, make_fcidumps, transform
 contains
 
 subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,core_energy,permutation,fort55_path)
-
-  use Orbital_Spaces, only: nSym, nAsh
 
   character(len=*), intent(in) :: ascii_path, h5_path
   real(kind=wp), intent(in) :: orbital_energies(:), folded_Fock(:), TUVX(:), core_energy
@@ -104,9 +102,6 @@ end subroutine make_fcidumps
 !>   permutation(i) = new position (1-based) of original orbital i.
 subroutine energy_sort_permutation(orbital_energies,permutation)
 
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym
-  use Definitions, only: wp, iwp
-
   real(kind=wp), intent(in) :: orbital_energies(:)
   integer(kind=iwp), intent(out) :: permutation(:)
   integer(kind=iwp) :: cnt, i, isym, j, nmo, offset
@@ -167,8 +162,6 @@ subroutine transform(actual_iter,CMO,DIAF,D1I_AO,D1A_AO,D1S_MO,F_IN,orbital_E,fo
 end subroutine transform
 
 subroutine cleanup()
-
-  use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup
 
   call fcidump_reorder_cleanup()
 

@@ -290,7 +290,7 @@ if (iFinal == 1) call FOCKOC(Q,F,CMO)
 
 if (IPRLEV >= DEBUG) then
   write(u6,*)
-  write(u6,*) ' >>> Exit Fock <<< '
+  write(u6,*) ' >>> Exit Fock <<<'
   write(u6,*)
 end if
 

@@ -48,6 +48,4 @@ end do
 !write(u6,*) 'GD matrix after rotation'
 !call RecPrt(' ',' ',GD,lRoots2,NAC2)
 
-return
-
 end subroutine RotGD
