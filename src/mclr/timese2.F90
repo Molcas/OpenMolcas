@@ -38,7 +38,7 @@ call mma_allocate(Sc2,nDens,Label='Sc2')
 call mma_allocate(Sc3,nDens,Label='Sc3')
 call mma_allocate(Temp3,nDens,Label='Temp3')
 call mma_allocate(Temp4,nDens,Label='Temp4')
-if (.not. InvSCF) ISR%Ap = Zero
+if (.not. InvSCF) ISR%Ap(:,:) = Zero
 
 if (doDMRG) then ! yma
   nash(:) = RGras2(:)

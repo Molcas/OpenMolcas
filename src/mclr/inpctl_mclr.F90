@@ -20,26 +20,26 @@ subroutine InpCtl_MCLR(iPL)
 !                                                                      *
 !***********************************************************************
 
-use ipPage, only: ipget, ipin, ipout, ipopen, W
+use ipPage, only: ipget, ipin, ipopen, ipout, W
 use MCLR_Data, only: ipCI, ISTATE, LuPT2, nGP, SA
 use MCLR_procedures, only: RdJobIph, RdJobIph_td
 use CI_Input, only: iSpin, nActEl, STSym
+use CI_Lib_Core, only: CI_Lib_Dets_To_Basis, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, &
+                       CI_Lib_Select, CI_Lib_SGUGA
 use input_mclr, only: CILib, iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, TimeDep
 use dmrginfo, only: DoDMRG, DoMCLR, nDets_RGLR
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
-use CI_Lib_Core, only: CI_Lib_Dets_To_Basis, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, &
-                         CI_Lib_Select, CI_Lib_SGUGA
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp) :: i, ii, ipCII
 character(len=8) :: Method
 integer(kind=iwp), allocatable :: index_SD(:) ! not final version
 real(kind=wp), allocatable :: CITmp(:), CIVec(:,:), vector_cidmrg(:)
+! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *
@@ -115,12 +115,8 @@ if (iMethod == 2) then
     end if
 
     ! If doDMRG
-    if (.not. (doDMRG .and. doMCLR)) then ! yma
-      ! transform to sym. group
-
-      call CI_Lib_File_To_Basis(iState_CI,STSym,size(CITmp),CITmp)
-
-    end if
+    ! transform to sym. group
+    if (.not. (doDMRG .and. doMCLR)) call CI_Lib_File_To_Basis(iState_CI,STSym,size(CITmp),CITmp) ! yma
 
     ! Here should be the position for introducing the CI(SR) coefficients
     !iSSM = 1     ! yma

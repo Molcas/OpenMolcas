@@ -42,11 +42,10 @@ use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: Debug, iMethod, nBas, nOrb, nTPert
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half, One, Two
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(out) :: Temp1(nDens), Temp2(nDens), Temp3(nDens), Temp4(nDens), Temp5(nDens), Temp6(nDens), rKappa(nDens)
 integer(kind=iwp), intent(in) :: ipst, iDisp, lOper, jdisp
 real(kind=wp), intent(in) :: CMO(nCMO)
@@ -55,6 +54,7 @@ integer(kind=iwp) :: iAsh, iDSym, ii, ij, iOp, iOpt, ip, iRC, iS, jAsh, jS
 real(kind=wp) :: Dij, E2, Ena, rDum(1)
 character(len=8) :: Label
 real(kind=wp), allocatable :: FIX(:), MOT(:), MOT2(:), MOX(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !                                                                      *
 !***********************************************************************

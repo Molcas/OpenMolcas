@@ -35,7 +35,6 @@ subroutine ExplH_SA(iSym,DIAG)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
-use MCLR_procedures, only: MCLR_CI_PSpace
 use MCLR_Data, only: ExplE, ExplV, FIMO, INT2, iSel, nexp_max, nSel
 use input_mclr, only: nCSF, PotNuc, rIn_Ene
 use stdalloc, only: mma_allocate, mma_deallocate

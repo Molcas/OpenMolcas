@@ -16,7 +16,6 @@ subroutine CIDIA_MCLR(iSym,ralp)
 use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipget, ipin, ipnout, W
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
-use MCLR_procedures, only: MCLR_CI_Diag
 use MCLR_Data, only: FIMO, INT2, ipCI, ipDia, nexp, nexp_max, nGP
 use input_mclr, only: ERASSCF, nCSF, PotNuc, rIn_Ene, TimeDep
 use BLAS_wrappers, only: ddot_
@@ -25,12 +24,12 @@ use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iSym
 real(kind=wp), intent(out) :: ralp
 integer(kind=iwp) :: iC, ipDIAI, nD, nP1, nP2, nQ, nSD
 real(kind=wp) :: ECAS
 real(kind=wp), allocatable :: Q(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! This is just a interface to hide Jeppe from the rest of the world
 ! we dont want to let world see the work of the Danish

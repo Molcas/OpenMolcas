@@ -37,7 +37,7 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp, u5, u6
 
 implicit none
-integer(kind=iwp), intent(in):: iPL
+integer(kind=iwp), intent(in) :: iPL
 integer(kind=iwp) :: I, ICOM, ICOMP, ID, iDum(1), iMass, IOPT, IP, IPP, IRC, IRRFNC, istatus, ISYLBL, ISYM, ITIT, J, JCOM, nDiff
 logical(kind=iwp) :: DoRys, Epsilon_Undef, Skip
 character(len=72) :: Line
@@ -108,7 +108,7 @@ ColdStart = .false.
 ! the CI library: LUCIA unless the keyword CILIbrary is given (for
 ! comparisons the default can be set with the environment variable
 ! MCLR_CILIB)
-EnvLib = ' '
+EnvLib = ''
 call get_environment_variable('MCLR_CILIB',EnvLib)
 call UpCase(EnvLib)
 CILib = 'LUCIA'
@@ -244,7 +244,7 @@ outer: do
           if ((Command(1:1) /= ' ') .and. (Line(1:1) /= '*')) exit
         end do
         if (debug) write(u6,*) 'SEWARD INPUT'
-        if ((Command(1:4) == 'END ') .or. (Command(1:4) == 'ENDS')) exit
+        if ((Command(1:4) == 'END') .or. (Command(1:4) == 'ENDS')) exit
         read(Line,'(A8,I2,I2)',iostat=istatus) SewLab,isym,ip
         if (istatus /= 0) call Error(istatus)
         iRc = -1
@@ -371,9 +371,9 @@ outer: do
       ! Find out how many different elements are present in the molecule.
 
       do i=1,nAtoms
-        if (Element(i) /= '  ') iMass = iMass+1
+        if (Element(i) /= '') iMass = iMass+1
         do j=i+1,nAtoms
-          if (Element(j) == Element(i)) Element(j) = '  '
+          if (Element(j) == Element(i)) Element(j) = ''
         end do
       end do
       call mma_allocate(cmass,iMass,label='cmass')
@@ -429,7 +429,7 @@ outer: do
         Line = adjustl(Line)
         if (Line(1:1) == '*') cycle
         call UpCase(Line)
-        if (Line(1:4) == 'END ') then
+        if (Line(1:4) == 'END') then
           if (nUserPT == 0) then
             nUserPT = 1
             UserT(1) = 298.15_wp
