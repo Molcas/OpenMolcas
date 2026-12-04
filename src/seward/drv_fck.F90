@@ -14,7 +14,6 @@
 
 subroutine Drv_Fck(Label,ip,lOper,nComp,CCoor,nOrdOp,rNuc,rHrmt,iChO,opmol,ipad,opnuc,iopadr,idirect,isyop,PtChrg,nGrid,iAddPot)
 
-use PAM2, only: iPAMcount
 use Symmetry_Info, only: nIrrep
 use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -134,13 +133,9 @@ do iComp=1,nComp
 
   iOpt = 0
   iRC = -1
-  if (Label(1:3) == 'PAM') write(Label,'(A5,I3.3)') 'PAM  ',iPAMcount
   !write(u6,*) ' oneel *',Label,'*'
 
   call WrOne(iRC,iOpt,Label,iComp,Int1El(ip(iComp)),iSmLbl)
-
-  if (Label(1:3) == 'PAM') call WrOne(iRC,iOpt,Label,1,Int1El(ip(iComp)),iSmLbl)
-  iPAMcount = iPAMcount+1
 
   if (iRC /= 0) then
     write(u6,*) ' *** Error in subroutine ONEEL ***'

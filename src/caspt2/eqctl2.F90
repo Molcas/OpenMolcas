@@ -31,7 +31,8 @@ use PrintLevel, only: INSANE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
-use Schur_Solver, only: DirectH, DirectH_Keep, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
+use Schur_Solver, only: DirectH, DirectH_Chunks, DirectH_Keep, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
+use H0Spct_Mod, only: H0SPCT
 use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
@@ -167,9 +168,11 @@ call Schur_DirectH_Begin()
 
 ! Set up right-hand side matrix elements.
 if (Do_SC) call SC_NEVPT2_NINDEP(1)
-! With direct case H (HDIRect) case H goes to the in-core blocks of Sigma_Passes instead of IVECW
+! With direct case H (HDIRect) case H goes to the in-core blocks of Sigma_Passes instead of IVECW; in chunks
+! (DirectH_Chunks, RHSALL2 only) it is not formed here but chunk by chunk by the Schur solver
 IVECH = IVECW
 if (DirectH) IVECH = iVecHCore
+if (DirectH_Chunks) IVECH = 0
 if (IfChol .and. (iALGO == 1)) then
   if (RHSDIRECT) then
     if (NSYM == 1) then

@@ -38,7 +38,6 @@ set (sources
      geonew_pc.F90
      getbs.F90
      getecp.F90
-     getpam.F90
      index_center.F90
      index_nosym.F90
      info2runfile.F90
@@ -92,6 +91,7 @@ set (modfile_list
      external_centers.F90
      gateway_global.F90
      gateway_info.F90
+     geolist.F90
      phase_info.F90
      pso_stuff.F90
      ricd_info.F90
