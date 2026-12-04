@@ -11,16 +11,26 @@
 # F12 / Gaussian-geminal two-electron integrals (private development).
 
 set (sources
+     f12_cabs.F90
      f12_kernel_data.F90
+     f12_mos.F90
+     f12_oneel.F90
      f12_r2_ef.F90
      f12_roots_weights.F90
+     f12_so_blocks.F90
+     f12_union.F90
      rys_f12.F90
 )
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
+     f12_cabs.F90
      f12_kernel_data.F90
+     f12_mos.F90
+     f12_oneel.F90
      f12_roots_weights.F90
+     f12_so_blocks.F90
+     f12_union.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)
