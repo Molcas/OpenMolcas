@@ -2999,12 +2999,22 @@ energies and density matrices; the solver's own settings go in the
   augmented-Hessian orbital steps in a trust region and CI steps for the
   second-order Hamiltonian (orbital and CI steps uncoupled).
 
-  ``SECOnd``: the recommended second-order method (today ``WMK``).
+  ``SECOnd``: the recommended second-order method, currently ``SOSCi``.
 
   The second-order methods start with super-CI steps, as ``TWOStep``, until the
   largest Brillouin element (max BLB) is below 1.0E-02, and continue with
   second-order steps. They usually need fewer macro iterations than ``TWOStep``,
-  and they work with any CI solver.
+  but that does not make them faster by default. With Cholesky or RI integrals
+  a ``SOSCi`` iteration costs about as much as a ``TWOStep`` iteration, and a
+  ``WMK`` iteration more, increasingly so for larger basis sets. Where super-CI
+  converges well, ``SOSCi`` therefore takes the same time as ``TWOStep`` or
+  slightly longer. Where super-CI converges slowly, the second-order steps
+  would gain most, but there the test of the active space described below often
+  rejects a step, and the run then continues with super-CI. The clear speed-up
+  on such cases needs :kword:`TRUEmin` (for example N2 at 2 angstrom, cc-pVTZ,
+  CAS(10,16): 75 iterations with ``TWOStep``, 26 with ``SOSCi`` and
+  :kword:`TRUEmin`, about 2.5 times faster, the same energy). ``TWOStep`` stays
+  the default.
 
   By default they stay in the active space of the starting orbitals, as
   ``TWOStep`` does (see :kword:`TRUEmin` for the alternative). In every
@@ -3052,6 +3062,13 @@ energies and density matrices; the solver's own settings go in the
   its active space differs from that of the starting orbitals. Without it, a
   second-order step that leaves the starting active space is rejected (see
   :kword:`OPTImizer`). Ignored, with a warning, for ``TWOStep``.
+
+  This is the option for speed: on cases where super-CI converges slowly it
+  can save more than half of the time (see :kword:`OPTImizer`). The risk: the
+  run may end in a different solution, with different active orbitals and a
+  lower energy than ``TWOStep`` reaches from the same starting orbitals (e.g.
+  water in C1 symmetry from SCF orbitals, where ``TWOStep`` ends in a higher
+  solution). Check the result against ``TWOStep`` before relying on it.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRUEMIN" APPEAR="True minimum" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: TRUEmin <advanced>

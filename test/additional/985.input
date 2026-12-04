@@ -2,14 +2,15 @@
 * Molecule: H2O
 * Basis: cc-pVDZ
 * Symmetry: C2v
-* Features tested: RASSCF OPTImizer = SECOnd (second-order WMK optimizer)
+* Features tested: RASSCF OPTImizer = SECOnd (currently the SO-SCI optimizer)
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: CAS(8,6) from SCF orbitals, conventional integrals (NoCD).
 *           SECOnd starts with super-CI steps (hybrid start) and switches
-*           to second-order steps when max|BLB| < 1e-2 ("WMK: max|BLB|
-*           below" in the output). Energy and properties as with the
-*           default TWOStep; fewer macro iterations (RASSCF_ITER is
-*           checked with a tolerance of one iteration).
+*           to second-order steps when max|BLB| < 1e-2 (the output shows
+*           "Optimizer: second order (SO-SCI, ...)", and the step type in
+*           the iteration table changes from SX to SO). Energy and
+*           properties as with the default TWOStep. RASSCF_ITER: verify
+*           does not flag differences of fewer than 5 iterations.
 *-------------------------------------------------------------------------------
 &GATEWAY
   Coord
