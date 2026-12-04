@@ -11,12 +11,14 @@
 
 subroutine MKTDM2(LSYM1,MSPROJ1,IFSBTAB1,LSYM2,MSPROJ2,IFSBTAB2,ISSTAB,MAPORB,DET1,DET2,NTDM2,TDM2,OrbTab)
 
-use rasscf_global, only: doDMRG
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: MUL
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
-use Definitions, only: wp, iwp, u6
+use Definitions, only: wp, iwp
+#ifdef _DEBUGPRINT_
+use Definitions, only: u6
+#endif
 
 implicit none
 integer(kind=iwp), intent(in) :: LSYM1, MSPROJ1, IFSBTAB1(*), LSYM2, MSPROJ2, IFSBTAB2(*), ISSTAB(*), MAPORB(*), NTDM2, OrbTab(*)
@@ -42,57 +44,7 @@ SPD2(:) = Zero
 ISYOP = MUL(LSYM1,LSYM2)
 MS2OP = MSPROJ1-MSPROJ2
 
-if (.not. doDMRG) then
-  call SPIND2(ISYOP,MS2OP,ORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,DET1,DET2,SPD2)
-else
-
-  write(u6,*) '2-TDM import with QCMaquis in MPSSI not implemented yet'
-  call Quit_OnUserError()
-end if
-! Old interface import
-!#define BLUBB
-!if (doMPSSICheckpoints) then
-!  call dmrg_interface_ctl( &
-!    task='imp rdmY', &
-!#   ifndef BLUBB
-!    x2=spd2, &
-!    mdim=nasgem, &
-!#   else
-!    x2=tdm2, &
-!    mdim=ntdm2, &
-!#   endif
-!    checkpoint1=qcm_group_names(job1)%states(ist), &
-!    checkpoint2=qcm_group_names(job2)%states(jst), &
-!    msproj=msproj1, &
-!    msprojL=msproj2, &
-!    multiplet=MPLET1-1, & ! (we need 2*S)
-!    multipletL=MPLET2-1, & ! (we need 2*S)
-!    rdm1=.false., &
-!    rdm2=.true. &
-!  )
-!else
-!  call dmrg_interface_ctl( &
-!    task='imp rdmY', &
-!#   ifndef BLUBB
-!    x2=spd2, &
-!    mdim=nasgem, &
-!#   else
-!    x2=tdm2, &
-!    mdim=ntdm2, &
-!#   endif
-!    state=iWork(lLROOT+ISTATE-1), &
-!    stateL=iWork(lLROOT+JSTATE-1), &
-!    msproj=msproj1, &
-!    msprojL=msproj2, &
-!    multiplet=MPLET1-1, & ! (we need 2*S)
-!    multipletL=MPLET2-1, & ! (we need 2*S)
-!    rdm1=.false., &
-!    rdm2=.true. &
-!  )
-!end if
-!#ifdef BLUBB
-!if (.false.) then
-!#endif
+call SPIND2(ISYOP,MS2OP,ORBTAB,ISSTAB,IFSBTAB1,IFSBTAB2,DET1,DET2,SPD2)
 
 SGNJL = One ! dummy initialize
 SGNIK = One ! dummy initialize
@@ -193,10 +145,6 @@ do JORB=1,NASHT
     end do
   end do
 end do
-
-!#ifdef BLUBB
-!end if
-!#endif
 
 #ifdef _DEBUGPRINT_
 write(u6,*) ' final 2-TDM'
