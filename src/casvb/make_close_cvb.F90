@@ -14,7 +14,7 @@
 
 subroutine make_close_cvb(it)
 
-use casvb_global, only: variat
+use casvb_global, only: is_set, variat
 use Fock_util_global, only: DoCholesky
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FMO, FockOcc, OccN, PA, PMAT, TUVX
 use CI_Lib_States, only: CI_Free_State
@@ -47,6 +47,8 @@ do i=1,il
   n = find_lu(vec(i))
   if (n > 0) call daclos(n)
 end do
+! The files are closed: a later CASVB start in this process must set up its file bookkeeping again
+is_set = 0
 if (.not. variat) then
   call CI_Free_State(iState)
   call mma_deallocate(FMO)
