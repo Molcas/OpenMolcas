@@ -32,7 +32,11 @@
 ! RHS_ALLO in file par_rhs). The chunks are along the column indices,
 ! so each chunk has all the row indices (full columns).
 
-subroutine SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,X1,nX1,X2,nX2,lg_Y,LIST,mList)
+! jLo, jHi: for a case-H target or source (ICASE2 = 12, 13), the columns of its block that the array lg_Y holds:
+! 1..NISUP for a whole block, fewer for a chunk of the in-core case-H scratch (HDIRect, Sigma_Passes); passed on
+! to PMLTR1 and PMLTSCA. Not referenced for the other cases.
+
+subroutine SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,X1,nX1,X2,nX2,lg_Y,jLo,jHi,LIST,mList)
 
 use Symmetry_Info, only: Mul
 use Fockof, only: FAI, FAT, FIA, FIT, FTA, FTI, IOFFIA
@@ -48,11 +52,11 @@ use Constants, only: One, Two, Three, Six, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IMLTOP, ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, lg_Y, mList, LIST(mLIST)
+integer(kind=iwp), intent(in) :: IMLTOP, ISYM1, ICASE1, ISYM2, ICASE2, nX1, nX2, lg_Y, jLo, jHi, mList, LIST(mLIST)
 real(kind=wp), intent(inout) :: X1(nX1), X2(nX2)
 integer(kind=iwp) :: ICD, ICEM, ICEP, ICGM, ICGP, IJSYM, IOFCD(8,8), IOFCEM(8,8), IOFCEP(8,8), IOFCGM(8,8), IOFCGP(8,8), ISYM, &
                      ISYM12, ISYMA, ISYMAB, ISYMB, ISYMI, ISYMIJ, ISYMJ, IX, IXIA, IXTA, IXTI, IY, JSYM, JXOFF, KOD, LLST1, LLST2, &
-                     NA, NAS1, NAS2, NB, NFA, NFI, NFT, NI, NIS1, NIS2, NJ, NT, NU
+                     NA, NAS1, NAS2, NB, NFA, NFI, NFT, NI, NIS1, NJ, NT, NU
 real(kind=wp), parameter :: SQR2 = sqrt(Two), SQR3 = sqrt(Three), SQR32 = sqrt(OneHalf), SQRI2 = sqrt(Half), SQRI6 = One/sqrt(Six)
 
 ! Compute a contribution from a single block (ISYM2,ICASE2)
@@ -84,7 +88,6 @@ ISYM12 = Mul(ISYM1,ISYM2)
 NAS1 = NASUP(ISYM1,ICASE1)
 NIS1 = NISUP(ISYM1,ICASE1)
 NAS2 = NASUP(ISYM2,ICASE2)
-NIS2 = NISUP(ISYM2,ICASE2)
 do ISYM=1,NSYM
   ICD = 0
   ICEP = 0
@@ -798,7 +801,7 @@ select case (KOD)
       INCX3 = NAS1*NA
       NFT = NASH(ISYM1)
       NFA = NSSH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,NIS2)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (18)
@@ -816,7 +819,7 @@ select case (KOD)
       INCX3 = NAS1*NA
       NFT = NASH(ISYM1)
       NFA = NSSH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,NIS2)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (19)
@@ -885,7 +888,7 @@ select case (KOD)
       INCX3 = NAS1*NISH(ISYM12)
       NFT = NASH(ISYM1)
       NFI = NISH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,NIS2)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (22)
@@ -902,7 +905,7 @@ select case (KOD)
       INCX3 = NAS1*NISH(ISYM12)
       NFT = NASH(ISYM1)
       NFI = NISH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,NIS2)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (23)
@@ -931,7 +934,7 @@ select case (KOD)
           IXIA = 1+IOFFIA(ISYMI)
           INCX1 = 1
           INCX2 = NI
-          call PMLTSCA(KOD,IMLTOP,LIST(LLST1),LIST(LLST2),X1(IXIA),NI,NA,FIA(ISYMB)%A,NJ,NB,lg_Y,NAS2,NIS2)
+          call PMLTSCA(KOD,IMLTOP,LIST(LLST1),LIST(LLST2),X1(IXIA),NI,NA,FIA(ISYMB)%A,NJ,NB,lg_Y,NAS2,jLo,jHi)
         end if
       end do
     end if
@@ -962,7 +965,7 @@ select case (KOD)
           IXIA = 1+IOFFIA(ISYMI)
           INCX1 = 1
           INCX2 = NI
-          call PMLTSCA(KOD,IMLTOP,LIST(LLST1),LIST(LLST2),X1(IXIA),NI,NA,FIA(ISYMB)%A,NJ,NB,lg_Y,NAS2,NIS2)
+          call PMLTSCA(KOD,IMLTOP,LIST(LLST1),LIST(LLST2),X1(IXIA),NI,NA,FIA(ISYMB)%A,NJ,NB,lg_Y,NAS2,jLo,jHi)
         end if
       end do
     end if
