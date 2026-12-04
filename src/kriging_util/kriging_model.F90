@@ -18,8 +18,8 @@ subroutine kriging_model()
 ! DGESV is an alternative backup if there for some reasons is a problem. It is the general solver for a
 ! general matrix, and is slower than the DPOSV option.
 
-use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, full_R, full_R_Fac, Index_PGEK, ipiv_R, Kv, lh, m_t, mblAI, &
-                       Model_Type, nD, nInter_Eff, nPoints, nSet, ordinary, R_Chol, Rones, sb, sbmev, sbO, variance, y
+use kriging_mod, only: blaAI, blAI, blavAI, blvAI, detR, dy, full_R, full_R_Fac, Index_PGEK, Kv, lh, m_t, mblAI, Model_Type, nD, &
+                       nInter_Eff, nPoints, nSet, ordinary, R_Chol, Rones, sb, sbmev, sbO, variance, y
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -27,6 +27,7 @@ use Constants, only: Zero, One
 use LAPACK_wrappers, only: dposv_, dpotrs_
 use Constants, only: Two
 #else
+use kriging_mod, only: ipiv_R
 use LAPACK_wrappers, only: dgesv_, dgetrs_
 #endif
 use Definitions, only: wp, iwp, u6
