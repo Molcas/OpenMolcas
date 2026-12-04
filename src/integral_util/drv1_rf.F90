@@ -42,6 +42,7 @@ use Basis_Info, only: DBSC, MolWgh, Shells
 use Center_Info, only: DC
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

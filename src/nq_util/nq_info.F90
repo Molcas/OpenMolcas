@@ -11,6 +11,8 @@
 
 module nq_Info
 
+use fortran_strings, only: char_array, str
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
@@ -51,9 +53,6 @@ public :: Angular_Pruning, Block_Size, Crowding, Dens_a1, Dens_a2, Dens_b1, Dens
 contains
 
 subroutine NQ_Info_Dmp()
-
-  use fortran_strings, only: char_array, str
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: i, lcDmp
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -193,9 +192,6 @@ subroutine NQ_Info_Dmp()
 end subroutine NQ_Info_Dmp
 
 subroutine NQ_Info_Get()
-
-  use fortran_strings, only: str
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: i, lcDmp, liDmp_Run
   logical(kind=iwp) :: Found

@@ -28,6 +28,7 @@ use PrintLevel, only: DEBUG, TERSE, VERBOSE
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NORB, NSSH, NSYM, NTOT2, NTOT1
 use CI_Input, only: NRS1, NRS2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

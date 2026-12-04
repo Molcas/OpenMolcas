@@ -22,6 +22,7 @@ use pso_stuff, only: CMO, G1
 use Symmetry_Info, only: iOper, nIrrep
 use Etwas, only: nAsh, nIsh
 use PrintLevel, only: Show
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -35,7 +36,6 @@ real(kind=wp) :: rDe
 character(len=8) :: Label
 real(kind=wp), allocatable :: Act(:), InAct(:), rOut(:), TempX(:), TempY(:)
 integer(kind=iwp), external :: NrOpr
-real(kind=wp), external :: DDot_
 
 #include "compiler_features.h"
 

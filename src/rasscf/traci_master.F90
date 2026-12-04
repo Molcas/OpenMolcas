@@ -13,12 +13,11 @@
 subroutine TRACI_MASTER(JOBDISK,JOBIPH,CMOMO)
 
 use CI_Lib, only: CI_Lib_Transform
+use TRACI_LT_Mod, only: TRACI_LT
 use CI_Lib_Info, only: CI_Lib_Space
-use rasscf_global, only: NROOTS
-use Orbital_Spaces, only: nSym, NASH
+use rasscf_global, only: lRoots
 use rasscf_global, only: NAC, nCSF=>nConf
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -28,51 +27,19 @@ implicit none
 integer(kind=iwp), intent(inout) :: JOBDISK
 integer(kind=iwp), intent(in) :: JOBIPH
 real(kind=wp), intent(in) :: CMOMO(*)
-integer(kind=iwp) :: I, IADR, ICOL, IOFF, IROW, ISM, J, JDISK, JROOT
-real(kind=wp), allocatable :: TransMat(:), CI_Vector(:), LT(:)
+integer(kind=iwp) :: JDISK, JROOT
+real(kind=wp), allocatable :: CI_Vector(:), LT(:)
 integer(kind=iwp), parameter :: iState=1
 
 call mma_allocate(CI_Vector,nCSF,Label='CI_Vector')
 
-! The input transformation matrix, CMOMO is over the full basis but it
-! has non-zero values just in the block-diagonal sections. Here we
-! remove those blocks.
-
-! MO-MO transformation matrix :
-call mma_allocate(TransMat,NAC**2,Label='TransMat')
-TransMat(:) = Zero
-IOFF = 1
-IADR = 1
-ICOL = 1
-do ISM=1,nSym
-  if (NASH(ISM) == 0) Cycle
-  IROW = ICOL
-  do I=1,NASH(ISM)
-    IADR = (ICOL-1)*NAC+IROW
-    do J=1,NASH(ISM)
-      TransMat(IOFF+NASH(ISM)*(J-1)+I-1) = CMOMO(IADR+J-1)
-    end do
-    ICOL = ICOL+1
-  end do
-  IOFF = IOFF+NASH(ISM)**2
-end do
-
-! Memory allocation for a matrix T
+! The transformation matrix T of the CI vector from the MO-MO
+! transformation matrix (TRACI_LT)
 call mma_allocate(LT,NAC**2,Label='LT')
-
-! Obtain T matrix used for transformation, for each symmetry separately
-IOFF = 0
-do ISM=1,nSym
-  if (ISM == 1) then
-    IOFF = 1
-  else
-    IOFF = IOFF+NASH(ISM-1)**2
-  end if
-  if (NASH(ISM) > 0) call PAMTMT(TransMat(IOFF),LT(IOFF),NASH(ISM))
-end do
+call TRACI_LT(CMOMO,LT)
 
 JDISK = JOBDISK
-do JROOT=1,NROOTS
+do JROOT=1,lRoots
   ! Read CI vector in SG format
   call DDAFILE(JOBIPH,2,CI_Vector,nCSF,JDISK)
 
@@ -97,6 +64,5 @@ end do
 
 call mma_deallocate(CI_Vector)
 call mma_deallocate(LT)
-call mma_deallocate(TransMat)
 
 end subroutine TRACI_MASTER

@@ -16,6 +16,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Slapaf_Info, only: ANr, AtomLbl, Fragments_Bond, jStab, Magic_Bond, nStab, vdW_Bond
 use ddvdt, only: A_Bend, aAV, f_Const_Min, rAV, rkf
 use Molcas, only: LenIn
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Pi, deg2rad
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -46,7 +47,6 @@ character(len=14) :: Label
 integer(kind=iwp), parameter :: iChOp(0:7) = [1,1,1,2,1,2,2,3]
 character(len=*), parameter :: ChOp(0:7) = ['E  ','X  ','Y  ','XY ','Z  ','XZ ','YZ ','XYZ']
 integer(kind=iwp), external :: iTabRow, nCoBond
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: R_Stab_A
 
 !                                                                      *

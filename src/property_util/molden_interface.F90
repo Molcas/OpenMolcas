@@ -29,7 +29,7 @@ use Sizes_of_Seward, only: S
 use UnixInfo, only: SuperName
 use Molcas, only: LenIn, MaxBfn, MaxBfn_aux, MxAtom
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero, One, Four, Quart, TwoP34
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -821,7 +821,6 @@ function CC(ix,iy,iz)
 end function CC
 
 function Nrmlz(Expn,iAng)
-  use Constants, only: Four, Quart, TwoP34
   real(kind=wp) :: Nrmlz
   real(kind=wp), intent(in) :: Expn
   integer(kind=iwp), intent(in) :: iAng

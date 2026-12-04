@@ -11,15 +11,15 @@
 
 module fmm_J_builder
 
-use fmm_global_paras, only: INTK, REALK, scheme_paras, raw_mm_data, id_node, ELECTRONIC_ONLY, NUCLEAR_ONLY, ALL_MOMENTS, Half
+use fmm_global_paras, only: ALL_MOMENTS, ELECTRONIC_ONLY, id_node, NUCLEAR_ONLY, raw_mm_data, scheme_paras
 use fmm_utils, only: fmm_quit
+use Constants, only: Half
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_get_E_from_Vff, &
-          fmm_get_E_from_pkd_Vff, &
-          fmm_get_J_from_Vff, &
-          fmm_get_J_from_pkd_Vff
+
+public :: fmm_get_E_from_pkd_Vff, fmm_get_E_from_Vff, fmm_get_J_from_pkd_Vff, fmm_get_J_from_Vff
 
 contains
 
@@ -28,12 +28,11 @@ contains
 
 subroutine fmm_verify_Vff_input(scheme,LHS_mms,Vff,J_or_E)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  type(raw_mm_data), intent(in)  :: LHS_mms
-  real(REALK), intent(in)        :: Vff(:,:)
-  character, intent(in)          :: J_or_E
-  logical :: A, B, C
+  type(raw_mm_data), intent(in) :: LHS_mms
+  real(kind=wp), intent(in) :: Vff(:,:)
+  character, intent(in) :: J_or_E
+  logical(kind=iwp) :: A, B, C
 
   A = (size(LHS_mms%paras) /= size(Vff,2))
   if (A) call fmm_quit('incompatible SIZE of Vff and LHS moments!')
@@ -51,11 +50,10 @@ end subroutine fmm_verify_Vff_input
 
 subroutine fmm_get_E_with_text(scheme,energy,text)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  real(REALK), intent(inout)     :: energy
-  character(len=*), intent(out)  :: text
-  logical :: A, B, C, D
+  real(kind=wp), intent(inout) :: energy
+  character(len=*), intent(out) :: text
+  logical(kind=iwp) :: A, B, C, D
 
   A = (scheme%LHS_mm_range == ELECTRONIC_ONLY)
   B = (scheme%RHS_mm_range == ELECTRONIC_ONLY)
@@ -63,7 +61,7 @@ subroutine fmm_get_E_with_text(scheme,energy,text)
   D = (scheme%RHS_mm_range == NUCLEAR_ONLY)
 
   if (scheme%LHS_mm_range == scheme%RHS_mm_range) then
-    energy = half*energy
+    energy = Half*energy
     text = 'total classical Coulomb energy'
     if (A) text = 'classical Coulomb electronic energy'
     if (C) text = 'classical Coulomb nuclear repulsion'
@@ -89,15 +87,13 @@ end subroutine fmm_get_E_with_text
 
 subroutine fmm_get_E_from_Vff(scheme,LHS_mms,Vff,energy,text)
 
-  implicit none
-  type(scheme_paras), intent(IN) :: scheme
-  type(raw_mm_data), intent(IN)  :: LHS_mms
-  real(REALK), intent(IN)        :: Vff(:,:)
-  real(REALK), intent(OUT)       :: energy
-  character(len=*), intent(OUT)  :: text
-
-  real(REALK) :: g
-  integer(INTK) :: u, v, lm_max
+  type(scheme_paras), intent(in) :: scheme
+  type(raw_mm_data), intent(in) :: LHS_mms
+  real(kind=wp), intent(in) :: Vff(:,:)
+  real(kind=wp), intent(out) :: energy
+  character(len=*), intent(out) :: text
+  integer(kind=iwp) :: lm_max, u, v
+  real(kind=wp) :: g
 
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'E')
 
@@ -125,15 +121,13 @@ end subroutine fmm_get_E_from_Vff
 
 subroutine fmm_get_E_from_pkd_Vff(scheme,LHS_mms,Vff,energy,text)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  type(raw_mm_data), intent(in)  :: LHS_mms
-  real(REALK), intent(in)        :: Vff(:,:)
-  real(REALK), intent(out)       :: energy
-  character(len=*), intent(out)  :: text
-
-  real(REALK) :: g
-  integer(INTK) :: u, v, w, lm_max
+  type(raw_mm_data), intent(in) :: LHS_mms
+  real(kind=wp), intent(in) :: Vff(:,:)
+  real(kind=wp), intent(out) :: energy
+  character(len=*), intent(out) :: text
+  integer(kind=iwp) :: lm_max, u, v, w
+  real(kind=wp) :: g
   type(id_node), pointer :: batch_map
 
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'E')
@@ -168,14 +162,12 @@ end subroutine fmm_get_E_from_pkd_Vff
 
 subroutine fmm_get_J_from_Vff(scheme,LHS_mms,Vff,J_matrix)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  type(raw_mm_data), intent(in)  :: LHS_mms
-  real(REALK), intent(in)        :: Vff(:,:)
-  real(REALK), intent(out)       :: J_matrix(:,:)
-
-  real(REALK) :: g
-  integer(INTK) :: u, v, i, j, lm_max
+  type(raw_mm_data), intent(in) :: LHS_mms
+  real(kind=wp), intent(in) :: Vff(:,:)
+  real(kind=wp), intent(out) :: J_matrix(:,:)
+  integer(kind=iwp) :: i, j, lm_max, u, v
+  real(kind=wp) :: g
 
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'J')
 
@@ -202,14 +194,12 @@ end subroutine fmm_get_J_from_Vff
 
 subroutine fmm_get_J_from_pkd_Vff(scheme,LHS_mms,Vff,J_matrix)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-  type(raw_mm_data), intent(in)  :: LHS_mms
-  real(REALK), intent(in)        :: Vff(:,:)
-  real(REALK), intent(out)       :: J_matrix(:,:)
-
-  real(REALK) :: g
-  integer(INTK) :: u, v, w, i, j, lm_max
+  type(raw_mm_data), intent(in) :: LHS_mms
+  real(kind=wp), intent(in) :: Vff(:,:)
+  real(kind=wp), intent(out) :: J_matrix(:,:)
+  integer(kind=iwp) :: i, j, lm_max, u, v, w
+  real(kind=wp) :: g
   type(id_node), pointer :: batch_map
 
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'J')

@@ -20,6 +20,7 @@ subroutine MakeChckData(wrk,wrksize,LunAux)
 
 use Index_Functions, only: nTri_Elem
 use chcc_global, only: I0Name, I1Name, I2Name, I3Name, L0Name, L1k, L1Name, L2Name, nc, no, nv, PosOE, Q21
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

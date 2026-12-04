@@ -14,7 +14,14 @@
 module BDerNEV
 
 use caspt2_global, only: LUSOLV
-use NEVPT2_mod, only: nAshT
+use caspt2_module, only: IASYM, NAES, nAshT_ => nAshT, NG3, NINDEP, NSYM, NTGEUES, NTGTUES, NTU, NTUES, NTUV, NTUVES
+use NEVPT2_mod, only: derex2, derex3, dertG2, dertG3, ex2, ex3, nAshT, tG2, tG3
+use SUPERINDEX, only: KTU, KTUV, MTGEU, MTGTU, MTU
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+#endif
+use Symmetry_Info, only: Mul
+use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, byte
@@ -22,16 +29,14 @@ use Definitions, only: wp, iwp, byte
 implicit none
 private
 
-real(kind=wp), allocatable :: BDERA_save(:), BDERC_save(:), Gact(:,:,:,:), Gder(:,:,:,:), Hact(:,:), Hbar(:,:), Hbder(:,:), &
-                              Hder(:,:), Htder(:,:), Htilde(:,:)
+real(kind=wp), allocatable :: Gact(:,:,:,:), Gder(:,:,:,:), Hact(:,:), Hbar(:,:), Hbder(:,:), Hder(:,:), Htder(:,:), Htilde(:,:)
+real(kind=wp), allocatable, target :: BDERA_save(:), BDERC_save(:)
 
 public :: BDerNEV_E4, BDerNEV_final1, BDerNEV_final2, BDerNEV_initial, BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, Gact, Gder
 
 contains
 
 subroutine BDerNEV_initial()
-
-  use caspt2_module, only: nAshT_ => nAshT, NSYM, NTUV
 
   integer(kind=iwp) :: ntuvtot
 
@@ -66,9 +71,6 @@ end subroutine BDerNEV_initial
 subroutine BDerNEV_final1(NDPT2C,DPT2C)
 
   use CI_Lib_Info, only: CI_Lib_Space
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
-# endif
 
   integer(kind=iwp), intent(in) :: NDPT2C
   real(kind=wp), intent(inout) :: DPT2C(NDPT2C)
@@ -114,7 +116,6 @@ end subroutine BDerNEV_final2
 subroutine BDerNEV_E4(NCONF,NLEV,CLag)
 
   use Index_Functions, only: nTri_Elem
-  use caspt2_module, only: NINDEP, NSYM, NTUV, NTUVES
 
   integer(kind=iwp), intent(in) :: NCONF, NLEV
   real(kind=wp), intent(inout) :: CLag(NCONF)
@@ -137,9 +138,6 @@ subroutine BDerNEV_E4(NCONF,NLEV,CLag)
 end subroutine BDerNEV_E4
 
 subroutine BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTUVES
-  use NEVPT2_mod, only: derex2, derex3, ex2, ex3
 
   integer(kind=iwp), intent(in) :: iSym, NAS, NG3
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -219,9 +217,6 @@ subroutine BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
   contains
 
   subroutine Add_MKBNEVA(ITABS_,IUABS_,IVABS_,IXABS_,IYABS_,IZABS_,iG3_)
-
-    use SUPERINDEX, only: KTUV
-    use Symmetry_Info, only: Mul
 
     integer(kind=iwp), intent(in) :: ITABS_, IUABS_, IVABS_, IXABS_, IYABS_, IZABS_, iG3_
     integer(kind=iwp) :: iaabs, ibabs, isab, ituv_, iwabs, ixyz_
@@ -335,12 +330,6 @@ subroutine BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 end subroutine BDNA
 
 subroutine BDNB(iSym,iCase,NAS,NG3,BDER0,SDER0,G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTGEUES, NTGTUES, NTU, NTUES
-  use NEVPT2_mod, only: dertG2, dertG3, tG2, tG3
-  use SUPERINDEX, only: KTU, MTGEU, MTGTU, MTU
-  use Symmetry_Info, only: Mul
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, iCase, NAS, NG3
   real(kind=wp), intent(in) :: BDER0(NAS,NAS), SDER0(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -570,9 +559,6 @@ end subroutine BDNB
 
 subroutine BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
-  use caspt2_module, only: IASYM, NTUVES
-  use NEVPT2_mod, only: derex3, ex3
-
   integer(kind=iwp), intent(in) :: iSym, NAS, NG3
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(NG3)
@@ -652,9 +638,6 @@ subroutine BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
   subroutine Add_MKBNEVC(ITABS_,IUABS_,IVABS_,IXABS_,IYABS_,IZABS_,iG3_)
 
-    use SUPERINDEX, only: KTUV
-    use Symmetry_Info, only: Mul
-
     integer(kind=iwp), intent(in) :: ITABS_, IUABS_, IVABS_, IXABS_, IYABS_, IZABS_, iG3_
     integer(kind=iwp) :: iaabs, ibabs, isab, ituv_, iwabs, ixyz_
 
@@ -727,12 +710,6 @@ subroutine BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 end subroutine BDNC
 
 subroutine BDND(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTUES
-  use nevpt2_mod, only: derex2, derex3, ex2, ex3
-  use SUPERINDEX, only: MTU
-  use Symmetry_Info, only: Mul
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, NAS, NG3
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -930,10 +907,6 @@ subroutine BDND(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
   subroutine Add_MKBNEVD(ITABS_,IUABS_,IVABS_,IXABS_,IYABS_,IZABS_,iG3_)
 
-    use caspt2_module, only: IASYM, NTUES
-    use SUPERINDEX, only: KTU
-    use Symmetry_Info, only: Mul
-
     integer(kind=iwp), intent(in) :: ITABS_, IUABS_, IVABS_, IXABS_, IYABS_, IZABS_, iG3_
     integer(kind=iwp) :: ITU_, IWABS, IXY_
 
@@ -1021,9 +994,6 @@ end subroutine BDND
 
 subroutine BDNE(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
 
-  use caspt2_module, only: NAES
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
-
   integer(kind=iwp), intent(in) :: iSym, NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT)
@@ -1069,11 +1039,6 @@ subroutine BDNE(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
 end subroutine BDNE
 
 subroutine BDNF(iSym,iCase,NAS,NG3,BDER0,SDER0,G2,G3,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTGEUES, NTGTUES, NTU, NTUES
-  use SUPERINDEX, only: KTU, MTGEU, MTGTU, MTU
-  use Symmetry_Info, only: Mul
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, iCase, NAS, NG3
   real(kind=wp), intent(in) :: BDER0(NAS,NAS), SDER0(NAS,NAS), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -1273,10 +1238,6 @@ subroutine BDNF(iSym,iCase,NAS,NG3,BDER0,SDER0,G2,G3,DG2,DG3)
 
   subroutine Add_MKBNEVF(ITABS_,IXABS_,IUABS_,IYABS_,IVABS_,IZABS_,g3val_,dg3val_)
 
-    use caspt2_module, only: IASYM, NTUES
-    use SUPERINDEX, only: KTU
-    use Symmetry_Info, only: Mul
-
     integer(kind=iwp), intent(in) :: ITABS_, IXABS_, IUABS_, IYABS_, IVABS_, IZABS_
     real(kind=wp), intent(in) :: g3val_
     real(kind=wp), intent(inout) :: dg3val_
@@ -1301,9 +1262,6 @@ subroutine BDNF(iSym,iCase,NAS,NG3,BDER0,SDER0,G2,G3,DG2,DG3)
 end subroutine BDNF
 
 subroutine BDNG(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
-
-  use caspt2_module, only: NAES
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT)
@@ -1340,12 +1298,10 @@ subroutine BDNG(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
 
 end subroutine BDNG
 
-subroutine BDN_G3(DG1,DG2,DG3)
+subroutine BDN_G3(G1,G2,G3,DG1,DG2,DG3)
 
-  use caspt2_module, only: IASYM, NG3
-  use Symmetry_Info, only: Mul
-
-  real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(*)
+  real(kind=wp), intent(in) :: G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
+  real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(NG3)
   integer(kind=iwp) :: iG3, iLUID, IST, ISU, ISV, ISX, ISY, ISZ, IT, ITUVS, IU, IV, IX, IXYZS, IY, IZ
   real(kind=wp) :: G3VAL
   integer(kind=byte), allocatable :: idxG3(:,:)
@@ -1353,6 +1309,9 @@ subroutine BDN_G3(DG1,DG2,DG3)
   call mma_allocate(idxG3,6,NG3,label='idxG3')
   iLUID = 0
   call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
+
+  ! Add the Delta terms of the Y-free E4 to DG1, DG2, and DG3
+  call BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
 
   do IG3=1,NG3
     iT = idxG3(1,iG3)
@@ -1383,5 +1342,321 @@ subroutine BDN_G3(DG1,DG2,DG3)
   call mma_deallocate(idxG3)
 
 end subroutine BDN_G3
+
+subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
+
+# ifdef _MOLCAS_MPP_
+  use GA_Wrapper, only: GA_NNodes, GA_NodeId
+# endif
+
+  integer(kind=iwp), intent(in) :: NG3
+  integer(kind=byte), intent(in) :: idxG3(6,NG3)
+  real(kind=wp), intent(in) :: G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
+  real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(NG3)
+  integer(kind=iwp) :: ic, id, iG3, ioff, istu, isvx, iSym, isyz, IT, itu, iu, IV, IVX, iw, IX, IY, IYZ, IZ, MyRank, NAS, nProcs
+  real(kind=wp) :: DG3VAL, G3VAL, val, w
+  real(kind=wp), allocatable :: DE2(:,:,:,:), E2(:,:,:,:), WD2(:,:,:,:), WD3(:,:,:,:,:,:)
+  ! BDerA, BDerC : the iSym blocks of BDERA_save and BDERC_save, indexed by the superindex KTUV
+  real(kind=wp), pointer :: BDerA(:,:), BDerC(:,:)
+
+  ! Derivative of the Delta terms of the Y-free E4 (NEVPT2_E4_Ydelta):
+  !   L = sum WD3(y,z,t,u,v,x) YD3(y,z,t,u,v,x) + sum WD2(y,z,t,u) YD2(y,z,t,u)
+  ! WD2: B-matrix derivative weights of the contract1 Y targets
+  ! WD3: the smae for the E*E*Y block of the contract2 Y targets
+
+  MyRank = 0
+  nProcs = 1
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    MyRank = GA_NodeId()
+    nProcs = GA_NNodes()
+  end if
+# endif
+
+  call mma_allocate(WD2,nAshT,nAshT,nAshT,nAshT,Label='WD2')
+  call mma_allocate(WD3,nAshT,nAshT,nAshT,nAshT,nAshT,nAshT,Label='WD3')
+  WD2(:,:,:,:) = Zero
+  WD3(:,:,:,:,:,:) = Zero
+
+  !---- weights, summed over the symmetry blocks of the B matrices
+
+  do iSym=1,NSYM
+    NAS = NTUV(iSym)
+    if (NAS == 0) cycle
+    ioff = NTUVES(iSym)
+    BDerA(ioff+1:ioff+NAS,ioff+1:ioff+NAS) => BDERA_save(ioff+1:ioff+NAS**2)
+    BDerC(ioff+1:ioff+NAS,ioff+1:ioff+NAS) => BDERC_save(ioff+1:ioff+NAS**2)
+    do iu=1,nAshT
+      do it=1,nAshT
+        istu = Mul(IASYM(it),IASYM(iu))
+        ! contract1: E*Y block
+        do ix=1,nAshT
+          do iv=1,nAshT
+            isvx = Mul(IASYM(iv),IASYM(ix))
+            val = Zero
+            do iz=1,nAshT
+              if ((Mul(IASYM(iz),istu) == iSym) .and. (Mul(IASYM(iz),isvx) == iSym)) then
+                val = val+BDerC(KTUV(iz,iu,it),KTUV(iv,ix,iz))
+                val = val-Two*BDerA(KTUV(iz,iu,it),KTUV(iz,ix,iv))
+              end if
+            end do
+            WD2(iv,ix,it,iu) = WD2(iv,ix,it,iu)+val
+          end do
+        end do
+        ! contract2: E*E*Y block
+        do iz=1,nAshT
+          do iy=1,nAshT
+            isyz = Mul(IASYM(iy),IASYM(iz))
+            do ix=1,nAshT
+              do iv=1,nAshT
+                isvx = Mul(IASYM(iv),IASYM(ix))
+                val = Zero
+                if ((Mul(IASYM(iy),isvx) == iSym) .and. (Mul(IASYM(iz),istu) == iSym)) &
+                  val = val-BDerC(KTUV(iy,ix,iv),KTUV(iz,iu,it))
+                if ((Mul(IASYM(iu),isvx) == iSym) .and. (Mul(IASYM(it),isyz) == iSym)) &
+                  val = val-BDerC(KTUV(iu,ix,iv),KTUV(it,iy,iz))
+                if ((Mul(IASYM(iz),isvx) == iSym) .and. (Mul(IASYM(iy),istu) == iSym)) &
+                  val = val+BDerA(KTUV(iz,ix,iv),KTUV(iy,iu,it))
+                WD3(it,iu,iv,ix,iy,iz) = WD3(it,iu,iv,ix,iy,iz)+val
+              end do
+            end do
+          end do
+        end do
+      end do
+    end do
+  end do
+
+  !---- YD3 part
+
+  do IG3=1,NG3
+    iT = idxG3(1,iG3)
+    iU = idxG3(2,iG3)
+    iV = idxG3(3,iG3)
+    iX = idxG3(4,iG3)
+    iY = idxG3(5,iG3)
+    iZ = idxG3(6,iG3)
+    iTU = iT+nAshT*(iU-1)
+    iVX = iV+nAshT*(iX-1)
+    iYZ = iY+nAshT*(iZ-1)
+
+    call Add_YD3der(iT,iU,iV,iX,iY,iZ,iG3)
+
+    if ((iTU /= iVX) .or. (iVX /= iYZ)) then
+      if ((iTU /= iVX) .and. (iTU /= iYZ) .and. (iVX /= iYZ)) then
+        call Add_YD3der(iV,iX,iT,iU,iY,iZ,iG3)
+        call Add_YD3der(iY,iZ,iV,iX,iT,iU,iG3)
+        call Add_YD3der(iT,iU,iY,iZ,iV,iX,iG3)
+      end if
+      call Add_YD3der(iY,iZ,iT,iU,iV,iX,iG3)
+      call Add_YD3der(iV,iX,iY,iZ,iT,iU,iG3)
+    end if
+
+    if ((iT == iU) .and. (iV == iX) .and. (iY == iZ)) cycle
+    if ((iT == iU) .and. (iV == iZ) .and. (iX == iY)) cycle
+    if ((iX == iV) .and. (iT == iZ) .and. (iU == iY)) cycle
+    if ((iZ == iY) .and. (iV == iU) .and. (iX == iT)) cycle
+
+    call Add_YD3der(iU,iT,iX,iV,iZ,iY,iG3)
+
+    if ((iTU == iVX) .and. (iVX == iYZ)) cycle
+    if ((iTU /= iVX) .and. (iTU /= iYZ) .and. (iVX /= iYZ)) then
+      call Add_YD3der(iX,iV,iU,iT,iZ,iY,iG3)
+      call Add_YD3der(iZ,iY,iX,iV,iU,iT,iG3)
+      call Add_YD3der(iU,iT,iZ,iY,iX,iV,iG3)
+    end if
+    call Add_YD3der(iZ,iY,iU,iT,iX,iV,iG3)
+    call Add_YD3der(iX,iV,iZ,iY,iU,iT,iG3)
+  end do
+
+  call mma_deallocate(WD3)
+
+  !---- YD2 part
+
+  call mma_allocate(E2,nAshT,nAshT,nAshT,nAshT,Label='E2')
+  call mma_allocate(DE2,nAshT,nAshT,nAshT,nAshT,Label='DE2')
+  do ix=1,nAshT
+    do iv=1,nAshT
+      do iu=1,nAshT
+        do it=1,nAshT
+          E2(it,iu,iv,ix) = ex2(it,iu,iv,ix,G1,G2)
+        end do
+      end do
+    end do
+  end do
+  DE2(:,:,:,:) = Zero
+  do iu=1,nAshT
+    do it=1,nAshT
+      if (mod(it-1+nAshT*(iu-1),nProcs) /= MyRank) cycle
+      do iz=1,nAshT
+        do iy=1,nAshT
+          w = WD2(iy,iz,it,iu)
+          if (w == Zero) cycle
+          ! Eq. (7): O^\dagger = Eut
+          ! sum_wd (yw|wd) E2(u,t,d,z)
+          do id=1,nAshT
+            do iw=1,nAshT
+              DE2(iu,it,id,iz) = DE2(iu,it,id,iz)+w*Gact(iy,iw,iw,id)
+              Gder(iy,iw,iw,id) = Gder(iy,iw,iw,id)+w*E2(iu,it,id,iz)
+            end do
+          end do
+          ! - sum_wc (yw|cz) E2(u,t,w,c)
+          do ic=1,nAshT
+            do iw=1,nAshT
+              DE2(iu,it,iw,ic) = DE2(iu,it,iw,ic)-w*Gact(iy,iw,ic,iz)
+              Gder(iy,iw,ic,iz) = Gder(iy,iw,ic,iz)-w*E2(iu,it,iw,ic)
+            end do
+          end do
+          ! Eq. (10)
+          ! d_uz sum_wcd (yw|cd) E2(d,c,w,t)
+          if (iz == iu) then
+            do id=1,nAshT
+              do ic=1,nAshT
+                do iw=1,nAshT
+                  DE2(id,ic,iw,it) = DE2(id,ic,iw,it)+w*Gact(iy,iw,ic,id)
+                  Gder(iy,iw,ic,id) = Gder(iy,iw,ic,id)+w*E2(id,ic,iw,it)
+                end do
+              end do
+            end do
+          end if
+          ! - sum_cd (yt|cd) E2(d,c,u,z)
+          do id=1,nAshT
+            do ic=1,nAshT
+              DE2(id,ic,iu,iz) = DE2(id,ic,iu,iz)-w*Gact(iy,it,ic,id)
+              Gder(iy,it,ic,id) = Gder(iy,it,ic,id)-w*E2(id,ic,iu,iz)
+            end do
+          end do
+          ! sum_wd (yw|ud) E2(d,t,w,z)
+          do id=1,nAshT
+            do iw=1,nAshT
+              DE2(id,it,iw,iz) = DE2(id,it,iw,iz)+w*Gact(iy,iw,iu,id)
+              Gder(iy,iw,iu,id) = Gder(iy,iw,iu,id)+w*E2(id,it,iw,iz)
+            end do
+          end do
+          ! - sum_wc (yw|ct) E2(u,c,w,z)
+          do ic=1,nAshT
+            do iw=1,nAshT
+              DE2(iu,ic,iw,iz) = DE2(iu,ic,iw,iz)-w*Gact(iy,iw,ic,it)
+              Gder(iy,iw,ic,it) = Gder(iy,iw,ic,it)-w*E2(iu,ic,iw,iz)
+            end do
+          end do
+        end do
+      end do
+    end do
+  end do
+  ! E2 derivative
+  do ix=1,nAshT
+    do iv=1,nAshT
+      do iu=1,nAshT
+        do it=1,nAshT
+          if (DE2(it,iu,iv,ix) /= Zero) call derex2(it,iu,iv,ix,DG1,DG2,DE2(it,iu,iv,ix))
+        end do
+      end do
+    end do
+  end do
+  call mma_deallocate(E2)
+  call mma_deallocate(DE2)
+  call mma_deallocate(WD2)
+
+  contains
+
+  subroutine Add_YD3der(i,j,k,l,m,n,iG3_)
+
+    integer(kind=iwp), intent(in) :: i, j, k, l, m, n, iG3_
+    integer(kind=iwp) :: ir, iw, iy
+
+    ! mirror of Add_YD3 in NEVPT2_E4_Ydelta: YD3(idx) += coef*G3VAL
+    ! gives DG3VAL += WD3(idx)*coef and Gder(coef) += WD3(idx)*G3VAL
+
+    G3VAL = ex3(i,j,k,l,m,n,G1,G2,G3(iG3_))
+    DG3VAL = Zero
+
+    ! Eq. (7): O^\dagger = Exv Eut
+    ! sum_wd (yw|wd) G(xv,ut,dz)
+    do iy=1,nAshT
+      w = WD3(iy,n,l,k,j,i)
+      do iw=1,nAshT
+        DG3VAL = DG3VAL+w*Gact(iy,iw,iw,m)
+        Gder(iy,iw,iw,m) = Gder(iy,iw,iw,m)+w*G3VAL
+      end do
+    end do
+    ! - sum_wc (yw|cz) G(xv,ut,wc)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,ir,l,k,j,i)
+        DG3VAL = DG3VAL-w*Gact(iy,m,n,ir)
+        Gder(iy,m,n,ir) = Gder(iy,m,n,ir)-w*G3VAL
+      end do
+    end do
+    ! Eq. (12)
+    ! d_zx sum_wcd (yw|cd) G(dc,wv,ut)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,ir,n,m,l,ir)
+        DG3VAL = DG3VAL+w*Gact(iy,k,j,i)
+        Gder(iy,k,j,i) = Gder(iy,k,j,i)+w*G3VAL
+      end do
+    end do
+    ! - sum_cd (yv|cd) G(dc,xz,ut)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,l,n,m,ir,k)
+        DG3VAL = DG3VAL-w*Gact(iy,ir,j,i)
+        Gder(iy,ir,j,i) = Gder(iy,ir,j,i)-w*G3VAL
+      end do
+    end do
+    ! d_zu sum_wcd (yw|cd) G(dc,xv,wt)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,ir,n,ir,l,k)
+        DG3VAL = DG3VAL+w*Gact(iy,m,j,i)
+        Gder(iy,m,j,i) = Gder(iy,m,j,i)+w*G3VAL
+      end do
+    end do
+    ! - sum_cd (yt|cd) G(dc,xv,uz)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,n,ir,m,l,k)
+        DG3VAL = DG3VAL-w*Gact(iy,ir,j,i)
+        Gder(iy,ir,j,i) = Gder(iy,ir,j,i)-w*G3VAL
+      end do
+    end do
+    ! sum_wd (yw|xd) G(dv,ut,wz)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,n,l,k,j,ir)
+        DG3VAL = DG3VAL+w*Gact(iy,m,ir,i)
+        Gder(iy,m,ir,i) = Gder(iy,m,ir,i)+w*G3VAL
+      end do
+    end do
+    ! - sum_wc (yw|cv) G(xc,ut,wz)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,n,l,k,ir,i)
+        DG3VAL = DG3VAL-w*Gact(iy,m,j,ir)
+        Gder(iy,m,j,ir) = Gder(iy,m,j,ir)-w*G3VAL
+      end do
+    end do
+    ! sum_wd (yw|ud) G(xv,dt,wz)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,n,l,ir,j,i)
+        DG3VAL = DG3VAL+w*Gact(iy,m,ir,k)
+        Gder(iy,m,ir,k) = Gder(iy,m,ir,k)+w*G3VAL
+      end do
+    end do
+    ! - sum_wc (yw|ct) G(xv,uc,wz)
+    do ir=1,nAshT
+      do iy=1,nAshT
+        w = WD3(iy,n,ir,k,j,i)
+        DG3VAL = DG3VAL-w*Gact(iy,m,l,ir)
+        Gder(iy,m,l,ir) = Gder(iy,m,l,ir)-w*G3VAL
+      end do
+    end do
+
+    call derex3(i,j,k,l,m,n,DG1,DG2,DG3(iG3_),DG3VAL)
+
+  end subroutine Add_YD3der
+
+end subroutine BDN_YD
 
 end module BDerNEV

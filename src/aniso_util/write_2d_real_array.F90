@@ -15,6 +15,7 @@
 
 subroutine write_2d_real_array(LU,key,n1,n2,array,dbg)
 
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Ten
 use Definitions, only: wp, iwp, u6
 
@@ -27,7 +28,6 @@ integer(kind=iwp) :: i, ierr, j
 character(len=500) :: line
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
 character(len=*), parameter :: FMTI = '(20(I0,1x))', FMTR = '(5ES22.14)'
-real(kind=wp), external :: dnrm2_
 
 ierr = 0
 if ((n1 <= 0) .or. (n2 <= 0)) then

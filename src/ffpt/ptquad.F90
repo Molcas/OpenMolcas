@@ -19,6 +19,7 @@ subroutine PtQuad(H0,RR,nSize,Temp,nTemp)
 
 use FFPT_Global, only: ComStk, ComVal, Coor, nAtoms, nBas, nSym
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero, Two, Half, OneHalf
 use Definitions, only: wp, iwp, u6
 

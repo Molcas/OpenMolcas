@@ -64,6 +64,7 @@ use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_F
                       CI_Lib_Select, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Diag_Act, &
                          MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -2723,13 +2724,20 @@ end function CI_Cnf_Exc
 !> symmetry as a square block (nAsh(iSym) x nAsh(iSym), column-major), the
 !> blocks in symmetry order (sum nAsh**2 <= nTU), as in the CI
 !> transformation of Malmqvist (sequence of single-orbital steps).
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI)
+!> Lib (optional): the library, instead of CI_Lib_Selected (RASSI uses
+!> Faroald only for the states it has set up, SGUGA for the others; CI must
+!> then be in the basis of Lib).
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
   use SGUGA, only: SG_TRACI
   use Lucia_Interface, only: Lucia_Util
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
-  select case (CI_Lib_Selected)
+  integer(kind=iwp), intent(in), optional :: Lib
+  integer(kind=iwp) :: L
+  L = CI_Lib_Selected
+  if (present(Lib)) L = Lib
+  select case (L)
     case (CI_Lib_SGUGA)
       call SG_TRACI(iState,iSym,TU,nTU,CI,n)
     case (CI_Lib_Faroald)

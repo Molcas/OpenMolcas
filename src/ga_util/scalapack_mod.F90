@@ -29,6 +29,9 @@ module scalapack_mod
 #include "compiler_features.h"
 #if defined (_SCALAPACK_) && defined (_MOLCAS_MPP_)
 
+use GA_Wrapper, only: GA_Brdcst, GA_NodeId, MT_DBL
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Two, Eight
 use Definitions, only: wp, iwp, BLASInt, RtoB
 
 implicit none
@@ -44,10 +47,6 @@ contains
 #include "intent.fh"
 
 subroutine ga_pdsyevx_(g_a,g_b,eval,nb8)
-
-  use GA_Wrapper, only: GA_Brdcst, GA_NodeId, MT_DBL
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: g_a, g_b, nb8
   real(kind=wp), intent(_OUT_) :: eval(*)
@@ -215,9 +214,6 @@ subroutine ga_pdsyevx_(g_a,g_b,eval,nb8)
 end subroutine ga_pdsyevx_
 
 subroutine ga_pdsyevd_(g_a,g_b,eval,nb8)
-
-  use GA_Wrapper, only: GA_Brdcst, MT_DBL
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: g_a, g_b, nb8
   real(kind=wp), intent(_OUT_) :: eval(*)
@@ -387,8 +383,6 @@ subroutine slinit2_(n)
 end subroutine slinit2_
 
 function slgetmxproc_(n,nnodes)
-
-  use Constants, only: Two, Eight
 
   integer(kind=BLASInt) :: slgetmxproc_
   integer(kind=BLASInt), intent(in) :: n, nnodes

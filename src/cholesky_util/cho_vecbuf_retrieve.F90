@@ -30,6 +30,9 @@ subroutine Cho_VecBuf_Retrieve(Vec,lVec,jVec1,iVec2,iSym,jNum,iRedC,mUsed)
 !       RUN_MODE = RUN_EXTERNAL).
 
 use Cholesky, only: CHVBUF, InfVec, ip_CHVBUF_SYM, l_CHVBFI_SYM, l_CHVBUF_SYM, LuPri, nDimRS, nnBstR, nVec_in_Buf
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
+#endif
 use Definitions, only: wp, iwp
 
 implicit none
@@ -43,7 +46,6 @@ character(len=*), parameter :: SecNam = 'Cho_VecBuf_Retrieve'
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: jAdr, kOffV, nTst
 real(kind=wp) :: xNrm
-real(kind=wp), external :: ddot_
 #endif
 
 ! Initialize.

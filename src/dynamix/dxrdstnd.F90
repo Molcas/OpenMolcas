@@ -16,6 +16,7 @@
 
 subroutine DxRdStnd(natom,atom,xyz,force)
 
+use BLAS_wrappers, only: dscal_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

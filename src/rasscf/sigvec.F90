@@ -24,6 +24,7 @@ use rasscf_global, only: ENER, ICICP, IROOT, ITER, NDIMSX, NROOT, SXDAMP, SXSHFT
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NSYM, NASH, NISH, NSSH
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

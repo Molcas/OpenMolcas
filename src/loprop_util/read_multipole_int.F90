@@ -15,6 +15,7 @@ use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Symmetry_Info, only: Mul
 use OneDat, only: sOpSiz
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

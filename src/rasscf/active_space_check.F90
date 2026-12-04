@@ -50,6 +50,8 @@
 !> orbital it overlaps most.
 module Active_Space_Check
 
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -76,8 +78,8 @@ logical(kind=iwp) :: Restart = .false.
 ! active orbitals per irrep of the start file (type indices; -1: unknown)
 integer(kind=iwp) :: nAct_File(8) = -1
 
-public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF, ActStop, &
-          ThrAct, ThrOcc
+public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF, &
+          ActStop, ThrAct, ThrOcc
 
 contains
 
@@ -185,7 +187,6 @@ end subroutine Act_Check_Start
 !> HDF5 file, if open.
 subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
 
-  use OneDat, only: sNoNuc, sNoOri
   use Index_Functions, only: nTri_Elem
   use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1
   use rasscf_files, only: JOBIPH
@@ -198,13 +199,12 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   integer(kind=iwp), intent(in) :: nCMO, nOcc, H5Id
   logical(kind=iwp), intent(in) :: Have_H5
   logical(kind=iwp), intent(out) :: Lost
-  integer(kind=iwp) :: i, iA, iAd, iC, iComp, iO, iOpt, iRc, iS, iSyLbl, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
+  integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
   real(kind=wp) :: Def, Def_Irr(8), W
   logical(kind=iwp) :: Do_Match, Have_S
   integer(kind=iwp), allocatable :: Flags(:), iMatch(:), iSym_A(:), iOrb_A(:)
   real(kind=wp), allocatable :: CIn(:,:), CMO(:), COut(:,:), Cos_All(:), M(:,:), Occ(:), Occ_Fin(:), Occ_Match(:), &
                                 Ovl(:), S1(:), SC(:,:), Sq(:,:), SV(:)
-  character(len=8) :: Label
   character(len=48), allocatable :: Contrib(:)
 #include "macros.fh"
 
@@ -221,12 +221,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
 
   ! the AO overlap (symmetry blocked, triangular)
   call mma_allocate(S1,nTot1,Label='S1')
-  iRc = -1
-  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
-  iComp = 1
-  iSyLbl = 1
-  Label = 'Mltpl  0'
-  call RdOne(iRc,iOpt,Label,iComp,S1,iSyLbl)
+  call Read_Overlap(S1,iRc)
   Have_S = (iRc == 0)
   if ((.not. Have_S) .and. Do_Cos) then
     write(u6,'(/,6X,A)') 'Active-space check skipped: no AO overlap on ONEINT'
@@ -484,6 +479,96 @@ subroutine Atom_Contrib(nB,C,SC,Names,Txt)
   call mma_deallocate(Pop)
 
 end subroutine Atom_Contrib
+
+!> The deficit D = n_act - Sum_ij M(i,j)^2 of the active space of CMO_B
+!> against that of CMO_A, per irrep (Def_Irr) and in total (Def); see the
+!> module header. For the orbital optimizers (e.g. how far a second-order
+!> step moved the active space from the orbitals the run started from);
+!> no printout. iRc /= 0: no AO overlap on ONEINT (Def = Def_Irr = 0).
+subroutine Act_Deficit(nCMO,CMO_A,CMO_B,Def,Def_Irr,iRc)
+
+  use Index_Functions, only: nTri_Elem
+  use Orbital_Spaces, only: nAsh, nBas, nSym, nTot1
+  use stdalloc, only: mma_allocate, mma_deallocate
+
+  integer(kind=iwp), intent(in) :: nCMO
+  real(kind=wp), intent(in) :: CMO_A(nCMO), CMO_B(nCMO)
+  real(kind=wp), intent(out) :: Def, Def_Irr(8)
+  integer(kind=iwp), intent(out) :: iRc
+  integer(kind=iwp) :: iS, nA, nOff1, nOffC
+  real(kind=wp), allocatable :: M(:,:), S1(:)
+
+  Def = Zero
+  Def_Irr(:) = Zero
+  call mma_allocate(S1,nTot1,Label='S1')
+  call Read_Overlap(S1,iRc)
+  if (iRc == 0) then
+    nOff1 = 0
+    nOffC = 0
+    do iS=1,nSym
+      nA = nAsh(iS)
+      if (nA > 0) then
+        call mma_allocate(M,nA,nA,Label='M')
+        call Act_Overlap(iS,nOff1,nOffC,nCMO,CMO_A,CMO_B,nTot1,S1,nA,M)
+        Def_Irr(iS) = real(nA,kind=wp)-sum(M(:,:)**2)
+        call mma_deallocate(M)
+      end if
+      nOff1 = nOff1+nTri_Elem(nBas(iS))
+      nOffC = nOffC+nBas(iS)**2
+    end do
+    Def = sum(Def_Irr(1:nSym))
+  end if
+  call mma_deallocate(S1)
+
+end subroutine Act_Deficit
+
+!> The AO overlap S1 (symmetry blocked, lower triangles, nTot1) from
+!> ONEINT; iRc /= 0 if it is not there.
+subroutine Read_Overlap(S1,iRc)
+
+  use OneDat, only: sNoNuc, sNoOri
+  use Orbital_Spaces, only: nTot1
+
+  real(kind=wp), intent(out) :: S1(nTot1)
+  integer(kind=iwp), intent(out) :: iRc
+  integer(kind=iwp) :: iComp, iOpt, iSyLbl
+  character(len=8) :: Label
+
+  iRc = -1
+  iOpt = ibset(ibset(0,sNoOri),sNoNuc)
+  iComp = 1
+  iSyLbl = 1
+  Label = 'Mltpl  0'
+  call RdOne(iRc,iOpt,Label,iComp,S1,iSyLbl)
+
+end subroutine Read_Overlap
+
+!> M = C_A^T S C_B for the nA active orbitals of irrep iS (nA x nA).
+!> nOff1: offset of the irrep in the triangular S1, nOffC: offset of its
+!> nBas x nBas block in the CMO arrays (frozen, inactive, active, ...).
+subroutine Act_Overlap(iS,nOff1,nOffC,nCMO,CMO_A,CMO_B,nS1,S1,nA,M)
+
+  use Orbital_Spaces, only: nBas, nFro, nIsh
+  use stdalloc, only: mma_allocate, mma_deallocate
+
+  integer(kind=iwp), intent(in) :: iS, nOff1, nOffC, nCMO, nS1, nA
+  real(kind=wp), intent(in) :: CMO_A(nCMO), CMO_B(nCMO), S1(nS1)
+  real(kind=wp), intent(out) :: M(nA,nA)
+  integer(kind=iwp) :: iO, nB
+  real(kind=wp), allocatable :: SC(:,:), Sq(:,:)
+
+  nB = nBas(iS)
+  call mma_allocate(Sq,nB,nB,Label='Sq')
+  call Square(S1(nOff1+1),Sq,1,nB,nB)
+  ! the active orbitals are contiguous columns of the irrep block
+  iO = nOffC+(nFro(iS)+nIsh(iS))*nB
+  call mma_allocate(SC,nB,nA,Label='SC')
+  call DGEMM_('N','N',nB,nA,nB,One,Sq,nB,CMO_B(iO+1),nB,Zero,SC,nB)
+  call DGEMM_('T','N',nA,nA,nB,One,CMO_A(iO+1),nB,SC,nB,Zero,M,nA)
+  call mma_deallocate(SC)
+  call mma_deallocate(Sq)
+
+end subroutine Act_Overlap
 
 !> Free the copy of the starting orbitals (also when RASSCF ends before
 !> the check, e.g. FCIDUMP only).

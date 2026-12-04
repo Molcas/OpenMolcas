@@ -69,6 +69,7 @@ use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, byte, RtoB
@@ -88,7 +89,6 @@ real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
 integer(kind=iwp), allocatable :: BAT_IDX(:,:), ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TASKLIST(:,:)
 real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFR(:,:), BUFT(:,:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: DDOT_, DNRM2_
 
 ! IJ2IDX, IDX2IJ, ICNJ, IP1_BUF: translation tables for levels i,j to and from pair indices idx
 ! BUFR: result buffer, maximum size is the largest possible ip1 range,

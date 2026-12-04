@@ -15,6 +15,8 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: CMO, ipCM, ipMat, nDens
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas, nOrb
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dgetrf_, dgetrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

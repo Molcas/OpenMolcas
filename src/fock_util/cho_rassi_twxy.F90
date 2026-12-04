@@ -15,6 +15,7 @@ use Cholesky, only: nSym
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Data_Structures, only: SBA_Type, twxy_type
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

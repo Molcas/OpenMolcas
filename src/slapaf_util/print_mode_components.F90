@@ -42,6 +42,7 @@ use Slapaf_Info, only: Analytic_Hessian, ANr, ApproxNADC, AtomLbl, Baker, Beta, 
                        RootMap, RtRnc, Shift, SlStop, Smmtrc, ThrCons, ThrEne, ThrGrd, ThrMEP, Track, TSConstraints, TwoRunFiles, &
                        UpMeth, User_Def, UserP, UserT, WeightedConstraints, Weights
 use Molcas, only: LenIn, MxAtom
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -80,7 +81,6 @@ character(len=24), allocatable :: Label(:)
 character(len=8), allocatable :: Bk_Lbl(:)
 integer(kind=iwp), parameter :: nLbl = 10*MxAtom
 integer(kind=iwp), external :: AixRm, iPrintLevel, IsFreeUnit
-real(kind=wp), external :: DDot_
 character(len=180), external :: Get_Ln_EOF
 
 ! Ugly hack: backup all "global" slapaf variables in case this is

@@ -16,6 +16,7 @@ subroutine Chk_Unitary(irc,U,n,Thr)
 !
 ! Purpose: check that U is unitary.
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -27,7 +28,6 @@ real(kind=wp), intent(in) :: U(n,n), Thr
 integer(kind=iwp) :: i, n2
 real(kind=wp) :: RMS, x2
 real(kind=wp), allocatable :: UTU(:,:)
-real(kind=wp), external :: ddot_
 
 if (n < 1) then
   irc = 0

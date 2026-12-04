@@ -28,6 +28,7 @@ use Index_Functions, only: iTri, nTri_Elem, nTri3_Elem
 use SUPERINDEX, only: MTUV
 use EQSOLV, only: MODVEC
 use caspt2_module, only: NASHT, NASUP, NINDEP, NISUP, NSYM, NTUVES
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

@@ -14,8 +14,9 @@
 module RI_glob
 
 use Data_Structures, only: Alloc1DArray_Type, Alloc1DiArray_Type, DSBA_Type
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -59,8 +60,6 @@ subroutine CVec_Cache_Init(nSym,Expanded,OnDisk)
 !   OnDisk   (in)  keep the files only (ALASKA keyword RIDIsk); results are identical
 
   use Symmetry_Info, only: Mul
-  use stdalloc, only: mma_allocate, mma_maxDBLE
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nSym
   logical(kind=iwp), intent(in) :: Expanded, OnDisk
@@ -127,8 +126,6 @@ end subroutine CVec_Write
 !***********************************************************************
 subroutine CVec_Cache_Free()
 ! Frees the in-core copy of the C-vector files (if any).
-
-  use stdalloc, only: mma_deallocate
 
   integer(kind=iwp) :: iSO, jSym
 

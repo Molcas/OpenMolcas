@@ -14,6 +14,7 @@ subroutine Calc_r00(C1,C2,C,W,alpha1,alpha2,r00,r01,r02,det0,det1,det2,FC00,nOsc
 !    Calculate geometry of the intermediate oscillator.
 
 use Linalg, only: Cholesky, Dool_MULA
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -25,7 +26,6 @@ real(kind=wp), intent(out) :: C(nOsc,nOsc), W(nOsc,nOsc), alpha1(nOsc,nOsc), alp
 integer(kind=iwp) :: my1, my2
 real(kind=wp) :: det, FC00_exp
 real(kind=wp), allocatable :: alpha(:,:), beta(:,:), r_temp(:), r_temp1(:), r_temp2(:), temp(:,:), temp1(:,:)
-real(kind=wp), external :: Ddot_
 
 ! Initialize.
 my1 = nOsc

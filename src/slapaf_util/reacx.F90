@@ -22,6 +22,7 @@ subroutine ReacX(V_Q,nQ,V_X,nX)
 !***********************************************************************
 
 use Slapaf_Info, only: BMx
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

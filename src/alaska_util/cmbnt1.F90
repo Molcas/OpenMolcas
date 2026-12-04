@@ -20,6 +20,7 @@ subroutine CmbnT1(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Txyz,Alpha,Beta,Grad,nGra
 
 use Symmetry_Info, only: iChBas, nIrrep
 use Index_Functions, only: C_Ind, nTri_Elem1
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two, Three
 use Definitions, only: wp, iwp
 
@@ -34,7 +35,6 @@ integer(kind=iwp) :: i1, i2, iCar, iCn, iGrad, ipa, ipb, ixa, ixb, iya, iyaMax, 
 real(kind=wp) :: Fact, ps, xa, xb, ya, yb, za, zb
 real(kind=wp), parameter :: exp32 = -Three/Two
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 !ii = nTri3_Elem(la)
 !jj = nTri3_Elem(lb)

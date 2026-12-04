@@ -32,6 +32,10 @@ use Real_Spherical, only: ipSph, RSph
 use Symmetry_Info, only: iOper
 use Index_Functions, only: nTri_Elem1
 use Disp, only: Dirct, IndDsp
+use BLAS_wrappers, only: dcopy_, dgemm_
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dnrm2_
+#endif
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -47,7 +51,6 @@ logical(kind=iwp), external :: EQ, TF
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iVec
 character(len=80) :: Label
-real(kind=wp), external :: DNrm2_
 #endif
 
 #include "macros.fh"

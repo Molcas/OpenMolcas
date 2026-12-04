@@ -33,6 +33,7 @@ use PrintLevel, only: DEBUG
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: CASES, NASUP, NINDEP, NISUP, NSYM
+use EQSOLV, only: HOnDisk, iCaseH1
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -71,7 +72,8 @@ do ICASE=1,13
     NIS = NISUP(ISYM,ICASE)
     HEBLK = Zero
 
-    if ((NAS*NIS /= 0) .and. (NIN /= 0)) then
+    ! MS_STRANS_BLK adds nothing to case H, which is skipped when it is kept in memory only (HDIRect)
+    if ((NAS*NIS /= 0) .and. (NIN /= 0) .and. (HOnDisk .or. (ICASE < iCaseH1))) then
       call RHS_ALLO(NAS,NIS,lg_V1)
       call RHS_ALLO(NAS,NIS,lg_V2)
       call RHS_READ(NAS,NIS,lg_V1,ICASE,ISYM,IVEC)

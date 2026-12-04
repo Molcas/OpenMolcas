@@ -31,6 +31,7 @@ use Center_Info, only: dc
 use Her_RW, only: HerR, HerW, iHerR, iHerW
 use Index_Functions, only: nTri_Elem1
 use Disp, only: Dirct, IndDsp
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp, u6
 
 implicit none

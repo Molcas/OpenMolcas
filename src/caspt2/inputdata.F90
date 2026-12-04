@@ -17,6 +17,7 @@ module InputData
 use Data_Structures, only: Alloc1DiArray_Type
 use caspt2_qmc_interface, only: DoFCIQMC, NonDiagonal, TransformToNormalOrder
 use fortran_strings, only: str
+use DMRG_Backends, only: Block_Available, CheMPS2_Available, QCMaquis_Available
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -116,6 +117,16 @@ type InputTable
   integer(kind=iwp) :: maxIter = 20
   ! Conv  convergence criteria for solving a system of linear equations
   real(kind=wp) :: ThrConv = 1.0e-6_wp
+  ! SCHU  solve the CASPT2 equations with case H (BJAI) eliminated exactly
+  !       (Schur complement); PCG is used for the remaining cases only
+  logical(kind=iwp) :: Schur = .false.
+  ! SCHD  with SCHUr: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
+  logical(kind=iwp) :: SchurDisk = .false.
+  ! HDIR  with SCHUr: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
+  !       memory and its energy contributions are formed there (energy-only runs, see Schur_DirectH_Begin)
+  logical(kind=iwp) :: SchurDirectH = .false.
+  ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
+  integer(kind=iwp) :: SchurHMaxMB = 0
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -159,6 +170,9 @@ type InputTable
   logical(kind=iwp) :: DoApproRDM = .false.
   ! DMRG  DMRG-CASPT2 using QCMaquis
   logical(kind=iwp) :: DMRG = .false.
+  ! The DMRG code of the reference: 'block' (CUMU), 'chemps2' (CHEM) or
+  ! 'qcmaquis' (DMRG); blank for a CI reference
+  character(len=8) :: DMRG_Code = ''
 
   ! Gradient-related keywords
   ! SADREF  use state-averaged density even for SS-CASPT2 with
@@ -236,13 +250,12 @@ subroutine readin_CASPT2(LuIn,nSym)
 
   integer(kind=iwp), intent(in) :: LuIn, nSym
   integer(kind=iwp) :: i, iError, iSplit, iSym, j, nStates
-# ifdef _ENABLE_CHEMPS2_DMRG_
-  logical(kind=iwp) :: dochemps2 = .false.
-# endif
+  logical(kind=iwp) :: dochemps2
   character(len=4) :: Command, Word
   character(len=:), allocatable :: dLine, Line
 
   nStates = 0
+  dochemps2 = .false.
   ! even if SCF was performed with FCIQMC, stochastic CASPT2 requires manual invocation.
   DoFCIQMC = .false.
   ! User needs to specify that they do not want to sample in pseudo-canonical orbitals.
@@ -435,6 +448,24 @@ subroutine readin_CASPT2(LuIn,nSym)
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         read(Line,*,iostat=iError) Input%ThrConv
         if (iError /= 0) call IOError(Line)
+
+      case ('SCHU')
+        Input%Schur = .true.
+
+      case ('SCHD')
+        Input%SchurDisk = .true.
+
+      case ('HDIR')
+        Input%SchurDirectH = .true.
+
+      case ('HDMA')
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) Input%SchurHMaxMB
+        if (iError /= 0) call IOError(Line)
+        if (Input%SchurHMaxMB <= 0) then
+          call WarningMessage(2,'HDMAx: the memory limit for case H must be a positive number of MB')
+          call Quit_OnUserError()
+        end if
 
       case ('THRE')
         Input%THRE = .true.
@@ -639,14 +670,15 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('RHSD')
         Input%RHSD = .true.
 
-#     ifdef _ENABLE_BLOCK_DMRG_
       case ('CUMU')
+        ! Block
         Input%doCumulant = .true.
+        Input%DMRG_Code = 'block'
 
-#     elif _ENABLE_CHEMPS2_DMRG_
       case ('CHEM')
         !Quan: Using the same variable doCumulant in Block
         Input%doCumulant = .true.
+        Input%DMRG_Code = 'chemps2'
         dochemps2 = .true.
 
       case ('CHTR')
@@ -655,15 +687,15 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('CHCU')
         Input%DoApproRDM = .true.
 
-#     elif _DMRG_
       case ('DMRG')
+        ! QCMaquis
         Input%DMRG = .true.
+        Input%DMRG_Code = 'qcmaquis'
 
       case ('CMPS')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         read(Line,*,iostat=iError) Input%CompressMPS
         if (iError /= 0) call IOError(Line)
-#     endif
 
       case ('FCIQ')
         DoFciQMC = .true.
@@ -680,7 +712,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         read(Line,*,iostat=iError) nStates
         if (iError /= 0) call IOError(Line)
         call mma_allocate(Input%Heff,nStates,nStates,label='Heff')
-        Input%Heff = Zero
+        Input%Heff(:,:) = Zero
         do i=1,nStates
           if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
           call mma_allocate(dLine,len(Line),label='dLine')
@@ -807,7 +839,15 @@ subroutine readin_CASPT2(LuIn,nSym)
 
   end do ! end of reading loop
 
-# ifdef _ENABLE_CHEMPS2_DMRG_
+  ! The DMRG code must be compiled in
+  select case (Input%DMRG_Code)
+    case ('block')
+      if (.not. Block_Available) call Not_Compiled('CUMUlant (Block)','BLOCK')
+    case ('chemps2')
+      if (.not. CheMPS2_Available) call Not_Compiled('CHEMps2','CHEMPS2')
+    case ('qcmaquis')
+      if (.not. QCMaquis_Available) call Not_Compiled('DMRG (QCMaquis)','DMRG')
+  end select
   ! Check if nState>1
   if (dochemps2 .and. (nStates > 1)) then
     write(u6,*) 'CHEMPS2> Only State Specific calculation supported'
@@ -817,7 +857,6 @@ subroutine readin_CASPT2(LuIn,nSym)
     write(u6,*) 'CHEMPS2> CHCU requires the CHEM keyword'
     call Quit_OnUserError()
   end if
-# endif
 
   if (DoFCIQMC .and. (nStates > 1)) then
     write(u6,*) 'FCIQMC supports only state-specific CASPT2.'
@@ -855,6 +894,16 @@ subroutine IOError(line)
   call Quit_OnUserError()
 
 end subroutine IOError
+
+subroutine Not_Compiled(Keyword,Option)
+
+  character(len=*), intent(in) :: Keyword, Option
+
+  call WarningMessage(2,'Error in input processing.')
+  write(u6,*) 'The keyword '//Keyword//' needs a DMRG code that was not compiled in ('//Option//'=OFF).'
+  call Quit_OnUserError()
+
+end subroutine Not_Compiled
 
 subroutine EOFError(line)
 

@@ -38,6 +38,7 @@ use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use rasscf_global, only: LOWDIN_ON
 use Orbital_Spaces, only: NBAS, NDEL, NSYM
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

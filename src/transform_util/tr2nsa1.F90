@@ -28,6 +28,7 @@ use Index_Functions, only: nTri_Elem
 use caspt2_global, only: LUHLF1, LUHLF2, LUHLF3
 use trafo, only: ISP, ISQ, ISR, ISS, LMOR2, LMOS2, LRUPQ, LTUPQ, LURPQ, NBP, NBPQ, NBQ, NBR, NBRS, NBS, NOCP, NOCQ, NOCR, NOCS, &
                  NOP, NOQ, NOR, NOS, NPQ
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

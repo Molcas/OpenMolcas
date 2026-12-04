@@ -142,6 +142,7 @@ subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
   use Index_functions, only: iTri
   use symmetry_info, only: MUL
   use sguga, only: SGStruct, CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SG_No_Reuse
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One, Half
   use Definitions, only: iwp, wp, u6
@@ -564,6 +565,7 @@ subroutine sg_h_psi(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU_Tri
   use Index_functions, only: iTri
   use symmetry_info, only: MUL
   use sguga, only: SGStruct, CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SG_No_Reuse
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One, Half
   use Definitions, only: iwp, wp, u6
@@ -782,6 +784,7 @@ subroutine sg_h_psi_ras(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX_Tri,TU
   use Index_functions, only: iTri
   use symmetry_info, only: MUL
   use sguga, only: SGStruct, CIStruct, EXStruct, sg_epq_psi, SG_Level_Map, SG_New_Tag, SG_No_Reuse
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One, Half
   use Definitions, only: iwp, wp
@@ -1005,6 +1008,7 @@ subroutine sg_h_psi_ras_direct(SGS,CIS,EXS,Psi,nCSFs,PsiSym,Sigma,TUVX_Tri,nTUVX
   use Index_functions, only: iTri
   use symmetry_info, only: MUL
   use sguga, only: SGStruct, CIStruct, EXStruct, sg_epq_psi, SG_Level_Map, SG_New_Tag, SG_No_Reuse
+  use BLAS_wrappers, only: dgemv_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: iwp, wp

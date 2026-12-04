@@ -61,7 +61,7 @@ module k2_structure
 
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -108,7 +108,6 @@ end subroutine Allocate_k2data
 subroutine Allocate_k2data_in(k2Data_1D,nZeta,ijCmp,nHm)
 
   use Symmetry_Info, only: nIrrep
-  use Definitions, only: u6
 
   type(k2_type), target, intent(inout) :: k2Data_1D
   integer(kind=iwp), intent(in) :: nZeta, ijCmp, nHm

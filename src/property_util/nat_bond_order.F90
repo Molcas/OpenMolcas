@@ -71,6 +71,7 @@ subroutine NAT_BOND_ORDER(NSYM,NBAS,BNAME,iCase)
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

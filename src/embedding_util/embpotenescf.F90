@@ -27,13 +27,13 @@
 
 function embPotEneSCF(density,embeddingInts,length)
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp) :: embPotEneSCF
 integer(kind=iwp), intent(in) :: length
 real(kind=wp), intent(in) :: density(length), embeddingInts(length)
-real(kind=wp), external :: ddot_
 
 ! In this case the energy is just the dot-product of the vectors which resemble
 ! the packed matrices.

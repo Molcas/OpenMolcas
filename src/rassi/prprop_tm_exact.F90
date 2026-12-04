@@ -28,6 +28,7 @@ use rassi_data, only: NBASF, NBST, NTDMZZ
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_SOS_TM
 #endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Half, Pi, auTofs, c_in_au, Debye, gElectron
 use Definitions, only: wp, iwp, u6
@@ -55,7 +56,6 @@ integer(kind=iwp) :: ijSO_, ip_kVector, ip_TMi, ip_TMr, ip_W, nData, nij
 real(kind=wp), allocatable :: Storage(:,:,:,:)
 #endif
 real(kind=wp), parameter :: AFACTOR = Two/c_in_au**3/(auTofs*1.0e-15_wp), AU2REDR = 200.0_wp*Debye, THRSH = 1.0e-10_wp
-real(kind=wp), external :: DDot_
 
 #define _TIME_TMOM_
 #ifdef _TIME_TMOM_

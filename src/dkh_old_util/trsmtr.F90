@@ -16,6 +16,7 @@ subroutine TrSmtr(A,B,C,FACTOR,N,H,W)
 ! B*A*BT
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -53,6 +53,7 @@ subroutine TraClc_i(iterLw,nD)
 !***********************************************************************
 
 use InfSCF, only: Dens, iDisk, iDKeep, Iter, MapDns, nBT, OneHam, TrDD, TrDh, TrDP, TwoHam, Vxc
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -65,7 +66,6 @@ integer(kind=iwp) :: iC, iR
 #endif
 real(kind=wp), allocatable, target :: Aux1(:,:), Aux2(:,:), Aux3(:,:)
 real(kind=wp), pointer :: pDens(:,:), pTwoHam(:,:), pVxc(:,:)
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

@@ -420,7 +420,7 @@ else if (lab4(1:2) == 'EF') then
 
   ! do not write the different electric field components through Add_Info
   StoreInfo = .false.
-else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) then
+else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'CNT')) then
   if (lab4 == 'DMS') then
     !                                                                  *
     !*******************************************************************
@@ -454,11 +454,11 @@ else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) th
     sig = One
     call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
   end if
-  if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM')) then
+  if (lab4 == 'DMS') then
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-    ! PAM section ... generate labels for printing
+    ! Cartesian moment section ... generate labels for printing
 
     ilab = 0
     do ix=lpole,0,-1
@@ -506,7 +506,7 @@ else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) th
       inp = 1
       call Tmltpl(inp,lpole,maxlab,labs,nTot,PrEl,tmat,temp)
 
-      ! Print 0-pole PAM integrals (sig=1 in opposite multipole moments)
+      ! Print the moments (sig=1 in opposite multipole moments)
 
       sig = One
       call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)

@@ -28,6 +28,7 @@ use MCLR_procedures, only: CISigma_sa
 use Orbital_Spaces, only: nAsh, nSym
 use input_mclr, only: Debug, Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nBas, nCSF, nDisp, nIter, nRoots, ntAsh, Weight
 use ZVec_Guess, only: ZG_Active, ZG_Load, ZG_Save
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -47,7 +48,6 @@ integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: dKappa(:), Fancy(:), FMO1(:), FMO1t(:), FMO2t(:), FOSq(:), FOTr(:), FT99(:), Kap_New(:), &
                               Kap_New_Temp(:), Kappa(:), lmroots(:), lmroots_new(:), P2PDFT(:), P2WF(:), rCHC(:), Sc1(:), Sc2(:), &
                               Sigma(:), Temp4(:), Temp5(:), WFOrb(:), X0c(:), X0k(:), X0s(:)
-real(kind=wp), external :: DDot_
 integer(kind=iwp), external :: niPre, nPre
 
 !----------------------------------------------------------------------*

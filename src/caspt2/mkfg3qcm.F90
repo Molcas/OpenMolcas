@@ -12,7 +12,6 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _DMRG_
 
 subroutine mkfg3qcm(mkF,nLev,G1,F1,G2,F2,G3,F3,idxG3,nG3)
 
@@ -121,10 +120,3 @@ call mma_deallocate(TG3tmp)
 ! call mma_deallocate(G4)
 end subroutine mkfg3qcm
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(mkfg3qcm)
-
-#endif

@@ -51,9 +51,7 @@ if ((Method(5:7) /= 'SCF') .and. &
     (Method(1:4) /= 'CHCC') .and. &
     (Method(1:6) /= 'MCPDFT') .and. &
     (Method(1:6) /= 'MSPDFT') .and. &
-#   ifdef _DMRG_
     (Method(1:7) /= 'DMRGSCF') .and. &
-#   endif
     (Method(1:4) /= 'CHT3') .and. &
     (Method(1:8) /= 'EXTERNAL')) then
   write(u6,'(A,A,A)') 'Last Energy for ',Method,' is not implemented yet.'
@@ -136,7 +134,6 @@ else if ((Method(1:6) == 'RASSCF') .or. &
     write(u6,*) 'RASSCF returned with return code, rc = ',iReturn
     call Abend()
   end if
-#ifdef _DMRG_
 else if (Method(1:7) == 'DMRGSCF') then
   call StartLight('dmrgscf')
   call Disable_Spool()
@@ -146,7 +143,6 @@ else if (Method(1:7) == 'DMRGSCF') then
     write(u6,*) 'DMRGSCF returned with return code, rc = ',iReturn
     call Abend()
   end if
-#endif
 else if (Method(1:8) == 'EXTERNAL') then
   call StartLight('false')
   call Disable_Spool()

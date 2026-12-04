@@ -141,7 +141,6 @@ endif ()
 option (DMRG     "Activate QCMaquis DMRG driver and library."                                                 OFF)
 option (EFPLIB   "Enable EFPLib library for effective fragment potentials (requires External/efp submodule)." OFF)
 option (GA_BUILD "Build Global Arrays."                                                                       OFF)
-option (GEN1INT  "Enable Gen1Int library for 1-electron integrals."                                           OFF)
 option (MolGUI   "Enable the Molcas Graphical User Interface."                                                OFF)
 option (MSYM     "Activate MSYM support (requires External/libmsym submodule)."                               OFF)
 option (NECI     "Activate NECI support (requires External/NECI submodule)."                                  OFF)
@@ -546,14 +545,8 @@ endif ()
 #                                                                              #
 ################################################################################
 
-if ((BLOCK AND CHEMPS2) OR
-    (BLOCK AND DMRG) OR
-    (BLOCK AND DICE) OR
-    (CHEMPS2 AND DMRG) OR
-    (CHEMPS2 AND DICE) OR
-    (DICE AND DMRG))
-  message (FATAL_ERROR "BLOCK, CHEMPS2, DICE, and DMRG options are not compatible.")
-endif ()
+# BLOCK, CHEMPS2, DICE and DMRG (QCMaquis) may be enabled in any combination;
+# the CI solver is chosen at run time (CISOlver in RASSCF), see DMRG_Backends.
 
 # Install directory
 #==================
@@ -1652,14 +1645,6 @@ if (BLOCK)
   endif ()
 
   if (EXISTS ${BLOCK_DIR}/libqcdmrg.so)
-    foreach (prog
-      wfn_util
-      caspt2
-      rasscf
-    )
-      list (APPEND ${prog}_defs "_ENABLE_BLOCK_DMRG_")
-    endforeach ()
-
     link_directories (${BLOCK_DIR})
     add_library (block_dmrg_lib_name SHARED IMPORTED)
     set_target_properties (block_dmrg_lib_name PROPERTIES IMPORTED_LOCATION ${BLOCK_DIR}/libqcdmrg.so)
@@ -1694,13 +1679,6 @@ if (CHEMPS2)
     message (WARNING "No CheMPS2 installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    molcas_ci_util
-    caspt2
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_CHEMPS2_DMRG_")
-  endforeach ()
   message ("-- CHEMPS2_EXE: ${CHEMPS2_EXE}")
   unset (CHEMPS2_EXE CACHE)
 else ()
@@ -1721,12 +1699,6 @@ if (DICE)
     message (WARNING "No Dice installation found, you will have to make sure it is available at run time.")
   endif ()
 
-  foreach (prog
-    wfn_util
-    rasscf
-  )
-    list (APPEND ${prog}_defs "_ENABLE_DICE_SHCI_")
-  endforeach ()
   message ("-- DICE_EXE: ${DICE_EXE}")
   unset (DICE_EXE CACHE)
 else ()
@@ -1830,22 +1802,6 @@ if (DMRG)
     set (MAQUIS_DMRG_DIR ${QCMaquis_ROOT}/share/cmake)
     find_package (MAQUIS_DMRG PATHS ${QCMaquis_ROOT} NO_DEFAULT_PATH)
   endif ()
-
-  foreach (prog
-    dmrgscf
-    last_energy
-    mclr
-    mcpdft
-    molcas_ci_util
-    mpssi
-    nevpt2
-    caspt2
-    rasscf
-    rassi
-    wfn_util
-  )
-    list (APPEND ${prog}_defs "_DMRG_")
-  endforeach ()
 
   set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
   set (proj_bin ${PROJECT_BINARY_DIR}/External/qcmaquis)
@@ -1995,28 +1951,6 @@ if (EFPLIB)
   endif ()
 else ()
   message ("EFP interface DISABLED")
-endif ()
-
-# Gen1Int interface
-if (GEN1INT)
-  message ("Configuring Gen1Int:")
-
-  set (custom_dir ${PROJECT_SOURCE_DIR}/cmake/custom)
-  set (proj_bin ${PROJECT_BINARY_DIR}/External/gen1int)
-
-  configure_file (${custom_dir}/gen1int.cmake ${proj_bin}/CMakeLists.txt COPYONLY)
-  add_subdirectory (${proj_bin} ${proj_bin})
-
-  get_directory_property (${GEN1INT_INCLUDE} DIRECTORY ${proj_bin} DEFINITION ${GEN1INT_INCLUDE})
-  get_directory_property (${GEN1INT_LIBRARIES} DIRECTORY ${proj_bin} DEFINITION ${GEN1INT_LIBRARIES})
-  include_directories (${GEN1INT_INCLUDE})
-
-  message ("-- GEN1INT_INCLUDE_PATH: ${GEN1INT_INCLUDE}")
-  message ("-- GEN1INT_LIBRARIES:    ${GEN1INT_LIBRARIES}")
-
-  list (APPEND EXTERNAL_LIBRARIES ${GEN1INT_LIBRARIES})
-else ()
-  message ("GEN1INT support DISABLED")
 endif ()
 
 # libwfa interface
@@ -2421,38 +2355,24 @@ if (MSYM AND MSYM_FOUND)
   list (APPEND progs symmetrize)
 endif ()
 
-if (BLOCK)
-  set (util block_dmrg_util)
+# External DMRG/SHCI back-end interfaces. These directories are always
+# compiled: with the option ON they contain the real interface, with it OFF
+# stand-in routines that stop with a message (see each CMakeLists.txt and
+# the DMRG_Backends module generated in wfn_util).
+foreach (util
+  block_dmrg_util
+  chemps2_util
+  dice_util
+)
   find_source (${util} ${source_roots})
   if (DEFINED ${util}_src)
     list (APPEND utils ${util})
-    list (APPEND ${util}_defs "_ENABLE_BLOCK_DMRG_")
   else ()
     message (FATAL_ERROR "\"${util}\" not found in source directories.")
   endif ()
-endif ()
-
+endforeach ()
 if (CHEMPS2)
-  set (util chemps2_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_incs ${HDF5_INCLUDE_DIRS})
-    list (APPEND ${util}_defs "_ENABLE_CHEMPS2_DMRG_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
-endif ()
-
-if (DICE)
-  set (util dice_util)
-  find_source (${util} ${source_roots})
-  if (DEFINED ${util}_src)
-    list (APPEND utils ${util})
-    list (APPEND ${util}_defs "_ENABLE_DICE_SHCI_")
-  else ()
-    message (FATAL_ERROR "\"${util}\" not found in source directories.")
-  endif ()
+  list (APPEND chemps2_util_incs ${HDF5_INCLUDE_DIRS})
 endif ()
 
 # activate libwfa support
@@ -2460,13 +2380,9 @@ if (WFA AND WFA_FOUND)
   list (APPEND progs wfa)
 endif ()
 
-if (BLOCK OR DMRG)
-  list (APPEND progs dmrgscf)
-endif ()
-
-if (DMRG)
-  list (APPEND progs mpssi)
-endif ()
+# DMRGSCF and MPSSI are always built; they stop at run time when the DMRG
+# code they need is not compiled in
+list (APPEND progs dmrgscf mpssi)
 
 # finally, sort the list
 list (SORT utils)
@@ -2486,15 +2402,6 @@ endif ()
 
 if (WFA AND WFA_FOUND)
   list (APPEND wfa_defs "_WFA_")
-endif ()
-
-if (GEN1INT)
-  foreach (prog
-    seward
-    integral_util
-  )
-    list (APPEND ${prog}_defs "_GEN1INT_")
-  endforeach ()
 endif ()
 
 # programs doing HDF5 calls
@@ -2622,9 +2529,7 @@ set (seward_deplibs
   guessorb
 )
 
-if (DMRG)
-  list (APPEND last_energy_deplibs dmrgscf)
-endif ()
+list (APPEND last_energy_deplibs dmrgscf)
 
 ################################################################################
 #                                                                              #
@@ -2694,9 +2599,6 @@ endif ()
 if (GA_BUILD AND MPI)
   add_dependencies (mods_obj GlobalArrays)
 endif ()
-if (GEN1INT)
-  add_dependencies (mods_obj gen1int)
-endif ()
 if (WIGNERNJ_BUILD)
   add_dependencies (mods_obj wignernj)
 endif ()
@@ -2704,6 +2606,10 @@ if (BUILD_SHARED_LIBS)
   set_target_properties (mods_obj PROPERTIES POSITION_INDEPENDENT_CODE "TRUE")
 endif ()
 set_target_properties (mods_obj PROPERTIES Fortran_MODULE_DIRECTORY ${MAIN_MOD_DIR})
+# The QCMaquis adapter (qcmaquis_util) uses the QCMaquis Fortran modules
+if (DMRG AND TARGET qcmaquis)
+  add_dependencies (mods_obj qcmaquis)
+endif ()
 
 # set the module directory for internal linalg
 if (LINALG STREQUAL "Internal")
@@ -2737,6 +2643,11 @@ set_target_properties (libmolcas PROPERTIES PREFIX "")
 set (MOLCAS_LIBRARIES "libmolcas")
 target_link_libraries (libmolcas ${utils_obj})
 target_link_libraries (libmolcas mods_obj)
+# The QCMaquis adapter of the CI-solver interface (qcmaquis_util) is in
+# libmolcas, so QCMaquis must come after it on the link line
+if (DMRG)
+  target_link_libraries (libmolcas ${MAQUIS_DMRG_LIBRARIES} -lstdc++)
+endif ()
 # also create a static library!
 if (BUILD_SHARED_LIBS AND BUILD_STATIC_LIBS)
   add_library (libmolcas_static STATIC "")
@@ -2945,11 +2856,6 @@ file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
 if (DEFINED EXTRA_DIR)
   file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
     ${EXTRA_DIR}/test\n
-  )
-endif ()
-if (GEN1INT)
-  file (APPEND ${PROJECT_BINARY_DIR}/test/testdirs
-    ${extprojsdir}/gen1int-molcaslib/test\n
   )
 endif ()
 
@@ -3322,8 +3228,3 @@ endforeach ()
 if (IS_DIRECTORY "$ENV{HOME}/.Molcas")
   install (CODE "execute_process (COMMAND sh \"-c\" \"cd ${CMAKE_INSTALL_PREFIX}; echo `pwd` > $HOME/.Molcas/molcas 2> /dev/null\")")
 endif ()
-
-# Final warning(s)
-if (GEN1INT)
-  message (WARNING "OpenMolcas is LGPL code, but Gen1Int's original license is GPL.\nThe generated binaries *cannot* be redistributed.")
-endif()

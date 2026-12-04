@@ -201,7 +201,9 @@ set (sources
      ochrr.F90
      oneel.F90
      oneel_inner.F90
+     oneel_operators.F90
      oneel_property.F90
+     oper_symmetry.F90
      ordexpd2c.F90
      pckint.F90
      pcmint.F90
@@ -314,7 +316,6 @@ set (sources
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
-     basis_mode.F90
      covrad_data.F90
      dcr_mod.F90
      define_af.F90
@@ -334,6 +335,8 @@ set (modfile_list
      mpmc.F90
      nac.F90
      nddo.F90
+     oneel_operators.F90
+     oper_symmetry.F90
      property_label.F90
      rctfld_module.F90
      real_spherical.F90

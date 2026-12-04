@@ -37,8 +37,21 @@ integer(kind=iwp), parameter :: IFCOUP(MXCASE,MXCASE) = reshape([ 0, 1, 2, 0, 3,
                                                                   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], &
                                                                 [MXCASE,MXCASE])
 
-public :: Cpl_Code, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, &
-          NLIST, NLSTOT
+! Case H (BJAI+, BJAI-) and the last case of the rest (R), as used by the Schur-complement solver
+integer(kind=iwp), parameter :: iCaseH1 = 12, iCaseH2 = 13, iCaseRL = 11
+! Range of excitation cases handled by the vector utilities PSCAVEC, PLCVEC, POVLVEC, PRESDIA, PSGMDIA, PTRTOC,
+! PTRTOSR, RHS_ZERO and RHS_FPRINT
+! (default: all). The Schur-complement solver (Schur_Solver) restricts it to cases 1-11 or to case H (12,13).
+integer(kind=iwp) :: iVecCaseHi = MXCASE, iVecCaseLo = 1
+! Case H of the RHS vectors on LURHS holds valid data (.false. once the direct-H option, keyword HDIRect, is
+! used: case H is then never written, and RHS_READ aborts on any read of it)
+logical(kind=iwp) :: HOnDisk = .true.
+! Multi-state gradients: the first pass did not save case H of the amplitudes on LUGRAD (HDIRect); set by
+! SavGradParams when it reads the records of a state back, and the second pass then regenerates it
+logical(kind=iwp) :: HNotSaved = .false.
+
+public :: Cpl_Code, HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, IDSMAT, IDSTMat, IDTMAT, IFCOUP, iRHS, iVecC, iVecC2, &
+          iVecCaseHi, iVecCaseLo, iVecR, iVecW, iVecX, LLIST, MODVEC, MXSCT, NLIST, NLSTOT
 
 contains
 

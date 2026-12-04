@@ -22,6 +22,7 @@ use Index_Functions, only: nTri_Elem
 use MCLR_procedures, only: MCLR_CI_PSpace
 use MCLR_Data, only: FIMO, H0F, H0S, Int2, nGP, SBIDT
 use input_mclr, only: nCSF
+use LAPACK_wrappers, only: dgetrf_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

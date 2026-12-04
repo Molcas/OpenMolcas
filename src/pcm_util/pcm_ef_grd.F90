@@ -20,6 +20,7 @@ use NAC, only: isNAC
 use Gateway_global, only: PrPrt
 use Symmetry_Info, only: nIrrep
 use rctfld_module, only: nS, nTS
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

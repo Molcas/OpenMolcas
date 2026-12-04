@@ -128,8 +128,6 @@ end function ex2
 
 function ex3(it,iu,iv,ix,iy,iz,G1,G2,G3)
 
-  use Definitions, only: wp, iwp
-
   real(kind=wp) :: ex3
   integer(kind=iwp), intent(in) :: it, iu, iv, ix, iy, iz
   real(kind=wp), intent(in) :: G1(NASHT,NASHT), G2(NASHT,NASHT,NASHT,NASHT), G3

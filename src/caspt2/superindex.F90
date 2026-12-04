@@ -19,6 +19,7 @@
 
 module SUPERINDEX
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
 implicit none
@@ -41,7 +42,6 @@ subroutine SUPINI()
   use caspt2_module, only: nAes, nAGEB, nAGEBES, nAGTB, nAGTBES, nAshT, nASUP, nCases, nIAES, nIES, nIGEJ, nIGEJES, nIGTJ, &
                            nIGTJES, nInDep, nIsh, nIshT, nISUP, nSES, nSES, nSsh, nSsh, nSshT, nSym, nTGEU, nTGEUES, nTGTU, &
                            nTGTUES, nTU, nTUES, nTUV, nTUVEs
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp) :: IA, IAGEB, IAGTB, IAQ, IB, IBQ, ICASE, II, IIA, IIGEJ, IIGTJ, IIQ, IJ, IJQ, IS1, IS2, ISA, ISB, ISI, ISJ, &
                        IST, ISU, ISUV, ISV, ISYA, ISYI, ISYM, IT, ITGEU, ITGTU, ITQ, ITU, ITUV, IU, IUQ, IV, IVQ, JC0, JCM, &
@@ -332,8 +332,6 @@ subroutine SUPINI()
 end subroutine SUPINI
 
 subroutine SUPFREE()
-
-  use stdalloc, only: mma_deallocate
 
   ! deallocate the superindex tables
   call MMA_DEALLOCATE(KIGEJ)

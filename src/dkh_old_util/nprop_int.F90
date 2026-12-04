@@ -20,7 +20,7 @@ integer(kind=iwp) :: nProp_Int
 logical(kind=iwp), intent(in) :: Do_Index
 integer(kind=iwp), intent(in) :: nIdx
 integer(kind=iwp), intent(inout) :: Idx(4,nIdx)
-integer(kind=iwp) :: iCent, iComp, iEF, iMltpl, iopt, irc, iSmLbl, iSmLbl_, maxCen, n_Int(1), nComp
+integer(kind=iwp) :: iCent, iComp, iEF, iMltpl, iopt, irc, iSmLbl, maxCen, n_Int(1), nComp
 character(len=8) :: Label
 
 !                                                                      *
@@ -106,33 +106,6 @@ do iCent=1,maxCen
       Idx(1,nProp_Int) = 3
       Idx(2,nProp_Int) = 1
       Idx(3,nProp_Int) = 1
-      Idx(4,nProp_Int) = iCent
-    end do
-  else
-    nProp_Int = nProp_Int+nComp
-  end if
-end do
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-! Scan 'ONEINT' for magnetic integrals (copied from ONEREL)
-
-nComp = 9
-iSmLbl_ = 255
-maxCen = 9999
-do iCent=1,maxCen
-  write(Label,'(A,I3)') 'MAGXP',iCent
-  irc = -1
-  iopt = ibset(0,sOpSiz)
-  iComp = 1
-  call iRdOne(irc,iopt,Label,iComp,n_Int,iSmLbl_)
-  if (irc /= 0) exit
-  if (Do_Index) then
-    do iComp=1,nComp
-      nProp_Int = nProp_Int+1
-      Idx(1,nProp_Int) = 4
-      Idx(2,nProp_Int) = 0
-      Idx(3,nProp_Int) = iComp
       Idx(4,nProp_Int) = iCent
     end do
   else

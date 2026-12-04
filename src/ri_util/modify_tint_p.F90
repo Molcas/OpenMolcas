@@ -12,6 +12,7 @@
 subroutine Modify_TInt_p(TInt,nTheta_All,List2,mData)
 
 use Basis_Info, only: Shells
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
@@ -26,7 +27,6 @@ integer(kind=iwp) :: iShll, iTheta_All, jShll, jTheta_All, kShll, lShll, nConti,
 integer(kind=iwp) :: iPrim, jPrim, kPrim, lPrim
 #endif
 real(kind=wp) :: Coeff_i, Coeff_j, Coeff_k, Coeff_l
-real(kind=wp), external :: DDot_
 
 #ifdef _DEBUGPRINT_
 call RecPrt('Modify_TInt_p: TInt',' ',TInt,nTheta_All,nTheta_All)

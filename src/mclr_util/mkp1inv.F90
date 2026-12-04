@@ -14,6 +14,7 @@ subroutine mkp1inv(rdia)
 use Index_Functions, only: iTri
 use MCLR_Data, only: LuCIV, P1Inv
 use input_mclr, only: lRoots, nConf
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -22,7 +23,6 @@ implicit none
 real(kind=wp), intent(in) :: rdia(*)
 integer(kind=iwp) :: i, iDisk, j, jDisk
 real(kind=wp), allocatable :: TMP1(:), TMP2(:)
-real(kind=wp), external :: DDot_
 
 call mma_allocate(TMP1,nconf,Label='TMP1')
 call mma_allocate(TMP2,nconf,Label='TMP2')

@@ -22,6 +22,7 @@ subroutine EigDer2(NBSQT,nAshT,DRDM,Trf,FIFA,RDM,DEPSA,WRK1,WRK2)
 use caspt2_global, only: OLag
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NBAS, NBAST, NDEL, NFRO, NISH, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

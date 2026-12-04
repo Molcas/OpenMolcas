@@ -29,6 +29,7 @@ use rhodyn_data, only: CSF2SO, E_SO, flag_so, HTOT_CSF, ipglob, lrootstot, nconf
 use linalg_mod, only: mult
 use mh5, only: mh5_put_dset
 use rhodyn_utils, only: dashes, transform
+use LAPACK_wrappers, only: zheev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

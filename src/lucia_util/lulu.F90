@@ -44,6 +44,7 @@ subroutine LULU(A,L,U,NDIM)
 ! JEPPE OLSEN, OCTOBER 1988
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_
 use Constants, only: One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -56,7 +57,6 @@ real(kind=wp), intent(in) :: A(NDIM,NDIM)
 real(kind=wp), intent(inout) :: L(nTri_Elem(NDIM)), U(nTri_Elem(NDIM))
 integer(kind=iwp) :: I, J, R
 real(kind=wp) :: XFACI
-real(kind=wp), external :: dDot_
 
 do R=1,NDIM
 

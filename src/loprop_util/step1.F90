@@ -16,6 +16,7 @@ subroutine Step1(iCenter,Matrix,nDim,TMatrix,iType,Matrix0,Temp)
 ! The call to lowdin gives me a transformation A1, and a transformed
 ! S matrix
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

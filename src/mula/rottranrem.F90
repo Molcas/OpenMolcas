@@ -28,6 +28,7 @@ subroutine RotTranRem(Sinv,S,Mass,AtCoord,NumOfAt,NumInt)
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
 use LinAlg, only: Dool_MULA
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, uToau
 use Definitions, only: wp, iwp

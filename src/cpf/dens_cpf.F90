@@ -16,6 +16,7 @@ subroutine DENS_CPF(C,D,ICASE,AA)
 
 use Index_Functions, only: nTri_Elem
 use cpf_global, only: IREF0, LN, NCONF, NORBT
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -29,7 +30,6 @@ real(kind=wp), intent(out) :: AA
 integer(kind=iwp) :: I, II, II1, ILIM, JOJ
 real(kind=wp) :: EMA
 integer(kind=iwp), external :: ICUNP
-real(kind=wp), external :: DDOT_
 
 ILIM = nTri_Elem(NORBT)
 D(1:ILIM) = Zero

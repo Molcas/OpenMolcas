@@ -17,15 +17,17 @@ module Basis_Info
 
 use define_af, only: iTabMx
 use Molcas, only: MxAO, Mxdbsc
+use BLAS_wrappers, only: dcopy_
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
 public :: Basis_Info_Dmp, Basis_Info_Free, Basis_Info_Get, Basis_Info_Init, dbsc, Distinct_Basis_set_Centers, DoEMPC, ExpB, &
           Extend_Shells, Gaussian_Type, icent, iCnttp_Dummy, lant, lmag, lnang, Max_Shells, mGaussian_Type, MolWgh, MxPrim, &
-          MxrCof, nAngr, nBas, nBas_Aux, nBas_Frag, nBasisr, nCnttp, nFrag_LineWords, nPrimr, nrBas, nrSym, Nuclear_Model, PAMExp, &
+          MxrCof, nAngr, nBas, nBas_Aux, nBas_Frag, nBasisr, nCnttp, nFrag_LineWords, nPrimr, nrBas, nrSym, Nuclear_Model, &
           Point_Charge, r0, rCof, rExp, Seward_Activated, Shells
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
@@ -70,9 +72,6 @@ type Distinct_Basis_set_centers
   real(kind=wp), allocatable :: M2xp(:), M2cf(:)
   integer(kind=iwp) :: nFragType = 0, nFragCoor = 0, nFragEner = 0, nFragDens = 0
   real(kind=wp), allocatable :: FragType(:,:), FragCoor(:,:), FragEner(:), FragCoef(:,:)
-  logical(kind=iwp) :: lPAM2 = .false.
-  integer(kind=iwp) :: nPAM2 = -1
-  real(kind=wp), allocatable :: PAM2(:)
   logical(kind=iwp) :: ECP = .false.
   logical(kind=iwp) :: Aux = .false.
   logical(kind=iwp) :: Frag = .false.
@@ -167,7 +166,6 @@ integer(kind=iwp) :: icent(MxAO), iCnttp_Dummy = 0, lant(MxAO), lmag(MxAO), lnan
                      nFields = 34+(1+iTabMx), nFrag_LineWords = 0, nPrimr(MxAO), nrBas(8), nrSym, Nuclear_Model = Point_Charge
 real(kind=wp) :: ExpB, r0, rCof(MxrCof), rExp(MxPrim)
 logical(kind=iwp) :: DoEMPC, Initiated = .false., Seward_Activated = .false.
-real(kind=wp), allocatable :: PAMexp(:,:)
 
 type(Distinct_Basis_set_centers), allocatable, target :: dbsc(:)
 type(Shell_Info), allocatable, target :: Shells(:)
@@ -195,8 +193,6 @@ contains
 ! on the run file.
 
 subroutine Basis_Info_Init()
-
-  use Definitions, only: u6
 
 # include "macros.fh"
   unused_proc(mma_allocate(dbsc,[0,0]))
@@ -243,8 +239,6 @@ end subroutine Basis_Info_Init
 
 subroutine Extend_Shells()
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   integer(kind=iwp) :: i, init, new
   type(Shell_Info), allocatable :: newShells(:)
 
@@ -285,9 +279,6 @@ end subroutine Extend_Shells
 !***********************************************************************
 
 subroutine Basis_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
 
   integer(kind=iwp) :: i, j, lcDmp, nAkl, nAtoms, nAux, nAux2, nBasis, nBk, nExp, nFockOp, nFragCoor, nM1, nM2
   integer(kind=iwp), allocatable :: iDmp(:,:)
@@ -354,8 +345,7 @@ subroutine Basis_Info_Dmp()
     if (dbsc(i)%pChrg) iDmp(32,i) = 1
     iDmp(33,i) = 0
     if (dbsc(i)%Fixed) iDmp(33,i) = 1
-    iDmp(34,i) = 0
-    if (dbsc(i)%lPAM2) iDmp(34,i) = 1
+    iDmp(34,i) = 0 ! formerly PAM2, kept for the dump layout
     do j=0,iTabMx
       iDmp(35+j,i) = dbsc(i)%kDel(j)
     end do
@@ -367,11 +357,6 @@ subroutine Basis_Info_Dmp()
     write(u6,'(A,8I4)') 'iCnttp=',i,nFrag_LineWords,dbsc(i)%nFragType,dbsc(i)%nFragCoor,dbsc(i)%nFragEner,dbsc(i)%nFragDens,nAux, &
                         dbsc(i)%iVal
 #   endif
-
-    if (dbsc(i)%nPAM2 /= -1) then
-      write(u6,*) 'Not yet implemented for PAM2 integrals.'
-      call Abend()
-    end if
   end do
   iDmp(:,nCnttp+1) = 0
   iDmp(1,nCnttp+1) = nFrag_LineWords
@@ -567,9 +552,6 @@ end subroutine Basis_Info_Dmp
 
 subroutine Basis_Info_Get()
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
-
   integer(kind=iwp) :: i, j, lcDmp, Len1, Len2, nAkl, nAtoms, nAux, nAux2, nBasis, nBK, nExp, nFockOp, nFragCoor, nFragDens, &
                        nFragEner, nFragType, nM1, nM2
   logical(kind=iwp) :: Found
@@ -642,7 +624,6 @@ subroutine Basis_Info_Get()
     dbsc(i)%SODK = iDmp(31,i) == 1
     dbsc(i)%pChrg = iDmp(32,i) == 1
     dbsc(i)%Fixed = iDmp(33,i) == 1
-    dbsc(i)%lPAM2 = iDmp(34,i) == 1
     do j=0,iTabMx
       dbsc(i)%kDel(j) = iDmp(35+j,i)
     end do
@@ -878,11 +859,6 @@ end subroutine Basis_Info_Get
 
 subroutine Basis_Info_Free()
 
-  use stdalloc, only: mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
-
   integer(kind=iwp) :: i
 
 # ifdef _DEBUGPRINT_
@@ -920,11 +896,6 @@ subroutine Basis_Info_Free()
     dbsc(i)%nFragEner = 0
     call mma_deallocate(dbsc(i)%FragCoef,safe='*')
     dbsc(i)%nFragDens = 0
-
-    ! PAM2 stuff
-
-    call mma_deallocate(dbsc(i)%PAM2,safe='*')
-    dbsc(i)%nPAM2 = -1
   end do
   nCnttp = 0
   iCnttp_Dummy = 0

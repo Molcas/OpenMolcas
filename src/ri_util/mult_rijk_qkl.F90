@@ -34,6 +34,7 @@ use Cholesky, only: InfVec, NumCho, timings
 #ifdef _CD_TIMING_
 use temptime, only: RMULT_CPU, RMULT_WALL
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6

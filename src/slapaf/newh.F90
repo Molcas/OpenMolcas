@@ -23,6 +23,7 @@ subroutine NewH(nInter,nIter,dq_orig,g,H,iOptH,mIter)
 
 use Slapaf_Info, only: HUpMet
 use NewH_Mod, only: UpdMask
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

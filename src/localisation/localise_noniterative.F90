@@ -20,6 +20,7 @@ subroutine Localise_Noniterative(irc,Model,xNrm)
 !            PAO      [MODEL='PAO ']
 
 use Localisation_globals, only: AnaPAO, CMO, nBas, nFro, nOrb, nOrb2Loc, nSym, Occ, Thrs
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6

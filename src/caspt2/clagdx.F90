@@ -21,6 +21,7 @@ use caspt2_module, only: IFMSCOUP, JSTATE, MAXIT
 use Para_Info, only: Is_Real_Par, King
 use GA_Wrapper, only: DBL_MB
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp

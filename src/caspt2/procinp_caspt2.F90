@@ -14,7 +14,7 @@ subroutine procinp_caspt2()
 ! initialize global common-block variables appropriately.
 
 use inputData, only: input
-use PrintLevel, only: TERSE
+use PrintLevel, only: TERSE, VERBOSE
 use UnixInfo, only: SuperName
 use Molcas, only: MxRoot, MxSym
 use caspt2_global, only: cmpThr, cntThr, CompressMPS, dnmThr, do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar, if_invaria, &
@@ -26,13 +26,10 @@ use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCum
                          nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
                          SMatrix, ThrConv, ThrEne, ThrOCC, ThrSHN, ThrSHS, Zeta
 use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
-use PrintLevel, only: VERBOSE
 use stdalloc, only: mma_allocate
-#endif
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
@@ -204,7 +201,7 @@ CompressMPS = Input%CompressMPS
 NSTATE = 0
 MSTATE(:) = 0
 NGROUP = 0
-NGROUPSTATE = 0
+NGROUPSTATE(:) = 0
 ! This is the case for MS-CASPT2 and DW-CASPT2
 if (Input%MULT) then
   if (Input%XMUL .or. Input%RMUL) then
@@ -215,7 +212,7 @@ if (Input%MULT) then
   ! was used, so first we check the keyword all
   if (Input%AllMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -241,7 +238,7 @@ if (Input%XMUL) then
   if (Input%DWMS) then
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = NSTATE
       NGROUPSTATE(1:NGROUP) = 1
     else
@@ -254,7 +251,7 @@ if (Input%XMUL) then
   else
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = 1
       NGROUPSTATE(1) = NSTATE
     else
@@ -274,7 +271,7 @@ if (Input%RMUL) then
   end if
   if (Input%AllRMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -312,7 +309,7 @@ end if
 ! roots that were part of the rasscf orbital optimization.
 if (NSTATE == 0) then
   NSTATE = NROOTS
-  MSTATE(:) = IROOT
+  MSTATE(:) = IROOT(:)
   NGROUP = NSTATE
   NGROUPSTATE(1:NGROUP) = 1
 end if
@@ -460,7 +457,6 @@ if (BTRANS /= 'NO') BMATRIX = 'YES'
 if (BTRANS /= 'NO') SDECOM = 'YES'
 if (SDECOM /= 'NO') SMATRIX = 'YES'
 
-#ifdef _DMRG_
 if (DMRG) then
   ! just exit if somebody tries to do QD-CASPT2 with DMRG
   if (IFMSCOUP) then
@@ -469,8 +465,8 @@ if (DMRG) then
   end if
 
   ! set OpenMolcas environment variables
-  call getenv('Project',qcmaquis_param%project_name)
-  call getenv('WorkDir',qcmaquis_param%workdir)
+  call get_environment_variable('Project',qcmaquis_param%project_name)
+  call get_environment_variable('WorkDir',qcmaquis_param%workdir)
 
   ! save checkpoint paths for all states
   call mma_allocate(dmrg_file%qcmaquis_checkpoint_file,nstate)
@@ -496,7 +492,6 @@ if (DMRG) then
   !call qcmaquis_interface_set_param('MEASURE[3rdm]','1')
   !call qcmaquis_interface_set_param('MEASURE[4rdm]','1')
 end if
-#endif
 !***********************************************************************
 !
 ! Thresholds

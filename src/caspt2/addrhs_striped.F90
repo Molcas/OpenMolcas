@@ -24,7 +24,13 @@ module ADDRHS_STRIPED
 
 #include "macros.fh"
 
+use caspt2_module, only: IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, &
+                         NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, NTUES, NTUV, NTUVES
+use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
+use SC_NEVPT2, only: Do_SC
+use Orbital_Spaces, only: NASH
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: daxpy_, dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
@@ -36,6 +42,7 @@ integer(kind=iwp) :: iOffRHSLoc(8,13) = 0         ! offset of a block in it, 0 i
 integer(kind=iwp) :: iRHSLocGrp = 0               ! case group currently in memory, 0 if none was ever loaded
 integer(kind=iwp) :: iRHSLocSym = 0               ! symmetry of that group, only meaningful at tier 2
 integer(kind=iwp) :: iRHSLocTier = 0              ! how much stays in memory: 0 all blocks, 1 one case group, 2 one symmetry of one
+integer(kind=iwp) :: iVecHLoc = 0                 ! vector receiving case H: the RHS vector, or iVecHCore (HDIRect)
 integer(kind=iwp) :: ISYMTGT = 0                  ! the only symmetry the kernels accumulate at tier 2, 0 when none is skipped
 integer(kind=iwp) :: jLoRHSLoc(8,13) = 0          ! lower bound of the block owned by this process
 integer(kind=iwp) :: jHiRHSLoc(8,13) = 0          ! upper bound of the block owned by this process
@@ -76,8 +83,6 @@ contains
 !-----------------------------------------------------------------------
 
 subroutine RHSLOC_SIZES(NALL,NGRP,NSYM1)
-
-  use caspt2_module, only: NASUP, NISUP, NSYM
 
   integer(kind=iwp), intent(out) :: NALL, NGRP, NSYM1
   integer(kind=iwp) :: ICASE, IGRP, IHI, ILO, IPAIR, ISYM, JHI, JLO, NAS, NBLK, NIS
@@ -132,18 +137,19 @@ end subroutine RHSLOC_SIZES
 
 !-----------------------------------------------------------------------
 
-subroutine RHSLOC_ALLOCATE(ITIER,NBUF)
+subroutine RHSLOC_ALLOCATE(ITIER,NBUF,IVECH)
 
-  use caspt2_module, only: NSYM
-
-  integer(kind=iwp), intent(in) :: ITIER, NBUF
+  integer(kind=iwp), intent(in) :: ITIER, NBUF, IVECH
   integer(kind=iwp) :: ICASE, IOFF, ISYM
 
   ! Allocate the buffer depending on the tier (ITIER).
   ! At tier 0 the whole layout is fixed here and RHSLOC_LOAD does nothing
   ! The lower tiers lay out one group at a time
+  ! IVECH is the vector that receives case H: the RHS vector, or iVecHCore, the in-core case-H blocks of
+  ! Sigma_Passes (HDIRect), which RHSLOC_IO then uses in place of the disk slots
 
   iRHSLocTier = ITIER
+  iVecHLoc = IVECH
   iRHSLocGrp = 0
   iRHSLocSym = 0
   ISYMTGT = 0
@@ -167,8 +173,6 @@ end subroutine RHSLOC_ALLOCATE
 !-----------------------------------------------------------------------
 
 subroutine RHSLOC_LOAD(IVEC,IGRP,ISYMT)
-
-  use caspt2_module, only: NSYM
 
   integer(kind=iwp), intent(in) :: IVEC, IGRP, ISYMT
   integer(kind=iwp) :: ICASE, IOFF, IPAIR, ISYM, NBLK
@@ -210,8 +214,6 @@ end subroutine RHSLOC_LOAD
 
 subroutine RHSLOC_SAVE(IVEC)
 
-  use caspt2_module, only: NSYM
-
   integer(kind=iwp), intent(in) :: IVEC
   integer(kind=iwp) :: ICASE, ISYM, NBLK
 
@@ -235,12 +237,32 @@ end subroutine RHSLOC_SAVE
 subroutine RHSLOC_IO(IVEC,ISYM,ICASE,IOPT,IOFF,NBLK)
 
   use caspt2_global, only: LURHS
-  use caspt2_module, only: IOFFRHS
+  use EQSOLV, only: iCaseH1, iCaseH2
+  use Sigma_Passes, only: iVecHCore, Sgm_HCore_Block
+  use GA_Wrapper, only: DBL_MB
 
   integer(kind=iwp), intent(in) :: IVEC, ISYM, ICASE, IOPT, IOFF, NBLK
-  integer(kind=iwp) :: IDISK
+  integer(kind=iwp) :: IDISK, IHI, ILO, JHI, JLO, lg_W, MW
 
   ! One block of RHSLoc to (IOPT = 1) or from (IOPT = 2) its slot on LURHS.
+  ! With direct case H (iVecHLoc = iVecHCore) the case-H blocks go to (or come from) the columns this process owns of
+  ! the in-core block instead: the stripe and the global array have the same column distribution (RHS_DISTRIBUTION).
+
+  if ((iVecHLoc == iVecHCore) .and. (ICASE >= iCaseH1) .and. (ICASE <= iCaseH2)) then
+    lg_W = Sgm_HCore_Block(ISYM,ICASE)
+    if (lg_W == 0) call SysAbendMsg('RHSLOC_IO','No in-memory array for a non-empty case-H block',' ')
+    call RHS_ACCESS(NASUP(ISYM,ICASE),NISUP(ISYM,ICASE),lg_W,ILO,IHI,JLO,JHI,MW)
+    if ((IHI-ILO+1)*(JHI-JLO+1) /= NBLK) &
+      call SysAbendMsg('RHSLOC_IO','The stripe of a case-H block differs from the local part of its in-core block',' ')
+    if (IOPT == 1) then
+      DBL_MB(MW:MW+NBLK-1) = RHSLoc(IOFF:IOFF+NBLK-1)
+      call RHS_RELEASE_UPDATE(lg_W,ILO,IHI,JLO,JHI)
+    else
+      RHSLoc(IOFF:IOFF+NBLK-1) = DBL_MB(MW:MW+NBLK-1)
+      call RHS_RELEASE(lg_W,ILO,IHI,JLO,JHI)
+    end if
+    return
+  end if
 
   IDISK = IOFFRHS(ISYM,ICASE)
   call DDAFILE(LURHS(IVEC),IOPT,RHSLoc(IOFF),NBLK,IDISK)
@@ -250,8 +272,6 @@ end subroutine RHSLOC_IO
 !-----------------------------------------------------------------------
 
 subroutine RHSLOC_FINALIZE(IVEC)
-
-  use caspt2_module, only: NSYM
 
   integer(kind=iwp), intent(in) :: IVEC
   integer(kind=iwp) :: IGRP, ISYMT, NSYMT
@@ -366,10 +386,6 @@ end function SKIP_SYM
 
 subroutine ADDRHSA_STRIPED(JSYM,ISYJ,ISYX,NT,NJ,NV,NX,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use SUPERINDEX, only: KTUV
-  use caspt2_module, only: NAES, NINDEP, NISH, NTUV, NTUVES
-  use SC_NEVPT2, only: Do_SC
-
   integer(kind=iwp), intent(in) :: JSYM, ISYJ, ISYX, NT, NJ, NV, NX, NSCR, NCHO
   real(kind=wp), intent(out), target :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NT*NJ,NCHO), Cho_Ket(NV*NX,NCHO)
@@ -422,9 +438,6 @@ end subroutine ADDRHSA_STRIPED
 
 subroutine ADDRHSB_STRIPED(JSYM,ISYJ,ISYL,NT,NJ,NV,NL,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use caspt2_module, only: NIGEJ, NIGTJ, NINDEP, NTGEU, NTGTU
-  use SC_NEVPT2, only: Do_SC
-
   integer(kind=iwp), intent(in) :: JSYM, ISYJ, ISYL, NT, NJ, NV, NL, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NT*NJ*NCHO), Cho_Ket(NV*NL*NCHO)
@@ -472,9 +485,6 @@ end subroutine ADDRHSB_STRIPED
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSB_STRIPED_D(WBP,WBM,NASP,NASM,JLOP,JHIP,JLOM,JHIM,ISYJ,ISYT,ISYM,NT,NJ,SCR,NSCR,NLMX,Cho_Bra,NCHO)
-
-  use SUPERINDEX, only: KIGEJ, KIGTJ, KTGEU, KTGTU
-  use caspt2_module, only: NAES, NIES, NIGEJES, NIGTJES, NTGEUES, NTGTUES
 
   integer(kind=iwp), intent(in) :: NASP, NASM, JLOP, JHIP, JLOM, JHIM, ISYJ, ISYT, ISYM, NT, NJ, NSCR, NLMX, NCHO
   real(kind=wp), intent(inout) :: WBP(NASP,JLOP:JHIP), WBM(NASM,JLOM:JHIM)
@@ -573,9 +583,6 @@ end subroutine ADDRHSB_STRIPED_D
 subroutine ADDRHSB_STRIPED_O(WBP,WBM,NASP,NASM,JLOP,JHIP,JLOM,JHIM,ISYJ,ISYL,ISYT,ISYV,ISYM,NT,NJ,NV,NL,SCR,NSCR,Cho_Bra,Cho_Ket, &
                              NCHO)
 
-  use SUPERINDEX, only: KIGEJ, KIGTJ, KTGEU, KTGTU
-  use caspt2_module, only: NAES, NIES, NIGEJES, NIGTJES, NTGEUES, NTGTUES
-
   integer(kind=iwp), intent(in) :: NASP, NASM, JLOP, JHIP, JLOM, JHIM, ISYJ, ISYL, ISYT, ISYV, ISYM, NT, NJ, NV, NL, NSCR, NCHO
   real(kind=wp), intent(inout) :: WBP(NASP,JLOP:JHIP), WBM(NASM,JLOM:JHIM)
   real(kind=wp), intent(out) :: SCR(NSCR)
@@ -627,10 +634,6 @@ end subroutine ADDRHSB_STRIPED_O
 
 subroutine ADDRHSC_STRIPED(JSYM,ISYU,ISYX,NA,NU,NV,NX,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use SUPERINDEX, only: KTUV
-  use caspt2_module, only: NAES, NINDEP, NSSH, NTUV, NTUVES
-  use SC_NEVPT2, only: Do_SC
-
   integer(kind=iwp), intent(in) :: JSYM, ISYU, ISYX, NA, NU, NV, NX, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NV*NX,NCHO)
@@ -677,10 +680,6 @@ end subroutine ADDRHSC_STRIPED
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSD1_STRIPED(JSYM,ISYJ,ISYX,NA,NJ,NV,NX,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
-
-  use SUPERINDEX, only: KTU
-  use caspt2_module, only: NAES, NINDEP, NISH, NISUP, NSSH, NSYM, NTU, NTUES
-  use SC_NEVPT2, only: Do_SC
 
   integer(kind=iwp), intent(in) :: JSYM, ISYJ, ISYX, NA, NJ, NV, NX, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
@@ -749,10 +748,6 @@ end subroutine ADDRHSD1_STRIPED
 
 subroutine ADDRHSD2_STRIPED(JSYM,ISYU,ISYL,NA,NU,NV,NL,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use SUPERINDEX, only: KTU
-  use caspt2_module, only: NAES, NINDEP, NISH, NISUP, NSSH, NSYM, NTU, NTUES
-  use SC_NEVPT2, only: Do_SC
-
   integer(kind=iwp), intent(in) :: JSYM, ISYU, ISYL, NA, NU, NV, NL, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NV*NL,NCHO)
@@ -820,10 +815,6 @@ end subroutine ADDRHSD2_STRIPED
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSE_STRIPED(JSYM,ISYJ,ISYL,NA,NJ,NV,NL,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
-
-  use SUPERINDEX, only: KIGEJ, KIGTJ
-  use caspt2_module, only: NIES, NIGEJ, NIGEJES, NIGTJ, NIGTJES, NISUP, NSSH, NSYM
-  use Orbital_Spaces, only: NASH
 
   integer(kind=iwp), intent(in) :: JSYM, ISYJ, ISYL, NA, NJ, NV, NL, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
@@ -920,9 +911,6 @@ end subroutine ADDRHSE_STRIPED
 
 subroutine ADDRHSF_STRIPED(JSYM,ISYU,ISYX,NA,NU,NC,NX,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use caspt2_module, only: NAGEB, NAGTB, NINDEP, NTGEU, NTGTU
-  use SC_NEVPT2, only: Do_SC
-
   integer(kind=iwp), intent(in) :: JSYM, ISYU, ISYX, NA, NU, NC, NX, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NC,NX,NCHO)
@@ -983,9 +971,6 @@ end subroutine ADDRHSF_STRIPED
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSF_STRIPED_D(WFP,WFM,NASP,NASM,JLOP,JHIP,JLOM,JHIM,ISYU,ISYX,ISYA,ISYM,NA,NU,NX,SCR,NSCR,NACMX,CHOBT,CHOKT,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB, KTGEU, KTGTU
-  use caspt2_module, only: NAES, NAGEBES, NAGTBES, NSES, NTGEUES, NTGTUES
 
   integer(kind=iwp), intent(in) :: NASP, NASM, JLOP, JHIP, JLOM, JHIM, ISYU, ISYX, ISYA, ISYM, NA, NU, NX, NSCR, NACMX, NCHO
   real(kind=wp), intent(inout) :: WFP(NASP,JLOP:JHIP), WFM(NASM,JLOM:JHIM)
@@ -1132,9 +1117,6 @@ end subroutine ADDRHSF_STRIPED_D
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSF_STRIPED_O(WFP,WFM,NASP,NASM,JLOP,JHIP,JLOM,JHIM,ISYU,ISYX,ISYA,ISYC,ISYM,NA,NU,NC,NX,SCR,NSCR,CHOBT,Cho_Ket,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB, KTGEU, KTGTU
-  use caspt2_module, only: NAES, NAGEBES, NAGTBES, NSES, NTGEUES, NTGTUES
 
   integer(kind=iwp), intent(in) :: NASP, NASM, JLOP, JHIP, JLOM, JHIM, ISYU, ISYX, ISYA, ISYC, ISYM, NA, NU, NC, NX, NSCR, NCHO
   real(kind=wp), intent(inout) :: WFP(NASP,JLOP:JHIP), WFM(NASM,JLOM:JHIM)
@@ -1283,9 +1265,6 @@ end subroutine ADDRHSF_STRIPED_O
 
 subroutine ADDRHSG_STRIPED(JSYM,ISYU,ISYL,NA,NU,NC,NL,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use caspt2_module, only: NISUP
-  use Orbital_Spaces, only: NASH
-
   integer(kind=iwp), intent(in) :: JSYM, ISYU, ISYL, NA, NU, NC, NL, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NC*NL,NCHO)
@@ -1339,9 +1318,6 @@ end subroutine ADDRHSG_STRIPED
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSG_STRIPED_D(WGP,WGM,NAS,JLOP,JHIP,JLOM,JHIM,ISYL,ISYA,ISYM,ISYAC,NA,NU,NL,SCR,NSCR,NACMX,CHOBT,CHOKT,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB
-  use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NISH, NSES, NSYM
 
   integer(kind=iwp), intent(in) :: NAS, JLOP, JHIP, JLOM, JHIM, ISYL, ISYA, ISYM, ISYAC, NA, NU, NL, NSCR, NACMX, NCHO
   real(kind=wp), intent(inout) :: WGP(NAS,JLOP:JHIP), WGM(NAS,JLOM:JHIM)
@@ -1502,9 +1478,6 @@ end subroutine ADDRHSG_STRIPED_D
 
 subroutine ADDRHSG_STRIPED_O(WGP,WGM,NAS,JLOP,JHIP,JLOM,JHIM,ISYL,ISYA,ISYC,ISYM,ISYAC,NA,NU,NC,NL,SCR,NSCR,CHOBT,CHOKT,NCHO)
 
-  use SUPERINDEX, only: KAGEB, KAGTB
-  use caspt2_module, only: NAGEB, NAGEBES, NAGTB, NAGTBES, NISH, NSES, NSYM
-
   integer(kind=iwp), intent(in) :: NAS, JLOP, JHIP, JLOM, JHIM, ISYL, ISYA, ISYC, ISYM, ISYAC, NA, NU, NC, NL, NSCR, NCHO
   real(kind=wp), intent(inout) :: WGP(NAS,JLOP:JHIP), WGM(NAS,JLOM:JHIM)
   real(kind=wp), intent(out) :: SCR(NSCR)
@@ -1620,8 +1593,6 @@ end subroutine ADDRHSG_STRIPED_O
 
 subroutine ADDRHSH_STRIPED(JSYM,ISYJ,ISYL,NA,NJ,NC,NL,SCR,NSCR,Cho_Bra,Cho_Ket,NCHO)
 
-  use caspt2_module, only: NAGEB, NAGTB, NIGEJ, NIGTJ
-
   integer(kind=iwp), intent(in) :: JSYM, ISYJ, ISYL, NA, NJ, NC, NL, NSCR, NCHO
   real(kind=wp), intent(out) :: SCR(NSCR)
   real(kind=wp), intent(in) :: Cho_Bra(NA*NJ*NCHO), Cho_Ket(NC*NL*NCHO)
@@ -1666,9 +1637,6 @@ end subroutine ADDRHSH_STRIPED
 !-----------------------------------------------------------------------
 
 subroutine ADDRHSH_STRIPED_D(WHP,WHM,NASP,NASM,JLOP,JHIP,JLOM,JHIM,ISYJ,ISYA,ISYM,NA,NJ,SCR,NSCR,NLMX,Cho_Bra,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
-  use caspt2_module, only: NAGEBES, NAGTBES, NIES, NIGEJES, NIGTJES, NSES
 
   integer(kind=iwp), intent(in) :: NASP, NASM, JLOP, JHIP, JLOM, JHIM, ISYJ, ISYA, ISYM, NA, NJ, NSCR, NLMX, NCHO
   real(kind=wp), intent(inout) :: WHP(NASP,JLOP:JHIP), WHM(NASM,JLOM:JHIM)
@@ -1763,9 +1731,6 @@ end subroutine ADDRHSH_STRIPED_D
 
 subroutine ADDRHSH_STRIPED_O(WHP,WHM,NASP,NASM,JLOP,JHIP,JLOM,JHIM,ISYJ,ISYL,ISYA,ISYC,ISYM,NA,NJ,NC,NL,SCR,NSCR,NLMX,Cho_Bra, &
                              Cho_Ket,NCHO)
-
-  use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ
-  use caspt2_module, only: NAGEBES, NAGTBES, NIES, NIGEJES, NIGTJES, NSES
 
   integer(kind=iwp), intent(in) :: NASP, NASM, JLOP, JHIP, JLOM, JHIM, ISYJ, ISYL, ISYA, ISYC, ISYM, NA, NJ, NC, NL, NSCR, NLMX, &
                                    NCHO

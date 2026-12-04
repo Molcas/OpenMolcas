@@ -36,6 +36,7 @@ subroutine Screen_g(iOffZ,iOffE,PAO,Scrtch,mPAO,nZeta,nEta,mZeta,mEta,lZeta,lEta
 !***********************************************************************
 
 use k2_structure, only: k2_type
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -55,7 +56,6 @@ real(kind=wp) :: alpha, beta, Cut2, eMin, Et, Px, Py, Pz, qEta, Qx, Qy, Qz, qZet
                  vMax, zMin, Zt
 logical(kind=iwp) :: EPreScr, ZPreScr
 real(kind=wp), pointer :: ab(:,:), abG(:,:), cd(:,:), cdG(:,:)
-real(kind=wp), external :: DNrm2_
 
 nab = size(k2Data1%abG,1)/nZeta
 ncd = size(k2Data2%abG,1)/nEta

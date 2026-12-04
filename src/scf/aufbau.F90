@@ -42,12 +42,12 @@ implicit none
 integer(kind=iwp), intent(in) :: nAuf(2), nOccup, nD
 real(kind=wp), intent(out) :: Occup(nOccup,nD)
 integer(kind=iwp), intent(out) :: iOK
-integer(kind=iwp) :: iD, iOrb, iOrBas, ipOcc, iSym, jOrBas, mD, mOrb_AS(2), nElec, nEOrb, nOrb_AS(2), nOrBas, Tmp
-! These occupation number vectors are used to determine if we have convergence.
-integer(kind=iwp) :: kOccAuf = 1, nOccAuf(MxSym,2,2) = -1
+integer(kind=iwp) :: iD, iOrb, iOrBas, ipOcc, iSym, jOrBas, kOccAuf = 1, mD, mOrb_AS(2), nElec, nEOrb, nOccAuf(MxSym,2,2) = -1, &
+                     nOrb_AS(2), nOrBas, Tmp
 real(kind=wp) :: EFerm, Fact, Fact2, Sum_el(2), UHF_Occ, UnlikelyOcc
 integer(kind=iwp), allocatable :: Irp(:,:), Map(:,:)
 real(kind=wp), external :: Fermipop
+! kOccAuf, nOccAuf (occupation number vectors) are used to determine if we have convergence.
 
 nEOrb = size(EOrb,1)
 

@@ -35,6 +35,7 @@ use Gateway_Info, only: CutInt
 use Disp, only: ChDisp, IndDsp, IndXEQ, InxDsp, lDisp, lEQ, nTR, TRSymm
 use PrintLevel, only: nPrint, Show
 use Molcas, only: MxAtom
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u5, u6
@@ -54,7 +55,6 @@ real(kind=wp), allocatable :: AM(:,:), C(:,:), Scr(:,:), Tmp(:,:)
 logical(kind=iwp), allocatable :: lPert(:)
 character, parameter :: xyz(0:2) = ['x','y','z']
 integer(kind=iwp), external :: iPrmt, NrOpr
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: TF
 
 iRout = 99

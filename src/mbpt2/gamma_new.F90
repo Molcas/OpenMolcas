@@ -16,6 +16,7 @@ subroutine Gamma_new(Int1,Int2,Int1_2,Int2_2,Scr1)
 use Index_Functions, only: iTri, nTri_Elem
 use MBPT2_Global, only: CMO, EOcc, EVir, mAdOcc, mAdVir, nBas
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

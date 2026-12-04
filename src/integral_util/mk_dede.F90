@@ -45,6 +45,7 @@ use iSD_data, only: iSD
 use Basis_Info, only: MolWgh, Shells
 use Center_Info, only: DC
 use Symmetry_Info, only: iOper, nIrrep
+use BLAS_wrappers, only: dgemm_, idamax_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -66,7 +67,7 @@ integer(kind=iwp) :: i, iAO, iAOi, iBas, iBasi, iCmp, iCmpi, iDCRR(0:7), iFD, iH
                      jSh, jShell, jShll, lDCRR, LmbdR, mdci, mdcj, nDCRR, nOp(2), nSkal, nSO
 real(kind=wp) :: FactND, Temp
 real(kind=wp), allocatable :: DAO(:), DSO(:), DSOc(:), DSOp(:), Scrt(:)
-integer(kind=iwp), external :: iDAMax_, MemSO1, n2Tri, NrOpr
+integer(kind=iwp), external :: MemSO1, n2Tri, NrOpr
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iIrrep, jFD
 #endif

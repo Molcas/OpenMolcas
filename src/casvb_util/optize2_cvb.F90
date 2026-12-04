@@ -16,6 +16,7 @@ subroutine optize2_cvb(fx,nparm,ioptc,iter_is_1,opta,optb)
 
 use casvb_global, only: endwhenclose, expct, formAD, formAF, fxbest, hh, ip, maxize, odx, ograd
 use casvb_interfaces, only: opta_sub, optb_sub
+use BLAS_wrappers, only: ddot_, dnrm2_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -29,7 +30,6 @@ procedure(optb_sub) :: optb
 integer(kind=iwp) :: iopth
 real(kind=wp) :: dxnrm, exp_tc, grdnrm, s11, s12, s22
 logical(kind=iwp) :: close2conv = .false., close2conv_begin, converged, first_time, opth, scalesmall1, skipupd, wrongstat
-real(kind=wp), external :: ddot_, dnrm2_
 
 converged = .false.
 if (iter_is_1) close2conv = .false.

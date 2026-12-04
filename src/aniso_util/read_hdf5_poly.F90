@@ -15,6 +15,7 @@
 subroutine read_hdf5_poly(file_h5,nss,nstate,eso,MM,MS,iReturn)
 
 use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_open_file_r
+use BLAS_wrappers, only: dnrm2_, dznrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, Onei, auTocm, gElectron
 use Definitions, only: wp, iwp, u6
@@ -35,7 +36,6 @@ integer(kind=iwp), allocatable :: ibas(:,:), multiplicity(:)
 real(kind=wp), allocatable :: AL(:,:,:), angmom(:,:,:), etmp(:), RI(:,:), RR(:,:) !, amfi(:,:,:), edmom(:,:,:), esfs(:)
 complex(kind=wp), allocatable :: tmp(:,:), tmp2(:,:), U(:,:) !, ML(:,:,:), DM(:,:,:), HSO(:,:)
 real(kind=wp), parameter :: g_e = -gElectron
-real(kind=wp), external :: dnrm2_, dznrm2_
 complex(kind=wp), external :: spin
 
 !found_edmom = .false.

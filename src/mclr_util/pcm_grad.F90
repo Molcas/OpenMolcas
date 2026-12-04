@@ -37,6 +37,7 @@ use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use DWSol, only: DWSol_init, DWSol_final, DWSol_wgt, DWSolv, W_SOLV
+use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -859,7 +860,6 @@ subroutine PCM_grad_PT2()
 
   integer(kind=iwp) :: mData
   logical(kind=iwp) :: Found
-  real(kind=wp), external :: ddot_
 
   ! Add implicit contributions due to the unrelaxed CASPT2 density
 

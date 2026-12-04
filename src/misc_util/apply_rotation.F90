@@ -26,6 +26,7 @@
 
 subroutine apply_rotation(x,nAt,q)
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
@@ -35,7 +36,6 @@ real(kind=wp), intent(inout) :: x(3,nAt)
 real(kind=wp), intent(in) :: q(4)
 integer(kind=iwp) :: i, iAt
 real(kind=wp) :: MRot(3,3), v(3)
-real(kind=wp), external :: DDot_
 
 ! Compute the rotation matrix from the quaternion
 ! (transposed or not, that depends on the rotation direction

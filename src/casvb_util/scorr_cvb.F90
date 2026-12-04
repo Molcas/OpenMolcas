@@ -16,6 +16,7 @@ subroutine scorr_cvb(cvbdet,dvbdet,evbdet)
 
 use Index_Functions, only: nTri_Elem
 use casvb_global, only: formAD, formAF, nalf, nbet, ndetvb, norb
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -27,7 +28,6 @@ real(kind=wp) :: phase, rsum, scheck, snorm, ssnorm, ssum, stot, tot
 integer(kind=iwp), allocatable :: iperm(:)
 real(kind=wp), allocatable :: ssq(:,:), wvbdet(:)
 real(kind=wp), parameter :: cut = 1.0e-10_wp
-real(kind=wp), external :: ddot_
 
 call mma_allocate(ssq,norb,norb,label='ssq')
 call mma_allocate(wvbdet,ndetvb,label='wvbdet')

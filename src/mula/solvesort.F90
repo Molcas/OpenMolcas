@@ -40,6 +40,7 @@ subroutine SolveSort(A,C,S,D,W1,W2,W0,C1,C2,C0,r01,r02,r00,icre,iann,nMat,nd1,nd
 
 use Index_Functions, only: nTri_Elem
 use LinAlg, only: Cholesky, Dool_MULA
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight, Half, auTocm
 use Definitions, only: wp, iwp, u6
@@ -55,7 +56,6 @@ real(kind=wp) :: det
 real(kind=wp), allocatable :: A1(:,:), A2(:,:), alpha(:,:), alpha1(:,:), alpha2(:,:), Asymm(:,:), B1(:,:), B2(:,:), beta(:,:), &
                               C_col(:), d1(:), d2(:), r_temp1(:), r_temp2(:), SC_col(:), Scr(:), T(:,:), temp1(:,:), temp2(:,:), &
                               Tmp1(:,:)
-real(kind=wp), external :: Ddot_
 
 ! Initialize.
 n = nDimTot

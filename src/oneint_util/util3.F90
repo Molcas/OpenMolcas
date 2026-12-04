@@ -19,6 +19,14 @@ subroutine Util3(Beta,nZeta,rFinal,la,lb,Slalbp,Slalb,Slalbm)
 ! Object: to assemble the orbital magnetic quadrupole integrals from   *
 !         the derivative integrals and dipole integrals.               *
 !                                                                      *
+!         The derivative of the ket follows the same convention as     *
+!         Util5: d/dx x**n exp(-beta x**2) is n x**(n-1) - 2 beta      *
+!         x**(n+1), so the 4 beta terms (Slalbp) and the 2 n terms     *
+!         (Slalbm) carry opposite signs. The terms from the dipole     *
+!         integrals (Slalb) are the commutators of (r-C)_j with the    *
+!         angular momentum; their signs make the integrals             *
+!         anti-Hermitian.                                              *
+!                                                                      *
 !     Author: Roland Lindh, Lasse Kragh Soerensen                      *
 !             Dept. of Theoretical Chemistry,                          *
 !             University of Uppsala, SWEDEN                            *
@@ -120,53 +128,53 @@ do ixa=la,0,-1
         ! xx term
         rFinal(:,ipa,ipb,1) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3))
         ! xy term
-        rFinal(:,ipa,ipb,2) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),4)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),5))- &
+        rFinal(:,ipa,ipb,2) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),4)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),5))+ &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),3)
         ! xz term
-        rFinal(:,ipa,ipb,3) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),6))+ &
+        rFinal(:,ipa,ipb,3) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),6))- &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),2)
         ! yx term
-        rFinal(:,ipa,ipb,4) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),1))+ &
+        rFinal(:,ipa,ipb,4) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),1))- &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),3)
         ! yy term
         rFinal(:,ipa,ipb,5) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),5)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),2))
         ! yz term
-        rFinal(:,ipa,ipb,6) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),6)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3))- &
+        rFinal(:,ipa,ipb,6) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),6)-Slalbp(:,ipa,C_Ind(lb+1,ixb,izb+1),3))+ &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),1)
         ! zx term
-        rFinal(:,ipa,ipb,7) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),1)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),2))- &
+        rFinal(:,ipa,ipb,7) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),1)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),2))+ &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),2)
         ! zy term
-        rFinal(:,ipa,ipb,8) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),4))+ &
+        rFinal(:,ipa,ipb,8) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),2)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),4))- &
                               Slalb(:,ipa,C_Ind(lb,ixb,izb),1)
         ! zz term
         rFinal(:,ipa,ipb,9) = Four*Beta(:)*(Slalbp(:,ipa,C_Ind(lb+1,ixb,izb),3)-Slalbp(:,ipa,C_Ind(lb+1,ixb+1,izb),5))
 
         if (ixb > 0) then
-          rFinal(:,ipa,ipb,4) = rFinal(:,ipa,ipb,4)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),3)
-          rFinal(:,ipa,ipb,5) = rFinal(:,ipa,ipb,5)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),5)
-          rFinal(:,ipa,ipb,6) = rFinal(:,ipa,ipb,6)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),6)
-          rFinal(:,ipa,ipb,7) = rFinal(:,ipa,ipb,7)-Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),2)
-          rFinal(:,ipa,ipb,8) = rFinal(:,ipa,ipb,8)-Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),4)
-          rFinal(:,ipa,ipb,9) = rFinal(:,ipa,ipb,9)-Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),5)
+          rFinal(:,ipa,ipb,4) = rFinal(:,ipa,ipb,4)-Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),3)
+          rFinal(:,ipa,ipb,5) = rFinal(:,ipa,ipb,5)-Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),5)
+          rFinal(:,ipa,ipb,6) = rFinal(:,ipa,ipb,6)-Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),6)
+          rFinal(:,ipa,ipb,7) = rFinal(:,ipa,ipb,7)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),2)
+          rFinal(:,ipa,ipb,8) = rFinal(:,ipa,ipb,8)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),4)
+          rFinal(:,ipa,ipb,9) = rFinal(:,ipa,ipb,9)+Two*real(ixb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb-1,izb),5)
         end if
 
         if (iyb > 0) then
-          rFinal(:,ipa,ipb,1) = rFinal(:,ipa,ipb,1)-Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),3)
-          rFinal(:,ipa,ipb,2) = rFinal(:,ipa,ipb,2)-Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),5)
-          rFinal(:,ipa,ipb,3) = rFinal(:,ipa,ipb,3)-Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),6)
-          rFinal(:,ipa,ipb,7) = rFinal(:,ipa,ipb,7)+Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),1)
-          rFinal(:,ipa,ipb,8) = rFinal(:,ipa,ipb,8)+Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),2)
-          rFinal(:,ipa,ipb,9) = rFinal(:,ipa,ipb,9)+Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),3)
+          rFinal(:,ipa,ipb,1) = rFinal(:,ipa,ipb,1)+Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),3)
+          rFinal(:,ipa,ipb,2) = rFinal(:,ipa,ipb,2)+Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),5)
+          rFinal(:,ipa,ipb,3) = rFinal(:,ipa,ipb,3)+Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),6)
+          rFinal(:,ipa,ipb,7) = rFinal(:,ipa,ipb,7)-Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),1)
+          rFinal(:,ipa,ipb,8) = rFinal(:,ipa,ipb,8)-Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),2)
+          rFinal(:,ipa,ipb,9) = rFinal(:,ipa,ipb,9)-Two*real(iyb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb),3)
         end if
 
         if (izb > 0) then
-          rFinal(:,ipa,ipb,1) = rFinal(:,ipa,ipb,1)+Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),2)
-          rFinal(:,ipa,ipb,2) = rFinal(:,ipa,ipb,2)+Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),4)
-          rFinal(:,ipa,ipb,3) = rFinal(:,ipa,ipb,3)+Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),5)
-          rFinal(:,ipa,ipb,4) = rFinal(:,ipa,ipb,4)-Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),1)
-          rFinal(:,ipa,ipb,5) = rFinal(:,ipa,ipb,5)-Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),2)
-          rFinal(:,ipa,ipb,6) = rFinal(:,ipa,ipb,6)-Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),3)
+          rFinal(:,ipa,ipb,1) = rFinal(:,ipa,ipb,1)-Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),2)
+          rFinal(:,ipa,ipb,2) = rFinal(:,ipa,ipb,2)-Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),4)
+          rFinal(:,ipa,ipb,3) = rFinal(:,ipa,ipb,3)-Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),5)
+          rFinal(:,ipa,ipb,4) = rFinal(:,ipa,ipb,4)+Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),1)
+          rFinal(:,ipa,ipb,5) = rFinal(:,ipa,ipb,5)+Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),2)
+          rFinal(:,ipa,ipb,6) = rFinal(:,ipa,ipb,6)+Two*real(izb,kind=wp)*Slalbm(:,ipa,C_Ind(lb-1,ixb,izb-1),3)
         end if
 
       end do

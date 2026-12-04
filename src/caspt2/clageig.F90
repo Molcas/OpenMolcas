@@ -15,6 +15,7 @@ subroutine CLagEig(if_SSDMloc,force_equal,nConf,nRoots,nState,nLev,CLag,DRDM)
 
 use caspt2_global, only: DREF, DWGT, OMGDER, Weight
 use caspt2_module, only: IFDW, IFSADREF, ISCF, JSTATE, NASHT, ZETA
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -27,7 +28,6 @@ real(kind=wp), intent(in) :: DRDM(nLev**2)
 integer(kind=iwp) :: iState
 real(kind=wp) :: Scal, WGT
 real(kind=wp), allocatable :: CI1(:), WRK(:)
-real(kind=wp), external :: DDOT_
 
 ! MODE=0: Either state-averaged or DWGT matrix
 ! MODE=1: XMS-specific term, always state-averaged DM

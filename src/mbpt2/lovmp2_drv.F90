@@ -26,6 +26,7 @@ use ChoMP2, only: EOSMP2, shf, Wref, XEMP2
 use OneDat, only: sNoNuc, sNoOri
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nSym
 use Molcas, only: LenIn, MxBas
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
