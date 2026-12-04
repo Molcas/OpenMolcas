@@ -14,6 +14,7 @@ subroutine LNM(Cart,mTtAtm,Hess,Scrt1,Scrt2,Vctrs,nsAtom,nDim,iAnr,nIter,iTabBon
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: nIrrep
 use Slapaf_Info, only: Analytic_Hessian, Degen, iOptH, Smmtrc
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

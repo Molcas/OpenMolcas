@@ -13,6 +13,7 @@ subroutine XEIGEN(NVEC,NA,N,A,EVR,EVI,VECS,IERR)
 ! Computes eigenvalues and optionally (right) eigenvectors of a
 ! general square matrix
 
+use LAPACK_wrappers, only: dgeev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

@@ -21,6 +21,7 @@ subroutine ChoMP2_Read_Batch(LnPQRSprod,LiPQRSprod,Wrk,lWrk,iBatch,jBatch,kXpqrs
 
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: ChoAlg, LnPQprod, lUnit_F, nBatch, nPQ_prod
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

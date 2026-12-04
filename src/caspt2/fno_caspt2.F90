@@ -23,6 +23,7 @@ subroutine FNO_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,vfrac,IFQCAN,DoMP2,
 use InputData, only: Input
 use ChoMP2, only: DeMP2, MP2_small, shf
 use Molcas, only: MxBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

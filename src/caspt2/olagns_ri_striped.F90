@@ -23,8 +23,8 @@ use CHOVEC_IO, only: NPQ_CHOTYPE, NVGLB_CHOBATCH, NVLOC_CHOBATCH, NVTOT_CHOSYM
 use Cholesky_Vectors, only: Gather_Cholesky_Vectors, Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cholesky_VectorsD, &
                             Scatter_Cholesky_Vectors
 use PrintLevel, only: DEBUG, USUAL, VERBOSE
-use EQSOLV, only: IVECC2
-use GA_Wrapper, only: GA_NNodes, GA_NodeId
+use EQSOLV, only: HOnDisk, iCaseH1, iCaseH2, IVECC2
+use GA_Wrapper, only: DBL_MB, GA_NNodes, GA_NodeId
 use caspt2_global, only: do_csf, iPrGlb, LURHS
 use CI_Lib_Info, only: CI_Lib_Space
 use Orbital_Spaces, only: NASH
@@ -33,6 +33,7 @@ use caspt2_module, only: HZERO, IOFFRHS, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, N
                          NIGEJES, NIGTJ, NIGTJES, NINDEP, NISH, NISUP, NSES, NSSH, NSYM, NTGEU, NTGEUES, NTGTU, NTGTUES, NTU, &
                          NTUES, NTUV, NTUVES
 use SC_NEVPT2, only: SC_NEVPT2_NINDEP, SC_Prop
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Three, Half, Quart, OneHalf
 use Definitions, only: wp, iwp, u6
@@ -378,17 +379,33 @@ end subroutine Cnst_A_PT2
 
 subroutine Get_Stripe(iCase,iSym,iVec,T_Stripe,JLO,JHI)
 
+  use Schur_Solver, only: Schur_H_Handle
+
   integer(kind=iwp), intent(in) :: iCase, iSym, iVec
   real(kind=wp), allocatable, intent(inout) :: T_Stripe(:,:)
   integer(kind=iwp), intent(out) :: JLO, JHI
-  integer(kind=iwp) :: IDISK, IHI, ILO, NAS, NLOCT
+  integer(kind=iwp) :: IDISK, IHI, IHI2, ILO, ILO2, JHI2, JLO2, lg_H, MW, NAS, NLOCT
 
-  ! Read the columns JLO:JHI of the amplitudes of one case and symmetry that this process has on LURHS
+  ! Read the columns JLO:JHI of the amplitudes of one case and symmetry that this process has on LURHS.
+  ! With direct case H (HDIRect) case H is not on LURHS: the columns are those of the local part of its in-memory
+  ! block (Schur_H_Handle), which has the same column distribution (RHS_DISTRIBUTION). A zero handle means that case H
+  ! of the vector is zero or the block is empty (Schur_H_Handle aborts on a missing block), so the stripe is zero.
 
   NAS = NASUP(iSym,iCase)
   call RHS_DISTRIBUTION(NAS,NISUP(iSym,iCase),ILO,IHI,JLO,JHI)
   NLOCT = NAS*max(JHI-JLO+1,0)
   call mma_allocate(T_Stripe,[1,max(NAS,1)],[JLO,max(JHI,JLO)],Label='T_Stripe')
+  if ((iCase >= iCaseH1) .and. (iCase <= iCaseH2) .and. (.not. HOnDisk)) then
+    T_Stripe(:,:) = Zero
+    lg_H = Schur_H_Handle(iSym,iCase,iVec)
+    if ((lg_H == 0) .or. (NLOCT == 0)) return
+    call RHS_ACCESS(NAS,NISUP(iSym,iCase),lg_H,ILO2,IHI2,JLO2,JHI2,MW)
+    if ((JLO2 /= JLO) .or. (JHI2 /= JHI) .or. ((IHI2-ILO2+1) /= NAS)) &
+      call SysAbendMsg('Get_Stripe','The local part of an in-memory case-H block is not the stripe of this process',' ')
+    call DCopy_(NLOCT,DBL_MB(MW),1,T_Stripe,1)
+    call RHS_RELEASE(lg_H,ILO2,IHI2,JLO2,JHI2)
+    return
+  end if
   IDISK = IOFFRHS(iSym,iCase)
   if (NLOCT > 0) call DDAFILE(LURHS(iVec),2,T_Stripe,NLOCT,IDISK)
 
@@ -895,9 +912,9 @@ subroutine OLagNS_RI_D2(ISYI,ISYK,NA,NU,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,
           end do
         end do
         do IU=1,NU
-          call DGEMM_('T','N',NASZ,NCHO,NV,One,AUVL(1,IU,1),NV*NU,Cho_Ket(1+NV*(IL-1),1),NV*NL, &
+          call DGEMM_('T','N',NASZ,NCHO,NV,One,AUVL(:,IU:,1),NV*NU,Cho_Ket(1+NV*(IL-1),1),NV*NL, &
                       One,Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
-          call DGEMM_('N','N',NV,NCHO,NASZ,One,AUVL(1,IU,1),NV*NU,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
+          call DGEMM_('N','N',NV,NCHO,NASZ,One,AUVL(:,IU:,1),NV*NU,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
                       One,Cho_KetD(1+NV*(IL-1),1),NV*NL)
         end do
       end do
@@ -1214,9 +1231,9 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
             end do
           end do
           do IU=1,NU
-            call DGEMM_('N','N',NASZ,NCHO,NCSZ,One,AUCL(1,1,IU),NASZ,Cho_Ket(ICLO+NC*(IL-1),1),NC*NL, &
+            call DGEMM_('N','N',NASZ,NCHO,NCSZ,One,AUCL(:,:,IU),NASZ,Cho_Ket(ICLO+NC*(IL-1),1),NC*NL, &
                         One,Cho_BraD(IASTA+NA*(IU-1),1),NA*NU)
-            call DGEMM_('T','N',NCSZ,NCHO,NASZ,One,AUCL(1,1,IU),NASZ,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
+            call DGEMM_('T','N',NCSZ,NCHO,NASZ,One,AUCL(:,:,IU),NASZ,Cho_Bra(IASTA+NA*(IU-1),1),NA*NU, &
                         One,Cho_KetD(ICLO+NC*(IL-1),1),NC*NL)
           end do
         end do

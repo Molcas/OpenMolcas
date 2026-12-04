@@ -25,6 +25,7 @@ subroutine ExpHinvv_SA(n,DIAG,Vec1,Vec3,E0)
 ! for S (SA_PREC2) and in DMinvCI_SA.
 
 use MCLR_Data, only: ExplE, ExplV, iSel, nSel
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

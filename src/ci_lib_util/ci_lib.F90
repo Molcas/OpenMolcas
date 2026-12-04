@@ -1067,8 +1067,10 @@ end function CheckSum
 !> iState) for the active orbitals rotated by TU (per symmetry the square
 !> nAsh x nAsh blocks): the transformation of the core (CI_Lib_Transform of
 !> CI_Lib_Core). Under MOLCAS_CI_VERIFY=SIGMA compared with Lucia (SGUGA,
-!> Faroald) and with SGUGA (the other libraries).
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI)
+!> Faroald) and with SGUGA (the other libraries), for the state of the CI
+!> input only. Lib (optional): the library, as in the core; with it the
+!> caller checks the result itself (RASSI).
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
 
   use CI_Lib_Checks, only: CI_Basis_To_File, CI_Basis_To_Lucia, CI_File_To_Basis, CI_Lucia_To_Basis, CI_Faro_CI, CI_SG_Avail, &
                            CI_SG_CI, CI_Tim_Off, CI_Tim_On, CI_Tim_TraPsi, CI_Chk_TraPsi_Faro, CI_Chk_TraPsi
@@ -1082,13 +1084,15 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI)
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
+  integer(kind=iwp), intent(in), optional :: Lib
   real(kind=wp) :: Dev, TimT(2)
   logical(kind=iwp) :: Ref_Lucia, Verify_SG
   real(kind=wp), allocatable :: CI_Ref(:), CI_SGUGA(:), ctemp(:)
 
   call CI_Tim_On(TimT)
-  Ref_Lucia = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (CI_SG_CI() .or. CI_Faro_CI())
-  Verify_SG = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. CI_SG_Avail() .and. (.not. CI_SG_CI())
+  Ref_Lucia = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (CI_SG_CI() .or. CI_Faro_CI()) .and. (.not. present(Lib))
+  Verify_SG = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. CI_SG_Avail() .and. (.not. CI_SG_CI()) .and. &
+              (.not. present(Lib))
   if (Ref_Lucia) then
     ! the reference of Lucia, in the Lucia basis
     call mma_allocate(CI_Ref,n,Label='CI_Lucia')
@@ -1102,7 +1106,7 @@ subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI)
     call SG_TRACI(iState,iSym,TU,nTU,CI_SGUGA,n)
   end if
 
-  call Raw_Transform(iState,iSym,nTU,TU,n,CI)
+  call Raw_Transform(iState,iSym,nTU,TU,n,CI,Lib)
 
   if (Ref_Lucia) then
     call mma_allocate(ctemp,n,Label='ctemp')

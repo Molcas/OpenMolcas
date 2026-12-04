@@ -12,6 +12,7 @@
 subroutine G_Nrm(nInter,GNrm,Iter,Grad,mIntEff)
 
 use Slapaf_Info, only: BMx, Degen, Gx
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

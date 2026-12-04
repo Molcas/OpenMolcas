@@ -27,6 +27,7 @@ use Center_Info, only: dc
 use Symmetry_Info, only: nIrrep
 use Disp, only: Dirct, IndDsp
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

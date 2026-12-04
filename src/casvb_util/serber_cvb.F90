@@ -14,6 +14,7 @@
 
 subroutine serber_cvb(bikcof,nel,nalf,nbet,ndet,ifns)
 
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

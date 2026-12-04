@@ -14,6 +14,7 @@ subroutine Transp_MOs(CMO1,CMO2,nSym,nFro,nIsh,nAsh,nSsh,nBas)
 !
 !        At the same time, exclude Fro and Del orbitals
 
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"

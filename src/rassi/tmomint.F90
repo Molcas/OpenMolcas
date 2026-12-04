@@ -25,9 +25,9 @@ use OneDat, only: sOpSiz
 use Sizes_of_Seward, only: S
 use Basis_Info, only: nBas
 use Symmetry_Info, only: Mul, nIrrep
-use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: u6
 #endif
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
@@ -315,8 +315,6 @@ contains
 
 subroutine Allocate_Aux()
 
-  use stdalloc, only: mma_allocate
-
   call mma_Allocate(ipList,nComp,Label='ipList')
   call mma_Allocate(OperI,nComp,Label='OperI')
   call mma_Allocate(OperC,nComp,Label='OperC')
@@ -326,8 +324,6 @@ subroutine Allocate_Aux()
 end subroutine Allocate_Aux
 
 subroutine Deallocate_Aux()
-
-  use stdalloc, only: mma_deallocate
 
   call mma_Deallocate(OperC)
   call mma_Deallocate(OperI)

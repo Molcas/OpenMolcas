@@ -29,6 +29,7 @@ use define_af, only: Binom, iCan, iTabMx
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
 use Definitions, only: u6
 #endif
 
@@ -41,9 +42,6 @@ integer(kind=iwp) :: i, ipa, ipb, ipe, iSph_a, iSph_b, ix, ixLow, iy, iyLow, iz,
                      ky, kz, lta, ltb, na, nab, nb
 real(kind=wp) :: AB(3,0:iTabMx), ABx, ABy, ABz, C_A, C_B
 logical(kind=iwp), external :: EQ
-#ifdef _DEBUGPRINT_
-real(kind=wp), external :: DDot_
-#endif
 
 lta = nTri_Elem1(la)
 ltb = nTri_Elem1(lb)

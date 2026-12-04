@@ -15,6 +15,7 @@ subroutine FCIN(FLT,nFLT,DLT,FSQ,DSQ,EMY,CMO)
 
 use Index_Functions, only: nTri_Elem
 use motra_global, only: Debug, iPrint, nBas, nFro, nSym, nTot1
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6, RtoB

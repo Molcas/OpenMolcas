@@ -22,6 +22,7 @@ subroutine MKTDAB(OVER,GAMMA1,TDMAB,iRC)
 use Cntrl, only: LSYM1, LSYM2
 use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NASH, NASHT, NISH, NOSH, NTDMAB
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 
@@ -30,7 +31,6 @@ real(kind=wp), intent(in) :: OVER, GAMMA1(NASHT,NASHT)
 real(kind=wp), intent(out) :: TDMAB(NTDMAB)
 integer(kind=iwp), intent(out) :: iRC
 integer(kind=iwp) :: I, IA, II, IOFFA(8), IOFFTD, IPOS, ISY, ISY1, ISY12, ISY2, J, JA, JJ, NA1, NA2, NI1, NI2, NO1, NO2
-real(kind=wp), external :: DDot_
 
 ! IOFFA=NR OF ACTIVE ORBITALS IN PREVIOUS SYMMETRY BLOCKS.
 IOFFA(1) = 0

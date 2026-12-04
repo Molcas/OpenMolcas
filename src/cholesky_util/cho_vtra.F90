@@ -51,6 +51,7 @@ subroutine CHO_VTRA(irc,scr,lscr,jVref,JVEC1,JNUM,NUMV,JSYM,IREDC,iSwap,nDen,kDe
 use Symmetry_Info, only: Mul
 use Cholesky, only: iBas, iiBstR, IndRed, InfVec, iRS2F, nBas, nDimRS, nnBstR, nSym
 use Data_Structures, only: DSBA_Type, SBA_Type
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One, Half
 use Definitions, only: wp, iwp, u6

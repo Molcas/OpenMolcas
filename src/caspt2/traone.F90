@@ -18,6 +18,7 @@ use OneDat, only: sNoNuc, sNoOri
 use PrintLevel, only: VERBOSE
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: ERFSELF, nBas, nBMX, nBSqT, nBTri, nDel, nFro, nFroT, nOrb, nOTri, nSym, PotNuc, RFPert
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -32,7 +33,6 @@ real(kind=wp) :: ECORE, EONE, ETWO, ExFac
 logical(kind=iwp) :: Found, iSquar
 character(len=8) :: Label
 real(kind=wp), allocatable :: Temp(:), WDLT(:), WDSQ(:), WFLT(:), WFMO(:), WTMP(:)
-real(kind=wp), external :: DDot_
 #include "warnings.h"
 
 #ifdef _DEBUGPRINT_

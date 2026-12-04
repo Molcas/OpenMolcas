@@ -521,23 +521,13 @@ end do
 if (mVal == 0) dbsc(nCnttp)%nVal = 0
 !***********************************************************************
 !
-! If PAM basis set read the potentials and coefficient!
+! Switch from the library to the standard input if the rest of the
+! basis set is given there.
 
 if (inLn2 .and. (.not. inLn1)) then
   if (IfTest) write(u6,*) ' Close library and start to read from standard input'
   close(lUnit)
   lUnit = u5
-end if
-if (index(BSLBl,'.PAM.') /= 0) then
-  if (IfTest) write(u6,*) ' Process PAM'
-  dbsc(nCnttp)%lPAM2 = .true.
-  if (iPrint >= 99) write(u6,*) ' Start reading PAMs'
-  call GetPAM(lUnit,nCnttp)
-
-  if (inLn3 .and. (.not. inLn2)) then
-    close(lUnit)
-    lUnit = u5
-  end if
 end if
 !***********************************************************************
 !

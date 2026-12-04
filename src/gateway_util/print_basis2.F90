@@ -22,11 +22,11 @@ use Molcas, only: MaxBfn, MxAtom
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, iAddr, iAng, iAngl, ib, iBas, iBas_Aux, iBas_Frag, iBass, ic, icnt, iCnttp, iExp, iPrim, iPrim_Aux, &
-                     iPrim_Frag, iPrimm, iPrint, ir, iRout, irow, iSh, iShSrt, jExp, jSh, kCmp, kExp, kSh, kShEnd, kShStr, lSh, &
-                     mdc, nBasisj, ncr, nExpi, nExpj, nExpk, nSumA, nSumB
+integer(kind=iwp) :: i, iAng, ib, iBas, iBas_Aux, iBas_Frag, icnt, iCnttp, iExp, iPrim, iPrim_Aux, iPrim_Frag, iPrint, iRout, &
+                     irow, iSh, iShSrt, jExp, jSh, kCmp, kExp, kSh, kShEnd, kShStr, lSh, mdc, nBasisj, ncr, nExpi, nExpj, nExpk, &
+                     nSumA, nSumB
 real(kind=wp) :: ccr, zcr
-logical(kind=iwp) :: lAux, lECP, lFAIEMP, lPam2, lPP, output
+logical(kind=iwp) :: lAux, lECP, lFAIEMP, lPP, output
 
 !                                                                      *
 !***********************************************************************
@@ -35,13 +35,11 @@ iRout = 2
 iPrint = nPrint(iRout)
 
 lAux = .false.
-lPam2 = .false.
 lECP = .false.
 lPP = .false.
 lFAIEMP = .false.
 do i=1,nCnttp
   lAux = lAux .or. dbsc(i)%Aux
-  lPAM2 = lPAM2 .or. dbsc(i)%lPAM2
   lECP = lECP .or. dbsc(i)%ECP
   lPP = lPP .or. (dbsc(i)%nPP /= 0)
   lFAIEMP = lFAIEMP .or. dbsc(i)%Frag
@@ -150,45 +148,6 @@ if (iPrint >= 6) then
     write(u6,*) ' Number of fragment basis functions  ',iBas_Frag
   end if
   write(u6,*)
-end if
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-if (lPAM2) then
-  write(u6,*)
-  write(u6,'(19X,A)') ' *************************************************'
-  write(u6,'(19X,A)') ' ******** Primitive Basis Functions (PAM) ********'
-  write(u6,'(19X,A)') ' *************************************************'
-  do iCnttp=1,nCnttp
-    if (dbsc(iCnttp)%lPAM2) then
-      !if (iPrint >= 10) then
-      write(u6,*)
-      write(u6,*)
-      write(u6,'(A,A)') ' Basis set:',dbsc(iCnttp)%Bsl
-      if (dbsc(iCnttp)%nPAM2 /= -1) then
-        write(u6,*)
-        write(u6,*) 'Angular momentum of PAM operator: ',AngTp(dbsc(iCnttp)%nPAM2)
-        iAddr = 1
-
-        do iAngl=0,dbsc(iCnttp)%nPAM2
-          iPrimm = int(dbsc(iCnttp)%PAM2(iAddr),kind=iwp)
-          iBass = int(dbsc(iCnttp)%PAM2(iAddr+1),kind=iwp)
-          write(u6,'(A,3x,a1)') ' Ang. moment: ',AngTp(iAngl)
-          write(u6,'(A,i4,A,i4)') ' Number of  primitive:',iPrimm,' Number of contracted:',iBass
-          write(u6,*)
-          write(u6,'(A)') '  N.        Exponents            Coefficent:'
-
-          do ir=0,iPrimm-1
-            write(u6,200) ir+1,dbsc(iCnttp)%PAM2(iAddr+2+ir),(dbsc(iCnttp)%PAM2(iAddr+2+iPrimm+ic),ic=ir,(iPrimm)*iBass-1,iPrimm)
-          end do
-
-          iAddr = iAddr+2+iPrimm+iPrimm*iBass
-        end do
-      end if
-      !end if
-    end if
-  end do
-
 end if
 !                                                                      *
 !***********************************************************************
@@ -377,7 +336,6 @@ if (iPrint >= 6) then
 end if
 
 100 format(9X,I4,1X,ES16.9,10(1X,F10.6),1X,3(/,30X,10(1X,F10.6)))
-200 format(i4,1x,f18.12,1x,12(1x,f12.8))
 300 format(14X,ES16.9,8(G12.5),3(/,30X,8(G12.5)))
 400 format(14X,ES16.9,10(1X,F10.6),3(/,30X,10(1X,F10.6)))
 

@@ -20,6 +20,7 @@ use MBPT2_Global, only: MBPT2_All_Finite
 use UMP2_Global, only: CAlpha, CBeta, DoCholesky, ESCF, nBas, nOccA, nOccB
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use ROMP2_Cholesky, only: ROMP2_Cho_Fock
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

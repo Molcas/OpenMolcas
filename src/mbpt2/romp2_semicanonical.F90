@@ -14,6 +14,8 @@
 subroutine ROMP2_Semicanonical(C,F,n,no,nFrozen,eps,E1,ierr)
 
 use MBPT2_Global, only: MBPT2_All_Finite
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

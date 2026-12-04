@@ -155,3 +155,11 @@ Functions affected are declared recursive (no check) */
 #else
 #  define _ASSUMED_LENGTH_ASSOCIATE_
 #endif
+
+/* For pointer dummy arguments intent(in) means their association status doesn't change,
+some compilers seem to believe it should also mean the data doesn't change */
+#if ( __INTEL_COMPILER )
+#  undef _PROPER_POINTER_INTENT_
+#else
+#  define _PROPER_POINTER_INTENT_
+#endif

@@ -14,9 +14,13 @@
 module Chkpnt
 
 #ifdef _HDF5_
+use Symmetry_Info, only: nIrrep
+use Slapaf_Info, only: ApproxNADC, AtomLbl, Coor, Cx, dMass, dMEPStep, EDiffZero, Energy, Gx, Gx0, iCoSet, IRC, iState, iter, MEP, &
+                       NAC, NADC, nDimBC, nStab, rMEP, RootMap, Smmtrc, Track, TwoRunFiles
 use mh5, only: mh5_close_attr, mh5_close_dset, mh5_close_file, mh5_create_attr_int, mh5_create_dset_int, mh5_create_dset_real, &
                mh5_create_dset_str, mh5_create_file, mh5_exists_dset, mh5_fetch_attr, mh5_get_attr, mh5_init_attr, mh5_is_hdf5, &
                mh5_open_attr, mh5_open_dset, mh5_open_file_rw, mh5_put_attr, mh5_put_dset, mh5_resize_dset
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp
 #endif
 use Molcas, only: LenIn
@@ -40,8 +44,6 @@ contains
 
 subroutine Chkpnt_open()
 # ifdef _HDF5_
-  use Symmetry_Info, only: nIrrep
-  use Slapaf_Info, only: Coor, IRC, iter
   integer(kind=iwp) :: tmp
   logical(kind=iwp) :: create
   character(len=3) :: level
@@ -108,11 +110,7 @@ end subroutine Chkpnt_open
 #ifdef _HDF5_
 subroutine Chkpnt_init()
   use Phase_Info, only: iPhase
-  use Symmetry_Info, only: nIrrep
   use Index_Functions, only: nTri_Elem
-  use Slapaf_Info, only: AtomLbl, Coor, dMass, dMEPStep, EDiffZero, iCoSet, iState, MEP, NADC, nDimBC, nStab, rMEP, Smmtrc, Track, &
-                         TwoRunFiles
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp) :: Columbus, dsetid, i, j, k, mAtom, nRoots, nRoots2
   logical(kind=iwp) :: Found
   character :: lIrrep(24)
@@ -338,8 +336,6 @@ end subroutine Chkpnt_init
 
 subroutine Chkpnt_update()
 # ifdef _HDF5_
-  use Slapaf_Info, only: ApproxNADC, Cx, Energy, Gx, Gx0, iState, iter, NAC, nDimBC, RootMap, TwoRunFiles
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp) :: i, ij, j, nRoots, nRoots2
   logical(kind=iwp) :: Found, FoundRoots
   real(kind=wp), allocatable :: Hss_X(:), RootEner(:), RootEner2(:)

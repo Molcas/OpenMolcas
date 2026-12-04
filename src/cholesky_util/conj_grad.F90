@@ -70,6 +70,7 @@ subroutine Conj_Grad(Done,lVector,Prec,X,XTemp,R,RTemp,P,PTemp,Z,ZTemp,AP,Tolera
 !
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -79,7 +80,6 @@ real(kind=wp), intent(in) :: Prec(lVector), AP(lVector), Tolerance
 real(kind=wp), intent(inout) :: X(lVector), R(lVector), P(lVector), Z(lVector)
 real(kind=wp), intent(out) :: XTemp(lVector), RTemp(lVector), PTemp(lVector), ZTemp(lVector), res
 real(kind=wp) :: Alfa, Beta
-real(kind=wp), external :: ddot_
 
 ! Copy the vectors into the temporary ones. ipXTemp, ipRTemp etc. will
 ! then contain x_k, r_k etc.

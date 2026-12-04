@@ -120,8 +120,8 @@ if (nKdens == 2) then
   call Allocate_DT(DMLT(2),nBas,nBas,nSym,aCase='TRI')
   ! spin-density matrix
   call Get_D1SAO_Var(DMLT(2)%A0,nDens)
-  DMLT(2)%A0(:) = Half*(DMLT(1)%A0-DMLT(2)%A0) ! beta DMAT
-  DMLT(1)%A0(:) = DMLT(1)%A0-DMLT(2)%A0 ! alpha DMAT
+  DMLT(2)%A0(:) = Half*(DMLT(1)%A0(:)-DMLT(2)%A0(:)) ! beta DMAT
+  DMLT(1)%A0(:) = DMLT(1)%A0(:)-DMLT(2)%A0(:) ! alpha DMAT
 else if ((nKdens > 4) .or. (nKdens < 1)) then
   call WarningMessage(2,'Compute_AuxVec: invalid nKdens!!')
   call Abend()
@@ -129,7 +129,7 @@ end if
 if (iMp2prpt == 2) then
   call Allocate_DT(DLT2(1),nBas,nBas,nSym,aCase='TRI')
   call Get_D1AO_Var(DLT2(1)%A0,nDens)
-  DLT2(1)%A0(:) = DLT2(1)%A0-DMLT(1)%A0
+  DLT2(1)%A0(:) = DLT2(1)%A0(:)-DMLT(1)%A0(:)
 end if
 !***********************************************************************
 !                                                                      *
@@ -158,9 +158,9 @@ if (DoExchange .or. DoCAS) then
   do j=1,nKvec
     if (lSA) then
       if (j == 1) then
-        TmpD(:) = DMLT(1)%A0
+        TmpD(:) = DMLT(1)%A0(:)
       else if (j == 2) then
-        TmpD(:) = DMLT(3)%A0
+        TmpD(:) = DMLT(3)%A0(:)
       end if
       call UnFold(TmpD,nDens,DSQ%A0,size(DSQ%A0),nIrrep,nBas)
     else
@@ -187,9 +187,9 @@ if (DoExchange .or. DoCAS) then
       ! Get the appropriate density matrix
 
       if (i == 3) then
-        TmpD(:) = DMLT(2)%A0
+        TmpD(:) = DMLT(2)%A0(:)
       else if (i == 4) then
-        TmpD(:) = DMLT(4)%A0
+        TmpD(:) = DMLT(4)%A0(:)
       end if
 
       ! And eigenvalue-decompose it
@@ -315,7 +315,7 @@ do iIrrep=0,nIrrep-1
 
 end do ! iIrrep
 
-if (nKdens == 2) DMLT(1)%A0(:) = DMLT(1)%A0+DMLT(2)%A0 ! for Coulomb term
+if (nKdens == 2) DMLT(1)%A0(:) = DMLT(1)%A0(:)+DMLT(2)%A0(:) ! for Coulomb term
 
 ! Add the density of the environment in a OFE calculation (Coulomb)
 

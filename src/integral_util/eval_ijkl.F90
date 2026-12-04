@@ -42,7 +42,7 @@ subroutine Eval_ijkl(iS,jS,kS,lS,TInt,nTInt)
 
 use Index_Functions, only: iTri, nTri_Elem
 use setup, only: mSkal, nSOs
-use k2_arrays, only: Create_BraKet, Destroy_Braket, iSOSym, Sew_Scr
+use k2_arrays, only: Create_BraKet, Destroy_Braket, ipDijS, iSOSym, Sew_Scr
 use iSD_data, only: iSD, nSD
 use Breit, only: Do_BP_Integrals, nComp
 use Gateway_Info, only: CutInt
@@ -55,6 +55,7 @@ use eval_arrays, only: AOInt, PAO, PSO, Scr, SOInt
 use Breit, only: nOrdOp
 use UnixInfo, only: SuperName
 #endif
+use BLAS_wrappers, only: idamax_
 use stdalloc, only: mma_allocate, mma_maxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -72,7 +73,7 @@ logical(kind=iwp) :: NoInts
 integer(kind=iwp), parameter :: SCF = 1
 procedure(twoel_kernel) :: TwoEl_NoSym, TwoEl_Sym
 procedure(twoel_kernel), pointer :: Do_TwoEl
-integer(kind=iwp), external :: iDAMax_, MemSO2
+integer(kind=iwp), external :: MemSO2
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -294,7 +295,6 @@ subroutine Dens_Infos(nMethod)
 
   use Dens_stuff, only: ipDDij, ipDDik, ipDDil, ipDDjk, ipDDjl, ipDDkl, ipDij, ipDik, ipDil, ipDjk, ipDjl, ipDkl, mDCRij, mDCRik, &
                         mDCRil, mDCRjk, mDCRjl, mDCRkl
-  use k2_arrays, only: ipDijS
 
   integer(kind=iwp), intent(in) :: nMethod
   integer(kind=iwp) :: Dum1, Dum2, Dum3, ijS, ikS, ilS, ipTmp, iS, jkS, jlS, jS, klS, kS, lS

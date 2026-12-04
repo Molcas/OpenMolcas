@@ -28,10 +28,15 @@ module MatElMod
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 !    Dept. of Theoretical Chemistry, Lund University, 1999.
 
+use mula_global, only: mdim1, mdim2, ndim1, ndim2, ngdim, nPolyTerm
 use Linalg, only: Dool_MULA
 use OptMod, only: fourthDer, funcval, gradient, Hessian, PotFit, thirdDer
 use PotKin, only: KinEnergy, PotEnergy
 use TabMod, only: MakeTab, TabDim
+use BLAS_wrappers, only: dgemm_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Ten, Pi, auTocm
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -52,11 +57,6 @@ subroutine MatrixElements(L,U,FC00,Hmat,C,W,r_diff,nMat,iCre,iann,max_nOrd,max_m
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use mula_global, only: ndim1, ndim2
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nMat(0:ndim1,ndim2), icre(0:ndim1,ndim2), iann(0:ndim1,ndim2), max_nOrd, max_mOrd, nOsc, max_term
   real(kind=wp), intent(in) :: L(0:max_mOrd,0:max_mOrd), U(0:max_nOrd,0:max_nOrd), FC00, C(nOsc,nOsc), W(nOsc,nOsc), r_diff(nOsc), &
@@ -114,10 +114,6 @@ subroutine LSPotFit(r01,energy1,grad1,Hess1,D3_1,D4_1,r02,energy2,grad2,Hess2,D3
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Ten, Pi, auTocm
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: max_term, nOsc, numcoef
   real(kind=wp), intent(in) :: r01(nOsc), energy1, grad1(nOsc), Hess1(nOsc,nOsc), D3_1(nOsc,nOsc,nOsc), D4_1(nOsc,nOsc,nOsc,nOsc), &
@@ -457,11 +453,6 @@ subroutine SetUpHmat(energy0,r_min,ipow,var,yin,trfName,max_term,C1,W1,det1,r01,
 !    det0
 !
 !  The expansion point for lspotfit is r00!!!!!
-
-  use mula_global, only: mdim1, mdim2, ndim1, ndim2, ngdim, nPolyTerm
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nterm, nvar, ipow(nterm,nvar), max_term, max_mOrd, max_nOrd, max_nOrd2, max_mInc, max_nInc, &
                                    max_nInc2, mMat(0:mdim1,mdim2), nMat(0:ndim1,ndim2), mInc(0:mdim1,mdim2), nInc(0:ndim1,ndim2), &

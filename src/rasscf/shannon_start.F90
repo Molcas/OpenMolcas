@@ -27,7 +27,7 @@ contains
 !> active orbitals are replaced by Shannon orbitals started from Pipek-Mezey
 !> localized orbitals (Shannon_Core, iMode = 1). The CI vector on JOBIPH (the
 !> start vector of the next CI) is transformed with TRACI, the orbitals on
-!> JOBIPH and the active density matrix DMAT (triangular, MO basis) follow
+!> JOBIPH and the active density matrix DMAT (MO basis, symmetry-blocked as after the CI step) follow
 !> the same rotation, so the AO density D1A computed from them afterwards is
 !> unchanged. The energy is invariant: only rotations within the same
 !> symmetry and RAS/GAS space are used. Single root only.
@@ -82,6 +82,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_mocoef
 # endif
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp, u6
@@ -227,12 +228,15 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   CMOTrk(1:NTOT2) = CMO(1:NTOT2)
   HaveTrk = .true.
 
-  ! DMAT <- U^T DMAT U (active orbitals in symmetry order, as U)
+  ! DMAT <- U^T DMAT U (active orbitals in symmetry order, as U). DMAT is
+  ! symmetry-blocked as RASSCF keeps it after the CI step (one triangle per
+  ! irrep, DBLOCK); U rotates only within irreps, so the blocks are read and
+  ! written in place (D_Index) and the elements between irreps stay zero
   call mma_allocate(Dsq,nLev,nLev,Label='Dsq')
   call mma_allocate(DU,nLev,nLev,Label='DU')
   do i=1,nLev
     do j=1,i
-      Dsq(i,j) = DMAT(iTri(i,j))
+      Dsq(i,j) = D_Elem(i,j)
       Dsq(j,i) = Dsq(i,j)
     end do
   end do
@@ -240,9 +244,10 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
   call DGEMM_('T','N',nLev,nLev,nLev,One,U,nLev,DU,nLev,Zero,Dsq,nLev)
   do a=1,nLev
     do b=1,a
+      if (D_Index(a,b) == 0) cycle
       x = Dsq(a,b)
       if (abs(x) < ThrZero) x = Zero
-      DMAT(iTri(a,b)) = x
+      DMAT(D_Index(a,b)) = x
     end do
   end do
   call mma_deallocate(DU)
@@ -256,7 +261,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
 
   contains
 
-  !> SpD, SpG from DMAT (triangular) and PMAT (packed as in UnzipP2), the 2-RDM scaled to the trace
+  !> SpD, SpG from DMAT (symmetry-blocked, D_Elem) and PMAT (packed as in UnzipP2), the 2-RDM scaled to the trace
   !> sum_pr Gamma_pprr = N(N-1); the partial trace sum_r Gamma_pqrr = (N-1) D_pq is printed as a check.
   subroutine Spatial_RDMs()
     integer(kind=iwp) :: ij, kl, p, q, r, s
@@ -265,7 +270,7 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     call mma_allocate(SpG,nLev,nLev,nLev,nLev,Label='SpG')
     do p=1,nLev
       do q=1,p
-        SpD(p,q) = DMAT(iTri(p,q))
+        SpD(p,q) = D_Elem(p,q)
         SpD(q,p) = SpD(p,q)
       end do
     end do
@@ -303,6 +308,38 @@ subroutine Shannon_Start_Step(CMO,OCC,DMAT,nConf,Iter)
     if (Iter <= 2) write(u6,'(6X,A,ES12.4,A,ES10.2)') 'SHANnon spatial: 2-RDM scale ', &
                                                       real(NACTEL*(NACTEL-1),kind=wp)/Trc,', partial-trace check',Dev
   end subroutine Spatial_RDMs
+
+  !> Position of the active pair (p,q) (symmetry order) in DMAT as RASSCF keeps
+  !> it after the CI step: one lower triangle per irrep, the irreps in order
+  !> (DBLOCK); 0 if p and q are in different irreps
+  function D_Index(p,q) result(k)
+    use Index_Functions, only: nTri_Elem
+    use Orbital_Spaces, only: NASH, NSYM
+    integer(kind=iwp), intent(in) :: p, q
+    integer(kind=iwp) :: k
+    integer(kind=iwp) :: iA, iSym, kOff
+    k = 0
+    iA = 0
+    kOff = 0
+    do iSym=1,NSYM
+      if ((p > iA) .and. (p <= iA+NASH(iSym))) then
+        if ((q > iA) .and. (q <= iA+NASH(iSym))) k = kOff+iTri(p-iA,q-iA)
+        return
+      end if
+      iA = iA+NASH(iSym)
+      kOff = kOff+nTri_Elem(NASH(iSym))
+    end do
+  end function D_Index
+
+  !> D_pq from the symmetry-blocked DMAT (zero between irreps)
+  function D_Elem(p,q) result(Dpq)
+    integer(kind=iwp), intent(in) :: p, q
+    real(kind=wp) :: Dpq
+    integer(kind=iwp) :: k
+    k = D_Index(p,q)
+    Dpq = Zero
+    if (k > 0) Dpq = DMAT(k)
+  end function D_Elem
 
 end subroutine Shannon_Start_Step
 

@@ -33,6 +33,7 @@ subroutine CHO_LR_MOs(iOK,nDen,nSym,nBas,nIsh,CM,MSQ)
 !***********************************************************************
 
 use Data_Structures, only: DSBA_Type
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

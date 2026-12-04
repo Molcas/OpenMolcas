@@ -18,6 +18,8 @@
 subroutine CalcNewX(X,H,G,nSPair,XScr,GScr,EigVal,ScrDiag,nScr)
 
 use CMS, only: CMSThres, PosHess, BigQaaGrad, nPosHess, LargestQaaGrad, NeedMoreStep
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

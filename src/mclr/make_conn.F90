@@ -15,6 +15,7 @@ use MCLR_Data, only: F0SQMO, ipMat, n2Dens, nDens
 use PCM_grad, only: do_RF, PCM_grad_TimesE2
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp

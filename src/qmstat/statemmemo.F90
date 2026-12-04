@@ -15,6 +15,7 @@ subroutine StateMMEmo(nAObas,nMObas,nState,nTyp,MME,iCent,Cha,Dip,Qua)
 use qmstat_global, only: AvRed, BigT, MxMltp
 use Index_Functions, only: nTri3_Elem, nTri_Elem
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp

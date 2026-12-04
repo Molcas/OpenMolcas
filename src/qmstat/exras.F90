@@ -14,6 +14,7 @@ subroutine ExRas(iCStart,nBaseQ,nBaseC,iQ_Atoms,nAtomsCC,Ax,Ay,Az,itristate,Smat
 use qmstat_global, only: AvRed, BigT, c_orbene, Cordst, Cut_Ex1, Cut_Ex2, exrep2, iOrb, lExtr, lmax, MoAveRed, nCent, nPart, &
                          nRedMO, nState, outxyzRAS
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -29,7 +30,6 @@ logical(kind=iwp) :: NearBy
 real(kind=wp), allocatable :: ACC(:,:), ACCp(:,:), ACCt(:), ACCtp(:), AOAUX(:,:), AOAUXtri(:), AOG(:), AOint(:,:), AOMOOvl(:,:), &
                               AOMOOvlE(:,:), HalfE(:,:), HalfP(:), TEMP(:,:), V2(:,:)
 logical(kind=iwp), allocatable :: Inside(:,:)
-real(kind=wp), external :: Ddot_
 
 !----------------------------------------------------------------------*
 ! Deduce how much the QM-molecule is translated from its position as   *

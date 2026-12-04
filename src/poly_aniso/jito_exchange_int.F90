@@ -13,6 +13,7 @@ subroutine JITO_Exchange_Int(MxR1,MxR2,imaxrank,n1,n2,JR,JI,HAM)
 ! this Subroutine calculates the anisotropic exchange interaction between
 ! two sites, of the one interacting pair on the basis of input ITO parameters
 
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero
 use Definitions, only: wp, iwp
@@ -30,7 +31,6 @@ integer(kind=iwp) :: m1, m2
 #endif
 real(kind=wp) :: C01, C02, jpar
 complex(kind=wp), allocatable :: J(:,:,:,:), O1(:,:), O2(:,:), OO(:,:,:,:), OW(:,:,:,:), W1(:,:), W2(:,:), WO(:,:,:,:), WW(:,:,:,:)
-real(kind=wp), external :: dnrm2_
 
 ! ----  initial checks
 if ((n1 <= 0) .or. (n2 <= 0)) return

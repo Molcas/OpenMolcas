@@ -12,6 +12,7 @@
 subroutine HZLP1(CBUF,SBUF,DBUF,ARR,CSECT,RSECT,XI1,XI2,ICI)
 
 use mrci_global, only: ESMALL, IDISKC, IDISKD, IDISKS, LUEIG, MBUF, MXVEC, NCONF, NRROOT, NSECT, NVEC, VSMALL
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

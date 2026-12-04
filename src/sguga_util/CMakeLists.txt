@@ -29,19 +29,19 @@ set (sources
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
      sguga.F90
-     sguga_checks.F90
-     sguga_cnf.F90
-     sguga_core.F90
+     sguga_checks.F90 # dependency from sguga.F90
+     sguga_cnf.F90 # dependency from sguga.F90
+     sguga_core.F90 # dependency from sguga.F90
      sguga_densities.F90
-     sguga_dets.F90
-     sguga_epq.F90
-     sguga_matel.F90
+     sguga_dets.F90 # dependency from sguga.F90
+     sguga_epq.F90 # dependency from sguga.F90
+     sguga_matel.F90 # dependency from sguga.F90
      sguga_print.F90
-     sguga_setup.F90
+     sguga_setup.F90 # dependency from sguga.F90
      sguga_sigma.F90
-     sguga_tables.F90
+     sguga_tables.F90 # dependency from sguga.F90
      sguga_transform.F90
-     sguga_triplet.F90
+     sguga_triplet.F90 # dependency from sguga.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

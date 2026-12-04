@@ -23,6 +23,7 @@ use Index_Functions, only: iTri, nTri_Elem
 use ipPage, only: W
 use MCLR_Data, only: ipCI, IRLXROOT, LuJob, nConf1, nDens, nNA
 use input_mclr, only: iTOC, nCSF, nRoots, ntAsh
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp

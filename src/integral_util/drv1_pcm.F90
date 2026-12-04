@@ -46,6 +46,7 @@ use Symmetry_Info, only: nIrrep
 use Para_Info, only: Is_Real_Par, myRank, nProcs
 use UnixInfo, only: ProgName
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -73,7 +74,6 @@ integer(kind=iwp) :: job_equal, remainder
 #endif
 integer(kind=iwp) :: HiTs, LoTs
 integer(kind=iwp), external :: MemSO1, n2Tri
-real(kind=wp), external :: DDot_
 
 ! Auxiliary memory allocation.
 

@@ -34,6 +34,7 @@ use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM, NTOT1
 use CI_Input, only: ISPIN, NACTEL
 use rasscf_global, only: DFTFOCK, Emy, ExFac, KSDFT_temp, NAC, NACPAR, NONEQ, PotNuc, RFpert, Tot_Charge, Tot_El_Charge, &
                          Tot_Nuc_Charge
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -47,7 +48,6 @@ real(kind=wp) :: CASDFT_Funct, Emyn, Eone, ETwo, PotNuc_Ref
 logical(kind=iwp) :: Dff, Do_DFT, First
 character(len=8) :: Label
 real(kind=wp), allocatable :: Tmp0(:), Tmp1(:), Tmp2(:), Tmp3(:), Tmp4(:), Tmp5(:), Tmp6(:), Tmp7(:), X0(:), X1(:), X2(:), X3(:)
-real(kind=wp), external :: DDot_
 
 !**********************************************************
 ! Local print level (if any)

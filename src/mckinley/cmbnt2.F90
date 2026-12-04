@@ -21,6 +21,7 @@ subroutine CmbnT2(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Beta,Hess,nHess,DAO
 
 use Index_Functions, only: C_Ind, iTri, nTri_Elem1
 use Symmetry_Info, only: iChTbl, nIrrep
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Four, Six, Half, OneHalf
 use Definitions, only: wp, iwp
 
@@ -35,7 +36,6 @@ integer(kind=iwp) :: i, ia(3), iax, iay, ib(3), ibx, iby, iCar, ich, iCnt, iCoor
                      iyaMax, iybMax, jCar, jCnt, jCoor, kCoor, nDAO
 real(kind=wp) :: Fact, oj, ps
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 !iRout = 134
 iStab(0) = iu

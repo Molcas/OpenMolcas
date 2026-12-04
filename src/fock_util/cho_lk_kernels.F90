@@ -58,11 +58,12 @@ use Cholesky_Structures, only: L_Full_Type
 use Data_Structures, only: DSBA_Type, SBA_Type, V1
 use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
 #ifdef _OPENMP
 use omp_lib, only: omp_get_thread_num
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
@@ -726,7 +727,6 @@ subroutine LK_Exch(W,jK,iThr,iSl,KAcc)
   integer(kind=iwp) :: ia, iaSh, iaSkip, ibSh, ibSkip, Inc, iOffAB, iSh, iShp, jK_a, lSh, mSh, n1, n2, nBs
   real(kind=wp) :: TCS1, TCS2, TCX1, TCX2, Tmp, TWS1, TWS2, TWX1, TWX2, xFab
   character :: Mode, Mode2
-  real(kind=wp), external :: DDot_
 
   jK_a = jK+W%kOffK
 

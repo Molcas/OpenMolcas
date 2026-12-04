@@ -18,6 +18,7 @@ function EstI(nAlpha,nBeta,Coeff1,niBas,Coeff2,njBas,xab,Scrt,nScrt,IndZ)
 !             University of Lund, SWEDEN                               *
 !***********************************************************************
 
+use BLAS_wrappers, only: idamax_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -31,7 +32,6 @@ real(kind=wp), intent(in) :: Coeff1(nAlpha,niBas), Coeff2(nBeta,njBas), xab(nAlp
 real(kind=wp), intent(out) :: Scrt(nScrt)
 integer(kind=iwp) :: iAlpha, iBas, iBeta, iDelta, iEta, iGamma, iHigh, ijBas, iZeta, jBas, mZeta
 real(kind=wp) :: A_Int, rab, rcd
-integer(kind=iwp), external :: iDAMax_
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'Esti:mZeta=',IndZ(nAlpha*nBeta)

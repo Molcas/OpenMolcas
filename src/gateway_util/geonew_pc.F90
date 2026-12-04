@@ -28,6 +28,7 @@ subroutine GeoNew_PC()
 
 use RunFile_procedures, only: Get_PC_Coord_New
 use External_Centers, only: nData_XF, XF
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_deallocate
 use Definitions, only: wp, iwp, u6
 

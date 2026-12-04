@@ -28,13 +28,13 @@ subroutine RelEny(ERelMV,ERelDC,D,VMs,Dar,lth)
 !       ERelDC  : Darwin correction                                    *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(out) :: ERelMV, ERelDC
 integer(kind=iwp), intent(in) :: lth
 real(kind=wp), intent(in) :: D(lth), VMs(lth), Dar(lth)
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

@@ -14,6 +14,7 @@
 
 subroutine FULLTRNSF_BOXED(IPSTA,IWSTA,NPSZ,NWSZ,NP,NW,NB,CMOBLK,NJ,BUF_HT,BUF_FT,BUFFY)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

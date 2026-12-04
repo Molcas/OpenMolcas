@@ -16,6 +16,7 @@ subroutine TRANSFOCK(TORB,NTORB,F,NF,IDIR)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_module, only: nIsh, nOMx, nRas1, nRas2, nRas3, nSsh, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

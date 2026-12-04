@@ -9,15 +9,23 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
 
-module PAM2
+subroutine fmm_open(LU,FName,wrmode)
 
 use Definitions, only: iwp
 
 implicit none
-private
+integer(kind=iwp), intent(inout) :: LU
+character(len=*), intent(in) :: FName
+logical(kind=iwp), intent(in) :: wrmode
+integer(kind=iwp) :: f_iostat
+logical(kind=iwp) :: is_error
+integer(kind=iwp), external :: IsFreeUnit
 
-integer(kind=iwp) :: iPAMCount = 0, iPAMPrim = 0, kCnttpPAM = 0
+LU = IsFreeUnit(LU)
+if (wrmode) then
+  call molcas_open_ext2(LU,FName,'SEQUENTIAL','UNFORMATTED',f_iostat,.false.,0,'REPLACE',is_error)
+else
+  call molcas_open_ext2(LU,FName,'SEQUENTIAL','UNFORMATTED',f_iostat,.false.,0,'OLD',is_error)
+end if
 
-public :: iPAMcount, iPAMPrim, kCnttpPAM
-
-end module PAM2
+end subroutine fmm_open

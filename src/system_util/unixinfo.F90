@@ -11,7 +11,7 @@
 
 module UnixInfo
 
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -84,8 +84,6 @@ subroutine init_UnixInfo(SuperModuleName,ModuleName)
 end subroutine init_UnixInfo
 
 subroutine PrtUnixInfo()
-
-  use Definitions, only: u6
 
   character(len=35) :: prt
 

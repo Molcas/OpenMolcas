@@ -11,24 +11,33 @@
 
 module fmm_local_search
 
-use fmm_global_paras, only: INTK, id_list, id_node, scheme_paras, box_mm_data, box_mm_paras, gen_mm_paras, LHS_raw_RHS_raw, &
-                            LHS_box_RHS_box, TOP_LEVEL, DO_FMM
-use fmm_box_utils, only: fmm_parent_box, fmm_same_box, fmm_RFF_boxes
+use fmm_global_paras, only: box_mm_data, box_mm_paras, DO_FMM, gen_mm_paras, id_list, id_node, LHS_box_RHS_box, LHS_raw_RHS_raw, &
+                            mma_allocate, mma_deallocate, scheme_paras, TOP_LEVEL
+use fmm_box_utils, only: fmm_deepest_level, fmm_parent_box, fmm_RFF_boxes, fmm_same_box
 use fmm_utils, only: fmm_quit
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp
 
 implicit none
 private
-! Public procedures
-public :: fmm_init_local_search, &
-          fmm_free_local_search, &
-          fmm_get_local_paras
 
 type fmm_local_map
-  type(id_list), pointer :: box_list(:)
+  type(id_list), pointer :: box_list(:) => null()
 end type fmm_local_map
 
-type(fmm_local_map), allocatable, save :: map_at_level(:)
-integer(INTK), save :: deepest_level
+type(fmm_local_map), allocatable :: map_at_level(:)
+integer(kind=iwp) :: deepest_level
+
+public :: fmm_free_local_search, fmm_get_local_paras, fmm_init_local_search
+
+! Private extensions to mma interfaces
+
+interface mma_allocate
+  module procedure :: lm_mma_allo_1D, lm_mma_allo_1D_lim
+end interface
+interface mma_deallocate
+  module procedure :: lm_mma_free_1D
+end interface
 
 contains
 
@@ -37,23 +46,20 @@ contains
 subroutine fmm_init_local_search(scheme)
 
   use fmm_box_builder, only: fmm_get_box_paras_at_level
-  use fmm_box_utils, only: fmm_deepest_level
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
-
+  integer(kind=iwp) :: j, level
+  type(box_mm_paras), pointer :: ptr(:)
   type(fmm_local_map), allocatable :: RHS_map(:)
   type(box_mm_data), allocatable :: mm_paras(:)
-  type(box_mm_paras), pointer :: ptr(:)
-  integer(INTK) :: level, j
 
   if (.not. scheme%branch_free) call fmm_quit('local search module may not work with CFMM!')
-  if (.not. scheme%algorithm == DO_FMM) call fmm_quit('local search module is only for FMM algorithm')
+  if (.not. (scheme%algorithm == DO_FMM)) call fmm_quit('local search module is only for FMM algorithm')
 
   deepest_level = fmm_deepest_level(scheme)
   nullify(ptr)
-  allocate(mm_paras(deepest_level))
-  allocate(RHS_map(deepest_level))
+  call mma_allocate(mm_paras,deepest_level,Label='mm_paras')
+  call mma_allocate(RHS_map,deepest_level,Label='RHS_map')
 
   ! Get multipole moment box information over whole hierarchy
   do level=TOP_LEVEL,deepest_level
@@ -86,7 +92,8 @@ subroutine fmm_init_local_search(scheme)
     nullify(mm_paras(level)%LHS_paras)
     nullify(mm_paras(level)%RHS_paras)
   end do
-  deallocate(mm_paras,RHS_map)
+  call mma_deallocate(mm_paras)
+  call mma_deallocate(RHS_map)
 
 end subroutine fmm_init_local_search
 
@@ -94,12 +101,10 @@ end subroutine fmm_init_local_search
 
 subroutine fmm_init_local_map(mm_paras)
 
-  implicit none
   type(box_mm_data), intent(in) :: mm_paras(:)
+  integer(kind=iwp) :: i, j, ndim
 
-  integer(INTK) :: i, j, ndim
-
-  allocate(map_at_level(deepest_level))
+  call mma_allocate(map_at_level,deepest_level,Label='map_at_level')
 
   do i=TOP_LEVEL,deepest_level
     ndim = size(mm_paras(i)%LHS_paras)
@@ -111,14 +116,16 @@ subroutine fmm_init_local_map(mm_paras)
     end do
   end do
 
+# include "macros.fh"
+  unused_proc(mma_allocate(map_at_level,[0,0]))
+
 end subroutine fmm_init_local_map
 
 !-------------------------------------------------------------------------------
 
 subroutine fmm_free_local_search()
 
-  implicit none
-  integer(INTK) :: i, j, ndim
+  integer(kind=iwp) :: i, j, ndim
 
   if (deepest_level == TOP_LEVEL) return
 
@@ -133,7 +140,7 @@ subroutine fmm_free_local_search()
     nullify(map_at_level(i)%box_list)
   end do
 
-  if (allocated(map_at_level)) deallocate(map_at_level)
+  call mma_deallocate(map_at_level,safe='*')
 
 end subroutine fmm_free_local_search
 
@@ -141,8 +148,7 @@ end subroutine fmm_free_local_search
 
 recursive subroutine free_linked_list(occ_node)
 
-  implicit none
-  type(id_node), pointer :: occ_node
+  type(id_node), pointer, intent(inout) :: occ_node
 
   if (.not. associated(occ_node)) return
 
@@ -165,12 +171,10 @@ end subroutine free_linked_list
 
 subroutine fmm_build_RHS_map(mm_paras,RHS_map)
 
-  implicit none
-  type(box_mm_data), intent(in)    :: mm_paras(:)
+  type(box_mm_data), intent(in) :: mm_paras(:)
   type(fmm_local_map), intent(out) :: RHS_map(:)
-
+  integer(kind=iwp) :: i, id, level, ndim
   type(box_mm_paras) :: box
-  integer(INTK) :: i, id, level, ndim
 
   do level=deepest_level-1,TOP_LEVEL,-1
 
@@ -187,7 +191,7 @@ subroutine fmm_build_RHS_map(mm_paras,RHS_map)
     do i=1,size(mm_paras(level+1)%RHS_paras)
       ! 'map_up' indexes moments but, if in sync, then also the para set
       id = mm_paras(level+1)%RHS_paras(i)%map_up
-      box%box = fmm_parent_box(mm_paras(level+1)%RHS_paras(i)%box)
+      box%box(:) = fmm_parent_box(mm_paras(level+1)%RHS_paras(i)%box)
       box%level = level
       ! 'id' should point to RHS parent box parameters
       if (.not. fmm_same_box(mm_paras(level)%RHS_paras(id),box)) call fmm_quit('RHS paras map-up to parent broken')
@@ -203,10 +207,9 @@ end subroutine fmm_build_RHS_map
 
 subroutine fmm_add_item(box_map,raw_id)
 
-  implicit none
   type(id_list), intent(inout) :: box_map
-  integer(INTK), intent(in)    :: raw_id
-  type(id_node), pointer       :: new_node
+  integer(kind=iwp), intent(in) :: raw_id
+  type(id_node), pointer :: new_node
 
   if (box_map%occ == 0) then
     ! Start new linked list for these boxes
@@ -243,12 +246,10 @@ end subroutine fmm_add_item
 
 subroutine fmm_build_local_map(mm_paras,RHS_map)
 
-  implicit none
-  type(box_mm_data), intent(in)   :: mm_paras(:)
+  type(box_mm_data), intent(in) :: mm_paras(:)
   type(fmm_local_map), intent(in) :: RHS_map(:)
-
+  integer(kind=iwp) :: i, id, j, lev
   type(box_mm_paras) :: LHS_box, RHS_box
-  integer(INTK) :: i, j, id, lev
   type(id_node), pointer :: LHS_ptr, RHS_ptr
 
   lev = TOP_LEVEL
@@ -256,9 +257,7 @@ subroutine fmm_build_local_map(mm_paras,RHS_map)
     do j=1,size(mm_paras(lev)%RHS_paras)
       LHS_box = mm_paras(lev)%LHS_paras(i)
       RHS_box = mm_paras(lev)%RHS_paras(j)
-      if (.not. fmm_RFF_boxes(LHS_box,RHS_box)) then
-        call fmm_add_item(map_at_level(lev)%box_list(i),j)
-      end if
+      if (.not. fmm_RFF_boxes(LHS_box,RHS_box)) call fmm_add_item(map_at_level(lev)%box_list(i),j)
     end do
   end do
 
@@ -267,7 +266,7 @@ subroutine fmm_build_local_map(mm_paras,RHS_map)
 
       ! 'map_up' indexes moments but, if in sync, then also the para set
       id = mm_paras(lev)%LHS_paras(i)%map_up
-      LHS_box%box = fmm_parent_box(mm_paras(lev)%LHS_paras(i)%box)
+      LHS_box%box(:) = fmm_parent_box(mm_paras(lev)%LHS_paras(i)%box)
       LHS_box%level = lev-1
       ! 'id' should point to LHS parent box parameters
       if (.not. fmm_same_box(mm_paras(lev-1)%LHS_paras(id),LHS_box)) call fmm_quit('LHS paras map-up to parent broken')
@@ -286,9 +285,7 @@ subroutine fmm_build_local_map(mm_paras,RHS_map)
         LHS_box = mm_paras(lev)%LHS_paras(i)
         child: do
           RHS_box = mm_paras(lev)%RHS_paras(RHS_ptr%id)
-          if (.not. fmm_RFF_boxes(LHS_box,RHS_box)) then
-            call fmm_add_item(map_at_level(lev)%box_list(i),RHS_ptr%id)
-          end if
+          if (.not. fmm_RFF_boxes(LHS_box,RHS_box)) call fmm_add_item(map_at_level(lev)%box_list(i),RHS_ptr%id)
           if (.not. associated(RHS_ptr%next)) exit child
           RHS_ptr => RHS_ptr%next
         end do child
@@ -306,15 +303,12 @@ end subroutine fmm_build_local_map
 
 subroutine fmm_get_local_paras(id,RHS_all,pair_type,RHS_local,ndim)
 
-  implicit none
+  integer(kind=iwp), intent(in) :: id, pair_type
+  type(gen_mm_paras), intent(in) :: RHS_all
   type(gen_mm_paras), intent(out) :: RHS_local
-  type(gen_mm_paras), intent(in)  :: RHS_all
-  integer(INTK), intent(out)      :: ndim
-  integer(INTK), intent(in)       :: pair_type
-  integer(INTK), intent(in)       :: id
-
+  integer(kind=iwp), intent(out) :: ndim
+  integer(kind=iwp) :: i, level
   type(id_node), pointer :: ptr
-  integer(INTK) :: level, i
 
   select case (pair_type)
     case (LHS_raw_RHS_raw)
@@ -344,5 +338,21 @@ subroutine fmm_get_local_paras(id,RHS_all,pair_type,RHS_local,ndim)
 end subroutine fmm_get_local_paras
 
 !-------------------------------------------------------------------------------
+
+! Private extensions to mma_interfaces, using preprocessor templates
+! (see mma_util/stdalloc.F90)
+
+! Define lm_mma_allo_1D, lm_mma_allo_1D_lim, lm_mma_free_1D
+! (using _NO_GARBLE_ because all members are initialized)
+#define _TYPE_ type(fmm_local_map)
+#  define _NO_GARBLE_
+#  define _SUBR_NAME_ lm_mma
+#  define _DIMENSIONS_ 1
+#  define _DEF_LABEL_ 'lm_mma'
+#  include "mma_allo_template.fh"
+#  undef _SUBR_NAME_
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+#undef _TYPE_
 
 end module fmm_local_search

@@ -23,7 +23,6 @@ if (NOT DMRG)
   )
 endif ()
 
-# All of them are used by other directories
-set (modfile_list ${sources})
+set (modfile_list "")
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

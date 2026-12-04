@@ -12,6 +12,8 @@
 subroutine ElRed(Bmtrx,nq,nx,Gmtrx,EVal,EVec,nK,uMtrx,Scrt,g12K,Thr)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dspev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

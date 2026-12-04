@@ -17,7 +17,11 @@
 ! SWEDEN                                     *
 !--------------------------------------------*
 
-subroutine PMLTSCA(KOD,IMLTOP,LST1,LST2,X,NXI,NXA,F,NFI,NFA,lg_Y,NAS2,NIS2)
+subroutine PMLTSCA(KOD,IMLTOP,LST1,LST2,X,NXI,NXA,F,NFI,NFA,lg_Y,NAS2,jLo,jHi)
+! D-H couplings (KOD 23, 24) with the case-H array Y (handle lg_Y, NAS2 rows) holding the columns jLo..jHi of its
+! block: 1..NISUP for a whole block, fewer for a chunk of the in-core case-H scratch (HDIRect, Sigma_Passes). In
+! parallel runs lg_Y is a global array distributed by columns; its local columns are shifted by jLo-1 to the
+! column numbers of the block, which MLTSCA_DH compares with the coupling lists.
 
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
@@ -28,7 +32,7 @@ use fake_GA, only: GA_Arrays
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: KOD, IMLTOP, LST1(4,NLST1), LST2(4,NLST2), NXI, NXA, NFI, NFA, lg_Y, NAS2, NIS2
+integer(kind=iwp), intent(in) :: KOD, IMLTOP, LST1(4,NLST1), LST2(4,NLST2), NXI, NXA, NFI, NFA, lg_Y, NAS2, jLo, jHi
 real(kind=wp), intent(inout) :: X(NXI,NXA), F(NFI,NFA)
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp) :: iYHi, iYLo, jYHi, jYLo, LDY, mY, myRank
@@ -47,7 +51,7 @@ if (Is_Real_Par()) then
   if ((iYLo /= 0) .and. (jYLo /= 0)) then
     call GA_Access(lg_Y,iYLo,iYHi,jYLo,jYHi,mY,LDY)
     if ((KOD == 23) .or. (KOD == 24)) then
-      call MLTSCA_DH(IMLTOP,LST1,LST2,X,NXI,NXA,F,NFI,NFA,DBL_MB(mY),NAS2,jYLo,jYHi)
+      call MLTSCA_DH(IMLTOP,LST1,LST2,X,NXI,NXA,F,NFI,NFA,DBL_MB(mY),NAS2,jYLo+jLo-1,jYHi+jLo-1)
     else
       write(u6,*) 'PMLTSCA: not supposed to be here'
       call AbEnd()
@@ -58,7 +62,7 @@ if (Is_Real_Par()) then
 else
 #endif
   if ((KOD == 23) .or. (KOD == 24)) then
-    call MLTSCA_DH(IMLTOP,LST1,LST2,X,NXI,NXA,F,NFI,NFA,GA_Arrays(lg_Y)%A,NAS2,1,NIS2)
+    call MLTSCA_DH(IMLTOP,LST1,LST2,X,NXI,NXA,F,NFI,NFA,GA_Arrays(lg_Y)%A,NAS2,jLo,jHi)
   else
     write(u6,*) 'PMLTSCA: not supposed to be here'
     call AbEnd()

@@ -33,6 +33,7 @@
 module SO_Dense
 
 use rasscf_global, only: NACPAR, NACPR2
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp

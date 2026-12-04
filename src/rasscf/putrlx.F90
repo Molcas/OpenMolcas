@@ -22,6 +22,7 @@ use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NBAS, NSYM, NTOT1, NTOT2, NISH, NASH, NSSH
 use DWSol, only: DWSol_pos, DWSol_wgt, DWSolv, W_SOLV
 use rctfld_module, only: lRF
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -37,7 +38,6 @@ character(len=8) :: Fmt2
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: B(:), DA(:), DA_ave(:), DI(:), DS_ave(:), DSX(:), DX(:), F(:), FA(:), FI(:), PUVX(:), PX(:), Q(:), &
                               TUVX(:), WRK1(:), WRK2(:)
-real(kind=wp), external :: DNRM2_
 logical(kind=iwp), external :: PCM_On
 
 IPRLEV = IPRLOC(3)

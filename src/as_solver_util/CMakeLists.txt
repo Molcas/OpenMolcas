@@ -9,11 +9,13 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-# Interface between MCSCF programs and active-space solvers
 set (sources
      as_solver.F90
 )
 
-set (modfile_list ${sources})
+# Source files defining modules that should be available to other *_util directories
+set (modfile_list
+     as_solver.F90
+)
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

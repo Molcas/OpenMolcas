@@ -37,7 +37,7 @@ implicit none
 real(kind=wp), intent(out) :: CMO(ntot2)
 integer(kind=iwp) :: iad19, IADR19(30), ijob, iprlev
 #ifdef _HDF5_
-integer(kind=iwp) ::mh5id
+integer(kind=iwp) :: mh5id
 #endif
 logical(kind=iwp) :: Found
 

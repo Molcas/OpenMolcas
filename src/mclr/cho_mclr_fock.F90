@@ -26,6 +26,7 @@ use Fock_Builder, only: Ext_FockAct, Ext_IntTUVX, Ext_Q, Ext_Vec, Fock_Build, Fo
                         Fock_Extra_Size, Fock_OK, Fock_Opt, TUVX_Blocks, XVec_Read, XVec_Store, XVec_Uncut
 use Cholesky, only: nBas, nSym
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, G2_Type
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -106,7 +107,6 @@ subroutine MCLR_Fock_LK(DLT,DA,Ash,CMO,Kappa,CMO_Inv,G2,nOcc,nAsh,LuAChoVec,LuIC
   real(kind=wp), allocatable, target :: Q1(:)
   real(kind=wp), parameter :: FactCI = -Two, FactXI = Half
   character(len=*), parameter :: SECNAM = 'MCLR_Fock_LK'
-  real(kind=wp), external :: ddot_
 
   if (.not. Deco) then
     write(u6,*) SECNAM//': needs the Cholesky orbitals of the inactive density (Deco)'

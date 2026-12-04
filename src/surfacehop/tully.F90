@@ -16,6 +16,7 @@ use Surfacehop_globals, only: DECO, decoherence, Ethreshold, firststep, FixedRan
 #ifdef _HDF5_
 use Surfacehop_globals, only: lH5Restart
 #endif
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6

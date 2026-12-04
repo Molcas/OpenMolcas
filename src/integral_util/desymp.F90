@@ -47,6 +47,7 @@ use Real_Spherical, only: iSphCr
 use Constants, only: Zero, Eight, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
 use Definitions, only: u6
 #endif
 
@@ -61,7 +62,6 @@ real(kind=wp) :: Fact, FactNs, pa, pb, pc, Xa, Xb, Xg
 logical(kind=iwp) :: Shij, Shkl
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i
-real(kind=wp), external :: DDot_
 #endif
 
 Shij = (iShell(1) == iShell(2))

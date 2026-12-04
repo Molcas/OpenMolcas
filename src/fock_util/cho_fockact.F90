@@ -46,6 +46,7 @@ module Cho_FockAct
 
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, G2_Type, SBA_Type
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 

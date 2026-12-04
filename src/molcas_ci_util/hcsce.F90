@@ -52,6 +52,8 @@ subroutine HCSCE(N,H,S,C,E,M)
 
 use Index_Functions, only: nTri_Elem
 use timers, only: TimeHCSCE
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

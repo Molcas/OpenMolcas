@@ -38,8 +38,13 @@ module VibMod
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
+use mula_global, only: ngdim
 use IOTools, only: Normalize
 use LinAlg, only: Dool_MULA, SolveSecEq
+use BLAS_wrappers, only: ddot_, dgemm_
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three, Four, Five, Six, Eight, Nine, Half, Quart, uToau
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -74,11 +79,6 @@ subroutine VibFreq(AtCoord,xvec,InterVec,Mass,Hess,G,Gprime,Gdbleprime,harmfreq,
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
-
-  use mula_global, only: ngdim
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: InterVec(*), max_term, nOsc, NumOfAt
   real(kind=wp), intent(inout) :: AtCoord(3,NumOfAt)
@@ -176,8 +176,6 @@ subroutine BondStr(R,i1,i2,j,S,NumOfAt,NumInt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
 
-  use Definitions, only: wp, iwp
-
   real(kind=wp), intent(in) :: R(3)
   integer(kind=iwp), intent(in) :: i1, i2, j, NumOfAt, NumInt
   real(kind=wp), intent(inout) :: S(3,NumOfAt,NumInt)
@@ -196,8 +194,6 @@ subroutine BondStr(R,i1,i2,j,S,NumOfAt,NumInt)
 end subroutine BondStr
 
 subroutine NaNChk(X,k,i,j)
-
-  use Definitions, only: wp, iwp, u6
 
   real(kind=wp), intent(in) :: X
   integer(kind=iwp), intent(in) :: k, i, j
@@ -231,15 +227,11 @@ subroutine AngBend(R1,R2,i1,i2,i3,j,S,NumOfAt,NumInt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
 
-  use Constants, only: One
-  use Definitions, only: wp, iwp
-
   real(kind=wp), intent(in) :: R1(3), R2(3)
   integer(kind=iwp), intent(in) :: i1, i2, i3, j, NumOfAt, NumInt
   real(kind=wp), intent(inout) :: S(3,NumOfAt,NumInt)
   integer(kind=iwp) :: k
   real(kind=wp) :: CosTheta, F1, F2, F3, F4, F5, NR1(3), NR2(3), SinTheta, SR1, SR2, Theta
-  real(kind=wp), external :: dDot_
 
   ! Unit vectors.
   SR1 = sqrt(R1(1)**2+R1(2)**2+R1(3)**2)
@@ -299,9 +291,6 @@ subroutine LinBend(R1,R2,i1,i2,i3,j,S,NumOfAt,NumInt)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
-
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   real(kind=wp), intent(in) :: R1(3), R2(3)
   integer(kind=iwp), intent(in) :: i1, i2, i3, j, NumOfAt, NumInt
@@ -369,16 +358,12 @@ subroutine Torsion(R1,R2,R3,i1,i2,i3,i4,j,S,NumOfAt,NumInt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
 
-  use Constants, only: One
-  use Definitions, only: wp, iwp
-
   real(kind=wp), intent(in) :: R1(3), R2(3), R3(3)
   integer(kind=iwp), intent(in) :: i1, i2, i3, i4, j, NumOfAt, NumInt
   real(kind=wp), intent(inout) :: S(3,NumOfAt,NumInt)
   integer(kind=iwp) :: k
   real(kind=wp) :: CosTheta1, CosTheta2, F1, F10, F11, F12, F2, F3, F4, F5, F6, F7, F8, F9, NR1(3), NR2(3), NR3(3), SinTheta1, &
                    SinTheta2, SR1, SR2, SR3, Theta1, Theta2
-  real(kind=wp), external :: dDot_
 
   ! Unit vectors.
   SR1 = sqrt(R1(1)**2+R1(2)**2+R1(3)**2)
@@ -459,16 +444,12 @@ subroutine OutOfPl(R1,R2,R3,i1,i2,i3,i4,j,S,NumOfAt,NumInt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
 
-  use Constants, only: One
-  use Definitions, only: wp, iwp
-
   real(kind=wp), intent(in) :: R1(3), R2(3), R3(3)
   integer(kind=iwp), intent(in) :: i1, i2, i3, i4, j, NumOfAt, NumInt
   real(kind=wp), intent(inout) :: S(3,NumOfAt,NumInt)
   integer(kind=iwp) :: k
   real(kind=wp) :: CosPhi, CosTheta, Dot, F0(3), F1, F10, F11, F12, F13, F14, F15, F2, F3, F4, F5, F6, F7, F8, F9, NR1(3), NR2(3), &
                    NR3(3), Phi, SinTheta, SR1, SR2, SR3, TanPhi, Theta
-  real(kind=wp), external :: Ddot_
 
   ! Unit vectors.
   SR1 = sqrt(R1(1)**2+R1(2)**2+R1(3)**2)
@@ -557,8 +538,6 @@ subroutine CalcS(AtCoord,InterVec,S,NumInt,NumOfAt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
 
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: InterVec(*), NumInt, NumOfAt
   real(kind=wp), intent(in) :: AtCoord(3,NumOfAt)
   real(kind=wp), intent(inout) :: S(3,NumOfAt,NumInt)
@@ -644,9 +623,6 @@ subroutine CalcG(G,Mass,S,NumInt,NumOfAt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
 
-  use Constants, only: Zero, One, uToau
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: NumInt, NumOfAt
   real(kind=wp), intent(out) :: G(NumInt,NumInt)
   real(kind=wp), intent(in) :: Mass(NumOfAt), S(3,NumOfAt,NumInt)
@@ -689,10 +665,6 @@ subroutine Freq_mula(Hess,G,V,Lambda,B,qMat,NumInt,NumOfAt)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1994.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: NumInt, NumOfAt
   real(kind=wp), intent(in) :: Hess(NumInt,NumInt), G(NumInt,NumInt), B(3*NumOfAt,NumInt)
@@ -742,11 +714,6 @@ subroutine CalcGprime(Gprime,Mass,xvec,InterVec,AtCoord,NumOfAt,h,NumInt)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use mula_global, only: ngdim
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: InterVec(*), NumOfAt, NumInt
   real(kind=wp), intent(out) :: Gprime(ngdim,ngdim,ngdim)
@@ -801,11 +768,6 @@ subroutine CalcGdbleprime(Gdbleprime,Mass,xvec,InterVec,AtCoord,NumOfAt,h,NumInt
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use mula_global, only: ngdim
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Three
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: InterVec(*), NumOfAt, NumInt
   real(kind=wp), intent(out) :: Gdbleprime(ngdim,ngdim,ngdim,ngdim)
@@ -868,11 +830,6 @@ subroutine Anharm(eigenVec,harmfreq,D3,D4,Gprime,Gdbleprime,x,nOsc)
 !  Written by:
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
-
-  use mula_global, only: ngdim
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Three, Four, Five, Six, Eight, Nine, Half, Quart
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: nOsc
   real(kind=wp), intent(in) :: eigenVec(nOsc,nOsc), harmfreq(nOsc), D3(ngdim,ngdim,ngdim), D4(ngdim,ngdim,ngdim,ngdim), &
@@ -1031,9 +988,6 @@ subroutine TransEnergy(G01,x_anharm1,harmfreq1,level1,G02,x_anharm2,harmfreq2,le
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
-  use Constants, only: Half
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: nDim, level1(nDim), level2(nDim)
   real(kind=wp), intent(in) :: G01, x_anharm1(nDim,nDim), harmfreq1(nDim), G02, x_anharm2(nDim,nDim), harmfreq2(nDim)
   real(kind=wp), intent(out) :: energy
@@ -1078,10 +1032,6 @@ subroutine AnharmonicFreq(x_anharm,harmfreq,anharmfreq,nOsc)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1996.
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: nOsc
   real(kind=wp), intent(in) :: x_anharm(nOsc,nOsc), harmfreq(nOsc)
   real(kind=wp), intent(out) :: anharmfreq(nOsc)
@@ -1121,9 +1071,6 @@ subroutine Cart_to_Int1(InterVec,AtCoord,xvec,BMatrix,NumOfAt,NumInt)
 !  Written by:
 !    Niclas Forsberg, Per Ake Malmqvist,
 !    Dept. of Theoretical Chemistry, Lund University, 1997.
-
-  use Constants, only: One
-  use Definitions, only: wp, iwp
 
   integer(kind=iwp), intent(in) :: InterVec(*), NumOfAt, NumInt
   real(kind=wp), intent(in) :: AtCoord(3,NumOfAt)
@@ -1327,9 +1274,6 @@ subroutine Cart_to_Int0(InterVec,AtCoord,xvec,NumOfAt,NumInt)
 !    Niclas Forsberg, Per Ake Malmqvist,
 !    Dept. of Theoretical Chemistry, Lund University, 1997.
 
-  use Constants, only: One
-  use Definitions, only: wp, iwp
-
   integer(kind=iwp), intent(in) :: InterVec(*), NumOfAt, NumInt
   real(kind=wp), intent(in) :: AtCoord(3,NumOfAt)
   real(kind=wp), intent(inout) :: xvec(NumInt)
@@ -1471,10 +1415,6 @@ subroutine Int_to_Cart1(InterVec,xvec,AtCoord,NumOfAt,NumInt)
 !  Written by:
 !    Per Ake Malmqvist
 !    Dept. of Theoretical Chemistry, Lund University, 2000.
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: InterVec(*), NumOfAt, NumInt
   real(kind=wp), intent(in) :: xvec(NumInt)

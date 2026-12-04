@@ -25,6 +25,7 @@
 subroutine CheckQuater(Q)
 
 use Quater_globals, only: debug
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Pi
 use Definitions, only: wp, u6
 
@@ -32,7 +33,7 @@ implicit none
 real(kind=wp), intent(in) :: Q(0:3)
 real(kind=wp) :: angle, axis(3), res
 real(kind=wp), parameter :: thrs = 1.0e-6_wp
-real(kind=wp), external :: ddot_, modangle
+real(kind=wp), external :: modangle
 
 res = ddot_(4,Q,1,Q,1)
 

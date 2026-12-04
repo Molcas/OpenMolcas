@@ -11,6 +11,7 @@
 
 module DKH_Info
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, c_in_au
 use Definitions, only: wp, iwp
 
@@ -53,7 +54,6 @@ public :: BSS, cLightAU, DKH_Info_Dmp, DKH_Info_Get, DKroll, iCtrLD, iRelae, iRe
 contains
 
 subroutine DKH_Info_Dmp()
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp) :: i
   real(kind=wp), allocatable :: rDmp(:)
   integer(kind=iwp), parameter :: Length = 17
@@ -74,7 +74,6 @@ subroutine DKH_Info_Dmp()
 end subroutine DKH_Info_Dmp
 
 subroutine DKH_Info_Get()
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp) :: i
   real(kind=wp), allocatable :: rDmp(:)
   integer(kind=iwp), parameter :: Length = 17

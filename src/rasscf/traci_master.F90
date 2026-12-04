@@ -15,7 +15,7 @@ subroutine TRACI_MASTER(JOBDISK,JOBIPH,CMOMO)
 use CI_Lib, only: CI_Lib_Transform
 use TRACI_LT_Mod, only: TRACI_LT
 use CI_Lib_Info, only: CI_Lib_Space
-use rasscf_global, only: NROOTS
+use rasscf_global, only: lRoots
 use rasscf_global, only: NAC, nCSF=>nConf
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
@@ -39,7 +39,7 @@ call mma_allocate(LT,NAC**2,Label='LT')
 call TRACI_LT(CMOMO,LT)
 
 JDISK = JOBDISK
-do JROOT=1,NROOTS
+do JROOT=1,lRoots
   ! Read CI vector in SG format
   call DDAFILE(JOBIPH,2,CI_Vector,nCSF,JDISK)
 

@@ -24,6 +24,7 @@ use fake_GA, only: GA_Arrays
 #endif
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: NAGEBES, NAGTBES, NASUP, NISUP, NSSH, NSYM, NTGEUES, NTGTUES
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Half
 use Definitions, only: wp, iwp, u6
@@ -36,7 +37,6 @@ integer(kind=iwp) :: IA, IAABS, IAEND, IAGEB, IAGEBTOT, IAGTB, IAGTBTOT, IASTA, 
 real(kind=wp) :: ATCV, AVCT, FMTVAC, FPTVAC, SCL
 real(kind=wp), allocatable :: CHOBUF(:)
 real(kind=wp), parameter :: SQRTH = sqrt(Half)
-real(kind=wp), external :: DDot_
 
 if (iPrGlb >= DEBUG) write(u6,*) 'RHS on demand: case F'
 

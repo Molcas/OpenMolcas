@@ -14,6 +14,7 @@
 
 function detm_cvb(a,n)
 
+use LAPACK_wrappers, only: dgetrf_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp

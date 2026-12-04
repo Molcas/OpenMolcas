@@ -48,6 +48,7 @@ use rassi_data, only: NASH, NISH
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -92,7 +93,7 @@ real(kind=wp), parameter :: FactCI = One, FactXI = -One
 logical(kind=iwp), parameter :: DoRead = .false.
 character(len=*), parameter :: SECNAM = 'CHO_LK_RASSI'
 integer(kind=iwp), external :: Cho_LK_MaxVecPerBatch
-real(kind=wp), external :: Cho_LK_ScreeningThreshold, ddot_
+real(kind=wp), external :: Cho_LK_ScreeningThreshold
 
 #include "warnings.h"
 

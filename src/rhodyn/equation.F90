@@ -23,6 +23,7 @@ subroutine equation(time,rhot,res)
 
 use rhodyn_data, only: d, decay, flag_decay, flag_diss, flag_pulse, hamiltonian, hamiltoniant, ion_diss, K_bar_basis, kab_basis
 !use rhodyn_utils, only: print_c_matrix
+use BLAS_wrappers, only: zgemm_
 use Constants, only: Zero, cZero, cOne, Onei
 use Definitions, only: wp, iwp
 

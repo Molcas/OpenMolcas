@@ -50,6 +50,7 @@ subroutine Pseudo(ai,xi,yi,zi,lit,aj,xj,yj,zj,ljt,gout,intmax,lmn1u,ccr,zcr,nkcr
 
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use ppint_arrays, only: binom, dfac, hpt, hwt, lmf, lml, lmnv, lmx, lmy, lmz, zlm
+use BLAS_wrappers, only: dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: OneHalf, Pi
 use Definitions, only: wp, iwp

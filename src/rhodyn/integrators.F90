@@ -16,6 +16,7 @@
 module integrators
 
 use rhodyn_data, only: ak1, ak2, ak3, ak4, ak5, ak6, d, dt, len_sph, midk1, midk2, midk3, midk4, timestep
+use Constants, only: Six, Half
 use Definitions, only: wp
 
 implicit none
@@ -29,8 +30,6 @@ subroutine classic_rk4(t0,y)
   !*********************************************************************
   ! convenient Runge-Kutta method of 4th order
   !*********************************************************************
-
-  use Constants, only: Six, Half
 
   real(kind=wp), intent(in) :: t0
   complex(kind=wp), intent(inout) :: y(d,d)
@@ -87,8 +86,6 @@ subroutine rk5(t0,y)
   !*********************************************************************
   ! Runge-Kutta method of 5th order
   !*********************************************************************
-
-  use Constants, only: Half
 
   real(kind=wp), intent(in) :: t0
   complex(kind=wp), intent(inout) :: y(d,d)
@@ -264,8 +261,6 @@ subroutine rk4_sph(t0,y)
   ! convenient Runge-Kutta method of 4th order
   ! for integration of set of matrices in ITOs basis
   !*********************************************************************
-
-  use Constants, only: Six, Half
 
   real(kind=wp), intent(in) :: t0
   complex(kind=wp), intent(inout) :: y(len_sph,d,d)

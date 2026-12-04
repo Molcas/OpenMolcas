@@ -13,6 +13,7 @@ subroutine TRPGen(nDim,nAtom,Coor,mTR,CofM,TRVec)
 
 use Index_Functions, only: nTri_Elem
 use Slapaf_Info, only: Degen, Smmtrc
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

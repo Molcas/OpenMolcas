@@ -23,6 +23,7 @@ subroutine atens(moment,d,gtens,maxes,iprint)
 !           iprint = 3 => print for debug
 !-----------------------------------------------------------------------
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Twelve, Half
 use Definitions, only: wp, iwp, u6
@@ -35,7 +36,7 @@ integer(kind=iwp) :: i, ic1, ic2, info, j
 real(kind=wp) :: A_TENS_TERM(3,3), Det_gtens, diff12, diff23, dnorm, MAIN(3), W(3), Z(3,3), ZR(3,3)
 complex(kind=wp) :: AC_TENS(3,3)
 complex(kind=wp), allocatable :: tmp1(:,:), tmp2(:,:)
-real(kind=wp), external :: dznrm2_, FindDetR
+real(kind=wp), external :: FindDetR
 complex(kind=wp), external :: trace
 
 dnorm = Zero

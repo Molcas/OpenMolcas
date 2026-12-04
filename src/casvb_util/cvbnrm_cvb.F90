@@ -15,6 +15,7 @@
 subroutine cvbnrm_cvb(cvb)
 
 use casvb_global, only: nfrag, nvb, nvb_fr
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -22,7 +23,6 @@ implicit none
 real(kind=wp), intent(inout) :: cvb(nvb)
 integer(kind=iwp) :: ifrag, nvbadd
 real(kind=wp) :: f
-real(kind=wp), external :: dnrm2_
 
 if (nfrag <= 1) then
   f = One/dnrm2_(nvb,cvb,1)

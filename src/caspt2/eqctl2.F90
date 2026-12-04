@@ -28,8 +28,12 @@ subroutine EQCTL2(ICONV)
 ! At position IVEC=IVECW, the RHS array, in contravariant repr.
 
 use PrintLevel, only: INSANE, USUAL, VERBOSE
+use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
+use Schur_Solver, only: DirectH, DirectH_Chunks, DirectH_Keep, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
+use H0Spct_Mod, only: H0SPCT
+use Sigma_Passes, only: iVecHCore
 use caspt2_global, only: do_grad, iPrGlb, iStpGrd, nStpGrd
 #ifdef _MOLCAS_MPP_
 use caspt2_global, only: iParRHS
@@ -42,7 +46,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(inout) :: ICONV
-integer(kind=iwp) :: ICASE, ISYM, LAXITY
+integer(kind=iwp) :: ICASE, ISYM, IVECH, LAXITY
 real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 integer(kind=iwp), external :: Cho_X_GetTol
 
@@ -155,32 +159,41 @@ call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)
 
 !-SVC: initialize the RHS array offsets
+call IO_Stamp('S/B matrices, H0 diagonals')
 call RHS_INIT()
+! Direct case H (keyword HDIRect): from here to Schur_DirectH_End case H is kept in memory only
+call Schur_DirectH_Begin()
 ! at this point LUSOLV is not used as a temporary disk anymore, so it's
 ! safe to initialize it (safe to write zeros to LUSOLV or delete it)
 
 ! Set up right-hand side matrix elements.
 if (Do_SC) call SC_NEVPT2_NINDEP(1)
+! With direct case H (HDIRect) case H goes to the in-core blocks of Sigma_Passes instead of IVECW; in chunks
+! (DirectH_Chunks, RHSALL2 only) it is not formed here but chunk by chunk by the Schur solver
+IVECH = IVECW
+if (DirectH) IVECH = iVecHCore
+if (DirectH_Chunks) IVECH = 0
 if (IfChol .and. (iALGO == 1)) then
   if (RHSDIRECT) then
     if (NSYM == 1) then
-      call RHSOD_NOSYM(IVECW)
+      call RHSOD_NOSYM(IVECW,IVECH)
     else
-      call RHSOD(IVECW)
+      call RHSOD(IVECW,IVECH)
     end if
 # ifdef _MOLCAS_MPP_
   else if (iParRHS == 4) then
     ! every stripe of every block is written in full, no need to zero first
-    call RHSALL2_STRIPED(IVECW)
+    call RHSALL2_STRIPED(IVECW,IVECH)
 # endif
   else
     call RHS_ZERO(IVECW)
-    call RHSALL2(IVECW)
+    call RHSALL2(IVECW,IVECH)
   end if
 else
-  call MKRHS(IVECW)
+  call MKRHS(IVECW,IVECH)
 end if
 if (Do_SC) call SC_NEVPT2_NINDEP(2)
+call IO_Stamp('RHS construction')
 
 call GASync()
 call TIMING(CPU1,CPU,TIO1,TIO)
@@ -212,6 +225,7 @@ TIODIA = 0
 if (do_FIC) then
   ! Transform RHS of CASPT2 equations to eigenbasis for H0:
   call PTRTOSR(1,IVECW,IRHS)
+  call IO_Stamp('RHS to SR basis')
 
   if (IPRGLB >= INSANE) then
     write(u6,'("DEBUG>")')
@@ -222,6 +236,8 @@ if (do_FIC) then
   if (iStpGrd == 1) call PCG(ICONV)
   if (iStpGrd == 2) then
     call RHS_ZERO(IVECR)
+    ! Direct case H: x_H was not saved by the first pass
+    if (DirectH) call Schur_XH_Regen()
     ICONV = 0
     !! Just for verification
     LAXITY = 8
@@ -234,6 +250,7 @@ if (do_FIC) then
   if (IFDENS .or. IFPROP .or. do_grad .or. IFMSCOUP) then
     call PTRTOC(0,IVECX,IVECC)
     call PTRTOC(1,IVECX,IVECC2)
+    call IO_Stamp('Solution to C and covariant')
   end if
 else
   ! Sole SC-NEVPT2: it is a direct summation, so we assume the convergence is always achieved
@@ -252,6 +269,12 @@ TIOPCG = TIO1-TIO0
 if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
   if (IPRGLB >= USUAL) call H0SPCT()
 end if
+call IO_Stamp('Denominator report')
+! Always called (except when direct case H keeps x_H for a gradient or properties, where CASPT2 calls it
+! after PRPCTL): frees the
+! direct-H data if Schur_DirectH_Begin set it up (a no-op otherwise, also when Begin was skipped for
+! iStpGrd /= 1) and checks that the vector utilities handle all cases again
+if (.not. DirectH_Keep) call Schur_DirectH_End()
 
 call GASync()
 call TIMING(CPU0,CPU,TIO0,TIO)

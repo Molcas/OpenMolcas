@@ -13,6 +13,7 @@
 subroutine FREQ(nX,H,nDeg,nrvec,Tmp3,EVec,EVal,RedM,iNeg)
 
 use Index_Functions, only: iTri
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, auTocm, uToau
 use Definitions, only: wp, iwp, u6

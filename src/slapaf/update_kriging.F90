@@ -24,6 +24,7 @@ use Slapaf_Info, only: Beta_Disp_Seed => Beta_Disp, Beta_Seed => Beta, Cx, dqInt
                        Lbl, NADC, nLambda, qInt, Shift, ThrCons, ThrEne, ThrGrd, UpMeth
 use Kriging_mod, only: Max_Microiterations, nSet, Thr_microiterations
 use Kriging_procedures, only: Setup_Kriging
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Four, Six, Ten, Half, OneHalf
 use Definitions, only: wp, iwp
@@ -42,7 +43,6 @@ logical(kind=iwp) :: CheckCons, Error, First_MicroIteration, Force_RS, Found, Kr
 character(len=8) :: GrdLbl_Save
 real(kind=wp), allocatable :: ETemp(:,:), Hessian(:,:,:), Temp(:,:,:)
 real(kind=wp), parameter :: Beta_Disp_Min = 1.0e-10_wp
-real(kind=wp), external :: DDot_
 !                                                                      *
 !***********************************************************************
 !                                                                      *

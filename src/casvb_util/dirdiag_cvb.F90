@@ -69,6 +69,7 @@ subroutine dirdiag_cvb(ddasonc,ddsol,ddres,ddres2upd,c,axc,sxc,share,vec,res,rhs
 
 use casvb_global, only: formAD, formAF
 use casvb_interfaces, only: ddasonc_sub, ddres2upd_sub, ddres_sub, ddsol_sub
+use BLAS_wrappers, only: ddot_, dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -87,7 +88,6 @@ integer(kind=iwp), intent(out) :: ioptc, iter
 integer(kind=iwp) :: i, ifail, imacro, iorth, itdav, ivres, ndavvec, nroot
 real(kind=wp) :: e1, eig, eig_res, facn, resnrm
 logical(kind=iwp) :: is_converged
-real(kind=wp), external :: ddot_, dnrm2_
 
 e1 = Zero
 
