@@ -15,6 +15,7 @@
 subroutine make_close_cvb(it)
 
 use casvb_global, only: variat
+use Fock_util_global, only: DoCholesky
 use wadr, only: CMO, D1A, D1I, DIAF, DMAT, DSPN, FA, FI, FMO, FockOcc, OccN, PA, PMAT, TUVX
 use CI_Lib_States, only: CI_Free_State
 use stdalloc, only: mma_deallocate
@@ -22,7 +23,7 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: it
-integer(kind=iwp) :: i, il, n
+integer(kind=iwp) :: i, il, irc, n
 character(len=8) :: vec(11)
 integer(kind=iwp), parameter :: istate = 1
 integer(kind=iwp), external :: find_lu
@@ -62,6 +63,11 @@ if (.not. variat) then
   call mma_deallocate(D1A)
   call mma_deallocate(OccN)
   call mma_deallocate(CMO)
+  ! Cholesky information initialized by the RASSCF start of CASVB
+  if (DoCholesky) then
+    call Cho_X_Final(irc)
+    if (irc /= 0) call WarningMessage(1,'CASVB: Cho_X_Final failed.')
+  end if
 end if
 
 end subroutine make_close_cvb

@@ -31,7 +31,6 @@ integer(kind=iwp) :: i, i2s_min, iconf_add, idum(1), ifrag, ifrom, ifsc, igroup,
                      isyme, isymput, itag, ito, jorb, kbasis_old, kbasiscvb_inp, ltmp, mxalter, mxdimrel, mxortl, mxpair, mxread, &
                      nelcheck, nfrorb1, nfxorb1, nmov, nops, nread
 real(kind=wp) :: swap
-logical(kind=iwp) :: DoCholesky
 character(len=50) :: inpstr
 integer(kind=iwp), allocatable :: idelstr(:), ifxorb(:), ifxstr(:), iorbrel(:), iorts(:,:), irdorbs(:), irots(:,:), itmp(:), &
                                   itmp2(:), itmp3(:,:), izeta(:)
@@ -93,12 +92,6 @@ call mma_allocate(irdorbs,mxorb_cvb,label='irdorbs')
 call mma_allocate(orbs,mxaobf,mxorb_cvb,label='orbs')
 irdorbs(:) = 0
 orbs(:,:) = Zero
-
-call DecideOnCholesky(DoCholesky)
-if (DoCholesky) then
-  write(u6,*) '** Cholesky or RI/DF not yet implemented in CASVB **'
-  call abend_cvb()
-end if
 
 call fstring_cvb(specl,nspec,istr,ncmp,2)
 if (istr == 1) then
