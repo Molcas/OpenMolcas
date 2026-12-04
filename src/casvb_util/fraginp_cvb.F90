@@ -39,7 +39,7 @@ do
     nbet_fr(1,nfrag) = 0
     i2s_fr(1,nfrag) = -1
     do
-      Scurr = -One
+      dum(1) = -One
       call real_cvb(dum,1,nread,1)
       Scurr = dum(1)
       if (Scurr == -One) exit
