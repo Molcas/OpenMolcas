@@ -29,6 +29,7 @@ use Phase_Info, only: iPhase
 use Symmetry_Info, only: nIrrep
 use Index_Functions, only: nTri3_Elem1, nTri_Elem1
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -184,7 +185,7 @@ do iFd=1,nXF
     ! Contract f with the multipole moments: ijkl,e
 
     nOp = NrOpr(iDCRT(lDCRT))
-    call dGeMV_('N',nZeta*lab,lcd,One,Array,nZeta*lab,ZRFd,1,One,Acc(:,nOp),1)
+    call dgemv_('N',nZeta*lab,lcd,One,Array,nZeta*lab,ZRFd,1,One,Acc(:,nOp),1)
     Used(nOp) = .true.
 
   end do ! End loop over DCRs

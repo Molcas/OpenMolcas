@@ -22,6 +22,7 @@ use Cholesky, only: nSym, NumCho
 use ChoMP2, only: AdrR1, AdrR2, iAdrOff, iFro, iOcc, iT1am, kFLagr, kLagr, kPab, kPai, kPaK, kPij, kPik, kWab, kWai, kWaK, kWij, &
                   kWiK, kWJK, lFLagr, lLagr, lPab, lPai, lPaK, lPij, lPiK, lUnit_F, LuRInv, LuUVec, LuVVec, LuWVec, lWab, lWai, &
                   lWaK, lWij, lWiK, lWJK, nFro, nMoMo, nMP2Vec, nOcc, nVir
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Four, Eight, Half
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_

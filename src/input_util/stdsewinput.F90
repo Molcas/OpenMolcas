@@ -23,6 +23,7 @@ use Gateway_Info, only: Do_FckInt, UnNorm
 use Gateway_global, only: ExtBasDir
 use PrintLevel, only: nPrint, Show
 use Molcas, only: LenIn, MxAtom, Mxdbsc
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Angstrom
 use Definitions, only: wp, iwp, u6

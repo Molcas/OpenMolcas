@@ -42,6 +42,7 @@ subroutine RS_P_RFO(H,g,nInter,dq,UpMeth,dqHdq,StepMax,Step_Trunc)
 
 use Index_Functions, only: iTri, nTri_Elem
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -58,7 +59,6 @@ real(kind=wp) :: A_RFO, A_RFO_long, A_RFO_short, dqdq, dqdq_long, dqdq_short, Ei
 logical(kind=iwp) :: Found, Iterate
 real(kind=wp), allocatable :: GradN(:), GradP(:), Mat(:), MatN(:), MatP(:), StepN(:), StepP(:), Tmp(:,:), TmpN(:), TmpP(:), &
                               Val(:), ValN(:), ValP(:), Vec(:,:), VecN(:), VecP(:)
-real(kind=wp), external :: DDot_
 
 iRout = 215
 iPrint = nPrint(iRout)

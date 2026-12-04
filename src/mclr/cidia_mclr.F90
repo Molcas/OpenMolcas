@@ -19,6 +19,7 @@ use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
 use MCLR_procedures, only: MCLR_CI_Diag
 use MCLR_Data, only: FIMO, INT2, ipCI, ipDia, nexp, nexp_max, nGP
 use input_mclr, only: ERASSCF, nCSF, PotNuc, rIn_Ene, TimeDep
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -30,7 +31,6 @@ real(kind=wp), intent(out) :: ralp
 integer(kind=iwp) :: iC, ipDIAI, nD, nP1, nP2, nQ, nSD
 real(kind=wp) :: ECAS
 real(kind=wp), allocatable :: Q(:)
-real(kind=wp), external :: DDot_
 
 ! This is just a interface to hide Jeppe from the rest of the world
 ! we dont want to let world see the work of the Danish

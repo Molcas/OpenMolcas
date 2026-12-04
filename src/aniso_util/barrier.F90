@@ -16,6 +16,7 @@ subroutine barrier(nBlock,dipIn,W,imanifold,NMULT,NDIM,doPLOT,iprint)
 ! projection of M on the quantization axis.
 !  N --  dimension of the barrier
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Three, cZero, cOne
 use Definitions, only: wp, iwp, u6

@@ -11,6 +11,7 @@
 
 subroutine LBend(Cent,nCent,Fir,Bf,lWrite,Label,dBf,ldB,Axis,Perp_Axis1,Force)
 
+use BLAS_wrappers, only: dgemm_, dswap_
 use Constants, only: Zero, One, Two, Pi, deg2rad
 use Definitions, only: wp, iwp, u6
 

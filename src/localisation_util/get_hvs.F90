@@ -33,6 +33,7 @@ subroutine Get_HVs(CMO,nBas,nOcc,nVVO,nVir,nAtoms,nBas_per_Atom,nBas_Start,BName
 use Localisation_globals, only: Ovlp
 use linalg_mod, only: sym_diagonalize
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

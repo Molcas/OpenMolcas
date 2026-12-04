@@ -43,6 +43,7 @@ use fciqmc, only: tNonDiagStochPT2, tPrepStochCASPT2
 use RASWfn, only: wfn_mocoef
 #endif
 use RAS_Solver, only: Set_Active_Fock_Diagonal
+use BLAS_wrappers, only: dgemm_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

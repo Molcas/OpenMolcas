@@ -18,6 +18,7 @@ use rassi_aux, only: iDisk_TDM
 use rassi_data, only: NBASF, NBMX, NBSQ, NBST, NBTRI, NTDMZZ
 use rassi_global_arrays, only: EIGVEC, JBNUM
 use Cntrl, only: IBINA, IRREP, LuTDM, NBINA, NSTATE
+use BLAS_wrappers, only: ddot_, dgemm_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -34,7 +35,6 @@ character(len=8) :: BNUM, LABEL
 real(kind=wp), allocatable :: BRABNO(:), KETBNO(:), ONBAS(:), SAO(:), SCR(:), SEV(:), SNGV1(:), SNGV2(:), SVAL(:), TDMAO(:), &
                               TDMAT(:), UMAT(:), VTMAT(:)
 integer(kind=iwp), external :: ISFREEUNIT
-real(kind=wp), external :: DDOT_
 
 ! Tables of starting locations, created and used later
 ! IOFF_VEC, IOFF_SEV, IOFF_TDM, IOFF_ISV

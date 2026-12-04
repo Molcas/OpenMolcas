@@ -14,8 +14,10 @@ subroutine RHSALL2(IVEC,IVECH)
 ! Code for processing all the cholesky vectors
 ! in construction of caspt2 right-hand-side array
 ! Also form the active two-electron integrals 'TUVX'.
-! IVEC   in  vector receiving the RHS, except case H
-! IVECH  in  vector receiving case H: IVEC, or iVecHCore, the in-core case-H scratch of Sigma_Passes (HDIRect)
+! IVEC   in  vector receiving the RHS, except case H; 0: only case H is formed (no TUVX, no MODRHS; HDIRect with
+!            chunks, for the chunks in the in-core scratch)
+! IVECH  in  vector receiving case H: IVEC, or iVecHCore, the in-core case-H scratch of Sigma_Passes (HDIRect);
+!            0: case H is not formed (HDIRect with chunks, which forms it chunk by chunk)
 ! ================================================================
 
 use Symmetry_Info, only: Mul
@@ -28,6 +30,7 @@ use caspt2_module, only: NAES, NASHT, NBTCH, NBTCHES, NISH, NSSH, NSYM
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: NASUP, NISUP
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -42,6 +45,7 @@ integer(kind=iwp) :: ICASE, ISYM, lg_W, NAS, NIS
 real(kind=wp) :: DNRM2
 real(kind=wp), external :: RHS_DDot
 #endif
+logical(kind=iwp) :: DoH, DoR
 integer(kind=iwp), allocatable :: BGRP(:,:)
 real(kind=wp), allocatable :: BRA(:), KET(:), TUVX(:)
 integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3
@@ -49,6 +53,9 @@ integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+! Which parts are formed: all cases except H (DoR), case H (DoH)
+DoR = IVEC /= 0
+DoH = IVECH /= 0
 nSh(1:NSYM,Inactive) = NISH(1:NSYM)
 nSh(1:NSYM,Active) = NASH(1:NSYM)
 nSh(1:NSYM,Virtual) = NSSH(1:NSYM)
@@ -131,71 +138,73 @@ do JSYM=1,NSYM
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-    ! Read kets (Cholesky vectors) in the form L(VX), all symmetries:
+    if (DoR) then
+      ! Read kets (Cholesky vectors) in the form L(VX), all symmetries:
 
-    call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Assemble contributions to TUVX integrals
-    ! Reuse the ket vectors as L(TU) bra vectors
+      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Assemble contributions to TUVX integrals
+      ! Reuse the ket vectors as L(TU) bra vectors
 
-    LBRASM = 1
-    do ISYI=1,NSYM
-      NI = NASH(ISYI)
-      iOffi = NAES(iSYI)
-      if (NI == 0) cycle
-      ISYP = Mul(ISYI,JSYM)
-      NP = NASH(ISYP)
-      iOffp = NAES(iSYP)
-      if (NP == 0) cycle
-      NPI = NP*NI
-      NBRASM = NPI*NV
-      LKETSM = 1
+      LBRASM = 1
+      do ISYI=1,NSYM
+        NI = NASH(ISYI)
+        iOffi = NAES(iSYI)
+        if (NI == 0) cycle
+        ISYP = Mul(ISYI,JSYM)
+        NP = NASH(ISYP)
+        iOffp = NAES(iSYP)
+        if (NP == 0) cycle
+        NPI = NP*NI
+        NBRASM = NPI*NV
+        LKETSM = 1
 
-      do ISYK=1,NSYM
-        NK = NASH(ISYK)
-        iOffK = NAES(iSYK)
-        if (NK == 0) cycle
-        ISYQ = Mul(ISYK,JSYM)
-        NQ = NASH(ISYQ)
-        iOffQ = NAES(iSYQ)
-        if (NQ == 0) cycle
-        NQK = NQ*NK
-        NKETSM = NQK*NV
+        do ISYK=1,NSYM
+          NK = NASH(ISYK)
+          iOffK = NAES(iSYK)
+          if (NK == 0) cycle
+          ISYQ = Mul(ISYK,JSYM)
+          NQ = NASH(ISYQ)
+          iOffQ = NAES(iSYQ)
+          if (NQ == 0) cycle
+          NQK = NQ*NK
+          NKETSM = NQK*NV
 
-        if (NPI*NQK > mxPIQK) then
-          write(u6,*) 'NPIQK larger than mxPIQK in TUVX, bug?'
-          call AbEnd()
-        end if
-        call DGEMM_('N','T',NPI,NQK,NV,One,KET(LBRASM),NPI,KET(LKETSM),NQK,Zero,PIQK,NPI)
+          if (NPI*NQK > mxPIQK) then
+            write(u6,*) 'NPIQK larger than mxPIQK in TUVX, bug?'
+            call AbEnd()
+          end if
+          call DGEMM_('N','T',NPI,NQK,NV,One,KET(LBRASM),NPI,KET(LKETSM),NQK,Zero,PIQK,NPI)
 
-        call ADDTUVX(NP,NI,NQ,NK,NASHT,iOffP,iOffI,iOffQ,iOffK,TUVX,nTUVX,PIQK,NPI*NQK,NUMERR)
+          call ADDTUVX(NP,NI,NQ,NK,NASHT,iOffP,iOffI,iOffQ,iOffK,TUVX,nTUVX,PIQK,NPI*NQK,NUMERR)
 
-        LKETSM = LKETSM+NKETSM
+          LKETSM = LKETSM+NKETSM
+        end do
+        LBRASM = LBRASM+NBRASM
       end do
-      LBRASM = LBRASM+NBRASM
-    end do
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Read bra (Cholesky vectors) in the form L(TJ): All symmetries
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Read bra (Cholesky vectors) in the form L(TJ): All symmetries
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Assemble contributions to TJVX
-    ! Loop over the bras and kets, form <A|0>
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Assemble contributions to TJVX
+      ! Loop over the bras and kets, form <A|0>
 
-    call Process_RHS_Block(Inactive,Active,Active,Active,'A ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! TJVL RHSB
-    ! TJVL: Use TJ buffer as if it was VL, form <B|0>
+      call Process_RHS_Block(Inactive,Active,Active,Active,'A ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! TJVL RHSB
+      ! TJVL: Use TJ buffer as if it was VL, form <B|0>
 
-    call Process_RHS_Block(Inactive,Active,Inactive,Active,'B ',BRA,nBra,BRA,nBra,nSh,JSYM,IVEC,NV)
+      call Process_RHS_Block(Inactive,Active,Inactive,Active,'B ',BRA,nBra,BRA,nBra,nSh,JSYM,IVEC,NV)
+    end if
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -209,79 +218,81 @@ do JSYM=1,NSYM
     ! AJVX RHSD1
     ! Loop over the bra and ket vectors.
 
-    call Process_RHS_Block(Inactive,Virtual,Active,Active,'D1',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+    if (DoR) call Process_RHS_Block(Inactive,Virtual,Active,Active,'D1',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! AJCL RHSH
     ! AJCL: Use AJ buffer still in core as if it was CL, form <H|0>
 
-    call Process_RHS_Block(Inactive,Virtual,Inactive,Virtual,'H ',BRA,nBra,BRA,nBra,nSh,JSYM,IVECH,NV)
+    if (DoH) call Process_RHS_Block(Inactive,Virtual,Inactive,Virtual,'H ',BRA,nBra,BRA,nBra,nSh,JSYM,IVECH,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
-    ! Read Bra (Cholesky vectors)= L(AU)
+    if (DoR) then
+      ! Read Bra (Cholesky vectors)= L(AU)
 
-    call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! AUVX RHSC
-    ! AUVX: Loop over the bras and kets
+      call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! AUVX RHSC
+      ! AUVX: Loop over the bras and kets
 
-    call Process_RHS_Block(Active,Virtual,Active,Active,'C ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! AUCX RHSF
-    ! AUCX: Use AU buffer still in core as if it was CX, form <F|0>
+      call Process_RHS_Block(Active,Virtual,Active,Active,'C ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! AUCX RHSF
+      ! AUCX: Use AU buffer still in core as if it was CX, form <F|0>
 
-    call Process_RHS_Block(Active,Virtual,Active,Virtual,'F ',BRA,nBra,BRA,nBra,nSh,JSYM,IVEC,NV)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Read kets (Cholesky vectors) in the form L(VL), all symmetries:
+      call Process_RHS_Block(Active,Virtual,Active,Virtual,'F ',BRA,nBra,BRA,nBra,nSh,JSYM,IVEC,NV)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Read kets (Cholesky vectors) in the form L(VL), all symmetries:
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! AUVL RHSD2
-    ! Loop over bras and kets, form <D2|0>.
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! AUVL RHSD2
+      ! Loop over bras and kets, form <D2|0>.
 
-    call Process_RHS_Block(Active,Virtual,Inactive,Active,'D2',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Read kets (Cholesky vectors) in the form L(CL), all symmetries:
+      call Process_RHS_Block(Active,Virtual,Inactive,Active,'D2',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Read kets (Cholesky vectors) in the form L(CL), all symmetries:
 
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! AUCL RHSG
-    ! Loop over bras and kets, form  <G|0>
+      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! AUCL RHSG
+      ! Loop over bras and kets, form  <G|0>
 
-    call Process_RHS_Block(Active,Virtual,Inactive,Virtual,'G ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Read bra vectors AJ
+      call Process_RHS_Block(Active,Virtual,Inactive,Virtual,'G ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Read bra vectors AJ
 
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! Read kets in the form L(VL)
+      call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! Read kets in the form L(VL)
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! AJVL RHSE
-    ! AJVL: Loop over bras and kets. Form <E|0>
+      call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      !                                                                  *
+      !*******************************************************************
+      !                                                                  *
+      ! AJVL RHSE
+      ! AJVL: Loop over bras and kets. Form <E|0>
 
-    call Process_RHS_Block(Inactive,Virtual,Inactive,Active,'E ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+      call Process_RHS_Block(Inactive,Virtual,Inactive,Active,'E ',BRA,nBra,KET,nKet,nSh,JSYM,IVEC,NV)
+    end if
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -315,7 +326,7 @@ end do
 !      the case, symmetry, and rhs vector respectively.
 
 ! The RHS elements of Cases A, C, D1  need a correction:
-call MODRHS(IVEC,FIMO,size(FIMO))
+if (DoR) call MODRHS(IVEC,FIMO,size(FIMO))
 
 #ifdef _DEBUGPRINT_
 ! compute and print RHS fingerprints
@@ -335,10 +346,12 @@ do ICASE=1,13
 end do
 #endif
 
-! Synchronized add tuvx partial arrays from all nodes into each node.
-call CHO_GADGOP(TUVX,NTUVX,'+')
-! Put TUVX on disk for possible later use:
-call PT2_PUT(NTUVX,'TUVX',TUVX)
+if (DoR) then
+  ! Synchronized add tuvx partial arrays from all nodes into each node.
+  call CHO_GADGOP(TUVX,NTUVX,'+')
+  ! Put TUVX on disk for possible later use:
+  call PT2_PUT(NTUVX,'TUVX',TUVX)
+end if
 call mma_deallocate(TUVX)
 !                                                                      *
 !***********************************************************************

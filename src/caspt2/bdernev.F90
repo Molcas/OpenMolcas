@@ -14,7 +14,14 @@
 module BDerNEV
 
 use caspt2_global, only: LUSOLV
-use NEVPT2_mod, only: nAshT
+use caspt2_module, only: IASYM, NAES, nAshT_ => nAshT, NG3, NINDEP, NSYM, NTGEUES, NTGTUES, NTU, NTUES, NTUV, NTUVES
+use NEVPT2_mod, only: derex2, derex3, dertG2, dertG3, ex2, ex3, nAshT, tG2, tG3
+use SUPERINDEX, only: KTU, KTUV, MTGEU, MTGTU, MTU
+#ifdef _MOLCAS_MPP_
+use Para_Info, only: Is_Real_Par
+#endif
+use Symmetry_Info, only: Mul
+use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, byte
@@ -25,14 +32,11 @@ private
 real(kind=wp), allocatable :: Gact(:,:,:,:), Gder(:,:,:,:), Hact(:,:), Hbar(:,:), Hbder(:,:), Hder(:,:), Htder(:,:), Htilde(:,:)
 real(kind=wp), allocatable, target :: BDERA_save(:), BDERC_save(:)
 
-public :: BDerNEV_E4, BDerNEV_final1, BDerNEV_final2, BDerNEV_initial, BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, &
-          Gact, Gder
+public :: BDerNEV_E4, BDerNEV_final1, BDerNEV_final2, BDerNEV_initial, BDN_G3, BDNA, BDNB, BDNC, BDND, BDNE, BDNF, BDNG, Gact, Gder
 
 contains
 
 subroutine BDerNEV_initial()
-
-  use caspt2_module, only: nAshT_ => nAshT, NSYM, NTUV
 
   integer(kind=iwp) :: ntuvtot
 
@@ -67,9 +71,6 @@ end subroutine BDerNEV_initial
 subroutine BDerNEV_final1(NDPT2C,DPT2C)
 
   use CI_Lib_Info, only: CI_Lib_Space
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
-# endif
 
   integer(kind=iwp), intent(in) :: NDPT2C
   real(kind=wp), intent(inout) :: DPT2C(NDPT2C)
@@ -115,7 +116,6 @@ end subroutine BDerNEV_final2
 subroutine BDerNEV_E4(NCONF,NLEV,CLag)
 
   use Index_Functions, only: nTri_Elem
-  use caspt2_module, only: NINDEP, NSYM, NTUV, NTUVES
 
   integer(kind=iwp), intent(in) :: NCONF, NLEV
   real(kind=wp), intent(inout) :: CLag(NCONF)
@@ -138,9 +138,6 @@ subroutine BDerNEV_E4(NCONF,NLEV,CLag)
 end subroutine BDerNEV_E4
 
 subroutine BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTUVES
-  use NEVPT2_mod, only: derex2, derex3, ex2, ex3
 
   integer(kind=iwp), intent(in) :: iSym, NAS, NG3
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -220,9 +217,6 @@ subroutine BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
   contains
 
   subroutine Add_MKBNEVA(ITABS_,IUABS_,IVABS_,IXABS_,IYABS_,IZABS_,iG3_)
-
-    use SUPERINDEX, only: KTUV
-    use Symmetry_Info, only: Mul
 
     integer(kind=iwp), intent(in) :: ITABS_, IUABS_, IVABS_, IXABS_, IYABS_, IZABS_, iG3_
     integer(kind=iwp) :: iaabs, ibabs, isab, ituv_, iwabs, ixyz_
@@ -336,12 +330,6 @@ subroutine BDNA(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 end subroutine BDNA
 
 subroutine BDNB(iSym,iCase,NAS,NG3,BDER0,SDER0,G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTGEUES, NTGTUES, NTU, NTUES
-  use NEVPT2_mod, only: dertG2, dertG3, tG2, tG3
-  use SUPERINDEX, only: KTU, MTGEU, MTGTU, MTU
-  use Symmetry_Info, only: Mul
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, iCase, NAS, NG3
   real(kind=wp), intent(in) :: BDER0(NAS,NAS), SDER0(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -571,9 +559,6 @@ end subroutine BDNB
 
 subroutine BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
-  use caspt2_module, only: IASYM, NTUVES
-  use NEVPT2_mod, only: derex3, ex3
-
   integer(kind=iwp), intent(in) :: iSym, NAS, NG3
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(NG3)
@@ -653,9 +638,6 @@ subroutine BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
   subroutine Add_MKBNEVC(ITABS_,IUABS_,IVABS_,IXABS_,IYABS_,IZABS_,iG3_)
 
-    use SUPERINDEX, only: KTUV
-    use Symmetry_Info, only: Mul
-
     integer(kind=iwp), intent(in) :: ITABS_, IUABS_, IVABS_, IXABS_, IYABS_, IZABS_, iG3_
     integer(kind=iwp) :: iaabs, ibabs, isab, ituv_, iwabs, ixyz_
 
@@ -728,12 +710,6 @@ subroutine BDNC(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 end subroutine BDNC
 
 subroutine BDND(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTUES
-  use nevpt2_mod, only: derex2, derex3, ex2, ex3
-  use SUPERINDEX, only: MTU
-  use Symmetry_Info, only: Mul
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, NAS, NG3
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -931,10 +907,6 @@ subroutine BDND(iSym,NAS,NG3,BDER,SDER,G1,G2,G3,DG1,DG2,DG3)
 
   subroutine Add_MKBNEVD(ITABS_,IUABS_,IVABS_,IXABS_,IYABS_,IZABS_,iG3_)
 
-    use caspt2_module, only: IASYM, NTUES
-    use SUPERINDEX, only: KTU
-    use Symmetry_Info, only: Mul
-
     integer(kind=iwp), intent(in) :: ITABS_, IUABS_, IVABS_, IXABS_, IYABS_, IZABS_, iG3_
     integer(kind=iwp) :: ITU_, IWABS, IXY_
 
@@ -1022,9 +994,6 @@ end subroutine BDND
 
 subroutine BDNE(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
 
-  use caspt2_module, only: NAES
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
-
   integer(kind=iwp), intent(in) :: iSym, NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT)
@@ -1070,11 +1039,6 @@ subroutine BDNE(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
 end subroutine BDNE
 
 subroutine BDNF(iSym,iCase,NAS,NG3,BDER0,SDER0,G2,G3,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NTGEUES, NTGTUES, NTU, NTUES
-  use SUPERINDEX, only: KTU, MTGEU, MTGTU, MTU
-  use Symmetry_Info, only: Mul
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, iCase, NAS, NG3
   real(kind=wp), intent(in) :: BDER0(NAS,NAS), SDER0(NAS,NAS), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
@@ -1274,10 +1238,6 @@ subroutine BDNF(iSym,iCase,NAS,NG3,BDER0,SDER0,G2,G3,DG2,DG3)
 
   subroutine Add_MKBNEVF(ITABS_,IXABS_,IUABS_,IYABS_,IVABS_,IZABS_,g3val_,dg3val_)
 
-    use caspt2_module, only: IASYM, NTUES
-    use SUPERINDEX, only: KTU
-    use Symmetry_Info, only: Mul
-
     integer(kind=iwp), intent(in) :: ITABS_, IXABS_, IUABS_, IYABS_, IVABS_, IZABS_
     real(kind=wp), intent(in) :: g3val_
     real(kind=wp), intent(inout) :: dg3val_
@@ -1302,9 +1262,6 @@ subroutine BDNF(iSym,iCase,NAS,NG3,BDER0,SDER0,G2,G3,DG2,DG3)
 end subroutine BDNF
 
 subroutine BDNG(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
-
-  use caspt2_module, only: NAES
-  use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 
   integer(kind=iwp), intent(in) :: iSym, NAS
   real(kind=wp), intent(in) :: BDER(NAS,NAS), SDER(NAS,NAS), G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT)
@@ -1342,9 +1299,6 @@ subroutine BDNG(iSym,NAS,BDER,SDER,G1,G2,DG1,DG2)
 end subroutine BDNG
 
 subroutine BDN_G3(G1,G2,G3,DG1,DG2,DG3)
-
-  use caspt2_module, only: IASYM, NG3
-  use Symmetry_Info, only: Mul
 
   real(kind=wp), intent(in) :: G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(NG3)
@@ -1391,14 +1345,9 @@ end subroutine BDN_G3
 
 subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
 
-  use caspt2_module, only: IASYM, NSYM, NTUV, NTUVES
-  use NEVPT2_mod, only: derex2, derex3, ex2, ex3
-  use SUPERINDEX, only: KTUV
-  use Symmetry_Info, only: Mul
-#ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
+# ifdef _MOLCAS_MPP_
   use GA_Wrapper, only: GA_NNodes, GA_NodeId
-#endif
+# endif
 
   integer(kind=iwp), intent(in) :: NG3
   integer(kind=byte), intent(in) :: idxG3(6,NG3)
@@ -1417,12 +1366,12 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
 
   MyRank = 0
   nProcs = 1
-#ifdef _MOLCAS_MPP_
+# ifdef _MOLCAS_MPP_
   if (Is_Real_Par()) then
     MyRank = GA_NodeId()
     nProcs = GA_NNodes()
   end if
-#endif
+# endif
 
   call mma_allocate(WD2,nAshT,nAshT,nAshT,nAshT,Label='WD2')
   call mma_allocate(WD3,nAshT,nAshT,nAshT,nAshT,nAshT,nAshT,Label='WD3')

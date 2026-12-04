@@ -34,6 +34,8 @@
 module SO_WMK_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
+use BLAS_wrappers, only: dgemm_, dswap_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6

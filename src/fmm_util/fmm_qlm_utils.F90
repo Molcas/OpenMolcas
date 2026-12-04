@@ -11,19 +11,17 @@
 
 module fmm_qlm_utils
 
-use fmm_global_paras, only: INTK, REALK, raw_mm_paras, raw_mm_data, id_list, id_node, One, Two, Half
+use fmm_global_paras, only: id_list, id_node, mma_allocate, mma_deallocate, raw_mm_data, raw_mm_paras
 use fmm_stats, only: stat_pkd_moms_LHS, stat_pkd_moms_rHS, stat_screened_moms_RHS
 use fmm_utils, only: fmm_quit
+use Constants, only: One, Two, Half
+use Definitions, only: wp, iwp
+
 implicit none
 private
-! Public procedures
-public :: fmm_renormalise_qlm, &
-          fmm_sort_paras_wrt_centre, &
-          fmm_assign_batches, &
-          fmm_factor_in_dens, &
-          fmm_get_T_sym_qlm, &
-          fmm_pack_raw_moments, &
-          fmm_pack_raw_parameters
+
+public :: fmm_assign_batches, fmm_factor_in_dens, fmm_get_T_sym_qlm, fmm_pack_raw_moments, fmm_pack_raw_parameters, &
+          fmm_renormalise_qlm, fmm_sort_paras_wrt_centre
 
 contains
 
@@ -31,45 +29,45 @@ contains
 
 subroutine fmm_renormalise_qlm(LMAX,qlm)
 
-  implicit none
-  integer(INTK), intent(in)  :: LMAX
-  real(REALK), intent(inout) :: qlm(:,:)
-
-  integer(INTK) :: i, L, M, p, pp
-  real(REALK) :: pref
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(inout) :: qlm(:,:)
+  integer(kind=iwp) :: i, L, M, p, pp
+  real(kind=wp) :: pref
 
   ! prefactor to symmetrize T-matrix
   do i=1,size(qlm,2)
     do L=0,LMAX
       pp = L*(L+1)+1
       do M=-L,-1
-        pref = -one/(sqrt(two*FACTORIAL(l-m)*FACTORIAL(l+m)))
+        pref = -One/(sqrt(Two*FACTORIAL(l-m)*FACTORIAL(l+m)))
         p = pp+M
         qlm(p,i) = pref*qlm(p,i)
       end do
-      pref = one/FACTORIAL(L)
+      pref = One/FACTORIAL(L)
       p = pp  ! M=0
       qlm(p,i) = pref*qlm(p,i)
       do M=1,L
-        pref = ((-1)**m)/sqrt(two*FACTORIAL(l-m)*FACTORIAL(l+m))
+        pref = ((-1)**m)/sqrt(Two*FACTORIAL(l-m)*FACTORIAL(l+m))
         p = pp+M
         qlm(p,i) = pref*qlm(p,i)
       end do
     end do
   end do
 
-contains
+  contains
 
-function FACTORIAL(n)
-  implicit none
-  real(REALK) :: FACTORIAL
-  integer(INTK), intent(in) :: n
-  integer(INTK) :: i
-  FACTORIAL = 1
-  do i=n,2,-1
-    FACTORIAL = FACTORIAL*i
-  end do
-end function FACTORIAL
+  function FACTORIAL(n)
+
+    real(kind=wp) :: FACTORIAL
+    integer(kind=iwp), intent(in) :: n
+    integer(kind=iwp) :: i
+
+    FACTORIAL = 1
+    do i=n,2,-1
+      FACTORIAL = FACTORIAL*i
+    end do
+
+  end function FACTORIAL
 
 end subroutine fmm_renormalise_qlm
 
@@ -79,12 +77,10 @@ recursive subroutine fmm_sort_paras_wrt_centre(xyz,paras)
 
   use fmm_sort_paras, only: fmm_quicksort_wrt_vector
 
-  implicit none
-  integer(INTK), intent(in)         :: xyz
+  integer(kind=iwp), intent(in) :: xyz
   type(raw_mm_paras), intent(inout) :: paras(:)
-
-  integer(INTK) :: i, lo, hi
-  real(REALK) :: q1, q2
+  integer(kind=iwp) :: hi, i, lo
+  real(kind=wp) :: q1, q2
 
   if (size(paras) == 1) return
 
@@ -131,12 +127,10 @@ end subroutine fmm_sort_paras_wrt_centre
 
 subroutine fmm_assign_batches(paras)
 
-  implicit none
   type(raw_mm_paras), intent(inout) :: paras(:)
-
-  integer(INTK) :: i, batch
+  integer(kind=iwp) :: batch, i
   !FIXME
-  real(REALK), parameter :: TOLERANCE = 1.0e-20_REALK
+  real(kind=wp), parameter :: TOLERANCE = 1.0e-20_wp
 
   batch = 1
   paras(1)%batch = batch
@@ -157,11 +151,9 @@ end subroutine fmm_assign_batches
 
 subroutine fmm_factor_in_dens(dens,qlm)
 
-  implicit none
-  real(REALK), intent(in)    :: dens(:)
-  real(REALK), intent(inout) :: qlm(:,:)
-
-  integer(INTK) :: i
+  real(kind=wp), intent(in) :: dens(:)
+  real(kind=wp), intent(inout) :: qlm(:,:)
+  integer(kind=iwp) :: i
 
   do i=1,size(qlm,2)
     qlm(:,i) = qlm(:,i)*dens(i)
@@ -174,22 +166,20 @@ end subroutine fmm_factor_in_dens
 
 subroutine fmm_get_T_sym_qlm(LMAX,qlm_in,qlm_out)
 
-  implicit none
-  integer(INTK), intent(in) :: LMAX
-  real(REALK), intent(in)   :: qlm_in(:,:)
-  real(REALK), intent(out)  :: qlm_out(:,:)
-
-  integer(INTK) :: i, L, u, hi, lo
-  real(REALK) :: pref
+  integer(kind=iwp), intent(in) :: LMAX
+  real(kind=wp), intent(in) :: qlm_in(:,:)
+  real(kind=wp), intent(out) :: qlm_out(:,:)
+  integer(kind=iwp) :: hi, i, L, lo, u
+  real(kind=wp) :: pref
 
   do i=1,size(qlm_in,2)
     do L=0,LMAX
       u = L*(L+1)+1     ! m=0
       hi = u+L
       lo = u-L
-      pref = two*((-1)**L)
+      pref = Two*((-1)**L)
       qlm_out(lo:hi,i) = pref*qlm_in(lo:hi,i)
-      qlm_out(u,i) = half*pref*qlm_in(u,i)
+      qlm_out(u,i) = Half*pref*qlm_in(u,i)
     end do
   end do
 
@@ -202,21 +192,16 @@ end subroutine fmm_get_T_sym_qlm
 
 subroutine get_nbatch(paras,nbatch)
 
-  implicit none
   type(raw_mm_paras), intent(in) :: paras(:)
-  integer(INTK), intent(out)     :: nbatch
-  integer(INTK) :: i, ndim
+  integer(kind=iwp), intent(out) :: nbatch
+  integer(kind=iwp) :: i, ndim
 
   ndim = size(paras)
   nbatch = 1
   do i=2,ndim
-    if (paras(i)%batch < paras(i-1)%batch) then
-      call fmm_quit('batches of packed moments not sorted!')
-    end if
+    if (paras(i)%batch < paras(i-1)%batch) call fmm_quit('batches of packed moments not sorted!')
     ! some batch numbers are skipped so need to take care of this
-    if (paras(i)%batch /= paras(i-1)%batch) then
-      nbatch = nbatch+1
-    end if
+    if (paras(i)%batch /= paras(i-1)%batch) nbatch = nbatch+1
   end do
 
 end subroutine get_nbatch
@@ -225,12 +210,11 @@ end subroutine get_nbatch
 
 subroutine get_pkd_data(add_dens,raw_mms,pkd_paras,pkd_qlm)
 
-  implicit none
-  logical(INTK), intent(in)       :: add_dens
-  type(raw_mm_data), intent(in)   :: raw_mms
+  logical(kind=iwp), intent(in) :: add_dens
+  type(raw_mm_data), intent(in) :: raw_mms
   type(raw_mm_paras), intent(out) :: pkd_paras(:)
-  real(REALK), intent(out)        :: pkd_qlm(:,:)
-  integer(INTK) :: i, j, k, last_batch
+  real(kind=wp), intent(out) :: pkd_qlm(:,:)
+  integer(kind=iwp) :: i, j, k, last_batch
 
   j = 0
   last_batch = -1
@@ -263,12 +247,10 @@ end subroutine get_pkd_data
 
 subroutine get_screened_nmom(screen_thr,qlm,skip,nskip)
 
-  implicit none
-  real(REALK), intent(in)    :: screen_thr
-  real(REALK), intent(in)    :: qlm(:,:)
-  logical(INTK), intent(out) :: skip(:)
-  integer(INTK), intent(out) :: nskip
-  integer(INTK) :: i, j
+  real(kind=wp), intent(in) :: screen_thr, qlm(:,:)
+  logical(kind=iwp), intent(out) :: skip(:)
+  integer(kind=iwp), intent(out) :: nskip
+  integer(kind=iwp) :: i, j
 
   nskip = 0
   batches: do i=1,size(qlm,2)
@@ -292,11 +274,10 @@ end subroutine get_screened_nmom
 
 subroutine squeeze_significant_batches(skip,paras,qlm)
 
-  implicit none
-  logical(INTK), intent(in)         :: skip(:)
+  logical(kind=iwp), intent(in) :: skip(:)
   type(raw_mm_paras), intent(inout) :: paras(:)
-  real(REALK), intent(inout)        :: qlm(:,:)
-  integer(INTK) :: i, j
+  real(kind=wp), intent(inout) :: qlm(:,:)
+  integer(kind=iwp) :: i, j
 
   if (size(paras) /= size(qlm,2)) call fmm_quit('paras and qlm should be same size!')
   if (size(paras) /= size(skip)) call fmm_quit('paras and skip should be same size!')
@@ -319,23 +300,21 @@ end subroutine squeeze_significant_batches
 
 subroutine fmm_pack_raw_moments(mm_data,dens,dens_thr)
 
-  implicit none
   type(raw_mm_data), intent(inout) :: mm_data
-  logical(INTK), intent(in)        :: dens
-  real(REALK), intent(in)          :: dens_thr
-
+  logical(kind=iwp), intent(in) :: dens
+  real(kind=wp), intent(in) :: dens_thr
+  integer(kind=iwp) :: foo, nbatch, ndim, nskip
+  real(kind=wp), allocatable :: pkd_qlm(:,:)
+  logical(kind=iwp), allocatable :: skip(:)
   type(raw_mm_paras), allocatable :: pkd_paras(:)
-  real(REALK), allocatable :: pkd_qlm(:,:)
-  logical(INTK), allocatable :: skip(:)
-  integer(INTK) :: nbatch, nskip, foo, ndim
 
   ! Get number of unique batches
   call get_nbatch(mm_data%paras,nbatch)
 
   ! Now build packed data by summing raw data in the same batch
-  allocate(pkd_paras(nbatch))
+  call mma_allocate(pkd_paras,nbatch,Label='pkd_paras')
   foo = size(mm_data%qlm,1)
-  allocate(pkd_qlm(foo,nbatch))
+  call mma_allocate(pkd_qlm,foo,nbatch,Label='pkd_qlm')
   call get_pkd_data(dens,mm_data,pkd_paras,pkd_qlm)
   ndim = nbatch
 
@@ -344,11 +323,11 @@ subroutine fmm_pack_raw_moments(mm_data,dens,dens_thr)
     ! Note we do not reallocate whole array, but push all the
     ! significant terms to the top, and only this array section
     ! of significant moments is then pointed to.
-    allocate(skip(nbatch))
+    call mma_allocate(skip,nbatch,Label='skip')
     call get_screened_nmom(dens_thr,pkd_qlm,skip,nskip)
     ndim = nbatch-nskip  ! number of significant moments
     call squeeze_significant_batches(skip,pkd_paras,pkd_qlm)
-    deallocate(skip)
+    call mma_deallocate(skip)
   end if
 
   ! This is just for statistics
@@ -362,7 +341,8 @@ subroutine fmm_pack_raw_moments(mm_data,dens,dens_thr)
   mm_data%paras(:) = pkd_paras(:ndim)
   mm_data%qlm(:,:) = pkd_qlm(:,:ndim)
 
-  deallocate(pkd_paras,pkd_qlm)
+  call mma_deallocate(pkd_paras)
+  call mma_deallocate(pkd_qlm)
 
 end subroutine fmm_pack_raw_moments
 
@@ -374,18 +354,16 @@ end subroutine fmm_pack_raw_moments
 
 subroutine fmm_pack_raw_parameters(mm_data)
 
-  implicit none
   type(raw_mm_data), intent(inout) :: mm_data
-
+  integer(kind=iwp) :: i, j, last_batch, nbatch
   type(raw_mm_paras), allocatable :: pkd_paras(:)
-  integer(INTK) :: i, j, nbatch, last_batch
 
   ! Get number of unique batches;
   call get_nbatch(mm_data%paras,nbatch)
   stat_pkd_moms_LHS = nbatch
 
   ! Initialise packed paras and batch map
-  allocate(pkd_paras(nbatch))
+  call mma_allocate(pkd_paras,nbatch,Label='pkd_paras')
   allocate(mm_data%batch_map(nbatch))
   do i=1,nbatch
     mm_data%batch_map(i)%occ = 0
@@ -419,34 +397,33 @@ subroutine fmm_pack_raw_parameters(mm_data)
   allocate(mm_data%paras(nbatch))
   mm_data%paras(:) = pkd_paras(:)
 
-  deallocate(pkd_paras)
+  call mma_deallocate(pkd_paras)
 
-contains
+  contains
 
-subroutine add_batch_item(batch_list,raw_id)
+  subroutine add_batch_item(batch_list,raw_id)
 
-  implicit none
-  type(id_list), intent(inout) :: batch_list
-  integer(INTK), intent(in)   :: raw_id
-  type(id_node), pointer :: new_node
+    type(id_list), intent(inout) :: batch_list
+    integer(kind=iwp), intent(in) :: raw_id
+    type(id_node), pointer :: new_node
 
-  batch_list%occ = batch_list%occ+1
-  allocate(new_node)
-  new_node%id = raw_id
-  if (associated(batch_list%head%next)) then
-    ! More than one entry in list (including head)
-    ! so point new_node to old second entry
-    new_node%next => batch_list%head%next
-    ! Point head to new_node
-    nullify(batch_list%head%next)
-    batch_list%head%next => new_node
-  else
-    ! Only head so far; make new_node our second entry
-    batch_list%head%next => new_node
-    nullify(new_node%next)   ! end of list
-  end if
+    batch_list%occ = batch_list%occ+1
+    allocate(new_node)
+    new_node%id = raw_id
+    if (associated(batch_list%head%next)) then
+      ! More than one entry in list (including head)
+      ! so point new_node to old second entry
+      new_node%next => batch_list%head%next
+      ! Point head to new_node
+      nullify(batch_list%head%next)
+      batch_list%head%next => new_node
+    else
+      ! Only head so far; make new_node our second entry
+      batch_list%head%next => new_node
+      nullify(new_node%next)   ! end of list
+    end if
 
-end subroutine add_batch_item
+  end subroutine add_batch_item
 
 end subroutine fmm_pack_raw_parameters
 

@@ -22,6 +22,7 @@ subroutine FrzDel(NREMO,IREMO,EOCC,E1,NREME,IREME,EEXT,E2,CMO,CMO1,ISEQ)
 
 use MBPT2_Global, only: nBas
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 implicit none

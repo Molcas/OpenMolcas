@@ -22,19 +22,18 @@ use PrintLevel, only: SILENT, TERSE, USUAL, VERBOSE
 use mcpdft_output, only: iPrLoc
 use Fock_util_global, only: docholesky
 use mcpdft_input, only: mcpdft_options
-use rasscf_global, only: header, NAC, NFR, NIN, NROOTS, NSEC
+use rasscf_global, only: header, NAC, nconf, NFR, NIN, NROOTS, NSEC
 use Orbital_Spaces, only: nash, nbas, ndel, nfro, nish, nssh, nsym
 use CI_Input, only: nelec3, nhole1, nrs1, nrs2, nrs3
-use rasscf_global, only: nconf
 use Constants, only: Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
-integer(kind=iwp) :: i, iPrLev, iSym, left, lPaper, k_rf
+integer(kind=iwp) :: i, iPrLev, iSym, k_rf, left, lPaper
 character(len=120) :: Line
 character(len=8) :: Fmt1, Fmt2
 character(len=3) :: lIrrep(8)
+integer(kind=iwp), parameter :: iState = 1
 
 IPRLEV = IPRLOC(1)
 
@@ -76,7 +75,7 @@ end if
 if (iPrLev >= USUAL) then
   ! Print orbital and wavefunction specifications
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A)') 'Wave function specifications:'
   call CollapseOutput(1,Line)
   write(u6,Fmt1) '-----------------------------'
@@ -101,7 +100,7 @@ if (iPrLev >= USUAL) then
   lIrrep(1:nSym) = adjustr(lIrrep(1:nSym))
 
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A)') 'Orbital specifications:'
   call CollapseOutput(1,Line)
   write(u6,Fmt1) '-----------------------'
@@ -123,7 +122,7 @@ end if
 
 if (iPrLev >= TERSE) then
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A)') 'MCPDFT specifications:'
   call CollapseOutput(1,Line)
   write(u6,Fmt1) '----------------------'
@@ -190,7 +189,7 @@ end if
 if (iPrLev >= USUAL) then
   ! Print our DFT functional specifications
   write(u6,*)
-  Line = ' '
+  Line = ''
   write(Line(left-2:),'(A)') 'DFT functional specifications:'
   call CollapseOutput(1,Line)
   write(u6,Fmt1) '------------------------------'

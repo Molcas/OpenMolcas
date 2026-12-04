@@ -69,6 +69,7 @@ module Faroald_CITrans
 
 use CSF_Graph, only: CSFG_Free, CSFG_Make, CSFG_Graph, CSFG_Walk_Next, CSFG_Walks
 use Molcas, only: MxGAS
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6

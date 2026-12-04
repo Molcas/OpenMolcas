@@ -38,6 +38,7 @@
 subroutine quatersolve(U1,U2,V1,V2,Q)
 
 use Quater_globals, only: debug
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
@@ -47,7 +48,6 @@ real(kind=wp), intent(out) :: Q(0:3)
 real(kind=wp) :: c, K(3), U3(3), Uref(3), V3(3), Vref(3), Vtmp(3)
 logical(kind=iwp) :: skip
 real(kind=wp), parameter :: thrs = 1.0e-3_wp
-real(kind=wp), external :: ddot_
 
 if (debug) then
   call RecPrt('IN SOLVE U1',' ',U1,3,1)

@@ -15,12 +15,12 @@
 subroutine mksymcvb_cvb()
 
 use casvb_global, only: cvb, iconstruc, ipr, nvb, vbdet
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, u6
 
 implicit none
 real(kind=wp) :: psnrm
 real(kind=wp), parameter :: thresh = 1.0e-15_wp
-real(kind=wp), external :: ddot_
 
 ! Constraints on struc coeffs - either symmetry or deleted
 if (iconstruc > 0) then

@@ -19,6 +19,7 @@ function Cho_VecBuf_Integrity_OK(Tol,Report)
 ! generated at buffer initialization.
 
 use Cholesky, only: CHVBFI, CHVBUF, InfVec, ip_CHVBFI_SYM, ip_CHVBUF_SYM, l_CHVBFI_SYM, LuPri, nDimRS, nSym, nVec_in_Buf
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -28,7 +29,6 @@ logical(kind=iwp), intent(in) :: Report
 integer(kind=iwp) :: ipV, iSym, jRed, jVec, n, nErr
 real(kind=wp) :: Nrm, Sm
 logical(kind=iwp) :: OK
-real(kind=wp), external :: dDot_
 
 nErr = 0
 if (allocated(CHVBUF) .and. allocated(CHVBFI) .and. allocated(nDimRS)) then

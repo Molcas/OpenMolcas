@@ -18,6 +18,7 @@ use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
 use cpf_global, only: IRC, IREF0, IROW, ITER, LASTAD, LBUF, LN, LSYM, Lu_CIGuga, Lu_TiABIJ, NDIAG, NSM, NSYM, NVIR, NVIRT, SQ2
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dcopy_, ddot_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, RtoI
 
@@ -34,7 +35,6 @@ integer(kind=iwp) :: IAB, IADD10, IADR, IBSYM, ICHK, ICOUP, ICOUP1, ICSYM, IFAB,
 real(kind=wp) :: COPI, CPL, CPLA, CPLL, ENPQ, FAC, FACS, FACW, FACWA, FACWB, TERM
 logical(kind=iwp) :: Skip
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 call MFAIBJ_INTERNAL(BUFIN)
 

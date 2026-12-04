@@ -26,6 +26,7 @@ subroutine write_magn(ANISO_FILE,nt,nh,nd,nss,zj,t,h,x,y,z,w,m,mav,energy,dbg)
 ! mav       :  average magnetisation vector
 ! energy    :  Zeeman energy states
 
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Ten
 use Definitions, only: wp, iwp, u6
 
@@ -37,7 +38,6 @@ integer(kind=iwp) :: i, id, ierr, ih, iss, it, l
 character(len=500) :: line
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
 character(len=*), parameter :: FMTI = '(20(I0,1x))', FMTR = '(5ES22.14)'
-real(kind=wp), external :: dnrm2_
 
 ierr = 0
 if ((nt <= 0) .or. (nh <= 0) .or. (nd <= 0)) then

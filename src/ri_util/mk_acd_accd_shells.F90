@@ -33,6 +33,7 @@ use Integral_interfaces, only: Int_PostProcess, int_wrout
 use define_af, only: iTabMx
 use PrintLevel, only: nPrint, Show
 use Molcas, only: Mxdbsc
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

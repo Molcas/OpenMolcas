@@ -15,6 +15,7 @@ subroutine x2c_makx(m,n,f,s,x)
 ! X is the relation(transfer) matrix of Large--Small component coefficients
 ! of electron solutions (positive energy solutions)
 
+use LAPACK_wrappers, only: dsygv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp

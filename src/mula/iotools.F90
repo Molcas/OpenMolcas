@@ -16,6 +16,8 @@
 
 module IOTools
 
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -37,8 +39,6 @@ subroutine MulaRdNLst(iUnit,NameIn)
 !
 !  Slightly modified by:
 !    Niclas Forsberg, 1999
-
-  use Definitions, only: iwp, u6
 
   integer(kind=iwp), intent(in) :: iUnit
   character(len=*), intent(in) :: NameIn
@@ -78,8 +78,6 @@ subroutine WordPos(k,InLine,iStart,iStop)
 !  Output:
 !    iStart   : Integer - the position of the first non-blank character after position k in InLine.
 !    iStop,k  : Integer - the position of the first blank character after position iStart in InLine.
-
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(inout) :: k
   character(len=*), intent(in) :: InLine
@@ -124,8 +122,6 @@ subroutine KeyWord(nUnit,KeyWd,rwnd,Exists)
 !  Calls:
 !    MulaRdNlst
 !    Normalize
-
-  use Definitions, only: iwp, u6
 
   integer(kind=iwp), intent(in) :: nUnit
   character(len=*), intent(in) :: KeyWd
@@ -188,8 +184,6 @@ function StrToDble(InString)
 !  Output:
 !    xNum       : Real.
 
-  use Definitions, only: wp, iwp, u6
-
   real(kind=wp) :: StrToDble
   character(len=*), intent(in) :: InString
   integer(kind=iwp) :: length
@@ -224,8 +218,6 @@ function iStrToInt(InLine)
 !
 !  Output:
 !    num      : Integer.
-
-  use Definitions, only: iwp
 
   integer(kind=iwp) :: iStrToInt
   character(len=*), intent(in) :: InLine
@@ -272,8 +264,6 @@ subroutine Normalize(line,line2)
 !  Written by:
 !    P-AA Malmquist,
 !    Dept. of Theoretical Chemistry, Lund University.
-
-  use Definitions, only: iwp, u6
 
   character(len=*), intent(in) :: line
   character(len=*), intent(out) :: line2

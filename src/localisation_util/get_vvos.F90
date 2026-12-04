@@ -27,6 +27,7 @@ subroutine Get_VVOs(CMOVir,nBas,nVir,nOcc,nVVO)
 !          IAO_Setup must have been called with the nOcc occupied orbitals.
 
 use Localisation_globals, only: IAO_Proj
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

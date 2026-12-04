@@ -16,6 +16,10 @@
 !> CheMPS2 interface without CheMPS2 (CHEMPS2=OFF): stand-ins that stop with a message
 module CheMPS2_Interface
 
+use DMRG_Backends, only: Backend_Not_Available
+use Constants, only: Zero
+use Definitions, only: wp, iwp, byte
+
 implicit none
 private
 
@@ -29,8 +33,6 @@ contains
 ! stops with a message if it is ever called.
 
 subroutine Chemps2Ctl(W1,TUVX,IFINAL,IRST)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   real(kind=wp), intent(in) :: W1(*), TUVX(*)
   integer(kind=iwp), intent(in) :: IFINAL, IRST
   call Backend_Not_Available('CheMPS2','Chemps2Ctl')
@@ -45,9 +47,6 @@ end subroutine Chemps2Ctl
 ! stops with a message if it is ever called.
 
 subroutine CHEMPS2_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: jRoot
   real(kind=wp), intent(out) :: D(*), DS(*), PS(*), PA(*), PT(*)
   call Backend_Not_Available('CheMPS2','CHEMPS2_DENSI_RASSCF')
@@ -64,9 +63,6 @@ end subroutine CHEMPS2_DENSI_RASSCF
 ! stops with a message if it is ever called.
 
 subroutine chemps2_load2pdm(NAC,PT,CHEMROOT,TRANS)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: NAC, CHEMROOT
   real(kind=wp), intent(out) :: PT(*)
   logical(kind=iwp), intent(in) :: TRANS
@@ -82,9 +78,6 @@ end subroutine chemps2_load2pdm
 ! stops with a message if it is ever called.
 
 subroutine chemps2_load3pdm(NAC,idxG3,NG3,storage,doG3,EPSA,F2,chemroot,TRANS)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp, byte
   integer(kind=iwp), intent(in) :: NAC, NG3, chemroot
   integer(kind=byte), intent(in) :: idxG3(6,*)
   real(kind=wp), intent(inout) :: storage(*)
@@ -108,9 +101,6 @@ end subroutine chemps2_load3pdm
 ! stops with a message if it is ever called.
 
 subroutine chemps2_load3pdm_all(NAC,storage,chemroot,TRANS)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Constants, only: Zero
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: NAC, chemroot
   real(kind=wp), intent(out) :: storage(*)
   logical(kind=iwp), intent(in) :: TRANS
@@ -126,8 +116,6 @@ end subroutine chemps2_load3pdm_all
 ! stops with a message if it is ever called.
 
 subroutine chemps2_tran2pdm(nact,xmat,chemroot)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: nact, chemroot
   real(kind=wp), intent(in) :: xmat(*)
   call Backend_Not_Available('CheMPS2','chemps2_tran2pdm')
@@ -141,8 +129,6 @@ end subroutine chemps2_tran2pdm
 ! stops with a message if it is ever called.
 
 subroutine chemps2_tran3pdm(nact,xmat,chemroot,tran3rdm)
-  use DMRG_Backends, only: Backend_Not_Available
-  use Definitions, only: wp, iwp
   integer(kind=iwp), intent(in) :: nact, chemroot
   real(kind=wp), intent(in) :: xmat(*)
   logical(kind=iwp), intent(in) :: tran3rdm

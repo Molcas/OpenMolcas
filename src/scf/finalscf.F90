@@ -45,6 +45,7 @@ use Embedding_Global, only: embPot, embWriteEsp
 use InfSCF, only: nAtoms
 #endif
 use Molcas, only: MxSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6

@@ -13,6 +13,7 @@ subroutine WeGotThis(nAt,nB,MP,nij,EC,lMax,iPrint,Pot_Expo,Pot_Point,Pot_Fac,Dif
 
 use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Diff_Aux, only: Diff_Aux1
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,7 @@ logical(kind=iwp) :: D1, D2, Found, Que
 character(len=10) :: Label, OneFile
 real(kind=wp), allocatable :: D1ao(:), dMullig(:), ElP(:), EPCo(:,:)
 character(len=*), parameter :: DistType(2) = ['Monopole  ','Dipole    ']
-real(kind=wp), external :: Ddot_, ElPot
+real(kind=wp), external :: ElPot
 
 ! Print exponents and factors.
 

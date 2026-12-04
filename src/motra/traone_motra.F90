@@ -19,6 +19,7 @@ subroutine TRAONE_MOTRA(PAO,PMO,TEMP,CMO)
 
 use Index_Functions, only: nTri_Elem
 use motra_global, only: nBas, nDel, nFro, nOrb, nSym
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -16,6 +16,7 @@ subroutine Do_NIntX()
 use Index_Functions, only: nTri_Elem
 use nq_Grid, only: Dens_AO, Grid_AO, iBfn_Index, TabAO
 use nq_Info, only: Functional_type, GGA_type, LDA_type, meta_GGA_type1, meta_GGA_type2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

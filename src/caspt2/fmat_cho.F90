@@ -17,6 +17,7 @@ subroutine FMAT_CHO(CMO,NCMO,FFIAO,FAAO,FIMO,NFIMO,FIFA,NFIFA)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_module, only: NBAS, NBTRI, NFRO, NORB, notri, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

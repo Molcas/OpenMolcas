@@ -15,6 +15,7 @@
 
 subroutine read_eso(DATA_FILE,n,array,dbg)
 
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp, u6
 
@@ -23,7 +24,6 @@ integer(kind=iwp), intent(in) :: DATA_FILE, n
 real(kind=wp), intent(out) :: array(n)
 logical(kind=iwp), intent(in) :: dbg
 real(kind=wp), parameter :: MINIMAL_REAL = tiny(MINIMAL_REAL)*Ten
-real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: inquire_key_presence
 
 array(:) = Zero

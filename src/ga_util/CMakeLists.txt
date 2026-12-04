@@ -45,7 +45,6 @@ set (modfile_list
      ga_wrapper.F90
      mpi_wrapper.F90
      rank0_sync.F90
-     scalapack_mod.F90
      task_manager.F90
      tlist_mod.F90
 )

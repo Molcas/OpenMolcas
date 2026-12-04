@@ -15,6 +15,7 @@ subroutine Kriging_Update(nQQ,iter,qInt,E_Disp)
 
 use Slapaf_Info, only: BMx_kriging, Curvilinear, Degen, dqInt, dqInt_Aux, Energy, Energy0, Gx, Gx0, NAC, NADC
 use Kriging_Mod, only: nSet
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp

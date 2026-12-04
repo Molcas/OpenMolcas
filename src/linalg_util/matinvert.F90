@@ -12,6 +12,7 @@
 subroutine MatInvert(A,n)
 ! Inverts a square matrix
 
+use LAPACK_wrappers, only: dgetrf_, dgetri_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

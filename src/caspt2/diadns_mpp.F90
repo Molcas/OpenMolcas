@@ -20,7 +20,7 @@ use caspt2_module, only: NINDEP, NISUP
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NNodes, GA_NodeId
 use MPI_Wrapper, only: MPI_AllToAllV, MPI_COMM_WORLD, MPI_REAL8
 use stdalloc, only: mma_allocate, mma_deallocate
-use Definitions, only: wp, iwp, MPIInt
+use Definitions, only: wp, iwp, MPIInt, RtoB
 
 implicit none
 integer(kind=iwp), intent(in) :: ISYM, ICASE, lg_V1, lg_V2, NDPT2, mList, LIST(mList)
@@ -92,7 +92,6 @@ contains
 subroutine Redist_Rows(V,AmpLoc)
 
   use, intrinsic :: iso_c_binding, only: c_int
-  use Definitions, only: RtoB
 
   real(kind=wp), intent(in) :: V(NIN,NCOLS)
   real(kind=wp), intent(out) :: AmpLoc(NINLOC,NIS)

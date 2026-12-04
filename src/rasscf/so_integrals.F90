@@ -33,6 +33,7 @@
 module SO_Integrals
 
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

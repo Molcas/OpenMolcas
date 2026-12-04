@@ -36,6 +36,8 @@ subroutine IAO_Setup(CMO,nBas,nOcc,nAtoms,nBas_per_Atom,nBas_Start,BName)
 
 use Localisation_globals, only: IAO_Proj, nIAO_per_Atom, nIAO_Start, Occ, Ovlp
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dposv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6

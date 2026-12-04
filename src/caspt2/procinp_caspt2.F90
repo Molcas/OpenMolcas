@@ -201,7 +201,7 @@ CompressMPS = Input%CompressMPS
 NSTATE = 0
 MSTATE(:) = 0
 NGROUP = 0
-NGROUPSTATE = 0
+NGROUPSTATE(:) = 0
 ! This is the case for MS-CASPT2 and DW-CASPT2
 if (Input%MULT) then
   if (Input%XMUL .or. Input%RMUL) then
@@ -212,7 +212,7 @@ if (Input%MULT) then
   ! was used, so first we check the keyword all
   if (Input%AllMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -238,7 +238,7 @@ if (Input%XMUL) then
   if (Input%DWMS) then
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = NSTATE
       NGROUPSTATE(1:NGROUP) = 1
     else
@@ -251,7 +251,7 @@ if (Input%XMUL) then
   else
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = 1
       NGROUPSTATE(1) = NSTATE
     else
@@ -271,7 +271,7 @@ if (Input%RMUL) then
   end if
   if (Input%AllRMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -309,7 +309,7 @@ end if
 ! roots that were part of the rasscf orbital optimization.
 if (NSTATE == 0) then
   NSTATE = NROOTS
-  MSTATE(:) = IROOT
+  MSTATE(:) = IROOT(:)
   NGROUP = NSTATE
   NGROUPSTATE(1:NGROUP) = 1
 end if

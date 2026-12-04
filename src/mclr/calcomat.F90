@@ -23,6 +23,7 @@ use MCLR_Data, only: ipCI, ipMat, nAcPr2, nConf1, nDens
 use MCLR_procedures, only: CISigma_sa
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas, nRoots
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -35,7 +36,6 @@ real(kind=wp), intent(in) :: FMO1t(nTri,nRoots), FMO2t(nAcPr2,nRoots)
 integer(kind=iwp) :: I, iB, ij, iOff, iptmp, iS, jB, ji, jS, L, nConf3
 real(kind=wp) :: rdum(1)
 real(kind=wp), allocatable :: FMO1(:)
-real(kind=wp), external :: DDot_
 
 nConf3 = CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym)
 iptmp = ipGet(nconf3*nRoots)

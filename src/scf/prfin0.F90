@@ -36,6 +36,7 @@ use SpinAV, only: Do_SpinAV
 use InfSCF, only: Addc_KSDFT, DE_KSDFT_c, DMOMax, Do_Addc, Do_Tw, E1V, E2V, E_nondyn, EKin, EneV, Erest_xc, FMOMax, iPrint, &
                   jPrint, KSDFT, lPaper, MxConstr, nBas, nBT, nD, nIter, nIterP, nOcc, nOrb, nSym, PotNuc, s2CNO, s2UHF, WarnCfg, &
                   WarnPocc, WarnSlow
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -48,7 +49,6 @@ real(kind=wp) :: Dumm1(1), E_Tw, ECNO, Ecorr, sUHF, Virial
 character(len=80) :: Lines(6)
 character(len=60) :: Frmt
 integer(kind=iwp), external :: Cho_X_GetTol, iPrintLevel
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: Reduce_Prt
 
 !----------------------------------------------------------------------*

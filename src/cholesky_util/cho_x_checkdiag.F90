@@ -48,6 +48,7 @@
 subroutine Cho_X_CheckDiag(irc,Err)
 
 use Cholesky, only: Cho_1Center, IPRINT, nnBstRT, nSym
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -59,7 +60,6 @@ integer(kind=iwp) :: i
 real(kind=wp), allocatable :: Bin(:), CD(:), Stat(:), XD(:)
 integer(kind=iwp), parameter :: iPrThr = -5
 character(len=*), parameter :: SecNam = 'Cho_X_CheckDiag'
-real(kind=wp), external :: ddot_
 
 ! Set return code.
 ! ----------------

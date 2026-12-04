@@ -12,6 +12,7 @@
 subroutine Fluctuating(AInv,nAtoms,Lambda,dQ,nij,nPert,iANr,rMP,nElem,EC,Alpha)
 
 use Index_Functions, only: iTri, nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 

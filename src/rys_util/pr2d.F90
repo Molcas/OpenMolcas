@@ -11,6 +11,7 @@
 
 subroutine Pr2D(xyz2d,nT,nRys,la,lb,lc,ld,IfGrad,iPrint)
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -20,7 +21,6 @@ logical(kind=iwp), intent(in) :: IfGrad(3,4)
 integer(kind=iwp) :: ia, ib, ic, iCar, id, ja, jb, jc, jd
 character(len=80) :: Label
 character(len=*), parameter :: ch(3) = [',x)',',y)',',z)']
-real(kind=wp), external :: DDot_
 
 write(u6,*)
 write(u6,*) ' Printing the 2d-integrals'

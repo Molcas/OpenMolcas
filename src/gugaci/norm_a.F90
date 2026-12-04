@@ -11,6 +11,7 @@
 
 subroutine norm_a(n,av)  !bv:basis, av:vector for orth and norm
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -20,7 +21,6 @@ real(kind=wp), intent(inout) :: av(n)
 integer(kind=iwp) :: i
 real(kind=wp) :: s
 real(kind=wp), parameter :: dcrita = 1.0e-10_wp
-real(kind=wp), external :: ddot_
 
 ! normalization of av_eigenvector.
 s = Zero

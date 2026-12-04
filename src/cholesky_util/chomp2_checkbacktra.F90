@@ -35,6 +35,7 @@ subroutine ChoMP2_CheckBackTra(iTyp,COcc,CVir,lU_AO)
 use Symmetry_Info, only: Mul
 use Cholesky, only: nBas, nSym
 use ChoMP2, only: iAOVir, iOcc, iT1am, iT1AOT, iVir, lUnit_F, nMP2Vec, nOcc, nOccT, nT1am, nVir, nVirT
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -46,7 +47,6 @@ integer(kind=iwp) :: a, Al, AlBe, i, iAdr, iOpt, iSym, iSyma, iSymAl, iSymBe, iS
                      nOcc_Max
 real(kind=wp) :: AbsMaxErr, AbsMinErr, AvgErr, Err(4,8), RMSErr
 real(kind=wp), allocatable :: D(:), POcc(:), PVir(:), Q(:), V(:), X(:), Y(:)
-real(kind=wp), external :: ddot_
 
 ! Initializations.
 ! ----------------

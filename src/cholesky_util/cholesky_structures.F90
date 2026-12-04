@@ -21,6 +21,7 @@ use Index_Functions, only: iTri, nTri_Elem
 use Data_Structures, only: Allocate_DT, Deallocate_DT, V1
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
@@ -84,7 +85,6 @@ contains
 subroutine Allocate_L_Full(Adam,nShell,iShp_rs,JNUM,JSYM,nSym,Memory)
 
   use Cholesky, only: nBasSh, nnBstRSh
-  use Constants, only: Zero
 
   type(L_Full_Type), target, intent(out) :: Adam
   integer(kind=iwp), intent(in) :: nShell, iShp_rs(nTri_Elem(nShell)), JNUM, JSYM, nSym
@@ -217,8 +217,6 @@ end subroutine Deallocate_L_Full
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
 subroutine Allocate_Lab(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen,Memory)
-
-  use Constants, only: Zero
 
   type(Lab_Type), target, intent(out) :: Lab
   integer(kind=iwp), intent(in) :: JNUM, nShell, nSym, nBasSh(nSym,nShell), nBas(nSym), nDen

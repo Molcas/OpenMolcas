@@ -12,6 +12,8 @@
 !#define _DEBUGPRINT_
 subroutine rotder(nmass,xmass,currxyz,ref123,trans,rotang,rotvec,rotmat,norder,dRVdXYZ,d2RVdXYZ2)
 
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dgesvd_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

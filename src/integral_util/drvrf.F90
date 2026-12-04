@@ -14,6 +14,7 @@ subroutine DrvRF(h1,TwoHam,D,RepNuc,nh1,First,Dff,NonEq,iCharge)
 
 use External_Centers, only: iXPolType
 use rctfld_module, only: lLangevin, lRF, lRFCav, PCM
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
@@ -29,7 +30,6 @@ real(kind=wp) :: EEE, ERFPot, ERfSelf, RepNuc_RF, RepNucXX(1)
 real(kind=wp), save :: RepNuc_Temp
 character(len=8) :: Label
 real(kind=wp), allocatable :: h1_RF(:), h1_XX(:), RFld(:,:)
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

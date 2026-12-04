@@ -19,6 +19,7 @@ subroutine PDFTFock(FI,FA,D1,mGrid,ActMO)
 
 use nq_pdft, only: dEdPiMO, GdEdPiMO, lft, lGGA, MOas
 use nq_Info, only: mIrrep, NASHT, nIsh, nPot1, OffOrb
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp
@@ -30,7 +31,6 @@ real(kind=wp), intent(in) :: D1(NASHT,NASHT), ActMO(NASHT,mGrid)
 integer(kind=iwp) :: iGrid, iIrrep, ik, k
 real(kind=wp) :: TempD1
 real(kind=wp), allocatable :: dEdPiAct(:,:), Fact2(:), SumDX(:,:)
-real(kind=wp), external :: DDot_
 
 ! calculate FI. FI=2*dEdPi*pq*sum_k{kk*Fact1}
 ! TempD1: sum_k{kk}

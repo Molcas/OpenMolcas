@@ -15,6 +15,7 @@
 subroutine optize9_cvb(fx1,nparm,ioptc)
 
 use casvb_global, only: formChk1, formChk2, formChk3
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -27,7 +28,7 @@ integer(kind=iwp) :: ierr, iparm, it
 real(kind=wp) :: cn, dum(1), e1, e2, fx
 real(kind=wp), allocatable :: dx(:), grad(:), hessdx(:)
 real(kind=wp), parameter :: tenth = 0.1_wp
-real(kind=wp), external :: ddot_, rand_cvb
+real(kind=wp), external :: rand_cvb
 
 call mma_allocate(dx,nparm,label='dx')
 call mma_allocate(grad,nparm,label='grad')

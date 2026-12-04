@@ -27,6 +27,7 @@ use fake_GA, only: GA_Arrays
 use caspt2_global, only: FIMO, iPrGlb
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: NASHT, NASUP, NIAES, NISH, NISUP, NORB, NSSH, NSYM, NTUES
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
@@ -40,7 +41,6 @@ integer(kind=iwp) :: IA, IAABS, IAEND, IAEND1, IAEND2, IAJ, IAJTOT, IASTA, IASTA
 real(kind=wp) :: ACTINV, AJTV, AVTJ, FAJ, ONEADD
 real(kind=wp), allocatable :: BRABUF1(:), BRABUF2(:), KETBUF1(:), KETBUF2(:)
 integer(kind=iwp), parameter :: iState = 1
-real(kind=wp), external :: DDot_
 
 if (iPrGlb >= DEBUG) write(u6,*) 'RHS on demand: case D'
 

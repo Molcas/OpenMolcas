@@ -44,6 +44,7 @@ use PrintLevel, only: DEBUG, VERBOSE
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_module, only: DMRG, MxCI, nG1, nG2, nG3, nSym
 use InputData, only: Input
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, byte, RtoB
@@ -61,7 +62,6 @@ real(kind=wp) :: DF1, DF2, DF3, DG1, DG2, DG3
 integer(kind=iwp), allocatable :: ICNJ(:), IDX2IJ(:,:), IJ2IDX(:,:), IP1_BUF(:), TaskList(:,:)
 real(kind=wp), allocatable :: BUF1(:,:), BUF2(:), BUFD(:), BUFT(:), G3Tmp(:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: DDOT_, DNRM2_
 
 ! IJ2IDX, IDX2IJ, ICNJ, IP1_BUF: translation tables for levels i,j to and from pair indices idx
 

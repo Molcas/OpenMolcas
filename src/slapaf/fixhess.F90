@@ -13,6 +13,7 @@ subroutine FixHess(H,nH,iOptC,MF,GNrm,nsAtom,AnalHess,AllowFindTS)
 
 use Index_Functions, only: nTri_Elem
 use Slapaf_Info, only: GNrm_Threshold, iNeg, Mode
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -28,7 +29,6 @@ real(kind=wp) :: dRx, Fact, Fix_Val, rLow, rq, SumHii, temp, Test
 logical(kind=iwp) :: Corrected, Found
 real(kind=wp), allocatable :: EVal(:), FixVal(:), LowVal(:), LowVec(:,:), Rx(:,:), Tmp(:,:), Vect(:)
 real(kind=wp), parameter :: HHigh = One, HTh = 1.0e-3_wp, ZTh = 1.0e-12_wp
-real(kind=wp), external :: DDot_
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
 logical(kind=iwp) :: Too_Small

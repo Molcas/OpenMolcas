@@ -33,6 +33,7 @@ subroutine RotMOs(Delta,nDelta)
 !***********************************************************************
 
 use InfSCF, only: CMO, CMO_ref, kOV, nBas, nD, nFro, nOcc, nOFS, nOrb, nSym, TimFld
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

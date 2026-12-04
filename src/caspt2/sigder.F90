@@ -32,6 +32,7 @@ use caspt2_global, only: do_lindep, FIFA, idSCMat, idSDMat, LISTS, LUSTD
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: CPUSGM, nASup, nCases, nInDep, nIsh, nOrb, nSsh, nSym, TIOSGM
 use Vec_Backup, only: BackupVecs
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -214,7 +215,7 @@ do ILOOP=1,NLOOP
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGM2 <- CX, and SGM1 <- CX  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,1,NIS2,LISTS,size(LISTS))
 
           if ((ICASE2 == 12) .or. (ICASE2 == 13)) then
             call RHS_FREE(lg_CX)
@@ -322,7 +323,7 @@ do ILOOP=1,NLOOP
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGMX <- D2, and SGMX <- D1  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,1,NIS2,LISTS,size(LISTS))
           !if (iCase2 <= 11) then
           !end if
 

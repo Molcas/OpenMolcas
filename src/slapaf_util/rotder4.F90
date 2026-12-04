@@ -11,6 +11,8 @@
 
 subroutine rotder4(norder,S,X,dXdA,d2XdA2,d3XdA3,d4XdA4)
 
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dgesvd_
 use Constants, only: Zero, One, Two, Three, Four, Five, Six, Eight, Nine, Ten, Twelve, Half
 use Definitions, only: wp, iwp
 

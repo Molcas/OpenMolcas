@@ -25,7 +25,9 @@ use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: ChoNoCache, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb
 #ifdef _DEBUGPRINT_
 use Spool, only: LuWr
+use BLAS_wrappers, only: ddot_
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -45,9 +47,6 @@ real(kind=wp) :: Dij, Fact
 logical(kind=iwp) :: DoAct, Fake_CMO2
 type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI, JA, JI(1), KA, Kappa, KI, QVec, WCMO, WCMO_Inv
 real(kind=wp), allocatable :: Dens2(:), G2x(:), MT1(:), MT2(:), MT3(:), QTemp(:)
-#ifdef _DEBUGPRINT_
-real(kind=wp), external :: DDot_
-#endif
 
 !                                                                      *
 !***********************************************************************

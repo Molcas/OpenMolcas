@@ -24,6 +24,7 @@ subroutine RdCmo()
 use Genano_globals, only: BasName, Cmo, Cmo2, Eps, isUHF, kRfSet, kSet, lftdeg, nBas, nSym, Occ, Occ2, rydgen, Ssym, wSet
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

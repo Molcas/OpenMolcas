@@ -12,6 +12,7 @@
 subroutine momloc2(N,NL,nneq,neq,neqv,r_rot,nsites,nexch,W,Z,dipexch,s_exch,dipso,s_so)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, gElectron
 use Definitions, only: wp, iwp, u6
