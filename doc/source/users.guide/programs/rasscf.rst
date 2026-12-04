@@ -2033,7 +2033,7 @@ A list of these keywords is given below:
   :kword:`LOCK`
     Available only within ChoInput. Activates the "Local Exchange" (LK) screening algorithm :cite:`Aquilante:07a`
     for the exchange part of the Fock matrices, the opposite of :kword:`NoLK`. This is the default; the keyword
-    can be used to make the choice explicit. It has no effect with :kword:`ALGOrithm` 2.
+    can be used to make the choice explicit.
 
     .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="LOCK" APPEAR="Use LK screening" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="NOLK">
                 %%Keyword: LocK <advanced>
@@ -2044,16 +2044,15 @@ A list of these keywords is given below:
 
   :kword:`ALGOrithm`
     Available only within ChoInput. Selects the Cholesky algorithm for the Fock matrices; the integer
-    is given on the next line. 1 (the default): the Fock matrices are computed from the Cholesky
-    vectors, with the LK screening unless :kword:`NoLK` is given. 2: an alternative algorithm that
-    is still under development; the LK screening is not available with it (:kword:`LOCK` is ignored).
-    Other values are ignored.
+    is given on the next line. Only 1 (the default) is available: the Fock matrices are computed from
+    the Cholesky vectors, with the LK screening unless :kword:`NoLK` is given. Any other value stops
+    the input processing with an error.
 
-    .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ALGORITHM" APPEAR="Cholesky algorithm" LEVEL="ADVANCED" KIND="CHOICE" LIST="1: Cholesky vectors (LK unless NoLK),2: Experimental (no LK)" DEFAULT_VALUE="1">
+    .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ALGORITHM" APPEAR="Cholesky algorithm" LEVEL="ADVANCED" KIND="CHOICE" LIST="1: Cholesky vectors (LK unless NoLK)" DEFAULT_VALUE="1">
                 %%Keyword: Algorithm <advanced>
                 <HELP>
-                Cholesky algorithm for the Fock matrices: 1 (default) from the Cholesky vectors,
-                with LK screening unless NoLK; 2 experimental (no LK).
+                Cholesky algorithm for the Fock matrices: only 1 (the default) is available,
+                from the Cholesky vectors, with LK screening unless NoLK.
                 </HELP>
                 </KEYWORD>
 
