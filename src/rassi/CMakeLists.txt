@@ -23,6 +23,7 @@ set (sources
      desym_sonto.F90
      diag_r2_rassi.F90
      dimat.F90
+     dmrg_tdm1_spin.F90
      do_aotdmnto.F90
      dool.F90
      do_sonatorb.F90
@@ -51,17 +52,14 @@ set (sources
      mectl.F90
      mkcxa.F90
      mkcxal.F90
-     mkdchs.F90
      mkdysab.F90
      mkdyszz.F90
      mk_ioff.F90
      mk_prop.F90
-     mkrtdm2.F90
      mksodiag.F90
      mksxy.F90
      mktdab.F90
      mktdm1.F90
-     mktdm2.F90
      mktdzz.F90
      mk_twdm.F90
      mspt2_eigenvectors.F90
