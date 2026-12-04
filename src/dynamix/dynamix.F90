@@ -15,8 +15,8 @@ subroutine Dynamix(iReturn)
 use mh5, only: mh5_close_file, mh5_put_dset
 use Dynamix_Globals, only: dyn_etot, dyn_etot0, dyn_fileid, dyn_nh, dyn_vel, File_H5Res, lH5Restart
 #endif
-use Dynamix_Globals, only: DT, Gromacs, iQ1, iQ2, iVx1, iVx2, iX1, iX2, nh, PIN, POUT, RESTART, TEMP, THERMO, VELO, VelVer, &
-                           VV_First, VV_Second
+use Dynamix_Globals, only: DT, Gromacs, iQ1, iQ2, iVx1, iVx2, iX1, iX2, lRed, nh, PIN, POUT, RedDyn, RESTART, TEMP, THERMO, VELO, &
+                           VelVer, Verlet, VV_First, VV_Second
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half, auTofs, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp, u6
@@ -24,13 +24,16 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
 integer(kind=iwp), parameter :: nTasks = 3
-integer(kind=iwp) :: i, irc, iseed, iTask, Itr, j, LuInput, maxHop, mTasks, MxItr, natom, nFlag, Task(nTasks)
+integer(kind=iwp) :: i, irc, iseed, iTask, Itr, j, LuInput, maxHop, mTasks, MxItr, natom, nFlag, Task(nTasks), status
 real(kind=wp) :: arg, buffer, Ekin, Epot, Etot0, Freq, mean, NHC(nh), Q1, Q2, Sigma, time, val
 logical(kind=iwp) :: Exists, Found, lHop
 character(len=16) :: StdIn
 character(len=15) :: caption
+character(len=600) :: command
+character(len=180) :: InFile, OutFile
+integer(kind=iwp) :: n
 character(len=8) :: ENV, JOB1, JOB2, Method
-real(kind=wp), allocatable :: Mass(:), pcoo(:,:), vel(:)
+real(kind=wp), allocatable :: force(:), Mass(:), pcoo(:,:), vel(:), xyz(:)
 character(len=2), allocatable :: atom(:)
 real(kind=wp), parameter :: kb = kBoltzmann/(auTokJ*1.0e3_wp)
 integer(kind=iwp), external :: AixRm, IsFreeUnit, IsStructure
@@ -90,6 +93,8 @@ if (.not. Found) then
   call mma_allocate(atom,natom)
   call mma_allocate(Mass,natom)
   call mma_allocate(vel,natom*3)
+  call mma_allocate(xyz,natom*3)
+  call mma_allocate(force,natom*3)
 
   call Get_Name_Full(atom)
   call GetMassDx(Mass,natom)
@@ -145,7 +150,7 @@ if (.not. Found) then
     end do
     write(u6,'(5X,A,T55)') 'The initial mass weighted velocities (bohr/au) are read in.'
 
-    ! Maxwell-Boltzmann distribution
+  ! Maxwell-Boltzmann distribution
   else if (VELO == 3) then
     nFlag = 0
     val = Zero
@@ -177,12 +182,52 @@ if (.not. Found) then
   caption = 'Velocities'
   call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
 
-  ! Check if reduced dimensionality
+  ! Check if dynamics in reduced dimensionality
   if (POUT /= 0) then
     call project_out_vel(vel,natom)
   else if (PIN /= natom*3) then
     call project_in_vel(vel,natom)
-    caption = 'Vel (red dim)'
+    caption = 'Vel (red. dim.)'
+    call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
+  ! Dimensionality reduction applied on the initial velocity
+  else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+    ! xyz and force from RUNFILE
+    call DxRdStnd(natom,atom,xyz,force)
+    ! Write the file for reduced dimensionality with [DATA], [MASSES], [GEOM]
+    call write_red_input(vel,xyz,natom)
+    call PrgmTranslate('RED_INPUT',InFile,n)
+    call PrgmTranslate('RED_OUTPUT',OutFile,n)
+    command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+                               trim(RedDyn(1))//' vel '//trim(RedDyn(3))
+    write(u6,*) command
+    ! call execute_command_line('which python', wait=.TRUE., exitstat=status)
+    ! call execute_command_line(command, wait=.TRUE., exitstat=status)
+    call systemf('which python',status)
+    call systemf(trim(command),status)
+
+    call read_red_output(vel,natom)
+  ! Dimensionality reduction applied on the initial velocity
+  else if ((lRed) .and. (trim(RedDyn(2))=='geom')) then
+    ! xyz and force from RUNFILE
+    call DxRdStnd(natom,atom,xyz,force)
+    ! Write the file for reduced dimensionality with [DATA], [MASSES], [GEOM]
+    call write_red_input(vel,xyz,natom)
+    call PrgmTranslate('RED_INPUT',InFile,n)
+    call PrgmTranslate('RED_OUTPUT',OutFile,n)
+    command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+                               trim(RedDyn(1))//' vel '//trim(RedDyn(3))
+    write(u6,*) command
+    ! call execute_command_line('which python', wait=.TRUE., exitstat=status)
+    ! call execute_command_line(command, wait=.TRUE., exitstat=status)
+    call systemf('which python',status)
+    call systemf(trim(command),status)
+
+    call read_red_output(vel,natom)
+  end if
+  if ((POUT /= 0) .or. (PIN /= natom*3) .or. ((lRed) .and. (trim(RedDyn(2))=='force'))) then
+    caption = 'Vel (red. dim.)'
+    call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
+  else if ((POUT /= 0) .or. (PIN /= natom*3) .or. ((lRed) .and. (trim(RedDyn(2))=='geom'))) then
     call DxPtTableWithoutMassForce(caption,time,natom,atom,vel)
   end if
 
@@ -215,6 +260,8 @@ if (.not. Found) then
   call mma_deallocate(atom)
   call mma_deallocate(Mass)
   call mma_deallocate(vel)
+  call mma_deallocate(xyz)
+  call mma_deallocate(force)
   if ((POUT /= 0) .or. (PIN /= natom*3)) call mma_deallocate(pcoo)
 end if
 
@@ -288,6 +335,10 @@ do iTask=1,mTasks
         write(LuInput,*) POUT
         write(LuInput,'(A)') 'IN'
         write(LuInput,*) PIN
+        if (lRed) then
+          write(LuInput,'(A)') 'RED'
+          write(LuInput,*) RedDyn
+        endif
         write(LuInput,'(A)') 'End of Input'
         write(LuInput,'(A)') '> export MOLCAS_TRAP=$DYN_OLD_TRAP'
         write(LuInput,'(A)') '>ECHO ON'
@@ -318,6 +369,29 @@ do iTask=1,mTasks
 
   else if (Task(iTask) == VV_Second) then
     call VelVer_Second(irc)
+
+  else if (Task(iTask) == Verlet) then
+
+    ! Check for Hopping?
+    lHop = .false.
+    call qpg_iScalar('MaxHops',lHop)
+    if (lHop) then
+      write(u6,*) 'HOP not implemented with Verlet. Please use VelVerlet.'
+      call abend()
+    end if
+
+    if (Found) then
+#   ifdef _DEBUGPRINT_
+      write(u6,*) ' Dynamix calls Verlet propagation.'
+#   endif
+      call Verlet_propag(irc)
+#   ifdef _DEBUGPRINT_
+      write(u6,*) ' Dynamix back from Verlet propagation.'
+#   endif
+    else
+! first step
+      call Verlet_init(irc)
+    end if
 
   else if (Task(iTask) == Gromacs) then
     call GROM(irc)

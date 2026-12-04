@@ -29,7 +29,7 @@ subroutine VelVer_First(irc)
 use mh5, only: mh5_put_dset
 use Dynamix_Globals, only: dyn_geom, dyn_time, dyn_vel
 #endif
-use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO
+use Dynamix_Globals, only: DT, iPrint, lRed, PIN, POUT, RedDyn, THERMO
 use PrintLevel, only: INSANE, USUAL
 use BLAS_wrappers, only: dcopy_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -38,8 +38,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: filenum, i, j, natom, natom2
+integer(kind=iwp) :: filenum, i, j, n, natom, natom2, status
 real(kind=wp) :: DT_2, DTSQ2, Ekin, RMS, time, totimpl
+character(len=600) :: command
+character(len=180) :: InFile, OutFile
 logical(kind=iwp) :: hybrid, qmmm
 character(len=80) :: filename, lastline
 character(len=15) :: caption
@@ -88,11 +90,22 @@ call Get_Velocity(vel,3*natom)
 ! Initialize the Mass variable
 call GetMassDx(Mass,natom)
 
-! Check if reduced dimensionality
+! Check if dynamics in reduced dimensionality
 if (POUT /= 0) then
   call project_out_for(force,natom)
 else if (PIN /= natom*3) then
   call project_in_for(force,natom)
+! Dimensionality reduction applied on the gradient
+else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+  call write_red_input(force,xyz,natom)
+  call PrgmTranslate('RED_INPUT',InFile,n)
+  call PrgmTranslate('RED_OUTPUT',OutFile,n)
+  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+                             trim(RedDyn(1))//' force '//trim(RedDyn(3))
+  write(u6,*) command
+  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
+  call systemf(trim(command),status)
+  call read_red_output(force,natom)
 end if
 !--------------------------------------------------------------------C
 ! CANONICAL ENSEMBLE

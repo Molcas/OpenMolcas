@@ -34,7 +34,7 @@ subroutine VelVer_Second(irc)
 use mh5, only: mh5_put_dset
 use Dynamix_Globals, only: dyn_etot, dyn_vel
 #endif
-use Dynamix_Globals, only: DT, iPrint, PIN, POUT, THERMO
+use Dynamix_Globals, only: DT, iPrint, lRed, PIN, POUT, RedDyn, THERMO
 use PrintLevel, only: INSANE
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, OneHalf, auTokJ, kBoltzmann
@@ -42,11 +42,13 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: irc
-integer(kind=iwp) :: filenum, i, j, natom, nsAtom
+integer(kind=iwp) :: filenum, i, j, n, natom, nsAtom, status
 real(kind=wp) :: DT2, Ekin, Ekin_target, Epot, Etot, Etot0, EtotLastPoint, scalfac, tempNow, time, tolerance
 logical(kind=iwp) :: found, hybrid
 character(len=80) :: filename, lastline, line
 character(len=15) :: caption
+character(len=600) :: command
+character(len=180) :: InFile, OutFile
 real(kind=wp), allocatable :: force(:), Mass(:), vel(:), xyz(:)
 character(len=2), allocatable :: atom(:)
 real(kind=wp), parameter :: conv = -One, kb = kBoltzmann/(auTokJ*1.0e3_wp)
@@ -86,11 +88,37 @@ end if
 call Get_Velocity(vel,3*natom)
 call GetMassDx(Mass,natom)
 
-! Check if reduced dimensionality
+! Check if dynamics in reduced dimensionality
 if (POUT /= 0) then
   call project_out_for(force,natom)
 else if (PIN /= natom*3) then
   call project_in_for(force,natom)
+else if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+  call write_red_input(force,xyz,natom)
+  call PrgmTranslate('RED_INPUT',InFile,n)
+  call PrgmTranslate('RED_OUTPUT',OutFile,n)
+  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+                             trim(RedDyn(1))//' force '//trim(RedDyn(3))
+  write(u6,*) command
+  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
+  call systemf(trim(command),status)
+  call read_red_output(force,natom)
+end if
+
+! Dimensionality reduction applied on the velocity
+! If the dynamics runs in a linear subspace the velocity is already in the subspace
+if ((lRed) .and. (trim(RedDyn(2))=='force')) then
+  call write_red_input(vel,xyz,natom)
+  call PrgmTranslate('RED_INPUT',InFile,n)
+  call PrgmTranslate('RED_OUTPUT',OutFile,n)
+  command='python transformer.py '//trim(InFile)//' '//trim(Outfile)//' '// &
+          trim(RedDyn(1))//' vel '//trim(RedDyn(3))
+  write(u6,*) command
+  ! call execute_command_line('which python', wait=.TRUE., exitstat=status)
+  ! call execute_command_line(command, wait=.TRUE., exitstat=status)
+  call systemf('which python',status)
+  call systemf(trim(command),status)
+  call read_red_output(vel,natom)
 end if
 
 ! Definition of the time step

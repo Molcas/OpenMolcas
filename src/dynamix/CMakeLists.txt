@@ -40,9 +40,13 @@ set (sources
      put_velocity.F90
      randomgauss.F90
      rdinp_dynamix.F90
+     read_red_output.F90
      readin_dynamix.F90
      velver_first.F90
      velver_second.F90
+     verlet_init.F90
+     verlet_propag.F90
+     write_red_input.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/prog_template.cmake)
