@@ -1047,7 +1047,7 @@ if (mstate_dens) then
       ovlp(jstate,istate) = mixed_1p_overlap(ist,jst)
 
       call prpdata_mspt2_eigenvectors(mixed_1p_rtdm(:,ist,jst),mixed_1p_stdm(:,ist,jst),mixed_1p_wtdm(:,ist,jst),prop,nprop, &
-                                      nstate,istate,jstate,ntdmzz,iDisk_TDM(JSTATE,ISTATE,1),iDisk_TDM(JSTATE,ISTATE,2),lutdm, &
+                                      nstate,istate,jstate,iDisk_TDM(JSTATE,ISTATE,1),iDisk_TDM(JSTATE,ISTATE,2),lutdm, &
                                       sonatnstate > 0,if11 .and. (lsym1 == lsym2))
     end do
   end do
