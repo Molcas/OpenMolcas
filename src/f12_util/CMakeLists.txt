@@ -22,6 +22,7 @@ set (sources
      f12_r2_ef.F90
      f12_roots_weights.F90
      f12_rpack.F90
+     f12_sf2r12.F90
      f12_so_blocks.F90
      f12_transform.F90
      f12_union.F90
@@ -38,6 +39,7 @@ set (modfile_list
      f12_oneel.F90
      f12_roots_weights.F90
      f12_rpack.F90
+     f12_sf2r12.F90
      f12_so_blocks.F90
      f12_transform.F90
      f12_union.F90
