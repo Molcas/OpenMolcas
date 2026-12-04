@@ -18,6 +18,7 @@ set (sources
      f12_hooks.F90
      f12_kernel_data.F90
      f12_mos.F90
+     f12_mp2f12.F90
      f12_oneel.F90
      f12_r2_ef.F90
      f12_roots_weights.F90
@@ -36,6 +37,7 @@ set (modfile_list
      f12_hooks.F90
      f12_kernel_data.F90
      f12_mos.F90
+     f12_mp2f12.F90
      f12_oneel.F90
      f12_roots_weights.F90
      f12_rpack.F90
