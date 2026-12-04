@@ -996,9 +996,10 @@ Keywords
   RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP`, and nonadiabatic couplings (:kword:`NAC`); the CASPT2
   :math:`\hat{H}_0` is used, also with :kword:`MAXIter` = 0 (diagonal CASPT2); PC-/SC-NEVPT2 never runs the Schur
   solver (:kword:`MAXIter` is 0 with the Dyall :math:`\hat{H}_0`), so :kword:`HDIRect` is not applied there; and two copies
-  (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory
+  of the BJAI amplitudes (also for gradients and :kword:`PROP`) fit in at most half of the available memory
   (per process in parallel runs, where the amplitudes are distributed over the processes), and in the limit
-  set by :kword:`HDMAx`. For energies (also MS-, XMS- and RMS-CASPT2, but not with gradients or :kword:`PROP`)
+  set by :kword:`HDMAx`. In parallel runs, the in-core copies of case H are global arrays, allocated in addition to
+  :variable:`MOLCAS_MEM`. For energies (also MS-, XMS- and RMS-CASPT2, but not with gradients or :kword:`PROP`)
   with RI/CD integrals and the default right-hand side algorithm (not :kword:`RHSDirect`), case H that does not fit
   is instead split into chunks (column ranges of its symmetry blocks) that are kept in memory one batch at a time;
   its right-hand side is then formed again for every pass over case H, which costs some time and the reading of the
