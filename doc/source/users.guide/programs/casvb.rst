@@ -260,19 +260,25 @@ Optional keywords to define the VB wavefunction
   ::
 
     WAVE
-    N S1 S2 ...
+    N S
 
-  This keyword can be used to specify explicitly the number of electrons and spin(s) to
-  be used with a configuration list. If :math:`N` is less than the present number of active electrons,
-  the input wavefunction fragment is assumed to form part of a direct product. Otherwise, the spins
-  specified may be greater than or equal to the :kword:`SPIN` value specified as input to the :program:`RASSCF`
-  program. Defaults, for both :math:`N` and :math:`S`, are the values used by :program:`RASSCF`.
+  This keyword can be used to specify explicitly the number of electrons and the spin to
+  be used with a configuration list. :math:`N` must equal the number of active electrons.
+  The spin :math:`S` may be greater than or equal to the :kword:`SPIN` value specified as input to the
+  :program:`RASSCF` program; for a larger value the VB wavefunction describes a state of that spin
+  in the orbitals of the CASSCF wavefunction (its overlap with the CASSCF wavefunction is then zero).
+  Defaults, for both :math:`N` and :math:`S`, are the values used by :program:`RASSCF`.
+  Only one spin value and only one :kword:`WAVE` card may be given: the VB wavefunction is a spin
+  eigenfunction, and direct products of wavefunction fragments are not supported.
+  For VB wavefunctions of several spins, run :program:`CASVB` once for each spin value.
 
   .. xmldoc:: <KEYWORD MODULE="CASVB" NAME="WAVE" APPEAR="Wavefunction" LEVEL="ADVANCED" KIND="STRING">
               %%Keyword: WAVE <advanced>
               <HELP>
-              Specifies number of electrons and spins to be used with a configuration list.
-              Defaults are the values used by RASSCF.
+              Specifies number of electrons and the spin to be used with a configuration list.
+              The number of electrons must equal the number of active electrons, the spin must be
+              greater than or equal to the RASSCF spin; only one spin value and one WAVE card
+              may be given. Defaults are the values used by RASSCF.
               </HELP>
               </KEYWORD>
 
