@@ -29,6 +29,7 @@ set (sources
      def_subblocke.F90
      def_tcvx.F90
      exch.F90
+     exch_hook.F90
      filler.F90
      get_nvnode.F90
      intgrl.F90
@@ -65,6 +66,7 @@ set (sources
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
      tratoc.F90
+     exch_hook.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)
