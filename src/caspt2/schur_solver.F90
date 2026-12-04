@@ -886,13 +886,14 @@ end function Schur_H_Handle
 subroutine Schur_H_WW_Prepare(iVec,jVec)
   ! With direct case H in parallel runs (TRDTMP, before the master process alone runs TRDACT/MKWWOP): form the
   ! case-H term of MKWWOPH, the dot product of the blocks of iVec and jVec summed over the sections of MODVEC
-  ! columns as MKWWOPH does, on all processes (one-sided gets, then a synchronization), for Schur_H_WW_Dot.
+  ! columns as MKWWOPH does, on all processes (one-sided gets of one section at a time, then a synchronization),
+  ! for Schur_H_WW_Dot. Each process holds two sections (at most MODVEC columns each), not two whole blocks.
   ! iVec, jVec  in  vector numbers on LURHS
 
   use BLAS_wrappers, only: ddot_
 
   integer(kind=iwp), intent(in) :: iVec, jVec
-  integer(kind=iwp) :: iCase, IIEND, IISTA, iSym, lg_V1, lg_V2, MDVEC, nAS, nIS, NOFF, NSCT
+  integer(kind=iwp) :: iCase, IIEND, IISTA, iSym, lg_V1, lg_V2, MDVEC, nAS, nIS, NSCT
   real(kind=wp), allocatable :: W1(:), W2(:)
 
   HDotWW(:,:) = Zero
@@ -902,21 +903,20 @@ subroutine Schur_H_WW_Prepare(iVec,jVec)
       nIS = nISup(iSym,iCase)
       if (NINDEP(iSym,iCase)*nAS*nIS == 0) cycle
       MDVEC = MODVEC(iSym,iCase)
-      call mma_allocate(W1,nAS*nIS,Label='W1')
-      call mma_allocate(W2,nAS*nIS,Label='W2')
-      W1(:) = Zero
-      W2(:) = Zero
+      call mma_allocate(W1,nAS*MDVEC,Label='W1')
+      call mma_allocate(W2,nAS*MDVEC,Label='W2')
       lg_V1 = Schur_H_Handle(iSym,iCase,iVec)
       lg_V2 = Schur_H_Handle(iSym,iCase,jVec)
-      if (lg_V1 /= 0) call RHS_GET(nAS,nIS,lg_V1,W1)
-      if (lg_V2 /= 0) call RHS_GET(nAS,nIS,lg_V2,W2)
-      call GASync()
       do IISTA=1,nIS,MDVEC
         IIEND = min(IISTA-1+MDVEC,nIS)
         NSCT = nAS*(1+IIEND-IISTA)
-        NOFF = nAS*(IISTA-1)
-        HDotWW(iSym,iCase) = HDotWW(iSym,iCase)+DDot_(NSCT,W1(NOFF+1:),1,W2(NOFF+1:),1)
+        W1(:) = Zero
+        W2(:) = Zero
+        if (lg_V1 /= 0) call Get_Cols(lg_V1,nAS,IISTA,IIEND,W1)
+        if (lg_V2 /= 0) call Get_Cols(lg_V2,nAS,IISTA,IIEND,W2)
+        HDotWW(iSym,iCase) = HDotWW(iSym,iCase)+DDot_(NSCT,W1,1,W2,1)
       end do
+      call GASync()
       call mma_deallocate(W1)
       call mma_deallocate(W2)
     end do
@@ -924,6 +924,28 @@ subroutine Schur_H_WW_Prepare(iVec,jVec)
   HDotWW_Set = .true.
 
 end subroutine Schur_H_WW_Prepare
+
+subroutine Get_Cols(lg,nAS,jLo,jHi,W)
+  ! Copy columns jLo..jHi of the RHS array lg (nAS rows; a global array in parallel runs, one-sided get) to W.
+  ! lg        in   handle (RHS_ALLO)
+  ! nAS       in   number of rows
+  ! jLo, jHi  in   first and last column
+  ! W         out  the columns, nAS x (jHi-jLo+1)
+
+  use fake_GA, only: GA_Arrays
+
+  integer(kind=iwp), intent(in) :: lg, nAS, jLo, jHi
+  real(kind=wp), intent(out) :: W(nAS*(jHi-jLo+1))
+
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    call GA_Get(lg,1,nAS,jLo,jHi,W,nAS)
+    return
+  end if
+# endif
+  W(:) = GA_Arrays(lg)%A(nAS*(jLo-1)+1:nAS*jHi)
+
+end subroutine Get_Cols
 
 function Schur_H_WW_Dot(iSym,iCase)
   ! The case-H term of MKWWOPH for block (iSym,iCase), formed by Schur_H_WW_Prepare (parallel runs).
