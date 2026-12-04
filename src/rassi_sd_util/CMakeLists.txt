@@ -17,7 +17,10 @@ set (sources
      hshini.F90
      hshput.F90
      mkconf.F90
+     mkdchs.F90
      mkdysorb.F90
+     mkrtdm2.F90
+     mktdm2.F90
      mkvertab.F90
      morsann.F90
      morscre.F90
@@ -55,6 +58,9 @@ set (sources
      prsstab.F90
      prwvf.F90
      rassi_sd_data.F90
+     rassi_sd_free.F90
+     rassi_sd_tables.F90
+     sd_tdm1_spin.F90
      sdchs.F90
      sgmop.F90
      spind2.F90

@@ -997,7 +997,13 @@ Keywords
   :math:`\hat{H}_0` is used, also with :kword:`MAXIter` = 0 (diagonal CASPT2); PC-/SC-NEVPT2 never runs the Schur
   solver (:kword:`MAXIter` is 0 with the Dyall :math:`\hat{H}_0`), so :kword:`HDIRect` is not applied there; and two copies
   (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory
-  (per process in parallel runs, where the amplitudes are distributed over the processes).
+  (per process in parallel runs, where the amplitudes are distributed over the processes), and in the limit
+  set by :kword:`HDMAx`. For energies (also MS-, XMS- and RMS-CASPT2, but not with gradients or :kword:`PROP`)
+  with RI/CD integrals and the default right-hand side algorithm (not :kword:`RHSDirect`), case H that does not fit
+  is instead split into chunks (column ranges of its symmetry blocks) that are kept in memory one batch at a time;
+  its right-hand side is then formed again for every pass over case H, which costs some time and the reading of the
+  Cholesky vectors and of the cases coupled to case H, but no disk storage of case H. The smallest chunk is one
+  column; if that does not fit, case H is stored on disk.
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
   A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
   as well, also in a later CASPT2 call that reuses the first pass (another root, or a :kword:`NAC`): if that is not possible
@@ -1010,6 +1016,22 @@ Keywords
               With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
               and amplitudes are kept in memory (energies, also with properties, and analytic
               gradients, also multi-state; serial and parallel).
+              </HELP>
+              </KEYWORD>
+
+:kword:`HDMAx`
+  With :kword:`HDIRect`: on the next line, the maximum memory in MB (per process in parallel runs) for the copies of
+  case H that :kword:`HDIRect` keeps in memory. The value must be a positive integer. Without the keyword the limit is
+  half of the available memory. For energies (see :kword:`HDIRect`) case H that does not fit in the limit is split into
+  chunks; for gradients, :kword:`PROP`, and other integrals or right-hand side algorithms, it is stored on disk
+  instead, with a message, as when it does not fit in the available memory.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDMAX" APPEAR="Case H memory limit (MB)" KIND="INT" LEVEL="ADVANCED" MIN_VALUE="1">
+              %%Keyword: HDMax <advanced>
+              <HELP>
+              With HDIRect: maximum memory in MB (per process) for case H in memory; for energies
+              with RI/CD integrals, case H that does not fit is split into chunks, otherwise it is
+              stored on disk.
               </HELP>
               </KEYWORD>
 

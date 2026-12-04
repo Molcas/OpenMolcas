@@ -81,9 +81,6 @@ set (sources
      oneint_interfaces.F90
      p_int.F90
      p_mem.F90
-     pam2.F90
-     pam2int.F90
-     pam2mem.F90
      pot_nuc.F90
      potint.F90
      prjint.F90

@@ -33,7 +33,8 @@ subroutine ener(h1,TwoHam,D,RepNuc,nh1,First,Dff,D_Tot,Grid,nGrid_,DipMom,EField
 !              March 2000                                              *
 !***********************************************************************
 
-use Symmetry_Info, only: iChBas, nIrrep
+use Oper_Symmetry, only: iChCart, iSymCrd, iSymOrb
+use Symmetry_Info, only: nIrrep
 use Basis_Info, only: nBas
 use Gateway_global, only: PrPrt
 use Integral_Interfaces, only: int_kernel, int_mem, OneEl_Integrals
@@ -49,8 +50,7 @@ real(kind=wp), intent(inout) :: h1(nh1), TwoHam(nh1), RepNuc
 real(kind=wp), intent(in) :: D(nh1), D_tot(nh1), Grid(3,nGrid_), DipMom(3,nGrid_), EField(4,nGrid_), DipEff(nGrid_), &
                              PolEff(nPolComp,nGrid_), Cord(3,MaxAto), Z_Nuc(MaxAto), pField(4,nGrid_), tmpF(4,nGrid_)
 logical(kind=iwp), intent(in) :: First, Dff
-integer(kind=iwp) :: iComp, iGrid, ip, iSmLbl, iSym, iSymC, iSymX, iSymXY, iSymXZ, iSymY, iSymYZ, iSymZ, iSyXYZ, ix, ixyz, iy, iz, &
-                     MltLbl, n_Int, nComp, nOrdOp
+integer(kind=iwp) :: iComp, iGrid, ip, iSmLbl, MltLbl, n_Int, nComp, nOrdOp
 real(kind=wp) :: ag, AGSum, Alfa, CCoor(3), dX, dY, dZ, EDip2, EElDip, EF_Grid(3), EInt, Emx, ENucDip, ESelf, ESimple, Ex, FDD, &
                  FTot, FTot2, fX, fY, fZ, PFx, PFy, PFz, RepHlp, RHrmt, Sig, x
 logical(kind=iwp) :: NonEq, Save_tmp
@@ -62,7 +62,7 @@ integer(kind=iwp), allocatable :: ips(:), kOper(:), lOper(:)
 real(kind=wp), allocatable :: C_Coor(:,:), Integrals(:)
 procedure(int_kernel) :: EFInt
 procedure(int_mem) :: EFMem
-integer(kind=iwp), external :: IrrFnc, n2Tri
+integer(kind=iwp), external :: n2Tri
 
 !                                                                      *
 !***********************************************************************
@@ -193,13 +193,6 @@ rHrmt = One
 nOrdOp = 1
 nComp = 3
 Sig = -One
-iSymX = IrrFnc(1)
-iSymY = IrrFnc(2)
-iSymZ = IrrFnc(4)
-iSymXY = IrrFnc(3)
-iSymXZ = IrrFnc(5)
-iSymYZ = IrrFnc(6)
-iSyXYZ = IrrFnc(7)
 
 call mma_allocate(ips,nComp,Label='ips')
 call mma_allocate(lOper,nComp,Label='lOper')
@@ -213,30 +206,13 @@ RepHlp = Zero
 do iGrid=1,nGrid_
   write(Label,'(A,I5)') 'EF ',iGrid
   CCoor(:) = Grid(:,iGrid)
-  iSymC = 1
-  if (Ccoor(1) /= Zero) iSymC = ibset(iSymC,iSymX)
-  if (Ccoor(2) /= Zero) iSymC = ibset(iSymC,iSymY)
-  if (Ccoor(3) /= Zero) iSymC = ibset(iSymC,iSymZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero)) iSymC = ibset(iSymC,iSymXY)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ibset(iSymC,iSymXZ)
-  if ((Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ibset(iSymC,iSymYZ)
-  if ((Ccoor(1) /= Zero) .and. (Ccoor(2) /= Zero) .and. (Ccoor(3) /= Zero)) iSymC = ibset(iSymC,iSyXYZ)
+  ! Field component k transforms as (r-C)_k, times the irreps of the
+  ! images of the grid point C (see Oper_Symmetry)
 
-  iComp = 0
-  do ix=nOrdOp,0,-1
-    do iy=nOrdOp-ix,0,-1
-      iComp = iComp+1
-      iz = nOrdOp-ix-iy
-      ixyz = 0
-      if (mod(ix,2) /= 0) ixyz = ibset(ixyz,0)
-      if (mod(iy,2) /= 0) ixyz = ibset(ixyz,1)
-      if (mod(iz,2) /= 0) ixyz = ibset(ixyz,2)
-      iSym = 2**IrrFnc(ixyz)
-      if (Ccoor(iComp) /= Zero) iSym = ibset(iSym,0)
-      lOper(iComp) = MltLbl(iSymC,iSym)
-      kOper(iComp) = iChBas(iComp+1)
-      C_Coor(:,iComp) = Ccoor(:)
-    end do
+  do iComp=1,nComp
+    lOper(iComp) = MltLbl(iSymOrb(Ccoor),iSymCrd(iComp,Ccoor))
+    kOper(iComp) = iChCart(iComp)
+    C_Coor(:,iComp) = Ccoor(:)
   end do
 
   call OneEl_Integrals(EFInt,EFMem,Label,ips,lOper,nComp,C_Coor,nOrdOp,rHrmt,kOper,Integrals)

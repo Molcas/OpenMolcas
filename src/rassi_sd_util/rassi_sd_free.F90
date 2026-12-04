@@ -8,16 +8,24 @@
 ! For more details see the full text of the license in the file        *
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
+subroutine RASSI_SD_Free()
+! Free the determinant structures of the two RASSI wave functions
+! (made by RASSI_SD_Tables).
 
-module PAM2
-
-use Definitions, only: iwp
+use RASSI_SD_Data, only: CNFTAB1, CNFTAB2, FSBTAB1, FSBTAB2, REST1, REST2, SPNTAB1, SPNTAB2, TRANS1, TRANS2
+use stdalloc, only: mma_deallocate
 
 implicit none
-private
 
-integer(kind=iwp) :: iPAMCount = 0, iPAMPrim = 0, kCnttpPAM = 0
+call mma_deallocate(TRANS2)
+call mma_deallocate(TRANS1)
+call mma_deallocate(SPNTAB1)
+call mma_deallocate(SPNTAB2)
+call mma_deallocate(REST2)
+call mma_deallocate(REST1)
+call mma_deallocate(CNFTAB2)
+call mma_deallocate(CNFTAB1)
+call mma_deallocate(FSBTAB2)
+call mma_deallocate(FSBTAB1)
 
-public :: iPAMcount, iPAMPrim, kCnttpPAM
-
-end module PAM2
+end subroutine RASSI_SD_Free

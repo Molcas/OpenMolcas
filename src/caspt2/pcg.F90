@@ -25,7 +25,7 @@ use caspt2_global, only: do_grad, EMP2, imag_shift, iPrGlb, LISTS, nStpGrd, real
 use PrintLevel, only: TERSE, USUAL
 use EQSOLV, only: iCaseH1, iCaseH2, iRHS, iVecc2, iVecX, NLSTOT
 use IO_Stamp_Mod, only: IO_Stamp
-use Schur_Solver, only: DirectH, HDot_BX, HDot_XDX, HDot_XX, Schur_H_Dots, Schur_Sigma
+use Schur_Solver, only: DirectH, HDot_BX, HDot_XD0X, HDot_XDX, HDot_XX, Schur_H_Dots, Schur_Sigma
 use caspt2_module, only: Cases, DeNorm, E2Corr, E2Tot, ERef, HZERO, IfChol, MaxIt, MxCase, nSym, rNorm
 use SC_NEVPT2, only: Do_SC, ECORR_SC, OVLAPS_SC
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -88,7 +88,7 @@ sigma_p_epsilon = Zero
 if (DirectH) then
   call Schur_Sigma(IVECX,IVECT,RROnly=.true.)
   XDX0(:,:) = Zero
-  call Schur_H_Dots(HDot_XDX,XDX0)
+  call Schur_H_Dots(HDot_XD0X,XDX0)
 else
   call SIGMA_CASPT2(One,Zero,IVECX,IVECT)
 end if
