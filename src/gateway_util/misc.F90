@@ -73,7 +73,7 @@ do jCnttp=1,nCnttp
       if (Shells(jSh)%Prjct) kCmp = 2*iAng+1
 
       if (Shells(jSh)%nBasis /= 0) then
-        if (Shells(jSh)%Aux) then
+        if (Shells(jSh)%Aux .or. Shells(jSh)%ABS) then   ! ABS SOs are numbered with the auxiliary ones
           iBas_Aux = iBas_Aux+Shells(jSh)%nBasis*kCmp*nIrrep/dc(mdc)%nStab
         else if (Shells(jSh)%Frag) then
           iBas_Frag = iBas_Frag+Shells(jSh)%nBasis*kCmp*nIrrep/dc(mdc)%nStab

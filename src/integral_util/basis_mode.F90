@@ -16,12 +16,14 @@ use Definitions, only: iwp
 implicit none
 private
 
+! ABS_Mode, With_ABS_Mode: F12 auxiliary basis (ABS) shells only, and
+! valence + ABS shells (no RI auxiliary or fragment shells)
 integer(kind=iwp), parameter :: Valence_Mode = 0, Auxiliary_Mode = 1, Fragment_Mode = 2, With_Auxiliary_Mode = 3, &
-                                With_Fragment_Mode = 4, All_Mode = 5
+                                With_Fragment_Mode = 4, All_Mode = 5, ABS_Mode = 6, With_ABS_Mode = 7
 integer(kind=iwp) :: Basis_Mode, kCnttp, lCnttp
 logical(kind=iwp) :: Atomic
 
-public :: All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, lCnttp, Valence_Mode, With_Auxiliary_Mode, &
-          With_Fragment_Mode
+public :: ABS_Mode, All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, lCnttp, Valence_Mode, With_ABS_Mode, &
+          With_Auxiliary_Mode, With_Fragment_Mode
 
 end module BasisMode
