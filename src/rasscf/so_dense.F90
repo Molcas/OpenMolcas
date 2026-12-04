@@ -247,10 +247,10 @@ subroutine SO_Orbitals(CMO,FI_AO)
   !> A and the exact Hessian between active rotations (SO_HessVec_Mixed,
   !> SO_Hess_Diag), not for WMK.
   real(kind=wp), intent(in), optional :: FI_AO(nTot1)
-  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, iSymK, iSymL, iSymR, iSymS, k, kg, ks, l, lg, ls, MaxOrb, nR, &
-                       nSlot, s
+  integer(kind=iwp) :: i, iComp, iOff(8), iOpt, iRc, iSyLbl, iSym, kg, nSlot
+  logical(kind=iwp) :: Use_JK2
   character(len=8) :: Label
-  real(kind=wp), allocatable :: Blk(:), HAO(:)
+  real(kind=wp), allocatable :: HAO(:), Res(:)
 
   iOff(1) = 0
   do iSym=2,nSym
@@ -270,43 +270,17 @@ subroutine SO_Orbitals(CMO,FI_AO)
   JM(:,:,:,:) = Zero
   KM(:,:,:,:) = Zero
 
-  call SO_Transform(CMO)
-  MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
-  ! one irrep block (r,s), contiguous: SO_Get_J/K take it as explicit-shape (nR,nS)
-  call mma_allocate(Blk,MaxOrb**2,Label='Blk')
-  do kg=1,nOcc
-    k = Occ(kg)
-    iSymK = SymOf(k)
-    do lg=1,nOcc
-      l = Occ(lg)
-      iSymL = SymOf(l)
-      ks = Slot(k)
-      ls = Slot(l)
-      if (ks*ls == 0) cycle
-      do iSymR=1,nSym
-        ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
-        iSymS = Mul(Mul(iSymK,iSymL),iSymR)
-        if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
-          call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
-          nR = nOrbSO(iSymR)
-          do s=1,nOrbSO(iSymS)
-            JM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
-          end do
-        end if
-        ! K^kl_rs = (rk|sl): Sym(r) x Sym(k) = Sym(s) x Sym(l)
-        iSymS = Mul(Mul(iSymR,iSymK),iSymL)
-        if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
-          call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
-          nR = nOrbSO(iSymR)
-          do s=1,nOrbSO(iSymS)
-            KM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
-          end do
-        end if
-      end do
-    end do
-  end do
-  call mma_deallocate(Blk)
-  call SO_Integrals_Free()
+  ! compact mode with Cholesky/RI: J^tu, K^tu of the active pairs from Fock_Build (Ext_IntJK2,
+  ! JK2_Pairs_All), no MO transformation. Otherwise the transform.
+  Use_JK2 = .false.
+  if (Compact) then
+    call SO_JK2_Res(CMO,Res,Use_JK2)
+    if (Use_JK2) then
+      call SO_JK2_Fill(Res,iOff)
+      call mma_deallocate(Res)
+    end if
+  end if
+  if (.not. Use_JK2) call SO_Transformed_JK()
 
   ! one-electron Hamiltonian in the MO basis
   call mma_allocate(HAO,nTot1+4,Label='HAO')
@@ -336,6 +310,49 @@ subroutine SO_Orbitals(CMO,FI_AO)
 
   contains
 
+  !> J^kl, K^kl of the occupied (compact: active) pairs from the MO transformation (SO_Integrals)
+  subroutine SO_Transformed_JK()
+    integer(kind=iwp) :: iSymK, iSymL, iSymR, iSymS, k, kg, ks, l, lg, ls, MaxOrb, nR, s
+    real(kind=wp), allocatable :: Blk(:)
+    call SO_Transform(CMO)
+    MaxOrb = max(1,maxval(nOrbSO(1:nSym)))
+    ! one irrep block (r,s), contiguous: SO_Get_J/K take it as explicit-shape (nR,nS)
+    call mma_allocate(Blk,MaxOrb**2,Label='Blk')
+    do kg=1,nOcc
+      k = Occ(kg)
+      iSymK = SymOf(k)
+      do lg=1,nOcc
+        l = Occ(lg)
+        iSymL = SymOf(l)
+        ks = Slot(k)
+        ls = Slot(l)
+        if (ks*ls == 0) cycle
+        do iSymR=1,nSym
+          ! J^kl_rs = (rs|kl): Sym(r) x Sym(s) = Sym(k) x Sym(l)
+          iSymS = Mul(Mul(iSymK,iSymL),iSymR)
+          if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
+            call SO_Get_J(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
+            nR = nOrbSO(iSymR)
+            do s=1,nOrbSO(iSymS)
+              JM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
+            end do
+          end if
+          ! K^kl_rs = (rk|sl): Sym(r) x Sym(k) = Sym(s) x Sym(l)
+          iSymS = Mul(Mul(iSymR,iSymK),iSymL)
+          if ((nOrbSO(iSymR) > 0) .and. (nOrbSO(iSymS) > 0)) then
+            call SO_Get_K(iSymR,iSymS,iSymK,iSymL,k-iOff(iSymK),l-iOff(iSymL),Blk)
+            nR = nOrbSO(iSymR)
+            do s=1,nOrbSO(iSymS)
+              KM(iOff(iSymR)+1:iOff(iSymR)+nR,iOff(iSymS)+s,ks,ls) = Blk((s-1)*nR+1:s*nR)
+            end do
+          end if
+        end do
+      end do
+    end do
+    call mma_deallocate(Blk)
+    call SO_Integrals_Free()
+  end subroutine SO_Transformed_JK
+
   !> M = C^T A C per irrep for the AO matrix A (triangular per irrep, nTot1)
   subroutine To_MO(A,M)
     real(kind=wp), intent(in) :: A(nTot1)
@@ -363,6 +380,126 @@ subroutine SO_Orbitals(CMO,FI_AO)
   end subroutine To_MO
 
 end subroutine SO_Orbitals
+
+!> J^tu_pq = (pq|tu) and K^tu_pq = (pt|qu) of all active pairs t <= u (also sym(t) /= sym(u)) for
+!> the orbitals CMO, from one Fock_Build call (Ext_IntJK2, JK2_Pairs_All; Cholesky/RI only).
+!> Res: the result of the extra (layout: Cho_JK2 module header; read by SO_JK2_Fill), allocated
+!> here when Ok. Ok = .false. without Cholesky/RI, when the extra cannot be formed (memory) or
+!> when Fock_Build fails; the caller then uses the MO transformation.
+subroutine SO_JK2_Res(CMO,Res,Ok)
+  use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, Fock_OK, &
+                          Fock_Opt, JK2_Pairs_All
+  use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot2
+  real(kind=wp), intent(in) :: CMO(nTot2)
+  real(kind=wp), allocatable, target, intent(out) :: Res(:)
+  logical(kind=iwp), intent(out) :: Ok
+  integer(kind=iwp) :: iC, iS, n, nA(8), p, rc, t
+  real(kind=wp) :: cJ(1,1), cK(1,1)
+  logical(kind=iwp) :: Use_Cho
+  type(DSBA_Type), target :: AC, DZ, FZ(1), PC
+  type(Fock_Dens) :: FD(1)
+  type(Fock_Extra) :: Ext(1)
+
+  Ok = .false.
+  call DecideOnCholesky(Use_Cho)
+  if (.not. Use_Cho) return
+  nA(:) = 0
+  nA(1:nSym) = nAsh(1:nSym)
+  ! P = all orbitals 1..nOrbSO, A = the active orbitals (rows), a zero density: only the extra
+  call Allocate_DT(PC,nBas,nOrbSO,nSym)
+  call Allocate_DT(AC,nA,nBas,nSym)
+  call Allocate_DT(DZ,nBas,nBas,nSym,aCase='TRI')
+  call Allocate_DT(FZ(1),nBas,nBas,nSym,aCase='TRI')
+  iC = 0
+  do iS=1,nSym
+    do p=1,nOrbSO(iS)
+      PC%SB(iS)%A2(:,p) = CMO(iC+(p-1)*nBas(iS)+1:iC+p*nBas(iS))
+    end do
+    do t=1,nA(iS)
+      AC%SB(iS)%A2(t,:) = CMO(iC+(nFro(iS)+nIsh(iS)+t-1)*nBas(iS)+1:iC+(nFro(iS)+nIsh(iS)+t)*nBas(iS))
+    end do
+    DZ%SB(iS)%A1(:) = Zero
+    FZ(1)%SB(iS)%A1(:) = Zero
+    iC = iC+nBas(iS)**2
+  end do
+  call Fock_Dens_Set(FD(1),1,nBas,rc,DAO=DZ)
+  cJ(:,:) = Zero
+  cK(:,:) = Zero
+  Ext(1)%Kind = Ext_IntJK2
+  Ext(1)%P => PC
+  Ext(1)%A => AC
+  Ext(1)%nP(1:nSym) = nOrbSO(1:nSym)
+  Ext(1)%nA(:) = nA(:)
+  Ext(1)%Pairs = JK2_Pairs_All
+  n = Fock_Extra_Size(Ext(1))
+  if ((n >= 0) .and. (rc == Fock_OK)) then
+    call mma_allocate(Res,n,Label='JK2Res')
+    Ext(1)%Res => Res
+    call Fock_Build(rc,FD,FZ,cJ,cK,Fock_Opt(Backend=Fock_ChoLK),Ext)
+    Ok = (rc == Fock_OK)
+    if (.not. Ok) call mma_deallocate(Res)
+  end if
+  call Deallocate_DT(PC)
+  call Deallocate_DT(AC)
+  call Deallocate_DT(DZ)
+  call Deallocate_DT(FZ(1))
+end subroutine SO_JK2_Res
+
+!> J^tu, K^tu from the result of SO_JK2_Res into JM, KM, in both slot orders: J^ut = J^tu,
+!> K^ut = (K^tu)^T. Res is walked in the order of its layout (Cho_JK2 module header): sym(u), then
+!> sym(t) <= sym(u), then u, then t (t <= u when the irreps are equal); per pair the J block, then
+!> the K block, each over sym(p) with sym(q) = sym(p) x sym(t) x sym(u)
+subroutine SO_JK2_Fill(Res,iOff)
+  use SO_Integrals, only: nOrbSO
+  use Orbital_Spaces, only: nAsh, nFro, nIsh, nSym
+  use Symmetry_Info, only: Mul
+  real(kind=wp), intent(in) :: Res(*)
+  integer(kind=iwp), intent(in) :: iOff(8)
+  integer(kind=iwp) :: iR, nP, nT, p0, q, q0, sp, sq, st, Stu, su, t, tg, u, ug
+
+  iR = 0
+  do su=1,nSym
+    do st=1,su
+      Stu = Mul(st,su)
+      do u=1,nAsh(su)
+        nT = nAsh(st)
+        if (st == su) nT = u
+        do t=1,nT
+          ! t, u are active orbitals (Typ_Act): Slot = ActOf > 0 in the compact mode
+          tg = Slot(iOff(st)+nFro(st)+nIsh(st)+t)
+          ug = Slot(iOff(su)+nFro(su)+nIsh(su)+u)
+          ! J^tu_pq = (pq|tu)
+          do sp=1,nSym
+            sq = Mul(sp,Stu)
+            nP = nOrbSO(sp)
+            p0 = iOff(sp)
+            q0 = iOff(sq)
+            do q=1,nOrbSO(sq)
+              JM(p0+1:p0+nP,q0+q,tg,ug) = Res(iR+(q-1)*nP+1:iR+q*nP)
+              JM(p0+1:p0+nP,q0+q,ug,tg) = Res(iR+(q-1)*nP+1:iR+q*nP)
+            end do
+            iR = iR+nP*nOrbSO(sq)
+          end do
+          ! K^tu_pq = (pt|qu)
+          do sp=1,nSym
+            sq = Mul(sp,Stu)
+            nP = nOrbSO(sp)
+            p0 = iOff(sp)
+            q0 = iOff(sq)
+            do q=1,nOrbSO(sq)
+              KM(p0+1:p0+nP,q0+q,tg,ug) = Res(iR+(q-1)*nP+1:iR+q*nP)
+              KM(q0+q,p0+1:p0+nP,ug,tg) = Res(iR+(q-1)*nP+1:iR+q*nP)
+            end do
+            iR = iR+nP*nOrbSO(sq)
+          end do
+        end do
+      end do
+    end do
+  end do
+
+end subroutine SO_JK2_Fill
 
 !> FA, A and the energies from the integrals and the current densities
 subroutine SO_Derived()
