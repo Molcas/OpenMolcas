@@ -46,9 +46,9 @@ real(kind=wp), allocatable :: CO(:,:), I1(:,:,:,:), I2(:,:,:,:)
 ! F12_Block then use three-center integrals (robust fit for F12 kernels)
 logical(kind=iwp) :: F12_Use_DF = .false.
 
-! Act_Q1 is public only because it is passed as an actual argument (older
-! gfortran flags it as unused otherwise)
-public :: Act_Q1, F12_Block, F12_Block_Sym, F12_Make_I2, F12_Transform_Free, F12_Use_DF, I2
+! Act_Q1 and F12_Store_Q1 are public only because they are passed as actual
+! arguments (older gfortran flags them as unused otherwise)
+public :: Act_Q1, F12_Block, F12_Block_Sym, F12_Make_I2, F12_Store_Q1, F12_Transform_Free, F12_Use_DF, I2
 
 contains
 
