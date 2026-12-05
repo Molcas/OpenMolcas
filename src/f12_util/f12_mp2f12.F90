@@ -831,7 +831,8 @@ subroutine F12_MP2F12_Energy(nFro,EF12,ESingles,FockDev)
     FC(:,:) = FP(nO+1:nP,nO+1:nP)
     call F12_Syev(FC,EvC)
     call mma_allocate(FiA,nO,nC,label='FiA')
-    call F12_DGEMM('N','N',FP(1:nO,nO+1:nP),FC,FiA)
+    ! FP(1:nO,nO+1:nP) through the leading dimension of FP (no copy)
+    call dgemm_('N','N',nO,nC,nC,One,FP(:,nO+1:nP),size(FP,1),FC,nC,Zero,FiA,nO)
     do aa=1,nC
       do ii=1,nO
         ES = ES+Two*FiA(ii,aa)**2/(FP(ii,ii)-EvC(aa))

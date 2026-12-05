@@ -79,12 +79,12 @@ subroutine F12_Make_CABS(SU,ThrLD,SigMin,SigMax,LamMin)
     nRI(j) = 0
     if (n == 0) cycle
     ! 1. orthonormal RI space
-    call SymOrth(SU(o+1:o+n,o+1:o+n),n,ThrLD,X,nRj,Lam)
+    call SymOrth(SU(o+1:o+n,o+1:o+n),ThrLD,X,nRj,Lam)
     LamMin = min(LamMin,Lam)
     nRI(j) = nRj
     ! 2. orthonormal OBS
     if (nO > 0) then
-      call SymOrth(SU(o+1:o+nO,o+1:o+nO),nO,ThrLD,Y,nOr,Lam)
+      call SymOrth(SU(o+1:o+nO,o+1:o+nO),ThrLD,Y,nOr,Lam)
     else
       nOr = 0
     end if
@@ -132,16 +132,18 @@ subroutine F12_Make_CABS(SU,ThrLD,SigMin,SigMax,LamMin)
 end subroutine F12_Make_CABS
 
 ! Canonical orthonormalization: X = U lambda^(-1/2) for lambda > Thr
-subroutine SymOrth(A,n,Thr,X,nKeep,LamMin)
+! A(n,n): metric (assumed shape: callers pass irrep blocks of a larger
+! matrix, which are copied into U here without an array temporary)
+subroutine SymOrth(A,Thr,X,nKeep,LamMin)
 
-  integer(kind=iwp), intent(in) :: n
-  real(kind=wp), intent(in) :: A(n,n), Thr
+  real(kind=wp), intent(in) :: A(:,:), Thr
   real(kind=wp), allocatable, intent(out) :: X(:,:)
   integer(kind=iwp), intent(out) :: nKeep
   real(kind=wp), intent(out) :: LamMin
-  integer(kind=iwp) :: i, k
+  integer(kind=iwp) :: i, k, n
   real(kind=wp), allocatable :: U(:,:), W(:)
 
+  n = size(A,1)
   call mma_allocate(U,n,n,label='U')
   call mma_allocate(W,n,label='W')
   U(:,:) = A(:,:)
@@ -202,8 +204,8 @@ end subroutine SVD_Left
 ! identical counts of the values kept by a threshold).
 subroutine F12_Syev(A,W)
 
-  real(kind=wp), intent(inout) :: A(:,:)
-  real(kind=wp), intent(out) :: W(:)
+  real(kind=wp), contiguous, intent(inout) :: A(:,:)
+  real(kind=wp), contiguous, intent(out) :: W(:)
   integer(kind=iwp) :: info, lWork, n
   real(kind=wp) :: wq(1)
   real(kind=wp), allocatable :: Work(:)
@@ -226,8 +228,8 @@ end subroutine F12_Syev
 subroutine F12_DGEMM(TA,TB,A,B,C,Add)
 
   character, intent(in) :: TA, TB
-  real(kind=wp), intent(in) :: A(:,:), B(:,:)
-  real(kind=wp), intent(inout) :: C(:,:)
+  real(kind=wp), contiguous, intent(in) :: A(:,:), B(:,:)
+  real(kind=wp), contiguous, intent(inout) :: C(:,:)
   logical(kind=iwp), intent(in), optional :: Add
   integer(kind=iwp) :: k
   real(kind=wp) :: Beta

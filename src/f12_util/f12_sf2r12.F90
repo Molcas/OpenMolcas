@@ -580,7 +580,7 @@ subroutine F12_SF2R12_Energy(nI,nOrb,nP,lCorr,G1,G2,R,Goo,Gai,Y,X2,Tau,F,K,EV,EB
       ! Pm((p,q,P'),Q') = sum_Q H2((p,q,P'),Q) M2x(Q,Q') (no copy for M2x = 1)
       if (.not. Eye2) then
         call mma_allocate(Pm,ii*nk,l2,label='Pm')
-        call F12_DGEMM('N','N',H2,M2x(a2:b2,c2:d2),Pm)
+        call dgemm_('N','N',ii*nk,l2,m2_,One,H2,ii*nk,M2x(a2,c2),nP,Zero,Pm,ii*nk)
         call mma_deallocate(H2)
       end if
       call mma_allocate(Lb,ii,nk*l2,label='Lb')
@@ -1403,10 +1403,12 @@ subroutine F12_G_Fock_Delta(GFock,nActG,nI,nP,lCorr,D1F,CI,CP,dFG)
     Tw(m_,m_) = Two+Tw(m_,m_)
   end do
   ! DD = D(2-D) (symmetrized against rounding), as a density over CI_
+  call mma_allocate(S1,nAc,nAc,label='GS1')
+  call mma_allocate(S2,nAc,nAc,label='GS2')
   call mma_allocate(DDf,nI,nI,label='GDDf')
   DDf(:,:) = Zero
-  call F12_DGEMM('N','N',Da,Tw,DDf(a0+1:nI,a0+1:nI))
-  DDf(a0+1:nI,a0+1:nI) = Half*(DDf(a0+1:nI,a0+1:nI)+transpose(DDf(a0+1:nI,a0+1:nI)))
+  call F12_DGEMM('N','N',Da,Tw,S1)
+  DDf(a0+1:nI,a0+1:nI) = Half*(S1(:,:)+transpose(S1(:,:)))
   ! F12_Make_I2: FK = 1/2 sum_tu DD_tu (ct|ud) = A of newfock.F90 (its
   ! XMAT loop runs over r >= s with the diagonal halved: 1/2 sum_rs)
   call mma_allocate(AU,nUT,nUT,label='GAU')
@@ -1416,8 +1418,6 @@ subroutine F12_G_Fock_Delta(GFock,nActG,nI,nP,lCorr,D1F,CI,CP,dFG)
   call mma_allocate(AP,nP,nP,label='GAP')
   call F12_Sandw(AU,CP,nP,AP)
   call mma_deallocate(AU)
-  call mma_allocate(S1,nAc,nAc,label='GS1')
-  call mma_allocate(S2,nAc,nAc,label='GS2')
   select case (GFock)
     case ('G1')
       ! active-inactive: - (2-D) A(act,inact)
@@ -1432,7 +1432,8 @@ subroutine F12_G_Fock_Delta(GFock,nActG,nI,nP,lCorr,D1F,CI,CP,dFG)
         dFG(n_,nI+1:nP) = dFG(nI+1:nP,n_)
       end do
       ! active-active: - 1/2 (D A (2-D) + transpose)
-      call F12_DGEMM('N','N',Da,AP(a0+1:nI,a0+1:nI),S1)
+      S2(:,:) = AP(a0+1:nI,a0+1:nI)
+      call F12_DGEMM('N','N',Da,S2,S1)
       call F12_DGEMM('N','N',S1,Tw,S2)
       dFG(a0+1:nI,a0+1:nI) = -Half*(S2(:,:)+transpose(S2(:,:)))
       ! external-active: - A(ext,act) D
@@ -1459,7 +1460,8 @@ subroutine F12_G_Fock_Delta(GFock,nActG,nI,nP,lCorr,D1F,CI,CP,dFG)
         end if
       end do
       call F12_DGEMM('N','T',Ev,S1,Sel)
-      call F12_DGEMM('N','N',Sel,AP(a0+1:nI,a0+1:nI),S1)
+      S2(:,:) = AP(a0+1:nI,a0+1:nI)
+      call F12_DGEMM('N','N',Sel,S2,S1)
       call F12_DGEMM('N','N',S1,Sel,S2)
       dFG(a0+1:nI,a0+1:nI) = -S2(:,:)
       call mma_deallocate(Sel)

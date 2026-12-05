@@ -37,6 +37,7 @@ use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use Gateway_Info, only: CutInt, ThrInt
 use Int_Options, only: Disc, Disc_Mx, DoFock, DoIntegrals, ExFac, FckNoClmb, FckNoExch, Init_Int_Options, PreSch, Thize
 use Integral_interfaces, only: Int_PostProcess, int_wrout
+use k2_arrays, only: DeDe
 use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
@@ -60,7 +61,8 @@ real(kind=wp) :: TimDF(5) = Zero
 ! F12_DF_CloseK2 (F12_DF_Free, and before any other Setup_Ints caller).
 ! KerIsCoul: the current kernel is the Coulomb operator (AHK = AHg).
 ! TwoCenter: the current pass computes two-center integrals (P|K|Q) only (Act_DF).
-logical(kind=iwp) :: B3Kept = .false., K2Open = .false., KerIsCoul = .true., TwoCenter = .false.
+! OwnDeDe: F12_Int_Open made the dummy DeDe allocation (freed by F12_Int_Close).
+logical(kind=iwp) :: B3Kept = .false., K2Open = .false., KerIsCoul = .true., OwnDeDe = .false., TwoCenter = .false.
 ! PosB(P): row of the auxiliary function P in the batch buffer B3b
 integer(kind=iwp), allocatable :: PosB(:)
 ! metric V^-1/2; A H for Coulomb (kept until F12_DF_Free) and the current
@@ -70,10 +72,10 @@ real(kind=wp), allocatable :: AHalf(:,:), AHg(:,:,:), AHK(:,:,:), B3b(:,:,:), Kt
 ! relative cutoff of the metric eigenvalues; pair screening threshold (overlap estimate)
 real(kind=wp), parameter :: ThrMetric = 1.0e-10_wp, ThrPair = 1.0e-14_wp
 
-! Act_DF is public only because it is passed as an actual argument (older
-! gfortran flags it as unused otherwise)
+! Act_DF and F12_Store_DF are public only because they are passed as actual
+! arguments (older gfortran flags them as unused otherwise)
 public :: Act_DF, F12_Bcast, F12_DF_Block, F12_DF_Block_Sym, F12_DF_CloseK2, F12_DF_Free, F12_DF_JK, F12_DF_Metric, &
-          F12_DF_Prepare, F12_DF_Restrict, F12_GSum, F12_Int_Close, F12_Int_Open, F12_Par, F12_Slice
+          F12_DF_Prepare, F12_DF_Restrict, F12_GSum, F12_Int_Close, F12_Int_Open, F12_Par, F12_Slice, F12_Store_DF
 
 contains
 
@@ -111,8 +113,8 @@ end subroutine F12_DF_Metric
 
 ! Y = Cg1^T CK2 + CK1^T Cg2 - Cg1^T (Kx Cg2)
 subroutine Robust(Cg1,CK1,Cg2,CK2,Kx,Y)
-  real(kind=wp), intent(in) :: Cg1(:,:), CK1(:,:), Cg2(:,:), CK2(:,:), Kx(:,:)
-  real(kind=wp), intent(out) :: Y(:,:)
+  real(kind=wp), contiguous, intent(in) :: Cg1(:,:), CK1(:,:), Cg2(:,:), CK2(:,:), Kx(:,:)
+  real(kind=wp), contiguous, intent(out) :: Y(:,:)
   real(kind=wp), allocatable :: Tm(:,:)
   call F12_DGEMM('T','N',Cg1,CK2,Y)
   call F12_DGEMM('T','N',CK1,Cg2,Y,.true.)
@@ -139,7 +141,7 @@ subroutine F12_DF_JK(CO,nO,D,FJ,FK,AHgIn,JDone)
   logical(kind=iwp) :: DoJ
   real(kind=wp), allocatable :: Fv(:), Hx(:,:,:), w(:), W2(:,:), wK(:), Z(:,:,:)
   real(kind=wp), allocatable, target :: AHl(:,:,:)
-  real(kind=wp), pointer :: AH(:,:,:)
+  real(kind=wp), pointer, contiguous :: AH(:,:,:)
 
   DoJ = .true.
   if (present(JDone)) DoJ = .not. JDone
@@ -361,7 +363,7 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
   integer(kind=iwp) :: m1, m2, nO, nPs, pHi, pLo
   logical(kind=iwp) :: Same
   real(kind=wp), allocatable :: Cg1(:,:), Cg2(:,:), CK1(:,:), CK2(:,:), Kts(:,:), S1(:,:), S2(:,:)
-  real(kind=wp), pointer :: Y(:,:)
+  real(kind=wp), pointer, contiguous :: Y(:,:)
 
   call Tim(0)
   nO = size(AHg,2)
@@ -725,6 +727,12 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
       end do
     end do
   end if
+  ! k2 data of the integral environment first: the batch buffer below is
+  ! sized from the memory left after it
+  if (.not. K2Open) then
+    call Setup_Ints(nSkal,.false.,Zero,.false.,.false.)
+    K2Open = .true.
+  end if
   ! batch buffer: as many auxiliary functions as fit into 1/3 of the memory
   call mma_maxDBLE(MaxMem)
   nB = max(nBMax,min(nXT,(MaxMem/3)/max(1,nUT*nUT)))
@@ -764,10 +772,6 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
   call mma_allocate(Fv,nUT*nUT,label='Fv')
   Fv(:) = Zero
 
-  if (.not. K2Open) then
-    call Setup_Ints(nSkal,.false.,Zero,.false.,.false.)
-    K2Open = .true.
-  end if
   if (UseF12) call F12_Hooks(.true.)
   call CWTime(Cpu0,Wall0)
 
@@ -823,8 +827,9 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
       ! process the batch
       if (present(H)) then
         ! H(P,i,b) = sum_a B3b(p,a,b) CO(a,i)
+        ! (the first k rows of the nB-row slab: leading dimension nB, no copy)
         do ib=1,nUT
-          call F12_DGEMM('N','N',B3b(1:k,:,ib),COm,T(1:k,:))
+          call dgemm_('N','N',k,nO,nUT,One,B3b(:,:,ib),nB,COm,nUT,Zero,T,nB)
           do i=1,nXT
             if (PosB(i) > 0) H(i,:,ib) = H(i,:,ib)+T(PosB(i),:)
           end do
@@ -877,7 +882,10 @@ end subroutine Eval_DF
 ! screening (CutInt = ThrInt = 1e-30, the old values returned in CutSav),
 ! plain integrals (no Fock build, no discarding), Int_PostProcess =>
 ! PostProc, basis mode Mode, iSD set up; F12_Int_Close undoes it (and
-! switches the F12 Rys hooks off if UseF12)
+! switches the F12 Rys hooks off if UseF12).
+! The k2 setup (Setup_Ints -> DrvK2 -> K2Loop) references DeDe even without
+! a Fock build; MBPT2 and CASPT2 have none, so a dummy is allocated here as
+! in Seward and Alaska.
 subroutine F12_Int_Open(PostProc,Mode,CutSav)
   procedure(int_wrout) :: PostProc
   character(len=*), intent(in) :: Mode
@@ -895,6 +903,10 @@ subroutine F12_Int_Open(PostProc,Mode,CutSav)
   Disc_Mx = Zero
   Disc = Zero
   Int_PostProcess => PostProc
+  if (.not. allocated(DeDe)) then
+    call mma_allocate(DeDe,[-1,-1],label='DeDe') ! Dummy allocation
+    OwnDeDe = .true.
+  end if
   call Set_Basis_Mode(Mode)
   call Setup_iSD()
 end subroutine F12_Int_Open
@@ -906,6 +918,10 @@ subroutine F12_Int_Close(UseF12,CutSav)
   call Free_iSD()
   call Init_Int_Options()
   nullify(Int_PostProcess)
+  if (OwnDeDe) then
+    call mma_deallocate(DeDe)
+    OwnDeDe = .false.
+  end if
   if (UseF12) call F12_Hooks(.false.)
   call Set_Basis_Mode('Valence')
   CutInt = CutSav(1)
@@ -937,7 +953,7 @@ end subroutine F12_Bcast
 ! CO W (W: nO x nG; e.g. the geminal-generating orbitals), so that F12
 ! kernel passes with CO W find the matching Coulomb part of the robust fit
 subroutine F12_DF_Restrict(W,nG)
-  real(kind=wp), intent(in) :: W(:,:)
+  real(kind=wp), contiguous, intent(in) :: W(:,:)
   integer(kind=iwp), intent(in) :: nG
   integer(kind=iwp) :: b, nO
   real(kind=wp), allocatable :: Tm(:,:,:)
@@ -945,7 +961,8 @@ subroutine F12_DF_Restrict(W,nG)
   nO = size(AHg,2)
   call mma_allocate(Tm,nXT,nG,nUT,label='AHgR')
   do b=1,nUT
-    call F12_DGEMM('N','N',AHg(:,:,b),W(1:nO,1:nG),Tm(:,:,b))
+    ! W(1:nO,1:nG) through the leading dimension of W (no copy)
+    call dgemm_('N','N',nXT,nG,nO,One,AHg(:,:,b),nXT,W,size(W,1),Zero,Tm(:,:,b),nXT)
   end do
   call mma_deallocate(AHg)
   call move_alloc(Tm,AHg)
