@@ -57,7 +57,7 @@ subroutine DrvRys(iZeta,iEta,nZeta,nEta,mZeta,mEta,nZeta_Tot,nEta_Tot,k2data1,k2
 use Breit, only: nComp
 use k2_structure, only: k2_type
 use k2_arrays, only: BraKet
-use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
+use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, Rys_Hook, tval_kernel
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -113,8 +113,15 @@ else
 
   ! Compute [a0|c0], ijkl,a,c
 
-  call Rys(iAnga,lZeta*lEta,BraKet%Zeta,BraKet%ZInv,lZeta,BraKet%Eta,BraKet%EInv,lEta,BraKet%P,nZeta,BraKet%Q,nEta,BraKet%KappaAB, &
-           BraKet%KappaCD,Coor,Coor,CoorAC,mabMin,mabMax,mcdMin,mcdMax,Wrk(iW2),mWork2,TERI,ModU2,vCff2D,vRys2D,NoSpecial)
+  if (associated(Rys_Hook)) then
+    call Rys_Hook(iAnga,lZeta*lEta,BraKet%Zeta,BraKet%ZInv,lZeta,BraKet%Eta,BraKet%EInv,lEta,BraKet%P,nZeta,BraKet%Q,nEta, &
+                  BraKet%KappaAB,BraKet%KappaCD,Coor,Coor,CoorAC,mabMin,mabMax,mcdMin,mcdMax,Wrk(iW2),mWork2,TERI,ModU2,vCff2D, &
+                  vRys2D,NoSpecial)
+  else
+    call Rys(iAnga,lZeta*lEta,BraKet%Zeta,BraKet%ZInv,lZeta,BraKet%Eta,BraKet%EInv,lEta,BraKet%P,nZeta,BraKet%Q,nEta, &
+             BraKet%KappaAB,BraKet%KappaCD,Coor,Coor,CoorAC,mabMin,mabMax,mcdMin,mcdMax,Wrk(iW2),mWork2,TERI,ModU2,vCff2D,vRys2D, &
+             NoSpecial)
+  end if
 
   ! Select between HRR before contraction or to contract
   ! and perform the HRR later once the complete set of

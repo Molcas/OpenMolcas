@@ -1004,6 +1004,7 @@ Keywords
   its right-hand side is then formed again for every pass over case H, which costs some time and the reading of the
   Cholesky vectors and of the cases coupled to case H, but no disk storage of case H. The smallest chunk is one
   column; if that does not fit, case H is stored on disk.
+  :kword:`HDIRect` is also ignored with CASPT2-F12 (:kword:`F12` in :program:`GATEWAY`).
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
   A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
   as well, also in a later CASPT2 call that reuses the first pass (another root, or a :kword:`NAC`): if that is not possible
@@ -1461,6 +1462,64 @@ Keywords
               %%Keyword: DMRG <basic>
               <HELP>
               Compress MPS in RDM evaluation for Molcas-QCMaquis interface.
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12Gamma`
+  The geminal exponent :math:`\gamma` of the CASPT2-F12 correction on the
+  next line; overrides :kword:`F12Gamma` of :program:`GATEWAY` (default 1.0).
+  CASPT2-F12 is done automatically if :kword:`F12` is given in
+  :program:`GATEWAY`: for every state the SF-[2]\ :sub:`R12` correction
+  (exact V with the true 3-RDM and exact geminal-geminal term
+  :math:`\langle\psi_1|F-E_0|\psi_1\rangle`) and the [2]\ :sub:`S` CABS
+  singles correction are added to the CASPT2 energy, and the CASPT2
+  amplitudes are coupled to the geminals (all excitation cases). With
+  :kword:`MULTistate`/:kword:`XMULtistate`/:kword:`RMULtistate` the F12 couplings between the
+  states are added to the effective Hamiltonian, in the Hylleraas form of
+  the diagonal (geminal-Hamiltonian couplings of both states plus the
+  geminal-geminal coupling :math:`\langle\psi_1^I|F-E_0|\psi_1^J\rangle`;
+  projective couplings only with :kword:`F12Cumulant` or
+  :kword:`F12NOThreshold`). Any spin multiplicity. :kword:`FOCKtype` G1, G2
+  and G3 are applied to the F12 Fock operator as well (OBS virtuals and
+  CABS as external orbitals; G1 is used with :kword:`G1SEcin`, i.e. the full
+  Fock operator in :math:`H_0`); the geminal part is not affected by the
+  :kword:`IPEA` shift. An empty (or nearly empty) active orbital makes
+  [2]\ :sub:`S` (like conventional CASPT2) depend on its rotation with the
+  virtual orbitals. Analytic gradients are not available (numerical
+  gradients are used). :kword:`HDIRect` is ignored with F12 (case H stays
+  on disk); :kword:`SCHUr` can be used.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12GAMMA" APPEAR="F12 geminal exponent" KIND="REAL" LEVEL="ADVANCED">
+              %%Keyword: F12Gamma <advanced>
+              <HELP>
+              Geminal exponent of the CASPT2-F12 correction; overrides F12Gamma of GATEWAY.
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12NOThreshold`
+  Natural-orbital truncation of the geminal space: only correlated internal
+  natural orbitals of the state with occupation above the threshold on the
+  next line generate geminals (the RDMs are not truncated). Default 0 (all
+  orbitals). A threshold of about 0.05 removes weakly occupied active
+  orbitals, for which the SP ansatz is poor.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12NOTHRESHOLD" APPEAR="F12 NO truncation threshold" KIND="REAL" DEFAULT_VALUE="0.0" LEVEL="ADVANCED">
+              %%Keyword: F12NOThreshold <advanced>
+              <HELP>
+              Geminals only from correlated natural orbitals with occupation above the threshold (default 0: all).
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12Cumulant`
+  Use the published SF-[2]\ :sub:`R12` approximations (cumulant 3-RDM in V,
+  B0 + X + :math:`\Delta`) instead of the exact V and geminal-geminal
+  terms. For comparison only; for open shells it is in error by several
+  percent of the F12 correction.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12CUMULANT" APPEAR="Published SF-[2]R12 V and B" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: F12Cumulant <advanced>
+              <HELP>
+              Published SF-[2]R12 V and B (cumulant approximations) instead of the exact terms.
               </HELP>
               </KEYWORD>
 

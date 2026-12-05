@@ -24,6 +24,9 @@ set (sources
      bdernev.F90
      case_pairs.F90
      caspt2.F90
+     caspt2_f12_dress.F90
+     caspt2_f12_drv.F90
+     caspt2_f12_exactb.F90
      caspt2_grad_invaria1.F90
      caspt2_grad_invaria2.F90
      caspt2_resd2.F90
