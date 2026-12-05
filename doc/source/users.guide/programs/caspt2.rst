@@ -931,9 +931,11 @@ Keywords
               </KEYWORD>
 
 :kword:`SCHUr`
-  Solve the CASPT2 equations with the BJAI excitations (two inactive
+  By default, the CASPT2 equations are solved with the BJAI excitations (two inactive
   orbitals excited into two secondary orbitals, cases H+ and H\ :math:`-`)
   eliminated exactly by a Schur complement, instead of iterating over them.
+  The keyword is accepted for compatibility with older inputs and has no effect;
+  :kword:`FULLpcg` selects the standard solver.
   In the orthonormalized basis the BJAI block of :math:`\hat{H}_0-E_0` is diagonal,
   so the equations for the remaining excitation cases can be written as
 
@@ -952,23 +954,38 @@ Keywords
   data traffic in calculations where the BJAI excitations dominate the size of the
   first-order wave function, i.e. with many correlated inactive orbitals and a
   large basis (e.g. transition-metal complexes with large ligands).
-  In analytic gradient calculations the keyword also applies to the lambda
-  equation (the CASPT2 Lagrangian multipliers), which is then solved in the same
-  way; without it both equations are solved with the standard solver.
-  The keyword has no effect with :kword:`MAXIter` = 0.
+  In analytic gradient calculations the lambda equation (the CASPT2 Lagrangian
+  multipliers) is solved in the same way.
+  The Schur complement is not used with :kword:`MAXIter` = 0.
 
-  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHUR" APPEAR="Schur-complement solver" KIND="SINGLE" LEVEL="ADVANCED">
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHUR" APPEAR="Schur-complement solver" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="FULLPCG">
               %%Keyword: Schur <advanced>
               <HELP>
-              Eliminate the BJAI excitations (case H) exactly by a Schur complement
+              The default: eliminate the BJAI excitations (case H) exactly by a Schur complement
               and iterate only over the remaining excitation cases.
               Also used for the lambda equation of analytic gradients.
-              Gives the same result as the standard solver.
+              Gives the same result as the standard solver. The keyword has no effect;
+              FULLpcg selects the standard solver.
+              </HELP>
+              </KEYWORD>
+
+:kword:`FULLpcg`
+  Solve the CASPT2 equations (and, for analytic gradients, the lambda equation) with the
+  standard preconditioned conjugate gradient method over all excitation cases, including the
+  BJAI excitations, instead of the Schur-complement solver (see :kword:`SCHUr`). The solution
+  is the same to within the convergence threshold. :kword:`SCHDisk` and :kword:`HDIRect` have no
+  effect with :kword:`FULLpcg`. :kword:`FULLpcg` and :kword:`SCHUr` cannot be given together.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="FULLPCG" APPEAR="Standard PCG solver" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="SCHUR">
+              %%Keyword: FullPCG <advanced>
+              <HELP>
+              Use the standard PCG solver over all excitation cases, including the BJAI
+              excitations (case H), instead of the Schur-complement solver (the default).
               </HELP>
               </KEYWORD>
 
 :kword:`SCHDisk`
-  With :kword:`SCHUr`: keep the scratch vector :math:`\mathbf{H}_{HR}\mathbf{p}` of the
+  Unless :kword:`FULLpcg` is given: keep the scratch vector :math:`\mathbf{H}_{HR}\mathbf{p}` of the
   Schur-complement solver on disk, in the BJAI part of a work vector, even if it would
   fit in memory. By default it is kept in memory when it fits (serial runs). This
   keyword is mainly used to test the out-of-core path; the results are identical.
@@ -976,13 +993,13 @@ Keywords
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHDISK" APPEAR="Schur scratch on disk" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: SchDisk <advanced>
               <HELP>
-              With SCHUr: keep the scratch of the Schur-complement solver on disk
+              Unless FULLpcg: keep the scratch of the Schur-complement solver on disk
               instead of in memory (mainly for testing).
               </HELP>
               </KEYWORD>
 
 :kword:`HDIRect`
-  With :kword:`SCHUr`: never store the BJAI part (case H) of the right-hand side and of the
+  Unless :kword:`FULLpcg` is given: never store the BJAI part (case H) of the right-hand side and of the
   first-order wave function on disk. Its right-hand side is formed in memory, the BJAI amplitudes
   :math:`\mathbf{x}_H` are formed in memory after the iterations, and their contributions to the
   energy, the norm and the variational energy are computed there. In analytic gradient calculations
@@ -991,8 +1008,8 @@ Keywords
   memory, and the density and Lagrangian code reads them from there. For multi-state gradients the
   first pass saves the amplitudes without :math:`\mathbf{x}_H`, and the second pass regenerates it from
   the other amplitudes. This removes the I/O of the largest
-  excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
-  given (and not :kword:`SCHDisk`); energies or analytic gradients, also MS-, XMS- and
+  excitation case in most calculations. It applies when all of the following hold: :kword:`FULLpcg`
+  and :kword:`SCHDisk` are not given; energies or analytic gradients, also MS-, XMS- and
   RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP`, and nonadiabatic couplings (:kword:`NAC`); the CASPT2
   :math:`\hat{H}_0` is used, also with :kword:`MAXIter` = 0 (diagonal CASPT2); PC-/SC-NEVPT2 never runs the Schur
   solver (:kword:`MAXIter` is 0 with the Dyall :math:`\hat{H}_0`), so :kword:`HDIRect` is not applied there; and two copies
@@ -1014,7 +1031,7 @@ Keywords
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDIRECT" APPEAR="Case H in memory only" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: HDirect <advanced>
               <HELP>
-              With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
+              Unless FULLpcg: never store the BJAI excitations (case H) on disk; their right-hand side
               and amplitudes are kept in memory (energies, also with properties, and analytic
               gradients, also multi-state; serial and parallel).
               </HELP>
