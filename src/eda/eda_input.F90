@@ -20,7 +20,7 @@ use Definitions, only: iwp, u5, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: iReturn
-integer(kind=iwp) :: AllocError, i
+integer(kind=iwp) :: i
 logical(kind=iwp) :: EDA_Debug, IsRoot
 character(len=180) :: Line, Val
 character(len=180), external :: Get_Ln
@@ -50,11 +50,7 @@ read_loop: do
         if (IsRoot) write(u6,'(6X,A,I0,A)') 'EDA: NFRAG must be positive; received ',EDA_nFrag,'.'
         return
       end if
-      call EDA_Allocate_Fragments(EDA_nFrag,AllocError)
-      if (AllocError /= 0) then
-        if (IsRoot) write(u6,'(6X,A,I0,A)') 'EDA: unable to allocate fragment data for NFRAG=',EDA_nFrag,'.'
-        return
-      end if
+      call EDA_Allocate_Fragments(EDA_nFrag)
 
     case ('NATO')
       if ((EDA_nFrag < 1) .or. (.not. allocated(EDA_nAtom))) then

@@ -47,10 +47,7 @@ LuOrd = 43
 nPair = nTri_Elem(nBas)
 
 call f_Inquire('ORDINT',Exists)
-AnyError = 0
-if (.not. Exists) AnyError = 1
-if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-if (AnyError /= 0) then
+if (.not. Exists) then
   Message = 'EDA requires stored ORDINT integrals: use &SEWARD with NoCholesky.'
   return
 end if
@@ -59,22 +56,14 @@ call mma_allocate(Buf,nPair+1,Label='Buf')
 reading: do iPass=1,1
 
   call OpnOrd(rc,0,'ORDINT',LuOrd)
-  if (rc == 0) Opnd = .true.
-  AnyError = 0
-  if (rc /= 0) AnyError = 1
-  if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-  if (AnyError /= 0) then
+  if (rc /= 0) then
     Message = 'Unable to open conventional ORDINT integrals for EDA.'
     exit reading
   end if
+  Opnd = .true.
 
   call GetOrd(rc,Square,FileNSym,FileBas,FileSkip)
-  Failed = (rc /= 0)
-  if (.not. Failed) Failed = (FileNSym /= 1) .or. (FileBas(1) /= nBas) .or. (FileSkip(1) /= 0)
-  AnyError = 0
-  if (Failed) AnyError = 1
-  if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-  if (AnyError /= 0) then
+  if ((rc /= 0) .or. (FileNSym /= 1) .or. (FileBas(1) /= nBas) .or. (FileSkip(1) /= 0)) then
     Message = 'ORDINT dimensions do not match the C1 EDA supermolecule reference.'
     exit reading
   end if
@@ -85,20 +74,18 @@ reading: do iPass=1,1
   ! contract its local ORDINT contribution and globally sum only the final
   ! scalar energies.  No reconstruction of complete AO rows is required.
   iOpt = 1
-  do i=1,nBas
+  Failed = .false.
+  outer_ij: do i=1,nBas
     do j=1,i
       Buf(:) = Zero
       rc = 0
       nMat = 0
       call RdOrd_(rc,iOpt,1,1,1,1,Buf,nPair+1,nMat)
       iOpt = 2
-      Failed = (rc /= 0) .or. (nMat /= 1)
-      AnyError = 0
-      if (Failed) AnyError = 1
-      if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-      if (AnyError /= 0) then
+      if ((rc /= 0) .or. (nMat /= 1)) then
+        Failed = .true.
         Message = 'Failed to read a complete conventional ORDINT pair row for EDA.'
-        exit reading
+        exit outer_ij
       end if
 
       if (i == j) then
@@ -132,21 +119,21 @@ reading: do iPass=1,1
         end do
       end do
     end do
-  end do
+  end do outer_ij
 
-  rc = 0
   if (Opnd) then
     call ClsOrd(CloseRC)
     Opnd = .false.
-    if (CloseRC /= 0) rc = CloseRC
+    if ((.not. Failed) .and. (CloseRC /= 0)) then
+      Failed = .true.
+      Message = 'Unable to close ORDINT after EDA.'
+    end if
   end if
+
   AnyError = 0
-  if (rc /= 0) AnyError = 1
+  if (Failed) AnyError = 1
   if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-  if (AnyError /= 0) then
-    Message = 'Unable to close ORDINT after EDA.'
-    exit reading
-  end if
+  if (AnyError /= 0) exit reading
 
   if (IsParallel) then
     call mma_allocate(Totals,4+nFrag,Label='Totals')
@@ -168,18 +155,7 @@ reading: do iPass=1,1
   Message = ''
 end do reading
 
-CloseRC = 0
-if (Opnd) then
-  call ClsOrd(CloseRC)
-  Opnd = .false.
-end if
-AnyError = 0
-if (CloseRC /= 0) AnyError = 1
-if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-if (AnyError /= 0) then
-  ierr = 1
-  if (len_trim(Message) == 0) Message = 'Unable to close ORDINT after EDA.'
-end if
+if (Opnd) call ClsOrd(CloseRC)
 call mma_deallocate(Buf)
 
 contains

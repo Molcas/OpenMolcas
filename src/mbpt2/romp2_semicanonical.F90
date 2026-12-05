@@ -13,7 +13,6 @@
 
 subroutine ROMP2_Semicanonical(C,F,n,no,nFrozen,eps,E1,ierr)
 
-use MBPT2_Global, only: MBPT2_All_Finite
 use BLAS_wrappers, only: dgemm_
 use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -37,17 +36,9 @@ eps(:) = Zero
 ! then exclude its nFrozen lowest eigenvectors from correlation.
 ! Alpha and beta frozen subspaces may differ after semicanonicalization.
 ! This is not a fixed common-spatial-core projection convention.
-if ((n < 1) .or. (no < 0) .or. (no > n) .or. (nFrozen < 0) .or. (nFrozen > no)) then
-  ierr = 4
-  return
-end if
-if ((.not. MBPT2_All_Finite(C)) .or. (.not. MBPT2_All_Finite(F))) then
-  ierr = 3
-  return
-end if
-call mma_allocate(M,n,n,label='ROMP2 MO Fock')
-call mma_allocate(Cnew,n,n,label='ROMP2 rotated orbitals')
-call mma_allocate(T,n,n,label='ROMP2 Fock work')
+call mma_allocate(M,n,n,Label='ROMP2 MO Fock')
+call mma_allocate(Cnew,n,n,Label='ROMP2 rotated orbitals')
+call mma_allocate(T,n,n,Label='ROMP2 Fock work')
 call DGEMM_('N','N',n,n,n,One,F,n,C,n,Zero,T,n)
 call DGEMM_('T','N',n,n,n,One,C,n,T,n,Zero,M,n)
 ! Diagonalize each spin's occupied and virtual blocks separately.
@@ -62,8 +53,8 @@ do k=1,2
   end if
   nBlock = last-first+1
   if (nBlock == 0) cycle
-  call mma_allocate(U,nBlock,nBlock,label='ROMP2 eigenvectors')
-  call mma_allocate(W,max(1,3*nBlock),label='ROMP2 eigensolver work')
+  call mma_allocate(U,nBlock,nBlock,Label='ROMP2 eigenvectors')
+  call mma_allocate(W,max(1,3*nBlock),Label='ROMP2 eigensolver work')
   U(:,:) = M(first:last,first:last)
   call DSYEV_('V','U',nBlock,U,nBlock,eps(first),W,size(W),info)
   if (info /= 0) then
@@ -85,7 +76,7 @@ if (ierr == 0) then
   do i=nFrozen+1,no
     do a=no+1,n
       den = eps(i)-eps(a)
-      if ((.not. MBPT2_All_Finite(den)) .or. (abs(den) <= 1.0e-12_wp)) then
+      if (abs(den) <= 1.0e-12_wp) then
         ierr = 2
         exit
       end if
@@ -93,8 +84,6 @@ if (ierr == 0) then
     end do
     if (ierr /= 0) exit
   end do
-  if (.not. MBPT2_All_Finite(eps)) ierr = 3
-  if (.not. MBPT2_All_Finite(E1)) ierr = 3
 end if
 call mma_deallocate(M)
 call mma_deallocate(Cnew)
