@@ -545,6 +545,8 @@ subroutine JK2_Tra(Acc,P,iP0,nP,Res)
   iR = 0
   do su=1,Acc%nSym
     do st=1,su
+      ! classes without pairs (Lower/Diag: every sym(t) /= sym(u)) have no records
+      if (Acc%nPc(st,su) == 0) cycle
       Stu = Mul(st,su)
       ip = 0
       do u=Acc%iU0(su)+1,Acc%nA(su)
