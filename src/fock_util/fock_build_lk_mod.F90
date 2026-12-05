@@ -96,8 +96,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
                         Fock_ErrMem, Fock_Extra, Fock_Extra_Size, Fock_Extra_Work, Fock_JK2_MemFrac, Fock_nThreads, Fock_OK, &
                         Fock_Opt, XVec_None, XVec_Read, XVec_Store
   use Cho_FockAct, only: FockAct_Batch, FockAct_G2Off, FockAct_Tra, FockAct_VecIO, VecIO_Read, VecIO_Write
-  use Cho_JK2, only: JK2_Acc_Type, JK2_AccJ, JK2_AccK, JK2_Free, JK2_Init, JK2_RS_Begin, JK2_RS_End, JK2_Tra, mma_allocate, &
-                     mma_deallocate
+  use Cho_JK2, only: JK2_Acc_Type, JK2_AccJ, JK2_AccK, JK2_Free, JK2_Init, JK2_nPairSym, JK2_RS_Begin, JK2_RS_End, JK2_Tra, &
+                     mma_allocate, mma_deallocate
   use Cho_PWXY, only: PWXY_Acc, PWXY_Tra
   use Cho_LK_Map, only: LK_GetShFull, LK_Map_Build, LK_Map_Free, LK_Map_nInt_per_RS, LK_Map_Type
   use Cho_LK_Kernels, only: LK_Act_Tr1, LK_Act_Vecs, LK_Exch_Block, LK_Thr_Size, LK_Work_Block, LK_Work_Check, LK_Work_Init, &
@@ -147,7 +147,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
                        iLoc, ioffa, iOffAB, ioffb, iP0(8), iPW, iQ(2), irc, ired1, IREDC, iS, iShp, iSwap, ISYM, iSyma, iTU, iVc, &
                        IVEC2, iVrs, iX, ixh, jDC, jDen, jK, jK_a, JNUM, JNUM_Alloc, JRED, JRED1, JRED2, jrs, jSym, jvc, JVEC, k, &
                        krs, kscreen, kSym, l, LFULL(2), LKsh, LKshp, LREAD, lSym, LWORK, m, mAct, MaxB, MaxRedT, MaxVecPerBatch, &
-                       mJK, mJKrs, Mmax, mrs, mTvec, MUSED, MxBasSh, myJRED2, nBatch, nG2, nJD, nJK, nKD, nKSym(8), nnA(8,8), &
+                       mJK, mJKrs, mLd, Mmax, mrs, mTvec, MUSED, MxBasSh, myJRED2, nBatch, nG2, nJD, nJK, nKD, nKSym(8), nnA(8,8), &
                        nNeed, nnO, nnOD, nOMax, nOut, nPA, nPerVec, nRes, nRS, nSet, nThr, NumCV, NUMV, NumVT, nVec, nVrs, nXHdr, &
                        XMode
   real(kind=wp) :: Fact, fcorr, fK, LKThr, mydmpk, SKsh, tact(2), talloc(2), TCA1, TCA2, TCC1, TCC2, TCI1, TCI2, TCO1, TCO2, &
@@ -696,7 +696,9 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
       end do
     end if
 
-    ! Ext_IntJK2: Laq, Lat and Lxy per vector, Jrs per reduced-set element (JSYM = 1)
+    ! Ext_IntJK2: Laq, Lat and Lxy per vector; for the pairs with Mul(sym t,sym u) = JSYM (module
+    ! Cho_JK2) Jrs per reduced-set element and Ld per vector (the largest pair class, as JK2_RS_Begin
+    ! allocates it; JSYM = 1: maxval(nPr))
     mJK = 0
     mJKrs = 0
     do iX=1,nJK
@@ -709,10 +711,14 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           mJK = mJK+Ext(iJK(iX))%nA(k)*Ext(iJK(iX))%nA(l)
         end if
       end do
-      if (JSYM == 1) then
-        mJKrs = mJKrs+JKA(iX)%nPrT
-        mJK = mJK+maxval(JKA(iX)%nPr(1:nSym)) ! Ld
-      end if
+      mJKrs = mJKrs+JK2_nPairSym(JKA(iX),JSYM)
+      mLd = 0
+      do l=1,nSym
+        do k=1,l
+          if (Mul(k,l) == JSYM) mLd = max(mLd,JKA(iX)%nPc(k,l))
+        end do
+      end do
+      mJK = mJK+mLd
     end do
 
     ! ****************     MEMORY MANAGEMENT SECTION    *****************
@@ -869,11 +875,10 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           call mma_allocate(FrsA,nRS,Label='FrsA')
           FrsA(:) = Zero
         end if
-        if (JSYM == 1) then
-          do iX=1,nJK
-            call JK2_RS_Begin(JKA(iX),nRS,nVec)
-          end do
-        end if
+        ! the J^tu accumulators of the Ext_IntJK2 extras with pairs of this vector symmetry
+        do iX=1,nJK
+          if (JK2_nPairSym(JKA(iX),JSYM) > 0) call JK2_RS_Begin(JKA(iX),nRS,nVec,JSYM)
+        end do
 
         if (JSYM == 1) then
           ! Transform the J densities to reduced storage
@@ -1232,7 +1237,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           do iX=1,nJK
             ! ------------------------------------------------------------------
             ! Ext_IntJK2: the vectors of A from LK_Act_Vecs (the same source as (pw|xy)),
-            ! J^tu(rs) += L(rs,J) L(tu,J) (JSYM = 1), K^tu(a,b) += L(a u,J) L(b t,J) (module Cho_JK2)
+            ! J^tu(rs) += L(rs,J) L(tu,J) (pairs with Mul(sym t,sym u) = JSYM), K^tu(a,b) += L(a u,J) L(b t,J)
+            ! (module Cho_JK2)
             ! ------------------------------------------------------------------
             call CWTIME(TCI1,TWI1)
             i = iJK(iX)
@@ -1243,7 +1249,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
             iSwap = 1
             call Allocate_DT(Lat,Ext(i)%nA,nBas,JNUM,JSYM,nSym,iSwap)
             call LK_Act_Vecs(Ext(i)%A,Ext(i)%nA,L_Full,Laq,Lxy,JSYM,iLoc,JNUM,iShp_rs,kOffSh,nThr,Lat)
-            if (JSYM == 1) call JK2_AccJ(JKA(iX),Lrs,Lxy,JNUM)
+            if (JK2_nPairSym(JKA(iX),JSYM) > 0) call JK2_AccJ(JKA(iX),Lrs,Lxy,JNUM,JSYM)
             call JK2_AccK(JKA(iX),Lat,JSYM,JNUM)
             call Deallocate_DT(Lat)
             call Deallocate_DT(Laq)
@@ -1263,11 +1269,12 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           JNUM_Alloc = 0
         end if
 
+        ! J^tu of this reduced set into the AO accumulators of the Ext_IntJK2 extras
+        do iX=1,nJK
+          if (JK2_nPairSym(JKA(iX),JSYM) > 0) call JK2_RS_End(JKA(iX),iLoc,JSYM)
+        end do
+
         if (JSYM == 1) then
-          ! J^tu of this reduced set into the AO accumulators of the Ext_IntJK2 extras
-          do iX=1,nJK
-            call JK2_RS_End(JKA(iX),iLoc)
-          end do
           ! backtransform the Coulomb matrices to full storage, into each output with its factor
           ! (REC outputs: both triangles)
           do i=1,nJD
