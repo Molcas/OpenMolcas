@@ -43,6 +43,8 @@ use ChoMP2, only: all_vir, C_os, ChkDecoMP2, ChoAlg, Decom_Def, DecoMP2, DoDens,
 use UnixInfo, only: SuperName
 use spool, only: Close_LuSpool, Spoolinp
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
+use F12_MP2F12, only: Do_F12, F12_Approx, F12_DF_Mode, F12_Gamma
+use F12_Kernel_Data, only: STG_nGauss
 use UMP2_Global, only: EnergyReady, ExplicitFrozen, OpenShellPrintLevel => iPL, SymFrozen, SymOcc, UHF_Frozen => nFro, &
                        UMP2_nSym => nSym
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -53,23 +55,27 @@ implicit none
 logical(kind=iwp), intent(in) :: OpenShell
 integer(kind=iwp), intent(out) :: OpenErr
 character(len=*), intent(out) :: OpenMessage
-integer(kind=iwp) :: FrozenCounts(8), i, iCom, iCount, iDNG, iDummy(1), iErr, iExt, iLow, InputNSym, iOrb, iostatus, ip, iPrt, &
-                     iSym, iUpp, j, jCom, jDel, jFro, jOcc, l_Occup, LC, LEE, LEO, LSQ, Lu_orb, LuSpool, nExtT, nFre, nOccT
-logical(kind=iwp) :: DecoMP2_UsrDef, DNG, ERef_UsrDef, FrePrt, lDel, lExt, lFre, lFro, lPrt, lSDel, lSFro, lTit, LumOrb, NoGrdt, &
-                     Parsed, Skip
+integer(kind=iwp) :: FrozenCounts(8), i, iCom, iCount, iDNG, iDummy(1), iErr, iExt, iF12, iLow, InputNSym, iOrb, iostatus, ip, &
+                     iPrt, iSym, iUpp, j, jCom, jDel, jFro, jOcc, l_Occup, LC, LEE, LEO, LSQ, Lu_orb, LuSpool, nExtT, nFre, nOccT
+logical(kind=iwp) :: DecoMP2_UsrDef, DNG, ERef_UsrDef, F12Found, F12Gam_Inp, F12NG_Inp, FrePrt, lDel, lExt, lFre, lFro, lPrt, &
+                     lSDel, lSFro, lTit, LumOrb, NoGrdt, Parsed, Skip
 character(len=180) :: Line
 character(len=80) :: VecTitle
 character(len=4) :: Command
 integer(kind=iwp), allocatable :: SQ(:)
 real(kind=wp), allocatable :: C(:), EE(:), EO(:), Occup(:)
-character(len=*), parameter :: ComTab(39) = ['TITL','FROZ','DELE','SFRO','SDEL','EXTR','PRIN','TEST','PRPT','LUMO', &
+character(len=*), parameter :: ComTab(45) = ['TITL','FROZ','DELE','SFRO','SDEL','EXTR','PRIN','TEST','PRPT','LUMO', &
                                              'EREF','VIRA','T1AM','GRDT','LAPL','GRID','BLOC','CHOA','DECO','NODE', &
                                              'THRC','SPAN','MXQU','PRES','CHKI','FORC','VERB','NOVE','FREE','PREC', &
-                                             'SOSM','OEDT','OSFA','LOVM','DOMP','FNOM','GHOS','NOGR','END ']
+                                             'SOSM','OEDT','OSFA','LOVM','DOMP','FNOM','GHOS','NOGR','F12 ','F12G', &
+                                             'F12A','F12P','F12N','F12E','END ']
 integer(kind=iwp), external :: iPrintLevel, isStructure
-logical(kind=iwp), external :: Reduce_Prt
+logical(kind=iwp), external :: F12_On, Reduce_Prt
 character(len=180), external :: Get_Ln
 #include "warnings.h"
+
+F12Gam_Inp = .false.
+F12NG_Inp = .false.
 
 ! Open-shell calls use the same keyword loop and FROZ branch as
 ! restricted MBPT2, but skip restricted orbital-space preparation.
@@ -405,6 +411,48 @@ outer: do
       DoDens = .true.
       DoGrdt = .true.
 
+    case ('F12')
+      !---- Process the "F12" input card ------------------------------*
+      ! MP2-F12/3B(FIX) correction (needs ABSB in GATEWAY)
+      Do_F12 = .true.
+
+    case ('F12N')
+      !---- Process the "F12NGauss" input card ------------------------*
+      ! number of Gaussians in the Slater geminal fit: 6, 8 or 10 (default)
+      Line = Get_Ln(LuSpool)
+      read(Line,*,iostat=iostatus) STG_nGauss
+      if (iostatus > 0) call error()
+      if ((STG_nGauss /= 6) .and. (STG_nGauss /= 8) .and. (STG_nGauss /= 10)) call error()
+      Do_F12 = .true.
+      F12NG_Inp = .true.
+
+    case ('F12E')
+      !---- Process the "F12Exact" input card -------------------------*
+      ! F12 integrals without density fitting even if an RI basis is given
+      Do_F12 = .true.
+      F12_DF_Mode = 0
+
+    case ('F12P')
+      !---- Process the "F12P" input card -----------------------------*
+      ! MP2-F12 with the B matrix of PySCF's mp2f12_slow (comparison)
+      Do_F12 = .true.
+      F12_Approx = 3
+
+    case ('F12A')
+      !---- Process the "F12A" input card -----------------------------*
+      ! MP2-F12 with approximation A (diagnostic)
+      Do_F12 = .true.
+      F12_Approx = 1
+
+    case ('F12G')
+      !---- Process the "F12Gamma" input card -------------------------*
+      ! geminal exponent of the Slater-type correlation factor
+      Line = Get_Ln(LuSpool)
+      read(Line,*,iostat=iostatus) F12_Gamma
+      if (iostatus > 0) call error()
+      Do_F12 = .true.
+      F12Gam_Inp = .true.
+
     case ('LAPL')
       !---- Process the "LAPLace" input card --------------------------*
       ! Laplace transform with default or previously specified grid.
@@ -697,11 +745,27 @@ if (SuperName(1:18) == 'numerical_gradient') then
   DoGrdt = .false.
 end if
 
-if ((isStructure() == 1) .and. (.not. DNG)) then
-  call Put_iScalar('mp2prpt',2)
-  DoDens = .true.
-  DoGrdt = .true.
-  NoGamma = .false. ! the gradient needs the 2-particle density (PRPT turns it off)
+! F12 requested in GATEWAY (keywords F12/ABSB): MP2-F12 energy; its
+! gradients are numerical (ALASKA), so no MP2 gradient densities
+if (F12_On()) Do_F12 = .true.
+! F12 options of GATEWAY (F12Gamma, F12NGauss, F12Exact), unless given here
+call qpg_dScalar('F12 Gamma',F12Found)
+if (F12Found .and. (.not. F12Gam_Inp)) call Get_dScalar('F12 Gamma',F12_Gamma)
+call qpg_iScalar('F12 NGauss',F12Found)
+if (F12Found .and. (.not. F12NG_Inp)) call Get_iScalar('F12 NGauss',STG_nGauss)
+call qpg_iScalar('F12 Exact',F12Found)
+if (F12Found) then
+  call Get_iScalar('F12 Exact',iF12)
+  if (iF12 /= 0) F12_DF_Mode = 0
+end if
+
+if (.not. Do_F12) then
+  if ((isStructure() == 1) .and. (.not. DNG)) then
+    call Put_iScalar('mp2prpt',2)
+    DoDens = .true.
+    DoGrdt = .true.
+    NoGamma = .false. ! the gradient needs the 2-particle density (PRPT turns it off)
+  end if
 end if
 
 if (LumOrb) then

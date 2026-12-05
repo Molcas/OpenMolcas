@@ -49,6 +49,7 @@ use ChoMP2, only: all_Vir, C_os, ChoAlg, DoDens, DoMP2, DoT1amp, EOSMP2, FNOMP2,
 use transform_procedures, only: SetUp_CASPT2_Tra
 use trafo, only: IADOUT
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
+use F12_MP2F12, only: Do_F12, F12_MP2F12_Energy
 use Open_Shell_Symmetry, only: Open_Shell_Symmetry_Driver
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -59,7 +60,8 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: i, iOpt, iPrc, irc, iSym, iTol, iType, l_T1, lthCMO, lthEOr, nAsh(8), nDel_tra(8), nFro_tra(8), nIsh(8), &
                      nOccT, ReferenceNSym
-real(kind=wp) :: Dum(2), E0, E2BJAI, ESSMP2, Etot, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, TIOE(4), TIOT
+real(kind=wp) :: Dum(2), E0, E2BJAI, EF12, ESingF12, ESSMP2, Etot, FockDevF12, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, &
+                 TIOE(4), TIOT
 logical(kind=iwp) :: Conventional, Exists, IsDirect, Ready
 character(len=256) :: Message
 character(len=8) :: Method, Method1
@@ -438,6 +440,18 @@ if (Ready) then
                                                                 ' Second-order correlation energy      =',E2BJAI,' a.u.', &
                                                                 ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
                                                                 ' Reference weight ( Cref**2 )         =',Wref
+  end if
+  if (Do_F12) then
+    ! MP2-F12 correction (f12_util), added to the second-order energy
+    call F12_MP2F12_Energy(nFro(1:8),EF12,ESingF12,FockDevF12)
+    if (iPL >= 2) write(u6,'(3(/6X,A,F20.10,A)/6X,A,F20.10,A)') ' MP2 correlation energy (conventional)=',E2BJAI,' a.u.', &
+                                                                ' F12 correction                       =',EF12,' a.u.', &
+                                                                ' CABS singles correction              =',ESingF12,' a.u.', &
+                                                                ' MP2-F12 total energy                 =', &
+                                                                ESCF+E2BJAI+EF12+ESingF12,' a.u.'
+    call Add_Info('E_F12',[EF12],1,8)
+    call Add_Info('E_CABS_SINGLES',[ESingF12],1,8)
+    E2BJAI = E2BJAI+EF12+ESingF12
   end if
   if (iPL >= 2) then
     ETot = E2BJAI+ESCF

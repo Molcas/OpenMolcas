@@ -31,6 +31,7 @@ use PrintLevel, only: INSANE, USUAL, VERBOSE
 use IO_Stamp_Mod, only: IO_Stamp
 use EQSOLV, only: IRHS, IVECC, IVECC2, IVECR, IVECW, IVECX
 use ChoCASPT2, only: iALGO
+use CASPT2_F12_Drv, only: CASPT2_F12_Dress_RHS
 use Schur_Solver, only: DirectH, DirectH_Chunks, DirectH_Keep, Schur_DirectH_Begin, Schur_DirectH_End, Schur_XH_Regen
 use H0Spct_Mod, only: H0SPCT
 use Sigma_Passes, only: iVecHCore
@@ -193,6 +194,8 @@ else
   call MKRHS(IVECW,IVECH)
 end if
 if (Do_SC) call SC_NEVPT2_NINDEP(2)
+! CASPT2-F12: geminal coupling dressing of the doubly external RHS
+call CASPT2_F12_Dress_RHS(IVECW)
 call IO_Stamp('RHS construction')
 
 call GASync()
