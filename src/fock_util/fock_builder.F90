@@ -107,16 +107,16 @@
 ! for t, u in the set A (Ext%A%SB(iS)%A2(nA(iS),nBas(iS)), orbital first, as for Ext_IntPWXY)
 ! and p, q in the columns iP0(iS)+1..iP0(iS)+nP(iS) of P (Ext%P%SB(iS)%A2(nBas(iS),>=iP0+nP)),
 ! in the MO basis. Ext%Pairs selects the pairs t <= u: JK2_Pairs_Lower (sym(t) = sym(u)),
-! JK2_Pairs_Diag (t = u); JK2_Pairs_All (also sym(t) /= sym(u), for SO-SCI) is reserved and
-! returns Fock_ErrInput. Ext%iU0(iS) (default 0 = all) restricts the pairs to u = iU0+1..nA
-! (t from 1; A holds the orbitals 1..nA): consecutive u ranges give consecutive slices of the
-! records of all u, so a caller can split a large set over several calls. Memory: Res
-! (Fock_Extra_Size) plus the accumulators (Fock_Extra_Work) of all JK2 extras may take at most
-! Fock_JK2_MemFrac of the free memory (else Fock_ErrMem with a message); callers that batch size
-! their calls with the same two queries and fraction. J^ut = J^tu, K^ut(p,q) = K^tu(q,p) are not stored. Layout of Res (one
-! record per pair, J blocks then K blocks per irrep of p; general enough for JK2_Pairs_All):
-! module Cho_JK2. Known gap: nSym > 1 is implemented but untested (MCLR with Cholesky is C1 only);
-! the symmetry test is owed by the first user with nSym > 1 (SO-SCI: C1 vs C2v, equal results).
+! JK2_Pairs_Diag (t = u), JK2_Pairs_All (also sym(t) /= sym(u), for SO-SCI). Ext%iU0(iS)
+! (default 0 = all) restricts the pairs to u = iU0+1..nA (t from 1; A holds the orbitals
+! 1..nA): consecutive u ranges give consecutive slices of the records of all u, so a caller can
+! split a large set over several calls. Memory: Res (Fock_Extra_Size) plus the accumulators
+! (Fock_Extra_Work) of all JK2 extras may take at most Fock_JK2_MemFrac of the free memory (else
+! Fock_ErrMem with a message); callers that batch size their calls with the same two queries and
+! fraction. J^ut = J^tu, K^ut(p,q) = K^tu(q,p) are not stored. Layout of Res (one record per
+! pair, J blocks then K blocks per irrep of p): module Cho_JK2. Known gap: nSym > 1 is
+! implemented but untested (MCLR with Cholesky is C1 only); the symmetry test is owed by the
+! first user with nSym > 1 (SO-SCI, additional/878: D2h against C1).
 !
 ! Extra Ext_FockAct (exact, unscreened), with the active orbitals A (A%SB(iS)%A2(nA,nBas), orbital
 ! first), optionally their kappa-rotated set A2 (same layout), the active density D

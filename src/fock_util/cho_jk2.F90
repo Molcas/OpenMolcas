@@ -26,9 +26,8 @@
 ! orbitals 1..nA of A are used, t runs from 1):
 !   JK2_Pairs_Lower  t <= u, sym(t) = sym(u)   (all pairs of one irrep with u in the range)
 !   JK2_Pairs_Diag   t = u
-!   JK2_Pairs_All    t <= u for all irreps, also sym(t) /= sym(u) (SO-SCI); the kernels are here,
-!                    JK2_Size accepts it only when JK2_All_Enabled (set when the Fock_Build_LK
-!                    backend accumulates J for all vector symmetries: until then -1, Fock_ErrInput)
+!   JK2_Pairs_All    t <= u for all irreps, also sym(t) /= sym(u) (SO-SCI); the Fock_Build_LK
+!                    backend accumulates J^tu for every vector symmetry with pairs (JK2_nPairSym)
 !
 ! Layout of the result (general, so that JK2_Pairs_All needs no change of it): the pairs in the
 ! order sym(u) = 1..nSym, sym(t) = 1..sym(u), then u = iU0+1..nA(sym u), t = 1..(u if sym(t) =
@@ -44,7 +43,7 @@
 !
 ! Symmetry: J^tu(p,q) and K^tu(p,q) are nonzero only for sym(q) = Mul(sym p,Stu) (both parts
 ! have the same blocks). Lower/Diag are tested in C1 (MCLR with Cholesky is C1 only); nSym > 1
-! and JK2_Pairs_All are tested by RASSCF SO-SCI (test additional/878, D2h against C1).
+! and JK2_Pairs_All are used by RASSCF SO-SCI (D2h against C1).
 !
 ! Memory: JK2_Size (result) and JK2_Work (accumulators); a caller and the backend size them
 ! against Fock_JK2_MemFrac of the free memory (module Fock_Types). Work (JK2_Work): per pair the
@@ -69,11 +68,6 @@ implicit none
 private
 
 integer(kind=iwp), parameter :: JK2_Pairs_Lower = 1, JK2_Pairs_Diag = 2, JK2_Pairs_All = 3
-! JK2_Pairs_All is accepted by JK2_Size (and so by Fock_Build) only when this is .true.: set it
-! together with the Fock_Build_LK backend that calls JK2_RS_Begin/JK2_AccJ/JK2_RS_End for every
-! vector symmetry with pairs (JK2_nPairSym); with J accumulated for JSYM = 1 only, the J^tu of
-! the pairs sym(t) /= sym(u) would be missing
-logical(kind=iwp), parameter :: JK2_All_Enabled = .false.
 
 ! the accumulators of one Ext_IntJK2 request (see the module header); a pair class is (st,su),
 ! st = sym(t) <= su = sym(u), its pairs in the order u, then t (as in the result)
@@ -197,14 +191,13 @@ end function JK2_nK
 !***********************************************************************
 function JK2_Size(nSym,Pairs,nA,iU0,nP)
 ! Size of the result for nA(iS) orbitals t, u (u > iU0(iS)) and nP(iS) orbitals p, q per irrep;
-! -1 for a Pairs value that is not implemented (JK2_Pairs_All without JK2_All_Enabled) or a
-! range outside 0 <= iU0 <= nA.
+! -1 for an unknown Pairs value or a range outside 0 <= iU0 <= nA.
 
   integer(kind=iwp) :: JK2_Size
   integer(kind=iwp), intent(in) :: nSym, Pairs, nA(8), iU0(8), nP(8)
   integer(kind=iwp) :: st, su
 
-  if ((.not. JK2_Valid(nSym,Pairs,nA,iU0)) .or. ((Pairs == JK2_Pairs_All) .and. (.not. JK2_All_Enabled))) then
+  if (.not. JK2_Valid(nSym,Pairs,nA,iU0)) then
     JK2_Size = -1
     return
   end if

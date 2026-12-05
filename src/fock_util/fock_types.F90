@@ -263,7 +263,7 @@ function Fock_Extra_Size(Ext)
 !                sum nBas(iS)**2, nBas(iS) the second extent of A%SB(iS)%A2.
 !   Ext_IntJK2:  J^tu(p,q) = (pq|tu) and K^tu(p,q) = (pt|qu), t, u in A, p, q in P (columns
 !                iP0+1..iP0+nP), per pair (t,u) of Ext%Pairs with u = iU0+1..nA; layout and
-!                size: module Cho_JK2 (JK2_Size; -1 for a Pairs value not implemented).
+!                size: module Cho_JK2 (JK2_Size; -1 for an unknown Pairs value or range).
 ! Unknown kind: -1.
 
   integer(kind=iwp) :: Fock_Extra_Size
