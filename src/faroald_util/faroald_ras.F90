@@ -1891,7 +1891,7 @@ subroutine opposite_spin(g,vec,sgm,sc,ss)
       ! every process computes the whole sigma: all must take the same path
       ! (different paths differ by round-off, and the processes would then
       ! hold different CI vectors), so the choice uses the sum of the timings
-      call gadgop(res_tim,3_iwp,'+')
+      call gadgop(res_tim,3,'+')
       res_mode = res_try(1)
       do k=2,res_ntry
         if (res_tim(res_try(k)) < res_tim(res_mode)) res_mode = res_try(k)

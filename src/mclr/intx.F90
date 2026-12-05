@@ -26,8 +26,8 @@ implicit none
 real(kind=wp), intent(out) :: FockI(nDens), Temp1(nDens), Temp2(nDens), Temp3(nDens), Temp4(nDens), Fock(nDens)
 real(kind=wp), intent(_OUT_) :: rMO(*)
 integer(kind=iwp), intent(in) :: lOper, iDisp
-integer(kind=iwp) :: i, iOff, iOp, iOpt, iRC, iS, j, jDisp, jOff, jS, nSize, kDisp
-real(kind=wp) :: rde, Origin(3)
+integer(kind=iwp) :: i, iOff, iOp, iOpt, iRC, iS, j, jDisp, jOff, jS, kDisp, nSize
+real(kind=wp) :: Origin(3), rde
 character(len=8) :: Label
 
 !***********************************************************************

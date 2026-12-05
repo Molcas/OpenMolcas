@@ -31,9 +31,9 @@ iOff_Ash(0) = 0
 do iIrrep=1,mIrrep-1
   iOff_Ash(iIrrep) = iOff_Ash(iIrrep-1)+nAsh(iIrrep-1)
 end do
-!
+!                                                                      *
 !***********************************************************************
-!
+!                                                                      *
 ! active space Ptvxy
 
 if (nDet == 1) then
@@ -90,7 +90,5 @@ else
   write(u6,*) ' Not implemented yet!!! nDet=',nDet
   call Abend()
 end if
-
-return
 
 end subroutine Mod_P2

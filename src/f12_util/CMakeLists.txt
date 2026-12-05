@@ -14,37 +14,23 @@ set (sources
      f12_cabs.F90
      f12_df.F90
      f12_eval_all.F90
-     f12_gemblocks.F90
-     f12_hooks.F90
+     f12_geminal_blocks.F90
+     f12_hooks_mod.F90
      f12_kernel_data.F90
      f12_mos.F90
      f12_mp2f12.F90
-     f12_oneel.F90
+     f12_oneel_mod.F90
      f12_r2_ef.F90
      f12_roots_weights.F90
      f12_rpack.F90
      f12_sf2r12.F90
-     f12_so_blocks.F90
+     f12_so_blocks_mod.F90
      f12_transform.F90
      f12_union.F90
      rys_f12.F90
 )
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list
-     f12_cabs.F90
-     f12_df.F90
-     f12_hooks.F90
-     f12_kernel_data.F90
-     f12_mos.F90
-     f12_mp2f12.F90
-     f12_oneel.F90
-     f12_roots_weights.F90
-     f12_rpack.F90
-     f12_sf2r12.F90
-     f12_so_blocks.F90
-     f12_transform.F90
-     f12_union.F90
-)
+set (modfile_list "")
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

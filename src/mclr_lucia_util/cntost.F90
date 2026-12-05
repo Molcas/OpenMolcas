@@ -24,8 +24,7 @@ subroutine CNTOST(ICONF,ICTSDT,NAEL,NBEL,IPRODT,IREFSM,NORB,NEL,IGENSG,ISGNA,ISG
 ! April   1991  : LUCIA version
 ! September 1993 > Sign and address stored together
 
-use MCLR_Lucia_Data, only: NDPCNT
-use MCLR_Lucia_Data, only: MINOP, NCNFTP, NTYP
+use MCLR_Lucia_Data, only: MINOP, NCNFTP, NDPCNT, NTYP
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_

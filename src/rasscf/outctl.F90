@@ -32,19 +32,17 @@ use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoOri, sOpSiz
 use rctfld_module, only: lRF
 use CI_Lib, only: CI_Lucia_Active
-use CI_Input, only: iDoGAS, NGAS, NGSSH
+use CI_Input, only: iDoGAS, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS2, NRS3, STSYM
 use input_ras, only: Key
 use rasscf_global, only: BName, CBLBM, cCI, CleanMask, CMAX, DE, ECAS, Ener, ESX, FDIAG, HalfQ, iADR15, IBLBM, iCI, ICICH, &
                          iPCMRoot, iPT2, iRLXRoot, iRoot, iSPDen, iSupSM, iSymBB, ITER, ixSym, JBLBM, kIVO, KSDFT, lRoots, &
-                         MaxOrbOut, NAC, NACPAR, NACPR2, NIN, NONEQ, nRoots, NSEC, OutFmt1, RFPert, RLXGrd, RotMax, Tot_Charge, &
-                         Tot_El_Charge, Tot_Nuc_Charge, via_DFT, Weight
+                         MaxOrbOut, NAC, NACPAR, NACPR2, NCONF, NIN, NONEQ, nRoots, NSEC, OutFmt1, RFPert, RLXGrd, RotMax, &
+                         Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, via_DFT, Weight
 use RAS_Solver, only: Last_Info, Solver_Energy_Tolerance, Solver_Label, Solver_Print_Settings
 use PrintLevel, only: DEBUG, TERSE, USUAL, VERBOSE
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSSH, NSYM, NTOT, NTOT1, NTOT2
-use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
-use rasscf_global, only: NCONF
 use CI_Lib_Info, only: CI_Lib_Space
 use DWSol, only: DWSol_fixed, DWSolv, W_SOLV
 use Molcas, only: MxRoot
@@ -54,13 +52,12 @@ use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(inout) :: CMO(*), OCCN(*)
 real(kind=wp), intent(in) :: SMAT(*)
 logical(kind=iwp), intent(in) :: lOPTO
 integer(kind=iwp) :: i, iAd03, iAd12, iAd14, iAd15, iCharge, iComp, iDimN, iDimO, iDimV, iDum(56), iEnd, iGAS, Ind, iOpt, iPrLev, &
                      iRC, iRC1, iRC2, iRef, iStart, iSyLbl, iSym, iTemp, iTol, j, kRoot, left, luTmp, NAO, nDCInt, nMVInt, NO
-real(kind=wp) :: SDChk(2), CASDFT_Funct, DM(3), Dum(1), EAV, EDC, Emv, Erel, Temp(2,mxRoot), vNentropy, xnu
+real(kind=wp) :: CASDFT_Funct, DM(3), Dum(1), EAV, EDC, Emv, Erel, SDChk(2), Temp(2,mxRoot), vNentropy, xnu
 logical(kind=iwp) :: Do_DM, Do_ESPF, FullMlk, get_BasisType, lSave
 character(len=120) :: Line
 character(len=80) :: Note
@@ -68,6 +65,7 @@ character(len=8) :: Fmt2, Label, Label_CI
 character(len=3) :: lIrrep(8)
 real(kind=wp), allocatable :: CMON(:), CMOSO(:), DMs(:,:), DSave(:), DState(:), EneTmp(:), HEFF(:,:), Tmp0(:), X1(:), X2(:), &
                               X3(:), X4(:), X6(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: Cho_X_GetTol, IsFreeUnit
 
 !----------------------------------------------------------------------*
@@ -239,7 +237,6 @@ if ((IPRLEV >= DEBUG) .and. (.not. lOPTO)) then
   end if
   if ((KSDFT /= 'SCF') .and. (KSDFT /= 'PAM')) call Print_NQ_Info()
   call CollapseOutput(0,'CI expansion specifications:')
-
 
 ! End of long if-block A over IPRLEV
 end if
@@ -439,10 +436,10 @@ call RFMltp()
 !----------------------------------------------------------------------*
 !     Print the final orbitals                                         *
 !----------------------------------------------------------------------*
-FullMlk = (OutFmt1 /= 'NOTHING ')
+FullMlk = (OutFmt1 /= 'NOTHING')
 if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
   ! Start of if-block D over IPRLEV
-  if (OutFmt1 /= 'NOTHING ') then
+  if (OutFmt1 /= 'NOTHING') then
     if (IPT2 == 0) then
       if (kIvo) then
         call ivogen_rasscf(nSym,nBas,nFro,nIsh,nAsh,nTot2,nTot,CMO,FDIAG)
@@ -474,7 +471,7 @@ IAD14 = IADR15(14)
 call mma_allocate(cmon,nTot2,Label='CMON')
 cmon(:) = cmo(1:ntot2)
 !BOR0511
-FullMlk = (OutFmt1 /= 'NOTHING ')
+FullMlk = (OutFmt1 /= 'NOTHING')
 
 !                                                                      *
 !***********************************************************************

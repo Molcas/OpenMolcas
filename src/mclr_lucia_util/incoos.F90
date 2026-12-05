@@ -141,6 +141,4 @@ end do
 if (IFINI == 1) write(u6,*) ' No new blocks'
 #endif
 
-return
-
 end subroutine INCOOS

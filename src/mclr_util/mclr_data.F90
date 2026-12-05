@@ -145,12 +145,13 @@ private
 
 integer(kind=iwp), parameter :: Mxdccc = 500, MXSTATE = 10
 
-
-integer(kind=iwp) :: dspvec(mxdccc), ipCI, ipCM(8), ipdia, ipMat(8,8), ipmatba(8,8), ipMatLT(8,8), ipMO(8,8,8), irlxroot, &
-                     istate, lDisp(8), luciv, LUHlf2, LUHlf3, LuJob, LuMck, LuMOTRA, LuPt2, LuQDAT, LuTemp, LUTrI1, LUTrI2, &
-                     LUTRi3, LUTRI4, LUTRI5, LuTwo, n1Dens, n2Dens, na(8), nacpar, nacpr2, NACstates(2), nb(8), nCMO, nconf1, &
-                     nDens, nDensC, nexp = 0, nexp_max = 100, nhess, nmba, nna, nrec, nSel = 0, NSSA(2)
-real(kind=wp) :: ERAS(MXSTATE), P1(MXSTATE*(MXSTATE+1)/2), P1INV(MXSTATE*(MXSTATE+1)/2), PDFT_Ratio, ResQaaLag2, WF_Ratio
+integer(kind=iwp) :: dspvec(mxdccc), ipCI, ipCM(8), ipdia, ipMat(8,8), ipmatba(8,8), ipMatLT(8,8), ipMO(8,8,8), irlxroot, istate, &
+                     lDisp(8), luciv, LUHlf2, LUHlf3, LuJob, LuMck, LuMOTRA, LuPt2, LuQDAT, LuTemp, LUTrI1, LUTrI2, LUTRi3, &
+                     LUTRI4, LUTRI5, LuTwo, n1Dens, n2Dens, na(8), nacpar, nacpr2, NACstates(2), nb(8), nCMO, nconf1, nDens, &
+                     nDensC, nexp = 0, nexp_max = 100, nhess, nmba, nna, nrec, nSel = 0, NSSA(2)
+! Note that Index_Functions cannot be used for module array sizes
+#define _nTri_Elem(x) (x)*(x+1)/2
+real(kind=wp) :: ERAS(MXSTATE), P1(_nTri_Elem(MXSTATE)), P1INV(_nTri_Elem(MXSTATE)), PDFT_Ratio, ResQaaLag2, WF_Ratio
 logical(kind=iwp) :: Do_Hybrid, esterr, Fancy_Preconditioner, isMECIMSPD, isNAC, NewPre = .true., ngp, Nofile, override, SA
 character(len=LenIn+6) :: ChDisp(Mxdccc*3)
 character(len=8) :: FnHlf2, FNHlf3, FnJob, FnMck, FnMOTRA, FnPT2, FnQDAT, FnTemp, FNTrI1, FNTrI2, FNTRi3, FNTRI4, FNTRI5, FnTwo, &

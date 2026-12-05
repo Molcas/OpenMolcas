@@ -62,7 +62,7 @@ contains
                  size(SGS(iState)%SDREO(IRefSm)%List), size(SD)
      call Abend()
   endif
-  if (any(abs(SGS(iState)%SDREO(IRefSm)%List) < 1_iwp) .or. &
+  if (any(abs(SGS(iState)%SDREO(IRefSm)%List) < 1) .or. &
       any(abs(SGS(iState)%SDREO(IRefSm)%List) > size(SD))) then
      write(u6,*) 'SD_CSF_Codec: SDREO List contains an invalid address'
      call Abend()
@@ -85,7 +85,7 @@ contains
   case(SD_TO_CSF)
      do i = 1, size(SD)
         iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%List(i))
-        Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%List(i) > 0_iwp)
+        Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%List(i) > 0)
         SD_Work(i) = Phase * SD(iSD_REO)
      end do
   case default
@@ -151,7 +151,7 @@ contains
   if (Direction == CSF_TO_SD) then
      do i = 1, size(SD)
         iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%List(i))
-        Phase = merge(One,-One, SGS(iState)%SDREO(IRefSm)%List(i) > 0_iwp)
+        Phase = merge(One,-One, SGS(iState)%SDREO(IRefSm)%List(i) > 0)
 
         SD(iSD_REO) = Phase * SD_Work(i)
      end do

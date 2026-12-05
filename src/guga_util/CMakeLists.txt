@@ -25,7 +25,7 @@ set (sources
      squarn.F90
      tradd.F90
      vneg.F90
-     wr_guga_info.F90
+     wr_guga.F90
 )
 
 # Source files defining modules that should be available to other *_util directories

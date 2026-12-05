@@ -52,8 +52,7 @@ subroutine RASSCF(IRETURN)
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
 use Index_Functions, only: nTri_Elem
-use CI_Lib, only: CI_Timer
-use CI_Lib, only: CI_Lib_Close
+use CI_Lib, only: CI_Lib_Close, CI_Timer
 use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter
@@ -79,15 +78,14 @@ use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTota
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
 use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
                          iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
-                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lSquare, MaxIt, NAC, NACPAR, &
-                         NACPR2, NALTER, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, ROTMax, &
-                         Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
+                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, MaxIt, NAC, &
+                         NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, &
+                         ROTMax, Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSYM, NTOT, NTOT1, NTOT2
-use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3
-use rasscf_global, only: NCONF
+use CI_Input, only: iDOGAS, ISPIN, NRS1, NRS2, NRS3, STSYM
 use DWSol, only: DWSol_final, DWSol_init
 use AS_CI_Step, only: AS_CI_Step_t
 use RAS_Solver, only: Last_Info, Solver_Allows_Orbital_Change, Solver_Energy_Tolerance, Solver_Finalize, Solver_Has_CI_Vectors, &
@@ -101,35 +99,32 @@ use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, emb
 #endif
 use RAS_CI_Dens, only: RAS_T1DM
 use CI_Lib_Core, only: CI_Lib_File_To_Basis
-use rasscf_global, only: lRoots
-use CI_Input, only: STSYM
 #ifdef _HDF5_
 use mh5, only: mh5_put_attr, mh5_put_dset
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
 use Shannon_Monitor, only: TrkConv, TrN
 use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
 integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
-                     iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, kau, kRoot, LuOne, LuvvVec, mRoots, NoScr1, nTav, &
-                     RC_RAS
+                     iPrLev, iRC, iRot, iss, istatus, iSyLbl, iSym, iTerm, j, jDisk, jRoot, kau, kDisk, kRoot, LuOne, LuvvVec, &
+                     mRoots, NoScr1, nTav, RC_RAS
 real(kind=wp) :: CASDFT_E, CASDFT_FUNCT, DiffE, DiffETol, dum1, dum2, dum3, EAv, ECAS1, EVAC, ThMax, time0(2), time1(2), time2(2), &
                  time3(2), TMXTOT
-logical(kind=iwp) :: Act_Lost, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
+logical(kind=iwp) :: Act_Lost, Approximate, Do_ESPF, DSCF, IfOpened, lOPTO, lTemp, OFE_Fixed
 character(len=80) :: Line, VecTyp
 character(len=15) :: STLNE2
-character(len=8) :: Label
+character(len=8) :: Label, Label_CI
 character :: CTHRE, CTHRSX, CTHRTE
+real(kind=wp), allocatable :: CMON(:), Dens(:), DStmp(:), Dtmp(:), EDUM(:), Fock(:), folded_Fock(:), OCCX(:), orbital_E(:), &
+                              PUVX(:), QMat(:), Scr1(:), Scr2(:), SMat(:), Tmp(:), Tmp1(:), TmpD1S(:), TmpDMat(:), TmpDS(:), &
+                              VecL(:), VecR(:), XTmp(:)
 class(CI_solver_t), allocatable :: CI_solver
-real(kind=wp), allocatable :: CMON(:), Dens(:), EDUM(:), Fock(:), folded_Fock(:), OCCX(:), orbital_E(:), PUVX(:), QMat(:), &
-                              Scr1(:), Scr2(:), SMat(:), Tmp1(:), TmpD1S(:), TmpDMat(:), TmpDS(:)
-integer(kind=iwp) :: jDisk, jRoot, kDisk
-real(kind=wp), allocatable :: DStmp(:), Dtmp(:), Tmp(:), VecL(:), VecR(:), XTmp(:)
 #ifdef _HDF5_
 integer(kind=iwp) :: iDX
 #endif
@@ -137,8 +132,6 @@ integer(kind=iwp) :: iDX
 integer(kind=iwp) :: iDummyEmb, iEmb, iUnit, nNuc
 real(kind=wp), external :: EmbPotEneMODensities
 #endif
-logical(kind=iwp) :: Approximate, Do_ESPF
-character(len=8) :: Label_CI
 integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit, isStructure
 real(kind=wp), external :: Get_ExFac
@@ -338,7 +331,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       end do
     else
       ! Read in the embedding potential one-electron integrals
-      Label = 'embpot  '
+      Label = 'embpot'
       iRC = -1
       iOpt = 0
       iComp = 1
@@ -525,8 +518,8 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     call DecideOnESPF(Do_ESPF)
     ! A solver whose wave function cannot follow the orbitals (DMRG, ...)
     ! skips the first CI with CIONLY: the final one gives the same.
-    if ((ITER == 1) .and. ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. &
-                           Do_ESPF)) then
+    if ((ITER == 1) .and. &
+        ((.not. ((.not. Solver_Allows_Orbital_Change()) .and. (ICIONLY /= 0))) .or. lRf .or. l_casdft .or. Do_ESPF)) then
       !*****************************************************************
       !     ^   First iteration
       !*****************************************************************

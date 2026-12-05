@@ -59,6 +59,4 @@ write(u6,*)
 call IWRTMA(IOCOC,NOCTPA,NOCTPB,NOCTPA,NOCTPB)
 #endif
 
-return
-
 end subroutine IAIBCM_MCLR

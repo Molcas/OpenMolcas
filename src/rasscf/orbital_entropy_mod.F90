@@ -13,6 +13,9 @@
 
 module Orbital_Entropy_Mod
 
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
 
@@ -47,13 +50,11 @@ contains
 subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
 
   use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Lib_States, only: CI_Walk_Next
+  use CI_Lib_States, only: CI_Epq_Psi, CI_Walk_Next
   use Orbital_Spaces, only: NFRO, NISH
   use Shannon_Monitor, only: EntBrief, EntNO, F99, F999, Shan_Pairs, Shan_Sort_Desc, Shan_xln, Shan_xlnx
   use input_ras, only: InKey => Key
-  use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iState, ISYCI, nConf, iRoot
   real(kind=wp), intent(in) :: CI(nConf)
@@ -108,8 +109,8 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
       Omega(ICS(Lev),Lev) = Omega(ICS(Lev),Lev)+WCSF(iC)
       iw = (Lev-1)/nPL+1
       ib = 2*mod(Lev-1,nPL)
-      Steps(iw,iC) = ior(Steps(iw,iC),ishft(iand(ICS(Lev),3_iwp),ib))
-      Key(iw,iC) = ior(Key(iw,iC),ishft(iand((ICS(Lev)+1)/2,3_iwp),ib))
+      Steps(iw,iC) = ior(Steps(iw,iC),ishft(iand(ICS(Lev),3),ib))
+      Key(iw,iC) = ior(Key(iw,iC),ishft(iand((ICS(Lev)+1)/2,3),ib))
     end do
   end do
 
@@ -365,7 +366,6 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   !> spatial projectors this equals the RDM expression
   !>   ds_p/dK_rp = 2 D_rp ln(w0/w1) + 2 d_rppp ln(w1^2/(w0 w2)).
   subroutine Rotation_Gradient()
-    use CI_Lib_States, only: CI_Epq_Psi
     integer(kind=iwp) :: iA, iC, iMax(3), iP, jA, k, Lev, lr, ls, nPair
     real(kind=wp) :: dw1, g(3), gMax(3), gNorm(3), v
     logical(kind=iwp) :: Det0
@@ -500,7 +500,7 @@ subroutine Orbital_Entropy(iState,ISYCI,CI,nConf,iRoot)
   pure function Step_Of(iCSF,Lev)
     integer(kind=iwp) :: Step_Of
     integer(kind=iwp), intent(in) :: iCSF, Lev
-    Step_Of = iand(ishft(Steps((Lev-1)/nPL+1,iCSF),-2*mod(Lev-1,nPL)),3_iwp)
+    Step_Of = iand(ishft(Steps((Lev-1)/nPL+1,iCSF),-2*mod(Lev-1,nPL)),3)
   end function Step_Of
 
   !> Number of singly occupied levels of CSF iCSF.
@@ -651,9 +651,6 @@ end subroutine Orbital_Entropy
 !> Sort the index array Perm(1:n) by the integer keys Key(1:nW,Perm(i))
 !> (lexicographic; bottom-up merge sort, stable).
 subroutine Sort_By_Key(n,nW,Key,Perm)
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(in) :: n, nW, Key(nW,n)
   integer(kind=iwp), intent(inout) :: Perm(n)

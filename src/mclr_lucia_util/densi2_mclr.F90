@@ -32,11 +32,9 @@ subroutine DENSI2_MCLR(I12,RHO1,RHO2,L,R,LUL,LUR,ieaw,n1,n2)
 
 use Index_Functions, only: iTri, nTri_Elem
 use Str_Info, only: IATPM1, IATPM2, IBTPM1, IBTPM2, ITYP_DUMMY, NELEC, NOCTYP, STR
-use MCLR_Lucia_Data, only: IREOTS
-use MCLR_Lucia_Data, only: IASTFI, IBSTFI, IBTSOB, ICISTR, IDC, MAXI, MAXK, MNR1IC, MXINKA, MXPNGAS, MXR3IC, MXSB, MXSOOB, &
-                           NACOB, NOBPTS, NTSOB, PSSIGN
+use MCLR_Lucia_Data, only: IASTFI, IBSTFI, IBTSOB, ICISTR, IDC, IREOTS, L_nSym, MAXI, MAXK, MNR1IC, MXINKA, MXPNGAS, MXR3IC, MXSB, &
+                           MXSOOB, NACOB, NOBPTS, NTSOB, PSSIGN
 use CandS, only: ICSM, ICSPC, ISSM, ISSPC
-use MCLR_Lucia_Data, only: nSym => L_nSym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -51,7 +49,7 @@ integer(kind=iwp) :: IATP, IATP2, IBTP, IBTP2, idum(1), IDUMMY(1), IMNMX, INTSCR
 integer(kind=iwp), allocatable :: CBLTP(:), CIOIO(:), IX(:,:), OOS(:,:), SBLTP(:), SIOIO(:)
 real(kind=wp), allocatable :: C2(:), CB(:), INSCR(:), RHO1P(:), RHO1S(:), SB(:), XIXS(:,:), XNATO(:)
 
-IDUM = 0
+IDUM(1) = 0
 NGAS = 3
 
 RHO1(:,:) = Zero
@@ -83,20 +81,20 @@ NBEL = NELEC(IBTP)
 ! Largest number of strings of given symmetry and type
 MAXA = 0
 if (NAEL >= 1) then
-  MAXA1 = IMNMX(Str(IATPM1)%NSTSO,nSym*NOCTYP(IATPM1),2)
+  MAXA1 = IMNMX(Str(IATPM1)%NSTSO,L_nSym*NOCTYP(IATPM1),2)
   MAXA = max(MAXA,MAXA1)
 end if
 if (NAEL >= 2) then
-  MAXA1 = IMNMX(Str(IATPM2)%NSTSO,nSym*NOCTYP(IATPM2),2)
+  MAXA1 = IMNMX(Str(IATPM2)%NSTSO,L_nSym*NOCTYP(IATPM2),2)
   MAXA = max(MAXA,MAXA1)
 end if
 MAXB = 0
 if (NBEL >= 1) then
-  MAXB1 = IMNMX(Str(IBTPM1)%NSTSO,nSym*NOCTYP(IBTPM1),2)
+  MAXB1 = IMNMX(Str(IBTPM1)%NSTSO,L_nSym*NOCTYP(IBTPM1),2)
   MAXB = max(MAXB,MAXB1)
 end if
 if (NBEL >= 2) then
-  MAXB1 = IMNMX(Str(IBTPM2)%NSTSO,nSym*NOCTYP(IBTPM2),2)
+  MAXB1 = IMNMX(Str(IBTPM2)%NSTSO,L_nSym*NOCTYP(IBTPM2),2)
   MAXB = max(MAXB,MAXB1)
 end if
 MXSTBL = max(MAXA,MAXB)
@@ -106,7 +104,7 @@ MXSTBL = max(MAXA,MAXB)
 MAXI = min(MXINKA,MXSTBL)
 MAXK = min(MXINKA,MXSTBL)
 ! Largest active orbital block belonging to given type and symmetry
-MXTSOB = max(0,maxval(NOBPTS(1:NGAS,1:nSym)))
+MXTSOB = max(0,maxval(NOBPTS(1:NGAS,1:L_nSym)))
 ! Local scratch arrays for blocks of C and sigma
 LSCR1 = 0
 if (ICISTR <= 2) then
@@ -138,7 +136,7 @@ call IAIBCM_MCLR(MNR1IC(ICSPC),MXR3IC(ICSPC),NOCTPA,NOCTPB,Str(IATP)%EL1,Str(IAT
 
 IATP2 = min(IATP+2,ITYP_Dummy)
 IBTP2 = min(IBTP+2,ITYP_Dummy)
-call MXRESC(CIOIO,IATP,IBTP,NOCTPA,NOCTPB,nSym,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,Str(IATP+1)%NSTSO,NOCTYP(IATP+1), &
+call MXRESC(CIOIO,IATP,IBTP,NOCTPA,NOCTPB,L_nSym,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,Str(IATP+1)%NSTSO,NOCTYP(IATP+1), &
             Str(IBTP+1)%NSTSO,NOCTYP(IBTP+1),NTSOB,MAXK,Str(IATP2)%NSTSO,NOCTYP(IATP2),Str(IBTP2)%NSTSO,NOCTYP(IBTP2), &
             Str(IATP)%EL123,Str(IBTP)%EL123,MXCJ,MXCIJA,MXCIJB,MXCIJAB,MXSXBL,MXIJST,MXIJSTF)
 
@@ -152,13 +150,13 @@ LSCR3 = max(MXSTBL*MXTSOB,MXIJST,MAXIK*MXTSOB*MXTSOB)
 call mma_allocate(IX,LSCR3,4,Label='IX')
 call mma_allocate(XIXS,LSCR3,4,Label='XIXS')
 ! Arrays giving block type
-call mma_allocate(SBLTP,nSym,Label='SBLTP')
-call mma_allocate(CBLTP,nSym,Label='CBLTP')
+call mma_allocate(SBLTP,L_nSym,Label='SBLTP')
+call mma_allocate(CBLTP,L_nSym,Label='CBLTP')
 ! Arrays for additional symmetry operation
-call ZBLTP(ISSM,nSym,IDC,SBLTP,idum)
-call ZBLTP(ICSM,nSym,IDC,CBLTP,idum)
+call ZBLTP(ISSM,L_nSym,IDC,SBLTP,idum)
+call ZBLTP(ICSM,L_nSym,IDC,CBLTP,idum)
 !10 OOS array
-NOOS = NOCTPA*NOCTPB*nSym
+NOOS = NOCTPA*NOCTPB*L_nSym
 call mma_allocate(OOS,NOOS,10,Label='OSS')
 ! scratch space containing active one body
 call mma_allocate(RHO1S,NACOB**2,Label='RHO1S')
@@ -174,20 +172,20 @@ call mma_allocate(XNATO,NACOB**2,Label='XNATO')
 
 if ((IDC /= 1) .and. (ICISTR == 1)) then
   ! Left CI vector
-  call SCDTC2_MCLR(L,ISSM,SBLTP,nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,SIOIO,IDC,2,IDUMMY)
+  call SCDTC2_MCLR(L,ISSM,SBLTP,L_nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,SIOIO,IDC,2,IDUMMY)
   ! Right CI vector
-  call SCDTC2_MCLR(R,ICSM,CBLTP,nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,CIOIO,IDC,2,IDUMMY)
+  call SCDTC2_MCLR(R,ICSM,CBLTP,L_nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,CIOIO,IDC,2,IDUMMY)
 end if
 
 if (ICISTR == 1) then
   call GASDN2_MCLR(I12,RHO1,RHO2,R,L,CB,SB,C2,CIOIO,SIOIO,ICSM,ISSM,CBLTP,SBLTP,NACOB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,NAEL,IATP, &
-                   NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA,NOCTPB,nSym,MXPNGAS,NTSOB,IBTSOB,MAXK,MAXI,LSCR1,LSCR1,C2(LSCR2+1:LSCR12), &
+                   NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA,NOCTPB,L_nSym,MXPNGAS,NTSOB,IBTSOB,MAXK,MAXI,LSCR1,LSCR1,C2(LSCR2+1:LSCR12), &
                    C2(1:LSCR2),NGAS,Str(IATP)%EL123,Str(IBTP)%EL123,IDC,OOS(:,1),OOS(:,2),OOS(:,3),OOS(:,4),OOS(:,5),OOS(:,6), &
                    OOS(:,7),OOS(:,8),OOS(:,9),OOS(:,10),IX(:,1),XIXS(:,1),IX(:,2),XIXS(:,2),IX(:,3),XIXS(:,3),IX(:,4),XIXS(:,4), &
                    INSCR,RHO1S,LUL,LUR,PSSIGN,PSSIGN,ieaw,n1,n2)
 else if (ICISTR >= 2) then
   call GASDN2_MCLR(I12,RHO1,RHO2,R,L,R,L,C2,CIOIO,SIOIO,ICSM,ISSM,CBLTP,SBLTP,NACOB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,NAEL,IATP, &
-                   NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA,NOCTPB,nSym,MXPNGAS,NTSOB,IBTSOB,MAXK,MAXI,LSCR1,LSCR1,C2(LSCR2+1:LSCR12), &
+                   NBEL,IBTP,IOCTPA,IOCTPB,NOCTPA,NOCTPB,L_nSym,MXPNGAS,NTSOB,IBTSOB,MAXK,MAXI,LSCR1,LSCR1,C2(LSCR2+1:LSCR12), &
                    C2(1:LSCR2),NGAS,Str(IATP)%EL123,Str(IBTP)%EL123,IDC,OOS(:,1),OOS(:,2),OOS(:,3),OOS(:,4),OOS(:,5),OOS(:,6), &
                    OOS(:,7),OOS(:,8),OOS(:,9),OOS(:,10),IX(:,1),XIXS(:,1),IX(:,2),XIXS(:,2),IX(:,3),XIXS(:,3),IX(:,4),XIXS(:,4), &
                    INSCR,RHO1S,LUL,LUR,PSSIGN,PSSIGN,ieaw,n1,n2)
@@ -196,8 +194,8 @@ end if
 if ((IDC /= 1) .and. (ICISTR == 1)) then
   ! Transform from combination scaling to determinant scaling
 
-  call SCDTC2_MCLR(L,ISSM,SBLTP,nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,SIOIO,IDC,1,IDUMMY)
-  call SCDTC2_MCLR(R,ICSM,CBLTP,nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,CIOIO,IDC,1,IDUMMY)
+  call SCDTC2_MCLR(L,ISSM,SBLTP,L_nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,SIOIO,IDC,1,IDUMMY)
+  call SCDTC2_MCLR(R,ICSM,CBLTP,L_nSym,NOCTPA,NOCTPB,Str(IATP)%NSTSO,Str(IBTP)%NSTSO,CIOIO,IDC,1,IDUMMY)
 end if
 
 ! The densities have been accumulated with the type ordered active
@@ -230,7 +228,7 @@ contains
 
 subroutine Reorder_TS_Densities()
 
-  integer(kind=iwp) :: iT, jT, IJ, KL, IJn, KLn, N
+  integer(kind=iwp) :: IJ, IJn, iT, jT, KL, KLn, N
   real(kind=wp), allocatable :: T1(:,:), T2(:)
 
   N = NACOB

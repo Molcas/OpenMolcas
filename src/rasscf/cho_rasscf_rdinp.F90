@@ -27,8 +27,8 @@ implicit none
 logical(kind=iwp), intent(in) :: DFonly
 integer(kind=iwp), intent(in) :: LuInput
 integer(kind=iwp) :: iChrct, iCLast, Last
-character(len=180) :: Key, KWord
 real(kind=wp) :: DMPK_DFL
+character(len=180) :: Key, KWord
 character(len=180), external :: Get_Ln
 
 !**** Algorithms for using Cholesky vectors in RASSCF ******************
@@ -111,9 +111,9 @@ outer: do
       else if (ALGO == 2) then
         write(u6,*) 'Default RASSCF algorithm reset to  ',ALGO
         write(u6,*)
-        write(u6,*) ' !!! STILL UNDER DEBUGGING !!! '
+        write(u6,*) ' !!! STILL UNDER DEBUGGING !!!'
       else
-        write(u6,*) 'The specified algorithm is not implemented. Option Ignored '
+        write(u6,*) 'The specified algorithm is not implemented. Option Ignored'
         write(u6,*)
       end if
 
@@ -165,7 +165,7 @@ outer: do
       !***** DCHK ******************************************************
       !                                                                *
       DensityCheck = .true.
-      write(u6,*) 'Non-valid option. IGNORED !! '
+      write(u6,*) 'Non-valid option. IGNORED !!'
 
     case ('TIME')
       !                                                                *

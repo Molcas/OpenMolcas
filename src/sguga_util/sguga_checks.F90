@@ -1297,13 +1297,13 @@ contains
     integer(kind=iwp) :: nPairsIJ, nDrawMax, iDraw, nTakeZ, nTakeNZ, nSampledPQ
     logical(kind=iwp) :: Sampled
 
-    nTest = 0_iwp
-    nFail = 0_iwp
+    nTest = 0
+    nFail = 0
     MaxDiff = Zero
-    iMax = 0_iwp
-    jMax = 0_iwp
-    pMax = 0_iwp
-    qMax = 0_iwp
+    iMax = 0
+    jMax = 0
+    pMax = 0
+    qMax = 0
     Verbose = .false.
 ! Verbose = .True.
 
@@ -1340,8 +1340,8 @@ contains
 #endif
       end do
     end do
-    nScreen = 0_iwp
-    nSampledPQ = 0_iwp
+    nScreen = 0
+    nSampledPQ = 0
 
     do q=1,SGS(iState)%nLev
       do p=1,SGS(iState)%nLev
@@ -1358,7 +1358,7 @@ contains
         nDrawMax = merge(min(MaxDraw,2*nPairsIJ),nPairsIJ,Sampled)
         nTakeZ = 0
         nTakeNZ = 0
-        if (Sampled) nSampledPQ = nSampledPQ+1_iwp
+        if (Sampled) nSampledPQ = nSampledPQ+1
         do iDraw=1,nDrawMax
           if (Sampled) then
             if (nTakeZ >= QuotaZ .and. nTakeNZ >= QuotaNZ) exit
@@ -1391,7 +1391,7 @@ contains
 
           if (Screened) then
             Value_Ref = Zero
-            nScreen = nScreen+1_iwp
+            nScreen = nScreen+1
 #ifdef _CHECK_QUICK_ZERO_
             if (abs(MatEl_Epq_Ref(istate,ISYCJ,I,J,p,q)) > Tol) then
               write(u6,'(A,6I7)') 'Epq_Is_Zero failed: ISYCI,I,ISYJ,J,p,q =', &
@@ -1403,7 +1403,7 @@ contains
             Value_Ref = MatEl_Epq_Ref(istate,ISYCJ,I,J,p,q)
           end if
 
-          nTest = nTest+1_iwp
+          nTest = nTest+1
           Diff = abs(value-Value_Ref)
           Scale = max(1.0_wp,abs(value),abs(Value_Ref))
 
@@ -1416,7 +1416,7 @@ contains
           end if
 
           if ((Screened .and. value /= Zero) .or. Diff > Tol*Scale) then
-            nFail = nFail+1_iwp
+            nFail = nFail+1
             write(u6,'(A,6I7,2ES24.14)') &
               'MATEL_EPQ mismatch: ISYCI,I,ISYJ,J,p,q,value,Value_Ref =', &
               ISYCI,I,ISYCJ,J,p,q,value,Value_Ref

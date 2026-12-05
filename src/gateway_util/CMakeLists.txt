@@ -44,7 +44,7 @@ set (sources
      lbl2nr.F90
      merge_lists.F90
      mergebs.F90
-     misc.F90
+     misc_seward.F90
      f12_on.F90
      mk_abs_shells.F90
      mk_ricd_shells_union.F90

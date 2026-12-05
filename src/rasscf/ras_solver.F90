@@ -29,6 +29,8 @@
 module RAS_Solver
 
 use AS_Solver, only: AS_Info_t, AS_Input_Free, AS_Input_Lines, AS_Input_Name, AS_Problem_t, AS_Solver_t
+use rasscf_global, only: iRoot, l_casdft, lRoots, NAC, nRoots, ThrE, Weight
+use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -105,9 +107,7 @@ end subroutine Create_Solver
 !> Fill the fixed part of the problem from the RASSCF input and set up
 !> the solver with its input lines
 subroutine Solver_Setup(iRc)
-  use Orbital_Spaces, only: NASH, NSYM
   use CI_Input, only: ISPIN, NACTEL, STSYM
-  use rasscf_global, only: iRoot, l_casdft, lRoots, NAC, nRoots, ThrE, Weight
   use input_ras, only: Key
   integer(kind=iwp), intent(out) :: iRc
   character :: No_Lines(0)
@@ -260,8 +260,6 @@ end subroutine Solver_Finalize
 !> for solvers that prepare perturbation theory (Problem%Fock)
 subroutine Set_Active_Fock_FA(FA)
   use Index_Functions, only: nTri_Elem
-  use Orbital_Spaces, only: NASH, NISH, NORB, NSYM
-  use rasscf_global, only: NAC
   real(kind=wp), intent(in) :: FA(*)
   integer(kind=iwp) :: iAct, iActOffset, iOff, iSym, jAct
   call mma_deallocate(Active_Fock,safe='*')
@@ -283,8 +281,6 @@ end subroutine Set_Active_Fock_FA
 
 !> Active Fock matrix of pseudo-canonical orbitals: diagonal, from FDIAG
 subroutine Set_Active_Fock_Diagonal(FDIAG)
-  use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM
-  use rasscf_global, only: NAC
   real(kind=wp), intent(in) :: FDIAG(*)
   integer(kind=iwp) :: iAct, iActOffset, iB, iSym
   call mma_deallocate(Active_Fock,safe='*')

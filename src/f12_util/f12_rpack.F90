@@ -52,7 +52,7 @@ subroutine RP_Alloc(B,nI,nP,Label)
   call RP_Free(B)
   B%nI = nI
   B%nP = nP
-  call mma_allocate(B%Pk,max(RP_Size(nI,nP),1_iwp),label=Label)
+  call mma_allocate(B%Pk,max(RP_Size(nI,nP),1),label=Label)
   B%Pk(:) = Zero
 end subroutine RP_Alloc
 

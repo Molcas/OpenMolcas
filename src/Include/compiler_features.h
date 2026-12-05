@@ -150,8 +150,15 @@ Functions affected are declared recursive (no check) */
 
 /* For pointer dummy arguments intent(in) means their association status doesn't change,
 some compilers seem to believe it should also mean the data doesn't change */
-#if ( __INTEL_COMPILER )
+#if (( __INTEL_COMPILER ) &&  (! __INTEL_LLVM_COMPILER))
 #  undef _PROPER_POINTER_INTENT_
 #else
 #  define _PROPER_POINTER_INTENT_
+#endif
+
+/* Intel compilers are known to have issues with value arguments in elemental functions */
+#if (( __INTEL_COMPILER ) || (( __GNUC__ ) && ( GCC_VERSION < 70000 )))
+#  undef _VALUE_ELEMENTAL_
+#else
+#  define _VALUE_ELEMENTAL_
 #endif

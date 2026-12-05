@@ -15,7 +15,7 @@ subroutine ChkIfKey()
 ! a keyword. Print warning else.
 ! ------------------------------------------------------------
 
-use input_ras, only: LUInput, nKeys, CMD
+use input_ras, only: CMD, LUInput, nKeys
 use Definitions, only: iwp, u6
 
 implicit none

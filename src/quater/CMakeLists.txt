@@ -27,7 +27,7 @@ set (sources
      quaterrotation.F90
      quatersetup.F90
      quatersolve.F90
-     rdinput.F90
+     rdinput_quater.F90
      readgeo.F90
      rotategeom.F90
      rotategeoms.F90

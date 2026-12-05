@@ -42,9 +42,8 @@ subroutine MP2_Driver(ireturn)
 !         University of Oslo, Norway                                   *
 !***********************************************************************
 
-use MBPT2_RdInp, only: RdInp
-use MBPT2_Global, only: CMO, DoCholesky, DoDF, EOcc, EOrb, EVir, FnIntA, FnIntM, iPL, LuHLF1, LuHLF2, LuHLF3, LuIntA, LuIntM, &
-                        MBPT2_Clean, NamAct, nBas
+use MBPT2_Global, only: CMO, DoCholesky, DoDF, EOcc, EOrb, ESCF, EVir, FnIntA, FnIntM, iPL, iTst, LuHLF1, LuHLF2, LuHLF3, LuIntA, &
+                        LuIntM, MBPT2_Clean, NamAct, nBas
 use ChoMP2, only: all_Vir, C_os, ChoAlg, DoDens, DoMP2, DoT1amp, EOSMP2, FNOMP2, iOffT1, Laplace, Laplace_nGridPoints, LovMP2, &
                   nActa, pEOcc => EOcc, pEVir => EVir, SOS_mp2, T1amp, ThrLov, vkept, Wref, XEMP2
 use transform_procedures, only: SetUp_CASPT2_Tra
@@ -59,11 +58,12 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: i, iOpt, iPrc, irc, iSym, iTol, iTst, iType, l_T1, lthCMO, lthEOr, nAsh(8), nDel_tra(8), nFro_tra(8), &
-                     nIsh(8), nOccT, ReferenceNSym
-real(kind=wp) :: Dum(2), E0, E2BJAI, EF12, ESCF, ESingF12, ESSMP2, Etot, FockDevF12, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, &
+integer(kind=iwp) :: i, iOpt, iPrc, irc, iSym, iTol, iType, l_T1, lthCMO, lthEOr, nAsh(8), nDel_tra(8), nFro_tra(8), nIsh(8), &
+                     nOccT, ReferenceNSym
+real(kind=wp) :: Dum(2), E0, E2BJAI, EF12, ESingF12, ESSMP2, Etot, FockDevF12, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, &
                  TIOE(4), TIOT
 logical(kind=iwp) :: Conventional, Exists, IsDirect, Ready
+character(len=256) :: Message
 character(len=8) :: Method, Method1
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: Cho_X_GetTol
@@ -150,7 +150,8 @@ EVir(:) = Zero
 !                                                                      *
 ! read Program Input Cards...
 
-call RdInp(CMO,EOrb,EOcc,EVir,iTst,ESCF)
+call RdInp(.false.,irc,Message)
+if (irc /= 0) call SysAbendMsg('MP2_Driver',Message,' ')
 !                                                                      *
 !***********************************************************************
 !                                                                      *

@@ -34,11 +34,11 @@ character(len=2), intent(out) :: QNSTEP
 character(len=3), intent(out) :: QNUPDT
 character(len=80), intent(in) :: KSDFT
 integer(kind=iwp) :: IAD, IVEC, NLM
+integer(kind=iwp), save :: NLS, NVEC
 real(kind=wp) :: C0, C1, C2, C3, E0, E1, ELM, EMIN, EPRED_LS, EPRED_QN, EPRED_SX, FP, P, P1, P2, Q, SCLFCT, T0, T1, TLM, X, &
                  XSXNRM, Y
-integer(kind=iwp), save :: NLS, NVEC
 real(kind=wp), save :: ALPHA(mxiter+2), BETA(mxiter+2), ELAST, FPLAST
-real(kind=wp), allocatable :: VL(:), VM(:), XQN(:), XOLD(:), V1(:), V2(:)
+real(kind=wp), allocatable :: V1(:), V2(:), VL(:), VM(:), XOLD(:), XQN(:)
 
 call mma_allocate(VL,NDIM,Label='VT')
 call mma_allocate(VM,NDIM,Label='VM')
@@ -65,7 +65,7 @@ if (NCALLS == 1) then
   QNSTEP = 'SX'
   QNUPDT = ' NO'
 
-  Call QUNE_Free()
+  call QUNE_Free()
 
   return
 end if
@@ -328,17 +328,17 @@ call DDAFILE(LUQUNE,1,XSX,NDIM,IAD)
 NLS = NLS+1
 if (QNSTEP /= 'LS') NLS = 0
 
-Call QUNE_Free()
+call QUNE_Free()
 
 contains
 
-Subroutine QUNE_Free()
-call mma_deallocate(VL)
-call mma_deallocate(VM)
-call mma_deallocate(XQN)
-call mma_deallocate(XOLD)
-call mma_deallocate(V1)
-call mma_deallocate(V2)
-End Subroutine QUNE_Free
+subroutine QUNE_Free()
+  call mma_deallocate(VL)
+  call mma_deallocate(VM)
+  call mma_deallocate(XQN)
+  call mma_deallocate(XOLD)
+  call mma_deallocate(V1)
+  call mma_deallocate(V2)
+end subroutine QUNE_Free
 
 end subroutine QUNE

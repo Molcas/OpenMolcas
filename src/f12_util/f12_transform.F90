@@ -26,6 +26,7 @@
 module F12_Transform
 
 use, intrinsic :: iso_fortran_env, only: int64
+use Index_Functions, only: iTri, nTri_Elem
 use F12_Union, only: F12_Union_Aux, nUT, WithAux
 use F12_DF, only: F12_Bcast, F12_DF_Block, F12_DF_Block_Sym, F12_DF_Prepare, F12_GSum
 use F12_CABS, only: F12_DGEMM
@@ -87,10 +88,10 @@ subroutine F12_Make_I2(UseF12,COcc,nOcc,FJ,FK,DOcc,OBSOnly)
   ! MPI: the orbitals of the master on all processes (see F12_DF)
   call F12_Bcast(CO,size(CO))
   ! int64 on purpose: nTri_Elem is iwp and overflows here in 32-bit-integer builds
-  nP = int(nUT,int64)*(nUT+1)/2
-  nK = nP*(nP+1)/2
+  nP = int(nUT,kind=int64)*(nUT+1)/2
+  nK = nTri_Elem(nP)
   call mma_allocate(Done,int(nK/64+1,iwp),label='Done')
-  Done(:) = 0_int64
+  Done(:) = 0
   call mma_allocate(I1,nO,nUT,nUT,nUT,label='I1')
   I1(:,:,:,:) = Zero
 
@@ -256,12 +257,12 @@ subroutine Act_Q1(XInt,nRow,nCol,iCol,i0,j0,k0,l0,iBas,jBas,kBas,lBas)
           n = n+1
           A = XInt(n,iCol)
           ! canonical quartet index
-          iP = int(max(i,j),int64)*(max(i,j)-1)/2+min(i,j)
-          iR = int(max(k,l),int64)*(max(k,l)-1)/2+min(k,l)
+          iP = int(max(i,j),kind=int64)*(max(i,j)-1)/2+min(i,j)
+          iR = int(max(k,l),kind=int64)*(max(k,l)-1)/2+min(k,l)
           ! int64 on purpose: nTri_Elem is iwp and overflows here in 32-bit-integer builds
-          iK = max(iP,iR)*(max(iP,iR)-1)/2+min(iP,iR)-1
+          iK = iTri(iP,iR)-1
           iW = iK/64+1
-          iBit = int(mod(iK,64_int64),iwp)
+          iBit = int(mod(iK,64),iwp)
           if (btest(Done(iW),iBit)) cycle
           Done(iW) = ibset(Done(iW),iBit)
           if (A == Zero) cycle

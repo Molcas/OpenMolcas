@@ -24,8 +24,14 @@
 
 module SO_Check_Mod
 
+use rasscf_global, only: NACPAR, NACPR2
+use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
+use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Gradient, SO_HessVec, &
+                    SO_Is_Rotation, SO_Orbitals, SO_Unblock_D
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Three, Four, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -50,12 +56,7 @@ end function SO_Check_Requested
 !> CMO: orbitals; D: active 1-RDM (RASSCF's DMAT after the CI step, symmetry-blocked);
 !> FA: active Fock matrix of RASSCF (AO, triangular per irrep, as after TRACTL2)
 subroutine SO_Check(CMO,D,FA,TUVX)
-  use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
-  use SO_Dense, only: SO_Unblock_D
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   use Index_Functions, only: iTri, nTri_Elem
-  use Constants, only: Zero, One, Half
   real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), FA(nTot1), TUVX(NACPR2)
   integer(kind=iwp) :: iOffA(8), iOffC, iOffF, iSym, jSym, MaxOrb, nB, nO, r, s, t, tg, u, ug
   real(kind=wp) :: Diff, DMax, Dtu
@@ -94,10 +95,10 @@ subroutine SO_Check(CMO,D,FA,TUVX)
           call SO_Get_K(iSym,iSym,jSym,jSym,nFro(jSym)+nIsh(jSym)+t,nFro(jSym)+nIsh(jSym)+u,K)
           if (t == u) then
             FChk(1:nOrbSO(iSym),1:nOrbSO(iSym)) = FChk(1:nOrbSO(iSym),1:nOrbSO(iSym))+ &
-                                              Dtu*(J(:,:)-Half*K(:,:))
+                                                  Dtu*(J(:,:)-Half*K(:,:))
           else
             FOff(1:nOrbSO(iSym),1:nOrbSO(iSym)) = FOff(1:nOrbSO(iSym),1:nOrbSO(iSym))+ &
-                                              Dtu*(J(:,:)-Half*K(:,:))
+                                                  Dtu*(J(:,:)-Half*K(:,:))
           end if
         end do
       end do
@@ -198,11 +199,6 @@ end subroutine SO_Check
 !> directions of non-redundant rotations (inactive-active,
 !> inactive-secondary, active-secondary).
 subroutine SO_FD_Check(CMO,D,P)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_Energy, SO_Gradient, SO_HessVec, SO_Is_Rotation, SO_Orbitals
-  use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
-  use Constants, only: Zero, One, Two, Three, Four, Half
   real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: iTry, p_, q_
   real(kind=wp) :: E0, Em, Ep, Eps, gFD, gv, hFD, Seed, vHv
@@ -313,11 +309,6 @@ end subroutine SO_FD_Check
 !> Hamiltonian (Eqs. 22-25) must agree; both approach the exact energy
 !> of the orbitals C U with an error O(R^3).
 subroutine SO_E2_Check(CMO,D,P)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Is_Rotation, SO_Orbitals
-  use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
-  use Constants, only: Zero, One, Half
   real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
   integer(kind=iwp) :: iScale, k, p_, q_
   real(kind=wp) :: E2i, E2o, Ex, Scal, Seed

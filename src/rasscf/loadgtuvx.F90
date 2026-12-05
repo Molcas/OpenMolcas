@@ -51,6 +51,4 @@ do it=1,NAC
   end do
 end do
 
-return
-
 end subroutine LoadGtuvx
