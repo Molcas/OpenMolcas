@@ -63,7 +63,7 @@ set (sources
      compute_tr_dab.F90
      correlating_orbitals.F90
      creiph_caspt2.F90
-     cu4f3.F90
+     cu4f3h.F90
      dens1_rpt2_clag.F90
      dens1_rpt2.F90
      dens1t_rpt2_clag.F90
@@ -121,7 +121,7 @@ set (sources
      grdini.F90
      grpini.F90
      h0diag_caspt2.F90
-     h0spct.F90
+     h0spct_mod.F90
      halftrnsf.F90
      ham3.F90
      hcoup_blk.F90
@@ -183,7 +183,7 @@ set (sources
      mkrhsf.F90
      mkrhsg.F90
      mkrhsh.F90
-     mkrhsh_save.F90
+     mkrhs_save.F90
      mkrptorb.F90
      mksa_dp.F90
      mksa.F90
@@ -384,7 +384,7 @@ set (sources
      trimul.F90
      two2onerdm.F90
      vec_backup.F90
-     vscale.F90
+     v_scale.F90
      vvvo_drv.F90
      vvvox2.F90
      vvvox.F90

@@ -14,7 +14,7 @@ set (sources
      cidia_sa.F90
      cidia_td.F90
      clsfls_mclr.F90
-     dwder.F90
+     dwder_mclr.F90
      e2.F90
      e2_td.F90
      exphinvv.F90
@@ -25,7 +25,7 @@ set (sources
      h0.F90
      input_mclr.F90
      ippage.F90
-     isrot.F90
+     isrotation.F90
      mclr_ci_diag.F90
      mclr_ci_ints.F90
      mclr_ci_pspace.F90

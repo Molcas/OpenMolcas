@@ -126,12 +126,12 @@ set (sources
      shannon_core.F90
      shannon_monitor.F90
      shannon_optimize.F90
-     shannon_start.F90
+     shannon_start_mod.F90
      shannon_trunc.F90
      shannon_trunc_rot.F90
      sigvec.F90
      so_ah_step.F90
-     so_check.F90
+     so_check_mod.F90
      so_dense.F90
      so_integrals.F90
      so_wmk_step.F90

@@ -13,7 +13,7 @@ set (sources
      main.F90
      dminv.F90
      pot.F90
-     prwf.F90
+     prwf_vibrot.F90
      simpsn.F90
      sort_pot.F90
      spectc.F90

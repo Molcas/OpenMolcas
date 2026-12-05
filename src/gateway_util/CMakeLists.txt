@@ -44,7 +44,7 @@ set (sources
      lbl2nr.F90
      merge_lists.F90
      mergebs.F90
-     misc.F90
+     misc_seward.F90
      mk_chdisp.F90
      name_to_lm.F90
      nrmlx.F90

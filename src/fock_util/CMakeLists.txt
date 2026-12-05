@@ -10,7 +10,7 @@
 #***********************************************************************
 
 set (sources
-     cho_cas_drv.F90
+     cho_cas_drv_mod.F90
      cho_caspt2_getbasenm.F90
      cho_eval_waxy.F90
      cho_fmcscf.F90
@@ -42,7 +42,7 @@ set (sources
      findmax.F90
      fmmfck.F90
      fock_util_global.F90
-     fock_build_lk.F90
+     fock_build_lk_mod.F90
      fock_builder.F90
      fock_types.F90
      fock_util_interface.F90
