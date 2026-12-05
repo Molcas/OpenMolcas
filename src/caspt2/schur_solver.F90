@@ -64,7 +64,8 @@ module Schur_Solver
 ! of being kept; afterwards the in-core scratch holds lambda_H. The gradient code reads case H
 ! through RHS_READ as before: for the vectors registered here (Schur_H_Read) the block is copied from memory
 ! instead of the disk. DENS forms T + lambda/2 in memory (Schur_H_Add_Lambda). Direct case H then lasts until
-! the end of DENS (Schur_DirectH_End is called by CASPT2 after the properties of the state).
+! the last OLagNS call in DENS, the last reader of case H, which frees it (Schur_DirectH_End with Defer_Report);
+! the call of CASPT2 after the properties of the state then only reports CASPT2_HDIRECT.
 !
 ! Properties of an energy calculation (PROP, also with DENS; DirectH_Keep without DirectH_Grad): x_H is kept in
 ! lgXH in the same way, and the density code reads it through RHS_READ. The exact density (DENS) uses the
@@ -163,9 +164,13 @@ real(kind=wp) :: LamHFact = One
 logical(kind=iwp) :: LamHScaled = .false.
 ! Whether HDotBX and HDotWW are set (until the next Schur_DirectH_Begin)
 logical(kind=iwp) :: HDotBX_Set = .false., HDotWW_Set = .false.
+! CASPT2_HDIRECT not yet reported: the in-core copies were freed early (DENS, Schur_DirectH_End with Defer_Report), the
+! report follows at the next Schur_DirectH_End (CASPT2, after PRPCTL), at the same place in the output as before
+logical(kind=iwp) :: HReport = .false.
 ! Direct case H is active (set by Schur_DirectH_Begin, reset by Schur_DirectH_End); DirectH_Chunks: in chunks;
-! DirectH_Grad: also for the analytic gradient of the state; DirectH_Keep: x_H is kept (lgXH) until after the properties
-! of the state, for a gradient or for properties (PROP), and Schur_DirectH_End is called by CASPT2 after PRPCTL
+! DirectH_Grad: also for the analytic gradient of the state; DirectH_Keep: x_H is kept (lgXH) after the amplitude
+! equation, for a gradient until the last OLagNS call in DENS, for properties (PROP) until CASPT2 calls
+! Schur_DirectH_End after PRPCTL
 logical(kind=iwp), protected :: DirectH = .false., DirectH_Chunks = .false., DirectH_Grad = .false., DirectH_Keep = .false.
 
 public :: DirectH, DirectH_Chunks, DirectH_Grad, DirectH_Keep, Schur_Diag, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, &
@@ -577,25 +582,25 @@ subroutine Schur_DirectH_Begin()
 
 end subroutine Schur_DirectH_Begin
 
-subroutine Schur_DirectH_End()
+subroutine Schur_DirectH_End(Defer_Report)
 
-  ! End of direct case H for a state (EQCTL2; with DirectH_Keep CASPT2, after PRPCTL): with DirectH free the
-  ! in-core copies of case H and give the vector utilities all cases again (b_H.x_H per block for the
-  ! multi-state couplings, Schur_H_Coup_Dot, stays; it was kept at the end of the amplitude equation). Otherwise
-  ! only check that the utilities handle all cases (a range left restricted would silently drop case H in later
-  ! steps).
+  ! End of direct case H for a state (EQCTL2; with DirectH_Keep DENS after the last reader of case H, or CASPT2
+  ! after PRPCTL): with DirectH free the in-core copies of case H and give the vector utilities all cases again
+  ! (b_H.x_H per block for the multi-state couplings, Schur_H_Coup_Dot, stays; it was kept at the end of the
+  ! amplitude equation). Otherwise only check that the utilities handle all cases (a range left restricted would
+  ! silently drop case H in later steps).
+  ! Defer_Report (DENS): leave the CASPT2_HDIRECT report to the next call, so that it stays after the property
+  ! labels and counts any case-H disk access up to there.
 
+  logical(kind=iwp), optional, intent(in) :: Defer_Report
   real(kind=wp) :: HCount(1)
+  logical(kind=iwp) :: Defer
   character(len=80) :: Line
 
+  Defer = .false.
+  if (present(Defer_Report)) Defer = Defer_Report
   if (DirectH) then
-    ! For the tests: the direct path was taken, and case H was neither read nor written on disk (summed over the
-    ! processes, so that any process touching case H on disk shows)
-    HCount(1) = real(nHTotal-nHTotal0,kind=wp)
-#   ifdef _MOLCAS_MPP_
-    if (Is_Real_Par()) call GADGOP(HCount,1,'+')
-#   endif
-    call Add_Info('CASPT2_HDIRECT',[One,HCount(1)],2,1)
+    HReport = .true.
     if ((iPrGlb >= DEBUG) .and. (.not. DirectH_Grad)) call Print_H_Dots()
     ! (HDotBX was formed at the end of the amplitude equation, Direct_Solution or Chunk_Solution)
     call Free_H(lgBH)
@@ -615,6 +620,16 @@ subroutine Schur_DirectH_End()
   else if ((iVecCaseLo /= 1) .or. (iVecCaseHi /= MxCase)) then
     write(Line,'(a,i0,a,i0)') 'vector utilities still restricted to cases ',iVecCaseLo,'-',iVecCaseHi
     call SysAbendMsg('Schur_DirectH_End',trim(Line),' ')
+  end if
+  if (HReport .and. (.not. Defer)) then
+    ! For the tests: the direct path was taken, and case H was neither read nor written on disk (summed over the
+    ! processes, so that any process touching case H on disk shows)
+    HCount(1) = real(nHTotal-nHTotal0,kind=wp)
+#   ifdef _MOLCAS_MPP_
+    if (Is_Real_Par()) call GADGOP(HCount,1,'+')
+#   endif
+    call Add_Info('CASPT2_HDIRECT',[One,HCount(1)],2,1)
+    HReport = .false.
   end if
 
 end subroutine Schur_DirectH_End
