@@ -11,6 +11,7 @@
 ! Copyright (C) 2009, Giovanni Li Manni                                *
 !               2009, Francesco Aquilante                              *
 !               2020, Oskar Weser                                      *
+!               2026, Roland Lindh                                     *
 !***********************************************************************
 
 module desymmetrize_mod
@@ -31,14 +32,13 @@ character, parameter :: number(nNumber) = ['1','2','3','4','5','6','7','8','9','
                                            'O','P','Q','R','S','T','V','W','X','Y', &
                                            'Z']
 
-! NOTE: These global variables are ugly as hell, but we need
-!  it to support the shitty SUN compiler.
-#ifndef INTERNAL_PROC_ARG
+! Module data, so that the comparison function of reorder_orbitals can be a
+! module procedure (an internal procedure passed to sort would need a
+! trampoline on the stack).
 !> This is the orbital kind for each orbital.
 integer(kind=iwp), allocatable :: kind_per_orb(:)
 real(kind=wp), allocatable :: energy(:), occ(:)
 real(kind=wp), allocatable :: CMO(:,:)
-#endif
 
 contains
 
@@ -88,10 +88,6 @@ subroutine desym(ireturn)
   character(len=512) :: FilesOrb
   character(len=128) :: SymOrbName
   character(len=50) :: VTitle
-# ifdef INTERNAL_PROC_ARG
-  integer(kind=iwp), allocatable :: kind_per_orb(:)
-  real(kind=wp), allocatable :: CMO(:,:), energy(:), occ(:)
-# endif
   integer(kind=iwp), allocatable :: Cent(:), Center(:), iBas_Lab(:), nCent(:), Phase(:)
   real(kind=wp), allocatable :: AdCMO(:), AdEor(:), AdOcc(:), CMO2(:), Coor(:,:), Vector(:), Znuc(:)
   character(len=LenIn+9), allocatable :: gtolabel(:)
@@ -378,11 +374,7 @@ subroutine desym(ireturn)
     CMO(:,i) = Vector(nTot*(i-1)+1:nTot*i)
   end do
 
-# ifdef INTERNAL_PROC_ARG
-  call reorder_orbitals(nTot,kind_per_orb,CMO,occ,energy)
-# else
   call reorder_orbitals()
-# endif
 
   n_kinds(:) = 0
   do i=lbound(kind_per_orb,1),ubound(kind_per_orb,1)
@@ -410,65 +402,6 @@ subroutine desym(ireturn)
   call ClsSew()
 
 end subroutine desym
-
-#ifdef INTERNAL_PROC_ARG
-
-subroutine reorder_orbitals(nTot,kind_per_orb,CMO,occ,energy)
-
-  use sorting, only: sort
-
-  integer(kind=iwp), intent(in) :: nTot
-  integer(kind=iwp), intent(inout) :: kind_per_orb(nTot)
-  real(kind=wp), intent(inout) :: CMO(nTot,nTot), occ(nTot), energy(nTot)
-  integer(kind=iwp) :: i
-  integer(kind=iwp), allocatable :: idx(:)
-
-  call mma_allocate(idx,nTot,label='idx')
-
-  idx(:) = [(i,i=1,nTot)]
-
-  call sort(idx,closure_compare)
-
-  kind_per_orb(:) = kind_per_orb(idx)
-  energy(:) = energy(idx)
-  CMO(:,:) = CMO(:,idx)
-  occ(:) = occ(idx)
-
-  call mma_deallocate(idx)
-
-  contains
-
-  !> @brief
-  !>  Comparison function for generic sort.
-  !>
-  !> @details
-  !>  Sort non-strict i.e. (compare(i, j) .and. compare(j, i)) can be true)
-  !>  Sort first by orbital kind ascendingly (frozen, inactive, RAS1, ...),
-  !>      second by occupation number descendingly (2.0, 2.0, 1.x, 0., ...),
-  !>      third by energy ascendingly (-3., -2., -2., 0., 1., ...).
-  !>  Note, that `sort` uses a stable sorting algorithm and since the
-  !>  input orbitals are automatically by irrep the output
-  !>  will be sorted last ascendingly by irrep.
-  pure function closure_compare(i,j) result(res)
-    logical(kind=iwp) :: res
-    integer(kind=iwp), intent(in) :: i, j
-
-    if (kind_per_orb(i) /= kind_per_orb(j)) then
-      res = kind_per_orb(i) < kind_per_orb(j)
-    else if (occ(i) /= occ(j)) then
-      res = occ(i) > occ(j)
-    else if (energy(i) /= energy(j)) then
-      res = energy(i) < energy(j)
-    else
-      ! All relevant values are equal and our comparison has
-      ! to be non-strict.
-      res = .true.
-    end if
-  end function closure_compare
-
-end subroutine reorder_orbitals
-
-#else
 
 subroutine reorder_orbitals()
 
@@ -530,7 +463,5 @@ pure function compare(i,j) result(res)
   end if
 
 end function compare
-
-#endif
 
 end module desymmetrize_mod
