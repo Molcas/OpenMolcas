@@ -168,9 +168,9 @@ subroutine Bcast_l0(L)
   logical(kind=iwp), intent(inout) :: L
   integer(kind=iwp) :: Buf(1)
 
-  Buf(1) = merge(1_iwp,0_iwp,L)
-  call Bcast_ibuf(Buf,1_iwp)
-  L = (Buf(1) == 1_iwp)
+  Buf(1) = merge(1,0,L)
+  call Bcast_ibuf(Buf,1)
+  L = (Buf(1) == 1)
 
 end subroutine Bcast_l0
 

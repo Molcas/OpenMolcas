@@ -46,19 +46,19 @@ use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), isigdisp(nDisp), iCiDisp(nDisp), iCiSigDisp(nDisp), iRHSDisp(nDisp), &
                                  iRHSCiDisp(nDisp)
 logical(kind=iwp), intent(in) :: converged(8)
 integer(kind=iwp) :: iDis, iDisk, iDisp, iDum, ielec(3), iLen, Indx, iOpt, ip, ipCIP1, ipCIP2, ipRP1, ipRP2, ipSP, iRC, iSym, &
                      jDisp, jSpin, kDisp, kSpin, kSym, ldisp2(8), Length, Lu_10, mSym, nCI, nConfm, nHss, Pstate_sym
 real(kind=wp) :: Fact, Pola(6), rTempC1, rTempC2, rTempC3, rTempK1, rTempK2, rTempK3
-logical(kind=iwp) :: elec_On, CI
+logical(kind=iwp) :: CI, elec_On
 character(len=20) :: Label2
 character(len=8) :: Label
-integer(kind=iwp), allocatable :: NrDisp(:), DegDisp(:)
+integer(kind=iwp), allocatable :: DegDisp(:), NrDisp(:)
 real(kind=wp), allocatable :: EG(:), ELEC(:), ELOUT(:), Hess(:), Hess2(:), Kap1(:), Kap2(:), RHss(:), rKap1(:), rKap2(:), sKap(:), &
                               Temp(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *

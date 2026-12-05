@@ -133,7 +133,7 @@ function Faro_lex_next(c) result(d)
 
   t = ior(c,c-1)+1
   s = iand(not(t-1),t)-1
-  d = ior(t,ishft(s,-min(trailz(c)+1,storage_size(s))))
+  d = ior(t,ishft(s,-min(trailz(c)+1,bit_size(s))))
 
 end function Faro_lex_next
 

@@ -10,32 +10,36 @@
 #***********************************************************************
 
 set (sources
+     cgs_mod.F90
      cidia_sa.F90
      cidia_td.F90
-     cgs_mod.F90
      clsfls_mclr.F90
-     dwder.F90
+     dwder_mclr.F90
+     e2.F90
+     e2_td.F90
      exphinvv.F90
      exphinvv_sa.F90
      explh_sa.F90
      explh_sa_free.F90
-     e2.F90
-     e2_td.F90
      get_cmo_mclr.F90
      h0.F90
      input_mclr.F90
      ippage.F90
-     isrot.F90
+     isrotation.F90
+     mclr_ci_diag.F90
+     mclr_ci_ints.F90
+     mclr_ci_pspace.F90
+     mclr_ci_sigma.F90
      mclr_data.F90
      mclr_procedures.F90
      mkcipre.F90
      mkp1.F90
      mkp1inv.F90
      oitd.F90
-     prinp_mclr.F90
      pcm_grad.F90
-     reload.F90
+     prinp_mclr.F90
      rddens.F90
+     reload.F90
      sa_prec.F90
      sa_prec2.F90
      sg_setup_mclr.F90

@@ -25,8 +25,7 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NDIM, NTRIAL, nIAIA, nAEAE, nAOAE, nSXS
-real(kind=wp), intent(in) :: C(*), HD(NDIM), DIA(nIAIA), F1(nIAIA), F2(nAEAE), &
-                             SXG(nIAIA), SXH(nAOAE), SXN(nSXS), BM(nSXS)
+real(kind=wp), intent(in) :: C(*), HD(NDIM), DIA(nIAIA), F1(nIAIA), F2(nAEAE), SXG(nIAIA), SXH(nAOAE), SXN(nSXS), BM(nSXS)
 real(kind=wp), intent(inout) :: HC(*), HH(*)
 integer(kind=iwp), intent(inout) :: NDIMH
 integer(kind=iwp) :: I, IJ, IST, J, JST, L1

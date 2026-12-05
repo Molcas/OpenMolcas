@@ -25,7 +25,7 @@ implicit none
 integer(kind=iwp), intent(in) :: lRoots, nSPair
 real(kind=wp), intent(out) :: Hess(nSPair,nSPair)
 real(kind=wp), intent(in) :: DDg(lRoots,lRoots,lRoots,lRoots)
-integer(kind=iwp) :: K, L, M, N, iKL, iMN
+integer(kind=iwp) :: iKL, iMN, K, L, M, N
 
 Hess(:,:) = Zero
 do K=2,lRoots
@@ -42,7 +42,5 @@ do K=2,lRoots
     end do
   end do
 end do
-
-return
 
 end subroutine CalcHessCMS

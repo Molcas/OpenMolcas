@@ -20,6 +20,7 @@ subroutine GetWFFock_NAC(FOccMO,bk,R,nTri,P2MOt,nG2)
 ! Partially readapted from rhs_sa
 
 use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_Dens
 use Index_Functions, only: iTri, nTri_Elem
 use ipPage, only: W
 use MCLR_Data, only: ipCI, LuJob, NACSTATES, nConf1, nDens, nNA
@@ -29,17 +30,16 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
 
-use CI_Lib_Core, only: CI_Lib_Dens
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: nTri, nG2
 real(kind=wp), intent(out) :: FOccMO(nDens), bk(nDens), P2MOt(nG2)
 real(kind=wp), intent(in) :: R(nRoots,nRoots)
 integer(kind=iwp) :: I, iB, iDij, iDkl, iIJKL, IJ, IJ2, IJKL, ijkl2, iRC, iRij, iRijkl, iRkl, J, jB, jDisk, K, kB, KL, KL2, lB, &
                      LuDens, NCSFs, nG1
 real(kind=wp) :: Fact, factor, rdum(1)
-real(kind=wp), allocatable :: D5(:), D6(:), FinCI(:), Fock(:), G1m(:), G1q(:), G1qs(:,:), G1r(:), G2q(:), &
-                              G2qs(:,:), G2r(:), G2rt(:), T(:)
+real(kind=wp), allocatable :: D5(:), D6(:), FinCI(:), Fock(:), G1m(:), G1q(:), G1qs(:,:), G1r(:), G2q(:), G2qs(:,:), G2r(:), &
+                              G2rt(:), T(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! FinCI: CI Vectors in final CMS state basis
 
@@ -64,7 +64,7 @@ call DGEMM_('n','n',NCSFS,nRoots,nRoots,One,W(ipCI)%A,NCSFs,R,nRoots,Zero,FinCI,
 I = NACstates(1)
 J = NACstates(2)
 call CI_Lib_Dens(iState,2,0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,NCSFs,FinCI(1+(J-1)*NCSFs:J*NCSFs),NCSFs, &
-                   FinCI(1+(I-1)*NCSFs:I*NCSFs),ntash**2,G1r,nTri_Elem(ntash**2),G2rt)
+                 FinCI(1+(I-1)*NCSFs:I*NCSFs),ntash**2,G1r,nTri_Elem(ntash**2),G2rt)
 
 ! Copied from rhs_nac
 ij = 0

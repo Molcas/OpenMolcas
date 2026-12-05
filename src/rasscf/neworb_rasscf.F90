@@ -408,6 +408,4 @@ call mh5_put_dset(wfn_occnum,OCCN)
 call mh5_put_dset(wfn_orbene,FDIAG)
 #endif
 
-return
-
 end subroutine NEWORB_RASSCF

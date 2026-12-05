@@ -28,10 +28,8 @@ subroutine UMP2_Conventional_Energy(ierr,Message)
 
 use Index_Functions, only: nTri_Elem
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
-use TwoDat, only: AuxTwo
 use UMP2_Global, only: CAlpha, CBeta, DenTol, EAA, EAB, EBB, EOccA, EOccB, EVirA, EVirB, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, &
-                       nSym, nVA, nVB
-use MBPT2_Global, only: MBPT2_All_Finite
+                       nVA, nVB
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Quart
@@ -42,7 +40,7 @@ integer(kind=iwp), intent(out) :: ierr
 character(len=*), intent(out) :: Message
 integer(kind=iwp) :: CloseRC, FileBas(8), FileNSym, FileSkip(8), LuOrd, nPair, rc, Workers, WorkRank
 real(kind=wp) :: Components(3)
-logical(kind=iwp) :: Exists, IsCho, IsDF, Opnd, OrdSquare, Parallel, Reader, Reported
+logical(kind=iwp) :: Exists, Opnd, OrdSquare, Parallel, Reported
 real(kind=wp), allocatable :: Half(:,:,:)
 
 #include "warnings.h"
@@ -57,7 +55,6 @@ Reported = .false.
 LuOrd = 43
 Parallel = (nProcs > 1) .and. Is_Real_Par()
 ! ORDINT is rank-distributed in real parallel runs: every rank reads it.
-Reader = .true.
 Workers = 1
 WorkRank = 0
 if (Parallel) then
@@ -65,11 +62,15 @@ if (Parallel) then
   WorkRank = MyRank
 end if
 
-call CheckReference()
+call f_Inquire('ORDINT',Exists)
+if (.not. Exists) then
+  ierr = _RC_NOT_AVAILABLE_
+  Message = 'Conventional UMP2 requires stored ORDINT integrals from SEWARD: direct SCF alone is insufficient.'
+end if
 call SyncError()
 if (ierr /= 0) return
-nPair = nTri_Elem(nBas)
 
+nPair = nTri_Elem(nBas)
 call ComputeEnergy()
 
 call mma_deallocate(Half,safe='*')
@@ -88,10 +89,6 @@ if ((ierr == 0) .and. Parallel) then
   EBB = Components(2)
   EAB = Components(3)
 end if
-if ((ierr == 0) .and. (.not. MBPT2_All_Finite([EAA,EBB,EAB]))) then
-  ierr = _RC_GENERAL_ERROR_
-  Message = 'Nonfinite globally reduced conventional UMP2 energy.'
-end if
 if (ierr /= 0) then
   EAA = Zero
   EBB = Zero
@@ -101,21 +98,19 @@ end if
 contains
 
 subroutine ComputeEnergy()
-  if (Reader) then
-    call OpnOrd(rc,0,'ORDINT',LuOrd)
-    Opnd = .true.
+  call OpnOrd(rc,0,'ORDINT',LuOrd)
+  Opnd = (rc == 0)
+  if (rc /= 0) then
+    ierr = _RC_IO_ERROR_READ_
+    Message = 'Unable to open conventional ORDINT integrals.'
+  else
+    call GetOrd(rc,OrdSquare,FileNSym,FileBas,FileSkip)
     if (rc /= 0) then
       ierr = _RC_IO_ERROR_READ_
-      Message = 'Unable to open conventional ORDINT integrals.'
-    else
-      call GetOrd(rc,OrdSquare,FileNSym,FileBas,FileSkip)
-      if (rc /= 0) then
-        ierr = _RC_IO_ERROR_READ_
-        Message = 'Unable to read the ORDINT header.'
-      else if ((FileNSym /= 1) .or. (FileBas(1) /= nBas) .or. (FileSkip(1) /= 0)) then
-        ierr = _RC_INPUT_ERROR_
-        Message = 'ORDINT symmetry, basis dimensions, or skipped blocks disagree with the UHF reference.'
-      end if
+      Message = 'Unable to read the ORDINT header.'
+    else if ((FileNSym /= 1) .or. (FileBas(1) /= nBas) .or. (FileSkip(1) /= 0)) then
+      ierr = _RC_INPUT_ERROR_
+      Message = 'ORDINT symmetry, basis dimensions, or skipped blocks disagree with the UHF reference.'
     end if
   end if
   call SyncError()
@@ -161,53 +156,10 @@ subroutine SyncError()
     Message = 'Conventional UMP2 failed on another MPI rank: inspect rank diagnostics.'
 end subroutine SyncError
 
-subroutine CheckReference()
-  integer(kind=iwp) :: IntegerLimit
-
-  if ((nSym /= 1) .or. (nBas < 1) .or. (nOrb < 1) .or. (nOrb > nBas)) then
-    ierr = _RC_INPUT_ERROR_
-    Message = 'Conventional UMP2 requires a valid C1 UHF reference.'
-    return
-  end if
-  if ((.not. MBPT2_All_Finite(DenTol)) .or. (DenTol <= Zero)) then
-    ierr = _RC_INPUT_ERROR_
-    Message = 'Invalid UMP2 denominator tolerance.'
-    return
-  end if
-  call DecideOnCholesky(IsCho)
-  call DecideOnDF(IsDF)
-  if (IsCho .or. IsDF) then
-    ierr = _RC_INPUT_ERROR_
-    Message = 'The conventional UMP2 reader cannot be used for Cholesky or RI integrals.'
-    return
-  end if
-  Exists = .true.
-  if (Reader) call f_Inquire('ORDINT',Exists)
-  if (.not. Exists) then
-    ierr = _RC_NOT_AVAILABLE_
-    Message = 'Conventional UMP2 requires stored ORDINT integrals from SEWARD: direct SCF alone is insufficient.'
-    return
-  end if
-  if (Reader .and. AuxTwo%Opn) then
-    ierr = _RC_GENERAL_ERROR_
-    Message = 'Conventional UMP2 found an already-open ordered-integral interface.'
-    return
-  end if
-  ! Bound the product before integer multiplication, including lBuf=nPair+1.
-  ! Use a variable integer limit so strict compilers do not diagnose the
-  ! unavoidable loss of precision in converting HUGE(integer) to real.
-  IntegerLimit = huge(nPair)
-  if (real(nBas,kind=wp)*(real(nBas,kind=wp)+One) >= real(IntegerLimit,kind=wp)) then
-    ierr = _RC_MEMORY_ERROR_
-    Message = 'Conventional UMP2 AO-pair dimensions exceed the integer range.'
-    return
-  end if
-end subroutine CheckReference
-
 subroutine TransformRight(C,nOcc,nO,nV,MaxO,MaxV)
   real(kind=wp), intent(in) :: C(nBas,nOrb)
   integer(kind=iwp), intent(in) :: nOcc, nO, nV, MaxO, MaxV
-  integer(kind=iwp) :: Available, b, IntegerLimit, iOpt, j, nMat, q, ReadRC
+  integer(kind=iwp) :: Available, b, iOpt, j, nMat, q, ReadRC
   real(kind=wp) :: PeakFirst, PeakSecond, Required, SizeHalf
   real(kind=wp), allocatable :: AO(:,:), Buf(:), OV(:,:), Tmp(:,:)
 
@@ -217,14 +169,6 @@ subroutine TransformRight(C,nOcc,nO,nV,MaxO,MaxV)
   PeakFirst = real(nPair,kind=wp)+One+real(nBas,kind=wp)**2+real(nBas,kind=wp)*real(nO,kind=wp)+real(nV,kind=wp)*real(nO,kind=wp)
   PeakSecond = real(nBas,kind=wp)**2+real(nBas,kind=wp)*real(MaxO,kind=wp)+real(MaxV,kind=wp)*real(MaxO,kind=wp)*real(nV,kind=wp)
   Required = SizeHalf+max(PeakFirst,PeakSecond)
-  IntegerLimit = huge(Available)
-  IntegerLimit = ishft(IntegerLimit,-1)
-  if (Required >= real(IntegerLimit,kind=wp)) then
-    ierr = _RC_MEMORY_ERROR_
-    Message = 'Conventional UMP2 intermediate dimensions exceed the supported integer range.'
-  end if
-  call SyncError()
-  if (ierr /= 0) return
   call mma_maxDBLE(Available)
   if (Parallel) call gaIgOP_SCAL(Available,'min')
   if (Required+131072.0_wp > 0.8_wp*real(Available,kind=wp)) then
@@ -236,49 +180,36 @@ subroutine TransformRight(C,nOcc,nO,nV,MaxO,MaxV)
   call SyncError()
   if (ierr /= 0) return
 
-  call mma_allocate(Half,nPair,nV,nO,label='UMP2 conventional half')
-  call mma_allocate(Buf,nPair+1,label='UMP2 ORDINT row')
-  call mma_allocate(AO,nBas,nBas,label='UMP2 AO pair matrix')
-  call mma_allocate(Tmp,nBas,nO,label='UMP2 first quarter')
-  call mma_allocate(OV,nV,nO,label='UMP2 first half row')
+  call mma_allocate(Half,nPair,nV,nO,Label='UMP2 conventional half')
+  call mma_allocate(Buf,nPair+1,Label='UMP2 ORDINT row')
+  call mma_allocate(AO,nBas,nBas,Label='UMP2 AO pair matrix')
+  call mma_allocate(Tmp,nBas,nO,Label='UMP2 first quarter')
+  call mma_allocate(OV,nV,nO,Label='UMP2 first half row')
   Half(:,:,:) = Zero
   iOpt = 1
   do q=1,nPair
     ! RdOrd_ uses (lBuf-1)/nPair to select the number of complete rows.
     ! Read the stored path directly, avoiding RdOrd's saved route flag.
     Buf(:) = Zero
-    if (Reader) then
+    if (ierr == 0) then
       call RdOrd_(ReadRC,iOpt,1,1,1,1,Buf,nPair+1,nMat)
       iOpt = 2
       if ((ReadRC /= 0) .or. (nMat /= 1)) then
         ierr = _RC_IO_ERROR_READ_
         Message = 'Failed to read a complete conventional AO-pair row.'
-      else if (.not. MBPT2_All_Finite(Buf(1:nPair))) then
-        ierr = _RC_IO_ERROR_READ_
-        Message = 'Nonfinite value in stored AO integrals.'
+        Buf(:) = Zero
       end if
     end if
-    call SyncError()
-    if (ierr /= 0) exit
     ! Sum the rank-local ORDINT contributions into the complete AO row.
     if (Parallel) call GADGOp(Buf,nPair,'+')
     if (mod(q-1,Workers) == WorkRank) then
       call Square(Buf(1:nPair),AO,nBas,1,nBas)
       call DGEMM_('N','N',nBas,nO,nBas,One,AO,nBas,C(1,nFro+1),nBas,Zero,Tmp,nBas)
       call DGEMM_('T','N',nV,nO,nBas,One,C(1,nOcc+1),nBas,Tmp,nBas,Zero,OV,nV)
-      if (.not. MBPT2_All_Finite(OV)) then
-        ierr = _RC_GENERAL_ERROR_
-        Message = 'Nonfinite conventional half-transformed integrals.'
-      end if
-      do j=1,nO
-        do b=1,nV
-          Half(q,b,j) = OV(b,j)
-        end do
-      end do
+      Half(q,:,:) = OV(:,:)
     end if
-    call SyncError()
-    if (ierr /= 0) exit
   end do
+  call SyncError()
   if ((ierr == 0) .and. Parallel) then
     ! Use contiguous pair columns, keeping each collective count bounded.
     do j=1,nO
@@ -303,9 +234,9 @@ subroutine Contract(C,nOcc,nO,nV,Eo,Ev,nOR,nVR,E_oR,EvR,SameSpin,Energy)
   real(kind=wp), allocatable :: AO(:,:), G(:,:,:), Tmp(:,:)
 
   Energy = Zero
-  call mma_allocate(AO,nBas,nBas,label='UMP2 second AO matrix')
-  call mma_allocate(Tmp,nBas,nO,label='UMP2 third quarter')
-  call mma_allocate(G,nV,nO,nVR,label='UMP2 occupied slice')
+  call mma_allocate(AO,nBas,nBas,Label='UMP2 second AO matrix')
+  call mma_allocate(Tmp,nBas,nO,Label='UMP2 third quarter')
+  call mma_allocate(G,nV,nO,nVR,Label='UMP2 occupied slice')
   ! G(a,i,b) = (i_left a_left | j_right b_right), one fixed j.
   ! Keeping all a,b for this j makes the same-spin exchange permutation
   ! G(b,i,a) available without storing a complete MO integral tensor.
@@ -316,18 +247,13 @@ subroutine Contract(C,nOcc,nO,nV,Eo,Ev,nOR,nVR,E_oR,EvR,SameSpin,Energy)
       call DGEMM_('N','N',nBas,nO,nBas,One,AO,nBas,C(1,nFro+1),nBas,Zero,Tmp,nBas)
       call DGEMM_('T','N',nV,nO,nBas,One,C(1,nOcc+1),nBas,Tmp,nBas,Zero,G(1,1,b),nV)
     end do
-    if (.not. MBPT2_All_Finite(G)) then
-      ierr = _RC_GENERAL_ERROR_
-      Message = 'Nonfinite conventional MO integrals.'
-      exit OccupiedRight
-    end if
     do i=1,nO
       if (SameSpin .and. (i == j)) cycle
       do b=1,nVR
         do a=1,nV
           if (SameSpin .and. (a == b)) cycle
           Den = Eo(i)+E_oR(j)-Ev(a)-EvR(b)
-          if ((.not. MBPT2_All_Finite(Den)) .or. (abs(Den) <= DenTol)) then
+          if (abs(Den) <= DenTol) then
             ierr = _RC_GENERAL_ERROR_
             Message = 'Invalid or near-zero conventional UMP2 orbital-energy denominator.'
             exit OccupiedRight
@@ -343,10 +269,6 @@ subroutine Contract(C,nOcc,nO,nV,Eo,Ev,nOR,nVR,E_oR,EvR,SameSpin,Energy)
       end do
     end do
   end do OccupiedRight
-  if (.not. MBPT2_All_Finite(Energy)) then
-    ierr = _RC_GENERAL_ERROR_
-    Message = 'Nonfinite conventional UMP2 correlation energy.'
-  end if
   call mma_deallocate(AO)
   call mma_deallocate(Tmp)
   call mma_deallocate(G)

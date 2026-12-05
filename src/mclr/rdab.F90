@@ -98,6 +98,4 @@ if (PT2) then
   ldisp(2:nsym) = 0
 end if
 
-return
-
 end subroutine RdAB

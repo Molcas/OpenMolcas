@@ -63,6 +63,4 @@ do IASM=1,NSM
   end do
 end do
 
-return
-
 end subroutine WRTRS2_MCLR

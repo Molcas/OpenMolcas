@@ -24,13 +24,12 @@ use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(in) :: mode, idSym, nder1, nder2
 real(kind=wp), intent(in) :: der1(nder1), der2(nder2)
 real(kind=wp), intent(inout) :: DWOut(nRoots,nRoots)
-integer(kind=iwp) :: i, iA, ij1, ip1, iS, j, jA, jS, jDisk, kA, kl1, lA, ng1, ng2
+integer(kind=iwp) :: i, iA, ij1, ip1, iS, j, jA, jDisk, jS, kA, kl1, lA, ng1, ng2
 real(kind=wp) :: OMGDER, rdum(1), Scal
-real(kind=wp), allocatable :: G1q(:), G2q(:), DERHII(:), DEROMG(:)
+real(kind=wp), allocatable :: DERHII(:), DEROMG(:), G1q(:), G2q(:)
 
 if (nRoots == 1) return
 
@@ -48,7 +47,7 @@ ng2 = nTri_Elem(ng1)
 call mma_allocate(G1q,ng1,Label='G1q')
 call mma_allocate(G2q,ng2,Label='G2q')
 call mma_allocate(DEROMG,nRoots,Label='DEROMG')
-DEROMG = Zero
+DEROMG(:) = Zero
 
 jdisk = itoc(3)
 do j=1,nRoots
@@ -107,7 +106,5 @@ call mma_deallocate(G1q)
 call mma_deallocate(G2q)
 call mma_deallocate(DERHII)
 call mma_deallocate(DEROMG)
-
-return
 
 end subroutine DWder_MCLR

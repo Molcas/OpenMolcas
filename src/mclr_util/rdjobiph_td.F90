@@ -36,21 +36,21 @@ use input_mclr, only: ERASSCF, Headerjp, iPT2, iRoot, iTOC, iTocIph, lRoots, nBa
                       ntAsh, ntASqr, ntATri, ntBas, ntBSqr, ntBTri, ntIsh, ntISqr, ntITri, TitleJP, Weight
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
-use stdalloc, only: mma_allocate, mma_deallocate
 use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), allocatable, intent(out) :: CIVec(:,:)
 ! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp) :: i, iB, iDij, iDij2, iDisk, iDkl, iDkl2, iIJKL, iIJKL2, iS, iSym, Iter, jB, jS, kB, kRoots, kS, lB, Length, &
                      lS, nAct, nAct2, nAct4, nG1, nG2
 real(kind=wp) :: Fact, Fact2, Factij, Factkl, PotNuc0, rdum(1), Temp
+logical(kind=iwp) :: FoundSpace, GAS
 real(kind=wp), allocatable :: G2tta(:), G2tts(:), Tmp2(:)
 character, allocatable :: TempTxt(:)
-logical(kind=iwp) :: FoundSpace, GAS
+integer(kind=iwp), parameter :: iState_CI = 1
 
 !----------------------------------------------------------------------*
 !     Save the ROOT input parameter                                    *

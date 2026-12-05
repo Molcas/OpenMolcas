@@ -69,8 +69,8 @@ real(kind=wp), intent(inout) :: FI(nTot1)
 integer(kind=iwp) :: i, iadd, ibas, icharge, iComp, ioff, iopt, iprlev, irc, iSyLbl, iSym, iTu, j, mxna, mxnb, nAt, nst, nt, &
                      ntmpfck, ntu, nu, nvxc
 real(kind=wp) :: CASDFT_Funct, dum1, dum2, dum3, dumm(1), Emyn, Eone, Erf1, Erf2, Erfx, Etwo, potnuc_ref, Time(2)
-character(len=8) :: Label
 logical(kind=iwp) :: Dff, Do_DFT, Do_ESPF, First, Found
+character(len=8) :: Label
 real(kind=wp), allocatable :: Tmp0(:), Tmp1(:), Tmp2(:), Tmp3(:), Tmp4(:), Tmp5(:), Tmp6(:), Tmp7(:), TmpFckI(:), Tmpx(:), &
                               Tmpz(:), X0(:), X1(:), X2(:), X3(:)
 
@@ -105,7 +105,7 @@ iComp = 1
 iSyLbl = 1
 iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
-Label = 'OneHam  '
+Label = 'OneHam'
 call RdOne(iRc,iOpt,Label,iComp,Tmp1,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) 'SGFCIN: iRc from Call RdOne not 0'
@@ -172,7 +172,7 @@ call Get_dScalar('PotNuc',potNuc)
 
 ! modify the one electron Hamiltonian for reaction field calculations
 ERFX = Zero
-iCharge = int(Tot_Charge)
+iCharge = int(Tot_Charge,kind=iwp)
 
 call mma_allocate(Tmp3,nTot1,Label='Tmp3')
 call mma_allocate(Tmp4,nTot1,Label='Tmp4')
@@ -223,7 +223,7 @@ if (Do_ESPF .or. lRF .or. (KSDFT /= 'SCF') .or. Do_OFemb) then
 
   call Timing(Time(1),dum1,dum2,dum3)
 
-  call DrvXV(Tmp5,Tmp6,Tmp3,PotNuc,nTot1,First,Dff,NonEq,lRF .and. (.not.RFpert),KSDFT,ExFac,iCharge,iSpin,DFTFOCK,Do_DFT)
+  call DrvXV(Tmp5,Tmp6,Tmp3,PotNuc,nTot1,First,Dff,NonEq,lRF .and. (.not. RFpert),KSDFT,ExFac,iCharge,iSpin,DFTFOCK,Do_DFT)
   if (IPRLEV >= DEBUG) then
     write(u6,*)
     write(u6,*) ' Tmp5, h1 (DFT), in AO basis in SGFCIN'
@@ -295,9 +295,8 @@ if (Do_OFemb) then
   call NameRun('AUXRFIL') ! switch the RUNFILE name
   call Get_dExcdRa(Tmpx,nVxc)
   Tmp1(:) = Tmp1(:)+Tmpx(1:nTot1)
-  if (nVxc == 2*nTot1) then ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
-    Tmp1(:) = Tmp1(:)+Half*(Tmpx(nTot1+1:2*nTot1)-Tmpx(1:nTot1))
-  end if
+  ! open shell: spin-averaged potential, (V_alpha+V_beta)/2
+  if (nVxc == 2*nTot1) Tmp1(:) = Tmp1(:)+Half*(Tmpx(nTot1+1:2*nTot1)-Tmpx(1:nTot1))
   call mma_deallocate(Tmpx)
   call mma_deallocate(Tmp3)
   call NameRun('#Pop')    ! switch back to old RUNFILE

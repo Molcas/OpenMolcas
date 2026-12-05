@@ -50,12 +50,15 @@
 module ISRotation
 
 use CI_Lib_Info, only: CI_Lib_Space
+use cgs_mod, only: CGS
+use input_mclr, only: ERASSCF, ncsf, nRoots, PT2, Weight
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
+private
 
 ! Whether the "target" energy, specified by RLXROOT, is invariant or
 ! non-invariant wrt internal state rotations. The conventional
@@ -108,6 +111,9 @@ type(ISR_param) :: ISR
 
 logical(kind=iwp), pointer :: do_RF
 
+public :: DMInvISR, InvEne, InvSCF, InvSol, ISR, ISR_final, ISR_final2, ISR_init, ISR_projection, ISR_RHS, ISR_TimesE2, &
+          ScalWeight, unequal_SA
+
 contains
 
 !-----------------------------------------------------------------------
@@ -115,8 +121,6 @@ contains
 subroutine ISR_init(iPL,do_RF_,def_solv)
 
   !use DWSol, only: DWSCF
-  use cgs_mod, only: CGS
-  use input_mclr, only: nRoots, PT2, weight
 
   integer(kind=iwp), intent(in) :: iPL, def_solv
   logical(kind=iwp), intent(in), target :: do_RF_
@@ -186,8 +190,6 @@ end subroutine ISR_init
 
 subroutine ISR_final()
 
-  use cgs_mod, only: CGS
-
   call mma_deallocate(ISR%Rvec)
 
   !! Not quite safe for unequally weighted SA-RASSCF...
@@ -218,8 +220,6 @@ end subroutine ISR_final2
 !-----------------------------------------------------------------------
 
 subroutine ISR_RHS(CI,CIDER)
-
-  use input_mclr, only: ERASSCF, ncsf, nRoots
 
   integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(in) :: CI(ncsf(CI_Lib_Space(iState)%STSym),nRoots), CIDER(ncsf(CI_Lib_Space(iState)%STSym),nRoots)
@@ -252,8 +252,6 @@ end subroutine ISR_RHS
 
 subroutine ISR_projection(CI,CIDER)
 
-  use input_mclr, only: ncsf, nRoots
-
   integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(in) :: CI(ncsf(CI_Lib_Space(iState)%STSym),nRoots)
   real(kind=wp), intent(inout) :: CIDER(ncsf(CI_Lib_Space(iState)%STSym),nRoots)
@@ -275,7 +273,6 @@ end subroutine ISR_projection
 
 subroutine ISR_TimesE2(MODE,CI,CIDER)
 
-  use input_mclr, only: ERASSCF, ncsf, nRoots, Weight
   !use DWSol, only: DWSCF, DWSol_Der
 
   integer(kind=iwp), parameter :: iState = 1
@@ -299,11 +296,10 @@ subroutine ISR_TimesE2(MODE,CI,CIDER)
     do i=1,nRoots
       do j=1,i-1
         scal = Zero
-        if (IntRotOff) then
-          !! Note that CIDER has been multiplied by Weight or W_SOLV
+        !! Note that CIDER has been multiplied by Weight or W_SOLV
+        if (IntRotOff) &
           scal = DDot_(ncsf(CI_Lib_Space(iState)%STSym),CI(:,i),1,CIDER(:,j),1)-DDot_(ncsf(CI_Lib_Space(iState)%STSym),CI(:,j), &
             1,CIDER(:,i),1)
-        end if
         if (ScalWeight .and. (abs(Weight(i)-Weight(j)) > 1.0e-9_wp)) then
           ISR%Ap(i,j) = ISR%Ap(i,j)+scal+(ERASSCF(i)-ERASSCF(j))*ISR%p(i,j)*Two*fact*(Weight(i)-Weight(j))
         else
@@ -349,8 +345,6 @@ end subroutine ISR_TimesE2
 !-----------------------------------------------------------------------
 
 subroutine DMInvISR(ISRotIn,ISRotOut)
-
-  use input_mclr, only: ERASSCF, nRoots, Weight
 
   real(kind=wp), intent(in) :: ISRotIn(nRoots,nRoots)
   real(kind=wp), intent(inout) :: ISRotOut(nRoots,nRoots)

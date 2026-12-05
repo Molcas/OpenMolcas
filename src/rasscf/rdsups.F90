@@ -39,11 +39,11 @@ do
   if (istatus < 0) call Error(istatus)
   !---  Left adjust line  ---------------------------------------------*
   Line = adjustl(Line)
-  if ((Line(1:1) == ' ') .or.(Line(1:1) == '*')) cycle
+  if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
   !---  Remove multiple intervening blanks  ---------------------------*
   do i=1,287
     nRepeat = 0
-    do while ((Line(i:i+1) == '  ') .and. (nRepeat < 288))
+    do while ((Line(i:i+1) == '') .and. (nRepeat < 288))
       nRepeat = nRepeat+1
       Line(i:287) = Line(i+1:288)
       Line(288:288) = ' '
@@ -90,7 +90,7 @@ do
     if (l > 2) then
       read(Line(is(i)+1:ie(i)-1),*,iostat=istatus) iz
       if (istatus > 0) call Error(istatus)
-    else if ((l == 2) .and. (Line(is(i)+1:ie(i)-1) /= ' ')) then
+    else if ((l == 2) .and. (Line(is(i)+1:ie(i)-1) /= '')) then
       read(Line(is(i)+1:ie(i)-1),*,iostat=istatus) iz
       if (istatus > 0) call Error(istatus)
     end if
@@ -108,7 +108,6 @@ end do
 !----------------------------------------------------------------------*
 !     Normal termination                                               *
 !----------------------------------------------------------------------*
-return
 
 contains
 

@@ -36,7 +36,7 @@ set (sources
      cgs_x.F90
      check_caspt2.F90
      cho_mclr_fock.F90
-     cho_prec_mclr.F90
+     cho_prec_mclr_mod.F90
      ci_ci.F90
      cidens.F90
      cidens_sa.F90
