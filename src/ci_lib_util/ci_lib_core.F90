@@ -1971,9 +1971,9 @@ subroutine CI_SG_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,
   integer(kind=iwp) :: iR, nLR, nRR
   logical(kind=iwp) :: Same
   real(kind=wp), allocatable :: LR(:), RR(:)
-  ! the densities of one state (L = R) in the packed layout: the
-  ! state-density routines
-  Same = Pk .and. (iLSym == iRSym) .and. (nL == nR)
+  ! the densities of one state (L = R), packed or not: the state-density
+  ! routines
+  Same = (iLSym == iRSym) .and. (nL == nR)
   if (Same) Same = all(L(:) == R(:))
   iR = CI_Lib_Space(iState)%iRel
   if (iR > 0) then

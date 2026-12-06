@@ -21,7 +21,7 @@
 module RASSI_CI_Lib
 
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
-use CI_Lib, only: CI_Lib_Basis_To_File, CI_Lib_Dens, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Faroald, &
+use CI_Lib, only: CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Dens, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Faroald, &
                   CI_Lib_File_To_Basis, CI_Lib_Transform
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
 use CI_Lib_Core, only: CI_Chk_Report_Dev
@@ -129,9 +129,10 @@ subroutine RASSI_CI_Pair_Close(iState)
 
   integer(kind=iwp), intent(in) :: iState
 
-  if (.not. CI_Lib_Is(CI_Lib_Faroald)) return
-  call CI_Lib_Det_Close()
-  call CI_Space_Free(CI_Lib_Space(iState)%Space)
+  ! Faroald: its determinant space; SGUGA: the work arrays its density
+  ! routines keep between calls
+  call CI_Lib_Close(iState)
+  if (CI_Lib_Is(CI_Lib_Faroald)) call CI_Space_Free(CI_Lib_Space(iState)%Space)
 
 end subroutine RASSI_CI_Pair_Close
 
