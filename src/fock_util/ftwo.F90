@@ -62,6 +62,7 @@ subroutine Ftwo(icase,ExFac,iSym,kSym,iBas,kBas,off_sqMat,off_ltMat,D1I,FI,D1A,F
 
 use Index_Functions, only: nTri_Elem
 use Orbital_Spaces, only: NBAS
+use BLAS_wrappers, only: ddot_, dgemv_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
 
@@ -71,7 +72,6 @@ real(kind=wp), intent(in) :: Exfac, D1I(*), D1A(*), PQRS(*)
 real(kind=wp), intent(inout) :: FI(*), FA(*)
 integer(kind=iwp) :: iOff, iOff_ij, iOff_kl, jBas, k, kl, kOff, l
 real(kind=wp) :: D1A_ij, D1I_ij
-real(kind=wp), external :: dDot_
 
 !                                                                      *
 !***********************************************************************

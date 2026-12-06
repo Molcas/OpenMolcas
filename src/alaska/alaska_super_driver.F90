@@ -29,7 +29,7 @@ character(len=16) :: mstate1, mstate2, StdIn
 character(len=8) :: Method
 real(kind=wp), allocatable :: Grad(:)
 integer(kind=iwp), external :: iPrintLevel, isFreeUnit
-logical(kind=iwp), external :: Reduce_Prt
+logical(kind=iwp), external :: F12_On, Reduce_Prt
 
 #include "warnings.h"
 
@@ -49,6 +49,11 @@ if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 LuSpool = 37
 call SpoolInp(LuSpool)
 call Chk_Numerical(LuSpool,Numerical)
+! F12 corrections (GATEWAY keywords F12/ABSB) have no analytic gradients
+if ((.not. Numerical) .and. F12_On()) then
+  Numerical = .true.
+  if (iPL >= 2) write(u6,'(/,a)') ' Alaska: F12 corrections requested, numerical gradients will be computed'
+end if
 
 ! Call the numerical procedure if numerical option is available.
 ! Otherwise hope that the analytic code know how to handle the

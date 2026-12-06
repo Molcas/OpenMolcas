@@ -28,6 +28,7 @@ use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: iChTbl, iOper, nIrrep, Prmt
 use Gateway_Info, only: CutInt
 use Etwas, only: nAsh
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -42,7 +43,6 @@ integer(kind=iwp) :: i, ib, iBas, ic, iCB, iirr, ij, il, ipC, ipM, irest, iSPert
                      kIrr, kIrrep, kk, kMax, l, lAsh, lBas, lCmp, lIrr, ll, nt
 real(kind=wp) :: rFact, rFact2, rk, rl, rPij, rPj, sfact, vij
 integer(kind=iwp), external :: NrOpr
-real(kind=wp), external :: DNrm2_
 
 iCB = 2**(icar-1)
 rFact = Prmt(ioper(nOp(icnt)),icb)*fact

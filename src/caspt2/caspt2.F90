@@ -63,6 +63,7 @@ subroutine CASPT2(IRETURN)
 use INPUTDATA, only: INPUT
 use PT2WFN, only: PT2WFN_DATA, PT2WFN_ESTORE
 use caspt2_qmc_interface, only: DoFCIQMC
+use CASPT2_F12_Drv, only: CASPT2_F12, CASPT2_F12_MS, CASPT2_F12_Undress
 use caspt2_global, only: do_grad, IDSAVGRD, iPrGlb, iStpGrd, nStpGrd
 use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT, CPULCS, CPUNAD, CPUOVL, CPUPCG, &
                          CPUPRP, CPUPT2, CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, DMRG, E2ToT, Energy, HZERO, &
@@ -72,6 +73,8 @@ use caspt2_module, only: CPT2Method, CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPU
 use OFembed, only: Do_OFemb
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_NEVPT2_final, SC_NEVPT2_initial, SC_prop
 use PrintLevel, only: TERSE, USUAL, VERBOSE
+use IO_Stamp_Mod, only: IO_Stamp
+use Schur_Solver, only: Schur_DirectH_End
 use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 use, intrinsic :: iso_c_binding, only: c_bool, c_int
 use qcmaquis_interface, only: qcmaquis_interface_compute_and_store_123rdm_full, &
@@ -83,11 +86,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(out) :: IRETURN
 integer(kind=iwp) :: I, ICONV, IGROUP, ISTATE, J, JSTATE_OFF
-real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, TIOTF12, &
-                 TIOTF13, TIOTF14, TIOTOT
+real(kind=wp) :: CPE, CPTF0, CPTF11, CPTF12, CPTF13, CPTF14, CPUTOT, EF12S, RELAU, RELCM, RELEV, RELKJ, TIOE, TIOTF0, TIOTF11, &
+                 TIOTF12, TIOTF13, TIOTF14, TIOTOT
 logical(kind=iwp) :: IFGRDT0
 character(len=60) :: STLNE2
 real(kind=wp), allocatable :: ESav(:), H0(:,:), H0Sav(:,:), Heff(:,:), U0(:,:), U0Sav(:,:), Ueff(:,:), UeffSav(:,:)
+logical(kind=iwp), external :: F12_On
 #include "warnings.h"
 
 call StatusLine('CASPT2: ','Just starting')
@@ -210,7 +214,9 @@ STATELOOP: do IGROUP=1,NGROUP
   !    to the PCO basis.
   ! 8. Drops the NO CMO orbitals as stored in CMO.
 
+  call IO_Stamp('start')
   call GRPINI(IGROUP,NGROUPSTATE(IGROUP),JSTATE_OFF,HEFF,H0,U0,nState)
+  call IO_Stamp('Group initialization')
 
   if (do_grad) call CNSTFIFAFIMO(1)
 
@@ -235,6 +241,7 @@ STATELOOP: do IGROUP=1,NGROUP
     call TIMING(CPTF0,CPE,TIOTF0,TIOE)
 
     call STINI(JSTATE)
+    call IO_Stamp('State initialization')
 
     ! Solve CASPT2 equation system and compute corr energies.
     if (IPRGLB >= USUAL) then
@@ -249,10 +256,25 @@ STATELOOP: do IGROUP=1,NGROUP
 
     call StatusLine('CASPT2: ',STLNE2)
 
+    ! F12: geminal part and RHS dressing of this state (before the equations)
+    if (F12_On()) call CASPT2_F12(JSTATE,EF12S)
     call EQCTL2(ICONV)
 
     ! Save the final caspt2 energy in the global array ENERGY():
     ENERGY(JSTATE) = E2TOT
+
+    ! F12 (GATEWAY keyword F12): CASPT2-F12 (amplitudes coupled to the
+    ! geminals through the dressed RHS) + SF-[2]_R12 + [2]_S; the F12 part
+    ! is added to the CASPT2 energy of the state (and the diagonal of HEFF)
+    if (F12_On()) then
+      call CASPT2_F12_Undress()
+      write(u6,'(4x,a,f20.12)') 'CASPT2-F12: E2 with coupled amplitudes   :',E2TOT
+      write(u6,'(4x,a,f20.12)') 'CASPT2-F12: + SF-[2]_R12 + [2]_S         :',E2TOT+EF12S
+      E2TOT = E2TOT+EF12S
+      ENERGY(JSTATE) = E2TOT
+      if (IFMSCOUP) HEFF(JSTATE,JSTATE) = HEFF(JSTATE,JSTATE)+EF12S
+      call Add_Info('E_CASPT2_F12',[E2TOT],1,8)
+    end if
 
     call TIMING(CPTF12,CPE,TIOTF12,TIOE)
     CPUPT2 = CPTF12-CPTF11
@@ -260,6 +282,7 @@ STATELOOP: do IGROUP=1,NGROUP
 
     if (ICONV /= 0) then
       ! No convergence. Skip the rest of the calculation.
+      call Schur_DirectH_End()
       IRETURN = _RC_NOT_CONVERGED_
       exit STATELOOP
     end if
@@ -284,6 +307,7 @@ STATELOOP: do IGROUP=1,NGROUP
     if (IFPROP .or. (do_grad .and. (iRlxRoot == MSTATE(JSTATE)))) then
 
       call PRPCTL(0,UEFF,U0,nState)
+      call IO_Stamp('Properties')
 
     else
       if (IPRGLB >= USUAL) then
@@ -292,6 +316,8 @@ STATELOOP: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
+    ! End of direct case H for a gradient (DENS done); a no-op otherwise
+    call Schur_DirectH_End()
     !! Save many quantities needed for gradient calculations
     if (nStpGrd == 2) call SavGradParams(1,IDSAVGRD)
 
@@ -312,6 +338,8 @@ STATELOOP: do IGROUP=1,NGROUP
         end if
         call StatusLine('CASPT2: ','Multi-State couplings')
         call MCCTL(HEFF,NSTATE,JSTATE)
+        ! F12 couplings between the states (MS-CASPT2-F12)
+        if (F12_On()) call CASPT2_F12_MS(HEFF,JSTATE)
       end if
 
     end if
@@ -392,6 +420,7 @@ subroutine Post_Process()
       if (IFMSCOUP) then
         call StatusLine('CASPT2: ','Effective Hamiltonian')
         call MLTCTL(HEFF,UEFF,U0)
+        call IO_Stamp('MS coupling')
 
         if ((IPRGLB >= VERBOSE) .and. (NLYROOT == 0)) then
           if (HZERO == 'DYALL') then

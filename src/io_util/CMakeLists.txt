@@ -70,7 +70,6 @@ set (sources
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list
      prgm.F90
-     text_file.F90
 )
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

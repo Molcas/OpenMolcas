@@ -34,9 +34,19 @@
 module SO_WMK_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t, SO_Method, SO_SOSCI, SX_Reset_QN, True_Min
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half
-use Definitions, only: wp, iwp, u6
+use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient, SO_Gradient_T, SO_Hess_Diag, &
+                    SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T, SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Pack_H2, &
+                    SO_Rotate_Integrals, SO_Set_Densities, SO_Supported, SO_SymGemm, Typ, Typ_Act, Typ_Inact
+use rasscf_global, only: CBLBM, ECAS, IADR15, iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, ROTMAX, TMIN, &
+                         Weight
+use RAS_Solver, only: Problem, Solver_Has_CI_Vectors, Solver_Restore_State, Solver_Save_State, Solver_Solve, Solver_State_RDMs
+use CI_Input, only: NACTEL
+use Orbital_Spaces, only: nBas, nSym, nTot, nTot1, nTot2
+use BLAS_wrappers, only: dgemm_, dswap_
+use LAPACK_wrappers, only: dsyev_
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Constants, only: Zero, One, Two, Half, OneHalf
+use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
 private
@@ -134,6 +144,7 @@ contains
   procedure :: step => WMK_Step
   procedure :: label => WMK_Label
   procedure :: restored => WMK_Restored
+  procedure :: free => WMK_Free
 end type WMK_Step_t
 
 public :: Create_WMK_Step, WMK_Print_Settings, WMK_Step_t
@@ -151,14 +162,7 @@ end subroutine Create_WMK_Step
 !> (hybrid start, Switch_BLB_Default); second-order steps (WMK_Second_Order)
 !> otherwise. Arguments as for SXCTL.
 subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: SO_Memory_Need, SO_Supported
-  use rasscf_global, only: CBLBM, NACPAR, NACPR2
-  use RAS_Solver, only: Solver_Restore_State, Solver_Save_State
   use Active_Space_Check, only: Act_Deficit
-  use Orbital_Spaces, only: nSym, nTot, nTot1, nTot2
-  use stdalloc, only: mma_maxDBLE
-  use Constants, only: One
-  use Definitions, only: RtoB
   class(WMK_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -168,6 +172,16 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   integer(kind=iwp), parameter :: MB = 1024**2  ! bytes per MB
 
   this%Restored_Now = .false.
+  ! the orbitals were changed between the steps in a way that invalidates the
+  ! history of the orbital step (SX_Reset_QN, e.g. SHANnon's localization and
+  ! rotation of the active orbitals or an orbital exchange): the L-BFGS pairs
+  ! (in the coordinates of the old orbitals) are dropped and the guard's
+  ! disagreement test starts again; SXCTL, called below, clears the flag
+  if (SX_Reset_QN) then
+    this%nLB = 0
+    this%Have_LB_Prev = .false.
+    this%Disagree_Prev = huge(One)
+  end if
   if (.not. this%Initialized) then
     call WMK_Init(this)
     call mma_allocate(this%CMO_Start,nTot2,Label='WMK_CMO0')
@@ -259,22 +273,29 @@ subroutine WMK_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       ! second-order model (SO_Supported: super-CI steps throughout); the
       ! iteration count alone does not show it (verify skips ITER differences < 5)
       if (.not. SO_Supported()) call Add_Info('WMK_UNSUPPORTED',[One],1,8)
-      call mma_deallocate(this%CMO_Start)
-      call mma_deallocate(this%CMO_Switch,safe='*')
-      call mma_deallocate(this%CMO_SX,safe='*')
-      call mma_deallocate(this%LB_S,safe='*')
-      call mma_deallocate(this%LB_Y,safe='*')
-      call mma_deallocate(this%LB_XPrev,safe='*')
-      call mma_deallocate(this%LB_GPrev,safe='*')
+      call this%free()
     end if
   end if
 end subroutine WMK_Step
+
+!> Frees the arrays the step keeps across iterations: in the final iteration,
+!> and from Free_Orbital_Step when the macro loop ends without one (RASSCF
+!> stops on divergence or on differing CI and RASSCF energies)
+subroutine WMK_Free(this)
+  class(WMK_Step_t), intent(inout) :: this
+  call mma_deallocate(this%CMO_Start,safe='*')
+  call mma_deallocate(this%CMO_Switch,safe='*')
+  call mma_deallocate(this%CMO_SX,safe='*')
+  call mma_deallocate(this%LB_S,safe='*')
+  call mma_deallocate(this%LB_Y,safe='*')
+  call mma_deallocate(this%LB_XPrev,safe='*')
+  call mma_deallocate(this%LB_GPrev,safe='*')
+end subroutine WMK_Free
 
 !> The settings of the second-order optimizer for the optimization
 !> specifications of RASSCF (InpPri): left = indentation of that section.
 !> The development switches (WMK_Init) are applied to a local object.
 subroutine WMK_Print_Settings(left)
-  use SO_Dense, only: SO_Supported
   integer(kind=iwp), intent(in) :: left
   character(len=40) :: Why
   character(len=24) :: FA, FN, FR
@@ -326,16 +347,8 @@ end subroutine WMK_Init
 !> D1A (in) active density, AO basis; THMAX (out) largest element of
 !> U - 1; IFINAL (in) /= 0 in the final iteration.
 subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Orbital, SO_Gradient_T, SO_Hess_Diag, SO_HessVec_T, &
-                      SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Set_Densities, SO_SymGemm, Typ, Typ_Act, &
-                      Typ_Inact
   use SO_Check_Mod, only: SO_Check_Requested
   use AS_Solver, only: AS_Info_t
-  use RAS_Solver, only: Problem, Solver_Solve, Solver_State_RDMs
-  use rasscf_global, only: iRoot, ITERSX, lRoots, NAC, NACPAR, NACPR2, nRoots, QNSTEP, QNUPDT, TMIN, Weight
-  use CI_Input, only: NACTEL
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use Constants, only: One, Two, OneHalf
   class(WMK_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -362,6 +375,9 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   call Tick(1)
   if (.not. allocated(this%CMO_SX)) call mma_allocate(this%CMO_SX,nTot2,Label='WMK_CMOX')
   this%CMO_SX(:) = CMO(1:nTot2)
+  ! SXCTL rotated the CI vectors on JOBIPH to its own active orbitals; back to
+  ! those of C0, in which the CI steps of the micro-iterations are made
+  call CI_Follow(this%CMO_SX,C0)
 
   call SO_Dense_Setup(Dp,Pcur)
   call SO_Orbitals(C0)
@@ -752,8 +768,6 @@ end subroutine WMK_Second_Order
 !> subspace) so that max|x| <= Trst; Hessian-vector products only,
 !> diagonal preconditioner (exact Hessian diagonal at U = 1)
 subroutine AH_Davidson(nOrbT,nP,Lp,Lq,Uc,Atc,Gc,Trst,dR,XMx,nQN,QY,QW,QRY,QRW,IsA,nIter)
-  use SO_Dense, only: SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec_Mixed, SO_HessVec_T
-  use Constants, only: One, Two
   !> BFGS correction (SO-SCI with L-BFGS; nQN = 0 otherwise): B v = H v + sum_j
   !> [QY_j (QY_j.v)/QRY_j - QW_j (QW_j.v)/QRW_j] with nQN accepted pairs (QY:
   !> gradient changes, QW = B_(j-1) s_j, QRY = y.s > 0, QRW = s.W > 0)
@@ -965,10 +979,6 @@ end subroutine AH_Davidson
 !> iterations. SXCTL is called first for the bookkeeping and the guard.
 !> Arguments as for WMK_Second_Order.
 subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use SO_Dense, only: nOrbT, SO_Build_Eff, SO_Dense_Free, SO_Dense_Setup, SO_Gradient, SO_HessVec_Mixed, SO_Is_Rotation, &
-                      SO_Orbitals, Typ, Typ_Act
-  use rasscf_global, only: ECAS, ITERSX, NACPAR, NACPR2, QNSTEP, QNUPDT, TMIN
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
   class(WMK_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -1119,6 +1129,9 @@ subroutine SOSCI_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
   call Mat_Expm(nOrbT,Rm,Wm)
   call Apply_Rotation(nOrbT,C0,Wm,CMO,THMAX)
+  ! SXCTL rotated the CI vectors on JOBIPH to its own active orbitals: to the
+  ! active orbitals of this step instead (the start vector of the next CI)
+  call CI_Follow(this%CMO_SX,CMO)
   ! the iteration table: second-order step, Davidson iterations in the SX column
   ITERSX = nIt
   QNSTEP = 'SO'
@@ -1172,8 +1185,6 @@ end subroutine SOSCI_Second_Order
 !> Y = exp(X) for an antisymmetric, irrep-blocked X (n = nOrbT of SO_Dense),
 !> by the Taylor series (nTaylor terms; |X| is limited by the trust radii)
 subroutine Mat_Expm(n,X,Y)
-  use SO_Dense, only: SO_SymGemm
-  use Constants, only: One
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: X(n,n)
   real(kind=wp), intent(out) :: Y(n,n)
@@ -1215,9 +1226,6 @@ end function Max_Abs_Diff
 
 subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
   use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nBas, nSym, nTot2
-  use rasscf_global, only: ROTMAX
-  use Constants, only: One
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: C0(nTot2), W(n,n)
   real(kind=wp), intent(out) :: CMO(nTot2), THMAX
@@ -1243,6 +1251,26 @@ subroutine Apply_Rotation(n,C0,W,CMO,THMAX)
   ROTMAX = X(Loc2(1),Loc2(2))
   call mma_deallocate(X)
 end subroutine Apply_Rotation
+
+!> The CI vectors on JOBIPH follow the active orbitals from C_From to C_To:
+!> TraCI_Master with their overlap (Ovlp), as SXCTL does for its own step.
+!> SXCTL, called first in a second-order iteration for its bookkeeping,
+!> rotates the CI vectors to the super-CI orbitals; the second-order steps take
+!> other orbitals, so the CI start vectors must follow those (otherwise the next
+!> CI starts from a vector in another active basis). Only for solvers with CI
+!> vectors (the others are not rotated by SXCTL either)
+subroutine CI_Follow(C_From,C_To)
+  use rasscf_files, only: JOBIPH
+  real(kind=wp), intent(in) :: C_From(nTot2), C_To(nTot2)
+  integer(kind=iwp) :: iDisk
+  real(kind=wp), allocatable :: SMat(:)
+  if ((NACTEL == 0) .or. (.not. Solver_Has_CI_Vectors())) return
+  call mma_allocate(SMat,NAC**2,Label='CIF_SMat')
+  call Ovlp(1,C_From,C_To,SMat)
+  iDisk = IADR15(4)
+  call TraCI_Master(iDisk,JOBIPH,SMat)
+  call mma_deallocate(SMat)
+end subroutine CI_Follow
 
 !> .true. in the iteration of a guard rejection (orbitals and CI restored)
 function WMK_Restored(this) result(Res)

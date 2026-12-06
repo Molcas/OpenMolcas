@@ -24,6 +24,7 @@ subroutine CHO_GETVEC0(CHOVEC,LENVEC,NUMVEC,IVEC1,ISYM,SCR,LSCR)
 !       use LSCR = 2 x dimension of first reduced set.
 
 use Cholesky, only: iiBstR, IndRed, InfVec, LuPri, nnBstR, nSys_call
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -35,7 +36,6 @@ integer(kind=iwp) :: IAB, ILOC, IRED, IREDC, IVEC, JAB, JNUM, JRED, JVEC, KAB, K
 real(kind=wp) :: XNRM
 logical(kind=iwp), parameter :: LOCDBG = .false.
 character(len=*), parameter :: SECNAM = 'CHO_GETVEC0'
-real(kind=wp), external :: ddot_
 
 ! Initialize output array.
 ! ------------------------

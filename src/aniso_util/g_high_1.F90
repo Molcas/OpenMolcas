@@ -15,6 +15,7 @@ subroutine G_HIGH_1(iMLTPL,d,ESOM,GRAD,S_SOM,dipsom,Do_structure_abc,cryst,coord
 !
 ! d ---  the multiplicity of the effective spin
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6

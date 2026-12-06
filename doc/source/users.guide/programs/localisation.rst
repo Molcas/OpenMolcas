@@ -268,9 +268,9 @@ Optional general keywords
   Requests Pipek--Mezey localisation. This is the default,
   except for calculations with symmetry where the default is Cholesky.
 
-  .. xmldoc:: <SELECT MODULE="LOCALISATION" NAME="LOC_METHODS" APPEAR="Localisation method" CONTAINS="PIPE,BOYS,EDMI,CHOL,PAO,SKIP">
+  .. xmldoc:: <SELECT MODULE="LOCALISATION" NAME="LOC_METHODS" APPEAR="Localisation method" CONTAINS="PIPE,IAOS,LIVV,VVHV,BOYS,EDMI,CHOL,PAO,SKIP">
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="PIPE" APPEAR="Pipek-Mezey" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="BOYS,EDMI,CHOL,PAO,SKIP">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="PIPE" APPEAR="Pipek-Mezey" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="IAOS,LIVV,VVHV,BOYS,EDMI,CHOL,PAO,SKIP">
               %%Keyword: PIPE <advanced>
               <HELP>
               Requests Pipek-Mezey localisation.
@@ -278,11 +278,77 @@ Optional general keywords
               This is the default (or Cholesky with symmetry).
               </KEYWORD>
 
+:kword:`IAOS`
+  Requests Pipek--Mezey localisation in which the atomic partial charges are
+  obtained from intrinsic atomic orbitals (IAOs) :cite:`Knizia:13`, i.e. the
+  localised orbitals are intrinsic bond orbitals (IBOs). This is equivalent to
+  :kword:`PIPEk-Mezey` together with :kword:`CHARgeType` = :kword:`IAO`.
+  The IAOs are constructed from the occupied reference space spanned by the frozen
+  orbitals and the orbitals to localise (:kword:`NFROzen` + :kword:`NORBitals`) and from the
+  ANO-RCC-MB minimal basis as reference basis. The minimal basis is taken as the
+  leading contracted functions of each shell of the main basis, so this option requires
+  a spherical ANO-type basis set (e.g. ANO-RCC) and no point group symmetry.
+  The localised orbitals should lie within the occupied reference space;
+  the deviation of their projection onto the IAO space is printed.
+
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="IAOS" APPEAR="Intrinsic bond orbitals (PM with IAO charges)" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,LIVV,VVHV,BOYS,EDMI,CHOL,PAO,SKIP">
+              %%Keyword: IAOS <advanced>
+              <HELP>
+              Requests Pipek-Mezey localisation with intrinsic atomic orbital (IAO) charges,
+              giving intrinsic bond orbitals. Requires an ANO-type basis set (e.g. ANO-RCC) and no symmetry.
+              </HELP>
+              The minimal reference basis is ANO-RCC-MB.
+              </KEYWORD>
+
+:kword:`LIVVo`
+  Requests localized intrinsic valence virtual orbitals (LIVVOs) :cite:`Derricotte:17`.
+  The IAOs (see :kword:`IAOS`) are constructed from the frozen orbitals, which here represent
+  the occupied space. The virtual orbitals to localise are then rotated, by a singular value
+  decomposition of their overlap with the IAOs, into :math:`N_\text{IAO}-N_\text{occ}`
+  valence virtual orbitals (VVOs), followed by the remaining virtual orbitals, which have no
+  overlap with the IAOs. The VVOs are localised as for :kword:`IAOS` (Pipek--Mezey with IAO charges),
+  the remaining virtual orbitals are left unchanged.
+  By default all occupied orbitals (nonzero occupation number) are taken as frozen and all virtual
+  orbitals are localised; if :kword:`NFROzen` is given, :kword:`NORBitals` must be given as well.
+  The same restrictions as for :kword:`IAOS` apply.
+
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="LIVV" APPEAR="Localized intrinsic valence virtual orbitals" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,VVHV,BOYS,EDMI,CHOL,PAO,SKIP">
+              %%Keyword: LIVVo <advanced>
+              <HELP>
+              Requests localized intrinsic valence virtual orbitals: the virtual orbitals are rotated into
+              valence virtual orbitals (projected onto the IAOs), which are localised with IAO charges.
+              The frozen orbitals define the occupied space.
+              Requires an ANO-type basis set (e.g. ANO-RCC) and no symmetry.
+              </HELP>
+              </KEYWORD>
+
+:kword:`VVHV`
+  Requests valence virtual--hard virtual (VV-HV) orbitals :cite:`Subotnik:05`, using
+  ANO-RCC-MB as minimal basis. The valence virtuals are obtained and localised exactly as for
+  :kword:`LIVVo`. The remaining (hard) virtual space is spanned by the non-minimal-basis AOs
+  projected onto it, which are orthonormalised by a symmetric orthogonalisation weighted with the
+  inverse of their spatial spread :math:`\langle r^2\rangle-\langle r\rangle^2` and then
+  pseudo-canonicalised atom by atom with the virtual orbital energies of the input orbitals.
+  All virtual orbitals must be localised (the default) and the input virtual orbitals should
+  be (pseudo)canonical with their orbital energies on the orbital file; :kword:`CHOStart` is ignored.
+  The occupied orbitals are not changed; they can be localised in a separate run of the program.
+  Note that, as for all localised orbitals, the orbital energies are set to zero on output.
+  The same restrictions as for :kword:`IAOS` apply.
+
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="VVHV" APPEAR="Valence virtual - hard virtual orbitals" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,LIVV,BOYS,EDMI,CHOL,PAO,SKIP">
+              %%Keyword: VVHV <advanced>
+              <HELP>
+              Requests valence virtual - hard virtual orbitals: localized intrinsic valence virtuals plus
+              local orthonormal hard virtuals, pseudo-canonicalised atom by atom.
+              Requires an ANO-type basis set (e.g. ANO-RCC) and no symmetry.
+              </HELP>
+              </KEYWORD>
+
 :kword:`BOYS`
   Requests Boys localisation. The default is Pipek--Mezey,
   except for calculations with symmetry where the default is Cholesky.
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="BOYS" APPEAR="Boys-Forster" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,EDMI,CHOL,PAO,SKIP">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="BOYS" APPEAR="Boys-Forster" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,LIVV,VVHV,EDMI,CHOL,PAO,SKIP">
               %%Keyword: BOYS <advanced>
               <HELP>
               Requests Boys localisation.
@@ -296,7 +362,7 @@ Optional general keywords
   Note that this option requires that the Cholesky (or RI/DF) representation
   of the two-electron integrals has been produced by :program:`SEWARD`.
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="EDMI" APPEAR="Edmiston-Ruedenberg" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,BOYS,CHOL,PAO,SKIP">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="EDMI" APPEAR="Edmiston-Ruedenberg" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,LIVV,VVHV,BOYS,CHOL,PAO,SKIP">
               %%Keyword: EDMI <advanced>
               <HELP>
               Requests Edmiston-Ruedenberg localisation.
@@ -313,7 +379,7 @@ Optional general keywords
   The decomposition threshold is by default 1.0d-8 but may be changed
   through the :kword:`THREshold` keyword.
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="CHOL" APPEAR="Cholesky" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,BOYS,EDMI,PAO,SKIP">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="CHOL" APPEAR="Cholesky" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,LIVV,VVHV,BOYS,EDMI,PAO,SKIP">
               %%Keyword: CHOL <advanced>
               <HELP>
               Requests Cholesky localisation.
@@ -329,7 +395,7 @@ Optional general keywords
   The decomposition threshold is by default 1.0d-8 but may be changed
   through the :kword:`THREshold` keyword.
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="PAO" APPEAR="Projected atomic orbitals" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,BOYS,EDMI,CHOL,SKIP">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="PAO" APPEAR="Projected atomic orbitals" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,LIVV,VVHV,BOYS,EDMI,CHOL,SKIP">
               %%Keyword: PAO <advanced>
               <HELP>
               Requests PAO localisation.
@@ -340,7 +406,7 @@ Optional general keywords
 :kword:`SKIP`
   Leaves the input orbitals unchanged. It is turned off by default.
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="SKIP" APPEAR="None" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,BOYS,EDMI,CHOL,PAO">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="SKIP" APPEAR="None" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="PIPE,IAOS,LIVV,VVHV,BOYS,EDMI,CHOL,PAO">
               %%Keyword: SKIP <advanced>
               <HELP>
               Leaves the input orbitals unchanged.
@@ -470,8 +536,9 @@ Optional general keywords
 
     - :kword:`MULLiken` --- Mulliken charges (default)
     - :kword:`LOWDin` --- Löwdin charges
+    - :kword:`IAO` --- intrinsic atomic orbital charges :cite:`Knizia:13` (see :kword:`IAOS`)
 
-  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="CHAR" APPEAR="Type of partial charges used for PM localisation" KIND="CHOICE" LIST="Mulliken,Lowdin" DEFAULT_VALUE="Mulliken" LEVEL="BASIC">
+  .. xmldoc:: <KEYWORD MODULE="LOCALISATION" NAME="CHAR" APPEAR="Type of partial charges used for PM localisation" KIND="CHOICE" LIST="Mulliken,Lowdin,IAO" DEFAULT_VALUE="Mulliken" LEVEL="BASIC">
               %%Keyword: CHAR <basic>
               <HELP>
               The next line specifies the type of partial charges used within the Pipek-Mezey localisation.
@@ -479,6 +546,7 @@ Optional general keywords
 
               * MULLiken -- Mulliken charges (default)
               * LOWDin -- Lowdin charges
+              * IAO -- intrinsic atomic orbital charges
               </HELP>
               </KEYWORD>
 

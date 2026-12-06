@@ -15,6 +15,7 @@
 subroutine symtrizorbs_cvb(orbs)
 
 use casvb_global, only: corth, formAD, ifxorb, iorts, ipr, irels, nijrel, norb, nort, north, relorb
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,6 @@ real(kind=wp) :: a, b, c, c1, c2, cnrmi, cnrmj, cpm, cpp, d, discrpm, discrpp, d
 integer(kind=iwp), allocatable :: ihlp(:), ihlp2(:), ihlp3(:), iprev(:), jprev(:)
 real(kind=wp), allocatable :: updi(:), updj(:)
 real(kind=wp), parameter :: hund = 100.0_wp, thresh = 1.0e-10_wp
-real(kind=wp), external :: ddot_
 
 ioffs = 1
 do iorb=1,norb

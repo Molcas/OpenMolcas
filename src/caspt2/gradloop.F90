@@ -21,10 +21,11 @@ subroutine GradLoop(Heff,Ueff,H0,U0,H0Sav,nState)
 use PrintLevel, only: USUAL, VERBOSE
 use caspt2_global, only: do_grad, IDSAVGRD, iPrGlb, iStpGrd
 use caspt2_module, only: CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT, CPULCS, CPUNAD, CPUOVL, CPUPCG, CPUPRP, CPUPT2, &
-                         CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, Energy, IfChol, IfDW, IfMSCoup, IfProp, &
-                         IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, PT2Method, TIODIA, TIOEIG, TIOFG3, TIOFMB, &
-                         TIOGIN, TIOGRD, TIOINT, TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, &
-                         TIOSGM, TIOSIN, TIOVEC
+                         CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, Energy, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, &
+                         IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, PT2Method, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, &
+                         TIOGRD, TIOINT, TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, &
+                         TIOSIN, TIOVEC
+use Schur_Solver, only: Schur_DirectH_End
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -113,6 +114,8 @@ stateloop2: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
+    ! End of direct case H for the state (after DENS)
+    call Schur_DirectH_End()
 
     call TIMING(CPTF13,CPE,TIOTF13,TIOE)
     CPUPRP = CPTF13-CPTF12

@@ -24,6 +24,7 @@ subroutine FOCKTWO(NSYM,NBAS,NFRO,KEEP,W_DLT,W_DSQ,W_FLT,nFlt,W_FSQ,LBUF,X1,X2,E
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: daxpy_, ddot_, dgemv_
 use Constants, only: One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -38,7 +39,6 @@ integer(kind=iwp) :: IB, IJ, IJB, IJS, IK, IOPT, IP, IPQ, IRC, IS, ISX, ISYM, JB
                      LSMAX, NB, NFI, NFJ, NFK, NFL, NPQ
 real(kind=wp) :: TEMP
 type(DSBA_Type) :: DLT, DSQ, FLT, FSQ
-real(kind=wp), external :: DDOT_
 
 !***********************************************************************
 !

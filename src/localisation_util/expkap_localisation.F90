@@ -24,6 +24,7 @@ use Localisation_globals, only: kappa_cnt, xkappa_cnt
 #ifdef _TEST_
 use stdalloc, only: mma_allocate, mma_deallocate
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -37,7 +38,6 @@ real(kind=wp), allocatable :: UnitMatrix(:,:)
 #endif
 real(kind=wp), parameter :: thrsh_taylor = 1.0e-16_wp
 logical(kind=iwp), parameter :: debug_exp = .false.
-real(kind=wp), external :: DDot_
 
 !Call RecPrt('Kappa',' ',Kappa,nOrb2Loc,nOrb2Loc)
 do i=1,nOrb2Loc

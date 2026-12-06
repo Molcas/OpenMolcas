@@ -40,6 +40,7 @@ use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Gather, CVec_Read, iAdrCVe
 use pso_stuff, only: D0, iD0Lbl
 use RI_glob, only: iOff_Ymnij
 #endif
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_, dgemv_
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -57,7 +58,7 @@ integer(kind=iwp) :: iSym
 real(kind=wp) :: ExFac_, Fac, fact, Factor, temp, tmp
 type(V1) :: Xki2(2), Xki3(2), Xli2(2), Xli3(2)
 real(kind=wp), pointer :: Xki(:), Xli(:)
-real(kind=wp), external :: Compute_B, dDot_
+real(kind=wp), external :: Compute_B
 
 !                                                                      *
 !***********************************************************************

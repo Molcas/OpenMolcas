@@ -13,6 +13,7 @@ subroutine mv0v1a3u(rowa,cola,ddx,ddy,nopi,nopj,incx,incy,a,x,y)
 ! Y(iy) = Y(iy) + A * X(ix)
 
 use ccsd_global, only: mhkey
+use BLAS_wrappers, only: dgemv_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

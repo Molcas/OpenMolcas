@@ -27,9 +27,8 @@ integer(kind=iwp), intent(in) :: I1, I2, lRoots
 real(kind=wp), intent(inout) :: RotMat(lRoots,lRoots)
 real(kind=wp), intent(in) :: DDg(lRoots,lRoots,lRoots,lRoots)
 integer(kind=iwp) :: IA, IMax, Iter, IterMax
-real(kind=wp) :: StepSize, SumOld
+real(kind=wp) :: Angles(4), ScanA(31), ScanS(31), StepSize, SumOld, Sums(4)
 logical(kind=iwp) :: Converged
-real(kind=wp) :: Angles(4), ScanA(31), ScanS(31), Sums(4)
 real(kind=wp), allocatable :: RTmp(:,:)
 real(kind=wp), parameter :: Threshold = 1.0e-8_wp
 real(kind=wp), external :: CalcNSumVee

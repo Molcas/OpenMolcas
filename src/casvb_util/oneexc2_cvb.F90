@@ -16,6 +16,7 @@ subroutine oneexc2_cvb(cfrom,cto,vij,diag,idens,iPvb)
 ! Calculates Cto = Pvb Eij Cfrom
 
 use casvb_global, only: absym, i1alf, i1bet, iapr, iato, ibpr, ibto, ixapr, ixbpr, n1a, n1b, nda, ndb, norb, phato, phbto, sc
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two, Half
 use Definitions, only: wp, iwp
 
@@ -27,7 +28,6 @@ integer(kind=iwp), intent(in) :: idens, iPvb
 integer(kind=iwp) :: ia, iax, iaxtmp, ib, ibx, ibxtmp, iorb, iprm, ixa, ixb, jax, jbx, jorb, nvij
 real(kind=wp) :: tcof
 real(kind=wp), parameter :: thresh = 1.0e-10_wp
-real(kind=wp), external :: ddot_
 
 if (diag) then
   nvij = norb*norb

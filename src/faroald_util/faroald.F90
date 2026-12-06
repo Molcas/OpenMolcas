@@ -22,13 +22,16 @@
 !> as arguments; Faroald keeps no copy of them.
 module Faroald
 
-use Faroald_Core, only: Faro_Free, Faro_Full, Faro_Init, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, &
-                        Faro_sigma_update
+use Faroald_Core, only: Faro_Free, Faro_Full, Faro_Init, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_sigma_update
 use Faroald_RAS, only: Faro_n_ras, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, &
                        Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
-use Faroald_CITrans, only: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_ncsf, Faro_ras2csf, &
-                           Faro_sd2csf, Faro_sort, Faro_sym_init
+use Faroald_CITrans, only: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_graph_free, &
+                           Faro_graph_init, Faro_ncsf, Faro_ncsf_group, Faro_ndet_group, Faro_ndo_max, Faro_ndo_min, &
+                           Faro_ndoc_group, Faro_nsoc_group, Faro_ras2csf, Faro_sd2csf, Faro_sort, Faro_spintable_create, &
+                           Faro_spintabs, Faro_spintabs_allocate, Faro_spintabs_free, Faro_sym_free, Faro_sym_init
 use Faroald_SecQuant, only: Faro_Binom
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -53,12 +56,7 @@ contains
 !> determinants of the expansion (default 2S); it must be that of Faro_Init.
 subroutine Faro_CITrans_Init(nel,norb,mult,nsym,osym,lsym,nrsprt,oras,nrasel,nrasmx,ms2)
 
-  use Faroald_CITrans, only: Faro_graph_init, Faro_ndet_group, Faro_ncsf_group, Faro_ndo_max, Faro_ndo_min, Faro_ndoc_group, &
-                             Faro_nsoc_group, Faro_spintable_create, Faro_spintabs, Faro_spintabs_allocate
-  use stdalloc, only: mma_allocate
-
-  integer(kind=iwp), intent(in) :: nel, norb, mult
-  integer(kind=iwp), intent(in) :: nsym, osym(norb), lsym, nrsprt, oras(norb), nrasel(nrsprt), nrasmx(nrsprt)
+  integer(kind=iwp), intent(in) :: nel, norb, mult, nsym, osym(norb), lsym, nrsprt, oras(norb), nrasel(nrsprt), nrasmx(nrsprt)
   integer(kind=iwp), intent(in), optional :: ms2
   integer(kind=iwp) :: ido, iso, m2, nela, nelam, nelb
 
@@ -109,10 +107,6 @@ end subroutine Faro_CITrans_Init
 !> Free the CSF transformation tables (Faro_CITrans_Init).
 subroutine Faro_CITrans_Free()
 
-  use Faroald_CITrans, only: Faro_graph_free, Faro_ndet_group, Faro_ncsf_group, Faro_ndoc_group, Faro_nsoc_group, &
-                             Faro_spintabs_free, Faro_sym_free
-  use stdalloc, only: mma_deallocate
-
   call mma_deallocate(Faro_ndoc_group,safe='*')
   call mma_deallocate(Faro_nsoc_group,safe='*')
   call mma_deallocate(Faro_ndet_group,safe='*')
@@ -129,15 +123,12 @@ end subroutine Faro_CITrans_Free
 !> the integrals h, g over the norb orbitals of Faroald.
 subroutine Faro_Diag_Cnf_Avg(norb,h,g,n,Diag)
 
-  use stdalloc, only: mma_deallocate
-  use Constants, only: Zero, One, Two
-
   integer(kind=iwp), intent(in) :: norb, n
   real(kind=wp), intent(in) :: h(norb,norb), g(norb,norb,norb,norb)
   real(kind=wp), intent(out) :: Diag(n)
   integer(kind=iwp) :: i, ic, j, na, nb, ncf, nd2, no
-  integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   real(kind=wp) :: E, ni, nj, P
+  integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
 
   call Faro_conf_occ(ncf,kf,ncs,dco,sco)
   do ic=1,ncf
@@ -192,12 +183,10 @@ end subroutine Faro_Diag_Cnf_Avg
 !> (E_tu E_vx - delta_uv E_tx), as in Faro_sigma_update.
 function Faro_HDet(norb,h,g,aL,bL,aR,bR) result(E)
 
-  use Constants, only: Zero, Half
-
   real(kind=wp) :: E
   integer(kind=iwp), intent(in) :: norb, aL, bL, aR, bR
   real(kind=wp), intent(in) :: h(norb,norb), g(norb,norb,norb,norb)
-  integer(kind=iwp) :: dA, dB, nA, nB, i, j, p, q, r, s
+  integer(kind=iwp) :: dA, dB, i, j, nA, nB, p, q, r, s
 
   dA = ieor(aL,aR)
   dB = ieor(bL,bR)
@@ -305,7 +294,7 @@ function Bit_Par(x,t,u) result(iSgn)
 
   integer(kind=iwp) :: iSgn
   integer(kind=iwp), intent(in) :: x, t, u
-  integer(kind=iwp) :: lo, hi
+  integer(kind=iwp) :: hi, lo
 
   lo = min(t,u)
   hi = max(t,u)

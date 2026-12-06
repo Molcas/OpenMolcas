@@ -23,6 +23,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Basis_Info, only: nBas
 use Disp, only: lDisp
 use Etwas, only: nASh
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 

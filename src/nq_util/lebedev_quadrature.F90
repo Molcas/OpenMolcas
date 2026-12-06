@@ -17,6 +17,7 @@
 
 module Lebedev_quadrature
 
+use Constants, only: Zero, One, Two, Three, Four, Six, Eight, Nine, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -435,8 +436,6 @@ subroutine gen_oh(sym,code,num,a_in,b_in,v,x,y,z,w)
   !    Output, real ( kind = wp ) X(NUM), Y(NUM), Z(NUM), W(NUM), the coordinates
   !    and weights of the symmetric points generated on this call.
 
-  use Constants, only: Zero, One, Two, Three, Four, Eight, Half
-
   integer(kind=iwp), parameter :: points(6,0:4) = reshape([6,12, 8,24,24,48, &
                                                            5, 8, 4,12,16,24, &
                                                            4, 5, 2, 6,10,12, &
@@ -676,8 +675,6 @@ subroutine ld_all(sym,N,N1,N2,N3,a4,a5,a6,b6,v1,v2,v3,v4,v5,v6,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym, N, N1, N2, N3
   real(kind=wp), intent(in) :: a4(N1), a5(N2), a6(N3), b6(N3), v1, v2, v3, v4(N1), v5(N2), v6(N3)
   real(kind=wp), intent(out) :: x(N), y(N), z(N), w(N)
@@ -727,8 +724,6 @@ subroutine ld0006(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero, One, Six
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(1,sym)), y(order(1,sym)), z(order(1,sym)), w(order(1,sym))
   integer(kind=iwp), parameter :: N1 = 0, N2 = 0, N3 = 0
@@ -774,8 +769,6 @@ subroutine ld0014(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero, One, Three
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(2,sym)), y(order(2,sym)), z(order(2,sym)), w(order(2,sym))
@@ -823,8 +816,6 @@ subroutine ld0026(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: One, Four, Nine
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(3,sym)), y(order(3,sym)), z(order(3,sym)), w(order(3,sym))
   integer(kind=iwp), parameter :: N1 = 0, N2 = 0, N3 = 0
@@ -870,8 +861,6 @@ subroutine ld0038(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(4,sym)), y(order(4,sym)), z(order(4,sym)), w(order(4,sym))
@@ -1011,8 +1000,6 @@ subroutine ld0086(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(7,sym)), y(order(7,sym)), z(order(7,sym)), w(order(7,sym))
   integer(kind=iwp), parameter :: N1 = 2, N2 = 1, N3 = 0
@@ -1058,8 +1045,6 @@ subroutine ld0110(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(8,sym)), y(order(8,sym)), z(order(8,sym)), w(order(8,sym))
@@ -1246,8 +1231,6 @@ subroutine ld0230(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(12,sym)), y(order(12,sym)), z(order(12,sym)), w(order(12,sym))
   integer(kind=iwp), parameter :: N1 = 5, N2 = 2, N3 = 1
@@ -1344,8 +1327,6 @@ subroutine ld0302(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(14,sym)), y(order(14,sym)), z(order(14,sym)), w(order(14,sym))
   integer(kind=iwp), parameter :: N1 = 6, N2 = 2, N3 = 2
@@ -1394,8 +1375,6 @@ subroutine ld0350(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(15,sym)), y(order(15,sym)), z(order(15,sym)), w(order(15,sym))
   integer(kind=iwp), parameter :: N1 = 6, N2 = 2, N3 = 3
@@ -1421,8 +1400,6 @@ subroutine ld0386(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(16,sym)), y(order(16,sym)), z(order(16,sym)), w(order(16,sym))
@@ -1504,8 +1481,6 @@ subroutine ld0482(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(18,sym)), y(order(18,sym)), z(order(18,sym)), w(order(18,sym))
   integer(kind=iwp) :: i
@@ -1535,8 +1510,6 @@ subroutine ld0530(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(19,sym)), y(order(19,sym)), z(order(19,sym)), w(order(19,sym))
@@ -1590,8 +1563,6 @@ subroutine ld0590(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(20,sym)), y(order(20,sym)), z(order(20,sym)), w(order(20,sym))
   integer(kind=iwp), parameter :: N1 = 9, N2 = 3, N3 = 6
@@ -1623,8 +1594,6 @@ subroutine ld0650(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(21,sym)), y(order(21,sym)), z(order(21,sym)), w(order(21,sym))
   integer(kind=iwp) :: i
@@ -1654,8 +1623,6 @@ subroutine ld0698(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(22,sym)), y(order(22,sym)), z(order(22,sym)), w(order(22,sym))
@@ -1744,8 +1711,6 @@ subroutine ld0830(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(24,sym)), y(order(24,sym)), z(order(24,sym)), w(order(24,sym))
   integer(kind=iwp) :: i
@@ -1775,8 +1740,6 @@ subroutine ld0890(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(25,sym)), y(order(25,sym)), z(order(25,sym)), w(order(25,sym))
@@ -1830,8 +1793,6 @@ subroutine ld0974(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(26,sym)), y(order(26,sym)), z(order(26,sym)), w(order(26,sym))
   integer(kind=iwp), parameter :: N1 = 12, N2 = 4, N3 = 12
@@ -1871,8 +1832,6 @@ subroutine ld1046(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(27,sym)), y(order(27,sym)), z(order(27,sym)), w(order(27,sym))
   integer(kind=iwp) :: i
@@ -1902,8 +1861,6 @@ subroutine ld1118(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(28,sym)), y(order(28,sym)), z(order(28,sym)), w(order(28,sym))
@@ -2000,8 +1957,6 @@ subroutine ld1274(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(30,sym)), y(order(30,sym)), z(order(30,sym)), w(order(30,sym))
   integer(kind=iwp) :: i
@@ -2031,8 +1986,6 @@ subroutine ld1358(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(31,sym)), y(order(31,sym)), z(order(31,sym)), w(order(31,sym))
@@ -2086,8 +2039,6 @@ subroutine ld1454(sym,x,y,z,w)
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(32,sym)), y(order(32,sym)), z(order(32,sym)), w(order(32,sym))
   integer(kind=iwp), parameter :: N1 = 15, N2 = 5, N3 = 20
@@ -2137,8 +2088,6 @@ subroutine ld1538(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(33,sym)), y(order(33,sym)), z(order(33,sym)), w(order(33,sym))
   integer(kind=iwp) :: i
@@ -2168,8 +2117,6 @@ subroutine ld1622(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(34,sym)), y(order(34,sym)), z(order(34,sym)), w(order(34,sym))
@@ -2279,8 +2226,6 @@ subroutine ld1814(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(36,sym)), y(order(36,sym)), z(order(36,sym)), w(order(36,sym))
   integer(kind=iwp) :: i
@@ -2310,8 +2255,6 @@ subroutine ld1910(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(37,sym)), y(order(37,sym)), z(order(37,sym)), w(order(37,sym))
@@ -2364,8 +2307,6 @@ subroutine ld2030(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(38,sym)), y(order(38,sym)), z(order(38,sym)), w(order(38,sym))
@@ -2426,8 +2367,6 @@ subroutine ld2126(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(39,sym)), y(order(39,sym)), z(order(39,sym)), w(order(39,sym))
   integer(kind=iwp) :: i
@@ -2457,8 +2396,6 @@ subroutine ld2222(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(40,sym)), y(order(40,sym)), z(order(40,sym)), w(order(40,sym))
@@ -2577,8 +2514,6 @@ subroutine ld2450(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(42,sym)), y(order(42,sym)), z(order(42,sym)), w(order(42,sym))
   integer(kind=iwp) :: i
@@ -2608,8 +2543,6 @@ subroutine ld2558(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(43,sym)), y(order(43,sym)), z(order(43,sym)), w(order(43,sym))
@@ -2662,8 +2595,6 @@ subroutine ld2702(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(44,sym)), y(order(44,sym)), z(order(44,sym)), w(order(44,sym))
@@ -2737,8 +2668,6 @@ subroutine ld2810(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(45,sym)), y(order(45,sym)), z(order(45,sym)), w(order(45,sym))
   integer(kind=iwp) :: i
@@ -2768,8 +2697,6 @@ subroutine ld2930(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(46,sym)), y(order(46,sym)), z(order(46,sym)), w(order(46,sym))
@@ -2904,8 +2831,6 @@ subroutine ld3182(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(48,sym)), y(order(48,sym)), z(order(48,sym)), w(order(48,sym))
   integer(kind=iwp) :: i
@@ -2935,8 +2860,6 @@ subroutine ld3314(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(49,sym)), y(order(49,sym)), z(order(49,sym)), w(order(49,sym))
@@ -2989,8 +2912,6 @@ subroutine ld3470(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(50,sym)), y(order(50,sym)), z(order(50,sym)), w(order(50,sym))
@@ -3080,8 +3001,6 @@ subroutine ld3590(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(51,sym)), y(order(51,sym)), z(order(51,sym)), w(order(51,sym))
   integer(kind=iwp) :: i
@@ -3111,8 +3030,6 @@ subroutine ld3722(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(52,sym)), y(order(52,sym)), z(order(52,sym)), w(order(52,sym))
@@ -3263,8 +3180,6 @@ subroutine ld4010(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(54,sym)), y(order(54,sym)), z(order(54,sym)), w(order(54,sym))
   integer(kind=iwp) :: i
@@ -3294,8 +3209,6 @@ subroutine ld4154(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(55,sym)), y(order(55,sym)), z(order(55,sym)), w(order(55,sym))
@@ -3348,8 +3261,6 @@ subroutine ld4334(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(56,sym)), y(order(56,sym)), z(order(56,sym)), w(order(56,sym))
@@ -3456,8 +3367,6 @@ subroutine ld4466(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(57,sym)), y(order(57,sym)), z(order(57,sym)), w(order(57,sym))
   integer(kind=iwp) :: i
@@ -3487,8 +3396,6 @@ subroutine ld4610(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(58,sym)), y(order(58,sym)), z(order(58,sym)), w(order(58,sym))
@@ -3655,8 +3562,6 @@ subroutine ld4934(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(60,sym)), y(order(60,sym)), z(order(60,sym)), w(order(60,sym))
   integer(kind=iwp) :: i
@@ -3686,8 +3591,6 @@ subroutine ld5090(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(61,sym)), y(order(61,sym)), z(order(61,sym)), w(order(61,sym))
@@ -3740,8 +3643,6 @@ subroutine ld5294(sym,x,y,z,w)
   !
   !    Output, real ( kind = wp ) X(N), Y(N), Z(N), W(N), the coordinates
   !    and weights of the points.
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(62,sym)), y(order(62,sym)), z(order(62,sym)), w(order(62,sym))
@@ -3865,8 +3766,6 @@ subroutine ld5438(sym,x,y,z,w)
   !
   ! This is a placeholder, the rule does not exist (yet)
 
-  use Constants, only: Zero
-
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(63,sym)), y(order(63,sym)), z(order(63,sym)), w(order(63,sym))
   integer(kind=iwp) :: i
@@ -3896,8 +3795,6 @@ subroutine ld5606(sym,x,y,z,w)
   !*********************************************************************
   !
   ! This is a placeholder, the rule does not exist (yet)
-
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: sym
   real(kind=wp), intent(out) :: x(order(64,sym)), y(order(64,sym)), z(order(64,sym)), w(order(64,sym))

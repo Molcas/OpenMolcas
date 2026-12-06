@@ -17,6 +17,7 @@ subroutine WrVec_Localisation(FName,Lu,Label,nSym,nBas,nOrb,CMO,Occ,EOrb,IndT,Ti
 ! Write orbital info.
 ! This is a work-around to fix bugs when orbitals are deleted.
 
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp

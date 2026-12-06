@@ -14,6 +14,7 @@
 
 subroutine svd_cvb(ainp,val,vec,vmat,n1,n2)
 
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -25,7 +26,6 @@ real(kind=wp), intent(out) :: val(n2), vec(n1,n2), vmat(n2,n2)
 integer(kind=iwp) :: i, ierr, n12
 integer(kind=iwp), allocatable :: indx(:)
 real(kind=wp), allocatable :: a(:,:), rv1(:), u(:,:), v(:,:), w(:)
-real(kind=wp), external :: dnrm2_
 
 n12 = max(n1,n2)
 call mma_allocate(a,n12,n2,label='a')

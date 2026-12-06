@@ -15,6 +15,7 @@ subroutine mk_MOs(SOValue,mAO,nCoor,MOValue,nMOs,CMOs,nCMO)
 
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 !#define _DEBUGPRINT_

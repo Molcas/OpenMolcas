@@ -53,6 +53,4 @@ end do
 !write(u6,*) ' Number of generated strings ',LCA
 NCASTR_MCLR = LCA
 
-return
-
 end function NCASTR_MCLR

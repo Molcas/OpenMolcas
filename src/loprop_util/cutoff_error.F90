@@ -13,6 +13,7 @@ subroutine CutOff_Error(l,lMax,rMP,xrMP,nij,EC,C_o_C,nElem,Scratch_New,Scratch_O
 
 use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use Real_Spherical, only: ipSph, RSph
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

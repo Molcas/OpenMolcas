@@ -38,6 +38,7 @@ subroutine GetRawPAOs(R,C,nBas,nOrb,nFro,nOrb2Loc,nSym,Normalize)
 !-------------------------------------------------------------
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -56,7 +57,6 @@ type(DSBA_Type) :: CB, Ovlp, RB
 real(kind=wp), allocatable, target :: DoRt(:)
 real(kind=wp), pointer :: DoR(:,:)
 character(len=*), parameter :: SecNam = 'GetRawPAOs'
-real(kind=wp), external :: ddot_
 
 ! Read the overlap matrix from disk.
 ! ----------------------------------

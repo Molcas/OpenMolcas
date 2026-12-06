@@ -16,6 +16,7 @@ subroutine GetUmat_Localisation(U,C,S,X,Scr,nBas,nOrb)
 !
 ! Purpose: compute transformation matrix U=C^TSX.
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -29,9 +29,9 @@
 ! the active Fock matrix terms (J in reduced storage, K), Q, the one-index transformed Q~ and the
 ! (tu|v~w) integrals.
 !
-! The terms are exact (no LK screening). Used by CHO_LK_MCLR (MCLR, ChoFock, with LK for the
-! inactive part) and CHO_Fock_MCLR (MCLR, ChoFock, active Fock matrix of FockGen); the future
-! Fock_Build extra Ext_FockAct (fock_build_api.md, A10).
+! The terms are exact (no LK screening). Used by the Fock_Build extra Ext_FockAct (LK backend,
+! Fock_Build_LK; MCLR ChoFock through module Cho_MCLR_Fock: MCLR_Fock_LK with LK for the inactive
+! part, MCLR_FockAct_LK for FockGen from the stored active vectors).
 ! Layouts (type SBA_Type, Allocate_DT(L,nAsh,nX,JNUM,JSYM,nSym,0)): block SB(iSymv) holds
 ! A3(nAsh(iSymv),nX(iSymb),JNUM) with iSymb = Mul(iSymv,JSYM); L(v,b,J) has nX = nBas, L(v,w,J)
 ! and L~(v,w,J) have nX = nAsh, L(b,v,J)' is stored in an nAsh x nBas block as nBas(iSymb) x
@@ -46,6 +46,7 @@ module Cho_FockAct
 
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, G2_Type, SBA_Type
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
@@ -86,18 +87,19 @@ subroutine FockAct_G2Off(nSym,nAsh,iASQ,nG2)
 end subroutine FockAct_G2Off
 
 !***********************************************************************
-subroutine FockAct_VecIO(iOpt,Lu,Lvb,JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho)
+subroutine FockAct_VecIO(iOpt,Lu,iAdr0,Lvb,JVEC,JSYM,nSym,nAsh,nBas,JNUM,NumCho)
 ! Writes (iOpt = VecIO_Write) or reads (iOpt = VecIO_Read) the half-transformed active vectors L(v,b,J) of the batch
-! J = JVEC..JVEC+JNUM-1 to/from the cache file Lu (= LuAChoVec(JSYM) of MCLR): per symmetry block
-! iSymv = Mul(iSymb,JSYM) in the order iSymb = 1..nSym, all NumCho vectors of a block contiguous,
-! nAsh(iSymv)*nBas(iSymb) elements per vector.
-!   Lvb (inout: in for VecIO_Write, out for VecIO_Read), layout in the module header
+! J = JVEC..JVEC+JNUM-1 to/from the cache file Lu (= LuAChoVec(JSYM) of MCLR), from address iAdr0 on (the words
+! before it hold the header of the cache): per symmetry block iSymv = Mul(iSymb,JSYM) in the order iSymb = 1..nSym,
+! all NumCho vectors of a block contiguous, nAsh(iSymv)*nBas(iSymb) elements per vector.
+!   iAdr0 (in) the address of the first vector; Lvb (inout: in for VecIO_Write, out for VecIO_Read), layout in the
+!   module header
 
-  integer(kind=iwp), intent(in) :: iOpt, Lu, JVEC, JSYM, nSym, nAsh(8), nBas(8), JNUM, NumCho
+  integer(kind=iwp), intent(in) :: iOpt, Lu, iAdr0, JVEC, JSYM, nSym, nAsh(8), nBas(8), JNUM, NumCho
   type(SBA_Type), intent(inout) :: Lvb
   integer(kind=iwp) :: iAdr, iOff, iSymb, iSymv, lVec
 
-  iOff = 0
+  iOff = iAdr0
   do iSymb=1,nSym
     iSymv = Mul(iSymb,JSYM)
     lVec = nAsh(iSymv)*nBas(iSymb)*JNUM
@@ -279,8 +281,8 @@ subroutine FockAct_Batch(Lvb,Lvw,D,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs,K,Q1,Q2
 !   Lvb, Lvw (in)  L(v,b,J), L(v,w,J) of the active set; LvbR, LvwR (in, optional) of the rotated set
 !   D (in) active density; G2(nG2), iASQ (in) 2-RDM and its block offsets (FockAct_G2Off)
 !   Lrs(nRS,>=JNUM) (in) the vectors in reduced storage; FactCI, FactXI (in)
-!   Frs(nRS) (inout) J accumulator; K, Q1, Q2 (inout) see the module header; TUVX (inout) (tu|v~w)
-!   blocks (G2_Type, case 1); JSYM, nSym, nAsh, nBas, JNUM (in)
+!   Frs(nRS) (inout) J accumulator; K, Q1, Q2 (inout) see the module header; TUVX (inout, optional)
+!   (tu|v~w) blocks (G2_Type, case 1), step 2 skipped without it; JSYM, nSym, nAsh, nBas, JNUM (in)
 
   type(SBA_Type), intent(in) :: Lvb, Lvw
   type(DSBA_Type), intent(in) :: D
@@ -288,7 +290,7 @@ subroutine FockAct_Batch(Lvb,Lvw,D,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs,K,Q1,Q2
   real(kind=wp), intent(in) :: G2(nG2), Lrs(nRS,JNUM), FactCI, FactXI
   real(kind=wp), intent(inout) :: Frs(nRS)
   type(DSBA_Type), intent(inout) :: K, Q1, Q2
-  type(G2_Type), intent(inout) :: TUVX
+  type(G2_Type), intent(inout), optional :: TUVX
   type(SBA_Type), intent(in), optional :: LvbR, LvwR
   integer(kind=iwp) :: iSymb, iSymv, iSymx, iSymy, JVC, NAv, NAw, Nax, Nay
   logical(kind=iwp) :: Rot
@@ -314,26 +316,28 @@ subroutine FockAct_Batch(Lvb,Lvw,D,G2,nG2,iASQ,Lrs,nRS,FactCI,FactXI,Frs,K,Q1,Q2
   end if
 
   ! 2. (tu|v~w) = Ltu*Lv~w (Lvw for both indices without the rotated set)
-  do iSymb=1,nSym
-    iSymv = Mul(JSYM,iSymb)
-    NAv = nAsh(iSymv)
-    NAw = nAsh(iSymb)
-    if ((NAv*Naw == 0) .or. (iSymv > iSymb)) cycle
-    do isymx=1,iSymb
-      iSymy = Mul(JSYM,iSymx)
-      if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
-      Nax = nAsh(iSymx)
-      Nay = nAsh(iSymy)
-      if (NAx*Nay == 0) cycle
-      if (Rot) then
-        call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lvw%SB(iSymv)%A3,NAv*Naw,LvwR%SB(iSymx)%A3,NAx*Nay,One, &
-                    TUVX%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
-      else
-        call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lvw%SB(iSymv)%A3,NAv*Naw,Lvw%SB(iSymx)%A3,NAx*Nay,One, &
-                    TUVX%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
-      end if
+  if (present(TUVX)) then
+    do iSymb=1,nSym
+      iSymv = Mul(JSYM,iSymb)
+      NAv = nAsh(iSymv)
+      NAw = nAsh(iSymb)
+      if ((NAv*Naw == 0) .or. (iSymv > iSymb)) cycle
+      do isymx=1,iSymb
+        iSymy = Mul(JSYM,iSymx)
+        if ((iSymy > iSymx) .or. ((iSymb == isymx) .and. (iSymy > iSymv))) cycle
+        Nax = nAsh(iSymx)
+        Nay = nAsh(iSymy)
+        if (NAx*Nay == 0) cycle
+        if (Rot) then
+          call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lvw%SB(iSymv)%A3,NAv*Naw,LvwR%SB(iSymx)%A3,NAx*Nay,One, &
+                      TUVX%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
+        else
+          call DGEMM_('N','T',Nav*Naw,NAx*Nay,JNUM,One,Lvw%SB(iSymv)%A3,NAv*Naw,Lvw%SB(iSymx)%A3,NAx*Nay,One, &
+                      TUVX%SB(iSymb,iSymv,iSymx)%A2,NAv*Naw)
+        end if
+      end do
     end do
-  end do
+  end if
 
   ! 3. Coulomb term (with the rotated set if there is one)
   if (Rot) then

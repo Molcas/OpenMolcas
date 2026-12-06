@@ -15,15 +15,16 @@ use MCLR_Data, only: F0SQMO, ipMat, n2Dens, nDens
 use PCM_grad, only: do_RF, PCM_grad_TimesE2
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half, One
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: F(*)
 real(kind=wp), intent(in) :: Kappa(*), P(*), D(*)
 integer(kind=iwp) :: iB, idSym, ijB, ipdum, ipTmp, ipTmp1, ipTmp2, iS, jB
-real(kind=wp) :: dum(1), Fact
+real(kind=wp) :: Fact
 real(kind=wp), allocatable :: T1(:), T2(:), T3(:), T4(:)
 
 ! kappa=\bar{kappa}
@@ -39,7 +40,7 @@ call mma_allocate(T4,nDens,Label='F2')
 ! F = Ftilde, the active part.
 ! T1 = Dtilde
 
-call Rint_generic(kappa,T1,dum,T2,T3,T4,F,1,-One,0)
+call Rint_generic(kappa,T1,size(T1),T2,T3,T4,F,1,-One,0)
 if (do_RF) then
   idSym = 1
   ipdum = 1

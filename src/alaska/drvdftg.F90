@@ -33,6 +33,7 @@ use Para_Info, only: King
 use nq_Info, only: Grid_Type, Moving_Grid, nAshT
 use NAC, only: isNAC, NACStates
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

@@ -19,6 +19,7 @@ subroutine CalcP2MOCube(P2MOCube,P2MOCubex,P2MOCubey,P2MOCubez,nPMO3p,MOs,MOx,MO
 
 use nq_pdft, only: lft, lGGA
 use nq_Info, only: IOff_Ash, IOff_BasAct, mIrrep, nAsh, NASHT
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

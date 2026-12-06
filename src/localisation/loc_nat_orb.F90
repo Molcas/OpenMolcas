@@ -36,6 +36,7 @@ subroutine Loc_Nat_orb(irc,Cmo,Xmo,OccN,mOrb)
 use Index_Functions, only: iTri, nTri_Elem
 use Localisation_globals, only: BName, nActa, NamAct, nBas, nFro, nSym, ThrSel
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -51,7 +52,6 @@ character(len=len(NamAct)) :: tmp
 character(len=8) :: Label
 integer(kind=iwp), allocatable :: jD(:), kD(:), lD(:)
 real(kind=wp), allocatable :: C(:), CC(:), FOcc(:), Q(:), S(:), Scr(:), SQ(:), U(:), X(:), Z(:)
-real(kind=wp), external :: ddot_
 
 irc = 0
 

@@ -27,10 +27,10 @@ subroutine SetUp_Ints(nSkal,Indexation,ThrAO,DoFock,DoGrad)
 
 use setup, only: MxPrm, nAux, nSOs
 use k2_arrays, only: Aux, create_braket_base, FT, iSOSym, MxFT, nFT
-use Basis_Info, only: nBas, nBas_Aux
+use Basis_Info, only: nBas, nBas_ABS, nBas_Aux
 use Gateway_Info, only: CutInt
 use Symmetry_Info, only: nIrrep
-use BasisMode, only: Auxiliary_Mode, Basis_Mode, Valence_Mode, With_Auxiliary_Mode
+use BasisMode, only: ABS_Mode, All_Mode, Auxiliary_Mode, Basis_Mode, Valence_Mode, With_ABS_Mode, With_Auxiliary_Mode
 use Breit, only: nComp
 use stdalloc, only: mma_allocate
 use Constants, only: Zero
@@ -62,6 +62,9 @@ do iIrrep=0,nIrrep-1
       nSOs = nSOs+nBas_Aux(iIrrep)
     case (With_Auxiliary_Mode)
       nSOs = nSOs+nBas(iIrrep)+nBas_Aux(iIrrep)
+    case (ABS_Mode,With_ABS_Mode,All_Mode)
+      ! ABS SOs are numbered with the RI auxiliary SOs within an irrep
+      nSOs = nSOs+nBas(iIrrep)+nBas_Aux(iIrrep)+nBas_ABS(iIrrep)
   end select
 end do
 
@@ -80,6 +83,8 @@ do iIrrep=0,nIrrep-1
       nBas_iIrrep = nBas_Aux(iIrrep)
     case (With_Auxiliary_Mode)
       nBas_iIrrep = nBas(iIrrep)+nBas_Aux(iIrrep)
+    case (ABS_Mode,With_ABS_Mode,All_Mode)
+      nBas_iIrrep = nBas(iIrrep)+nBas_Aux(iIrrep)+nBas_ABS(iIrrep)
   end select
   do i=1,nBas_iIrrep
     iSOSym(1,iSOs) = iIrrep    ! Irreducible reps.

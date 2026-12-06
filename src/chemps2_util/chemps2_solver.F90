@@ -38,8 +38,9 @@ module CheMPS2_Solver
 
 use AS_Solver, only: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Line_Len, AS_Problem_t, AS_Solver_t, AS_Unknown_Options
 use CheMPS2_Data, only: CBLBM, chemps2_blb, chemps2_can, chemps2_lrestart, chemps2_no4rdm, chemps2_noise, chemps2_restart, &
-                        davidson_tol, Do3RDM, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, MxDMRG, NAC, &
-                        NACPAR, NACPR2, NACTEL, NASH, NSYM, STSYM, THRE
+                        davidson_tol, Do3RDM, Energy, hfocc, iCIonly, iOrbTyp, ISPIN, ITER, lroots, max_canonical, max_sweep, &
+                        MxDMRG, NAC, NACPAR, NACPR2, NACTEL, NASH, NSYM, STSYM, THRE
+use CheMPS2_Interface, only: CHEMPS2_DENSI_RASSCF, Chemps2Ctl
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
@@ -174,7 +175,6 @@ subroutine CheMPS2_Setup(this,Problem,Options,iRc)
 end subroutine CheMPS2_Setup
 
 subroutine CheMPS2_Solve(this,Problem,Energy,Info)
-  use CheMPS2_Interface, only: Chemps2Ctl
   class(CheMPS2_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -225,7 +225,6 @@ subroutine Write_Fock(Problem)
 end subroutine Write_Fock
 
 subroutine CheMPS2_State_RDMs(this,iState,D,DS,P,PA)
-  use CheMPS2_Interface, only: CHEMPS2_DENSI_RASSCF
   class(CheMPS2_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
@@ -295,7 +294,6 @@ end subroutine CheMPS2_Finalize
 
 !> (Re)allocate the root energies of CheMPS2_Data (zero)
 subroutine CheMPS2_Energy_Alloc()
-  use CheMPS2_Data, only: Energy
   call mma_deallocate(Energy,safe='*')
   call mma_allocate(Energy,lroots,Label='CheMPS2_Energy')
   Energy(:) = Zero
@@ -303,14 +301,12 @@ end subroutine CheMPS2_Energy_Alloc
 
 !> The root energies of the last Chemps2Ctl call
 subroutine CheMPS2_Energy_Get(E)
-  use CheMPS2_Data, only: Energy
   real(kind=wp), intent(inout) :: E(:)
   E(1:lroots) = Energy(1:lroots)
 end subroutine CheMPS2_Energy_Get
 
 !> Free the root energies of CheMPS2_Data
 subroutine CheMPS2_Energy_Free()
-  use CheMPS2_Data, only: Energy
   call mma_deallocate(Energy,safe='*')
 end subroutine CheMPS2_Energy_Free
 

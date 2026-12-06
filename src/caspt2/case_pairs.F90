@@ -17,12 +17,14 @@
 !> iCase2 > iCase1 that couple to it (Cpl_Code in EQSOLV).
 module Case_Pairs
 
+use caspt2_module, only: nASup, nCases, nInDep, nIsh, nISup, nSsh
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-public :: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Read_Vec, Cpl_Spec1
+public :: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Range, Cpl_Read_Vec, Cpl_Spec1
 
 contains
 
@@ -30,8 +32,6 @@ contains
 !> anything (independent functions and a non-empty nAS x nIS array);
 !> nAS, nIS (out): its dimensions.
 function Cpl_Block(iCase,iSym,nAS,nIS) result(Active)
-
-  use caspt2_module, only: nASup, nInDep, nISup
 
   logical(kind=iwp) :: Active
   integer(kind=iwp), intent(in) :: iCase, iSym
@@ -47,13 +47,37 @@ function Cpl_Block(iCase,iSym,nAS,nIS) result(Active)
 
 end function Cpl_Block
 
+!> Range iC2Lo..iC2Hi of the cases iCase2 > iCase1 that lie within
+!> iCLo..iCHi, for loops over part of the cases (the Schur-complement
+!> solver treats case H separately); .true. if iCase1 couples in H0
+!> (Cpl_Code) to at least one case of the range.
+function Cpl_Range(iCase1,iCLo,iCHi,iC2Lo,iC2Hi) result(Active)
+
+  use EQSOLV, only: Cpl_Code
+
+  logical(kind=iwp) :: Active
+  integer(kind=iwp), intent(in) :: iCase1, iCLo, iCHi
+  integer(kind=iwp), intent(out) :: iC2Lo, iC2Hi
+  integer(kind=iwp) :: iCase2
+
+  iC2Lo = max(iCase1+1,iCLo)
+  iC2Hi = min(nCases,iCHi)
+  Active = .false.
+  do iCase2=iC2Lo,iC2Hi
+    if (Cpl_Code(iCase2,iCase1,.true.) /= 0) then
+      Active = .true.
+      return
+    end if
+  end do
+
+end function Cpl_Range
+
 !> Size of the one-electron part (SPEC1A/C/D) of the block (iCase,iSym)
 !> with nIS non-active superindices: cases A (1) and C (4), and D (5) in
 !> the totally symmetric irrep; 0 otherwise.
 function Cpl_N1(iCase,iSym,nIS) result(n1)
 
   use Orbital_Spaces, only: nAsh
-  use caspt2_module, only: nIsh, nSsh
 
   integer(kind=iwp) :: n1
   integer(kind=iwp), intent(in) :: iCase, iSym, nIS
@@ -75,7 +99,6 @@ end function Cpl_N1
 subroutine Cpl_Spec1(iMltOp,iCase,iSym,X,nX,Y,nY)
 
   use CI_Lib_Info, only: CI_Lib_Space
-  use Constants, only: One
 
   integer(kind=iwp), intent(in) :: iMltOp, iCase, iSym, nX, nY
   real(kind=wp), intent(inout) :: X(nX), Y(nY)
@@ -100,7 +123,6 @@ end subroutine Cpl_Spec1
 subroutine Cpl_D_Arrays(iCase,iSym,nAS,nIS,lg_D2,D2,D1,nD1)
 
   use stdalloc, only: mma_allocate
-  use Constants, only: Zero
 
   integer(kind=iwp), intent(in) :: iCase, iSym, nAS, nIS
   integer(kind=iwp), intent(inout) :: lg_D2
@@ -127,8 +149,6 @@ end subroutine Cpl_D_Arrays
 !> T + lambda: scaled by Scal, plus the same block of vector jVec.
 subroutine Cpl_Read_Vec(nAS,nIS,lg,iCase,iSym,iVec,jVec,Add_Lambda,Scal)
 
-  use Constants, only: One
-
   integer(kind=iwp), intent(in) :: nAS, nIS, lg, iCase, iSym, iVec, jVec
   logical(kind=iwp), intent(in) :: Add_Lambda
   real(kind=wp), intent(in) :: Scal
@@ -143,21 +163,5 @@ subroutine Cpl_Read_Vec(nAS,nIS,lg,iCase,iSym,iVec,jVec,Add_Lambda,Scal)
   call RHS_FREE(lg_V)
 
 end subroutine Cpl_Read_Vec
-
-!> Sum the replicated array A(n) over the processes, in messages of at
-!> most 2**27 elements.
-subroutine Cpl_GSum(A,n)
-
-  integer(kind=iwp), intent(in) :: n
-  real(kind=wp), intent(inout) :: A(n)
-  integer(kind=iwp) :: iSta, nBlk
-  integer(kind=iwp), parameter :: Max_Mesg_Size = 2**27
-
-  do iSta=1,n,Max_Mesg_Size
-    nBlk = min(Max_Mesg_Size,n-iSta+1)
-    call GADGOP(A(iSta:),nBlk,'+')
-  end do
-
-end subroutine Cpl_GSum
 
 end module Case_Pairs

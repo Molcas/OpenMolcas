@@ -22,6 +22,7 @@ use caspt2_global, only: LuGAMMA
 use ChoCASPT2, only: MXNVC, NCHSPC, numcho_pt2
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: IFMSCOUP, iRlxRoot, JSTATE, NBAS, NBTCH, NBTCHES, NFROT, NISH, NSSH, NSYM
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -272,7 +273,6 @@ subroutine FDGTRF(ChoVec,DD,FF)
 
   real(kind=wp), intent(in) :: ChoVec(nBasI**2), DD(nBasI**2)
   real(kind=wp), intent(inout) :: FF(nBasI**2)
-  real(kind=wp), external :: ddot_
 
   !! Coulomb
   FF(:) = FF(:)+DDot_(nBasI**2,DD,1,ChoVec,1)*ChoVec(:)

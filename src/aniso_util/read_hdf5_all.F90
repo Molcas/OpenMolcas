@@ -15,6 +15,7 @@
 subroutine read_hdf5_all(file_h5,nss,nstate,multiplicity,eso,esfs,U,MM,MS,ML,DM,ANGMOM,EDMOM,amfi,HSO)
 
 use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_open_file_r
+use BLAS_wrappers, only: dnrm2_, dznrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, Onei, auTocm, gElectron
 use Definitions, only: wp, iwp, u6
@@ -35,7 +36,6 @@ integer(kind=iwp), allocatable :: ibas(:,:)
 real(kind=wp), allocatable :: AL(:,:,:), etmp(:), RI(:,:), RR(:,:)
 complex(kind=wp), allocatable :: tmp(:,:), tmp2(:,:)
 real(kind=wp), parameter :: g_e = -gElectron
-real(kind=wp), external :: dnrm2_, dznrm2_
 complex(kind=wp), external :: spin
 
 found_edmom = .false.

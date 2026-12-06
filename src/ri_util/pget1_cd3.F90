@@ -36,6 +36,7 @@ use pso_stuff, only: D0, iD0Lbl
 use Basis_Info, only: nBas
 use SOAO_Info, only: iAOtSO
 use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Read, iAdrCVec, iMP2prpt, LuBVector, nChOrb, nIJR
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 

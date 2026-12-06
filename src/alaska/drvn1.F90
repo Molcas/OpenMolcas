@@ -34,6 +34,7 @@ use rctfld_module, only: Conductor, lLangevin, lMax, lRF, MM, nTS, PCM
 use Disp, only: Dirct, IndDsp
 use Symmetry_Info, only: iChBas, nIrrep
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_, dswap_
 use Constants, only: Zero, One, Two, Three, Half
 use Definitions, only: wp, iwp, u6
 

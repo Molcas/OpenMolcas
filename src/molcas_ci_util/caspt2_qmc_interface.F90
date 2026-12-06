@@ -25,11 +25,13 @@ use CI_Input, only: nActel
 use caspt2_module, only: jstate, mstate
 use linalg_mod, only: verify_
 use fortran_strings, only: str
-use filesystem, only: getcwd_
+use filesystem, only: get_errno_, getcwd_, strerror_, symlink_
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: u6
 #endif
+
 use Constants, only: Zero
 use Definitions, only: wp, iwp, byte
 
@@ -479,8 +481,6 @@ end subroutine load_fciqmc_mats
 
 ! required for MPI parallelisation
 subroutine broadcast_filename(InFile)
-
-  use filesystem, only: get_errno_, strerror_, symlink_
 
   character(len=*), intent(in) :: InFile
   integer(kind=iwp) :: err, lmaster1

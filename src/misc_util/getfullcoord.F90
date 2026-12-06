@@ -23,7 +23,7 @@ logical(kind=iwp), intent(in) :: lSlapaf
 integer(kind=iwp) :: i, iAt, iOper(8), jAt, mCenter, nAtoms, nCenter, nOper, nSym
 real(kind=wp) :: AMass, Cnew(3), Cold(3), RotVec(3)
 character(len=LenIn) :: Byte4
-integer(kind=iwp) :: jOper(3) = [2,3,5]
+integer(kind=iwp), parameter :: jOper(3) = [2,3,5]
 logical(kind=iwp), external :: EQ
 
 call Get_iScalar('nSym',nSym)

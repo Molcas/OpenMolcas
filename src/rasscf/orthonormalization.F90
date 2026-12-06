@@ -81,11 +81,11 @@ subroutine orthonormalize_blocks(basis,scheme,ONB)
   type(t_blockdiagonal), intent(in) :: basis(:)
   type(t_ON_scheme), intent(in) :: scheme
   type(t_blockdiagonal), intent(_OUT_) :: ONB(:)
-  type(t_blockdiagonal), allocatable :: S(:)
   integer(kind=iwp) :: n_new(nSym), n_to_ON(nSym)
+  type(t_blockdiagonal), allocatable :: S(:)
 
   ! gfortran -O0 warning bug
-  allocate(S(0))
+  !allocate(S(0))
   call new(S,blocksizes=blocksizes(basis))
   call read_S(S)
 
@@ -116,7 +116,7 @@ subroutine orthonormalize_raw(CMO,scheme,ONB_v)
   type(t_blockdiagonal), allocatable :: basis(:), ONB(:)
 
   ! gfortran -O0 warning bug
-  allocate(basis(0))
+  !allocate(basis(0))
   call new(basis,blocksizes=nBAS(:nSym))
   call new(ONB,blocksizes=nBAS(:nSym))
 
@@ -184,13 +184,13 @@ subroutine update_orb_numbers(n_to_ON,nNew,nDel,nSSH,nOrb,nDelt,nSec,nOrbt,nTot3
   integer(kind=iwp), intent(inout) :: nDel(:), nSSH(:), nOrb(:), nDelt, nSec, nOrbt, nTot3, nTot4
   integer(kind=iwp) :: iSym, remove(nSym), total_remove
 
-  remove = n_to_ON(:nSym)-nNew(:nSym)
+  remove(:) = n_to_ON(:nSym)-nNew(:nSym)
   total_remove = sum(remove(:nSym))
   if (total_remove > 0) then
     do iSym=1,nSym
       if (nSSH(iSym) < remove(iSym)) then
         call WarningMessage(2,'Orthonormalization Error')
-        write(u6,*) 'Exact or very near linear dependence '
+        write(u6,*) 'Exact or very near linear dependence'
         write(u6,*) 'forces RASSCF to stop execution.'
         write(u6,*) 'Symmetry block:',iSym
         write(u6,*) 'Effective NR of orthonormal orbs:',nNew(iSym)
@@ -246,7 +246,7 @@ end subroutine read_raw_S
 
 subroutine read_S(S)
 
-  type(t_blockdiagonal) :: S(nSym)
+  type(t_blockdiagonal), intent(_OUT_) :: S(nSym)
   integer(kind=iwp) :: size_S_buffer
   real(kind=wp) :: Mol_Charge
   real(kind=wp), allocatable :: S_buffer(:)

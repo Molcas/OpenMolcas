@@ -40,6 +40,7 @@ subroutine CD_Tester(irc,PDM,n,Verbose)
 use Index_Functions, only: nTri_Elem
 use Cho_interfaces, only: cdcol_kernel, cdvec_kernel
 use CD_Tester_mod, only: Mat, Vec
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6

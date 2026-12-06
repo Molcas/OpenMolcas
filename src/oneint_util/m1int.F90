@@ -31,6 +31,7 @@ use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
 use Index_Functions, only: nTri3_Elem1, nTri_Elem1
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 

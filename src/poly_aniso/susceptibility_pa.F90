@@ -13,6 +13,7 @@ subroutine susceptibility_pa(exch,nLoc,nCenter,nneq,neqv,neq,nss,nexch,nTempMagn
                              s_exch,T,R_LG,zJ,tinput,XLM,ZLM,XRM,ZRM,iopt,chiT_theta,doplot,mem)
 ! chi*t ----------- the units are cgsemu: [ cm^3*k/mol ]
 
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Three, Ten, cm_s, hPlanck, kBoltzmann, mBohr, rNAVO
 use Definitions, only: wp, iwp, u6, RtoB
@@ -35,7 +36,7 @@ real(kind=wp), allocatable :: chi_theta_1(:), chit(:), chit_tens_l(:,:,:), chit_
 complex(kind=wp), allocatable :: dipso_tmp(:,:,:), s_so_tmp(:,:,:)
 real(kind=wp), parameter :: boltz_k = kBoltzmann/(cm_s*hPlanck), & ! in cm^-1*k-1
                             coeff_chi = rNAVO*mBohr**2/kBoltzmann/Ten ! = n_a*mu_bohr^2/(k_boltz) in cm^3*k/mol
-real(kind=wp), external :: dev, dnrm2_
+real(kind=wp), external :: dev
 
 #ifndef _DEBUGPRINT_
 #include "macros.fh"

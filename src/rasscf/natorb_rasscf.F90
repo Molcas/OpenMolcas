@@ -28,6 +28,7 @@ use PrintLevel, only: DEBUG, USUAL
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NSYM, NTOT, NTOT2
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
@@ -85,8 +86,8 @@ do kRoot=1,lRoots
       end do
       IST = IO+1
       IEND = IO+NAO
-      if ((KSDFT == 'SCF') .and. (IPRLEV >= USUAL)) write(u6,'(6X,A3,I2,A1,10F11.6,/,(12X,10F11.6))') 'sym',iSym,':', &
-                                                                                                      (OCCN(I),I=IST,IEND)
+      if ((KSDFT == 'SCF') .and. (IPRLEV >= USUAL)) &
+        write(u6,'(6X,A3,I2,A1,10F11.6,/,(12X,10F11.6))') 'sym',iSym,':',(OCCN(I),I=IST,IEND)
       call DGEMM_('N','N',NB,NAO,NAO,One,CMOO(ISTMO+1),NB,SCR2,NAO,Zero,CMON(ISTMO+1),NB)
     end if
 

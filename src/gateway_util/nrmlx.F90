@@ -28,6 +28,7 @@ subroutine Nrmlx(rExp,nPrim,Coeff,nCntrc,Scrt1,nScrt1,Scrt2,nScrt2,iAng)
 !             January '90                                              *
 !***********************************************************************
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Three, Three
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_

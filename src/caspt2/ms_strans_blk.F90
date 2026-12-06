@@ -23,6 +23,7 @@ subroutine MS_STRANS_BLK(ICASE,ISYM,NAS,nvlen,NASHT,NTG3,IISTA,IIEND,V1,V2,OVL,T
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use SUPERINDEX, only: MTGEU, MTGTU, MTU, MTUV
 use caspt2_module, only: NAES, NTGEUES, NTGTUES, NTUES, NTUVES
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Two, Four, Eight
 use Definitions, only: wp, iwp
 

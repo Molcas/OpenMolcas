@@ -46,6 +46,4 @@ do IORB=1,NORB
   end if
 end do
 
-return
-
 end subroutine RSMXMN_MCLR

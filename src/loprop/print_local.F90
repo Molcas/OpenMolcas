@@ -15,6 +15,7 @@ subroutine Print_Local(rMP,nij,nElem,Coor,nAtoms,C_o_C,Q_Nuc,lMax,Lbl_Center,rMP
 use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
 use Real_Spherical, only: Sphere, Sphere_Free
 use Molcas, only: LenIn
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, auToeV
 use Definitions, only: wp, iwp, u6

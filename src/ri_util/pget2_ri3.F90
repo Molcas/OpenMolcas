@@ -37,6 +37,7 @@ use Basis_Info, only: nBas, nBas_Aux
 use Symmetry_Info, only: Mul, nIrrep
 use RI_glob, only: BklK, BMP2, CijK, CilK, CMOi, CVec_Gather, CVec_Read, iAdrCVec, iMP2prpt, iOff_Ymnij, LuBVector, nAvec, nChOrb, &
                    nIJR, nYmnij, Yij, Ymnij
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_, dgemv_
 use Constants, only: Zero, One, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -57,7 +58,6 @@ integer(kind=iwp) :: iSym
 real(kind=wp) :: ExFac_, Fac, temp, tmp
 real(kind=wp), pointer :: Xki(:), Xli(:)
 integer(kind=iwp), external :: iPntSO
-real(kind=wp), external :: ddot_
 
 !                                                                      *
 !***********************************************************************

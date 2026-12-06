@@ -13,7 +13,8 @@
 
 subroutine Proc_Inp(DSCF,lOPTO,iRc)
 
-use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lucia_Active, CI_Verify
+use CI_Lib_Core, only: CI_Lucia_Active
+use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
 use Fock_util_global, only: DoCholesky
@@ -38,15 +39,15 @@ use PrintLevel, only: DEBUG, TERSE, VERBOSE
 use output_ras, only: IPRGLB, IPRLOC
 use rasscf_files, only: JOBIPH, JOBOLD, LUSTARTORB, STARTORBFILE
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NDELT, NFRO, NFROT, NISH, NORB, NSSH, NSYM, NTOT, NTOT1, NTOT2
-use CI_Input, only: DoSGEx, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, &
-                    STSYM
+use CI_Input, only: DoSGEx, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, &
+                    NRS3, NRS3T, STSYM
 use Active_Space_Check, only: ActStop, ThrAct, ThrOcc
 use DWSol, only: DWSol_DWRO
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Input, only: HEXS_DEXS_Inp
 use Molcas, only: LenIn, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
+use Shannon_Monitor, only: MaskDef, MaskThr, TrN
 use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, ExFac, &
                          hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, &
                          IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, iOverWr, iPCMRoot, iPhName, iPT2, IRLXROOT, &
@@ -66,23 +67,21 @@ use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Sol
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-use Constants, only: Zero, One, Two, Half
+use Constants, only: Zero, One, Two, Eight, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState_CI = 1
 logical(kind=iwp), intent(in) :: DSCF
 logical(kind=iwp), intent(out) :: lOPTO
 integer(kind=iwp), intent(out) :: iRC
-integer(kind=iwp) :: i, i_All, i1, i2, iad19, IADR19(15), iAlter, iChng1, iChng2, iDisk, iEnd, iErr, iGAS, iGrp, ii, ij, iJOB, &
-                     iMAlter(MaxAlter,2), inporb_version, iod_save, iOffSet, iOrb, iOrbData, IPRGLB_IN, iPrLev, IPRLOC_IN(7), iR, &
-                     iRC1, iRef, iReturn, is_in_group, IScratch(10), iStart, istatus, iSum, iSym, itu, j, jpcmroot, k, korb, kref, &
-                     length, m_DMRG, MaxFaro, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, nClean, nCof, &
-                     NCRPROJ, NDEL_L(8), nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, nItems, nNUc, &
-                     NORB_L(8), nOrbGAS(MxGAS), nOrbRoot, nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, nT, nU, nW, &
-                     start, step
+integer(kind=iwp) :: i, i1, i2, i_All, iad19, IADR19(15), iAlter, iChng1, iChng2, iDisk, iEnd, iErr, iGAS, iGrp, ii, ij, iJOB, &
+                     iMAlter(MaxAlter,2), inporb_version, iod_save, iOffSet, iOrb, iOrbData, iPh, IPRGLB_IN, iPrLev, IPRLOC_IN(7), &
+                     iR, iRC1, iRef, iReturn, iRt, is_in_group, IScratch(10), iStart, istatus, iSum, iSym, itu, j, jpcmroot, jRt, &
+                     k, korb, kref, length, m_DMRG, MaxFaro, mBas, mCof, mConf, mm, mOrb, N, NA, NAO, NASHT, NBAS_L(8), NCHRG, &
+                     nClean, nCof, NCRPROJ, NDEL_L(8), nDiff, NFRO_L(8), nGrp, NGSSH_HI, NGSSH_LO, NISH_L(8), NISHT, NISHT_old, &
+                     nItems, nNUc, NORB_L(8), nOrbGAS(MxGAS), nOrbRoot, nOrbs, NRS1_L(8), NRS2_L(8), NRS3_L(8), NSSH_L(8), nSym_l, &
+                     nT, nTrN, nU, nW, start, step
 real(kind=wp) :: dSum, Dummy(1), nDetFaro, POTNUCDUMMY, PRO, SUHF, TEffNChrg, TotChrg
-character(len=8) :: FaroFB
 logical(kind=iwp) :: DBG, DoFaro, DoSGCI, Exists, Langevin_On, lExists, PCM_On, RF_On, RlxRCheck, RunFile_Exists, SkipGUGA
 character(len=(LenIn+8)*mxOrb) :: lJobH1
 character(len=AS_Line_Len) :: Extra_Lines(2)
@@ -92,7 +91,7 @@ character(len=2*72) :: lJobH2
 character(len=72) :: JobTit(mxTit), ReadStatus
 character(len=50) :: ON_scheme_inp, uppercased
 character(len=16) :: CI_Solver_Name
-character(len=8) :: InfoLbl, MaxLab, NewJobIphName
+character(len=8) :: FaroFB, InfoLbl, MaxLab, NewJobIphName
 integer(kind=iwp), allocatable :: HFOcc(:), iType(:), Stab(:), Temp1(:), Temp2(:), Temp3(:)
 real(kind=wp), allocatable :: ENC(:), RF(:)
 character(len=:), allocatable :: buffer
@@ -100,7 +99,7 @@ character(len=:), allocatable :: buffer
 integer(kind=iwp) :: lRoots_l, mh5id
 character, allocatable :: typestring(:)
 #endif
-integer(kind=iwp) :: iPh, iRt, jRt
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit, nToken
 real(kind=wp), external :: Get_ExFac
 logical(kind=iwp), external :: Is_First_Iter
@@ -353,7 +352,7 @@ else
   iOverWr = 0
 
   ! Where should orbital be read (if at all)?
-  if (DBG) write(u6,*) ' Where to read orbitals? '
+  if (DBG) write(u6,*) ' Where to read orbitals?'
   StartOrbFile = 'INPORB'
   if (Key('FILE')) then
     if (DBG) write(u6,*) ' Reading file name for start orbitals.'
@@ -450,8 +449,8 @@ else
       if (I > 99) then
         write(u6,*)
         write(u6,*) '******************************************'
-        write(u6,*) ' Sorry, all possible JOBIPH names in this '
-        write(u6,*) ' directory already in use. Program stops. '
+        write(u6,*) ' Sorry, all possible JOBIPH names in this'
+        write(u6,*) ' directory already in use. Program stops.'
         write(u6,*) '******************************************'
         call Abend()
       end if
@@ -547,14 +546,14 @@ else
     end if
     ReadStatus = ' O.K. after reading ORBL input.'
     call UpCase(Line)
-    if (index(Line,'VERY') /= 0) OutFmt1 = 'NOTHING '
-    if (index(Line,'BRIE') /= 0) OutFmt1 = 'FEW     '
-    if (index(Line,'LONG') /= 0) OutFmt1 = 'ALL     '
-    if (index(Line,'NOTH') /= 0) OutFmt1 = 'NOTHING '
-    if (index(Line,'FEW') /= 0) OutFmt1 = 'FEW     '
-    if (index(Line,'NOCO') /= 0) OutFmt1 = 'NOCORE  '
-    if (index(Line,'ALL') /= 0) OutFmt1 = 'ALL     '
-    if (OutFmt1 == 'DEFAULT ') then
+    if (index(Line,'VERY') /= 0) OutFmt1 = 'NOTHING'
+    if (index(Line,'BRIE') /= 0) OutFmt1 = 'FEW'
+    if (index(Line,'LONG') /= 0) OutFmt1 = 'ALL'
+    if (index(Line,'NOTH') /= 0) OutFmt1 = 'NOTHING'
+    if (index(Line,'FEW') /= 0) OutFmt1 = 'FEW'
+    if (index(Line,'NOCO') /= 0) OutFmt1 = 'NOCORE'
+    if (index(Line,'ALL') /= 0) OutFmt1 = 'ALL'
+    if (OutFmt1 == 'DEFAULT') then
       call WarningMessage(1,'Error in "ORBL" command?')
       write(u6,*) ' Input line is:'
       write(u6,*) Line
@@ -580,9 +579,9 @@ else
     end if
     ReadStatus = ' O.K. after reading ORBA input.'
     call UpCase(Line)
-    if (index(Line,'COMP') /= 0) OutFmt2 = 'COMPACT '
-    if (index(Line,'FULL') /= 0) OutFmt2 = 'FULL    '
-    if (OutFmt2 == 'DEFAULT ') then
+    if (index(Line,'COMP') /= 0) OutFmt2 = 'COMPACT'
+    if (index(Line,'FULL') /= 0) OutFmt2 = 'FULL'
+    if (OutFmt2 == 'DEFAULT') then
       call WarningMessage(1,'Error in "OUTA" command?')
       write(u6,*) ' Input line is:'
       write(u6,*) Line
@@ -740,7 +739,7 @@ else
       write(u6,*)
       call WarningMessage(2,'Alter: too many orbital pairs.')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' ALTEr: Too many pairs of orbitals '
+      write(u6,*) ' ALTEr: Too many pairs of orbitals'
       write(u6,*) ' to exchange (max '//trim(MaxLab)//').'
       write(u6,*) ' **********************************'
       call Abend()
@@ -774,7 +773,7 @@ else
   end if
   !---  Process ATOM command (P A Malmqvist Apr 07)
   if (Key('ATOM')) then
-    PURIFY = 'ATOM    '
+    PURIFY = 'ATOM'
     ISUPSM = 1
     call SetPos(LUInput,'ATOM',Line,iRc)
     call ChkIfKey()
@@ -792,7 +791,7 @@ else
   if (DBG) write(u6,*) ' Check if FUNCtional was requested.'
   if (Key('FUNC')) then
     if (DBG) write(u6,*) ' FUNC command was given.'
-    DFTFOCK = 'CAS '
+    DFTFOCK = 'CAS'
     call SetPos(LUInput,'FUNC',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
@@ -1651,7 +1650,7 @@ else
   end if
 
   !---  Process LUMO command
-  InfoLbl = '        '
+  InfoLbl = ''
   if (Key('LUMO')) then
     if (DBG) then
       write(u6,*) ' LUMORB command was used.'
@@ -1685,7 +1684,7 @@ else
       end if
       if (IERR /= 0) then
         call WarningMessage(2,'Mismatch in start orbital file.')
-        write(u6,*) ' ERROR: Start orbital file name is '
+        write(u6,*) ' ERROR: Start orbital file name is'
         write(u6,*) StartOrbFile
         write(u6,*) ' That file is a valid orbital file.'
         write(u6,*) ' Version:',inporb_version
@@ -2183,7 +2182,7 @@ else
     if (DBG) write(u6,*) ' NACTEL,NHOLE1,NELEC3:',NACTEL,NHOLE1,NELEC3
     ! Only set total charge here if not explicitly given
     if (.not. Key('CHAR')) then
-      TotChrg = TEffNChrg-real(Two*(NISHT+NFROT)+NACTEL)
+      TotChrg = TEffNChrg-real(Two*(NISHT+NFROT)+NACTEL,kind=wp)
       if (DBG) write(u6,*) ' TotChrg=',TotChrg
     end if
     call Put_iScalar('nActel',NACTEL)
@@ -2212,7 +2211,7 @@ else
     ! orbitals accordingly
     if (Key('NACT')) then
       NISHT_old = NISHT
-      NISHT = (int(TEffNChrg-TotChrg+Half)-NACTEL)/2-NFROT
+      NISHT = (int(TEffNChrg-TotChrg+Half,kind=iwp)-NACTEL)/2-NFROT
       NISH(1) = NISHT
       NIN = NISHT
       NSEC = NSEC-(NISHT-NISHT_old)
@@ -2221,7 +2220,7 @@ else
   end if
   ! The NINT function is unreliable on Cygwin gfortran, use INT:
   ! Nr of electrons should be positive integer, so this is probably safe:
-  NACTEL = int(TEffNChrg-TotChrg+Half)-2*(NISHT+NFROT)
+  NACTEL = int(TEffNChrg-TotChrg+Half,kind=iwp)-2*(NISHT+NFROT)
   call Put_iScalar('nActel',NACTEL)
   if (DBG) then
     write(u6,*) ' Compute NActEl from  other data:'
@@ -2286,7 +2285,7 @@ else
       call qpg_dscalar('UHFSPIN',lExists)
       if (lExists) then
         call get_dscalar('UHFSPIN',SUHF)
-        ISPIN = nint(One+Two*SUHF)
+        ISPIN = nint(One+Two*SUHF,kind=iwp)
         if (DBG) write(u6,*) ' Runfile has UHFSPIN=',SUHF
       else
         ! or, last chance fallback, guess on singlet or doublet:
@@ -2334,7 +2333,7 @@ else
     ReadStatus = ' O.K. reading ReOrFlag after REOR keyword.'
     if ((ReOrFlag < -1) .or. (ReOrFlag == 1)) then
       call WarningMessage(2,"Invalid flag for reordering. n==0: Don't reorder. n>=2: User defined permutation with n changed "// &
-                          'elements. n==-1: Use GAS sorting scheme. ')
+                          'elements. n==-1: Use GAS sorting scheme.')
       call Error(4)
       return
     else if (ReOrFlag >= 2) then
@@ -2839,7 +2838,7 @@ else
 
   !---  Process HOME command (root homing in SXCI part)
   if (Key('HOME')) then
-    SXSEL = 'HOMING  '
+    SXSEL = 'HOMING'
     if (DBG) write(u6,*) ' HOME (Root Homing) keyword was given.'
     call SetPos(LUInput,'HOME',Line,iRc)
     call ChkIfKey()
@@ -2889,7 +2888,7 @@ else
 
   ! --- Process HEXS command
   if (Key('HEXS')) then
-    if (DBG) write(u6,*) ' HEXS (Highly excited states) keyword was given. '
+    if (DBG) write(u6,*) ' HEXS (Highly excited states) keyword was given.'
     call SetPos(LUInput,'HEXS',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
@@ -2924,7 +2923,7 @@ else
 
   ! --- Process DEXS command
   if (Key('DEXS')) then
-    if (DBG) write(u6,*) ' DEXS (Doubly excited states) keyword was given. '
+    if (DBG) write(u6,*) ' DEXS (Doubly excited states) keyword was given.'
     call SetPos(LUInput,'DEXS',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
@@ -2959,7 +2958,7 @@ else
 
   !---  Process HROO command ---
   if (Key('HROO')) then
-    if (DBG) write(u6,*) ' HROO (Hidden roots) keyword was given. '
+    if (DBG) write(u6,*) ' HROO (Hidden roots) keyword was given.'
     call SetPos(LUInput,'HROO',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
@@ -2978,7 +2977,7 @@ else
   end if
   !---  Process NKEE command ---
   if (Key('NKEE')) then
-    if (DBG) write(u6,*) ' NKEE (nr of kept vectors) keyword was given. '
+    if (DBG) write(u6,*) ' NKEE (nr of kept vectors) keyword was given.'
     call SetPos(LUInput,'NKEE',Line,iRc)
     if (iRc /= _RC_ALL_IS_WELL_) then
       call Error(1)
@@ -3355,18 +3354,18 @@ else
     write(u6,*) '   Orbital-Free Embedding Calculation'
     write(u6,*) '  --------------------------------------'
     if (OFE_KSDFT(1:4) == 'LDTF') then
-      write(u6,*) '    T_nad potential   : Thomas-Fermi    '
+      write(u6,*) '    T_nad potential   : Thomas-Fermi'
     else
       write(u6,*) '    T_nad potential   : ',OFE_KSDFT(1:4)
     end if
     if (KEonly) then
-      write(u6,*) '    Exc_nad potential :  None           '
+      write(u6,*) '    Exc_nad potential :  None'
     else
       write(u6,*) '    Exc_nad potential : ',OFE_KSDFT(6:10)
     end if
     write(u6,*) '  --------------------------------------'
     write(u6,*)
-    DFTFOCK = 'SCF '
+    DFTFOCK = 'SCF'
   end if
   if (Key('FTHA')) then
     call SetPos(LuInput,'FTHA',Line,iRc)
@@ -3405,7 +3404,7 @@ else
     !write(u6,*) '  --------------------------------------'
     if (dFMD+Xsigma < Zero) then
       write(u6,*) ' *** Warning: arguments to DFMD must be nonnegative!'
-      write(u6,*) ' ***          I will take their ABS !!! '
+      write(u6,*) ' ***          I will take their ABS !!!'
       dFMD = abs(dFMD)
       Xsigma = abs(Xsigma)
     end if
@@ -3498,6 +3497,109 @@ else
       return
     end if
     if (DBG) write(u6,*) ' Print determinant expansions of CSFs'
+    call ChkIfKey()
+  end if
+
+  !---  Process SHANnon command (orbital entropies of the CSF expansion, Shannon orbitals)
+  if (Key('SHAN')) then
+    if (DBG) write(u6,*) ' The SHANNON keyword was used.'
+    call SetPos(LUInput,'SHAN',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process DETEntropy command (SHANnon: also the determinant analysis)
+  if (Key('DETE')) then
+    if (DBG) write(u6,*) ' The DETENTROPY keyword was used.'
+    call SetPos(LUInput,'DETE',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRACk command (SHANnon: tracking only in the macro-iterations)
+  if (Key('TRAC')) then
+    if (DBG) write(u6,*) ' The TRACK keyword was used.'
+    call SetPos(LUInput,'TRAC',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRSWeeps command (SHANnon + TRACk: tracking sweeps in every macro-iteration)
+  if (Key('TRSW')) then
+    if (DBG) write(u6,*) ' The TRSWEEPS keyword was used.'
+    call SetPos(LUInput,'TRSW',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process TRPOlish command (SHANnon + TRACk: final CSF sweeps instead of the spatial rotation)
+  if (Key('TRPO')) then
+    if (DBG) write(u6,*) ' The TRPOLISH keyword was used.'
+    call SetPos(LUInput,'TRPO',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    call ChkIfKey()
+  end if
+
+  !---  Process SHMAsk command (SHANnon: mask threshold of the line searches)
+  MaskThr = MaskDef
+  if (Key('SHMA')) then
+    if (DBG) write(u6,*) ' The SHMASK keyword was used.'
+    call SetPos(LUInput,'SHMA',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    ReadStatus = ' Failure reading the threshold after SHMASK keyword.'
+    read(LUInput,*,iostat=istatus) MaskThr
+    if (istatus < 0) then
+      call Error(2)
+      return
+    else if (istatus > 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading the threshold after SHMASK keyword.'
+    call ChkIfKey()
+  end if
+
+  !---  Process CITRuncation command (truncated CI test in the CSF basis)
+  if (Key('CITR')) then
+    if (DBG) write(u6,*) ' The CITRuncation keyword was used.'
+    call SetPos(LUInput,'CITR',Line,iRc)
+    if (iRc /= _RC_ALL_IS_WELL_) then
+      call Error(1)
+      return
+    end if
+    Line = Get_Ln(LUInput)
+    ReadStatus = ' Failure reading after CITRuncation keyword.'
+    read(Line,*,iostat=istatus) nTrN
+    if ((istatus /= 0) .or. (nTrN < 1)) then
+      call Error(3)
+      return
+    end if
+    call mma_deallocate(TrN,safe='*')
+    call mma_allocate(TrN,nTrN,Label='TrN')
+    read(Line,*,iostat=istatus) nTrN,TrN(:)
+    if (istatus /= 0) then
+      call Error(3)
+      return
+    end if
+    ReadStatus = ' O.K. reading after CITRuncation keyword.'
     call ChkIfKey()
   end if
 
@@ -3598,7 +3700,6 @@ else
     end do
     call mma_deallocate(HFOcc)
   end if
-
 
   !---  All keywords have been processed ------------------------------*
 
@@ -3796,7 +3897,6 @@ NCONF = 1
 SkipGUGA = (.not. Solver_Has_CI_Vectors()) .or. DumpOnly
 ! ======================================================================
 
-
 ! SGUGA (the default CI library, keyword SGCI) covers CAS, RAS and GAS
 ! spaces (GAS through the relaxed space, HEXS/DEXS applied by the CI
 ! interface); not with DMRG, NECI or CASVB (CASVB works with the CSF basis
@@ -3860,7 +3960,7 @@ if (.not. SkipGUGA) then
       write(u6,'(1X,A)') 'the CI is done by '//trim(FaroFB)//'.'
       DoFaro = .false.
       DoSGCI = .not. Key('LUCI')
-    else if (8.0_wp*nDetFaro > real(MaxFaro,kind=wp)) then
+    else if (Eight*nDetFaro > real(MaxFaro,kind=wp)) then
       write(u6,'(1X,A,ES10.3,A)') 'Faroald cannot run this CI: ',nDetFaro,' determinants'
       write(u6,'(1X,A)') 'do not fit in the available memory; the CI is done by '//trim(FaroFB)//'.'
       DoFaro = .false.
@@ -3911,7 +4011,7 @@ end if
 ! ====================================================================
 ! (SGCI: the CI vectors are in the split-graph order of the reference CSF
 ! numbers already)
-if (ICICH == 1 .and. (.not. SkipGUGA)) then
+if ((ICICH == 1) .and. (.not. SkipGUGA)) then
   if (CI_Lib_Is(CI_Lib_Lucia)) then
     call CI_SG_UG2SG(NROOTS,NCONF,NAC,NACTEL,STSYM,ICI,JCJ,CCI,MXROOT)
   else

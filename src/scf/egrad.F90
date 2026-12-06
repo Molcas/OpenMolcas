@@ -36,6 +36,7 @@ subroutine EGrad(O,S,nOTSD,C,nC,G,nG,nD,iOpt)
 
 use Index_Functions, only: nTri_Elem
 use InfSCF, only: Dens, iDisk, MapDns, MaxBas, nBas, nBO, nBT, nFro, nnFr, nOcc, nOrb, nSym, OrbType, TwoHam, Vxc
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp

@@ -21,6 +21,7 @@ subroutine NATORB_LUCIA(RHO1,NSMOB,NTOPSM,NACPSM,NINPSM,ISTOB,XNAT,RHO1SM,OCCNUM
 
 use Index_Functions, only: nTri_Elem
 use lucia_data, only: IPRDEN
+use BLAS_wrappers, only: dswap_
 use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"

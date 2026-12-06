@@ -31,7 +31,7 @@ use Gateway_Info, only: Align_Only, CoM, CutInt, Do_Align, Do_FckInt, Do_GuessOr
                         Thrs, UnNorm, Vlct
 use DKH_Info, only: BSS, cLightAU, DKroll, iCtrLD, IRELAE, LDKRoll, nCtrlD, radiLD
 use Cholesky, only: Span, ThrCom
-use RICD_Info, only: Chol => Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, Skip_High_AC, Thrshld_CD
+use RICD_Info, only: Chol => Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, Skip_High_AC, Thrshld_CD, Union_acCD
 use Gateway_global, only: DirInt, Expert, ExtBasDir, Fake_ERIs, Force_Out_of_Core, force_part_c, force_part_p, G_Mode, ifallorb, &
                           iPack, NoTab, Onenly, Prprt, Run_Mode, S_Mode, Short, SW_FileOrb, Test
 use rctfld_module, only: lLangevin, lRF, PCM, RDS
@@ -51,6 +51,7 @@ use Para_Info, only: Is_Real_Par
 #endif
 use PrintLevel, only: nPrint, Show
 use Molcas, only: LenIn, MxAtom, Mxdbsc
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Ten, Pi, Angstrom, mu2elmass, UtoAU
 use Definitions, only: wp, iwp, u6
@@ -62,25 +63,28 @@ logical(kind=iwp), intent(out) :: Do_OneEl
 #ifdef _HAVE_EXTRA_
 #include "hyper.fh"
 #endif
-integer(kind=iwp) :: BasisTypes(4), BasisTypes_Save(4), i, i1, i2, iAng, iAt, iAtom_Number, ib, ibla, iBSSE, iChk_CH, iChk_DC, &
-                     iChk_RI, iChrct, iChxyz, iCnt, iCnttp, iCoord, idk_ord, iDMS, iDNG, iDummy_basis, iEF, ierr, ifile, ifnr, &
-                     iFound_Label, iFrag, iFrst, iGeoInfo(2), iglobal, ign, ii, iIso, ik, imix, iMltpl, Indx, iOff, iOff0, &
-                     iOpt_XYZ, iOptimType, iPrint, iprop_ord, iRout, iShll, ist, istatus, isxbas, isXfield, iTemp, ITkQMMM, iTtl, &
-                     itype, iUnique, iWel, ix, j, jDim, jend, jRout, jShll, jTmp, k, lAng, Last, lAW, lSTDINP, Lu_UDC, LuFS, LuIn, &
-                     LuRd, LuRd_saved, LuRdSave, LuRP, mdc, n, nAtom, nc, nc2, nCnt, nCnt0, nDataRead, nDiff, nDone, nFragment, &
-                     nIsotopes, nMass, nOper, nReadEle, nRP_prev, nTemp, nTtl, nxbas, RC
-real(kind=wp) :: CholeskyThr, dm, dMass, Fact, gradLim, HypParam(3), Lambda, OAMt(3), OMQt(3), RandVect(3), ScaleFactor, sDel, &
-                 spanCD, stepFac1, SymThr, tDel, Temp
+! F12 (GATEWAY): F12_Requested (keyword F12), ABS_Name (ABS basis, keyword ABSBasis), the options for all
+! modules F12G_Set/F12G_Val (F12Gamma), F12N_Val (F12NGauss), F12E_Set (F12Exact)
+integer(kind=iwp) :: BasisTypes(4), BasisTypes_Save(4), F12N_Val = 0, i, i1, i2, iAng, iAt, iAtom_Number, ib, ibla, iBSSE, &
+                     iChk_CH, iChk_DC, iChk_RI, iChrct, iChxyz, iCnt, iCnttp, iCoord, idk_ord, iDMS, iDNG, iDummy_basis, iEF, &
+                     ierr, ifile, ifnr, iFound_Label, iFrag, iFrst, iGeoInfo(2), iglobal, ign, ii, iIso, ik, imix, iMltpl, Indx, &
+                     iOff, iOff0, iOpt_XYZ, iOptimType, iPrint, iprop_ord, iRout, iShll, ist, istatus, isxbas, isXfield, iTemp, &
+                     ITkQMMM, iTtl, itype, iUnique, iWel, ix, j, jDim, jend, jRout, jShll, jTmp, k, lAng, Last, lAW, lSTDINP, &
+                     Lu_UDC, LuFS, LuIn, LuRd, LuRd_saved, LuRdSave, LuRP, mdc, n, nAtom, nc, nc2, nCnt, nCnt0, nDataRead, nDiff, &
+                     nDone, nFragment, nIsotopes, nMass, nOper, nReadEle, nRP_prev, nTemp, nTtl, nxbas, RC
+real(kind=wp) :: CholeskyThr, dm, dMass, F12G_Val = Zero, Fact, gradLim, HypParam(3), Lambda, OAMt(3), OMQt(3), RandVect(3), &
+                 ScaleFactor, sDel, spanCD, stepFac1, SymThr, tDel, Temp
 logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, CoordSet, CSPF = .false., CutInt_UsrDef, DoGromacs, &
-                     DoneCoord, DoRys, DoTinker, EFgiven, Exists, FinishBasis, ForceZMAT, FOUND, FragSet, GroupSet, GWInput, &
-                     HyperParSet, Invert, isnumber, lDMS = .false., lECP, lFAIEMP = .false., lMltpl, lOAM = .false., &
-                     lOMQ = .false., lPP, lSkip, lTtl, lXF = .false., MolWgh_UsrDef, nmwarn, NoAMFI, NoDKroll, NoZMAT, OrigInput, &
-                     OriginSet, RF_read, RPSet, Skip1, Skip2, SymmSet, ThrInt_UsrDef, Vlct_, Write_BasLib, WriteZMat
+                     DoneCoord, DoRys, DoTinker, EFgiven, Exists, F12_Requested = .false., F12E_Set = .false., F12G_Set = .false., &
+                     FinishBasis, ForceZMAT, FOUND, FragSet, GroupSet, GWInput, HyperParSet, Invert, isnumber, lDMS = .false., &
+                     lECP, lFAIEMP = .false., lMltpl, lOAM = .false., lOMQ = .false., lPP, lSkip, lTtl, lXF = .false., &
+                     MolWgh_UsrDef, nmwarn, NoAMFI, NoDKroll, NoZMAT, OrigInput, OriginSet, RF_read, RPSet, Skip1, Skip2, SymmSet, &
+                     ThrInt_UsrDef, Vlct_, Write_BasLib, WriteZMat
 character(len=LenIn) :: CtrLDK(10), dbas
 character(len=512) :: Align_Weights = 'MASS'
 character(len=256) :: Basis_lib, BasLib, Directory, Fname, GeoDir, KeepBasis, Message, Project, temp1, temp2
 character(len=180) :: filename, KeepGroup, Key, KWord, Ref(2)
-character(len=80) :: BSLbl, ChSkip, Title(10) = ''
+character(len=80) :: ABS_Name, BSLbl, ChSkip, Title(10) = ''
 character(len=72) :: Header(2) = ''
 character(len=14) :: Vrsn = 'Gateway/Seward'
 character(len=12) :: Previous_Command
@@ -118,12 +122,12 @@ character(len=*), parameter :: DefNm = 'basis_library', &
                                             'DK1H','DK2H','DK3H','DK3F','RESC','RA0H','RA0F','RAIH','RX2C','RBSS','DCCD','BSSM', &
                                             'AMFI','AMF1','AMF2','AMF3','FAKE','FINI','MGAU','PART','FPCO','FPPR','NOTA','WELL', &
                                             'NODK','ONEO','TEST','SDIP','EPOT','EFLD','FLDG','ANGM','UPON','DOWN','OMQI','AMPR', &
-                                            'DSHD','NOPA','    ','PKTH','SKIP','EXTR','RF-I','GRID','CLIG','NEMO','RMAT','RMEA', &
+                                            'DSHD','NOPA','ABSB','PKTH','SKIP','EXTR','RF-I','GRID','CLIG','NEMO','RMAT','RMEA', &
                                             'RMER','RMQC','RMDI','RMEQ','RMBP','GIAO','NOCH','CHOL','FCD ','THRC','1CCD','1C-C', &
                                             'CHOI','RP-C','SADD','CELL','SPAN','SPRE','LOW ','MEDI','HIGH','DIAG','RIC ','RIJ ', &
                                             'RIJK','RICD','XRIC','NOGU','RELA','RLOC','FOOC','CDTH','SHAC','KHAC','ACD ','FAT-', &
-                                            'ACCD','SLIM','    ','DOFM','NOAM','RPQM','CONS','NGEX','LOCA','    ','    ','    ', &
-                                            '    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ', &
+                                            'ACCD','SLIM','ABSC','DOFM','NOAM','RPQM','CONS','NGEX','LOCA','F12 ','F12G','F12N', &
+                                            'F12E','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ', &
                                             'NOAL','WEIG','ALIG','TINK','ORIG','HYPE','ZCON','SCAL','DOAN','GEOE','OLDZ','OPTH', &
                                             'NOON','GEO ','MXTC','FRGM','TRAN','ROT ','ZONL','BASL','NUME','VART','VARR','SHAK', &
                                             'PAMF','GROM','LINK','EMFR','NOCD','FNMC','ISOT','EFP ']
@@ -257,6 +261,7 @@ ifnr = -1
 ign = 0
 itype = 0
 ExtBasDir = ''
+ABS_Name = ''
 isxbas = 0
 nmwarn = .true.
 
@@ -797,6 +802,70 @@ do
         KWord = Get_Ln(LuRd)
         call Get_F1(1,tDel)
         call Put_dScalar('T delete thr',tDel)
+
+      case (KeyW(142))
+        !***** F12 *****************************************************
+        !                                                              *
+        ! F12 corrections in the subsequent correlated calculations
+        ! (MBPT2, ...): attach the F12 auxiliary basis (ABS); default
+        ! <valence basis>-OptRI for every atom, unless ABSB is given
+
+        F12_Requested = .true.
+        GWInput = .true.
+
+      case (KeyW(143))
+        !***** F12G ****************************************************
+        !                                                              *
+        ! F12Gamma: geminal exponent gamma of f12 = -exp(-gamma r12)/gamma
+        ! for all subsequent F12 modules (RunFile 'F12 Gamma')
+
+        KWord = Get_Ln(LuRd)
+        call Get_F1(1,F12G_Val)
+        F12G_Set = .true.
+        GWInput = .true.
+
+      case (KeyW(144))
+        !***** F12N ****************************************************
+        !                                                              *
+        ! F12NGauss: number of Gaussians in the fit of the Slater geminal
+        ! (6, 8, 10; RunFile 'F12 NGauss')
+
+        KWord = Get_Ln(LuRd)
+        call Get_I1(1,F12N_Val)
+        if ((F12N_Val /= 6) .and. (F12N_Val /= 8) .and. (F12N_Val /= 10)) then
+          call WarningMessage(2,'F12NGauss: 6, 8 or 10 Gaussians')
+          call Quit_OnUserError()
+        end if
+        GWInput = .true.
+
+      case (KeyW(145))
+        !***** F12E ****************************************************
+        !                                                              *
+        ! F12Exact: F12 integrals without density fitting even if an RI
+        ! basis is present (RunFile 'F12 Exact')
+
+        F12E_Set = .true.
+        GWInput = .true.
+
+      case (KeyW(135))
+        !***** ABSC ****************************************************
+        !                                                              *
+        ! ABSCholesky: generate the aCD/acCD RI basis from the products
+        ! of OBS+ABS (with ABSB and RICD), for F12 density fitting
+
+        Union_acCD = .true.
+        GWInput = .true.
+
+      case (KeyW(87))
+        !                                                              *
+        !***** ABSB ****************************************************
+        !                                                              *
+        ! F12 auxiliary basis set (ABS) for the CABS, attached to every
+        ! valence basis set: Atom.<name> from the basis library/BASDIR
+
+        KWord = Get_Ln(LuRd)
+        ABS_Name = adjustl(KWord(1:80))
+        GWInput = .true.
 
       case (KeyW(28))
         !                                                              *
@@ -2551,7 +2620,7 @@ do
         !                                                              *
         !**** MXTC *****************************************************
         !                                                              *
-        ! GEN1INT integrals
+        ! Hyperfine magnetic integrals for X2C hyperfine coupling
 
         if (IRELAE == 101) then
           lMXTC = .true.
@@ -3297,12 +3366,30 @@ if (lFAIEMP .and. (Run_Mode /= S_Mode)) call FragExpand(LuRd)
 !                                                                      *
 ! Post processing for RI and RI/CD option
 
+! F12: default ABS <valence basis>-OptRI per atom ('*'); gradients are
+! numerical (ALASKA, see F12_On)
+if (F12_Requested .and. (ABS_Name == '')) ABS_Name = '*'
+! F12 options common to all modules, for MBPT2 and CASPT2 (written only
+! if given; module keywords F12Gamma override)
+if (Run_Mode /= S_Mode) then
+  if (F12G_Set) call Put_dScalar('F12 Gamma',F12G_Val)
+  if (F12N_Val > 0) call Put_iScalar('F12 NGauss',F12N_Val)
+  if (F12E_Set) call Put_iScalar('F12 Exact',1)
+end if
+
+! ABSCholesky: aCD RI basis from the products of OBS+ABS
+Union_acCD = Union_acCD .and. Do_RI .and. (iRI_Type == 4) .and. (ABS_Name /= '')
+
 if (Do_RI .and. (Run_Mode /= S_Mode)) then
   if (iRI_Type == 4) then
 
     ! Generate on-the-fly aCD or aTrue.cCD auxiliary basis sets.
 
-    call Mk_RICD_Shells()
+    if (Union_acCD) then
+      call Mk_RICD_Shells_Union(ABS_Name,BasLib,LuRd)
+    else
+      call Mk_RICD_Shells()
+    end if
 
   else
 
@@ -3312,6 +3399,10 @@ if (Do_RI .and. (Run_Mode /= S_Mode)) then
 
   end if
 end if
+
+! F12 auxiliary basis set (ABS), attached to the valence basis sets
+
+if ((ABS_Name /= '') .and. (Run_Mode /= S_Mode)) call Mk_ABS_Shells(ABS_Name,BasLib,LuRd)
 !                                                                      *
 !***********************************************************************
 !***********************************************************************

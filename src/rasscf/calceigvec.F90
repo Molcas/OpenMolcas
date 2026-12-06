@@ -14,6 +14,7 @@
 subroutine CalcEigVec(Matrix,NDIM,EigVec)
 
 use Index_Functions, only: nTri_Elem
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -66,7 +67,7 @@ else
   end do
   Val(:,:) = Zero
   call Dsyev_('V','U',NDIM,Mat,NDIM,Val,WGRONK,-1,INFO)
-  NScr = int(WGRONK(1))
+  NScr = int(WGRONK(1),kind=iwp)
   call mma_allocate(Scr,nScr,Label='Scr')
   call Dsyev_('V','U',NDIM,Mat,NDIM,Val,Scr,NScr,INFO)
   do IRow=1,NDIM

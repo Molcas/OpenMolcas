@@ -30,6 +30,7 @@
 
 subroutine trg_series(Nv,No,X,G)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

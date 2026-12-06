@@ -21,7 +21,7 @@ use KSDFT_Info, only: CoefR, CoefX, Funcaa, Funcbb, Funccc
 use mcpdft_input, only: mcpdft_options
 use mcpdft_output, only: iprglb
 use PrintLevel, only: USUAL
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none

@@ -16,6 +16,7 @@ subroutine SupSym(FrcCrt,nsAtom,Coor,nSupSy,Idntcl,iAtom)
 !                                                                      *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -26,7 +27,6 @@ real(kind=wp), intent(in) :: Coor(3,nsAtom)
 integer(kind=iwp) :: I, ICEN, IDIV, J, K
 real(kind=wp) :: cMass(3), E(3), FORCE, PROJ
 integer(kind=iwp), external :: iDeg
-real(kind=wp), external :: DDot_
 
 call CofMss(Coor,nsAtom,cMass)
 

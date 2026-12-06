@@ -32,6 +32,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Gateway_Info, only: CutInt, ThrInt
 use Int_Options, only: Disc, Disc_Mx, DoFock, DoIntegrals, ExFac, FckNoClmb, FckNoExch, Init_Int_Options, PreSch, Thize, W2Disc
 use Integral_Interfaces, only: DeDe_SCF, Int_PostProcess, int_wrout
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Quart
 use Definitions, only: wp, iwp, u6

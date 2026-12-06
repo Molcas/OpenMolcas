@@ -28,14 +28,14 @@ set (sources
 set (modfile_list
      ci_input.F90
      ci_lib.F90
-     ci_lib_checks.F90
+     ci_lib_checks.F90 # dependency from ci_lib.F90
      ci_lib_core.F90
      ci_lib_defs.F90
      ci_lib_info.F90
      ci_lib_states.F90
-     ci_sd_csf_codec.F90
-     ci_sg_lucia_bridge.F90
-     ci_verify_options.F90
+     ci_sd_csf_codec.F90 # dependency from ci_lib.F90
+     ci_sg_lucia_bridge.F90 # dependency from ci_lib_states.F90
+     ci_verify_options.F90 # dependency from ci_lib_states.F90
      orbital_spaces.F90
 )
 

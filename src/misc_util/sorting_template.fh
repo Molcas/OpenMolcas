@@ -1,0 +1,193 @@
+!***********************************************************************
+! This file is part of OpenMolcas.                                     *
+!                                                                      *
+! OpenMolcas is free software; you can redistribute it and/or modify   *
+! it under the terms of the GNU Lesser General Public License, v. 2.1. *
+! OpenMolcas is distributed in the hope that it will be useful, but it *
+! is provided "as is" and without any express or implied warranties.   *
+! For more details see the full text of the license in the file        *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2019, Oskar Weser                                      *
+!               2026, Roland Lindh                                     *
+!***********************************************************************
+
+! The sorting engine of the module sorting (bubble sort, merge sort, quick
+! sort) for an index array A, instantiated by including this file with:
+!   _SUFFIX_    the suffix of the routine names (may be empty)
+!   _CMP_TYPE_  the interface of the comparison function (compare_int_t or
+!               compare_real_t)
+!   _K_         applied to every element before it is compared: empty to
+!               compare the elements of A themselves, or the name of a key
+!               array V to compare V(A(i))
+!   _KEY_ARG_   the key argument, appended to every argument list (empty,
+!               or ",V")
+!   _KEY_DECL_  the declaration of the key argument (empty, or a declaration
+!               of V(:) with intent(in))
+! Defines bubble_sort, merge_, mergesort, mergesort_work and quicksort, each
+! with _SUFFIX_ appended. All macros, including the ones given, are undefined
+! at the end. The comparisons are made in the same order for every
+! instantiation, so that equal keys keep the same order.
+
+#define PASTE(a) a
+#define CAT(a,b) PASTE(a)b
+#define _BUBBLE_ CAT(bubble_sort,_SUFFIX_)
+#define _MERGE_ CAT(merge_,_SUFFIX_)
+#define _MERGESORT_ CAT(mergesort,_SUFFIX_)
+#define _MERGESORT_WORK_ CAT(mergesort_work,_SUFFIX_)
+#define _QUICKSORT_ CAT(quicksort,_SUFFIX_)
+
+subroutine _BUBBLE_(A,compare _KEY_ARG_)
+
+  implicit none
+  integer(kind=iwp), intent(inout) :: A(:)
+  procedure(_CMP_TYPE_) :: compare
+  _KEY_DECL_
+  integer(kind=iwp) :: i, n
+
+  do n=size(A),2,-1
+    do i=1,size(A)-1
+      if (.not. compare(_K_(A(i)),_K_(A(i+1)))) call swap(A(i),A(i+1))
+    end do
+  end do
+
+end subroutine _BUBBLE_
+
+!> @brief
+!>   Merge two sorted arrays into sorted array.
+!>
+!> @author Oskar Weser
+!>
+!> @details
+!> A and B are in-parameters and C is an out-parameter, if
+!> non overlapping memory is used.
+!> Either A or B is allowed to overlap with the second half
+!> of the output array C.
+!>
+!> @param[in,out] A Sorted 1D-array to be merged.
+!> @param[in,out] B Sorted 1D-array to be merged.
+!> @param[in,out] C Merged and sorted 1D-array.
+!> @param[in] compare A logical pure function of two arguments.
+subroutine _MERGE_(A,B,C,compare _KEY_ARG_)
+
+  implicit none
+  ! The target attribute is there to prevent the compiler from
+  ! assuming non overlapping memory.
+  ! FIXME: Overlapping memory with non-intent(in) arguments is forbidden
+  integer(kind=iwp), target, intent(inout) :: A(:), B(:), C(:)
+  procedure(_CMP_TYPE_) :: compare
+  _KEY_DECL_
+  integer(kind=iwp) :: i, j, k
+
+  if (size(A)+size(B) > size(C)) call Abend()
+
+  i = 1
+  j = 1
+  do k=1,size(C)
+    if ((i <= size(A)) .and. (j <= size(B))) then
+      if (compare(_K_(A(i)),_K_(B(j)))) then
+        C(k) = A(i)
+        i = i+1
+      else
+        C(k) = B(j)
+        j = j+1
+      end if
+    else if (i <= size(A)) then
+      C(k) = A(i)
+      i = i+1
+    else if (j <= size(B)) then
+      C(k) = B(j)
+      j = j+1
+    end if
+  end do
+
+end subroutine _MERGE_
+
+subroutine _MERGESORT_(A,compare _KEY_ARG_)
+
+  use stdalloc, only: mma_allocate, mma_deallocate
+
+  implicit none
+  integer(kind=iwp), intent(inout) :: A(:)
+  procedure(_CMP_TYPE_) :: compare
+  _KEY_DECL_
+  integer(kind=iwp) :: half
+  integer(kind=iwp), allocatable :: work(:)
+
+  half = (size(A)-1)/2+1
+  call mma_allocate(work,half,label='work')
+  call _MERGESORT_WORK_(A,compare,work _KEY_ARG_)
+  call mma_deallocate(work)
+
+end subroutine _MERGESORT_
+
+recursive subroutine _MERGESORT_WORK_(A,compare,work _KEY_ARG_)
+
+  implicit none
+  integer(kind=iwp), intent(inout) :: A(:), work(:)
+  procedure(_CMP_TYPE_) :: compare
+  _KEY_DECL_
+  integer(kind=iwp) :: half
+
+  half = (size(A)-1)/2+1
+  if (size(A) < 2) then
+    !continue
+  else if (size(A) == 2) then
+    call _BUBBLE_(A,compare _KEY_ARG_)
+  else
+    call _MERGESORT_WORK_(A(:half),compare,work _KEY_ARG_)
+    call _MERGESORT_WORK_(A(half+1:),compare,work _KEY_ARG_)
+    if (.not. compare(_K_(A(half)),_K_(A(half+1)))) then
+      work(:half) = A(:half)
+      call _MERGE_(work(:half),A(half+1:),A,compare _KEY_ARG_)
+    end if
+  end if
+
+end subroutine _MERGESORT_WORK_
+
+recursive subroutine _QUICKSORT_(A,compare _KEY_ARG_)
+
+  implicit none
+  integer(kind=iwp), intent(inout) :: A(:)
+  procedure(_CMP_TYPE_) :: compare
+  _KEY_DECL_
+  integer(kind=iwp) :: i, j, pivot
+
+  if (size(A) > bubble_sort_trsh) then
+    i = 1
+    j = size(A)
+    pivot = A((j-i)/2+1)
+
+    do
+      do while (.not. compare(_K_(A(i)),_K_(pivot)))
+        i = i+1
+      end do
+      do while (.not. compare(_K_(pivot),_K_(A(j))))
+        j = j-1
+      end do
+      if (i >= j) exit
+      call swap(A(i),A(j))
+      i = i+1
+      j = j-1
+    end do
+
+    if (i > 2) call _QUICKSORT_(A(:i-1),compare _KEY_ARG_)
+    if (j < size(A)-1) call _QUICKSORT_(A(j+1:),compare _KEY_ARG_)
+  else
+    call _BUBBLE_(A,compare _KEY_ARG_)
+  end if
+
+end subroutine _QUICKSORT_
+
+#undef _BUBBLE_
+#undef _MERGE_
+#undef _MERGESORT_
+#undef _MERGESORT_WORK_
+#undef _QUICKSORT_
+#undef CAT
+#undef PASTE
+#undef _SUFFIX_
+#undef _CMP_TYPE_
+#undef _K_
+#undef _KEY_ARG_
+#undef _KEY_DECL_

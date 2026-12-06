@@ -38,9 +38,9 @@ integer(kind=iwp) :: iq
 #ifdef SIZE_INITIALIZATION
 integer(kind=iwp), parameter :: CSFG_nPack = storage_size(1_iwp)/2-1
 #elif defined (_I8_)
-integer(kind=iwp), parameter:: CSFG_nPack=32-1
+integer(kind=iwp), parameter :: CSFG_nPack = 32-1
 #else
-integer(kind=iwp), parameter:: CSFG_nPack=16-1
+integer(kind=iwp), parameter :: CSFG_nPack = 16-1
 #endif
 
 ! index for DRT
@@ -52,9 +52,9 @@ type CSFG_Graph
   integer(kind=iwp), allocatable :: ISm(:), DRT(:,:), DRT0(:,:), Down(:,:), Down0(:,:), Up(:,:), Ver(:), MAW(:,:), LTV(:), &
                                     DAW(:,:), RAW(:,:)
   integer(kind=iwp), pointer :: DRTP(:,:), DOWNP(:,:)
-  integer(kind=iwp) :: L2ACT(MXLEV)=[(iq,iq=1,MXLEV)]
-  integer(kind=iwp) :: LEVEL(MXLEV)=[(iq,iq=1,MXLEV)]
-  integer(kind=iwp) :: NRAS(MxSym,MxGAS), NRASEL(MxGAS), nRsPrt=0
+  integer(kind=iwp) :: L2ACT(MXLEV) = [(iq,iq=1,MXLEV)]
+  integer(kind=iwp) :: LEVEL(MXLEV) = [(iq,iq=1,MXLEV)]
+  integer(kind=iwp) :: NRAS(MxSym,MxGAS), NRASEL(MxGAS), nRsPrt = 0
   ! GAS: upper bound on the electrons in the partitions 1..k (-1: none)
   integer(kind=iwp) :: NRASMX(MxGAS) = -1
 end type CSFG_Graph
@@ -115,9 +115,12 @@ subroutine CSFG_Make(SGS,CIS)
   call MKLTV(SGS) ! COMPUTE LTV TABLES.
   call MKMID(SGS) ! COMPUTE MIDLEVEL AND LIMITS ON MIDVERTICE.
   call CSFG_MkCOT(SGS,CIS) ! CONSTRUCT THE CASE LIST
-contains
+
+  contains
 
   subroutine mknVert0(SGS)
+
+    use Index_Functions, only: nTri3_Elem
 
     class(CSFG_Graph), target, intent(inout) :: SGS
     integer(kind=iwp) :: IAC
@@ -136,132 +139,123 @@ contains
       call Abend()
     end if
 
-!   See Eqs. (2) of 10.1002/jcc.26080
+    ! See Eqs. (2) of 10.1002/jcc.26080
 
     IAC = min(SGS%IA0,SGS%IC0)
-    SGS%nVert0 = ((SGS%IA0+1)*(SGS%IC0+1)*(2*SGS%IB0+IAC+2))/2-(IAC*(IAC+1)*(IAC+2))/6
+    SGS%nVert0 = ((SGS%IA0+1)*(SGS%IC0+1)*(2*SGS%IB0+IAC+2))/2-nTri3_Elem(IAC)
 
   end subroutine mknVert0
 
-subroutine mkDRT0(SGS)
-  class(CSFG_Graph), target, intent(inout) :: SGS
+  subroutine mkDRT0(SGS)
+    class(CSFG_Graph), target, intent(inout) :: SGS
+    ! --- bounds for encoding: Amax, Bmax, Cmax ---
+    integer(kind=iwp) :: ADWN, Amax, AUP, BDWN, Bmax, BUP, CDWN, Cmax, CUP, ISTEP, key, LEV, maxKey, VDWN, VEND, VNEW, VSTA, VUP
+    integer(kind=iwp), allocatable :: vmap(:)
+    integer(kind=iwp), parameter :: Steps(4,0:3) = reshape([0,0,1,0,0,1,0,1,1,-1,1,1,1,0,0,2],[4,4])
 
-  integer(kind=iwp) :: ADWN, BDWN, CDWN
-  integer(kind=iwp) :: AUP, BUP, CUP
-  integer(kind=iwp) :: LEV, ISTEP
-  integer(kind=iwp) :: VUP, VSTA, VEND, VNEW, VDWN
-  integer(kind=iwp) :: key, maxKey
+    SGS%DRTP(:,:) = 0
+    SGS%DownP(:,:) = 0
 
-  integer(kind=iwp), parameter :: Steps(4,0:3)=reshape( &
-       [0,0,1,0, 0,1,0,1, 1,-1,1,1, 1,0,0,2],[4,4])
+    SGS%NACTEL = 2*SGS%IA0+SGS%IB0
+    SGS%nLev = SGS%IA0+SGS%IB0+SGS%IC0
 
-  ! --- bounds for encoding ---
-  integer(kind=iwp) :: Amax, Bmax, Cmax
-  integer(kind=iwp), allocatable :: vmap(:)
+    ! maximum ranges (safe upper bounds)
+    Amax = SGS%IA0
+    Bmax = SGS%IB0+SGS%IA0   ! loose but safe
+    Cmax = SGS%IC0
 
-  SGS%DRTP(:,:) = 0
-  SGS%DownP(:,:) = 0
+    maxKey = (Amax+1)*(Bmax+1)*(Cmax+1)
 
-  SGS%NACTEL = 2*SGS%IA0 + SGS%IB0
-  SGS%nLev   = SGS%IA0 + SGS%IB0 + SGS%IC0
+    call mma_allocate(vmap,[0,maxKey-1],Label='vmap')
+    vmap(:) = 0
 
-  ! maximum ranges (safe upper bounds)
-  Amax = SGS%IA0
-  Bmax = SGS%IB0 + SGS%IA0   ! loose but safe
-  Cmax = SGS%IC0
-
-  maxKey = (Amax+1)*(Bmax+1)*(Cmax+1)
-
-  call mma_allocate(vmap,[0,maxKey-1],Label='vmap')
-  vmap(:) = 0
-
-  ! ------------------------------------------
-  ! helper: inline key encoding
-  ! ------------------------------------------
+    ! ------------------------------------------
+    ! helper: inline key encoding
+    ! ------------------------------------------
 #   define _KEY_(A,B,C) ((A)*(Bmax+1)*(Cmax+1)+(B)*(Cmax+1)+(C))
 
-  ! TOP vertex
-  SGS%DRTP(1,CSFG_LTab) = SGS%nLev
-  SGS%DRTP(1,CSFG_NTab) = SGS%NACTEL
-  SGS%DRTP(1,CSFG_ATab) = SGS%IA0
-  SGS%DRTP(1,CSFG_BTab) = SGS%IB0
-  SGS%DRTP(1,CSFG_CTab) = SGS%IC0
+    ! TOP vertex
+    SGS%DRTP(1,CSFG_LTab) = SGS%nLev
+    SGS%DRTP(1,CSFG_NTab) = SGS%NACTEL
+    SGS%DRTP(1,CSFG_ATab) = SGS%IA0
+    SGS%DRTP(1,CSFG_BTab) = SGS%IB0
+    SGS%DRTP(1,CSFG_CTab) = SGS%IC0
 
-  key = _KEY_(SGS%IA0,SGS%IB0,SGS%IC0)
-  vmap(key) = 1
+    key = _KEY_(SGS%IA0,SGS%IB0,SGS%IC0)
+    vmap(key) = 1
 
-  VSTA = 1
-  VEND = 1
+    VSTA = 1
+    VEND = 1
 
-  ! ------------------------------------------
-  ! main loop
-  ! ------------------------------------------
-  do LEV = SGS%nLev, 1, -1
-    VNEW = 0
+    ! ------------------------------------------
+    ! main loop
+    ! ------------------------------------------
+    do LEV=SGS%nLev,1,-1
+      VNEW = 0
 
-    do VUP = VSTA, VEND
-      AUP = SGS%DRTP(VUP,CSFG_ATab)
-      BUP = SGS%DRTP(VUP,CSFG_BTab)
-      CUP = SGS%DRTP(VUP,CSFG_CTab)
+      do VUP=VSTA,VEND
+        AUP = SGS%DRTP(VUP,CSFG_ATab)
+        BUP = SGS%DRTP(VUP,CSFG_BTab)
+        CUP = SGS%DRTP(VUP,CSFG_CTab)
 
-      do ISTEP = 0, 3
+        do ISTEP=0,3
 
-        ADWN = AUP - Steps(1,ISTEP)
-        if (ADWN < 0) cycle
+          ADWN = AUP-Steps(1,ISTEP)
+          if (ADWN < 0) cycle
 
-        BDWN = BUP - Steps(2,ISTEP)
-        if (BDWN < 0) cycle
+          BDWN = BUP-Steps(2,ISTEP)
+          if (BDWN < 0) cycle
 
-        CDWN = CUP - Steps(3,ISTEP)
-        if (CDWN < 0) cycle
+          CDWN = CUP-Steps(3,ISTEP)
+          if (CDWN < 0) cycle
 
-        key = _KEY_(ADWN,BDWN,CDWN)
+          key = _KEY_(ADWN,BDWN,CDWN)
 
-        VDWN = vmap(key)
+          VDWN = vmap(key)
 
-        if (VDWN /= 0) then
-          SGS%DownP(VUP,ISTEP) = VDWN
-        else
-          VNEW = VNEW + 1
-          VDWN = VEND + VNEW
+          if (VDWN /= 0) then
+            SGS%DownP(VUP,ISTEP) = VDWN
+          else
+            VNEW = VNEW+1
+            VDWN = VEND+VNEW
 
-          SGS%DownP(VUP,ISTEP) = VDWN
+            SGS%DownP(VUP,ISTEP) = VDWN
 
-          SGS%DRTP(VDWN,CSFG_ATab) = ADWN
-          SGS%DRTP(VDWN,CSFG_BTab) = BDWN
-          SGS%DRTP(VDWN,CSFG_CTab) = CDWN
+            SGS%DRTP(VDWN,CSFG_ATab) = ADWN
+            SGS%DRTP(VDWN,CSFG_BTab) = BDWN
+            SGS%DRTP(VDWN,CSFG_CTab) = CDWN
 
-          vmap(key) = VDWN
-        end if
+            vmap(key) = VDWN
+          end if
 
+        end do
       end do
+
+      VSTA = VEND+1
+      VEND = VEND+VNEW
+
     end do
 
-    VSTA = VEND + 1
-    VEND = VEND + VNEW
+    ! ------------------------------------------
+    ! finalize CSFG_LTab / CSFG_NTab
+    ! ------------------------------------------
+    SGS%DRTP(1:VEND,CSFG_LTab) = SGS%DRTP(1:VEND,CSFG_ATab)+ &
+                                 SGS%DRTP(1:VEND,CSFG_BTab)+ &
+                                 SGS%DRTP(1:VEND,CSFG_CTab)
 
-  end do
-
-  ! ------------------------------------------
-  ! finalize CSFG_LTab / CSFG_NTab
-  ! ------------------------------------------
-  SGS%DRTP(1:VEND,CSFG_LTab) = SGS%DRTP(1:VEND,CSFG_ATab) + &
-                          SGS%DRTP(1:VEND,CSFG_BTab) + &
-                          SGS%DRTP(1:VEND,CSFG_CTab)
-
-  SGS%DRTP(1:VEND,CSFG_NTab) = 2*SGS%DRTP(1:VEND,CSFG_ATab) + &
-                            SGS%DRTP(1:VEND,CSFG_BTab)
+    SGS%DRTP(1:VEND,CSFG_NTab) = 2*SGS%DRTP(1:VEND,CSFG_ATab)+ &
+                                 SGS%DRTP(1:VEND,CSFG_BTab)
 
     call mma_deallocate(vmap)
 
 #   undef _KEY_
 
-end subroutine mkDRT0
+  end subroutine mkDRT0
 
   subroutine mkDRT(SGS)
-  ! PURPOSE: USING THE UNRESTRICTED DRT TABLE GENERATED BY DRT0 AND
-  !          THE MASKING ARRAY PRODUCED BY RESTR COPY ALL VALID
-  !          VERTICES FROM THE OLD TO THE NEW DRT TABLE
+    ! PURPOSE: USING THE UNRESTRICTED DRT TABLE GENERATED BY DRT0 AND
+    !          THE MASKING ARRAY PRODUCED BY RESTR COPY ALL VALID
+    !          VERTICES FROM THE OLD TO THE NEW DRT TABLE
 
     class(CSFG_Graph), target, intent(inout) :: SGS
     integer(kind=iwp) :: IC, ID, IDNEW, IV, IVNEW
@@ -298,7 +292,7 @@ end subroutine mkDRT0
   end subroutine mkDRT
 
   subroutine MKDAW(SGS)
-  ! PURPOSE: CONSTRUCT DIRECT ARC WEIGHTS TABLE
+    ! PURPOSE: CONSTRUCT DIRECT ARC WEIGHTS TABLE
 
     class(CSFG_Graph), target, intent(inout) :: SGS
     integer(kind=iwp) :: IC, IDWN, IV
@@ -315,7 +309,7 @@ end subroutine mkDRT0
     do IV=SGS%nVert-1,1,-1
       do IC=0,3
         IDWN = SGS%Down(IV,IC)
-        SGS%DAW(IV,IC+1) = SGS%DAW(IV,IC) + SGS%DAW(IDWN,4)
+        SGS%DAW(IV,IC+1) = SGS%DAW(IV,IC)+SGS%DAW(IDWN,4)
       end do
     end do
 
@@ -331,7 +325,7 @@ end subroutine mkDRT0
   end subroutine MKDAW
 
   subroutine MKRAW(SGS)
-  ! PURPOSE: CONSTRUCT UPCHAIN INDEX TABLE AND REVERSE ARC WEIGHTS
+    ! PURPOSE: CONSTRUCT UPCHAIN INDEX TABLE AND REVERSE ARC WEIGHTS
 
     class(CSFG_Graph), target, intent(inout) :: SGS
     integer(kind=iwp) :: IC, IDWN, IU, IV
@@ -366,7 +360,7 @@ end subroutine mkDRT0
     do IV=2,SGS%nVert
       do IC=0,3
         IU = SGS%Up(IV,IC)
-        SGS%RAW(IV,IC+1) = SGS%RAW(IV,IC) + SGS%RAW(IU,4)
+        SGS%RAW(IV,IC+1) = SGS%RAW(IV,IC)+SGS%RAW(IU,4)
       end do
     end do
 
@@ -403,7 +397,7 @@ end subroutine mkDRT0
     ! to the root vertex of the graph
     do LEV=SGS%nLev,0,-1
       SGS%LTV(LEV-1) = SGS%LTV(LEV-1)+SGS%LTV(LEV) ! Update such that  SGS%LEV(Lev) is the number of vertex at level
-                                                   ! Lev and above.
+      ! Lev and above.
     end do
 
     do LEV=-1,SGS%nLev-1
@@ -416,7 +410,7 @@ end subroutine mkDRT0
   end subroutine MKLTV
 
   subroutine MKMID(SGS)
-  ! PURPOSE: FIND THE MIDLEVEL
+    ! PURPOSE: FIND THE MIDLEVEL
 
     class(CSFG_Graph), target, intent(inout) :: SGS
     integer(kind=iwp) :: IL, IV, MINW, MV, NW
@@ -435,7 +429,7 @@ end subroutine mkDRT0
 
     MINW = 1000000 ! Initiate to a large number
     do IL=1,SGS%nLev-1 ! Loop from level 1 (one above the root vertex) to the
-                       ! level below the head vertex.
+      ! level below the head vertex.
 
       ! SGS%RAW(IV,4) is the number of possible paths from the root vertex up to vertex IV
       ! SGS%DAW(IV,4) is the number of possible paths from the head vertex down to vertex IV
@@ -459,7 +453,7 @@ end subroutine mkDRT0
     SGS%MxUp = 0
     SGS%MxDwn = 0
     do MV=SGS%MVSta,SGS%MVEnd ! Lopp over all vertices of level MIDLEV
-      SGS%MxUp  = max(SGS%MxUp,SGS%RAW(MV,4))
+      SGS%MxUp = max(SGS%MxUp,SGS%RAW(MV,4))
       SGS%MxDwn = max(SGS%MxDwn,SGS%DAW(MV,4))
     end do
 
@@ -476,142 +470,139 @@ end subroutine mkDRT0
 
   end subroutine MKMID
 
-subroutine RMVERT(SGS)
+  subroutine RMVERT(SGS)
 
-  class(CSFG_Graph), intent(inout) :: SGS
+    class(CSFG_Graph), intent(inout) :: SGS
+    integer(kind=iwp) :: IC, ID, iRO, iSy, IV, L, Lev, N, NCHANGES, NV
+    integer(kind=iwp), allocatable :: CONN(:), Lim(:), LimMx(:)
 
-  integer(kind=iwp) :: IV, IC, ID
-  integer(kind=iwp) :: L, N
-  integer(kind=iwp) :: NCHANGES, NV, iRO, iSy, Lev
-  integer(kind=iwp), allocatable :: CONN(:), Lim(:), LimMx(:)
+    !-----------------------------------------
+    ! Build occupation limits
+    !-----------------------------------------
+    call mma_allocate(Lim,SGS%nLev,Label='Lim')
+    call mma_allocate(LimMx,SGS%nLev,Label='LimMx')
+    Lim(:) = 0
+    LimMx(:) = huge(LimMx)
 
-  !-----------------------------------------
-  ! Build occupation limits
-  !-----------------------------------------
-  call mma_allocate(Lim,SGS%nLev,Label='Lim')
-  call mma_allocate(LimMx,SGS%nLev,Label='LimMx')
-  Lim(:) = 0
-  LimMx(:) = huge(1_iwp)
-
-  Lev = 0
-  do iRO = 1, SGS%nRsPrt
-    do iSy = 1, SGS%nSym
-      Lev = Lev + SGS%nRas(iSy,iRO)
+    Lev = 0
+    do iRO=1,SGS%nRsPrt
+      do iSy=1,SGS%nSym
+        Lev = Lev+SGS%nRas(iSy,iRO)
+      end do
+      if (Lev > 0) Lim(Lev) = SGS%nRasEl(iRO)
+      if ((Lev > 0) .and. (SGS%nRasMx(iRO) >= 0)) LimMx(Lev) = SGS%nRasMx(iRO)
     end do
-    if (Lev > 0) Lim(Lev) = SGS%nRasEl(iRO)
-    if ((Lev > 0) .and. (SGS%nRasMx(iRO) >= 0)) LimMx(Lev) = SGS%nRasMx(iRO)
-  end do
 
-  !-----------------------------------------
-  ! Initialize vertex mask
-  !-----------------------------------------
-  call mma_allocate(SGS%Ver,SGS%nVert0,Label='SGS%Ver')
-  SGS%Ver(:) = 1
+    !-----------------------------------------
+    ! Initialize vertex mask
+    !-----------------------------------------
+    call mma_allocate(SGS%Ver,SGS%nVert0,Label='SGS%Ver')
+    SGS%Ver(:) = 1
 
-  call mma_allocate(CONN,SGS%nVert,Label='CONN')
+    call mma_allocate(CONN,SGS%nVert,Label='CONN')
 
-  !-----------------------------------------
-  ! Initial pruning based on occupation
-  !-----------------------------------------
-  do IV = 1, SGS%nVert-1
-    L = SGS%DRT0(IV,CSFG_LTab)
-    N = SGS%DRT0(IV,CSFG_NTab)
+    !-----------------------------------------
+    ! Initial pruning based on occupation
+    !-----------------------------------------
+    do IV=1,SGS%nVert-1
+      L = SGS%DRT0(IV,CSFG_LTab)
+      N = SGS%DRT0(IV,CSFG_NTab)
 
-    if ((N < Lim(L)) .or. (N > LimMx(L))) SGS%Ver(IV) = 0
-  end do
+      if ((N < Lim(L)) .or. (N > LimMx(L))) SGS%Ver(IV) = 0
+    end do
 
-  !-----------------------------------------
-  ! Iterative pruning
-  !-----------------------------------------
-  do
-    NCHANGES = 0
+    !-----------------------------------------
+    ! Iterative pruning
+    !-----------------------------------------
+    do
+      NCHANGES = 0
 
-    !-------------------------------------
-    ! Step 1: remove invalid downward arcs
-    !-------------------------------------
-    do IV = 1, SGS%nVert-1
-      if (SGS%Ver(IV) == 0) then
-        SGS%Down0(IV,0:3) = 0
-        cycle
-      end if
+      !-------------------------------------
+      ! Step 1: remove invalid downward arcs
+      !-------------------------------------
+      do IV=1,SGS%nVert-1
+        if (SGS%Ver(IV) == 0) then
+          SGS%Down0(IV,0:3) = 0
+          cycle
+        end if
 
-      do IC = 0,3
+        do IC=0,3
           ID = SGS%Down0(IV,IC)
           if (ID < 1) cycle
 
-        if (SGS%Ver(ID) == 0) then
-           SGS%Down0(IV,IC) = 0
-           NCHANGES = NCHANGES + 1
+          if (SGS%Ver(ID) == 0) then
+            SGS%Down0(IV,IC) = 0
+            NCHANGES = NCHANGES+1
+          end if
+        end do
+      end do
+
+      !-------------------------------------
+      ! Step 2: remove vertices with no children
+      !-------------------------------------
+      do IV=1,SGS%nVert-1
+        if (SGS%Ver(IV) == 0) cycle
+
+        if (all(SGS%Down0(IV,0:3) == 0)) then
+          SGS%Ver(IV) = 0
+          NCHANGES = NCHANGES+1
         end if
       end do
-    end do
 
-    !-------------------------------------
-    ! Step 2: remove vertices with no children
-    !-------------------------------------
-    do IV = 1, SGS%nVert-1
-      if (SGS%Ver(IV) == 0) cycle
+      !-------------------------------------
+      ! Step 3: rebuild upward connectivity
+      !-------------------------------------
+      CONN(:) = 0
+      CONN(1) = SGS%Ver(1)
 
-      if (all(SGS%Down0(IV,0:3) == 0)) then
-        SGS%Ver(IV) = 0
-        NCHANGES = NCHANGES + 1
-      end if
-    end do
+      do IV=1,SGS%nVert-1
+        if (SGS%Ver(IV) == 0) cycle
 
-    !-------------------------------------
-    ! Step 3: rebuild upward connectivity
-    !-------------------------------------
-    CONN(:) = 0
-    CONN(1) = SGS%Ver(1)
-
-    do IV = 1, SGS%nVert-1
-      if (SGS%Ver(IV) == 0) cycle
-
-      do IC = 0,3
+        do IC=0,3
           ID = SGS%Down0(IV,IC)
           if (ID < 1) cycle
           if (SGS%Ver(ID) == 1) CONN(ID) = 1
+        end do
       end do
+
+      ! remove vertices not connected from above
+      do IV=1,SGS%nVert
+        if ((SGS%Ver(IV) == 1) .and. (CONN(IV) == 0)) then
+          SGS%Ver(IV) = 0
+          NCHANGES = NCHANGES+1
+        end if
+      end do
+
+      if (NCHANGES == 0) exit
+
     end do
 
-    ! remove vertices not connected from above
-    do IV = 1, SGS%nVert
-        if ((SGS%Ver(IV) == 1) .and. (CONN(IV) == 0)) then
-        SGS%Ver(IV) = 0
-        NCHANGES = NCHANGES + 1
+    !-----------------------------------------
+    ! Safety check
+    !-----------------------------------------
+    if (SGS%Ver(1) == 0) then
+      write(u6,*) 'RASSI/RMVERT: Too severe restrictions.'
+      call Abend()
+    end if
+
+    !-----------------------------------------
+    ! Renumber vertices
+    !-----------------------------------------
+    NV = 0
+    do IV=1,SGS%nVert
+      if (SGS%Ver(IV) == 1) then
+        NV = NV+1
+        SGS%Ver(IV) = NV
       end if
     end do
 
-    if (NCHANGES == 0) exit
+    SGS%nVert = NV
 
-  end do
+    call mma_deallocate(CONN)
+    call mma_deallocate(Lim)
+    call mma_deallocate(LimMx)
 
-  !-----------------------------------------
-  ! Safety check
-  !-----------------------------------------
-  if (SGS%Ver(1) == 0) then
-    write(u6,*) 'RASSI/RMVERT: Too severe restrictions.'
-    call Abend()
-  end if
-
-  !-----------------------------------------
-  ! Renumber vertices
-  !-----------------------------------------
-  NV = 0
-  do IV = 1, SGS%nVert
-    if (SGS%Ver(IV) == 1) then
-      NV = NV + 1
-      SGS%Ver(IV) = NV
-    end if
-  end do
-
-  SGS%nVert = NV
-
-  call mma_deallocate(CONN)
-  call mma_deallocate(Lim)
-  call mma_deallocate(LimMx)
-
-end subroutine RMVERT
+  end subroutine RMVERT
 
 end subroutine CSFG_Make
 
@@ -630,169 +621,169 @@ subroutine CSFG_MkCOT(SGS,CIS)
 !          IN THE ARRAY ICASE. GROUPS OF CSFG_nPack CASES ARE PACKED
 !          INTO ONE INTEGER WORD.
 
-class(CSFG_Graph), intent(inout) :: SGS
-class(CSFG_Walks), intent(inout) :: CIS
+  class(CSFG_Graph), intent(inout) :: SGS
+  class(CSFG_Walks), intent(inout) :: CIS
   integer(kind=iwp) :: IC, IHALF, ILND, INIT, IPOS, ISML, ISTP, IVB, IVT, IVTEND, IVTOP, IVTSTA, IWSYM, L, LEV, LEV1, LEV2, LL, MV
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: IS, NUW
 # endif
-integer(kind=iwp), allocatable :: SCR(:,:)
-integer(kind=iwp), parameter :: IVERT = 1, ISYM = 2, ISTEP = 3
+  integer(kind=iwp), allocatable :: SCR(:,:)
+  integer(kind=iwp), parameter :: IVERT = 1, ISYM = 2, ISTEP = 3
 
-do INIT=0,1
-  if (INIT == 0) then
-    ! Compute the number of integers needed to store the packed case vectors.
-    CIS%nIpWlk = 1+(SGS%MidLev-1)/CSFG_nPack
-    CIS%nIpWlk = max(CIS%nIpWlk,1+(SGS%nLev-SGS%MidLev-1)/CSFG_nPack)
-    call mma_allocate(CIS%NOW,2,SGS%nSym,CIS%nMidV,Label='CIS%NOW')
-    call mma_allocate(CIS%IOW,2,SGS%nSym,CIS%nMidV,Label='CIS%IOW')
-    call mma_allocate(CIS%NOCSF,SGS%nSym,CIS%nMidV,SGS%nSym,Label='CIS%NOCSF')
-    call mma_allocate(CIS%IOCSF,SGS%nSym,CIS%nMidV,SGS%nSym,Label='CIS%IOCSF')
-    call mma_allocate(CIS%NCSF,SGS%nSym,Label='CIS%NCSF')
+  do INIT=0,1
+    if (INIT == 0) then
+      ! Compute the number of integers needed to store the packed case vectors.
+      CIS%nIpWlk = 1+(SGS%MidLev-1)/CSFG_nPack
+      CIS%nIpWlk = max(CIS%nIpWlk,1+(SGS%nLev-SGS%MidLev-1)/CSFG_nPack)
+      call mma_allocate(CIS%NOW,2,SGS%nSym,CIS%nMidV,Label='CIS%NOW')
+      call mma_allocate(CIS%IOW,2,SGS%nSym,CIS%nMidV,Label='CIS%IOW')
+      call mma_allocate(CIS%NOCSF,SGS%nSym,CIS%nMidV,SGS%nSym,Label='CIS%NOCSF')
+      call mma_allocate(CIS%IOCSF,SGS%nSym,CIS%nMidV,SGS%nSym,Label='CIS%IOCSF')
+      call mma_allocate(CIS%NCSF,SGS%nSym,Label='CIS%NCSF')
 
-    call mma_allocate(Scr,[1,3],[0,SGS%nLev],Label='Scr')  ! First index referenced by IVERT, SYM, and ISTEP
+      call mma_allocate(Scr,[1,3],[0,SGS%nLev],Label='Scr')  ! First index referenced by IVERT, SYM, and ISTEP
 
-    ! CLEAR ARRAYS IOW AND NOW
+      ! CLEAR ARRAYS IOW AND NOW
 
-    CIS%NOW(:,:,:) = 0
-    CIS%IOW(:,:,:) = 0
+      CIS%NOW(:,:,:) = 0
+      CIS%IOW(:,:,:) = 0
 
-    ! CLEAR ARRAYS IOCSF AND NOCSF
+      ! CLEAR ARRAYS IOCSF AND NOCSF
 
-    CIS%IOCSF(:,:,:) = 0
-    CIS%NOCSF(:,:,:) = 0
-  else
-    !call mma_allocate(Scr,[1,3],[0,SGS%nLev],Label='Scr',safe='*')  ! First index referenced by IVERT, SYM, and ISTEP
-    call mma_allocate(CIS%ICase,CIS%nWalk*CIS%nIpWlk,Label='CIS%ICase',safe='*')
-    ! CLEAR ARRAY NOW. IT WILL BE RESTORED FINALLY
-    CIS%NOW(:,:,:) = 0
-  end if
+      CIS%IOCSF(:,:,:) = 0
+      CIS%NOCSF(:,:,:) = 0
+    else
+      !call mma_allocate(Scr,[1,3],[0,SGS%nLev],Label='Scr',safe='*')  ! First index referenced by IVERT, SYM, and ISTEP
+      call mma_allocate(CIS%ICase,CIS%nWalk*CIS%nIpWlk,Label='CIS%ICase',safe='*')
+      ! CLEAR ARRAY NOW. IT WILL BE RESTORED FINALLY
+      CIS%NOW(:,:,:) = 0
+    end if
 
-! START MAIN LOOP OVER UPPER AND LOWER WALKS, RESPECTIVELY.
+    ! START MAIN LOOP OVER UPPER AND LOWER WALKS, RESPECTIVELY.
 
-do IHALF=1,2
-  ! set the loop ranges:
-  ! IVSTA-IVTEND: the top vertex, or loop over midlevel vertices
-  ! LEV2-LEV1: loop over levels
-  if (IHALF == 1) then
-    IVTSTA = 1
-    IVTEND = 1
-    LEV1 = SGS%nLev
-    LEV2 = SGS%MidLev
-  else
-    IVTSTA = SGS%MVSta
-    IVTEND = SGS%MVEnd
-    LEV1 = SGS%MidLev
-    LEV2 = 0
-  end if
-
-  ! LOOP OVER VERTICES STARTING AT TOP OF SUBGRAPH
-  ! This is either the top vertex, or one of the midlevel vertices
-
-  do IVTOP=IVTSTA,IVTEND
-    ! SET CURRENT LEVEL=TOP LEVEL OF SUBGRAPH
-    LEV = LEV1
-
-    ! Store away vertex index, and initiate symmetry index, and the step vector index
-    Scr(IVERT,LEV) = IVTOP
-    Scr(ISYM,LEV)  =  1
-    Scr(ISTEP,LEV) = -1
-
-    do while (LEV <= LEV1)
-
-      ! FIND FIRST POSSIBLE UNTRIED ARC DOWN FROM CURRENT VERTEX
-      IVT = Scr(IVERT,LEV)  ! Pickup the current vertex index for level LEV
-      ! Continue scanning the step vectors, SCR(ISTEP,LEV) is the index of the next vector to explot
-      do ISTP=Scr(ISTEP,LEV)+1,3
-        IVB = SGS%Down(IVT,ISTP)
-        if (IVB /= 0) exit      ! Exits if step vector leads to a valid vertex below.
-      end do
-
-      ! IF NO SUCH ARC WAS POSSIBLE. GO UP ONE LEVEL AND TRY AGAIN.
-      if (ISTP > 3) then
-        Scr(ISTEP,LEV) = -1
-        LEV = LEV+1
-        cycle
+    do IHALF=1,2
+      ! set the loop ranges:
+      ! IVSTA-IVTEND: the top vertex, or loop over midlevel vertices
+      ! LEV2-LEV1: loop over levels
+      if (IHALF == 1) then
+        IVTSTA = 1
+        IVTEND = 1
+        LEV1 = SGS%nLev
+        LEV2 = SGS%MidLev
+      else
+        IVTSTA = SGS%MVSta
+        IVTEND = SGS%MVEnd
+        LEV1 = SGS%MidLev
+        LEV2 = 0
       end if
 
-      ! SUCH AN ARC WAS FOUND. WALK DOWN:
-      Scr(ISTEP,LEV) = ISTP ! Store the current step vector index of level Level
-      ! doubly occupied or empty orbital case are total symmetric. Singly occupied orbitals
-      ! carry the symmetry of the orbital in the level.
-      ISML = 1
-          if (ISTP == 1 .or. ISTP == 2) ISML = SGS%ISm(LEV)
+      ! LOOP OVER VERTICES STARTING AT TOP OF SUBGRAPH
+      ! This is either the top vertex, or one of the midlevel vertices
 
-      LEV = LEV-1     ! Walk down one level
+      do IVTOP=IVTSTA,IVTEND
+        ! SET CURRENT LEVEL=TOP LEVEL OF SUBGRAPH
+        LEV = LEV1
 
-      ! Store away the accumulated symmetry, the new vertex, and initiate the step vector counter.
-      Scr(ISYM,LEV) = Mul(ISML,Scr(ISYM,LEV+1))
-      Scr(IVERT,LEV) = IVB
-      Scr(ISTEP,LEV) = -1
+        ! Store away vertex index, and initiate symmetry index, and the step vector index
+        Scr(IVERT,LEV) = IVTOP
+        Scr(ISYM,LEV) = 1
+        Scr(ISTEP,LEV) = -1
 
-      if (LEV > LEV2) cycle   ! Repeat
+        do while (LEV <= LEV1)
 
-      ! WE HAVE NOW REACHED THE BOTTOM LEVEL. THE WALK IS COMPLETE.
-      ! FIND MIDVERTEX NUMBER ORDERING NUMBER AND SYMMETRY OF THIS WALK
-      MV = Scr(IVERT,SGS%MidLev)+1-SGS%MVSta ! Pick up the relative index of the midlev vertex
-      IWSYM = Scr(ISYM,LEV2)                 ! Pick up the symmetry of the walk
-
-      ILND = CIS%NOW(IHALF,IWSYM,MV) + 1
-      CIS%NOW(IHALF,IWSYM,MV) = ILND   ! Increment counter for how many walks there are given the
-      ! midvertex index and the total symmetry of the subwalk.
-      if (INIT == 1) then
-        ! CONSEQUENTLY, THE POSITION IMMEDIATELY BEFORE THIS COMPRESSED WALK:
-        IPOS = CIS%IOW(IHALF,IWSYM,MV)+(ILND-1)*CIS%nIpWlk
-
-        ! PACK THE STEPS IN GROUPS OF CSFG_nPack LEVELS PER INTEGER:
-        do LL=LEV2+1,LEV1,CSFG_nPack
-
-          IC = 0
-          do L=min(LL+CSFG_nPack-1,LEV1),LL,-1
-            IC = 4*IC+Scr(ISTEP,L)
+          ! FIND FIRST POSSIBLE UNTRIED ARC DOWN FROM CURRENT VERTEX
+          IVT = Scr(IVERT,LEV)  ! Pickup the current vertex index for level LEV
+          ! Continue scanning the step vectors, SCR(ISTEP,LEV) is the index of the next vector to explot
+          do ISTP=Scr(ISTEP,LEV)+1,3
+            IVB = SGS%Down(IVT,ISTP)
+            if (IVB /= 0) exit      ! Exits if step vector leads to a valid vertex below.
           end do
 
-          IPOS = IPOS+1
-          CIS%ICase(IPOS) = IC
+          ! IF NO SUCH ARC WAS POSSIBLE. GO UP ONE LEVEL AND TRY AGAIN.
+          if (ISTP > 3) then
+            Scr(ISTEP,LEV) = -1
+            LEV = LEV+1
+            cycle
+          end if
+
+          ! SUCH AN ARC WAS FOUND. WALK DOWN:
+          Scr(ISTEP,LEV) = ISTP ! Store the current step vector index of level Level
+          ! doubly occupied or empty orbital case are total symmetric. Singly occupied orbitals
+          ! carry the symmetry of the orbital in the level.
+          ISML = 1
+          if ((ISTP == 1) .or. (ISTP == 2)) ISML = SGS%ISm(LEV)
+
+          LEV = LEV-1     ! Walk down one level
+
+          ! Store away the accumulated symmetry, the new vertex, and initiate the step vector counter.
+          Scr(ISYM,LEV) = Mul(ISML,Scr(ISYM,LEV+1))
+          Scr(IVERT,LEV) = IVB
+          Scr(ISTEP,LEV) = -1
+
+          if (LEV > LEV2) cycle   ! Repeat
+
+          ! WE HAVE NOW REACHED THE BOTTOM LEVEL. THE WALK IS COMPLETE.
+          ! FIND MIDVERTEX NUMBER ORDERING NUMBER AND SYMMETRY OF THIS WALK
+          MV = Scr(IVERT,SGS%MidLev)+1-SGS%MVSta ! Pick up the relative index of the midlev vertex
+          IWSYM = Scr(ISYM,LEV2)                 ! Pick up the symmetry of the walk
+
+          ILND = CIS%NOW(IHALF,IWSYM,MV)+1
+          CIS%NOW(IHALF,IWSYM,MV) = ILND   ! Increment counter for how many walks there are given the
+          ! midvertex index and the total symmetry of the subwalk.
+          if (INIT == 1) then
+            ! CONSEQUENTLY, THE POSITION IMMEDIATELY BEFORE THIS COMPRESSED WALK:
+            IPOS = CIS%IOW(IHALF,IWSYM,MV)+(ILND-1)*CIS%nIpWlk
+
+            ! PACK THE STEPS IN GROUPS OF CSFG_nPack LEVELS PER INTEGER:
+            do LL=LEV2+1,LEV1,CSFG_nPack
+
+              IC = 0
+              do L=min(LL+CSFG_nPack-1,LEV1),LL,-1
+                IC = 4*IC+Scr(ISTEP,L)
+              end do
+
+              IPOS = IPOS+1
+              CIS%ICase(IPOS) = IC
+            end do
+          end if
+
+          ! BACK UP ONE LEVEL AND EXPLORE NEW WALKS:
+          LEV = LEV+1
         end do
-      end if
-
-      ! BACK UP ONE LEVEL AND EXPLORE NEW WALKS:
-      LEV = LEV+1
+      end do
     end do
-  end do
-end do
 
-if (INIT == 0) then
-! Generate an off-set array for the CIS%NOW array
-call CSFG_Mk_IOW(CIS,SGS)
-call CSFG_Count(CIS,SGS)
+    if (INIT == 0) then
+      ! Generate an off-set array for the CIS%NOW array
+      call CSFG_Mk_IOW(CIS,SGS)
+      call CSFG_Count(CIS,SGS)
 
-#ifdef _DEBUGPRINT_
-NUW=CIS%NUW
-write(u6,*)
-write(u6,*) ' TOTAL NR OF WALKS: UPPER ',NUW
-write(u6,*) '                    LOWER ',CIS%nWalk-NUW
-write(u6,*) '                     SUM  ',CIS%nWalk
-write(u6,*)
-write(u6,*) ' NR OF CONFIGURATIONS/SYMM:'
-write(u6,'(8(1X,I8))') (CIS%NCSF(IS),IS=1,SGS%nSym)
-write(u6,*)
-write(u6,*)
-write(u6,*) ' NR OF WALKS AND CONFIGURATIONS IN MkNRCOUP'
-write(u6,*) ' BY MIDVERTEX AND SYMMETRY.'
-do MV=1,CIS%nMidV
-  write(u6,'(A,I2,A,8I6)') '  MV=',MV,'    UPPER WALKS:',(CIS%NOW(1,IS,MV),IS=1,SGS%nSym)
-  write(u6,'(A,8I6)') '           LOWER WALKS:',(CIS%NOW(2,IS,MV),IS=1,SGS%nSym)
-  do ISTP=1,SGS%nSym
-    write(u6,'(A,I2,A,8I6)') ' ISTP=',ISTP,'  CONFIGURATIONS:',(CIS%NOCSF(IS,MV,ISTP),IS=1,SGS%nSym)
-  end do
-end do
-#endif
-end if
+#     ifdef _DEBUGPRINT_
+      NUW = CIS%NUW
+      write(u6,*)
+      write(u6,*) ' TOTAL NR OF WALKS: UPPER ',NUW
+      write(u6,*) '                    LOWER ',CIS%nWalk-NUW
+      write(u6,*) '                     SUM  ',CIS%nWalk
+      write(u6,*)
+      write(u6,*) ' NR OF CONFIGURATIONS/SYMM:'
+      write(u6,'(8(1X,I8))') (CIS%NCSF(IS),IS=1,SGS%nSym)
+      write(u6,*)
+      write(u6,*)
+      write(u6,*) ' NR OF WALKS AND CONFIGURATIONS IN MkNRCOUP'
+      write(u6,*) ' BY MIDVERTEX AND SYMMETRY.'
+      do MV=1,CIS%nMidV
+        write(u6,'(A,I2,A,8I6)') '  MV=',MV,'    UPPER WALKS:',(CIS%NOW(1,IS,MV),IS=1,SGS%nSym)
+        write(u6,'(A,8I6)') '           LOWER WALKS:',(CIS%NOW(2,IS,MV),IS=1,SGS%nSym)
+        do ISTP=1,SGS%nSym
+          write(u6,'(A,I2,A,8I6)') ' ISTP=',ISTP,'  CONFIGURATIONS:',(CIS%NOCSF(IS,MV,ISTP),IS=1,SGS%nSym)
+        end do
+      end do
+#     endif
+    end if
 
-end do ! INIT
+  end do ! INIT
 
-call mma_deallocate(Scr,safe='*')
+  call mma_deallocate(Scr,safe='*')
 
 end subroutine CSFG_MkCOT
 
@@ -801,27 +792,27 @@ subroutine CSFG_Count(CIS,SGS)
 ! SEPARATED BY MIDVERTICES AND SYMMETRY.
 ! FORM ALSO CONTRACTED SUMS OVER MIDVERTICES.
 
-class(CSFG_Walks), intent(inout) :: CIS
-class(CSFG_Graph), intent(inout) :: SGS
-integer(kind=iwp) :: ISYDWN, ISYTOT, ISYUP, MV, N
+  class(CSFG_Walks), intent(inout) :: CIS
+  class(CSFG_Graph), intent(inout) :: SGS
+  integer(kind=iwp) :: ISYDWN, ISYTOT, ISYUP, MV, N
 
-CIS%NCSF(:) = 0   ! Number of CSFs in each irrep
-do ISYTOT=1,SGS%NSYM
-  do MV=1,CIS%nMidV
-    do ISYUP=1,SGS%NSYM
-      ISYDWN = Mul(ISYTOT,ISYUP)
-      N = CIS%NOW(1,ISYUP,MV)*CIS%NOW(2,ISYDWN,MV)
-      CIS%NOCSF(ISYUP,MV,ISYTOT) = N
-      CIS%IOCSF(ISYUP,MV,ISYTOT) = CIS%NCSF(ISYTOT)
-      CIS%NCSF(ISYTOT) = CIS%NCSF(ISYTOT)+N
-#     include "compiler_features.h"
-#     ifdef _BUGGY_INTEL_LLVM_
-      ! dummy statement to work around compiler bug, will never be executed
-      if (ISYUP > 99) CIS%NCSF(ISYTOT) = -1
-#     endif
+  CIS%NCSF(:) = 0   ! Number of CSFs in each irrep
+  do ISYTOT=1,SGS%NSYM
+    do MV=1,CIS%nMidV
+      do ISYUP=1,SGS%NSYM
+        ISYDWN = Mul(ISYTOT,ISYUP)
+        N = CIS%NOW(1,ISYUP,MV)*CIS%NOW(2,ISYDWN,MV)
+        CIS%NOCSF(ISYUP,MV,ISYTOT) = N
+        CIS%IOCSF(ISYUP,MV,ISYTOT) = CIS%NCSF(ISYTOT)
+        CIS%NCSF(ISYTOT) = CIS%NCSF(ISYTOT)+N
+#       include "compiler_features.h"
+#       ifdef _BUGGY_INTEL_LLVM_
+        ! dummy statement to work around compiler bug, will never be executed
+        if (ISYUP > 99) CIS%NCSF(ISYTOT) = -1
+#       endif
+      end do
     end do
   end do
-end do
 
 end subroutine CSFG_Count
 
@@ -837,21 +828,21 @@ subroutine CSFG_Mk_IOW(CIS,SGS)
   class(CSFG_Graph), intent(inout) :: SGS
   integer(kind=iwp) :: ISYM, MV
 
-CIS%NUW = 0   ! At completion the total number of upper walks.
-do MV=1,CIS%nMidV
-  do ISYM=1,SGS%NSYM
-    CIS%IOW(1,ISYM,MV) = CIS%NUW*CIS%nIpWlk
-    CIS%NUW = CIS%NUW+CIS%NOW(1,ISYM,MV)
+  CIS%NUW = 0   ! At completion the total number of upper walks.
+  do MV=1,CIS%nMidV
+    do ISYM=1,SGS%NSYM
+      CIS%IOW(1,ISYM,MV) = CIS%NUW*CIS%nIpWlk
+      CIS%NUW = CIS%NUW+CIS%NOW(1,ISYM,MV)
+    end do
   end do
-end do
-CIS%nWalk = CIS%NUW ! At completion the total number pf upper and lower walks
+  CIS%nWalk = CIS%NUW ! At completion the total number pf upper and lower walks
 
-do MV=1,CIS%nMidV
-  do ISYM=1,SGS%NSYM
-    CIS%IOW(2,ISYM,MV) = CIS%nWalk*CIS%nIpWlk
-    CIS%nWalk = CIS%nWalk+CIS%NOW(2,ISYM,MV)
+  do MV=1,CIS%nMidV
+    do ISYM=1,SGS%NSYM
+      CIS%IOW(2,ISYM,MV) = CIS%nWalk*CIS%nIpWlk
+      CIS%nWalk = CIS%nWalk+CIS%NOW(2,ISYM,MV)
+    end do
   end do
-end do
 end subroutine CSFG_Mk_IOW
 
 !> The next CSF (walk) of symmetry LSM in the split-graph order, as its step

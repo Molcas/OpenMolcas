@@ -15,7 +15,7 @@ module Dens2HDF5
 
 use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NBASF
-use Cntrl, only: NSTATE
+use Cntrl, only: IFSO, IRREP, LOOPDIVIDE, LOOPMAX, LuTDM, NSTATE, REDUCELOOP
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -53,8 +53,6 @@ contains
 !> @param[in] MapSt   map of SF states expanded by multiplicity
 !***********************************************************************
 subroutine UpdateIdx(IndexE,nSS,USOR,USOI,MapSt)
-
-  use Cntrl, only: LOOPDIVIDE, LOOPMAX, REDUCELOOP
 
   integer(kind=iwp), intent(in) :: IndexE(nState), nSS
   real(kind=wp), intent(in), optional :: USOR(nSS,nSS), USOI(nSS,nSS)
@@ -139,7 +137,6 @@ subroutine StoreDens(EigVec)
   use rassi_aux, only: iDisk_TDM
   use rassi_global_arrays, only: JbNum
   use rassi_data, only: NTDMZZ
-  use Cntrl, only: IFSO, IRREP, LuTDM
   use RASSIWfn, only: wfn_SFS_TDM, wfn_SFS_TSDM, wfn_SFS_WETDM
   use Constants, only: Zero
 

@@ -14,6 +14,7 @@
 subroutine CMSRHSGDMat(GDMat)
 
 use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_Dens
 use Index_Functions, only: iTri, nTri_Elem
 use ipPage, only: W
 use MCLR_Data, only: ipCI, n1Dens, n2Dens, nNA
@@ -21,12 +22,11 @@ use input_mclr, only: nCSF, nRoots
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
-use CI_Lib_Core, only: CI_Lib_Dens
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(out) :: GDMat(nTri_Elem(nRoots),nnA,nnA)
 integer(kind=iwp) :: I, iL, iR, J, NIJ
 real(kind=wp), allocatable :: GDArray(:,:), rdum(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! I:state index, "excited state" of state J when I /= J
 
@@ -39,7 +39,7 @@ iR = CI_Lib_Space(iState)%STSym
 do I=1,nRoots
   do J=1,I
     call CI_Lib_Dens(iState,1,0,iL,iR,ncsf(iL),W(ipCI)%A(1+(I-1)*ncsf(iL):I*ncsf(iL)),ncsf(iR), &
-                       W(ipCI)%A(1+(J-1)*ncsf(iR):J*ncsf(iR)),n1Dens,GDArray,n2Dens,rdum)
+                     W(ipCI)%A(1+(J-1)*ncsf(iR):J*ncsf(iR)),n1Dens,GDArray,n2Dens,rdum)
     NIJ = iTri(I,J)
     GDMat(NIJ,:,:) = GDArray(:,:)
   end do

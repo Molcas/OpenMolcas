@@ -28,6 +28,8 @@ use caspt2_module, only: NASHT, NBAS, NBAST, NBTCH, NBTCHES, NSYM
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King, myRank, nProcs
 #endif
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_, dscal_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -44,7 +46,6 @@ character(len=4096) :: RealName
 real(kind=wp), allocatable :: A_PT2(:), Buffer(:,:), ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoVec(:), Eig(:), EigS(:), Scr(:), &
                               V1(:), V2(:), Vec(:,:), VecS(:,:), WRK(:)
 integer(kind=iwp), external :: isFreeUnit
-real(kind=wp), external :: ddot_
 #ifdef _MOLCAS_MPP_
 integer(kind=iwp), allocatable :: map2(:)
 #endif

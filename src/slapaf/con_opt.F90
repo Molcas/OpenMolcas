@@ -45,6 +45,7 @@ subroutine Con_Opt(r,drdq,T,dEdq,rLambda,q,dq,dy,dx,hql,du,x,dEdx,W,GNrm,nWndw,H
 
 use kriging_mod, only: Max_MicroIterations, nSet
 use Slapaf_Info, only: CnstWght, E_Delta, GrdMax, iOptC, IRC, MF, NADC, StpLbl, StpMax
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Five, Ten, Half
 use Definitions, only: wp, iwp, u6
@@ -78,7 +79,6 @@ real(kind=wp), allocatable :: dq_xy(:), Hessian(:,:,:), RR(:,:), RRInv(:,:), RRR
                               Tmp2(:,:), Tr(:), Trans(:), WTr(:)
 character(len=8), allocatable :: LblSave(:)
 real(kind=wp), parameter :: Beta_Disp_Min = 1.0e-10_wp
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

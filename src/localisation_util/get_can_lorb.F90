@@ -11,6 +11,7 @@
 
 subroutine Get_Can_Lorb(Ene,Fock,nO,nX,jOrb,Umat)
 
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

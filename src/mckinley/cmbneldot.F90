@@ -27,6 +27,7 @@ subroutine CmbnEldot(Rnxyz,nZeta,la,lb,lr,Zeta,rKappa,rFinal,nComp,Fact,Temp,Alp
 
 use Index_Functions, only: C_Ind, nTri3_Elem, nTri_Elem1
 use Symmetry_Info, only: iChBas, iChTbl, nIrrep
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two, OneHalf
 use Definitions, only: wp, iwp
 
@@ -40,7 +41,6 @@ integer(kind=iwp) :: i1, iCar, iCnt, iComp, ihess, iIrrep, ipa, ipb, ir, ix, ixa
                      jCar, nDAO
 real(kind=wp) :: Fct, ps, rtemp, xa, xb, ya, yb, za, zb
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 Fact(:) = rKappa(:)*Zeta(:)**(-OneHalf)
 

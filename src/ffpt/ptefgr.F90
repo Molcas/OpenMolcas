@@ -20,6 +20,7 @@ subroutine PtEfGr(H0,nSize,Temp,nTemp)
 
 use FFPT_Global, only: ComStk, ComVal, Coor, nAtoms, nBas, nSym
 use OneDat, only: sNoOri, sOpSiz
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 

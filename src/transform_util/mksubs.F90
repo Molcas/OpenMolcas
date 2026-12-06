@@ -15,6 +15,7 @@ module MkSubs
 ! Module containing MkCouSB* and MkExSB* subroutines, to avoid explicit interfaces
 
 use Cho_Tra, only: nAsh, nIsh, nSsh, TCVX
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

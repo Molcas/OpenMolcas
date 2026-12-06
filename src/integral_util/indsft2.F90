@@ -34,6 +34,7 @@ use Symmetry_Info, only: nIrrep
 use sort_data, only: DimSyB, iStBin, lSll, mxSyP, nSkip, Square, TriSyB
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: u6
 #endif
@@ -50,7 +51,6 @@ real(kind=wp) :: A_Int
 logical(kind=iwp) :: dupli, qij, qijij, qkl, Shij, Shkl
 #ifdef _DEBUGPRINT_
 real(kind=wp) :: r1, r2, Tr1 = Zero, Tr2 = Zero
-real(kind=wp), external :: DDot_
 #endif
 
 k12 = 0

@@ -37,8 +37,15 @@
 
 module AS_CI_Step
 
+use rasscf_global, only: CBLBM, CRVEC, Emy, Ener, ExFac, IADR15, iCIonly, iCIRFRoot, IfCRPR, iOrbTyp, iPCMRoot, iRoot, ITER, &
+                         ITERCI, KSDFT, l_casdft, lRoots, n_Det, NAC, nAcPar, nAcpr2, nroots, RotMax, S
+use RAS_Solver, only: Active_Fock, Last_Info, Problem, Solver, Solver_State_RDMs
+use rctfld_module, only: lRF
+use DWSol, only: DWSol_root, DWSolv
 use generic_CI, only: CI_solver_t
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -58,16 +65,11 @@ contains
 
 subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
 
-  use RAS_Solver, only: Active_Fock, Last_Info, Problem, Solver, Solver_State_RDMs
   use AS_Solver, only: AS_Info_t
   use Orbital_Spaces, only: NASH, ntot, ntot1, ntot2
-  use rasscf_global, only: CBLBM, CRVEC, Emy, Ener, ExFac, IADR15, iCIonly, IfCRPR, iOrbTyp, iPCMRoot, ITER, ITERCI, KSDFT, &
-                           l_casdft, lRoots, n_Det, NAC, nAcPar, nAcpr2, nroots, RotMax, S
   use CI_Input, only: iDoGAS, ISPIN, NACTEL
   use CI_Lib_Info, only: CI_Lib_Space
-  use DWSol, only: DWSolv
   use casvb_global, only: ifvb
-  use rctfld_module, only: lRF
   use wadr, only: FMO
   use timers, only: TimeDens
   use PrintLevel, only: DEBUG, INSANE
@@ -77,9 +79,6 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   use mh5, only: mh5_put_dset
   use RASWfn, only: wfn_dens, wfn_dmrg_checkpoint, wfn_spindens
 # endif
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Half
-  use Definitions, only: u6
 
   class(AS_CI_Step_t), intent(in) :: this
   integer(kind=iwp), intent(in) :: actual_iter, ifinal, iroot(nroots)
@@ -367,13 +366,7 @@ end subroutine AS_CI_Run
 !> root given by CIRF.
 subroutine Follow_RF_Root(IFINAL)
 
-  use RAS_Solver, only: Solver
   use input_ras, only: Key
-  use rasscf_global, only: iCIRFRoot, iPCMRoot, iRoot, lRoots, RotMax
-  use rctfld_module, only: lRF
-  use DWSol, only: DWSol_root
-  use Constants, only: Zero, Half
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: IFINAL
   integer(kind=iwp) :: i, jPCMRoot
@@ -429,7 +422,6 @@ end subroutine AS_CI_Cleanup
 
 !> A = B with A (re)allocated (mma) to the size of B
 subroutine Set_Array(A,B,Label)
-  use stdalloc, only: mma_allocate, mma_deallocate
   real(kind=wp), allocatable, intent(inout) :: A(:)
   real(kind=wp), intent(in) :: B(:)
   character(len=*), intent(in) :: Label

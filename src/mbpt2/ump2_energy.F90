@@ -33,10 +33,7 @@ ierr = 0
 LocalErr = 0
 Parallel = (nProcs > 1) .and. Is_Real_Par()
 
-! A positive denominator tolerance must be supplied.
-if (DenTol <= Zero) LocalErr = 1
-
-if (LocalErr == 0) call SameSpin(La,Eoa,Eva,nOA,nVA,Eaa,LocalErr)
+call SameSpin(La,Eoa,Eva,nOA,nVA,Eaa,LocalErr)
 
 if (LocalErr == 0) call SameSpin(Lb,Eob,Evb,nOB,nVB,Ebb,LocalErr)
 

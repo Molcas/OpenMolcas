@@ -11,6 +11,7 @@
 
 subroutine orth_ab(n,av,bv)  !bv:basis, av:vector for orth
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -19,7 +20,6 @@ real(kind=wp), intent(inout) :: av(n)
 real(kind=wp), intent(in) :: bv(n)
 integer(kind=iwp) :: i
 real(kind=wp) :: s
-real(kind=wp), external :: ddot_
 
 ! orthogonalization av,bv
 s = ddot_(n,av,1,bv,1)

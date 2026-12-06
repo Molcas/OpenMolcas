@@ -19,6 +19,7 @@ subroutine exchctl(exch,nneq,neqv,neq,nexch,nmax,lmax,npair,i_pair,MxRank1,MxRan
 ! lant : (takes values from 1-7 for Gd-Yb respectively)
 ! mem  : memory allocated so far
 
+use BLAS_wrappers, only: dnrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, cZero, cOne
 use Definitions, only: wp, iwp, u6, CtoB, ItoB, RtoB
@@ -56,7 +57,6 @@ integer(kind=iwp) :: k, k1, k2, q1, q2
 #endif
 logical(kind=iwp), parameter :: dbg = _DBG_
 integer(kind=iwp), external :: norder
-real(kind=wp), external :: dnrm2_
 
 #ifndef _DEBUGPRINT_
 #include "macros.fh"

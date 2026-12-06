@@ -29,6 +29,7 @@ contains
 subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
 
   use Symmetry_Info, only: Mul
+  use BLAS_wrappers, only: daxpy_
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp
 
@@ -475,8 +476,7 @@ end subroutine SG_Epq_Psi
 
 subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
 
-  use Constants, only: Zero, One
-  use stdalloc, only: mma_allocate, mma_deallocate
+  use Constants, only: One
 
   implicit none
 
@@ -496,7 +496,6 @@ subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
   real(kind=wp) :: CPK
   real(kind=wp), parameter :: Thr = 1.0e-14_wp
 
-  real(kind=wp), allocatable :: Tmp(:)
   logical(kind=iwp) :: Save_Reuse
 
   Save_reuse = EXS(istate)%ReUse_SGTMP
@@ -504,8 +503,8 @@ subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
 
   nLev = size(T,1)
 
-  call mma_allocate(Tmp,size(CI),Label='Tmp')
-
+  ! Sigma += Scale * sum_p (T_pk - delta_pk) E_pk CI, accumulated directly
+  ! (the summation order of Malmqvist's original single-orbital step)
   do p=1,nLev
 
 !
@@ -524,18 +523,12 @@ subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
 
     CPK = Scale*CPK
 
-    if (abs(CPK) <= Thr) cycle
-
-    Tmp(:) = Zero
+    if (abs(CPK) < Thr) cycle
 
     call SG_Epq_Psi(SGS(iState),CIS(iState),EXS(iState), &
-                    p,k,CPK,LSM,CI,Tmp)
-
-    Sigma(:) = Sigma(:)+Tmp(:)
+                    p,k,CPK,LSM,CI,Sigma)
 
   end do
-
-  call mma_deallocate(Tmp)
 
   EXS(istate)%ReUse_SGTMP = Save_reuse
 end subroutine SG_Apply_Ak_Psi
@@ -878,9 +871,7 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
 
   nLev = SGS(iState)%NLEV
 
-! Call RecPrt('SG_TRACI; CI',' ',CI,1,nCSF)
   call mma_allocate(T2,nLev,nLev,Label='T2')
-! Call RecPrt('T',' ',T,1,nT)
 
   T2(:,:) = Zero
   iOff = 0
@@ -906,7 +897,6 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
     end do
     iOff = iOff+nAct*nAct
   end do
-! Call RecPrt('T2',' ',T2,nLev,nLev)
 !
 ! Work array
 !
@@ -915,24 +905,25 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
 ! Apply row operators sequentially.
 !
 
-  do k=1,nLev
+  ! the orbitals symmetry by symmetry, in level order within a symmetry
+  ! (the order of Malmqvist's original code; steps of different symmetries
+  ! commute)
+  do iSym=1,SGS(iState)%nSym
+    do k=1,nLev
+      if (SGS(iState)%ISM(k) /= iSym) cycle
 
-!    Write (6,*) 'ik=',k
-    TMP(:) = Zero
+      TMP(:) = Zero
 
-    ! tmp = 1/2 A_k CI
-    call SG_Apply_Ak_Psi(iState,LSM,T2,k,Half,CI,TMP)
-!    Call RecPrt('TMP',' ',TMP,1,nCSF)
+      ! tmp = 1/2 A_k CI
+      call SG_Apply_Ak_Psi(iState,LSM,T2,k,Half,CI,TMP)
 
-    tkk = T2(k,k)
-    X = Three-tkk
-!    Write (6,*) 'Ckk, X=',TKK, X
-    CI(:) = CI(:)+X*TMP(:)
-!    Call RecPrt('CI',' ',CI,1,nCSF)
+      tkk = T2(k,k)
+      X = Three-tkk
+      CI(:) = CI(:)+X*TMP(:)
 
-    call SG_Apply_Ak_Psi(iState,LSM,T2,k,One,TMP,CI)
-!    Call RecPrt('CI',' ',CI,1,nCSF)
+      call SG_Apply_Ak_Psi(iState,LSM,T2,k,One,TMP,CI)
 
+    end do
   end do
 
 !

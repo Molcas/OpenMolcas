@@ -32,6 +32,7 @@ use SOAO_Info, only: iAOtSO
 use pso_stuff, only: DMdiag, lPSO, lSA, nnP, U_K
 use Symmetry_Info, only: Mul, nIrrep
 use RI_glob, only: A, AMP2, CijK, CVec_Read, iAdrCVec, iMP2prpt, iUHF, LuAVector, nIJ1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half, Quart
 use Definitions, only: wp, iwp, u6
 

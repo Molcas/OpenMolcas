@@ -12,7 +12,7 @@
 module mma_module
 
 use, intrinsic :: iso_c_binding, only: c_char, c_ptr
-use Definitions, only: iwp, MOLCAS_C_INT
+use Definitions, only: iwp, byte, MOLCAS_C_INT, RtoB
 #ifdef _GARBLE_
 use Definitions, only: wp
 #endif
@@ -68,7 +68,6 @@ subroutine garble(ipos,length,vartyp)
 # ifdef _FPE_TRAP_
   use, intrinsic :: IEEE_Arithmetic, only: IEEE_signaling_NaN, IEEE_value
 # endif
-  use Definitions, only: byte, RtoB
 
   integer(kind=iwp), intent(in) :: ipos, length
   character(len=*), intent(in) :: vartyp
