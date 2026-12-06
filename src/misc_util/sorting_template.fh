@@ -39,6 +39,7 @@
 
 subroutine _BUBBLE_(A,compare _KEY_ARG_)
 
+  implicit none
   integer(kind=iwp), intent(inout) :: A(:)
   procedure(_CMP_TYPE_) :: compare
   _KEY_DECL_
@@ -69,6 +70,7 @@ end subroutine _BUBBLE_
 !> @param[in] compare A logical pure function of two arguments.
 subroutine _MERGE_(A,B,C,compare _KEY_ARG_)
 
+  implicit none
   ! The target attribute is there to prevent the compiler from
   ! assuming non overlapping memory.
   ! FIXME: Overlapping memory with non-intent(in) arguments is forbidden
@@ -105,6 +107,7 @@ subroutine _MERGESORT_(A,compare _KEY_ARG_)
 
   use stdalloc, only: mma_allocate, mma_deallocate
 
+  implicit none
   integer(kind=iwp), intent(inout) :: A(:)
   procedure(_CMP_TYPE_) :: compare
   _KEY_DECL_
@@ -120,6 +123,7 @@ end subroutine _MERGESORT_
 
 recursive subroutine _MERGESORT_WORK_(A,compare,work _KEY_ARG_)
 
+  implicit none
   integer(kind=iwp), intent(inout) :: A(:), work(:)
   procedure(_CMP_TYPE_) :: compare
   _KEY_DECL_
@@ -143,6 +147,7 @@ end subroutine _MERGESORT_WORK_
 
 recursive subroutine _QUICKSORT_(A,compare _KEY_ARG_)
 
+  implicit none
   integer(kind=iwp), intent(inout) :: A(:)
   procedure(_CMP_TYPE_) :: compare
   _KEY_DECL_

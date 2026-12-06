@@ -69,6 +69,6 @@ type(CI_Lib_Space_Info) :: CI_Lib_Space(CI_Lib_MxSpace)
 !> excitation operators (H, 2-RDM) are exact there for GAS vectors.
 integer(kind=iwp), parameter :: CI_SG_Rel_Space = CI_Lib_MxSpace
 
-public :: CI_Lib_Space, CI_Lib_Space_Info, CI_Lib_MxSpace, CI_SG_Rel_Space
+public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Rel_Space
 
 end module CI_Lib_Info

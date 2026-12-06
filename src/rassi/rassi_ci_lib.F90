@@ -21,8 +21,9 @@
 module RASSI_CI_Lib
 
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
-use CI_Lib, only: CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Dens, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Faroald, &
-                  CI_Lib_File_To_Basis, CI_Lib_Transform
+use CI_Lib_Core, only: CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Faroald, &
+                       CI_Lib_File_To_Basis
+use CI_Lib, only: CI_Lib_Dens, CI_Lib_Transform
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
 use CI_Lib_Core, only: CI_Chk_Report_Dev
 use Cntrl, only: CILib, CILib_Kw

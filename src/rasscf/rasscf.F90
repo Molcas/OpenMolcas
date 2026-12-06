@@ -52,7 +52,8 @@ subroutine RASSCF(IRETURN)
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
 use Index_Functions, only: nTri_Elem
-use CI_Lib, only: CI_Lib_Close, CI_Timer
+use CI_Lib_Core, only: CI_Lib_Close
+use CI_Lib, only: CI_Timer
 use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
 use write_orbital_files, only: OrbFiles, putOrbFile, write_orb_per_iter

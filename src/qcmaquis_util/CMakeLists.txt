@@ -13,7 +13,9 @@
 # stand-ins for the QCMaquis Fortran interface modules when DMRG is OFF
 # (with DMRG ON the real modules come from the QCMaquis build).
 
-set (sources qcmaquis_solver.F90)
+set (sources
+     qcmaquis_solver.F90
+)
 if (NOT DMRG)
   list (APPEND sources
         qcmaquis_interface.F90
@@ -23,6 +25,7 @@ if (NOT DMRG)
   )
 endif ()
 
+# Source files defining modules that should be available to other *_util directories
 set (modfile_list "")
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

@@ -13,7 +13,8 @@
 
 subroutine Proc_Inp(DSCF,lOPTO,iRc)
 
-use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Lucia_Active, CI_Verify
+use CI_Lib_Core, only: CI_Lucia_Active
+use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
 use Fock_util_global, only: DoCholesky

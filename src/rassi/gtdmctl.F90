@@ -20,7 +20,7 @@ use RASSI_CI_Lib, only: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_C
                         RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
                         RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, &
                         RASSI_CI_Tra_Lib, RASSI_CI_Transform
-use CI_Lib, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
+use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
 use CI_Input, only: NRS1, NRS2, NRS3

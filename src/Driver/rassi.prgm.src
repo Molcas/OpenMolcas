@@ -10,4 +10,5 @@
 ***********************************************************************/
  (prgm) "$MOLCAS"/bin/rassi.exe             executable
  (file)  RASSIINP "$WorkDir/$Project."Rassi.Input     rwi
+ (file)  SOWEIGHTS "$WorkDir/"soweights.txt           rws
 #include "state_interaction.inc"
