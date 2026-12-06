@@ -29,9 +29,9 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: KEEP(8), iSym, iSymI, iSymJ, iSymK, iSymL, nBasT
-real(kind=wp), intent(inout) :: vLag(nBasT,nBasT), WRK(nBasT,nBasT), FPT2AO(nBasT**2), FPT2CAO(nBasT**2), FIFA(nBasT**2), &
-                                FIMO(nBasT**2)
+real(kind=wp), intent(inout) :: vLag(nBasT,nBasT), WRK(nBasT,nBasT), FIFA(nBasT**2), FIMO(nBasT**2)
 real(kind=wp), intent(in) :: CMO(nBasT,nBasT), DPT2AO(nBasT**2), DPT2CAO(nBasT**2)
+real(kind=wp), intent(inout), target :: FPT2AO(nBasT**2), FPT2CAO(nBasT**2)
 integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, ILOC, ipChoV(8), IRC, iSkip(8), iSMax, ISTLT(8), ISTSQ(8), iSymIJ, iSymL_, iVec, j, &
                      JNUM, JRED, JRED1, JRED2, JREDC, JSTART, jSym, JV1, KEEPI, KEEPJ, KEEPK, KEEPL, MaxMem, MUSED, nAshI, nB, &
                      nB2, nB3, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, NBATCH, nIshI, nOcc, nOrbI, nRow, nSshI, NUMV, &
@@ -39,6 +39,7 @@ integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, ILOC, ipChoV(8), IRC, iSkip(8), iSMa
 real(kind=wp) :: tmp
 logical(kind=iwp) :: NewPath
 real(kind=wp), allocatable :: ChoHalf(:), ChoRed(:), CHSPC(:), GVirOcc(:,:,:), HTSPC(:), HTVec(:)
+real(kind=wp), pointer :: FBlk(:,:)
 
 iSkip(1:nSym) = 1
 
@@ -247,14 +248,13 @@ end if
 
 !! Have to (?) symmetrize Fock-transformed matrices
 if ((nFroT == 0) .and. (nDelT == 0)) then
+  FBlk(1:nBasI,1:nBasI) => FPT2AO(1:nBasI**2)
+  FBlk(:,:) = Half*(FBlk(:,:)+transpose(FBlk(:,:)))
+  FBlk(1:nBasI,1:nBasI) => FPT2CAO(1:nBasI**2)
+  FBlk(:,:) = Half*(FBlk(:,:)+transpose(FBlk(:,:)))
+  nullify(FBlk)
   do i=1,nBasI
     do j=1,i-1
-      tmp = (FPT2AO(i+nBasI*(j-1))+FPT2AO(j+nBasI*(i-1)))*Half
-      FPT2AO(i+nBasI*(j-1)) = Tmp
-      FPT2AO(j+nBasI*(i-1)) = Tmp
-      tmp = (FPT2CAO(i+nBasI*(j-1))+FPT2CAO(j+nBasI*(i-1)))*Half
-      FPT2CAO(i+nBasI*(j-1)) = Tmp
-      FPT2CAO(j+nBasI*(i-1)) = Tmp
       if (nFroT /= 0) then
         tmp = (FIFA(i+nBasI*(j-1))+FIFA(j+nBasI*(i-1)))*Half
         FIFA(i+nBasI*(j-1)) = Tmp

@@ -28,11 +28,12 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT, nAshT
-real(kind=wp), intent(inout) :: DPT2(NBSQT), DPT2AO(NBSQT), DSUM(NBSQT)
+real(kind=wp), intent(inout), target :: DPT2(NBSQT)
+real(kind=wp), intent(inout) :: DPT2AO(NBSQT), DSUM(NBSQT)
 real(kind=wp), intent(in) :: CMO(NBSQT), DEPSA(nAshT,nAshT)
 integer(kind=iwp) :: iAO, iCMO, iMO, iOrb, iOrb0, iSym, jOrb, jOrb0, nBasI, nOrbI
-real(kind=wp) :: Val
 real(kind=wp), allocatable :: WRK(:)
+real(kind=wp), pointer :: DBlk(:,:)
 
 !! DPT2 transformation
 !! Just transform DPT2 (in MO, block-squared) to DPT2AO (in AO,
@@ -61,13 +62,8 @@ do iSym=1,nSym
       end do
     end do
     !! Symmetrize DPT2 (for shift)
-    do iOrb=1,nOrb(iSym)
-      do jOrb=1,iOrb
-        Val = (DPT2(iMO+iOrb-1+nOrbI*(jOrb-1))+DPT2(iMO+jOrb-1+nOrbI*(iOrb-1)))*Half
-        DPT2(iMO+iOrb-1+nOrbI*(jOrb-1)) = Val
-        DPT2(iMO+jOrb-1+nOrbI*(iOrb-1)) = Val
-      end do
-    end do
+    DBlk(1:nOrbI,1:nOrbI) => DPT2(iMO:iMO+nOrbI**2-1)
+    DBlk(:,:) = Half*(DBlk(:,:)+transpose(DBlk(:,:)))
     !! First, DPT2 -> DPT2AO
     call DGEMM_('N','N',nBasI,nOrbI,nOrbI,One,CMO(iCMO),nBasI,DPT2(iMO),nOrbI,Zero,WRK,nBasI)
     call DGEMM_('N','T',nBasI,nBasI,nOrbI,One,WRK,nBasI,CMO(iCMO),nBasI,Zero,DPT2AO(iAO),nBasI)
@@ -76,6 +72,7 @@ do iSym=1,nSym
   iAO = iAO+nBasI*nBasI
   iMO = iMO+nBasI*nBasI
 end do
+nullify(DBlk)
 
 call mma_deallocate(WRK)
 

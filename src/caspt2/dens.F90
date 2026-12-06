@@ -50,9 +50,9 @@ integer(kind=iwp), intent(in) :: IVEC, NDMAT, NSTATE
 real(kind=wp), intent(inout) :: DMAT(NDMAT)
 real(kind=wp), intent(in) :: UEFF(nState,nState)
 integer(kind=iwp) :: I, iBasI, iBasSq, iBasTr, ibk, iCase, IDM, IDMOFF, IDRF, IDSOFF, IDSUM, IFF, II, IP, IQ, iSQ, iState, ISYM, &
-                     IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, J, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, nDens, &
+                     IT, ITABS, iTR, ITTOT, IU, IUABS, IUTOT, jBasI, lg_V, liBasSq, liBasTr, lT2AO, NA, NAS, nBasI, nch, nDens, &
                      NDPT, nDPTAO, NI, NIS, NLEV, NO, nOcc, nOrbI
-real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, val, WALLT, X
+real(kind=wp) :: CPE, CPTF0, CPTF10, CPUT, TIOE, TIOTF0, TIOTF10, WALLT, X
 integer(kind=iwp), allocatable :: ISAV(:)
 real(kind=wp), allocatable :: A_PT2(:), CDensF(:,:), CLagT(:,:), coeff(:), DAOs(:,:), DEPSA(:,:), DEPSA_can(:,:), DFro(:), &
                               DFro_AO(:), DI(:), DIA(:), DPT(:), DPT2(:), DPT2_AO(:), DPT2C_AO(:), DRDMFock(:,:), DRDMSCF(:), &
@@ -293,13 +293,7 @@ if (do_grad) then
   !write(u6,*) 'original depsa'
   !call sqprt(depsa,nasht)
   !write(u6,*) 'original depsa (sym)'
-  do i=1,nasht
-    do j=1,i-1
-      val = (DEPSA(i,j)+DEPSA(j,i))*Half
-      DEPSA(i,j) = val
-      DEPSA(j,i) = val
-    end do
-  end do
+  DEPSA(:,:) = Half*(DEPSA(:,:)+transpose(DEPSA(:,:)))
   !call sqprt(depsa,nasht)
 
   if (NRAS1T+NRAS3T /= 0) then

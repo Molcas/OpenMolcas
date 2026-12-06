@@ -21,15 +21,15 @@ subroutine AddDEPSA(nDPT2,nAshT,DPT2,DEPSA)
 
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAES, NBAS, NFRO, NISH, NSYM
-use Constants, only: Half
+use Constants, only: One, Half
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nDPT2, nAshT
-real(kind=wp), intent(inout) :: DPT2(nDPT2)
+real(kind=wp), intent(inout), target :: DPT2(nDPT2)
 real(kind=wp), intent(in) :: DEPSA(nAshT,nAshT)
-integer(kind=iwp) :: iMO, iOrb, iOrb0, iSym, itabs, iuabs, jOrb, jOrb0, nBasI
-real(kind=wp) :: Val
+integer(kind=iwp) :: iMO, iOff, iSym, nBasI
+real(kind=wp), pointer :: DBlk(:,:)
 
 iMO = 1
 do iSym=1,nSym
@@ -37,25 +37,14 @@ do iSym=1,nSym
   if (nBasI > 0) then
     !! Add active orbital density
     !! Probably incorrect if symmetry
-    do iOrb0=1,nAsh(iSym)
-      iOrb = nFro(iSym)+nIsh(iSym)+iOrb0
-      itabs = iOrb0+NAES(iSym)
-      do jOrb0=1,nAsh(iSym)
-        jOrb = nFro(iSym)+nIsh(iSym)+jOrb0
-        iuabs = jOrb0+NAES(iSym)
-        DPT2(iMO+iOrb-1+nBasI*(jOrb-1)) = DPT2(iMO+iOrb-1+nBasI*(jOrb-1))+DEPSA(itabs,iuabs)
-      end do
-    end do
+    iOff = nFro(iSym)+nIsh(iSym)
+    DBlk(1:nBasI,1:nBasI) => DPT2(iMO:iMO+nBasI**2-1)
+    if (nAsh(iSym) > 0) call dgeAcc(One,DEPSA(NAES(iSym)+1,NAES(iSym)+1),nAshT,'N',DBlk(iOff+1,iOff+1),nBasI,nAsh(iSym),nAsh(iSym))
     !! Symmetrize DPT2 (for shift)
-    do iOrb=1,nBasI
-      do jOrb=1,iOrb-1
-        Val = (DPT2(iMO+iOrb-1+nBasI*(jOrb-1))+DPT2(iMO+jOrb-1+nBasI*(iOrb-1)))*Half
-        DPT2(iMO+iOrb-1+nBasI*(jOrb-1)) = Val
-        DPT2(iMO+jOrb-1+nBasI*(iOrb-1)) = Val
-      end do
-    end do
+    DBlk(:,:) = Half*(DBlk(:,:)+transpose(DBlk(:,:)))
   end if
   iMO = iMO+nBasI*nBasI
 end do
+nullify(DBlk)
 
 end subroutine AddDEPSA

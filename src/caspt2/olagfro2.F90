@@ -20,10 +20,11 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT
 real(kind=wp), intent(in) :: DPT2(NBSQT)
-real(kind=wp), intent(inout) :: FPT2(NBSQT)
+real(kind=wp), intent(inout), target :: FPT2(NBSQT)
 real(kind=wp), intent(out) :: ERI(NBSQT), Scr(NBSQT)
 integer(kind=iwp) :: iMO, iOrb, iSym, iSymA, iSymB, iSymI, iSymJ, jOrb, nBasI, nFroI, nIshI
-real(kind=wp) :: Scal, Val
+real(kind=wp) :: Scal
+real(kind=wp), pointer :: FBlk(:,:)
 
 !write(u6,*) 'FPT2 before frozen orbital'
 !call sqprt(fpt2,nbast)
@@ -48,15 +49,11 @@ do iSym=1,nSym
   end do
 
   !! Symmetrize FPT2
-  do iOrb=1,nBasI
-    do jOrb=1,iOrb-1
-      Val = (FPT2(iMO+iOrb-1+nBasI*(jOrb-1))+FPT2(iMO+jOrb-1+nBasI*(iOrb-1)))*Half
-      FPT2(iMO+iOrb-1+nBasI*(jOrb-1)) = Val
-      FPT2(iMO+jOrb-1+nBasI*(iOrb-1)) = Val
-    end do
-  end do
+  FBlk(1:nBasI,1:nBasI) => FPT2(iMO:iMO+nBasI**2-1)
+  FBlk(:,:) = Half*(FBlk(:,:)+transpose(FBlk(:,:)))
   iMO = iMO+nBasI*nBasI
 end do
+nullify(FBlk)
 !write(u6,*) 'FPT2 after frozen orbital'
 !call sqprt(fpt2,nbast)
 

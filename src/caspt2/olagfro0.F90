@@ -14,13 +14,14 @@
 subroutine OLagFro0(NOSQT,NBSQT,DPT2_ori,DPT2)
 
 use caspt2_module, only: NBAS, NFRO, NORB, NSYM
+use Constants, only: One
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NOSQT, NBSQT
 real(kind=wp), intent(in) :: DPT2_ori(NOSQT)
 real(kind=wp), intent(inout) :: DPT2(NBSQT)
-integer(kind=iwp) :: iMO, iOrb, iSQ, iSym, jOrb, nBasI, nFroI, nOrbI
+integer(kind=iwp) :: iMO, iSQ, iSym, nBasI, nFroI, nOrbI
 
 iMO = 1
 iSQ = 1
@@ -30,12 +31,7 @@ do iSym=1,nSym
   if (nOrbI > 0) then
     nFroI = nFro(iSym)
     !! Do for all orbitals
-    do iOrb=1,nOrbI
-      do jOrb=1,nOrbI
-        DPT2(iSQ+nFroI+iOrb-1+nBasI*(nFroI+jOrb-1)) = DPT2_ori(iMO+iOrb-1+nOrbI*(jOrb-1))
-        DPT2(iSQ+nFroI+jOrb-1+nBasI*(nFroI+iOrb-1)) = DPT2_ori(iMO+jOrb-1+nOrbI*(iOrb-1))
-      end do
-    end do
+    call dgeAcc(One,DPT2_ori(iMO),nOrbI,'N',DPT2(iSQ+nFroI*(nBasI+1)),nBasI,nOrbI,nOrbI)
   end if
   iMO = iMO+nOrbI*nOrbI
   iSQ = iSQ+nBasI*nBasI

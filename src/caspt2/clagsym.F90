@@ -22,19 +22,8 @@ real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), 
 integer(kind=iwp) :: iI, iJ, iK, iL
 real(kind=wp) :: Val
 
-!return
-!if (mode == 0) then
-do iI=1,nAshT
-  do iJ=1,iI-1
-    Val = (DG1(iI,iJ)+DG1(iJ,iI))*Half
-    DG1(iI,iJ) = Val
-    DG1(iJ,iI) = Val
-    Val = (DF1(iI,iJ)+DF1(iJ,iI))*Half
-    DF1(iI,iJ) = Val
-    DF1(iJ,iI) = Val
-  end do
-end do
-!end if
+DG1(:,:) = Half*(DG1(:,:)+transpose(DG1(:,:)))
+DF1(:,:) = Half*(DF1(:,:)+transpose(DF1(:,:)))
 
 select case (mode)
   case (0)

@@ -16,15 +16,15 @@ subroutine CnstAntiC(DPT2Canti,UEFF,U0)
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: iRoot1, iRoot2, OLagFull
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: ENERGY, NASHT, NBAS, NBAST, NBSQT, NCONF, NFRO, NISH, NSTATE, NSYM
+use caspt2_module, only: ENERGY, NAES, NASHT, NBAS, NBAST, NBSQT, NCONF, NFRO, NISH, NSTATE, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Half
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(inout) :: DPT2Canti(*)
 real(kind=wp), intent(in) :: UEFF(nState,nState), U0(*)
-integer(kind=iwp) :: i, iMO, iOrb, iOrb0, iStat, iSym, j, jOrb, jOrb0, jStat, nBasI
+integer(kind=iwp) :: i, iMO, iOff, iStat, iSym, j, jStat, nBasI
 real(kind=wp) :: Scal
 real(kind=wp), allocatable :: CI1(:), CI2(:), G1(:,:), SGM1(:), SGM2(:), TG1(:,:), WRK1(:), WRK2(:)
 integer(kind=iwp), parameter :: istate = 1
@@ -67,13 +67,9 @@ do iSym=1,nSym
   if (nBasI > 0) then
     !! Add active orbital density
     !! Probably incorrect if symmetry
-    do iOrb0=1,nAsh(iSym)
-      iOrb = nFro(iSym)+nIsh(iSym)+iOrb0
-      do jOrb0=1,nAsh(iSym)
-        jOrb = nFro(iSym)+nIsh(iSym)+jOrb0
-        DPT2Canti(iMO+iOrb-1+nBasI*(jOrb-1)) = DPT2Canti(iMO+iOrb-1+nBasI*(jOrb-1))+G1(iOrb0,jOrb0)
-      end do
-    end do
+    iOff = nFro(iSym)+nIsh(iSym)
+    if (nAsh(iSym) > 0) call dgeAcc(One,G1(NAES(iSym)+1,NAES(iSym)+1),nAshT,'N', &
+                                    DPT2Canti(iMO+iOff*(nBasI+1)),nBasI,nAsh(iSym),nAsh(iSym))
   end if
   iMO = iMO+nBasI*nBasI
 end do

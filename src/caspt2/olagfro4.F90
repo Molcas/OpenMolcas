@@ -29,15 +29,17 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT, iSym0, iSymI, iSymJ, iSymK, iSymL0, nDens, nCol
-real(kind=wp), intent(inout) :: DAO(NBSQT,nDens)
+real(kind=wp), intent(inout), target :: DAO(NBSQT,nDens)
 real(kind=wp), intent(out) :: FMO(NBSQT,nDens)
 real(kind=wp), intent(in) :: CMO(NBSQT)
 integer(kind=iwp) :: i, IBATCH, IBATCH_TOT, iDens, ILOC, ipChoV(8), ipVec, IRC, iSkip(8), iSMax, iSym, iSymIJ, iSymL, iVec, j, &
                      JNUM, JRED, JRED1, JRED2, JREDC, JSTART, JV1, MaxMem, MUSED, nBasI, nBasIJ, nBasJ, nBasK, nBasKL, nBasL, &
                      NBATCH, NSQV, NUMV, NVECS_RED, NVMX, NVRD, NVSUB
-real(kind=wp) :: Scal, tmp
+real(kind=wp) :: Scal
 logical(kind=iwp) :: MOtrf
-real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), FAO(:,:), WRK1(:)
+real(kind=wp), allocatable :: ChoHalf(:,:), ChoRed(:), CHSPC(:), DChoHalf(:,:), WRK1(:)
+real(kind=wp), allocatable, target :: FAO(:,:)
+real(kind=wp), pointer :: DBlk(:,:), FBlk(:,:)
 
 !! FMO is the Fock matrix in MO of each density, where only the columns 1:nCol are computed and the others are zero
 FMO(:,:) = Zero
@@ -75,14 +77,10 @@ MOtrf = real(2+4*nDens,kind=wp)*real(nCol,kind=wp) < real(4*nDens,kind=wp)*real(
 if (MOtrf) then
   call mma_allocate(FAO,nBasI*nCol,nDens,Label='FAO')
   do iDens=1,nDens
-    do i=1,nBasI
-      do j=1,i-1
-        tmp = (DAO(i+nBasI*(j-1),iDens)+DAO(j+nBasI*(i-1),iDens))*Half
-        DAO(i+nBasI*(j-1),iDens) = tmp
-        DAO(j+nBasI*(i-1),iDens) = tmp
-      end do
-    end do
+    DBlk(1:nBasI,1:nBasI) => DAO(1:nBasI**2,iDens)
+    DBlk(:,:) = Half*(DBlk(:,:)+transpose(DBlk(:,:)))
   end do
+  nullify(DBlk)
   call mma_allocate(ChoHalf,nBasI,nCol,Label='ChoHalf')
   call mma_allocate(DChoHalf,nBasI,nCol,Label='DChoHalf')
 else
@@ -179,14 +177,10 @@ call mma_deallocate(ChoRed)
 if (.not. MOtrf) then
   !! Have to symmetrize Fock-transformed matrices
   do iDens=1,nDens
-    do i=1,nBasI
-      do j=1,i-1
-        tmp = (FAO(i+nBasI*(j-1),iDens)+FAO(j+nBasI*(i-1),iDens))*Half
-        FAO(i+nBasI*(j-1),iDens) = tmp
-        FAO(j+nBasI*(i-1),iDens) = tmp
-      end do
-    end do
+    FBlk(1:nBasI,1:nBasI) => FAO(1:nBasI**2,iDens)
+    FBlk(:,:) = Half*(FBlk(:,:)+transpose(FBlk(:,:)))
   end do
+  nullify(FBlk)
 end if
 
 #ifdef _MOLCAS_MPP_
