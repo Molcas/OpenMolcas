@@ -31,7 +31,7 @@ subroutine OutCtl(CMO,OCCN,SMAT,lOPTO)
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoOri, sOpSiz
 use rctfld_module, only: lRF
-use CI_Lib, only: CI_Lucia_Active
+use CI_Lib_Core, only: CI_Lucia_Active
 use CI_Input, only: iDoGAS, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS2, NRS3, STSYM
 use input_ras, only: Key
 use rasscf_global, only: BName, CBLBM, cCI, CleanMask, CMAX, DE, ECAS, Ener, ESX, FDIAG, HalfQ, iADR15, IBLBM, iCI, ICICH, &

@@ -15,7 +15,7 @@
 !> read the state from CI_Lib_Info (CI_Lib_Space(iState)).
 module CI_Input
 
-use Molcas, only: MxSym, MxGas
+use Molcas, only: MxGas, MxSym
 use CI_Space_Def, only: CI_Space_Input
 use Definitions, only: iwp
 
@@ -32,6 +32,6 @@ logical(kind=iwp) :: DoSGEx = .false.
 type(CI_Space_Input) :: HEXS_DEXS_Inp
 
 public :: DoSGEx, HEXS_DEXS_Inp, iDoGas, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NLEV, NRS1, NRS1T, NRS2, NRS2T, &
-  NRS3, NRS3T, STSYM
+          NRS3, NRS3T, STSYM
 
 end module CI_Input
