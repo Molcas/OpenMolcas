@@ -104,7 +104,7 @@ integer(kind=iwp), intent(in) :: n1, n2, n3, n4, n5, n6, n7
 #endif
 character(len=*), optional, intent(in) :: label
 character, optional, intent(in) :: safe
-integer(kind=iwp) :: ntot, mma_avail, bufsize, loffset
+integer(kind=iwp) :: bufsize, loffset, mma_avail, ntot
 character(len=32) :: lab
 
 if (present(label)) then
@@ -244,7 +244,7 @@ integer(kind=iwp), intent(in) :: l1(2), l2(2), l3(2), l4(2), l5(2), l6(2), l7(2)
 #endif
 character(len=*), optional, intent(in) :: label
 character, optional, intent(in) :: safe
-integer(kind=iwp) :: ntot, mma_avail, bufsize, loffset
+integer(kind=iwp) :: bufsize, loffset, mma_avail, ntot
 character(len=32) :: lab
 
 if (present(label)) then
@@ -349,7 +349,7 @@ _TYPE_, _MMA_ATTR_, target, intent(inout) :: buffer(:,:,:,:,:,:)
 _TYPE_, _MMA_ATTR_, target, intent(inout) :: buffer(:,:,:,:,:,:,:)
 #endif
 character, optional, intent(in) :: safe
-integer(kind=iwp) :: ntot, loffset
+integer(kind=iwp) :: loffset, ntot
 #ifndef _DATA_NAME_
 integer(kind=iwp) :: bufsize
 #endif

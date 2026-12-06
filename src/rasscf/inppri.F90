@@ -30,7 +30,7 @@ subroutine InpPri(lOPTO)
 
 use OneDat, only: sNoOri
 use fcidump, only: DumpOnly
-use CI_Lib, only: CI_Lucia_Active
+use CI_Lib_Core, only: CI_Lucia_Active
 use Fock_util_global, only: DoLocK
 use Functionals, only: Init_Funcs, Print_Info
 use KSDFT_Info, only: CoefR, CoefX
