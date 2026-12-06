@@ -37,6 +37,7 @@ subroutine RS_I_RFO(H,g,nInter,dq,UpMeth,dqHdq,StepMax,Step_Trunc,Thr_RS)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
@@ -52,7 +53,6 @@ integer(kind=iwp) :: i, ij, iNeg, iStatus, j, nNeg, NumVal, nVStep
 real(kind=wp) :: Fact, gi, Thr
 logical(kind=iwp) :: Found
 real(kind=wp), allocatable :: Mat(:), Tmp(:,:), Val(:), Vec(:,:)
-real(kind=wp), external :: DDot_
 
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
@@ -161,7 +161,5 @@ UpMeth = 'RSIRFO'
 call RecPrt(' In RS_I_RFO: g','(10f10.6)',g,nInter,1)
 call RecPrt(' In RS_I_RFO:dq','(10f10.6)',dq,nInter,1)
 #endif
-
-return
 
 end subroutine RS_I_RFO

@@ -11,6 +11,7 @@
 
 subroutine utmu(EXCH,N,Z,M1,M2)
 
+use BLAS_wrappers, only: dznrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne
 use Definitions, only: wp, iwp, u6
@@ -22,7 +23,6 @@ complex(kind=wp), intent(out) :: M2(3,EXCH,EXCH)
 integer(kind=iwp) :: I, L
 real(kind=wp) :: R1, R2
 complex(kind=wp), allocatable :: M1_TMP(:,:), M2_TMP(:,:), TMP(:,:)
-real(kind=wp), external :: dznrm2_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: J
 #endif
@@ -118,7 +118,5 @@ end do
 call mma_deallocate(M1_TMP)
 call mma_deallocate(M2_TMP)
 call mma_deallocate(TMP)
-
-return
 
 end subroutine utmu

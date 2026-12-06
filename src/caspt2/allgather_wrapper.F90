@@ -14,7 +14,12 @@
 
 module allgather_wrapper
 
-use MPI_Wrapper, only: MPI_AllGatherV, MPI_COMM_WORLD, MPI_INTEGER
+use MPI_Wrapper, only: MPI_AllGatherV, MPI_COMM_WORLD, MPI_INTEGER, MPI_REAL8
+#ifdef _I8_
+use MPI_Wrapper, only: MPI_INTEGER8
+#else
+use MPI_Wrapper, only: MPI_INTEGER4
+#endif
 use GA_Wrapper, only: GA_NNodes
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6, MPIInt
@@ -36,8 +41,6 @@ subroutine ALLGATHER_R(SEND,NSEND,RECV,NRECV)
   !            each process into a buffer RECV of size NRECV.
   !            The receiving buffer is allocated by this subroutine.
   !*********************************************************************
-
-  use MPI_Wrapper, only: MPI_REAL8
 
   integer(kind=iwp), intent(in) :: nSend, nRecv
   real(kind=wp), intent(in) :: SEND(nSend)
@@ -95,8 +98,8 @@ end subroutine allgather_R
 subroutine ALLGATHER_R2(SEND,NSEND,RECV,NRECV)
   ! wrapper for 2-dimensional arrays
 
-  integer(kind=iwp), intent(in) :: nSend, nRecv
   real(kind=wp), intent(in) :: SEND(:,:)
+  integer(kind=iwp), intent(in) :: nSend, nRecv
   real(kind=wp), intent(out) :: RECV(:,:)
 
   call ALLGATHER_R(SEND,NSEND,RECV,NRECV)
@@ -109,12 +112,6 @@ subroutine ALLGATHER_I(SEND,NSEND,RECV,NRECV)
   !            each process into a buffer RECV of size NRECV.
   !            The receiving buffer is allocated by this subroutine.
   !*********************************************************************
-
-# ifdef _I8_
-  use MPI_Wrapper, only: MPI_INTEGER8
-# else
-  use MPI_Wrapper, only: MPI_INTEGER4
-# endif
 
   integer(kind=iwp), intent(in) :: nSend, SEND(nSend), nRecv
   integer(kind=iwp), intent(out) :: RECV(nRecv)
@@ -176,7 +173,7 @@ end subroutine allgather_I
 subroutine ALLGATHER_I2(SEND,NSEND,RECV,NRECV)
   ! wrapper for 2-dimensional arrays
 
-  integer(kind=iwp), intent(in) :: nSend, SEND(:,:), nRecv
+  integer(kind=iwp), intent(in) :: SEND(:,:), nSend, nRecv
   integer(kind=iwp), intent(out) :: RECV(:,:)
 
   call ALLGATHER_I(SEND,NSEND,RECV,NRECV)

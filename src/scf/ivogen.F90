@@ -36,6 +36,7 @@ subroutine IvoGen(OneHam,nOneH,CMO,nCMO,EOrb,nEOrb,mynOcc)
 
 use Index_Functions, only: nTri_Elem
 use InfSCF, only: MaxBas, MaxBOO, MaxOrO, nBas, nOrb, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -45,7 +46,7 @@ integer(kind=iwp), intent(in) :: nOneH, nCMO, nEOrb, mynOcc(*)
 real(kind=wp), intent(in) :: OneHam(nOneH)
 real(kind=wp), intent(inout) :: CMO(nCMO)
 real(kind=wp), intent(out) :: EOrb(nEOrb)
-integer(kind=iwp) :: iCMO, iDum, i_EOr, iErr, ij, iSym, nFound, nOrbi
+integer(kind=iwp) :: i_EOr, iCMO, iDum, iErr, ij, iSym, nFound, nOrbi
 real(kind=wp) :: Dummy
 real(kind=wp), allocatable :: FckH(:), FckS(:), FckT(:), Scratch(:)
 
@@ -114,7 +115,5 @@ call mma_deallocate(FckT)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-
-return
 
 end subroutine IvoGen

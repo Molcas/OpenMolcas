@@ -33,6 +33,7 @@ use PrintLevel, only: DEBUG
 use fake_GA, only: GA_Arrays
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: CASES, NASUP, NINDEP, NISUP, NSYM
+use EQSOLV, only: HOnDisk, iCaseH1
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -41,7 +42,7 @@ integer(kind=iwp), intent(in) :: IVEC, JVEC, NASHT, NTG3
 real(kind=wp), intent(inout) :: OVL, TG1(NASHT,NASHT), TG2(NASHT,NASHT,NASHT,NASHT), TG3(NTG3)
 real(kind=wp), intent(out) :: HEL
 real(kind=wp), intent(in) :: SCAL
-character(len=1), intent(in) :: CNT
+character, intent(in) :: CNT
 integer(kind=iwp) :: IC, ICASE, iHi1, iHi2, iLo1, iLo2, IS, ISYM, jHi1, jHi2, jLo1, jLo2, lg_V1, lg_V2, MV1, MV2, NAS, NHECOMP, &
                      NIN, NIS, nvlen
 real(kind=wp) :: HEBLK, HECOMP(14,9)
@@ -61,7 +62,7 @@ real(kind=wp) :: HEBLK, HECOMP(14,9)
 !  End of loop.
 
 HEL = Zero
-HECOMP = Zero
+HECOMP(:,:) = Zero
 do ICASE=1,13
   !if ((icase /= 12) .and. (icase /= 13)) cycle ! H
   !if ((icase /= 10) .and. (icase /= 11)) cycle ! G
@@ -71,7 +72,8 @@ do ICASE=1,13
     NIS = NISUP(ISYM,ICASE)
     HEBLK = Zero
 
-    if ((NAS*NIS /= 0) .and. (NIN /= 0)) then
+    ! MS_STRANS_BLK adds nothing to case H, which is skipped when it is kept in memory only (HDIRect)
+    if ((NAS*NIS /= 0) .and. (NIN /= 0) .and. (HOnDisk .or. (ICASE < iCaseH1))) then
       call RHS_ALLO(NAS,NIS,lg_V1)
       call RHS_ALLO(NAS,NIS,lg_V2)
       call RHS_READ(NAS,NIS,lg_V1,ICASE,ISYM,IVEC)

@@ -11,7 +11,12 @@
 
 module LUCIA_INTERFACE
 
+use lucia_data, only: CI_VEC, DSTmp, Dtmp, ECORE, ECORE_ORIG, I12, IDISK, IDISK, IH1FORM, INI_H0, INT1, IREFSM, IREFSM, IREFSM, &
+                      kvec3_length, KVEC3_LENGTH, LCSBLK, LUC, LUC, LUHC, LUSC1, LUSC34, LUSC34, MXNTTS, MXNTTS, MXSOOB, &
+                      NCSF_PER_SYM, NGAS, NGSSH, NIRREP, NSD_PER_SYM, NSD_PER_SYM, NTOOB, PAtmp, PSSIGN, Ptmp, RHO1, &
+                      Sigma_on_Disk, SIGMA_VEC, SRHO1, VEC3, VEC3, XISPSM
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
@@ -43,15 +48,11 @@ contains
 !***********************************************************************
 subroutine Lucia_Util(ModLab,RVec,CI_VECTOR,SIGMA_VECTOR,nTU,TU,nTUVX,TUVX)
 
-  use lucia_data, only: IREFSM, I12
-
-  implicit none
   character(len=*), intent(in) :: ModLab
-  integer(kind=iwp), intent(in), optional :: nTU, nTUVX
   real(kind=wp), intent(in), optional :: RVEC(:), TU(:), TUVX(:)
   real(kind=wp), intent(_IN_), optional :: CI_Vector(:)
   real(kind=wp), intent(out), optional :: SIGMA_Vector(:)
-
+  integer(kind=iwp), intent(in), optional :: nTU, nTUVX
   character(len=72) :: Module_
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: COUNTER = 0
@@ -81,7 +82,7 @@ subroutine Lucia_Util(ModLab,RVec,CI_VECTOR,SIGMA_VECTOR,nTU,TU,nTUVX,TUVX)
 
   else if (Module_(1:5) == 'SIGMA') then
 
-    I12=2
+    I12 = 2
     call Sigma_Master(CI_VECTOR,SIGMA_VECTOR,nTU,TU,nTUVX,TUVX)
 
   else if (Module_(1:5) == 'DENSI') then
@@ -94,7 +95,7 @@ subroutine Lucia_Util(ModLab,RVec,CI_VECTOR,SIGMA_VECTOR,nTU,TU,nTUVX,TUVX)
 
   else if (Module_(1:5) == 'TRACI') then
 
-  Call TRACI_LUCIA(TU,Size(TU),CI_VECTOR,Size(CI_VECTOR))
+    call TRACI_LUCIA(TU,size(TU),CI_VECTOR,size(CI_VECTOR))
 
   else if (Module_(1:3) == 'INI') then
 
@@ -128,11 +129,6 @@ subroutine densi_master(CIVec,RVec)
   ! Controls the calculation of the densities, when Lucia is called
   ! from Molcas Rasscf.
 
-  use lucia_data, only: DSTmp, Dtmp, IDISK, IREFSM, kvec3_length, LCSBLK, LUC, LUHC, LUSC1, LUSC34, MXNTTS, MXSOOB, NCSF_PER_SYM, &
-                        NSD_PER_SYM, NTOOB, PAtmp, PSSIGN, Ptmp, RHO1, Sigma_on_Disk, SRHO1, VEC3, XISPSM
-  use Constants, only: Zero
-
-  implicit none
   real(kind=wp), intent(in) :: CIVec(:)
   real(kind=wp), intent(in), optional :: RVec(:)
   integer(kind=iwp) :: LBLK, LBLOCK, NCSF, NSD
@@ -180,8 +176,8 @@ subroutine densi_master(CIVec,RVec)
   LBLOCK = max(LBLOCK,LCSBLK)
   ! JESPER : Should reduce I/O
   !PAM06 LBLOCK = max(XISPSM(IREFSM,1),real(MXSOOB,kind=wp))
-  LBLOCK = max(int(XISPSM(IREFSM,1)),MXSOOB)
-  if (PSSIGN /= Zero) LBLOCK = 2*int(XISPSM(IREFSM,1))
+  LBLOCK = max(int(XISPSM(IREFSM,1),kind=iwp),MXSOOB)
+  if (PSSIGN /= Zero) LBLOCK = 2*int(XISPSM(IREFSM,1),kind=iwp)
 
   ! Allocate arrays
 
@@ -213,7 +209,7 @@ subroutine densi_master(CIVec,RVec)
   ! Calculate one- and two-body densities
 
   IPACK = .true.
-  DUMMY = Zero
+  DUMMY(1) = Zero
   if (tdm) then
     call densi2(1,Dtmp,dummy,dummy,dummy,vec1,vec2,lusc1,luhc,exps2,1,DStmp,IPACK)
   else
@@ -254,10 +250,6 @@ subroutine sigma_master(CIVEC,SIGMAVEC,nTU,TU,nTUVX,TUVX)
   ! Controls the calculation of the sigma vector, when Lucia is called
   ! from Molcas Rasscf.
 
-  use lucia_data, only: CI_VEC, ECORE, ECORE_ORIG, INI_H0, INT1, IREFSM, KVEC3_LENGTH, LUC, LUSC34, MXNTTS, NGAS, NGSSH, NIRREP, &
-                        NSD_PER_SYM, SIGMA_VEC, VEC3, IH1FORM
-  use Constants, only: Zero
-
   real(kind=wp), intent(_IN_) :: CIVEC(:)
   real(kind=wp), intent(out) :: SIGMAVEC(:)
   integer(kind=iwp), intent(in) :: nTU, nTUVX
@@ -276,7 +268,7 @@ subroutine sigma_master(CIVEC,SIGMAVEC,nTU,TU,nTUVX,TUVX)
   ! Move over the one-electron integrals + Potnuc (embedded) to where Lucia
   ! stores them. TU is in lower triangular form not symmetry blocked.
   ! The integrals in INT1 are lower triangular form symmetry blocked.
-  IH1FORM=1
+  IH1FORM = 1
   INT1(:) = Zero
   MTU = 0
   ITU = 0
@@ -321,9 +313,6 @@ end subroutine SIGMA_MASTER
 subroutine cpcivc1(CIVec,nCIVEC,ifile,mxrec,isym,lrec)
   ! Copies the CI-vector from Molcas to Lucia (from core to disk unit ifile).
 
-  use lucia_data, only: IDISK
-
-  implicit none
   integer(kind=iwp), intent(in) :: nCIVEC, ifile, mxrec, isym
   real(kind=wp), intent(_IN_) :: CIVec(nCIVec)
   integer(kind=iwp), intent(out) :: lrec(mxrec)
@@ -362,9 +351,6 @@ end subroutine cpcivc1
 subroutine cpcivc2(CIVec,nCIVEC,ifile,mxrec,isym,lrec)
   ! Copies the CI-vector from Lucia to Molcas (from disk unit ifile to core).
 
-  use lucia_data, only: IDISK
-
-  implicit none
   integer(kind=iwp), intent(in) :: nCIVEC, ifile, mxrec, isym
   real(kind=wp), intent(out) :: CIVec(nCIVec)
   integer(kind=iwp), intent(out) :: lrec(mxrec)
@@ -387,10 +373,8 @@ end subroutine cpcivc2
 subroutine cpsivc(ifile,mxrec,vec,lrec)
   ! Copies the Sigma-vector between Molcas Rasscf and Lucia enviroment
 
-  use lucia_data, only: IDISK
   use CI_Input, only: STSYM
 
-  implicit none
   integer(kind=iwp), intent(in) :: ifile, mxrec
   real(kind=wp), intent(inout) :: vec(mxrec)
   integer(kind=iwp), intent(out) :: lrec(mxrec)

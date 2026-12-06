@@ -24,6 +24,7 @@ subroutine mreorg(wrk,wrksize,symp,symq,symr,typp,typq,typr,pospv2,posqv2,posrv2
 ! posv20,30  - initial positions of V2 and V3 in wrk (I)
 ! fact       - multiplication factors (usually +-1.0) (I)
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: wp, iwp
 
 implicit none
@@ -50,7 +51,7 @@ call ireorg2(symq,typq,nhelp,rc)
 call ireorg2(symr,typr,mhelp,rc)
 
 if ((typv3 == 2) .and. (symq == symr)) then
-  dimqr = (nhelp*(nhelp-1))/2
+  dimqr = nTri_Elem(nhelp-1)
 else
   dimqr = nhelp*mhelp
 end if
@@ -59,7 +60,5 @@ end if
 
 call mreorg1(symp,symq,symr,typp,typq,typr,pospv2,posqv2,posrv2,typpv2,typqv2,typrv2,typv3,wrk(posv20),wrk(posv30),fact,dimp, &
              dimqr,ind(1),ind(2),ind(3))
-
-return
 
 end subroutine mreorg

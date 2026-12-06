@@ -73,6 +73,4 @@ n_iter = n_iter+iter
 if (ioptc == 1) ioptc_new = mxiter
 if (ioptc == 0) ioptc_new = iter
 
-return
-
 end subroutine opt_cvb

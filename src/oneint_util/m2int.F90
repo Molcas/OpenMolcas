@@ -30,6 +30,7 @@ use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
 use Her_RW, only: HerR, HerW, iHerR, iHerW
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -137,7 +138,7 @@ do kCnttp=1,nCnttp
 
         ! Compute the cartesian values of the basis functions angular part
 
-        ABeq(:) = (A == RB) .and. (A == TC)
+        ABeq(:) = (A(:) == RB(:)) .and. (A(:) == TC(:))
         call CrtCmp(Array(ipZ),Array(ipPx),nZeta,A,Array(ipAxyz),la,HerR(iHerR(nHer)),nHer,ABeq)
         call CrtCmp(Array(ipZ),Array(ipPx),nZeta,RB,Array(ipBxyz),lb,HerR(iHerR(nHer)),nHer,ABeq)
 

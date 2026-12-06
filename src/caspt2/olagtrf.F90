@@ -15,6 +15,7 @@
 subroutine OLagTrf(mode,iSym,NBSQT,CMO,DPT2,DPT2AO,WRK)
 
 use caspt2_module, only: NBAS, NDEL, NFRO, NORB
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
@@ -23,8 +24,8 @@ integer(kind=iwp), intent(in) :: mode, iSym, NBSQT
 real(kind=wp), intent(in) :: CMO(NBSQT)
 real(kind=wp), intent(inout) :: DPT2(NBSQT), DPT2AO(NBSQT)
 real(kind=wp), intent(out) :: WRK(NBSQT)
-real(kind=wp) :: Val
 integer(kind=iwp) :: iBas, iCMO, iMO, jBas, nBasI, nOrbI
+real(kind=wp) :: Val
 
 !! Mode = 1: MO -> AO transformation
 !! Mode = 2: AO -> MO transformation
@@ -52,7 +53,5 @@ if (nOrb(iSym)+nFro(iSym) > 0) then
     call DGEMM_('N','N',nOrbI,nOrbI,nBasI,One,WRK,nOrbI,CMO(iCMO),nBasI,Zero,DPT2(iMO),nOrbI)
   end if
 end if
-
-return
 
 end subroutine OLagTrf

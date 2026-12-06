@@ -32,12 +32,12 @@
 
 subroutine exp_series(N,No,U)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(in) :: N, No
 real(kind=wp), intent(inout) :: U(N,N)
 integer(kind=iwp) :: cnt, Nv
@@ -85,8 +85,8 @@ xUvo(:,:) = Zero
 
 call unitmat(Uvv,Nv)
 
-Kvo(:,:) = theta
-Uvo(:,:) = theta
+Kvo(:,:) = theta(:,:)
+Uvo(:,:) = theta(:,:)
 
 ! Main Loop
 ! Taylor expansion terms from n=2 to convergence
@@ -98,29 +98,29 @@ do while (thrsh < ithrsh)
   if (mod(cnt,2) == 0) then
     call dgemm_('T','N',No,No,Nv,One,-theta,Nv,Kvo,Nv,Zero,Koo,No)
     call dgemm_('N','T',Nv,Nv,No,One,Kvo,Nv,-theta,Nv,Zero,Kvv,Nv)
-    Uoo(:,:) = Uoo+Koo/factor
-    Uvv(:,:) = Uvv+Kvv/factor
+    Uoo(:,:) = Uoo(:,:)+Koo(:,:)/factor
+    Uvv(:,:) = Uvv(:,:)+Kvv(:,:)/factor
 
   else
     call dgemm_('N','N',Nv,No,No,One,theta,Nv,Koo,No,Zero,Kvo,Nv)
-    Uvo(:,:) = Uvo+Kvo/factor
+    Uvo(:,:) = Uvo(:,:)+Kvo(:,:)/factor
 
     ithrshoo = maxval(abs(Uoo-xUoo)/(abs(Uoo)+thrsh))
     ithrshvv = maxval(abs(Uvv-xUvv)/(abs(Uvv)+thrsh))
     ithrshvo = maxval(abs(Uvo-xUvo)/(abs(Uvo)+thrsh))
     ithrsh = max(ithrshoo,ithrshvv,ithrshvo)
 
-    xUoo(:,:) = Uoo
-    xUvv(:,:) = Uvv
-    xUvo(:,:) = Uvo
+    xUoo(:,:) = Uoo(:,:)
+    xUvv(:,:) = Uvv(:,:)
+    xUvo(:,:) = Uvo(:,:)
 
   end if
 end do
 
-U(:No,:No) = Uoo
-U(No+1:N,:No) = Uvo
-U(:No,No+1:N) = -transpose(Uvo)
-U(No+1:N,No+1:N) = Uvv
+U(:No,:No) = Uoo(:,:)
+U(No+1:N,:No) = Uvo(:,:)
+U(:No,No+1:N) = -transpose(Uvo(:,:))
+U(No+1:N,No+1:N) = Uvv(:,:)
 
 call mma_deallocate(Koo)
 call mma_deallocate(Kvv)
@@ -135,7 +135,5 @@ call mma_deallocate(xUvv)
 call mma_deallocate(xUvo)
 
 call mma_deallocate(theta)
-
-return
 
 end subroutine exp_series

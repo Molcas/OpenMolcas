@@ -15,6 +15,7 @@ function INPRDD(VEC1,VEC2,LU1,LU2,IREW,LBLK)
 ! LBLK DEFINES STRUCTURE OF FILE
 
 use lucia_data, only: IDISK
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -25,7 +26,7 @@ real(kind=wp) :: INPRDD
 real(kind=wp), intent(_OUT_) :: VEC1(*), VEC2(*)
 integer(kind=iwp), intent(in) :: LU1, LU2, IREW, LBLK
 integer(kind=iwp) :: IAMPACK, IDUMMY(1), IMZERO, KBLK, NBL1
-real(kind=wp) :: dDot_, X
+real(kind=wp) :: X
 logical(kind=iwp) :: DIFVEC
 
 X = Zero

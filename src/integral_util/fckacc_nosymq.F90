@@ -45,6 +45,9 @@ subroutine FckAcc_NoSymq(iCmp,jCmp,kCmp,lCmp,Shijij,iShell,nijkl,AOInt,FMat,DMat
 use SOAO_Info, only: iAOtSO
 use Basis_Info, only: nBas
 use Gateway_Info, only: ThrInt
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_
+#endif
 use Constants, only: Zero, One, Four, Half
 use Definitions, only: wp, iwp, u6
 
@@ -58,9 +61,6 @@ integer(kind=iwp) :: i, i1, i2, i3, i4, ic, icb, ii, ij, ij_, ijkl, ik, il, Indx
                      kcb, kk, kl, kl_, kSO, l, lcb, ll, lSO, nBasx(4), ncb_Max, nCmpx(4), nij, ntg
 real(kind=wp) :: AOijkl, DMax, Fac, Fac_C, Fac_E, Thr
 logical(kind=iwp) :: Shij, Shkl
-#ifdef _DEBUGPRINT_
-real(kind=wp), external :: DDot_
-#endif
 
 !                                                                      *
 !***********************************************************************
@@ -261,7 +261,5 @@ else
 end if
 
 !write(u6,*) 'FMAT,DMAT=',DDot_(nDens,FMat,1,One,0),DDot_(nDens,DMat,1,One,0)
-
-return
 
 end subroutine FckAcc_NoSymq

@@ -20,6 +20,7 @@ subroutine CHO_CC_drv(rc,CMO)
 use Cholesky, only: InfVec, nBas, nDimRS, nSym, NumCho, timings
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -263,7 +264,7 @@ if (timings) then
   write(u6,CFmt) '----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'MO transf. Cholesky vectors     CPU       WALL   '
+  write(u6,CFmt) 'MO transf. Cholesky vectors     CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ/WRITE VECTORS                        ',tread(1),tread(2)
@@ -277,7 +278,5 @@ if (timings) then
 end if
 
 rc = 0
-
-return
 
 end subroutine CHO_CC_drv

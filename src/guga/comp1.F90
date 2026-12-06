@@ -69,6 +69,4 @@ do IN_=1,ITAIL
   IOUT = 0
 end do
 
-return
-
 end subroutine COMP1

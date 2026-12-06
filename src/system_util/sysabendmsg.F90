@@ -33,6 +33,4 @@ character(len=*), intent(in) :: Location, Text1, Text2
 call SysWarnMsg(Location,Text1,Text2)
 call Abend()
 
-return
-
 end subroutine SysAbendMsg

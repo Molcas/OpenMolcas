@@ -23,6 +23,7 @@ subroutine Cnthlf(Coeff1,nCntr1,nPrm1,Coeff2,nCntr2,nPrm2,lZeta,nVec,First,IncVe
 !             of Lund, SWEDEN.                                         *
 !***********************************************************************
 
+use BLAS_wrappers, only: daxpy_, dcopy_, dgemm_, dgemv_, dscal_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -133,7 +134,5 @@ do iiVec=1,nVec,IncVec
   ! End of loop sectioning
 
 end do     ! iiVec
-
-return
 
 end subroutine Cnthlf

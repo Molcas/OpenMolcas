@@ -15,6 +15,7 @@
 subroutine orthcvb_cvb(c,nparm1)
 
 use casvb_global, only: cvb, cvbnrm, cvbnrm_fr, nfrag, nprvb, nvb_fr
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -22,7 +23,6 @@ real(kind=wp), intent(inout) :: c(*)
 integer(kind=iwp), intent(in) :: nparm1
 integer(kind=iwp) :: ifr_off, ifrag, ioff2, ioffs, nprvb2
 real(kind=wp) :: f
-real(kind=wp), external :: ddot_
 
 ioffs = nparm1-nprvb
 if (nfrag <= 1) then
@@ -38,7 +38,5 @@ else
     ifr_off = ifr_off+nprvb2
   end do
 end if
-
-return
 
 end subroutine orthcvb_cvb

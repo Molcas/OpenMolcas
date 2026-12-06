@@ -13,6 +13,7 @@ subroutine transHam(n1,n2,rot1,rot2,MM1,MM2,typ1,typ2,H,HT,iopt)
 ! purpose:  transform the exchange Hamiltonian
 !           matrices to the basis of their local pseudospins
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne
 use Definitions, only: wp, iwp, u6
@@ -192,7 +193,5 @@ call mma_deallocate(MR2)
 call mma_deallocate(Z2)
 call mma_deallocate(TMP2)
 call mma_deallocate(HI)
-
-return
 
 end subroutine transHam

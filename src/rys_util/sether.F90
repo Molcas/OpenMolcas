@@ -22,6 +22,7 @@ subroutine SetHer(nDiff)
 !             March 1992.                                              *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use Her_RW, only: HerR, HerW, iHerR, iHerW, MaxHer, nPrp
 use Sizes_of_Seward, only: S
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -57,7 +58,7 @@ iHerW(1) = 1
 
 ! Set up square of roots and weights for Hermite polynomials
 
-nMem = (MaxHer*MaxHer+MaxHer)/2
+nMem = nTri_ELem(MaxHer)
 call mma_Allocate(HerR,nMem,label='HerR')
 HerR(:) = Zero
 call mma_allocate(HerW,nMem,label='HerW')
@@ -69,7 +70,7 @@ Herm(:) = Zero
 do K=1,MaxHer
   Beta(K) = sqrt(Half*K)
 end do
-BInv(:) = One/Beta
+BInv(:) = One/Beta(:)
 HerR(iHerR(1)) = Zero
 HerR(iHerR(1)+2) = sqrt(HALF)
 HerR(iHerR(1)+1) = -HerR(iHerR(1)+2)
@@ -78,14 +79,14 @@ HerW(iHerW(1)+1) = HerW(iHerW(1))*HALF
 HerW(iHerW(1)+2) = HerW(iHerW(1)+1)
 Herm(1) = One/sqrt(HerW(iHerW(1)))
 do iHer=2,MaxHer
-  i_1 = (iHer*iHer-iHer)/2
+  i_1 = nTri_Elem(iHer-1)
   iHerR(iHer) = iHerR(1)+i_1
   iHerW(iHer) = iHerW(1)+i_1
 end do
 
 Alpha = BInv(1)
 do IDEG=3,MaxHer
-  i_0 = (IDEG*IDEG-IDEG)/2
+  i_0 = nTri_Elem(IDEG-1)
   IR = iHerR(1)-1+i_0
   IW = iHerW(1)-1+i_0
   IDH = IDEG/2
@@ -144,7 +145,5 @@ call TriPrt(' Hermite roots',' ',HerR(iHerR(1)),MaxHer)
 call TriPrt(' Hermite weights',' ',HerW(iHerW(1)),MaxHer)
 write(u6,*) ' MaxHer=',MaxHer,nPrp,S%iAngMx
 #endif
-
-return
 
 end subroutine SetHer

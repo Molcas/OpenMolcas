@@ -23,9 +23,9 @@ use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Init, SG_Init_Ligh
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_ReOrd_Orig
 use SGUGA_Sigma, only: SG_Occ_Diag
 use SGUGA_Print, only: SG_Print, SG_PRWF
-use SGUGA_Transform, only: SG_CITRA, SYG2SGU
+use SGUGA_Transform, only: SYG2SGU
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Space_Def, only: CI_Space, Space_Free, Space_Pack, Space_Rec_Len, Space_Unpack
+use CI_Space_Def, only: CI_Space, Space_Free, Space_From_GAS, Space_Pack, Space_Rec_Len, Space_Unpack
 use CI_Verify_Options, only: CI_Verify
 use CSF_Graph, only: CSFG_Walk_Next
 use Molcas, only: MxLev, MxSym
@@ -34,8 +34,8 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: CI_CITRA, CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, &
-          CI_Setup_SG, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Partitions
+public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, CI_Setup_SG, &
+          CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
 public :: CI_New_Tag, CI_No_GAS, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, CI_Space_Rec_Len, &
           CI_Space_To_Rec
 
@@ -75,6 +75,54 @@ subroutine RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,All_Parts,nPr
     nRasEl(1) = nActEl
   end if
 end subroutine RAS_Partitions
+
+!> The cumulative bounds of the RAS partitions of RAS_Partitions (nPrt
+!> partitions with nRas(iSym,k) orbitals, at least nRasEl(k) electrons in
+!> the partitions 1..k): MinEl(k) <= electrons in 1..k <= MaxEl(k), also
+!> limited by the orbitals below and above; the last bound is nActEl.
+subroutine RAS_Bounds(nSym,nActEl,nPrt,nRas,nRasEl,MinEl,MaxEl)
+  integer(kind=iwp), intent(in) :: nSym, nActEl, nPrt, nRas(MxSym,nPrt), nRasEl(nPrt)
+  integer(kind=iwp), intent(out) :: MinEl(nPrt), MaxEl(nPrt)
+  integer(kind=iwp) :: k, nAbove, nAct, nBelow
+  nAct = sum(nRas(1:nSym,1:nPrt))
+  nBelow = 0
+  do k=1,nPrt
+    nBelow = nBelow+sum(nRas(1:nSym,k))
+    nAbove = nAct-nBelow
+    MinEl(k) = max(nRasEl(k),0,nActEl-2*nAbove)
+    MaxEl(k) = min(nActEl,2*nBelow)
+  end do
+  MinEl(nPrt) = nActEl
+  MaxEl(nPrt) = nActEl
+end subroutine RAS_Bounds
+
+!> The CI space of the state iState (CI_Lib_Space(iState)%Space, the common
+!> description of the CI libraries) from a RAS description (see
+!> RAS_Partitions), for a program that sets up its states itself and needs
+!> a library that works from that description (RASSI's determinant spaces).
+!> Freed with CI_Space_Free(CI_Lib_Space(iState)%Space).
+subroutine CI_Space_From_RAS(iState,nSym,nActEl,iSpin,nRs1,nRs2,nRs3,nHole1,nElec3)
+  use stdalloc, only: mma_allocate, mma_deallocate
+  integer(kind=iwp), intent(in) :: iState, nSym, nActEl, iSpin, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nElec3
+  integer(kind=iwp) :: k, nPrt, nRas(MxSym,3), nRasEl(3)
+  integer(kind=iwp), allocatable :: IGSOcc(:,:), MaxEl(:), MinEl(:), NGSSH(:,:)
+  call RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,.false.,nPrt,nRas,nRasEl)
+  call mma_allocate(MinEl,nPrt,Label='MinEl')
+  call mma_allocate(MaxEl,nPrt,Label='MaxEl')
+  call RAS_Bounds(nSym,nActEl,nPrt,nRas(:,1:nPrt),nRasEl(1:nPrt),MinEl,MaxEl)
+  call mma_allocate(NGSSH,nPrt,nSym,Label='NGSSH')
+  call mma_allocate(IGSOcc,nPrt,2,Label='IGSOcc')
+  do k=1,nPrt
+    NGSSH(k,1:nSym) = nRas(1:nSym,k)
+  end do
+  IGSOcc(:,1) = MinEl(:)
+  IGSOcc(:,2) = MaxEl(:)
+  call Space_From_GAS(CI_Lib_Space(iState)%Space,nSym,nActEl,iSpin,nPrt,NGSSH,IGSOcc)
+  call mma_deallocate(IGSOcc)
+  call mma_deallocate(NGSSH)
+  call mma_deallocate(MaxEl)
+  call mma_deallocate(MinEl)
+end subroutine CI_Space_From_RAS
 
 !> CI_Setup_SG for a RAS space (see RAS_Partitions): Level(1:nLev) and
 !> L2Act(1:nLev) the orbital <-> level maps, NSM(1:nLev) the symmetries of
@@ -220,15 +268,6 @@ subroutine CI_Print_Graph(iState)
   integer(kind=iwp), intent(in) :: iState
   call SG_Print(iState)
 end subroutine CI_Print_Graph
-
-!> The CI transformation for an orbital transformation (SG_CITRA).
-subroutine CI_CITRA(WFTP,iState,LSM,NTRA,TRA,NCO,CI,NOSH,NISH,NASH)
-  character(len=8), intent(in) :: WFTP
-  integer(kind=iwp), intent(in) :: iState, LSM, NCO, NTRA, NOSH(MxSym), NISH(MxSym), NASH(MxSym)
-  real(kind=wp), intent(in) :: TRA(NTRA)
-  real(kind=wp), intent(inout) :: CI(NCO)
-  call SG_CITRA(WFTP,iState,LSM,NTRA,TRA,NCO,CI,NOSH,NISH,NASH)
-end subroutine CI_CITRA
 
 !> Reorder a CI vector between the Lucia and the split-graph order.
 subroutine CI_ReOrd(iState,IREFSM,IMODE,nConf,CIOLD,CINEW)

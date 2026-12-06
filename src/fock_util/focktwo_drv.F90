@@ -14,6 +14,7 @@ subroutine FockTwo_Drv(nSym,nBas,nAux,Keep,DLT,DSQ,FLT,nFLT,ExFac,nBMX)
 use Fock_util_interface, only: CHOras_drv
 use Fock_util_global, only: ALGO
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -64,7 +65,7 @@ if ((.not. DoCholesky) .or. GenInt) then
   else
     LBUF = max(LBUF-LBUF/10,0) ! save some space for Gen_Int
     call mma_allocate(W1,LBUF,Label='W1')
-  endif
+  end if
 
   if (LBUF < 1+NBMX**2) then
     write(u6,*) ' FockTwo_Drv Error: Too little memory remains for the call to FOCKTWO.'

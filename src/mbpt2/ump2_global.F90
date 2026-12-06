@@ -6,15 +6,15 @@
 ! OpenMolcas is distributed in the hope that it will be useful, but it *
 ! is provided "as is" and without any express or implied warranties.   *
 ! For more details see the full text of the license in the file        *
-! LICENSE or in <http://www.gnu.org/licenses/>.             *
+! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) 2026, Okan Koeksal                                     *
 !***********************************************************************
 
 module UMP2_Global
 
-use Definitions, only: wp, iwp
 use Constants, only: Zero
+use Definitions, only: wp, iwp
 
 implicit none
 private
@@ -39,16 +39,10 @@ private
 !
 ! These are scalars for the C1 drivers.  The symmetry-blocked path
 ! maintains its irrep-resolved dimensions separately.
-
-integer(kind=iwp) :: nSym = 0
-integer(kind=iwp) :: nBas = 0
-integer(kind=iwp) :: nOrb = 0
-
+!
 ! Total occupied-orbital counts, including frozen core.
-
-integer(kind=iwp) :: nOccA = 0
-integer(kind=iwp) :: nOccB = 0
-
+! nOccA, nOccB
+!
 ! Number of occupied orbitals frozen in each spin space.
 !
 ! Required:
@@ -56,38 +50,26 @@ integer(kind=iwp) :: nOccB = 0
 !
 ! ExplicitFrozen distinguishes an explicit "Frozen = 0" request
 ! from an input in which no frozen-core choice was supplied.
-
-integer(kind=iwp) :: nFro = 0
-logical(kind=iwp) :: ExplicitFrozen = .false.
-
+!
 ! Correlated occupied and virtual dimensions.
 !
 ! nOA = nOccA - nFro
 ! nOB = nOccB - nFro
 ! nVA = nOrb  - nOccA
 ! nVB = nOrb  - nOccB
-
-integer(kind=iwp) :: nOA = 0
-integer(kind=iwp) :: nOB = 0
-integer(kind=iwp) :: nVA = 0
-integer(kind=iwp) :: nVB = 0
-
+!
 ! Input/reference information.
 !
 ! These flags must be populated and checked by the driver.
 ! Their default values do not certify a valid calculation.
-
-integer(kind=iwp) :: iPL = 0
-character(len=8) :: ReferenceMethod = '        '
-logical(kind=iwp) :: DoCholesky = .false.
-
+! iPL, ReferenceMethod, DoCholesky
+!
 ! Minimum allowed absolute orbital-energy denominator, in hartree.
 !
 ! This is an error-detection threshold, not a denominator shift.
 ! The driver may pass it directly to UMP2_Energy.
-
-real(kind=wp) :: DenTol = 1.0e-12_wp
-
+! DenTol
+!
 ! Full canonical MO coefficients.
 !
 ! Allocate:
@@ -100,19 +82,13 @@ real(kind=wp) :: DenTol = 1.0e-12_wp
 ! Occupied orbitals precede virtual orbitals in each spin set.
 ! The reference reader must preserve the correspondence between
 ! coefficient columns and orbital energies.
-
-real(kind=wp), allocatable :: CAlpha(:,:)
-real(kind=wp), allocatable :: CBeta(:,:)
-
+!
 ! Full canonical orbital energies, including frozen occupied orbitals.
 !
 ! Allocate:
 !   EOrbA(nOrb)
 !   EOrbB(nOrb)
-
-real(kind=wp), allocatable :: EOrbA(:)
-real(kind=wp), allocatable :: EOrbB(:)
-
+!
 ! Correlated occupied and virtual orbital energies.
 !
 ! Allocate:
@@ -126,12 +102,7 @@ real(kind=wp), allocatable :: EOrbB(:)
 !   EVirB = EOrbB(nOccB+1:nOrb)
 !
 ! Zero-sized occupied or virtual spaces are permitted.
-
-real(kind=wp), allocatable :: EOccA(:)
-real(kind=wp), allocatable :: EOccB(:)
-real(kind=wp), allocatable :: EVirA(:)
-real(kind=wp), allocatable :: EVirB(:)
-
+!
 ! Energies in hartree.
 !
 ! EAA, EBB, EAB are signed correlation contributions:
@@ -141,23 +112,16 @@ real(kind=wp), allocatable :: EVirB(:)
 ! EnergyReady must remain false unless evaluation succeeds.
 ! Zero-initialized energies must not be treated as valid results.
 
-real(kind=wp) :: ESCF = Zero
-real(kind=wp) :: EAA = Zero
-real(kind=wp) :: EBB = Zero
-real(kind=wp) :: EAB = Zero
-real(kind=wp) :: ECorr = Zero
-real(kind=wp) :: ETotal = Zero
+integer(kind=iwp) :: iPL = 0, nBas = 0, nFro = 0, nOA = 0, nOB = 0, nOccA = 0, nOccB = 0, nOrb = 0, nSym = 0, nVA = 0, nVB = 0, &
+                     SymFrozen(8) = 0, SymOcc(8,2) = 0
+real(kind=wp) :: DenTol = 1.0e-12_wp, EAA = Zero, EAB = Zero, EBB = Zero, ECorr = Zero, ESCF = Zero, ETotal = Zero
+logical(kind=iwp) :: DoCholesky = .false., EnergyReady = .false., ExplicitFrozen = .false.
+character(len=8) :: ReferenceMethod = ''
+real(kind=wp), allocatable :: CAlpha(:,:), CBeta(:,:), EOccA(:), EOccB(:), EOrbA(:), EOrbB(:), EVirA(:), EVirB(:)
 
-logical(kind=iwp) :: EnergyReady = .false.
-
-public :: nSym, nBas, nOrb, nOccA, nOccB, nFro
-public :: nOA, nOB, nVA, nVB
-public :: iPL, ReferenceMethod, DoCholesky, ExplicitFrozen
-public :: DenTol
-public :: CAlpha, CBeta, EOrbA, EOrbB
-public :: EOccA, EOccB, EVirA, EVirB
-public :: ESCF, EAA, EBB, EAB, ECorr, ETotal, EnergyReady
-public :: UMP2_Clean
+public :: CAlpha, CBeta, DenTol, DoCholesky, EAA, EAB, EBB, ECorr, EnergyReady, EOccA, EOccB, EOrbA, EOrbB, ESCF, ETotal, EVirA, &
+          EVirB, ExplicitFrozen, iPL, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, nSym, nVA, nVB, ReferenceMethod, SymFrozen, &
+          SymOcc, UMP2_Clean
 
 contains
 
@@ -188,6 +152,8 @@ subroutine UMP2_Clean()
   nOccA = 0
   nOccB = 0
   nFro = 0
+  SymFrozen(:) = 0
+  SymOcc(:,:) = 0
 
   nOA = 0
   nOB = 0
@@ -195,7 +161,7 @@ subroutine UMP2_Clean()
   nVB = 0
 
   iPL = 0
-  ReferenceMethod = '        '
+  ReferenceMethod = ''
   DoCholesky = .false.
   ExplicitFrozen = .false.
 

@@ -41,7 +41,7 @@ use Functionals, only: Custom_File, Custom_Func
 use IOBuf, only: lDaRec, nSect
 use Fock_util_global, only: Deco, DensityCheck, Estimate, Update
 use SpinAV, only: Do_SpinAV
-use InfSCF, only: Addc_KSDFT, AddFragments, ALGO, Aufb, C1DIIS, Cho_Aufb, Damping, dmpk, DDnOff, DelThr, DIIS, DIISTh, DltnTh, &
+use InfSCF, only: Addc_KSDFT, AddFragments, ALGO, Aufb, C1DIIS, Cho_Aufb, Damping, DDnOff, DelThr, DIIS, DIISTh, DltnTh, dmpk, &
                   Do_addc, Do_Tw, DoCholesky, DoHLgap, DSCF, DThr, EThr, ExFac, Expand, Falcon, FckAuf, FckAuf, FlipThr, FThr, &
                   HLgap, iAu_ab, iCoCo, iDKeep, indxc, InVec, iPrForm, iPrint, iPrOrb, isHDF5, iStatPRN, Iter2run, IterPrlv, &
                   jPrint, jVOut, kIVO, klockan, kOptim_Max, KSDFT, LKon, Loosen, LstVec, MaxFlip, MiniDn, MSYMON, MxConstr, &
@@ -62,7 +62,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, iArray(32), iAuf, iD, iFroz, iOccu, iOrbi, iPri, iStatus, iSym, j, KeywNo, lthSet_a, lthSet_b, LuCF, &
-                     LuSpool, nOccSet_e, nOccSet_m, Mode(1), nFunc, nnn
+                     LuSpool, Mode(1), nFunc, nnn, nOccSet_e, nOccSet_m
 real(kind=wp) :: dArray(3), Tot_Ml_Charge
 logical(kind=iwp) :: CharSet, Chol, DoTit, FermSet, IfAufChg, lTtl, OccSet, SpinSet, TDen_UsrDef, UHFSet
 character(len=180) :: Key, Line
@@ -522,17 +522,17 @@ do
       UHFSet = .true.
       iCoCo = 1
 
-    case ('IVO ')
+    case ('IVO')
       !>>>>>>>>>>>>> IVO  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       kIvo = 1
 
-    case ('UHF ')
+    case ('UHF')
       !>>>>>>>>>>>>> UHF  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       if (UHFSet) call sysAbendMsg('rdinp','incorrect input','UHF keyword should be placed before others')
       nD = 2
       MiniDn = .false.
 
-    case ('HFC ')
+    case ('HFC')
       !>>>>>>>>>>>>> HFC  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       UHF_HFC = .true.
 
@@ -682,19 +682,19 @@ do
       call Get_F1(2,TemFac)
       call Get_F1(3,TStop)
       if (TStop < Zero) then
-        call WarningMessage(2,'Input Error!; End temperture < 0.0 ')
+        call WarningMessage(2,'Input Error!; End temperture < 0.0')
         call Abend()
       end if
       if (TemFac < Zero) then
-        call WarningMessage(2,'Input Error!; Temperture factor < 0.0 ')
+        call WarningMessage(2,'Input Error!; Temperture factor < 0.0')
         call Abend()
       end if
       if (RTemp < Zero) then
-        call WarningMessage(2,'Input Error!; Start temperature < 0.0 ')
+        call WarningMessage(2,'Input Error!; Start temperature < 0.0')
         call Abend()
       end if
       if (RTemp < TStop) then
-        call WarningMessage(2,'Input Error!; End temperture > start temperature ')
+        call WarningMessage(2,'Input Error!; End temperture > start temperature')
         call Abend()
       end if
 
@@ -751,6 +751,11 @@ do
 
     case ('OFEM')
       !>>>>>>>>>>>>> OFEM <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
+      ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+      if (.not. DoCholesky) then
+        call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+        call Quit_OnUserError()
+      end if
       Do_OFemb = .true.
       Line = Get_Ln(LuSpool)
       call UpCase(Line)
@@ -760,12 +765,12 @@ do
       write(u6,*) '   Orbital-Free Embedding Calculation'
       write(u6,*) '  --------------------------------------'
       if (OFE_KSDFT(1:4) == 'LDTF') then
-        write(u6,*) '    T_nad potential   : Thomas-Fermi    '
+        write(u6,*) '    T_nad potential   : Thomas-Fermi'
       else
         write(u6,*) '    T_nad potential   : ',OFE_KSDFT(1:4)
       end if
       if (KEonly) then
-        write(u6,*) '    Exc_nad potential :  None           '
+        write(u6,*) '    Exc_nad potential :  None'
       else
         write(u6,*) '    Exc_nad potential : ',OFE_KSDFT(6:10)
       end if
@@ -784,7 +789,7 @@ do
       call Get_F1(2,Xsigma)
       if (dFMD+Xsigma < Zero) then
         write(u6,*) ' *** Warning: arguments to DFMD must be nonnegative!'
-        write(u6,*) ' ***          I will take their ABS !!! '
+        write(u6,*) ' ***          I will take their ABS !!!'
         dFMD = abs(dFMD)
         Xsigma = abs(Xsigma)
       end if
@@ -951,7 +956,7 @@ do
       !>>>>>>>>>>>>> SKIP PROP <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       NoProp = .true.
 
-    case ('NOX ')
+    case ('NOX')
       !>>>>>>>>>>>>> NOX  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       ! Debug option: skip exchange in Fock matrix build
       NoExchange = .true.
@@ -1019,7 +1024,7 @@ do
       !>>>>>>>>>>>>> FALC <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       Falcon = .true.
 
-    case ('END ')
+    case ('END')
       !>>>>>>>>>>>>> END  <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       exit
 
@@ -1058,7 +1063,7 @@ end if
 ! Even or odd number of electrons
 
 if (.not. SpinSet) then
-  nnn = int(tot_nuc_charge-tot_charge+half)
+  nnn = int(tot_nuc_charge-tot_charge+Half,kind=iwp)
   if ((nnn/2)*2 /= nnn) iAu_ab = 1
 end if
 
@@ -1083,7 +1088,7 @@ if ((.not. OccSet) .and. (.not. FermSet)) then
   end if
 end if
 if (SpinSet) then
-  nnn = int(Tot_Nuc_Charge-Tot_Charge-iAu_ab+half)
+  nnn = int(Tot_Nuc_Charge-Tot_Charge-iAu_ab+Half,kind=iwp)
   if ((nnn/2)*2 /= nnn) then
     call WarningMessage(2,'Input error!;zSpin inconsistent with number of electrons')
     call Abend()
@@ -1232,10 +1237,10 @@ call Put_iScalar('SCF mode',nD-1)
 
 LKon = (ALGO == 4)
 
-Method = 'RHF-SCF '
-if (nD == 2) Method = 'UHF-SCF '
-if (kIvo /= 0) Method = 'IVO-SCF '
-if (KSDFT /= 'SCF') Method = 'KS-DFT  '
+Method = 'RHF-SCF'
+if (nD == 2) Method = 'UHF-SCF'
+if (kIvo /= 0) Method = 'IVO-SCF'
+if (KSDFT /= 'SCF') Method = 'KS-DFT'
 call Put_cArray('Relax Method',Method,8)
 
 ExFac = Get_ExFac(KSDFT)
@@ -1252,7 +1257,6 @@ call Close_LuSpool(LuSpool)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 contains
 

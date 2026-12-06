@@ -44,6 +44,7 @@
 subroutine Branching_Plane_Update(AGV,DGV,CDV,n,nIter)
 
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -54,7 +55,6 @@ real(kind=wp), intent(inout) :: CDV(n)
 integer(kind=iwp) :: iPrint, iRout, iter
 real(kind=wp) :: alpha, beta, r, xx, yx, yx_xx
 real(kind=wp), allocatable :: x0(:), x1(:)
-real(kind=wp), external :: DDot_
 
 iRout = 31
 iPrint = nPrint(iRout)
@@ -127,7 +127,5 @@ end do
 call mma_deallocate(x1)
 call mma_deallocate(x0)
 if (iPrint >= 6) call RecPrt('CDV',' ',CDV,n,1)
-
-return
 
 end subroutine Branching_Plane_Update

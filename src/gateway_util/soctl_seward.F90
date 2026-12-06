@@ -11,10 +11,12 @@
 
 subroutine SOCtl_Seward(Mamn,nMamn)
 
-use Basis_Info, only: dbsc, icent, iCnttp_Dummy, lant, lmag, lnang, MolWgh, nBas, nBas_Aux, nBas_Frag, nCnttp, nrBas, nrSym, Shells
+use Index_Functions, only: nTri_Elem1
+use Basis_Info, only: dbsc, icent, iCnttp_Dummy, lant, lmag, lnang, MolWgh, nBas, nBas_ABS, nBas_Aux, nBas_Frag, nCnttp, nrBas, &
+                      nrSym, Shells
 use Center_Info, only: dc
 use Symmetry_Info, only: ChOper, iChBas, iChTbl, iOper, iSkip, lBsFnc, lIrrep, nIrrep
-use SOAO_Info, only: iAOtSO, iSOInf, iOffSO, nSOInf, SOAO_Info_Init
+use SOAO_Info, only: iAOtSO, iOffSO, iSOInf, nSOInf, SOAO_Info_Init
 use real_spherical, only: iSphCr, LblCBs, LblSBs
 use Gateway_global, only: Primitive_Pass
 use Sizes_of_Seward, only: S
@@ -33,10 +35,10 @@ integer(kind=iwp) :: i, iAng, iAO, iAtoms, iBas, iBas_Aux, iBas_Frag, iChBs, iCh
                      ixxx, iyy, j, jAO, jCnttp, jComp, jCounter, jIrrep, jOffSO(0:7), jSO, jxxx, k, kComp, kculf, kIrrep, lComp, &
                      lculf, llab, lMax, mc, mdc, mlab, nBasisi, nCore, nExpi, nFCore(0:7), Nr
 real(kind=wp) :: FacN, fact
-logical(kind=iwp) :: IsBasisAE, IsBasisANO, IsBasisUNK, kECP, lFAIEMP, lSkip, output, TstFnc, bType(0:7)
+logical(kind=iwp) :: bType(0:7), IsBasisAE, IsBasisANO, IsBasisUNK, kECP, lFAIEMP, lSkip, output, TstFnc
 character(len=LenIn+8) :: ChTmp
-character(len=8) :: ChTemp
 character(len=60) :: Frmt
+character(len=8) :: ChTemp
 !SVC: the basis ids are tuples (c,n,l,m) with c the center index,
 !     n the shell index, l the angmom value, and m the angmom component.
 !     the angmom components of p are mapped (x,y,z) -> (1,-1,0)
@@ -191,6 +193,7 @@ if (nIrrep /= 1) then
     jSO = 0
     nBas(iIrrep) = 0
     nBas_Aux(iIrrep) = 0
+    nBas_ABS(iIrrep) = 0
     nBas_Frag(iIrrep) = 0
     bType(iIrrep) = .true.
 
@@ -239,7 +242,7 @@ if (nIrrep /= 1) then
 
           ! Pick up the number of occupied orbitals in each shell type.
 
-          List(:) = List_AE
+          List(:) = List_AE(:)
 
           ! Pick up which orbitals should be frozen as default.
 
@@ -290,7 +293,7 @@ if (nIrrep /= 1) then
             if (Shells(iSh)%Prjct) then
               jComp = 2*iAng+1
             else
-              jComp = (iAng+1)*(iAng+2)/2
+              jComp = nTri_Elem1(iAng)
             end if
             if ((nExpi /= 0) .and. (nBasisi /= 0)) then
 
@@ -322,11 +325,16 @@ if (nIrrep /= 1) then
                 if (S%MaxBas(iAng) > 0) iAOtSO(iAO,iIrrep) = jSO+1
                 S%m2Max = max(S%m2Max,nExpi**2)
                 do iCntrc=1,nBasisi
-                  iSO_Tot = iSO_Tot+1
-                  if (Shells(iSh)%Aux) then
+                  ! ABS SOs are not counted: iOffSO must stay the offset of the valence SOs (IndSft2, sorting)
+                  if (.not. Shells(iSh)%ABS) iSO_Tot = iSO_Tot+1
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS) then
                     iSO_Aux = iSO_Aux+1
                     iSO_ = iSO_Aux
-                    nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    if (Shells(iSh)%ABS) then
+                      nBas_ABS(iIrrep) = nBas_ABS(iIrrep)+1
+                    else
+                      nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    end if
                   else if (Shells(iSh)%Frag) then
                     iSO_Frag = iSO_Frag+1
                     iSO_ = iSO_Frag
@@ -390,13 +398,12 @@ if (nIrrep /= 1) then
                   iSOInf(2,iSO_) = iCnt
                   iSOInf(3,iSO_) = iAng
 
-                  if (Shells(iSh)%Aux .or. Shells(iSh)%Frag) cycle
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS .or. Shells(iSh)%Frag) cycle
 
-                  if (.not. Primitive_Pass) then
+                  if (.not. Primitive_Pass) &
                     write(isymunit,'(13(I4,4X))') iSO_,mdc,LVAL(lculf),MVAL(lculf),nIrrep/dc(mdc)%nStab, &
-                      (iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iChbs)*iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))), &
-                       iCo=0,nIrrep/dc(mdc)%nStab-1)
-                  end if
+                                                  (iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iChbs)* &
+                                                   iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))),iCo=0,nIrrep/dc(mdc)%nStab-1)
                   !                                                    *
                   !*****************************************************
                   !                                                    *
@@ -462,7 +469,7 @@ if (nIrrep /= 1) then
 
               end do
             end if
-            kComp = kComp+(iAng+1)*(iAng+2)/2
+            kComp = kComp+nTri_Elem1(iAng)
             kculf = kculf+2*iAng+1
           end do ! iAng
           mc = mc+nIrrep/dc(mdc)%nStab
@@ -531,6 +538,7 @@ else
     jSO = 0
     nBas(iIrrep) = 0
     nBas_Aux(iIrrep) = 0
+    nBas_ABS(iIrrep) = 0
     nBas_Frag(iIrrep) = 0
     bType(iIrrep) = .true.
 
@@ -560,7 +568,7 @@ else
         call ECP_Shells(dbsc(iCnttp)%AtmNr,dbsc(iCnttp)%cPP,list)
         nCore_Sh(0:lmax) = 0
       else
-        List(:) = List_AE
+        List(:) = List_AE(:)
         if (dbsc(iCnttp)%Charge /= Zero) then
           call Freeze_Default(dbsc(iCnttp)%AtmNr,nCore_Sh,lMax)
         else
@@ -584,7 +592,7 @@ else
           LPQ(mdc) = dbsc(iCnttp)%Charge
           LPMM(mdc) = dbsc(iCnttp)%IsMM
           LPA(mdc) = dbsc(iCnttp)%AtmNr
-          LP_Names(mdc) = dc(mdc)%LblCnt(1:LenIn)//'    '
+          LP_Names(mdc) = dc(mdc)%LblCnt(1:LenIn)
         end if
         do iAng=0,dbsc(iCnttp)%nVal-1
           nCore = nCore_Sh(iAng)
@@ -596,7 +604,7 @@ else
             if (Shells(iSh)%Prjct) then
               jComp = 2*iAng+1
             else
-              jComp = (iAng+1)*(iAng+2)/2
+              jComp = nTri_Elem1(iAng)
             end if
             do iComp=1,jComp
               iAO = iAO+1
@@ -626,11 +634,16 @@ else
                 ! Loop over contracted basis functions
 
                 do iCntrc=1,nBasisi
-                  iSO_Tot = iSO_Tot+1
-                  if (Shells(iSh)%Aux) then
+                  ! ABS SOs are not counted: iOffSO must stay the offset of the valence SOs (IndSft2, sorting)
+                  if (.not. Shells(iSh)%ABS) iSO_Tot = iSO_Tot+1
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS) then
                     iSO_Aux = iSO_Aux+1
                     iSO_ = iSO_Aux
-                    nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    if (Shells(iSh)%ABS) then
+                      nBas_ABS(iIrrep) = nBas_ABS(iIrrep)+1
+                    else
+                      nBas_Aux(iIrrep) = nBas_Aux(iIrrep)+1
+                    end if
                   else if (Shells(iSh)%Frag) then
                     iSO_Frag = iSO_Frag+1
                     iSO_ = iSO_Frag
@@ -691,7 +704,7 @@ else
                   iSOInf(2,iSO_) = iCnt
                   iSOInf(3,iSO_) = iAng
 
-                  if (Shells(iSh)%Aux .or. Shells(iSh)%Frag) cycle
+                  if (Shells(iSh)%Aux .or. Shells(iSh)%ABS .or. Shells(iSh)%Frag) cycle
                   write(isymunit,'(13(I4,4X))') iSO,mdc,LVAL(lculf),MVAL(lculf),nIrrep/dc(mdc)%nStab, &
                     (iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iChbs)*iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))), &
                      iCo=0,nIrrep/dc(mdc)%nStab-1)
@@ -711,7 +724,7 @@ else
                   LPQ(mdc) = dbsc(iCnttp)%Charge
                   LPMM(mdc) = dbsc(iCnttp)%IsMM
                   LPA(mdc) = dbsc(iCnttp)%AtmNr
-                  LP_Names(mdc) = dc(mdc)%LblCnt(1:LenIn)//'    '
+                  LP_Names(mdc) = dc(mdc)%LblCnt(1:LenIn)
                   !                                                    *
                   !*****************************************************
                   !                                                    *
@@ -733,7 +746,7 @@ else
               end do
             end do
           end if
-          kComp = kComp+(iAng+1)*(iAng+2)/2
+          kComp = kComp+nTri_Elem1(iAng)
           kculf = kculf+2*iAng+1
         end do
         mc = mc+nIrrep/dc(mdc)%nStab
@@ -786,7 +799,7 @@ else
           if (Shells(iSh)%Prjct) then
             jComp = 2*iAng+1
           else
-            jComp = (iAng+1)*(iAng+2)/2
+            jComp = nTri_Elem1(iAng)
           end if
           do iComp=1,jComp
             iAO = iAO+1
@@ -885,6 +898,5 @@ close(isymunit)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine SOCtl_Seward

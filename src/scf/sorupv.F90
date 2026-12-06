@@ -52,6 +52,7 @@ use LnkLst, only: GetNod, iVPtr, LLDelt, LLdGrd, LLLen, LLy, LstPtr, PutVec, SCF
 use Interfaces_SCF, only: yHx
 use InfSCF, only: HDiag, Iter, IterSO, TimFld
 use SCFFiles, only: LuDel, LuDGd
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -65,9 +66,8 @@ integer(kind=iwp) :: i, inode, ipdel, ipdgd, ipynm1, it, leny, LL1, LL2, Lu1
 real(kind=wp) :: Cpu1, Cpu2, S(6), T(4), Tim1, Tim2, Tim3
 logical(kind=iwp) :: diag, Inverse_H, updy
 character(len=8) :: Mode_Old = ''
-real(kind=wp), allocatable :: SOGrd(:), SODel(:), SOScr(:)
+real(kind=wp), allocatable :: SODel(:), SOGrd(:), SOScr(:)
 real(kind=wp), parameter :: Thr = 1.0e-9_wp
-real(kind=wp), external :: ddot_
 
 if (DDot_(lVec,V,1,V,1) == Zero) then
   W(:) = Zero
@@ -111,7 +111,7 @@ if (Lu1 < 0) then
   call Abend()
 end if
 
-if ((UpTp /= 'BFGS') .and. (UpTp /= 'DFP ')) then
+if ((UpTp /= 'BFGS') .and. (UpTp /= 'DFP')) then
   write(u6,*) 'SOrUpV: Illegal update type',UpTp
   call Abend()
 end if
@@ -260,7 +260,7 @@ do it=iter-iterso+1,iter-2
   write(u6,*) '(S(i),i=1,6)=',(S(i),i=1,6)
 # endif
 
-  if ((Mode_Old == 'DISPBFGS') .or. (Mode_Old == 'GRADDFP ')) then
+  if ((Mode_Old == 'DISPBFGS') .or. (Mode_Old == 'GRADDFP')) then
     if (abs(S(2)) < Thr) then
       S(2) = One
       !S(2) = One+S(1)/Thr
@@ -271,7 +271,7 @@ do it=iter-iterso+1,iter-2
     T(4) = S(1)*S(5)
     T(1) = S(2)*T(2)-S(1)*S(4)
     T(3) = S(2)*T(4)-S(1)*S(6)
-  else if ((Mode_Old == 'DISPDFP ') .or. (Mode_Old == 'GRADBFGS')) then
+  else if ((Mode_Old == 'DISPDFP') .or. (Mode_Old == 'GRADBFGS')) then
     ! DFP update (or BFGS for the Hessian) use
     ! a slightly different and simpler formula
     if (abs(S(2)) < Thr) then
@@ -360,7 +360,7 @@ S(4) = ddot_(lvec,SCF_V(ipynm1)%A,1,V,1)
 write(u6,*) '(S(i),i=1,4)=',(S(i),i=1,4)
 #endif
 
-if ((Mode_Old == 'DISPBFGS') .or. (Mode_Old == 'GRADDFP ')) then
+if ((Mode_Old == 'DISPBFGS') .or. (Mode_Old == 'GRADDFP')) then
   if (abs(S(2)) < Thr) then
     S(2) = One
     !S(2) = One+S(1)/Thr
@@ -372,7 +372,7 @@ if ((Mode_Old == 'DISPBFGS') .or. (Mode_Old == 'GRADDFP ')) then
   T(2) = S(1)*S(3)
   T(1) = S(2)*T(2)-S(1)*S(4)
   !write(u6,*) 'T(:)=',T(:)
-else if ((Mode_Old == 'DISPDFP ') .or. (Mode_Old == 'GRADBFGS')) then
+else if ((Mode_Old == 'DISPDFP') .or. (Mode_Old == 'GRADBFGS')) then
   if (abs(S(2)) < Thr) then
     S(2) = Zero
     S(2) = One/Thr
@@ -405,11 +405,9 @@ W(:) = W(:)+T(1)*SCF_V(ipdel)%A(:)-T(2)*SCF_V(ipynm1)%A(:)
 call mma_deallocate(SOGrd)
 call mma_deallocate(SODel)
 call mma_deallocate(SOScr)
-!
+
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(7) = TimFld(7)+(Cpu2-Cpu1)
-
-return
 
 contains
 

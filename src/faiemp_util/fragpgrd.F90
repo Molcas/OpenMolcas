@@ -31,24 +31,27 @@ use iSD_data, only: iSD
 use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc
 use Symmetry_Info, only: iOper
-use Index_Functions, only: iTri, nTri_Elem1
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
+use BLAS_wrappers, only: dcopy_, dgemm_
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dnrm2_
+#endif
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "grd_interface.fh"
-real(kind=wp) :: C(3), TC(3), B(3), TB(3), Fact
 integer(kind=iwp) :: i, iAng, iBas, iCar, iCent, iCnt, iCnttp, iCurCenter, iCurCnttp, iCurMdc, iDCRT(0:7), iGamma, iLoc, ip, ipA, &
                      ipAxyz, ipB, ipBxyz, ipCxyz, ipF1, ipF1a, ipF2, ipF2a, ipIJ, ipK1, ipK2, ipP1, ipP2, ipQ1, iPrim, ipRxyz, &
                      ipTmp, ipZ1, ipZ2, ipZI1, ipZI2, iS, iSbasis, iSEnd, iShll, iSize, iSlocal, iSstart, iStemp, iStrt, iuvwx(4), &
                      jAng, jBas, jCnt, jCnttp, JndGrd(3,4), jPrim, jS, jSbasis, jShll, jSize, jSlocal, ld, lDCRT, LmbdT, lOp(4), &
                      maxDensSize, mdci, mGrad, mVec, mVecAC, mVecCB, n_Her, nac, ncb, nDAO, nDCRT, nSkal, nVecAC, nVecCB
-logical(kind=iwp) :: JfGrad(3,4), ABeq(3), EnergyWeight
+real(kind=wp) :: B(3), C(3), Fact, TB(3), TC(3)
+logical(kind=iwp) :: ABeq(3), EnergyWeight, JfGrad(3,4)
 logical(kind=iwp), external :: EQ
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ia, ib, iVec
 character(len=80) :: Label
-real(kind=wp), external :: DNrm2_
 #endif
 
 #include "macros.fh"
@@ -88,7 +91,7 @@ write(u6,*) 'Shells()%Frag = ',(Shells(i)%Frag,i=1,10)
 ! density matrix
 maxDensSize = 0
 do iCnttp=1,nCnttp
-  if (dbsc(iCnttp)%nFragType > 0) maxDensSize = max(maxDensSize,dbsc(iCnttp)%nFragDens*(dbsc(iCnttp)%nFragDens+1)/2)
+  if (dbsc(iCnttp)%nFragType > 0) maxDensSize = max(maxDensSize,nTri_Elem(dbsc(iCnttp)%nFragDens))
 end do
 !                                                                      *
 !***********************************************************************
@@ -147,8 +150,11 @@ do iS=1,nSkal
       call TriPrt('Energy weighted fragment dens',' ',Array,dbsc(iCurCnttp)%nFragDens)
 #     endif
       ! include the minus sign of -2eta_i
-      call DScal_(dbsc(iCurCnttp)%nFragDens*(dbsc(iCurCnttp)%nFragDens+1)/2,-One,Array,1)
-      if (maxDensSize < dbsc(iCurCnttp)%nFragDens*(dbsc(iCurCnttp)%nFragDens+1)/2) stop 'maxIJSize'
+      Array(1:nTri_Elem(dbsc(iCurCnttp)%nFragDens)) = -Array(1:nTri_Elem(dbsc(iCurCnttp)%nFragDens))
+      if (maxDensSize < nTri_Elem(dbsc(iCurCnttp)%nFragDens)) then
+        write(u6,*) 'maxIJSize'
+        call Abend()
+      end if
     end if
   end if
   !write(u6,*) '  iShll,iAng,mdci,iCnttp,iCurMdc,iCurCnttp',iShll,iAng,mdci,iCnttp,iCurMdc,iCurCnttp
@@ -157,8 +163,8 @@ do iS=1,nSkal
   ! extra derivative stuff
   iuvwx(3) = dc(mdci)%nStab
   iuvwx(4) = dc(mdci)%nStab
-  JndGrd(:,1:2) = IndGrd
-  JfGrad(:,1:2) = IfGrad
+  JndGrd(:,1:2) = IndGrd(:,:)
+  JfGrad(:,1:2) = IfGrad(:,:)
 
   JfGrad(:,3:4) = .false.
   ! always equivalent of pChrg's
@@ -254,8 +260,8 @@ do iS=1,nSkal
 
       !*** Effective center and exponent
 
-      call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,iPrim,Alpha,Shells(iShll)%Exp)
-      call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,iPrim,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+      call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,iPrim,Alpha,Shells(iShll)%Expn)
+      call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,iPrim,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
       !*** Overlap and derivative
 
@@ -330,8 +336,8 @@ do iS=1,nSkal
 
       !*** Effective center and exponent
 
-      call ZXia(Array(ipZ2),Array(ipZI2),jPrim,nBeta,Shells(jShll)%Exp,Beta)
-      call SetUp1(Shells(jShll)%Exp,jPrim,Beta,nBeta,TB,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+      call ZXia(Array(ipZ2),Array(ipZI2),jPrim,nBeta,Shells(jShll)%Expn,Beta)
+      call SetUp1(Shells(jShll)%Expn,jPrim,Beta,nBeta,TB,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
       !*** Overlap and derivative
 

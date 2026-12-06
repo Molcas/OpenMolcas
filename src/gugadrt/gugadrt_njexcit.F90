@@ -23,7 +23,7 @@ integer(kind=iwp) :: i, idxref, inm, itexcit(n_ref), ival, kp
 kp = k0
 do idxref=1,n_ref
   call upacknod(indjk,idxref,ival,nextbit,iextbit,ljk)
-  if (jstep == 1 .or. jstep == 2) then
+  if ((jstep == 1) .or. (jstep == 2)) then
     if (iref_occ(kp+1,idxref) == 0) ival = ival+1
   end if
   if (jstep == 3) then
@@ -47,7 +47,5 @@ else
     end do
   end if
 end if
-
-return
 
 end subroutine gugadrt_njexcit

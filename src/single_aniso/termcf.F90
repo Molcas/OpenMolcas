@@ -37,6 +37,7 @@ subroutine termCF(ANGMOM,AMFI,ESFS,ldimcf,d,maxes2,iopt,nlanth,iprint)
 use wigner_util, only: wcg_real
 use Constants, only: One, Two, Half
 #endif
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne, Onei, auTocm
 use Definitions, only: wp, iwp, u6
@@ -302,8 +303,8 @@ select case (nlanth)
 end select
 tL = real(lDIMcf-1,kind=wp)*Half
 ML = lDIMcf
-MS = nint(Two*tS+One)
-MJ = nint(Two*tJ+One)
+MS = nint(Two*tS+One,kind=iwp)
+MJ = nint(Two*tJ+One,kind=iwp)
 
 !write(u6,*) 'nlanth=',nlanth,'  S,  L,  J =',tS,tL,tJ,' MS, ML, MJ =',MS,ML,MJ
 
@@ -377,8 +378,7 @@ end do
 write(u6,*) 'MJ ->  (1,16), (2,15), (3,14), (4,13), (5,12), (6,11), (7,10), (8,9)'
 do iLS=1,nLS
   write(u6,'(A,i2,F6.1,16(2F8.4,2x))') 'iCAS,MS: ',irootL(iLS),real(ibasS(iLS),kind=wp)*Half,CfC(1,iLS),CfC(MJ,iLS),CfC(2,iLS), &
-                                       CfC(MJ-1,iLS),CfC(3,iLS),CfC(MJ-2,iLS),CfC(4,iLS),CfC(MJ-3,iLS) !,CfC(5,iLS),CfC(MJ-4,iLS), &
-                                       !CfC(6,iLS),CfC(MJ-5,iLS),CfC(7,iLS),CfC(MJ-6,iLS),CfC(8,iLS),CfC(MJ-7,iLS)
+                                       CfC(MJ-1,iLS),CfC(3,iLS),CfC(MJ-2,iLS),CfC(4,iLS),CfC(MJ-3,iLS)
 end do
 #endif
 
@@ -399,7 +399,5 @@ call mma_deallocate(BNC)
 call mma_deallocate(BNS)
 call mma_deallocate(Bstev)
 call mma_deallocate(Akq)
-
-return
 
 end subroutine termCF

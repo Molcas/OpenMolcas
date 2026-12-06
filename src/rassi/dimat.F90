@@ -19,8 +19,9 @@
 
 subroutine DIMAT(CMO1,CMO2,DINAO)
 
-use rassi_data, only: NCMO, NBSQ, NBASF, NISH, NOSH
+use rassi_data, only: NBASF, NBSQ, NCMO, NISH, NOSH
 use Symmetry_Info, only: nIrrep
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
 

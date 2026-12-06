@@ -28,7 +28,7 @@ use Basis_Info, only: dbsc, Gaussian_Type, iCnttp_Dummy, mGaussian_Type, nCnttp,
 use Center_Info, only: dc
 use Gateway_global, only: Primitive_Pass
 use DKH_Info, only: DKroll
-use Index_Functions, only: nTri3_Elem1, nTri_Elem1
+use Index_Functions, only: nTri_Elem1, nTri3_Elem1
 use NDDO, only: oneel_NDDO
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, rys2d_kernel, tval_kernel
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -79,8 +79,8 @@ iAnga(1) = la
 iAnga(2) = lb
 iAnga(3) = lc
 iAnga(4) = ld
-Coora(:,1) = A
-Coora(:,2) = RB
+Coora(:,1) = A(:)
+Coora(:,2) = RB(:)
 Coori(:,1:2) = Coora(:,1:2)
 mabMin = nTri3_Elem1(max(la,lb)-1)
 mabMax = nTri3_Elem1(la+lb)-1
@@ -98,9 +98,9 @@ call mHrr(la,lb,nFLOP,nMem)
 ! Find center to accumulate angular momentum on. (HRR)
 
 if (la >= lb) then
-  CoorAC(:,1) = A
+  CoorAC(:,1) = A(:)
 else
-  CoorAC(:,1) = RB
+  CoorAC(:,1) = RB(:)
 end if
 
 ! Modify Zeta if the two-electron code will be used!
@@ -108,7 +108,7 @@ end if
 call mma_allocate(rKappa_mod,nZeta,label='rKappa_mod')
 
 if ((Nuclear_Model == Gaussian_Type) .or. (Nuclear_Model == mGaussian_Type)) then
-  rKappa_mod(:) = rKappa(:)*(TwoP54/Zeta)
+  rKappa_mod(:) = rKappa(:)*(TwoP54/Zeta(:))
 else
   rKappa_mod(:) = rKappa(:)
 end if
@@ -156,11 +156,11 @@ do kCnttp=1,nCnttp
       ! switch (only two center NA matrix...)
       if (No3Cnt .and. (.not. (EQ(A,TC) .or. EQ(RB,TC)))) cycle
       ! switch
-      CoorAC(:,2) = TC
-      Coori(:,3) = TC
-      Coori(:,4) = TC
-      Coora(:,3) = TC
-      Coora(:,4) = TC
+      CoorAC(:,2) = TC(:)
+      Coori(:,3) = TC(:)
+      Coori(:,4) = TC(:)
+      Coora(:,3) = TC(:)
+      Coora(:,4) = TC(:)
       !                                                                *
       !*****************************************************************
       !                                                                *
@@ -213,8 +213,8 @@ do kCnttp=1,nCnttp
           mcdMin = nTri3_Elem1(2+ld-1)
           mcdMax = nTri3_Elem1(2+ld)-1
           ! tweak the pointers
-          ipOff = 1+nZeta*(la+1)*(la+2)/2*(lb+1)*(lb+2)/2
-          mArr = nArr-(la+1)*(la+2)/2*(lb+1)*(lb+2)/2
+          ipOff = 1+nZeta*nTri_Elem1(la)*nTri_Elem1(lb)
+          mArr = nArr-nTri_Elem1(la)*nTri_Elem1(lb)
           call Rys(iAnga,nT,Zeta,ZInv,nZeta,[Eta],[EInv],1,P,nZeta,TC,1,rKappa_mod,[rKappcd],Coori,Coora,CoorAC,mabMin,mabMax, &
                    mcdMin,mcdMax,Array(ipOff),mArr*nZeta,TERI,ModU2,vCff2D,vRys2D,NoSpecial)
           iAnga(3) = 0

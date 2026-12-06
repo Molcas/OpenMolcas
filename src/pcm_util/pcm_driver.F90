@@ -11,6 +11,7 @@
 
 subroutine PCM_Driver(DMat,V,Q,nTs)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -29,7 +30,5 @@ call dgemm_('N','N',2,nTs,nTs,One,V,2,DMat,nTs,Zero,Q,2)
 !do i=1,nTs   ! yma delete later
 !  write(u6,*) ' == V(2,iTs) diff == ',i,V(2,i)
 !end do
-
-return
 
 end subroutine PCM_Driver

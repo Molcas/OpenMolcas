@@ -101,6 +101,5 @@ call mma_deallocate(TR)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Reset_ThrGrd

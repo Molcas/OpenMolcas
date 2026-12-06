@@ -22,6 +22,7 @@ use Symmetry_Info, only: iOper, nIrrep
 use Slapaf_Info, only: AtomLbl, dMass
 use PrintLevel, only: nPrint
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -66,7 +67,6 @@ do ixyz=1,nCent
   nPar2 = index(Label,')')
   iPhase = 0
   if ((nPar1 /= 0) .and. (nPar2 /= 0)) then
-    AtName = '    '
     AtName = Label(1:nPar1-1)
     Oper = Label(nPar1+1:nPar2-1)
     call UpCase(Oper)
@@ -83,16 +83,15 @@ do ixyz=1,nCent
     if (i == 0) then
       call WarningMessage(2,'Error in Cllclt')
       write(u6,*) '*********** ERROR ***********'
-      write(u6,*) ' Undefined symmetry operator '
+      write(u6,*) ' Undefined symmetry operator'
       write(u6,*) '*****************************'
       write(u6,*) ' ',Oper
       write(u6,*)
       call Quit_OnUserError()
     end if
   else if ((nPar1 == 0) .and. (nPar2 == 0)) then
-    AtName = '    '
     AtName = Strng(iFrst:iEnd)
-    Oper = ' '
+    Oper = ''
   else
     call WarningMessage(2,'Error in Cllclt')
     write(u6,*) '********** ERROR **********'
@@ -112,7 +111,7 @@ do ixyz=1,nCent
   if (jsAtom == 0) then
     call WarningMessage(2,'Error in Cllclt')
     write(u6,*) '********** ERROR **********'
-    write(u6,*) ' Unrecognizable atom label '
+    write(u6,*) ' Unrecognizable atom label'
     write(u6,*) ' ',trim(AtName)
     write(u6,*) '***************************'
     write(u6,*)
@@ -141,19 +140,19 @@ call RecPrt(' Coordinates',' ',xyz,3,nCent)
 !                                                                      *
 ! Process the internal coordinate
 
-if (Typ == 'X     ') then
+if (Typ == 'X') then
   Val = xyz(1,1)
   Temp(:,:) = Zero
   Temp(1,1) = One
   if (lWrite) write(u6,'(1X,A,A,2X,F10.4,A)') Lbl,' : x-component=',Val,'/ bohr'
   Deg = D_Cart(Ind(1,1),nIrrep)
-else if (Typ == 'Y     ') then
+else if (Typ == 'Y') then
   Val = xyz(2,1)
   Temp(:,:) = Zero
   Temp(2,1) = One
   if (lWrite) write(u6,'(1X,A,A,2X,F10.4,A)') Lbl,' : y-component=',Val,'/ bohr'
   Deg = D_Cart(Ind(1,1),nIrrep)
-else if (Typ == 'Z     ') then
+else if (Typ == 'Z') then
   Val = xyz(3,1)
   Temp(:,:) = Zero
   Temp(3,1) = One
@@ -170,10 +169,10 @@ else if (Typ == 'LBEND2') then
   call CoSys(xyz,Axis,Perp_Axis)
   call LBend(xyz,nCent,Val,Temp,lWrite,Lbl,Dummy,ldB,Axis,Perp_Axis(1,2),.true.)
   Deg = D_Bend(Ind(1:3,1),Ind(1:3,2),nIrrep)
-else if (Typ == 'BEND  ') then
+else if (Typ == 'BEND') then
   call Bend(xyz,nCent,Val,Temp,lWrite,lWarn,Lbl,Dummy,ldB)
   Deg = D_Bend(Ind(1:3,1),Ind(1:3,2),nIrrep)
-else if (Typ == 'TRSN  ') then
+else if (Typ == 'TRSN') then
   call Trsn(xyz,nCent,Val,Temp,lWrite,lWarn,Lbl,Dummy,ldB)
   Deg = D_Trsn(Ind(1:4,1),Ind(1:4,2),nIrrep)
 else if (Typ == 'OUTOFP') then
@@ -246,7 +245,5 @@ call dGeMV_('N',3*nAtom,3*nCent,One,TMtrx,3*nAtom,Temp,1,Zero,Vector,1)
 call RecPrt('TMtrx',' ',TMtrx,3*nAtom,3*nCent)
 call RecPrt(' symmetry adapted vector',' ',Vector,3,nAtom)
 #endif
-
-return
 
 end subroutine Cllct

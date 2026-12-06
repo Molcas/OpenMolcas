@@ -153,6 +153,4 @@ end if
 call mma_Deallocate(Ener)
 call mma_Deallocate(Grads)
 
-return
-
 end subroutine Process_Gradients

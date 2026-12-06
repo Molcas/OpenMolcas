@@ -53,19 +53,19 @@ integer(kind=iwp) :: i, iAIMP, iAng, iDominantSet, iEnd, iErr, iFlgOne, iFrst, i
                      iValSh, j, j1, j2, jNow, jPrSh, jValSh, lAng, lUnit, LUQRP, mCGTO(0:iTabMx), mDel, mSOC, mVal, nAdded, nAIMP, &
                      nCGTO(0:iTabMx), nCntrc, nEorb, nPrim, nProj, Nwords
 real(kind=wp) :: Coeff, RatioThres
+logical(kind=iwp) :: Cart(0:iTabMx), Found, Hit, IfTest, inLn1, inLn2, inLn3, isEorb, isFock, UnContracted
 character(len=263) :: Filename
 character(len=256) :: Basis_Lib, DirName
 character(len=180) :: Line
-character(len=80) :: Atom, Filenm, bType
+character(len=80) :: Atom, bType, Filenm
 character(len=24) :: Words(2)  ! CGGn
 character(len=20) :: MPLbl
-logical(kind=iwp) :: Cart(0:iTabMx), Found, Hit, IfTest, inLn1, inLn2, inLn3, isEorb, isFock, UnContracted
 real(kind=wp), allocatable :: ExpMerged(:), Temp(:,:)
+character(len=*), parameter :: DefNm = 'basis_library', &
+                               KWord(18) = ['END ','VALE','CORE','EXTE','EXCH','1STO','NOPA','NOP1','NOP2','NOP3','NOPF','RESC', &
+                                            'RA0H','RA0F','RAIH','MIXE','SOC ','DKSO']
 integer(kind=iwp), external :: Lbl2Nr, StrnLn
 character(len=180), external :: Get_Ln
-character(len=*), parameter :: DefNm = 'basis_library'
-character(len=*), parameter :: KWord(18) = ['END ','VALE','CORE','EXTE','EXCH','1STO','NOPA','NOP1','NOP2','NOP3','NOPF','RESC', &
-                                            'RA0H','RA0F','RAIH','MIXE','SOC ','DKSO']
 
 !                                                                      *
 !***********************************************************************
@@ -149,7 +149,7 @@ else
   Ref(2) = ''
   Hit = .true.
   call Decode(BSLBl(1:80),bType,2,Hit)
-  Basis_Lib = ' '
+  Basis_Lib = ''
   i = 1
   Basis_Lib = DefNm
   call Find_Basis_Set(Basis_Lib,' ',' ')
@@ -277,18 +277,18 @@ do iAng=0,lAng
     Shells(iShll)%Transf = .false.
     Shells(iShll)%Prjct = .false.
   end if
-  call mma_allocate(Shells(iShll)%Exp,nPrim,Label='Exp')
+  call mma_allocate(Shells(iShll)%Expn,nPrim,Label='Exp')
   ! Read gaussian exponents
   if (nPrim > 0) then
     if (IfTest) write(u6,*) 'Read gaussian exponents'
-    call Read_v(lUnit,Shells(iShll)%Exp,1,nPrim,1,Ierr)
+    call Read_v(lUnit,Shells(iShll)%Expn,1,nPrim,1,Ierr)
     if (Ierr /= 0) then
       call WarningMessage(2,'GetBS: Error while reading the exponents')
       call Quit_OnUserError()
     end if
     if (IfTest) write(u6,*) 'Done with exponents'
   end if
-  if (iPrint >= 99) call RecPrt(' Exponents',' ',Shells(iShll)%Exp,nPrim,1)
+  if (iPrint >= 99) call RecPrt(' Exponents',' ',Shells(iShll)%Expn,nPrim,1)
 
   ! Storage of coefficients for both contracted and uncontracted case.
 
@@ -366,7 +366,7 @@ do iAng=0,lAng
 
     ! Order the exponents
 
-    call OrdExp1(nPrim,Shells(iShll)%Exp,mCGTO(iAng),Temp)
+    call OrdExp1(nPrim,Shells(iShll)%Expn,mCGTO(iAng),Temp)
 
     ! identify the presence of added polarization and diffusse functions;
     nAdded = 0
@@ -429,7 +429,7 @@ do iAng=0,lAng
 
   ! Order the exponents
 
-  call OrdExp(nPrim,Shells(iShll)%Exp,nCntrc,Shells(iShll)%Cff_c)
+  call OrdExp(nPrim,Shells(iShll)%Expn,nCntrc,Shells(iShll)%Cff_c)
   if (nPrim*nCntrc /= 0) mVal = mVal+1
 
   ! Decontract if integrals required in the primitive basis
@@ -454,8 +454,8 @@ do iAng=0,lAng
     ! the radial overlap.
 
     if (.not. UnNorm) then
-      call Nrmlz(Shells(iShll)%Exp,nPrim,Shells(iShll)%Cff_c,nCntrc,iAng)
-      call Nrmlz(Shells(iShll)%Exp,nPrim,Shells(iShll)%Cff_p,nPrim,iAng)
+      call Nrmlz(Shells(iShll)%Expn,nPrim,Shells(iShll)%Cff_c,nCntrc,iAng)
+      call Nrmlz(Shells(iShll)%Expn,nPrim,Shells(iShll)%Cff_p,nPrim,iAng)
     end if
 
     if (iPrint >= 99) then
@@ -521,23 +521,13 @@ end do
 if (mVal == 0) dbsc(nCnttp)%nVal = 0
 !***********************************************************************
 !
-! If PAM basis set read the potentials and coefficient!
+! Switch from the library to the standard input if the rest of the
+! basis set is given there.
 
 if (inLn2 .and. (.not. inLn1)) then
   if (IfTest) write(u6,*) ' Close library and start to read from standard input'
   close(lUnit)
   lUnit = u5
-end if
-if (index(BSLBl,'.PAM.') /= 0) then
-  if (IfTest) write(u6,*) ' Process PAM'
-  dbsc(nCnttp)%lPAM2 = .true.
-  if (iPrint >= 99) write(u6,*) ' Start reading PAMs'
-  call GetPAM(lUnit,nCnttp)
-
-  if (inLn3 .and. (.not. inLn2)) then
-    close(lUnit)
-    lUnit = u5
-  end if
 end if
 !***********************************************************************
 !
@@ -623,8 +613,8 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
           iShll = iShll+1
           if (iShll > size(Shells)) call Extend_Shells()
           jValSh = jValSh+1
-          call mma_allocate(Shells(iShll)%Exp,Shells(jValSh)%nExp,Label='Exp')
-          Shells(iShll)%Exp(:) = Shells(jValSh)%Exp(:)
+          call mma_allocate(Shells(iShll)%Expn,Shells(jValSh)%nExp,Label='Exp')
+          Shells(iShll)%Expn(:) = Shells(jValSh)%Expn(:)
           Shells(iShll)%nExp = Shells(jValSh)%nExp
           Shells(iShll)%nBasis = 0
         end do
@@ -644,8 +634,8 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
           iShll = iShll+1
           if (iShll > size(Shells)) call Extend_Shells()
           jPrSh = jPrSh+1
-          call mma_allocate(Shells(iShll)%Exp,Shells(jPrSh)%nExp,Label='Exp')
-          Shells(iShll)%Exp(:) = Shells(jPrSh)%Exp(:)
+          call mma_allocate(Shells(iShll)%Expn,Shells(jPrSh)%nExp,Label='Exp')
+          Shells(iShll)%Expn(:) = Shells(jPrSh)%Expn(:)
           Shells(iShll)%nExp = Shells(jPrSh)%nExp
           Shells(iShll)%nBasis = 0
         end do
@@ -667,12 +657,12 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
           if (iShll > size(Shells)) call Extend_Shells()
           Line = Get_Ln(lUnit)
           call Get_i1(1,nPrim)
-          call mma_allocate(Shells(iShll)%Exp,nPrim,Label='Exp')
+          call mma_allocate(Shells(iShll)%Expn,nPrim,Label='Exp')
           Shells(iShll)%nExp = nPrim
           Shells(iShll)%nBasis = 0
 
           if (nPrim > 0) then
-            call read_v(lUnit,Shells(iShll)%Exp,1,nPrim,1,Ierr)
+            call read_v(lUnit,Shells(iShll)%Expn,1,nPrim,1,Ierr)
             if (Ierr /= 0) then
               call WarningMessage(2,'GetBS: Error reading SRO exponents')
               call Quit_OnUserError()
@@ -810,17 +800,17 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
 
             iDominantSet = 2
             call mma_allocate(ExpMerged,Shells(jPrSh)%nExp+Shells(jValSh)%nExp,Label='ExpMerged')
-            call MergeBS(Shells(jPrSh)%Exp,Shells(jPrSh)%nExp,Shells(jValSh)%Exp,Shells(jValSh)%nExp,ExpMerged,Shells(iShll)%nExp, &
-                         RatioThres,iDominantSet)
-            call mma_allocate(Shells(iShll)%Exp,Shells(iShll)%nExp,Label='Exp')
-            Shells(iShll)%Exp(:) = ExpMerged(1:Shells(iShll)%nExp)
+            call MergeBS(Shells(jPrSh)%Expn,Shells(jPrSh)%nExp,Shells(jValSh)%Expn,Shells(jValSh)%nExp,ExpMerged, &
+                         Shells(iShll)%nExp,RatioThres,iDominantSet)
+            call mma_allocate(Shells(iShll)%Expn,Shells(iShll)%nExp,Label='Exp')
+            Shells(iShll)%Expn(:) = ExpMerged(1:Shells(iShll)%nExp)
             call mma_deallocate(ExpMerged)
 
           else
 
             Shells(iShll)%nExp = Shells(jValSh)%nExp
-            call mma_allocate(Shells(iShll)%Exp,Shells(iShll)%nExp,Label='Exp')
-            Shells(iShll)%Exp(:) = Shells(jValSh)%Exp(:)
+            call mma_allocate(Shells(iShll)%Expn,Shells(iShll)%nExp,Label='Exp')
+            Shells(iShll)%Expn(:) = Shells(jValSh)%Expn(:)
 
           end if
 
@@ -853,13 +843,13 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
             dbsc(nCnttp)%kDel(iAng) = mDel
             if (IfTest) write(u6,*) 'nPrim = ',nPrim,' nCntrc = ',nCntrc
             if (IfTest) write(u6,*) 'nDeleted = ',mDel
-            call mma_allocate(Shells(iShll)%Exp,nPrim,Label='Exp')
+            call mma_allocate(Shells(iShll)%Expn,nPrim,Label='Exp')
             Shells(iShll)%nExp = nPrim
             Shells(iShll)%nBasis = nCntrc
             if (IfTest) write(u6,*) 'getBS: ishll,nCntrc',ishll,nCntrc
             if (IfTest) write(u6,'(A)') ' Reading Exponents'
-            if (nPrim > 0) call Read_v(lUnit,Shells(iShll)%Exp,1,nPrim,1,ierr)
-            if (IfTest) call RecPrt('Exponents',' ',Shells(iShll)%Exp,1,nPrim)
+            if (nPrim > 0) call Read_v(lUnit,Shells(iShll)%Expn,1,nPrim,1,ierr)
+            if (IfTest) call RecPrt('Exponents',' ',Shells(iShll)%Expn,1,nPrim)
             call mma_allocate(Shells(iShll)%Cff_c,nPrim,nCntrc,2,Label='Cff_c')
             call mma_allocate(Shells(iShll)%pCff,nPrim,nCntrc,Label='pCff')
             Shells(iShll)%nBasis = nCntrc
@@ -909,8 +899,6 @@ end if
 
 lAng = max(lAng,nProj,nAIMP)
 if (.not. inLn3) close(lUnit)
-
-return
 
 contains
 

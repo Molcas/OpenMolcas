@@ -27,6 +27,8 @@ subroutine RotTranRem(Sinv,S,Mass,AtCoord,NumOfAt,NumInt)
 !    Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1995.
 
+use LinAlg, only: Dool_MULA
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, uToau
 use Definitions, only: wp, iwp
@@ -92,7 +94,7 @@ end do
 ! Scale with the mass of the atom.
 n = 3*NumOfAt
 call mma_allocate(AmatMass,n,nFree,label='AmatMass')
-AmatMass(:,:) = Amat
+AmatMass(:,:) = Amat(:,:)
 !PAM04: Replace the following code section...
 !do i=1,nFree
 !  Acol => AmatMass(:,i)
@@ -139,7 +141,7 @@ call DGEMM_('N','N',3*NumOfAt,NumInt,nFree,One,Amat,3*NumOfAt,Temp1,nFree,Zero,S
 call mma_deallocate(Amat)
 call mma_deallocate(Temp1)
 
-Sinv(:,:,:) = Sinv-Stemp
+Sinv(:,:,:) = Sinv(:,:,:)-Stemp(:,:,:)
 
 call mma_deallocate(Stemp)
 

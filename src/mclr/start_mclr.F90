@@ -30,6 +30,8 @@ use PCM_grad, only: do_RF, PCM_grad_init, PCM_mod_ERASSCF, PrepPCM
 use rctfld_module, only: iCharge_Ref, NonEQ_Ref, PCM
 !use DWSol, only: DWSCF_init
 use ISRotation, only: InvEne, InvSCF, InvSol
+use Cho_Prec_MCLR_Mod, only: CHO_Prec_MCLR
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -202,7 +204,7 @@ call StPert()
 ! With Cholesky there is no other choice than computing some
 ! integrals used for the preconditioner
 
-if (NewCho) call cho_prec_mclr(CMO,nIsh,nASh,LuAChoVec,LuChoInt)
+if (NewCho) call CHO_Prec_MCLR(CMO,size(CMO),nIsh,nAsh,nOrb,LuChoInt)
 
 !----------------------------------------------------------------------*
 !     exit                                                             *

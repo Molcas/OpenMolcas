@@ -13,6 +13,7 @@ subroutine mc0c1at3b(rowa,cola,rowb,colb,rowc,colc,row,isum,col,a,b,c)
 ! C= A(T)*B
 
 use ccsd_global, only: mhkey
+use BLAS_wrappers, only: dgemm_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -36,7 +37,5 @@ else
   end do
 
 end if
-
-return
 
 end subroutine mc0c1at3b

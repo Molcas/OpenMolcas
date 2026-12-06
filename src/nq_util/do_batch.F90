@@ -34,6 +34,11 @@ use nq_Info, only: Dens_a1, Dens_a2, Dens_b1, Dens_b2, Dens_I, Dens_t1, Dens_t2,
                    meta_GGA_type1, meta_GGA_type2, mRad, NASHT, ndc, nOrbt, nPot1, NQ_Direct, Off, On, Packing, T_Y, Tau_I
 use Index_Functions, only: nTri_Elem1
 use DFT_Functionals, only: DFT_FUNCTIONAL
+!#define _ANALYSIS_
+#ifdef _ANALYSIS_
+use BLAS_wrappers, only: idamax_
+#endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, RtoB
@@ -44,8 +49,8 @@ integer(kind=iwp), intent(in) :: mGrid, nlist_s, list_s(2,nlist_s), List_Exp(nli
                                  nFckDim, nFckInt, mAO, nD, nP2_ontop, nMOs, nGrad, ndRho_dR, nGrad_Eff, iNQ, nTmpPUVX
 real(kind=wp), intent(inout) :: Func, FckInt(nFckInt,nFckDim), TabMO(mAO,mGrid,nMOs), Grad(nGrad), EG_OT(nTmpPUVX), &
                                 PDFTPot1(nPot1), PDFTFocI(nPot1), PDFTFocA(nPot1)
-real(kind=wp), intent(out) :: TabSO(mAO,mGrid,nMOs)
 logical(kind=iwp), intent(in) :: Do_MO, Do_Grad
+real(kind=wp), intent(out) :: TabSO(mAO,mGrid,nMOs)
 integer(kind=iwp) :: i1, i2, iAdd, iAng, iAO, iBas, iBas_Eff, iBfn, iBfn_e, iBfn_s, iCmp, iCnt, iCnttp, iDrv, iGrid, iList_s, &
                      IndAO1, Indi, ipRadial, iPrim, iPrim_Eff, ipx, ipxyz, ipy, ipz, iR, ish, iShll, iSkal, iSkip, iSO1, jBfn, &
                      jlist_s, kBfn, mData, mdci, mRho, mTabAO, nBfn, nByte, nCMO, nData, nDrv, nForm, nPMO3p, nTerm, nxyz, &
@@ -57,8 +62,7 @@ real(kind=wp), allocatable :: MOs(:,:), MOx(:,:), MOy(:,:), MOz(:,:), P2_ontop_d
                               P2MOCubey(:,:), P2MOCubez(:,:), RhoA(:,:), RhoI(:,:), TabAO_Tmp(:)
 ! MOs,MOx,MOy and MOz are for active MOs.
 ! MOas is for all MOs.
-real(kind=wp), external :: Comp_d, Compute_Rho, Compute_Grad, Compute_Tau
-real(kind=wp), external :: DDot_
+real(kind=wp), external :: Comp_d, Compute_Grad, Compute_Rho, Compute_Tau
 
 !                                                                      *
 !***********************************************************************
@@ -150,7 +154,6 @@ else
   Mem(:) = Zero
   ipxyz = 1
 
-!# define _ANALYSIS_
 # ifdef _ANALYSIS_
   Thr = T_Y
   write(u6,*)
@@ -224,7 +227,7 @@ else
     ! Evaluate AOs at RA
 
     call AOEval(iAng,mGrid,Grid,Mem(ipxyz),RA,Shells(iShll)%Transf,RSph(ipSph(iAng)),nTri_Elem1(iAng),iCmp,Angular,nTerm,nForm, &
-                T_Y,mRad,iPrim,iPrim_Eff,Shells(iShll)%Exp,Mem(ipRadial),iBas_Eff,Shells(iShll)%pCff(1,iBas-iBas_Eff+1), &
+                T_Y,mRad,iPrim,iPrim_Eff,Shells(iShll)%Expn,Mem(ipRadial),iBas_Eff,Shells(iShll)%pCff(1,iBas-iBas_Eff+1), &
                 TabAO(:,:,iBfn_s:),mAO,px,py,pz,ipx,ipy,ipz)
 #   ifdef _ANALYSIS_
     ix = iDAMax_(mAO*mGrid*iBas_Eff*iCmp,TabAO_Pack(iOff),1)
@@ -536,8 +539,6 @@ end if
 !                                                                      *
 call Terminate()
 
-return
-
 contains
 
 subroutine Terminate()
@@ -557,7 +558,7 @@ end subroutine Terminate
 subroutine Spectre(SMax)
 
   real(kind=wp), intent(out) :: SMax
-  integer(kind=iwp) :: iGrid, iAO
+  integer(kind=iwp) :: iAO, iGrid
 
   SMax = Zero
   do iGrid=1,mGrid

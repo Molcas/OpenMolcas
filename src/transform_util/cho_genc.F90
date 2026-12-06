@@ -47,6 +47,7 @@ subroutine Cho_GenC(iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddCou,LenCou,LenEx)
 use Cho_Tra, only: IfTest, nAsh, nIsh, nOrb, nSsh, SubBlocks
 use MkSubs, only: MkCouSB11, MkCouSB21, MkCouSB22, MkCouSB31, MkCouSB32, MkCouSB33
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -249,7 +250,5 @@ end do
 !-----------------------------------------------------------------------
 !IfTest = .False.
 !-----------------------------------------------------------------------
-
-return
 
 end subroutine Cho_GenC

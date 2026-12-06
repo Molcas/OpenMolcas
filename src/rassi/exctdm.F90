@@ -19,6 +19,7 @@ use frenkel_global_vars, only: doexch, eNucB, iTyp, labb, VNucB
 use Cntrl, only: MLTPLT, NSTATE
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: CHFRACMEM, NASHT, NBASF, NCMO, NTDMAB, NTDMZZ
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
@@ -32,14 +33,13 @@ real(kind=wp), intent(out) :: TDMAB(NTDMAB), TDMZZ(NTDMZZ), TSDMAB(NTDMAB), TSDM
 integer(kind=iwp), intent(out) :: iRC
 integer(kind=iwp), intent(in) :: istate, jstate
 integer(kind=iwp) :: I, INTEG, IPNB, J, LuT, m(1), n(1), nbas_A(1), nbas_B(1), nbas_tot(1), NNLTD, run
-type(DSBA_Type) :: DLT(1), Salpha(1), Sbeta(1), SDLT(1)
 character(len=13) :: filnam
+type(DSBA_Type) :: DLT(1), Salpha(1), Sbeta(1), SDLT(1)
 real(kind=wp), allocatable :: STDMZZ_mtx(:,:), STDMZZ_new(:), TDMZZ_mtx(:,:), TDMZZ_new(:)
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: a, K
 #endif
 integer(kind=iwp), external :: isFreeUnit
-real(kind=wp), external :: DDot_
 
 !write(u6,*) 'MLTPL', MLTPLT(1)
 ! Write number of states in files, since they can differ on monomers
@@ -52,44 +52,44 @@ close(LuT)
 ! get number of basis functions for different monomers
 
 if (LABB) then
-  nbas_B = NBASF(1)
+  nbas_B(1) = NBASF(1)
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'basis functions of mon B',nbas_B
+  write(u6,*) 'basis functions of mon B',nbas_B(1)
 # endif
   call NameRun('AUXRFIL1')
   call get_iArray('nBas',nBas,nIrrep)
-  nbas_tot = nBas(0)
+  nbas_tot(1) = nBas(0)
   call NameRun('#Pop')    ! switch back to old RUNFILE
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'total num of basis functions',nbas_tot
+  write(u6,*) 'total num of basis functions',nbas_tot(1)
 # endif
-  nbas_A = nbas_tot-nbas_B
+  nbas_A(1) = nbas_tot(1)-nbas_B(1)
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'basis functions of mon A',nbas_A
+  write(u6,*) 'basis functions of mon A',nbas_A(1)
 # endif
 end if
 
 if (.not. LABB) then
-  nbas_A = NBASF(1)
+  nbas_A(1) = NBASF(1)
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'basis functions of mon A',nbas_A
+  write(u6,*) 'basis functions of mon A',nbas_A(1)
 # endif
   call NameRun('AUXRFIL1')
   call get_iArray('nBas',nBas,nIrrep)
-  nbas_tot = nBas(0)
+  nbas_tot(1) = nBas(0)
   call NameRun('#Pop')    ! switch back to old RUNFILE
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'total num of basis functions',nbas_tot
+  write(u6,*) 'total num of basis functions',nbas_tot(1)
 # endif
-  nbas_B = nbas_tot-nbas_A
+  nbas_B(1) = nbas_tot(1)-nbas_A(1)
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'basis functions of mon B',nbas_B
+  write(u6,*) 'basis functions of mon B',nbas_B(1)
 # endif
 end if
 ! get the dimensions of the packed lower triangular TDM
 NNLTD = nTri_Elem(nbas_tot(1))
-m = nbas_tot
-n = nbas_tot
+m(1) = nbas_tot(1)
+n(1) = nbas_tot(1)
 
 ! regular-TDM
 call MKTDAB(SIJ,TRAD,TDMAB,iRC)

@@ -39,6 +39,7 @@ subroutine CmbnACB1(FA1,FB1,rFinal,Fact,nAlpha,nBeta,C,nC,la,lb,iang,ifgrad,tmp,
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -85,7 +86,5 @@ do iCent=1,2
 
   end if
 end do ! icent
-
-return
 
 end subroutine CmbnACB1

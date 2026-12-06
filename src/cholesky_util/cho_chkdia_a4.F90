@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_ChkDia_A4(Diag,Dmax,iSym,nNeg,nNegT,nConv,xM,yM,zM)
-!
 ! Purpose: check for negative diagonals.
 !          Dmax is the max. diagonal (global), used for screening.
 !          On exit,

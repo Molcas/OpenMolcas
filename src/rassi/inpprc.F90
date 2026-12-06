@@ -175,7 +175,7 @@ if (IRC == 0) then
       if (IPRP >= MXPROP) exit
       IPRP = IPRP+1
       LABEL2 = LABEL
-      LABEL2(1:6) = 'DMP   '
+      LABEL2(1:6) = 'DMP'
       PRPLST(IPRP) = LABEL2
       ICMPLST(IPRP) = ICMP
       IPUSED(IPRP) = 0

@@ -18,6 +18,7 @@ subroutine o10a_cvb( &
                    )
 
 use casvb_global, only: have_solved_it, n_div, nparm, nvguess, nvrestart, nvrhs, ograd
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -25,7 +26,6 @@ implicit none
 #include "opta_interface.fh"
 real(kind=wp) :: cnrm1, cnrm2
 real(kind=wp), allocatable :: xp(:)
-real(kind=wp), external :: dnrm2_
 
 #include "macros.fh"
 unused_var(nparam)
@@ -49,7 +49,5 @@ else
 end if
 call ddrhs_cvb(xp,nparm,0)
 call mma_deallocate(xp)
-
-return
 
 end subroutine o10a_cvb

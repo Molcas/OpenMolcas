@@ -22,6 +22,7 @@ subroutine ConMax(A,nPrim,mPrim,B,nCont,C,mCont)
 !             July '91                                                 *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -30,7 +31,6 @@ real(kind=wp), intent(out) :: A(nPrim,mPrim)
 real(kind=wp), intent(in) :: B(nPrim,nCont), C(mPrim,mCont)
 integer(kind=iwp) :: iPrim, jPrim
 real(kind=wp) :: Temp
-real(kind=wp), external :: DDot_
 
 do iPrim=1,nPrim
   Temp = DDot_(nCont,B(iPrim,1),nPrim,B(iPrim,1),nPrim)
@@ -41,7 +41,5 @@ do jPrim=1,mPrim
   Temp = DDot_(mCont,C(jPrim,1),mPrim,C(jPrim,1),mPrim)
   A(:,jPrim) = sqrt(A(:,jPrim)*Temp)
 end do
-
-return
 
 end subroutine ConMax

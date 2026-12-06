@@ -12,6 +12,8 @@
 !#define _DEBUGPRINT_
 subroutine rotder(nmass,xmass,currxyz,ref123,trans,rotang,rotvec,rotmat,norder,dRVdXYZ,d2RVdXYZ2)
 
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dgesvd_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -23,8 +25,7 @@ real(kind=wp), intent(out) :: trans(3), RotAng, RotMat(3,3), dRVdXYZ(3,3*nMass)
 real(kind=wp), intent(inout) :: RotVec(3), d2RVdXYZ2(3,3*nMass,3*nMass)
 integer(kind=iwp) :: i, imass, ip, ip1, ip2, ipk, ipk1, ipk2, iter, j, j1, k, k1, k2
 real(kind=wp) :: d2RVdA2(3,3,3), d3RVdA3(3,3,3,3), d4RVdA4(3,3,3,3,3), dRVdA(3,3), MOI(3,3), MOIInv(3,3), RotErr, rSum, &
-                 Sayvetz2(3), SmallRot(3), SMat(3,3), sval(3), TotMass, Trace, umat(3,3), vmat(3,3), wTmp(100) !, &
-                 !det, detinv, G(3,3)
+                 Sayvetz2(3), SmallRot(3), SMat(3,3), sval(3), TotMass, Trace, umat(3,3), vmat(3,3), wTmp(100)
 real(kind=wp), allocatable :: Curr123(:,:), dAdXYZ(:,:,:), tmp(:,:)
 
 #ifdef _DEBUGPRINT_
@@ -249,7 +250,5 @@ end if
 call mma_deallocate(Curr123)
 call mma_deallocate(tmp)
 call mma_deallocate(dAdXYZ)
-
-return
 
 end subroutine rotder

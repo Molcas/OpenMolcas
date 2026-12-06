@@ -78,17 +78,18 @@ subroutine reainput()
 !   (default=no)c     (default=1)
 ! .....  - can be added
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: ccconv, cycext, dimm, eps, Escf, filerst, firstext, fullprint, iokey, ispin, keyrst, keysa, lsym, maxiter, &
                        maxorb, maxspace, mchntyp, mhkey, mmul, nactel, noa, nob, noccsd, noop, norb, nshf, nsym, ntit, nva, nvb, &
-                       slim, shifto, shiftv, title, typden, typt3, yesext
-use spool, only: SpoolInp, Close_LuSpool
+                       shifto, shiftv, slim, title, typden, typt3, yesext
+use spool, only: Close_LuSpool, SpoolInp
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: f_iostat, f_recl, Lu, LuSpool, nhelp
-character(len=80) :: LINE
 logical(kind=iwp) :: is_error
+character(len=80) :: LINE
 integer(kind=iwp), external :: isFreeUnit
 
 !1 read INPDAT
@@ -110,7 +111,7 @@ dimm(5,1:nsym) = norb(1:nsym)
 !3 define nshf
 
 do nhelp=1,maxorb
-  nshf(nhelp) = (nhelp-1)*(nhelp-2)/2
+  nshf(nhelp) = nTri_Elem(nhelp-2)
 end do
 
 !4 define defaults
@@ -147,7 +148,7 @@ do
   call UPCASE(LINE)
   if (index(LINE,'&CCSDT') /= 0) exit
 end do
-TITLE = ' '
+TITLE = ''
 do
   read(LuSpool,'(A80)') LINE
   if (LINE(1:1) == '*') cycle
@@ -251,13 +252,11 @@ do
     end if
   else if (LINE(1:4) == 'NOSD') then
     noccsd = 1
-  else if (LINE(1:4) == 'END ') then
+  else if (LINE(1:4) == 'END') then
     exit
   end if
 end do
 
 call Close_LuSpool(LuSpool)
-
-return
 
 end subroutine reainput

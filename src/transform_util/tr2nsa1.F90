@@ -24,9 +24,11 @@ subroutine tr2NsA1(CMO,NCMO,X1,nX1,X2,nX2,X3,nX3,pqUS,npqUS,pqRU,npqRU,pqTU,npqT
 ! (TA/BU) IF ISQ > ISR AND ISP /= ISQ
 ! (TA/UB) IF ISQ >= ISS AND ISP /= ISQ
 
+use Index_Functions, only: nTri_Elem
 use caspt2_global, only: LUHLF1, LUHLF2, LUHLF3
 use trafo, only: ISP, ISQ, ISR, ISS, LMOR2, LMOS2, LRUPQ, LTUPQ, LURPQ, NBP, NBPQ, NBQ, NBR, NBRS, NBS, NOCP, NOCQ, NOCR, NOCS, &
                  NOP, NOQ, NOR, NOS, NPQ
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -39,7 +41,7 @@ integer(kind=iwp) :: IAD1, IAD1S, IAD2, IAD2S, IAD3, IAD3S, icc, icxc1, icxc3, i
                      IPQMX1, IPQMX2, IPQMX3, IQ, iRc, IRSST, LPQ, NORU, NOTU, NOUS, Num
 
 NOTU = NOCR*NOCS
-if (ISR == ISS) NOTU = (NOCR**2+NOCR)/2
+if (ISR == ISS) NOTU = nTri_Elem(NOCR)
 NOUS = NOCR*NBS
 NORU = NBR*NOCS
 icc = NOP*NOQ*NOCR*NOCS
@@ -169,16 +171,8 @@ do IP=1,NBP
   end do
 end do
 !  Store last buffer
-if (IPQMX1 < NBPQ) then
-  call dDAFILE(LUHLF1,1,pqUS,IPQMX1*NOUS,IAD1)
-end if
-if (IPQMX2 < NBPQ) then
-  call dDAFILE(LUHLF2,1,pqRU,IPQMX2*NORU,IAD2)
-end if
-if (IPQMX3 < NBPQ) then
-  call dDAFILE(LUHLF3,1,PQTU,IPQMX3*NOTU,IAD3)
-end if
-
-return
+if (IPQMX1 < NBPQ) call dDAFILE(LUHLF1,1,pqUS,IPQMX1*NOUS,IAD1)
+if (IPQMX2 < NBPQ) call dDAFILE(LUHLF2,1,pqRU,IPQMX2*NORU,IAD2)
+if (IPQMX3 < NBPQ) call dDAFILE(LUHLF3,1,PQTU,IPQMX3*NOTU,IAD3)
 
 end subroutine tr2NsA1

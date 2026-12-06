@@ -15,13 +15,14 @@
 subroutine mksymorbs_cvb()
 
 use casvb_global, only: ipr, nconstr, norb, orbs, sorbs, sym
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: ierr, nconstr_kp
 real(kind=wp) :: delorbs, dum(1)
 real(kind=wp), parameter :: thresh = 1.0e-7_wp
-real(kind=wp), external :: detm_cvb, dnrm2_
+real(kind=wp), external :: detm_cvb
 
 if (sym) then
   sorbs(:,:) = orbs(:,:)
@@ -46,7 +47,5 @@ if (sym) then
     call abend_cvb()
   end if
 end if
-
-return
 
 end subroutine mksymorbs_cvb

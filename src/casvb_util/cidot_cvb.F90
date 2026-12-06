@@ -20,16 +20,16 @@
 subroutine cidot_cvb(cvec1,cvec2,ret)
 
 use casvb_global, only: iform_ci, ndet
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp, u6
 
 implicit none
 real(kind=wp), intent(in) :: cvec1(0:ndet), cvec2(0:ndet)
 real(kind=wp), intent(out) :: ret
 integer(kind=iwp) :: iformat1, iformat2, ivec1, ivec2
-real(kind=wp), external :: ddot_
 
-ivec1 = nint(cvec1(0))
-ivec2 = nint(cvec2(0))
+ivec1 = nint(cvec1(0),kind=iwp)
+ivec2 = nint(cvec2(0),kind=iwp)
 iformat1 = iform_ci(ivec1)
 iformat2 = iform_ci(ivec2)
 if (iformat1 /= iformat2) then
@@ -42,7 +42,5 @@ else
   write(u6,*) ' Unsupported format in CIDOT :',iformat1
   call abend_cvb()
 end if
-
-return
 
 end subroutine cidot_cvb

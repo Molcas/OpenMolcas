@@ -11,6 +11,7 @@
 
 subroutine ValANM(nAtom,nInter,nIter,Bmx,Degen,rInt,Cx,Label,nWndw)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -73,10 +74,8 @@ end if
 !***********************************************************************
 !                                                                      *
 #ifdef _DEBUGPRINT_
-write(u6,'(A)') ' In ValANM: New '
+write(u6,'(A)') ' In ValANM: New'
 call RecPrt(Label,' ',rInt(1,iEnd),nInter,iSt-iEnd+1)
 #endif
-
-return
 
 end subroutine ValANM

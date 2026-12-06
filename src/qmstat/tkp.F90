@@ -31,6 +31,4 @@ else
   lTooSmall = .true.
 end if
 
-return
-
 end subroutine TKP

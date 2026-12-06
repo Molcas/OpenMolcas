@@ -11,6 +11,7 @@
 
 subroutine Rotate_Dipole(rMP,EC,nij,nElem,nPert,ij,ii,jj,Dipole_Rot_A,Dipole_Rot_B,Dipole_Rot_AB,R_A,R_B)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -104,7 +105,5 @@ call RecPrt('EC(jj)',' ',R_Test,1,3)
 R_B = R_Test(3)-R_temp
 R_A = Zero
 write(u6,*) 'Dipoles = ',Dipole_Rot_A,Dipole_Rot_B,Dipole_Rot_AB
-
-return
 
 end subroutine Rotate_Dipole

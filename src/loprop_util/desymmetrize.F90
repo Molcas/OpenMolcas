@@ -12,6 +12,7 @@
 subroutine Desymmetrize(SOInt,nSOInt,Scr,nScr,AOInt,nBas,nBas1,SymInv,nSym,iSyLbl)
 
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -69,7 +70,5 @@ end do
 #ifdef _DEBUGPRINT_
 call RecPrt('AOInt',' ',AOInt,nBas1,nBas1)
 #endif
-
-return
 
 end subroutine Desymmetrize

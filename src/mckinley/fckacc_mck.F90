@@ -50,6 +50,7 @@ use Symmetry_Info, only: iChBas, iChTbl, iOper, nIrrep, Prmt
 use SOAO_Info, only: iAOtSO
 use Real_Spherical, only: iSphCr
 use Gateway_Info, only: CutInt
+use BLAS_wrappers, only: dgemv_, dnrm2_
 use Constants, only: Zero, One, Two, Four, Half, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -71,7 +72,6 @@ real(kind=wp) :: D_ij, D_ik, D_il, D_jk, D_jl, D_kl, Fac, Fact, pEa, pFctr, pRb,
                  vjl, vkl
 logical(kind=iwp) :: iQij, iQik, iQil, iQjk, iQjl, iQkl, iShij, iShik, iShil, iShjk, iShjl, iShkl, lFij, lFik, lFil, lFjk, lFjl, &
                      lFkl, Qijij, Shij, Shkl
-real(kind=wp), external :: DNrm2_
 
 !iprint = 0
 
@@ -527,8 +527,6 @@ do iIrrep=0,nnIrrep-1
   end if
 end do
 
-return
-
 #else
 
 !***********************************************************************
@@ -970,8 +968,6 @@ do iIrrep=0,nnIrrep-1
                           iAOst(2),iAOst(3),fact)
   end if
 end do
-
-return
 
 #endif
 

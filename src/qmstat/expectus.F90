@@ -12,6 +12,7 @@
 subroutine Expectus(QMMethod,HmatOld,Vmat,VpolMat,Smat,VEC,nDim,lEig,iEig,ExpVal)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -26,7 +27,6 @@ logical(kind=iwp), intent(in) :: lEig
 real(kind=wp), intent(_OUT_) :: ExpVal(4,*)
 integer(kind=iwp) :: iRoot, nDTri, nRoots
 real(kind=wp), allocatable :: DTmp(:)
-real(kind=wp), external :: Ddot_
 
 #include "warnings.h"
 
@@ -62,7 +62,7 @@ if (QMMethod(1:5) == 'RASSI') then
   end do
   call mma_deallocate(DTmp)
 
-else if (QMMethod(1:5) == 'SCF  ') then
+else if (QMMethod(1:5) == 'SCF') then
   ! If it's SCF we are running.
 
   nDTri = nTri_Elem(nDim)
@@ -86,7 +86,5 @@ else
 end if
 
 ! What's you major malfunction, numb nuts!
-
-return
 
 end subroutine Expectus

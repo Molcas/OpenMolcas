@@ -11,12 +11,13 @@
 
 subroutine RdCtl_Seward(LuRd_,lOPTO,Do_OneEl)
 
+use Index_Functions, only: nTri_Elem1
 use AMFI_Info, only: No_AMFI
 use Basis_Info, only: dbsc, DoEmPC, Gaussian_Type, iCnttp_Dummy, Max_Shells, mGaussian_Type, MolWgh, nCnttp, Nuclear_Model, &
                       Point_Charge, Shells
 use Center_Info, only: dc, n_dc
 use Her_RW, only: nPrp
-use Period, only: AdCell, Cell_l, lthCell, ispread, VCell
+use Period, only: AdCell, Cell_l, ispread, lthCell, VCell
 use MpmC, only: Coor_MPM
 use EFP_Module, only: ABC, Coor_Type, EFP_COORS, FRAG_TYPE, lEFP, nEFP_Coor, nEFP_fragments, POINTS_TYPE, ROTMAT_type, XYZABC_type
 use Real_Spherical, only: Sphere
@@ -28,9 +29,9 @@ use Sizes_of_Seward, only: S
 use Gateway_Info, only: Align_Only, CoM, CutInt, Do_Align, Do_FckInt, Do_GuessOrb, DoFMM, E1, E2, EMFR, FNMC, GIAO, kVector, &
                         lAMFI, lDOWNONLY, lMXTC, lRel, lRP, lSchw, lUPONLY, NEMO, PkAcc, RPQMin, Rtrnc, SadStep, Shake, ThrInt, &
                         Thrs, UnNorm, Vlct
-use DKH_Info, only: iCtrLD, BSS, cLightAU, DKroll, IRELAE, LDKRoll, nCtrlD, radiLD
+use DKH_Info, only: BSS, cLightAU, DKroll, iCtrLD, IRELAE, LDKRoll, nCtrlD, radiLD
 use Cholesky, only: Span, ThrCom
-use RICD_Info, only: Chol => Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, Skip_High_AC, Thrshld_CD
+use RICD_Info, only: Chol => Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, Skip_High_AC, Thrshld_CD, Union_acCD
 use Gateway_global, only: DirInt, Expert, ExtBasDir, Fake_ERIs, Force_Out_of_Core, force_part_c, force_part_p, G_Mode, ifallorb, &
                           iPack, NoTab, Onenly, Prprt, Run_Mode, S_Mode, Short, SW_FileOrb, Test
 use rctfld_module, only: lLangevin, lRF, PCM, RDS
@@ -50,6 +51,7 @@ use Para_Info, only: Is_Real_Par
 #endif
 use PrintLevel, only: nPrint, Show
 use Molcas, only: LenIn, MxAtom, Mxdbsc
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Ten, Pi, Angstrom, mu2elmass, UtoAU
 use Definitions, only: wp, iwp, u6
@@ -61,35 +63,35 @@ logical(kind=iwp), intent(out) :: Do_OneEl
 #ifdef _HAVE_EXTRA_
 #include "hyper.fh"
 #endif
-integer(kind=iwp), parameter :: MAX_XBAS = 20
-integer(kind=iwp) :: BasisTypes(4), BasisTypes_Save(4), i, i1, i2, iAng, iAt, iAtom_Number, ib, ibla, iBSSE, iChk_CH, iChk_DC, &
-                     iChk_RI, iChrct, iChxyz, iCnt, iCnttp, iCoord, idk_ord, iDMS, iDNG, iDummy_basis, iEF, ierr, ifile, ifnr, &
-                     iFound_Label, iFrag, iFrst, iGeoInfo(2), iglobal, ign, ii, iIso, ik, imix, iMltpl, Indx, iOff, iOff0, &
-                     iOpt_XYZ, iOptimType, iPrint, iprop_ord, iRout, iShll, ist, istatus, isxbas, isXfield, iTemp, ITkQMMM, iTtl, &
-                     itype, iUnique, iWel, ix, j, jDim, jend, jRout, jShll, jTmp, k, lAng, Last, lAW, lSTDINP, Lu_UDC, LuFS, LuIn, &
-                     LuRd, LuRd_saved, LuRdSave, LuRP, mdc, n, nAtom, nc, nc2, nCnt, nCnt0, nDataRead, nDiff, nDone, nFragment, &
-                     nIsotopes, nMass, nOper, nReadEle, nRP_prev, nTemp, nTtl, nxbas, RC
-real(kind=wp) :: CholeskyThr, dm, dMass, Fact, gradLim, HypParam(3), Lambda, OAMt(3), OMQt(3), RandVect(3), ScaleFactor, sDel, &
-                 spanCD, stepFac1, SymThr, tDel, Temp
-
-logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, CoordSet, CSPF = .false., &
-                     CutInt_UsrDef, DoGromacs, DoneCoord, DoRys, DoTinker, EFgiven, Exists, FinishBasis, ForceZMAT, FOUND, &
-                     FragSet, GroupSet, GWInput, HyperParSet, Invert, isnumber, lDMS = .false., lECP, lFAIEMP = .false., lMltpl, &
-                     lOAM = .false., lOMQ = .false., lPP, lSkip, lTtl, lXF = .false., MolWgh_UsrDef, nmwarn, NoAMFI, NoDKroll, &
-                     NoZMAT, OrigInput, OriginSet, RF_read, RPSet, Skip1, Skip2, SymmSet, ThrInt_UsrDef, Vlct_, Write_BasLib, &
-                     WriteZMat
+! F12 (GATEWAY): F12_Requested (keyword F12), ABS_Name (ABS basis, keyword ABSBasis), the options for all
+! modules F12G_Set/F12G_Val (F12Gamma), F12N_Val (F12NGauss), F12E_Set (F12Exact)
+integer(kind=iwp) :: BasisTypes(4), BasisTypes_Save(4), F12N_Val = 0, i, i1, i2, iAng, iAt, iAtom_Number, ib, ibla, iBSSE, &
+                     iChk_CH, iChk_DC, iChk_RI, iChrct, iChxyz, iCnt, iCnttp, iCoord, idk_ord, iDMS, iDNG, iDummy_basis, iEF, &
+                     ierr, ifile, ifnr, iFound_Label, iFrag, iFrst, iGeoInfo(2), iglobal, ign, ii, iIso, ik, imix, iMltpl, Indx, &
+                     iOff, iOff0, iOpt_XYZ, iOptimType, iPrint, iprop_ord, iRout, iShll, ist, istatus, isxbas, isXfield, iTemp, &
+                     ITkQMMM, iTtl, itype, iUnique, iWel, ix, j, jDim, jend, jRout, jShll, jTmp, k, lAng, Last, lAW, lSTDINP, &
+                     Lu_UDC, LuFS, LuIn, LuRd, LuRd_saved, LuRdSave, LuRP, mdc, n, nAtom, nc, nc2, nCnt, nCnt0, nDataRead, nDiff, &
+                     nDone, nFragment, nIsotopes, nMass, nOper, nReadEle, nRP_prev, nTemp, nTtl, nxbas, RC
+real(kind=wp) :: CholeskyThr, dm, dMass, F12G_Val = Zero, Fact, gradLim, HypParam(3), Lambda, OAMt(3), OMQt(3), RandVect(3), &
+                 ScaleFactor, sDel, spanCD, stepFac1, SymThr, tDel, Temp
+logical(kind=iwp) :: AnyMode, Basis_test, BasisSet, CholeskyWasSet, Convert, CoordSet, CSPF = .false., CutInt_UsrDef, DoGromacs, &
+                     DoneCoord, DoRys, DoTinker, EFgiven, Exists, F12_Requested = .false., F12E_Set = .false., F12G_Set = .false., &
+                     FinishBasis, ForceZMAT, FOUND, FragSet, GroupSet, GWInput, HyperParSet, Invert, isnumber, lDMS = .false., &
+                     lECP, lFAIEMP = .false., lMltpl, lOAM = .false., lOMQ = .false., lPP, lSkip, lTtl, lXF = .false., &
+                     MolWgh_UsrDef, nmwarn, NoAMFI, NoDKroll, NoZMAT, OrigInput, OriginSet, RF_read, RPSet, Skip1, Skip2, SymmSet, &
+                     ThrInt_UsrDef, Vlct_, Write_BasLib, WriteZMat
 character(len=LenIn) :: CtrLDK(10), dbas
 character(len=512) :: Align_Weights = 'MASS'
-character(len=256) :: BasLib, Basis_lib, Directory, Fname, GeoDir, KeepBasis, Message, Project, temp1, temp2
+character(len=256) :: Basis_lib, BasLib, Directory, Fname, GeoDir, KeepBasis, Message, Project, temp1, temp2
 character(len=180) :: filename, KeepGroup, Key, KWord, Ref(2)
-character(len=80) :: BSLbl, ChSkip, Title(10) = ''
+character(len=80) :: ABS_Name, BSLbl, ChSkip, Title(10) = ''
 character(len=72) :: Header(2) = ''
 character(len=14) :: Vrsn = 'Gateway/Seward'
 character(len=12) :: Previous_Command
 character(len=4) :: CHAR4
 character(len=3) :: Oper(3)
 character :: AngTyp(0:iTabMx)
-integer(kind=iwp), allocatable :: ITmp(:), iScratch(:), nIsot(:,:)
+integer(kind=iwp), allocatable :: iScratch(:), ITmp(:), nIsot(:,:)
 real(kind=wp), allocatable :: Buffer(:), DMSt(:,:), EFt(:,:), Isotopes(:), mIsot(:), OrigRot(:,:,:), OrigTrans(:,:), RTmp(:,:)
 character(len=180), allocatable :: STDINP(:)
 character(len=128), allocatable :: xb_bas(:)
@@ -107,27 +109,25 @@ real(kind=wp), allocatable :: FactLA(:)
 #else
 #define _TEST_ .false.
 #endif
-integer(kind=iwp), parameter :: Cho_MolWgh = 2, nBuff = 10000
-real(kind=wp), parameter :: Cho_CutInt = 1.0e-40_wp, Cho_ThrInt = 1.0e-40_wp, &
-                            WellCff(3) = [0.35_wp,0.25_wp,5.2_wp], &
-                            WellExp(3) = [Four,Three,Two], &
-                            WellRad(3) = [-1.22_wp,-3.20_wp,-6.20_wp]
+integer(kind=iwp), parameter :: Cho_MolWgh = 2, MAX_XBAS = 20, nBuff = 10000
+real(kind=wp), parameter :: Cho_CutInt = 1.0e-40_wp, Cho_ThrInt = 1.0e-40_wp, WellCff(3) = [0.35_wp,0.25_wp,5.2_wp], &
+                            WellExp(3) = [Four,Three,Two], WellRad(3) = [-1.22_wp,-3.20_wp,-6.20_wp]
 logical(kind=iwp), parameter :: IfTest = _TEST_
-character(len=*), parameter :: DefNm = 'basis_library'
-! Note: blank keywords have been removed and can be reused
-character(len=*), parameter :: KeyW(188) = ['END ','EMBE','SYMM','FILE','VECT','ORBC','THRS','UNNO','RADI','TITL','ECPS','AUXS', &
+character(len=*), parameter :: DefNm = 'basis_library', &
+                               ! Note: blank keywords have been removed and can be reused
+                               KeyW(188) = ['END ','EMBE','SYMM','FILE','VECT','ORBC','THRS','UNNO','RADI','TITL','ECPS','AUXS', &
                                             'BSSH','VERB','ORBA','ZMAT','XBAS','XYZ ','COOR','GROU','BSSE','MOVE','NOMO','SYMT', &
                                             'NODE','SDEL','TDEL','BASD','BASI','PRIN','OPTO','THRE','CUTO','RTRN','DIRE','CSPF', &
                                             'EXPE','MOLC','DCRN','MOLP','MOLE','RELI','JMAX','MULT','CENT','EMPC','XFIE','DOUG', &
                                             'DK1H','DK2H','DK3H','DK3F','RESC','RA0H','RA0F','RAIH','RX2C','RBSS','DCCD','BSSM', &
                                             'AMFI','AMF1','AMF2','AMF3','FAKE','FINI','MGAU','PART','FPCO','FPPR','NOTA','WELL', &
                                             'NODK','ONEO','TEST','SDIP','EPOT','EFLD','FLDG','ANGM','UPON','DOWN','OMQI','AMPR', &
-                                            'DSHD','NOPA','    ','PKTH','SKIP','EXTR','RF-I','GRID','CLIG','NEMO','RMAT','RMEA', &
+                                            'DSHD','NOPA','ABSB','PKTH','SKIP','EXTR','RF-I','GRID','CLIG','NEMO','RMAT','RMEA', &
                                             'RMER','RMQC','RMDI','RMEQ','RMBP','GIAO','NOCH','CHOL','FCD ','THRC','1CCD','1C-C', &
                                             'CHOI','RP-C','SADD','CELL','SPAN','SPRE','LOW ','MEDI','HIGH','DIAG','RIC ','RIJ ', &
                                             'RIJK','RICD','XRIC','NOGU','RELA','RLOC','FOOC','CDTH','SHAC','KHAC','ACD ','FAT-', &
-                                            'ACCD','SLIM','    ','DOFM','NOAM','RPQM','CONS','NGEX','LOCA','    ','    ','    ', &
-                                            '    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ', &
+                                            'ACCD','SLIM','ABSC','DOFM','NOAM','RPQM','CONS','NGEX','LOCA','F12 ','F12G','F12N', &
+                                            'F12E','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ','    ', &
                                             'NOAL','WEIG','ALIG','TINK','ORIG','HYPE','ZCON','SCAL','DOAN','GEOE','OLDZ','OPTH', &
                                             'NOON','GEO ','MXTC','FRGM','TRAN','ROT ','ZONL','BASL','NUME','VART','VARR','SHAK', &
                                             'PAMF','GROM','LINK','EMFR','NOCD','FNMC','ISOT','EFP ']
@@ -157,7 +157,7 @@ end do
 call WhichMolcas(Basis_lib)
 if (Basis_lib(1:1) /= ' ') then
   ib = index(Basis_lib,' ')-1
-  if (ib < 1) call SysAbendMsg('rdCtl','Too long PATH to MOLCAS',' ')
+  if (ib < 1) call SysAbendMsg('rdCtl','Too long PATH to MOLCAS','')
   BasLib = Basis_lib(1:ib)//'/basis_library'
 else
   BasLib = DefNm
@@ -260,7 +260,8 @@ imix = 0
 ifnr = -1
 ign = 0
 itype = 0
-ExtBasDir = ' '
+ExtBasDir = ''
+ABS_Name = ''
 isxbas = 0
 nmwarn = .true.
 
@@ -276,16 +277,14 @@ else
   iShll = 0
   mdc = 0
 
-  ChSkip = ' '
-  do i=1,3
-    Oper(i) = ' '
-  end do
+  ChSkip = ''
+  Oper(1:3) = ''
   nOper = 0
 end if
 
 iDNG = 0
 BasisTypes(:) = 0
-KeepBasis = ' '
+KeepBasis = ''
 ! period
 lthCell = 0
 Cell_l = .false.
@@ -803,6 +802,70 @@ do
         KWord = Get_Ln(LuRd)
         call Get_F1(1,tDel)
         call Put_dScalar('T delete thr',tDel)
+
+      case (KeyW(142))
+        !***** F12 *****************************************************
+        !                                                              *
+        ! F12 corrections in the subsequent correlated calculations
+        ! (MBPT2, ...): attach the F12 auxiliary basis (ABS); default
+        ! <valence basis>-OptRI for every atom, unless ABSB is given
+
+        F12_Requested = .true.
+        GWInput = .true.
+
+      case (KeyW(143))
+        !***** F12G ****************************************************
+        !                                                              *
+        ! F12Gamma: geminal exponent gamma of f12 = -exp(-gamma r12)/gamma
+        ! for all subsequent F12 modules (RunFile 'F12 Gamma')
+
+        KWord = Get_Ln(LuRd)
+        call Get_F1(1,F12G_Val)
+        F12G_Set = .true.
+        GWInput = .true.
+
+      case (KeyW(144))
+        !***** F12N ****************************************************
+        !                                                              *
+        ! F12NGauss: number of Gaussians in the fit of the Slater geminal
+        ! (6, 8, 10; RunFile 'F12 NGauss')
+
+        KWord = Get_Ln(LuRd)
+        call Get_I1(1,F12N_Val)
+        if ((F12N_Val /= 6) .and. (F12N_Val /= 8) .and. (F12N_Val /= 10)) then
+          call WarningMessage(2,'F12NGauss: 6, 8 or 10 Gaussians')
+          call Quit_OnUserError()
+        end if
+        GWInput = .true.
+
+      case (KeyW(145))
+        !***** F12E ****************************************************
+        !                                                              *
+        ! F12Exact: F12 integrals without density fitting even if an RI
+        ! basis is present (RunFile 'F12 Exact')
+
+        F12E_Set = .true.
+        GWInput = .true.
+
+      case (KeyW(135))
+        !***** ABSC ****************************************************
+        !                                                              *
+        ! ABSCholesky: generate the aCD/acCD RI basis from the products
+        ! of OBS+ABS (with ABSB and RICD), for F12 density fitting
+
+        Union_acCD = .true.
+        GWInput = .true.
+
+      case (KeyW(87))
+        !                                                              *
+        !***** ABSB ****************************************************
+        !                                                              *
+        ! F12 auxiliary basis set (ABS) for the CABS, attached to every
+        ! valence basis set: Atom.<name> from the basis library/BASDIR
+
+        KWord = Get_Ln(LuRd)
+        ABS_Name = adjustl(KWord(1:80))
+        GWInput = .true.
 
       case (KeyW(28))
         !                                                              *
@@ -1438,7 +1501,7 @@ do
         KWord = Get_Ln(LuRd)
         call Upcase(KWord)
         call Get_F(1,OAMt,3)
-        if (index(KWord,'ANGSTROM') /= 0) OAMt(:) = OAMt/Angstrom
+        if (index(KWord,'ANGSTROM') /= 0) OAMt(:) = OAMt(:)/Angstrom
 
       case (KeyW(81))
         !                                                              *
@@ -1467,7 +1530,7 @@ do
         KWord = Get_Ln(LuRd)
         call Upcase(KWord)
         call Get_F(1,OMQt,3)
-        if (index(KWord,'ANGSTROM') /= 0) OMQt(:) = OMQt/Angstrom
+        if (index(KWord,'ANGSTROM') /= 0) OMQt(:) = OMQt(:)/Angstrom
 
       case (KeyW(84))
         !                                                              *
@@ -1562,12 +1625,8 @@ do
         GWInput = .true.
         if (.not. RF_read) then
           call InpRct(LuRd)
-          if (.not. (lLangevin .or. PCM)) then
-
-            ! Add a center corresponding to the center of the RF cavity.
-
-            RF_read = .true.
-          end if
+          ! Add a center corresponding to the center of the RF cavity.
+          if (.not. (lLangevin .or. PCM)) RF_read = .true.
         else
           call WarningMessage(2,'RdCtl: A second RF-input block discovered!')
           call Quit_OnUserError()
@@ -1707,7 +1766,7 @@ do
           do iCnttp=1,nCnttp
             if (dbsc(iCnttp)%Aux .and. (iCnttp /= iCnttp_Dummy)) then
               call WarningMessage(2,'Cholesky in SEWARD is incompatible with the RI auxiliary basis set of GATEWAY '// &
-                                    '(RICD is the default with MOLCAS_NEW_DEFAULTS); use NOCD in GATEWAY to disable it')
+                                  '(RICD is the default with MOLCAS_NEW_DEFAULTS); use NOCD in GATEWAY to disable it')
               call Quit_OnUserError()
             end if
           end do
@@ -1781,9 +1840,7 @@ do
           ifile = index(KWord,' ')
           do i=1,ifile
             ii = index(' 0123456789',KWord(i:i))
-            if (ii == 0) then
-              isnumber = .false.
-            end if
+            if (ii == 0) isnumber = .false.
           end do
         end if
 
@@ -1871,11 +1928,11 @@ do
             ! write a separate file for findsym
 
             write(LuRP,*) nRP/3
-#          ifdef _HAVE_EXTRA_
+#           ifdef _HAVE_EXTRA_
             write(LuRP,'(a)')
-#          else
+#           else
             write(LuRP,'(a)') 'bohr'
-#          endif
+#           endif
             do i=1,nRP/3
               KWord = Get_Ln(LuIn)
               read(KWord,*,iostat=istatus) Key,(RP_Centers(j,i,jTmp),j=1,3)
@@ -1918,7 +1975,7 @@ do
         call Get_F(1,VCell(1,2),3)
         KWord = Get_Ln(LuRd)
         call Get_F(1,VCell(1,3),3)
-        if (index(Key,'ANGSTROM') /= 0) VCell(:,:) = VCell/Angstrom
+        if (index(Key,'ANGSTROM') /= 0) VCell(:,:) = VCell(:,:)/Angstrom
         Cell_l = .true.
         call mma_allocate(AdCell,MxAtom)
 
@@ -2160,9 +2217,7 @@ do
               call WarningMessage(2,'The number of centers for LDKH is limited to 10')
               call Quit_OnUserError()
             end if
-            if (index(KWord,'ANGSTROM') /= 0) then
-              radiLD = radiLD/Angstrom
-            end if
+            if (index(KWord,'ANGSTROM') /= 0) radiLD = radiLD/Angstrom
 
             KWord = Get_Ln(LuRd)
             call Upcase(KWord)
@@ -2291,7 +2346,7 @@ do
           Key = Get_Ln(LuRd)
           call UpCase(Key)
           write(Lu_UDC,'(A)') trim(Key)
-          if (Key(1:4) == 'END ') exit
+          if (Key(1:4) == 'END') exit
         end do
         ! This rather obscure feature seems to be needed to to make Intel
         ! compilers behave like the others when detecting EOF
@@ -2315,7 +2370,7 @@ do
             Invert = .true.
           else
             write(Lu_UDC,'(A)') trim(Key)
-            if (Key(1:4) == 'END ') exit
+            if (Key(1:4) == 'END') exit
           end if
         end do
         ! This rather obscure feature seems to be needed to to make Intel
@@ -2408,9 +2463,7 @@ do
         call Molcas_Open(ITkQMMM,'QMMM')
 #       ifdef _HAVE_EXTRA_
         if (Expert) then
-          if (iCoord > 1) then
-            call WarningMessage(1,'TINKER and COORD keywords cannot be combined with molcas_extra')
-          end if
+          if (iCoord > 1) call WarningMessage(1,'TINKER and COORD keywords cannot be combined with molcas_extra')
         end if
         call XYZread(ITkQMMM,ForceZMAT,nCoord,iErr)
         if (iErr /= 0) then
@@ -2421,9 +2474,7 @@ do
         call XYZcollect(iCoord,nCoord,OrigTrans,OrigRot,nFragment)
 #       else
         if (Expert) then
-          if (iCoord > 1) then
-            call WarningMessage(1,'TINKER coordinates replacing COORD')
-          end if
+          if (iCoord > 1) call WarningMessage(1,'TINKER coordinates replacing COORD')
           call Read_XYZ(ITkQMMM,OrigRot,OrigTrans,Replace=(iCoord > 1))
         else
           call Read_XYZ(ITkQMMM,OrigRot,OrigTrans)
@@ -2569,7 +2620,7 @@ do
         !                                                              *
         !**** MXTC *****************************************************
         !                                                              *
-        ! GEN1INT integrals
+        ! Hyperfine magnetic integrals for X2C hyperfine coupling
 
         if (IRELAE == 101) then
           lMXTC = .true.
@@ -2756,9 +2807,7 @@ do
         call molcas_open(LuXYZ,'GMX.XYZ')
 #       ifdef _HAVE_EXTRA_
         if (Expert) then
-          if (iCoord > 1) then
-            call WarningMessage(1,'GROMACS and COORD keywords cannot be combined with molcas_extra')
-          end if
+          if (iCoord > 1) call WarningMessage(1,'GROMACS and COORD keywords cannot be combined with molcas_extra')
         end if
         call XYZread(LuXYZ,ForceZMAT,nCoord,iErr)
         if (iErr /= 0) then
@@ -2769,9 +2818,7 @@ do
         call XYZcollect(iCoord,nCoord,OrigTrans,OrigRot,nFragment)
 #       else
         if (Expert) then
-          if (iCoord > 1) then
-            call WarningMessage(1,'TINKER coordinates replacing COORD')
-          end if
+          if (iCoord > 1) call WarningMessage(1,'TINKER coordinates replacing COORD')
           call Read_XYZ(LuXYZ,OrigRot,OrigTrans,Replace=(iCoord > 1))
         else
           call Read_XYZ(LuXYZ,OrigRot,OrigTrans)
@@ -2853,9 +2900,7 @@ do
         ! Get the wavelength in atomic units.
         call Get_F1(4,Lambda)
         if (index(KWord,'ANGSTROM') /= 0) Lambda = Lambda/Angstrom
-        if (index(KWord,'NANOMETER') /= 0) then
-          Lambda = Ten*Lambda/Angstrom
-        end if
+        if (index(KWord,'NANOMETER') /= 0) Lambda = Ten*Lambda/Angstrom
         KVector(1) = ((Two*Pi)/Lambda)*KVector(1)
         KVector(2) = ((Two*Pi)/Lambda)*KVector(2)
         KVector(3) = ((Two*Pi)/Lambda)*KVector(3)
@@ -2936,9 +2981,7 @@ do
             do i=1,3
               KWord = Get_Ln(LuRd)
               jend = index(KWord,' ')
-              if (jEnd > LenIn+1) then
-                write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
-              end if
+              if (jEnd > LenIn+1) write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
               ABC(i,iFrag) = KWord(1:min(LenIn,jend-1))
               call Get_F(2,EFP_COORS((i-1)*3+1,iFrag),3)
             end do
@@ -3204,9 +3247,7 @@ if (imix == 1) then
   end if
 end if
 if ((ifnr == 1) .and. (.not. Expert)) then
-  if (DKroll) then
-    call WarningMessage(1,';you requested the DK-option for;a non-relativistic basis.;This request will be ignored')
-  end if
+  if (DKroll) call WarningMessage(1,';you requested the DK-option for;a non-relativistic basis.;This request will be ignored')
   DKroll = .false.
 else if (ifnr == 0) then
   lAMFI = .not. NoAMFI
@@ -3252,7 +3293,7 @@ select case (Nuclear_Model)
     ! If ExpNuc not explicitly defined use default value.
 
     do iCnttp=1,nCnttp
-      nMass = nint(dbsc(iCnttp)%CntMass/UToAU)
+      nMass = nint(dbsc(iCnttp)%CntMass/UToAU,kind=iwp)
       if (dbsc(iCnttp)%ExpNuc < Zero) dbsc(iCnttp)%ExpNuc = NucExp(nMass)
     end do
   case (mGaussian_Type)
@@ -3261,7 +3302,7 @@ select case (Nuclear_Model)
     ! charge distribution.
 
     do iCnttp=1,nCnttp
-      nMass = nint(dbsc(iCnttp)%CntMass/UToAU)
+      nMass = nint(dbsc(iCnttp)%CntMass/UToAU,kind=iwp)
       call ModGauss(nMass,dbsc(iCnttp)%ExpNuc,dbsc(iCnttp)%w_mGauss)
     end do
 
@@ -3325,12 +3366,30 @@ if (lFAIEMP .and. (Run_Mode /= S_Mode)) call FragExpand(LuRd)
 !                                                                      *
 ! Post processing for RI and RI/CD option
 
+! F12: default ABS <valence basis>-OptRI per atom ('*'); gradients are
+! numerical (ALASKA, see F12_On)
+if (F12_Requested .and. (ABS_Name == '')) ABS_Name = '*'
+! F12 options common to all modules, for MBPT2 and CASPT2 (written only
+! if given; module keywords F12Gamma override)
+if (Run_Mode /= S_Mode) then
+  if (F12G_Set) call Put_dScalar('F12 Gamma',F12G_Val)
+  if (F12N_Val > 0) call Put_iScalar('F12 NGauss',F12N_Val)
+  if (F12E_Set) call Put_iScalar('F12 Exact',1)
+end if
+
+! ABSCholesky: aCD RI basis from the products of OBS+ABS
+Union_acCD = Union_acCD .and. Do_RI .and. (iRI_Type == 4) .and. (ABS_Name /= '')
+
 if (Do_RI .and. (Run_Mode /= S_Mode)) then
   if (iRI_Type == 4) then
 
     ! Generate on-the-fly aCD or aTrue.cCD auxiliary basis sets.
 
-    call Mk_RICD_Shells()
+    if (Union_acCD) then
+      call Mk_RICD_Shells_Union(ABS_Name,BasLib,LuRd)
+    else
+      call Mk_RICD_Shells()
+    end if
 
   else
 
@@ -3340,6 +3399,10 @@ if (Do_RI .and. (Run_Mode /= S_Mode)) then
 
   end if
 end if
+
+! F12 auxiliary basis set (ABS), attached to the valence basis sets
+
+if ((ABS_Name /= '') .and. (Run_Mode /= S_Mode)) call Mk_ABS_Shells(ABS_Name,BasLib,LuRd)
 !                                                                      *
 !***********************************************************************
 !***********************************************************************
@@ -3652,10 +3715,10 @@ call RecPrt(' Multipole centers',' ',Coor_MPM,3,S%nMltpl+1)
 
 if (lOAM .and. (Run_Mode /= S_Mode)) then
   call mma_allocate(OAM_Center,3,Label='OAM_Center')
-  OAM_Center(:) = OAMt
+  OAM_Center(:) = OAMt(:)
 else if (.not. allocated(OAM_Center)) then
   call mma_allocate(OAM_Center,3,Label='OAM_Center')
-  OAM_Center(:) = CoM
+  OAM_Center(:) = CoM(:)
 end if
 !                                                                      *
 !***********************************************************************
@@ -3665,7 +3728,7 @@ end if
 
 if (lOMQ .and. (Run_Mode /= S_Mode)) then
   call mma_allocate(OMQ_Center,3,Label='OMQ_Center')
-  OMQ_Center(:) = OMQt
+  OMQ_Center(:) = OMQt(:)
 end if
 !                                                                      *
 !***********************************************************************
@@ -3771,7 +3834,7 @@ subroutine ProcessBasis()
 
   call UpCase(BSLbl)
   iDummy_basis = 0
-  BasisTypes_save(:) = BasisTypes
+  BasisTypes_save(:) = BasisTypes(:)
   if ((BSLbl(1:2) == 'X.') .and. (index(BSLbl,'INLINE') == 0) .and. (index(BSLbl,'RYDBERG') == 0)) then
     BSLbl = 'X.ANO-RCC.'
     do i=11,80
@@ -3789,7 +3852,7 @@ subroutine ProcessBasis()
     dbsc(nCnttp)%Bsl = BSLbl
   else
     Fname = BSLbl(Indx+2:Last)
-    if (Fname == ' ') then
+    if (Fname == '') then
       call WarningMessage(2,' No basis set library specified for BSLbl='//BSLbl(1:Indx-1)//' Fname='//Fname)
       call Quit_OnUserError()
     end if
@@ -3822,7 +3885,7 @@ subroutine ProcessBasis()
   Do_GuessOrb = Do_GuessOrb .and. (dbsc(nCnttp)%AtmNr <= 96)
 # endif
 
-  if (iDummy_Basis == 1) BasisTypes(:) = BasisTypes_save
+  if (iDummy_Basis == 1) BasisTypes(:) = BasisTypes_save(:)
   if (itype == 0) then
     if ((BasisTypes(3) == 1) .or. (BasisTypes(3) == 2) .or. (BasisTypes(3) == 14)) iType = BasisTypes(3)
   else
@@ -3840,9 +3903,7 @@ subroutine ProcessBasis()
   if (ign == 0) then
     ign = BasisTypes(4)
   else if (abs(BasisTypes(4)) /= abs(ign)) then
-    if (nmwarn) then
-      call WarningMessage(1,'SEWARD found basis sets of mixed nuclear charge model. The most advanced one will be used.')
-    end if
+    if (nmwarn) call WarningMessage(1,'SEWARD found basis sets of mixed nuclear charge model. The most advanced one will be used.')
     nmwarn = .false.
     ign = max(ign,BasisTypes(4))
     BasisTypes(4) = ign
@@ -3988,7 +4049,7 @@ subroutine ProcessBasis()
         dbsc(nCnttp)%pChrg = .true.
         dbsc(nCnttp)%Fixed = .true.
         lFAIEMP = .true.
-      case ('END ')
+      case ('END')
         if (nCnt == 0) then
           call WarningMessage(2,' Input error, no center specified!')
           call Quit_OnUserError()
@@ -4011,18 +4072,12 @@ subroutine ProcessBasis()
           call Quit_OnUserError()
         end if
         jend = index(KWord,' ')
-        if (jEnd > LenIn+1) then
-          write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
-        end if
+        if (jEnd > LenIn+1) write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
         dc(mdc+nCnt)%LblCnt = KWord(1:min(LenIn,jend-1))
         dbas = dc(mdc+nCnt)%LblCnt(1:LenIn)
         call Upcase(dbas)
-        if (dbas == 'DBAS') then
-          RMat_On = .true.
-        end if
-        if (mdc+nCnt > 1) then
-          call Chk_LblCnt(dc(mdc+nCnt)%LblCnt,mdc+nCnt-1)
-        end if
+        if (dbas == 'DBAS') RMat_On = .true.
+        if (mdc+nCnt > 1) call Chk_LblCnt(dc(mdc+nCnt)%LblCnt,mdc+nCnt-1)
         iOff = 1+(nCnt-1)*3
         call Get_F(2,Buffer(iOff),3)
         if (index(KWord,'ANGSTROM') /= 0) then
@@ -4065,9 +4120,7 @@ subroutine ProcessBasis()
                 end if
 
                 jend = index(KWord,' ')
-                if (jEnd > 5) then
-                  write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
-                end if
+                if (jEnd > 5) write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
                 dc(mdc+nCnt)%LblCnt = KWord(1:min(LenIn,jend-1))//CHAR4
 
                 call Chk_LblCnt(dc(mdc+nCnt)%LblCnt,mdc+nCnt-1)
@@ -4142,7 +4195,7 @@ subroutine ProcessXF()
   if (index(KWord,'ANGSTROM') /= 0) then
     Convert = .true.
     ix = index(KWord,'ANGSTROM')
-    KWord(ix:ix+7) = '        '
+    KWord(ix:ix+7) = ''
   end if
 
   KWord(170:180) = '-2 -2 -2 -2'
@@ -4184,7 +4237,7 @@ subroutine ProcessXF()
 
   nData_XF = 3
   do iOrd_XF=0,nOrd_XF
-    nData_XF = nData_XF+(iOrd_XF+1)*(iOrd_XF+2)/2
+    nData_XF = nData_XF+nTri_Elem1(iOrd_XF)
   end do
 
   if (iXPolType > 0) then

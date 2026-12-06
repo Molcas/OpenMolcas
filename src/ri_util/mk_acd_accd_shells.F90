@@ -33,6 +33,7 @@ use Integral_interfaces, only: Int_PostProcess, int_wrout
 use define_af, only: iTabMx
 use PrintLevel, only: nPrint, Show
 use Molcas, only: Mxdbsc
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -86,7 +87,7 @@ nTheta_All = 0
 
 mdc = dbsc(iCnttp)%mdci
 Thr_aCD = dbsc(iCnttp)%aCD_Thr*Thrshld_CD
-!
+
 nTest = dbsc(iCnttp)%nVal-1
 !                                                                      *
 !***********************************************************************
@@ -144,10 +145,10 @@ Hit = .true.
 call Decode(Label,CGTO,5,Hit)
 Hit = .false.
 call Decode(Label,Aux,6,Hit)
-if (.not. Hit) Aux = ' '
+if (.not. Hit) Aux = ''
 
 n = index(Atom,' ')-1
-Label = ' '
+Label = ''
 Label(1:n+1) = atom(1:n)//'.'
 nn = n+1
 
@@ -159,7 +160,7 @@ else
 end if
 
 Indx = index(Label,' ')
-BSLbl = ' '
+BSLbl = ''
 BSLbl(1:Indx-1) = Label(1:Indx-1)
 
 ! Make a temporary setup of the SOAO_Info arrays for the
@@ -660,7 +661,7 @@ do iBS=0,nBS-1
             Prm(ijSO) = 1
           end do
           nPrim = NumCho_p
-          call mma_allocate(Shells(iShll)%Exp,nPrim,Label='ExpacCD')
+          call mma_allocate(Shells(iShll)%Expn,nPrim,Label='ExpacCD')
           Shells(iShll)%nExp = nPrim
 
 #         ifdef _DEBUGPRINT_
@@ -677,12 +678,12 @@ do iBS=0,nBS-1
             iTheta = iD_p(iCho_p)
             ik = LTP(1,iTheta)
             il = LTP(2,iTheta)
-            Exp_i = Shells(kShll)%Exp(ik)
-            Exp_j = Shells(lShll)%Exp(il)
-            Shells(iShll)%Exp(iCho_p) = Exp_i+Exp_j
+            Exp_i = Shells(kShll)%Expn(ik)
+            Exp_j = Shells(lShll)%Expn(il)
+            Shells(iShll)%Expn(iCho_p) = Exp_i+Exp_j
           end do
 #         ifdef _DEBUGPRINT_
-          call RecPrt('SLIM Exponents',' ',Shells(iShll)%Exp,1,nPrim)
+          call RecPrt('SLIM Exponents',' ',Shells(iShll)%Expn,1,nPrim)
 #         endif
           !                                                            *
           !*************************************************************
@@ -700,7 +701,7 @@ do iBS=0,nBS-1
           else
             nPrim = nExpk*nExpl
           end if
-          call mma_allocate(Shells(iShll)%Exp,nPrim,Label='ExpaCD')
+          call mma_allocate(Shells(iShll)%Expn,nPrim,Label='ExpaCD')
           Shells(iShll)%nExp = nPrim
 
           iOff = 0
@@ -709,7 +710,7 @@ do iBS=0,nBS-1
             if (Diagonal) jp_Exp_Max = ip_Exp
             do jp_Exp=1,jp_Exp_Max
               iOff = iOff+1
-              Shells(iShll)%Exp(iOff) = Shells(kShll)%Exp(ip_Exp)+Shells(lShll)%Exp(jp_Exp)
+              Shells(iShll)%Expn(iOff) = Shells(kShll)%Expn(ip_Exp)+Shells(lShll)%Expn(jp_Exp)
             end do
           end do
 
@@ -721,9 +722,9 @@ do iBS=0,nBS-1
 
 #         ifdef _DEBUGPRINT_
           if (Diagonal) then
-            call TriPrt('aCD Exponents',' ',Shells(iShll)%Exp,nExpk)
+            call TriPrt('aCD Exponents',' ',Shells(iShll)%Expn,nExpk)
           else
-            call RecPrt('aCD Exponents',' ',Shells(iShll)%Exp,nExpk,nExpl)
+            call RecPrt('aCD Exponents',' ',Shells(iShll)%Expn,nExpk,nExpl)
           end if
 #         endif
         end if
@@ -740,9 +741,9 @@ do iBS=0,nBS-1
         !***************************************************************
         !                                                              *
       end if ! Found
-      !
+      !                                                                *
       !*****************************************************************
-      !
+      !                                                                *
       lAng = iAng+jAng
       S%iAngMx = max(S%iAngMx,lAng)
       S%MaxPrm(lAng) = max(S%MaxPrm(lAng),nPrim)
@@ -837,7 +838,7 @@ do iBS=0,nBS-1
 
           call mma_allocate(H,nTri,label='H')
           call mma_allocate(U,nTri,label='U')
-          H(:) = A
+          H(:) = A(:)
           call unitmat(U,nTheta)
           call Jacob(H,U,nTheta,nTheta)
           call TriPrt('H','(10G20.10)',H,nTheta)
@@ -1021,9 +1022,7 @@ do iBS=0,nBS-1
                   Coeff_ll = Shells(lShll)%Cff_c(iExp_l,lC,1)
                   Coeff_kl = Shells(kShll)%Cff_c(iExp_l,kC,1)
                   Coeff_ = Coeff_ll*Coeff_kk+Coeff_kl*Coeff_lk
-                  if (iExp_k == iExp_l) then
-                    Coeff_ = Coeff_*Half
-                  end if
+                  if (iExp_k == iExp_l) Coeff_ = Coeff_*Half
                   jkl = jkl+1
 
                   Shells(iShll)%Cff_c(jkl,iCntrc,1) = Coeff_
@@ -1072,7 +1071,7 @@ do iBS=0,nBS-1
         end do
 
         Shells(iShll)%Cff_p(:,:,2) = Shells(iShll)%Cff_p(:,:,1)
-        call Nrmlz(Shells(iShll)%Exp,nPrim,Shells(iShll)%Cff_p(1,1,1),nPrim,lAng)
+        call Nrmlz(Shells(iShll)%Expn,nPrim,Shells(iShll)%Cff_p(1,1,1),nPrim,lAng)
 #       ifdef _DEBUGPRINT_
         call RecPrt('uncon1',' ',Shells(iShll)%Cff_p(:,:,1),nPrim,nPrim)
         call RecPrt('uncon2',' ',Shells(iShll)%Cff_p(:,:,2),nPrim,nPrim)
@@ -1095,7 +1094,7 @@ do iBS=0,nBS-1
 
         ! Now remove any primitives with all zero coefficents!
 
-        call Fix_Exponents(nPrim,mPrim,nCntrc,Shells(iShll)%Exp,Shells(iShll)%Cff_c,Shells(iShll)%Cff_p)
+        call Fix_Exponents(nPrim,mPrim,nCntrc,Shells(iShll)%Expn,Shells(iShll)%Cff_c,Shells(iShll)%Cff_p)
         nPrim = mPrim
         Shells(iShll)%nExp = nPrim
 #       ifdef _DEBUGPRINT_
@@ -1229,7 +1228,7 @@ if (W2L) then
 
       ! Write out the exponents
 
-      write(Lu_lib,'(5(1X,ES20.13))') (Shells(iShll_)%Exp(i),i=1,nExpi)
+      write(Lu_lib,'(5(1X,ES20.13))') (Shells(iShll_)%Expn(i),i=1,nExpi)
 
       ! Write out the contraction coefficients
 
@@ -1246,6 +1245,5 @@ call SOAO_Info_Free()
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_aCD_acCD_Shells

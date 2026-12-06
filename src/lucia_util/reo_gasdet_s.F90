@@ -36,7 +36,7 @@ integer(kind=iwp), intent(in) :: NSMST, NSSOA(NSMST,*), NSSOB(NSMST,*), NBLOCK, 
 integer(kind=iwp), intent(inout) :: IASTR(*), IBSTR(*)
 real(kind=wp), intent(in) :: PSSIGN
 integer(kind=iwp) :: IA, IADR_SD_CONF_ORDER, IAGRP, IASM, IATP, IB, IB_OCCLS, IBCNF_OUT, IBGRP, IBSM, IBTP, icnf_out, IDET, &
-                     IDUM(1), IOC, IPTDT, IRESTR, ISIGN_2003, ISGN, JBLOCK, MINIA, NASTR1, NBSTR1, nconf_op, NCONF_P, NDOUBLE, &
+                     IDUM(1), IOC, IPTDT, IRESTR, ISGN, ISIGN_2003, JBLOCK, MINIA, NASTR1, NBSTR1, nconf_op, NCONF_P, NDOUBLE, &
                      NEL, NIA, NIB, NOCOB, NOPEN, NOPEN_AL, NPTDT
 integer(kind=iwp), external :: ilex_for_conf_new, IZNUM_PTDT, NOP_FOR_CONF
 

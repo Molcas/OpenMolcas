@@ -14,9 +14,9 @@
 module TList_Mod
 
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
-use stdalloc, only: mma_deallocate
-use Constants, only: One
-use Definitions, only: wp, iwp, u6
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two
+use Definitions, only: wp, iwp, u6, RtoI
 
 implicit none
 private
@@ -38,13 +38,10 @@ contains
 
 subroutine Init_TList(Triangular,P_Eff)
 
-  use stdalloc, only: mma_allocate
-  use Constants, only: Zero, Two
-
   logical(kind=iwp), intent(in) :: Triangular
   real(kind=wp), intent(in) :: P_Eff
   integer(kind=iwp) :: iDen_PQ1, iDen_Tsk1, iTsk, kTsk, kTskHi, MxnTsk1, nTaskpP, nTaskpP_seg
-  real(kind=wp) :: distrib, PQpTsk, TskLw, TskHi, MinPQ1, tskmin, tskmax
+  real(kind=wp) :: distrib, MinPQ1, PQpTsk, TskHi, TskLw, tskmax, tskmin
   integer(kind=iwp), parameter :: iDen_PQ = 2, iDen_Tsk = 4, MinPQ = 4, MxnTsk = 100
 
   if (allocated(TskL)) return
@@ -59,7 +56,7 @@ subroutine Init_TList(Triangular,P_Eff)
   else
     PQ = P*P
   end if
-  nTasks = nint(min(PQ,real(MxnTsk1*nProcs,kind=wp)))
+  nTasks = nint(min(PQ,real(MxnTsk1*nProcs,kind=wp)),kind=iwp)
   if ((.not. Is_Real_Par()) .or. (nProcs == 1)) return
 
   call mma_allocate(TskM,2,nTasks,Label='TskM')
@@ -88,7 +85,7 @@ subroutine Init_TList(Triangular,P_Eff)
       kTskHi = nTaskpP_seg*nProcs
     else if ((PQ > MinPQ1) .and. (nTasks > 1)) then
       PQpTsk = max(MinPQ1,fint((PQ+real(nTasks,kind=wp)-Two)/real(nTasks-1,kind=wp)))
-      kTskHi = int(PQ/PQpTsk)
+      kTskHi = int(PQ/PQpTsk,kind=iwp)
       PQ = PQ-real(kTskHi,kind=wp)*PQpTsk
     else if (PQ > Zero) then
       PQpTsk = PQ
@@ -211,7 +208,7 @@ function Rsv_GTList(TskLw,TskHi,iOpt,NewBatch)
     end if
 # ifdef _MOLCAS_MPP_
   else
-    !
+
     !---- NewBatch is true if
     !      1) Batch never processed by the node before
     !      2) The sequence of executed batches is broken
@@ -376,8 +373,6 @@ end subroutine Put_QLast
 
 subroutine Pos_QLast(Disc)
 
-  use Definitions, only: RtoI
-
   real(kind=wp), intent(inout) :: Disc
   integer(kind=iwp) :: iWR(2), mInts
   real(kind=wp) :: Dummy(1), Quad_ijkl, RST_triplet
@@ -428,7 +423,7 @@ elemental function fint(a)
   real(kind=wp) :: fint
   real(kind=wp), intent(in) :: a
 
-  fint = real(int(a),kind=wp)
+  fint = real(int(a,kind=iwp),kind=wp)
 
 end function fint
 

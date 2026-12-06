@@ -23,6 +23,7 @@ subroutine DerHEffX_BLK(ICASE,ISYM,NAS,nvlen,NASHT,NTG3,IISTA,IIEND,V1,V2,OVL,DT
 use Index_Functions, only: nTri_Elem, nTri3_Elem
 use SUPERINDEX, only: MTGEU, MTGTU, MTU, MTUV
 use caspt2_module, only: NAES, NTGEUES, NTGTUES, NTUES, NTUVES
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two, Four, Eight
 use Definitions, only: wp, iwp
 
@@ -34,7 +35,6 @@ real(kind=wp), intent(inout) :: DTG1(NASHT,NASHT), DTG2(NASHT,NASHT,NASHT,NASHT)
 integer(kind=iwp) :: IAS, IAS1, IAS2, IASABS, IND1, IND2, IND3, ITABS, ITG3, IUABS, IVABS, IXABS, IYABS, IZABS, JAS, JAS1, JAS2, &
                      JASABS, JND1, JND2, JND3, NAS1, NISBLK
 real(kind=wp) :: VAL, VAL11, VAL12, VAL21, VAL22
-real(kind=wp), external :: ddot_
 
 ! The dimension of TG3 is NTG3=(NASHT**2+2 over 3)
 
@@ -359,7 +359,5 @@ select case (ICASE)
     !if (abs(OVL) >= 1.0e-12_wp) HEBLK = HEBLK+OVL*DDOT_(NAS*NISBLK,V2,1,V1,1)
     !*******************************************************************
 end select
-
-return
 
 end subroutine DerHEffX_BLK

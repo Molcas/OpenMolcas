@@ -47,7 +47,9 @@ use Para_Info, only: King
 use GA_Wrapper, only: DBL_MB, GA_Destroy, GA_NodeId
 use EQSOLV, only: IDBMAT, IDSMAT, IDTMAT
 use caspt2_global, only: do_grad, do_lindep, idBoriMat, iPrGlb, LUSBT, LUSTD, nStpGrd
-use caspt2_module, only: nASup, nISup, Cases, IfDOrtho, ThrShn, ThrShs, nInDep, BMATRIX, BTRANS, BSPECT
+use caspt2_module, only: BMATRIX, BSPECT, BTRANS, Cases, IfDOrtho, nASup, nInDep, nISup, ThrShn, ThrShs
+use BLAS_wrappers, only: dgemm_, dnrm2_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -68,7 +70,7 @@ integer(kind=iwp) :: Info, NSCRATCH
 real(kind=wp) :: WGRONK(2)
 real(kind=wp), allocatable :: SCRATCH(:), VEC(:)
 #endif
-real(kind=wp), external :: PSBMAT_FPRINT, DNRM2_
+real(kind=wp), external :: PSBMAT_FPRINT
 
 ! Initialize the DRA I/O subsystem with default values.
 
@@ -200,7 +202,7 @@ end if
 bSTAT = GA_Destroy(lg_S)
 if (myRank == 0) then
   call DSYEV_('V','L',NAS,VEC,NAS,EIG,WGRONK,-1,INFO)
-  NSCRATCH = int(WGRONK(1))
+  NSCRATCH = int(WGRONK(1),kind=iwp)
   call mma_allocate(SCRATCH,NSCRATCH,Label='SCRATCH')
   call DSYEV_('V','L',NAS,VEC,NAS,EIG,SCRATCH,NSCRATCH,INFO)
   call mma_deallocate(SCRATCH)
@@ -467,7 +469,7 @@ else
   bSTAT = GA_Destroy(lg_B)
   if (myRank == 0) then
     call dsyev_('V','L',NIN,VEC,NIN,EIG,WGRONK,-1,INFO)
-    NSCRATCH = int(WGRONK(1))
+    NSCRATCH = int(WGRONK(1),kind=iwp)
     call mma_allocate(SCRATCH,NSCRATCH,Label='SCRATCH')
     call dsyev_('V','L',NIN,VEC,NIN,EIG,SCRATCH,NSCRATCH,INFO)
     call mma_deallocate(SCRATCH)

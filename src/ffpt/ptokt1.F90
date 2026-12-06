@@ -17,19 +17,20 @@ subroutine PtOkt1(Oper,Temp1,Temp2)
 !                                                                      *
 !***********************************************************************
 
-use FFPT_Global, only: nAtoms, nBas, nSym, ComStk, ComVal, Coor
+use FFPT_Global, only: ComStk, ComVal, Coor, nAtoms, nBas, nSym
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: daxpy_, dcopy_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
 character(len=2), intent(in) :: Oper
 real(kind=wp), intent(inout) :: Temp1(*), Temp2(*)
-character(len=8) :: Label
-character(len=20) :: PriLbl
-logical(kind=iwp) :: Orig
-integer(kind=iwp) :: idum(1), iAtm, iComp, iOpt1, iOpt2, iRc, iSyLbl, jComp, nInts
+integer(kind=iwp) :: iAtm, iComp, idum(1), iOpt1, iOpt2, iRc, iSyLbl, jComp, nInts
 real(kind=wp) :: Alpha, Cntr(3), X, XOrig, Y, YOrig, Z, ZOrig
+logical(kind=iwp) :: Orig
+character(len=20) :: PriLbl
+character(len=8) :: Label
 integer(kind=iwp), parameter :: xrComp(3) = [1,4,6], yrComp(3) = [2,7,9], zrComp(3) = [3,8,10]
 logical(kind=iwp), parameter :: Debug = .false.
 
@@ -55,7 +56,7 @@ if (Orig) then
   if (ComStk(2,6,2,3)) ZOrig = ComVal(2,6,2,3)
   if (ComStk(2,6,2,4)) then
     iAtm = int(ComVal(2,6,2,4),kind=iwp)
-    if (iAtm < 0 .or. iAtm > nAtoms) then
+    if ((iAtm < 0) .or. (iAtm > nAtoms)) then
       write(u6,*) 'PtOkt1: You specified a invalid atom number as the origin of the perturbation operator.'
       call Abend()
     end if
@@ -80,7 +81,7 @@ do iComp=1,3
   if (Oper == 'YR') jComp = yrComp(iComp)
   if (Oper == 'ZR') jComp = zrComp(iComp)
   Label = 'MltPl  3'
-  PriLbl = 'MltPl  3; Comp =    '
+  PriLbl = 'MltPl  3; Comp ='
   write(PriLbl(19:20),'(I2)') jComp
   iRc = -1
   iOpt1 = ibset(0,sOpSiz)
@@ -94,7 +95,7 @@ do iComp=1,3
   X = Temp1(nInts+1)
   Y = Temp1(nInts+2)
   Z = Temp1(nInts+3)
-  if (X /= XOrig .or. Y /= YOrig .or. Z /= ZOrig) then
+  if ((X /= XOrig) .or. (Y /= YOrig) .or. (Z /= ZOrig)) then
     write(u6,*) 'PtOkt1: Input error, no matching center is found.'
     call Abend()
   end if
@@ -111,8 +112,6 @@ end do
 !----------------------------------------------------------------------*
 !     Normal Exit                                                      *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

@@ -36,6 +36,4 @@ expc = exp1l+exp2l
 exp1 = exp1l
 exp2 = exp2l
 
-return
-
 end subroutine expec_cvb

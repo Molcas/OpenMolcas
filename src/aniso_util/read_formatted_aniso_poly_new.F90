@@ -75,7 +75,7 @@ close(LuAniso)
 
 #ifdef _DEBUGPRINT_
 write(u6,*) 'read_formatted_aniso_poly_NEW:  nss: ',nss
-write(u6,*) 'read_formatted_aniso_poly_NEW:   MM: '
+write(u6,*) 'read_formatted_aniso_poly_NEW:   MM:'
 do l=1,3
   write(u6,'(A,I0)') 'projection: L=',l
   do i=1,nss
@@ -91,7 +91,5 @@ do l=1,3
   end do
 end do
 #endif
-
-return
 
 end subroutine read_formatted_aniso_poly_NEW

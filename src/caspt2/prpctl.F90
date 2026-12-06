@@ -41,7 +41,7 @@ integer(kind=iwp), intent(in) :: Mode, nState
 real(kind=wp), intent(in) :: UEFF(NSTATE,NSTATE), U0(nState,nState)
 integer(kind=iwp) :: iComp, IDISK, IDMAT, IDMOFF, IERR, II, II2, IJ, IJ2, IndType(7,8), iOpt, iRc, ISTATE, iSyLbl, ISYM, iUHF, &
                      KSTATE, LUTMP, N, nDens, NDMAT, NFROSAV(NSYM), NO, NOCC, NORBSAV(NSYM)
-real(kind=wp) :: Dummy(2), DUM(1), SCAL
+real(kind=wp) :: DUM(1), Dummy(2), SCAL
 logical(kind=iwp) :: Do_ESPF, FullMlk, GradSav, lSave
 character(len=128) :: FILENAME, MDNAME
 character(len=80) :: Note
@@ -129,8 +129,8 @@ else
     NO = NBAS(ISYM)
     do II=1,NO
       do IJ=1,II
-        !! second-order (DPT2) and first-order (DPT2C)
-        DMAT(1+IDMAT) = DPT2_TOT(IDMOFF+II+NO*(IJ-1))+DPT2C_TOT(IDMOFF+II+NO*(IJ-1))*Quart
+        !! second-order (DPT2) and first-order (DPT2C, symmetrized as in AddDPTC)
+        DMAT(1+IDMAT) = DPT2_TOT(IDMOFF+II+NO*(IJ-1))+(DPT2C_TOT(IDMOFF+II+NO*(IJ-1))+DPT2C_TOT(IDMOFF+IJ+NO*(II-1)))*Quart
         if (.not. DO_NAC) then
           !! Add the reference density matrix (inactive)
           if ((II == IJ) .and. (II <= NFRO(ISYM)+NISH(ISYM))) DMAT(1+IDMAT) = DMAT(1+IDMAT)+Two
@@ -276,7 +276,7 @@ if (IPRGLB >= VERBOSE) then
     if (OUTFMT == 'LONG') then
       THRENE = Two**31
       THROCC = -Two**31
-    else if (OUTFMT == 'DEFAULT ') then
+    else if (OUTFMT == 'DEFAULT') then
       THRENE = Five
       THROCC = 5.0e-4_wp
     end if

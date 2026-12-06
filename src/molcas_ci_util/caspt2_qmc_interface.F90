@@ -25,11 +25,13 @@ use CI_Input, only: nActel
 use caspt2_module, only: jstate, mstate
 use linalg_mod, only: verify_
 use fortran_strings, only: str
-use filesystem, only: getcwd_
+use filesystem, only: get_errno_, getcwd_, strerror_, symlink_
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: u6
 #endif
+
 use Constants, only: Zero
 use Definitions, only: wp, iwp, byte
 
@@ -238,7 +240,7 @@ subroutine load_fciqmc_mats(idxG3,g3,g2,g1,f3,f2,f1,iroot,nLev,nG3)
 
     use Index_Functions, only: nTri_Elem
 
-    integer(byte), intent(inout) :: idxG3(6,*)
+    integer(kind=byte), intent(inout) :: idxG3(6,*)
     integer(kind=iwp), intent(inout) :: nG3
     integer(kind=iwp), intent(in) :: nLev
     integer(kind=iwp) :: counter, i, idx, ip1, ip1mx, ip2, ip3, it, iu, iv, ix, iy, iz, j, jdx, nLev2, ntri1, ntri2
@@ -363,7 +365,7 @@ subroutine load_fciqmc_mats(idxG3,g3,g2,g1,f3,f2,f1,iroot,nLev,nG3)
     call mma_deallocate(fockmat)
     call mma_deallocate(fock_eigvecs)
 
-  end subroutine
+  end subroutine transform_f4rdm_normal_order
 
   !> @brief
   !>   Transform 3RDM and F.4RDM to pseudo-canonical orbitals.
@@ -433,7 +435,7 @@ subroutine load_fciqmc_mats(idxG3,g3,g2,g1,f3,f2,f1,iroot,nLev,nG3)
 
     real(kind=wp), intent(in) :: f3_temp(nLev,nLev,nLev,nLev,nLev,nLev), g3_temp(nLev,nLev,nLev,nLev,nLev,nLev)
     real(kind=wp), intent(inout) :: f2(nLev,nLev,nLev,nLev), g2(nLev,nLev,nLev,nLev)
-    integer(kind=iwp) :: t, u, v, x, w
+    integer(kind=iwp) :: t, u, v, w, x
 
     f2(:,:,:,:) = Zero
     g2(:,:,:,:) = Zero
@@ -480,11 +482,9 @@ end subroutine load_fciqmc_mats
 ! required for MPI parallelisation
 subroutine broadcast_filename(InFile)
 
-  use filesystem, only: get_errno_, strerror_, symlink_
-
   character(len=*), intent(in) :: InFile
+  integer(kind=iwp) :: err, lmaster1
   character(len=1024) :: master
-  integer(kind=iwp) :: lmaster1, err
 
   call prgmtranslate_master(InFile,master,lmaster1)
   call symlink_(trim(master),trim(InFile),err)
@@ -528,7 +528,7 @@ subroutine load_six_tensor(tensor,dataset,iroot,nLev)
     z = indices(6,i)+1
     tensor(t,u,v,x,y,z) = values(i)
     ! pre-contracted F4RDM is no longer hermitian
-    if (dataset == '/spinfree/4400f/' .and. TransformToNormalOrder) then
+    if ((dataset == '/spinfree/4400f/') .and. TransformToNormalOrder) then
       call apply_6fold_symmetry(tensor,t,u,v,x,y,z,values(i))
     else
       call apply_12fold_symmetry(tensor,t,u,v,x,y,z,values(i))

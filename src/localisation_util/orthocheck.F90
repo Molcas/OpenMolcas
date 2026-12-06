@@ -16,6 +16,7 @@ subroutine OrthoCheck(CMO,nOrb2Loc,nBasis)
 ! check that the orbitals are orthonormal (if not -> the trafo matrix was not constructed correctly)
 
 use Localisation_globals, only: Ovlp
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -27,7 +28,6 @@ integer(kind=iwp) :: i
 real(kind=wp) :: norm
 real(kind=wp), allocatable :: CtS(:,:), CtSC(:,:)
 real(kind=wp), parameter :: ThrOrtho = 1.0e-12_wp
-real(kind=wp), external :: DDot_
 
 call mma_allocate(CtS,nOrb2Loc,nBasis,Label='CtS')
 call mma_allocate(CtSC,nOrb2Loc,nOrb2Loc,Label='CtSC')
@@ -35,12 +35,12 @@ call mma_allocate(CtSC,nOrb2Loc,nOrb2Loc,Label='CtSC')
 ! C^T*S
 call dgemm_('T','N',nOrb2Loc,nBasis,nBasis, &
             One,CMO,nBasis, &
-                Ovlp,nBasis, &
+            Ovlp,nBasis, &
             Zero,CtS,nOrb2Loc)
 ! (C^T*S)*C
 call dgemm_('N','N',nOrb2Loc,nOrb2Loc,nBasis, &
             One,CtS,nOrb2Loc, &
-                CMO,nBasis, &
+            CMO,nBasis, &
             Zero,CtSC,nOrb2Loc)
 
 #ifdef _DEBUGPRINT_

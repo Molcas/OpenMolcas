@@ -11,6 +11,7 @@
 
 subroutine OrdExp1(nExp,rExp,nCntrc,Cff)
 
+use BLAS_wrappers, only: dswap_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -57,7 +58,5 @@ do iCntrc=nCntrc,1,-1
     iBottom = iBottom-1
   end if
 end do
-
-return
 
 end subroutine OrdExp1

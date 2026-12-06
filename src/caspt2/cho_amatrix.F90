@@ -19,8 +19,10 @@ use Symmetry_Info, only: Mul
 use Index_Functions, only: nTri_Elem
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use CHOVEC_IO, only: NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nBtch, nBtches, nIsh, nOrb, nOSqT, nSsh, nSym
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -159,14 +161,12 @@ contains
 
 subroutine Accum(bBlock,kBlock,bBuf,nbBuf,kBuf,nkBuf,IB,IK)
 
-  integer(kind=iwp), intent(in) :: bBlock, kBlock, IB(NSYM), IK(NSYM)
-  integer(kind=iwp), intent(in) :: nbBuf, nkBuf
+  integer(kind=iwp), intent(in) :: bBlock, kBlock, nbBuf, nkBuf, IB(NSYM), IK(NSYM)
   real(kind=wp), intent(in) :: bBuf(nbBuf), kBuf(nkBuf)
   integer(kind=iwp) :: B1, bOff(NSYM), BS, BSWCH, I, II, IJ, IJT, J, JA, JJ, K1, kOff(NSYM), KS, KSWCH, NA, NB(NSYM), NK(NSYM), &
                        PQSYM, TUSYM
   logical(kind=iwp) :: diag
   real(kind=wp), pointer, contiguous :: INT2(:,:)
-  real(kind=wp), external :: dDot_
 
   ! NB,NK = number of orbitals in bra/ket (not including NA factor)
   ! bOff,kOff = offset or starting orbital in bra/ket

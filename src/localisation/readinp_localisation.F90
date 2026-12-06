@@ -16,10 +16,10 @@ subroutine Readinp_localisation()
 ! Author: Y. Carissan [heavily modified by T.B. Pedersen].
 
 use Localisation_globals, only: AnaAtom, AnaDomain, AnalyseLoc, Analysis, AnaNrm, AnaPAO, ChargeType, ChoStart, DoCNOs, DoDomain, &
-                                EvalER, getIMmldn, inpOptMeth, iWave, LocCanOrb, LocModel, LocNatOrb, LocPAO, Maximisation, &
-                                MoldMod, MxConstr, nActa, NamAct, nConstr, nFro, NMxIter, nOccInp, nOrb, nOrb2Loc, nSym, nVirInp, &
-                                OptMeth, Order, PrintMOs, ScrFac, Silent, Skip, Test_Localisation, ThrDomain, ThrGrad, &
-                                ThrPairDomain, ThrRot, Thrs, ThrSel, Timing, useFH, Wave
+                                EvalER, getIMmldn, inpOptMeth, iWave, LocCanOrb, LocModel, LocNatOrb, LocPAO, LocVVHV, LocVVO, &
+                                Maximisation, MoldMod, MxConstr, nActa, NamAct, nConstr, nFro, NMxIter, nOccInp, nOrb, nOrb2Loc, &
+                                nSym, nVirInp, OptMeth, Order, PrintMOs, ScrFac, Silent, Skip, Test_Localisation, ThrDomain, &
+                                ThrGrad, ThrPairDomain, ThrRot, Thrs, ThrSel, Timing, useFH, Wave
 #ifdef _DEBUGPRINT
 use Localisation_globals, only: nBas
 #endif
@@ -81,7 +81,7 @@ do
       nFro_UsrDef = .true.
       Freeze = .false.
       !if (LocVir) then
-      if (LocOrb == Virtual) then
+      if ((LocOrb == Virtual) .and. (.not. LocVVO)) then
         write(u6,*)
         write(u6,*) 'WARNING!!!'
         write(u6,*) 'You have chosen to freeze some orbitals AND asked to localize the virtual space. This implies that'
@@ -151,7 +151,7 @@ do
       Line = Get_Ln(LuSpool)
       call Get_F1(1,ScrFac)
 
-    case ('PIPE','PM  ')
+    case ('PIPE','PM')
       ! PIPEk-Mezey or PM
 
       LocModel = 1
@@ -223,6 +223,10 @@ do
           ! Lowdin
           ChargeType = 2
 
+        case ('IAO','IAOS','IBO','IBOS')
+          ! Intrinsic atomic orbitals (gives intrinsic bond orbitals)
+          ChargeType = 3
+
         case default
           write(u6,*) 'WARNING!!!'
           write(u6,*) 'The specified framework for PM localisation does not exist'
@@ -254,6 +258,40 @@ do
           call FindErrorLine()
       end select
 
+    case ('IAOS','IBOS')
+      ! IAOS: Pipek-Mezey localisation with charges from intrinsic atomic
+      !       orbitals (IAOs), i.e. intrinsic bond orbitals (IBOs)
+      !       [G. Knizia, J. Chem. Theory Comput. 9, 4834 (2013)]
+
+      LocModel = 1
+      ChargeType = 3
+      LocModel_UsrDef = .true.
+
+    case ('LIVV')
+      ! LIVVos: localized intrinsic valence virtual orbitals
+      !         [W.D. Derricotte, F.A. Evangelista, J. Chem. Theory Comput. 13, 5984 (2017)]
+      !         The virtual orbitals are rotated into valence virtual orbitals,
+      !         which are then localised as IBOs (Pipek-Mezey with IAO charges).
+
+      LocModel = 1
+      ChargeType = 3
+      LocVVO = .true.
+      LocOrb = Virtual
+      LocModel_UsrDef = .true.
+
+    case ('VVHV')
+      ! VVHV: valence virtual - hard virtual orbitals
+      !       [J.E. Subotnik, A.D. Dutoi, M. Head-Gordon, J. Chem. Phys. 123, 114108 (2005)]
+      !       Valence virtuals as for LIVVos, plus local orthonormal hard
+      !       virtuals pseudo-canonicalised atom by atom.
+
+      LocModel = 1
+      ChargeType = 3
+      LocVVO = .true.
+      LocVVHV = .true.
+      LocOrb = Virtual
+      LocModel_UsrDef = .true.
+
     case ('BOYS')
       ! BOYS
 
@@ -266,7 +304,7 @@ do
       LocModel = 3
       LocModel_UsrDef = .true.
 
-    case ('EDMI','ER  ')
+    case ('EDMI','ER')
       ! EDMIston-Ruedenberg or ER
 
       LocModel = 4
@@ -304,7 +342,7 @@ do
       Analysis = .true.
       AnaAtom = .false.
 
-    case ('MAX ')
+    case ('MAX')
       ! MAX norm: use max element as norm in analysis.
 
       AnaNrm = 'Max'
@@ -361,12 +399,12 @@ do
       LocOrb = Occupied
       !LocVir = .false.
 
-    case ('ALL ')
+    case ('ALL')
       ! ALL: localise all orbitals
 
       LocOrb = AllOrb
 
-    case ('PAO ')
+    case ('PAO')
       ! PAO : compute projected AOs that span the virtual space
       !       (= all - occupied - frozen) using Cholesky decomposition to
       !       remove linear dependence.
@@ -435,16 +473,16 @@ do
       do
         read(LuSpool,'(A)',iostat=istatus) Line
         if (istatus /= 0) call Error()
-        if ((Line(1:1) /= '*') .and. (Line /= ' ')) exit
+        if ((Line(1:1) /= '*') .and. (Line /= '')) exit
       end do
       call UpCase(Line)
       call mma_allocate(NamAct,nActa,label='NamAct')
       do i=1,nActa
-        if (Line == ' ') call Error()
+        if (Line == '') call Error()
         Line = adjustl(Line)
         j = index(Line,' ')
         NamAct(i) = Line(1:j-1)
-        Line(1:j-1) = ' '
+        Line(1:j-1) = ''
       end do
 
     case ('WAVE')
@@ -486,7 +524,7 @@ do
       Line = Get_Ln(LuSpool)
       ! Filename is read in localisation.F90
 
-    case ('END ')
+    case ('END')
       exit
 
     case default
@@ -547,6 +585,22 @@ end if
 !    are subtracted from the set of occupied orbitals, else we
 !    localise all occupied.
 ! -----------------------------------------------------------------
+
+! For LIVVOs, the frozen orbitals define the occupied space from which the
+! IAOs are built, so frozen virtual orbitals are not allowed.
+
+if (LocVVO .and. nFro_UsrDef .and. (.not. nOrb2Loc_UsrDef)) then
+  write(u6,*) 'LIVVo/VVHV: NFROzen (the occupied orbitals) must be given together with NORBitals (the virtual orbitals).'
+  call Quit_OnUserError()
+end if
+
+! VV-HV: the hard virtuals are pseudo-canonicalised with the orbital energies
+! of the input virtuals, so these must not be rotated beforehand.
+
+if (LocVVHV .and. ChoStart) then
+  write(u6,*) 'WARNING: CHOStart is ignored with VVHV.'
+  ChoStart = .false.
+end if
 
 if (nOrb2Loc_UsrDef) then
   LocOrb = Occupied

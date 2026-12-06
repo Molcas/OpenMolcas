@@ -24,8 +24,8 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: i, iSym, kOff, n2Bas, nBasT, nOrbT
-character(len=80) :: Txt
 character(len=512) :: FName
+character(len=80) :: Txt
 character(len=*), parameter :: SecNam = 'GetInfo_Localisation_0'
 
 ! Read number of irreps.

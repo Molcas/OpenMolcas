@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_VecBuf_CompareNormAndSum(n,nVec,Vec,J1,iSym,irc)
-!
 ! Thomas Bondo Pedersen, September 2012.
 !
 ! Compare norm and sum of vectors against values stored in buffer
@@ -25,6 +24,7 @@ subroutine Cho_VecBuf_CompareNormAndSum(n,nVec,Vec,J1,iSym,irc)
 !    irc>0: number of vectors for which differences are detected.
 
 use Cholesky, only: CHVBFI, ip_CHVBFI_SYM, nVec_in_Buf
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -34,7 +34,6 @@ integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp) :: J, J0, mVec
 real(kind=wp) :: Nrm, Sm
 real(kind=wp), parameter :: Tol = 1.0e-12_wp
-real(kind=wp), external :: dDot_
 
 irc = 0
 if (allocated(CHVBFI)) then

@@ -78,9 +78,7 @@ DoCAS = lPSO
 jp_V_k = ipVk(myProc,1)
 jp_Z_p_k = ipZpk(myProc)
 jp_U_k = 1
-if (iMp2prpt == 2) then
-  jp_U_k = ipVk(myProc,2)
-end if
+if (iMp2prpt == 2) jp_U_k = ipVk(myProc,2)
 !***********************************************************************
 !                                                                      *
 !      Get (and transform) the density matrices                        *
@@ -122,8 +120,8 @@ if (nKdens == 2) then
   call Allocate_DT(DMLT(2),nBas,nBas,nSym,aCase='TRI')
   ! spin-density matrix
   call Get_D1SAO_Var(DMLT(2)%A0,nDens)
-  DMLT(2)%A0(:) = Half*(DMLT(1)%A0-DMLT(2)%A0) ! beta DMAT
-  DMLT(1)%A0(:) = DMLT(1)%A0-DMLT(2)%A0 ! alpha DMAT
+  DMLT(2)%A0(:) = Half*(DMLT(1)%A0(:)-DMLT(2)%A0(:)) ! beta DMAT
+  DMLT(1)%A0(:) = DMLT(1)%A0(:)-DMLT(2)%A0(:) ! alpha DMAT
 else if ((nKdens > 4) .or. (nKdens < 1)) then
   call WarningMessage(2,'Compute_AuxVec: invalid nKdens!!')
   call Abend()
@@ -131,7 +129,7 @@ end if
 if (iMp2prpt == 2) then
   call Allocate_DT(DLT2(1),nBas,nBas,nSym,aCase='TRI')
   call Get_D1AO_Var(DLT2(1)%A0,nDens)
-  DLT2(1)%A0(:) = DLT2(1)%A0-DMLT(1)%A0
+  DLT2(1)%A0(:) = DLT2(1)%A0(:)-DMLT(1)%A0(:)
 end if
 !***********************************************************************
 !                                                                      *
@@ -143,16 +141,14 @@ end if
 !DoExchange = Exfac /= Zero
 
 call Get_cArray('Relax Method',Method,8)
-if (Method == 'MCPDFT ') exfac = One
+if (Method == 'MCPDFT') exfac = One
 DoExchange = Exfac /= Zero
 
 if (DoExchange .or. DoCAS) then
   do i=1,nKdens
     call Allocate_DT(ChM(i),nBas,nBas,nSym)
   end do
-  if (lSA) then
-    call mma_allocate(TmpD,nDens,Label='TmpD')
-  end if
+  if (lSA) call mma_allocate(TmpD,nDens,Label='TmpD')
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -162,9 +158,9 @@ if (DoExchange .or. DoCAS) then
   do j=1,nKvec
     if (lSA) then
       if (j == 1) then
-        TmpD(:) = DMLT(1)%A0
+        TmpD(:) = DMLT(1)%A0(:)
       else if (j == 2) then
-        TmpD(:) = DMLT(3)%A0
+        TmpD(:) = DMLT(3)%A0(:)
       end if
       call UnFold(TmpD,nDens,DSQ%A0,size(DSQ%A0),nIrrep,nBas)
     else
@@ -191,9 +187,9 @@ if (DoExchange .or. DoCAS) then
       ! Get the appropriate density matrix
 
       if (i == 3) then
-        TmpD(:) = DMLT(2)%A0
+        TmpD(:) = DMLT(2)%A0(:)
       else if (i == 4) then
-        TmpD(:) = DMLT(4)%A0
+        TmpD(:) = DMLT(4)%A0(:)
       end if
 
       ! And eigenvalue-decompose it
@@ -319,7 +315,7 @@ do iIrrep=0,nIrrep-1
 
 end do ! iIrrep
 
-if (nKdens == 2) DMLT(1)%A0(:) = DMLT(1)%A0+DMLT(2)%A0 ! for Coulomb term
+if (nKdens == 2) DMLT(1)%A0(:) = DMLT(1)%A0(:)+DMLT(2)%A0(:) ! for Coulomb term
 
 ! Add the density of the environment in a OFE calculation (Coulomb)
 
@@ -359,9 +355,8 @@ end if
 !                                                                      *
 !***********************************************************************
 
-if (Chol .and. (.not. Do_RI)) then ! to cope with the calls below
-  nBas_Aux(0) = nBas_Aux(0)+1
-end if
+! to cope with the calls below
+if (Chol .and. (.not. Do_RI)) nBas_Aux(0) = nBas_Aux(0)+1
 
 call mma_maxDBLE(MemMax)
 
@@ -394,7 +389,7 @@ if (DoCAS) then ! reorder Zp_k
 
     call Mult_Zp_Qv_s(Z_p_k(ipZpk(1),iAvec),nZ_p_k,Qv,nQv,Zv,nZ_p_k,nV_t,nnP,nBas_Aux,nIrrep,'T')
 
-    Z_p_k(ipZpk(1):ipZpk(1)+nZ_p_k-1,iAvec) = Zv
+    Z_p_k(ipZpk(1):ipZpk(1)+nZ_p_k-1,iAvec) = Zv(:)
   end do
   call mma_deallocate(Zv)
 end if
@@ -416,7 +411,5 @@ if (DoExchange) then
   end if
 end if
 if (Chol .and. (.not. Do_RI)) nBas_Aux(0) = nBas_Aux(0)-1
-
-return
 
 end subroutine Compute_AuxVec

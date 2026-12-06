@@ -35,11 +35,13 @@ subroutine TR2Sq(CMO,NCMO,X1,X2,X3,URPQ,RUPQ,TUPQ,lBuf)
 ! ********** IBM-3090 RELEASE 87 09 14 **********
 ! Replace MXMA with DGEMM. P-AA Malmqvist 1992-05-06.
 
+use Index_Functions, only: iTri, nTri_Elem
 use caspt2_global, only: LUHLF1, LUHLF2, LUHLF3, LUINTM
 use caspt2_module, only: nSym
 use Intgrl, only: IAD2M
 use trafo, only: IAD13, ISP, ISQ, ISR, ISS, LMOP, LMOP2, LMOQ, LMOQ2, LMOR, LMOR2, LMOS, LMOS2, LRUPQ, LTUPQ, LURPQ, NBP, NBPQ, &
                  NBQ, NBR, NBRS, NBS, NOCP, NOCQ, NOCR, NOCS, NOP, NOQ, NOR, NOS, NPQ
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -54,11 +56,11 @@ integer(kind=iwp) :: IAD1, IAD1S, IAD2, IAD2S, IAD3, IAD3S, iOpt, IOUT1, IOUT2, 
                      iRc, IRSST, IRU, ISPQRS, IST, ITU, IX2, KKTU, LAR, LPQ, LR, NA, NAT, NORU, NOTU, NOUR, NP, NQ, NQM, NR, &
                      NSYMP, NT, NTM, NTMAX, NU, NUM, NUMAX
 
-NSYMP = (NSYM**2+NSYM)/2
+NSYMP = nTri_Elem(NSYM)
 NORU = NBR*NOCS
 NOUR = NBS*NOCR
 NOTU = NOCR*NOCS
-if (ISR == ISS) NOTU = (NOCR**2+NOCR)/2
+if (ISR == ISS) NOTU = nTri_Elem(NOCR)
 
 ! CHECK FOR IN CORE OR OUT OF CORE TRANSFORMATION
 
@@ -227,7 +229,7 @@ end if
 ! IN THE ORDER T,U,A,B FOR ALL INTEGRAL TYPES.
 
 if (NOCR*NOCS /= 0) then
-  ISPQRS = ((ISR**2-ISR)/2+ISS-1)*NSYMP+(ISP**2-ISP)/2+ISQ
+  ISPQRS = (iTri(ISR,ISS)-1)*NSYMP+iTri(ISP,ISQ)
   IAD2M(1,ISPQRS) = IAD13
   ITU = 0
   do NT=1,NOCR
@@ -239,17 +241,15 @@ if (NOCR*NOCS /= 0) then
 
       ! READ ONE BUFFER OF INTEGRALS BACK INTO CORE
 
-      if (IPQMX3 < NBPQ) then
-        !*sta0830
-        call RBuf_tra2(LUHLF3,TUPQ,NBPQ,IPQMX3,NOTU,ITU,IPQST,IAD3S)
-        !*end0830
-      end if
+      !*sta0830
+      if (IPQMX3 < NBPQ) call RBuf_tra2(LUHLF3,TUPQ,NBPQ,IPQMX3,NOTU,ITU,IPQST,IAD3S)
+      !*end0830
 
       if (ISP == ISQ) then
         call SQUARE(TUPQ(IPQST),X2,1,NBQ,NBQ)
         call DGEMM_('N','N',NBQ,NOP,NBP,One,X2,NBQ,CMO(LMOP),NBP,Zero,X1,NBP)
         call DGEMM_Tri('T','N',NOP,NOP,NBQ,One,X1,NBQ,CMO(LMOQ),NBQ,ZERO,X2,NOP)
-        IX2 = (NOP+NOP**2)/2
+        IX2 = nTri_Elem(NOP)
       else
         call DGEMM_('N','N',NBQ,NOP,NBP,One,TUPQ(IPQST),NBQ,CMO(LMOP),NBP,Zero,X1,NBQ)
         call DGEMM_('T','N',NOQ,NOP,NBQ,One,CMO(LMOQ),NBQ,X1,NBQ,Zero,X2,NOQ)
@@ -277,7 +277,7 @@ end if
 ! IF ISP == ISR THEN T >= U BUT ALWAYS ALL A AND B
 
 NOTU = NOCQ*NOCS
-if (ISQ == ISS) NOTU = (NOCQ**2+NOCQ)/2
+if (ISQ == ISS) NOTU = nTri_Elem(NOCQ)
 if ((ISP >= ISR) .and. (NOTU /= 0)) then
   LAR = LTUPQ/NOTU
   LR = LAR/NOP
@@ -295,11 +295,9 @@ if ((ISP >= ISR) .and. (NOTU /= 0)) then
 
       ! READ ONE BUFFER OF INTEGRALS BACK INTO CORE
 
-      if (IPQMX1 < NBPQ) then
-        !*sta0830
-        call RBuf_tra2(LUHLF1,RUPQ,NBPQ,IPQMX1,NORU,IRU,IPQST,IAD1S)
-        !*end0830
-      end if
+      !*sta0830
+      if (IPQMX1 < NBPQ) call RBuf_tra2(LUHLF1,RUPQ,NBPQ,IPQMX1,NORU,IRU,IPQST,IAD1S)
+      !*end0830
       if (ISP == ISQ) then
         call SQUARE(RUPQ(IPQST),X2,1,NBQ,NBQ)
       else
@@ -334,7 +332,7 @@ if ((ISP >= ISR) .and. (NOTU /= 0)) then
         do NT=NTM,NOCQ
           ITU = NOCS*(NT-1)+NU-1
           if (ISQ < ISS) ITU = NOCQ*(NU-1)+NT-1
-          if (ISQ == ISS) ITU = (NT**2-NT)/2+NU-1
+          if (ISQ == ISS) ITU = iTri(NT,NU)-1
           NAT = NAT+1
           TUPQ(LAR*ITU+NOP*(IR-1)+NA) = X2(NAT)
         end do
@@ -355,13 +353,12 @@ if ((ISP >= ISR) .and. (NOTU /= 0)) then
 
   ! FIRST COMPUTE AND SAVE START ADDRESS FOR THIS SYMMETRY BLOCK
 
+  ISPQRS = (iTri(ISQ,ISS)-1)*NSYMP+iTri(ISP,ISR)
   if (ISQ >= ISS) then
-    ISPQRS = ((ISQ**2-ISQ)/2+ISS-1)*NSYMP+(ISP**2-ISP)/2+ISR
     IAD2M(2,ISPQRS) = IAD13
     NTMAX = NOCQ
     NUMAX = NOCS
   else
-    ISPQRS = ((ISS**2-ISS)/2+ISQ-1)*NSYMP+(ISP**2-ISP)/2+ISR
     IAD2M(3,ISPQRS) = IAD13
     NTMAX = NOCS
     NUMAX = NOCQ
@@ -374,11 +371,9 @@ if ((ISP >= ISR) .and. (NOTU /= 0)) then
     do NU=1,NUM
       KKTU = KKTU+1
       IST = IST+NOP*NBR
-      if (LR < NBR) then
-        !*sta0830
-        call RBuf_tra2(LUHLF3,TUPQ,NBR*NOP,LAR,NOTU,KKTU,IST,IAD3S)
-        !*end0830
-      end if
+      !*sta0830
+      if (LR < NBR) call RBuf_tra2(LUHLF3,TUPQ,NBR*NOP,LAR,NOTU,KKTU,IST,IAD3S)
+      !*end0830
       call DGEMM_('T','T',NOR,NOP,NBR,One,CMO(LMOR),NBR,TUPQ(IST),NOP,Zero,X2,NOR)
 
       ! WRITE THESE BLOCK OF INTEGRALS ON LUINTM
@@ -410,11 +405,9 @@ if (((ISP /= ISQ) .and. (ISQ > ISR)) .and. (NOTU /= 0)) then
 
       ! READ ONE BUFFER OF INTEGRALS BACK INTO CORE
 
-      if (IPQMX1 < NBPQ) then
-        !*sta0830
-        call RBuf_tra2(LUHLF1,RUPQ,NBPQ,IPQMX1,NORU,IRU,IPQST,IAD1S)
-        !*end0830
-      end if
+      !*sta0830
+      if (IPQMX1 < NBPQ) call RBuf_tra2(LUHLF1,RUPQ,NBPQ,IPQMX1,NORU,IRU,IPQST,IAD1S)
+      !*end0830
       call DGEMM_('N','N',NBQ,NOCP,NBP,One,RUPQ(IPQST),NBQ,CMO(LMOP2),NBP,Zero,X1,NBQ)
       call DGEMM_('T','N',NOCP,NOQ,NBQ,One,X1,NBQ,CMO(LMOQ),NBQ,Zero,X2,NOCP)
 
@@ -458,7 +451,7 @@ if (((ISP /= ISQ) .and. (ISQ > ISR)) .and. (NOTU /= 0)) then
 
   ! FIRST COMPUTE AND SAVE START ADDRESS FOR THIS SYMMETRY BLOCK
 
-  ISPQRS = ((ISP**2-ISP)/2+ISS-1)*NSYMP+(ISQ**2-ISQ)/2+ISR
+  ISPQRS = (iTri(ISP,ISS)-1)*NSYMP+iTri(ISQ,ISR)
   IAD2M(2,ISPQRS) = IAD13
   KKTU = 0
   IST = 1-NOQ*NBR
@@ -466,11 +459,9 @@ if (((ISP /= ISQ) .and. (ISQ > ISR)) .and. (NOTU /= 0)) then
     do NU=1,NOCS
       KKTU = KKTU+1
       IST = IST+NOQ*NBR
-      if (LR < NBR) then
-        !*sta0830
-        call RBuf_tra2(LUHLF3,TUPQ,NBR*NOQ,LAR,NOTU,KKTU,IST,IAD3S)
-        !*end0830
-      end if
+      !*sta0830
+      if (LR < NBR) call RBuf_tra2(LUHLF3,TUPQ,NBR*NOQ,LAR,NOTU,KKTU,IST,IAD3S)
+      !*end0830
       call DGEMM_('T','T',NOR,NOQ,NBR,One,CMO(LMOR),NBR,TUPQ(IST),NOQ,Zero,X2,NOR)
 
       ! WRITE THESE BLOCK OF INTEGRALS ON LUINTM
@@ -502,11 +493,9 @@ if (((ISP /= ISQ) .and. (ISP > ISS)) .and. (NOTU /= 0)) then
 
       ! READ ONE BUFFER OF INTEGRALS BACK INTO CORE
 
-      if (IPQMX2 < NBPQ) then
-        !*sta0830
-        call RBuf_tra2(LUHLF2,URPQ,NBPQ,IPQMX2,NOUR,IRU,IPQST,IAD2S)
-        !*end0830
-      end if
+      !*sta0830
+      if (IPQMX2 < NBPQ) call RBuf_tra2(LUHLF2,URPQ,NBPQ,IPQMX2,NOUR,IRU,IPQST,IAD2S)
+      !*end0830
       call DGEMM_('T','N',NBP,NOCQ,NBQ,One,URPQ(IPQST),NBQ,CMO(LMOQ2),NBQ,Zero,X1,NBP)
       call DGEMM_('T','N',NOCQ,NOP,NBP,One,X1,NBP,CMO(LMOP),NBP,Zero,X2,NOCQ)
 
@@ -549,13 +538,12 @@ if (((ISP /= ISQ) .and. (ISP > ISS)) .and. (NOTU /= 0)) then
 
   ! FIRST COMPUTE AND SAVE START ADDRESS FOR THIS SYMMETRY BLOCK
 
+  ISPQRS = (iTri(ISQ,ISR)-1)*NSYMP+iTri(ISP,ISS)
   if (ISQ >= ISR) then
-    ISPQRS = ((ISQ**2-ISQ)/2+ISR-1)*NSYMP+(ISP**2-ISP)/2+ISS
     IAD2M(2,ISPQRS) = IAD13
     NTMAX = NOCQ
     NUMAX = NOCR
   else
-    ISPQRS = ((ISR**2-ISR)/2+ISQ-1)*NSYMP+(ISP**2-ISP)/2+ISS
     IAD2M(3,ISPQRS) = IAD13
     NTMAX = NOCR
     NUMAX = NOCQ
@@ -566,11 +554,9 @@ if (((ISP /= ISQ) .and. (ISP > ISS)) .and. (NOTU /= 0)) then
     do NU=1,NUMAX
       KKTU = KKTU+1
       IST = IST+NBS*NOP
-      if (LR < NBS) then
-        !*sta0830
-        call RBuf_tra2(LUHLF3,RUPQ,NBS*NOP,LAR,NOTU,KKTU,IST,IAD3S)
-        !*end0830
-      end if
+      !*sta0830
+      if (LR < NBS) call RBuf_tra2(LUHLF3,RUPQ,NBS*NOP,LAR,NOTU,KKTU,IST,IAD3S)
+      !*end0830
       call DGEMM_('T','T',NOS,NOP,NBS,One,CMO(LMOS),NBS,RUPQ(IST),NOP,Zero,X2,NOS)
 
       ! WRITE THESE BLOCK OF INTEGRALS ON LUINTM
@@ -585,7 +571,7 @@ end if
 
 NOTU = NOCP*NOCR
 if (((ISP /= ISQ) .and. (ISQ >= ISS)) .and. (NOTU /= 0)) then
-  if (ISP == ISR) NOTU = (NOCP**2+NOCP)/2
+  if (ISP == ISR) NOTU = nTri_Elem(NOCP)
   LAR = (LRUPQ+LTUPQ)/NOTU
   LR = LAR/NOQ
   if (LR > NBS) LR = NBS
@@ -603,11 +589,9 @@ if (((ISP /= ISQ) .and. (ISQ >= ISS)) .and. (NOTU /= 0)) then
 
       ! READ ONE BUFFER OF INTEGRALS BACK INTO CORE
 
-      if (IPQMX2 < NBPQ) then
-        !*sta0830
-        call RBuf_tra2(LUHLF2,URPQ,NBPQ,IPQMX2,NOUR,IRU,IPQST,IAD2S)
-        !*end0830
-      end if
+      !*sta0830
+      if (IPQMX2 < NBPQ) call RBuf_tra2(LUHLF2,URPQ,NBPQ,IPQMX2,NOUR,IRU,IPQST,IAD2S)
+      !*end0830
       if (ISP == ISR) then
         call DGEMM_('N','N',NBQ,NOCP-NU+1,NBP,One,URPQ(IPQST),NBQ,CMO(LMOP2+NBP*(NU-1)),NBP,Zero,X1,NBQ)
         call DGEMM_('T','N',NOCP-NU+1,NOQ,NBQ,One,X1,NBQ,CMO(LMOQ),NBQ,Zero,X2,NOCP-NU+1)
@@ -637,7 +621,7 @@ if (((ISP /= ISQ) .and. (ISQ >= ISS)) .and. (NOTU /= 0)) then
         do NT=NTM,NOCP
           ITU = NOCR*(NT-1)+NU-1
           if (ISP < ISR) ITU = NOCP*(NU-1)+NT-1
-          if (ISP == ISR) ITU = (NT**2-NT)/2+NU-1
+          if (ISP == ISR) ITU = iTri(NT,NU)-1
           NAT = NAT+1
           RUPQ(LAR*ITU+NOQ*(IR-1)+NA) = X2(NAT)
         end do
@@ -658,13 +642,12 @@ if (((ISP /= ISQ) .and. (ISQ >= ISS)) .and. (NOTU /= 0)) then
 
   ! FIRST COMPUTE AND SAVE START ADDRESS FOR THIS SYMMETRY BLOCK
 
+  ISPQRS = (iTri(ISP,ISR)-1)*NSYMP+iTri(ISQ,ISS)
   if (ISP >= ISR) then
-    ISPQRS = ((ISP**2-ISP)/2+ISR-1)*NSYMP+(ISQ**2-ISQ)/2+ISS
     IAD2M(2,ISPQRS) = IAD13
     NTMAX = NOCP
     NUMAX = NOCR
   else
-    ISPQRS = ((ISR**2-ISR)/2+ISP-1)*NSYMP+(ISQ**2-ISQ)/2+ISS
     IAD2M(3,ISPQRS) = IAD13
     NTMAX = NOCR
     NUMAX = NOCP
@@ -677,11 +660,9 @@ if (((ISP /= ISQ) .and. (ISQ >= ISS)) .and. (NOTU /= 0)) then
     do NU=1,NUM
       KKTU = KKTU+1
       IST = IST+NOQ*NBS
-      if (LR < NBS) then
-        !*sta0830
-        call RBuf_tra2(LUHLF3,RUPQ,NBS*NOQ,LAR,NOTU,KKTU,IST,IAD3S)
-        !*end0830
-      end if
+      !*sta0830
+      if (LR < NBS) call RBuf_tra2(LUHLF3,RUPQ,NBS*NOQ,LAR,NOTU,KKTU,IST,IAD3S)
+      !*end0830
       call DGEMM_('T','T',NOS,NOQ,NBS,One,CMO(LMOS),NBS,RUPQ(IST),NOQ,Zero,X2,NOS)
 
       ! WRITE THESE BLOCK OF INTEGRALS ON LUINTM
@@ -700,7 +681,5 @@ end if
 ! IAD2M(3,ISPQRS)   EXCHANGE INTEGRALS <AB|TU> FOR SYM T < SYM U
 ! THE LAST ADDRESS IS ZERO IF SYM T = SYM U
 ! TO SEE HOW THE INTEGRALS ARE USED LOOK IN RDINT2
-
-return
 
 end subroutine TR2Sq

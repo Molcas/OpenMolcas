@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_Distrib_Vec(Jin,Jfi,iDV,nV)
-!
 ! Unless you know exactly what you are doing,
 ! do NOT call this routine directly; use Cho_P_Distrib_Vec instead!
 

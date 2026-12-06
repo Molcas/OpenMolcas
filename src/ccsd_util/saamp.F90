@@ -108,6 +108,4 @@ do symi=1,nsym
   end do
 end do
 
-return
-
 end subroutine saamp

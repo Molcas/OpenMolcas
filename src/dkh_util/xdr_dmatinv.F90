@@ -12,6 +12,7 @@
 subroutine XDR_dmatinv(a,n)
 ! Invert a real square matrix
 
+use LAPACK_wrappers, only: dgetrf_, dgetri_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -37,7 +38,5 @@ call mma_deallocate(Tmp)
 #ifdef _MOLCAS_MPP_
 if (isCloneQ) call check_parallel_data(a,n*n,isCloneQ,'S')
 #endif
-
-return
 
 end subroutine XDR_dmatinv

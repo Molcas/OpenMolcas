@@ -60,7 +60,7 @@ lcheckpoint = 20
 lcheckpoint = isFreeUnit(lcheckpoint)
 call Molcas_Open(lcheckpoint,'dmrg_for_mclr.parameters')
 call mma_allocate(checkpoint,nstates_RGLR,label='checkpoint')
-checkpoint = ''
+checkpoint(:) = ''
 do i=1,6
   read(lcheckpoint,*)
 end do
@@ -80,7 +80,8 @@ norb = sum(RGras2(:))
 norbLR = sum(LRras2(:))
 irrep_diff(:) = RGras2(:)-LRras2(:)
 
-call mma_allocate(pre_ele,norbLR,label='pre_ele'); pre_ele = 0
+call mma_allocate(pre_ele,norbLR,label='pre_ele')
+pre_ele(:) = 0
 iorbLR0 = 1
 iorbLR = 0
 irrep_pre = 0
@@ -99,7 +100,7 @@ write(u6,*) 'nalpha,  nbeta     ',nele_alpha,nele_beta
 
 ! DETs read from mclr_dets.initial
 lu = IsFreeUnit(117)
-open(lu,file='mclr_dets.initial',status='OLD')
+call molcas_open(lu,'mclr_dets.initial')
 call mma_allocate(itype,ndets_RGLR,Label='itype')
 call mma_allocate(inum,ndets_RGLR,Label='inum')
 call mma_allocate(isgn,ndets_RGLR,Label='isgn')
@@ -133,11 +134,11 @@ call mma_allocate(ele_orb_alpha,norb,label='ele_orb_alpha')
 call mma_allocate(ele_orb_beta,norb,label='ele_orb_beta')
 ! All of the DETs into Maquis format
 lu = isFreeUnit(118)
-open(lu,file='dets.mclr')
+call molcas_open(lu,'dets.mclr')
 do idet=1,ndets_RGLR
   !write(u6,*) 'idet',idet
-  ele_orb_alpha = 0
-  ele_orb_beta = 0
+  ele_orb_alpha(:) = 0
+  ele_orb_beta(:) = 0
   do i=1,neletol
     if (electron(i,idet) > 0) then ! With preconditioner
       j = abs(electron(i,idet))
@@ -172,7 +173,7 @@ write(u6,*) 'After write dets.mclr file'
 !                                  Yingjin 2015.8.13
 call systemf('wc -l dets.mclr > dets.mclr.info',rc)
 lu = isFreeUnit(118)
-open(lu,file='dets.mclr.info')
+call molcas_open(lu,'dets.mclr.info')
 read(lu,*) ndets_total
 close(lu)
 ! If too many determinants,
@@ -184,7 +185,7 @@ if (ndets_total > 9999) call systemf('head -9999 dets.mclr > ELE_CISR_FOR_MCLR',
 do i=istate,istate
   !write(u6,*) 'dV(i,idet)',i
   lu = isFreeUnit(118)
-  open(lu,file='GET_COEFF_IN_LIST')
+  call molcas_open(lu,'GET_COEFF_IN_LIST')
   call f_inquire('ELE_CISR_FOR_MCLR',IFFILE)
   if (IFFILE) then
     tmp_run = './srcas '//trim(checkpoint(i))//' dets.mclr 1.0 1.0 0 ELE_CISR_FOR_MCLR > CIRE.scratch'
@@ -197,7 +198,7 @@ do i=istate,istate
   call systemf('./GET_COEFF_IN_LIST',rc)
   ! read in the dets-coefficients
   lu = isFreeUnit(118)
-  open(lu,file='det_coeff.tmp')
+  call molcas_open(lu,'det_coeff.tmp')
   read(lu,*) ndets_mclr
   do idet=1,ndets_mclr
     read(lu,*) idx_det,dV(i,idx_det)

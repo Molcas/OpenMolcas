@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_MaxAbsDiag_1C(Diag,iLoc,DGMax)
-!
 ! Specialization for 1-Center approximation: only find max for
 ! 1-center diagonals.
 

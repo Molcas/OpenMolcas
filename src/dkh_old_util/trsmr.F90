@@ -16,18 +16,18 @@ subroutine TrSmr(A,B,C,N,H,W)
 ! TRANSFORM SYMMETRIC MATRIX A BY UNITARY TRANSFORMATION
 ! IN B. RESULT IS IN C
 
+use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: N
-real(kind=wp), intent(in) :: A(N*(N+1)/2), B(N,N)
-real(kind=wp), intent(out) :: C(N*(N+1)/2), H(N,N), W(N,N)
+real(kind=wp), intent(in) :: A(nTri_Elem(N)), B(N,N)
+real(kind=wp), intent(out) :: C(nTri_Elem(N)), H(N,N), W(N,N)
 
 call Square(A,W,n,1,n)
 call DGEMM_('T','N',n,n,n,One,B,n,W,n,Zero,H,n)
 call dGemm_tri('N','N',n,n,n,One,H,n,B,n,Zero,C,n)
-
-return
 
 end subroutine TrSmr

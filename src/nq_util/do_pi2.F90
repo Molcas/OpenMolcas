@@ -28,6 +28,7 @@ subroutine Do_PI2(D1mo,nd1mo,TabMO,mAO,mGrid,nMOs,P2_ontop,nP2_ontop,RhoI,RhoA,m
 
 use nq_Info, only: Functional_type, GGA_type, iOff_Ash, iOff_Bas, iOff_BasAct, mBas, mIrrep, nAsh, NASHT, nFro, nIsh
 use Index_Functions, only: iTri
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, Two, Four
 use Definitions, only: wp, iwp
 
@@ -38,7 +39,6 @@ real(kind=wp), intent(in) :: D1mo(nd1mo), TabMO(mAO,mGrid,nMOs), P2MOCube(NASHT,
 real(kind=wp), intent(out) :: P2_ontop(nP2_ontop,mGrid)
 real(kind=wp), intent(inout) :: RhoI(mRho,mGrid), RhoA(mRho,mGrid)
 integer(kind=iwp) :: i, i_, iGrid, iIrrep, IOff, jOffA_, jOffB_, k, k_, kIrrep, kl, l, l_, lIrrep, NumAsh, NumIsh
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -204,7 +204,5 @@ end if
 !write(u6,*) 'On-top density new code'
 !write(u6,'(10(F9.6,1X))') (P2_Ontop(1,iGrid),iGrid=1,mGrid)
 !write(u6,*) (P2_Ontop(1,iGrid),iGrid=1,mGrid)
-
-return
 
 end subroutine Do_PI2

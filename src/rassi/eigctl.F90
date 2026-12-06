@@ -30,14 +30,14 @@ use mh5, only: mh5_put_dset
 use Cntrl, only: IfTDM, IfTrD1
 use RASSIWfn, only: wfn_SFS_Coef, wfn_SFS_Energy, WFN_SFS_TM
 #endif
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Six, Nine, Ten, Half, Quart, OneHalf, Pi, auTocm, auToeV, auTofs, c_in_au, Debye
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP)
+real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), DYSAMPS(NSTATE,NSTATE)
 real(kind=wp), intent(in) :: OVLP(NSTATE,NSTATE), HAM(NSTATE,NSTATE)
-real(kind=wp), intent(inout) :: DYSAMPS(NSTATE,NSTATE)
 real(kind=wp), intent(out) :: EIGVEC(NSTATE,NSTATE), ENERGY(NSTATE)
 integer(kind=iwp) :: I, I2Tot, I_, I_Have_DL, I_Have_DV, I_Print_Header, iAMx, iAMxyz, iAMy, iAMz, iCar, iDiag, iDisk, idx, &
                      iEmpty, iEnd, iEnd_, IfAnyD, IfAnyM, IfAnyQ, iGo, iGrp, ii, ij, ij_, ijSO, IOFF(8), iOpt, iPrDX, iPrDxD, &
@@ -74,7 +74,6 @@ real(kind=wp), parameter :: AU2REDR = 200.0_wp*Debye, DLT = 1.0e-18_wp, ONEOVER1
                             ONEOVER30C = ONEOVER10C/Three, ONEOVER6C2 = One/(Six*c_in_au**2), ONEOVER9C2 = One/(Nine*c_in_au**2), &
                             Two3rds = Two/Three, TWOOVERM45C = -Two/(45.0_wp*c_in_au**2)
 integer(kind=iwp), external :: cho_x_gettol, IsFreeUnit
-real(kind=wp), external :: DDOt_
 
 DIAGONAL = .true.
 
@@ -295,7 +294,7 @@ do I=1,NSTATE
   EI = ENERGY(I)*EPSS
   V2SUM = sum(EIGVEC(:,I)**2)
   ERMS = sqrt(EPSH**2+EI**2)*V2SUM
-  IDX = min(IDX,int(-log10(ERMS)))
+  IDX = min(IDX,int(-log10(ERMS),kind=iwp))
 end do
 iTol = cho_x_gettol(IDX) ! reset thr iff Cholesky
 call Add_Info('E_RASSI',ENERGY,NSTATE,iTol)
@@ -697,7 +696,7 @@ if (IPGLOB >= 1) then
             DL(IJ) = F
 
             if (F > One) then
-              k = int(log10(F))+1
+              k = int(log10(F),kind=iwp)+1
               F = F/(Ten**k)
             end if
             call Add_Info('TMS(SF,Len)',[F],1,6)
@@ -974,7 +973,7 @@ call mma_deallocate(DL)
 
 ! CALCULATION OF THE QUADRUPOLE TRANSITION STRENGTHS
 
-SECORD = 0
+SECORD(:) = 0
 
 ! We will first allocate a matrix for the total of the second order wave vector
 
@@ -2210,7 +2209,7 @@ do iVec=1,nVec
         ! Generate the polarization vector
 
         if (Do_Pol) then
-          pol_Vector(:,iVec_) = e_Vector-DDot_(3,UK,1,e_Vector,1)*UK
+          pol_Vector(:,iVec_) = e_Vector(:)-DDot_(3,UK,1,e_Vector,1)*UK(:)
           rNorm = DDot_(3,pol_Vector(:,iVec_),1,pol_Vector(:,iVec_),1)
           if (rNorm > 1.0e-12_wp) then
             pol_Vector(:,iVec_) = pol_Vector(:,iVec_)/sqrt(rNorm)

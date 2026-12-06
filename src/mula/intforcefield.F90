@@ -12,8 +12,6 @@
 !               1998, Niclas Forsberg                                  *
 !***********************************************************************
 
-!module ForceFieldIntMod
-
 !  Purpose:
 !    Calculates transition intensities using the double harmonic
 !    approximation.
@@ -21,8 +19,6 @@
 !  Written by:
 !    Anders Bernhardsson & Niclas Forsberg,
 !    Dept. of Theoretical Chemistry, Lund University, 1998.
-
-!contains
 
 subroutine IntForceField(IntensityMat,TermMat,FC00,C1,W1,det1,r01,C2,W2,det2,r02,C,W,det0,m_max,n_max,max_dip,Trandip,TranDipGrad, &
                          harmfreq1,x_anharm1,harmfreq2,x_anharm2,mMat,mInc,mDec,nMat,nInc,nDec,OscStr,max_mOrd,max_nOrd,nOsc)
@@ -46,8 +42,10 @@ subroutine IntForceField(IntensityMat,TermMat,FC00,C1,W1,det1,r01,C2,W2,det2,r02
 !    IntensityMat : Real two dimensional array - intensities of the transitions.
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
+use TabMod, only: TabDim
+use VibMod, only: TransEnergy
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two, Three, auTokJ, kBoltzmann
+use Constants, only: Zero, Two, Three, Ten, auTokJ, kBoltzmann
 use Definitions, only: wp, iwp
 
 implicit none
@@ -63,7 +61,7 @@ integer(kind=iwp) :: iOrd, jOrd, l_harm, nvTabDim
 real(kind=wp) :: const1, const2, dE
 integer(kind=iwp), allocatable :: level1(:), level2(:)
 real(kind=wp), allocatable :: FC2(:,:,:), FreqDiffmat(:)
-real(kind=wp), parameter :: Temperature = 10.0_wp
+real(kind=wp), parameter :: Temperature = Ten
 
 ! Initialize.
 call TabDim(m_max,nosc,nvTabDim)
@@ -94,10 +92,8 @@ if (max_nOrd > max_mOrd) then
       dE = FreqDiffMat(iOrd)*auTokJ*1.0e-39_wp
       const2 = const1*exp(-dE/(kBoltzmann*Temperature))
       IntensityMat(iOrd,jOrd) = const2*abs(TermMat(iOrd,jOrd))*(FC2(iOrd,jOrd,1)**2+FC2(iOrd,jOrd,2)**2+FC2(iOrd,jOrd,3)**2)
-      if (.not. OscStr) then
-        ! where does this number come from?
-        IntensityMat(iOrd,jOrd) = 32.13002e9_wp*const2*(TermMat(iOrd,jOrd)**2)*IntensityMat(iOrd,jOrd)
-      end if
+      ! where does this number come from?
+      if (.not. OscStr) IntensityMat(iOrd,jOrd) = 32.13002e9_wp*const2*(TermMat(iOrd,jOrd)**2)*IntensityMat(iOrd,jOrd)
     end do
   end do
 else
@@ -113,10 +109,8 @@ else
     do iOrd=0,max_mOrd
       const2 = const1*exp(-dE/(kBoltzmann*Temperature))
       IntensityMat(iOrd,jOrd) = const2*abs(TermMat(iOrd,jOrd))*(FC2(iOrd,jOrd,1)**2+FC2(iOrd,jOrd,2)**2+FC2(iOrd,jOrd,3)**2)
-      if (.not. OscStr) then
-        ! where does this number come from?
-        IntensityMat(iOrd,jOrd) = 32.13002e9_wp*const2*(TermMat(iOrd,jOrd)**2)*IntensityMat(iOrd,jOrd)
-      end if
+      ! where does this number come from?
+      if (.not. OscStr) IntensityMat(iOrd,jOrd) = 32.13002e9_wp*const2*(TermMat(iOrd,jOrd)**2)*IntensityMat(iOrd,jOrd)
     end do
   end do
 end if
@@ -126,5 +120,3 @@ call mma_deallocate(FC2)
 call mma_deallocate(FreqDiffMat)
 
 end subroutine IntForceField
-
-!end module ForceFieldIntMod

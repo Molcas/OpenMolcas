@@ -20,12 +20,14 @@
 ! contravariant components. 980928, P-A Malmqvist
 !--------------------------------------------
 
-subroutine MKRHS(IVEC)
+subroutine MKRHS(IVEC,IVECH)
 ! Set up RHS vector of PT2 Linear Equation System, in vector
 ! number IVEC of LUSOLV. The coupling matrix elements from the
 ! root state to the 1st order interacting space are computed, as
 ! combinations of MO integrals.
 ! This is the RHS vector in contravariant representation.
+! IVECH: vector receiving case H (cases 12, 13): IVEC, or iVecHCore, the
+! in-core case-H scratch of Sigma_Passes (direct case H, HDIRect).
 
 use caspt2_global, only: FIMO, iPrGlb
 use PrintLevel, only: VERBOSE
@@ -34,7 +36,7 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IVEC
+integer(kind=iwp), intent(in) :: IVEC, IVECH
 integer(kind=iwp) :: NERI, NFIMO
 real(kind=wp), pointer :: ERI0(:), ERI1(:), ERI2(:), SCR(:)
 real(kind=wp), allocatable, target :: ERI(:)
@@ -59,7 +61,7 @@ if (NASHT > 0) then
   call MKRHSF(IVEC,ERI1,NERI,ERI2,NERI,SCR,NERI)
   call MKRHSG(IVEC,ERI1,NERI,ERI2,NERI,SCR,NERI)
 end if
-call MKRHSH(IVEC,ERI1,NERI,ERI2,NERI,SCR,NERI)
+call MKRHSH(IVECH,ERI1,NERI,ERI2,NERI,SCR,NERI)
 
 nullify(ERI0,ERI1,ERI2,SCR)
 call mma_deallocate(ERI)

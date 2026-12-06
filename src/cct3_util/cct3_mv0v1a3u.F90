@@ -13,6 +13,7 @@ subroutine cct3_mv0v1a3u(rowa,cola,ddx,ddy,nopi,nopj,incx,incy,a,x,y)
 ! Y(iy) = Y(iy) + A * X(ix)
 
 use CCT3_global, only: mhkey
+use BLAS_wrappers, only: dgemv_
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -55,7 +56,5 @@ else
   end if
 
 end if
-
-return
 
 end subroutine cct3_mv0v1a3u

@@ -27,15 +27,18 @@ subroutine Prec_dig(rpre,ipre,idsym)
 !                                                                      *
 !     Anders Bernhardsson 96                                           *
 !                                                                      *
-!     active; active,general is needed for rasscf calculation          *
-!     and is not coded yet (ugly bastard) (970109, AB)                 *
+!     For RAS the block of an active orbital also spans the active     *
+!     orbitals of the other RAS spaces; their active-active part       *
+!     (Precaaa, Eq. C.12e, as in Prec) is included.                    *
 !***********************************************************************
 
 use Symmetry_Info, only: Mul
 use MCLR_Data, only: F0SQMO, FAMO, FIMO, ipCM, nrec
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nRS1, nRS2, nRS3
-use input_mclr, only: iMethod, nBas, TimeDep
+use input_mclr, only: iMethod, nBas, ntAsh, TimeDep
+use MCLR_RAS, only: Has_RAS_Rotations, Orb_RAS1, Orb_RAS2, Orb_Type
+use LAPACK_wrappers, only: dgetrf_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -46,9 +49,10 @@ implicit none
 real(kind=wp), intent(_OUT_) :: rpre(*)
 integer(kind=iwp), intent(_OUT_) :: ipre(*)
 integer(kind=iwp), intent(in) :: idsym
-integer(kind=iwp) :: iB, iBB, ip, ipi, iRC, iS, jS, n2, nD, ni, nmm, nmmm, nTemp
+integer(kind=iwp) :: iB, iBB, ip, ipi, iR, iRC, iS, jS, n2, nD, ni, nmm, nmmm, nTemp
 real(kind=wp) :: Sgn
-real(kind=wp), allocatable :: JInt(:), KInt(:), Scr(:), Temp1(:,:), Temp2(:), Temp3(:), Temp4(:)
+logical(kind=iwp) :: RAS
+real(kind=wp), allocatable :: ActInt(:), JInt(:), KInt(:), Scr(:), Temp1(:,:), Temp2(:), Temp3(:), Temp4(:)
 
 !                                                                      *
 !***********************************************************************
@@ -63,6 +67,12 @@ nmm = nmm**2
 call mma_allocate(JInt,n2,Label='JInt')
 call mma_allocate(KInt,n2,Label='KInt')
 call mma_allocate(Scr,n2,Label='Scr')
+! the active integrals of Precaaa, if any symmetry has RAS1 or RAS3 orbitals
+RAS = Has_RAS_Rotations()
+if (RAS) then
+  call mma_allocate(ActInt,ntAsh**4,Label='ActInt')
+  call Precaaa_Pre(ActInt,JInt,Scr)
+end if
 
 ip = 1
 ipi = 1
@@ -137,20 +147,26 @@ do iS=1,nSym
   Temp4(1:ni) = Zero
   do iB=1,nAsh(iS)
     ibb = nBas(is)*(nish(is)+ib-1)+nish(is)+ib-2
-    if (ib <= nRS1(iS)) then
-      nD = nBas(js)-nRs1(js)
-    else if (ib <= nRs1(iS)+nRs2(iS)) then
-      nD = nBas(js)-nRs2(js)
-    else
-      nD = nBas(js)-nRs3(js)
-    end if
+    ! the RAS space (1..3) of the active orbital ib
+    iR = Orb_Type(iS,nIsh(iS)+ib)
+    select case (iR)
+      case (Orb_RAS1)
+        nD = nBas(js)-nRs1(js)
+      case (Orb_RAS2)
+        nD = nBas(js)-nRs2(js)
+      case default
+        nD = nBas(js)-nRs3(js)
+    end select
     if (nD /= 0) then
       Temp3(1:nD**2) = Zero
       if (nish(js) > 0) &
         call Precaii(ib,is,js,nd,Temp3,nbas(js),FIMO(1+ipCM(is)+ibb),FAMO(1+ipCM(is)+ibb),F0SqMO(1+ipCM(is)+ibb),FIMO(ipCM(js)), &
                      FAMO(ipCM(js)),Sgn,JInt,KInt,Scr,n2) ! OK
-      !call Precaai(ib,nd,ir,rpre(ip))
-      !call Precaaa(ib,nd,ir,rpre(ip))
+      ! the rotations with the active orbitals of the other RAS spaces
+      ! (Eq. C.12e); without them the diagonal of these rotations lacks
+      ! its active-active part and the TD PCG does not converge for RAS
+      if (RAS) call Precaaa(ib,is,js,nd,ir,Temp3,nBas(is),FIMO(ipCM(is)),F0SqMO(ipCM(is)),nBas(js),FIMO(ipCM(js)), &
+                            F0SqMO(ipCM(js)),Sgn,Scr,n2,ActInt)
       if (nish(js)*nBas(js) > 0) &
         call Precabi(ib,is,js,nd,Temp3,nBas(js),FIMO(ipCM(js)),FAMO(ipCM(js)),Sgn,JInt,KInt,Scr,n2) !+/-?
 
@@ -189,6 +205,7 @@ end do ! End loop over symmetries
 call mma_deallocate(Scr)
 call mma_deallocate(KInt)
 call mma_deallocate(JInt)
+call mma_deallocate(ActInt,safe='*')
 !                                                                      *
 !***********************************************************************
 !                                                                      *

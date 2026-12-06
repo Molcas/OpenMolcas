@@ -65,11 +65,10 @@ integer(kind=iwp), allocatable :: Faro_ibComb(:)
 integer(kind=iwp) :: Faro_nComb_tot
 integer(kind=iwp), allocatable :: Faro_ictsdt(:)
 
-public :: Faro_ex1_a, Faro_ex1_b, Faro_ex1_init, Faro_Full, Faro_fold_two_pdm, Faro_Free, Faro_Init, Faro_max_ex1a, &
+public :: Faro_ex1_a, Faro_ex1_b, Faro_ex1_init, Faro_Full, Faro_Free, Faro_Init, Faro_max_ex1a, &
   Faro_max_ex1b, Faro_max_ex2a, Faro_max_ex2b, Faro_max_LRs, Faro_mult, &
-          Faro_nDet, Faro_nEl, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nhoa, Faro_nhob, Faro_one_pdm, &
-            Faro_sigma_update, Faro_transition_one_pdm, &
-          Faro_transition_two_pdm, Faro_two_pdm, Faro_hDiag, Faro_verify_occ_patterns, Faro_build_patterns, &
+          Faro_nDet, Faro_nEl, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nhoa, Faro_nhob, &
+            Faro_sigma_update, Faro_hDiag, Faro_verify_occ_patterns, Faro_build_patterns, &
             Faro_analyse_patterns, Faro_ndoub, Faro_nsing, &
           Faro_build_pattern_diagonal, Faro_build_pattern_diagonal_approx, Faro_nSpin_Comb, Faro_nComb, Faro_ibComb, &
             Faro_nComb_tot, Faro_pattern_combinations
@@ -77,7 +76,6 @@ public :: Faro_npat, Faro_occpat, Faro_ipat_of_det
 public :: Faro_combination_occupations
 public :: Faro_combination_diagonal
 public :: Faro_build_ictsdt, Faro_ictsdt
-public :: Faro_Epq_Psi, Faro_TRACI
 
 ! Extensions to mma interfaces
 
@@ -92,73 +90,82 @@ public :: mma_allocate, mma_deallocate
 
 contains
 
-subroutine Faro_Init(nactel,nasht,ispin,full)
-! Fills in the global data of the module, in preparation for the
-! Faro_sigma_update routine.
-! full: also the excitation tables and occupation patterns of the full
-! (CAS) string and determinant spaces (Faro_sigma_update, densities, traci);
-! not needed for the string-driven RAS code (Faroald_RAS), which only uses
-! the sizes, the rank tables and the integrals.
+subroutine Faro_Init(nactel,nasht,ispin,full,ms2)
+  ! Fills in the global data of the module, in preparation for the
+  ! Faro_sigma_update routine.
+  ! full: also the excitation tables and occupation patterns of the full
+  ! (CAS) string and determinant spaces (Faro_sigma_update, densities, traci);
+  ! not needed for the string-driven RAS code (Faroald_RAS), which only uses
+  ! the sizes, the rank tables and the integrals.
+  ! ms2 (optional): 2 M_S of the determinants (default 2S); the CSF -> det
+  ! expansion at M_S < S is for transition densities between spins (RASSI).
 
-use Faroald_SecQuant, only: Faro_rank_init
+  use Faroald_SecQuant, only: Faro_rank_init
+  use Index_Functions, only: nTri_Elem
 
-integer(kind=iwp), intent(in) :: nactel, nasht, ispin
-logical(kind=iwp), intent(in) :: full
+  integer(kind=iwp), intent(in) :: nactel, nasht, ispin
+  logical(kind=iwp), intent(in) :: full
+  integer(kind=iwp), intent(in), optional :: ms2
+  integer(kind=iwp) :: m2
 
-Faro_nEl = nactel
-Faro_nOrb = nasht
-Faro_mult = ispin
+  Faro_nEl = nactel
+  Faro_nOrb = nasht
+  Faro_mult = ispin
 
-! compute alpha/beta subsets
-Faro_nela = (Faro_nEl+(Faro_mult-1))/2
-Faro_nhoa = Faro_nOrb-Faro_nela
-Faro_nelb = (Faro_nEl-(Faro_mult-1))/2
-Faro_nhob = Faro_nOrb-Faro_nelb
-Faro_ndeta = Faro_Binom(Faro_nela,Faro_nOrb)
-Faro_ndetb = Faro_Binom(Faro_nelb,Faro_nOrb)
-Faro_nDet = Faro_ndeta*Faro_ndetb
+  ! compute alpha/beta subsets: the determinants of M_S = ms2/2 (optional,
+  ! default M_S = S)
+  m2 = Faro_mult-1
+  if (present(ms2)) m2 = ms2
+  if ((abs(m2) > Faro_mult-1) .or. (mod(Faro_mult-1-m2,2) /= 0)) &
+    call SysAbendMsg('Faro_Init','2 M_S is not one of 2S, 2S-2, ..., -2S','')
+  Faro_nela = (Faro_nEl+m2)/2
+  Faro_nhoa = Faro_nOrb-Faro_nela
+  Faro_nelb = (Faro_nEl-m2)/2
+  Faro_nhob = Faro_nOrb-Faro_nelb
+  Faro_ndeta = Faro_Binom(Faro_nela,Faro_nOrb)
+  Faro_ndetb = Faro_Binom(Faro_nelb,Faro_nOrb)
+  Faro_nDet = Faro_ndeta*Faro_ndetb
 
-! initialize binomial tables needed for ranking
-call Faro_rank_init()
+  ! initialize binomial tables needed for ranking
+  call Faro_rank_init()
 
-! number of possible non-destructive single excitations
-Faro_max_ex1a = Faro_nela*(Faro_nhoa+1)
-Faro_max_ex1b = Faro_nelb*(Faro_nhob+1)
+  ! number of possible non-destructive single excitations
+  Faro_max_ex1a = Faro_nela*(Faro_nhoa+1)
+  Faro_max_ex1b = Faro_nelb*(Faro_nhob+1)
 
-! The number of non-vanishing elements in F is the number of
-! non-vanashing single and double excitations from a string, and
-! computed as the number of strings which differ in two, one, or zero
-! spin orbitals from a given string.
-Faro_max_ex2a = (Faro_nela*(Faro_nela-1)*(Faro_nhoa)*(Faro_nhoa-1))/4+Faro_nela*Faro_nhoa+1
-Faro_max_ex2b = (Faro_nelb*(Faro_nelb-1)*(Faro_nhob)*(Faro_nhob-1))/4+Faro_nelb*Faro_nhob+1
+  ! The number of non-vanishing elements in F is the number of
+  ! non-vanashing single and double excitations from a string, and
+  ! computed as the number of strings which differ in two, one, or zero
+  ! spin orbitals from a given string.
+  Faro_max_ex2a = nTri_Elem(Faro_nela-1)*nTri_Elem(Faro_nhoa-1)+Faro_nela*Faro_nhoa+1
+  Faro_max_ex2b = nTri_Elem(Faro_nelb-1)*nTri_Elem(Faro_nhob-1)+Faro_nelb*Faro_nhob+1
 
-Faro_Full = full
-if (full) then
+  Faro_Full = full
+  if (full) then
 
-! For SG_Epq_Psi, we use an excitation table for the beta strings.
-call mma_allocate(Faro_ex1_b,Faro_max_ex1b,Faro_ndetb,label='ex1_b')
-call Faro_ex1_init(Faro_nelb,Faro_nOrb,Faro_ex1_b)
+    ! For SG_Epq_Psi, we use an excitation table for the beta strings.
+    call mma_allocate(Faro_ex1_b,Faro_max_ex1b,Faro_ndetb,label='ex1_b')
+    call Faro_ex1_init(Faro_nelb,Faro_nOrb,Faro_ex1_b)
 
-! For sigma2, we use an excitation table for the alpha strings, unless
-! Ms = 0 (Faro_mult = 1), as for singlet spins sigma2 is not computed and
-! just taken as the transpose of SG_Epq_Psi.
-!if (Faro_mult /= 1) then
-call mma_allocate(Faro_ex1_a,Faro_max_ex1a,Faro_ndeta,label='ex1_a')
-call Faro_ex1_init(Faro_nela,Faro_nOrb,Faro_ex1_a)
-!end if
+    ! For sigma2, we use an excitation table for the alpha strings, unless
+    ! Ms = 0 (Faro_mult = 1), as for singlet spins sigma2 is not computed and
+    ! just taken as the transpose of SG_Epq_Psi.
+    !if (Faro_mult /= 1) then
+    call mma_allocate(Faro_ex1_a,Faro_max_ex1a,Faro_ndeta,label='ex1_a')
+    call Faro_ex1_init(Faro_nela,Faro_nOrb,Faro_ex1_a)
+    !end if
 
-call Faro_verify_occ_patterns()
-call Faro_build_patterns()
-call Faro_analyse_patterns()
+    call Faro_verify_occ_patterns()
+    call Faro_build_patterns()
+    call Faro_analyse_patterns()
 
-end if
+  end if
 
-! For sigma3, we need to construct a list of determinant couples L(i)
-! = E_pq R(i) for a given p and q for the alpha strings. This is done
-! by a subroutine that takes L, R, and sgn arrays. The maximum size of
-! these arrays is when p=q, at which point the number of couples is:
-Faro_max_LRs = Faro_Binom(Faro_nela-1,Faro_nOrb-1)
-
+  ! For sigma3, we need to construct a list of determinant couples L(i)
+  ! = E_pq R(i) for a given p and q for the alpha strings. This is done
+  ! by a subroutine that takes L, R, and sgn arrays. The maximum size of
+  ! these arrays is when p=q, at which point the number of couples is:
+  Faro_max_LRs = Faro_Binom(Faro_nela-1,Faro_nOrb-1)
 
 end subroutine Faro_Init
 
@@ -324,7 +331,7 @@ subroutine sigma1(k,g,sgm,psi,ibsta,ibend)
         sgm(1:Faro_ndeta,ib) = sgm(1:Faro_ndeta,ib)+f(jb)*psi(1:Faro_ndeta,jb)
       end if
     end do
-    if (kb > Faro_max_ex2b) stop 'exceeded max double excitations'
+    if (kb > Faro_max_ex2b) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -375,7 +382,7 @@ subroutine sigma2(k,g,sgm,psi,iasta,iaend)
         sgm(1:Faro_ndetb,ia) = sgm(1:Faro_ndetb,ia)+f(ja)*psi(:,ja)
       end if
     end do
-    if (ka > Faro_max_ex2a) stop 'exceeded max double excitations'
+    if (ka > Faro_max_ex2a) call SysAbendMsg('faroald','exceeded max double excitations','')
   end do
 
   call mma_deallocate(f)
@@ -451,7 +458,7 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
 #         endif
           Vtmp(1:n_couples) = Vtmp(1:n_couples)+f(ib)*Ctmp(1:n_couples,ib)
         end if
-        if (kb > Faro_max_ex1b) stop 'exceeded max single excitations'
+        if (kb > Faro_max_ex1b) call SysAbendMsg('faroald','exceeded max single excitations','')
         ! s3(R_ia,ib) = s3(R_ia,ib) + V(ia)
         do i=1,n_couples
           sgm(ia(i),ib) = sgm(ia(i),ib)+Vtmp(i)
@@ -468,492 +475,6 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
   call mma_deallocate(f)
 
 end subroutine sigma3
-
-subroutine Faro_one_pdm(psi,d,sd,da,db)
-! Compute the spin-summed one-particle density matrix and spin-density
-! matrix for a CI vector in determinant product representation.
-!
-!   da(p,q) = <Psi| a^+_{p,alpha} a_{q,alpha} |Psi>
-!   db(p,q) = <Psi| a^+_{p,beta } a_{q,beta } |Psi>
-!
-!   d (p,q) = da(p,q) + db(p,q)
-!   sd(p,q) = da(p,q) - db(p,q)
-!
-! If the CI vector is not normalized, the densities are scaled by
-! <Psi|Psi>.
-
-  real(kind=wp), intent(in) :: psi(:,:)
-  real(kind=wp), intent(out) :: d(Faro_nOrb,Faro_nOrb), sd(Faro_nOrb,Faro_nOrb)
-  real(kind=wp), intent(out), optional :: da(Faro_nOrb,Faro_nOrb), db(Faro_nOrb,Faro_nOrb)
-
-  call Faro_transition_one_pdm(psi,psi,d,sd,da,db)
-
-end subroutine Faro_one_pdm
-
-subroutine Faro_transition_one_pdm(bra,ket,d,sd,da,db)
-! Compute the spin-resolved transition one-particle density matrices
-! between two CI vectors:
-!
-!   da(p,q) = <bra| a^+_{p,alpha} a_{q,alpha} |ket>
-!   db(p,q) = <bra| a^+_{p,beta } a_{q,beta } |ket>
-!
-! and return
-!
-!   d (p,q) = da(p,q) + db(p,q)
-!   sd(p,q) = da(p,q) - db(p,q)
-!
-! For an ordinary density matrix, call this routine with bra == ket.
-!
-! The determinant excitation information is taken from Faro_ex1_a and Faro_ex1_b.
-! Each table entry represents
-!
-!   |I> = E_pq |J>
-!
-! with determinant rank I and fermionic sign sgn.
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(out) :: d(Faro_nOrb,Faro_nOrb), sd(Faro_nOrb,Faro_nOrb)
-  real(kind=wp), intent(out), optional :: da(Faro_nOrb,Faro_nOrb), db(Faro_nOrb,Faro_nOrb)
-  real(kind=wp), allocatable :: da_loc(:,:), db_loc(:,:)
-
-  call mma_allocate(da_loc,Faro_nOrb,Faro_nOrb,label='da_loc')
-  call mma_allocate(db_loc,Faro_nOrb,Faro_nOrb,label='db_loc')
-
-  call alpha_transition_one_pdm(bra,ket,da_loc)
-  call beta_transition_one_pdm(bra,ket,db_loc)
-
-  d(:,:) = da_loc(:,:)+db_loc(:,:)
-  sd(:,:) = da_loc(:,:)-db_loc(:,:)
-
-  if (present(da)) da(:,:) = da_loc(:,:)
-  if (present(db)) db(:,:) = db_loc(:,:)
-
-  call mma_deallocate(da_loc)
-  call mma_deallocate(db_loc)
-
-end subroutine Faro_transition_one_pdm
-
-subroutine alpha_transition_one_pdm(bra,ket,da)
-! Alpha-spin contribution to the transition one-particle density matrix:
-!
-!   da(p,q) = sum_ia,ja,ib bra(ia,ib)
-!             <ia|E_pq|ja> ket(ja,ib)
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(out) :: da(Faro_nOrb,Faro_nOrb)
-  integer(kind=iwp) :: ia, ja, jaend, jasta, p, pq, q, sgn
-  real(kind=wp) :: contribution
-
-  da = Zero
-
-  call par_range(Faro_ndeta,jasta,jaend)
-
-  do ja=jasta,jaend
-    do pq=1,Faro_max_ex1a
-
-      p = Faro_ex1_a(pq,ja)%p
-      q = Faro_ex1_a(pq,ja)%q
-      sgn = Faro_ex1_a(pq,ja)%sgn
-      ia = Faro_ex1_a(pq,ja)%rank
-
-      contribution = dot_product(bra(ia,1:Faro_ndetb),ket(ja,1:Faro_ndetb))
-
-      da(p,q) = da(p,q)+real(sgn,kind=wp)*contribution
-
-    end do
-  end do
-
-  call gadgop(da,Faro_nOrb*Faro_nOrb,'+')
-
-end subroutine alpha_transition_one_pdm
-
-subroutine beta_transition_one_pdm(bra,ket,db)
-! Beta-spin contribution to the transition one-particle density matrix:
-!
-!   db(p,q) = sum_ib,jb,ia bra(ia,ib)
-!             <ib|E_pq|jb> ket(ia,jb)
-!
-! The excitation table Faro_ex1_b stores, for each source determinant jb,
-! the destination determinant ib, orbital pair p,q, and phase.
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(out) :: db(Faro_nOrb,Faro_nOrb)
-  integer(kind=iwp) :: ib, jb, jbend, jbsta, p, pq, q, sgn
-  real(kind=wp) :: contribution
-
-  db = Zero
-
-  ! In analogy with Faro_sigma_update, distribute the determinant work if
-  ! running under the existing parallel environment.
-  call par_range(Faro_ndetb,jbsta,jbend)
-
-  do jb=jbsta,jbend
-    do pq=1,Faro_max_ex1b
-
-      p = Faro_ex1_b(pq,jb)%p
-      q = Faro_ex1_b(pq,jb)%q
-      sgn = Faro_ex1_b(pq,jb)%sgn
-      ib = Faro_ex1_b(pq,jb)%rank
-
-      contribution = dot_product(bra(1:Faro_ndeta,ib),ket(1:Faro_ndeta,jb))
-
-      db(p,q) = db(p,q)+real(sgn,kind=wp)*contribution
-
-    end do
-  end do
-
-  call gadgop(db,Faro_nOrb*Faro_nOrb,'+')
-
-end subroutine beta_transition_one_pdm
-
-subroutine Faro_two_pdm(psi,p2,p2prod)
-! Compute the spin-free two-particle density matrix for one CI vector.
-!
-! The returned p2 is the normal-ordered spin-free two-particle density
-!
-!   p2(t,u,v,x) = <Psi| E_tu E_vx - delta(u,v) E_tx |Psi>
-!
-! where
-!
-!   E_tu = sum_sigma a^+_{t sigma} a_{u sigma}.
-!
-! If p2prod is present, it receives the unnormal-ordered product density
-!
-!   p2prod(t,u,v,x) = <Psi| E_tu E_vx |Psi>.
-!
-! If psi is not normalized, the density matrices are scaled by <Psi|Psi>.
-
-  real(kind=wp), intent(in) :: psi(:,:)
-  real(kind=wp), intent(out) :: p2(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  real(kind=wp), intent(out), optional :: p2prod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-
-  call Faro_transition_two_pdm(psi,psi,p2,p2prod)
-
-end subroutine Faro_two_pdm
-
-subroutine Faro_transition_two_pdm(bra,ket,p2,p2prod)
-! Compute the spin-free transition two-particle density matrix.
-!
-! The returned p2 is
-!
-!   p2(t,u,v,x) = <bra| E_tu E_vx - delta(u,v) E_tx |ket>.
-!
-! If p2prod is present, it receives
-!
-!   p2prod(t,u,v,x) = <bra| E_tu E_vx |ket>.
-!
-! The construction first forms the product density <E_tu E_vx> by
-! applying two one-particle excitation operators through the existing
-! alpha and beta excitation tables. Then the contraction
-!
-!   delta(u,v) <E_tx>
-!
-! is subtracted using Faro_transition_one_pdm.
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(out) :: p2(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  real(kind=wp), intent(out), optional :: p2prod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  real(kind=wp), allocatable :: d1(:,:), pprod(:,:,:,:), sd1(:,:)
-  integer(kind=iwp) :: u
-
-  call mma_allocate(pprod,Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb,label='pprod')
-  call mma_allocate(d1,Faro_nOrb,Faro_nOrb,label='d1')
-  call mma_allocate(sd1,Faro_nOrb,Faro_nOrb,label='sd1')
-
-  call transition_two_pdm_product(bra,ket,pprod)
-
-  ! One-particle transition density needed for the contraction term.
-  call Faro_transition_one_pdm(bra,ket,d1,sd1)
-
-  p2(:,:,:,:) = pprod(:,:,:,:)
-
-  do u=1,Faro_nOrb
-    p2(:,u,u,:) = p2(:,u,u,:)-d1(:,:)
-  end do
-
-  if (present(p2prod)) p2prod(:,:,:,:) = pprod(:,:,:,:)
-
-  call mma_deallocate(sd1)
-  call mma_deallocate(d1)
-  call mma_deallocate(pprod)
-
-end subroutine Faro_transition_two_pdm
-
-subroutine transition_two_pdm_product(bra,ket,pprod)
-! Compute the spin-free product density
-!
-!   pprod(t,u,v,x) = <bra| E_tu E_vx |ket>
-!
-! without subtracting the contraction delta(u,v) <E_tx>.
-!
-! The spin-free product is built from four spin blocks:
-!
-!   alpha-alpha : E_tu(alpha) E_vx(alpha)
-!   beta-beta   : E_tu(beta ) E_vx(beta )
-!   alpha-beta  : E_tu(alpha) E_vx(beta )
-!   beta-alpha  : E_tu(beta ) E_vx(alpha)
-!
-! The rightmost operator E_vx acts first.
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(out) :: pprod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-
-  pprod(:,:,:,:) = Zero
-
-  call alpha_alpha_two_pdm_product(bra,ket,pprod)
-  call beta_beta_two_pdm_product(bra,ket,pprod)
-  call alpha_beta_two_pdm_product(bra,ket,pprod)
-  call beta_alpha_two_pdm_product(bra,ket,pprod)
-
-end subroutine transition_two_pdm_product
-
-subroutine alpha_alpha_two_pdm_product(bra,ket,pprod)
-! Add the alpha-alpha contribution
-!
-!   <bra| E_tu(alpha) E_vx(alpha) |ket>
-!
-! to pprod(t,u,v,x). The rightmost operator E_vx(alpha) acts first:
-!
-!   ja --E_vx--> ka --E_tu--> ia
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(inout) :: pprod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  integer(kind=iwp) :: ia, ja, ka, sgn_tu, sgn_vx, t, tu, u, v, vx, x
-  real(kind=wp) :: contribution
-
-  do ja=1,Faro_ndeta
-    do vx=1,Faro_max_ex1a
-
-      v = Faro_ex1_a(vx,ja)%p
-      x = Faro_ex1_a(vx,ja)%q
-      sgn_vx = Faro_ex1_a(vx,ja)%sgn
-      ka = Faro_ex1_a(vx,ja)%rank
-
-      do tu=1,Faro_max_ex1a
-
-        t = Faro_ex1_a(tu,ka)%p
-        u = Faro_ex1_a(tu,ka)%q
-        sgn_tu = Faro_ex1_a(tu,ka)%sgn
-        ia = Faro_ex1_a(tu,ka)%rank
-
-        contribution = dot_product(bra(ia,1:Faro_ndetb),ket(ja,1:Faro_ndetb))
-
-        pprod(t,u,v,x) = pprod(t,u,v,x)+real(sgn_tu*sgn_vx,kind=wp)*contribution
-
-      end do
-    end do
-  end do
-
-end subroutine alpha_alpha_two_pdm_product
-
-subroutine beta_beta_two_pdm_product(bra,ket,pprod)
-! Add the beta-beta contribution
-!
-!   <bra| E_tu(beta) E_vx(beta) |ket>
-!
-! to pprod(t,u,v,x). The rightmost operator E_vx(beta) acts first:
-!
-!   jb --E_vx--> kb --E_tu--> ib
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(inout) :: pprod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  integer(kind=iwp) :: ib, jb, kb, sgn_tu, sgn_vx, t, tu, u, v, vx, x
-  real(kind=wp) :: contribution
-
-  do jb=1,Faro_ndetb
-    do vx=1,Faro_max_ex1b
-
-      v = Faro_ex1_b(vx,jb)%p
-      x = Faro_ex1_b(vx,jb)%q
-      sgn_vx = Faro_ex1_b(vx,jb)%sgn
-      kb = Faro_ex1_b(vx,jb)%rank
-
-      do tu=1,Faro_max_ex1b
-
-        t = Faro_ex1_b(tu,kb)%p
-        u = Faro_ex1_b(tu,kb)%q
-        sgn_tu = Faro_ex1_b(tu,kb)%sgn
-        ib = Faro_ex1_b(tu,kb)%rank
-
-        contribution = dot_product(bra(1:Faro_ndeta,ib),ket(1:Faro_ndeta,jb))
-
-        pprod(t,u,v,x) = pprod(t,u,v,x)+real(sgn_tu*sgn_vx,kind=wp)*contribution
-
-      end do
-    end do
-  end do
-
-end subroutine beta_beta_two_pdm_product
-
-subroutine alpha_beta_two_pdm_product(bra,ket,pprod)
-! Add the alpha-beta contribution
-!
-!   <bra| E_tu(alpha) E_vx(beta) |ket>
-!
-! to pprod(t,u,v,x). Since alpha and beta strings are stored separately,
-! the excitation signs factor into the alpha and beta signs:
-!
-!   ja --E_tu(alpha)--> ia
-!   jb --E_vx(beta )--> ib
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(inout) :: pprod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  integer(kind=iwp) :: ia, ib, ja, jb, sgn_tu, sgn_vx, t, tu, u, v, vx, x
-
-  do ja=1,Faro_ndeta
-    do tu=1,Faro_max_ex1a
-
-      t = Faro_ex1_a(tu,ja)%p
-      u = Faro_ex1_a(tu,ja)%q
-      sgn_tu = Faro_ex1_a(tu,ja)%sgn
-      ia = Faro_ex1_a(tu,ja)%rank
-
-      do jb=1,Faro_ndetb
-        do vx=1,Faro_max_ex1b
-
-          v = Faro_ex1_b(vx,jb)%p
-          x = Faro_ex1_b(vx,jb)%q
-          sgn_vx = Faro_ex1_b(vx,jb)%sgn
-          ib = Faro_ex1_b(vx,jb)%rank
-
-          pprod(t,u,v,x) = pprod(t,u,v,x)+real(sgn_tu*sgn_vx,kind=wp)*bra(ia,ib)*ket(ja,jb)
-
-        end do
-      end do
-
-    end do
-  end do
-
-end subroutine alpha_beta_two_pdm_product
-
-subroutine beta_alpha_two_pdm_product(bra,ket,pprod)
-! Add the beta-alpha contribution
-!
-!   <bra| E_tu(beta) E_vx(alpha) |ket>
-!
-! to pprod(t,u,v,x):
-!
-!   jb --E_tu(beta )--> ib
-!   ja --E_vx(alpha)--> ia
-
-  real(kind=wp), intent(in) :: bra(:,:), ket(:,:)
-  real(kind=wp), intent(inout) :: pprod(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  integer(kind=iwp) :: ia, ib, ja, jb, sgn_tu, sgn_vx, t, tu, u, v, vx, x
-
-  do jb=1,Faro_ndetb
-    do tu=1,Faro_max_ex1b
-
-      t = Faro_ex1_b(tu,jb)%p
-      u = Faro_ex1_b(tu,jb)%q
-      sgn_tu = Faro_ex1_b(tu,jb)%sgn
-      ib = Faro_ex1_b(tu,jb)%rank
-
-      do ja=1,Faro_ndeta
-        do vx=1,Faro_max_ex1a
-
-          v = Faro_ex1_a(vx,ja)%p
-          x = Faro_ex1_a(vx,ja)%q
-          sgn_vx = Faro_ex1_a(vx,ja)%sgn
-          ia = Faro_ex1_a(vx,ja)%rank
-
-          pprod(t,u,v,x) = pprod(t,u,v,x)+real(sgn_tu*sgn_vx,kind=wp)*bra(ia,ib)*ket(ja,jb)
-
-        end do
-      end do
-
-    end do
-  end do
-
-end subroutine beta_alpha_two_pdm_product
-
-subroutine Faro_fold_two_pdm(p2,p2_fold,p2a_fold)
-! Fold a full four-index spin-free two-particle density matrix
-!
-!   p2(t,u,v,x)
-!
-! into packed pair-pair triangular storage:
-!
-!   p2_fold(ij)
-!
-! where
-!
-!   tu = pair_index(t,u),  t >= u
-!   vx = pair_index(v,x),  v >= x
-!   ij = pair_index(tu,vx), tu >= vx
-!
-! Thus p2_fold has length
-!
-!   npair2 = npair*(npair+1)/2
-!   npair  = Faro_nOrb*(Faro_nOrb+1)/2
-!
-! By default, this routine performs a direct canonical fold:
-!
-!   p2_fold((tu,vx)) = p2(t,u,v,x)
-!
-! using only canonical representatives t>=u, v>=x, tu>=vx.
-!
-! If average=.true., all tensor elements mapping to the same packed
-! position are averaged. This is useful as a diagnostic if the full
-! tensor has small numerical deviations from the expected packed
-! symmetries.
-
-  use Index_Functions, only: iTri, nTri_Elem
-  use Constants, only: Half
-
-  real(kind=wp), intent(in) :: p2(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  real(kind=wp), intent(out) :: p2_fold(:), p2a_fold(:)
-  integer(kind=iwp) :: npair, npair2, t, tu, tuvx, u, v, vx, x, x_max
-
-  npair = nTri_Elem(Faro_nOrb)
-  npair2 = nTri_Elem(npair)
-
-  if (size(p2_fold) < npair2) then
-    write(u6,*) 'fold_two_pdm: p2_fold too small'
-    call Abend()
-  end if
-
-  p2_fold(:) = Zero
-  p2a_fold(:) = Zero
-
-  ! Canonical Fold2-like packing.
-  !
-  ! Only canonical orbital-pair representatives are used:
-  !
-  !   t >= u
-  !   v >= x
-  !   pair(t,u) >= pair(v,x)
-
-  do t=1,Faro_nOrb
-    do u=1,t
-
-      tu = iTri(t,u)
-
-      do v=1,t
-        x_max = v
-        if (v == t) x_max = u
-        do x=1,x_max
-
-          vx = iTri(v,x)
-
-          tuvx = iTri(tu,vx)
-
-          if (v == x) then
-            p2_fold(tuvx) = p2(t,u,v,x)
-          else
-            p2_fold(tuvx) = p2(t,u,v,x)+p2(t,u,x,v)
-          end if
-
-          if ((t /= u) .and. (v /= x)) p2a_fold(tuvx) = p2(t,u,v,x)-p2(t,u,x,v)
-
-        end do
-      end do
-
-    end do
-  end do
-  p2_fold = Half*p2_fold
-  p2a_fold = Half*p2a_fold
-
-end subroutine Faro_fold_two_pdm
 
 subroutine Faro_ex1_init(k,n,ex1_table)
 
@@ -2224,202 +1745,6 @@ subroutine LRs_init(p,q,Faro_nEl,Faro_nOrb,L,R,sgn,counter)
   end do
 
 end subroutine LRs_init
-
-subroutine Faro_Epq_Psi(p,q,psi,sgm)
-
-  integer(kind=iwp), intent(in) :: p,q
-  real(kind=wp), intent(in)  :: psi(Faro_ndeta,Faro_ndetb)
-  real(kind=wp), intent(out) :: sgm(Faro_ndeta,Faro_ndetb)
-
-  integer(kind=iwp) :: ja,jb
-  integer(kind=iwp) :: ia,ib
-  integer(kind=iwp) :: k
-
-  sgm = Zero
-
-  !
-  ! alpha excitation part
-  !
-  do ja=1,Faro_ndeta
-    do k=1,Faro_max_ex1a
-
-      if (Faro_ex1_a(k,ja)%p /= p) cycle
-      if (Faro_ex1_a(k,ja)%q /= q) cycle
-
-      ia = Faro_ex1_a(k,ja)%rank
-
-      sgm(ia,:) = sgm(ia,:) +         &
-           real(Faro_ex1_a(k,ja)%sgn,wp) * &
-           psi(ja,:)
-
-    end do
-  end do
-
-  !
-  ! beta excitation part
-  !
-  do jb=1,Faro_ndetb
-    do k=1,Faro_max_ex1b
-
-      if (Faro_ex1_b(k,jb)%p /= p) cycle
-      if (Faro_ex1_b(k,jb)%q /= q) cycle
-
-      ib = Faro_ex1_b(k,jb)%rank
-
-      sgm(:,ib) = sgm(:,ib) +         &
-           real(Faro_ex1_b(k,jb)%sgn,wp) * &
-           psi(:,jb)
-
-    end do
-  end do
-
-end subroutine Faro_Epq_Psi
-
-subroutine sigma_update_1e(h1,psi,sigma)
-
-  real(kind=wp), intent(in)  :: h1(:,:)
-  real(kind=wp), intent(in)  :: psi(Faro_ndeta,Faro_ndetb)
-  real(kind=wp), intent(out) :: sigma(Faro_ndeta,Faro_ndetb)
-
-  integer(kind=iwp) :: p,q
-  real(kind=wp) :: hpq
-  real(kind=wp), allocatable :: work(:,:)
-  real(kind=wp), parameter :: thr=1.0e-12_wp
-
-  Call mma_allocate(Work,Faro_ndeta,Faro_ndetb,Label='Work')
-  sigma(:,:) = Zero
-
-  do p=1,Faro_nOrb
-    do q=1,Faro_nOrb
-
-      hpq = h1(p,q)
-
-      if (abs(hpq) < thr) cycle
-
-      call Faro_Epq_Psi(p,q,psi,work)
-
-      sigma(:,:) = sigma(:,:) + hpq*work(:,:)
-
-    end do
-  end do
-  Call mma_deallocate(Work)
-
-end subroutine sigma_update_1e
-
-subroutine Faro_TRACI(T,nT,psi)
-
-   integer(iwp), intent(in) :: nT
-   real(wp), intent(in)    :: T(nT)
-   real(wp), intent(inout) :: psi(Faro_ndeta,Faro_ndetb)
-
-   real(wp), allocatable :: h1(:,:)
-   real(wp), allocatable :: psi0(:,:), psi1(:,:), psi2(:,:)
-
-   integer(iwp) :: k
-   real(wp) :: tkk
-
-   call mma_allocate(h1,Faro_nOrb,Faro_nOrb,Label='h1')
-   call mma_allocate(psi0,Faro_ndeta,Faro_ndetb,Label='Psi0')
-   call mma_allocate(psi1,Faro_ndeta,Faro_ndetb,Label='Psi1')
-   call mma_allocate(psi2,Faro_ndeta,Faro_ndetb,Label='Psi2')
-
-   do k=1,Faro_nOrb
-      call build_trow_operator(T,k,h1,tkk)
-
-      psi0(:,:) = psi(:,:)
-
-      call multiply_by_nk(tkk,k,psi0)
-      call sigma_update_1e(h1,psi0,psi1)
-
-      call sigma_update_1e(h1,psi1,psi2)
-
-      psi (:,:)= psi0(:,:)+ psi1(:,:)+ Half*psi2(:,:)
-
-   end do
-
-   call mma_deallocate(psi2)
-   call mma_deallocate(psi1)
-   call mma_deallocate(psi0)
-   call mma_deallocate(h1)
-
-end subroutine Faro_TRACI
-
-subroutine build_trow_operator(T,k,h1,tkk)
-
-   real(wp), intent(in)  :: T(:)
-   integer(iwp), intent(in) :: k
-   real(wp), intent(out) :: h1(Faro_nOrb,Faro_nOrb)
-   real(wp), intent(out) :: tkk
-
-   integer(iwp) :: p
-
-   h1(:,:) = Zero
-
-   tkk = T((k-1)*Faro_nOrb + k)
-
-   do p=1,Faro_nOrb
-      if (p == k) cycle
-      h1(p,k) = T((k-1)*Faro_nOrb + p) / tkk
-   end do
-
-end subroutine
-
-subroutine multiply_by_nk(tkk,k,psi)
-
-   use Constants,   only: One
-   use Definitions, only: wp, iwp
-
-   real(kind=wp), intent(in)    :: tkk
-   integer(kind=iwp), intent(in) :: k
-   real(kind=wp), intent(inout) :: psi(Faro_ndeta,Faro_ndetb)
-
-   integer(kind=iwp) :: ia, ib, pq
-   integer(kind=iwp), allocatable :: occa(:), occb(:)
-
-   real(kind=wp) :: fac(0:2)
-
-   fac(0)=One
-   fac(1)=tkk
-   fac(2)=tkk*tkk
-
-   call mma_allocate(occa,Faro_ndeta,label='OccA')
-   call mma_allocate(occb,Faro_ndetb,label='OccB')
-
-   occa(:)=0
-   occb(:)=0
-
-   do ia=1,Faro_ndeta
-      do pq=1,Faro_max_ex1a
-         if (Faro_ex1_a(pq,ia)%p == k .and. &
-             Faro_ex1_a(pq,ia)%q == k .and. &
-             Faro_ex1_a(pq,ia)%rank == ia) then
-            occa(ia)=1
-            exit
-         end if
-      end do
-   end do
-
-   do ib=1,Faro_ndetb
-      do pq=1,Faro_max_ex1b
-         if (Faro_ex1_b(pq,ib)%p == k .and. &
-             Faro_ex1_b(pq,ib)%q == k .and. &
-             Faro_ex1_b(pq,ib)%rank == ib) then
-            occb(ib)=1
-            exit
-         end if
-      end do
-   end do
-
-   do ib=1,Faro_ndetb
-      do ia=1,Faro_ndeta
-         psi(ia,ib)=fac(occa(ia)+occb(ib))*psi(ia,ib)
-      end do
-   end do
-
-   call mma_deallocate(occb)
-   call mma_deallocate(occa)
-
-end subroutine multiply_by_nk
 
 ! Extensions to mma_interfaces, using preprocessor templates
 ! (see mma_util/stdalloc.F90)

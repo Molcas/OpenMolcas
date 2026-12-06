@@ -38,6 +38,7 @@ use ChT3_global, only: gen_files, ICH, IOPT, IT, NOAB, NUAB, printkey, run_tripl
 
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use Para_Info, only: MyRank, nProcs
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -54,7 +55,6 @@ logical(kind=iwp) :: ifvo, scored, skip
 character(len=6) :: FN
 integer(kind=iwp), allocatable :: my_tsk(:,:)
 real(kind=wp), allocatable :: la(:), t1a(:), t1b(:), tmp(:)
-real(kind=wp), external :: ddot_
 
 !? nprocs0 = nprocs
 ! Uncomment the following to force sequential mode
@@ -215,7 +215,7 @@ end if
 !mp
 cpu0_aaa = TCpu
 wall0_aaa = TWall
-!
+
 if (.not. run_triples) then
   write(u6,*)
   write(u6,*) 'Exiting triples after scratch integral files generation as requested'
@@ -271,7 +271,7 @@ do isp=1,1+iuhf
 
   if ((t3_starta < 0) .and. (t3_startb > 0)) then
     write(u6,*)
-    write(u6,*) 'Skipping t3loopa on user request '
+    write(u6,*) 'Skipping t3loopa on user request'
     write(u6,*)
   else
 
@@ -316,9 +316,8 @@ do isp=1,1+iuhf
       end do
     end if
 
-    if (t3_starta > 0) then ! for correct deallocation
-      i = t3_stopa-t3_starta+1
-    end if
+    ! for correct deallocation
+    if (t3_starta > 0) i = t3_stopa-t3_starta+1
 
     write(u6,*)
     write(u6,*) '# of tasks to be parallelized in t3loop a = ',i
@@ -400,7 +399,7 @@ do isp=1,1+iuhf
 
   if ((t3_starta > 0) .and. (t3_startb < 0)) then
     write(u6,*)
-    write(u6,*) 'Skipping t3loopb on user request '
+    write(u6,*) 'Skipping t3loopb on user request'
     write(u6,*)
     skip = .true.
     exit
@@ -466,9 +465,7 @@ do isp=1,1+iuhf
     end do
   end if
 
-  if (t3_startb > 0) then
-    i = t3_stopb-t3_startb+1
-  end if
+  if (t3_startb > 0) i = t3_stopb-t3_startb+1
 
   write(u6,*)
   write(u6,*) '# of tasks to be parallelized in t3loopb = ',i
@@ -551,7 +548,7 @@ if (.not. skip) then
   !mp
 end if
 
-times_parr(:) = times
+times_parr(:) = times(:)
 
 #ifdef _MOLCAS_MPP_
 
@@ -604,7 +601,7 @@ if (printkey > 1) then
   write(u6,*)
   write(u6,*) '--------------------------------------------------'
   write(u6,*)
-  write(u6,*) 'GADGOPed energ & ccsdt values: '
+  write(u6,*) 'GADGOPed energ & ccsdt values:'
   write(u6,*)
   write(u6,'(A,4(f15.12,1x))') 'energ (t2-w-t3 = 2*e1 + 2*e3) ',energ
   write(u6,*)
@@ -624,8 +621,8 @@ end if
 ! bba           4        8
 
 ! Master has only to sum up the results
-times(:) = times/60.0_wp ! now in minutes
-if (nprocs > 1) times_parr(:) = times_parr/60.0_wp
+times(:) = times(:)/60.0_wp ! now in minutes
+if (nprocs > 1) times_parr(:) = times_parr(:)/60.0_wp
 
 ccsdt4 = Zero
 if (ifvo) then
@@ -668,7 +665,7 @@ end if
 
 write(u6,*) '*************************************************'
 write(u6,*)
-write(u6,*) 'Final Results : '
+write(u6,*) 'Final Results :'
 write(u6,*)
 write(u6,'(A,f15.12)') '   (T)     corr. = ',tccsd+ccsdt
 write(u6,'(A,f15.12)') '   CCSD(T) corr. = ',e_ccsd+tccsd+ccsdt
@@ -748,8 +745,6 @@ call mma_deallocate(la)
 call mma_deallocate(tmp)
 call mma_deallocate(t1a)
 call mma_deallocate(t1b)
-
-return
 
 9993 format(/1X,'T2-W-T3 contribution from current amplitudes ',ES18.10)
 9991 format(1X,'T2-F-T3 contribution from current amplitudes ',ES18.10)

@@ -34,7 +34,8 @@ subroutine PGet1_CD2(PAO,ijkl,nPAO,iCmp,iAO,iAOst,iBas,jBas,kBas,lBas,kOp,ExFac,
 use Index_Functions, only: iTri
 use pso_stuff, only: ij2K, iOff_ij2K
 use SOAO_Info, only: iAOtSO
-use RI_glob, only: CijK, iAdrCVec, iMP2prpt, LuCVector, nAuxVe, nIJ1, tavec
+use RI_glob, only: CijK, CVec_Read, iAdrCVec, iMP2prpt, nAuxVe, nIJ1
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -44,9 +45,8 @@ real(kind=wp), intent(out) :: PAO(ijkl,nPAO), PMax
 real(kind=wp), intent(in) :: ExFac, CoulFac, V_k(mV_k), U_K(mV_K), Z_p_K(nnP1,mV_K)
 integer(kind=iwp) :: i1, i2, i3, i4, iAdrJ, iAdrL, iAOi, iE, ijVec, Indij, Indkl, iPAO, iS, iSO, iSOi, iSym, jAOj, jp, jSO, jSOj, &
                      jSym, kAOk, klVec, kSO, kSOk, lAOl, lSO, lSOl, lSym, nijkl, NumIK
-real(kind=wp) :: Cpu, Cpu1, Cpu2, Fac, Fac_ij, Fac_kl, temp, tempJ_mp2, tempK, tempK_mp2, Wall, Wall1, Wall2
+real(kind=wp) :: Fac, Fac_ij, Fac_kl, temp, tempJ_mp2, tempK, tempK_mp2
 real(kind=wp), pointer :: CiKj(:,:), V2(:)
-real(kind=wp), external :: dDot_
 
 !                                                                      *
 !***********************************************************************
@@ -61,8 +61,6 @@ call RecPrt('PGet1_CD2: V_k',' ',V_k,1,mV_k)
 ! Observe that we will walk through the memory in PAO in a sequential way.
 !
 !Fac = Quart
-
-call CWTime(Cpu1,Wall1)
 
 Fac = One
 PMax = Zero
@@ -154,7 +152,7 @@ else if (iMP2prpt /= 2) then
 
               if (klvec /= 0) then
                 iAdrL = NumIK*(klVec-1)+iAdrCVec(jSym,iSym,iSO)
-                call dDaFile(LuCVector(jSym,iSO),2,CiKj(:,1),NumIK,iAdrL)
+                call CVec_Read(jSym,iSO,CiKj(:,1),NumIK,iAdrL)
               end if
 
               do jAOj=0,jBas-1
@@ -168,7 +166,7 @@ else if (iMP2prpt /= 2) then
 
                   if ((ijVec /= klVec) .and. (ijvec /= 0)) then
                     iAdrJ = NumIK*(ijVec-1)+iAdrCVec(jSym,iSym,iSO)
-                    call dDaFile(LuCVector(jSym,iSO),2,CiKj(:,2),NumIK,iAdrJ)
+                    call CVec_Read(jSym,iSO,CiKj(:,2),NumIK,iAdrJ)
                     V2(1:) => CiKj(1:,2)
                   else
                     V2(1:) => CiKj(1:,1)
@@ -236,7 +234,7 @@ else
               klVec = ij2K(iOff_ij2K(1)+Indkl)
               if (klvec /= 0) then
                 iAdrL = NumIK*(klVec-1)+iAdrCVec(jSym,iSym,iSO)
-                call dDaFile(LuCVector(jSym,iSO),2,CiKj(:,1),NumIK,iAdrL)
+                call CVec_Read(jSym,iSO,CiKj(:,1),NumIK,iAdrL)
               end if
 
               do jAOj=0,jBas-1
@@ -250,7 +248,7 @@ else
 
                   if ((ijVec /= klVec) .and. (ijvec /= 0)) then
                     iAdrJ = NumIK*(ijVec-1)+iAdrCVec(jSym,iSym,iSO)
-                    call dDaFile(LuCVector(jSym,iSO),2,CiKj(:,2),NumIK,iAdrJ)
+                    call CVec_Read(jSym,iSO,CiKj(:,2),NumIK,iAdrJ)
                     V2(1:) => CiKj(:,2)
                   else
                     V2(1:) => CiKj(:,1)
@@ -311,13 +309,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt(' In PGet1_CD2:PAO ',' ',PAO,ijkl,nPAO)
 #endif
-
-call CWTime(Cpu2,Wall2)
-Cpu = Cpu2-Cpu1
-Wall = Wall2-Wall1
-tavec(1) = tavec(1)+Cpu
-tavec(2) = tavec(2)+Wall
-
-return
 
 end subroutine PGet1_CD2

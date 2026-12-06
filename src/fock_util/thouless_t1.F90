@@ -11,6 +11,7 @@
 
 subroutine Thouless_T1(CMO,nSym,nBas,nFro,nOcc,nSsh,T1amp)
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -57,7 +58,7 @@ Lu = 12
 call RdVec('INPORB',Lu,'C',nSym,nBas,nBas,X,Dummy,Dummy,iDummy,OrbTit,1,iErr)
 
 write(u6,*)
-write(u6,*) '      Thouless singles amplitudes from: '
+write(u6,*) '      Thouless singles amplitudes from:'
 write(u6,*) '      '//OrbTit
 write(u6,*)
 
@@ -100,9 +101,7 @@ do iSym=1,nSym
   do k=1,nOcc(iSym)
     omega = W(k)
     kk = nOcc(iSym)*(k-1)+k
-    if (omega > 1.0e-8_wp) then
-      R(kk) = One/omega
-    end if
+    if (omega > 1.0e-8_wp) R(kk) = One/omega
   end do
 
   ! Compute U^-1 = Z * w^-1 * Y'
@@ -126,7 +125,5 @@ call mma_deallocate(Y)
 call mma_deallocate(W)
 call mma_deallocate(U)
 call mma_deallocate(Scr)
-
-return
 
 end subroutine Thouless_T1

@@ -38,8 +38,8 @@ real(kind=wp), intent(in) :: Coor(3,nCoor), RA(3), CffSph(nElem,nCmp), Thr_Rad, 
 real(kind=wp), intent(out) :: xyz(nCoor,3,0:iAng+nRad-1), Radial(nCoor,nRad,nBas), AOValue(mAO,nCoor,nBas,nCmp)
 logical(kind=iwp), intent(in) :: Transf
 integer(kind=iwp), intent(out) :: Angular(nTerm,5,nForm)
-integer(kind=iwp) :: iX, iY, iZ, nDrv, iExp, iCoor, iBas, iDrv, i, i_f, ip, jDrv, jX, jY, jZ, jF, kDrv, iCmp, kForm, mForm, mTerm, &
-                     iTerm, iCoef, iRad, iForm
+integer(kind=iwp) :: i, i_f, iBas, iCmp, iCoef, iCoor, iDrv, iExp, iForm, ip, iRad, iTerm, iX, iY, iZ, jDrv, jF, jX, jY, jZ, kDrv, &
+                     kForm, mForm, mTerm, nDrv
 real(kind=wp) :: Cff, Coef, R2, ThrE, Tmp
 #ifdef _DEBUGPRINT_
 character(len=80) :: Label

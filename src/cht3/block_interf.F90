@@ -95,6 +95,4 @@ else
 end if
 nind_b2l = ind2f-nind_b2f-1
 
-return
-
 end subroutine block_interf

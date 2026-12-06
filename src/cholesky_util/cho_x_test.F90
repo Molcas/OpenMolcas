@@ -42,18 +42,18 @@
 subroutine Cho_X_Test(X,n,Square,Vec,nVec,xf,Y,lY,Thr,irc)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: n, nVec, lY
 real(kind=wp), intent(in) :: X(*), Vec(n,nVec), xf, Thr
-real(kind=wp), intent(out) :: Y(lY)
 logical(kind=iwp), intent(in) :: Square
+real(kind=wp), intent(out) :: Y(lY)
 integer(kind=iwp), intent(out) :: irc
 integer(kind=iwp) :: lX
 real(kind=wp) :: RMS
-real(kind=wp), external :: ddot_
 
 ! Check input.
 ! ------------

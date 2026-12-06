@@ -46,6 +46,7 @@ use Symmetry_Info, only: nIrrep
 use Para_Info, only: Is_Real_Par, myRank, nProcs
 use UnixInfo, only: ProgName
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -73,7 +74,6 @@ integer(kind=iwp) :: job_equal, remainder
 #endif
 integer(kind=iwp) :: HiTs, LoTs
 integer(kind=iwp), external :: MemSO1, n2Tri
-real(kind=wp), external :: DDot_
 
 ! Auxiliary memory allocation.
 
@@ -179,7 +179,7 @@ do iS=1,nSkal
 
     ! At this point we can compute Zeta.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     ! Find the DCR for A and B
 
@@ -293,7 +293,7 @@ do iS=1,nSkal
 
           ! Compute kappa and P.
 
-          call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,TA,TRB,Kappa,PCoor,ZI)
+          call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,TA,TRB,Kappa,PCoor,ZI)
 
           ! Compute the potential at a tessera.
 
@@ -342,7 +342,5 @@ call mma_deallocate(Zeta)
 #ifdef _MOLCAS_MPP_
 if (ProgName(1:6) /= 'alaska') call GADGOP(VTessera,nComp*2*nTs,'+')
 #endif
-
-return
 
 end subroutine Drv1_PCM

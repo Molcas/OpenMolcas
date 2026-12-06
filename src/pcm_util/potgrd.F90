@@ -13,7 +13,7 @@ subroutine PotGrd(Grad,nGrad)
 
 use Basis_Info, only: nBas
 use Symmetry_Info, only: nIrrep
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1
 use Grd_interface, only: grd_kernel, grd_mem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -25,7 +25,7 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: nGrad
 real(kind=wp), intent(out) :: Grad(nGrad)
-integer(kind=iwp) :: iIrrep, lOper(1), nComp, nDens, nOrdOp
+integer(kind=iwp) :: lOper(1), nComp, nDens, nOrdOp
 real(kind=wp) :: C(3), TCpu1, TCpu2, TWall1, TWall2
 logical(kind=iwp) :: DiffOp
 character(len=80) :: Label
@@ -34,7 +34,7 @@ real(kind=wp), allocatable :: D_Var(:)
 procedure(grd_kernel) :: PCMGrd1
 procedure(grd_mem) :: PCMMmG
 #ifdef _DEBUGPRINT_
-integer(kind=iwp) :: ii
+integer(kind=iwp) :: ii, iIrrep
 #endif
 
 ! Prologue
@@ -42,10 +42,7 @@ call CWTime(TCpu1,TWall1)
 
 ! Allocate memory for density
 
-nDens = 0
-do iIrrep=0,nIrrep-1
-  nDens = nDens+nBas(iIrrep)*(nBas(iIrrep)+1)/2
-end do
+nDens = sum(nTri_Elem(nBas(0:nIrrep-1)))
 
 ! Get the method label
 !write(u6,*) ' Read Method label'
@@ -63,7 +60,7 @@ ii = 1
 do iIrrep=0,nIrrep-1
   write(u6,*) 'symmetry block',iIrrep
   call TriPrt(' ',' ',D_Var(ii),nBas(iIrrep))
-  ii = ii+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  ii = ii+nTri_Elem(nBas(iIrrep))
 end do
 #endif
 !                                                                      *
@@ -87,7 +84,5 @@ call PrGrad_pcm(' TEST (PCM) contribution',Grad,nGrad,5)
 call mma_deallocate(D_Var)
 
 call CWTime(TCpu2,TWall2)
-
-return
 
 end subroutine PotGrd

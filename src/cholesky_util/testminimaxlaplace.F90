@@ -12,7 +12,6 @@
 !***********************************************************************
 
 function TestMinimaxLaplace(Tolerance,Verbose)
-!
 ! Thomas Bondo Pedersen, December 2012.
 !
 ! Test that the minimax code from Ten-no gives correct results
@@ -31,6 +30,7 @@ function TestMinimaxLaplace(Tolerance,Verbose)
 !     2: weights OK, grid points wrong
 !     3: weights wrong, grid points wrong
 
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -41,10 +41,9 @@ real(kind=wp), intent(in) :: Tolerance
 logical(kind=iwp), intent(in) :: Verbose
 integer(kind=iwp) :: irc, K_Lap, l_t, l_t_ref, l_w, l_w_ref, l_wt
 real(kind=wp) :: Emax, Emin, RMSt, RMSw, Tol
-real(kind=wp), allocatable :: tmlwr(:), tmltr(:), tmlw(:), tmlt(:)
+real(kind=wp), allocatable :: tmlt(:), tmltr(:), tmlw(:), tmlwr(:)
 integer(kind=iwp), parameter :: N = 8
 real(kind=wp), parameter :: xmax = 1.08976414_wp, xmin = 1.08976414_wp
-real(kind=wp), external :: ddot_
 
 if (Verbose) then
   write(u6,'(//,A)') '>>>>>>>>>>>>>>>>>>>>>><<<<<<<<<<<<<<<<<<<<<<<<'

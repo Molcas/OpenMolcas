@@ -128,6 +128,4 @@ ideffab(5) = 0.086763031703814_wp
 ideffab(6) = 0.173676115414579_wp
 ideffab(7) = 0.232511995765169_wp
 
-return
-
 end subroutine redef

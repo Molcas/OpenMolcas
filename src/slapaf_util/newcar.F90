@@ -32,9 +32,9 @@ implicit none
 integer(kind=iwp), intent(in) :: Iter, nAtom, mTtAtm
 real(kind=wp), intent(inout) :: Coor(3,nAtom)
 logical(kind=iwp), intent(inout) :: Error
-logical(kind=iwp) :: BSet_Save, Converged, HSet_Save, lOld_Save
 integer(kind=iwp) :: i, iAtom, iInter, iMax, iPrint, iRout, iterMx, jter, M, N, nQQ, nWndw
 real(kind=wp) :: denom, dx2, dx_RMS, rMax
+logical(kind=iwp) :: BSet_Save, Converged, HSet_Save, lOld_Save
 real(kind=wp), allocatable :: DFC(:,:), dss(:), rInt(:)
 integer(kind=iwp), parameter :: NRHS = 1
 
@@ -222,9 +222,9 @@ if (.not. Converged) then
     call WarningMessage(2,'Error in NewCar')
     write(u6,*)
     write(u6,*) '***********************************************'
-    write(u6,*) ' ERROR: No convergence in NewCar !             '
-    write(u6,*) ' Strong linear dependency among Coordinates.   '
-    write(u6,*) ' Hint: Try to change the Internal Coordinates. '
+    write(u6,*) ' ERROR: No convergence in NewCar !'
+    write(u6,*) ' Strong linear dependency among Coordinates.'
+    write(u6,*) ' Hint: Try to change the Internal Coordinates.'
     write(u6,*) '***********************************************'
     if (.not. User_Def) call RecPrt('NewCar: rInt  ','(10F15.10)',rInt,nQQ,1)
     if (.not. User_Def) call RecPrt('NewCar: qInt','(10F15.10)',qInt(:,Iter+1),nQQ,1)
@@ -258,8 +258,6 @@ call mma_deallocate(DFC)
 !***********************************************************************
 !                                                                      *
 Error = .false.
-
-return
 
 300 format(1X,'Iter:',I5,2X,A,1X,ES11.4)
 

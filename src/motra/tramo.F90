@@ -18,11 +18,14 @@ subroutine TRAMO(LBUF,OUTBUF,nOUTBUF,X1,nX1,X2,nX2,X3,nX3,VXPQ,nVXPQ,CMO,iDsk,mO
 #ifdef _HDF5_QCM_
 use hdf5_utils, only: datadim, datadim_bound, datatag, file_id, hdf5_put_data, tagx
 use motra_global, only: ihdf5
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 #endif
+use Index_Functions, only: nTri_Elem
 use motra_global, only: FnHalf, IAD13, iPrint, ISP, ISQ, ISR, ISS, LMOP, LMOQ, LMOR, LMOS, LTUVX, LuHalf, LuTwoMO, NBP, NBPQ, NBQ, &
                         NBR, NBRS, NBS, NOP, NOQ, NOR, NOS, NOVX
 use TraToc, only: NTRABUF
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, RtoB
 
@@ -212,7 +215,7 @@ do NV=1,NOR
         call SQUARE(VXPQ(IPQST),X2,1,NBQ,NBQ)
         if (NBP*NBQ*NOQ > 0) call DGEMM_('T','N',NBP,NOQ,NBQ,One,X2,NBQ,CMO(LMOQ),NBQ,Zero,X1,NBP)
         if (NOP*NBP > 0) call DGEMM_Tri('T','N',NOP,NOP,NBP,One,X1,NBP,CMO(LMOP),NBP,Zero,X2,NOP)
-        IX2 = (NOP+NOP**2)/2
+        IX2 = nTri_Elem(NOP)
       else
         if (NBP*NBQ*NOQ > 0) call DGEMM_('T','N',NBP,NOQ,NBQ,One,VXPQ(IPQST),NBQ,CMO(LMOQ),NBQ,Zero,X1,NBP)
         if (NOQ*NBP*NOP > 0) call DGEMM_('T','N',NOQ,NOP,NBP,One,X1,NBP,CMO(LMOP),NBP,Zero,X2,NOQ)
@@ -317,7 +320,5 @@ end if
 #endif
 
 if (INCORE) call DACLOS(LUHALF)
-
-return
 
 end subroutine TRAMO

@@ -56,6 +56,4 @@ else
   if (JJ == ICOORD) DC = DC+Half-(Sphere(4,NESFJ)-Sphere(4,K))/(Two*D)
 end if
 
-return
-
 end subroutine dCdC

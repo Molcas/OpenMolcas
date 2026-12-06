@@ -13,6 +13,7 @@ subroutine ABD(ICSPCK,INTSYM,INDX,C,DMO,A,B,F)
 
 use mrci_global, only: ENP, IFIRST, IRC, IROW, LN, LSYM, NCSHT, NELEC, NSYM, NVIR, NVIRP, SQ2, SQ2INV
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dcopy_, ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -26,7 +27,6 @@ integer(kind=iwp) :: I, IAB, IASYM, ICSYM, IFT, II1, IIA, IIC, IIN, IJ, INDA, IN
                      LNA, LNC, MYL, MYSYM, NA, NA1, NA2, NAB, NAC, NB, NCLIM, NVIRA, NVIRC
 real(kind=wp) :: ENPINV, RSUM, TR, TSUM
 integer(kind=iwp), external :: ICUNP, JSUNP
-real(kind=wp), external :: DDOT_
 
 ! SCRATCH SPACE: A(),B(),F().
 call CSCALE(INDX,INTSYM,C,SQ2)
@@ -149,8 +149,6 @@ do I=1,NCSHT
 end do
 if (abs(TR-real(NELEC,kind=wp)) > 1.0e-8_wp) write(u6,310) TR
 call CSCALE(INDX,INTSYM,C,SQ2INV)
-
-return
 
 310 format(/,6X,'TRACE OF DENSITY MATRIX',F16.8)
 

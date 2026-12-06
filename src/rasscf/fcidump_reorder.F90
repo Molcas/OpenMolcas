@@ -17,7 +17,9 @@
 module fcidump_reorder
 
 use fcidump_tables, only: FockTable, length, OrbitalTable, TwoElIntTable
+use sorting, only: argsort, sort
 use sorting_funcs, only: leq_i
+use Orbital_Spaces, only: nAsh, nSym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp
 
@@ -80,8 +82,6 @@ end subroutine TwoElIntTable_reorder
 
 function get_P_GAS(ngssh) result(P)
 
-  use sorting, only: argsort
-  use Orbital_Spaces, only: nSym
   use CI_Input, only: nGAS
 
   integer(kind=iwp), intent(in) :: ngssh(:,:)
@@ -98,9 +98,6 @@ end function get_P_GAS
 
 function get_P_inp(ReOrInp) result(P)
 
-  use sorting, only: sort
-  use Orbital_Spaces, only: nAsh
-
   integer(kind=iwp) :: P(sum(nAsh))
   integer(kind=iwp), intent(in) :: ReOrInp(:)
   integer(kind=iwp) :: i
@@ -108,7 +105,7 @@ function get_P_inp(ReOrInp) result(P)
 
   call mma_allocate(change_idx,size(ReOrInp))
   P(:) = [(i,i=1,size(P))]
-  change_idx(:) = ReOrInp
+  change_idx(:) = ReOrInp(:)
   call sort(change_idx,leq_i)
   P(change_idx) = ReOrInp
   call mma_deallocate(change_idx)

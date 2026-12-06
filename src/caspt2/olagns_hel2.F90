@@ -33,10 +33,11 @@ use Symmetry_Info, only: Mul
 use SUPERINDEX, only: KAGEB, KAGTB, KIGEJ, KIGTJ, KTGEU, KTGTU, KTU, KTUV
 use EQSOLV, only: IVECC2
 use fake_GA, only: GA_Arrays
-use caspt2_global, only: OLag
+use caspt2_global, only: CMOPT2, OLag
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: HZERO, NAES, NAGEB, NAGEBES, NAGTB, NAGTBES, NASUP, NBAS, NBAST, NFRO, NIES, NIGEJES, NIGTJES, NISH, &
                          NISUP, NSES, NSSH, NSYM, NTGEUES, NTGTUES, NTU, NTUES, NTUVES
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half
 use Definitions, only: wp, iwp
@@ -192,8 +193,6 @@ if (PM) then
 else
   if (nAS*nIS /= 0) call RHS_FREE(ipTC)
 end if
-
-return
 
 contains
 
@@ -357,9 +356,9 @@ end subroutine OLagNS_B
 
 subroutine OLagNS_C(AmpL1)
 
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(out) :: AmpL1(nAshA+nSshA,nAshB+nSshB)
   integer(kind=iwp) :: iA, iB, iI, iJ, iXabs
+  integer(kind=iwp), parameter :: iState = 1
 
   if (nAshI*nAshJ*nSshA*nAshB == 0) return
 
@@ -883,8 +882,6 @@ subroutine OLagNS_post1(iLeft,iRight,ERI,AmpMO)
 end subroutine OLagNS_post1
 
 subroutine OLagNS_post2(nDimA,nDimB,nSkpA,nSkpB,AmpMO,AmpAO)
-
-  use caspt2_global, only: CMOPT2
 
   integer(kind=iwp), intent(in) :: nDimA, nDimB, nSkpA, nSkpB
   real(kind=wp), intent(in) :: AmpMO(nDimA,nDimB)

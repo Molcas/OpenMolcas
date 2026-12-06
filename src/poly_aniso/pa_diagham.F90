@@ -13,6 +13,7 @@ subroutine pa_diagham(exch,npair,i_pair,nneq,neq,nexch,nmax,lmax,eso,HLIN1,HLIN3
                       AnisoLines1,AnisoLines3,AnisoLines9,KE,JITO_exchange,WLIN1,WLIN3,WLIN9,WLIN,WDIP,WKEX,WDMO,WITO,W,Z)
 ! this function builds and diagonalizes the interaction Hamiltonians
 
+use LAPACK_wrappers, only: zheev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp, u6
@@ -462,7 +463,5 @@ end if
 call mma_deallocate(nind)
 call mma_deallocate(intc)
 call mma_deallocate(icoord)
-
-return
 
 end subroutine pa_diagham

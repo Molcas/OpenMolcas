@@ -31,6 +31,7 @@ use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
 #ifdef _DEBUGPRINT_
 use Symmetry_Info, only: ChOper
 #endif
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 
@@ -231,7 +232,5 @@ do iOrdOp=0,nOrd_XF
   end do   ! End loop over centers in the external field
 
 end do     ! End loop over charges and dipole moments
-
-return
 
 end subroutine XFdGrd

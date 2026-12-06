@@ -46,13 +46,15 @@ subroutine NTOCalc(JOB1,JOB2,ISTATE,JSTATE,TRAD,TRASD,ISpin)
 use fortran_strings, only: str
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NASH, NASHT, NBASF, NBST, NCMO, NISH, NISHT, NOSH
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: JOB1, JOB2, IState, jState, ISpin
-real(kind=wp) :: TRAD(NASHT**2), TRASD(NASHT**2)
+real(kind=wp), intent(in) :: TRAD(NASHT**2), TRASD(NASHT**2)
 integer(kind=iwp) :: I, I_NTO, icactorb, INFO, IOrb, Iprint, isym, IUseSym, J, Jprint, LU, N_NTO, NAISHT, NDge, NScrq, NSupBas, &
                      NSUPCMO, NUseBF(nIrrep), NUsedBF(nIrrep), NUseSym, RealtoUse(nIrrep), UsetoReal(nIrrep)
 real(kind=wp) :: SumEigVal, WGRONK(2)
@@ -265,7 +267,7 @@ do I_NTO=1,N_NTO
   end do
   close(LU)
   call DSYEV_('V','U',NASHT,Vmat,NASHT,Veig,WGRONK,-1,INFO)
-  NScrq = int(WGRONK(1))
+  NScrq = int(WGRONK(1),kind=iwp)
   if (Nscrq == 0) then
     Nscrq = max(NDge,100)
     if (DoTest) write(u6,*) 'Size of scratch space is increased to max(NDge,100)'

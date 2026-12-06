@@ -823,6 +823,27 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`CILIbrary`
+  Select the CI library that computes the transition densities of :program:`RASSI` for the pairs of
+  states whose wave functions share one CI graph (the same number of active electrons, spin and RAS
+  restrictions): the overlap, the one-body (spin-free and spin) and the two-body transition density
+  matrices. The keyword is followed by ``SGUGA`` (the split-graph GUGA library, default) or ``FAROALD``.
+  Both give the same results within round-off. The pairs of spins :math:`S` and :math:`S\pm 1` are done
+  by ``FAROALD`` in either case; the other pairs (different numbers of electrons or RAS restrictions)
+  use the determinant code of :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
+  to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the
+  default can also be set with the environment variable :variable:`RASSI_CILIB` (``SGUGA`` or
+  ``FAROALD``); the keyword takes precedence.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CILIBRARY" APPEAR="CI library" KIND="CHOICE" LIST="SGUGA,FAROALD" DEFAULT_VALUE="SGUGA" LEVEL="ADVANCED">
+              %%Keyword: CILIbrary <advanced>
+              <HELP>
+              Select the CI library of the transition densities of RASSI for the pairs of states in one CI
+              graph: SGUGA (default) or FAROALD. The default can also be set with the environment variable
+              RASSI_CILIB.
+              </HELP>
+              </KEYWORD>
+
 :kword:`DIPRint`
   The next entry gives the threshold for printing dipole intensities.
   Default is 1.0D-5.
@@ -1461,7 +1482,7 @@ Keywords
 
   By default, most-abudance nonzero nuclear g-factor will be selected if all keywords :kword:`NMASs`, :kword:`NSPIn`, :kword:`GNUC` are absent.
 
-  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required. |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
+  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 
@@ -1603,8 +1624,7 @@ Keywords
     NMRAt
     all
 
-  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required.
-  |openmolcas| must be built with option :command:`-D GEN1INT=ON` for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
+  Keywords :kword:`AMFI`, :kword:`RX2C`, :kword:`MXTC` (in :program:`SEWARD`) and :kword:`SPINorbit` (in :program:`RASSI`) are required for the current implementation (SO-X2C) :cite:`Feng_JChemTheoryComput_Electron_2021`.
 
   To obtain results in the non-relativistic limit, users can set :kword:`CLIGht` in :program:`SEWARD` to a large value (e.g., :math:`10^{6}`).
 

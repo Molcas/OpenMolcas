@@ -24,6 +24,8 @@ use caspt2_global, only: iPrGlb
 use PrintLevel, only: TERSE, USUAL, VERBOSE
 use caspt2_module, only: ENERGY, HZERO, IfChol, IFDW, IFRMS, IFXMS, JMS, MSTATE, NSTATE, PT2Method
 use SC_NEVPT2, only: Do_FIC, Do_SC, ENERGY_SC, HEFF_SC, SC_prop, UEFF_SC
+use Rank0_Sync, only: Rank0_Bcast
+use BLAS_wrappers, only: dgemm_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -59,7 +61,7 @@ end if
 
 ! Analyze the effective Hamiltonian:
 DSHIFT = Zero
-if (HEFF(1,1) <= -100.0_wp) DSHIFT = real(ceiling(HEFF(1,1)),kind=wp)
+if (HEFF(1,1) <= -100.0_wp) DSHIFT = real(ceiling(HEFF(1,1),kind=iwp),kind=wp)
 do I=1,NSTATE
   HEFF(I,I) = HEFF(I,I)-DSHIFT
 end do
@@ -115,6 +117,9 @@ do iloop=1,nloop
   call unitmat(UMAT,NSTATE)
   call NIDiag(HTRI,UMAT,NSTATE,NSTATE)
   call JACORD(HTRI,UMAT,NSTATE,NSTATE)
+  ! parallel runs: rank 0's eigenvalues and eigenvectors on all processes (degenerate states are possible)
+  call Rank0_Bcast(HTRI)
+  call Rank0_Bcast(UMAT)
   do I=1,NSTATE
     ENERGY(I) = DSHIFT+HTRI(nTri_Elem(I))
     EIGVEC(:,I) = UMAT(:,I)
@@ -130,9 +135,9 @@ do iloop=1,nloop
     else if (IFXMS) then
       variant = 'XMS'
     else if (IFDW) then
-      variant = 'DW '
+      variant = 'DW'
     else
-      variant = 'MS '
+      variant = 'MS'
     end if
     if (HZERO /= 'DYALL') then !! CASPT2
       write(u6,*)

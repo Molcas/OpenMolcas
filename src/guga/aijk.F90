@@ -141,8 +141,6 @@ call dDAFILE(Lu_10,1,COP,NCOP,IADD10)
 call iDAFILE(Lu_10,1,iCOP1,NCOP+1,IADD10)
 write(u6,600) NMAT
 
-return
-
 600 format(/6X,'COEFFICIENTS FOR AIJK',I9)
 
 end subroutine AIJK

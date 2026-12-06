@@ -15,7 +15,7 @@
 #ifdef _MOLCAS_MPP_
 
 !#define _STRIPED_MEMTEST_
-subroutine RHSALL2_STRIPED(IVEC)
+subroutine RHSALL2_STRIPED(IVEC,IVECH)
 ! Striped construction of the CASPT2 right-hand side, selected with PRHS = 4 or STRIPED (iParRHS = 4).
 ! This algorithm can be considered an improved version of the direct RHS (iParRHS = 3)
 !
@@ -24,21 +24,25 @@ subroutine RHSALL2_STRIPED(IVEC)
 ! so the RHS is never communicated.
 ! This is basically similar to what the direct RHS does.
 ! The kernels that do the accumulation are in ADDRHS_STRIPED.
+! IVEC   in  vector receiving the RHS, except case H
+! IVECH  in  vector receiving case H: IVEC, or iVecHCore, the in-core case-H scratch of Sigma_Passes (HDIRect)
 
 use ADDRHS_STRIPED, only: IGRP_A, IGRP_B, IGRP_C, IGRP_D1, IGRP_D2, IGRP_E, IGRP_F, IGRP_G, IGRP_H, RHSLOC_ALLOCATE, &
                           RHSLOC_FINALIZE, RHSLOC_FREE, RHSLOC_LOAD, RHSLOC_SIZES
 use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NPQ_CHOTYPE, NVLOC_CHOBATCH
+use Cholesky_Vectors, only: Gather_Cholesky_Vectors, Get_Cholesky_Vectors
 use PrintLevel, only: USUAL, VERBOSE
 use caspt2_global, only: Buff, FIMO, idxb, iParRHS, iPrGlb, PIQK
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NAES, NASHT, NBTCH, NBTCHES, NISH, NSSH, NSYM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_MaxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), intent(in) :: IVEC
+integer(kind=iwp), intent(in) :: IVEC, IVECH
 integer(kind=iwp) :: IB, IB1, IB2, IBEND, IBGRP, IBSTA, iOffi, iOffK, iOffp, iOffQ, ISYI, ISYK, ISYMT, ISYP, ISYQ, ITIER, IV, &
                      JSYM, LBRASM, LKETSM, MAXPIQK_J(8), MINPIQK_J(8), MINREQ, MXAVAIL, MXBATCH_J(8), MXBGRP, MXPIQK, MXVLOC_J(8), &
                      nAA, NAAPI_J(8), NBGRP, nBra, NBRABUF, NBRASM, NI, NK, nKet, NKETBUF, NKETSM, NP, NPI, NPIBRA_J(8), &
@@ -138,11 +142,11 @@ if (ITIER == 3) then
   ! the fallback is permanent: later calls take the replicated branch in EQCTL2 directly
   iParRHS = 2
   call RHS_ZERO(IVEC)
-  call RHSALL2(IVEC)
+  call RHSALL2(IVEC,IVECH)
   return
 end if
 
-call RHSLOC_ALLOCATE(ITIER,NRHSLOC)
+call RHSLOC_ALLOCATE(ITIER,NRHSLOC,IVECH)
 
 ! TUVX RHSX        Na^4
 ! TJVX RHSA        Na^3 Ni
@@ -438,7 +442,6 @@ subroutine STRIPED_SIZES()
 
   integer(kind=iwp) :: ICASE, ISYI, ISYK, ISYP, ISYQ, JB1, JB2, JSY, MAXPIQK, MINPIQK, MXVLOC, NI, NK, NP, NPI, NPI_AV, NPI_IA, &
                        NPI_IV, NPIKTR, NPIPCK, NPIQKMAX, NPIQKMIN, NPITRA, NQ, NQK
-
   integer(kind=iwp), allocatable :: NVEFF(:)
   integer(kind=iwp), parameter :: ITYPE(4,9) = reshape([Inactive,  Active,  Active,  Active, &
                                                         Inactive,  Active,Inactive,  Active, &
@@ -703,7 +706,7 @@ subroutine MEMORY_ESTIMATE_STRIPED()
     write(u6,*)
     write(u6,'(A16,2A16)') '  Buffer sizes:','           used','          ideal'
     write(u6,'(A16,2I16)') '  ChoVecs:  ',NBRABUF+NKETBUF+NAABUF+NXTRA, &
-      NPIPER*NVECTOT+max(2*NPITRA*NVECTOT,NPIPCK*NVECTOT,NPIGAT*MXVLOC,NPIKTR)
+                           NPIPER*NVECTOT+max(2*NPITRA*NVECTOT,NPIPCK*NVECTOT,NPIGAT*MXVLOC,NPIKTR)
     write(u6,'(A16,2I16)') '  Integral: ',MXPIQK,MAXPIQK
     write(u6,*)
   end if

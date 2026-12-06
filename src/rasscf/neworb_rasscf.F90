@@ -54,15 +54,12 @@ use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NTOT, NTOT2
 use rasscf_global, only: FDIAG, iADR15, iFORDE, iOrbTyp, iOrdEM, iSupSM, ixSym
-#ifdef _DMRG_
-use rasscf_global, only: DoDMRG
-#else
-use rasscf_global, only: DoBLOCKDMRG
-#endif
+use RAS_Solver, only: Solver_Allows_Orbital_Change
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use RASWfn, only: wfn_mocoef, wfn_occnum, wfn_orbene
 #endif
+use BLAS_wrappers, only: dgemm_, dswap_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
@@ -189,18 +186,13 @@ do ISYM=1,NSYM
         end do
       end do
 
-#     ifdef _DMRG_
+      ! NN.14 Skip making new orbitals for DMRG-CASSCF except for the case OutOrb = Canonical
+      !       because the DMRG is orbital variant.
       ! YM:   If lRF, use Canonical instead of Natural, otherwise the energy expression will be
       !       mismatch due to the FI matrix still in Canonical form.
       ! YM:   The lRF flag can be removed if "TRACI" utility has MPS version
-      !if ((.not. lRF) .or. (iOrbTyp == 2)) then
       ! YM:   Just use the same way as Block did, the NOs will be added later
-      if ((.not. doDMRG) .or. (iOrbTyp == 2)) then
-#     else
-      ! NN.14 Skip making new orbitals for DMRG-CASSCF except for the case OutOrb = Canonical
-      !       because the DMRG is orbital variant.
-      if ((.not. DoBlockDMRG) .or. (iOrbTyp == 2)) then
-#     endif
+      if (Solver_Allows_Orbital_Change() .or. (iOrbTyp == 2)) then
 
         ! DIAGONALIZE
         call unitmat(VEC,ngssh(igas,isym))
@@ -256,7 +248,7 @@ do ISYM=1,NSYM
         ! Transform molecular orbitals
         ISTMOA = ISTMO+NBF*(NIO+ioff)
         call DGEMM_('N','N',NBF,ngssh(igas,isym),ngssh(igas,isym),One,CMOO(ISTMOA),NBF,VEC,ngssh(igas,isym),Zero,CMON(ISTMOA),NBF)
-      else ! if ((.not. DoDMRG) .or. (iOrbTyp == 2))
+      else ! if (Solver_Allows_Orbital_Change() .or. (iOrbTyp == 2))
         ! NN.14 Just copy CMO(Old) to CMO(new)
         ISTMOA = ISTMO+NBF*(NIO+ioff)
         CMON(ISTMOA:ISTMOA+NBF*ngssh(igas,isym)-1) = CMOO(ISTMOA:ISTMOA+NBF*ngssh(igas,isym)-1)
@@ -415,7 +407,5 @@ call mh5_put_dset(wfn_mocoef,CMON)
 call mh5_put_dset(wfn_occnum,OCCN)
 call mh5_put_dset(wfn_orbene,FDIAG)
 #endif
-
-return
 
 end subroutine NEWORB_RASSCF

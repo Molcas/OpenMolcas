@@ -37,10 +37,8 @@ call loopcntr_init_cvb(2,.false.)
 do while (loopcntr_iterate_cvb())
   call input_cvb()
 
-  if (variat .and. (.not. endvar) .and. (ipr(6) < 2)) then
-    ! Reduce output level for main variational iterations:
-    ipr(:) = -1
-  end if
+  ! Reduce output level for main variational iterations:
+  if (variat .and. (.not. endvar) .and. (ipr(6) < 2)) ipr(:) = -1
 
   if (endvar .and. (.not. up2date_cvb('PRTSUM'))) then
     ! End of variational calculation
@@ -84,7 +82,5 @@ end do
 call stat2_cvb()
 
 call casvb_free()
-
-return
 
 end subroutine main_cvb

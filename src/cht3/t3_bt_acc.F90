@@ -12,8 +12,9 @@
 subroutine t3_bt_acc(nug,ka,kc,la,lc,adim,cdim,N,noab,nnoab,lu,iasblock,nga,ngc,oeh,oepa,oepc,enx,voa,voc,t1aa,t1ba,t1ac,t1bc,t3a, &
                      t3b,ifvo)
 
-use Constants, only: Zero, One
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -116,7 +117,5 @@ do i=3,noab
     end do !k
   end do !j
 end do !i
-
-return
 
 end subroutine t3_bt_acc

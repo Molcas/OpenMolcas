@@ -60,14 +60,6 @@ incomplete.
 #  define C_PTR_BINDING
 #endif
 
-/* Internal procedures as arguments.
-With PGI 20 ( __PGIC__ >= 20 ) it compiles, but it appears to be buggy at runtime! */
-#if (( __SUNPRO_F90 ) || ( __PGI ))
-#  undef INTERNAL_PROC_ARG
-#else
-#  define INTERNAL_PROC_ARG
-#endif
-
 /* Allows files with no compilable instructions */
 #if (( NAGFOR ) || ( __PGI ))
 #  undef EMPTY_FILES
@@ -139,9 +131,34 @@ With PGI 20 ( __PGIC__ >= 20 ) it compiles, but it appears to be buggy at runtim
 #  undef _LIFETIME_BUG_
 #endif
 
+/* False "Recursive call to nonrecursive procedure" with -O2 -fcheck=recursion -finit-integer
+(gfortran 11-13 at least): partial inlining splits a function into a part that sets the recursion
+flag and a part that clears it, and a second call from the same caller becomes a certain error.
+Functions affected are declared recursive (no check) */
+#if ( __GNUC__ )
+#  define _BUGGY_GCC_RECURSION_CHECK_
+#else
+#  undef _BUGGY_GCC_RECURSION_CHECK_
+#endif
+
 /* Assumed-length association */
 #if (( __GNUC__ ) && ( GCC_VERSION < 50000 ))
 #  undef _ASSUMED_LENGTH_ASSOCIATE_
 #else
 #  define _ASSUMED_LENGTH_ASSOCIATE_
+#endif
+
+/* For pointer dummy arguments intent(in) means their association status doesn't change,
+some compilers seem to believe it should also mean the data doesn't change */
+#if (( __INTEL_COMPILER ) &&  (! __INTEL_LLVM_COMPILER))
+#  undef _PROPER_POINTER_INTENT_
+#else
+#  define _PROPER_POINTER_INTENT_
+#endif
+
+/* Intel compilers are known to have issues with value arguments in elemental functions */
+#if (( __INTEL_COMPILER ) || (( __GNUC__ ) && ( GCC_VERSION < 70000 )))
+#  undef _VALUE_ELEMENTAL_
+#else
+#  define _VALUE_ELEMENTAL_
 #endif

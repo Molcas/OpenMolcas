@@ -25,24 +25,28 @@ use Definitions, only: MPIInt
 #endif
 #ifdef _NECI_
 use filesystem, only: chdir_
-use stdalloc, only: mxMem
 use fortran_strings, only: str
+use stdalloc, only: mxMem
 #endif
 use Para_Info, only: MyRank
 use filesystem, only: basename, get_errno_, getcwd_, real_path, strerror_
 use linalg_mod, only: abort_
-use rasscf_global, only: EMY, Ener, iter, KSDFT, lRoots, Nac, nAcPar, nAcpr2, nroots, rotmax, S
+use rasscf_global, only: EMY, Ener, iter, KSDFT, lRoots, Nac, nAcPar, nAcpr2, nConf, nroots, rotmax, S
 use Orbital_Spaces, only: nAsh, nSym, ntot, ntot1, ntot2
-use CI_Input, only: iSpin
-use rasscf_global, only: nConf
+use CI_Input, only: iDoGas, iGSOCCX, iSpin, nGAS, ngssh
 use CI_solver_util, only: wait_and_read
 use generic_CI, only: CI_solver_t
-use fciqmc_read_RDM, only: MCM7, read_neci_RDM
+use fciqmc_read_RDM, only: MCM7, read_neci_RDM, read_RDM_cleanup => cleanup
+use fciqmc_make_inp, only: make_inp, make_inp_cleanup => cleanup
+use fcidump, only: fcidump_cleanup => cleanup, make_fcidumps, transform
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
+
+real(kind=wp), allocatable :: previous_NECIen(:)
 
 logical(kind=iwp) :: DoEmbdNECI = .false., DoNECI = .false., tGUGA_in = .false., tNonDiagStochPT2 = .false., &
                      tPrepStochCASPT2 = .false.
@@ -120,23 +124,20 @@ end function construct_FciqmcSolver_t
 !>  @param[out] PAMAT Average antisymm. 2-dens matrix
 subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
 
-  use CI_Input, only: iDoGas, iGSOCCX, nGAS, ngssh
   use fcidump_reorder, only: get_P_GAS, get_P_inp, ReOrFlag, ReOrInp
-  use fcidump, only: make_fcidumps, transform
   use rctfld_module, only: lRF
-  use Constants, only: Half
 
   class(fciqmc_solver_t), intent(in) :: this
   integer(kind=iwp), intent(in) :: actual_iter, ifinal, iroot(nroots)
-  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2), D1A_AO(nTot2), TUVX(nAcpr2)
-  real(kind=wp), intent(inout) :: F_In(nTot1), D1S_MO(nAcPar)
+  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2)
+  real(kind=wp), intent(inout) :: D1A_AO(nTot2), TUVX(nAcpr2), F_In(nTot1), D1S_MO(nAcPar)
   real(kind=wp), intent(out) :: DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
   real(kind=wp) :: NECIen(nroots)
 # ifdef _MOLCAS_MPP_
   integer(kind=MPIInt) :: error
 # endif
-  integer(kind=iwp), allocatable :: permutation(:), GAS_spaces(:,:), GAS_particles(:,:)
-  real(kind=wp), allocatable :: orbital_E(:), folded_Fock(:)
+  integer(kind=iwp), allocatable :: GAS_particles(:,:), GAS_spaces(:,:), permutation(:)
+  real(kind=wp), allocatable :: folded_Fock(:), orbital_E(:)
   character(len=*), parameter :: ascii_fcidmp = 'FCIDUMP', h5_fcidmp = 'H5FCIDUMP'
 
   ! some dirty setups
@@ -144,7 +145,8 @@ subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
   call check_options(lRf,KSDFT)
   ! Produce a working FCIDUMP file
   if (ReOrFlag /= 0) then
-    allocate(permutation(sum(nAsh(:nSym))))
+    call mma_allocate(permutation,sum(nAsh(:nSym)),Label='permutation')
+    !allocate(permutation(sum(nAsh(:nSym))))
     if (ReOrFlag >= 2) permutation(:) = get_P_inp(ReOrInp)
     if (ReOrFlag == -1) permutation(:) = get_P_GAS(nGSSH)
   end if
@@ -166,6 +168,7 @@ subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
     ! present.
     call make_fcidumps(ascii_fcidmp,h5_fcidmp,orbital_E,folded_Fock,TUVX,EMY,permutation)
   end if
+  if (ReOrFlag /= 0) call mma_deallocate(permutation)
   call mma_deallocate(orbital_E)
   call mma_deallocate(folded_Fock)
 
@@ -197,7 +200,7 @@ subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
                 PAMAT=PAMAT, &
                 tGUGA=this%tGUGA, &
                 ifinal=ifinal)
-  ENER(1:lRoots,iter) = NECIen
+  ENER(1:lRoots,iter) = NECIen(:)
 
   if (nAsh(1) /= nac) call dblock(dmat)
   if (allocated(GAS_spaces)) then
@@ -210,25 +213,21 @@ end subroutine fciqmc_ctl
 subroutine run_neci(DoEmbdNECI,fake_run,ascii_fcidmp,h5_fcidmp,reuse_pops,NECIen,iroot,weight,D1S_MO,DMAT,PSMAT,PAMAT,GAS_spaces, &
                     GAS_particles,tGUGA,ifinal)
 
-  use fciqmc_make_inp, only: make_inp
-  use Constants, only: Zero
-
   logical(kind=iwp), intent(in) :: DoEmbdNECI, fake_run, reuse_pops, tGUGA
   character(len=*), intent(in) :: ascii_fcidmp, h5_fcidmp
   real(kind=wp), intent(out) :: NECIen(nroots), D1S_MO(nAcPar), DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
   integer(kind=iwp), intent(in) :: iroot(nroots), ifinal
   real(kind=wp), intent(in) :: weight(nroots)
   integer(kind=iwp), intent(in), optional :: GAS_spaces(:,:), GAS_particles(:,:)
-  real(kind=wp), allocatable, save :: previous_NECIen(:)
-  character(len=*), parameter :: input_name = 'FCINP', energy_file = 'NEWCYCLE'
+  character(len=*), parameter :: energy_file = 'NEWCYCLE', input_name = 'FCINP'
 
 # ifdef _WARNING_WORKAROUND_
   ! there are wrong maybe-unitialized warnings otherwise.
   ! (unitialized codepaths lead to abortion).
-  NECIen = huge(NECIen)
+  NECIen(:) = huge(NECIen)
 # endif
   if (.not. allocated(previous_NECIen)) then
-    allocate(previous_NECIen(nroots))
+    call mma_allocate(previous_NECIen,nroots,Label='previous_NECIen')
     previous_NECIen(:) = Zero
   end if
   if (fake_run) then
@@ -266,16 +265,13 @@ end subroutine run_neci
 
 subroutine cleanup(this)
 
-  use fciqmc_make_inp, only: make_inp_cleanup => cleanup
-  use fciqmc_read_RDM, only: read_RDM_cleanup => cleanup
-  use fcidump, only: fcidump_cleanup => cleanup
-
   class(fciqmc_solver_t), intent(inout) :: this
 
   unused_var(this)
   call make_inp_cleanup()
   call read_RDM_cleanup()
   call fcidump_cleanup()
+  call mma_deallocate(previous_NECIen,safe='*')
 
 end subroutine cleanup
 
@@ -304,7 +300,7 @@ subroutine write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tG
     write(u6,'(4x, a)') 'Run M7 externally.'
     write(u6,'(4x, a)') 'Get the HDF5 FCIDUMP'
     write(u6,'(8x, a, 1x, a, 1x, a)') 'cp',real_path(h5_fcidmp),'$M7_RUN_DIR'
-    write(u6,'(4x, a)') 'When finished '
+    write(u6,'(4x, a)') 'When finished'
     write(u6,'(8x, a)') 'cp $M7_RUN_DIR/M7.rdm.h5 '//trim(WorkDir)//'/M7.rdm.1.h5'
     write(u6,'(8x, A)') 'echo $your_RDM_Energy > '//real_path(energy_file)
     call xflush(u6)

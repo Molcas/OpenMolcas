@@ -23,20 +23,24 @@ subroutine Inputg(LuSpool)
 !             Modified to complement GetInf, January '92.              *
 !***********************************************************************
 
-use Alaska_Info, only: Am, Auto, ForceNAC
+use Alaska_Info, only: Am, Auto, ForceNAC, RIDisk
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iChTbl, iOper, lIrrep, lBsFnc
+use Symmetry_Info, only: iChTbl, iOper, lBsFnc, lIrrep, nIrrep
 use Gateway_global, only: Onenly, Test
 use Gateway_Info, only: CutInt
 use RI_glob, only: Timings_default
 use Cholesky, only: timings
-use OFembed, only: Do_OFemb, KEonly, OFE_first, Xsigma, dFMD, OFE_KSDFT
+use OFembed, only: dFMD, Do_OFemb, KEonly, OFE_first, OFE_KSDFT, Xsigma
 use pso_stuff, only: No_Nuc
 use Disp, only: ChDisp, CutGrd, Dirct, Disp_Fac, HF_Force, IndDsp, IndxEQ, InxDsp, l2DI, lDisp, lEQ, Mult_Disp, nTR, TRSymm
 use NAC, only: DoCSF, EDiff, isCSF, isNAC, NACStates
 use PrintLevel, only: nPrint, Show
 use Molcas, only: MxAtom
+use BLAS_wrappers, only: ddot_, dgemm_
+#ifdef _NOTUSED_
+use BLAS_wrappers, only: daxpy_, dcopy_, dscal_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -47,18 +51,17 @@ integer(kind=iwp) :: i, iCar, iCnt, iCnttp, iCo, iComp, iElem, iGroup, iIrrep, i
                      j, jIrrep, jOper, jPrint, jRout, jTR, k, ldsp, LuWr, mc, mdc, mDisp, n, nCnttp_Valence, nDisp, nElem, nGroup, &
                      nRoots, nSlct
 real(kind=wp) :: alpha, Fact
-logical(kind=iwp) :: TstFnc, ltype, Slct, T_Only, No_Input_OK, Skip
-character(len=80) :: KWord, Key
+logical(kind=iwp) :: ltype, No_Input_OK, Skip, Slct, T_Only, TstFnc
+character(len=80) :: Key, KWord
 #ifdef _NOTUSED_
 integer(kind=iwp) :: jTR, kTR
 real(kind=wp) :: ovlp
 real(kind=wp), allocatable :: Scr(:,:)
 #endif
 integer(kind=iwp), allocatable :: IndCar(:), iTemp(:)
-real(kind=wp), allocatable :: Tmp(:), C(:,:), Temp(:,:)
+real(kind=wp), allocatable :: C(:,:), Temp(:,:), Tmp(:)
 character, parameter :: xyz(0:2) = ['x','y','z']
 integer(kind=iwp), external :: iPrintLevel, iPrmt, NrOpr
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: Reduce_Prt
 
 iRout = 99
@@ -69,6 +72,7 @@ if (ForceNAC) isNAC = .true.
 DoCSF = .true.
 isCSF = .false.
 Auto = .false.
+RIDisk = .false.
 Test = .false.
 T_Only = .false.
 TRSymm = .false.
@@ -342,6 +346,14 @@ do
       ! Put the program name and the time stamp onto the extract file
 
       write(LuWr,*) 'InputG: EXTRACT option is redundant and is ignored!'
+    case ('RIDI')
+      !                                                                *
+      !*****************************************************************
+      !                                                                *
+      ! Keep the C vectors of the RI gradient on disk (default: in core
+      ! if they need at most half of the free memory)
+
+      RIDisk = .true.
     case ('CHOI')
       !                                                                *
       !*****************************************************************
@@ -406,7 +418,7 @@ do
         if ((KWord(1:1) /= '*') .and. (KWord /= '')) exit
       end do
       read(KWord,*) i
-    case ('NAC ')
+    case ('NAC')
       !                                                                *
       !*****************************************************************
       !                                                                *
@@ -436,7 +448,7 @@ do
       ! call to ALASKA
 
       Auto = .true.
-    case ('END ')
+    case ('END')
       exit
     case default
       istatus = 1
@@ -497,7 +509,7 @@ end do
 
 if (HF_Force .and. Show .and. (iPrint >= 6)) then
   write(LuWr,*)
-  write(LuWr,'(A)') '            O B S E R V E ! '
+  write(LuWr,'(A)') '            O B S E R V E !'
   write(LuWr,'(A)') '            Option for computation of interstate coupling vector or'
   write(LuWr,'(A)') '            Hellmann-Feynman gradient is active.'
   write(LuWr,*)
@@ -557,12 +569,11 @@ do iIrrep=0,nIrrep-1
               Disp_Fac(iCar+1,jOper,mdc) = real(iPrmt(jOper,iComp)*iChTbl(iIrrep,jOper),kind=wp)
             end do
           end if
-          if (Show .and. (iPrint >= 6)) then
+          if (Show .and. (iPrint >= 6)) &
             write(LuWr,'(I4,3X,A8,5X,A1,7X,8(I3,4X,I2,4X))') nDisp,dc(mdc)%LblCnt,xyz(iCar), &
                                                              (mc+iCo,iPrmt(NrOpr(dc(mdc)%iCoSet(iCo,0)),iComp)* &
                                                               iChTbl(iIrrep,NrOpr(dc(mdc)%iCoSet(iCo,0))), &
                                                               iCo=0,nIrrep/dc(mdc)%nStab-1)
-          end if
           write(ChDisp(nDisp),'(A,1X,A1)') dc(mdc)%LblCnt,xyz(iCar)
         end if
 
@@ -645,9 +656,7 @@ if (TRSymm) then
         if (dbsc(iCnttp)%Coor(2,iCnt) /= Zero) iComp = ibset(iComp,1)
         if (dbsc(iCnttp)%Coor(3,iCnt) /= Zero) iComp = ibset(iComp,2)
         do jIrrep=0,nIrrep-1
-          if (TstFnc(dc(mdc)%iCoSet,jIrrep,iComp,dc(mdc)%nStab)) then
-            Fact = Fact+One
-          end if
+          if (TstFnc(dc(mdc)%iCoSet,jIrrep,iComp,dc(mdc)%nStab)) Fact = Fact+One
         end do
         do iCar=1,3
           iComp = 2**(iCar-1)
@@ -675,9 +684,7 @@ if (TRSymm) then
       if (iSym(i) == 0) then
         iTR = iTR+1
         do ldsp=1,lDisp(0)
-          if (IndCar(ldsp) == i) then
-            Am(iTR,ldsp) = C(4,ldsp)
-          end if
+          if (IndCar(ldsp) == i) Am(iTR,ldsp) = C(4,ldsp)
         end do
       end if
     end do
@@ -885,8 +892,6 @@ if (Slct .and. (.not. Skip)) then
 end if
 
 Onenly = HF_Force
-
-return
 
 contains
 

@@ -11,6 +11,7 @@
 
 subroutine large_svd(m,n,amat,umat,vmat,svals)
 
+use LAPACK_wrappers, only: dgesvd_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -29,14 +30,12 @@ nm = min(n,m)
 !write(u6,*) ' In large_svd. Calling dgesvd:'
 call dgesvd_('S','S',m,n,amat,m,svals,umat,m,vmat,nm,wrk1_lapack,-1,info)
 !write(u6,*) ' large_svd back from dgesvd'
-lwork = int(wrk1_lapack(1))
+lwork = int(wrk1_lapack(1),kind=iwp)
 !write(u6,*) ' lwork:',lwork
 call mma_allocate(lapckwrk,lwork,label='lapckwrk')
 !write(u6,*) ' Calling dgesvd again:'
 call dgesvd_('S','S',m,n,amat,m,svals,umat,m,vmat,nm,lapckwrk,lwork,info)
 !write(u6,*) ' large_svd back from dgesvd'
 call mma_deallocate(lapckwrk)
-
-return
 
 end subroutine large_svd

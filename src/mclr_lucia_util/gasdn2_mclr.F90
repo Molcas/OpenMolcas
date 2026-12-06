@@ -56,6 +56,7 @@ subroutine GASDN2_MCLR(I12,RHO1,RHO2,R,L,CB,SB,C2,ICOCOC,ISOCOC,ICSM,ISSM,ICBLTP
 ! Symmetry-occupation-occupation blocks
 
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -85,7 +86,6 @@ integer(kind=iwp) :: IASM, IATP, IBSM, IBTP, IC1SM, IC1TA, IC1TB, ICBLK, ICBSM, 
                      NCCMBE, NIA, NIB, NIIA, NIIB, NJA, NJB, NJJA, NJJB, NLPERM, NONEWC, NONEWS, NRPERM, NSBLK, NSCMBC, NSCMBE, &
                      RASM(4), RATP(4), RBSM(4), RBTP(4), RSGN(5), RTRP(5)
 real(kind=wp) :: PLL, PLR, XNORM2
-real(kind=wp), external :: dDot_
 
 PLL = Zero
 PLR = Zero

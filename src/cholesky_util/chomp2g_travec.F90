@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_TraVec(VecAO,VecMO,COrb1,COrb2,Scr,lScr,iSyCho,iSyCO,iSyCV,iLoc,iMoType1,iMoType2)
-!
 ! Jonas Bostrom, Feb 2010
 !
 ! Purpose: compute pq-vector from reduced set AO vector.
@@ -20,6 +19,7 @@ subroutine ChoMP2g_TraVec(VecAO,VecMO,COrb1,COrb2,Scr,lScr,iSyCho,iSyCO,iSyCV,iL
 use Symmetry_Info, only: Mul
 use Cholesky, only: iBas, iiBstR, IndRed, iRS2F, nBas, nnBstR, nSym
 use ChoMP2, only: iAoMo, iMoAo, iMoMo, nMo, nMoAo, nMoType
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 

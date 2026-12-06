@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2g_MOReOrd(CMO,COrb1,COrb2,iMoType1,iMOType2)
-!
 ! Jonas Bostrom, Jan. 2010. (modified from ChoMP2_MOReOrd)
 !
 ! Purpose: Make CMO:s of appropriate length, transpose COrb2,
@@ -22,6 +21,7 @@ subroutine ChoMP2g_MOReOrd(CMO,COrb1,COrb2,iMoType1,iMOType2)
 
 use Cholesky, only: nBas, nSym
 use ChoMP2, only: iAoMo, iMoAo, nMo
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"

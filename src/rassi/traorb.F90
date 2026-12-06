@@ -13,6 +13,7 @@ subroutine TRAORB(NSYM,NOSH,NBASF,NCXA,CXA,NCMO,CMO)
 ! TRANSFORM ORBITAL COEFFICIENTS CMO BY MULTIPLYING WITH
 ! TRANSFORMATION MATRIX CXA.
 
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

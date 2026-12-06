@@ -63,6 +63,4 @@ trprm(1:norbprm,1:norbprm) = tmp(1:norbprm,1:norbprm)
 
 call mma_deallocate(tmp)
 
-return
-
 end subroutine ortelim_cvb

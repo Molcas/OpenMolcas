@@ -18,7 +18,7 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: iNew
-integer(kind=iwp), intent(in) :: iIrrep, iTest(8)
+integer(kind=iwp), intent(in) :: iTest(8), iIrrep
 integer(kind=iwp) :: i, iGo, j
 
 iNew = 0
@@ -36,7 +36,5 @@ do i=1,iIrrep
   end if
 end do
 iNew = iIrrep+1
-
-return
 
 end function iNew

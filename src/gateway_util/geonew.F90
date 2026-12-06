@@ -102,6 +102,4 @@ end do outer
 
 call mma_deallocate(CN)
 
-return
-
 end subroutine GeoNew

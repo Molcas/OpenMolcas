@@ -16,7 +16,7 @@ use, intrinsic :: iso_c_binding, only: c_associated, c_char, c_f_pointer, c_ptr,
 implicit none
 private
 
-character(kind=c_char), save, target :: dummy_string(1) = "?"
+character(kind=c_char), save, target :: dummy_string(1) = '?'
 
 public :: C_F_STRING
 
@@ -27,7 +27,7 @@ function C_F_STRING(CPTR) result(FPTR)
 
   interface ! strlen is a standard C function from <string.h>
     ! int strlen(char *string)
-    function strlen(string) result(len) bind(C,name="strlen")
+    function strlen(string) result(len) bind(C,name='strlen')
       import :: c_size_t, c_ptr
       type(c_ptr), value :: string ! A C pointer
       integer(kind=c_size_t) :: len
@@ -44,6 +44,6 @@ function C_F_STRING(CPTR) result(FPTR)
     FPTR => dummy_string
   end if
 
-end function
+end function C_F_STRING
 
 end module ISO_C_UTILITIES

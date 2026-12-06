@@ -13,6 +13,7 @@ subroutine Coul_DMB(GetFM,nDM,Rep_EN,FM,DMA,DMB,lFDM)
 
 use Cholesky, only: nBas, nSym
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(inout) :: FM(lFDM)
 real(kind=wp), intent(in) :: DMA(lFDM), DMB(lFDM)
 integer(kind=iwp) :: irc
 type(DSBA_Type) :: DLT(1), FLT(1)
-real(kind=wp), external :: ddot_
 
 if ((nDM > 2) .or. (nDM < 1)) then
   write(u6,*) ' In Coul_DMB: wrong value of nDM= ',nDM
@@ -42,9 +42,7 @@ if (GetFM) then
 
   FLT(1)%A0(:) = Zero
   call CHO_FOCK_DFT_RED(irc,DLT,FLT)
-  if (irc /= 0) then
-    call SysAbendMsg('Coul_DMB ',' non-zero rc ',' ')
-  end if
+  if (irc /= 0) call SysAbendMsg('Coul_DMB ',' non-zero rc ',' ')
   call GADGOp(FM,lFDM,'+')
 
   call Deallocate_DT(DLT(1))
@@ -55,10 +53,6 @@ if (GetFM) then
 end if
 
 Rep_EN = ddot_(lFDM,DMA,1,FM,1)
-if (nDM == 2) then
-  Rep_EN = Rep_EN+ddot_(lFDM,DMB,1,FM,1)
-end if
-
-return
+if (nDM == 2) Rep_EN = Rep_EN+ddot_(lFDM,DMB,1,FM,1)
 
 end subroutine Coul_DMB

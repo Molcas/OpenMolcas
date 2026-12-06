@@ -29,6 +29,7 @@ subroutine chngcont(coeffs,coeffst1,coeffst1a,coeffst2,coeffst2a,ncont,nprims,ev
 !coeffst2a : c*A/(E+m) * cont coeff
 !coeffst2  : c*A/(E+m) * alpha *cont coeff
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -78,7 +79,5 @@ call dgemm_('N','N',nprims,ncont,nprims,One,work,nprims,coeffs,nprims,Zero,coeff
 do K=1,ncont
   coeffst2a(:,K) = exponents(1:nprims)*coeffst2(:,K)
 end do
-
-return
 
 end subroutine chngcont

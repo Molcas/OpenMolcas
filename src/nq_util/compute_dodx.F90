@@ -11,6 +11,7 @@
 
 subroutine Compute_dOdx(ZA,RA,nAtoms,T,O,EVal,iAtom,iCar,dTdRAi,dMdx,dOdx,Px)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -102,7 +103,5 @@ call RecPrt('Compute_dOdx: dOdx','(3G20.10)',dOdx,3,3)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine Compute_dOdx

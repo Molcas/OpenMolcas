@@ -21,6 +21,7 @@ use cpf_global, only: IDENS, IRC, IREF0, IROW, ITER, LASTAD, LBUF, LN, LSYM, Lu_
                       NVIR, NVIRT, SQ2
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, RtoI
 
@@ -37,7 +38,6 @@ integer(kind=iwp) :: IADD10, IADR, ICHK, ICP1, ICP2, IFT, IJ, IJOLD, ILEN, IND, 
 real(kind=wp) :: COPI, ENPQ, FACS, FACW, FACWA, FACWB, SGN, TERM
 logical(kind=iwp) :: Skip
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 call MAI_INTERNAL(BUFIN)
 
@@ -47,8 +47,8 @@ contains
 subroutine MAI_INTERNAL(BUFIN)
 
   real(kind=wp), target, intent(_OUT_) :: BUFIN(*)
-  integer(kind=iwp), pointer :: IBUFIN(:)
   integer(kind=iwp) :: I, II, J, NA
+  integer(kind=iwp), pointer :: IBUFIN(:)
 
   !if (IDENS == 1) write(u6,876) (FC(I),I=1,NOB2)
   NK = 0 ! dummy initialize
@@ -263,8 +263,6 @@ subroutine MAI_INTERNAL(BUFIN)
   !if (IDENS == 1) write(u6,876) (FC(I),I=1,NOB2)
 
   nullify(IBUFIN)
-
-  return
 
   !651 format(1X,'FK',5F12.6)
   !652 format(1X,'TYP2',6I7)

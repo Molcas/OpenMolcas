@@ -11,53 +11,30 @@
 ! Copyright (C) 2026, Okan Koeksal                                     *
 !***********************************************************************
 
-
 subroutine UMP2_Driver(ireturn)
 
-use Definitions, only: wp, iwp, u6, RtoB
-use MBPT2_Global, only: MBPT2_All_Finite
-use Constants, only: Zero, Three
-use Para_Info, only: nProcs, MyRank, Is_Real_Par
-use Data_Structures, only: SBA_Type, Allocate_DT, Deallocate_DT
-use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-use Cholesky, only: NumCho, nDimRS, ChoNSym => nSym, ChoNBas => nBas
-use UMP2_Global, only: UMP2_Clean, nBas, nOccA, nOccB, nFro, &
-                       nOA, nOB, nVA, nVB, EOccA, EOccB, EVirA, EVirB, &
-                       DoCholesky, DenTol, ESCF, EAA, EBB, EAB, ECorr, &
-                       ETotal, EnergyReady, iPL
+use Para_Info, only: Is_Real_Par, MyRank, nProcs
+use Data_Structures, only: Allocate_DT, Deallocate_DT, SBA_Type
+use Cholesky, only: nDimRS, NumCho
+use UMP2_Global, only: DenTol, DoCholesky, EAA, EAB, EBB, ECorr, EnergyReady, EOccA, EOccB, ESCF, ETotal, EVirA, EVirB, iPL, nBas, &
+                       nFro, nOA, nOB, nOccA, nOccB, nVA, nVB, SymOcc, UMP2_Clean
 use UMP2_Cholesky_Transform, only: UMP2_Transform_AO_Batch
-use UMP2_Conventional, only: UMP2_Conventional_Energy
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Constants, only: Zero, Three, Six
+use Definitions, only: wp, iwp, u6
 
 implicit none
-
-interface
-  subroutine RdInp(CMO,Eall,Eocc,Eext,iTst,ESCF,OpenErr,OpenMessage,SymFrozen,SymOcc)
-    use Definitions, only: wp,iwp
-#include "intent.fh"
-    real(kind=wp),optional,intent(_OUT_) :: CMO(*),Eall(*),Eocc(*),Eext(*)
-    integer(kind=iwp),optional,intent(out) :: iTst,OpenErr
-    real(kind=wp),optional,intent(out) :: ESCF
-    character(len=*),optional,intent(out) :: OpenMessage
-    integer(kind=iwp),optional,intent(out) :: SymFrozen(:)
-    integer(kind=iwp),optional,intent(in) :: SymOcc(:,:)
-  end subroutine RdInp
-end interface
-
-#include "warnings.h"
-
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: ierr, FinalRC, nChoLocal, nChoGlobal
-integer(kind=iwp) :: nRead, iVec, iRedC, GlobalVec, LocalVectorErr
-integer(kind=iwp) :: ChoOffset, nChoMin, nChoMax, nWorkers, iWorker
-integer(kind=iwp) :: Available, Skip(8), Dims(1), iTol, element_limit
-integer(kind=iwp), external :: Cho_X_GetTol
-integer(kind=iwp), allocatable :: ChoCounts(:)
-logical(kind=iwp) :: IsDF, ChoReady, HaveAO
-logical :: Parallel
+integer(kind=iwp) :: Available, ChoOffset, Dims(1), FinalRC, GlobalVec, ierr, iRedC, iTol, iVec, LocalVectorErr, nChoGlobal, &
+                     nChoLocal, nChoMax, nChoMin, nRead, nWorkers, Skip(8)
 real(kind=wp) :: NAElements, NBElements, Required
-real(kind=wp), allocatable :: RedVec(:), La(:,:,:), Lb(:,:,:)
-type(SBA_Type), target :: AO
+logical(kind=iwp) :: ChoReady, HaveAO, IsDF, Parallel
 character(len=256) :: Message
+type(SBA_Type), target :: AO
+integer(kind=iwp), allocatable :: ChoCounts(:)
+real(kind=wp), allocatable :: La(:,:,:), Lb(:,:,:), RedVec(:)
+integer(kind=iwp), external :: Cho_X_GetTol
+#include "warnings.h"
 
 ! MPI implementation:
 !
@@ -99,7 +76,8 @@ if (ierr /= 0) then
   return
 end if
 
-call RdInp(OpenErr=ierr,OpenMessage=Message)
+SymOcc(1,:) = [nOccA,nOccB]
+call RdInp(.true.,ierr,Message)
 if (ierr /= 0) then
   call Fail(_RC_INPUT_ERROR_,Message)
   return
@@ -114,8 +92,7 @@ end if
 call DecideOnCholesky(DoCholesky)
 call DecideOnDF(IsDF)
 if (IsDF) then
-  call Fail(_RC_NOT_AVAILABLE_, &
-            'UMP2 RI integrals are unsupported; use Cholesky or conventional stored AO integrals.')
+  call Fail(_RC_NOT_AVAILABLE_,'UMP2 RI integrals are unsupported; use Cholesky or conventional stored AO integrals.')
   return
 end if
 
@@ -130,29 +107,18 @@ else
   ! Cholesky layer exposes only the vectors owned by the current rank.
   call Cho_X_Init(ierr,Zero)
   if (ierr /= 0) then
-    if (MyRank == 0) &
-      write(u6,'(A,I8)') ' UMP2: Cho_X_Init failed, return code ',ierr
+    if (MyRank == 0) write(u6,'(A,I8)') ' UMP2: Cho_X_Init failed, return code ',ierr
     call UMP2_Clean()
     call Quit(_RC_CHO_INI_)
     return
   end if
   ChoReady = .true.
 
-  if ((ChoNSym /= 1) .or. (ChoNBas(1) /= nBas)) then
-    call Fail(_RC_CHO_INI_, &
-              'Cholesky and UHF reference dimensions disagree.')
-    return
-  end if
-
   nChoLocal = NumCho(1)
-  if (nChoLocal < 0) then
-    call Fail(_RC_CHO_INI_,'Invalid local Cholesky-vector count.')
-    return
-  end if
 
   ! Collect the local vector counts on every rank. The resulting rank-block
   ! layout defines the global P ordering used by both spin transformations.
-  call mma_allocate(ChoCounts,nWorkers,label='UMP2 Cholesky counts')
+  call mma_allocate(ChoCounts,nWorkers,Label='UMP2 Cholesky counts')
   ChoCounts(:) = 0
 
   if (Parallel) then
@@ -162,15 +128,7 @@ else
     ChoCounts(1) = nChoLocal
   end if
 
-  nChoGlobal = 0
-  do iWorker=1,nWorkers
-    if ((ChoCounts(iWorker) < 0) .or. &
-        (ChoCounts(iWorker) > huge(nChoGlobal)-nChoGlobal)) then
-      call Fail(_RC_CHO_INI_,'Global Cholesky-vector count exceeds integer range.')
-      return
-    end if
-    nChoGlobal = nChoGlobal+ChoCounts(iWorker)
-  end do
+  nChoGlobal = sum(ChoCounts)
 
   if (nChoGlobal <= 0) then
     call Fail(_RC_CHO_INI_,'The global Cholesky-vector count is zero.')
@@ -178,65 +136,35 @@ else
   end if
 
   ChoOffset = 0
-  if (Parallel .and. (MyRank > 0)) then
-    ChoOffset = sum(ChoCounts(1:MyRank))
-  end if
+  if (Parallel .and. (MyRank > 0)) ChoOffset = sum(ChoCounts(1:MyRank))
 
   nChoMin = minval(ChoCounts)
   nChoMax = maxval(ChoCounts)
 
-  if (.not. allocated(nDimRS)) then
-    call Fail(_RC_CHO_INI_, &
-              'Cholesky reduced-set dimensions are missing.')
-    return
-  end if
-
-  if ((size(nDimRS,1) < 1) .or. (size(nDimRS,2) < 1)) then
-    call Fail(_RC_CHO_INI_, &
-              'Invalid Cholesky reduced-set dimensions.')
-    return
-  end if
-
-  nRead = maxval(nDimRS(1,:))
-  if (nRead <= 0) then
-    call Fail(_RC_CHO_INI_,'Empty Cholesky reduced sets.')
-    return
-  end if
+  nRead = max(1,maxval(nDimRS(1,:)))
 
   ! La/Lb are globally replicated arrays. Check their complete
   ! per-rank memory requirement rather than the local Cholesky count.
-  NAElements = real(nVA,wp)*real(nOA,wp)*real(nChoGlobal,wp)
-  NBElements = real(nVB,wp)*real(nOB,wp)*real(nChoGlobal,wp)
+  NAElements = real(nVA,kind=wp)*real(nOA,kind=wp)*real(nChoGlobal,kind=wp)
+  NBElements = real(nVB,kind=wp)*real(nOB,kind=wp)*real(nChoGlobal,kind=wp)
 
-  element_limit = huge(nRead)
-  element_limit = element_limit/RtoB
-  if (max(NAElements,NBElements,real(nBas,wp)**2) > real(element_limit,wp)) then
-    call Fail(_RC_MEMORY_ERROR_, &
-              'UMP2 array dimensions exceed the supported integer indexing range.')
-    return
-  end if
-
-  Required = NAElements+NBElements+real(nRead,wp) &
-             +6.0_wp*real(nBas,wp)**2 &
-             +Three*real(nBas,wp)*real(max(1,nOA,nOB),wp)
+  Required = NAElements+NBElements+real(nRead,kind=wp)+Six*real(nBas,kind=wp)**2+ &
+             Three*real(nBas,kind=wp)*real(max(1,nOA,nOB),kind=wp)
 
   call mma_maxDBLE(Available)
 
-  if (Required > 0.75_wp*real(Available,wp)) then
+  if (Required > 0.75_wp*real(Available,kind=wp)) then
     if (MyRank == 0) then
-      write(u6,'(A,ES16.6)') &
-        ' Estimated UMP2 working storage (real words): ',Required
-      write(u6,'(A,I16)') &
-        ' Available real words:                      ',Available
+      write(u6,'(A,ES16.6)') ' Estimated UMP2 working storage (real words): ',Required
+      write(u6,'(A,I16)') ' Available real words:                      ',Available
     end if
-    call Fail(_RC_MEMORY_ERROR_, &
-              'Insufficient memory for replicated MPI UMP2 vectors.')
+    call Fail(_RC_MEMORY_ERROR_,'Insufficient memory for replicated MPI UMP2 vectors.')
     return
   end if
 
-  call mma_allocate(La,nVA,nOA,nChoGlobal,label='UMP2 global La')
-  call mma_allocate(Lb,nVB,nOB,nChoGlobal,label='UMP2 global Lb')
-  call mma_allocate(RedVec,nRead,label='UMP2 reduced vector')
+  call mma_allocate(La,nVA,nOA,nChoGlobal,Label='UMP2 global La')
+  call mma_allocate(Lb,nVB,nOB,nChoGlobal,Label='UMP2 global Lb')
+  call mma_allocate(RedVec,nRead,Label='UMP2 reduced vector')
 
   ! Nonlocal rank blocks must be exactly zero before the global sum.
   La(:,:,:) = Zero
@@ -247,61 +175,44 @@ else
   Dims(1) = nBas
   call Allocate_DT(AO,Dims,Dims,1,1,1,0,Label='UMP2 full AO vector')
   HaveAO = .true.
-  AO%ipOff = 1
+  AO%ipOff(:) = 1
   Skip(:) = 0
   Skip(1) = 1
   iRedC = -1
 
   if ((MyRank == 0) .and. (iPL >= 3)) then
     write(u6,'(6X,A,I10)') 'Cholesky vectors (global)              = ',nChoGlobal
-    if (Parallel) then
-      write(u6,'(6X,A,2I10)') &
-        'Cholesky vectors/rank (min,max)       = ',nChoMin,nChoMax
-    end if
+    if (Parallel) write(u6,'(6X,A,2I10)') 'Cholesky vectors/rank (min,max)       = ',nChoMin,nChoMax
   end if
 
   ! Each rank reads and transforms only its locally owned Cholesky vectors.
   ! The result is written directly into that rank's disjoint global slice.
   !
-  ! Do not return from inside this loop in a real MPI run. A local read or
-  ! transform error is reduced after the loop so all ranks reach the same
-  ! collective before cleanup.
+  ! Do not return from inside this loop in a real MPI run. A local read
+  ! error is reduced after the loop so all ranks reach the same collective
+  ! before cleanup.
   LocalVectorErr = 0
 
   do iVec=1,nChoLocal
 
     GlobalVec = ChoOffset+iVec
 
-    call Cho_X_getVfull(ierr,RedVec,nRead,iVec,1,1,2, &
-                        iRedC,AO,Skip,.true.)
+    call Cho_X_getVfull(ierr,RedVec,nRead,iVec,1,1,2,iRedC,AO,Skip,.true.)
 
     if (ierr /= 0) then
-      write(u6,'(A,I6,A,3I10)') &
-        ' UMP2 rank ',MyRank,' vector/read error (local,global,rc): ', &
-        iVec,GlobalVec,ierr
+      write(u6,'(A,I6,A,3I10)') ' UMP2 rank ',MyRank,' vector/read error (local,global,rc): ',iVec,GlobalVec,ierr
       LocalVectorErr = 1
       exit
     end if
 
-    call UMP2_Transform_AO_Batch(AO%SB(1)%A3, &
-                                 La(:,:,GlobalVec:GlobalVec), &
-                                 Lb(:,:,GlobalVec:GlobalVec), &
-                                 ierr,Message)
-
-    if (ierr /= 0) then
-      write(u6,'(A,I6,A,A)') &
-        ' UMP2 rank ',MyRank,' transformation error: ',trim(Message)
-      LocalVectorErr = 2
-      exit
-    end if
+    call UMP2_Transform_AO_Batch(AO%SB(1)%A3,La(:,:,GlobalVec:GlobalVec),Lb(:,:,GlobalVec:GlobalVec))
 
   end do
 
   if (Parallel) call gaIgOP_SCAL(LocalVectorErr,'max')
 
   if (LocalVectorErr /= 0) then
-    call Fail(_RC_IO_ERROR_READ_, &
-              'A local Cholesky-vector read or transformation failed.')
+    call Fail(_RC_IO_ERROR_READ_,'A local Cholesky-vector read failed.')
     return
   end if
 
@@ -311,35 +222,20 @@ else
   ! all-gather of the transformed vectors.
   if (Parallel) then
 
-    if ((nVA > 0) .and. (nOA > 0) .and. (nChoGlobal > 0)) then
-      call GADGOp(La(1,1,1),size(La),'+')
-    end if
+    if ((nVA > 0) .and. (nOA > 0) .and. (nChoGlobal > 0)) call GADGOp(La(1,1,1),size(La),'+')
 
-    if ((nVB > 0) .and. (nOB > 0) .and. (nChoGlobal > 0)) then
-      call GADGOp(Lb(1,1,1),size(Lb),'+')
-    end if
+    if ((nVB > 0) .and. (nOB > 0) .and. (nChoGlobal > 0)) call GADGOp(Lb(1,1,1),size(Lb),'+')
 
-  end if
-
-  if ((.not. MBPT2_All_Finite(La)) .or. &
-      (.not. MBPT2_All_Finite(Lb))) then
-    call Fail(_RC_GENERAL_ERROR_, &
-              'Nonfinite globally assembled transformed Cholesky vectors.')
-    return
   end if
 
   ! Every rank now owns the complete transformed P dimension. Therefore the
   ! Occupied-pair work sharing in UMP2_Energy is independent of the
   ! ordering of the complete Cholesky-vector set.
-  call UMP2_Energy(La,Lb,EOccA,EVirA,EOccB,EVirB, &
-                   nOA,nVA,nOB,nVB,nChoGlobal,DenTol, &
-                   EAA,EBB,EAB,ierr)
+  call UMP2_Energy(La,Lb,EOccA,EVirA,EOccB,EVirB,nOA,nVA,nOB,nVB,nChoGlobal,DenTol,EAA,EBB,EAB,ierr)
 
   if (ierr /= 0) then
-    if (MyRank == 0) &
-      write(u6,'(A,I8)') ' UMP2 energy-kernel return code: ',ierr
-    call Fail(_RC_GENERAL_ERROR_, &
-              'UMP2 energy evaluation failed; check orbital-energy denominators.')
+    if (MyRank == 0) write(u6,'(A,I8)') ' UMP2 energy-kernel return code: ',ierr
+    call Fail(_RC_GENERAL_ERROR_,'UMP2 energy evaluation failed; check orbital-energy denominators.')
     return
   end if
 
@@ -348,8 +244,9 @@ end if
 ECorr = EAA+EBB+EAB
 ETotal = ESCF+ECorr
 
-if (.not. MBPT2_All_Finite([ESCF,EAA,EBB,EAB,ECorr,ETotal])) then
-  call Fail(_RC_GENERAL_ERROR_,'UMP2 produced a nonfinite energy.')
+call Chk4NAN(4,[ETotal,EAA,EBB,EAB],ierr)
+if (ierr /= 0) then
+  call Fail(_RC_GENERAL_ERROR_,'NaN encountered in UMP2 energy.')
   return
 end if
 
@@ -363,13 +260,15 @@ end if
 EnergyReady = .true.
 
 if ((MyRank == 0) .and. (iPL >= 2)) then
-  call PrintResultsHeader()
+  write(u6,'(/,6X,A)') repeat('*',104)
+  write(u6,'(6X,A)') '*                                               Results                                                *'
+  write(u6,'(6X,A/)') repeat('*',104)
 
-  write(u6,'(6X,A,T48,A)') 'Method', '= Canonical UMP2'
+  write(u6,'(6X,A,T48,A)') 'Method','= Canonical UMP2'
   if (DoCholesky) then
-    write(u6,'(6X,A,T48,A)') 'Integral treatment', '= Cholesky'
+    write(u6,'(6X,A,T48,A)') 'Integral treatment','= Cholesky'
   else
-    write(u6,'(6X,A,T48,A)') 'Integral treatment', '= Conventional stored AO integrals'
+    write(u6,'(6X,A,T48,A)') 'Integral treatment','= Conventional stored AO integrals'
   end if
   write(u6,'(6X,A,T48,A,I8)') 'Frozen occupied orbitals per spin','=',nFro
 
@@ -383,8 +282,7 @@ if ((MyRank == 0) .and. (iPL >= 2)) then
   write(u6,'(6X,A,T48,A,F20.10,A)') 'Second-order correlation energy','=',ECorr,' a.u.'
   write(u6,'(6X,A,T48,A,F20.10,A)') 'Total UMP2 energy','=',ETotal,' a.u.'
   write(u6,*)
-  call PrintResult(u6,'(6X,A,T50,F19.10)', &
-                   'Total MBPT2 energy',0,'',[ETotal],1)
+  call PrintResult(u6,'(6X,A,T50,F19.10)','Total MBPT2 energy',0,'',[ETotal],1)
   write(u6,*)
 end if
 
@@ -409,18 +307,6 @@ ireturn = _RC_ALL_IS_WELL_
 
 contains
 
-subroutine PrintResultsHeader()
-
-  write(u6,'(/,6X,A)') &
-    '********************************************************************************************************'
-  write(u6,'(6X,A)') &
-    '*                                               Results                                                *'
-  write(u6,'(6X,A/)') &
-    '********************************************************************************************************'
-
-end subroutine PrintResultsHeader
-
-
 subroutine ReleaseVectors(Code)
 
   integer(kind=iwp), intent(out) :: Code
@@ -444,21 +330,17 @@ subroutine ReleaseVectors(Code)
 
 end subroutine ReleaseVectors
 
-
 subroutine Fail(Code,Text)
 
   integer(kind=iwp), intent(in) :: Code
   character(len=*), intent(in) :: Text
-
   integer(kind=iwp) :: CleanupRC
 
-  if (MyRank == 0) &
-    write(u6,'(/,A)') ' UMP2 error: '//trim(Text)
+  if (MyRank == 0) write(u6,'(/,A)') ' UMP2 error: '//trim(Text)
 
   call ReleaseVectors(CleanupRC)
 
-  if ((CleanupRC /= 0) .and. (MyRank == 0)) &
-    write(u6,'(A,I8)') ' Cholesky cleanup return code: ',CleanupRC
+  if ((CleanupRC /= 0) .and. (MyRank == 0)) write(u6,'(A,I8)') ' Cholesky cleanup return code: ',CleanupRC
 
   call UMP2_Clean()
   ireturn = Code

@@ -88,7 +88,7 @@ if (inp /= 1) then
         t(i,i) = 2.5_wp
         read(labs(i),'(13x,3a1)') l1,l2,l3
         if (l1 == l2) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           if (l3 == 'X') k = 1
           if (l3 == 'Y') k = 2
@@ -100,7 +100,7 @@ if (inp /= 1) then
           end do
         end if
         if (l2 == l3) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           if (l1 == 'X') k = 1
           if (l1 == 'Y') k = 2
@@ -112,7 +112,7 @@ if (inp /= 1) then
           end do
         end if
         if (l1 == l3) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           if (l2 == 'X') k = 1
           if (l2 == 'Y') k = 2
@@ -148,7 +148,7 @@ if (inp /= 1) then
         t(i,i) = 4.375_wp
         read(labs(i),'(12x,4a1)') l1,l2,l3,l4
         if (l1 == l2) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           l = 0
           if (l3 == 'X') k = 1
@@ -165,7 +165,7 @@ if (inp /= 1) then
           end do
         end if
         if (l1 == l3) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           l = 0
           if (l2 == 'X') k = 1
@@ -182,7 +182,7 @@ if (inp /= 1) then
           end do
         end if
         if (l1 == l4) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           l = 0
           if (l2 == 'X') k = 1
@@ -199,7 +199,7 @@ if (inp /= 1) then
           end do
         end if
         if (l2 == l3) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           l = 0
           if (l1 == 'X') k = 1
@@ -216,7 +216,7 @@ if (inp /= 1) then
           end do
         end if
         if (l2 == l4) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           l = 0
           if (l1 == 'X') k = 1
@@ -233,7 +233,7 @@ if (inp /= 1) then
           end do
         end if
         if (l3 == l4) then
-          ilab(1:3,:) = irr
+          ilab(1:3,:) = irr(:,:)
           k = 0
           l = 0
           if (l1 == 'X') k = 1
@@ -249,7 +249,7 @@ if (inp /= 1) then
             T(i,ind) = T(i,ind)-0.625_wp
           end do
         end if
-        ilab(:,:) = irrrr
+        ilab(:,:) = irrrr(:,:)
         if ((l1 == l2) .and. (l3 == l4)) then
           do j=1,6
             f = 0.125_wp
@@ -302,7 +302,5 @@ do icount=1,ndim
     prvec(icount,k) = rsum
   end do
 end do
-
-return
 
 end subroutine tmltpl

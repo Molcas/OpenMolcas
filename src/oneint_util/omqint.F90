@@ -21,6 +21,13 @@ subroutine OMQInt( &
 ! Object: kernel routine for the computation of orbital magnetic       *
 !         quadrupole integrals => OMQInt                               *
 !                                                                      *
+!         The integrals are anti-Hermitian. With the conventions of    *
+!         the velocity (V), angular momentum (L = -(r-C) x V) and      *
+!         velocity quadrupole integrals, a shift of the origin C       *
+!         changes them by a combination of L(0), V and the velocity    *
+!         quadrupole at 0 with coefficients polynomial in C; for the   *
+!         diagonal components the coefficient of L_i(0) is -2 C_i.     *
+!                                                                      *
 !     Author: Lasse Kragh Soerensen and Roland Lindh  2015             *
 !             Based on OAMInt                                          *
 !***********************************************************************
@@ -114,7 +121,5 @@ do lDCRT=0,nDCRT-1
   call SymAdO(Array(ipRes),nZeta,la,lb,nComp,rFinal,nIC,nOp,lOper,iChO,One)
 
 end do
-
-return
 
 end subroutine OMQInt

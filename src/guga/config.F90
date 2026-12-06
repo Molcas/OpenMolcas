@@ -16,8 +16,8 @@
 subroutine CONFIG(NREF,IOCR,nIOCR,L0,L1,L2,L3,JSY,INTNUM,LSYM,JJS,LV,IFCORE,ICOR,NONE_,JONE,JREFX,NFREF)
 
 use guga_global, only: IB, ICASE, IFIRST, ILIM, IRC, ISPIN, IV0, IWAY, J2, JNDX, JRC, LN, MXVERT, N, NIORB, NSM, NSYM
-use stdalloc, only: mma_allocate, mma_deallocate
 use Symmetry_Info, only: Mul
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: iwp, u6
 
 implicit none
@@ -278,7 +278,7 @@ if (IFIRST == 0) then
           JSYM(J) = ITEMP
           TEMP(:) = ISO(:,I)
           ISO(:,I) = ISO(:,J)
-          ISO(:,J) = TEMP
+          ISO(:,J) = TEMP(:)
           do K=IRC1,IRC2
             if (JNDX(K) == I) then
               JNDX(K) = J
@@ -335,8 +335,6 @@ end do
 call mma_deallocate(JSYM)
 call mma_deallocate(ISO)
 call mma_deallocate(TEMP)
-
-return
 
 214 format(//,6X,'INTERNAL CONFIGURATIONS (REAL)')
 215 format(/,6X,'NUMBER OF VALENCE STATES',I16,/,6X,'NUMBER OF DOUBLET COUPLED SINGLES',I7,/,6X, &

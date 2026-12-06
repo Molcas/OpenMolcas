@@ -15,6 +15,7 @@
 subroutine optize9_cvb(fx1,nparm,ioptc)
 
 use casvb_global, only: formChk1, formChk2, formChk3
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -27,7 +28,7 @@ integer(kind=iwp) :: ierr, iparm, it
 real(kind=wp) :: cn, dum(1), e1, e2, fx
 real(kind=wp), allocatable :: dx(:), grad(:), hessdx(:)
 real(kind=wp), parameter :: tenth = 0.1_wp
-real(kind=wp), external :: ddot_, rand_cvb
+real(kind=wp), external :: rand_cvb
 
 call mma_allocate(dx,nparm,label='dx')
 call mma_allocate(grad,nparm,label='grad')
@@ -47,10 +48,10 @@ call hess_cvb(hessdx)
 write(u6,'(a)') ' Simple check of gradient and Hessian using a random update vector :'
 e1 = ddot_(nparm,dx,1,grad,1)
 e2 = ddot_(nparm,dx,1,hessdx,1)
-write(u6,'(a)') ' '
+write(u6,'(a)')
 write(u6,formChk1) ' First-order change  :',e1
 write(u6,formChk1) ' Second-order change :',e2
-write(u6,'(a)') ' '
+write(u6,'(a)')
 
 write(u6,formChk2) 'Norm     ','DFX(act) ','DFX(pred)','Ratio    ','F2(act)'
 cn = One
@@ -66,7 +67,5 @@ call mma_deallocate(grad)
 call mma_deallocate(hessdx)
 
 ioptc = 0
-
-return
 
 end subroutine optize9_cvb

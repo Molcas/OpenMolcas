@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_INTCHK_ID_OF(LABEL,ID,IOPT)
-!
 ! Purpose: for minimal integral checking,
 !          IOPT=-1 : return label corresponding to id ID.
 !          else    : return index of shell quadruple corresponding
@@ -29,7 +28,7 @@ integer(kind=iwp), external :: CHO_TABIND
 
 if (IOPT == -1) then
   if ((ID < 1) .or. (ID > NTABLE)) then
-    LABEL = 'UNKNOWN '
+    LABEL = 'UNKNOWN'
   else
     LABEL = TABLE(ID)
   end if

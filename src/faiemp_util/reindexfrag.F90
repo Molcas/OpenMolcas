@@ -27,7 +27,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nDens, nDens_Valence, nBas(0:7), nBas_Valence(0:7), nIrrep
 real(kind=wp), intent(inout) :: Array(nDens)
-integer(kind=iwp) :: indexLarge, indexSmall, iIrrep
+integer(kind=iwp) :: iIrrep, indexLarge, indexSmall
 
 if (nIrrep == 1) return
 
@@ -42,7 +42,5 @@ do iIrrep=nIrrep-1,0,-1
   Array(indexLarge:indexLarge+nBas_Valence(iIrrep)-1) = Array(indexSmall:indexSmall+nBas_Valence(iIrrep)-1)
   Array(indexSmall:indexSmall+nBas_Valence(iIrrep)-1) = Zero
 end do
-
-return
 
 end subroutine ReIndexFrag

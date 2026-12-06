@@ -20,6 +20,7 @@ subroutine DYSNORM(CMOA,DYSCMO,NORM)
 use Symmetry_Info, only: nIrrep
 use Index_Functions, only: nTri_Elem
 use rassi_data, only: NBASF, NCMO, NOSH, NOSHT
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -32,7 +33,6 @@ integer(kind=iwp) :: IC, iOff1, iOff2, iOpt, iRc, ist, ista, istacc(8), istao(8)
 real(kind=wp) :: NORMSCR
 character(len=8) :: Label
 real(kind=wp), allocatable :: Dysab(:), Dysab2(:), IAO(:), SAO(:), Scr(:), Scr2(:)
-real(kind=wp), external :: DDOT_
 
 !============================================================
 nbast1 = sum(nTri_Elem(NBASF(1:nIrrep)))
@@ -43,7 +43,7 @@ DYSAB(:) = DYSCMO(1:NOSHT)
 
 call mma_allocate(SAO,NBAST1)
 call mma_allocate(IAO,NBAST2)
-IAO = Zero
+IAO(:) = Zero
 
 iRc = -1
 iOpt = 6

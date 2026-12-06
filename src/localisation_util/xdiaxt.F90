@@ -16,6 +16,7 @@ subroutine XDIAXT(XDX,X,DIA,NDIM,SCR)
 ! Obtain XDX = X * DIA * X(Transposed)
 ! where DIA is a diagonal matrix stored as a vector
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -31,7 +32,5 @@ do I=1,NDIM
 end do
 ! X * DIA * X(Transposed)
 call dgemm_('N','T',NDIM,NDIM,NDIM,One,X,NDIM,SCR,NDIM,Zero,XDX,NDIM)
-
-return
 
 end subroutine XDIAXT

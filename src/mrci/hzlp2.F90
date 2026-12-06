@@ -13,6 +13,7 @@ subroutine HZLP2(CBUF,SBUF,DBUF,CSECT,RSECT,XI1,XI2,CNEW,ICI)
 
 use mrci_global, only: ESMALL, IDFREE, IDISKC, IDISKD, IDISKS, LUEIG, MBUF, MXVEC, MXZ, NCONF, NNEW, NRROOT, NSECT, NVEC, NVTOT, &
                        VSMALL, VZERO
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -136,7 +137,5 @@ NVTOT = NVTOT+NNEW
 call mma_deallocate(IDCR)
 call mma_deallocate(IDCW)
 call mma_deallocate(IDS)
-
-return
 
 end subroutine HZLP2

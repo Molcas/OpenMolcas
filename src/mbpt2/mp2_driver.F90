@@ -42,44 +42,33 @@ subroutine MP2_Driver(ireturn)
 !         University of Oslo, Norway                                   *
 !***********************************************************************
 
-use MBPT2_Global, only: CMO, DoCholesky, DoDF, EOcc, EOrb, EVir, FnIntA, FnIntM, iPL, LuHLF1, LuHLF2, LuHLF3, LuIntA, LuIntM, &
-                        MBPT2_Clean, NamAct, nBas
+use MBPT2_Global, only: CMO, DoCholesky, DoDF, EOcc, EOrb, ESCF, EVir, FnIntA, FnIntM, iPL, iTst, LuHLF1, LuHLF2, LuHLF3, LuIntA, &
+                        LuIntM, MBPT2_Clean, NamAct, nBas
 use ChoMP2, only: all_Vir, C_os, ChoAlg, DoDens, DoMP2, DoT1amp, EOSMP2, FNOMP2, iOffT1, Laplace, Laplace_nGridPoints, LovMP2, &
                   nActa, pEOcc => EOcc, pEVir => EVir, SOS_mp2, T1amp, ThrLov, vkept, Wref, XEMP2
 use transform_procedures, only: SetUp_CASPT2_Tra
 use trafo, only: IADOUT
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
+use F12_MP2F12, only: Do_F12, F12_MP2F12_Energy
+use Open_Shell_Symmetry, only: Open_Shell_Symmetry_Driver
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
-use Open_Shell_Symmetry, only: Open_Shell_Symmetry_Driver
 
 implicit none
-
-interface
-  subroutine RdInp(CMO,Eall,Eocc,Eext,iTst,ESCF,OpenErr,OpenMessage,SymFrozen,SymOcc)
-    use Definitions, only: wp,iwp
-#include "intent.fh"
-    real(kind=wp),optional,intent(_OUT_) :: CMO(*),Eall(*),Eocc(*),Eext(*)
-    integer(kind=iwp),optional,intent(out) :: iTst,OpenErr
-    real(kind=wp),optional,intent(out) :: ESCF
-    character(len=*),optional,intent(out) :: OpenMessage
-    integer(kind=iwp),optional,intent(out) :: SymFrozen(:)
-    integer(kind=iwp),optional,intent(in) :: SymOcc(:,:)
-  end subroutine RdInp
-end interface
-
-#include "warnings.h"
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: ReferenceNSym
-integer(kind=iwp) :: i, iOpt, iPrc, irc, iSym, iTol, iTst, iType, l_T1, lthCMO, lthEOr, nAsh(8), nDel_tra(8), nFro_tra(8), &
-                     nIsh(8), nOccT
-real(kind=wp) :: Dum(2), E0, E2BJAI, ESCF, ESSMP2, Etot, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, TIOE(4), TIOT
-logical(kind=iwp) :: Conventional, IsDirect, Exists, Ready
+integer(kind=iwp) :: i, iOpt, iPrc, irc, iSym, iTol, iType, l_T1, lthCMO, lthEOr, nAsh(8), nDel_tra(8), nFro_tra(8), nIsh(8), &
+                     nOccT, ReferenceNSym
+real(kind=wp) :: Dum(2), E0, E2BJAI, EF12, ESingF12, ESSMP2, Etot, FockDevF12, REFC, Shanks1_E, t1dg, t1nrm, TCPE(4), TCPT, &
+                 TIOE(4), TIOT
+logical(kind=iwp) :: Conventional, Exists, IsDirect, Ready
+character(len=256) :: Message
 character(len=8) :: Method, Method1
 logical(kind=iwp), parameter :: Debug = .false.
 integer(kind=iwp), external :: Cho_X_GetTol
-real(kind=wp), external :: ddot_, Seconds
+real(kind=wp), external :: Seconds
+#include "warnings.h"
 
 !                                                                      *
 !***********************************************************************
@@ -92,11 +81,9 @@ TCPT = seconds()
 call Get_cArray('Relax Method',Method1,8)
 
 ! Preserve the tested C1 drivers: use irrep-blocked processing otherwise.
-if ((Method1(1:7)=='UHF-SCF').or. &
-    (Method1(1:6)=='CASSCF').or. &
-    (Method1(1:6)=='RASSCF')) then
+if ((Method1(1:7) == 'UHF-SCF') .or. (Method1(1:6) == 'CASSCF') .or. (Method1(1:6) == 'RASSCF')) then
   call Get_iScalar('nSym',ReferenceNSym)
-  if (ReferenceNSym/=1) then
+  if (ReferenceNSym /= 1) then
     call Open_Shell_Symmetry_Driver(Method1,ireturn)
     return
   end if
@@ -163,7 +150,8 @@ EVir(:) = Zero
 !                                                                      *
 ! read Program Input Cards...
 
-call RdInp(CMO,EOrb,EOcc,EVir,iTst,ESCF)
+call RdInp(.false.,irc,Message)
+if (irc /= 0) call SysAbendMsg('MP2_Driver',Message,' ')
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -258,10 +246,10 @@ else if (DoCholesky .and. FNOMP2) then
   Conventional = .false.
   Ready = .false.
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' Start FNO-MP2 section '
+  write(u6,'(A)') ' Start FNO-MP2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
-  write(u6,'(A,I3,A)') ' NOs specified: ',int(vkept*100),'% of the total virtual space'
+  write(u6,'(A,I3,A)') ' NOs specified: ',int(vkept*100,kind=iwp),'% of the total virtual space'
   call FNOMP2_Drv(irc,E2BJAI,CMO,EOcc,EVir)
   if (irc /= 0) then
     write(u6,*) 'MP2 driver: FNOMP2_Drv returned ',irc
@@ -270,7 +258,7 @@ else if (DoCholesky .and. FNOMP2) then
     Ready = .true.
   end if
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' End FNO-MP2 section '
+  write(u6,'(A)') ' End FNO-MP2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   write(u6,'(A,8I4)')
@@ -278,7 +266,7 @@ else if (DoCholesky .and. LovMP2) then ! CD/DF Localized O-V MP2
   Conventional = .false.
   Ready = .false.
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' Start LovMP2 section '
+  write(u6,'(A)') ' Start LovMP2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   call LovMP2_Drv(irc,E2BJAI,CMO,EOcc,EVir,NamAct,nActa,ThrLov,DoMP2,all_Vir)
@@ -289,7 +277,7 @@ else if (DoCholesky .and. LovMP2) then ! CD/DF Localized O-V MP2
     Ready = .true.
   end if
   write(u6,'(A)') '-------------------------------------------------------'
-  write(u6,'(A)') ' End LovMP2 section '
+  write(u6,'(A)') ' End LovMP2 section'
   write(u6,'(A)') '-------------------------------------------------------'
   write(u6,'(A,8I4)')
   write(u6,'(A,8I4)')
@@ -325,7 +313,7 @@ else ! conventional (possibly with Cholesky)
     nFro_tra(:) = 0
     nDel_tra(:) = 0
   else
-    nIsh(:) = nOcc
+    nIsh(:) = nOcc(:)
   end if
 
   nAsh(:) = 0
@@ -404,31 +392,31 @@ if (Ready) then
   Wref = One/(One+Wref)   ! Note: this is Cref**2
 
   if (DoCholesky .and. (ChoAlg > 0) .and. (.not. SOS_mp2) .and. (.not. LovMP2) .and. (.not. FNOMP2)) then
-    if (iPL >= 2) write(u6,'(3(/6X,A,F20.10,A)//6X,A,F20.10,A//6X,A,F15.5)') &
-      ' SCF energy                           =',ESCF,' a.u.', &
-      ' Second-order correlation energy      =',E2BJAI,' a.u.', &
-      ' ( Opposite-Spin contribution         =',-EOSMP2,' )', &
-      ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
-      ' Reference weight ( Cref**2 )         =',Wref
+    if (iPL >= 2) &
+      write(u6,'(3(/6X,A,F20.10,A)//6X,A,F20.10,A//6X,A,F15.5)') ' SCF energy                           =',ESCF,' a.u.', &
+                                                                 ' Second-order correlation energy      =',E2BJAI,' a.u.', &
+                                                                 ' ( Opposite-Spin contribution         =',-EOSMP2,' )', &
+                                                                 ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
+                                                                 ' Reference weight ( Cref**2 )         =',Wref
   else if (DoCholesky .and. LovMP2) then
     ESSMP2 = E2BJAI+EOSMP2
-    if (iPL >= 2) write(u6,'(4(/6X,A,F20.10,A)//6X,A,F20.10,A//6X,A,F15.5)') &
-      ' SCF energy                           =',ESCF,' a.u.', &
-      ' Second-order correlation energy      =',E2BJAI,' a.u.', &
-      ' ( Opposite-Spin contribution         =',-EOSMP2,' )', &
-      ' ( Same-Spin contribution             =',ESSMP2,' )', &
-      ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
-      ' Reference weight ( Cref**2 )         =',Wref
+    if (iPL >= 2) &
+      write(u6,'(4(/6X,A,F20.10,A)//6X,A,F20.10,A//6X,A,F15.5)') ' SCF energy                           =',ESCF,' a.u.', &
+                                                                 ' Second-order correlation energy      =',E2BJAI,' a.u.', &
+                                                                 ' ( Opposite-Spin contribution         =',-EOSMP2,' )', &
+                                                                 ' ( Same-Spin contribution             =',ESSMP2,' )', &
+                                                                 ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
+                                                                 ' Reference weight ( Cref**2 )         =',Wref
   else if (DoCholesky .and. FNOMP2) then
     ESSMP2 = E2BJAI+EOSMP2-XEMP2
-    if (iPL >= 2) write(u6,'(5(/6X,A,F20.10,A)//6X,A,F20.10,A//6X,A,F15.5)') &
-      ' SCF energy                           =',ESCF,' a.u.', &
-      ' Second-order correlation energy      =',E2BJAI,' a.u.', &
-      ' ( Opposite-Spin contribution         =',-EOSMP2,' )', &
-      ' ( Same-Spin contribution             =',ESSMP2,' )', &
-      ' ( Truncation error estimate          =',XEMP2,' )', &
-      ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
-      ' Reference weight ( Cref**2 )         =',Wref
+    if (iPL >= 2) &
+      write(u6,'(5(/6X,A,F20.10,A)//6X,A,F20.10,A//6X,A,F15.5)') ' SCF energy                           =',ESCF,' a.u.', &
+                                                                 ' Second-order correlation energy      =',E2BJAI,' a.u.', &
+                                                                 ' ( Opposite-Spin contribution         =',-EOSMP2,' )', &
+                                                                 ' ( Same-Spin contribution             =',ESSMP2,' )', &
+                                                                 ' ( Truncation error estimate          =',XEMP2,' )', &
+                                                                 ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
+                                                                 ' Reference weight ( Cref**2 )         =',Wref
   else if (DoCholesky .and. SOS_mp2) then ! CD/DF SOS-MP2 energy
     E2BJAI = C_os*E2BJAI
     if (iPL >= 2) then
@@ -447,11 +435,23 @@ if (Ready) then
     end if
   else
     WRef = REFC**2
-    if (iPL >= 2) write(u6,'(2(/6X,A,F20.10,A)//6X,A,F20.10,A/6X,A,F15.5)') &
-      ' SCF energy                           =',ESCF,' a.u.', &
-      ' Second-order correlation energy      =',E2BJAI,' a.u.', &
-      ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
-      ' Reference weight ( Cref**2 )         =',Wref
+    if (iPL >= 2) &
+      write(u6,'(2(/6X,A,F20.10,A)//6X,A,F20.10,A/6X,A,F15.5)') ' SCF energy                           =',ESCF,' a.u.', &
+                                                                ' Second-order correlation energy      =',E2BJAI,' a.u.', &
+                                                                ' Total energy                         =',E2BJAI+ESCF,' a.u.', &
+                                                                ' Reference weight ( Cref**2 )         =',Wref
+  end if
+  if (Do_F12) then
+    ! MP2-F12 correction (f12_util), added to the second-order energy
+    call F12_MP2F12_Energy(nFro(1:8),EF12,ESingF12,FockDevF12)
+    if (iPL >= 2) write(u6,'(3(/6X,A,F20.10,A)/6X,A,F20.10,A)') ' MP2 correlation energy (conventional)=',E2BJAI,' a.u.', &
+                                                                ' F12 correction                       =',EF12,' a.u.', &
+                                                                ' CABS singles correction              =',ESingF12,' a.u.', &
+                                                                ' MP2-F12 total energy                 =', &
+                                                                ESCF+E2BJAI+EF12+ESingF12,' a.u.'
+    call Add_Info('E_F12',[EF12],1,8)
+    call Add_Info('E_CABS_SINGLES',[ESingF12],1,8)
+    E2BJAI = E2BJAI+EF12+ESingF12
   end if
   if (iPL >= 2) then
     ETot = E2BJAI+ESCF
@@ -461,7 +461,7 @@ if (Ready) then
   call xFlush(u6)
   if (iPL >= 2) write(u6,*)
   call Store_Energies(1,E2BJAI+ESCF,1)
-  Method = 'MBPT2   '
+  Method = 'MBPT2'
   call Put_cArray('Relax Method',Method,8)
   if (DoDens) call Prpt()
   if (iPL >= 2) write(u6,*)
@@ -507,8 +507,6 @@ call Add_Info('HF ref weight',[WREF],1,iTol)
 
 ! Close up calculation
 call finalize()
-
-return
 
 contains
 

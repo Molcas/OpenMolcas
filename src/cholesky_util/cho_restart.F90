@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RESTART(DIAG,WRK,LWRK,DSKDIA,LCONV)
-!
 ! Purpose: update and analyze diagonal for restart
 !          (or check of decomposition). Index arrays
 !          for first reduced set must be set up before
@@ -23,6 +22,7 @@ use Cholesky, only: Cho_1Center, Cho_DecAlg, Cho_MinChk, Cho_SimRI, IABMNZ, iAto
 #ifdef _DEBUGPRINT_
 use Cholesky, only: nShell
 #endif
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -40,7 +40,6 @@ real(kind=wp) :: AVEERR, BIN1, DMX, ERR, ERRMN, ERRMX, EXAMN, EXAMX, RMSERR, SAV
 logical(kind=iwp) :: SCDIAG_SAVE, SYNC
 character(len=*), parameter :: SECNAM = 'CHO_RESTART'
 integer(kind=iwp), external :: CHO_F2SP
-real(kind=wp), external :: ddot_
 
 ! Read diagonal (in reduced set 1).
 ! ---------------------------------

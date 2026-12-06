@@ -29,7 +29,7 @@ use Orbital_Spaces, only: NASH, NSYM
 use CI_Input, only: ispin, nActEl
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG
-use Index_Functions, only: iTri, nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem_Rev
 use index_symmetry, only: one_el_idx_flatten, two_el_idx_flatten
 use CI_solver_util, only: CleanMat, RDM_to_runfile
 use linalg_mod, only: abort_, verify_
@@ -107,10 +107,10 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
           call read_single_neci_RDM(iroot(j),temp_DMAT,temp_DSPN,temp_PSMAT,temp_PAMAT)
         end if
 
-        DMAT = DMAT+weight(j)*temp_DMAT
-        DSPN = DSPN+weight(j)*temp_DSPN
-        PSMAT = PSMAT+weight(j)*temp_PSMAT
-        PAMAT = PAMAT+weight(j)*temp_PAMAT
+        DMAT(:) = DMAT(:)+weight(j)*temp_DMAT(:)
+        DSPN(:) = DSPN(:)+weight(j)*temp_DSPN(:)
+        PSMAT(:) = PSMAT(:)+weight(j)*temp_PSMAT(:)
+        PAMAT(:) = PAMAT(:)+weight(j)*temp_PAMAT(:)
 
         ! state-specific Natural Occupation numbers
         if (ifinal > 1) then
@@ -120,8 +120,8 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
           ! HDF5 file.
           decompr_dmat(:,:) = Zero
           decompr_dspn(:,:) = Zero
-          decompr_dmat = expand_1rdm(temp_dmat)
-          decompr_dspn = expand_1rdm(temp_dspn)
+          decompr_dmat(:,:) = expand_1rdm(temp_dmat)
+          decompr_dspn(:,:) = expand_1rdm(temp_dspn)
           call mh5_put_dset(wfn_dens,decompr_dmat,[nac,nac,1],[0,0,iroot(j)-1])
           call mh5_put_dset(wfn_spindens,decompr_dspn,[nac,nac,1],[0,0,iroot(j)-1])
 #         endif
@@ -146,7 +146,7 @@ subroutine read_single_neci_GUGA_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   integer(kind=iwp), intent(in) :: iroot
   real(kind=wp), intent(out) :: DMAT(:), DSPN(:), PSMAT(:), PAMAT(:)
   integer(kind=iwp) :: file_id, i, iprlev, norb
-  real(kind=wp) :: dum, RDMval
+  real(kind=wp) :: RDMval
   logical(kind=iwp) :: tExist
   integer(kind=iwp), external :: isfreeunit
 
@@ -198,47 +198,46 @@ subroutine read_single_neci_GUGA_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   ! eigenvalues are between -1 and 1. CleanMat
   ! was designed for the regular density matrix with
   ! eigenvalues between 0 and 2.
-  dspn = dspn_from_2rdm(psmat,pamat,dmat)
+  dspn(:) = dspn_from_2rdm(psmat,pamat,dmat)
 
   iprlev = iprloc(1)
   if (iprlev >= debug) then
-    dum = sqrt(real(1+8*size(DMAT),kind=wp))
-    norb = (int(dum)-1)/2
+    norb = nTri_Elem_Rev(size(DMAT))
     call triprt('DMAT in neci2molcas',' ',DMAT,norb)
     call triprt('DSPN in neci2molcas',' ',DSPN,norb)
   end if
 
   contains
 
-    !> Read a line from GUGA NECI RDM file with
-    !> `file_id` as unit and parse it into i and RDMval.
-    !> Return true, if line was successfully read and false
-    !> if EOF reached.
-    !> Aborts if IO error happens.
-    !> **i and RDMval are undefined, if functions returns false**
-    function read_line(file_id,i,RDMval)
+  !> Read a line from GUGA NECI RDM file with
+  !> `file_id` as unit and parse it into i and RDMval.
+  !> Return true, if line was successfully read and false
+  !> if EOF reached.
+  !> Aborts if IO error happens.
+  !> **i and RDMval are undefined, if functions returns false**
+  function read_line(file_id,i,RDMval)
 
-      ! changed variable names to prevent masking the parent scope
-      logical(kind=iwp) :: read_line
-      integer(kind=iwp), intent(in) :: file_id
-      integer(kind=iwp), intent(out) :: i
-      real(kind=wp), intent(out) :: RDMval
-      integer(kind=iwp) :: iread
+    ! changed variable names to prevent masking the parent scope
+    logical(kind=iwp) :: read_line
+    integer(kind=iwp), intent(in) :: file_id
+    integer(kind=iwp), intent(out) :: i
+    real(kind=wp), intent(out) :: RDMval
+    integer(kind=iwp) :: iread
 
-      read_line = .false.
-      read(file_id,'(I6,G25.17)',iostat=iread) i,RDMval
-      if (iread > 0) then
-        call abort_('Error in read_next')
-      else if (is_iostat_end(iread)) then
-        ! Let's try to cause an error, if code uses undefined
-        ! values for i and RDMval
-        i = huge(i)
-        RDMval = huge(RDMval)
-      else
-        read_line = .true.
-      end if
+    read_line = .false.
+    read(file_id,'(I6,G25.17)',iostat=iread) i,RDMval
+    if (iread > 0) then
+      call abort_('Error in read_next')
+    else if (is_iostat_end(iread)) then
+      ! Let's try to cause an error, if code uses undefined
+      ! values for i and RDMval
+      i = huge(i)
+      RDMval = huge(RDMval)
+    else
+      read_line = .true.
+    end if
 
-    end function read_line
+  end function read_line
 
 end subroutine read_single_neci_GUGA_RDM
 
@@ -268,8 +267,8 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   integer(kind=iwp), intent(in) :: iroot
   real(kind=wp), intent(out) :: DMAT(:), DSPN(:), PSMAT(:), PAMAT(:)
   integer(kind=iwp) :: iprlev, iread, iUnit, norb, p, pq, pqrs, ps, psrq, q, r, rq, rs, s
+  real(kind=wp) :: fac, fcnacte, RDMval
   logical(kind=iwp) :: switch, tExist
-  real(kind=wp) :: dum, fac, fcnacte, RDMval
   real(kind=wp), allocatable :: D_alpha(:), D_beta(:)
   integer(kind=iwp), external :: isfreeunit
 
@@ -499,8 +498,7 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   call cleanMat(DMAT)
 
   if (iprlev >= debug) then
-    dum = sqrt(real(1+8*size(DMAT),kind=wp))
-    norb = (int(dum)-1)/2
+    norb = nTri_Elem_Rev(size(DMAT))
     call triprt('D_alpha in neci2molcas',' ',D_alpha,norb)
     call triprt('D_beta  in neci2molcas',' ',D_beta,norb)
     call triprt('DMAT in neci2molcas',' ',DMAT,norb)
@@ -509,17 +507,15 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   call mma_deallocate(D_alpha)
   call mma_deallocate(D_beta)
 
-  return
-
 end subroutine read_single_neci_RDM
 
 subroutine bcast_2RDM(InFile)
 
-  use filesystem, only: symlink_, strerror_, get_errno_
+  use filesystem, only: get_errno_, strerror_, symlink_
 
   character(len=*), intent(in) :: InFile
+  integer(kind=iwp) :: err, lmaster1
   character(len=1024) :: master
-  integer(kind=iwp) :: lmaster1, err
 
   call prgmtranslate_master(InFile,master,lmaster1)
   call symlink_(trim(master),trim(InFile),err)
@@ -531,7 +527,7 @@ subroutine dump_fciqmc_mats(dmat,dspn,psmat,pamat)
 ! Currently only one root per spin is supported.
 
   real(kind=wp), intent(in) :: dmat(:), dspn(:), psmat(:), pamat(:)
-  integer(kind=iwp) :: i, funit
+  integer(kind=iwp) :: funit, i
   real(kind=wp), allocatable :: dmat_wr(:), dspn_wr(:)
   integer(kind=iwp), external :: isfreeunit
 
@@ -611,8 +607,8 @@ function dspn_from_2rdm(psmat,pamat,dmat) result(dspn)
 
   real(kind=wp), intent(in) :: psmat(:), pamat(:), dmat(:)
   real(kind=wp) :: dspn(size(dmat))
-  real(kind=wp) :: AcEl, intermed, Spin
   integer(kind=iwp) :: fac, k, ks, n, p, pk, pkks, ps, s
+  real(kind=wp) :: AcEl, intermed, Spin
 
   Spin = Half*(ispin-1)  ! integer by default
   AcEl = real(nActEl,kind=wp)
@@ -627,7 +623,7 @@ function dspn_from_2rdm(psmat,pamat,dmat) result(dspn)
         ks = one_el_idx_flatten(k,s)
         pkks = one_el_idx_flatten(pk,ks)
         ! PAMAT is antisymmetric under single permutations
-        fac = merge(-1,1,p < k .neqv. k < s)
+        fac = merge(-1,1,(p < k) .neqv. (k < s))
         if (pk < ks) then
           cycle
         else
@@ -719,7 +715,7 @@ subroutine read_hdf5_denmats(iroot,dmat,dspn,psmat,pamat)
             cycle
           else
             pqrs = one_el_idx_flatten(pq,rs)
-            fac = merge(-1,1,p < q .neqv. r < s)
+            fac = merge(-1,1,(p < q) .neqv. (r < s))
             n_rs = merge(2,1,r /= s)
             psmat(pqrs) = Quart*n_rs*(rdm2_temp(p,q,r,s)+rdm2_temp(q,p,r,s))
             pamat(pqrs) = Quart*n_rs*fac*(rdm2_temp(p,q,r,s)-rdm2_temp(q,p,r,s))
@@ -744,7 +740,7 @@ subroutine read_hdf5_denmats(iroot,dmat,dspn,psmat,pamat)
   call mma_deallocate(rdm2_temp)
 
   call cleanMat(dmat)  ! cleanse non-PSD elements
-  dspn = dspn_from_2rdm(psmat,pamat,dmat)
+  dspn(:) = dspn_from_2rdm(psmat,pamat,dmat)
 
   iprlev = iprloc(1)
   if (iprlev >= debug) then
@@ -766,6 +762,6 @@ end subroutine read_hdf5_denmats
 ! Add your deallocations here. Called when exiting rasscf.
 subroutine cleanup()
 
-end subroutine
+end subroutine cleanup
 
 end module fciqmc_read_RDM

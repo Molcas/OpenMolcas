@@ -88,6 +88,4 @@ else
 
 end if
 
-return
-
 end subroutine TraCtl_Drv

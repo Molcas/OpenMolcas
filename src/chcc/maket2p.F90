@@ -82,6 +82,4 @@ else
 
 end if
 
-return
-
 end subroutine MakeT2p

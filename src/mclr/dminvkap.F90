@@ -31,8 +31,11 @@ use Spool, only: LuWr
 use MCLR_Data, only: ipMat, nDens, nDensC
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nRs1, nRs2, nRs3
+use MCLR_RAS, only: Orb_RAS1, Orb_RAS2, Orb_RAS3, Orb_Type
 use input_mclr, only: kprint, nOrb
 use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
+use BLAS_wrappers, only: ddot_
+use LAPACK_wrappers, only: dgetrs_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -42,7 +45,6 @@ real(kind=wp), intent(out) :: rOut(nDensC), rtemp(nDens)
 integer(kind=iwp), intent(inout) :: iSym
 integer(kind=iwp) :: ii, ip1, ip2, ipi, iRC, iS, jS, nd
 logical(kind=iwp) :: lPrint
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -101,13 +103,14 @@ do jS=1,nSym
   ! This holds for SA and single-state wave functions alike.
   nD = 0 ! dummy initialize
   do iI=1,nAsh(js)
-    if (iI <= nRs1(jS)) then
-      nD = nOrb(is)-nRs1(is)
-    else if (iI <= nRs1(jS)+nRs2(jS)) then
-      nD = nOrb(is)-nRs2(is)
-    else if (iI <= nRs1(jS)+nRs2(jS)+nRs3(jS)) then
-      nD = nOrb(is)-nRs3(is)
-    end if
+    select case (Orb_Type(jS,nIsh(jS)+iI))
+      case (Orb_RAS1)
+        nD = nOrb(is)-nRs1(is)
+      case (Orb_RAS2)
+        nD = nOrb(is)-nRs2(is)
+      case (Orb_RAS3)
+        nD = nOrb(is)-nRs3(is)
+    end select
     if (nd /= 0) then
       ip2 = ipMat(is,js)+nOrb(is)*(iI-1+nIsh(js))
       irc = 0

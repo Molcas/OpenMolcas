@@ -25,8 +25,8 @@ use CI_Input, only: iSpin, nActEl, nElec3, nHole1, nRs1, nRs2, nRs3, STSym
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: iq, ISM(MxLev), iSym, it, Level(MxLev), nLev
+integer(kind=iwp), parameter :: iState = 1
 
 nLev = 0
 do iSym=1,nSym

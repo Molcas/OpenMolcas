@@ -13,6 +13,7 @@ subroutine RasRasTrans(nB,nStatePrim,Eig2,iPrint)
 
 use qmstat_global, only: BigT, nState, RassiM
 use Index_Functions, only: iTri, nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -102,7 +103,7 @@ else if (MEMMAX >= (nSizeBig+nSizeBigPrim+nTriSP+nTriS+nStatePrim**2+nState*nSta
       call Dgemm_('T','N',nState,nStatePrim,nStatePrim,One,Eig2,nStatePrim,Snt1,nStatePrim,Zero,Snt2,nState)
       call Dgemm_('N','N',nState,nState,nStatePrim,One,Snt2,nState,Eig2,nStatePrim,Zero,Snt3,nState)
       call SqToTri_Q(Snt3,Int2,nState)
-      BigT(kaunt,:) = Int2
+      BigT(kaunt,:) = Int2(:)
     end do
   end do
   call mma_deallocate(BigV)
@@ -145,7 +146,5 @@ end if
 
 call mma_deallocate(iTocBig)
 call DaClos(LuIn)
-
-return
 
 end subroutine RasRasTrans

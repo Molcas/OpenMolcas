@@ -23,6 +23,7 @@ subroutine Delete_Ghosts(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,BName,nUniqAt,Th
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn, MxAtom, MxBas
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -45,7 +46,6 @@ real(kind=wp), allocatable :: Q(:,:), Qa(:), Qt(:)
 real(kind=wp), allocatable, target :: Ct(:), St(:), Xt(:), Zt(:)
 real(kind=wp), pointer :: C(:,:), S2(:,:), X(:,:), Z(:,:)
 character(len=LenIn), allocatable :: NamAct(:)
-real(kind=wp), external :: ddot_
 
 irc = 0
 
@@ -76,7 +76,7 @@ if ((nUniqAt < 1) .or. (nUniqAt > MxAtom)) then
   call Abend()
 end if
 call mma_allocate(NamAct,nUniqAt,label='NamAct')
-NamAct(:) = ' '
+NamAct(:) = ''
 
 ! Allocate and get index arrays for basis functions per atom.
 ! -----------------------------------------------------------
@@ -144,7 +144,7 @@ call mma_deallocate(Qa)
 call mma_allocate(iD,nUniqAt,label='ID_A')
 nActa = 0
 do iAt=1,nUniqAt
-  if (NamAct(iAt)(1:4) /= ' ') then
+  if (NamAct(iAt)(1:4) /= '') then
     nActa = nActa+1
     iD(nActa) = iAt
   end if
@@ -153,21 +153,21 @@ do iAt=1,nActa
   NamAct(iAt) = NamAct(iD(iAt))
 end do
 do iAt=nActa+1,nUniqAt
-  NamAct(iAt)(1:4) = ' '
+  NamAct(iAt)(1:4) = ''
 end do
 write(u6,*)
 write(u6,'(A,F6.3)') ' Threshold for atom selection: ',ThrS
 write(u6,*)
 if (nActa /= 0) then
-  write(u6,'(A,I3,A)') ' Selected ',nActa,' atoms: '
+  write(u6,'(A,I3,A)') ' Selected ',nActa,' atoms:'
   write(u6,*)
   write(u6,*) NamAct(1:nActa)
   write(u6,*)
 else
-  write(u6,*) ' None of the occupied non-frozen orbitals has been '
-  write(u6,*) ' assigned to the Active region of the molecule.    '
-  write(u6,*) ' This is presumably NOT what you want !!!          '
-  write(u6,*) ' I will Stop here. Bye Bye !! '
+  write(u6,*) ' None of the occupied non-frozen orbitals has been'
+  write(u6,*) ' assigned to the Active region of the molecule.'
+  write(u6,*) ' This is presumably NOT what you want !!!'
+  write(u6,*) ' I will Stop here. Bye Bye !!'
   write(u6,*)
   call Abend()
 end if
@@ -202,7 +202,7 @@ do iSym=1,nSym
 
   C(1:nBa,1:nSsh(iSym)) => Ct(1:nBa*nSsh(iSym))
   S2(1:nBas(iSym),1:nBa) => St(1:nBas(iSym)*nBa)
-  X(1:nBas(iSym),1:nSsh(iSym)) => Xt(1:nBa*nSsh(iSym))
+  X(1:nBas(iSym),1:nSsh(iSym)) => Xt(1:nBas(iSym)*nSsh(iSym))
   Z(1:nBa,1:nSsh(iSym)) => Zt(1:nBa*nSsh(iSym))
 
   iCMO = nFro(iSym)+nIsh(iSym)+nAsh(iSym)+1
@@ -266,12 +266,10 @@ call mma_deallocate(iD)
 nDel(:) = nDel(:)+nSsh(:)-n_OK(:)
 nSsh(:) = n_OK(:)
 
-CMO(1:NCMO) = LCMO%A0
+CMO(1:NCMO) = LCMO%A0(:)
 
 call Deallocate_DT(SQ)
 call Deallocate_DT(LCMO)
 call mma_deallocate(NamAct)
-
-return
 
 end subroutine Delete_Ghosts

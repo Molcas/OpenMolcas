@@ -29,7 +29,7 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iAnga(4)
-integer(kind=iwp), intent(out) ::  MemPrm
+integer(kind=iwp), intent(out) :: MemPrm
 integer(kind=iwp) :: la, lb, lB00, lB01, lB10, lc, ld, MemPrm2, MemPrm3, n2D0, n2D1, n2D2, nabcd, nabMax, ncdMax, nPAO, nRys
 
 la = iAnga(1)
@@ -91,7 +91,5 @@ MemPrm = MemPrm+10
 !  write(u6,*) ' Arguments           :',1
 !end if
 MemPrm = MemPrm+max(MemPrm2,MemPrm3)
-
-return
 
 end subroutine MemRg2

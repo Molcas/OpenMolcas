@@ -16,6 +16,7 @@ subroutine mkorbfree_cvb()
 
 use casvb_global, only: corth, ifxorb, iorts, irels, irots, nfr, nfrorb, nfrvb, nijrel, norb, north, nprorb, orbfr_is_unit, &
                         orbopt, orbs, relorb, trprm
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -26,7 +27,6 @@ real(kind=wp) :: dum(1), sum1, sum2
 integer(kind=iwp), allocatable :: idel(:)
 real(kind=wp), allocatable :: orbinv(:,:), owrk(:,:), owrk2(:,:)
 real(kind=wp), parameter :: thresh = 1.0e-7_wp
-real(kind=wp), external :: ddot_
 
 if (orbfr_is_unit) then
   nfrorb = nprorb
@@ -129,7 +129,5 @@ end if
 
 nfr = nfrorb+nfrvb
 orbopt = (nfrorb /= 0)
-
-return
 
 end subroutine mkorbfree_cvb

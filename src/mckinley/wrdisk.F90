@@ -22,6 +22,7 @@ use pso_stuff, only: CMO, G1
 use Symmetry_Info, only: iOper, nIrrep
 use Etwas, only: nAsh, nIsh
 use PrintLevel, only: Show
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -29,14 +30,12 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nrIn, jDisp, iIrrep
 real(kind=wp), intent(in) :: rIn(nrIn)
-integer(kind=iwp) :: iii, iopt, ip(0:7), ip2(0:7), ipCC, ipCM(0:7), ipIn1, ipOut, irc, jAsh, jIrrep, kAsh, kIrrep, nA(0:7), nin, &
-                     nIn2, nna
+integer(kind=iwp) :: iii, iopt, ip(0:7), ip2(0:7), ipCC, ipCM(0:7), ipIn1, ipOut, irc, jAsh, jIrrep, kAsh, kIrrep, n, nA(0:7), &
+                     nin, nIn2, nna
 real(kind=wp) :: rDe
-integer(kind=iwp) :: n
 character(len=8) :: Label
 real(kind=wp), allocatable :: Act(:), InAct(:), rOut(:), TempX(:), TempY(:)
 integer(kind=iwp), external :: NrOpr
-real(kind=wp), external :: DDot_
 
 #include "compiler_features.h"
 
@@ -224,9 +223,7 @@ if (nMethod == RASSCF) then
     write(u6,'(A,A)') 'Label=',Label
     call Abend()
   end if
-  if (Show) then
-    write(u6,'(A,G20.10)') 'TOTAL:',DDot_(nIn2,rOut,1,rOut,1)
-  end if
+  if (Show) write(u6,'(A,G20.10)') 'TOTAL:',DDot_(nIn2,rOut,1,rOut,1)
 
   irc = -1
   iopt = 0
@@ -268,9 +265,7 @@ else
     write(u6,'(A,A)') 'Label=',Label
     call Abend()
   end if
-  if (Show) then
-    write(u6,'(A,G20.10)') 'TOTAL:',DDot_(nIn2,Act,1,Act,1)
-  end if
+  if (Show) write(u6,'(A,G20.10)') 'TOTAL:',DDot_(nIn2,Act,1,Act,1)
 
 end if
 !                                                                      *
@@ -284,7 +279,5 @@ call mma_deallocate(Act)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-
-return
 
 end subroutine WrDisk

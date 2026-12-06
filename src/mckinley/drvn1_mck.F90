@@ -24,7 +24,7 @@ subroutine DrvN1_mck(Grad,nGrad)
 
 use Basis_Info, only: dbsc, nCnttp
 use Center_Info, only: dc
-use Symmetry_Info, only: nIrrep, iChBas
+use Symmetry_Info, only: iChBas, nIrrep
 use Disp, only: IndDsp
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -104,7 +104,5 @@ do iCnttp=1,nCnttp
     end do
   end do
 end do
-
-return
 
 end subroutine DrvN1_mck

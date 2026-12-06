@@ -121,6 +121,4 @@ do j=1,M,INC
   end select
 end do
 
-return
-
 end subroutine DGETMO

@@ -18,6 +18,7 @@ subroutine SPIN_PHASE(MM,d,Zinp,Zout)
 ! with the correspondind coefficient that sets the same phase to all spin
 ! eigenfunctions
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, cZero, cOne
 use Definitions, only: wp, iwp
@@ -118,7 +119,5 @@ call mma_deallocate(r)
 call mma_deallocate(mm_tmp)
 call mma_deallocate(phs)
 call mma_deallocate(tmp)
-
-return
 
 end subroutine SPIN_PHASE

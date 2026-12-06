@@ -11,6 +11,7 @@
 
 subroutine GS(drdq,nLambda,T,nInter,Swap,RD)
 
+use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -25,7 +26,6 @@ integer(kind=iwp) :: i, iInter, iLambda, iStart, j, jLambda
 real(kind=wp) :: XX
 real(kind=wp), allocatable :: Temp(:,:)
 real(kind=wp), parameter :: Thr = 1.0e-12_wp ! Be careful here so that noise is not converted to a basis!
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -101,7 +101,7 @@ call RecPrt('1-P(GS)',' ',T,nInter,nInter)
 !                                                                      *
 ! Restore dRdQ
 
-if (.not. RD) drdq(:,:) = Temp
+if (.not. RD) drdq(:,:) = Temp(:,:)
 call mma_deallocate(Temp)
 !                                                                      *
 !***********************************************************************
@@ -126,7 +126,5 @@ call RecPrt('T(ReOrdered)',' ',T,nInter,nInter)
 
 !call GS_(T,nInter,nInter,Thr)
 if (Swap) call dswap_(nInter,T(:,1),1,T(:,3),1)
-
-return
 
 end subroutine GS

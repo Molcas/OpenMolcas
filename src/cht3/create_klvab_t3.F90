@@ -24,6 +24,7 @@ subroutine create_klvab_t3(vblock)
 use ChT3_global, only: DimGrpaR, ICH, IOPT, maxdim, nblock, nc, NNOAB, no, NOAB, NUAB, nv, NvGrp, printkey
 use ChT3_procedures, only: klvaa_oovo
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -248,7 +249,7 @@ do isp=1,IUHF+1
         call mma_deallocate(tmp)
         call mma_deallocate(t2_tmp)
 
-        t2_exp(:) = -t2_exp
+        t2_exp(:) = -t2_exp(:)
 
         do A=A1,A2
           !mp call EXPA1_UHF(G(IJS),1,NUAB(IS2),1,G(ISCR))
@@ -585,7 +586,5 @@ end do     ! ISP
 !mp?? call mma_deallocate(x)
 !mpn call mma_deallocate(t)
 call xflush(u6)
-
-return
 
 end subroutine create_klvab_t3

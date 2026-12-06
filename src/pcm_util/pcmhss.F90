@@ -34,6 +34,7 @@ use PCM_arrays, only: PCM_SQ, PCMTess
 use Center_Info, only: dc
 use rctfld_module, only: nTS
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 
@@ -42,7 +43,7 @@ implicit none
 integer(kind=iwp) :: iAlpha, iAnga(4), iAtom, iBeta, iCar, iDAO, iDCRT(0:7), idx(3,4), iIrrep, ipA, ipAOff, ipB, ipBOff, ipDAO, &
                      iStb(0:7), iTs, iuvwx(4), iZeta, jAtom, jCar, JndGrd(0:2,0:3,0:7), JndHss(0:3,0:2,0:3,0:2,0:7), lDCRT, LmbdT, &
                      mOp(4), nArray, nDAO, nDCRT, nFinal, nip, nla, nlb, nOOp, nStb
-real(kind=wp) :: Coori(3,4), CoorAC(3,2), C(3), EInv, Eta, Fact, TC(3), q_i
+real(kind=wp) :: C(3), CoorAC(3,2), Coori(3,4), EInv, Eta, Fact, q_i, TC(3)
 logical(kind=iwp) :: IfG(0:3), JfGrd(0:2,0:3), JfHss(0:3,0:2,0:3,0:2), NoLoop, Tr(0:3)
 procedure(cff2d_kernel) :: XCff2D
 procedure(modu2_kernel) :: Fake
@@ -65,9 +66,9 @@ unused_var(lOper)
 ! 3) Sum(ij) V_ie^y Q_ij V_je^x
 ! Maurizio to add comments for the last two terms!
 
-nla = (la+1)*(la+2)/2
-nlb = (lb+1)*(lb+2)/2
-nOOp = (nOrdOp+1)*(nOrdOp+2)/2
+nla = nTri_Elem1(la)
+nlb = nTri_Elem1(lb)
+nOOp = nTri_Elem1(nOrdOp)
 
 nip = 1
 ipA = nip

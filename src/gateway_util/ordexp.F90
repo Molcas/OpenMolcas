@@ -11,6 +11,7 @@
 
 subroutine OrdExp(nExp,rExp,nCntrc,Cff)
 
+use BLAS_wrappers, only: dswap_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -37,7 +38,5 @@ do iExp=1,nExp-1
     call DSwap_(nCntrc,Cff(iExp,1),nExp,Cff(kExp,1),nExp)
   end if
 end do
-
-return
 
 end subroutine OrdExp

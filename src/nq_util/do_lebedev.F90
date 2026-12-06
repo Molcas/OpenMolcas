@@ -23,6 +23,7 @@ subroutine Do_Lebedev(L_Eff,mPt,R,Sym)
 
 use nq_Grid, only: Pax
 use Lebedev_quadrature, only: available_table, ld_by_rule, order_table
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Four, Pi
 use Definitions, only: wp, iwp, u6
@@ -56,7 +57,7 @@ call mma_allocate(TempW,mPt,Label='TempW')
 
 call ld_by_rule(Sym,iSet,TempR(:,1),TempR(:,2),TempR(:,3),TempW)
 call DGEMM_('N','T',3,mPt,3,One,Pax,3,TempR,mPt,Zero,R,4)
-R(4,:) = Four*Pi*TempW
+R(4,:) = Four*Pi*TempW(:)
 
 call mma_deallocate(TempW)
 call mma_deallocate(TempR)

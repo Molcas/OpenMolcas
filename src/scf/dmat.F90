@@ -26,6 +26,7 @@ subroutine DMat(XCf,nXCf,nD)
 use Interfaces_SCF, only: dOne_SCF, MinDns
 use InfSCF, only: CMO, DDnOFF, Dens, DNorm, iDisk, InVec, iPsLst, Iter, MapDns, MiniDN, nBas, nBT, nDens, nFrz, nIter, nIterP, &
                   nMem, nOrb, nSym, OccNo, TwoHam, Vxc
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -35,7 +36,6 @@ real(kind=wp), intent(out) :: XCf(nXCf,nD)
 integer(kind=iwp) :: iD, iFrom, iOnDsk, nCMO
 logical(kind=iwp) :: alpha_density
 real(kind=wp), allocatable :: Aux(:,:)
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 ! Start                                                                *
@@ -164,6 +164,5 @@ call NrmClc(Dens(1,1,nDens),nBT*nD,'DMat  ','D nDens   ')
 !----------------------------------------------------------------------*
 ! Exit                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine DMat

@@ -21,6 +21,7 @@ use nq_Grid, only: GradRho, Lapl, Rho, Tau
 use nq_info, only: Lapl_a1, Lapl_a2, Lapl_b1, Lapl_b2, Tau_a1, Tau_a2, Tau_b1, Tau_b2
 use nq_pdft, only: dZdR, fta, ftb, ftc, LaplAB, lft, lGGA, lmGGA1, lmGGA2, OneMZ, OnePZ, Pass1, Pass2, Pass3, RatioA, RhoAB, &
                    TauAB, ThrsFT, ThrsNT, ThrsOMR, ThrsRho, ZetaA
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Five, Six, Eight, Twelve, Half
 use Definitions, only: wp, iwp
@@ -36,7 +37,6 @@ real(kind=wp) :: Diff1, GraddZdR, GradRatio, GradRatioX, GradRatioY, GradRatioZ,
 real(kind=wp), allocatable :: dRatio(:,:), dRhodx(:), dRhody(:), dRhodz(:), dZeta(:,:), ftx23(:), fty23(:), ftz23(:), &
                               GradRhoAB(:,:), GradRhoX(:,:), GradRhoY(:,:), GradRhoZ(:,:), GradTauAB(:,:), RatioX(:), RatioY(:), &
                               RatioZ(:), tanhrx(:), tanhry(:), tanhrz(:)
-real(kind=wp), external :: DDot_
 ! PassX
 ! Pass1. Total density is greater than thresRho
 ! Pass2. Do translation
@@ -123,8 +123,8 @@ end if
 !***********************************************************************
 ! (1 + zeta)/2 and (1 - zeta)/2
 !***********************************************************************
-OnePZ(:) = Half*(One+ZetaA)
-OneMZ(:) = Half*(One-ZetaA)
+OnePZ(:) = Half*(One+ZetaA(:))
+OneMZ(:) = Half*(One-ZetaA(:))
 
 !***********************************************************************
 ! translating rho_a and rho_b
@@ -172,12 +172,12 @@ if (lGGA) then
       fty23(iGrid) = Half*RhoAB(iGrid)*dZdR(iGrid)*RatioY(iGrid)
       ftz23(iGrid) = Half*RhoAB(iGrid)*dZdR(iGrid)*RatioZ(iGrid)
     end do
-    GradRho(1,1:mGrid) = GradRho(1,1:mGrid)+ftx23
-    GradRho(2,1:mGrid) = GradRho(2,1:mGrid)+fty23
-    GradRho(3,1:mGrid) = GradRho(3,1:mGrid)+ftz23
-    GradRho(4,1:mGrid) = GradRho(4,1:mGrid)-ftx23
-    GradRho(5,1:mGrid) = GradRho(5,1:mGrid)-fty23
-    GradRho(6,1:mGrid) = GradRho(6,1:mGrid)-ftz23
+    GradRho(1,1:mGrid) = GradRho(1,1:mGrid)+ftx23(:)
+    GradRho(2,1:mGrid) = GradRho(2,1:mGrid)+fty23(:)
+    GradRho(3,1:mGrid) = GradRho(3,1:mGrid)+ftz23(:)
+    GradRho(4,1:mGrid) = GradRho(4,1:mGrid)-ftx23(:)
+    GradRho(5,1:mGrid) = GradRho(5,1:mGrid)-fty23(:)
+    GradRho(6,1:mGrid) = GradRho(6,1:mGrid)-ftz23(:)
     call mma_deallocate(ftx23)
     call mma_deallocate(fty23)
     call mma_deallocate(ftz23)
@@ -225,12 +225,12 @@ if (l_tanhr) then
       TanhrZ(iGrid) = (RRatio**2-One)*(Pi(4,iGrid)-(dRhodZ(iGrid)*TempR))/(RhoAB(iGrid)*ZetaA(iGrid))
     end if
   end do
-  GradRho(1,1:mGrid) = GradRho(1,1:mGrid)+TanhrX
-  GradRho(2,1:mGrid) = GradRho(2,1:mGrid)+TanhrY
-  GradRho(3,1:mGrid) = GradRho(3,1:mGrid)+TanhrZ
-  GradRho(4,1:mGrid) = GradRho(4,1:mGrid)-TanhrX
-  GradRho(5,1:mGrid) = GradRho(5,1:mGrid)-TanhrY
-  GradRho(6,1:mGrid) = GradRho(6,1:mGrid)-TanhrZ
+  GradRho(1,1:mGrid) = GradRho(1,1:mGrid)+TanhrX(:)
+  GradRho(2,1:mGrid) = GradRho(2,1:mGrid)+TanhrY(:)
+  GradRho(3,1:mGrid) = GradRho(3,1:mGrid)+TanhrZ(:)
+  GradRho(4,1:mGrid) = GradRho(4,1:mGrid)-TanhrX(:)
+  GradRho(5,1:mGrid) = GradRho(5,1:mGrid)-TanhrY(:)
+  GradRho(6,1:mGrid) = GradRho(6,1:mGrid)-TanhrZ(:)
   call mma_deallocate(tanhrx)
   call mma_deallocate(tanhry)
   call mma_deallocate(tanhrz)
@@ -316,7 +316,7 @@ if (DoGrad) then
     if (lft) then
       do iGrid=1,mGrid
         if (.not. Pass1(iGrid)) cycle
-        if (.not.(Pass2(iGrid) .or. Pass3(iGrid))) cycle
+        if (.not. (Pass2(iGrid) .or. Pass3(iGrid))) cycle
         ZetaX = dZdR(iGrid)*RatioX(iGrid)
         ZetaY = dZdR(iGrid)*RatioY(iGrid)
         ZetaZ = dZdR(iGrid)*RatioZ(iGrid)
@@ -384,7 +384,5 @@ if (lGGA) then
     call mma_deallocate(RatioZ)
   end if
 end if
-
-return
 
 end subroutine TranslateDens

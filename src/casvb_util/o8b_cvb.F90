@@ -18,6 +18,7 @@ subroutine o8b_cvb( &
                   )
 
 use casvb_global, only: eigval, eigvec, hh, ip, odx, ograd, scalesmall
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -25,7 +26,6 @@ implicit none
 #include "optb_interface.fh"
 integer(kind=iwp) :: iprm, ipu, iroot
 real(kind=wp) :: fac1
-real(kind=wp), external :: dnrm2_
 
 #include "macros.fh"
 unused_var(grdnrm)
@@ -65,7 +65,5 @@ if ((dxnrm > hh) .or. scalesmall(ipu)) then
   odx(1:nparm) = hh/dxnrm*odx(1:nparm)
   dxnrm = hh
 end if
-
-return
 
 end subroutine o8b_cvb

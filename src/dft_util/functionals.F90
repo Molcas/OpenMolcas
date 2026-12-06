@@ -13,10 +13,18 @@
 
 module Functionals
 
-use libxc_parameters, only: nFuncs_max
+use libxc_parameters, only: Coeffs, func_id, FuncExtParams, nFuncs, nFuncs_max
+use xc_f03_lib_m, only: xc_f03_func_end, xc_f03_func_get_info, xc_f03_func_info_get_family, xc_f03_func_info_get_flags, &
+                        xc_f03_func_info_get_n_ext_params, xc_f03_func_info_get_name, xc_f03_func_info_get_references, &
+                        xc_f03_func_info_t, xc_f03_func_init, xc_f03_func_reference_get_doi, xc_f03_func_reference_get_ref, &
+                        xc_f03_func_reference_t, xc_f03_func_t, xc_f03_functional_get_number, xc_f03_hyb_exx_coef, XC_FAMILY_GGA, &
+                        XC_FAMILY_HYB_GGA, XC_FAMILY_HYB_LDA, XC_FAMILY_HYB_MGGA, XC_FAMILY_LDA, XC_FAMILY_MGGA, XC_FLAGS_HYB_CAM, &
+                        XC_FLAGS_HYB_CAMY, XC_FLAGS_HYB_LC, XC_FLAGS_HYB_LCY, XC_FLAGS_NEEDS_LAPLACIAN, XC_FLAGS_VV10, &
+                        XC_UNPOLARIZED
 use nq_Info, only: Functional_Type, GGA_Type, LDA_Type, meta_GGA_Type1, meta_GGA_Type2, Other_Type
-use Constants, only: Zero
-use Definitions, only: wp, iwp, LibxcInt
+use fortran_strings, only: to_upper
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, LibxcInt, u6
 
 implicit none
 private
@@ -35,8 +43,6 @@ public :: Check_N_Ext_Params, Custom_File, Custom_Func, Get_Func_ExFac, Get_Func
 contains
 
 subroutine Init_Funcs(Label)
-
-  use fortran_strings, only: to_upper
 
   character(len=*), intent(in) :: Label
   character(len=len(Label)) :: UpLabel
@@ -68,8 +74,6 @@ end function Get_Func_Type
 
 subroutine Get_Funcs(Label)
 
-  use libxc_parameters, only: Coeffs, func_id, nFuncs
-
   character(len=*), intent(in) :: Label
 
   call Init_Funcs(Label)
@@ -81,11 +85,6 @@ subroutine Get_Funcs(Label)
 end subroutine Get_Funcs
 
 subroutine Print_Info()
-
-  use xc_f03_lib_m, only: xc_f03_func_end, xc_f03_func_get_info, xc_f03_func_info_get_name, xc_f03_func_info_get_references, &
-                          xc_f03_func_info_t, xc_f03_func_init, xc_f03_func_reference_get_doi, xc_f03_func_reference_get_ref, &
-                          xc_f03_func_reference_t, xc_f03_func_t, XC_UNPOLARIZED
-  use Definitions, only: u6
 
   integer(kind=iwp) :: i, old_j
   integer(kind=LibxcInt) :: j
@@ -111,21 +110,13 @@ subroutine Print_Info()
     call xc_f03_func_end(func)
   end do
 
-100 format(6x,'* ',a)
-101 format(8x,'- ',a,' doi:',a)
+  100 format(6x,'* ',a)
+  101 format(8x,'- ',a,' doi:',a)
 
 end subroutine Print_Info
 
 ! Read functional database file and assign DFT parameters according to the chosen functional
 subroutine Find_Functional(Label)
-
-  use xc_f03_lib_m, only: xc_f03_func_end, xc_f03_func_get_info, xc_f03_func_info_get_family, xc_f03_func_info_get_flags, &
-                          xc_f03_func_info_t, xc_f03_func_init, xc_f03_func_t, xc_f03_hyb_exx_coef, XC_FAMILY_GGA, &
-                          XC_FAMILY_HYB_GGA, XC_FAMILY_HYB_LDA, XC_FAMILY_HYB_MGGA, XC_FAMILY_LDA, XC_FAMILY_MGGA, &
-                          XC_FLAGS_NEEDS_LAPLACIAN, XC_UNPOLARIZED
-  use fortran_strings, only: to_upper
-  use Constants, only: One
-  use Definitions, only: u6
 
   character(len=*), intent(in) :: Label
   integer(kind=iwp) :: i, istatus, Lu, nComp
@@ -133,9 +124,9 @@ subroutine Find_Functional(Label)
   real(kind=wp) :: Coeff
   character(len=256) :: Line
   character(len=80) :: Labels(nFuncs_max), Word1, Word2
-  integer(kind=iwp), external :: IsFreeUnit
   type(xc_f03_func_t) :: func(nFuncs_max)
   type(xc_f03_func_info_t) :: info(nFuncs_max)
+  integer(kind=iwp), external :: IsFreeUnit
 
   Def_ExFac = Zero
   Def_nFuncs = 0
@@ -259,9 +250,6 @@ end subroutine Find_Functional
 
 function get_func(xcLabel,test)
 
-  use xc_f03_lib_m, only: xc_f03_functional_get_number
-  use Definitions, only: u6
-
   integer(kind=LibxcInt) :: get_func
   character(len=*), intent(in) :: xcLabel
   logical(kind=iwp), intent(in), optional :: test
@@ -283,9 +271,6 @@ function get_func(xcLabel,test)
 end function get_func
 
 subroutine check_supported(Label,flags)
-
-  use xc_f03_lib_m, only: XC_FLAGS_HYB_CAM, XC_FLAGS_HYB_CAMY, XC_FLAGS_HYB_LC, XC_FLAGS_HYB_LCY, XC_FLAGS_VV10
-  use Definitions, only: u6
 
   character(len=*), intent(in) :: Label
   integer(kind=LibxcInt), intent(in) :: flags
@@ -316,11 +301,6 @@ subroutine check_supported(Label,flags)
 end subroutine check_supported
 
 subroutine check_n_ext_params(nrequired,nparam)
-
-  use xc_f03_lib_m, only: xc_f03_func_end, xc_f03_func_get_info, xc_f03_func_info_get_n_ext_params, xc_f03_func_info_t, &
-                          xc_f03_func_init, xc_f03_func_t, XC_UNPOLARIZED
-  use libxc_parameters, only: FuncExtParams
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nrequired, nparam(:)
   integer(kind=iwp) :: i, nExt

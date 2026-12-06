@@ -10,14 +10,13 @@
 !***********************************************************************
 
 subroutine CHO_CALCDIAG(BUF,IBUF,LENBUF,SCR,LENSCR,NDUMP)
-!
 ! Purpose: shell-driven calculation of the integral diagonal and
 !          setup of the first reduced set.
 
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Cholesky, only: CHO_NO2CENTER, Cho_PreScreen, CHO_USEABS, Damp, DiaMax, iAtomShl, iBasSh, IPRINT, iSP2F, lBuf, LuPri, LuScr, &
-                    Mx2Sh, MySP, n_MySP, NBAST, nBasSh, nBstSh, nnBstRSh, nnShl, nShell, nSym, SCDIAG, ShA, ShB, ThrCom, ThrDiag, &
+                    Mx2Sh, MySP, n_MySP, nBasSh, NBAST, nBstSh, nnBstRSh, nnShl, nShell, nSym, SCDIAG, ShA, ShB, ThrCom, ThrDiag, &
                     XlDiag
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
@@ -209,12 +208,12 @@ if (ICOUNT > 0) then ! flush buffer
   ICOUNT = 0
   NDUMP = NDUMP+1
 end if
-call XRLSMEM_INTS ! release memory (seward)
+call XRLSMEM_INTS() ! release memory (seward)
 call CHO_GADGOP(DIAMAX,NSYM,'max') ! sync abs. max. diag.
 n_NegCalcDiag_local = n_NegCalcDiag
 XNCD(1) = real(n_NegCalcDiag,kind=wp)
 call CHO_GADGOP(XNCD,1,'+')
-n_NegCalcDiag = int(XNCD(1))
+n_NegCalcDiag = int(XNCD(1),kind=iwp)
 if (n_NegCalcDiag > 0) then
   call WarningMessage(1,'WARNING: negative integral diagonal elements computed')
   write(LuPri,'(3X,A)') 'All negative integral diagonal elements have been removed (zeroed) - they are considered irrelevant!'

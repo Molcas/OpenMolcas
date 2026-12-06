@@ -32,7 +32,7 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iLU, ig
-integer(kind=iwp) :: natoms, iat
+integer(kind=iwp) :: iat, natoms
 character(len=180) :: Line
 character(len=20) :: lbl
 character(len=6) :: cName
@@ -75,7 +75,7 @@ do
   Line = Get_ln(iLU)
   call Put_ln(Line)
   call Get_S(1,lbl,1)
-  if (lbl == 'END ') then
+  if (lbl == 'END') then
     exit
   else
     iat = iat+1
@@ -85,8 +85,6 @@ do
   end if
 end do
 
-call PrintGeom(-1_iwp,list(ig)%nat,list(ig)%title,list(ig)%geo,list(ig)%geolbl)
-
-return
+call PrintGeom(-1,list(ig)%nat,list(ig)%title,list(ig)%geo,list(ig)%geolbl)
 
 end subroutine readgeo

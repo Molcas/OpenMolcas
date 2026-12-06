@@ -20,7 +20,8 @@ subroutine CmbnT2(Rnxyz,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,Beta,Hess,nHess,DAO
 !***********************************************************************
 
 use Index_Functions, only: C_Ind, iTri, nTri_Elem1
-use Symmetry_Info, only: nIrrep, iChTbl
+use Symmetry_Info, only: iChTbl, nIrrep
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Four, Six, Half, OneHalf
 use Definitions, only: wp, iwp
 
@@ -35,14 +36,13 @@ integer(kind=iwp) :: i, ia(3), iax, iay, ib(3), ibx, iby, iCar, ich, iCnt, iCoor
                      iyaMax, iybMax, jCar, jCnt, jCoor, kCoor, nDAO
 real(kind=wp) :: Fact, oj, ps
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 !iRout = 134
 iStab(0) = iu
 iStab(1) = iv
 !iPrint = nPrint(iRout)
 
-rKappa(:) = Half*rKappa*Zeta**(-OneHalf)
+rKappa(:) = Half*rKappa(:)*Zeta(:)**(-OneHalf)
 !if (iPrint >= 99) then
 !  call RecPrt(' In CmbnT2: Zeta  ',' ',Zeta,1,nZeta)
 !  call RecPrt(' In CmbnT2: rKappa',' ',rKappa,1,nZeta)
@@ -257,7 +257,7 @@ do iax=0,la
                                                Rnxyz(:,jCoor,ia(jCoor)+1,ib(jCoor))* &
                                                Rnxyz(:,kCoor,ia(kCoor),ib(kCoor)))
             if (lb > 0) rFinal(:,ipa,ipb,i) = rFinal(:,ipa,ipb,i)+rKappa(:)* &
-                                              Two*Alpha(:)*real(ia(iCoor))*Four*Beta(:)*real(lb,kind=wp)* &
+                                              Two*Alpha(:)*real(ia(iCoor),kind=wp)*Four*Beta(:)*real(lb,kind=wp)* &
                                               Rnxyz(:,iCoor,ia(iCoor)-1,ib(iCoor))* &
                                               Rnxyz(:,jCoor,ia(jCoor)+1,ib(jCoor))* &
                                               Rnxyz(:,kCoor,ia(kCoor),ib(kCoor))
@@ -292,7 +292,7 @@ do iax=0,la
                                                Rnxyz(:,jCoor,ia(jCoor)-1,ib(jCoor))* &
                                                Rnxyz(:,kCoor,ia(kCoor),ib(kCoor)))
             if (lb > 0) rFinal(:,ipa,ipb,i) = rFinal(:,ipa,ipb,i)+rKappa(:)* &
-                                              Two*Alpha(:)*real(ia(jCoor))*Four*Beta(:)*real(lb,kind=wp)* &
+                                              Two*Alpha(:)*real(ia(jCoor),kind=wp)*Four*Beta(:)*real(lb,kind=wp)* &
                                               Rnxyz(:,iCoor,ia(iCoor)+1,ib(iCoor))* &
                                               Rnxyz(:,jCoor,ia(jCoor)-1,ib(jCoor))* &
                                               Rnxyz(:,kCoor,ia(kCoor),ib(kCoor))
@@ -398,7 +398,5 @@ do iIrrep=0,nIrrep-1
     end do
   end do
 end do
-
-return
 
 end subroutine CmbnT2

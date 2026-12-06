@@ -11,6 +11,7 @@
 
 subroutine cct3_grc32y(a,b,c,mvec,ssa,ssb,ix)
 
+use Index_Functions, only: nTri_Elem
 use CCT3_global, only: dimm, Map_Type, mmul, nsym
 use Definitions, only: iwp
 
@@ -76,7 +77,7 @@ do sb1=1,nsym
   nhelp41 = dimm(a%d(0,2),sa2)
   nhelp42 = dimm(a%d(0,3),sa3)
   if ((ntest2 == 1) .and. (sa2 == sa3)) then
-    nhelp4 = nhelp41*(nhelp41-1)/2
+    nhelp4 = nTri_Elem(nhelp41-1)
   else
     nhelp4 = nhelp41*nhelp42
   end if
@@ -91,7 +92,5 @@ do sb1=1,nsym
   mvec(ix,7) = 0
 
 end do
-
-return
 
 end subroutine cct3_grc32y

@@ -35,6 +35,7 @@ use Her_RW, only: HerR, HerW, iHerR, iHerW
 use rctfld_module, only: MM
 use Center_Info, only: dc
 use Index_Functions, only: nTri_Elem1
+use BLAS_wrappers, only: dcopy_
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -48,7 +49,7 @@ unused_var(ZInv)
 unused_var(iStabM)
 unused_var(nStabM)
 
-ABeq(:) = A == RB
+ABeq(:) = A(:) == RB(:)
 
 nip = 1
 ipAxyz = nip
@@ -115,7 +116,5 @@ do iAlpha=1,nAlpha
 end do
 call CmbnRF1(Array(ipRnxyz),nZeta,la,lb,nOrdOp,Zeta,rKappa,rFinal,nComp,Array(ipTemp1),Array(ipTemp2),Array(ipAlph),Array(ipBeta), &
              Grad,nGrad,DAO,IfGrad,IndGrd,dc(mdc)%nStab,dc(ndc)%nStab,kOp,MM(:,2))
-
-return
 
 end subroutine RFGrd

@@ -91,7 +91,7 @@ call Put_darray('RASSCF OrbE',ENE,NBTOT)
 ! Initialize MARKIT.
 call mma_allocate(MRKIT,NBTOT,Label='MrkIt')
 MrkIt(:) = 0
-if (OutFmt2 /= 'NOCORE  ') then
+if (OutFmt2 /= 'NOCORE') then
   ! Mark MARKIT as selected for occupied orbitals.
   IORB = 0
   do ISYM=1,NSYM
@@ -176,7 +176,7 @@ end do
 call mma_deallocate(MRKIT)
 
 ! finally, print, the MOs
-if (OutFmt2 == 'FULL    ') then
+if (OutFmt2 == 'FULL') then
 
   ! print orbitals, using default format.
   ISOFF = 0
@@ -209,7 +209,7 @@ if (OutFmt2 == 'FULL    ') then
     ICOFF = ICOFF+NB**2
   end do
 
-else if (OutFmt2 == 'COMPACT ') then
+else if (OutFmt2 == 'COMPACT') then
 
   ! print orbitals, using compact format.
 

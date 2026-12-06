@@ -45,6 +45,4 @@ posb0 = b%d(1,1)
 !3 set B=f.A
 wrk(posb0:posb0+length-1) = factor*wrk(posa0:posa0+length-1)
 
-return
-
 end subroutine setb

@@ -13,6 +13,7 @@ subroutine t3_bt_aac(nug,ka,kc,la,lc,adim,cdim,N,noab,nnoab,lu,iasblock,nga,ngc,
                      t3b,ifvo)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -127,7 +128,5 @@ do i=3,noab
     end do !k
   end do !j
 end do !i
-
-return
 
 end subroutine t3_bt_aac

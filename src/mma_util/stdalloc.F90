@@ -74,7 +74,8 @@ interface mma_allocate
   module procedure :: bmma_allo_2D, bmma_allo_2D_lim, cmma_allo_2D, cmma_allo_2D_lim, dmma_allo_2D, dmma_allo_2D_lim, &
                       imma_allo_2D, imma_allo_2D_lim, lmma_allo_2D, lmma_allo_2D_lim, zmma_allo_2D, zmma_allo_2D_lim
   ! 3D allocate
-  module procedure :: dmma_allo_3D, dmma_allo_3D_lim, imma_allo_3D, imma_allo_3D_lim, zmma_allo_3D, zmma_allo_3D_lim
+  module procedure :: dmma_allo_3D, dmma_allo_3D_lim, imma_allo_3D, imma_allo_3D_lim, lmma_allo_3D, lmma_allo_3D_lim, &
+                      zmma_allo_3D, zmma_allo_3D_lim
   ! 4D allocate
   module procedure :: dmma_allo_4D, dmma_allo_4D_lim, imma_allo_4D, imma_allo_4D_lim, zmma_allo_4D, zmma_allo_4D_lim
   ! 5D allocate
@@ -96,7 +97,7 @@ interface mma_deallocate
   ! 2D deallocate
   module procedure :: bmma_free_2D, cmma_free_2D, dmma_free_2D, imma_free_2D, lmma_free_2D, zmma_free_2D
   ! 3D deallocate
-  module procedure :: dmma_free_3D, imma_free_3D, zmma_free_3D
+  module procedure :: dmma_free_3D, imma_free_3D, lmma_free_3D, zmma_free_3D
   ! 4D deallocate
   module procedure :: dmma_free_4D, imma_free_4D, zmma_free_4D
   ! 5D deallocate
@@ -124,8 +125,8 @@ subroutine mma_oom(label,bufsize,mma_avail)
   call getmem('Finish','LIST','REAL',iDum,0)
   write(u6,'(1x,a)') '?mma_allo_?D: error: out-of-memory'
   write(u6,'(1x,a,a)') 'label: ',trim(label)
-  write(u6,'(1x,a,1x,i12)') ' available (kB):',nint(mma_avail*1.0e-3_wp)
-  write(u6,'(1x,a,1x,i12)') ' required  (kB):',nint(bufsize*1.0e-3_wp)
+  write(u6,'(1x,a,1x,i12)') ' available (kB):',nint(mma_avail*1.0e-3_wp,kind=iwp)
+  write(u6,'(1x,a,1x,i12)') ' required  (kB):',nint(bufsize*1.0e-3_wp,kind=iwp)
   call quit(_RC_MEMORY_ERROR_)
 
 end subroutine mma_oom
@@ -398,6 +399,12 @@ end subroutine mma_maxBYTES
 
 #  define _DIMENSIONS_ 2
 #  define _DEF_LABEL_ 'lmma_1D'
+#  include "mma_allo_template.fh"
+#  undef _DIMENSIONS_
+#  undef _DEF_LABEL_
+
+#  define _DIMENSIONS_ 3
+#  define _DEF_LABEL_ 'lmma_3D'
 #  include "mma_allo_template.fh"
 #  undef _DIMENSIONS_
 #  undef _DEF_LABEL_

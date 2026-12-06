@@ -17,15 +17,13 @@ use Definitions, only: wp, iwp
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: dimp, dimq, p, q, nfact
 real(kind=wp), intent(in) :: a(*)
 real(kind=wp), intent(_OUT_) :: b(*)
+integer(kind=iwp), intent(in) :: dimp, dimq, p, q, nfact
 integer(kind=iwp) :: dim_(2)
 
 dim_(p) = dimp
 dim_(q) = dimq
 call cct3_map22(a,b,dimp,dimq,dim_(1),dim_(2),p,nfact)
-
-return
 
 end subroutine cct3_map21

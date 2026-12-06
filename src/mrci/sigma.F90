@@ -71,6 +71,4 @@ end if
 
 call CSFTRA('MCSF',SGM,AREF)
 
-return
-
 end subroutine SIGMA

@@ -52,6 +52,7 @@ subroutine RSBB2A_MCLR(ISCSM,ISCTP,ICCSM,ICCTP,IGRP,NROW,ISEL1,ISEL3,ICEL1,ICEL3
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Str_Info, only: NOCTYP, STR
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -84,6 +85,9 @@ do IDXTYP=1,NDXTYP
   LTYP = LTP(IDXTYP)
   ! Type of intermediate strings
   call NEWTYP_MCLR(IGRP,ICCTP,[1],[JTYP],1,K1GRP,K1TP)
+  ! no intermediate string of this type (as in MXRESC): K1TP must not be
+  ! used as a type below
+  if (K1TP <= 0) cycle
   call NEWTYP_MCLR(K1GRP,K1TP,[1],[LTYP],1,K2GRP,K2TP)
   if (K2TP <= 0) cycle
   ! Symmetry of allowed Double excitation,loop over excitations

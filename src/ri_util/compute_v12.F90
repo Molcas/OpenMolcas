@@ -12,6 +12,7 @@
 subroutine Compute_V12(V,V12,nDim)
 
 use Index_Functions, only: iTri, nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -40,7 +41,7 @@ end do
 
 call JACOB(VTri,Vec,nDim,nDim)
 
-V12(:,:)= Zero
+V12(:,:) = Zero
 do i=1,nDim
 # ifdef _DEBUGPRINT_
   tmp = VTri(iTri(i,i))
@@ -59,7 +60,5 @@ call DGEMM_('N','N',nDim,nDim,nDim,One,Vec,nDim,V,nDim,Zero,V12,nDim)
 
 call mma_deallocate(VTri)
 call mma_deallocate(Vec)
-
-return
 
 end subroutine Compute_V12

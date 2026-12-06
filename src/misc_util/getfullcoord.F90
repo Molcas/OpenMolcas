@@ -23,7 +23,7 @@ logical(kind=iwp), intent(in) :: lSlapaf
 integer(kind=iwp) :: i, iAt, iOper(8), jAt, mCenter, nAtoms, nCenter, nOper, nSym
 real(kind=wp) :: AMass, Cnew(3), Cold(3), RotVec(3)
 character(len=LenIn) :: Byte4
-integer(kind=iwp) :: jOper(3) = [2,3,5]
+integer(kind=iwp), parameter :: jOper(3) = [2,3,5]
 logical(kind=iwp), external :: EQ
 
 call Get_iScalar('nSym',nSym)
@@ -58,14 +58,14 @@ if (nSym /= 1) then
       Cold(:) = Coor(:,iAt)
       Byte4 = FAtLbl(iAt)
       AMass = FMass(iAt)
-      Cnew(:) = RotVec*Cold
+      Cnew(:) = RotVec(:)*Cold(:)
       do jAt=1,nCenter
         if (Byte4 /= FAtLbl(jAt)) cycle
         if (EQ(Cnew,Coor(:,jAt))) cycle outer
       end do
       nCenter = nCenter+1
       if (nCenter > nFAtoms) call SysAbendMsg('GetFullCoord','nCenter > nFAtoms','')
-      Coor(:,nCenter) = Cnew
+      Coor(:,nCenter) = Cnew(:)
       FAtLbl(nCenter) = Byte4
       FMass(nCenter) = AMass
     end do outer
@@ -74,7 +74,5 @@ if (nSym /= 1) then
 end if
 
 if (nCenter /= nFAtoms) call SysAbendMsg('GetFullCoord','nCenter /= nFAtoms','')
-
-return
 
 end subroutine GetFullCoord

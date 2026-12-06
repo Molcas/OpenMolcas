@@ -14,8 +14,9 @@
 subroutine Get_D1A(CMO,D1A_MO,D1A_AO,nsym,nbas,nish,nash,ndens)
 
 use Index_Functions, only: iTri
-use Constants, only: Zero, One
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -55,7 +56,5 @@ do iSym=1,nSym
 end do
 call Fold2(nSym,nBas,Scr1,D1A_AO)
 call mma_deallocate(Scr1)
-
-return
 
 end subroutine Get_D1A

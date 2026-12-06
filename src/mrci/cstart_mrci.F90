@@ -62,7 +62,7 @@ if (ICPF == 1) then
     CI(IR) = GFAC*CI(IR)
   end do
   GINV = One/GFAC
-  CI(:) = GINV*CI
+  CI(:) = GINV*CI(:)
 end if
 IDFREE = 0
 IDISKD = 0
@@ -89,9 +89,7 @@ if (IREST == 0) then
   if (NNEW > 1) then
     write(u6,*) ' THE FOLLOWING REFERENCE ROOTS ARE USED AS START VECTORS:'
     write(u6,'(12(A,I2))') ' ROOTS NR ',ISTART(1),(',',ISTART(I),I=2,NNEW-1),', AND ',ISTART(NNEW)
-    if (NNEW > NRROOT) then
-      write(u6,*) ' (THE FIRST EXTRA ROOT(S) WERE INCLUDED IN ORDER TO IMPROVE CONVERGENCE)'
-    end if
+    if (NNEW > NRROOT) write(u6,*) ' (THE FIRST EXTRA ROOT(S) WERE INCLUDED IN ORDER TO IMPROVE CONVERGENCE)'
   else
     write(u6,'(A,I2,A)') ' ROOT NR ',ISTART(1),' IS USED AS START VECTOR.'
   end if
@@ -124,7 +122,5 @@ else
 end if
 NVTOT = NNEW
 NSTOT = 0
-
-return
 
 end subroutine CSTART_MRCI

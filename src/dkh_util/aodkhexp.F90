@@ -18,6 +18,7 @@ subroutine AODKHEXP(NBasis,M,MX,M0,Ep,E0,EL,ES,OL,W,TA,TB,A1,A2,O2,E2,F2,WS)
 ! W,TA,TB,A1,A2 - NBasis*NBasis
 ! O2,E2,F2 - Nbasis*Nbasis*M (M=order of DKH)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 
@@ -79,24 +80,18 @@ do Iut=1,M/2
         end if
         if (Ifodd) then
           ! skip terms do not contribute to final DKH Hamiltonian (even,upper-left)
-          if (K+Iut+Iut+Iut <= M) then
-            call DGEMM_('T','N',NBasis,NBasis,NBasis,Cof,W,NBasis,TA,NBasis,Zero,A2,NBasis)
-          end if
+          if (K+Iut+Iut+Iut <= M) call DGEMM_('T','N',NBasis,NBasis,NBasis,Cof,W,NBasis,TA,NBasis,Zero,A2,NBasis)
           call DGEMM_('N','T',NBasis,NBasis,NBasis,Cof,W,NBasis,TA,NBasis,Zero,A1,NBasis)
           ! ( 0  W)(0  O)   (0  O)( 0  W)   ( WO'+(WO')'     0       )
           ! (-W' 0)(O' 0) - (O' 0)(-W' 0) = (    0       -W'O-(W'O)' )
           !  where W'=W^{\dag} O'=O^{\dag}
           do I=1,NBasis
             do J=1,NBasis
-              if (K+Iut+Iut+Iut <= M) then
-                TB(J,I) = -A2(J,I)-A2(I,J)
-              end if
+              if (K+Iut+Iut+Iut <= M) TB(J,I) = -A2(J,I)-A2(I,J)
               TA(J,I) = A1(J,I)+A1(I,J)
             end do
           end do
-          if (K+Iut+Iut+Iut <= M) then
-            F2(:,:,K+Iut) = F2(:,:,K+Iut)+TB(:,:)
-          end if
+          if (K+Iut+Iut+Iut <= M) F2(:,:,K+Iut) = F2(:,:,K+Iut)+TB(:,:)
           E2(:,:,K+Iut) = E2(:,:,K+Iut)+TA(:,:)
         else
           call DGEMM_('N','N',NBasis,NBasis,NBasis,Cof,W,NBasis,TB,NBasis,Zero,A1,NBasis)
@@ -125,7 +120,5 @@ end do
 do I=2,M0
   EL(:,:) = EL(:,:)+E2(:,:,I)
 end do
-
-return
 
 end subroutine AODKHEXP

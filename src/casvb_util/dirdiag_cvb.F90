@@ -68,7 +68,8 @@ subroutine dirdiag_cvb(ddasonc,ddsol,ddres,ddres2upd,c,axc,sxc,share,vec,res,rhs
 !***********************************************************************
 
 use casvb_global, only: formAD, formAF
-use casvb_interfaces, only: ddasonc_sub, ddsol_sub, ddres_sub, ddres2upd_sub
+use casvb_interfaces, only: ddasonc_sub, ddres2upd_sub, ddres_sub, ddsol_sub
+use BLAS_wrappers, only: ddot_, dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -87,7 +88,6 @@ integer(kind=iwp), intent(out) :: ioptc, iter
 integer(kind=iwp) :: i, ifail, imacro, iorth, itdav, ivres, ndavvec, nroot
 real(kind=wp) :: e1, eig, eig_res, facn, resnrm
 logical(kind=iwp) :: is_converged
-real(kind=wp), external :: ddot_, dnrm2_
 
 e1 = Zero
 
@@ -187,9 +187,9 @@ outer: do imacro=1,mxiter
         if (ip >= 0) write(u6,formAD) ' Converged ... residual norm:',resnrm
       else
         if (ip >= 2) then
-          write(u6,'(a)') ' '
+          write(u6,'(a)')
           write(u6,formAD) ' Residual norm:',resnrm
-          write(u6,'(a)') ' '
+          write(u6,'(a)')
         end if
       end if
       if ((ip >= 3) .or. ((n <= 100) .and. (ip == 2))) then
@@ -224,7 +224,5 @@ fx = eig+corenrg
 ! Prepare for restart:
 nvguess = 0
 nvrestart = itdav
-
-return
 
 end subroutine dirdiag_cvb

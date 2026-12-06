@@ -31,6 +31,4 @@ do I=1,K_Lap
 end do
 SumLeg = Dum
 
-return
-
 end function SumLeg

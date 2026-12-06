@@ -17,6 +17,7 @@ use OneDat, only: sNoNuc, sNoOri
 use Cntrl, only: LuTDM, NrNATO, nState
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NBASF, NBMX, NBSQ, NBST, NBTRI, NTDMZZ
+use BLAS_wrappers, only: ddot_, dgemm_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -31,7 +32,6 @@ character(len=14) :: FNAME
 character(len=8) :: KNUM, LABEL
 real(kind=wp), allocatable :: EIG(:), SCR(:), SZZ(:), VEC(:), VEC2(:)
 integer(kind=iwp), external :: ISFREEUNIT
-real(kind=wp), external :: DDOT_
 
 ! ALLOCATE WORKSPACE AREAS.
 NSZZ = NBTRI
@@ -194,7 +194,5 @@ call mma_deallocate(VEC)
 call mma_deallocate(VEC2)
 call mma_deallocate(SCR)
 call mma_deallocate(EIG)
-
-return
 
 end subroutine NATORB_RASSI

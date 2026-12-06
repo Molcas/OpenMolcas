@@ -33,6 +33,8 @@ subroutine MinDns(Dens,mBT,NumD,XCff,ltXCff,nD)
 !***********************************************************************
 
 use InfSCF, only: iDisk, iPsLst, Iter, MapDns, MxIter, nBT
+use Rank0_Sync, only: Rank0_Active, Rank0_Bcast
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -50,9 +52,8 @@ integer(kind=iwp) :: i
 #endif
 real(kind=wp) :: BVec(MxIter,2)
 real(kind=wp), allocatable :: AMat(:,:,:)
-real(kind=wp), allocatable, target :: DRow(:,:), DCol(:,:)
-real(kind=wp), pointer :: pDR(:,:), pDC(:,:)
-real(kind=wp), external :: DDot_
+real(kind=wp), allocatable, target :: DCol(:,:), DRow(:,:)
+real(kind=wp), pointer :: pDC(:,:), pDR(:,:)
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -135,6 +136,11 @@ do iD=1,nD
 
 end do ! iD
 
+! Parallel runs: RmLDep is a rank-local diagonalization of a nearly singular matrix (the densities hardly differ
+! close to convergence), so the coefficients can differ between the processes. The minimized density difference
+! enters the distributed two-electron Fock build: use rank 0's coefficients on all processes.
+if (Rank0_Active()) call Rank0_Bcast(XCff)
+
 ! Construct minimized density
 do iMat=iter-1,iStart,-1
 
@@ -156,5 +162,4 @@ call mma_deallocate(AMat)
 call mma_deallocate(DCol)
 call mma_deallocate(DRow)
 
-#undef _DEBUGPRINT_
 end subroutine MinDns

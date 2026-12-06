@@ -26,6 +26,8 @@ subroutine C2DIIS(q,nInter,nIter,dq,H,g,error,B,RHS,Scrt1,nScrt1,nFix,iP)
 
 use Index_Functions, only: iTri
 use Slapaf_Info, only: iOptC
+use BLAS_wrappers, only: ddot_
+use LAPACK_wrappers, only: dpotrf_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Five, Ten
 use Definitions, only: wp, iwp, u6
@@ -40,7 +42,6 @@ integer(kind=iwp) :: i, ii, iIter, iOff, iRc, iSave, iVec, iVec_old, j, MaxWdw, 
 real(kind=wp) :: Alpha, c2_new, c2_old, ee_new, ee_old, Err1, Err2, t1, t2, ThrCff, Thrhld, ThrLdp
 logical(kind=iwp) :: Fail
 real(kind=wp), allocatable :: A(:,:)
-real(kind=wp), external :: DDot_
 
 Error(:,:) = Zero
 
@@ -145,7 +146,7 @@ MaxWdw = max(3,(nInter-nFix)/2)
 MinWdw = min(5,MaxWdw)
 mIter = min(nIter,MinWdw)
 iOff = max(0,nIter-mIter)
-Thrhld = 0.1D-13
+Thrhld = 0.1e-13_wp
 ThrCff = (Two*Ten)**2
 ThrLdp = Ten**3
 do i=1,mIter
@@ -192,8 +193,8 @@ call RecPrt(' Eigenvectors',' ',Scrt1,mIter,mIter)
 
 ! Select a vector.
 
-ee_old = 1.0D+72
-c2_old = 1.0D+72
+ee_old = 1.0e72_wp
+c2_old = 1.0e72_wp
 iVec_old = -99999999
 do iVec=1,mIter
 # ifdef _DEBUGPRINT_
@@ -250,7 +251,7 @@ do iVec=1,mIter
 #   endif
     t1 = abs(Scrt1(iVec_old*mIter))/sqrt(c2_old)
     t2 = abs(Scrt1(iVec*mIter))/sqrt(c2_new)
-    if (t2 > t1*1.2d0) then
+    if (t2 > t1*1.2_wp) then
       ! New vector much better relative weight.
       c2_old = c2_new
       ee_old = ee_new
@@ -258,7 +259,7 @@ do iVec=1,mIter
 #     ifdef _DEBUGPRINT_
       write(u6,*) 'New vector much better relative weight',iVec_old
 #     endif
-    else if (t2*1.2d0 < t1) then
+    else if (t2*1.2_wp < t1) then
       ! Vectors are close in relative weight too!
       ! Select on eigenvalue only
 #     ifdef _DEBUGPRINT_

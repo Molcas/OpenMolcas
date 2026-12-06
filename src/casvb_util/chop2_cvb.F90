@@ -38,6 +38,4 @@ nvb_alloc = max(nvb_cvb(kbasiscvb),nvb_cvb(kbasis),mxnvb)
 call mma_allocate(cvb,nvb_alloc,label='cvb')
 cvb(:) = Zero
 
-return
-
 end subroutine chop2_cvb

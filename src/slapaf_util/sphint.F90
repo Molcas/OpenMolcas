@@ -19,8 +19,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nCent
 real(kind=wp), intent(in) :: xyz(3,nCent), OfRef(3,nCent)
-real(kind=wp), intent(out) :: RR0, Bf(3,nCent)
 logical(kind=iwp), intent(in) :: lOR, l_Write, ldB
+real(kind=wp), intent(out) :: RR0, Bf(3,nCent)
 character(len=8), intent(in) :: Label
 real(kind=wp), intent(inout) :: dBf(3,nCent,3,nCent)
 integer(kind=iwp) :: iCar, iCent, ixyz, jCent, jxyz
@@ -117,7 +117,5 @@ if (ldB) then
 end if
 
 call mma_deallocate(xyz_0)
-
-return
 
 end subroutine SphInt

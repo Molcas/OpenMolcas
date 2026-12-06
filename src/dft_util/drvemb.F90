@@ -42,6 +42,7 @@ subroutine DrvEMB(nh1,KSDFT,Do_Grad,Grad,nGrad,DFTFOCK)
 
 use OFembed, only: dFMD, Energy_NAD, Func_A, Func_AB, Func_B, NDSD, OFE_first, V_emb, V_Nuc_AB, V_Nuc_BA, Xsigma
 use nq_Info, only: Dens_I
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
@@ -56,10 +57,10 @@ logical(kind=iwp), intent(in) :: Do_Grad
 real(kind=wp), intent(inout) :: Grad(nGrad)
 character(len=4), intent(in) :: DFTFOCK
 integer(kind=iwp) :: i, iSpin, j, kSpin, nD, nFckDim
-real(kind=wp) :: d_Alpha, d_Beta, DSpn, DTot, Ec_A, Fact, Fact_, Fakt_, Func_A_TF, Func_B_TF, tmp, xElAB, Vxc_ref(2)
+real(kind=wp) :: d_Alpha, d_Beta, DSpn, DTot, Ec_A, Fact, Fact_, Fakt_, Func_A_TF, Func_B_TF, tmp, Vxc_ref(2), xElAB
 logical(kind=iwp) :: is_rhoA_on_file
 real(kind=wp), allocatable :: D_DS(:,:), F_DFT(:,:), Fcorr(:,:), TmpA(:)
-real(kind=wp), external :: dDot_, Xlambda
+real(kind=wp), external :: Xlambda
 #ifdef _NOT_USED_
 integer(kind=iwp) :: nDens
 real(kind=wp) :: Func_AB_TF, TF_NAD, V_emb_x, V_emb_x_ref, Xint_Ts_A, Xint_Ts_AB, Xint_Ts_NAD, Xnorm, Ynorm
@@ -86,7 +87,7 @@ if (.not. OFE_first) then
   call mma_allocate(TmpA,nh1,Label='TmpA')
   call Get_dArray('Nuc Potential',TmpA,nh1)
   ! Subtract V_nuc_B
-  Vemb(:) = Vemb-TmpA
+  Vemb(:) = Vemb(:)-TmpA(:)
   ! Calculate nonelectr. V_emb with current Density
   Ynorm = dDot_(nh1,D1ao_y,1,D1ao_y,1)
   V_emb_x = dDot_(nh1,Vemb,1,D1ao_y,1)
@@ -191,10 +192,9 @@ call Get_dArray_chk('D1ao',D_DS(:,3),nh1)
 !call RecPrt('D1ao',' ',D_DS(:,3),nh1,1)
 
 call Get_iScalar('Multiplicity',iSpin)
-if ((iSpin == 1) .and. (kSpin /= 1) .and. OFE_first) then
+if ((iSpin == 1) .and. (kSpin /= 1) .and. OFE_first) &
   call WarningMessage(0,'Non-singlet environment perturbation on singlet state!;'// &
                       'Spin-components of the OFE potential will be averaged.')
-end if
 
 ! Get the spin density matrix of A
 
@@ -328,13 +328,15 @@ call NameRun('AUXRFIL')  ! switch RUNFILE name
 call mma_allocate(TmpA,nh1,Label='TmpA')
 call Get_dArray('Nuc Potential',TmpA,nh1)
 
-Fact = Two ! because Dmat has been scaled by half
-if (kSpin /= 1) Fact = One
+! nFckDim = 1 only if both A and B are spin compensated: then the
+! alpha and beta densities are equal (Dmat scaled by half)
+Fact = One
+if (nFckDim == 1) Fact = Two
 Fact_ = Fact
 
 V_emb = Fact*dDot_(nh1,F_DFT(:,1),1,D_DS(:,3),1)
 V_Nuc_AB = Fact*dDot_(nh1,TmpA,1,D_DS(:,3),1)
-if (kSpin /= 1) then
+if (nFckDim == 2) then
   V_emb = V_emb+Fact*dDot_(nh1,F_DFT(:,2),1,D_DS(:,4),1)
   V_Nuc_AB = V_Nuc_AB+Fact*dDot_(nh1,TmpA,1,D_DS(:,4),1)
 end if
@@ -350,7 +352,7 @@ if ((iSpin == 1) .and. (kSpin /= 1)) then
 end if
 
 do i=1,nFckDim
-  F_DFT(:,i) = F_DFT(:,i)+TmpA
+  F_DFT(:,i) = F_DFT(:,i)+TmpA(:)
   Vxc_ref(i) = Fact*dDot_(nh1,F_DFT(:,i),1,D_DS(:,i+2),1)
 end do
 
@@ -362,9 +364,7 @@ call NameRun('#Pop')  ! switch back RUNFILE name
 
 call Get_dArray('Nuc Potential',TmpA,nh1)
 V_Nuc_BA = Fact_*(dDot_(nh1,TmpA,1,D_DS(:,1),1)-dDot_(nh1,TmpA,1,D_DS(:,3),1))
-if (kSpin /= 1) then
-  V_Nuc_BA = V_Nuc_BA+Fact_*(dDot_(nh1,TmpA,1,D_DS(:,2),1)-dDot_(nh1,TmpA,1,D_DS(:,4),1))
-end if
+if (Fact_ == One) V_Nuc_BA = V_Nuc_BA+Fact_*(dDot_(nh1,TmpA,1,D_DS(:,2),1)-dDot_(nh1,TmpA,1,D_DS(:,4),1))
 
 call mma_deallocate(TmpA)
 
@@ -384,7 +384,5 @@ write(u6,'(a,f22.16)') ' NAD DFT Energy :',Energy_NAD
 call mma_deallocate(F_DFT)
 call mma_deallocate(D_DS)
 call Free_iSD()
-
-return
 
 end subroutine DrvEMB

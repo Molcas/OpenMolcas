@@ -12,17 +12,18 @@
 subroutine OEISG(REL,SREL,TREL,UREL,ZETA,ZN,NSYM,NBAS1,unrel,tnrel,hcorr,iprint,VEXTT,PVPT,EVN1,RE1R,AUXI,W1W1,iScratch,ScratchZ, &
                  ScratchSQ,Scratch)
 
+use Index_Functions, only: nTri_Elem
 use Constants, only: One, Two, Eight, Half, Pi
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: NSYM, NBAS1, iprint
-real(kind=wp), intent(out) :: REL(nBAS1*(nBAS1+1)/2), SREL(nBAS1*(nBAS1+1)/2), TREL(nBAS1*(nBAS1+1)/2), UREL(nBAS1*(nBAS1+1)/2), &
-                              unrel(nBAS1*(nBAS1+1)/2), tnrel(nBAS1*(nBAS1+1)/2), hcorr(nBAS1*(nBAS1+1)/2), VEXTT(*), PVPT(*), &
+real(kind=wp), intent(out) :: REL(nTri_Elem(nBAS1)), SREL(nTri_Elem(nBAS1)), TREL(nTri_Elem(nBAS1)), UREL(nTri_Elem(nBAS1)), &
+                              unrel(nTri_Elem(nBAS1)), tnrel(nTri_Elem(nBAS1)), hcorr(nTri_Elem(nBAS1)), VEXTT(*), PVPT(*), &
                               EVN1(NBAS1,NBAS1), RE1R(NBAS1,NBAS1), AUXI(NBAS1,NBAS1), W1W1(NBAS1,NBAS1), &
-                              ScratchZ(nBAS1*(nBAS1+1)/2,3), ScratchSQ(NBAS1*NBAS1,5), Scratch(NBAS1,5)
-integer(kind=iwp), intent(out) :: iScratch(NBAS1*(NBAS1+1)/2)
+                              ScratchZ(nTri_Elem(nBAS1),3), ScratchSQ(NBAS1*NBAS1,5), Scratch(NBAS1,5)
 real(kind=wp), intent(in) :: ZETA(nBAS1), ZN
+integer(kind=iwp), intent(out) :: iScratch(nTri_Elem(NBAS1))
 integer(kind=iwp) :: I, I1, I2, I3, IJ, IM1, iparm, J, J1, J2, J3, L, NBSZ, np, NPQ, NPQ1, NPQ2, NQ
 real(kind=wp) :: facto(16), TERM1, TERM2, VP, VPQ, VPQ1, VPQM2, VPQP2, VQ, W_P, WQ, ZP, ZPQ, ZQ
 real(kind=wp), parameter :: SQRT8PI = sqrt(Eight/Pi)
@@ -122,7 +123,7 @@ end do
 
 ! CONVERT TO RELATIVISTIC INTEGRALS
 
-NBSZ = NBAS1*(NBAS1+1)/2
+NBSZ = nTri_Elem(NBAS1)
 !  OVERLAP  POTENTIAL  KIN.ENERGY  PVP  MULT  BU  P  G  EIG  SINV  REVT  AUX  OVE  EW  E  AA  RR  TT
 call AT34R(NBAS1,NBSZ,ZN,SREL,UREL,TREL,REL,iScratch,ScratchZ(:,1),ScratchZ(:,1),ScratchZ(:,3),ScratchSQ(:,1),ScratchSQ(:,2), &
            ScratchSQ(:,3),ScratchSQ(:,4),ScratchSQ(:,5),Scratch(:,1),Scratch(:,2),Scratch(:,3),Scratch(:,4),Scratch(:,5),iprint, &
@@ -134,17 +135,17 @@ if (iprint >= 10) then
   write(u6,*) ' matrices'
   write(u6,*) l,nbas1
   write(u6,*) ' srel'
-  write(u6,12) (srel(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) srel(:)
   write(u6,*) ' trel'
-  write(u6,12) (trel(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) trel(:)
   write(u6,*) ' urel'
-  write(u6,12) (urel(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) urel(:)
   write(u6,*) ' tnrel'
-  write(u6,12) (tnrel(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) tnrel(:)
   write(u6,*) ' unrel'
-  write(u6,12) (unrel(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) unrel(:)
   write(u6,*) ' rel'
-  write(u6,12) (rel(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) rel(:)
 end if
 ij = 0
 do i=1,nbas1
@@ -158,10 +159,8 @@ end do
 if (iprint >= 20) then
   write(u6,*) ' full correction metrix'
   write(u6,*) l,nbas1
-  write(u6,12) (hcorr(j),j=1,(nbas1*(nbas1+1))/2)
+  write(u6,12) hcorr(:)
 end if
-
-return
 
 12 format(4f18.14)
 

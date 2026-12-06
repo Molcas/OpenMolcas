@@ -9,6 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) 2019, Oskar Weser                                      *
+!               2026, Roland Lindh                                     *
 !***********************************************************************
 
 module sorting
@@ -18,11 +19,11 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-#include "compiler_features.h"
-public :: algorithms, argsort, bubble_sort_trsh, sort, swap, tAlgorithm
-#ifndef INTERNAL_PROC_ARG
-public :: compare_int_t
-#endif
+public :: algorithms, argsort, bubble_sort_trsh, compare_int_t, sort, swap, tAlgorithm
+
+! When to switch to naive sort, which scales with n^2,
+! but requires less overhead.
+integer(kind=iwp), parameter :: bubble_sort_trsh = 20
 
 ! TODO: Should be changed to default construction in the future.
 ! As of July 2019 the Sun and PGI compiler have problems.
@@ -35,10 +36,6 @@ type :: tAlgorithm
   integer(kind=iwp) :: val
 end type
 type(tAlgorithm), parameter :: default_algorithm = tAlgorithm(algorithms%mergesort)
-
-! When to switch to naive sort, which scales with n^2,
-! but requires less overhead.
-integer(kind=iwp), parameter :: bubble_sort_trsh = 20
 
 ! Should be an abstract interface
 interface
@@ -87,102 +84,45 @@ interface argsort
   module procedure :: I1D_argsort, R1D_argsort
 end interface
 
-#ifndef INTERNAL_PROC_ARG
-integer(kind=iwp), pointer :: mod_iV(:)
-real(kind=wp), pointer :: mod_rV(:)
-procedure(compare_int_t), pointer :: mod_comp_int
-procedure(compare_real_t), pointer :: mod_comp_real
-#endif
-
 interface swap
   module procedure :: i_swap, r_swap
 end interface
 
 contains
 
-#ifndef INTERNAL_PROC_ARG
-pure function my_compare_iV(x,y)
-  logical(kind=iwp) :: my_compare_iV
-  integer(kind=iwp), intent(in) :: x, y
-  my_compare_iV = mod_comp_int(mod_iV(x),mod_iV(y))
-end function my_compare_iV
-
-pure function my_compare_rV(x,y)
-  logical(kind=iwp) :: my_compare_rV
-  integer(kind=iwp), intent(in) :: x, y
-  my_compare_rV = mod_comp_real(mod_rV(x),mod_rV(y))
-end function my_compare_rV
-#endif
-
 function I1D_argsort(V,compare,algorithm) result(idx)
 
-  integer(kind=iwp), target, intent(inout) :: V(:)
+  integer(kind=iwp), intent(in) :: V(:)
   procedure(compare_int_t) :: compare
   type(tAlgorithm), intent(in), optional :: algorithm
-  integer(kind=iwp) :: idx(size(V))
-  type(tAlgorithm) :: algorithm_
-  integer(kind=iwp) :: i
+  integer(kind=iwp) :: i, idx(size(V))
 
-  if (present(algorithm)) then
-    algorithm_ = algorithm
-  else
-    algorithm_ = default_algorithm
-  end if
+  idx(:) = [(i,i=1,size(idx))]
 
-  idx = [(i,i=1,size(idx))]
-
-# ifdef INTERNAL_PROC_ARG
-  call sort(idx,my_compare,algorithm_)
-# else
-  mod_iV => V
-  mod_comp_int => compare
-  call sort(idx,my_compare_iV,algorithm_)
-# endif
-
-# ifdef INTERNAL_PROC_ARG
-  contains
-  pure function my_compare(x,y)
-    logical(kind=iwp) :: my_compare
-    integer(kind=iwp), intent(in) :: x, y
-    my_compare = compare(V(x),V(y))
-  end function my_compare
-# endif
+  select case (algorithm_val(algorithm))
+    case (algorithms%mergesort)
+      call mergesort_iV(idx,compare,V)
+    case (algorithms%quicksort)
+      call quicksort_iV(idx,compare,V)
+  end select
 
 end function I1D_argsort
 
 function R1D_argsort(V,compare,algorithm) result(idx)
 
-  real(kind=wp), target, intent(inout) :: V(:)
+  real(kind=wp), intent(in) :: V(:)
   procedure(compare_real_t) :: compare
   type(tAlgorithm), intent(in), optional :: algorithm
-  integer(kind=iwp) :: idx(size(V))
-  type(tAlgorithm) :: algorithm_
-  integer(kind=iwp) :: i
+  integer(kind=iwp) :: i, idx(size(V))
 
-  if (present(algorithm)) then
-    algorithm_ = algorithm
-  else
-    algorithm_ = default_algorithm
-  end if
+  idx(:) = [(i,i=1,size(idx))]
 
-  idx = [(i,i=1,size(idx))]
-
-# ifdef INTERNAL_PROC_ARG
-  call sort(idx,my_compare,algorithm_)
-# else
-  mod_rV => V
-  mod_comp_real => compare
-  call sort(idx,my_compare_rV,algorithm_)
-# endif
-
-# ifdef INTERNAL_PROC_ARG
-  contains
-  pure function my_compare(x,y)
-    logical(kind=iwp) :: my_compare
-    integer(kind=iwp), intent(in) :: x, y
-    my_compare = compare(V(x),V(y))
-  end function my_compare
-# endif
+  select case (algorithm_val(algorithm))
+    case (algorithms%mergesort)
+      call mergesort_rV(idx,compare,V)
+    case (algorithms%quicksort)
+      call quicksort_rV(idx,compare,V)
+  end select
 
 end function R1D_argsort
 
@@ -212,15 +152,18 @@ end function R1D_argsort
 !>  integer(kind=iwp) :: col_idx(lbound(matrix, 2):ubound(matrix, 2))
 !>  col_idx = [(i, i = lbound(col_idx, 1), ubound(col_idx, 1))]
 !>  call sort(col_idx, col_sum)
-!>
-!>  contains
-!>
+!> \endcode
+!> with a module procedure (matrix being module data of its module)
+!> \code{.unparsed}
 !>   pure function col_sum(i, j)
 !>     logical(kind=iwp) :: col_sum
 !>     integer(kind=iwp), intent(in) :: i, j
 !>     col_sum = sum(abs(matrix(:, i))) <= sum(abs(matrix(:, j)))
 !>   end function col_sum
 !> \endcode
+!> Do not pass an internal procedure as compare: the compilers implement
+!> that with a trampoline on the stack, which needs an executable stack
+!> and fails under AddressSanitizer (use-after-return detection).
 !> If you want to change the sorting algorithm, you can do so on the fly.
 !> The default is always a stable sorting algorithm.
 !> \code{.unparsed}
@@ -236,15 +179,8 @@ subroutine sort(V,compare,algorithm)
   integer(kind=iwp), intent(inout) :: V(:)
   procedure(compare_int_t) :: compare
   type(tAlgorithm), intent(in), optional :: algorithm
-  type(tAlgorithm) :: algorithm_
 
-  if (present(algorithm)) then
-    algorithm_ = algorithm
-  else
-    algorithm_ = default_algorithm
-  end if
-
-  select case (algorithm_%val)
+  select case (algorithm_val(algorithm))
     case (algorithms%mergesort)
       call mergesort(V,compare)
     case (algorithms%quicksort)
@@ -253,19 +189,19 @@ subroutine sort(V,compare,algorithm)
 
 end subroutine sort
 
-subroutine bubble_sort(V,compare)
+!> The value of the optional algorithm (default_algorithm if absent)
+function algorithm_val(algorithm) result(val)
 
-  integer(kind=iwp), intent(inout) :: V(:)
-  procedure(compare_int_t) :: compare
-  integer(kind=iwp) :: n, i
+  type(tAlgorithm), intent(in), optional :: algorithm
+  integer(kind=iwp) :: val
 
-  do n=size(V),2,-1
-    do i=1,size(V)-1
-      if (.not. compare(V(i),V(i+1))) call swap(V(i),V(i+1))
-    end do
-  end do
+  if (present(algorithm)) then
+    val = algorithm%val
+  else
+    val = default_algorithm%val
+  end if
 
-end subroutine bubble_sort
+end function algorithm_val
 
 subroutine i_swap(a,b)
 
@@ -289,123 +225,29 @@ subroutine r_swap(a,b)
 
 end subroutine r_swap
 
-!> @brief
-!>   Merge two sorted arrays into sorted array.
-!>
-!> @author Oskar Weser
-!>
-!> @details
-!> A and B are in-parameters and C is an out-parameter, if
-!> non overlapping memory is used.
-!> Either A or B is allowed to overlap with the second half
-!> of the output array C.
-!>
-!> @param[in,out] A Sorted 1D-array to be merged.
-!> @param[in,out] B Sorted 1D-array to be merged.
-!> @param[in,out] C Merged and sorted 1D-array.
-!> @param[in] compare A logical pure function of two integer arguments.
-subroutine merge_(A,B,C,compare)
+! The sorting engine (sorting_template.fh): for sort, comparing the elements
+! of the array, and for argsort, comparing the elements of an integer or
+! real key array V at the indices being sorted
 
-  ! The target attribute is there to prevent the compiler from
-  ! assuming non overlapping memory.
-  ! FIXME: Overlapping memory with non-intent(in) arguments is forbidden
-  integer(kind=iwp), target, intent(inout) :: A(:), B(:), C(:)
-  procedure(compare_int_t) :: compare
-  integer(kind=iwp) :: i, j, k
+#define _SUFFIX_
+#define _CMP_TYPE_ compare_int_t
+#define _K_
+#define _KEY_ARG_
+#define _KEY_DECL_
+#include "sorting_template.fh"
 
-  if (size(A)+size(B) > size(C)) call Abend()
+#define _SUFFIX_ _iV
+#define _CMP_TYPE_ compare_int_t
+#define _K_ V
+#define _KEY_ARG_ ,V
+#define _KEY_DECL_ integer(kind=iwp), intent(in) :: V(:)
+#include "sorting_template.fh"
 
-  i = 1
-  j = 1
-  do k=1,size(C)
-    if ((i <= size(A)) .and. (j <= size(B))) then
-      if (compare(A(i),B(j))) then
-        C(k) = A(i)
-        i = i+1
-      else
-        C(k) = B(j)
-        j = j+1
-      end if
-    else if (i <= size(A)) then
-      C(k) = A(i)
-      i = i+1
-    else if (j <= size(B)) then
-      C(k) = B(j)
-      j = j+1
-    end if
-  end do
-
-end subroutine merge_
-
-recursive subroutine mergesort(A,compare)
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-
-  integer(kind=iwp), intent(inout) :: A(:)
-  procedure(compare_int_t) :: compare
-  integer(kind=iwp) :: half
-  integer(kind=iwp), allocatable :: work(:)
-
-  half = (size(A)-1)/2+1
-  call mma_allocate(work,half,label='work')
-  call mergesort_work(A,compare,work)
-  call mma_deallocate(work)
-
-end subroutine mergesort
-
-recursive subroutine mergesort_work(A,compare,work)
-
-  integer(kind=iwp), intent(inout) :: A(:)
-  procedure(compare_int_t) :: compare
-  integer(kind=iwp), intent(inout) :: work(:)
-  integer(kind=iwp) :: half
-
-  half = (size(A)-1)/2+1
-  if (size(A) < 2) then
-    !continue
-  else if (size(A) == 2) then
-    call bubble_sort(A,compare)
-  else
-    call mergesort_work(A(:half),compare,work)
-    call mergesort_work(A(half+1:),compare,work)
-    if (.not. compare(A(half),A(half+1))) then
-      work(:half) = A(:half)
-      call merge_(work(:half),A(half+1:),A,compare)
-    end if
-  end if
-
-end subroutine mergesort_work
-
-recursive subroutine quicksort(idx,compare)
-
-  integer(kind=iwp), intent(inout) :: idx(:)
-  procedure(compare_int_t) :: compare
-  integer(kind=iwp) :: i, j, pivot
-
-  if (size(idx) > bubble_sort_trsh) then
-    i = 1
-    j = size(idx)
-    pivot = idx((j-i)/2+1)
-
-    do
-      do while (.not. compare(idx(i),pivot))
-        i = i+1
-      end do
-      do while (.not. compare(pivot,idx(j)))
-        j = j-1
-      end do
-      if (i >= j) exit
-      call swap(idx(i),idx(j))
-      i = i+1
-      j = j-1
-    end do
-
-    if (i > 2) call quicksort(idx(:i-1),compare)
-    if (j < size(idx)-1) call quicksort(idx(j+1:),compare)
-  else
-    call bubble_sort(idx,compare)
-  end if
-
-end subroutine quicksort
+#define _SUFFIX_ _rV
+#define _CMP_TYPE_ compare_real_t
+#define _K_ V
+#define _KEY_ARG_ ,V
+#define _KEY_DECL_ real(kind=wp), intent(in) :: V(:)
+#include "sorting_template.fh"
 
 end module sorting

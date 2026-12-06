@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_CompVec(Diag,xInt,VecK,QDiag,Wrk,lWrk,iSym,iPass)
-!
 ! Purpose: compute vectors from decomposition of the qualified
 !          diagonal integral block. VecK contains the nQual(iSym)
 !          vectors from that decomposition. xInt contains the
@@ -19,7 +18,7 @@ subroutine Cho_CompVec(Diag,xInt,VecK,QDiag,Wrk,lWrk,iSym,iPass)
 !          routine. QDiag contains the qualified diagonals.
 
 use Cholesky, only: Cho_DiaChk, iiBstR, IndRed, INF_PROGRESS, IPRINT, LuPri, nnBstR, nnZTot, nQual, NumCho, NumChT, Tol_DiaChk
-use Constants, only: One, Zero
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none

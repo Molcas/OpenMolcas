@@ -204,6 +204,4 @@ select case (save_mode)
     call Abend()
 end select
 
-return
-
 end subroutine Ini_David

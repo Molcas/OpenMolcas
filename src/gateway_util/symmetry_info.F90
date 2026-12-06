@@ -13,7 +13,9 @@
 
 module Symmetry_Info
 
-use Definitions, only: iwp
+use fortran_strings, only: char_array, str
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 private
@@ -53,12 +55,6 @@ contains
 !***********************************************************************
 
 subroutine Symmetry_Info_Dmp()
-
-  use fortran_strings, only: char_array
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp) :: i, j, lcDmp, liDmp
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -137,13 +133,7 @@ end subroutine Symmetry_Info_Dmp
 
 subroutine Symmetry_Info_Get()
 
-  use fortran_strings, only: str
-  use stdalloc, only: mma_allocate, mma_deallocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
-
-  integer(kind=iwp) :: i, j, liDmp, lcDmp
+  integer(kind=iwp) :: i, j, lcDmp, liDmp
   logical(kind=iwp) :: Found
   integer(kind=iwp), allocatable :: iDmp(:)
   character, allocatable :: cDmp(:)
@@ -216,8 +206,6 @@ end subroutine Symmetry_Info_Get
 
 subroutine Symmetry_Info_Free()
 
-  use stdalloc, only: mma_deallocate
-
   if (.not. allocated(iChBas)) return
   call mma_deallocate(iChBas)
   MxFnc = 0
@@ -228,8 +216,6 @@ end subroutine Symmetry_Info_Free
 !***********************************************************************
 
 subroutine Symmetry_Info_Setup(nOper,Oper,iAng)
-
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: nOper, iAng
   character(len=3), intent(in) :: Oper(3)
@@ -297,10 +283,7 @@ end subroutine Symmetry_Info_Setup
 
 subroutine Symmetry_Info_Set(iAng)
 
-  use stdalloc, only: mma_allocate
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
+  use Index_Functions, only: nTri3_Elem1
 
   integer(kind=iwp), intent(in) :: iAng
   integer(kind=iwp) :: i, iIrrep, iSymX, iSymY, iSymZ, ix, ixyz, iy, iyMax, iz, jIrrep, jx, jxyz, jy, jz, lxyz
@@ -324,7 +307,7 @@ subroutine Symmetry_Info_Set(iAng)
   iChCar(2) = iSymY
   iChCar(3) = iSymZ
 
-  MxFnc = (iAng+1)*(iAng+2)*(iAng+3)/6
+  MxFnc = nTri3_Elem1(iAng)
   call mma_allocate(iChBas,MxFnc,Label='iChBas')
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Symmetry_Info_Set:'
@@ -383,8 +366,6 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
   !             September '91                                          *
   !*********************************************************************
 
-  use Definitions, only: u6
-
   integer(kind=iwp), intent(in) :: nIrrep, iOper(nIrrep)
   integer(kind=iwp), intent(out) :: outChTbl(1:8,1:8) ! ugly dimensions change to 0:7!
   integer(kind=iwp) :: i, i1, ia, ib, iCh, iFnc, iIrrep, iRot, iSigma = 1, iSub, iTest(8), ix, iy, iz, j, jIrrep, jx, jy, jz
@@ -403,11 +384,11 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
   !*********************************************************************
   !                                                                    *
   if (nIrrep == 1) then
-    SymLab = 'C1 '
+    SymLab = 'C1'
     iSigma = 1
   else if (nIrrep == 2) then
     if (iOper(2) == 7) then
-      SymLab = 'Ci '
+      SymLab = 'Ci'
       iSigma = 1
     else if ((iOper(2) == 1) .or. (iOper(2) == 2) .or. (iOper(2) == 4)) then
       SymLab = 'Cs'
@@ -426,7 +407,7 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
         if ((iOper(i) == 1) .or. (iOper(i) == 2) .or. (iOper(i) == 4)) Rot = .false.
       end do
       if (Rot) then
-        SymLab = 'D2 '
+        SymLab = 'D2'
         iSigma = 2
       else
         SymLab = 'C2v'
@@ -634,7 +615,6 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  return
 
 end subroutine ChTab
 

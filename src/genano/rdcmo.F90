@@ -21,20 +21,21 @@
 
 subroutine RdCmo()
 
-use Genano_globals, only: kSet, nSym, nBas, kRfSet, isUHF, wSet, Ssym, Cmo, Occ, Cmo2, Occ2, Eps, lftdeg, rydgen, BasName
+use Genano_globals, only: BasName, Cmo, Cmo2, Eps, isUHF, kRfSet, kSet, lftdeg, nBas, nSym, Occ, Occ2, rydgen, Ssym, wSet
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
 implicit none
-real(kind=wp), parameter :: log1e3 = log(1.0e3_wp)
 integer(kind=iwp) :: i, iComp, iDummy(1), iErr, indx, iOpt, iOrb, irc, iSym, iSymOne, iWFtype, Lu_, Lu_One, nCmo, nDim
 real(kind=wp) :: Dummy(1), eps0, eta
 character(len=72) :: line
 character(len=8) :: Label
-character(len=6) :: OneInt, NatOrb, RunFile
+character(len=6) :: NatOrb, OneInt, RunFile
+real(kind=wp), parameter :: log1e3 = log(1.0e3_wp)
 
 if (isUHF == 1) then
   call dCopy_(size(Cmo2),Cmo2,1,Cmo,1)
@@ -149,9 +150,7 @@ if (rydgen) then
   indx = 1
   do iSym=1,nSym
     do iOrb=1,nBas(iSym)
-      if (Occ(indx) < 1.0e-2_wp) then
-        eps0 = min(eps0,Eps(indx))
-      end if
+      if (Occ(indx) < 1.0e-2_wp) eps0 = min(eps0,Eps(indx))
       indx = indx+1
     end do
   end do
@@ -174,7 +173,5 @@ if (rydgen) then
 end if
 !-----------------------------------------------------------------------
 call NameRun('#Pop')
-
-return
 
 end subroutine RdCmo

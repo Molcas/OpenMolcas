@@ -73,6 +73,4 @@ else if (ich == 4) then
 end if
 !write(u6,*) 'end  trans '
 
-return
-
 end subroutine trans_amfi

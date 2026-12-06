@@ -32,6 +32,7 @@ subroutine Acore(iang,la,ishll,nordop,TC,A,Array,narr,Alpha,nalpha,fa1,fa2,jfgra
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: Shells
 use Her_RW, only: HerR, HerW, iHerR, iHerW
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
@@ -44,7 +45,6 @@ real(kind=wp), intent(inout) :: fa2(*)
 logical(kind=iwp), intent(in) :: jfgrad(3), jfhess(4,3,4,3), debug
 integer(kind=iwp) :: i, iGamma, ip, ipA, ipAxyz, ipCxyz, ipK1, ipP1, ipQ1, ipRxyz, ipV, ipZ1, ipZI1, iStrt, n, nExpi, nHer, nVecAC
 logical(kind=iwp) :: ABeq(3)
-real(kind=wp), external :: DNrm2_
 
 nExpi = Shells(iShll)%nExp
 ip = 1
@@ -63,8 +63,8 @@ end if
 
 ! Calculate Effective center and exponent for <A|core>
 
-call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Exp)
-call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Expn)
+call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
 ! Calculate Overlap <A|core> and derivative <A'|core>
 
@@ -103,12 +103,10 @@ end if
 call Assmbl(Array(ipQ1),Array(ipAxyz),la+ld,Array(ipRxyz),nOrdOp,Array(ipCxyz),iAng,nAlpha*nExpi,HerW(iHerW(nHer)),nHer)
 iStrt = ipA
 do iGamma=1,nExpi
-  Array(iStrt:iStrt+nAlpha-1) = Alpha
+  Array(iStrt:iStrt+nAlpha-1) = Alpha(:)
   iStrt = iStrt+nAlpha
 end do
-if (debug) then
-  write(u6,*) ' Array(ipA)=',DNrm2_(nAlpha*nExpi,Array(ipA),1)
-end if
+if (debug) write(u6,*) ' Array(ipA)=',DNrm2_(nAlpha*nExpi,Array(ipA),1)
 
 call rKappa_Zeta(Array(ipK1),Array(ipZ1),nExpi*nAlpha)
 call CmbnAC(Array(ipQ1),nAlpha*nExpi,la,iAng,Array(ipK1),FA1,Array(ipA),JfGrad,ld,nVecAC)
@@ -135,7 +133,5 @@ if (ld >= 2) then
     end do
   end if
 end if
-
-return
 
 end subroutine Acore

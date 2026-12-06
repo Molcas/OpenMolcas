@@ -191,6 +191,4 @@ end do
 
 xyz2D(:,1:2,0,0) = One
 
-return
-
 end subroutine vRys2D

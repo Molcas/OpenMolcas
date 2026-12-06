@@ -14,7 +14,7 @@ subroutine UrobChV(L2,NaGrp,NbeGrp,LunAux)
 ! so spravnou strukturou
 
 use chcc_global, only: DimGrpv, L2Name, nc
-use Definitions, only: wp, iwp,u6
+use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
 
@@ -46,7 +46,5 @@ do aGrp=1,NaGrp
 
   end do
 end do
-
-return
 
 end subroutine UrobChV

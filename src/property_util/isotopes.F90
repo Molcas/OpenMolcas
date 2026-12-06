@@ -30,8 +30,8 @@
 
 module Isotopes
 
-use Constants, only: Zero, One, uToau
 use stdalloc, only: mma_Allocate, mma_Deallocate
+use Constants, only: Zero, One, uToau
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -66,7 +66,7 @@ interface Isotope
 end interface Isotope
 
 protected :: ElementList
-public :: MaxAtomNum, Isotope, ElementList, Initialize_Isotopes, Free_Isotopes, NuclideMass, PTab
+public :: ElementList, Free_Isotopes, Initialize_Isotopes, Isotope, MaxAtomNum, NuclideMass, PTab
 
 ! Private extensions to mma interfaces
 
@@ -87,8 +87,7 @@ contains
 ! Since each array has a different size, it has to be done dynamically
 
 subroutine Initialize_Isotopes()
-  use Definitions, only: u6
-  integer(kind=iwp) :: Err, i, Lu_iso, Most, NumElem, NumIso, NumNat, n1, n2
+  integer(kind=iwp) :: Err, i, Lu_iso, Most, n1, n2, NumElem, NumIso, NumNat
   logical(kind=iwp) :: Found
   character(len=180) :: Line
   character(len=20) :: Word
@@ -118,7 +117,7 @@ subroutine Initialize_Isotopes()
   unused_proc(mma_allocate(ElementList(0)%Isotopes,[0,0]))
 
   call f_Inquire(ISODATA_NAME,Found)
-  if (.not.Found) then
+  if (.not. Found) then
     write(u6,*) 'Isotope: The isotope data file does not exist'
     call abend()
   end if
@@ -185,7 +184,7 @@ subroutine Initialize_Isotopes()
       ElementList(NumElem)%Natural = NumNat
       call mma_Allocate(ElementList(NumElem)%Isotopes,NumIso)
       do i=1,NumIso
-        ElementList(NumElem)%Isotopes(i) = Iso_t(nint(Tab(1,i)),Tab(2,i),Tab(3,i))
+        ElementList(NumElem)%Isotopes(i) = Iso_t(nint(Tab(1,i),kind=iwp),Tab(2,i),Tab(3,i))
       end do
       cycle
     end if
@@ -194,7 +193,7 @@ subroutine Initialize_Isotopes()
     ! Increase the Tab size if needed
     if (NumIso > size(Tab,2)) then
       call mma_allocate(Tmp,size(Tab,1),2*size(Tab,2),label='Tmp')
-      Tmp(:,:size(Tab,2)) = Tab
+      Tmp(:,:size(Tab,2)) = Tab(:,:)
       Tmp(:,size(Tab,2)+1) = Zero
       call mma_deallocate(Tab)
       call move_alloc(Tmp,Tab)
@@ -221,7 +220,7 @@ subroutine Initialize_Isotopes()
     ! Columns 33:46 may contain the abundance (with uncertainty)
     Word = Line(33:46)
     if (Word == '') then
-      if (nint(Tab(1,NumIso)) == Most) then
+      if (nint(Tab(1,NumIso),kind=iwp) == Most) then
         ! assign a small non-zero abundance to the most stable isotope
         Tab(3,NumIso) = tiny(Tab)
       else
@@ -243,7 +242,7 @@ subroutine Initialize_Isotopes()
       if (Tab(3,NumIso) > Tab(3,i)) then
         Swap(:) = Tab(:,NumIso)
         Tab(:,i+1:NumIso) = Tab(:,i:NumIso-1)
-        Tab(:,i) = Swap
+        Tab(:,i) = Swap(:)
         exit
       end if
     end do

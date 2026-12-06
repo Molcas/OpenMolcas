@@ -28,7 +28,7 @@ use Definitions, only: wp, iwp
 implicit none
 real(kind=wp), intent(inout) :: bk(nDens)
 integer(kind=iwp) :: IS, JS
-real(kind=wp), allocatable :: T(:), bktmp(:)
+real(kind=wp), allocatable :: bktmp(:), T(:)
 
 call mma_allocate(bktmp,nDens)
 call mma_allocate(T,nDens)

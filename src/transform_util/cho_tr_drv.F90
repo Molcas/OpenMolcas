@@ -18,9 +18,11 @@ subroutine CHO_TR_drv(rc,nIsh,nAsh,nSsh,Porb,BName,Do_int,ihdf5,Xint,lXint)
 #ifdef _HDF5_QCM_
 use hdf5_utils, only: file_id, hdf5_close_cholesky, hdf5_init_wr_cholesky, hdf5_write_cholesky, HID_T
 #endif
+use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type, SBA_Type
 use Cholesky, only: InfVec, nBas, nDimRS, nSym, NumCho, timings, tv2disk
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -33,13 +35,13 @@ character(len=6), intent(in) :: BName
 logical(kind=iwp), intent(in) :: Do_int
 real(kind=wp), intent(out) :: Xint(0:lXint-1)
 integer(kind=iwp) :: i, iBatch, idisk, iLoc, iOffB(8), ipq, irc, IREDC, iSwap, iSymb, iSymp, IVEC2, iVrs, JNUM, JRED, JRED1, &
-                     JRED2, jSym, JVC, JVEC, k, kMOs, kt, l, LREAD, LunChVF(8), LWORK, kOff(8), Mpq, mTTvec, mTvec, MUSED, mvec, &
+                     JRED2, jSym, JVC, JVEC, k, kMOs, kOff(8), kt, l, LREAD, LunChVF(8), LWORK, Mpq, mTTvec, mTvec, MUSED, mvec, &
                      NAp, nApq, nAq, nBatch, nMOs, nOB(8), nPorb(8), nRS, NUMV, nVec, nVrs
 #ifdef _HDF5_QCM_
 integer(kind=HID_T) :: choset_id, space_id
 #endif
-real(kind=wp) :: TCM1, TCM2, TCM3, TCM4, TCR1, TCR2, TCR3, TCR4, TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, TOTWALL1, TOTWALL2, TWM1, &
-                 TWM2, TWM3, TWM4, TWR1, TWR2, TWR3, TWR4, tmotr1(2), tmotr2(2), tread(2)
+real(kind=wp) :: TCM1, TCM2, TCM3, TCM4, TCR1, TCR2, TCR3, TCR4, tmotr1(2), tmotr2(2), TOTCPU, TOTCPU1, TOTCPU2, TOTWALL, &
+                 TOTWALL1, TOTWALL2, tread(2), TWM1, TWM2, TWM3, TWM4, TWR1, TWR2, TWR3, TWR4
 character(len=50) :: CFmt
 character(len=7) :: Fnam
 type(SBA_Type), target :: ChoT(1)
@@ -94,16 +96,14 @@ Mpq = 0
 
 do jSym=1,nSym
 
-! Init the HDF5 section
-#ifdef _HDF5_QCM_
-  if (ihdf5 == 1) then
-    ! max size of the cholesky vector for now is the
-    ! max(nPorb)*(max(nPorb)+1)/2
-    ! probably this can be chosen more efficiently,
-    ! but would matter only if we use symmetry
-    call hdf5_init_wr_cholesky(file_id(1),JSym,maxval(nPorb(1:nSym))*(maxval(nPorb(1:nSym))+1)/2,NumCho(JSym),choset_id,space_id)
-  end if
-#endif
+  ! Init the HDF5 section
+# ifdef _HDF5_QCM_
+  ! max size of the cholesky vector for now is the
+  ! max(nPorb)*(max(nPorb)+1)/2
+  ! probably this can be chosen more efficiently,
+  ! but would matter only if we use symmetry
+  if (ihdf5 == 1) call hdf5_init_wr_cholesky(file_id(1),JSym,nTri_Elem(maxval(nPorb(1:nSym))),NumCho(JSym),choset_id,space_id)
+# endif
   if (NumCho(jSym) < 1) cycle
 
   ! Set up the skipping flags + some initializations
@@ -116,8 +116,8 @@ do jSym=1,nSym
       Mpq = Mpq+nPorb(i)*nPorb(k)
     else if (k == i) then
       kOff(i) = Mpq
-      nOB(i) = nPorb(i)*(nPorb(i)+1)/2*NumCho(jSym)
-      Mpq = Mpq+nPorb(i)*(nPorb(i)+1)/2
+      nOB(i) = nTri_Elem(nPorb(i))*NumCho(jSym)
+      Mpq = Mpq+nTri_Elem(nPorb(i))
     else
       nOB(i) = 0
     end if
@@ -198,7 +198,6 @@ do jSym=1,nSym
     call mma_allocate(Lrs,LREAD,Label='Lrs')
     call mma_allocate(Lpq_J,nVec,Label='Lpq_j')
 
-
     ! BATCH over the vectors
 
     nBatch = (nVrs-1)/nVec+1
@@ -259,7 +258,7 @@ do jSym=1,nSym
         do iSymb=1,nSym
 
           NAp = nPorb(iSymb)
-          NApq = NAp*(NAp+1)/2
+          NApq = nTri_Elem(NAp)
 
           call CWTIME(TCM3,TWM3)
 
@@ -306,7 +305,7 @@ do jSym=1,nSym
                 Xint(kt) = Xint(kt)+sum(Lpq_J(1:JNUM)**2)
               end if
               idisk = iOffB(iSymb)+NumCho(jSym)*(ipq-1)
-#           ifdef _HDF5_QCM_
+#             ifdef _HDF5_QCM_
               ! Leon 13.6.2017: Do not write Cholesky vectors to the regular file
               ! if the hdf5 file is written. It becomes counterproductive to write
               ! the same content twice for large basis sets
@@ -398,9 +397,7 @@ do jSym=1,nSym
                 ! The ordering in HDF5 is in column-major order, corresponding to
                 ! the 'Kpq' storage
                 ! See above for more explanation
-                if (ihdf5 == 1) then
-                  call hdf5_write_cholesky(choset_id,space_id,ipq-1,nVec*(iBatch-1),JNUM,Lpq_J)
-                end if
+                if (ihdf5 == 1) call hdf5_write_cholesky(choset_id,space_id,ipq-1,nVec*(iBatch-1),JNUM,Lpq_J)
 #               endif
 
                 call ddafile(LunChVF(jSym),1,Lpq_J,JNUM,idisk)
@@ -420,8 +417,8 @@ do jSym=1,nSym
 
       end if
 
-!-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
+      !-----------------------------------------------------------------
+      !-----------------------------------------------------------------
       call Deallocate_DT(ChoT(1))
 
     end do  ! end batch loop
@@ -455,7 +452,7 @@ if (timings) then
   CFmt = '(6x,A)'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Cholesky-MOTRA timings            CPU       WALL '
+  write(u6,CFmt) 'Cholesky-MOTRA timings            CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   if (Do_int) then
@@ -483,7 +480,5 @@ else
   write(u6,*) '     Transformed Cholesky vectors stored as L(',tv2disk(1:1),',',tv2disk(2:3),')'
 end if
 write(u6,*)
-
-return
 
 end subroutine CHO_TR_drv

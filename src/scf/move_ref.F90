@@ -16,6 +16,7 @@ subroutine Move_Ref(New_Ref)
 
 use LnkLst, only: GetNod, iVPtr, LLDelt, LLdGrd, LLGrad, LLlGrd, LLx, LstPtr, PutVec, SCF_V
 use InfSCF, only: CMO, CMO_Ref, Iter, Iter_Ref, Iter_Start, kOV, mOV, nD, nFro, nOcc, nOFS, nOrb, nSym, TimFld
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -26,8 +27,8 @@ integer(kind=iwp) :: i, iD, iEnd, inode, iNRef, iO, iOff1, iOff2, iSt, iSyBlpt, 
 real(kind=wp) :: Cpu1, Cpu2, Tim1, Tim2, Tim3
 logical(kind=iwp) :: NotUnit
 real(kind=wp), allocatable :: dG(:), dX(:), G(:), RedRot(:,:), RoM(:), RotRef(:,:), tmp(:), X(:), XRef(:)
+real(kind=wp), parameter :: thrs = 1.0e-10_wp
 logical(kind=iwp), external :: isUnit
-real(kind=wp), parameter :: thrs = 1.0e-10
 
 call Timing(Cpu1,Tim1,Tim2,Tim3)
 
@@ -233,7 +234,5 @@ call mma_deallocate(XRef)
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)
 TimFld(11) = TimFld(11)+(Cpu2-Cpu1)
-
-return
 
 end subroutine Move_Ref

@@ -49,6 +49,4 @@ do i=1,lenc
 end do
 call systemc(c2,lenc,rc)
 
-return
-
 end subroutine systemf

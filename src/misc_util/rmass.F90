@@ -33,6 +33,4 @@ real(kind=wp), external :: rMassx
 
 rMass = rMassx(nAtom,0)
 
-return
-
 end function rMass

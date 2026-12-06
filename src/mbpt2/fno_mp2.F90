@@ -16,8 +16,10 @@ subroutine FNO_MP2(irc,nSym,nBas,nFro,nIsh,nSsh,nDel,CMOI,EOcc,EVir,vfrac,DoMP2,
 !
 ! Author:   F. Aquilante  (Geneva, Nov  2008)
 
+use Index_Functions, only: nTri_Elem
 use ChoMP2, only: DeMP2, MP2_small, shf
 use Molcas, only: MxBas
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -55,7 +57,7 @@ do i=1,nSym
   ns_V(i) = 0
   nBasT = nBasT+nBas(i)
   nOrb = nOrb+nFro(i)+nIsh(i)+nSsh(i)+nDel(i)
-  ntri = ntri+nBas(i)*(nBas(i)+1)/2
+  ntri = ntri+nTri_Elem(nBas(i))
   nSQ = nSQ+nBas(i)**2
   nVV = nVV+nSsh(i)**2
   nBmx = max(nBmx,nBas(i))
@@ -132,8 +134,8 @@ if (iSkip > 0) then
   end if
 else
   write(u6,*)
-  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given '
-  write(u6,*) 'combinations of inactive and virtual orbitals !! '
+  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given'
+  write(u6,*) 'combinations of inactive and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if
@@ -167,13 +169,13 @@ do iSym=1,nSym
     call DGEMM_('N','N',nBas(iSym),nSsh(iSym),nSsh(iSym),One,CMO(kfr,2),nBas(iSym),X(jD),nSsh(iSym),Zero,CMO(kto,1),nBas(iSym))
     iOff = iOff+nSsh(iSym)**2
     TrDF(iSym) = sum(OrbE(1:nSsh(iSym),2))
-    ns_V(iSym) = int(vfrac*nSsh(iSym))
+    ns_V(iSym) = int(vfrac*nSsh(iSym),kind=iwp)
     TrDP(iSym) = sum(OrbE(1:ns_V(iSym),2))
   end if
   jOff = jOff+nBas(iSym)**2
 end do
 write(u6,*) '------------------------------------------------------'
-write(u6,*) '   Symm.     Trace     (Full Dmat)     (Partial Dmat) '
+write(u6,*) '   Symm.     Trace     (Full Dmat)     (Partial Dmat)'
 write(u6,*) '------------------------------------------------------'
 STrDF = Zero
 STrDP = Zero
@@ -237,7 +239,7 @@ if (MP2_small) then
   write(u6,'(A,8I4)') ' Secondary orbitals after selection:',(nSsh(i),i=1,nSym)
   write(u6,'(A,8I4)') ' Deleted orbitals after selection:  ',(nDel(i),i=1,nSym)
   write(u6,*)
-  write(u6,*) 'Energies of the active virtual orbitals '
+  write(u6,*) 'Energies of the active virtual orbitals'
   ii = 0
   do iSym=1,nSym
     if (nSsh(iSym) /= 0) then
@@ -259,15 +261,15 @@ if (MP2_small) then
   if (DoMP2) then
     DeMP2 = EMP2
     !write(u6,*)
-    !write(u6,'(1x,a,f18.10,a)')'FNO correction:       ',EMP2,'   (estimate)   '
+    !write(u6,'(1x,a,f18.10,a)')'FNO correction:       ',EMP2,'   (estimate)'
     !write(u6,*)
   else
     EMP2 = Zero
   end if
 else
   write(u6,*)
-  write(u6,*) 'We found ZERO amplitudes T(ai,bj) with the final '
-  write(u6,*) 'combinations of inactive and virtual orbitals !! '
+  write(u6,*) 'We found ZERO amplitudes T(ai,bj) with the final'
+  write(u6,*) 'combinations of inactive and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if
@@ -294,7 +296,5 @@ call mma_deallocate(X)
 call mma_deallocate(OrbE)
 
 call mma_deallocate(CMO)
-
-return
 
 end subroutine FNO_MP2

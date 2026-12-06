@@ -61,6 +61,4 @@ do iOrb=1,nDim
   end do
 end do
 
-return
-
 end subroutine GramSchmidt

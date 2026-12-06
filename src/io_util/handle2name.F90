@@ -42,6 +42,4 @@ do i=1,MxFile
   end if
 end do
 
-return
-
 end subroutine handle2name

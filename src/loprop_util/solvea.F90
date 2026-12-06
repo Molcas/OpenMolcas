@@ -11,13 +11,14 @@
 
 subroutine SolveA(AlfMat,AlfMatI,dLambda,ARaw,BRaw,dA,iPrint,AboveMul,ddUpper,ddLower)
 
+use BLAS_wrappers, only: dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
 real(kind=wp), intent(out) :: AlfMat(4), AlfMatI(4), dA(2)
-integer(kind=iwp), intent(in) :: iPrint
 real(kind=wp), intent(in) :: dLambda, ARaw(2,2), BRaw(2), ddUpper, ddLower
+integer(kind=iwp), intent(in) :: iPrint
 logical(kind=iwp), intent(in) :: AboveMul(2)
 integer(kind=iwp) :: i, iMull, j, kaunt, nDim
 real(kind=wp) :: Beta(2), Det, dtA(2)
@@ -36,9 +37,7 @@ do iMull=1,2
     Yeps(iMull) = .false.
   end if
 end do
-if (iPrint >= 10) then
-  call RecPrt('Beta',' ',Beta,nDim,1)
-end if
+if (iPrint >= 10) call RecPrt('Beta',' ',Beta,nDim,1)
 
 ! Shuffle around, and create a matrix for exponents with non-zero factors.
 
@@ -89,7 +88,5 @@ do i=1,2
     dA(i) = Zero
   end if
 end do
-
-return
 
 end subroutine SolveA

@@ -19,19 +19,21 @@
 subroutine PTRTOC(ITYPE,IVEC,JVEC)
 ! Transform RHS vectors from SR format to C format.
 ! ITYPE=0 uses only T matrix, ITYPE=1 uses S*T matrix
+! Only the cases iVecCaseLo..iVecCaseHi (EQSOLV) are transformed.
 
+use EQSOLV, only: iVecCaseHi, iVecCaseLo
 use caspt2_module, only: CPUVEC, NASUP, nCases, nInDep, NISUP, nSym, TIOVEC
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iType, iVec, jVec
-real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 integer(kind=iwp) :: iCase, iSym, lg_v1, lg_v2, NAS, NIN, NIS
+real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
 
 call TIMING(CPU0,CPU,TIO0,TIO)
 
-do ICASE=1,NCASES
+do ICASE=iVecCaseLo,min(NCASES,iVecCaseHi)
   if ((IVEC == JVEC) .and. ((ICASE == 12) .or. (ICASE == 13))) cycle
   do ISYM=1,NSYM
     NAS = NASUP(ISYM,ICASE)

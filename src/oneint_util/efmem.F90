@@ -47,6 +47,4 @@ Mem2 = max(Mem2,kab*lcd)
 
 Mem = Mem1+Mem2
 
-return
-
 end subroutine EFMem

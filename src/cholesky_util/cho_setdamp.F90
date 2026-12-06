@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_SETDAMP()
-!
 ! Purpose: set screening damping, unless user-defined.
 
 use Cholesky, only: Damp, ThrCom

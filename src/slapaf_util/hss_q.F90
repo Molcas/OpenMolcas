@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp) :: i, iAtom, ix, ixyz, nAtom, nQQ
 real(kind=wp) :: rDum(1)
-real(kind=wp), allocatable :: Hss_X(:), Degen2(:), Hss_Q_(:), KtB(:)
+real(kind=wp), allocatable :: Degen2(:), Hss_Q_(:), Hss_X(:), KtB(:)
 
 !                                                                      *
 !***********************************************************************
@@ -97,6 +97,5 @@ call mma_deallocate(Hss_X)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Hss_q

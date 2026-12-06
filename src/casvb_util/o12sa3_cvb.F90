@@ -15,6 +15,7 @@
 subroutine o12sa3_cvb(vec,cvb,orbs,civec,civecp,civb,cvbdet,nparm1)
 
 use casvb_global, only: ndet, ndetvb, norb, nprorb, nvb, strucopt
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -29,7 +30,6 @@ real(kind=wp), intent(in) :: orbs(norb,norb)
 real(kind=wp), intent(inout) :: civec(0:ndet), civecp(0:ndet), civb(0:ndet)
 integer(kind=iwp) :: ic1
 real(kind=wp), allocatable :: vec_all(:)
-real(kind=wp), external :: ddot_
 
 call makegjorbs_cvb(orbs)
 
@@ -55,7 +55,5 @@ call ddrhs_cvb(vec,nparm1,0)
 
 call str2vbc_cvb(cvb,cvbdet)
 call vb2cic_cvb(cvbdet,civb)
-
-return
 
 end subroutine o12sa3_cvb

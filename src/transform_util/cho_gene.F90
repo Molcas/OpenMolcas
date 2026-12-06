@@ -45,6 +45,7 @@ subroutine Cho_GenE(iSymI,iSymJ,iSymA,iSymB,iI,iJ,numV,AddEx,LenEx)
 use Cho_Tra, only: DoTCVA, nAsh, nIsh, nSsh, SubBlocks
 use MkSubs, only: MkExSB11, MkExSB12, MkExSB13, MkExSB21, MkExSB22, MkExSB23, MkExSB31, MkExSB32, MkExSB33
 use Data_Structures, only: Alloc1DArray_Type
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp
@@ -143,7 +144,5 @@ do iSB_A=1,3
     call mma_deallocate(AddSB(iSB_A,iSB_B)%A,safe='*')
   end do
 end do
-
-return
 
 end subroutine Cho_GenE

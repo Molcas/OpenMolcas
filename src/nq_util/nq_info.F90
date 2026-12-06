@@ -11,6 +11,8 @@
 
 module nq_Info
 
+use fortran_strings, only: char_array, str
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
@@ -51,9 +53,6 @@ public :: Angular_Pruning, Block_Size, Crowding, Dens_a1, Dens_a2, Dens_b1, Dens
 contains
 
 subroutine NQ_Info_Dmp()
-
-  use fortran_strings, only: char_array, str
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: i, lcDmp
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -150,15 +149,15 @@ subroutine NQ_Info_Dmp()
   i = i+1
   iDmp(i) = mIrrep
   i = i+1
-  iDmp(i:i+7) = nISh
+  iDmp(i:i+7) = nISh(:)
   i = i+8
-  iDmp(i:i+7) = nAsh
+  iDmp(i:i+7) = nAsh(:)
   i = i+8
-  iDmp(i:i+7) = mBas
+  iDmp(i:i+7) = mBas(:)
   i = i+8
   iDmp(i) = Functional_type
   i = i+1
-  iDmp(i:i+7) = mOrb
+  iDmp(i:i+7) = mOrb(:)
   i = i+8
   iDmp(i) = Grid_Type
   i = i+1
@@ -173,7 +172,7 @@ subroutine NQ_Info_Dmp()
   iDmp(i) = 0
   if (WriteGrid) iDmp(i) = 1
   i = i+1
-  iDmp(i:i+7) = OffPUVX
+  iDmp(i:i+7) = OffPUVX(:)
   i = i+8
   call Put_iArray('Quad_i',iDmp,liDmp)
   call mma_deallocate(iDmp)
@@ -193,9 +192,6 @@ subroutine NQ_Info_Dmp()
 end subroutine NQ_Info_Dmp
 
 subroutine NQ_Info_Get()
-
-  use fortran_strings, only: str
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: i, lcDmp, liDmp_Run
   logical(kind=iwp) :: Found
@@ -296,15 +292,15 @@ subroutine NQ_Info_Get()
   i = i+1
   mIrrep = iDmp(i)
   i = i+1
-  nISh = iDmp(i:i+7)
+  nISh(:) = iDmp(i:i+7)
   i = i+8
-  nAsh = iDmp(i:i+7)
+  nAsh(:) = iDmp(i:i+7)
   i = i+8
-  mBas = iDmp(i:i+7)
+  mBas(:) = iDmp(i:i+7)
   i = i+8
   Functional_type = iDmp(i)
   i = i+1
-  mOrb = iDmp(i:i+7)
+  mOrb(:) = iDmp(i:i+7)
   i = i+8
   Grid_Type = iDmp(i)
   i = i+1
@@ -324,7 +320,7 @@ subroutine NQ_Info_Get()
   else
     call SysAbendMsg('NQ_Info_Get','Unexpected Quad_i length',' ')
   end if
-  OffPUVX = iDmp(i:i+7)
+  OffPUVX(:) = iDmp(i:i+7)
   i = i+8
   call mma_deallocate(iDmp)
 

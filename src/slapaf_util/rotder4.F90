@@ -11,7 +11,9 @@
 
 subroutine rotder4(norder,S,X,dXdA,d2XdA2,d3XdA3,d4XdA4)
 
-use Constants, only: Zero, One, Two, Three, Four, Six, Five, Eight, Nine, Ten, Twelve, Half
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dgesvd_
+use Constants, only: Zero, One, Two, Three, Four, Five, Six, Eight, Nine, Ten, Twelve, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -654,7 +656,5 @@ if (norder > 1) then
     end if
   end if
 end if
-
-return
 
 end subroutine rotder4

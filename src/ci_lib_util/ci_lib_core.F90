@@ -67,6 +67,7 @@ use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_F
                       CI_Lib_Select, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Dets, &
                          MCLR_Lucia_Diag_Act, MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -80,17 +81,26 @@ private
 ! Faroald: its orbitals are the levels of the split graph (by RAS
 ! partition, within each by symmetry); CI_Faro_Lev(iLev) is the
 ! symmetry-ordered active orbital of level iLev. CI_Faro_Sym is the symmetry
-! of the CI state, the space of the string-driven RAS CI (Faroald_RAS);
+! of the CI state (that of Faro_RAS_Init; the RAS vectors of the other
+! symmetries share its strings, Faro_RAS_ndet);
 ! Faroald_CITrans holds the CSF space of one symmetry at a time, CI_Faro_Cur, set up
 ! again from the stored description (CI_Faro_OrbSym, ...) when another one
 ! is needed (CI_Faro_Set_Sym).
-integer(kind=iwp) :: CI_Faro_Cur = 0, CI_Faro_nAct = 0, CI_Faro_nPrt = 0, CI_Faro_Sym = 0
+! CI_Faro_nEl: the active electrons of the setup (CI_Faro_Init)
+integer(kind=iwp) :: CI_Faro_Cur = 0, CI_Faro_nAct = 0, CI_Faro_nEl = 0, CI_Faro_nPrt = 0, CI_Faro_Sym = 0
 integer(kind=iwp), allocatable :: CI_Faro_MaxEl(:), CI_Faro_MinEl(:), CI_Faro_OrbRas(:), CI_Faro_OrbSym(:)
 !> (public, read-only: the level map for the programs' Faroald paths)
 integer(kind=iwp), allocatable, protected :: CI_Faro_Lev(:)
 ! Faroald: the integrals h(t,u), g(t,u,v,x) over its orbitals (the levels),
 ! passed to every Faroald routine that needs them (CI_Faro_Ints_Act)
 real(kind=wp), allocatable :: CI_Faro_G(:,:,:,:), CI_Faro_H(:,:)
+! the input of the last CI_Faro_Ints_Act (operator symmetry, with or
+! without the two-electron part, TU and TUVX): the same integrals again
+! (every sigma of a CI run) are not converted again. CI_Faro_Ints_Op = 0:
+! CI_Faro_H/G hold something else (none yet, or CI_Faro_Ints_Sq_RAS).
+integer(kind=iwp) :: CI_Faro_Ints_Op = 0
+logical(kind=iwp) :: CI_Faro_Ints_2el = .false.
+real(kind=wp), allocatable :: CI_Faro_Ints_TU(:), CI_Faro_Ints_TUVX(:)
 
 ! GAS: SGUGA evaluates products of excitation operators (H, 2-RDM, spin and
 ! transition densities, diagonal, explicit block) in the relaxed space of
@@ -129,6 +139,7 @@ type(CI_Rel_Map_Type) :: CI_Rel_Map(8)
 logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
 public :: CI_Lib_Input_State, CI_Lucia_Active, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj
+public :: CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, CI_Lib_Det_nDet
 public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
           CI_Lib_Dens, CI_Lib_Dets_To_Basis, CI_Lib_Diag, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, &
           CI_Lib_Initialize, CI_Lib_Level_Map, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, &
@@ -154,25 +165,40 @@ subroutine CI_Lib_Initialize(iState)
   if (.not. CI_Lib_Space(iState)%Active) then
     ! no state set up by the program: the state from the CI input
     call CI_Lib_Setup_Input(iState)
-    return
-  end if
-  if (CI_Lib_Selected == CI_Lib_SGUGA) then
+  else if (CI_Lib_Selected == CI_Lib_SGUGA) then
     ! the split graph is the state of the CI interface (set up by the
     ! program with CI_Lib_Graph_Mode()); no determinants
     CI_Lib_Space(iState)%nDet(:) = CI_Lib_Space(iState)%nCSF(:)
-    return
-  end if
-  if (CI_Lib_Selected == CI_Lib_Faroald) then
+  else if (CI_Lib_Selected == CI_Lib_Faroald) then
     call CI_Faro_Init(iState)
-    return
+  else
+    call Check_Lib('CI_Lib_Initialize')
+    ! the CI space as arguments: the library keeps its own copies
+    call MCLR_Lucia_Init(nSym,nOrb(1:nSym),nIsh(1:nSym),nAsh(1:nSym),nRs1(1:nSym),nRs2(1:nSym),nRs3(1:nSym),nHole1,nElec3, &
+                         nActEl,iSpin,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%nCSF(1:nSym),nDet(1:nSym))
+    CI_Lib_Space(iState)%nDet(:) = 0
+    CI_Lib_Space(iState)%nDet(1:nSym) = nDet(1:nSym)
   end if
-  call Check_Lib('CI_Lib_Initialize')
-  ! the CI space as arguments: the library keeps its own copies
-  call MCLR_Lucia_Init(nSym,nOrb(1:nSym),nIsh(1:nSym),nAsh(1:nSym),nRs1(1:nSym),nRs2(1:nSym),nRs3(1:nSym),nHole1,nElec3,nActEl, &
-                       iSpin,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%nCSF(1:nSym),nDet(1:nSym))
-  CI_Lib_Space(iState)%nDet(:) = 0
-  CI_Lib_Space(iState)%nDet(1:nSym) = nDet(1:nSym)
+  call CI_Lib_Report()
 end subroutine CI_Lib_Initialize
+
+!> One line, once the CI library is initialized: which library does the CI.
+subroutine CI_Lib_Report()
+  character(len=24) :: Name
+  select case (CI_Lib_Selected)
+    case (CI_Lib_Lucia)
+      Name = 'LUCIA'
+    case (CI_Lib_SGUGA)
+      Name = 'Split-Graph UGA'
+    case (CI_Lib_Faroald)
+      Name = 'FAROALD'
+    case (CI_Lib_MCLR_Lucia)
+      Name = 'LUCIA (copy in MCLR)'
+    case default
+      Name = 'none'
+  end select
+  write(u6,'(1X,A,A)') 'CI library initialized: ',trim(Name)
+end subroutine CI_Lib_Report
 
 !> Free the library of the CI state (safe to call in any case); the
 !> selection is kept (CI_Lib_Defs: other code of the program may still read it)
@@ -260,9 +286,7 @@ subroutine CI_Lib_Setup_Input(iState)
   end if
 
   if (CI_Verify('SIGMA')) then
-    write(u6,'(1X,A)') '**EXPERIMENTAL**'
     write(u6,'(1X,A)') 'CI back end cross-checked against SGUGA (MOLCAS_CI_VERIFY=SIGMA).'
-    write(u6,'(1X,A)') '**EXPERIMENTAL**'
   end if
   call CI_Lib_Graph_Setup(iState)
   ! GAS: the split graph against Lucia's CSF count of the CI symmetry (with
@@ -282,7 +306,6 @@ subroutine CI_Lib_Setup_Input(iState)
     CI_Lib_Space(iState)%nCSF(:) = 0
     CI_Lib_Space(iState)%nCSF(1:nSym) = CIS(iState)%nCSF(1:nSym)
     CI_Lib_Space(iState)%nDet(:) = CI_Lib_Space(iState)%nCSF(:)
-    write(u6,'(1X,A)') 'SGCI/FARO: Lucia is not initialized.'
   end if
   ! Exhaustive verification of the SGUGA coupling-coefficient codes, only on
   ! request (used by the test/csf_sd groups), see CI_Verify. With GAS only
@@ -310,9 +333,6 @@ subroutine CI_Lib_Setup_Input(iState)
   end if
 
   if (CI_Lib_Selected == CI_Lib_Faroald) then
-    write(u6,'(1X,A)') '**EXPERIMENTAL**'
-    write(u6,'(1X,A)') 'CI backend is FAROALD instead of LUCIA.'
-    write(u6,'(1X,A)') '**EXPERIMENTAL**'
     ! the one Faroald setup, from CI_Lib_Space(iState)%Space
     call CI_Faro_Init(iState)
     if ((Faro_ncsf() /= CI_Lib_Space(iState)%nCSF(STSym)) .and. (CI_Lib_Space(iState)%nActEl > 0)) then
@@ -2033,15 +2053,14 @@ subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,R
   call mma_allocate(R1,N,N,Label='R1')
   if (iOpSpin == 1) then
     ! the spin density (M_S = S, Wigner-Eckart form, sg_trans_pdm), the
-    ! states of the same symmetry
-    if ((iLSym /= iRSym) .or. (nL /= nR)) call Not_Yet('CI_Lib_Dens','spin densities between symmetries')
+    ! states of any symmetries
     call mma_allocate(RS,N,N,Label='RS')
-    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),L,R,nL,iLSym,N,RS,R1,.true.)
+    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),nL,L,iLSym,nR,R,iRSym,N,RS,R1,.true.)
     call mma_deallocate(RS)
-  else if ((I12 == 1) .and. (iLSym == iRSym) .and. (nL == nR)) then
-    ! one-body, one symmetry: sg_trans_pdm (no two-body part)
+  else if (I12 == 1) then
+    ! one-body: sg_trans_pdm (no two-body part)
     call mma_allocate(RS,N,N,Label='RS')
-    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),L,R,nL,iLSym,N,R1,RS,.false.)
+    call sg_trans_pdm(SGS(iState),CIS(iState),EXS(iState),nL,L,iLSym,nR,R,iRSym,N,R1,RS,.false.)
     call mma_deallocate(RS)
   else
     call mma_allocate(R2,nTri_Elem(N**2),Label='R2')
@@ -2122,21 +2141,37 @@ end subroutine CI_SG_Diag
 !> CI-space record of the JobIph), otherwise from the RAS input (CI_Input).
 !> The orbitals of Faroald are the levels: partition by partition, within
 !> each by symmetry; CI_Faro_Lev(iLev) is the symmetry-ordered active orbital
-!> of level iLev. The full determinant space is set up here only as the
-!> reference of MOLCAS_CI_VERIFY=SIGMA, otherwise later on demand
-!> (CI_Faro_Full_Init: other symmetries, non-Hermitian operators).
-subroutine CI_Faro_Init(iState)
-  use CI_Input, only: iSpin, nActEl, nElec3, nHole1, nRS1, nRS2, nRS3
-  use CI_Lib_States, only: RAS_Partitions
+!> of level iLev. The full determinant space is set up only as the
+!> reference of MOLCAS_CI_VERIFY=SIGMA; the vectors of every symmetry and
+!> the non-Hermitian operators use the determinant blocks of Faroald_RAS.
+subroutine CI_Faro_Init(iState,ms2)
+  use CI_Input, only: In_iSpin => iSpin, In_nActEl => nActEl, nElec3, nHole1, nRS1, nRS2, nRS3
+  use CI_Lib_States, only: RAS_Bounds, RAS_Partitions
   use CI_Verify_Options, only: CI_Verify
   use Orbital_Spaces, only: nAsh, nSym
-  use Faroald, only: Faro_Binom, Faro_CITrans_Init, Faro_Init, Faro_n_ras, Faro_ncsf, Faro_nela, Faro_nelb, Faro_RAS_Init
+  use Faroald, only: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Init, Faro_Init, Faro_n_ras, Faro_ncsf, Faro_nela, Faro_nelb, &
+                     Faro_RAS_Init
   use Molcas, only: MxSym
   use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: i, iLev, iSym, k, nAbove, nAct, nBelow, nOff(MxSym), nPrt, nRas(MxSym,3), nRasEl(3)
-  integer(kind=iwp), allocatable :: MaxEl(:), MinEl(:), nOrbP(:), OrbRas(:), OrbSym(:)
+  integer(kind=iwp), intent(in), optional :: ms2
+  integer(kind=iwp) :: i, iLev, iSpin, iSym, k, nAct, nActEl, nFail, nOff(MxSym), nPrt, nRas(MxSym,3), nRasEl(3)
+  real(kind=wp) :: nDetC1
   logical(kind=iwp) :: Full
+  logical(kind=iwp), save :: Full_Note = .false., Spin_Tabs_Checked = .false.
+  integer(kind=iwp), allocatable :: MaxEl(:), MinEl(:), nOrbP(:), OrbRas(:), OrbSym(:)
+  ! the electrons and spin: those of the CI input; with ms2 (a determinant
+  ! space at M_S = ms2/2 for transition densities between spins, RASSI)
+  ! those of the state iState, whose CI space the program described
+  ! (CI_Lib_Space%Space; there is no CI input)
+  if (present(ms2)) then
+    nActEl = CI_Lib_Space(iState)%nActEl
+    iSpin = CI_Lib_Space(iState)%iSpin
+  else
+    nActEl = In_nActEl
+    iSpin = In_iSpin
+  end if
+  CI_Faro_nEl = nActEl
   CI_Faro_Sym = CI_Lib_Space(iState)%STSym
   nAct = sum(nAsh(1:nSym))
   call mma_allocate(OrbSym,max(1,nAct),Label='OrbSym')
@@ -2152,6 +2187,7 @@ subroutine CI_Faro_Init(iState)
     MaxEl(:) = CI_Lib_Space(iState)%Space%MaxEl(1:nPrt)
   else
     ! the RAS input
+    if (present(ms2)) call SysAbendMsg('CI_Faro_Init','a determinant space at M_S needs the CI space of the state','')
     call RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,.false.,nPrt,nRas,nRasEl)
     iLev = 0
     do k=1,nPrt
@@ -2169,15 +2205,7 @@ subroutine CI_Faro_Init(iState)
     end if
     call mma_allocate(MinEl,nPrt,Label='MinEl')
     call mma_allocate(MaxEl,nPrt,Label='MaxEl')
-    nBelow = 0
-    do k=1,nPrt
-      nBelow = nBelow+sum(nRas(1:nSym,k))
-      nAbove = nAct-nBelow
-      MinEl(k) = max(nRasEl(k),0,nActEl-2*nAbove)
-      MaxEl(k) = min(nActEl,2*nBelow)
-    end do
-    MinEl(nPrt) = nActEl
-    MaxEl(nPrt) = nActEl
+    call RAS_Bounds(nSym,nActEl,nPrt,nRas(:,1:nPrt),nRasEl(1:nPrt),MinEl,MaxEl)
   end if
   ! levels -> symmetry-ordered active orbitals
   call mma_deallocate(CI_Faro_Lev,safe='*')
@@ -2191,18 +2219,37 @@ subroutine CI_Faro_Init(iState)
     CI_Faro_Lev(iLev) = nOff(OrbSym(iLev))
   end do
   ! the tables of the full (C1) determinant space up front only as the
-  ! reference of MOLCAS_CI_VERIFY=SIGMA (for CAS always, for RAS/GAS for
-  ! small spaces)
+  ! reference of MOLCAS_CI_VERIFY=SIGMA, and only for small spaces (their
+  ! occupation patterns cost O(nDet*nPattern); RASSI sets up every pair)
   Full = .false.
   if (CI_Verify('SIGMA')) then
-    Full = (nPrt == 1)
-    if (.not. Full) &
-      Full = real(Faro_Binom((nActEl+iSpin-1)/2,nAct),kind=wp)*real(Faro_Binom((nActEl-iSpin+1)/2,nAct),kind=wp) <= 1.0e6_wp
+    nDetC1 = real(Faro_Binom((nActEl+iSpin-1)/2,nAct),kind=wp)*real(Faro_Binom((nActEl-iSpin+1)/2,nAct),kind=wp)
+    Full = nDetC1 <= 1.0e6_wp
+    if ((.not. Full) .and. (.not. Full_Note)) then
+      write(u6,'(1X,A,ES10.3,A)') 'Faroald: ',nDetC1,' determinants in the full space (> 1e6): its sigma check is skipped'
+      Full_Note = .true.
+    end if
   end if
-  call Faro_Init(nActEl,nAct,iSpin,Full)
+  if (present(ms2)) then
+    call Faro_Init(nActEl,nAct,iSpin,Full,ms2=ms2)
+  else
+    call Faro_Init(nActEl,nAct,iSpin,Full)
+  end if
+  ! MOLCAS_CI_VERIFY=YES: the CSF -> determinant spin tables for all M_S
+  ! (once per run)
+  if (CI_Verify('YES') .and. (.not. Spin_Tabs_Checked)) then
+    call Faro_Check_Spintabs(8,nFail)
+    if (nFail > 0) call SysAbendMsg('CI_Faro_Init','the Faroald spin tables failed their self-check','')
+    Spin_Tabs_Checked = .true.
+  end if
   call mma_allocate(CI_Faro_H,nAct,nAct,Label='CI_Faro_H')
   call mma_allocate(CI_Faro_G,nAct,nAct,nAct,nAct,Label='CI_Faro_G')
-  call Faro_CITrans_Init(nActEl,nAct,iSpin,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl)
+  call CI_Faro_Ints_Forget()
+  if (present(ms2)) then
+    call Faro_CITrans_Init(nActEl,nAct,iSpin,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl,ms2=ms2)
+  else
+    call Faro_CITrans_Init(nActEl,nAct,iSpin,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl)
+  end if
   ! the string-driven CI (Faroald_RAS): the determinant blocks of the CI
   ! symmetry, for singlets with the spin-flip symmetry
   if (nAct > 0) then
@@ -2210,11 +2257,14 @@ subroutine CI_Faro_Init(iState)
     do k=1,nPrt
       nOrbP(k) = count(OrbRas(1:nAct) == k)
     end do
-    call Faro_RAS_Init(Faro_nela,Faro_nelb,nAct,nPrt,nOrbP,MinEl,MaxEl,nSym,OrbSym(1:nAct),CI_Faro_Sym,iSpin == 1, &
-      .not. CI_Faro_Reproducible())
+    ! (the spin-flip symmetry only for the singlet CI itself, not for a
+    ! determinant space at M_S that also holds the M_S = 0 components of
+    ! higher spins)
+    call Faro_RAS_Init(Faro_nela,Faro_nelb,nAct,nPrt,nOrbP,MinEl,MaxEl,nSym,OrbSym(1:nAct),CI_Faro_Sym, &
+                       (iSpin == 1) .and. (.not. present(ms2)),.not. CI_Faro_Reproducible())
     call mma_deallocate(nOrbP)
     write(u6,'(1X,A,I0,A,I0,A)') 'Faroald: string-driven CI, ',nPrt,' partition(s), ',Faro_n_ras,' determinants of the CI symmetry'
-    if (iSpin == 1) write(u6,'(1X,A)') 'Faroald: singlet, spin-flip symmetry C(Ib,Ia) = C(Ia,Ib) used'
+    if ((iSpin == 1) .and. (.not. present(ms2))) write(u6,'(1X,A)') 'Faroald: singlet, spin-flip symmetry C(Ib,Ia) = C(Ia,Ib) used'
   end if
   ! the description of the CSF spaces, for the other symmetries
   call mma_deallocate(CI_Faro_OrbSym,safe='*')
@@ -2264,6 +2314,7 @@ subroutine CI_Faro_Close()
   call Faro_Free()
   call mma_deallocate(CI_Faro_H,safe='*')
   call mma_deallocate(CI_Faro_G,safe='*')
+  call CI_Faro_Ints_Forget()
   call mma_deallocate(CI_Faro_Lev,safe='*')
   call mma_deallocate(CI_Faro_OrbSym,safe='*')
   call mma_deallocate(CI_Faro_OrbRas,safe='*')
@@ -2276,12 +2327,11 @@ end subroutine CI_Faro_Close
 !> Faroald: Faroald_CITrans for the CSF space of symmetry iSym (the configuration
 !> lists; the graph of the file order is common to all symmetries)
 subroutine CI_Faro_Set_Sym(iState,iSym)
-  use CI_Input, only: nActEl
   use Orbital_Spaces, only: nSym
   use Faroald, only: Faro_ncsf, Faro_sym_init
   integer(kind=iwp), intent(in) :: iState, iSym
   if (iSym == CI_Faro_Cur) return
-  call Faro_sym_init(nActEl,CI_Faro_nAct,nSym,CI_Faro_OrbSym,iSym,CI_Faro_nPrt,CI_Faro_OrbRas,CI_Faro_MinEl, &
+  call Faro_sym_init(CI_Faro_nEl,CI_Faro_nAct,nSym,CI_Faro_OrbSym,iSym,CI_Faro_nPrt,CI_Faro_OrbRas,CI_Faro_MinEl, &
                         CI_Faro_MaxEl)
   CI_Faro_Cur = iSym
   if (Faro_ncsf() /= CI_Lib_Space(iState)%nCSF(iSym)) then
@@ -2289,19 +2339,6 @@ subroutine CI_Faro_Set_Sym(iState,iSym)
     call Abend()
   end if
 end subroutine CI_Faro_Set_Sym
-
-!> Faroald: the tables of the full determinant space (Faro_sigma_update and the
-!> transition densities over determinant matrices), for the vectors of
-!> other symmetries than the CI state; set up on first use
-subroutine CI_Faro_Full_Init()
-  use CI_Input, only: iSpin, nActEl
-  use Faroald, only: Faro_Free, Faro_Full, Faro_Init, Faro_ndeta, Faro_ndetb
-  if (Faro_Full) return
-  call Faro_Free()
-  call Faro_Init(nActEl,CI_Faro_nAct,iSpin,.true.)
-  if (real(Faro_ndeta,kind=wp)*real(Faro_ndetb,kind=wp) > 2.0e8_wp) &
-    call Not_Yet('Faroald','vectors of other symmetries than the CI state in this large a determinant space')
-end subroutine CI_Faro_Full_Init
 
 !> Faroald: CI_Faro_H, CI_Faro_G over the levels from the integrals of CI_Lib_Sigma
 !> (Hermitian, full triangles over the symmetry-ordered active orbitals);
@@ -2316,6 +2353,7 @@ subroutine CI_Faro_Ints_Act(iOp,nTU,TU,nTUVX,TUVX,Have_2_el)
   integer(kind=iwp) :: it, iu, iv, ix, otu, ovx
   if (nTU /= nTri_Elem(Faro_nOrb)) call Abend()
   if (Have_2_el .and. (nTUVX < nTri_Elem(nTU))) call Abend()
+  if (CI_Faro_Ints_Same(iOp,nTU,TU,nTUVX,TUVX,Have_2_el)) return
   do iu=1,Faro_nOrb
     do it=1,Faro_nOrb
       otu = iTri(CI_Faro_Lev(it),CI_Faro_Lev(iu))
@@ -2334,63 +2372,79 @@ subroutine CI_Faro_Ints_Act(iOp,nTU,TU,nTUVX,TUVX,Have_2_el)
   end do
 end subroutine CI_Faro_Ints_Act
 
-!> Faroald: CI_Faro_H, CI_Faro_G (over the levels) of a non-Hermitian operator of
-!> symmetry iOp (Square): H1 = h(t,u), the full nA x nA matrix, G2 =
-!> g(tu,vx) at iTri(tu,vx), square pair index tu = (u-1)*N+t, both over
-!> the symmetry-ordered active orbitals (the layout of CI_Lib_Sigma)
-subroutine CI_Faro_Ints_Sq_Act(iOp,N,H1,nG2,G2,Have_2_el)
+!> CI_Faro_Ints_Act: .true. if CI_Faro_H/G already hold these integrals;
+!> else they are stored as the new key (the caller converts them).
+function CI_Faro_Ints_Same(iOp,nTU,TU,nTUVX,TUVX,Have_2_el) result(Same)
+  use Index_Functions, only: nTri_Elem
+  use stdalloc, only: mma_allocate
+  integer(kind=iwp), intent(in) :: iOp, nTU, nTUVX
+  real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
+  logical(kind=iwp), intent(in) :: Have_2_el
+  logical(kind=iwp) :: Same
+  integer(kind=iwp) :: n2
+  n2 = 0
+  if (Have_2_el) n2 = nTri_Elem(nTU)
+  Same = .false.
+  if ((CI_Faro_Ints_Op == iOp) .and. (CI_Faro_Ints_2el .eqv. Have_2_el) .and. allocated(CI_Faro_Ints_TU)) then
+    if ((size(CI_Faro_Ints_TU) == nTU) .and. (size(CI_Faro_Ints_TUVX) == max(1,n2))) then
+      Same = all(CI_Faro_Ints_TU(:) == TU(:))
+      if (Same .and. (n2 > 0)) Same = all(CI_Faro_Ints_TUVX(1:n2) == TUVX(1:n2))
+    end if
+  end if
+  if (Same) return
+  call CI_Faro_Ints_Forget()
+  call mma_allocate(CI_Faro_Ints_TU,nTU,Label='CI_Faro_Ints_TU')
+  call mma_allocate(CI_Faro_Ints_TUVX,max(1,n2),Label='CI_Faro_Ints_TUVX')
+  CI_Faro_Ints_TU(:) = TU(:)
+  CI_Faro_Ints_TUVX(:) = Zero
+  if (n2 > 0) CI_Faro_Ints_TUVX(1:n2) = TUVX(1:n2)
+  CI_Faro_Ints_Op = iOp
+  CI_Faro_Ints_2el = Have_2_el
+end function CI_Faro_Ints_Same
+
+!> CI_Faro_H/G no longer hold the integrals of the last CI_Faro_Ints_Act.
+subroutine CI_Faro_Ints_Forget()
+  use stdalloc, only: mma_deallocate
+  call mma_deallocate(CI_Faro_Ints_TU,safe='*')
+  call mma_deallocate(CI_Faro_Ints_TUVX,safe='*')
+  CI_Faro_Ints_Op = 0
+  CI_Faro_Ints_2el = .false.
+end subroutine CI_Faro_Ints_Forget
+
+!> Faroald: CI_Faro_H, CI_Faro_G (over the levels) of a non-Hermitian operator
+!> of symmetry iOp (Square) for Faro_RAS_sigma: H1 = h(t,u), the full
+!> nA x nA matrix, G2 = g(tu,vx) at iTri(tu,vx), square pair index tu =
+!> (u-1)*N+t, both over the symmetry-ordered active orbitals (the layout of
+!> CI_Lib_Sigma); h and g are taken as they are (no effective one-electron
+!> term)
+subroutine CI_Faro_Ints_Sq_RAS(iOp,N,H1,nG2,G2,Have_2_el)
   use Faroald, only: Faro_nOrb
   use Index_Functions, only: iTri, nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, Half
+  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iOp, N, nG2
   real(kind=wp), intent(in) :: H1(N,N), G2(nG2)
   logical(kind=iwp), intent(in) :: Have_2_el
   integer(kind=iwp) :: it, iu, iv, ix, otu, ovx
-  real(kind=wp), allocatable :: G(:,:,:,:)
   if (N /= Faro_nOrb) call Abend()
   if (Have_2_el .and. (nG2 < nTri_Elem(N**2))) call Abend()
-  ! Faro_sigma_update applies sum_tu h(t,u) <J|E_tu|I> to C(J), i.e. E_ut with
-  ! h(t,u), and likewise within each pair of g (harmless for Hermitian
-  ! operators): pass g'(t,u,v,x) = g(u,t,x,v) and h transposed, and correct
-  ! h for the effective one-electron term that Faro_sigma_update forms itself,
-  ! k(t,u) = h'(t,u)-1/2 sum_v g'(v,t,v,u), which must be
-  ! h(u,t)-1/2 sum_v g(u,v,v,t) (g over the levels in G)
-  call mma_allocate(G,N,N,N,N,Label='G')
-  do ix=1,N
-    do iv=1,N
-      ovx = CI_Faro_Lev(iv)+(CI_Faro_Lev(ix)-1)*N
-      do iu=1,N
-        do it=1,N
-          otu = CI_Faro_Lev(it)+(CI_Faro_Lev(iu)-1)*N
+  call CI_Faro_Ints_Forget()
+  do iu=1,N
+    do it=1,N
+      otu = CI_Faro_Lev(it)+(CI_Faro_Lev(iu)-1)*N
+      CI_Faro_H(it,iu) = H1(CI_Faro_Lev(it),CI_Faro_Lev(iu))
+      do ix=1,N
+        do iv=1,N
+          ovx = CI_Faro_Lev(iv)+(CI_Faro_Lev(ix)-1)*N
           if (Have_2_el .and. (CI_Faro_Sym4(it,iu,iv,ix) == iOp)) then
-            G(it,iu,iv,ix) = G2(iTri(otu,ovx))
+            CI_Faro_G(it,iu,iv,ix) = G2(iTri(otu,ovx))
           else
-            G(it,iu,iv,ix) = Zero
+            CI_Faro_G(it,iu,iv,ix) = Zero
           end if
         end do
       end do
     end do
   end do
-  do ix=1,N
-    do iv=1,N
-      do iu=1,N
-        do it=1,N
-          CI_Faro_G(it,iu,iv,ix) = G(iu,it,ix,iv)
-        end do
-      end do
-    end do
-  end do
-  do iu=1,N
-    do it=1,N
-      CI_Faro_H(it,iu) = H1(CI_Faro_Lev(iu),CI_Faro_Lev(it))
-      do iv=1,N
-        CI_Faro_H(it,iu) = CI_Faro_H(it,iu)+Half*(CI_Faro_G(iv,it,iv,iu)-G(iu,iv,iv,it))
-      end do
-    end do
-  end do
-  call mma_deallocate(G)
-end subroutine CI_Faro_Ints_Sq_Act
+end subroutine CI_Faro_Ints_Sq_RAS
 
 !> Faroald: the symmetry of the product of the orbitals of levels t, u,
 !> v, x
@@ -2407,7 +2461,7 @@ subroutine CI_Faro_Sigma_Act(iState,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TU
   use Symmetry_Info, only: Mul
   use Faroald, only: Faro_Full, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_sigma_update
   use CI_Verify_Options, only: CI_Verify
-  use Faroald, only: Faro_csf2ras, Faro_csf2sd, Faro_n_ras, Faro_ras2csf, Faro_RAS_sigma, Faro_sd2csf
+  use Faroald, only: Faro_csf2ras, Faro_csf2sd, Faro_RAS_ndet, Faro_ras2csf, Faro_RAS_sigma, Faro_sd2csf
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero, One
   integer(kind=iwp), intent(in) :: iState, iCSym, iSSym, nTU, nTUVX, nC, nS
@@ -2415,40 +2469,27 @@ subroutine CI_Faro_Sigma_Act(iState,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TU
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(nC)
   real(kind=wp), intent(out) :: S(nS)
   real(kind=wp), allocatable :: PC(:,:), PS(:,:), VR(:), WR(:)
-  if ((iCSym /= CI_Faro_Sym) .or. (iSSym /= CI_Faro_Sym) .or. Square) then
-    ! other symmetries or a non-Hermitian operator: in the full determinant
-    ! space, P_S H P_C exactly
-    call CI_Faro_Full_Init()
-    if (Square) then
-      call CI_Faro_Ints_Sq_Act(Mul(iCSym,iSSym),Faro_nOrb,TU,nTUVX,TUVX,Have_2_el)
-    else
-      call CI_Faro_Ints_Act(Mul(iCSym,iSSym),nTU,TU,nTUVX,TUVX,Have_2_el)
-    end if
-    call mma_allocate(PC,Faro_ndeta,Faro_ndetb,Label='PC')
-    call mma_allocate(PS,Faro_ndeta,Faro_ndetb,Label='PS')
-    call CI_Faro_Set_Sym(iState,iCSym)
-    call Faro_csf2sd(C,PC)
-    PS(:,:) = Zero
-    call Faro_sigma_update(CI_Faro_H,CI_Faro_G,PS,PC)
-    call CI_Faro_Set_Sym(iState,iSSym)
-    call Faro_sd2csf(PS,S)
-    call mma_deallocate(PS)
-    call mma_deallocate(PC)
-    return
+  ! the string-driven CI in the determinant blocks of the symmetries of C
+  ! and S
+  if (Square) then
+    call CI_Faro_Ints_Sq_RAS(Mul(iCSym,iSSym),Faro_nOrb,TU,nTUVX,TUVX,Have_2_el)
+  else
+    call CI_Faro_Ints_Act(Mul(iCSym,iSSym),nTU,TU,nTUVX,TUVX,Have_2_el)
   end if
-  if (nS /= nC) call Abend()
-  call CI_Faro_Set_Sym(iState,CI_Faro_Sym)
-  call CI_Faro_Ints_Act(1,nTU,TU,nTUVX,TUVX,Have_2_el)
-  call mma_allocate(VR,max(1,Faro_n_ras),Label='VR')
-  call mma_allocate(WR,max(1,Faro_n_ras),Label='WR')
+  call mma_allocate(VR,max(1,Faro_RAS_ndet(iCSym)),Label='VR')
+  call mma_allocate(WR,max(1,Faro_RAS_ndet(iSSym)),Label='WR')
+  call CI_Faro_Set_Sym(iState,iCSym)
   call Faro_csf2ras(C,VR)
-  call Faro_RAS_sigma(CI_Faro_H,CI_Faro_G,VR,WR)
+  call Faro_RAS_sigma(CI_Faro_H,CI_Faro_G,VR,WR,iCSym,iSSym,Square)
+  call CI_Faro_Set_Sym(iState,iSSym)
   call Faro_ras2csf(WR,S)
   call mma_deallocate(WR)
   call mma_deallocate(VR)
   ! CI development (MOLCAS_CI_VERIFY=SIGMA): once against the sigma of the
-  ! full determinant space (P H P), if its tables are set up
-  if ((.not. CI_Chk_Faro_RAS) .and. CI_Verify('SIGMA') .and. Faro_Full) then
+  ! full determinant space (P H P), if its tables are set up (Hermitian
+  ! operators of the CI symmetry)
+  if ((.not. CI_Chk_Faro_RAS) .and. CI_Verify('SIGMA') .and. Faro_Full .and. (iCSym == CI_Faro_Sym) .and. &
+      (iSSym == CI_Faro_Sym) .and. (.not. Square)) then
     call mma_allocate(PC,Faro_ndeta,Faro_ndetb,Label='PC')
     call mma_allocate(PS,Faro_ndeta,Faro_ndetb,Label='PS')
     call mma_allocate(VR,nC,Label='SF')
@@ -2467,8 +2508,7 @@ end subroutine CI_Faro_Sigma_Act
 !> Faroald: the spin-free transition densities (as CI_SG_Trans_Dens), mapped
 !> from the levels to the symmetry-ordered active orbitals
 subroutine CI_Faro_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2)
-  use Faroald, only: Faro_csf2ras, Faro_csf2sd, Faro_n_ras, Faro_ndeta, Faro_ndetb, Faro_nOrb, Faro_RAS_trans_one_pdm, &
-                     Faro_RAS_trans_two_pdm, Faro_transition_one_pdm, Faro_transition_two_pdm
+  use Faroald, only: Faro_csf2ras, Faro_nOrb, Faro_RAS_ndet, Faro_RAS_trans_two_pdm
   use Index_Functions, only: iTri, nTri_Elem
   use stdalloc, only: mma_allocate, mma_deallocate
   use Constants, only: Zero
@@ -2476,55 +2516,29 @@ subroutine CI_Faro_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
   integer(kind=iwp) :: ij, it, iu, iv, ix, kl, N
-  logical(kind=iwp) :: Full
-  real(kind=wp), allocatable :: BR(:), D(:,:), KR(:), P2(:,:,:,:), PL(:,:), PR(:,:), SD(:,:)
+  real(kind=wp), allocatable :: BR(:), KR(:), P2(:,:,:,:), SD(:)
   N = Faro_nOrb
   if (n1 < N**2) call Abend()
-  ! other symmetries: in the full determinant space
-  Full = (iLSym /= CI_Faro_Sym) .or. (iRSym /= CI_Faro_Sym)
-  if (Full) then
-    call CI_Faro_Full_Init()
-    call mma_allocate(PL,Faro_ndeta,Faro_ndetb,Label='PL')
-    call mma_allocate(PR,Faro_ndeta,Faro_ndetb,Label='PR')
-    call CI_Faro_Set_Sym(iState,iLSym)
-    call Faro_csf2sd(L,PL)
-    call CI_Faro_Set_Sym(iState,iRSym)
-    call Faro_csf2sd(R,PR)
-  else
-    call CI_Faro_Set_Sym(iState,CI_Faro_Sym)
-    call mma_allocate(BR,max(1,Faro_n_ras),Label='BR')
-    call mma_allocate(KR,max(1,Faro_n_ras),Label='KR')
-    call Faro_csf2ras(L,BR)
-    call Faro_csf2ras(R,KR)
-  end if
-  call mma_allocate(D,N,N,Label='D')
-  call mma_allocate(SD,N,N,Label='SD')
-  if (Full) then
-    call Faro_transition_one_pdm(PL,PR,D,SD)
-  else
-    call Faro_RAS_trans_one_pdm(BR,KR,D,SD)
-  end if
+  ! the determinant blocks of the symmetries of L and R
+  call mma_allocate(BR,max(1,Faro_RAS_ndet(iLSym)),Label='BR')
+  call mma_allocate(KR,max(1,Faro_RAS_ndet(iRSym)),Label='KR')
+  call CI_Faro_Set_Sym(iState,iLSym)
+  call Faro_csf2ras(L,BR)
+  call CI_Faro_Set_Sym(iState,iRSym)
+  call Faro_csf2ras(R,KR)
   ! spin-free D = da+db or the spin density SD = da-db (M_S = S)
   Rho1(:) = Zero
-  do iu=1,N
-    do it=1,N
-      if (iOpSpin == 1) then
-        Rho1(CI_Faro_Lev(it)+(CI_Faro_Lev(iu)-1)*N) = SD(it,iu)
-      else
-        Rho1(CI_Faro_Lev(it)+(CI_Faro_Lev(iu)-1)*N) = D(it,iu)
-      end if
-    end do
-  end do
+  call mma_allocate(SD,N*N,Label='SD')
+  if (iOpSpin == 1) then
+    call CI_Faro_Det_One(iLSym,size(BR),BR,iRSym,size(KR),KR,N,SD,Rho1)
+  else
+    call CI_Faro_Det_One(iLSym,size(BR),BR,iRSym,size(KR),KR,N,Rho1,SD)
+  end if
   call mma_deallocate(SD)
-  call mma_deallocate(D)
   if (I12 == 2) then
     if (n2 < nTri_Elem(N**2)) call Abend()
     call mma_allocate(P2,N,N,N,N,Label='P2')
-    if (Full) then
-      call Faro_transition_two_pdm(PL,PR,P2)
-    else
-      call Faro_RAS_trans_two_pdm(BR,KR,P2)
-    end if
+    call Faro_RAS_trans_two_pdm(BR,KR,P2,iLSym,iRSym)
     Rho2(:) = Zero
     do iu=1,N
       do it=1,N
@@ -2540,14 +2554,93 @@ subroutine CI_Faro_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n
     end do
     call mma_deallocate(P2)
   end if
-  if (Full) then
-    call mma_deallocate(PR)
-    call mma_deallocate(PL)
-  else
-    call mma_deallocate(KR)
-    call mma_deallocate(BR)
-  end if
+  call mma_deallocate(KR)
+  call mma_deallocate(BR)
 end subroutine CI_Faro_Trans_Dens
+
+!> Faroald: the one-body transition densities of the RAS determinant vectors
+!> Bra (symmetry iBSym) and Ket (iKSym) of the current determinant space,
+!> square over the symmetry-ordered active orbitals (CI_Faro_Lev):
+!> D(t,u) = <Bra|E_tu|Ket> and SD(t,u) = <Bra|a+_ta a_ua - a+_tb a_ub|Ket>
+subroutine CI_Faro_Det_One(iBSym,nB,Bra,iKSym,nK,Ket,N,D,SD)
+  use Faroald, only: Faro_RAS_trans_one_pdm
+  use stdalloc, only: mma_allocate, mma_deallocate
+  integer(kind=iwp), intent(in) :: iBSym, nB, iKSym, nK, N
+  real(kind=wp), intent(in) :: Bra(nB), Ket(nK)
+  real(kind=wp), intent(out) :: D(N*N), SD(N*N)
+  integer(kind=iwp) :: it, iu, k
+  real(kind=wp), allocatable :: DL(:,:), SDL(:,:)
+  call mma_allocate(DL,N,N,Label='DL')
+  call mma_allocate(SDL,N,N,Label='SDL')
+  call Faro_RAS_trans_one_pdm(Bra,Ket,DL,SDL,iBSym,iKSym)
+  do iu=1,N
+    do it=1,N
+      k = CI_Faro_Lev(it)+(CI_Faro_Lev(iu)-1)*N
+      D(k) = DL(it,iu)
+      SD(k) = SDL(it,iu)
+    end do
+  end do
+  call mma_deallocate(SDL)
+  call mma_deallocate(DL)
+end subroutine CI_Faro_Det_One
+
+!> A determinant space for transition densities between CI states of
+!> different spin (RASSI): the CSFs of the CI state iState (its electrons,
+!> spin and CI_Lib_Space%Space, set up by the program) expanded in the
+!> determinants of M_S = ms2/2, with the library Lib (only Faroald so far;
+!> it is named here, not taken from CI_Lib_Selected, because a RASSI run
+!> also uses SGUGA for the pairs of one spin). States of the same
+!> electrons, orbitals and CI space share the determinant space, so the
+!> vectors of two states expanded one after the other (each after its own
+!> CI_Lib_Det_Init) can be combined in CI_Lib_Det_Dens. Freed by
+!> CI_Lib_Det_Close.
+subroutine CI_Lib_Det_Init(iState,ms2,Lib)
+  integer(kind=iwp), intent(in) :: iState, ms2, Lib
+  if (Lib /= CI_Lib_Faroald) call Not_Yet('CI_Lib_Det_Init','determinant spaces other than those of Faroald')
+  call CI_Faro_Close()
+  call CI_Faro_Init(iState,ms2=ms2)
+end subroutine CI_Lib_Det_Init
+
+!> The length of a determinant vector of symmetry iSym (CI_Lib_Det_Init)
+function CI_Lib_Det_nDet(iSym) result(n)
+  use Faroald, only: Faro_RAS_ndet
+  integer(kind=iwp) :: n
+  integer(kind=iwp), intent(in) :: iSym
+  n = max(1,Faro_RAS_ndet(iSym))
+end function CI_Lib_Det_nDet
+
+!> The CSF vector CI (symmetry iSym, in the order of the files) of the CI
+!> state of CI_Lib_Det_Init expanded in its determinants: Det
+subroutine CI_Lib_Det_Expand(iState,iSym,n,CI,nD,Det)
+  use Faroald, only: Faro_csf2ras
+  use stdalloc, only: mma_allocate, mma_deallocate
+  integer(kind=iwp), intent(in) :: iState, iSym, n, nD
+  real(kind=wp), intent(in) :: CI(n)
+  real(kind=wp), intent(out) :: Det(nD)
+  real(kind=wp), allocatable :: V(:)
+  call mma_allocate(V,n,Label='V')
+  V(:) = CI(:)
+  call CI_Faro_Sort(iState,iSym,'C',n,V)
+  call Faro_csf2ras(V,Det)
+  call mma_deallocate(V)
+end subroutine CI_Lib_Det_Expand
+
+!> One-body transition densities of the determinant vectors Bra (symmetry
+!> iBSym) and Ket (iKSym) of CI_Lib_Det_Expand, square over the
+!> symmetry-ordered active orbitals: D(t,u) = <Bra|E_tu|Ket>, SD(t,u) =
+!> <Bra|a+_ta a_ua - a+_tb a_ub|Ket> (at the M_S of CI_Lib_Det_Init)
+subroutine CI_Lib_Det_Dens(iBSym,nB,Bra,iKSym,nK,Ket,nAct,D,SD)
+  integer(kind=iwp), intent(in) :: iBSym, nB, iKSym, nK, nAct
+  real(kind=wp), intent(in) :: Bra(nB), Ket(nK)
+  real(kind=wp), intent(out) :: D(nAct*nAct), SD(nAct*nAct)
+  if (nAct /= CI_Faro_nAct) call SysAbendMsg('CI_Lib_Det_Dens','the active orbitals differ from those of the setup','')
+  call CI_Faro_Det_One(iBSym,nB,Bra,iKSym,nK,Ket,nAct,D,SD)
+end subroutine CI_Lib_Det_Dens
+
+!> Free the determinant space of CI_Lib_Det_Init
+subroutine CI_Lib_Det_Close()
+  call CI_Faro_Close()
+end subroutine CI_Lib_Det_Close
 
 !> Faroald: the configuration average of the CSF diagonal (as for RASSCF
 !> with Faroald: the average of the determinant energies of each
@@ -2646,13 +2739,20 @@ end function CI_Cnf_Exc
 !> symmetry as a square block (nAsh(iSym) x nAsh(iSym), column-major), the
 !> blocks in symmetry order (sum nAsh**2 <= nTU), as in the CI
 !> transformation of Malmqvist (sequence of single-orbital steps).
-subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI)
+!> Lib (optional): the library, instead of CI_Lib_Selected (RASSI uses
+!> Faroald only for the states it has set up, SGUGA for the others; CI must
+!> then be in the basis of Lib).
+subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
   use SGUGA, only: SG_TRACI
   use Lucia_Interface, only: Lucia_Util
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
-  select case (CI_Lib_Selected)
+  integer(kind=iwp), intent(in), optional :: Lib
+  integer(kind=iwp) :: L
+  L = CI_Lib_Selected
+  if (present(Lib)) L = Lib
+  select case (L)
     case (CI_Lib_SGUGA)
       call SG_TRACI(iState,iSym,TU,nTU,CI,n)
     case (CI_Lib_Faroald)
@@ -2670,15 +2770,14 @@ end subroutine CI_Lib_Transform
 !> Faroald: the CI transformation (CI_Lib_Transform) through the
 !> determinants, with the transformation matrix over its orbitals (levels)
 subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI)
-  use Faroald, only: Faro_csf2ras, Faro_csf2sd, Faro_n_ras, Faro_ndeta, Faro_ndetb, Faro_ras2csf, Faro_RAS_active, &
-                     Faro_RAS_traci, Faro_sd2csf, Faro_TRACI
+  use Faroald, only: Faro_csf2ras, Faro_RAS_ndet, Faro_ras2csf, Faro_RAS_active, Faro_RAS_traci
   use Molcas, only: MxSym
   use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
   integer(kind=iwp) :: nA, iLev, jLev, iO, jO, iS, nAshS(MxSym), iOffO(MxSym), iOffT(MxSym)
-  real(kind=wp), allocatable :: TF(:), PsiR(:), PsiD(:,:)
+  real(kind=wp), allocatable :: TF(:), PsiR(:)
   nA = CI_Faro_nAct
   ! the symmetry and the offsets of the orbitals and of the blocks of T
   nAshS(:) = 0
@@ -2707,21 +2806,14 @@ subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI)
     end do
   end do
   call CI_Faro_Set_Sym(iState,iSym)
-  if (Faro_RAS_active .and. (iSym == CI_Faro_Sym)) then
-    ! in the string classes of the CI symmetry (Faroald_RAS)
-    call mma_allocate(PsiR,max(1,Faro_n_ras),Label='PsiR')
+  ! in the string classes of the symmetry iSym (Faroald_RAS; nothing to do
+  ! without active orbitals)
+  if (Faro_RAS_active) then
+    call mma_allocate(PsiR,max(1,Faro_RAS_ndet(iSym)),Label='PsiR')
     call Faro_csf2ras(CI,PsiR)
-    call Faro_RAS_traci(TF,nA*nA,PsiR)
+    call Faro_RAS_traci(TF,nA*nA,PsiR,iSym)
     call Faro_ras2csf(PsiR,CI)
     call mma_deallocate(PsiR)
-  else
-    call CI_Faro_Full_Init()
-    call mma_allocate(PsiD,Faro_ndeta,Faro_ndetb,Label='PsiD')
-    PsiD(:,:) = Zero
-    call Faro_csf2sd(CI,PsiD)
-    call Faro_TRACI(TF,nA*nA,PsiD)
-    call Faro_sd2csf(PsiD,CI)
-    call mma_deallocate(PsiD)
   end if
   call mma_deallocate(TF)
 end subroutine CI_Faro_Transform

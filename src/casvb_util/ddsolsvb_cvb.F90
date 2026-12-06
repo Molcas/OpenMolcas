@@ -17,11 +17,11 @@ subroutine ddsolsvb_cvb( &
 #                       include "ddsol_interface.fh"
                        )
 
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp
 
 implicit none
 #include "ddsol_interface.fh"
-real(kind=wp), external :: dnrm2_
 
 #include "macros.fh"
 unused_var(ap)
@@ -31,7 +31,5 @@ eig = dnrm2_(itdav,rhsp,1)
 solp(:) = rhsp(1:itdav)/eig
 eig_res = eig
 solp_res(:) = solp(:)
-
-return
 
 end subroutine ddsolsvb_cvb

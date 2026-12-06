@@ -66,6 +66,4 @@ if (iprint > 2) then
   end do
 end if
 
-return
-
 end subroutine hdir2

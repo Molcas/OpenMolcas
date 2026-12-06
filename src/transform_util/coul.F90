@@ -19,7 +19,9 @@
 
 subroutine COUL(ISYP,ISYQ,ISYI,ISYJ,II,IJ,ERI,SCR)
 
+use Index_Functions, only: iTri, nTri_Elem
 use Intgrl, only: IAD2M, LUINTMZ, NORBZ, NOSHZ, NSYMZ
+use Exch_Hook_Mod, only: Coul_Hook
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -30,11 +32,16 @@ real(kind=wp), intent(_OUT_) :: ERI(*), SCR(*)
 integer(kind=iwp) :: I3, I34, I4, IDISK, IS12, IS34, ISY1, ISY2, ISY3, ISY4, NBUF, NDIM2M, NO1, NO2
 logical(kind=iwp) :: TRANSP, TRIANG
 
+if (associated(Coul_Hook)) then
+  call Coul_Hook(ISYP,ISYQ,ISYI,ISYJ,II,IJ,ERI,SCR)
+  return
+end if
+
 ! Return a matrix ERI(IP,IQ) of two-electron integrals (pq,ij).
 ! IP=1..NORB(ISYP), IQ=1..NORB(ISYQ),1<=II<=NOSH(ISYI),
 ! 1<=IJ<=NOSH(ISYJ). Normal Fortran storage order.
 
-NDIM2M = (NSYMZ*(NSYMZ+1))/2
+NDIM2M = nTri_Elem(NSYMZ)
 TRANSP = .false.
 TRIANG = .false.
 if (ISYP >= ISYQ) then
@@ -42,9 +49,7 @@ if (ISYP >= ISYQ) then
   ISY2 = ISYQ
   TRANSP = .true.
   !TYPE = 'TRANSPOS'
-  if (ISYP == ISYQ) then
-    TRIANG = .true.
-  end if
+  if (ISYP == ISYQ) TRIANG = .true.
   !if (ISYP == ISYQ) TYPE = 'TRIANGUL'
 else
   ISY1 = ISYQ
@@ -68,13 +73,13 @@ else
 end if
 
 ! Disk address to symmetry block:
-IS12 = (ISY1*(ISY1-1))/2+ISY2
-IS34 = (ISY3*(ISY3-1))/2+ISY4
+IS12 = iTri(ISY1,ISY2)
+IS34 = iTri(ISY3,ISY4)
 IDISK = IAD2M(1,IS12+NDIM2M*(IS34-1))
 
 ! Record number, in symmetry block:
 I34 = I4+NOSHZ(ISY4)*(I3-1)
-if (ISY3 == ISY4) I34 = (I3*(I3-1))/2+I4
+if (ISY3 == ISY4) I34 = iTri(I3,I4)
 
 ! Buffer sizes:
 NO1 = NORBZ(ISY1)
@@ -97,7 +102,5 @@ else
     call SQUARE(SCR,ERI,NO1,1,NO1)
   end if
 end if
-
-return
 
 end subroutine COUL

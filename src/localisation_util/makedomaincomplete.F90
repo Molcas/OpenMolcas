@@ -17,6 +17,7 @@ subroutine MakeDomainComplete(iDomain,f,S,T,Threshold,nBas_per_Atom,nBas_Start,n
 ! Purpose: Boughton-Pulay completeness check of an orbital domain.
 !          Extend domain as needed to obtain completeness.
 
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -27,10 +28,9 @@ integer(kind=iwp), intent(inout) :: iDomain(0:nAtom)
 real(kind=wp), intent(out) :: f
 real(kind=wp), intent(in) :: S(nBas,nBas), T(nBas), Threshold
 integer(kind=iwp) :: iA, iB, iCol, irc, iRow, kTi, lnu, mu1, nA, nmu, nnu, nSize, nu, nu1
-character(len=80) :: Txt
 logical(kind=iwp) :: Complete
+character(len=80) :: Txt
 real(kind=wp), allocatable :: Scr(:), Si(:,:), Sl(:,:), Ti(:)
-real(kind=wp), external :: ddot_
 character(len=*), parameter :: SecNam = 'MakeDomainComplete'
 
 nA = iDomain(0)
@@ -79,7 +79,7 @@ do while ((nA < nAtom) .and. (.not. Complete))
   ! ----------------------------------------------------------
 
   irc = 0
-  Sl(:,:) = Si
+  Sl(:,:) = Si(:,:)
   call LinEqSolv(irc,'N',Sl,nSize,Ti,nSize,nSize,1)
   if (irc /= 0) then
     write(Txt,'(A,I9)') 'LinEqSolv returned',irc

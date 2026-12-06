@@ -11,20 +11,19 @@
 
 module fmm_T_pair_tests
 
-use fmm_global_paras, only: INTK, REALK, scheme_paras, gen_mm_paras, LHS_RHS_type, T_pair_single, box_mm_paras, DO_FQ, DO_BQ, &
-                            DO_NlogN, DO_FMM, ZERO_DIST_TOL, NEAR_FIELD
-use fmm_box_utils, only: fmm_NF_boxes, fmm_RFF_boxes
+use fmm_global_paras, only: box_mm_paras, DO_BQ, DO_FMM, DO_FQ, DO_NlogN, gen_mm_paras, LHS_RHS_type, NEAR_FIELD, scheme_paras, &
+                            T_pair_single, ZERO_DIST_TOL
+use fmm_box_utils, only: fmm_NF_boxes, fmm_RFF_boxes, fmm_translate_to_common_grid
 use fmm_utils, only: fmm_quit
+use Definitions, only: wp, iwp
 
 implicit none
 private
-! Public procedures
-public :: fmm_init_T_pair_tests, &
-          fmm_close_T_pair_tests, &
-          fmm_test_and_buffer_T_pair
 
 ! Flag to test initialisation
-character(len=11), save :: init_tests
+character(len=11) :: init_tests
+
+public :: fmm_close_T_pair_tests, fmm_init_T_pair_tests, fmm_test_and_buffer_T_pair
 
 contains
 
@@ -32,7 +31,6 @@ contains
 
 subroutine fmm_init_T_pair_tests(scheme)
 
-  implicit none
   type(scheme_paras), intent(in) :: scheme
 
   if (scheme%phase == NEAR_FIELD) then
@@ -60,9 +58,8 @@ end subroutine fmm_init_T_pair_tests
 
 subroutine fmm_close_T_pair_tests()
 
-  implicit none
   if (init_tests /= 'initialised') call fmm_quit('must initialise pair_tests!')
-  init_tests = ' '
+  init_tests = ''
 
 end subroutine fmm_close_T_pair_tests
 
@@ -76,10 +73,9 @@ subroutine fmm_test_and_buffer_T_pair(LHS,RHS,id,weight)
 
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  integer(INTK), intent(in)      :: weight
+  integer(kind=iwp), intent(in) :: weight
   type(T_pair_single) :: T_pair
-  logical(INTK), external :: fmm_included_pair
-  external :: fmm_stored_t_pair_mould
+  logical(kind=iwp), external :: fmm_included_pair
 
   if (fmm_included_pair(LHS,RHS,id)) then
     ! pour all relevant info into the T-pair mould
@@ -97,10 +93,9 @@ function fmm_test_pass(LHS,RHS,id)
 
 # include "macros.fh"
 
-  implicit none
+  logical(kind=iwp) :: fmm_test_pass
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  logical :: fmm_test_pass
 
   unused_var(LHS)
   unused_var(RHS)
@@ -117,14 +112,13 @@ end function fmm_test_pass
 
 function fmm_test_ext(LHS,RHS,id)
 
-  implicit none
+  logical(kind=iwp) :: fmm_test_ext
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  logical :: fmm_test_ext
-  real(REALK) :: r_ij(3), ext_ij, r_mod, r_zero
+  real(kind=wp) :: ext_ij, r_ij(3), r_mod, r_zero
 
   ext_ij = RHS%raw_paras(id%RHS)%ext+LHS%raw_paras(id%LHS)%ext
-  r_ij = RHS%raw_paras(id%RHS)%cntr-LHS%raw_paras(id%LHS)%cntr
+  r_ij(:) = RHS%raw_paras(id%RHS)%cntr(:)-LHS%raw_paras(id%LHS)%cntr(:)
   r_mod = r_ij(1)*r_ij(1)+r_ij(2)*r_ij(2)+r_ij(3)*r_ij(3)
   ext_ij = ext_ij*ext_ij
   r_zero = ZERO_DIST_TOL*ZERO_DIST_TOL
@@ -139,14 +133,13 @@ end function fmm_test_ext
 
 function fmm_test_NF_ext(LHS,RHS,id)
 
-  implicit none
+  logical(kind=iwp) :: fmm_test_NF_ext
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  logical :: fmm_test_NF_ext
   type(box_mm_paras) :: LHStmp, RHStmp
 
-  LHStmp%box = LHS%raw_paras(id%LHS)%box
-  RHStmp%box = RHS%raw_paras(id%RHS)%box
+  LHStmp%box(:) = LHS%raw_paras(id%LHS)%box(:)
+  RHStmp%box(:) = RHS%raw_paras(id%RHS)%box(:)
   LHStmp%bra = LHS%raw_paras(id%LHS)%bra
   RHStmp%bra = RHS%raw_paras(id%RHS)%bra
   LHStmp%level = 0
@@ -163,20 +156,19 @@ end function fmm_test_NF_ext
 
 function fmm_test_raw_FF(LHS,RHS,id)
 
-  implicit none
+  logical(kind=iwp) :: fmm_test_raw_FF
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  logical :: fmm_test_raw_FF
   type(box_mm_paras) :: LHStmp, RHStmp
 
-  LHStmp%box = LHS%raw_paras(id%LHS)%box
-  RHStmp%box = RHS%raw_paras(id%RHS)%box
+  LHStmp%box(:) = LHS%raw_paras(id%LHS)%box(:)
+  RHStmp%box(:) = RHS%raw_paras(id%RHS)%box(:)
   LHStmp%bra = LHS%raw_paras(id%LHS)%bra
   RHStmp%bra = RHS%raw_paras(id%RHS)%bra
   LHStmp%level = 0
   RHStmp%level = 0
 
-  fmm_test_raw_FF = .not. (fmm_NF_boxes(LHStmp,RHStmp))
+  fmm_test_raw_FF = .not. fmm_NF_boxes(LHStmp,RHStmp)
 
 end function fmm_test_raw_FF
 
@@ -186,12 +178,11 @@ end function fmm_test_raw_FF
 
 function fmm_test_FF(LHS,RHS,id)
 
-  implicit none
+  logical(kind=iwp) :: fmm_test_FF
   type(gen_mm_paras), intent(in) :: LHS, RHS
   type(LHS_RHS_type), intent(in) :: id
-  logical :: fmm_test_FF
 
-  fmm_test_FF = .not. (fmm_NF_boxes(LHS%box_paras(id%LHS),RHS%box_paras(id%RHS)))
+  fmm_test_FF = .not. fmm_NF_boxes(LHS%box_paras(id%LHS),RHS%box_paras(id%RHS))
 
 end function fmm_test_FF
 
@@ -206,24 +197,18 @@ end function fmm_test_FF
 
 function fmm_test_LFF(LHS_in,RHS_in,id)
 
-  use fmm_box_utils, only: fmm_translate_to_common_grid
-
-  implicit none
+  logical(kind=iwp) :: fmm_test_LFF
   type(gen_mm_paras), intent(in) :: LHS_in, RHS_in
   type(LHS_RHS_type), intent(in) :: id
-  logical :: fmm_test_LFF
-
   ! introduce these so we can translate to common grid if needed
   type(box_mm_paras) :: LHS, RHS
 
   LHS = LHS_in%box_paras(id%LHS)
   RHS = RHS_in%box_paras(id%RHS)
-  if (LHS%level /= RHS%level) then
-    ! All NF, LFF and RFF definitions are based on boxes in ONE grid.
-    ! We must therefore translate the boxes into a common grid first.
-    ! Of course, this can be avoided by passing the transformed paras.
-    call fmm_translate_to_common_grid(LHS,RHS)
-  end if
+  ! All NF, LFF and RFF definitions are based on boxes in ONE grid.
+  ! We must therefore translate the boxes into a common grid first.
+  ! Of course, this can be avoided by passing the transformed paras.
+  if (LHS%level /= RHS%level) call fmm_translate_to_common_grid(LHS,RHS)
 
   fmm_test_LFF = .false.
   if (fmm_NF_boxes(LHS,RHS)) return

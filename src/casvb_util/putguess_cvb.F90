@@ -15,6 +15,7 @@
 subroutine putguess_cvb(orbs,cvb,recn)
 
 use casvb_global, only: endvar, ifmos, ipr, kbasiscvb, nbas_mo, norb, nvb, ploc, variat
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -25,7 +26,6 @@ real(kind=wp), intent(in) :: recn
 integer(kind=iwp) :: i, ierr, ioffs_cvb, ioffs_orbs, ioffs_orbsao, ioffs_orbslao, iorb, kbasiscvb1, nbas_mo1, norb1, nvb1
 logical(kind=iwp) :: use_ao
 real(kind=wp), allocatable :: a(:,:), b(:,:), c(:), orbsao(:,:)
-real(kind=wp), external :: dnrm2_
 
 call wrheader_cvb(recn,norb,nbas_mo,nvb,kbasiscvb,ioffs_orbs,ioffs_cvb,ioffs_orbsao,ioffs_orbslao)
 call rdheader_cvb(recn,norb1,nbas_mo1,nvb1,kbasiscvb1,ioffs_orbs,ioffs_cvb,ioffs_orbsao,ioffs_orbslao)
@@ -77,7 +77,5 @@ if (use_ao) then
   end if
   call mma_deallocate(orbsao)
 end if
-
-return
 
 end subroutine putguess_cvb

@@ -15,6 +15,7 @@
 subroutine DIIS_CPF(DPI,DPJ,BST,MIT,BIJ,ITP,CN)
 
 use cpf_global, only: IADDP, IDIIS, IPRINT, ITPUL, Lu_CI, NCONF
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -22,12 +23,10 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: MIT, ITP
-real(kind=wp), intent(inout) :: DPI(*), BST(MIT,MIT)
+real(kind=wp), intent(inout) :: DPI(*), BST(MIT,MIT), BIJ(ITP,ITP)
 real(kind=wp), intent(_OUT_) :: DPJ(*), CN(*)
-real(kind=wp), intent(inout) :: BIJ(ITP,ITP)
 integer(kind=iwp) :: I, IAD, ITM, J
 real(kind=wp) :: T, WHS(50)
-real(kind=wp), external :: DDOT_
 
 if (ITPUL /= 1) then
 
@@ -87,8 +86,6 @@ else
 
   ITPUL = 0
 end if
-
-return
 
 14 format(6X,'C(DIIS)',5F10.6)
 16 format(6X,'BIJ ',6F12.6)

@@ -50,6 +50,4 @@ call iziplen(iOpt,nData,InBuf,lIndx)
 
 !----------------------------------------------------------------------*
 
-return
-
 end subroutine I4Len

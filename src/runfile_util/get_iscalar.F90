@@ -73,6 +73,4 @@ end if
 IS_cache(num_IS_init)%lab = CmpLab
 IS_cache(num_IS_init)%val = iData
 
-return
-
 end subroutine Get_iScalar

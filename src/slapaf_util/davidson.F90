@@ -34,6 +34,8 @@
 subroutine Davidson(A,n,k,Eig,Vec,iRC)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_, dgemm_, dgemv_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp
@@ -56,7 +58,6 @@ real(kind=wp), allocatable :: Ab(:), Diag(:), Eig_old(:), EVal(:), EVec(:), Proj
                               Val(:), Vec2(:)
 integer(kind=iwp), parameter :: maxiter = 300
 real(kind=wp), parameter :: Thr = 1.0e-7_wp, Thr2 = 1.0e-16_wp, Thr3 = 1.0e-16_wp
-real(kind=wp), external :: ddot_
 
 ! Diagonal preconditioned residue (Davidson)
 #define DAV_DPR 1
@@ -91,7 +92,7 @@ if (mk >= n) then
     Vec2(jj+1:jj+j) = A(nTri_Elem(j-1)+1:nTri_Elem(j))
   end do
   call dsyev_('V','U',n,Vec2,n,Val,rDum,-1,info)
-  nTmp = int(rDum(1))
+  nTmp = int(rDum(1),kind=iwp)
 
   call mma_allocate(Tmp,nTmp,Label='Tmp')
   call dsyev_('V','U',n,Vec2,n,Val,Tmp,nTmp,info)
@@ -244,7 +245,7 @@ do while (.not. Last)
 #   endif
     EVec(:) = Proj(:)
     call dsyev_('V','L',mk,EVec,maxk,EVal,rDum,-1,info)
-    nTmp = int(rDum(1))
+    nTmp = int(rDum(1),kind=iwp)
     call mma_allocate(Tmp,nTmp,Label='Tmp')
     call dsyev_('V','L',mk,EVec,maxk,EVal,Tmp,nTmp,info)
     call mma_deallocate(Tmp)

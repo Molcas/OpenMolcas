@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_Org(irc,Delete,EMP2,EOcc,EVir,Wrk,lWrk)
-!
 ! Thomas Bondo Pedersen, Dec. 2004 / Feb. 2005.
 !
 ! Purpose: compute MP2 energy contribution using original (i.e. not
@@ -24,6 +23,7 @@ use Index_Functions, only: iTri
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: ChoAlg, DecoMP2, iFirstS, iMatab, iT1am, LiMatij, LnOcc, LnT1am, lUnit_F, nBatch, nMatab, nMP2Vec, nT1am, nVir, &
                   Verbose, Wref
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

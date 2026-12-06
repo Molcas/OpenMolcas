@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_CheckBackTra(iTyp,COcc,CVir,lU_AO)
-!
 ! Thomas Bondo Pedersen, Jan. 2008.
 !
 ! Purpose: check backtransformation of vectors (MO->AO).
@@ -36,6 +35,7 @@ subroutine ChoMP2_CheckBackTra(iTyp,COcc,CVir,lU_AO)
 use Symmetry_Info, only: Mul
 use Cholesky, only: nBas, nSym
 use ChoMP2, only: iAOVir, iOcc, iT1am, iT1AOT, iVir, lUnit_F, nMP2Vec, nOcc, nOccT, nT1am, nVir, nVirT
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -46,8 +46,7 @@ real(kind=wp), intent(in) :: COcc(*), CVir(*)
 integer(kind=iwp) :: a, Al, AlBe, i, iAdr, iOpt, iSym, iSyma, iSymAl, iSymBe, iSymi, J, kC, kP, kP_, lTot, na, nAlBe, nMP2Vec_Tot, &
                      nOcc_Max
 real(kind=wp) :: AbsMaxErr, AbsMinErr, AvgErr, Err(4,8), RMSErr
-real(kind=wp), allocatable :: POcc(:), PVir(:), Q(:), X(:), Y(:), D(:), V(:)
-real(kind=wp), external :: ddot_
+real(kind=wp), allocatable :: D(:), POcc(:), PVir(:), Q(:), V(:), X(:), Y(:)
 
 ! Initializations.
 ! ----------------

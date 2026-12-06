@@ -152,6 +152,4 @@ call appendchr_cvb(formroot,'.',0)
 call appendint_cvb(formroot,iprec+2,0)
 call appendchr_cvb(formroot,',a)',0)
 
-return
-
 end subroutine formats_cvb

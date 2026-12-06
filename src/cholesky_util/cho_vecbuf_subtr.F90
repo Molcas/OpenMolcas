@@ -15,7 +15,6 @@
 #endif
 
 subroutine Cho_VecBuf_Subtr(xInt,Wrk,lWrk,iSym,DoTime,DoStat)
-!
 ! Purpose: subtract contributions to qualified columns from the
 !          vectors stored in the buffer (if any).
 !
@@ -27,6 +26,7 @@ use Cholesky, only: Cho_SScreen, CHVBUF, DSPNm, DSubScr, iiBstR, iiBstRSh, ip_CH
 #ifdef _DEBUGPRINT_
 use Cholesky, only: LuPri
 #endif
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

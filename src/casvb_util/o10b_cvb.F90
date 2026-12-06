@@ -19,13 +19,13 @@ subroutine o10b_cvb( &
 
 use casvb_global, only: have_solved_it, ip, odx
 use casvb_interfaces, only: ddasonc_sub, ddres2upd_sub
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 implicit none
 #include "optb_interface.fh"
 integer(kind=iwp) :: ioptc2, iter2
 real(kind=wp) :: fx_exp, resthr_use
-real(kind=wp), external :: dnrm2_
 procedure(ddasonc_sub) :: asonc10_cvb
 procedure(ddres2upd_sub) :: ddres2upd10_cvb
 
@@ -47,7 +47,5 @@ if (ioptc2 /= 0) then
 end if
 
 dxnrm = dnrm2_(nparm,odx,1)
-
-return
 
 end subroutine o10b_cvb

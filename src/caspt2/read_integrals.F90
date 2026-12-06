@@ -12,7 +12,6 @@
 !***********************************************************************
 
 #include "compiler_features.h"
-#ifdef _DMRG_
 
 subroutine read_integrals()
 
@@ -33,7 +32,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp) :: arr_size, max_index2, n, NACPAR, offset, t, t_nAsh, t_nFro, t_nIsh, t_nOrb, t_nOsh, tSym, tuSym, u, u_nAsh, &
                      u_nFro, u_nIsh, u_nOrb, u_nOsh, uSym, v, v_nAsh, v_nIsh, v_nOsh, vSym, x, x_nAsh, x_nIsh, x_nOsh, xSym
-integer(c_int), allocatable :: indices(:)
+integer(kind=c_int), allocatable :: indices(:)
 real(kind=wp), allocatable :: ERI(:,:), SCR(:,:), values(:)
 real(kind=wp), parameter :: threshold = 1.0e-16_wp
 
@@ -41,7 +40,7 @@ real(kind=wp), parameter :: threshold = 1.0e-16_wp
 ! arr_size, max_index2: calculate the size of the arrays
 ! offset: Offset for values and indices array
 
-write(u6,*) '=== QCM: Rotating Orbitals to SS === '
+write(u6,*) '=== QCM: Rotating Orbitals to SS ==='
 
 if (iPrGlb >= debug) then
   write(u6,*) 'ERI in MO-basis'
@@ -170,10 +169,3 @@ call mma_deallocate(values)
 
 end subroutine read_integrals
 
-#elif ! defined (EMPTY_FILES)
-
-! Some compilers do not like empty files
-#include "macros.fh"
-dummy_empty_procedure(read_integrals)
-
-#endif

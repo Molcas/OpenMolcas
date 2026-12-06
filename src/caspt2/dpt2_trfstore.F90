@@ -20,6 +20,7 @@
 subroutine DPT2_TrfStore(Scal,NBSQT,DPT2q,DPT2n,Trf,WRK)
 
 use caspt2_module, only: NBAS, NDEL, NORB, NSYM
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -40,7 +41,5 @@ do iSym=1,nSym
   end if
   iMO = iMO+nOrbI*nOrbI
 end do
-
-return
 
 end subroutine DPT2_TrfStore

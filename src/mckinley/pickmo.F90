@@ -51,6 +51,4 @@ do iCnt=3,4
   end do
 end do
 
-return
-
 end subroutine PickMO

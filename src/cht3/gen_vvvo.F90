@@ -168,6 +168,4 @@ do a=1,NvGrp
   !5 end loop over a'
 end do
 
-return
-
 end subroutine gen_vvvo

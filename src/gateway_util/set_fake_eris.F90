@@ -50,6 +50,4 @@ call Put_iArray('nVec_RI',nVec_RI,nIrrep)
 call Put_iScalar('ChoVec Address',CHO_ADRVEC)
 call Put_dScalar('Cholesky Threshold',THRCOM)
 
-return
-
 end subroutine Set_Fake_ERIs

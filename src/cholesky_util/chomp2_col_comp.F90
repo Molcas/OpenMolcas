@@ -12,11 +12,11 @@
 !***********************************************************************
 
 subroutine ChoMP2_Col_Comp(Col,nDim,iCol,nCol,Vec,nVec,Buf,lBuf,Fac,irc)
-!
 ! Thomas Bondo Pedersen, Dec. 2004.
 !
 ! Purpose: compute columns from a set of vectors.
 
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: One
 use Definitions, only: wp, iwp
 

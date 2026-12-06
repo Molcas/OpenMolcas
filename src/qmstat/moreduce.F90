@@ -15,6 +15,7 @@ use qmstat_global, only: AvRed, BigT, iPrint, MxSymQ, nState, ThrsRedOcc
 use Index_Functions, only: iTri, nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -37,7 +38,6 @@ logical(kind=iwp), allocatable :: LindMOs(:)
 character(len=LenIn+8), allocatable :: BsLbl(:)
 real(kind=wp), parameter :: ReduceWarning = Half
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: Ddot_
 
 ! A word of welcome.
 
@@ -276,9 +276,7 @@ do iS1=1,nState
     ChargeReduced = Ddot_(nMtK,TreT,1,Stri,1)
     ! Renormalize to get right charge ('overlap'); to safeguard
     ! against zero overlaps, make check.
-    if ((abs(ChargeNonReduced) > 1.0e-7_wp) .and. (abs(ChargeReduced) > 1.0e-7_wp)) then
-      TreT(:) = TreT*ChargeNonReduced/ChargeReduced
-    end if
+    if ((abs(ChargeNonReduced) > 1.0e-7_wp) .and. (abs(ChargeReduced) > 1.0e-7_wp)) TreT(:) = TreT(:)*ChargeNonReduced/ChargeReduced
     ! If sufficient printlevel, show moment modifications.
     if (iPrint >= 10) then
       call MomentMod(TreT,TmoD,AUX,MOsToKeep,nBas(1),LindMOs,iS1,iS2,First,DiffMax)
@@ -320,8 +318,6 @@ write(u6,90) 'AO-basis ---> MO-basis reduction complete.'
 write(u6,91) 'From ',nBas(1),' functions to ',MosToKeep,'.'
 write(u6,90) 'Reduced basis renormalized to have same overlap as non-reduced.'
 if (iPrint >= 10) write(u6,92) 'Largest dipole difference is ',DiffMegaMax
-
-return
 
 90 format('        ',A)
 91 format('        ',A,I3,A,I3,A)

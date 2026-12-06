@@ -14,7 +14,7 @@
 !               2026, Okan Koeksal                                     *
 !***********************************************************************
 
-subroutine RdInp(CMO,Eall,Eocc,Eext,iTst,ESCF,OpenErr,OpenMessage,SymFrozen,SymOcc)
+subroutine RdInp(OpenShell,OpenErr,OpenMessage)
 !***********************************************************************
 !                                                                      *
 !     Locate input stream and read commands                            *
@@ -33,75 +33,63 @@ subroutine RdInp(CMO,Eall,Eocc,Eext,iTst,ESCF,OpenErr,OpenMessage,SymFrozen,SymO
 !                                                                      *
 !***********************************************************************
 
-#include "intent.fh"
-
 use Para_Info, only: Is_Real_Par, nProcs
-use MBPT2_Global, only: DelGhost, DoCholesky, DoDF, iDel, iFro, iPL, NamAct, nBas, nDel1, nDel2, nFro1, nFro2, nTit, Thr_ghs, Title
+use MBPT2_Global, only: CMO, DelGhost, DoCholesky, DoDF, EOcc, EOrb, ESCF, EVir, iDel, iFro, iPL, iTst, NamAct, nBas, nDel1, &
+                        nDel2, nFro1, nFro2, nTit, Thr_ghs, Title
 use ChoMP2, only: all_vir, C_os, ChkDecoMP2, ChoAlg, Decom_Def, DecoMP2, DoDens, DoFNO, DoGrdt, DoMP2, DoT1amp, EOSMP2, FNOMP2, &
                   ForceBatch, Laplace, Laplace_BlockSize, Laplace_BlockSize_Def, Laplace_mGridPoints, Laplace_nGridPoints, LovMP2, &
-                  MxQual_Def, MxQualMP2, nActa, NoGamma, OED_Thr, set_cd_thr, SOS_mp2, Span_Def, SpanMP2, ThrLov, ThrMP2, vkept, &
-                  Verbose
+                  MxQual_Def, MxQualMP2, nActa, NoGamma, OED_Thr, set_cd_thr, SOS_mp2, Span_Def, SpanMP2, ThrLov, ThrMP2, Verbose, &
+                  vkept
 use UnixInfo, only: SuperName
 use spool, only: Close_LuSpool, Spoolinp
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
+use F12_MP2F12, only: Do_F12, F12_Approx, F12_DF_Mode, F12_Gamma
+use F12_Kernel_Data, only: STG_nGauss
+use UMP2_Global, only: EnergyReady, ExplicitFrozen, OpenShellPrintLevel => iPL, SymFrozen, SymOcc, UHF_Frozen => nFro, &
+                       UMP2_nSym => nSym
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
-use UMP2_Global, only: UHF_Frozen => nFro, nOccA, nOccB, ExplicitFrozen, EnergyReady, &
-                       OpenShellPrintLevel => iPL
 
 implicit none
-real(kind=wp), intent(_OUT_), optional :: CMO(*), Eall(*), Eocc(*), Eext(*)
-integer(kind=iwp), intent(out), optional :: iTst
-real(kind=wp), intent(out), optional :: ESCF
-integer(kind=iwp), intent(out), optional :: OpenErr
-character(len=*), intent(out), optional :: OpenMessage
-integer(kind=iwp), intent(out), optional :: SymFrozen(:)
-integer(kind=iwp), intent(in), optional :: SymOcc(:,:)
-integer(kind=iwp) :: i, iCom, iCount, iDNG, iDummy(1), iErr, iExt, iLow, iOrb, ip, iostatus, iPrt, iSym, iUpp, j, jCom, jDel, &
-                     jFro, jOcc, l_Occup, LC, LEE, LEO, LSQ, Lu_orb, LuSpool, nExtT, nFre, nOccT
-logical :: OpenShell, Parsed
-integer(kind=iwp) :: InputNSym, FrozenCounts(8)
-logical(kind=iwp) :: FrePrt, ERef_UsrDef, DecoMP2_UsrDef, DNG, NoGrdt, lTit, lFro, lFre, lDel, lSFro, lSDel, lExt, lPrt, LumOrb, &
-                     Skip
-character(len=4) :: Command
-character(len=80) :: VecTitle
+logical(kind=iwp), intent(in) :: OpenShell
+integer(kind=iwp), intent(out) :: OpenErr
+character(len=*), intent(out) :: OpenMessage
+integer(kind=iwp) :: FrozenCounts(8), i, iCom, iCount, iDNG, iDummy(1), iErr, iExt, iF12, iLow, InputNSym, iOrb, iostatus, ip, &
+                     iPrt, iSym, iUpp, j, jCom, jDel, jFro, jOcc, l_Occup, LC, LEE, LEO, LSQ, Lu_orb, LuSpool, nExtT, nFre, nOccT
+logical(kind=iwp) :: DecoMP2_UsrDef, DNG, ERef_UsrDef, F12Found, F12Gam_Inp, F12NG_Inp, FrePrt, lDel, lExt, lFre, lFro, lPrt, &
+                     lSDel, lSFro, lTit, LumOrb, NoGrdt, Parsed, Skip
 character(len=180) :: Line
+character(len=80) :: VecTitle
+character(len=4) :: Command
 integer(kind=iwp), allocatable :: SQ(:)
 real(kind=wp), allocatable :: C(:), EE(:), EO(:), Occup(:)
-character(len=*), parameter :: ComTab(39) = ['TITL','FROZ','DELE','SFRO','SDEL','EXTR','PRIN','TEST','PRPT','LUMO', &
+character(len=*), parameter :: ComTab(45) = ['TITL','FROZ','DELE','SFRO','SDEL','EXTR','PRIN','TEST','PRPT','LUMO', &
                                              'EREF','VIRA','T1AM','GRDT','LAPL','GRID','BLOC','CHOA','DECO','NODE', &
                                              'THRC','SPAN','MXQU','PRES','CHKI','FORC','VERB','NOVE','FREE','PREC', &
-                                             'SOSM','OEDT','OSFA','LOVM','DOMP','FNOM','GHOS','NOGR','END ']
+                                             'SOSM','OEDT','OSFA','LOVM','DOMP','FNOM','GHOS','NOGR','F12 ','F12G', &
+                                             'F12A','F12P','F12N','F12E','END ']
 integer(kind=iwp), external :: iPrintLevel, isStructure
-logical(kind=iwp), external :: Reduce_Prt
+logical(kind=iwp), external :: F12_On, Reduce_Prt
 character(len=180), external :: Get_Ln
-
 #include "warnings.h"
+
+F12Gam_Inp = .false.
+F12NG_Inp = .false.
 
 ! Open-shell calls use the same keyword loop and FROZ branch as
 ! restricted MBPT2, but skip restricted orbital-space preparation.
-OpenShell=present(OpenErr)
+OpenMessage = ''
 if (OpenShell) then
-  OpenErr=1
-  if (.not.present(OpenMessage)) return
-  OpenMessage='Invalid open-shell MBPT2 input.'
-  if (present(SymFrozen).neqv.present(SymOcc)) return
-  if (present(SymFrozen)) then
-    InputNSym=size(SymFrozen)
-    if (InputNSym<1.or.InputNSym>8) return
-    if (size(SymOcc,1)/=InputNSym.or.size(SymOcc,2)/=2) return
-    SymFrozen(:)=0
-  else
-    InputNSym=1
-    if (nOccA<0.or.nOccB<0) return
-    UHF_Frozen=0
-    ExplicitFrozen=.false.
-    EnergyReady=.false.
-  end if
-  OpenMessage=''
+  OpenErr = 1
+  InputNSym = UMP2_nSym
+  SymFrozen(:) = 0
+  UHF_Frozen = 0
+  ExplicitFrozen = .false.
+  EnergyReady = .false.
 else
-  InputNSym=nSym
+  OpenErr = 0
+  InputNSym = nSym
 end if
 
 !----------------------------------------------------------------------*
@@ -115,20 +103,21 @@ lSFro = .false.
 lSDel = .false.
 lExt = .false.
 lPrt = .false.
-if (.not.OpenShell) then
-LovMP2 = .false.
-DoMP2 = .false.
-FNOMP2 = .false.
-LumOrb = .false.
-all_vir = .false.
-DoT1amp = .false.
-ESCF = Zero
-Thr_ghs = Half
-DelGHost = .false.
-ERef_UsrDef = .false.
-DecoMP2_UsrDef = .false.
-nActa = 0
-call Put_iScalar('mp2prpt',0)
+Parsed = .false.
+if (.not. OpenShell) then
+  LovMP2 = .false.
+  DoMP2 = .false.
+  FNOMP2 = .false.
+  LumOrb = .false.
+  all_vir = .false.
+  DoT1amp = .false.
+  ESCF = Zero
+  Thr_ghs = Half
+  DelGHost = .false.
+  ERef_UsrDef = .false.
+  DecoMP2_UsrDef = .false.
+  nActa = 0
+  call Put_iScalar('mp2prpt',0)
 end if
 
 ! copy input from standard input to a local scratch file
@@ -144,52 +133,52 @@ iPL = iPrintLevel(-1)
 if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 if (OpenShell) OpenShellPrintLevel = iPL
 
-if (.not.OpenShell) then
-if (DoCholesky) then
-  ChoAlg = 2
-else
-  ChoAlg = -999999
-end if
-DecoMP2 = Decom_Def
-ThrMP2 = -huge(ThrMP2)
-SpanMP2 = Span_Def
-MxQualMP2 = MxQual_Def
-ChkDecoMP2 = .false.
-ForceBatch = .false.
-if (iPL >= 3) then
-  Verbose = .true.
-else
-  Verbose = .false.
-end if
-! Scaled Opposite-Spin MP2
-SOS_mp2 = .false.
-set_cd_thr = .true.
-OED_Thr = 1.0e-8_wp
-C_os = 1.3_wp
-EOSMP2 = Zero
-! Frozen natural orbitals
-DoFNO = .false.
-! MP2-gradient/1pdm
-DoDens = .false.
-DoGrdt = .false.
-NoGrdt = .false.
-NoGamma = .false.
-! Laplace transform
-Laplace = .false.
-Laplace_nGridPoints = 0
-Laplace_BlockSize = Laplace_BlockSize_Def
+if (.not. OpenShell) then
+  if (DoCholesky) then
+    ChoAlg = 2
+  else
+    ChoAlg = -999999
+  end if
+  DecoMP2 = Decom_Def
+  ThrMP2 = -huge(ThrMP2)
+  SpanMP2 = Span_Def
+  MxQualMP2 = MxQual_Def
+  ChkDecoMP2 = .false.
+  ForceBatch = .false.
+  if (iPL >= 3) then
+    Verbose = .true.
+  else
+    Verbose = .false.
+  end if
+  ! Scaled Opposite-Spin MP2
+  SOS_mp2 = .false.
+  set_cd_thr = .true.
+  OED_Thr = 1.0e-8_wp
+  C_os = 1.3_wp
+  EOSMP2 = Zero
+  ! Frozen natural orbitals
+  DoFNO = .false.
+  ! MP2-gradient/1pdm
+  DoDens = .false.
+  DoGrdt = .false.
+  NoGrdt = .false.
+  NoGamma = .false.
+  ! Laplace transform
+  Laplace = .false.
+  Laplace_nGridPoints = 0
+  Laplace_BlockSize = Laplace_BlockSize_Def
 
-nTit = 0
-iTst = 0
-!nTstP = -1
-iPrt = 0
-nFro1(:) = 0
-nFro2(:) = 0
-nDel1(:) = 0
-nDel2(:) = 0
-call Get_iArray('Non valence orbitals',nFro1,nSym)
+  nTit = 0
+  iTst = 0
+  !nTstP = -1
+  iPrt = 0
+  nFro1(:) = 0
+  nFro2(:) = 0
+  nDel1(:) = 0
+  nDel2(:) = 0
+  call Get_iArray('Non valence orbitals',nFro1,nSym)
 else
-  nFro1(:)=0
+  nFro1(:) = 0
 end if
 nFre = 0
 !----------------------------------------------------------------------*
@@ -207,7 +196,7 @@ outer: do
     end do
     if (jCom == 0) then
       if (OpenShell) then
-        OpenMessage='Unsupported open-shell MBPT2 keyword: '//trim(Command)
+        OpenMessage = 'Unsupported open-shell MBPT2 keyword: '//trim(Command)
         exit outer
       end if
       write(u6,*) 'RdInp: Illegal keyword!'
@@ -216,8 +205,8 @@ outer: do
     end if
   end if
   Skip = .false.
-  if (OpenShell.and.Command/='FROZ'.and.Command/='END ') then
-    OpenMessage='Unsupported open-shell MBPT2 keyword: '//trim(Command)
+  if (OpenShell .and. (Command /= 'FROZ') .and. (Command /= 'END')) then
+    OpenMessage = 'Unsupported open-shell MBPT2 keyword: '//trim(Command)
     exit outer
   end if
   !--------------------------------------------------------------------*
@@ -254,7 +243,7 @@ outer: do
       !---- Process the "FROZ" input card -----------------------------*
       if (lFre .or. lFro) then
         if (OpenShell) then
-          OpenMessage='Frozen was specified more than once.'
+          OpenMessage = 'Frozen was specified more than once.'
           exit outer
         end if
         write(u6,*) 'RdInp: Error while reading input!'
@@ -266,28 +255,27 @@ outer: do
       lFro = .true.
       Line = Get_Ln(LuSpool)
 
-      if (.not.OpenShell) then
-      write(u6,*)
-      write(u6,'(A)') 'WARNING!'
-      write(u6,'(A)') 'Default frozen orbitals as non valence orbitals is overwritten by user input.'
-      write(u6,'(A,8I4)') 'Default values:',(nFro1(iSym),iSym=1,nSym)
-      write(u6,*)
+      if (.not. OpenShell) then
+        write(u6,*)
+        write(u6,'(A)') 'WARNING!'
+        write(u6,'(A)') 'Default frozen orbitals as non valence orbitals is overwritten by user input.'
+        write(u6,'(A,8I4)') 'Default values:',(nFro1(iSym),iSym=1,nSym)
+        write(u6,*)
 
       end if
       if (OpenShell) then
         call ParseFrozenInput(Line,FrozenCounts,InputNSym,Parsed)
-        if (.not.Parsed) then
-          OpenMessage='Frozen requires one nonnegative integer per irrep.'
+        if (.not. Parsed) then
+          OpenMessage = 'Frozen requires one nonnegative integer per irrep.'
           exit outer
         end if
-        if (present(SymOcc)) then
-          if (any(FrozenCounts(1:InputNSym)>SymOcc(:,1)).or. &
-              any(FrozenCounts(1:InputNSym)>SymOcc(:,2))) then
-            OpenMessage='Frozen exceeds the occupied count in an irrep.'
-            exit outer
+        if (any(FrozenCounts(1:InputNSym) > SymOcc(1:InputNSym,1)) .or. &
+            any(FrozenCounts(1:InputNSym) > SymOcc(1:InputNSym,2))) then
+          if (InputNSym == 1) then
+            OpenMessage = 'Frozen exceeds the occupied count of one spin set.'
+          else
+            OpenMessage = 'Frozen exceeds the occupied count in an irrep.'
           end if
-        else if (FrozenCounts(1)>min(nOccA,nOccB)) then
-          OpenMessage='Frozen exceeds the occupied count of one spin set.'
           exit outer
         end if
       else
@@ -423,6 +411,48 @@ outer: do
       DoDens = .true.
       DoGrdt = .true.
 
+    case ('F12')
+      !---- Process the "F12" input card ------------------------------*
+      ! MP2-F12/3B(FIX) correction (needs ABSB in GATEWAY)
+      Do_F12 = .true.
+
+    case ('F12N')
+      !---- Process the "F12NGauss" input card ------------------------*
+      ! number of Gaussians in the Slater geminal fit: 6, 8 or 10 (default)
+      Line = Get_Ln(LuSpool)
+      read(Line,*,iostat=iostatus) STG_nGauss
+      if (iostatus > 0) call error()
+      if ((STG_nGauss /= 6) .and. (STG_nGauss /= 8) .and. (STG_nGauss /= 10)) call error()
+      Do_F12 = .true.
+      F12NG_Inp = .true.
+
+    case ('F12E')
+      !---- Process the "F12Exact" input card -------------------------*
+      ! F12 integrals without density fitting even if an RI basis is given
+      Do_F12 = .true.
+      F12_DF_Mode = 0
+
+    case ('F12P')
+      !---- Process the "F12P" input card -----------------------------*
+      ! MP2-F12 with the B matrix of PySCF's mp2f12_slow (comparison)
+      Do_F12 = .true.
+      F12_Approx = 3
+
+    case ('F12A')
+      !---- Process the "F12A" input card -----------------------------*
+      ! MP2-F12 with approximation A (diagnostic)
+      Do_F12 = .true.
+      F12_Approx = 1
+
+    case ('F12G')
+      !---- Process the "F12Gamma" input card -------------------------*
+      ! geminal exponent of the Slater-type correlation factor
+      Line = Get_Ln(LuSpool)
+      read(Line,*,iostat=iostatus) F12_Gamma
+      if (iostatus > 0) call error()
+      Do_F12 = .true.
+      F12Gam_Inp = .true.
+
     case ('LAPL')
       !---- Process the "LAPLace" input card --------------------------*
       ! Laplace transform with default or previously specified grid.
@@ -452,9 +482,7 @@ outer: do
       read(Line,*,iostat=iostatus) Laplace_BlockSize
       if (iostatus > 0) call error()
       Laplace_BlockSize = max(0,Laplace_BlockSize)
-      if (Laplace_BlockSize == 0) then
-        Laplace_BlockSize = Laplace_BlockSize_Def
-      end if
+      if (Laplace_BlockSize == 0) Laplace_BlockSize = Laplace_BlockSize_Def
 
     case ('CHOA')
       !---- Process the "CHOAlgorithm" input card ---------------------*
@@ -577,7 +605,7 @@ outer: do
       ! ThrLov = threshold for orbital selection
 
       if ((ThrLov < Zero) .or. (ThrLov >= One)) then
-        write(u6,*) ' Threshold out of range! Must be in [0,1[ '
+        write(u6,*) ' Threshold out of range! Must be in [0,1['
         call Abend()
       end if
       ! namAct = names of active atoms (symm. indep. centers)
@@ -605,7 +633,7 @@ outer: do
       if (.not. DoCholesky) then
         write(u6,*)
         write(u6,*) '********************* ERROR ***********************'
-        write(u6,*) ' FNO-MP2 not implemented with conventional ERIs.   '
+        write(u6,*) ' FNO-MP2 not implemented with conventional ERIs.'
         write(u6,*) ' Please, use Cholesky or RI options.'
         write(u6,*) '***************************************************'
         call Abend()
@@ -615,8 +643,8 @@ outer: do
       read(LuSpool,*) vkept
 
       if ((vkept <= Zero) .or. (vkept > One)) then
-        write(u6,*) ' Requested fraction of virtual space out of range! '
-        write(u6,*) ' Must be in ]0,1] '
+        write(u6,*) ' Requested fraction of virtual space out of range!'
+        write(u6,*) ' Must be in ]0,1]'
         call Abend()
       end if
 
@@ -631,7 +659,7 @@ outer: do
       read(Line,*,iostat=iostatus) Thr_ghs
       if (iostatus > 0) call error()
       if ((thr_ghs < Zero) .or. (thr_ghs >= One)) then
-        write(u6,*) ' GHOST threshold out of range! Must be in [0,1[ '
+        write(u6,*) ' GHOST threshold out of range! Must be in [0,1['
         call Abend()
       end if
       DelGHost = .true.
@@ -647,20 +675,17 @@ outer: do
 end do outer
 if (OpenShell) then
   call Close_LuSpool(LuSpool)
-  if (len_trim(OpenMessage)>0) return
-  if (.not.lFro) then
-    OpenMessage='Specify Frozen explicitly (one count per irrep).'
+  if (len_trim(OpenMessage) > 0) return
+  if (.not. lFro) then
+    OpenMessage = 'Specify Frozen explicitly (one count per irrep).'
     return
   end if
-  if (.not.Parsed) return
-  if (present(SymFrozen)) then
-    SymFrozen(:)=FrozenCounts(1:InputNSym)
-  else
-    UHF_Frozen=FrozenCounts(1)
-    ExplicitFrozen=.true.
-  end if
-  OpenErr=0
-  OpenMessage=''
+  if (.not. Parsed) return
+  SymFrozen(1:InputNSym) = FrozenCounts(1:InputNSym)
+  UHF_Frozen = FrozenCounts(1)
+  ExplicitFrozen = .true.
+  OpenErr = 0
+  OpenMessage = ''
   return
 end if
 !----------------------------------------------------------------------*
@@ -687,13 +712,11 @@ if (Laplace) then
     call WarningMessage(2,'Laplace transformation only implemented for CD/DF-SOS-MP2')
     call Quit(_RC_INPUT_ERROR_)
   end if
-  if (.not. DecoMP2_UsrDef) then
-    ! SOS-MP2 without Laplace automatically turns on DecoMP2.
-    ! With Laplace, however, we should use the same default
-    ! as for standard MP2. So, change back to default unless
-    ! the user explicitly asked for something else.
-    DecoMP2 = Decom_Def
-  end if
+  ! SOS-MP2 without Laplace automatically turns on DecoMP2.
+  ! With Laplace, however, we should use the same default
+  ! as for standard MP2. So, change back to default unless
+  ! the user explicitly asked for something else.
+  if (.not. DecoMP2_UsrDef) DecoMP2 = Decom_Def
   if (DoDens .or. DoGrdt) then
     call WarningMessage(2,'Laplace transformation is incompatible with PRPT/GRDT')
     call Quit(_RC_INPUT_ERROR_)
@@ -722,11 +745,26 @@ if (SuperName(1:18) == 'numerical_gradient') then
   DoGrdt = .false.
 end if
 
-if (nSym == 1) then
+! F12 requested in GATEWAY (keywords F12/ABSB): MP2-F12 energy; its
+! gradients are numerical (ALASKA), so no MP2 gradient densities
+if (F12_On()) Do_F12 = .true.
+! F12 options of GATEWAY (F12Gamma, F12NGauss, F12Exact), unless given here
+call qpg_dScalar('F12 Gamma',F12Found)
+if (F12Found .and. (.not. F12Gam_Inp)) call Get_dScalar('F12 Gamma',F12_Gamma)
+call qpg_iScalar('F12 NGauss',F12Found)
+if (F12Found .and. (.not. F12NG_Inp)) call Get_iScalar('F12 NGauss',STG_nGauss)
+call qpg_iScalar('F12 Exact',F12Found)
+if (F12Found) then
+  call Get_iScalar('F12 Exact',iF12)
+  if (iF12 /= 0) F12_DF_Mode = 0
+end if
+
+if (.not. Do_F12) then
   if ((isStructure() == 1) .and. (.not. DNG)) then
     call Put_iScalar('mp2prpt',2)
     DoDens = .true.
     DoGrdt = .true.
+    NoGamma = .false. ! the gradient needs the 2-particle density (PRPT turns it off)
   end if
 end if
 
@@ -738,7 +776,7 @@ if (LumOrb) then
     l_Occup = l_Occup+nOrb(iSym)
   end do
   call mma_allocate(Occup,l_Occup,label='Occup')
-  call RDVEC('INPORB',Lu_orb,'COE',nSym,nBas,nOrb,CMO,Occup,Eall,iDummy,VecTitle,0,iErr)
+  call RDVEC('INPORB',Lu_orb,'COE',nSym,nBas,nOrb,CMO,Occup,EOrb,iDummy,VecTitle,0,iErr)
   if (iErr /= 0) then
     write(u6,'(A,I4)') 'ERROR: RdVec returned code',iErr
     call Abend()
@@ -778,7 +816,7 @@ end if
 
 if (lFre .and. (nFre > 0)) then ! freeze lowest occupied orbitals
   FrePrt = iPrt > 0
-  call Freezer(Eall,nFre,nFro,nFro1,nOcc,nBas,nSym,FrePrt)
+  call Freezer(EOrb,nFre,nFro,nFro1,nOcc,nBas,nSym,FrePrt)
 end if
 do iSym=1,nSym
   nFro(iSym) = nFro(iSym)+nFro1(iSym)
@@ -804,13 +842,13 @@ do iSym=1,nSym
   iUpp = iLow+nOcc(iSym)-1
   do i=iLow,iUpp
     jOcc = jOcc+1
-    Eocc(jOcc) = Eall(i)
+    EOcc(jOcc) = EOrb(i)
   end do
   iLow = iUpp+1
   iUpp = iLow+nExt(iSym)-1
   do i=iLow,iUpp
     iExt = iExt+1
-    Eext(iExt) = Eall(i)
+    EVir(iExt) = EOrb(i)
   end do
   iCount = iCount+nBas(iSym)
 end do
@@ -825,13 +863,13 @@ if (DoDens) then
     iUpp = iLow+nFro(iSym)-1
     do i=iLow,iUpp
       jFro = jFro+1
-      EOcc(jFro+nOccT) = Eall(i)
+      EOcc(jFro+nOccT) = EOrb(i)
     end do
     iLow = iCount+nFro(iSym)+nOcc(iSym)+nExt(iSym)+1
     iUpp = iLow+nDel(iSym)-1
     do i=iLow,iUpp
       jDel = jDel+1
-      Eext(jDel+nExtT) = Eall(i)
+      EVir(jDel+nExtT) = EOrb(i)
     end do
     iCount = iCount+nBas(iSym)
   end do
@@ -852,9 +890,9 @@ if (lSFro .or. lSDel) then
   call mma_allocate(EE,LEE,label='EE')
   call mma_allocate(SQ,LSQ,label='SQ')
   C(:) = CMO(1:LC)
-  EO(:) = Eocc(1:LEO)
-  EE(:) = Eext(1:LEE)
-  call FrzDel(nFro2,iFro,Eocc,EO,nDel2,iDel,Eext,EE,CMO,C,SQ)
+  EO(:) = EOcc(1:LEO)
+  EE(:) = EVir(1:LEE)
+  call FrzDel(nFro2,iFro,EOcc,EO,nDel2,iDel,EVir,EE,CMO,C,SQ)
   call mma_deallocate(C)
   call mma_deallocate(EO)
   call mma_deallocate(EE)
@@ -892,8 +930,6 @@ end if
 
 call xFlush(u6)
 
-return
-
 contains
 
 subroutine ParseFrozenInput(Text,Values,nExpected,Success)
@@ -902,39 +938,38 @@ subroutine ParseFrozenInput(Text,Values,nExpected,Success)
   integer(kind=iwp), intent(out) :: Values(:)
   integer(kind=iwp), intent(in) :: nExpected
   logical(kind=iwp), intent(out) :: Success
-
+  integer(kind=iwp) :: cnt, first, ios, k, last
   character(len=len(Text)) :: Token
-  integer(kind=iwp) :: k, first, last, count, ios
 
-  Values=0
-  Success=.false.
-  last=len_trim(Text)
-  k=1
-  count=0
-  do while (k<=last)
-    if (index(' ,'//achar(9),Text(k:k))/=0) then
-      k=k+1
+  Values(:) = 0
+  Success = .false.
+  last = len_trim(Text)
+  k = 1
+  cnt = 0
+  do while (k <= last)
+    if (index(' ,'//achar(9),Text(k:k)) /= 0) then
+      k = k+1
       cycle
     end if
-    first=k
-    if (Text(k:k)=='+') k=k+1
-    if (k>last) return
-    if (index('0123456789',Text(k:k))==0) return
-    do while (k<=last)
-      if (index('0123456789',Text(k:k))==0) exit
-      k=k+1
+    first = k
+    if (Text(k:k) == '+') k = k+1
+    if (k > last) return
+    if (index('0123456789',Text(k:k)) == 0) return
+    do while (k <= last)
+      if (index('0123456789',Text(k:k)) == 0) exit
+      k = k+1
     end do
-    if (k<=last) then
-      if (index(' ,'//achar(9),Text(k:k))==0) return
+    if (k <= last) then
+      if (index(' ,'//achar(9),Text(k:k)) == 0) return
     end if
-    count=count+1
-    if (count>nExpected) return
-    Token=Text(first:k-1)
-    read(Token,*,iostat=ios) Values(count)
-    if (ios/=0) return
-    if (Values(count)<0) return
+    cnt = cnt+1
+    if (cnt > nExpected) return
+    Token = Text(first:k-1)
+    read(Token,*,iostat=ios) Values(cnt)
+    if (ios /= 0) return
+    if (Values(cnt) < 0) return
   end do
-  Success=(count==nExpected)
+  Success = (cnt == nExpected)
 
 end subroutine ParseFrozenInput
 

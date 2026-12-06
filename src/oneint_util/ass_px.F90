@@ -70,29 +70,29 @@ do iComp=1,nComp
           !                                                            *
           if (ixa == 0) then
             ixp = C_Ind(la+1,ixa+1,iza)
-            rFinal(:,ipa,ipb,1,iComp) = Two*Alpha*Slaplb(:,ixp,ipb,iComp)
+            rFinal(:,ipa,ipb,1,iComp) = Two*Alpha(:)*Slaplb(:,ixp,ipb,iComp)
           else
             ixp = C_Ind(la+1,ixa+1,iza)
             ixm = C_Ind(la-1,ixa-1,iza)
-            rFinal(:,ipa,ipb,1,iComp) = Two*Alpha*Slaplb(:,ixp,ipb,iComp)-real(ixa,kind=wp)*Slamlb(:,ixm,ipb,iComp)
+            rFinal(:,ipa,ipb,1,iComp) = Two*Alpha(:)*Slaplb(:,ixp,ipb,iComp)-real(ixa,kind=wp)*Slamlb(:,ixm,ipb,iComp)
           end if
 
           if (iya == 0) then
             iyp = C_Ind(la+1,ixa,iza)
-            rFinal(:,ipa,ipb,2,iComp) = Two*Alpha*Slaplb(:,iyp,ipb,iComp)
+            rFinal(:,ipa,ipb,2,iComp) = Two*Alpha(:)*Slaplb(:,iyp,ipb,iComp)
           else
             iyp = C_Ind(la+1,ixa,iza)
             iym = C_Ind(la-1,ixa,iza)
-            rFinal(:,ipa,ipb,2,iComp) = Two*Alpha*Slaplb(:,iyp,ipb,iComp)-real(iya,kind=wp)*Slamlb(:,iym,ipb,iComp)
+            rFinal(:,ipa,ipb,2,iComp) = Two*Alpha(:)*Slaplb(:,iyp,ipb,iComp)-real(iya,kind=wp)*Slamlb(:,iym,ipb,iComp)
           end if
 
           if (iza == 0) then
             izp = C_Ind(la+1,ixa,iza+1)
-            rFinal(:,ipa,ipb,3,iComp) = Two*Alpha*Slaplb(:,izp,ipb,iComp)
+            rFinal(:,ipa,ipb,3,iComp) = Two*Alpha(:)*Slaplb(:,izp,ipb,iComp)
           else
             izp = C_Ind(la+1,ixa,iza+1)
             izm = C_Ind(la-1,ixa,iza-1)
-            rFinal(:,ipa,ipb,3,iComp) = Two*Alpha*Slaplb(:,izp,ipb,iComp)-real(iza,kind=wp)*Slamlb(:,izm,ipb,iComp)
+            rFinal(:,ipa,ipb,3,iComp) = Two*Alpha(:)*Slaplb(:,izp,ipb,iComp)-real(iza,kind=wp)*Slamlb(:,izm,ipb,iComp)
           end if
           !                                                            *
           !*************************************************************

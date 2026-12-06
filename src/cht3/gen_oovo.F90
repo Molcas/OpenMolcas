@@ -92,6 +92,4 @@ w(1:nTri_Elem(no)*nv*no) = Zero
 
 call mc0c1a3b(nTri_Elem(no),nc,nc,nv*no,nTri_Elem(no),nv*no,nTri_Elem(no),nc,nv*no,l0,tmp,w)
 
-return
-
 end subroutine gen_oovo

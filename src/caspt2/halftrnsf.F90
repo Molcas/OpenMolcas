@@ -52,6 +52,7 @@ subroutine HALFTRNSF(irc,scr,lscr,jVref,JVEC1,JNUM,NUMV,JSYM,JREDC,CMO,NCMO,ISTA
 
 use Symmetry_Info, only: Mul
 use Cholesky, only: iBas, iiBstR, IndRed, InfVec, iRS2F, nBas, nDimRS, nnBstR, nSym
+use BLAS_wrappers, only: daxpy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -63,8 +64,8 @@ real(kind=wp), intent(in) :: CMO(NCMO)
 real(kind=wp), intent(out) :: Work(nWork)
 integer(kind=iwp) :: iag, ias, ibg, ibs, IOC, IOFFC(8), iRab, ISCA, ISCB, ISYM, iSyma, iSymb, iSymp, jRab, JRED, JVEC, JVTRNS, &
                      kchot, kRab, kscr, NBA, NBB, nElem, NREAD, NUSEA, NUSEB
-integer(kind=iwp), external :: cho_isao
 integer(kind=iwp), parameter :: iLoc = 3 ! this means 'use scratch location in reduced index arrays'
+integer(kind=iwp), external :: cho_isao
 
 ! Offset counter into CMO array:
 IOC = 0

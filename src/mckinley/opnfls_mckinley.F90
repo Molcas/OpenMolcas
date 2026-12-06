@@ -26,7 +26,7 @@ iDummer = 0
 iOpt = 0
 iRC = -1
 MckLbl = 'Title'
-Header = ' '
+Header = ''
 call cWrMck(iRC,iOpt,MckLbl,1,Header,iDummer)
 if (iRC /= 0) then
   write(u6,*) 'OpnFls: Error writing to MCKINT'
@@ -89,28 +89,27 @@ end if
 ! Get the method label
 
 call Get_cArray('Relax Method',Method,8)
-if (Method == 'RHF-SCF ') then
-  nMethod = SCF
-else if (Method == 'CASSCF  ') then
-  nMethod = RASSCF
-else if (Method == 'CASSCFSA') then
-  nMethod = RASSCF
-  call Get_iScalar('SA ready',iGo)
-  if (lHss .and. (iGo /= 2)) then
+select case (Method)
+  case ('RHF-SCF')
+    nMethod = SCF
+  case ('CASSCF')
+    nMethod = RASSCF
+  case ('CASSCFSA')
+    nMethod = RASSCF
+    call Get_iScalar('SA ready',iGo)
+    if (lHss .and. (iGo /= 2)) then
+      write(u6,*)
+      write(u6,*) ' Wavefunction type: RASSCF-SA'
+      write(u6,*)
+      write(u6,*) ' This option is not allowed when computing the Hessian. Use the RHS option!'
+      call Quit_OnUserError()
+    end if
+  case default
+    write(u6,*) ' OpnFls: Wavefunction type:',Method
+    write(u6,*) '         Illegal type of wave function!'
+    write(u6,*) '         McKinley cannot continue'
     write(u6,*)
-    write(u6,*) ' Wavefunction type: RASSCF-SA'
-    write(u6,*)
-    write(u6,*) ' This option is not allowed when computing the Hessian. Use the RHS option!'
     call Quit_OnUserError()
-  end if
-else
-  write(u6,*) ' OpnFls: Wavefunction type:',Method
-  write(u6,*) '         Illegal type of wave function!'
-  write(u6,*) '         McKinley cannot continue'
-  write(u6,*)
-  call Quit_OnUserError()
-end if
-
-return
+end select
 
 end subroutine OpnFls_McKinley

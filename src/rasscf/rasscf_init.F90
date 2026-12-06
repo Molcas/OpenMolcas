@@ -29,19 +29,16 @@ use casvb_global, only: ifvb
 use Cholesky, only: ChFracMem, timings
 use CMS, only: CMSGiveOpt, iCMSOpt
 use UnixInfo, only: SuperName
-use CI_Input, only: IGSOCCX, NGAS, NGSSH
-use CI_Input, only: HEXS_DEXS_Inp
+use CI_Input, only: HEXS_DEXS_Inp, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS2, NRS3, NRS3, STSYM
 use timers, only: TimeAoMo, TimeCIOpt, TimeDavid, TimeDens, TimeFock, TimeHCSCE, TimeHDiag, TimeHSel, TimeInput, TimeOrb, &
                   TimePage, TimeRelax, TimeSigma, TimeTotal, TimeTrans, TimeWfn
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH
-use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, NRS3, STSYM
-use rasscf_global, only: NSEL
 use rasscf_global, only: CMSStartMat, CMSThreshold, CORESHIFT, Ener, ExFac, hRoots, iAlphaBeta, ICICH, ICICP, iCIonly, ICIRST, &
                          ICMSIterMax, ICMSIterMin, iCMSP, iExpand, IfCRPR, IfOrde, InOCalc, iOrbOnly, iOrbTyp, iOrdeM, iPCMRoot, &
                          iPhName, iPT2, iRLXRoot, IROOT, iRoot, irotPsi, iSave_Exp, iSPDen, iSupSM, itCore, ITMAX, iXMSP, ixSym, &
                          KSDFT, kTight, LOWDIN_ON, LowMS, LRoots, LvShft, MaxIt, MaxJT, MaxOrbOut, n_keep, NALTER, NewFock, NonEq, &
-                         NQUNE, NROOTS, OutFmt1, OutFmt2, PreThr, ProThr, PrwThr, Purify, QNSTEP, QNUPDT, RFPert, SXDAMP, SXSel, &
-                         ThFact, Thre, ThrEn, ThrSX, ThrTE, Title, TMin, Weight
+                         NQUNE, NROOTS, NSEL, OutFmt1, OutFmt2, PreThr, ProThr, PrwThr, Purify, QNSTEP, QNUPDT, RFPert, SXDAMP, &
+                         SXSel, ThFact, Thre, ThrEn, ThrSX, ThrTE, Title, TMin, Weight
 use rasscf_files, only: STARTORBFILE
 use RASDim, only: MxCIIt, MxIter, MxSXIt
 use Constants, only: Zero, One, Half
@@ -92,15 +89,15 @@ Nscreen = 10
 dmpk = 1.0e-1_wp
 Update = .true.
 Estimate = .false.
-!
+
 #ifdef _MOLCAS_MPP_
 ChFracMem = 0.3_wp
 #else
 ChFracMem = Zero
 #endif
 
-OutFmt1 = 'DEFAULT '
-OutFmt2 = 'DEFAULT '
+OutFmt1 = 'DEFAULT'
+OutFmt2 = 'DEFAULT'
 
 ! Max nr of state-specific orbital files printed:
 MAXORBOUT = 100
@@ -158,7 +155,7 @@ iOrbOnly = 0
 iOrbTyp = 1
 ! Root selection in the SXCI orbital optimization step.
 ! Values: LOWEST or HOMING.
-SXSEL = 'LOWEST  '
+SXSEL = 'LOWEST'
 ! Choose to only expand or generate information for CI-vectors if INOCALC = 1
 INOCALC = 0
 ! Save information on CI expansion if ISAVE_EXP = 1
@@ -281,8 +278,8 @@ NBAS(:) = 0
 ! initialize occupation numbers for GAS
 
 NGAS = 3
-NGSSH = 0
-IGSOCCX = 0
+NGSSH(:,:) = 0
+IGSOCCX(:,:) = 0
 IXSYM(:) = 0
 PURIFY = 'NO'
 
@@ -292,7 +289,6 @@ IPHNAME = 'JOBIPH'
 StartOrbFile = 'INPORB'
 ! Initialize alpha or beta orbitals (none):
 iAlphaBeta = 0
-
 
 TimeTotal = Zero
 TimeInput = Zero
@@ -323,7 +319,5 @@ CMSThreshold = 1.0e-8_wp
 CMSStartMat = 'XMS'
 iCMSOpt = 1
 CMSGiveOpt = .false.
-
-return
 
 end subroutine RasScf_Init

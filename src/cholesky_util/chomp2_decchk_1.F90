@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_DecChk_1(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
-!
 ! Thomas Bondo Pedersen, Jan. 2005.
 !
 ! Purpose: check MP2 decomposition of the (ai|bj) integrals
@@ -31,6 +30,7 @@ subroutine ChoMP2_DecChk_1(irc,iSym,Col,nDim,nCol,Wrk,lWrk,ErrStat)
 
 use Cholesky, only: NumCho
 use ChoMP2, only: Incore, lUnit_F, nMP2Vec, nT1am, OldVec
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -42,7 +42,6 @@ real(kind=wp), intent(out) :: Wrk(lWrk), ErrStat(3)
 integer(kind=iwp) :: iBatCol, ibj1, kai, kbj, lU, Nai, nBatCol, Nbj, NumCol, NumVec
 real(kind=wp) :: Fac, xdim
 character(len=*), parameter :: SecNam = 'ChoMP2_DecChk_1'
-real(kind=wp), external :: ddot_
 
 irc = 0
 

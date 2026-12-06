@@ -81,6 +81,4 @@ else if (ndiis == 4) then
 
 end if
 
-return
-
 end subroutine diish3

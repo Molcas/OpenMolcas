@@ -18,7 +18,7 @@ use MCLR_Data, only: Int1, ipCI, ipCM, ipMat, ISTATE, LuJob, n1Dens, n2Dens, nA,
 use CI_Lib_Core, only: CI_Lib_Dens
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: Debug, iRoot, iTOC, nBas, nConf, nCSF, nOrb, nRoots, ntAsh, PT2
-use PCM_grad, only: do_RF, DSSAO, DSSMO, PCMSSAO, PCMSSMO, PCM_grad_CLag, PrepPCM2
+use PCM_grad, only: do_RF, DSSAO, DSSMO, PCM_grad_CLag, PCMSSAO, PCMSSMO, PrepPCM2
 use ISRotation, only: InvEne, InvSCF
 use dmrginfo, only: DoDMRG, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -29,12 +29,12 @@ implicit none
 real(kind=wp), intent(out) :: Fock(nDens)
 real(kind=wp), intent(in) :: SLag(nRoots,nRoots)
 integer(kind=iwp), intent(in) :: ipS2
-! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
-integer(kind=iwp), parameter :: iState_CI = 1
-integer(kind=iwp) :: i, iB, iDij, iDkl, ii, iiB, iIJ, iIJKL, ij, ij2, ijB, ijkl, iR, iRij, iRijkl, iRkl, iS, j, jB, jDisk, jj, jR, &
-                     iSy, k, kB, kl, kl2, kR, l, lB, nG1, nG2
+integer(kind=iwp) :: i, iB, iDij, iDkl, ii, iiB, iIJ, iIJKL, ij, ij2, ijB, ijkl, iR, iRij, iRijkl, iRkl, iS, iSy, j, jB, jDisk, &
+                     jj, jR, k, kB, kl, kl2, kR, l, lB, nG1, nG2
 real(kind=wp) :: Fact, Factor, rCoreA, rCoreI, rdum(1), rEnergy, vSLag
 real(kind=wp), allocatable :: F(:), G1q(:), G1r(:), G2q(:), G2r(:), T(:)
+! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
+integer(kind=iwp), parameter :: iState_CI = 1
 
 !                                                                      *
 !***********************************************************************
@@ -87,7 +87,7 @@ if (PT2 .or. (InvSCF .and. (.not. InvEne))) then
       if (abs(vSLag) <= 1.0e-10_wp) cycle
 
       call CI_Lib_Dens(iState_CI,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),nconf1, &
-                         W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),n1Dens,G1r,n2Dens,G2r)
+                       W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),n1Dens,G1r,n2Dens,G2r)
       ! For RDM1
       ij = 0
       do i=0,ntAsh-1

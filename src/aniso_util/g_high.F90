@@ -19,8 +19,8 @@ implicit none
 integer(kind=iwp), intent(in) :: imltpl, d, iprint
 real(kind=wp), intent(in) :: esom(d), cryst(6), coord(3)
 logical(kind=iwp), intent(in) :: GRAD, Do_structure_abc
-real(kind=wp), intent(out) :: gtens(3), maxes(3,3)
 complex(kind=wp), intent(in) :: s_som(3,d,d), dipsom(3,d,d)
+real(kind=wp), intent(out) :: gtens(3), maxes(3,3)
 integer(kind=iwp) :: i
 
 ! intializations
@@ -50,7 +50,5 @@ end do
 if (d == 2) write(u6,'(a,f17.10,a)') 'Tunnelling splitting:',ESOM(2)-ESOM(1),' cm-1.'
 
 call G_HIGH_1(iMLTPL,d,ESOM,GRAD,S_SOM,dipsom,Do_structure_abc,cryst,coord,gtens,maxes,iprint)
-
-return
 
 end subroutine g_high

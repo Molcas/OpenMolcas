@@ -17,16 +17,18 @@ subroutine rhodyn(ireturn)
 ! for dynamics and the second part is responsible for dynamics itself
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use rhodyn_data, only: a_einstein, alpha, amp, basis, CI, CSF2SO, d, decay, density0, densityt, dipole, dipole_basis, DM0, &
                        DM_basis, DTOC, dysamp, dysamp_bas, E, E_SF, E_SO, emiss, flag_decay, flag_diss, flag_dyson, flag_so, &
-                       H_CSF, hamiltonian, hamiltoniant, HSOCX, HTOT_CSF, HTOTRE_CSF, i_rasscf, ipglob, ispin, istates, n_sf, &
+                       H_CSF, hamiltonian, hamiltoniant, HSOCX, HTOT_CSF, HTOTRE_CSF, i_rasscf, ipglob, ispin, istates, &
                        k_bar_basis, kab_basis, kext, list_sf_mult, list_sf_spin, list_sf_states, list_so_mult, list_so_proj, &
-                       list_so_sf, list_so_spin, lroots, lrootstot, maxlroots, maxnconf, N, n_freq, nconf, nconftot, ndet, &
+                       list_so_sf, list_so_spin, lroots, lrootstot, maxlroots, maxnconf, N, n_freq, n_sf, nconf, nconftot, ndet, &
                        ndet_tot, Nstate, omega, out_id, p_style, phi, prep_ci, prep_hcsf, prep_id, pulse_vector, rassd_list, &
                        runmode, sigma, sint, SO_CI, taushift, tmp, U_CI, U_CI_compl, V_CSF, V_SO
 use rhodyn_utils, only: dashes, sortci, transform
 use linalg_mod, only: mult
 use mh5, only: mh5_close_file, mh5_put_dset
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, auToeV
 use Definitions, only: wp, iwp, u6
@@ -81,7 +83,7 @@ call mma_allocate(list_so_sf,Nstate,label='list_so_sf')
 ii = 1
 jj = 1
 do i=1,N ! spin manifolds
-!sf values:
+  !sf values:
   do j=1,lroots(i)
     list_sf_states(ii) = j
     list_sf_mult(ii) = ispin(i)
@@ -121,7 +123,7 @@ call mma_allocate(tmp,Nstate,Nstate,label='tmp')
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 if ((runmode /= 2) .and. (runmode /= 4)) then
 
-  n_freq = Nstate*(Nstate-1)/2
+  n_freq = nTri_Elem(Nstate-1)
 
   call mma_allocate(H_CSF,maxnconf,maxnconf,N)
   call mma_allocate(CI,maxnconf,maxlroots,N)
@@ -206,7 +208,7 @@ if ((runmode /= 2) .and. (runmode /= 4)) then
   ! construct transformation matrices between bases
   if (flag_so) call soci()
   ! process dipole moment
-  if (flag_so .and. basis /= 'SPH') call get_dipole()
+  if (flag_so .and. (basis /= 'SPH')) call get_dipole()
   ! construct initial density matrix
   call get_dm0()
 
@@ -243,7 +245,7 @@ else if (runmode == 4) then
   end if
   call get_dipole()
   if ((DM_basis == 'CSF_SO') .or. (DM_basis == 'SF') .or. (DM_basis == 'ALL') .or. (DM_basis == 'CSF_SF')) then
-    CI = Zero
+    CI(:,:,:) = Zero
     ! Determine file names
     ! Expected N rassd files and 1 rassisd file
     call mma_allocate(rassd_list,N,label='rassd_list')
@@ -301,17 +303,17 @@ if (runmode /= 3) then
     call hamdens()
   else
     !hamiltonian = HSOCX ! transform Hamiltonian to SO basis if requested
-    if (flag_so .and. basis == 'SO') then
+    if (flag_so .and. (basis == 'SO')) then
       call transform(HSOCX,SO_CI,hamiltonian)
     else
-      hamiltonian(:,:) = HSOCX
+      hamiltonian(:,:) = HSOCX(:,:)
     end if
-    density0(:,:) = DM0
-    dipole_basis(:,:,:) = dipole
-    U_CI_compl(:,:) = cmplx(U_CI,kind=wp)
+    density0(:,:) = DM0(:,:)
+    dipole_basis(:,:,:) = dipole(:,:,:)
+    U_CI_compl(:,:) = cmplx(U_CI(:,:),kind=wp)
     if (flag_dyson) then
       do i=1,3
-        dipole_basis(:,:,i) = dipole_basis(:,:,i)+alpha*dysamp_bas
+        dipole_basis(:,:,i) = dipole_basis(:,:,i)+alpha*dysamp_bas(:,:)
       end do
     end if
   end if
@@ -433,7 +435,5 @@ call mma_deallocate(k_bar_basis,safe='*')
 
 call StatusLine('RhoDyn: ','Finished')
 ireturn = 0
-
-return
 
 end subroutine rhodyn

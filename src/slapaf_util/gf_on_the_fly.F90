@@ -12,7 +12,7 @@
 subroutine GF_on_the_Fly(iDo_dDipM)
 
 use Symmetry_Info, only: nIrrep
-use Slapaf_Info, only: Coor, Energy, iState, iter, nDimBC, mTROld
+use Slapaf_Info, only: Coor, Energy, iState, iter, mTROld, nDimBC
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -67,7 +67,7 @@ if (iDo_dDipM == 1) then
   write(u6,10) ' IR Intensities in km/mol'
   write(u6,10)
 end if
-write(u6,10) ' Normal modes in gf_on_the_fly.f '
+write(u6,10) ' Normal modes in gf_on_the_fly'
 
 iOff = 0
 iCtl = iDo_dDipM
@@ -129,7 +129,6 @@ call mma_deallocate(EVec)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 10 format(a)
 

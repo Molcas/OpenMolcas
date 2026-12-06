@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_GetQD(QD)
-!
 ! Purpose: copy qualified diagonal elements from global diagonal to
 !          array QD.
 

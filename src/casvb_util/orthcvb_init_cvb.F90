@@ -15,11 +15,11 @@
 subroutine orthcvb_init_cvb()
 
 use casvb_global, only: cvb, cvbnrm, cvbnrm_fr, nfrag, nvb, nvb_fr
-use Definitions, only: wp, iwp
+use BLAS_wrappers, only: ddot_
+use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp) :: ifr_off, ifrag
-real(kind=wp), external :: ddot_
 
 if (nfrag <= 1) then
   cvbnrm = ddot_(nvb,cvb,1,cvb,1)
@@ -30,7 +30,5 @@ else
     ifr_off = ifr_off+nvb_fr(ifrag)
   end do
 end if
-
-return
 
 end subroutine orthcvb_init_cvb

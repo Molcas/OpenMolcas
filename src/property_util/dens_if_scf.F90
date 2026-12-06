@@ -23,6 +23,7 @@ subroutine Dens_IF_SCF(COEFF,CMO,Mode)
 ! dumping it into a large matrix of dimension nTot x nTot
 !   (Coen de Graaf, Oct. 99)
 
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 

@@ -33,6 +33,4 @@ nT1amTot = sum(nT1am(1:nSym))
 
 if (nT1amTot > 0) iSkip = 1
 
-return
-
 end subroutine Check_Amp_SCF

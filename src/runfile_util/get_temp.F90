@@ -22,6 +22,4 @@ call NameRun('.RUNTMP')
 call Get_dArray(Label,Temp,nTemp)
 call NameRun('#Pop')
 
-return
-
 end subroutine Get_Temp

@@ -24,11 +24,12 @@ subroutine soci()
 !  SO_eig   : SO_CI^T*CH_SO*SO_CI, diagonalize the Hamiltonian
 !  Hfull    : HTOT_CSF hamiltonian diagonalized
 
-use rhodyn_data, only: CSF2SO, E_SO, HTOT_CSF, ipglob, lrootstot, nconftot, prep_csfsoi, prep_csfsor, sint, threshold, SO_CI, &
-                       U_CI, flag_so
+use rhodyn_data, only: CSF2SO, E_SO, flag_so, HTOT_CSF, ipglob, lrootstot, nconftot, prep_csfsoi, prep_csfsor, sint, SO_CI, &
+                       threshold, U_CI
 use linalg_mod, only: mult
 use mh5, only: mh5_put_dset
 use rhodyn_utils, only: dashes, transform
+use LAPACK_wrappers, only: zheev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -46,8 +47,7 @@ call mma_allocate(Work,1)
 call mma_allocate(RWORK,3*nconftot-2,label='RWORK')
 call mma_allocate(W,nconftot,label='W')
 
-Hfull(:,:) = Zero
-Hfull(:,:) = HTOT_CSF
+Hfull(:,:) = HTOT_CSF(:,:)
 if (ipglob > 4) then
   call dashes()
   write(u6,*) 'Printout Hfull matrix'
@@ -69,7 +69,7 @@ LWORK = -1
 call zheev_('V','L',nconftot,Hfull,nconftot,W,WORK,LWORK,RWORK,INFO)
 
 if (INFO == 0) then
-  LWORK = max(1,int(WORK(1))+1)
+  LWORK = max(1,int(WORK(1),kind=iwp)+1)
   call mma_deallocate(WORK)
   call mma_allocate(WORK,LWORK)
 else
@@ -159,13 +159,11 @@ if (ipglob > 4) then
   do i=1,lrootstot
     do j=1,lrootstot
       if (i /= j) then
-        if ((abs(real(SO_CI2(i,j))) >= threshold) .or. (abs(aimag(SO_CI2(i,j))) >= threshold)) then
+        if ((abs(real(SO_CI2(i,j))) >= threshold) .or. (abs(aimag(SO_CI2(i,j))) >= threshold)) &
           write(u6,*) 'ERROR! SO_CI is not orthonormal:',i,j,SO_CI2(i,j)
-        end if
       else if (i == j) then
-        if ((abs(real(SO_CI2(i,j))-One) >= threshold) .or. (abs(aimag(SO_CI2(i,j))) >= threshold)) then
+        if ((abs(real(SO_CI2(i,j))-One) >= threshold) .or. (abs(aimag(SO_CI2(i,j))) >= threshold)) &
           write(u6,*) 'ERROR! SO_CI is not orthonormal',i,j,SO_CI2(i,j)
-        end if
       end if
     end do
   end do
@@ -196,10 +194,9 @@ if (ipglob > 4) then
     do j=1,lrootstot
       if ((abs(abs(real(CSF2SO(i,j)))-abs(real(Hfull(i,j)))) >= threshold) .or. &
           (abs(abs(aimag(CSF2SO(i,j)))-abs(aimag(Hfull(i,j)))) >= threshold)) then
-        if (((real(CSF2SO(i,j))**2)+(aimag(CSF2SO(i,j))**2))-((real(Hfull(i,j)))**2+(aimag(Hfull(i,j)))**2) >= threshold) then
+        if (((real(CSF2SO(i,j))**2)+(aimag(CSF2SO(i,j))**2))-((real(Hfull(i,j)))**2+(aimag(Hfull(i,j)))**2) >= threshold) &
           write(u6,*) 'WARNING! CSF2SO does not concide with Hfull:',i,j,real(CSF2SO(i,j)),aimag(CSF2SO(i,j)),real(Hfull(i,j)), &
                       aimag(Hfull(i,j)),real(CSF2SO(i,j))**2+aimag(CSF2SO(i,j))**2,real(Hfull(i,j))**2+(aimag(Hfull(i,j)))**2
-        end if
       end if
     end do
   end do

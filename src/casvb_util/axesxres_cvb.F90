@@ -35,6 +35,4 @@ end do
 
 is_converged = (jroot == iroot)
 
-return
-
 end subroutine axesxres_cvb

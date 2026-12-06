@@ -43,6 +43,4 @@ end do
 call mma_deallocate(a)
 call mma_deallocate(lrow)
 
-return
-
 end subroutine gaussj_cvb

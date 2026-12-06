@@ -52,6 +52,7 @@ subroutine CHO_get_ER(irc,CMO,nOcc,ER,W,timings)
 
 use Index_Functions, only: iTri, nTri_Elem
 use Cholesky, only: InfVec, nBas, nDimRS, nSym, NumCho
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -256,7 +257,7 @@ if (timings) then
 
   write(u6,*)
   write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,*) 'Timing from ',SECNAM,'            CPU      WALL '
+  write(u6,*) 'Timing from ',SECNAM,'            CPU      WALL'
   write(u6,*) '- - - - - - - - - - - - - - - - - - - - - - - - -'
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
   write(u6,'(2x,A26,2f10.2)') 'COMPUTE (ii|ii)                           ',tintg(1),tintg(2)
@@ -267,7 +268,5 @@ if (timings) then
 end if
 
 irc = 0
-
-return
 
 end subroutine CHO_get_ER

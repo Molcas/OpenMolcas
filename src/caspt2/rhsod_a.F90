@@ -27,18 +27,18 @@ use fake_GA, only: GA_Arrays
 use caspt2_global, only: FIMO, iPrGlb
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: NISH, NORB, NSYM, NTUV, NTUVES
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: IVEC
 integer(kind=iwp) :: IAEND, IASTA, ICASE, IDX, IIEND, IISTA, IJ, IOBRA(8,8), IOFFTJ, IOFFVX, IOKET(8,8), ISYJ, ISYM, ISYT, ISYV, &
                      ISYX, IT, ITABS, ITJ, ITTOT, ITVX, ITVXTOT, IV, IVABS, IVX, IX, IXABS, lg_W, MW, NAS, NBRA, NFIMOES, NIS, &
                      NKET, NV, NW
 real(kind=wp) :: ATVXJ, FTJ, TJVX
 real(kind=wp), allocatable :: BRA(:), KET(:)
-real(kind=wp), external :: DDot_
+integer(kind=iwp), parameter :: iState = 1
 
 if (iPrGlb >= DEBUG) write(u6,*) 'RHS on demand: case A'
 

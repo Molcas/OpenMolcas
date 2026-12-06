@@ -16,6 +16,7 @@ subroutine Opt_MMO(nAtIn,Coord,nAtOut,CoordMMO,nAtGMX,AT,ipGMS)
 
 use, intrinsic :: iso_c_binding, only: c_loc, c_ptr
 use espf_global, only: ConvF, MMI, MMIterMax, MMO, QM
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten, Angstrom, auTokJmol, auTokJmolnm
 use Definitions, only: wp, iwp, u6
@@ -31,7 +32,6 @@ character(len=256) :: Message
 real(kind=wp), allocatable :: CoordGMX(:,:), FieldGMX(:,:), ForceGMX(:,:), GradMMO(:,:), NewCoord(:,:), OldCoord(:,:)
 real(kind=wp), parameter :: AuToNm = Angstrom/Ten, NmToAng = Ten, TinyStep = 1.0e-50_wp*AuToNm
 integer(kind=iwp), external :: iPL_espf
-real(kind=wp), external :: ddot_
 
 iPL = iPL_espf()
 
@@ -56,13 +56,13 @@ do i=1,nAtGMX
     iAtOut = iAtOut+1
   end if
 end do
-CoordGMX(:,:) = CoordGMX*AuToNm
+CoordGMX(:,:) = CoordGMX(:,:)*AuToNm
 
 ! Set up arrays with MMO coordinates and gradient
 call mma_allocate(NewCoord,3,nAtOut)
 call mma_allocate(OldCoord,3,nAtOut)
 call mma_allocate(GradMMO,3,nAtOut)
-NewCoord(:,:) = CoordMMO*AuToNm
+NewCoord(:,:) = CoordMMO(:,:)*AuToNm
 
 if (iPL >= 2) then
   call CollapseOutput(1,'Gromacs microiterations')
@@ -123,12 +123,12 @@ do while ((MMIter < MMIterMax) .and. (MaxF > ConvF) .and. (Step > TinyStep))
       end do
     end do
     OldEn = EnergyGMX
-    OldCoord(:,:) = NewCoord
+    OldCoord(:,:) = NewCoord(:,:)
   else
     Step = 0.2_wp*Step
-    NewCoord(:,:) = OldCoord
+    NewCoord(:,:) = OldCoord(:,:)
   end if
-  NewCoord(:,:) = NewCoord-Step/MaxF*GradMMO
+  NewCoord(:,:) = NewCoord(:,:)-Step/MaxF*GradMMO(:,:)
   ! Update coordinates for Gromacs
   iAtOut = 1
   do i=1,nAtGMX
@@ -152,7 +152,7 @@ end if
 
 ! Undo the last move to recover the "converged" coordinates
 if (MMIter > 0) then
-  NewCoord(:,:) = OldCoord
+  NewCoord(:,:) = OldCoord(:,:)
   iAtOut = 1
   do i=1,nAtGMX
     if (AT(i) == MMO) then
@@ -166,7 +166,7 @@ if (iPL >= 2) then
   write(u6,*)
   write(u6,300) MMIter
   write(u6,400) MaxF/auTokJmolnm,ConvF/auTokJmolnm
-  ForceGMX(:,:) = -ForceGMX/auTokJmolnm
+  ForceGMX(:,:) = -ForceGMX(:,:)/auTokJmolnm
   EnergyGMX = EnergyGMX/auTokJmol
 # ifdef _DEBUGPRINT_
   write(u6,*)
@@ -185,7 +185,7 @@ if (iPL >= 2) then
 end if
 
 ! Put optimized MMO coordinates on runfile
-CoordMMO(:,:) = NewCoord/AuToNm
+CoordMMO(:,:) = NewCoord(:,:)/AuToNm
 call Put_dArray('MMO Coords',CoordMMO,3*nAtOut)
 
 if (iPL >= 2) then
@@ -213,8 +213,6 @@ call mma_deallocate(FieldGMX)
 call mma_deallocate(NewCoord)
 call mma_deallocate(OldCoord)
 call mma_deallocate(GradMMO)
-
-return
 
 100 format(I6,3(F12.6,1X),2X,A)
 300 format(' Performed: ',I6,' MM iterations')

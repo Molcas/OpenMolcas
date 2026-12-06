@@ -84,6 +84,4 @@ else
 end if
 call mma_deallocate(fv1)
 
-return
-
 end subroutine rs

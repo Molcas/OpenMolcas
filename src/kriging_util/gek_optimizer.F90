@@ -34,6 +34,7 @@ subroutine GEK_Optimizer(mDiis,nDiis,Max_Iter,q_diis,g_diis,dq_diis,Energy,H_dii
 use Index_Functions, only: iTri, nTri_Elem
 use Kriging_mod, only: blavAI
 use Kriging_procedures, only: Setup_Kriging
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Six, Half
 use Definitions, only: wp, iwp
@@ -57,7 +58,6 @@ character :: Step_Trunc_
 real(kind=wp), allocatable :: H_surr(:,:), Val(:), Vec(:,:)
 real(kind=wp), parameter :: Beta_Disp_Min = 5.0e-3_wp, Beta_Disp_Seed = 0.05_wp, StepMax_Seed = 0.1_wp, Thr_RS = 1.0e-7_wp, &
                             ThrGrd = 1.0e-7_wp
-real(kind=wp), external :: DDot_
 
 !write(u6,*) 'previous energies',Energy(1:nDiis)
 Energy(nDiis+1:Max_Iter) = Zero

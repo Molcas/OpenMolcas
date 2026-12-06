@@ -17,7 +17,7 @@ subroutine Integral_RI_3( &
 ! if IntOrd_jikl == .true. integral order within symblk: jikl
 !                    else  integral order within symblk: ijkl
 
-use RI_glob, only: iSSOff, nBasSh, klS, nSkal_Valence, nSO, SOShl, ShlSO
+use RI_glob, only: iSSOff, klS, nBasSh, nSkal_Valence, nSO, ShlSO, SOShl
 use Int_Options, only: iTOffs
 use Definitions, only: wp, iwp
 

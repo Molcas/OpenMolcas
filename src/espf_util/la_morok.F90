@@ -37,8 +37,8 @@ character(len=180) :: Line
 character(len=10) :: ESPFKey
 integer(kind=iwp), allocatable :: AT(:), DefLA(:,:), GroToMol(:)
 real(kind=wp), allocatable :: FactLA(:)
-character(len=180), external :: Get_Ln
 integer(kind=iwp), external :: iPL_espf, IsFreeUnit
+character(len=180), external :: Get_Ln
 
 iPL = iPL_espf()
 lMorok = .false.
@@ -51,13 +51,13 @@ if (Exists) then
   do
     Line = Get_Ln(IPotFl)
     ESPFKey = Line(1:10)
-    if (ESPFKey == 'LA_MOROK  ') then
+    if (ESPFKey == 'LA_MOROK') then
       lMorok = .true.
-    else if (ESPFKey == 'TINKER    ') then
+    else if (ESPFKey == 'TINKER') then
       DoTinker = .true.
-    else if (ESPFKey == 'GROMACS   ') then
+    else if (ESPFKey == 'GROMACS') then
       DoGromacs = .true.
-    else if (ESPFKey == 'ENDOFESPF ') then
+    else if (ESPFKey == 'ENDOFESPF') then
       exit
     end if
   end do
@@ -72,13 +72,11 @@ call RecPrt('LA_Morok: coord or grad:',' ',CorG,3,nAtom)
 ! Tinker part
 
 Exists = .false.
-if (DoTinker) then
-  call F_Inquire('QMMM',Exists)
-end if
+if (DoTinker) call F_Inquire('QMMM',Exists)
 if (Exists) then
   ITkQMMM = IsFreeUnit(25)
   call Molcas_Open(ITkQMMM,'QMMM')
-  Line = ' '
+  Line = ''
   do while (index(Line,'TheEnd ') == 0)
     Line = Get_Ln(ITkQMMM)
     if (index(Line,'LAH') /= 0) then
@@ -116,9 +114,7 @@ end if
 ! Gromacs part
 
 Exists = .false.
-if (DoGromacs) then
-  call Qpg_iArray('LA Def',Exists,nLink)
-end if
+if (DoGromacs) call Qpg_iArray('LA Def',Exists,nLink)
 if (Exists) then
   nLink = nLink/3
   call mma_allocate(DefLA,3,nLink)
@@ -163,9 +159,7 @@ if (Exists) then
   end do
   if (iMode == 1) then
     ! Apply Morokuma scheme to gradient...
-    if (iPL >= 2) then
-      write(u6,*) 'Applying Morokuma scheme to gradient'
-    end if
+    if (iPL >= 2) write(u6,*) 'Applying Morokuma scheme to gradient'
     do iLink=1,nLink
       iLA = GroToMol(DefLA(1,iLink))
       iQM = GroToMol(DefLA(2,iLink))
@@ -177,9 +171,7 @@ if (Exists) then
     end do
   else if (iMode == 2) then
     ! ...or to position
-    if (iPL >= 2) then
-      write(u6,*) 'Applying Morokuma scheme to positions'
-    end if
+    if (iPL >= 2) write(u6,*) 'Applying Morokuma scheme to positions'
     do iLink=1,nLink
       iLA = GroToMol(DefLA(1,iLink))
       iQM = GroToMol(DefLA(2,iLink))

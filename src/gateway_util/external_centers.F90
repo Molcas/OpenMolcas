@@ -13,8 +13,9 @@
 
 module External_Centers
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -39,20 +40,12 @@ contains
 !                                                                      *
 subroutine External_Centers_Dmp()
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   integer(kind=iwp), allocatable :: iDmp(:)
   real(kind=wp), allocatable :: DMS_Ext(:,:), RP_Temp(:,:,:)
 
-  if (allocated(EF_Centers)) then
-    call Put_dArray('EF_Centers',EF_Centers,3*nEF)
-  end if
-  if (allocated(OAM_Center)) then
-    call Put_dArray('OAM_Center',OAM_Center,3)
-  end if
-  if (allocated(OMQ_Center)) then
-    call Put_dArray('OMQ_Center',OMQ_Center,3)
-  end if
+  if (allocated(EF_Centers)) call Put_dArray('EF_Centers',EF_Centers,3*nEF)
+  if (allocated(OAM_Center)) call Put_dArray('OAM_Center',OAM_Center,3)
+  if (allocated(OMQ_Center)) call Put_dArray('OMQ_Center',OMQ_Center,3)
   if (allocated(DMS_Centers)) then
     call mma_allocate(DMS_Ext,3,nDMS+1,Label='DMS_Ext')
     DMS_ext(1:3,1:nDMS) = DMS_Centers(1:3,1:nDMS)
@@ -60,12 +53,8 @@ subroutine External_Centers_Dmp()
     call Put_dArray('DMS_Centers',DMS_Ext,3*(nDMS+1))
     call mma_deallocate(DMS_Ext)
   end if
-  if (allocated(Wel_Info)) then
-    call Put_dArray('Wel_Info',Wel_Info,3*nWel)
-  end if
-  if (allocated(AMP_Center)) then
-    call Put_dArray('AMP_Center',AMP_Center,3)
-  end if
+  if (allocated(Wel_Info)) call Put_dArray('Wel_Info',Wel_Info,3*nWel)
+  if (allocated(AMP_Center)) call Put_dArray('AMP_Center',AMP_Center,3)
   if (allocated(RP_Centers)) then
     call mma_allocate(RP_Temp,3,nRP/3,2)
     RP_Temp(:,:,1) = RP_Centers(:,1:nRP/3,1)
@@ -73,15 +62,9 @@ subroutine External_Centers_Dmp()
     call Put_dArray('RP_Centers',RP_Temp,nRP*2)
     call mma_deallocate(RP_Temp)
   end if
-  if (allocated(XF)) then
-    call Put_dArray('XF',XF,nData_XF*nXF)
-  end if
-  if (allocated(XMolnr)) then
-    call Put_iArray('XMolnr',XMolnr,nXMolnr*nXF)
-  end if
-  if (allocated(XEle)) then
-    call Put_iArray('XEle',XEle,nXF)
-  end if
+  if (allocated(XF)) call Put_dArray('XF',XF,nData_XF*nXF)
+  if (allocated(XMolnr)) call Put_iArray('XMolnr',XMolnr,nXMolnr*nXF)
+  if (allocated(XEle)) call Put_iArray('XEle',XEle,nXF)
   call mma_Allocate(iDmp,3,Label='iDmp')
   iDmp(1) = nOrdEF
   iDmp(2) = nOrd_XF
@@ -89,15 +72,11 @@ subroutine External_Centers_Dmp()
   call Put_iArray('Misc',iDmp,3)
   call mma_deallocate(iDmp)
 
-  return
-
 end subroutine External_Centers_Dmp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 subroutine External_Centers_Free()
-
-  use stdalloc, only: mma_deallocate
 
   if (allocated(EF_Centers)) then
     call mma_deallocate(EF_Centers)
@@ -130,16 +109,11 @@ subroutine External_Centers_Free()
     iXPolType = 0
   end if
 
-  return
-
 end subroutine External_Centers_Free
 !                                                                      *
 !***********************************************************************
 !                                                                      *
 subroutine External_Centers_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
 
   integer(kind=iwp) :: Len2
   logical(kind=iwp) :: Found

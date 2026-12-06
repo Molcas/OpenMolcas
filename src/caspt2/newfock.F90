@@ -44,6 +44,7 @@ use caspt2_global, only: iPrGlb
 use PrintLevel, only: USUAL
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: FockType, IfChol, nAES, nAMx, nAshT, nIMx, nIsh, nOMx, nOrb, nOSqT, nSMx, nSsh, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -57,7 +58,7 @@ integer(kind=iwp) :: I, IA, IATOT, IDDVX, IDREF, IDTT, IDTU, IDUT, IFGFOCK, II, 
                      LXPQ, LXQP, MA, MI, MTRES, N3, NA, NA2, NA3, NAS, NASQES, NASQT, NATR, NATRES, NI, NIA, NINTBUF, NO, NOSQES, &
                      NOTRES, NS, NSCR, NSCR1, NSCR2, NSCR3, NSQES, NTRES
 real(kind=wp) :: D, DDVX, EIGVAL, VAL, VALTU, VALUT, X
-real(kind=wp), allocatable :: INTBUF(:), DSQ(:), DD(:), DDTR(:), TWOMDSQ(:), XMAT(:), SC(:)
+real(kind=wp), allocatable :: DD(:), DDTR(:), DSQ(:), INTBUF(:), SC(:), TWOMDSQ(:), XMAT(:)
 
 ! I never meant to cause you any sorrow
 if (FOCKTYPE == 'STANDARD') return

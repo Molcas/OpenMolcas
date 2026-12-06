@@ -19,6 +19,7 @@ subroutine get_drdq(drdq,mInt,nLambda,mLambda,Iter)
 !***********************************************************************
 
 use Slapaf_Info, only: BMx, Curvilinear, Degen, iRow_c
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -27,13 +28,12 @@ implicit none
 integer(kind=iwp), intent(in) :: mInt, nLambda, Iter
 real(kind=wp), intent(inout) :: drdq(mInt,nLambda)
 integer(kind=iwp), intent(out) :: mLambda
-integer(kind=iwp) :: n3, nBV, i, iLambda, iOff, iOff2, iAtom, ixyz
+integer(kind=iwp) :: i, iAtom, iLambda, iOff, iOff2, ixyz, n3, nBV
 real(kind=wp) :: RR
 logical(kind=iwp) :: lWrite
 integer(kind=iwp), allocatable :: iFlip(:)
-real(kind=wp), allocatable :: BVc(:), dBVc(:), BMx_t(:,:), Val(:), Val0(:), cInt(:), cInt0(:), Mult(:), dBMx(:)
+real(kind=wp), allocatable :: BMx_t(:,:), BVc(:), cInt(:), cInt0(:), dBMx(:), dBVc(:), Mult(:), Val(:), Val0(:)
 character(len=8), allocatable :: Lbl(:)
-real(kind=wp), external :: DDot_
 
 lWrite = .false.
 n3 = size(Degen)
@@ -113,7 +113,5 @@ do iLambda=1,nLambda
   iOff = iOff+1
 end do
 if (mLambda < nLambda) drdq(:,mLambda+1:) = Zero
-
-return
 
 end subroutine get_drdq

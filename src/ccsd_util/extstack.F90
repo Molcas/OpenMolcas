@@ -36,6 +36,4 @@ do ii=1,a%d(0,5)
   call extstackhlp1(wrk(posa),wrk(posb),dimij,dimb,bb)
 end do
 
-return
-
 end subroutine extstack

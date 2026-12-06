@@ -18,6 +18,7 @@ subroutine o123b_cvb( &
                     )
 
 use casvb_global, only: cnrm, eigval, eigvec, isaddleo, maxize, odx, odxp, ogradp, owrk, safety, signtol
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -25,7 +26,6 @@ implicit none
 #include "optb_interface.fh"
 integer(kind=iwp) :: ioptc, nnegeig, nposeig
 real(kind=wp) :: alfastart, eig, eigmn, eigmx, safety_use
-real(kind=wp), external :: dnrm2_
 
 #include "macros.fh"
 unused_var(grdnrm)
@@ -63,7 +63,5 @@ cnrm = dnrm2_(nparm,odxp,1)
 ioptc = 0
 call makedx_cvb(odx,nparm,ioptc,eigvec,eigval,odxp,ogradp,owrk,.false.,nposeig,.false.,.false.,nnegeig,.false.,alfastart,eig)
 dxnrm = dnrm2_(nparm,odx,1)
-
-return
 
 end subroutine o123b_cvb

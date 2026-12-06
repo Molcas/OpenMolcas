@@ -14,6 +14,7 @@
 
 subroutine mxgendiag_cvb(a,s,eigval,n)
 
+use LAPACK_wrappers, only: dsygv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -28,7 +29,7 @@ real(kind=wp), allocatable :: wrk(:)
 info = 0
 lwrk = -1
 call dsygv_(1,'V','U',n,a,n,s,n,eigval,dum,lwrk,info)
-lwrk = nint(dum(1))
+lwrk = nint(dum(1),kind=iwp)
 call mma_allocate(wrk,lwrk,label='wrk')
 call dsygv_(1,'V','U',n,a,n,s,n,eigval,wrk,lwrk,info)
 call mma_deallocate(wrk)
@@ -37,7 +38,5 @@ if (info /= 0) then
   write(u6,*) ' Dsygv exited with code:',info
   call abend_cvb()
 end if
-
-return
 
 end subroutine mxgendiag_cvb

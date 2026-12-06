@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SetShP2Q(irc,iLoc,iShlAB,nAB)
-!
 ! Purpose: set mapping from shell pair to qualified.
 !          Global reduced set index arrays are needed, so we swap
 !          local and global index arrays before (and after) calling

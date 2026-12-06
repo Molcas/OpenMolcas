@@ -28,6 +28,7 @@ use Slapaf_Info, only: Analytic_Hessian, BM, BMx, BSet, Cx, dBM, Degen, dqInt, d
                        KtB, lOld, MaxItr, mB_Tot, mdB_Tot, mq, NAC, nqBM, Numerical, PrQ, qInt, Smmtrc
 use Kriging_Mod, only: nSet
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Five, deg2rad
 use Definitions, only: wp, iwp, u6
@@ -559,6 +560,5 @@ close(LuIC)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine BMtrx_Internal

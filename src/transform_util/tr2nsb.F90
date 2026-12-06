@@ -39,11 +39,13 @@ subroutine tr2NsB(CMO,NCMO,X1,X2,pqrs,TUrs,lBuf,MAXRS)
 ! transformed MO integrals are stored as the same as Tr2Sq
 ! subroutine does.
 
+use Index_Functions, only: iTri, nTri_Elem
 use caspt2_global, only: LUHLF3, LUINTM
 use caspt2_module, only: nSym
 use Intgrl, only: IAD2M
 use trafo, only: IAD13, ISP, ISQ, ISR, ISS, LMOP2, LMOQ2, LMOR2, LMOS2, LTUPQ, NBP, NBPQ, NBQ, NBR, NBRS, NBS, NOCP, NOCQ, NOR, &
                  NOS, NPQ
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -61,9 +63,9 @@ icc = NOCP*NOCQ*NOR*NOS
 
 if (ISP > ISR) then
 
-  NSYMP = NSYM*(NSYM+1)/2
+  NSYMP = nTri_Elem(NSYM)
   NOTU = NOCP*NOCQ
-  if (ISP == ISQ) NOTU = (NOCP**2+NOCP)/2
+  if (ISP == ISQ) NOTU = nTri_Elem(NOCP)
 
   ! SORT OF PARTIALLY TRANSFORMED INTEGRALS (TU/RS) ON UNIT LUHLF3
   IPQMX3 = NBRS
@@ -164,13 +166,11 @@ if (ISP > ISR) then
       end do
     end do
     ! Store the last buffer
-    if (IPQMX3 < NBRS) then
-      call dDAFILE(LUHLF3,1,TURS,IPQMX3*NOTU,IAD3)
-    end if
+    if (IPQMX3 < NBRS) call dDAFILE(LUHLF3,1,TURS,IPQMX3*NOTU,IAD3)
   end if
 
   if (icc /= 0) then
-    ISPQRS = ((ISP**2-ISP)/2+ISQ-1)*NSYMP+(ISR**2-ISR)/2+ISS
+    ISPQRS = (iTri(ISP,ISQ)-1)*NSYMP+iTri(ISR,ISS)
     IAD2M(1,ISPQRS) = IAD13
     ITU = 0
     ! Loop over t,u pair
@@ -181,9 +181,7 @@ if (ISP > ISR) then
         IPQST = 1+NBRS*ITU
         ITU = ITU+1
         ! Read buffer
-        if (IPQMX3 < NBRS) then
-          call RBuf_tra2(LUHLF3,TURS,NBRS,IPQMX3,NOTU,ITU,IPQST,IAD3S)
-        end if
+        if (IPQMX3 < NBRS) call RBuf_tra2(LUHLF3,TURS,NBRS,IPQMX3,NOTU,ITU,IPQST,IAD3S)
         if (ISR == ISS) then
           ! Square
           call Square(TURS(IPQST),X2,1,NBR,NBR)
@@ -191,7 +189,7 @@ if (ISP > ISR) then
           call DGEMM_('T','N',NBR,NOS,NBS,One,X2,NBS,CMO(LMOS2),NBS,Zero,X1,NBR)
           ! (TU,sB) -> (TU,AB)
           call DGEMM_Tri('T','N',NOR,NOR,NBR,One,X1,NBR,CMO(LMOR2),NBR,Zero,X2,NOR)
-          IX2 = (NOR*NOR+NOR)/2
+          IX2 = nTri_Elem(NOR)
         else
           call dcopy_(NBRS,TURS(IPQST),1,X2,1)
           ! (TU,rs) -> (TU,As)

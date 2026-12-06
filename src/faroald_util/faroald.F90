@@ -23,22 +23,22 @@
 module Faroald
 
 use Faroald_Core, only: Faro_Free, Faro_Full, Faro_Init, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, &
-                        Faro_sigma_update, Faro_transition_one_pdm, Faro_transition_two_pdm, Faro_TRACI
-use Faroald_RAS, only: Faro_n_ras, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_sigma, &
-                       Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
-use Faroald_CITrans, only: Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_ncsf, Faro_ras2csf, Faro_sd2csf, &
-                           Faro_sort, Faro_sym_init
+                        Faro_sigma_update
+use Faroald_RAS, only: Faro_n_ras, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, &
+                       Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
+use Faroald_CITrans, only: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_ncsf, Faro_ras2csf, &
+                           Faro_sd2csf, Faro_sort, Faro_sym_init
 use Faroald_SecQuant, only: Faro_Binom
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-public :: Faro_Binom, Faro_CITrans_Free, Faro_CITrans_Init, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, &
-          Faro_Diag_Cnf_Avg, Faro_Free, Faro_Full, Faro_HDet, Faro_Init, Faro_n_ras, Faro_ncsf, Faro_ndeta, Faro_ndetb, &
-          Faro_nela, Faro_nelb, Faro_nOrb, Faro_ras2csf, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_Init, &
-          Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm, Faro_sd2csf, Faro_sigma_update, &
-          Faro_sort, Faro_sym_init, Faro_transition_one_pdm, Faro_transition_two_pdm, Faro_TRACI
+public :: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Free, Faro_CITrans_Init, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, &
+          Faro_csf2sd, Faro_Diag_Cnf_Avg, Faro_Free, Faro_Full, Faro_HDet, Faro_Init, Faro_n_ras, Faro_ncsf, Faro_ndeta, &
+          Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_ras2csf, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, &
+          Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm, &
+          Faro_sd2csf, Faro_sigma_update, Faro_sort, Faro_sym_init
 
 contains
 
@@ -49,8 +49,9 @@ contains
 !> oras the partition of each orbital, nrasel(k) the minimum number of
 !> electrons in the partitions 1..k; the orbitals must be the levels of the
 !> split graph (by partition, within each by symmetry). CAS is nrsprt = 1,
-!> oras = 1, nrasel = nel.
-subroutine Faro_CITrans_Init(nel,norb,mult,nsym,osym,lsym,nrsprt,oras,nrasel,nrasmx)
+!> oras = 1, nrasel = nel. ms2 (optional, as in Faro_Init): 2 M_S of the
+!> determinants of the expansion (default 2S); it must be that of Faro_Init.
+subroutine Faro_CITrans_Init(nel,norb,mult,nsym,osym,lsym,nrsprt,oras,nrasel,nrasmx,ms2)
 
   use Faroald_CITrans, only: Faro_graph_init, Faro_ndet_group, Faro_ncsf_group, Faro_ndo_max, Faro_ndo_min, Faro_ndoc_group, &
                              Faro_nsoc_group, Faro_spintable_create, Faro_spintabs, Faro_spintabs_allocate
@@ -58,11 +59,17 @@ subroutine Faro_CITrans_Init(nel,norb,mult,nsym,osym,lsym,nrsprt,oras,nrasel,nra
 
   integer(kind=iwp), intent(in) :: nel, norb, mult
   integer(kind=iwp), intent(in) :: nsym, osym(norb), lsym, nrsprt, oras(norb), nrasel(nrsprt), nrasmx(nrsprt)
-  integer(kind=iwp) :: ido, iso, nela, nelb
+  integer(kind=iwp), intent(in), optional :: ms2
+  integer(kind=iwp) :: ido, iso, m2, nela, nelam, nelb
 
-  ! compute alpha/beta subsets
+  ! compute alpha/beta subsets: nela, nelb of the high-spin component
+  ! (they define the CSFs), nelam the alpha electrons of the determinants
+  ! (M_S = ms2/2)
   nela = (nel+(mult-1))/2
   nelb = (nel-(mult-1))/2
+  m2 = mult-1
+  if (present(ms2)) m2 = ms2
+  nelam = (nel+m2)/2
 
   ! determine the range of the configuration groups
   if (nel > norb) then
@@ -85,12 +92,12 @@ subroutine Faro_CITrans_Init(nel,norb,mult,nsym,osym,lsym,nrsprt,oras,nrasel,nra
     ! compute different block sizes
     Faro_ndoc_group(ido) = Faro_Binom(ido,norb)
     Faro_nsoc_group(ido) = Faro_Binom(iso,norb-ido)
-    Faro_ndet_group(ido) = Faro_Binom(nela-ido,iso)
-    Faro_ncsf_group(ido) = Faro_ndet_group(ido)-Faro_Binom(nela-ido+1,iso)
+    Faro_ndet_group(ido) = Faro_Binom(nelam-ido,iso)
+    Faro_ncsf_group(ido) = Faro_Binom(nela-ido,iso)-Faro_Binom(nela-ido+1,iso)
     ! compute+store spin table for this configuration
     Faro_spintabs(ido)%ndet = Faro_ndet_group(ido)
     Faro_spintabs(ido)%ncsf = Faro_ncsf_group(ido)
-    call Faro_spintable_create(iso,nelb-ido,Faro_spintabs(ido))
+    call Faro_spintable_create(iso,nelb-ido,nelam-ido,Faro_spintabs(ido))
   end do
 
   ! the file order of the CSFs (Faro_sort)

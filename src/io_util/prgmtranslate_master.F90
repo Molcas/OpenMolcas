@@ -19,22 +19,22 @@ implicit none
 character(len=*), intent(in) :: namein
 character(len=*), intent(out) :: nameout
 integer(kind=iwp), intent(out) :: lout
-integer(kind=iwp), external :: Strnln
 integer(kind=iwp) :: lin
+integer(kind=iwp), external :: Strnln
 interface
   subroutine PrgmTranslateC(InStr,l1,OutStr,l2,Par) bind(C,name='prgmtranslatec_')
-  use, intrinsic :: iso_c_binding, only: c_char
-  use Definitions, only: MOLCAS_C_INT
-# include "intent.fh"
-  character(kind=c_char), intent(in) :: InStr(*)
-  integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
-  character(kind=c_char), intent(_OUT_) :: OutStr(*)
-  integer(kind=MOLCAS_C_INT), intent(out) :: l2
+    use, intrinsic :: iso_c_binding, only: c_char
+    use Definitions, only: MOLCAS_C_INT
+#   include "intent.fh"
+    character(kind=c_char), intent(in) :: InStr(*)
+    integer(kind=MOLCAS_C_INT), intent(in) :: l1, Par
+    character(kind=c_char), intent(_OUT_) :: OutStr(*)
+    integer(kind=MOLCAS_C_INT), intent(out) :: l2
   end subroutine PrgmTranslateC
 end interface
 
 lin = Strnln(namein)
-nameout = ' '
+nameout = ''
 if (index(namein,'/') /= 0) then
   ! just in case we process a translated name!
   nameout = namein
@@ -43,7 +43,5 @@ else
   call prgmtranslatec(namein,lin,nameout,lout,0)
 end if
 nameout = nameout(1:lout)
-
-return
 
 end subroutine prgmtranslate_master

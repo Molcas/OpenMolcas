@@ -41,6 +41,7 @@ use Symmetry_Info, only: ChOper
 use rctfld_module, only: nTS
 use Disp, only: IndDsp
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 
@@ -131,7 +132,7 @@ do iTs=1,nTs
   C(1) = PCMTess(1,iTs)
   C(2) = PCMTess(2,iTs)
   C(3) = PCMTess(3,iTs)
-  kat = nint(PCMTess(4,iTs))
+  kat = nint(PCMTess(4,iTs),kind=iwp)
 # ifdef _DEBUGPRINT_
   call RecPrt('C',' ',C,3,1)
 # endif
@@ -232,7 +233,5 @@ do iTs=1,nTs
   end do  ! End loop over DCRs
 
 end do    ! End loop over centers in the external field
-
-return
 
 end subroutine COSGrd

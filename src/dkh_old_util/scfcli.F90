@@ -18,15 +18,16 @@ subroutine SCFCLI(idbg,eps,S,H,V,PVP,N,ISIZE,VELIT,TMP1,TMP2,TMP3,TMPA,TMPB,TMPC
 !   Bernd Artur Hess, hess@uni-bonn.de
 !   Modified: 2005 Jesper Wisborg Krogh, Jesper.Krogh@teokem.lu.se
 
+use Index_Functions, only: nTri_Elem
 use DKH_Info, only: IRELAE
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: idbg, N, ISIZE, I_DIM
-real(kind=wp), intent(out) :: eps, TMP1(I_DIM*(I_DIM+1)/2), TMP2(ISIZE), TMP3(ISIZE), TMPA(N,N), TMPB(N,N), TMPC(N,N), EW(N), &
-                              E(N), AA(N), RR(N), TT(N), TMP4(I_DIM*(I_DIM+1)/2), TMPD(I_DIM,I_DIM), TMPE(N,N), TMPF(N,N), &
-                              TMP5(ISIZE)
+real(kind=wp), intent(out) :: eps, TMP1(nTri_Elem(I_DIM)), TMP2(ISIZE), TMP3(ISIZE), TMPA(N,N), TMPB(N,N), TMPC(N,N), EW(N), E(N), &
+                              AA(N), RR(N), TT(N), TMP4(nTri_Elem(I_DIM)), TMPD(I_DIM,I_DIM), TMPE(N,N), TMPF(N,N), TMP5(ISIZE)
 real(kind=wp), intent(in) :: S(ISIZE), V(ISIZE), VELIT
 real(kind=wp), intent(inout) :: H(ISIZE), PVP(ISIZE)
 integer(kind=iwp) :: I, IJ, ILL, J, K, M
@@ -164,9 +165,7 @@ if ((IRELAE == 0) .or. (IRELAE == 1) .or. (IRELAE == 2) .or. (IRELAE == 3)) then
       TMP3(IJ) = TMP3(IJ)*AA(I)*AA(J)
     end do
   end do
-  if (IRELAE == 3) then
-    call Square(TMP3,TMPD,N,1,N)
-  end if
+  if (IRELAE == 3) call Square(TMP3,TMPD,N,1,N)
 
 else if (IRELAE == 11) then
 
@@ -281,9 +280,9 @@ if ((IRELAE /= 1) .and. (IRELAE /= 11) .and. (IRELAE /= 21) .and. (IRELAE /= 22)
 
   if (IRELAE == 3) then
     ! KEEP T-BASIS VEXT INTO TMP1 FOR HIGHER-ORDER DK
-    TMP1(1:N*(N+1)/2) = TMP2(1:N*(N+1)/2)
+    TMP1(1:nTri_Elem(N)) = TMP2(1:nTri_Elem(N))
     ! KEEP T-BASIS PVP INTO TMP4 FOR HIGHER-ORDER DK
-    TMP4(1:N*(N+1)/2) = TMP3(1:N*(N+1)/2)
+    TMP4(1:nTri_Elem(N)) = TMP3(1:nTri_Elem(N))
   end if
 
   ! CALCULATE Even2r OPERATOR
@@ -328,14 +327,12 @@ if (idbg > 0) then
   write(idbg,'(4ES20.12)') EW
 end if
 
-return
-
 100 format(1X,I4,7(1X,ES15.8))
 556 format(//,7X,'- NREL. ENERG.  -  DIVIDED BY C - REL.  ENERG.  -  MOMENTUM    - TERMS OF POWER SERIES (LOW ENERGY ONLY)'//)
 #ifdef _DEBUGPRINT_
-2012 format('  relsew|****** '/,'        |****** WARNING - OVERLAP MATRIX SINGULAR '/, &
+2012 format('  relsew|******'/,'        |****** WARNING - OVERLAP MATRIX SINGULAR'/, &
             '        |****** PIVOTAL ELEMENT LESS THAN ',ES20.4,' FOUND'/,'        |******'//)
-2016 format('  relsew| DCOPIV rc=',I2,', |S|=',ES20.6,'x 10**(',I4,') ')
+2016 format('  relsew| DCOPIV rc=',I2,', |S|=',ES20.6,'x 10**(',I4,')')
 #endif
 
 end subroutine SCFCLI

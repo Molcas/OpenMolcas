@@ -21,7 +21,7 @@ implicit none
 integer(kind=iwp), intent(in) :: nel, nalf, ndet, ifns, kbasis, iprint
 real(kind=wp), intent(inout) :: aikcof(ndet,ifns)
 real(kind=wp), intent(out) :: bikcof(ndet,ifns)
-logical(kind=iwp) :: share
+logical(kind=iwp), intent(in) :: share
 integer(kind=iwp) :: nbet, nswpdim
 
 if ((nel == 0) .and. (kbasis /= 6)) then
@@ -42,7 +42,5 @@ if (kbasis == 5) call projspn_cvb(bikcof,nel,nalf,nbet,ndet,ifns)
 if (kbasis == 2) call serber_cvb(bikcof,nel,nalf,nbet,ndet,ifns)
 
 call aikcof_cvb(aikcof,bikcof,ndet,ifns,kbasis,share)
-
-return
 
 end subroutine biksmain_cvb

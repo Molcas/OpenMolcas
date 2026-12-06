@@ -20,15 +20,14 @@ use Index_Functions, only: nTri_Elem_Rev
 use Para_Info, only: MyRank
 use filesystem, only: get_errno_, getcwd_, real_path, strerror_
 use linalg_mod, only: abort_, verify_
-use rasscf_global, only: EMY, Ener, iter, KSDFT, lRoots, nAc, nAcPar, nAcPr2, nroots, S
+use rasscf_global, only: EMY, Ener, iter, KSDFT, lRoots, nAc, nAcPar, nAcPr2, nConf, nroots, S
 use Orbital_Spaces, only: nAsh, nSym, ntot, ntot1, ntot2
-use CI_Input, only: iSpin, nActEl
-use rasscf_global, only: nConf
-use CI_Input, only: iDoGas, ngssh
+use CI_Input, only: iDoGas, iSpin, nActEl, ngssh
 use generic_CI, only: CI_solver_t
 use index_symmetry, only: one_el_idx, two_el_idx_flatten
 use rctfld_module, only: lRF
 use CI_solver_util, only: CleanMat, RDM_to_runfile, wait_and_read, write_RDM
+use fcidump, only: fcidump_cleanup => cleanup, make_fcidumps, transform
 #ifdef _MOLCAS_MPP_
 use MPI_Wrapper, only: MPI_Bcast, MPI_COMM_WORLD, MPI_REAL8
 use Para_Info, only: Is_Real_Par
@@ -39,8 +38,6 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 private
-
-public :: Do_CC_CI, CC_CI_solver_t, write_RDM
 
 logical(kind=iwp) :: Do_CC_CI = .false.
 
@@ -62,17 +59,19 @@ interface CC_CI_solver_t
   module procedure :: construct_CC_CI_solver_t
 end interface
 
+public :: CC_CI_solver_t, Do_CC_CI, write_RDM
+
 contains
 
 subroutine CC_CI_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO,TUVX,F_IN,D1S_MO,DMAT,PSMAT,PAMAT)
 
   use fcidump_reorder, only: get_P_GAS, get_P_inp, ReOrFlag, ReOrInp
-  use fcidump, only: make_fcidumps, transform
+  use stdalloc, only: mma_allocate, mma_deallocate
 
   class(CC_CI_solver_t), intent(in) :: this
-  integer, intent(in) :: actual_iter, ifinal, iroot(nroots)
-  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2), D1A_AO(nTot2), TUVX(nAcpr2)
-  real(kind=wp), intent(inout) :: F_In(nTot1), D1S_MO(nAcPar)
+  integer(kind=iwp), intent(in) :: actual_iter, ifinal, iroot(nroots)
+  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), DIAF(nTot), D1I_AO(nTot2)
+  real(kind=wp), intent(inout) :: D1A_AO(nTot2), TUVX(nAcpr2), F_In(nTot1), D1S_MO(nAcPar)
   real(kind=wp), intent(out) :: DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
 # ifdef _MOLCAS_MPP_
   integer(kind=MPIInt) :: error
@@ -94,7 +93,8 @@ subroutine CC_CI_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
 
   ! Produce a working FCIDUMP file
   if (ReOrFlag /= 0) then
-    allocate(permutation(sum(nAsh(:nSym))))
+    call mma_allocate(permutation,sum(nAsh(:nSym)),Label='permutation')
+    !allocate(permutation(sum(nAsh(:nSym))))
     if (ReOrFlag >= 2) permutation(:) = get_P_inp(ReOrInp)
     if (ReOrFlag == -1) permutation(:) = get_P_GAS(nGSSH)
   end if
@@ -106,6 +106,7 @@ subroutine CC_CI_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   ! Allocatable actual arguments that are passed to
   ! non-allocatable, optional dummy arguments are **not** present.
   call make_fcidumps(ascii_fcidmp,h5_fcidmp,orbital_E,folded_Fock,TUVX,EMY,permutation)
+  if (ReOrFlag /= 0) call mma_deallocate(permutation)
 
   ! Run CC
 # ifdef _MOLCAS_MPP_
@@ -133,7 +134,7 @@ subroutine run_CC_CI(ascii_fcidmp,h5_fcidmp,fake_run,energy,D1S_MO,DMAT,PSMAT,PA
     call make_inp(input_name)
     if (myrank == 0) call write_user_message(input_name,ascii_fcidmp,h5_fcidmp)
     call wait_and_read(energy_file,energy)
-    previous_energy = energy
+    previous_energy(:) = energy(:)
   end if
   call read_CC_RDM(DMAT,D1S_MO,PSMAT,PAMAT)
   call RDM_to_runfile(DMAT,D1S_MO,PSMAT,PAMAT)
@@ -147,11 +148,9 @@ subroutine make_inp(input_name)
   write(u6,*) input_name
   call abort_('make_inp has to be implemented.')
 
-end subroutine
+end subroutine make_inp
 
 subroutine cleanup(this)
-
-  use fcidump, only: fcidump_cleanup => cleanup
 
   class(CC_CI_solver_t), intent(inout) :: this
 
@@ -176,7 +175,7 @@ function construct_CC_CI_solver_t() result(res)
   write(u6,*) ' nConf variable is set to zero to avoid JOBIPH i/o'
   nConf = 0
 
-end function
+end function construct_CC_CI_solver_t
 
 subroutine check_options(lroots,lRf,KSDFT,DoGAS)
 

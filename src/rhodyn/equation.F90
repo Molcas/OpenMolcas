@@ -23,6 +23,7 @@ subroutine equation(time,rhot,res)
 
 use rhodyn_data, only: d, decay, flag_decay, flag_diss, flag_pulse, hamiltonian, hamiltoniant, ion_diss, K_bar_basis, kab_basis
 !use rhodyn_utils, only: print_c_matrix
+use BLAS_wrappers, only: zgemm_
 use Constants, only: Zero, cZero, cOne, Onei
 use Definitions, only: wp, iwp
 
@@ -41,17 +42,13 @@ call zgemm_('N','N',d,d,d,-Onei,hamiltoniant,d,rhot,d,cZero,res,d)
 call zgemm_('N','N',d,d,d,Onei,rhot,d,hamiltoniant,d,cOne,res,d)
 
 ! Auger decay part
-if (flag_decay .or. (ion_diss /= Zero)) then
-  call zgemm_('N','N',d,d,d,cOne,decay,d,rhot,d,cOne,res,d)
-end if
+if (flag_decay .or. (ion_diss /= Zero)) call zgemm_('N','N',d,d,d,cOne,decay,d,rhot,d,cOne,res,d)
 
 ! if dissipation (nuclear bath) is considered
 if (flag_diss) then
   do i=1,d
     do j=1,d
-      if (i /= j) then
-        res(i,j) = res(i,j)-K_bar_basis(i,j)*rhot(i,j)
-      end if
+      if (i /= j) res(i,j) = res(i,j)-K_bar_basis(i,j)*rhot(i,j)
       res(i,i) = res(i,i)-Kab_basis(i,j)*rhot(i,i)+Kab_basis(j,i)*rhot(j,j)
     end do
   end do

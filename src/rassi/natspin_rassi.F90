@@ -17,6 +17,7 @@ use rassi_aux, only: iDisk_TDM
 use Cntrl, only: LuTDM, NrNATO, nState
 use Symmetry_Info, only: nIrrep
 use rassi_data, only: NBASF, NBMX, NBSQ, NBST, NBTRI, NTDMZZ
+use BLAS_wrappers, only: ddot_, dgemm_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -29,9 +30,8 @@ integer(kind=iwp) :: I, I1, I2, ICMP, ID, ID1, ID2, IDISK, iDummy(7,8), IEMPTY, 
 real(kind=wp) :: Dummy(1), SumOcc, X
 character(len=14) :: FNAME
 character(len=8) :: KNUM, LABEL
-real(kind=wp), allocatable :: SZZ(:), VEC(:), VEC2(:), SCR(:), EIG(:)
+real(kind=wp), allocatable :: EIG(:), SCR(:), SZZ(:), VEC(:), VEC2(:)
 integer(kind=iwp), external :: ISFREEUNIT
-real(kind=wp), external :: DDOT_
 
 ! ALLOCATE WORKSPACE AREAS.
 NSZZ = NBTRI

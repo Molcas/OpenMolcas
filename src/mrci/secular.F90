@@ -11,6 +11,7 @@
 
 subroutine SECULAR(NDIM,N,NRON,HMAT,SMAT,VEC,EVAL,SCR,THR)
 
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -83,7 +84,5 @@ do I=1,NRON
   II = II+I
   EVAL(I) = SCR(II)
 end do
-
-return
 
 end subroutine SECULAR

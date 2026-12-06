@@ -106,8 +106,6 @@ end if
 call mma_deallocate(I_N)
 call mma_deallocate(IP)
 
-return
-
-105 format(' * '/' *  SINGULAR MATRIX')
+105 format(' *'/' *  SINGULAR MATRIX')
 
 end subroutine MATINV

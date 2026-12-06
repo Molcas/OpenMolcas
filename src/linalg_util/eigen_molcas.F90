@@ -237,6 +237,4 @@ do i=1,N
   end if
 end do
 
-return
-
 end subroutine Eigen_Molcas

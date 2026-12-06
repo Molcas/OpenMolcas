@@ -335,6 +335,4 @@ end do input
 
 close(LuIn)
 
-return
-
 end subroutine level_rdinp

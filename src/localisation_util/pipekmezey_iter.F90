@@ -26,6 +26,7 @@ use Index_Functions, only: nTri_Elem
 use Localisation_globals, only: AnalyseLoc, bias, BName, ChargeType, Debug, Debug, DispList, FuncList, GEKThr_Grad, GEKThr_Kappa, &
                                 getIMmldn, GradList, inpOptMeth, kappa_cnt, MoldMod, nAtoms, nBas_per_Atom, nBas_Start, nMxIter, &
                                 OptMeth, Ovlp, Ovlp_sqrt, posel, ThrGrad, Thrs, xkappa_cnt
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Pi
 use Definitions, only: wp, iwp, u6
@@ -43,7 +44,6 @@ real(kind=wp) :: a, alpha, b, best_eta, C1, C2, DD, Delta, dqdq, eta1, eta2, Fir
                  P_eta0, P_eta1, P_eta2, PctSkp, scalingfac, StepNorm, Thr, TimC, TimW, W1, W2
 logical(kind=iwp) :: GEKRange, linesearch, ResetGEK, switched
 character(len=6) :: UpMeth
-logical(kind=iwp), parameter :: debug_lowd = .false., modHess = .true., trafoPA = .false.
 real(kind=wp), allocatable :: CMO_Ref(:,:), Disp(:), Gradient(:), hdiagvec(:), kappa(:,:), Ovlp_aux(:,:), PACol(:,:), &
                               rotated_CMO(:,:), SCR(:), SearchDir(:), Umat(:,:)
 #ifdef _TESTNUMERICALLY_
@@ -52,6 +52,7 @@ real(kind=wp), allocatable :: NumGrad(:)
 #if defined(_TESTNUMERICALLY_) || defined(_JSINSP_)
 real(kind=wp), allocatable :: Hessian(:)
 #endif
+logical(kind=iwp), parameter :: debug_lowd = .false., modHess = .true., trafoPA = .false.
 
 call CWTime(C1,W1)
 
@@ -210,7 +211,7 @@ nIter = 0
 ! initial information (Iteration = 0)
 select case (InpOptMeth)
   case (1)
-    UpMeth = 'JS  - '
+    UpMeth = 'JS  -'
     write(u6,'(//,1X,A,/,1X,A)') '                                                                 CPU       Wall', &
                                  'nIter       Functional P        Delta     Gradient   Method     (sec)     (sec)   npos  %Screen'
   case (2,4,5)
@@ -218,11 +219,11 @@ select case (InpOptMeth)
     write(u6,'(//,1X,A,/,1X,A)') '                                                                 CPU       Wall', &
                                  'nIter       Functional P        Delta     Gradient   Method     (sec)     (sec)   npos  dispnorm'
   case (3)
-    UpMeth = 'GA  - '
+    UpMeth = 'GA  -'
     write(u6,'(//,1X,A,/,1X,A)') '                                                                 CPU       Wall', &
                                  'nIter       Functional P        Delta     Gradient   Method     (sec)     (sec)  npos  dispnorm'
   case (6)
-    UpMeth = 'JS  - '
+    UpMeth = 'JS  -'
     write(u6,'(//,1X,A,/,1X,A)') '                                                                 CPU       Wall', &
                                  'nIter       Functional P        Delta     Gradient   Method     (sec)     (sec)  npos  '// &
                                  '%Screen/dispnorm'

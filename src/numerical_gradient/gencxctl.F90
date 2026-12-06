@@ -25,6 +25,7 @@ use Slapaf_Info, only: BMx, BSet, Coor, Curvilinear, Free_Slapaf, HSet, iRef, it
                        nWndw, PrQ, qInt, Shift
 use spool, only: Close_LuSpool, Spoolinp
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: daxpy_, dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -34,8 +35,8 @@ integer(kind=iwp), intent(out) :: iStop
 logical(kind=iwp), intent(out) :: Cartesian
 real(kind=wp), intent(in) :: rDelta
 integer(kind=iwp) :: iDisp, iRow_c, jInter, Jter, LuSpool, mInt
-logical(kind=iwp) :: Found, TSC, Error
-real(kind=wp), allocatable :: DList(:), CList(:,:), du(:), TMx(:), RefCoor(:,:)
+logical(kind=iwp) :: Error, Found, TSC
+real(kind=wp), allocatable :: CList(:,:), DList(:), du(:), RefCoor(:,:), TMx(:)
 
 !                                                                      *
 !***********************************************************************
@@ -217,7 +218,5 @@ iStop = 3
 call Free_Slapaf()
 
 !-----Terminate the calculations.
-
-return
 
 end subroutine GenCxCTL

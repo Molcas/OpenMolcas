@@ -99,9 +99,7 @@ if (printkey >= 10) write(u6,*) 'DM H2 ',PosH2,length
 
 length = maxdim*maxdim
 if (no*maxdim > length) length = no*maxdim
-if (no*no*no > length) then
-  length = no*no*no
-end if
+if (no*no*no > length) length = no*no*no
 
 PosH3 = PosT
 PosT = PosT+length
@@ -116,7 +114,5 @@ PosT = PosT+length
 if (printkey >= 10) write(u6,*) 'DM H4 ',PosH4,length
 
 if (printkey >= 10) write(u6,*) 'PosT ',PosT
-
-return
 
 end subroutine DistMemo3v3t2

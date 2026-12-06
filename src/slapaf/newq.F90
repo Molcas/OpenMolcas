@@ -24,6 +24,7 @@ subroutine Newq(q,nInter,nIter,dq,H,g,error,B,RHS,Scrt1,nScrt1,Beta,nFix,iP,Ener
 
 use Slapaf_Info, only: E_Delta, iOptC, Line_Search, UpMeth
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: ddot_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -41,7 +42,6 @@ integer(kind=iwp) :: ix
 #endif
 real(kind=wp) :: Beta_New
 real(kind=wp), allocatable :: t_dq(:), t_g(:), t_q(:)
-real(kind=wp), external :: DDot_
 
 iRout = 113
 iPrint = nPrint(iRout)
@@ -103,7 +103,7 @@ else if (btest(iOptC,0)) then
 
   ! quasi Newton-Raphson
 
-  UpMeth = ' qNR  '
+  UpMeth = ' qNR'
   call QNR(nInter,nIter,dq,H,g)
   Beta_New = sqrt(DDot_(nInter,dq(:,nIter),1,dq(:,nIter),1))
   if (Beta_New > Beta) then
@@ -146,7 +146,7 @@ else if (btest(iOptC,3)) then
 
   ! Rational Function Optimization (RFO)
 
-  UpMeth = '  RF  '
+  UpMeth = '  RF'
 
   if (.not. btest(iOptC,7)) then
 

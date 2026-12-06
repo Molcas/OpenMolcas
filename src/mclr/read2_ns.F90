@@ -53,7 +53,8 @@ use Symmetry_Info, only: Mul
 use MCLR_Data, only: ipCM, ipMat, ipMO, nB, nCMO, nDens, nMBA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: iMethod, nBas
-use Constants, only: Zero, Half, One
+use BLAS_wrappers, only: dgemm_, dgemv_
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none

@@ -26,6 +26,8 @@ subroutine SetUpHarmDip(DipMat,max_term,m_max,n_max,mMat,mInc,mDec,nMat,nInc,nDe
 !    DipMat     : Real two dimensional array - contains the matrix elements of the transition dipole.
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
+use TabMod, only: TabDim
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -72,7 +74,7 @@ call mma_deallocate(beta)
 ! Get the zeroth order contribution from transition dipole.
 Dipmat(:,:,:) = Zero
 do iCar=1,3
-  DipMat(:,:,iCar) = TranDip(iCar)*Sij
+  DipMat(:,:,iCar) = TranDip(iCar)*Sij(:,:)
 end do
 call mma_deallocate(Sij)
 
@@ -91,7 +93,7 @@ if (max_term == 1) then
       call DGEMM_('N','N',m_max_ord+1,mx_max_ord+1,m_max_ord+1,One,L,m_max_ord+1,F(:,:,iCar),m_max_ord+1,Zero,Temp1,m_max_ord+1)
       call DGEMM_('N','T',m_max_ord+1,n_max_ord+1,mx_max_ord+1,One,Temp1,m_max_ord+1,U,n_max_ord+1,Zero,Temp2,m_max_ord+1)
 
-      DipMat(:,:,iCar) = DipMat(:,:,iCar)+Temp2*FC00
+      DipMat(:,:,iCar) = DipMat(:,:,iCar)+Temp2(:,:)*FC00
     end do
   else
     call mma_allocate(F,[0,n_max_ord],[0,nx_max_ord],[1,3],label='F')
@@ -99,7 +101,7 @@ if (max_term == 1) then
     do iCar=1,3
       call DGEMM_('N','T',m_max_ord+1,n_max_ord+1,nx_max_ord+1,One,L,m_max_ord+1,F(:,:,iCar),n_max_ord+1,Zero,Temp1,m_max_ord+1)
       call DGEMM_('N','T',m_max_ord+1,n_max_ord+1,n_max_ord+1,One,Temp1,m_max_ord+1,U,n_max_ord+1,Zero,Temp2,m_max_ord+1)
-      DipMat(:,:,iCar) = DipMat(:,:,iCar)+Temp2*FC00
+      DipMat(:,:,iCar) = DipMat(:,:,iCar)+Temp2(:,:)*FC00
     end do
   end if
   call mma_deallocate(Temp1)

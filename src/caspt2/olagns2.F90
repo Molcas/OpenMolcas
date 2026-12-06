@@ -21,11 +21,11 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iSym, NBSQT, lT2AO
 real(kind=wp), intent(inout) :: DPT2C(NBSQT), T2AO(lT2AO)
 integer(kind=iwp) :: iCase, iSymA, iSymAB, iSymB, iSymI, iSymIJ, iSymIJAB, iSymJ, jSym, lInt, nMaxOrb
 real(kind=wp), allocatable :: Amp1(:), Int1(:), Scr1(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !! orbital Lagrangian from the T-amplitude
 !! See the loop structure in rhs_mp2

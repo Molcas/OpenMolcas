@@ -23,8 +23,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: mTtAtm, iANr(mTtAtm)
 real(kind=wp), intent(in) :: Coor(3,mTtAtm)
-integer(kind=iwp), intent(out) :: nBonds, nMax
 integer(kind=iwp), allocatable, intent(out) :: TabB(:,:), TabA(:,:,:)
+integer(kind=iwp), intent(out) :: nBonds, nMax
 integer(kind=iwp) :: iAtom, nBondMax, nx, ny, nz
 real(kind=wp) :: adjust, Box_Size, ThrB, xmax, xmin, ymax, ymin, zmax, zmin
 integer(kind=iwp), allocatable :: iBox(:,:), Tab(:,:,:,:)
@@ -83,15 +83,15 @@ zmin = zmin-1.0e-2_wp
 zmax = zmax+1.0e-2_wp
 
 Box_Size = Eight  ! a.u.
-nx = max(1,int((xmax-xmin)/Box_Size)+1)
+nx = max(1,int((xmax-xmin)/Box_Size,kind=iwp)+1)
 adjust = (nx*Box_size-(xmax-xmin))/Two
 xmin = xmin-adjust
 xmax = xmax+adjust
-ny = max(1,int((ymax-ymin)/Box_Size)+1)
+ny = max(1,int((ymax-ymin)/Box_Size,kind=iwp)+1)
 adjust = (ny*Box_size-(ymax-ymin))/Two
 ymin = ymin-adjust
 ymax = ymax+adjust
-nz = max(1,int((zmax-zmin)/Box_Size)+1)
+nz = max(1,int((zmax-zmin)/Box_Size,kind=iwp)+1)
 adjust = (nz*Box_size-(zmax-zmin))/Two
 zmin = zmin-adjust
 zmax = zmax+adjust
@@ -116,7 +116,4 @@ call Find_Bonds(Coor,mTtAtm,Tab,nMax,nx,ny,nz,iBox,iANr,TabB,nBonds,nBondMax,Tab
 call mma_deallocate(iBox)
 call mma_deallocate(Tab)
 
-return
-
-#undef _DEBUGPRINT_
 end subroutine Box

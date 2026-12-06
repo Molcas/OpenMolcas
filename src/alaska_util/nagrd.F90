@@ -29,6 +29,7 @@ use Center_Info, only: dc
 use Index_Functions, only: nTri_Elem1
 use Disp, only: Dirct, IndDsp
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Three, Pi, TwoP54
 use Definitions, only: wp, iwp, u6
 
@@ -229,7 +230,5 @@ do kCnttp=1,nCnttp
     end do
   end do
 end do
-
-return
 
 end subroutine NAGrd

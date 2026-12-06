@@ -14,12 +14,20 @@
 
 module pt2wfn
 
+#ifdef _HDF5_
+use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, &
+               mh5_put_dset
+use caspt2_global, only: do_grad, IDCIEX, LUCIEX, LUONEM, NCMO
+use caspt2_module, only: DMRG, Energy, iAd1m, IfMix, IfMSCOUP, IfProp, jState, lRoots, mState, nBas, nBasT, nBSqT, nConf, nDel, &
+                         nDet, nFro, nIsh, nOrb, nRas1, nRas1T, nRas2, nRas3, nRas3T, nSsh, nState, nSym, RefEne, Root2State
+use stdalloc, only: mma_allocate, mma_deallocate
+#endif
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
-# ifdef _HDF5_
+#ifdef _HDF5_
 integer(kind=iwp) :: pt2wfn_cicoef, pt2wfn_dens, pt2wfn_energy, pt2wfn_heff, pt2wfn_id, pt2wfn_mocoef, pt2wfn_occnum, &
                      pt2wfn_orbene, pt2wfn_refene
 #endif
@@ -40,13 +48,8 @@ subroutine pt2wfn_init()
   use refwfn, only: refwfn_active
 # ifdef _HDF5_
   use refwfn, only: refwfn_is_h5
-  use mh5, only: mh5_close_dset, mh5_create_dset_real, mh5_create_dset_str, mh5_create_file, mh5_init_attr, mh5_put_dset
   use CI_Lib_Info, only: CI_Lib_Space
   use CI_Input, only: iSpin, nActEl, nElec3, nHole1, STSym
-  use caspt2_global, only: do_grad
-  use caspt2_module, only: DMRG, IfMix, IfMSCOUP, IfProp, lRoots, mState, nBas, nBasT, nBSqT, nConf, nDel, nDet, nFro, nIsh, nOrb, &
-                           nRas1, nRas1T, nRas2, nRas3, nRas3T, nSsh, nState, nSym, Root2State
-  use stdalloc, only: mma_allocate, mma_deallocate
 # endif
 
 # ifdef _HDF5_
@@ -173,13 +176,8 @@ end subroutine pt2wfn_init
 subroutine pt2wfn_data()
 
 # ifdef _HDF5_
-  use mh5, only: mh5_put_dset
-  use caspt2_global, only: IDCIEX, LUCIEX, LUONEM, NCMO
-  use caspt2_module, only: DMRG, iAd1m, nConf, nState
-  use stdalloc, only: mma_allocate, mma_deallocate
-
-  real(kind=wp), allocatable :: BUF(:)
   integer(kind=iwp) :: IDISK, ISTATE
+  real(kind=wp), allocatable :: BUF(:)
 
   if (pt2wfn_is_h5) then
     if (.not. DMRG) then
@@ -204,11 +202,6 @@ end subroutine pt2wfn_data
 
 subroutine pt2wfn_estore(Heff,nState)
 
-# ifdef _HDF5_
-  use mh5, only: mh5_put_dset
-  use caspt2_module, only: Energy, IfMSCOUP, RefEne
-# endif
-
   integer(kind=iwp), intent(in) :: nstate
   real(kind=wp), intent(in) :: Heff(nstate,nstate)
 
@@ -220,16 +213,11 @@ subroutine pt2wfn_estore(Heff,nState)
   end if
 # else
   unused_var(Heff)
-#endif
+# endif
 
 end subroutine pt2wfn_estore
 
 subroutine pt2wfn_densstore(Dmat,nDmat)
-
-# ifdef _HDF5_
-  use mh5, only: mh5_put_dset
-  use caspt2_module, only: jState
-# endif
 
   integer(kind=iwp), intent(in) :: nDmat
   real(kind=wp), intent(in) :: Dmat(nDmat)
@@ -245,11 +233,9 @@ end subroutine pt2wfn_densstore
 subroutine pt2wfn_close()
 
 # ifdef _HDF5_
-  use mh5, only: mh5_close_file
-
   if (pt2wfn_is_h5) call mh5_close_file(pt2wfn_id)
   pt2wfn_id = -1
-#endif
+# endif
 
 end subroutine pt2wfn_close
 

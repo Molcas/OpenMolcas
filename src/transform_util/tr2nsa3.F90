@@ -35,11 +35,13 @@ subroutine tr2nsa3(CMO,NCMO,X1,nX1,X2,nX2,pqUs,npqUS,pqrU,npqrU)
 ! transformed MO integrals are stored as the same as Tr2Sq
 ! subroutine does.
 
+use Index_Functions, only: iTri, nTri_Elem
 use caspt2_global, only: LUHLF1, LUHLF2, LUINTM
 use caspt2_module, only: nSym
 use Intgrl, only: IAD2M
 use trafo, only: IAD13, ISP, ISQ, ISR, ISS, LMOP, LMOP2, LMOQ, LMOQ2, LMOS, LMOS2, LRUPQ, LTUPQ, LURPQ, NBP, NBPQ, NBQ, NBR, NBS, &
                  NOCP, NOCQ, NOCR, NOCS, NOP, NOQ, NOS
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -51,9 +53,9 @@ real(kind=wp), intent(inout) :: pqUS(npqUS), pqrU(npqrU)
 integer(kind=iwp) :: IAD1S, IAD2, IAD2S, icxc3, icxc7, IPQMX1, IPQMX2, IPQST, IRU, IS, ISPQRS, IST, ITU, IUS, KKTU, LAS, LS, NA, &
                      NAT, NORU, NOTU, NOUS, NS, NSYMP, NT, NTM, NTMAX, NU, Num, NUMAX
 
-NSYMP = NSYM*(NSYM+1)/2
+NSYMP = nTri_Elem(NSYM)
 NOTU = NOCR*NOCS
-if (ISR == ISS) NOTU = (NOCR**2+NOCR)/2
+if (ISR == ISS) NOTU = nTri_Elem(NOCR)
 NOUS = NOCR*NBS
 NORU = NBR*NOCS
 icxc3 = NOP*NOCQ*NOCR*NOS
@@ -112,9 +114,7 @@ if ((ISR /= ISS) .and. (icxc3 /= 0)) then
       ! Square if necessary
       IUS = NBS*(NU-1)+NS
       IPQST = 1+NBPQ*(IUS-1)
-      if (IPQMX1 < NBPQ) then
-        call RBuf_tra2(LUHLF1,PQUS,NBPQ,IPQMX1,NOUS,IUS,IPQST,IAD1S)
-      end if
+      if (IPQMX1 < NBPQ) call RBuf_tra2(LUHLF1,PQUS,NBPQ,IPQMX1,NOUS,IUS,IPQST,IAD1S)
       if (ISP == ISQ) then
         call Square(PQUS(IPQST),X2,1,NBP,NBP)
       else
@@ -156,15 +156,14 @@ if ((ISR /= ISS) .and. (icxc3 /= 0)) then
 
   ! Trasform last index
 
+  ISPQRS = (iTri(ISQ,ISR)-1)*NSYMP+iTri(ISP,ISS)
   if (ISQ >= ISR) then
     ! Store(type 1)
-    ISPQRS = ((ISQ**2-ISQ)/2+ISR-1)*NSYMP+(ISP**2-ISP)/2+ISS
     IAD2M(2,ISPQRS) = IAD13
     NTMAX = NOCQ
     NUMAX = NOCR
   else
     ! Store(type 2)
-    ISPQRS = ((ISR**2-ISR)/2+ISQ-1)*NSYMP+(ISP**2-ISP)/2+ISS
     IAD2M(3,ISPQRS) = IAD13
     NTMAX = NOCR
     NUMAX = NOCQ
@@ -176,9 +175,7 @@ if ((ISR /= ISS) .and. (icxc3 /= 0)) then
     do NU=1,NUMAX
       IST = IST+NBS*NOP
       KKTU = KKTU+1
-      if (LS < NBS) then
-        call RBuf_tra2(LUHLF2,PQRU,NBS*NOP,LAS,NOTU,KKTU,IST,IAD2S)
-      end if
+      if (LS < NBS) call RBuf_tra2(LUHLF2,PQRU,NBS*NOP,LAS,NOTU,KKTU,IST,IAD2S)
       ! (AT,Us) -> (AT,UB)
       call DGEMM_('T','T',NOS,NOP,NBS,One,CMO(LMOS2),NBS,PQRU(IST),NOP,Zero,X2,NOS)
 
@@ -213,9 +210,7 @@ if (((ISS <= ISQ) .or. (ISP /= ISR)) .and. (ISP /= ISQ) .and. (ISR /= ISS) .and.
     do NU=1,NOCR
       IRU = NBS*(NU-1)+NS
       IPQST = 1+NBPQ*(IRU-1)
-      if (IPQMX1 < NBPQ) then
-        call RBuf_tra2(LUHLF1,PQUS,NBPQ,IPQMX1,NOUS,IRU,IPQST,IAD1S)
-      end if
+      if (IPQMX1 < NBPQ) call RBuf_tra2(LUHLF1,PQUS,NBPQ,IPQMX1,NOUS,IRU,IPQST,IAD1S)
       ! Always ISP > ISQ
       ! Square unnecessary
       if (ISP == ISR) then
@@ -255,7 +250,7 @@ if (((ISS <= ISQ) .or. (ISP /= ISR)) .and. (ISP /= ISQ) .and. (ISR /= ISS) .and.
         if (ISP == ISR) NTM = NU
         do NT=NTM,NOCP
           ITU = NOCR*(NT-1)+NU-1
-          if (ISP == ISR) ITU = (NT*NT-NT)/2+NU-1
+          if (ISP == ISR) ITU = iTri(NT,NU)-1
           NAT = NAT+1
           PQRU(LAS*ITU+NOQ*(IS-1)+NA) = X2(NAT)
         end do
@@ -270,13 +265,12 @@ if (((ISS <= ISQ) .or. (ISP /= ISR)) .and. (ISP /= ISQ) .and. (ISR /= ISS) .and.
     !vv end do
     call dDAFILE(LUHLF2,1,PQRU,LAS*NOTU,IAD2)
   end if
+  ISPQRS = (iTri(ISP,ISR)-1)*NSYMP+iTri(ISQ,ISS)
   if (ISQ >= ISS) then
     ! Store(Only type1)
-    ISPQRS = ((ISP**2-ISP)/2+ISR-1)*NSYMP+(ISQ**2-ISQ)/2+ISS
     IAD2M(2,ISPQRS) = IAD13
   else if ((ISP /= ISR) .and. (ISQ < ISS)) then
     ! Store(Only type2)
-    ISPQRS = ((ISP**2-ISP)/2+ISR-1)*NSYMP+(ISS**2-ISS)/2+ISQ
     IAD2M(3,ISPQRS) = IAD13
   end if
   IST = 1-NOQ*NBS
@@ -289,9 +283,7 @@ if (((ISS <= ISQ) .or. (ISP /= ISR)) .and. (ISP /= ISQ) .and. (ISR /= ISS) .and.
       ! (TA,Us) -> (TA,UB)
       IST = IST+NOQ*NBS
       KKTU = KKTU+1
-      if (LS < NBS) then
-        call RBuf_tra2(LUHLF2,PQRU,NBS*NOQ,LAS,NOTU,KKTU,IST,IAD2S)
-      end if
+      if (LS < NBS) call RBuf_tra2(LUHLF2,PQRU,NBS*NOQ,LAS,NOTU,KKTU,IST,IAD2S)
       if (ISQ >= ISS) then
         call DGEMM_('T','T',NOS,NOQ,NBS,One,CMO(LMOS),NBS,PQRU(IST),NOQ,Zero,X2,NOS)
       else if ((ISP /= ISR) .and. (ISS > ISQ)) then
@@ -306,7 +298,5 @@ if (((ISS <= ISQ) .or. (ISP /= ISR)) .and. (ISP /= ISQ) .and. (ISR /= ISS) .and.
   end do
   ! End of Loop over t,u pair
 end if
-
-return
 
 end subroutine tr2nsa3

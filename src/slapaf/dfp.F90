@@ -11,6 +11,7 @@
 
 subroutine DFP(B,nDim,Bd,Delta,rGamma)
 
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 !#define _DEBUGPRINT_
@@ -26,7 +27,6 @@ real(kind=wp), intent(in) :: Delta(nDim), rGamma(nDim)
 integer(kind=iwp) :: i
 real(kind=wp) :: dBd, gd
 real(kind=wp), parameter :: Thr = 1.0e-8_wp
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -57,7 +57,5 @@ end if
 #ifdef _DEBUGPRINT_
 call RecPrt('DFP: B',' ',B,nDim,nDim)
 #endif
-
-return
 
 end subroutine DFP

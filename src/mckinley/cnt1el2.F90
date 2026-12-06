@@ -45,6 +45,7 @@ use Center_Info, only: dc
 use Symmetry_Info, only: iOper, nIrrep
 use Sizes_of_Seward, only: S
 use Disp, only: IndDsp
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -185,18 +186,14 @@ do iS=1,nSkal
     ! At this point we can compute Zeta.
     ! This is now computed in the ij or ji order.
 
-    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Exp,Shells(jShll)%Exp)
+    call ZXia(Zeta,ZI,iPrim,jPrim,Shells(iShll)%Expn,Shells(jShll)%Expn)
 
     DiffCnt = (mdci == iDCnt) .or. (mdcj == iDCnt)
     if (DiffCnt .or. DiffOp) then
       IfGrd(:,:) = .false.
       trans(:) = .false.
-      if (mdci == iDCnt) then
-        IfGrd(idCar,1) = .true.
-      end if
-      if (mdcj == iDCnt) then
-        IfGrd(idCar,2) = .true.
-      end if
+      if (mdci == iDCnt) IfGrd(idCar,1) = .true.
+      if (mdcj == iDCnt) IfGrd(idCar,2) = .true.
 
       if (IfGrd(iDCar,1) .and. IfGrd(iDCar,2) .and. (.not. DiffOp)) then
         IfGrd(iDCar,2) = .false.
@@ -250,13 +247,13 @@ do iS=1,nSkal
 
           ! Compute kappa and P.
 
-          call Setup1(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,A,RB,Kappa,PCoor,ZI)
+          call Setup1(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,A,RB,Kappa,PCoor,ZI)
 
           ! Compute AO integrals.
           ! for easy implementation of NA integrals.
 
-          call Kernel(Shells(iShll)%Exp,iPrim,Shells(jShll)%Exp,jPrim,Zeta,Kappa,PCoor,Fnl,iPrim*jPrim,iAng,jAng,A,RB,nOrder,Kern, &
-                      MemKrn,Ccoor,nOrdOp,IfGrd,IndGrd,nop,dc(mdci)%nStab,dc(mdcj)%nStab,nic,idcar,trans,kcar,isym)
+          call Kernel(Shells(iShll)%Expn,iPrim,Shells(jShll)%Expn,jPrim,Zeta,Kappa,PCoor,Fnl,iPrim*jPrim,iAng,jAng,A,RB,nOrder, &
+                      Kern,MemKrn,Ccoor,nOrdOp,IfGrd,IndGrd,nop,dc(mdci)%nStab,dc(mdcj)%nStab,nic,idcar,trans,kcar,isym)
 
           ! Transform from primitive to contracted basis functions.
           ! Order of transformation is fixed. It has been shown through
@@ -320,7 +317,7 @@ do iS=1,nSkal
 
         ! Multiply with factors due to projection operators
 
-        if (Fact /= One) SO(:) = Fact*SO
+        if (Fact /= One) SO(:) = Fact*SO(:)
 
         ! Scatter the SO's on to the non-zero blocks of the lower triangle.
 
@@ -387,7 +384,5 @@ end do
 
 call mma_deallocate(Scr)
 call mma_deallocate(Integrals)
-
-return
 
 end subroutine Cnt1El2

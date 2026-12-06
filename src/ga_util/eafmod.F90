@@ -39,7 +39,7 @@ module EAFmod
 
 use, intrinsic :: iso_c_binding, only: c_f_pointer, c_loc
 #ifdef _MOLCAS_MPP_
-use Para_Info, only: Is_Real_Par
+use Para_Info, only: Is_Real_Par, MyRank
 use Definitions, only: u6, ItoB
 #endif
 use Definitions, only: wp, iwp
@@ -64,10 +64,6 @@ public :: dEAFARead, dEAFAWrite, dEAFRead, dEAFWrite, EAFARead, EAFAWrite, EAFCl
 contains
 
 subroutine EAFOpen(Lu,FName)
-
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: MyRank
-# endif
 
   integer(kind=iwp), intent(out) :: Lu
   character(len=*), intent(in) :: FName
@@ -225,7 +221,7 @@ subroutine EAFWrite(Lu,Buf,nBuf,Disk)
     end if
   else
 # endif
-    iDisk = int(Disk)
+    iDisk = int(Disk,kind=iwp)
     call iDaFile(Lu,1,Buf,nBuf,iDisk)
     Disk = real(iDisk,kind=wp)
 # ifdef _MOLCAS_MPP_
@@ -259,7 +255,7 @@ subroutine EAFRead(Lu,Buf,nBuf,Disk)
     end if
   else
 # endif
-    iDisk = int(Disk)
+    iDisk = int(Disk,kind=iwp)
     call iDaFile(Lu,2,Buf,nBuf,iDisk)
     Disk = real(iDisk,kind=wp)
 # ifdef _MOLCAS_MPP_

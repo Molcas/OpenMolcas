@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: dima, dimbe, dimb, dimga, adda, addbe, addb, addga
 real(kind=wp), intent(in) :: W4(dima,dimbe,dimb,dimga)
-integer(kind=iwp) :: a, b, be, ga, i, bad, ntot
+integer(kind=iwp) :: a, b, bad, be, ga, i, ntot
 real(kind=wp) :: s
 
 bad = 0
@@ -47,7 +47,5 @@ do ga=1,dimga
 end do
 
 write(u6,*) ' W4 test ',bad,ntot
-
-return
 
 end subroutine Chck_W4

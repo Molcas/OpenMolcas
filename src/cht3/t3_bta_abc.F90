@@ -13,13 +13,14 @@ subroutine t3_bta_abc(nuga,nugc,kab,kcb,kca,kac,kbc,kc,la,lb,lxa,lxb,lxc,mi,mij,
                       ngb,ngc,oehi,oehk,oepa,oepb,oepc,enx,vab,vcb,vca,t1aa,t1ba,t1ab,t1bb,t1ac,t1bc,t3a,t3b,ifvo)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: daxpy_, dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: nuga, nugc, adim, bdim, cdim,N, noab_a, noab_b, lu(6), iasblock(5), nga, ngb, ngc
+integer(kind=iwp), intent(in) :: nuga, nugc, adim, bdim, cdim, N, noab_a, noab_b, lu(6), iasblock(5), nga, ngb, ngc
 real(kind=wp), intent(_OUT_) :: kab(adim*bdim,N,*), kcb(cdim*bdim,N,*), kca(cdim*adim,N,*), kc(*), la(N*adim,*), lb(N*bdim,*), &
                                 lxa(N*adim,*), lxb(N*bdim,*), lxc(N*cdim,*), mi(adim*bdim*cdim,*), mij(*), vab(adim*bdim,*), &
                                 vcb(bdim*cdim,*), vca(adim*cdim,*), t3a(*), t3b(*)
@@ -242,7 +243,5 @@ do k=1,noab_b
     end do !j
   end do !i
 end do !k
-
-return
 
 end subroutine t3_bta_abc

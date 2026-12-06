@@ -23,19 +23,17 @@ subroutine CmbnRF1(Rnxyz,nZeta,la,lb,lr,Zeta,rKappa,rFinal,nComp,Fact,Temp,Alpha
 !             Modified for gradient calculations May '95               *
 !***********************************************************************
 
-use Symmetry_Info, only: nIrrep, iChBas
-use Index_Functions, only: C_Ind, nTri3_Elem
-#ifdef _DEBUGPRINT_
-use Index_Functions, only: nTri_Elem1
-#endif
+use Symmetry_Info, only: iChBas, nIrrep
+use Index_Functions, only: C_Ind, nTri_Elem1, nTri3_Elem
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two, Three
 use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: nZeta, la, lb, lr, nComp, nGrad, IndGrd(3,2), iStab, jStab, kOp(2)
 real(kind=wp), intent(in) :: Rnxyz(nZeta,3,0:la+1,0:lb+1,0:lr), Zeta(nZeta), rKappa(nZeta), Alpha(nZeta), Beta(nZeta), &
-                             DAO(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2), EF(nComp)
-real(kind=wp), intent(out) :: rFinal(nZeta,(la+1)*(la+2)/2,(lb+1)*(lb+2)/2,nComp,6), Fact(nZeta), Temp(nZeta)
+                             DAO(nZeta,nTri_Elem1(la),nTri_Elem1(lb)), EF(nComp)
+real(kind=wp), intent(out) :: rFinal(nZeta,nTri_Elem1(la),nTri_Elem1(lb),nComp,6), Fact(nZeta), Temp(nZeta)
 real(kind=wp), intent(inout) :: Grad(nGrad)
 logical(kind=iwp), intent(in) :: IfGrad(3,2)
 integer(kind=iwp) :: i1, i2, iCar, iCn, iComp, iEF, iGrad, ipa, ipb, ir, ix, ixa, ixb, iy, iya, iyaMax, iyb, iybMax, iz, iza, izb, &
@@ -43,7 +41,6 @@ integer(kind=iwp) :: i1, i2, iCar, iCn, iComp, iEF, iGrad, ipa, ipb, ir, ix, ixa
 real(kind=wp) :: Fct, ps, xa, xb, ya, yb, za, zb
 real(kind=wp), parameter :: exp32 = -Three/Two
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 #ifdef _DEBUGPRINT_
 call RecPrt(' In CmbnRF1: EF',' ',EF,nComp,1)
@@ -250,7 +247,7 @@ call RecPrt('In CmbnRF1: rFinal',' ',rFinal,nZeta*nTri_Elem1(la)*nTri_Elem1(lb)*
 
 ! Trace the gradient integrals
 
-nDAO = nZeta*(la+1)*(la+2)/2*(lb+1)*(lb+2)/2
+nDAO = nZeta*nTri_Elem1(la)*nTri_Elem1(lb)
 do iEF=1,nComp
   do iCn=1,2
     do iCar=1,3
@@ -278,7 +275,5 @@ do iEF=1,nComp
     end do ! End loop over cartesian components, iCar
   end do   ! End loop over centers, iCn
 end do     ! End loop over EF components, iEF
-
-return
 
 end subroutine CmbnRF1

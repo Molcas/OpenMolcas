@@ -14,6 +14,7 @@ subroutine ExRas(iCStart,nBaseQ,nBaseC,iQ_Atoms,nAtomsCC,Ax,Ay,Az,itristate,Smat
 use qmstat_global, only: AvRed, BigT, c_orbene, Cordst, Cut_Ex1, Cut_Ex2, exrep2, iOrb, lExtr, lmax, MoAveRed, nCent, nPart, &
                          nRedMO, nState, outxyzRAS
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -26,10 +27,9 @@ real(kind=wp), intent(inout) :: AOSum(nTri_Elem(nBaseQ))
 integer(kind=iwp) :: i, ind, inwm, iS, js, kaunter, N, nDim1, nDimT, nGross, nHalf, nInsideCut
 real(kind=wp) :: Addition, Cut_ExSq1, Cut_ExSq2, DH1, DH2, dist_sw, HighS, r2, r3, r3temp1, r3temp2
 logical(kind=iwp) :: NearBy
-real(kind=wp), allocatable :: ACC(:,:), ACCp(:,:), ACCt(:), ACCtp(:), AOAUX(:,:), AOAUXtri(:), AOint(:,:), AOG(:), AOMOOvl(:,:), &
+real(kind=wp), allocatable :: ACC(:,:), ACCp(:,:), ACCt(:), ACCtp(:), AOAUX(:,:), AOAUXtri(:), AOG(:), AOint(:,:), AOMOOvl(:,:), &
                               AOMOOvlE(:,:), HalfE(:,:), HalfP(:), TEMP(:,:), V2(:,:)
 logical(kind=iwp), allocatable :: Inside(:,:)
-real(kind=wp), external :: Ddot_
 
 !----------------------------------------------------------------------*
 ! Deduce how much the QM-molecule is translated from its position as   *
@@ -164,7 +164,7 @@ do N=iCStart-1,nCent*(nPart-1),nCent
   if (lExtr(8)) then
     call Dgemm_('N','T',nBaseQ,nBaseQ,iOrb(2),exrep2,AOMOOvl,nBaseQ,AOMOOvlE,nBaseQ,Zero,AOAUX,nBaseQ)
     call SqToTri_Q(AOAUX,AOAUXtri,nBaseQ)
-    AOSum(:) = AOSum+AOAUXTri
+    AOSum(:) = AOSum(:)+AOAUXTri(:)
   end if
   !*************************************
 
@@ -215,7 +215,5 @@ if (lExtr(8)) then
   call mma_deallocate(AOAUXtri)
 end if
 !********************************************************************
-
-return
 
 end subroutine ExRas

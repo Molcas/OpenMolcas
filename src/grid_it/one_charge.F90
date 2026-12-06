@@ -13,9 +13,11 @@
 
 subroutine One_CHARGE(NSYM,NBAS,UBNAME,CMO,OCCN,SMAT,iCase,FullMlk,MxTyp,QQ,nNuc)
 
+use Index_Functions, only: nTri_Elem
 use UnixInfo, only: ProgName
 use define_af, only: AngTp, iTabMx
 use Molcas, only: LenIn, MxBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -34,19 +36,15 @@ logical(kind=iwp) :: DoBond
 character(len=len(ProgName)) :: PName
 character(len=8) :: TMP
 !character(len=4) :: TLbl(MXATOM)
-integer(kind=iwp), external :: iPrintLevel
-logical(kind=iwp), external :: Reduce_Prt
-character(len=LenIn+8), external :: Clean_Bname
 integer(kind=iwp), allocatable :: iCenter(:), ICNT(:), ITYP(:), nStab(:)
 real(kind=wp), allocatable :: Bonds(:), Charge(:), D(:,:), D_blo(:), D_tmp(:,:), DS(:,:), Fac(:), P(:,:), PInv(:,:), Q2(:), &
                               QSUM(:), QSUM_TOT(:), S(:,:), S_blo(:), S_tmp(:,:), Scr(:)
 real(kind=wp), allocatable, save :: DSSwap(:,:), qSwap(:)
-character(len=8), allocatable :: tName(:), tSwap(:)
-character(len=LenIn), allocatable :: CNAME(:)
 character(len=LenIn+4), allocatable :: LblCnt4(:)
+character(len=LenIn), allocatable :: CNAME(:)
+character(len=8), allocatable :: tName(:), tSwap(:)
 #ifdef _DEBUGPRINT_
 real(kind=wp) :: E
-real(kind=wp), external :: DDot_
 #endif
 character(len=*), parameter :: AufBau(19) = ['01s',                   &
                                              '02s',            '02p', &
@@ -55,6 +53,9 @@ character(len=*), parameter :: AufBau(19) = ['01s',                   &
                                              '05s',      '04d','05p', &
                                              '06s','04f','05d','06p', &
                                              '07s','05f','06d','07p']
+integer(kind=iwp), external :: iPrintLevel
+logical(kind=iwp), external :: Reduce_Prt
+character(len=LenIn+8), external :: Clean_Bname
 
 !                                                                      *
 !***********************************************************************
@@ -66,7 +67,7 @@ if (Reduce_Prt() .and. (iPL < 3)) iPL = 0
 !                                                                      *
 call mma_allocate(tName,MxTyp,label='tName')
 do i=1,MxTyp
-  tName(i) = '        '
+  tName(i) = ''
 end do
 
 !----------------------------------------------------------------------*
@@ -302,15 +303,15 @@ do iAB=1,19
   do i=1,NxTyp
     if (tName(i)(1:3) == AufBau(iAB)) then
       tSwap(iStart) = tName(i)
-      tName(i) = '        '
+      tName(i) = ''
       iStart = iStart+1
     end if
   end do
 end do
 do i=1,NxTyp
-  if (tName(i) /= '        ') then
+  if (tName(i) /= '') then
     tSwap(iStart) = tName(i)
-    tName(i) = '        '
+    tName(i) = ''
     iStart = iStart+1
   end if
 end do
@@ -419,7 +420,7 @@ if (DoBond) then
   !   Initialize bond order vector                                     *
   !--------------------------------------------------------------------*
 
-  NPBonds = tNUC*(tNUC-1)/2
+  NPBonds = nTri_Elem(tNUC-1)
   call mma_allocate(Bonds,NPBonds,label='Bonds')
   Bonds(:) = Zero
 
@@ -477,7 +478,7 @@ do ISYM=1,NSYM
       end do
     end do
     IB = IB+NB
-    IS = IS+(NB+NB**2)/2
+    IS = IS+nTri_Elem(NB)
     IMO = IMO+NB**2
   end if
 end do
@@ -520,11 +521,11 @@ if (DoBond) then
     end do
 
 #   ifdef _DEBUGPRINT_
-    write(u6,*) 'D_blo = '
+    write(u6,*) 'D_blo ='
     do i=1,nBas2
       write(u6,*) D_blo(I)
     end do
-    write(u6,*) 'S_blo = '
+    write(u6,*) 'S_blo ='
     do i=1,nBas2
       write(u6,*) S_blo(I)
     end do
@@ -577,9 +578,7 @@ if (DoBond) then
 
   ! in case of first call for UHF we dump everything only
 
-  if (iCase == 0) then
-    DSSwap(:,:) = DS(:,:)
-  end if
+  if (iCase == 0) DSSwap(:,:) = DS(:,:)
 
   ! in case of second call for UHF we add what dumped before and release swap memory
 
@@ -655,7 +654,7 @@ if (DoBond .and. (tNUC > 1) .and. (iCase >= 1)) then
       if (ICNT(NY) <= 0) cycle  ! skip pseudo center
       if (AtomA == AtomB) cycle ! same atom
 
-      iPair = (max(AtomA,AtomB)-1)*(max(AtomA,AtomB)-2)/2+min(AtomA,AtomB)
+      iPair = nTri_Elem(max(AtomA,AtomB)-2)+min(AtomA,AtomB)
 
       Bonds(iPair) = Bonds(iPair)+DS(MY,NY)*DS(NY,MY)
 
@@ -724,9 +723,7 @@ if ((iCase == 1) .and. (iPL >= 2)) then
         ik = ik+1
         Q2(J) = qSwap(NNUC+ik)
       end do
-      if (FullMlk) then
-        write(u6,'(5X,A8,12F12.4)') Clean_BName(tName(IT),0),(Fac(j)*Q2(J),Fac(j)*QQ(IT,J),J=IST,IEND)
-      end if
+      if (FullMlk) write(u6,'(5X,A8,12F12.4)') Clean_BName(tName(IT),0),(Fac(j)*Q2(J),Fac(j)*QQ(IT,J),J=IST,IEND)
     end do
 
     do J=IST,IEND
@@ -800,9 +797,7 @@ if (((iCase == 2) .or. (iCase == 3)) .and. (iPL >= 2)) then
     !call xml_dDump('FormalCharge','Total charge','a.u',0,TCh,1,1)
   end if
 end if
-if (iCase >= 2) then
-  call mma_deallocate(Charge)
-end if
+if (iCase >= 2) call mma_deallocate(Charge)
 
 call mma_deallocate(Fac)
 call mma_deallocate(CNAME)
@@ -824,11 +819,9 @@ if (iPL > 2) then
     end if
     do I=1,tNUC-1
       do J=I+1,tNUC
-        iPair = (J-1)*(J-2)/2+I
+        iPair = nTri_Elem(J-2)+I
         BO = Bonds(iPair)
-        if (BO >= BOThrs) then
-          write(u6,'(8X,2(A,4X),F7.3)') LblCnt4(I),LblCnt4(J),BO
-        end if
+        if (BO >= BOThrs) write(u6,'(8X,2(A,4X),F7.3)') LblCnt4(I),LblCnt4(J),BO
       end do
     end do
     write(u6,*)
@@ -854,8 +847,6 @@ end if
 
 call mma_deallocate(tName)
 call mma_deallocate(ICNT)
-
-return
 
 !----------------------------------------------------------------------*
 !     Error Exits                                                      *

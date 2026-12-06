@@ -14,7 +14,7 @@ subroutine procinp_caspt2()
 ! initialize global common-block variables appropriately.
 
 use inputData, only: input
-use PrintLevel, only: TERSE
+use PrintLevel, only: TERSE, VERBOSE
 use UnixInfo, only: SuperName
 use Molcas, only: MxRoot, MxSym
 use caspt2_global, only: cmpThr, cntThr, CompressMPS, dnmThr, do_csf, do_grad, do_lindep, do_nac, if_equalW, if_invar, if_invaria, &
@@ -26,16 +26,15 @@ use caspt2_module, only: BMatrix, BSpect, BTrans, CIThr, CPT2Method, DMRG, DoCum
                          nSsh, nState, nSym, OrbIn, OutFmt, PrOrb, PRSD, PT2Method, RFPERT, RHSDirect, Root2State, SDECOM, &
                          SMatrix, ThrConv, ThrEne, ThrOCC, ThrSHN, ThrSHS, Zeta
 use SC_NEVPT2, only: Do_FIC, Do_SC, SC_amplitude, SC_merge, SC_prop, SC_thres
-#ifdef _DMRG_
 use qcmaquis_info, only: qcm_group_names
 use qcmaquis_interface_cfg, only: dmrg_file, qcmaquis_param
 use qcmaquis_interface, only: qcmaquis_interface_init_checkpoint, qcmaquis_interface_remove_param, qcmaquis_interface_set_param
-use PrintLevel, only: VERBOSE
 use stdalloc, only: mma_allocate
-#endif
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
+use CASPT2_F12_Dress, only: F12Opt
+use OFembed, only: Do_OFemb
 use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
 
@@ -45,7 +44,7 @@ logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iR
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
-logical(kind=iwp), external :: RF_On
+logical(kind=iwp), external :: F12_On, RF_On
 
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
@@ -66,6 +65,9 @@ end if
 
 ! Choose Focktype, reset IPEA shift to 0 for non-standard fock matrices
 Focktype = input%Focktype
+! F12 keywords (CASPT2-F12)
+F12Opt%CumV = Input%F12CumV
+F12Opt%NOThr = Input%F12NOThr
 if (Focktype /= 'STANDARD') then
   ! if both Hzero and Focktype are not standard, quit
   if ((Hzero /= 'STANDARD') .and. (Hzero /= 'DYALL')) then
@@ -159,7 +161,7 @@ if (.not. (Input%ChoI .or. Input%Chol)) call Cho_caspt2_rdInp(.true.,iDummy)
 RFpert = Input%RFPert
 
 OUTFMT = 'DEFAULT'
-G1SECIN = .false.
+G1SECIN = Input%G1SECIN
 PRORB = Input%PrOrb
 PRSD = Input%PrSD
 NCASES = 13
@@ -203,7 +205,7 @@ CompressMPS = Input%CompressMPS
 NSTATE = 0
 MSTATE(:) = 0
 NGROUP = 0
-NGROUPSTATE = 0
+NGROUPSTATE(:) = 0
 ! This is the case for MS-CASPT2 and DW-CASPT2
 if (Input%MULT) then
   if (Input%XMUL .or. Input%RMUL) then
@@ -214,7 +216,7 @@ if (Input%MULT) then
   ! was used, so first we check the keyword all
   if (Input%AllMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -240,7 +242,7 @@ if (Input%XMUL) then
   if (Input%DWMS) then
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = NSTATE
       NGROUPSTATE(1:NGROUP) = 1
     else
@@ -253,7 +255,7 @@ if (Input%XMUL) then
   else
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = 1
       NGROUPSTATE(1) = NSTATE
     else
@@ -273,7 +275,7 @@ if (Input%RMUL) then
   end if
   if (Input%AllRMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -311,7 +313,7 @@ end if
 ! roots that were part of the rasscf orbital optimization.
 if (NSTATE == 0) then
   NSTATE = NROOTS
-  MSTATE(:) = IROOT
+  MSTATE(:) = IROOT(:)
   NGROUP = NSTATE
   NGROUPSTATE(1:NGROUP) = 1
 end if
@@ -400,7 +402,24 @@ if (Input%DELE) then
   end do
 end if
 
-! NOT TESTED
+!***********************************************************************
+!
+! Orbital-free embedding.
+!
+!***********************************************************************
+if (Input%OFEmbedding) then
+  ! The Coulomb potential of rho_B is built from Cholesky/RI vectors
+  if (.not. IfChol) then
+    call WarningMessage(2,'Orbital-free embedding (OFEM) requires Cholesky or RI integrals.')
+    call Quit_OnUserError()
+  end if
+  Do_OFemb = .true.
+  write(u6,*)
+  write(u6,*) '  --------------------------------------'
+  write(u6,*) '   Orbital-Free Embedding Calculation'
+  write(u6,*) '  --------------------------------------'
+  write(u6,*)
+end if
 !***********************************************************************
 !
 ! Determine what kind of calculations are needed/requested.
@@ -429,20 +448,19 @@ end if
 ORBIN = 'TRANSFOR'
 
 ! Expectation values of H0 needed or not? Spectral resolution?
-BMATRIX = 'YES     '
-BTRANS = 'YES     '
-BSPECT = 'YES     '
+BMATRIX = 'YES'
+BTRANS = 'YES'
+BSPECT = 'YES'
 ! Overlap matrix needed? Linear dependence removal needed?
-SMATRIX = 'YES     '
-SDECOM = 'YES     '
+SMATRIX = 'YES'
+SDECOM = 'YES'
 ! Presently, we always need the ON transformation/Lindep removal.
 ! Consistency of these demands:
-if (BSPECT /= 'NO      ') BTRANS = 'YES     '
-if (BTRANS /= 'NO      ') BMATRIX = 'YES     '
-if (BTRANS /= 'NO      ') SDECOM = 'YES     '
-if (SDECOM /= 'NO      ') SMATRIX = 'YES     '
+if (BSPECT /= 'NO') BTRANS = 'YES'
+if (BTRANS /= 'NO') BMATRIX = 'YES'
+if (BTRANS /= 'NO') SDECOM = 'YES'
+if (SDECOM /= 'NO') SMATRIX = 'YES'
 
-#ifdef _DMRG_
 if (DMRG) then
   ! just exit if somebody tries to do QD-CASPT2 with DMRG
   if (IFMSCOUP) then
@@ -451,8 +469,8 @@ if (DMRG) then
   end if
 
   ! set OpenMolcas environment variables
-  call getenv('Project',qcmaquis_param%project_name)
-  call getenv('WorkDir',qcmaquis_param%workdir)
+  call get_environment_variable('Project',qcmaquis_param%project_name)
+  call get_environment_variable('WorkDir',qcmaquis_param%workdir)
 
   ! save checkpoint paths for all states
   call mma_allocate(dmrg_file%qcmaquis_checkpoint_file,nstate)
@@ -478,7 +496,6 @@ if (DMRG) then
   !call qcmaquis_interface_set_param('MEASURE[3rdm]','1')
   !call qcmaquis_interface_set_param('MEASURE[4rdm]','1')
 end if
-#endif
 !***********************************************************************
 !
 ! Thresholds
@@ -658,6 +675,26 @@ if (isStructure() == 1) then
     if (ifMSCoup .and. (.not. ifChol)) do_grad = .false.
     if ((ipea_shift /= Zero) .and. (.not. ifChol)) do_grad = .false.
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
+  end if
+end if
+
+! F12 corrections (GATEWAY keyword F12) have no analytic gradients: the
+! gradients are numerical (ALASKA), so no CASPT2 gradient quantities
+if (F12_On()) then
+  if (do_grad .and. (input%GRDT .or. input%NAC)) &
+    call WarningMessage(1,'F12: analytic CASPT2 gradients are not available, numerical gradients will be used')
+  do_grad = .false.
+  ! FOCKtype G1 with F12: the full projected Fock operator in H0 (G1SEcin), as
+  ! in the F12 Fock operator and the coupling (validated against P F P)
+  if ((FockType == 'G1') .and. (.not. G1SECIN)) then
+    G1SECIN = .true.
+    call WarningMessage(1,'F12: FOCKtype G1 is used with G1SEcin (full Fock operator in H0)')
+  end if
+  ! HDIRect keeps case H of the RHS only in memory (iVecHCore), but the F12
+  ! dressing (CASPT2_F12_Dress_RHS) and the MS couplings work on case H of IVECW
+  if (Input%SchurDirectH) then
+    Input%SchurDirectH = .false.
+    call WarningMessage(1,'F12: HDIRect is ignored, case H is stored on disk')
   end if
 end if
 

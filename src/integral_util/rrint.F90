@@ -106,7 +106,7 @@ else
       tmp = Zero
       do mm=1,kk-1
         tmp3 = tmp1*binom(kk-2,mm-1)*(-One)**(mm+1)
-        tmp4 = tmp2+real(2*mm+1)
+        tmp4 = tmp2+real(2*mm+1,kind=wp)
         tmp = tmp-tmp3*(AA/(real(2*ll,kind=wp)+tmp4)*rri(ll)+AA3/(Three*(real(2*ll+2,kind=wp)+tmp4))*rri(ll+1)+ &
                         AA5/(15.0_wp*(real(2*ll+4,kind=wp)+tmp4))*rri(ll+2))
       end do

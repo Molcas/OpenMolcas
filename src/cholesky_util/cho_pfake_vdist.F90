@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine Cho_PFake_VDist()
-!
 ! Author: Thomas Bondo Pedersen, April 2007.
 ! Purpose: fake parallel distribution of vectors.
 

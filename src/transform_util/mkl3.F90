@@ -22,6 +22,7 @@ subroutine MkL3(iSymA,iSymI,iI,numV,LyType,iJy,AddLx0,SameLx)
 !***********************************************************************
 
 use Cho_Tra, only: nIsh, nSsh, TCVX
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"
@@ -59,7 +60,5 @@ do iV=1,numV
   call dCopy_(nSsh(iSymA),TCVX(LxType,iSymA,iSymI)%A(iAddTCVX,iV),1,AddLx0(iAddLx),1)
   iAddLx = iAddLx+nSsh(iSymA)
 end do
-
-return
 
 end subroutine MkL3

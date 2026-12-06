@@ -43,6 +43,4 @@ fac2 = w3j_2j(l1d,l2d,l3d,0,0,0)
 fac3 = w3j_2j(l1d,l2d,l3d,m1d,m2d,m3d)
 couple3J = fac1*fac2*fac3
 
-return
-
 end function couple3J

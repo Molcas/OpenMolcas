@@ -97,7 +97,7 @@ module LnkLst
 
 use InfSCF, only: MxIter
 use Data_Structures, only: Alloc1DArray_Type
-use stdalloc, only: mma_maxDBLE
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -132,8 +132,6 @@ subroutine IniLst(iLList,incore)
   call StlLst(iLList)
 # endif
 
-  return
-
 end subroutine IniLst
 
 subroutine PutVec(vec,lvec,iterat,opcode,iLList)
@@ -145,8 +143,6 @@ subroutine PutVec(vec,lvec,iterat,opcode,iLList)
   !         If lvec is different from lvec stored on node, old
   !         vector is not overwritten and iWork(LList) is set to
   !         ErrCode 1
-
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(in) :: lvec, iterat, iLList
   real(kind=wp), intent(in) :: vec(lvec)
@@ -170,7 +166,7 @@ subroutine PutVec(vec,lvec,iterat,opcode,iLList)
 
       if (iroot > 0) then
         if (nLList(iroot,4) == iterat) return
-      endif
+      end if
 
     case ('OVWR')
       do while ((iroot > 0))
@@ -222,8 +218,6 @@ subroutine PutVec(vec,lvec,iterat,opcode,iLList)
   lislen = lislen+1
   nLList(iLList,1) = iroot
   nLList(iLList,2) = lislen
-
-  return
 
 end subroutine PutVec
 
@@ -319,8 +313,6 @@ subroutine InfNod(inode,iterat,ipnext,ipvec,lvec)
   ipvec = nLList(inode,1)
   lvec = nLList(inode,3)
 
-  return
-
 end subroutine InfNod
 
 function InCore_f(inode)
@@ -334,8 +326,6 @@ function InCore_f(inode)
   else
     InCore_f = .false.
   end if
-
-  return
 
 end function InCore_f
 
@@ -351,8 +341,6 @@ function LLErr(iLList)
     LLErr = .true.
   end if
 
-  return
-
 end function LLErr
 
 function LLLen(iLList)
@@ -362,8 +350,6 @@ function LLLen(iLList)
   integer(kind=iwp), intent(in) :: iLList
 
   LLLen = nLList(iLList,2)
-
-  return
 
 end function LLLen
 
@@ -387,8 +373,6 @@ subroutine iVPtr(vptr1,nvptr1,inode)
   else
     call GetVec(nLList(inode,4),inode,idum1,vptr1,nLList(inode,3))
   end if
-
-  return
 
 end subroutine iVPtr
 
@@ -426,8 +410,6 @@ end function LstPtr
 subroutine KilLst(iLList)
   ! Free all memory of linked list LList
 
-  use stdalloc, only: mma_deallocate
-
   integer(kind=iwp), intent(in) :: iLList
   integer(kind=iwp) :: iFlag, iroot
 
@@ -447,8 +429,6 @@ subroutine KilLst(iLList)
 end subroutine KilLst
 
 subroutine DmpLst(iLList,LUnit,lDskPt)
-
-  use stdalloc, only: mma_deallocate
 
   integer(kind=iwp), intent(in) :: iLList, LUnit
   integer(kind=iwp), intent(out) :: lDskPt
@@ -507,8 +487,6 @@ subroutine DmpLst(iLList,LUnit,lDskPt)
 end subroutine DmpLst
 
 subroutine RclLst(iLList,LUnit,lDskPt,NoAllo)
-
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(out) :: iLList
   integer(kind=iwp), intent(in) :: LUnit, NoAllo

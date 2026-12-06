@@ -31,6 +31,7 @@ use Index_Functions, only: iTri
 use SOAO_Info, only: iAOtSO
 #ifdef _DEBUGPRINT_
 use pso_stuff, only: D0, iD0Lbl
+use BLAS_wrappers, only: ddot_
 #endif
 use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
@@ -44,7 +45,6 @@ integer(kind=iwp) :: i1, i2, i3, i4, iAOi, IndIJ, IndIK, IndIL, IndJK, IndJL, In
 real(kind=wp) :: t14, Temp
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i, iComp
-real(kind=wp), external :: DDot_
 #endif
 
 #ifdef _DEBUGPRINT_
@@ -130,7 +130,5 @@ do i=1,ijkl
   write(u6,*) DDot_(nPAO,PAO(i,1),ijkl,PAO(i,1),ijkl)
 end do
 #endif
-
-return
 
 end subroutine PGet1

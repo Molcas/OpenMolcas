@@ -23,6 +23,7 @@ subroutine FNO_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,vfrac,IFQCAN,DoMP2,
 use InputData, only: Input
 use ChoMP2, only: DeMP2, MP2_small, shf
 use Molcas, only: MxBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -123,8 +124,8 @@ if (iSkip > 0) then
   end if
 else
   write(u6,*)
-  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given '
-  write(u6,*) 'combinations of inactive and virtual orbitals !! '
+  write(u6,*) 'There are ZERO amplitudes T(ai,bj) with the given'
+  write(u6,*) 'combinations of inactive and virtual orbitals !!'
   write(u6,*) 'Check your input and rerun the calculation! Bye!!'
   call Abend()
 end if
@@ -159,7 +160,7 @@ do iSym=1,nSym
     iOff = iOff+nSsh(iSym)**2
     TrDF(iSym) = sum(OrbE(1:nSsh(iSym),2))
     if (vfrac >= Zero) then
-      ns_V(iSym) = int(vfrac*nSsh(iSym))
+      ns_V(iSym) = int(vfrac*nSsh(iSym),kind=iwp)
       TrDP(iSym) = sum(OrbE(1:ns_V(iSym),2))
     else
       ns_V(iSym) = nSsh(iSym)-1
@@ -176,7 +177,7 @@ do iSym=1,nSym
   jOff = jOff+nBas(iSym)**2
 end do
 write(u6,*) '------------------------------------------------------'
-write(u6,*) '   Symm.     Trace     (Full Dmat)     (Partial Dmat) '
+write(u6,*) '   Symm.     Trace     (Full Dmat)     (Partial Dmat)'
 write(u6,*) '------------------------------------------------------'
 STrDF = Zero
 STrDP = Zero

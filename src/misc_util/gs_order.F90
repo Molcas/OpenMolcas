@@ -11,6 +11,7 @@
 
 subroutine GS_Order(T,nInter,nVec)
 
+use BLAS_wrappers, only: ddot_, dswap_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -18,7 +19,6 @@ integer(kind=iwp), intent(in) :: nInter, nVec
 real(kind=wp), intent(inout) :: T(nInter,nVec)
 integer(kind=iwp) :: i, iDiag, j
 real(kind=wp) :: Diag, DiagMax
-real(kind=wp), external :: DDot_
 
 #ifdef _DEBUGPRINT_
 call RecPrt('GS_Order: T(orig)','(12F6.2)',T,nInter,nVec)
@@ -38,7 +38,5 @@ end do
 #ifdef _DEBUGPRINT_
 call RecPrt('GS_Order: T(ordered)','(12F6.2)',T,nInter,nVec)
 #endif
-
-return
 
 end subroutine GS_Order

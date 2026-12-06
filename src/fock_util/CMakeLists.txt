@@ -10,7 +10,7 @@
 #***********************************************************************
 
 set (sources
-     cho_cas_drv.F90
+     cho_cas_drv_mod.F90
      cho_caspt2_getbasenm.F90
      cho_eval_waxy.F90
      cho_fmcscf.F90
@@ -18,6 +18,7 @@ set (sources
      cho_fock_dft_red.F90
      cho_fock_rassi.F90
      cho_fock_rassi_x.F90
+     cho_fockact.F90
      cho_focktwo.F90
      cho_focktwo_red.F90
      cho_fscf.F90
@@ -25,13 +26,14 @@ set (sources
      cho_get_mo.F90
      cho_geth1.F90
      cho_getshfull.F90
-     cho_lk_casscf.F90
+     cho_jk2.F90
+     cho_lk_kernels.F90
+     cho_lk_map.F90
      cho_lk_maxvecperbatch.F90
-     cho_lk_mclr.F90
      cho_lk_rassi.F90
      cho_lk_rassi_x.F90
-     cho_lk_scf.F90
      cho_lk_screeningthreshold.F90
+     cho_pwxy.F90
      cho_rassi_twxy.F90
      cho_sum.F90
      cho_x_quit.F90
@@ -40,6 +42,9 @@ set (sources
      findmax.F90
      fmmfck.F90
      fock_util_global.F90
+     fock_build_lk_mod.F90
+     fock_builder.F90
+     fock_types.F90
      fock_util_interface.F90
      focktwo.F90
      focktwo_drv.F90

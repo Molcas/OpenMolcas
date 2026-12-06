@@ -29,6 +29,4 @@ do i=1,length
   A(i) = 1.0e-7_wp*i
 end do
 
-return
-
 end subroutine RNFill

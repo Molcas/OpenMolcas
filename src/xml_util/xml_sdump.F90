@@ -30,10 +30,7 @@ implicit none
 ! Dummy arguments                                                      *
 !----------------------------------------------------------------------*
 character(len=*), intent(in) :: TagName
-!----------------------------------------------------------------------*
-! Local variables                                                      *
-!----------------------------------------------------------------------*
-integer(kind=iwp) :: opt
+integer(kind=iwp), intent(in) :: opt
 interface
   subroutine xml_cDumpc(name_,nx_name) bind(C,name='xml_cdumpc_')
     use, intrinsic :: iso_c_binding, only: c_char
@@ -59,6 +56,5 @@ end if
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*
-return
 
 end subroutine xml_sDump

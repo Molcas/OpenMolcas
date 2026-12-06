@@ -30,6 +30,7 @@ subroutine Lov_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,bNAME,nName,nUniqAt
 use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn, MxAtom, MxBas
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -51,11 +52,10 @@ integer(kind=iwp) :: i, iAt, iBat, iComp, iDo, ie, ik, iloc, iOff, iopt, ip_X, i
 real(kind=wp) :: Dumm, E2_ab, E2_Aonly, STrA, STrF, STrX, TrA(8), TrF(8), TrX(8)
 logical(kind=iwp) :: ortho, Skip
 character(len=8) :: Label
-integer(kind=iwp), allocatable :: nBas_per_Atom(:), nBas_Start(:), D_A(:), D_Vir(:)
+integer(kind=iwp), allocatable :: D_A(:), D_Vir(:), nBas_per_Atom(:), nBas_Start(:)
 real(kind=wp), allocatable :: CMOX(:,:), DMat(:), OrbE(:,:), Q(:), Saa(:), SLT(:), SQ(:), XMO(:,:), Z(:)
 character(len=LenIn), allocatable :: NamAct(:)
 real(kind=wp), parameter :: Thrd = 1.0e-6_wp
-real(kind=wp), external :: DDot_
 
 irc = 0
 EMP2 = Zero
@@ -201,12 +201,12 @@ write(u6,'(A,F15.6)') ' Threshold for atom selection: ',Thrs
 write(u6,*)
 Skip = .false.
 if (nActa /= 0) then
-  write(u6,'(A,I3,A)') ' Selected ',nActa,' atoms: '
+  write(u6,'(A,I3,A)') ' Selected ',nActa,' atoms:'
   write(u6,*)
   write(u6,*) (NamAct(i),i=1,nActa)
   write(u6,*)
 else
-  write(u6,'(A,18A4)') ' Selected atoms: *** None *** '
+  write(u6,'(A,18A4)') ' Selected atoms: *** None ***'
   if ((.not. DoMP2) .and. (.not. DoEnv)) Skip = .true.
 end if
 
@@ -430,7 +430,7 @@ if (.not. Skip) then
   call Compute_Tr_Dab(nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,CMOX(:,1),nCMO,OrbE(:,1),nOrb,TrA)
 
   write(u6,*) '------------------------------------------------------'
-  write(u6,*) ' Symm.  Tr(D):  Active        Frozen        Full      '
+  write(u6,*) ' Symm.  Tr(D):  Active        Frozen        Full'
   write(u6,*) '------------------------------------------------------'
   STrA = Zero
   STrF = Zero

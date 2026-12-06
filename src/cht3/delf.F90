@@ -29,6 +29,4 @@ do I=inum1,inum2
   close(LU,status='DELETE')
 end do
 
-return
-
 end subroutine DELF

@@ -32,6 +32,10 @@ use Real_Spherical, only: ipSph, RSph
 use Symmetry_Info, only: iOper
 use Index_Functions, only: nTri_Elem1
 use Disp, only: Dirct, IndDsp
+use BLAS_wrappers, only: dcopy_, dgemm_
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dnrm2_
+#endif
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -40,14 +44,13 @@ implicit none
 integer(kind=iwp) :: i, ia, iaC, iAng, ib, iBk, iC, iCar, iCb, iCent, iCmp, iDCRT(0:7), iGamma, iIrrep, ip, ipA, ipaC, ipAxyz, &
                      ipB, ipBxyz, ipCb, ipCxyz, ipF1, ipF1a, ipF2, ipF2a, ipK1, ipK2, ipP1, ipP2, ipQ1, ipRxyz, ipTmp, ipZ1, ipZ2, &
                      ipZI1, ipZI2, iShll, iStrt, iuvwx(4), j, JndGrd(3,4), kCnt, kCnttp, kdc, ld, lDCRT, LmbdT, lOp(4), mGrad, &
-                     mVec, mVecAC, mVecCB, nac, nBasisi, ncb, nDAO, nDCRT, nDisp, nExpi, n_Her, ntmp, nVecAC, nVecCB
+                     mVec, mVecAC, mVecCB, n_Her, nac, nBasisi, ncb, nDAO, nDCRT, nDisp, nExpi, ntmp, nVecAC, nVecCB
 real(kind=wp) :: C(3), Fact, TC(3)
 logical(kind=iwp) :: ABeq(3), JfGrad(3,4)
 logical(kind=iwp), external :: EQ, TF
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: iVec
 character(len=80) :: Label
-real(kind=wp), external :: DNrm2_
 #endif
 
 #include "macros.fh"
@@ -168,8 +171,8 @@ do kCnttp=1,nCnttp
 
         ! Calculate Effective center and exponent for <A|core>
 
-        call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Exp)
-        call SetUp1(Alpha,nAlpha,Shells(iShll)%Exp,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
+        call ZXia(Array(ipZ1),Array(ipZI1),nAlpha,nExpi,Alpha,Shells(iShll)%Expn)
+        call SetUp1(Alpha,nAlpha,Shells(iShll)%Expn,nExpi,A,TC,Array(ipK1),Array(ipP1),Array(ipZI1))
 
         ! Calculate Overlap <A|core> and derivative <A'|core>
 
@@ -238,8 +241,8 @@ do kCnttp=1,nCnttp
 
         ! Calculate Effective center and exponent for <core|B>
 
-        call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Exp,Beta)
-        call SetUp1(Shells(iShll)%Exp,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
+        call ZXia(Array(ipZ2),Array(ipZI2),nExpi,nBeta,Shells(iShll)%Expn,Beta)
+        call SetUp1(Shells(iShll)%Expn,nExpi,Beta,nBeta,TC,RB,Array(ipK2),Array(ipP2),Array(ipZI2))
 
         ! Calculate Overlap <core|B> and <core|B'>
 

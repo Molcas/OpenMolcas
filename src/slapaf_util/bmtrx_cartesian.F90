@@ -15,6 +15,7 @@ use Index_Functions, only: nTri_Elem
 use Slapaf_Info, only: AtomLbl, BMx, BSet, Cx, Degen, dqInt, dqInt_Aux, Gx, Gx0, HSet, KtB, lOld, MaxItr, NAC, PrQ, qInt, &
                        Redundant, Smmtrc
 use Kriging_Mod, only: nSet
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
@@ -29,7 +30,6 @@ integer(kind=iwp) :: i, iAtom, iInd, iInter, ij, ijTri, ik, ipFrom, iTR, ix, ixy
 real(kind=wp) :: Hii, Omega, Temp
 integer(kind=iwp), allocatable :: Ind(:)
 real(kind=wp), allocatable :: Degen2(:), EVec(:), Hi(:,:), iHi(:)
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -377,6 +377,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine BMtrx_Cartesian

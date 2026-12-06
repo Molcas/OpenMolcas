@@ -36,6 +36,7 @@ subroutine Screen_g(iOffZ,iOffE,PAO,Scrtch,mPAO,nZeta,nEta,mZeta,mEta,lZeta,lEta
 !***********************************************************************
 
 use k2_structure, only: k2_type
+use BLAS_wrappers, only: dnrm2_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -49,13 +50,12 @@ integer(kind=iwp), intent(out) :: lZeta, lEta
 type(k2_type), intent(in) :: k2Data1, k2Data2
 real(kind=wp), intent(in) :: CutGrd, ChiI2
 logical(kind=iwp), intent(in) :: l2DI, PreScr
-integer(kind=iwp) :: i, iab, iabcd, icd, iDMin, iEP, iEta, ij, iMin, iOff, ip, ip1, ip2, iPAO, ipE, ipFac, ipOAP, ipP, ipPAO, &
-                     ipZ, iZE, iZeta, jPAO, jPZ, l1, l2, nab, ncd
+integer(kind=iwp) :: i, iab, iabcd, icd, iDMin, iEP, iEta, ij, iMin, iOff, ip, ip1, ip2, iPAO, ipE, ipFac, ipOAP, ipP, ipPAO, ipZ, &
+                     iZE, iZeta, jPAO, jPZ, l1, l2, nab, ncd
 real(kind=wp) :: alpha, beta, Cut2, eMin, Et, Px, Py, Pz, qEta, Qx, Qy, Qz, qZeta, rEta, rKAB, rKCD, rqEta, rqZeta, rZeta, temp, &
                  vMax, zMin, Zt
-logical(kind=iwp) :: ZPreScr, EPreScr
+logical(kind=iwp) :: EPreScr, ZPreScr
 real(kind=wp), pointer :: ab(:,:), abG(:,:), cd(:,:), cdG(:,:)
-real(kind=wp), external :: DNrm2_
 
 nab = size(k2Data1%abG,1)/nZeta
 ncd = size(k2Data2%abG,1)/nEta
@@ -188,9 +188,7 @@ ZPreScr = PreScr
 if (PreScr) then
   iMin = iDMin(mZeta,Scrtch(ipZ),1)
   zMin = Scrtch(ipZ-1+iMin)
-  if (zMin >= Cut2/rqEta) then
-    ZPreScr = .false.
-  end if
+  if (zMin >= Cut2/rqEta) ZPreScr = .false.
 # ifdef _DEBUGPRINT_
   call RecPrt(' Screening array(Eta)',' ',Scrtch(ipZ),mZeta,1)
 # endif
@@ -203,9 +201,7 @@ EPreScr = PreScr
 if (PreScr) then
   iMin = iDMin(mEta,Scrtch(ipE),1)
   eMin = abs(Scrtch(ipE-1+iMin))
-  if (eMin >= Cut2/rqZeta) then
-    EPreScr = .false.
-  end if
+  if (eMin >= Cut2/rqZeta) EPreScr = .false.
 # ifdef _DEBUGPRINT_
   call RecPrt(' Screening array(Zeta)',' ',Scrtch(ipE),mEta,1)
 # endif
@@ -306,15 +302,11 @@ if (lEta == 0) return
 !           eta,mPAO,zeta to zeta,eta,mPAO
 
 if (PreScr) then
-  if (ZPreScr .or. EPreScr) then
-    call DGeTMO(Scrtch(ipP),l1,l1,l2,PAO,l2)
-  end if
+  if (ZPreScr .or. EPreScr) call DGeTMO(Scrtch(ipP),l1,l1,l2,PAO,l2)
 end if
 
 #ifdef _DEBUGPRINT_
 call RecPrt(' PAO',' ',PAO,lZeta*lEta,mPAO)
 #endif
-
-return
 
 end subroutine Screen_g

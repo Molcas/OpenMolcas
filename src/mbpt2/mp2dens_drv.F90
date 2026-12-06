@@ -16,6 +16,7 @@ subroutine MP2Dens_drv(E2BJAI,REFC)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use MBPT2_Global, only: CMO, Density, DiaA, EMP2, iPoVec, MP2Lagr, VECL2, WDensity
 use Data_Structures, only: Deallocate_DT
 use cOrbInf, only: nDel, nExt, nFro, nOcc, nOrb, nSym
@@ -28,7 +29,7 @@ real(kind=wp), intent(out) :: E2BJAI, REFC
 integer(kind=iwp) :: i, iA, iAdr, iI, iSym, iSymIA, iSymJB, Iter, iVecOff(8), j, l_TriDens, lVec, nIter, nOccAll(8), nOrbAll(8)
 real(kind=wp) :: Eps, res, TotLagr
 logical(kind=iwp) :: Done
-real(kind=wp), allocatable :: AP(:), AOTriDens(:), Mult(:), MultN(:), P(:), PN(:), R(:), RN(:), WAOTriDens(:), Z(:), ZN(:)
+real(kind=wp), allocatable :: AOTriDens(:), AP(:), Mult(:), MultN(:), P(:), PN(:), R(:), RN(:), WAOTriDens(:), Z(:), ZN(:)
 
 !                                                                      *
 !***********************************************************************
@@ -109,12 +110,12 @@ end do
 
 ! Calculate initial values for some of the vectors
 
-# ifdef _DEBUGPRINT_
+#ifdef _DEBUGPRINT_
 do iSym=1,nSym
   call RecPrt('(ia|ia)',' ',DiaA%SB(iSym)%A1,nFro(iSym)+nOcc(iSym),nExt(iSym)+nDel(iSym))
   call RecPrt('MP2Lagr',' ',Mp2Lagr%SB(iSym)%A1,nFro(iSym)+nOcc(iSym),nExt(iSym)+nDel(iSym))
 end do
-# endif
+#endif
 Z(:) = Mp2Lagr%A0(:)*DiaA%A0(:)
 P(:) = Z(:)
 R(:) = Mp2Lagr%A0(:)
@@ -154,9 +155,7 @@ else
     AP(:) = Zero
     do iSymIA=1,nSym
       do iSymJB=1,iSymIA
-        if ((nOrb(iSymIA)+nDel(iSymIA))*(nOrb(iSymJB)+nDel(iSymJB)) /= 0) then
-          call MP2Ap(iSymIA,iSymJB,AP,P)
-        end if
+        if ((nOrb(iSymIA)+nDel(iSymIA))*(nOrb(iSymJB)+nDel(iSymJB)) /= 0) call MP2Ap(iSymIA,iSymJB,AP,P)
       end do
     end do
 #   ifdef _DEBUGPRINT_
@@ -173,7 +172,7 @@ end if
 
 if (.not. Done) then
   write(u6,*) '***************WARNING************************'
-  write(u6,*) ''
+  write(u6,*)
   write(u6,*) 'Too many iterations, this is what you get after 50'
   write(u6,*) 'The residual is',res,'and not',Eps
   write(u6,*) '**********************************************'
@@ -226,7 +225,7 @@ call mma_deallocate(MultN)
 
 l_TriDens = 0
 do iSym=1,nSym
-  l_TriDens = l_TriDens+(nOrb(iSym)+nDel(iSym))*(nOrb(iSym)+nDel(iSym)+1)/2
+  l_TriDens = l_TriDens+nTri_Elem(nOrb(iSym)+nDel(iSym))
 end do
 
 call mma_allocate(AOTriDens,l_TriDens,label='AOTriDens')
@@ -274,7 +273,7 @@ call mma_deallocate(WAOTriDens)
 ! this way)
 #ifdef _DEBUGPRINT_
 write(u6,*) 'EMP2 is ',EMP2
-write(u6,*) ' '
+write(u6,*)
 do iSym=1,nSym
   write(u6,*) 'Density matrix for Symm:',iSym
   call RecPrt('MP2Density','',Density%SB(iSym)%A1,nOrb(iSym)+nDel(iSym),nOrb(iSym)+nDel(iSym))
@@ -290,7 +289,5 @@ call Deallocate_DT(DiaA)
 
 E2BJAI = EMP2
 REFC = VECL2
-
-return
 
 end subroutine MP2Dens_drv

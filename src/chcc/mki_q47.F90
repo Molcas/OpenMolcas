@@ -22,7 +22,7 @@ use Constants, only: Two
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: dima, dimb, no
+integer(kind=iwp), intent(in) :: dimb, dima, no
 real(kind=wp), intent(out) :: Va(dimb,no,no,dima)
 real(kind=wp), intent(in) :: V(dimb,no,no,dima)
 integer(kind=iwp) :: a, j
@@ -32,7 +32,5 @@ do a=1,dima
     Va(:,:,j,a) = Two*V(:,j,:,a)-V(:,:,j,a)
   end do
 end do
-
-return
 
 end subroutine MkI_Q47

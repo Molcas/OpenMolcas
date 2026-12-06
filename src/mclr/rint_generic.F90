@@ -12,7 +12,7 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-subroutine RInt_Generic(rkappa,rmos,rmoa,Fock,Q,Focki,Focka,idsym,reco,jspin)
+subroutine RInt_Generic(rkappa,rMOs,nMOs,Fock,Q,Focki,Focka,idsym,reco,jspin)
 !                          ~
 ! Constructs  F  = <0|[E  ,H]|0> (+ <0|[[E  , Kappa],H]|0>)
 !              pq       pq                pq
@@ -20,34 +20,34 @@ subroutine RInt_Generic(rkappa,rmos,rmoa,Fock,Q,Focki,Focka,idsym,reco,jspin)
 use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use Cho_MCLR_Fock, only: MCLR_Fock_LK
 use MCLR_Data, only: CMO, CMO_Inv, FAMO, FIMO, G1t, G2t, ipCM, ipMat, ipMatBA, nA, nDens, nMBA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
-use input_mclr, only: iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb
+use input_mclr, only: ChoNoCache, iMethod, LuAChoVec, LuIChoVec, nBas, NewCho, nOrb
 #ifdef _DEBUGPRINT_
 use Spool, only: LuWr
+use BLAS_wrappers, only: ddot_
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
-#include "intent.fh"
-#include "macros.fh"
-
 implicit none
+! rMOs (nMOs >= the number of active integrals for CASSCF, else any size): inout as before, the
+! non-ChoFock path (Pickmo_MCLR) writes only the symmetry-allowed elements, the others keep the
+! callers' contents
+integer(kind=iwp), intent(in) :: nMOs, iDSym, jSpin
 real(kind=wp), intent(in) :: rkappa(nDens), reco
-real(kind=wp), intent(_OUT_) :: rMOs(*), rmoa(*)
+real(kind=wp), intent(inout) :: rMOs(nMOs), Q(nDens), FockI(nDens), FockA(nDens)
 real(kind=wp), intent(out) :: Fock(nDens)
-real(kind=wp), intent(inout) :: Q(nDens), FockI(nDens), FockA(nDens)
-integer(kind=iwp), intent(in) :: iDSym, jSpin
 integer(kind=iwp) :: iAsh, iB, iij, ijS, ikl, iOff, iOff2, iOff3, iOff4, iOff5, ip2, ipF, ipFI, ipGx, iRead, iS, iSym, jAsh, jB, &
                      jS, jSym, kAsh, kS, lAsh, lS, nAct, nAG2, nAtri, nG2
 real(kind=wp) :: Dij, Fact
 logical(kind=iwp) :: DoAct, Fake_CMO2
-type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI, JA, JI(1), KA, Kappa, KI, QVec, WCMO, WCMO_Inv
+character(len=40) :: Txt
+type(DSBA_Type) :: CVa(2), DA, DI, DLT(1), FkA, FkI(1), Kappa, QVec, WCMO, WCMO_Inv
 real(kind=wp), allocatable :: Dens2(:), G2x(:), MT1(:), MT2(:), MT3(:), QTemp(:)
-#ifdef _DEBUGPRINT_
-real(kind=wp), external :: DDot_
-#endif
 
 !                                                                      *
 !***********************************************************************
@@ -57,11 +57,17 @@ write(LuWr,*) 'Focki=',DDot_(nDens,Focki,1,Focki,1)
 write(LuWr,*) 'Focka=',DDot_(nDens,Focka,1,Focka,1)
 #endif
 
-! rmoa (antisymmetric integrals) was only needed for the retired spin polarization
-unused_var(rmoa(1))
-
 Fact = -One
 Fock(:) = Zero
+
+! rMOs receives the active integrals (tu|vx~) on both paths below, only for CASSCF (callers may pass
+! a size-1 array otherwise): stop if it is too small
+nAct = sum(nAsh(1:nSym))
+nAtri = nTri_Elem(nTri_Elem(nAct))
+if (nMOs < nAtri) then
+  write(Txt,'(A,I0,A,I0)') 'size(rMOs) = ',nMOs,', needed ',nAtri
+  call SysAbendMsg('RInt_Generic','rMOs too small for the active integrals',Txt)
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -151,8 +157,6 @@ else  ! Cho-Fock
 
   ! Form active density and MO coefficients
 
-  nAct = sum(nAsh(1:nSym))
-  nAtri = nTri_Elem(nTri_Elem(nAct))
   if (iMethod == 2) then
     nG2 = 0
     do iSym=1,nSym
@@ -226,38 +230,26 @@ else  ! Cho-Fock
   ! Compute the whole thing
 
   call Allocate_DT(Kappa,nBas,nBas,nSym,Ref=rKappa)
-  call Allocate_DT(JI(1),nBas,nBas,nSym,aCase='TRI')
-  JI(1)%A0(:) = Zero
-  call Allocate_DT(KI,nBas,nBas,nSym)
-  KI%A0(:) = Zero
-  call Allocate_DT(JA,nBas,nBas,nSym)
-  JA%A0(:) = Zero
-  call Allocate_DT(KA,nBas,nBas,nSym)
-  KA%A0(:) = Zero
-  call Allocate_DT(FkI,nBas,nBas,nSym,Ref=FockI)
-  FkI%A0(:) = Zero
+  call Allocate_DT(FkI(1),nBas,nBas,nSym,Ref=FockI)
+  FkI(1)%A0(:) = Zero
   call Allocate_DT(FkA,nBas,nBas,nSym,Ref=FockA)
   FkA%A0(:) = Zero
   call Allocate_DT(QVec,nBas,nAsh,nSym,Ref=Q)
-  call Allocate_DT(WCMO,nBas,nAsh,nSym,Ref=CMO)
-  call Allocate_DT(WCMO_Inv,nBas,nAsh,nSym,Ref=CMO_Inv)
+  call Allocate_DT(WCMO,nBas,nBas,nSym,Ref=CMO)
+  call Allocate_DT(WCMO_Inv,nBas,nBas,nSym,Ref=CMO_Inv)
   iread = 2 ! Asks to read the half-transformed Cho vectors
 
-  call CHO_LK_MCLR(DLT,DI,DA,G2x,Kappa,JI,KI,JA,KA,FkI,FkA,rMOs,QVec,CVa,WCMO,WCMO_inv,nIsh,nAsh,DoAct,Fake_CMO2,LuAChoVec, &
-                   LuIChoVec,iread)
+  ! (FockA, Q and rMOs are summed over the processes inside, FockI is not)
+  call MCLR_Fock_LK(DLT(1),DA,CVa,WCMO,Kappa,WCMO_inv,G2x,nIsh,nAsh,LuAChoVec,LuIChoVec,iread,DoAct,Fake_CMO2,ChoNoCache,DI,FkI, &
+                    FkA,QVec,rMOs(1:nAtri))
 
   call Deallocate_DT(WCMO_Inv)
   call Deallocate_DT(WCMO)
   call Deallocate_DT(QVec)
   call Deallocate_DT(FkA)
-  call Deallocate_DT(FkI)
-  call Deallocate_DT(KA)
-  call Deallocate_DT(JA)
-  call Deallocate_DT(KI)
-  call Deallocate_DT(JI(1))
+  call Deallocate_DT(FkI(1))
   call Deallocate_DT(Kappa)
   call GADGOp(FockI,nDens,'+')
-  call GADGOp(FockA,nDens,'+')
 # ifdef _DEBUGPRINT_
   do iSym=1,nSym
     write(u6,*) 'iSym=',iSym
@@ -301,9 +293,6 @@ else  ! Cho-Fock
 
   call deallocate_DT(DLT(1))
   call deallocate_DT(DI)
-
-  call GADGOp(Q,nDens,'+')
-  call GADGOp(rMOs,nAtri,'+')
 
 # ifdef _DEBUGPRINT_
   do iSym=1,nSym

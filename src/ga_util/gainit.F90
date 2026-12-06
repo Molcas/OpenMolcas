@@ -19,24 +19,23 @@ subroutine GAInit()
 !     purpose: initialize DGA and set the global rank and number of    *
 !              processes in mpp_procid and mpp_nprocs. Then also set   *
 !              the (initial) local myRank and nProcs variables.        *
+!              Abort if the MPI library and the MPI module the code    *
+!              was compiled with disagree on the size of MPI_INTEGER.  *
 !***********************************************************************
 
 use Para_Info, only: MyRank, nProcs
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: mpp_nprocs, mpp_procid, mpp_workshare
 use GA_Wrapper, only: GA_NNodes, GA_NodeId
-#ifdef _GA_
-use Definitions, only: MPIInt
-#endif
-use Definitions, only: iwp
+use MPI_Wrapper, only: MPI_INTEGER, MPI_Type_Size
+use Definitions, only: iwp, MPIInt
 #endif
 
 implicit none
 #ifdef _MOLCAS_MPP_
-integer(kind=iwp) :: molcas_nprocs, iRC
-#ifdef _GA_
-integer(kind=MPIInt) :: iRC2
-#endif
+integer(kind=iwp) :: iRC, molcas_nprocs
+integer(kind=MPIInt) :: iRC2, nBytes
+character(len=80) :: Msg
 character(len=8) :: molcas_nprocs_env
 
 ! SVC: bypass MPI initialization if only 1 process, this is needed for a
@@ -58,6 +57,21 @@ if (molcas_nprocs /= 1) then
 # else
   call ga_initialize()
 # endif
+  ! The MPI library must use the integer size of the MPI module the code
+  ! was compiled with, or every integer argument of an MPI call is
+  ! truncated or padded. Example: Intel MPI with 64-bit integers needs its
+  ! ILP64 library (libmpi_ilp64, "mpif90 -ilp64"); with the LP64 library
+  ! the counts of MPI_AllToAll in MKSC_G3_MPP (CASPT2) came out as garbage.
+  ! nBytes and iRC2 are zeroed first, so that a library writing 4 bytes
+  ! into the 8-byte variables gives 4 and 0.
+  nBytes = 0
+  iRC2 = 0
+  call MPI_Type_Size(MPI_INTEGER,nBytes,iRC2)
+  if (iRC2 /= 0) call SysAbendMsg('GAInit','MPI_Type_Size(MPI_INTEGER) failed.',' ')
+  if (nBytes /= storage_size(nBytes)/8) then
+    write(Msg,'(a,i0,a,i0,a)') 'MPI_INTEGER: ',nBytes,' bytes in the MPI library, ',storage_size(nBytes)/8,' in the MPI module.'
+    call SysAbendMsg('GAInit',trim(Msg),' With Intel MPI and 64-bit integers, use its ILP64 library (libmpi_ilp64, mpif90 -ilp64).')
+  end if
   mpp_procid = ga_nodeid()
   mpp_nprocs = ga_nnodes()
   mpp_workshare = .true.

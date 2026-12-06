@@ -14,7 +14,7 @@
 subroutine PCMgrd( &
 #                 define _CALLING_
 #                 include "grd_interface.fh"
-  )
+                 )
 !***********************************************************************
 !                                                                      *
 ! Object: kernel routine for the computation of nuclear attraction     *
@@ -32,6 +32,7 @@ use Center_Info, only: dc
 use Index_Functions, only: nTri_Elem1
 use rctfld_module, only: nTS
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 
@@ -179,7 +180,5 @@ do iTs=1,nTs
   end do  ! End loop over DCRs
 
 end do    ! End loop over centers in the external field
-
-return
 
 end subroutine PCMgrd

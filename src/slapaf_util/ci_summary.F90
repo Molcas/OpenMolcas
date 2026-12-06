@@ -15,6 +15,7 @@
 subroutine CI_Summary(Lu)
 
 use Slapaf_Info, only: CallLast, Energy, Gx, Gx0, iter, NAC
+use BLAS_wrappers, only: ddot_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Half, Quart
 use Definitions, only: wp, iwp
@@ -26,7 +27,6 @@ real(kind=wp) :: aux, beta_ang, bif, deltagh, dgh, gg, gh, hh, norm_g, norm_h, p
 character(len=40) :: Description
 character(len=2) :: LabA
 real(kind=wp), allocatable :: g(:), h(:), tmp(:,:)
-real(kind=wp), external :: dDot_
 
 n = size(Gx,1)*size(Gx,2)
 call mma_Allocate(g,n)
@@ -186,8 +186,6 @@ call Add_Info('HEADING',[shead],1,4)
 
 call mma_Deallocate(g)
 call mma_Deallocate(h)
-
-return
 
 100 format(5X,A,T40,ES12.5,A)
 101 format(5X,A,T21,ES12.5)

@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_QUALIFY(DIAG,ISHLAB,ISYMAX,MEM,FULL)
-!
 ! Purpose: qualify diagonal elements for decomposition in
 !          current reduced set. ISYMAX is the symmetry block
 !          to which the largest diagonal belongs.

@@ -29,7 +29,8 @@ subroutine Ortho(AMat,nAMat,Ovlp,nOvlp)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
-use InfSCF, only: MaxBas, MaxBxO, MaxOrb, nSym, nOrb, nBas
+use InfSCF, only: MaxBas, MaxBxO, MaxOrb, nBas, nOrb, nSym
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -39,7 +40,7 @@ integer(kind=iwp), intent(in) :: nAMat, nOvlp
 real(kind=wp), intent(inout) :: AMat(nAMat)
 real(kind=wp), intent(in) :: Ovlp(nOvlp)
 integer(kind=iwp) :: iiBO, iiBT, ij, im, iSym
-real(kind=wp), allocatable :: OvlT(:), OvlH(:), OvlS(:)
+real(kind=wp), allocatable :: OvlH(:), OvlS(:), OvlT(:)
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -94,6 +95,5 @@ call mma_deallocate(OvlS)
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine Ortho

@@ -17,6 +17,7 @@ use CI_Lib_States, only: CI_Epq_Psi
 use caspt2_global, only: IDCIEX, LUCIEX
 use Orbital_Spaces, only: NASH
 use caspt2_module, only: ISCF, NAES, NCONF, NISH, NORB, NSYM
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -29,7 +30,6 @@ integer(kind=iwp) :: I, ID, IFTEST, II, IJ, IOFF(8), ISCR, IST, ISU, ISYM, IT, I
                      LEVU, NI
 real(kind=wp) :: EINACT, ESUM, FTU, OCC, TRC
 real(kind=wp), allocatable :: BRA(:), KET(:), SGM(:)
-real(kind=wp), external :: DDot_
 integer(kind=iwp), parameter :: istate = 1
 
 ! Procedure for computing one matrix element of the Fock matrix in the

@@ -13,6 +13,7 @@ subroutine CHO_get_MO(iOK,nDen,nSym,nBas,nIsh,CM,MSQ)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use OneDat, only: sNoOri
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -121,7 +122,5 @@ call mma_deallocate(DMat0)
 
 iOK = 0
 if ((irc /= 0) .or. (ikc /= 0)) iOK = 1
-
-return
 
 end subroutine CHO_get_MO

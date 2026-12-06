@@ -11,6 +11,7 @@
 
 subroutine Print_Basis2()
 
+use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: dbsc, iCnttp_Dummy, nCnttp, Shells
 use Center_Info, only: dc
 use Sizes_of_Seward, only: S
@@ -21,11 +22,11 @@ use Molcas, only: MaxBfn, MxAtom
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp) :: i, iAddr, iAng, iAngl, ib, iBas, iBas_Aux, iBas_Frag, iBass, ic, icnt, iCnttp, iExp, iPrim, iPrim_Aux, &
-                     iPrim_Frag, iPrimm, iPrint, ir, iRout, irow, iSh, iShSrt, jExp, jSh, kCmp, kExp, kSh, kShEnd, kShStr, lSh, &
-                     mdc, nBasisj, ncr, nExpi, nExpj, nExpk, nSumA, nSumB
-logical(kind=iwp) :: lAux, lECP, lFAIEMP, lPam2, lPP, output
+integer(kind=iwp) :: i, iAng, ib, iBas, iBas_Aux, iBas_Frag, icnt, iCnttp, iExp, iPrim, iPrim_Aux, iPrim_Frag, iPrint, iRout, &
+                     irow, iSh, iShSrt, jExp, jSh, kCmp, kExp, kSh, kShEnd, kShStr, lSh, mdc, nBasisj, ncr, nExpi, nExpj, nExpk, &
+                     nSumA, nSumB
 real(kind=wp) :: ccr, zcr
+logical(kind=iwp) :: lAux, lECP, lFAIEMP, lPP, output
 
 !                                                                      *
 !***********************************************************************
@@ -34,13 +35,11 @@ iRout = 2
 iPrint = nPrint(iRout)
 
 lAux = .false.
-lPam2 = .false.
 lECP = .false.
 lPP = .false.
 lFAIEMP = .false.
 do i=1,nCnttp
   lAux = lAux .or. dbsc(i)%Aux
-  lPAM2 = lPAM2 .or. dbsc(i)%lPAM2
   lECP = lECP .or. dbsc(i)%ECP
   lPP = lPP .or. (dbsc(i)%nPP /= 0)
   lFAIEMP = lFAIEMP .or. dbsc(i)%Frag
@@ -101,7 +100,7 @@ do iCnttp=1,nCnttp
       nBasisj = Shells(jSh)%nBasis
       if ((S%MaxPrm(iAng) > 0) .and. (nExpj > 0) .and. (nBasisj > 0) .and. output .and. (iCnt == 1)) then
         write(u6,*)
-        write(u6,*) '                 Type         '
+        write(u6,*) '                 Type'
         write(u6,'(19X,A)') AngTp(iAng)
         write(u6,*) '          No.      Exponent    Contraction Coefficients'
       end if
@@ -109,10 +108,10 @@ do iCnttp=1,nCnttp
       if ((nBasisj > 0) .and. output) then
         do kExp=1,nExpj
           jExp = jExp+1
-          if (iCnt == 1) write(u6,100) jExp,Shells(jSh)%Exp(kExp),(Shells(jSh)%Cff_c(kExp,ib,2),ib=1,nBasisj)
+          if (iCnt == 1) write(u6,100) jExp,Shells(jSh)%Expn(kExp),(Shells(jSh)%Cff_c(kExp,ib,2),ib=1,nBasisj)
         end do
       end if
-      kCmp = (iAng+1)*(iAng+2)/2
+      kCmp = nTri_Elem1(iAng)
       if (Shells(jSh)%Prjct) kCmp = 2*iAng+1
       if (nBasisj /= 0) then
         if (Shells(jSh)%Aux) then
@@ -149,45 +148,6 @@ if (iPrint >= 6) then
     write(u6,*) ' Number of fragment basis functions  ',iBas_Frag
   end if
   write(u6,*)
-end if
-!                                                                      *
-!***********************************************************************
-!                                                                      *
-if (lPAM2) then
-  write(u6,*)
-  write(u6,'(19X,A)') ' *************************************************'
-  write(u6,'(19X,A)') ' ******** Primitive Basis Functions (PAM) ********'
-  write(u6,'(19X,A)') ' *************************************************'
-  do iCnttp=1,nCnttp
-    if (dbsc(iCnttp)%lPAM2) then
-      !if (iPrint >= 10) then
-      write(u6,*)
-      write(u6,*)
-      write(u6,'(A,A)') ' Basis set:',dbsc(iCnttp)%Bsl
-      if (dbsc(iCnttp)%nPAM2 /= -1) then
-        write(u6,*)
-        write(u6,*) 'Angular momentum of PAM operator: ',AngTp(dbsc(iCnttp)%nPAM2)
-        iAddr = 1
-
-        do iAngl=0,dbsc(iCnttp)%nPAM2
-          iPrimm = int(dbsc(iCnttp)%PAM2(iAddr))
-          iBass = int(dbsc(iCnttp)%PAM2(iAddr+1))
-          write(u6,'(A,3x,a1)') ' Ang. moment: ',AngTp(iAngl)
-          write(u6,'(A,i4,A,i4)') ' Number of  primitive:',iPrimm,' Number of contracted:',iBass
-          write(u6,*)
-          write(u6,'(A)') '  N.        Exponents            Coefficent:'
-
-          do ir=0,iPrimm-1
-            write(u6,200) ir+1,dbsc(iCnttp)%PAM2(iAddr+2+ir),(dbsc(iCnttp)%PAM2(iAddr+2+iPrimm+ic),ic=ir,(iPrimm)*iBass-1,iPrimm)
-          end do
-
-          iAddr = iAddr+2+iPrimm+iPrimm*iBass
-        end do
-      end if
-      !end if
-    end if
-  end do
-
 end if
 !                                                                      *
 !***********************************************************************
@@ -231,9 +191,9 @@ do iCnttp=1,nCnttp
       lSh = lSh+1
       write(u6,'(A)') '  n     Exponent      Coefficient'
       do iExp=1,nExpk,3
-        ncr = int(Shells(kSh)%Exp(iExp))
-        zcr = Shells(kSh)%Exp(iExp+1)
-        ccr = Shells(kSh)%Exp(iExp+2)
+        ncr = int(Shells(kSh)%Expn(iExp),kind=iwp)
+        zcr = Shells(kSh)%Expn(iExp+1)
+        ccr = Shells(kSh)%Expn(iExp+2)
         write(u6,'(2x,I1,3X,2F15.10)') ncr,zcr,ccr
       end do
       write(u6,*)
@@ -298,7 +258,7 @@ do iCnttp=1,nCnttp
         if (iPrint >= 10) then
           do kExp=1,Shells(iSh)%nExp
             jExp = jExp+1
-            write(u6,300) Shells(ish)%Exp(kExp),(Shells(ish)%Cff_c(kExp,ib,2),ib=1,Shells(iSh)%nBk)
+            write(u6,300) Shells(ish)%Expn(kExp),(Shells(ish)%Cff_c(kExp,ib,2),ib=1,Shells(iSh)%nBk)
           end do
         end if ! if (iPrint >= 10) then
       end if ! if (Shells(iSh)%nBk /= 0) then
@@ -328,7 +288,7 @@ do iCnttp=1,nCnttp
           write(u6,*)
           do kExp=1,Shells(iSh)%nExp
             jExp = jExp+1
-            write(u6,400) Shells(iSh)%Exp(kExp),(Shells(iSh)%Cff_c(kExp,ib,1),ib=1,Shells(iSh)%nBasis)
+            write(u6,400) Shells(iSh)%Expn(kExp),(Shells(iSh)%Cff_c(kExp,ib,1),ib=1,Shells(iSh)%nBasis)
           end do
         end if
         iSh = iSh+1
@@ -355,7 +315,7 @@ do iCnttp=1,nCnttp
         if (nExpi /= 0) then
           write(u6,*)
           write(u6,'(19X,A,A)') '        Angular Type: ',AngTp(iAng)
-          call RecPrt(' Exponents',' ',Shells(iSh)%Exp,nExpi,1)
+          call RecPrt(' Exponents',' ',Shells(iSh)%Expn,nExpi,1)
           if (iPrint >= 11) then
             call RecPrt(' The Akl matrix','(5ES20.13)',Shells(iSh)%Akl(1,1,1),nExpi,nExpi)
             call RecPrt(' The Adl matrix','(5ES20.13)',Shells(iSh)%Akl(1,1,2),nExpi,nExpi)
@@ -375,10 +335,7 @@ if (iPrint >= 6) then
   write(u6,*)
 end if
 
-return
-
 100 format(9X,I4,1X,ES16.9,10(1X,F10.6),1X,3(/,30X,10(1X,F10.6)))
-200 format(i4,1x,f18.12,1x,12(1x,f12.8))
 300 format(14X,ES16.9,8(G12.5),3(/,30X,8(G12.5)))
 400 format(14X,ES16.9,10(1X,F10.6),3(/,30X,10(1X,F10.6)))
 

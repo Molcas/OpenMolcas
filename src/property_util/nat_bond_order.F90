@@ -68,8 +68,10 @@ subroutine NAT_BOND_ORDER(NSYM,NBAS,BNAME,iCase)
 !                                                                      *
 !***********************************************************************
 
+use Index_Functions, only: nTri_Elem
 use OneDat, only: sNoNuc, sNoOri
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -267,7 +269,7 @@ call RecPrt(' Charges',' ',CM,tRealNUC,1)
 
 call mma_allocate(ANr,tRealNUC,label='ANr')
 do isAtom=1,tRealNUC
-  ANr(isAtom) = int(CM(isAtom))
+  ANr(isAtom) = int(CM(isAtom),kind=iwp)
 end do
 
 #ifdef _DEBUGPRINT_
@@ -281,7 +283,7 @@ call mma_deallocate(CM)
 ! + 10 added to stay on the safe side                                  *
 !----------------------------------------------------------------------*
 
-NPBonds = tRealNUC*(tRealNUC-1)/2+10
+NPBonds = nTri_Elem(tRealNUC-1)+10
 call mma_allocate(Bonds,NPBonds,label='Bonds')
 call mma_allocate(BondAtomA,NPBonds,label='BondAtomA')
 call mma_allocate(BondAtomB,NPBonds,label='BondAtomB')
@@ -365,7 +367,7 @@ end if
 
 iSElem = 0
 do ISYM=1,NSYM
-  iSElem = iSElem+(NBAS(ISYM)*(NBAS(ISYM)+1)/2)
+  iSElem = iSElem+nTri_Elem(NBAS(ISYM))
 end do
 call mma_allocate(S_orig,iSElem,label='S_orig')
 S_orig(:) = Zero
@@ -412,7 +414,7 @@ do ISYM=1,NSYM
       end do
     end do
     IB = IB+NB
-    IS = IS+(NB+NB**2)/2
+    IS = IS+nTri_Elem(NB)
   end if
 end do
 
@@ -442,7 +444,7 @@ if (nSym > 1) then
   end do
 
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'S_blo = '
+  write(u6,*) 'S_blo ='
   do i=1,nBas2
     write(u6,*) S_blo(I)
   end do
@@ -499,9 +501,7 @@ DNAO(:,:) = Zero
 
 write(Label,'(A,I1)') 'LoProp Dens ',0
 call qpg_dArray(Label,Exists,nDens)
-if ((.not. Exists) .or. (nDens == 0)) then
-  call SysAbendMsg('nat_bond_order','Could not locate:',Label)
-end if
+if ((.not. Exists) .or. (nDens == 0)) call SysAbendMsg('nat_bond_order','Could not locate:',Label)
 call mma_allocate(Tmp,nDens,label='Tmp')
 Tmp(:) = Zero
 
@@ -882,7 +882,7 @@ do
     ! + 100 added to stay on the safe side to avoid memory problems    *
     !------------------------------------------------------------------*
 
-    iElToAsgn = int(ElecNonAssgn+Half)+100
+    iElToAsgn = int(ElecNonAssgn+Half,kind=iwp)+100
 
     if (ix_Triple < iElToAsgn) then
       if (SearchedTriple) then
@@ -1040,8 +1040,8 @@ call mma_deallocate(DS_orig)
 if (ElecNonAssgn >= thr_NA) then
 
   ! upper limit, overestimated to stay on the safe side
-  iElToAsgn = int(ElecNonAssgn+0.6_wp)+10
-  !iElToAsgn = int(ElecNonAssgn+0.6_wp)+1
+  iElToAsgn = int(ElecNonAssgn+0.6_wp,kind=iwp)+10
+  !iElToAsgn = int(ElecNonAssgn+0.6_wp,kind=iwp)+1
 
   if (ix_Single < iElToAsgn) then
     if (SearchedSingle) then
@@ -1152,7 +1152,7 @@ write(u6,'(6X,85A)') (cSign,i=1,85)
 
 if (iBondNumb > 1) then
   ! Two columns format printing
-  iHalf = int(iBondNumb/2)
+  iHalf = int(iBondNumb/2,kind=iwp)
   iOdd = 0
   if (iHalf*2 /= iBondNumb) iOdd = 1
 
@@ -1211,17 +1211,12 @@ if (iTriplBondNumb > 0) then
 
 end if
 
-if (TotCoreElec > Zero) then
-  write(u6,'(6X,A,F10.3,A)') 'NBO located ',TotCoreElec,' core electrons.'
-end if
+if (TotCoreElec > Zero) write(u6,'(6X,A,F10.3,A)') 'NBO located ',TotCoreElec,' core electrons.'
 
-if (TotLoneElec > Zero) then
-  write(u6,'(6X,A,F10.3,A)') 'NBO located ',TotLoneElec,' lone pair electrons.'
-end if
+if (TotLoneElec > Zero) write(u6,'(6X,A,F10.3,A)') 'NBO located ',TotLoneElec,' lone pair electrons.'
 
-if (TotBondElec > Zero) then
-  write(u6,'(6X,A,F10.3,A,I4,A)') 'NBO located ',TotBondElec,' electrons involved in ',iBondNumb+iTriplBondNumb,' bonds.'
-end if
+if (TotBondElec > Zero) &
+  write(u6,'(6X,A,F10.3,A,I4,A)') 'NBO located ',TotBondElec,' electrons involved in ',iBondNumb+iTriplBondNumb,' bonds'
 
 if (iSingNumb > 0) then
   do I=1,iSingNumb
@@ -1272,8 +1267,6 @@ end if
 !----------------------------------------------------------------------*
 ! That's All, Folks                                                    *
 !----------------------------------------------------------------------*
-
-return
 
 contains
 

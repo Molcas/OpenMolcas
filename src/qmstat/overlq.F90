@@ -41,6 +41,7 @@ subroutine OverLq(Bori,Cori,Alfa,Beta,iQ1,iQ2,nExp1,nExp2,PSint)
 
 use qmstat_global, only: MxAngqNr, Trans
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, Pi
 use Definitions, only: wp, iwp
@@ -113,8 +114,8 @@ do iP1=1,nExp1
     Expo = Alfa(iP1)*Beta(iP2)*Separation*Divide
     TheFirstFac = Piconst*exp(-Expo) !This is the exponential factor
     ! Now we should get those difficult f-functions.
-    PAxyz(:) = TheCent-Bori
-    PBxyz(:) = TheCent-Cori
+    PAxyz(:) = TheCent(:)-Bori(:)
+    PBxyz(:) = TheCent(:)-Cori(:)
     kaunter = 0
     do iSp1=1,nSpecific1
       do iSp2=1,nSpecific2
@@ -221,7 +222,5 @@ end do
 !----------------------------------------------------------------------*
 call mma_deallocate(PpS)
 call mma_deallocate(PsphS)
-
-return
 
 end subroutine OverLq

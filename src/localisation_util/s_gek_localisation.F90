@@ -18,6 +18,10 @@
 subroutine S_GEK_localisation(nIter,IterGEK,fsdim,dqdq,dq,UpMeth,nOrb2Loc,nDIIS,HDiag,CMO,nBasis,PA,nAtoms)
 
 use Localisation_globals, only: bias, DispList, FuncList, GradList, inpOptMeth, OptMeth, useFH
+use BLAS_wrappers, only: ddot_
+#ifdef _NOT_USED_
+use BLAS_wrappers, only: dgemm_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -42,7 +46,6 @@ real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR
                               g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
 integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2, nWindow = 20
 real(kind=wp), parameter :: SOFact = 1.0e-4_wp
-real(kind=wp), external :: DDot_
 
 if (nOrb2Loc == 0) call abend() ! Dummy statement
 
@@ -334,8 +337,8 @@ norm_dq = sqrt(DDot_(mdiis,dq_diis,1,dq_diis,1))
 !write(u6,*) norm_dq_NR, norm_dq
 write(u6,*) 'SUB SPACE'
 write(u6,'(A,F12.6,2X,A,F12.3,2x,A,I4)') 'Angle(dq_NR,dq) (deg) =', &
-  acos(dot_product(dq_NR_diis,dq_diis)/(norm_dq_NR*norm_dq))/Pi*180.0_wp,'norm(dq)/norm(dq_NR) = ', &
-  norm_dq/norm_dq_NR,'IterGEK=',IterGEK
+                                         acos(dot_product(dq_NR_diis,dq_diis)/(norm_dq_NR*norm_dq))/Pi*180.0_wp, &
+                                         'norm(dq)/norm(dq_NR) = ',norm_dq/norm_dq_NR,'IterGEK=',IterGEK
 
 call RecPrt('dq(:) before projecting out',' ',dq_diis(:),size(dq_diis),1)
 #endif
@@ -359,7 +362,7 @@ norm_dq_NR = sqrt(DDot_(fsdim,dq_NR,1,dq_NR,1))
 norm_dq = sqrt(DDot_(fsdim,dq,1,dq,1))
 write(u6,*) 'FULL SPACE'
 write(u6,'(A,F12.6,2X,A,F12.3,2x,A,I4)') 'Angle(dq_NR,dq) (deg) =',acos(dot_product(dq_NR,dq)/(norm_dq_NR*norm_dq))/Pi*180.0_wp, &
-  'norm(dq)/norm(dq_NR) = ',norm_dq/norm_dq_NR,'IterGEK=',IterGEK
+                                         'norm(dq)/norm(dq_NR) = ',norm_dq/norm_dq_NR,'IterGEK=',IterGEK
 
 call RecPrt('dq(:) after projecting out',' ',dq,size(dq),1)
 #endif
@@ -434,9 +437,9 @@ subroutine getUtot()
   real(kind=wp), allocatable :: aux_mat(:,:), disp_summed(:), kappa_summed(:,:), Umat_i(:,:), UmatKsum(:,:), UmatProd(:,:), &
                                 xUmatProd(:,:)
 
-! compute product matrix U_1...n = U_1 * ... * U_n
-! -------------------------------------------------
-! look later if this can be done in pipekmezey_iter, to save comp
+  ! compute product matrix U_1...n = U_1 * ... * U_n
+  ! -------------------------------------------------
+  ! look later if this can be done in pipekmezey_iter, to save comp
   call mma_allocate(UmatProd,nOrb2Loc,nOrb2Loc,Label='UmatProd')
   call mma_allocate(aux_mat,nOrb2Loc,nOrb2Loc,Label='aux_mat')
   call mma_allocate(xUmatProd,nOrb2Loc,nOrb2Loc,Label='xUmatProd')
@@ -464,7 +467,7 @@ subroutine getUtot()
 
     xUmatProd(:,:) = UmatProd(:,:)
   end do
-!call RecPrt('U_1...n = ',' ',UmatProd,nOrb2Loc,nOrb2Loc)
+  !call RecPrt('U_1...n = ',' ',UmatProd,nOrb2Loc,nOrb2Loc)
 
   disp_summed(:) = Zero
   UmatKsum(:,:) = Zero
@@ -474,7 +477,7 @@ subroutine getUtot()
   end do
 
   call vec2upper_triag(kappa_summed,nOrb2Loc,disp_summed,fsdim,.true.)
-!call expkap_localisation(kappa_summed,nOrb2Loc,Umat_i,xUmatProd,UmatKsum)
+  !call expkap_localisation(kappa_summed,nOrb2Loc,Umat_i,xUmatProd,UmatKsum)
   call expkap_localisation(kappa_summed,nOrb2Loc,UmatKsum,xUmatProd)
 
   norm = sqrt(DDot_(nOrb2Loc*nOrb2Loc,UmatProd-UmatKsum,1,UmatProd-UmatKsum,1))

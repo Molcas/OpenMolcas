@@ -27,6 +27,7 @@ use Cholesky, only: InfVec, nDimRS, NumCho, timings
 use Cholesky, only: nBas, nSym
 #endif
 use Data_Structures, only: DSBA_Type
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -200,7 +201,7 @@ if (timings) then
   write(u6,CFmt) '-----------------------------------------'
   write(u6,*)
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
-  write(u6,CFmt) 'Fock matrix construction        CPU       WALL   '
+  write(u6,CFmt) 'Fock matrix construction        CPU       WALL'
   write(u6,CFmt) '- - - - - - - - - - - - - - - - - - - - - - - - -'
 
   write(u6,'(2x,A26,2f10.2)') 'READ VECTORS                              ',tread(1),tread(2)
@@ -229,7 +230,5 @@ end if
 #endif
 
 irc = 0
-
-return
 
 end subroutine CHO_FOCK_DFT_RED

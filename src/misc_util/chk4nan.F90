@@ -64,6 +64,4 @@ end if
 
 iErr = iCount
 
-return
-
 end subroutine Chk4NAN

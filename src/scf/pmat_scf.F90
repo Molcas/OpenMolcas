@@ -36,6 +36,7 @@ use RICD_Info, only: Do_DCCD
 use Int_Options, only: Exfac_Int => ExFac, FckNoClmb, PreSch_Int => PreSch, Thize_Int => Thize
 use rctfld_module, only: lRF
 use Integral_interfaces, only: Drv2El_dscf
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp, u6
@@ -51,7 +52,6 @@ logical(kind=iwp) :: Do_DFT, Do_ESPF, First = .true., Found, ltmp1, ltmp2, NonEq
 real(kind=wp), allocatable :: D(:), DnsS(:,:), RFfld(:), Saved(:,:), tVxc(:,:)
 real(kind=wp), allocatable, target :: Aux(:,:), Temp(:,:)
 real(kind=wp), pointer :: pTwoHam(:,:)
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: EFP_On
 
 if (PmTime) call CWTime(xCPM1,xWPM1)
@@ -89,7 +89,7 @@ if (Do_ESPF .or. lRF .or. (KSDFT /= 'SCF') .or. Do_OFemb .or. EFP_On()) then
   ! not being linear or bilinears, the total density is read from
   ! the runfile (as put there by dmat).
 
-  iCharge = int(Tot_Charge)
+  iCharge = int(Tot_Charge,kind=iwp)
   NonEq = .false.
   Do_DFT = .true.
   iDumm = 1
@@ -325,7 +325,7 @@ contains
 
 subroutine Drv2El_dscf_Front_End(Tmp)
 
-  real(kind=wp) :: Tmp(:,:)
+  real(kind=wp), intent(inout) :: Tmp(:,:)
 
   ! while the Drv2El_dscf can't handle UHF in a trivial way this interface has
   ! to be used.

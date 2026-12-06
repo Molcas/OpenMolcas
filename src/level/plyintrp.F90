@@ -99,8 +99,6 @@ if (IDER > 1) then
   C(J+1:NCFT) = Zero
 end if
 
-return
-
 601 format(/' *** Dimensioning ERROR in PLYINTRP :  either   (NCFT=',I2,' > 20)   or   (NCFT=',I2,' > NPT=',I3,')')
 
 end subroutine PLYINTRP

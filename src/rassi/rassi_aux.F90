@@ -21,9 +21,8 @@ integer(kind=iwp) :: ipglob, Level(MxLev) = 0, mTRA, NASHT_Save
 logical(kind=iwp) :: AO_Mode = .false.
 integer(kind=iwp), allocatable :: jDisk_TDM(:,:), JOB_INDEX(:), TocM(:)
 real(kind=wp), allocatable :: CMO1(:), CMO2(:), DMAB(:)
-integer(kind=iwp), parameter :: MULT = 37, NHASH = 997
 
-public :: AO_Mode, CMO1, CMO2, DMAB, iDisk_TDM, ipglob, jDisk_TDM, JOB_INDEX, Level, mTRA, MULT, NASHT_Save, NHASH, TocM
+public :: AO_Mode, CMO1, CMO2, DMAB, iDisk_TDM, ipglob, jDisk_TDM, JOB_INDEX, Level, mTRA, NASHT_Save, TocM
 
 contains
 

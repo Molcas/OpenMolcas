@@ -13,6 +13,7 @@ subroutine LOOP70(C,S,ABIJ,AIBJ,AJBI,A,B,F,IPOF,IPOA,IPOB,MYL,NYL,INDA,INDB,INMY
 
 use mrci_global, only: NSYM, NVIR
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -162,7 +163,5 @@ do IASYM=1,NSYM
   end if
 
 end do
-
-return
 
 end subroutine LOOP70

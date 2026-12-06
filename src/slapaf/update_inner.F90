@@ -32,6 +32,7 @@ subroutine Update_inner(kIter,Beta,Beta_Disp,Step_Trunc,nWndw,mIter,Kriging_Hess
 use Slapaf_Info, only: BMx, Curvilinear, Degen, dqInt, Energy, FindTS, GNrm, GNrm_Threshold, GrdMax, HrmFrq_Show, iInt, iNeg, &
                        iOptC, iOptH, iRow_c, Lambda, Lbl, Mode, nBVec, nDimBC, nFix, nLambda, nStab, qInt, Shift, Smmtrc, StpMax, &
                        TSConstraints, UpMeth
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Five, Ten, Half
 use Definitions, only: wp, iwp
@@ -58,7 +59,6 @@ real(kind=wp), allocatable :: AMat(:), BM(:,:), BVec(:,:), CInt(:), CInt0(:), d2
                               dEdx(:,:), dRdq(:,:,:), du(:), dx(:,:), dy(:), EMtrx(:,:), Energy_L(:), ErrVec(:,:), Hessian(:,:), &
                               Mult(:), R(:,:), RHS(:), Scr1(:), Scr2(:), T(:,:), Tmp(:), Val(:), Value0(:), Wess(:,:), x(:,:)
 character(len=8), allocatable :: Lbl_Tmp(:)
-real(kind=wp), external :: DDot_
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -161,7 +161,7 @@ if (HrmFrq_Show) call GF_on_the_fly(iDo_DipM)
 ! after Kriging microiterations failed to converge
 
 call qpg_darray('TanVec',Found,nRP)
-if (FindTS .and. First_MicroIteration .and. UpMeth(1:3) /= 'RVO') then
+if (FindTS .and. First_MicroIteration .and. (UpMeth(1:3) /= 'RVO')) then
   File1 = 'UDC'
   File2 = 'TSC'
   if (.not. TSConstraints) File2 = ''
@@ -651,7 +651,5 @@ call mma_Deallocate(AMat)
 #ifdef _WARNING_WORKAROUND_
 if (Smmtrc(1,1)) i = nDimBC
 #endif
-
-return
 
 end subroutine Update_inner

@@ -15,6 +15,7 @@ subroutine Backtransform(Heff,Ueff,U0,nState)
 ! Back-transform Heff and Ueff to the basis of the original CASSCF states.
 
 use caspt2_module, only: IFRMS, IFXMS
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -41,7 +42,7 @@ if (IFXMS .or. IFRMS) then
   ! i.e. simply combine the two transf matrices: Ueff = U0 * Ueff
   call mma_allocate(Utmp,Nstate,Nstate,Label='Utmp')
   call dgemm_('N','N',Nstate,Nstate,Nstate,One,U0,Nstate,Ueff,Nstate,Zero,Utmp,Nstate)
-  Ueff = Utmp
+  Ueff(:,:) = Utmp(:,:)
   call mma_deallocate(Utmp)
 
 end if

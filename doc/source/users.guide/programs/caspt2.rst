@@ -245,6 +245,93 @@ Additionally, the SC-NEVPT2 energy is not invariant to rotations within the inac
 and property calculations with degenerate inactive or secondary orbitals may exhibit numerical instability.
 
 .. index::
+   pair: Orbital-free embedding; CASPT2
+   pair: FDET; CASPT2
+
+.. _UG\:sec\:caspt2_ofe:
+
+Orbital-free embedding
+----------------------
+
+With the keyword :kword:`OFEMbedding`, :program:`CASPT2` treats the embedded subsystem A of an orbital-free
+embedding (OFE) calculation in the framework of frozen-density embedding theory (FDET)
+:cite:`Aquilante:2011,Zech:2015`. The embedding potential of the environment B, i.e. the Coulomb potential of
+:math:`\rho_B` and of the nuclei of B and the non-additive kinetic and exchange-correlation potential, is taken
+from the preceding :program:`RASSCF` calculation with :kword:`OFEMbedding` and added, as a fixed one-electron
+potential, to the Hamiltonian of A. The calculation requires Cholesky or RI integrals in all modules
+(:program:`SCF`, :program:`RASSCF` and :program:`CASPT2` stop with an input error otherwise), the runfile of the
+environment, :file:`AUXRFIL`, and a basis set that includes the (ghost) functions of B.
+
+The energies must be interpreted with some care :cite:`Wesolowski:2020`:
+
+* The second-order energy :math:`E_2` is the correlation energy in the fixed embedding potential :math:`v'` of the
+  reference, :math:`E_c^{v'}` of eq 38 of :cite:`Wesolowski:2020`.
+* The :program:`CASPT2` total energies are the reference (eigenvalue-type) energies, which include the linearised
+  interaction with B, plus :math:`E_2`. Their differences, e.g. vertical excitation energies, are meaningful
+  :cite:`Zech:2015`, but they are not FDET total energies.
+* The FDET total energy is obtained only if the reference is a single-root CASSCF converged with
+  :kword:`OFEMbedding`, so that the embedding potential is self-consistent with the reference wave function
+  (stage B in Fig. 1 of :cite:`Wesolowski:2020`). In that case :program:`CASPT2` prints, in its final OFE summary,
+
+  .. math:: E^\text{FDET} \approx E(\text{A+B})_\text{RASSCF} + E_2,
+
+  where :math:`E(\text{A+B})_\text{RASSCF}` is the "Energy (A+B)" of the :program:`RASSCF` OFE summary. The term
+  that depends on the second functional derivative (kernel) of the non-additive energy (last term of eq 38 of
+  :cite:`Wesolowski:2020`) is neglected. For semi-local approximants this term was found to be small
+  :cite:`Wesolowski:2020,Sen:2021`, but users should check that their system belongs to the class of systems
+  for which this has been shown.
+* For a state-averaged reference or a multi-state calculation the embedding potential is that of the average
+  density and no FDET total energy is printed; use energy differences.
+* If the embedding potential is not self-consistent with the reference wave function, i.e. the :program:`RASSCF`
+  calculation used :kword:`CIONly`, or a fixed potential from a reference density of A (a runfile named
+  :file:`PRERFIL`), :program:`CASPT2` prints a warning: only energy differences are meaningful.
+* For an open-shell subsystem A the embedding potential is computed from the spin densities of A and has an
+  :math:`\alpha` and a :math:`\beta` component, :math:`v^\alpha` and :math:`v^\beta`. Since the Hamiltonians of
+  :program:`RASSCF` and :program:`CASPT2` are spin-free, both programs use the spin-averaged potential
+  :math:`\frac12(v^\alpha + v^\beta)`, which becomes the closed-shell potential for :math:`v^\alpha = v^\beta`. The
+  spin-dependent part of the non-additive potential is thereby neglected.
+
+A minimal example (formaldehyde with one water molecule as environment): ::
+
+  * rho_B: water, with the basis of H2CO as ghost functions
+  &GATEWAY
+  coord = h2co.xyz
+  coord = h2o.xyz
+  bsse = 1
+  basis = ANO-RCC-VDZP
+  NoMove
+  Group = NoSym
+  RICD
+  &SEWARD
+  &SCF
+  KSDFT = PBE
+  >> COPY $Project.RunFile AUXRFIL
+
+  * subsystem A: H2CO in the field of rho_B, with the basis of water as ghost functions
+  &GATEWAY
+  coord = h2co.xyz
+  coord = h2o.xyz
+  bsse = 2
+  basis = ANO-RCC-VDZP
+  NoMove
+  Group = NoSym
+  RICD
+  &SEWARD
+  &SCF
+  OFEMbedding
+   ldtf/pbe
+  * converged CASSCF (no CIONly), self-consistent with the embedding potential
+  &RASSCF
+  OFEMbedding
+   ldtf/pbe
+  LumOrb
+  nActEl = 4 0 0
+  Inactive = 6
+  Ras2 = 3
+  &CASPT2
+  OFEMbedding
+
+.. index::
    pair: Dependencies; CASPT2
 
 .. _UG\:sec\:caspt2_dependencies:
@@ -634,6 +721,12 @@ Keywords
   :cite:`Andersson:90,Andersson:92a` and the other original CASPT2 references.
   The three different modifications named G1, G2 and G3 are described in
   :cite:`Andersson:95a`.
+  As in that paper, with G1 the inactive-secondary block of the modified Fock
+  matrix is left out of the zeroth-order Hamiltonian: the first-order cases
+  coupled by this block (VJTU-VJAI, ATVX-BJAT and AIVX-BJAI) are not coupled in
+  :math:`H_0`, also not in the analytic gradients. The CASPT2 density matrix used
+  for the properties is the full expectation value of the first-order wave function.
+  :kword:`G1SEcin` keeps the block.
   Note: from 6.4 it is not recommended to use this keyword but
   stay with the IPEA modified :math:`H_0`, which is default.
 
@@ -642,6 +735,19 @@ Keywords
               <HELP>
               Present choices: G1, G2, G3. Refers to modified Fock matrices
               (See manual). It is better to use the default IPEA shift.
+              </HELP>
+              </KEYWORD>
+
+:kword:`G1SEcin`
+  With :kword:`FOCKtype` G1, keep the inactive-secondary block of the modified
+  Fock matrix in the zeroth-order Hamiltonian, which is then the full projected
+  Fock operator, as for G2 and G3. By default this block is left out, as in
+  :cite:`Andersson:95a`. No effect for other Fock matrices.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="G1SE" APPEAR="G1 inactive-secondary" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: G1SEcin <advanced>
+              <HELP>
+              With FOCKtype G1, keep the inactive-secondary block of the Fock matrix in H0.
               </HELP>
               </KEYWORD>
 
@@ -824,6 +930,112 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`SCHUr`
+  Solve the CASPT2 equations with the BJAI excitations (two inactive
+  orbitals excited into two secondary orbitals, cases H+ and H\ :math:`-`)
+  eliminated exactly by a Schur complement, instead of iterating over them.
+  In the orthonormalized basis the BJAI block of :math:`\hat{H}_0-E_0` is diagonal,
+  so the equations for the remaining excitation cases can be written as
+
+  .. math:: \left(\mathbf{H}_{RR}-\mathbf{H}_{RH}\mathbf{D}_H^{-1}\mathbf{H}_{HR}\right)\mathbf{x}_R
+            =\mathbf{b}_R-\mathbf{H}_{RH}\mathbf{D}_H^{-1}\mathbf{b}_H,\qquad
+            \mathbf{x}_H=\mathbf{D}_H^{-1}\left(\mathbf{b}_H-\mathbf{H}_{HR}\mathbf{x}_R\right)
+
+  which are solved with the same preconditioned conjugate gradient method as the
+  full equations (keywords :kword:`MAXIter` and :kword:`CONVergence` apply).
+  The solution is identical to that of the standard solver, also with
+  :kword:`SHIFt`, :kword:`IMAGinary`, :kword:`SIG1`/:kword:`SIG2`, multistate
+  calculations and analytic gradients, and the residual norm of the reduced
+  equations equals that of the full equations.
+  Each iteration costs one sigma operation, as in the standard solver, but the
+  BJAI part of the vectors is not touched during the iterations. This reduces the
+  data traffic in calculations where the BJAI excitations dominate the size of the
+  first-order wave function, i.e. with many correlated inactive orbitals and a
+  large basis (e.g. transition-metal complexes with large ligands).
+  In analytic gradient calculations the keyword also applies to the lambda
+  equation (the CASPT2 Lagrangian multipliers), which is then solved in the same
+  way; without it both equations are solved with the standard solver.
+  The keyword has no effect with :kword:`MAXIter` = 0.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHUR" APPEAR="Schur-complement solver" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: Schur <advanced>
+              <HELP>
+              Eliminate the BJAI excitations (case H) exactly by a Schur complement
+              and iterate only over the remaining excitation cases.
+              Also used for the lambda equation of analytic gradients.
+              Gives the same result as the standard solver.
+              </HELP>
+              </KEYWORD>
+
+:kword:`SCHDisk`
+  With :kword:`SCHUr`: keep the scratch vector :math:`\mathbf{H}_{HR}\mathbf{p}` of the
+  Schur-complement solver on disk, in the BJAI part of a work vector, even if it would
+  fit in memory. By default it is kept in memory when it fits (serial runs). This
+  keyword is mainly used to test the out-of-core path; the results are identical.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCHDISK" APPEAR="Schur scratch on disk" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: SchDisk <advanced>
+              <HELP>
+              With SCHUr: keep the scratch of the Schur-complement solver on disk
+              instead of in memory (mainly for testing).
+              </HELP>
+              </KEYWORD>
+
+:kword:`HDIRect`
+  With :kword:`SCHUr`: never store the BJAI part (case H) of the right-hand side and of the
+  first-order wave function on disk. Its right-hand side is formed in memory, the BJAI amplitudes
+  :math:`\mathbf{x}_H` are formed in memory after the iterations, and their contributions to the
+  energy, the norm and the variational energy are computed there. In analytic gradient calculations
+  (:kword:`GRDT`) the right-hand side of the lambda equation, the BJAI part of the multipliers
+  :math:`\boldsymbol{\lambda}_H` and of :math:`\mathbf{x}_H+\boldsymbol{\lambda}_H/2` are also kept in
+  memory, and the density and Lagrangian code reads them from there. For multi-state gradients the
+  first pass saves the amplitudes without :math:`\mathbf{x}_H`, and the second pass regenerates it from
+  the other amplitudes. This removes the I/O of the largest
+  excitation case in most calculations. It applies when all of the following hold: :kword:`SCHUr` is
+  given (and not :kword:`SCHDisk`); energies or analytic gradients, also MS-, XMS- and
+  RMS-CASPT2, also with :kword:`DENS` and :kword:`PROP`, and nonadiabatic couplings (:kword:`NAC`); the CASPT2
+  :math:`\hat{H}_0` is used, also with :kword:`MAXIter` = 0 (diagonal CASPT2); PC-/SC-NEVPT2 never runs the Schur
+  solver (:kword:`MAXIter` is 0 with the Dyall :math:`\hat{H}_0`), so :kword:`HDIRect` is not applied there; and two copies
+  (three for gradients and for :kword:`PROP`) of the BJAI amplitudes fit in at most half of the available memory
+  (per process in parallel runs, where the amplitudes are distributed over the processes), and in the limit
+  set by :kword:`HDMAx`. For energies (also MS-, XMS- and RMS-CASPT2, but not with gradients or :kword:`PROP`)
+  with RI/CD integrals and the default right-hand side algorithm (not :kword:`RHSDirect`), case H that does not fit
+  is instead split into chunks (column ranges of its symmetry blocks) that are kept in memory one batch at a time;
+  its right-hand side is then formed again for every pass over case H, which costs some time and the reading of the
+  Cholesky vectors and of the cases coupled to case H, but no disk storage of case H. The smallest chunk is one
+  column; if that does not fit, case H is stored on disk.
+  :kword:`HDIRect` is also ignored with CASPT2-F12 (:kword:`F12` in :program:`GATEWAY`).
+  Otherwise the keyword is ignored, with a message. The results are the same as without it.
+  A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
+  as well, also in a later CASPT2 call that reuses the first pass (another root, or a :kword:`NAC`): if that is not possible
+  (for example less memory, or no :kword:`HDIRect` in the later call), the calculation stops with a message,
+  and has to be rerun without :kword:`HDIRect`.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDIRECT" APPEAR="Case H in memory only" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: HDirect <advanced>
+              <HELP>
+              With SCHUr: never store the BJAI excitations (case H) on disk; their right-hand side
+              and amplitudes are kept in memory (energies, also with properties, and analytic
+              gradients, also multi-state; serial and parallel).
+              </HELP>
+              </KEYWORD>
+
+:kword:`HDMAx`
+  With :kword:`HDIRect`: on the next line, the maximum memory in MB (per process in parallel runs) for the copies of
+  case H that :kword:`HDIRect` keeps in memory. The value must be a positive integer. Without the keyword the limit is
+  half of the available memory. For energies (see :kword:`HDIRect`) case H that does not fit in the limit is split into
+  chunks; for gradients, :kword:`PROP`, and other integrals or right-hand side algorithms, it is stored on disk
+  instead, with a message, as when it does not fit in the available memory.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDMAX" APPEAR="Case H memory limit (MB)" KIND="INT" LEVEL="ADVANCED" MIN_VALUE="1">
+              %%Keyword: HDMax <advanced>
+              <HELP>
+              With HDIRect: maximum memory in MB (per process) for case H in memory; for energies
+              with RI/CD integrals, case H that does not fit is split into chunks, otherwise it is
+              stored on disk.
+              </HELP>
+              </KEYWORD>
+
 :kword:`CONVergence`
   On next line, enter the convergence threshold for the procedure described above.
   The iterative procedure is repeated until the norm of the residual
@@ -978,14 +1190,21 @@ Keywords
               </KEYWORD>
 
 :kword:`OFEMbedding`
-  Adds an Orbital-Free Embedding potential to the Hamiltonian. Available only in combination with Cholesky or RI integral representation.
-  No arguments required. The runfile of the environment subsystem (:file:`AUXRFIL`) must be available.
+  Adds the fixed orbital-free embedding (OFE) potential of the environment, from the preceding :program:`RASSCF`
+  calculation with :kword:`OFEMbedding`, to the Hamiltonian of the embedded subsystem.
+  No arguments required. Requires Cholesky or RI integrals and the runfile of the environment subsystem (:file:`AUXRFIL`).
+  For a meaningful FDET total energy the reference must be a single-root CASSCF converged with :kword:`OFEMbedding`;
+  see :numref:`UG:sec:caspt2_ofe` for the interpretation of the energies.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="OFEMBEDDING" APPEAR="Orbital-free embedding" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: OFEM <advanced>
               <HELP>
-              Adds an Orbital-Free Embedding potential to the Hamiltonian. Available only in combination with Cholesky or RI integral representation.
-              No arguments required. The runfile of the environment subsystem (AUXRFIL) must be available.
+              Adds the fixed orbital-free embedding (OFE) potential of the environment, from the preceding RASSCF
+              calculation with OFEMbedding, to the Hamiltonian of the embedded subsystem.
+              No arguments required. Requires Cholesky or RI integrals and the runfile of the environment subsystem (AUXRFIL).
+              E2 is the correlation energy in the fixed embedding potential. The FDET total energy, E(A+B) of RASSCF + E2
+              (kernel term neglected), is printed only if the reference is a single-root CASSCF converged with OFEMbedding
+              (not CIONLY, no fixed potential from PRERFIL); otherwise use energy differences only.
               </HELP>
               </KEYWORD>
 
@@ -1076,15 +1295,15 @@ Keywords
               </KEYWORD>
 
 :kword:`SCTHreshold`
-  This keyword specifies the threshold for ignoring vanishing denominators in SC-NEVPT2 (default = 1.0d-09).
+  This keyword specifies the threshold for ignoring vanishing denominators in SC-NEVPT2 (default = 1.0d-14).
   If a perturbative energy denominator falls below this threshold, the corresponding contribution is simply neglected.
   Although this threshold can be tightened, excessively tight values will cause the perturbative energy to diverge.
 
-  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCTHRESHOLD" APPEAR="SC_threshold" KIND="REAL" LEVEL="ADVANCED" DEFAULT_VALUE="1.0d-09" MIN_VALUE="0.0">
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SCTHRESHOLD" APPEAR="SC_threshold" KIND="REAL" LEVEL="ADVANCED" DEFAULT_VALUE="1.0d-14" MIN_VALUE="0.0">
               %%Keyword: SC_threshold <advanced>
               <HELP>
               Threshold for vanishing denominators with SC-NEVPT2.
-              Default: 1.0d-09.
+              Default: 1.0d-14.
               </HELP>
               </KEYWORD>
 
@@ -1246,6 +1465,64 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`F12Gamma`
+  The geminal exponent :math:`\gamma` of the CASPT2-F12 correction on the
+  next line; overrides :kword:`F12Gamma` of :program:`GATEWAY` (default 1.0).
+  CASPT2-F12 is done automatically if :kword:`F12` is given in
+  :program:`GATEWAY`: for every state the SF-[2]\ :sub:`R12` correction
+  (exact V with the true 3-RDM and exact geminal-geminal term
+  :math:`\langle\psi_1|F-E_0|\psi_1\rangle`) and the [2]\ :sub:`S` CABS
+  singles correction are added to the CASPT2 energy, and the CASPT2
+  amplitudes are coupled to the geminals (all excitation cases). With
+  :kword:`MULTistate`/:kword:`XMULtistate`/:kword:`RMULtistate` the F12 couplings between the
+  states are added to the effective Hamiltonian, in the Hylleraas form of
+  the diagonal (geminal-Hamiltonian couplings of both states plus the
+  geminal-geminal coupling :math:`\langle\psi_1^I|F-E_0|\psi_1^J\rangle`;
+  projective couplings only with :kword:`F12Cumulant` or
+  :kword:`F12NOThreshold`). Any spin multiplicity. :kword:`FOCKtype` G1, G2
+  and G3 are applied to the F12 Fock operator as well (OBS virtuals and
+  CABS as external orbitals; G1 is used with :kword:`G1SEcin`, i.e. the full
+  Fock operator in :math:`H_0`); the geminal part is not affected by the
+  :kword:`IPEA` shift. An empty (or nearly empty) active orbital makes
+  [2]\ :sub:`S` (like conventional CASPT2) depend on its rotation with the
+  virtual orbitals. Analytic gradients are not available (numerical
+  gradients are used). :kword:`HDIRect` is ignored with F12 (case H stays
+  on disk); :kword:`SCHUr` can be used.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12GAMMA" APPEAR="F12 geminal exponent" KIND="REAL" LEVEL="ADVANCED">
+              %%Keyword: F12Gamma <advanced>
+              <HELP>
+              Geminal exponent of the CASPT2-F12 correction; overrides F12Gamma of GATEWAY.
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12NOThreshold`
+  Natural-orbital truncation of the geminal space: only correlated internal
+  natural orbitals of the state with occupation above the threshold on the
+  next line generate geminals (the RDMs are not truncated). Default 0 (all
+  orbitals). A threshold of about 0.05 removes weakly occupied active
+  orbitals, for which the SP ansatz is poor.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12NOTHRESHOLD" APPEAR="F12 NO truncation threshold" KIND="REAL" DEFAULT_VALUE="0.0" LEVEL="ADVANCED">
+              %%Keyword: F12NOThreshold <advanced>
+              <HELP>
+              Geminals only from correlated natural orbitals with occupation above the threshold (default 0: all).
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12Cumulant`
+  Use the published SF-[2]\ :sub:`R12` approximations (cumulant 3-RDM in V,
+  B0 + X + :math:`\Delta`) instead of the exact V and geminal-geminal
+  terms. For comparison only; for open shells it is in error by several
+  percent of the F12 correction.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="F12CUMULANT" APPEAR="Published SF-[2]R12 V and B" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: F12Cumulant <advanced>
+              <HELP>
+              Published SF-[2]R12 V and B (cumulant approximations) instead of the exact terms.
+              </HELP>
+              </KEYWORD>
+
 The given default values for the keywords
 :kword:`Convergence` and
 :kword:`Thresholds` normally give a second order energy which is correct
@@ -1332,7 +1609,5 @@ Input example for SA-DMRG-CASPT2 with |molcas|--CheMPS2 interface
 .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="RHSD" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
 
 .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="WTHR" KIND="REALS" SIZE="3" LEVEL="UNDOCUMENTED" />
-
-.. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="G1SE" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
 
 .. xmldoc:: </MODULE>

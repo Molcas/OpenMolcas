@@ -26,6 +26,4 @@ call PrgmTranslate(f_Name,RealName,lRealName)
 !write(u6,*) 'DEBUG binopen ',RealName(1:lRealName)
 open(Lu,file=RealName(1:lRealName),form='unformatted')
 
-return
-
 end subroutine molcas_binaryopen_vanilla

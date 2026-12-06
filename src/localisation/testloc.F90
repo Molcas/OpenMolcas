@@ -27,6 +27,7 @@ subroutine TestLoc(irc)
 use Index_Functions, only: nTri_Elem
 use Localisation_globals, only: CMO, LocPAO, MOrig, nBas, nFro, nOrb2Loc, nSym
 use OneDat, only: sNoOri
+use BLAS_wrappers, only: daxpy_, dcopy_, ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -38,9 +39,8 @@ integer(kind=iwp) :: i, iComp, iOpt, ip0, iSyLbl, iSym, j, jrc, kC, kC1, kD, kOf
 real(kind=wp) :: Tol, Tst, xErr, xNrm
 character(len=80) :: Txt
 character(len=8) :: Label
-real(kind=wp), allocatable :: DenC(:), DenX(:), Ddff(:), Oaux(:), Ovlp(:), Scr(:), Umat(:)
+real(kind=wp), allocatable :: Ddff(:), DenC(:), DenX(:), Oaux(:), Ovlp(:), Scr(:), Umat(:)
 character(len=*), parameter :: SecNam = 'TestLoc'
-real(kind=wp), external :: ddot_
 
 call Untested('TestLoc')
 

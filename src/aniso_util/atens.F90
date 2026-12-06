@@ -23,6 +23,7 @@ subroutine atens(moment,d,gtens,maxes,iprint)
 !           iprint = 3 => print for debug
 !-----------------------------------------------------------------------
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Twelve, Half
 use Definitions, only: wp, iwp, u6
@@ -30,17 +31,16 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: d, iprint
 complex(kind=wp), intent(in) :: moment(3,d,d)
-real(kind=wp), intent(out) :: gtens(3)
-real(kind=wp), intent(out) :: maxes(3,3)
+real(kind=wp), intent(out) :: gtens(3), maxes(3,3)
 integer(kind=iwp) :: i, ic1, ic2, info, j
 real(kind=wp) :: A_TENS_TERM(3,3), Det_gtens, diff12, diff23, dnorm, MAIN(3), W(3), Z(3,3), ZR(3,3)
 complex(kind=wp) :: AC_TENS(3,3)
 complex(kind=wp), allocatable :: tmp1(:,:), tmp2(:,:)
-real(kind=wp), external :: dznrm2, FindDetR
+real(kind=wp), external :: FindDetR
 complex(kind=wp), external :: trace
 
 dnorm = Zero
-dnorm = dznrm2(3*d*d,moment,1)
+dnorm = dznrm2_(3*d*d,moment,1)
 
 if (dnorm <= tiny(dnorm)) then
   write(u6,'(A)') 'Norm of the magnetic moment is zero.'
@@ -88,7 +88,7 @@ call DIAG_R2(A_TENS_TERM,3,info,W,Z)
 if (INFO /= 0) return
 if ((w(1) < Zero) .and. (w(2) < Zero) .and. (w(3) < Zero)) then
   write(u6,'(2x,A)') 'ALL EIGENVALUES OF THE A-TENSOR ARE NEGATIVE'
-  write(u6,'(2X,A)') 'THIS IS A VERY UNUSUAL SITUATION. PLEASE CHECK MANUALLY '
+  write(u6,'(2X,A)') 'THIS IS A VERY UNUSUAL SITUATION. PLEASE CHECK MANUALLY'
   write(u6,'(2x,A)') 'THE FOLLOWING PART OF THE PSEUDOSPIN SECTION'
   write(u6,'(2x,A)') 'MUST BE DISREGARDED. THE RESULTS ARE NOT TRUSTABLE.'
   return
@@ -197,7 +197,5 @@ if (iprint >= 2) then
   write(u6,'(A,F18.14,A,3F18.14,1x,A)') ' gZ = ',gtens(3),' | Zm |',(maxes(j,3),j=1,3),'|'
   write(u6,'(2a)') repeat('-',56),'|'
 end if
-
-return
 
 end subroutine atens

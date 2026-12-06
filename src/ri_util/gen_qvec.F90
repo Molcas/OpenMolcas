@@ -19,7 +19,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: nIrrep, nBas_Aux(0:nIrrep-1)
 integer(kind=iwp) :: iAddr, iAddr_, iE, iIrrep, ik, iOff, irc, iS, iSeed, k, kCol, kQm, LinDep, lQm, lScr, Lu_A(0:7), Lu_Q(0:7), &
-                     MaxMem, MaxMem2, mB, Mem_Max, mQm, nA_Diag, nB, nBfn2, nQ_k, nQm, nBas_Copy(0:7)
+                     MaxMem, MaxMem2, mB, Mem_Max, mQm, nA_Diag, nB, nBas_Copy(0:7), nBfn2, nQ_k, nQm
 real(kind=wp) :: a, b, dum(1), ThrQ
 logical(kind=iwp) :: Out_Of_Core
 character(len=6) :: Name_Q
@@ -71,7 +71,7 @@ do iIrrep=0,nIrrep-1
     mQm = MaxMem/2
     a = One
     b = -Two*real(mQm,kind=wp)
-    mB = int(-a*Half+sqrt((a*Half)**2-b))
+    mB = int(-a*Half+sqrt((a*Half)**2-b),kind=iwp)
     kQm = nTri_Elem(mB)
     if (kQm > mQm) then
       call WarningMessage(2,'Error in Gen_QVec')
@@ -182,7 +182,7 @@ call mma_maxDBLE(MaxMem2)
 lScr = min(MaxMem2,nBfn2)
 call mma_allocate(Scr,lScr,Label='Scr')
 
-nBas_Copy(0:nIrrep-1) = nBas_Aux
+nBas_Copy(0:nIrrep-1) = nBas_Aux(:)
 call SORT_Mat(irc,nBas_Aux,nBas_Copy,iDiag,nIrrep,Lu_Q,'Restore',lScr,Scr,dum)
 
 ! Note: after the 'Restore' call to Sort_mat, the Q-matrix is
@@ -195,7 +195,5 @@ call mma_deallocate(iDiag)
 do iIrrep=0,nIrrep-1
   call DaClos(Lu_Q(iIrrep))
 end do
-
-return
 
 end subroutine Gen_QVec

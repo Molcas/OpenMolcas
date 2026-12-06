@@ -11,6 +11,7 @@
 
 subroutine DIAGCT()
 
+use Index_Functions, only: nTri_Elem
 use mrci_global, only: CSPCK, FOCK, IFIRST, INTSY, IRC, ISAB, ISMAX, KBUFF1, NBITM1, NBITM2, NBITM3, NBTRI, NCHN1, NCHN2, NCHN3, &
                        NVIRT
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -64,7 +65,7 @@ call SORT_MRCI(Bufs,Inds,FOCK,FIIJJ,FIJIJ)
 call mma_deallocate(Bufs)
 call mma_deallocate(Inds)
 ! ----------------------------------------------------------------------
-NVT = (NVIRT*(NVIRT+1))/2
+NVT = nTri_Elem(NVIRT)
 NHDIAG = max(NVT,IRC(1))
 call mma_allocate(HDIAG,NHDIAG,label='HDIAG')
 call IIJJ(CSPCK,INTSY,HDIAG,FOCK,FIIJJ,FIJIJ)
@@ -72,7 +73,5 @@ call IJIJ(INTSY,HDIAG,FIJIJ)
 call mma_deallocate(FIIJJ)
 call mma_deallocate(FIJIJ)
 call mma_deallocate(HDIAG)
-
-return
 
 end subroutine DIAGCT

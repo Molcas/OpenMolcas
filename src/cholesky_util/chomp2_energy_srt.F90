@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_Energy_Srt(irc,Delete,EMP2,EOcc,EVir,Wrk,lWrk)
-!
 ! Thomas Bondo Pedersen, Dec. 2004 / Feb. 2005.
 !
 ! Purpose: compute MP2 energy contribution using presorted MO
@@ -22,6 +21,7 @@ use Symmetry_Info, only: Mul
 use Index_Functions, only: iTri
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: ChoAlg, DecoMP2, iMatab, LiMatij, LiT1am, LnOcc, LnT1am, lUnit, nBatch, nMatab, nMP2Vec, nVir, Verbose, Wref
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

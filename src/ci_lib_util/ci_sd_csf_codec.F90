@@ -15,6 +15,7 @@ module CI_SD_CSF_Codec
   use stdalloc, only: mma_allocate, mma_deallocate
   use constants, only: Zero, One
   use sguga, only: SGS, SG_Mk_SDREO
+  use BLAS_wrappers, only: dgemm_
   use Definitions, only: wp, iwp, u6
   use CI_Verify_Options, only: CI_Verify
   implicit none
@@ -61,7 +62,7 @@ contains
                  size(SGS(iState)%SDREO(IRefSm)%List), size(SD)
      call Abend()
   endif
-  if (any(abs(SGS(iState)%SDREO(IRefSm)%List) < 1_iwp) .or. &
+  if (any(abs(SGS(iState)%SDREO(IRefSm)%List) < 1) .or. &
       any(abs(SGS(iState)%SDREO(IRefSm)%List) > size(SD))) then
      write(u6,*) 'SD_CSF_Codec: SDREO List contains an invalid address'
      call Abend()
@@ -84,7 +85,7 @@ contains
   case(SD_TO_CSF)
      do i = 1, size(SD)
         iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%List(i))
-        Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%List(i) > 0_iwp)
+        Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%List(i) > 0)
         SD_Work(i) = Phase * SD(iSD_REO)
      end do
   case default
@@ -150,7 +151,7 @@ contains
   if (Direction == CSF_TO_SD) then
      do i = 1, size(SD)
         iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%List(i))
-        Phase = merge(One,-One, SGS(iState)%SDREO(IRefSm)%List(i) > 0_iwp)
+        Phase = merge(One,-One, SGS(iState)%SDREO(IRefSm)%List(i) > 0)
 
         SD(iSD_REO) = Phase * SD_Work(i)
      end do

@@ -131,6 +131,4 @@ do I=1,INUM
   end do !MSPROJ1
 end do !ISTATE
 
-return
-
 end subroutine SMMAT_MASKED

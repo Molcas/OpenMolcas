@@ -12,7 +12,6 @@
 !***********************************************************************
 
 subroutine ChoMP2_fno_Org(irc,Delete,P_ab,P_ii,EOcc,EVir,Wrk,lWrk)
-!
 !  F. Aquilante, Geneva May 2008  (snick to Pedersen's code)
 
 use Symmetry_Info, only: Mul
@@ -20,6 +19,7 @@ use Index_Functions, only: iTri
 use Cholesky, only: nSym, NumCho
 use ChoMP2, only: ChoAlg, DecoMP2, DeMP2, iFirstS, iMatab, iOcc, iT1am, iVir, LiMatij, LnOcc, LnT1am, lUnit_F, MP2_small, nBatch, &
                   nMatab, nMP2Vec, nOcc, nT1am, nVir, shf
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
 
@@ -36,7 +36,6 @@ integer(kind=iwp) :: i, i0, iAdr, iBat, iBatch, ij, iOpt, iS, iSym, iSyma, iSymb
                      nVaJi, nVec
 real(kind=wp) :: Dnom, xsDnom
 character(len=*), parameter :: SecNam = 'ChoMP2_fno_Org'
-real(kind=wp), external :: ddot_
 
 irc = 0
 

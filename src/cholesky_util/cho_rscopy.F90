@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine CHO_RSCOPY(IRS1,IRS2)
-!
 ! Purpose: copy red. set info from location IRS1 to IRS2.
 !          Special action is taken with INDRED if IRS1=1 so that it
 !          will point as expected for the "current" reduced set.
@@ -20,8 +19,7 @@ use Definitions, only: iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: IRS1, IRS2
-integer(kind=iwp) :: IAB
-integer(kind=iwp) :: MSYM
+integer(kind=iwp) :: IAB, MSYM
 
 MSYM = size(iiBstRSh,1)
 nnBstRSh(:,:,IRS2) = nnBstRSh(:,:,IRS1)

@@ -28,6 +28,7 @@ use rassi_data, only: NBASF, NBST, NTDMZZ
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_SOS_TM
 #endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Half, Pi, auTofs, c_in_au, Debye, gElectron
 use Definitions, only: wp, iwp, u6
@@ -55,7 +56,6 @@ integer(kind=iwp) :: ijSO_, ip_kVector, ip_TMi, ip_TMr, ip_W, nData, nij
 real(kind=wp), allocatable :: Storage(:,:,:,:)
 #endif
 real(kind=wp), parameter :: AFACTOR = Two/c_in_au**3/(auTofs*1.0e-15_wp), AU2REDR = 200.0_wp*Debye, THRSH = 1.0e-10_wp
-real(kind=wp), external :: DDot_
 
 #define _TIME_TMOM_
 #ifdef _TIME_TMOM_
@@ -188,7 +188,7 @@ call IniSew(.false.,nDiff)
 ! the spin-free basis, so we compute them only once and obtain separately
 ! the results for k and -k, given by kPhase
 
-kPhase = [One,-One]
+kPhase(:) = [One,-One]
 if (Do_SK) then
   nQuad = 1
   nVec = nk_Vector
@@ -453,7 +453,7 @@ do iVec=1,nVec
         ! Generate the polarization vector
 
         if (Do_Pol) then
-          pol_Vector(:,iVec_) = e_Vector-DDot_(3,UK,1,e_Vector,1)*UK
+          pol_Vector(:,iVec_) = e_Vector(:)-DDot_(3,UK,1,e_Vector,1)*UK(:)
           rNorm = DDot_(3,pol_Vector(:,iVec_),1,pol_Vector(:,iVec_),1)
           if (rNorm > 1.0e-12_wp) then
             pol_Vector(:,iVec_) = pol_Vector(:,iVec_)/sqrt(rNorm)

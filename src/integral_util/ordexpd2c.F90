@@ -11,6 +11,7 @@
 
 subroutine OrdExpD2C(nExp,Expn,nCntrc,Cff)
 
+use BLAS_wrappers, only: dswap_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -58,7 +59,5 @@ do iCntrc=1,nCntrc-1
   if (kCntrc /= iCntrc) call DSwap_(nExp,Cff(1,iCntrc),1,Cff(1,kCntrc),1)
 end do
 #endif
-
-return
 
 end subroutine OrdExpD2C

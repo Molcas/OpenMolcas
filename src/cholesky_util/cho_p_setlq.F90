@@ -10,7 +10,6 @@
 !***********************************************************************
 
 subroutine Cho_P_SetLQ()
-!
 ! Purpose: set local qualified indices from known global qualified.
 !
 ! The local indices are stored in the Cholesky module:

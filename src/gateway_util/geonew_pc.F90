@@ -28,6 +28,7 @@ subroutine GeoNew_PC()
 
 use RunFile_procedures, only: Get_PC_Coord_New
 use External_Centers, only: nData_XF, XF
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -42,9 +43,7 @@ nAtoms = lbuf/nData_XF
 
 ! Quit if the datafield 'NewGeom' is not available
 
-if (lBuf == 0) then
-  return
-end if
+if (lBuf == 0) return
 
 ! Replace coodinates read in subroutine input
 
@@ -56,7 +55,5 @@ write(u6,*)
 ! Epilogue, end
 
 call mma_deallocate(CN)
-
-return
 
 end subroutine GeoNew_PC

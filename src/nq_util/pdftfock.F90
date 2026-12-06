@@ -19,6 +19,7 @@ subroutine PDFTFock(FI,FA,D1,mGrid,ActMO)
 
 use nq_pdft, only: dEdPiMO, GdEdPiMO, lft, lGGA, MOas
 use nq_Info, only: mIrrep, NASHT, nIsh, nPot1, OffOrb
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp
@@ -30,7 +31,6 @@ real(kind=wp), intent(in) :: D1(NASHT,NASHT), ActMO(NASHT,mGrid)
 integer(kind=iwp) :: iGrid, iIrrep, ik, k
 real(kind=wp) :: TempD1
 real(kind=wp), allocatable :: dEdPiAct(:,:), Fact2(:), SumDX(:,:)
-real(kind=wp), external :: DDot_
 
 ! calculate FI. FI=2*dEdPi*pq*sum_k{kk*Fact1}
 ! TempD1: sum_k{kk}
@@ -52,7 +52,7 @@ if (lft .and. lGGA) then
   ! in which FI_pq=0.5(FI_pq+FI_qp)
   ! However, we do not want the factor of 0.5 for p'qrs part
   ! So we add another copy of GdEdPiMO to pick up the factor of 0.5
-  dEdPiMO(:,:) = dEdPiMO+GdEdPiMO
+  dEdPiMO(:,:) = dEdPiMO(:,:)+GdEdPiMO(:,:)
   ! Also the pqr's part is needed with the help of the following! array
   call mma_allocate(dEdPiAct,NASHT,mGrid,label='dEdPiAct')
   call TransActMO2(dEdPiAct,GdEdPiMO,mGrid)
@@ -90,7 +90,5 @@ if (lft .and. lGGA) then
 end if
 call mma_deallocate(Fact2)
 call mma_deallocate(SumDX)
-
-return
 
 end subroutine PDFTFock

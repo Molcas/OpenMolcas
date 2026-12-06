@@ -20,6 +20,8 @@ subroutine QNR(nInter,nIter,dq,H,g)
 !             December '94                                             *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_, dgemv_
+use LAPACK_wrappers, only: dpotrf_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp
@@ -32,10 +34,9 @@ integer(kind=iwp), intent(in) :: nInter, nIter
 real(kind=wp), intent(inout) :: dq(nInter,nIter)
 real(kind=wp), intent(in) :: H(nInter,nInter), g(nInter,nIter+1)
 integer(kind=iwp) :: Info, k, maxk, recomp
-real(kind=wp) :: alpha, beta, rr, RelThr
+real(kind=wp) :: alpha, beta, RelThr, rr
 real(kind=wp), allocatable :: Ap(:), Lo(:,:), p(:), r(:), y(:), z(:)
 real(kind=wp), parameter :: Thr = 1.0e-20_wp
-real(kind=wp), external :: ddot_
 
 ! Compute a new independent geometry by relaxation of
 ! the gradient vector.
@@ -49,7 +50,7 @@ call mma_allocate(y,nInter)
 dq(:,nIter) = Zero
 
 maxk = max(10,nInter**2)
-recomp = max(50,int(nInter/Ten))
+recomp = max(50,int(nInter/Ten,kind=iwp))
 r(:) = g(:,nIter)
 
 call mma_allocate(Lo,nInter,nInter,label='Lo')
@@ -106,7 +107,5 @@ write(u6,*) 'CG converged in ',Info,' iterations'
 call RecPrt(' H ',' ',H,nInter,nInter)
 call RecPrt(' dq',' ',dq(1,nIter),1,nInter)
 #endif
-
-return
 
 end subroutine QNR

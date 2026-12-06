@@ -12,7 +12,8 @@
 module Sizes_of_Seward
 
 use define_af, only: iTabMx
-use Definitions, only: iwp
+use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 private
@@ -44,8 +45,6 @@ type(Sizes_of_Stuff) :: S
 contains
 
 subroutine Size_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: i
   integer(kind=iwp), allocatable :: iDmp(:)
@@ -92,9 +91,6 @@ subroutine Size_Dmp()
 end subroutine Size_Dmp
 
 subroutine Size_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
 
   integer(kind=iwp) :: i, Len2
   logical(kind=iwp) :: Found

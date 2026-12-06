@@ -14,23 +14,21 @@
 module qcmaquis_info
 
 use stdalloc, only: mma_allocate, mma_deallocate
+use Definitions, only: iwp, u6
 
 implicit none
 
-#ifdef _DMRG_
 private
 
 type qcm_names
   character(len=256), allocatable :: states(:) ! full checkpoint names for every state
 end type
 
-type(qcm_names), allocatable :: qcm_group_names(:)
 character(len=256), allocatable :: qcm_prefixes(:)
+type(qcm_names), allocatable :: qcm_group_names(:)
 ! prefix for the particular group (although redundant but used in the new MPSSI interface)
 
-public :: qcm_group_names
-public :: qcm_prefixes
-public :: qcmaquis_info_init, qcmaquis_info_deinit
+public :: qcm_group_names, qcm_prefixes, qcmaquis_info_deinit, qcmaquis_info_init
 
 ! Private extension to mma interfaces
 
@@ -46,8 +44,6 @@ end interface
 contains
 
 subroutine qcmaquis_info_init(igroup,nstates,tag)
-
-  use Definitions, only: iwp, u6
 
   integer(kind=iwp), intent(in) :: igroup, nstates, tag
 # ifdef _GARBLE_
@@ -70,7 +66,7 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
     call mma_allocate(qcm_prefixes,igroup,label='qcm_prefixes')
   else if (tag == 1) then
     call mma_allocate(qcm_group_names(igroup)%states,nstates,label='qcm_igroup')
-    qcm_group_names(igroup)%states = ''
+    qcm_group_names(igroup)%states(:) = ''
   else if (tag == -1) then
     call mma_allocate(qcm_group_names,igroup,label='qcm_group_names')
 #   ifdef _GARBLE_
@@ -79,7 +75,7 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
     end do
 #   endif
     call mma_allocate(qcm_group_names(igroup)%states,nstates,label='qcm_igroup')
-    qcm_group_names(igroup)%states = ''
+    qcm_group_names(igroup)%states(:) = ''
   else
     write(u6,*) 'unknown tag in qcmaquis_info_init'
     call abend()
@@ -90,9 +86,7 @@ subroutine qcmaquis_info_init(igroup,nstates,tag)
 
 end subroutine qcmaquis_info_init
 
-subroutine qcmaquis_info_deinit
-
-  use Definitions, only: iwp
+subroutine qcmaquis_info_deinit()
 
   integer(kind=iwp) :: i
 
@@ -118,5 +112,4 @@ end subroutine qcmaquis_info_deinit
 #  undef _DIMENSIONS_
 #  undef _DEF_LABEL_
 #undef _TYPE_
-#endif
 end module qcmaquis_info

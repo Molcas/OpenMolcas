@@ -36,17 +36,18 @@ subroutine Drvh1(Grad,Temp,nGrad)
 use PCM_arrays, only: PCM_SQ
 use PCM_alaska, only: DSA_AO, lSA, PCM_SQ_ind
 use NAC, only: isNAC
-use External_Centers, only: nWel, XF, Wel_Info
-use Basis_Info, only: nCnttp, dbsc, ExpB, nBas, r0
+use External_Centers, only: nWel, Wel_Info, XF
+use Basis_Info, only: dbsc, ExpB, nBas, nCnttp, r0
 use Symmetry_Info, only: nIrrep
 #ifdef _NEXTFFIELD_
 use finfld, only: force
 #endif
-use Index_Functions, only: nTri_Elem1
+use Index_Functions, only: nTri_Elem, nTri_Elem1, nTri3_Elem1
 use Grd_interface, only: grd_kernel, grd_mem
 use rctfld_module, only: lLangevin, lMax, lRF, nTS, PCM
 use Disp, only: HF_Force
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -60,9 +61,9 @@ integer(kind=iwp) :: i, iComp, iCOSMO, iIrrep, iMltpl, iPrint, iRout, iWel, ix, 
 integer(kind=iwp) :: ii
 #endif
 real(kind=wp) :: Fact, TCpu1, TCpu2, TWall1, TWall2
+logical(kind=iwp) :: DiffOp, lECP, lFAIEMP, lPP
 character(len=80) :: Label
 character(len=8) :: Method
-logical(kind=iwp) :: DiffOp, lECP, lFAIEMP, lPP
 integer(kind=iwp), allocatable :: lOper(:), lOperf(:)
 real(kind=wp), allocatable :: Coor(:,:), Coorf(:,:), D_Var(:), Fock(:), TempPCM(:)
 procedure(grd_kernel) :: COSGrd, FragPGrd, KneGrd, M1Grd, M2Grd, NAGrd, OvrGrd, PCMGrd, PPGrd, PrjGrd, RFGrd, SROGrd, WelGrd, XFdGrd
@@ -87,8 +88,8 @@ call StatusLine('Alaska: ','Computing 1-electron gradients')
 nFock = 0
 nDens = 0
 do iIrrep=0,nIrrep-1
-  nFock = nFock+nBas(iIrrep)*(nBas(iIrrep)+1)/2
-  nDens = nDens+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  nFock = nFock+nTri_Elem(nBas(iIrrep))
+  nDens = nDens+nTri_Elem(nBas(iIrrep))
 end do
 lECP = .false.
 lPP = .false.
@@ -115,7 +116,7 @@ ii = 1
 do iIrrep=0,nIrrep-1
   write(Label,*) 'symmetry block',iIrrep
   call TriPrt(Label,' ',D_Var(ii),nBas(iIrrep))
-  ii = ii+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+  ii = ii+nTri_Elem(nBas(iIrrep))
 end do
 #endif
 
@@ -131,7 +132,7 @@ if (.not. HF_Force) then
   do iIrrep=0,nIrrep-1
     write(Label,*) 'symmetry block',iIrrep
     call TriPrt(Label,' ',Fock(ii),nBas(iIrrep))
-    ii = ii+nBas(iIrrep)*(nBas(iIrrep)+1)/2
+    ii = ii+nTri_Elem(nBas(iIrrep))
   end do
 # endif
 end if
@@ -308,7 +309,7 @@ if (.not. HF_Force) then
     ! The Kirkwood model
 
     nOrdOpf = lMax
-    nCompf = (lMax+1)*(lMax+2)*(lMax+3)/6
+    nCompf = nTri3_Elem1(lMax)
     call mma_allocate(lOperf,nCompf,Label='lOperf')
 
     ! Store permutation symmetry of components of the EF
@@ -448,6 +449,5 @@ if (.not. HF_Force) call mma_deallocate(Fock)
 call mma_deallocate(D_Var)
 
 call CWTime(TCpu2,TWall2)
-return
 
 end subroutine Drvh1

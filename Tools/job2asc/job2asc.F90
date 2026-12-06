@@ -14,6 +14,7 @@ program JOB2ASC
 ! convert JOBIPH to a formatted file FMTIPH
 ! with some additional explanation.
 
+use Index_Functions, only: nTri_Elem
 use rasscf_global, only: BName, Header, IADR15, iPT2, iRoot, lRoots, NACPAR, NACPR2, nConf, NORBT, nRoots, NTOT3, PotNuc, Title, &
                          Weight
 use rasscf_files, only: jobiph
@@ -27,7 +28,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp) :: FMTIPH, I, IAD15, ISYM, LSYM, NASHT, NFOCK, nHeader, nName, nTitle
 logical(kind=iwp) :: Found
-real(kind=wp), allocatable :: ADR1(:), ADR2(:), ADR(:)
+real(kind=wp), allocatable :: ADR(:), ADR1(:), ADR2(:)
 integer(kind=iwp), external :: isFreeUnit
 
 call IniMem()
@@ -48,7 +49,7 @@ call MOLCAS_OPEN(FMTIPH,'FMTIPH')
 
 IAD15 = 0
 call IDAFILE(JOBIPH,2,IADR15,30,IAD15)
-write(FMTIPH,*) 'print out of IADR15: '
+write(FMTIPH,*) 'print out of IADR15:'
 write(FMTIPH,'(15I10)') IADR15(1:30)
 
 nName = (LenIn+8)*mxOrb
@@ -116,11 +117,11 @@ do ISYM=1,NSYM
   NTOT2 = NTOT2+nBas(ISYM)**2
   NASHT = NASHT+nASh(ISYM)
   nOrb(iSym) = nBas(iSym)-nFro(iSym)-nDel(iSym)
-  NTOT3 = NTOT3+nOrb(iSym)*(nOrb(iSym)+1)/2
+  NTOT3 = NTOT3+nTri_Elem(nOrb(iSym))
   NFOCK = NFOCK+(nISh(ISYM)+nASh(ISYM))**2
 end do
-NACPAR = NASHT*(NASHT+1)/2
-NACPR2 = NACPAR*(NACPAR+1)/2
+NACPAR = nTri_Elem(NASHT)
+NACPR2 = nTri_Elem(NACPAR)
 
 write(FMTIPH,*) 'basis function labels and type'
 write(FMTIPH,300) BName(1:NTOT)

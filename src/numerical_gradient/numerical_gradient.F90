@@ -23,24 +23,25 @@ use Para_Info, only: King
 #endif
 use spool, only: disable_spool, LuWr
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight, Twelve, OneHalf, Angstrom, auTokcalmol
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-real(kind=wp) :: Dsp, EMinus, EMinus2, Energy_Ref, EPlus, EPlus2, FX(3), Grada, Gradb, rDeg, rDelta, rDum(1), rMax, rTest, Sgn, &
-                 TempX, TempY, TempZ, x, x0, y, y0, z, z0
 integer(kind=iwp) :: error, i, iAt, iAtom, ibla, iBlabla, iChxyz, iCoor, iCoSet(0:7,0:7), id_Tsk, iData, iDisp, iDispXYZ(3), iEm, &
                      iEp, ii, iMlt, iOper(0:7), iOption, iPL, iPL_Save, IPotFl, iQMChg, iR, iRank, iRC, irlxroot1, irlxroot2, &
                      iRoot, iSave, ITkQMMM, ixyz, j, jStab(0:7), LuWr_save, MaxDCR, mDisp, mInt, MltOrd, nAll, nAtMM, nAtoms, &
                      nCList, nDisp, nDisp2, nGNew, nGrad, nIrrep, nLambda, nMult, nPtDisp, nRoots, nStab, nSym, rc
+real(kind=wp) :: Dsp, EMinus, EMinus2, Energy_Ref, EPlus, EPlus2, FX(3), Grada, Gradb, rDeg, rDelta, rDum(1), rMax, rTest, Sgn, &
+                 TempX, TempY, TempZ, x, x0, y, y0, z, z0
 logical(kind=iwp) :: DispX, DispY, DispZ, Do_ESPF, Do_FFPT, DoDirect, DoFirst, DoTinker, DynExtPot, Exists, External_Coor_List, &
                      Found, Is_Roots_Set, KeepOld, NMCart, StandAlone
 character(len=LenIn) :: Namei
 character(len=180) :: Line
 character(len=10) :: ESPFKey
-character(len=8) :: Method, DisplacedMethod
+character(len=8) :: Method
 integer(kind=iwp), allocatable :: IsMM(:)
 real(kind=wp), allocatable :: AllC(:,:), BMtrx(:,:), C(:,:), Coor(:,:), Deg(:,:), Disp(:), Energies_Ref(:), EnergyArray(:,:), &
                               GNew(:), Grad(:), GradArray(:,:), Mltp(:), MMGrd(:,:), OldGrads(:,:), Tmp(:,:), Tmp2(:), TMtrx(:,:), &
@@ -51,8 +52,8 @@ integer(kind=iwp), external :: iChAtm, iDeg, iPrintLevel, IsFreeUnit, Read_Grad
 logical(kind=iwp), external :: Reduce_Prt
 character(len=180), external :: Get_Ln
 #if defined (_MOLCAS_MPP_) && ! defined (_GA_)
-character(len=80) :: SSTMNGR
 integer(kind=iwp) :: SSTMODE
+character(len=80) :: SSTMNGR
 #endif
 
 #include "warnings.h"
@@ -135,7 +136,7 @@ call F_Inquire('ESPF.DATA',Exists)
 if (Exists) then
   IPotFl = IsFreeUnit(15)
   call Molcas_Open(IPotFl,'ESPF.DATA')
-  Line = ' '
+  Line = ''
   do while (index(Line,'ENDOFESPF') == 0)
     Line = Get_Ln(IPotFl)
     if (index(Line,'TINKER') /= 0) then
@@ -175,7 +176,7 @@ if (DoTinker) then
     MMGrd(:,:) = Zero
     ITkQMMM = IsFreeUnit(15)
     call Molcas_Open(ITkQMMM,'QMMM')
-    Line = ' '
+    Line = ''
     do while (index(Line,'TheEnd') == 0)
       Line = Get_Ln(ITkQMMM)
       if (index(Line,'MMGradient') /= 0) then
@@ -235,8 +236,8 @@ if ((Method(5:7) == 'SCF') .or. &
     (Method(1:6) == 'GASSCF') .or. &
     (Method(1:6) == 'CASPT2') .or. &
     (Method(1:5) == 'MBPT2') .or. &
-    (Method == 'UMP2    ') .or. &
-    (Method == 'ROMP2   ') .or. &
+    (Method(1:4) == 'UMP2') .or. &
+    (Method(1:5) == 'ROMP2') .or. &
     (Method(1:5) == 'CCSDT') .or. &
     (Method(1:4) == 'CHCC') .or. &
     (Method(1:6) == 'MCPDFT') .or. &
@@ -440,9 +441,7 @@ if (iPL >= 2) then
   write(LuWr,*) 'Number of internal degrees            ',nDisp
   write(LuWr,*) 'Number of constraints                 ',nLambda
   write(LuWr,*) 'Number of displacements               ',nDisp*nPtDisp
-  if ((nAtMM /= 0) .and. DoTinker .and. (.not. DoDirect)) then
-    write(LuWr,*) 'Number of MM degrees (analytical grad)',nAtMM*3
-  end if
+  if ((nAtMM /= 0) .and. DoTinker .and. (.not. DoDirect)) write(LuWr,*) 'Number of MM degrees (analytical grad)',nAtMM*3
   write(LuWr,*) 'Effective number of displacements     ',nPtDisp*(nDisp-nLambda-3*nAtMM)
   write(LuWr,*) 'Relative displacements                ',rDelta
   write(LuWr,*)
@@ -454,7 +453,7 @@ end if
 if (iPL >= 3) then
 # ifdef _HIDE_
   write(LuWr,'(1x,A)') '---------------------------------------------'
-  write(LuWr,'(1x,A)') '               X           Y           Z     '
+  write(LuWr,'(1x,A)') '               X           Y           Z'
   write(LuWr,'(1x,A)') '---------------------------------------------'
   do iAtom=1,nAtoms
     TempX = Disp(3*(iAtom-1)+1)
@@ -623,7 +622,7 @@ do
   if ((Method(5:7) == 'SCF') .or. &
       (Method(1:6) == 'KS-DFT') .or. &
       (Method(1:5) == 'MBPT2') .or. &
-      (Method == 'UMP2    ') .or. &
+      (Method(1:4) == 'UMP2') .or. &
       (Method(1:4) == 'CHCC') .or. &
       (Method(1:4) == 'CHT3')) then
     call StartLight('scf')
@@ -641,7 +640,7 @@ do
   else if ((Method(1:6) == 'RASSCF') .or. &
            (Method(1:6) == 'GASSCF') .or. &
            (Method(1:6) == 'CASSCF') .or. &
-           (Method == 'ROMP2   ') .or. &
+           (Method(1:5) == 'ROMP2') .or. &
            (Method(1:6) == 'MCPDFT') .or. &
            (Method(1:6) == 'MSPDFT') .or. &
            (Method(1:6) == 'CASPT2') .or. &
@@ -672,22 +671,7 @@ do
   ! UMP2 and ROMP2 use the MBPT2 module and MBPT2INP.  The open-shell
   ! reference must be regenerated at every displacement before MBPT2 is
   ! called: UHF-SCF for UMP2, determinant RASSCF/CASSCF for ROMP2.
-  if ((Method(1:5) == 'MBPT2') .or. (Method == 'UMP2    ') .or. (Method == 'ROMP2   ')) then
-    if (Method == 'UMP2    ') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if (DisplacedMethod /= 'UHF-SCF ') then
-        write(LuWr,*) 'Numerical_Gradient: UMP2 requires UHF-SCF at every displacement.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
-    else if (Method == 'ROMP2   ') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if ((DisplacedMethod /= 'RASSCF  ') .and. (DisplacedMethod /= 'CASSCF  ')) then
-        write(LuWr,*) 'Numerical_Gradient: ROMP2 requires determinant RASSCF at every displacement.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
-    end if
+  if ((Method(1:5) == 'MBPT2') .or. (Method(1:4) == 'UMP2') .or. (Method(1:5) == 'ROMP2')) then
     call StartLight('mbpt2')
     call init_run_use()
     call Disable_Spool()
@@ -697,21 +681,6 @@ do
       write(LuWr,*) 'MBPT2 returned with return code, rc = ',iReturn
       write(LuWr,*) 'for the perturbation iDisp = ',iDisp
       call Abend()
-    end if
-    if (Method == 'UMP2    ') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if (DisplacedMethod /= 'UMP2    ') then
-        write(LuWr,*) 'Numerical_Gradient: displaced MBPT2 did not produce a UMP2 energy.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
-    else if (Method == 'ROMP2   ') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if (DisplacedMethod /= 'ROMP2   ') then
-        write(LuWr,*) 'Numerical_Gradient: displaced MBPT2 did not produce a ROMP2 energy.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
     end if
   end if
 
@@ -841,7 +810,7 @@ call mma_deallocate(XYZ)
 !***********************************************************************
 !                                                                      *
 ! Flush the output from the other nodes.
-!
+
 do iRank=1,nProcs-1
   call GASync()
   if (iRank == MyRank) then
@@ -1002,7 +971,7 @@ end do
 !***********************************************************************
 !                                                                      *
 !     Compute the gradient in Cartesian coordinates
-!
+
 call mma_allocate(Tmp2,nDisp,Label='Tmp2')
 call mma_allocate(Tmp,3,nAtoms,Label='Tmp')
 do iR=1,nRoots
@@ -1100,8 +1069,6 @@ if ((Method(1:6) == 'CASSCF') .or. &
     call Put_iScalar('NumGradRoot',irlxroot2)
   end if
 end if
-
-return
 
 200 format(A,I4,A,I4,A)
 

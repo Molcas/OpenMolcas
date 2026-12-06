@@ -12,6 +12,7 @@
 subroutine Cho_ov_Loc(irc,Thrs,nSym,nBas,nFro,nIsh,nAsh,nSsh,CMO,SMAT,iD_vir)
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -56,9 +57,9 @@ do iSym=1,nSym
     call GetDens_Localisation(Dens,C%SB(iSym)%A2,nBas(iSym),nOcc)
     if (nOcc+nSsh(iSym) < nBas(iSym)) then  ! nDel > 0
       write(u6,*) ' ******************************************'
-      write(u6,*) ' Cho_ov_Loc found Deleted orbitals in your '
-      write(u6,*) ' original MOs. She cannot properly handle  '
-      write(u6,*) ' this situation. The program may crash !! '
+      write(u6,*) ' Cho_ov_Loc found Deleted orbitals in your'
+      write(u6,*) ' original MOs. She cannot properly handle'
+      write(u6,*) ' this situation. The program may crash !!'
       write(u6,*) ' ******************************************'
     end if
     ! compute -DS
@@ -85,7 +86,5 @@ call mma_deallocate(Dens)
 call mma_deallocate(D2)
 call Deallocate_DT(C)
 call Deallocate_DT(S)
-
-return
 
 end subroutine Cho_ov_Loc

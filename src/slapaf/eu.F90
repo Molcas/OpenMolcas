@@ -46,6 +46,7 @@ subroutine EU(dq,dg,gi,H,nH)
 !     mi    :  Used varii                (real)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -62,7 +63,6 @@ real(kind=wp), intent(inout) :: H(nH,nH)
 integer(kind=iwp) :: i, ij, j
 real(kind=wp) :: lim, WorkR
 real(kind=wp), allocatable :: E(:,:), Eval(:), EVec(:,:), f(:), M(:,:), p(:), u(:), v(:), WorkM(:,:), WorkV(:)
-real(kind=wp), external :: ddot_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ii
 real(kind=wp) :: de, mi
@@ -265,7 +265,5 @@ call mma_deallocate(EVec)
 call mma_deallocate(E)
 call mma_deallocate(WorkM)
 call mma_deallocate(M)
-
-return
 
 end subroutine EU

@@ -20,6 +20,4 @@ character(len=*), parameter :: Label = 'GeoNewPC'
 
 call Put_dArray(Label,Coord,7*nAtoms)
 
-return
-
 end subroutine Put_PC_Coord_New

@@ -34,6 +34,4 @@ do u=1,no
   end do
 end do
 
-return
-
 end subroutine MkV_T18

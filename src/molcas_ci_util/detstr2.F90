@@ -24,6 +24,7 @@ subroutine DETSTR2(IDET,IASTR,IBSTR,NEL,NAEL,NBEL,ISGN,IWORK,IPRINT)
 ! INDICATES BETA ORBITAL.
 ! FIND CORRESPONDING ALPHA STRING AND BETA STRING
 
+use Index_Functions, only: nTri_Elem
 use Definitions, only: iwp, u6
 
 implicit none
@@ -44,7 +45,7 @@ do IBEL=1,NBEL
   IBSTR(IBEL) = -IWORK(NBEL+1-IBEL)
 end do
 ! SIGN CHANGE FOR SWITCH OF BETA ORBITALS
-IEXPO = (NBEL*NBEL+NBEL)/2
+IEXPO = nTri_Elem(NBEL)
 ISGN = ISGN*(-1)**IEXPO
 
 if (IPRINT > 30) then
@@ -56,7 +57,5 @@ if (IPRINT > 30) then
   call IWRTMA(IBSTR,1,NBEL,1,NBEL)
   write(u6,*) ' ISGN FOR SWITCH ',ISGN
 end if
-
-return
 
 end subroutine DETSTR2

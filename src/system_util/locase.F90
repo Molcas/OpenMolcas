@@ -29,8 +29,8 @@ implicit none
 character(len=*), intent(inout) :: string
 integer(kind=iwp), save :: ifset = 0, itab(0:255)
 integer(kind=iwp) :: i, ii
-character(len=*), parameter :: up = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', &
-                               lw = 'abcdefghijklmnopqrstuvwxyz'
+character(len=*), parameter :: lw = 'abcdefghijklmnopqrstuvwxyz', &
+                               up = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 if (ifset == 0) then
   ifset = 1
@@ -47,7 +47,5 @@ do ii=1,len(string)
   i = ichar(string(ii:ii))
   string(ii:ii) = char(itab(i))
 end do
-
-return
 
 end subroutine LoCase

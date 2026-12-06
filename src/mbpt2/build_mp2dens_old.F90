@@ -13,8 +13,10 @@ subroutine Build_Mp2Dens_Old(TriDens,Density,CMO,mSym,nOrbAll,Diagonalize)
 
 #include "intent.fh"
 
+use Index_Functions, only: nTri_Elem
 use Data_Structures, only: DSBA_Type
 use cOrbInf, only: nDel, nFro, nOcc, nOrb
+use BLAS_wrappers, only: dcopy_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -25,8 +27,8 @@ use Definitions, only: u6
 implicit none
 real(kind=wp), intent(_OUT_) :: TriDens(*)
 type(DSBA_Type), intent(in) :: Density
-integer(kind=iwp), intent(in) :: mSym, nOrbAll(8)
 real(kind=wp), intent(in) :: CMO(*)
+integer(kind=iwp), intent(in) :: mSym, nOrbAll(8)
 logical(kind=iwp), intent(in) :: Diagonalize
 integer(kind=iwp) :: i, idx, ipSymLin(8), ipSymRec(8), ipSymTri(8), iSym, iUHF, j, lRecTot, LuMP2, nOrbAllMax, nOrbAllTot
 character(len=30) :: Note
@@ -48,9 +50,9 @@ end do
 ! allocated and set to zero
 call mma_allocate(AORecBlock,nOrbAllMax**2,label='AORecBlock')
 call mma_allocate(TmpRecBlock,nOrbAllMax**2,label='TmpRecBlock')
-call mma_allocate(AOTriBlock,nOrbAllMax*(nOrbAllMax+1)/2,label='AOTriBlock')
+call mma_allocate(AOTriBlock,nTri_Elem(nOrbAllMax),label='AOTriBlock')
 if (Diagonalize) then
-  call mma_allocate(MOTriBlock,nOrbAllMax*(nOrbAllMax+1)/2,label='MOTriBlock')
+  call mma_allocate(MOTriBlock,nTri_Elem(nOrbAllMax),label='MOTriBlock')
   call mma_allocate(EigenVecBlock,nOrbAllMax**2,label='EigenVecBlock')
   call mma_allocate(EigenValBlock,nOrbAllMax,label='EigenValBlock')
   call mma_allocate(EigenVecTot,lRecTot,label='EigenVectors')
@@ -68,7 +70,7 @@ ipSymRec(1) = 0
 ipSymTri(1) = 1
 ipSymLin(1) = 0
 do iSym=2,8
-  ipSymTri(iSym) = ipSymTri(iSym-1)+(nOrbAll(iSym-1))*(nOrbAll(iSym-1)+1)/2
+  ipSymTri(iSym) = ipSymTri(iSym-1)+nTri_Elem(nOrbAll(iSym-1))
   ipSymRec(iSym) = ipSymRec(iSym-1)+(nOrbAll(iSym-1))**2
   ipSymLin(iSym) = ipSymLin(iSym-1)+(nOrbAll(iSym-1))
 end do
@@ -94,7 +96,7 @@ do iSym=1,mSym
                 nOrbAll(iSym),Zero,AORecBlock,nOrbAll(iSym))
     !call RecPrt('AODens:','(20F8.5)',AORecBlock,nOrb(iSym),nOrb(iSym))
     call Fold_Mat(1,nOrbAll(iSym),AORecBlock,AOTriBlock)
-    call dcopy_(nOrbAll(iSym)*(nOrbAll(iSym)+1)/2,AOTriBlock,1,TriDens(ipSymTri(iSym)),1)
+    call dcopy_(nTri_Elem(nOrbAll(iSym)),AOTriBlock,1,TriDens(ipSymTri(iSym)),1)
 
     if (Diagonalize) then
       ! Make a normal folded matrix
@@ -110,7 +112,7 @@ do iSym=1,mSym
       call NIDiag(MOTriBlock,EigenVecBlock,nOrbAll(iSym),nOrbAll(iSym))
 
       do i=1,nOrbAll(iSym)
-        EigenValBlock(i) = MOTriBlock(i*(i+1)/2)
+        EigenValBlock(i) = MOTriBlock(nTri_Elem(i))
       end do
 
       call SortEig(EigenValBlock,EigenVecBlock,nOrbAll(iSym),nOrbAll(iSym),-1,.false.)
@@ -169,7 +171,5 @@ if (Diagonalize) then
   call mma_deallocate(Energies)
   call mma_deallocate(IndT)
 end if
-
-return
 
 end subroutine Build_Mp2Dens_Old

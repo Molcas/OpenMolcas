@@ -12,6 +12,7 @@
 subroutine DiagMtrx_x(H,nH,iNeg)
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -73,7 +74,5 @@ call mma_deallocate(HU)
 call mma_deallocate(Diag)
 call mma_deallocate(EVec)
 call mma_deallocate(EVal)
-
-return
 
 end subroutine DiagMtrx_x

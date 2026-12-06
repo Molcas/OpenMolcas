@@ -17,6 +17,7 @@ subroutine MFIJ(ICASE,JSY,INDX,C,S,FC,A,B,FK,DBK,W,THET,ENP,EPP,NII)
 use cpf_global, only: IDENS, IRC, IREF0, IROW, ITER, IV0, LSYM, Lu_25, Lu_CIGuga, NNS, NORBT, NVIR
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: One, Two, Half
 use Definitions, only: wp, iwp
 
@@ -31,7 +32,6 @@ integer(kind=iwp) :: IADD10, IADD25, IC1, IC2, ICHK, IIN, IK, ILEN, IND, INDA, I
                      NS1L
 real(kind=wp) :: COPI, ENPQ, FACS, FACW, FACWA, FACWB, TERM
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 IK = 0 ! dummy initialize
 NOB2 = IROW(NORBT+1)
@@ -130,8 +130,6 @@ end if
 !if (DENS == 1) write(u6,876) (FC(I),I=1,NOB2)
 call MAI(JSY,INDX,C,S,FC,C,A,B,FK,DBK,W,THET,ENP,EPP,NII,0)
 if (ITER /= 1) call MAB(ICASE,JSY,INDX,C,S,FC,A,B,FK,W,THET,ENP,NII)
-
-return
 
 !876 format(1X,'FIJ',5F12.6)
 

@@ -13,6 +13,7 @@ subroutine GF_Harmonic_Frequencies(G,GInv,Tmp1,Tmp2,EVec,EVal,RedM,iNeg,nX,nDoF)
 
 use Slapaf_Info, only: Degen, dMass, Smmtrc
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_, dgemm_
 use Constants, only: Zero, One, autocm, uToau
 use Definitions, only: wp, iwp
 
@@ -24,7 +25,6 @@ real(kind=wp), intent(inout) :: Tmp2(nX**2)
 integer(kind=iwp), intent(out) :: iNeg
 integer(kind=iwp) :: i, iHarm, iiT, iX, jHarm, jj, jX
 real(kind=wp) :: r2, rlow, rmDen, rmNum, temp, Test_i, Test_j, tmp
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************
@@ -149,6 +149,5 @@ call RecPrt('Normal Coordinates',' ',EVec,nDoF,nDoF)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine GF_Harmonic_Frequencies

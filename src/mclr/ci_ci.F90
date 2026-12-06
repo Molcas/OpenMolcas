@@ -13,17 +13,17 @@ subroutine Ci_Ci(ipcid,ips2)
 
 use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipin, W
-use MCLR_Data, only: INT2, FIMO
+use MCLR_Data, only: FIMO, INT2
 use MCLR_procedures, only: CISigma_sa
 use input_mclr, only: ERASSCF, NCSF, nRoots, PotNuc, rIn_Ene, Weight
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: ipCID, ipS2
 integer(kind=iwp) :: i, n
 real(kind=wp) :: EC, rDum(1)
+integer(kind=iwp), parameter :: iState = 1
 
 call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FIMO,size(FIMO),Int2,size(Int2),rDum,1,ipCId,ips2,.true.)
 call ipin(ipCId)

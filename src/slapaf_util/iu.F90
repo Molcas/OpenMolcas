@@ -23,6 +23,4 @@ do i=0,nStab-1
   iU = ibset(iU,iStab(i))
 end do
 
-return
-
 end function iU

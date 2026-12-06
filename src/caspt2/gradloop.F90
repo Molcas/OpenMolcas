@@ -19,14 +19,13 @@ subroutine GradLoop(Heff,Ueff,H0,U0,H0Sav,nState)
 ! below (by calling SavGradParams)
 
 use PrintLevel, only: USUAL, VERBOSE
-use EQSOLV, only: iRHS, iVecC, iVecC2, iVecR, iVecW, iVecX
 use caspt2_global, only: do_grad, IDSAVGRD, iPrGlb, iStpGrd
 use caspt2_module, only: CPUDIA, CPUEIG, CPUFG3, CPUFMB, CPUGIN, CPUGRD, CPUINT, CPULCS, CPUNAD, CPUOVL, CPUPCG, CPUPRP, CPUPT2, &
-                         CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, Energy, IfChol, IfDens, IfDW, IfMSCoup, IfProp, &
-                         IfRMS, IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, PT2Method, TIODIA, TIOEIG, TIOFG3, TIOFMB, &
-                         TIOGIN, TIOGRD, TIOINT, TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, &
-                         TIOSGM, TIOSIN, TIOVEC
-use SC_NEVPT2, only: Do_FIC
+                         CPURHS, CPUSBM, CPUSCA, CPUSER, CPUSGM, CPUSIN, CPUVEC, Energy, IfChol, IfDW, IfMSCoup, IfProp, IfRMS, &
+                         IfXMS, iRlxRoot, jState, mState, nGroup, nGroupState, PT2Method, TIODIA, TIOEIG, TIOFG3, TIOFMB, TIOGIN, &
+                         TIOGRD, TIOINT, TIOLCS, TIONAD, TIOOVL, TIOPCG, TIOPRP, TIOPT2, TIORHS, TIOSBM, TIOSCA, TIOSER, TIOSGM, &
+                         TIOSIN, TIOVEC
+use Schur_Solver, only: Schur_DirectH_End
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -104,20 +103,6 @@ stateloop2: do IGROUP=1,NGROUP
     TIOPT2 = TIOTF12-TIOTF11
 
     ! Orbitals, properties:
-    ! if the dens keyword is used, need accurate density and
-    ! for that the serial LUSOLV file is needed, in that case copy
-    ! the distributed LURHS() to LUSOLV here.
-    if (IFDENS .and. (.not. do_grad)) then
-      if (do_FIC) then
-        call PCOLLVEC(IRHS,0)
-        call PCOLLVEC(IVECX,0)
-        call PCOLLVEC(IVECR,0)
-        call PCOLLVEC(IVECC,1)
-        call PCOLLVEC(IVECC2,1)
-        call PCOLLVEC(IVECW,1)
-      end if
-    end if
-
     if (IFPROP .or. (do_grad .and. ((IRLXroot == MSTATE(JSTATE)) .or. IFMSCOUP))) then
 
       call PRPCTL(0,UEFF,U0,nState)
@@ -129,6 +114,8 @@ stateloop2: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
+    ! End of direct case H for the state (after DENS)
+    call Schur_DirectH_End()
 
     call TIMING(CPTF13,CPE,TIOTF13,TIOE)
     CPUPRP = CPTF13-CPTF12
@@ -174,8 +161,8 @@ subroutine Iter_Timing()
     write(u6,*)
     write(u6,'(A,I6)') '  CASPT2 TIMING INFO FOR STATE ',MSTATE(JSTATE)
     write(u6,*)
-    write(u6,'(A)') '                         cpu time  (s)  wall time (s) '
-    write(u6,'(A)') '                         -------------  ------------- '
+    write(u6,'(A)') '                         cpu time  (s)  wall time (s)'
+    write(u6,'(A)') '                         -------------  -------------'
     write(u6,*)
     write(u6,'(A,2F14.2)') '  Group initialization  ',CPUGIN,TIOGIN
     write(u6,'(A,2F14.2)') '  - Fock matrix build   ',CPUFMB,TIOFMB

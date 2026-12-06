@@ -16,8 +16,8 @@ use Definitions, only: iwp
 implicit none
 character(len=*), intent(in) :: prgnam
 integer(kind=iwp), intent(inout) :: nDiff
-character(len=16) :: pgnm_local
 logical(kind=iwp) :: DoRys
+character(len=16) :: pgnm_local
 
 pgnm_local = prgnam
 call locase(pgnm_local)
@@ -31,7 +31,5 @@ select case (pgnm_local)
     DoRys = .false.
     call inisew(DoRys,ndiff)
 end select
-
-return
 
 end subroutine inisewm

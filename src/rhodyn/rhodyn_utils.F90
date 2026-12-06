@@ -23,6 +23,7 @@ use linalg_mod, only: mult
 use linalg_mod, only: abort_
 #endif
 use wigner_util, only: w3j
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, cZero
 use Definitions, only: wp, iwp, u6
@@ -69,7 +70,7 @@ subroutine removeLineAndColumnZ(a,remLCarray)
 
   complex(kind=wp), allocatable, intent(inout) :: a(:,:)
   integer(kind=iwp), intent(in) :: remLCarray(:)
-  integer(kind=iwp) :: i, j, l, m, n, k
+  integer(kind=iwp) :: i, j, k, l, m, n
   complex(kind=wp), allocatable :: b(:)
   logical(kind=iwp), allocatable :: mask(:,:)
 
@@ -107,7 +108,7 @@ subroutine removeLineAndColumnR(a,remLCarray)
 
   real(kind=wp), allocatable, intent(inout) :: a(:,:)
   integer(kind=iwp), intent(in) :: remLCarray(:)
-  integer(kind=iwp) :: i, j, l, m, n, k
+  integer(kind=iwp) :: i, j, k, l, m, n
   real(kind=wp), allocatable :: b(:)
   logical(kind=iwp), allocatable :: mask(:,:)
 
@@ -145,7 +146,7 @@ subroutine removeColumnZ(a,remCarray)
 
   complex(kind=wp), allocatable, intent(inout) :: a(:,:)
   integer(kind=iwp), intent(in) :: remCarray(:)
-  integer(kind=iwp) :: j, l, m, n, k
+  integer(kind=iwp) :: j, k, l, m, n
   complex(kind=wp), allocatable :: b(:)
   logical(kind=iwp), allocatable :: mask(:,:)
 
@@ -181,7 +182,7 @@ subroutine removeColumnR(a,remCarray)
 
   real(kind=wp), allocatable, intent(inout) :: a(:,:)
   integer(kind=iwp), intent(in) :: remCarray(:)
-  integer(kind=iwp) :: j, l, m, n, k
+  integer(kind=iwp) :: j, k, l, m, n
   real(kind=wp), allocatable :: b(:)
   logical(kind=iwp), allocatable :: mask(:,:)
 
@@ -220,8 +221,8 @@ subroutine transformZ(a,u,b,order)
   complex(kind=wp), intent(out) :: b(:,:)
   logical(kind=iwp), intent(in), optional :: order
   integer(kind=iwp) :: m, n
-  complex(kind=wp), allocatable :: temp(:,:)
   logical(kind=iwp) :: order_
+  complex(kind=wp), allocatable :: temp(:,:)
 
   if (present(order)) then
     order_ = order
@@ -254,8 +255,8 @@ subroutine transformR(a,u,b,order)
   real(kind=wp), intent(out) :: b(:,:)
   logical(kind=iwp), intent(in), optional :: order
   integer(kind=iwp) :: m, n
-  real(kind=wp), allocatable :: temp(:,:)
   logical(kind=iwp) :: order_
+  real(kind=wp), allocatable :: temp(:,:)
 
   if (present(order)) then
     order_ = order
@@ -285,7 +286,7 @@ subroutine sortci(N1,A,WR,C,print_level)
   real(kind=wp), intent(inout) :: A(N1,N1)
   real(kind=wp), intent(out) :: WR(N1), C(N1,N1)
   integer(kind=iwp) :: INFO, k, l, LWORK
-  real(kind=wp), allocatable :: diag(:,:), B(:,:), WORK(:)
+  real(kind=wp), allocatable :: B(:,:), diag(:,:), WORK(:)
 
   if (print_level > 3) then
     call mma_allocate(B,N1,N1,label='B')
@@ -334,11 +335,11 @@ subroutine compare_matrices(A,B,n,header,thrs)
       cycle
     else
       AB_equal = .false.
-      write(u6,*) "error in",i
+      write(u6,*) 'error in',i
       exit
     end if
   end do
-  if (AB_equal) write(u6,*) "matrices are equal"
+  if (AB_equal) write(u6,*) 'matrices are equal'
   call dashes()
 
 end subroutine compare_matrices
@@ -350,7 +351,7 @@ subroutine ITO(n,k,q,spins,projs,T)
   real(kind=wp), intent(in) :: spins(n), projs(n)
   real(kind=wp), intent(out) :: T(n,n)
   integer(kind=iwp) :: i, j
-  real(kind=wp) :: s1, s2, m1, m2, fact
+  real(kind=wp) :: fact, m1, m2, s1, s2
 
   do i=1,n
     do j=1,n
@@ -359,7 +360,7 @@ subroutine ITO(n,k,q,spins,projs,T)
       m1 = projs(i)
       m2 = projs(j)
       fact = sqrt(real((2*k+1),kind=wp))
-      if (mod(int(s1-m1),2) == 1) fact = -fact
+      if (mod(int(s1-m1,kind=iwp),2) == 1) fact = -fact
       T(i,j) = fact*W3J(s1,real(k,kind=wp),s2,-m1,real(q,kind=wp),m2)
     end do
   end do
@@ -373,10 +374,10 @@ subroutine WERDM(rho,n_so,n_sf,k,q,spins,projs,so_sf,RED)
   complex(kind=wp), intent(in) :: rho(n_so,n_so)
   real(kind=wp), intent(in) :: spins(n_so), projs(n_so)
   complex(kind=wp), intent(out) :: RED(n_sf,n_sf)
-  integer(kind=iwp) :: i, j, ii, jj
+  integer(kind=iwp) :: i, ii, j, jj
   real(kind=wp) :: T(n_so,n_so)
 
-  RED = cZero
+  RED(:,:) = cZero
   ! calculate matrix of ITO
   call ITO(n_so,k,q,spins,projs,T)
   do i=1,n_so
@@ -399,10 +400,10 @@ subroutine WERDM_back(RED,n_so,n_sf,len_sph,k_ranks,q_proj,spins,projs,so_sf,rho
   complex(kind=wp), intent(in) :: RED(len_sph,n_sf,n_sf)
   real(kind=wp), intent(in) :: spins(n_so), projs(n_so)
   complex(kind=wp), intent(out) :: rho_back(n_so,n_so)
-  integer(kind=iwp) :: i, j, ii, jj, k, q, l
+  integer(kind=iwp) :: i, ii, j, jj, k, l, q
   real(kind=wp) :: T(n_so,n_so)
 
-  rho_back = cZero
+  rho_back(:,:) = cZero
   do l=1,len_sph
     k = k_ranks(l)
     q = q_proj(l)
@@ -428,10 +429,10 @@ subroutine WERSO(vso,n_so,n_sf,so_sf,spins,projs,redvso)
   complex(kind=wp), intent(in) :: vso(n_so,n_so)
   real(kind=wp), intent(in) :: spins(n_so), projs(n_so)
   complex(kind=wp), intent(out) :: redvso(n_sf,n_sf,3)
-  real(kind=wp) :: s1, s2, m1, m2, threejsymb
-  integer(kind=iwp) :: i, j, ii, jj, m
+  integer(kind=iwp) :: i, ii, j, jj, m
+  real(kind=wp) :: m1, m2, s1, s2, threejsymb
 
-  redvso = cZero
+  redvso(:,:,:) = cZero
   do i=1,n_so
     do j=1,n_so
       s1 = spins(i)
@@ -451,9 +452,9 @@ subroutine WERSO(vso,n_so,n_sf,so_sf,spins,projs,redvso)
           !  write(u6,*) 'i,j   = ', i,j
           !  write(u6,*) 'm     = ', m+1
           !  write(u6,*) 's1,s2 = ', s1,s2
-          !  write(u6,*) 'now = ', (-1)**(nint(s1-m1+m-1))*vso(i,j)/sqrt(Three)/threejsymb
+          !  write(u6,*) 'now = ', (-1)**nint(s1-m1+m-1,kind=iwp)*vso(i,j)/sqrt(Three)/threejsymb
           !end if
-          redvso(ii,jj,m+1) = (-1)**(nint(s1-m1+m-1))*vso(i,j)/sqrt(Three)/threejsymb
+          redvso(ii,jj,m+1) = (-1)**nint(s1-m1+m-1,kind=iwp)*vso(i,j)/sqrt(Three)/threejsymb
         end if
       end do
     end do
@@ -469,10 +470,10 @@ subroutine WERSO_back(redvso,n_so,n_sf,so_sf,spins,projs,vso)
   complex(kind=wp), intent(in) :: redvso(n_sf,n_sf,3)
   real(kind=wp), intent(in) :: spins(n_so), projs(n_so)
   complex(kind=wp), intent(out) :: vso(n_so,n_so)
-  real(kind=wp) :: s1, s2, m1, m2
-  integer(kind=iwp) :: i, j, ii, jj, m
+  integer(kind=iwp) :: i, ii, j, jj, m
+  real(kind=wp) :: m1, m2, s1, s2
 
-  vso = cZero
+  vso(:,:) = cZero
   do i=1,n_so
     do j=1,n_so
       s1 = spins(i)
@@ -483,7 +484,7 @@ subroutine WERSO_back(redvso,n_so,n_sf,so_sf,spins,projs,vso)
       ii = so_sf(i)
       jj = so_sf(j)
       do m=0,2,1
-        vso(i,j) = vso(i,j)+(-1)**(nint(s1-m1+m-1))*sqrt(Three)*W3J(s1,One,s2,-m1,real((m-1),kind=wp),m2)*redvso(ii,jj,m+1)
+        vso(i,j) = vso(i,j)+(-1)**nint(s1-m1+m-1,kind=iwp)*sqrt(Three)*W3J(s1,One,s2,-m1,real((m-1),kind=wp),m2)*redvso(ii,jj,m+1)
       end do
     end do
   end do
@@ -514,8 +515,8 @@ subroutine check_hermicity(A,n,A_name,thrs)
   complex(kind=wp), intent(in) :: A(n,n)
   character(len=*), intent(in) :: A_name
   real(kind=wp), intent(in) :: thrs
-  real(kind=wp) :: abserror, diff
   integer(kind=iwp) :: i, j
+  real(kind=wp) :: abserror, diff
 
   abserror = Zero
   do i=1,n
@@ -543,7 +544,7 @@ function get_kq_order(k_prime,q_prime)
   do while (k <= k_prime)
     do q=-k,k,1
       get_kq_order = get_kq_order+1
-      if (q == q_prime .and. k == k_prime) return
+      if ((q == q_prime) .and. (k == k_prime)) return
     end do
     k = k+1
   end do

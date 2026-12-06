@@ -59,6 +59,7 @@ subroutine sumoverab(wrk,wrksize,lunt2o1,lunt2o2,lunt2o3,nabstack,posabstack)
 ! nprocab - number of nodes chosen for 'sumoverab' part
 ! idab    - array of id's of these nodes
 
+use Index_Functions, only: nTri_Elem
 use ccsd_global, only: fullprint, h1, h2, h3, h4, idab, m1, m2, m3, m4, maxproc, mmul, n, nprocab, nsym, nva, nvb, r1, r2, r3, r4, &
                        r5, r6, t11, t12, t21, t22, t23, v1, v2, v3, v4
 use Para_Info, only: MyRank
@@ -93,7 +94,7 @@ nab = 0
 do syma=1,nsym
   do symb=1,syma
     if (syma == symb) then
-      nab = nab+(nvb(syma)*(nvb(syma)+1))/2
+      nab = nab+nTri_Elem(nvb(syma))
     else
       nab = nab+nvb(syma)*nvb(symb)
     end if
@@ -567,7 +568,5 @@ end do outer
 
 !IV. close lunab
 call filemanager(3,lunab,rc)
-
-return
 
 end subroutine sumoverab

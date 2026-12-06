@@ -34,7 +34,9 @@ subroutine Exp_Schur(N,X,maxtheta)
 !#define _USE_LAPACK_
 #ifdef _USE_LAPACK_
 use sorting_funcs, only: geq_r
+use LAPACK_wrappers, only: dgees_
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -97,7 +99,7 @@ do while (i <= N)
   end if
   if (pair) then
     theta = sign(sqrt(-X(i+1,i)*X(i,i+1)),X(i,i+1))
-    maxtheta = max(maxtheta, abs(theta))
+    maxtheta = max(maxtheta,abs(theta))
     c = cos(theta)
     s = sin(theta)
     tmp(:,i) = c*vs(:,i)-s*vs(:,i+1)
@@ -122,7 +124,7 @@ call mma_allocate(vs,N,N,label='vs')
 
 ! Since dgemm does not work in-place, and we want
 ! the result in-place, there must be a copy at some point
-vs(:,:) = X
+vs(:,:) = X(:,:)
 call schur_skew(N,vs,work,info)
 if (info /= 0) call abend()
 
@@ -132,7 +134,7 @@ i = 1
 do while (i <= N)
   theta = work(i)
   if ((i < N) .and. (abs(theta) > thrs)) then
-    maxtheta = max(maxtheta, abs(theta))
+    maxtheta = max(maxtheta,abs(theta))
     c = cos(theta)
     s = sin(theta)
     tmp(:,i) = c*vs(:,i)-s*vs(:,i+1)
