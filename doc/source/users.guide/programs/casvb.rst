@@ -51,7 +51,9 @@ Dependencies
 ------------
 
 The :program:`CASVB` program needs the :file:`JOBIPH` file from a :program:`RASSCF` calculation,
-and in addition also the :file:`ONEINT` and :file:`ORDINT` files from :program:`SEWARD`.
+and in addition also the :file:`ONEINT` file and the two-electron integrals from :program:`SEWARD`:
+the :file:`ORDINT` file, or the Cholesky or RI vectors. The active-space integrals are computed
+as in :program:`RASSCF`, so :program:`CASVB` can be used with conventional, Cholesky and RI integrals.
 
 .. index::
    pair: Files; CASVB

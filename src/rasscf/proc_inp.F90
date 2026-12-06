@@ -273,10 +273,6 @@ else
     end if
     if (DBG) write(u6,*) ' so Call CVBInp_CVB.'
     call cvbinp_rvb(1,LUInput)
-    if (DoCholesky) then
-      call WarningMessage(2,'CASVB cannot do Cholesky or RI/DF.')
-      call Quit(_RC_INPUT_ERROR_)
-    end if
     if (DBG) write(u6,*) ' Set IfVB=1.'
     ifvb = 1
     if (DBG) write(u6,*) ' Asked for CASVB calc.'
@@ -3783,19 +3779,19 @@ else
   call Put_iArray('nAsh',nAsh,nSym)
   call Put_iScalar('Multiplicity',ISPIN)
 
-  ! Initialize Cholesky information if requested
-  if (DoCholesky) then
-    call Cho_X_init(irc,ChFracMem)
-    if (irc /= 0) then
-      call Error(4)
-      return
-    end if
-  end if
-
   ! ====================================================================
 
 end if
 !PAM Jump here in case of CASVB (IFVB == 2)
+
+! Initialize Cholesky information if requested (also for CASVB: its integral transformation needs it)
+if (DoCholesky) then
+  call Cho_X_init(irc,ChFracMem)
+  if (irc /= 0) then
+    call Error(4)
+    return
+  end if
+end if
 if (DBG) write(u6,*) ' After IFVB CONTINUE.'
 
 !PAM July 2007 Check in case of CI restart:
