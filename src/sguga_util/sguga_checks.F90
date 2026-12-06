@@ -1744,4 +1744,68 @@ contains
 
 end subroutine SG_Test_EpqErs_Ref
 
+!> Check of SG_ap_Psi (iStateCI -> iStateS, level p, CI symmetry ISYCI,
+!> Dagger as there) against the determinant expansions of the CSFs: the
+!> columns of the first nMax CSFs of iStateCI (unit vectors) are compared
+!> with <I|a~_{p,q}|J>, q = S(N-1) - S(N), of all CSFs of the symmetry of
+!> Sigma. Dev: the largest deviation; nNZ: the number of nonzero elements.
+subroutine SG_Check_ap_Psi(iStateCI,iStateS,p,ISYCI,Dagger,nMax,Dev,nNZ)
+
+  integer(kind=iwp), intent(in) :: iStateCI, iStateS, p, ISYCI, nMax
+  logical(kind=iwp), intent(in) :: Dagger
+  real(kind=wp), intent(out) :: Dev
+  integer(kind=iwp), intent(out) :: nNZ
+  integer(kind=iwp) :: I, ISYS, J, nCI, nDI, nDJ, nLev, nS, q2
+  real(kind=wp) :: Ref
+  integer(kind=iwp), allocatable :: AI(:), AJ(:), BI(:), BJ(:), Step(:)
+  real(kind=wp), allocatable :: C(:), CI_(:), CJ(:), S(:)
+
+  Dev = Zero
+  nNZ = 0
+  nLev = SGS(iStateCI)%nLev
+  ISYS = Mul(SGS(iStateCI)%ISm(p),ISYCI)
+  nCI = CIS(iStateCI)%NCSF(ISYCI)
+  nS = CIS(iStateS)%NCSF(ISYS)
+  if ((nCI == 0) .or. (nS == 0)) return
+  ! q2 = 2q = 2 (S of the N-1 state - S of the N state)
+  if (Dagger) then
+    q2 = SGS(iStateCI)%iSpin-SGS(iStateS)%iSpin
+  else
+    q2 = SGS(iStateS)%iSpin-SGS(iStateCI)%iSpin
+  end if
+  call mma_allocate(Step,nLev,Label='Step')
+  call mma_allocate(C,nCI,Label='C')
+  call mma_allocate(S,nS,Label='S')
+  do J=1,min(nCI,nMax)
+    C(:) = Zero
+    C(J) = One
+    S(:) = Zero
+    call SG_ap_Psi(iStateCI,iStateS,p,One,ISYCI,C,S,Dagger)
+    call SG_CSF_StepVec(SGS(iStateCI),CIS(iStateCI),ISYCI,J,Step)
+    call CSF_Det_Expand(nLev,Step,nDJ,AJ,BJ,CJ)
+    do I=1,nS
+      call SG_CSF_StepVec(SGS(iStateS),CIS(iStateS),ISYS,I,Step)
+      call CSF_Det_Expand(nLev,Step,nDI,AI,BI,CI_)
+      if (Dagger) then
+        ! <I(N)|(a~)^+|J(N-1)> = <J|a~|I>
+        Ref = Det_Ann_MatEl(nDJ,AJ,BJ,CJ,nDI,AI,BI,CI_,p,q2)
+      else
+        Ref = Det_Ann_MatEl(nDI,AI,BI,CI_,nDJ,AJ,BJ,CJ,p,q2)
+      end if
+      if (abs(Ref) > 1.0e-12_wp) nNZ = nNZ+1
+      Dev = max(Dev,abs(S(I)-Ref))
+      call mma_deallocate(AI)
+      call mma_deallocate(BI)
+      call mma_deallocate(CI_)
+    end do
+    call mma_deallocate(AJ)
+    call mma_deallocate(BJ)
+    call mma_deallocate(CJ)
+  end do
+  call mma_deallocate(Step)
+  call mma_deallocate(C)
+  call mma_deallocate(S)
+
+end subroutine SG_Check_ap_Psi
+
 end module SGUGA_Checks

@@ -63,13 +63,13 @@ subroutine SYG2SGU(IMODE,iState,LSYM,ICNFTAB,ISPNTAB,CIOLD,CINEW,IPGLOB)
     ! index as function of the MAW sum.
 
     ! Inspect the top row of the DRT to find NACTEL and spin:
-    NLEV = SGS%DRT(1,1)
+    NLEV = SGS%DRT(SGS%IHead,1)
     if (NLEV > MXLEV) then
       write(u6,*) ' SYG2SGU: error: number of levels exceeds MXLEV'
       write(u6,'(1X,2(A,I4))') ' NLEV = ',NLEV,' MXLEV = ',MXLEV
       call AbEnd()
     end if
-    NACTEL = SGS%DRT(1,2)
+    NACTEL = SGS%DRT(SGS%IHead,2)
 
     ! Now a good bound on MINOP, the minimum number of open
     ! shells, would be MLTPLC-1. This is the best bound, and it

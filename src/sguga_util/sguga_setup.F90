@@ -13,7 +13,8 @@
 !***********************************************************************
 
 !#define _DEBUGPRINT_
-! Initialization of a SGUGA state (SG_Init, SG_Mk_SDREO).
+! Initialization of a SGUGA state (SG_Init, SG_Mk_SDREO), and of states
+! that share one graph (SG_Init_Group, SG_Free_Group).
 ! (Default public, as SGUGA_Core; the interface is the module SGUGA.)
 module SGUGA_Setup
 
@@ -36,11 +37,21 @@ subroutine SG_Init(iState,nSym,nActEl,iSpin, &
   integer(kind=iwp), optional, intent(in) :: xLevel(MxLev), xL2Act(MxLev), &
                                              xnLev, xNSM(MxLev), xnRasMx(nRsPrt)
 
-  type(TRStruct) :: TRS
-
   call SG_Init_Light(iState,nSym,nActEl,iSpin, &
                      nRas,nRasEl,nRsPrt, &
                      xLevel,xL2Act,xnLev,xNSM,xnRasMx=xnRasMx)
+
+  call SG_Make_Tables(iState)
+
+end subroutine SG_Init
+
+!> The tables of state iState beyond its graph and walks (SG_Init_Light):
+!> arc weights, segment and coupling tables, the configuration-determinant
+!> coefficients.
+subroutine SG_Make_Tables(iState)
+
+  integer(kind=iwp), intent(in) :: iState
+  type(TRStruct) :: TRS
 
 ! DECIDE MIDLEV AND CALCULATE MODIFIED ARC WEIGHT TABLE.
 
@@ -80,7 +91,181 @@ subroutine SG_Init(iState,nSym,nActEl,iSpin, &
     call Mk_CDC(SGS(iState))
   end if
 
-end subroutine SG_Init
+end subroutine SG_Make_Tables
+
+!> Set up state iState as a member of the group iGroup: all states of a
+!> group are walks of one graph, with one head per (nActEl, iSpin) in use
+!> (states with the same N and S share a head). The first state defines the
+!> orbital space of the group (the arguments as for SG_Init); a state with a
+!> new head extends the graph, and the graphs of all states of the group are
+!> rebuilt with their persistent vertex order and midlevel, so the CSF order
+!> of a state does not change while it exists (the first state of a group
+!> has the order of its graph alone). Full: also the tables of SG_Init.
+subroutine SG_Init_Group(iState,iGroup,Full,nSym,nActEl,iSpin, &
+                         nRas,nRasEl,nRsPrt, &
+                         xNLEV,xNSM,xLevel,xL2Act,xnRasMx)
+
+  integer(kind=iwp), intent(in) :: iState, iGroup, nSym, nActEl, iSpin
+  logical(kind=iwp), intent(in) :: Full
+  integer(kind=iwp), intent(in) :: nRsPrt, nRas(MxSym,nRsPrt), nRasEl(nRsPrt)
+  integer(kind=iwp), intent(in) :: xNLEV, xNSM(MxLev)
+  integer(kind=iwp), optional, intent(in) :: xLevel(MxLev), xL2Act(MxLev), xnRasMx(nRsPrt)
+  integer(kind=iwp) :: i, L2Act(MxLev), Level(MxLev), nRasMx(nRsPrt)
+  logical(kind=iwp) :: Same
+
+  if ((iGroup < 1) .or. (iGroup > SG_MxState) .or. (iState < 1) .or. (iState > SG_MxState)) then
+    write(u6,*) 'SG_Init_Group: illegal state or group',iState,iGroup
+    call Abend()
+  end if
+  if (State_is_used(iState)) then
+    write(u6,*) 'SG_Init_Group: State is already initiated',iState
+    call Abend()
+  end if
+  Level(:) = [(i,i=1,MxLev)]
+  L2Act(:) = [(i,i=1,MxLev)]
+  if (present(xLevel)) Level(:) = xLevel(:)
+  if (present(xL2Act)) L2Act(:) = xL2Act(:)
+  nRasMx(:) = -1
+  if (present(xnRasMx)) nRasMx(:) = xnRasMx(:)
+
+  associate(G => SGG(iGroup))
+    if (G%nHead == 0) then
+      ! the first state: the orbital space of the group
+      G%nSym = nSym
+      G%nLev = xNLEV
+      G%nRsPrt = nRsPrt
+      G%nRas(:,:) = 0
+      G%nRas(:,1:nRsPrt) = nRas(:,:)
+      G%nRasEl(:) = 0
+      G%nRasEl(1:nRsPrt) = nRasEl(:)
+      G%nRasMx(:) = -1
+      G%nRasMx(1:nRsPrt) = nRasMx(:)
+      G%Level(:) = Level(:)
+      G%L2Act(:) = L2Act(:)
+      G%NSM(:) = 0
+      G%NSM(1:xNLEV) = xNSM(1:xNLEV)
+      G%MidLev = 0
+    else
+      Same = (G%nSym == nSym) .and. (G%nLev == xNLEV) .and. (G%nRsPrt == nRsPrt)
+      if (Same) Same = all(G%nRas(:,1:nRsPrt) == nRas(:,:)) .and. all(G%nRasEl(1:nRsPrt) == nRasEl(:)) .and. &
+                       all(G%nRasMx(1:nRsPrt) == nRasMx(:)) .and. all(G%NSM(1:xNLEV) == xNSM(1:xNLEV)) .and. &
+                       all(G%Level(1:xNLEV) == Level(1:xNLEV)) .and. all(G%L2Act(1:xNLEV) == L2Act(1:xNLEV))
+      if (.not. Same) then
+        write(u6,*) 'SG_Init_Group: state',iState,' does not have the orbital space of group',iGroup
+        call Abend()
+      end if
+    end if
+    ! the head of the state (a new one at the end)
+    if (Group_Head(iGroup,nActEl,iSpin) == 0) then
+      G%nHead = G%nHead+1
+      G%HeadEl(G%nHead) = nActEl
+      G%HeadSpin(G%nHead) = iSpin
+    end if
+  end associate
+
+  SG_Grp(iState) = iGroup
+  SG_Grp_Full(iState) = Full
+  SG_Grp_El(iState) = nActEl
+  SG_Grp_Spin(iState) = iSpin
+  call Group_Rebuild(iGroup)
+
+end subroutine SG_Init_Group
+
+!> Free state iState of a group. A head that no other state of the group
+!> uses is removed and the graphs of the other states are rebuilt (their
+!> CSF order does not change); the last state frees the group.
+subroutine SG_Free_Group(iState)
+
+  integer(kind=iwp), intent(in) :: iState
+  integer(kind=iwp) :: iGroup, iH, jS
+  logical(kind=iwp) :: Used
+
+  iGroup = SG_Grp(iState)
+  if (iGroup == 0) then
+    write(u6,*) 'SG_Free_Group: state',iState,' is not in a group'
+    call Abend()
+  end if
+  SG_Grp_Busy = .true.
+  call SG_Free(iState)
+  SG_Grp_Busy = .false.
+  SG_Grp(iState) = 0
+  SG_Grp_Full(iState) = .false.
+
+  associate(G => SGG(iGroup))
+    ! remove the head if no other state of the group uses it
+    iH = Group_Head(iGroup,SG_Grp_El(iState),SG_Grp_Spin(iState))
+    Used = .false.
+    do jS=1,SG_MxState
+      if (SG_Grp(jS) /= iGroup) cycle
+      if ((SG_Grp_El(jS) == SG_Grp_El(iState)) .and. (SG_Grp_Spin(jS) == SG_Grp_Spin(iState))) Used = .true.
+    end do
+    if ((iH > 0) .and. (.not. Used)) then
+      G%HeadEl(iH:G%nHead-1) = G%HeadEl(iH+1:G%nHead)
+      G%HeadSpin(iH:G%nHead-1) = G%HeadSpin(iH+1:G%nHead)
+      G%nHead = G%nHead-1
+    end if
+    SG_Grp_El(iState) = 0
+    SG_Grp_Spin(iState) = 0
+    if (.not. any(SG_Grp(:) == iGroup)) then
+      ! the last state: free the group
+      G%nHead = 0
+      G%MidLev = 0
+      call mma_deallocate(G%VOrd,safe='*')
+      return
+    end if
+  end associate
+
+  call Group_Rebuild(iGroup)
+
+end subroutine SG_Free_Group
+
+!> The index of the head (nEl, iSpin) of group iGroup (0: none).
+function Group_Head(iGroup,nEl,iSpin) result(iH)
+  integer(kind=iwp), intent(in) :: iGroup, nEl, iSpin
+  integer(kind=iwp) :: iH
+  integer(kind=iwp) :: jH
+  iH = 0
+  do jH=1,SGG(iGroup)%nHead
+    if ((SGG(iGroup)%HeadEl(jH) == nEl) .and. (SGG(iGroup)%HeadSpin(jH) == iSpin)) iH = jH
+  end do
+end function Group_Head
+
+!> Rebuild the graphs and walks (and the tables, for Full states) of all
+!> states of group iGroup with its present heads, keeping its midlevel and
+!> vertex order (the first build of a group sets both).
+subroutine Group_Rebuild(iGroup)
+  integer(kind=iwp), intent(in) :: iGroup
+  integer(kind=iwp) :: jS, iH
+
+  SG_Grp_Busy = .true.
+  do jS=1,SG_MxState
+    if (SG_Grp(jS) == iGroup) call SG_Free(jS)
+  end do
+  SG_Grp_Busy = .false.
+  associate(G => SGG(iGroup))
+    do jS=1,SG_MxState
+      if (SG_Grp(jS) /= iGroup) cycle
+      iH = Group_Head(iGroup,SG_Grp_El(jS),SG_Grp_Spin(jS))
+      if (allocated(G%VOrd)) then
+        call SG_Init_Light(jS,G%nSym,G%HeadEl(iH),G%HeadSpin(iH),G%nRas(:,1:G%nRsPrt),G%nRasEl(1:G%nRsPrt),G%nRsPrt, &
+                           xLevel=G%Level,xL2Act=G%L2Act,xNLEV=G%nLev,xNSM=G%NSM,xnRasMx=G%nRasMx(1:G%nRsPrt), &
+                           xHeadEl=G%HeadEl(1:G%nHead),xHeadSpin=G%HeadSpin(1:G%nHead),xIHead=iH,xMidLev=G%MidLev,xVOrd=G%VOrd)
+      else
+        ! the first build of the group: its own midlevel and order
+        call SG_Init_Light(jS,G%nSym,G%HeadEl(iH),G%HeadSpin(iH),G%nRas(:,1:G%nRsPrt),G%nRasEl(1:G%nRsPrt),G%nRsPrt, &
+                           xLevel=G%Level,xL2Act=G%L2Act,xNLEV=G%nLev,xNSM=G%NSM,xnRasMx=G%nRasMx(1:G%nRsPrt), &
+                           xHeadEl=G%HeadEl(1:G%nHead),xHeadSpin=G%HeadSpin(1:G%nHead),xIHead=iH)
+        G%MidLev = SGS(jS)%MidLev
+      end if
+      ! the order of this build is the persistent order of the group
+      call mma_deallocate(G%VOrd,safe='*')
+      call mma_allocate(G%VOrd,size(SGS(jS)%VKey),Label='SGG%VOrd')
+      G%VOrd(:) = SGS(jS)%VKey(:)
+      if (SG_Grp_Full(jS)) call SG_Make_Tables(jS)
+    end do
+  end associate
+
+end subroutine Group_Rebuild
 
 !> Build the determinant reordering (SDREO) for state iState, if not yet
 !> done. It is needed only by the SD/CSF codec (CASVB with Faroald, and the
