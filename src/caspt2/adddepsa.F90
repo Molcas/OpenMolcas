@@ -20,7 +20,7 @@
 subroutine AddDEPSA(nDPT2,nAshT,DPT2,DEPSA)
 
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: NAES, NBAS, NDEL, NFRO, NISH, NORB, NSYM
+use caspt2_module, only: NAES, NBAS, NFRO, NISH, NSYM
 use Constants, only: Half
 use Definitions, only: wp, iwp
 
@@ -28,39 +28,34 @@ implicit none
 integer(kind=iwp), intent(in) :: nDPT2, nAshT
 real(kind=wp), intent(inout) :: DPT2(nDPT2)
 real(kind=wp), intent(in) :: DEPSA(nAshT,nAshT)
-integer(kind=iwp) :: iMO1, iMO2, iOrb, iOrb0, iOrb2, iSym, itabs, iuabs, jOrb, jOrb0, jOrb2, nOrbI1, nOrbI2
+integer(kind=iwp) :: iMO, iOrb, iOrb0, iSym, itabs, iuabs, jOrb, jOrb0, nBasI
 real(kind=wp) :: Val
 
-iMO1 = 1
-iMO2 = 1
+iMO = 1
 do iSym=1,nSym
-  nOrbI1 = nOrb(iSym)
-  nOrbI2 = nBas(iSym)-nDel(iSym)
-  if (nOrbI2 > 0) then
+  nBasI = nBas(iSym)
+  if (nBasI > 0) then
     !! Add active orbital density
     !! Probably incorrect if symmetry
     do iOrb0=1,nAsh(iSym)
-      ! iOrb1 = nIsh(iSym)+iOrb0
-      iOrb2 = nFro(iSym)+nIsh(iSym)+iOrb0
+      iOrb = nFro(iSym)+nIsh(iSym)+iOrb0
       itabs = iOrb0+NAES(iSym)
       do jOrb0=1,nAsh(iSym)
-        ! jOrb1 = nIsh(iSym)+jOrb0
-        jOrb2 = nFro(iSym)+nIsh(iSym)+jOrb0
+        jOrb = nFro(iSym)+nIsh(iSym)+jOrb0
         iuabs = jOrb0+NAES(iSym)
-        DPT2(iMO2+iOrb2-1+nOrbI2*(jOrb2-1)) = DPT2(iMO2+iOrb2-1+nOrbI2*(jOrb2-1))+DEPSA(itabs,iuabs)
+        DPT2(iMO+iOrb-1+nBasI*(jOrb-1)) = DPT2(iMO+iOrb-1+nBasI*(jOrb-1))+DEPSA(itabs,iuabs)
       end do
     end do
     !! Symmetrize DPT2 (for shift)
-    do iOrb=1,nBas(iSym)-nDel(iSym)
+    do iOrb=1,nBasI
       do jOrb=1,iOrb-1
-        Val = (DPT2(iMO2+iOrb-1+nOrbI2*(jOrb-1))+DPT2(iMO2+jOrb-1+nOrbI2*(iOrb-1)))*Half
-        DPT2(iMO2+iOrb-1+nOrbI2*(jOrb-1)) = Val
-        DPT2(iMO2+jOrb-1+nOrbI2*(iOrb-1)) = Val
+        Val = (DPT2(iMO+iOrb-1+nBasI*(jOrb-1))+DPT2(iMO+jOrb-1+nBasI*(iOrb-1)))*Half
+        DPT2(iMO+iOrb-1+nBasI*(jOrb-1)) = Val
+        DPT2(iMO+jOrb-1+nBasI*(iOrb-1)) = Val
       end do
     end do
   end if
-  iMO1 = iMO1+nOrbI1*nOrbI1
-  iMO2 = iMO2+nOrbI2*nOrbI2
+  iMO = iMO+nBasI*nBasI
 end do
 
 end subroutine AddDEPSA

@@ -40,7 +40,7 @@ implicit none
 integer(kind=iwp), intent(in) :: Mode, nState
 real(kind=wp), intent(in) :: UEFF(NSTATE,NSTATE), U0(nState,nState)
 integer(kind=iwp) :: iComp, IDISK, IDMAT, IDMOFF, IERR, II, II2, IJ, IJ2, IndType(7,8), iOpt, iRc, ISTATE, iSyLbl, ISYM, iUHF, &
-                     KSTATE, LUTMP, N, nDens, NDMAT, NFROSAV(NSYM), NO, NOCC, NORBSAV(NSYM)
+                     KSTATE, LUTMP, N, NDELSAV(NSYM), nDens, NDMAT, NFROSAV(NSYM), NO, NOCC, NORBSAV(NSYM)
 real(kind=wp) :: DUM(1), Dummy(2), SCAL
 logical(kind=iwp) :: Do_ESPF, FullMlk, GradSav, lSave
 character(len=128) :: FILENAME, MDNAME
@@ -180,10 +180,12 @@ else
   !! The density matrix above has frozen orbitals.
   !! Accordingly, the natural orbitals should be generated
   !! by diagonalizing all orbitals (including frozen), so
-  !! make the number of frozen orbitals zero for the moment.
+  !! make the numbers of frozen and deleted orbitals zero for the moment.
   NFROSAV(1:NSYM) = NFRO(1:NSYM)
+  NDELSAV(1:NSYM) = NDEL(1:NSYM)
   NORBSAV(1:NSYM) = NORB(1:NSYM)
   NFRO(1:NSYM) = 0
+  NDEL(1:NSYM) = 0
   NORB(1:NSYM) = NBAS(1:NSYM)
 end if
 
@@ -206,8 +208,9 @@ call TRANSFOCK(TORB,size(TORB,kind=iwp),DMAT,NDMAT,-1)
 call PT2WFN_DENSSTORE(DMAT,NDMAT)
 call mma_deallocate(DMAT)
 if (MODE == 1) then
-  !! Restore with frozen orbitals
+  !! Restore with frozen and deleted orbitals
   NFRO(1:NSYM) = NFROSAV(1:NSYM)
+  NDEL(1:NSYM) = NDELSAV(1:NSYM)
   NORB(1:NSYM) = NORBSAV(1:NSYM)
 end if
 

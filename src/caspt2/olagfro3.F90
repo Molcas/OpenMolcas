@@ -15,7 +15,7 @@ subroutine OLagFro3(NBSQT,FIFA,FIMO,WRK1,WRK2)
 
 use Index_Functions, only: nTri_Elem
 use caspt2_global, only: CMOPT2
-use caspt2_module, only: NBAS, NBTRI, NDEL, NSYM
+use caspt2_module, only: NBAS, NBTRI, NSYM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -23,7 +23,7 @@ implicit none
 integer(kind=iwp), intent(in) :: NBSQT
 real(kind=wp), intent(inout) :: FIFA(NBSQT), FIMO(NBSQT)
 real(kind=wp), intent(out) :: WRK1(NBSQT), WRK2(NBSQT)
-integer(kind=iwp) :: iAO, iAOtr, iCMO, ICOMP, iMO, IOPT, IRC, ISYLBL, iSym, nBasI, nOrbI
+integer(kind=iwp) :: iAOtr, ICOMP, IOPT, IRC, iSQ, ISYLBL, iSym, nBasI
 character(len=8) :: Label
 real(kind=wp), allocatable :: WFLT(:)
 
@@ -37,36 +37,31 @@ Label = 'OneHam'
 call RDONE(IRC,IOPT,Label,ICOMP,WFLT,ISYLBL)
 
 !! AO -> MO transformation
-iAO = 1
 iAOtr = 1
-iCMO = 1
-iMO = 1
+iSQ = 1
 do iSym=1,nSym
   nBasI = nBas(iSym)
-  nOrbI = nBas(iSym)-nDel(iSym)
 
   !! FIFA
   !! WRK1 = G(D)
-  WRK1(1:nBasI*nBasI) = FIFA(iAO:iAO+nBasI*nBasI-1)
+  WRK1(1:nBasI*nBasI) = FIFA(iSQ:iSQ+nBasI*nBasI-1)
   !! WRK1 = H+G(D)
   call Square(WFLT(iAOtr),WRK2,1,nBasI,nBasI)
   WRK1(1:nBasI*nBasI) = WRK1(1:nBasI*nBasI)+WRK2(1:nBasI*nBasI)
   !! AO -> MO transformation of H+G(D)
-  call OLagTrf(2,iSym,NBSQT,CMOPT2(iCMO),FIFA(iMO),WRK1,WRK2)
+  call OLagTrf(2,iSym,NBSQT,CMOPT2(iSQ),FIFA(iSQ),WRK1,WRK2)
 
   !! FIMO
   !! WRK1 = G(D)
-  WRK1(1:nBasI*nBasI) = FIMO(iAO:iAO+nBasI*nBasI-1)
+  WRK1(1:nBasI*nBasI) = FIMO(iSQ:iSQ+nBasI*nBasI-1)
   !! WRK1 = H+G(D)
   call Square(WFLT(iAOtr),WRK2,1,nBasI,nBasI)
   WRK1(1:nBasI*nBasI) = WRK1(1:nBasI*nBasI)+WRK2(1:nBasI*nBasI)
   !! AO -> MO transformation of H+G(D)
-  call OLagTrf(2,iSym,NBSQT,CMOPT2(iCMO),FIMO(iMO),WRK1,WRK2)
+  call OLagTrf(2,iSym,NBSQT,CMOPT2(iSQ),FIMO(iSQ),WRK1,WRK2)
 
-  iAO = iAO+nBasI*nBasI
   iAOtr = iAOtr+nTri_Elem(nBasI)
-  iCMO = iCMO+nBasI*nOrbI !?
-  iMO = iMO+nOrbI*nOrbI
+  iSQ = iSQ+nBasI*nBasI
 end do
 !write(u6,*) 'FIFA'
 !call sqprt(fifa,nbast)

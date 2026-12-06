@@ -21,7 +21,7 @@ subroutine CnstTrf(nTrf,Trf0,Trf)
 
 use caspt2_global, only: TraFro
 use Orbital_Spaces, only: NASH
-use caspt2_module, only: IfChol, NBAS, NDEL, NFRO, NISH, NRAS1, NRAS2, NRAS3, NSSH, NSYM
+use caspt2_module, only: IfChol, NBAS, NFRO, NISH, NRAS1, NRAS2, NRAS3, NSSH, NSYM
 use Constants, only: One
 use Definitions, only: wp, iwp
 
@@ -29,8 +29,8 @@ implicit none
 integer(kind=iwp), intent(in) :: nTrf
 real(kind=wp), intent(in) :: Trf0(nTrf)
 real(kind=wp), intent(inout) :: Trf(nTrf)
-integer(kind=iwp) :: I, iAsh, iIsh, IJ, ipTrfL, iSQ, iSsh, iSym, iTOrb, J, jAsh, jIsh, jSsh, nAshI, nBasI, nCor, nDelI, nFroI, &
-                     nIshI, NR1, NR2, NR3, nSshI, nVir
+integer(kind=iwp) :: I, iAsh, iIsh, IJ, ipTrfL, iSQ, iSsh, iSym, iTOrb, J, jAsh, jIsh, jSsh, nAshI, nBasI, nCor, nFroI, nIshI, &
+                     NR1, NR2, NR3, nSshI
 
 iSQ = 0
 iTOrb = 1 ! LTOrb
@@ -41,17 +41,11 @@ do iSym=1,nSym
   nIshI = nIsh(iSym)
   nAshI = nAsh(iSym)
   nSshI = nSsh(iSym)
-  nDelI = nDel(iSym)
   NR1 = nRAS1(iSym)
   NR2 = nRAS2(iSym)
   NR3 = nRAS3(iSym)
   nCor = nFroI+nIshI
-  nVir = nSshI+nDelI
   ipTrfL = ipTrfL+iSQ
-  !! frozen + inactive
-  !do iIsh=1,nFroI+nIshI
-  !  Trf(ipTrfL+iIsh+nBasI*(iIsh-1)) = One
-  !end do
   !! frozen
   if (IfChol) then
     do J=1,nFroI
@@ -102,30 +96,20 @@ do iSym=1,nSym
     end do
   end do
   iTOrb = iTOrb+NR3*NR3
-  !call sqprt(trf,12)
-  !! Active
-  !do iAsh0=1,nAshI
-  !  iAsh = nCor+iAsh0
-  !  do jAsh0=1,nAshI
-  !    jAsh = nCor+jAsh0
-  !    Work(ipTrfL+iAsh-1+nBasI*(jAsh-1)) = Work(iTOrb+nIshI*nIshI+iAsh0-1+nAshI*(jAsh0-1))
-  !    Trf(ipTrfL+iAsh+nBasI*(jAsh-1)) = Trf0(iTOrb+iAsh0-1+nAshI*(jAsh0-1))
-  !  end do
-  !end do
-  !call sqprt(trf,12)
-  !! virtual + deleted (deleted is not needed, though)
-  !do iSsh=nOcc+1,nOcc+nVir
-  !  Trf(ipTrfL+iSsh+nBasI*(iSsh-1)) = One
-  !end do
-  do I=1,nVir
+  !! secondary
+  do I=1,nSshI
     iSsh = nCor+nAshI+I
-    do J=1,nVir
+    do J=1,nSshI
       jSsh = nCor+nAshI+J
-      IJ = I-1+nVir*(J-1)
+      IJ = I-1+nSshI*(J-1)
       Trf(ipTrfL+iSsh+nBasI*(jSsh-1)) = Trf0(iTOrb+IJ)
     end do
   end do
   iTOrb = iTOrb+nSshI*nSshI
+  !! deleted
+  do I=nCor+nAshI+nSshI+1,nBasI
+    Trf(ipTrfL+I+nBasI*(I-1)) = One
+  end do
   !call sqprt(trf,12)
   iSQ = iSQ+nBasI*nBasI
 

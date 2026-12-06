@@ -14,7 +14,8 @@
 subroutine OLagFro1(NBSQT,nOLag,Trf,DFro,OLag)
 
 use caspt2_global, only: FIFA_all, if_FroSCF
-use caspt2_module, only: NBAS, NBAST, NDEL, NFRO, NISH, NSYM
+use Orbital_Spaces, only: NASH
+use caspt2_module, only: NBAS, NBAST, NDEL, NFRO, NISH, NSSH, NSYM
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
@@ -23,16 +24,16 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT, nOLag
 real(kind=wp), intent(in) :: Trf(NBSQT)
-real(kind=wp), intent(out) :: DFro(NBSQT)
-real(kind=wp), intent(inout) :: OLag(nOLag)
-integer(kind=iwp) :: iEps, iMO, iOrb, iSQ, iSym, jOrb, nBasI, nFroI, nIshI, nOrbI
+real(kind=wp), intent(out), target :: DFro(NBSQT)
+real(kind=wp), intent(inout), target :: OLag(nOLag)
+integer(kind=iwp) :: iEps, iMO, iOrb, iSym, jOrb, nBasI, nDelI, nFroI, nIshI, nOcc, nSshI
 real(kind=wp), allocatable :: EPS(:), WRK(:,:), ZPT2(:,:)
+real(kind=wp), pointer :: DBlk(:,:), OBlk(:,:)
 
-! The frozen-inactive density (DFro) is the multiplier of the condition that the Fock matrix is zero
-! between the frozen and inactive orbitals.
-! The frozen orbitals are determined by the Fock matrix constructed with the RDM of RASSCF.
+! The frozen-inactive and secondary-deleted densities (DFro) are the multipliers of the conditions that the Fock matrix is zero
+! between these orbitals. The frozen and deleted orbitals are determined by the Fock matrix constructed with the RDM of RASSCF.
 ! With if_FroSCF, the orbital energies of RASSCF are used, and Trf transforms the PT2 orbitals to the canonical ones of RASSCF.
-! Otherwise, the Fock matrix of CASPT2 is used, which is diagonal in the frozen and inactive blocks.
+! Otherwise, the Fock matrix of CASPT2 is used, which is exact only if it is constructed with the state-averaged density.
 
 call mma_allocate(EPS,nBasT,Label='EPS')
 if (if_FroSCF) then
@@ -43,63 +44,80 @@ else
   iMO = 0
   iEps = 0
   do iSym=1,nSym
-    nOrbI = nBas(iSym)-nDel(iSym)
-    do iOrb=1,nOrbI
-      EPS(iEps+iOrb) = FIFA_all(iMO+iOrb+nOrbI*(iOrb-1))
+    nBasI = nBas(iSym)
+    do iOrb=1,nBasI
+      EPS(iEps+iOrb) = FIFA_all(iMO+iOrb+nBasI*(iOrb-1))
     end do
-    iMO = iMO+nOrbI*nOrbI
-    iEps = iEps+nBas(iSym)
+    iMO = iMO+nBasI*nBasI
+    iEps = iEps+nBasI
   end do
 end if
 
 DFro(:) = Zero
 iMO = 1
-iSQ = 0
 iEps = 0
 do iSym=1,nSym
   nBasI = nBas(iSym)
-  nOrbI = nBas(iSym)-nDel(iSym)
   nFroI = nFro(iSym)
-  if ((nOrbI > 0) .and. (nFroI > 0)) then
-    nIshI = nIsh(iSym)
+  nIshI = nIsh(iSym)
+  DBlk(1:nBasI,1:nBasI) => DFro(iMO:iMO+nBasI**2-1)
+  OBlk(1:nBasI,1:nBasI) => OLag(iMO:iMO+nBasI**2-1)
+  !! frozen-inactive
+  if (nFroI > 0) then
     call mma_allocate(ZPT2,nFroI,nIshI,Label='ZPT2')
     call mma_allocate(WRK,nFroI,nIshI,Label='WRK')
     !! Make sure that the frozen orbital derivative is zero
     !! (it does not appear in the PT2 energy)
-    OLag(iMO:iMO+nOrbI*nFroI-1) = Zero
-    do jOrb=1,nIshI
-      do iOrb=1,nFroI
-        ZPT2(iOrb,jOrb) = -Half*(OLag(iMO+iOrb-1+nOrbI*(nFroI+jOrb-1))-OLag(iMO+nFroI+jOrb-1+nOrbI*(iOrb-1)))
-      end do
-    end do
+    OBlk(:,1:nFroI) = Zero
+    ZPT2(:,:) = -Half*(OBlk(1:nFroI,nFroI+1:nFroI+nIshI)-transpose(OBlk(nFroI+1:nFroI+nIshI,1:nFroI)))
     if (if_FroSCF) then
       ! PT2 orbitals --> canonical orbitals of RASSCF
-      call DGEMM_('N','N',nFroI,nIshI,nFroI,One,Trf(iSQ+1),nBasI,ZPT2,nFroI,Zero,WRK,nFroI)
-      call DGEMM_('N','T',nFroI,nIshI,nIshI,One,WRK,nFroI,Trf(iSQ+nFroI+1+nBasI*nFroI),nBasI,Zero,ZPT2,nFroI)
+      call DGEMM_('N','N',nFroI,nIshI,nFroI,One,Trf(iMO),nBasI,ZPT2,nFroI,Zero,WRK,nFroI)
+      call DGEMM_('N','T',nFroI,nIshI,nIshI,One,WRK,nFroI,Trf(iMO+nFroI+nBasI*nFroI),nBasI,Zero,ZPT2,nFroI)
     end if
     do jOrb=1,nIshI
-      do iOrb=1,nFroI
-        ZPT2(iOrb,jOrb) = ZPT2(iOrb,jOrb)/(EPS(iEps+iOrb)-EPS(iEps+nFroI+jOrb))
-      end do
+      ZPT2(:,jOrb) = ZPT2(:,jOrb)/(EPS(iEps+1:iEps+nFroI)-EPS(iEps+nFroI+jOrb))
     end do
     if (if_FroSCF) then
       ! canonical orbitals of RASSCF --> PT2 orbitals
-      call DGEMM_('T','N',nFroI,nIshI,nFroI,One,Trf(iSQ+1),nBasI,ZPT2,nFroI,Zero,WRK,nFroI)
-      call DGEMM_('N','N',nFroI,nIshI,nIshI,One,WRK,nFroI,Trf(iSQ+nFroI+1+nBasI*nFroI),nBasI,Zero,ZPT2,nFroI)
+      call DGEMM_('T','N',nFroI,nIshI,nFroI,One,Trf(iMO),nBasI,ZPT2,nFroI,Zero,WRK,nFroI)
+      call DGEMM_('N','N',nFroI,nIshI,nIshI,One,WRK,nFroI,Trf(iMO+nFroI+nBasI*nFroI),nBasI,Zero,ZPT2,nFroI)
     end if
-    do jOrb=1,nIshI
-      do iOrb=1,nFroI
-        DFro(iMO+iOrb-1+nOrbI*(nFroI+jOrb-1)) = ZPT2(iOrb,jOrb)
-        DFro(iMO+nFroI+jOrb-1+nOrbI*(iOrb-1)) = ZPT2(iOrb,jOrb)
-      end do
-    end do
+    DBlk(1:nFroI,nFroI+1:nFroI+nIshI) = ZPT2(:,:)
+    DBlk(nFroI+1:nFroI+nIshI,1:nFroI) = transpose(ZPT2(:,:))
     call mma_deallocate(ZPT2)
     call mma_deallocate(WRK)
   end if
-  iMO = iMO+nOrbI*nOrbI
-  iSQ = iSQ+nBasI*nBasI
+  !! secondary-deleted
+  nOcc = nFroI+nIshI+nAsh(iSym)
+  nSshI = nSsh(iSym)
+  nDelI = nDel(iSym)
+  if (nSshI*nDelI > 0) then
+    call mma_allocate(ZPT2,nSshI,nDelI,Label='ZPT2')
+    call mma_allocate(WRK,nSshI,nDelI,Label='WRK')
+    ZPT2(:,:) = -Half*(OBlk(nOcc+1:nOcc+nSshI,nOcc+nSshI+1:nBasI)-transpose(OBlk(nOcc+nSshI+1:nBasI,nOcc+1:nOcc+nSshI)))
+    if (if_FroSCF) then
+      ! PT2 orbitals --> canonical orbitals of RASSCF (the deleted orbitals are not rotated)
+      call DGEMM_('N','N',nSshI,nDelI,nSshI,One,Trf(iMO+nOcc+nBasI*nOcc),nBasI,ZPT2,nSshI,Zero,WRK,nSshI)
+      ZPT2(:,:) = WRK(:,:)
+    end if
+    do jOrb=1,nDelI
+      ZPT2(:,jOrb) = ZPT2(:,jOrb)/(EPS(iEps+nOcc+1:iEps+nOcc+nSshI)-EPS(iEps+nOcc+nSshI+jOrb))
+    end do
+    if (if_FroSCF) then
+      ! canonical orbitals of RASSCF --> PT2 orbitals
+      call DGEMM_('T','N',nSshI,nDelI,nSshI,One,Trf(iMO+nOcc+nBasI*nOcc),nBasI,ZPT2,nSshI,Zero,WRK,nSshI)
+      ZPT2(:,:) = WRK(:,:)
+    end if
+    DBlk(nOcc+1:nOcc+nSshI,nOcc+nSshI+1:nBasI) = ZPT2(:,:)
+    DBlk(nOcc+nSshI+1:nBasI,nOcc+1:nOcc+nSshI) = transpose(ZPT2(:,:))
+    call mma_deallocate(ZPT2)
+    call mma_deallocate(WRK)
+  end if
+  iMO = iMO+nBasI*nBasI
   iEps = iEps+nBasI
 end do
+nullify(DBlk,OBlk)
 call mma_deallocate(EPS)
 
 end subroutine OLagFro1

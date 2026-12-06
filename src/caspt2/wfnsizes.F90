@@ -22,8 +22,8 @@ use caspt2_global, only: NDREF, NPREF, NTAT, NTORB
 use Orbital_Spaces, only: nAsh
 use CI_Input, only: iSpin, nActel
 use caspt2_module, only: iaSym, iExtIS, IINAIS, iiSym, iSCF, ISNAM, MxExt, nAes, nAmx, nAshT, nBas, nBasT, nBMx, nBSqT, nBTri, &
-                         nDel, nFro, nFroT, nG1, nG2, nG3Tot, nIes, nIMx, nInaBx, nIsh, nIshT, nOMx, nOrb, nOrbT, nOsh, nOSqT, &
-                         nOTri, nRas1, nRas1T, nRas2, nRas2T, nRas3, nRas3T, nSecBx, nSes, nSMx, nSsh, nSshT, nSym, OrbNam
+                         nDel, nDelT, nFro, nFroT, nG1, nG2, nG3Tot, nIes, nIMx, nInaBx, nIsh, nIshT, nOMx, nOrb, nOrbT, nOsh, &
+                         nOSqT, nOTri, nRas1, nRas1T, nRas2, nRas2T, nRas3, nRas3T, nSecBx, nSes, nSMx, nSsh, nSshT, nSym, OrbNam
 use Definitions, only: iwp, u6
 
 implicit none
@@ -34,6 +34,7 @@ NSSH(1:NSYM) = NBAS(1:NSYM)-NFRO(1:NSYM)-NOSH(1:NSYM)-NDEL(1:NSYM)
 NORB(1:NSYM) = NOSH(1:NSYM)+NSSH(1:NSYM)
 NORBT = sum(NORB(1:NSYM))
 NFROT = sum(NFRO(1:NSYM))
+NDELT = sum(NDEL(1:NSYM))
 NISHT = sum(NISH(1:NSYM))
 NASHT = sum(NASH(1:NSYM))
 NRAS1T = sum(NRAS1(1:NSYM))

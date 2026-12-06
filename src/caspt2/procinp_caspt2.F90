@@ -702,6 +702,7 @@ if (isStructure() == 1) then
     if (ifMSCoup .and. (.not. ifChol)) do_grad = .false.
     if ((ipea_shift /= Zero) .and. (.not. ifChol)) do_grad = .false.
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
+    if (any(nDel(1:nSym) /= 0) .and. (.not. ifChol)) do_grad = .false.
   end if
 end if
 

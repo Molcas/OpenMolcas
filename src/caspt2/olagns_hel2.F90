@@ -50,7 +50,7 @@ integer(kind=iwp) :: iAabs, iAgeB, iAgtB, iAS, iASM, iASP, iAtot, iBabs, iBtot, 
                      iJtot, IO1, IO2, IOFF1(8), IOFF2(8), ipTC, ipTCM, ipTCP, iSymAB, iSymK, iTabs, iUabs, iVabs, iVaHM, iVaHP, &
                      iVaM, iVaP, iVHM, iVHP, iViHM, iViHM0, iViHP, iViHP0, iViM, iViP, iVjM, iVjP, IW1, nAS, nAshA, nAshB, nAshI, &
                      nAshJ, nASM, nASP, nBasA, nBasB, nBasI, nBasJ, nCorA, nCorB, nCorI, nCorJ, nFroA, nFroB, nFroI, nFroJ, nIS, &
-                     nIshA, nIshB, nIshI, nIshJ, nISM, nISP, nJ, nOccA, nOccA2, nOccB, nOccB2, nOrbA, nSshA, nSshB
+                     nIshA, nIshB, nIshI, nIshJ, nISM, nISP, nJ, nOccA, nOccA2, nOccB, nOccB2, nSshA, nSshB
 real(kind=wp) :: Fac, ONEADD, SQ2, SQ3, SQI2, ValA, ValBM, ValBP, ValC1, ValC2, ValD1, ValD2, ValEM, ValEP, ValFM, ValFP, ValGM, &
                  ValGP, ValHM, ValHP
 logical(kind=iwp) :: PM
@@ -158,7 +158,6 @@ nOccA = nCorA+nAshA
 nOccB = nCorB+nAshB
 nOccA2 = nOccA-nFroA
 nOccB2 = nOccB-nFroB
-nOrbA = nOccA+nSshA
 
 !nOcc = nFro(iSym)+nIsh(iSym)+nAsh(iSym)
 
@@ -242,7 +241,7 @@ subroutine OLagNS_A(AmpL1)
           ValA = GA_Arrays(ipTC)%A(iAS+nAS*(iIS-1))*Two
 
           !! For FIMO derivative
-          if (iUabs == iVabs) DPT2C(iBtot+nOrbA*(iJtot-1)) = DPT2C(iBtot+nOrbA*(iJtot-1))+ValA
+          if (iUabs == iVabs) DPT2C(iBtot+nBasA*(iJtot-1)) = DPT2C(iBtot+nBasA*(iJtot-1))+ValA
 
           AmpL1(iA,iB) = AmpL1(iA,iB)+ValA
         end do
@@ -431,7 +430,7 @@ subroutine OLagNS_C(AmpL1)
             !ONEADD = ONEADD*Two
             iAS = kTUV(iTabs,iUabs,iVabs)-nTUVes(iSym)
             ONEADD = GA_Arrays(ipTC)%A(iAS+nAS*(iIS-1))*Two
-            DPT2C(iAtot+nOrbA*(iBtot-1)) = DPT2C(iAtot+nOrbA*(iBtot-1))+ONEADD
+            DPT2C(iAtot+nBasA*(iBtot-1)) = DPT2C(iAtot+nBasA*(iBtot-1))+ONEADD
 
             !! For -sum(y)(ay,yt) -> (ay,ty) derivative
             !! It is correct, but should be rewritten
@@ -526,7 +525,7 @@ subroutine OLagNS_D(AmpL1)
           ValD2 = GA_Arrays(ipTC)%A(iAS+nAS*(iIS-1))*Two
 
           !! Fock contributions from the inactive density
-          if (iItot == iBtot) DPT2C(iAtot+nOrbA*(iJtot-1)) = DPT2C(iAtot+nOrbA*(iJtot-1))+ValD1
+          if (iItot == iBtot) DPT2C(iAtot+nBasA*(iJtot-1)) = DPT2C(iAtot+nBasA*(iJtot-1))+ValD1
 
           AmpL1(iA+nAshA,iB) = AmpL1(iA+nAshA,iB)+ValD2
           AmpL1(iB,iA+nAshB) = AmpL1(iB,iA+nAshB)+ValD1
@@ -741,8 +740,6 @@ subroutine OLagNS_G(AmpL1)
       !! Calculate the actual contributions
       !! L_{pq} = sum_{j,ab} (pa|jb) * T_{qj}^{ab}
       call OLagNS_post1(2,2,ERI1,AmpL1)
-      !call DGEMM_('N','T',nOrbA,nSshA,nSshB,One,ERI1(1+nOrbA*nOccB),nOrbA,AmpL1,nSshA,One,OLAG(nOrbA*nOccB+1),nOrbA)
-      !call DGEMM_('T','N',nOrbA,nSshA,nSshB,One,ERI1(nOccA+1),nOrbA,AmpL1,nSshA,One,OLAG(nOrbA*nOccB+1),nOrbA)
 
       !! Prepare for implicit (VV|VO) integrals
       !! T_{ij}^{ab} -> T_{ij}^{mu nu} back-transformation
@@ -819,15 +816,11 @@ subroutine OLagNS_H(AmpL1)
       !! Calculate the actual contributions
       !! L_{pq} = sum_{j,ab} (pa|jb) * T_{qj}^{ab}
       call OLagNS_post1(2,2,ERI1,AmpL1)
-      !call DGEMM_('N','T',nOrbA,nSshA,nSshB,One,ERI1(1+nOrbA*nOccB),nOrbA,AmpL1,nSshA,One,OLAG(nOrbA*nOccB+1),nOrbA)
-      !call DGEMM_('T','N',nOrbA,nSshA,nSshB,One,ERI1(nOccA+1),nOrbA,AmpL1,nSshA,One,OLAG(nOrbA*nOccB+1),nOrbA)
 
       !! Prepare for implicit (VV|VO) integrals
       !! T_{ij}^{ab} -> T_{ij}^{mu nu} back-transformation
       !! 1) T_{ij}^{ab} -> T_{ij}^{mu nu} for all ij
       call OLagNS_post2(nSshA,nSshB,nOccA,nOccB,AmpL1,WRK2)
-      !call DGEMM_('N','N',nBasT,nSshA,nSshB,One,CMOPT2(1+nBasT*nOccB),nBasT,AmpL1,nSshA,Zero,WRK1,nBasT)
-      !call DGEMM_('N','T',nBasT,nBasT,nSshB,One,WRK1,nBasT,CMOPT2(1+nBasT*nOccA),nBasT,Zero,WRK2,nBasT)
       !! Reorder T_{ij}^{rho sigma} to T2AO(j,sigma,i,rho)
       call OLagNS_post3(iIabs,iJabs,T2AO,WRK2)
       !do iBas=1,nBasT
@@ -876,8 +869,8 @@ subroutine OLagNS_post1(iLeft,iRight,ERI,AmpMO)
     nSkpB = nCorB
   end if
 
-  call DGEMM_('N','T',nOrbA,nDimA,nDimB,One,ERI(1+nOrbA*nSkpB),nOrbA,AmpMO,nDimA,One,OLAG(nOrbA*nSkpB+1),nOrbA)
-  call DGEMM_('T','N',nOrbA,nDimA,nDimB,One,ERI(nSkpA+1),nOrbA,AmpMO,nDimA,One,OLAG(nOrbA*nSkpB+1),nOrbA)
+  call DGEMM_('N','T',nBasA,nDimA,nDimB,One,ERI(1+nBasA*nSkpB),nBasA,AmpMO,nDimA,One,OLAG(nBasA*nSkpB+1),nBasA)
+  call DGEMM_('T','N',nBasA,nDimA,nDimB,One,ERI(nSkpA+1),nBasA,AmpMO,nDimA,One,OLAG(nBasA*nSkpB+1),nBasA)
 
 end subroutine OLagNS_post1
 
