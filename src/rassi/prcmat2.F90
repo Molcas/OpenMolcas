@@ -94,7 +94,7 @@ do JSS=1,NSS
 end do
 
 Lu = IsFreeUnit(88)
-open(Lu,file='soweights.txt',status='REPLACE',action='WRITE')
+call molcas_open(Lu,'SOWEIGHTS')
 write(Lu,'(A)') '# SO_state SF_state S Weight'
 
 do ISO=1,NSS
