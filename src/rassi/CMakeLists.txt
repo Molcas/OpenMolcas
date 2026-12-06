@@ -121,6 +121,7 @@ set (sources
      wrmat1.F90
      wrmat.F90
      wrvec_dyson.F90
+     wsowf.F90
      zecon.F90
      zjac.F90
      zorder.F90
