@@ -36,7 +36,7 @@ set (sources
      findt.F90
      fock_rassi.F90
      frenkelexc.F90
-     frenkel_global_variables.F90
+     frenkel_global_vars.F90
      getcnt.F90
      geth1_rassi.F90
      getprintlevel.F90
@@ -121,6 +121,7 @@ set (sources
      wrmat1.F90
      wrmat.F90
      wrvec_dyson.F90
+     wsowf.F90
      zecon.F90
      zjac.F90
      zorder.F90

@@ -55,14 +55,15 @@ subroutine deinit_mspt2_eigenvectors()
 
 end subroutine deinit_mspt2_eigenvectors
 
-subroutine prpdata_mspt2_eigenvectors(rtdm,stdm,wetdm,prop,nprop,nstate,istate,jstate,ntdmzz,addr,iempty,lu,put_so_data,put_h5_data)
+subroutine prpdata_mspt2_eigenvectors(rtdm,stdm,wetdm,prop,nprop,nstate,istate,jstate,addr,iempty,lu,put_so_data,put_h5_data)
 
+  use rassi_data, only: NTDMZZ
 # ifdef _HDF5_
   use RASSIWfn, only: wfn_SFS_TDM, wfn_SFS_TSDM, wfn_SFS_WETDM
 # endif
 
-  integer(kind=iwp), intent(in) :: nprop, nstate, istate, jstate, ntdmzz, addr, iempty, lu
-  real(kind=wp), intent(inout) :: rtdm(ntdmzz), stdm(ntdmzz), wetdm(ntdmzz), prop(nstate,nstate,nprop)
+  integer(kind=iwp), intent(in) :: nprop, nstate, istate, jstate, addr, iempty, lu
+  real(kind=wp), intent(inout) :: rtdm(NTDMZZ), stdm(NTDMZZ), wetdm(NTDMZZ), prop(nstate,nstate,nprop)
   logical(kind=iwp), intent(in) :: put_so_data, put_h5_data
   integer(kind=iwp) :: iaddr, iGo, iOpt
 
@@ -74,7 +75,7 @@ subroutine prpdata_mspt2_eigenvectors(rtdm,stdm,wetdm,prop,nprop,nstate,istate,j
     iOpt = 1
     iGo = ibset(ibset(ibset(0,0),1),2)
     iaddr = addr
-    call dens2file(rtdm,stdm,wetdm,ntdmzz,lu,iaddr,iempty,iOpt,iGo,iState,jState)
+    call dens2file(rtdm,stdm,wetdm,NTDMZZ,lu,iaddr,iempty,iOpt,iGo,iState,jState)
   end if
 
 # ifdef _HDF5_

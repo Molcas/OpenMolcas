@@ -25,3 +25,4 @@
  (file)  TMPV          "$WorkDir/$Project".TmpV        rw*p
  (file)  REMEZ         "$WorkDir/$Project".Remez.txt   rwt
 #include "geodata.inc"
+#include "rysfiles.inc"

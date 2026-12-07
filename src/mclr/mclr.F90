@@ -47,26 +47,26 @@ use MCLR_Data, only: CMO, CMO_Inv, Do_Hybrid, F0SQMO, FAMO, FIMO, G1t, G2sq, G2t
 use PCM_grad, only: PCM_grad_final
 use Orbital_Spaces, only: nAsh, nSym
 use CI_Lib_States, only: CI_Free_State
+use CI_Lib_Core, only: CI_Lib_Close
 use input_mclr, only: double, Fail, iMCPD, iMethod, iMSPD, LuAChoVec, LuChoInt, LuIChoVec, McKinley, nDisp, NewCho, ntAsh, ntASqr, &
                       ntAtri, PT2, RASSI, StepType, TimeDep, TwoStep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp, u6, RtoB
 
-use CI_Lib_Core, only: CI_Lib_Close
 implicit none
-! the CI state of MCLR (SG_Setup_MCLR; MCLR_Data's istate is the root)
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), intent(out) :: iReturn
 #include "warnings.h"
 integer(kind=iwp) :: CMSNACStates(2), I, iPL, iRC, istatus, iSym, LuInput, LuSpool2, nISP, nSymX
+real(kind=wp) :: TCPU1, TCPU2, TCPU3, TWall1, TWall2, TWall3
 logical(kind=iwp) :: CalcNAC_Opt, converged(8), DoCholesky, Exists, MECI_via_SLAPAF
 character(len=180) :: Line
 character(len=128) :: FileName
 character(len=16) :: StdIn
 character(len=8) :: Method
-real(kind=wp) :: TCPU1, TCPU2, TCPU3, TWall1, TWall2, TWall3
 integer(kind=iwp), allocatable :: ifpCI(:), ifpK(:), ifpRHS(:), ifpRHSCI(:), ifpS(:), ifpSC(:)
+! the CI state of MCLR (SG_Setup_MCLR; MCLR_Data's istate is the root)
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: get_MBl_wa, iPrintLevel, isFreeUnit
 logical(kind=iwp), external :: Reduce_Prt, RF_On
 

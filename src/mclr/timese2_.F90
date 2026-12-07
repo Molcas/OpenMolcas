@@ -24,7 +24,6 @@ implicit none
 real(kind=wp), intent(in) :: Kap(nDensC), ReCo
 integer(kind=iwp), intent(in) :: ipCId, isym, jspin, ipS2, ipCiOut
 real(kind=wp), intent(out) :: KapOut(nDensC)
-real(kind=wp) :: rdum(1)
 real(kind=wp), allocatable :: RMOAA(:), Sc1(:), Sc2(:), Sc3(:), Temp3(:), Temp4(:)
 
 call mma_allocate(RMOAA,n2Dens,Label='RMOAA')
@@ -36,7 +35,7 @@ call mma_allocate(Temp4,nDens,Label='Temp4')
 
 
 call Uncompress(Kap,Sc1,isym)
-call RInt_generic(SC1,rmoaa,rdum,Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+call RInt_generic(SC1,rmoaa,size(rmoaa),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
 
 call Kap_CI(Temp4,nDens,rmoaa,n2Dens,ipCIOUT)
 call Ci_Ci(ipcid,ipS2)

@@ -34,6 +34,7 @@ set (sources
      localize_loprop.F90
      localize_loprop_drv.F90
      loprop.F90
+     loprop_arrays.F90
      loprop_print.F90
      lowdin_lp.F90
      min_mult_error.F90
@@ -63,8 +64,6 @@ set (sources
 )
 
 # Source files defining modules that should be available to other *_util directories
-set (modfile_list
-     loprop_arrays.F90
-)
+set (modfile_list "")
 
 include (${PROJECT_SOURCE_DIR}/cmake/util_template.cmake)

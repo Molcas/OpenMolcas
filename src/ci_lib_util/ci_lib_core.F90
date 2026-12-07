@@ -58,14 +58,37 @@
 !> integrals come with each operation.
 module CI_Lib_Core
 
-use CI_Lib_Info, only: CI_Lib_Space
-use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, &
-                       CI_Lib_None, &
-                      CI_Lib_Select, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
+use Molcas, only: MxAct, MxGAS, MxLev, MxSym
+use CI_Input, only: DoSGEx, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, nActEl, nElec3, NGAS, NGSSH, nHole1, nRs1, nRs2, nRs3, STSym
+use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Rel_Space
+use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
+                       CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
+use CI_Lib_States, only: CI_Setup_RAS, CI_Setup_SG, RAS_Bounds, RAS_Partitions
+use CI_Space_Def, only: Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Print, Space_Removals, Space_Remove
+use CI_SG_Lucia_Bridge, only: CI_SG_Lucia_Walk, CI_SG_ReOrd
+use CI_Verify_Options, only: CI_Verify
+use Lucia_Interface, only: Lucia_Util
+use lucia_data, only: Conf_Occ, DFTP, DStmp, Dtmp, DTOC, IREFSM, IREOTS, MINOP, NCNFTP, NCSFTP, NDTFTP, NTYP, PAtmp, Ptmp, SDREO, &
+                      Sigma_on_disk
 use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Diag_Act, &
                          MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
+use Faroald, only: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Free, Faro_CITrans_Init, Faro_conf_dets, Faro_conf_occ, &
+                   Faro_csf2ras, Faro_csf2sd, Faro_Diag_Cnf_Avg, Faro_Free, Faro_Full, Faro_HDet, Faro_Init, Faro_n_ras, &
+                   Faro_ncsf, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_ras2csf, Faro_RAS_active, &
+                   Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, &
+                   Faro_RAS_trans_two_pdm, Faro_sd2csf, Faro_sigma_update, Faro_sort, Faro_sym_init
+use sguga, only: CIS, EXS, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_Occ, SG_Explicit_Block, SG_Free, SG_Free_Cnf_List, SG_Level_Map, &
+                 SG_Map_CSFs, SG_MatEl_Init, SG_Mk_Cnf_List, SG_NUM, SG_Test_EpqErs_Ref, SG_TRACI, SGCnfList, SGS
+use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, sg_hdiag_fast, SG_Sigma_Free
+use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
+                           sg_two_pdm
+use cands, only: ICSM, ISSM
+use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
+use Symmetry_Info, only: Mul
+use Index_Functions, only: iTri, nTri_Elem
 use BLAS_wrappers, only: dgemm_
-use Constants, only: Zero
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -74,6 +97,13 @@ private
 !> The selected library is CI_Lib_Selected of CI_Lib_Defs (set by CI_Lib_Select, one
 !> selection for every program; re-exported here)
 
+! the CI state set up by CI_Lib_Initialize from the CI input (0: none); only
+! that state is torn down by CI_Lib_Close (a program that sets up its state
+! itself, as MCLR, frees it itself). It is reset only by CI_Lib_Close: a
+! program that sets up its own state after CI_Lib_Initialize from the CI
+! input in the same process must close that one first, or the input-state
+! checks and HEXS projections would apply to the wrong state.
+integer(kind=iwp) :: iState_Input = 0
 
 ! Faroald: its orbitals are the levels of the split graph (by RAS
 ! partition, within each by symmetry); CI_Faro_Lev(iLev) is the
@@ -96,8 +126,8 @@ real(kind=wp), allocatable :: CI_Faro_G(:,:,:,:), CI_Faro_H(:,:)
 ! (every sigma of a CI run) are not converted again. CI_Faro_Ints_Op = 0:
 ! CI_Faro_H/G hold something else (none yet, or CI_Faro_Ints_Sq_RAS).
 integer(kind=iwp) :: CI_Faro_Ints_Op = 0
-logical(kind=iwp) :: CI_Faro_Ints_2el = .false.
 real(kind=wp), allocatable :: CI_Faro_Ints_TU(:), CI_Faro_Ints_TUVX(:)
+logical(kind=iwp) :: CI_Faro_Ints_2el = .false.
 
 ! GAS: SGUGA evaluates products of excitation operators (H, 2-RDM, spin and
 ! transition densities, diagonal, explicit block) in the relaxed space of
@@ -107,13 +137,6 @@ real(kind=wp), allocatable :: CI_Faro_Ints_TU(:), CI_Faro_Ints_TUVX(:)
 ! Lucia (RASSCF's) has been initialized (not for SGCI and FARO, except as the
 ! reference of MOLCAS_CI_VERIFY=SIGMA)
 logical(kind=iwp) :: Lucia_Active = .true.
-! the CI state set up by CI_Lib_Initialize from the CI input (0: none); only
-! that state is torn down by CI_Lib_Close (a program that sets up its state
-! itself, as MCLR, frees it itself). It is reset only by CI_Lib_Close: a
-! program that sets up its own state after CI_Lib_Initialize from the CI
-! input in the same process must close that one first, or the input-state
-! checks and HEXS projections would apply to the wrong state.
-integer(kind=iwp) :: iState_Input = 0
 ! SGEX given where it does not apply: warned once
 logical(kind=iwp) :: SGEx_Warned = .false.
 ! HEXS/DEXS (RASSCF keywords, CI_Lib_Info HEXS_DEXS_Inp): the configurations with
@@ -135,14 +158,13 @@ type(CI_Rel_Map_Type) :: CI_Rel_Map(8)
 ! Faroald: its string-driven sigma checked once against the full space
 logical(kind=iwp) :: CI_Chk_Faro_RAS = .false.
 
-public :: CI_Lib_Input_State, CI_Lucia_Active, CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj
-public :: CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, CI_Lib_Det_nDet
-public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
-          CI_Lib_Dens, CI_Lib_Diag, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Level_Map, &
-          CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_SGEX, &
-          CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Transform, CI_To_Basis, CI_To_File, CI_Cnf_Exc, CI_Faro_G, &
-          CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, CI_Chk_Report_Dev, &
-          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project
+public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro_G, CI_Faro_H, CI_Faro_Ints_Act, CI_Faro_Lev, &
+          CI_HEXS_Keep, CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lib_Basis_To_File, CI_Lib_Block, CI_Lib_Close, CI_Lib_Cnf_Layout, &
+          CI_Lib_Dens, CI_Lib_Det_Close, CI_Lib_Det_Dens, CI_Lib_Det_Expand, CI_Lib_Det_Init, CI_Lib_Det_nDet, CI_Lib_Diag, &
+          CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, &
+          CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, &
+          CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, &
+          CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -152,9 +174,6 @@ contains
 !> input (CI_Lib_Setup_Input: space, graph, Lucia, self-tests, library,
 !> HEXS/DEXS masks).
 subroutine CI_Lib_Initialize(iState)
-  use CI_Input, only: iSpin, nActEl, nElec3, nHole1, nRs1, nRs2, nRs3
-  use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
-  use Molcas, only: MxSym
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: nDet(MxSym)
   if (.not. CI_Lib_Space(iState)%Active) then
@@ -198,12 +217,6 @@ end subroutine CI_Lib_Report
 !> Free the library of the CI state (safe to call in any case); the
 !> selection is kept (CI_Lib_Defs: other code of the program may still read it)
 subroutine CI_Lib_Close(iState)
-  use SGUGA_Sigma, only: SG_Sigma_Free
-  use SGUGA_Densities, only: SG_Densities_Free
-  use sguga, only: SG_Free
-  use Lucia_Interface, only: Lucia_Util
-  use CI_Space_Def, only: Space_Free
-  use stdalloc, only: mma_deallocate
   integer(kind=iwp), intent(in) :: iState
   if (CI_Lib_Selected == CI_Lib_MCLR_Lucia) call MCLR_Lucia_Close(iState)
   if (CI_Lib_Selected == CI_Lib_Faroald) call CI_Faro_Close()
@@ -251,14 +264,6 @@ end function CI_Lucia_Active
 !> library or as the reference of MOLCAS_CI_VERIFY=SIGMA), the self-tests of
 !> SGUGA on request, the selected library and the HEXS/DEXS masks.
 subroutine CI_Lib_Setup_Input(iState)
-  use CI_Input, only: iDoGAS, STSym
-  use Lucia_Interface, only: Lucia_Util
-  use sguga, only: CIS, EXS, SG_Test_EpqErs_Ref, SGS
-  use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_ras
-  use SGUGA_Densities, only: SG_Check_Trans_Two_PDM
-  use Faroald, only: Faro_ncsf
-  use CI_Verify_Options, only: CI_Verify
-  use Orbital_Spaces, only: nSym
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: nCSF_Lucia, nFail_TT
 
@@ -267,7 +272,7 @@ subroutine CI_Lib_Setup_Input(iState)
   ! SGCI and FARO do not need Lucia; it is set up only as the reference of
   ! MOLCAS_CI_VERIFY=SIGMA.
   Lucia_Active = .not. (((CI_Lib_Selected == CI_Lib_SGUGA) .or. (CI_Lib_Selected == CI_Lib_Faroald)) .and. &
-                       (.not. CI_Verify('SIGMA')))
+                        (.not. CI_Verify('SIGMA')))
 
   ! the CI space in the common description of the libraries
   call CI_Space_Setup(iState)
@@ -280,9 +285,7 @@ subroutine CI_Lib_Setup_Input(iState)
     nCSF_Lucia = CI_Lib_Space(iState)%nCSF(STSym)
   end if
 
-  if (CI_Verify('SIGMA')) then
-    write(u6,'(1X,A)') 'CI back end cross-checked against SGUGA (MOLCAS_CI_VERIFY=SIGMA).'
-  end if
+  if (CI_Verify('SIGMA')) write(u6,'(1X,A)') 'CI back end cross-checked against SGUGA (MOLCAS_CI_VERIFY=SIGMA).'
   call CI_Lib_Graph_Setup(iState)
   ! GAS: the split graph against Lucia's CSF count of the CI symmetry (with
   ! GAS Lucia counts the CI symmetry only)
@@ -346,18 +349,10 @@ end subroutine CI_Lib_Setup_Input
 !> against the RAS description (nRsPrt, nRas, nRasEl, NSM) and the HEXS/DEXS
 !> thresholds used by the CI interface.
 subroutine CI_Space_Setup(iState)
-  use Orbital_Spaces, only: nAsh, nSym
-  use CI_Input, only: HEXS_DEXS_Inp, iDoGAS, IGSOCCX, ISPIN, NACTEL, NGAS, NGSSH, nElec3, nHole1, nRs1, nRs2, nRs3
-  use CI_Space_Def, only: Space_From_GAS, Space_Max_Occ, Space_Print, Space_Remove, Space_Removals
-  use CI_Lib_States, only: RAS_Partitions
-  use CI_Verify_Options, only: CI_Verify
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Molcas, only: MxGAS, MxSym
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: g, k, i, iLev, iSym, iPart(MxGAS), nBelow, nAbove, MinR, MaxR, MinEO(MxGAS), nRsPrt, nRas(MxSym,3), &
-                       nRasEl(3)
-  integer(kind=iwp), allocatable :: NMx(:)
+  integer(kind=iwp) :: g, i, iLev, iPart(MxGAS), iSym, k, MaxR, MinEO(MxGAS), MinR, nAbove, nBelow, nRas(MxSym,3), nRasEl(3), nRsPrt
   logical(kind=iwp) :: OK
+  integer(kind=iwp), allocatable :: NMx(:)
 
   call Space_From_GAS(CI_Lib_Space(iState)%Space,nSym,NACTEL,ISPIN,NGAS,NGSSH(1:NGAS,1:nSym),IGSOCCX(1:NGAS,1:2))
   ! partition of each input space (0: no orbitals, dropped)
@@ -443,15 +438,9 @@ end subroutine CI_Space_Setup
 !> the relaxed space (CI_SG_Rel_Space: the bounds widened by one electron at
 !> every boundary), in which the CI interface evaluates the products.
 subroutine CI_Lib_Graph_Setup(iState)
-  use Orbital_Spaces, only: nSym
-  use CI_Input, only: iDoGAS, iSpin, nActEl, nElec3, nHole1, nRs1, nRs2, nRs3, STSym
-  use CI_Lib_States, only: CI_Setup_RAS, CI_Setup_SG
-  use CI_Lib_Info, only: CI_SG_Rel_Space
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Molcas, only: MxLev, MxSym
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: k, nP, nLev, iq, Level(MxLev), NSM(MxLev)
-  integer(kind=iwp), allocatable :: nRasG(:,:), MinR(:), MaxR(:)
+  integer(kind=iwp) :: iq, k, Level(MxLev), nLev, nP, NSM(MxLev)
+  integer(kind=iwp), allocatable :: MaxR(:), MinR(:), nRasG(:,:)
 
   nLev = CI_Lib_Space(iState)%Space%nLev
   do iq=1,MxLev
@@ -464,7 +453,7 @@ subroutine CI_Lib_Graph_Setup(iState)
     nRasG(:,:) = 0
     nRasG(1:nSym,:) = CI_Lib_Space(iState)%Space%nOrb(1:nSym,1:CI_Lib_Space(iState)%Space%nPart)
     call CI_Setup_SG(iState,nSym,nActEl,iSpin,STSym,nRasG,CI_Lib_Space(iState)%Space%MinEl,CI_Lib_Space(iState)%Space%nPart, &
-      Level,Level,nLev,NSM,'FULL', &
+                     Level,Level,nLev,NSM,'FULL', &
                      nRasMx=CI_Lib_Space(iState)%Space%MaxEl)
     nP = CI_Lib_Space(iState)%Space%nPart
     call mma_allocate(MinR,nP,Label='MinR')
@@ -492,7 +481,6 @@ end subroutine CI_Lib_Graph_Setup
 !> HEXS/DEXS: is a configuration with nOcc(k) electrons in partition k of
 !> CI_Lib_Space(iState)%Space removed (the removal rules of the CI space)?
 function CI_HEXS_Removed(iState,nOcc) result(Rem)
-  use CI_Space_Def, only: Space_Allowed
   integer(kind=iwp), intent(in) :: iState, nOcc(:)
   logical(kind=iwp) :: Rem
   Rem = .not. Space_Allowed(CI_Lib_Space(iState)%Space,nOcc(1:CI_Lib_Space(iState)%Space%nPart))
@@ -501,13 +489,10 @@ end function CI_HEXS_Removed
 !> HEXS/DEXS: the kept CSFs of symmetry STSym in the split-graph basis, from
 !> the SGUGA configurations.
 subroutine CI_HEXS_Mask_SG(iState,Keep)
-  use sguga, only: SGCnfList, SG_Cnf_Occ, SG_Free_Cnf_List, SG_Mk_Cnf_List
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Molcas, only: MxGAS
   integer(kind=iwp), intent(in) :: iState
   logical(kind=iwp), intent(out) :: Keep(:)
+  integer(kind=iwp) :: iLev, k, nOcc(MxGAS)
   type(SGCnfList) :: Cnf
-  integer(kind=iwp) :: k, iLev, nOcc(MxGAS)
   integer(kind=iwp), allocatable :: Occ(:)
   call SG_Mk_Cnf_List(iState,CI_Lib_Space(iState)%STSym,Cnf)
   call mma_allocate(Occ,max(1,Cnf%nLev),Label='CI_HEXS_Occ')
@@ -527,12 +512,9 @@ end subroutine CI_HEXS_Mask_SG
 !> HEXS/DEXS: the kept CSFs in the basis of Faroald (Faroald_CITrans), from its
 !> configurations (the orbitals of Faroald are the levels).
 subroutine CI_HEXS_Mask_Faro(iState,nLev,Keep)
-  use Faroald, only: Faro_conf_dets
-  use stdalloc, only: mma_deallocate
-  use Molcas, only: MxGAS
   integer(kind=iwp), intent(in) :: iState, nLev
   logical(kind=iwp), intent(out) :: Keep(:)
-  integer(kind=iwp) :: k, k1, nc, nd, iLev, nOcc(MxGAS)
+  integer(kind=iwp) :: iLev, k, k1, nc, nd, nOcc(MxGAS)
   integer(kind=iwp), allocatable :: da(:), db(:)
   real(kind=wp), allocatable :: cf(:,:)
   Keep(:) = .true.
@@ -556,10 +538,8 @@ end subroutine CI_HEXS_Mask_Faro
 !> Lucia the number of kept CSFs (CI_Lib_Space%nCSF_Kept) comes from here (the
 !> program caps its explicit subspace with it); with Lucia they are compared.
 subroutine CI_HEXS_Setup(iState)
-  use CI_Input, only: iDoGAS
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: nKeep, nCSF
+  integer(kind=iwp) :: nCSF, nKeep
   call mma_deallocate(CI_HEXS_Keep,safe='*')
   call mma_deallocate(CI_HEXS_Keep_SG,safe='*')
   ! the removals are part of the CI space (CI_Space_Setup)
@@ -638,7 +618,6 @@ end subroutine CI_HEXS_Proj
 !> Scratch: the libraries keep their own work space (freed by
 !> CI_Lib_Close).
 subroutine CI_Lib_Sigma(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iOpSpin, iCSym, iSSym, nTU, nTUVX, nC, nS
   logical(kind=iwp), intent(in) :: Square, Have_2_el
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(nC)
@@ -668,15 +647,12 @@ end subroutine CI_Lib_Sigma
 !> selects it). Lucia's sigma is left on disk (Sigma_on_disk) for the
 !> densities.
 subroutine CI_Lib_Sigma_Det(iState,iSym,nTU,TU,nTUVX,TUVX,nDet,C,S)
-  use Lucia_Interface, only: Lucia_Util
-  use lucia_data, only: IREFSM, Sigma_on_disk
-  use cands, only: ICSM, ISSM
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nDet
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
   real(kind=wp), intent(inout) :: C(nDet)
   real(kind=wp), intent(out) :: S(nDet)
   integer(kind=iwp) :: IREFSM_Save
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   if (CI_Lib_Selected /= CI_Lib_Lucia) call Not_Yet('CI_Lib_Sigma_Det','the sigma vector in the determinant basis (CASVB)')
   IREFSM_Save = IREFSM
@@ -718,11 +694,6 @@ end subroutine Lib_Sigma_Run
 !> RASSCF's Lucia (CI_Lib_Lucia): S = H C in the symmetry of the state, via
 !> its determinant basis (csdtvc), with determinant scratch of this call
 subroutine CI_Lucia_Sigma(iState,iSym,nTU,TU,nTUVX,TUVX,n,C,S)
-  use lucia_data, only: IREFSM, Sigma_on_disk
-  use cands, only: ICSM, ISSM
-  use Lucia_Interface, only: Lucia_Util
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, n
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(n)
   real(kind=wp), intent(out) :: S(n)
@@ -761,11 +732,6 @@ end subroutine CI_Lucia_Sigma
 !> brought to the layout of CI_Lib_Dens. The spin density is Lucia's as it
 !> is (for singlets Lucia's spin-combination value).
 subroutine CI_Lucia_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2,Pk)
-  use lucia_data, only: DStmp, Dtmp, PAtmp, Ptmp
-  use Lucia_Interface, only: Lucia_Util
-  use Orbital_Spaces, only: nAsh, nSym
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
@@ -820,10 +786,6 @@ end subroutine CI_Lucia_Dens
 !> <L|E_ij|R> in the layout of CI_Lib_Dens, from Lucia's DENSI with two
 !> vectors (DTMP(p+(q-1)*N) = <L|E_qp|R> over the levels; a permutation)
 subroutine CI_Lucia_TDens(iState,iOpSpin,nL,L,nR,R,n1,Rho1)
-  use lucia_data, only: DStmp, Dtmp
-  use Lucia_Interface, only: Lucia_Util
-  use Orbital_Spaces, only: nAsh, nSym
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iOpSpin, nL, nR, n1
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1)
@@ -859,9 +821,6 @@ end subroutine CI_Lucia_TDens
 !> RASSCF's Lucia: the result arrays of DENSI (lucia_data), allocated here
 !> unless the program has them already (Own: allocated here)
 subroutine CI_Lucia_Work(N,Own)
-  use lucia_data, only: DStmp, Dtmp, PAtmp, Ptmp
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate
   integer(kind=iwp), intent(in) :: N
   logical(kind=iwp), intent(out) :: Own
   integer(kind=iwp) :: nP
@@ -879,8 +838,6 @@ end subroutine CI_Lucia_Work
 
 !> RASSCF's Lucia: free the arrays of CI_Lucia_Work
 subroutine CI_Lucia_Work_Free()
-  use lucia_data, only: DStmp, Dtmp, PAtmp, Ptmp
-  use stdalloc, only: mma_deallocate
   call mma_deallocate(DTMP,safe='*')
   call mma_deallocate(DSTMP,safe='*')
   call mma_deallocate(PTMP,safe='*')
@@ -890,9 +847,6 @@ end subroutine CI_Lucia_Work_Free
 !> RASSCF's Lucia: the configuration-average diagonal (Lucia's CSDIAG of
 !> its determinant diagonal) in the symmetry of the state, plus ECore
 subroutine CI_Lucia_Diag(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
-  use Lucia_Interface, only: Lucia_Util
-  use lucia_data, only: NCNFTP, NCSFTP, NDTFTP, NTYP, SDREO
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, n
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
@@ -950,9 +904,6 @@ end subroutine Check_Op
 !> tu >= vx (n2 >= 2*nP). Libraries that produce it directly (RASSCF's
 !> Lucia, SGUGA) fill it without a conversion; the others fold once.
 subroutine CI_Lib_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2,Packed)
-  use Orbital_Spaces, only: nAsh, nSym
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
@@ -1035,8 +986,6 @@ end subroutine Lib_Dens_Rho
 !> symmetry, CI_Lib_Space(iState)%Space): L2O(iLev) is the symmetry-ordered active orbital of
 !> level iLev (n = nAct; the identity without a CI space)
 subroutine CI_Lib_Level_Map(iState,n,L2O)
-  use Orbital_Spaces, only: nAsh, nSym
-  use Molcas, only: MxSym
   integer(kind=iwp), intent(in) :: iState, n
   integer(kind=iwp), intent(out) :: L2O(n)
   integer(kind=iwp) :: iLev, iSym, nOff(MxSym)
@@ -1063,7 +1012,6 @@ end subroutine CI_Lib_Level_Map
 !> CI_Lib_Dens (symmetry-ordered orbitals, L2O(level)). For a real state
 !> p(tuvx) = p(vxtu) = p(utxv), which gives every element.
 subroutine Packed_To_Rho(n,L2O,D,I12,P,PA,Rho1,Rho2)
-  use Index_Functions, only: iTri
   integer(kind=iwp), intent(in) :: n, L2O(n), I12
   real(kind=wp), intent(in) :: D(*), P(*), PA(*)
   real(kind=wp), intent(out) :: Rho1(n,n), Rho2(*)
@@ -1095,43 +1043,41 @@ end subroutine Packed_To_Rho
 !> for v = x) and PA(tuvx) = 1/2 (p(tuvx)-p(tuxv)) (zero for t = u or
 !> v = x), t >= u, v >= x, tu >= vx (the packing of fold_two_pdm).
 subroutine Rho_To_Packed(N,L2O,Rho1,I12,Rho2,D,P,PA)
-use Index_Functions, only: iTri
-use Constants, only: Zero, Half
-integer(kind=iwp), intent(in) :: N, L2O(N), I12
-real(kind=wp), intent(in) :: Rho1(N,N), Rho2(*)
-real(kind=wp), intent(out) :: D(*)
-real(kind=wp), intent(inout) :: P(*), PA(*)
-integer(kind=iwp) :: t, tu, tuvx, u, v, vx, x, x_max
-real(kind=wp) :: A, B
-do t=1,N
-  do u=1,t
-    D(iTri(t,u)) = Rho1(L2O(u),L2O(t))
+  integer(kind=iwp), intent(in) :: N, L2O(N), I12
+  real(kind=wp), intent(in) :: Rho1(N,N), Rho2(*)
+  real(kind=wp), intent(out) :: D(*)
+  real(kind=wp), intent(inout) :: P(*), PA(*)
+  integer(kind=iwp) :: t, tu, tuvx, u, v, vx, x, x_max
+  real(kind=wp) :: A, B
+  do t=1,N
+    do u=1,t
+      D(iTri(t,u)) = Rho1(L2O(u),L2O(t))
+    end do
   end do
-end do
-if (I12 /= 2) return
-do t=1,N
-  do u=1,t
-    tu = iTri(t,u)
-    do v=1,t
-      x_max = v
-      if (v == t) x_max = u
-      do x=1,x_max
-        vx = iTri(v,x)
-        tuvx = iTri(tu,vx)
-        A = Rho2(iTri(L2O(t)+(L2O(u)-1)*N,L2O(v)+(L2O(x)-1)*N))
-        if (v == x) then
-          P(tuvx) = Half*A
-          PA(tuvx) = Zero
-        else
-          B = Rho2(iTri(L2O(t)+(L2O(u)-1)*N,L2O(x)+(L2O(v)-1)*N))
-          P(tuvx) = Half*(A+B)
-          PA(tuvx) = Zero
-          if (t /= u) PA(tuvx) = Half*(A-B)
-        end if
+  if (I12 /= 2) return
+  do t=1,N
+    do u=1,t
+      tu = iTri(t,u)
+      do v=1,t
+        x_max = v
+        if (v == t) x_max = u
+        do x=1,x_max
+          vx = iTri(v,x)
+          tuvx = iTri(tu,vx)
+          A = Rho2(iTri(L2O(t)+(L2O(u)-1)*N,L2O(v)+(L2O(x)-1)*N))
+          if (v == x) then
+            P(tuvx) = Half*A
+            PA(tuvx) = Zero
+          else
+            B = Rho2(iTri(L2O(t)+(L2O(u)-1)*N,L2O(x)+(L2O(v)-1)*N))
+            P(tuvx) = Half*(A+B)
+            PA(tuvx) = Zero
+            if (t /= u) PA(tuvx) = Half*(A-B)
+          end if
+        end do
       end do
     end do
   end do
-end do
 
 end subroutine Rho_To_Packed
 
@@ -1139,8 +1085,6 @@ end subroutine Rho_To_Packed
 !> (t,u,v,x) = (a,b,max(c,d),min(c,d)) with t >= u and tu >= vx, using
 !> p(abcd) = p(badc) = p(cdab)
 function P2_Val(P,PA,t0,u0,v0,x0) result(Val)
-  use Index_Functions, only: iTri
-  use Constants, only: Two
   real(kind=wp), intent(in) :: P(*), PA(*)
   integer(kind=iwp), intent(in) :: t0, u0, v0, x0
   real(kind=wp) :: Val
@@ -1227,14 +1171,10 @@ end subroutine Check_Diag_Mode
 !> The number of configurations of symmetry iSym of the CI state iState in
 !> the library's own configuration order (CI_Lib_Cnf_Layout)
 function CI_Lib_nCnf(iState,iSym) result(nCnf)
-  use sguga, only: SGCnfList, SG_Free_Cnf_List, SG_Mk_Cnf_List
-  use Faroald, only: Faro_conf_occ
-  use lucia_data, only: NCNFTP, NTYP
-  use stdalloc, only: mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym
   integer(kind=iwp) :: nCnf
-  integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   type(SGCnfList) :: Cnf
+  integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   nCnf = 0
   select case (CI_Lib_Selected)
     case (CI_Lib_SGUGA)
@@ -1264,15 +1204,11 @@ end function CI_Lib_nCnf
 !> indices in the CSF basis of the library (n = nCSF(iSym)), configuration
 !> by configuration
 subroutine CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,n,iCSFCnf)
-  use sguga, only: SGCnfList, SG_Free_Cnf_List, SG_Mk_Cnf_List
-  use Faroald, only: Faro_conf_occ
-  use lucia_data, only: NCNFTP, NCSFTP, NTYP
-  use stdalloc, only: mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nCnf, n
   integer(kind=iwp), intent(out) :: nCSFCnf(nCnf), iCSFCnf(n)
   integer(kind=iwp) :: i, iTyp, k, m, ncf
-  integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   type(SGCnfList) :: Cnf
+  integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   select case (CI_Lib_Selected)
     case (CI_Lib_SGUGA)
       call SG_Mk_Cnf_List(iState,iSym,Cnf)
@@ -1329,17 +1265,13 @@ end subroutine CI_Lib_Cnf_Layout
 !> (nP <= nPMax), and HP(iTri(i,j)) = <IdxP(i)|H|IdxP(j)> + ECore delta_ij,
 !> packed as a lower triangle (nHP >= nTri(nP)).
 subroutine CI_Lib_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,nHP,HP)
-  use sguga, only: SGCnfList, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List
-  use CI_Input, only: DoSGEx
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, IPC(nPC), nPMax, nHP
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
   real(kind=wp), intent(out) :: HP(nHP)
   integer(kind=iwp) :: k, m, n, nCnf
-  integer(kind=iwp), allocatable :: iCSFCnf(:), kOff(:), nCSFCnf(:), nSelCnf(:)
   type(SGCnfList) :: Cnf
+  integer(kind=iwp), allocatable :: iCSFCnf(:), kOff(:), nCSFCnf(:), nSelCnf(:)
   n = CI_Lib_Space(iState)%nCSF(iSym)
   nP = 0
   IdxP(:) = 0
@@ -1422,14 +1354,10 @@ end subroutine CI_Lib_Block
 !> (Faro_HDet, Slater-Condon) transformed to the CSFs, C_L^T H C_R;
 !> pairs more than a double excitation apart are skipped (CI_Cnf_Exc)
 subroutine CI_Faro_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,nSelCnf,nP,IdxP,H)
-  use Faroald, only: Faro_conf_dets, Faro_HDet, Faro_nOrb
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, nSelCnf(nPC), nP, IdxP(nP)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(inout) :: H(*)
-  integer(kind=iwp) :: I, IIL, IILB, IIR, IIRB, IIRMAX, ICNL, ICNR, J, k1, kCnf, nc, nCTot, nd, nDTot, ndL, ndR, nL, nR
+  integer(kind=iwp) :: I, ICNL, ICNR, IIL, IILB, IIR, IIRB, IIRMAX, J, k1, kCnf, nc, nCTot, nd, ndL, ndR, nDTot, nL, nR
   integer(kind=iwp), allocatable :: DA(:), da1(:), DB(:), db1(:), DOcc(:), iCOff(:), iDOff(:), nDCnf(:), SOcc(:)
   real(kind=wp), allocatable :: Blk(:,:), C(:), cf(:,:), HDet(:,:), T(:,:)
   call CI_Faro_Set_Sym(iState,iSym)
@@ -1497,7 +1425,7 @@ subroutine CI_Faro_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,nSelCnf,nP,IdxP
         do J=1,ndR
           do I=1,ndL
             HDet(I,J) = Faro_HDet(Faro_nOrb,CI_Faro_H,CI_Faro_G,DA(iDOff(ICNL)+I),DB(iDOff(ICNL)+I),DA(iDOff(ICNR)+J), &
-              DB(iDOff(ICNR)+J))
+                                  DB(iDOff(ICNR)+J))
           end do
         end do
         call DGEMM_('N','N',ndL,nR,ndR,One,HDet,nd,C(iCOff(ICNR)+1:iCOff(ICNR)+ndR*nR),ndR,Zero,T,nd)
@@ -1533,20 +1461,15 @@ end subroutine CI_Faro_Block
 !> (Lucia's configuration order of symmetry iSym), CNHCN for each pair
 !> (pairs more than a double excitation apart skipped)
 subroutine CI_Lucia_Block(iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nP,H)
-  use lucia_data, only: Conf_Occ, DFTP, DTOC, IREOTS, MINOP, NCSFTP, NDTFTP, NTYP
   use csfbas, only: NAEL, NBEL
-  use Orbital_Spaces, only: nAsh, nSym
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
   integer(kind=iwp), intent(in) :: iSym, nTU, nTUVX, nPC, IPC(nPC), nP
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(inout) :: H(*)
-  integer(kind=iwp) :: DL, DR, ICNL, ICNR, IIL, IILB, IIR, IIRB, IIRMAX, ILTYP, IRTYP, MXCS, MXDT, NAC, NCSFL, NCSFR, NEL, &
-                       nScr, NTEST, SL, SR
+  integer(kind=iwp) :: DL, DR, ICNL, ICNR, IIL, IILB, IIR, IIRB, IIRMAX, ILTYP, IRTYP, MXCS, MXDT, NAC, NCSFL, NCSFR, NEL, nScr, &
+                       NTEST, SL, SR
   integer(kind=iwp), allocatable :: ICONFL(:), ICONFR(:)
   real(kind=wp), allocatable :: CNHCNM(:), HONE(:,:), Scr(:)
-#include "macros.fh"
+# include "macros.fh"
   unused_var(nP)
   NAC = sum(nAsh(1:nSym))
   NEL = NAEL+NBEL
@@ -1597,7 +1520,6 @@ end subroutine CI_Lucia_Block
 !> SGEX (RASSCF keyword): the explicit block of RASSCF's Lucia for the
 !> state from the CI input comes from SGUGA (CI_Lucia_Block_SG)
 function CI_Lib_SGEX(iState) result(Use_SG)
-  use CI_Input, only: DoSGEx
   integer(kind=iwp), intent(in) :: iState
   logical(kind=iwp) :: Use_SG
   Use_SG = DoSGEx .and. (CI_Lib_Selected == CI_Lib_Lucia) .and. (iState == iState_Input) .and. CI_SG_Block_Avail(iState)
@@ -1606,7 +1528,6 @@ end function CI_Lib_SGEX
 !> SGUGA can evaluate matrix elements of the CI space of iState: CAS and RAS
 !> directly, GAS through the relaxed space
 function CI_SG_Block_Avail(iState) result(Avail)
-  use CI_Input, only: iDoGAS
   integer(kind=iwp), intent(in) :: iState
   logical(kind=iwp) :: Avail
   Avail = (.not. iDoGAS) .or. (CI_Lib_Space(iState)%iRel > 0)
@@ -1619,16 +1540,10 @@ end function CI_SG_Block_Avail
 !> (pairs of configurations more than a double excitation apart skipped;
 !> GAS: in the relaxed space, the CSFs by their walks)
 subroutine CI_Lucia_Block_SG(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,nSelCnf,nP,IdxP,H)
-  use CI_SG_Lucia_Bridge, only: CI_SG_Lucia_Walk
-  use sguga, only: EXS, SG_Block_H, SG_MatEl_Init, SG_NUM, SGS
-  use Molcas, only: MxAct
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, nSelCnf(nPC), nP, IdxP(nP)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(inout) :: H(*)
-  integer(kind=iwp) :: I, iS, J
-  integer(kind=iwp) :: IWALK(MxAct)
+  integer(kind=iwp) :: I, iS, IWALK(MxAct), J
   integer(kind=iwp), allocatable :: iG(:), iPG(:)
   iS = iState
   if (CI_Lib_Space(iState)%iRel > 0) iS = CI_Lib_Space(iState)%iRel
@@ -1685,17 +1600,15 @@ end subroutine Occ_Bits
 !> configurations in the library's configuration order
 !> (CI_Lib_Cnf_Layout), nSel their number of CSFs.
 subroutine CI_Lib_PSel(iState,iSym,n,Diag,nPMax,nCnf,nPC,IPC,nSel)
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
   integer(kind=iwp), intent(in) :: iState, iSym, n, nPMax, nCnf
   real(kind=wp), intent(in) :: Diag(n)
   integer(kind=iwp), intent(out) :: nPC, IPC(nCnf), nSel
-  real(kind=wp), parameter :: Acc = 1.0e-13_wp, Deg = 1.0e-10_wp
   integer(kind=iwp) :: k, kMin, m, nKeep, nSelKeep
-  integer(kind=iwp), allocatable :: iCSFCnf(:), nCSFCnf(:)
-  logical(kind=iwp), allocatable :: Used(:)
   real(kind=wp) :: KMinV, XMax, XMn, XMx
+  integer(kind=iwp), allocatable :: iCSFCnf(:), nCSFCnf(:)
   real(kind=wp), allocatable :: Key(:)
+  logical(kind=iwp), allocatable :: Used(:)
+  real(kind=wp), parameter :: Acc = 1.0e-13_wp, Deg = 1.0e-10_wp
   call mma_allocate(nCSFCnf,max(1,nCnf),Label='nCSFCnf')
   call mma_allocate(iCSFCnf,max(1,n),Label='iCSFCnf')
   call CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,n,iCSFCnf)
@@ -1772,7 +1685,6 @@ end subroutine CI_Lib_PSel
 !> The P space of the preconditioner: the configurations of CI_Lib_PSel and
 !> the block of H + ECore for them (CI_Lib_Block; IdxP, nP, HP as there).
 subroutine CI_Lib_PSpace(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag,nPMax,nP,IdxP,nHP,HP)
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, n, nPMax, nHP
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, Diag(n)
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
@@ -1790,8 +1702,6 @@ end subroutine CI_Lib_PSpace
 !> and the configuration order of Faroald_CITrans, in place (Dir = 'C': to Faroald_CITrans,
 !> 'O': back; Faro_sort)
 subroutine CI_Faro_Sort(iState,iSym,Dir,n,CI)
-  use Faroald, only: Faro_sort
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, n
   character, intent(in) :: Dir
   real(kind=wp), intent(inout) :: CI(n)
@@ -1806,8 +1716,6 @@ end subroutine CI_Faro_Sort
 !> RASSCF's Lucia: a CI vector between the split-graph order of the files
 !> and Lucia's CSF order (CI_SG_ReOrd: iWay = 1 file -> Lucia, 0 back)
 subroutine CI_Lucia_Sort(iState,iSym,iWay,n,CI)
-  use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, iWay, n
   real(kind=wp), intent(inout) :: CI(n)
   real(kind=wp), allocatable :: V(:)
@@ -1873,16 +1781,11 @@ end subroutine Not_Yet
 !> SGUGA: sigma for a singlet operator (CI_Lib_Sigma; TU, TUVX in its
 !> layout)
 subroutine CI_SG_Sigma_Act(iState,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
-  use Symmetry_Info, only: Mul
-  use Orbital_Spaces, only: nAsh, nSym
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iState, iCSym, iSSym, nTU, nTUVX, nC, nS
   logical(kind=iwp), intent(in) :: Square, Have_2_el
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(nC)
   real(kind=wp), intent(out) :: S(nS)
-  integer(kind=iwp) :: iOp, nA, n2
+  integer(kind=iwp) :: iOp, n2, nA
   real(kind=wp), allocatable :: G0(:)
   iOp = Mul(iCSym,iSSym)
   nA = sum(nAsh(1:nSym))
@@ -1908,9 +1811,6 @@ end subroutine CI_SG_Sigma_Act
 !> SGUGA: the sigma routine for the operator of CI_SG_Sigma_Act (G: the
 !> two-body integrals, n2 elements)
 subroutine CI_SG_Sigma_Run(iState,iCSym,iOp,Square,nA,nTU,TU,n2,G,nC,C,nS,S)
-  use sguga, only: CIS, EXS, SGS
-  use SGUGA_Sigma, only: sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iCSym, iOp, nA, nTU, n2, nC, nS
   logical(kind=iwp), intent(in) :: Square
   real(kind=wp), intent(in) :: TU(nTU), G(n2), C(nC)
@@ -1947,8 +1847,6 @@ end subroutine CI_SG_Sigma_Run
 !> SGUGA: spin-free transition densities, mapped from the level order to
 !> the symmetry-ordered active orbitals
 subroutine CI_SG_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2,Pk)
-  use sguga, only: CIS
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
@@ -1956,9 +1854,9 @@ subroutine CI_SG_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,
   integer(kind=iwp) :: iR, nLR, nRR
   logical(kind=iwp) :: Same
   real(kind=wp), allocatable :: LR(:), RR(:)
-  ! the densities of one state (L = R) in the packed layout: the
-  ! state-density routines
-  Same = Pk .and. (iLSym == iRSym) .and. (nL == nR)
+  ! the densities of one state (L = R), packed or not: the state-density
+  ! routines
+  Same = (iLSym == iRSym) .and. (nL == nR)
   if (Same) Same = all(L(:) == R(:))
   iR = CI_Lib_Space(iState)%iRel
   if (iR > 0) then
@@ -1981,12 +1879,6 @@ end subroutine CI_SG_Trans_Dens
 !> SGUGA: the densities of CI_SG_Trans_Dens in the graph of the state jS (the
 !> state or its relaxed space); Same: L and R are the same state
 subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2)
-  use sguga, only: CIS, EXS, SGS, SG_Level_Map
-  use SGUGA_Densities, only: sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, sg_two_pdm
-  use Orbital_Spaces, only: nAsh, nSym
-  use Index_Functions, only: iTri, nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   logical(kind=iwp), intent(in) :: Same, Pk
   real(kind=wp), intent(in) :: L(nL), R(nR)
@@ -2086,15 +1978,12 @@ end subroutine CI_SG_Dens_Core
 
 !> SGUGA: the CSF diagonal (exact or configuration average) + ECore
 subroutine CI_SG_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
-  use sguga, only: CIS, EXS, SGCnfList, SGS, SG_Cnf_Avg_Diag, SG_Free_Cnf_List, SG_Mk_Cnf_List
-  use SGUGA_Sigma, only: sg_hdiag_fast
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, Mode, iSym, nTU, nTUVX, n
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
   integer(kind=iwp) :: iR, nR
-  real(kind=wp), allocatable :: DR(:)
   type(SGCnfList) :: Cnf
+  real(kind=wp), allocatable :: DR(:)
   if ((Mode == CI_Diag_Exact) .and. (CI_Lib_Space(iState)%iRel > 0)) then
     ! GAS: the exact diagonal in the relaxed space of the state
     iR = CI_Lib_Space(iState)%iRel
@@ -2130,17 +2019,9 @@ end subroutine CI_SG_Diag
 !> reference of MOLCAS_CI_VERIFY=SIGMA; the vectors of every symmetry and
 !> the non-Hermitian operators use the determinant blocks of Faroald_RAS.
 subroutine CI_Faro_Init(iState,ms2)
-  use CI_Input, only: In_iSpin => iSpin, In_nActEl => nActEl, nElec3, nHole1, nRS1, nRS2, nRS3
-  use CI_Lib_States, only: RAS_Bounds, RAS_Partitions
-  use CI_Verify_Options, only: CI_Verify
-  use Orbital_Spaces, only: nAsh, nSym
-  use Faroald, only: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Init, Faro_Init, Faro_n_ras, Faro_ncsf, Faro_nela, Faro_nelb, &
-                     Faro_RAS_Init
-  use Molcas, only: MxSym
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp), intent(in), optional :: ms2
-  integer(kind=iwp) :: i, iLev, iSpin, iSym, k, nAct, nActEl, nFail, nOff(MxSym), nPrt, nRas(MxSym,3), nRasEl(3)
+  integer(kind=iwp) :: i, iLev, iSpin_, iSym, k, nAct, nActEl_, nFail, nOff(MxSym), nPrt, nRas(MxSym,3), nRasEl(3)
   real(kind=wp) :: nDetC1
   logical(kind=iwp) :: Full
   logical(kind=iwp), save :: Full_Note = .false., Spin_Tabs_Checked = .false.
@@ -2150,13 +2031,13 @@ subroutine CI_Faro_Init(iState,ms2)
   ! those of the state iState, whose CI space the program described
   ! (CI_Lib_Space%Space; there is no CI input)
   if (present(ms2)) then
-    nActEl = CI_Lib_Space(iState)%nActEl
-    iSpin = CI_Lib_Space(iState)%iSpin
+    nActEl_ = CI_Lib_Space(iState)%nActEl
+    iSpin_ = CI_Lib_Space(iState)%iSpin
   else
-    nActEl = In_nActEl
-    iSpin = In_iSpin
+    nActEl_ = nActEl
+    iSpin_ = iSpin
   end if
-  CI_Faro_nEl = nActEl
+  CI_Faro_nEl = nActEl_
   CI_Faro_Sym = CI_Lib_Space(iState)%STSym
   nAct = sum(nAsh(1:nSym))
   call mma_allocate(OrbSym,max(1,nAct),Label='OrbSym')
@@ -2173,7 +2054,7 @@ subroutine CI_Faro_Init(iState,ms2)
   else
     ! the RAS input
     if (present(ms2)) call SysAbendMsg('CI_Faro_Init','a determinant space at M_S needs the CI space of the state','')
-    call RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,.false.,nPrt,nRas,nRasEl)
+    call RAS_Partitions(nSym,nActEl_,nRs1,nRs2,nRs3,nHole1,nElec3,.false.,nPrt,nRas,nRasEl)
     iLev = 0
     do k=1,nPrt
       do iSym=1,nSym
@@ -2190,7 +2071,7 @@ subroutine CI_Faro_Init(iState,ms2)
     end if
     call mma_allocate(MinEl,nPrt,Label='MinEl')
     call mma_allocate(MaxEl,nPrt,Label='MaxEl')
-    call RAS_Bounds(nSym,nActEl,nPrt,nRas(:,1:nPrt),nRasEl(1:nPrt),MinEl,MaxEl)
+    call RAS_Bounds(nSym,nActEl_,nPrt,nRas(:,1:nPrt),nRasEl(1:nPrt),MinEl,MaxEl)
   end if
   ! levels -> symmetry-ordered active orbitals
   call mma_deallocate(CI_Faro_Lev,safe='*')
@@ -2208,7 +2089,7 @@ subroutine CI_Faro_Init(iState,ms2)
   ! occupation patterns cost O(nDet*nPattern); RASSI sets up every pair)
   Full = .false.
   if (CI_Verify('SIGMA')) then
-    nDetC1 = real(Faro_Binom((nActEl+iSpin-1)/2,nAct),kind=wp)*real(Faro_Binom((nActEl-iSpin+1)/2,nAct),kind=wp)
+    nDetC1 = real(Faro_Binom((nActEl_+iSpin_-1)/2,nAct),kind=wp)*real(Faro_Binom((nActEl_-iSpin_+1)/2,nAct),kind=wp)
     Full = nDetC1 <= 1.0e6_wp
     if ((.not. Full) .and. (.not. Full_Note)) then
       write(u6,'(1X,A,ES10.3,A)') 'Faroald: ',nDetC1,' determinants in the full space (> 1e6): its sigma check is skipped'
@@ -2216,9 +2097,9 @@ subroutine CI_Faro_Init(iState,ms2)
     end if
   end if
   if (present(ms2)) then
-    call Faro_Init(nActEl,nAct,iSpin,Full,ms2=ms2)
+    call Faro_Init(nActEl_,nAct,iSpin_,Full,ms2=ms2)
   else
-    call Faro_Init(nActEl,nAct,iSpin,Full)
+    call Faro_Init(nActEl_,nAct,iSpin_,Full)
   end if
   ! MOLCAS_CI_VERIFY=YES: the CSF -> determinant spin tables for all M_S
   ! (once per run)
@@ -2231,9 +2112,9 @@ subroutine CI_Faro_Init(iState,ms2)
   call mma_allocate(CI_Faro_G,nAct,nAct,nAct,nAct,Label='CI_Faro_G')
   call CI_Faro_Ints_Forget()
   if (present(ms2)) then
-    call Faro_CITrans_Init(nActEl,nAct,iSpin,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl,ms2=ms2)
+    call Faro_CITrans_Init(nActEl_,nAct,iSpin_,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl,ms2=ms2)
   else
-    call Faro_CITrans_Init(nActEl,nAct,iSpin,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl)
+    call Faro_CITrans_Init(nActEl_,nAct,iSpin_,nSym,OrbSym,CI_Faro_Sym,nPrt,OrbRas,MinEl,MaxEl)
   end if
   ! the string-driven CI (Faroald_RAS): the determinant blocks of the CI
   ! symmetry, for singlets with the spin-flip symmetry
@@ -2246,10 +2127,10 @@ subroutine CI_Faro_Init(iState,ms2)
     ! determinant space at M_S that also holds the M_S = 0 components of
     ! higher spins)
     call Faro_RAS_Init(Faro_nela,Faro_nelb,nAct,nPrt,nOrbP,MinEl,MaxEl,nSym,OrbSym(1:nAct),CI_Faro_Sym, &
-                       (iSpin == 1) .and. (.not. present(ms2)),.not. CI_Faro_Reproducible())
+                       (iSpin_ == 1) .and. (.not. present(ms2)),.not. CI_Faro_Reproducible())
     call mma_deallocate(nOrbP)
     write(u6,'(1X,A,I0,A,I0,A)') 'Faroald: string-driven CI, ',nPrt,' partition(s), ',Faro_n_ras,' determinants of the CI symmetry'
-    if ((iSpin == 1) .and. (.not. present(ms2))) write(u6,'(1X,A)') 'Faroald: singlet, spin-flip symmetry C(Ib,Ia) = C(Ia,Ib) used'
+    if ((iSpin_ == 1) .and. (.not. present(ms2))) write(u6,'(1X,A)') 'Faroald: singlet, spin-flip symmetry C(Ib,Ia) = C(Ia,Ib) used'
   end if
   ! the description of the CSF spaces, for the other symmetries
   call mma_deallocate(CI_Faro_OrbSym,safe='*')
@@ -2271,7 +2152,7 @@ subroutine CI_Faro_Init(iState,ms2)
   call mma_deallocate(MinEl)
   call mma_deallocate(OrbSym)
   call mma_deallocate(OrbRas)
-  if ((Faro_ncsf() /= CI_Lib_Space(iState)%nCSF(CI_Faro_Sym)) .and. (nActEl > 0)) then
+  if ((Faro_ncsf() /= CI_Lib_Space(iState)%nCSF(CI_Faro_Sym)) .and. (nActEl_ > 0)) then
     write(u6,*) 'CI_Faro_Init: CSFs of Faroald and of the split graph',Faro_ncsf(),CI_Lib_Space(iState)%nCSF(CI_Faro_Sym)
     call Abend()
   end if
@@ -2286,14 +2167,12 @@ end subroutine CI_Faro_Init
 function CI_Faro_Reproducible() result(Repro)
   logical(kind=iwp) :: Repro
   character(len=16) :: Env
-  Env = ' '
+  Env = ''
   call get_environment_variable('MOLCAS_TEST',Env)
-  Repro = Env /= ' '
+  Repro = Env /= ''
 end function CI_Faro_Reproducible
 
 subroutine CI_Faro_Close()
-  use Faroald, only: Faro_CITrans_Free, Faro_Free, Faro_RAS_Free
-  use stdalloc, only: mma_deallocate
   call Faro_RAS_Free()
   call Faro_CITrans_Free()
   call Faro_Free()
@@ -2312,12 +2191,10 @@ end subroutine CI_Faro_Close
 !> Faroald: Faroald_CITrans for the CSF space of symmetry iSym (the configuration
 !> lists; the graph of the file order is common to all symmetries)
 subroutine CI_Faro_Set_Sym(iState,iSym)
-  use Orbital_Spaces, only: nSym
-  use Faroald, only: Faro_ncsf, Faro_sym_init
   integer(kind=iwp), intent(in) :: iState, iSym
   if (iSym == CI_Faro_Cur) return
   call Faro_sym_init(CI_Faro_nEl,CI_Faro_nAct,nSym,CI_Faro_OrbSym,iSym,CI_Faro_nPrt,CI_Faro_OrbRas,CI_Faro_MinEl, &
-                        CI_Faro_MaxEl)
+                     CI_Faro_MaxEl)
   CI_Faro_Cur = iSym
   if (Faro_ncsf() /= CI_Lib_Space(iState)%nCSF(iSym)) then
     write(u6,*) 'CI_Faro_Set_Sym: CSFs of Faroald and of the split graph',iSym,Faro_ncsf(),CI_Lib_Space(iState)%nCSF(iSym)
@@ -2329,9 +2206,6 @@ end subroutine CI_Faro_Set_Sym
 !> (Hermitian, full triangles over the symmetry-ordered active orbitals);
 !> only the elements allowed by the operator symmetry iOp are taken
 subroutine CI_Faro_Ints_Act(iOp,nTU,TU,nTUVX,TUVX,Have_2_el)
-  use Faroald, only: Faro_nOrb
-  use Index_Functions, only: iTri, nTri_Elem
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iOp, nTU, nTUVX
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
   logical(kind=iwp), intent(in) :: Have_2_el
@@ -2360,8 +2234,6 @@ end subroutine CI_Faro_Ints_Act
 !> CI_Faro_Ints_Act: .true. if CI_Faro_H/G already hold these integrals;
 !> else they are stored as the new key (the caller converts them).
 function CI_Faro_Ints_Same(iOp,nTU,TU,nTUVX,TUVX,Have_2_el) result(Same)
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate
   integer(kind=iwp), intent(in) :: iOp, nTU, nTUVX
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
   logical(kind=iwp), intent(in) :: Have_2_el
@@ -2389,7 +2261,6 @@ end function CI_Faro_Ints_Same
 
 !> CI_Faro_H/G no longer hold the integrals of the last CI_Faro_Ints_Act.
 subroutine CI_Faro_Ints_Forget()
-  use stdalloc, only: mma_deallocate
   call mma_deallocate(CI_Faro_Ints_TU,safe='*')
   call mma_deallocate(CI_Faro_Ints_TUVX,safe='*')
   CI_Faro_Ints_Op = 0
@@ -2403,9 +2274,6 @@ end subroutine CI_Faro_Ints_Forget
 !> CI_Lib_Sigma); h and g are taken as they are (no effective one-electron
 !> term)
 subroutine CI_Faro_Ints_Sq_RAS(iOp,N,H1,nG2,G2,Have_2_el)
-  use Faroald, only: Faro_nOrb
-  use Index_Functions, only: iTri, nTri_Elem
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iOp, N, nG2
   real(kind=wp), intent(in) :: H1(N,N), G2(nG2)
   logical(kind=iwp), intent(in) :: Have_2_el
@@ -2434,7 +2302,6 @@ end subroutine CI_Faro_Ints_Sq_RAS
 !> Faroald: the symmetry of the product of the orbitals of levels t, u,
 !> v, x
 function CI_Faro_Sym4(it,iu,iv,ix) result(iS)
-  use Symmetry_Info, only: Mul
   integer(kind=iwp), intent(in) :: it, iu, iv, ix
   integer(kind=iwp) :: iS
   iS = Mul(Mul(CI_Faro_OrbSym(it),CI_Faro_OrbSym(iu)),Mul(CI_Faro_OrbSym(iv),CI_Faro_OrbSym(ix)))
@@ -2443,12 +2310,6 @@ end function CI_Faro_Sym4
 !> Faroald: S = H C in the CSF space of the CI state (CI_Lib_Sigma; TU,
 !> TUVX in its layout)
 subroutine CI_Faro_Sigma_Act(iState,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
-  use Symmetry_Info, only: Mul
-  use Faroald, only: Faro_Full, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_sigma_update
-  use CI_Verify_Options, only: CI_Verify
-  use Faroald, only: Faro_csf2ras, Faro_csf2sd, Faro_RAS_ndet, Faro_ras2csf, Faro_RAS_sigma, Faro_sd2csf
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
   integer(kind=iwp), intent(in) :: iState, iCSym, iSSym, nTU, nTUVX, nC, nS
   logical(kind=iwp), intent(in) :: Square, Have_2_el
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(nC)
@@ -2483,7 +2344,7 @@ subroutine CI_Faro_Sigma_Act(iState,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TU
     call Faro_sigma_update(CI_Faro_H,CI_Faro_G,PS,PC)
     call Faro_sd2csf(PS,VR)
     call CI_Chk_Report_Dev('Faroald: string-driven sigma vs full determinant space',maxval(abs(VR(:)-S(:))), &
-                    1.0e-10_wp*max(One,maxval(abs(VR(:)))),CI_Chk_Faro_RAS)
+                           1.0e-10_wp*max(One,maxval(abs(VR(:)))),CI_Chk_Faro_RAS)
     call mma_deallocate(VR)
     call mma_deallocate(PS)
     call mma_deallocate(PC)
@@ -2493,10 +2354,6 @@ end subroutine CI_Faro_Sigma_Act
 !> Faroald: the spin-free transition densities (as CI_SG_Trans_Dens), mapped
 !> from the levels to the symmetry-ordered active orbitals
 subroutine CI_Faro_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2)
-  use Faroald, only: Faro_csf2ras, Faro_nOrb, Faro_RAS_ndet, Faro_RAS_trans_two_pdm
-  use Index_Functions, only: iTri, nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
@@ -2548,8 +2405,6 @@ end subroutine CI_Faro_Trans_Dens
 !> square over the symmetry-ordered active orbitals (CI_Faro_Lev):
 !> D(t,u) = <Bra|E_tu|Ket> and SD(t,u) = <Bra|a+_ta a_ua - a+_tb a_ub|Ket>
 subroutine CI_Faro_Det_One(iBSym,nB,Bra,iKSym,nK,Ket,N,D,SD)
-  use Faroald, only: Faro_RAS_trans_one_pdm
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iBSym, nB, iKSym, nK, N
   real(kind=wp), intent(in) :: Bra(nB), Ket(nK)
   real(kind=wp), intent(out) :: D(N*N), SD(N*N)
@@ -2588,7 +2443,6 @@ end subroutine CI_Lib_Det_Init
 
 !> The length of a determinant vector of symmetry iSym (CI_Lib_Det_Init)
 function CI_Lib_Det_nDet(iSym) result(n)
-  use Faroald, only: Faro_RAS_ndet
   integer(kind=iwp) :: n
   integer(kind=iwp), intent(in) :: iSym
   n = max(1,Faro_RAS_ndet(iSym))
@@ -2597,8 +2451,6 @@ end function CI_Lib_Det_nDet
 !> The CSF vector CI (symmetry iSym, in the order of the files) of the CI
 !> state of CI_Lib_Det_Init expanded in its determinants: Det
 subroutine CI_Lib_Det_Expand(iState,iSym,n,CI,nD,Det)
-  use Faroald, only: Faro_csf2ras
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, n, nD
   real(kind=wp), intent(in) :: CI(n)
   real(kind=wp), intent(out) :: Det(nD)
@@ -2631,8 +2483,6 @@ end subroutine CI_Lib_Det_Close
 !> with Faroald: the average of the determinant energies of each
 !> configuration, from its occupations) + ECore
 subroutine CI_Faro_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
-  use Faroald, only: Faro_Diag_Cnf_Avg, Faro_nOrb
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, Mode, iSym, nTU, nTUVX, n
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
@@ -2649,73 +2499,68 @@ end subroutine CI_Faro_Diag
 
 !> GAS: the CSF map of symmetry LSM of state iState into its relaxed space.
 subroutine CI_SG_Rel_Map(iState,LSM)
-use sguga, only: CIS, SG_Map_CSFs
-use stdalloc, only: mma_allocate
-integer(kind=iwp), intent(in) :: iState, LSM
-integer(kind=iwp) :: n
-if (allocated(CI_Rel_Map(LSM)%M)) return
-n = CIS(iState)%NCSF(LSM)
-call mma_allocate(CI_Rel_Map(LSM)%M,max(1,n),Label='CI_Rel_Map')
-CI_Rel_Map(LSM)%M(:) = 0
-call SG_Map_CSFs(iState,CI_Lib_Space(iState)%iRel,LSM,n,CI_Rel_Map(LSM)%M)
-if (any(CI_Rel_Map(LSM)%M(1:n) == 0)) then
-  write(u6,*) 'CI_SG_Rel_Map: a CSF of the GAS space is missing in the relaxed space'
-  call Abend()
-end if
+  integer(kind=iwp), intent(in) :: iState, LSM
+  integer(kind=iwp) :: n
+  if (allocated(CI_Rel_Map(LSM)%M)) return
+  n = CIS(iState)%NCSF(LSM)
+  call mma_allocate(CI_Rel_Map(LSM)%M,max(1,n),Label='CI_Rel_Map')
+  CI_Rel_Map(LSM)%M(:) = 0
+  call SG_Map_CSFs(iState,CI_Lib_Space(iState)%iRel,LSM,n,CI_Rel_Map(LSM)%M)
+  if (any(CI_Rel_Map(LSM)%M(1:n) == 0)) then
+    write(u6,*) 'CI_SG_Rel_Map: a CSF of the GAS space is missing in the relaxed space'
+    call Abend()
+  end if
 end subroutine CI_SG_Rel_Map
 
 subroutine CI_SG_Rel_Free()
-use stdalloc, only: mma_deallocate
-integer(kind=iwp) :: k
-do k=1,size(CI_Rel_Map)
-  call mma_deallocate(CI_Rel_Map(k)%M,safe='*')
-end do
+  integer(kind=iwp) :: k
+  do k=1,size(CI_Rel_Map)
+    call mma_deallocate(CI_Rel_Map(k)%M,safe='*')
+  end do
 end subroutine CI_SG_Rel_Free
 
 !> GAS: X (n CSFs of symmetry LSM of iState) into the relaxed space (XR,
 !> zero elsewhere), and back (the components of the GAS CSFs).
 subroutine CI_SG_Rel_Embed(iState,LSM,n,X,XR)
-use Constants, only: Zero
-integer(kind=iwp), intent(in) :: iState, LSM, n
-real(kind=wp), intent(in) :: X(n)
-real(kind=wp), intent(out) :: XR(:)
-call CI_SG_Rel_Map(iState,LSM)
-XR(:) = Zero
-XR(CI_Rel_Map(LSM)%M(1:n)) = X(1:n)
+  integer(kind=iwp), intent(in) :: iState, LSM, n
+  real(kind=wp), intent(in) :: X(n)
+  real(kind=wp), intent(out) :: XR(:)
+  call CI_SG_Rel_Map(iState,LSM)
+  XR(:) = Zero
+  XR(CI_Rel_Map(LSM)%M(1:n)) = X(1:n)
 end subroutine CI_SG_Rel_Embed
 
 subroutine CI_SG_Rel_Project(iState,LSM,n,XR,X)
-integer(kind=iwp), intent(in) :: iState, LSM, n
-real(kind=wp), intent(in) :: XR(:)
-real(kind=wp), intent(out) :: X(n)
-call CI_SG_Rel_Map(iState,LSM)
-X(1:n) = XR(CI_Rel_Map(LSM)%M(1:n))
+  integer(kind=iwp), intent(in) :: iState, LSM, n
+  real(kind=wp), intent(in) :: XR(:)
+  real(kind=wp), intent(out) :: X(n)
+  call CI_SG_Rel_Map(iState,LSM)
+  X(1:n) = XR(CI_Rel_Map(LSM)%M(1:n))
 end subroutine CI_SG_Rel_Project
 
 !> Report (once, Done) and check a maximal deviation of a verification.
 subroutine CI_Chk_Report_Dev(Text,Dev,Thr,Done)
-character(len=*), intent(in) :: Text
-real(kind=wp), intent(in) :: Dev, Thr
-logical(kind=iwp), intent(inout) :: Done
-if (.not. Done) write(u6,'(1X,2A,ES10.3)') Text,', max. abs. difference',Dev
-Done = .true.
-if (Dev > Thr) then
-  write(u6,'(1X,3A,ES10.3)') 'Verification failed: ',Text,', max. abs. difference',Dev
-  call Abend()
-end if
+  character(len=*), intent(in) :: Text
+  real(kind=wp), intent(in) :: Dev, Thr
+  logical(kind=iwp), intent(inout) :: Done
+  if (.not. Done) write(u6,'(1X,2A,ES10.3)') Text,', max. abs. difference',Dev
+  Done = .true.
+  if (Dev > Thr) then
+    write(u6,'(1X,3A,ES10.3)') 'Verification failed: ',Text,', max. abs. difference',Dev
+    call Abend()
+  end if
 end subroutine CI_Chk_Report_Dev
-
 
 !> Excitation level between two configurations given by their doubly (D)
 !> and singly (S) occupied orbitals as bit strings: the number of electrons
 !> to move, Sum_t max(0,n_t(L)-n_t(R)). H couples only configurations with
 !> an excitation level of at most 2.
 function CI_Cnf_Exc(DL,SL,DR,SR) result(nExc)
-integer(kind=iwp) :: nExc
-integer(kind=iwp), intent(in) :: DL, SL, DR, SR
+  integer(kind=iwp) :: nExc
+  integer(kind=iwp), intent(in) :: DL, SL, DR, SR
 
-! n_t(L)-n_t(R) = 2 (doubly -> empty), 1 (doubly -> singly, singly -> empty)
-nExc = 2*popcnt(iand(DL,not(ior(DR,SR))))+popcnt(iand(DL,SR))+popcnt(iand(SL,not(ior(DR,SR))))
+  ! n_t(L)-n_t(R) = 2 (doubly -> empty), 1 (doubly -> singly, singly -> empty)
+  nExc = 2*popcnt(iand(DL,not(ior(DR,SR))))+popcnt(iand(DL,SR))+popcnt(iand(SL,not(ior(DR,SR))))
 
 end function CI_Cnf_Exc
 
@@ -2728,8 +2573,6 @@ end function CI_Cnf_Exc
 !> Faroald only for the states it has set up, SGUGA for the others; CI must
 !> then be in the basis of Lib).
 subroutine CI_Lib_Transform(iState,iSym,nTU,TU,n,CI,Lib)
-  use SGUGA, only: SG_TRACI
-  use Lucia_Interface, only: Lucia_Util
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
@@ -2755,14 +2598,11 @@ end subroutine CI_Lib_Transform
 !> Faroald: the CI transformation (CI_Lib_Transform) through the
 !> determinants, with the transformation matrix over its orbitals (levels)
 subroutine CI_Faro_Transform(iState,iSym,nTU,TU,n,CI)
-  use Faroald, only: Faro_csf2ras, Faro_RAS_ndet, Faro_ras2csf, Faro_RAS_active, Faro_RAS_traci
-  use Molcas, only: MxSym
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, n
   real(kind=wp), intent(in) :: TU(nTU)
   real(kind=wp), intent(inout) :: CI(n)
-  integer(kind=iwp) :: nA, iLev, jLev, iO, jO, iS, nAshS(MxSym), iOffO(MxSym), iOffT(MxSym)
-  real(kind=wp), allocatable :: TF(:), PsiR(:)
+  integer(kind=iwp) :: iLev, iO, iOffO(MxSym), iOffT(MxSym), iS, jLev, jO, nA, nAshS(MxSym)
+  real(kind=wp), allocatable :: PsiR(:), TF(:)
   nA = CI_Faro_nAct
   ! the symmetry and the offsets of the orbitals and of the blocks of T
   nAshS(:) = 0

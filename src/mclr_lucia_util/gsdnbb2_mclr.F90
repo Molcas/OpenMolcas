@@ -149,6 +149,4 @@ if ((I12 == 2) .and. (NAEL >= 1) .and. (NBEL >= 1)) then
   SB(1:NIA*NIB) = C2(1:NIA*NIB)
 end if
 
-return
-
 end subroutine GSDNBB2_MCLR

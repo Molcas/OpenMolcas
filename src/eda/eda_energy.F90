@@ -14,7 +14,6 @@
 module EDA_Energy
 
 use EDA_Reference, only: EDA_Reference_Type
-use Para_Info, only: Is_Real_Par, nProcs
 use LAPACK_wrappers, only: dsyev_
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -41,7 +40,7 @@ type :: EDA_Results_Type
   real(kind=wp) :: DeltaEdisp = Zero
   real(kind=wp) :: DeltaEMP2 = Zero
   real(kind=wp) :: Closure = Zero
-  logical :: HasMP2 = .false.
+  logical(kind=iwp) :: HasMP2 = .false.
 end type EDA_Results_Type
 
 public :: EDA_Compute_ClosedShell, EDA_Results_Type
@@ -56,26 +55,18 @@ subroutine EDA_Compute_ClosedShell(Super,Frag,nFrag,FragBasis,Results,ierr,Messa
   type(EDA_Results_Type), intent(out) :: Results
   integer(kind=iwp), intent(out) :: ierr
   character(len=*), intent(out) :: Message
-  integer(kind=iwp) :: AnyError, i0, i1, iFrag, info, iPass, lWork, mu, nBas, nBasSum, nOcc, nOccSum, nu, p
-  real(kind=wp) :: Enuc, Jorth, Jraw, Korth, Kraw, OneOrth, OneRaw, OverlapMin, SumEHF, SumEMP2
-  logical(kind=iwp) :: AllMP2, IsParallel
+  integer(kind=iwp) :: i0, i1, iFrag, info, iPass, lWork, mu, nBas, nBasSum, nOcc, nOccSum, nu, p
+  real(kind=wp) :: Enuc, Jorth, Jraw, Korth, Kraw, OneOrth, OneRaw, OverlapMin, SumEHF, SumEMP2, WorkQuery(1)
+  logical(kind=iwp) :: AllMP2
   real(kind=wp), allocatable :: C(:,:), Eig(:), H(:,:), InvOccS(:,:), Kfrag(:), OccS(:,:), Pfrag(:,:,:), Porth(:,:), Praw(:,:), &
                                 S(:,:), Tmp(:,:), Work(:)
 
   ierr = 1
   Message = ''
   Results = EDA_Results_Type()
-  IsParallel = (nProcs > 1) .and. Is_Real_Par()
 
   nBas = Super%nBas
   nOcc = Super%nOcc
-  AnyError = 0
-  if ((nBas < 1) .or. (nOcc < 1)) AnyError = 1
-  if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-  if (AnyError /= 0) then
-    Message = 'Invalid supermolecule RHF dimensions.'
-    return
-  end if
 
   nOccSum = 0
   nBasSum = 0
@@ -83,35 +74,23 @@ subroutine EDA_Compute_ClosedShell(Super,Frag,nFrag,FragBasis,Results,ierr,Messa
     nOccSum = nOccSum+Frag(iFrag)%nOcc
     nBasSum = nBasSum+Frag(iFrag)%nBas
   end do
-  AnyError = 0
-  if (nOccSum /= nOcc) AnyError = 1
-  if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-  if (AnyError /= 0) then
+  if (nOccSum /= nOcc) then
     Message = 'Sum of fragment occupied orbitals differs from the supermolecule RHF occupation.'
     return
   end if
 
   if (trim(FragBasis) == 'OWN') then
-    AnyError = 0
-    if (nBasSum /= nBas) AnyError = 1
-    if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-    if (AnyError /= 0) then
+    if (nBasSum /= nBas) then
       Message = 'FBASIS=OWN requires the sum of fragment AO dimensions to equal the supermolecule AO dimension.'
       return
     end if
-  else if (trim(FragBasis) == 'SUPER') then
+  else
     do iFrag=1,nFrag
-      AnyError = 0
-      if (Frag(iFrag)%nBas /= nBas) AnyError = 1
-      if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-      if (AnyError /= 0) then
+      if (Frag(iFrag)%nBas /= nBas) then
         Message = 'FBASIS=SUPER requires every fragment RunFile to use the full supermolecule AO basis.'
         return
       end if
     end do
-  else
-    Message = 'Internal EDA error: unknown fragment-basis convention.'
-    return
   end if
 
   call mma_allocate(H,nBas,nBas,Label='H')
@@ -168,33 +147,21 @@ subroutine EDA_Compute_ClosedShell(Super,Frag,nFrag,FragBasis,Results,ierr,Messa
     call DGEMM_('T','N',nOcc,nOcc,nBas,One,C,nBas,Tmp,nBas,Zero,OccS,nOcc)
 
     ! Symmetric eigendecomposition O = U diag(s) U^T, then O^-1.
-    call mma_allocate(Work,1,Label='Work')
     lWork = -1
-    call DSYEV_('V','U',nOcc,OccS,nOcc,Eig,Work,lWork,info)
-    AnyError = 0
-    if (info /= 0) AnyError = 1
-    if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-    if (AnyError /= 0) then
-      Message = 'Failed to query the occupied-overlap diagonalization workspace.'
-      exit processing
-    end if
-    lWork = max(1,int(Work(1),kind=iwp))
-    call mma_deallocate(Work)
+    call DSYEV_('V','U',nOcc,OccS,nOcc,Eig,WorkQuery,lWork,info)
+    lWork = max(1,int(WorkQuery(1),kind=iwp))
     call mma_allocate(Work,lWork,Label='Work')
     call DSYEV_('V','U',nOcc,OccS,nOcc,Eig,Work,lWork,info)
-    AnyError = 0
-    if (info /= 0) AnyError = 1
-    if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-    if (AnyError /= 0) then
+    call mma_deallocate(Work)
+    if (info /= 0) then
+      ierr = 1
       Message = 'Failed to diagonalize the occupied fragment-orbital overlap matrix.'
       exit processing
     end if
 
     OverlapMin = minval(Eig)
-    AnyError = 0
-    if (OverlapMin <= 1.0e-10_wp) AnyError = 1
-    if (IsParallel) call gaIgOP_SCAL(AnyError,'max')
-    if (AnyError /= 0) then
+    if (OverlapMin <= 1.0e-10_wp) then
+      ierr = 1
       Message = 'Fragment occupied orbitals are linearly dependent in the supermolecule overlap metric.'
       exit processing
     end if
@@ -254,7 +221,6 @@ subroutine EDA_Compute_ClosedShell(Super,Frag,nFrag,FragBasis,Results,ierr,Messa
   call mma_deallocate(Tmp)
   call mma_deallocate(OccS)
   call mma_deallocate(Eig)
-  call mma_deallocate(Work)
   call mma_deallocate(InvOccS)
   call mma_deallocate(Praw)
   call mma_deallocate(Porth)

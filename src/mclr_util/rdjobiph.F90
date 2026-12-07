@@ -39,8 +39,8 @@ use input_mclr, only: Debug, ERASSCF, Headerjp, iMCPD, iMSPD, iPT2, iRoot, iTOC,
                       TitleJP, Weight
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
-use stdalloc, only: mma_allocate, mma_deallocate
 use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -48,7 +48,6 @@ implicit none
 #include "warnings.h"
 real(kind=wp), allocatable, intent(out) :: CIVec(:,:)
 ! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp) :: i, iDisk, iDum(1), iDummer, iGo, iOpt, iRC, iS, iSym, Iter, j, jS, k, kRoots, kS, Length, lS, nAct, nAct2, &
                      nAct4, nG1, nG2
 real(kind=wp) :: PotNuc0, rdum(1), Temp
@@ -56,6 +55,7 @@ logical(kind=iwp) :: Found, FoundSpace, GAS
 character(len=8) :: Method
 real(kind=wp), allocatable :: Tmp2(:)
 character, allocatable :: TempTxt(:)
+integer(kind=iwp), parameter :: iState_CI = 1
 
 !                                                                      *
 !***********************************************************************

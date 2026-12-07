@@ -30,25 +30,22 @@ subroutine InpPri(lOPTO)
 
 use OneDat, only: sNoOri
 use fcidump, only: DumpOnly
-use CI_Lib, only: CI_Lucia_Active
+use CI_Lib_Core, only: CI_Lucia_Active
 use Fock_util_global, only: DoLocK
 use Functionals, only: Init_Funcs, Print_Info
 use KSDFT_Info, only: CoefR, CoefX
 use rctfld_module, only: lRF
-use CI_Input, only: iDoGAS, IGSOCCX, NGAS, NGSSH
+use CI_Input, only: HEXS_DEXS_Inp, iDoGAS, IGSOCCX, ISPIN, NACTEL, NELEC3, NGAS, NGSSH, NHOLE1, NRS1, NRS2, NRS3, STSYM
 use rasscf_global, only: cCI, Header, iCI, ICICH, ICIRST, iPCMRoot, iRLXRoot, iRoot, iSupSM, ITMAX, ixSym, KSDFT, l_casdft, &
-                         lRoots, lSquare, LvShft, MAXIT, n_Det, NAC, NFR, NIN, NONEQ, NQUNE, NROOTS, NSEC, nTit, RFPert, ThrE, &
-                         ThrSX, ThrTE, Title, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, Weight
+                         lRoots, lSquare, LvShft, MAXIT, n_Det, NAC, NFR, NIN, NONEQ, NQUNE, NROOTS, NSEC, NSEL, nTit, RFPert, &
+                         ThrE, ThrSX, ThrTE, Title, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, Weight
 use RAS_Solver, only: Solver_Has_CI_Vectors, Solver_Label, Solver_Print_Settings
 use PrintLevel, only: SILENT, USUAL
 use output_ras, only: IPRLOC
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NSSH, NSYM, NTOT1
-use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS2, NRS3, STSYM
-use rasscf_global, only: NSEL
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order
 use SO_WMK_Step, only: WMK_Print_Settings
 use CI_Lib_Info, only: CI_Lib_Space
-use CI_Input, only: HEXS_DEXS_Inp
 use CI_Space_Def, only: Space_Removals
 use DWSol, only: DWSol_fixed, DWSolv, W_SOLV
 use RASDim, only: MxRef
@@ -57,7 +54,6 @@ use Constants, only: Zero, Two, Six, Half, OneHalf
 use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 logical(kind=iwp), intent(in) :: lOPTO
 integer(kind=iwp) :: i, iCharge, iComp, iDoRI, iEnd, iGAS, iOpt, iPrLev, iRC, iRef, iStart, iSyLbl, iSym, iTemp, j, left, lLine, &
                      lPaper, MaxRem, n_paired_elec, n_unpaired_elec, nLine
@@ -69,6 +65,7 @@ character(len=8) :: Fmt1, Fmt2, Label, Label_CI
 character(len=3) :: lIrrep(8)
 character(len=2) :: GASidx
 real(kind=wp), allocatable :: Tmp0(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! Print level:
 IPRLEV = IPRLOC(1)
@@ -135,7 +132,7 @@ if (IPRLEV > SILENT) then
   !--------------------------------------------------------------------*
   if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
     write(u6,*)
-    Line = ' '
+    Line = ''
     write(Line(left-2:),'(A)') 'Wave function specifications:'
     call CollapseOutput(1,Line)
     write(u6,Fmt1) '-----------------------------'
@@ -167,7 +164,7 @@ if (IPRLEV > SILENT) then
     lIrrep(1:nSym) = adjustr(lIrrep(1:nSym))
 
     write(u6,*)
-    Line = ' '
+    Line = ''
     write(Line(left-2:),'(A)') 'Orbital specifications:'
     call CollapseOutput(1,Line)
     write(u6,Fmt1) '-----------------------'
@@ -206,8 +203,8 @@ if (IPRLEV > SILENT) then
 
     if (Label_CI == 'CI') then
       write(u6,Fmt2//'A,T40,I11)') 'Number of CSFs',CI_Lib_Space(iState)%nCSF(STSYM)
-      if (Space_Removals(HEXS_DEXS_Inp)) write(u6,Fmt2//'A,T40,I11)') 'Number of highly excited CSFs', &
-                                                                      CI_Lib_Space(iState)%nCSF_Kept
+      if (Space_Removals(HEXS_DEXS_Inp)) &
+        write(u6,Fmt2//'A,T40,I11)') 'Number of highly excited CSFs',CI_Lib_Space(iState)%nCSF_Kept
       ! (no determinants without Lucia, SGCI)
       if (.not. CI_Lucia_Active()) then
       else if (CI_Lib_Space(iState)%Spin_Comb) then
@@ -255,7 +252,7 @@ if (IPRLEV > SILENT) then
   end if
   if (lOPTO) then
     write(u6,*)
-    Line = ' '
+    Line = ''
     write(Line(left-2:),'(A)') 'RASSCF input specifications:'
     call CollapseOutput(1,Line)
     write(u6,Fmt1) '----------------------------'
@@ -284,7 +281,7 @@ if (IPRLEV > SILENT) then
   if (Solver_Has_CI_Vectors() .and. (.not. DumpOnly) .and. (NROOTS > CI_Lib_Space(iState)%nCSF(STSYM))) then
     write(u6,*) '************ ERROR ***********'
     write(u6,*) ' You can''t ask for more roots'
-    write(u6,*) ' than there are configurations '
+    write(u6,*) ' than there are configurations'
     write(u6,*) '******************************'
     write(u6,*)
     call Quit_OnUserError()
@@ -313,7 +310,7 @@ if (IPRLEV > SILENT) then
 
   if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
     write(u6,*)
-    Line = ' '
+    Line = ''
     write(Line(left-2:),'(A)') 'Optimization specifications:'
     call CollapseOutput(1,Line)
     write(u6,Fmt1) '----------------------------'
@@ -394,7 +391,7 @@ if (IPRLEV > SILENT) then
       Tot_El_Charge = -Two*sum(nFro(1:nSym)+nIsh(1:nSym))
       Tot_El_Charge = Tot_El_Charge-real(nActEl,kind=wp)
       Tot_Charge = Tot_Nuc_Charge+Tot_El_Charge
-      iCharge = int(Tot_Charge)
+      iCharge = int(Tot_Charge,kind=iwp)
       call PrRF(.false.,NonEq,iCharge,2)
 
       if (DWSolv%DWZeta == -12345.0_wp) then

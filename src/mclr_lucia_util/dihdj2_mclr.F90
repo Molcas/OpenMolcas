@@ -308,7 +308,7 @@ do JDET=1,NJDET
         ! SGN * (IA JA ! IB JB)
         XVAL = SIGNA*SIGNB*GTIJKL_MCLR(IA,JA,IB,JB)
         ! 1 differences in alpha or beta strings
-      else if ((NADIF == 1) .and. (NBDIF == 0) .or. (NADIF == 0) .and. (NBDIF == 1)) then
+      else if (((NADIF == 1) .and. (NBDIF == 0)) .or. ((NADIF == 0) .and. (NBDIF == 1))) then
         NDIF1 = NDIF1+1
         ! SGN *(H(I1 J1) +
         !  (SUM OVER ORBITALS OF BOTH      SPIN TYPES  (I1 J1 ! JORB JORB)

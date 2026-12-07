@@ -20,11 +20,11 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: ipCID, iSym
 real(kind=wp), intent(out) :: Fock(nDens), FockOut(nDens)
 real(kind=wp) :: D0
 real(kind=wp), allocatable :: De(:), Pe(:)
+integer(kind=iwp), parameter :: iState = 1
 
 call ipnout(-1)
 call mma_allocate(De,ntash**2,Label='De')

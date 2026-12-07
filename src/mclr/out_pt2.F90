@@ -27,7 +27,6 @@ use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
 integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, iSym, j, &
                      jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, nBuf, nDLMO, nG1, &
@@ -39,6 +38,7 @@ character(len=16) :: mstate
 character(len=8) :: Method
 real(kind=wp), allocatable :: CMON(:), Conn(:), D1(:), D_CI(:), D_K(:), DAO(:), DMs(:,:), DTmp(:), G1m(:), G1q(:), K1(:), K2(:), &
                               OCCU(:), P1(:), P_CI(:), Temp(:), Tmp(:)
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *

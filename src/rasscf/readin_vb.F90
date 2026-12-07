@@ -44,7 +44,7 @@ integer(kind=iwp) :: IGAS, II, ISYM, ITU, NAO, NGSSH_HI, NGSSH_LO, NT, NU
 !---  set INVEC -> get MOs from JOBIPH file ---------------------------*
 INVEC = 3
 !---  Initialize ------------------------------------------------------*
-Title(:) = ' '
+Title(:) = ''
 
 !---  Read input from standard input ----------------------------------*
 !---  process TITLE    command ----------------------------------------*

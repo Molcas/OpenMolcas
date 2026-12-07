@@ -266,7 +266,7 @@ character(len=lw), parameter :: LabelsDS(nTocDS) = [ &
                                 'Timestep        ','MD_Etot         ','Max error       ','Total Charge    ', & ! 29-32
                                 'DFT exch coeff  ','DFT corr coeff  ','Value_l         ','R_WF_HMC        ', & ! 33-36
                                 'RF Pot Energy   ','LPDFT W_or_el   ','LPDFT W_or_Inf  ','LPDFT E_0_NN    ', & ! 37-40
-                                'FDET energy     ','                ','                ','                ', & ! 41-44
+                                'FDET energy     ','F12 Gamma       ','                ','                ', & ! 41-44
                                 '                ','                ','                ','                ', & ! 45-48
                                 '                ','                ','                ','                ', & ! 49-52
                                 '                ','                ','                ','                ', & ! 53-56
@@ -390,7 +390,7 @@ character(len=lw), parameter :: LabelsIS(nTocIS) = [ &
                                 'nEFP_Coor       ','Relax Original r','Unique centers  ','nXF             ', & !  69- 72
                                 'CSPF            ','NCONF           ','SH RASSI run    ','isCMSNAC        ', & !  73- 76
                                 'isMECIMSPD      ','CalcNAC_Opt     ','MECI_via_SLAPAF ','nPtDisp         ', & !  77- 80
-                                'Slapaf NumDiff  ','FDET SC flag    ','                ','                ', & !  81- 84
+                                'Slapaf NumDiff  ','FDET SC flag    ','F12 NGauss      ','F12 Exact       ', & !  81- 84
                                 '                ','                ','                ','                ', & !  85- 88
                                 '                ','                ','                ','                ', & !  89- 92
                                 '                ','                ','                ','                ', & !  93- 96

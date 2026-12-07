@@ -38,7 +38,8 @@ subroutine PHPCSF(PHP,IPCSF,MXPDIM,IREFSM,ECORE,NPCSF,DIAG,TU,nTU,TUVX,nTUVX,NTE
 ! adapted to DETRAS by M.P. Fuelscher, October 1989
 ! made generic with respect to the CI library, R. Lindh, 2026
 
-use CI_Lib, only: CI_Lib_Block, CI_Lib_Cnf_Layout, CI_Lib_nCnf, CI_Lib_PSel
+use CI_Lib_Core, only: CI_Lib_Cnf_Layout, CI_Lib_nCnf, CI_Lib_PSel
+use CI_Lib, only: CI_Lib_Block
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate

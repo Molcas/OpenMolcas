@@ -13,10 +13,8 @@
 subroutine TRACI_MASTER(JOBDISK,JOBIPH,CMOMO)
 
 use CI_Lib, only: CI_Lib_Transform
-use TRACI_LT_Mod, only: TRACI_LT
 use CI_Lib_Info, only: CI_Lib_Space
-use rasscf_global, only: lRoots
-use rasscf_global, only: NAC, nCSF=>nConf
+use rasscf_global, only: lRoots, NAC, nConf
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -29,9 +27,9 @@ integer(kind=iwp), intent(in) :: JOBIPH
 real(kind=wp), intent(in) :: CMOMO(*)
 integer(kind=iwp) :: JDISK, JROOT
 real(kind=wp), allocatable :: CI_Vector(:), LT(:)
-integer(kind=iwp), parameter :: iState=1
+integer(kind=iwp), parameter :: iState = 1
 
-call mma_allocate(CI_Vector,nCSF,Label='CI_Vector')
+call mma_allocate(CI_Vector,nConf,Label='CI_Vector')
 
 ! The transformation matrix T of the CI vector from the MO-MO
 ! transformation matrix (TRACI_LT)
@@ -41,25 +39,25 @@ call TRACI_LT(CMOMO,LT)
 JDISK = JOBDISK
 do JROOT=1,lRoots
   ! Read CI vector in SG format
-  call DDAFILE(JOBIPH,2,CI_Vector,nCSF,JDISK)
+  call DDAFILE(JOBIPH,2,CI_Vector,nConf,JDISK)
 
-!CI_Vector(:) = [ &
-!   -0.9246364863243709_wp, &
-!    0.3808508476526229_wp, &
-!    0.0000000000000042_wp  &
-!]
+  !CI_Vector(:) = [ &
+  !   -0.9246364863243709_wp, &
+  !    0.3808508476526229_wp, &
+  !    0.0000000000000042_wp  &
+  !]
 
-!LT(:) = [ &
-!    1.0950887694440439_wp, &
-!   -0.4463400194498248_wp, &
-!    0.4075834141522822_wp, &
-!    0.9131679804438881_wp  &
-!]
+  !LT(:) = [ &
+  !    1.0950887694440439_wp, &
+  !   -0.4463400194498248_wp, &
+  !    0.4075834141522822_wp, &
+  !    0.9131679804438881_wp  &
+  !]
 
-  call CI_Lib_Transform(iState,CI_Lib_Space(iState)%STSym,NAC**2,LT,nCSF,CI_Vector)
+  call CI_Lib_Transform(iState,CI_Lib_Space(iState)%STSym,NAC**2,LT,nConf,CI_Vector)
 
-  Call VecPhase(CI_Vector,nCSF)
-  call DDAFILE(JOBIPH,1,CI_Vector,nCSF,JOBDISK)
+  call VecPhase(CI_Vector,nConf)
+  call DDAFILE(JOBIPH,1,CI_Vector,nConf,JOBDISK)
 end do
 
 call mma_deallocate(CI_Vector)

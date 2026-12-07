@@ -33,7 +33,7 @@ subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
   use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, LSM
   type(SGCnfList), intent(inout) :: Cnf
-  integer(kind=iwp), parameter :: nPerWord = (bit_size(0_iwp)-2)/2
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
   integer(kind=iwp) :: nC, nL, nW, I, k, iLev, iW
   integer(kind=iwp), allocatable :: Occ(:), KeyC(:,:), Ord(:)
 
@@ -54,7 +54,7 @@ subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
     call CSF_Occupation(LSM,I,Occ)
     do iLev=1,nL
       iW = (iLev-1)/nPerWord+1
-      KeyC(iW,I) = KeyC(iW,I)+Occ(iLev)*4_iwp**(iLev-1-(iW-1)*nPerWord)
+      KeyC(iW,I) = KeyC(iW,I)+Occ(iLev)*4**(iLev-1-(iW-1)*nPerWord)
     end do
   end do
   call mma_deallocate(Occ)
@@ -106,11 +106,11 @@ subroutine SG_Cnf_Occ(Cnf,k,Occ)
   type(SGCnfList), intent(in) :: Cnf
   integer(kind=iwp), intent(in) :: k
   integer(kind=iwp), intent(out) :: Occ(:)
-  integer(kind=iwp), parameter :: nPerWord = (bit_size(0_iwp)-2)/2
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
   integer(kind=iwp) :: iLev, iW
   do iLev=1,Cnf%nLev
     iW = (iLev-1)/nPerWord+1
-    Occ(iLev) = int(mod(Cnf%Key(iW,k)/4_iwp**(iLev-1-(iW-1)*nPerWord),4_iwp),kind=iwp)
+    Occ(iLev) = int(mod(Cnf%Key(iW,k)/4**(iLev-1-(iW-1)*nPerWord),4),kind=iwp)
   end do
 end subroutine SG_Cnf_Occ
 
@@ -197,7 +197,7 @@ subroutine SG_Block_H(LSM,nGC,nGCnf,nG,iG,TU,nTU,TUVX,nTUVX,H)
       ! excitation level between the two configurations
       nX = 0
       do t=1,nL
-        nX = nX+max(0_iwp,Occ(t,kL)-Occ(t,kR))
+        nX = nX+max(0,Occ(t,kL)-Occ(t,kR))
       end do
       do IIL=1,nGCnf(kL)
         I = IILB-1+IIL

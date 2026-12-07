@@ -44,6 +44,13 @@ integer(kind=iwp), parameter :: NRHS = 1
 !***********************************************************************
 !                                                                      *
 nQQ = size(qInt,1)
+
+! No internal-coordinate displacement to transform.
+if (nQQ == 0) then
+  Cx(:,:,Iter+1) = Coor(:,:)
+  Error = .false.
+  return
+end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *

@@ -35,6 +35,4 @@ do K=2,lRoots
 end do
 Grad(:) = Two*Grad(:)
 
-return
-
 end subroutine CalcGradCMS

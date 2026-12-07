@@ -15,9 +15,8 @@ subroutine GetGDMat(GDMat)
 
 use Index_Functions, only: iTri, nTri_Elem
 use RAS_CI_Dens, only: RAS_T1DM
-use rasscf_global, only: iAdr15, lRoots, nAc
+use rasscf_global, only: iAdr15, lRoots, nAc, NCONF
 use rasscf_files, only: JOBIPH
-use rasscf_global, only: NCONF
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

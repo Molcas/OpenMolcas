@@ -38,24 +38,19 @@ subroutine EDA_Reset_Input()
 
 end subroutine EDA_Reset_Input
 
-subroutine EDA_Allocate_Fragments(nFrag,ierr)
+subroutine EDA_Allocate_Fragments(nFrag)
 
   integer(kind=iwp), intent(in) :: nFrag
-  integer(kind=iwp), intent(out) :: ierr
-
-  ierr = 1
-  if (nFrag < 1) return
 
   call EDA_Free_Data()
 
-  call mma_allocate(EDA_nAtom,nFrag,label='EDA_nAtom')
-  call mma_allocate(EDA_Charge,nFrag,label='EDA_Charge')
-  call mma_allocate(EDA_Mult,nFrag,label='EDA_Mult')
+  call mma_allocate(EDA_nAtom,nFrag,Label='EDA_nAtom')
+  call mma_allocate(EDA_Charge,nFrag,Label='EDA_Charge')
+  call mma_allocate(EDA_Mult,nFrag,Label='EDA_Mult')
 
   EDA_nAtom(:) = 0
   EDA_Charge(:) = 0
   EDA_Mult(:) = 1
-  ierr = 0
 
 end subroutine EDA_Allocate_Fragments
 

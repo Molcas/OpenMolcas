@@ -19,7 +19,7 @@ subroutine INTDIA(DIAG,NSPC,ISPC,ISM,IAMCMP,ecore)
 ! constructed and written out twice
 
 use Str_Info, only: NELEC, NOCTYP, STR
-use MCLR_Lucia_Data, only: IASTFI, IBSTFI, ICISTR, iDC, MNR1IC, MXR3IC, NACOB, nSym => L_nSym, NTOOB, PSSIGN
+use MCLR_Lucia_Data, only: IASTFI, IBSTFI, ICISTR, iDC, L_nSym, MNR1IC, MXR3IC, NACOB, NTOOB, PSSIGN
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -43,7 +43,7 @@ call mma_allocate(XA,NACOB,Label='XA')
 call mma_allocate(XB,NACOB,Label='XB')
 call mma_allocate(SCR,2*NACOB,Label='SCR')
 call mma_allocate(H1D,NACOB,Label='H1D')
-call mma_allocate(BLTP,nSym,Label='BLTP')
+call mma_allocate(BLTP,L_nSym,Label='BLTP')
 
 ! Largest NOCTPA*NOCTPB block
 MXOCOC = 0
@@ -79,11 +79,11 @@ do ILOOP=1,NLOOP
     MNRS1C = MNR1IC(ISPC(IISPC))
     MXRS3C = MXR3IC(ISPC(IISPC))
 
-    call ZBLTP(ISM(IISPC),nSym,IDC,BLTP,idum)
+    call ZBLTP(ISM(IISPC),L_nSym,IDC,BLTP,idum)
     call IAIBCM_MCLR(MNRS1C,MXRS3C,NOCTPA,NOCTPB,Str(IATP)%EL1,Str(IATP)%EL3,Str(IBTP)%EL1,Str(IBTP)%EL3,IOIO)
 
     LLUDIA = 0
-    call CIDIA4(NAEL,Str(IATP)%OCSTR,NBEL,Str(IBTP)%OCSTR,NACOB,DIAG,nSym,H1D,ISM(IISPC),BLTP,XB,JA,KA,Str(IATP)%NSTSO, &
+    call CIDIA4(NAEL,Str(IATP)%OCSTR,NBEL,Str(IBTP)%OCSTR,NACOB,DIAG,L_nSym,H1D,ISM(IISPC),BLTP,XB,JA,KA,Str(IATP)%NSTSO, &
                 Str(IBTP)%NSTSO,IOIO,NOCTPA,NOCTPB,Str(IATP)%ISTSO,Str(IBTP)%ISTSO,LLUDIA,ECORE,PSSIGN,NTOOB,ICISTR)
 
   end do

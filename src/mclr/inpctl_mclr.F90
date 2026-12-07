@@ -20,22 +20,22 @@ subroutine InpCtl_MCLR(iPL)
 !                                                                      *
 !***********************************************************************
 
-use ipPage, only: ipget, ipin, ipout, ipopen, W
+use ipPage, only: ipget, ipin, ipopen, ipout, W
 use MCLR_Data, only: ipCI, ISTATE, LuPT2, nGP, SA
 use MCLR_procedures, only: RdJobIph, RdJobIph_td
 use CI_Input, only: iSpin, nActEl, STSym
-use input_mclr, only: CILib, iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, TimeDep
 use CI_Lib_Core, only: CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, CI_Lib_Select, CI_Lib_SGUGA
+use input_mclr, only: CILib, iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, TimeDep
 use stdalloc, only: mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp) :: i, ipCII
 character(len=8) :: Method
 real(kind=wp), allocatable :: CIVec(:,:)
+! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *

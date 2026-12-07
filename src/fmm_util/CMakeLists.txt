@@ -16,6 +16,7 @@ set (sources
      fmm_box_builder.F90
      fmm_box_packer.F90
      fmm_box_utils.F90
+     fmm_call_get_j_matrix.F90
      fmm_car_to_sph.F90
      fmm_driver.F90
      fmm_global_paras.F90
