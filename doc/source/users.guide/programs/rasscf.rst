@@ -257,6 +257,485 @@ basis set is able to to include the core relaxation effect, and the subsequent R
 helpful in correcting for any effects of the perturbation since it will anyway compute
 eigenstates which are non-interacting and orthogonal by state mixing.
 
+.. _UG\:sec\:StochasticCAS:
+
+Stochastic-CASSCF method
+------------------------
+
+.. warning::
+
+   This program requires an external package to run.
+
+The Stochastic-CASSCF :cite:`limanni2016` has been developed since 2015 by Li Manni and Alavi,
+initially into a locally modified version of |molcas| and now available in |openmolcas|.
+The method retains the simplicity of CASSCF, while circumventing the exponential scaling of CAS wave functions.
+This is obtained by replacing the Davidson diagonalization technique, in its direct-CI implementation (default in |molcas|),
+with the full-CI quantum Monte-Carlo (FCIQMC) algorithm :cite:`Alavi2009`, whilst the Super-CI method is used
+for the orbital optimization.
+
+The method is compatible with density fitting techniques available within
+|openmolcas|, subsequent MC-PDFT calculations to recover correlation
+outside the active space and state-averaging across multiple multiplicities.
+
+.. _UG\:sec\:StochCAS_dependencies:
+
+Dependencies
+............
+
+In addition to the normal :program:`RASSCF` dependencies, the Stochastic-CASSCF requires that the :program:`NECI` program is installed externally
+(the :program:`NECI` program can also be embedded into |openmolcas|. This form of installation is however not fully developed and not suggested).
+For the :program:`NECI` program a parallel installation (using MPI) is assumed as well as the use of hdf5 libraries to store and process
+the walker population. Using the FCIQMC algorithm the user will produce one- and two-body density matrix files (:file:`ONERDM`, :file:`TwoRDM_XXXX`), that are required for the subsequent orbital optimization step.
+
+.. _UG\:sec\:StochCAS_InpOutFiles:
+
+Input/Output Files
+..................
+
+Two files are produced by the :program:`RASSCF` module at each MCSCF macro-iteration when the Stochastic-CASSCF method is used (in addition to the one produced by default by :program:`RASSCF`). These files are:
+
+.. class:: filelist
+
+:file:`FCIINP`
+  The :file:`$Project.FciInp` (or :file:`FCIINP`) file contains input keywords for the :program:`NECI` code.
+  These keywords need to be adjusted depending on the chemical system under investigation for an optimal FCIQMC dynamics.
+
+:file:`FCIDMP`
+  The :file:`$Project.FciDmp` (or :file:`FCIDMP`), also know as FCIDUMP, contains the MO integrals in the active space.
+  It is a ASCII formatted file. Indices are sorted by symmetry (Irrep).
+
+The Input and the FCIDUMP files are the only files necessary to :program:`NECI` to run a FCIQMC simulation from scratch.
+For questions about the FCIQMC dynamics we invite to contact its developers.
+
+As accurate density matrices are necessary for a successful Stochastic-CASSCF
+calculation, users are required to use the :file:`dneci.x` and :file:`mneci.x`
+binaries (this will run the FCIQMC dynamic in replica mode) :cite:`Overy2014`.
+The FCIQMC dymanics can be followed in the :file:`fciqmc.out` output file or in
+the :program:`NECI` generated :file:`FCIMCStats` file. In the
+:file:`fciqmc.out` file there are important pieces of information, such as the list
+of Slater determinants dominating the FCI wave function and the RDM energy. The
+latter is passed to |openmolcas| as shown in the script below. When a stationary
+condition is reached and density matrices sampled these are passed to the
+:file:`RASSCF` program to continue.
+This can be achieved by a simple script, such as the following: ::
+
+  cp TwoRDM_aaaa.1 $WorkDir/$Project.TwoRDM_aaaa
+  cp TwoRDM_abab.1 $WorkDir/$Project.TwoRDM_abab
+  cp TwoRDM_abba.1 $WorkDir/$Project.TwoRDM_abba
+  cp TwoRDM_bbbb.1 $WorkDir/$Project.TwoRDM_bbbb
+  cp TwoRDM_baba.1 $WorkDir/$Project.TwoRDM_baba
+  cp TwoRDM_baab.1 $WorkDir/$Project.TwoRDM_baab
+  cp   OneRDM.1    $WorkDir/$Project.OneRDM
+  grep 'REDUCED D' fciqmc.out | sed "s/^.*: //" > NEWCYCLE
+  mv NEWCYCLE $WorkDir/.
+
+When performing state-averaging, the user has to ensure that the ordering of
+all roots is consistent between |openmolcas| and :program:`NECI`. For instance, consider a
+SA-CASSCF on a system admitting 2 doublets, 4 quartets, 3 sextets, 2 octets and
+1 dectet. Using the :file:`FCIDUMP` provided by |openmolcas| (multiplicity in the |openmolcas|
+input is disabled for these calculations, but should nevertheless be provided),
+one can complete the :program:`NECI` dynamics, afterwards |openmolcas| will prompt for 12
+consecutively numbered density matrices and energies, i.e.: ::
+
+  When finished do:
+     cp TwoRDM_* /$YOUR_WORKDIR/
+     echo $your_RDM_Energy > /$YOUR_WORKDIR/NEWCYCLE
+
+A shell script which also takes care of renaming the RDMs might look
+like this: ::
+
+  export CALCBASE="location of your calculation"
+  export YOUR_WORKDIR="location of your scratch"
+
+  cd $CALCBASE/neci-doublet/  # contains roots 1 and 2
+  grep '*REDUCED' $YOUR_INPUT.out | awk '{ print $9 }' >> $CALCBASE/NEWCYCLE
+
+  cd $CALCBASE/neci-quartet/  # contains roots 3 to 6
+  grep '*REDUCED' mn3o4.out | awk '{ print $9 }' >> $CALCBASE/NEWCYCLE
+  # reverse order required, otherwise redundant rename
+  rename .4 .6 *.4; rename .3 .5 *.3 ; rename .2 .4 *.2; rename .1 .3 *.1
+
+  [for the other roots same procedure]
+
+  cd $CALCBASE
+  cp neci-doublet/run$1/TwoRDM_* neci-quartet/run$1/TwoRDM_* [other roots] $YOUR_WORKDIR
+  cp NEWCYCLE $YOUR_WORKDIR
+
+.. class:: filelist
+
+:file:`$Project.TwoRDM_XXXX`
+  These files are ASCII :program:`NECI` generated output files.
+  They contain spin-resolved two-body density matrix elements (and one-RDM) and are necessary
+  to |molcas| to continue with the Stochastic-CASSSCF calculation.
+
+.. _UG\:sec\:StochCAS_Keywords:
+
+Input keywords
+..............
+
+This section describes the input to the Stochastic-CASSCF method in the |openmolcas| program.
+Two input keywords are strictly required in the :program:`RASSCF` module for activating the Stochastic-CASSCF:
+
+.. class:: keywordlist
+
+:kword:`NECI`
+  This keyword is required to enable the Stochastic-CASSCF and stochastic-GASSCF methods.
+  The following compulsory keywords are to be specified together with NECI keyword:
+
+  * **totalwalkers**: Specifies the target number of walkers.
+
+  * **nmCyc**: Specifies the maximum number of iterations performed by NECI.
+
+  * **rdmsamplingiters**: Specifies the maximum number of iterations used for RDM sampling.
+
+  * **calcRdmOnfly**: Controls the stochastic calculation of reduced density matrices (RDMs)  during the calculation. It takes three arguments: ``i``, ``step``, and ``start``.
+
+      * ``i``: Specifies which RDMs are calculated: ``1`` for 1-RDMs, ``2`` for 2-RDMs, or ``3`` for both.
+
+      * ``step``: Specifies the interval, in iterations, between successive RDM outputs.
+
+      * ``start``: Specifies the iteration at which RDM sampling begins.
+
+  For example:
+
+  .. code-block:: text
+
+     NECI
+       totalwalkers= 10000
+       nmCyc= 10000
+       rdmsamplingiters= 1000
+       calcrdmonfly= 3 500 500
+
+:kword:`EMBD`
+  This keyword enables the embedded version of the Stochastic-CASSCF where :program:`NECI` runs as subroutine of |molcas|.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="EMBD" APPEAR="Embedded NECI" KIND="SINGLE" LEVEL="ADVANCED" REQUIRE="NECI">
+              %%Keyword: EMBD <advanced>
+              <HELP>
+              This keyword is used jointly to the NECI keyword in the context of the Stochastic-CASSCF method,
+              to enable the embedded Stochastic-CASSSCF
+              calculations, where NECI runs as subroutine of Molcas.
+              </HELP>
+              </KEYWORD>
+
+Optional important keywords are:
+
+.. class:: keywordlist
+
+:kword:`ENEX`
+  This keyword calculates the energy expectation value using user-provided reduced density matrices (RDMs) and keeps
+  these RDMs fixed during the Super-CI procedure.
+  
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: ENEX <advanced>
+              <HELP>
+              This keyword enables the calculation of the energy expectation
+              value using user-provided reduced density matrices (RDMs).
+              The RDMs are kept fixed during the Super-CI procedure. 
+              </HELP>
+              </KEYWORD> 
+
+:kword:`DMPO`
+  This keyword is used to produce the FCIDUMP file only. The program will deallocate memory and quit in a clean manner.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMPO" APPEAR="Dump only" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: DMPO <advanced>
+              <HELP>
+              This keyword is used to produce FCIDUMP files (ASCII and HDF5)
+              and quit in a clean way (no CI or CASSCF calculation will be done).
+              </HELP>
+              </KEYWORD>
+
+:kword:`DMPF`
+  This keyword is used to produce an :program:`MRCC`-compatible :file:`fort.55` integral file
+  and quit in a clean manner. The active orbitals are re-ordered into
+  ascending-energy order as expected by :program:`MRCC`.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMPF" APPEAR="Dump fort.55" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: DMPF <advanced>
+              <HELP>
+              This keyword is used to produce an MRCC-compatible fort.55 integral file
+              and quit in a clean way (no CI or CASSCF calculation will be done).
+              Active orbitals are re-ordered into ascending-energy order.
+              </HELP>
+              </KEYWORD>
+
+:kword:`DEFD`
+  This keyword is used to define an initial Slater determinant as starting guess for the FCIQMC dynamics.
+  During the FCIQMC dynamics, if another Slater determinant is more populated (advanced keywords apply) than the guess determinant
+  provided, the more populated determinant is used as reference, overwriting the user choice. Possible changes of reference
+  determinants can be tracked in the FCIQMC output file. An example of the :kword:`DEFD` keyword follows: ::
+
+    DEFD
+      1 2 3 4 5 13 14 17 18 21 22 27 28 29 30 31 32 39 40 41 42 43 51 52 53 54 55 56 63 64 65 66
+
+  It contains a list of the occupied spin-orbitals in the order given by the :file:`INPORB` file (space symmetry sorted).
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DEFD" APPEAR="Define determinant" KIND="STRING" LEVEL="ADVANCED" REQUIRE="NECI">
+              %%Keyword: DEFD <advanced>
+              <HELP>
+              This keyword is used in the context of the Stochastic-CASSCF method
+              to provide the FCIQMC algorithm with an initial guess for the reference Slater determinant.
+              It is followed (new line) by a string of integers representing spin-orbitals in the order
+              given in the INPORB file.
+              </HELP>
+              </KEYWORD>
+
+:kword:`GUGA`
+  Use spin eigenfunctions instead of Slater determinants in the basis for the FCIQMC dynamics to target specific
+  spin states and perhaps benefit from sparsity in this basis.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="GUGA" APPEAR="GUGA" KIND="STRING" LEVEL="ADVANCED" REQUIRE="NECI">
+              %%Keyword: GUGA <advanced>
+              <HELP>
+              Use spin eigenfunctions instead of Slater determinants in the basis for the FCIQMC dynamics.
+              </HELP>
+              </KEYWORD>
+
+:kword:`REOR`
+  The user can input a permutation by specifying the number of non
+  fixed point elements, followed by the order of the non fixed point elements.
+
+  .. compound::
+
+     If the total number of active orbitals is e.g. 6
+     the following example of the :kword:`REOR` keyword::
+
+          REOR
+            3
+            4 5 1
+
+     leads to an order of ``[4 2 3 5 1 6]``.
+
+  .. compound::
+
+     If GAS is used one can specify -1 as flag::
+
+          REOR
+            -1
+
+     to follow the order of GAS spaces.
+     This means that the orbitals are ordered by GAS space first
+     and by symmetry second.
+     First all orbitals of GAS1 and within it orbitals of Irrep 1 come first,
+     Irrep 2 next...
+     Once all orbitals of GAS1 are exhausted we continue with orbitals of GAS2
+     and so on.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="REOR" APPEAR="Reordering orbitals" KIND="STRING" LEVEL="ADVANCED" REQUIRE="NECI">
+              %%Keyword: REOR <advanced>
+              <HELP>
+              The user can input a permutation by specifying the number of non
+              fixed point elements, followed by the order of the non fixed point elements.
+              If the total number of active orbitals is e.g. 6
+              the following example of the REOR keyword
+
+                REOR
+                  3
+                  4 5 1
+              </HELP>
+              </KEYWORD>
+
+.. _UG\:sec\:StochCAS_InputExample:
+
+Input Example
+.............
+
+A minimal input example for using state-averaged Stochastic-CASSCF jointly with RICD MC-PDFT is shown below: ::
+
+  &GATEWAY
+   RICD
+   COORD = coor.xyz
+   BASIS = ANO-RCC-VTZP
+   GROUP = full
+
+  &SEWARD
+
+  &RASSCF
+   CIROOT = 2  2  1   * follows standard &RASSCF syntax
+   NECI = ExNe
+   NACTEL = 26 0 0
+   INACTIVE = 20 17 17 14 0 0 0 0
+   RAS2 = 0 0 0 0 7 6 6 5
+   SYMMETRY = 1
+
+  >>foreach DFT in (T:PBE, T:BLYP, T:LSDA)
+
+     &RASSCF
+        FileOrb = $CurrDir/converged.RasOrb
+        CIONLY
+        FUNC = ROKS; $DFT
+        NECI = ExNe
+        NACTEL = 26 0 0
+        INACTIVE = 20 17 17 14 0 0 0 0
+        RAS2 = 0 0 0 0 7 6 6 5
+        SYMMETRY = 1
+  >>enddo
+
+.. _UG\:sec\:gasscf:
+
+GASSCF method
+-------------
+
+In certain cases it is useful/necessary to enforce restrictions on electronic
+excitations within the active space beyond the ones accessible by RASSCF.
+These restrictions are meant to remove configurations that contribute only
+marginally to the total wave function.
+In |molcas| this is obtained by the GASSCF approach :cite:`gas2011`.
+GASSCF is a further generalization of the active space concept.
+This method, like RASSCF, allows restrictions on the active space,
+but they are more flexible than in RASSCF. These restrictions allow GASSCF to be applied to
+larger and more complex systems at affordable cost. If the active space is well chosen and the
+restrictions are not too severe, MCSCF methods recover most of the static correlation energy,
+and part of the dynamic correlation energy. In the GASSCF method, instead
+of three active spaces, an in-principle arbitrary number of active spaces (GAS1, GAS2...) may
+be chosen by the user. Instead of a maximum number of holes in RAS1 and particles in RAS3,
+accumulated minimum and maximum numbers of electrons are specified for GAS1,
+GAS1+GAS2, GAS1+GAS2+GAS3, etc. in order to define the desired CI expansion (:numref:`fig:gas`).
+All intra-space excitations are allowed (Full-CI in subspaces).
+Constraints are imposed by user choice on inter-space excitations.
+
+.. figure:: gas.*
+   :name: fig:gas
+   :align: center
+
+   Pictorial representation of GAS active space.
+
+When and how to use the GAS approach?
+We consider three examples: (1) an organometallic material with separated metal
+centers and orbitals not delocalized across the metal centers. One can include
+the near degenerate orbitals of each center in its own GAS space.
+This implies that one may choose as many GAS spaces as the number of
+multiconfigurational centers. (2) Lanthanide or actinide metal compounds where
+the :math:`f`-electrons require a MC treatment but they do not participate in bonding
+neither mix with :math:`d` orbitals. In this case one can put the :math:`f` orbitals and their
+electrons into one or more separated GAS spaces and not allow excitations
+from and/or to other GAS spaces. (3) Molecules where each bond and its correlating
+anti-bonding orbital could form a separate GAS space as in GVB approach.
+Finally, if a wave function with a fixed number of holes in one or more
+orbitals is desired, without interference of configurations where those
+orbitals are fully occupied the GAS approach is the method of choice instead
+of the RAS approach. There is no rigorous scheme to choose a GAS partitioning.
+The right GAS strategy is system-specific. This makes the method versatile but
+at the same time it is not a black box method.
+An input example follows: ::
+
+  &RASSCF
+  nActEl
+   6 0 0
+  FROZen
+  0 0 0 0 0 0 0 0
+  INACTIVE
+  2 0 0 0 2 0 0 0
+  GASScf
+  3
+   1 0 0 0 1 0 0 0
+  2 2
+   0 1 0 0 0 1 0 0
+  4 4
+   0 0 1 0 0 0 1 0
+  6 6
+  DELEted
+  0 0 0 0 0 0 0 0
+
+In this example the entire active space counts six active electrons
+and six active orbitals. These latter are partitioned in three GAS spaces
+according to symmetry consideration and in the spirit of the GVB strategy.
+Each subspace has a fixed number of electrons, *two*, and no interspace
+excitations are allowed. This input shows clearly the difference
+with the RAS approach.
+Also for the GASSCF variant a slower convergence might occur.
+
+The description of the CI space, that is, the GAS partitions with their cumulative minimum and
+maximum numbers of electrons, is stored with the wave function on the :file:`JOBIPH` file and in the
+HDF5 wave function file. Programs that read the wave function use it to recognize a GASSCF
+wave function. :program:`MCPDFT` accepts GASSCF wave functions. :program:`CASPT2`,
+:program:`RASSI`, and :program:`MCLR` do not support them yet and stop with an input error
+when they are given a GASSCF wave function.
+
+MC-PDFT method
+--------------
+
+The RASSCF module can be used also for Multiconfiguration Pair-Density Functional Theory (MC-PDFT) calculations,
+as described in :cite:`limanni2014,limanni2015`. The MC-PDFT method involves two steps:
+(i) a CASSCF, RASSCF, or GASSCF wave function calculation to obtain the kinetic energy, classical Coulomb energy,
+total electron density, and on-top pair density; (ii) a post-SCF calculation of the remaining energy using an on-top density functional.
+In the current implementation, the on-top pair density functional is obtained by "translation" (t) of exchange-correlation functionals.
+Three translated functionals are currently available: tPBE, tLSDA and tBLYP.
+As multiconfigurational wave functions are used as input quantities, spin and space symmetry are correctly conserved.
+
+.. _UG\:sec\:NOCI:
+
+Non-Orthogonal Configuration Interaction
+----------------------------------------
+
+.. warning::
+
+   This program requires an external package to run.
+
+|openmolcas| provides an interface to GronOR :cite:`Straatsma2022`, a massively parallel and GPU-accelerated implementation of NOCI and its extension to fragments or ensembles of molecules, NOCI-F.
+
+.. _UG\:sec\:NOCI_dependencies:
+
+Dependencies
+............
+
+Running NOCI and NOCI-F calculations requires the external installation of the GronOR program: https://gitlab.com/gronor/gronor.
+
+.. _UG\:sec\:NOCI_InpOutFiles:
+
+Input/Output Files
+..................
+
+One extra file is generated for each electronic state considered in the generation of the many-electron basis functions of the NOCI.
+
+.. class:: filelist
+
+:file:`VECDET.x`
+  The :file:`$Project.VecDet.x` (or :file:`VECDET.x`) file contains the list of determinants of root :math:`x`. The list contains the CI coefficients and the active orbital occupations.
+
+.. _UG\:sec\:NOCI_Keywords:
+
+Input keywords
+..............
+
+The :kword:`PRSD` keyword must be added to the input to expand the CSFs in Slater determinants, which are written to the :file:`$Project.VecDet.x` file. It is highly recommended to decrease the threshold for writing CSFs to the output file (:kword:`PRWF`) to at least 1e-5.
+
+.. _UG\:sec\:NOCI_InputExample:
+
+Input Example
+.............
+
+A minimal input example to generate the wave functions that describe the ground state and the first excited singlet state of fragment A. ::
+
+  &GATEWAY
+  coord = fragA.xyz
+  basis = ano-s-vdz
+  group = c1
+
+  * symmetry is not implemented in GronOR
+
+  &RASSCF
+  nactel = 6
+  inactive = 18
+  ras2 = 6
+  prwf = 1e-5
+  prsd
+
+  >>>> COPY $Project.RasOrb.1 $CurrDir/benzeneA_S0.orb
+  >>>> COPY $Project.VecDet.1 $CurrDir/benzeneA_S0.det
+
+  &RASSCF
+  nactel = 6
+  inactive = 18
+  ras2 = 6
+  prwf = 1e-5
+  prsd
+  ciroot = 1 2; 2
+
+  >>>> COPY $Project.RasOrb.2 $CurrDir/benzeneA_S1.orb
+  >>>> COPY $Project.VecDet.2 $CurrDir/benzeneA_S1.det
+
 .. _UG\:sec\:rasscf_orbitals:
 
 Interface to :program:`MRCC`
@@ -495,901 +974,6 @@ Output files
   symmetrized transition density matrices. A subsequent L-PDFT calculation
   in :program:`MCPDFT` reads this file. HDF5 support is required.
 
-.. _UG\:sec\:methods_interfaced_to_casscf:
-
-Methods interfaced to CASSCF
-----------------------------
-
-DMRG keywords
-.............
-
-.. warning::
-
-   The :kword:`DMRG` keyword has different meanings for QCMaquis, Block and CheMPS2 DMRG interfaces.
-
-.. class:: keywordlist
-
-:kword:`DMRG`
-  For QCMaquis interface, this keyword is used standalone and activates the DMRG calculation with QCMaquis. In this case, the input should also contain :kword:`RGINPUT` block with parameters controlling the DMRG optimization settings in QCMaquis.
-
-  For Block and CheMPS2 interfaces, it should be followed by an integer :math:`m`
-  Specify maximum number of renormalized states in the DMRG calculation, also known as (virtual) bond dimension :math:`m` in each microiteration in DMRG calculations.
-  :math:`m` should be at least 500.
-  This keyword is supported in both CheMPS2 and Block interfaces.
-  Note that DMRG-CASSCF calculations for excited states are not fully supported by the Block interface.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMRG" LEVEL="BASIC" APPEAR="DMRG flag" KIND="INT" DEFAULT_VALUE="0" EXCLUSIVE="NECI">
-              <ALTERNATE KIND="SINGLE" />
-              %%Keyword: DMRG <basic>
-              <HELP>
-              DMRG flag:
-              - for QCMaquis interface, activates the DMRG calculation
-              - for Block and CheMPS2 interfaces, sets the number of renormalized states m
-              </HELP>
-              </KEYWORD>
-
-:kword:`HFOCcupations`
-  Specify an integer occupation guess for each active orbital. The entries
-  must sum to the number of active electrons. This guess is passed to the
-  Block and CheMPS2 DMRG solvers; if the sum is inconsistent, CheMPS2 falls
-  back to its noise-based initial guess.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="HFOCCUPATIONS" APPEAR="Active-orbital occupation guess (DMRG)" KIND="INTS_LOOKUP" SIZE="ANY" LEVEL="BASIC">
-              %%Keyword: HFOCcupations <basic>
-              <HELP>
-              Integer occupation guess for the active orbitals used by Block and CheMPS2.
-              </HELP>
-              </KEYWORD>
-
-Keywords for the QCMaquis DMRG interface:
-
-.. warning::
-
-   Using :kword:`DMRG` with QCMaquis interface is deprecated. It is advised to use the :program:`DMRGSCF` module for QCMaquis DMRG calculations.
-
-.. class:: keywordlist
-
-:kword:`RGInput`
-  This block, terminated by :kword:`EndRG`, is mandatory and contains parameters to QCMaquis which control the DMRG wavefunction optimization. This block is equivalent to the
-  :kword:`DMRGSettings..EndDMRGSettings` block of the :program:`DMRGSCF` module (see :numref:`UG:sec:dmrgsettings_input`).
-
-  .. xmldoc:: <GROUP MODULE="RASSCF" NAME="RGINPUT" APPEAR="QCMaquis DMRG settings" KIND="BLOCK" LEVEL="BASIC">
-              <INCLUDE MODULE="DMRGSCF" EXCEPT="ACTIVESPACEOPTIMIZER,FIEDLER,CIDEAS,OOPTIMIZATIONSETTINGS,FCIDUMP,SOCCUPY,NEVPT2PREP" />
-              </GROUP>
-
-:kword:`SOCCupy`
-  Initial electronic configuration for the calculated state(s). This keyword is equivalent to the :kword:`hf_occ` card in the **QCMaquis** input (see Table 8 of the QCMaquis manual), but allows input for multiple states. The occupation is inserted as a string (strings) of aliases of occupations of the active (RAS2) orbitals with the aliases ``2`` = full, ``u`` = up, ``d`` = down, ``0`` = empty. For several states, the occupation strings for each state are separated by newlines.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="SOCCUPY" KIND="CUSTOM" LEVEL="BASIC">
-              %%Keyword: soccupy <basic>
-              <HELP>
-              Set HF determinant start guess for MPS wave functions. (QCMaquis)
-              </HELP>
-              </KEYWORD>
-
-:kword:`NEVPT2prep`
-  Prepare for a subsequent DMRG-NEVPT2 or CASPT2 calculation. Then the four- and transition three-particle density matrices (4- and t-3RDMs), required for the MRPT2 calculations, will be evaluated and stored on disk in :file:`$WorkDir`. **QCMaquis** input files for the 4- and t-3RDMs evaluation are prepared and the RDM evaluation may be performed externally or directly in the :program:`NEVPT2` program. More about external RDM evaluation in Section 6.3 of the QCMaquis manual.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NEVPT2PREP" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: NEVPT2prep <basic>
-              <HELP>
-              Prepare input for higher-order RDM/TDM evaluation. (QCMaquis)
-              </HELP>
-              </KEYWORD>
-
-Keywords for the CheMPS2 DMRG interface:
-
-.. class:: keywordlist
-
-:kword:`3RDM`
-  Use this keyword to get the 3-particle and Fock matrix contracted with the 4-particle reduced density
-  matrices (3-RDM and F.4-RDM) for DMRG-CASPT2.
-  :kword:`OUTOrbitals` = ``CANOnical`` is automatically activated.
-  In CheMPS2 interface, both 3-RDM and F.4-RDM are calculated.
-  In Block interface, only 3-RDM is calculated while F.4-RDM is approximated in the CASPT2 module.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="3RDM" APPEAR="Calculate 3- and 4-particle reduced density matrices" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: 3RDM <basic>
-              <HELP>
-              Use this keyword to get the 3-particle and 4-particle reduced density matrices (3-RDM and F.4-RDM) for DMRG-CASPT2 with CheMPS2 interface.
-              </HELP>
-              </KEYWORD>
-
-:kword:`CHNOcanonical`
-  Keep the final CheMPS2 wave function and reduced density matrices in the
-  optimized, noncanonical active-orbital basis. This overrides the automatic
-  pseudocanonical-orbital selection made by :kword:`3RDM` and reuses the
-  natural-orbital checkpoint for the final RDM evaluation. For a following
-  :program:`CASPT2` calculation, also specify :kword:`CHTRansform` so that the
-  external RDMs are transformed to the pseudocanonical basis used by CASPT2.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CHNOCANONICAL" APPEAR="Keep noncanonical active orbitals (CheMPS2)" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: CHNOcanonical <basic>
-              <HELP>
-              Keep CheMPS2 RDMs in the optimized noncanonical active-orbital basis.
-              </HELP>
-              </KEYWORD>
-
-:kword:`NO4RDM`
-  Suppress calculation of the CheMPS2 Fock-contracted four-particle RDM.
-  Use this together with :kword:`3RDM` when the following
-  :program:`CASPT2` calculation uses :kword:`CHCUmulant`. The three-particle
-  RDM and the CheMPS2 Fock matrix are still generated.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NO4RDM" APPEAR="Do not calculate the CheMPS2 F.4-RDM" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: NO4RDM <basic>
-              <HELP>
-              Generate the CheMPS2 3-RDM without the F.4-RDM.
-              </HELP>
-              </KEYWORD>
-
-:kword:`CHBLb`
-  Specify a threshold for activating restart in CheMPS2.
-  After each macroiteration, if the max BLB value is smaller than CHBLb, activate partial restart in CheMPS2.
-  If the max BLB value is smaller than CHBLb/10.0, activate full restart in CheMPS2.
-  Default value is: 0.5d-2.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CHBLB" LEVEL="BASIC" APPEAR="Threshold for restart (CheMPS2)" KIND="REAL" DEFAULT_VALUE="0.05">
-              %%Keyword: CHBLb <basic>
-              <HELP>
-              Threshold for activating restart in CheMPS2.
-              </HELP>
-              (Default: 0.05)
-              </KEYWORD>
-
-:kword:`DAVTolerance`
-  Specify value for Davidson tolerance in CheMPS2.
-  Default value is 1.0d-7.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DAVTOLERANCE" LEVEL="BASIC" APPEAR="Davidson tolerance (CheMPS2)" KIND="REAL" DEFAULT_VALUE="1.0d-7">
-              %%Keyword: DAVTolerance <basic>
-              <HELP>
-              Davidson tolerance in CheMPS2.
-              </HELP>
-              (Default: 1.0d-7)
-              </KEYWORD>
-
-:kword:`NOISe`
-  Specify value for noise pre-factor in CheMPS2.
-  This noise is set to 0.0 in the last instruction.
-  Default value (recommended) is: 0.05.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NOISE" LEVEL="BASIC" APPEAR="Noise pre-factor (CheMPS2)" KIND="REAL" DEFAULT_VALUE="0.05">
-              %%Keyword: NOISe <basic>
-              <HELP>
-              Noise pre-factor in CheMPS2.
-              </HELP>
-              (Default: 0.05)
-              </KEYWORD>
-
-:kword:`MXSWeep`
-  Maximum number of sweeps. in the last instruction in CheMPS2.
-  Default value is: 8.
-  In the last iteration of DMRG-SCF, :kword:`MXSW` is increased by five times (default 40).
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="MXSWEEP" LEVEL="BASIC" APPEAR="Maximum number of sweeps (CheMPS2)" KIND="INT" DEFAULT_VALUE="8">
-              %%Keyword: MXSWeep <basic>
-              <HELP>
-              Maximum number of sweeps in the last instruction in CheMPS2.
-              </HELP>
-              (Default: 8)
-              </KEYWORD>
-
-:kword:`MXCAnonical`
-  Maximum number of sweeps in the last instruction with pseudocanonical orbitals in CheMPS2.
-  Default value is: 40.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="MXCANONICAL" LEVEL="BASIC" APPEAR="Maximum number of sweeps with pseudocanonical orbitals (CheMPS2)" KIND="INT" DEFAULT_VALUE="40">
-              %%Keyword: MXCAnonical <basic>
-              <HELP>
-              Maximum number of sweeps in the last instruction with pseudocanonical orbitals in CheMPS2.
-              </HELP>
-              (Default: 40)
-              </KEYWORD>
-
-:kword:`CHREstart`
-  Use this keyword to activate restart in the first DMRG iteration from a previous calculation.
-  The working directory must contain :file:`molcas_natorb_fiedler.txt` and :file:`CheMPS2_natorb_MPSx.h5` (``x``\=0 for the ground state,
-  1 for the first excited state, etc.).
-  If these files are not in the working directory, a warning is printed at the beginning of
-  the calculation and restart is skipped (start from scratch).
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="CHRESTART" APPEAR="Restart in the first DMRG iteration (CheMPS2)" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: CHREstart <basic>
-              <HELP>
-              Use this keyword to activate restart in the first DMRG iteration from a previous calculation in CheMPS2.
-              </HELP>
-              </KEYWORD>
-
-:kword:`DMREstart`
-  Use this keyword to activate restart in the last DMRG iteration from the previous iteration or calculation.
-  This keyword only works when using :kword:`OUTOrbitals` = ``CANOnical`` or :kword:`3RDM`.
-  :kword:`DMREstart` = ``0`` (default): start from scratch to calculate 3-RDM and F.4-RDM.
-
-  :kword:`DMREstart` = ``1``: start form user-supplied checkpoint files.
-  The working directory must contain :file:`molcas_canorb_fiedler.txt` and :file:`CheMPS2_canorb_MPSx.h5` (``x``\=0 for the ground state,
-  1 for the first excited state, etc.).
-  If these files are not in the working directory, a warning is printed at the
-  beginning of the calculation and restart is skipped (start from scratch).
-
-  :kword:`DMREstart` = ``2`` (Not recommended): start form previous checkpoint files with natural orbitals.
-  :kword:`DMREstart` = ``2`` is not recommended since this may produce non-optimal energy
-  because the orbital ordering is not optimized.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMRESTART" LEVEL="BASIC" APPEAR="Restart in the last DMRG iteration (CheMPS2)" KIND="INT" DEFAULT_VALUE="0">
-              %%Keyword: DMREstart <basic>
-              <HELP>
-              Activate restart in the last DMRG iteration in CheMPS2.
-              </HELP>
-              (Default: 0)
-              </KEYWORD>
-
-A general comment concerning the input orbitals: The orbitals are ordered by
-symmetry. Within each symmetry block the order is assumed to be:
-frozen, inactive, active, external (secondary), and deleted. Note that
-if the :kword:`Spdelete` option has been used in a preceding
-:program:`SCF` calculation, the deleted orbitals will automatically be placed as
-the last ones in each symmetry block.
-
-For calculations of a molecule in a reaction field see :numref:`UG:sec:rfield`
-of the present manual and :numref:`TUT:sec:cavity` of the examples manual.
-
-HCI-CASSCF keywords
-...................
-
-.. warning::
-
-   An external package (DICE) is required to run HCI-CASSCF.
-
-.. class:: keywordlist
-
-:kword:`DICE`
-  Use this keyword to activate Heat-Bath Configuration Interaction (HCI)-CASSCF, calculated with the Dice--|molcas| interface.
-  The perturbative component will be calculated deterministically.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DICE" APPEAR="DICE" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: DICE <basic>
-              <HELP>
-              Use this keyword to activate HCI-CASSCF.
-              </HELP>
-              </KEYWORD>
-
-:kword:`EPSIlons`
-  Array of two thresholds. :math:`\epsilon_1`: the threshold for adding determinants to the Fock space during the variational calculation; and
-  :math:`\epsilon_2`: the threshold for the second-order perturbative energy correction to the variational energy. :math:`\epsilon_2 < \epsilon_1`.
-  Lower thresholds will give lower HCI energy, but increase the computational cost.
-  Default values are: 1.0d-4, 1.0d-5.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="EPSILONS" LEVEL="BASIC" APPEAR="Thresholds (DICE)" KIND="REALS" SIZE="2" DEFAULT_VALUES="1.0d-4,1.0d-5">
-              %%Keyword: EPSIlons <basic>
-              <HELP>
-              Thresholds in the variational and pertubational steps.
-              </HELP>
-              (Default: 1.0d-4 1.0d-5)
-              </KEYWORD>
-
-:kword:`DITErations`
-  Maximum number of iterations in the variational step.
-  Default value is: 20.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DITERATION" LEVEL="BASIC" APPEAR="Maximum number of iterations in the variational step (DICE)" KIND="INT" DEFAULT_VALUE="20">
-              %%Keyword: DITErations <basic>
-              <HELP>
-              Maximum number of iterations in the variational step (DICE).
-              </HELP>
-              (Default: 20)
-              </KEYWORD>
-
-:kword:`DIREstart`
-  Use this keyword to activate restart in the first HCI iteration from a previous calculation.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DIRESTART" APPEAR="Restart in the first HCI iteration (DICE)" KIND="SINGLE" LEVEL="BASIC">
-              %%Keyword: DIREstart <basic>
-              <HELP>
-              Use this keyword to activate restart in the first HCI iteration from a previous calculation.
-              </HELP>
-              </KEYWORD>
-
-:kword:`DIOCcupy`
-  Initial electronic configuration for the HCI-CASSCF calculations. This keyword is required.
-  The keyword requires first the number of configurations :math:`n`, followed by :math:`n` configuration.
-  Each configuration is inserted as a string of aliases of occupations/couplings of the active (RAS2) orbitals with the aliases ``2`` = full, ``u`` = up, ``d`` = down, ``0`` = empty.
-
-  ::
-
-    DIOCcupy
-    3
-    u u 2 0 2 0
-    2 0 u u 2 0
-    2 u d 0 u u
-
-  In this CAS(6,6) example, three initial configurations will be read. The first configuration is :math:`\ket{\mathord{\uparrow\uparrow}2020}`.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DIOCCUPY" KIND="STRINGS_COMPUTED" LEVEL="BASIC">
-              %%Keyword: DIOCcupy <basic>
-              <HELP>
-              Set HF determinant start guess for HCI wave functions (DICE).
-              </HELP>
-              </KEYWORD>
-
-.. _UG\:sec\:StochasticCAS:
-
-Stochastic-CASSCF method
-........................
-
-.. warning::
-
-   This program requires an external package to run.
-
-The Stochastic-CASSCF :cite:`limanni2016` has been developed since 2015 by Li Manni and Alavi,
-initially into a locally modified version of |molcas| and now available in |openmolcas|.
-The method retains the simplicity of CASSCF, while circumventing the exponential scaling of CAS wave functions.
-This is obtained by replacing the Davidson diagonalization technique, in its direct-CI implementation (default in |molcas|),
-with the full-CI quantum Monte-Carlo (FCIQMC) algorithm :cite:`Alavi2009`, whilst the Super-CI method is used
-for the orbital optimization.
-
-The method is compatible with density fitting techniques available within
-|openmolcas|, subsequent MC-PDFT calculations to recover correlation
-outside the active space and state-averaging across multiple multiplicities.
-
-.. _UG\:sec\:StochCAS_dependencies:
-
-Dependencies
-^^^^^^^^^^^^
-
-In addition to the normal :program:`RASSCF` dependencies, the Stochastic-CASSCF requires that the :program:`NECI` program is installed externally
-(the :program:`NECI` program can also be embedded into |openmolcas|. This form of installation is however not fully developed and not suggested).
-For the :program:`NECI` program a parallel installation (using MPI) is assumed as well as the use of hdf5 libraries to store and process
-the walker population. Using the FCIQMC algorithm the user will produce one- and two-body density matrix files (:file:`ONERDM`, :file:`TwoRDM_XXXX`), that are required for the subsequent orbital optimization step.
-
-.. _UG\:sec\:StochCAS_InpOutFiles:
-
-Input/Output Files
-^^^^^^^^^^^^^^^^^^
-
-Two files are produced by the :program:`RASSCF` module at each MCSCF macro-iteration when the Stochastic-CASSCF method is used (in addition to the one produced by default by :program:`RASSCF`). These files are:
-
-.. class:: filelist
-
-:file:`FCIINP`
-  The :file:`$Project.FciInp` (or :file:`FCIINP`) file contains input keywords for the :program:`NECI` code.
-  These keywords need to be adjusted depending on the chemical system under investigation for an optimal FCIQMC dynamics.
-
-:file:`FCIDMP`
-  The :file:`$Project.FciDmp` (or :file:`FCIDMP`), also know as FCIDUMP, contains the MO integrals in the active space.
-  It is a ASCII formatted file. Indices are sorted by symmetry (Irrep).
-
-The Input and the FCIDUMP files are the only files necessary to :program:`NECI` to run a FCIQMC simulation from scratch.
-For questions about the FCIQMC dynamics we invite to contact its developers.
-
-As accurate density matrices are necessary for a successful Stochastic-CASSCF
-calculation, users are required to use the :file:`dneci.x` and :file:`mneci.x`
-binaries (this will run the FCIQMC dynamic in replica mode) :cite:`Overy2014`.
-The FCIQMC dymanics can be followed in the :file:`fciqmc.out` output file or in
-the :program:`NECI` generated :file:`FCIMCStats` file. In the
-:file:`fciqmc.out` file there are important pieces of information, such as the list
-of Slater determinants dominating the FCI wave function and the RDM energy. The
-latter is passed to |openmolcas| as shown in the script below. When a stationary
-condition is reached and density matrices sampled these are passed to the
-:file:`RASSCF` program to continue.
-This can be achieved by a simple script, such as the following: ::
-
-  cp TwoRDM_aaaa.1 $WorkDir/$Project.TwoRDM_aaaa
-  cp TwoRDM_abab.1 $WorkDir/$Project.TwoRDM_abab
-  cp TwoRDM_abba.1 $WorkDir/$Project.TwoRDM_abba
-  cp TwoRDM_bbbb.1 $WorkDir/$Project.TwoRDM_bbbb
-  cp TwoRDM_baba.1 $WorkDir/$Project.TwoRDM_baba
-  cp TwoRDM_baab.1 $WorkDir/$Project.TwoRDM_baab
-  cp   OneRDM.1    $WorkDir/$Project.OneRDM
-  grep 'REDUCED D' fciqmc.out | sed "s/^.*: //" > NEWCYCLE
-  mv NEWCYCLE $WorkDir/.
-
-When performing state-averaging, the user has to ensure that the ordering of
-all roots is consistent between |openmolcas| and :program:`NECI`. For instance, consider a
-SA-CASSCF on a system admitting 2 doublets, 4 quartets, 3 sextets, 2 octets and
-1 dectet. Using the :file:`FCIDUMP` provided by |openmolcas| (multiplicity in the |openmolcas|
-input is disabled for these calculations, but should nevertheless be provided),
-one can complete the :program:`NECI` dynamics, afterwards |openmolcas| will prompt for 12
-consecutively numbered density matrices and energies, i.e.: ::
-
-  When finished do:
-     cp TwoRDM_* /$YOUR_WORKDIR/
-     echo $your_RDM_Energy > /$YOUR_WORKDIR/NEWCYCLE
-
-A shell script which also takes care of renaming the RDMs might look
-like this: ::
-
-  export CALCBASE="location of your calculation"
-  export YOUR_WORKDIR="location of your scratch"
-
-  cd $CALCBASE/neci-doublet/  # contains roots 1 and 2
-  grep '*REDUCED' $YOUR_INPUT.out | awk '{ print $9 }' >> $CALCBASE/NEWCYCLE
-
-  cd $CALCBASE/neci-quartet/  # contains roots 3 to 6
-  grep '*REDUCED' mn3o4.out | awk '{ print $9 }' >> $CALCBASE/NEWCYCLE
-  # reverse order required, otherwise redundant rename
-  rename .4 .6 *.4; rename .3 .5 *.3 ; rename .2 .4 *.2; rename .1 .3 *.1
-
-  [for the other roots same procedure]
-
-  cd $CALCBASE
-  cp neci-doublet/run$1/TwoRDM_* neci-quartet/run$1/TwoRDM_* [other roots] $YOUR_WORKDIR
-  cp NEWCYCLE $YOUR_WORKDIR
-
-.. class:: filelist
-
-:file:`$Project.TwoRDM_XXXX`
-  These files are ASCII :program:`NECI` generated output files.
-  They contain spin-resolved two-body density matrix elements (and one-RDM) and are necessary
-  to |molcas| to continue with the Stochastic-CASSCF calculation.
-
-.. _UG\:sec\:StochCAS_Keywords:
-
-Input keywords
-^^^^^^^^^^^^^^
-
-This section describes the input to the Stochastic-CASSCF method in the |openmolcas| program.
-One input keywords are strictly required in the :program:`RASSCF` module for activating the Stochastic-CASSCF:
-
-.. class:: keywordlist
-
-:kword:`NECI`
-  This keyword is required to enable the Stochastic-CASSCF and stochastic-GASSCF methods.
-  The following compulsory keywords are to be specified together with NECI keyword:
-
-  * **totalwalkers**: Specifies the target number of walkers.
-
-  * **nmCyc**: Specifies the maximum number of iterations performed by NECI.
-
-  * **rdmsamplingiters**: Specifies the maximum number of iterations used for RDM sampling.
-
-  * **calcRdmOnfly**: Controls the stochastic calculation of reduced density matrices (RDMs)  during the calculation. It takes three arguments: ``i``, ``step``, and ``start``.
-
-      * ``i``: Specifies which RDMs are calculated: ``1`` for 1-RDMs, ``2`` for 2-RDMs, or ``3`` for both.
-
-      * ``step``: Specifies the interval, in iterations, between successive RDM outputs.
-
-      * ``start``: Specifies the iteration at which RDM sampling begins.
-
-  For example:
-
-  .. code-block:: text
-
-     NECI
-       totalwalkers= 10000
-       nmCyc= 10000
-       rdmsamplingiters= 1000
-       calcrdmonfly= 3 500 500
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="DMRG">
-              %%Keyword: NECI <advanced>
-              <HELP>
-              This keyword is used to enable Stochastic-CASSCF stochastic-GASSCSF.
-              calculations and features related to it (such as producing a FCIDUMP file).
-
-              The following NECI Keywords can also be specified:
-
-              -- totalwalkers keyword: Specifies the target number of walkers. Once this population
-              is reached,  NECI switches to variable-shift mode, in which the shift is dynamically
-              adjusted to keep the walker population approximately constant.
-
-              -- nmCyc keyword: Specifies the maximum number of iterations performed by NECI.
-              NECI terminates the calculation after completing n iterations.
-
-              -- rdmsamplingiters keyword: Set the maximum number of iterations used for sampling the RDMs
-              to n. After n iterations of sampling RDMs, the calculation will end.
-
-              -- calcrdmonfly keyword: Calculate RDMs.
-              </HELP>
-              </KEYWORD>
-
-Optional important keywords are:
-
-
-.. class:: keywordlist
-
-:kword:`DMPF`
-  This keyword is used to produce an :program:`MRCC`-compatible :file:`fort.55` integral file
-  and quit in a clean manner. The active orbitals are re-ordered into
-  ascending-energy order as expected by :program:`MRCC`.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMPF" APPEAR="Dump fort.55" KIND="SINGLE" LEVEL="ADVANCED">
-              %%Keyword: DMPF <advanced>
-              <HELP>
-              This keyword is used to produce an MRCC-compatible fort.55 integral file
-              and quit in a clean way (no CI or CASSCF calculation will be done).
-              Active orbitals are re-ordered into ascending-energy order.
-              </HELP>
-              </KEYWORD>
-
-:kword:`EMBD`
-  This keyword enables the embedded version of the Stochastic-CASSCF where :program:`NECI` runs as subroutine of |molcas|.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="EMBD" APPEAR="Embedded NECI" KIND="SINGLE" LEVEL="ADVANCED" REQUIRE="NECI">
-              %%Keyword: EMBD <advanced>
-              <HELP>
-              This keyword is used jointly to the NECI keyword in the context of the Stochastic-CASSCF method,
-              to enable the embedded Stochastic-CASSSCF
-              calculations, where NECI runs as subroutine of Molcas.
-              </HELP>
-              </KEYWORD>
-
-:kword:`DEFD`
-  This keyword is used to define an initial Slater determinant as starting guess for the FCIQMC dynamics.
-  During the FCIQMC dynamics, if another Slater determinant is more populated (advanced keywords apply) than the guess determinant
-  provided, the more populated determinant is used as reference, overwriting the user choice. Possible changes of reference
-  determinants can be tracked in the FCIQMC output file. An example of the :kword:`DEFD` keyword follows: ::
-
-    DEFD
-      1 2 3 4 5 13 14 17 18 21 22 27 28 29 30 31 32 39 40 41 42 43 51 52 53 54 55 56 63 64 65 66
-
-  It contains a list of the occupied spin-orbitals in the order given by the :file:`INPORB` file (space symmetry sorted).
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DEFD" APPEAR="Define determinant" KIND="STRING" LEVEL="ADVANCED" REQUIRE="NECI">
-              %%Keyword: DEFD <advanced>
-              <HELP>
-              This keyword is used in the context of the Stochastic-CASSCF method
-              to provide the FCIQMC algorithm with an initial guess for the reference Slater determinant.
-              It is followed (new line) by a string of integers representing spin-orbitals in the order
-              given in the INPORB file.
-              </HELP>
-              </KEYWORD>
-
-:kword:`GUGA`
-  Use spin eigenfunctions instead of Slater determinants in the basis for the FCIQMC dynamics to target specific
-  spin states and perhaps benefit from sparsity in this basis.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="GUGA" APPEAR="GUGA" KIND="STRING" LEVEL="ADVANCED" REQUIRE="NECI">
-              %%Keyword: GUGA <advanced>
-              <HELP>
-              Use spin eigenfunctions instead of Slater determinants in the basis for the FCIQMC dynamics.
-              </HELP>
-              </KEYWORD>
-
-:kword:`REOR`
-  The user can input a permutation by specifying the number of non
-  fixed point elements, followed by the order of the non fixed point elements.
-
-  .. compound::
-
-     If the total number of active orbitals is e.g. 6
-     the following example of the :kword:`REOR` keyword::
-
-          REOR
-            3
-            4 5 1
-
-     leads to an order of ``[4 2 3 5 1 6]``.
-
-  .. compound::
-
-     If GAS is used one can specify -1 as flag::
-
-          REOR
-            -1
-
-     to follow the order of GAS spaces.
-     This means that the orbitals are ordered by GAS space first
-     and by symmetry second.
-     First all orbitals of GAS1 and within it orbitals of Irrep 1 come first,
-     Irrep 2 next...
-     Once all orbitals of GAS1 are exhausted we continue with orbitals of GAS2
-     and so on.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="REOR" APPEAR="Reordering orbitals" KIND="STRING" LEVEL="ADVANCED" REQUIRE="NECI">
-              %%Keyword: REOR <advanced>
-              <HELP>
-              The user can input a permutation by specifying the number of non
-              fixed point elements, followed by the order of the non fixed point elements.
-              If the total number of active orbitals is e.g. 6
-              the following example of the REOR keyword
-
-                REOR
-                  3
-                  4 5 1
-              </HELP>
-              </KEYWORD>
-
-.. _UG\:sec\:StochCAS_InputExample:
-
-Input Example
-^^^^^^^^^^^^^
-
-A minimal input example for using state-averaged Stochastic-CASSCF jointly with RICD MC-PDFT is shown below: ::
-
-  &GATEWAY
-   RICD
-   COORD = coor.xyz
-   BASIS = ANO-RCC-VTZP
-   GROUP = full
-
-  &SEWARD
-
-  &RASSCF
-   CIROOT = 2  2  1   * follows standard &RASSCF syntax
-   NECI
-     totalwalkers= 10000
-     nmCyc= 10000
-     rdmsamplingiters= 1000
-     calcrdmonfly= 3 500 500
-   NACTEL = 26 0 0
-   INACTIVE = 20 17 17 14 0 0 0 0
-   RAS2 = 0 0 0 0 7 6 6 5
-   SYMMETRY = 1
-
-  >>foreach DFT in (T:PBE, T:BLYP, T:LSDA)
-
-     &RASSCF
-        FileOrb = $CurrDir/converged.RasOrb
-        CIONLY
-        FUNC = ROKS; $DFT
-        NECI
-          totalwalkers= 10000
-          nmCyc= 10000
-          rdmsamplingiters= 1000
-          calcrdmonfly= 3 500 500
-        NACTEL = 26 0 0
-        INACTIVE = 20 17 17 14 0 0 0 0
-        RAS2 = 0 0 0 0 7 6 6 5
-        SYMMETRY = 1
-  >>enddo
-
-.. _UG\:sec\:gasscf:
-
-GASSCF method
-.............
-
-In certain cases it is useful/necessary to enforce restrictions on electronic
-excitations within the active space beyond the ones accessible by RASSCF.
-These restrictions are meant to remove configurations that contribute only
-marginally to the total wave function.
-In |molcas| this is obtained by the GASSCF approach :cite:`gas2011`.
-GASSCF is a further generalization of the active space concept.
-This method, like RASSCF, allows restrictions on the active space,
-but they are more flexible than in RASSCF. These restrictions allow GASSCF to be applied to
-larger and more complex systems at affordable cost. If the active space is well chosen and the
-restrictions are not too severe, MCSCF methods recover most of the static correlation energy,
-and part of the dynamic correlation energy. In the GASSCF method, instead
-of three active spaces, an in-principle arbitrary number of active spaces (GAS1, GAS2...) may
-be chosen by the user. Instead of a maximum number of holes in RAS1 and particles in RAS3,
-accumulated minimum and maximum numbers of electrons are specified for GAS1,
-GAS1+GAS2, GAS1+GAS2+GAS3, etc. in order to define the desired CI expansion (:numref:`fig:gas`).
-All intra-space excitations are allowed (Full-CI in subspaces).
-Constraints are imposed by user choice on inter-space excitations.
-
-.. figure:: gas.*
-   :name: fig:gas
-   :align: center
-
-   Pictorial representation of GAS active space.
-
-When and how to use the GAS approach?
-We consider three examples: (1) an organometallic material with separated metal
-centers and orbitals not delocalized across the metal centers. One can include
-the near degenerate orbitals of each center in its own GAS space.
-This implies that one may choose as many GAS spaces as the number of
-multiconfigurational centers. (2) Lanthanide or actinide metal compounds where
-the :math:`f`-electrons require a MC treatment but they do not participate in bonding
-neither mix with :math:`d` orbitals. In this case one can put the :math:`f` orbitals and their
-electrons into one or more separated GAS spaces and not allow excitations
-from and/or to other GAS spaces. (3) Molecules where each bond and its correlating
-anti-bonding orbital could form a separate GAS space as in GVB approach.
-Finally, if a wave function with a fixed number of holes in one or more
-orbitals is desired, without interference of configurations where those
-orbitals are fully occupied the GAS approach is the method of choice instead
-of the RAS approach. There is no rigorous scheme to choose a GAS partitioning.
-The right GAS strategy is system-specific. This makes the method versatile but
-at the same time it is not a black box method.
-An input example follows: ::
-
-  &RASSCF
-  nActEl
-   6 0 0
-  FROZen
-  0 0 0 0 0 0 0 0
-  INACTIVE
-  2 0 0 0 2 0 0 0
-  GASScf
-  3
-   1 0 0 0 1 0 0 0
-  2 2
-   0 1 0 0 0 1 0 0
-  4 4
-   0 0 1 0 0 0 1 0
-  6 6
-  DELEted
-  0 0 0 0 0 0 0 0
-
-In this example the entire active space counts six active electrons
-and six active orbitals. These latter are partitioned in three GAS spaces
-according to symmetry consideration and in the spirit of the GVB strategy.
-Each subspace has a fixed number of electrons, *two*, and no interspace
-excitations are allowed. This input shows clearly the difference
-with the RAS approach.
-Also for the GASSCF variant a slower convergence might occur.
-
-The description of the CI space, that is, the GAS partitions with their cumulative minimum and
-maximum numbers of electrons, is stored with the wave function on the :file:`JOBIPH` file and in the
-HDF5 wave function file. Programs that read the wave function use it to recognize a GASSCF
-wave function. :program:`MCPDFT` accepts GASSCF wave functions. :program:`CASPT2`,
-:program:`RASSI`, and :program:`MCLR` do not support them yet and stop with an input error
-when they are given a GASSCF wave function.
-
-MC-PDFT method
-..............
-
-The RASSCF module can be used also for Multiconfiguration Pair-Density Functional Theory (MC-PDFT) calculations,
-as described in :cite:`limanni2014,limanni2015`. The MC-PDFT method involves two steps:
-(i) a CASSCF, RASSCF, or GASSCF wave function calculation to obtain the kinetic energy, classical Coulomb energy,
-total electron density, and on-top pair density; (ii) a post-SCF calculation of the remaining energy using an on-top density functional.
-In the current implementation, the on-top pair density functional is obtained by "translation" (t) of exchange-correlation functionals.
-Three translated functionals are currently available: tPBE, tLSDA and tBLYP.
-As multiconfigurational wave functions are used as input quantities, spin and space symmetry are correctly conserved.
-
-.. _UG\:sec\:NOCI:
-
-Non-Orthogonal Configuration Interaction
-........................................
-
-.. warning::
-
-   This program requires an external package to run.
-
-|openmolcas| provides an interface to GronOR :cite:`Straatsma2022`, a massively parallel and GPU-accelerated implementation of NOCI and its extension to fragments or ensembles of molecules, NOCI-F.
-
-.. _UG\:sec\:NOCI_dependencies:
-
-Dependencies
-^^^^^^^^^^^^
-
-Running NOCI and NOCI-F calculations requires the external installation of the GronOR program: https://gitlab.com/gronor/gronor.
-
-.. _UG\:sec\:NOCI_InpOutFiles:
-
-Input/Output Files
-^^^^^^^^^^^^^^^^^^
-
-One extra file is generated for each electronic state considered in the generation of the many-electron basis functions of the NOCI.
-
-.. class:: filelist
-
-:file:`VECDET.x`
-  The :file:`$Project.VecDet.x` (or :file:`VECDET.x`) file contains the list of determinants of root :math:`x`. The list contains the CI coefficients and the active orbital occupations.
-
-.. _UG\:sec\:NOCI_Keywords:
-
-Input keywords
-^^^^^^^^^^^^^^
-
-The :kword:`PRSD` keyword must be added to the input to expand the CSFs in Slater determinants, which are written to the :file:`$Project.VecDet.x` file. It is highly recommended to decrease the threshold for writing CSFs to the output file (:kword:`PRWF`) to at least 1e-5.
-
-.. _UG\:sec\:NOCI_InputExample:
-
-Input Example
-^^^^^^^^^^^^^
-
-A minimal input example to generate the wave functions that describe the ground state and the first excited singlet state of fragment A. ::
-
-  &GATEWAY
-  coord = fragA.xyz
-  basis = ano-s-vdz
-  group = c1
-
-  * symmetry is not implemented in GronOR
-
-  &RASSCF
-  nactel = 6
-  inactive = 18
-  ras2 = 6
-  prwf = 1e-5
-  prsd
-
-  >>>> COPY $Project.RasOrb.1 $CurrDir/benzeneA_S0.orb
-  >>>> COPY $Project.VecDet.1 $CurrDir/benzeneA_S0.det
-
-  &RASSCF
-  nactel = 6
-  inactive = 18
-  ras2 = 6
-  prwf = 1e-5
-  prsd
-  ciroot = 1 2; 2
-
-  >>>> COPY $Project.RasOrb.2 $CurrDir/benzeneA_S1.orb
-  >>>> COPY $Project.VecDet.2 $CurrDir/benzeneA_S1.det
-
-.. _UG\:sec\:PTSpinAdadtedHF:
-
-perturbatively corrected spin-adapted Hartree–Fock
-..................................................
-
-.. warning::
-
-   This program requires external RDMs.
-
-Systems with many unpaired electrons can exhibit magnetic ordering patterns that allow their electronic states
-to be represented compactly within the GUGA framework, following the concept of quantum anamorphosis.
-In the collinear states, where the local spins are aligned either parallel or antiparallel across different magnetic centers,
-the spin configuration can be represented by a single spin-adapted configuration state function (CSF). In contrast,
-non-collinear states require a linear combination of multiple GUGA CSFs for an appropriate description of the electronic state.
-To address this, we introduce a perturbatively corrected spin-adapted Hartree–Fock method, in which the reference wave function
-is described by either a single GUGA-CSF or a linear combination of multiple GUGA-CSFs, depending on the electronic state under
-consideration. Contributions from additional CSFs are accounted for through a second-order perturbative correction (PT2).
-The method requires reduced density matrices (RDMs) to be supplied to OpenMolcas from an external source.
-In our implementation, these RDMs are obtained from stochastic calculations performed with NECI and are kept fixed during orbital
-optimization. We also implement a state-averaged formulation, in which RDMs from multiple electronic states are combined to optimize
-a common set of molecular orbitals.
-
-.. _UG\:sec\:PTSHF_dependencies:
-
-Dependencies
-^^^^^^^^^^^^
-The implementation requires the external calculation of reduced density matrices (RDMs), which are generated using the NECI program. 
-In addition, the GASSCF module is required.
-
-.. _UG\:sec\:PTSHF_Keywords:
-
-Input keywords
-^^^^^^^^^^^^^^
-
-:kword:`ENEX`
-  This keyword calculates the energy expectation value using user-provided reduced density matrices (RDMs) and keeps
-  these RDMs fixed during the Super-CI procedure.
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
-              %%Keyword: ENEX <advanced>
-              <HELP>
-              This keyword enables the calculation of the energy expectation
-              value using user-provided reduced density matrices (RDMs).
-              The RDMs are kept fixed during the Super-CI procedure.
-              </HELP>
-              </KEYWORD>
-
-.. _UG\:sec\:PTSHF_InputExample:
-
-Input Example
-^^^^^^^^^^^^^
-
-A minimal input example for using state-averaged Perturbatiavely corrected spin adapted HF: ::
-
-  &GATEWAY
-   RICD
-   COORD = coor.xyz
-   BASIS = ANO-RCC-VTZP
-   GROUP = nosym
-
-  &SEWARD
-
-  &RASSCF
-   LumOrb
-   ENEX
-   NACTEL
-    7 0 0
-   Inactive
-    4
-   GASScf
-    6
-     1
-     1 2
-     1
-     2 3
-     1
-     3 4
-     1
-     4 5
-     1
-     5 6
-     1
-     6 7
-   Spin
-    2
-   Levshft
-    1.0
-   ITERation
-    200 100
-   CIROOT
-    3 3 1
-
 .. _UG\:sec\:rasscf_inp:
 
 Input
@@ -1511,19 +1095,6 @@ A list of these keywords is given below:
               <HELP>
               Specify three numbers: total number of active electrons,
               maximum number of RAS1 holes, and maximum number of RAS3 electrons.
-              </HELP>
-              </KEYWORD>
-
-:kword:`DMPO`
-  Writes out the orthonormalized active MO integrals from the INPORB to a FCIDUMP file, which can be used in subsequent external
-  calculations (stochastic methods, DMRG, selected-CI and more).
-
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="DMPO" APPEAR="Dump only" KIND="SINGLE" LEVEL="ADVANCED">
-              %%Keyword: DMPO <advanced>
-              <HELP>
-              This keyword is used in the context of the Stochastic-CASSCF method
-              to produce a FCIDUMP file in a ASCII format that can be recognized by
-              the NECI program and quit in a clean way (no CI or CASSCF calculation will be done).
               </HELP>
               </KEYWORD>
 
@@ -1991,7 +1562,7 @@ A list of these keywords is given below:
     With :kword:`RFROOT` = 0, the reaction-field is generated for the state-averaged density (this is unphysical).
     More flexible state-averaging can be defined using the :kword:`CIROOT`-style input; e.g. ::
 
-      RFROOT = 3 3 ; 1 2 3 ; 1 1 0
+      RFROOT = 3 3 ; 1 2 3 ; 1 1 0 
 
     specifies the generation of a reaction-field using the averaged density of :math:`S_0` and :math:`S_1` from a three-state averaged MCSCF calculation.
 
@@ -3618,7 +3189,6 @@ A list of these keywords is given below:
               </HELP>
               </KEYWORD>
 
-
 CI solver keywords
 ..................
 
@@ -3831,7 +3401,6 @@ the last ones in each symmetry block.
 
 For calculations of a molecule in a reaction field see :numref:`UG:sec:rfield`
 of the present manual and :numref:`TUT:sec:cavity` of the examples manual.
-
 
 
 Input example
