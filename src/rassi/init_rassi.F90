@@ -99,14 +99,14 @@ PRTRA = .false.
 PRCI = .false.
 CIH5 = .false.
 ! the CI library (keyword CILIbrary); for comparisons the default can be
-! set with the environment variable RASSI_CILIB
+! set with the environment variable MOLCAS_RASSI_CILIB
 EnvLib = ''
-call get_environment_variable('RASSI_CILIB',EnvLib)
+call get_environment_variable('MOLCAS_RASSI_CILIB',EnvLib)
 call UpCase(EnvLib)
 CILib = 'SGUGA'
 if (EnvLib == 'FAROALD') CILib = 'FAROALD'
 if ((EnvLib /= '') .and. (EnvLib /= 'SGUGA') .and. (EnvLib /= 'FAROALD')) &
-  call WarningMessage(1,'RASSI_CILIB: unknown CI library '//trim(EnvLib)//', SGUGA is used')
+  call WarningMessage(1,'MOLCAS_RASSI_CILIB: unknown CI library '//trim(EnvLib)//', SGUGA is used')
 CILib_Kw = .false.
 IFHAM = .false.
 IFEJOB = .false.
