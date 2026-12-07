@@ -14,7 +14,8 @@
 subroutine ROMP2_Driver(ireturn)
 
 use UMP2_Global, only: CAlpha, CBeta, DoCholesky, EAA, EAB, EBB, ECorr, EnergyReady, EOrbA, EOrbB, ESCF, ETotal, iPL, nBas, nFro, &
-                       nOA, nOB, nOccA, nOccB, nVA, nVB, SymOcc, UMP2_Clean
+                       nOA, nOB, nOccA, nOccB, nVA, nVB, OpenShell_Print_Banner, OpenShell_Publish_Energy, OpenShell_SyncError, &
+                       SymOcc, UMP2_Clean
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use ROMP2_Cholesky, only: ROMP2_Cho_Close, ROMP2_Cho_Energy, ROMP2_Cho_Open
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -44,51 +45,24 @@ call UMP2_Clean()
 contains
 
 subroutine RunCalculation()
-  integer(kind=iwp) :: i, MPIFlag
+  integer(kind=iwp) :: i
+  logical(kind=iwp) :: PrintSummary
   call ROMP2_Read(ierr,Message)
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   SymOcc(1,:) = [nOccA,nOccB]
   call RdInp(.true.,ierr,Message)
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   if (DoCholesky) then
     call ROMP2_Cho_Open(ierr,Message)
-    MPIFlag = 0
-    if (ierr /= 0) MPIFlag = 1
-    if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-    if (MPIFlag /= 0) then
-      if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-      ierr = 1
-      Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-    end if
+    call OpenShell_SyncError(ierr,Message)
     if (ierr /= 0) return
   end if
   call mma_allocate(FA,nBas,nBas,Label='ROMP2 Fock alpha')
   call mma_allocate(FB,nBas,nBas,Label='ROMP2 Fock beta')
   call ROMP2_Fock(FA,FB,ierr,Message)
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   ! Root diagonalizes once: every rank must use the same orbital gauge.
   ierr = 0
@@ -103,14 +77,7 @@ subroutine RunCalculation()
       if (ierr /= 0) Message = 'ROMP2 beta semicanonicalization or singles evaluation failed.'
     end if
   end if
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   if ((nProcs > 1) .and. Is_Real_Par()) then
     if (MyRank /= 0) then
@@ -131,67 +98,38 @@ subroutine RunCalculation()
   call mma_deallocate(FA)
   call mma_deallocate(FB)
   call UMP2_Setup_Spaces(ierr,Message)
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   if (DoCholesky) then
     call ROMP2_Cho_Energy(ierr,Message)
   else
-    call ROMP2_Conventional_Energy(ierr,Message)
+    call UMP2_Conventional_Energy('ROMP2',ierr,Message)
   end if
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
+  call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   ECorr = E1A+E1B+EAA+EBB+EAB
   ETotal = ESCF+ECorr
   call Chk4NAN(5,[ETotal,E1A+E1B,EAA,EBB,EAB],ierr)
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    Message = 'NaN encountered in ROMP2 energy.'
-    return
-  end if
+  if (ierr /= 0) Message = 'NaN encountered in ROMP2 energy.'
+  call OpenShell_SyncError(ierr,Message)
+  if (ierr /= 0) return
   ! Finalize before publishing any energy as successful.
   call ROMP2_Cho_Close(ierr)
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    Message = 'ROMP2 Cholesky finalization failed.'
-    return
-  end if
-  if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) .and. (iPL >= 2)) then
-    write(u6,'(/,6X,A)') repeat('*',104)
-    write(u6,'(6X,A)') '*                                               Results                                                *'
-    write(u6,'(6X,A/)') repeat('*',104)
-
-    write(u6,'(6X,A,T48,A)') 'Method','= Semicanonical ROHF-MBPT(2)'
+  if (ierr /= 0) Message = 'ROMP2 Cholesky finalization failed.'
+  call OpenShell_SyncError(ierr,Message)
+  if (ierr /= 0) return
+  PrintSummary = ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) .and. (iPL >= 2)
+  if (PrintSummary) then
     if (DoCholesky) then
-      write(u6,'(6X,A,T48,A)') 'Integral treatment','= Cholesky'
+      call OpenShell_Print_Banner(.true.,'Cholesky')
     else
-      write(u6,'(6X,A,T48,A)') 'Integral treatment','= Conventional stored AO integrals'
+      call OpenShell_Print_Banner(.true.,'Conventional stored AO integrals')
     end if
     write(u6,'(6X,A,T48,A,I8)') 'Frozen occupied orbitals per spin','=',nFro
-
     if (iPL >= 3) then
       write(u6,'(6X,A,T48,A,2I8)') 'Occupied orbitals (alpha,beta)','=',nOccA,nOccB
       write(u6,'(6X,A,T48,A,2I8)') 'Correlated occupied orbitals (alpha,beta)','=',nOA,nOB
       write(u6,'(6X,A,T48,A,2I8)') 'Virtual orbitals (alpha,beta)','=',nVA,nVB
-
       if (nFro > 0) then
         write(u6,*)
         write(u6,'(6X,A)') 'Frozen-core convention: lowest occupied orbitals after spin semicanonicalization'
@@ -201,18 +139,9 @@ subroutine RunCalculation()
         end do
       end if
     end if
-
-    write(u6,'(//6X,A,T48,A,F20.10,A)') 'ROHF reference energy','=',ESCF,' a.u.'
-    write(u6,'(6X,A,T48,A,F20.10,A)') 'Second-order correlation energy','=',ECorr,' a.u.'
-    write(u6,'(6X,A,T48,A,F20.10,A)') 'Total ROMP2 energy','=',ETotal,' a.u.'
-    write(u6,*)
-    call PrintResult(u6,'(6X,A,T50,F19.10)','Total MBPT2 energy',0,'',[ETotal],1)
-    write(u6,*)
   end if
   EnergyReady = .true.
-  call Store_Energies(1,[ETotal],1)
-  call Put_cArray('Relax Method','ROMP2   ',8)
-  call Put_iScalar('mp2prpt',0)
+  call OpenShell_Publish_Energy(.true.,PrintSummary,ESCF,ECorr,ETotal)
   call Add_Info('E_ROMP2',[ETotal],1,8)
   call Add_Info('E_ROMP2_SINGLES',[E1A+E1B],1,8)
   call Add_Info('E_ROMP2_AA',[EAA],1,8)
