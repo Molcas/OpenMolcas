@@ -25,7 +25,7 @@ use Cntrl, only: ALGO, ALPHZ, Atens_Req, AutoSel_GFac, BANGRES, BETAE, BINA, BIN
                  PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, QDPT2EV, QDPT2SC, QIALL, QIPR, &
                  REDUCELOOP, RFPERT, RHODYN, RSPR, RSThr, SDFlip, SECOND_TIME, SODIAG, SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, &
                  SONTOSTATES, SOPRNM, SOThr_Prt, TDIPMIN, TDYS, TINCRE, TMAXP, TMAXS, TMGR_Thrs, TMINP, TMINS, ToFile, TOLERANCE, &
-                 TRACK, TSTART
+                 TRACK, TSTART, WriteSOWeights
 use Fock_util_global, only: Deco, Estimate, PseudoChoMOs, Update
 use frenkel_global_vars, only: DoCoul, doexch, DoExcitonics, excl, iTyp, labB, nestla, nestlb, valst
 use kVectors, only: e_Vector, k_Vector, nk_Vector
@@ -284,6 +284,9 @@ do
       call LineCheck(istatus)
       if (SOTHR_PRT < Zero) SOTHR_PRT = Zero
       NSOTHR_PRT = 10000
+
+    case ('SOWT')
+      WriteSOWeights = .true.
 
     case ('NROF','NR O')
       NSTATE = 0

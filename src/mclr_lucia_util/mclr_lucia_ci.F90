@@ -20,7 +20,15 @@
 !> determinants and its work space stay here.
 module MCLR_Lucia_CI
 
-use MCLR_Lucia_Data, only: L_nCSF, L_STSym
+use Index_Functions, only: iTri, nTri_Elem
+use Symmetry_Info, only: Mul
+use MCLR_Lucia_Data, only: i12, ICISTR, IDC, iRefSM, iST, KAIN1, KINT2, L_iSpin, L_nActEl, L_nAsh, L_nCSF, L_nElec3, L_nHole1, &
+                           L_nIsh, L_nOrb, L_nRs1, L_nRs2, L_nRs3, L_nSym, L_STSym, LuCSF2SD, NACOB, NAELCI, NBELCI, NCNFTP, &
+                           NCSFTP, NDPCNT, NOCSF, NTYP, pInt1, PSSIGN, Square, XISPSM
+use CandS, only: ICSM, ISSM
+use Str_Info, only: CFTP, CNSM, DFTP, DTOC
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -36,8 +44,6 @@ contains
 !> Set up the determinant tables for the CI state (State_Proc of
 !> CI_Lib_Core) and publish the dimensions of the determinant space
 subroutine MCLR_Lucia_Init(nSym,nOrb,nIsh,nAsh,nRs1,nRs2,nRs3,nHole1,nElec3,nActEl,iSpin,STSym,nCSF,nDet)
-  use MCLR_Lucia_Data, only: L_iSpin, L_nActEl, L_nAsh, L_nElec3, L_nHole1, L_nIsh, L_nOrb, L_nRs1, L_nRs2, L_nRs3, L_nSym, &
-                             XISPSM
   ! the CI space: symmetries; orbitals, inactive and active orbitals, RAS1,
   ! RAS2 and RAS3 orbitals per symmetry; holes in RAS1, electrons in RAS3;
   ! active electrons, multiplicity, symmetry of the CI state, CSFs per
@@ -68,18 +74,15 @@ subroutine MCLR_Lucia_Init(nSym,nOrb,nIsh,nAsh,nRs1,nRs2,nRs3,nHole1,nElec3,nAct
   L_nCSF(1:nSym) = nCSF(:)
   call DetCtl()
   call InCsfSD(STSym,STSym)
-  nDet(:) = nint(XISPSM(1:nSym,1))
+  nDet(:) = nint(XISPSM(1:nSym,1),kind=iwp)
   Initialized = .true.
 end subroutine MCLR_Lucia_Init
 
 !> Free the determinant tables (State_Proc of CI_Lib_Core)
 subroutine MCLR_Lucia_Close(iState)
-  use Str_Info, only: CFTP, CNSM, DFTP, DTOC
-  use MCLR_Lucia_Data, only: LuCSF2SD, pInt1
-  use stdalloc, only: mma_deallocate
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: i
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   if (Initialized) then
     call DaClos(LuCSF2SD)
@@ -115,20 +118,15 @@ subroutine Use_Syms(iSym1,iSym2)
 end subroutine Use_Syms
 
 !> sigma = H C (Sigma_Proc of CI_Lib_Core)
-subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Have_2_el,Square,nC,C,nS,S)
-  use Symmetry_Info, only: Mul
-  use MCLR_Lucia_Data, only: i12, iRefSM, iST, KAIN1, KINT2, pInt1, Square_ => Square, XISPSM
-  use CandS, only: ICSM, ISSM
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
+subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Have_2_el,Square_,nC,C,nS,S)
   integer(kind=iwp), intent(in) :: iState, iOpSpin, iCSym, iSSym, nInt1, nInt2, nC, nS
   real(kind=wp), target, intent(in) :: Int1(nInt1), Int2(nInt2)
-  logical(kind=iwp), intent(in) :: Have_2_el, Square
+  logical(kind=iwp), intent(in) :: Have_2_el, Square_
   real(kind=wp), intent(in) :: C(nC)
   real(kind=wp), intent(out) :: S(nS)
   integer(kind=iwp) :: iOp, kic(2), nDet
   real(kind=wp), allocatable :: CDet(:), SDet(:)
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
 
   S(:) = Zero
@@ -149,7 +147,7 @@ subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Hav
   iCSM = iCSym
   kic(1) = 2
   if (iCSM == L_STSym) kic(1) = 1
-  nDet = nint(max(XISPSM(iSSym,1),XISPSM(iCSym,1)))
+  nDet = nint(max(XISPSM(iSSym,1),XISPSM(iCSym,1)),kind=iwp)
   nDet = max(nDet,L_nCSF(iCSym),L_nCSF(iSSym))
   if (nDet == 0) then
     nullify(KAIN1,KINT2)
@@ -160,7 +158,7 @@ subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Hav
   call Int1_Offsets(iOp,pInt1)
   ! singlet/triplet operator, symmetric/square integrals
   ist = iOpSpin+1
-  Square_ = Square
+  Square = Square_
 
   ! C and sigma are expanded in determinants in place: work space of the
   ! determinant length
@@ -172,7 +170,7 @@ subroutine MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nInt2,Int2,Hav
   S(:) = SDet(1:nS)
   call mma_deallocate(SDet)
   call mma_deallocate(CDet)
-  Square_ = .false.
+  Square = .false.
   nullify(KAIN1,KINT2)
 
 end subroutine MCLR_Lucia_Sigma
@@ -182,14 +180,9 @@ end subroutine MCLR_Lucia_Sigma
 !> Lucia addresses them: over all orbitals in square symmetry blocks
 !> (iS,Mul(iS,iOp)), nOrb(iS) x nOrb(Mul(iS,iOp)) (Int1_Offsets), zero
 !> outside the active part. Int1 is allocated here (nInt1 >= 1).
-subroutine Expand_TU(iOp,Square,nTU,TU,nInt1,Int1)
-  use Symmetry_Info, only: Mul
-  use MCLR_Lucia_Data, only: L_nAsh, L_nIsh, L_nOrb, L_nSym
-  use Index_Functions, only: iTri
-  use stdalloc, only: mma_allocate
-  use Constants, only: Zero
+subroutine Expand_TU(iOp,Square_,nTU,TU,nInt1,Int1)
   integer(kind=iwp), intent(in) :: iOp, nTU
-  logical(kind=iwp), intent(in) :: Square
+  logical(kind=iwp), intent(in) :: Square_
   real(kind=wp), intent(in) :: TU(nTU)
   integer(kind=iwp), intent(out) :: nInt1
   real(kind=wp), allocatable, intent(inout) :: Int1(:)
@@ -204,7 +197,7 @@ subroutine Expand_TU(iOp,Square,nTU,TU,nInt1,Int1)
     nAOff(iS) = nA
     nA = nA+L_nAsh(iS)
   end do
-  if (Square) then
+  if (Square_) then
     if (nTU < nA**2) call Abend()
   else
     if (nTU < iTri(nA,nA)) call Abend()
@@ -218,7 +211,7 @@ subroutine Expand_TU(iOp,Square,nTU,TU,nInt1,Int1)
       u = nAOff(jS)+iu
       do it=1,L_nAsh(iS)
         t = nAOff(iS)+it
-        if (Square) then
+        if (Square_) then
           Int1(iOff(iS)+(L_nIsh(jS)+iu-1)*L_nOrb(iS)+L_nIsh(iS)+it) = TU((u-1)*nA+t)
         else
           Int1(iOff(iS)+(L_nIsh(jS)+iu-1)*L_nOrb(iS)+L_nIsh(iS)+it) = TU(iTri(t,u))
@@ -230,24 +223,21 @@ end subroutine Expand_TU
 
 !> sigma = H C with the active integrals of CI_Lib_Sigma (TU, TUVX; see
 !> there): TU expanded by Expand_TU, TUVX used as it is
-subroutine MCLR_Lucia_Sigma_Act(iState,iOpSpin,iCSym,iSSym,Square,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
-  use Symmetry_Info, only: Mul
-  use stdalloc, only: mma_deallocate
+subroutine MCLR_Lucia_Sigma_Act(iState,iOpSpin,iCSym,iSSym,Square_,Have_2_el,nTU,TU,nTUVX,TUVX,nC,C,nS,S)
   integer(kind=iwp), intent(in) :: iState, iOpSpin, iCSym, iSSym, nTU, nTUVX, nC, nS
-  logical(kind=iwp), intent(in) :: Square, Have_2_el
+  logical(kind=iwp), intent(in) :: Square_, Have_2_el
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), C(nC)
   real(kind=wp), intent(out) :: S(nS)
   integer(kind=iwp) :: nInt1
   real(kind=wp), allocatable, target :: Int1(:)
-  call Expand_TU(Mul(iCSym,iSSym),Square,nTU,TU,nInt1,Int1)
-  call MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nTUVX,TUVX,Have_2_el,Square,nC,C,nS,S)
+  call Expand_TU(Mul(iCSym,iSSym),Square_,nTU,TU,nInt1,Int1)
+  call MCLR_Lucia_Sigma(iState,iOpSpin,iCSym,iSSym,nInt1,Int1,nTUVX,TUVX,Have_2_el,Square_,nC,C,nS,S)
   call mma_deallocate(Int1)
 end subroutine MCLR_Lucia_Sigma_Act
 
 !> The CSF diagonal (CI_Lib_Diag) with the active integrals of the totally
 !> symmetric operator of CI_Lib_Sigma (TU expanded by Expand_TU)
 subroutine MCLR_Lucia_Diag_Act(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
-  use stdalloc, only: mma_deallocate
   integer(kind=iwp), intent(in) :: iState, Mode, iSym, nTU, nTUVX, n
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
@@ -261,10 +251,9 @@ end subroutine MCLR_Lucia_Diag_Act
 !> The number of configurations of symmetry iSym in the CSF basis of the
 !> copy of Lucia (CI_Lib_nCnf)
 function MCLR_Lucia_nCnf(iState,iSym) result(nCnf)
-  use MCLR_Lucia_Data, only: NCNFTP, NTYP
   integer(kind=iwp), intent(in) :: iState, iSym
   integer(kind=iwp) :: nCnf
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   nCnf = sum(NCNFTP(1:NTYP,iSym))
 end function MCLR_Lucia_nCnf
@@ -275,11 +264,10 @@ end function MCLR_Lucia_nCnf
 !> consecutive. nCSFCnf(i): the CSFs of configuration i; iCSFCnf: the CSF
 !> indices, configuration by configuration.
 subroutine MCLR_Lucia_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,n,iCSFCnf)
-  use MCLR_Lucia_Data, only: NCNFTP, NCSFTP, NTYP
   integer(kind=iwp), intent(in) :: iState, iSym, nCnf, n
   integer(kind=iwp), intent(out) :: nCSFCnf(nCnf), iCSFCnf(n)
   integer(kind=iwp) :: i, iCnf, iTyp, k
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   iCnf = 0
   do iTyp=1,NTYP
@@ -304,21 +292,15 @@ end subroutine MCLR_Lucia_Cnf_Layout
 !> IdxP(1:nP) their CSFs, configuration by configuration in the order of
 !> IPC; HP(iTri(i,j)) = <IdxP(i)|H|IdxP(j)> + ECore delta_ij.
 subroutine MCLR_Lucia_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,nHP,HP)
-  use Str_Info, only: CNSM, DFTP, DTOC
-  use MCLR_Lucia_Data, only: IDC, KAIN1, KINT2, NACOB, NAELCI, NBELCI, NCNFTP, NCSFTP, NDPCNT, NTYP, pInt1, PSSIGN
-  use Index_Functions, only: nTri_Elem
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
   integer(kind=iwp), intent(in) :: iState, iSym, nTU, nTUVX, nPC, IPC(nPC), nPMax, nHP
-  real(kind=wp), intent(in) :: TU(nTU), ECore
-  real(kind=wp), intent(in) :: TUVX(nTUVX)
+  real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
   real(kind=wp), intent(out) :: HP(nHP)
   integer(kind=iwp) :: i, iCnf, iComb, iEaw, iTyp, j, k, nCnf, nInt1
   real(kind=wp) :: PSign
   integer(kind=iwp), allocatable :: iOffCnf(:), nCSFCnf(:)
   real(kind=wp), allocatable :: Int1(:)
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   call Use_Syms(iSym,iSym)
   ! the configuration tables: slot 1 for the symmetry of the CI state,
@@ -378,7 +360,7 @@ subroutine MCLR_Lucia_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP
     HP(nTri_Elem(i)) = HP(nTri_Elem(i))+ECore
   end do
 
-contains
+  contains
 
   !> The block with the integrals Int1 (full-orbital blocks) and TUVX
   !> (target dummies: the module pointers KAIN1/KINT2 point at them only
@@ -406,15 +388,12 @@ end subroutine MCLR_Lucia_Block
 
 !> Transition densities between L and R (TDens_Proc of CI_Lib_Core)
 subroutine MCLR_Lucia_TDens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2)
-  use CandS, only: ICSM, ISSM
-  use MCLR_Lucia_Data, only: NOCSF, XISPSM
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, I12, iOpSpin, iLSym, iRSym, nL, nR, n1, n2
   real(kind=wp), intent(in) :: L(nL), R(nR)
   real(kind=wp), intent(out) :: Rho1(n1), Rho2(n2)
   real(kind=wp), allocatable :: LDet(:), RDet(:)
 
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   if (iOpSpin /= 0) then
     write(u6,'(A)') ' MCLR_Lucia_TDens: the MCLR copy of Lucia has spin-free densities only'
@@ -423,8 +402,8 @@ subroutine MCLR_Lucia_TDens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,
   call Use_Syms(iLSym,iRSym)
   ! the determinant expansions (CSF2SD of the state of the run); without
   ! CSFs (NOCSF /= 0) the vectors are in determinants already
-  call mma_allocate(LDet,max(L_nCSF(iLSym),nint(XISPSM(iLSym,1))),Label='LDet')
-  call mma_allocate(RDet,max(L_nCSF(iRSym),nint(XISPSM(iRSym,1))),Label='RDet')
+  call mma_allocate(LDet,max(L_nCSF(iLSym),nint(XISPSM(iLSym,1),kind=iwp)),Label='LDet')
+  call mma_allocate(RDet,max(L_nCSF(iRSym),nint(XISPSM(iRSym,1),kind=iwp)),Label='RDet')
   if (NOCSF == 0) then
     call CSF2SD(L,LDet,iLSym)
     call CSF2SD(R,RDet,iRSym)
@@ -445,16 +424,13 @@ end subroutine MCLR_Lucia_TDens
 !> call (a totally symmetric operator)
 subroutine MCLR_Lucia_Diag(iState,Mode,iSym,nInt1,Int1,nInt2,Int2,ECore,n,Diag)
   use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
-  use Str_Info, only: CNSM
-  use MCLR_Lucia_Data, only: ICISTR, KAIN1, KINT2, NCNFTP, NCSFTP, NDPCNT, NOCSF, NTYP, pInt1, XISPSM
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, Mode, iSym, nInt1, nInt2, n
   real(kind=wp), target, intent(in) :: Int1(nInt1), Int2(nInt2)
   real(kind=wp), intent(in) :: ECore
   real(kind=wp), intent(out) :: Diag(n)
   integer(kind=iwp) :: i, iAMCmp, iSM(1), iSPC(1), nSD, nSpc
   real(kind=wp), allocatable :: DSD(:)
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
 
   if (Mode /= CI_Diag_Cnf_Avg) then
@@ -469,7 +445,7 @@ subroutine MCLR_Lucia_Diag(iState,Mode,iSym,nInt1,Int1,nInt2,Int2,ECore,n,Diag)
   ICISTR = 1
   i = 2
   if (iSym == L_STSym) i = 1
-  nSD = max(L_nCSF(iSym),nint(XISPSM(iSym,1)))
+  nSD = max(L_nCSF(iSym),nint(XISPSM(iSym,1),kind=iwp))
   call mma_allocate(DSD,nSD,Label='DSD')
   KAIN1(1:nInt1) => Int1(:)
   KINT2(1:nInt2) => Int2(:)
@@ -488,13 +464,11 @@ end subroutine MCLR_Lucia_Diag
 !> Determinants (of a DMRG reconstruction) into the CSF basis (Dets_Proc
 !> of CI_Lib_Core)
 subroutine MCLR_Lucia_Dets(iState,iSym,nD,DetVec,IdxD,n,CI)
-  use Str_Info, only: DTOC
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, iSym, nD, IdxD(nD), n
   real(kind=wp), intent(in) :: DetVec(nD)
   real(kind=wp), intent(out) :: CI(n)
   real(kind=wp), allocatable :: DW(:)
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   call Use_Syms(iSym,iSym)
   call mma_allocate(DW,nD,Label='DW')
@@ -509,7 +483,7 @@ subroutine MCLR_Lucia_Conv(iState,iSym,iMode,n,CI)
   integer(kind=iwp), intent(in) :: iState, iSym, iMode, n
   real(kind=wp), intent(inout) :: CI(n)
 
-#include "macros.fh"
+# include "macros.fh"
   unused_var(iState)
   call Use_Syms(iSym,iSym)
   call SG2SymG(CI,n,iMode,iSym)
@@ -520,15 +494,13 @@ end subroutine MCLR_Lucia_Conv
 !> operator of symmetry iOp: square nOrb(iS) x nOrb(Mul(iS,iOp)) blocks
 !> one after the other in the order of iS (in MCLR: ipCM, ipMat)
 subroutine Int1_Offsets(iOp,pInt1)
-  use Symmetry_Info, only: Mul
-  use MCLR_Lucia_Data, only: nOrb => L_nOrb, nSym => L_nSym
   integer(kind=iwp), intent(in) :: iOp
   integer(kind=iwp), intent(out) :: pInt1(:)
   integer(kind=iwp) :: iS
   pInt1(:) = 0
   pInt1(1) = 1
-  do iS=2,nSym
-    pInt1(iS) = pInt1(iS-1)+nOrb(iS-1)*nOrb(Mul(iS-1,iOp))
+  do iS=2,L_nSym
+    pInt1(iS) = pInt1(iS-1)+L_nOrb(iS-1)*L_nOrb(Mul(iS-1,iOp))
   end do
 end subroutine Int1_Offsets
 

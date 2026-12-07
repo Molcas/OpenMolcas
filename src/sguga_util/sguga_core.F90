@@ -19,7 +19,7 @@
 ! interface of the library is the module SGUGA (sguga.F90).
 module SGUGA_Core
 
-use Molcas, only: MxLev, MxSym
+use Molcas, only: MxGAS, MxLev, MxSym
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two
@@ -305,6 +305,28 @@ type(CIStruct) :: CIS(4)
 type(EXStruct) :: EXS(4)
 logical(kind=iwp) :: State_is_used(4) = .false.
 
+! Groups of states in one graph (SG_Init_Group, SG_Free_Group): the heads
+! (N, S) in use, the states of each head, the orbital space of the group,
+! and its persistent midlevel and vertex order. A state of a group keeps
+! its own copy of the graph (SGS) with its head IHead; when a head is added
+! or freed, the graphs and walks of all states of the group are rebuilt, and
+! the CSF order of a state does not change during its lifetime.
+integer(kind=iwp), parameter :: SG_MxState = 4
+type SG_Group_T
+  integer(kind=iwp) :: nHead = 0, nSym = 0, nLev = 0, nRsPrt = 0, MidLev = 0
+  integer(kind=iwp) :: HeadEl(SG_MxState) = 0, HeadSpin(SG_MxState) = 0
+  integer(kind=iwp) :: nRas(MxSym,MxGAS) = 0, nRasEl(MxGAS) = 0, nRasMx(MxGAS) = -1
+  integer(kind=iwp) :: Level(MxLev) = 0, L2Act(MxLev) = 0, NSM(MxLev) = 0
+  integer(kind=iwp), allocatable :: VOrd(:)
+end type SG_Group_T
+type(SG_Group_T) :: SGG(SG_MxState)
+! SG_Grp: the group of each state (0: none); SG_Grp_El, SG_Grp_Spin: the
+! electrons and multiplicity of each state of a group (its head)
+integer(kind=iwp) :: SG_Grp(SG_MxState) = 0, SG_Grp_El(SG_MxState) = 0, SG_Grp_Spin(SG_MxState) = 0
+! SG_Grp_Busy: SG_Free called by the group routines; SG_Grp_Full: the full
+! tables (SG_Init) were built for the state
+logical(kind=iwp) :: SG_Grp_Busy = .false., SG_Grp_Full(SG_MxState) = .false.
+
 ! Sanity checks of the SGUGA tables and coupling coefficients (CI
 ! development); set by the CI interface before the initialization.
 logical(kind=iwp) :: SG_Checks = .false.
@@ -314,6 +336,9 @@ logical(kind=iwp) :: SG_Checks = .false.
 ! SG_No_Reuse: the vector is used only once (no reuse, no fingerprints).
 integer(kind=iwp) :: SG_Tag_Last = 0
 integer(kind=iwp), parameter :: SG_No_Reuse = -1
+! operator of the ASTA walk generation (ASTA_Gen): E_pq, the triplet T_pq,
+! the doublet a~_p (annihilation; its adjoint with the bra walk fixed)
+integer(kind=iwp), parameter :: ASTA_OpE = 0, ASTA_OpT = 1, ASTA_OpA = 2
 
 ! State and CSF symmetry of the single-CSF matrix elements (MatEl_Epq,
 ! MatEl_EpqErs, MatEl_H_Direct and their helpers), set by
@@ -379,16 +404,25 @@ end interface
 
 contains
 
+!> Set up state iState: its graph and CSFs (nActEl electrons, multiplicity
+!> iSpin). Several states in one graph: xHeadEl(h), xHeadSpin(h) (h =
+!> 1..nHead) are the electrons and multiplicities of all heads of the graph,
+!> xIHead the head of this state (nActEl = xHeadEl(xIHead), iSpin =
+!> xHeadSpin(xIHead)). States set up with the same heads and orbitals share
+!> the vertices, the midlevel and the lower walks (CSF_Graph). xMidLev > 0
+!> fixes the midlevel, xVOrd gives the previous order of the vertices (both
+!> for the graphs of a group, SG_Init_Group, rebuilt as heads come and go).
 subroutine SG_Init_Light(iState,nSym,nActEl,iSpin, &
                          nRas,nRasEl,nRsPrt, &
-                         xLevel,xL2Act,xNLEV,xNSM,Do_MkSGUGA,xnRasMx)
+                         xLevel,xL2Act,xNLEV,xNSM,Do_MkSGUGA,xnRasMx,xHeadEl,xHeadSpin,xIHead,xMidLev,xVOrd)
 
   integer(kind=iwp), intent(in) :: iState, nSym, nActEl, iSpin
   integer(kind=iwp), intent(in) :: nRsPrt, nRas(MxSym,nRsPrt), nRasEl(nRsPrt)
   integer(kind=iwp), optional, intent(in) :: xLevel(MxLev), xL2Act(MxLev), &
-                                             xNLEV, xNSM(MxLev), xnRasMx(nRsPrt)
+                                             xNLEV, xNSM(MxLev), xnRasMx(nRsPrt), xHeadEl(:), xHeadSpin(:), xIHead, xMidLev, &
+                                             xVOrd(:)
   logical(kind=iwp), optional, intent(in) :: Do_MkSGUGA
-  integer(kind=iwp) :: iSym
+  integer(kind=iwp) :: iSym, nHead
 
   if (State_is_used(iState)) then
     write(u6,*) 'SG_Init_Light: State is already initiated'
@@ -428,6 +462,34 @@ subroutine SG_Init_Light(iState,nSym,nActEl,iSpin, &
   SGS(istate)%nSym = nSym
   SGS(istate)%iSpin = iSpin
   SGS(istate)%nActEl = nActEl
+
+  ! the heads of the graph
+  if (present(xHeadEl) .neqv. (present(xHeadSpin) .and. present(xIHead))) then
+    write(u6,*) ' SG_Init_Light: xHeadEl, xHeadSpin and xIHead go together'
+    call Abend()
+  end if
+  if (present(xHeadEl)) then
+    nHead = size(xHeadEl)
+    if ((size(xHeadSpin) /= nHead) .or. (xIHead < 1) .or. (xIHead > nHead)) then
+      write(u6,*) ' SG_Init_Light: illegal heads',nHead,size(xHeadSpin),xIHead
+      call Abend()
+    end if
+    if ((xHeadEl(xIHead) /= nActEl) .or. (xHeadSpin(xIHead) /= iSpin)) then
+      write(u6,*) ' SG_Init_Light: the head of the state is not nActEl, iSpin'
+      call Abend()
+    end if
+    SGS(istate)%nHead = nHead
+    SGS(istate)%IHead = xIHead
+    call mma_allocate(SGS(istate)%HeadEl,nHead,Label='SGS%HeadEl')
+    call mma_allocate(SGS(istate)%HeadSpin,nHead,Label='SGS%HeadSpin')
+    SGS(istate)%HeadEl(:) = xHeadEl(:)
+    SGS(istate)%HeadSpin(:) = xHeadSpin(:)
+  end if
+  if (present(xMidLev)) SGS(istate)%MidLev_Fix = xMidLev
+  if (present(xVOrd)) then
+    call mma_allocate(SGS(istate)%VOrd,size(xVOrd),Label='SGS%VOrd')
+    SGS(istate)%VOrd(:) = xVOrd(:)
+  end if
 
   if (present(xLevel)) SGS(istate)%Level(:) = xLevel(:)
   if (present(xL2Act)) SGS(istate)%L2Act(:) = xL2Act(:)
@@ -470,6 +532,10 @@ subroutine SG_Free(iState)
   integer(kind=iwp) :: iOpen, mult, iRefSm
 
   if (.not. State_is_used(iState)) return
+  if ((SG_Grp(iState) /= 0) .and. (.not. SG_Grp_Busy)) then
+    write(u6,*) 'SG_Free: state',iState,' belongs to a group of states; use SG_Free_Group'
+    call Abend()
+  end if
   if (ASTA_iState == iState) call ASTA_Free()
   if (TRP_iState == iState) call TRP_Free()
 
@@ -486,6 +552,13 @@ subroutine SG_Free(iState)
     call mma_deallocate(SGS%DAW,safe='*')
     call mma_deallocate(SGS%RAW,safe='*')
     call mma_deallocate(SGS%Ver,safe='*')
+    call mma_deallocate(SGS%HeadEl,safe='*')
+    call mma_deallocate(SGS%HeadSpin,safe='*')
+    call mma_deallocate(SGS%VOrd,safe='*')
+    call mma_deallocate(SGS%VKey,safe='*')
+    SGS%nHead = 1
+    SGS%IHead = 1
+    SGS%MidLev_Fix = 0
 
     call mma_deallocate(SGS%OC,safe='*')
     if (allocated(SGS%CDCInfo)) then
@@ -607,7 +680,7 @@ function SG_NUM(SGS,EXS,IWALK)
 
 ! FIND THE MIDVERTEX AND THE COMBINED WALK SYMMETRY
 
-  MIDV = 1
+  MIDV = SGS%IHead
   do LEV=SGS%nLev,(SGS%MidLev+1),-1
     ICASE = IWALK(LEV)
     MIDV = SGS%DOWN(MIDV,ICASE)
@@ -617,7 +690,7 @@ function SG_NUM(SGS,EXS,IWALK)
 ! FIND REVERSE ARC WEIGHT FOR THE UPPER WALK
 
   IRAWSUM = 1
-  LV = 1
+  LV = SGS%IHead
   do LEV=SGS%nLev,(SGS%MidLev+1),-1
     IC = IWALK(LEV)
     LV = SGS%DOWN(LV,IC)
@@ -977,7 +1050,7 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
   use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iA, iB, ISY, nA
   integer(kind=iwp), intent(out) :: Map(nA)
-  integer(kind=iwp), parameter :: nPerWord = (bit_size(0_iwp)-2)/2
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
   integer(kind=iwp) :: nL, nW, nB, I, lo, hi, md, c
   integer(kind=iwp), allocatable :: Step(:), KB(:,:), KA(:), Ord(:)
 
@@ -1032,7 +1105,7 @@ contains
     K(:) = 0
     do iLev=1,nL
       iW = (iLev-1)/nPerWord+1
-      K(iW) = K(iW)+St(iLev)*4_iwp**(iLev-1-(iW-1)*nPerWord)
+      K(iW) = K(iW)+St(iLev)*4**(iLev-1-(iW-1)*nPerWord)
     end do
   end subroutine Pack_Step
 
@@ -1124,6 +1197,28 @@ pure function ASTA_Mid(u,t,db,b) result(V)
       V = -One
   end select
 end function ASTA_Mid
+
+!> Opening segment of the doublet operator a~_{p,q} (annihilation, rank
+!> 1/2) at level p: bra u (one electron less at level p) and ket t, b = b of
+!> the ket at the top, the walks identical below p. Above p the segments are
+!> those of a loop interior, ASTA_Mid (one electron in flight, db = +-1).
+!> Derived with the level-by-level ASTA reduction; checked against the
+!> determinant expansions by SG_Check_ap_Psi.
+pure function ASTA_Open_D(u,t,b) result(V)
+  integer(kind=iwp), intent(in) :: u, t, b
+  real(kind=wp) :: V
+  V = Zero
+  select case (4*u+t)
+    case (1)   ! 0u, db = +1
+      V = -One
+    case (2)   ! 0d, db = -1
+      V = Sgn(b)*Rt(b+1,b+2)
+    case (7)   ! u2, db = -1
+      V = Sgn(b)
+    case (11)  ! d2, db = +1
+      V = -Rt(b,b+1)
+  end select
+end function ASTA_Open_D
 
 !> Head segment of a raising loop of E_pq (paper I, Table 2, R^-), db = 0.
 pure function ASTA_Head(u,t,b) result(V)

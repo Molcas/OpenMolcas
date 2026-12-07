@@ -33,8 +33,8 @@ private
 integer(kind=iwp) :: onebits(0:255), ranktbl(0:255,64)
 integer(kind=iwp), parameter :: b_1111 = int(b'1111',kind=iwp), z_6996 = int(z'6996',kind=iwp)
 
-public :: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, Faro_lex_next, &
-  Faro_lexrank, Faro_rank_init
+public :: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, Faro_lex_next, Faro_lexrank, &
+          Faro_rank_init
 
 contains
 
@@ -91,19 +91,17 @@ function Faro_Binom(k,n)
 
   integer(kind=iwp) :: Faro_Binom
   integer(kind=iwp), intent(in) :: k, n
-  integer(kind=iwp) :: i, frac(2), div
+  integer(kind=iwp) :: div, frac(2), i
 
   if (k > n) then
     Faro_Binom = 0
   else
-    frac = 1
+    frac(:) = 1
     do i=1,k
       frac(1) = frac(1)*(n-k+i)
       frac(2) = frac(2)*i
       div = gcd(frac(1),frac(2))
-      if (div > 1) then
-        frac = frac/div
-      end if
+      if (div > 1) frac(:) = frac(:)/div
     end do
     Faro_Binom = frac(1)/frac(2)
   end if
@@ -129,11 +127,11 @@ function Faro_lex_next(c) result(d)
 
   integer(kind=iwp) :: d
   integer(kind=iwp), intent(in) :: c
-  integer(kind=iwp) :: t, s
+  integer(kind=iwp) :: s, t
 
   t = ior(c,c-1)+1
   s = iand(not(t-1),t)-1
-  d = ior(t,ishft(s,-min(trailz(c)+1,storage_size(s))))
+  d = ior(t,ishft(s,-min(trailz(c)+1,bit_size(s))))
 
 end function Faro_lex_next
 
@@ -151,14 +149,12 @@ subroutine Faro_rank_init()
 ! a byte section and the number of possible
 ! preceding one-bits
 
-  integer(kind=iwp) :: irow, icol, ibyte, ioffset, ibit, ipos, irank
+  integer(kind=iwp) :: ibit, ibyte, icol, ioffset, ipos, irank, irow
 
   do irow=0,255
     onebits(irow) = 0
     do ibit=0,7
-      if (btest(irow,ibit)) then
-        onebits(irow) = onebits(irow)+1
-      end if
+      if (btest(irow,ibit)) onebits(irow) = onebits(irow)+1
     end do
   end do
 

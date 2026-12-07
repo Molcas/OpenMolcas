@@ -112,14 +112,16 @@ private
 ! EnergyReady must remain false unless evaluation succeeds.
 ! Zero-initialized energies must not be treated as valid results.
 
-integer(kind=iwp) :: iPL = 0, nBas = 0, nFro = 0, nOA = 0, nOB = 0, nOccA = 0, nOccB = 0, nOrb = 0, nSym = 0, nVA = 0, nVB = 0
+integer(kind=iwp) :: iPL = 0, nBas = 0, nFro = 0, nOA = 0, nOB = 0, nOccA = 0, nOccB = 0, nOrb = 0, nSym = 0, nVA = 0, nVB = 0, &
+                     SymFrozen(8) = 0, SymOcc(8,2) = 0
 real(kind=wp) :: DenTol = 1.0e-12_wp, EAA = Zero, EAB = Zero, EBB = Zero, ECorr = Zero, ESCF = Zero, ETotal = Zero
 logical(kind=iwp) :: DoCholesky = .false., EnergyReady = .false., ExplicitFrozen = .false.
 character(len=8) :: ReferenceMethod = ''
 real(kind=wp), allocatable :: CAlpha(:,:), CBeta(:,:), EOccA(:), EOccB(:), EOrbA(:), EOrbB(:), EVirA(:), EVirB(:)
 
 public :: CAlpha, CBeta, DenTol, DoCholesky, EAA, EAB, EBB, ECorr, EnergyReady, EOccA, EOccB, EOrbA, EOrbB, ESCF, ETotal, EVirA, &
-          EVirB, ExplicitFrozen, iPL, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, nSym, nVA, nVB, ReferenceMethod, UMP2_Clean
+          EVirB, ExplicitFrozen, iPL, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, nSym, nVA, nVB, ReferenceMethod, SymFrozen, &
+          SymOcc, UMP2_Clean
 
 contains
 
@@ -150,6 +152,8 @@ subroutine UMP2_Clean()
   nOccA = 0
   nOccB = 0
   nFro = 0
+  SymFrozen(:) = 0
+  SymOcc(:,:) = 0
 
   nOA = 0
   nOB = 0

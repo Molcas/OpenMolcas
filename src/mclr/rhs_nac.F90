@@ -12,26 +12,26 @@
 subroutine RHS_NAC(Fock,SLag,ipS2)
 
 use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_Dens
 use Index_Functions, only: iTri, nTri_Elem
 use ipPage, only: ipin, ipnout, opout, W
 use MCLR_Data, only: ipCI, ipMat, n1Dens, n2Dens, nConf1, nDens, NSSA
 use Orbital_Spaces, only: nSym
 use input_mclr, only: nBas, nConf, nCSF, nRoots, ntAsh, PT2
-use PCM_grad, only: do_RF, DSSAO, DSSMO, PCMSSAO, PCMSSMO, PCM_grad_CLag, PrepPCM2
+use PCM_grad, only: do_RF, DSSAO, DSSMO, PCM_grad_CLag, PCMSSAO, PCMSSMO, PrepPCM2
 use ISRotation, only: InvEne, InvSCF
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
 
-use CI_Lib_Core, only: CI_Lib_Dens
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 real(kind=wp), intent(out) :: Fock(nDens)
 real(kind=wp), intent(inout) :: SLag(nRoots,nRoots)
 integer(kind=iwp), intent(in) :: ipS2
 integer(kind=iwp) :: i, ij, ij2, ijkl, ijkl2, iRC, iSy, j, jR, k, kl, kl2, kR, l, LuDens, ng1, ng2
 real(kind=wp) :: factor, vSLag
 real(kind=wp), allocatable :: F(:), G1m(:), G1q(:), G1r(:), G2q(:), G2r(:), T(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !                                                                      *
 !***********************************************************************
@@ -67,7 +67,7 @@ if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
 
       if (abs(vSLag) > 1.0e-10_wp) then
         call CI_Lib_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),nconf1, &
-                           W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),n1Dens,G1q,n2Dens,G2q)
+                         W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),n1Dens,G1q,n2Dens,G2q)
         G1r(:) = G1r(:)+vSLag*G1q(:)
         G2r(:) = G2r(:)+vSLag*G2q(:)
       end if
@@ -76,7 +76,7 @@ if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
         vSLag = SLag(kR,jR)
         if (abs(vSLag) > 1.0e-10_wp) then
           call CI_Lib_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(kR-1)*nconf1:kR*nconf1),nconf1, &
-                             W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),n1Dens,G1q,n2Dens,G2q)
+                           W(ipCI)%A(1+(jR-1)*nconf1:jR*nconf1),n1Dens,G1q,n2Dens,G2q)
           G1r(:) = G1r(:)+vSLag*G1q(:)
           G2r(:) = G2r(:)+vSLag*G2q(:)
         end if
@@ -87,7 +87,7 @@ if (PT2 .or. ((.not. InvEne) .and. InvSCF)) then
 else
   call ipIn(ipCI)
   call CI_Lib_Dens(iState,2,0,iSy,iSy,nconf1,W(ipCI)%A(1+(NSSA(2)-1)*nconf1:NSSA(2)*nconf1),nconf1, &
-                     W(ipCI)%A(1+(NSSA(1)-1)*nconf1:NSSA(1)*nconf1),n1Dens,G1r,n2Dens,G2r)
+                   W(ipCI)%A(1+(NSSA(1)-1)*nconf1:NSSA(1)*nconf1),n1Dens,G1r,n2Dens,G2r)
   call opout(ipCI)
   call ipnout(-1)
 end if

@@ -32,7 +32,7 @@ module SO_AH_Step
 
 use MCSCF_Optimizer, only: Orbital_Step_t
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -75,7 +75,6 @@ subroutine AH_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   use rasscf_global, only: NACPAR, NACPR2
   use BLAS_wrappers, only: dgemm_
   use LAPACK_wrappers, only: dsyev_
-  use Constants, only: One, Half
   class(AH_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)

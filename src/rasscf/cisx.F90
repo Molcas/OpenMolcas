@@ -22,7 +22,7 @@ integer(kind=iwp), intent(in) :: IDX(NAC)
 real(kind=wp), intent(inout) :: D(*), DS(*), PS(*), PA(*)
 integer(kind=iwp) :: I, ICASE, IJKLN, IJKLO, IJNEW, IJO, J, K, KLNEW, L, LLIM, NIJ, NIJKL
 real(kind=wp) :: SGN, SGN0
-real(kind=wp), allocatable:: SCR(:)
+real(kind=wp), allocatable :: SCR(:)
 
 call mma_allocate(SCR,NACPR2,Label='SCR')
 

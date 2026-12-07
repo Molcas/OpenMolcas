@@ -58,6 +58,9 @@ type InputTable
   ! IPEA  the IPEA shift
   logical(kind=iwp) :: IPEA = .false.
   real(kind=wp) :: ipea_shift = Zero
+  ! F12Cumulant (published V/B), F12NOThreshold (NO truncation of the geminals)
+  logical(kind=iwp) :: F12CumV = .false.
+  real(kind=wp) :: F12NOThr = Zero
   ! IMAG  the imaginary level shift
   real(kind=wp) :: imag_shift = Zero
   ! SHIF  the real level shift
@@ -248,10 +251,11 @@ subroutine readin_CASPT2(LuIn,nSym)
   ! is nSym, as some input lines assume knowledge of the number of irreps.
 
   use text_file, only: extend_line, next_non_comment
+  use F12_MP2F12, only: F12_Gamma
 
   integer(kind=iwp), intent(in) :: LuIn, nSym
   integer(kind=iwp) :: i, iError, iSplit, iSym, j, nStates
-  logical(kind=iwp) :: dochemps2, FullPCG, SchurKey
+  logical(kind=iwp) :: dochemps2, F12Found, FullPCG, SchurKey
   character(len=4) :: Command, Word
   character(len=:), allocatable :: dLine, Line
 
@@ -259,6 +263,9 @@ subroutine readin_CASPT2(LuIn,nSym)
   dochemps2 = .false.
   FullPCG = .false.
   SchurKey = .false.
+  ! F12Gamma of GATEWAY (the CASPT2 keyword F12Gamma overrides it)
+  call qpg_dScalar('F12 Gamma',F12Found)
+  if (F12Found) call Get_dScalar('F12 Gamma',F12_Gamma)
   ! even if SCF was performed with FCIQMC, stochastic CASPT2 requires manual invocation.
   DoFCIQMC = .false.
   ! User needs to specify that they do not want to sample in pseudo-canonical orbitals.
@@ -576,6 +583,24 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('G1SE')
         Input%G1SECIN = .true.
+
+      case ('F12G')
+        ! F12Gamma: geminal exponent of the F12 correction (overrides the
+        ! GATEWAY keyword F12Gamma)
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) F12_Gamma
+        if (iError /= 0) call IOError(Line)
+
+      case ('F12C')
+        ! F12Cumulant: published SF-[2]_R12 V (cumulant-approximated 3-RDM)
+        Input%F12CumV = .true.
+
+      case ('F12N')
+        ! F12NOThreshold: geminals only from the correlated natural orbitals
+        ! with occupation > threshold (0: all orbitals, default)
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) Input%F12NOThr
+        if (iError /= 0) call IOError(Line)
 
       case ('IPEA')
         Input%ipea = .true.

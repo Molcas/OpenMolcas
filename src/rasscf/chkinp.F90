@@ -29,12 +29,10 @@ subroutine ChkInp()
 !***********************************************************************
 
 use linalg_mod, only: abort_
-use CI_Input, only: iDoGAS, iGSOCCX, nGAS, nGSSH
-use rasscf_global, only: INVEC, iRoot, ITMAX, lRoots, MALTER, MAXIT, MAXJT, NAC, NALTER, NIN, nRoots, OutFmt1, OutFmt2, PreThr, &
-                         ProThr, ThFact, ThrE, ThrEn, ThrSX, ThrTE
+use CI_Input, only: iDoGAS, iGSOCCX, ISPIN, NACTEL, NELEC3, nGAS, nGSSH, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, STSYM
+use rasscf_global, only: INVEC, iRoot, ITMAX, lRoots, MALTER, MAXIT, MAXJT, NAC, NALTER, NIN, nRoots, NSEL, OutFmt1, OutFmt2, &
+                         PreThr, ProThr, ThFact, ThrE, ThrEn, ThrSX, ThrTE
 use Orbital_Spaces, only: NASH, NBAS, NDEL, NFRO, NISH, NORB, NSSH, NSYM, NTOT
-use CI_Input, only: ISPIN, NACTEL, NELEC3, NHOLE1, NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T, STSYM
-use rasscf_global, only: NSEL
 use Molcas, only: MxAct, MxBas, MxGAS, MxIna, MxOrb, MxRoot
 use RASDim, only: MxCIIt, MxIter, MxSXIt
 use Constants, only: Zero
@@ -128,8 +126,8 @@ if (.not. iDoGas) then !(DM)
     write(u6,*)
     write(u6,*) '******************* WARNING *******************'
     call WarningMessage(1,'You allow no holes in Ras1')
-    write(u6,*) 'You allow no holes in Ras1.                    '
-    write(u6,*) 'This may be deliberate, but may give numerical '
+    write(u6,*) 'You allow no holes in Ras1.'
+    write(u6,*) 'This may be deliberate, but may give numerical'
     write(u6,*) 'problems in SXCTL section.'
     write(u6,*) '***********************************************'
   end if
@@ -138,7 +136,7 @@ if (.not. iDoGas) then !(DM)
     write(u6,*) '******************* WARNING *******************'
     call WarningMessage(1,'You allow no electrons in Ras3')
     write(u6,*) 'You allow no electrons in Ras3.'
-    write(u6,*) 'This may be deliberate, but may give numerical '
+    write(u6,*) 'This may be deliberate, but may give numerical'
     write(u6,*) 'problems in SXCTL section.'
     write(u6,*) '***********************************************'
   end if
@@ -148,7 +146,7 @@ else
     write(u6,*)
     call WarningMessage(2,'GASSCF: too many GAS spaces.')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' GASSCF: Too many GAS spaces. '
+    write(u6,*) ' GASSCF: Too many GAS spaces.'
     write(u6,*) ' Can be increased up to 16 by changing'
     write(u6,*) ' mxGAS in the Molcas module'
     write(u6,*) ' **********************************'
@@ -162,12 +160,12 @@ else
     write(u6,*) '************************************************'
   end if
 
-  c_orbs_per_GAS = cumsum(sum(ngssh(:nGAS,:nSym),2)*2)
+  c_orbs_per_GAS(:) = cumsum(sum(ngssh(:nGAS,:nSym),2)*2)
   if (any(c_orbs_per_GAS < igsoccx(:nGAS,1))) then
     write(u6,*)
-    write(u6,*) 'In at least one GAS space, the minimum required '
-    write(u6,*) 'particle number by GAS constraints '
-    write(u6,*) 'is larger than the particle number '
+    write(u6,*) 'In at least one GAS space, the minimum required'
+    write(u6,*) 'particle number by GAS constraints'
+    write(u6,*) 'is larger than the particle number'
     write(u6,*) 'allowed by the Pauli principle.'
     write(u6,*)
     call abort_('GASSCF: Pauli forbidden.')
@@ -176,9 +174,9 @@ else
   ! assumes it to be not the case.
   if (any(c_orbs_per_GAS < igsoccx(:nGAS,2))) then
     write(u6,*)
-    write(u6,*) 'In at least one GAS space, the maximum allowed '
-    write(u6,*) 'particle number by GAS constraints '
-    write(u6,*) 'is larger than the particle number '
+    write(u6,*) 'In at least one GAS space, the maximum allowed'
+    write(u6,*) 'particle number by GAS constraints'
+    write(u6,*) 'is larger than the particle number'
     write(u6,*) 'allowed by the Pauli principle.'
     write(u6,*)
     call abort_('GASSCF: Pauli forbidden.')
@@ -420,24 +418,24 @@ end if
 ! PAM Krapperup Nov 05: Orbital print format.
 ! First question: Which orbital spaces are eligible for printing?
 ! No user selection, so fall back on default choice.
-if (OutFmt1 == 'DEFAULT ') OutFmt1 = 'FEW     '
+if (OutFmt1 == 'DEFAULT') OutFmt1 = 'FEW'
 ! Second question: How should they be printed?
-if (OutFmt2 == 'DEFAULT ') then
-! No user selection, so fall back on default choice.
+if (OutFmt2 == 'DEFAULT') then
+  ! No user selection, so fall back on default choice.
   if (NTOT < 256) then
-    OutFmt2 = 'FULL    '
+    OutFmt2 = 'FULL'
   else
-    OutFmt2 = 'COMPACT '
+    OutFmt2 = 'COMPACT'
   end if
 end if
 ! Third: has the user provided input for energy/occupation thresholds?
 ! A negative PROTHR shows no user value was given in input.
 if (PROTHR < Zero) then
-  if (OutFmt1 == 'ALL     ') then
+  if (OutFmt1 == 'ALL') then
     PROTHR = Zero
     PRETHR = 1.0e100_wp
   else
-! Else, format is FEW or NOCORE (or NOTHING, but then nothing is printed)
+    ! Else, format is FEW or NOCORE (or NOTHING, but then nothing is printed)
     PROTHR = Zero
     PRETHR = 0.15_wp
   end if
@@ -448,9 +446,9 @@ contains
 
 pure function cumsum(X) result(res)
 
-  integer, intent(in) :: X(:)
-  integer :: res(size(X))
-  integer :: i
+  integer(kind=iwp), intent(in) :: X(:)
+  integer(kind=iwp) :: res(size(X))
+  integer(kind=iwp) :: i
 
   if (size(X) > 0) res(1) = X(1)
   do i=2,size(res)

@@ -13,11 +13,10 @@
 
 module UMP2_Cholesky_Transform
 
-use MBPT2_Global, only: MBPT2_All_Finite
 use linalg_mod, only: mult
-use UMP2_Global, only: CAlpha, CBeta, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, nSym, nVA, nVB
+use UMP2_Global, only: CAlpha, CBeta, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, nVA, nVB
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, One
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
@@ -27,7 +26,7 @@ public :: UMP2_Transform_AO_Batch
 
 contains
 
-subroutine UMP2_Transform_AO_Batch(LAO,La,Lb,ierr,Message)
+subroutine UMP2_Transform_AO_Batch(LAO,La,Lb)
 
   ! Transform a common batch of fully unpacked AO Cholesky vectors.
   !
@@ -61,120 +60,20 @@ subroutine UMP2_Transform_AO_Batch(LAO,La,Lb,ierr,Message)
 
   real(kind=wp), intent(in) :: LAO(:,:,:)
   real(kind=wp), intent(out) :: La(:,:,:), Lb(:,:,:)
-  integer(kind=iwp), intent(out) :: ierr
-  character(len=*), intent(out) :: Message
   integer(kind=iwp) :: iVec, nVec, nWork
-  real(kind=wp) :: Asymmetry, Scl
   real(kind=wp), allocatable :: Work(:,:)
-  real(kind=wp), parameter :: SymTol = 1.0e-12_wp
-
-  ierr = 0
-  Message = ''
 
   La(:,:,:) = Zero
   Lb(:,:,:) = Zero
 
-  if (nSym /= 1) then
-    call Fail('UMP2 transformation requires C1 symmetry.')
-    return
-  end if
-
-  if ((nBas <= 0) .or. (nOrb <= 0) .or. (nOrb > nBas)) then
-    call Fail('Invalid basis or orbital dimensions.')
-    return
-  end if
-
-  if ((nOccA < 0) .or. (nOccA > nOrb) .or. (nOccB < 0) .or. (nOccB > nOrb)) then
-    call Fail('Invalid spin occupation counts.')
-    return
-  end if
-
-  if ((nFro < 0) .or. (nFro > min(nOccA,nOccB))) then
-    call Fail('Invalid frozen-core count.')
-    return
-  end if
-
-  if ((nOA /= nOccA-nFro) .or. (nOB /= nOccB-nFro) .or. (nVA /= nOrb-nOccA) .or. (nVB /= nOrb-nOccB)) then
-    call Fail('UMP2 orbital spaces have not been set up consistently.')
-    return
-  end if
-
-  ! Allocation must be checked separately from array dimensions.
-
-  if (.not. allocated(CAlpha)) then
-    call Fail('Alpha MO coefficients are missing.')
-    return
-  end if
-
-  if (.not. allocated(CBeta)) then
-    call Fail('Beta MO coefficients are missing.')
-    return
-  end if
-
-  if ((size(CAlpha,1) /= nBas) .or. (size(CAlpha,2) /= nOrb)) then
-    call Fail('Incorrect alpha coefficient dimensions.')
-    return
-  end if
-
-  if ((size(CBeta,1) /= nBas) .or. (size(CBeta,2) /= nOrb)) then
-    call Fail('Incorrect beta coefficient dimensions.')
-    return
-  end if
-
-  if ((size(LAO,1) /= nBas) .or. (size(LAO,2) /= nBas)) then
-    call Fail('AO Cholesky matrices must have dimensions nBas by nBas.')
-    return
-  end if
-
   nVec = size(LAO,3)
 
-  if ((size(La,1) /= nVA) .or. (size(La,2) /= nOA) .or. (size(La,3) /= nVec)) then
-    call Fail('Incorrect alpha transformed-vector dimensions.')
-    return
-  end if
-
-  if ((size(Lb,1) /= nVB) .or. (size(Lb,2) /= nOB) .or. (size(Lb,3) /= nVec)) then
-    call Fail('Incorrect beta transformed-vector dimensions.')
-    return
-  end if
-
-  if (.not. MBPT2_All_Finite(CAlpha)) then
-    call Fail('Nonfinite alpha MO coefficients.')
-    return
-  end if
-
-  if (.not. MBPT2_All_Finite(CBeta)) then
-    call Fail('Nonfinite beta MO coefficients.')
-    return
-  end if
-
-  if (.not. MBPT2_All_Finite(LAO)) then
-    call Fail('Nonfinite AO Cholesky vector elements.')
-    return
-  end if
-
-  ! Check the full-matrix contract before transforming anything.
-  ! Do not silently symmetrize incorrectly unpacked vectors.
-
-  do iVec=1,nVec
-
-    Scl = max(One,maxval(abs(LAO(:,:,iVec))))
-    Asymmetry = maxval(abs(LAO(:,:,iVec)-transpose(LAO(:,:,iVec))))
-
-    if (Asymmetry > SymTol*Scl) then
-      call Fail('AO Cholesky vector is not a symmetric full matrix.')
-      return
-    end if
-
-  end do
-
   ! An empty batch has no transformation work.
-  ! This does not certify that the complete calculation has no vectors.
 
   if (nVec == 0) return
 
   nWork = max(1,nOA,nOB)
-  call mma_allocate(Work,nBas,nWork,label='UMP2 AO MO work')
+  call mma_allocate(Work,nBas,nWork,Label='UMP2 AO MO work')
 
   do iVec=1,nVec
 
@@ -223,27 +122,6 @@ subroutine UMP2_Transform_AO_Batch(LAO,La,Lb,ierr,Message)
   end do
 
   call mma_deallocate(Work)
-
-  if ((.not. MBPT2_All_Finite(La)) .or. (.not. MBPT2_All_Finite(Lb))) then
-    call Fail('Nonfinite transformed Cholesky vector elements.')
-    return
-  end if
-
-  contains
-
-  subroutine Fail(Text)
-
-    character(len=*), intent(in) :: Text
-
-    ierr = 1
-    Message = Text
-
-    ! Never leave partially transformed output on a detected error.
-
-    La(:,:,:) = Zero
-    Lb(:,:,:) = Zero
-
-  end subroutine Fail
 
 end subroutine UMP2_Transform_AO_Batch
 

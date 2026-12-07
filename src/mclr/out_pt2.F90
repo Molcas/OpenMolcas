@@ -28,7 +28,6 @@ use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
 integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij1, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, &
                      iSym, j, jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl1, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, &
@@ -40,6 +39,7 @@ character(len=16) :: mstate
 character(len=8) :: Method
 real(kind=wp), allocatable :: CMON(:), Conn(:), D1(:), D_CI(:), D_K(:), DAO(:), DMs(:,:), DTmp(:), G1m(:), G1q(:), K1(:), K2(:), &
                               OCCU(:), P1(:), P_CI(:), Temp(:), Tmp(:), tmpDe(:,:), tmpDeM(:,:), tmpP(:), tmpPM(:,:,:,:)
+integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit
 
 !                                                                      *
@@ -99,10 +99,10 @@ if (CI) then
     call mma_allocate(tmpP,nTri_Elem(ndim**2),Label='tmpP')
     call mma_allocate(tmpDeM,ntash,ntash,Label='tmpDeM')
     call mma_allocate(tmpPM,ntash,ntash,ntash,ntash,Label='tmpPM')
-    tmpDe = Zero
-    tmpP = Zero
-    tmpDeM = Zero
-    tmpPM = Zero
+    tmpDe(:,:) = Zero
+    tmpP(:) = Zero
+    tmpDeM(:,:) = Zero
+    tmpPM(:,:,:,:) = Zero
 
     ij = 0
     do i=1,ntash

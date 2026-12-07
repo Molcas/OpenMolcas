@@ -106,17 +106,21 @@ subroutine MKSEG(SGS,CIS,EXS)
   do LEV=1,SGS%nLev    ! Loop over all levels
     IV1 = SGS%LTV(LEV)
     IV2 = SGS%LTV(LEV-1)-1
-    do IVL=IV1,IV2-1          ! loop over all vertices of level LEV, right to left, but the last vertex
+    do IVL=IV1,IV2            ! loop over all vertices of level LEV
       IAL = SGS%DRT(IVL,CSFG_ATab)! Pick up the a- and b-value of the left vertex
       IBL = SGS%DRT(IVL,CSFG_BTab)
       INL = 2*IAL+IBL
-      do IV=IVL+1,IV2         ! loop over all vertices of level LEV, right to left, but the first vertex
+      ! The partner is the one vertex (a, b-1) or (a-1, b+1) of the level. In
+      ! the graph of one head it lies to the right of IVL; in the persistent
+      ! vertex order of a group of heads (CSF_Graph) it can lie on either side.
+      do IV=IV1,IV2
+        if (IV == IVL) cycle
         IA = SGS%DRT(IV,CSFG_ATab)! Pick up the a-value of the right vertex
         IB = SGS%DRT(IV,CSFG_BTab)
         I_N = 2*IA+IB
 
-!     The number of particles in the node decrease left to right. If the difference between two vertices
-!     is higher than 1 then there is no reason to explore further vertices to the right.
+        ! A partner has one electron less than the left vertex: skip the vertices whose number of
+        ! electrons differs by more than one.
 
         if (INL-I_N > 1) cycle
 
@@ -343,7 +347,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
 
 ! For upper walks
   NRL(:,1:SGS%MVEnd,:) = 0
-  NRL(1,1,INDEO0) = 1           ! Initiate the head vertex for the INDEO0 to 1
+  NRL(1,SGS%IHead,INDEO0) = 1   ! Initiate the head vertex (of this state) for the INDEO0 to 1
 
 ! The NRLs are updated according to graph theory and network analysis.
 ! Segment originates from a vertex and targets another vertex. In doing so, the
@@ -817,8 +821,8 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
   do IHALF=1,2  ! Upper and lower SG factors
 
     if (IHALF == 1) then
-      IVTSTA = 1
-      IVTEND = 1
+      IVTSTA = SGS%IHead
+      IVTEND = SGS%IHead
       LEV1 = SGS%nLev
       LEV2 = SGS%MidLev
       ITYPMX = 0
@@ -1142,7 +1146,7 @@ subroutine MKSGNUM(STSYM,SGS,CIS,EXS)
         end do
         ! GET REVERSE ARC WEIGHT FOR UPPER WALK
         IRAWSUM = 1
-        LV = 1
+        LV = SGS%IHead
         do LEV=SGS%nLev,SGS%MidLev+1,-1
           IC = ISTEPVEC(LEV)
           LV = SGS%Down(LV,IC)

@@ -12,7 +12,7 @@
 subroutine SDCMRF_PRE(IATP,IBTP,IASM,IBSM,NA,NB,IDC,PS,PL,ISGVST,LDET,LCOMB,IPACK,FACTOR,SGN)
 
 use Index_Functions, only: nTri_Elem
-use Constants, only: Two, One, Half
+use Constants, only: One, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none

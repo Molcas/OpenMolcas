@@ -21,7 +21,7 @@ real(kind=wp) :: Fact
 real(kind=wp), intent(in) :: R
 integer(kind=iwp) :: i, j, n
 
-n = nint(R)
+n = nint(R,kind=iwp)
 i = 1
 if (n == 0) then
   Fact = One

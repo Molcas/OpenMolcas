@@ -58,6 +58,4 @@ do while ((Qold-Qnew) > CMSThreshold)
 
 end do
 
-return
-
 end subroutine CMSScaleX

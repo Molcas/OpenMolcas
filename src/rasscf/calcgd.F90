@@ -21,9 +21,8 @@
 subroutine CalcGD(GD,nGD)
 
 use RAS_CI_Dens, only: RAS_T1DM
-use rasscf_global, only: iADR15, lRoots, NAC
+use rasscf_global, only: iADR15, lRoots, NAC, NCONF
 use rasscf_files, only: JOBIPH
-use rasscf_global, only: NCONF
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

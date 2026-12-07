@@ -23,7 +23,7 @@ use Index_Functions, only: nTri_Elem
 use rasscf_global, only: ENER, ICICP, IROOT, ITER, NDIMSX, NROOT, SXDAMP, SXSHFT
 use PrintLevel, only: DEBUG
 use output_ras, only: IPRLOC
-use Orbital_Spaces, only: NSYM, NASH, NISH, NSSH
+use Orbital_Spaces, only: NASH, NISH, NSSH, NSYM
 use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -31,10 +31,9 @@ use Definitions, only: wp, iwp, u6
 #include "intent.fh"
 
 implicit none
-integer(kind=iwp), intent(in) :: nSXS
+integer(kind=iwp), intent(in) :: nSXS, NTRIAL
 real(kind=wp), intent(in) :: CIN(*), HD(*), BM(nSXS), SXN(nSXS), G(*), H(*), DIA(*), F1(*), F2(*)
 real(kind=wp), intent(_OUT_) :: HC(*), X(*), C(*)
-integer(kind=iwp) :: NTRIAL
 integer(kind=iwp) :: I, iPrLev, ISTAE, ISTBM, ISTH, ISTIA, ISTZ, ISYM, ITRIAL, NAE, NAO, NEO, NIA, NIO, NNST, NST
 
 ! Local print level (if any)
@@ -150,7 +149,5 @@ end do
 if (IPRLEV >= DEBUG) write(u6,1000) (HC(I),I=1,NDIMSX)
 
 1000 format(/1X,'Sigma vector in SIGVEC'/(1X,10F11.6))
-
-return
 
 end subroutine SIGVEC

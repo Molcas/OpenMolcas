@@ -142,7 +142,7 @@ iComp = 1
 iSyLbl = 1
 iRc = -1
 iOpt = ibset(ibset(0,sNoOri),sNoNuc)
-Label = 'OneHam  '
+Label = 'OneHam'
 call RdOne(iRc,iOpt,Label,iComp,Tmp1,iSyLbl)
 if (iRc /= 0) then
   write(u6,*) 'CASDFT_Terms: iRc from Call RdOne not 0'
@@ -216,9 +216,9 @@ call Put_iArray('nFro',nFro,nSym)
 call Put_iArray('nAsh',nAsh,nSym)
 call Put_iArray('nIsh',nIsh,nSym)
 
-iCharge = int(Tot_Charge)
+iCharge = int(Tot_Charge,kind=iwp)
 ! Tmp5 and Tmp6 are not updated in DrvXV...
-call DrvXV(Tmp5,Tmp6,Tmp3,PotNuc,nTot1,First,Dff,NonEq,lRF .and. (.not.RFPert),KSDFT_TEMP,ExFac,iCharge,iSpin,DFTFOCK,Do_DFT)
+call DrvXV(Tmp5,Tmp6,Tmp3,PotNuc,nTot1,First,Dff,NonEq,lRF .and. (.not. RFPert),KSDFT_TEMP,ExFac,iCharge,iSpin,DFTFOCK,Do_DFT)
 
 Tmp1(:) = Tmp1(:)+Tmp5(:)
 FI(1:nTot1) = FI(1:nTot1)+Tmp6(:)

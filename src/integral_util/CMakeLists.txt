@@ -19,7 +19,7 @@ set (sources
      appfld_noneq_2.F90
      auxil.F90
      banner.F90
-     basis_mode.F90
+     basismode.F90
      bino.F90
      binom.F90
      binte.F90
@@ -58,7 +58,7 @@ set (sources
      desymd.F90
      desymp.F90
      dfdxyz.F90
-     dgamma.F90
+     dgamma_molcas.F90
      diagmtrx_x.F90
      disp.F90
      doreadbpt2.F90
@@ -79,7 +79,7 @@ set (sources
      edip.F90
      efmmp.F90
      efnuc.F90
-     efp_.F90
+     efp.F90
      efp_module.F90
      efp_on.F90
      efprm.F90
@@ -321,7 +321,7 @@ set (modfile_list
      define_af.F90
      dens_stuff.F90 # dependency from integral_interfaces.F90
      disp.F90
-     efp_.F90
+     efp.F90
      efp_module.F90
      etwas.F90
      eval_arrays.F90

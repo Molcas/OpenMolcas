@@ -29,7 +29,7 @@ use CI_Space_Def, only: CI_Space, Space_Free, Space_From_GAS, Space_Pack, Space_
 use CI_Verify_Options, only: CI_Verify
 use CSF_Graph, only: CSFG_Walk_Next
 use Molcas, only: MxLev, MxSym
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -133,7 +133,7 @@ subroutine CI_Setup_RAS(iState,nSym,nActEl,iSpin,LSym,nRs1,nRs2,nRs3,nHole1,nEle
   logical(kind=iwp), intent(in) :: All_Parts
   character(len=*), intent(in) :: Mode
   integer(kind=iwp), intent(in), optional :: LSM_Single
-  integer(kind=iwp) :: nPrt, nRas(MxSym,3), nRasEl(3), LevelX(MxLev), L2ActX(MxLev), NSMX(MxLev), iq
+  integer(kind=iwp) :: iq, L2ActX(MxLev), LevelX(MxLev), nPrt, nRas(MxSym,3), nRasEl(3), NSMX(MxLev)
   call RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,All_Parts,nPrt,nRas,nRasEl)
   LevelX(:) = [(iq,iq=1,MxLev)]
   L2ActX(:) = [(iq,iq=1,MxLev)]
@@ -258,8 +258,8 @@ end subroutine CI_Occ_Diag
 !> Print the CI vector CI of symmetry ISYCI of state iState (SG_PRWF).
 subroutine CI_PrWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
   integer(kind=iwp), intent(in) :: iState, ISYCI, iSpin, lCI, LuVecDet
-  logical(kind=iwp), intent(in) :: KeyPRSD
   real(kind=wp), intent(in) :: CITHR, CI(lCI)
+  logical(kind=iwp), intent(in) :: KeyPRSD
   call SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
 end subroutine CI_PrWF
 
@@ -288,7 +288,7 @@ end subroutine CI_ReOrd_Orig
 !> The walk (step vector) of a configuration with the closed shells ICL,
 !> open shells IOP and their spin coupling ISPIN (STEPVEC).
 subroutine CI_StepVec(ICL,IOP,NCL,NOP,ISPIN,NORB,IWALK)
-  integer(kind=iwp), intent(in) :: NCL, NOP, NORB, ICL(NCL), IOP(NOP), ISPIN(NOP)
+  integer(kind=iwp), intent(in) :: NCL, ICL(NCL), NOP, IOP(NOP), ISPIN(NOP), NORB
   integer(kind=iwp), intent(out) :: IWALK(NORB)
   call STEPVEC(ICL,IOP,NCL,NOP,ISPIN,NORB,IWALK)
 end subroutine CI_StepVec
@@ -388,7 +388,6 @@ end subroutine CI_Space_Free
 
 !> Stop a program that cannot yet treat a GAS reference wave function.
 subroutine CI_No_GAS(ProgName)
-  use Definitions, only: u6
   character(len=*), intent(in) :: ProgName
   character(len=len(ProgName)) :: Name
   Name = ProgName

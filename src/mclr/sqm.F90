@@ -27,6 +27,4 @@ do i=1,n
   ij = ij+n-i+1
 end do
 
-return
-
 end subroutine SqM
