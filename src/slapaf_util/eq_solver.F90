@@ -11,6 +11,7 @@
 
 subroutine Eq_Solver(Mode,M,N,NRHS,B,Curvilinear,Degen,dSS,DFC)
 
+use LAPACK_wrappers, only: dgels_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -37,6 +38,16 @@ real(kind=wp), allocatable :: A(:,:), Btmp(:,:), Work(:)
 !***********************************************************************
 !                                                                      *
 ! Solve the equation Ax=b
+
+! The minimum-norm solution of an empty least-squares problem is zero.
+if ((M == 0) .or. (N == 0) .or. (NRHS == 0)) then
+  if (Mode == 'T') then
+    DFC(1:M*NRHS) = Zero
+  else
+    DFC(1:N*NRHS) = Zero
+  end if
+  return
+end if
 
 LDA = M
 LDB = max(1,M,N)

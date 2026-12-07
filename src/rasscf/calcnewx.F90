@@ -17,7 +17,9 @@
 
 subroutine CalcNewX(X,H,G,nSPair,XScr,GScr,EigVal,ScrDiag,nScr)
 
-use CMS, only: CMSThres, PosHess, BigQaaGrad, nPosHess, LargestQaaGrad, NeedMoreStep
+use CMS, only: BigQaaGrad, CMSThres, LargestQaaGrad, NeedMoreStep, nPosHess, PosHess
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -96,7 +98,5 @@ if (PosHess .or. BigQaaGrad) NeedMoreStep = .true.
 !call RecPrt(' ','(1X,15(F9.6,1X))',XScr,1,nSPair)
 !*****Step 5
 call DGEMM_('n','t',1,nSPair,nSPair,One,XScr,1,H,nSPair,Zero,X,1)
-
-return
 
 end subroutine CalcNewX

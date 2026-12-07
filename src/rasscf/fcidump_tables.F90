@@ -254,7 +254,7 @@ subroutine fill_2ElInt(two_el_table,TUVX,cutoff)
 
   type(TwoElIntTable), intent(inout) :: two_el_table
   real(kind=wp), intent(in) :: TUVX(:)
-  real(kind=wp), optional :: cutoff
+  real(kind=wp), optional, intent(in) :: cutoff
   integer(kind=iwp) :: i, l_twoel_test, n
   real(kind=wp) :: cutoff_
   integer(kind=iwp), parameter :: max_test = 20

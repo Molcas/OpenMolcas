@@ -14,9 +14,10 @@
 module Slapaf_Info
 
 use Molcas, only: LenIn
+use UnixInfo, only: SuperName
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -207,10 +208,6 @@ end subroutine Free_Slapaf
 
 subroutine Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,nsAtom,mLambda)
 
-  use UnixInfo, only: SuperName
-  use Constants, only: Zero
-  use Definitions, only: u6
-
   integer(kind=iwp), intent(out) :: iter, mTROld
   integer(kind=iwp), intent(in) :: MaxItr, nsAtom, mLambda
   logical(kind=iwp), intent(out) :: lOld_Implicit
@@ -321,9 +318,6 @@ subroutine Get_Slapaf(iter,MaxItr,mTROld,lOld_Implicit,nsAtom,mLambda)
 end subroutine Get_Slapaf
 
 subroutine Dmp_Slapaf(lStop,Just_Frequencies,Energy_In,Iter,MaxItr,mTROld,lOld_Implicit,nsAtom)
-
-  use UnixInfo, only: SuperName
-  use Definitions, only: u6
 
   logical(kind=iwp), intent(in) :: lStop, Just_Frequencies, lOld_Implicit
   real(kind=wp), intent(in) :: Energy_In

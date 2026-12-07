@@ -15,6 +15,7 @@ subroutine MLTR1_GH(IMLTOP,LST1,X,NAS1,NIS1,JXOFF,F,NFT,NFI,Y,NAS2,jYLo,jYHi)
 ! jYHi. The array Y points to the beginning of a chunk.
 
 use Sigma_data, only: INCX3, NLST1, VAL1
+use BLAS_wrappers, only: daxpy_, ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -22,7 +23,6 @@ integer(kind=iwp), intent(in) :: IMLTOP, LST1(4,NLST1), NAS1, NIS1, JXOFF, NFT, 
 real(kind=wp), intent(inout) :: X(NAS1,NIS1), F(NFT,NFI), Y(NAS2,jYHi-jYLo+1)
 integer(kind=iwp) :: I, ILST, JX, JY, L1, L2, L3, L4, NI
 real(kind=wp) :: A, V
-real(kind=wp), external :: DDot_
 
 select case (IMLTOP)
   case (0)

@@ -17,13 +17,13 @@
 
 subroutine RotState()
 
-use rasscf_global, only: Ener, IADR15, ICMSP, ITER, IXMSP, LROOTS
+use rasscf_global, only: Ener, IADR15, ICMSP, ITER, IXMSP, LROOTS, NCONF
 use PrintLevel, only: DEBUG, USUAL
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
-use rasscf_global, only: NCONF
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -77,7 +77,7 @@ call DGEMM_('t','n',lRoots,lRoots,lRoots,One,State,lRoots,HRot,lRoots,Zero,HScr,
 call DGEMM_('n','n',lRoots,lRoots,lRoots,One,HScr,lRoots,State,lRoots,Zero,HRot,lRoots)
 call PrintMat2('ROT_HAM',MatInfo,HRot,lRoots,lRoots,7,18,'T')
 if (IPRLEV >= DEBUG) then
-  write(u6,'(6X,A)') 'Rotated Hamiltonian matrix '
+  write(u6,'(6X,A)') 'Rotated Hamiltonian matrix'
   call RecPrt('HRot',' ',hRot,lRoots,lRoots)
 end if
 

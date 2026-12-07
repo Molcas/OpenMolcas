@@ -21,7 +21,7 @@ subroutine PSGMDIA(ALPHA,BETA,IVEC,JVEC)
 ! Compute |JVEC> := BETA*|JVEC> + ALPHA*(H0(diag)-E0)*|IVEC>
 ! If real_shift /= Zero or imag_shift /= Zero, use a modified H0
 
-use EQSOLV, only: IDBMat
+use EQSOLV, only: IDBMat, iVecCaseHi, iVecCaseLo
 use caspt2_global, only: LUSBT
 use caspt2_module, only: CPUDIA, nASup, nInDep, nISup, nSym, TIODIA
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -37,7 +37,7 @@ real(kind=wp), allocatable :: BD(:), ID(:)
 
 call TIMING(CPU0,CPU,TIO0,TIO)
 
-do ICASE=1,13
+do ICASE=iVecCaseLo,iVecCaseHi
   do ISYM=1,NSYM
     NIN = NINDEP(ISYM,ICASE)
     if (NIN == 0) cycle

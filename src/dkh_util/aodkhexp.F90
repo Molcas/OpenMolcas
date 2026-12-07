@@ -18,6 +18,7 @@ subroutine AODKHEXP(NBasis,M,MX,M0,Ep,E0,EL,ES,OL,W,TA,TB,A1,A2,O2,E2,F2,WS)
 ! W,TA,TB,A1,A2 - NBasis*NBasis
 ! O2,E2,F2 - Nbasis*Nbasis*M (M=order of DKH)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
 

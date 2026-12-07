@@ -40,6 +40,7 @@ subroutine Mult_with_Q_MP2(nBas_aux,nBas,nIrrep)
 use Symmetry_Info, only: Mul
 use RI_glob, only: nAuxVe
 use Cholesky, only: nSym, NumCho
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

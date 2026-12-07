@@ -15,6 +15,7 @@ subroutine DIAG_R2_RASSI(MATRIX,NBTOT,INFO,W,Z)
 ! ARE DIRECTED INTO W AND THE REAL EIGENVECTORS ARE WRITTEN TO Z.
 
 use Index_Functions, only: nTri_Elem
+use LAPACK_wrappers, only: dspev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 

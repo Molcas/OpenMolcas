@@ -27,6 +27,7 @@ use PrintLevel, only: DEBUG
 use CI_Lib_Info, only: CI_Lib_Space
 use caspt2_global, only: iPrGlb
 use caspt2_module, only: iSCF, nAshT, nG1, nG2
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four
 use Definitions, only: wp, iwp, u6
@@ -40,7 +41,6 @@ integer(kind=iwp) :: ID, ISSG1, ISSG2, IST, ISTU, ISU, ISV, ISVX, ISX, IT, ITASK
 real(kind=wp) :: GTU, GTUVX
 integer(kind=iwp), allocatable :: Task(:,:)
 integer(kind=iwp), parameter :: istate = 1
-real(kind=wp), external :: DDOT_, DNRM2_
 
 G1(:,:) = Zero
 G2(:,:,:,:) = Zero

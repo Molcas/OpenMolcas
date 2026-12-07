@@ -35,6 +35,8 @@
 
 subroutine get_rotation(x,y,w,nAt,RMSD,rotate)
 
+use BLAS_wrappers, only: ddot_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Two
 ! if USE_QCD is defined, use the real QCD method, otherwise use conventional
@@ -59,7 +61,7 @@ real(kind=wp) :: Poly(5)
 real(kind=wp) :: wTmp(100)
 #endif
 real(kind=wp), allocatable :: xCen(:,:), yCen(:,:)
-real(kind=wp), external :: DDot_, inner_prod
+real(kind=wp), external :: inner_prod
 
 call mma_allocate(xCen,3,nAt)
 call mma_allocate(yCen,3,nAt)

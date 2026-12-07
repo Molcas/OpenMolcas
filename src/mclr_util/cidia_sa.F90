@@ -16,19 +16,17 @@ subroutine CIDIA_sa(iSym,ralp,S)
 use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipget, ipin, W
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg
-use MCLR_procedures, only: MCLR_CI_Diag
 use MCLR_Data, only: FANCY_PRECONDITIONER, FIMO, INT2, ipCI, ipDia
-use CI_Lib_Info, only: CI_Lib_Space
 use input_mclr, only: ERASSCF, nCSF, nRoots, PotNuc, rIn_Ene, Weight
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iSym
 real(kind=wp), intent(inout) :: ralp(nRoots), S(*)
 integer(kind=iwp) :: iP2, ipDIAI, J, nSD
 real(kind=wp) :: rTmp
+integer(kind=iwp), parameter :: iState = 1
 
 ! This is just a interface to hide Jeppe from the rest of the world
 ! we don't want to let world see the work of the Danish

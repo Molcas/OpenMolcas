@@ -35,7 +35,8 @@ module RandomMod
 !   On a Vax 11/780, this random number generator can produce a number in
 !   13 microseconds.
 
-use Definitions, only: wp, iwp
+use Constants, only: Zero, One, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -67,9 +68,6 @@ subroutine Rmarin(ij,kl)
 ! should be:
 !           6533892.0  14220222.0  7275067.0
 !           6172232.0  8354498.0   10633180.0
-
-  use Constants, only: Zero, Half
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: ij, kl
   integer(kind=iwp) :: i, ii, j, jj, k, l, m
@@ -119,9 +117,6 @@ subroutine Ranmar(rvec,lenr)
 ! Florida State University Report: FSU-SCRI-87-50
 ! It was slightly modified by F. James to produce an array of pseudorandom
 ! numbers.
-
-  use Constants, only: Zero, One
-  use Definitions, only: u6
 
   integer(kind=iwp), intent(in) :: lenr
   real(kind=wp), intent(out) :: rvec(lenr)

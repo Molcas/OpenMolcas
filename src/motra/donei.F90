@@ -15,6 +15,7 @@ subroutine DONEI(DLT,DSQ,CMO)
 
 use Index_Functions, only: nTri_Elem
 use motra_global, only: Debug, iPrint, nBas, nFro, nSym
+use BLAS_wrappers, only: dgemm_, dscal_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 

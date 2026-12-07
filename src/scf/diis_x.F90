@@ -35,6 +35,7 @@ use Index_Functions, only: nTri_Elem
 use InfSCF, only: AccCon, C1DIIS, Energy, Iter, Iter_Start, IterSO, kOptim, kOV, mOV, MxOptm, TimFld
 use LnkLst, only: LLx
 use Interfaces_SCF, only: OptClc_X
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 #ifdef _NEW_
@@ -56,7 +57,6 @@ logical(kind=iwp) :: Case1, Case2, Case3
 character(len=80) :: Frmt, Text
 real(kind=wp), allocatable :: Bij(:,:), BijTri(:), Err1(:), Err2(:), EValue(:), EVector(:,:), GDiis(:), Scratch(:)
 real(kind=wp), parameter :: CThr = 0.05_wp, delta = 1.0e-4_wp, delta_E = 1.0e-4_wp, Fact_Decline = 15.0_wp, ThrCff = Ten
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *

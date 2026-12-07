@@ -20,6 +20,7 @@ subroutine CHO_SUBTR0(XINT,WRK,LWRK,ISYM)
 
 use Cholesky, only: Cho_SScreen, DSPNm, DSubScr, iiBstR, iiBstRSh, iQuAB, LQ, LuPri, nDGM_call, nnBstR, nnBstRSh, nnShl, nQual, &
                     NumCho, nVec_in_Buf, SSNorm, SSTau, SubScrStat, TDECOM
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

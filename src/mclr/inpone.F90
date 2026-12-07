@@ -19,17 +19,18 @@ use MCLR_Data, only: CMO, Int1, nDens, SA
 use Orbital_Spaces, only: nIsh, nSym
 use input_mclr, only: nAtoms, nBas, nFro, nOrb, PotNuc, PT2
 use PCM_grad, only: DSCFAO, DSCFMO, iCharge_PCM, iStpPCM, PCM_grad_dens, PCM_grad_dens2, potnuc_pcm, RFPERT
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: iCharge, iComp, idum(1), iiSym, iOpt, ip, ip2, iRC, iS, Leng
 real(kind=wp) :: ERFX, ExFac, potnucsav, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge
 logical(kind=iwp) :: Dff, Do_DFT, Do_ESPF, First, Found, NonEq
 character(len=8) :: Label
 real(kind=wp), allocatable :: D1ao(:), GTmp(:), HTmp(:), Nuc(:), Temp1(:), Temp2(:), Temp3(:)
+integer(kind=iwp), parameter :: iState = 1
 logical(kind=iwp), external :: RF_On
 
 iRc = -1
@@ -70,7 +71,7 @@ Tot_Nuc_Charge = sum(Nuc(1:nAtoms))
 call mma_deallocate(Nuc)
 Tot_El_Charge = -Two*sum(real(nFro(1:nSym)+nIsh(1:nSym),kind=wp))-real(CI_Lib_Space(iState)%nActEl,kind=wp)
 Tot_Charge = Tot_Nuc_Charge+Tot_El_Charge
-iCharge = int(Tot_Charge)
+iCharge = int(Tot_Charge,kind=iwp)
 call DecideOnESPF(Do_ESPF)
 if (RF_On()) iCharge_PCM = iCharge
 if (Do_ESPF .or. (lRF .and. (iStpPCM == 1))) then

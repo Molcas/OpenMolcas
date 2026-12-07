@@ -27,6 +27,7 @@ subroutine NIdiag_New(H,U,n,nv)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
+use LAPACK_wrappers, only: dopmtr_, dsptrd_, dstevr_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, BLASR8

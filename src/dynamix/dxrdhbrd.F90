@@ -14,6 +14,7 @@
 
 subroutine DxRdHbrd(natom,atom,xyz,force)
 
+use BLAS_wrappers, only: dscal_
 use Constants, only: One, Angstrom, auTokJ, rNAVO
 use Definitions, only: wp, iwp
 

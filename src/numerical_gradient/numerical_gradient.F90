@@ -23,6 +23,7 @@ use Para_Info, only: King
 #endif
 use spool, only: disable_spool, LuWr
 use Molcas, only: LenIn
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight, Twelve, OneHalf, Angstrom, auTokcalmol
 use Definitions, only: wp, iwp, u6
@@ -40,7 +41,7 @@ logical(kind=iwp) :: DispX, DispY, DispZ, Do_ESPF, Do_FFPT, DoDirect, DoFirst, D
 character(len=LenIn) :: Namei
 character(len=180) :: Line
 character(len=10) :: ESPFKey
-character(len=8) :: DisplacedMethod, Method
+character(len=8) :: Method
 integer(kind=iwp), allocatable :: IsMM(:)
 real(kind=wp), allocatable :: AllC(:,:), BMtrx(:,:), C(:,:), Coor(:,:), Deg(:,:), Disp(:), Energies_Ref(:), EnergyArray(:,:), &
                               GNew(:), Grad(:), GradArray(:,:), Mltp(:), MMGrd(:,:), OldGrads(:,:), Tmp(:,:), Tmp2(:), TMtrx(:,:), &
@@ -235,8 +236,8 @@ if ((Method(5:7) == 'SCF') .or. &
     (Method(1:6) == 'GASSCF') .or. &
     (Method(1:6) == 'CASPT2') .or. &
     (Method(1:5) == 'MBPT2') .or. &
-    (Method == 'UMP2') .or. &
-    (Method == 'ROMP2') .or. &
+    (Method(1:4) == 'UMP2') .or. &
+    (Method(1:5) == 'ROMP2') .or. &
     (Method(1:5) == 'CCSDT') .or. &
     (Method(1:4) == 'CHCC') .or. &
     (Method(1:6) == 'MCPDFT') .or. &
@@ -621,7 +622,7 @@ do
   if ((Method(5:7) == 'SCF') .or. &
       (Method(1:6) == 'KS-DFT') .or. &
       (Method(1:5) == 'MBPT2') .or. &
-      (Method == 'UMP2') .or. &
+      (Method(1:4) == 'UMP2') .or. &
       (Method(1:4) == 'CHCC') .or. &
       (Method(1:4) == 'CHT3')) then
     call StartLight('scf')
@@ -639,7 +640,7 @@ do
   else if ((Method(1:6) == 'RASSCF') .or. &
            (Method(1:6) == 'GASSCF') .or. &
            (Method(1:6) == 'CASSCF') .or. &
-           (Method == 'ROMP2') .or. &
+           (Method(1:5) == 'ROMP2') .or. &
            (Method(1:6) == 'MCPDFT') .or. &
            (Method(1:6) == 'MSPDFT') .or. &
            (Method(1:6) == 'CASPT2') .or. &
@@ -670,22 +671,7 @@ do
   ! UMP2 and ROMP2 use the MBPT2 module and MBPT2INP.  The open-shell
   ! reference must be regenerated at every displacement before MBPT2 is
   ! called: UHF-SCF for UMP2, determinant RASSCF/CASSCF for ROMP2.
-  if ((Method(1:5) == 'MBPT2') .or. (Method == 'UMP2') .or. (Method == 'ROMP2')) then
-    if (Method == 'UMP2') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if (DisplacedMethod /= 'UHF-SCF') then
-        write(LuWr,*) 'Numerical_Gradient: UMP2 requires UHF-SCF at every displacement.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
-    else if (Method == 'ROMP2') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if ((DisplacedMethod /= 'RASSCF') .and. (DisplacedMethod /= 'CASSCF')) then
-        write(LuWr,*) 'Numerical_Gradient: ROMP2 requires determinant RASSCF at every displacement.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
-    end if
+  if ((Method(1:5) == 'MBPT2') .or. (Method(1:4) == 'UMP2') .or. (Method(1:5) == 'ROMP2')) then
     call StartLight('mbpt2')
     call init_run_use()
     call Disable_Spool()
@@ -695,21 +681,6 @@ do
       write(LuWr,*) 'MBPT2 returned with return code, rc = ',iReturn
       write(LuWr,*) 'for the perturbation iDisp = ',iDisp
       call Abend()
-    end if
-    if (Method == 'UMP2') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if (DisplacedMethod /= 'UMP2') then
-        write(LuWr,*) 'Numerical_Gradient: displaced MBPT2 did not produce a UMP2 energy.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
-    else if (Method == 'ROMP2') then
-      call Get_cArray('Relax Method',DisplacedMethod,8)
-      if (DisplacedMethod /= 'ROMP2') then
-        write(LuWr,*) 'Numerical_Gradient: displaced MBPT2 did not produce a ROMP2 energy.'
-        write(LuWr,*) 'Displacement and actual method: ',iDisp,DisplacedMethod
-        call Abend()
-      end if
     end if
   end if
 
@@ -1007,14 +978,18 @@ do iR=1,nRoots
   Tmp2(:) = Zero
   Tmp(:,:) = Zero
 
-  ! Transform the gradient in PCO basis to the internal coordinate
-  ! format.
+  ! An empty internal-coordinate space has no gradient to transform.
+  ! Otherwise, the code results in "Intel MKL ERROR"
+  if (nDisp > 0) then
+    ! Transform the gradient in PCO basis to the internal coordinate
+    ! format.
 
-  call DGEMM_('N','N',nDisp,1,nDisp,One,TMtrx,nDisp,GradArray(1,iR),nDisp,Zero,Tmp2,nDisp)
+    call DGEMM_('N','N',nDisp,1,nDisp,One,TMtrx,nDisp,GradArray(1,iR),nDisp,Zero,Tmp2,nDisp)
 
-  ! Transform internal coordinates to Cartesian.
+    ! Transform internal coordinates to Cartesian.
 
-  call DGEMM_('N','N',3*nAtoms,1,nDisp,One,BMtrx,3*nAtoms,Tmp2,nDisp,Zero,Tmp,3*nAtoms)
+    call DGEMM_('N','N',3*nAtoms,1,nDisp,One,BMtrx,3*nAtoms,Tmp2,nDisp,Zero,Tmp,3*nAtoms)
+  end if
   !call RecPrt('Tmp',' ',Tmp,3,nAtoms)
 
   ! Modify with degeneracy factors.

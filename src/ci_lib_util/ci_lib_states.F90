@@ -23,19 +23,19 @@ use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Init, SG_Init_Ligh
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_ReOrd_Orig
 use SGUGA_Sigma, only: SG_Occ_Diag
 use SGUGA_Print, only: SG_Print, SG_PRWF
-use SGUGA_Transform, only: SG_CITRA, SYG2SGU
+use SGUGA_Transform, only: SYG2SGU
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Space_Def, only: CI_Space, Space_Free, Space_From_GAS, Space_Pack, Space_Rec_Len, Space_Unpack
 use CI_Verify_Options, only: CI_Verify
 use CSF_Graph, only: CSFG_Walk_Next
 use Molcas, only: MxLev, MxSym
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-public :: CI_CITRA, CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, &
-          CI_Setup_SG, CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
+public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, CI_Setup_SG, &
+          CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
 public :: CI_New_Tag, CI_No_GAS, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, CI_Space_Rec_Len, &
           CI_Space_To_Rec
 
@@ -133,7 +133,7 @@ subroutine CI_Setup_RAS(iState,nSym,nActEl,iSpin,LSym,nRs1,nRs2,nRs3,nHole1,nEle
   logical(kind=iwp), intent(in) :: All_Parts
   character(len=*), intent(in) :: Mode
   integer(kind=iwp), intent(in), optional :: LSM_Single
-  integer(kind=iwp) :: nPrt, nRas(MxSym,3), nRasEl(3), LevelX(MxLev), L2ActX(MxLev), NSMX(MxLev), iq
+  integer(kind=iwp) :: iq, L2ActX(MxLev), LevelX(MxLev), nPrt, nRas(MxSym,3), nRasEl(3), NSMX(MxLev)
   call RAS_Partitions(nSym,nActEl,nRs1,nRs2,nRs3,nHole1,nElec3,All_Parts,nPrt,nRas,nRasEl)
   LevelX(:) = [(iq,iq=1,MxLev)]
   L2ActX(:) = [(iq,iq=1,MxLev)]
@@ -258,8 +258,8 @@ end subroutine CI_Occ_Diag
 !> Print the CI vector CI of symmetry ISYCI of state iState (SG_PRWF).
 subroutine CI_PrWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
   integer(kind=iwp), intent(in) :: iState, ISYCI, iSpin, lCI, LuVecDet
-  logical(kind=iwp), intent(in) :: KeyPRSD
   real(kind=wp), intent(in) :: CITHR, CI(lCI)
+  logical(kind=iwp), intent(in) :: KeyPRSD
   call SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
 end subroutine CI_PrWF
 
@@ -268,15 +268,6 @@ subroutine CI_Print_Graph(iState)
   integer(kind=iwp), intent(in) :: iState
   call SG_Print(iState)
 end subroutine CI_Print_Graph
-
-!> The CI transformation for an orbital transformation (SG_CITRA).
-subroutine CI_CITRA(WFTP,iState,LSM,NTRA,TRA,NCO,CI,NOSH,NISH,NASH)
-  character(len=8), intent(in) :: WFTP
-  integer(kind=iwp), intent(in) :: iState, LSM, NCO, NTRA, NOSH(MxSym), NISH(MxSym), NASH(MxSym)
-  real(kind=wp), intent(in) :: TRA(NTRA)
-  real(kind=wp), intent(inout) :: CI(NCO)
-  call SG_CITRA(WFTP,iState,LSM,NTRA,TRA,NCO,CI,NOSH,NISH,NASH)
-end subroutine CI_CITRA
 
 !> Reorder a CI vector between the Lucia and the split-graph order.
 subroutine CI_ReOrd(iState,IREFSM,IMODE,nConf,CIOLD,CINEW)
@@ -297,7 +288,7 @@ end subroutine CI_ReOrd_Orig
 !> The walk (step vector) of a configuration with the closed shells ICL,
 !> open shells IOP and their spin coupling ISPIN (STEPVEC).
 subroutine CI_StepVec(ICL,IOP,NCL,NOP,ISPIN,NORB,IWALK)
-  integer(kind=iwp), intent(in) :: NCL, NOP, NORB, ICL(NCL), IOP(NOP), ISPIN(NOP)
+  integer(kind=iwp), intent(in) :: NCL, ICL(NCL), NOP, IOP(NOP), ISPIN(NOP), NORB
   integer(kind=iwp), intent(out) :: IWALK(NORB)
   call STEPVEC(ICL,IOP,NCL,NOP,ISPIN,NORB,IWALK)
 end subroutine CI_StepVec
@@ -397,7 +388,6 @@ end subroutine CI_Space_Free
 
 !> Stop a program that cannot yet treat a GAS reference wave function.
 subroutine CI_No_GAS(ProgName)
-  use Definitions, only: u6
   character(len=*), intent(in) :: ProgName
   character(len=len(ProgName)) :: Name
   Name = ProgName

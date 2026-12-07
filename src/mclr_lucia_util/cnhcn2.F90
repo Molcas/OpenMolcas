@@ -18,11 +18,10 @@ subroutine CNHCN2(ICNL,ITPL,ICNR,ITPR,CNHCNM,SCR,NEL,NAEL,NBEL,INTSPC,IPRODT,DTO
 !
 ! Modified for LUCIA, September 1993
 
-use MCLR_Lucia_Data, only: IASTFI, IBSTFI, NDPCNT
-use MCLR_Lucia_Data, only: MINOP, NCSFTP
+use MCLR_Lucia_Data, only: IASTFI, IBSTFI, MINOP, NCSFTP, NDPCNT
 use Str_Info, only: Str
-use Constants, only: Zero
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 #include "intent.fh"

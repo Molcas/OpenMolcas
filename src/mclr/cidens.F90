@@ -27,9 +27,9 @@ implicit none
 logical(kind=iwp), intent(in) :: Response
 integer(kind=iwp), intent(in) :: iLS, iRS, iL, iR
 real(kind=wp), intent(_OUT_) :: rP(*), rD(*)
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp) :: IA, ij1, ij2, JA, KA, kl1, kl2, LA, nDim
 real(kind=wp), allocatable :: De(:), Pe(:)
+integer(kind=iwp), parameter :: iState = 1
 
 ! LS = CI
 !

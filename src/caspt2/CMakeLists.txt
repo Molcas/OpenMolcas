@@ -24,6 +24,9 @@ set (sources
      bdernev.F90
      case_pairs.F90
      caspt2.F90
+     caspt2_f12_dress.F90
+     caspt2_f12_drv.F90
+     caspt2_f12_exb.F90
      caspt2_grad_invaria1.F90
      caspt2_grad_invaria2.F90
      caspt2_resd2.F90
@@ -63,7 +66,7 @@ set (sources
      compute_tr_dab.F90
      correlating_orbitals.F90
      creiph_caspt2.F90
-     cu4f3.F90
+     cu4f3h.F90
      dens1_rpt2_clag.F90
      dens1_rpt2.F90
      dens1t_rpt2_clag.F90
@@ -121,7 +124,7 @@ set (sources
      grdini.F90
      grpini.F90
      h0diag_caspt2.F90
-     h0spct.F90
+     h0spct_mod.F90
      halftrnsf.F90
      ham3.F90
      hcoup_blk.F90
@@ -129,6 +132,7 @@ set (sources
      hefval.F90
      inputdata.F90
      intctl2.F90
+     io_stamp_mod.F90
      iprow.F90
      lindeplag.F90
      lindeplag_mpp.F90
@@ -182,7 +186,7 @@ set (sources
      mkrhsf.F90
      mkrhsg.F90
      mkrhsh.F90
-     mkrhsh_save.F90
+     mkrhs_save.F90
      mkrptorb.F90
      mksa_dp.F90
      mksa.F90
@@ -254,6 +258,7 @@ set (sources
      opnfls_caspt2.F90
      orbctl.F90
      pcg.F90
+     pcg_iterate.F90
      pcg_res.F90
      pcollvec.F90
      plcvec.F90
@@ -345,6 +350,7 @@ set (sources
      sbdiag_mpp.F90
      sbdiag_ser.F90
      sc_nevpt2.F90
+     schur_solver.F90
      set_print_level.F90
      setup_cho.F90
      sgmdia.F90
@@ -353,6 +359,7 @@ set (sources
      sigder.F90
      sigma_caspt2.F90
      sigma_data.F90
+     sigma_passes.F90
      sizes.F90
      solv2dra.F90
      spec1a.F90
@@ -380,7 +387,7 @@ set (sources
      trimul.F90
      two2onerdm.F90
      vec_backup.F90
-     vscale.F90
+     v_scale.F90
      vvvo_drv.F90
      vvvox2.F90
      vvvox.F90

@@ -26,7 +26,7 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: iRC, iOpt, iDum
+integer(kind=iwp) :: iDum, iOpt, iRC
 logical(kind=iwp) :: DoCholesky, DoDirect, FoundTwoEls
 character(len=8) :: Label
 
@@ -88,6 +88,5 @@ end if
 !----------------------------------------------------------------------*
 !     Exit                                                             *
 !----------------------------------------------------------------------*
-return
 
 end subroutine OpnFls_MCLR

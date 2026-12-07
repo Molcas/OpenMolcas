@@ -35,6 +35,7 @@ use Index_Functions, only: iTri
 use pso_stuff, only: ij2K, iOff_ij2K
 use SOAO_Info, only: iAOtSO
 use RI_glob, only: CijK, CVec_Read, iAdrCVec, iMP2prpt, nAuxVe, nIJ1
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -46,7 +47,6 @@ integer(kind=iwp) :: i1, i2, i3, i4, iAdrJ, iAdrL, iAOi, iE, ijVec, Indij, Indkl
                      jSym, kAOk, klVec, kSO, kSOk, lAOl, lSO, lSOl, lSym, nijkl, NumIK
 real(kind=wp) :: Fac, Fac_ij, Fac_kl, temp, tempJ_mp2, tempK, tempK_mp2
 real(kind=wp), pointer :: CiKj(:,:), V2(:)
-real(kind=wp), external :: dDot_
 
 !                                                                      *
 !***********************************************************************

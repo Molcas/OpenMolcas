@@ -37,6 +37,7 @@ use Basis_Info, only: nBas
 use SOAO_Info, only: iAOtSO
 use pso_stuff, only: A_PT2, DMdiag, Gamma_On, lPSO, lSA, nnP, nPos
 use RI_glob, only: A, AMP2, CijK, CVec_Read, iAdrCVec, iMP2prpt, iUHF, LuAVector, nAuxVe, nChOrb, nIJ1, nKvec
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
 

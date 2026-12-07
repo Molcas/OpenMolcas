@@ -426,7 +426,7 @@ else if (lab4(1:2) == 'EF') then
 
   ! do not write the different electric field components through Add_Info
   StoreInfo = .false.
-else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) then
+else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'CNT')) then
   if (lab4 == 'DMS') then
     !                                                                  *
     !*******************************************************************
@@ -460,63 +460,6 @@ else if ((lab4 == 'DMS') .or. (lab4(1:3) == 'PAM') .or. (lab4(1:3) == 'CNT')) th
     write(u6,'(6x,78(''-''))')
     sig = One
     call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
-  else if (lab4(1:3) == 'PAM') then
-    !                                                                  *
-    !*******************************************************************
-    !                                                                  *
-    ! PAM section ... generate labels for printing
-
-    ilab = 0
-    do ix=lpole,0,-1
-      do iy=lpole-ix,0,-1
-        iz = lpole-ix-iy
-        ilab = ilab+1
-        lab = ''
-        do izz=lmax,lmax-iz+1,-1
-          lab(izz:izz) = 'Z'
-        end do
-        do iyy=lmax-iz,lmax-iz-iy+1,-1
-          lab(iyy:iyy) = 'Y'
-        end do
-        do ixx=lmax-iz-iy,lmax-lpole+1,-1
-          lab(ixx:ixx) = 'X'
-        end do
-        labs(ilab) = lab
-      end do
-    end do
-
-    maxlab = ilab
-    call mma_allocate(PrTot,maxlab,label='PrTot')
-
-    ! Print cartesian moments
-
-    if (lpole == 0) lab5 = ' 0-th'
-    if (lpole == 1) lab5 = ' 1-st'
-    if (lpole == 2) lab5 = ' 2-nd'
-    if (lpole == 3) lab5 = ' 3-rd'
-    if (lpole > 3) then
-      lab3 = '-th'
-      write(lab5,'(i2,a3)') lpole,lab3
-    end if
-    write(u6,'(//6x,a5,a,3(f12.8,a))') lab5,' cartesian moments: origin at (',cen1(1),',',cen1(2),',',cen1(3),')'
-    write(u6,'(6x,76(''-''))')
-    sig = One
-    call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
-
-    if ((lpole >= 2) .and. (lpole <= 4)) then
-      write(u6,'(//6x,a,i2,a,3(f12.8,a))') 'Cartesian ',lpole,'-pole moment: origin at (',cen1(1),',',cen1(2),',',cen1(3),')'
-      write(u6,'(6x,76(''-''))')
-
-      inp = 0
-      call Tmltpl(inp,lpole,maxlab,labs,1,PrNu,tmat,temp)
-      inp = 1
-      call Tmltpl(inp,lpole,maxlab,labs,nTot,PrEl,tmat,temp)
-
-      ! Print 0-pole PAM integrals (sig=1 in opposite multipole moments)
-
-      sig = One
-      call PrOut(Short,sig,nIrrep,nBas,nTot,Occ,ThrSV,PrEl,PrNu,maxlab,labs,PrTot,iPL,0,ifallorb)
-    end if
   else
     !                                                                    *
     !*********************************************************************

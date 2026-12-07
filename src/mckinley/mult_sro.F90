@@ -11,6 +11,7 @@
 
 subroutine mult_sro(A,nA,C,nC,B,nB,Fact,Res,Tmp)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -20,6 +20,8 @@ subroutine QNR(nInter,nIter,dq,H,g)
 !             December '94                                             *
 !***********************************************************************
 
+use BLAS_wrappers, only: ddot_, dgemv_
+use LAPACK_wrappers, only: dpotrf_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp
@@ -35,7 +37,6 @@ integer(kind=iwp) :: Info, k, maxk, recomp
 real(kind=wp) :: alpha, beta, RelThr, rr
 real(kind=wp), allocatable :: Ap(:), Lo(:,:), p(:), r(:), y(:), z(:)
 real(kind=wp), parameter :: Thr = 1.0e-20_wp
-real(kind=wp), external :: ddot_
 
 ! Compute a new independent geometry by relaxation of
 ! the gradient vector.

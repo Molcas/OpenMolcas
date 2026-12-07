@@ -208,6 +208,4 @@ if ((NAEL >= 1) .and. (IBTP == JBTP) .and. (IBSM == JBSM)) then
   CB(1:NJA*NJB) = C2(1:NJA*NJB)
 end if
 
-return
-
 end subroutine RSSBCBN_td

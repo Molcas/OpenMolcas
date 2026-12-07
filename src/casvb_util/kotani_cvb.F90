@@ -14,6 +14,7 @@
 
 subroutine kotani_cvb(bikcof,ndet,ifns)
 
+use BLAS_wrappers, only: dswap_
 use Definitions, only: wp, iwp
 
 implicit none

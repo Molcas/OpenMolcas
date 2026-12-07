@@ -44,6 +44,7 @@ use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc
 use Symmetry_Info, only: iChTbl, nIrrep
 use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
+use BLAS_wrappers, only: dgemm_, dscal_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -58,7 +59,6 @@ real(kind=wp) :: B(3), C(3), Fact, Factor, TB(3), TC(3), Xg
 logical(kind=iwp) :: EnergyWeight
 ! external functions:
 integer(kind=iwp), external :: NrOpr
-!real(kind=wp), external :: DNRM2_
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i, ia, ib

@@ -96,7 +96,7 @@ else
     call move_alloc(Bla,Tmp)
     if (DoDeriv) call mma_allocate(DGrid%A,nGrdPt,nAtQM,3,3,label='ESPF_DGrid')
     Tmp(:,nTmp+1:nTmp+nTs-1) = PCMTess(1:3,:)
-    if (DoDeriv) DGrid%A(:,:,:,:) = DPnt
+    if (DoDeriv) DGrid%A(:,:,:,:) = DPnt(:,:,:,:)
     call mma_deallocate(NewSph)
     call mma_deallocate(IntSph)
     call mma_deallocate(NVert)
@@ -117,7 +117,7 @@ else
     end if
   end do
   call mma_allocate(Grid%A,3,nGrdPt,label='ESPF_Grid')
-  Grid%A(:,:) = Tmp
+  Grid%A(:,:) = Tmp(:,:)
   call mma_deallocate(Tmp)
 
   ! Cleaning the GEPOL grid:

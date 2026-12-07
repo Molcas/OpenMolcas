@@ -58,6 +58,9 @@ type InputTable
   ! IPEA  the IPEA shift
   logical(kind=iwp) :: IPEA = .false.
   real(kind=wp) :: ipea_shift = Zero
+  ! F12Cumulant (published V/B), F12NOThreshold (NO truncation of the geminals)
+  logical(kind=iwp) :: F12CumV = .false.
+  real(kind=wp) :: F12NOThr = Zero
   ! IMAG  the imaginary level shift
   real(kind=wp) :: imag_shift = Zero
   ! SHIF  the real level shift
@@ -117,6 +120,16 @@ type InputTable
   integer(kind=iwp) :: maxIter = 20
   ! Conv  convergence criteria for solving a system of linear equations
   real(kind=wp) :: ThrConv = 1.0e-6_wp
+  ! SCHU  solve the CASPT2 equations with case H (BJAI) eliminated exactly
+  !       (Schur complement); PCG is used for the remaining cases only
+  logical(kind=iwp) :: Schur = .false.
+  ! SCHD  with SCHUr: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
+  logical(kind=iwp) :: SchurDisk = .false.
+  ! HDIR  with SCHUr: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
+  !       memory and its energy contributions are formed there (energy-only runs, see Schur_DirectH_Begin)
+  logical(kind=iwp) :: SchurDirectH = .false.
+  ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
+  integer(kind=iwp) :: SchurHMaxMB = 0
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -237,15 +250,19 @@ subroutine readin_CASPT2(LuIn,nSym)
   ! is nSym, as some input lines assume knowledge of the number of irreps.
 
   use text_file, only: extend_line, next_non_comment
+  use F12_MP2F12, only: F12_Gamma
 
   integer(kind=iwp), intent(in) :: LuIn, nSym
   integer(kind=iwp) :: i, iError, iSplit, iSym, j, nStates
-  logical(kind=iwp) :: dochemps2
+  logical(kind=iwp) :: dochemps2, F12Found
   character(len=4) :: Command, Word
   character(len=:), allocatable :: dLine, Line
 
   nStates = 0
   dochemps2 = .false.
+  ! F12Gamma of GATEWAY (the CASPT2 keyword F12Gamma overrides it)
+  call qpg_dScalar('F12 Gamma',F12Found)
+  if (F12Found) call Get_dScalar('F12 Gamma',F12_Gamma)
   ! even if SCF was performed with FCIQMC, stochastic CASPT2 requires manual invocation.
   DoFCIQMC = .false.
   ! User needs to specify that they do not want to sample in pseudo-canonical orbitals.
@@ -439,6 +456,24 @@ subroutine readin_CASPT2(LuIn,nSym)
         read(Line,*,iostat=iError) Input%ThrConv
         if (iError /= 0) call IOError(Line)
 
+      case ('SCHU')
+        Input%Schur = .true.
+
+      case ('SCHD')
+        Input%SchurDisk = .true.
+
+      case ('HDIR')
+        Input%SchurDirectH = .true.
+
+      case ('HDMA')
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) Input%SchurHMaxMB
+        if (iError /= 0) call IOError(Line)
+        if (Input%SchurHMaxMB <= 0) then
+          call WarningMessage(2,'HDMAx: the memory limit for case H must be a positive number of MB')
+          call Quit_OnUserError()
+        end if
+
       case ('THRE')
         Input%THRE = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
@@ -541,6 +576,24 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('G1SE')
         Input%G1SECIN = .true.
+
+      case ('F12G')
+        ! F12Gamma: geminal exponent of the F12 correction (overrides the
+        ! GATEWAY keyword F12Gamma)
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) F12_Gamma
+        if (iError /= 0) call IOError(Line)
+
+      case ('F12C')
+        ! F12Cumulant: published SF-[2]_R12 V (cumulant-approximated 3-RDM)
+        Input%F12CumV = .true.
+
+      case ('F12N')
+        ! F12NOThreshold: geminals only from the correlated natural orbitals
+        ! with occupation > threshold (0: all orbitals, default)
+        if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
+        read(Line,*,iostat=iError) Input%F12NOThr
+        if (iError /= 0) call IOError(Line)
 
       case ('IPEA')
         Input%ipea = .true.
@@ -684,7 +737,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         read(Line,*,iostat=iError) nStates
         if (iError /= 0) call IOError(Line)
         call mma_allocate(Input%Heff,nStates,nStates,label='Heff')
-        Input%Heff = Zero
+        Input%Heff(:,:) = Zero
         do i=1,nStates
           if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
           call mma_allocate(dLine,len(Line),label='dLine')

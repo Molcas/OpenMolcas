@@ -23,6 +23,7 @@ subroutine CmbnW1(Welp0,Welm0,Wel0p,Wel0m,nZeta,la,lb,Zeta,rKappa,rFinal,Alpha,B
 
 use Symmetry_Info, only: iChBas, nIrrep
 use Index_Functions, only: C_Ind3, nTri_Elem1
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
@@ -38,7 +39,6 @@ integer(kind=iwp) :: i1, i2, iCar, iCn, iGrad, ip0m, ip0p, ipa, ipb, ipm0, ipp0,
                      iZeta, nDAO
 real(kind=wp) :: Fact, ps, xa, xb, ya, yb, za, zb
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: n0m, n0p, nm0, np0
 

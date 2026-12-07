@@ -19,6 +19,7 @@ subroutine get_drdq(drdq,mInt,nLambda,mLambda,Iter)
 !***********************************************************************
 
 use Slapaf_Info, only: BMx, Curvilinear, Degen, iRow_c
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -33,7 +34,6 @@ logical(kind=iwp) :: lWrite
 integer(kind=iwp), allocatable :: iFlip(:)
 real(kind=wp), allocatable :: BMx_t(:,:), BVc(:), cInt(:), cInt0(:), dBMx(:), dBVc(:), Mult(:), Val(:), Val0(:)
 character(len=8), allocatable :: Lbl(:)
-real(kind=wp), external :: DDot_
 
 lWrite = .false.
 n3 = size(Degen)

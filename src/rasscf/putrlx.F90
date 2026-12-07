@@ -19,9 +19,10 @@ use rasscf_global, only: CBLBM, ENER, ExFac, iAdr15, iBLBM, IPCMROOT, iPr, iRLXR
 use PrintLevel, only: DEBUG, USUAL
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
-use Orbital_Spaces, only: NBAS, NSYM, NTOT1, NTOT2, NISH, NASH, NSSH
+use Orbital_Spaces, only: NASH, NBAS, NISH, NSSH, NSYM, NTOT1, NTOT2
 use DWSol, only: DWSol_pos, DWSol_wgt, DWSolv, W_SOLV
 use rctfld_module, only: lRF
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -31,18 +32,16 @@ use Definitions, only: wp, iwp, u6
 implicit none
 real(kind=wp), intent(_OUT_) :: D(*), DS(*), P(*), DAO(*)
 real(kind=wp), intent(in) :: C(*)
-integer(kind=iwp) :: i, iFinal, iPrLev, istmp, itmp, j, jDisk, jPCMRoot, jtmp, kDisk, left, NFSize, NZ, NSXS
+integer(kind=iwp) :: i, iFinal, iPrLev, istmp, itmp, j, jDisk, jPCMRoot, jtmp, kDisk, left, NFSize, NSXS, NZ
 real(kind=wp) :: rdum(1), rTmp, wgt
-character(len=8) :: Fmt2
 logical(kind=iwp) :: Found
+character(len=8) :: Fmt2
 real(kind=wp), allocatable :: B(:), DA(:), DA_ave(:), DI(:), DS_ave(:), DSX(:), DX(:), F(:), FA(:), FI(:), PUVX(:), PX(:), Q(:), &
                               TUVX(:), WRK1(:), WRK2(:)
-real(kind=wp), external :: DNRM2_
 logical(kind=iwp), external :: PCM_On
 
 IPRLEV = IPRLOC(3)
 if (IPRLEV >= DEBUG) write(u6,*) ' Entering PUTRLX'
-
 
 NSXS = sum((NISH(1:NSYM)+NASH(1:NSYM))*(NASH(1:NSYM)+NSSH(1:NSYM)))
 ! Read in corresponding density matrixes
@@ -182,7 +181,7 @@ call TraCtl2(C,PUVX,TUVX,DI,FI,DA,FA,ipr,lsquare,ExFac)
 ! We should reconstruct the AO density matrix to prevent the
 ! mismatch of states for reaction field and geometry optimization
 ! It seems that IPCMROOT may not be defined sometimes
-if (lRF .and. (.not.RFPert) .and. PCM_On()) then
+if (lRF .and. (.not. RFPert) .and. PCM_On()) then
   if ((IPCMROOT /= iRLXROOT) .or. (IPCMROOT <= 0) .or. (DWSolv%DWZeta /= Zero)) then
     ! Polarize PCM etc with weighted density
     call mma_allocate(DA_ave,max(NACPAR,NZ),Label='DA_ave')
@@ -237,7 +236,7 @@ if (lRF .and. (.not.RFPert) .and. PCM_On()) then
       if (IPCMROOT /= jPCMRoot) then
         write(u6,*)
         write(u6,'(6X,A,I3,A,I3,A)') 'The reaction field passed to the next modules is that of state',IPCMROOT, &
-                               ' (state',jPCMRoot,' at the start)'
+                                     ' (state',jPCMRoot,' at the start)'
       end if
     end if
   end if
@@ -252,7 +251,7 @@ B(1:ntot4) = Zero
 iTmp = newfock
 newFock = -99999
 
-if (lRF .and. (.not.RFpert) .and. PCM_On() .and. ((IPCMROOT /= iRLXROOT) .or. (IPCMROOT <= 0) .or. (DWSolv%DWZeta /= Zero))) then
+if (lRF .and. (.not. RFpert) .and. PCM_On() .and. ((IPCMROOT /= iRLXROOT) .or. (IPCMROOT <= 0) .or. (DWSolv%DWZeta /= Zero))) then
   ! The rest of the RASSCF program uses state-specific density
   ! (note that, it is iRlxRoot!), so restore the one constructed
   ! above, before TraCtl2

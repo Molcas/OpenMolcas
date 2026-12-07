@@ -31,7 +31,7 @@ subroutine FCKPT2(CMOO,CMON,FI,FP,FTR,VEC,WO,SQ,CMOX)
 ! ********** IBM-3090 Release 88 09 07 **********
 
 use Index_Functions, only: iTri, nTri_Elem
-use rasscf_global, only: NORBT, NTOT3, FDIAG, ixSym, IADR15
+use rasscf_global, only: FDIAG, IADR15, ixSym, NORBT, NTOT3
 use PrintLevel, only: DEBUG, VERBOSE
 use output_ras, only: IPRLOC
 use rasscf_files, only: JOBIPH
@@ -43,6 +43,7 @@ use fciqmc, only: tNonDiagStochPT2, tPrepStochCASPT2
 use RASWfn, only: wfn_mocoef
 #endif
 use RAS_Solver, only: Set_Active_Fock_Diagonal
+use BLAS_wrappers, only: dgemm_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -91,7 +92,6 @@ if (tPrepStochCASPT2 .or. tNonDiagStochPT2) then
   nOrbCount = 0  ! keeps track of indices over different irreps
 end if
 #endif
-
 
 do ISYM=1,NSYM
   NBF = NBAS(ISYM)

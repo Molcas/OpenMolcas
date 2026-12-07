@@ -11,28 +11,26 @@
 
 module fmm_scale_T_buffer
 
-use fmm_global_paras, only: INTK, REALK, T_pair_batch, T_pair_single, Zero, One
-use fmm_stats, only: stat_tpack_chunks, stat_tpack_unique, stat_tpack_total
+use fmm_global_paras, only: T_pair_batch, T_pair_single
+use fmm_stats, only: stat_tpack_chunks, stat_tpack_total, stat_tpack_unique
 use fmm_utils, only: fmm_quit
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp
 
 implicit none
 private
-! public procedures
-public :: fmm_init_scale_T_buffer, &
-          fmm_free_scale_T_buffer, &
-          fmm_scale_T_buffer_add
 
-integer(INTK), parameter :: BUFFER_SIZE = 500000
+integer(kind=iwp), parameter :: BUFFER_SIZE = 500000
 ! module wide variables
-type(T_pair_batch), save :: T_pair_buffer
+type(T_pair_batch) :: T_pair_buffer
+
+public :: fmm_free_scale_T_buffer, fmm_init_scale_T_buffer, fmm_scale_T_buffer_add
 
 contains
 
 !-------------------------------------------------------------------------------
 
 subroutine fmm_init_scale_T_buffer()
-
-  implicit none
 
   nullify(T_pair_buffer%items)
   allocate(T_pair_buffer%items(BUFFER_SIZE))
@@ -44,7 +42,6 @@ end subroutine fmm_init_scale_T_buffer
 
 subroutine fmm_free_scale_T_buffer(T_contractor)
 
-  implicit none
   external :: T_contractor
 
   if (.not. associated(T_pair_buffer%items)) call fmm_quit('T_pair_buffer not alloc.')
@@ -61,26 +58,23 @@ end subroutine fmm_free_scale_T_buffer
 
 subroutine fmm_scale_T_buffer_add(T_contractor,T_pair)
 
-  implicit none
+  external :: T_contractor
   type(T_pair_single), intent(in) :: T_pair
-  external                        :: T_contractor
-  real(REALK) :: ratio
+  real(kind=wp) :: ratio
 
-  stat_tpack_total = stat_tpack_total+one
+  stat_tpack_total = stat_tpack_total+One
   T_pair_buffer%ndim = T_pair_buffer%ndim+1
   T_pair_buffer%items(T_pair_buffer%ndim) = T_pair
 
   ! normalise T-vectors held in buffer for sorting purposes
   ratio = sqrt(sum(T_pair%r_ab*T_pair%r_ab))
   ! we sort wrt x-axis first, and we want opposite vectors to be together
-  if (T_pair%r_ab(1) < zero) ratio = -ratio
+  if (T_pair%r_ab(1) < Zero) ratio = -ratio
   T_pair_buffer%items(T_pair_buffer%ndim)%paras%ratio = ratio
-  T_pair_buffer%items(T_pair_buffer%ndim)%r_ab = T_pair%r_ab/ratio
+  T_pair_buffer%items(T_pair_buffer%ndim)%r_ab(:) = T_pair%r_ab(:)/ratio
 
-  if (T_pair_buffer%ndim == BUFFER_SIZE) then
-    ! sort the buffer and pass all T-pairs to contractor
-    call expunge_scale_buffer(T_contractor)
-  end if
+  ! sort the buffer and pass all T-pairs to contractor
+  if (T_pair_buffer%ndim == BUFFER_SIZE) call expunge_scale_buffer(T_contractor)
 
 end subroutine fmm_scale_T_buffer_add
 
@@ -88,15 +82,12 @@ end subroutine fmm_scale_T_buffer_add
 
 subroutine expunge_scale_buffer(T_contractor)
 
-  use fmm_sort_T_pairs, only: fmm_quicksort_wrt_vector, &
-                              fmm_quicksort_wrt_ratio
+  use fmm_sort_T_pairs, only: fmm_quicksort_wrt_ratio, fmm_quicksort_wrt_vector
 
-  implicit none
   external :: T_contractor
-
+  integer(kind=iwp) :: hi, i, lo
+  real(kind=wp) :: q1, q2
   type(T_pair_batch) :: ptr, ptr2
-  integer(INTK) :: i, lo, hi
-  real(REALK) :: q1, q2
 
   ptr%ndim = min(BUFFER_SIZE,T_pair_buffer%ndim)
   ptr%items => T_pair_buffer%items(1:ptr%ndim)
@@ -121,7 +112,7 @@ subroutine expunge_scale_buffer(T_contractor)
     hi = i-1
     ptr2%ndim = hi-lo+1
     ptr2%items => ptr%items(lo:hi)
-    stat_tpack_unique = stat_tpack_unique+one
+    stat_tpack_unique = stat_tpack_unique+One
     call T_contractor(ptr2)
     lo = i
   end do
@@ -130,65 +121,63 @@ subroutine expunge_scale_buffer(T_contractor)
   hi = ptr%ndim
   ptr2%ndim = hi-lo+1
   ptr2%items => ptr%items(lo:hi)
-  stat_tpack_unique = stat_tpack_unique+one
+  stat_tpack_unique = stat_tpack_unique+One
   call T_contractor(ptr2)
 
   T_pair_buffer%ndim = 0
-  stat_tpack_chunks = stat_tpack_chunks+one
+  stat_tpack_chunks = stat_tpack_chunks+One
 
-contains
+  contains
 
-  !-------------------------------------------------------------------------------
+  !-----------------------------------------------------------------------------
 
-recursive subroutine sort_wrt_axis(xyz,items)
+  recursive subroutine sort_wrt_axis(xyz,items)
 
-  implicit none
-  integer(INTK), intent(in)          :: xyz
-  type(T_pair_single), intent(inout) :: items(:)
+    integer(kind=iwp), intent(in) :: xyz
+    type(T_pair_single), intent(inout) :: items(:)
+    integer(kind=iwp) :: hi, i, lo
+    real(kind=wp) :: q1, q2
 
-  integer(INTK) :: i, lo, hi
-  real(REALK) :: q1, q2
+    if (size(items) == 1) return
 
-  if (size(items) == 1) return
-
-  ! sort only if needed
-  q1 = items(1)%r_ab(xyz)
-  do i=2,size(items)
-    q2 = items(i)%r_ab(xyz)
-    if (q2 < q1) then
-      call fmm_quicksort_wrt_vector(items,xyz)
-      exit
-    end if
-    q1 = q2
-  end do
-
-  ! sub-sort next T-vector component
-  lo = 1
-  do i=2,size(items)
-    q1 = items(i-1)%r_ab(xyz)
-    q2 = items(i)%r_ab(xyz)
-    if (q2 /= q1) then
-      hi = i-1
-      if (xyz == 3) then
-        call fmm_quicksort_wrt_ratio(items(lo:hi))
-        return
-      else
-        call sort_wrt_axis(xyz+1,items(lo:hi))
+    ! sort only if needed
+    q1 = items(1)%r_ab(xyz)
+    do i=2,size(items)
+      q2 = items(i)%r_ab(xyz)
+      if (q2 < q1) then
+        call fmm_quicksort_wrt_vector(items,xyz)
+        exit
       end if
-      lo = i
+      q1 = q2
+    end do
+
+    ! sub-sort next T-vector component
+    lo = 1
+    do i=2,size(items)
+      q1 = items(i-1)%r_ab(xyz)
+      q2 = items(i)%r_ab(xyz)
+      if (q2 /= q1) then
+        hi = i-1
+        if (xyz == 3) then
+          call fmm_quicksort_wrt_ratio(items(lo:hi))
+          return
+        else
+          call sort_wrt_axis(xyz+1,items(lo:hi))
+        end if
+        lo = i
+      end if
+    end do
+
+    ! do last batch
+    hi = size(items)
+    if (xyz == 3) then
+      call fmm_quicksort_wrt_ratio(items(lo:hi))
+      return
+    else
+      call sort_wrt_axis(xyz+1,items(lo:hi))
     end if
-  end do
 
-  ! do last batch
-  hi = size(items)
-  if (xyz == 3) then
-    call fmm_quicksort_wrt_ratio(items(lo:hi))
-    return
-  else
-    call sort_wrt_axis(xyz+1,items(lo:hi))
-  end if
-
-end subroutine sort_wrt_axis
+  end subroutine sort_wrt_axis
 
 !-------------------------------------------------------------------------------
 

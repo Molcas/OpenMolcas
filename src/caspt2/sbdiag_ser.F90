@@ -43,6 +43,11 @@ use EQSOLV, only: IDBMAT, IDSMAT, IDSTMAT, IDTMAT
 use caspt2_global, only: do_grad, do_lindep, idBoriMat, iPrGlb, LUSBT, LUSOLV, LUSTD, nStpGrd
 use caspt2_module, only: BMatrix, BSpect, BTrans, Cases, IfDOrtho, nASup, nG3, nInDep, nISup, ThrShn, ThrShs
 use Rank0_Sync, only: Rank0_Bcast
+use BLAS_wrappers, only: dgemm_, dnrm2_
+#ifndef _CRAY_C90_
+use BLAS_wrappers, only: dspmv_
+#endif
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, ItoB
@@ -54,7 +59,6 @@ integer(kind=iwp) :: I, IDB, IDB2, IDIAG, IDS, IDST, IDT, IDTMP, IDTMP0, IJ, INF
                      NB, NBNEW, NCOEF, NCOL, NIN, NIS, NS, NSCRATCH
 real(kind=wp) :: CPU1, CPU2, CPUE, FP, SDIAG, SZ, SZMAX, SZMIN, TIO, TIOE, WGRONK(2)
 real(kind=wp), allocatable :: AUX(:), B(:), BD(:), BX(:), EIG(:), S(:), SCA(:), SCRATCH(:), SD(:), ST(:), TRANS(:), VEC(:,:), XBX(:)
-real(kind=wp), external :: DNRM2_
 
 SDiag = Zero ! dummy initialize
 

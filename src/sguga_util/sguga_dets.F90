@@ -158,7 +158,7 @@ subroutine Mk_CDC(SGS)
                       nDOCList,nSOCList,SGS%nSym, &
                       Label='OCReverse')
 
-    SGS%CDCInfo(iOpen,mult)%OCReverse = 0_iwp
+    SGS%CDCInfo(iOpen,mult)%OCReverse = 0
 
     if (SGS%CDCInfo(iOpen,mult)%nDet > 0 .and. &
         SGS%CDCInfo(iOpen,mult)%nCSF > 0) then
@@ -687,8 +687,8 @@ subroutine Mk_SDREO_SGUGA(SGS)
   !   nAlpha + nBeta = nActEl
   !   nAlpha - nBeta = 2*Ms = iSpin - 1
   !
-  nAlpha = (SGS%nActEl+SGS%iSpin-1_iwp)/2_iwp
-  nBeta = (SGS%nActEl-SGS%iSpin+1_iwp)/2_iwp
+  nAlpha = (SGS%nActEl+SGS%iSpin-1)/2
+  nBeta = (SGS%nActEl-SGS%iSpin+1)/2
 
   call Count_Strings_By_Symmetry(SGS,nAlpha,nAlphaSSym)
   call Count_Strings_By_Symmetry(SGS,nBeta,nBetaSSym)
@@ -696,14 +696,14 @@ subroutine Mk_SDREO_SGUGA(SGS)
   ! Outer loop over possible total spatial symmetries.
   do iRefSm=1,nSym
 
-    MinOpen = mult-1_iwp
+    MinOpen = mult-1
 
-    MaxOpen = min(SGS%nActEl,2_iwp*SGS%nLev-SGS%nActEl)
-    if (mod(MaxOpen-MinOpen,2_iwp) /= 0_iwp) MaxOpen = MaxOpen-1_iwp
+    MaxOpen = min(SGS%nActEl,2*SGS%nLev-SGS%nActEl)
+    if (mod(MaxOpen-MinOpen,2) /= 0) MaxOpen = MaxOpen-1
 
-    iOpenOffset(:) = 0_iwp
-    iAdr = 0_iwp
-    do jOpen=MinOpen,MaxOpen,2_iwp
+    iOpenOffset(:) = 0
+    iAdr = 0
+    do jOpen=MinOpen,MaxOpen,2
       iOpenOffset(jOpen) = iAdr
       nOCSector = SGS%CDCInfo(jOpen,mult)%nOCSym(iRefSm)
       nDetSector = SGS%CDCInfo(jOpen,mult)%nDet
@@ -716,10 +716,10 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
     call mma_allocate(SGS%SDREO(iRefSm)%List,nDetTotal,Label='List')
 
-    SGS%SDREO(iRefSm)%List(:) = 0_iwp
+    SGS%SDREO(iRefSm)%List(:) = 0
 
     ! Loop over symmetry blocks in the same order as LUCIA.
-    iDet = 0_iwp
+    iDet = 0
 
     do iASm=1,nSym
 
@@ -730,11 +730,11 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
       if (nAlphaS*nBetaS == 0) cycle
 
-      call mma_allocate(AlphaStrings,max(1_iwp,nAlpha),nAlphaS,Label='AStrings')
-      call mma_allocate(BetaStrings,max(1_iwp,nBeta),nBetaS,Label='BStrings')
+      call mma_allocate(AlphaStrings,max(1,nAlpha),nAlphaS,Label='AStrings')
+      call mma_allocate(BetaStrings,max(1,nBeta),nBetaS,Label='BStrings')
 
-      AlphaStrings(:,:) = 0_iwp
-      BetaStrings(:,:) = 0_iwp
+      AlphaStrings(:,:) = 0
+      BetaStrings(:,:) = 0
 
       call GenerateStringSet(nAlpha,iASm,nAlphaS,AlphaStrings)
       call GenerateStringSet(nBeta,iBSm,nBetaS,BetaStrings)
@@ -751,21 +751,21 @@ subroutine Mk_SDREO_SGUGA(SGS)
           iOpen = nOpen
 
           if (SG_Checks) then  ! sanity check, only when verifying CI developments
-            if (2_iwp*nDouble+iOpen /= SGS%nActEl) then
+            if (2*nDouble+iOpen /= SGS%nActEl) then
               write(u6,*) 'Mk_SDREO_SGUGA_new: inconsistent occupation counts'
               call Abend()
             end if
-            if (mod(iOpen,2_iwp) /= mod(SGS%nActEl,2_iwp)) then
+            if (mod(iOpen,2) /= mod(SGS%nActEl,2)) then
               write(u6,*) 'Mk_SDREO_SGUGA_new: invalid number of open orbitals'
               call Abend()
             end if
 
-            if (iOpen > 0_iwp) then
-              if (count(OpenSP(1:iOpen) == 1_iwp) /= nAlpha-nDouble) then
+            if (iOpen > 0) then
+              if (count(OpenSP(1:iOpen) == 1) /= nAlpha-nDouble) then
                 write(u6,*) 'Mk_SDREO_SGUGA_new: incorrect open alpha count'
                 call Abend()
               end if
-              if (count(OpenSP(1:iOpen) == -1_iwp) /= nBeta-nDouble) then
+              if (count(OpenSP(1:iOpen) == -1) /= nBeta-nDouble) then
                 write(u6,*) 'Mk_SDREO_SGUGA_new: incorrect open beta count'
                 call Abend()
               end if
@@ -775,20 +775,20 @@ subroutine Mk_SDREO_SGUGA(SGS)
                 call Abend()
               end if
             end if
-            if (nDouble /= 0_iwp .and. .not. allocated(SGS%CDCInfo(nOpen,mult)%DOC)) then
+            if (nDouble /= 0 .and. .not. allocated(SGS%CDCInfo(nOpen,mult)%DOC)) then
               write(u6,*) 'Mk_SDREO_SGUGA_new: ...%DOC not allocated while nDouble /= 0!'
               call Abend()
             end if
           end if
-          if (nDouble == 0_iwp) then
-            iDOC = 1_iwp
+          if (nDouble == 0) then
+            iDOC = 1
           else
             call FindDOCIndex(iDetOC,nAlpha+nBeta, &
                               SGS%CDCInfo(nOpen,mult)%DOC,iDOC)
           end if
 
-          if (nOpen == 0_iwp) then
-            iSOC = 1_iwp
+          if (nOpen == 0) then
+            iSOC = 1
           else
             call FindSOCIndex(iDetOC,nAlpha+nBeta, &
                               SGS%CDCInfo(nOpen,mult)%SOC,iSOC)
@@ -817,30 +817,28 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
           if (SG_Checks) then  ! sanity check, only when verifying CI developments
             do i=1,iOpen
-              if (OpenSP(i) == 1_iwp) then
-                if (SGS%CDCInfo(iOpen,mult)%DetSpin(i,iSpinPattern) /= 1_iwp) then
+              if (OpenSP(i) == 1) then
+                if (SGS%CDCInfo(iOpen,mult)%DetSpin(i,iSpinPattern) /= 1) then
                   write(u6,'(A)') 'Mk_SDREO_SGUGA_New: alpha-spin mismatch'
                   call Abend()
                 end if
               else
-                if (SGS%CDCInfo(iOpen,mult)%DetSpin(i,iSpinPattern) /= 0_iwp) then
+                if (SGS%CDCInfo(iOpen,mult)%DetSpin(i,iSpinPattern) /= 0) then
                   write(u6,'(A)') 'Mk_SDREO_SGUGA_New: beta-spin mismatch'
                   call Abend()
                 end if
               end if
             end do
           end if
-          iAdrSDConfOrder = iOpenOffset(iOpen) &
-                            +(iOC-1_iwp)*SGS%CDCInfo(iOpen,mult)%nDet+iSpinPattern
-          iDet = iDet+1_iwp
+          iAdrSDConfOrder = iOpenOffset(iOpen)+(iOC-1)*SGS%CDCInfo(iOpen,mult)%nDet+iSpinPattern
+          iDet = iDet+1
           if (SG_Checks) then  ! sanity check, only when verifying CI developments
-            if (iAdrSDConfOrder < 1_iwp .or. &
-                iAdrSDConfOrder > nDetTotal) then
+            if (iAdrSDConfOrder < 1 .or. iAdrSDConfOrder > nDetTotal) then
               write(u6,'(A,2(1X,I0))') 'ADDRESS RANGE',iAdrSDConfOrder,nDetTotal
               write(u6,'(A)') 'Mk_SDREO_SGUGA_New: invalid configuration address'
               call Abend()
             end if
-            if (SGS%SDREO(iRefSm)%List(iAdrSDConfOrder) /= 0_iwp) then
+            if (SGS%SDREO(iRefSm)%List(iAdrSDConfOrder) /= 0) then
               write(u6,'(A,3(1X,I0))') 'DUPLICATE SDREO',iRefSm,iAdrSDConfOrder,iDet
               write(u6,'(A)') 'Mk_SDREO_SGUGA: duplicate SDREO address'
               call Abend()
@@ -863,7 +861,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
         call Abend()
       end if
 
-      if (any(SGS%SDREO(iRefSm)%List == 0_iwp)) then
+      if (any(SGS%SDREO(iRefSm)%List == 0)) then
         write(u6,'(A,1X,I0)') 'INCOMPLETE SDREO FOR SYMMETRY',iRefSm
         write(u6,'(A)') 'Mk_SDREO_SGUGA: incomplete SDREO vector'
         call Abend()
@@ -879,7 +877,7 @@ contains
     implicit none
 
     integer(kind=iwp), intent(In) :: iOpen
-    integer(kind=iwp), intent(In) :: OpenSP(max(1_iwp,iOpen))
+    integer(kind=iwp), intent(In) :: OpenSP(max(1,iOpen))
     integer(kind=iwp), intent(In) :: DetSpin(:,:)
     integer(kind=iwp), intent(Out) :: iSpinPattern
 
@@ -891,17 +889,17 @@ contains
     logical :: Match
 
     nSpin = size(DetSpin,2)
-    iSpinPattern = 0_iwp
-    nMatch = 0_iwp
+    iSpinPattern = 0
+    nMatch = 0
 
-    if (iOpen == 0_iwp) then
+    if (iOpen == 0) then
 
-      if (nSpin /= 1_iwp) then
+      if (nSpin /= 1) then
         write(u6,'(A)') 'FindSpinIndex: invalid closed-shell spin table'
         call Abend()
       end if
 
-      iSpinPattern = 1_iwp
+      iSpinPattern = 1
       return
 
     end if
@@ -911,17 +909,17 @@ contains
       call Abend()
     end if
 
-    SpinValue = -1_iwp
+    SpinValue = -1
     do j=1,nSpin
 
       Match = .true.
 
       do i=1,iOpen
 
-        if (OpenSP(i) == 1_iwp) then
-          SpinValue = 1_iwp
-        else if (OpenSP(i) == -1_iwp) then
-          SpinValue = 0_iwp
+        if (OpenSP(i) == 1) then
+          SpinValue = 1
+        else if (OpenSP(i) == -1) then
+          SpinValue = 0
         else
           write(u6,'(A)') 'FindSpinIndex: invalid open-shell spin'
           call Abend()
@@ -936,19 +934,19 @@ contains
 
       if (Match) then
         iSpinPattern = j
-        nMatch = nMatch+1_iwp
+        nMatch = nMatch+1
       end if
 
     end do
 
-    if (nMatch == 0_iwp) then
+    if (nMatch == 0) then
       write(u6,'(A)') 'FindSpinIndex: open-spin pattern not found'
       write(u6,'(A,2(1X,I0))') 'IOPEN NSPIN',iOpen,nSpin
       write(u6,'(A)') 'FindSpinIndex: spin pattern not found'
       call Abend()
     end if
 
-    if (nMatch > 1_iwp) then
+    if (nMatch > 1) then
       write(u6,'(A,1X,I0)') 'FindSpinIndex: duplicate count',nMatch
       write(u6,'(A)') 'FindSpinIndex: duplicate spin pattern'
       call Abend()
@@ -970,7 +968,7 @@ contains
     integer(kind=iwp) :: i
     integer(kind=iwp) :: nMatch
 
-    if (nOC < 1_iwp) then
+    if (nOC < 1) then
       write(u6,'(A)') 'FindOCIndex: no configurations for symmetry'
       call Abend()
     end if
@@ -980,8 +978,8 @@ contains
       call Abend()
     end if
 
-    iOC = 0_iwp
-    nMatch = 0_iwp
+    iOC = 0
+    nMatch = 0
 
     do i=1,nOC
 
@@ -989,11 +987,11 @@ contains
       if (OCSOC(i) /= iSOC) cycle
 
       iOC = i
-      nMatch = nMatch+1_iwp
+      nMatch = nMatch+1
 
     end do
 
-    if (nMatch == 0_iwp) then
+    if (nMatch == 0) then
       write(u6,'(A)') 'FindOCIndex: occupation configuration not found'
       write(u6,'(A,2(1X,I0))') 'IDOC ISOC',iDOC,iSOC
       write(u6,'(A,1X,I0)') 'NOC',nOC
@@ -1001,7 +999,7 @@ contains
       call Abend()
     end if
 
-    if (nMatch > 1_iwp) then
+    if (nMatch > 1) then
       write(u6,'(A)') 'FindOCIndex: duplicate occupation configuration'
       write(u6,'(A,2(1X,I0))') 'IDOC ISOC',iDOC,iSOC
       write(u6,'(A,1X,I0)') 'NMATCH',nMatch
@@ -1026,7 +1024,7 @@ contains
     logical :: Match
 
     nSOC = size(SOCTable,1)
-    iSOC = 0_iwp
+    iSOC = 0
 
     do j=1,size(SOCTable,2)
 
@@ -1046,7 +1044,7 @@ contains
 
     end do
 
-    if (iSOC == 0_iwp) then
+    if (iSOC == 0) then
       Error stop 'FindSOCIndex: SOC list not found'
     end if
 
@@ -1069,34 +1067,34 @@ contains
     integer(kind=iwp) :: iElec
     integer(kind=iwp) :: jDOC
 
-    nDOC = 0_iwp
+    nDOC = 0
     nDOCTable = size(DOCTable,2)
-    iElec = 1_iwp
-    iDOC = 0_iwp
+    iElec = 1
+    iDOC = 0
 
     do while (iElec <= nElec)
 
       if (iElec < nElec) then
-        if (iDetOC(iElec) == iDetOC(iElec+1_iwp)) then
+        if (iDetOC(iElec) == iDetOC(iElec+1)) then
 
-          nDOC = nDOC+1_iwp
+          nDOC = nDOC+1
 
           if (nDOC > size(DOCOcc)) then
             Error stop 'FindDOCIndex: too many double occupations'
           end if
 
           DOCOcc(nDOC) = iDetOC(iElec)
-          iElec = iElec+2_iwp
+          iElec = iElec+2
           cycle
 
         end if
       end if
 
-      iElec = iElec+1_iwp
+      iElec = iElec+1
 
     end do
 
-    if (nDOC == 0_iwp) then
+    if (nDOC == 0) then
 
       if (size(DOCTable,1) /= 0) then
         Error stop 'FindDOCIndex: expected zero-length DOC table'
@@ -1106,7 +1104,7 @@ contains
         Error stop 'FindDOCIndex: invalid empty DOC table'
       end if
 
-      iDOC = 1_iwp
+      iDOC = 1
       return
 
     end if
@@ -1122,7 +1120,7 @@ contains
       end if
     end do
 
-    if (iDOC == 0_iwp) then
+    if (iDOC == 0) then
       Error stop 'FindDOCIndex: DOC occupation not found'
     end if
 
@@ -1148,35 +1146,34 @@ contains
 
     integer(kind=iwp) :: iElec
 
-    DOCOcc = 0_iwp
-    SOCOcc = 0_iwp
-    OpenSP = 0_iwp
+    DOCOcc = 0
+    SOCOcc = 0
+    OpenSP = 0
 
-    nDouble = 0_iwp
-    nOpen = 0_iwp
+    nDouble = 0
+    nOpen = 0
 
-    iElec = 1_iwp
+    iElec = 1
 
     do while (iElec <= nElec)
 
       if (iElec < nElec) then
 
-        if (iDetOC(iElec) == iDetOC(iElec+1_iwp)) then
+        if (iDetOC(iElec) == iDetOC(iElec+1)) then
 
           ! A repeated orbital number represents a doubly
           ! occupied orbital. BuildOrderedDeterminant places
           ! the alpha electron before the beta electron.
 
-          if (iDetSP(iElec) /= 1_iwp .or. &
-              iDetSP(iElec+1_iwp) /= -1_iwp) then
+          if (iDetSP(iElec) /= 1 .or. iDetSP(iElec+1) /= -1) then
             Error stop &
               'ExtractOccupationPattern: invalid double occupation'
           end if
 
-          nDouble = nDouble+1_iwp
+          nDouble = nDouble+1
           DOCOcc(nDouble) = iDetOC(iElec)
 
-          iElec = iElec+2_iwp
+          iElec = iElec+2
           cycle
 
         end if
@@ -1186,22 +1183,22 @@ contains
       ! A non-repeated orbital number represents a singly
       ! occupied orbital.
 
-      if (abs(iDetSP(iElec)) /= 1_iwp) then
+      if (abs(iDetSP(iElec)) /= 1) then
         Error stop 'ExtractOccupationPattern: invalid spin label'
       end if
 
-      nOpen = nOpen+1_iwp
+      nOpen = nOpen+1
       SOCOcc(nOpen) = iDetOC(iElec)
       OpenSP(nOpen) = iDetSP(iElec)
 
-      iElec = iElec+1_iwp
+      iElec = iElec+1
 
     end do
 
 ! Every electron must belong either to a doubly occupied
 ! orbital or to a singly occupied orbital.
 
-    if (2_iwp*nDouble+nOpen /= nElec) then
+    if (2*nDouble+nOpen /= nElec) then
       Error stop 'ExtractOccupationPattern:*inconsistent electron count'
     end if
 
@@ -1217,8 +1214,8 @@ contains
 
     integer(kind=iwp), intent(In) :: nAlpha
     integer(kind=iwp), intent(In) :: nBeta
-    integer(kind=iwp), intent(In) :: AlphaString(max(1_iwp,nAlpha))
-    integer(kind=iwp), intent(In) :: BetaString(max(1_iwp,nBeta))
+    integer(kind=iwp), intent(In) :: AlphaString(max(1,nAlpha))
+    integer(kind=iwp), intent(In) :: BetaString(max(1,nBeta))
 
     integer(kind=iwp), intent(Out) :: iDetOC(nAlpha+nBeta)
     integer(kind=iwp), intent(Out) :: iDetSP(nAlpha+nBeta)
@@ -1229,9 +1226,9 @@ contains
     integer(kind=iwp) :: iElec
     integer(kind=iwp) :: nCross
 
-    iAlpha = 1_iwp
-    iBeta = 1_iwp
-    iSign = 1_iwp
+    iAlpha = 1
+    iBeta = 1
+    iSign = 1
 
     do iElec=1,nAlpha+nBeta
 
@@ -1243,26 +1240,26 @@ contains
           ! that alpha precedes beta in a doubly occupied orbital.
 
           iDetOC(iElec) = AlphaString(iAlpha)
-          iDetSP(iElec) = 1_iwp
+          iDetSP(iElec) = 1
 
-          iAlpha = iAlpha+1_iwp
+          iAlpha = iAlpha+1
 
         else
 
           ! Add the next beta electron.
 
           iDetOC(iElec) = BetaString(iBeta)
-          iDetSP(iElec) = -1_iwp
+          iDetSP(iElec) = -1
 
           ! This beta electron passes all remaining alpha electrons.
 
-          nCross = nAlpha-iAlpha+1_iwp
+          nCross = nAlpha-iAlpha+1
 
-          if (mod(nCross,2_iwp) /= 0_iwp) then
+          if (mod(nCross,2) /= 0) then
             iSign = -iSign
           end if
 
-          iBeta = iBeta+1_iwp
+          iBeta = iBeta+1
 
         end if
 
@@ -1271,18 +1268,18 @@ contains
         ! No beta electrons remain.
 
         iDetOC(iElec) = AlphaString(iAlpha)
-        iDetSP(iElec) = 1_iwp
+        iDetSP(iElec) = 1
 
-        iAlpha = iAlpha+1_iwp
+        iAlpha = iAlpha+1
 
       else
 
         ! No alpha electrons remain.
 
         iDetOC(iElec) = BetaString(iBeta)
-        iDetSP(iElec) = -1_iwp
+        iDetSP(iElec) = -1
 
-        iBeta = iBeta+1_iwp
+        iBeta = iBeta+1
 
       end if
 
@@ -1291,13 +1288,12 @@ contains
 ! Basic consistency checks.
 
     do iElec=2,nAlpha+nBeta
-      if (iDetOC(iElec) < iDetOC(iElec-1_iwp)) then
+      if (iDetOC(iElec) < iDetOC(iElec-1)) then
         Error stop 'BuildOrderedDeterminant: unordered occupation list'
       end if
 
-      if (iDetOC(iElec) == iDetOC(iElec-1_iwp)) then
-        if (iDetSP(iElec-1_iwp) /= 1_iwp .or. &
-            iDetSP(iElec) /= -1_iwp) then
+      if (iDetOC(iElec) == iDetOC(iElec-1)) then
+        if (iDetSP(iElec-1) /= 1 .or. iDetSP(iElec) /= -1) then
           Error stop 'BuildOrderedDeterminant: invalid double occupation'
         end if
       end if
@@ -1325,10 +1321,10 @@ contains
     ! nString(nOcc,iSym) is the number of strings constructed
     ! from the orbitals processed so far that contain nOcc
     ! electrons and have spatial symmetry iSym.
-    nString(:,:) = 0_iwp
+    nString(:,:) = 0
 
     ! The empty string is totally symmetric.
-    nString(0,1) = 1_iwp
+    nString(0,1) = 1
 
     do iOrb=1,SGS%nLev
 
@@ -1336,10 +1332,10 @@ contains
       nStringNew(:,:) = nString(:,:)
 
       ! Contributions in which orbital iOrb is occupied.
-      do nOcc=0,min(nElec-1_iwp,iOrb-1_iwp)
+      do nOcc=0,min(nElec-1,iOrb-1)
         do iSym=1,SGS%nSym
 
-          if (nString(nOcc,iSym) == 0_iwp) cycle
+          if (nString(nOcc,iSym) == 0) cycle
 
           newSym = Mul(iSym,SGS%ISm(iOrb))
 
@@ -1364,8 +1360,7 @@ contains
     integer(kind=iwp), intent(in) :: targetSym
     integer(kind=iwp), intent(in) :: nStrings
 
-    integer(kind=iwp), intent(out) :: &
-      Strings(max(1_iwp,nElec),nStrings)
+    integer(kind=iwp), intent(out) :: Strings(max(1,nElec),nStrings)
 
     integer(kind=iwp), allocatable :: String(:)
 
@@ -1374,18 +1369,18 @@ contains
 
     nOrb = SGS%nLev
 
-    Strings = 0_iwp
-    iString = 0_iwp
+    Strings = 0
+    iString = 0
 
     ! The empty string has totally symmetric spatial symmetry.
-    if (nElec == 0_iwp) then
+    if (nElec == 0) then
 
-      if (targetSym == 1_iwp) then
-        if (nStrings /= 1_iwp) then
+      if (targetSym == 1) then
+        if (nStrings /= 1) then
           error stop 'GenerateStringSet: invalid empty-string count'
         end if
       else
-        if (nStrings /= 0_iwp) then
+        if (nStrings /= 0) then
           error stop 'GenerateStringSet: invalid empty-string symmetry'
         end if
       end if
@@ -1394,12 +1389,12 @@ contains
 
     end if
 
-    if (nElec < 0_iwp .or. nElec > nOrb) then
+    if (nElec < 0 .or. nElec > nOrb) then
       error stop 'GenerateStringSet: invalid electron count'
     end if
 
     call mma_allocate(String,nElec,Label='String')
-    String = 0_iwp
+    String = 0
 
     ! Generate combinations in the same colexicographic order
     ! used by LUCIA.
@@ -1431,9 +1426,9 @@ contains
     integer(kind=iwp) :: iOrb
     integer(kind=iwp) :: iSym
 
-    if (nChoose == 0_iwp) then
+    if (nChoose == 0) then
 
-      iSym = 1_iwp
+      iSym = 1
 
       do i=1,nElec
         iSym = Mul(iSym,SGS%ISm(String(i)))
@@ -1441,7 +1436,7 @@ contains
 
       if (iSym == targetSym) then
 
-        iString = iString+1_iwp
+        iString = iString+1
 
         if (iString > nStrings) then
           error stop 'GenerateLevel: too many strings'
@@ -1462,7 +1457,7 @@ contains
       String(nChoose) = iOrb
 
       call GenerateLevel( &
-        nChoose-1_iwp,iOrb-1_iwp, &
+        nChoose-1,iOrb-1, &
         nElec,targetSym,nStrings, &
         String,Strings,iString)
 

@@ -29,7 +29,7 @@ use mcpdft_output, only: iPrLoc
 use mcpdft_input, only: mcpdft_options, parse_input
 use lpdft, only: lpdft_kernel
 use mspdft_util, only: replace_diag
-use mspdft, only: heff, mspdft_init, mspdft_finalize, lpdft_rf_scf
+use mspdft, only: heff, lpdft_rf_scf, mspdft_finalize, mspdft_init
 use wadr, only: FockOcc
 use Orbital_Spaces, only: ntot1, ntot2
 use CI_Input, only: nelec3, nhole1
@@ -41,14 +41,15 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 ! the CI state of the reference (SG_Setup_MCPDFT)
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iReturn
-#include "warnings.h"
 integer(kind=iwp) :: iPrLev, iRC, state
-logical(kind=iwp) :: dscf
 real(kind=wp) :: dum1, dum2, dum3, time1(2), time2(2)
+logical(kind=iwp) :: dscf
 character(len=8) :: Method
 real(kind=wp), allocatable :: CMO(:), D1A(:), D1I(:), e_mcscf(:), e_states(:), FA(:), FI(:), PUVX(:), tuvx(:)
+integer(kind=iwp), parameter :: iState = 1
+
+#include "warnings.h"
 
 call StatusLine('MCPDFT:',' Just started.')
 IRETURN = _RC_ALL_IS_WELL_
@@ -79,8 +80,8 @@ if (mcpdft_options%grad) then
   if ((nhole1 > 0) .or. (nelec3 > 1)) then
     call WarningMessage(2,'MC-PDFT gradients with a RASSCF wave function not supported')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' MC-PDFT gradients are not         '
-    write(u6,*) ' implemented with RASSCF           '
+    write(u6,*) ' MC-PDFT gradients are not'
+    write(u6,*) ' implemented with RASSCF'
     write(u6,*) ' **********************************'
     call Quit_OnUserError()
   end if

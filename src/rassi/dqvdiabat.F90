@@ -31,6 +31,7 @@
 subroutine DQVDiabat(PROP,HAM)
 
 use Cntrl, only: AlphZ, BetaE, ICOMP, NPROP, NSTATE, PNAME
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart, Pi
 use Definitions, only: wp, iwp, u6

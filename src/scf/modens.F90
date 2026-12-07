@@ -24,6 +24,7 @@ subroutine MODens()
 
 use Index_Functions, only: iTri, nTri_Elem
 use InfSCF, only: CMO, Dens, DMOMax, MaxBas, MaxBXO, MaxOrb, nBas, nD, nDens, nOcc, nOrb, nSym, Ovrlp, TEEE, TimFld
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

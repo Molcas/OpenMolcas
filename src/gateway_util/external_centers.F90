@@ -13,8 +13,9 @@
 
 module External_Centers
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: wp, iwp
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -38,8 +39,6 @@ contains
 !***********************************************************************
 !                                                                      *
 subroutine External_Centers_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), allocatable :: iDmp(:)
   real(kind=wp), allocatable :: DMS_Ext(:,:), RP_Temp(:,:,:)
@@ -79,8 +78,6 @@ end subroutine External_Centers_Dmp
 !                                                                      *
 subroutine External_Centers_Free()
 
-  use stdalloc, only: mma_deallocate
-
   if (allocated(EF_Centers)) then
     call mma_deallocate(EF_Centers)
     nEF = 0
@@ -117,9 +114,6 @@ end subroutine External_Centers_Free
 !***********************************************************************
 !                                                                      *
 subroutine External_Centers_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: u6
 
   integer(kind=iwp) :: Len2
   logical(kind=iwp) :: Found

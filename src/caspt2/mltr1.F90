@@ -30,6 +30,7 @@ subroutine MLTR1(IMLTOP,LST1,X,nX,F,nF,Y,nY)
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 #endif
 use Sigma_data, only: INCF1, INCF2, INCX1, INCX2, INCX3, INCY1, INCY2, LEN1, LEN2, NFR1, NLST1, VAL1
+use BLAS_wrappers, only: daxpy_, ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -37,7 +38,6 @@ integer(kind=iwp), intent(in) :: IMLTOP, LST1(4,NLST1), nX, nF, nY
 real(kind=wp), intent(inout) :: X(nX), F(nF), Y(nY)
 integer(kind=iwp) :: I, I_F, ILST, ILST1_IOFF, ILST1_SKIP, IX, IY, L1, L2, L3, L4
 real(kind=wp) :: A, V
-real(kind=wp), external :: DDot_
 
 !SVC: determine outer loop properties
 #ifdef _MOLCAS_MPP_

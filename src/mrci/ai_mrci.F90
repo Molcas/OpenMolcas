@@ -15,6 +15,7 @@ use mrci_global, only: IRC, IREST, IROW, ITER, LASTAD, LN, LSYM, Lu_60, LUSYMB, 
                        SQ2INV
 use guga_util_global, only: COP, IAD10, ICOP1, nCOP
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -32,7 +33,6 @@ real(kind=wp) :: COPI, SGN, TERM
 integer(kind=iwp), allocatable :: iBuf(:)
 real(kind=wp), allocatable :: Buf(:)
 integer(kind=iwp), external :: JSUNP
-real(kind=wp), external :: DDOT_
 
 ! KTYP=0,  (A/I)   INTEGRALS
 ! KTYP=1,  (AI/JK) INTEGRALS

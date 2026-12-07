@@ -19,6 +19,7 @@ subroutine FOCK_RASSI(DINAO,FOCKAO)
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: MUL, nIrrep
 use rassi_data, only: NBASF, NBMX, NBSQ, NBSQPR, NBTRI, NISH
+use BLAS_wrappers, only: dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp

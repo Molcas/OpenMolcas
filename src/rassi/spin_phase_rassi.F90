@@ -19,7 +19,7 @@ subroutine SPIN_PHASE_RASSI(IPGLOB,DIPSO2,GMAIN,nDIM,ZIN,ZOUT)
 ! eigenfunctions
 
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, cZero, Onei
+use Constants, only: Zero, Half, Quart, cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -135,8 +135,6 @@ call mma_deallocate(ALFA)
 contains
 
 function Spin_Constant(Comp,Mult,Ms1,Ms2)
-
-  use Constants, only: Half, Quart, cOne
 
   complex(kind=wp) :: spin_constant
   integer(kind=iwp), intent(in) :: Comp, Mult, Ms1, Ms2

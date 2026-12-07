@@ -33,6 +33,7 @@ use stdalloc, only: mma_allocate
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
+use CASPT2_F12_Dress, only: F12Opt
 use OFembed, only: Do_OFemb
 use Constants, only: Zero, Quart
 use Definitions, only: wp, iwp, u6
@@ -43,7 +44,7 @@ logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iR
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
-logical(kind=iwp), external :: RF_On
+logical(kind=iwp), external :: F12_On, RF_On
 
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
@@ -64,6 +65,9 @@ end if
 
 ! Choose Focktype, reset IPEA shift to 0 for non-standard fock matrices
 Focktype = input%Focktype
+! F12 keywords (CASPT2-F12)
+F12Opt%CumV = Input%F12CumV
+F12Opt%NOThr = Input%F12NOThr
 if (Focktype /= 'STANDARD') then
   ! if both Hzero and Focktype are not standard, quit
   if ((Hzero /= 'STANDARD') .and. (Hzero /= 'DYALL')) then
@@ -201,7 +205,7 @@ CompressMPS = Input%CompressMPS
 NSTATE = 0
 MSTATE(:) = 0
 NGROUP = 0
-NGROUPSTATE = 0
+NGROUPSTATE(:) = 0
 ! This is the case for MS-CASPT2 and DW-CASPT2
 if (Input%MULT) then
   if (Input%XMUL .or. Input%RMUL) then
@@ -212,7 +216,7 @@ if (Input%MULT) then
   ! was used, so first we check the keyword all
   if (Input%AllMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -238,7 +242,7 @@ if (Input%XMUL) then
   if (Input%DWMS) then
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = NSTATE
       NGROUPSTATE(1:NGROUP) = 1
     else
@@ -251,7 +255,7 @@ if (Input%XMUL) then
   else
     if (Input%AllXMult) then
       NSTATE = NROOTS
-      MSTATE(:) = IROOT
+      MSTATE(:) = IROOT(:)
       NGROUP = 1
       NGROUPSTATE(1) = NSTATE
     else
@@ -271,7 +275,7 @@ if (Input%RMUL) then
   end if
   if (Input%AllRMult) then
     NSTATE = NROOTS
-    MSTATE(:) = IROOT
+    MSTATE(:) = IROOT(:)
     NGROUP = NSTATE
     NGROUPSTATE(1:NGROUP) = 1
   else
@@ -309,7 +313,7 @@ end if
 ! roots that were part of the rasscf orbital optimization.
 if (NSTATE == 0) then
   NSTATE = NROOTS
-  MSTATE(:) = IROOT
+  MSTATE(:) = IROOT(:)
   NGROUP = NSTATE
   NGROUPSTATE(1:NGROUP) = 1
 end if
@@ -671,6 +675,26 @@ if (isStructure() == 1) then
     if (ifMSCoup .and. (.not. ifChol)) do_grad = .false.
     if ((ipea_shift /= Zero) .and. (.not. ifChol)) do_grad = .false.
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
+  end if
+end if
+
+! F12 corrections (GATEWAY keyword F12) have no analytic gradients: the
+! gradients are numerical (ALASKA), so no CASPT2 gradient quantities
+if (F12_On()) then
+  if (do_grad .and. (input%GRDT .or. input%NAC)) &
+    call WarningMessage(1,'F12: analytic CASPT2 gradients are not available, numerical gradients will be used')
+  do_grad = .false.
+  ! FOCKtype G1 with F12: the full projected Fock operator in H0 (G1SEcin), as
+  ! in the F12 Fock operator and the coupling (validated against P F P)
+  if ((FockType == 'G1') .and. (.not. G1SECIN)) then
+    G1SECIN = .true.
+    call WarningMessage(1,'F12: FOCKtype G1 is used with G1SEcin (full Fock operator in H0)')
+  end if
+  ! HDIRect keeps case H of the RHS only in memory (iVecHCore), but the F12
+  ! dressing (CASPT2_F12_Dress_RHS) and the MS couplings work on case H of IVECW
+  if (Input%SchurDirectH) then
+    Input%SchurDirectH = .false.
+    call WarningMessage(1,'F12: HDIRect is ignored, case H is stored on disk')
   end if
 end if
 

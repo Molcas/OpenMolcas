@@ -15,6 +15,7 @@
 !> two-particle, spin and transition densities).
 module SGUGA_Densities
 
+use BLAS_wrappers, only: dgemm_, dsyrk_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -707,9 +708,9 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
   ! The symmetric and antisymmetric 2-RDM (P, PA) of Psi, as in
   ! sg_two_pdm_direct (see there for the formulas), with the vectors
   ! E_ij|Psi> and E_ji|Psi> (i >= j) of a symmetry block of pairs computed
-  ! once (A, B) and all their overlaps from four DGEMMs, instead of E_lk|Psi>
-  ! again for every pair ij. Falls back to sg_two_pdm_direct if the vectors
-  ! of a block do not fit in memory.
+  ! once (C = [A B]) and all their overlaps from one DSYRK, S = C^T C (upper
+  ! triangle), instead of E_lk|Psi> again for every pair ij. Falls back to
+  ! sg_two_pdm_direct if the vectors of a block do not fit in memory.
   use Index_functions, only: iTri
   use Symmetry_Info, only: Mul
   use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
@@ -727,8 +728,8 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
                        MaxMem, MaxNeed
   integer(kind=iwp), allocatable :: PI(:), PJ(:), Loc(:,:)
   real(kind=wp) :: D_ij, P_klij
-  real(kind=wp), allocatable :: AA(:,:), AB(:,:), BA(:,:), BB(:,:)
-  real(kind=wp), pointer :: A(:,:), B(:,:)
+  real(kind=wp), allocatable :: S(:,:)
+  real(kind=wp), pointer :: A(:,:), B(:,:), C(:,:)
 
   integer(kind=iwp) :: tCI
   tCI = SG_New_Tag()
@@ -770,25 +771,21 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
     end do
     mCSFs = CIS%nCSF(Mul(PsiSym,ijSym))
     if ((nPr == 0) .or. (mCSFs == 0)) cycle
-    ! A(:,p) = E_ij|Psi>, B(:,p) = E_ji|Psi> (zero for i = j)
-    call Get_Wrk(Wrk_D1,mCSFs*nPr,'SG_Wrk_D1')
-    call Get_Wrk(Wrk_D2,mCSFs*nPr,'SG_Wrk_D2')
+    ! C = [A B], A(:,p) = E_ij|Psi>, B(:,p) = E_ji|Psi> (zero for i = j)
+    call Get_Wrk(Wrk_D1,2*mCSFs*nPr,'SG_Wrk_D1')
+    C(1:mCSFs,1:2*nPr) => Wrk_D1(1:2*mCSFs*nPr)
     A(1:mCSFs,1:nPr) => Wrk_D1(1:mCSFs*nPr)
-    B(1:mCSFs,1:nPr) => Wrk_D2(1:mCSFs*nPr)
-    A(:,:) = Zero
-    B(:,:) = Zero
+    B(1:mCSFs,1:nPr) => Wrk_D1(mCSFs*nPr+1:2*mCSFs*nPr)
+    C(:,:) = Zero
     do ip=1,nPr
       call SG_Epq_Psi(SGS,CIS,EXS,PI(ip),PJ(ip),One,PsiSym,Psi,A(:,ip),CI_Tag=tCI)
       if (PI(ip) /= PJ(ip)) call SG_Epq_Psi(SGS,CIS,EXS,PJ(ip),PI(ip),One,PsiSym,Psi,B(:,ip),CI_Tag=tCI)
     end do
-    call mma_allocate(AA,nPr,nPr,Label='AA')
-    call mma_allocate(AB,nPr,nPr,Label='AB')
-    call mma_allocate(BA,nPr,nPr,Label='BA')
-    call mma_allocate(BB,nPr,nPr,Label='BB')
-    call DGEMM_('T','N',nPr,nPr,mCSFs,One,A,mCSFs,A,mCSFs,Zero,AA,nPr)
-    call DGEMM_('T','N',nPr,nPr,mCSFs,One,A,mCSFs,B,mCSFs,Zero,AB,nPr)
-    call DGEMM_('T','N',nPr,nPr,mCSFs,One,B,mCSFs,A,mCSFs,Zero,BA,nPr)
-    call DGEMM_('T','N',nPr,nPr,mCSFs,One,B,mCSFs,B,mCSFs,Zero,BB,nPr)
+    ! S = C^T C, upper triangle only: for columns q of A and p of B,
+    ! A(:,q).A(:,p) = S(min(q,p),max(q,p)), A(:,q).B(:,p) = S(q,nPr+p),
+    ! B(:,q).A(:,p) = S(p,nPr+q), B(:,q).B(:,p) = S(nPr+min(q,p),nPr+max(q,p))
+    call mma_allocate(S,2*nPr,2*nPr,Label='S')
+    call DSYRK_('U','T',2*nPr,mCSFs,One,C,mCSFs,Zero,S,2*nPr)
     do ip=1,nPr
       iOrb = PI(ip)
       jOrb = PJ(ip)
@@ -815,17 +812,17 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
           klOrb = iTri(kOrb,lOrb)
           klijOrb = iTri(klOrb,ijOrb)
           if (kOrb /= lOrb) then
-            P_klij = BA(iq,ip)
+            P_klij = S(ip,nPr+iq)
           else
-            P_klij = AA(iq,ip)
+            P_klij = S(min(iq,ip),max(iq,ip))
           end if
           P(klijOrb) = P(klijOrb)+P_klij
           if ((iOrb /= jOrb) .and. (kOrb /= lOrb)) PA(klijOrb) = PA(klijOrb)+P_klij
           if (iOrb /= jOrb) then
             if (kOrb /= lOrb) then
-              P_klij = BB(iq,ip)
+              P_klij = S(nPr+min(iq,ip),nPr+max(iq,ip))
             else
-              P_klij = AB(iq,ip)
+              P_klij = S(iq,nPr+ip)
             end if
             P(klijOrb) = P(klijOrb)+P_klij
             if (kOrb /= lOrb) PA(klijOrb) = PA(klijOrb)-P_klij
@@ -833,10 +830,8 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
         end do
       end do
     end do
-    call mma_deallocate(BB)
-    call mma_deallocate(BA)
-    call mma_deallocate(AB)
-    call mma_deallocate(AA)
+    call mma_deallocate(S)
+    nullify(C)
     nullify(B)
     nullify(A)
   end do

@@ -35,14 +35,20 @@ do
     call int_cvb(nel_fr(nfrag),1,nread,1)
     nMs_fr(nfrag) = 0
     nS_fr(nfrag) = 0
+    nconf_fr(nfrag) = 0
     nalf_fr(1,nfrag) = 0
     nbet_fr(1,nfrag) = 0
     i2s_fr(1,nfrag) = -1
     do
-      Scurr = -One
+      dum(1) = -One
       call real_cvb(dum,1,nread,1)
       Scurr = dum(1)
       if (Scurr == -One) exit
+      if (nS_fr(nfrag) == 1) then
+        ! Several total spins would give a VB wavefunction that is not a spin eigenfunction
+        write(u6,*) ' Error: WAVE takes a single spin value (WAVE N S); run CASVB once for each spin.'
+        call abend_cvb()
+      end if
       nS_fr(nfrag) = nS_fr(nfrag)+1
       i2s_fr(nS_fr(nfrag),nfrag) = nint(Two*Scurr,kind=iwp)
     end do

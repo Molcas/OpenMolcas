@@ -45,6 +45,7 @@ use Symmetry_Info, only: Mul
 use OneDat, only: sNoNuc, sNoOri
 use Cholesky, only: nBas, nSym, NumCho
 use ChoMP2, only: iAdrOff, iMoMo, lUnit_F, nFro, nMoMo, nMP2Vec, nOcc, nOrb, nVir
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Eight, Half
 use Definitions, only: wp, iwp

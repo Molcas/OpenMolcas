@@ -32,6 +32,10 @@ use Basis_Info, only: dbsc, nCnttp, Shells
 use Center_Info, only: dc
 use Symmetry_Info, only: iOper
 use Index_Functions, only: iTri, nTri_Elem, nTri_Elem1
+use BLAS_wrappers, only: dcopy_, dgemm_
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dnrm2_
+#endif
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -48,7 +52,6 @@ logical(kind=iwp), external :: EQ
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ia, ib, iVec
 character(len=80) :: Label
-real(kind=wp), external :: DNrm2_
 #endif
 
 #include "macros.fh"

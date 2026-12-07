@@ -50,31 +50,37 @@
 !> orbital it overlaps most.
 module Active_Space_Check
 
+use Index_Functions, only: nTri_Elem
+use rasscf_global, only: BName, IADR15, iRoot, nRoots, Weight
+use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 private
 
-! the threshold on the total deficit (ACTThreshold) and whether a lost
-! active space stops the calculation (not with EXPERT)
-real(kind=wp) :: ThrAct = 1.0_wp
-logical(kind=iwp) :: ActStop = .true.
+! active orbitals per irrep of the start file (type indices; -1: unknown)
+integer(kind=iwp) :: nAct_File(8) = -1
+! whether a lost active space stops the calculation (not with EXPERT)
+real(kind=wp) :: ThrAct = One
 ! the threshold of the occupation check (OCCThreshold)
 real(kind=wp) :: ThrOcc = 0.005_wp
-! copy of the starting orbitals (Act_Check_Start), the check applies
-! (kept for the cosines in a restart, or to match the occupations of the
-! start)
-real(kind=wp), allocatable :: CMO_Start(:), Occ_Start(:)
-logical(kind=iwp) :: Have_Start = .false.
+! the threshold on the total deficit
+logical(kind=iwp) :: ActStop = .true.
 ! the cosines are computed (restart with the same active space)
 logical(kind=iwp) :: Do_Cos = .false.
 ! the starting orbitals carry occupation numbers
 logical(kind=iwp) :: Have_Occ_Start = .false.
+logical(kind=iwp) :: Have_Start = .false.
 ! the starting orbitals hold the active space of an earlier CASSCF/RASSCF
 logical(kind=iwp) :: Restart = .false.
-! active orbitals per irrep of the start file (type indices; -1: unknown)
-integer(kind=iwp) :: nAct_File(8) = -1
+! copy of the starting orbitals (Act_Check_Start), the check applies
+! (kept for the cosines in a restart, or to match the occupations of the
+! start)
+real(kind=wp), allocatable :: CMO_Start(:), Occ_Start(:)
 
 public :: Act_Check_Final, Act_Check_Free, Act_Check_Start, Act_Deficit, Act_In_Loop, Act_Same_WF, Act_Set_Restart, Act_Warn_SCF, &
           ActStop, ThrAct, ThrOcc
@@ -94,7 +100,6 @@ end subroutine Act_Warn_SCF
 !> another number of active orbitals in some irrep is not a restart of
 !> this active space.
 subroutine Act_Set_Restart(L,nTInd,TInd)
-  use Orbital_Spaces, only: nBas, nSym
   logical(kind=iwp), intent(in) :: L
   integer(kind=iwp), intent(in), optional :: nTInd, TInd(*)
   integer(kind=iwp) :: iOff, iS, k
@@ -120,8 +125,6 @@ end subroutine Act_Set_Restart
 !> active orbitals per irrep, and the same roots with the same weights.
 function Act_Same_WF(nActEl_f,iSpin_f,LSym_f,nAsh_f,nRoots_f,iRoot_f,Weight_f) result(Same)
   use CI_Input, only: iSpin, nActEl, STSym
-  use Orbital_Spaces, only: nAsh, nSym
-  use rasscf_global, only: iRoot, nRoots, Weight
   logical(kind=iwp) :: Same
   integer(kind=iwp), intent(in) :: nActEl_f, iSpin_f, LSym_f, nAsh_f(*), nRoots_f, iRoot_f(*)
   real(kind=wp), intent(in) :: Weight_f(*)
@@ -136,7 +139,7 @@ end function Act_Same_WF
 !> so the orbitals of the step before hold the same wave function.
 function Act_In_Loop() result(In_Loop)
   logical(kind=iwp) :: In_Loop
-  integer(kind=iwp) :: Iter, iStat
+  integer(kind=iwp) :: iStat, Iter
   character(len=80) :: EnvStr
   In_Loop = .false.
   call get_environment_variable('MOLCAS_ITER',EnvStr)
@@ -148,9 +151,6 @@ end function Act_In_Loop
 !> cosines), or when they carry occupation numbers (Occ: as read by ReadVc,
 !> zero if the source has none).
 subroutine Act_Check_Start(nCMO,CMO,nOcc,Occ)
-
-  use Orbital_Spaces, only: nAsh, nSym
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(in) :: nCMO, nOcc
   real(kind=wp), intent(in) :: CMO(nCMO), Occ(nOcc)
@@ -185,14 +185,10 @@ end subroutine Act_Check_Start
 !> HDF5 file, if open.
 subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
 
-  use Index_Functions, only: nTri_Elem
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1
   use rasscf_files, only: JOBIPH
-  use rasscf_global, only: BName, IADR15
-  use stdalloc, only: mma_allocate, mma_deallocate
-#ifdef _HDF5_
+# ifdef _HDF5_
   use mh5, only: mh5_init_attr
-#endif
+# endif
 
   integer(kind=iwp), intent(in) :: nCMO, nOcc, H5Id
   logical(kind=iwp), intent(in) :: Have_H5
@@ -200,17 +196,17 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
   integer(kind=iwp) :: i, iA, iAd, iC, iO, iRc, iS, j, k, nA, nAct, nB, nFlag, nOff1, nOffB, nOffC
   real(kind=wp) :: Def, Def_Irr(8), W
   logical(kind=iwp) :: Do_Match, Have_S
-  integer(kind=iwp), allocatable :: Flags(:), iMatch(:), iSym_A(:), iOrb_A(:)
-  real(kind=wp), allocatable :: CIn(:,:), CMO(:), COut(:,:), Cos_All(:), M(:,:), Occ(:), Occ_Fin(:), Occ_Match(:), &
-                                Ovl(:), S1(:), SC(:,:), Sq(:,:), SV(:)
+  integer(kind=iwp), allocatable :: Flags(:), iMatch(:), iOrb_A(:), iSym_A(:)
+  real(kind=wp), allocatable :: CIn(:,:), CMO(:), Cos_All(:), COut(:,:), M(:,:), Occ(:), Occ_Fin(:), Occ_Match(:), Ovl(:), S1(:), &
+                                SC(:,:), Sq(:,:), SV(:)
   character(len=48), allocatable :: Contrib(:)
-#include "macros.fh"
+# include "macros.fh"
 
   Lost = .false.
-#ifndef _HDF5_
+# ifndef _HDF5_
   unused_var(H5Id)
   unused_var(Have_H5)
-#endif
+# endif
   nAct = sum(nAsh(1:nSym))
   if ((nAct == 0) .or. ((.not. Do_Cos) .and. (ThrOcc <= Zero))) then
     call Free_Start()
@@ -374,7 +370,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
       if ((.not. Do_Match) .and. (Flags(i) == 0)) cycle
       if (Do_Match) then
         write(u6,'(6X,I5,I9,F12.4,F18.4,I13,A,F6.3,A,2X,A)') iSym_A(i),iOrb_A(i),Occ_Fin(i),Occ_Match(i),iMatch(i),' (',Ovl(i), &
-                                                              ')',trim(Flag_Text(Flags(i),Contrib(i)))
+                                                             ')',trim(Flag_Text(Flags(i),Contrib(i)))
       else
         write(u6,'(6X,I5,I9,F12.4,2X,A)') iSym_A(i),iOrb_A(i),Occ_Fin(i),trim(Flag_Text(Flags(i),Contrib(i)))
       end if
@@ -387,7 +383,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
     end if
   end if
 
-#ifdef _HDF5_
+# ifdef _HDF5_
   if (Have_H5) then
     if (Do_Cos) then
       call mh5_init_attr(H5Id,'ACTIVE_SPACE_DEFICIT',Def)
@@ -397,7 +393,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
     if (ThrOcc > Zero) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_FLAGS',1,[nAct],Flags)
     if (Do_Match) call mh5_init_attr(H5Id,'ACTIVE_SPACE_OCC_START',1,[nAct],Occ_Match)
   end if
-#endif
+# endif
   call mma_deallocate(Contrib)
   call mma_deallocate(Ovl)
   call mma_deallocate(Occ_Match)
@@ -433,16 +429,15 @@ end function Flag_Text
 subroutine Atom_Contrib(nB,C,SC,Names,Txt)
 
   use Molcas, only: LenIn
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: nB
   real(kind=wp), intent(in) :: C(nB), SC(nB)
   character(len=*), intent(in) :: Names(nB)
   character(len=*), intent(out) :: Txt
   integer(kind=iwp) :: i, iBest, iCen, l, nCen
+  character(len=16) :: Item
   real(kind=wp), allocatable :: Pop(:)
   character(len=LenIn), allocatable :: Cen(:)
-  character(len=16) :: Item
 
   call mma_allocate(Pop,nB,Label='Pop')
   call mma_allocate(Cen,nB,Label='Cen')
@@ -485,10 +480,6 @@ end subroutine Atom_Contrib
 !> no printout. iRc /= 0: no AO overlap on ONEINT (Def = Def_Irr = 0).
 subroutine Act_Deficit(nCMO,CMO_A,CMO_B,Def,Def_Irr,iRc)
 
-  use Index_Functions, only: nTri_Elem
-  use Orbital_Spaces, only: nAsh, nBas, nSym, nTot1
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   integer(kind=iwp), intent(in) :: nCMO
   real(kind=wp), intent(in) :: CMO_A(nCMO), CMO_B(nCMO)
   real(kind=wp), intent(out) :: Def, Def_Irr(8)
@@ -525,7 +516,6 @@ end subroutine Act_Deficit
 subroutine Read_Overlap(S1,iRc)
 
   use OneDat, only: sNoNuc, sNoOri
-  use Orbital_Spaces, only: nTot1
 
   real(kind=wp), intent(out) :: S1(nTot1)
   integer(kind=iwp), intent(out) :: iRc
@@ -545,9 +535,6 @@ end subroutine Read_Overlap
 !> nOff1: offset of the irrep in the triangular S1, nOffC: offset of its
 !> nBas x nBas block in the CMO arrays (frozen, inactive, active, ...).
 subroutine Act_Overlap(iS,nOff1,nOffC,nCMO,CMO_A,CMO_B,nS1,S1,nA,M)
-
-  use Orbital_Spaces, only: nBas, nFro, nIsh
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: iS, nOff1, nOffC, nCMO, nS1, nA
   real(kind=wp), intent(in) :: CMO_A(nCMO), CMO_B(nCMO), S1(nS1)
@@ -575,7 +562,6 @@ subroutine Act_Check_Free()
 end subroutine Act_Check_Free
 
 subroutine Free_Start()
-  use stdalloc, only: mma_deallocate
   call mma_deallocate(CMO_Start,safe='*')
   call mma_deallocate(Occ_Start,safe='*')
   Have_Start = .false.
@@ -589,8 +575,6 @@ end subroutine Free_Start
 !> IEEE probe ieeeck traps in builds with floating-point exceptions.)
 subroutine SVD_Values(n,A,SV)
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
   integer(kind=iwp), intent(in) :: n
   real(kind=wp), intent(in) :: A(n,n)
   real(kind=wp), intent(out) :: SV(n)
@@ -601,7 +585,7 @@ subroutine SVD_Values(n,A,SV)
   call mma_allocate(ATA,n,n,Label='ATA')
   call DGEMM_('T','N',n,n,n,One,A,n,A,n,Zero,ATA,n)
   call dsyev_('N','L',n,ATA,n,SV,Wrk1,-1,Info)
-  lWork = max(1,int(Wrk1(1)))
+  lWork = max(1,int(Wrk1(1),kind=iwp))
   call mma_allocate(Wrk,lWork,Label='Wrk')
   call dsyev_('N','L',n,ATA,n,SV,Wrk,lWork,Info)
   call mma_deallocate(Wrk)

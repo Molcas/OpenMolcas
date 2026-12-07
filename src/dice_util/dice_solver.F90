@@ -36,8 +36,9 @@ module Dice_Solver
 
 use AS_Solver, only: AS_Get_Option, AS_Info_t, AS_Is_True, AS_Line_Len, AS_Option_Pairs, AS_Problem_t, AS_Solver_t, &
                      AS_Unknown_Options
-use Dice_Data, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, ISPIN, ITER, lroots, NAC, &
-                     NACPAR, NACPR2, NACTEL, NASH, nref_dice, NSYM, STSYM
+use Dice_Data, only: dice_eps1, dice_eps2, dice_iter, dice_restart, dice_sampleN, dice_stoc, diceocc, Energy, ISPIN, ITER, lroots, &
+                     NAC, NACPAR, NACPR2, NACTEL, NASH, nref_dice, NSYM, STSYM
+use Dice_Interface, only: DICE_DENSI_RASSCF, DiceCtl, molcas2dice
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
@@ -66,7 +67,6 @@ public :: Dice_Solver_t
 contains
 
 subroutine Dice_Setup(this,Problem,Options,iRc)
-  use Dice_Interface, only: molcas2dice
   class(Dice_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   character(len=*), intent(in) :: Options(:)
@@ -141,7 +141,6 @@ subroutine Dice_Setup(this,Problem,Options,iRc)
 end subroutine Dice_Setup
 
 subroutine Dice_Solve(this,Problem,Energy,Info)
-  use Dice_Interface, only: DiceCtl
   class(Dice_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -156,7 +155,6 @@ subroutine Dice_Solve(this,Problem,Energy,Info)
 end subroutine Dice_Solve
 
 subroutine Dice_State_RDMs(this,iState,D,DS,P,PA)
-  use Dice_Interface, only: DICE_DENSI_RASSCF
   class(Dice_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
@@ -216,7 +214,6 @@ end subroutine Dice_Finalize
 
 !> (Re)allocate the root energies of Dice_Data (zero)
 subroutine Dice_Energy_Alloc()
-  use Dice_Data, only: Energy
   call mma_deallocate(Energy,safe='*')
   call mma_allocate(Energy,lroots,Label='Dice_Energy')
   Energy(:) = Zero
@@ -224,14 +221,12 @@ end subroutine Dice_Energy_Alloc
 
 !> The root energies of the last DiceCtl call
 subroutine Dice_Energy_Get(E)
-  use Dice_Data, only: Energy
   real(kind=wp), intent(inout) :: E(:)
   E(1:lroots) = Energy(1:lroots)
 end subroutine Dice_Energy_Get
 
 !> Free the root energies of Dice_Data
 subroutine Dice_Energy_Free()
-  use Dice_Data, only: Energy
   call mma_deallocate(Energy,safe='*')
 end subroutine Dice_Energy_Free
 

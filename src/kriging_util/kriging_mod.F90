@@ -13,6 +13,7 @@
 
 module kriging_mod
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Ten
 use Definitions, only: wp, iwp
 
@@ -57,8 +58,6 @@ public :: anMd, blaAI, blAI, blavAI, blvAI, cv, cvMatFder, cvMatSder, cvMatTder,
 contains
 
 subroutine Prep_Kriging(nPoints_In,nInter_In,x_,dy_,y_)
-
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(in) :: nPoints_In, nInter_In
   real(kind=wp), intent(in) :: x_(nInter_In,nPoints_In), dy_(nInter_In,nPoints_In,nSet), y_(nPoints_In,nSet)
@@ -109,8 +108,6 @@ subroutine Prep_Kriging(nPoints_In,nInter_In,x_,dy_,y_)
 end subroutine Prep_kriging
 
 subroutine Deallocate_protected()
-
-  use stdalloc, only: mma_deallocate
 
   call mma_Deallocate(x)
   call mma_Deallocate(y)

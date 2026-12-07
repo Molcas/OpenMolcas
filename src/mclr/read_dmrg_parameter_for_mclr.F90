@@ -17,11 +17,12 @@ use Definitions, only: iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, ierr, lu
+logical(kind=iwp) :: is_error
 integer(kind=iwp), external :: isFreeUnit
 
 lu = isFreeUnit(100)
-open(lu,file='dmrg_for_mclr.parameters',status='OLD',action='READ',iostat=ierr)
-if (ierr /= 0) then
+call molcas_open_ext2(lu,'dmrg_for_mclr.parameters','sequential','formatted',ierr,.false.,0,'old',is_error)
+if (is_error) then
   doDMRG = .false.
   doMCLR = .false.
 else

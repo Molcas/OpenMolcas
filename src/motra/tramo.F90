@@ -18,12 +18,14 @@ subroutine TRAMO(LBUF,OUTBUF,nOUTBUF,X1,nX1,X2,nX2,X3,nX3,VXPQ,nVXPQ,CMO,iDsk,mO
 #ifdef _HDF5_QCM_
 use hdf5_utils, only: datadim, datadim_bound, datatag, file_id, hdf5_put_data, tagx
 use motra_global, only: ihdf5
+use BLAS_wrappers, only: dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 #endif
 use Index_Functions, only: nTri_Elem
 use motra_global, only: FnHalf, IAD13, iPrint, ISP, ISQ, ISR, ISS, LMOP, LMOQ, LMOR, LMOS, LTUVX, LuHalf, LuTwoMO, NBP, NBPQ, NBQ, &
                         NBR, NBRS, NBS, NOP, NOQ, NOR, NOS, NOVX
 use TraToc, only: NTRABUF
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6, RtoB
 

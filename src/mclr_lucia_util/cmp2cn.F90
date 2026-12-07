@@ -35,6 +35,4 @@ do IOP=1,NOPR
   if (ISCR(ICNR(NCLR+IOP)) == 0) NDIFF = NDIFF+1
 end do
 
-return
-
 end subroutine CMP2CN

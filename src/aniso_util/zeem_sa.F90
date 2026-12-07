@@ -12,6 +12,7 @@
 subroutine ZEEM_SA(N,H,dX,dY,dZ,W,M,sM,S,zJ,WM,ZM,DBG,RWORK,HZEE,WORK,W_c)
 
 use Index_Functions, only: iTri, nTri_Elem
+use LAPACK_wrappers, only: zhpev_
 use Constants, only: Zero, cZero, cOne, cm_s, hPlanck, mBohr
 use Definitions, only: wp, iwp, u6
 

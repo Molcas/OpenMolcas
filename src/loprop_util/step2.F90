@@ -16,6 +16,7 @@ subroutine Step2(iMatrix,SMatrix,nDim,TMatrix,iType,SMatrix_Save,Temp)
 ! The call to lowdin_lp gives me a transformation A1, and a
 ! transformed S matrix
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -11,6 +11,8 @@
 
 module RICD_Info
 
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
 implicit none
@@ -21,15 +23,13 @@ integer(kind=iwp) :: iRI_Type = -1
 real(kind=wp) :: Thrshld_CD = 1.0e-4_wp
 logical(kind=iwp) :: Cho_OneCenter = .false., Cholesky = .false., DiagCheck = .false., Do_acCD_Basis = .true., Do_DCCD = .false., &
                      Do_RI = .false., LDF = .false., LocalDF = .false., RI_2C = .false., RI_3C = .false., Skip_High_AC = .false.
+logical(kind=iwp) :: Union_acCD = .false. ! aCD/acCD from OBS+ABS products (GATEWAY only)
 
 public :: Cho_OneCenter, Cholesky, DiagCheck, Do_acCD_Basis, Do_DCCD, Do_RI, iRI_Type, LDF, LocalDF, RI_2C, RI_3C, RICD_Info_Dmp, &
-          RICD_Info_Get, Skip_High_AC, Thrshld_CD
+          RICD_Info_Get, Skip_High_AC, Thrshld_CD, Union_acCD
 contains
 
 subroutine RICD_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
 
   real(kind=wp), allocatable :: rDmp(:)
 
@@ -55,9 +55,6 @@ subroutine RICD_Info_Dmp()
 end subroutine RICD_Info_Dmp
 
 subroutine RICD_Info_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero
 
   real(kind=wp), allocatable :: rDmp(:)
 

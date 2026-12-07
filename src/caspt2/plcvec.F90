@@ -18,6 +18,7 @@
 
 subroutine PLCVEC(ALPHA,BETA,IVEC,JVEC)
 
+use EQSOLV, only: iVecCaseHi, iVecCaseLo
 use caspt2_module, only: CPULCS, nCases, nInDep, NISUP, nSym, TIOLCS
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -34,7 +35,7 @@ if ((BETA == One) .and. (ALPHA == Zero)) return
 
 call TIMING(CPU0,CPU,TIO0,TIO)
 
-do ICASE=1,NCASES
+do ICASE=iVecCaseLo,min(NCASES,iVecCaseHi)
   do ISYM=1,NSYM
     NIN = NINDEP(ISYM,ICASE)
     NIS = NISUP(ISYM,ICASE)

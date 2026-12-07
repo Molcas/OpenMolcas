@@ -37,6 +37,10 @@ use Disp, only: ChDisp, CutGrd, Dirct, Disp_Fac, HF_Force, IndDsp, IndxEQ, InxDs
 use NAC, only: DoCSF, EDiff, isCSF, isNAC, NACStates
 use PrintLevel, only: nPrint, Show
 use Molcas, only: MxAtom
+use BLAS_wrappers, only: ddot_, dgemm_
+#ifdef _NOTUSED_
+use BLAS_wrappers, only: daxpy_, dcopy_, dscal_
+#endif
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -58,7 +62,6 @@ integer(kind=iwp), allocatable :: IndCar(:), iTemp(:)
 real(kind=wp), allocatable :: C(:,:), Temp(:,:), Tmp(:)
 character, parameter :: xyz(0:2) = ['x','y','z']
 integer(kind=iwp), external :: iPrintLevel, iPrmt, NrOpr
-real(kind=wp), external :: DDot_
 logical(kind=iwp), external :: Reduce_Prt
 
 iRout = 99

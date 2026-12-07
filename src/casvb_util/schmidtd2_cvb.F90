@@ -14,6 +14,7 @@
 
 subroutine schmidtd2_cvb(c1,sxc1,nvec1,c2,nvec2,n)
 
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp
 
 implicit none
@@ -21,7 +22,6 @@ integer(kind=iwp), intent(in) :: nvec1, nvec2, n
 real(kind=wp), intent(in) :: c1(n,nvec1), sxc1(n,nvec1)
 real(kind=wp), intent(inout) :: c2(n,nvec2)
 integer(kind=iwp) :: i, j
-real(kind=wp), external :: ddot_
 
 do i=1,nvec2
   do j=1,nvec1

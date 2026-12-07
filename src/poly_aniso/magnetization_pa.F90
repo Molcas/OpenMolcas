@@ -47,6 +47,7 @@ subroutine magnetization_pa(exch,nLoc,nM,nH,nneq,neq,neqv,nCenter,nTempMagn,nDir
 !  MAV, SAV, MVEC, SVEC
 
 use Lebedev_quadrature, only: order_table
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Ten, mBohr, rNAVO
 use Definitions, only: wp, iwp, u6, RtoB
@@ -75,7 +76,7 @@ integer(kind=iwp) :: l
 #  define _DBG_ .false.
 #endif
 logical(kind=iwp), parameter :: DBG = _DBG_
-real(kind=wp), external :: dev, dnrm2_
+real(kind=wp), external :: dev
 
 #ifndef _DEBUGPRINT_
 #include "macros.fh"

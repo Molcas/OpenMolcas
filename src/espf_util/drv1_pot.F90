@@ -34,6 +34,7 @@ use Sizes_of_Seward, only: S
 use define_af, only: AngTp
 use Symmetry_Info, only: ChOper
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three
 use Definitions, only: wp, iwp, u6

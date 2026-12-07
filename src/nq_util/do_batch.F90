@@ -34,6 +34,11 @@ use nq_Info, only: Dens_a1, Dens_a2, Dens_b1, Dens_b2, Dens_I, Dens_t1, Dens_t2,
                    meta_GGA_type1, meta_GGA_type2, mRad, NASHT, ndc, nOrbt, nPot1, NQ_Direct, Off, On, Packing, T_Y, Tau_I
 use Index_Functions, only: nTri_Elem1
 use DFT_Functionals, only: DFT_FUNCTIONAL
+!#define _ANALYSIS_
+#ifdef _ANALYSIS_
+use BLAS_wrappers, only: idamax_
+#endif
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6, RtoB
@@ -57,7 +62,7 @@ real(kind=wp), allocatable :: MOs(:,:), MOx(:,:), MOy(:,:), MOz(:,:), P2_ontop_d
                               P2MOCubey(:,:), P2MOCubez(:,:), RhoA(:,:), RhoI(:,:), TabAO_Tmp(:)
 ! MOs,MOx,MOy and MOz are for active MOs.
 ! MOas is for all MOs.
-real(kind=wp), external :: Comp_d, Compute_Grad, Compute_Rho, Compute_Tau, DDot_
+real(kind=wp), external :: Comp_d, Compute_Grad, Compute_Rho, Compute_Tau
 
 !                                                                      *
 !***********************************************************************
@@ -149,7 +154,6 @@ else
   Mem(:) = Zero
   ipxyz = 1
 
-!# define _ANALYSIS_
 # ifdef _ANALYSIS_
   Thr = T_Y
   write(u6,*)

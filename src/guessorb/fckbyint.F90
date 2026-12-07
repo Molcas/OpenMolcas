@@ -34,6 +34,7 @@ use GuessOrb_Global, only: wfn_energy, wfn_mocoef, wfn_occnum, wfn_orbene, wfn_t
 use mh5, only: mh5_put_dset
 #endif
 use OneDat, only: sNoNuc, sNoOri
+use BLAS_wrappers, only: dgemm_, dswap_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Half
 use Definitions, only: wp, iwp, u6

@@ -19,32 +19,32 @@ use linalg_mod, only: verify_
 use CI_Input, only: iSpin, nActEl
 use fortran_strings, only: str
 use stdalloc, only: mma_deallocate
-use Constants, only: Zero, Five, Ten
+use Constants, only: Zero, Two, Five, Ten
 use Definitions, only: wp, iwp
 
 implicit none
 private
 
 ! Sometimes no default value on purpose
-integer(kind=iwp) :: totalwalkers, &
-                     Time = 200, &                      ! Default value for time per NECI run
-                     trial_wavefunction = 1000000000, & ! Practically this means no trial_wavefunction by default
-                     nmcyc = 50000, &
-                     pops_trial = 1000, &
-                     stepsshift = 10, &
-                     addtoinitiator = 3, &
-                     semi_stochastic = 1000, &
+integer(kind=iwp) :: addtoinitiator = 3, &
                      highlypopwrite = 50, &
+                     nmcyc = 50000, &
+                     pops_core = 10000, &
+                     pops_trial = 1000, &
+                     semi_stochastic = 1000, &
                      startsinglepart = 10, &
-                     pops_core = 10000
+                     stepsshift = 10, &
+                     Time = 200, &                   ! Default value for time per NECI run
+                     totalwalkers, &
+                     trial_wavefunction = 1000000000 ! Practically this means no trial_wavefunction by default
 character(len=:), allocatable :: definedet
-real(kind=wp) :: proje_changeref = 1.2_wp, &
+real(kind=wp) :: diagshift = Zero, &
                  max_tau = 0.02_wp, &
-                 maxwalkerbloom = 2._wp, &
+                 maxwalkerbloom = Two, &
                  memoryfacpart = Five, &
                  memoryfacspawn = Ten, &     ! Default value for NECI RealSpawnCutOff
+                 proje_changeref = 1.2_wp, &
                  realspawncutoff = 0.3_wp, & ! Default value for NECI diagonal shift value
-                 diagshift = Zero, &
                  shiftdamp = 0.02_wp
 
 type :: t_RDMsampling
@@ -217,62 +217,62 @@ subroutine make_inp(path,readpops,tGUGA,FCIDUMP_name,GAS_spaces,GAS_particles)
 
   contains
 
-    function indent_fmt() result(res)
+  function indent_fmt() result(res)
 
-      character(len=:), allocatable :: res
+    character(len=:), allocatable :: res
 
-      if (indentlevel /= 0) then
-        res = str(indentlevel)//'x, '
-      else
-        res = ''
-      end if
+    if (indentlevel /= 0) then
+      res = str(indentlevel)//'x, '
+    else
+      res = ''
+    end if
 
-    end function indent_fmt
+  end function indent_fmt
 
-    function kw_fmt(value_fmt) result(res)
+  function kw_fmt(value_fmt) result(res)
 
-      character(len=*), intent(in) :: value_fmt
-      character(len=:), allocatable :: res
+    character(len=*), intent(in) :: value_fmt
+    character(len=:), allocatable :: res
 
-      res = '('//indent_fmt()//'A, 1x, '//value_fmt//')'
+    res = '('//indent_fmt()//'A, 1x, '//value_fmt//')'
 
-    end function kw_fmt
+  end function kw_fmt
 
-    function I_fmt() result(res)
+  function I_fmt() result(res)
 
-      character(len=:), allocatable :: res
+    character(len=:), allocatable :: res
 
-      res = kw_fmt('I0')
+    res = kw_fmt('I0')
 
-    end function I_fmt
+  end function I_fmt
 
-    function R_fmt() result(res)
+  function R_fmt() result(res)
 
-      character(len=:), allocatable :: res
+    character(len=:), allocatable :: res
 
-      res = kw_fmt('F0.2')
+    res = kw_fmt('F0.2')
 
-    end function R_fmt
+  end function R_fmt
 
-    function A_fmt() result(res)
+  function A_fmt() result(res)
 
-      character(len=:), allocatable :: res
+    character(len=:), allocatable :: res
 
-      res = kw_fmt('A')
+    res = kw_fmt('A')
 
-    end function A_fmt
+  end function A_fmt
 
-    subroutine indent()
+  subroutine indent()
 
-      indentlevel = indentlevel+indentstep
+    indentlevel = indentlevel+indentstep
 
-    end subroutine indent
+  end subroutine indent
 
-    subroutine dedent()
+  subroutine dedent()
 
-      indentlevel = indentlevel-indentstep
+    indentlevel = indentlevel-indentstep
 
-    end subroutine dedent
+  end subroutine dedent
 
 end subroutine make_inp
 

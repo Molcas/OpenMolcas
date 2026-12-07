@@ -13,6 +13,7 @@
 subroutine PrintQ(rK,qLbl,nq,nQQ,LuIC,rMult)
 
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: ddot_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -25,7 +26,6 @@ logical(kind=iwp) :: Start
 character(len=80) :: Line
 character(len=16) :: filnam
 real(kind=wp), parameter :: Thr = 0.001_wp ! Threshold for printout.
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

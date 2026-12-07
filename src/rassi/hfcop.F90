@@ -29,6 +29,8 @@ use spin_data, only: free_spin_data, get_first_nonzero_GNUC, GNUC_by_nucspin, GN
 use Cntrl, only: Atens_Req, AutoSel_GFac, DEGEN_ETHR, E_HFC_Req, GNuc, GNuc_set, HypF_rms_Req, HypoIso, ICOMP, IFSO, LCSTATES, &
                  LPRPR, MLTPLT, NATens_Calc, NAtoms, NCOUP, NMass_set, NPNMR_Calc, NPROP, NSpin_set, NSTATE, NTP, NucMass, &
                  NucSpin, NucSpin, PNAME, pNMR_req, SDFlip, TMAXP, TMINP
+use BLAS_wrappers, only: dgemm_, dnrm2_, zgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Twelve, Half, cZero, cOne, auTocm, auToHz, auTokJ, c_in_au, gElectron, &
                      kBoltzmann, proton_mass_in_au
@@ -808,7 +810,7 @@ end subroutine print_pNMR_summary
 subroutine print_EPR_summary()
 
   integer(kind=iwp) :: iAtom, iAxis, iCheckVal, iContr
-  real(kind=wp) :: Aiso_tot, conv
+  real(kind=wp) :: Aiso_tot, conv, prvl(5,3)
   character(len=12) :: string_val
   real(kind=wp), allocatable :: checkfile_vals(:)
   character(len=*), parameter :: undef_res = '-/+/-/+/-', unt = '(MHz)'
@@ -851,7 +853,9 @@ subroutine print_EPR_summary()
   do iAtom=1,nAtoms
     if (Atens_Req(iAtom)) then
       iACalc = iACalc+1
-      call assign_hfc_prvl_signs(pr_vals(iACalc,:,:),signs_resolved(iACalc))
+      prvl(:,:) = pr_vals(iACalc,:,:)
+      call assign_hfc_prvl_signs(prvl,signs_resolved(iACalc))
+      pr_vals(iACalc,:,:) = prvl(:,:)
       conv = con_to_MHz*GNuc(iAtom)
       pr_vals(iACalc,:,:) = abs(conv)*pr_vals(iACalc,:,:)
     end if
@@ -922,16 +926,22 @@ end subroutine print_EPR_summary
 
 subroutine to_cmpl_SO_states(h)
 
-  complex(kind=wp), intent(out) :: h(3,NSS,NSS)
+  complex(kind=wp), intent(inout) :: h(3,NSS,NSS)
   integer(kind=iwp) :: u
-  complex(kind=wp), allocatable :: tmp_matr(:,:)
+  complex(kind=wp), allocatable :: h_u(:,:), tmp_matr(:,:)
 
+  ! h(u,:,:) is not contiguous; copy it so that zgemm gets contiguous
+  ! arrays (without the copy the compiler creates array temporaries)
+  call mma_allocate(h_u,NSS,NSS,Label='h_u')
   call mma_allocate(tmp_matr,NSS,NSS)
   tmp_matr(:,:) = cZero
   do u=1,3
-    call zgemm_('n','n',NSS,NSS,NSS,cOne,h(u,:,:),NSS,USO,NSS,cZero,tmp_matr,NSS)
-    call zgemm_('c','n',NSS,NSS,NSS,cOne,USO,NSS,tmp_matr,NSS,cZero,h(u,:,:),NSS)
+    h_u(:,:) = h(u,:,:)
+    call zgemm_('n','n',NSS,NSS,NSS,cOne,h_u,NSS,USO,NSS,cZero,tmp_matr,NSS)
+    call zgemm_('c','n',NSS,NSS,NSS,cOne,USO,NSS,tmp_matr,NSS,cZero,h_u,NSS)
+    h(u,:,:) = h_u(:,:)
   end do
+  call mma_deallocate(h_u)
   call mma_deallocate(tmp_matr)
 
 end subroutine to_cmpl_SO_states
@@ -1202,7 +1212,6 @@ subroutine transf_prin_axes(A,X,a_prin,a_lab)
   real(kind=wp), intent(out) :: a_prin(3,5), a_lab(3,3,5)
   integer(kind=iwp) :: iAxis, iContr
   real(kind=wp) :: A_pf(3,3), fnorm_diag, fnorm_off_diag, sqrtD(3,3), tmpmat(3,3)
-  real(kind=wp), external :: dnrm2_
 
   ! VARIABLE DESCRIPTION:
   !   fnorm_diag:       Frobenius norm of diag(A_pf)

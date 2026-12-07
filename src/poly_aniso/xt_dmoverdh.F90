@@ -51,6 +51,7 @@ subroutine XT_dMoverdH(exch,nLoc,nCenter,nneq,neqv,neq,nss,nexch,nTempMagn,nT,NM
 ! standard deviation data:
 !  dev
 
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three, Ten, mBohr, rNAVO
 use Definitions, only: wp, iwp, u6, RtoB
@@ -81,7 +82,7 @@ integer(kind=iwp) :: l
 #  define _DBG_ .false.
 #endif
 logical(kind=iwp), parameter :: DBG = _DBG_
-real(kind=wp), external :: dev, dnrm2_
+real(kind=wp), external :: dev
 
 #ifndef _DEBUGPRINT_
 #include "macros.fh"

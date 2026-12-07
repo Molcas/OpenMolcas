@@ -18,6 +18,7 @@ use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Fock_Builder, only: Fock_Build_JK_Spin, Fock_ChoLK, Fock_Opt
 use SpinAV, only: Do_SpinAV, DSC
 use InfSCF, only: dmpk, E_nondyn, Erest_xc, KSDFT, nBas, nBB, nScreen, nSym
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -30,7 +31,7 @@ integer(kind=iwp) :: i, iOff, ipDai, ipDbi, iRC, nIorb(8,2)
 real(kind=wp) :: E2act(1), FactXI
 type(DSBA_Type) :: FLT(2), PLT(2), POrb(2)
 real(kind=wp), allocatable :: Dm(:,:)
-real(kind=wp), external :: DDot_, Get_ExFac
+real(kind=wp), external :: Get_ExFac
 
 if (DFTX) then
   FactXI = Get_ExFac(KSDFT)-One ! note this trick

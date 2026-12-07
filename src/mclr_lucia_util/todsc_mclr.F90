@@ -13,6 +13,7 @@ subroutine TODSC_MCLR(A,NDIM,MBLOCK,IFIL)
 ! TRANSFER ARRAY DOUBLE PRECISION  A(LENGTH NDIM) TO DISCFIL IFIL IN
 ! RECORDS WITH LENGTH NBLOCK.
 
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -21,7 +22,6 @@ integer(kind=iwp), intent(in) :: NDIM, MBLOCK, IFIL
 real(kind=wp), intent(in) :: A(NDIM)
 integer(kind=iwp) :: I, IDUM(1), IMZERO, ISTOP, MMBLOCK, NBACK, NBLOCK, NLABEL, NTRANS, START
 real(kind=wp) :: XNORM
-real(kind=wp), external :: ddot_
 integer(kind=iwp), parameter :: ICRAY = 1, IPACK = 1
 
 !write(u6,*) ' entering TODSC'
@@ -71,7 +71,5 @@ if ((ICRAY == 0) .and. (MBLOCK < 0) .and. (NDIM > 0)) then
 end if
 
 !write(u6,*) ' leaving TODSC'
-
-return
 
 end subroutine TODSC_MCLR

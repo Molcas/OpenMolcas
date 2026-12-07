@@ -21,6 +21,7 @@ use nq_Grid, only: GradRho, Lapl, Rho, Tau
 use nq_info, only: Lapl_a1, Lapl_a2, Lapl_b1, Lapl_b2, Tau_a1, Tau_a2, Tau_b1, Tau_b2
 use nq_pdft, only: dZdR, fta, ftb, ftc, LaplAB, lft, lGGA, lmGGA1, lmGGA2, OneMZ, OnePZ, Pass1, Pass2, Pass3, RatioA, RhoAB, &
                    TauAB, ThrsFT, ThrsNT, ThrsOMR, ThrsRho, ZetaA
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Five, Six, Eight, Twelve, Half
 use Definitions, only: wp, iwp
@@ -36,7 +37,6 @@ real(kind=wp) :: Diff1, GraddZdR, GradRatio, GradRatioX, GradRatioY, GradRatioZ,
 real(kind=wp), allocatable :: dRatio(:,:), dRhodx(:), dRhody(:), dRhodz(:), dZeta(:,:), ftx23(:), fty23(:), ftz23(:), &
                               GradRhoAB(:,:), GradRhoX(:,:), GradRhoY(:,:), GradRhoZ(:,:), GradTauAB(:,:), RatioX(:), RatioY(:), &
                               RatioZ(:), tanhrx(:), tanhry(:), tanhrz(:)
-real(kind=wp), external :: DDot_
 ! PassX
 ! Pass1. Total density is greater than thresRho
 ! Pass2. Do translation

@@ -15,6 +15,7 @@
 subroutine str2vb2_cvb(bikcof,cvb,cvbdet,iway,idetvb,i2s,nS,nalf1,nMs,absym,ndetvb,nvb,kbasis,nel,nconfion)
 
 use casvb_global, only: ifnss1, ifnss2, ikcoff, ndetvbs
+use BLAS_wrappers, only: daxpy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp

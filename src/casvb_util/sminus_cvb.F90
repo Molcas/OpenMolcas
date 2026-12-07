@@ -14,6 +14,7 @@
 
 subroutine sminus_cvb(bikfrom,bikto,nel,nalffrom,nalfto,nvec)
 
+use BLAS_wrappers, only: dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
@@ -26,7 +27,6 @@ integer(kind=iwp), intent(in) :: nel, nalffrom, nalfto, nvec
 integer(kind=iwp) :: ialffrom, ialfto, ivec, ndetfrom, ndetto
 real(kind=wp) :: cnrmfrom, cnrmto
 real(kind=wp), allocatable :: b4(:,:), b5(:,:)
-real(kind=wp), external :: dnrm2_
 
 call asc2ab_cvb(bikfrom,nvec,nel,nalffrom)
 

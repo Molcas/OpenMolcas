@@ -22,7 +22,8 @@ subroutine Localise_Iterative(irc,Model,Functional)
 !            Boys                [MODEL='BOYS']
 !            Edmiston-Ruedenberg [MODEL='EDMI']
 
-use Localisation_globals, only: ChargeType, ChoStart, CMO, nBas, nFro, nOrb2Loc, nSym, OptMeth, ScrFac, ThrGrad, ThrRot, Thrs
+use Localisation_globals, only: ChargeType, ChoStart, CMO, LocVVHV, LocVVO, nBas, nFro, nOrb2Loc, nSym, OptMeth, ScrFac, ThrGrad, &
+                                ThrRot, Thrs
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
@@ -96,6 +97,14 @@ select case (myModel)
         write(u6,'(1X,A)') 'Framework for PMLoc  : Mulliken charges'
       case (2)
         write(u6,'(1X,A)') 'Framework for PMLoc  : Lowdin charges'
+      case (3)
+        if (LocVVHV) then
+          write(u6,'(1X,A)') 'Framework for PMLoc  : IAO charges (valence virtuals of VV-HV)'
+        else if (LocVVO) then
+          write(u6,'(1X,A)') 'Framework for PMLoc  : IAO charges (localized intrinsic valence virtual orbitals)'
+        else
+          write(u6,'(1X,A)') 'Framework for PMLoc  : IAO charges (intrinsic bond orbitals)'
+        end if
     end select
     !end if
     call PipekMezey(Functional,CMO,nBas,nOrb2Loc,nFro,nSym,Converged)

@@ -13,7 +13,8 @@
 
 module mcpdft_input
 
-use ontop_functional, only: OTFNAL_t
+use ontop_functional, only: get_base, OTFNAL_t
+use UnixInfo, only: SuperName
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -52,7 +53,6 @@ subroutine parse_input()
 
   use spool, only: Close_LuSpool, Spoolinp
   use text_file, only: next_non_comment
-  use unixinfo, only: supername
   use KSDFT_Info, only: CoefR, CoefX
 # ifdef _HDF5_
   use mh5, only: mh5_is_hdf5
@@ -143,7 +143,7 @@ subroutine parse_input()
         read(buffer,*,iostat=ierror) mcpdft_options%rfroot
         if (ierror /= 0) call IOError(buffer)
 
-      case ('NAC ')
+      case ('NAC')
         mcpdft_options%nac = .true.
         if (.not. next_non_comment(lu_input,buffer)) call EOFError(buffer)
         read(buffer,*,iostat=ierror) mcpdft_options%nac_states(1),mcpdft_options%nac_states(2)
@@ -163,7 +163,7 @@ subroutine parse_input()
         if (ierror /= 0) call IOError(buffer)
 
         ! Done with reading input
-      case ('END ')
+      case ('END')
         exit
 
       case default
@@ -189,7 +189,6 @@ end subroutine parse_input
 subroutine verify_input()
 
   use Functionals, only: Get_Func_Type
-  use ontop_functional, only: get_base
   use nq_Info, only: meta_GGA_Type1
   use Fock_util_global, only: DoCholesky
 
@@ -200,8 +199,8 @@ subroutine verify_input()
     if (.not. file_exists) then
       call WarningMessage(2,'No H0_Rotate.txt found')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MSPDFT specified but rotated      '
-      write(u6,*) ' Hamiltonian file not found!       '
+      write(u6,*) ' MSPDFT specified but rotated'
+      write(u6,*) ' Hamiltonian file not found!'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -210,7 +209,7 @@ subroutine verify_input()
   if (mcpdft_options%lpdft .and. (.not. mcpdft_options%mspdft)) then
     call WarningMessage(2,'LPDF keyword requires MSPDFT.')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' LPDF requires the MSPD keyword    '
+    write(u6,*) ' LPDF requires the MSPD keyword'
     write(u6,*) ' **********************************'
     call Quit_OnUserError()
   end if
@@ -228,8 +227,8 @@ subroutine verify_input()
   if (mcpdft_options%rlxroot < 1) then
     call WarningMessage(2,'Invalid RLXRoot specified')
     write(u6,*) ' ************* ERROR **************'
-    write(u6,*) ' RLXRoot keyword must specify a    '
-    write(u6,*) ' valid RASSCF root                 '
+    write(u6,*) ' RLXRoot keyword must specify a'
+    write(u6,*) ' valid RASSCF root'
     write(u6,*) ' **********************************'
     call Quit_OnUserError()
   end if
@@ -238,24 +237,24 @@ subroutine verify_input()
     if (mcpdft_options%otfnal%is_hybrid()) then
       call WarningMessage(2,'Hybrid MS-PDFT gradients not implemented')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MS-PDFT gradients are not         '
-      write(u6,*) ' implemented LAMBDA keyword        '
+      write(u6,*) ' MS-PDFT gradients are not'
+      write(u6,*) ' implemented LAMBDA keyword'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (DoCholesky) then
       call WarningMessage(2,'MS-PDFT gradients with density fitting not implemented')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MS-PDFT gradients are not         '
-      write(u6,*) ' implemented with density fitting  '
+      write(u6,*) ' MS-PDFT gradients are not'
+      write(u6,*) ' implemented with density fitting'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (mcpdft_options%rfpert) then
       call WarningMessage(2,'MC-PDFT gradients with a reaction field not supported')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MC-PDFT gradients are not         '
-      write(u6,*) ' implemented with a reaction field '
+      write(u6,*) ' MC-PDFT gradients are not'
+      write(u6,*) ' implemented with a reaction field'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -265,8 +264,8 @@ subroutine verify_input()
     if (mcpdft_options%mspdft .and. (.not. mcpdft_options%lpdft)) then
       call WarningMessage(2,'MS-PDFT with a reaction field not supported')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MS-PDFT except L-PDFT is not      '
-      write(u6,*) ' implemented with a reaction field '
+      write(u6,*) ' MS-PDFT except L-PDFT is not'
+      write(u6,*) ' implemented with a reaction field'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -276,16 +275,16 @@ subroutine verify_input()
     if (.not. (mcpdft_options%mspdft .and. mcpdft_options%lpdft)) then
       call WarningMessage(2,'NONEQ is only available for L-PDFT')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' NONEQ requires the MSPD and LPDF  '
-      write(u6,*) ' keywords                          '
+      write(u6,*) ' NONEQ requires the MSPD and LPDF'
+      write(u6,*) ' keywords'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (mcpdft_options%rfpert) then
       call WarningMessage(2,'NONEQ cannot be combined with RFPERT')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' With RFPERT the reaction field is '
-      write(u6,*) ' fixed. NONEQ has no meaning here  '
+      write(u6,*) ' With RFPERT the reaction field is'
+      write(u6,*) ' fixed. NONEQ has no meaning here'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -295,24 +294,24 @@ subroutine verify_input()
     if (mcpdft_options%rfroot < 0) then
       call WarningMessage(2,'Invalid RFROOT specified')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' RFROOT must be a positive state   '
-      write(u6,*) ' number                            '
+      write(u6,*) ' RFROOT must be a positive state'
+      write(u6,*) ' number'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (.not. (mcpdft_options%mspdft .and. mcpdft_options%lpdft)) then
       call WarningMessage(2,'RFROOT is only available for L-PDFT')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' RFROOT requires the MSPD and LPDF '
-      write(u6,*) ' keywords                          '
+      write(u6,*) ' RFROOT requires the MSPD and LPDF'
+      write(u6,*) ' keywords'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (mcpdft_options%rfpert) then
       call WarningMessage(2,'RFROOT cannot be combined with RFPERT')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' With RFPERT the reaction field is '
-      write(u6,*) ' fixed. RFROOT has no meaning here '
+      write(u6,*) ' With RFPERT the reaction field is'
+      write(u6,*) ' fixed. RFROOT has no meaning here'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -322,23 +321,23 @@ subroutine verify_input()
     if (Get_Func_Type(get_base(mcpdft_options%otfnal%otxc)) == meta_GGA_Type1) then
       call WarningMessage(2,'NACs with translated meta-GGA not implemented')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' NACs are not implemented          '
-      write(u6,*) ' with meta-GGA on-top functionals  '
+      write(u6,*) ' NACs are not implemented'
+      write(u6,*) ' with meta-GGA on-top functionals'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (.not. mcpdft_options%mspdft) then
       call WarningMessage(2,'NACs implemented only for MS-PDFT')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' NACs are only implemented         '
-      write(u6,*) ' for Multistate PDFT               '
+      write(u6,*) ' NACs are only implemented'
+      write(u6,*) ' for Multistate PDFT'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (.not. mcpdft_options%grad) then
       call WarningMessage(2,'NACs implemented with GRAD keyword')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' NACs require the GRAD Keywords    '
+      write(u6,*) ' NACs require the GRAD Keywords'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -347,22 +346,22 @@ subroutine verify_input()
     if (.not. mcpdft_options%mspdft) then
       call WarningMessage(2,'NACs implemented only for MS-PDFT')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MECI are only implemented         '
-      write(u6,*) ' for Multistate PDFT               '
+      write(u6,*) ' MECI are only implemented'
+      write(u6,*) ' for Multistate PDFT'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (.not. mcpdft_options%grad) then
       call WarningMessage(2,'NACs implemented with GRAD keyword')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MECI require the GRAD Keywords    '
+      write(u6,*) ' MECI require the GRAD Keywords'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
     if (.not. mcpdft_options%nac) then
       call WarningMessage(2,'MECI requires NAC keyword')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' MECI require the NAC Keywords     '
+      write(u6,*) ' MECI require the NAC Keywords'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -372,7 +371,7 @@ subroutine verify_input()
     if (.not. mcpdft_options%is_hdf5_wfn) then
       call WarningMessage(2,'FILE requires hdf5 file')
       write(u6,*) ' ************* ERROR **************'
-      write(u6,*) ' FILE keyword only works with hdf5 '
+      write(u6,*) ' FILE keyword only works with hdf5'
       write(u6,*) ' **********************************'
       call Quit_OnUserError()
     end if
@@ -391,8 +390,6 @@ end subroutine verify_input
 !>
 !> @param[in] grad whether analytical potential terms were requested to be computed in input
 function decide_on_grad(grad)
-
-  use UnixInfo, only: SuperName
 
   logical(kind=iwp) :: decide_on_grad
   logical(kind=iwp), intent(in) :: grad
@@ -435,7 +432,6 @@ end subroutine IOError
 
 subroutine FileLocatingError(buffer,filename)
 
-  implicit none
   character(len=*), intent(in) :: buffer, filename
 
   call WarningMessage(2,'Error in locating file '//filename)

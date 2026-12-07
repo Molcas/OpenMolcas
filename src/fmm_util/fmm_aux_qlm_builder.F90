@@ -11,11 +11,15 @@
 
 module fmm_aux_qlm_builder
 
-use fmm_global_paras, only: INTK, REALK, LUPRI, scheme_paras, raw_mm_data, USE_RAW_QLM, USE_T_SYM_QLM
+use fmm_global_paras, only: raw_mm_data, scheme_paras, USE_RAW_QLM, USE_T_SYM_QLM
+use fmm_qlm_utils, only: fmm_assign_batches, fmm_factor_in_dens, fmm_get_T_sym_qlm, fmm_pack_raw_moments, fmm_pack_raw_parameters, &
+                         fmm_renormalise_qlm, fmm_sort_paras_wrt_centre
 use fmm_utils, only: fmm_quit
+use Definitions, only: wp, iwp, u6
+
 implicit none
 private
-! Public procedures
+
 public :: fmm_get_aux_qlm
 
 contains
@@ -24,10 +28,7 @@ contains
 
 subroutine fmm_get_aux_qlm(scheme,LHS_mms,RHS_mms)
 
-  use fmm_qlm_utils, only: fmm_renormalise_qlm
-
-  implicit none
-  type(scheme_paras), intent(in)   :: scheme
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: LHS_mms, RHS_mms
 
   ! We use the SCALED solid harmonic formulation throughout
@@ -52,18 +53,15 @@ end subroutine fmm_get_aux_qlm
 
 subroutine sort_centres_and_assign_batches(scheme,LHS,RHS)
 
-  use fmm_qlm_utils, only: fmm_sort_paras_wrt_centre, fmm_assign_batches
-
-  implicit none
-  type(scheme_paras), intent(in)   :: scheme
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: LHS, RHS
 
   if (scheme%pack_LHS) then
-    call fmm_sort_paras_wrt_centre(1_INTK,LHS%paras)
+    call fmm_sort_paras_wrt_centre(1,LHS%paras)
     call fmm_assign_batches(LHS%paras)
   end if
   if (scheme%pack_RHS) then
-    call fmm_sort_paras_wrt_centre(1_INTK,RHS%paras)
+    call fmm_sort_paras_wrt_centre(1,RHS%paras)
     call fmm_assign_batches(RHS%paras)
   end if
 
@@ -73,17 +71,12 @@ end subroutine sort_centres_and_assign_batches
 
 subroutine get_LHS_data(scheme,LHS)
 
-  use fmm_qlm_utils, only: fmm_factor_in_dens, fmm_pack_raw_parameters
-
-  implicit none
-  type(scheme_paras), intent(in)   :: scheme
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: LHS
-  integer(INTK) :: i, ndim, qlm_dim, alloc_error
+  integer(kind=iwp) :: alloc_error, i, ndim, qlm_dim
 
   ! Get LHS parameters from raw data
-  if (scheme%pack_LHS) then
-    call fmm_pack_raw_parameters(LHS)
-  end if
+  if (scheme%pack_LHS) call fmm_pack_raw_parameters(LHS)
 
   ! Sync (packed)parameters:(packed)moments mappings
   do i=1,size(LHS%paras)
@@ -96,9 +89,9 @@ subroutine get_LHS_data(scheme,LHS)
       ! Note that dimensions of paras and qlm,2 may be different
       qlm_dim = size(LHS%qlm,2)
       ndim = size(LHS%qlm,1)
-      write(LUPRI,*) 'LHS%qlm_T: Attempting to allocate',max(1,qlm_dim*ndim*8/1000000),'MB of memory...'
+      write(u6,*) 'LHS%qlm_T: Attempting to allocate',max(1,qlm_dim*ndim*8/1000000),'MB of memory...'
       allocate(LHS%qlm_T(ndim,qlm_dim),stat=alloc_error)
-      if (alloc_error /= 0) write(LUPRI,*) '... Failed!'
+      if (alloc_error /= 0) write(u6,*) '... Failed!'
       LHS%qlm_T(:,:) = LHS%qlm(:,:)
     case default
       call fmm_quit('cannot reconcile LHS_mm_type')
@@ -117,16 +110,11 @@ end subroutine get_LHS_data
 
 subroutine get_RHS_data(scheme,RHS)
 
-  use fmm_qlm_utils, only: fmm_get_T_sym_qlm, &
-                           fmm_pack_raw_moments, &
-                           fmm_factor_in_dens
-
-  implicit none
-  type(scheme_paras), intent(in)   :: scheme
+  type(scheme_paras), intent(in) :: scheme
   type(raw_mm_data), intent(inout) :: RHS
-  integer(INTK) :: LMAX, i, qlm_dim, ndim, alloc_error
-  logical :: dens
-  real(REALK) :: thr
+  integer(kind=iwp) :: alloc_error, i, LMAX, ndim, qlm_dim
+  real(kind=wp) :: thr
+  logical(kind=iwp) :: dens
 
   LMAX = scheme%raw_LMAX
 
@@ -142,9 +130,9 @@ subroutine get_RHS_data(scheme,RHS)
 
   ndim = (1+LMAX)**2
   qlm_dim = size(RHS%qlm,2)
-  write(LUPRI,*) 'RHS%qlm_W: Attempting to allocate',max(1,qlm_dim*ndim*8/1000000),'MB of memory...'
-  allocate(RHS%qlm_W(ndim,qlm_dim),staT=alloc_error)
-  if (alloc_error /= 0) write(LUPRI,*) '... Failed!'
+  write(u6,*) 'RHS%qlm_W: Attempting to allocate',max(1,qlm_dim*ndim*8/1000000),'MB of memory...'
+  allocate(RHS%qlm_W(ndim,qlm_dim),stat=alloc_error)
+  if (alloc_error /= 0) write(u6,*) '... Failed!'
   RHS%qlm_W(:,:) = RHS%qlm(:,:)
 
   if (.not. scheme%pack_RHS) then

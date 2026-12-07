@@ -16,6 +16,7 @@
 subroutine check_commutation(n,moment,dbg)
 ! valid for S, L, J in spin-orbit basis
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6

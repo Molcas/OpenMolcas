@@ -34,6 +34,7 @@ use PCM_arrays, only: PCM_SQ, PCMTess
 use Center_Info, only: dc
 use rctfld_module, only: nTS
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp, u6
 

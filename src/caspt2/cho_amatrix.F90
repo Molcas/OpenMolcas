@@ -22,6 +22,7 @@ use CHOVEC_IO, only: NVLOC_CHOBATCH
 use Cholesky_Vectors, only: Get_Cholesky_Vectors
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nBtch, nBtches, nIsh, nOrb, nOSqT, nSsh, nSym
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -166,7 +167,6 @@ subroutine Accum(bBlock,kBlock,bBuf,nbBuf,kBuf,nkBuf,IB,IK)
                        PQSYM, TUSYM
   logical(kind=iwp) :: diag
   real(kind=wp), pointer, contiguous :: INT2(:,:)
-  real(kind=wp), external :: dDot_
 
   ! NB,NK = number of orbitals in bra/ket (not including NA factor)
   ! bOff,kOff = offset or starting orbital in bra/ket

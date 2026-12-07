@@ -65,6 +65,7 @@ subroutine RASSG4(C,S,CB,SB,C2,ICOCOC,ISOCOC,ICSM,ISSM,ICBLTP,ISBLTP,NSSOA,NSSOB
 ! A triplet two-electron operator is defined as (E(aa)+E(bb))(E(aa)-E(bb))
 
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -91,7 +92,6 @@ integer(kind=iwp) :: DUM(1), I1ASM, I1BSM, I1TA, I1TB, IASM, IATP, IBSM, IBTP, I
                      LBLK, LBSM(4), LBTP(4), LCOL, LLASM, LLATP, LLBSM, LLBTP, LROW, LSBLK, LSGN(5), LTRP(5), NCBLK, NCCMBC, &
                      NCCMBE, NIA, NIB, NJA, NJB, NLLA, NLLB, NONEWC, NONEWS, NPERM, NSBLK, NSCMBC, NSCMBE
 real(kind=wp) :: PL, XNORM2
-real(kind=wp), external :: DDot_
 
 PL = Zero
 ! ================================

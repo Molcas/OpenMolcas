@@ -12,6 +12,7 @@
 subroutine XDR_dmatsqrt(a,n)
 ! Compute the inverse square root of a real symmetric matrix : A**(-1/2)
 
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp

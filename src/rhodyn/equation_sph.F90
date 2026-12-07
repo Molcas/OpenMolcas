@@ -25,6 +25,7 @@ subroutine equation_sph(time,rhot,res)
 use rhodyn_data, only: d, flag_pulse, hamiltonian, hamiltoniant, ipglob, k_max, k_ranks, len_sph, lroots, mirr, n, q_max, q_proj, &
                        Y1, Y2
 use rhodyn_utils, only: get_kq_order
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne, Onei
 use Definitions, only: wp, iwp, u6

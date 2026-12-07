@@ -11,8 +11,8 @@
 
 subroutine Set_Basis_Mode(Label)
 
-use BasisMode, only: All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, Valence_Mode, With_Auxiliary_Mode, &
-                     With_Fragment_Mode
+use BasisMode, only: ABS_Mode, All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, Valence_Mode, With_ABS_Mode, &
+                     With_Auxiliary_Mode, With_Fragment_Mode
 
 implicit none
 character(len=*), intent(in) :: Label
@@ -35,6 +35,10 @@ select case (Lbl)
     Basis_Mode = With_Fragment_Mode
   case ('ALL')
     Basis_Mode = All_Mode
+  case ('ABS')
+    Basis_Mode = ABS_Mode
+  case ('WITHABS')
+    Basis_Mode = With_ABS_Mode
   case default
     call WarningMessage(2,'Set_Basis_Mode: illegal mode, Label='//Lbl)
     call Abend()

@@ -25,7 +25,9 @@ use Orbital_Spaces, only: nAsh
 use caspt2_module, only: nBas, nBasT, nBSqT, nBtch, nBtches, nBTri, nFro, nFroT, nInaBx, nIsh, nSecBx, nSsh, nSym, RHSDirect
 #ifdef _DEBUGPRINT_
 use caspt2_module, only: PotNuc
+use BLAS_wrappers, only: ddot_
 #endif
+use BLAS_wrappers, only: dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -46,7 +48,6 @@ real(kind=wp), allocatable :: BUFFY(:), CHSPC(:), CNAT(:), DA(:), DA_RED(:), DFI
                               FTSPC(:), HTSPC(:), OCC(:), VEC(:)
 #ifdef _DEBUGPRINT_
 real(kind=wp) :: ECORE, ECORE1, ECORE2
-real(kind=wp), external :: DDOT_
 #endif
 #include "warnings.h"
 

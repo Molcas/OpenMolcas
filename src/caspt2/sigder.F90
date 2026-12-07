@@ -21,7 +21,7 @@ subroutine SIGDER(IVEC,JVEC,SCAL)
 
 use Index_Functions, only: nTri_Elem
 use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
-use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_GSum, Cpl_N1, Cpl_Read_Vec, Cpl_Spec1
+use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Read_Vec, Cpl_Spec1
 use EQSOLV, only: Cpl_Code
 #if defined(_MOLCAS_MPP_) && defined(_GA_)
 use Para_Info, only: Is_Real_Par
@@ -32,6 +32,7 @@ use caspt2_global, only: do_lindep, FIFA, idSCMat, idSDMat, LISTS, LUSTD
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: CPUSGM, nASup, nCases, nInDep, nIsh, nOrb, nSsh, nSym, TIOSGM
 use Vec_Backup, only: BackupVecs
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -214,7 +215,7 @@ do ILOOP=1,NLOOP
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGM2 <- CX, and SGM1 <- CX  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,1,NIS2,LISTS,size(LISTS))
 
           if ((ICASE2 == 12) .or. (ICASE2 == 13)) then
             call RHS_FREE(lg_CX)
@@ -225,7 +226,7 @@ do ILOOP=1,NLOOP
       end do
 
       !-SVC: sum the replicate arrays:
-      call Cpl_GSum(SGM2,NSGM2)
+      if (NSGM2 > 0) call GADGOP(SGM2,NSGM2,'+')
 
       if (NSGM1 > 0) call GADGOP(SGM1,NSGM1,'+')
 
@@ -322,12 +323,12 @@ do ILOOP=1,NLOOP
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGMX <- D2, and SGMX <- D1  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,1,NIS2,LISTS,size(LISTS))
           !if (iCase2 <= 11) then
           !end if
 
           if ((ICASE2 /= 12) .and. (ICASE2 /= 13)) then
-            call Cpl_GSum(GA_Arrays(LSGMX)%A,NSGMX)
+            call GADGOP(GA_Arrays(LSGMX)%A,NSGMX,'+')
             !call RHS_ALLO(NAS2,NIS2,lg_SGMX)
             !call RHS_READ(NAS2,NIS2,lg_SGMX,ICASE2,ISYM2,JVEC)
             !call RHS_ADD(NAS2,NIS2,lg_SGMX,GA_Array(LSGMX)%A)

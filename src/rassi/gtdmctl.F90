@@ -18,16 +18,17 @@ use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
                         RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
-                        RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis
-use CI_Lib, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
-use CI_Lib_States, only: CI_CITRA, CI_Free_State, CI_Print_Graph, CI_Space_Free
+                        RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, &
+                        RASSI_CI_Tra_Lib, RASSI_CI_Transform
+use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
+use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
-use CI_Input, only: NRS1, NRS1T, NRS2, NRS2T, NRS3, NRS3T
+use CI_Input, only: NRS1, NRS2, NRS3
 use rasscf_global, only: DoDMRG
 use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
 use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
-use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, REST1, REST2, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
+use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
 use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, &
                  ISTAT, iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, &
                  NSTAT, NSTATE, PRCI, QDPT2EV, QDPT2SC, RASTYP, SAVEDENS, SECOND_TIME, sonatnstate, TDYS
@@ -39,6 +40,7 @@ use qcmaquis_info, only: qcm_prefixes
 use qcmaquis_interface_cfg, only: dmrg_external
 use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_overlap
 use qcmaquis_interface_utility_routines, only: pretty_print_util
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, auToEV
 use Definitions, only: wp, iwp, u6
@@ -47,12 +49,10 @@ implicit none
 real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), OVLP(NSTATE,NSTATE), DYSAMPS(NSTATE,NSTATE)
 integer(kind=iwp), intent(in) :: JOB1, JOB2, NZ
 integer(kind=iwp), intent(inout) :: IDISK
-integer(kind=iwp) :: AUGSPIN, DCHIJ, I, IAD, IE1, IE1MN, IE1MX, IE2, IE2MN, IE2MX, IE3, IE3MN, IE3MX, IEMPTY, IERR, IFORM, IGO, &
-                     IJ, IO, IOP1, IOP2, IOP3, IOPT, IRC, ISOIND, ISORB, ISPART, IST, ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, &
-                     J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MAXOP, MINOP, MPLET1, MPLET2, MSPROJ1, MSPROJ2, &
-                     nActE1, NACTE2, NASHES(8), NASORB, NASPRT, NCONF2, NDCHSM, NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, &
-                     NELE32, NGAS, NGASLIM(2,10), NGASORB(100), NGL11, NGL12, NGL13, NGL21, NGL22, NGL23, NHOL11, NHOL12, NI, NJ, &
-                     NL, NO, NPART, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD
+integer(kind=iwp) :: AUGSPIN, DCHIJ, I, IAD, IEMPTY, IERR, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, ISTATE, ISUM, ISY, &
+                     ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPLET1, MPLET2, MSPROJ1, &
+                     MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, NCONF2, NDCHSM, NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, &
+                     NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD, Tra_Lib
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, &
                  Norm_fac, OVERLAP_RASSI, SIJ
 logical(kind=iwp) :: Chk_CI_Lib, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, Need_SD, TRORB, &
@@ -64,13 +64,12 @@ real(kind=wp), pointer :: DET1(:), DET2(:)
 real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), &
                               detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DYSZZ(:), FMO(:), &
                               mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), mixed_1p_wtdm(:,:,:), RT2M(:), &
-                              RT2MAB(:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), TRA1(:), TRA2(:), TRAD(:), &
-                              TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
+                              RT2MAB(:), SpinG(:,:,:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), TRA1(:), &
+                              TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: DDot_
 
 #define _TIME_GTDM
 #ifdef _TIME_GTDM_
@@ -228,6 +227,7 @@ if (IF11) then
   call mma_allocate(TRAD,nTRAD+1,Label='TRAD')
   call mma_allocate(TRASD,nTRAD+1,Label='TRASD')
   call mma_allocate(WERD,nTRAD+1,Label='WERD')
+  call mma_allocate(SpinG,NASHT,NASHT,4,Label='SpinG')
 end if
 if (IF22) then
   call mma_allocate(TDM2,nTDM2,Label='TDM2')
@@ -395,90 +395,10 @@ else
 end if
 call mma_allocate(CI1,NCONF1,Label='CI1')
 
-! Still JOB1, define structures ('tables') pertinent to JOB1
-! These are at:
-! REST1
-! CNFTAB1
-! FSBTAB1
-! SPNTAB1
-
-NPART = 3
-NGAS = NPART
-do ISYM=1,nIrrep
-  NGASORB(1:nIrrep) = NRS1(1:nIrrep)
-  NGASORB(nIrrep+1:2*nIrrep) = NRS2(1:nIrrep)
-  NGASORB(2*nIrrep+1:3*nIrrep) = NRS3(1:nIrrep)
-end do
-
-!PAM2008: The old MAXOP was far too generous:
-!MAXOP = NASHT
-!PAM2008: MAXOP is determined by RAS restrictions:
-! Preliminary ranges of nr of electrons:
-IE1MN = max(0,2*NRS1T-NHOL11)
-IE1MX = 2*NRS1T
-IE3MN = max(0,NACTE1-IE1MX-2*NRS2T)
-IE3MX = min(2*NRS3T,NELE31)
-IE2MN = max(0,NACTE1-IE1MX-IE3MX)
-IE2MX = min(2*NRS2T,NACTE1-IE1MN-IE3MN)
-! Preliminary NGASLIM:
-NGL11 = IE1MX
-NGL21 = IE1MN
-NGL12 = IE2MX
-NGL22 = IE2MN
-NGL13 = IE3MX
-NGL23 = IE3MN
-! Start with MAXOP=0, then increase:
-MAXOP = 0
-! Loop over possible ranges:
-do IE1=IE1MN,IE1MX
-  IOP1 = min(IE1,(2*NRS1T-IE1))
-  if (IOP1 >= 0) then
-    do IE3=IE3MN,IE3MX
-      IOP3 = min(IE3,(2*NRS3T-IE3))
-      if (IOP3 >= 0) then
-        IE2 = NACTE1-IE1-IE3
-        IOP2 = min(IE2,(2*NRS2T-IE2))
-        if (IOP2 >= 0) then
-          ! Actually possible combination:
-          MAXOP = max(MAXOP,IOP1+IOP2+IOP3)
-          NGL11 = min(NGL11,IE1)
-          NGL21 = max(NGL21,IE1)
-          NGL12 = min(NGL12,IE2)
-          NGL22 = max(NGL22,IE2)
-          NGL13 = min(NGL13,IE3)
-          NGL23 = max(NGL23,IE3)
-        end if
-      end if
-    end do
-  end if
-end do
-NGASLIM(1,1) = NGL11
-NGASLIM(2,1) = NGL21
-NGASLIM(1,2) = NGL12
-NGASLIM(2,2) = NGL22
-NGASLIM(1,3) = NGL13
-NGASLIM(2,3) = NGL23
-
+! Still JOB1, define the determinant structures ('tables') of JOB1
 if (.not. doDMRG) then
-  IFORM = 1
-  MINOP = 0
-  call NEWGASTAB(nIrrep,NGAS,NGASORB,NGASLIM,1)
-  if (IPGLOB >= 4) call PRGASTAB(REST1)
-
-  ! At present, we will only annihilate, at most 2 electrons will
-  ! be removed. This limits the possible MAXOP:
-  MAXOP = min(MAXOP+1,NACTE1,NASHT)
-  call NEWCNFTAB(NACTE1,NASHT,MINOP,MAXOP,LSYM1,NGAS,NGASORB,NGASLIM,IFORM,1)
-  if (IPGLOB >= 4) call PRCNFTAB(CNFTAB1,100)
-
-  call NEWFSBTAB(NACTE1,MSPROJ1,LSYM1,REST1,SSTAB,1)
-  if (IPGLOB >= 4) call PRFSBTAB(FSBTAB1)
-  NDET1 = FSBTAB1(5)
+  call RASSI_SD_Tables(1,nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NASHT,NACTE1,NHOL11,NELE31,MPLET1,MSPROJ1,LSYM1,NDET1)
   if (ndet1 /= ndet(job1)) ndet(job1) = ndet1
-  call NEWSCTAB(MINOP,MAXOP,MPLET1,MSPROJ1,1)
-  !PAM2009: Put in impossible call to PRSCTAB, just so code analyzers
-  ! do not get their knickers into a twist.
-  if (IPGLOB > 4) call PRSCTAB(SPNTAB1,TRANS1)
 else
   NDET1 = 1 ! minimum to avoid runtime error
 end if
@@ -505,81 +425,10 @@ end if
 call mma_allocate(CI2,NCONF2,Label='CI2')
 if (DoGSOR) call mma_allocate(CI2_o,NCONF2,Label='CI2_o')
 
-NPART = 3
-NGAS = NPART
-do ISYM=1,nIrrep
-  NGASORB(1:nIrrep) = NRS1(1:nIrrep)
-  NGASORB(nIrrep+1:2*nIrrep) = NRS2(1:nIrrep)
-  NGASORB(2*nIrrep+1:3*nIrrep) = NRS3(1:nIrrep)
-end do
-!PAM2008: The old MAXOP was far too generous:
-!MAXOP = NASHT
-!PAM2008: MAXOP is determined by RAS restrictions:
-! Preliminary ranges of nr of electrons:
-IE1MN = max(0,2*NRS1T-NHOL12)
-IE1MX = 2*NRS1T
-IE3MN = max(0,NACTE2-IE1MX-2*NRS2T)
-IE3MX = min(2*NRS3T,NELE32)
-IE2MN = max(0,NACTE2-IE1MX-IE3MX)
-IE2MX = min(2*NRS2T,NACTE2-IE1MN-IE3MN)
-! Preliminary NGASLIM:
-NGL11 = IE1MX
-NGL21 = IE1MN
-NGL12 = IE2MX
-NGL22 = IE2MN
-NGL13 = IE3MX
-NGL23 = IE3MN
-! Start with MAXOP=0, then increase:
-MAXOP = 0
-! Loop over possible ranges:
-do IE1=IE1MN,IE1MX
-  IOP1 = min(IE1,(2*NRS1T-IE1))
-  if (IOP1 >= 0) then
-    do IE3=IE3MN,IE3MX
-      IOP3 = min(IE3,(2*NRS3T-IE3))
-      if (IOP3 >= 0) then
-        IE2 = NACTE2-IE1-IE3
-        IOP2 = min(IE2,(2*NRS2T-IE2))
-        if (IOP2 >= 0) then
-          ! Actually possible combination:
-          MAXOP = max(MAXOP,IOP1+IOP2+IOP3)
-          NGL11 = min(NGL11,IE1)
-          NGL21 = max(NGL21,IE1)
-          NGL12 = min(NGL12,IE2)
-          NGL22 = max(NGL22,IE2)
-          NGL13 = min(NGL13,IE3)
-          NGL23 = max(NGL23,IE3)
-        end if
-      end if
-    end do
-  end if
-end do
-NGASLIM(1,1) = NGL11
-NGASLIM(2,1) = NGL21
-NGASLIM(1,2) = NGL12
-NGASLIM(2,2) = NGL22
-NGASLIM(1,3) = NGL13
-NGASLIM(2,3) = NGL23
-
-if (.not. dodmrg) then
-  call NEWGASTAB(nIrrep,NGAS,NGASORB,NGASLIM,2)
-  if (IPGLOB >= 4) call PRGASTAB(REST2)
-
-  IFORM = 1
-  MINOP = 0
-  ! At present, we will only annihilate. This limits the possible MAXOP:
-  MAXOP = min(MAXOP+1,NACTE2,NASHT)
-  call NEWCNFTAB(NACTE2,NASHT,MINOP,MAXOP,LSYM2,NGAS,NGASORB,NGASLIM,IFORM,2)
-  if (IPGLOB >= 4) call PRCNFTAB(CNFTAB2,100)
-
-  call NEWFSBTAB(NACTE2,MSPROJ2,LSYM2,REST2,SSTAB,2)
-  if (IPGLOB >= 4) call PRFSBTAB(FSBTAB2)
-  NDET2 = FSBTAB2(5)
+! Determinant structures ('tables') of JOB2
+if (.not. doDMRG) then
+  call RASSI_SD_Tables(2,nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NASHT,NACTE2,NHOL12,NELE32,MPLET2,MSPROJ2,LSYM2,NDET2)
   if (ndet2 /= ndet(job2)) ndet(job2) = ndet2
-  call NEWSCTAB(MINOP,MAXOP,MPLET2,MSPROJ2,2)
-  !PAM2009: Put in impossible call to PRSCTAB, just so code analyzers
-  ! do not get their knickers into a twist.
-  if (IPGLOB > 4) call PRSCTAB(SPNTAB2,TRANS2)
 else
   NDET2 = 1 ! minimum to avoid runtime error
 end if
@@ -612,6 +461,8 @@ if (Use_CI_Lib) then
   call mma_allocate(CITOT1,NCONF1,NSTAT(JOB1),Label='CITOT1')
   call mma_allocate(CITOT2,NCONF2,NSTAT(JOB2),Label='CITOT2')
 end if
+! the library of the CI transformation to the biorthonormal orbitals
+Tra_Lib = RASSI_CI_Tra_Lib(Use_CI_Lib .or. Use_Det_Lib)
 call mma_allocate(DETTOT1,NDET1,NSTAT(JOB1),Label='DETTOT1')
 call mma_allocate(DETTOT2,NDET2,NSTAT(JOB2),Label='DETTOT2')
 call mma_allocate(detocc,max(nDet1,nDet2),label='detocc')
@@ -630,7 +481,7 @@ do IST=1,NSTAT(JOB1)
     end if
     DET1(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call CI_CITRA(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,NOSH,NISH,NASH)
+    if (TrOrb) call RASSI_CI_Transform(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
     if (Use_CI_Lib) then
       CITOT1(:,IST) = CI1(:)
@@ -687,7 +538,7 @@ do JST=1,NSTAT(JOB2)
     if (DoGSOR) CI2_o(:) = CI2(:)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
-    if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
+    if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
     if (Use_CI_Lib) then
       CITOT2(:,JST) = CI2(:)
@@ -832,9 +683,16 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     ! General 1-particle transition density matrix:
     if (IF11) then
-      if ((.not. (Use_CI_Lib .or. Use_Det_Lib)) .or. Chk_CI_Lib) &
-        call MKTDM1(LSYM1,MPLET1,MSPROJ1,FSBTAB1,LSYM2,MPLET2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,SIJ,NASHT,TRAD,TRASD,WERD, &
-                    ISTATE,JSTATE,job1,job2,OrbTab)
+      if ((.not. (Use_CI_Lib .or. Use_Det_Lib)) .or. Chk_CI_Lib) then
+        if (doDMRG) then
+          call DMRG_TDM1_Spin(LSYM1,MPLET1,MSPROJ1,LSYM2,MPLET2,MSPROJ2,NASHT,ISTATE,JSTATE,job1,job2,SIJ,SpinG(:,:,1), &
+                              SpinG(:,:,2),SpinG(:,:,3),SpinG(:,:,4))
+        else
+          call SD_TDM1_Spin(LSYM1,MPLET1,MSPROJ1,FSBTAB1,LSYM2,MPLET2,MSPROJ2,FSBTAB2,SSTAB,DET1,DET2,OrbTab,NASHT,SIJ, &
+                            SpinG(:,:,1),SpinG(:,:,2),SpinG(:,:,3),SpinG(:,:,4))
+        end if
+        call MKTDM1(MPLET1,MSPROJ1,MPLET2,MSPROJ2,OMAP,NASHT,SpinG(:,:,1),SpinG(:,:,2),SpinG(:,:,3),SpinG(:,:,4),TRAD,TRASD,WERD)
+      end if
       if (Chk_CI_Lib .and. Use_Det_Lib) &
         call RASSI_CI_Check_Det_TDM1(LSYM1,MPLET1,MPLET2,MSPROJ1,nDL1,DLTOT1(:,IST),LSYM2,nDL2,DLTOT2(:,JST),NASHT, &
                                      TRAD(1:NASHT**2),TRASD(1:NASHT**2),WERD(1:NASHT**2))
@@ -974,6 +832,10 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     !> General 2-particle transition density matrix:
     if (IF22) then
+      if (doDMRG) then
+        write(u6,*) '2-TDM import with QCMaquis in MPSSI not implemented yet'
+        call Quit_OnUserError()
+      end if
       if ((.not. Use_CI_Lib) .or. Chk_CI_Lib) &
         call MKTDM2(LSYM1,MSPROJ1,FSBTAB1,LSYM2,MSPROJ2,FSBTAB2,SSTAB,OMAP,DET1,DET2,NTDM2,TDM2,OrbTab)
       if (Chk_CI_Lib) call RASSI_CI_Check_TDM2(iState1,LSYM1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,NTDM2,TDM2)
@@ -1091,7 +953,7 @@ if (DoGSOR) then
       call READCI(JSTATE,iState2,NCONF2,CI2)
       CI2_o(:) = CI2(:)
       DET2(:) = Zero
-      if (TrOrb) call CI_CITRA(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,NOSH,NISH,NASH)
+      if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
       call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
 
       call mma_allocate(ThetaN,NCONF2,Label='ThetaN')
@@ -1185,7 +1047,7 @@ if (mstate_dens) then
       ovlp(jstate,istate) = mixed_1p_overlap(ist,jst)
 
       call prpdata_mspt2_eigenvectors(mixed_1p_rtdm(:,ist,jst),mixed_1p_stdm(:,ist,jst),mixed_1p_wtdm(:,ist,jst),prop,nprop, &
-                                      nstate,istate,jstate,ntdmzz,iDisk_TDM(JSTATE,ISTATE,1),iDisk_TDM(JSTATE,ISTATE,2),lutdm, &
+                                      nstate,istate,jstate,iDisk_TDM(JSTATE,ISTATE,1),iDisk_TDM(JSTATE,ISTATE,2),lutdm, &
                                       sonatnstate > 0,if11 .and. (lsym1 == lsym2))
     end do
   end do
@@ -1219,12 +1081,6 @@ call mma_deallocate(detocc)
 call mma_deallocate(CI2)
 if (DoGSOR) call mma_deallocate(CI2_o)
 call mma_deallocate(CI1)
-if (.not. doDMRG) then
-  call mma_deallocate(TRANS2)
-  call mma_deallocate(TRANS1)
-  call mma_deallocate(SPNTAB1)
-  call mma_deallocate(SPNTAB2)
-end if
 if ((IF10 .or. IF01) .and. DYSO) then
   call mma_deallocate(DYSCOF)
   call mma_deallocate(DYSAB)
@@ -1234,6 +1090,7 @@ if (IF11) then
   call mma_deallocate(TRAD)
   call mma_deallocate(TRASD)
   call mma_deallocate(WERD)
+  call mma_deallocate(SpinG)
   if (NATO .or. (NPROP > 0)) then
     call mma_deallocate(TDMAB)
     call mma_deallocate(TSDMAB)
@@ -1255,14 +1112,7 @@ call mma_deallocate(CMO1)
 call mma_deallocate(PART)
 call mma_deallocate(OrbTab)
 call mma_deallocate(SSTAB)
-if (.not. doDMRG) then
-  call mma_deallocate(REST2)
-  call mma_deallocate(REST1)
-  call mma_deallocate(CNFTAB2)
-  call mma_deallocate(CNFTAB1)
-  call mma_deallocate(FSBTAB2)
-  call mma_deallocate(FSBTAB1)
-end if
+if (.not. doDMRG) call RASSI_SD_Free()
 call mma_deallocate(OMAP)
 
 !> release memory

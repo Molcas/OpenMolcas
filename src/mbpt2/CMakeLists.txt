@@ -31,7 +31,6 @@ set (sources
      lovmp2_drv.F90
      lovmp2_putinf.F90
      mbpt2_global.F90
-     mbpt2_rdinp.F90
      mp2_driver.F90
      mp2ap.F90
      mp2dens_drv.F90
@@ -39,6 +38,7 @@ set (sources
      mp2gdens_setup.F90
      open_shell_symmetry.F90
      prinp_mbpt2.F90
+     rdinp.F90
      rdint2_mp2.F90
      rdmbpt.F90
      rhs_mp2.F90

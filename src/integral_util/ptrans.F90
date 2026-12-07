@@ -30,6 +30,7 @@ subroutine ptrans(npam,ipam,nxpam,PSOPam,nPSOPam,Cred,nC,Scr1,nS1,Scr2,nS2)
 use Index_Functions, only: iTri, nTri_Elem
 use etwas, only: CoulFac, mBas, mIrrep, nAsh, nIsh, npSOp
 use pso_stuff, only: CMO, D0, G1, G2
+use BLAS_wrappers, only: dcopy_, dgemm_
 use Constants, only: Zero, One, Two, Quart
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
