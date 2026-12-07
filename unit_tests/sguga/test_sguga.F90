@@ -230,6 +230,8 @@ integer(kind=iwp) :: n_failed
 
 call init_fruit()
 call inimem()
+! with LINALG=Runtime the BLAS/LAPACK routines are bound here (start() does this in programs)
+call Init_LinAlg()
 
 call test_driver()
 
