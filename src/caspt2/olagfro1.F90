@@ -24,11 +24,10 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: NBSQT, nOLag
 real(kind=wp), intent(in) :: Trf(NBSQT)
-real(kind=wp), intent(out), target :: DFro(NBSQT)
-real(kind=wp), intent(inout), target :: OLag(nOLag)
+real(kind=wp), intent(out) :: DFro(NBSQT)
+real(kind=wp), intent(inout) :: OLag(nOLag)
 integer(kind=iwp) :: iEps, iMO, iOrb, iSym, jOrb, nBasI, nDelI, nFroI, nIshI, nOcc, nSshI
 real(kind=wp), allocatable :: EPS(:), WRK(:,:), ZPT2(:,:)
-real(kind=wp), pointer :: DBlk(:,:), OBlk(:,:)
 
 ! The frozen-inactive and secondary-deleted densities (DFro) are the multipliers of the conditions that the Fock matrix is zero
 ! between these orbitals. The frozen and deleted orbitals are determined by the Fock matrix constructed with the RDM of RASSCF.
@@ -60,16 +59,18 @@ do iSym=1,nSym
   nBasI = nBas(iSym)
   nFroI = nFro(iSym)
   nIshI = nIsh(iSym)
-  DBlk(1:nBasI,1:nBasI) => DFro(iMO:iMO+nBasI**2-1)
-  OBlk(1:nBasI,1:nBasI) => OLag(iMO:iMO+nBasI**2-1)
   !! frozen-inactive
   if (nFroI > 0) then
     call mma_allocate(ZPT2,nFroI,nIshI,Label='ZPT2')
     call mma_allocate(WRK,nFroI,nIshI,Label='WRK')
     !! Make sure that the frozen orbital derivative is zero
     !! (it does not appear in the PT2 energy)
-    OBlk(:,1:nFroI) = Zero
-    ZPT2(:,:) = -Half*(OBlk(1:nFroI,nFroI+1:nFroI+nIshI)-transpose(OBlk(nFroI+1:nFroI+nIshI,1:nFroI)))
+    OLag(iMO:iMO+nBasI*nFroI-1) = Zero
+    do jOrb=1,nIshI
+      do iOrb=1,nFroI
+        ZPT2(iOrb,jOrb) = -Half*(OLag(iMO+iOrb-1+nBasI*(nFroI+jOrb-1))-OLag(iMO+nFroI+jOrb-1+nBasI*(iOrb-1)))
+      end do
+    end do
     if (if_FroSCF) then
       ! PT2 orbitals --> canonical orbitals of RASSCF
       call DGEMM_('N','N',nFroI,nIshI,nFroI,One,Trf(iMO),nBasI,ZPT2,nFroI,Zero,WRK,nFroI)
@@ -83,8 +84,12 @@ do iSym=1,nSym
       call DGEMM_('T','N',nFroI,nIshI,nFroI,One,Trf(iMO),nBasI,ZPT2,nFroI,Zero,WRK,nFroI)
       call DGEMM_('N','N',nFroI,nIshI,nIshI,One,WRK,nFroI,Trf(iMO+nFroI+nBasI*nFroI),nBasI,Zero,ZPT2,nFroI)
     end if
-    DBlk(1:nFroI,nFroI+1:nFroI+nIshI) = ZPT2(:,:)
-    DBlk(nFroI+1:nFroI+nIshI,1:nFroI) = transpose(ZPT2(:,:))
+    do jOrb=1,nIshI
+      do iOrb=1,nFroI
+        DFro(iMO+iOrb-1+nBasI*(nFroI+jOrb-1)) = ZPT2(iOrb,jOrb)
+        DFro(iMO+nFroI+jOrb-1+nBasI*(iOrb-1)) = ZPT2(iOrb,jOrb)
+      end do
+    end do
     call mma_deallocate(ZPT2)
     call mma_deallocate(WRK)
   end if
@@ -95,7 +100,11 @@ do iSym=1,nSym
   if (nSshI*nDelI > 0) then
     call mma_allocate(ZPT2,nSshI,nDelI,Label='ZPT2')
     call mma_allocate(WRK,nSshI,nDelI,Label='WRK')
-    ZPT2(:,:) = -Half*(OBlk(nOcc+1:nOcc+nSshI,nOcc+nSshI+1:nBasI)-transpose(OBlk(nOcc+nSshI+1:nBasI,nOcc+1:nOcc+nSshI)))
+    do jOrb=1,nDelI
+      do iOrb=1,nSshI
+        ZPT2(iOrb,jOrb) = -Half*(OLag(iMO+nOcc+iOrb-1+nBasI*(nOcc+nSshI+jOrb-1))-OLag(iMO+nOcc+nSshI+jOrb-1+nBasI*(nOcc+iOrb-1)))
+      end do
+    end do
     if (if_FroSCF) then
       ! PT2 orbitals --> canonical orbitals of RASSCF (the deleted orbitals are not rotated)
       call DGEMM_('N','N',nSshI,nDelI,nSshI,One,Trf(iMO+nOcc+nBasI*nOcc),nBasI,ZPT2,nSshI,Zero,WRK,nSshI)
@@ -109,15 +118,18 @@ do iSym=1,nSym
       call DGEMM_('T','N',nSshI,nDelI,nSshI,One,Trf(iMO+nOcc+nBasI*nOcc),nBasI,ZPT2,nSshI,Zero,WRK,nSshI)
       ZPT2(:,:) = WRK(:,:)
     end if
-    DBlk(nOcc+1:nOcc+nSshI,nOcc+nSshI+1:nBasI) = ZPT2(:,:)
-    DBlk(nOcc+nSshI+1:nBasI,nOcc+1:nOcc+nSshI) = transpose(ZPT2(:,:))
+    do jOrb=1,nDelI
+      do iOrb=1,nSshI
+        DFro(iMO+nOcc+iOrb-1+nBasI*(nOcc+nSshI+jOrb-1)) = ZPT2(iOrb,jOrb)
+        DFro(iMO+nOcc+nSshI+jOrb-1+nBasI*(nOcc+iOrb-1)) = ZPT2(iOrb,jOrb)
+      end do
+    end do
     call mma_deallocate(ZPT2)
     call mma_deallocate(WRK)
   end if
   iMO = iMO+nBasI*nBasI
   iEps = iEps+nBasI
 end do
-nullify(DBlk,OBlk)
 call mma_deallocate(EPS)
 
 end subroutine OLagFro1

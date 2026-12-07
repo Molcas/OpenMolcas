@@ -26,9 +26,9 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: nDPTC, nDSUM
 real(kind=wp), intent(in) :: DPTC(nDPTC)
-real(kind=wp), intent(inout), target :: DSUM(nDSUM)
-integer(kind=iwp) :: iMO, iSQ, iSym, nBasI, nFroI, nOrbI
-real(kind=wp), pointer :: DBlk(:,:)
+real(kind=wp), intent(inout) :: DSUM(nDSUM)
+integer(kind=iwp) :: iMO, iOrb, iSQ, iSym, jOrb, nBasI, nFroI, nOrbI
+real(kind=wp) :: Val
 
 iMO = 1
 iSQ = 1
@@ -39,14 +39,18 @@ do iSym=1,nSym
   if (nBasI > 0) then
     !! Add active orbital density
     !! Probably incorrect if symmetry
-    DBlk(1:nOrbI,1:nOrbI) => DSUM(iMO:iMO+nOrbI**2-1)
-    call dgeAcc(One,DPTC(iSQ+nFroI+nBasI*nFroI),nBasI,'N',DBlk,nOrbI,nOrbI,nOrbI)
+    call dgeAcc(One,DPTC(iSQ+nFroI+nBasI*nFroI),nBasI,'N',DSUM(iMO),nOrbI,nOrbI,nOrbI)
     !! Symmetrize DSUM
-    DBlk(:,:) = Half*(DBlk(:,:)+transpose(DBlk(:,:)))
+    do iOrb=1,nOrbI
+      do jOrb=1,iOrb-1
+        Val = (DSUM(iMO+iOrb-1+nOrbI*(jOrb-1))+DSUM(iMO+jOrb-1+nOrbI*(iOrb-1)))*Half
+        DSUM(iMO+iOrb-1+nOrbI*(jOrb-1)) = Val
+        DSUM(iMO+jOrb-1+nOrbI*(iOrb-1)) = Val
+      end do
+    end do
   end if
   iMO = iMO+nOrbI*nOrbI
   iSQ = iSQ+nBasI*nBasI
 end do
-nullify(DBlk)
 
 end subroutine AddDPTC

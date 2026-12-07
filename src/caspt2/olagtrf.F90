@@ -22,11 +22,10 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(in) :: mode, iSym, NBSQT
 real(kind=wp), intent(in) :: CMO(NBSQT)
-real(kind=wp), intent(inout) :: DPT2(NBSQT)
-real(kind=wp), intent(inout), target :: DPT2AO(NBSQT)
+real(kind=wp), intent(inout) :: DPT2(NBSQT), DPT2AO(NBSQT)
 real(kind=wp), intent(out) :: WRK(NBSQT)
-integer(kind=iwp) :: iCMO, nBasI
-real(kind=wp), pointer :: DBlk(:,:)
+integer(kind=iwp) :: iCMO, iOrb, jOrb, nBasI
+real(kind=wp) :: Val
 
 !! Mode = 1: MO -> AO transformation
 !! Mode = 2: AO -> MO transformation
@@ -39,9 +38,13 @@ if (nBas(iSym) > 0) then
     call DGEMM_('N','N',nBasI,nBasI,nBasI,One,CMO(iCMO),nBasI,DPT2(iCMO),nBasI,Zero,WRK,nBasI)
     call DGEMM_('N','T',nBasI,nBasI,nBasI,One,WRK,nBasI,CMO(iCMO),nBasI,Zero,DPT2AO(iCMO),nBasI)
     !! Symmetrize, just in case
-    DBlk(1:nBasI,1:nBasI) => DPT2AO(iCMO:iCMO+nBasI**2-1)
-    DBlk(:,:) = Half*(DBlk(:,:)+transpose(DBlk(:,:)))
-    nullify(DBlk)
+    do iOrb=1,nBasI
+      do jOrb=1,iOrb-1
+        Val = (DPT2AO(iCMO+iOrb-1+nBasI*(jOrb-1))+DPT2AO(iCMO+jOrb-1+nBasI*(iOrb-1)))*Half
+        DPT2AO(iCMO+iOrb-1+nBasI*(jOrb-1)) = Val
+        DPT2AO(iCMO+jOrb-1+nBasI*(iOrb-1)) = Val
+      end do
+    end do
   else if (Mode == 2) then
     !! AO -> MO
     call DGEMM_('T','N',nBasI,nBasI,nBasI,One,CMO(iCMO),nBasI,DPT2AO(iCMO),nBasI,Zero,WRK,nBasI)
