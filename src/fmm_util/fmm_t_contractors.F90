@@ -23,6 +23,7 @@ use fmm_stats, only: fmm_init_matrix_stats, stat_T_mat_builds
 use fmm_T_worker, only: fmm_contract_Tq, fmm_get_boundary_T_matrix, fmm_get_FLTSQ_T_matrix, fmm_get_SPLTSQ_T_matrix, &
                         fmm_postfac_Vff, fmm_scale_vec
 use fmm_utils, only: fmm_quit
+use BLAS_wrappers, only: dsymv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -418,7 +419,7 @@ subroutine fmm_T_con_FULL(T_pair)
 
   iRHS = T_pair%paras%RHS_id
   hi = T_pair%lm_max
-  call DSYMV('L',hi,One,T_matrix,TLDA,qlm_ptr(:,iRHS),1,Zero,Vff_tmp,1)
+  call DSYMV_('L',hi,One,T_matrix,TLDA,qlm_ptr(:,iRHS),1,Zero,Vff_tmp,1)
 
   iLHS = T_pair%paras%LHS_id
   hi = (1+T_pair%paras%LHS_LMAX)**2

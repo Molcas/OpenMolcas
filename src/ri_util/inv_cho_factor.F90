@@ -82,7 +82,7 @@ use Index_Functions, only: iTri, nTri_Elem
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 #endif
-use BLAS_wrappers, only: ddot_
+use BLAS_wrappers, only: ddot_, dtpmv_
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
@@ -150,7 +150,7 @@ if (kCol <= nMem) then
   else
 # endif
     Q_k(1:kCol-1) = Q_k(1:kCol-1)-Z(1:kCol-1)
-    call DTPMV('U','N','N',kCol-1,Qm,Q_k,1)
+    call DTPMV_('U','N','N',kCol-1,Qm,Q_k,1)
 # ifdef _MOLCAS_MPP_
   end if
 # endif

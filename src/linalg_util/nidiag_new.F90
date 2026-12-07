@@ -27,10 +27,10 @@ subroutine NIdiag_New(H,U,n,nv)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
-use LAPACK_wrappers, only: dopmtr_, dsptrd_, dstevr_
+use LAPACK_wrappers, only: dlamch_, dopmtr_, dsptrd_, dstevr_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
-use Definitions, only: wp, iwp, BLASR8
+use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
 use Definitions, only: u6
 #endif
@@ -53,7 +53,6 @@ integer(kind=iwp) :: I, info, lh, liwrk, lrwrk, M
 real(kind=wp) :: abstol
 integer(kind=iwp), allocatable :: IPSZ(:), IWRK(:)
 real(kind=wp), allocatable :: DIA(:), EVL(:), HDUP(:), OFF(:), RWRK(:), TAU(:)
-real(kind=BLASR8), external :: dlamch
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
@@ -91,7 +90,7 @@ else
   call ILAENVSET(10,'X','X',0,0,0,0,1,INFO)
   call ILAENVSET(11,'X','X',0,0,0,0,1,INFO)
 # endif
-  abstol = dlamch('Safe minimum')
+  abstol = dlamch_('Safe minimum')
   info = 0
   call dstevr_('V','A',n,DIA,OFF,Zero,Zero,0,0,abstol,M,EVL,U,nv,IPSZ,RWRK,lrwrk,IWRK,liwrk,info)
 
