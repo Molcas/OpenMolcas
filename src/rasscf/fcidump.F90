@@ -63,7 +63,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
     orbsym(n:n+nAsh(j)-1) = j
     n = n+nAsh(j)
   end do
-  if (Do_CC_CI) then
+  if (Do_CC_CI .or. (DmpMode == 1)) then
     if (present(permutation)) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
 
     if (present(fort55_path) .and. (DmpMode == 1)) then
