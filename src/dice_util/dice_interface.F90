@@ -11,6 +11,9 @@
 ! Copyright (C) 2017,2022, Quan Phung                                  *
 !***********************************************************************
 
+#include "compiler_features.h"
+#ifdef _ENABLE_DICE_SHCI_
+
 #include "macros.fh"
 
 !> Dice interface (DICE=ON): RASSCF control, densities, input conversion
@@ -362,3 +365,11 @@ subroutine molcas2dice(str)
 end subroutine molcas2dice
 
 end module Dice_Interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(Dice_Interface)
+
+#endif

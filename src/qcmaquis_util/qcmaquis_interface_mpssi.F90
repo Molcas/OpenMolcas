@@ -13,6 +13,9 @@
 ! Stand-in for the QCMaquis module qcmaquis_interface_mpssi, compiled when
 ! OpenMolcas is configured without DMRG (QCMaquis).
 
+#include "compiler_features.h"
+#ifndef _DMRG_
+
 #include "macros.fh"
 
 module qcmaquis_interface_mpssi
@@ -91,3 +94,11 @@ subroutine qcmaquis_mpssi_transform(pname,state,Ms)
 end subroutine qcmaquis_mpssi_transform
 
 end module qcmaquis_interface_mpssi
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(qcmaquis_interface_mpssi)
+
+#endif

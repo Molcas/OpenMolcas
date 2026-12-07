@@ -13,6 +13,9 @@
 ! Stand-in for the QCMaquis module qcmaquis_interface_utility_routines,
 ! compiled when OpenMolcas is configured without DMRG (QCMaquis).
 
+#include "compiler_features.h"
+#ifndef _DMRG_
+
 #include "macros.fh"
 
 module qcmaquis_interface_utility_routines
@@ -106,3 +109,11 @@ function str(k)
 end function str
 
 end module qcmaquis_interface_utility_routines
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(qcmaquis_interface_utility_routines)
+
+#endif

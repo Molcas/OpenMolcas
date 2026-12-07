@@ -15,6 +15,9 @@
 ! argument lists as the procedures OpenMolcas uses; each stops with a
 ! message if it is ever called.
 
+#include "compiler_features.h"
+#ifndef _DMRG_
+
 #include "macros.fh"
 
 module qcmaquis_interface
@@ -312,3 +315,11 @@ subroutine remove_comment(instring,comment_string)
 end subroutine remove_comment
 
 end module qcmaquis_interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(qcmaquis_interface)
+
+#endif
