@@ -39,6 +39,7 @@ contains
 subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,core_energy,permutation,fort55_path)
 
   use Orbital_Spaces, only: nSym, nAsh
+  use fciqmc, only: DoNECI
 
   character(len=*), intent(in) :: ascii_path, h5_path
   real(kind=wp), intent(in) :: orbital_energies(:), folded_Fock(:), TUVX(:), core_energy
@@ -65,7 +66,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
     n = n+nAsh(j)
   end do
 
-  if (present(permutation)) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
+  if (present(permutation) .and. .not. DoNECI) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
 
   if (present(fort55_path) .and. (DmpMode == 1)) then
     call mma_allocate(energy_perm,sum(nAsh(1:nSym)),Label='energy_perm')
