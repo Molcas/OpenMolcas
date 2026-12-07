@@ -13,8 +13,9 @@
 
 module Schur_Solver
 ! Exact elimination of the BJAI excitations (case H = cases 12,13) from the CASPT2 equations by a Schur
-! complement (UDL partitioning, P.-A. Malmqvist), keyword SCHUr. Used for the amplitude equation (PCG) and for
-! the lambda equation of the analytic gradients (PCG_RES); the PCG iterations are in PCG_Iterate.
+! complement (UDL partitioning, P.-A. Malmqvist); the default solver (keyword FULLpcg switches it off). Used for
+! the amplitude equation (PCG) and for the lambda equation of the analytic gradients (PCG_RES); the PCG iterations
+! are in PCG_Iterate.
 !
 ! With R = cases 1-11, H = cases 12,13 and B = -RHS: in the SR basis the HH block of (H0-E0) is diagonal,
 ! D_H (orbital-energy denominators, including real, imaginary and sigma-p shifts), and
@@ -454,17 +455,16 @@ subroutine Schur_HR(IVEC,JVEC,ZeroH)
 end subroutine Schur_HR
 
 subroutine Schur_DirectH_Begin()
-  ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by
-  ! EQCTL2 before the right-hand side is formed. Direct case H needs SCHUr (any integrals and any parallel RHS
-  ! builder: the RHS of case H is formed in memory by RHSALL2, RHSALL2_STRIPED, RHSOD or MKRHSH), an energy (also
-  ! with densities and properties), an analytic gradient or nonadiabatic couplings, and memory for two copies of
+  ! Decide whether case H is handled directly (keyword HDIRect, sets DirectH) and if so prepare it; called by EQCTL2
+  ! before the right-hand side is formed. Direct case H needs the Schur solver (not FULLpcg; any integrals and any
+  ! parallel RHS builder: the RHS of case H is formed in memory by RHSALL2, RHSALL2_STRIPED, RHSOD or MKRHSH), an energy
+  ! (also with densities and properties), an analytic gradient or nonadiabatic couplings, and memory for two copies of
   ! case H (the scratch, and b_H or x_H), at most HDMAx MB per process; for energies without gradients or properties,
-  ! case H may also be split into chunks of which the arrays of a batch fit
-  ! (DirectH_Chunks, see the header); otherwise the standard storage is used and a message says why. In the second
-  ! pass of a multi-state gradient (iStpGrd = 2) it is direct exactly if the first pass did not save x_H
-  ! (EQSOLV HNotSaved); if it cannot be, it stops. With DirectH the in-core case-H scratch (zeroed, for b_H)
-  ! and the copy lgBH are allocated, and the vector utilities are restricted to cases 1-11. In parallel runs the
-  ! copies are global arrays, allocated in addition to MOLCAS_MEM.
+  ! case H may also be split into chunks of which the arrays of a batch fit (DirectH_Chunks, see the header); otherwise
+  ! the standard storage is used and a message says why. In the second pass of a multi-state gradient (iStpGrd = 2) it
+  ! is direct exactly if the first pass did not save x_H (EQSOLV HNotSaved); if it cannot be, it stops. With DirectH the
+  ! in-core case-H scratch (zeroed, for b_H) and the copy lgBH are allocated, and the vector utilities are restricted to
+  ! cases 1-11. In parallel runs the copies are global arrays, allocated in addition to MOLCAS_MEM.
 
   use SC_NEVPT2, only: do_FIC
 
@@ -495,7 +495,7 @@ subroutine Schur_DirectH_Begin()
   if (.not. Input%SchurDirectH) then
     Why = 'HDIRect is not given'
   else if (.not. Input%Schur) then
-    Why = 'needs SCHUr'
+    Why = 'not with FULLpcg'
   else if (Input%SchurDisk) then
     Why = 'not with SCHDisk'
   else if ((HZERO == 'DYALL') .or. (.not. do_FIC)) then

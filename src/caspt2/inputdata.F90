@@ -117,12 +117,13 @@ type InputTable
   integer(kind=iwp) :: maxIter = 20
   ! Conv  convergence criteria for solving a system of linear equations
   real(kind=wp) :: ThrConv = 1.0e-6_wp
-  ! SCHU  solve the CASPT2 equations with case H (BJAI) eliminated exactly
-  !       (Schur complement); PCG is used for the remaining cases only
-  logical(kind=iwp) :: Schur = .false.
-  ! SCHD  with SCHUr: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
+  ! (default) solve the CASPT2 equations with case H (BJAI) eliminated exactly (Schur complement); PCG is used for
+  !       the remaining cases only. FULL (FULLpcg) switches it off: PCG over all cases. SCHU (SCHUr) is accepted and
+  !       does nothing (the default); SCHUr together with FULLpcg is an input error.
+  logical(kind=iwp) :: Schur = .true.
+  ! SCHD  unless FULLpcg: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
   logical(kind=iwp) :: SchurDisk = .false.
-  ! HDIR  with SCHUr: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
+  ! HDIR  unless FULLpcg: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
   !       memory and its energy contributions are formed there (energy-only runs, see Schur_DirectH_Begin)
   logical(kind=iwp) :: SchurDirectH = .false.
   ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
@@ -250,12 +251,14 @@ subroutine readin_CASPT2(LuIn,nSym)
 
   integer(kind=iwp), intent(in) :: LuIn, nSym
   integer(kind=iwp) :: i, iError, iSplit, iSym, j, nStates
-  logical(kind=iwp) :: dochemps2
+  logical(kind=iwp) :: dochemps2, FullPCG, SchurKey
   character(len=4) :: Command, Word
   character(len=:), allocatable :: dLine, Line
 
   nStates = 0
   dochemps2 = .false.
+  FullPCG = .false.
+  SchurKey = .false.
   ! even if SCF was performed with FCIQMC, stochastic CASPT2 requires manual invocation.
   DoFCIQMC = .false.
   ! User needs to specify that they do not want to sample in pseudo-canonical orbitals.
@@ -450,7 +453,11 @@ subroutine readin_CASPT2(LuIn,nSym)
         if (iError /= 0) call IOError(Line)
 
       case ('SCHU')
-        Input%Schur = .true.
+        ! The Schur solver is the default; the keyword is kept for old inputs
+        SchurKey = .true.
+
+      case ('FULL')
+        FullPCG = .true.
 
       case ('SCHD')
         Input%SchurDisk = .true.
@@ -838,6 +845,15 @@ subroutine readin_CASPT2(LuIn,nSym)
     end select
 
   end do ! end of reading loop
+
+  ! FULLpcg: the standard PCG over all cases instead of the Schur solver (the default)
+  if (FullPCG) then
+    if (SchurKey) then
+      call WarningMessage(2,'SCHUr and FULLpcg cannot be used together')
+      call Quit_OnUserError()
+    end if
+    Input%Schur = .false.
+  end if
 
   ! The DMRG code must be compiled in
   select case (Input%DMRG_Code)
