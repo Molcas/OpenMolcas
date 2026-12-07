@@ -53,10 +53,6 @@ type CI_Space_Input
   integer(kind=iwp) :: iHEXS(MxGAS) = 0, iDEXS(MxGAS) = 0
 end type CI_Space_Input
 
-public :: CI_Space, CI_Space_Input, Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Print, Space_Remove, &
-          Space_Removals
-public :: Space_Pack, Space_Rec_Len, Space_Unpack
-
 ! The CI space as a fixed-length integer record, as stored on JobIph
 ! (IADR15(19)) and HDF5 (attribute CI_SPACE):
 !   1 version (1), 2 GAS flag (1: GAS input, 0: CAS/RAS), 3 nSym, 4 nActEl,
@@ -64,6 +60,9 @@ public :: Space_Pack, Space_Rec_Len, Space_Unpack
 !   nOrb(MxSym,MxGAS), MinEl(MxGAS), MaxEl(MxGAS), RemPart(2*MxGAS),
 !   RemOcc(2*MxGAS)
 integer(kind=iwp), parameter :: Space_Rec_Len = 8+MxSym*MxGAS+6*MxGAS
+
+public :: CI_Space, CI_Space_Input, Space_Allowed, Space_Free, Space_From_GAS, Space_Max_Occ, Space_Pack, Space_Print, &
+          Space_Rec_Len, Space_Removals, Space_Remove, Space_Unpack
 
 contains
 
@@ -77,8 +76,8 @@ contains
 subroutine Space_From_GAS(Space,nSym,nActEl,iSpin,nGAS,nGSSH,IGSOcc)
   type(CI_Space), intent(inout) :: Space
   integer(kind=iwp), intent(in) :: nSym, nActEl, iSpin, nGAS, nGSSH(:,:), IGSOcc(:,:)
-  integer(kind=iwp) :: g, k, s, iLev, nAbove, nBelow
-  integer(kind=iwp), allocatable :: nO(:,:), Mn(:), Mx(:)
+  integer(kind=iwp) :: g, iLev, k, nAbove, nBelow, s
+  integer(kind=iwp), allocatable :: Mn(:), Mx(:), nO(:,:)
 
   call Space_Free(Space)
   Space%nSym = nSym
@@ -144,7 +143,7 @@ subroutine Space_From_GAS(Space,nSym,nActEl,iSpin,nGAS,nGSSH,IGSOcc)
   call mma_deallocate(Mn)
   call mma_deallocate(Mx)
 
-contains
+  contains
 
   subroutine Inconsistent(j)
     integer(kind=iwp), intent(in) :: j
@@ -158,8 +157,8 @@ end subroutine Space_From_GAS
 subroutine Space_Remove(Space,iPart,nOcc)
   type(CI_Space), intent(inout) :: Space
   integer(kind=iwp), intent(in) :: iPart, nOcc
-  integer(kind=iwp), allocatable :: P(:), O(:)
   integer(kind=iwp) :: n
+  integer(kind=iwp), allocatable :: O(:), P(:)
   n = Space%nRem
   call mma_allocate(P,n+1,Label='Space_RemP')
   call mma_allocate(O,n+1,Label='Space_RemO')
@@ -212,9 +211,9 @@ end function Space_Allowed
 subroutine Space_Max_Occ(Space,NMx)
   type(CI_Space), intent(in) :: Space
   integer(kind=iwp), intent(out) :: NMx(Space%nPart)
-  integer(kind=iwp) :: na, nb, nP, iA, iB, nVA, nVB, k
-  integer(kind=iwp), allocatable :: VA(:,:), VB(:,:), MxA(:), MxB(:), Lim(:)
+  integer(kind=iwp) :: iA, iB, k, na, nb, nP, nVA, nVB
   logical(kind=iwp) :: ok
+  integer(kind=iwp), allocatable :: Lim(:), MxA(:), MxB(:), VA(:,:), VB(:,:)
   nP = Space%nPart
   na = (Space%nActEl+Space%iSpin-1)/2
   nb = Space%nActEl-na
@@ -249,7 +248,7 @@ subroutine Space_Max_Occ(Space,NMx)
   call mma_deallocate(MxB)
   call mma_deallocate(Lim)
 
-contains
+  contains
 
   ! all distributions V(1:nP,i) of n electrons of one spin over the
   ! partitions, at most Lim(k) in partition k
@@ -361,7 +360,7 @@ subroutine Space_Unpack(n,Rec,Space,GAS)
   integer(kind=iwp), intent(in) :: n, Rec(n)
   type(CI_Space), intent(inout) :: Space
   logical(kind=iwp), intent(out) :: GAS
-  integer(kind=iwp) :: k, s, off, iLev, nP, nR
+  integer(kind=iwp) :: iLev, k, nP, nR, off, s
   if ((n < Space_Rec_Len) .or. (Rec(1) /= 1)) then
     write(u6,*) 'Space_Unpack: unknown CI space record, version',Rec(1)
     call Abend()

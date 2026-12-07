@@ -67,7 +67,10 @@ module Faroald_CITrans
 ! nsoc*(rankdo-1)+rankso, with nsoc the number of singly occupied
 ! strings per doubly occupied string in a group, i.e., n-dCs.
 
-use CSF_Graph, only: CSFG_Free, CSFG_Make, CSFG_Graph, CSFG_Walk_Next, CSFG_Walks
+use Faroald_Core, only: Faro_ndeta, Faro_ndetb, Faro_nEl, Faro_nela, Faro_nOrb
+use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next, Faro_lexrank
+use Faroald_RAS, only: Faro_RAS_addr, Faro_RAS_check_size, Faro_RAS_ndet
+use CSF_Graph, only: CSFG_Free, CSFG_Graph, CSFG_Make, CSFG_Walk_Next, CSFG_Walks
 use Molcas, only: MxGAS
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -79,24 +82,7 @@ private
 
 ! global module variables
 
-integer(kind=iwp) :: Faro_ndo_min, Faro_ndo_max
-! number of doubly/singly occupied configurations per group
-integer(kind=iwp), allocatable :: Faro_ndoc_group(:), Faro_nsoc_group(:)
-! number of determinants/CSFs per group
-integer(kind=iwp), allocatable :: Faro_ndet_group(:), Faro_ncsf_group(:)
-
-type spintable
-  integer(kind=iwp) :: ndet, ncsf
-  real(kind=wp), allocatable :: coef(:,:)
-end type spintable
-
-type(spintable), allocatable :: Faro_spintabs(:)
-
-! The split graph of the CSF space in the order of the CI vectors of the
-! files (CSF_Graph), built by Faroald_CITrans itself, so that Faro_sort does not
-! need SGUGA.
-type(CSFG_Graph), target :: FileG
-type(CSFG_Walks) :: FileW
+integer(kind=iwp) :: Faro_ndo_max, Faro_ndo_min
 
 ! Symmetry: the CSF space holds the configurations of symmetry ci_lsym only
 ! (the symmetry of a configuration is the product of the symmetries of its
@@ -110,14 +96,31 @@ type(CSFG_Walks) :: FileW
 ! configuration is kept if the partitions 1..k hold at least ci_nrasel(k)
 ! and at most ci_nrasmx(k) electrons (k < ci_nrsprt), as the graph of
 ! SGUGA. CAS: ci_nrsprt = 1.
-integer(kind=iwp) :: ci_nsym = 1, ci_lsym = 1, ci_nrsprt = 1, part_pos(MxGAS) = 0, part_n(MxGAS) = 0
-integer(kind=iwp), allocatable :: orbsym(:), orbras(:), ci_nrasel(:), ci_nrasmx(:), conf_off(:), conf_key(:), conf_doub(:), &
-                                  conf_sing(:), nkeep_group(:)
+integer(kind=iwp) :: ci_lsym = 1, ci_nrsprt = 1, ci_nsym = 1, part_n(MxGAS) = 0, part_pos(MxGAS) = 0
+integer(kind=iwp), allocatable :: ci_nrasel(:), ci_nrasmx(:), conf_doub(:), conf_key(:), conf_off(:), conf_sing(:), &
+                                  nkeep_group(:), orbras(:), orbsym(:)
+! number of doubly/singly occupied configurations per group
+integer(kind=iwp), allocatable :: Faro_ndoc_group(:), Faro_nsoc_group(:)
+! number of determinants/CSFs per group
+integer(kind=iwp), allocatable :: Faro_ncsf_group(:), Faro_ndet_group(:)
 ! the RAS address times the phase of every determinant of the kept
 ! configurations, in the order of Faro_csf2ras/Faro_ras2csf (groups,
 ! configurations, determinants); built on first use (mk_det_map), freed
 ! with the CI space (Faro_sym_free)
 integer(kind=iwp), allocatable :: det_map(:)
+
+type spintable
+  integer(kind=iwp) :: ndet, ncsf
+  real(kind=wp), allocatable :: coef(:,:)
+end type spintable
+
+type(spintable), allocatable :: Faro_spintabs(:)
+
+! The split graph of the CSF space in the order of the CI vectors of the
+! files (CSF_Graph), built by Faroald_CITrans itself, so that Faro_sort does not
+! need SGUGA.
+type(CSFG_Graph), target :: FileG
+type(CSFG_Walks) :: FileW
 
 public :: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_csf_rank, Faro_graph_free, &
           Faro_graph_init, Faro_ncsf, Faro_ncsf_group, Faro_ndet_group, Faro_ndo_max, Faro_ndo_min, Faro_ndoc_group, &
@@ -144,7 +147,7 @@ contains
 !> active orbitals).
 subroutine Faro_graph_init(nel,norb,Faro_mult)
   integer(kind=iwp), intent(in) :: nel, norb, Faro_mult
-  integer(kind=iwp) :: isym, iprt
+  integer(kind=iwp) :: iprt, isym
   call CSFG_Free(FileG,FileW)
   FileG%nSym = ci_nsym
   FileG%nActEl = nel
@@ -241,10 +244,7 @@ end subroutine Faro_sym_free
 !> det_map: the signed RAS address (Faroald_RAS) of each determinant of the
 !> kept configurations, in the loop order of Faro_csf2ras.
 subroutine mk_det_map()
-  use Faroald_SecQuant, only: Faro_lex_init, Faro_lex_next
-  use Faroald_Core, only: Faro_nEl, Faro_nela
-  use Faroald_RAS, only: Faro_RAS_addr
-  integer(kind=iwp) :: ido, iso, isoa, idet, kconf, k, n, doub, sing, alfa, beta, deta, detb, phase
+  integer(kind=iwp) :: alfa, beta, deta, detb, doub, idet, ido, iso, isoa, k, kconf, n, phase, sing
   n = 0
   do ido=Faro_ndo_min,Faro_ndo_max
     n = n+nkeep_group(ido)*Faro_ndet_group(ido)
@@ -305,13 +305,11 @@ end subroutine ras_partitions
 !> those of symmetry ci_lsym are stored from conf_* (off+1) on, unsorted,
 !> and their number is returned.
 function gen_confs(nel,norb,ido,store,off) result(n)
-  use Faroald_SecQuant, only: Faro_Binom, Faro_lexrank
   integer(kind=iwp), intent(in) :: nel, norb, ido, off
   logical(kind=iwp), intent(in) :: store
-  integer(kind=iwp) :: n
-  integer(kind=iwp) :: iso, nsoc, np, k, ne, cnt, doub, socc, sing, ip(MxGAS), d(MxGAS), sx(MxGAS)
+  integer(kind=iwp) :: cnt, d(MxGAS), doub, ip(MxGAS), iso, k, n, ne, np, nsoc, sing, socc, sx(MxGAS)
+  logical(kind=iwp) :: more, ok
   integer(kind=iwp), allocatable :: lst(:,:,:), nl(:)
-  logical(kind=iwp) :: ok, more
 
   n = 0
   iso = nel-2*ido
@@ -399,10 +397,9 @@ end function gen_confs
 !> the i-th pattern of partition k, with d(k) doubly and sx(k) singly
 !> occupied orbitals; nl(k) patterns.
 subroutine part_lists(np,d,sx,lst,nl)
-  use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
   integer(kind=iwp), intent(in) :: np, d(np), sx(np)
   integer(kind=iwp), allocatable, intent(out) :: lst(:,:,:), nl(:)
-  integer(kind=iwp) :: k, nd, ns, id, is, pd, ps, i, mx
+  integer(kind=iwp) :: i, id, is, k, mx, nd, ns, pd, ps
   call mma_allocate(nl,np,label='nl')
   mx = 1
   do k=1,np
@@ -440,11 +437,11 @@ subroutine sort_confs(off,n)
     call sift(1,iend-1)
   end do
 
-contains
+  contains
 
   subroutine sift(i0,m)
     integer(kind=iwp), intent(in) :: i0, m
-    integer(kind=iwp) :: r, c
+    integer(kind=iwp) :: c, r
     r = i0
     do while (2*r <= m)
       c = 2*r
@@ -478,7 +475,7 @@ end subroutine sort_confs
 function find_conf(ido,key) result(k)
   integer(kind=iwp), intent(in) :: ido, key
   integer(kind=iwp) :: k
-  integer(kind=iwp) :: lo, hi, mid
+  integer(kind=iwp) :: hi, lo, mid
   k = 0
   lo = 1
   hi = nkeep_group(ido)
@@ -528,16 +525,14 @@ subroutine Faro_sort(mode,ciold,cinew)
 ! sort CSFs such that they are grouped by configurations
 ! and fill in the transformation matrices to determinants
 
-  use Faroald_Core, only: Faro_nOrb
-
   ! 'C' for configuration order, 'O' for original order
   character, intent(in) :: mode
   real(kind=wp), intent(in) :: ciold(:)
   real(kind=wp), intent(out) :: cinew(:)
+  integer(kind=iwp), parameter :: maxdown = 16, maxorb = 32
   ! array with coupling coefficients
   !real(kind=wp), intent(out) :: coef(:)
   integer(kind=iwp) :: icsf, ido, idwn, ioff_csf, iphase, isyup, iup, mv, ncsf
-  integer(kind=iwp), parameter :: maxorb = 32, maxdown = 16
   real(kind=wp) :: wtab(0:maxorb,maxdown)
   integer(kind=iwp), allocatable :: csf_offset(:), stepvector(:)
 
@@ -613,12 +608,10 @@ subroutine Faro_csf_rank(stepvector,k,iphase)
 ! configuration order of Faro_sort, and its phase iphase:
 ! cinew(k) = iphase*ciold(icsf) for mode 'C'.
 
-  use Faroald_Core, only: Faro_nOrb
-
   integer(kind=iwp), intent(in) :: stepvector(Faro_nOrb)
   integer(kind=iwp), intent(out) :: k, iphase
+  integer(kind=iwp), parameter :: maxdown = 16, maxorb = 32
   integer(kind=iwp) :: ido, ncsf
-  integer(kind=iwp), parameter :: maxorb = 32, maxdown = 16
   real(kind=wp) :: wtab(0:maxorb,maxdown)
   integer(kind=iwp), allocatable :: csf_offset(:)
 
@@ -638,15 +631,11 @@ function csf_rank(stepvector,csf_offset,wtab,iphase) result(ioff_csf)
 ! Offset (0-based) of the CSF with the given step vector in the
 ! configuration order, and its phase (see Faro_sort).
 
-  use Faroald_SecQuant, only: Faro_lexrank
-  use Faroald_Core, only: Faro_nOrb
-
   integer(kind=iwp) :: ioff_csf
   integer(kind=iwp), intent(in) :: stepvector(Faro_nOrb), csf_offset(Faro_ndo_min:Faro_ndo_max)
   real(kind=wp), intent(in) :: wtab(0:,:)
   integer(kind=iwp), intent(out) :: iphase
-  integer(kind=iwp) :: doub, ido, idown, iorb, iso, kconf, ndown, nsoc, rankdo, rankso, sing
-  integer(kind=iwp) :: downvector(Faro_nOrb)
+  integer(kind=iwp) :: doub, downvector(Faro_nOrb), ido, idown, iorb, iso, kconf, ndown, nsoc, rankdo, rankso, sing
 
   ! determine configuration group and rank
   doub = 0
@@ -689,21 +678,19 @@ function csf_rank(stepvector,csf_offset,wtab,iphase) result(ioff_csf)
   ! CSF offset within this configuration, use per-ake's magical wtab
   ! to get the rank of a ud string within its set.
   do idown=1,ndown
-    ioff_csf = ioff_csf+nint(wtab(downvector(idown)-2*idown,idown))
+    ioff_csf = ioff_csf+nint(wtab(downvector(idown)-2*idown,idown),kind=iwp)
   end do
 
 end function csf_rank
 
 subroutine Faro_csf2sd(ci,det)
 
-  use Faroald_SecQuant, only: Faro_lex_init, Faro_lex_next, Faro_lexrank
-  use Faroald_Core, only: Faro_nEl, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela
-
   real(kind=wp), intent(in) :: ci(:)
   real(kind=wp), intent(out) :: det(Faro_ndeta,Faro_ndetb)
-  integer(kind=iwp) :: ido, iso, isoa, idet, kconf, ndet, ncsf, nconf, ioff_csf1, ioff_csf2, &
-                       doub, sing, alfa, beta, & ! occupation substrings
-                       deta, detb, phase         ! determinant strings
+  ! occupation substrings: doub, sing, alfa, beta
+  ! determinant strings: deta, detb, phase
+  integer(kind=iwp) :: alfa, beta, deta, detb, doub, idet, ido, ioff_csf1, ioff_csf2, iso, isoa, kconf, nconf, ncsf, ndet, phase, &
+                       sing
   integer(kind=iwp), allocatable :: stepvector(:)
   real(kind=wp), allocatable :: tmp(:,:)
 
@@ -734,7 +721,7 @@ subroutine Faro_csf2sd(ci,det)
     ioff_csf2 = ioff_csf1+ncsf*nconf-1
 
     call mma_allocate(tmp,ndet,nconf,label='tmp')
-    tmp = Zero
+    tmp(:,:) = Zero
 
     ! Compute the determinant coefficients from the CSF coefficients.
     call dgemm_('N','N',ndet,nconf,ncsf,One,Faro_spintabs(ido)%coef,ndet,ci(ioff_csf1:ioff_csf2),ncsf,Zero,tmp,ndet)
@@ -768,14 +755,12 @@ end subroutine Faro_csf2sd
 
 subroutine Faro_sd2csf(det,ci)
 
-  use Faroald_SecQuant, only: Faro_lex_init, Faro_lex_next, Faro_lexrank
-  use Faroald_Core, only: Faro_nEl, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela
-
   real(kind=wp), intent(in) :: det(Faro_ndeta,Faro_ndetb)
   real(kind=wp), intent(out) :: ci(:)
-  integer(kind=iwp) :: ido, iso, isoa, idet, kconf, ndet, ncsf, nconf, ioff_csf1, ioff_csf2, &
-                       doub, sing, alfa, beta, & ! occupation substrings
-                       deta, detb, phase         ! determinant strings
+  ! occupation substrings: doub, sing, alfa, beta
+  ! determinant strings: deta, detb, phase
+  integer(kind=iwp) :: alfa, beta, deta, detb, doub, idet, ido, ioff_csf1, ioff_csf2, iso, isoa, kconf, nconf, ncsf, ndet, phase, &
+                       sing
   integer(kind=iwp), allocatable :: stepvector(:)
   real(kind=wp), allocatable :: tmp(:,:)
 
@@ -833,12 +818,9 @@ end subroutine Faro_sd2csf
 !> Faro_RAS_ndet(ci_lsym) elements (block layout of Faroald_RAS).
 subroutine Faro_csf2ras(ci,vec)
 
-  use Faroald_Core, only: Faro_nOrb
-  use Faroald_RAS, only: Faro_RAS_check_size, Faro_RAS_ndet
-
   real(kind=wp), intent(in) :: ci(:)
   real(kind=wp), intent(out) :: vec(:)
-  integer(kind=iwp) :: ido, idet, kconf, ndet, ncsf, nconf, ioff_csf1, ioff_csf2, k
+  integer(kind=iwp) :: idet, ido, ioff_csf1, ioff_csf2, k, kconf, nconf, ncsf, ndet
   integer(kind=iwp), allocatable :: stepvector(:)
   real(kind=wp), allocatable :: tmp(:,:)
 
@@ -872,7 +854,7 @@ subroutine Faro_csf2ras(ci,vec)
     ioff_csf2 = ioff_csf1+ncsf*nconf-1
 
     call mma_allocate(tmp,ndet,nconf,label='tmp')
-    tmp = Zero
+    tmp(:,:) = Zero
 
     ! Compute the determinant coefficients from the CSF coefficients.
     call dgemm_('N','N',ndet,nconf,ncsf,One,Faro_spintabs(ido)%coef,ndet,ci(ioff_csf1:ioff_csf2),ncsf,Zero,tmp,ndet)
@@ -904,12 +886,9 @@ end subroutine Faro_csf2ras
 !> The inverse of Faro_csf2ras (vec in, ci out; same sizes).
 subroutine Faro_ras2csf(vec,ci)
 
-  use Faroald_Core, only: Faro_nOrb
-  use Faroald_RAS, only: Faro_RAS_check_size, Faro_RAS_ndet
-
   real(kind=wp), intent(in) :: vec(:)
   real(kind=wp), intent(out) :: ci(:)
-  integer(kind=iwp) :: ido, idet, kconf, ndet, ncsf, nconf, ioff_csf1, ioff_csf2, k
+  integer(kind=iwp) :: idet, ido, ioff_csf1, ioff_csf2, k, kconf, nconf, ncsf, ndet
   integer(kind=iwp), allocatable :: stepvector(:)
   real(kind=wp), allocatable :: tmp(:,:)
 
@@ -965,11 +944,9 @@ end subroutine Faro_ras2csf
 !> occupied orbitals as bit strings (docc, socc; orbital p is bit p-1).
 subroutine Faro_conf_occ(nconf,k1,nc,docc,socc)
 
-  use Faroald_Core, only: Faro_nOrb
-
   integer(kind=iwp), intent(out) :: nconf
   integer(kind=iwp), allocatable, intent(out) :: k1(:), nc(:), docc(:), socc(:)
-  integer(kind=iwp) :: ido, kconf, ioff, i, doub
+  integer(kind=iwp) :: doub, i, ido, ioff, kconf
 
   nconf = 0
   do ido=Faro_ndo_min,Faro_ndo_max
@@ -1004,14 +981,11 @@ subroutine Faro_conf_dets(kcsf,k1,ncsf,ndet,deta,detb,coef)
 ! strings of the determinants (as in Faro_csf2sd, phase included).
 ! deta, detb and coef are allocated here, to be freed by the caller.
 
-  use Faroald_SecQuant, only: Faro_lex_init, Faro_lex_next
-  use Faroald_Core, only: Faro_nEl, Faro_nela
-
   integer(kind=iwp), intent(in) :: kcsf
   integer(kind=iwp), intent(out) :: k1, ncsf, ndet
   integer(kind=iwp), allocatable, intent(out) :: deta(:), detb(:)
   real(kind=wp), allocatable, intent(out) :: coef(:,:)
-  integer(kind=iwp) :: ido, iso, isoa, ioff, idet, doub, sing, alfa, beta, phase, kconf
+  integer(kind=iwp) :: alfa, beta, doub, idet, ido, ioff, iso, isoa, kconf, phase, sing
 
   ! locate the configuration group and the configuration within it (among
   ! those of the symmetry of the CSF space)
@@ -1052,39 +1026,39 @@ subroutine Faro_spintabs_allocate()
 # ifdef _GARBLE_
   interface
     subroutine c_null_alloc(A) _BIND_C_
-    import :: wp
-    real(kind=wp), allocatable :: A(:,:)
+      import :: wp
+      real(kind=wp), allocatable :: A(:,:)
     end subroutine c_null_alloc
-    end interface
-    integer(kind=iwp) :: i
+  end interface
+  integer(kind=iwp) :: i
 # endif
 
-    call mma_allocate(Faro_spintabs,[Faro_ndo_min,Faro_ndo_max],label='spintabs')
+  call mma_allocate(Faro_spintabs,[Faro_ndo_min,Faro_ndo_max],label='spintabs')
 
 # ifdef _GARBLE_
-    ! Garbling corrupts the allocation status of allocatable components, use a hack to reset it
-    do i=Faro_ndo_min,Faro_ndo_max
-      call c_null_alloc(Faro_spintabs(i)%coef)
-    end do
+  ! Garbling corrupts the allocation status of allocatable components, use a hack to reset it
+  do i=Faro_ndo_min,Faro_ndo_max
+    call c_null_alloc(Faro_spintabs(i)%coef)
+  end do
 # endif
 
 # include "macros.fh"
-    unused_proc(mma_allocate(Faro_spintabs,0))
+  unused_proc(mma_allocate(Faro_spintabs,0))
 
-    end subroutine Faro_spintabs_allocate
+end subroutine Faro_spintabs_allocate
 
-    subroutine Faro_spintabs_free()
+subroutine Faro_spintabs_free()
 
-      integer(kind=iwp) :: i
+  integer(kind=iwp) :: i
 
-      If (allocated(Faro_spintabs)) Then
-         do i=lbound(Faro_spintabs,1),ubound(Faro_spintabs,1)
-           call mma_deallocate(Faro_spintabs(i)%coef,safe='*')
-         end do
-         call mma_deallocate(Faro_spintabs,safe='*')
-      End If
+  if (allocated(Faro_spintabs)) then
+    do i=lbound(Faro_spintabs,1),ubound(Faro_spintabs,1)
+      call mma_deallocate(Faro_spintabs(i)%coef,safe='*')
+    end do
+    call mma_deallocate(Faro_spintabs,safe='*')
+  end if
 
-    end subroutine Faro_spintabs_free
+end subroutine Faro_spintabs_free
 
 subroutine Faro_spintable_create(nso,ndown,nsoa,spintab)
 ! given a number of singly occupied orbitals and down couplings,
@@ -1142,8 +1116,6 @@ subroutine Faro_Check_Spintabs(maxso,nFail)
 !   C_M(l) = Sum_{k: alpha k in h, l = h with k flipped} C_M+1(h) / sqrt(S(S+1) - M'(M'-1)),
 ! M' = M+1 (the coefficients are those of the orbital-ordered product, so
 ! flipping the spin of an open shell has no sign).
-
-  use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
 
   integer(kind=iwp), intent(in) :: maxso
   integer(kind=iwp), intent(out) :: nFail
@@ -1236,8 +1208,6 @@ subroutine ud2det(udvec,nsoa,coef)
 ! the determinant at hand, so this is the genealogical formula for any
 ! M_S (an impossible branch meets an exact zero factor first).
 
-  use Faroald_SecQuant, only: Faro_Binom, Faro_lex_init, Faro_lex_next
-
   integer(kind=iwp), intent(in) :: udvec(:), nsoa
   real(kind=wp), intent(out) :: coef(:)
   ! the coupling coefficient: phase = phase factor, nom/den = the fraction holding the coefficient
@@ -1316,7 +1286,7 @@ subroutine ud2det(udvec,nsoa,coef)
 
 end subroutine ud2det
 
-    function ds2ab(doub,sing,alfa,beta,deta,detb) result(phase)
+function ds2ab(doub,sing,alfa,beta,deta,detb) result(phase)
 ! convert a determinant characterized by a doubly occupied, singly
 ! occupied, and alpha/beta substrings to an alpha and beta string.
 !
@@ -1331,150 +1301,146 @@ end subroutine ud2det
 ! 000101, 1101, 101 (dsa) and as 100111, 010101 (ab)
 ! as usual counting orbitals from the right with bits (lower-most bit)
 
-      use Faroald_Core, only: Faro_nOrb
+  integer(kind=iwp) :: phase
+  integer(kind=iwp), intent(in) :: doub, sing, alfa, beta
+  integer(kind=iwp), intent(out) :: deta, detb
+  integer(kind=iwp) :: mask, not_doub, pos
+  logical(kind=iwp) :: switch
 
-      integer(kind=iwp) :: phase
-      integer(kind=iwp), intent(in) :: doub, sing, alfa, beta
-      integer(kind=iwp), intent(out) :: deta, detb
-      integer(kind=iwp) :: mask, not_doub, pos
-      logical(kind=iwp) :: switch
+  ! First, we have to get the a/b singly occupied orbitals. This can be
+  ! easily done using successive bit scattering operations on the alpha
+  ! and beta substrings, which apparently are present in e.g. Intel's
+  ! Haswell architecture, called pext/pdep. Here, I implemented the bit
+  ! scattering operation as a function pdep: res = pdep(val,mask), which
+  ! scatters the bits of 'val' according to 'mask' into 'res'.
 
-      ! First, we have to get the a/b singly occupied orbitals. This can be
-      ! easily done using successive bit scattering operations on the alpha
-      ! and beta substrings, which apparently are present in e.g. Intel's
-      ! Haswell architecture, called pext/pdep. Here, I implemented the bit
-      ! scattering operation as a function pdep: res = pdep(val,mask), which
-      ! scatters the bits of 'val' according to 'mask' into 'res'.
+  not_doub = ibits(not(doub),0,Faro_nOrb)
+  deta = pdep(pdep(alfa,sing),not_doub)
+  detb = pdep(pdep(beta,sing),not_doub)
 
-      not_doub = ibits(not(doub),0,Faro_nOrb)
-      deta = pdep(pdep(alfa,sing),not_doub)
-      detb = pdep(pdep(beta,sing),not_doub)
+  ! Add together with the doubly occupied orbitals.
+  deta = ior(deta,doub)
+  detb = ior(detb,doub)
 
-      ! Add together with the doubly occupied orbitals.
-      deta = ior(deta,doub)
-      detb = ior(detb,doub)
+  ! Finally, determine the phase of the determinant. The coupling
+  ! coefficients were constructed for an orbital ordering where alpha
+  ! and beta alternate, e.g. 2a20ab -> 11'233'56'. However, we order alpha
+  ! first then beta, so we have 1235|1'3'6'. In order to account for the
+  ! change in phase, we should build our determinant by creating the
+  ! electrons of the alternating-order determinant in reverse, i.e., 6'
+  ! first, then 5, then 3', and so on. If we do this for the split-order
+  ! determinant, each time we add a beta electron we should count the
+  ! alpha electrons already added and change the phase if that number is
+  ! odd.
 
-      ! Finally, determine the phase of the determinant. The coupling
-      ! coefficients were constructed for an orbital ordering where alpha
-      ! and beta alternate, e.g. 2a20ab -> 11'233'56'. However, we order alpha
-      ! first then beta, so we have 1235|1'3'6'. In order to account for the
-      ! change in phase, we should build our determinant by creating the
-      ! electrons of the alternating-order determinant in reverse, i.e., 6'
-      ! first, then 5, then 3', and so on. If we do this for the split-order
-      ! determinant, each time we add a beta electron we should count the
-      ! alpha electrons already added and change the phase if that number is
-      ! odd.
+  mask = 0
+  switch = .false.
+  pos = 0
+  do while (ishft(deta,-pos) /= 0)
+    if (switch) mask = ibset(mask,pos)
+    if (iand(ishft(detb,-pos),1) == 1) switch = .not. switch
+    pos = pos+1
+  end do
+  phase = 1-2*poppar(iand(deta,mask))
 
-      mask = 0
-      switch = .false.
-      pos = 0
-      do while (ishft(deta,-pos) /= 0)
-        if (switch) mask = ibset(mask,pos)
-        if (iand(ishft(detb,-pos),1) == 1) switch = .not. switch
-        pos = pos+1
-      end do
-      phase = 1-2*poppar(iand(deta,mask))
+end function ds2ab
 
-    end function ds2ab
+function pdep(val,mask) result(res)
 
-    function pdep(val,mask) result(res)
+  integer(kind=iwp) :: res
+  integer(kind=iwp), intent(in) :: val, mask
+  integer(kind=iwp) :: mask_bit, pos, tmp_mask, tmp_val, val_bit
 
-      integer(kind=iwp) :: res
-      integer(kind=iwp), intent(in) :: val, mask
-      integer(kind=iwp) :: mask_bit, pos, tmp_mask, tmp_val, val_bit
+  tmp_val = val
+  tmp_mask = mask
 
-      tmp_val = val
-      tmp_mask = mask
+  ! nothing set by default
+  res = 0
 
-      ! nothing set by default
-      res = 0
+  pos = 0
+  do while (tmp_mask /= 0)
+    mask_bit = iand(tmp_mask,1)
+    if (mask_bit == 1) then
+      val_bit = iand(tmp_val,1)
+      res = ior(res,ishft(val_bit,pos))
+      tmp_val = ishft(tmp_val,-1)
+    end if
+    tmp_mask = ishft(tmp_mask,-1)
+    pos = pos+1
+  end do
 
-      pos = 0
-      do while (tmp_mask /= 0)
-        mask_bit = iand(tmp_mask,1)
-        if (mask_bit == 1) then
-          val_bit = iand(tmp_val,1)
-          res = ior(res,ishft(val_bit,pos))
-          tmp_val = ishft(tmp_val,-1)
-        end if
-        tmp_mask = ishft(tmp_mask,-1)
-        pos = pos+1
-      end do
+end function pdep
 
-    end function pdep
+! the inverse of pdep: gathers the bits of 'val' at the positions set in
+! 'mask' into the lowest bits of 'res'
+function pext(val,mask) result(res)
 
-    ! the inverse of pdep: gathers the bits of 'val' at the positions set in
-    ! 'mask' into the lowest bits of 'res'
-    function pext(val,mask) result(res)
+  integer(kind=iwp) :: res
+  integer(kind=iwp), intent(in) :: val, mask
+  integer(kind=iwp) :: k, pos, tmp_mask
 
-      integer(kind=iwp) :: res
-      integer(kind=iwp), intent(in) :: val, mask
-      integer(kind=iwp) :: pos, k, tmp_mask
+  res = 0
+  tmp_mask = mask
+  pos = 0
+  k = 0
+  do while (tmp_mask /= 0)
+    if (iand(tmp_mask,1) == 1) then
+      if (btest(val,pos)) res = ibset(res,k)
+      k = k+1
+    end if
+    tmp_mask = ishft(tmp_mask,-1)
+    pos = pos+1
+  end do
 
-      res = 0
-      tmp_mask = mask
-      pos = 0
-      k = 0
-      do while (tmp_mask /= 0)
-        if (iand(tmp_mask,1) == 1) then
-          if (btest(val,pos)) res = ibset(res,k)
-          k = k+1
-        end if
-        tmp_mask = ishft(tmp_mask,-1)
-        pos = pos+1
-      end do
-
-    end function pext
+end function pext
 
 ! a CSF is a CSF consisting of singly occupied orbitals and is given
 ! by its down_orb string, that is the orbitals which are down coupled.
 
-    subroutine csf_init(nso,ndown,down_orb)
+subroutine csf_init(nso,ndown,down_orb)
 
-      integer(kind=iwp), intent(in) :: nso, ndown
-      integer(kind=iwp), intent(out) :: down_orb(ndown+1)
-      integer(kind=iwp) :: i
+  integer(kind=iwp), intent(in) :: nso, ndown
+  integer(kind=iwp), intent(out) :: down_orb(ndown+1)
+  integer(kind=iwp) :: i
 
-      do i=1,ndown
-        down_orb(i) = 2*i
+  do i=1,ndown
+    down_orb(i) = 2*i
+  end do
+  down_orb(ndown+1) = nso+1
+
+end subroutine csf_init
+
+subroutine csf_next(ndown,down_orb)
+
+  integer(kind=iwp), intent(in) :: ndown
+  integer(kind=iwp), intent(inout) :: down_orb(ndown+1)
+  integer(kind=iwp) :: i, j
+
+  do i=1,ndown
+    if (down_orb(i) < down_orb(i+1)-1) then
+      down_orb(i) = down_orb(i)+1
+      do j=1,i-1
+        down_orb(j) = 2*j
       end do
-      down_orb(ndown+1) = nso+1
+      return
+    end if
+  end do
 
-    end subroutine csf_init
+end subroutine csf_next
 
-    subroutine csf_next(ndown,down_orb)
+subroutine mkwtab(mxn1,mxn2,wtab)
 
-      integer(kind=iwp), intent(in) :: ndown
-      integer(kind=iwp), intent(inout) :: down_orb(ndown+1)
-      integer(kind=iwp) :: i, j
+  integer(kind=iwp), intent(in) :: mxn1, mxn2
+  real(kind=wp), intent(out) :: wtab(0:mxn1,mxn2)
+  integer(kind=iwp) :: n1, n2
 
-      do i=1,ndown
-        if (down_orb(i) < down_orb(i+1)-1) then
-          down_orb(i) = down_orb(i)+1
-          do j=1,i-1
-            down_orb(j) = 2*j
-          end do
-          return
-        end if
-      end do
+  do n1=0,mxn1
+    do n2=1,mxn2
+      wtab(n1,n2) = real(Faro_Binom(n1+n2,n1+2*n2),kind=wp)*real(n1,kind=wp)/real(n1+2*n2,kind=wp)
+    end do
+  end do
 
-    end subroutine csf_next
-
-    subroutine mkwtab(mxn1,mxn2,wtab)
-
-      use Faroald_SecQuant, only: Faro_Binom
-
-      integer(kind=iwp), intent(in) :: mxn1, mxn2
-      real(kind=wp), intent(out) :: wtab(0:mxn1,mxn2)
-      integer(kind=iwp) :: n1, n2
-
-      do n1=0,mxn1
-        do n2=1,mxn2
-          wtab(n1,n2) = real(Faro_Binom(n1+n2,n1+2*n2),kind=wp)*real(n1,kind=wp)/real(n1+2*n2,kind=wp)
-        end do
-      end do
-
-    end subroutine mkwtab
+end subroutine mkwtab
 
 ! Extensions to mma_interfaces, using preprocessor templates
 ! (see mma_util/stdalloc.F90)
@@ -1490,4 +1456,4 @@ end subroutine ud2det
 #  undef _DEF_LABEL_
 #undef _TYPE_
 
-  end module Faroald_CITrans
+end module Faroald_CITrans

@@ -108,6 +108,9 @@ private
 ! SONATNSTATE      Number of states to calculate
 ! SODIAGNSTATE     Number of states to diagonalize
 
+! SO vectors in SF basis printing key
+! WriteSOWeights
+
 ! TEMPORARY DATA FROM JOBIPHS
 ! POTNU1, NACTE1, MPLET1, NSYM1, NFRO1, NISH1, NASH1, NDEL1, NBAS1, NRS11, NRS21, NRS31, LROT1, NROOT1, IROOT1, NHOL11, NELE31,
 ! bNAME, HEAD1, TITLE1
@@ -164,7 +167,7 @@ logical(kind=iwp) :: AutoSel_GFac, BINA, ChkHop, CIH5, CILib_Kw, DCHS, DIPR, Do_
                      IFSHFT, IFSO, IFTDM, IFTRD1, IFTRD2, IFVANVLECK, IFXCAL, LHAMI, LPRPR, NATO, NMass_set, NOHAM, NOSO, &
                      NSpin_set, ONLY_OVERLAPS, PRCI, PRDIPCOM, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, &
                      PRWEIGHT, PRXVE, PRXVR, PRXVS, QDPT2EV, QDPT2SC, QIALL, QIPR, REDUCELOOP, RFpert, RHODyn, RSPR, SaveDens, &
-                     SDFlip, SECOND_TIME, TDYS, ToFile, TRACK
+                     SDFlip, SECOND_TIME, TDYS, ToFile, TRACK, WriteSOWeights
 character(len=LenIn+8) :: bNAME(mxOrb)
 character(len=128) :: JBNAME(MXJOB), MINAME(MXJOB)
 character(len=16) :: OCAA(20)
@@ -189,6 +192,6 @@ public :: ALGO, AlphZ, Atens_Req, AutoSel_GFac, BAngRes, BetaE, BINA, BIncre, bN
           PRDIPCOM, PrDipVec, PRMEE, PRMER, PRMES, PRORB, PrRaw, PRSXY, PRTRA, PrWeight, PRXVE, PRXVR, PRXVS, PTYPE, QDPT2EV, &
           QDPT2SC, QIAll, QIPR, RASTYP, REDUCELOOP, RefEne, RFPert, RhoDyn, RSPR, RSThr, SAVEDENS, SDFlip, SECOND_TIME, SODIAG, &
           SODIAGNSTATE, SONAT, SONATNSTATE, SONTO, SONTOSTATES, SOPRNM, SOPRTP, SOThr_Prt, TDipMin, TDYS, TIncre, TITLE1, TMaxp, &
-          TMaxs, TMGR_Thrs, TMINP, TMins, ToFile, Tolerance, TRACK, TStart
+          TMaxs, TMGR_Thrs, TMINP, TMins, ToFile, Tolerance, TRACK, TStart, WriteSOWeights
 
 end module Cntrl

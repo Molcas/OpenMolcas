@@ -21,21 +21,23 @@ module Faroald_Core
 ! The implementation follows the minimum operation count algorithm
 ! published by Olsen & Co in J. Chem. Phys. 89, 2185 (1988).
 
-use Faroald_SecQuant, only: Faro_Binom
+use Index_Functions, only: nTri_Elem
+use Faroald_SecQuant, only: Faro_Binom, Faro_ex1, Faro_fase, Faro_lex_init, Faro_lex_next, Faro_lexrank, Faro_rank_init
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 #ifdef _PROF_
 use, intrinsic :: iso_fortran_env, only: int64
-use Definitions, only: u6
 #endif
 
 implicit none
 private
 
+integer(kind=iwp) :: Faro_max_ex1a, Faro_max_ex1b, Faro_max_ex2a, Faro_max_ex2b, Faro_max_LRs
+
 ! wavefunction info (set by Faro_Init; read-only outside this module)
-integer(kind=iwp), protected :: Faro_nEl = 0, Faro_nOrb = 0, Faro_mult = 0, Faro_nela = 0, Faro_nelb = 0, Faro_nhoa = 0, &
-                                Faro_nhob = 0, Faro_ndeta = 0, Faro_ndetb = 0, Faro_nDet = 0
+integer(kind=iwp), protected :: Faro_mult = 0, Faro_nDet = 0, Faro_ndeta = 0, Faro_ndetb = 0, Faro_nEl = 0, Faro_nela = 0, &
+                                Faro_nelb = 0, Faro_nhoa = 0, Faro_nhob = 0, Faro_nOrb = 0
 ! the tables of the full string/determinant spaces are set up (Faro_Init)
 logical(kind=iwp), protected :: Faro_Full = .false.
 
@@ -45,7 +47,6 @@ type ex1_struct
 end type
 
 type(ex1_struct), allocatable :: Faro_ex1_a(:,:), Faro_ex1_b(:,:)
-integer(kind=iwp) :: Faro_max_ex1a, Faro_max_ex1b, Faro_max_ex2a, Faro_max_ex2b, Faro_max_LRs
 
 #ifdef _PROF_
 integer(kind=int64) :: nflop
@@ -53,29 +54,22 @@ integer(kind=int64) :: nflop
 
 integer(kind=iwp) :: Faro_npat
 
-integer(kind=iwp), allocatable :: Faro_occpat(:,:),  &    ! (Faro_nOrb,Faro_npat)
-                                  Faro_ipat_of_det(:)
+integer(kind=iwp), allocatable :: Faro_ipat_of_det(:), &
+                                  Faro_occpat(:,:)       ! (Faro_nOrb,Faro_npat)
 integer(kind=iwp), allocatable :: Faro_ndoub(:), Faro_nsing(:)
-!
 ! Faro_nSpin_Comb : raw alpha/beta assignments among open shells
 ! Faro_nComb      : Lucia-compatible counting of diagonal states
-!
-integer(kind=iwp), allocatable :: Faro_nSpin_Comb(:), Faro_nComb(:)
+integer(kind=iwp), allocatable :: Faro_nComb(:), Faro_nSpin_Comb(:)
 integer(kind=iwp), allocatable :: Faro_ibComb(:)
 integer(kind=iwp) :: Faro_nComb_tot
 integer(kind=iwp), allocatable :: Faro_ictsdt(:)
 
-public :: Faro_ex1_a, Faro_ex1_b, Faro_ex1_init, Faro_Full, Faro_Free, Faro_Init, Faro_max_ex1a, &
-  Faro_max_ex1b, Faro_max_ex2a, Faro_max_ex2b, Faro_max_LRs, Faro_mult, &
-          Faro_nDet, Faro_nEl, Faro_nOrb, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nhoa, Faro_nhob, &
-            Faro_sigma_update, Faro_hDiag, Faro_verify_occ_patterns, Faro_build_patterns, &
-            Faro_analyse_patterns, Faro_ndoub, Faro_nsing, &
-          Faro_build_pattern_diagonal, Faro_build_pattern_diagonal_approx, Faro_nSpin_Comb, Faro_nComb, Faro_ibComb, &
-            Faro_nComb_tot, Faro_pattern_combinations
-public :: Faro_npat, Faro_occpat, Faro_ipat_of_det
-public :: Faro_combination_occupations
-public :: Faro_combination_diagonal
-public :: Faro_build_ictsdt, Faro_ictsdt
+public :: Faro_analyse_patterns, Faro_build_ictsdt, Faro_build_pattern_diagonal, Faro_build_pattern_diagonal_approx, &
+          Faro_build_patterns, Faro_combination_diagonal, Faro_combination_occupations, Faro_ex1_a, Faro_ex1_b, Faro_ex1_init, &
+          Faro_Free, Faro_Full, Faro_hDiag, Faro_ibComb, Faro_ictsdt, Faro_Init, Faro_ipat_of_det, Faro_max_ex1a, Faro_max_ex1b, &
+          Faro_max_ex2a, Faro_max_ex2b, Faro_max_LRs, Faro_mult, Faro_nComb, Faro_nComb_tot, Faro_nDet, Faro_ndeta, Faro_ndetb, &
+          Faro_ndoub, Faro_nEl, Faro_nela, Faro_nelb, Faro_nhoa, Faro_nhob, Faro_nOrb, Faro_npat, Faro_nsing, Faro_nSpin_Comb, &
+          Faro_occpat, Faro_pattern_combinations, Faro_sigma_update, Faro_verify_occ_patterns
 
 ! Extensions to mma interfaces
 
@@ -99,9 +93,6 @@ subroutine Faro_Init(nactel,nasht,ispin,full,ms2)
   ! the sizes, the rank tables and the integrals.
   ! ms2 (optional): 2 M_S of the determinants (default 2S); the CSF -> det
   ! expansion at M_S < S is for transition densities between spins (RASSI).
-
-  use Faroald_SecQuant, only: Faro_rank_init
-  use Index_Functions, only: nTri_Elem
 
   integer(kind=iwp), intent(in) :: nactel, nasht, ispin
   logical(kind=iwp), intent(in) :: full
@@ -169,42 +160,38 @@ subroutine Faro_Init(nactel,nasht,ispin,full,ms2)
 
 end subroutine Faro_Init
 
-
 subroutine Faro_Free()
 ! Frees the global data of the module.
 
-
-call mma_deallocate(Faro_ex1_a,safe='*')
-call mma_deallocate(Faro_ex1_b,safe='*')
-call mma_deallocate(Faro_ipat_of_det,safe='*')
-call mma_deallocate(Faro_occpat,safe='*')
-call mma_deallocate(Faro_ndoub,safe='*')
-call mma_deallocate(Faro_nsing,safe='*')
-call mma_deallocate(Faro_nSpin_Comb,safe='*')
-call mma_deallocate(Faro_nComb,safe='*')
-call mma_deallocate(Faro_ibComb,safe='*')
-call mma_deallocate(Faro_ictsdt,safe='*')
+  call mma_deallocate(Faro_ex1_a,safe='*')
+  call mma_deallocate(Faro_ex1_b,safe='*')
+  call mma_deallocate(Faro_ipat_of_det,safe='*')
+  call mma_deallocate(Faro_occpat,safe='*')
+  call mma_deallocate(Faro_ndoub,safe='*')
+  call mma_deallocate(Faro_nsing,safe='*')
+  call mma_deallocate(Faro_nSpin_Comb,safe='*')
+  call mma_deallocate(Faro_nComb,safe='*')
+  call mma_deallocate(Faro_ibComb,safe='*')
+  call mma_deallocate(Faro_ictsdt,safe='*')
 
 end subroutine Faro_Free
-
-
 
 subroutine Faro_sigma_update(h,g,sgm,psi)
 ! The sigma update routine performs the following operation:
 ! |sgm> = H |psi>, with the hamiltonian defined by
 ! H = sum_tu h(t,u) E_tu + sum_tuvx g(t,u,v,x) E_tuvx.
 
-  ! integrals
-  real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  ! wavefunctions
+  ! integrals: h, g
+  ! wavefunctions: sgm, psi
+  real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb), psi(:,:)
   real(kind=wp), intent(out) :: sgm(:,:)
-  real(kind=wp), intent(in) :: psi(:,:)
-  integer(kind=iwp) :: t, u, v, & ! orbital indices
-                       iasta, iaend, ibsta, ibend ! determinant index ranges
+  ! orbital indices: t, u, v
+  ! determinant index ranges: iasta, iaend, ibsta, ibend
+  integer(kind=iwp) :: iaend, iasta, ibend, ibsta, t, u, v
   real(kind=wp), allocatable :: k(:,:), psiT(:,:), sgmT(:,:)
 # ifdef _PROF_
   ! profiling
-  real(kind=wp) :: t1_cpu, t2_cpu, tot_cpu, t1_wall, t2_wall, tot_wall, walltime, flops
+  real(kind=wp) :: flops, t1_cpu, t1_wall, t2_cpu, t2_wall, tot_cpu, tot_wall, walltime
 # endif
 
   ! Distributes a dimension over processes
@@ -220,7 +207,7 @@ subroutine Faro_sigma_update(h,g,sgm,psi)
 # endif
 
   ! Set the sigma vector to 0
-  sgm = Zero
+  sgm(:,:) = Zero
 
   ! First, construct a new effective one-electron integral matrix:
   ! k_tu = h_tu - 1/2 sum_v g_tvvu, to be used with sigma1/sigma2.
@@ -266,10 +253,8 @@ subroutine Faro_sigma_update(h,g,sgm,psi)
   ! sum over all processes
   call gadgop(sgm,Faro_ndeta*Faro_ndetb,'+')
 
-  if (Faro_mult == 1) then
-    ! for Ms = 0 (only used for singlet), sgm := sgm + sgm^T
-    call transadd(Faro_ndeta,sgm,Faro_ndeta)
-  end if
+  ! for Ms = 0 (only used for singlet), sgm := sgm + sgm^T
+  if (Faro_mult == 1) call transadd(Faro_ndeta,sgm,Faro_ndeta)
 
   call mma_deallocate(psiT)
   call mma_deallocate(k)
@@ -291,21 +276,20 @@ subroutine sigma1(k,g,sgm,psi,ibsta,ibend)
 ! sigma1 = sum_jb sum_tu <jb|E_tu|ib> (h_kl - 1/2 sum_v <tv|vx>) C(ia,jb)
 !    + 1/2 sum_jb sum_tuvx <jb|E_tu E_vx|ib> g_tuvx C(ia,jb)
 
-  ! integrals
-  real(kind=wp), intent(in) :: k(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  ! wavefunctions
+  ! integrals: k, g
+  ! wavefunctions, sgm, psi
+  real(kind=wp), intent(in) :: k(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb), psi(:,:)
   real(kind=wp), intent(inout) :: sgm(:,:)
-  real(kind=wp), intent(in) :: psi(:,:)
   integer(kind=iwp), intent(in) :: ibsta, ibend
   ! local variables
-  integer(kind=iwp) :: ib, jb, kb, t, u, v, x, tu, vx, sgn_tu, sgn_vx
+  integer(kind=iwp) :: ib, jb, kb, sgn_tu, sgn_vx, t, tu, u, v, vx, x
   real(kind=wp), allocatable :: f(:)
 
   call mma_allocate(f,Faro_ndetb,label='f')
 
   do ib=ibsta,ibend
     ! f array construction
-    f = Zero
+    f(:) = Zero
     do tu=1,Faro_max_ex1b
       t = Faro_ex1_b(tu,ib)%p
       u = Faro_ex1_b(tu,ib)%q
@@ -342,21 +326,20 @@ subroutine sigma2(k,g,sgm,psi,iasta,iaend)
 ! sigma2 = sum_ja sum_tu <ja|E_tu|ia> (h_kl - 1/2 sum_v <tv|vx>) C(ja,ib)
 !    + 1/2 sum_ja sum_tuvx <ja|E_tu E_vx|ia> g_tuvx C(ja,ib)
 
-  ! integrals
-  real(kind=wp), intent(in) :: k(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  ! wavefunctions
+  ! integrals: k, g
+  ! wavefunctions: sgm, psi
+  real(kind=wp), intent(in) :: k(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb), psi(:,:)
   real(kind=wp), intent(inout) :: sgm(:,:)
-  real(kind=wp), intent(in) :: psi(:,:)
   integer(kind=iwp), intent(in) :: iasta, iaend
   ! local variables
-  integer(kind=iwp) :: ia, ja, ka, t, u, v, x, tu, vx, sgn_tu, sgn_vx
+  integer(kind=iwp) :: ia, ja, ka, sgn_tu, sgn_vx, t, tu, u, v, vx, x
   real(kind=wp), allocatable :: f(:)
 
   call mma_allocate(f,Faro_ndeta,label='f')
 
   do ia=iasta,iaend
     ! f array construction
-    f = Zero
+    f(:) = Zero
     do tu=1,Faro_max_ex1a
       t = Faro_ex1_a(tu,ia)%p
       u = Faro_ex1_a(tu,ia)%q
@@ -392,18 +375,16 @@ end subroutine sigma2
 subroutine sigma3(g,sgm,psi,ibsta,ibend)
 ! sigma3(ia,ib) = sum_ja,jb sum_tu,vx <jb|E_tu|ib> <ja|E_vx|ia> g_tuvx C(ja,jb)
 
-  ! integrals
-  real(kind=wp), intent(in) :: g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-  ! wavefunctions
+  ! integrals: g
+  ! wavefunctions: sgm, psi
+  ! determinant indices: ibsta, ibend
+  real(kind=wp), intent(in) :: g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb), psi(:,:)
   real(kind=wp), intent(inout) :: sgm(:,:)
-  real(kind=wp), intent(in) :: psi(:,:)
-  ! determinant indices
+  ! orbital indices: t, u, v, x
   integer(kind=iwp), intent(in) :: ibsta, ibend
-  integer(kind=iwp) :: i, n_couples, ib, jb, kb, &
-                       t, u, v, x, & !orbital indices
-                       tu, sgn_tu
+  integer(kind=iwp) :: i, ib, jb, kb, n_couples, sgn_tu, t, tu, u, v, x
   integer(kind=iwp), allocatable :: ia(:), ja(:), sgn_vx(:)
-  real(kind=wp), allocatable :: f(:), Ctmp(:,:), Vtmp(:)
+  real(kind=wp), allocatable :: Ctmp(:,:), f(:), Vtmp(:)
 
   call mma_allocate(ja,Faro_max_LRs,label='ja')
   call mma_allocate(ia,Faro_max_LRs,label='ia')
@@ -420,7 +401,7 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
         Ctmp(i,:) = psi(:,ja(i))*sgn_vx(i)
       end do
       do ib=ibsta,ibend
-        f = Zero
+        f(:) = Zero
         do tu=1,Faro_max_ex1b
           t = Faro_ex1_b(tu,ib)%p
           u = Faro_ex1_b(tu,ib)%q
@@ -438,7 +419,7 @@ subroutine sigma3(g,sgm,psi,ibsta,ibend)
           f(jb) = f(jb)+sgn_tu*g(t,u,v,x)
         end do
         ! V(ia) = sum_jb f(jb) C'(ia,jb) for all ia
-        Vtmp = Zero
+        Vtmp(:) = Zero
         kb = 0
         ! loop over non-identical excitations
         do tu=1,Faro_max_ex1b
@@ -478,11 +459,9 @@ end subroutine sigma3
 
 subroutine Faro_ex1_init(k,n,ex1_table)
 
-  use Faroald_SecQuant, only: Faro_ex1, Faro_fase, Faro_lex_init, Faro_lex_next, Faro_lexrank
-
   integer(kind=iwp), intent(in) :: k, n
   type(ex1_struct), intent(out) :: ex1_table(:,:)
-  integer(kind=iwp) :: counter, det, idet, Faro_nDet, p, pq, q, tmp
+  integer(kind=iwp) :: counter, det, Faro_nDet, idet, p, pq, q, tmp
 
   !write(u6,'(1x,a)') 'excitation table'
   !write(u6,'(1x,a)') 'p   q   I   J'
@@ -512,27 +491,17 @@ end subroutine Faro_ex1_init
 
 subroutine Faro_hDiag(h,g,diag,CSFDIA,nConf)
 
-  use Constants, only: Zero
-
-  integer(kind=iwp), intent(in):: nConf
-  real(kind=wp) :: CSFDIA(nConf)
-  real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-
+  integer(kind=iwp), intent(in) :: nConf
   ! one element per spin combination (ib <= ia for singlets, see below)
-  real(kind=wp), intent(out) :: diag(Faro_nComb_tot)
-
-  real(kind=wp), allocatable :: Da(:), Db(:)
-
-  integer(kind=iwp), allocatable :: occa(:,:), occb(:,:)
-
-  integer(kind=iwp) :: ia, ib, i, j, k, iaLow
-! ToDo cleanup this!
-! integer(kind=iwp) :: MinOpen, MaxOpen, nOpen, nAEl, nBEl, iDet, jDet, iCSF, iCNF, jCNF, iCSFOff
-  integer(kind=iwp) :: MinOpen, MaxOpen, nOpen, nAEl,       iDet, jDet, iCSF, iCNF, jCNF, iCSFOff
-  integer(kind=iwp) :: SumDet, SumCSF, ipat, ipat_match
+  real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
+  real(kind=wp), intent(out) :: diag(Faro_nComb_tot), CSFDIA(nConf)
+  ! ToDo cleanup this!
+  !integer(kind=iwp) :: MinOpen, MaxOpen, nOpen, nAEl, nBEl, iDet, jDet, iCSF, iCNF, jCNF, iCSFOff
+  integer(kind=iwp) :: i, ia, iaLow, ib, iCNF, iCSF, iCSFOff, iDet, ipat, ipat_match, j, jCNF, jDet, k, MaxOpen, MinOpen, nAEl, &
+                       nOpen, occ(Faro_nOrb), SumCSF, SumDet
   real(kind=wp) :: EAver, EDet
-
-  integer(kind=iwp) :: occ(Faro_nOrb)
+  integer(kind=iwp), allocatable :: occa(:,:), occb(:,:)
+  real(kind=wp), allocatable :: Da(:), Db(:)
 
   call mma_allocate(Da,Faro_ndeta,label='Da')
   call mma_allocate(Db,Faro_ndetb,label='Db')
@@ -541,162 +510,158 @@ subroutine Faro_hDiag(h,g,diag,CSFDIA,nConf)
   call mma_allocate(occb,Faro_nelb,Faro_ndetb,label='OccB')
 
   call build_occ_alpha(occa)
-  call build_occ_beta (occb)
-  !
+  call build_occ_beta(occb)
+
   ! Alpha-string energies
-  !
+
   do ia=1,Faro_ndeta
-     Da(ia) = Zero
-     do i=1,Faro_nela
-        Da(ia) = Da(ia) + h(occa(i,ia),occa(i,ia))
-     end do
-     do i=1,Faro_nela
-        do j=i+1,Faro_nela
-           Da(ia) = Da(ia)                                     &
-              + g(occa(i,ia),occa(i,ia),occa(j,ia),occa(j,ia)) &
-              - g(occa(i,ia),occa(j,ia),occa(j,ia),occa(i,ia))
-        end do
-     end do
+    Da(ia) = Zero
+    do i=1,Faro_nela
+      Da(ia) = Da(ia)+h(occa(i,ia),occa(i,ia))
+    end do
+    do i=1,Faro_nela
+      do j=i+1,Faro_nela
+        Da(ia) = Da(ia) &
+                 +g(occa(i,ia),occa(i,ia),occa(j,ia),occa(j,ia)) &
+                 -g(occa(i,ia),occa(j,ia),occa(j,ia),occa(i,ia))
+      end do
+    end do
   end do
-  !
+
   ! Beta-string energies
-  !
+
   do ib=1,Faro_ndetb
-     Db(ib) = Zero
-     do i=1,Faro_nelb
-        Db(ib) = Db(ib) + h(occb(i,ib),occb(i,ib))
-     end do
-     do i=1,Faro_nelb
-        do j=i+1,Faro_nelb
-           Db(ib) = Db(ib)                                     &
-              + g(occb(i,ib),occb(i,ib),occb(j,ib),occb(j,ib)) &
-              - g(occb(i,ib),occb(j,ib),occb(j,ib),occb(i,ib))
-        end do
-     end do
+    Db(ib) = Zero
+    do i=1,Faro_nelb
+      Db(ib) = Db(ib)+h(occb(i,ib),occb(i,ib))
+    end do
+    do i=1,Faro_nelb
+      do j=i+1,Faro_nelb
+        Db(ib) = Db(ib) &
+                 +g(occb(i,ib),occb(i,ib),occb(j,ib),occb(j,ib)) &
+                 -g(occb(i,ib),occb(j,ib),occb(j,ib),occb(i,ib))
+      end do
+    end do
   end do
-! Todo: Remove the computation of diag!(?)
-  !
+  ! Todo: Remove the computation of diag!(?)
+
   ! Full determinant-product diagonal
-  !
+
   k = 0
   do ib=1,Faro_ndetb
-     iaLow = 1
-     if (Faro_mult==1) iaLow=ib
-     do ia=iaLow,Faro_ndeta
-        k = k + 1
-!       Write (6,*) 'k=',k,' -> ib, ia:',ib,ia
-        diag(k) = Da(ia) + Db(ib)
-        do i=1,Faro_nela
-           do j=1,Faro_nelb
-              diag(k) = diag(k)                                   &
-                 + g(occa(i,ia),occa(i,ia),                       &
-                     occb(j,ib),occb(j,ib))
-           end do
+    iaLow = 1
+    if (Faro_mult == 1) iaLow = ib
+    do ia=iaLow,Faro_ndeta
+      k = k+1
+      !write (6,*) 'k=',k,' -> ib, ia:',ib,ia
+      diag(k) = Da(ia)+Db(ib)
+      do i=1,Faro_nela
+        do j=1,Faro_nelb
+          diag(k) = diag(k) &
+                    +g(occa(i,ia),occa(i,ia), &
+                       occb(j,ib),occb(j,ib))
         end do
-     end do
+      end do
+    end do
   end do
 
-! Call RecPrt('Diag',' ',Diag,1,k)
+  !call RecPrt('Diag',' ',Diag,1,k)
 
-! Construct the averaged determinant contribution of a configurtion and distribute it
-! to all the CSFs of the same configuration.
+  ! Construct the averaged determinant contribution of a configurtion and distribute it
+  ! to all the CSFs of the same configuration.
 
-  MinOpen=Faro_mult-1
-  MaxOpen=Min(Faro_nEl,Faro_nOrb)
-  If (mod(MaxOpen-Faro_nEl,2) /= 0) MaxOpen=MaxOpen-1
+  MinOpen = Faro_mult-1
+  MaxOpen = min(Faro_nEl,Faro_nOrb)
+  if (mod(MaxOpen-Faro_nEl,2) /= 0) MaxOpen = MaxOpen-1
 
-! nOpen = Index of open-shell class. Equal the actual number of open shells.
-  CSFDIA(:)=Zero
-  iCSFOff=0
+  ! nOpen = Index of open-shell class. Equal the actual number of open shells.
+  CSFDIA(:) = Zero
+  iCSFOff = 0
   sumDet = 0
   sumCSF = 0
-  Do nOpen = MinOpen, MaxOpen, 2
-     nAEl=(nOpen+(Faro_mult-1))/2
-!    nBEl=(nOpen-(Faro_mult-1))/2
-!    IDET = number of prototype determinants per configuration in this open-shell class.
-!    ICSF = number of CSFs per configuration in this open-shell class.
-!    ICNF = number of configurations in this open-shell class.
+  do nOpen=MinOpen,MaxOpen,2
+    nAEl = (nOpen+(Faro_mult-1))/2
+    !nBEl = (nOpen-(Faro_mult-1))/2
+    !IDET = number of prototype determinants per configuration in this open-shell class.
+    !ICSF = number of CSFs per configuration in this open-shell class.
+    !ICNF = number of configurations in this open-shell class.
 
-!
-! Number of prototype determinants associated with this
-! configuration (occupation pattern).  For singlets this is
-! smaller than the full determinant count because spin-reversed
-! determinant pairs are merged into a single prototype
-! determinant.  Therefore use
-!
-!    iDet = Faro_nComb(ipat_match)
-!
-! rather than the full determinant multiplicity
-!
-!    binom(nOpen,nAEl)
-!
-! when constructing the configuration average.
-!
-     iDet = Faro_Binom(nAEl,nOpen)
-     iCSF=ncsf_open_shells(nOpen,Faro_mult-1)
-     iCNF=nconf_open_shells(Faro_nOrb,Faro_nEl,nOpen)
-!    Write(6,'(A,5I6)') 'nOpen, nAEl, nBEl, nDet, nCSF=', nOpen, nAEl, nBEl, iDet, iCSF
-     sumDet = sumDet + iDet*iCNF
-     sumCSF = sumCSF + iCSF*iCNF
-     Do jCNF=1, iCNF
+    ! Number of prototype determinants associated with this
+    ! configuration (occupation pattern).  For singlets this is
+    ! smaller than the full determinant count because spin-reversed
+    ! determinant pairs are merged into a single prototype
+    ! determinant.  Therefore use
+    !
+    !    iDet = Faro_nComb(ipat_match)
+    !
+    ! rather than the full determinant multiplicity
+    !
+    !    binom(nOpen,nAEl)
+    !
+    ! when constructing the configuration average.
 
-        call configuration_from_index(nOpen,jCNF,occ)
+    iDet = Faro_Binom(nAEl,nOpen)
+    iCSF = ncsf_open_shells(nOpen,Faro_mult-1)
+    iCNF = nconf_open_shells(Faro_nOrb,Faro_nEl,nOpen)
+    !write(6,'(A,5I6)') 'nOpen, nAEl, nBEl, nDet, nCSF=',nOpen,nAEl,nBEl,iDet,iCSF
+    sumDet = sumDet+iDet*iCNF
+    sumCSF = sumCSF+iCSF*iCNF
+    do jCNF=1,iCNF
 
-        ipat_match = 0
+      call configuration_from_index(nOpen,jCNF,occ)
 
-        do ipat=1,Faro_npat
-           if (all(occ(:) == Faro_occpat(:,ipat))) then
-              ipat_match = ipat
-              exit
-           end if
-        end do
-!       write(u6,'(A,3I6,A,20I2)') 'nOpen,jCNF,ipat=',nOpen,jCNF,ipat_match,' occ=',occ(:)
+      ipat_match = 0
 
-        EAver = Zero
+      do ipat=1,Faro_npat
+        if (all(occ(:) == Faro_occpat(:,ipat))) then
+          ipat_match = ipat
+          exit
+        end if
+      end do
+      !write(u6,'(A,3I6,A,20I2)') 'nOpen,jCNF,ipat=',nOpen,jCNF,ipat_match,' occ=',occ(:)
 
-        iDet = Faro_nComb(ipat_match)
-        do jDet=1,iDet
-          call prototype_diagonal(ipat_match,jDet,eDet)
-!         write(u6,*) jDet, eDet
-          EAver = EAver + eDet
-        end do
-        EAver = EAver / real(iDet,wp)
-!       write(u6,'(A,2I6,F20.10)') 'jCNF, ipat =', jCNF, ipat_match, EAver
+      EAver = Zero
 
-!       write(u6,'(A,4I6)') 'nOpen,jCNF,ipat,nCSF=',  nOpen,jCNF,ipat_match,iCSF
+      iDet = Faro_nComb(ipat_match)
+      do jDet=1,iDet
+        call prototype_diagonal(ipat_match,jDet,eDet)
+        !write(u6,*) jDet, eDet
+        EAver = EAver+eDet
+      end do
+      EAver = EAver/real(iDet,wp)
+      !write(u6,'(A,2I6,F20.10)') 'jCNF, ipat =', jCNF, ipat_match, EAver
 
-        CSFDIA(iCSFOff+1:iCSFOff+iCSF) = EAver
-        iCSFOff = iCSFOff + iCSF
-     End Do
-  End Do
-! Write(6,'(A,2I6)') 'SumDet, SumCSF=', SumDet, SumCSF
+      !write(u6,'(A,4I6)') 'nOpen,jCNF,ipat,nCSF=',  nOpen,jCNF,ipat_match,iCSF
 
-! Call RecPrt('CSFDIA(Farolad)',' ',CSFDIA,1,nConf)
+      CSFDIA(iCSFOff+1:iCSFOff+iCSF) = EAver
+      iCSFOff = iCSFOff+iCSF
+    end do
+  end do
+  !write(6,'(A,2I6)') 'SumDet, SumCSF=', SumDet, SumCSF
+
+  !call RecPrt('CSFDIA(Farolad)',' ',CSFDIA,1,nConf)
 
   call mma_deallocate(occb)
   call mma_deallocate(occa)
   call mma_deallocate(Db)
   call mma_deallocate(Da)
 
-contains
+  contains
 
-subroutine prototype_diagonal(ipat,jDet,e)
+  subroutine prototype_diagonal(ipat,jDet,e)
 
-   integer(kind=iwp), intent(in) :: ipat
-   integer(kind=iwp), intent(in) :: jDet
-   real(kind=wp), intent(out)    :: e
+    integer(kind=iwp), intent(in) :: ipat, jDet
+    real(kind=wp), intent(out) :: e
+    integer(kind=iwp) :: nCombPat, nOpen
+    integer(kind=iwp), allocatable :: comb(:,:)
 
-   integer(kind=iwp) :: nOpen
-   integer(kind=iwp) :: nCombPat
-   integer(kind=iwp), allocatable :: comb(:,:)
+    nOpen = Faro_nsing(ipat)
 
-   nOpen = Faro_nsing(ipat)
-
-   if (nOpen == 0) then
+    if (nOpen == 0) then
 
       call Faro_combination_diagonal(ipat,h,g,e)
 
-   else
+    else
 
       call mma_allocate(comb,nOpen,Faro_nComb(ipat),label='Comb')
 
@@ -706,37 +671,35 @@ subroutine prototype_diagonal(ipat,jDet,e)
 
       call mma_deallocate(comb)
 
-   end if
+    end if
 
-end subroutine
-
+  end subroutine prototype_diagonal
 
   subroutine build_occ_alpha(occ)
 
     integer(kind=iwp), intent(out) :: occ(Faro_nela,Faro_ndeta)
-
     integer(kind=iwp) :: ia, ipq, nocc
 
     do ia=1,Faro_ndeta
 
-       nocc = 0
+      nocc = 0
 
-       do ipq=1,Faro_max_ex1a
+      do ipq=1,Faro_max_ex1a
 
-          if (Faro_ex1_a(ipq,ia)%p == Faro_ex1_a(ipq,ia)%q .and. &
-              Faro_ex1_a(ipq,ia)%rank == ia) then
+        if ((Faro_ex1_a(ipq,ia)%p == Faro_ex1_a(ipq,ia)%q) .and. &
+            (Faro_ex1_a(ipq,ia)%rank == ia)) then
 
-             nocc = nocc + 1
-             occ(nocc,ia) = Faro_ex1_a(ipq,ia)%p
+          nocc = nocc+1
+          occ(nocc,ia) = Faro_ex1_a(ipq,ia)%p
 
-          end if
+        end if
 
-       end do
+      end do
 
-       if (nocc /= Faro_nela) then
-          write(u6,*) 'build_occ_alpha: wrong occupation count'
-          call Abend()
-       end if
+      if (nocc /= Faro_nela) then
+        write(u6,*) 'build_occ_alpha: wrong occupation count'
+        call Abend()
+      end if
 
     end do
 
@@ -745,34 +708,32 @@ end subroutine
   subroutine build_occ_beta(occ)
 
     integer(kind=iwp), intent(out) :: occ(Faro_nelb,Faro_ndetb)
-
     integer(kind=iwp) :: ib, ipq, nocc
 
     do ib=1,Faro_ndetb
 
-       nocc = 0
+      nocc = 0
 
-       do ipq=1,Faro_max_ex1b
+      do ipq=1,Faro_max_ex1b
 
-          if (Faro_ex1_b(ipq,ib)%p == Faro_ex1_b(ipq,ib)%q .and. &
-              Faro_ex1_b(ipq,ib)%rank == ib) then
+        if ((Faro_ex1_b(ipq,ib)%p == Faro_ex1_b(ipq,ib)%q) .and. &
+            (Faro_ex1_b(ipq,ib)%rank == ib)) then
 
-             nocc = nocc + 1
-             occ(nocc,ib) = Faro_ex1_b(ipq,ib)%p
+          nocc = nocc+1
+          occ(nocc,ib) = Faro_ex1_b(ipq,ib)%p
 
-          end if
+        end if
 
-       end do
+      end do
 
-       if (nocc /= Faro_nelb) then
-          write(u6,*) 'build_occ_beta: wrong occupation count'
-          call Abend()
-       end if
+      if (nocc /= Faro_nelb) then
+        write(u6,*) 'build_occ_beta: wrong occupation count'
+        call Abend()
+      end if
 
     end do
 
   end subroutine build_occ_beta
-
 
 end subroutine Faro_hDiag
 
@@ -781,62 +742,53 @@ subroutine Faro_build_pattern_diagonal_approx(h,g,diag)
 ! Occupation-pattern (Olsen-type) diagonal.
 ! Does NOT represent the exact CSF diagonal.
 
-  use Constants, only: Zero
-
   real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
   real(kind=wp), intent(out) :: diag(Faro_npat)
-
-  integer(kind=iwp) :: ipat, p, q
-
-  integer(kind=iwp) :: np, nq, exch
+  integer(kind=iwp) :: exch, ipat, np, nq, p, q
 
   do ipat=1,Faro_npat
 
-     diag(ipat) = Zero
+    diag(ipat) = Zero
 
-     !
-     ! One-electron contribution
-     !
-     do p=1,Faro_nOrb
+    ! One-electron contribution
 
-        np = Faro_occpat(p,ipat)
+    do p=1,Faro_nOrb
 
-        diag(ipat) = diag(ipat) + real(np,wp)*h(p,p)
+      np = Faro_occpat(p,ipat)
 
-     end do
+      diag(ipat) = diag(ipat)+real(np,wp)*h(p,p)
 
-     !
-     ! Two-electron contribution
-     !
-     do p=1,Faro_nOrb-1
+    end do
 
-        np = Faro_occpat(p,ipat)
-        if (np == 0) cycle
+    ! Two-electron contribution
 
-        do q=p+1,Faro_nOrb
+    do p=1,Faro_nOrb-1
 
-           nq = Faro_occpat(q,ipat)
-           if (nq == 0) cycle
+      np = Faro_occpat(p,ipat)
+      if (np == 0) cycle
 
-           !
-           ! Coulomb term
-           !
-           diag(ipat) = diag(ipat) + real(np*nq,wp) * g(p,p,q,q)
+      do q=p+1,Faro_nOrb
 
-           !
-           ! Exchange coefficient
-           !
-           if (np == 2 .and. nq == 2) then
-              exch = 2
-           else
-              exch = 1
-           end if
+        nq = Faro_occpat(q,ipat)
+        if (nq == 0) cycle
 
-           diag(ipat) = diag(ipat) - real(exch,wp) * g(p,q,q,p)
+        ! Coulomb term
 
-        end do
+        diag(ipat) = diag(ipat)+real(np*nq,wp)*g(p,p,q,q)
 
-     end do
+        ! Exchange coefficient
+
+        if ((np == 2) .and. (nq == 2)) then
+          exch = 2
+        else
+          exch = 1
+        end if
+
+        diag(ipat) = diag(ipat)-real(exch,wp)*g(p,q,q,p)
+
+      end do
+
+    end do
 
   end do
 
@@ -845,42 +797,36 @@ end subroutine Faro_build_pattern_diagonal_approx
 subroutine det_occ_pattern(ia,ib,occ)
 
   integer(kind=iwp), intent(in) :: ia, ib
-
   integer(kind=iwp), intent(out) :: occ(Faro_nOrb)
-
   integer(kind=iwp) :: p, pq
 
   occ(:) = 0
 
-  !
   ! Alpha occupations
-  !
 
   do pq=1,Faro_max_ex1a
 
-     if (Faro_ex1_a(pq,ia)%p == Faro_ex1_a(pq,ia)%q .and. &
-         Faro_ex1_a(pq,ia)%rank == ia) then
+    if ((Faro_ex1_a(pq,ia)%p == Faro_ex1_a(pq,ia)%q) .and. &
+        (Faro_ex1_a(pq,ia)%rank == ia)) then
 
-        p = Faro_ex1_a(pq,ia)%p
-        occ(p) = occ(p) + 1
+      p = Faro_ex1_a(pq,ia)%p
+      occ(p) = occ(p)+1
 
-     end if
+    end if
 
   end do
 
-  !
   ! Beta occupations
-  !
 
   do pq=1,Faro_max_ex1b
 
-     if (Faro_ex1_b(pq,ib)%p == Faro_ex1_b(pq,ib)%q .and. &
-         Faro_ex1_b(pq,ib)%rank == ib) then
+    if ((Faro_ex1_b(pq,ib)%p == Faro_ex1_b(pq,ib)%q) .and. &
+        (Faro_ex1_b(pq,ib)%rank == ib)) then
 
-        p = Faro_ex1_b(pq,ib)%p
-        occ(p) = occ(p) + 1
+      p = Faro_ex1_b(pq,ib)%p
+      occ(p) = occ(p)+1
 
-     end if
+    end if
 
   end do
 
@@ -888,89 +834,79 @@ end subroutine det_occ_pattern
 
 subroutine Faro_verify_occ_patterns()
 
-  integer(kind=iwp) :: ia, ib, pq, p
-
-  integer(kind=iwp) :: occ(Faro_nOrb)
-
-  integer(kind=iwp) :: na, nb
+  integer(kind=iwp) :: ia, ib, na, nb, occ(Faro_nOrb), p, pq
 
   do ib=1,Faro_ndetb
 
-     do ia=1,Faro_ndeta
+    do ia=1,Faro_ndeta
 
-        occ(:) = 0
+      occ(:) = 0
 
-        !
-        ! Recover alpha occupations
-        !
+      ! Recover alpha occupations
 
-        na = 0
+      na = 0
 
-        do pq=1,Faro_max_ex1a
+      do pq=1,Faro_max_ex1a
 
-           if (Faro_ex1_a(pq,ia)%p == Faro_ex1_a(pq,ia)%q .and. &
-               Faro_ex1_a(pq,ia)%rank == ia) then
+        if ((Faro_ex1_a(pq,ia)%p == Faro_ex1_a(pq,ia)%q) .and. &
+            (Faro_ex1_a(pq,ia)%rank == ia)) then
 
-              p = Faro_ex1_a(pq,ia)%p
+          p = Faro_ex1_a(pq,ia)%p
 
-              occ(p) = occ(p) + 1
-              na = na + 1
+          occ(p) = occ(p)+1
+          na = na+1
 
-           end if
-
-        end do
-
-        !
-        ! Recover beta occupations
-        !
-
-        nb = 0
-
-        do pq=1,Faro_max_ex1b
-
-           if (Faro_ex1_b(pq,ib)%p == Faro_ex1_b(pq,ib)%q .and. &
-               Faro_ex1_b(pq,ib)%rank == ib) then
-
-              p = Faro_ex1_b(pq,ib)%p
-
-              occ(p) = occ(p) + 1
-              nb = nb + 1
-
-           end if
-
-        end do
-
-        !
-        ! Consistency checks
-        !
-
-        if (na /= Faro_nela) then
-           write(u6,*) 'verify_occ_patterns: wrong alpha count'
-           write(u6,*) 'ia=',ia,' na=',na,' nela=',Faro_nela
-           call Abend()
         end if
 
-        if (nb /= Faro_nelb) then
-           write(u6,*) 'verify_occ_patterns: wrong beta count'
-           write(u6,*) 'ib=',ib,' nb=',nb,' nelb=',Faro_nelb
-           call Abend()
+      end do
+
+      ! Recover beta occupations
+
+      nb = 0
+
+      do pq=1,Faro_max_ex1b
+
+        if ((Faro_ex1_b(pq,ib)%p == Faro_ex1_b(pq,ib)%q) .and. &
+            (Faro_ex1_b(pq,ib)%rank == ib)) then
+
+          p = Faro_ex1_b(pq,ib)%p
+
+          occ(p) = occ(p)+1
+          nb = nb+1
+
         end if
 
-        if (sum(occ) /= Faro_nEl) then
-           write(u6,*) 'verify_occ_patterns: wrong electron count'
-           write(u6,*) 'ia=',ia,' ib=',ib
-           write(u6,*) 'sum(occ)=',sum(occ)
-           write(u6,*) 'my_nel  =',Faro_nEl
-           call Abend()
-        end if
+      end do
 
-        if (maxval(occ) > 2) then
-           write(u6,*) 'verify_occ_patterns: occupation > 2'
-           write(u6,*) 'ia=',ia,' ib=',ib
-           call Abend()
-        end if
+      ! Consistency checks
 
-     end do
+      if (na /= Faro_nela) then
+        write(u6,*) 'verify_occ_patterns: wrong alpha count'
+        write(u6,*) 'ia=',ia,' na=',na,' nela=',Faro_nela
+        call Abend()
+      end if
+
+      if (nb /= Faro_nelb) then
+        write(u6,*) 'verify_occ_patterns: wrong beta count'
+        write(u6,*) 'ib=',ib,' nb=',nb,' nelb=',Faro_nelb
+        call Abend()
+      end if
+
+      if (sum(occ) /= Faro_nEl) then
+        write(u6,*) 'verify_occ_patterns: wrong electron count'
+        write(u6,*) 'ia=',ia,' ib=',ib
+        write(u6,*) 'sum(occ)=',sum(occ)
+        write(u6,*) 'my_nel  =',Faro_nEl
+        call Abend()
+      end if
+
+      if (maxval(occ) > 2) then
+        write(u6,*) 'verify_occ_patterns: occupation > 2'
+        write(u6,*) 'ia=',ia,' ib=',ib
+        call Abend()
+      end if
+
+    end do
 
   end do
 
@@ -978,67 +914,57 @@ end subroutine Faro_verify_occ_patterns
 
 subroutine Faro_build_patterns()
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-
-  integer(kind=iwp) :: ia, ib, k, ipat, jpat
-
-  integer(kind=iwp) :: occ(Faro_nOrb)
-
+  integer(kind=iwp) :: ia, ib, ipat, jpat, k, occ(Faro_nOrb)
+  logical(kind=iwp) :: found
   integer(kind=iwp), allocatable :: tmp(:,:)
 
-  logical :: found
-
-  !
   ! Worst case: every determinant product generates
   ! its own occupation pattern.
-  !
 
   call mma_allocate(Faro_occpat,Faro_nOrb,Faro_nDet,label='OccPat')
   call mma_allocate(Faro_ipat_of_det,Faro_nDet,label='IPatDet')
 
   Faro_npat = 0
-  k    = 0
+  k = 0
 
   do ib=1,Faro_ndetb
 
-     do ia=1,Faro_ndeta
+    do ia=1,Faro_ndeta
 
-        k = k + 1
+      k = k+1
 
-        call det_occ_pattern(ia,ib,occ)
+      call det_occ_pattern(ia,ib,occ)
 
-        found = .false.
+      found = .false.
 
-        do jpat=1,Faro_npat
+      do jpat=1,Faro_npat
 
-           if (all(occ(:) == Faro_occpat(:,jpat))) then
+        if (all(occ(:) == Faro_occpat(:,jpat))) then
 
-              Faro_ipat_of_det(k) = jpat
-              found = .true.
+          Faro_ipat_of_det(k) = jpat
+          found = .true.
 
-              exit
-
-           end if
-
-        end do
-
-        if (.not. found) then
-
-           Faro_npat = Faro_npat + 1
-
-           Faro_occpat(:,Faro_npat) = occ(:)
-
-           Faro_ipat_of_det(k) = Faro_npat
+          exit
 
         end if
 
-     end do
+      end do
+
+      if (.not. found) then
+
+        Faro_npat = Faro_npat+1
+
+        Faro_occpat(:,Faro_npat) = occ(:)
+
+        Faro_ipat_of_det(k) = Faro_npat
+
+      end if
+
+    end do
 
   end do
 
-  !
   ! Compress Faro_occpat to its actual size.
-  !
 
   call mma_allocate(tmp,Faro_nOrb,Faro_npat,label='TmpPat')
 
@@ -1052,38 +978,33 @@ subroutine Faro_build_patterns()
 
   call mma_deallocate(tmp)
 
-  !
   ! Consistency checks
-  !
 
   do k=1,Faro_nDet
-     ipat = Faro_ipat_of_det(k)
+    ipat = Faro_ipat_of_det(k)
 
-     if (ipat < 1 .or. ipat > Faro_npat) then
-        write(u6,*) 'build_patterns: invalid pattern index'
-        write(u6,*) 'k=',k,' ipat=',ipat,' npat=',Faro_npat
-        call Abend()
-     end if
+    if ((ipat < 1) .or. (ipat > Faro_npat)) then
+      write(u6,*) 'build_patterns: invalid pattern index'
+      write(u6,*) 'k=',k,' ipat=',ipat,' npat=',Faro_npat
+      call Abend()
+    end if
 
   end do
 
-#ifdef _DEBUGPRINT_
-  do k = 1, Faro_npat
-     write(u6,'(A,20I2)') 'occ=',Faro_occpat(:,k)
+# ifdef _DEBUGPRINT_
+  do k=1,Faro_npat
+    write(u6,'(A,20I2)') 'occ=',Faro_occpat(:,k)
   end do
-  write(u6,'(A,I10)') ' NDet = ', Faro_nDet
-  write(u6,'(A,I10)') ' NPat = ', Faro_npat
-  write(u6,'(A,F12.4)') ' Compression = ', real(Faro_nDet,wp)/real(Faro_npat,wp)
-#endif
+  write(u6,'(A,I10)') ' NDet = ',Faro_nDet
+  write(u6,'(A,I10)') ' NPat = ',Faro_npat
+  write(u6,'(A,F12.4)') ' Compression = ',real(Faro_nDet,wp)/real(Faro_npat,wp)
+# endif
 
-#ifdef _DEBUGPRINT_
-do ipat=1,Faro_npat
-   write(u6,'(A,I4,A,20I2)') &
-        'ipat=',ipat, &
-        ' occ=',Faro_occpat(:,ipat)
-end do
-#endif
-
+# ifdef _DEBUGPRINT_
+  do ipat=1,Faro_npat
+    write(u6,'(A,I4,A,20I2)') 'ipat=',ipat,' occ=',Faro_occpat(:,ipat)
+  end do
+# endif
 
 end subroutine Faro_build_patterns
 
@@ -1091,12 +1012,10 @@ end subroutine Faro_build_patterns
 subroutine Faro_analyse_patterns()
 
   integer(kind=iwp) :: ipat, p
-
-#ifdef _Print_Combinations_
-integer(kind=iwp) :: nopen, ncomb_pat, icomb
-integer(kind=iwp), allocatable :: Comb(:,:)
-integer(kind=iwp) :: occa_tmp(Faro_nela), occb_tmp(Faro_nelb)
-#endif
+# ifdef _Print_Combinations_
+  integer(kind=iwp) :: icomb, ncomb_pat, nopen, occa_tmp(Faro_nela), occb_tmp(Faro_nelb)
+  integer(kind=iwp), allocatable :: Comb(:,:)
+# endif
 
   call mma_allocate(Faro_ndoub,Faro_npat,label='NDoub')
   call mma_allocate(Faro_nsing,Faro_npat,label='NSing')
@@ -1105,60 +1024,60 @@ integer(kind=iwp) :: occa_tmp(Faro_nela), occb_tmp(Faro_nelb)
 
   do ipat=1,Faro_npat
 
-     Faro_ndoub(ipat) = 0
-     Faro_nsing(ipat) = 0
+    Faro_ndoub(ipat) = 0
+    Faro_nsing(ipat) = 0
 
-     do p=1,Faro_nOrb
+    do p=1,Faro_nOrb
 
-        select case (Faro_occpat(p,ipat))
+      select case (Faro_occpat(p,ipat))
 
         case (2)
 
-           Faro_ndoub(ipat) = Faro_ndoub(ipat) + 1
+          Faro_ndoub(ipat) = Faro_ndoub(ipat)+1
 
         case (1)
 
-           Faro_nsing(ipat) = Faro_nsing(ipat) + 1
+          Faro_nsing(ipat) = Faro_nsing(ipat)+1
 
-        end select
+      end select
 
-     end do
+    end do
 
-     if (2*Faro_ndoub(ipat)+Faro_nsing(ipat) /= Faro_nEl) then
+    if (2*Faro_ndoub(ipat)+Faro_nsing(ipat) /= Faro_nEl) then
 
-        write(u6,*) 'analyse_patterns: electron count error'
-        write(u6,*) 'ipat=',ipat
+      write(u6,*) 'analyse_patterns: electron count error'
+      write(u6,*) 'ipat=',ipat
 
-        call Abend()
+      call Abend()
 
-     end if
-!
-! Lucia uses spin combinations only for singlets (MS2 = 0).
-! For all other spins the code falls back to the ordinary
-! SD representation. Therefore Faro_nComb equals the number of
-! alpha/beta assignments among the open shells.
-!
-     Faro_nSpin_Comb(ipat) = spin_comb_count(Faro_nsing(ipat),Faro_mult-1)
-     if (Faro_mult /= 1) then
-       !
-       ! Lucia uses spin combinations only for singlets.
-       ! For non-singlets the code falls back to the ordinary
-       ! SD representation
-       !
-       Faro_nComb(ipat) = Faro_nSpin_Comb(ipat)
-     else
-       if (Faro_nsing(ipat) == 0) then
-         Faro_nComb(ipat) = 1
-       else
-         Faro_nComb(ipat) = Faro_nSpin_Comb(ipat)/2
-       end if
-     end if
+    end if
 
-#ifdef _Print_Combinations_
-   call mma_allocate(comb,Faro_nsing(ipat),Faro_nSpin_Comb(ipat),label='Comb')
-   call Faro_pattern_combinations(ipat,nopen,ncomb_pat,comb)
+    ! Lucia uses spin combinations only for singlets (MS2 = 0).
+    ! For all other spins the code falls back to the ordinary
+    ! SD representation. Therefore Faro_nComb equals the number of
+    ! alpha/beta assignments among the open shells.
 
-   do icomb=1,ncomb_pat
+    Faro_nSpin_Comb(ipat) = spin_comb_count(Faro_nsing(ipat),Faro_mult-1)
+    if (Faro_mult /= 1) then
+
+      ! Lucia uses spin combinations only for singlets.
+      ! For non-singlets the code falls back to the ordinary
+      ! SD representation
+
+      Faro_nComb(ipat) = Faro_nSpin_Comb(ipat)
+    else
+      if (Faro_nsing(ipat) == 0) then
+        Faro_nComb(ipat) = 1
+      else
+        Faro_nComb(ipat) = Faro_nSpin_Comb(ipat)/2
+      end if
+    end if
+
+#   ifdef _Print_Combinations_
+    call mma_allocate(comb,Faro_nsing(ipat),Faro_nSpin_Comb(ipat),label='Comb')
+    call Faro_pattern_combinations(ipat,nopen,ncomb_pat,comb)
+
+    do icomb=1,ncomb_pat
 
       call Faro_combination_occupations(ipat,comb(:,icomb),occa_tmp,occb_tmp)
 
@@ -1166,120 +1085,113 @@ integer(kind=iwp) :: occa_tmp(Faro_nela), occb_tmp(Faro_nelb)
       write(u6,'(A,20I3)') 'Alpha:',occa_tmp
       write(u6,'(A,20I3)') 'Beta :',occb_tmp
 
-   end do
+    end do
 
-   call mma_deallocate(comb)
-#endif
+    call mma_deallocate(comb)
+#   endif
 
   end do
 
-#ifdef _DEGUGPRINT_
-write(u6,*)
-write(u6,*) 'IPAT  NOPEN  NDETALL  NDETPROTO  NCSF'
+# ifdef _DEBUGPRINT_
+  write(u6,*)
+  write(u6,*) 'IPAT  NOPEN  NDETALL  NDETPROTO  NCSF'
 
-do ipat=1,Faro_npat
+  do ipat=1,Faro_npat
 
-   write(u6,'(5I8)') &
-        ipat, &
-        Faro_nsing(ipat), &
-        count(Faro_ipat_of_det == ipat), &
-        Faro_nComb(ipat), &
-        ncsf_open_shells(Faro_nsing(ipat),Faro_mult-1)
+    write(u6,'(5I8)') ipat, &
+                      Faro_nsing(ipat), &
+                      count(Faro_ipat_of_det == ipat), &
+                      Faro_nComb(ipat), &
+                      ncsf_open_shells(Faro_nsing(ipat),Faro_mult-1)
 
-end do
-#endif
+  end do
+# endif
 
-call mma_allocate(Faro_ibComb,Faro_npat,label='IBComb')
+  call mma_allocate(Faro_ibComb,Faro_npat,label='IBComb')
 
-Faro_ibComb(1) = 1
+  Faro_ibComb(1) = 1
 
-do ipat=2,Faro_npat
-   Faro_ibComb(ipat) = Faro_ibComb(ipat-1) + Faro_nComb(ipat-1)
-end do
+  do ipat=2,Faro_npat
+    Faro_ibComb(ipat) = Faro_ibComb(ipat-1)+Faro_nComb(ipat-1)
+  end do
 
-if (Faro_mult == 1) then
-   Faro_nComb_tot = Faro_ndeta*(Faro_ndeta+1)/2
-else
-   Faro_nComb_tot = Faro_ndeta*Faro_ndetb
-end if
+  if (Faro_mult == 1) then
+    Faro_nComb_tot = nTri_Elem(Faro_ndeta)
+  else
+    Faro_nComb_tot = Faro_ndeta*Faro_ndetb
+  end if
 
-call Faro_build_ictsdt()
-
+  call Faro_build_ictsdt()
 
 end subroutine Faro_analyse_patterns
 
-integer(kind=iwp) function spin_comb_count(iopen,ms2)
+function spin_comb_count(iopen,ms2)
 
+  integer(kind=iwp) :: spin_comb_count
   integer(kind=iwp), intent(in) :: iopen, ms2
   integer(kind=iwp) :: iael, ibel
 
   iael = (iopen+ms2)/2
   ibel = (iopen-ms2)/2
 
-  if (iael < 0 .or. ibel < 0) then
-     spin_comb_count = 0
+  if ((iael < 0) .or. (ibel < 0)) then
+    spin_comb_count = 0
   else if (iael+ibel /= iopen) then
-     spin_comb_count = 0
+    spin_comb_count = 0
   else
-     spin_comb_count = Faro_Binom(iael,iopen)
+    spin_comb_count = Faro_Binom(iael,iopen)
   end if
 
 end function spin_comb_count
 
 subroutine spncom_faroald(nopen,ms2,Faro_nComb,comb)
 
-  integer(kind=iwp), intent(in) :: nopen, ms2
-  integer(kind=iwp), intent(in) :: Faro_nComb
-  integer(kind=iwp), intent(out) ::  comb(nopen,Faro_nComb)
-  integer(kind=iwp) :: i,j, add, nalpha, icomb
-  integer(kind=iwp) :: work(nopen)
-  integer(kind=iwp) :: mx
+  integer(kind=iwp), intent(in) :: nopen, ms2, Faro_nComb
+  integer(kind=iwp), intent(out) :: comb(nopen,Faro_nComb)
+  integer(kind=iwp) :: add, i, icomb, j, mx, nalpha, work(nopen)
 
   work(:) = 0
   mx = 2**nopen
   icomb = 0
 
   do i=1,mx
-     if (i > 1) then
-        add = 1
-        j   = 0
-        do while (add == 1)
-           j = j + 1
-           if (work(j) == 1) then
-              work(j) = 0
-           else
-              work(j) = 1
-              add = 0
-           end if
-        end do
-     end if
+    if (i > 1) then
+      add = 1
+      j = 0
+      do while (add == 1)
+        j = j+1
+        if (work(j) == 1) then
+          work(j) = 0
+        else
+          work(j) = 1
+          add = 0
+        end if
+      end do
+    end if
 
-     nalpha = sum(work)
+    nalpha = sum(work)
 
-     if (2*nalpha-nopen == ms2) then
-       if (Faro_mult /= 1 .or. work(1) == 1) then
-         icomb = icomb + 1
-         comb(:,icomb) = work(:)
-       end if
-     end if
+    if (2*nalpha-nopen == ms2) then
+      if ((Faro_mult /= 1) .or. (work(1) == 1)) then
+        icomb = icomb+1
+        comb(:,icomb) = work(:)
+      end if
+    end if
 
   end do
 
 end subroutine spncom_faroald
 
-
 subroutine Faro_pattern_combinations(ipat,nopen,ncomb_pat,comb)
 
   integer(kind=iwp), intent(in) :: ipat
-  integer(kind=iwp), intent(out) :: nopen, ncomb_pat
-  integer(kind=iwp), intent(out) :: comb(:,:)
-
+  integer(kind=iwp), intent(out) :: nopen, ncomb_pat, comb(:,:)
   integer(kind=iwp) :: p
 
   nopen = 0
 
   do p=1,Faro_nOrb
-     if (Faro_occpat(p,ipat) == 1) nopen = nopen + 1
+    if (Faro_occpat(p,ipat) == 1) nopen = nopen+1
   end do
 
   ncomb_pat = Faro_nComb(ipat)
@@ -1292,14 +1204,8 @@ subroutine Faro_combination_occupations(ipat,comb,occa,occb)
 
   integer(kind=iwp), intent(in) :: ipat
   integer(kind=iwp), intent(in), optional :: comb(:)
-
-  integer(kind=iwp), intent(out) :: occa(Faro_nela)
-  integer(kind=iwp), intent(out) :: occb(Faro_nelb)
-
-  integer(kind=iwp) :: ia
-  integer(kind=iwp) :: ib
-  integer(kind=iwp) :: ic
-  integer(kind=iwp) :: p
+  integer(kind=iwp), intent(out) :: occa(Faro_nela), occb(Faro_nelb)
+  integer(kind=iwp) :: ia, ib, ic, p
 
   ia = 0
   ib = 0
@@ -1307,36 +1213,36 @@ subroutine Faro_combination_occupations(ipat,comb,occa,occb)
 
   do p=1,Faro_nOrb
 
-     select case (Faro_occpat(p,ipat))
+    select case (Faro_occpat(p,ipat))
 
-     case (2)
+      case (2)
 
-        ia = ia + 1
-        ib = ib + 1
+        ia = ia+1
+        ib = ib+1
 
         occa(ia) = p
         occb(ib) = p
 
-     case (1)
+      case (1)
 
-        ic = ic + 1
+        ic = ic+1
 
         if (.not. present(comb)) then
-          write (u6,*) 'combination_occupations. comb missing'
+          write(u6,*) 'combination_occupations. comb missing'
           call Abend()
         else if (comb(ic) == 1) then
 
-           ia = ia + 1
-           occa(ia) = p
+          ia = ia+1
+          occa(ia) = p
 
         else
 
-           ib = ib + 1
-           occb(ib) = p
+          ib = ib+1
+          occb(ib) = p
 
         end if
 
-     end select
+    end select
 
   end do
 
@@ -1344,120 +1250,99 @@ end subroutine Faro_combination_occupations
 
 subroutine Faro_combination_diagonal(ipat,h,g,e,comb)
 
-  real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb)
-  real(kind=wp), intent(in) :: g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
-
   integer(kind=iwp), intent(in) :: ipat
-  integer(kind=iwp), intent(in), optional :: comb(:)
-
+  real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
   real(kind=wp), intent(out) :: e
-
-  integer(kind=iwp) :: occa(Faro_nela)
-  integer(kind=iwp) :: occb(Faro_nelb)
-
-  integer(kind=iwp) :: i,j
+  integer(kind=iwp), intent(in), optional :: comb(:)
+  integer(kind=iwp) :: i, j, occa(Faro_nela), occb(Faro_nelb)
 
   call Faro_combination_occupations(ipat,comb,occa,occb)
 
   e = Zero
 
   do i=1,Faro_nela
-     e = e + h(occa(i),occa(i))
+    e = e+h(occa(i),occa(i))
   end do
 
   do i=1,Faro_nelb
-     e = e + h(occb(i),occb(i))
+    e = e+h(occb(i),occb(i))
   end do
 
   do i=1,Faro_nela
-     do j=i+1,Faro_nela
-        e = e + g(occa(i),occa(i),occa(j),occa(j))
-        e = e - g(occa(i),occa(j),occa(j),occa(i))
-     end do
+    do j=i+1,Faro_nela
+      e = e+g(occa(i),occa(i),occa(j),occa(j))
+      e = e-g(occa(i),occa(j),occa(j),occa(i))
+    end do
   end do
 
   do i=1,Faro_nelb
-     do j=i+1,Faro_nelb
-        e = e + g(occb(i),occb(i),occb(j),occb(j))
-        e = e - g(occb(i),occb(j),occb(j),occb(i))
-     end do
+    do j=i+1,Faro_nelb
+      e = e+g(occb(i),occb(i),occb(j),occb(j))
+      e = e-g(occb(i),occb(j),occb(j),occb(i))
+    end do
   end do
 
   do i=1,Faro_nela
-     do j=1,Faro_nelb
-        e = e + g(occa(i),occa(i),occb(j),occb(j))
-     end do
+    do j=1,Faro_nelb
+      e = e+g(occa(i),occa(i),occb(j),occb(j))
+    end do
   end do
 
 end subroutine Faro_combination_diagonal
 
 subroutine Faro_build_pattern_diagonal(h,g,diag)
 
-  use Constants, only: Zero
-
   real(kind=wp), intent(in) :: h(Faro_nOrb,Faro_nOrb), g(Faro_nOrb,Faro_nOrb,Faro_nOrb,Faro_nOrb)
   real(kind=wp), intent(out) :: diag(Faro_npat)
-
-  integer(kind=iwp) :: ipat, p,q, np,nq, exch
-
+  integer(kind=iwp) :: exch, ipat, np, nq, p, q
 
   do ipat=1,Faro_npat
-     diag(ipat) = Zero
+    diag(ipat) = Zero
 
-     !
-     ! One-electron contribution
-     !
+    ! One-electron contribution
 
-     do p=1,Faro_nOrb
-        np = Faro_occpat(p,ipat)
-        diag(ipat) = diag(ipat) + real(np,wp)*h(p,p)
-     end do
+    do p=1,Faro_nOrb
+      np = Faro_occpat(p,ipat)
+      diag(ipat) = diag(ipat)+real(np,wp)*h(p,p)
+    end do
 
-     !
-     ! Two-electron contribution
-     !
+    ! Two-electron contribution
 
-     do p=1,Faro_nOrb-1
-        np = Faro_occpat(p,ipat)
-        if (np == 0) cycle
-        do q=p+1,Faro_nOrb
-           nq = Faro_occpat(q,ipat)
-           if (nq == 0) cycle
-           !
-           ! Coulomb
-           !
-           diag(ipat) = diag(ipat) + real(np*nq,wp) * g(p,p,q,q)
-           !
-           ! Exchange
-           !
-           if (np == 2 .and. nq == 2) then
-              exch = 2
-           else
-              exch = 1
-           end if
-           diag(ipat) = diag(ipat) - real(exch,wp) * g(p,q,q,p)
+    do p=1,Faro_nOrb-1
+      np = Faro_occpat(p,ipat)
+      if (np == 0) cycle
+      do q=p+1,Faro_nOrb
+        nq = Faro_occpat(q,ipat)
+        if (nq == 0) cycle
 
-        end do
-     end do
-     !
-     ! On-site double occupations
-     !
+        ! Coulomb
 
-     do p=1,Faro_nOrb
-        if (Faro_occpat(p,ipat) == 2) then
-           diag(ipat) = diag(ipat) + g(p,p,p,p)
+        diag(ipat) = diag(ipat)+real(np*nq,wp)*g(p,p,q,q)
+
+        ! Exchange
+
+        if ((np == 2) .and. (nq == 2)) then
+          exch = 2
+        else
+          exch = 1
         end if
-     end do
+        diag(ipat) = diag(ipat)-real(exch,wp)*g(p,q,q,p)
+
+      end do
+    end do
+
+    ! On-site double occupations
+
+    do p=1,Faro_nOrb
+      if (Faro_occpat(p,ipat) == 2) diag(ipat) = diag(ipat)+g(p,p,p,p)
+    end do
   end do
 
 end subroutine Faro_build_pattern_diagonal
 
 subroutine Faro_build_ictsdt()
 
-  integer(kind=iwp) :: ia
-  integer(kind=iwp) :: ib
-  integer(kind=iwp) :: iaLow
-  integer(kind=iwp) :: k
+  integer(kind=iwp) :: ia, iaLow, ib, k
 
   call mma_allocate(Faro_ictsdt,Faro_nComb_tot,label='ICTSDT')
 
@@ -1465,129 +1350,109 @@ subroutine Faro_build_ictsdt()
 
   do ib=1,Faro_ndetb
 
-     iaLow = 1
-     if (Faro_mult == 1) iaLow = ib
+    iaLow = 1
+    if (Faro_mult == 1) iaLow = ib
 
-     do ia=iaLow,Faro_ndeta
+    do ia=iaLow,Faro_ndeta
 
-        k = k + 1
+      k = k+1
 
-        Faro_ictsdt(k) = k
+      Faro_ictsdt(k) = k
 
-     end do
+    end do
 
   end do
 
 end subroutine Faro_build_ictsdt
 
+function nconf_open_shells(norb,nel,nopen)
 
-integer(kind=iwp) function nconf_open_shells(norb,nel,nopen)
-
-  integer(kind=iwp), intent(in) :: norb
-  integer(kind=iwp), intent(in) :: nel
-  integer(kind=iwp), intent(in) :: nopen
-
+  integer(kind=iwp) :: nconf_open_shells
+  integer(kind=iwp), intent(in) :: norb, nel, nopen
   integer(kind=iwp) :: Faro_ndoub
 
   if (mod(nel-nopen,2) /= 0) then
-     nconf_open_shells = 0
-     return
+    nconf_open_shells = 0
+    return
   end if
 
   Faro_ndoub = (nel-nopen)/2
 
   nconf_open_shells = &
-       Faro_Binom(nopen,norb) * &
-       Faro_Binom(Faro_ndoub,norb-nopen)
+    Faro_Binom(nopen,norb)* &
+    Faro_Binom(Faro_ndoub,norb-nopen)
 
 end function nconf_open_shells
 
-integer(kind=iwp) function ncsf_open_shells(nopen,ms2)
+function ncsf_open_shells(nopen,ms2)
 
-  integer(kind=iwp), intent(in) :: nopen
-  integer(kind=iwp), intent(in) :: ms2
-
+  integer(kind=iwp) :: ncsf_open_shells
+  integer(kind=iwp), intent(in) :: nopen, ms2
   integer(kind=iwp) :: k
 
   ! parity check
   if (mod(nopen-ms2,2) /= 0) then
-     ncsf_open_shells = 0
-     return
+    ncsf_open_shells = 0
+    return
   end if
 
   k = (nopen-ms2)/2
 
   ncsf_open_shells = Faro_Binom(k,nopen)
 
-  if (k > 0) then
-     ncsf_open_shells = ncsf_open_shells - &
-                        Faro_Binom(k-1,nopen)
-  end if
+  if (k > 0) ncsf_open_shells = ncsf_open_shells-Faro_Binom(k-1,nopen)
 
 end function ncsf_open_shells
 
-
 subroutine configuration_from_index(nOpen,jCNF,occ)
 
-  integer(kind=iwp), intent(in)  :: nOpen
-  integer(kind=iwp), intent(in)  :: jCNF
+  integer(kind=iwp), intent(in) :: nOpen, jCNF
   integer(kind=iwp), intent(out) :: occ(Faro_nOrb)
-
-  integer(kind=iwp) :: iconf_exp(Faro_nEl)
-  integer(kind=iwp) :: occ_local(Faro_nOrb)
-
-  integer(kind=iwp) :: i
-  integer(kind=iwp) :: nopen_local
-  integer(kind=iwp) :: count_conf
-  integer(kind=iwp) :: nonew
+  integer(kind=iwp) :: count_conf, i, iconf_exp(Faro_nEl), nonew, nopen_local, occ_local(Faro_nOrb)
 
   occ(:) = 0
 
-  !
   ! Initial configuration
-  !
+
   call nxt_conf_faroald(iconf_exp,Faro_nEl,Faro_nOrb,1,nonew)
 
   count_conf = 0
 
   do while (nonew == 0)
 
-     !
-     ! Expanded occupation list -> occupation pattern
-     !
-     occ_local(:) = 0
+    ! Expanded occupation list -> occupation pattern
 
-     do i=1,Faro_nEl
-        occ_local(iconf_exp(i)) = occ_local(iconf_exp(i)) + 1
-     end do
+    occ_local(:) = 0
 
-     !
-     ! Lucia only allows occupations 0,1,2
-     !
-     if (maxval(occ_local) <= 2) then
+    do i=1,Faro_nEl
+      occ_local(iconf_exp(i)) = occ_local(iconf_exp(i))+1
+    end do
 
-        nopen_local = count(occ_local(:) == 1)
+    ! Lucia only allows occupations 0,1,2
 
-        if (nopen_local == nOpen) then
+    if (maxval(occ_local) <= 2) then
 
-           count_conf = count_conf + 1
+      nopen_local = count(occ_local(:) == 1)
 
-           if (count_conf == jCNF) then
+      if (nopen_local == nOpen) then
 
-              occ(:) = occ_local(:)
+        count_conf = count_conf+1
 
-              return
+        if (count_conf == jCNF) then
 
-           end if
+          occ(:) = occ_local(:)
+
+          return
 
         end if
 
-     end if
+      end if
 
-     !
-     ! Next configuration in Lucia order
-     !
-     call nxt_conf_faroald(iconf_exp,Faro_nEl,Faro_nOrb,0,nonew)
+    end if
+
+    ! Next configuration in Lucia order
+
+    call nxt_conf_faroald(iconf_exp,Faro_nEl,Faro_nOrb,0,nonew)
 
   end do
 
@@ -1597,119 +1462,105 @@ subroutine configuration_from_index(nOpen,jCNF,occ)
 
 end subroutine configuration_from_index
 
-subroutine nxt_conf_faroald(iconf, nel, norb, ini, nonew)
+subroutine nxt_conf_faroald(iconf,nel,norb,ini,nonew)
 
-  integer(kind=iwp), intent(in)    :: nel
-  integer(kind=iwp), intent(in)    :: norb
-  integer(kind=iwp), intent(in)    :: ini
-
+  integer(kind=iwp), intent(in) :: nel, norb, ini
   integer(kind=iwp), intent(inout) :: iconf(nel)
-
-  integer(kind=iwp), intent(out)   :: nonew
-
-  integer(kind=iwp) :: i
-  integer(kind=iwp) :: iadd
-  integer(kind=iwp) :: iel
-  integer(kind=iwp) :: increase
-  integer(kind=iwp) :: jorb
-  integer(kind=iwp) :: ndouble
+  integer(kind=iwp), intent(out) :: nonew
+  integer(kind=iwp) :: i, iadd, iel, increase, jorb, ndouble
 
   if (ini == 1) then
 
-     if (nel <= 2*norb) then
+    if (nel <= 2*norb) then
 
-        nonew = 0
+      nonew = 0
 
-        ndouble = nel/2
+      ndouble = nel/2
 
-        do i=1,ndouble
-           iconf(2*i-1) = i
-           iconf(2*i  ) = i
-        end do
+      do i=1,ndouble
+        iconf(2*i-1) = i
+        iconf(2*i) = i
+      end do
 
-        if (2*ndouble /= nel) then
-           iconf(2*ndouble+1) = ndouble+1
-        end if
+      if (2*ndouble /= nel) iconf(2*ndouble+1) = ndouble+1
 
-     else
+    else
 
-        nonew = 1
+      nonew = 1
 
-     end if
+    end if
 
   else
 
-     iadd = 1
-     iel  = 0
+    iadd = 1
+    iel = 0
 
-     do while (iadd == 1)
+    do while (iadd == 1)
 
-        iel = iel + 1
+      iel = iel+1
 
-        increase = 0
+      increase = 0
 
-        if (iel < nel) then
+      if (iel < nel) then
 
-           if (iconf(iel) < iconf(iel+1)-1) then
+        if (iconf(iel) < iconf(iel+1)-1) then
 
-              increase = 1
+          increase = 1
 
-           else if (iconf(iel) == iconf(iel+1)-1) then
+        else if (iconf(iel) == iconf(iel+1)-1) then
 
-              if (iel == nel-1) then
+          if (iel == nel-1) then
 
-                 increase = 1
+            increase = 1
 
-              else if (iconf(iel+1) /= iconf(iel+2)) then
+          else if (iconf(iel+1) /= iconf(iel+2)) then
 
-                 increase = 1
+            increase = 1
 
-              end if
+          end if
 
-           end if
+        end if
 
-        else if (iel == nel) then
+      else if (iel == nel) then
 
-           if (iconf(iel) < norb) then
+        if (iconf(iel) < norb) then
 
-              increase = 1
-
-           else
-
-              nonew = 1
-              exit
-
-           end if
+          increase = 1
 
         else
 
-           nonew = 1
-           exit
+          nonew = 1
+          exit
 
         end if
 
-        if (increase == 1) then
+      else
 
-           nonew = 0
+        nonew = 1
+        exit
 
-           iconf(iel) = iconf(iel) + 1
+      end if
 
-           ndouble = (iel-1)/2
+      if (increase == 1) then
 
-           do jorb=1,ndouble
-              iconf(2*jorb-1) = jorb
-              iconf(2*jorb  ) = jorb
-           end do
+        nonew = 0
 
-           if (2*ndouble < iel-1) then
-              iconf(iel-1) = ndouble + 1
-           end if
+        iconf(iel) = iconf(iel)+1
 
-           iadd = 0
+        ndouble = (iel-1)/2
 
-        end if
+        do jorb=1,ndouble
+          iconf(2*jorb-1) = jorb
+          iconf(2*jorb) = jorb
+        end do
 
-     end do
+        if (2*ndouble < iel-1) iconf(iel-1) = ndouble+1
+
+        iadd = 0
+
+      end if
+
+    end do
 
   end if
 
@@ -1724,11 +1575,9 @@ subroutine LRs_init(p,q,Faro_nEl,Faro_nOrb,L,R,sgn,counter)
 ! where i is a counter from 1 to n_det. The sign of
 ! jdet is stored in the sgn array.
 
-  use Faroald_SecQuant, only: Faro_ex1, Faro_fase, Faro_lex_init, Faro_lex_next, Faro_lexrank
-
   integer(kind=iwp), intent(in) :: p, q, Faro_nEl, Faro_nOrb
   integer(kind=iwp), intent(out) :: L(:), R(:), sgn(:), counter
-  integer(kind=iwp) :: det, idet, Faro_nDet, tmp
+  integer(kind=iwp) :: det, Faro_nDet, idet, tmp
 
   Faro_nDet = Faro_Binom(Faro_nEl,Faro_nOrb)
   det = Faro_lex_init(Faro_nEl,Faro_nOrb)

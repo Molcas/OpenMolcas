@@ -15,7 +15,8 @@
 !> the layouts of RASSCF.
 module RAS_CI_Dens
 
-use CI_Lib, only: CI_Lib_Dens, CI_Lib_Level_Map
+use CI_Lib_Core, only: CI_Lib_Level_Map
+use CI_Lib, only: CI_Lib_Dens
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
