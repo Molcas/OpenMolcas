@@ -9,6 +9,7 @@
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
 ! Copyright (C) 2014, Ignacio Fdez. Galvan                             *
+!               2026, Okan Koeksal                                     *
 !***********************************************************************
 !  Davidson
 !
@@ -63,6 +64,10 @@ real(kind=wp), parameter :: Thr = 1.0e-7_wp, Thr2 = 1.0e-16_wp, Thr3 = 1.0e-16_w
 ! Inverse-iteration generalized Davidson (Olsen et al.)
 #define DAV_IIGD 2
 
+if ((n < 0) .or. (k < 0) .or. (k > n)) call SysAbendMsg('Davidson','Wrong matrix dimensions.','')
+iRC = 0
+if (k == 0) return
+
 #ifdef _DEBUGPRINT_
 call TriPrt('Initial matrix','',A,n)
 #endif
@@ -72,11 +77,9 @@ call TriPrt('Initial matrix','',A,n)
 ! maxk = maximum subspace size (25 if k=1)
 ! mink = subspace size to reduce to when the maximum is exceeded (5 if k=1)
 
-if (k > n) call SysAbendMsg('Davidson','Wrong k value.','')
 mink = min(max(k+2,5),n)
 maxk = min(5*mink,n)
 mk = k
-iRC = 0
 
 ! If all the eigenvalues are wanted, better solve the system directly
 ! and return

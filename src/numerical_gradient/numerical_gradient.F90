@@ -978,14 +978,18 @@ do iR=1,nRoots
   Tmp2(:) = Zero
   Tmp(:,:) = Zero
 
-  ! Transform the gradient in PCO basis to the internal coordinate
-  ! format.
+  ! An empty internal-coordinate space has no gradient to transform.
+  ! Otherwise, the code results in "Intel MKL ERROR"
+  if (nDisp > 0) then
+    ! Transform the gradient in PCO basis to the internal coordinate
+    ! format.
 
-  call DGEMM_('N','N',nDisp,1,nDisp,One,TMtrx,nDisp,GradArray(1,iR),nDisp,Zero,Tmp2,nDisp)
+    call DGEMM_('N','N',nDisp,1,nDisp,One,TMtrx,nDisp,GradArray(1,iR),nDisp,Zero,Tmp2,nDisp)
 
-  ! Transform internal coordinates to Cartesian.
+    ! Transform internal coordinates to Cartesian.
 
-  call DGEMM_('N','N',3*nAtoms,1,nDisp,One,BMtrx,3*nAtoms,Tmp2,nDisp,Zero,Tmp,3*nAtoms)
+    call DGEMM_('N','N',3*nAtoms,1,nDisp,One,BMtrx,3*nAtoms,Tmp2,nDisp,Zero,Tmp,3*nAtoms)
+  end if
   !call RecPrt('Tmp',' ',Tmp,3,nAtoms)
 
   ! Modify with degeneracy factors.
