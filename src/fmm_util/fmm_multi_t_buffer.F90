@@ -11,21 +11,21 @@
 
 module fmm_multi_T_buffer
 
-use fmm_global_paras, only: INTK, T_pair_batch, T_pair_single, One
+use fmm_global_paras, only: T_pair_batch, T_pair_single
 use fmm_stats, only: stat_tpack_chunks, stat_tpack_total
 use fmm_utils, only: fmm_quit
+use Constants, only: One
+use Definitions, only: iwp
 
 implicit none
 private
-! public procedures
-public :: fmm_init_multi_T_buffer, &
-          fmm_free_multi_T_buffer, &
-          fmm_multi_T_buffer_add
 
-integer(INTK), parameter :: BUFFER_SIZE = 1000
+integer(kind=iwp), parameter :: BUFFER_SIZE = 1000
 ! module wide variables
-integer(INTK), save :: ndim_max
-type(T_pair_batch), save :: T_pair_buffer
+integer(kind=iwp) :: ndim_max
+type(T_pair_batch) :: T_pair_buffer
+
+public :: fmm_free_multi_T_buffer, fmm_init_multi_T_buffer, fmm_multi_T_buffer_add
 
 contains
 
@@ -33,8 +33,7 @@ contains
 
 subroutine fmm_init_multi_T_buffer(ndim_max_in)
 
-  implicit none
-  integer(INTK), intent(in) :: ndim_max_in
+  integer(kind=iwp), intent(in) :: ndim_max_in
 
   !ndim_max = ndim_max_in*2  ! we multiply by two for "paired" algorithm
   ndim_max = ndim_max_in
@@ -49,7 +48,6 @@ end subroutine fmm_init_multi_T_buffer
 
 subroutine fmm_free_multi_T_buffer(T_contractor)
 
-  implicit none
   external :: T_contractor
 
   if (.not. associated(T_pair_buffer%items)) call fmm_quit('T_pair_buffer not alloc.')
@@ -66,12 +64,9 @@ end subroutine fmm_free_multi_T_buffer
 !
 !subroutine fmm_multi_T_buffer_add(T_contractor,T_pair)
 !
-!  implicit none
+!  external :: T_contractor
 !  type(T_pair_single), intent(in) :: T_pair
-!  external                        :: T_contractor
-!
-!  integer(INTK), save :: iRHS_last = 0
-!  integer(INTK) :: iRHS
+!  integer(kind=iwp) :: iRHS, iRHS_last = 0
 !
 !  iRHS = T_pair%paras%RHS_id
 !
@@ -94,16 +89,13 @@ end subroutine fmm_free_multi_T_buffer
 
 subroutine fmm_multi_T_buffer_add(T_contractor,T_pair)
 
-  implicit none
+  external :: T_contractor
   type(T_pair_single), intent(in) :: T_pair
-  external                        :: T_contractor
 
-  if (T_pair_buffer%ndim == BUFFER_SIZE) then
-    ! expunge buffer and build all the T-matrices at once
-    call expunge_multi_buffer(T_contractor)
-  end if
+  ! expunge buffer and build all the T-matrices at once
+  if (T_pair_buffer%ndim == BUFFER_SIZE) call expunge_multi_buffer(T_contractor)
 
-  stat_tpack_total = stat_tpack_total+one
+  stat_tpack_total = stat_tpack_total+One
   T_pair_buffer%ndim = T_pair_buffer%ndim+1
   T_pair_buffer%items(T_pair_buffer%ndim) = T_pair
 
@@ -115,11 +107,8 @@ subroutine expunge_multi_buffer(T_contractor)
 
   use fmm_sort_T_pairs, only: fmm_quicksort_wrt_RHS
 
-  implicit none
   external :: T_contractor
-
-  integer(INTK) :: i, lo
-  integer(INTK) :: iRHS, iRHS_next, item_max
+  integer(kind=iwp) :: i, iRHS, iRHS_next, item_max, lo
   type(T_pair_batch) :: ptr
 
   lo = 1
@@ -152,7 +141,7 @@ subroutine expunge_multi_buffer(T_contractor)
   call T_contractor(ptr)
 
   T_pair_buffer%ndim = 0
-  stat_tpack_chunks = stat_tpack_chunks+one
+  stat_tpack_chunks = stat_tpack_chunks+One
 
 end subroutine expunge_multi_buffer
 

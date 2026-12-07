@@ -28,9 +28,13 @@ module ISCD_Routines
 !          Dip. Chimica Generale e Chimica Organica, Torino (ITALY)
 !          June 2009
 
+use mula_global, only: hbarcm, maxMax_n, TranDip
 use Linalg, only: Dool_MULA
 use TabMod, only: iDetNr, TabDim
 use VibMod, only: TransEnergy
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two, Half, Pi, auTocm
+use Definitions, only: wp, iwp, u6, ItoB
 
 implicit none
 private
@@ -41,11 +45,6 @@ contains
 
 subroutine ISCD_Rate(iPrint,nOsc,max_nOrd,iMaxYes,nYes,dMinWind,lBatch,nIndex,VibWind2,lNMAT0,lNMAT,lNINC,lNDEC,lnTabDim,nnTabDim, &
                      C1,C2,W2,det0,det1,det2,C,W,r01,r02,m_max,n_max,FC00,dRho,nMat,nInc,nDec)
-
-  use mula_global, only: hbarcm, maxMax_n, TranDip
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Pi, auTocm
-  use Definitions, only: wp, iwp, u6, ItoB
 
   integer(kind=iwp), intent(in) :: iPrint, nOsc, iMaxYes, nYes, lBatch, nIndex(3,0:maxMax_n), VibWind2(nYes), lNMAT0, lNMAT, &
                                    lNINC, lNDEC, lnTabDim, nnTabDim(0:lnTabDim), m_max, n_max
@@ -147,10 +146,6 @@ end subroutine ISCD_Rate
 subroutine ISCD_Ene(iPrint,nOsc,max_nOrd,nYes,lNMAT,lnTabDim,GE1,GE2,harmfreq1,harmfreq2,x_anharm1,x_anharm2,dMinWind,dRho,nMat0, &
                     nTabDim,lVec)
 ! Calculate Energy of Levels  GG 30-Dec-08 - 08-Jan-09
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Half, auTocm
-  use Definitions, only: wp, iwp, u6
 
   integer(kind=iwp), intent(in) :: iPrint, nOsc, max_nOrd, lNMAT, lnTabDim, nTabDim(0:lnTabDim)
   integer(kind=iwp), intent(inout) :: nYes, lVec(0:lnTabDim)
@@ -291,8 +286,6 @@ end subroutine ISCD_Ene
 subroutine ISCD_LogEVec(iPrint,nOsc,max_nOrd,minQ,nYes,lNMAT,lnTabDim,nTabDim,nMaxQ,nMat0,lVec)
 ! Generate Logical Vector of useful States
 
-  use Definitions, only: iwp, u6
-
   integer(kind=iwp), intent(in) :: iPrint, nOsc, max_nOrd, minQ, lNMAT, lnTabDim, nTabDim(0:lnTabDim), nMaxQ(nOsc)
   integer(kind=iwp), intent(out) :: nYes, nMat0(nOsc), lVec(0:lnTabDim)
   integer(kind=iwp) :: iIndex, iOrd, iOsc, nSumQ
@@ -322,9 +315,6 @@ subroutine ISCD_LogEVec(iPrint,nOsc,max_nOrd,minQ,nYes,lNMAT,lnTabDim,nTabDim,nM
 end subroutine ISCD_LogEVec
 
 subroutine ISCD_MakeGraphs(m_max,maxOrd,Graph1,Graph2,nOsc)
-
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(in) :: m_max, nOsc
   integer(kind=iwp), intent(out) :: maxOrd, Graph1(m_max+1,nOsc+1), Graph2(m_max+1,m_max+1,nOsc)
@@ -381,9 +371,6 @@ end subroutine ISCD_MakeGraphs
 
 subroutine ISCD_MakenMat(n_max,nOsc,lNMAT,lnTabDim,Graph2,nTabDim,nMat0)
 
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
-
   integer(kind=iwp), intent(in) :: n_max, nOsc, lNMAT, lnTabDim, Graph2(n_max+1,n_max+1,nOsc)
   integer(kind=iwp), intent(out) :: nTabDim(0:lnTabDim), nMat0(nOsc)
   integer(kind=iwp) :: i, iDet, iDNR, iIndex, iQ, iQuanta, nd, nD_0, nvTabDim
@@ -432,10 +419,6 @@ subroutine ISCD_MakenMat(n_max,nOsc,lNMAT,lnTabDim,Graph2,nTabDim,nMat0)
 end subroutine ISCD_MakenMat
 
 subroutine ISCD_MakenIncDec(n_max,nOrd,nOsc,lNMAT,lNINC,lNDEC,lBatch,nBatch,leftBatch,nIndex,Graph2,nMat,nInc,nDec)
-
-  use mula_global, only: maxMax_n
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: iwp
 
   integer(kind=iwp), intent(in) :: n_max, nOrd, nOsc, lNMAT, lNINC, lNDEC, lBatch, nBatch, leftBatch, Graph2(n_max+1,n_max+1,nOsc)
   integer(kind=iwp), intent(inout) :: nIndex(3,0:maxMax_n)
@@ -601,9 +584,6 @@ end subroutine ISCD_MakenIncDec
 
 subroutine ISCD_ReloadNMAT(lnTabDim,nOrd,nOsc,lNMAT0,lNMAT,lBatch,nBatch,leftBatch,nIndex,nTabDim,nMat0,nMat)
 
-  use mula_global, only: maxMax_n
-  use Definitions, only: iwp
-
   integer(kind=iwp), intent(in) :: lnTabDim, nOrd, nOsc, lNMAT0, lNMAT, lBatch, nBatch, leftBatch, nTabDim(0:lnTabDim)
   integer(kind=iwp), intent(out) :: nIndex(3,0:maxMax_n), nMat0(nOsc), nMat(nOsc,lBatch)
   integer(kind=iwp) :: iBatch, ii, iIndex0, iOrd, iOsc, jIndex
@@ -681,10 +661,7 @@ end subroutine ISCD_ReloadNMAT
 subroutine ISCD_FCval(iPrint,iMaxYes,lnTabDim,nnTabDim,lNMAT0,lNMAT,lNINC,lNDEC,lBatch,nIndex,C1,det1,r01,C2,W2,det2,r02,max_mOrd, &
                       max_nOrd,max_nOrd2,max_nInc,max_nInc2,nMat,nInc,nDec,C,W,det0,FC00,nOsc,nYes,VibWind2,FCWind2)
 
-  use mula_global, only: maxMax_n
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp, u6
+  use BLAS_wrappers, only: ddot_, dgemm_
 
   integer(kind=iwp), intent(in) :: iPrint, iMaxYes, lnTabDim, nnTabDim(0:lnTabDim), lNMAT0, lNMAT, lNINC, lNDEC, lBatch, &
                                    nIndex(3,0:maxMax_n), max_mOrd, max_nOrd, max_nOrd2, max_nInc2, nOsc, nYes, VibWind2(nYes)
@@ -699,7 +676,6 @@ subroutine ISCD_FCval(iPrint,iMaxYes,lnTabDim,nnTabDim,lNMAT0,lNMAT,lNINC,lNDEC,
   integer(kind=iwp), allocatable :: nMat0(:)
   real(kind=wp), allocatable :: A2(:,:), A2B2T(:,:), Alpha(:,:), Alpha1(:,:), Alpha2(:,:), B2(:,:), Beta(:,:), d2(:), L(:,:), &
                                 r_temp1(:), r_temp2(:), sqr(:), temp(:,:), temp1(:,:), temp2(:,:), U(:,:)
-  real(kind=wp), external :: Ddot_
 
   call mma_allocate(nMat0,nOsc,label='nMat0')
 

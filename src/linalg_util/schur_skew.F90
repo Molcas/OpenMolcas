@@ -38,6 +38,7 @@ subroutine schur_skew(n,A,E,ierr)
 !   Technical report ORNL/CSD-9 TRN: 76-016851, 1976. Oak Ridge National Laboratory, Tennessee (USA)
 !   doi:10.2172/7350249
 
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -53,7 +54,6 @@ logical(kind=iwp) :: break, isodd, skip
 real(kind=wp), allocatable :: Z(:,:)
 integer(kind=iwp), parameter :: maxit = 30
 real(kind=wp), parameter :: eps = epsilon(eps)
-real(kind=wp), external :: ddot_
 
 ierr = 0
 

@@ -21,6 +21,7 @@ subroutine CHO_SUBTR1(XINT,WRK,LWRK,ISYM,FXDMEM)
 use Cholesky, only: Cho_SScreen, DSPNm, DSubScr, iiBstR, iiBstRSh, INF_SUBTR1, InfVec, IPRINT, iQuAB, iScr, LQ, LuPri, MaxQual, &
                     N1_Qual, N1_VecRd, N2_Qual, N2_VecRd, N_Subtr, nDGM_call, nnBstR, nnBstRSh, nnShl, nQual, nSys_call, NumCho, &
                     nVec_in_Buf, SSNorm, SSTau, SubScrStat, TDECOM
+use BLAS_wrappers, only: dgemm_, dgemv_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

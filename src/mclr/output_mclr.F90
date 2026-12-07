@@ -41,19 +41,19 @@ use ipPage, only: ipclose, ipget, ipin, W
 use MCLR_Data, only: Hss, lDisp, LuTEMP, nConf1, nDensC, nHess
 use Orbital_Spaces, only: nSym
 use input_mclr, only: Coor, Debug, iMethod, lCalc, McKinley, nCSF, nDisp, nTPert
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), isigdisp(nDisp), iCiDisp(nDisp), iCiSigDisp(nDisp), iRHSDisp(nDisp), &
                                  iRHSCiDisp(nDisp)
 logical(kind=iwp), intent(in) :: converged(8)
 integer(kind=iwp) :: iDis, iDisk, iDisp, iDum, ielec(3), iLen, Indx, iOpt, ipCIP1, ipCIP2, ipRP1, ipRP2, ipSP, iRC, iSym, jDisp, &
                      jSpin, kDisp, kSpin, kSym, ldisp2(8), Length, Lu_10, mSym, nConfm, nHss, Pstate_sym
-logical(kind=iwp) :: CI
 real(kind=wp) :: Fact, Pola(6), rTempC1, rTempC2, rTempC3, rTempK1, rTempK2, rTempK3
+logical(kind=iwp) :: CI
 character(len=8) :: Label
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ip
@@ -63,8 +63,8 @@ character(len=20) :: Label2
 integer(kind=iwp), allocatable :: DegDisp(:), NrDisp(:)
 real(kind=wp), allocatable :: EG(:), ELEC(:), ELOUT(:), Hess(:), Hess2(:), Kap1(:), Kap2(:), RHss(:), rKap1(:), rKap2(:), sKap(:), &
                               Temp(:)
+integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: DDot_
 
 !                                                                      *
 !***********************************************************************

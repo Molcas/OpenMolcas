@@ -112,6 +112,7 @@ use temptime, only: CHOGET_CPU, CHOGET_WALL
 use Para_Info, only: Is_Real_Par
 #endif
 use PrintLevel, only: nPrint
+use BLAS_wrappers, only: dcopy_, ddot_, dgemm_, dgemv_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -158,7 +159,6 @@ real(kind=wp), pointer :: Lik(:,:), Rik(:)
 logical(kind=iwp), parameter :: DoRead = .false.
 character(len=*), parameter :: SECNAM = 'CHO_GET_GRAD'
 integer(kind=iwp), external :: IsFreeUnit
-real(kind=wp), external :: ddot_
 
 !                                                                      *
 !***********************************************************************

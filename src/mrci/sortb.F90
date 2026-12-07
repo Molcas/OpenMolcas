@@ -17,6 +17,7 @@ use mrci_global, only: ICH, IPASS, IRC, IROW, JJS, KBUFF1, LASTAD, LN, LSYM, Lu_
                        NSM, NSYM, NVIR, NVIRP, NVIRT, TIBUF
 use TraToc, only: ITRATOC, NTRABUF, NTRATOC
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dcopy_
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 

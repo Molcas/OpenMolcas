@@ -18,6 +18,7 @@
 subroutine PDFTFock_Inner(Fock,Kern,MO1,MO2,mGrid)
 
 use nq_Info, only: mIrrep, mOrb, nOrbt, nPot1, OffOrb, OffOrb2
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: One
 use Definitions, only: wp, iwp

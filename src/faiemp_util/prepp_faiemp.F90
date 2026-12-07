@@ -29,6 +29,7 @@ use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
 use Etwas, only: CoulFac, ExFac, mBas, mIrrep, nASh, nCMO, nDSO, nISh
 use NAC, only: isNAC
+use BLAS_wrappers, only: daxpy_, dcopy_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6

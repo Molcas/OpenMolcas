@@ -14,6 +14,7 @@ subroutine pa_prham(exch,npair,i_pair,nneq,neq,nexch,nmax,lmax,eso,HLIN1,HLIN3,H
 ! this function prints the exchange Hamiltonian
 ! it does not compute any new infromation
 
+use BLAS_wrappers, only: dznrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, cZero, cOne
 use Definitions, only: wp, iwp, u6, CtoB
@@ -29,7 +30,6 @@ integer(kind=iwp) :: i, i1, i2, ibas(exch,lmax), ibuf, icoord(lmax), intc(lmax),
                      mem_local, nb, nb1, nb2, nind(lmax,2)
 complex(kind=wp), allocatable :: H1(:), H2(:), H3(:), H4(:), HTOT(:)
 integer(kind=iwp), external :: norder
-real(kind=wp), external :: dznrm2_
 
 !=======================================================================
 if (npair == 0) then

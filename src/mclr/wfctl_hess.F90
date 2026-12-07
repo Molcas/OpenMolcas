@@ -39,6 +39,7 @@ use Orbital_Spaces, only: nAsh, nSym
 use CI_Input, only: nRs2
 use input_mclr, only: Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nTPert, PotNuc, PT2, rIn_Ene, TimeDep
 use dmrginfo, only: DoDMRG, RGRAS2
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp
@@ -47,14 +48,13 @@ use MCLR_Data, only: nCMO
 #endif
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iD, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iRank, istatus, iSym, iSym_Old, Iter, jDisp, &
                      jSpin, kkkSym, kkSym, Left, lLine, lPaper, LuWR_Save, nConf3, nPre2, pstate_sym
-real(kind=wp) :: Clock(4), D_0, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rCHC, rdum(1), ReCo, &
-                 Res, res_tmp, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
+real(kind=wp) :: Clock(4), D_0, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rCHC, rdum(1), ReCo, Res, &
+                 res_tmp, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, Response
 character(len=132) :: Line
 character(len=72) :: SLine
@@ -66,9 +66,8 @@ real(kind=wp) :: dfail
 integer(kind=iwp), allocatable :: iPre(:), List(:,:)
 real(kind=wp), allocatable :: Dens(:), dKappa(:), Kappa(:), Pens(:), rmoaa(:), Sc1(:), Sc2(:), Sc3(:), Sc4(:), Sigma(:), Temp1(:), &
                               Temp2(:), Temp3(:), Temp4(:)
-integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
+integer(kind=iwp), parameter :: iState = 1, iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: IsFreeUnit, niPre, nPre
-real(kind=wp), external :: DDot_
 
 !----------------------------------------------------------------------*
 !     Start                                                            *
@@ -452,7 +451,7 @@ do
       !                                                                *
 
       call ipnout(-1)
-      call RInt_generic(dKappa,rmoaa,rdum,Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+      call RInt_generic(dKappa,rmoaa,size(rmoaa),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
       Clock(iTimeKK) = Clock(iTimeKK)+Tim2
 
       !                                                                *

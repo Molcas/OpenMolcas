@@ -18,8 +18,14 @@ use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: iTri, nTri_Elem
 use Orbital_Spaces, only: nash, nbas, nfro, nish, norb, nsym, ntot1, ntot2
 use mcpdft_input, only: mcpdft_options
+use mspdft, only: dao_core, e_rf_core, heff, rf_runold_pop, rf_runold_push
+#ifdef _HDF5_
+use mcpdft_output, only: iprglb
+use PrintLevel, only: DEBUG, USUAL
+#endif
 use rasscf_files, only: jobiph, jobold
 use rasscf_global, only: dftfock, exfac, iadr15, istord, istorp, lroots, nac, nacpar, nacpr2, nfint, nroots, potnuc, weight
+use BLAS_wrappers, only: daxpy_, ddot_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -27,8 +33,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-logical :: do_lpdft = .false.
 real(kind=wp) :: e_nuc_lpdft = Zero, e_ot_lpdft = Zero, e_wfn_lpdft = Zero, hconst = Zero
+logical(kind=iwp) :: do_lpdft = .false.
 real(kind=wp), allocatable :: casd1_0(:), casd1_0_blocked(:), casd1s_0(:), casd1s_0_blocked(:), casd2_0(:), dm1_core(:), &
                               h1e_lpdft_act(:), h1e_lpdft_ao(:), h2e_lpdft_act(:), v_rf_act(:), veff1(:), veff2(:), vj(:), vjk(:)
 
@@ -81,8 +87,8 @@ end subroutine lpdft_kernel
 subroutine get_zero_order_densities(casd1_0,casd1s_0,casd2_0)
 
   real(kind=wp), intent(out) :: casd1_0(nacpar), casd1s_0(nacpar), casd2_0(nacpr2)
-  real(kind=wp) :: casd1(nacpar), casd1s(nacpar), casd2(nacpr2)
   integer(kind=iwp) :: disk, root
+  real(kind=wp) :: casd1(nacpar), casd1s(nacpar), casd2(nacpr2)
 
   disk = iAdr15(3)
   casd1_0(:) = Zero
@@ -131,11 +137,11 @@ subroutine compute_Eot_and_potentials(CMO)
 
   use KSDFT_Info, only: do_pdftpot
 
-  integer(kind=iwp), parameter :: iState = 1
   real(kind=wp), intent(in) :: CMO(ntot2)
   integer(kind=iwp) :: charge
   real(kind=wp) :: casd1AO_0(ntot2), casD1AO_folded_0(ntot1), casd1sAO_0(ntot2), d1ao_0(ntot1), d1sao_0(ntot1), gtmp(ntot1), &
                    htmp(ntot1)
+  integer(kind=iwp), parameter :: iState = 1
   logical(kind=iwp), parameter :: Dff = .false., Do_DFT = .true., dummy_lrf = .false., dummy_noneq = .false., First = .true.
   integer(kind=iwp), external :: get_charge
 
@@ -305,13 +311,10 @@ end function get_e_vhf_core
 !***********************************************************************
 function get_core_energy(CMO) result(e_core)
 
-  use mspdft, only: dao_core, e_rf_core, rf_runold_pop, rf_runold_push
-
   real(kind=wp) :: e_core
   real(kind=wp), intent(in) :: CMO(ntot2)
   logical(kind=iwp) :: runold
   real(kind=wp), allocatable :: d1i_sq(:), dm1_core_mo(:), hcore_mo(:), v_rf(:), v_rf_mo(:), vj_mo(:)
-  real(kind=wp), external :: dDot_
 
   call mma_allocate(dm1_core_mo,ntot1,Label='DM1_CORE_MO')
   call mma_allocate(hcore_mo,ntot1,Label='HCORE_MO_LPDFT')
@@ -373,7 +376,7 @@ subroutine compute_hconst(CMO)
   real(kind=wp), intent(in) :: CMO(ntot2)
   real(kind=wp) :: e1_lpdft, e2_lpdft, e_core_lpdft, e_coul_lpdft, e_vhf_c, e_vhf_c_core, hnuc, lpdft_comp
   real(kind=wp), allocatable :: casd1AO_0(:), casD1AO_folded_0(:), d1ao_0(:), d1mo_0(:)
-  real(kind=wp), external :: dDot_, energy_mcwfn
+  real(kind=wp), external :: energy_mcwfn
 
   hnuc = Zero
   e1_lpdft = Zero
@@ -504,8 +507,6 @@ end function contract_puvx_2rdm
 !***********************************************************************
 subroutine compute_h1e_lpdft(CMO)
 
-  use mspdft, only: rf_runold_pop, rf_runold_push
-
   real(kind=wp), intent(in) :: CMO(ntot2)
   real(kind=wp) :: lpdft_comp
   logical(kind=iwp) :: runold
@@ -603,21 +604,18 @@ end subroutine compute_h2e_lpdft
 !***********************************************************************
 subroutine construct_lpdft_ham(CMO)
 
-  use mspdft, only: heff
 # ifdef _HDF5_
-  use mcpdft_output, only: iprglb
   use mh5, only: mh5_close_file, mh5_exists_dset, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
   use mspdft, only: dao_pair, pair_roots, w_rf
-  use PrintLevel, only: DEBUG
 # endif
 
   real(kind=wp), intent(in) :: CMO(ntot2)
   integer(kind=iwp) :: iRoot
 # ifdef _HDF5_
   integer(kind=iwp) :: iAct, iPacked, iPair, jAct, jRoot, lFileName, mh5id, nPairs
+  character(len=1024) :: fileName
   integer(kind=iwp), allocatable :: rootPairs(:,:)
   real(kind=wp), allocatable :: aoSq(:), pb(:), pk(:), tdm1(:,:,:), tdm2(:,:)
-  character(len=1024) :: fileName
   character(len=*), parameter :: LPDFTDM = 'LPDFTDM'
 # endif
 # include "macros.fh"
@@ -749,8 +747,6 @@ end subroutine construct_lpdft_ham
 !***********************************************************************
 subroutine hybridize_lpdft_ham(e_mcscf)
 
-  use mspdft, only: heff, rf_runold_pop, rf_runold_push
-
   real(kind=wp), intent(in) :: e_mcscf(:)
   integer(kind=iwp) :: iRoot
   real(kind=wp) :: e_rf_self, lambda
@@ -774,9 +770,6 @@ end subroutine hybridize_lpdft_ham
 
 #ifdef _HDF5_
 subroutine print_lpdft_initial_info(fileName,nPairs)
-
-  use mcpdft_output, only: iprglb
-  use PrintLevel, only: USUAL
 
   character(len=*), intent(in) :: fileName
   integer(kind=iwp), intent(in) :: nPairs
@@ -892,7 +885,7 @@ subroutine set_iadr15()
   integer(kind=iwp) :: iad15
   logical(kind=iwp) :: found
 
-  iadr15 = 0
+  iadr15(:) = 0
   iad15 = 0
   call f_inquire('JOBOLD',Found)
   if (.not. found) then
@@ -911,7 +904,7 @@ end subroutine set_iadr15
 
 subroutine init_vars(CMO)
 
-  real(kind=wp) :: CMO(ntot2)
+  real(kind=wp), intent(in) :: CMO(ntot2)
 
   call mma_allocate(casd1_0,nacpar,Label='CASD1_0')
   call mma_allocate(casd1s_0,nacpar,Label='CASD1s_0')

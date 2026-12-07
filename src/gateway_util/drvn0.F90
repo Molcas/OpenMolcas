@@ -30,17 +30,19 @@ use Gateway_global, only: Expert
 use Gateway_Info, only: PotNuc
 use Symmetry_Info, only: nIrrep
 use PrintLevel, only: Show
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Six, Half, Quart
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: iChxyz, iCnt, iCnttp, iDCRR(0:7), iDum, iFd, iM1xp, iM2xp, iR, iStb(0:7), jCnt, jCntMx, jCnttp, jCoSet(8,8), &
-                     jFd, jStb(0:7), LmbdR, mdc, mStb, ndc, nDCRR, nStb
+                     jFd, LmbdR, mdc, ndc, nDCRR, nStb
 real(kind=wp) :: A(3), ABx, ABy, ABz, B(3), CffM1, CffM2, DAx, DAy, DAz, DBx, DBy, DBz, DRBx, DRBy, DRBz, eDD, eDQ, eDZ, eQD, eQQ, &
                  eQZ, eTot, eZD, eZQ, eZZ, fab, Fact, Gam, PNX, PXX, QAsum, QAxx, QAxy, QAxz, QAyy, QAyz, QAzz, QBsum, QBxx, QBxy, &
                  QBxz, QByy, QByz, QBzz, QRBxx, QRBxy, QRBxz, QRByy, QRByz, QRBzz, Qxx, Qxy, Qxz, Qyy, Qyz, Qzz, r12, r12_Min, &
                  RB(3), temp, temp0, temp1, temp2, x, y, z, ZA, ZAZB, ZB
 logical(kind=iwp) :: NoLoop
+integer(kind=iwp), allocatable :: iStbXF(:,:), nStbXF(:)
 integer(kind=iwp), external :: iChAtm, isstructure
 logical(kind=iwp), external :: EQ
 
@@ -305,7 +307,15 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
     QByz = Zero
     QBzz = Zero
 
+    ! Stabilizers of all centers of the external field, computed once
+    call mma_allocate(nStbXF,nXF,label='nStbXF')
+    call mma_allocate(iStbXF,[0,7],[1,nXF],label='iStbXF')
     iDum = 0
+    do iFd=1,nXF
+      iChxyz = iChAtm(XF(1:3,iFd))
+      call Stblz(iChxyz,nStbXF(iFd),iStbXF(:,iFd),iDum,jCoSet)
+    end do
+
     do iFd=1,nXF
       if (nOrd_XF == 0) then
         ZA = XF(4,iFd)
@@ -336,8 +346,6 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
 
       if (NoLoop) cycle
       A(1:3) = XF(1:3,iFd)
-      iChxyz = iChAtm(A)
-      call Stblz(iChxyz,nStb,iStb,iDum,jCoSet)
 
       do jFd=1,iFd
         if (nOrd_XF == 0) then
@@ -370,8 +378,6 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
         if (NoLoop) cycle
         ZAZB = ZA*ZB
         B(1:3) = XF(1:3,jFd)
-        iChxyz = iChAtm(B)
-        call Stblz(iChxyz,mStb,jStb,iDum,jCoSet)
         ! Introduce factor to ensure that contributions from
         ! A>B are the only to be accumulated.
         Fact = One
@@ -379,7 +385,7 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
 
         ! Find the DCR for the two centers
 
-        call DCR(LmbdR,iStb,nStb,jStb,mStb,iDCRR,nDCRR)
+        call DCR(LmbdR,iStbXF(:,iFd),nStbXF(iFd),iStbXF(:,jFd),nStbXF(jFd),iDCRR,nDCRR)
 
         temp = Zero
         do iR=0,nDCRR-1
@@ -467,6 +473,9 @@ if (allocated(XF) .and. (nOrd_XF >= 0)) then
 
       end do
     end do
+
+    call mma_deallocate(nStbXF)
+    call mma_deallocate(iStbXF)
 
     if (Show) write(u6,'(19X,A,F16.8,A)') ' External Field Potential Energy         ',PXX,' au'
     call Put_dScalar('PC Self Energy',PXX)

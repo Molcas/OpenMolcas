@@ -14,6 +14,7 @@
 subroutine RotateNxN(CMO,nOrb2Loc,nBasis,unitary_mat,rotated_CMO)
 ! this subroutine rotates the orbitals as rotated_CMO = CMO * exp(-kappa)
 
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

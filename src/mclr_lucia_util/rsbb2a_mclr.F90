@@ -52,6 +52,7 @@ subroutine RSBB2A_MCLR(ISCSM,ISCTP,ICCSM,ICCTP,IGRP,NROW,ISEL1,ISEL3,ICEL1,ICEL3
 use Index_Functions, only: nTri_Elem
 use Symmetry_Info, only: Mul
 use Str_Info, only: NOCTYP, STR
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

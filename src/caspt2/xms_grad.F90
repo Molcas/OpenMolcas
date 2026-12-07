@@ -22,6 +22,7 @@ use caspt2_module, only: ENERGY, IFDW, IFRMS, IFXMS, MXCI, NASHT, NBAS, NBAST, N
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par
 #endif
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp
@@ -34,7 +35,6 @@ real(kind=wp) :: EDIFF, EEI, EEJ, EINACT, fact, Scal, TRC, Wgt
 real(kind=wp), allocatable :: CI1(:), CI2(:), DPT2(:), DPT2_AO(:), DRDMSA(:,:), G1(:,:), RDMSA(:,:), SGM1(:), SLag(:,:), TG1(:,:), &
                               Trf(:), WGTU(:,:), WGTUEFF(:,:), WRK1(:), WRK2(:)
 integer(kind=iwp), parameter :: jstate = 1
-real(kind=wp), external :: ddot_
 
 nLev = CI_Lib_Space(jstate)%nLev
 

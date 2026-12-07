@@ -15,6 +15,7 @@
 subroutine DIIS_CPF(DPI,DPJ,BST,MIT,BIJ,ITP,CN)
 
 use cpf_global, only: IADDP, IDIIS, IPRINT, ITPUL, Lu_CI, NCONF
+use BLAS_wrappers, only: ddot_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
 
@@ -26,7 +27,6 @@ real(kind=wp), intent(inout) :: DPI(*), BST(MIT,MIT), BIJ(ITP,ITP)
 real(kind=wp), intent(_OUT_) :: DPJ(*), CN(*)
 integer(kind=iwp) :: I, IAD, ITM, J
 real(kind=wp) :: T, WHS(50)
-real(kind=wp), external :: DDOT_
 
 if (ITPUL /= 1) then
 

@@ -15,6 +15,7 @@ subroutine DIAG_R2(MATRIX,N,INFO,W,Z)
 ! ARE DIRECTED INTO W1 AND THE Real EIGENVECTORS ARE WRITTEN TO Z1.
 
 use Index_Functions, only: iTri, nTri_Elem
+use LAPACK_wrappers, only: dspev_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp

@@ -16,9 +16,10 @@
 !#define _DEBUGPRINT_
 subroutine FOCKTWO_scf(NSYM,NBAS,NFRO,KEEP,DLT,DSQ,FLT,nFlt,FSQ,X1,nX1,X2,nX2,ExFac,nD,nBSQT)
 
-use Index_Functions, only: nTri_Elem
+use Index_Functions, only: iTri, nTri_Elem
 use Symmetry_Info, only: Mul
 use RICD_Info, only: Do_DCCD
+use BLAS_wrappers, only: ddot_, dgemv_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
 
@@ -30,7 +31,6 @@ real(kind=wp), intent(out) :: X1(nX1), X2(nX2)
 integer(kind=iwp) :: IB, IJB, IJS, IK, iOpt, IRC, ISD, ISF, ISTLT(8), ISTSQ(8), ISX, ISYM, JB, JK, K1, K2, KB, KK, KLB, LB, LK, &
                      LPQ, LSMAX, NB, NB2, NB3, NFI, NFJ, NFK, NFL, NPQ
 real(kind=wp) :: Factor, temp, temp_ab
-real(kind=wp), external :: DDot_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: ISTLTT
 #endif
@@ -420,7 +420,6 @@ end subroutine FOCKTWO_scf_NoSym
 subroutine FOCKTWO_scf_DCCD()
 
   use GetInt_mod, only: Basis_IDs, hash_table, I, ID_IP, lists, LuCVec, nPQ, NumCho, NumV, nVec, Vec2
-  use Index_Functions, only: iTri
   use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp) :: IB, IP, IP_, IPQ, IRP, IRQ, IRS, IS, ISP, ISQ, ISR, iVec1, J, JQ, JQ_, KR, KR_, LS, LS_, nData

@@ -44,12 +44,8 @@ do ICINBL=1,NBLK
   end if
   ICINEN = min(ICINOF+LBLK-1,NCOLIN)
   do I=1,NROWIN
-    if (ISCA(I) /= 0) then
-      MATUT(ICINOF:ICINEN,ISCA(I)) = MATUT(ICINOF:ICINEN,ISCA(I))+SSCA(I)*MATIN(I,ICINOF:ICINEN)
-    end if
+    if (ISCA(I) /= 0) MATUT(ICINOF:ICINEN,ISCA(I)) = MATUT(ICINOF:ICINEN,ISCA(I))+SSCA(I)*MATIN(I,ICINOF:ICINEN)
   end do
 end do
-
-return
 
 end subroutine SCARMT

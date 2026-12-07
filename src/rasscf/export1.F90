@@ -35,11 +35,10 @@ subroutine Export1(iFinal,CMO,DA,PA,DAO,Focc)
 !     history: none                                                    *
 !                                                                      *
 !***********************************************************************
-!
-use CI_Input, only: iDoGAS
+
+use CI_Input, only: iDoGAS, NACTEL, NELEC3, NHOLE1
 use rasscf_global, only: DoDMRG, iRLXRoot, KSDFT, NAC, NACPAR, NACPR2, nRoots, ThrSX, ThrTE, Weight
-use Orbital_Spaces, only: NSYM, NASH, NDEL, NFRO, NISH, NTOT1, NTOT2
-use CI_Input, only: NACTEL, NHOLE1, NELEC3
+use Orbital_Spaces, only: NASH, NDEL, NFRO, NISH, NSYM, NTOT1, NTOT2
 use Constants, only: Zero
 use Definitions, only: wp, iwp
 
@@ -73,8 +72,8 @@ end if
 !                                                                      *
 ! Find the correct method label
 
-Method = 'CASSCF  '
-if (KSDFT /= 'SCF') Method = 'CASDFT  '
+Method = 'CASSCF'
+if (KSDFT /= 'SCF') Method = 'CASDFT'
 
 ! Set flags for State-Average or Single root
 
@@ -115,7 +114,7 @@ if ((nHole1 /= 0) .or. (nElec3 /= 0)) Method(1:1) = 'R'
 if (iDoGAS) Method(1:1) = 'G'
 ! Check if it is a DMRGSCF function
 if (doDMRG) then
-  Method = 'DMRGSCF '
+  Method = 'DMRGSCF'
   if (nroots /= 1) Method = 'DMRGSCFS'
 end if
 
@@ -152,7 +151,7 @@ call Put_lscalar('Track Done',.false.)
 !...  Add generalized Fock matrix .....................................*
 if (ifinal >= 1) then
   call Put_dArray('FockOcc',Focc,ntot1)
-  RlxLbl = 'Thrs    '
+  RlxLbl = 'Thrs'
   tmp = max(thrte,thrsx)
   call put_dscalar(RlxLbl,tmp)
 end if

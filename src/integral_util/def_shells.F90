@@ -15,8 +15,8 @@ subroutine Def_Shells(iSD,nSD,mSkal)
 use Index_Functions, only: nTri_Elem1
 use Basis_Info, only: dbsc, iCnttp_dummy, nBas, nCnttp, Shells
 use Sizes_of_Seward, only: S
-use BasisMode, only: All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, Valence_Mode, With_Auxiliary_Mode, &
-                     With_Fragment_Mode
+use BasisMode, only: ABS_Mode, All_Mode, Atomic, Auxiliary_Mode, Basis_Mode, Fragment_Mode, kCnttp, Valence_Mode, With_ABS_Mode, &
+                     With_Auxiliary_Mode, With_Fragment_Mode
 use disp, only: Dirct, IndDsp
 use Definitions, only: iwp
 #ifdef _DEBUGPRINT_
@@ -37,7 +37,8 @@ logical(kind=iwp), external :: TF
 !***********************************************************************
 !                                                                      *
 if ((Basis_Mode /= Valence_Mode) .and. (Basis_Mode /= Auxiliary_Mode) .and. (Basis_Mode /= Fragment_Mode) .and. &
-    (Basis_Mode /= With_Auxiliary_Mode) .and. (Basis_Mode /= With_Fragment_Mode) .and. (Basis_Mode /= All_Mode)) then
+    (Basis_Mode /= With_Auxiliary_Mode) .and. (Basis_Mode /= With_Fragment_Mode) .and. (Basis_Mode /= All_Mode) .and. &
+    (Basis_Mode /= ABS_Mode) .and. (Basis_Mode /= With_ABS_Mode)) then
   call WarningMessage(2,'Def_Shells: Basis_Mode is not defined')
   call Abend()
 end if
@@ -93,11 +94,13 @@ if (.not. Atomic) then
         end if
         if (nExpi == 0) cycle
         if (nBasisi == 0) cycle
-        if ((Basis_Mode == Valence_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%Frag)) cycle
+        if ((Basis_Mode == Valence_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%Frag .or. Shells(iShll)%ABS)) cycle
         if ((Basis_Mode == Auxiliary_Mode) .and. (.not. Shells(iShll)%Aux)) cycle
         if ((Basis_Mode == Fragment_Mode) .and. (.not. Shells(iShll)%Frag)) cycle
-        if ((Basis_Mode == With_Auxiliary_Mode) .and. Shells(iShll)%Frag) cycle
-        if ((Basis_Mode == With_Fragment_Mode) .and. Shells(iShll)%Aux) cycle
+        if ((Basis_Mode == With_Auxiliary_Mode) .and. (Shells(iShll)%Frag .or. Shells(iShll)%ABS)) cycle
+        if ((Basis_Mode == With_Fragment_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%ABS)) cycle
+        if ((Basis_Mode == ABS_Mode) .and. (.not. Shells(iShll)%ABS)) cycle
+        if ((Basis_Mode == With_ABS_Mode) .and. (Shells(iShll)%Aux .or. Shells(iShll)%Frag)) cycle
 
         kSh = dbsc(iCnttp)%iVal+iAng
 

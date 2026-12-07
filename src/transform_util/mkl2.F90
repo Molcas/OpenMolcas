@@ -22,6 +22,7 @@ subroutine MkL2(iSymA,iSymI,iI,numV,LyType,iJy,AddLx0,SameLx)
 !***********************************************************************
 
 use Cho_Tra, only: nAsh, nIsh, TCVX
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 
 #include "intent.fh"

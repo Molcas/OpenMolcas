@@ -25,6 +25,7 @@ subroutine OutRAS(iKapDisp,iCiDisp)
 !*******************************************************************
 
 use CI_Lib_Info, only: CI_Lib_Space
+use CI_Lib_Core, only: CI_Lib_Basis_To_File
 use Symmetry_Info, only: Mul
 use MckDat, only: sLength
 use MCLR_Data, only: DspVec, lDisp, LuTEMP, nConf1, nDens, nDensC
@@ -34,14 +35,13 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
 
-use CI_Lib_Core, only: CI_Lib_Basis_To_File
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
 integer(kind=iwp) :: iDIs, iDisk, iDisp, iLen, iOpt, iPert, iRC, iSym, iSymL, jDisp, kDisp, nConfm, Pstate_sym
 logical(kind=iwp) :: CI
 character(len=8) :: Label
 real(kind=wp), allocatable :: CIp1(:), Kap1(:), Kap2(:), Kap3(:)
+integer(kind=iwp), parameter :: iState = 1
 
 !----------------------------------------------------------------------*
 !
@@ -68,9 +68,7 @@ do iSym=1,nSym
   call mma_allocate(Kap1,nDens,Label='Kap1')
   call mma_allocate(Kap2,nDens,Label='Kap2')
   call mma_allocate(Kap3,nDens,Label='Kap3')
-  if (CI) then
-    call mma_allocate(CIp1,nconfM,Label='CIp1')
-  end if
+  if (CI) call mma_allocate(CIp1,nconfM,Label='CIp1')
   do jDisp=1,lDisp(iSym)
     iDisp = iDisp+1
     if (btest(ntpert(idisp),4)) then
@@ -112,9 +110,7 @@ do iSym=1,nSym
       ipert = kdisp
 
       if (btest(kprint,3)) write(u6,*) 'Perturbation ',ipert
-      if (CI) then
-        call CI_Lib_Basis_To_File(iState,pState_Sym,nconfM,CIp1)
-      end if
+      if (CI) call CI_Lib_Basis_To_File(iState,pState_Sym,nconfM,CIp1)
 
       if ((imethod == 2) .and. (.not. CI) .and. (nconfM == 1)) CIp1(1) = Zero
       call dWrMCk(iRC,iOpt,Label,ipert,CIp1,isyml)

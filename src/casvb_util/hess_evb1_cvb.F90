@@ -15,6 +15,7 @@
 subroutine hess_evb1_cvb(orbs,civbh,citmp,civb,sorbs,owrk,dvbdet,grad1,grad2,hessorb,vec1,iorts,hessinp,hessout)
 
 use casvb_global, only: f1, f2, f3, f4, n_cihess, n_orbhess, ndet, ndetvb, nfrag, norb, nort, npr, nprorb, nprvb, nvb, strucopt
+use BLAS_wrappers, only: ddot_, dnrm2_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp
@@ -32,7 +33,6 @@ integer(kind=iwp) :: iorb, iort, jorb, ki, kj, korb, lj, lorb
 real(kind=wp) :: corr1, fac1, fac2, g1f, g2f, hess_ci_nrm, hess_orb_nrm
 logical(kind=iwp) :: orbopt2, strucopt2
 real(kind=wp), allocatable :: cvb(:), cvbdet(:)
-real(kind=wp), external :: ddot_, dnrm2_
 
 hess_orb_nrm = dnrm2_(nprorb,hessinp,1)
 orbopt2 = hess_orb_nrm > 1.0e-10_wp

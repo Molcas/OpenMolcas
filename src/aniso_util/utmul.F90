@@ -13,6 +13,7 @@ subroutine utmul(EXCH,N,Z,ML)
 ! the same as UTMU, except being that the input M is
 ! being transformed and only one projection is done at a time.
 
+use BLAS_wrappers, only: dznrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: cZero, cOne
 use Definitions, only: wp, iwp, u6
@@ -24,7 +25,6 @@ complex(kind=wp), intent(inout) :: ML(EXCH,EXCH)
 integer(kind=iwp) :: I, i1, J, j1
 real(kind=wp) :: R1, R2
 complex(kind=wp), allocatable :: MTMP(:,:), TMP(:,:), TMP2(:,:)
-real(kind=wp), external :: dznrm2_
 
 if ((N <= 0) .or. (EXCH <= 0)) then
   write(u6,'(A)') 'in UTMU2:   EXCH or N<=0 !!!'

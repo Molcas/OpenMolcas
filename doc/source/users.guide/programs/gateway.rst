@@ -1112,6 +1112,137 @@ will be enabled by default, it can be disabled with :kword:`NOCD`.
 .. xmldoc:: </GROUP>
 
 .. index::
+   single: F12
+   single: Explicitly correlated methods
+
+.. _UG\:sec\:gateway_f12:
+
+Explicitly correlated (F12) corrections
+.......................................
+
+The keyword :kword:`F12` switches on explicitly correlated (F12) corrections
+for all subsequent correlated modules: MP2-F12 in :program:`MBPT2` and
+CASPT2-F12 (SF-[2]\ :sub:`R12` and the [2]\ :sub:`S` CABS singles correction,
+with the CASPT2 amplitudes coupled to the geminals) in :program:`CASPT2`.
+The correlation factor is a Slater-type geminal
+:math:`f_{12} = -\exp(-\gamma r_{12})/\gamma` with fixed (SP)
+amplitudes, represented by a fit with Gaussian geminals; the resolution of
+the identity uses a complementary auxiliary basis set (CABS) built from the
+orbital basis and an F12 auxiliary basis set (ABS). With an RI basis
+(e.g. :kword:`RICD`) the F12 integrals are computed by robust density
+fitting, otherwise exactly. Geometry optimizations use numerical gradients
+automatically. The options below are common to all modules; method-specific
+options are given in the input of :program:`MBPT2` and :program:`CASPT2`.
+F12-optimized orbital basis sets (cc-pV\ *X*\ Z-F12) with their OptRI sets
+are recommended.
+
+.. xmldoc:: <GROUP MODULE="GATEWAY" KIND="BOX" NAME="F12OPTIONS" APPEAR="F12 options (optional)" LEVEL="BASIC">
+            <HELP>
+            Explicitly correlated (F12) corrections for the subsequent correlated modules.
+            </HELP>
+
+.. class:: keywordlist
+
+:kword:`F12`
+  Switch on F12 corrections in the subsequent correlated calculations
+  (:program:`MBPT2`, :program:`CASPT2`). The F12 auxiliary basis set (ABS)
+  :file:`<valence basis>-OptRI` is attached to every atom, unless
+  :kword:`ABSBasis` is given.
+
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="F12" APPEAR="F12 corrections" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: F12 <basic>
+              <HELP>
+              Switch on F12 corrections in the subsequent correlated calculations (MBPT2, CASPT2).
+              The OptRI set of the valence basis (e.g. cc-pVDZ-F12-OptRI) is attached to every atom as ABS
+              unless ABSBasis is given.
+              </HELP>
+              </KEYWORD>
+
+:kword:`ABSBasis`
+  The name of the F12 auxiliary basis set (ABS) on the next line, attached
+  to the valence basis set of every atom (e.g. ``cc-pVDZ-F12-OptRI``).
+  Implies :kword:`F12`.
+
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="ABSB" APPEAR="F12 auxiliary basis" KIND="STRING" LEVEL="ADVANCED">
+              %%Keyword: ABSBasis <advanced>
+              <HELP>
+              Name of the F12 auxiliary basis set (ABS) attached to every atom. Implies F12.
+              </HELP>
+              </KEYWORD>
+
+:kword:`ABSCholesky`
+  Together with :kword:`RICD`: generate the aCD RI basis from the products of
+  the orbital and the F12 auxiliary basis functions (the "union" set) instead
+  of the default acCD set of the orbital basis. This reduces the density
+  fitting error of the F12 correction (~1e-8 instead of ~1e-5 |Eh| for
+  absolute energies) at a higher cost; for relative energies the default is
+  usually sufficient.
+
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="ABSC" APPEAR="aCD RI basis from OBS+ABS" KIND="SINGLE" REQUIRE="RICD" LEVEL="ADVANCED">
+              %%Keyword: ABSCholesky <advanced>
+              <HELP>
+              With RICD: generate the aCD RI basis from the products of the orbital and F12 auxiliary basis functions.
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12Gamma`
+  The geminal exponent :math:`\gamma` (bohr\ :math:`^{-1}`) on the next line,
+  for all subsequent F12 calculations. Default 1.0. The keyword
+  :kword:`F12Gamma` of :program:`MBPT2` or :program:`CASPT2` overrides it.
+
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="F12G" APPEAR="F12 geminal exponent" KIND="REAL" DEFAULT_VALUE="1.0" REQUIRE="F12" LEVEL="BASIC">
+              %%Keyword: F12Gamma <basic>
+              <HELP>
+              Geminal exponent gamma of f12 = -exp(-gamma r12)/gamma for all F12 modules (default 1.0).
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12NGauss`
+  The number of Gaussian geminals in the fit of the Slater geminal on the
+  next line: 6, 8 or 10 (default). The error of the MP2-F12 energy with
+  respect to the exact Slater geminal is about 2e-5 (6), 1e-6 (8) and
+  1e-7 |Eh| (10) for water.
+
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="F12N" APPEAR="Gaussians in the geminal fit" KIND="INT" DEFAULT_VALUE="10" REQUIRE="F12" LEVEL="ADVANCED">
+              %%Keyword: F12NGauss <advanced>
+              <HELP>
+              Number of Gaussian geminals in the fit of the Slater geminal: 6, 8 or 10 (default).
+              </HELP>
+              </KEYWORD>
+
+:kword:`F12Exact`
+  Compute the F12 integrals exactly, without density fitting, even if an RI
+  basis is present (only the RI approximations of the CABS remain).
+  Expensive; mainly for checks.
+
+  .. xmldoc:: <KEYWORD MODULE="GATEWAY" NAME="F12E" APPEAR="F12 integrals without DF" KIND="SINGLE" REQUIRE="F12" LEVEL="ADVANCED">
+              %%Keyword: F12Exact <advanced>
+              <HELP>
+              Compute the F12 integrals without density fitting even if an RI basis is present.
+              </HELP>
+              </KEYWORD>
+
+.. xmldoc:: </GROUP>
+
+Example (CASPT2-F12 with density fitting)::
+
+  &GATEWAY
+    Coord = water.xyz
+    Basis = cc-pVDZ-F12
+    Group = full
+    RICD
+    F12
+    F12Gamma = 0.9
+  &SEWARD
+  &SCF
+  &RASSCF
+    nActEl = 4 0 0
+    Inactive = 2 1 0 0
+    Ras2 = 2 0 0 2
+  &CASPT2
+    Frozen = 1 0 0 0
+
+.. index::
    single: Reaction field
    single: Cavity
    single: Solvent

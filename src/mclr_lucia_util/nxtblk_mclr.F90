@@ -67,6 +67,4 @@ IASM = ISM
 write(u6,'(A,4I4)') ' NXTBLK : ISM IA IB NONEW ',IASM,IA,IB,NONEW
 #endif
 
-return
-
 end subroutine NXTBLK_MCLR

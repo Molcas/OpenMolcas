@@ -57,6 +57,8 @@ set (sources
      m1mem.F90
      m2int.F90
      m2mem.F90
+     magint.F90
+     magmem.F90
      mltint.F90
      mltint_giao.F90
      mltmem.F90
@@ -79,9 +81,6 @@ set (sources
      oneint_interfaces.F90
      p_int.F90
      p_mem.F90
-     pam2.F90
-     pam2int.F90
-     pam2mem.F90
      pot_nuc.F90
      potint.F90
      prjint.F90

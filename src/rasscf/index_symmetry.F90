@@ -45,7 +45,7 @@ pure subroutine tuple_one_el_idx(n,i,j)
   integer(kind=iwp), intent(in) :: n
   integer(kind=iwp), intent(out) :: i, j
 
-  i = ceiling(-Half+sqrt(Two*n))
+  i = ceiling(-Half+sqrt(Two*n),kind=iwp)
   j = n-nTri_Elem(i-1)
 
 end subroutine tuple_one_el_idx
@@ -55,7 +55,7 @@ pure subroutine array_one_el_idx(n,idx)
   integer(kind=iwp), intent(in) :: n
   integer(kind=iwp), intent(out) :: idx(2)
 
-  idx(1) = ceiling(-Half+sqrt(Two*n))
+  idx(1) = ceiling(-Half+sqrt(Two*n),kind=iwp)
   idx(2) = n-nTri_Elem(idx(1)-1)
 
 end subroutine array_one_el_idx
@@ -84,12 +84,12 @@ pure subroutine tuple_two_el_idx(n,iorb,jorb,korb,lorb)
   integer(kind=iwp), intent(out) :: iorb, jorb, korb, lorb
   integer(kind=iwp) :: ijidx, klidx
 
-  ijidx = ceiling(-Half+sqrt(Two*n))
+  ijidx = ceiling(-Half+sqrt(Two*n),kind=iwp)
   klidx = n-nTri_Elem(ijidx-1)
 
-  iorb = ceiling(-Half+sqrt(Two*ijidx))
+  iorb = ceiling(-Half+sqrt(Two*ijidx),kind=iwp)
   jorb = ijidx-nTri_Elem(iorb-1)
-  korb = ceiling(-Half+sqrt(Two*klidx))
+  korb = ceiling(-Half+sqrt(Two*klidx),kind=iwp)
   lorb = klidx-nTri_Elem(korb-1)
 
 end subroutine tuple_two_el_idx
@@ -100,12 +100,12 @@ pure subroutine array_two_el_idx(n,idx)
   integer(kind=iwp), intent(out) :: idx(4)
   integer(kind=iwp) :: ijidx, klidx
 
-  ijidx = ceiling(-Half+sqrt(Two*n))
+  ijidx = ceiling(-Half+sqrt(Two*n),kind=iwp)
   klidx = n-nTri_Elem(ijidx-1)
 
-  idx(1) = ceiling(-Half+sqrt(Two*ijidx))
+  idx(1) = ceiling(-Half+sqrt(Two*ijidx),kind=iwp)
   idx(2) = ijidx-nTri_Elem(idx(1)-1)
-  idx(3) = ceiling(-Half+sqrt(Two*klidx))
+  idx(3) = ceiling(-Half+sqrt(Two*klidx),kind=iwp)
   idx(4) = klidx-nTri_Elem(idx(3)-1)
 
 end subroutine array_two_el_idx

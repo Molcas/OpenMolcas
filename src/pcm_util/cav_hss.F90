@@ -12,6 +12,7 @@
 subroutine Cav_Hss(nAt,nAt3,nTs,nS,Eps,Sphere,iSphe,nOrd,Tessera,Q,DM,Der1,DerDM,Temp,DerTes,DerPunt,DerRad,DerCentr,Hess)
 
 use PCM_Arrays, only: DiagScale
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Pi
 use Definitions, only: wp, iwp
 

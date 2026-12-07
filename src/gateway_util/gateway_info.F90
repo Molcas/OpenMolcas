@@ -28,6 +28,7 @@
 
 module Gateway_Info
 
+use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Three
 use Definitions, only: wp, iwp
 
@@ -87,8 +88,6 @@ public :: AccMch, Align_Only, cdMax, ChiI2, CoC, CoM, CutInt, Do_Align, Do_FckIn
 contains
 
 subroutine Gateway_Info_Dmp()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), allocatable :: iDmp(:)
   real(kind=wp), allocatable :: rDmp(:)
@@ -151,8 +150,6 @@ subroutine Gateway_Info_Dmp()
 end subroutine Gateway_Info_Dmp
 
 subroutine Gateway_Info_Get()
-
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), allocatable :: iDmp(:)
   real(kind=wp), allocatable :: rDmp(:)

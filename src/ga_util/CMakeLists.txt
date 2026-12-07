@@ -27,8 +27,8 @@ set (sources
      mpi_wrapper.F90
      nap_time.c
      par_range.F90
-     pardiv.F90
-     pfget_ascii_f.F90
+     ipardiv.F90
+     pfget_ascii.F90
      rank0_sync.F90
      rsvtsk.F90
      scalapack_mod.F90
@@ -45,7 +45,6 @@ set (modfile_list
      ga_wrapper.F90
      mpi_wrapper.F90
      rank0_sync.F90
-     scalapack_mod.F90
      task_manager.F90
      tlist_mod.F90
 )

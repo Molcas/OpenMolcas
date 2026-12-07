@@ -28,6 +28,8 @@ set (sources
      even3r.F90
      extc.F90
      gam.F90
+     get_cont_info.F90
+     get_u2c.F90
      jacob_rel.F90
      matinv.F90
      minvd.F90

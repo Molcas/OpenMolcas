@@ -353,6 +353,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
   use Index_functions, only: iTri
   use Symmetry_Info, only: Mul
   use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One
   use Definitions, only: wp, iwp, u6
@@ -713,6 +714,7 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
   use Index_functions, only: iTri
   use Symmetry_Info, only: Mul
   use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
+  use BLAS_wrappers, only: dgemm_
   use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
   use Constants, only: Zero, One, Half
   use Definitions, only: wp, iwp

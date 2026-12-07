@@ -34,7 +34,9 @@ subroutine Exp_Schur(N,X,maxtheta)
 !#define _USE_LAPACK_
 #ifdef _USE_LAPACK_
 use sorting_funcs, only: geq_r
+use LAPACK_wrappers, only: dgees_
 #endif
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

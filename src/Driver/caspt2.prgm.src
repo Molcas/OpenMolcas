@@ -14,6 +14,7 @@
 #include "choints.inc"
 #include "orbitals.inc"
 #include "wfnfiles.inc"
+#include "rysfiles.inc"
  (file)  MPPROP   "$WorkDir/$Project."MpProp             rw
  (file)  JOBIPH   "$WorkDir/$Project$SubProject."JobIph  ro
  (file)  JOBMIX   "$WorkDir/$Project$SubProject."JobMix  ro

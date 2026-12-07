@@ -41,6 +41,7 @@ subroutine OverLq(Bori,Cori,Alfa,Beta,iQ1,iQ2,nExp1,nExp2,PSint)
 
 use qmstat_global, only: MxAngqNr, Trans
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half, Pi
 use Definitions, only: wp, iwp

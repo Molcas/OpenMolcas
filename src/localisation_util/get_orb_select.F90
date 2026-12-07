@@ -13,6 +13,7 @@ subroutine Get_Orb_Select(irc,CMO,XMO,Eorb,Smat,Saa,BName,NamAct,nSym,nActa,mOrb
 
 use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Molcas, only: LenIn
+use BLAS_wrappers, only: ddot_, dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -33,7 +34,6 @@ integer(kind=iwp), allocatable :: iD(:)
 real(kind=wp), allocatable :: Fock(:,:), Q(:), U(:,:)
 real(kind=wp), allocatable, target :: Scr1(:,:), SQt(:)
 real(kind=wp), pointer :: C2(:,:), CC(:,:), Scr(:,:), SQ(:,:), X2(:,:), Z(:,:)
-real(kind=wp), external :: ddot_
 
 irc = 0
 

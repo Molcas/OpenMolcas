@@ -39,6 +39,7 @@ use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nRS1, nRS2, nRS3
 use input_mclr, only: iMethod, nBas, NewCho, nOrb, ntAsh
 use MCLR_RAS, only: Has_RAS_Rotations, Orb_Type
+use LAPACK_wrappers, only: dgetrf_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6

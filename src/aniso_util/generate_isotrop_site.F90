@@ -11,10 +11,12 @@
 
 subroutine generate_isotrop_site(nss,nsfs,nexch,gtens_input,riso,D,EoverD,E,M,S)
 
+use BLAS_wrappers, only: dznrm2_, zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Three, cZero, cOne
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: u6
 #endif
 
@@ -29,11 +31,9 @@ complex(kind=wp) :: redme
 real(kind=wp), allocatable :: W(:)
 complex(kind=wp), allocatable :: HZFS(:,:), MTMP(:,:,:), S2(:,:), STMP(:,:,:), SX2(:,:), SY2(:,:), SZ2(:,:), tmp(:,:), tmp2(:,:), &
                                  Z(:,:)
-real(kind=wp), external :: dznrm2_
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: i, j
 real(kind=wp) :: g(3), gtens(3), ma(3,3), maxes(3,3)
-real(kind=wp), external :: dnrm2_
 #endif
 !----------------------------------------------------------------------|
 

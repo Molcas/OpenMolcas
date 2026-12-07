@@ -20,6 +20,7 @@ subroutine SCFCLI(idbg,eps,S,H,V,PVP,N,ISIZE,VELIT,TMP1,TMP2,TMP3,TMPA,TMPB,TMPC
 
 use Index_Functions, only: nTri_Elem
 use DKH_Info, only: IRELAE
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 

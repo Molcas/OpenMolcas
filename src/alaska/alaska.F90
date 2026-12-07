@@ -44,6 +44,7 @@ use spool, only: Close_LuSpool
 use PCM_alaska, only: lSA, PCM_alaska_final, PCM_alaska_lSA, PCM_alaska_prep
 use PrintLevel, only: nPrint
 use Molcas, only: LenIn, MxAtom
+use BLAS_wrappers, only: daxpy_, dgemv_, dnrm2_, dscal_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -60,7 +61,6 @@ character(len=80) :: Lab
 real(kind=wp), allocatable :: Cgrad(:,:), CSFG(:), Grad(:), Rlx(:,:), Temp(:), Tmp(:)
 character(len=LenIn+5), allocatable :: CNames(:)
 integer(kind=iwp), external :: isFreeUnit
-real(kind=wp), external :: dnrm2_
 logical(kind=iwp), external :: RF_On
 !*********** columbus interface ****************************************
 ! columbus interface: colgradmode, Columbus, DaoLen, iatom, icen, j, lcartgrd, Cgrad, FoundDao, CNames, Lab

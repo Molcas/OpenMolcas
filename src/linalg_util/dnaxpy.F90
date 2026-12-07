@@ -13,6 +13,7 @@ subroutine DNAXPY(N,M,A,INCA,X,INCXI,INCXO,Y,INCYI,INCYO)
 ! MULTIPLY A VECTOR, X, BY A SCALAR, ADD TO A VECTOR, Y, AND
 ! STORE THE RESULT IN THE VECTOR Y. REPEAT THIS N TIMES.
 
+use BLAS_wrappers, only: daxpy_
 use Definitions, only: wp, iwp
 
 implicit none

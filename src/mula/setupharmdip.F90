@@ -27,6 +27,7 @@ subroutine SetUpHarmDip(DipMat,max_term,m_max,n_max,mMat,mInc,mDec,nMat,nInc,nDe
 
 use mula_global, only: mdim1, mdim2, ndim1, ndim2
 use TabMod, only: TabDim
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

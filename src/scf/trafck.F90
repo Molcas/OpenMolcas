@@ -31,6 +31,7 @@ subroutine TraFck(canorb,FOVMax)
 use Index_Functions, only: nTri_Elem
 use SpinAV, only: Do_SpinAV
 use InfSCF, only: CMO, EOrb, FckAuf, FockAO, MaxBas, nBas, nBO, nBT, nConstr, nFro, nnFr, nOcc, nOrb, nSym, Ovrlp, TimFld
+use BLAS_wrappers, only: ddot_, dgemm_, dswap_, idamax_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -48,8 +49,6 @@ integer(kind=iwp) :: jCMO
 #endif
 real(kind=wp) :: Cpu1, Cpu2, Dummy, Fia, Tim1, Tim2, Tim3, Tmp, Tmp0, Tmp1
 real(kind=wp), allocatable :: CMOOld(:), COvrlp(:), Ctmp(:), EigV(:), FckM(:), FckS(:), HlfF(:), Scratch(:), Scrt(:)
-integer(kind=iwp), external :: iDaMax_
-real(kind=wp), external :: DDot_
 
 nD = size(FockAO,2)
 

@@ -65,6 +65,25 @@ module CHOVEC_IO
 ! total amount of cholesky vectors in a certain symmetry
 ! NVTOT_CHOSYM
 
+use Symmetry_Info, only: Mul
+use caspt2_global, only: LUDRA
+use caspt2_module, only: nBtch, nBtches, nIsh, nSSh, nSym
+#ifdef _MOLCAS_MPP_
+use MPI_Wrapper, only: MPI_COMM_WORLD, MPI_INTEGER, MPI_REAL8
+use Para_Info, only: Is_Real_Par, nProcs
+use caspt2_global, only: LUDRATOT
+use caspt2_module, only: RHSDirect
+use Definitions, only: MPIInt
+#endif
+#ifdef _DEBUGPRINT_
+use BLAS_wrappers, only: ddot_, dnrm2_
+#endif
+#ifdef _DEBUGPRINT_
+use Definitions, only: u6
+#elif defined(_MOLCAS_MPP_) && defined(_I8_)
+use Definitions, only: u6
+#endif
+use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
 
 implicit none
@@ -87,9 +106,7 @@ function NPQ_CHOTYPE(ICASE,ISYQ,JSYM)
   ! which is also the slowest varying index of the pair P,Q.
   !*********************************************************************
 
-  use Symmetry_Info, only: Mul
   use Orbital_Spaces, only: nAsh
-  use caspt2_module, only: nIsh, nSSh
 
   integer(kind=iwp) :: NPQ_CHOTYPE
   integer(kind=iwp), intent(in) :: ICASE, ISYQ, JSYM
@@ -123,9 +140,6 @@ subroutine CHOVEC_SIZE(ICASE,NCHOBUF,IOFF)
   ! Allocate a buffer to hold all cholesky vectors of type ITK,ITQ
   !*********************************************************************
 
-  use Symmetry_Info, only: Mul
-  use caspt2_module, only: nSym
-
   integer(kind=iwp), intent(in) :: ICASE
   integer(kind=iwp), intent(out) :: NCHOBUF, IOFF(8,8)
   integer(kind=iwp) :: ISYK, ISYQ, JSYM, NPQ, NVTOT
@@ -148,14 +162,6 @@ subroutine CHOVEC_READ(ICASE,CHOBUF,nCHOBUF)
   ! Read (transposed) cholesky vectors from disk, they
   ! are indexed as CHOBUF(IVEC,IQ,IK)
   !*********************************************************************
-
-  use caspt2_module, only: nBtch, nBtches, nSym
-  use caspt2_global, only: LUDRA
-# ifdef _MOLCAS_MPP_
-  use Para_Info, only: Is_Real_Par
-  use caspt2_global, only: LUDRATOT
-# endif
-  use stdalloc, only: mma_allocate, mma_deallocate
 
   integer(kind=iwp), intent(in) :: ICASE, nCHOBUF
   real(kind=wp), intent(inout) :: CHOBUF(nCHOBUF)
@@ -206,18 +212,12 @@ subroutine CHOVEC_SAVE(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
   ! Write Cholesky vectors to disk.
   !*********************************************************************
 
-  use caspt2_global, only: LUDRA
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
-
   integer(kind=iwp), intent(in) :: NCHOBUF, ICASE, ISYQ, JSYM, IB
   real(kind=wp), intent(inout) :: CHOBUF(NCHOBUF)
   integer(kind=iwp) :: IDISK, JNUM, NPQ
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: NBUF
   real(kind=wp) :: SQFP
-  real(kind=wp), external :: DNRM2_
 # endif
 
   ! always write the chunks to LUDRA, both for serial and parallel
@@ -240,18 +240,12 @@ subroutine CHOVEC_LOAD(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
   ! Read Cholesky vectors from disk.
   !*********************************************************************
 
-  use caspt2_global, only: LUDRA
-# ifdef _DEBUGPRINT_
-  use Definitions, only: u6
-# endif
-
   integer(kind=iwp), intent(in) :: NCHOBUF, ICASE, ISYQ, JSYM, IB
   real(kind=wp), intent(out) :: CHOBUF(NCHOBUF)
   integer(kind=iwp) :: IDISK, JNUM, NPQ
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: NBUF
   real(kind=wp) :: SQFP
-  real(kind=wp), external :: DNRM2_
 # endif
 
   ! always write the chunks to LUDRA, both for serial and parallel
@@ -276,13 +270,7 @@ subroutine CHOVEC_COLL(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
   !*********************************************************************
 
 # ifdef _MOLCAS_MPP_
-  use MPI_Wrapper, only: MPI_COMM_WORLD, MPI_INTEGER, MPI_REAL8
-  use Para_Info, only: Is_Real_Par, nProcs
-  use caspt2_global, only: LUDRATOT
-  use caspt2_module, only: RHSDirect
   use chocaspt2, only: NFTSPC_TOT
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: MPIInt
 # endif
 
   integer(kind=iwp), intent(in) :: NCHOBUF, ICASE, ISYQ, JSYM, IB
@@ -295,7 +283,6 @@ subroutine CHOVEC_COLL(CHOBUF,NCHOBUF,ICASE,ISYQ,JSYM,IB)
 # ifdef _DEBUGPRINT_
   integer(kind=iwp) :: MY_N, NOFF
   real(kind=wp) :: SQFP
-  real(kind=wp), external :: DDOT_
 # endif
 # endif
 
@@ -367,13 +354,6 @@ subroutine MPI_Allgatherv_(SENDBUF,NSENDBUF,NSEND,MPITYPES,RCVBUF,NRCVBUF,NRCV,N
   !*********************************************************************
   ! Wrapper to MPI_Allgatherv dealing with ILP64 incompatibility.
   !*********************************************************************
-
-  use MPI_Wrapper, only: MPI_COMM_WORLD
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Definitions, only: MPIInt
-# ifdef _I8_
-  use Definitions, only: u6
-# endif
 
   integer(kind=iwp), intent(in) :: NSENDBUF, NSEND, NRCVBUF, MPROCS
   real(kind=wp), intent(inout) :: SENDBUF(NSENDBUF), RCVBUF(NRCVBUF)

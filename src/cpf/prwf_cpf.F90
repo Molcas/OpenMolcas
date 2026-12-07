@@ -16,6 +16,7 @@ subroutine PRWF_CPF(ICASE,JSY,INDX,C)
 
 use cpf_global, only: CTRSH, ILIM, IRC, IREF0, ISDCI, JSC, LN, LSYM, NCONF, NSM, NSYS, NVIRT, SQ2
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dnrm2_
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -25,7 +26,6 @@ integer(kind=iwp) :: I, II, II1, IIN, IJ, ILSYM(57), IOC(57), IORB(57), ISP(57),
                      NB, NSI, NSJ
 real(kind=wp) :: CI, CNRM, THRC
 integer(kind=iwp), external :: ICUNP, JSUNP
-real(kind=wp), external :: DNRM2_
 
 NA = 0 ! dummy initialized
 NB = 0 ! dummy initialized

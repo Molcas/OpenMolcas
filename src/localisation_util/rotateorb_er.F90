@@ -19,6 +19,7 @@ subroutine RotateOrb_ER(R,CMO,nBasis,nOrb2Loc)
 !          U = R*[R^T*R]^(-1/2)
 
 use Localisation_globals, only: Debug
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

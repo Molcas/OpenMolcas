@@ -35,6 +35,12 @@ module QCMaquis_Solver
 
 use AS_Solver, only: AS_Info_t, AS_Is_True, AS_Line_Len, AS_Option_Pairs, AS_Problem_t, AS_Solver_t
 use Index_Functions, only: nTri_Elem
+use qcmaquis_interface, only: qcmaquis_interface_deinit, qcmaquis_interface_delete_chkp, qcmaquis_interface_get_overlap, &
+                              qcmaquis_interface_init, qcmaquis_interface_prepare_hirdm_template, qcmaquis_interface_run_dmrg, &
+                              qcmaquis_interface_run_starting_guess, qcmaquis_interface_set_param, qcmaquis_interface_stdout, &
+                              qcmaquis_interface_update_integrals, remove_comment, TEMPLATE_4RDM, TEMPLATE_TRANSITION_3RDM
+use qcmaquis_interface_cfg, only: dmrg_energy, dmrg_file, dmrg_input, dmrg_orbital_space, dmrg_warmup, qcmaquis_param
+use qcmaquis_interface_utility_routines, only: fiedlerorder_length, file_name_generator, print_dmrg_info
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp, u6
@@ -67,8 +73,6 @@ public :: QCMaquis_Solver_t
 contains
 
 subroutine QCM_Setup(this,Problem,Options,iRc)
-  use qcmaquis_interface, only: qcmaquis_interface_init, qcmaquis_interface_set_param, qcmaquis_interface_stdout, remove_comment
-  use qcmaquis_interface_cfg, only: dmrg_input, qcmaquis_param
 # ifdef _MOLCAS_MPP_
   use Para_Info, only: mpp_nprocs, mpp_procid
 # endif
@@ -191,11 +195,6 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
 end subroutine QCM_Setup
 
 subroutine QCM_Solve(this,Problem,Energy,Info)
-  use qcmaquis_interface, only: qcmaquis_interface_delete_chkp, qcmaquis_interface_run_dmrg, &
-                                qcmaquis_interface_run_starting_guess, qcmaquis_interface_set_param, &
-                                qcmaquis_interface_update_integrals
-  use qcmaquis_interface_cfg, only: dmrg_energy, dmrg_orbital_space, dmrg_warmup, qcmaquis_param
-  use qcmaquis_interface_utility_routines, only: fiedlerorder_length
   class(QCMaquis_Solver_t), intent(inout) :: this
   type(AS_Problem_t), intent(in) :: Problem
   real(kind=wp), intent(out) :: Energy(:)
@@ -313,8 +312,6 @@ function QCM_Energy_Tolerance(this) result(Tol)
 end function QCM_Energy_Tolerance
 
 subroutine QCM_Print_Settings(this,Lu,Problem)
-  use qcmaquis_interface_cfg, only: dmrg_orbital_space, dmrg_warmup
-  use qcmaquis_interface_utility_routines, only: print_dmrg_info
   class(QCMaquis_Solver_t), intent(in) :: this
   integer(kind=iwp), intent(in) :: Lu
   type(AS_Problem_t), intent(in) :: Problem
@@ -346,7 +343,6 @@ function QCM_Has_Reference(this) result(Has)
 end function QCM_Has_Reference
 
 function QCM_Reference_Overlap(this,iState) result(q)
-  use qcmaquis_interface, only: qcmaquis_interface_get_overlap
   class(QCMaquis_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   real(kind=wp) :: q
@@ -355,7 +351,6 @@ function QCM_Reference_Overlap(this,iState) result(q)
 end function QCM_Reference_Overlap
 
 subroutine QCM_Store_Reference(this,iState)
-  use qcmaquis_interface_utility_routines, only: file_name_generator
   class(QCMaquis_Solver_t), intent(inout) :: this
   integer(kind=iwp), intent(in) :: iState
   integer(kind=iwp) :: iErr
@@ -379,7 +374,6 @@ end function QCM_Yes
 
 !> The MPS checkpoint of state iState
 function QCM_State_File(this,iState) result(Name)
-  use qcmaquis_interface_cfg, only: dmrg_file
   class(QCMaquis_Solver_t), intent(in) :: this
   integer(kind=iwp), intent(in) :: iState
   character(len=256) :: Name
@@ -393,9 +387,6 @@ end function QCM_State_File
 !> Templates for the 4-RDM and 3-TDM evaluation of (CD)-DMRG-NEVPT2, which
 !> the NEVPT2 module then runs; and close the interface.
 subroutine QCM_Finalize(this,Problem)
-  use qcmaquis_interface, only: qcmaquis_interface_deinit, qcmaquis_interface_prepare_hirdm_template, TEMPLATE_4RDM, &
-                                TEMPLATE_TRANSITION_3RDM
-  use qcmaquis_interface_cfg, only: dmrg_input, qcmaquis_param
   use qcmaquis_interface_mpssi, only: qcmaquis_mpssi_transform
   use fortran_strings, only: str
   class(QCMaquis_Solver_t), intent(inout) :: this

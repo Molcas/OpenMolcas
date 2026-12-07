@@ -56,6 +56,7 @@ subroutine GSBBD1_MCLR(RHO1,NACOB,ISCSM,ISCTP,ICCSM,ICCTP,IGRP,NROW,NGAS,ISEL,IC
 ! Updated for GAS, August '95
 
 use Symmetry_Info, only: Mul
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 
@@ -151,7 +152,5 @@ do IJTP=1,NSXTP
   end do
   ! (end of loop over symmetries)
 end do
-
-return
 
 end subroutine GSBBD1_MCLR

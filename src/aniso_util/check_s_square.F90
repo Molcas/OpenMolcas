@@ -16,6 +16,7 @@
 subroutine check_S_square(n,moment,dbg)
 ! valid also for J, L, S
 
+use BLAS_wrappers, only: zgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Quart, cZero, cOne
 use Definitions, only: wp, iwp, u6

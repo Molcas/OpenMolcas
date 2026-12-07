@@ -30,6 +30,7 @@ subroutine RS_RFO(H,g,nInter,dq,UpMeth,dqHdq,StepMax,Step_Trunc,Thr_RS)
 !***********************************************************************
 
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -49,7 +50,6 @@ real(kind=wp), allocatable :: Matrix(:), Tmp(:), Val(:), Vec(:,:)
 #ifdef _CHECK_UPDATE_
 real(kind=wp), parameter :: Thr_Check = 1.0e2_wp
 #endif
-real(kind=wp), external :: DDot_
 
 UpMeth = 'RS-RFO'
 !#define _DEBUGPRINT_

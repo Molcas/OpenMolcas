@@ -16,6 +16,7 @@ use MPProp_globals, only: AtBoMltPl, AtBoMltPlCopy, AtBoPol, AtMltPl, AtPol, Bon
                           iAtomType, iAtPrTab, Labe, Method, MltPl, nAtomPBas, Qnuc
 use Data_Structures, only: Allocate_DT, Deallocate_DT
 use OneDat, only: sOpSiz
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6, RtoB

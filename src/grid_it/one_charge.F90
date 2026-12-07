@@ -17,6 +17,7 @@ use Index_Functions, only: nTri_Elem
 use UnixInfo, only: ProgName
 use define_af, only: AngTp, iTabMx
 use Molcas, only: LenIn, MxBas
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
@@ -44,7 +45,6 @@ character(len=LenIn), allocatable :: CNAME(:)
 character(len=8), allocatable :: tName(:), tSwap(:)
 #ifdef _DEBUGPRINT_
 real(kind=wp) :: E
-real(kind=wp), external :: DDot_
 #endif
 character(len=*), parameter :: AufBau(19) = ['01s',                   &
                                              '02s',            '02p', &

@@ -97,7 +97,7 @@ module LnkLst
 
 use InfSCF, only: MxIter
 use Data_Structures, only: Alloc1DArray_Type
-use stdalloc, only: mma_maxDBLE
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -143,8 +143,6 @@ subroutine PutVec(vec,lvec,iterat,opcode,iLList)
   !         If lvec is different from lvec stored on node, old
   !         vector is not overwritten and iWork(LList) is set to
   !         ErrCode 1
-
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(in) :: lvec, iterat, iLList
   real(kind=wp), intent(in) :: vec(lvec)
@@ -412,8 +410,6 @@ end function LstPtr
 subroutine KilLst(iLList)
   ! Free all memory of linked list LList
 
-  use stdalloc, only: mma_deallocate
-
   integer(kind=iwp), intent(in) :: iLList
   integer(kind=iwp) :: iFlag, iroot
 
@@ -433,8 +429,6 @@ subroutine KilLst(iLList)
 end subroutine KilLst
 
 subroutine DmpLst(iLList,LUnit,lDskPt)
-
-  use stdalloc, only: mma_deallocate
 
   integer(kind=iwp), intent(in) :: iLList, LUnit
   integer(kind=iwp), intent(out) :: lDskPt
@@ -493,8 +487,6 @@ subroutine DmpLst(iLList,LUnit,lDskPt)
 end subroutine DmpLst
 
 subroutine RclLst(iLList,LUnit,lDskPt,NoAllo)
-
-  use stdalloc, only: mma_allocate
 
   integer(kind=iwp), intent(out) :: iLList
   integer(kind=iwp), intent(in) :: LUnit, NoAllo

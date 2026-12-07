@@ -40,9 +40,8 @@ integer(kind=iwp), parameter :: CI_To_File = 0, CI_To_Basis = 1
 !> selection.
 integer(kind=iwp), protected :: CI_Lib_Selected = CI_Lib_None
 
-public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Selected, CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, &
-  CI_Lib_None, &
-          CI_Lib_Select, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
+public :: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, CI_Lib_Select, &
+          CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
 
 contains
 

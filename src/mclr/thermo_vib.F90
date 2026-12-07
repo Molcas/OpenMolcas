@@ -170,6 +170,4 @@ write(u6,'(A,F8.4,A)') '      Entropy S =',DeltaS,' cal/(mol*K)'
 write(u6,'(A,F8.4,A)') '         U(T&R) =',U_TR,' kcal/mol'
 write(u6,'(A,F8.4,A)') '       Tot(temp)=',U_TR+DeltaU-ZPVE,' kcal/mol'
 
-return
-
 end subroutine Thermo_Vib

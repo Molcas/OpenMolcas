@@ -12,6 +12,7 @@
 subroutine dBMult(dCdQ,QC,nQQ,nDim,nLambda)
 
 use Slapaf_Info, only: dBM, idBM, mq, nqBM
+use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp

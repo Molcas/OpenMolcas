@@ -30,6 +30,7 @@ use Gateway_Info, only: ChiI2
 use Gateway_global, only: IsChi, NoTab
 use Breit, only: nOrdOp
 use Rys_interfaces, only: cff2d_kernel, modu2_kernel, tval1_kernel
+use BLAS_wrappers, only: dcopy_
 use Definitions, only: wp, iwp
 #if defined (_DEBUGPRINT_) || defined (_CHECK_)
 use Definitions, only: u6

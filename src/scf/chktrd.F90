@@ -27,6 +27,7 @@ subroutine ChkTrD(nSym,nBas,nOrb,Occ,nOcc,Dlt,nDlt)
 
 use Index_Functions, only: nTri_Elem
 use InfSCF, only: Ovrlp
+use BLAS_wrappers, only: ddot_
 use Constants, only: One
 use Definitions, only: wp, iwp, u6
 
@@ -36,7 +37,6 @@ real(kind=wp), intent(in) :: Occ(nOcc), Dlt(nDlt)
 integer(kind=iwp) :: ipDlt, ipOcc, ipOvl, iSym, lth, nBs, nOr
 real(kind=wp) :: Scal, SumOcc, TrDns
 real(kind=wp), parameter :: ThrDif = 1.0e-7_wp
-real(kind=wp), external :: DDot_
 
 ipDlt = 1
 ipOvl = 1

@@ -25,6 +25,7 @@ subroutine CmbnRF1(Rnxyz,nZeta,la,lb,lr,Zeta,rKappa,rFinal,nComp,Fact,Temp,Alpha
 
 use Symmetry_Info, only: iChBas, nIrrep
 use Index_Functions, only: C_Ind, nTri_Elem1, nTri3_Elem
+use BLAS_wrappers, only: ddot_
 use Constants, only: Two, Three
 use Definitions, only: wp, iwp
 
@@ -40,7 +41,6 @@ integer(kind=iwp) :: i1, i2, iCar, iCn, iComp, iEF, iGrad, ipa, ipb, ir, ix, ixa
 real(kind=wp) :: Fct, ps, xa, xb, ya, yb, za, zb
 real(kind=wp), parameter :: exp32 = -Three/Two
 integer(kind=iwp), external :: iPrmt
-real(kind=wp), external :: DDot_
 
 #ifdef _DEBUGPRINT_
 call RecPrt(' In CmbnRF1: EF',' ',EF,nComp,1)

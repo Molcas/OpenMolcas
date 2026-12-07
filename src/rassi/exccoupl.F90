@@ -16,6 +16,7 @@ use Index_Functions, only: nTri_Elem
 use frenkel_global_vars, only: doexch, eNucB, excl, iTyp, jTyp, nestla, nestlb, valst
 use Symmetry_Info, only: nIrrep
 use Molcas, only: MxRoot
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
@@ -29,7 +30,6 @@ character(len=13) :: filnam1, filnam2, filnam3, filnam4, filnam5, filnam6, filna
 character :: labi, labj
 real(kind=wp), allocatable :: Charge(:), Frenkelunknwn(:), rBvA(:), WK1(:), WKX1(:), WKX2(:)
 integer(kind=iwp), external :: isFreeUnit
-real(kind=wp), external :: DDot_
 
 call StatusLine('RASSI: ','Starting Excitonic Coupling Section')
 LuT_ = 10

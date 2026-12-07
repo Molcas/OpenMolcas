@@ -18,7 +18,9 @@
 
 module fcidump_dump
 
-use fcidump_tables, only: FockTable, length, mma_allocate, mma_deallocate, OrbitalTable, TwoElIntTable
+use CI_Input, only: iSpin, nActEl, stSym
+use Orbital_Spaces, only: nAsh, nSym
+use fcidump_tables, only: cutoff_default, FockTable, length, mma_allocate, mma_deallocate, OrbitalTable, TwoElIntTable
 use Definitions, only: wp, iwp
 
 implicit none
@@ -46,9 +48,6 @@ contains
 !>  @param[in] two_el_table
 !>  @param[in] orbsym
 subroutine dump_ascii(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
-
-  use Orbital_Spaces, only: nAsh
-  use CI_Input, only: nActEl, iSpin, stSym
 
   character(len=*), intent(in) :: path
   real(kind=wp), intent(in) :: EMY
@@ -94,8 +93,6 @@ subroutine dump_ascii(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
   call FastIO('STATUS')
 
-  return
-
 end subroutine dump_ascii
 
 !>  @brief
@@ -118,11 +115,10 @@ end subroutine dump_ascii
 subroutine dump_hdf5(path,EMY,orbital_table,fock_table,two_el_table,orbsym)
 
 # ifdef _HDF5_
-  use Orbital_Spaces, only: nSym, nAsh
-  use CI_Input, only: nActEl, multiplicity => iSpin, stSym
+  use Orbital_Spaces, only: nAsh, nSym
+  use CI_Input, only: iDoGAS, multiplicity => iSpin, nActEl, stSym
   use CI_Lib_Info, only: CI_Lib_Space
-  use CI_Input, only: iDoGAS
-  use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_file, mh5_create_dset_int, mh5_create_dset_real, mh5_init_attr, &
+  use mh5, only: mh5_close_dset, mh5_close_file, mh5_create_dset_int, mh5_create_dset_real, mh5_create_file, mh5_init_attr, &
                  mh5_put_dset
 # endif
 
@@ -222,11 +218,8 @@ end subroutine dump_hdf5
 !>  orbital energies are omitted.
 subroutine dump_fort55(path,EMY,fock_table,two_el_table,orbsym)
 
-  use Orbital_Spaces, only: nAsh, nSym
-  use CI_Input, only: nActEl
   use Symmetry_Info, only: lIrrep, SymLab, Symmetry_Info_Get
   use Index_Functions, only: iTri, nTri_Elem
-  use fcidump_tables, only: cutoff_default, length
   use Constants, only: Zero
 
   character(len=*), intent(in) :: path

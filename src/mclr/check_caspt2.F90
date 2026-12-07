@@ -34,10 +34,10 @@ implicit none
 integer(kind=iwp), intent(in) :: Mode
 #include "warnings.h"
 integer(kind=iwp) :: iGo, iRlxRootPT2, iRoot1Com, iRoot1Req, iRoot2Com, iRoot2Req, iStatus, LuINPUT, LuSpool2
+logical(kind=iwp) :: Exists, NeedGrdt
 character(len=128) :: FileName
 character(len=72) :: Line
 character(len=16) :: mstate1, StdIn
-logical(kind=iwp) :: Exists, NeedGrdt
 integer(kind=iwp), external :: isFreeUnit, isStructure
 
 iRlxRoot = 0
@@ -175,7 +175,5 @@ write(LuInput,'(A)') '>ECHO ON'
 close(LuInput)
 
 call Finish(_RC_INVOKED_OTHER_MODULE_)
-
-return
 
 end subroutine check_caspt2

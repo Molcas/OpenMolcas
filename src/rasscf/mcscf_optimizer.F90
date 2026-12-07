@@ -33,6 +33,8 @@
 
 module MCSCF_Optimizer
 
+use rasscf_global, only: NACPAR, NACPR2
+use Orbital_Spaces, only: nTot, nTot1, nTot2
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -75,13 +77,15 @@ contains
   !> CI vectors) instead of taking a step, e.g. a rejection by the active-space
   !> guard of SECOnd; for code that keeps state of its own across iterations
   procedure :: restored => Default_Restored
+  !> frees what the step keeps across iterations (memory of the mma registry);
+  !> called by Free_Orbital_Step, so also when the macro loop ends without a
+  !> final iteration (e.g. RASSCF stops on divergence)
+  procedure :: free => Default_Free
 end type Orbital_Step_t
 
 abstract interface
   subroutine Step_I(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-    use Orbital_Spaces, only: nTot, nTot1, nTot2
-    use rasscf_global, only: NACPAR, NACPR2
-    import :: Orbital_Step_t, wp, iwp
+    import :: Orbital_Step_t, NACPAR, NACPR2, nTot, nTot1, nTot2, wp, iwp
     class(Orbital_Step_t), intent(inout) :: this
     real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
     real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -163,15 +167,16 @@ subroutine Create_Orbital_Step()
 end subroutine Create_Orbital_Step
 
 subroutine Free_Orbital_Step()
-  if (allocated(Orbital_Step)) deallocate(Orbital_Step)
+  if (allocated(Orbital_Step)) then
+    call Orbital_Step%free()
+    deallocate(Orbital_Step)
+  end if
 end subroutine Free_Orbital_Step
 
 !> One step of the selected orbital step (Orbital_Step%step). Callers inside
 !> internal procedures use this module procedure instead of the type-bound
 !> call (classic ifort 13 aborts on the latter).
 subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   integer(kind=iwp), intent(in) :: IFINAL
@@ -179,8 +184,6 @@ subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 end subroutine Orbital_Step_Run
 
 subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   class(SX_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -203,5 +206,11 @@ function Default_Restored(this) result(Res)
   Res = .false.
   unused_var(this)
 end function Default_Restored
+
+!> Default: the step keeps nothing across iterations
+subroutine Default_Free(this)
+  class(Orbital_Step_t), intent(inout) :: this
+  unused_var(this)
+end subroutine Default_Free
 
 end module MCSCF_Optimizer

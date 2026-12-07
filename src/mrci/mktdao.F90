@@ -12,6 +12,7 @@
 subroutine MKTDAO(CMO,TDMO,TDAO,SCR)
 
 use mrci_global, only: ICH, NBAS, NBAST, NBMAX, NCMO, NDEL, NDMO, NFMO, NFRO, NORB, NORBT, NSYM
+use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
 

@@ -17,18 +17,18 @@ use MCLR_Data, only: ipCI, nConf1
 use MCLR_procedures, only: CISigma_sa
 use input_mclr, only: nCSF, nRoots
 use ISRotation, only: unequal_SA
+use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Two
 use Definitions, only: wp, iwp
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(in) :: nh1, nh2, ipS1
 real(kind=wp), intent(in) :: h1(nh1), h2(nh2)
 integer(kind=iwp) :: i, j
 real(kind=wp) :: rDum(1)
 real(kind=wp), allocatable :: R(:,:)
-real(kind=wp), external :: DDot_
+integer(kind=iwp), parameter :: iState = 1
 
 call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,h1,nh1,h2,nh2,rdum,1,ipCI,ipS1,.true.)
 
