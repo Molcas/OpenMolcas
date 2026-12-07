@@ -26,7 +26,7 @@ use fciqmc, only: DoEmbdNECI, DoNECI, tGUGA_in, tNonDiagStochPT2, tPrepStochCASP
 use fciqmc_read_RDM, only: MCM7, WRMA
 use fciqmc_make_inp, only: definedet, diagshift, memoryfacspawn, nmCyc, pops_trial, RDMsampling, realspawncutoff, semi_stochastic, &
                            t_RDMsampling, Time, totalwalkers, trial_wavefunction
-use CC_CI_mod, only: Do_CC_CI
+use CC_CI_data, only: Do_CC_CI
 use spin_correlation, only: orb_range_p, orb_range_q, same_orbs, tRootGrad
 use orthonormalization, only: ON_scheme, ON_scheme_values
 use casvb_global, only: ifvb

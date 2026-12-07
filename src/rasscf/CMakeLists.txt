@@ -27,6 +27,7 @@ set (sources
      casdft_terms.F90
      casinfo1_rvb.F90
      cc_ci_mod.F90
+     cc_ci_data.F90
      chkifkey.F90
      chkinp.F90
      cho_rasscf_rdinp.F90

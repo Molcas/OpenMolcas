@@ -21,6 +21,7 @@ use Definitions, only: wp, iwp, u6
 use Constants, only: Zero, One, Half
 use Fock_util_global, only: ALGO, DoCholesky
 use stdalloc, only: mma_allocate, mma_deallocate
+use BLAS_wrappers, only: ddot_, dgemm_
 #include "intent.fh"
 
 implicit none
@@ -46,7 +47,6 @@ subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
     real(kind=wp), intent(in) :: P(*), FINT(*), CMO(*), FI_ST(*), D1A(*)
     integer(kind=iwp) :: NO, ISYM, NAO, NUVX, ISTP, JSTF, ipQs, ISTAV(8), ISTSQ(8), NT, NTT, NIO, ipMOs, NQ, NIAIA
     real(kind=wp), allocatable :: Q(:), DA(:)
-    real(kind=wp), external :: DDot_
 
     E_AA = EMY
     ISTSQ(1) = 0

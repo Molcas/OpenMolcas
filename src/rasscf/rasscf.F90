@@ -64,7 +64,8 @@ use fciqmc_read_RDM, only: dump_fciqmc_mats
 use para_info, only: king
 use fortran_strings, only: str
 use spin_correlation, only: orb_range_p, orb_range_q, spin_correlation_driver
-use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
+use CC_CI_mod, only: CC_CI_solver_t
+use CC_CI_data, only: Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
