@@ -39,7 +39,8 @@ do iSym=1,nSym
     !! Probably incorrect if symmetry
     iOff = nFro(iSym)+nIsh(iSym)
     DBlk(1:nBasI,1:nBasI) => DPT2(iMO:iMO+nBasI**2-1)
-    if (nAsh(iSym) > 0) call dgeAcc(One,DEPSA(NAES(iSym)+1,NAES(iSym)+1),nAshT,'N',DBlk(iOff+1,iOff+1),nBasI,nAsh(iSym),nAsh(iSym))
+    if (nAsh(iSym) > 0) call dgeAcc(One,DEPSA(NAES(iSym)+1,NAES(iSym)+1),nAshT,'N',DPT2(iMO+iOff*(nBasI+1)),nBasI,nAsh(iSym), &
+                                    nAsh(iSym))
     !! Symmetrize DPT2 (for shift)
     DBlk(:,:) = Half*(DBlk(:,:)+transpose(DBlk(:,:)))
   end if
