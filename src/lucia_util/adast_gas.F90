@@ -46,8 +46,8 @@ subroutine ADAST_GAS(IOBSM,IOBTP,NIGRP,IGRP,ISPGPSM,I1,XI1S,NKSTR,KACT,SCLFAC,IA
 ! in order to make the code faster
 
 use Symmetry_Info, only: Mul
-use lucia_data, only: IBGPSTR, IGSFGP, IOBPTS, ISMDFGP, ISMSCR, ISTAC, ISTSGP, LOFFI, MXPNGAS, MXPNSMST, NACTSYM, NELFGP, NGPSTR, &
-                      NGRP, NIRREP, NOBPT, NOBPTS, NSTSGP, STSTM
+use lucia_data, only: IBGPSTR, IGSFGP, IOBPTS, ISMDFGP, ISMSCR, ISTAC, ISTSGP, LOFFI, MINMAX_SM_GP, MXPNGAS, MXPNSMST, NACTSYM, &
+                      NELFGP, NGPSTR, NGRP, NIRREP, NOBPT, NOBPTS, NSTSGP, STSTM
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 
@@ -59,8 +59,8 @@ integer(kind=iwp), intent(out) :: NKSTR, KACT
 real(kind=wp), intent(in) :: SCLFAC
 integer(kind=iwp) :: I, IACGAS, IACGRP, IACIST(MXPNSMST), IACSM, IBORBSP, IBORBSPS, IBSTRINI, IDELTA, IEC, IGAS, IIAC, &
                      IISTSGP(MXPNSMST,MXPNGAS), IKAC, ISAVE, ISMFGS(MXPNGAS), JGRP, KACGRP, KFIRST, KGRP(MXPNGAS), KSM, KSTRBS, &
-                     LROW_IN, MNVLI(MXPNGAS), MXVLI(MXPNGAS), NACIST(MXPNSMST), NELB, NGASL, NIAC, NIEL, NIGASL, NKAC, NKDIST, &
-                     NKEL, NKSD, NNSTSGP(MXPNSMST,MXPNGAS), NONEW, NORBT, NORBTS, NSTA, NSTB, NSTRIK
+                     LIOFFI, LROW_IN, MNVLI(MXPNGAS), MXVLI(MXPNGAS), NACIST(MXPNSMST), NELB, NGASL, NIAC, NIEL, NIGASL, NKAC, &
+                     NKDIST, NKEL, NKSD, NNSTSGP(MXPNSMST,MXPNGAS), NONEW, NORBT, NORBTS, NSTA, NSTB, NSTRIK
 #ifdef _DEBUGPRINT_
 integer(kind=iwp) :: IORB, IORBR
 #endif
@@ -189,17 +189,27 @@ else
     ! =========
     ! I Strings
     ! =========
-    call mma_allocate(IOFFI,LOFFI,label='IOFFI')
-    ! Generate symmetry distributions of I strings with given symmetry
-    call TS_SYM_PNT2(IGRP,NIGRP,MXVLI,MNVLI,ISPGPSM,IOFFI,LOFFI)
-    ! Offset and dimension for active group in I strings
-    IACIST(1:NIRREP) = ISTSGP((IGRP(IACGRP)-1)*NIRREP+1:IGRP(IACGRP)*NIRREP)
-    NACIST(1:NIRREP) = NSTSGP((IGRP(IACGRP)-1)*NIRREP+1:IGRP(IACGRP)*NIRREP)
     ! Last entry in IGRP with a nonvanisking number of strings
     NIGASL = 1
     do JGRP=1,NIGRP
       if (NELFGP(IGRP(JGRP)) > 0) NIGASL = JGRP
     end do
+    ! Number of symmetry distributions of the first NIGASL-1 groups,
+    ! the length TS_SYM_PNT2 needs
+    LIOFFI = 1
+    do JGRP=1,NIGASL-1
+      LIOFFI = LIOFFI*(MINMAX_SM_GP(2,IGRP(JGRP))-MINMAX_SM_GP(1,IGRP(JGRP))+1)
+    end do
+    if (LIOFFI > LOFFI) then
+      write(u6,*) ' ADAST_GAS: too many symmetry distributions of the I strings',LIOFFI,LOFFI
+      call SYSABENDMSG('lucia_util/adast_gas','Internal error','')
+    end if
+    call mma_allocate(IOFFI,LIOFFI,label='IOFFI')
+    ! Generate symmetry distributions of I strings with given symmetry
+    call TS_SYM_PNT2(IGRP,NIGRP,MXVLI,MNVLI,ISPGPSM,IOFFI,LIOFFI)
+    ! Offset and dimension for active group in I strings
+    IACIST(1:NIRREP) = ISTSGP((IGRP(IACGRP)-1)*NIRREP+1:IGRP(IACGRP)*NIRREP)
+    NACIST(1:NIRREP) = NSTSGP((IGRP(IACGRP)-1)*NIRREP+1:IGRP(IACGRP)*NIRREP)
     ! Number of electrons before active space
     NELB = 0
     do JGRP=1,IACGRP-1
@@ -230,13 +240,7 @@ else
       do IGAS=1,NGASL
         NSTRIK = NSTRIK*NNSTSGP(ISMFGS(IGAS),IGAS)
       end do
-      ! Offset for corresponding I strings
-      ISAVE = ISMFGS(IACGRP)
       IACSM = Mul(IOBSM,ISMFGS(IACGRP))
-      ISMFGS(IACGRP) = IACSM
-      IBSTRINI = IOFF_SYM_DIST(ISMFGS,NIGASL,IOFFI,MXVLI,MNVLI)
-      !write(u6,*) 'IBSTRINI :',IBSTRINI
-      ISMFGS(IACGRP) = ISAVE
       ! Number of strings before active GAS space
       NSTB = 1
       !do IGAS=1,IOBTP-1
@@ -269,9 +273,15 @@ else
         LROW_IN = NORBT
       end if
 
-      if (NSTA*NSTB*NIAC*NKAC /= 0) &
+      if (NSTA*NSTB*NIAC*NKAC /= 0) then
+        ! Offset for corresponding I strings (only for symmetries with strings, which lie within MNVLI:MXVLI)
+        ISAVE = ISMFGS(IACGRP)
+        ISMFGS(IACGRP) = IACSM
+        IBSTRINI = IOFF_SYM_DIST(ISMFGS,NIGASL,IOFFI,MXVLI,MNVLI)
+        ISMFGS(IACGRP) = ISAVE
         call ADAST_GASSM(NSTB,NSTA,IKAC,IIAC,IBSTRINI,KSTRBS,STSTM(KACGRP,1)%A,STSTM(KACGRP,2)%A,IBORBSPS,IBORBSP,NORBTS,NKAC, &
                          NIAC,NKSTR,NELB,I1,XI1S,SCLFAC,IAC,LROW_IN,IEC)
+      end if
       KSTRBS = KSTRBS+NKSD
     end do
 

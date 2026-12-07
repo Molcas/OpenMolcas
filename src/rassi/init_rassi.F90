@@ -23,7 +23,7 @@ use Cntrl, only: AutoSel_GFac, BINA, CIH5, CILib, CILib_Kw, CITHR, DCHO, DCHS, D
                  NOSO, NPROP, NrNATO, NSOPR, NSOThr_Prt, NSpin_set, NSTATE, OCAN, ONLY_OVERLAPS, OSThr_DipR, OSThr_QIPR, PNAME, &
                  PRCI, PRDIPVEC, PRMEE, PRMER, PRMES, PRORB, PRRAW, PRSXY, PRTRA, PRWEIGHT, PRXVE, PRXVR, PRXVS, PTYPE, QIALL, &
                  QIPR, REDUCELOOP, RFPert, RSPR, RSThr, SODIAGNSTATE, SONATNSTATE, SONTOSTATES, SOPRNM, SOPRTP, SOThr_Prt, &
-                 TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK
+                 TDIPMIN, TDYS, TMGR_Thrs, ToFile, TOLERANCE, TOLERANCE, TRACK, WriteSOWeights
 use rassi_data, only: WFTYPE
 use hfc_logical, only: MagX2C_Avail
 use Constants, only: Zero, One
@@ -208,6 +208,10 @@ SONTOSTATES = 0
 
 IFCURD = .false.
 IFARGU = .false.
+
+! full SO in SF basis
+
+WriteSOWeights = .false.
 
 ! Nr of states for which natural orbitals will be computed:
 NRNATO = 0

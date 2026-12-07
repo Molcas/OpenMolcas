@@ -61,6 +61,8 @@ if (T > Zero) then
   dMT = (TotalM*1.0e-3_wp)*T  ! m = PM/1000
   q_tr = dFact*dMT
   q_tr = q_tr*sqrt(dMT)
+  ! For a monatomic system, report the translational partition function per m^3.
+  if (nTR == 3) q_tr = q_tr*1.0e3_wp**OneHalf
   ! Entropy
   dVM = Rgas/atmToPa*T/P ! Gas Molar Volume / m**3
   Const = log(dFact/rNAVO*1.0e3_wp**OneHalf)+2.5_wp ! ~ 18.605

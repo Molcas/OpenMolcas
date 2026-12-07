@@ -525,6 +525,20 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`SOWT`
+  Write the spin-free state weights of each spin--orbit eigenstate to
+  ``soweights.txt`` file. Each row contains the spin--orbit
+  state index, spin-free state index, spin S, and weight summed over all
+  spin projections. Spin-free states are listed in RASSI state order,
+  including states with zero weight. Requires a spin--orbit calculation.
+
+  .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="SOWT" APPEAR="Write spin-free state weights" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: SOWT <basic>
+              <HELP>
+              Write all spin-free state weights for each spin-orbit eigenstate.
+              </HELP>
+              </KEYWORD>
+
 :kword:`SOPRoperty`
   Enter a user-supplied selection of one-electron operators, for which
   matrix elements and expectation values are to be calculated over the
