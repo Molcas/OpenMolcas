@@ -109,6 +109,7 @@ call IO_Stamp('E2 and variational E2')
 !PAM End of insert.
 ESHIFT = E2CORR-E2NONV
 E2TOT = EREF+E2CORR
+if (Input%FnoCASPT2 .or. Input%LovCASPT2) E2TOT = E2TOT+EMP2
 
 if (IPRGLB > USUAL) then
   write(u6,*)
@@ -141,7 +142,6 @@ if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
       else
         write(u6,'(6x,a,f18.10,a)') 'FNO correction:       ',EMP2,'   (estimate)'
         write(u6,'(6x,a,f13.5)')
-        E2TOT = E2TOT+EMP2
         write(u6,'(6x,a,f18.10,a)') 'Total energy:         ',E2TOT,'   (FNO-CASPT2)'
       end if
       write(u6,'(6x,a,f18.10)') 'Residual norm:        ',RNORM
@@ -155,7 +155,6 @@ if ((nStpGrd == 1) .or. ((nStpGrd == 2) .and. (.not. do_grad))) then
       write(u6,'(6x,a,f18.10)') 'Residual norm:                    ',RNORM
       write(u6,'(6x,a,f13.5)') 'Reference weight:                 ',REFWGT
       write(u6,'(6x,a,f13.5)')
-      E2TOT = E2TOT+EMP2
       write(u6,'(6x,a,f18.10)') 'Total energy (LovCASPT2):         ',E2TOT
     end if
   end if
