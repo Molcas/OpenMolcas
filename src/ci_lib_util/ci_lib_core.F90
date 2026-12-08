@@ -80,8 +80,8 @@ use Faroald, only: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Free, Faro_CITr
                    Faro_ncsf, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_ras2csf, Faro_RAS_active, &
                    Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, &
                    Faro_RAS_trans_two_pdm, Faro_sd2csf, Faro_sigma_update, Faro_sort, Faro_sym_init
-use sguga, only: CIS, EXS, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_Occ, SG_Explicit_Block, SG_Free, SG_Free_Cnf_List, SG_Level_Map, &
-                 SG_Map_CSFs, SG_MatEl_Init, SG_Mk_Cnf_List, SG_NUM, SG_Test_EpqErs_Ref, SG_TRACI, SGCnfList, SGS
+use sguga, only: CIS, EXS, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_Occ, SG_Explicit_Block, SG_Free, SG_Level_Map, &
+                 SG_Map_CSFs, SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, SG_TRACI, SGCnfList, SGS
 use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, sg_hdiag_fast, SG_Sigma_Free
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
@@ -496,9 +496,9 @@ subroutine CI_HEXS_Mask_SG(iState,Keep)
   integer(kind=iwp), intent(in) :: iState
   logical(kind=iwp), intent(out) :: Keep(:)
   integer(kind=iwp) :: iLev, k, nOcc(MxGAS)
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: Occ(:)
-  call SG_Mk_Cnf_List(iState,CI_Lib_Space(iState)%STSym,Cnf)
+  Cnf => SG_Cnf_List(iState,CI_Lib_Space(iState)%STSym)
   call mma_allocate(Occ,max(1,Cnf%nLev),Label='CI_HEXS_Occ')
   Keep(:) = .true.
   do k=1,Cnf%nCnf
@@ -510,7 +510,6 @@ subroutine CI_HEXS_Mask_SG(iState,Keep)
     if (CI_HEXS_Removed(iState,nOcc)) Keep(Cnf%iCSF(Cnf%iOff(k)+1:Cnf%iOff(k+1))) = .false.
   end do
   call mma_deallocate(Occ)
-  call SG_Free_Cnf_List(Cnf)
 end subroutine CI_HEXS_Mask_SG
 
 !> HEXS/DEXS: the kept CSFs in the basis of Faroald (Faroald_CITrans), from its
@@ -1177,14 +1176,13 @@ end subroutine Check_Diag_Mode
 function CI_Lib_nCnf(iState,iSym) result(nCnf)
   integer(kind=iwp), intent(in) :: iState, iSym
   integer(kind=iwp) :: nCnf
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   nCnf = 0
   select case (CI_Lib_Selected)
     case (CI_Lib_SGUGA)
-      call SG_Mk_Cnf_List(iState,iSym,Cnf)
+      Cnf => SG_Cnf_List(iState,iSym)
       nCnf = Cnf%nCnf
-      call SG_Free_Cnf_List(Cnf)
     case (CI_Lib_Faroald)
       call CI_Faro_Set_Sym(iState,iSym)
       call Faro_conf_occ(nCnf,kf,ncs,dco,sco)
@@ -1211,17 +1209,16 @@ subroutine CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,n,iCSFCnf)
   integer(kind=iwp), intent(in) :: iState, iSym, nCnf, n
   integer(kind=iwp), intent(out) :: nCSFCnf(nCnf), iCSFCnf(n)
   integer(kind=iwp) :: i, iTyp, k, m, ncf
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
   select case (CI_Lib_Selected)
     case (CI_Lib_SGUGA)
-      call SG_Mk_Cnf_List(iState,iSym,Cnf)
+      Cnf => SG_Cnf_List(iState,iSym)
       if ((Cnf%nCnf /= nCnf) .or. (Cnf%iOff(nCnf+1) /= n)) call Abend()
       do k=1,nCnf
         nCSFCnf(k) = Cnf%iOff(k+1)-Cnf%iOff(k)
       end do
       iCSFCnf(1:n) = Cnf%iCSF(1:n)
-      call SG_Free_Cnf_List(Cnf)
     case (CI_Lib_Faroald)
       ! (the library basis is the configuration order of Faroald_CITrans)
       call CI_Faro_Set_Sym(iState,iSym)
@@ -1274,14 +1271,14 @@ subroutine CI_Lib_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,Idx
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
   real(kind=wp), intent(out) :: HP(nHP)
   integer(kind=iwp) :: k, m, n, nCnf
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: iCSFCnf(:), kOff(:), nCSFCnf(:), nSelCnf(:)
   n = CI_Lib_Space(iState)%nCSF(iSym)
   nP = 0
   IdxP(:) = 0
   HP(:) = Zero
   if (CI_Lib_Selected == CI_Lib_SGUGA) then
-    call SG_Mk_Cnf_List(iState,iSym,Cnf)
+    Cnf => SG_Cnf_List(iState,iSym)
     do k=1,nPC
       m = Cnf%iOff(IPC(k)+1)-Cnf%iOff(IPC(k))
       if (nP+m > nPMax) call Abend()
@@ -1296,7 +1293,6 @@ subroutine CI_Lib_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,Idx
     else
       call SG_Explicit_Block(iState,Cnf,nPC,IPC,ECore,TU,nTU,TUVX,nTUVX,HP)
     end if
-    call SG_Free_Cnf_List(Cnf)
     return
   end if
   if (CI_Lib_Selected == CI_Lib_MCLR_Lucia) then
@@ -1996,7 +1992,7 @@ subroutine CI_SG_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
   integer(kind=iwp) :: iR, nR
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   real(kind=wp), allocatable :: DR(:)
   if ((Mode == CI_Diag_Exact) .and. (CI_Lib_Space(iState)%iRel > 0)) then
     ! GAS: the exact diagonal in the relaxed space of the state
@@ -2009,9 +2005,8 @@ subroutine CI_SG_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
   else if (Mode == CI_Diag_Exact) then
     call sg_hdiag_fast(SGS(iState),CIS(iState),EXS(iState),n,iSym,TUVX,nTUVX,TU,nTU,Diag)
   else
-    call SG_Mk_Cnf_List(iState,iSym,Cnf)
+    Cnf => SG_Cnf_List(iState,iSym)
     call SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,Diag)
-    call SG_Free_Cnf_List(Cnf)
   end if
   Diag(:) = Diag(:)+ECore
 end subroutine CI_SG_Diag
