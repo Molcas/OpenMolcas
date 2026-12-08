@@ -24,11 +24,15 @@
 
 module SO_Check_Mod
 
-use rasscf_global, only: NACPAR, NACPR2
+use rasscf_global, only: ExFac, l_casdft, lRoots, NACPAR, NACPR2
+use RAS_Solver, only: Problem, Solver_CI_Length, Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Get_CI
+use CI_Input, only: NACTEL
 use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
-use SO_Dense, only: nOrbT, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, SO_Gradient, SO_HessVec, &
-                    SO_Is_Rotation, SO_Orbitals, SO_Unblock_D
+use SO_Dense, only: nAct, nOrbT, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
+                    SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_First_Order_H, SO_Gradient, SO_Gradient_Dens, SO_HessVec, &
+                    SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Sq_Densities, SO_Unblock_D
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
+use Index_Functions, only: iTri, nTri_Elem
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Half
@@ -37,9 +41,110 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: SO_Check, SO_Check_Requested, SO_E2_Check, SO_FD_Check
+public :: SO_Check, SO_Check_Requested, SO_CI_Check, SO_Coupled_Check, SO_E2_Check, SO_FD_Check
 
 contains
+
+!> Check of the solver's CI operations (AS_Solver ci_*), after the CI step of
+!> the first iteration, with the integrals of the problem (h1, g2 as given to
+!> the solver; RASSCF's h1 carries the core energy on its diagonal, so c.(H c)
+!> is the total energy). Independent of the density layouts, for every root c
+!> and one transition pair:
+!>   1. E(sigma) = c.(H c)/c.c against the solver's energy, and |H c - E c|;
+!>   2. E(dens) = sum_tu h_tu D_tu + 1/2 sum_tuvx g_tuvx P_tuvx from
+!>      ci_transition_rdms(c,c) against c.(H c), and tr D = N_act <c|c>;
+!>   3. the same with L = root 1 and R = a fixed pseudo-random vector (L /= R):
+!>      <L|H|R> from the transition densities against L.(H R).
+!> The densities are square (D(t,u), P(tu,vx) packed over tu >= vx, tu = t+(u-1)*nAct);
+!> h1(iTri(t,u)) and g2(iTri(iTri(t,u),iTri(v,x))) as in Problem.
+subroutine SO_CI_Check(Energy)
+  real(kind=wp), intent(in) :: Energy(:)
+  integer(kind=iwp) :: i, iSt, n, nA
+  real(kind=wp) :: cc, Ed, EH, Res, Tr
+  real(kind=wp), allocatable :: c(:), D(:), P(:), R(:), s(:)
+
+  write(u6,'(/,1X,A)') 'SO_CI_Check: CI operations of the solver'
+  n = Solver_CI_Length()
+  if (n == 0) then
+    write(u6,'(1X,A)') 'SO_CI_Check: the solver gives no access to its CI vectors (skipped)'
+    return
+  end if
+  nA = Problem%nOrb
+  call mma_allocate(c,n,Label='CIChk_c')
+  call mma_allocate(s,n,Label='CIChk_s')
+  call mma_allocate(R,n,Label='CIChk_R')
+  call mma_allocate(D,nA**2,Label='CIChk_D')
+  call mma_allocate(P,nTri_Elem(nA**2),Label='CIChk_P')
+  do iSt=1,size(Energy,kind=iwp)
+    if (.not. Solver_Get_CI(iSt,c)) then
+      write(u6,'(1X,A,I3)') 'SO_CI_Check: no CI vector for root',iSt
+      cycle
+    end if
+    if (.not. Solver_CI_Sigma(Problem%h1,Problem%g2,c,s)) cycle
+    cc = dot_product(c,c)
+    EH = dot_product(c,s)
+    Res = sqrt(sum((s-(EH/cc)*c)**2)/cc)
+    if (.not. Solver_CI_Transition_RDMs(c,c,D,P)) cycle
+    Ed = E_Dens(D,P)
+    Tr = Trace(D)
+    write(u6,'(1X,A,I3,A,F18.10,A,ES10.2,A,ES10.2)') 'SO_CI_Check: root',iSt,' E(sigma) =',EH/cc, &
+                                                     '  E(sigma)-E(solver) =',EH/cc-Energy(iSt),'  |Hc-Ec| =',Res
+    write(u6,'(1X,A,ES10.2,A,ES10.2)') 'SO_CI_Check:          E(dens)-c.Hc =',Ed-EH,'  tr D - N <c|c> =',Tr-NACTEL*cc
+  end do
+  ! transition pair: L = root 1, R = fixed pseudo-random vector
+  if (Solver_Get_CI(1,c)) then
+    do i=1,n
+      R(i) = sin(real(7*i+3,kind=wp))
+    end do
+    if (Solver_CI_Sigma(Problem%h1,Problem%g2,R,s) .and. Solver_CI_Transition_RDMs(c,R,D,P)) then
+      Ed = E_Dens(D,P)
+      EH = dot_product(c,s)
+      write(u6,'(1X,A,ES10.2,A,ES10.2,A,ES10.2)') 'SO_CI_Check: L/=R  <L|H|R>(dens) - L.(HR) =',Ed-EH,'  (L.(HR) =',EH, &
+                                                  ')  tr D - N <L|R> =',Trace(D)-NACTEL*dot_product(c,R)
+    end if
+  end if
+  call mma_deallocate(c)
+  call mma_deallocate(s)
+  call mma_deallocate(R)
+  call mma_deallocate(D)
+  call mma_deallocate(P)
+
+  contains
+
+  function E_Dens(D1,P2) result(E)
+    real(kind=wp), intent(in) :: D1(:), P2(:)
+    real(kind=wp) :: E
+    integer(kind=iwp) :: t, tu, u, v, vx, x
+    E = Zero
+    do u=1,nA
+      do t=1,nA
+        E = E+Problem%h1(iTri(t,u))*D1(t+(u-1)*nA)
+      end do
+    end do
+    do x=1,nA
+      do v=1,nA
+        vx = v+(x-1)*nA
+        do u=1,nA
+          do t=1,nA
+            tu = t+(u-1)*nA
+            E = E+Half*Problem%g2(iTri(iTri(t,u),iTri(v,x)))*P2(iTri(tu,vx))
+          end do
+        end do
+      end do
+    end do
+  end function E_Dens
+
+  function Trace(D1) result(Tr1)
+    real(kind=wp), intent(in) :: D1(:)
+    real(kind=wp) :: Tr1
+    integer(kind=iwp) :: t
+    Tr1 = Zero
+    do t=1,nA
+      Tr1 = Tr1+D1(t+(t-1)*nA)
+    end do
+  end function Trace
+
+end subroutine SO_CI_Check
 
 !> Environment variable MOLCAS_SO_CHECK, development only (not in the
 !> manual): a value starting with Y or y switches on the checks of this
@@ -56,7 +161,6 @@ end function SO_Check_Requested
 !> CMO: orbitals; D: active 1-RDM (RASSCF's DMAT after the CI step, symmetry-blocked);
 !> FA: active Fock matrix of RASSCF (AO, triangular per irrep, as after TRACTL2)
 subroutine SO_Check(CMO,D,FA,TUVX)
-  use Index_Functions, only: iTri, nTri_Elem
   real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), FA(nTot1), TUVX(NACPR2)
   integer(kind=iwp) :: iOffA(8), iOffC, iOffF, iSym, jSym, MaxOrb, nB, nO, r, s, t, tg, u, ug
   real(kind=wp) :: Diff, DMax, Dtu
@@ -217,15 +321,7 @@ subroutine SO_FD_Check(CMO,D,P)
   Seed = 0.3_wp
   Eps = 1.0e-3_wp
   do iTry=1,3
-    R(:,:) = Zero
-    do p_=1,nOrbT
-      do q_=1,p_-1
-        if (.not. SO_Is_Rotation(p_,q_)) cycle
-        Seed = mod(Seed*997.0_wp+0.123_wp,One)
-        R(p_,q_) = Seed-Half
-        R(q_,p_) = -R(p_,q_)
-      end do
-    end do
+    call Random_Rotation(Seed,One,R)
     ! analytic: g.v and v.H.v over the independent parameters (p > q)
     call SO_Orbitals(CMO)
     call SO_HessVec(R,HR)
@@ -237,19 +333,19 @@ subroutine SO_FD_Check(CMO,D,P)
         vHv = vHv+R(p_,q_)*HR(p_,q_)
       end do
     end do
-    call Rotate(Eps)
+    call SO_Exp_Rotate(CMO,nOrbT,R,Eps,CRot)
     call SO_Orbitals(CRot)
     Ep = SO_Energy()
-    call Rotate(-Eps)
+    call SO_Exp_Rotate(CMO,nOrbT,R,-Eps,CRot)
     call SO_Orbitals(CRot)
     Em = SO_Energy()
     gFD = (Ep-Em)/(Two*Eps)
     hFD = (Ep+Em-Two*E0)/Eps**2
     ! Richardson extrapolation of the gradient (step Eps/2)
-    call Rotate(Half*Eps)
+    call SO_Exp_Rotate(CMO,nOrbT,R,Half*Eps,CRot)
     call SO_Orbitals(CRot)
     Ep = SO_Energy()
-    call Rotate(-Half*Eps)
+    call SO_Exp_Rotate(CMO,nOrbT,R,-Half*Eps,CRot)
     call SO_Orbitals(CRot)
     Em = SO_Energy()
     gFD = (Four*(Ep-Em)/Eps-gFD)/Three
@@ -261,48 +357,251 @@ subroutine SO_FD_Check(CMO,D,P)
   call mma_deallocate(CRot)
   call SO_Dense_Free()
 
+end subroutine SO_FD_Check
+
+!> Check 4 (one-step optimizer): the coupled orbital-CI expansion of SO_OneStep
+!> for the (state-averaged) energy E(R,c) = sum_I w_I <c_I|H(R)|c_I>/<c_I|c_I>.
+!> The expansion point is NOT the converged one: the orbitals are CMO exp(R0)
+!> for a fixed pseudo-random R0, with the CI vectors of CMO, so the CI
+!> gradient is not zero (the normal state of a one-step iteration):
+!>   a. sum_I w_I ci_transition_rdms(c_I,c_I) (SO_Sq_Densities) against DMAT/PMAT,
+!>      the gradient from them against SO_Gradient, the energy from them
+!>      against sum_I w_I c_I.(H c_I) (H: SO_Pack_H2 at T = 0);
+!>   b. H~(R) of SO_First_Order_H against (SO_Pack_H2(R) - SO_Pack_H2(-R))/2
+!>      (exact first order, H2 is quadratic in T);
+!>   c. for random x = (R, dc) (dc projected): the gradient g.x and x.(H x)
+!>      against central differences of E(eps) = E(orbitals exp(eps R),
+!>      normalized c_I + eps dc_I) (Richardson-extrapolated); and
+!>      x.(H y) = y.(H x) for a second random y.
+!> The orbital parts are dotted over the non-redundant pairs p > q.
+subroutine SO_Coupled_Check(CMO,D,P)
+  use SO_OneStep, only: Cv, ESt, nCI, OS_CI_Gradient, OS_Free, OS_HessVec, OS_Project, OS_Setup, OS_Supported, Wt
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
+  integer(kind=iwp) :: i, jS, p_, q_
+  real(kind=wp) :: d1, d2, dEc, Diff, E0, E1, E2, Ec, Em, Ep, Eps, ERef, gx, h1Eps, h2Eps, Seed, xHx, xHy, yHx
+  logical(kind=iwp) :: Ok
+  character(len=80) :: Why
+  real(kind=wp), allocatable :: CMOx(:), CRot(:), cs(:), dc1(:,:), dc2(:,:), Dm(:,:), DmS(:,:), Dsq(:), G(:,:), G0(:,:), g20(:), &
+                                g2m(:), g2p(:), g2t(:), gc(:,:), Gm(:,:,:,:), GmS(:,:,:,:), h10(:), h1m(:), h1p(:), h1t(:), &
+                                Hdc1(:,:), Hdc2(:,:), HR1(:,:), HR2(:,:), Psq(:), R0(:,:), R1(:,:), R2(:,:)
+
+  write(u6,'(/,1X,A)') 'SO_Coupled_Check: orbital-CI coupling of the one-step optimizer'
+  if ((ExFac /= One) .and. (.not. l_casdft)) then
+    write(u6,'(1X,A)') 'SO_Coupled_Check: modified 2-RDM (ExFac) (skipped)'
+    return
+  end if
+  Ok = OS_Supported(Why)
+  if (.not. Ok) write(u6,'(1X,2A)') 'SO_Coupled_Check: one-step version 1 would not apply: ',trim(Why)
+  if (Solver_CI_Length() == 0) return
+
+  call SO_Dense_Setup(D,P)
+  call mma_allocate(CMOx,nTot2,Label='CpChk_CMOx')
+  call mma_allocate(CRot,nTot2,Label='CpChk_CRot')
+  call mma_allocate(R0,nOrbT,nOrbT,Label='CpChk_R0')
+  call mma_allocate(R1,nOrbT,nOrbT,Label='CpChk_R1')
+  call mma_allocate(R2,nOrbT,nOrbT,Label='CpChk_R2')
+  call mma_allocate(HR1,nOrbT,nOrbT,Label='CpChk_HR1')
+  call mma_allocate(HR2,nOrbT,nOrbT,Label='CpChk_HR2')
+  call mma_allocate(G,nOrbT,nOrbT,Label='CpChk_G')
+  call mma_allocate(G0,nOrbT,nOrbT,Label='CpChk_G0')
+  call mma_allocate(h10,nTri_Elem(nAct),Label='CpChk_h10')
+  call mma_allocate(h1p,nTri_Elem(nAct),Label='CpChk_h1p')
+  call mma_allocate(h1m,nTri_Elem(nAct),Label='CpChk_h1m')
+  call mma_allocate(h1t,nTri_Elem(nAct),Label='CpChk_h1t')
+  call mma_allocate(g20,nTri_Elem(nTri_Elem(nAct)),Label='CpChk_g20')
+  call mma_allocate(g2p,nTri_Elem(nTri_Elem(nAct)),Label='CpChk_g2p')
+  call mma_allocate(g2m,nTri_Elem(nTri_Elem(nAct)),Label='CpChk_g2m')
+  call mma_allocate(g2t,nTri_Elem(nTri_Elem(nAct)),Label='CpChk_g2t')
+  call mma_allocate(Dsq,nAct**2,Label='CpChk_Dsq')
+  call mma_allocate(Psq,nTri_Elem(nAct**2),Label='CpChk_Psq')
+  call mma_allocate(Dm,nAct,nAct,Label='CpChk_Dm')
+  call mma_allocate(Gm,nAct,nAct,nAct,nAct,Label='CpChk_Gm')
+  call mma_allocate(DmS,nAct,nAct,Label='CpChk_DmS')
+  call mma_allocate(GmS,nAct,nAct,nAct,nAct,Label='CpChk_GmS')
+
+  ! expansion point: orbitals CMO exp(R0), Hamiltonian there, CI vectors of CMO
+  Seed = 0.61_wp
+  call Random_Rotation(Seed,0.1_wp,R0)
+  call SO_Exp_Rotate(CMO,nOrbT,R0,One,CMOx)
+  call SO_Orbitals(CMOx)
+  R1(:,:) = Zero
+  call SO_Pack_H2(R1,NACTEL,h10,g20,Ec)
+  call OS_Setup(h10,g20,Ok)
+  if (.not. Ok) then
+    write(u6,'(1X,A)') 'SO_Coupled_Check: no CI vectors or sigma vectors (skipped)'
+  else
+    call mma_allocate(cs,nCI,Label='CpChk_cs')
+    call mma_allocate(dc1,nCI,lRoots,Label='CpChk_dc1')
+    call mma_allocate(dc2,nCI,lRoots,Label='CpChk_dc2')
+    call mma_allocate(Hdc1,nCI,lRoots,Label='CpChk_Hdc1')
+    call mma_allocate(Hdc2,nCI,lRoots,Label='CpChk_Hdc2')
+    call mma_allocate(gc,nCI,lRoots,Label='CpChk_gc')
+
+    ! a. densities, gradient, energy
+    call Weighted_Densities(Zero)
+    call SO_Gradient(G0)
+    call SO_Gradient_Dens(DmS,GmS,One,G)
+    ERef = sum(Wt(:)*ESt(:))
+    write(u6,'(1X,A,I3,A,ES10.2,A,ES10.2,A,ES10.2)') 'SO_Coupled_Check:',lRoots,' state(s); max |densities - DMAT,PMAT| =', &
+                                                     SO_Dens_Diff(DmS,GmS),'  |gradient diff| =',maxval(abs(G(:,:)-G0(:,:))), &
+                                                     '  E(dens) - sum w c.Hc =',SO_Energy_Dens(DmS,GmS)-ERef
+    call OS_CI_Gradient(gc)
+    write(u6,'(1X,A,ES10.2,A,ES10.2)') 'SO_Coupled_Check: at the expansion point max |g_orb| =',maxval(abs(G0(:,:))), &
+                                       '  max |g_CI| =',maxval(abs(gc(:,:)))
+    ! the projector OS_Project needs orthonormal averaged states
+    Diff = Zero
+    do jS=1,lRoots
+      if (Wt(jS) == Zero) cycle
+      do i=1,lRoots
+        if (Wt(i) == Zero) cycle
+        Diff = max(Diff,abs(dot_product(Cv(:,jS),Cv(:,i))-merge(One,Zero,i == jS)))
+      end do
+    end do
+    write(u6,'(1X,A,ES10.2)') 'SO_Coupled_Check: averaged states, max |<c_I|c_J> - delta_IJ| =',Diff
+
+    ! b. first-order Hamiltonian, direct against the second-order one
+    call Random_Rotation(Seed,One,R1)
+    call SO_First_Order_H(R1,NACTEL,h1t,g2t,dEc)
+    call SO_Pack_H2(R1,NACTEL,h1p,g2p,Ep)
+    R2(:,:) = -R1(:,:)
+    call SO_Pack_H2(R2,NACTEL,h1m,g2m,Em)
+    Diff = max(maxval(abs(h1t(:)-Half*(h1p(:)-h1m(:)))),maxval(abs(g2t(:)-Half*(g2p(:)-g2m(:)))))
+    write(u6,'(1X,A,ES10.2,A,ES10.2,A,ES10.2)') 'SO_Coupled_Check: max |H~(direct) - H~(from H2)| =',Diff,'  dEc diff =', &
+                                                dEc-Half*(Ep-Em),'  (max |h~| =',maxval(abs(h1t(:)))
+
+    ! c. gradient and Hessian against the energy; symmetry
+    call Random_Rotation(Seed,One,R1)
+    call Random_Rotation(Seed,One,R2)
+    call Random_CI(dc1,3)
+    call Random_CI(dc2,5)
+    call OS_HessVec(R1,dc1,HR1,Hdc1)
+    call OS_HessVec(R2,dc2,HR2,Hdc2)
+    gx = Dot_Lower(R1,G0)+sum(dc1(:,:)*gc(:,:))
+    xHx = Dot_Lower(R1,HR1)+sum(dc1(:,:)*Hdc1(:,:))
+    xHy = Dot_Lower(R1,HR2)+sum(dc1(:,:)*Hdc2(:,:))
+    yHx = Dot_Lower(R2,HR1)+sum(dc2(:,:)*Hdc1(:,:))
+    Eps = 1.0e-3_wp
+    E0 = Energy_At(Zero)
+    E1 = Energy_At(Eps)
+    E2 = Energy_At(-Eps)
+    d1 = (E1-E2)/(Two*Eps)
+    h1Eps = (E1+E2-Two*E0)/Eps**2
+    E1 = Energy_At(Half*Eps)
+    E2 = Energy_At(-Half*Eps)
+    d2 = (E1-E2)/Eps
+    h2Eps = Four*(E1+E2-Two*E0)/Eps**2
+    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: E(0) - sum w c.Hc, nCI =',E0-ERef,real(nCI,kind=wp)
+    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: g.x   anal/FD',gx,(Four*d2-d1)/Three
+    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: x.H.x anal/FD',xHx,(Four*h2Eps-h1Eps)/Three
+    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: x.H.y, y.H.x ',xHy,yHx
+
+    call mma_deallocate(cs)
+    call mma_deallocate(dc1)
+    call mma_deallocate(dc2)
+    call mma_deallocate(Hdc1)
+    call mma_deallocate(Hdc2)
+    call mma_deallocate(gc)
+  end if
+  call OS_Free()
+  call mma_deallocate(CMOx)
+  call mma_deallocate(CRot)
+  call mma_deallocate(R0)
+  call mma_deallocate(R1)
+  call mma_deallocate(R2)
+  call mma_deallocate(HR1)
+  call mma_deallocate(HR2)
+  call mma_deallocate(G)
+  call mma_deallocate(G0)
+  call mma_deallocate(h10)
+  call mma_deallocate(h1p)
+  call mma_deallocate(h1m)
+  call mma_deallocate(h1t)
+  call mma_deallocate(g20)
+  call mma_deallocate(g2p)
+  call mma_deallocate(g2m)
+  call mma_deallocate(g2t)
+  call mma_deallocate(Dsq)
+  call mma_deallocate(Psq)
+  call mma_deallocate(Dm)
+  call mma_deallocate(Gm)
+  call mma_deallocate(DmS)
+  call mma_deallocate(GmS)
+  call SO_Dense_Free()
+
   contains
 
-  !> CRot = CMO exp(Fac R), per irrep (Taylor series)
-  subroutine Rotate(Fac)
-    real(kind=wp), intent(in) :: Fac
-    integer(kind=iwp) :: iOffC, iOffG, iSym, k, n, nB
-    real(kind=wp), allocatable :: Rb(:,:), T(:,:), U(:,:), W(:,:)
-    CRot(:) = CMO(:)
-    iOffC = 0
-    iOffG = 0
-    do iSym=1,nSym
-      n = nOrbSO(iSym)
-      nB = nBas(iSym)
-      if (n > 0) then
-        call mma_allocate(U,n,n,Label='U')
-        call mma_allocate(T,n,n,Label='T')
-        call mma_allocate(Rb,n,n,Label='Rb')
-        call mma_allocate(W,n,n,Label='W')
-        Rb(:,:) = Fac*R(iOffG+1:iOffG+n,iOffG+1:iOffG+n)
-        U(:,:) = Zero
-        T(:,:) = Zero
-        do k=1,n
-          U(k,k) = One
-          T(k,k) = One
-        end do
-        do k=1,30
-          call DGEMM_('N','N',n,n,n,One/real(k,kind=wp),T,n,Rb,n,Zero,W,n)
-          T(:,:) = W(:,:)
-          U(:,:) = U(:,:)+T(:,:)
-        end do
-        call DGEMM_('N','N',nB,n,n,One,CMO(iOffC+1),nB,U,n,Zero,CRot(iOffC+1),nB)
-        call mma_deallocate(U)
-        call mma_deallocate(T)
-        call mma_deallocate(Rb)
-        call mma_deallocate(W)
-      end if
-      iOffC = iOffC+nB**2
-      iOffG = iOffG+n
+  !> dcx: pseudo-random CI directions, projected (OS_Project)
+  subroutine Random_CI(dcx,k)
+    real(kind=wp), intent(out) :: dcx(nCI,lRoots)
+    integer(kind=iwp), intent(in) :: k
+    do jS=1,lRoots
+      do i=1,nCI
+        dcx(i,jS) = sin(real(k*i+3*jS,kind=wp))/sqrt(real(nCI,kind=wp))
+      end do
     end do
-  end subroutine Rotate
+    call OS_Project(dcx)
+  end subroutine Random_CI
 
-end subroutine SO_FD_Check
+  function Dot_Lower(A,B) result(Res)
+    real(kind=wp), intent(in) :: A(nOrbT,nOrbT), B(nOrbT,nOrbT)
+    real(kind=wp) :: Res
+    Res = Zero
+    do q_=1,nOrbT
+      do p_=q_+1,nOrbT
+        Res = Res+A(p_,q_)*B(p_,q_)
+      end do
+    end do
+  end function Dot_Lower
+
+  !> DmS, GmS = sum_I w_I densities of the normalized c_I + x dc1_I (x = 0: the c_I)
+  subroutine Weighted_Densities(x)
+    real(kind=wp), intent(in) :: x
+    DmS(:,:) = Zero
+    GmS(:,:,:,:) = Zero
+    do jS=1,lRoots
+      if (Wt(jS) == Zero) cycle
+      if (x == Zero) then
+        cs(:) = Cv(:,jS)
+      else
+        cs(:) = Cv(:,jS)+x*dc1(:,jS)
+      end if
+      cs(:) = cs(:)/sqrt(dot_product(cs,cs))
+      if (.not. Solver_CI_Transition_RDMs(cs,cs,Dsq,Psq)) cycle
+      call SO_Sq_Densities(Dsq,Psq,Dm,Gm)
+      DmS(:,:) = DmS(:,:)+Wt(jS)*Dm(:,:)
+      GmS(:,:,:,:) = GmS(:,:,:,:)+Wt(jS)*Gm(:,:,:,:)
+    end do
+  end subroutine Weighted_Densities
+
+  !> E at the orbitals CMOx exp(x R1) and the states c_I + x dc1_I
+  function Energy_At(x) result(E)
+    real(kind=wp), intent(in) :: x
+    real(kind=wp) :: E
+    call SO_Exp_Rotate(CMOx,nOrbT,R1,x,CRot)
+    call SO_Orbitals(CRot)
+    call Weighted_Densities(x)
+    E = SO_Energy_Dens(DmS,GmS)
+  end function Energy_At
+
+end subroutine SO_Coupled_Check
+
+!> Rm: pseudo-random non-redundant rotations (antisymmetric), elements
+!> Scal*(x-1/2) with x from the sequence x <- frac(997 x + 0.123) started at Seed
+subroutine Random_Rotation(Seed,Scal,Rm)
+  real(kind=wp), intent(inout) :: Seed
+  real(kind=wp), intent(in) :: Scal
+  real(kind=wp), intent(out) :: Rm(nOrbT,nOrbT)
+  integer(kind=iwp) :: p_, q_
+  Rm(:,:) = Zero
+  do p_=1,nOrbT
+    do q_=1,p_-1
+      if (.not. SO_Is_Rotation(p_,q_)) cycle
+      Seed = mod(Seed*997.0_wp+0.123_wp,One)
+      Rm(p_,q_) = Scal*(Seed-Half)
+      Rm(q_,p_) = -Rm(p_,q_)
+    end do
+  end do
+end subroutine Random_Rotation
 
 !> Check 3: the second-order energy E^(2)(T), U = exp(R) = 1 + T, from
 !> the orbital form (Eq. 9) and from the second-order active-space
@@ -310,9 +609,9 @@ end subroutine SO_FD_Check
 !> of the orbitals C U with an error O(R^3).
 subroutine SO_E2_Check(CMO,D,P)
   real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
-  integer(kind=iwp) :: iScale, k, p_, q_
+  integer(kind=iwp) :: iScale, k
   real(kind=wp) :: E2i, E2o, Ex, Scal, Seed
-  real(kind=wp), allocatable :: CRot(:), R0(:,:), T(:,:), U(:,:), W(:,:), X(:,:)
+  real(kind=wp), allocatable :: CRot(:), R0(:,:), T(:,:), U(:,:)
 
   write(u6,'(/,1X,A)') 'SO_E2_Check: second-order energy (Eq. 9 vs Eq. 25) and exact energy'
   call SO_Dense_Setup(D,P)
@@ -320,34 +619,14 @@ subroutine SO_E2_Check(CMO,D,P)
   call mma_allocate(R0,nOrbT,nOrbT,Label='R0')
   call mma_allocate(T,nOrbT,nOrbT,Label='T')
   call mma_allocate(U,nOrbT,nOrbT,Label='U')
-  call mma_allocate(W,nOrbT,nOrbT,Label='W')
-  call mma_allocate(X,nOrbT,nOrbT,Label='X')
   call mma_allocate(CRot,nTot2,Label='CRot')
-  R0(:,:) = Zero
   Seed = 0.71_wp
-  do p_=1,nOrbT
-    do q_=1,p_-1
-      if (.not. SO_Is_Rotation(p_,q_)) cycle
-      Seed = mod(Seed*997.0_wp+0.123_wp,One)
-      R0(p_,q_) = Seed-Half
-      R0(q_,p_) = -R0(p_,q_)
-    end do
-  end do
+  call Random_Rotation(Seed,One,R0)
   R0(:,:) = R0(:,:)/maxval(abs(R0))
   Scal = 0.1_wp
   do iScale=1,4
-    ! U = exp(Scal R0) (Taylor), T = U - 1
-    U(:,:) = Zero
-    X(:,:) = Zero
-    do k=1,nOrbT
-      U(k,k) = One
-      X(k,k) = One
-    end do
-    do k=1,40
-      call DGEMM_('N','N',nOrbT,nOrbT,nOrbT,Scal/real(k,kind=wp),X,nOrbT,R0,nOrbT,Zero,W,nOrbT)
-      X(:,:) = W(:,:)
-      U(:,:) = U(:,:)+X(:,:)
-    end do
+    ! U = exp(Scal R0), T = U - 1
+    call SO_Exp_Matrix(nOrbT,R0,Scal,U)
     T(:,:) = U(:,:)
     do k=1,nOrbT
       T(k,k) = T(k,k)-One
@@ -365,8 +644,6 @@ subroutine SO_E2_Check(CMO,D,P)
   call mma_deallocate(R0)
   call mma_deallocate(T)
   call mma_deallocate(U)
-  call mma_deallocate(W)
-  call mma_deallocate(X)
   call mma_deallocate(CRot)
   call SO_Dense_Free()
 
