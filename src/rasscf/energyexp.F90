@@ -15,9 +15,9 @@ module EnergyExp
 
 
 use rasscf_global, only: EMY, ISTORP, ISTORD, l_casdft, nFint
-use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSYM, NTOT1, NTOT2
+use Orbital_Spaces, only: NASH, NBAS, NISH, NORB, NSYM, NTOT1, NTOT2
 use rasscf_files, only: LUINTM
-use Definitions, only: wp, iwp, u6
+use Definitions, only: wp, iwp
 use Constants, only: Zero, One, Half
 use Fock_util_global, only: ALGO, DoCholesky
 use stdalloc, only: mma_allocate, mma_deallocate
