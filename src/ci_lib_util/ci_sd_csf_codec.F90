@@ -51,15 +51,15 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
       write(u6,*) 'SD_CSF_Codec: SDREO not allocated'
       call Abend()
     end if
-    if (.not. allocated(SGS(iState)%SDREO(IRefSm)%List)) then
+    if (.not. allocated(SGS(iState)%SDREO(IRefSm)%A)) then
       write(u6,*) 'SD_CSF_Codec: SDREO List not allocated for IRefSm=',IRefSm
       call Abend()
     end if
-    if (size(SGS(iState)%SDREO(IRefSm)%List) /= size(SD)) then
-      write(u6,*) 'SD_CSF_Codec: inconsistent SDREO/SD sizes',size(SGS(iState)%SDREO(IRefSm)%List),size(SD)
+    if (size(SGS(iState)%SDREO(IRefSm)%A) /= size(SD)) then
+      write(u6,*) 'SD_CSF_Codec: inconsistent SDREO/SD sizes',size(SGS(iState)%SDREO(IRefSm)%A),size(SD)
       call Abend()
     end if
-    if (any(abs(SGS(iState)%SDREO(IRefSm)%List) < 1) .or. any(abs(SGS(iState)%SDREO(IRefSm)%List) > size(SD))) then
+    if (any(abs(SGS(iState)%SDREO(IRefSm)%A) < 1) .or. any(abs(SGS(iState)%SDREO(IRefSm)%A) > size(SD))) then
       write(u6,*) 'SD_CSF_Codec: SDREO List contains an invalid address'
       call Abend()
     end if
@@ -67,10 +67,10 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
 
   call mma_allocate(SD_Work,size(SD),Label='SD_Work')
 
-  ! SDREO(iRefSm)%List maps a determinant in the CDC/LUCIA ordering used by
+  ! SDREO(iRefSm)%A maps a determinant in the CDC/LUCIA ordering used by
   ! the codec to its position in the externally stored, resorted SD vector:
   !
-  !     SDREO(iRefSm)%List(iCDC) = iResorted
+  !     SDREO(iRefSm)%A(iCDC) = iResorted
   !
   ! DGEMM therefore always operates on SD_Work in CDC/LUCIA order.  The
   ! permutation is applied after CSF_TO_SD and undone before SD_TO_CSF.
@@ -80,8 +80,8 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
       SD_Work(:) = Zero
     case (SD_TO_CSF)
       do i=1,size(SD)
-        iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%List(i))
-        Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%List(i) > 0)
+        iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%A(i))
+        Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%A(i) > 0)
         SD_Work(i) = Phase*SD(iSD_REO)
       end do
     case default
@@ -146,8 +146,8 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
 
   if (Direction == CSF_TO_SD) then
     do i=1,size(SD)
-      iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%List(i))
-      Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%List(i) > 0)
+      iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%A(i))
+      Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%A(i) > 0)
 
       SD(iSD_REO) = Phase*SD_Work(i)
     end do
