@@ -33,7 +33,7 @@ public :: Calculate_Exp_Hamil, RDMs_Energy, E_AA, Calculate_State_Energy
 
 contains
 
-subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
+subroutine RDMs_Energy(FINT, P, FI_ST, D1A)
 
 !*******************************************************************
 !   FINT  : input.  Active two-electron integrals in MO basis.     *
@@ -44,8 +44,8 @@ subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
 !*******************************************************************
 
     implicit none
-    real(kind=wp), intent(in) :: P(*), FINT(*), CMO(*), FI_ST(*), D1A(*)
-    integer(kind=iwp) :: NO, ISYM, NAO, NUVX, ISTP, JSTF, ipQs, ISTAV(8), ISTSQ(8), NT, NTT, NIO, ipMOs, NQ, NIAIA
+    real(kind=wp), intent(in) :: P(*), FINT(*), FI_ST(*), D1A(*)
+    integer(kind=iwp) :: NO, ISYM, NAO, NUVX, ISTP, JSTF, ISTAV(8), ISTSQ(8), NT, NTT, NIO, NQ, NIAIA
     real(kind=wp), allocatable :: Q(:), DA(:)
 
     E_AA = EMY
@@ -117,7 +117,7 @@ subroutine Calculate_State_Energy(CMO,FI_ST,DMAT,PSMAT)
         call mma_allocate(STRP,1,Label='STRP')
       end if
     end if
-    call RDMs_Energy(PUVX_CO,STRP,CMO,FI_ST,D1A)
+    call RDMs_Energy(PUVX_CO,STRP,FI_ST,D1A)
 
     call mma_deallocate(D1A)
     call mma_deallocate(STRP)
