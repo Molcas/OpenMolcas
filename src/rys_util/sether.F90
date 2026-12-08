@@ -58,7 +58,7 @@ iHerW(1) = 1
 
 ! Set up square of roots and weights for Hermite polynomials
 
-nMem = nTri_ELem(MaxHer)
+nMem = nTri_Elem(MaxHer)
 call mma_Allocate(HerR,nMem,label='HerR')
 HerR(:) = Zero
 call mma_allocate(HerW,nMem,label='HerW')
