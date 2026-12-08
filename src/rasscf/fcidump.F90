@@ -25,6 +25,7 @@ use fcidump_transformations, only: fold_Fock, get_orbital_E
 use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup, reorder
 use fcidump_dump, only: dump_ascii, dump_fort55, dump_hdf5
 use Definitions, only: wp, iwp
+use cc_ci_data, only: Do_CC_CI
 
 implicit none
 private
@@ -62,21 +63,22 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
     orbsym(n:n+nAsh(j)-1) = j
     n = n+nAsh(j)
   end do
+  if (Do_CC_CI .or. (DmpMode == 1)) then
+    if (present(permutation)) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
 
-  if (present(permutation)) call reorder(orbital_table,fock_table,two_el_table,orbsym,permutation)
-
-  if (present(fort55_path) .and. (DmpMode == 1)) then
-    call mma_allocate(energy_perm,sum(nAsh(1:nSym)),Label='energy_perm')
-    call mma_allocate(inv_perm,sum(nAsh(1:nSym)),Label='inv_perm')
-    call energy_sort_permutation(orbital_energies,energy_perm)
-    call reorder(orbital_table,fock_table,two_el_table,orbsym,energy_perm)
-    call dump_fort55(fort55_path,core_energy,fock_table,two_el_table,orbsym)
-    do i=1,size(energy_perm)
-      inv_perm(energy_perm(i)) = i
-    end do
-    call reorder(orbital_table,fock_table,two_el_table,orbsym,inv_perm)
-    call mma_deallocate(energy_perm)
-    call mma_deallocate(inv_perm)
+    if (present(fort55_path) .and. (DmpMode == 1)) then
+      call mma_allocate(energy_perm,sum(nAsh(1:nSym)),Label='energy_perm')
+      call mma_allocate(inv_perm,sum(nAsh(1:nSym)),Label='inv_perm')
+      call energy_sort_permutation(orbital_energies,energy_perm)
+      call reorder(orbital_table,fock_table,two_el_table,orbsym,energy_perm)
+      call dump_fort55(fort55_path,core_energy,fock_table,two_el_table,orbsym)
+      do i=1,size(energy_perm)
+        inv_perm(energy_perm(i)) = i
+      end do
+      call reorder(orbital_table,fock_table,two_el_table,orbsym,inv_perm)
+      call mma_deallocate(energy_perm)
+      call mma_deallocate(inv_perm)
+    end if
   end if
 
   if (DmpMode == 0) then
