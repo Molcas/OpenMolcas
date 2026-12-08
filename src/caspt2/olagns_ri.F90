@@ -202,7 +202,7 @@ do JSYM=1,NSYM
     call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
     if (HChunks) then
       ! The case-H term, formed before the loop
-      call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+      call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
     else
       BRAD(1:nBra) = Zero
     end if
@@ -220,7 +220,8 @@ do JSYM=1,NSYM
     ! AJCL: Use AJ buffer still in core as if it was CL, form <H|0>
 
     !nKet = nBra
-    if (.not. HChunks) call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
+    if (.not. HChunks) call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA,kind=iwp),size(BRA,kind=iwp),BRA,BRA, &
+                                       BRAD,BRAD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -1769,14 +1770,14 @@ subroutine OLagNS_RI_HPass()
         IBSTA = BGRP(1,kGrp)
         IBEND = BGRP(2,kGrp)
         NV = sum(NVLOC_CHOBATCH(IBSTA:IBEND))
-        call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+        call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
         if (iB == 1) then
           BRAD(1:nBra) = Zero
         else
-          call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+          call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
         end if
-        call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
-        call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+        call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA,kind=iwp),size(BRA,kind=iwp),BRA,BRA,BRAD,BRAD)
+        call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
       end do
       call Grp_Free()
     end do

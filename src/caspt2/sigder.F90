@@ -204,7 +204,7 @@ do ILOOP=1,NLOOP
       if (HChunks) then
         if (IOffAcc(ISYM1,ICASE1) >= 0) then
           SGM2(:) = Acc(IOffAcc(ISYM1,ICASE1)+1:IOffAcc(ISYM1,ICASE1)+NSGM2)
-          SGM1(:) = Acc(IOffAcc(ISYM1,ICASE1)+NSGM2+1:IOffAcc(ISYM1,ICASE1)+NSGM2+size(SGM1))
+          SGM1(:) = Acc(IOffAcc(ISYM1,ICASE1)+NSGM2+1:IOffAcc(ISYM1,ICASE1)+NSGM2+size(SGM1,kind=iwp))
         end if
       end if
 
@@ -445,7 +445,7 @@ subroutine SIGDER_H()
             if (.not. Cpl_Block(iC1,iS1,nA1,nI1)) cycle
             nW2 = nA1*nI1
             nW1 = max(1,Cpl_N1(iC1,iS1,nI1))
-            call SGM(0,iS1,iC1,iS2,iC2,Acc(iO+nW2+1:iO+nW2+nW1),nW1,Acc(iO+1:iO+nW2),nW2,lgY,jLo,jHi,LISTS,size(LISTS))
+            call SGM(0,iS1,iC1,iS2,iC2,Acc(iO+nW2+1:iO+nW2+nW1),nW1,Acc(iO+1:iO+nW2),nW2,lgY,jLo,jHi,LISTS,size(LISTS,kind=iwp))
           end do
         end do
         call RHS_FREE(lgY)

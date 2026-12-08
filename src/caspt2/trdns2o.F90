@@ -164,7 +164,7 @@ subroutine Get_V1()
       call mma_deallocate(TMP1)
     else
 #   endif
-      call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,GA_Arrays(LVEC1)%A,size(GA_Arrays(LVEC1)%A),WEC1,NWEC1)
+      call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,GA_Arrays(LVEC1)%A,size(GA_Arrays(LVEC1)%A,kind=iwp),WEC1,NWEC1)
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif
@@ -192,13 +192,13 @@ subroutine Off(jLo,jHi)
     call mma_allocate(TMP2,NVEC2,Label='TMP2')
     call RHS_GET(NAS1,NIS1,LVEC1,TMP1)
     call RHS_GET(NAS2,nCol,LVEC2,TMP2)
-    call OFFDNS(ISYM1,ICASE1,ISYM2,ICASE2,WEC1,NWEC1,TMP1,nVEC1,DPT2,mDPT2,TMP2,nVEC2,jLo,jHi,LISTS,size(LISTS))
+    call OFFDNS(ISYM1,ICASE1,ISYM2,ICASE2,WEC1,NWEC1,TMP1,nVEC1,DPT2,mDPT2,TMP2,nVEC2,jLo,jHi,LISTS,size(LISTS,kind=iwp))
     call mma_deallocate(TMP1)
     call mma_deallocate(TMP2)
   else
 # endif
-    call OFFDNS(ISYM1,ICASE1,ISYM2,ICASE2,WEC1,NWEC1,GA_Arrays(LVEC1)%A,size(GA_Arrays(LVEC1)%A),DPT2,MDPT2, &
-                GA_Arrays(LVEC2)%A,size(GA_Arrays(LVEC2)%A),jLo,jHi,LISTS,size(LISTS))
+    call OFFDNS(ISYM1,ICASE1,ISYM2,ICASE2,WEC1,NWEC1,GA_Arrays(LVEC1)%A,size(GA_Arrays(LVEC1)%A,kind=iwp),DPT2,MDPT2, &
+                GA_Arrays(LVEC2)%A,size(GA_Arrays(LVEC2)%A,kind=iwp),jLo,jHi,LISTS,size(LISTS,kind=iwp))
 # ifdef _MOLCAS_MPP_
   end if
 # endif

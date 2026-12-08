@@ -741,7 +741,8 @@ select case (KOD)
       LEN1 = NAS1
       LEN2 = NIGEJ(ISYM2)
       if (Whole) then
-        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDTA:),size(DPT2(IDTA:)),Y(IY:),size(Y(IY:)))
+        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDTA:),size(DPT2(IDTA:),kind=iwp),Y(IY:), &
+                   size(Y(IY:),kind=iwp))
       else
         call MLTR1_EH(IMLTOP,LIST(LLST1),X2,NAS1,NIS1,IOFCEP(ISYM1,ISYM12),DPT2(IDTA),NORB(ISYM1),NSSH(ISYM1),Y,NAS2,jLo,jHi)
       end if
@@ -768,7 +769,8 @@ select case (KOD)
       LEN1 = NAS1
       LEN2 = NIGTJ(ISYM2)
       if (Whole) then
-        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDTA:),size(DPT2(IDTA:)),Y(IY:),size(Y(IY:)))
+        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDTA:),size(DPT2(IDTA:),kind=iwp),Y(IY:), &
+                   size(Y(IY:),kind=iwp))
       else
         call MLTR1_EH(IMLTOP,LIST(LLST1),X2,NAS1,NIS1,IOFCEM(ISYM1,ISYM12),DPT2(IDTA),NORB(ISYM1),NSSH(ISYM1),Y,NAS2,jLo,jHi)
       end if
@@ -840,7 +842,8 @@ select case (KOD)
       LEN1 = NAS1
       LEN2 = NAS2
       if (Whole) then
-        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDIT:),size(DPT2(IDIT:)),Y(IY:),size(Y(IY:)))
+        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDIT:),size(DPT2(IDIT:),kind=iwp),Y(IY:), &
+                   size(Y(IY:),kind=iwp))
       else
         ! MLTR1_GH adds to F(t,i) (as FTI of SGM); the block of D here is D(i,t)
         call mma_allocate(FT,NAS1,NISH(ISYM1),Label='FT')
@@ -871,7 +874,8 @@ select case (KOD)
       LEN1 = NAS1
       LEN2 = NAS2
       if (Whole) then
-        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDIT:),size(DPT2(IDIT:)),Y(IY:),size(Y(IY:)))
+        call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDIT:),size(DPT2(IDIT:),kind=iwp),Y(IY:), &
+                   size(Y(IY:),kind=iwp))
       else
         ! MLTR1_GH adds to F(t,i) (as FTI of SGM); the block of D here is D(i,t)
         call mma_allocate(FT,NAS1,NISH(ISYM1),Label='FT')
@@ -926,8 +930,8 @@ select case (KOD)
           IY = 1
           INCY2 = 1
           if (Whole) then
-            call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXIA),size(X1(IXIA:)),DPT2(IDJB),size(DPT2(IDJB:)), &
-                        Y(IY),size(Y(IY:)))
+            call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXIA),size(X1(IXIA:),kind=iwp),DPT2(IDJB), &
+                        size(DPT2(IDJB:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
           else
             call MLTSCA_DH(IMLTOP,LIST(LLST1),LIST(LLST2),X1(IXIA),NI,NA,DPT2(IDJB),NORB(ISYMJ),NB,Y,NAS2,jLo,jHi)
           end if
@@ -949,8 +953,8 @@ subroutine Add_FT(ID,NO)
   integer(kind=iwp), intent(in) :: ID, NO
   integer(kind=iwp) :: I, IT
 
-  do IT=1,size(FT,1)
-    do I=1,size(FT,2)
+  do IT=1,size(FT,1,kind=iwp)
+    do I=1,size(FT,2,kind=iwp)
       DPT2(ID+I-1+NO*(IT-1)) = DPT2(ID+I-1+NO*(IT-1))+FT(IT,I)
     end do
   end do

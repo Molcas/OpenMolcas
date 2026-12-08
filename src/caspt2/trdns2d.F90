@@ -226,7 +226,7 @@ subroutine TRDNS2D_H()
           call Form_V(iForm,iS,iC,jLo,jHi,lgX,lgL,lgV1,lgV2)
           ! Virtual part (the columns of the chunk); the second form is subtracted, as in the loop above
           if (iForm == 2) DPT2(:) = -DPT2(:)
-          call DIADNS(iS,iC,0,NCol,Dum,Dum,GA_Arrays(lgV1)%A,GA_Arrays(lgV2)%A,DPT2,nDPT2,LISTS,size(LISTS))
+          call DIADNS(iS,iC,0,NCol,Dum,Dum,GA_Arrays(lgV1)%A,GA_Arrays(lgV2)%A,DPT2,nDPT2,LISTS,size(LISTS,kind=iwp))
           if (iForm == 2) DPT2(:) = -DPT2(:)
         end do
         ! Inactive part within batch p
