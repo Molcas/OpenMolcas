@@ -75,7 +75,7 @@ if (.not. Mckinley) then
   irc = -1
   iopt = 0
   MckLbl = 'Title'
-  Header = ' '
+  Header = ''
   call cWrMck(iRC,iOpt,MckLbl,1,Header,iDummer)
   if (irc /= 0) then
     write(u6,*) 'StPert: Error writing to MCKINT'

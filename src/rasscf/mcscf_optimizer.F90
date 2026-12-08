@@ -33,6 +33,8 @@
 
 module MCSCF_Optimizer
 
+use rasscf_global, only: NACPAR, NACPR2
+use Orbital_Spaces, only: nTot, nTot1, nTot2
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -83,9 +85,7 @@ end type Orbital_Step_t
 
 abstract interface
   subroutine Step_I(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-    use Orbital_Spaces, only: nTot, nTot1, nTot2
-    use rasscf_global, only: NACPAR, NACPR2
-    import :: Orbital_Step_t, wp, iwp
+    import :: Orbital_Step_t, NACPAR, NACPR2, nTot, nTot1, nTot2, wp, iwp
     class(Orbital_Step_t), intent(inout) :: this
     real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
     real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
@@ -177,8 +177,6 @@ end subroutine Free_Orbital_Step
 !> internal procedures use this module procedure instead of the type-bound
 !> call (classic ifort 13 aborts on the latter).
 subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   integer(kind=iwp), intent(in) :: IFINAL
@@ -186,8 +184,6 @@ subroutine Orbital_Step_Run(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 end subroutine Orbital_Step_Run
 
 subroutine SX_Step(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
-  use Orbital_Spaces, only: nTot, nTot1, nTot2
-  use rasscf_global, only: NACPAR, NACPR2
   class(SX_Step_t), intent(inout) :: this
   real(kind=wp), intent(inout) :: CMO(nTot2), OCC(nTot), P(NACPR2), FI(nTot1), FA(nTot1), THMAX
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)

@@ -28,8 +28,8 @@ real(kind=wp), intent(in) :: Kap(nDensC), ReCo
 integer(kind=iwp), intent(in) :: ipCId, isym, jspin, ipS2, ipCiOut
 real(kind=wp), intent(out) :: KapOut(nDensC)
 integer(kind=iwp) :: kRoot, lRoot
-real(kind=wp) :: ECoff, rdum(1)
-real(kind=wp), allocatable :: Temp3(:), Temp4(:), Sc1(:), Sc2(:), Sc3(:), RMOAA(:), MSHam(:)
+real(kind=wp) :: ECoff
+real(kind=wp), allocatable :: MSHam(:), RMOAA(:), Sc1(:), Sc2(:), Sc3(:), Temp3(:), Temp4(:)
 
 call mma_allocate(RMOAA,n2Dens,Label='RMOAA')
 call mma_allocate(Sc1,nDens,Label='Sc1')
@@ -45,7 +45,7 @@ end if
 call Uncompress(Kap,Sc1,isym)
 
 ! Integral derivative !yma
-call RInt_generic(SC1,rmoaa,rdum,Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+call RInt_generic(SC1,rmoaa,size(rmoaa),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
 
 call Kap_CI(Temp4,nDens,rmoaa,n2Dens,ipCIOUT)
 call Ci_Ci(ipcid,ipS2)

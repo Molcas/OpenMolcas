@@ -36,12 +36,12 @@ use Constants, only: Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), intent(in) :: iPL
 integer(kind=iwp) :: i, iAT, iDisp, iSym, j, jDisp, Left, lLine, nLine, nTSsh
 logical(kind=iwp) :: RICD
 character(len=100) :: Line
 character(len=8) :: Fmt1, Fmt2
+integer(kind=iwp), parameter :: iState_CI = 1
 character, parameter :: XYZ(3) = ['X','Y','Z']
 
 !----------------------------------------------------------------------*
@@ -143,7 +143,7 @@ if (iMethod == 2) then
     write(u6,Fmt2//'A,T47,8I6)') 'Number of orbitals',(nOrb(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Number of configurations',(ncsf(isym),isym=1,nsym)
 
-    write(u6,Fmt2//'A,T47,8I6)') 'Number of combinations',(nint(xispsm(isym,1)),isym=1,nsym)
+    write(u6,Fmt2//'A,T47,8I6)') 'Number of combinations',(nint(xispsm(isym,1),kind=iwp),isym=1,nsym)
 
     if (iPt2 == 0) then
       write(u6,Fmt1) 'Natural orbitals are used in the last CI'
@@ -277,6 +277,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine PrInp_MCLR

@@ -18,34 +18,33 @@
 !#define _TEST_CSFDET_
 module SGUGA
 
-use SGUGA_Core
-use SGUGA_Tables
-use SGUGA_Dets
-use SGUGA_Epq
-use SGUGA_Setup
-use SGUGA_MatEl
-use SGUGA_Triplet
-use SGUGA_Cnf
-use SGUGA_Checks
+use SGUGA_Core, only: CIS, CIStruct, EXS, EXStruct, SG_Checks, SG_CSF_Occ, SG_CSF_StepVec, SG_Free, SG_HPsi_Proc, SG_Init_Light, &
+                      SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_New_Tag, SG_No_Reuse, SG_NUM, SG_PHASE, SGCnfList, SGS, &
+                      SGStruct, State_is_used, StepVec
+use SGUGA_Tables, only: MkSgNum, SG_MatEl_Init, SG_Num_Setup
+use SGUGA_Dets, only: generate_detspin, generate_twos, sg_csfdet
+#ifdef _TEST_CSFDET_
+use SGUGA_Dets, only: test_sg_csfdet
+#endif
+use SGUGA_Epq, only: SG_Epq_Psi, SG_EpqEqp_Diag, SG_TRACI
+use SGUGA_Setup, only: SG_Free_Group, SG_Init, SG_Init_Group, SG_Mk_SDREO
+use SGUGA_MatEl, only: SG_MatEl_H
+use SGUGA_Triplet, only: CSF_Det_Expand, SG_ap_Psi, SG_MatEl_Tpq, SG_Same_Graph, SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_Xpq_Psi
+use SGUGA_Cnf, only: SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_Occ, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List, &
+                     SG_Select_Explicit
+use SGUGA_Checks, only: SG_Check_ap_Psi, SG_Test_EpqErs_Ref
 
 implicit none
 private
 
-public :: SGStruct, CIStruct, EXStruct, SG_Free, SG_Init, SG_Init_Light, SG_Epq_Psi, CSFG_MkCOT, MkSgNum, SG_NUM, SG_PHASE
-public :: SG_EpqEqp_Diag, sg_csfdet, generate_detspin, generate_twos, StepVec, SG_TRACI
-public :: SG_HPsi_Proc, SG_Test_EpqErs_Ref
-public :: SG_Mk_SDREO
+public :: CIS, CIStruct, CSF_Det_Expand, EXS, EXStruct, generate_detspin, generate_twos, MkSgNum, SG_ap_Psi, SG_Block_H, &
+          SG_Check_ap_Psi, SG_Checks, SG_Cnf_Avg_Diag, SG_Cnf_Occ, SG_CSF_Occ, SG_CSF_StepVec, sg_csfdet, SG_Epq_Psi, &
+          SG_EpqEqp_Diag, SG_Explicit_Block, SG_Free, SG_Free_Cnf_List, SG_Free_Group, SG_HPsi_Proc, SG_Init, SG_Init_Group, &
+          SG_Init_Light, SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_MatEl_H, SG_MatEl_Init, SG_MatEl_Tpq, SG_Mk_Cnf_List, &
+          SG_Mk_SDREO, SG_New_Tag, SG_No_Reuse, SG_NUM, SG_Num_Setup, SG_PHASE, SG_Same_Graph, SG_Select_Explicit, &
+          SG_Test_EpqErs_Ref, SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_TRACI, SG_Xpq_Psi, SGCnfList, SGS, SGStruct, State_is_used, StepVec
 #ifdef _TEST_CSFDET_
 public :: test_sg_csfdet
 #endif
-public :: CSFG_nPack
-public :: SGS, CIS, EXS, State_is_used
-public :: SG_Checks
-public :: SG_New_Tag, SG_No_Reuse
-public :: SG_CSF_Occ, SG_MatEl_H, SG_MatEl_Init, SG_Level_Map, SG_Level_Ints
-public :: SG_Map_CSFs, SG_Num_Setup
-public :: SGCnfList, SG_Mk_Cnf_List, SG_Free_Cnf_List, SG_Cnf_Occ, SG_Select_Explicit, SG_Block_H, SG_Explicit_Block
-public :: SG_Cnf_Avg_Diag
-public :: CSF_Det_Expand, SG_CSF_StepVec, SG_MatEl_Tpq, SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_Xpq_Psi
 
 end module SGUGA

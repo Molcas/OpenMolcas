@@ -25,8 +25,8 @@ use Definitions, only: iwp, BLASInt, BLASR4, BLASR8
 implicit none
 private
 
-public :: dasum_, daxpy_, dcopy_, ddot_, dgemm_, dgemm_cpu_, dgemv_, dger_, dnrm2_, drot_, dscal_, dspmv_, dswap_, dznrm2_, &
-          idamax_, scopy_, zcopy_, zdscal_, zgemm_
+public :: dasum_, daxpy_, dcopy_, ddot_, dgemm_, dgemm_cpu_, dgemv_, dger_, dnrm2_, drot_, dscal_, dspmv_, dswap_, dsyrk_, &
+          dznrm2_, idamax_, scopy_, zcopy_, zdscal_, zgemm_
 
 #include "intent.fh"
 
@@ -390,6 +390,24 @@ subroutine dswap_(n_,dx,incx_,dy,incy_)
   call dswap(n_,dx,incx_,dy,incy_)
 # endif
 end subroutine dswap_
+
+subroutine dsyrk_(uplo,trans,n_,k_,alpha,a,lda_,beta,c,ldc_)
+  character, intent(in) :: uplo, trans
+  integer(kind=iwp), intent(in) :: n_, k_, lda_, ldc_
+  real(kind=BLASR8), intent(in) :: alpha, a(lda_,*), beta
+  real(kind=BLASR8), intent(inout) :: c(ldc_,*)
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: k, lda, ldc, n
+
+  n = int(n_,kind=BLASInt)
+  k = int(k_,kind=BLASInt)
+  lda = int(lda_,kind=BLASInt)
+  ldc = int(ldc_,kind=BLASInt)
+  call dsyrk(uplo,trans,n,k,alpha,a,lda,beta,c,ldc)
+# else
+  call dsyrk(uplo,trans,n_,k_,alpha,a,lda_,beta,c,ldc_)
+# endif
+end subroutine dsyrk_
 
 function dznrm2_(n_,x,incx_)
   real(kind=BLASR8) :: dznrm2_

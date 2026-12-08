@@ -14,13 +14,27 @@
 
 !#define _DEBUGPRINT_
 ! The ASTA triplet operator T_pq = a+_pa a_qa - a+_pb a_qb: matrix
-! elements, split-graph coupling tables, T_pq|Psi>, determinant references.
-! (Default public, as SGUGA_Core; the interface is the module SGUGA.)
+! elements, split-graph coupling tables, T_pq|Psi>, determinant references;
+! the doublet operator a~_p|Psi> between the heads of one graph (SG_ap_Psi).
+! (The interface is the module SGUGA.)
 module SGUGA_Triplet
 
-use SGUGA_Core
+use SGUGA_Core, only: ASTA_Free, ASTA_Head, ASTA_Head_T, ASTA_Idx, ASTA_iState, ASTA_Key, ASTA_Mid, ASTA_Off, ASTA_OpA, ASTA_OpE, &
+                      ASTA_Open_D, ASTA_OpT, ASTA_Steps, ASTA_Tail, ASTA_Top_T, ASTA_Weight_T, CIS, CIStruct, IBVPT, IC1, IC2, &
+                      iSegTHeadBeg, iSegTHeadEnd, iSegTTopBeg, iSegTTopEnd, iSegTWBeg, iSegTWEnd, ITVPT, SG_CSF_StepVec, Sgn, SGS, &
+                      SGStruct, Sort_Keys, TRP_Cap, TRP_Free, TRP_Half, TRP_HW_ID, TRP_HW_K, TRP_HW_n, TRP_HW_SY, TRP_IL, TRP_IR, &
+                      TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, Walk_B
+use CSF_Graph, only: CSFG_BTab, CSFG_nPack
+use Symmetry_Info, only: Mul
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One
+use Definitions, only: wp, iwp, u6
 
 implicit none
+private
+
+public :: ASTA_MatEl, CSF_Det_Expand, Det_Ann_MatEl, Det_MatEl, SG_ap_Psi, SG_MatEl_Tpq, SG_Same_Graph, SG_Tpq_Psi, &
+          SG_Tpq_Psi_Ref, SG_Xpq_Psi, Table_MatEl_T
 
 contains
 
@@ -28,10 +42,10 @@ contains
 !> (Triplet = .true.) of the CSFs with step vectors SI (bra) and SJ (ket)
 !> of the same graph, as the product of ASTA segment values.
 pure function ASTA_MatEl(nLev,SI,SJ,p,q,Triplet) result(V)
+  real(kind=wp) :: V
   integer(kind=iwp), intent(in) :: nLev, SI(nLev), SJ(nLev), p, q
   logical(kind=iwp), intent(in) :: Triplet
-  real(kind=wp) :: V
-  integer(kind=iwp) :: U(nLev), T(nLev), BU(0:nLev), BT(0:nLev), i, j, k
+  integer(kind=iwp) :: BT(0:nLev), BU(0:nLev), i, j, k, T(nLev), U(nLev)
   if (p <= q) then
     U(:) = SI(:)
     T(:) = SJ(:)
@@ -86,9 +100,9 @@ end function ASTA_MatEl
 !> <I|E_pq|J> or <I|T_pq|J> (Triplet) for CSF I of symmetry ISYI and J of
 !> symmetry ISYJ of state iState (ASTA walk product).
 function SG_MatEl_Tpq(iState,ISYI,I,ISYJ,J,p,q,Triplet) result(V)
+  real(kind=wp) :: V
   integer(kind=iwp), intent(in) :: iState, ISYI, I, ISYJ, J, p, q
   logical(kind=iwp), intent(in) :: Triplet
-  real(kind=wp) :: V
   integer(kind=iwp), allocatable :: SI(:), SJ(:)
   V = Zero
   if (Mul(Mul(SGS(iState)%ISm(p),SGS(iState)%ISm(q)),ISYJ) /= ISYI) return
@@ -113,10 +127,10 @@ subroutine CSF_Det_Expand(nLev,Step,nDet,DA,DB,DC)
   integer(kind=iwp), intent(out) :: nDet
   integer(kind=iwp), allocatable, intent(out) :: DA(:), DB(:)
   real(kind=wp), allocatable, intent(out) :: DC(:)
-  integer(kind=iwp) :: B(0:nLev), k, n, m, iT, nMax, s2, m2n
+  integer(kind=iwp) :: B(0:nLev), iT, k, m, m2n, n, nMax, s2
+  real(kind=wp) :: c
   integer(kind=iwp), allocatable :: M2(:), NA(:), NB(:), NM(:)
   real(kind=wp), allocatable :: NC(:)
-  real(kind=wp) :: c
   call Walk_B(nLev,Step,B)
   nMax = 2**count((Step(:) == 1) .or. (Step(:) == 2))
   call mma_allocate(DA,nMax,Label='DA')
@@ -191,10 +205,10 @@ end subroutine CSF_Det_Expand
 !> and J (CSF_Det_Expand, canonical operator order); sb = 1 for E_pq, -1
 !> for T_pq.
 pure function Det_MatEl(nI,AI,BI,CI,nJ,AJ,BJ,CJ,p,q,sb) result(V)
+  real(kind=wp) :: V
   integer(kind=iwp), intent(in) :: nI, AI(nI), BI(nI), nJ, AJ(nJ), BJ(nJ), p, q
   real(kind=wp), intent(in) :: CI(nI), CJ(nJ), sb
-  real(kind=wp) :: V
-  integer(kind=iwp) :: iJ, iI, iSpin, a, bb, nLeft
+  integer(kind=iwp) :: a, bb, iI, iJ, iSpin, nLeft
   real(kind=wp) :: w
   V = Zero
   do iJ=1,nJ
@@ -232,6 +246,39 @@ pure function Det_MatEl(nI,AI,BI,CI,nJ,AJ,BJ,CJ,p,q,sb) result(V)
   end do
 end function Det_MatEl
 
+!> <I|a~_{p,q}|J> from the determinant expansions of I (one electron less)
+!> and J (CSF_Det_Expand, canonical operator order), q2 = 2q: a~_{p,+1/2} =
+!> a_{p beta}, a~_{p,-1/2} = -a_{p alpha}.
+pure function Det_Ann_MatEl(nI,AI,BI,CI,nJ,AJ,BJ,CJ,p,q2) result(V)
+  integer(kind=iwp), intent(in) :: nI, AI(nI), BI(nI), nJ, AJ(nJ), BJ(nJ), p, q2
+  real(kind=wp), intent(in) :: CI(nI), CJ(nJ)
+  real(kind=wp) :: V
+  integer(kind=iwp) :: a, bb, iI, iJ, nLeft
+  real(kind=wp) :: w
+  V = Zero
+  do iJ=1,nJ
+    a = AJ(iJ)
+    bb = BJ(iJ)
+    ! the operators left of a_{p sigma}: all of the levels above p, and for
+    ! alpha also the beta of level p
+    nLeft = popcnt(ishft(a,-p))+popcnt(ishft(bb,-p))
+    if (q2 == 1) then
+      if (.not. btest(bb,p-1)) cycle
+      bb = ibclr(bb,p-1)
+      w = CJ(iJ)
+    else
+      if (.not. btest(a,p-1)) cycle
+      if (btest(bb,p-1)) nLeft = nLeft+1
+      a = ibclr(a,p-1)
+      w = -CJ(iJ)
+    end if
+    if (mod(nLeft,2) == 1) w = -w
+    do iI=1,nI
+      if ((AI(iI) == a) .and. (BI(iI) == bb)) V = V+CI(iI)*w
+    end do
+  end do
+end function Det_Ann_MatEl
+
 !> <I|T_pq|J> from the tabulated segments (catalog ITVPT/IC1/IC2, ISGM,
 !> VSGM, IVR of MKSEG), walking both CSFs down from the graph head: the
 !> left (bra of the raising operator) and right (ket) vertices at the top
@@ -239,11 +286,11 @@ end function Det_MatEl
 !> identifies its type; the segment must connect the actual vertices. For
 !> the verification of the triplet catalog against ASTA_MatEl.
 function Table_MatEl_T(SGS,CIS,SI,SJ,p,q) result(V)
+  real(kind=wp) :: V
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   integer(kind=iwp), intent(in) :: SI(SGS%nLev), SJ(SGS%nLev), p, q
-  real(kind=wp) :: V
-  integer(kind=iwp) :: U(SGS%nLev), T(SGS%nLev), i, j, k, vL, vR, db, iCls, iBeg, iEnd, ISGT, kS, vRB
+  integer(kind=iwp) :: db, i, iBeg, iCls, iEnd, ISGT, j, k, kS, T(SGS%nLev), U(SGS%nLev), vL, vR, vRB
   if (p <= q) then
     U(:) = SI(:)
     T(:) = SJ(:)
@@ -265,7 +312,7 @@ function Table_MatEl_T(SGS,CIS,SI,SJ,p,q) result(V)
       iBeg = iSegTTopBeg
       iEnd = iSegTTopEnd
       iCls = 4+merge(1,0,db == -2)+merge(2,0,db == 2)
-      if (abs(db) /= 2 .and. (db /= 0)) iCls = -1
+      if ((abs(db) /= 2) .and. (db /= 0)) iCls = -1
     else if (k == j) then
       if (i == j) then
         iBeg = iSegTWBeg
@@ -275,7 +322,7 @@ function Table_MatEl_T(SGS,CIS,SI,SJ,p,q) result(V)
         iEnd = iSegTHeadEnd
       end if
       iCls = 4+merge(1,0,db == -2)+merge(2,0,db == 2)
-      if (abs(db) /= 2 .and. (db /= 0)) iCls = -1
+      if ((abs(db) /= 2) .and. (db /= 0)) iCls = -1
     else if (k > i) then
       ! intermediate segments (singlet)
       iBeg = 9
@@ -337,7 +384,7 @@ end function Table_MatEl_T
 !> lookup of a walk; built on first use, freed by ASTA_Free (SG_Free).
 subroutine ASTA_Setup(iState)
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: ISY, I, k, n, nTot
+  integer(kind=iwp) :: I, ISY, k, n, nTot
   integer(kind=iwp), allocatable :: Ord(:)
   if (allocated(ASTA_Steps) .and. (ASTA_iState == iState)) return
   call ASTA_Free()
@@ -373,8 +420,8 @@ end subroutine ASTA_Setup
 
 !> A step vector packed into one integer, 2 bits per level (level 1 lowest).
 pure function Walk_Key(nLev,Step) result(Key)
-  integer(kind=iwp), intent(in) :: nLev, Step(nLev)
   integer(kind=iwp) :: Key
+  integer(kind=iwp), intent(in) :: nLev, Step(nLev)
   integer(kind=iwp) :: k
   Key = 0
   do k=nLev,1,-1
@@ -384,9 +431,9 @@ end function Walk_Key
 
 !> The CSF of symmetry ISY with the packed step vector Key (0 if none).
 function ASTA_Find(ISY,n,Key) result(I)
-  integer(kind=iwp), intent(in) :: ISY, n, Key
   integer(kind=iwp) :: I
-  integer(kind=iwp) :: iLo, iHi, iMid
+  integer(kind=iwp), intent(in) :: ISY, n, Key
+  integer(kind=iwp) :: iHi, iLo, iMid
   I = 0
   iLo = 1
   iHi = n
@@ -414,32 +461,98 @@ subroutine SG_Xpq_Psi(iState,p,q,X,ISYCI,CI,Sigma,Triplet)
   real(kind=wp), intent(in) :: X, CI(*)
   real(kind=wp), intent(inout) :: Sigma(*)
   logical(kind=iwp), intent(in) :: Triplet
-  integer(kind=iwp) :: ISYS, J, nLev, i_, j_
-  integer(kind=iwp), allocatable :: P_(:), BF(:), BP(:)
-  logical(kind=iwp) :: FixedIsKet
-  call ASTA_Setup(iState)
-  nLev = SGS(iState)%nLev
-  ISYS = Mul(Mul(SGS(iState)%ISm(p),SGS(iState)%ISm(q)),ISYCI)
-  if ((CIS(iState)%NCSF(ISYCI) == 0) .or. (CIS(iState)%NCSF(ISYS) == 0)) return
+  integer(kind=iwp) :: OpK
+  OpK = ASTA_OpE
+  if (Triplet) OpK = ASTA_OpT
   ! raising (p < q): the fixed walk J is the ket of the raising operator;
   ! lowering: <I|X_pq|J> = <J|X_qp|I>, J is its bra
-  FixedIsKet = (p <= q)
-  i_ = min(p,q)
-  j_ = max(p,q)
+  call ASTA_Apply(iState,iState,min(p,q),max(p,q),p <= q,OpK,X,ISYCI,Mul(Mul(SGS(iState)%ISm(p),SGS(iState)%ISm(q)),ISYCI),CI, &
+                  Sigma)
+end subroutine SG_Xpq_Psi
+
+!> Sigma = Sigma + X a~_{p,q} CI (Dagger = .false.) or + X (a~_{p,q})^+ CI
+!> (Dagger = .true.): the doublet (rank-1/2) operator between states of one
+!> graph with several heads (SG_Init_Group), a~_{p,+1/2} = a_{p beta},
+!> a~_{p,-1/2} = -a_{p alpha}. The elements are <S' S'| a~_{p,q} |S S>,
+!> q = S' - S = +-1/2, of the state with one electron less (S') and the
+!> state with one more (S), each at M = its S (Wigner-Eckart for the other
+!> components). The convention a~_{p,-1/2} = -a_{p alpha} with M = S fixes
+!> the phase of every element; Det_Ann_MatEl is the determinant reference.
+!> Without Dagger CI belongs to iStateCI (N electrons) and Sigma
+!> to iStateS (N-1), with Dagger CI to iStateCI (N-1) and Sigma to iStateS
+!> (N). Sigma has the symmetry Gamma(p) x ISYCI. The partner walks of each CSF
+!> are generated level by level (ASTA_Gen): identical below p, the opening
+!> segment ASTA_Open_D at p, loop-interior segments ASTA_Mid above p, up to
+!> the head of the other state.
+subroutine SG_ap_Psi(iStateCI,iStateS,p,X,ISYCI,CI,Sigma,Dagger)
+  integer(kind=iwp), intent(in) :: iStateCI, iStateS, p, ISYCI
+  real(kind=wp), intent(in) :: X, CI(*)
+  real(kind=wp), intent(inout) :: Sigma(*)
+  logical(kind=iwp), intent(in) :: Dagger
+  integer(kind=iwp) :: dN
+  if (.not. SG_Same_Graph(iStateCI,iStateS)) then
+    write(u6,*) 'SG_ap_Psi: the states do not share one graph',iStateCI,iStateS
+    call Abend()
+  end if
+  dN = -1
+  if (Dagger) dN = 1
+  if ((SGS(iStateS)%nActEl /= SGS(iStateCI)%nActEl+dN) .or. (abs(SGS(iStateS)%iSpin-SGS(iStateCI)%iSpin) /= 1)) then
+    write(u6,*) 'SG_ap_Psi: the states are not N, S and N-1, S+-1/2',iStateCI,iStateS
+    call Abend()
+  end if
+  ! a~: the fixed walk is the ket (N electrons); its adjoint: the bra
+  call ASTA_Apply(iStateCI,iStateS,p,p,.not. Dagger,ASTA_OpA,X,ISYCI,Mul(SGS(iStateCI)%ISm(p),ISYCI),CI,Sigma)
+end subroutine SG_ap_Psi
+
+!> The states iA and iB are walks of one graph: the same heads, levels,
+!> symmetries and vertices (built by SG_Init_Light with the same heads).
+function SG_Same_Graph(iA,iB) result(Same)
+  integer(kind=iwp), intent(in) :: iA, iB
+  logical(kind=iwp) :: Same
+  Same = .false.
+  if ((SGS(iA)%nHead /= SGS(iB)%nHead) .or. (SGS(iA)%nLev /= SGS(iB)%nLev) .or. (SGS(iA)%nVert /= SGS(iB)%nVert) .or. &
+      (SGS(iA)%MidLev /= SGS(iB)%MidLev) .or. (SGS(iA)%nSym /= SGS(iB)%nSym)) return
+  if (any(SGS(iA)%ISm(:) /= SGS(iB)%ISm(:))) return
+  if (any(SGS(iA)%DRT(:,:) /= SGS(iB)%DRT(:,:))) return
+  Same = .true.
+end function SG_Same_Graph
+
+!> Sigma(state iStateP) += X * Op CI(state iStateF), Op of kind OpK
+!> between the levels i <= j, by the generation of the partner walks of
+!> every CSF of the fixed state (FixedIsKet: the fixed walk is the ket of
+!> the raising operator, or of a~), located among the CSFs of symmetry ISYS
+!> of iStateP by their packed step vectors.
+subroutine ASTA_Apply(iStateF,iStateP,i,j,FixedIsKet,OpK,X,ISYCI,ISYS,CI,Sigma)
+  integer(kind=iwp), intent(in) :: iStateF, iStateP, i, j, OpK, ISYCI, ISYS
+  logical(kind=iwp), intent(in) :: FixedIsKet
+  real(kind=wp), intent(in) :: X, CI(*)
+  real(kind=wp), intent(inout) :: Sigma(*)
+  integer(kind=iwp) :: J_, nLev
+  integer(kind=iwp), allocatable :: BF(:), BP(:), F(:), P_(:)
+  call ASTA_Setup(iStateP)
+  nLev = SGS(iStateF)%nLev
+  if ((CIS(iStateF)%NCSF(ISYCI) == 0) .or. (CIS(iStateP)%NCSF(ISYS) == 0)) return
+  call mma_allocate(F,nLev,Label='ASTA_F')
   call mma_allocate(P_,nLev,Label='ASTA_P')
   call mma_allocate(BF,[0,nLev],Label='ASTA_BF')
   call mma_allocate(BP,[0,nLev],Label='ASTA_BP')
-  do J=1,CIS(iState)%NCSF(ISYCI)
-    if (CI(J) == Zero) cycle
-    call Walk_B(nLev,ASTA_Steps(:,ASTA_Off(ISYCI)+J),BF)
+  do J_=1,CIS(iStateF)%NCSF(ISYCI)
+    if (CI(J_) == Zero) cycle
+    if (iStateF == iStateP) then
+      F(:) = ASTA_Steps(:,ASTA_Off(ISYCI)+J_)
+    else
+      call SG_CSF_StepVec(SGS(iStateF),CIS(iStateF),ISYCI,J_,F)
+    end if
+    call Walk_B(nLev,F,BF)
     BP(0) = 0
-    call ASTA_Gen(SGS(iState),1,SGS(iState)%nVert,One,nLev,ASTA_Steps(:,ASTA_Off(ISYCI)+J),BF,P_,BP,i_,j_,FixedIsKet, &
-                  Triplet,ISYS,CIS(iState)%NCSF(ISYS),X*CI(J),Sigma)
+    call ASTA_Gen(SGS(iStateP),1,SGS(iStateP)%nVert,One,nLev,F,BF,P_,BP,i,j,FixedIsKet,OpK,SGS(iStateP)%IHead,ISYS, &
+                  CIS(iStateP)%NCSF(ISYS),X*CI(J_),Sigma)
   end do
+  call mma_deallocate(F)
   call mma_deallocate(P_)
   call mma_deallocate(BF)
   call mma_deallocate(BP)
-end subroutine SG_Xpq_Psi
+end subroutine ASTA_Apply
 
 !> Sigma = Sigma + X T_pq CI (T_pq = a+_pa a_qa - a+_pb a_qb), see SG_Xpq_Psi:
 !> the reference of SG_Tpq_Psi (the split-graph tables).
@@ -474,8 +587,8 @@ end subroutine SG_Tpq_Psi_Ref
 !> The tables of state iState.
 subroutine TRP_Setup(iState)
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: IV, ICls, IVR_, n
-  integer(kind=iwp), allocatable :: Ord(:), K2(:,:)
+  integer(kind=iwp) :: ICls, IV, IVR_, n
+  integer(kind=iwp), allocatable :: K2(:,:), Ord(:)
   if (allocated(TRP_Key) .and. (TRP_iState == iState)) return
   call TRP_Free()
   TRP_iState = iState
@@ -561,9 +674,9 @@ end subroutine TRP_Permute
 subroutine TRP_Push(Key,IL,IR,SYL,SYR,MVR,V)
   integer(kind=iwp), intent(in) :: Key, IL, IR, SYL, SYR, MVR
   real(kind=wp), intent(in) :: V
-  integer(kind=iwp), allocatable :: K(:), A(:), B(:), C(:), D(:), E(:)
-  real(kind=wp), allocatable :: R(:)
   integer(kind=iwp) :: n
+  integer(kind=iwp), allocatable :: A(:), B(:), C(:), D(:), E(:), K(:)
+  real(kind=wp), allocatable :: R(:)
   if (TRP_n == TRP_Cap) then
     n = TRP_n
     call mma_allocate(K,n,Label='TRP_t1')
@@ -616,8 +729,8 @@ end subroutine TRP_Push
 
 !> Sort key of a tuple: category (type 1-5, class, i, j) and left midvertex.
 pure function TRP_Cat(nLev,nMidV,iType,iCls,i,j,MV) result(Key)
-  integer(kind=iwp), intent(in) :: nLev, nMidV, iType, iCls, i, j, MV
   integer(kind=iwp) :: Key
+  integer(kind=iwp), intent(in) :: nLev, nMidV, iType, iCls, i, j, MV
   Key = ((((iType*8+iCls)*(nLev+1)+i)*(nLev+1)+j)*(nMidV+1))+MV
 end function TRP_Cat
 
@@ -626,8 +739,8 @@ end function TRP_Cat
 !> and index of the walk in its (symmetry, MV) block.
 subroutine TRP_HW_Setup(iState)
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: iHalf, ISY, MV, w, n, k, iLev, lev0, nL, IOW0, IPSHFT, IC, Key
-  integer(kind=iwp), allocatable :: Ord(:), KT(:,:), ST(:), IT(:)
+  integer(kind=iwp) :: IC, iHalf, iLev, IOW0, IPSHFT, ISY, k, Key, lev0, MV, n, nL, w
+  integer(kind=iwp), allocatable :: IT(:), KT(:,:), Ord(:), ST(:)
   n = 0
   do iHalf=1,2
     n = n+sum(CIS(iState)%NOW(iHalf,1:SGS(iState)%nSym,1:CIS(iState)%nMidV))
@@ -688,7 +801,7 @@ end subroutine TRP_HW_Setup
 subroutine TRP_HW_Find(iHalf,MV,Key,ISY,ID)
   integer(kind=iwp), intent(in) :: iHalf, MV, Key
   integer(kind=iwp), intent(out) :: ISY, ID
-  integer(kind=iwp) :: iLo, iHi, iMid, c
+  integer(kind=iwp) :: c, iHi, iLo, iMid
   ISY = 0
   ID = 0
   iLo = 1
@@ -718,7 +831,7 @@ end subroutine TRP_HW_Find
 recursive subroutine TRP_Gen(iState,k,vL,vR,iCls,iPhase,i,j,V)
   integer(kind=iwp), intent(in) :: iState, k, vL, vR, iCls, iPhase, i, j
   real(kind=wp), intent(in) :: V
-  integer(kind=iwp) :: kBot, ISGT, iSet, iBeg, iEnd, vLB, vRB, nPh, ni, nj
+  integer(kind=iwp) :: iBeg, iEnd, iSet, ISGT, kBot, ni, nj, nPh, vLB, vRB
   kBot = merge(SGS(iState)%MidLev+1,1,TRP_Half == 1)
   if (k < kBot) then
     call TRP_Leaf(iState,vL,vR,iCls,iPhase,i,j,V)
@@ -779,7 +892,7 @@ end subroutine TRP_Gen
 subroutine TRP_Leaf(iState,vL,vR,iCls,iPhase,i,j,V)
   integer(kind=iwp), intent(in) :: iState, vL, vR, iCls, iPhase, i, j
   real(kind=wp), intent(in) :: V
-  integer(kind=iwp) :: KeyL, KeyR, k, k1, k2, MVL, MVR, SYL, SYR, IL, IR, iType, nLev, nMidV
+  integer(kind=iwp) :: IL, IR, iType, k, k1, k2, KeyL, KeyR, MVL, MVR, nLev, nMidV, SYL, SYR
   nLev = SGS(iState)%nLev
   nMidV = CIS(iState)%nMidV
   if (TRP_Half == 1) then
@@ -842,7 +955,7 @@ subroutine TRP_Leaf(iState,vL,vR,iCls,iPhase,i,j,V)
     case default
       k = TRP_Cat(nLev,nMidV,5,TRP_Start,i,0,MVL)
   end select
-  if (iType == 1 .and. iCls < 4) return
+  if ((iType == 1) .and. (iCls < 4)) return
   call TRP_Push(k,IL,IR,SYL,SYR,MVR,V)
 end subroutine TRP_Leaf
 
@@ -850,7 +963,7 @@ end subroutine TRP_Leaf
 subroutine TRP_Range(Key,iFirst,nT)
   integer(kind=iwp), intent(in) :: Key
   integer(kind=iwp), intent(out) :: iFirst, nT
-  integer(kind=iwp) :: iLo, iHi, iMid
+  integer(kind=iwp) :: iHi, iLo, iMid
   iLo = 1
   iHi = TRP_n+1
   do while (iLo < iHi)
@@ -878,7 +991,7 @@ subroutine SG_Tpq_Psi(iState,p,q,X,ISYCI,CI,Sigma)
   integer(kind=iwp), intent(in) :: iState, p, q, ISYCI
   real(kind=wp), intent(in) :: X, CI(*)
   real(kind=wp), intent(inout) :: Sigma(*)
-  integer(kind=iwp) :: i, j, nLev, nMidV, MidLev, MV, iCls, iU, nU, iL, nL, kU, kL, ISYD, w, nW
+  integer(kind=iwp) :: i, iCls, iL, ISYD, iU, j, kL, kU, MidLev, MV, nL, nLev, nMidV, nU, nW, w
   logical(kind=iwp) :: Raise
   call TRP_Setup(iState)
   nLev = SGS(iState)%nLev
@@ -936,7 +1049,7 @@ subroutine TRP_Add(iState,Raise,ISYCI,X,CI,Sigma,MV,MVR_,SUL,IUL,SDL,IDL,SUR,IUR
   logical(kind=iwp), intent(in) :: Raise
   real(kind=wp), intent(in) :: X, CI(*), V
   real(kind=wp), intent(inout) :: Sigma(*)
-  integer(kind=iwp) :: ISYL, ISYR, IL_, IR_
+  integer(kind=iwp) :: IL_, IR_, ISYL, ISYR
   ISYL = Mul(SUL,SDL)
   ISYR = Mul(SUR,SDR)
   if (Raise) then
@@ -953,21 +1066,26 @@ subroutine TRP_Add(iState,Raise,ISYCI,X,CI,Sigma,MV,MVR_,SUL,IUL,SDL,IDL,SUR,IUR
   end if
 end subroutine TRP_Add
 
-!> One level k of the generation of the partner walks of SG_Xpq_Psi: the
+!> One level k of the generation of the partner walks of ASTA_Apply: the
 !> partner steps P(1:k-1) and their b values BP(0:k-1) are set, the walk is
 !> at vertex iVert (level k-1), with the product V of the segment values so
-!> far. F/BF: the fixed walk. At the graph head Sigma(I) += Y*V.
-recursive subroutine ASTA_Gen(SGS,k,iVert,V,nLev,F,BF,P,BP,i,j,FixedIsKet,Triplet,ISYS,nS,Y,Sigma)
+!> far. F/BF: the fixed walk. OpK: the operator (ASTA_OpE, ASTA_OpT,
+!> ASTA_OpA). At the head iHeadP of the partner state Sigma(I) += Y*V.
+recursive subroutine ASTA_Gen(SGS,k,iVert,V,nLev,F,BF,P,BP,i,j,FixedIsKet,OpK,iHeadP,ISYS,nS,Y,Sigma)
   type(SGStruct), intent(in) :: SGS
-  integer(kind=iwp), intent(in) :: k, iVert, nLev, F(nLev), BF(0:nLev), i, j, ISYS, nS
+  integer(kind=iwp), intent(in) :: k, iVert, nLev, F(nLev), BF(0:nLev), i, j, OpK, iHeadP, ISYS, nS
   real(kind=wp), intent(in) :: V, Y
   integer(kind=iwp), intent(inout) :: P(nLev), BP(0:nLev)
-  logical(kind=iwp), intent(in) :: FixedIsKet, Triplet
+  logical(kind=iwp), intent(in) :: FixedIsKet
   real(kind=wp), intent(inout) :: Sigma(*)
-  integer(kind=iwp) :: s, iV, u, t, bU, bT, I_
+  integer(kind=iwp) :: bT, bU, I_, iV, s, t, u
   real(kind=wp) :: W
+  logical(kind=iwp) :: Triplet
+  Triplet = (OpK == ASTA_OpT)
   if (k > nLev) then
-    if (BP(nLev) /= BF(nLev)) return
+    ! the partner walk must end at the head of its state (one head: b of
+    ! the partner = b of the fixed walk)
+    if (iVert /= iHeadP) return
     I_ = ASTA_Find(ISYS,nS,Walk_Key(nLev,P))
     if (I_ == 0) then
       write(u6,*) 'ASTA_Gen: generated walk not found in symmetry',ISYS
@@ -978,7 +1096,7 @@ recursive subroutine ASTA_Gen(SGS,k,iVert,V,nLev,F,BF,P,BP,i,j,FixedIsKet,Triple
   end if
   do s=0,3
     if ((k < i) .and. (s /= F(k))) cycle
-    if ((.not. Triplet) .and. (k > j) .and. (s /= F(k))) cycle
+    if ((OpK == ASTA_OpE) .and. (k > j) .and. (s /= F(k))) cycle
     iV = SGS%Up(iVert,s)
     if (iV == 0) cycle
     P(k) = s
@@ -1003,6 +1121,13 @@ recursive subroutine ASTA_Gen(SGS,k,iVert,V,nLev,F,BF,P,BP,i,j,FixedIsKet,Triple
     end if
     if (k < i) then
       W = One
+    else if (OpK == ASTA_OpA) then
+      ! doublet: opening segment at p = i, loop interior above
+      if (k == i) then
+        W = ASTA_Open_D(u,t,bT)
+      else
+        W = ASTA_Mid(u,t,bT-bU,bT)
+      end if
     else if (k == i) then
       if (i == j) then
         if (Triplet) then
@@ -1031,7 +1156,7 @@ recursive subroutine ASTA_Gen(SGS,k,iVert,V,nLev,F,BF,P,BP,i,j,FixedIsKet,Triple
       W = One
     end if
     if (W == Zero) cycle
-    call ASTA_Gen(SGS,k+1,iV,V*W,nLev,F,BF,P,BP,i,j,FixedIsKet,Triplet,ISYS,nS,Y,Sigma)
+    call ASTA_Gen(SGS,k+1,iV,V*W,nLev,F,BF,P,BP,i,j,FixedIsKet,OpK,iHeadP,ISYS,nS,Y,Sigma)
   end do
 end subroutine ASTA_Gen
 

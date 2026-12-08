@@ -16,6 +16,7 @@
 
 module CI_solver_util
 
+use Index_Functions, only: iTri, nTri_Elem, nTri_Elem_Rev
 use Para_Info, only: MyRank
 use linalg_mod, only: verify_
 use rasscf_global, only: nAc, nAcPar, nAcpr2, nroots
@@ -33,7 +34,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: wait_and_read, RDM_to_runfile, rdm_from_runfile, cleanMat, write_RDM
+public :: cleanMat, rdm_from_runfile, RDM_to_runfile, wait_and_read, write_RDM
 
 #ifdef _MOLCAS_MPP_
 integer(kind=MPIInt) :: error
@@ -56,8 +57,8 @@ subroutine wait_and_read(filename,energy)
 
   character(len=*), intent(in) :: filename
   real(kind=wp), intent(out) :: energy(nroots)
-  logical(kind=iwp) :: newcycle_found
   integer(kind=iwp) :: i, LuNewC
+  logical(kind=iwp) :: newcycle_found
 
   newcycle_found = .false.
   do while (.not. newcycle_found)
@@ -152,7 +153,6 @@ subroutine CleanMat(MAT)
   ! DMAT will be destroyed and replaced with a positive semi-definite one.
   ! N-representability will be preserved.
 
-  use Index_Functions, only: iTri, nTri_Elem
   use Constants, only: Zero, One, Two
 
   real(kind=wp), intent(inout) :: MAT(NacPar)
@@ -183,11 +183,11 @@ subroutine CleanMat(MAT)
   call JACOB(MAT_copy,EVC,NAC,NAC)
 
 # ifdef _DEBUGPRINT_
-  write(u6,*) 'eigenvalues: '
+  write(u6,*) 'eigenvalues:'
   do i=1,nac
     write(u6,*) MAT_copy(nTri_Elem(I))
   end do
-  write(u6,*) 'eigenvectors: '
+  write(u6,*) 'eigenvectors:'
   do i=1,nac
     write(u6,*) (EVC(i*NAC+j),j=0,NAC)
   end do
@@ -243,13 +243,9 @@ subroutine CleanMat(MAT)
   call mma_deallocate(EVC)
   !***************** Exit ****************
 
-  return
-
 end subroutine cleanMat
 
 subroutine write_RDM(RDM,i_unit)
-
-  use Index_Functions, only: nTri_Elem_Rev
 
   real(kind=wp), intent(in) :: RDM(:)
   integer(kind=iwp), intent(in) :: i_unit

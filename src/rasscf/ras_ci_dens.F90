@@ -15,7 +15,8 @@
 !> the layouts of RASSCF.
 module RAS_CI_Dens
 
-use CI_Lib, only: CI_Lib_Dens, CI_Lib_Level_Map
+use CI_Lib_Core, only: CI_Lib_Level_Map
+use CI_Lib, only: CI_Lib_Dens
 use CI_Lib_Info, only: CI_Lib_Space
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -37,10 +38,10 @@ subroutine RAS_PDMs(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
   integer(kind=iwp), intent(in) :: nCIVEC, nD, nP
   real(kind=wp), intent(in) :: CIVEC(nCIVEC)
   real(kind=wp), intent(out), optional :: D(:), SD(:), P(:), PA(:)
-  ! the CI state of RASSCF
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp) :: I12, LSM, NACPAR, NACPR2
   real(kind=wp), allocatable :: D_loc(:), R2(:), SD_loc(:)
+  ! the CI state of RASSCF
+  integer(kind=iwp), parameter :: iState = 1
 
   LSM = CI_Lib_Space(iState)%STSym
   ! the packed active pairs and pairs of pairs
@@ -80,11 +81,11 @@ subroutine RAS_T1DM(Bra_Vec,Ket_Vec,nVec,T1DM,nT1DM,T1SDM)
   real(kind=wp), intent(in) :: Bra_Vec(nVec), Ket_Vec(nVec)
   real(kind=wp), intent(out) :: T1DM(nT1DM)
   real(kind=wp), optional, intent(out) :: T1SDM(nT1DM)
-  ! the CI state of RASSCF
-  integer(kind=iwp), parameter :: iState = 1
   integer(kind=iwp) :: LSM, NAC
   integer(kind=iwp), allocatable :: L2O(:)
   real(kind=wp), allocatable :: R1(:), R2(:)
+  ! the CI state of RASSCF
+  integer(kind=iwp), parameter :: iState = 1
 
   LSM = CI_Lib_Space(iState)%STSym
   NAC = CI_Lib_Space(iState)%nLev

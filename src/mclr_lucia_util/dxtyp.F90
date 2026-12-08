@@ -73,6 +73,4 @@ do IDX=1,NDXTP
 end do
 #endif
 
-return
-
 end subroutine DXTYP

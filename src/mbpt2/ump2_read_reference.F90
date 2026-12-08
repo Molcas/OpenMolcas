@@ -13,7 +13,6 @@
 
 subroutine UMP2_Read_Reference(ierr,Message)
 
-use MBPT2_Global, only: MBPT2_All_Finite
 use UMP2_Global, only: CAlpha, CBeta, EOrbA, EOrbB, ESCF, nBas, nOccA, nOccB, nOrb, nSym, ReferenceMethod, UMP2_Clean
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp
@@ -21,8 +20,7 @@ use Definitions, only: wp, iwp
 implicit none
 integer(kind=iwp), intent(out) :: ierr
 character(len=*), intent(out) :: Message
-integer(kind=iwp) :: nCoeff, nFrozenSCF, nFull
-logical(kind=iwp) :: Found
+integer(kind=iwp) :: nBasA(1), nCoeff, nFroA(1), nIshA(1), nIshB(1), nOrbA(1)
 real(kind=wp), allocatable :: Buffer(:)
 
 ierr = 0
@@ -43,12 +41,6 @@ if (ReferenceMethod(1:7) /= 'UHF-SCF') then
   return
 end if
 
-call Qpg_iScalar('nSym',Found)
-if (.not. Found) then
-  call Fail('Missing RUNFILE integer scalar: nSym')
-  return
-end if
-
 call Get_iScalar('nSym',nSym)
 
 if (nSym /= 1) then
@@ -56,173 +48,75 @@ if (nSym /= 1) then
   return
 end if
 
-call ReadCount('nBas',nBas)
-if (ierr /= 0) return
-
-call ReadCount('nOrb',nOrb)
-if (ierr /= 0) return
-
-call ReadCount('nIsh',nOccA)
-if (ierr /= 0) return
+call Get_iArray('nBas',nBasA,1)
+call Get_iArray('nOrb',nOrbA,1)
+call Get_iArray('nIsh',nIshA,1)
 
 ! FinalSCF writes the final beta occupation counts under nIsh_ab.
 
-call ReadCount('nIsh_ab',nOccB)
-if (ierr /= 0) return
-
-call ReadCount('nFro',nFrozenSCF)
-if (ierr /= 0) return
+call Get_iArray('nIsh_ab',nIshB,1)
+call Get_iArray('nFro',nFroA,1)
+nBas = nBasA(1)
+nOrb = nOrbA(1)
+nOccA = nIshA(1)
+nOccB = nIshB(1)
 
 ! As in the existing RdMBPT reader, exclude SCF-frozen orbitals.
 ! Post-SCF correlation freezing is handled separately.
 
-if (nFrozenSCF /= 0) then
+if (nFroA(1) /= 0) then
   call Fail('Orbitals frozen during SCF are not supported.')
-  return
-end if
-
-if ((nBas <= 0) .or. (nOrb <= 0)) then
-  call Fail('Invalid basis or retained-orbital dimension.')
-  return
-end if
-
-if (nOrb > nBas) then
-  call Fail('The retained-orbital count exceeds the basis size.')
-  return
-end if
-
-if ((nOccA < 0) .or. (nOccA > nOrb)) then
-  call Fail('Invalid alpha occupied-orbital count.')
-  return
-end if
-
-if ((nOccB < 0) .or. (nOccB > nOrb)) then
-  call Fail('Invalid beta occupied-orbital count.')
-  return
-end if
-
-! Prevent overflow when forming the full coefficient-record length.
-
-if (nBas > huge(nBas)/nBas) then
-  call Fail('Coefficient-record length exceeds integer capacity.')
-  return
-end if
-
-nCoeff = nBas*nOrb
-nFull = nBas*nBas
-
-call Qpg_dScalar('SCF energy',Found)
-if (.not. Found) then
-  call Fail('Missing RUNFILE scalar: SCF energy')
   return
 end if
 
 call Get_dScalar('SCF energy',ESCF)
 
-if (.not. MBPT2_All_Finite(ESCF)) then
-  call Fail('The SCF energy is not finite.')
-  return
-end if
-
 ! In C1, retained coefficient columns occupy the leading
 ! nBas*nOrb entries. FinalSCF can write an nBas*nBas record.
 
-call ReadRealRecord('SCF orbitals',nCoeff,nFull,Buffer)
-if (ierr /= 0) return
+nCoeff = nBas*nOrb
 
-call mma_allocate(CAlpha,nBas,nOrb,label='UMP2 CAlpha')
+call ReadRealRecord('SCF orbitals',nCoeff,Buffer)
+
+call mma_allocate(CAlpha,nBas,nOrb,Label='UMP2 CAlpha')
 CAlpha(:,:) = reshape(Buffer(1:nCoeff),shape(CAlpha))
 call mma_deallocate(Buffer)
 
-call ReadRealRecord('SCF orbitals_ab',nCoeff,nFull,Buffer)
-if (ierr /= 0) return
+call ReadRealRecord('SCF orbitals_ab',nCoeff,Buffer)
 
-call mma_allocate(CBeta,nBas,nOrb,label='UMP2 CBeta')
+call mma_allocate(CBeta,nBas,nOrb,Label='UMP2 CBeta')
 CBeta(:,:) = reshape(Buffer(1:nCoeff),shape(CBeta))
 call mma_deallocate(Buffer)
 
 ! Orbital-energy records can similarly contain trailing entries.
 ! Only the retained nOrb energies belong to the MO spaces.
 
-call ReadRealRecord('OrbE',nOrb,nBas,Buffer)
-if (ierr /= 0) return
+call ReadRealRecord('OrbE',nOrb,Buffer)
 
-call mma_allocate(EOrbA,nOrb,label='UMP2 EOrbA')
+call mma_allocate(EOrbA,nOrb,Label='UMP2 EOrbA')
 EOrbA(:) = Buffer(1:nOrb)
 call mma_deallocate(Buffer)
 
-call ReadRealRecord('OrbE_ab',nOrb,nBas,Buffer)
-if (ierr /= 0) return
+call ReadRealRecord('OrbE_ab',nOrb,Buffer)
 
-call mma_allocate(EOrbB,nOrb,label='UMP2 EOrbB')
+call mma_allocate(EOrbB,nOrb,Label='UMP2 EOrbB')
 EOrbB(:) = Buffer(1:nOrb)
 call mma_deallocate(Buffer)
 
 contains
 
-subroutine ReadCount(Label,val)
+subroutine ReadRealRecord(Label,nKeep,Values)
 
   character(len=*), intent(in) :: Label
-  integer(kind=iwp), intent(out) :: val
-  integer(kind=iwp) :: nData, Values(8)
-  logical(kind=iwp) :: Exists
-
-  val = 0
-  nData = 0
-  Values(:) = 0
-
-  call Qpg_iArray(Label,Exists,nData)
-
-  if (.not. Exists) then
-    call Fail('Missing RUNFILE integer array: '//trim(Label))
-    return
-  end if
-
-  ! Accept either a C1 record or a padded symmetry array.
-  ! Only the first element applies after the nSym == 1 check.
-
-  if ((nData < 1) .or. (nData > size(Values))) then
-    call Fail('Unexpected RUNFILE array length: '//trim(Label))
-    return
-  end if
-
-  call Get_iArray(Label,Values,nData)
-  val = Values(1)
-
-end subroutine ReadCount
-
-subroutine ReadRealRecord(Label,nKeep,nPadded,Values)
-
-  character(len=*), intent(in) :: Label
-  integer(kind=iwp), intent(in) :: nKeep, nPadded
+  integer(kind=iwp), intent(in) :: nKeep
   real(kind=wp), allocatable, intent(out) :: Values(:)
   integer(kind=iwp) :: nData
   logical(kind=iwp) :: Exists
 
-  nData = 0
   call Qpg_dArray(Label,Exists,nData)
 
-  if (.not. Exists) then
-    call Fail('Missing RUNFILE real array: '//trim(Label))
-    return
-  end if
-
-  if ((nData /= nKeep) .and. (nData /= nPadded)) then
-    call Fail('Unexpected RUNFILE array length: '//trim(Label))
-    return
-  end if
-
-  call mma_allocate(Values,nData,label='UMP2 read buffer')
+  call mma_allocate(Values,max(nData,nKeep),Label='UMP2 read buffer')
   call Get_dArray(Label,Values,nData)
-
-  ! Trailing padding is not part of the retained reference.
-  ! Check only entries that will actually be used.
-
-  if (.not. MBPT2_All_Finite(Values(1:nKeep))) then
-    call mma_deallocate(Values)
-    call Fail('Nonfinite RUNFILE data: '//trim(Label))
-    return
-  end if
 
 end subroutine ReadRealRecord
 

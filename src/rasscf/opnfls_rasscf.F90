@@ -95,9 +95,9 @@ call DaName(LUINTM,'TRAINT')
 call DaName(LuDavid,'TEMP01')
 !---  open the file carrying the hessian update vectors ---------------*
 call DaName(LuQune,'TEMP02')
-!
+
 ! Open file for storage of information on CI-iterations
-!
+
 IterFile = IsFreeUnit(10)
 call molcas_open(IterFile,'CIITER')
 !----------------------------------------------------------------------*

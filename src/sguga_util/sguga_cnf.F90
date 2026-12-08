@@ -15,14 +15,21 @@
 !#define _DEBUGPRINT_
 ! Configuration lists of a split graph and the explicit CI block
 ! (PHPCSF selection, block of H over the selected configurations).
-! (Default public, as SGUGA_Core; the interface is the module SGUGA.)
+! (The interface is the module SGUGA.)
 module SGUGA_Cnf
 
-use SGUGA_Core
-use SGUGA_MatEl
-use SGUGA_Tables
+use Index_Functions, only: iTri, nTri_Elem
+use SGUGA_Core, only: CIS, CSF_Occupation, ME_iState, SG_Level_Ints, SGCnfList, SGS, Sort_Keys, Tri_SG
+use SGUGA_MatEl, only: MatEl_H_Direct
+use SGUGA_Tables, only: SG_MatEl_Init
+use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, One, Two
+use Definitions, only: wp, iwp
 
 implicit none
+private
+
+public :: SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_Occ, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List, SG_Select_Explicit
 
 contains
 
@@ -30,12 +37,11 @@ contains
 !> occupations of their walks (see SGCnfList); independent of any other CI
 !> library. Also sets up the single-CSF matrix elements (SG_MatEl_Init).
 subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, LSM
   type(SGCnfList), intent(inout) :: Cnf
-  integer(kind=iwp), parameter :: nPerWord = (bit_size(0_iwp)-2)/2
-  integer(kind=iwp) :: nC, nL, nW, I, k, iLev, iW
-  integer(kind=iwp), allocatable :: Occ(:), KeyC(:,:), Ord(:)
+  integer(kind=iwp) :: I, iLev, iW, k, nC, nL, nW
+  integer(kind=iwp), allocatable :: KeyC(:,:), Occ(:), Ord(:)
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
 
   call SG_Free_Cnf_List(Cnf)
   call SG_MatEl_Init(iState,LSM)
@@ -54,7 +60,7 @@ subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
     call CSF_Occupation(LSM,I,Occ)
     do iLev=1,nL
       iW = (iLev-1)/nPerWord+1
-      KeyC(iW,I) = KeyC(iW,I)+Occ(iLev)*4_iwp**(iLev-1-(iW-1)*nPerWord)
+      KeyC(iW,I) = KeyC(iW,I)+Occ(iLev)*4**(iLev-1-(iW-1)*nPerWord)
     end do
   end do
   call mma_deallocate(Occ)
@@ -93,7 +99,6 @@ subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
 end subroutine SG_Mk_Cnf_List
 
 subroutine SG_Free_Cnf_List(Cnf)
-  use stdalloc, only: mma_deallocate
   type(SGCnfList), intent(inout) :: Cnf
   call mma_deallocate(Cnf%iOff,safe='*')
   call mma_deallocate(Cnf%iCSF,safe='*')
@@ -106,11 +111,11 @@ subroutine SG_Cnf_Occ(Cnf,k,Occ)
   type(SGCnfList), intent(in) :: Cnf
   integer(kind=iwp), intent(in) :: k
   integer(kind=iwp), intent(out) :: Occ(:)
-  integer(kind=iwp), parameter :: nPerWord = (bit_size(0_iwp)-2)/2
   integer(kind=iwp) :: iLev, iW
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
   do iLev=1,Cnf%nLev
     iW = (iLev-1)/nPerWord+1
-    Occ(iLev) = int(mod(Cnf%Key(iW,k)/4_iwp**(iLev-1-(iW-1)*nPerWord),4_iwp),kind=iwp)
+    Occ(iLev) = int(mod(Cnf%Key(iW,k)/4**(iLev-1-(iW-1)*nPerWord),4),kind=iwp)
   end do
 end subroutine SG_Cnf_Occ
 
@@ -124,16 +129,14 @@ end subroutine SG_Cnf_Occ
 !> IPCSF(1:NPCSF) their CSFs (split-graph indices, configuration by
 !> configuration).
 subroutine SG_Select_Explicit(Cnf,Diag,MxDim,NPCNF,IPCNF,NPCSF,IPCSF)
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: One
   type(SGCnfList), intent(in) :: Cnf
   real(kind=wp), intent(in) :: Diag(*)
   integer(kind=iwp), intent(in) :: MxDim
   integer(kind=iwp), intent(out) :: NPCNF, IPCNF(*), NPCSF, IPCSF(*)
-  real(kind=wp), parameter :: Acc = 1.0e-13_wp
   integer(kind=iwp) :: k, kMin, n
   real(kind=wp) :: XMax, XMin
   real(kind=wp), allocatable :: Key(:)
+  real(kind=wp), parameter :: Acc = 1.0e-13_wp
 
   call mma_allocate(Key,max(1,Cnf%nCnf),Label='Cnf_Key')
   do k=1,Cnf%nCnf
@@ -172,11 +175,10 @@ end subroutine SG_Select_Explicit
 !> of RASSCF (reordered to the levels here). Pairs of configurations more
 !> than a double excitation apart are skipped. Requires SG_MatEl_Init.
 subroutine SG_Block_H(LSM,nGC,nGCnf,nG,iG,TU,nTU,TUVX,nTUVX,H)
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: LSM, nGC, nGCnf(nGC), nG, iG(nG), nTU, nTUVX
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
-  real(kind=wp), intent(out) :: H(nG*(nG+1)/2)
-  integer(kind=iwp) :: nL, kL, kR, IILB, IIRB, IIL, IIR, IIRMAX, I, J, nX, t
+  real(kind=wp), intent(out) :: H(nTri_Elem(nG))
+  integer(kind=iwp) :: I, IIL, IILB, IIR, IIRB, IIRMAX, J, kL, kR, nL, nX, t
   integer(kind=iwp), allocatable :: Occ(:,:)
   real(kind=wp), allocatable :: TU_L(:), TUVX_L(:)
 
@@ -197,7 +199,7 @@ subroutine SG_Block_H(LSM,nGC,nGCnf,nG,iG,TU,nTU,TUVX,nTUVX,H)
       ! excitation level between the two configurations
       nX = 0
       do t=1,nL
-        nX = nX+max(0_iwp,Occ(t,kL)-Occ(t,kR))
+        nX = nX+max(0,Occ(t,kL)-Occ(t,kR))
       end do
       do IIL=1,nGCnf(kL)
         I = IILB-1+IIL
@@ -205,9 +207,9 @@ subroutine SG_Block_H(LSM,nGC,nGCnf,nG,iG,TU,nTU,TUVX,nTUVX,H)
         do IIR=1,IIRMAX
           J = IIRB-1+IIR
           if (nX > 2) then
-            H(I*(I-1)/2+J) = Zero
+            H(iTri(I,J)) = Zero
           else
-            H(I*(I-1)/2+J) = MatEl_H_Direct(iG(I),iG(J),Occ(:,kL),Occ(:,kR),TU_L,nTU,TUVX_L,nTUVX)
+            H(iTri(I,J)) = MatEl_H_Direct(iG(I),iG(J),Occ(:,kL),Occ(:,kR),TU_L,nTU,TUVX_L,nTUVX)
           end if
         end do
       end do
@@ -225,7 +227,6 @@ end subroutine SG_Block_H
 !> of Cnf (SG_Select_Explicit), in the order of IPCSF there, packed as a
 !> lower triangle, with ECORE on the diagonal; SGUGA only.
 subroutine SG_Explicit_Block(iState,Cnf,NPCNF,IPCNF,ECORE,TU,nTU,TUVX,nTUVX,H,iRel,RelMap)
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, NPCNF, IPCNF(NPCNF), nTU, nTUVX
   type(SGCnfList), intent(in) :: Cnf
   real(kind=wp), intent(in) :: ECORE, TU(nTU), TUVX(nTUVX)
@@ -234,8 +235,8 @@ subroutine SG_Explicit_Block(iState,Cnf,NPCNF,IPCNF,ECORE,TU,nTU,TUVX,nTUVX,H,iR
   ! holds every intermediate state of the products), RelMap(I) the index
   ! there of CSF I of iState
   integer(kind=iwp), intent(in), optional :: iRel, RelMap(:)
-  integer(kind=iwp) :: k, n, nG, I
-  integer(kind=iwp), allocatable :: nGCnf(:), iG(:)
+  integer(kind=iwp) :: I, k, n, nG
+  integer(kind=iwp), allocatable :: iG(:), nGCnf(:)
 
   if (present(iRel)) then
     call SG_MatEl_Init(iRel,Cnf%LSM)
@@ -258,7 +259,7 @@ subroutine SG_Explicit_Block(iState,Cnf,NPCNF,IPCNF,ECORE,TU,nTU,TUVX,nTUVX,H,iR
   if (present(RelMap)) iG(1:nG) = RelMap(iG(1:nG))
   call SG_Block_H(Cnf%LSM,NPCNF,nGCnf,nG,iG,TU,nTU,TUVX,nTUVX,H)
   do I=1,nG
-    H(I*(I+1)/2) = H(I*(I+1)/2)+ECORE
+    H(nTri_Elem(I)) = H(nTri_Elem(I))+ECORE
   end do
   call mma_deallocate(iG)
   call mma_deallocate(nGCnf)
@@ -279,13 +280,12 @@ end subroutine SG_Explicit_Block
 !> nb = (No-2S)/2. TU/TUVX in the symmetry-blocked order of RASSCF; no core
 !> energy.
 subroutine SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,Diag)
-  use stdalloc, only: mma_allocate, mma_deallocate
   integer(kind=iwp), intent(in) :: iState, nTU, nTUVX
   type(SGCnfList), intent(in) :: Cnf
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX)
   real(kind=wp), intent(inout) :: Diag(*)
-  integer(kind=iwp) :: k, i, j, nL, nO, na, nb
-  real(kind=wp) :: E, PSame, cij
+  integer(kind=iwp) :: i, j, k, na, nb, nL, nO
+  real(kind=wp) :: cij, E, PSame
   integer(kind=iwp), allocatable :: Occ(:)
   real(kind=wp), allocatable :: TU_L(:), TUVX_L(:)
 

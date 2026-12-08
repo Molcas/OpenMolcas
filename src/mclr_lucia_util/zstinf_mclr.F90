@@ -126,6 +126,4 @@ call IWRTMA(NSTFTP,1,NSTTYP,1,NSTTYP)
 !call IWRTMA(INDMAP,1,NSTTYP,1,NSTTYP)
 !#endif
 
-return
-
 end subroutine ZSTINF_MCLR

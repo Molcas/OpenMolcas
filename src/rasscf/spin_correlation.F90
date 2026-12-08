@@ -18,7 +18,7 @@ use rasscf_global, only: iAdr15, lRoots, nacpar, nacpr2
 use index_symmetry, only: one_el_idx_flatten, two_el_idx_flatten
 use rasscf_files, only: JobIPH
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
@@ -88,8 +88,6 @@ end subroutine spin_correlation_driver
 
 function correlation_func(orb_range_p,orb_range_q,dmat,psmat,pamat) result(corr)
 !! extract spin-spin-correlation function from orbital resolved RDMs.
-
-  use Constants, only: Half
 
   real(kind=wp) :: corr
   integer(kind=iwp), intent(in) :: orb_range_p(:), orb_range_q(:)

@@ -13,22 +13,20 @@
 
 subroutine UMP2_Driver(ireturn)
 
-use MBPT2_RdInp, only: RdInp
-use MBPT2_Global, only: MBPT2_All_Finite
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use Data_Structures, only: Allocate_DT, Deallocate_DT, SBA_Type
-use Cholesky, only: ChoNBas => nBas, nDimRS, nSym, NumCho
+use Cholesky, only: nDimRS, NumCho
 use UMP2_Global, only: DenTol, DoCholesky, EAA, EAB, EBB, ECorr, EnergyReady, EOccA, EOccB, ESCF, ETotal, EVirA, EVirB, iPL, nBas, &
-                       nFro, nOA, nOB, nOccA, nOccB, nVA, nVB, UMP2_Clean
+                       nFro, nOA, nOB, nOccA, nOccB, nVA, nVB, SymOcc, UMP2_Clean
 use UMP2_Cholesky_Transform, only: UMP2_Transform_AO_Batch
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, Three, Six
-use Definitions, only: wp, iwp, u6, RtoB
+use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(out) :: ireturn
-integer(kind=iwp) :: Available, ChoOffset, Dims(1), element_limit, FinalRC, GlobalVec, ierr, iRedC, iTol, iVec, iWorker, &
-                     LocalVectorErr, nChoGlobal, nChoLocal, nChoMax, nChoMin, nRead, nWorkers, Skip(8)
+integer(kind=iwp) :: Available, ChoOffset, Dims(1), FinalRC, GlobalVec, ierr, iRedC, iTol, iVec, LocalVectorErr, nChoGlobal, &
+                     nChoLocal, nChoMax, nChoMin, nRead, nWorkers, Skip(8)
 real(kind=wp) :: NAElements, NBElements, Required
 logical(kind=iwp) :: ChoReady, HaveAO, IsDF, Parallel
 character(len=256) :: Message
@@ -78,7 +76,8 @@ if (ierr /= 0) then
   return
 end if
 
-call RdInp(OpenErr=ierr,OpenMessage=Message)
+SymOcc(1,:) = [nOccA,nOccB]
+call RdInp(.true.,ierr,Message)
 if (ierr /= 0) then
   call Fail(_RC_INPUT_ERROR_,Message)
   return
@@ -115,20 +114,11 @@ else
   end if
   ChoReady = .true.
 
-  if ((nSym /= 1) .or. (ChoNBas(1) /= nBas)) then
-    call Fail(_RC_CHO_INI_,'Cholesky and UHF reference dimensions disagree.')
-    return
-  end if
-
   nChoLocal = NumCho(1)
-  if (nChoLocal < 0) then
-    call Fail(_RC_CHO_INI_,'Invalid local Cholesky-vector count.')
-    return
-  end if
 
   ! Collect the local vector counts on every rank. The resulting rank-block
   ! layout defines the global P ordering used by both spin transformations.
-  call mma_allocate(ChoCounts,nWorkers,label='UMP2 Cholesky counts')
+  call mma_allocate(ChoCounts,nWorkers,Label='UMP2 Cholesky counts')
   ChoCounts(:) = 0
 
   if (Parallel) then
@@ -138,14 +128,7 @@ else
     ChoCounts(1) = nChoLocal
   end if
 
-  nChoGlobal = 0
-  do iWorker=1,nWorkers
-    if ((ChoCounts(iWorker) < 0) .or. (ChoCounts(iWorker) > huge(nChoGlobal)-nChoGlobal)) then
-      call Fail(_RC_CHO_INI_,'Global Cholesky-vector count exceeds integer range.')
-      return
-    end if
-    nChoGlobal = nChoGlobal+ChoCounts(iWorker)
-  end do
+  nChoGlobal = sum(ChoCounts)
 
   if (nChoGlobal <= 0) then
     call Fail(_RC_CHO_INI_,'The global Cholesky-vector count is zero.')
@@ -158,33 +141,12 @@ else
   nChoMin = minval(ChoCounts)
   nChoMax = maxval(ChoCounts)
 
-  if (.not. allocated(nDimRS)) then
-    call Fail(_RC_CHO_INI_,'Cholesky reduced-set dimensions are missing.')
-    return
-  end if
-
-  if ((size(nDimRS,1) < 1) .or. (size(nDimRS,2) < 1)) then
-    call Fail(_RC_CHO_INI_,'Invalid Cholesky reduced-set dimensions.')
-    return
-  end if
-
-  nRead = maxval(nDimRS(1,:))
-  if (nRead <= 0) then
-    call Fail(_RC_CHO_INI_,'Empty Cholesky reduced sets.')
-    return
-  end if
+  nRead = max(1,maxval(nDimRS(1,:)))
 
   ! La/Lb are globally replicated arrays. Check their complete
   ! per-rank memory requirement rather than the local Cholesky count.
   NAElements = real(nVA,kind=wp)*real(nOA,kind=wp)*real(nChoGlobal,kind=wp)
   NBElements = real(nVB,kind=wp)*real(nOB,kind=wp)*real(nChoGlobal,kind=wp)
-
-  element_limit = huge(nRead)
-  element_limit = element_limit/RtoB
-  if (max(NAElements,NBElements,real(nBas,kind=wp)**2) > real(element_limit,kind=wp)) then
-    call Fail(_RC_MEMORY_ERROR_,'UMP2 array dimensions exceed the supported integer indexing range.')
-    return
-  end if
 
   Required = NAElements+NBElements+real(nRead,kind=wp)+Six*real(nBas,kind=wp)**2+ &
              Three*real(nBas,kind=wp)*real(max(1,nOA,nOB),kind=wp)
@@ -200,9 +162,9 @@ else
     return
   end if
 
-  call mma_allocate(La,nVA,nOA,nChoGlobal,label='UMP2 global La')
-  call mma_allocate(Lb,nVB,nOB,nChoGlobal,label='UMP2 global Lb')
-  call mma_allocate(RedVec,nRead,label='UMP2 reduced vector')
+  call mma_allocate(La,nVA,nOA,nChoGlobal,Label='UMP2 global La')
+  call mma_allocate(Lb,nVB,nOB,nChoGlobal,Label='UMP2 global Lb')
+  call mma_allocate(RedVec,nRead,Label='UMP2 reduced vector')
 
   ! Nonlocal rank blocks must be exactly zero before the global sum.
   La(:,:,:) = Zero
@@ -226,9 +188,9 @@ else
   ! Each rank reads and transforms only its locally owned Cholesky vectors.
   ! The result is written directly into that rank's disjoint global slice.
   !
-  ! Do not return from inside this loop in a real MPI run. A local read or
-  ! transform error is reduced after the loop so all ranks reach the same
-  ! collective before cleanup.
+  ! Do not return from inside this loop in a real MPI run. A local read
+  ! error is reduced after the loop so all ranks reach the same collective
+  ! before cleanup.
   LocalVectorErr = 0
 
   do iVec=1,nChoLocal
@@ -243,20 +205,14 @@ else
       exit
     end if
 
-    call UMP2_Transform_AO_Batch(AO%SB(1)%A3,La(:,:,GlobalVec:GlobalVec),Lb(:,:,GlobalVec:GlobalVec),ierr,Message)
-
-    if (ierr /= 0) then
-      write(u6,'(A,I6,A,A)') ' UMP2 rank ',MyRank,' transformation error: ',trim(Message)
-      LocalVectorErr = 2
-      exit
-    end if
+    call UMP2_Transform_AO_Batch(AO%SB(1)%A3,La(:,:,GlobalVec:GlobalVec),Lb(:,:,GlobalVec:GlobalVec))
 
   end do
 
   if (Parallel) call gaIgOP_SCAL(LocalVectorErr,'max')
 
   if (LocalVectorErr /= 0) then
-    call Fail(_RC_IO_ERROR_READ_,'A local Cholesky-vector read or transformation failed.')
+    call Fail(_RC_IO_ERROR_READ_,'A local Cholesky-vector read failed.')
     return
   end if
 
@@ -270,11 +226,6 @@ else
 
     if ((nVB > 0) .and. (nOB > 0) .and. (nChoGlobal > 0)) call GADGOp(Lb(1,1,1),size(Lb),'+')
 
-  end if
-
-  if ((.not. MBPT2_All_Finite(La)) .or. (.not. MBPT2_All_Finite(Lb))) then
-    call Fail(_RC_GENERAL_ERROR_,'Nonfinite globally assembled transformed Cholesky vectors.')
-    return
   end if
 
   ! Every rank now owns the complete transformed P dimension. Therefore the
@@ -293,8 +244,9 @@ end if
 ECorr = EAA+EBB+EAB
 ETotal = ESCF+ECorr
 
-if (.not. MBPT2_All_Finite([ESCF,EAA,EBB,EAB,ECorr,ETotal])) then
-  call Fail(_RC_GENERAL_ERROR_,'UMP2 produced a nonfinite energy.')
+call Chk4NAN(4,[ETotal,EAA,EBB,EAB],ierr)
+if (ierr /= 0) then
+  call Fail(_RC_GENERAL_ERROR_,'NaN encountered in UMP2 energy.')
   return
 end if
 

@@ -29,7 +29,6 @@ implicit none
 real(kind=wp), intent(in) :: Kap(nDensC), reco
 integer(kind=iwp), intent(in) :: ipCId, isym, jspin, ipS2, ipCiOut
 real(kind=wp), intent(out) :: KapOut(nDensC)
-real(kind=wp) :: rdum(1)
 real(kind=wp), allocatable :: RMOAA(:), Sc1(:), Sc2(:), Sc3(:), Temp3(:), Temp4(:)
 
 call mma_allocate(RMOAA,n2Dens,Label='RMOAA')
@@ -39,7 +38,7 @@ call mma_allocate(Sc2,nDens,Label='Sc2')
 call mma_allocate(Sc3,nDens,Label='Sc3')
 call mma_allocate(Temp3,nDens,Label='Temp3')
 call mma_allocate(Temp4,nDens,Label='Temp4')
-if (.not. InvSCF) ISR%Ap = Zero
+if (.not. InvSCF) ISR%Ap(:,:) = Zero
 
 if (doDMRG) then ! yma
   nash(:) = RGras2(:)
@@ -48,7 +47,7 @@ end if
 call Uncompress(Kap,Sc1,isym)
 
 ! Integral derivative !yma
-call RInt_generic(SC1,rmoaa,rdum(1),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+call RInt_generic(SC1,rmoaa,size(rmoaa),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
 
 call Kap_CI(Temp4,nDens,rmoaa,n2Dens,ipCIOUT)
 call Ci_Ci(ipcid,ipS2)

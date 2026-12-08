@@ -13,10 +13,8 @@
 
 subroutine ROMP2_Driver(ireturn)
 
-use MBPT2_RdInp, only: RdInp
-use MBPT2_Global, only: MBPT2_All_Finite
 use UMP2_Global, only: CAlpha, CBeta, DoCholesky, EAA, EAB, EBB, ECorr, EnergyReady, EOrbA, EOrbB, ESCF, ETotal, iPL, nBas, nFro, &
-                       nOA, nOB, nOccA, nOccB, nVA, nVB, UMP2_Clean
+                       nOA, nOB, nOccA, nOccB, nVA, nVB, SymOcc, UMP2_Clean
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use ROMP2_Cholesky, only: ROMP2_Cho_Close, ROMP2_Cho_Energy, ROMP2_Cho_Open
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -27,7 +25,6 @@ implicit none
 integer(kind=iwp), intent(out) :: ireturn
 integer(kind=iwp) :: cleanupRC, ierr
 real(kind=wp) :: E1A, E1B, Singles(2)
-logical(kind=iwp) :: NonfiniteTotal
 character(len=256) :: Message
 real(kind=wp), allocatable :: FA(:,:), FB(:,:)
 #include "warnings.h"
@@ -58,7 +55,8 @@ subroutine RunCalculation()
     Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
   end if
   if (ierr /= 0) return
-  call RdInp(OpenErr=ierr,OpenMessage=Message)
+  SymOcc(1,:) = [nOccA,nOccB]
+  call RdInp(.true.,ierr,Message)
   MPIFlag = 0
   if (ierr /= 0) MPIFlag = 1
   if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
@@ -68,13 +66,6 @@ subroutine RunCalculation()
     Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
   end if
   if (ierr /= 0) return
-  MPIFlag = 0
-  if ((nFro < 0) .or. (nFro > min(nOccA,nOccB))) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    Message = 'ROMP2 Frozen must be between zero and the number of doubly occupied reference orbitals.'
-    return
-  end if
   if (DoCholesky) then
     call ROMP2_Cho_Open(ierr,Message)
     MPIFlag = 0
@@ -87,8 +78,8 @@ subroutine RunCalculation()
     end if
     if (ierr /= 0) return
   end if
-  call mma_allocate(FA,nBas,nBas,label='ROMP2 Fock alpha')
-  call mma_allocate(FB,nBas,nBas,label='ROMP2 Fock beta')
+  call mma_allocate(FA,nBas,nBas,Label='ROMP2 Fock alpha')
+  call mma_allocate(FB,nBas,nBas,Label='ROMP2 Fock beta')
   call ROMP2_Fock(FA,FB,ierr,Message)
   MPIFlag = 0
   if (ierr /= 0) MPIFlag = 1
@@ -103,7 +94,7 @@ subroutine RunCalculation()
   ierr = 0
   E1A = Zero
   E1B = Zero
-  if (((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0))) then
+  if ((nProcs <= 1) .or. (.not. Is_Real_Par()) .or. (MyRank == 0)) then
     call ROMP2_Semicanonical(CAlpha,FA,nBas,nOccA,nFro,EOrbA,E1A,ierr)
     if (ierr /= 0) then
       Message = 'ROMP2 alpha semicanonicalization or singles evaluation failed.'
@@ -121,7 +112,7 @@ subroutine RunCalculation()
     Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
   end if
   if (ierr /= 0) return
-  if (((nProcs > 1) .and. Is_Real_Par())) then
+  if ((nProcs > 1) .and. Is_Real_Par()) then
     if (MyRank /= 0) then
       CAlpha(:,:) = Zero
       CBeta(:,:) = Zero
@@ -165,14 +156,12 @@ subroutine RunCalculation()
   if (ierr /= 0) return
   ECorr = E1A+E1B+EAA+EBB+EAB
   ETotal = ESCF+ECorr
-  ! Assignment converts the intrinsic result to the default logical kind
-  ! expected by MBPT2_Any, including builds with promoted default kinds.
-  NonfiniteTotal = .not. MBPT2_All_Finite(ETotal)
+  call Chk4NAN(5,[ETotal,E1A+E1B,EAA,EBB,EAB],ierr)
   MPIFlag = 0
-  if (NonfiniteTotal) MPIFlag = 1
+  if (ierr /= 0) MPIFlag = 1
   if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
   if (MPIFlag /= 0) then
-    Message = 'Nonfinite ROMP2 total energy.'
+    Message = 'NaN encountered in ROMP2 energy.'
     return
   end if
   ! Finalize before publishing any energy as successful.
@@ -182,10 +171,6 @@ subroutine RunCalculation()
   if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
   if (MPIFlag /= 0) then
     if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  end if
-  if (ierr /= 0) then
     Message = 'ROMP2 Cholesky finalization failed.'
     return
   end if

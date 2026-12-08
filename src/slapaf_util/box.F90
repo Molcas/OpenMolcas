@@ -36,10 +36,20 @@ integer(kind=iwp), allocatable :: iBox(:,:), Tab(:,:,:,:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (mTtAtm < 2) then
-  write(u6,*) 'Too few atoms to relax: mTtAtm=',mTtAtm
-  call WarningMessage(2,'mTtAtm < 2')
+if (mTtAtm < 1) then
+  write(u6,*) 'Invalid number of atoms: mTtAtm=',mTtAtm
+  call WarningMessage(2,'mTtAtm < 1')
   call Abend()
+end if
+
+! Return empty connectivity tables for a monatomic system.
+if (mTtAtm == 1) then
+  nBonds = 0
+  nMax = 0
+  call mma_allocate(TabB,3,0,Label='TabB')
+  call mma_allocate(TabA,[1,2],[0,nMax],[1,mTtAtm],Label='TabA')
+  TabA(:,:,:) = 0
+  return
 end if
 
 ThrB = 0.4_wp

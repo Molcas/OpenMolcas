@@ -46,7 +46,7 @@ implicit none
 logical(kind=iwp), intent(in) :: lOPTO
 integer(kind=iwp) :: i, iCnttp, iDKH_H_Order, iDKH_X_Order, iParam, iPrint, iRout, iTtl, LuWr, nTtl
 real(kind=wp) :: temp
-logical(kind=iwp) :: Found, l_aCD_Thr, lECP, lNoPair, lPam2, lPP
+logical(kind=iwp) :: Found, l_aCD_Thr, lECP, lNoPair, lPP
 character(len=80) :: Title(10)
 
 !                                                                      *
@@ -59,12 +59,10 @@ LuWr = u6
 !***********************************************************************
 !                                                                      *
 lNoPair = .false.
-lPam2 = .false.
 lECP = .false.
 lPP = .false.
 do i=1,nCnttp
   lNoPair = lNoPair .or. dbsc(i)%NoPair
-  lPam2 = lPam2 .or. dbsc(i)%lPam2
   lECP = lECP .or. dbsc(i)%ECP
   lPP = lPP .or. (dbsc(i)%nPP /= 0)
   lECP = lECP .or. dbsc(i)%ECP
@@ -125,7 +123,6 @@ else
       write(LuWr,'(15X,A)') '   One-Electron Hamiltonian integrals'
     end if
     if (FNMC) write(LuWr,'(15X,A)') '   Finite nuclear mass correction added'
-    if (lPAM2) write(LuWr,'(15X,A)') '   Include potentials for DMFT calculation'
     if (lRel) then
       write(LuWr,'(15X,A)') '   Mass-Velocity integrals'
       write(LuWr,'(15X,A)') '   Darwin One-Electron Contact Term integrals'

@@ -65,7 +65,7 @@ subroutine GSBBD2B(RHO2,RHO2S,RHO2A,IASM,IATP,IBSM,IBTP,NIA,NIB,JASM,JATP,JBSM,J
 
 use Symmetry_Info, only: Mul
 use Para_Info, only: MyRank, nProcs
-use lucia_data, only: LOFFI
+use lucia_data, only: LOFFI, NGAS_Str => NGAS, NIRREP
 #ifdef _CUDA_BLAS_
 use, intrinsic :: iso_c_binding, only: c_int64_t
 use LUCIA_CUDA_INTERFACE, only: LUCIA_GSBBD2B_CUDA_BEGIN, LUCIA_GSBBD2B_CUDA_BEGIN_MAPS, LUCIA_GSBBD2B_CUDA_END, &
@@ -137,7 +137,10 @@ end if
 ! Repeated allocation/deallocation inside ADSTN_GAS has been
 ! outerlooped to here. OFFI added to call parameters of
 ! ADSTN_GAS. PAM March 2006.
-call mma_allocate(OFFI,lOFFI,Label='OFFI')
+! ADSTN_GAS addresses OFFI by the symmetries of all NGAS_Str spaces, so NIRREP**NGAS_Str entries suffice.
+! Larger cases keep the old fixed length LOFFI: for NGAS_Str > 6 with 8 irreps the index of ADSTN_GAS can exceed it
+! (pre-existing limitation).
+call mma_allocate(OFFI,min(NIRREP**NGAS_Str,LOFFI),Label='OFFI')
 OFFI(:) = Zero
 
 do IJTYP=1,NIJTYP

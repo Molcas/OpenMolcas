@@ -33,20 +33,19 @@ use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
-integer(kind=iwp), parameter :: iState = 1
 integer(kind=iwp), intent(out) :: iKapDisp(nDisp), isigDisp(nDisp), iCIDisp(nDisp), iCIsigDisp(nDisp), iRHSDisp(nDisp), &
                                   iRHSCIDisp(nDisp)
 logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iDEnd, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, ipSX, iSym, Iter, jDisp, jSpin, kkkSym, &
                      kkSym, Left, lLine, lPaper, Lu_50, nConf3, niPre2, nPre2, pstate_sym
-real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), &
-                 ReCo, Res, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
+real(kind=wp) :: Clock(4), D_0, D_1, D_2, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rDum(1), ReCo, Res, &
+                 rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, RAS
 character(len=8) :: Fmt2
 integer(kind=iwp), allocatable :: iPre(:)
 real(kind=wp), allocatable :: Dens(:), DigPrec(:), dKappa(:), KapAA(:), Kappa(:), Pens(:), rmoaa(:), Sc1(:), Sc2(:), Sc3(:), &
                               Sc4(:), Sigma(:), Temp1(:), Temp2(:), Temp3(:), Temp4(:), TempTD(:)
-integer(kind=iwp), parameter :: iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
+integer(kind=iwp), parameter :: iState = 1, iTimeCC = 1, iTimeKK = 2, iTimeKC = 3, iTimeCK = 4
 integer(kind=iwp), external :: niPre, nPre
 
 !----------------------------------------------------------------------*
@@ -382,13 +381,13 @@ do iSym=kksym,kkksym
         end if  ! If ci
 
       end if
-      !
+
       !*****************************************************************
       !
       !    C I    P A R T of the trial vector
       !
       !*****************************************************************
-      !
+
       if (CI) then
 
         !***************************************************************

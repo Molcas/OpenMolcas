@@ -16,14 +16,25 @@
 ! Construction of the split-graph tables: segment values (MKSEG),
 ! coupling tables (MkNRCOUP, MKCOUP), walk numbering (MKSGNUM),
 ! transition tables (MKTRANS).
-! (Default public, as SGUGA_Core; the interface is the module SGUGA.)
+! (The interface is the module SGUGA.)
 module SGUGA_Tables
 
-use SGUGA_Core
+use Index_Functions, only: iTri, nTri_Elem
+use SGUGA_Core, only: ASTA_Head_T, ASTA_Top_T, ASTA_Weight_T, CIS, CIStruct, EXS, EXStruct, IBVPT, IC1, IC2, iSegTHeadBeg, &
+                      iSegTHeadEnd, iSegTTopEnd, ISVC, ITVPT, ME_iState, ME_LSM, Mk_Coup_Index, NCP_Max, nSeg, nSegCat, nSegTot, &
+                      Reset_Decode_ME, SGS, SGStruct, TR_CLOSE, TR_MID, TR_OPEN, TR_TAIL, TR_WALK, TRStruct
+use CSF_Graph, only: CSFG_ATab, CSFG_BTab, CSFG_Count, CSFG_LTab, CSFG_Mk_IOW, CSFG_MkCOT, CSFG_nPack
+use Symmetry_Info, only: Mul
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Constants, only: Zero, One, Two
+use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
 
 implicit none
+private
+
+public :: MKCOUP, MKMAW, MkNRCOUP, MKSEG, MkSgNum, MKTRANS, SG_MatEl_Init, SG_Num_Setup, TRANS_Free
 
 contains
 
@@ -36,13 +47,13 @@ subroutine MKMAW(SGS)
   call mma_allocate(SGS%MAW,[1,SGS%nVert],[0,3],Label='SGS%MAW')
   SGS%MAW(:,:) = 0
 
-! COPY LOWER PART OF DIRECT ARC WEIGHT TABLE INTO MAW:
-! From the first vertex of the MIDLEV to the last vertex copy the
-! Direct Arc Weight table (DAW)
+  ! COPY LOWER PART OF DIRECT ARC WEIGHT TABLE INTO MAW:
+  ! From the first vertex of the MIDLEV to the last vertex copy the
+  ! Direct Arc Weight table (DAW)
   SGS%MAW(SGS%MVSta:SGS%nVert,0:3) = SGS%DAW(SGS%MVSta:SGS%nVert,0:3)
 
-! COPY UPPER PART OF REVERSE ARC WEIGHT TABLE INTO MAW. HOWEVER,
-!    NOTE THAT THE MAW TABLE IS ACCESSED BY THE UPPER VERTEX.
+  ! COPY UPPER PART OF REVERSE ARC WEIGHT TABLE INTO MAW. HOWEVER,
+  !    NOTE THAT THE MAW TABLE IS ACCESSED BY THE UPPER VERTEX.
   do IU=1,SGS%MVSta-1          ! Loop over the vertices before the first vertex of level MIDLEV
     do IC=0,3                  ! Loop over step vector
       ID = SGS%Down(IU,IC)     ! Given vertex IU get the vertex index ID from which the step IC originates
@@ -50,7 +61,7 @@ subroutine MKMAW(SGS)
       if (ID /= 0) SGS%MAW(IU,IC) = SGS%RAW(ID,IC)
     end do
   end do
-! FINALLY, ADD AN OFFSET TO ARCS LEADING TO MIDLEVELS:
+  ! FINALLY, ADD AN OFFSET TO ARCS LEADING TO MIDLEVELS:
   ISUM = 1
   do IV=SGS%MVSta,SGS%MVEnd
     do IC=0,3
@@ -68,14 +79,14 @@ subroutine MKMAW(SGS)
     end do
     ISUM = ISUM+SGS%DAW(IV,4)
   end do
-#ifdef _DEBUGPRINT_
+# ifdef _DEBUGPRINT_
   write(u6,*)
   write(u6,*) ' THE MODIFIED ARC WEIGHT TABLE IN MKMAW:'
   do IV=1,SGS%nVert
     write(u6,'(1X,I4,5X,5(1X,I6))') IV,SGS%MAW(IV,0:3)
   end do
   write(u6,*)
-#endif
+# endif
 
 end subroutine MKMAW
 
@@ -99,40 +110,44 @@ subroutine MKSEG(SGS,CIS,EXS)
   call mma_allocate(EXS%MVL,CIS%nMidV,2,Label='EXS%MVL')
   call mma_allocate(EXS%MVR,CIS%nMidV,2,Label='EXS%MVR')
 
-! CONSTRUCT THE IVR TABLE.
-! Make list of right vertices that connects to a left vertex on the same level
-!  case 1: delta(b) = -1 , case 2: delta(b) = + 1
+  ! CONSTRUCT THE IVR TABLE.
+  ! Make list of right vertices that connects to a left vertex on the same level
+  !  case 1: delta(b) = -1 , case 2: delta(b) = + 1
   CIS%IVR(:,:) = 0   ! initiate
   do LEV=1,SGS%nLev    ! Loop over all levels
     IV1 = SGS%LTV(LEV)
     IV2 = SGS%LTV(LEV-1)-1
-    do IVL=IV1,IV2-1          ! loop over all vertices of level LEV, right to left, but the last vertex
+    do IVL=IV1,IV2            ! loop over all vertices of level LEV
       IAL = SGS%DRT(IVL,CSFG_ATab)! Pick up the a- and b-value of the left vertex
       IBL = SGS%DRT(IVL,CSFG_BTab)
       INL = 2*IAL+IBL
-      do IV=IVL+1,IV2         ! loop over all vertices of level LEV, right to left, but the first vertex
+      ! The partner is the one vertex (a, b-1) or (a-1, b+1) of the level. In
+      ! the graph of one head it lies to the right of IVL; in the persistent
+      ! vertex order of a group of heads (CSF_Graph) it can lie on either side.
+      do IV=IV1,IV2
+        if (IV == IVL) cycle
         IA = SGS%DRT(IV,CSFG_ATab)! Pick up the a-value of the right vertex
         IB = SGS%DRT(IV,CSFG_BTab)
         I_N = 2*IA+IB
 
-!     The number of particles in the node decrease left to right. If the difference between two vertices
-!     is higher than 1 then there is no reason to explore further vertices to the right.
+        ! A partner has one electron less than the left vertex: skip the vertices whose number of
+        ! electrons differs by more than one.
 
         if (INL-I_N > 1) cycle
 
-!     Test if right vertex is consistent with a tail or an intermediate segment
-!     Delta(b) = B(left vertex) - B(right vertex)
-!     The intermediate segments are divided into five with delta(b)=-1, and five with delat(b)=+1
-!     The tail segments are divided into two with delta(b)=-1, and two with delta(b)=+1
+        ! Test if right vertex is consistent with a tail or an intermediate segment
+        ! Delta(b) = B(left vertex) - B(right vertex)
+        ! The intermediate segments are divided into five with delta(b)=-1, and five with delat(b)=+1
+        ! The tail segments are divided into two with delta(b)=-1, and two with delta(b)=+1
 
-!     2a+b=N, where N is the number of electrons in the CSF described by the vertex
-!     b=2S, where S is the total electonic spinf of the CSF described by the vertex
+        ! 2a+b=N, where N is the number of electrons in the CSF described by the vertex
+        ! b=2S, where S is the total electonic spinf of the CSF described by the vertex
 
-!     Tabulation of valid cases:
-!     tail (u0,2d): delta(N)=-1, delta(b)=-1 => IA=IAL, and IB=IBL-1
-!     tail (d0,2u): delta(N)=-1, delta(b)=+1 => IA=IAL-1, and IB=IBL-1
-!     intermediate segment(00,uu,ud,dd,22): delta(N)=-1, delta(b)=-1
-!     intermediate segment(00,uu,du,dd,22): delta(N)=-1, delta(b)=+1
+        ! Tabulation of valid cases:
+        ! tail (u0,2d): delta(N)=-1, delta(b)=-1 => IA=IAL, and IB=IBL-1
+        ! tail (d0,2u): delta(N)=-1, delta(b)=+1 => IA=IAL-1, and IB=IBL-1
+        ! intermediate segment(00,uu,ud,dd,22): delta(N)=-1, delta(b)=-1
+        ! intermediate segment(00,uu,du,dd,22): delta(N)=-1, delta(b)=+1
 
         if (IA == IAL) then
           if (IB == (IBL-1)) CIS%IVR(IVL,1) = IV
@@ -144,9 +159,9 @@ subroutine MKSEG(SGS,CIS,EXS)
     end do
   end do
 
-! The partners of the triplet classes 5 and 6 (db = -2, +2): the vertex of
-! the same level with the same number of electrons and b(right) = b(left)
-! -+ 2, to the left or to the right.
+  ! The partners of the triplet classes 5 and 6 (db = -2, +2): the vertex of
+  ! the same level with the same number of electrons and b(right) = b(left)
+  ! -+ 2, to the left or to the right.
   do LEV=1,SGS%nLev
     IV1 = SGS%LTV(LEV)
     IV2 = SGS%LTV(LEV-1)-1
@@ -162,7 +177,7 @@ subroutine MKSEG(SGS,CIS,EXS)
     end do
   end do
 
-! CONSTRUCT THE MVL AND MVR TABLES:
+  ! CONSTRUCT THE MVL AND MVR TABLES:
   EXS%MVR(:,:) = 0
   do IVL=SGS%MVSta,SGS%MVEnd   ! Loop over vertices of the MIDLEV (absolute index)
     MVLL = IVL-SGS%MVSta+1     ! Compute relative index
@@ -171,14 +186,14 @@ subroutine MKSEG(SGS,CIS,EXS)
     if (CIS%IVR(IVL,2) /= 0) EXS%MVR(MVLL,2) = CIS%IVR(IVL,2)-SGS%MVSta+1 ! Dito delta(b)=+1
   end do
 
-! constructe the recipical version MVL
+  ! constructe the recipical version MVL
   EXS%MVL(:,:) = 0
   do MV=1,CIS%nMidV
     if (EXS%MVR(MV,1) /= 0) EXS%MVL(EXS%MVR(MV,1),1) = MV
     if (EXS%MVR(MV,2) /= 0) EXS%MVL(EXS%MVR(MV,2),2) = MV
   end do
 
-#ifdef _DEBUGPRINT_
+# ifdef _DEBUGPRINT_
   write(u6,*)
   write(u6,*) ' MIDVERT PAIR TABLES MVL,MVR IN MKSEG:'
   write(u6,*) ' MVL TABLE:'
@@ -189,28 +204,28 @@ subroutine MKSEG(SGS,CIS,EXS)
   do MV=1,CIS%nMidV
     write(u6,1234) MV,EXS%MVR(MV,1),EXS%MVR(MV,2)
   end do
-1234 format('  MV=',I2,'    UPPER WALKS:',2I6)
+  1234 format('  MV=',I2,'    UPPER WALKS:',2I6)
   write(u6,*)
   write(u6,*) ' VERTEX PAIR TABLE IVR IN MKSEG:'
   do IVL=1,SGS%nVert
     write(u6,1235) IVL,CIS%IVR(IVL,1),CIS%IVR(IVL,2)
   end do
-1235 format(' IVL=',I2,'    UPPER WALKS:',2I6)
-#endif
+  1235 format(' IVL=',I2,'    UPPER WALKS:',2I6)
+# endif
 
-! A genertic segemet is described as
-!
-!              (VLT)      (VRT)
-!                |          |
-!              (VLB)      (VRB)
-!
-!
-!
-! INITIALIZE SEGMENT TABLES, AND MARK VERTICES AS UNUSABLE:
+  ! A genertic segemet is described as
+  !
+  !              (VLT)      (VRT)
+  !                |          |
+  !              (VLB)      (VRB)
+  !
+  !
+  !
+  ! INITIALIZE SEGMENT TABLES, AND MARK VERTICES AS UNUSABLE:
   CIS%ISGM(:,:) = 0
   CIS%VSGM(:,:) = Zero
 
-! FOR EACH VERTEX LOOP OVER ALL POSSIBLE SEGMENTS IT CAN BE A PART OF
+  ! FOR EACH VERTEX LOOP OVER ALL POSSIBLE SEGMENTS IT CAN BE A PART OF
   do IVLT=1,SGS%nVert     ! Vertex Left Top
     do ISGT=1,nSegCat     ! Segment types (the singlet weights nSeg+1:nSegTot are not tabulated)
       if ((ISGT > nSeg) .and. (ISGT <= nSegTot)) cycle
@@ -218,7 +233,7 @@ subroutine MKSEG(SGS,CIS,EXS)
       ! Find all four vertex indices of this segment, branch out if the segment is invalid
       ITT = ITVPT(ISGT)   ! 0-6, denotes class of the upper nodes of the segment
       IVRT = IVLT               ! Vertex Right Top is the same as the Vertex Top Left, default setting
-      if (ITT == 1 .or. ITT == 2) IVRT = CIS%IVR(IVLT,ITT)  ! Pick up the associated upper right vertex, depends on delta(b)
+      if ((ITT == 1) .or. (ITT == 2)) IVRT = CIS%IVR(IVLT,ITT)  ! Pick up the associated upper right vertex, depends on delta(b)
       if (ITT == 5) IVRT = CIS%IVR(IVLT,3)  ! triplet, db = -2
       if (ITT == 6) IVRT = CIS%IVR(IVLT,4)  ! triplet, db = +2
       if (IVRT == 0) cycle          ! Branch out if there is no vertex that will contruct the top of the segment.
@@ -249,7 +264,7 @@ subroutine MKSEG(SGS,CIS,EXS)
       end if
       CIS%ISGM(IVLT,ISGT) = IVLB  ! Mark that the segment is valid by changing the default value, 0,  to the index of
       ! lower left vertex being a part of the segment.
-!   Note that we use the segment values according to the ASTA method.
+      !   Note that we use the segment values according to the ASTA method.
       select case (ISVC(ISGT))
         case (0)
           V = Zero
@@ -295,23 +310,18 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
   type(CIStruct), intent(inout) :: CIS
   type(EXStruct), intent(inout) :: EXS
   type(TRStruct), intent(in) :: TRS
-
-  integer(kind=iwp) :: IBSYM, INDEO, INDEOB, INDEOT, IP, IPQ, IQ, ISGT, ISYDS1, ISYM, ISYUS1, ITSYM, IVLB, IVLT, LEV, LFTSYM, &
-                       MV, MV1, MV2, MVSGM, MV4, MV5, MXDWN, MXUP, NDWNS1, NSGMX, NSGTMP, NT1TMP, NT2TMP, NT3TMP, NT4TMP, NT5TMP, &
-                       NUPS1, INDEO0
-  integer(kind=iwp) :: ICLASS, IT0, NT, K, ITR
-  integer(kind=iwp) :: ITOP, IBOT
   integer(kind=iwp), parameter :: nOpenBands = 4
-  integer(kind=iwp) :: NRL_OpenBlock
-  integer(kind=iwp) :: EXS_OpenBlock
+  integer(kind=iwp) :: band, EXS_OpenBlock, IBOT, IBSYM, ICLASS, INDEO, INDEO0, INDEO_EXS, INDEO_NRL, INDEOB, INDEOT, IP, IPQ, IQ, &
+                       ISGT, ISYDS1, ISYM, ISYUS1, IT0, ITOP, ITR, ITSYM, IVLB, IVLT, K, LEV, LFTSYM, Memory, MV, MV1, MV2, MV4, &
+                       MV5, MVSGM, MXDWN, MXUP, NDWNS1, NRL_OpenBlock, NSGMX, NSGTMP, NT, NT1TMP, NT2TMP, NT3TMP, NT4TMP, NT5TMP, &
+                       NUPS1
   logical(kind=iwp) :: ActiveBand(nOpenBands)
-  integer(kind=iwp) :: band, Memory, INDEO_NRL, INDEO_EXS
-#ifdef _DEBUGPRINT_
+# ifdef _DEBUGPRINT_
   integer(kind=iwp) :: IS, IST, NCP, NUW
-#endif
+# endif
   integer(kind=iwp), allocatable :: NRL(:,:,:)
 
-  ActiveBand = .false.
+  ActiveBand(:) = .false.
   ActiveBand(1) = .true.
   ActiveBand(2) = .true.
 
@@ -328,31 +338,31 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
     if (ActiveBand(band)) EXS_OpenBlock = EXS_OpenBlock+SGS%nLev
   end do
 
-  EXS%MxEO = NRL_OpenBlock+(SGS%nLev*(SGS%nLev+1))/2
-  Memory = EXS_OpenBlock+(SGS%nLev*(SGS%nLev+1))/2
+  EXS%MxEO = NRL_OpenBlock+nTri_Elem(SGS%nLev)
+  Memory = EXS_OpenBlock+nTri_Elem(SGS%nLev)
 
   call mma_allocate(EXS%NOCP,Memory,SGS%nSym,CIS%nMidV,Label='EXS%NOCP')
   call mma_allocate(EXS%IOCP,Memory,SGS%nSym,CIS%nMidV,Label='EXS%IOCP')
   EXS%NOCP(:,:,:) = 0
   EXS%IOCP(:,:,:) = 0
 
-! NRL(sym,vertex,indeo): number of valid segment paths of a given symmetry and operators class arriving at a given vertex
+  ! NRL(sym,vertex,indeo): number of valid segment paths of a given symmetry and operators class arriving at a given vertex
   call mma_allocate(NRL,[1,SGS%nSym],[1,SGS%nVert],[0,EXS%MxEO],Label='NRL')
-! indeo=0 denotes a ordinary half-walk with no open- or closed-loop attached
+  ! indeo=0 denotes a ordinary half-walk with no open- or closed-loop attached
   INDEO0 = 0
 
-! For upper walks
+  ! For upper walks
   NRL(:,1:SGS%MVEnd,:) = 0
-  NRL(1,1,INDEO0) = 1           ! Initiate the head vertex for the INDEO0 to 1
+  NRL(1,SGS%IHead,INDEO0) = 1   ! Initiate the head vertex (of this state) for the INDEO0 to 1
 
-! The NRLs are updated according to graph theory and network analysis.
-! Segment originates from a vertex and targets another vertex. In doing so, the
-! number of segment walks that access a particular vertex is the sum of all possible walks to
-! the vertices of at the preceeding level. In the split graph approach we do this count, for
-! the upper walks from the head vertex to the vertices before the mid level vertices, while for the
-! lower walks we start at the tail vertex and strive upwards to all the mid vertices.
+  ! The NRLs are updated according to graph theory and network analysis.
+  ! Segment originates from a vertex and targets another vertex. In doing so, the
+  ! number of segment walks that access a particular vertex is the sum of all possible walks to
+  ! the vertices of at the preceeding level. In the split graph approach we do this count, for
+  ! the upper walks from the head vertex to the vertices before the mid level vertices, while for the
+  ! lower walks we start at the tail vertex and strive upwards to all the mid vertices.
 
-! IVLT=0 is the root node.
+  ! IVLT=0 is the root node.
   do IVLT=1,SGS%MVSta-1    ! This formally denotes the upper left node of an segment
     LEV = SGS%DRT(IVLT,CSFG_LTab)
 
@@ -404,14 +414,14 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
               ! Include propagations from all active loops IP>LEV
               do IP=LEV+1,SGS%nLev
                 INDEOT = IP+(OpenBand(ITOP)-1)*SGS%nLev
-                IPQ = (IP*(IP-1))/2+IQ
+                IPQ = iTri(IP,IQ)
                 INDEOB = NRL_OpenBlock+IPQ
                 NRL(IBSYM,IVLB,INDEOB) = NRL(IBSYM,IVLB,INDEOB)+NRL(ITSYM,IVLT,INDEOT)
               end do
 
             case (TR_TAIL)
               ! tail/downwalk propagation of closed loops
-              do IPQ=1,SGS%nLEV*(SGS%nLev+1)/2
+              do IPQ=1,nTri_Elem(SGS%nLev)
                 INDEO = NRL_OpenBlock+IPQ
                 NRL(IBSYM,IVLB,INDEO) = NRL(IBSYM,IVLB,INDEO)+NRL(ITSYM,IVLT,INDEO)
               end do
@@ -430,7 +440,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
     end do
   end do
 
-! store the accumulated number of upper walks
+  ! store the accumulated number of upper walks
   MXUP = 0
   do MV=1,CIS%nMidV                  ! loop over midverticies
     IVLT = MV+SGS%MVSta-1            ! Get the absolute vertex index
@@ -452,7 +462,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
       ! ---- closed loops ----
       do IP=1,SGS%nLev
         do IQ=1,IP
-          IPQ = IP*(IP-1)/2+IQ
+          IPQ = iTri(IP,IQ)
           INDEO_EXS = IPQ+EXS_OpenBlock
           INDEO_NRL = IPQ+NRL_OpenBlock
           EXS%NOCP(INDEO_EXS,LFTSYM,MV) = NRL(LFTSYM,IVLT,INDEO_NRL)
@@ -462,7 +472,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
     end do
   end do
 
-! For lower walks
+  ! For lower walks
   NRL(:,SGS%MVSta:SGS%nVert,:) = 0
   NRL(1,SGS%nVert,0) = 1
 
@@ -512,14 +522,14 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
               IP = LEV
               do IQ=1,LEV-1
                 INDEOB = IQ+(OpenBand(IBOT)-1)*SGS%nLev
-                IPQ = (IP*(IP-1))/2+IQ
+                IPQ = iTri(IP,IQ)
                 INDEOT = NRL_OpenBlock+IPQ
                 NRL(ITSYM,IVLT,INDEOT) = NRL(ITSYM,IVLT,INDEOT)+NRL(IBSYM,IVLB,INDEOB)
               end do
 
             case (TR_WALK)
               ! propagate closed loops upward
-              do IPQ=1,(LEV*(LEV-1))/2
+              do IPQ=1,nTri_Elem(LEV-1)
                 INDEO = NRL_OpenBlock+IPQ
                 NRL(ITSYM,IVLT,INDEO) = NRL(ITSYM,IVLT,INDEO)+NRL(IBSYM,IVLB,INDEO)
               end do
@@ -559,7 +569,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
       ! ---- closed loops ----
       do IP=1,SGS%nLev
         do IQ=1,IP
-          IPQ = IP*(IP-1)/2+IQ
+          IPQ = iTri(IP,IQ)
           INDEO_EXS = IPQ+EXS_OpenBlock
           INDEO_NRL = IPQ+NRL_OpenBlock
           EXS%NOCP(INDEO_EXS,LFTSYM,MV) = max(EXS%NOCP(INDEO_EXS,LFTSYM,MV),NRL(LFTSYM,IVLT,INDEO_NRL))
@@ -583,7 +593,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
 
   call CSFG_Count(CIS,SGS)
 
-! INSERT FOR USE IN SIGMA ROUTINE
+  ! INSERT FOR USE IN SIGMA ROUTINE
 
   NSGMX = 1
   NDWNS1 = 0  ! Dummy initialization
@@ -631,12 +641,12 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
     end do
   end do
 
-! Set up the code to wheater or not intermediate sigma vectors are to be reused.
+  ! Set up the code to wheater or not intermediate sigma vectors are to be reused.
   call mma_maxDBLE(NT1TMP)
   if (NSGTMP*2*SGS%nSym*SGS%MidLev < NT1TMP/4) then
     call mma_allocate(EXS%SGTMP,NSGTMP*2*SGS%nSym*SGS%MidLev,Label='EXS%SGTMP')
     EXS%Reuse_SGTMP = .true.
-!  EXS%Reuse_SGTMP=.false.
+    !  EXS%Reuse_SGTMP=.false.
   else
     call mma_allocate(EXS%SGTMP,NSGTMP,Label='EXS%SGTMP')
     EXS%Reuse_SGTMP = .false.
@@ -644,7 +654,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
   EXS%SGTMP(:) = Zero
   EXS%Save_Valid = .false.
 
-#ifdef _DEBUGPRINT_
+# ifdef _DEBUGPRINT_
   write(u6,600) MXUP,MXDWN,NSGMX,NSGMX,NSGTMP
 
   NUW = CIS%NUW
@@ -657,7 +667,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
   write(u6,*) '         OF TYPE 1&2 ONLY:',EXS%IOCP(INDEO,1,1)
   write(u6,*)
   write(u6,*) ' NR OF CONFIGURATIONS/SYMM:'
-  write(u6,'(8(1X,I8))')(CIS%NCSF(IS),IS=1,SGS%nSym)
+  write(u6,'(8(1X,I8))') (CIS%NCSF(IS),IS=1,SGS%nSym)
   write(u6,*)
 
   write(u6,*)
@@ -666,7 +676,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
   do MV=1,CIS%nMidV
     write(u6,*)
     write(u6,1234) MV,(CIS%NOW(1,IS,MV),IS=1,SGS%nSym)
-    write(u6,1235)(CIS%NOW(2,IS,MV),IS=1,SGS%nSym)
+    write(u6,1235) (CIS%NOW(2,IS,MV),IS=1,SGS%nSym)
     do IST=1,SGS%nSym
       write(u6,1236) IST,(CIS%NOCSF(IS,MV,IST),IS=1,SGS%nSym)
     end do
@@ -696,7 +706,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
   write(u6,*) ' 3. CLOSED LOOPS:'
   do IP=2,SGS%nLev
     do IQ=1,IP-1
-      INDEO = EXS_OpenBlock+(IP*(IP-1))/2+IQ
+      INDEO = EXS_OpenBlock+iTri(IP,IQ)
       do MV=1,CIS%nMidV
         do IS=1,SGS%nSym
           NCP = EXS%NOCP(INDEO,IS,MV)
@@ -705,18 +715,16 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
       end do
     end do
   end do
-600 format(/,' MAXIMUM NUMBER OF WALKS', &
-            /,' UPPER ',I6,' LOWER ',I6, &
-            /,' LENGTH OF LARGEST WORK ARRAYS IN SUBROUTINE SIGMA', &
-            /,' TEMPORARY SGM1 ',I7, &
-            /,' TEMPORARY SGM2 ',I7, &
-            /,' NSGTMP         ',I7)
-1234 format('  MV=',I2,'    UPPER WALKS:',2I6)
-1235 format('           LOWER WALKS:',8I6)
-1236 format(' IST=',I2,'  CONFIGURATIONS:',8I6)
-2345 format(' P=',I2,'  MV=',I2,' SYMM ',I1,' NOCP=',I4)
-2346 format(' P=',I2,'  Q=',I2,'  MV=',I2,' SYMM ',I1,' NOCP=',I4)
-#endif
+  600 format(/,' MAXIMUM NUMBER OF WALKS', &
+             /,' UPPER ',I6,' LOWER ',I6, &
+             /,' LENGTH OF LARGEST WORK ARRAYS IN SUBROUTINE SIGMA', &
+             /,' TEMPORARY SGM1 ',I7,/,' TEMPORARY SGM2 ',I7,/,' NSGTMP         ',I7)
+  1234 format('  MV=',I2,'    UPPER WALKS:',2I6)
+  1235 format('           LOWER WALKS:',8I6)
+  1236 format(' IST=',I2,'  CONFIGURATIONS:',8I6)
+  2345 format(' P=',I2,'  MV=',I2,' SYMM ',I1,' NOCP=',I4)
+  2346 format(' P=',I2,'  Q=',I2,'  MV=',I2,' SYMM ',I1,' NOCP=',I4)
+# endif
 
   call mma_deallocate(NRL)
 
@@ -741,42 +749,18 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
   type(CIStruct), intent(inout) :: CIS
   type(EXStruct), intent(inout) :: EXS
   type(TRStruct), intent(in) :: TRS
-
-  integer(kind=iwp), allocatable :: VHashKey(:), VHashVal(:)
-  integer(kind=iwp) :: hsize
-  integer(kind=iwp) :: i, i1, i2
-  integer(kind=iwp) :: IAWS, IC, ICL, ICOP, ICR
-  integer(kind=iwp) :: IHALF, ILND, INDEO, IP, IPOS, IQ
-  integer(kind=iwp) :: ISG, ISGT, ISYM, IT, ITYP, ITYPT
-  integer(kind=iwp) :: IVLB, IVLT, IVRT, IVRTOP, IVTAB
-  integer(kind=iwp) :: IVTOP, IVTSTA, IVTEND
-  integer(kind=iwp) :: K, ITR, IT0, NT
-  integer(kind=iwp) :: LEV, LEV1, LEV2, LL, L
-  integer(kind=iwp) :: LFTSYM, MV, NCHECK, NVTAB_FINAL
-  integer(kind=iwp) :: ITYPMX
-
+  integer(kind=iwp) :: hsize, i, i1, i2, IAWS, IC, ICL, ICOP, ICR, IHALF, ILND, INDEO, IP, IPOS, IQ, ISG, ISGT, ISYM, IT, IT0, &
+                       ITR, ITYP, ITYPMX, ITYPT, IVLB, IVLT, IVRT, IVRTOP, IVTAB, IVTEND, IVTOP, IVTSTA, K, L, LEV, LEV1, LEV2, &
+                       LFTSYM, LL, MV, MxEO_Block, NCHECK, NT, NVTAB_FINAL
   real(kind=wp) :: C
-
-  integer(kind=iwp), allocatable :: ILNDW(:), ISGPTH(:,:)
+# ifdef _DEBUGPRINT_
+  integer(kind=iwp) :: ICOP1, ICOP2
+# endif
+  integer(kind=iwp), allocatable :: ILNDW(:), ISGPTH(:,:), VHashKey(:), VHashVal(:)
   real(kind=wp), allocatable :: val(:), VTab(:)
-
   ! Rows of ISGPTH
-  integer(kind=iwp), parameter :: IVLFT = 1
-  integer(kind=iwp), parameter :: ITYPE = 2
-  integer(kind=iwp), parameter :: IAWSL = 3
-  integer(kind=iwp), parameter :: IAWSR = 4
-  integer(kind=iwp), parameter :: ILS = 5
-  integer(kind=iwp), parameter :: ICS = 6
-  integer(kind=iwp), parameter :: ISEG = 7
-  integer(kind=iwp), parameter :: IRSEG = 8
-
-  integer(kind=iwp), parameter :: nOpenBands = 2
-  integer(kind=iwp) :: MxEO_Block
-
-  integer(kind=iwp), parameter :: nVTab = 5000
-#ifdef _DEBUGPRINT_
-  integer(kind=iwp) ICOP1, ICOP2
-#endif
+  integer(kind=iwp), parameter :: IVLFT = 1, ITYPE = 2, IAWSL = 3, IAWSR = 4, ILS = 5, ICS = 6, ISEG = 7, IRSEG = 8
+  integer(kind=iwp), parameter :: nOpenBands = 2, nVTab = 5000
 
   call mma_allocate(EXS%ICoup,3,EXS%nICoup,Label='EXS%ICoup')
   ! a new coupling table invalidates its index
@@ -817,8 +801,8 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
   do IHALF=1,2  ! Upper and lower SG factors
 
     if (IHALF == 1) then
-      IVTSTA = 1
-      IVTEND = 1
+      IVTSTA = SGS%IHead
+      IVTEND = SGS%IHead
       LEV1 = SGS%nLev
       LEV2 = SGS%MidLev
       ITYPMX = 0
@@ -952,7 +936,7 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
             if (IP == 0) IP = IQ
 
             if (IT == 3) then
-              INDEO = MxEO_Block+(IP*(IP-1))/2+IQ
+              INDEO = MxEO_Block+iTri(IP,IQ)
             else
               INDEO = SGS%nLev*(IT-1)+IP
             end if
@@ -1033,9 +1017,9 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
     end do
   end do
 
-! ------------------------------------------------------------
-! M5: keep Lund renumbering identical to the original MKCOUP
-! ------------------------------------------------------------
+  ! ------------------------------------------------------------
+  ! M5: keep Lund renumbering identical to the original MKCOUP
+  ! ------------------------------------------------------------
   ! ------------------------------------------------------------
   ! Renumber coupling coefficient indices by Lund scheme
   ! ------------------------------------------------------------
@@ -1046,14 +1030,14 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
     EXS%ICoup(2,ICOP) = ILNDW(i2)
   end do
 
-! ============================================================
-! M5 END
-! ============================================================
+  ! ============================================================
+  ! M5 END
+  ! ============================================================
   call mma_deallocate(val)
   call mma_deallocate(ISGPTH)
   call mma_deallocate(ILNDW)
 
-#ifdef _DEBUGPRINT_
+# ifdef _DEBUGPRINT_
   ICOP1 = 0
   ICOP2 = 0
 
@@ -1068,7 +1052,7 @@ subroutine MKCOUP(SGS,CIS,EXS,TRS)
 
   write(u6,*) 'NR OF COUPS WITH VALUE  1.0: ',ICOP1
   write(u6,*) 'NR OF COUPS WITH VALUE -1.0: ',ICOP2
-#endif
+# endif
 
   call mma_allocate(EXS%VTab,NVTAB_FINAL,Label='EXS%VTab')
   EXS%VTab(1:NVTAB_FINAL) = VTab(1:NVTAB_FINAL)
@@ -1105,12 +1089,12 @@ subroutine MKSGNUM(STSYM,SGS,CIS,EXS)
   call mma_allocate(EXS%LSGN,SGS%MxDwn,CIS%nMidV,Label='EXS%LSGN',safe='*')
   call mma_allocate(ISTEPVEC,SGS%nLev,Label='ISTEPVEC')
 
-! INITIALIZE NUMBERING TABLES
+  ! INITIALIZE NUMBERING TABLES
 
   EXS%USGN(:,:) = 0
   EXS%LSGN(:,:) = 0
 
-! MAIN LOOP RUNS OVER MIDVERTICES AND SYMMETRIES
+  ! MAIN LOOP RUNS OVER MIDVERTICES AND SYMMETRIES
 
   ICONF = 0
   do MIDV=1,CIS%nMidV
@@ -1142,7 +1126,7 @@ subroutine MKSGNUM(STSYM,SGS,CIS,EXS)
         end do
         ! GET REVERSE ARC WEIGHT FOR UPPER WALK
         IRAWSUM = 1
-        LV = 1
+        LV = SGS%IHead
         do LEV=SGS%nLev,SGS%MidLev+1,-1
           IC = ISTEPVEC(LEV)
           LV = SGS%Down(LV,IC)
@@ -1183,7 +1167,7 @@ subroutine MKSGNUM(STSYM,SGS,CIS,EXS)
 
     end do
   end do
-#ifdef _DEBUGPRINT_
+# ifdef _DEBUGPRINT_
   write(u6,*)
   write(u6,*) ' LSGN IN SUBROUTINE MKSGNUM'
   do MIDV=1,CIS%nMidV
@@ -1195,7 +1179,7 @@ subroutine MKSGNUM(STSYM,SGS,CIS,EXS)
     write(u6,'(1X,''MIDV='',I3,/,(20I6))') MIDV,EXS%USGN(:,MIDV)
   end do
   write(u6,*)
-#endif
+# endif
 
   call mma_deallocate(ISTEPVEC)
 
@@ -1430,8 +1414,7 @@ end subroutine MKTRANS
 subroutine SG_Num_Setup(iState,LSM)
   integer(kind=iwp), intent(in) :: iState, LSM
   if (.not. allocated(CIS(iState)%ICase)) call CSFG_MkCOT(SGS(iState),CIS(iState))
-  if ((.not. allocated(EXS(iState)%USGN)) .or. (EXS(iState)%Num_Sym /= LSM)) &
-    call MkSgNum(LSM,SGS(iState),CIS(iState),EXS(iState))
+  if ((.not. allocated(EXS(iState)%USGN)) .or. (EXS(iState)%Num_Sym /= LSM)) call MkSgNum(LSM,SGS(iState),CIS(iState),EXS(iState))
 end subroutine SG_Num_Setup
 
 !> Set up the single-CSF matrix elements for the CSFs of symmetry LSM of

@@ -23,7 +23,6 @@ use Constants, only: Zero
 use Definitions, only: wp, iwp
 
 implicit none
-
 integer(kind=iwp), intent(in) :: nDensC, nConf1, nRoots, ipCI, ipCId, ipDia, ipPre2, iPre(*), ipST, ipS1
 real(kind=wp), intent(inout) :: Kappa(*), dKappa(*), Sigma(*), Fancy(*), Sc1(*)
 real(kind=wp), intent(out) :: delta

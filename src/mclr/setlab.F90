@@ -16,8 +16,8 @@ subroutine SetLab(label,j)
 use Definitions, only: iwp
 
 implicit none
-integer(kind=iwp), intent(in) :: j
 character(len=*), intent(out) :: Label
+integer(kind=iwp), intent(in) :: j
 integer(kind=iwp) :: i
 
 do i=1,len(label)
@@ -26,7 +26,5 @@ do i=1,len(label)
     exit
   end if
 end do
-
-return
 
 end subroutine SetLab
