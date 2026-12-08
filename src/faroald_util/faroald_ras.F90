@@ -59,6 +59,7 @@ module Faroald_RAS
 
 use Faroald_SecQuant, only: Faro_ann, Faro_ann2, Faro_Binom, Faro_cre, Faro_cre2, Faro_ex1, Faro_fase, Faro_lex_init, &
                             Faro_lex_next, Faro_lexrank
+use Symmetry_Info, only: Mul
 use Molcas, only: MxGAS
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -167,15 +168,6 @@ integer(kind=iwp), allocatable :: bat_ci(:), bat_cj(:), bat_off(:), bat_v(:), ba
 ! per sigma); used with the current block size as leading dimension
 real(kind=wp), allocatable :: res_Sw(:), res_Xw(:)
 logical(kind=iwp), allocatable :: res_cokb(:,:), res_okb(:,:)
-!> Same as Mul of Symmetry_Info, which Faroald does not use).
-integer(kind=iwp), parameter :: ras_mul(8,8) = reshape([1,2,3,4,5,6,7,8, &
-                                                        2,1,4,3,6,5,8,7, &
-                                                        3,4,1,2,7,8,5,6, &
-                                                        4,3,2,1,8,7,6,5, &
-                                                        5,6,7,8,1,2,3,4, &
-                                                        6,5,8,7,2,1,4,3, &
-                                                        7,8,5,6,3,4,1,2, &
-                                                        8,7,6,5,4,3,2,1],[8,8])
 ! the cost model of res_choose, in units of one element of a vector update
 ! of the direct loops: per update (Cost_Op), per gathered or scattered
 ! element (Cost_GS), per DGEMM call (Cost_Call) and multiply-add (Cost_Flop);
@@ -264,7 +256,7 @@ subroutine Faro_RAS_Init(Faro_nela,Faro_nelb,norb,np,o,mn,mx,nsym,osym,lsym,spin
     n = 0
     do cb=1,sb%ncls
       do ca=1,sa%ncls
-        if (allowed(sa%cls_n(:,ca),sb%cls_n(:,cb)) .and. (ras_mul(sa%cls_sym(ca),sb%cls_sym(cb)) == isym)) then
+        if (allowed(sa%cls_n(:,ca),sb%cls_n(:,cb)) .and. (Mul(sa%cls_sym(ca),sb%cls_sym(cb)) == isym)) then
           blk_sym(ca,cb,isym) = n
           n = n+sa%cls_nstr(ca)*sb%cls_nstr(cb)
         end if
@@ -886,7 +878,7 @@ subroutine mk_resolution()
   do kc=1,nk
     sym = 1
     do u=1,ras_norb
-      if (btest(kb(kc),u-1)) sym = ras_mul(sym,ras_osym(u))
+      if (btest(kb(kc),u-1)) sym = Mul(sym,ras_osym(u))
     end do
     ksym(kc) = sym
     do j=1,ras_np
@@ -1206,7 +1198,7 @@ subroutine mk_doubles(s,op,dl)
             key_t = key_d+r_orb(t)
             stux = ieor(sux,ras_osym(t)-1)
             do v=1,t-1
-              if (ras_osym(v) /= ras_mul(stux+1,op)) cycle
+              if (ras_osym(v) /= Mul(stux+1,op)) cycle
               k = key_t+r_orb(v)
               if ((k < 0) .or. (k > kmax)) cycle
               if (.not. key_ok(k)) cycle
@@ -1331,7 +1323,7 @@ function Faro_RAS_addr(deta,detb) result(k)
   if (gb == 0) return
   ca = sa%str_cls(ga)
   cb = sb%str_cls(gb)
-  isym = ras_mul(sa%cls_sym(ca),sb%cls_sym(cb))
+  isym = Mul(sa%cls_sym(ca),sb%cls_sym(cb))
   if (blk_sym(ca,cb,isym) < 0) return
   k = blk_sym(ca,cb,isym)+sa%str_idx(ga)+(sb%str_idx(gb)-1)*sa%cls_nstr(ca)
 end function Faro_RAS_addr
@@ -1411,7 +1403,7 @@ subroutine Faro_RAS_sigma(h,g,vec,sgm,iCSym,iSSym,NonHerm)
   if (present(NonHerm)) nh = NonHerm
   call Faro_RAS_check_size('Faro_RAS_sigma: vec',size(vec),ras_nsv(sc))
   call Faro_RAS_check_size('Faro_RAS_sigma: sgm',size(sgm),ras_nsv(ss))
-  op = ras_mul(sc,ss)
+  op = Mul(sc,ss)
   call need_dex(op)
   if (nh) then
     call mma_allocate(hs,ras_norb,ras_norb,label='ras_hs')
@@ -1755,7 +1747,7 @@ end subroutine opposite_spin_res
 subroutine res_u_range(isym,cb,ks,usym,nu,u0)
   integer(kind=iwp), intent(in) :: isym, cb, ks
   integer(kind=iwp), intent(out) :: usym, nu, u0
-  usym = ras_mul(ras_mul(isym,sb%cls_sym(cb)),ks)
+  usym = Mul(Mul(isym,sb%cls_sym(cb)),ks)
   nu = res_ns(usym)
   u0 = res_soff(usym)
 end subroutine res_u_range
@@ -1773,7 +1765,7 @@ subroutine res_blocks(nb,boff,bsym,okb,Gp,nX,Xs,nS,S,maxkb,vec,sgm,sc,ss)
   n = ras_norb
   nsb = sb%nstr
   ! the symmetry of the operator: sym(t) = sym(u) x sym(v) x sym(x) x op
-  op = ras_mul(sc,ss)
+  op = Mul(sc,ss)
   do iblk=1,nb
     ks = bsym(iblk)
     do k0=boff(iblk)+1,boff(iblk+1),maxkb
@@ -1814,7 +1806,7 @@ subroutine res_blocks(nb,boff,bsym,okb,Gp,nX,Xs,nS,S,maxkb,vec,sgm,sc,ss)
           ib = sb%ex_j(e)
           v = sb%ex_p(e)
           x = sb%ex_q(e)
-          tsym = ras_mul(ras_mul(ras_mul(usym,ras_osym(v)),ras_osym(x)),op)
+          tsym = Mul(Mul(Mul(usym,ras_osym(v)),ras_osym(x)),op)
           nt = res_ns(tsym)
           if (nt == 0) cycle
           t0 = res_soff(tsym)
@@ -1919,7 +1911,7 @@ subroutine opposite_spin_dir(g,vec,sgm,sc,ss)
     x = bat_x(b)
     kb = (x-1)*ras_norb+v
     ! the alpha pairs (t,u) of the symmetry of (v,x) x op: g(t,u,v,x) /= 0
-    ks = ras_mul(ras_mul(ras_osym(v),ras_osym(x)),ras_mul(sc,ss))
+    ks = Mul(Mul(ras_osym(v),ras_osym(x)),Mul(sc,ss))
     do k0=bat_off(b),bat_off(b+1)-1,kc
       nk = min(kc,bat_off(b+1)-k0)
       ! gather
@@ -1988,7 +1980,7 @@ subroutine Faro_RAS_trans_one_pdm(bra,ket,d,sd,iBSym,iKSym)
   if (present(iKSym)) sk = iKSym
   call Faro_RAS_check_size('Faro_RAS_trans_one_pdm: bra',size(bra),ras_nsv(sbr))
   call Faro_RAS_check_size('Faro_RAS_trans_one_pdm: ket',size(ket),ras_nsv(sk))
-  op = ras_mul(sbr,sk)
+  op = Mul(sbr,sk)
   call mma_allocate(da,ras_norb,ras_norb,label='ras_da')
   call mma_allocate(db,ras_norb,ras_norb,label='ras_db')
   call mma_allocate(bT,max(1,ras_nsv(sbr)),label='ras_bT')
@@ -2068,7 +2060,7 @@ subroutine Faro_RAS_trans_two_pdm(bra,ket,p2,iBSym,iKSym)
   if (present(iKSym)) sk = iKSym
   call Faro_RAS_check_size('Faro_RAS_trans_two_pdm: bra',size(bra),ras_nsv(sbr))
   call Faro_RAS_check_size('Faro_RAS_trans_two_pdm: ket',size(ket),ras_nsv(sk))
-  op = ras_mul(sbr,sk)
+  op = Mul(sbr,sk)
   call need_dex(op)
   p2(:,:,:,:) = Zero
   ! same spin
@@ -2183,7 +2175,7 @@ subroutine ab_res_blocks(nb,boff,bsym,okb,nX,Xk,nY,Yb,maxkb,bra,ket,M,sbr,sk)
   n = ras_norb
   nsb = sb%nstr
   ! the symmetry of the operator: sym(t) = sym(u) x sym(v) x sym(x) x op
-  op = ras_mul(sbr,sk)
+  op = Mul(sbr,sk)
   do iblk=1,nb
     ks = bsym(iblk)
     do k0=boff(iblk)+1,boff(iblk+1),maxkb
@@ -2230,7 +2222,7 @@ subroutine ab_res_blocks(nb,boff,bsym,okb,nX,Xk,nY,Yb,maxkb,bra,ket,M,sbr,sk)
           if (.not. okb(iblk,sb%str_cls(ib))) cycle
           v = sb%ex_p(e)
           x = sb%ex_q(e)
-          tsym = ras_mul(ras_mul(ras_mul(usym,ras_osym(v)),ras_osym(x)),op)
+          tsym = Mul(Mul(Mul(usym,ras_osym(v)),ras_osym(x)),op)
           nt = res_ns(tsym)
           if (nt == 0) cycle
           t0 = res_soff(tsym)
@@ -2266,7 +2258,7 @@ subroutine ab_two_pdm(bra,ket,p2,sbr,sk)
     kb = (x-1)*ras_norb+v
     ! only the alpha pairs (t,u) of the symmetry of (v,x) x sym(bra) x
     ! sym(ket) contribute
-    ks = ras_mul(ras_mul(ras_osym(v),ras_osym(x)),ras_mul(sbr,sk))
+    ks = Mul(Mul(ras_osym(v),ras_osym(x)),Mul(sbr,sk))
     do k0=bat_off(b),bat_off(b+1)-1,kc
       nk = min(kc,bat_off(b+1)-k0)
       do caj=1,sa%ncls
