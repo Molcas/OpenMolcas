@@ -379,20 +379,32 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 .. class:: keywordlist
 
 :kword:`NECI`
-  This keyword is needed to enable the Stochastic-CASSCF method.
+  This keyword is required to enable the Stochastic-CASSCF and stochastic-GASSCF methods.
+  The following compulsory keywords are to be specified together with NECI keyword:
 
-  Additional keywords like ``totalwalkers`` have the same meaning as in :program:`NECI`
-  and are just passed on.
+  * **totalwalkers**: Specifies the target number of walkers.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="DMRG">
-              %%Keyword: NECI <advanced>
-              <HELP>
-              This keyword is used to enable Stochastic-CASSSCF
-              calculations and features related to it (such as produce a FCIDUMP file).
-              Additional keywords like "totalwalkers" have the
-              same meaning as in NECI and are just passed on.
-              </HELP>
-              </KEYWORD>
+  * **nmCyc**: Specifies the maximum number of iterations performed by NECI.
+
+  * **rdmsamplingiters**: Specifies the maximum number of iterations used for RDM sampling.
+
+  * **calcRdmOnfly**: Controls the stochastic calculation of reduced density matrices (RDMs)  during the calculation. It takes three arguments: ``i``, ``step``, and ``start``.
+
+      * ``i``: Specifies which RDMs are calculated: ``1`` for 1-RDMs, ``2`` for 2-RDMs, or ``3`` for both.
+
+      * ``step``: Specifies the interval, in iterations, between successive RDM outputs.
+
+      * ``start``: Specifies the iteration at which RDM sampling begins.
+
+  For example:
+
+  .. code-block:: text
+
+     NECI
+       totalwalkers= 10000
+       nmCyc= 10000
+       rdmsamplingiters= 1000
+       calcrdmonfly= 3 500 500
 
 :kword:`EMBD`
   This keyword enables the embedded version of the Stochastic-CASSCF where :program:`NECI` runs as subroutine of |molcas|.
@@ -409,6 +421,19 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 Optional important keywords are:
 
 .. class:: keywordlist
+
+:kword:`ENEX`
+  This keyword calculates the energy expectation value using user-provided reduced density matrices (RDMs) and keeps
+  these RDMs fixed during the Super-CI procedure.
+  
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: ENEX <advanced>
+              <HELP>
+              This keyword enables the calculation of the energy expectation
+              value using user-provided reduced density matrices (RDMs).
+              The RDMs are kept fixed during the Super-CI procedure. 
+              </HELP>
+              </KEYWORD> 
 
 :kword:`DMPO`
   This keyword is used to produce the FCIDUMP file only. The program will deallocate memory and quit in a clean manner.
