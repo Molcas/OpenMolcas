@@ -19,7 +19,8 @@
 
 module CI_Lib_States
 
-use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Init, SG_Init_Light, SG_New_Tag, SG_No_Reuse, SGS, StepVec
+use sguga, only: CIS, EXS, SG_Checks, SG_Epq_Psi, SG_Free, SG_Free_Group, SG_In_Group, SG_Init, SG_Init_Group, SG_Init_Light, &
+                 SG_New_Tag, SG_No_Reuse, SGS, StepVec
 use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_ReOrd_Orig
 use SGUGA_Sigma, only: SG_Occ_Diag
 use SGUGA_Print, only: SG_Print, SG_PRWF
@@ -34,8 +35,8 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_RAS, CI_Setup_SG, &
-          CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
+public :: CI_Epq_Psi, CI_Free_State, CI_Occ_Diag, CI_Print_Graph, CI_PrWF, CI_ReOrd, CI_ReOrd_Orig, CI_Setup_Group, CI_Setup_RAS, &
+          CI_Setup_SG, CI_Space_From_RAS, CI_StepVec, CI_SYG2SGU, CI_Walk_Next, RAS_Bounds, RAS_Partitions
 public :: CI_New_Tag, CI_No_GAS, CI_No_Reuse, CI_Space, CI_Space_Free, CI_Space_Rd_H5, CI_Space_Rd_JobIph, CI_Space_Rec_Len, &
           CI_Space_To_Rec
 
@@ -185,6 +186,29 @@ subroutine CI_Setup_SG(iState,nSym,nActEl,iSpin,LSym,nRas,nRasEl,nRsPrt,Level,L2
   CI_Lib_Space(iState)%STSym = LSym
 end subroutine CI_Setup_SG
 
+!> Set up the CI state iState as a member of the group iGroup (SG_Init_Group:
+!> the states of a group are walks of one graph with one head per (nActEl,
+!> iSpin), e.g. states with N and N-1 electrons for the Dyson amplitudes);
+!> the arguments as for CI_Setup_SG with Mode 'GRAPH' (graph and walks).
+!> All states of a group have the same partitions and bounds; the top
+!> bound nRasEl(nRsPrt) is that of the head with the fewest electrons. The
+!> other states of the group keep their CSF order. MidLev: the midlevel of
+!> the group, used by its first state (0: its own). Freed by CI_Free_State.
+subroutine CI_Setup_Group(iState,iGroup,nSym,nActEl,iSpin,LSym,nRas,nRasEl,nRsPrt,Level,L2Act,nLev,NSM,nRasMx,MidLev)
+  integer(kind=iwp), intent(in) :: iState, iGroup, nSym, nActEl, iSpin, LSym, nRsPrt, nRas(MxSym,nRsPrt), nRasEl(nRsPrt), &
+                                   Level(MxLev), L2Act(MxLev), nLev, NSM(MxLev), nRasMx(nRsPrt), MidLev
+  integer(kind=iwp) :: jState
+
+  SG_Checks = CI_Verify('ANY')
+  call SG_Init_Group(iState,iGroup,.false.,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,nLev,NSM,xLevel=Level,xL2Act=L2Act, &
+                     xnRasMx=nRasMx,xMidLev=MidLev)
+  ! the graphs of the other states of the group were rebuilt
+  do jState=1,size(CI_Lib_Space,kind=iwp)
+    if (SG_In_Group(jState)) call Fill_Info(jState)
+  end do
+  CI_Lib_Space(iState)%STSym = LSym
+end subroutine CI_Setup_Group
+
 !> The copy of the state information for the programs.
 subroutine Fill_Info(iState)
   integer(kind=iwp), intent(in) :: iState
@@ -211,7 +235,16 @@ end subroutine Fill_Info
 !> Free the CI environment of state iState and its information.
 subroutine CI_Free_State(iState)
   integer(kind=iwp), intent(in) :: iState
-  call SG_Free(iState)
+  integer(kind=iwp) :: jState
+  if (SG_In_Group(iState)) then
+    ! the other states of its group are rebuilt
+    call SG_Free_Group(iState)
+    do jState=1,size(CI_Lib_Space,kind=iwp)
+      if (SG_In_Group(jState)) call Fill_Info(jState)
+    end do
+  else
+    call SG_Free(iState)
+  end if
   CI_Lib_Space(iState)%Active = .false.
   CI_Lib_Space(iState)%nCSF(:) = 0
   CI_Lib_Space(iState)%STSym = 0
