@@ -660,6 +660,13 @@ if ((input%GRDT .or. input%NAC) .and. (SuperName(1:18) /= 'numerical_gradient') 
                         'decomposition.')
     call quit_onUserError()
   end if
+
+  ! FNO-CASPT2 etc. are not yet supported
+  if (Input%modify_correlating_MOs) then
+    call warningMessage(2,'Analytic gradients not available with FNOC, LOVC, AFREeze or GHOSt.')
+    call quit_onUserError()
+  end if
+
 # ifdef _MOLCAS_MPP_
   ! No parallel without RI/CD
   if ((.not. ifChol) .and. (nProcs > 1)) then
@@ -703,6 +710,7 @@ if (isStructure() == 1) then
     if ((ipea_shift /= Zero) .and. (.not. ifChol)) do_grad = .false.
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
     if (any(nDel(1:nSym) /= 0) .and. (.not. ifChol)) do_grad = .false.
+    if (Input%modify_correlating_MOs) do_grad = .false. ! FNO-CASPT2 etc. are not yet supported
   end if
 end if
 
