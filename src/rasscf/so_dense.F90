@@ -37,6 +37,7 @@ use SO_Integrals, only: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, S
 use Index_Functions, only: iTri, nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
 use BLAS_wrappers, only: dgemm_, dgemv_
+use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Half
 use Definitions, only: wp, iwp
@@ -231,7 +232,6 @@ end subroutine SO_Set_Densities
 
 !> Integrals for the orbitals CMO, then FI, FA, A and the energy (fixed densities)
 subroutine SO_Orbitals(CMO,FI_AO)
-  use Symmetry_Info, only: Mul
   use OneDat, only: sNoNuc, sNoOri
   real(kind=wp), intent(in) :: CMO(nTot2)
   !> optional: the inactive Fock matrix of RASSCF (AO, triangular per irrep, as
@@ -383,8 +383,6 @@ subroutine SO_JK2_Res(CMO,Res,Ok)
   use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, Fock_OK, &
                           Fock_Opt, JK2_Pairs_All
   use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
-  use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot2
   real(kind=wp), intent(in) :: CMO(nTot2)
   real(kind=wp), allocatable, target, intent(out) :: Res(:)
   logical(kind=iwp), intent(out) :: Ok
@@ -445,9 +443,6 @@ end subroutine SO_JK2_Res
 !> sym(t) <= sym(u), then u, then t (t <= u when the irreps are equal); per pair the J block, then
 !> the K block, each over sym(p) with sym(q) = sym(p) x sym(t) x sym(u)
 subroutine SO_JK2_Fill(Res,iOff)
-  use SO_Integrals, only: nOrbSO
-  use Orbital_Spaces, only: nAsh, nFro, nIsh, nSym
-  use Symmetry_Info, only: Mul
   real(kind=wp), intent(in) :: Res(*)
   integer(kind=iwp), intent(in) :: iOff(8)
   integer(kind=iwp) :: iR, nP, nT, p0, q, q0, sp, sq, st, Stu, su, t, tg, u, ug
