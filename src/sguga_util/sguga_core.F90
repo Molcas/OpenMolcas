@@ -22,7 +22,8 @@ use Index_Functions, only: iTri
 use Data_Structures, only: Alloc1DiArray_Type, Deallocate_DT
 use Molcas, only: MxGAS, MxLev, MxSym
 use Symmetry_Info, only: Mul
-use CSF_Graph, only: CSFG_Graph, CSFG_Make, CSFG_MkCOT, CSFG_nPack, CSFG_Walks
+use CSF_Graph, only: CSFG_ATab, CSFG_BTab, CSFG_Count, CSFG_Graph, CSFG_LTab, CSFG_Make, CSFG_Mk_IOW, CSFG_MkCOT, CSFG_nPack, &
+                     CSFG_NTab, CSFG_Walks
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
@@ -212,6 +213,21 @@ type TRStruct
   real(kind=wp), allocatable :: VSEG(:)
 end type TRStruct
 
+!> A directory of the half walks of a state (SG_HW_Build): per half (1
+!> upper, 2 lower), the packed step vectors (the top level most
+!> significant) with their midvertex, sorted (K(1:3,:) = step key, MV,
+!> half), with the symmetry SY and the index ID of each walk in its
+!> (symmetry, MV) block of the CSF tables (SG_HW_Find).
+type SG_HW_Dir
+  integer(kind=iwp) :: n = 0
+  integer(kind=iwp), allocatable :: K(:,:), SY(:), ID(:)
+end type SG_HW_Dir
+
+!> An integer array (e.g. one map per half and symmetry, Map_CSFs_HW)
+type SG_Int_Arr
+  integer(kind=iwp), allocatable :: A(:)
+end type SG_Int_Arr
+
 ! This lists nSegTot different types of segments, i=1,...,nSegTot
 !  For the operator E_ij
 !  1- 4: segments of the head walk from the loop head to the graph head
@@ -291,10 +307,12 @@ integer(kind=iwp), parameter :: TR_WEIGHT = 2**5
 
 ! CSFG_nPack (cases per integer of the packed walks) comes from CSF_Graph
 
-type(SGStruct), target :: SGS(4)
-type(CIStruct) :: CIS(4)
-type(EXStruct) :: EXS(4)
-logical(kind=iwp) :: State_is_used(4) = .false.
+! SG_MxState: the number of states (SGS, CIS, EXS) and of groups
+integer(kind=iwp), parameter :: SG_MxState = 5
+type(SGStruct), target :: SGS(SG_MxState)
+type(CIStruct) :: CIS(SG_MxState)
+type(EXStruct) :: EXS(SG_MxState)
+logical(kind=iwp) :: State_is_used(SG_MxState) = .false.
 
 ! Groups of states in one graph (SG_Init_Group, SG_Free_Group): the heads
 ! (N, S) in use, the states of each head, the orbital space of the group,
@@ -302,7 +320,6 @@ logical(kind=iwp) :: State_is_used(4) = .false.
 ! its own copy of the graph (SGS) with its head IHead; when a head is added
 ! or freed, the graphs and walks of all states of the group are rebuilt, and
 ! the CSF order of a state does not change during its lifetime.
-integer(kind=iwp), parameter :: SG_MxState = 4
 type SG_Group_T
   integer(kind=iwp) :: nHead = 0, nSym = 0, nLev = 0, nRsPrt = 0, MidLev = 0
   integer(kind=iwp) :: HeadEl(SG_MxState) = 0, HeadSpin(SG_MxState) = 0
@@ -367,10 +384,26 @@ real(kind=wp), allocatable :: OO_Val(:)
 ! The split-graph coupling tables of the triplet operator (TRP_Setup): the
 ! tuples (key, left/right half walk, their symmetries, right midvertex,
 ! value), the half-walk lookup and the work variables of TRP_Gen.
-integer(kind=iwp) :: TRP_Cap = 0, TRP_Half = 0, TRP_HW_n = 0, TRP_iState = 0, TRP_MVL0 = 0, TRP_n = 0, TRP_Start = 0
-integer(kind=iwp), allocatable :: TRP_HW_ID(:), TRP_HW_K(:,:), TRP_HW_SY(:), TRP_IL(:), TRP_IR(:), TRP_Key(:), TRP_MVR(:), &
-                                  TRP_SL(:), TRP_SR(:), TRP_SYL(:), TRP_SYR(:)
+integer(kind=iwp) :: TRP_Cap = 0, TRP_Half = 0, TRP_iState = 0, TRP_MVL0 = 0, TRP_n = 0, TRP_Start = 0
+integer(kind=iwp), allocatable :: TRP_IL(:), TRP_IR(:), TRP_Key(:), TRP_MVR(:), TRP_SL(:), TRP_SR(:), TRP_SYL(:), TRP_SYR(:)
 real(kind=wp), allocatable :: TRP_V(:)
+type(SG_HW_Dir) :: TRP_HW
+
+! The split-graph tables of the doublet operator a~_p between the heads of
+! the states DBL_iK (N electrons) and DBL_iB (N-1) of one group (DBL_Setup,
+! SGUGA_Doublet): the half-walk directories of both states, and the tuples
+! DBL_I(:,t) = (MVK, MVB, SYK, SYB, q, kind) with the half walks DBL_WK(t),
+! DBL_WB(t) of ket and bra and the value DBL_V(t), sorted by DBL_I (the
+! kind most significant). Kind 1: upper walks for q above the midlevel
+! (identical lower walks, MVK = MVB); kind 2: lower walks for q at or below
+! the midlevel; kind 3: upper walks from a pair of midvertices (all levels
+! above q, q = 0). SYK, SYB: the symmetries of the half walks.
+integer(kind=iwp) :: DBL_iB = 0, DBL_iK = 0, DBL_n = 0
+integer(kind=iwp), allocatable :: DBL_I(:,:), DBL_WB(:), DBL_WK(:)
+real(kind=wp), allocatable :: DBL_V(:)
+type(SG_HW_Dir) :: DBL_HWB, DBL_HWK
+! the work matrix of the products U C L^T (SG_ap_Psi)
+real(kind=wp), allocatable :: DBL_T(:)
 
 ! ASTA (SG_Xpq_Psi): step vectors of all CSFs of state ASTA_iState
 ! (symmetry blocks at ASTA_Off), and per symmetry the packed step vectors
@@ -395,14 +428,15 @@ end interface
 
 public :: Allocate_CDCInfo, ASTA_Free, ASTA_Head, ASTA_Head_T, ASTA_Idx, ASTA_iState, ASTA_Key, ASTA_Mid, ASTA_Off, ASTA_OpA, &
           ASTA_OpE, ASTA_Open_D, ASTA_OpT, ASTA_Steps, ASTA_Tail, ASTA_Top_T, ASTA_Weight_T, Binomial, CIS, CIStruct, Coup_Value, &
-          CSF_Occupation, Decode_CSF, Decode_ME, EXS, EXStruct, IBVPT, IC1, IC2, Index_Coup_Block, iSegTHeadBeg, iSegTHeadEnd, &
-          iSegTTopBeg, iSegTTopEnd, iSegTWBeg, iSegTWEnd, ISVC, ITVPT, Keep_Occ, ME_HD, ME_HD_Occ, ME_HD_Valid, ME_HW, ME_HW_ab, &
-          ME_HW_Occ, ME_HW_Valid, ME_iState, ME_LSM, Mk_Coup_Index, MK_FLAT_Epq, NCP_Max, nOO_Cache, nSeg, nSegCat, nSegTot, &
-          OO_Key, OO_MaxLev, OO_MaxState, OO_MinN, OO_Val, Path_Value, Reset_Decode_ME, Reset_MatEl_H, SG_Checks, SG_CSF_Occ, &
-          SG_CSF_StepVec, SG_Free, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_HPsi_Proc, SG_Init_Light, &
-          SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_MxState, SG_New_Tag, SG_No_Reuse, SG_NUM, SG_PHASE, SGCnfList, SGG, Sgn, &
-          SGS, SGStruct, Sort_Keys, State_is_used, StepVec, TR_CLOSE, TR_MID, TR_OPEN, TR_TAIL, TR_WALK, Tri_SG, TRP_Cap, &
-          TRP_Free, TRP_Half, TRP_HW_ID, TRP_HW_K, TRP_HW_n, TRP_HW_SY, TRP_IL, TRP_IR, TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, &
+          CSF_Occupation, DBL_Free, DBL_HWB, DBL_HWK, DBL_I, DBL_iB, DBL_iK, DBL_n, DBL_T, DBL_V, DBL_WB, DBL_WK, Decode_CSF, &
+          Decode_ME, EXS, EXStruct, IBVPT, IC1, IC2, Index_Coup_Block, iSegTHeadBeg, iSegTHeadEnd, iSegTTopBeg, iSegTTopEnd, &
+          iSegTWBeg, iSegTWEnd, ISVC, ITVPT, Keep_Occ, ME_HD, ME_HD_Occ, ME_HD_Valid, ME_HW, ME_HW_ab, ME_HW_Occ, ME_HW_Valid, &
+          ME_iState, ME_LSM, Mk_Coup_Index, MK_FLAT_Epq, NCP_Max, nOO_Cache, nSeg, nSegCat, nSegTot, OO_Key, OO_MaxLev, &
+          OO_MaxState, OO_MinN, OO_Val, Path_Value, Reset_Decode_ME, Reset_MatEl_H, SG_Checks, SG_CSF_Occ, SG_CSF_StepVec, &
+          SG_Free, SG_Grp, SG_Grp_Busy, SG_Grp_El, SG_Grp_Full, SG_Grp_Spin, SG_HPsi_Proc, SG_HW_Build, SG_HW_Dir, SG_HW_Find, &
+          SG_HW_Free, SG_HW_Key, SG_Init_Light, SG_Level_Ints, SG_Level_Map, SG_Map_CSFs, SG_MxState, SG_New_Tag, SG_No_Reuse, &
+          SG_NUM, SG_PHASE, SGCnfList, SGG, Sgn, SGS, SGStruct, Sort_Keys, State_is_used, StepVec, TR_CLOSE, TR_MID, TR_OPEN, &
+          TR_TAIL, TR_WALK, Tri_SG, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, &
           TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, TRStruct, Walk_B
 
 ! Private extensions to mma interfaces
@@ -546,6 +580,7 @@ subroutine SG_Free(iState)
   end if
   if (ASTA_iState == iState) call ASTA_Free()
   if (TRP_iState == iState) call TRP_Free()
+  if ((DBL_iK == iState) .or. (DBL_iB == iState)) call DBL_Free()
 
   call mma_deallocate(SGS(iState)%ISM,safe='*')
   call mma_deallocate(SGS(iState)%DRT0,safe='*')
@@ -1028,6 +1063,15 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
   end if
   if (.not. allocated(CIS(iA)%ICase)) call CSFG_MkCOT(SGS(iA),CIS(iA))
   if (.not. allocated(CIS(iB)%ICase)) call CSFG_MkCOT(SGS(iB),CIS(iB))
+  ! the same levels: by half walks (the same midlevel block by block,
+  ! another one CSF by CSF; the step vector must fit one word)
+  if (SGS(iB)%MidLev == SGS(iA)%MidLev) then
+    call Map_CSFs_HW(iA,iB,ISY,nA,Map)
+    return
+  else if (nL <= nPerWord) then
+    call Map_CSFs_Split(iA,iB,ISY,nA,Map)
+    return
+  end if
   nW = max(1,(nL+nPerWord-1)/nPerWord)
   nB = CIS(iB)%NCSF(ISY)
   call mma_allocate(Step,max(1,nL),Label='Map_Step')
@@ -1036,18 +1080,18 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
   call mma_allocate(Ord,max(1,nB),Label='Map_Ord')
   do I=1,nB
     call SG_CSF_StepVec(SGS(iB),CIS(iB),ISY,I,Step)
-    call Pack_Step(Step,KB(:,I))
+    call Map_Pack_Step(nL,nPerWord,Step,nW,KB(:,I))
   end do
   call Sort_Keys(KB,nW,nB,Ord)
   do I=1,nA
     call SG_CSF_StepVec(SGS(iA),CIS(iA),ISY,I,Step)
-    call Pack_Step(Step,KA)
+    call Map_Pack_Step(nL,nPerWord,Step,nW,KA)
     Map(I) = 0
     lo = 1
     hi = nB
     do while (lo <= hi)
       md = (lo+hi)/2
-      c = Cmp_Key(KA,KB(:,Ord(md)))
+      c = Map_Cmp_Key(nW,KA,KB(:,Ord(md)))
       if (c == 0) then
         Map(I) = Ord(md)
         exit
@@ -1063,33 +1107,179 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
   call mma_deallocate(KB)
   call mma_deallocate(Step)
 
-  contains
-
-  subroutine Pack_Step(St,K)
-    integer(kind=iwp), intent(in) :: St(:)
-    integer(kind=iwp), intent(out) :: K(:)
-    integer(kind=iwp) :: iLev, iW
-    K(:) = 0
-    do iLev=1,nL
-      iW = (iLev-1)/nPerWord+1
-      K(iW) = K(iW)+St(iLev)*4**(iLev-1-(iW-1)*nPerWord)
-    end do
-  end subroutine Pack_Step
-
-  function Cmp_Key(X,Y) result(c)
-    integer(kind=iwp) :: c
-    integer(kind=iwp), intent(in) :: X(:), Y(:)
-    integer(kind=iwp) :: w
-    c = 0
-    do w=size(X),1,-1
-      if (X(w) /= Y(w)) then
-        c = merge(-1,1,X(w) < Y(w))
-        return
-      end if
-    end do
-  end function Cmp_Key
-
 end subroutine SG_Map_CSFs
+
+!> SG_Map_CSFs for two states with the same levels and midlevel: a CSF is a
+!> pair of half walks at a midvertex, so the midvertices are mapped by
+!> (N, b), the half walks of state iA by their packed steps in the half-walk
+!> directory of state iB, and the CSFs block by block.
+subroutine Map_CSFs_HW(iA,iB,ISY,nA,Map)
+  integer(kind=iwp), intent(in) :: iA, iB, ISY, nA
+  integer(kind=iwp), intent(out) :: Map(nA)
+  integer(kind=iwp) :: iDB, IDw, iHalf, iOffD, iOffU, iUB, IUw, MV, MVB, nDA, nUA, nUB, offA, offB, SD, SU, SUB, v, vB
+  type(SG_HW_Dir) :: DirB
+  type(SG_Int_Arr) :: WMap(2,MxSym)
+  integer(kind=iwp), allocatable :: MVMap(:)
+  Map(:) = 0
+  ! the midvertices of iA in iB, by (N, b)
+  call mma_allocate(MVMap,CIS(iA)%nMidV,Label='Map_MV')
+  MVMap(:) = 0
+  do MV=1,CIS(iA)%nMidV
+    v = SGS(iA)%MVSta+MV-1
+    do vB=SGS(iB)%MVSta,SGS(iB)%MVEnd
+      if ((SGS(iB)%DRT(vB,CSFG_NTab) == SGS(iA)%DRT(v,CSFG_NTab)) .and. (SGS(iB)%DRT(vB,CSFG_BTab) == SGS(iA)%DRT(v,CSFG_BTab))) &
+        MVMap(MV) = vB-SGS(iB)%MVSta+1
+    end do
+  end do
+  ! the half walks of iA in iB: WMap(iHalf,ISY)%A(IOW-like position) = index
+  ! in iB (0: none; the symmetry of a half walk is that of its steps)
+  call SG_HW_Build(iB,DirB)
+  do iHalf=1,2
+    do SU=1,SGS(iA)%nSym
+      call mma_allocate(WMap(iHalf,SU)%A,max(1,sum(CIS(iA)%NOW(iHalf,SU,:))),Label='Map_W')
+      WMap(iHalf,SU)%A(:) = 0
+      v = 0
+      do MV=1,CIS(iA)%nMidV
+        do IUw=1,CIS(iA)%NOW(iHalf,SU,MV)
+          v = v+1
+          if (MVMap(MV) == 0) cycle
+          call SG_HW_Find(DirB,iHalf,MVMap(MV),SG_HW_Key(iA,iHalf,SU,MV,IUw),SUB,iUB)
+          if (SUB == SU) WMap(iHalf,SU)%A(v) = iUB
+        end do
+      end do
+    end do
+  end do
+  call SG_HW_Free(DirB)
+  ! the CSFs block by block: upper walk fastest
+  do SU=1,SGS(iA)%nSym
+    SD = Mul(SU,ISY)
+    nUB = 0
+    do MV=1,CIS(iA)%nMidV
+      MVB = MVMap(MV)
+      nUA = CIS(iA)%NOW(1,SU,MV)
+      nDA = CIS(iA)%NOW(2,SD,MV)
+      if ((MVB == 0) .or. (nUA == 0) .or. (nDA == 0)) cycle
+      nUB = CIS(iB)%NOW(1,SU,MVB)
+      offA = CIS(iA)%IOCSF(SU,MV,ISY)
+      offB = CIS(iB)%IOCSF(SU,MVB,ISY)
+      iOffU = sum(CIS(iA)%NOW(1,SU,1:MV-1))
+      iOffD = sum(CIS(iA)%NOW(2,SD,1:MV-1))
+      do IDw=1,nDA
+        iDB = WMap(2,SD)%A(iOffD+IDw)
+        if (iDB == 0) cycle
+        do IUw=1,nUA
+          iUB = WMap(1,SU)%A(iOffU+IUw)
+          if (iUB == 0) cycle
+          Map(offA+IUw+(IDw-1)*nUA) = offB+iUB+(iDB-1)*nUB
+        end do
+      end do
+    end do
+  end do
+  do iHalf=1,2
+    do SU=1,SGS(iA)%nSym
+      call mma_deallocate(WMap(iHalf,SU)%A)
+    end do
+  end do
+  call mma_deallocate(MVMap)
+end subroutine Map_CSFs_HW
+
+!> SG_Map_CSFs for two states with the same levels and different midlevels
+!> (at most bit_size/2-1 levels): the step key of each CSF of iA (from its
+!> two half walks) is cut at the midlevel of iB, its midvertex there found
+!> by (N, b), and both halves are looked up in the half-walk directory of
+!> iB.
+subroutine Map_CSFs_Split(iA,iB,ISY,nA,Map)
+  integer(kind=iwp), intent(in) :: iA, iB, ISY, nA
+  integer(kind=iwp), intent(out) :: Map(nA)
+  integer(kind=iwp) :: bB, iDB, IDw, iUB, IUw, k, KeyL, KeyU, lB, mA, mB, MV, MVB, nB_, nDA, nUA, offA, SD, SDB, Step, SU, SUB, v
+  type(SG_HW_Dir) :: DirB
+  integer(kind=iwp), allocatable :: KD(:), KU(:), MVTab(:,:)
+  integer(kind=iwp), parameter :: dB(0:3) = [0,1,-1,0], Occ(0:3) = [0,1,1,2]
+  Map(:) = 0
+  mA = SGS(iA)%MidLev
+  mB = SGS(iB)%MidLev
+  ! the midvertices of iB by (N, b) at its midlevel
+  call mma_allocate(MVTab,[0,2*mB],[0,2*mB],Label='Map_MVTab')
+  MVTab(:,:) = 0
+  do v=SGS(iB)%MVSta,SGS(iB)%MVEnd
+    MVTab(SGS(iB)%DRT(v,CSFG_NTab),SGS(iB)%DRT(v,CSFG_BTab)) = v-SGS(iB)%MVSta+1
+  end do
+  call SG_HW_Build(iB,DirB)
+  do SU=1,SGS(iA)%nSym
+    SD = Mul(SU,ISY)
+    do MV=1,CIS(iA)%nMidV
+      nUA = CIS(iA)%NOW(1,SU,MV)
+      nDA = CIS(iA)%NOW(2,SD,MV)
+      if ((nUA == 0) .or. (nDA == 0)) cycle
+      offA = CIS(iA)%IOCSF(SU,MV,ISY)
+      call mma_allocate(KU,nUA,Label='Map_KU')
+      call mma_allocate(KD,nDA,Label='Map_KD')
+      do IUw=1,nUA
+        KU(IUw) = SG_HW_Key(iA,1,SU,MV,IUw)
+      end do
+      do IDw=1,nDA
+        KD(IDw) = SG_HW_Key(iA,2,SD,MV,IDw)
+      end do
+      do IDw=1,nDA
+        do IUw=1,nUA
+          ! the whole step vector (level k in bits 2k-2, 2k-1), cut at mB
+          KeyL = KU(IUw)*4**mA+KD(IDw)
+          KeyU = KeyL/4**mB
+          KeyL = mod(KeyL,4**mB)
+          ! N and b at the midlevel of iB
+          nB_ = 0
+          bB = 0
+          lB = KeyL
+          do k=1,mB
+            Step = mod(lB,4)
+            lB = lB/4
+            nB_ = nB_+Occ(Step)
+            bB = bB+dB(Step)
+          end do
+          if ((nB_ > 2*mB) .or. (bB < 0) .or. (bB > 2*mB)) cycle
+          MVB = MVTab(nB_,bB)
+          if (MVB == 0) cycle
+          call SG_HW_Find(DirB,1,MVB,KeyU,SUB,iUB)
+          if (SUB == 0) cycle
+          call SG_HW_Find(DirB,2,MVB,KeyL,SDB,iDB)
+          if (SDB == 0) cycle
+          Map(offA+IUw+(IDw-1)*nUA) = CIS(iB)%IOCSF(SUB,MVB,ISY)+iUB+(iDB-1)*CIS(iB)%NOW(1,SUB,MVB)
+        end do
+      end do
+      call mma_deallocate(KU)
+      call mma_deallocate(KD)
+    end do
+  end do
+  call SG_HW_Free(DirB)
+  call mma_deallocate(MVTab)
+end subroutine Map_CSFs_Split
+
+!> The step vector St (nL levels) packed in K (nW words, nPerWord levels
+!> per word; SG_Map_CSFs)
+subroutine Map_Pack_Step(nL,nPerWord,St,nW,K)
+  integer(kind=iwp), intent(in) :: nL, nPerWord, St(nL), nW
+  integer(kind=iwp), intent(out) :: K(nW)
+  integer(kind=iwp) :: iLev, iW
+  K(:) = 0
+  do iLev=1,nL
+    iW = (iLev-1)/nPerWord+1
+    K(iW) = K(iW)+St(iLev)*4**(iLev-1-(iW-1)*nPerWord)
+  end do
+end subroutine Map_Pack_Step
+
+!> -1, 0, 1 for the packed step vectors X <, =, > Y (nW words; SG_Map_CSFs)
+function Map_Cmp_Key(nW,X,Y) result(c)
+  integer(kind=iwp) :: c
+  integer(kind=iwp), intent(in) :: nW, X(nW), Y(nW)
+  integer(kind=iwp) :: w
+  c = 0
+  do w=nW,1,-1
+    if (X(w) /= Y(w)) then
+      c = merge(-1,1,X(w) < Y(w))
+      return
+    end if
+  end do
+end function Map_Cmp_Key
 
 !> b = 2S at the top of every level of a walk (B(0) = 0, the graph tail).
 pure subroutine Walk_B(nLev,Step,B)
@@ -1288,13 +1478,134 @@ subroutine TRP_Free()
   call mma_deallocate(TRP_SYR,safe='*')
   call mma_deallocate(TRP_MVR,safe='*')
   call mma_deallocate(TRP_V,safe='*')
-  call mma_deallocate(TRP_HW_K,safe='*')
-  call mma_deallocate(TRP_HW_SY,safe='*')
-  call mma_deallocate(TRP_HW_ID,safe='*')
+  call SG_HW_Free(TRP_HW)
   TRP_n = 0
   TRP_Cap = 0
   TRP_iState = 0
 end subroutine TRP_Free
+
+!> Free the tables of the doublet operator (DBL_Setup)
+subroutine DBL_Free()
+  call mma_deallocate(DBL_I,safe='*')
+  call mma_deallocate(DBL_WK,safe='*')
+  call mma_deallocate(DBL_WB,safe='*')
+  call mma_deallocate(DBL_V,safe='*')
+  call mma_deallocate(DBL_T,safe='*')
+  call SG_HW_Free(DBL_HWK)
+  call SG_HW_Free(DBL_HWB)
+  DBL_n = 0
+  DBL_iK = 0
+  DBL_iB = 0
+end subroutine DBL_Free
+
+!> The half-walk directory Dir of state iState (see SG_HW_Dir)
+subroutine SG_HW_Build(iState,Dir)
+  integer(kind=iwp), intent(in) :: iState
+  type(SG_HW_Dir), intent(inout) :: Dir
+  integer(kind=iwp) :: iHalf, ISY, k, MV, n, w
+  integer(kind=iwp), allocatable :: IT(:), KT(:,:), Ord(:), ST(:)
+  call SG_HW_Free(Dir)
+  n = 0
+  do iHalf=1,2
+    n = n+sum(CIS(iState)%NOW(iHalf,1:SGS(iState)%nSym,1:CIS(iState)%nMidV))
+  end do
+  call mma_allocate(Dir%K,3,max(1,n),Label='HW_K')
+  call mma_allocate(Dir%SY,max(1,n),Label='HW_SY')
+  call mma_allocate(Dir%ID,max(1,n),Label='HW_ID')
+  k = 0
+  do iHalf=1,2
+    do MV=1,CIS(iState)%nMidV
+      do ISY=1,SGS(iState)%nSym
+        do w=1,CIS(iState)%NOW(iHalf,ISY,MV)
+          k = k+1
+          Dir%K(1,k) = SG_HW_Key(iState,iHalf,ISY,MV,w)
+          Dir%K(2,k) = MV
+          Dir%K(3,k) = iHalf
+          Dir%SY(k) = ISY
+          Dir%ID(k) = w
+        end do
+      end do
+    end do
+  end do
+  call mma_allocate(Ord,max(1,n),Label='HW_Ord')
+  call Sort_Keys(Dir%K,3,n,Ord)
+  call mma_allocate(KT,3,max(1,n),Label='HW_KT')
+  call mma_allocate(ST,max(1,n),Label='HW_ST')
+  call mma_allocate(IT,max(1,n),Label='HW_IT')
+  KT(:,1:n) = Dir%K(:,Ord(1:n))
+  ST(1:n) = Dir%SY(Ord(1:n))
+  IT(1:n) = Dir%ID(Ord(1:n))
+  Dir%K(:,1:n) = KT(:,1:n)
+  Dir%SY(1:n) = ST(1:n)
+  Dir%ID(1:n) = IT(1:n)
+  Dir%n = n
+  call mma_deallocate(KT)
+  call mma_deallocate(ST)
+  call mma_deallocate(IT)
+  call mma_deallocate(Ord)
+end subroutine SG_HW_Build
+
+!> The packed steps (the top level most significant) of the half walk w of
+!> symmetry ISY at midvertex MV (iHalf 1 upper, 2 lower) of state iState
+function SG_HW_Key(iState,iHalf,ISY,MV,w) result(Key)
+  integer(kind=iwp), intent(in) :: iState, iHalf, ISY, MV, w
+  integer(kind=iwp) :: Key
+  integer(kind=iwp) :: IC, iLev, IOW0, IPSHFT, lev0, nL
+  if (iHalf == 1) then
+    lev0 = SGS(iState)%MidLev
+    nL = SGS(iState)%nLev-SGS(iState)%MidLev
+  else
+    lev0 = 0
+    nL = SGS(iState)%MidLev
+  end if
+  IOW0 = CIS(iState)%IOW(iHalf,ISY,MV)
+  Key = 0
+  do iLev=lev0+nL,lev0+1,-1
+    IPSHFT = 2*(iLev-1-lev0)
+    IC = CIS(iState)%ICase(1+IOW0-CIS(iState)%nIpWlk+IPSHFT/(2*CSFG_nPack)+w*CIS(iState)%nIpWlk)
+    IPSHFT = mod(IPSHFT,2*CSFG_nPack)
+    Key = 4*Key+mod(IC/2**IPSHFT,4)
+  end do
+end function SG_HW_Key
+
+!> Symmetry and index of the half walk (iHalf) with packed steps Key ending
+!> (upper) or starting (lower) at midvertex MV in the directory Dir; ISY = 0
+!> if there is none.
+subroutine SG_HW_Find(Dir,iHalf,MV,Key,ISY,ID)
+  type(SG_HW_Dir), intent(in) :: Dir
+  integer(kind=iwp), intent(in) :: iHalf, MV, Key
+  integer(kind=iwp), intent(out) :: ISY, ID
+  integer(kind=iwp) :: c, iHi, iLo, iMid
+  ISY = 0
+  ID = 0
+  iLo = 1
+  iHi = Dir%n
+  do while (iLo <= iHi)
+    iMid = (iLo+iHi)/2
+    ! compare (iHalf, MV, Key), the most significant first
+    c = Dir%K(3,iMid)-iHalf
+    if (c == 0) c = Dir%K(2,iMid)-MV
+    if (c == 0) c = Dir%K(1,iMid)-Key
+    if (c == 0) then
+      ISY = Dir%SY(iMid)
+      ID = Dir%ID(iMid)
+      return
+    else if (c < 0) then
+      iLo = iMid+1
+    else
+      iHi = iMid-1
+    end if
+  end do
+end subroutine SG_HW_Find
+
+!> Free a half-walk directory
+subroutine SG_HW_Free(Dir)
+  type(SG_HW_Dir), intent(inout) :: Dir
+  call mma_deallocate(Dir%K,safe='*')
+  call mma_deallocate(Dir%SY,safe='*')
+  call mma_deallocate(Dir%ID,safe='*')
+  Dir%n = 0
+end subroutine SG_HW_Free
 
 !> Index of the coupling tuples by walk, EXS%IOrd (see EXStruct): each NOCP
 !> block sorted by ICoup(1,:) and by ICoup(2,:) (heapsort, O(N log N)).
