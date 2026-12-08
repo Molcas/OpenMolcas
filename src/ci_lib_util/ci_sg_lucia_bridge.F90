@@ -17,7 +17,8 @@
 !> CI interface (the gateway), not to either environment.
 module CI_SG_Lucia_Bridge
 
-use sguga, only: CIS, CSFG_MkCOT, EXS, MkSgNum, SG_NUM, SG_Num_Setup, SG_PHASE, SGS, StepVec
+use sguga, only: CIS, EXS, MkSgNum, SG_NUM, SG_Num_Setup, SG_PHASE, SGS, StepVec
+use CSF_Graph, only: CSFG_MkCOT
 use Lucia_data, only: CFTP, CONF_Occ, MINOP, NCNFTP, NCSFTP, NTYP
 use Molcas, only: MxAct
 use Constants, only: One

@@ -18,7 +18,7 @@ use fruit, only: assert_equals, assert_true
 use sorting, only: algorithms, argsort, sort, tAlgorithm
 use sorting_funcs, only: geq_i, geq_r, leq_i, leq_r
 use isotopes, only: maxatomnum, ptab
-use Constants, only: OneHalf, Quart
+use Constants, only: Quart, OneHalf
 use definitions, only: wp, iwp
 
 implicit none

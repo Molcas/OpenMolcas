@@ -12,16 +12,16 @@
 subroutine WSOWF(NSS,NSTATE,MAPST,MAPSP,UMATR,UMATI)
 !Write SO weight blocks
 
-use Definitions, only: iwp, wp
-use Constants, only: Zero, Half
 use stdalloc, only: mma_allocate, mma_deallocate
+use Constants, only: Zero, Half
+use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: NSS, NSTATE, MAPST(NSS), MAPSP(NSS)
 real(kind=wp), intent(in) :: UMATR(NSS,NSS), UMATI(NSS,NSS)
-integer(kind=iwp) :: Lu, ISO, ISF, JSS
-integer(kind=iwp), external :: IsFreeUnit
+integer(kind=iwp) :: ISF, ISO, JSS, Lu
 real(kind=wp), allocatable :: Spin(:), Weight(:)
+integer(kind=iwp), external :: IsFreeUnit
 
 call mma_allocate(Spin,NSTATE,Label='Spin')
 call mma_allocate(Weight,NSTATE,Label='Weight')
@@ -41,7 +41,7 @@ do ISO=1,NSS
     Weight(ISF) = Weight(ISF)+UMATR(JSS,ISO)**2+UMATI(JSS,ISO)**2
   end do
   do ISF=1,NSTATE
-    write(Lu,'(I0,1X,I0,1X,F5.1,1X,ES25.16E3)') ISO, ISF, Spin(ISF), Weight(ISF)
+    write(Lu,'(I0,1X,I0,1X,F5.1,1X,ES25.16E3)') ISO,ISF,Spin(ISF),Weight(ISF)
   end do
 end do
 
