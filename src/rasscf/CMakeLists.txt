@@ -27,6 +27,7 @@ set (sources
      casdft_terms.F90
      casinfo1_rvb.F90
      cc_ci_mod.F90
+     cc_ci_data.F90
      chkifkey.F90
      chkinp.F90
      cho_rasscf_rdinp.F90
@@ -39,6 +40,7 @@ set (sources
      cmsheader.F90
      cmsmatrot.F90
      cmsnewton.F90
+     energyexp.F90
      cmsopt.F90
      cmsrot.F90
      cmsscalex.F90
