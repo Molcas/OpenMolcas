@@ -18,7 +18,8 @@
 !> transformation for orbital rotations is SG_TRACI, sguga_epq.F90.)
 module SGUGA_Transform
 
-use sguga, only: CIS, CIStruct, CSFG_nPack, SGS, SGStruct
+use sguga, only: CIS, CIStruct, SGS, SGStruct
+use CSF_Graph, only: CSFG_nPack
 use stdalloc, only: mma_allocate, mma_deallocate
 use Definitions, only: wp, iwp, u6
 

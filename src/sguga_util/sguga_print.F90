@@ -12,7 +12,8 @@
 !> SGUGA: printing of the split graph and of CI vectors.
 module SGUGA_Print
 
-use sguga, only: CIS, CSFG_nPack, SGS
+use sguga, only: CIS, SGS
+use CSF_Graph, only: CSFG_nPack
 use Definitions, only: wp, iwp, u6
 
 implicit none

@@ -17,14 +17,18 @@
 ! (The interface is the module SGUGA.)
 module SGUGA_Checks
 
-use SGUGA_Core, only: CIS, CIStruct, CSF_Occupation, EXS, ME_iState, ME_LSM, Mk_Coup_Index, Reset_Decode_ME, Reset_MatEl_H, &
-                      SG_CSF_StepVec, SG_HPsi_Proc, SG_Level_Map, SGS, SGStruct, Tri_SG
+use SGUGA_Core, only: CIS, CSF_Occupation, EXS, ME_iState, ME_LSM, Mk_Coup_Index, Reset_Decode_ME, Reset_MatEl_H, SG_CSF_StepVec, &
+                      SG_HPsi_Proc, SG_Level_Map, SGS, Tri_SG
 use SGUGA_MatEl, only: MatEl_Epq, MatEl_EpqErs, MatEl_EpqErs_LL, MatEl_EpqErs_LO, MatEl_EpqErs_LU, MatEl_EpqErs_OL, &
                        MatEl_EpqErs_OO, MatEl_EpqErs_OU, MatEl_EpqErs_Ref, MatEl_EpqErs_UL, MatEl_EpqErs_UO, MatEl_EpqErs_UU, &
                        MatEl_H_Direct, Quick_Zero
 use SGUGA_Triplet, only: ASTA_MatEl, CSF_Det_Expand, Det_Ann_MatEl, Det_MatEl, SG_ap_Psi, SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_Xpq_Psi, &
                          Table_MatEl_T
 use SGUGA_Epq, only: SG_Epq_Psi
+#ifdef _DEBUGPRINT_
+use SGUGA_Core, only: CIStruct, SGStruct
+use CSF_Graph, only: CSFG_nPack
+#endif
 use Symmetry_Info, only: Mul
 use Index_functions, only: iTri, nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate

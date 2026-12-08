@@ -20,7 +20,7 @@
 module SGUGA_Dets
 
 use Molcas, only: MxLev
-use SGUGA_Core, only: Allocate_CDCInfo, Binomial, SG_Checks, SGS, SGStruct
+use SGUGA_Core, only: Allocate_CDCInfo, Binomial, SG_Checks, SGStruct
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half
