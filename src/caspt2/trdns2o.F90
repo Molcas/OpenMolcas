@@ -81,7 +81,7 @@ do ILOOP=1,NLOOP
           if (.not. Cpl_Block(ICASE2,ISYM2,NAS2,NIS2)) cycle
           call RHS_ALLO(NAS2,NIS2,LVEC2)
           call Cpl_Read_Vec(NAS2,NIS2,LVEC2,ICASE2,ISYM2,IVEC,JVEC,(IVEC /= JVEC) .and. (ILOOP == 2),SCAL)
-          call Off(NIS2,1,NIS2)
+          call Off(1,NIS2)
           call RHS_FREE(LVEC2)
         end do
       end do
@@ -175,16 +175,17 @@ subroutine Get_V1()
 
 end subroutine Get_V1
 
-subroutine Off(nCol,jLo,jHi)
+subroutine Off(jLo,jHi)
   ! OFFDNS for the blocks (ICASE1,ISYM1) in LVEC1 and WEC1 and (ICASE2,ISYM2) in LVEC2, which holds the columns jLo..jHi
-  ! (nCol of them) of its block.
+  ! of its block.
 
-  integer(kind=iwp), intent(in) :: nCol, jLo, jHi
+  integer(kind=iwp), intent(in) :: jLo, jHi
 # ifdef _MOLCAS_MPP_
-  integer(kind=iwp) :: nVec1, nVec2
+  integer(kind=iwp) :: nCol, nVec1, nVec2
   real(kind=wp), allocatable :: TMP1(:), TMP2(:)
 
   if (IS_REAL_PAR()) then
+    nCol = jHi-jLo+1
     NVEC1 = NIS1*NAS1
     NVEC2 = nCol*NAS2
     call mma_allocate(TMP1,NVEC1,Label='TMP1')
@@ -212,7 +213,7 @@ subroutine TRDNS2O_H()
   ! batch and loop instead of once per loop. The right vector of loop ILOOP for case H is x_H (ILOOP = 1) or
   ! SCAL x_H + lambda_H (ILOOP = 2), as Cpl_Read_Vec forms it.
 
-  integer(kind=iwp) :: iB, jHi, jLo, lgL, lgX, nB
+  integer(kind=iwp) :: iB, jHi, jLo, kC1, kC2, kL, kS1, kS2, lgL, lgX, nB
   logical(kind=iwp) :: Any_H
 
   if ((IVEC == JVEC) .or. (.not. H0)) call SysAbendMsg('TRDNS2O_H','case H in chunks','gradient (T, lambda) only')
@@ -221,29 +222,35 @@ subroutine TRDNS2O_H()
   call Schur_H_Get_Begin(JVEC,InC=.true.)
   do iB=1,nB
     call Schur_H_Get(iB,IVEC)
-    do ILOOP=1,NLOOP
-      do ICASE1=1,iCaseH1-1
+    ! Get_V1 and Off read ILOOP, ICASE1, ISYM1, ICASE2, ISYM2 of the host: set from the local loop indices
+    do kL=1,NLOOP
+      ILOOP = kL
+      do kC1=1,iCaseH1-1
+        ICASE1 = kC1
         if ((Cpl_Code(iCaseH1,ICASE1,H0) == 0) .and. (Cpl_Code(iCaseH2,ICASE1,H0) == 0)) cycle
-        do ISYM1=1,NSYM
+        do kS1=1,NSYM
+          ISYM1 = kS1
           if (.not. Cpl_Block(ICASE1,ISYM1,NAS1,NIS1)) cycle
           ! Any column of the batch that this block couples to?
           Any_H = .false.
-          do ICASE2=iCaseH1,iCaseH2
-            if (Cpl_Code(ICASE2,ICASE1,H0) == 0) cycle
-            do ISYM2=1,NSYM
-              call Schur_H_Chunk(ISYM2,ICASE2,lgX,lgL,jLo,jHi)
+          do kC2=iCaseH1,iCaseH2
+            if (Cpl_Code(kC2,ICASE1,H0) == 0) cycle
+            do kS2=1,NSYM
+              call Schur_H_Chunk(kS2,kC2,lgX,lgL,jLo,jHi)
               if (lgX /= 0) Any_H = .true.
             end do
           end do
           if (.not. Any_H) cycle
           call Get_V1()
-          do ICASE2=iCaseH1,iCaseH2
+          do kC2=iCaseH1,iCaseH2
+            ICASE2 = kC2
             if (Cpl_Code(ICASE2,ICASE1,H0) == 0) cycle
-            do ISYM2=1,NSYM
+            do kS2=1,NSYM
+              ISYM2 = kS2
               call Schur_H_Chunk_Vec(ISYM2,ICASE2,ILOOP == 2,SCAL,LVEC2,jLo,jHi)
               if (LVEC2 == 0) cycle
               NAS2 = nASup(ISYM2,ICASE2)
-              call Off(jHi-jLo+1,jLo,jHi)
+              call Off(jLo,jHi)
               call RHS_FREE(LVEC2)
             end do
           end do

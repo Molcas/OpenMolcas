@@ -426,26 +426,26 @@ subroutine SIGDER_H()
   ! x_H (ILOOP = 1) or SCAL x_H + lambda_H (ILOOP = 2), as Cpl_Read_Vec forms it. The Fock blocks are those set up
   ! above (Schur_H_Get uses them).
 
-  integer(kind=iwp) :: iB, iC1, iO, iS1, jHi, jLo, lgY, nA1, nB, nI1, nW1, nW2
+  integer(kind=iwp) :: iB, iC1, iC2, iO, iS1, iS2, jHi, jLo, lgY, nA1, nB, nI1, nW1, nW2
 
   Acc(:) = Zero
   nB = Schur_H_nBatch()
   call Schur_H_Get_Begin(JVEC,InC=.true.)
   do iB=1,nB
     call Schur_H_Get(iB,IVEC)
-    do ICASE2=iCaseH1,iCaseH2
-      do ISYM2=1,NSYM
-        call Schur_H_Chunk_Vec(ISYM2,ICASE2,ILOOP == 2,SCAL,lgY,jLo,jHi)
+    do iC2=iCaseH1,iCaseH2
+      do iS2=1,NSYM
+        call Schur_H_Chunk_Vec(iS2,iC2,ILOOP == 2,SCAL,lgY,jLo,jHi)
         if (lgY == 0) cycle
         do iC1=1,iCaseH1-1
-          if (Cpl_Code(ICASE2,iC1,.true.) == 0) cycle
+          if (Cpl_Code(iC2,iC1,.true.) == 0) cycle
           do iS1=1,NSYM
             iO = IOffAcc(iS1,iC1)
             if (iO < 0) cycle
             if (.not. Cpl_Block(iC1,iS1,nA1,nI1)) cycle
             nW2 = nA1*nI1
             nW1 = max(1,Cpl_N1(iC1,iS1,nI1))
-            call SGM(0,iS1,iC1,ISYM2,ICASE2,Acc(iO+nW2+1:iO+nW2+nW1),nW1,Acc(iO+1:iO+nW2),nW2,lgY,jLo,jHi,LISTS,size(LISTS))
+            call SGM(0,iS1,iC1,iS2,iC2,Acc(iO+nW2+1:iO+nW2+nW1),nW1,Acc(iO+1:iO+nW2),nW2,lgY,jLo,jHi,LISTS,size(LISTS))
           end do
         end do
         call RHS_FREE(lgY)

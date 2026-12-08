@@ -1670,6 +1670,9 @@ function Grp_Setup(Prt) result(OK)
 
   logical(kind=iwp) :: OK
   logical(kind=iwp), intent(in) :: Prt
+# ifdef _MOLCAS_MPP_
+  integer(kind=iwp) :: kGrp
+# endif
 
   IB1 = NBTCHES(JSYM)+1
   IB2 = NBTCHES(JSYM)+NBTCH(JSYM)
@@ -1706,8 +1709,8 @@ function Grp_Setup(Prt) result(OK)
     ! NVRank(r,g): number of the Cholesky vectors of rank r-1 in the batch group g
     call mma_allocate(NVRank,NPROCS,NBGRP,Label='NVRank')
     NVRank(:,:) = 0
-    do IBGRP=1,NBGRP
-      NVRank(myRank+1,IBGRP) = sum(NVLOC_CHOBATCH(BGRP(1,IBGRP):BGRP(2,IBGRP)))
+    do kGrp=1,NBGRP
+      NVRank(myRank+1,kGrp) = sum(NVLOC_CHOBATCH(BGRP(1,kGrp):BGRP(2,kGrp)))
     end do
     call GAIGOP(NVRank,NPROCS*NBGRP,'+')
   end if
@@ -1741,7 +1744,7 @@ subroutine OLagNS_RI_HPass()
   !! stored per Cholesky batch). The first batch overwrites the stored vectors, the next ones add to them. Each batch
   !! reads the Cholesky vectors (Inactive,Virtual) once more, and their D vectors twice (but the first).
 
-  integer(kind=iwp) :: iB, iCH, iSH, jHi, jLo, lgL, lgX, nB
+  integer(kind=iwp) :: iB, iCH, iSH, jHi, jLo, kGrp, kSym, lgL, lgX, nB
 
   nB = Schur_H_nBatch()
   call Schur_H_Get_Begin(IVECR)
@@ -1756,11 +1759,13 @@ subroutine OLagNS_RI_HPass()
       end do
     end do
     HChunkPass = .true.
-    do JSYM=1,NSYM
+    ! Grp_Setup and OLagNS_RI2 read JSYM of the host
+    do kSym=1,NSYM
+      JSYM = kSym
       if (.not. Grp_Setup(.false.)) cycle
-      do IBGRP=1,NBGRP
-        IBSTA = BGRP(1,IBGRP)
-        IBEND = BGRP(2,IBGRP)
+      do kGrp=1,NBGRP
+        IBSTA = BGRP(1,kGrp)
+        IBEND = BGRP(2,kGrp)
         NV = sum(NVLOC_CHOBATCH(IBSTA:IBEND))
         call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
         if (iB == 1) then

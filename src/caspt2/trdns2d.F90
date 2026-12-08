@@ -187,9 +187,9 @@ subroutine TRDNS2D_H()
 
   if ((.not. do_grad) .or. (IVEC == JVEC) .or. SC_prop) call SysAbendMsg('TRDNS2D_H','case H in chunks','gradient (T, lambda) only')
   NXR = 0
-  do ISYM=1,NSYM
-    do ICASE=iCaseH1,iCaseH2
-      NXR = max(NXR,NINDEP(ISYM,ICASE))
+  do iS=1,NSYM
+    do iC=iCaseH1,iCaseH2
+      NXR = max(NXR,NINDEP(iS,iC))
     end do
   end do
   NX = max(1,NXR*maxval(NISH(1:NSYM)))
