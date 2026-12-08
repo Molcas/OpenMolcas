@@ -52,7 +52,7 @@ subroutine RASSCF(IRETURN)
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
 use Index_Functions, only: nTri_Elem
-use CI_Lib_Core, only: CI_Lib_Close
+use CI_Lib_Core, only: CI_Lib_Close, CI_Lib_File_To_Basis
 use CI_Lib, only: CI_Timer
 use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
@@ -100,7 +100,6 @@ use SO_WMK_Step, only: Create_WMK_Step
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
 use RAS_CI_Dens, only: RAS_T1DM
-use CI_Lib_Core, only: CI_Lib_File_To_Basis
 #ifdef _HDF5_
 use mh5, only: mh5_put_attr, mh5_put_dset
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
