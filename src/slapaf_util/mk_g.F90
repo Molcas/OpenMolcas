@@ -22,7 +22,7 @@ integer(kind=iwp) :: i, ii, ix, nsAtom
 logical(kind=iwp) :: Auto
 
 Auto = .not. User_Def
-nsAtom = size(Smmtrc,2)
+nsAtom = size(Smmtrc,2,kind=iwp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *

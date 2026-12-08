@@ -86,10 +86,10 @@ subroutine RunCalculation()
       EOrbA(:) = Zero
       EOrbB(:) = Zero
     end if
-    call GADGOp(CAlpha(1,1),size(CAlpha),'+')
-    call GADGOp(CBeta(1,1),size(CBeta),'+')
-    call GADGOp(EOrbA(1),size(EOrbA),'+')
-    call GADGOp(EOrbB(1),size(EOrbB),'+')
+    call GADGOp(CAlpha(1,1),size(CAlpha,kind=iwp),'+')
+    call GADGOp(CBeta(1,1),size(CBeta,kind=iwp),'+')
+    call GADGOp(EOrbA(1),size(EOrbA,kind=iwp),'+')
+    call GADGOp(EOrbB(1),size(EOrbB,kind=iwp),'+')
     Singles(:) = [E1A,E1B]
     call GADGOp(Singles(1),2,'+')
     E1A = Singles(1)

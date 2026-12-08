@@ -126,7 +126,7 @@ subroutine SO_Get_J(iSymR,iSymS,iSymK,iSymL,kk,ll,J)
   integer(kind=iwp), intent(in) :: iSymR, iSymS, iSymK, iSymL, kk, ll
   real(kind=wp), intent(out) :: J(nOrbSO(iSymR),nOrbSO(iSymS))
   integer(kind=iwp) :: JS, nR, nS
-  if (size(J) == 0) return
+  if (size(J,kind=iwp) == 0) return
   if (Use_Cho) then
     JS = Mul(iSymK,iSymL)
     nR = nOrbSO(iSymR)
@@ -135,10 +135,10 @@ subroutine SO_Get_J(iSymR,iSymS,iSymK,iSymL,kk,ll,J)
       J(:,:) = Zero
       return
     end if
-    call DGEMV_('N',nR*nS,size(LMO(JS)%A,2),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1,1),nPQ(JS), &
+    call DGEMV_('N',nR*nS,size(LMO(JS)%A,2,kind=iwp),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1,1),nPQ(JS), &
                 LMO(JS)%A(iOffPQ(iSymK,JS)+kk+nOrbSO(iSymK)*(ll-1),1),nPQ(JS),Zero,J,1)
     ! in parallel runs each process has its own vectors
-    call GAdGOp(J,size(J),'+')
+    call GAdGOp(J,size(J,kind=iwp),'+')
   else
     call COUL(iSymR,iSymS,iSymK,iSymL,kk,ll,J,Scr)
   end if
@@ -149,7 +149,7 @@ subroutine SO_Get_K(iSymR,iSymS,iSymK,iSymL,kk,ll,K)
   integer(kind=iwp), intent(in) :: iSymR, iSymS, iSymK, iSymL, kk, ll
   real(kind=wp), intent(out) :: K(nOrbSO(iSymR),nOrbSO(iSymS))
   integer(kind=iwp) :: JS, nR, nS
-  if (size(K) == 0) return
+  if (size(K,kind=iwp) == 0) return
   if (Use_Cho) then
     JS = Mul(iSymR,iSymK)
     nR = nOrbSO(iSymR)
@@ -158,9 +158,9 @@ subroutine SO_Get_K(iSymR,iSymS,iSymK,iSymL,kk,ll,K)
       K(:,:) = Zero
       return
     end if
-    call DGEMM_('N','T',nR,nS,size(LMO(JS)%A,2),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1+nR*(kk-1),1),nPQ(JS), &
+    call DGEMM_('N','T',nR,nS,size(LMO(JS)%A,2,kind=iwp),One,LMO(JS)%A(iOffPQ(iSymR,JS)+1+nR*(kk-1),1),nPQ(JS), &
                 LMO(JS)%A(iOffPQ(iSymS,JS)+1+nS*(ll-1),1),nPQ(JS),Zero,K,nR)
-    call GAdGOp(K,size(K),'+')
+    call GAdGOp(K,size(K,kind=iwp),'+')
   else
     call EXCH(iSymR,iSymK,iSymS,iSymL,kk,ll,K,Scr)
   end if

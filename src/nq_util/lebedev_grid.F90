@@ -40,7 +40,7 @@ call Do_GGL(3,Info_Ang(nAngularGrids)%nPoints,Info_Ang(nAngularGrids)%R)
 !                                                                      *
 ! Generate angular grid a la Lebedev
 
-do iSet=1,size(Lebedev_order)
+do iSet=1,size(Lebedev_order,kind=iwp)
   if (Lebedev_order(iSet) > L_Max) exit
   nAngularGrids = nAngularGrids+1
   L_Eff = Lebedev_order(iSet)

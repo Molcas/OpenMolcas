@@ -156,7 +156,7 @@ end do
 !                                                                      *
 call WhichMolcas(Basis_lib)
 if (Basis_lib(1:1) /= ' ') then
-  ib = index(Basis_lib,' ')-1
+  ib = index(Basis_lib,' ',kind=iwp)-1
   if (ib < 1) call SysAbendMsg('rdCtl','Too long PATH to MOLCAS','')
   BasLib = Basis_lib(1:ib)//'/basis_library'
 else
@@ -303,8 +303,8 @@ do
     case (KeyW(162),KeyW(170)) ! HYPE, GEO
       call get_environment_variable('Project',Project)
       call get_environment_variable('GeoDir',GeoDir)
-      temp1 = Project(1:index(Project,' ')-1)//'.Gateway.Input'
-      temp2 = GeoDir(1:index(GeoDir,' ')-1)//'/'//Project(1:index(Project,' ')-1)//'.gwcopy.input'
+      temp1 = Project(1:index(Project,' ',kind=iwp)-1)//'.Gateway.Input'
+      temp2 = GeoDir(1:index(GeoDir,' ',kind=iwp)-1)//'/'//Project(1:index(Project,' ',kind=iwp)-1)//'.gwcopy.input'
       call fCopy(temp1,temp2,ierr)
       if (ierr /= 0) then
         write(u6,*) '*** Detect Hyper input, but no GEO loop'
@@ -493,9 +493,9 @@ do
           call Quit_OnUserError()
         end if
         call UpCase(KWord)
-        iChrct = len(KWord)
+        iChrct = len(KWord,kind=iwp)
         do
-          Last = len_trim(KWord)
+          Last = len_trim(KWord,kind=iwp)
           iFrst = iCFrst(KWord,iChrct)
           if (iFrst > Last) exit
           nOper = nOper+1
@@ -704,7 +704,7 @@ do
         temp1 = KeepGroup
         call UpCase(temp1)
         if ((temp1(1:4) /= 'FULL') .and. (temp1(1:1) /= 'E') .and. (temp1(1:2) /= 'C1') .and. (temp1(1:5) /= 'NOSYM')) then
-          do i=1,len_trim(temp1)
+          do i=1,len_trim(temp1,kind=iwp)
             if ((temp1(i:i) /= 'X') .and. (temp1(i:i) /= 'Y') .and. (temp1(i:i) /= 'Z') .and. (temp1(i:i) /= ' ')) then
               call WarningMessage(2,'Illegal symmetry group or operator: '//trim(temp1))
               call Quit_OnUserError()
@@ -890,15 +890,15 @@ do
 
         GWInput = .true.
         Key = Get_Ln(LuRd)
-        if (len_trim(Key) > len(BSLbl)) then
+        if (len_trim(Key,kind=iwp) > len(BSLbl,kind=iwp)) then
           call WarningMessage(2,'BASIS keyword: line too long')
           call Quit_OnUserError()
         end if
-        BSLbl = Key(1:len(BSLbl))
+        BSLbl = Key(1:len(BSLbl,kind=iwp))
         if (BasisSet) then
           ! iOpt_XYZ=1 means we're dealing with "new style" and we need to accumulate all the labels
           if ((.not. FinishBasis) .and. (iOpt_XYZ == 1)) then
-            if (len_trim(KeepBasis)+len_trim(BsLbl) > len(KeepBasis)-1) then
+            if (len_trim(KeepBasis,kind=iwp)+len_trim(BsLbl,kind=iwp) > len(KeepBasis,kind=iwp)-1) then
               call WarningMessage(2,'BASIS keyword: total basis too long')
               call Quit_OnUserError()
             end if
@@ -975,7 +975,7 @@ do
         call Upcase(KWord)
         call Get_I1(1,S%Max_Center)
         call Get_F1(2,rtrnc)
-        if (index(KWord,'ANGSTROM') /= 0) Rtrnc = Rtrnc/Angstrom
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) Rtrnc = Rtrnc/Angstrom
         GWInput = .true.
 
       case (KeyW(35))
@@ -1090,7 +1090,7 @@ do
           call Upcase(KWord)
           call Get_I1(1,iMltpl)
           call Get_F(2,RTmp(:,i),3)
-          if (index(KWord,'ANGSTROM') /= 0) RTmp(:,i) = RTmp(:,i)/Angstrom
+          if (index(KWord,'ANGSTROM',kind=iwp) /= 0) RTmp(:,i) = RTmp(:,i)/Angstrom
           ITmp(i) = iMltpl
         end do
 
@@ -1126,12 +1126,12 @@ do
         if ((ibla < 0) .or. (istatus > 0)) then
           LuRd = 1
           call Get_S(1,filename,1)
-          call OpnFl(filename(1:(index(filename,' ')-1)),LuRd,Exists)
+          call OpnFl(filename(1:(index(filename,' ',kind=iwp)-1)),LuRd,Exists)
           if (.not. Exists) then
-            call WarningMessage(2,'Error! File not found: '//filename(1:(index(filename,' ')-1)))
+            call WarningMessage(2,'Error! File not found: '//filename(1:(index(filename,' ',kind=iwp)-1)))
             call Quit_OnUserError()
           end if
-          write(u6,*) 'Reading external field from file: ',filename(1:(index(filename,' ')-1))
+          write(u6,*) 'Reading external field from file: ',filename(1:(index(filename,' ',kind=iwp)-1))
           KWord = Get_Ln(LuRd)
         end if
         call ProcessXF()
@@ -1398,7 +1398,7 @@ do
             call Get_F1(2,Wel_Info(2,iWel))
             call Get_F1(3,Wel_Info(1,iWel))
             call Upcase(KWord)
-            if (index(KWord,'ANGSTROM') /= 0) then
+            if (index(KWord,'ANGSTROM',kind=iwp) /= 0) then
               Wel_Info(1,iWel) = Wel_Info(1,iWel)/Angstrom
               Wel_Info(2,iWel) = Wel_Info(2,iWel)*Angstrom
             end if
@@ -1501,7 +1501,7 @@ do
         KWord = Get_Ln(LuRd)
         call Upcase(KWord)
         call Get_F(1,OAMt,3)
-        if (index(KWord,'ANGSTROM') /= 0) OAMt(:) = OAMt(:)/Angstrom
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) OAMt(:) = OAMt(:)/Angstrom
 
       case (KeyW(81))
         !                                                              *
@@ -1530,7 +1530,7 @@ do
         KWord = Get_Ln(LuRd)
         call Upcase(KWord)
         call Get_F(1,OMQt,3)
-        if (index(KWord,'ANGSTROM') /= 0) OMQt(:) = OMQt(:)/Angstrom
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) OMQt(:) = OMQt(:)/Angstrom
 
       case (KeyW(84))
         !                                                              *
@@ -1546,7 +1546,7 @@ do
           KWord = Get_Ln(LuRd)
           call Upcase(KWord)
           call Get_F(1,AMP_Center,3)
-          if (index(KWord,'ANGSTROM') /= 0) AMP_Center(:) = (One/Angstrom)*AMP_Center(:)
+          if (index(KWord,'ANGSTROM',kind=iwp) /= 0) AMP_Center(:) = (One/Angstrom)*AMP_Center(:)
         end if
 
       case (KeyW(85))
@@ -1570,7 +1570,7 @@ do
             KWord = Get_Ln(LuRd)
             call Upcase(KWord)
             call Get_F(1,DMSt(1,iDMS),3)
-            if (index(KWord,'ANGSTROM') /= 0) DMSt(:,iDMS) = DMSt(:,iDMS)/Angstrom
+            if (index(KWord,'ANGSTROM',kind=iwp) /= 0) DMSt(:,iDMS) = DMSt(:,iDMS)/Angstrom
           end do
         end if
 
@@ -1837,9 +1837,9 @@ do
           isnumber = .false.
         else
           isnumber = .true.
-          ifile = index(KWord,' ')
+          ifile = index(KWord,' ',kind=iwp)
           do i=1,ifile
-            ii = index(' 0123456789',KWord(i:i))
+            ii = index(' 0123456789',KWord(i:i),kind=iwp)
             if (ii == 0) isnumber = .false.
           end do
         end if
@@ -1851,7 +1851,7 @@ do
           ! Inline input
 
           call UpCase(KWord)
-          if (index(KWord,'ANGSTROM') /= 0) then
+          if (index(KWord,'ANGSTROM',kind=iwp) /= 0) then
             Fact = One/Angstrom
           else
             Fact = One
@@ -1871,14 +1871,14 @@ do
 
           do jTmp=1,2
             RPSet = .true.
-            ifile = index(KWord,' ')
+            ifile = index(KWord,' ',kind=iwp)
             if (KWord(1:1) == '/') then
               call f_inquire(KWord(1:ifile-1),Exists)
               Key = KWord
             else
               call get_environment_variable('MOLCAS_SUBMIT_DIR',Directory)
               if (Directory(1:1) /= ' ') then
-                i = index(Directory,' ')
+                i = index(Directory,' ',kind=iwp)
                 Key = Directory(1:i-1)//'/'//KWord(1:ifile-1)
                 ifile = i+ifile
                 call f_inquire(Key(1:iFile-1),Exists)
@@ -1910,7 +1910,7 @@ do
             call mma_allocate(RP_Centers,3,nRP/3,2,Label='RP_Centers',safe='*')
             KWord = Get_Ln(LuIn)
             call UpCase(KWord)
-            if (index(KWord,'BOHR') /= 0) then
+            if (index(KWord,'BOHR',kind=iwp) /= 0) then
               Fact = One
             else
               Fact = One/Angstrom
@@ -1969,13 +1969,13 @@ do
 
         Key = Get_Ln(LuRd)
         call Upcase(Key)
-        if (index(Key,'ANGSTROM') /= 0) KWord = Get_Ln(LuRd)
+        if (index(Key,'ANGSTROM',kind=iwp) /= 0) KWord = Get_Ln(LuRd)
         call Get_F(1,VCell(1,1),3)
         KWord = Get_Ln(LuRd)
         call Get_F(1,VCell(1,2),3)
         KWord = Get_Ln(LuRd)
         call Get_F(1,VCell(1,3),3)
-        if (index(Key,'ANGSTROM') /= 0) VCell(:,:) = VCell(:,:)/Angstrom
+        if (index(Key,'ANGSTROM',kind=iwp) /= 0) VCell(:,:) = VCell(:,:)/Angstrom
         Cell_l = .true.
         call mma_allocate(AdCell,MxAtom)
 
@@ -2217,7 +2217,7 @@ do
               call WarningMessage(2,'The number of centers for LDKH is limited to 10')
               call Quit_OnUserError()
             end if
-            if (index(KWord,'ANGSTROM') /= 0) radiLD = radiLD/Angstrom
+            if (index(KWord,'ANGSTROM',kind=iwp) /= 0) radiLD = radiLD/Angstrom
 
             KWord = Get_Ln(LuRd)
             call Upcase(KWord)
@@ -2438,7 +2438,7 @@ do
             Key = trim(Key)//'/tinker/bin'
           end if
           call get_environment_variable('Project',Project)
-          Project = Project(1:index(Project,' ')-1)
+          Project = Project(1:index(Project,' ',kind=iwp)-1)
           Key = trim(Key)//'/tkr2qm_s '//trim(Project)//'.xyz>'//trim(Project)//'.Tinker.log'
           write(u6,*) 'TINKER keyword found, run ',trim(Key)
           call StatusLine('Gateway: ','Read input from Tinker')
@@ -2733,7 +2733,7 @@ do
         KWord = Get_Ln(LuRd)
         call Upcase(KWord)
         call Get_F1(1,Shake)
-        if (index(KWord,'ANGSTROM') /= 0) Shake = Shake/Angstrom
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) Shake = Shake/Angstrom
 
       case (KeyW(181))
         !                                                              *
@@ -2899,8 +2899,8 @@ do
         KVector(3) = KVector(3)/Temp
         ! Get the wavelength in atomic units.
         call Get_F1(4,Lambda)
-        if (index(KWord,'ANGSTROM') /= 0) Lambda = Lambda/Angstrom
-        if (index(KWord,'NANOMETER') /= 0) Lambda = Ten*Lambda/Angstrom
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) Lambda = Lambda/Angstrom
+        if (index(KWord,'NANOMETER',kind=iwp) /= 0) Lambda = Ten*Lambda/Angstrom
         KVector(1) = ((Two*Pi)/Lambda)*KVector(1)
         KVector(2) = ((Two*Pi)/Lambda)*KVector(2)
         KVector(3) = ((Two*Pi)/Lambda)*KVector(3)
@@ -2942,7 +2942,7 @@ do
           call Upcase(KWord)
           call Get_I1(1,iAt)
           nIsot(i,1) = iAt
-          if (index(KWord,'DALTON') /= 0) then
+          if (index(KWord,'DALTON',kind=iwp) /= 0) then
             call Get_F1(2,dMass)
             nIsot(i,2) = -1
             mIsot(i) = dMass*UToAU
@@ -2980,7 +2980,7 @@ do
             FRAG_Type(iFrag) = KWord
             do i=1,3
               KWord = Get_Ln(LuRd)
-              jend = index(KWord,' ')
+              jend = index(KWord,' ',kind=iwp)
               if (jEnd > LenIn+1) write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
               ABC(i,iFrag) = KWord(1:min(LenIn,jend-1))
               call Get_F(2,EFP_COORS((i-1)*3+1,iFrag),3)
@@ -3012,7 +3012,7 @@ do
           backspace(LuRd)
           read(LuRd,'(A)') Key
           call UpCase(Key)
-          do while (index(Key(1:4),KeyW(29)) == 0) ! BASI
+          do while (index(Key(1:4),KeyW(29),kind=iwp) == 0) ! BASI
             backspace(LuRd)
             backspace(LuRd)
             read(LuRd,'(A)') Key
@@ -3022,7 +3022,7 @@ do
           nDone = 0
           call ProcessBasis()
         else
-          Last = len_trim(KWord)
+          Last = len_trim(KWord,kind=iwp)
           write(u6,*)
           call WarningMessage(2,KWord(1:Last)//' is not a keyword!, Error in keyword.')
           call Quit_OnUserError()
@@ -3041,7 +3041,7 @@ do
   !    KeepBasis = KeepBasis(1:ik-1)
   !end if
   if (CoordSet) then
-    do ik=len(KeepBasis),1,-1
+    do ik=len(KeepBasis,kind=iwp),1,-1
       if ((KeepBasis(ik:ik) /= ' ') .and. (KeepBasis(ik:ik) /= '.')) exit
     end do
     KeepBasis = KeepBasis(1:ik)
@@ -3066,12 +3066,12 @@ do
       LuRd_saved = LuRd
       filename = 'findsym.xfield'
       lXF = .true.
-      call OpnFl(filename(1:(index(filename,' ')-1)),LuRd,Exists)
+      call OpnFl(filename(1:(index(filename,' ',kind=iwp)-1)),LuRd,Exists)
       if (.not. Exists) then
-        call WarningMessage(2,'Error! File not found: '//filename(1:(index(filename,' ')-1)))
+        call WarningMessage(2,'Error! File not found: '//filename(1:(index(filename,' ',kind=iwp)-1)))
         call Quit_OnUserError()
       end if
-      write(u6,*) 'Reading external field from file: ',filename(1:(index(filename,' ')-1))
+      write(u6,*) 'Reading external field from file: ',filename(1:(index(filename,' ',kind=iwp)-1))
       KWord = Get_Ln(LuRd)
       call ProcessXF()
     end if
@@ -3126,7 +3126,7 @@ if (Run_Mode /= S_Mode) then
       iUnique = iUnique+1
       ! Get the mass for this center
       dm = rMass(dbsc(iCnttp)%AtmNr)
-      do j=1,size(nIsot,1)
+      do j=1,size(nIsot,1,kind=iwp)
         if (nIsot(j,1) == iUnique) then
           if (nIsot(j,2) >= 0) then
             dm = rMassx(dbsc(iCnttp)%AtmNr,nIsot(j,2))
@@ -3151,7 +3151,7 @@ if (Run_Mode /= S_Mode) then
   call mma_deallocate(Isotopes)
 
   ! Find errors
-  do j=1,size(nIsot,1)
+  do j=1,size(nIsot,1,kind=iwp)
     if (nIsot(j,1) > iUnique) then
       call WarningMessage(2,'Error: Isotope specification index larger than the number of unique centers')
       call Quit_OnUserError()
@@ -3797,7 +3797,7 @@ subroutine ProcessTitle()
     call Quit_OnUserError()
   end if
   i1 = iCFrst(Key,80)
-  i2 = len_trim(Key(1:len(Title)))
+  i2 = len_trim(Key(1:len(Title,kind=iwp)),kind=iwp)
   nc = 80-(i2-i1+1)
   nc2 = nc/2
   Title(nTtl) = ''
@@ -3835,7 +3835,7 @@ subroutine ProcessBasis()
   call UpCase(BSLbl)
   iDummy_basis = 0
   BasisTypes_save(:) = BasisTypes(:)
-  if ((BSLbl(1:2) == 'X.') .and. (index(BSLbl,'INLINE') == 0) .and. (index(BSLbl,'RYDBERG') == 0)) then
+  if ((BSLbl(1:2) == 'X.') .and. (index(BSLbl,'INLINE',kind=iwp) == 0) .and. (index(BSLbl,'RYDBERG',kind=iwp) == 0)) then
     BSLbl = 'X.ANO-RCC.'
     do i=11,80
       BSLbl(i:i) = '.'
@@ -3843,9 +3843,9 @@ subroutine ProcessBasis()
     iDummy_basis = 1
   end if
   !call UpCase(BSLbl)
-  Last = len_trim(BSLbl)
+  Last = len_trim(BSLbl,kind=iwp)
   GWInput = .true.
-  Indx = index(BSLbl,'/')
+  Indx = index(BSLbl,'/',kind=iwp)
   if (Indx == 0) then
     Fname = BasLib
     Indx = Last+1
@@ -3860,7 +3860,7 @@ subroutine ProcessBasis()
     dbsc(nCnttp)%Bsl = BSLbl(1:Indx-1)
   end if
 
-  n = index(dbsc(nCnttp)%Bsl,' ')
+  n = index(dbsc(nCnttp)%Bsl,' ',kind=iwp)
   if (n == 0) n = 81
   do i=n,80
     dbsc(nCnttp)%Bsl(i:i) = '.'
@@ -3870,7 +3870,7 @@ subroutine ProcessBasis()
     write(u6,*)
     write(u6,*)
     write(u6,'(1X,A,I5,A,A)') 'Basis Set ',nCnttp,' Label: ',BSLbl(1:Indx-1)
-    write(u6,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' '))
+    write(u6,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' ',kind=iwp))
   end if
 
   jShll = iShll
@@ -3952,7 +3952,7 @@ subroutine ProcessBasis()
   KWord = ''
   KWord(1:Indx-1) = BSLbl(1:Indx-1)
   call UpCase(KWord)
-  if (index(KWord,'MUONIC') /= 0) then
+  if (index(KWord,'MUONIC',kind=iwp) /= 0) then
     dbsc(nCnttp)%fMass = mu2elmass
     FNMC = .true.
     tDel = 1.0e50_wp
@@ -3990,16 +3990,16 @@ subroutine ProcessBasis()
       case ('FIXE')
         dbsc(nCnttp)%Fixed = .true.
       case ('SPHE')
-        if (index(KWord,'ALL') /= 0) then
+        if (index(KWord,'ALL',kind=iwp) /= 0) then
           do iSh=jShll+3,iShll
             Shells(iSh)%Transf = .true.
             Shells(iSh)%Prjct = .true.
           end do
         else
-          ist = index(KWord,' ')
+          ist = index(KWord,' ',kind=iwp)
           iAng = 2
           do iSh=jShll+3,iShll
-            if (index(KWord(ist:80),AngTyp(iAng)) /= 0) then
+            if (index(KWord(ist:80),AngTyp(iAng),kind=iwp) /= 0) then
               Shells(iSh)%Transf = .true.
               Shells(iSh)%Prjct = .true.
             end if
@@ -4007,16 +4007,16 @@ subroutine ProcessBasis()
           end do
         end if
       case ('CART')
-        if (index(KWord,'ALL') /= 0) then
+        if (index(KWord,'ALL',kind=iwp) /= 0) then
           do iSh=jShll+1,iShll
             Shells(iSh)%Transf = .false.
             Shells(iSh)%Prjct = .false.
           end do
         else
-          ist = index(KWord,' ')
+          ist = index(KWord,' ',kind=iwp)
           iAng = 0
           do iSh=jShll+1,iShll
-            if (index(KWord(ist:80),AngTyp(iAng)) /= 0) then
+            if (index(KWord(ist:80),AngTyp(iAng),kind=iwp) /= 0) then
               Shells(iSh)%Transf = .false.
               Shells(iSh)%Prjct = .false.
             end if
@@ -4024,15 +4024,15 @@ subroutine ProcessBasis()
           end do
         end if
       case ('CONT')
-        if (index(KWord,'ALL') /= 0) then
+        if (index(KWord,'ALL',kind=iwp) /= 0) then
           do iSh=jShll+1,iShll
             Shells(iSh)%Prjct = .false.
           end do
         else
-          ist = index(KWord,' ')
+          ist = index(KWord,' ',kind=iwp)
           iAng = 0
           do iSh=jShll+1,iShll
-            if (index(KWord(ist:80),AngTyp(iAng)) /= 0) Shells(iSh)%Prjct = .false.
+            if (index(KWord(ist:80),AngTyp(iAng),kind=iwp) /= 0) Shells(iSh)%Prjct = .false.
             iAng = iAng+1
           end do
         end if
@@ -4040,7 +4040,7 @@ subroutine ProcessBasis()
         KWord = Get_Ln(LuRd)
         call UpCase(KWord)
         call Get_F1(1,dbsc(nCnttp)%Charge)
-        ist = index(KWord,' ')
+        ist = index(KWord,' ',kind=iwp)
         if (dbsc(nCnttp)%IsMM /= 0) then
           call WarningMessage(1,' Found a charge associated with a MM atom. Ignore it')
           dbsc(nCnttp)%Charge = Zero
@@ -4071,7 +4071,7 @@ subroutine ProcessBasis()
           write(u6,*) '        MxAtom=',MxAtom
           call Quit_OnUserError()
         end if
-        jend = index(KWord,' ')
+        jend = index(KWord,' ',kind=iwp)
         if (jEnd > LenIn+1) write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
         dc(mdc+nCnt)%LblCnt = KWord(1:min(LenIn,jend-1))
         dbas = dc(mdc+nCnt)%LblCnt(1:LenIn)
@@ -4080,7 +4080,7 @@ subroutine ProcessBasis()
         if (mdc+nCnt > 1) call Chk_LblCnt(dc(mdc+nCnt)%LblCnt,mdc+nCnt-1)
         iOff = 1+(nCnt-1)*3
         call Get_F(2,Buffer(iOff),3)
-        if (index(KWord,'ANGSTROM') /= 0) then
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) then
           do i=0,2
             Buffer(iOff+i) = Buffer(iOff+i)/Angstrom
           end do
@@ -4119,7 +4119,7 @@ subroutine ProcessBasis()
                   call Quit_OnUserError()
                 end if
 
-                jend = index(KWord,' ')
+                jend = index(KWord,' ',kind=iwp)
                 if (jEnd > 5) write(u6,*) 'Warning: the label ',KWord(1:jEnd),' will be truncated to ',LenIn,' characters!'
                 dc(mdc+nCnt)%LblCnt = KWord(1:min(LenIn,jend-1))//CHAR4
 
@@ -4155,9 +4155,9 @@ subroutine ProcessEF(KWName)
       call Get_S(1,Key,1)
       call Upcase(Key)
       Key = adjustl(Key)
-      jTmp = ichar(Key(1:1))
+      jTmp = ichar(Key(1:1),kind=iwp)
       if ((jTmp >= 65) .and. (jTmp <= 90)) then
-        jEnd = index(Key,' ')-1
+        jEnd = index(Key,' ',kind=iwp)-1
         iOff = 0
         iFound_Label = 0
         do iCnttp=1,nCnttp
@@ -4178,7 +4178,7 @@ subroutine ProcessEF(KWName)
       else
         call Get_F(1,EFt(:,iEF),3)
         call Upcase(KWord)
-        if (index(KWord,'ANGSTROM') /= 0) EFt(:,i) = EFt(:,i)/Angstrom
+        if (index(KWord,'ANGSTROM',kind=iwp) /= 0) EFt(:,i) = EFt(:,i)/Angstrom
       end if
     end do
   end if
@@ -4192,9 +4192,9 @@ subroutine ProcessXF()
   call Get_I1(1,nXF)
   Convert = .false.
   call Upcase(KWord)
-  if (index(KWord,'ANGSTROM') /= 0) then
+  if (index(KWord,'ANGSTROM',kind=iwp) /= 0) then
     Convert = .true.
-    ix = index(KWord,'ANGSTROM')
+    ix = index(KWord,'ANGSTROM',kind=iwp)
     KWord(ix:ix+7) = ''
   end if
 

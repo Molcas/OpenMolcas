@@ -56,7 +56,7 @@ nCenter = nAtoms
 NoOrig = 0
 do iAt=1,nCenter
   write(line,'(a)') AtomLbl(iAt)
-  if (index(line,'Ori') /= 0) NoOrig = NoOrig+1
+  if (index(line,'Ori',kind=iwp) /= 0) NoOrig = NoOrig+1
 end do
 
 if (isLuscus .and. (iBinary == 3)) then
@@ -69,9 +69,9 @@ if (isLuscus .and. (iBinary == 3)) then
   end if
   do iAt=1,nCenter
     write(LINE,'(A)') AtomLbl(iAt)
-    if (index(LINE,'ORI') == 0) then
+    if (index(LINE,'ORI',kind=iwp) == 0) then
       Byte4 = AtomLbl(iAt)(1:2)
-      if (index('0123456789',Byte4(2:2)) /= 0) Byte4(2:2) = ' '
+      if (index('0123456789',Byte4(2:2),kind=iwp) /= 0) Byte4(2:2) = ' '
       write(LINE,'(1X,A2,2X,3F15.8)') Byte4,Coor(:,iAt)*x529
       call PRINTLINE(LID,LINE,50,.false.)
       if (isUHF) call PRINTLINE(LID_ab,LINE,50,.false.)
@@ -88,7 +88,7 @@ else
   if (isUHF) write(LuVal_ab,'(A)') Line(1:15)
 end if
 do iAt=1,nCenter
-  if (index(Line,'Ori') == 0) then
+  if (index(Line,'Ori',kind=iwp) == 0) then
     write(line,'(A,2X,3F15.8)') AtomLbl(iAt),Coor(:,iAt)
   else
     write(Line,'(A)') AtomLbl(iAt)

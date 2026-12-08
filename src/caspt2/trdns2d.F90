@@ -106,11 +106,11 @@ do ICASE=1,13
 
 #   ifdef _MOLCAS_MPP_
     if (Is_Real_Par()) then
-      call DIADNS_MPP(ISYM,ICASE,lg_V1,lg_V2,DPT2,NDPT2,LISTS,size(LISTS))
+      call DIADNS_MPP(ISYM,ICASE,lg_V1,lg_V2,DPT2,NDPT2,LISTS,size(LISTS,kind=iwp))
     else
 #   endif
       call DIADNS(ISYM,ICASE,NIN,NIS,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,DPT2,nDPT2, &
-                  LISTS,size(LISTS))
+                  LISTS,size(LISTS,kind=iwp))
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif
@@ -130,11 +130,11 @@ do ICASE=1,13
       DPT2(:) = -DPT2(:)
 #     ifdef _MOLCAS_MPP_
       if (Is_Real_Par()) then
-        call DIADNS_MPP(ISYM,ICASE,lg_V1,lg_V2,DPT2,NDPT2,LISTS,size(LISTS))
+        call DIADNS_MPP(ISYM,ICASE,lg_V1,lg_V2,DPT2,NDPT2,LISTS,size(LISTS,kind=iwp))
       else
 #     endif
         call DIADNS(ISYM,ICASE,NIN,NIS,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,GA_Arrays(lg_V1)%A,GA_Arrays(lg_V2)%A,DPT2,nDPT2, &
-                    LISTS,size(LISTS))
+                    LISTS,size(LISTS,kind=iwp))
 #     ifdef _MOLCAS_MPP_
       end if
 #     endif

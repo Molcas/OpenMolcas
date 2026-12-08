@@ -104,8 +104,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY), &
-                  size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:),kind=iwp),DPT2(IDIT), &
+                  size(DPT2(IDIT:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
     end if
 
     ! A&BP Two-el
@@ -127,7 +127,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp), &
+                  Y(IY),size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (2)
@@ -154,8 +155,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY), &
-                  size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:),kind=iwp),DPT2(IDIT), &
+                  size(DPT2(IDIT:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
     end if
 
     ! A&BM Two-el
@@ -181,7 +182,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp), &
+                  Y(IY),size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (3)
@@ -203,7 +205,8 @@ select case (KOD)
       INCY3 = NAS2*NISH(ISYM1)
       LEN1 = NISH(ISYM1)
       LEN2 = NSSH(ISYM12)
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDTA),size(DPT2(IDTA:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (4)
@@ -232,7 +235,8 @@ select case (KOD)
           INCY3 = NT
           LEN1 = NT
           LEN2 = NA
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:)),DPT2(IDIA),size(DPT2(IDIA:)),Y(IY),size(Y(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:),kind=iwp),DPT2(IDIA),size(DPT2(IDIA:),kind=iwp),Y(IY), &
+                     size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -262,7 +266,8 @@ select case (KOD)
           INCY3 = NT
           LEN1 = NT
           LEN2 = NA
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:)),DPT2(IDIA),size(DPT2(IDIA:)),Y(IY),size(Y(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:),kind=iwp),DPT2(IDIA),size(DPT2(IDIA:),kind=iwp),Y(IY), &
+                     size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -287,7 +292,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NA
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDTA),size(DPT2(IDTA:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (7)
@@ -314,7 +320,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NA
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDTA),size(DPT2(IDTA:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (8)
@@ -337,7 +344,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NSSH(ISYM1)
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
 
     ! C&D  Two-el
@@ -359,7 +367,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NSSH(ISYM1)
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (9)
@@ -382,8 +391,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY), &
-                  size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:),kind=iwp),DPT2(IDTA), &
+                  size(DPT2(IDTA:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
     end if
 
     ! C&FP Two-el
@@ -405,7 +414,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY),size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDTA),size(DPT2(IDTA:),kind=iwp), &
+                  Y(IY),size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (10)
@@ -428,8 +438,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY), &
-                  size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:),kind=iwp),DPT2(IDTA), &
+                  size(DPT2(IDTA:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
     end if
 
     ! C&FM Two-el
@@ -451,7 +461,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),DPT2(IDTA),size(DPT2(IDTA:)),Y(IY),size(Y(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDTA),size(DPT2(IDTA:),kind=iwp), &
+                  Y(IY),size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (11)
@@ -478,7 +489,8 @@ select case (KOD)
           INCY3 = NT
           LEN1 = NT
           LEN2 = NI
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:)),DPT2(IDIA),size(DPT2(IDIA:)),Y(IY),size(Y(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:),kind=iwp),DPT2(IDIA),size(DPT2(IDIA:),kind=iwp),Y(IY), &
+                     size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -507,7 +519,8 @@ select case (KOD)
           INCY3 = NT
           LEN1 = NT
           LEN2 = NI
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:)),DPT2(IDIA),size(DPT2(IDIA:)),Y(IY),size(Y(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:),kind=iwp),DPT2(IDIA),size(DPT2(IDIA:),kind=iwp),Y(IY), &
+                     size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -538,7 +551,8 @@ select case (KOD)
           INCY3 = 1
           LEN1 = NA
           LEN2 = NT
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp),Y(IY), &
+                     size(Y(IY:),kind=iwp))
         end if
         IOXIA = IOXIA+NI*NA
       end do
@@ -573,7 +587,8 @@ select case (KOD)
           INCY2 = NU*NA
           INCY3 = NU
           LEN1 = NA
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),DPT2(IDIT:),size(DPT2(IDIT:)),Y(IY:),size(Y(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDIT:),size(DPT2(IDIT:),kind=iwp),Y(IY:), &
+                      size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -604,7 +619,8 @@ select case (KOD)
           INCY3 = 1
           LEN1 = NA
           LEN2 = NT
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp),Y(IY), &
+                     size(Y(IY:),kind=iwp))
         end if
         IOXIA = IOXIA+NI*NA
       end do
@@ -639,7 +655,8 @@ select case (KOD)
           INCY2 = NU*NA
           INCY3 = NU
           LEN1 = NA
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),DPT2(IDIT:),size(DPT2(IDIT:)),Y(IY:),size(Y(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDIT:),size(DPT2(IDIT:),kind=iwp),Y(IY:), &
+                      size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -673,7 +690,8 @@ select case (KOD)
           INCY2 = NU*NI
           INCY3 = NU
           LEN1 = NI
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),DPT2(IDTA:),size(DPT2(IDTA:)),Y(IY:),size(Y(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDTA:),size(DPT2(IDTA:),kind=iwp),Y(IY:), &
+                      size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -708,7 +726,8 @@ select case (KOD)
           INCY2 = NU*NI
           INCY3 = NU
           LEN1 = NI
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),DPT2(IDTA:),size(DPT2(IDTA:)),Y(IY:),size(Y(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDTA:),size(DPT2(IDTA:),kind=iwp),Y(IY:), &
+                      size(Y(IY:),kind=iwp))
         end if
       end do
     end if
@@ -733,7 +752,8 @@ select case (KOD)
       INCY2 = NAS2
       LEN1 = NAS1
       LEN2 = NIGEJ(ISYM2)
-      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDTA:),size(DPT2(IDTA:)),Y(IY:),size(Y(IY:)))
+      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDTA:),size(DPT2(IDTA:),kind=iwp),Y(IY:), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (18)
@@ -756,7 +776,8 @@ select case (KOD)
       INCY2 = NAS2
       LEN1 = NAS1
       LEN2 = NIGTJ(ISYM2)
-      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDTA:),size(DPT2(IDTA:)),Y(IY:),size(Y(IY:)))
+      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDTA:),size(DPT2(IDTA:),kind=iwp),Y(IY:), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (19)
@@ -779,7 +800,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (20)
@@ -802,7 +824,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),DPT2(IDIT),size(DPT2(IDIT:)),Y(IY),size(Y(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),DPT2(IDIT),size(DPT2(IDIT:),kind=iwp),Y(IY), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (21)
@@ -824,7 +847,8 @@ select case (KOD)
       INCY2 = 1
       LEN1 = NAS1
       LEN2 = NAS2
-      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDIT:),size(DPT2(IDIT:)),Y(IY:),size(Y(IY:)))
+      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDIT:),size(DPT2(IDIT:),kind=iwp),Y(IY:), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (22)
@@ -846,7 +870,8 @@ select case (KOD)
       INCY2 = 1
       LEN1 = NAS1
       LEN2 = NAS2
-      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:)),DPT2(IDIT:),size(DPT2(IDIT:)),Y(IY:),size(Y(IY:)))
+      call MLTR1(IMLTOP,LIST(LLST1),X2(IX:),size(X2(IX:),kind=iwp),DPT2(IDIT:),size(DPT2(IDIT:),kind=iwp),Y(IY:), &
+                 size(Y(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (23)
@@ -879,8 +904,8 @@ select case (KOD)
           IY = 1
           INCY1 = NAGEB(ISYM2)
           INCY2 = 1
-          call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXIA),size(X1(IXIA:)),DPT2(IDJB),size(DPT2(IDJB:)),Y(IY), &
-                      size(Y(IY:)))
+          call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXIA),size(X1(IXIA:),kind=iwp),DPT2(IDJB), &
+                      size(DPT2(IDJB:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
         end if
         IOXIA = IOXIA+NI*NA
       end do
@@ -916,8 +941,8 @@ select case (KOD)
           IY = 1
           INCY1 = NAGTB(ISYM2)
           INCY2 = 1
-          call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXIA),size(X1(IXIA:)),DPT2(IDJB),size(DPT2(IDJB:)),Y(IY), &
-                      size(Y(IY:)))
+          call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXIA),size(X1(IXIA:),kind=iwp),DPT2(IDJB), &
+                      size(DPT2(IDJB:),kind=iwp),Y(IY),size(Y(IY:),kind=iwp))
         end if
         IOXIA = IOXIA+NI*NA
       end do

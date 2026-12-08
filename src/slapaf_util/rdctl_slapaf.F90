@@ -52,7 +52,7 @@ iRout = 2
 iPrint = nPrint(iRout)
 call Symmetry_Info_Get()
 call Init_Slapaf()
-nsAtom = size(Coor,2)
+nsAtom = size(Coor,2,kind=iwp)
 
 call f_Inquire('UDC.Gateway',External_UDC)
 
@@ -363,7 +363,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         Chr = Get_Ln(LuRd)
         call UpCase(Chr)
         call Get_F1(1,rFuzz)
-        if (index(Chr,'ANGSTROM') /= 0) rFuzz = rFuzz/Angstrom
+        if (index(Chr,'ANGSTROM',kind=iwp) /= 0) rFuzz = rFuzz/Angstrom
         rFuzz = max(rFuzz,1.0e-3_wp)
 
       case ('GG')
@@ -484,7 +484,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
 
           do
             if (NewLine /= 1) exit
-            if (index(Key,'=') == 0) call FixEqualSign2(Key,LuRd,Lu_UDIC,iRow,NewLine)
+            if (index(Key,'=',kind=iwp) == 0) call FixEqualSign2(Key,LuRd,Lu_UDIC,iRow,NewLine)
             if (NewLine == 2) then
               close(Lu_UDIC)
               exit inte
@@ -497,7 +497,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
 
           ! If this line does not have a continuation the next line should
           ! have a equal sign!
-          if (index(Key,'&') == 0) NewLine = 1
+          if (index(Key,'&',kind=iwp) == 0) NewLine = 1
         end do inte
 
       case ('IRC')
@@ -617,7 +617,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         ! Note that according to the Gonzalez-Schlegel method, only half
         ! this step is used in the constraint
 
-        if (index(Chr,'ANGSTROM') /= 0) dMEPStep = dMEPStep/Angstrom
+        if (index(Chr,'ANGSTROM',kind=iwp) /= 0) dMEPStep = dMEPStep/Angstrom
 
       case ('MEPT','IRCT')
         !                                                              *
@@ -832,7 +832,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
           write(u6,*) '************************************'
           call Quit_OnUserError()
         end if
-        if (index(Key,'ANGSTROM') /= 0) rHidden = rHidden/Angstrom
+        if (index(Key,'ANGSTROM',kind=iwp) /= 0) rHidden = rHidden/Angstrom
 
       case ('RMEP')
         !                                                              *
@@ -855,7 +855,7 @@ if ((SuperName == 'slapaf') .and. (.not. Dummy_Call)) then
         call UpCase(Chr)
         call Get_I1(1,Max_Center)
         call Get_F1(2,rtrnc)
-        if (index(Chr,'ANGSTROM') /= 0) Rtrnc = Rtrnc/Angstrom
+        if (index(Chr,'ANGSTROM',kind=iwp) /= 0) Rtrnc = Rtrnc/Angstrom
 
       case ('SUPS')
         !                                                              *

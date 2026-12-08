@@ -172,7 +172,7 @@ subroutine fmm_T_con_TREE(T_pairs)
   LMAX = T_pairs%LMAX
   lastlen = Zero
 
-  do i=1,size(T_pairs%paras)
+  do i=1,size(T_pairs%paras,kind=iwp)
 
     p = T_pairs%paras(i)%LHS_id
     q = T_pairs%paras(i)%RHS_id
@@ -257,7 +257,7 @@ subroutine fmm_T_con_SCALE_TREE(T_pairs)
   stat_T_mat_builds = stat_T_mat_builds+One
   call fmm_get_SPLTSQ_T_matrix(LMAX,T_pairs%r_ab,T_matrix)
 
-  iloop: do i=1,size(T_pairs%paras)
+  iloop: do i=1,size(T_pairs%paras,kind=iwp)
 
     p = T_pairs%paras(i)%LHS_id
     q = T_pairs%paras(i)%RHS_id

@@ -64,14 +64,14 @@ if (First) then
 
     ! At this point we have a unique potential label in FRAG_TYPE(i)
 
-    if (index(FRAG_TYPE(i),'_l') /= 0) then
+    if (index(FRAG_TYPE(i),'_l',kind=iwp) /= 0) then
 
       ! .efg file found in the library directory
 
-      iLast = index(FRAG_TYPE(i),'_l')
+      iLast = index(FRAG_TYPE(i),'_l',kind=iwp)
       FragName = FRAG_TYPE(i)(1:iLast-1)
       call get_environment_variable('MOLCAS',MolDir)
-      iLast = index(MolDir,' ')
+      iLast = index(MolDir,' ',kind=iwp)
       if (MolDir(iLast-1:iLast-1) /= '/') then
         MolDir(iLast:iLast) = '/'
         iLast = iLast+1
@@ -81,16 +81,16 @@ if (First) then
 
       ! .efg file found in the $CurrDir directory
 
-      iLast = index(FRAG_TYPE(i),' ')
+      iLast = index(FRAG_TYPE(i),' ',kind=iwp)
       FragName = FRAG_TYPE(i)(1:iLast-1)
       call get_environment_variable('CurrDir',CurrDir)
-      iLast = index(CurrDir,' ')
+      iLast = index(CurrDir,' ',kind=iwp)
       Path = CurrDir(1:iLast-1)//'/'
     end if
 
-    iLast = index(Path,' ')
+    iLast = index(Path,' ',kind=iwp)
     Path = Path(1:iLast-1)//FragName
-    iLast = index(Path,' ')
+    iLast = index(Path,' ',kind=iwp)
     Path = Path(1:iLast-1)//'.efp'//char(0)
 
     irc = EFP_ADD_POTENTIAL(EFP_Instance,Path)
@@ -104,9 +104,9 @@ if (First) then
     ! Loop over all fragment again an add those that are of the
     ! current type
 
-    iLast = index(FRAG_TYPE(i),' ')
+    iLast = index(FRAG_TYPE(i),' ',kind=iwp)
     FragName = FRAG_TYPE(i)(1:iLast-1)
-    iLast = index(FragNAME,' ')
+    iLast = index(FragNAME,' ',kind=iwp)
     FragName = FragName(1:iLast-1)//char(0)
     do j=1,i
       if (FRAG_TYPE(j) /= FRAG_TYPE(i)) cycle

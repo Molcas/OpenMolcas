@@ -30,7 +30,7 @@ real(kind=wp), intent(out) :: VEC(NSIZE)
 integer(kind=iwp) :: I, IAD, NSZ
 character(len=8) :: LAB1
 
-I = 9-len(LAB)
+I = 9-len(LAB,kind=iwp)
 if (I >= 1) then
   LAB1 = ''
   LAB1(I:8) = LAB
@@ -39,7 +39,7 @@ else
 end if
 
 ! FIND DISK ADDRESS:
-do I=1,size(CLAB10)
+do I=1,size(CLAB10,kind=iwp)
   if (CLAB10(I) == LAB1) then
     NSZ = min(IADR10(I,2),NSIZE)
     IAD = IADR10(I,1)

@@ -88,11 +88,11 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT,CMO,F_I
   jDisk = iAdr15(3)
 
   ! prevent stackoverflow
-  call mma_allocate(temp_E_state,size(iroot))
-  call mma_allocate(temp_DMAT,size(DMAT))
-  call mma_allocate(temp_DSPN,size(DSPN))
-  call mma_allocate(temp_PSMAT,size(PSMAT))
-  call mma_allocate(temp_PAMAT,size(PAMAT))
+  call mma_allocate(temp_E_state,size(iroot,kind=iwp))
+  call mma_allocate(temp_DMAT,size(DMAT,kind=iwp))
+  call mma_allocate(temp_DSPN,size(DSPN,kind=iwp))
+  call mma_allocate(temp_PSMAT,size(PSMAT,kind=iwp))
+  call mma_allocate(temp_PAMAT,size(PAMAT,kind=iwp))
 
   DMAT(:) = Zero
   DSPN(:) = Zero
@@ -101,7 +101,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT,CMO,F_I
   temp_E_state(:) = Zero
 
   do i=1,NRoots
-    do j=1,size(iroot)
+    do j=1,size(iroot,kind=iwp)
       if (iroot(j) == i) then
         if (tGUGA) then
           call read_single_neci_GUGA_RDM(iroot(j),temp_DMAT,temp_DSPN,temp_PSMAT,temp_PAMAT)
@@ -157,7 +157,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT,CMO,F_I
   if (Calculate_Exp_Hamil) then
     Newcy = IsFreeUnit(11)
     call molcas_open(Newcy,'NEWCYCLE')
-    do j=1,size(temp_E_state)
+    do j=1,size(temp_E_state,kind=iwp)
       write(Newcy,*) temp_E_state(j)
     end do
     close(Newcy)
@@ -226,7 +226,7 @@ subroutine read_single_neci_GUGA_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
 
   iprlev = iprloc(1)
   if (iprlev >= debug) then
-    norb = nTri_Elem_Rev(size(DMAT))
+    norb = nTri_Elem_Rev(size(DMAT,kind=iwp))
     call triprt('DMAT in neci2molcas',' ',DMAT,norb)
     call triprt('DSPN in neci2molcas',' ',DSPN,norb)
   end if
@@ -323,8 +323,8 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
     call verify_(tExist,'TwoRDM_baab.'//str(iroot)//' does not exist')
   end if
 
-  call mma_allocate(D_alpha,size(DMAT),Label='D_alpha')
-  call mma_allocate(D_beta,size(DMAT),Label='D_beta')
+  call mma_allocate(D_alpha,size(DMAT,kind=iwp),Label='D_alpha')
+  call mma_allocate(D_beta,size(DMAT,kind=iwp),Label='D_beta')
   D_alpha(:) = Zero
   D_beta(:) = Zero
   PSMAT(:) = Zero
@@ -522,7 +522,7 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   call cleanMat(DMAT)
 
   if (iprlev >= debug) then
-    norb = nTri_Elem_Rev(size(DMAT))
+    norb = nTri_Elem_Rev(size(DMAT,kind=iwp))
     call triprt('D_alpha in neci2molcas',' ',D_alpha,norb)
     call triprt('D_beta  in neci2molcas',' ',D_beta,norb)
     call triprt('DMAT in neci2molcas',' ',DMAT,norb)
@@ -674,7 +674,7 @@ pure function expand_1rdm(dmat) result(decompr_dmat)
   real(kind=wp), intent(in) :: dmat(:)
   integer(kind=iwp) :: p, pq, q
 
-  do pq=1,size(dmat)
+  do pq=1,size(dmat,kind=iwp)
     call one_el_idx(pq,p,q)
     decompr_dmat(p,q) = dmat(pq)
     decompr_dmat(q,p) = dmat(pq)  ! hermiticity
@@ -769,11 +769,11 @@ subroutine read_hdf5_denmats(iroot,dmat,dspn,psmat,pamat)
   iprlev = iprloc(1)
   if (iprlev >= debug) then
     write(u6,'(a)') 'PSMAT:'
-    do p=1,size(psmat)
+    do p=1,size(psmat,kind=iwp)
       if (abs(psmat(p)) > 1.0e-7_wp) write(u6,'(i6,g25.17)') p,psmat(p)
     end do
     write(u6,'(a)') 'PAMAT:'
-    do p=1,size(pamat)
+    do p=1,size(pamat,kind=iwp)
       if (abs(pamat(p)) > 1.0e-7_wp) write(u6,'(i6,g25.17)') p,pamat(p)
     end do
     call triprt('DMAT ',' ',dmat,nAc)

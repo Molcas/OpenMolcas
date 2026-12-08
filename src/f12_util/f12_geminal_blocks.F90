@@ -54,7 +54,7 @@ integer(kind=iwp) :: g, h, i, nG, x, yy
 integer(kind=iwp), allocatable :: idx(:)
 real(kind=wp), allocatable :: CG(:,:), W(:,:), Yg(:,:,:,:)
 
-nG = count(lGen)
+nG = count(lGen,kind=iwp)
 call mma_allocate(idx,max(nG,1),label='idx')
 nG = 0
 do i=1,nI
@@ -78,7 +78,7 @@ if (F12_Use_DF) then
   call mma_allocate(W,nI,nG,label='W')
   W(:,:) = U(:,idx(1:nG))
   ! MPI: the coefficients of the master (as the orbitals in F12_DF)
-  call F12_Bcast(W,size(W))
+  call F12_Bcast(W,size(W,kind=iwp))
   call F12_DF_Restrict(W,nG)
   call mma_deallocate(W)
 end if

@@ -171,12 +171,12 @@ subroutine F12_SF2R12_Energy(nI,nOrb,nP,lCorr,G1,G2,R,Goo,Gai,Y,X2,Tau,F,K,EV,EB
       end do
     end do
   end do
-  call GenC(1,nO,1,nO,Eye,1,nO,1,nO,Eye,-One,T,size(Goo)/max(nI,1),Goo,nOrb,0,0)
+  call GenC(1,nO,1,nO,Eye,1,nO,1,nO,Eye,-One,T,size(Goo,kind=iwp)/max(nI,1),Goo,nOrb,0,0)
   ! - g^{a t}_{xy} Gamma^u_t r^{rs}_{a u}: electron 2 t -> u with Gamma(u,t)
   call mma_allocate(M2,nP,nP,label='M2')
   M2(:,:) = Zero
   M2(1:nI,1:nI) = transpose(G1)
-  call GenC(nO+1,nP,nO+1,nP,Eye,1,nI,1,nI,M2,-One,T,size(Gai)/max(nI,1),Gai,max(nA,1),nO,0)
+  call GenC(nO+1,nP,nO+1,nP,Eye,1,nI,1,nI,M2,-One,T,size(Gai,kind=iwp)/max(nI,1),Gai,max(nA,1),nO,0)
   EV = Zero
   do s=1,nI
     do r_=1,nI
@@ -785,8 +785,8 @@ subroutine F12_SF2R12_Driver(Opt,MS,nI,CIin,nS,CSin,lCorr,D1in,D2in,Gamma,EV,EB,
   DoNO = Opt%NOThr > Zero
   Hit = .false.
   if (UseCache .and. allocated(CacheCI) .and. allocated(CR%Pk)) then
-    Hit = (size(CacheCI,2) == nI) .and. (size(CacheCS,2) == max(nS,1)) .and. (CR%nP == nP) .and. &
-          (Gamma == CacheGamma) .and. (CacheDF .eqv. F12_Use_DF) .and. (size(CacheCABS,2) == max(nCABST,1))
+    Hit = (size(CacheCI,2,kind=iwp) == nI) .and. (size(CacheCS,2,kind=iwp) == max(nS,1)) .and. (CR%nP == nP) .and. &
+          (Gamma == CacheGamma) .and. (CacheDF .eqv. F12_Use_DF) .and. (size(CacheCABS,2,kind=iwp) == max(nCABST,1))
     ! the dressing is needed in the input orbital basis: exact hits only
     if (Hit .and. present(Dress)) then
       Hit = all(CacheCI(:,:) == CIin(:,:))
@@ -988,9 +988,9 @@ subroutine F12_SF2R12_Driver(Opt,MS,nI,CIin,nS,CSin,lCorr,D1in,D2in,Gamma,EV,EB,
     call Rot4D(D2,nI,nI,nI,nI,Uno)
     call Rot4D(Goo,nI,nOrb,nI,nOrb,Uno)
     ! Gai(p,A,q,t): internal indices 1, 3, 4 (index 2 is CABS)
-    call Rot_Index(Gai,1,nI,size(Gai,2)*nI*nI,nI,Uno)
-    call Rot_Index(Gai,nI*size(Gai,2),nI,nI,nI,Uno)
-    call Rot_Index(Gai,nI*size(Gai,2)*nI,nI,1,nI,Uno)
+    call Rot_Index(Gai,1,nI,size(Gai,2,kind=iwp)*nI*nI,nI,Uno)
+    call Rot_Index(Gai,nI*size(Gai,2,kind=iwp),nI,nI,nI,Uno)
+    call Rot_Index(Gai,nI*size(Gai,2,kind=iwp)*nI,nI,1,nI,Uno)
     call Rot_Index(FP,1,nP,nP,nI,Uno)
     call Rot_Index(FP,nP,nP,1,nI,Uno)
     call Rot_Index(KP,1,nP,nP,nI,Uno)
@@ -1151,7 +1151,7 @@ subroutine F12_Keep_MS(MS,nI,nOrb,nP,EV,EBT1,lCorr,D1,D2,Y,FP,TU,VU,CP,Uno,Goo,G
   MS%EBT1 = EBT1
   call mma_allocate(MS%F,nP,nP,label='MSF')
   MS%F(:,:) = FP(:,:)
-  if (size(Uno,1) > 0) then
+  if (size(Uno,1,kind=iwp) > 0) then
     call mma_allocate(MS%U,nI,nI,label='MSU')
     MS%U(:,:) = Uno(:,:)
   end if
@@ -1163,7 +1163,7 @@ subroutine F12_Keep_MS(MS,nI,nOrb,nP,EV,EBT1,lCorr,D1,D2,Y,FP,TU,VU,CP,Uno,Goo,G
   call mma_allocate(MS%hA,nI,max(nP-nOrb,1),label='MShA')
   MS%hA(:,:) = Zero
   if (nP > nOrb) MS%hA(:,1:nP-nOrb) = hP(1:nI,nOrb+1:nP)
-  if (size(Uno,1) > 0) call Rot_Index(MS%hA,1,nI,max(nP-nOrb,1),nI,Uno)
+  if (size(Uno,1,kind=iwp) > 0) call Rot_Index(MS%hA,1,nI,max(nP-nOrb,1),nI,Uno)
   call mma_deallocate(hU)
   call mma_deallocate(hP)
 end subroutine F12_Keep_MS
@@ -1309,7 +1309,7 @@ subroutine F12_NO_Basis(NOThr,nI,lCorr,D1,Uno,lCorrT)
   integer(kind=iwp) :: ii, jj, nc, nDrop
   integer(kind=iwp), allocatable :: idx(:)
   real(kind=wp), allocatable :: oc(:), Vc(:,:)
-  nc = count(lCorr)
+  nc = count(lCorr,kind=iwp)
   call mma_allocate(idx,max(nc,1),label='idx')
   call mma_allocate(Vc,max(nc,1),max(nc,1),label='Vc')
   call mma_allocate(oc,max(nc,1),label='oc')
@@ -1332,7 +1332,7 @@ subroutine F12_NO_Basis(NOThr,nI,lCorr,D1,Uno,lCorrT)
       lCorrT(idx(jj)) = oc(nc+1-jj) > NOThr
     end do
   end if
-  nDrop = count(lCorr .and. (.not. lCorrT))
+  nDrop = count(lCorr .and. (.not. lCorrT),kind=iwp)
   write(u6,'(4x,a,es9.2,a,i0,a,i0)') 'F12: geminals from natural orbitals with occupation >',NOThr,': ', &
                                      nc-nDrop,' of ',nc
   if (nDrop > 0) write(u6,'(4x,a,(t35,6es12.4))') 'occupations of the dropped NOs  :',oc(nDrop:1:-1)
@@ -1879,7 +1879,7 @@ subroutine Rot4D(A,d1,d2,d3,d4,M)
   real(kind=wp), intent(inout) :: A(d1,d2,d3,d4)
   real(kind=wp), intent(in) :: M(:,:)
   integer(kind=iwp) :: nU
-  nU = size(M,1)
+  nU = size(M,1,kind=iwp)
   call Rot_Index(A,1,d1,d2*d3*d4,nU,M)
   call Rot_Index(A,d1,d2,d3*d4,nU,M)
   call Rot_Index(A,d1*d2,d3,d4,nU,M)
@@ -2015,7 +2015,7 @@ subroutine F12_Singles_MR(nI,nOrb,nP,D1,D2,hI,Goo,FP,lCorr,ES)
     real(kind=wp), allocatable :: Amat(:,:), C(:,:), Cp(:,:), CpK(:,:), DL(:,:), gK(:,:), gL(:,:), MK(:,:), ML(:,:), occ(:), &
                                   Rh(:,:), RK(:,:), Tmp(:,:), UK(:,:), UN(:,:)
     E = Zero
-    nL = count(lSel)
+    nL = count(lSel,kind=iwp)
     if (nL == 0) return
     call mma_allocate(Li,nL,label='Li')
     Li(:) = pack([(iL,iL=1,nI)],lSel)
@@ -2044,7 +2044,7 @@ subroutine F12_Singles_MR(nI,nOrb,nP,D1,D2,hI,Goo,FP,lCorr,ES)
     call mma_allocate(occ,nL,label='occ')
     UN(:,:) = DL(:,:)
     call F12_Syev(UN,occ)
-    nK = count(occ(:) > OccThr)
+    nK = count(occ(:) > OccThr,kind=iwp)
     call mma_allocate(UK,nL,nK,label='UK')
     UK(:,:) = UN(:,nL-nK+1:nL)
     call mma_allocate(Tmp,nL,nK,label='Tmp')

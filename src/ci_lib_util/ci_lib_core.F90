@@ -519,7 +519,7 @@ subroutine CI_HEXS_Mask_Faro(iState,nLev,Keep)
   real(kind=wp), allocatable :: cf(:,:)
   Keep(:) = .true.
   k = 1
-  do while (k <= size(Keep))
+  do while (k <= size(Keep,kind=iwp))
     call Faro_conf_dets(k,k1,nc,nd,da,db,cf)
     nOcc(:) = 0
     do iLev=1,nLev
@@ -558,9 +558,9 @@ subroutine CI_HEXS_Setup(iState)
     call CI_HEXS_Mask_Faro(iState,CI_Lib_Space(iState)%Space%nLev,CI_HEXS_Keep)
   end if
   if (allocated(CI_HEXS_Keep)) then
-    nKeep = count(CI_HEXS_Keep)
+    nKeep = count(CI_HEXS_Keep,kind=iwp)
   else if (allocated(CI_HEXS_Keep_SG)) then
-    nKeep = count(CI_HEXS_Keep_SG)
+    nKeep = count(CI_HEXS_Keep_SG,kind=iwp)
   else
     return
   end if
@@ -578,7 +578,7 @@ subroutine CI_HEXS_Proj(Keep,v)
   logical(kind=iwp), allocatable, intent(in) :: Keep(:)
   real(kind=wp), intent(inout) :: v(:)
   if (.not. allocated(Keep)) return
-  if (size(Keep) /= size(v)) return
+  if (size(Keep,kind=iwp) /= size(v,kind=iwp)) return
   where (.not. Keep) v = Zero
 end subroutine CI_HEXS_Proj
 
@@ -826,7 +826,7 @@ subroutine CI_Lucia_Work(N,Own)
   integer(kind=iwp) :: nP
   Own = .not. allocated(DTMP)
   if (.not. Own) then
-    if (size(DTMP) < N**2) call Abend()
+    if (size(DTMP,kind=iwp) < N**2) call Abend()
     return
   end if
   nP = nTri_Elem(nTri_Elem(N))
@@ -944,7 +944,7 @@ subroutine CI_Lib_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n2,Rho2,
     ! the others: the layout of CI_Lib_Dens, folded once
     call mma_allocate(R1,N**2,Label='R1')
     call mma_allocate(R2,max(1,nTri_Elem(N**2)),Label='R2')
-    call Lib_Dens_Rho(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,size(R1),R1,size(R2),R2)
+    call Lib_Dens_Rho(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
     call mma_allocate(L2O,max(1,N),Label='L2O')
     call CI_Lib_Level_Map(iState,N,L2O)
     if (I12 == 2) then
@@ -1894,12 +1894,12 @@ subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,R
   if (Same) then
     ! one state: the state densities (packed, levels) and their layout
     call mma_allocate(DT,nTri_Elem(N),Label='DT')
-    call sg_one_pdm(SGS(iState),CIS(iState),EXS(iState),L,nL,iLSym,DT,size(DT))
+    call sg_one_pdm(SGS(iState),CIS(iState),EXS(iState),L,nL,iLSym,DT,size(DT,kind=iwp))
     if (iOpSpin == 1) then
       call mma_allocate(SDT,nTri_Elem(N),Label='SDT')
-      call sg_spin_pdm(SGS(iState),CIS(iState),EXS(iState),L,nL,iLSym,DT,SDT,size(DT))
+      call sg_spin_pdm(SGS(iState),CIS(iState),EXS(iState),L,nL,iLSym,DT,SDT,size(DT,kind=iwp))
       if (Pk) then
-        Rho1(1:size(SDT)) = SDT(:)
+        Rho1(1:size(SDT,kind=iwp)) = SDT(:)
       else
         call Packed_To_Rho(N,L2O,SDT,1,SDT,SDT,Rho1,Rho2)
       end if
@@ -1907,11 +1907,11 @@ subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,R
     else if (I12 == 2) then
       call mma_allocate(PT,nTri_Elem(nTri_Elem(N)),Label='PT')
       call mma_allocate(PA,nTri_Elem(nTri_Elem(N)),Label='PA')
-      call sg_two_pdm(SGS(iState),CIS(iState),EXS(iState),L,nL,iLSym,PT,PA,size(PT))
+      call sg_two_pdm(SGS(iState),CIS(iState),EXS(iState),L,nL,iLSym,PT,PA,size(PT,kind=iwp))
       if (Pk) then
-        Rho1(1:size(DT)) = DT(:)
-        Rho2(1:size(PT)) = PT(:)
-        Rho2(size(PT)+1:2*size(PT)) = PA(:)
+        Rho1(1:size(DT,kind=iwp)) = DT(:)
+        Rho2(1:size(PT,kind=iwp)) = PT(:)
+        Rho2(size(PT,kind=iwp)+1:2*size(PT,kind=iwp)) = PA(:)
       else
         if (n2 < nTri_Elem(N**2)) call Abend()
         call Packed_To_Rho(N,L2O,DT,2,PT,PA,Rho1,Rho2)
@@ -1919,7 +1919,7 @@ subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,R
       call mma_deallocate(PA)
       call mma_deallocate(PT)
     else if (Pk) then
-      Rho1(1:size(DT)) = DT(:)
+      Rho1(1:size(DT,kind=iwp)) = DT(:)
     else
       call Packed_To_Rho(N,L2O,DT,1,DT,DT,Rho1,Rho2)
     end if
@@ -1941,7 +1941,7 @@ subroutine CI_SG_Dens_Core(iState,Same,Pk,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,R
     call mma_deallocate(RS)
   else
     call mma_allocate(R2,nTri_Elem(N**2),Label='R2')
-    call sg_trans_two_pdm(SGS(iState),CIS(iState),EXS(iState),nL,L,iLSym,nR,R,iRSym,N,R1,size(R2),R2)
+    call sg_trans_two_pdm(SGS(iState),CIS(iState),EXS(iState),nL,L,iLSym,nR,R,iRSym,N,R1,size(R2,kind=iwp),R2)
   end if
   Rho1(:) = Zero
   do b=1,N
@@ -2121,7 +2121,7 @@ subroutine CI_Faro_Init(iState,ms2)
   if (nAct > 0) then
     call mma_allocate(nOrbP,nPrt,Label='nOrbP')
     do k=1,nPrt
-      nOrbP(k) = count(OrbRas(1:nAct) == k)
+      nOrbP(k) = count(OrbRas(1:nAct) == k,kind=iwp)
     end do
     ! (the spin-flip symmetry only for the singlet CI itself, not for a
     ! determinant space at M_S that also holds the M_S = 0 components of
@@ -2243,7 +2243,7 @@ function CI_Faro_Ints_Same(iOp,nTU,TU,nTUVX,TUVX,Have_2_el) result(Same)
   if (Have_2_el) n2 = nTri_Elem(nTU)
   Same = .false.
   if ((CI_Faro_Ints_Op == iOp) .and. (CI_Faro_Ints_2el .eqv. Have_2_el) .and. allocated(CI_Faro_Ints_TU)) then
-    if ((size(CI_Faro_Ints_TU) == nTU) .and. (size(CI_Faro_Ints_TUVX) == max(1,n2))) then
+    if ((size(CI_Faro_Ints_TU,kind=iwp) == nTU) .and. (size(CI_Faro_Ints_TUVX,kind=iwp) == max(1,n2))) then
       Same = all(CI_Faro_Ints_TU(:) == TU(:))
       if (Same .and. (n2 > 0)) Same = all(CI_Faro_Ints_TUVX(1:n2) == TUVX(1:n2))
     end if
@@ -2372,9 +2372,9 @@ subroutine CI_Faro_Trans_Dens(iState,I12,iOpSpin,iLSym,iRSym,nL,L,nR,R,n1,Rho1,n
   Rho1(:) = Zero
   call mma_allocate(SD,N*N,Label='SD')
   if (iOpSpin == 1) then
-    call CI_Faro_Det_One(iLSym,size(BR),BR,iRSym,size(KR),KR,N,SD,Rho1)
+    call CI_Faro_Det_One(iLSym,size(BR,kind=iwp),BR,iRSym,size(KR,kind=iwp),KR,N,SD,Rho1)
   else
-    call CI_Faro_Det_One(iLSym,size(BR),BR,iRSym,size(KR),KR,N,Rho1,SD)
+    call CI_Faro_Det_One(iLSym,size(BR,kind=iwp),BR,iRSym,size(KR,kind=iwp),KR,N,Rho1,SD)
   end if
   call mma_deallocate(SD)
   if (I12 == 2) then
@@ -2514,7 +2514,7 @@ end subroutine CI_SG_Rel_Map
 
 subroutine CI_SG_Rel_Free()
   integer(kind=iwp) :: k
-  do k=1,size(CI_Rel_Map)
+  do k=1,size(CI_Rel_Map,kind=iwp)
     call mma_deallocate(CI_Rel_Map(k)%M,safe='*')
   end do
 end subroutine CI_SG_Rel_Free

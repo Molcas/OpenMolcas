@@ -24,7 +24,7 @@ integer(kind=iwp) :: i, ia, iamax, idum, int2, la, numb
 real(kind=wp) :: dum
 character, parameter :: blnk = ' ', cnumb(0:9) = ['0','1','2','3','4','5','6','7','8','9'], minus = '-'
 
-la = len(a)
+la = len(a,kind=iwp)
 if (iform > la) then
   write(u6,*) ' Illegal call to int2char_cvb:',iform,la
   call abend_cvb()

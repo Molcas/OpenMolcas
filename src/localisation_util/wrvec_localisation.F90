@@ -33,10 +33,10 @@ logical(kind=iwp) :: Write_CMO, Write_EOr, Write_Ind, Write_Occ
 integer(kind=iwp), allocatable :: Ind_(:)
 real(kind=wp), allocatable :: CMO_(:), EOr_(:), Occ_(:)
 
-Write_CMO = index(Label,'C') /= 0
-Write_Occ = index(Label,'O') /= 0
-Write_EOr = index(Label,'E') /= 0
-Write_Ind = index(Label,'I') /= 0
+Write_CMO = index(Label,'C',kind=iwp) /= 0
+Write_Occ = index(Label,'O',kind=iwp) /= 0
+Write_EOr = index(Label,'E',kind=iwp) /= 0
+Write_Ind = index(Label,'I',kind=iwp) /= 0
 
 if (Write_CMO) then
   l_CMO = sum(nBas(1:nSym)*nOrb(1:nSym))

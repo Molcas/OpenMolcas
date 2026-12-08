@@ -86,7 +86,7 @@ if (item == -1) then
   call DaClos(Lu)
   return
 end if
-nData = Toc(item)%Len
+nData = Toc(item)%Length
 RecTyp = Toc(item)%Typ
 !----------------------------------------------------------------------*
 !                                                                      *

@@ -48,7 +48,7 @@ real(kind=wp), parameter :: Hii_Max = One, Hii_Min = 0.05_wp
 ! Compute the diagonal values of the Fock matrix, stored in EOrb.
 !call Mk_EOrb(CMO_Ref,size(CMO_Ref,1),size(CMO_Ref,2))
 
-nD = size(FockMO,2)
+nD = size(FockMO,2,kind=iwp)
 HDiag(:) = Zero
 
 #ifdef _DEBUGPRINT_
@@ -59,8 +59,8 @@ do iD=1,nD
 end do
 write(u6,'(A,8I3)') 'nFro',(nFro(iSym),iSym=1,nSym)
 write(u6,'(A,8I3)') 'nOrb',(nOrb(iSym),iSym=1,nSym)
-call RecPrt('SOIniH: FockMO',' ',FockMO,1,size(FockMO))
-call NrmClc(FockMO,size(FockMO),'SOIniH','FockMO')
+call RecPrt('SOIniH: FockMO',' ',FockMO,1,size(FockMO,kind=iwp))
+call NrmClc(FockMO,size(FockMO,kind=iwp),'SOIniH','FockMO')
 #endif
 iOff_H = 1
 do iD=1,nD
@@ -124,8 +124,8 @@ do iD=1,nD
 end do ! iD
 
 #ifdef _DEBUGPRINT_
-call RecPrt('HDiag',' ',HDiag(:),1,size(HDiag))
-call NrmClc(HDiag,size(HDiag),'SOIniH','HDiag')
+call RecPrt('HDiag',' ',HDiag(:),1,size(HDiag,kind=iwp))
+call NrmClc(HDiag,size(HDiag,kind=iwp),'SOIniH','HDiag')
 #endif
 
 end subroutine SOiniH

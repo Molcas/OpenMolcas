@@ -413,8 +413,8 @@ IR1 = (LN*IR+14)/15
 IR2 = (IR+9)/10
 
 iOpt = 1
-nJJS = size(JJS)
-nJRC = size(JRC)
+nJJS = size(JJS,kind=iwp)
+nJRC = size(JRC,kind=iwp)
 call WR_GUGA(Lu_10,iOpt,IADD10,NFREF,S,N,LN,NSYM,IR1,IR2,IFIRST,INTNUM,LSYM,NREF,LN1,NRLN1,NSH,NISH,8,JRC,nJRC,JJS,nJJS,NVAL,IOCR, &
              nIOCR)
 call iDAFILE(Lu_10,1,ICASE,IR1,IADD10)

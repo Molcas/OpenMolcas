@@ -143,7 +143,7 @@ subroutine RP_Col(B,Q,X,P0,P1)
   if (present(P0)) Pa = P0
   if (present(P1)) Pb = P1
   if (Pb < Pa) return
-  if ((size(X,1) /= nI) .or. (size(X,2) /= Pb-Pa+1) .or. (size(X,3) /= nI)) &
+  if ((size(X,1,kind=iwp) /= nI) .or. (size(X,2,kind=iwp) /= Pb-Pa+1) .or. (size(X,3,kind=iwp) /= nI)) &
     call SysAbendMsg('RP_Col','X has the wrong shape','expected (nI,P1-P0+1,nI)')
   ! P >= Q: rows of panel Q (contiguous nI segments)
   nr = RP_Nr(B,Q)

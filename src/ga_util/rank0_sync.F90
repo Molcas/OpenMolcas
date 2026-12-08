@@ -137,7 +137,7 @@ subroutine Bcast_r2(A)
   real(kind=wp), contiguous, target, intent(inout) :: A(:,:)
   real(kind=wp), pointer, contiguous :: A1(:)
 
-  A1(1:size(A)) => A
+  A1(1:size(A,kind=iwp)) => A
   call Bcast_rbuf(A1,size(A,kind=iwp))
   nullify(A1)
 

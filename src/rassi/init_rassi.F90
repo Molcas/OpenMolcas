@@ -51,7 +51,7 @@ FnToM = 'TOFILE'
 LuEig = 27
 FnEig = 'EIGV'
 JBNAME(:) = 'UNDEFINE'
-do I=1,size(JBNAME)
+do I=1,size(JBNAME,kind=iwp)
   write(MINAME(I),"('MCK',I3.3)") I
 end do
 

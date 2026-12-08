@@ -68,7 +68,7 @@ do
     mxconf = max(mavaili/2,0)/noe
     call mma_allocate(tmp,noe,mxconf,label='confsinp')
     if (allocated(confsinp)) then
-      tmp(:,1:size(confsinp,2)) = confsinp(:,:)
+      tmp(:,1:size(confsinp,2,kind=iwp)) = confsinp(:,:)
       call mma_deallocate(confsinp)
     end if
     call move_alloc(tmp,confsinp)

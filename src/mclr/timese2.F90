@@ -40,7 +40,7 @@ if (.not. InvSCF) ISR%Ap(:,:) = Zero
 call Uncompress(Kap,Sc1,isym)
 
 ! Integral derivative !yma
-call RInt_generic(SC1,rmoaa,size(rmoaa),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+call RInt_generic(SC1,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
 
 call Kap_CI(Temp4,nDens,rmoaa,n2Dens,ipCIOUT)
 call Ci_Ci(ipcid,ipS2)

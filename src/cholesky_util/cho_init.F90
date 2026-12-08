@@ -244,7 +244,7 @@ if (CHO_1CENTER) then
   call mma_allocate(iAtomShl,nShell,Label='iAtomShl')
 
   IRC = -1
-  call CHO_SETATOMSHL(IRC,IATOMSHL,size(IATOMSHL))
+  call CHO_SETATOMSHL(IRC,IATOMSHL,size(IATOMSHL,kind=iwp))
   if (IRC /= 0) then
     write(LUPRI,*) SECNAM,': CHO_SETATOMSHL returned ',IRC
     call CHO_QUIT(SECNAM//': shell-to-atom init failed!',102)

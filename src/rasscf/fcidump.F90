@@ -51,7 +51,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
 
   call mma_allocate(orbsym,sum(nAsh(:nSym)))
   call mma_allocate(fock_table,nacpar)
-  call mma_allocate(two_el_table,size(TUVX))
+  call mma_allocate(two_el_table,size(TUVX,kind=iwp))
   call mma_allocate(orbital_table,sum(nAsh))
 
   call fill_orbitals(orbital_table,orbital_energies)
@@ -72,7 +72,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
       call energy_sort_permutation(orbital_energies,energy_perm)
       call reorder(orbital_table,fock_table,two_el_table,orbsym,energy_perm)
       call dump_fort55(fort55_path,core_energy,fock_table,two_el_table,orbsym)
-      do i=1,size(energy_perm)
+      do i=1,size(energy_perm,kind=iwp)
         inv_perm(energy_perm(i)) = i
       end do
       call reorder(orbital_table,fock_table,two_el_table,orbsym,inv_perm)

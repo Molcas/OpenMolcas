@@ -148,7 +148,7 @@ subroutine MCLR_Fock_LK(DLT,DA,Ash,CMO,Kappa,CMO_Inv,G2,nOcc,nAsh,LuAChoVec,LuIC
     if (Fake_CMO2) then
       call Fock_Dens_Set(Dens(2),1,nBas,irc,X=CM(1),nX=nOcc,XVec_Mode=XMode,XVec_Lu=LuIChoVec)
     else
-      YNorm = sqrt(ddot_(size(Kappa%A0),Kappa%A0,1,Kappa%A0,1))
+      YNorm = sqrt(ddot_(size(Kappa%A0,kind=iwp),Kappa%A0,1,Kappa%A0,1))
       call Fock_Dens_Set(Dens(2),1,nBas,irc,X=CM(1),nX=nOcc,Y=CM(2),YNorm=YNorm,XVec_Mode=XMode,XVec_Lu=LuIChoVec)
     end if
   end if
@@ -187,7 +187,7 @@ subroutine MCLR_Fock_LK(DLT,DA,Ash,CMO,Kappa,CMO_Inv,G2,nOcc,nAsh,LuAChoVec,LuIC
     if (Fake_CMO2) then
       Ext(2)%Res => QVec%A0
     else
-      call mma_allocate(Q1,size(QVec%A0),Label='Q1')
+      call mma_allocate(Q1,size(QVec%A0,kind=iwp),Label='Q1')
       Ext(2)%Res => Q1
       nExt = 4
       Ext(4)%Kind = Ext_Q

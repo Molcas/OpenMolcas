@@ -26,9 +26,9 @@ real(kind=wp) :: gx, gxa, gxb, gy, gya, gyb, gz, gza, gzb, Temp0, Temp0a, Temp0b
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nD = size(Grid_AO,4)
-mGrid = size(TabAO,2)
-nBfn = size(iBfn_Index,2)
+nD = size(Grid_AO,4,kind=iwp)
+mGrid = size(TabAO,2,kind=iwp)
+nBfn = size(iBfn_Index,2,kind=iwp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *

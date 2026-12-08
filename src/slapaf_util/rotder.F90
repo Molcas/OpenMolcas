@@ -95,7 +95,7 @@ do
     MOI(i,i) = MOI(i,i)+Trace
   end do
 # ifdef _DEBUGPRINT_
-  call RecPrt('MOI',' ',MOI,size(MOI,1),size(MOI,2))
+  call RecPrt('MOI',' ',MOI,size(MOI,1,kind=iwp),size(MOI,2,kind=iwp))
 # endif
   ! Invert the MOI-matrix.
   !     G(1,1) = MOI(2,2)*MOI(3,3)-MOI(2,3)*MOI(3,2)
@@ -129,9 +129,9 @@ do
   end do
   call dgemm_('T','T',3,3,3,One,vmat,3,umat,3,Zero,MOIInv,3)
 # ifdef _DEBUGPRINT_
-  call RecPrt('vmat',' ',vmat,size(vmat,1),size(vmat,2))
-  call RecPrt('umat',' ',umat,size(umat,1),size(umat,2))
-  call RecPrt('MOI',' ',MOIInv,size(MOIInv,1),size(MOIInv,2))
+  call RecPrt('vmat',' ',vmat,size(vmat,1,kind=iwp),size(vmat,2,kind=iwp))
+  call RecPrt('umat',' ',umat,size(umat,1,kind=iwp),size(umat,2,kind=iwp))
+  call RecPrt('MOI',' ',MOIInv,size(MOIInv,1,kind=iwp),size(MOIInv,2,kind=iwp))
   call RecPrt('xMass',' ',xMass,1,nMass)
   call RecPrt('Ref123',' ',Ref123,3,nMass)
   call RecPrt('Curr123',' ',Curr123,3,nMass)

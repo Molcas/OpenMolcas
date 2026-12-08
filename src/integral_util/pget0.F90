@@ -93,7 +93,7 @@ if (lPSO) then
 
   if (lSA) then
     nSA = 4
-    if (size(D0,2) > 4) nSA = 5
+    if (size(D0,2,kind=iwp) > 4) nSA = 5
   end if
 
   if (nIrrep == 1) then

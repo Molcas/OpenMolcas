@@ -144,13 +144,13 @@ subroutine fmm_W_con_X(W_pairs)
   lm_dim = W_pairs%lm_max
   lastlen = Zero
 
-  do i=1,size(W_pairs%paras)
+  do i=1,size(W_pairs%paras,kind=iwp)
 
     p = W_pairs%paras(i)%LHS_id
     q = W_pairs%paras(i)%RHS_id
 
     hi = (1+W_pairs%paras(i)%RHS_LMAX)**2
-    if (hi < size(arr_tmp)) arr_tmp(:) = Zero
+    if (hi < size(arr_tmp,kind=iwp)) arr_tmp(:) = Zero
     arr_tmp(:hi) = old_ptr(:hi,q)
 
     if (abs(W_pairs%paras(i)%ratio) < ZERO_VECT_TOL) then
@@ -199,7 +199,7 @@ subroutine fmm_W_con_FAST(W_pairs)
   m = (1+LMAX)**2
   lm_dim = W_pairs%lm_max
 
-  do i=1,size(W_pairs%paras)
+  do i=1,size(W_pairs%paras,kind=iwp)
 
     p = W_pairs%paras(i)%LHS_id
     q = W_pairs%paras(i)%RHS_id
@@ -246,7 +246,7 @@ subroutine fmm_W_con_BOUNDARY(W_pairs)
   LMAX = W_pairs%RHS_LMAX
   n = (1+LMAX)**2
 
-  do i=1,size(W_pairs%paras)
+  do i=1,size(W_pairs%paras,kind=iwp)
 
     p = W_pairs%paras(i)%LHS_id
     q = W_pairs%paras(i)%RHS_id

@@ -66,7 +66,7 @@ subroutine CASPT2_F12_Dress_RHS(iVec)
   NERI = NOMX**2
   call mma_allocate(ERI,2*NERI,label='ERI')
   call mma_allocate(SCR,NERI,label='SCR')
-  NFD = size(FIMO)
+  NFD = size(FIMO,kind=iwp)
   call mma_allocate(FD,NFD,label='FD')
   call F12_FIMO_Dress(FD,NFD)
   ! all blocks of the scratch vector exist (builders skip empty cases)
@@ -439,7 +439,7 @@ subroutine CASPT2_F12(JState,EF12S)
     iDisk = IAD1M(1)
     call ddafile(LUONEM,2,CMOn,nCMOn,iDisk)
     ! active density (triangular, all active orbitals)
-    call mma_allocate(DA,size(DMIX,1),label='DA')
+    call mma_allocate(DA,size(DMIX,1,kind=iwp),label='DA')
     if (IFSADREF) then
       DA(:) = Zero
       do k_=1,NSTATE

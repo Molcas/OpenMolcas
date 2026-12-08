@@ -404,7 +404,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'SCF iterations: Energy and convergence statistics'
-          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+49)
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI,kind=iwp)+49)
         else
           write(u6,'(41X,A)') 'RASSCF iterations: Energy and convergence statistics'
           write(u6,'(41X,A)') repeat('-',52)
@@ -414,7 +414,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'CI only, no orbital optimization will be done.'
-          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+46)
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI,kind=iwp)+46)
         else
           write(u6,'(41X,A)') 'CASCI only, no orbital optimization will be done.'
           write(u6,'(41X,A)') repeat('-',49)
@@ -1185,7 +1185,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       iss = int(time0(2)-ihh*3600-imm*60,kind=iwp)
       ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
       if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
-        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
+        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI,kind=iwp))//':',EAV+CASDFT_Funct
         write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
       else
         write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
@@ -1242,9 +1242,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         else
           call WarningMessage(2,trim(Label_CI)//'SCF and '//trim(Label_CI)//' energies differ.')
           write(u6,'(6X,A,I11)') 'iteration           ',ITER
-          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI)),ECAS
+          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI,kind=iwp)),ECAS
         end if
-        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI)),EAV
+        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI,kind=iwp)),EAV
         write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
         if (Approximate) then
           write(u6,*) 'About this difference:'

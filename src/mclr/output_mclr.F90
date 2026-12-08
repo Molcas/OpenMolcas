@@ -75,7 +75,7 @@ debug = .true.
 #else
 debug = .false.
 #endif
-nHss = size(Hss)
+nHss = size(Hss,kind=iwp)
 nhess = nTri_Elem(nDisp)
 call mma_allocate(RHss,nHss,Label='RHss')
 RHss(:) = Zero

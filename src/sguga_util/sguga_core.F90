@@ -478,9 +478,9 @@ subroutine SG_Init_Light(iState,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,xLevel,xL2A
     call Abend()
   end if
   if (present(xHeadEl)) then
-    nHead = size(xHeadEl)
-    if ((size(xHeadSpin) /= nHead) .or. (xIHead < 1) .or. (xIHead > nHead)) then
-      write(u6,*) ' SG_Init_Light: illegal heads',nHead,size(xHeadSpin),xIHead
+    nHead = size(xHeadEl,kind=iwp)
+    if ((size(xHeadSpin,kind=iwp) /= nHead) .or. (xIHead < 1) .or. (xIHead > nHead)) then
+      write(u6,*) ' SG_Init_Light: illegal heads',nHead,size(xHeadSpin,kind=iwp),xIHead
       call Abend()
     end if
     if ((xHeadEl(xIHead) /= nActEl) .or. (xHeadSpin(xIHead) /= iSpin)) then
@@ -496,7 +496,7 @@ subroutine SG_Init_Light(iState,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,xLevel,xL2A
   end if
   if (present(xMidLev)) SGS(istate)%MidLev_Fix = xMidLev
   if (present(xVOrd)) then
-    call mma_allocate(SGS(istate)%VOrd,size(xVOrd),Label='SGS%VOrd')
+    call mma_allocate(SGS(istate)%VOrd,size(xVOrd,kind=iwp),Label='SGS%VOrd')
     SGS(istate)%VOrd(:) = xVOrd(:)
   end if
 
@@ -569,9 +569,9 @@ subroutine SG_Free(iState)
   call mma_deallocate(SGS(iState)%OC,safe='*')
   if (allocated(SGS(iState)%CDCInfo)) then
 
-    do iOpen=lbound(SGS(iState)%CDCInfo,1),ubound(SGS(iState)%CDCInfo,1)
+    do iOpen=lbound(SGS(iState)%CDCInfo,1,kind=iwp),ubound(SGS(iState)%CDCInfo,1,kind=iwp)
 
-      do mult=lbound(SGS(iState)%CDCInfo,2),ubound(SGS(iState)%CDCInfo,2)
+      do mult=lbound(SGS(iState)%CDCInfo,2,kind=iwp),ubound(SGS(iState)%CDCInfo,2,kind=iwp)
 
         call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%nOpenOCP,safe='*')
         call mma_deallocate(SGS(iState)%CDCInfo(iOpen,mult)%nOCP,safe='*')
@@ -797,11 +797,11 @@ subroutine Reset_Decode_ME()
   call mma_deallocate(ME_Blk,safe='*')
   call mma_deallocate(ME_nBlk,safe='*')
   if (.not. allocated(CIS(ME_iState)%NOCSF)) return
-  nSy = size(CIS(ME_iState)%NOCSF,1)
+  nSy = size(CIS(ME_iState)%NOCSF,1,kind=iwp)
   nMV = CIS(ME_iState)%nMidV
-  call mma_allocate(ME_Blk,3,max(1,nSy*nMV),size(CIS(ME_iState)%NOCSF,3),Label='ME_Blk')
-  call mma_allocate(ME_nBlk,size(CIS(ME_iState)%NOCSF,3),Label='ME_nBlk')
-  do ISYC=1,size(CIS(ME_iState)%NOCSF,3)
+  call mma_allocate(ME_Blk,3,max(1,nSy*nMV),size(CIS(ME_iState)%NOCSF,3,kind=iwp),Label='ME_Blk')
+  call mma_allocate(ME_nBlk,size(CIS(ME_iState)%NOCSF,3,kind=iwp),Label='ME_nBlk')
+  do ISYC=1,size(CIS(ME_iState)%NOCSF,3,kind=iwp)
     n = 0
     do MV=1,nMV
       do ISYU=1,nSy
@@ -834,7 +834,7 @@ subroutine Keep_Occ(Kept,Occ,nL)
   integer(kind=iwp), allocatable, intent(inout) :: Kept(:)
   integer(kind=iwp), intent(in) :: Occ(:), nL
   if (allocated(Kept)) then
-    if (size(Kept) < nL) call mma_deallocate(Kept)
+    if (size(Kept,kind=iwp) < nL) call mma_deallocate(Kept)
   end if
   if (.not. allocated(Kept)) call mma_allocate(Kept,nL,Label='ME_H_Occ')
   Kept(1:nL) = Occ(1:nL)
@@ -849,7 +849,7 @@ subroutine Decode_CSF(CIS,ISYCI,iCSF,MV,ISYUP,IUP,IDWN)
 
   do MV=1,CIS%nMidV
 
-    do ISYUP=1,size(CIS%NOCSF,1)
+    do ISYUP=1,size(CIS%NOCSF,1,kind=iwp)
 
       IOFF = CIS%IOCSF(ISYUP,MV,ISYCI)
       NCI = CIS%NOCSF(ISYUP,MV,ISYCI)
@@ -1081,7 +1081,7 @@ subroutine SG_Map_CSFs(iA,iB,ISY,nA,Map)
     integer(kind=iwp), intent(in) :: X(:), Y(:)
     integer(kind=iwp) :: w
     c = 0
-    do w=size(X),1,-1
+    do w=size(X,kind=iwp),1,-1
       if (X(w) /= Y(w)) then
         c = merge(-1,1,X(w) < Y(w))
         return
@@ -1302,10 +1302,10 @@ subroutine Mk_Coup_Index(EXS)
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp) :: INDEO, iSym, MV, N
 
-  call mma_allocate(EXS%IOrd,2,max(1,size(EXS%ICoup,2)),Label='EXS%IOrd')
-  do MV=1,size(EXS%NOCP,3)
-    do iSym=1,size(EXS%NOCP,2)
-      do INDEO=1,size(EXS%NOCP,1)
+  call mma_allocate(EXS%IOrd,2,max(1,size(EXS%ICoup,2,kind=iwp)),Label='EXS%IOrd')
+  do MV=1,size(EXS%NOCP,3,kind=iwp)
+    do iSym=1,size(EXS%NOCP,2,kind=iwp)
+      do INDEO=1,size(EXS%NOCP,1,kind=iwp)
         N = EXS%NOCP(INDEO,iSym,MV)
         if (N > 0) call Index_Coup_Block(EXS,EXS%IOCP(INDEO,iSym,MV),N)
       end do

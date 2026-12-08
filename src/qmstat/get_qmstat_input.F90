@@ -73,7 +73,7 @@ do
       ! This code is only reached if an illegal keyword in the
       ! first tier is encountered.
 
-      iChrct = len(Kword)
+      iChrct = len(Kword,kind=iwp)
       Last = iCLast(Kword,iChrct)
       write(u6,*)
       write(u6,*) 'ERROR!'
@@ -590,48 +590,48 @@ do
             call Get_I1(4,nPol)
             call Get_I1(5,nSlSiteC)
             ! Reallocate Qsta
-            call mma_allocate(Tmp,max(size(Qsta),nCha),label='Tmp')
-            Tmp(1:size(Qsta)) = Qsta(:)
+            call mma_allocate(Tmp,max(size(Qsta,kind=iwp),nCha),label='Tmp')
+            Tmp(1:size(Qsta,kind=iwp)) = Qsta(:)
             call mma_deallocate(Qsta)
             call move_alloc(Tmp,Qsta)
             ! Reallocate Pol
-            call mma_allocate(Tmp,max(size(Pol),nPol),label='Tmp')
-            Tmp(1:size(Pol)) = Pol(:)
+            call mma_allocate(Tmp,max(size(Pol,kind=iwp),nPol),label='Tmp')
+            Tmp(1:size(Pol,kind=iwp)) = Pol(:)
             call mma_deallocate(Pol)
             call move_alloc(Tmp,Pol)
             ! Reallocate Disp
-            call mma_allocate(Tmp2,max(size(Disp,1),nPol),max(size(Disp,2),nPol),label='Tmp')
-            Tmp2(1:size(Disp,1),1:size(Disp,2)) = Disp(:,:)
+            call mma_allocate(Tmp2,max(size(Disp,1,kind=iwp),nPol),max(size(Disp,2,kind=iwp),nPol),label='Tmp')
+            Tmp2(1:size(Disp,1,kind=iwp),1:size(Disp,2,kind=iwp)) = Disp(:,:)
             call mma_deallocate(Disp)
             call move_alloc(Tmp2,Disp)
             ! Reallocate SlExpC
-            call mma_allocate(Tmp2,2,max(size(SlExpC,2),nSlSiteC),label='Tmp')
-            Tmp2(:,1:size(SlExpC,2)) = SlExpC(:,:)
+            call mma_allocate(Tmp2,2,max(size(SlExpC,2,kind=iwp),nSlSiteC),label='Tmp')
+            Tmp2(:,1:size(SlExpC,2,kind=iwp)) = SlExpC(:,:)
             call mma_deallocate(SlExpC)
             call move_alloc(Tmp2,SlExpC)
             ! Reallocate SlFactC
-            call mma_allocate(Tmp2,4,max(size(SlFactC,2),nSlSiteC),label='Tmp')
-            Tmp2(:,1:size(SlFactC,2)) = SlFactC(:,:)
+            call mma_allocate(Tmp2,4,max(size(SlFactC,2,kind=iwp),nSlSiteC),label='Tmp')
+            Tmp2(:,1:size(SlFactC,2,kind=iwp)) = SlFactC(:,:)
             call mma_deallocate(SlFactC)
             call move_alloc(Tmp2,SlFactC)
             ! Reallocate SlPC
-            call mma_allocate(Tmp,max(size(SlPC),nSlSiteC),label='Tmp')
-            Tmp(1:size(SlPC)) = SlPC(:)
+            call mma_allocate(Tmp,max(size(SlPC,kind=iwp),nSlSiteC),label='Tmp')
+            Tmp(1:size(SlPC,kind=iwp)) = SlPC(:)
             call mma_deallocate(SlPC)
             call move_alloc(Tmp,SlPC)
             ! Reallocate Sexrep
-            call mma_allocate(Tmp2,max(size(Sexrep,1),nAtom),max(size(Sexrep,2),nAtom),label='Tmp')
-            Tmp2(1:size(Sexrep,1),1:size(Sexrep,2)) = Sexrep(:,:)
+            call mma_allocate(Tmp2,max(size(Sexrep,1,kind=iwp),nAtom),max(size(Sexrep,2,kind=iwp),nAtom),label='Tmp')
+            Tmp2(1:size(Sexrep,1,kind=iwp),1:size(Sexrep,2,kind=iwp)) = Sexrep(:,:)
             call mma_deallocate(Sexrep)
             call move_alloc(Tmp2,Sexrep)
             ! Reallocate Sexre1
-            call mma_allocate(Tmp2,max(size(Sexre1,1),nAtom),max(size(Sexre1,2),nAtom),label='Tmp')
-            Tmp2(1:size(Sexre1,1),1:size(Sexre1,2)) = Sexre1(:,:)
+            call mma_allocate(Tmp2,max(size(Sexre1,1,kind=iwp),nAtom),max(size(Sexre1,2,kind=iwp),nAtom),label='Tmp')
+            Tmp2(1:size(Sexre1,1,kind=iwp),1:size(Sexre1,2,kind=iwp)) = Sexre1(:,:)
             call mma_deallocate(Sexre1)
             call move_alloc(Tmp2,Sexre1)
             ! Reallocate Sexre2
-            call mma_allocate(Tmp2,max(size(Sexre2,1),nAtom),max(size(Sexre2,2),nAtom),label='Tmp')
-            Tmp2(1:size(Sexre2,1),1:size(Sexre2,2)) = Sexre2(:,:)
+            call mma_allocate(Tmp2,max(size(Sexre2,1,kind=iwp),nAtom),max(size(Sexre2,2,kind=iwp),nAtom),label='Tmp')
+            Tmp2(1:size(Sexre2,1,kind=iwp),1:size(Sexre2,2,kind=iwp)) = Sexre2(:,:)
             call mma_deallocate(Sexre2)
             call move_alloc(Tmp2,Sexre2)
           case ('CHAR')

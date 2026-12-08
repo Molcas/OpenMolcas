@@ -365,7 +365,7 @@ write(u6,'(A,F12.6,2X,A,F12.3,2x,A,I4)') 'Angle(dq_NR,dq) (deg) =', &
                                          acos(dot_product(dq_NR_diis,dq_diis)/(norm_dq_NR*norm_dq))/Pi*180.0_wp, &
                                          'norm(dq)/norm(dq_NR) = ',norm_dq/norm_dq_NR,'IterGEK=',IterGEK
 
-call RecPrt('dq(:) before projecting out',' ',dq_diis(:),size(dq_diis),1)
+call RecPrt('dq(:) before projecting out',' ',dq_diis(:),size(dq_diis,kind=iwp),1)
 #endif
 
 call mma_deallocate(dq_NR_diis)
@@ -378,7 +378,7 @@ dq(:) = Zero
 do i=1,mDIIS
   dq(:) = dq(:)+dq_diis(i)*e_diis(:,i)
 end do
-dqdq = sqrt(DDot_(size(dq),dq,1,dq,1))
+dqdq = sqrt(DDot_(size(dq,kind=iwp),dq,1,dq,1))
 
 ! compute angle between GEK result and NR suggestion
 ! --------------------------------------------------
@@ -389,7 +389,7 @@ write(u6,*) 'FULL SPACE'
 write(u6,'(A,F12.6,2X,A,F12.3,2x,A,I4)') 'Angle(dq_NR,dq) (deg) =',acos(dot_product(dq_NR,dq)/(norm_dq_NR*norm_dq))/Pi*180.0_wp, &
                                          'norm(dq)/norm(dq_NR) = ',norm_dq/norm_dq_NR,'IterGEK=',IterGEK
 
-call RecPrt('dq(:) after projecting out',' ',dq,size(dq),1)
+call RecPrt('dq(:) after projecting out',' ',dq,size(dq,kind=iwp),1)
 #endif
 
 ! deallocations

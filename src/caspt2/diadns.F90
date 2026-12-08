@@ -76,7 +76,7 @@ end do
 
 ! Core contribution:
 if (.not. do_grad) then
-  OVL = DDOT_(size(VEC1),VEC1,1,VEC2,1)
+  OVL = DDOT_(size(VEC1,kind=iwp),VEC1,1,VEC2,1)
   do IS=1,NSYM
     NI = NISH(IS)
     NO = NORB(IS)
@@ -134,8 +134,8 @@ select case (ICASE)
       INCY1 = 1
       INCY2 = NROW
       LEN1 = NROW
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
       ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
       IDIJ = 1+IOFDIJ(ISYMI)
       NO = NORB(ISYMI)
@@ -211,8 +211,8 @@ select case (ICASE)
         INCY1 = 1
         INCY2 = NROW*NA
         LEN1 = NROW*NA
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1,kind=iwp)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2,kind=iwp)-IY+1)
         ! D(I,J) := Add contraction -X2(MU,A,K,I)*X1(MU,A,K,J):
         IDIJ = 1+IOFDIJ(ISYMI)
         NOI = NORB(ISYMI)
@@ -262,8 +262,8 @@ select case (ICASE)
       INCY1 = 1
       INCY2 = NROW
       LEN1 = NROW
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
       ! D(A,B) := Add contraction  X1(MU,C,A)*X2(MU,C,B):
       IDAB = 1+IOFDAB(ISYMA)
       NOA = NORB(ISYMA)
@@ -315,8 +315,8 @@ select case (ICASE)
         INCY1 = 1
         INCY2 = NROW*NI
         LEN1 = NROW*NI
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1,kind=iwp)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2,kind=iwp)-IY+1)
         ! D(A,B) := Add contraction +X1(MU,I,C,A)*X2(MU,I,C,B):
         IDAB = 1+IOFDAB(ISYMA)
         NOA = NORB(ISYMA)

@@ -53,7 +53,7 @@ contains
 !> Number of DMRG back-ends (QCMaquis, Block, CheMPS2) compiled in.
 pure function Number_Of_DMRG_Backends() result(n)
   integer(kind=iwp) :: n
-  n = count([QCMaquis_Available,Block_Available,CheMPS2_Available])
+  n = count([QCMaquis_Available,Block_Available,CheMPS2_Available],kind=iwp)
 end function Number_Of_DMRG_Backends
 
 !> Stop with a clear message: a routine of a back-end that was not

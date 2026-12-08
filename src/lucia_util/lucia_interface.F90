@@ -95,7 +95,7 @@ subroutine Lucia_Util(ModLab,RVec,CI_VECTOR,SIGMA_VECTOR,nTU,TU,nTUVX,TUVX)
 
   else if (Module_(1:5) == 'TRACI') then
 
-    call TRACI_LUCIA(TU,size(TU),CI_VECTOR,size(CI_VECTOR))
+    call TRACI_LUCIA(TU,size(TU,kind=iwp),CI_VECTOR,size(CI_VECTOR,kind=iwp))
 
   else if (Module_(1:3) == 'INI') then
 

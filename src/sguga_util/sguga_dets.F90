@@ -126,12 +126,12 @@ subroutine Mk_CDC(SGS)
     ! Allocate and initialize the reverse list: iDOC,iSOC -> iOC
 
     if (allocated(SGS%CDCInfo(iOpen,mult)%DOC)) then
-      nDOCList = size(SGS%CDCInfo(iOpen,mult)%DOC,2)
+      nDOCList = size(SGS%CDCInfo(iOpen,mult)%DOC,2,kind=iwp)
     else
       nDOCList = 1
     end if
     if (allocated(SGS%CDCInfo(iOpen,mult)%SOC)) then
-      nSOCList = size(SGS%CDCInfo(iOpen,mult)%SOC,2)
+      nSOCList = size(SGS%CDCInfo(iOpen,mult)%SOC,2,kind=iwp)
     else
       nSOCList = 1
     end if
@@ -143,13 +143,14 @@ subroutine Mk_CDC(SGS)
 
       call generate_detspin(iOpen,mult-1,detspin,nDet)
 
-      call mma_allocate(SGS%CDCInfo(iOpen,mult)%DetSpin,[lbound(detspin,1),ubound(detspin,1)], &
-                        [lbound(detspin,2),ubound(detspin,2)],Label='DetSpin')
+      call mma_allocate(SGS%CDCInfo(iOpen,mult)%DetSpin,[lbound(detspin,1,kind=iwp),ubound(detspin,1,kind=iwp)], &
+                        [lbound(detspin,2,kind=iwp),ubound(detspin,2,kind=iwp)],Label='DetSpin')
 
       SGS%CDCInfo(iOpen,mult)%DetSpin(:,:) = detspin(:,:)
 
       call generate_twos(iOpen,mult,twos,nCSF)
-      call mma_allocate(SGS%CDCInfo(iOpen,mult)%Twos,[lbound(twos,1),ubound(twos,1)],[lbound(twos,2),ubound(twos,2)],Label='Twos')
+      call mma_allocate(SGS%CDCInfo(iOpen,mult)%Twos,[lbound(twos,1,kind=iwp),ubound(twos,1,kind=iwp)], &
+                        [lbound(twos,2,kind=iwp),ubound(twos,2,kind=iwp)],Label='Twos')
 
       SGS%CDCInfo(iOpen,mult)%Twos(:,:) = twos(:,:)
 
@@ -610,11 +611,11 @@ subroutine Mk_SDREO_SGUGA(SGS)
             end if
 
             if (iOpen > 0) then
-              if (count(OpenSP(1:iOpen) == 1) /= nAlpha-nDouble) then
+              if (count(OpenSP(1:iOpen) == 1,kind=iwp) /= nAlpha-nDouble) then
                 write(u6,*) 'Mk_SDREO_SGUGA_new: incorrect open alpha count'
                 call Abend()
               end if
-              if (count(OpenSP(1:iOpen) == -1) /= nBeta-nDouble) then
+              if (count(OpenSP(1:iOpen) == -1,kind=iwp) /= nBeta-nDouble) then
                 write(u6,*) 'Mk_SDREO_SGUGA_new: incorrect open beta count'
                 call Abend()
               end if
@@ -718,7 +719,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
     integer(kind=iwp) :: i, j, nMatch, nSpin, SpinValue
     logical(kind=iwp) :: Match
 
-    nSpin = size(DetSpin,2)
+    nSpin = size(DetSpin,2,kind=iwp)
     iSpinPattern = 0
     nMatch = 0
 
@@ -734,7 +735,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
     end if
 
-    if (size(DetSpin,1) < iOpen) then
+    if (size(DetSpin,1,kind=iwp) < iOpen) then
       write(u6,'(A)') 'FindSpinIndex: spin table has too few rows'
       call Abend()
     end if
@@ -795,7 +796,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
       call Abend()
     end if
 
-    if ((nOC > size(OCDOC)) .or. (nOC > size(OCSOC))) then
+    if ((nOC > size(OCDOC,kind=iwp)) .or. (nOC > size(OCSOC,kind=iwp))) then
       write(u6,'(A)') 'FindOCIndex: invalid configuration count'
       call Abend()
     end if
@@ -838,15 +839,15 @@ subroutine Mk_SDREO_SGUGA(SGS)
     integer(kind=iwp) :: i, j, nSOC
     logical(kind=iwp) :: Match
 
-    nSOC = size(SOCTable,1)
+    nSOC = size(SOCTable,1,kind=iwp)
     iSOC = 0
 
-    do j=1,size(SOCTable,2)
+    do j=1,size(SOCTable,2,kind=iwp)
 
       Match = .true.
 
       do i=1,nSOC
-        if (count(iDetOC == SOCTable(i,j)) /= 1) then
+        if (count(iDetOC == SOCTable(i,j),kind=iwp) /= 1) then
           Match = .false.
           exit
         end if
@@ -870,7 +871,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
     integer(kind=iwp) :: DOCOcc(size(DOCTable,1)), iElec, jDOC, nDOC, nDOCTable
 
     nDOC = 0
-    nDOCTable = size(DOCTable,2)
+    nDOCTable = size(DOCTable,2,kind=iwp)
     iElec = 1
     iDOC = 0
 
@@ -881,7 +882,7 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
           nDOC = nDOC+1
 
-          if (nDOC > size(DOCOcc)) Error stop 'FindDOCIndex: too many double occupations'
+          if (nDOC > size(DOCOcc,kind=iwp)) Error stop 'FindDOCIndex: too many double occupations'
 
           DOCOcc(nDOC) = iDetOC(iElec)
           iElec = iElec+2
@@ -896,16 +897,16 @@ subroutine Mk_SDREO_SGUGA(SGS)
 
     if (nDOC == 0) then
 
-      if (size(DOCTable,1) /= 0) Error stop 'FindDOCIndex: expected zero-length DOC table'
+      if (size(DOCTable,1,kind=iwp) /= 0) Error stop 'FindDOCIndex: expected zero-length DOC table'
 
-      if (size(DOCTable,2) /= 1) Error stop 'FindDOCIndex: invalid empty DOC table'
+      if (size(DOCTable,2,kind=iwp) /= 1) Error stop 'FindDOCIndex: invalid empty DOC table'
 
       iDOC = 1
       return
 
     end if
 
-    if (nDOC /= size(DOCTable,1)) Error stop 'FindDOCIndex: inconsistent number of double occupations'
+    if (nDOC /= size(DOCTable,1,kind=iwp)) Error stop 'FindDOCIndex: inconsistent number of double occupations'
 
     do jDOC=1,nDOCTable
       if (all(DOCOcc(1:nDOC) == DOCTable(:,jDOC))) then

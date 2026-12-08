@@ -66,7 +66,7 @@ if (Debug) then
   write(u6,*)
   write(u6,*) 'In GetGrad_PM'
   write(u6,*) '-------------'
-  call RecPrt('Gradient',' ',Gradient(:)*Quart,size(Gradient),1)
+  call RecPrt('Gradient',' ',Gradient(:)*Quart,size(Gradient,kind=iwp),1)
   write(u6,*) 'gradnorm =',GradNorm
   write(u6,*)
 end if

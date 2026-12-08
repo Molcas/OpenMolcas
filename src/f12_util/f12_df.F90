@@ -118,7 +118,7 @@ subroutine Robust(Cg1,CK1,Cg2,CK2,Kx,Y)
   real(kind=wp), allocatable :: Tm(:,:)
   call F12_DGEMM('T','N',Cg1,CK2,Y)
   call F12_DGEMM('T','N',CK1,Cg2,Y,.true.)
-  call mma_allocate(Tm,size(Cg2,1),size(Cg2,2),label='Tm')
+  call mma_allocate(Tm,size(Cg2,1,kind=iwp),size(Cg2,2,kind=iwp),label='Tm')
   call F12_DGEMM('N','N',Kx,Cg2,Tm)
   Tm(:,:) = -Tm(:,:)
   call F12_DGEMM('T','N',Cg1,Tm,Y,.true.)
@@ -243,7 +243,7 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
   if (UseF12) then
     if (.not. allocated(AHg)) then
       call F12_DF_Prepare(.false.,CO,nO)
-    else if (size(AHg,2) /= nO) then
+    else if (size(AHg,2,kind=iwp) /= nO) then
       call F12_DF_Prepare(.false.,CO,nO)
     end if
   end if
@@ -366,7 +366,7 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
   real(kind=wp), pointer, contiguous :: Y(:,:)
 
   call Tim(0)
-  nO = size(AHg,2)
+  nO = size(AHg,2,kind=iwp)
   m1 = nO*n1
   m2 = nO*n2
   Y(1:m1,1:m2) => B(1:m1*m2)
@@ -468,7 +468,7 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
   subroutine Rows(A,S)
     real(kind=wp), intent(in) :: A(:,:)
     real(kind=wp), allocatable, intent(out) :: S(:,:)
-    call mma_allocate(S,nPs,size(A,2),label='Rows')
+    call mma_allocate(S,nPs,size(A,2,kind=iwp),label='Rows')
     S(:,:) = A(pLo:pHi,:)
   end subroutine Rows
 
@@ -492,7 +492,7 @@ subroutine F12_DF_Block_Sym(C,n,Rp,idx)
   real(kind=wp), allocatable :: Bm(:,:), Cg(:,:), Kts(:,:), Yb(:,:)
 
   call Tim(0)
-  nO = size(AHg,2)
+  nO = size(AHg,2,kind=iwp)
   nI = Rp%nI
   m = nO*n
   call F12_Slice(nXT,pLo,pHi)
@@ -547,7 +547,7 @@ subroutine F12_DF_Block_Sym(C,n,Rp,idx)
   call mma_deallocate(Yb)
   call mma_deallocate(Cg)
   if (allocated(Bm)) call mma_deallocate(Bm)
-  if (F12_Par()) call F12_GSum(Rp%Pk,size(Rp%Pk))
+  if (F12_Par()) call F12_GSum(Rp%Pk,size(Rp%Pk,kind=iwp))
   call Tim(5)
 
 end subroutine F12_DF_Block_Sym
@@ -754,12 +754,12 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
   ! (benzene: 1e-5 errors in H, wrong Fock matrix)
   call mma_allocate(COm,nUT,nO,label='COm')
   COm(:,:) = CO(:,:)
-  if (Par) call F12_Bcast(COm,size(COm))
+  if (Par) call F12_Bcast(COm,size(COm,kind=iwp))
   call mma_allocate(wJm,nXT,label='wJm')
   wJm(:) = Zero
   if (present(wJ)) then
     wJm(:) = wJ(:)
-    if (Par) call F12_Bcast(wJm,size(wJm))
+    if (Par) call F12_Bcast(wJm,size(wJm,kind=iwp))
   end if
   if (DoM2) then
     if (allocated(M2)) call mma_deallocate(M2)
@@ -845,9 +845,9 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
     jS0 = jS1+1
   end do
   if (Par) then
-    if (present(H)) call F12_GSum(H,size(H))
-    if (DoM2) call F12_GSum(M2,size(M2))
-    if (present(wJ)) call F12_GSum(Fv,size(Fv))
+    if (present(H)) call F12_GSum(H,size(H,kind=iwp))
+    if (DoM2) call F12_GSum(M2,size(M2,kind=iwp))
+    if (present(wJ)) call F12_GSum(Fv,size(Fv,kind=iwp))
   end if
   if (present(FJ)) FJ(:,:) = reshape(Fv,[nUT,nUT])
   call CWTime(Cpu1,Wall1)
@@ -958,11 +958,11 @@ subroutine F12_DF_Restrict(W,nG)
   integer(kind=iwp) :: b, nO
   real(kind=wp), allocatable :: Tm(:,:,:)
   if (.not. allocated(AHg)) return
-  nO = size(AHg,2)
+  nO = size(AHg,2,kind=iwp)
   call mma_allocate(Tm,nXT,nG,nUT,label='AHgR')
   do b=1,nUT
     ! W(1:nO,1:nG) through the leading dimension of W (no copy)
-    call dgemm_('N','N',nXT,nG,nO,One,AHg(:,:,b),nXT,W,size(W,1),Zero,Tm(:,:,b),nXT)
+    call dgemm_('N','N',nXT,nG,nO,One,AHg(:,:,b),nXT,W,size(W,1,kind=iwp),Zero,Tm(:,:,b),nXT)
   end do
   call mma_deallocate(AHg)
   call move_alloc(Tm,AHg)

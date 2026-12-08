@@ -199,7 +199,7 @@ subroutine Fill_Info(iState)
   CI_Lib_Space(iState)%nRsPrt = SGS(iState)%nRsPrt
   CI_Lib_Space(iState)%nCSF(:) = 0
   if (allocated(CIS(iState)%NCSF)) then
-    n = min(size(CIS(iState)%NCSF),MxSym)
+    n = min(size(CIS(iState)%NCSF,kind=iwp),MxSym)
     CI_Lib_Space(iState)%nCSF(1:n) = CIS(iState)%NCSF(1:n)
   end if
   CI_Lib_Space(iState)%Level(:) = SGS(iState)%Level(:)

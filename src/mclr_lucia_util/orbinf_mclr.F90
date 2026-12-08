@@ -81,7 +81,7 @@ write(u6,'(1X,A,10I4,8X,I3)') '     Total            ',(NTOOBS(I),I=1,NIRREP),NT
 ! Part 2 : Reordering arrays for orbitals  *
 !                                          *
 !*******************************************
-NNOBPT = size(NOBPT)
+NNOBPT = size(NOBPT,kind=iwp)
 call ORBORD(NIRREP,MXR4TP,NRSOBS,NTOOBS,IREOTS,ISMFTO,IBSO,NTSOB,IBTSOB,ITSOB,NOBPTS,NNOBPT,NOBPT)
 
 call mma_deallocate(NTOOBS)

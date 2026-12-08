@@ -48,7 +48,7 @@ tv2disk = 'PQK'
 nDel(:) = 0
 nOrb(:) = 0
 CutThrs(:) = Zero
-mxTit = size(Title)
+mxTit = size(Title,kind=iwp)
 call Get_iArray('Non valence orbitals',nFro,nSym)
 !----------------------------------------------------------------------*
 ! Locate "start of input"                                              *

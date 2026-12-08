@@ -90,7 +90,7 @@ character(len=180), external :: Get_Ln_EOF
 ! environment. In which case there is no backup to be made.
 
 if (allocated(Cx)) then
-  nsAtom = size(Cx,2)
+  nsAtom = size(Cx,2,kind=iwp)
   call mma_allocate(Bk_Cx,3,nsAtom,MaxItr+1,Label='Bk_Cx')
   Bk_Cx(:,:,:) = Cx(:,:,:)
   call mma_deallocate(Cx)
@@ -135,12 +135,12 @@ if (allocated(Cx)) then
     call mma_deallocate(ANr)
   end if
   if (allocated(Weights)) then
-    call mma_allocate(Bk_Weights,size(Weights),Label='Bk_Weights')
+    call mma_allocate(Bk_Weights,size(Weights,kind=iwp),Label='Bk_Weights')
     Bk_Weights(:) = Weights(:)
     call mma_deallocate(Weights)
   end if
   if (allocated(Shift)) then
-    call mma_allocate(Bk_Shift,size(Shift,1),MaxItr,Label='Bk_Shift')
+    call mma_allocate(Bk_Shift,size(Shift,1,kind=iwp),MaxItr,Label='Bk_Shift')
     Bk_Shift(:,:) = Shift(:,:)
     call mma_deallocate(Shift)
   end if
@@ -150,7 +150,7 @@ if (allocated(Cx)) then
     call mma_deallocate(GNrm)
   end if
   if (allocated(Lambda)) then
-    call mma_allocate(Bk_Lambda,size(Lambda,1),MaxItr+1,Label='Bk_Lambda')
+    call mma_allocate(Bk_Lambda,size(Lambda,1,kind=iwp),MaxItr+1,Label='Bk_Lambda')
     Bk_Lambda(:,:) = Lambda(:,:)
     call mma_deallocate(Lambda)
   end if
@@ -175,12 +175,12 @@ if (allocated(Cx)) then
     call mma_deallocate(DipM)
   end if
   if (allocated(qInt)) then
-    call mma_allocate(Bk_qInt,size(qInt,1),MaxItr,Label='Bk_qInt')
+    call mma_allocate(Bk_qInt,size(qInt,1,kind=iwp),MaxItr,Label='Bk_qInt')
     Bk_qInt(:,:) = qInt(:,:)
     call mma_deallocate(qInt)
   end if
   if (allocated(dqInt)) then
-    call mma_allocate(Bk_dqInt,size(dqInt,1),MaxItr,Label='Bk_dqInt')
+    call mma_allocate(Bk_dqInt,size(dqInt,1,kind=iwp),MaxItr,Label='Bk_dqInt')
     Bk_dqInt(:,:) = dqInt(:,:)
     call mma_deallocate(dqInt)
   end if
@@ -190,77 +190,77 @@ if (allocated(Cx)) then
     call mma_deallocate(RefGeo)
   end if
   if (allocated(BM)) then
-    call mma_allocate(Bk_BM,size(BM),Label='Bk_BM')
+    call mma_allocate(Bk_BM,size(BM,kind=iwp),Label='Bk_BM')
     Bk_BM(:) = BM(:)
     call mma_deallocate(BM)
   end if
   if (allocated(dBM)) then
-    call mma_allocate(Bk_dBM,size(dBM),Label='Bk_dBM')
+    call mma_allocate(Bk_dBM,size(dBM,kind=iwp),Label='Bk_dBM')
     Bk_dBM(:) = dBM(:)
     call mma_deallocate(dBM)
   end if
   if (allocated(iBM)) then
-    call mma_allocate(Bk_iBM,size(iBM),Label='Bk_iBM')
+    call mma_allocate(Bk_iBM,size(iBM,kind=iwp),Label='Bk_iBM')
     Bk_iBM(:) = iBM(:)
     call mma_deallocate(iBM)
   end if
   if (allocated(idBM)) then
-    call mma_allocate(Bk_idBM,size(idBM),Label='Bk_idBM')
+    call mma_allocate(Bk_idBM,size(idBM,kind=iwp),Label='Bk_idBM')
     Bk_idBM(:) = idBM(:)
     call mma_deallocate(idBM)
   end if
   if (allocated(nqBM)) then
-    call mma_allocate(Bk_nqBM,size(nqBM),Label='Bk_nqBM')
+    call mma_allocate(Bk_nqBM,size(nqBM,kind=iwp),Label='Bk_nqBM')
     Bk_nqBM(:) = nqBM(:)
     call mma_deallocate(nqBM)
   end if
   if (allocated(BMx)) then
-    call mma_allocate(Bk_BMx,size(BMx,1),size(BMx,2),Label='Bk_BMx')
+    call mma_allocate(Bk_BMx,size(BMx,1,kind=iwp),size(BMx,2,kind=iwp),Label='Bk_BMx')
     Bk_BMx(:,:) = BMx(:,:)
     call mma_deallocate(BMx)
   end if
   if (allocated(Degen)) then
-    call mma_allocate(Bk_Degen,size(Degen,1),size(Degen,2),Label='Bk_Degen')
+    call mma_allocate(Bk_Degen,size(Degen,1,kind=iwp),size(Degen,2,kind=iwp),Label='Bk_Degen')
     Bk_Degen(:,:) = Degen(:,:)
     call mma_deallocate(Degen)
   end if
   if (allocated(jStab)) then
-    call mma_allocate(Bk_jStab,[0,7],[1,size(jStab,2)],Label='Bk_jStab')
+    call mma_allocate(Bk_jStab,[0,7],[1,size(jStab,2,kind=iwp)],Label='Bk_jStab')
     Bk_jStab(:,:) = jStab(:,:)
     call mma_deallocate(jStab)
   end if
   if (allocated(iCoSet)) then
-    call mma_allocate(Bk_iCoSet,[0,7],[1,size(iCoSet,2)],Label='Bk_iCoSet')
+    call mma_allocate(Bk_iCoSet,[0,7],[1,size(iCoSet,2,kind=iwp)],Label='Bk_iCoSet')
     Bk_iCoSet(:,:) = iCoSet(:,:)
     call mma_deallocate(iCoSet)
   end if
   if (allocated(nStab)) then
-    call mma_allocate(Bk_nStab,size(nStab),Label='Bk_nStab')
+    call mma_allocate(Bk_nStab,size(nStab,kind=iwp),Label='Bk_nStab')
     Bk_nStab(:) = nStab(:)
     call mma_deallocate(nStab)
   end if
   if (allocated(AtomLbl)) then
-    call mma_allocate(Bk_AtomLbl,size(AtomLbl),Label='Bk_AtomLbl')
+    call mma_allocate(Bk_AtomLbl,size(AtomLbl,kind=iwp),Label='Bk_AtomLbl')
     Bk_AtomLbl(:) = AtomLbl(:)
     call mma_deallocate(AtomLbl)
   end if
   if (allocated(Smmtrc)) then
-    call mma_allocate(Bk_Smmtrc,3,size(Smmtrc,2),Label='Bk_Smmtrc')
+    call mma_allocate(Bk_Smmtrc,3,size(Smmtrc,2,kind=iwp),Label='Bk_Smmtrc')
     Bk_Smmtrc(:,:) = Smmtrc(:,:)
     call mma_deallocate(Smmtrc)
   end if
   if (allocated(Lbl)) then
-    call mma_allocate(Bk_Lbl,size(Lbl),Label='Bk_Lbl')
+    call mma_allocate(Bk_Lbl,size(Lbl,kind=iwp),Label='Bk_Lbl')
     Bk_Lbl(:) = Lbl(:)
     call mma_deallocate(Lbl)
   end if
   if (allocated(mRowH)) then
-    call mma_allocate(Bk_mRowH,size(mRowH),Label='Bk_mRowH')
+    call mma_allocate(Bk_mRowH,size(mRowH,kind=iwp),Label='Bk_mRowH')
     Bk_mRowH(:) = mRowH(:)
     call mma_deallocate(mRowH)
   end if
   if (allocated(RootMap)) then
-    call mma_allocate(Bk_RootMap,size(RootMap),Label='Bk_RootMap')
+    call mma_allocate(Bk_RootMap,size(RootMap,kind=iwp),Label='Bk_RootMap')
     Bk_RootMap(:) = RootMap(:)
     call mma_deallocate(RootMap)
   end if
@@ -398,8 +398,8 @@ HSet = .false.
 PrQ = .false.
 nWndw = iter
 iRef = 0
-call BMtrx(size(Coor,2),Coor,iter,mTtAtm,nWndw)
-nQQ = size(Shift,1)
+call BMtrx(size(Coor,2,kind=iwp),Coor,iter,mTtAtm,nWndw)
+nQQ = size(Shift,1,kind=iwp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -468,7 +468,7 @@ call Molcas_open(LuIC,Filename)
 i = 1
 Line = Get_Ln_EOF(LuIC)
 do while (Line /= 'EOF')
-  j = index(Line,'=')+1
+  j = index(Line,'=',kind=iwp)+1
   Label(i) = adjustl(Line(j:))
   i = i+1
   Line = Get_Ln_EOF(LuIC)
@@ -486,7 +486,7 @@ do i=1,nModes
   write(u6,*)
   write(u6,'(6X,A,1X,I6)') 'Mode',i
   write(Line,'(5X,F10.2)') Freq(i)
-  j = index(Line,'-')
+  j = index(Line,'-',kind=iwp)
   if (j > 0) Line(j:j) = 'i'
   write(u6,'(8X,A)') 'Frequency: '//trim(Line)//' cm-1'
   write(u6,'(6X,A)') '---------------------------------'
@@ -673,9 +673,9 @@ else
 end if
 if (allocated(Bk_Shift)) then
 
-  if (size(Shift,1) /= size(Bk_Shift,1)) then
+  if (size(Shift,1,kind=iwp) /= size(Bk_Shift,1,kind=iwp)) then
     call mma_deallocate(Shift)
-    call mma_allocate(Shift,size(Bk_Shift,1),MaxItr,Label='Shift')
+    call mma_allocate(Shift,size(Bk_Shift,1,kind=iwp),MaxItr,Label='Shift')
   end if
   Shift(:,:) = Bk_Shift(:,:)
   call mma_deallocate(Bk_Shift)
@@ -722,7 +722,7 @@ end if
 ! Process arrays that are allocated optionally.
 
 if (allocated(Bk_Lambda)) then
-  call mma_allocate(Lambda,size(Bk_Lambda,1),MaxItr+1,Label='Lambda',safe='*')
+  call mma_allocate(Lambda,size(Bk_Lambda,1,kind=iwp),MaxItr+1,Label='Lambda',safe='*')
   Lambda(:,:) = Bk_Lambda(:,:)
   call mma_deallocate(Bk_Lambda)
 else
@@ -731,104 +731,104 @@ end if
 
 call mma_deallocate(qInt,safe='*')
 if (allocated(Bk_qInt)) then
-  call mma_allocate(qInt,size(Bk_qInt,1),MaxItr,Label='qInt')
+  call mma_allocate(qInt,size(Bk_qInt,1,kind=iwp),MaxItr,Label='qInt')
   qInt(:,:) = Bk_qInt(:,:)
   call mma_deallocate(Bk_qInt)
 end if
 call mma_deallocate(dqInt,safe='*')
 if (allocated(Bk_dqInt)) then
-  call mma_allocate(dqInt,size(Bk_dqInt,1),MaxItr,Label='dqInt')
+  call mma_allocate(dqInt,size(Bk_dqInt,1,kind=iwp),MaxItr,Label='dqInt')
   dqInt(:,:) = Bk_dqInt(:,:)
   call mma_deallocate(Bk_dqInt)
 end if
 
 call mma_deallocate(BM,safe='*')
 if (allocated(Bk_BM)) then
-  call mma_allocate(BM,size(Bk_BM),Label='BM')
+  call mma_allocate(BM,size(Bk_BM,kind=iwp),Label='BM')
   BM(:) = Bk_BM(:)
   call mma_deallocate(Bk_BM)
 end if
 call mma_deallocate(dBM,safe='*')
 if (allocated(Bk_dBM)) then
-  call mma_allocate(dBM,size(Bk_dBM),Label='dBM')
+  call mma_allocate(dBM,size(Bk_dBM,kind=iwp),Label='dBM')
   dBM(:) = Bk_dBM(:)
   call mma_deallocate(Bk_dBM)
 end if
 call mma_deallocate(iBM,safe='*')
 if (allocated(Bk_iBM)) then
-  call mma_allocate(iBM,size(Bk_iBM),Label='iBM')
+  call mma_allocate(iBM,size(Bk_iBM,kind=iwp),Label='iBM')
   iBM(:) = Bk_iBM(:)
   call mma_deallocate(Bk_iBM)
 end if
 call mma_deallocate(idBM,safe='*')
 if (allocated(Bk_idBM)) then
-  call mma_allocate(idBM,size(Bk_idBM),Label='idBM')
+  call mma_allocate(idBM,size(Bk_idBM,kind=iwp),Label='idBM')
   idBM(:) = Bk_idBM(:)
   call mma_deallocate(Bk_idBM)
 end if
 call mma_deallocate(nqBM,safe='*')
 if (allocated(Bk_nqBM)) then
-  call mma_allocate(nqBM,size(Bk_nqBM),Label='nqBM')
+  call mma_allocate(nqBM,size(Bk_nqBM,kind=iwp),Label='nqBM')
   nqBM(:) = Bk_nqBM(:)
   call mma_deallocate(Bk_nqBM)
 end if
 call mma_deallocate(BMx,safe='*')
 if (allocated(Bk_BMx)) then
-  call mma_allocate(BMx,size(Bk_BMx,1),size(Bk_BMx,2),Label='BMx')
+  call mma_allocate(BMx,size(Bk_BMx,1,kind=iwp),size(Bk_BMx,2,kind=iwp),Label='BMx')
   BMx(:,:) = Bk_BMx(:,:)
   call mma_deallocate(Bk_BMx)
 end if
 call mma_deallocate(Degen,safe='*')
 if (allocated(Bk_Degen)) then
-  call mma_allocate(Degen,size(Bk_Degen,1),size(Bk_Degen,2),Label='Degen')
+  call mma_allocate(Degen,size(Bk_Degen,1,kind=iwp),size(Bk_Degen,2,kind=iwp),Label='Degen')
   Degen(:,:) = Bk_Degen(:,:)
   call mma_deallocate(Bk_Degen)
 end if
 call mma_deallocate(jStab,safe='*')
 if (allocated(Bk_jStab)) then
-  call mma_allocate(jStab,[0,7],[1,size(Bk_jStab,2)],Label='jStab')
+  call mma_allocate(jStab,[0,7],[1,size(Bk_jStab,2,kind=iwp)],Label='jStab')
   jStab(:,:) = Bk_jStab(:,:)
   call mma_deallocate(Bk_jStab)
 end if
 call mma_deallocate(iCoSet,safe='*')
 if (allocated(Bk_iCoSet)) then
-  call mma_allocate(iCoSet,[0,7],[1,size(Bk_iCoSet,2)],Label='iCoSet')
+  call mma_allocate(iCoSet,[0,7],[1,size(Bk_iCoSet,2,kind=iwp)],Label='iCoSet')
   iCoSet(:,:) = Bk_iCoSet(:,:)
   call mma_deallocate(Bk_iCoSet)
 end if
 call mma_deallocate(nStab,safe='*')
 if (allocated(Bk_nStab)) then
-  call mma_allocate(nStab,size(Bk_nStab,1),Label='nStab')
+  call mma_allocate(nStab,size(Bk_nStab,1,kind=iwp),Label='nStab')
   nStab(:) = Bk_nStab(:)
   call mma_deallocate(Bk_nStab)
 end if
 call mma_deallocate(AtomLbl,safe='*')
 if (allocated(Bk_AtomLbl)) then
-  call mma_allocate(AtomLbl,size(Bk_AtomLbl,1),Label='AtomLbl')
+  call mma_allocate(AtomLbl,size(Bk_AtomLbl,1,kind=iwp),Label='AtomLbl')
   AtomLbl(:) = Bk_AtomLbl(:)
   call mma_deallocate(Bk_AtomLbl)
 end if
 call mma_deallocate(Smmtrc,safe='*')
 if (allocated(Bk_Smmtrc)) then
-  call mma_allocate(Smmtrc,3,size(Bk_Smmtrc,2),Label='Smmtrc')
+  call mma_allocate(Smmtrc,3,size(Bk_Smmtrc,2,kind=iwp),Label='Smmtrc')
   Smmtrc(:,:) = Bk_Smmtrc(:,:)
   call mma_deallocate(Bk_Smmtrc)
 end if
 call mma_deallocate(Lbl,safe='*')
 if (allocated(Bk_Lbl)) then
-  call mma_allocate(Lbl,size(Bk_Lbl),Label='Lbl')
+  call mma_allocate(Lbl,size(Bk_Lbl,kind=iwp),Label='Lbl')
   Lbl(:) = Bk_Lbl(:)
   call mma_deallocate(Bk_Lbl)
 end if
 call mma_deallocate(mRowH,safe='*')
 if (allocated(Bk_mRowH)) then
-  call mma_allocate(mRowH,size(Bk_mRowH),Label='mRowH')
+  call mma_allocate(mRowH,size(Bk_mRowH,kind=iwp),Label='mRowH')
   mRowH(:) = Bk_mRowH(:)
   call mma_deallocate(Bk_mRowH)
 end if
 call mma_deallocate(RootMap,safe='*')
 if (allocated(Bk_RootMap)) then
-  call mma_allocate(RootMap,size(Bk_RootMap),Label='RootMap')
+  call mma_allocate(RootMap,size(Bk_RootMap,kind=iwp),Label='RootMap')
   RootMap(:) = Bk_RootMap(:)
   call mma_deallocate(Bk_RootMap)
 end if

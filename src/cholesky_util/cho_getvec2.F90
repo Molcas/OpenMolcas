@@ -116,7 +116,7 @@ do while (JVEC1 <= IVEC2)
       ! --------------------------------
 
       if (JRED /= IMAPC) then
-        call CHO_RS2RS(ISCR,size(ISCR),2,3,JRED,ISYM)
+        call CHO_RS2RS(ISCR,size(ISCR,kind=iwp),2,3,JRED,ISYM)
         IMAPC = JRED
       end if
 

@@ -62,7 +62,7 @@ do iSym=1,nSym
     call Cho_Distrib_Vec(1,NumCho(iSym),IDV,nV(iSym))
     if (nV(iSym) > 0) then
       call mma_allocate(myInfV,nV(iSym),Label='myInfV')
-      do j=1,size(InfVec,2)
+      do j=1,size(InfVec,2,kind=iwp)
         if (j /= 3) then
           do i=1,nV(iSym)
             myInfV(i) = InfVec(IDV(i),j,iSym)

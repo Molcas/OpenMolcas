@@ -154,7 +154,7 @@ else
   call mma_allocate(InfRed_Hidden,MaxRed,Label='InfRed_Hidden')
   InfRed => InfRed_Hidden
   iOpt = 2
-  call iDAFile(LuRst,iOpt,InfRed,size(InfRed),iAdr)
+  call iDAFile(LuRst,iOpt,InfRed,size(InfRed,kind=iwp),iAdr)
   if (InfRed(1) /= 0) then
     write(u6,'(A,A,I10)') SecNam,': disk address of 1st reduced set:',InfRed(1)
     ifail = 5
@@ -181,7 +181,7 @@ do iSym=1,nSym
       InfVec(:,:,iSym) = 0
     else
       InfVec(:,:,iSym) = 0
-      do j=1,size(InfVec,2)
+      do j=1,size(InfVec,2,kind=iwp)
         iOpt = 2
         call iDAFile(LuRst,iOpt,InfVec(:,j,iSym),NumCho(iSym),iAdr)
       end do

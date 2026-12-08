@@ -101,10 +101,10 @@ subroutine extend_line(dynline,line,chop)
   ! adding always a space to avoid 0-length strings
   if (allocated(dynline)) then
     if (chop_) then
-      call mma_allocate(aux,len(dynline)+len(line),label='AuxLine')
-      aux(:) = dynline(:len(dynline)-1)//line//' '
+      call mma_allocate(aux,len(dynline,kind=iwp)+len(line,kind=iwp),label='AuxLine')
+      aux(:) = dynline(:len(dynline,kind=iwp)-1)//line//' '
     else
-      call mma_allocate(aux,len(dynline)+len(line)+1,label='AuxLine')
+      call mma_allocate(aux,len(dynline,kind=iwp)+len(line,kind=iwp)+1,label='AuxLine')
       aux(:) = dynline//line//' '
     end if
     call mma_deallocate(dynline)
@@ -112,12 +112,12 @@ subroutine extend_line(dynline,line,chop)
 #   ifdef _USE_MOVE_ALLOC_
     call move_alloc(aux,dynline)
 #   else
-    call mma_allocate(dynline,len(aux),label='ExtLine')
+    call mma_allocate(dynline,len(aux,kind=iwp),label='ExtLine')
     dynline(:) = aux
     call mma_deallocate(aux)
 #   endif
   else
-    call mma_allocate(dynline,len(line)+1,label='Ext2Line')
+    call mma_allocate(dynline,len(line,kind=iwp)+1,label='Ext2Line')
     dynline(:) = line//' '
   end if
 

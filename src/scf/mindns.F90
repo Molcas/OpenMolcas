@@ -81,7 +81,7 @@ do iRow=iStart,iter-1
 
   iR = MapDns(iRow)
   if (iR < 0) then
-    call RWDTG(-iR,DRow,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+    call RWDTG(-iR,DRow,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
     pDR => DRow
   else
     pDR => Dens(:,:,iR)
@@ -101,7 +101,7 @@ do iRow=iStart,iter-1
 
     iC = MapDns(iCol)
     if (iC < 0) then
-      call RWDTG(-iC,DCol,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+      call RWDTG(-iC,DCol,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
       pDC => DCol
     else
       pDC => Dens(:,:,iC)
@@ -146,7 +146,7 @@ do iMat=iter-1,iStart,-1
 
   iM = MapDns(iMat)
   if (iM < 0) then
-    call RWDTG(-iM,DRow,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+    call RWDTG(-iM,DRow,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
     pDR => DRow
   else
     pDR => Dens(:,:,iM)

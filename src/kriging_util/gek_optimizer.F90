@@ -185,7 +185,7 @@ do while (.not. Converged) ! Micro iterate on the surrogate model
     dq_diis(:) = -dq_diis(:)
     q_diis(:,Iteration+1) = q_diis(:,Iteration)+dq_diis(:)
 
-    dqdq = sqrt(DDot_(size(dq_diis),dq_diis(:),1,dq_diis(:),1))
+    dqdq = sqrt(DDot_(size(dq_diis,kind=iwp),dq_diis(:),1,dq_diis(:),1))
 
 #   ifdef _DEBUGPRINT_
     write(u6,*)

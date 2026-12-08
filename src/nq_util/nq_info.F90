@@ -179,13 +179,13 @@ subroutine NQ_Info_Dmp()
 
   ! Character Stuff
 
-  lcDmp = len(Quadrature)+len(MBC)
+  lcDmp = len(Quadrature,kind=iwp)+len(MBC,kind=iwp)
   call mma_allocate(cDmp,lcDmp,Label='cDmp')
   i = 0
-  cDmp(i+1:i+len(Quadrature)) = char_array(Quadrature)
-  i = i+len(Quadrature)
-  cDmp(i+1:i+len(MBC)) = char_array(MBC)
-  i = i+len(MBC)
+  cDmp(i+1:i+len(Quadrature,kind=iwp)) = char_array(Quadrature)
+  i = i+len(Quadrature,kind=iwp)
+  cDmp(i+1:i+len(MBC,kind=iwp)) = char_array(MBC)
+  i = i+len(MBC,kind=iwp)
   call Put_cArray('Quad_c',str(cDmp),lcDmp)
   call mma_deallocate(cDmp)
 
@@ -326,14 +326,14 @@ subroutine NQ_Info_Get()
 
   ! Character Stuff
 
-  lcDmp = len(Quadrature)+len(MBC)
+  lcDmp = len(Quadrature,kind=iwp)+len(MBC,kind=iwp)
   call mma_allocate(cDmp,lcDmp,Label='cDmp')
   call Get_cArray('Quad_c',cDmp,lcDmp)
   i = 0
-  Quadrature = str(cDmp(i+1:i+len(Quadrature)))
-  i = i+len(Quadrature)
-  MBC = str(cDmp(i+1:i+len(MBC)))
-  i = i+len(MBC)
+  Quadrature = str(cDmp(i+1:i+len(Quadrature,kind=iwp)))
+  i = i+len(Quadrature,kind=iwp)
+  MBC = str(cDmp(i+1:i+len(MBC,kind=iwp)))
+  i = i+len(MBC,kind=iwp)
   call mma_deallocate(cDmp)
 
 end subroutine NQ_Info_Get

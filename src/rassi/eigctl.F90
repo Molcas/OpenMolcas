@@ -1529,7 +1529,7 @@ end if
 
 ! Add it to the total
 
-I2TOT = count(SECORD(:) == 1)
+I2TOT = count(SECORD(:) == 1,kind=iwp)
 if (I2TOT >= 1) then
   if (SECORD(1) == 0) write(u6,*) 'Magnetic-dipole - magnetic-dipole not included'
   if (SECORD(2) == 0) write(u6,*) 'Electric-quadrupole - electric-quadrupole not included'

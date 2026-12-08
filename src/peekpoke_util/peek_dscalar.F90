@@ -75,7 +75,7 @@ end do
 ! Get data from buffer.                                                *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (ds_no >= size(ds_value)) call SysAbendMsg('Peek_dScalar','Too many fields','Increase nTabDS and recompile')
+  if (ds_no >= size(ds_value,kind=iwp)) call SysAbendMsg('Peek_dScalar','Too many fields','Increase nTabDS and recompile')
   ds_no = ds_no+1
   indx = ds_no
   call Qpg_dScalar(Label,Found)

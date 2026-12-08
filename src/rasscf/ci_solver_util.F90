@@ -77,13 +77,13 @@ subroutine wait_and_read(filename,energy)
     if (Calculate_Exp_Hamil) then
       if (iter == 1) then
         write(ITERROOTS,'(A8,8X)',advance='no') 'Iter'
-        do i = 1, size(energy)
+        do i = 1, size(energy,kind=iwp)
           write(ITERROOTS,'(8X,A,I0,13X)',advance='no') 'Root', i
         end do
         write(ITERROOTS,*)
       end if
       write(ITERROOTS,'(I5)',advance='no') iter
-      do i = 1, size(energy)
+      do i = 1, size(energy,kind=iwp)
         write(ITERROOTS,'(5X,F22.8)',advance='no') energy(i)
       end do
       write(ITERROOTS,*)
@@ -268,7 +268,7 @@ subroutine write_RDM(RDM,i_unit)
   integer(kind=iwp) :: curr_line, i, io_err, j, n_lines
 
   if (myrank == 0) then
-    n_lines = nTri_Elem_Rev(size(RDM))
+    n_lines = nTri_Elem_Rev(size(RDM,kind=iwp))
 
     i = 1
     do curr_line=1,n_lines

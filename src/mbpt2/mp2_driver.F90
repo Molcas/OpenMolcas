@@ -138,8 +138,8 @@ call DecideOnDF(DoDF)
 
 call TIMING(TCPE(1),TCPT,TIOE(1),TIOT)
 call RdMBPT()
-lthCMO = size(CMO)
-lthEOr = size(EOrb)
+lthCMO = size(CMO,kind=iwp)
+lthEOr = size(EOrb,kind=iwp)
 
 call mma_allocate(EOcc,lthEOr,label='EOcc')
 call mma_allocate(EVir,lthEOr,label='EVir')

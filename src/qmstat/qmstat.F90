@@ -93,13 +93,13 @@ else
   call mma_allocate(Eint,nTri_Elem(iQ_Atoms),10,label='Eint')
   call mma_allocate(Poli,nTri_Elem(iQ_Atoms),10,label='Poli')
   call mma_allocate(SumElcPot,nTri_Elem(iQ_Atoms),10,label='SumElcPot')
-  call mma_allocate(OldGeo,3,size(Cordst,2),label='OldGeo')
+  call mma_allocate(OldGeo,3,size(Cordst,2,kind=iwp),label='OldGeo')
   call mma_allocate(DipIm,3,MxPut*max(nCent,nPol),label='DipIm')
   call mma_allocate(QIm,MxPut*nCent,label='QIm')
   call mma_allocate(QImp,MxPut*max(nCent,nPol),label='QImp')
   call mma_allocate(Sqrs,MxPut*nCent,label='Sqrs')
   call mma_allocate(PertNElcInt,nTri_Elem(nBas(1)),label='PertNElcInt')
-  call mma_allocate(CasOri,3,size(SavOri,2),label='CasOri')
+  call mma_allocate(CasOri,3,size(SavOri,2,kind=iwp),label='CasOri')
 
   ! The turning point for the single-point calculation.
 
@@ -144,7 +144,7 @@ else
     ! If we are doing single point calculations, then jump back up.
 
     if (.not. SingPoint) exit
-    if (nCalls < size(StoreCoo,3)) then
+    if (nCalls < size(StoreCoo,3,kind=iwp)) then
       write(u6,*)
       write(u6,*)
       write(u6,*)

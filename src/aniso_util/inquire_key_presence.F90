@@ -29,7 +29,7 @@ rewind(LU)
 do
   read(LU,'(a)',iostat=ios) line
   if (ios /= 0) call WarningMessage(1,'inquire_key_presence:: error reading line')
-  if (index(line,trim(key)) /= 0) then
+  if (index(line,trim(key),kind=iwp) /= 0) then
     inquire_key_presence = .true.
     return
   end if

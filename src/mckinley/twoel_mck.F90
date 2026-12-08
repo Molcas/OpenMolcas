@@ -208,7 +208,7 @@ Coeff2(1:nBeta,1:jBasj) => Shells(iShll(2))%pCff(:,iAOst(2)+1:)
 Coeff3(1:nGamma,1:kBask) => Shells(iShll(3))%pCff(:,iAOst(3)+1:)
 Coeff4(1:nDelta,1:lBasl) => Shells(iShll(4))%pCff(:,iAOst(4)+1:)
 
-if (lbound(DeDe,1) >= 1) then
+if (lbound(DeDe,1,kind=iwp) >= 1) then
   Dij1(1:mDij,1:mDCRij) => DeDe(ipDDij:ipDDij+mDij*mDCRij-1)
   Dkl1(1:mDkl,1:mDCRkl) => DeDe(ipDDkl:ipDDkl+mDkl*mDCRkl-1)
   Dik1(1:mDik,1:mDCRik) => DeDe(ipDDik:ipDDik+mDik*mDCRik-1)
@@ -217,15 +217,15 @@ if (lbound(DeDe,1) >= 1) then
   Djl1(1:mDjl,1:mDCRjl) => DeDe(ipDDjl:ipDDjl+mDjl*mDCRjl-1)
 else
   ! dummy associations
-  Dij1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dkl1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dik1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dil1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djk1(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djl1(1:1,1:1) => DeDe(lbound(DeDe,1):)
+  Dij1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dkl1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dik1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dil1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djk1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djl1(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
 end if
 
-if (lbound(DeDe2,1) >= 1) then
+if (lbound(DeDe2,1,kind=iwp) >= 1) then
   Dij2(1:mDij,1:mDCRij) => DeDe2(ipDDij2:ipDDij2+mDij*mDCRij-1)
   Dkl2(1:mDkl,1:mDCRkl) => DeDe2(ipDDkl2:ipDDkl2+mDkl*mDCRkl-1)
   Dik2(1:mDik,1:mDCRik) => DeDe2(ipDDik2:ipDDik2+mDik*mDCRik-1)
@@ -234,12 +234,12 @@ if (lbound(DeDe2,1) >= 1) then
   Djl2(1:mDjl,1:mDCRjl) => DeDe2(ipDDjl2:ipDDjl2+mDjl*mDCRjl-1)
 else
   ! dummy associations
-  Dij2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Dkl2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Dik2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Dil2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Djk2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
-  Djl2(1:1,1:1) => DeDe2(lbound(DeDe2,1):)
+  Dij2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Dkl2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Dik2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Dil2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Djk2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
+  Djl2(1:1,1:1) => DeDe2(lbound(DeDe2,1,kind=iwp):)
 end if
 
 !                                                                      *

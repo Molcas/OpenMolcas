@@ -99,11 +99,11 @@ subroutine PWXY_Acc(Scr,ChoV1,ChoV2,JSYM,nSym,NumV)
   do iSymy=1,nSym
     iSymx = Mul(iSymy,JSYM)
     Nxy = 0
-    if (associated(ChoV2%SB(iSymx)%A2)) Nxy = size(ChoV2%SB(iSymx)%A2,1)
+    if (associated(ChoV2%SB(iSymx)%A2)) Nxy = size(ChoV2%SB(iSymx)%A2,1,kind=iwp)
     if ((iSymx > iSymy) .or. (Nxy <= 0)) cycle
     do iSyma=1,nSym
       iSymw = Mul(iSyma,JSYM)
-      Nwa = size(ChoV1%SB(iSymw)%A3,1)*size(ChoV1%SB(iSymw)%A3,2)
+      Nwa = size(ChoV1%SB(iSymw)%A3,1,kind=iwp)*size(ChoV1%SB(iSymw)%A3,2,kind=iwp)
       if (Nwa <= 0) cycle
       call DGEMM_('N','T',Nwa,Nxy,NumV,ONE,ChoV1%SB(iSymw)%A3,Nwa,ChoV2%SB(iSymx)%A2,Nxy,ONE,Scr%SB(iSymw,iSymx)%A,Nwa)
     end do

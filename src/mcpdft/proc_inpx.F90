@@ -106,7 +106,7 @@ INVEC = 0
 !       5, take from startorb (instead of jobold or jobiph) NOT IMPLEMENTED
 
 ! ---  ==== FILE(ORB) keyword =====
-if (len_trim(mcpdft_options%wfn_file) /= 0) then
+if (len_trim(mcpdft_options%wfn_file,kind=iwp) /= 0) then
   keyJOBI = .false.
   if (mcpdft_options%is_hdf5_wfn) then
     invec = 4

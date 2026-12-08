@@ -523,7 +523,7 @@ if (.not. isLine) then
     read(LuOrb,'(a)',iostat=istatus) str
     if (istatus /= 0) exit
     !if (str(1:1) == '#') cycle
-    iLen = len(str)
+    iLen = len(str,kind=iwp)
     do i=iLen,1,-1
       if (str(i:i) /= ' ') exit
     end do

@@ -186,7 +186,7 @@ write(Lu_10,'(A)') '*END NORMAL MODES'
 
 if ((nUserPT == 0) .and. (nsRot == 0)) then
   UserP = One
-  nUserPT = size(DefTemp)
+  nUserPT = size(DefTemp,kind=iwp)
   UserT(1:nUserPT) = DefTemp(1:nUserPT)
   !call ThermoData(EVal,nEig)
 end if

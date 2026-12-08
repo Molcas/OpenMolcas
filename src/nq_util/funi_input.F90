@@ -55,28 +55,28 @@ do
 
       KWord = Get_Ln(LuRd)
       call UpCase(KWord)
-      if (index(KWord,'COARSE') /= 0) then
+      if (index(KWord,'COARSE',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 35
         L_Quad = 17
         Crowding = 0.9_wp
         Fade = Three
         Quadrature = 'MHL'
-      else if (index(KWord,'ULTRAFINE') /= 0) then
+      else if (index(KWord,'ULTRAFINE',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 99
         L_Quad = 41
         Crowding = 1.0e10_wp
         Fade = Ten
         Quadrature = 'MHL'
-      else if (index(KWord,'FINE') /= 0) then
+      else if (index(KWord,'FINE',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 75
         L_Quad = 29
         Crowding = Three
         Fade = Six
         Quadrature = 'MHL'
-      else if (index(KWord,'SG1GRID') /= 0) then
+      else if (index(KWord,'SG1GRID',kind=iwp) /= 0) then
         ! a la Gaussian
         nR = 50
         L_Quad = 23
@@ -288,7 +288,7 @@ do
       exit
 
     case default
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(u6,*)
       call WarningMessage(2,'Error in FUNI_input')

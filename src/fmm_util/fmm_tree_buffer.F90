@@ -309,8 +309,8 @@ subroutine fmm_tree_buffer_add(pack_ev,T_pair_in)
   lm = T_pair_in%LMAX
 
   node => pack_inter_tree(1) ! root is the first element of pack_inter_tree
-  if ((pack_inter_tree_used+3 > size(pack_inter_tree)) .or. &
-      (pack_total_in_current_chunk > MAX_AVG_PER_NODE*size(pack_inter_tree))) then
+  if ((pack_inter_tree_used+3 > size(pack_inter_tree,kind=iwp)) .or. &
+      (pack_total_in_current_chunk > MAX_AVG_PER_NODE*size(pack_inter_tree,kind=iwp))) then
     stat_tpack_chunks = stat_tpack_chunks+One
     call fmm_tpack_process(node,pack_ev)
   end if
@@ -353,7 +353,7 @@ subroutine fmm_tree_buffer_add(pack_ev,T_pair_in)
 
   ! append to the current point. It is guaranteed to be the final point
   ! expand first data block if needed.
-  if (node%entries_used == size(node%abl1l2)) then
+  if (node%entries_used == size(node%abl1l2,kind=iwp)) then
     allocate(newblock(node%entries_used*2))
     !node%abl1l2(1:node%entries_used): index removed to avoid crash on IBM
     newblock(1:node%entries_used) = node%abl1l2(:)

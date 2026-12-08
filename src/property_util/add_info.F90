@@ -117,7 +117,7 @@ call open_molcas_info()
 ! Append new information                                               *
 !----------------------------------------------------------------------*
 write(Tol,'(i8)') merge(8,iTol,iTol == 0)
-nlabel = len(label)
+nlabel = len(label,kind=iwp)
 Line = label
 n0 = nlabel
 do i=1,nlabel
@@ -161,10 +161,10 @@ if (MyRank == 0) then
   STMP = STRING
   isfound = 0
   do
-    icomma = index(STMP,',')
+    icomma = index(STMP,',',kind=iwp)
     if (icomma /= 0) then
       STRING = STMP(1:icomma-1)
-      if (icomma < len(STMP)) then
+      if (icomma < len(STMP,kind=iwp)) then
         STMP(1:256-icomma) = STMP(icomma+1:256)
       else
         STMP = ''
@@ -174,7 +174,7 @@ if (MyRank == 0) then
       STMP = ''
     end if
     k = 0
-    l = len(STRING)
+    l = len(STRING,kind=iwp)
     do i=1,l
       if (STRING(i:i) == ' ') then
         if (k > 0) then

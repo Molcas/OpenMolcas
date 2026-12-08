@@ -358,7 +358,7 @@ subroutine JK2_AccJ(Acc,Lrs,Lxy,JNUM,JSYM)
     write(Txt,'(A,I2,A,I2)') 'JSYM = ',jS,', reduced set ',Acc%JSym_RS
     call SysAbendMsg('JK2_AccJ','vector symmetry differs from JK2_RS_Begin',Txt)
   end if
-  nRS = size(Lrs,1)
+  nRS = size(Lrs,1,kind=iwp)
   if ((nRS < 1) .or. (JNUM < 1)) return
   do su=1,Acc%nSym
     do st=1,su
@@ -377,7 +377,7 @@ subroutine JK2_AccJ(Acc,Lrs,Lxy,JNUM,JSYM)
           Acc%Ld(1:nPc,jv) = Lxy%SB(su)%A2(nTri_Elem(Acc%iU0(su))+1:nTri_Elem(n),jv)
         end if
       end do
-      call DGEMM_('N','T',nRS,nPc,JNUM,One,Lrs,nRS,Acc%Ld,size(Acc%Ld,1),One,Acc%Jrs(:,Acc%iJl0(st,su)+1:),nRS)
+      call DGEMM_('N','T',nRS,nPc,JNUM,One,Lrs,nRS,Acc%Ld,size(Acc%Ld,1,kind=iwp),One,Acc%Jrs(:,Acc%iJl0(st,su)+1:),nRS)
     end do
   end do
 
@@ -397,7 +397,7 @@ subroutine JK2_RS_End(Acc,iLoc,JSYM)
 
   jS = 1
   if (present(JSYM)) jS = JSYM
-  nRS = size(Acc%Jrs,1)
+  nRS = size(Acc%Jrs,1,kind=iwp)
   do su=1,Acc%nSym
     do st=1,su
       if (Mul(st,su) /= jS) cycle
@@ -565,17 +565,17 @@ subroutine JK2_Tra(Acc,P,iP0,nP,Res)
               do j=1,np_
                 call DSPMV_('U',nbp,One,Acc%JAO(iJ+Acc%iTr0(sp)+1:),P%SB(sp)%A2(:,iP0(sp)+j),1,Zero,Scr(:,j),1)
               end do
-              call DGEMM_('T','N',np_,np_,nbp,One,Scr,size(Scr,1),P%SB(sp)%A2(:,iP0(sp)+1:),nbp,Zero,Res(iR+1:),np_)
+              call DGEMM_('T','N',np_,np_,nbp,One,Scr,size(Scr,1,kind=iwp),P%SB(sp)%A2(:,iP0(sp)+1:),nbp,Zero,Res(iR+1:),np_)
             else
               ! Scr(a,q) = sum_b J(a,b) C(b,q), J stored as the block (max,min) of (sp,sq)
               if (sp > sq) then
                 call DGEMM_('N','N',nbp,nq,nbq,One,Acc%JAO(iJ+Acc%iSq0(sp,Stu)+1:),nbp,P%SB(sq)%A2(:,iP0(sq)+1:),nbq,Zero,Scr, &
-                            size(Scr,1))
+                            size(Scr,1,kind=iwp))
               else
                 call DGEMM_('T','N',nbp,nq,nbq,One,Acc%JAO(iJ+Acc%iSq0(sq,Stu)+1:),nbq,P%SB(sq)%A2(:,iP0(sq)+1:),nbq,Zero,Scr, &
-                            size(Scr,1))
+                            size(Scr,1,kind=iwp))
               end if
-              call DGEMM_('T','N',np_,nq,nbp,One,P%SB(sp)%A2(:,iP0(sp)+1:),nbp,Scr,size(Scr,1),Zero,Res(iR+1:),np_)
+              call DGEMM_('T','N',np_,nq,nbp,One,P%SB(sp)%A2(:,iP0(sp)+1:),nbp,Scr,size(Scr,1,kind=iwp),Zero,Res(iR+1:),np_)
             end if
             iR = iR+np_*nq
           end do
@@ -588,8 +588,8 @@ subroutine JK2_Tra(Acc,P,iP0,nP,Res)
             nbp = Acc%nBas(sp)
             nbq = Acc%nBas(sq)
             iK = Acc%iK0(sq,st,su)+nbq*nbp*(ip-1)
-            call DGEMM_('N','N',nbq,np_,nbp,One,Acc%KAO(iK+1:),nbq,P%SB(sp)%A2(:,iP0(sp)+1:),nbp,Zero,Scr,size(Scr,1))
-            call DGEMM_('T','N',np_,nq,nbq,One,Scr,size(Scr,1),P%SB(sq)%A2(:,iP0(sq)+1:),nbq,Zero,Res(iR+1:),np_)
+            call DGEMM_('N','N',nbq,np_,nbp,One,Acc%KAO(iK+1:),nbq,P%SB(sp)%A2(:,iP0(sp)+1:),nbp,Zero,Scr,size(Scr,1,kind=iwp))
+            call DGEMM_('T','N',np_,nq,nbq,One,Scr,size(Scr,1,kind=iwp),P%SB(sq)%A2(:,iP0(sq)+1:),nbq,Zero,Res(iR+1:),np_)
             iR = iR+np_*nq
           end do
         end do
@@ -597,8 +597,8 @@ subroutine JK2_Tra(Acc,P,iP0,nP,Res)
     end do
   end do
   call mma_deallocate(Scr)
-  if (iR /= size(Res)) then
-    write(Txt,'(A,I12,A,I12)') 'size(Res) = ',size(Res),', written ',iR
+  if (iR /= size(Res,kind=iwp)) then
+    write(Txt,'(A,I12,A,I12)') 'size(Res) = ',size(Res,kind=iwp),', written ',iR
     call SysAbendMsg('JK2_Tra','internal error: wrong result size',Txt)
   end if
 

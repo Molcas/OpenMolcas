@@ -101,7 +101,7 @@ end do
 call Deallocate_DT(S)
 
 call Allocate_DT(LCMO,nBas,nBas,nSym,label='LCMO')
-NCMO = size(LCMO%A0)
+NCMO = size(LCMO%A0,kind=iwp)
 LCMO%A0(:) = CMO(1:NCMO)
 
 !----------------------------------------------------------------------*

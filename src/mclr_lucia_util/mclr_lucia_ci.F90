@@ -92,7 +92,7 @@ subroutine MCLR_Lucia_Close(iState)
     call mma_deallocate(DFTP)
     call mma_deallocate(pInt1)
   end if
-  do i=1,size(CNSM)
+  do i=1,size(CNSM,kind=iwp)
     call mma_deallocate(CNSM(i)%ICONF,safe='*')
     call mma_deallocate(CNSM(i)%ICTS,safe='*')
   end do

@@ -214,7 +214,7 @@ function iUnion(j,r)
   end if
   ! ABS
   if (WithABS .and. allocated(iRel2U)) then
-    if ((r >= 1) .and. (r <= size(iRel2U,1))) then
+    if ((r >= 1) .and. (r <= size(iRel2U,1,kind=iwp))) then
       if (iRel2U(r,j) > 0) then
         iUnion = iRel2U(r,j)
         return
@@ -223,7 +223,7 @@ function iUnion(j,r)
   end if
   ! RI auxiliary function (> nUT) or the RI dummy function (0)
   if (WithAux .and. allocated(iRel2X)) then
-    if ((r >= 1) .and. (r <= size(iRel2X,1))) then
+    if ((r >= 1) .and. (r <= size(iRel2X,1,kind=iwp))) then
       if (iRel2X(r,j) >= 0) then
         iUnion = iRel2X(r,j)
         return

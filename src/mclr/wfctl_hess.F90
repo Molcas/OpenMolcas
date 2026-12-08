@@ -441,7 +441,7 @@ do
       !                                                                *
 
       call ipnout(-1)
-      call RInt_generic(dKappa,rmoaa,size(rmoaa),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
+      call RInt_generic(dKappa,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
       Clock(iTimeKK) = Clock(iTimeKK)+Tim2
 
       !                                                                *
@@ -457,7 +457,7 @@ do
       !*****************************************************************
       !                                                                *
       if (CI) then
-        call CISigma(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,.true.)
+        call CISigma(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,.true.)
         Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 #       ifdef _DEBUGPRINT_
         call ipin(ipCI)
@@ -506,7 +506,7 @@ do
       !*****************************************************************
       !                                                                *
       call ipnout(-1)
-      call CISigma(0,PState_Sym,Pstate_sym,FIMO,size(FIMO),Int2,size(Int2),rdum,1,ipCId,ipS2,.true.)
+      call CISigma(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,.true.)
       EC = rin_ene+potnuc-ERASSCF(1)
 
       call ipin(ipCId)

@@ -79,7 +79,7 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
   unused_var(l1)
   Lustre = .false.
   Input = InStr
-  Loc = index(Input,char(0))
+  Loc = index(Input,char(0),kind=iwp)
   if (Loc > 0) Input(Loc:) = ''
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Translating ',trim(Input)
@@ -105,20 +105,20 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
       ! the value of $WorkDir will depend on some attributes,
       ! pass it to the ExpandVars function
       Attr = FileTable(Num)%Attr
-      if (index(Attr,'f') > 0) WD = FastDir
+      if (index(Attr,'f',kind=iwp) > 0) WD = FastDir
 #     ifdef MOLCAS_LUSTRE
-      Lustre = (index(Attr,'l') > 0)
+      Lustre = (index(Attr,'l',kind=iwp) > 0)
 #     endif
       if ((Par == 1) .and. (.not. Lustre)) WD = trim(WD)//SlaveDir
       OutStr = FileTable(Num)%Filename
       OutStr = ExpandVars(OutStr,trim(WD)//SubDir)
       ! add "extension" to multi files
-      if (index(Attr,'*') > 0) then
-        Ext = Input(len_trim(FileTable(Num)%Shortname)+1:)
+      if (index(Attr,'*',kind=iwp) > 0) then
+        Ext = Input(len_trim(FileTable(Num)%Shortname,kind=iwp)+1:)
         OutStr = trim(OutStr)//Ext
-      else if (index(Attr,'.') > 0) then
-        Ext = Input(len_trim(FileTable(Num)%Shortname)+1:)
-        Loc = index(OutStr,'.',back=.true.)
+      else if (index(Attr,'.',kind=iwp) > 0) then
+        Ext = Input(len_trim(FileTable(Num)%Shortname,kind=iwp)+1:)
+        Loc = index(OutStr,'.',back=.true.,kind=iwp)
         OutStr = ReplaceSubstr(OutStr,Loc,Loc,trim(Ext)//'.')
       end if
     else if ((Num < 0) .and. (Input == 'status')) then
@@ -134,7 +134,7 @@ subroutine PrgmTranslate_Mod(InStr,l1,OutStr,l2,Par)
       OutStr = ExpandVars('$WorkDir/'//Input,trim(WD)//SubDir)
     end if
   end if
-  l2 = len_trim(OutStr)
+  l2 = len_trim(OutStr,kind=iwp)
 # ifdef _DEBUGPRINT_
   write(u6,*) 'Output: ',trim(OutStr)
 # endif
@@ -149,7 +149,7 @@ end subroutine SetSubDir
 function IsInMem(Filename)
   integer(kind=iwp) :: IsInMem
   character(len=*), intent(in) :: Filename
-  unused_var(len(Filename)) ! GCC 4.8 doesn't like just "unused_var(Filename)" here
+  unused_var(len(Filename,kind=iwp)) ! GCC 4.8 doesn't like just "unused_var(Filename)" here
   ! since FiM is not in OpenMolcas, always return 0
   IsInMem = 0
 end function IsInMem
@@ -201,20 +201,20 @@ subroutine ReadPrgmFile(ModName)
       if (Error /= 0) exit
       Line = adjustl(Line)
       if (Line(1:1) == '#') cycle
-      if (index(Line,'(prgm)') /= 0) cycle
-      if (index(Line,'(file)') == 0) cycle
+      if (index(Line,'(prgm)',kind=iwp) /= 0) cycle
+      if (index(Line,'(file)',kind=iwp) == 0) cycle
       Num = Num+1
       ! Strip quotes and tabs
       Line = Strip(Line,'"'//char(9))
-      Line = adjustl(Line(index(Line,' '):))
-      TempTable(Num)%Shortname = Line(:index(Line,' '))
-      Line = adjustl(Line(index(Line,' '):))
-      TempTable(Num)%Filename = Line(:index(Line,' '))
-      Line = adjustl(Line(index(Line,' '):))
-      TempTable(Num)%Attr = Line(:index(Line,' '))
+      Line = adjustl(Line(index(Line,' ',kind=iwp):))
+      TempTable(Num)%Shortname = Line(:index(Line,' ',kind=iwp))
+      Line = adjustl(Line(index(Line,' ',kind=iwp):))
+      TempTable(Num)%Filename = Line(:index(Line,' ',kind=iwp))
+      Line = adjustl(Line(index(Line,' ',kind=iwp):))
+      TempTable(Num)%Attr = Line(:index(Line,' ',kind=iwp))
     end do
     ! Make sure leftover entries are blanked
-    do i=Num+1,size(TempTable)
+    do i=Num+1,size(TempTable,kind=iwp)
       TempTable(i)%Shortname = ''
     end do
     ! Count new unique entries
@@ -226,10 +226,10 @@ subroutine ReadPrgmFile(ModName)
     end do
     Num = j
     ! Merge and update FileTable
-    call mma_allocate(NewTable,size(FileTable)+Num,label='FileTable')
-    NewTable(1:size(FileTable)) = FileTable(:)
-    k = size(FileTable)
-    do i=1,size(TempTable)
+    call mma_allocate(NewTable,size(FileTable,kind=iwp)+Num,label='FileTable')
+    NewTable(1:size(FileTable,kind=iwp)) = FileTable(:)
+    k = size(FileTable,kind=iwp)
+    do i=1,size(TempTable,kind=iwp)
       if (TempTable(i)%Shortname == '') exit
       Num = k+1
       j = FindFile(TempTable(i)%Shortname,NewTable(1:k),Exact=.true.)
@@ -254,14 +254,14 @@ subroutine ReportPrgm()
   integer(kind=iwp) :: i, MaxLen(2)
   character(len=MAXSTR) :: FmtStr
   MaxLen(:) = 0
-  do i=1,size(FileTable)
-    MaxLen(1) = max(MaxLen(1),len_trim(FileTable(i)%Shortname))
-    MaxLen(2) = max(MaxLen(2),len_trim(FileTable(i)%Filename))
+  do i=1,size(FileTable,kind=iwp)
+    MaxLen(1) = max(MaxLen(1),len_trim(FileTable(i)%Shortname,kind=iwp))
+    MaxLen(2) = max(MaxLen(2),len_trim(FileTable(i)%Filename,kind=iwp))
   end do
   write(FmtStr,*) '(A',MaxLen(1),',1X,A',MaxLen(2),',1X,"<",A,">")'
   write(u6,*) '===================================='
-  write(u6,*) 'Number of entries: ',size(FileTable)
-  do i=1,size(FileTable)
+  write(u6,*) 'Number of entries: ',size(FileTable,kind=iwp)
+  do i=1,size(FileTable,kind=iwp)
     write(u6,FmtStr) FileTable(i)%Shortname,FileTable(i)%Filename,trim(FileTable(i)%Attr)
   end do
   write(u6,*) '===================================='
@@ -278,8 +278,8 @@ function Strip(String,Chars)
   integer(kind=iwp) :: i, j
   character(len=len(String)) :: Tmp
   j = 0
-  do i=1,len_trim(String)
-    if (index(Chars,String(i:i)) /= 0) cycle
+  do i=1,len_trim(String,kind=iwp)
+    if (index(Chars,String(i:i),kind=iwp) /= 0) cycle
     j = j+1
     Tmp(j:j) = String(i:i)
   end do
@@ -301,7 +301,7 @@ function FindFile(Short,Table,Exact)
   else
     FindExact = .false.
   end if
-  do i=1,size(Table)
+  do i=1,size(Table,kind=iwp)
     ! an entry matches not only if it's equal, also if
     ! the beginning matches and it is a "multi" file
     if (FindExact) then
@@ -311,11 +311,11 @@ function FindFile(Short,Table,Exact)
       end if
     else
       ! prefix test (index() would search the whole of Short for every entry)
-      L = len_trim(Table(i)%Shortname)
-      if (L > len(Short)) cycle
+      L = len_trim(Table(i)%Shortname,kind=iwp)
+      if (L > len(Short,kind=iwp)) cycle
       if (Short(1:L) == Table(i)%Shortname(1:L)) then
-        if ((trim(Short) == trim(Table(i)%Shortname)) .or. (index(Table(i)%Attr,'*') > 0) .or. &
-            (index(Table(i)%Attr,'.') > 0)) then
+        if ((trim(Short) == trim(Table(i)%Shortname)) .or. (index(Table(i)%Attr,'*',kind=iwp) > 0) .or. &
+            (index(Table(i)%Attr,'.',kind=iwp) > 0)) then
           FindFile = i
           exit
         end if
@@ -352,7 +352,7 @@ function ExpandVars(String,WD)
       Ini = i
       Fin = LEV
       do j=i+1,LEV
-        if (index(' $/.',ExpandVars(j:j)) /= 0) then
+        if (index(' $/.',ExpandVars(j:j),kind=iwp) /= 0) then
           Fin = j-1
           exit
         end if
@@ -372,7 +372,7 @@ function ExpandVars(String,WD)
       end select
       ExpandVars = ReplaceSubstr(ExpandVars,Ini,Fin,trim(Val))
       ! update the index to continue
-      i = Ini+len_trim(Val)-1
+      i = Ini+len_trim(Val,kind=iwp)-1
     end if
   end do
 end function ExpandVars
@@ -388,8 +388,8 @@ function ReplaceSubstr(String,Ini,Fin,Repl)
   integer(kind=iwp), intent(in) :: Ini, Fin
   integer(kind=iwp) :: i, j
   ! make sure the indices are within limits
-  i = min(max(1,Ini),len(String))
-  j = min(max(1,Fin),len(String))
+  i = min(max(1,Ini),len(String,kind=iwp))
+  j = min(max(1,Fin),len(String,kind=iwp))
   j = max(i,j)
   ReplaceSubstr = trim(String(:i-1)//Repl//String(j+1:))
 end function ReplaceSubstr

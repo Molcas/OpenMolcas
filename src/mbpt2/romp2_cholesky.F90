@@ -153,8 +153,8 @@ subroutine ROMP2_Cho_Fock(DA,DB,FA,FB,ierr,Message)
   call OpenShell_SyncError(ierr,Message)
   if (ierr /= 0) return
   if ((nProcs > 1) .and. Is_Real_Par()) then
-    call GADGOp(FA(1,1),size(FA),'+')
-    call GADGOp(FB(1,1),size(FB),'+')
+    call GADGOp(FA(1,1),size(FA,kind=iwp),'+')
+    call GADGOp(FB(1,1),size(FB,kind=iwp),'+')
   end if
   Message = ''
 end subroutine ROMP2_Cho_Fock
@@ -199,8 +199,8 @@ subroutine ROMP2_Cho_Energy(ierr,Message)
   call OpenShell_SyncError(ierr,Message)
   if (ierr == 0) then
     if ((nProcs > 1) .and. Is_Real_Par()) then
-      if (size(La) > 0) call GADGOp(La(1,1,1),size(La),'+')
-      if (size(Lb) > 0) call GADGOp(Lb(1,1,1),size(Lb),'+')
+      if (size(La,kind=iwp) > 0) call GADGOp(La(1,1,1),size(La,kind=iwp),'+')
+      if (size(Lb,kind=iwp) > 0) call GADGOp(Lb(1,1,1),size(Lb,kind=iwp),'+')
     end if
     call UMP2_Energy(La,Lb,EOccA,EVirA,EOccB,EVirB,nOA,nVA,nOB,nVB,nGlobal,DenTol,EAA,EBB,EAB,ierr)
     if (ierr /= 0) then

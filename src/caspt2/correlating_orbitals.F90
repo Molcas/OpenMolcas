@@ -55,8 +55,8 @@ if (Input%AFreeze) then
   write(u6,'(A,8I4)') ' Deleted orbitals before selection:   ',(ndel(i),i=1,nsym)
   NDPQ = sum(nTri_Elem(nbas(1:nsym)))
   call MMA_ALLOCATE(DPQ,NDPQ,Label='DPQ')
-  call AFreez(NSYM,NBAS,NFRO,NISH,NASH,NSSH,NDEL,BNAME,size(BNAME),INPUT%NAMFRO,INPUT%LNFRO,DPQ,nDPQ,Input%THRFR,Input%THRDE, &
-              IFQCAN,CMO_X,NCMO)
+  call AFreez(NSYM,NBAS,NFRO,NISH,NASH,NSSH,NDEL,BNAME,size(BNAME,kind=iwp),INPUT%NAMFRO,INPUT%LNFRO,DPQ,nDPQ,Input%THRFR, &
+              Input%THRDE,IFQCAN,CMO_X,NCMO)
   call MMA_DEALLOCATE(DPQ)
   write(u6,'(A,8I4)') ' Frozen orbitals after selection     ',(nfro(i),i=1,nsym)
   write(u6,'(A,8I4)') ' Inactive orbitals after selection   ',(nish(i),i=1,nsym)
@@ -90,8 +90,8 @@ if (Input%LovCASPT2) then
   write(u6,'(A,8I4)') ' Deleted orbitals before selection:  ',(nDel(i),i=1,nSym)
 
   EMP2 = Zero
-  call Lov_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,BNAME,size(BNAME),nUniqAt,Input%thr_atm,IFQCAN,Input%DoMP2,Input%DoEnv, &
-                  Input%VIRA,EMP2,CMO_X,NCMO)
+  call Lov_CASPT2(irc,nSym,nBas,nFro,nIsh,nAsh,nSsh,nDel,BNAME,size(BNAME,kind=iwp),nUniqAt,Input%thr_atm,IFQCAN,Input%DoMP2, &
+                  Input%DoEnv,Input%VIRA,EMP2,CMO_X,NCMO)
 
   if (irc /= 0) then
     write(u6,*) 'LovCASPT2 returned rc= ',irc

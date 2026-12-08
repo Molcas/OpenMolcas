@@ -179,11 +179,11 @@ end do
 
 call Put_iScalar('Unique atoms',nNuc)
 
-call mma_allocate(IsMM,size(dbsc),Label='IsMM')
-do i=1,size(dbsc)
+call mma_allocate(IsMM,size(dbsc,kind=iwp),Label='IsMM')
+do i=1,size(dbsc,kind=iwp)
   IsMM(i) = dbsc(i)%IsMM
 end do
-call Put_iArray('IsMM',IsMM,size(dbsc))
+call Put_iArray('IsMM',IsMM,size(dbsc,kind=iwp))
 call mma_deallocate(IsMM)
 
 call Put_dArray('Unique Coordinates',DCo,3*nNuc)

@@ -339,7 +339,7 @@ subroutine molcas2dice(str)
 
   ! Convert DIOC to Dice format
   str2 = ''
-  do i=1,len(str)
+  do i=1,len(str,kind=iwp)
     select case (str(i:i))
       case ('2')
         write(TempStr,'(2I4)') idxOrb,idxOrb+1

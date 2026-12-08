@@ -88,7 +88,7 @@ if (allocated(TrN)) then
   call mma_deallocate(CISha,safe='*')
   call mma_deallocate(USha,safe='*')
   call mma_allocate(CISha,nConf,Label='CISha')
-  call mma_allocate(USha,size(UNew),Label='USha')
+  call mma_allocate(USha,size(UNew,kind=iwp),Label='USha')
   CISha(:) = CINew(:)
   USha(:) = UNew(:)
 end if

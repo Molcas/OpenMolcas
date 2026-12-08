@@ -28,7 +28,8 @@ implicit none
 private
 
 real(kind=wp) :: E_AA
-logical :: Calculate_Exp_Hamil = .false.
+logical(kind=iwp) :: Calculate_Exp_Hamil = .false.
+
 public :: Calculate_Exp_Hamil, RDMs_Energy, E_AA, Calculate_State_Energy
 
 contains

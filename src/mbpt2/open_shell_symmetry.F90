@@ -135,8 +135,8 @@ subroutine Open_Shell_Symmetry_Driver(method,ireturn)
           eps(:,:) = Zero
           singles(:) = Zero
         end if
-        call GADGOp(coeff(1,1,1),size(coeff),'+')
-        call GADGOp(eps(1,1),size(eps),'+')
+        call GADGOp(coeff(1,1,1),size(coeff,kind=iwp),'+')
+        call GADGOp(eps(1,1),size(eps,kind=iwp),'+')
         call GADGOp(singles(1),2,'+')
       end if
     end if
@@ -321,8 +321,8 @@ subroutine SynchronizeReference()
     coeff(:,:,:) = Zero
     eps(:,:) = Zero
   end if
-  call GADGOp(coeff(1,1,1),size(coeff),'+')
-  call GADGOp(eps(1,1),size(eps),'+')
+  call GADGOp(coeff(1,1,1),size(coeff,kind=iwp),'+')
+  call GADGOp(eps(1,1),size(eps,kind=iwp),'+')
   call GADGOp(scalar(1),1,'+')
   eref = scalar(1)
 end subroutine SynchronizeReference
@@ -533,7 +533,7 @@ subroutine ReadCholesky(ierr,initialized)
   call mma_allocate(counts,ns,workers,Label='symmetry Cholesky ownership')
   counts(:,:) = 0
   counts(:,rankid+1) = NumCho(1:ns)
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP(counts(1,1),size(counts),'+')
+  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP(counts(1,1),size(counts,kind=iwp),'+')
   needed = Zero
   do g=1,ns
     blocks(g)%nlocal = counts(g,rankid+1)
@@ -682,7 +682,7 @@ subroutine ReferenceFock(ierr)
         end do
       end do
     end if
-    if ((nProcs > 1) .and. Is_Real_Par()) call GADGOp(fock(1,1,1),size(fock),'+')
+    if ((nProcs > 1) .and. Is_Real_Par()) call GADGOp(fock(1,1,1),size(fock,kind=iwp),'+')
     call Get_dScalar('PotNuc',enuc)
     check = enuc+Half*(sum(density(:,:,1)*(hcore+fock(:,:,1)))+sum(density(:,:,2)*(hcore+fock(:,:,2))))
     message = 'Reconstructed symmetry ROHF energy differs from RASSCF.'
@@ -765,7 +765,7 @@ subroutine TransformPairs(ierr)
       if ((np > 0) .and. (nq > 0) .and. (nlocal > 0)) &
         call DGEMM_('T','N',nq,nlocal,np,One,projection,np,blocks(g)%vectors,np,Zero,blocks(g)%projected(1,start),nq)
       if ((nProcs > 1) .and. Is_Real_Par() .and. (nq*nglobal > 0)) &
-        call GADGOp(blocks(g)%projected(1,1),size(blocks(g)%projected),'+')
+        call GADGOp(blocks(g)%projected(1,1),size(blocks(g)%projected,kind=iwp),'+')
       call mma_deallocate(blocks(g)%vectors)
     else
       call mma_allocate(blocks(g)%kernel,nq,nq,Label='symmetry OV integral kernel')
@@ -778,7 +778,7 @@ subroutine TransformPairs(ierr)
           call DGEMM_('T','N',nq,1,np,One,projection,np,work,np,Zero,blocks(g)%kernel(1,q),nq)
         end do
       end if
-      if ((nProcs > 1) .and. Is_Real_Par() .and. (nq > 0)) call GADGOp(blocks(g)%kernel(1,1),size(blocks(g)%kernel),'+')
+      if ((nProcs > 1) .and. Is_Real_Par() .and. (nq > 0)) call GADGOp(blocks(g)%kernel(1,1),size(blocks(g)%kernel,kind=iwp),'+')
       call mma_deallocate(work)
       call mma_deallocate(blocks(g)%metric)
     end if
