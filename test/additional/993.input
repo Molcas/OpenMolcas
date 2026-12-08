@@ -5,7 +5,8 @@
 * Features tested: CASPT2 equations solved with the BJAI excitations (case H)
 *                  eliminated exactly by a Schur complement (keyword SCHUr).
 *                  The energies must be identical to those of the standard
-*                  PCG solver, here for SS-, MS- and XMS-CASPT2 with and without
+*                  PCG solver (keyword FULLpcg; the Schur solver is the
+*                  default), here for SS-, MS- and XMS-CASPT2 with and without
 *                  an imaginary shift, with a real shift and with the sigma-p
 *                  regularizer, and with the scratch of the solver on disk
 *                  (keyword SCHDisk) instead of in memory.
@@ -40,6 +41,7 @@ CIRoot   = 2 2 1
 IPEA = 0.0
 Multistate = 2 1 2
 Conv = 1.0d-10
+FULLpcg
 
 * Same with the Schur-complement solver
  &CASPT2
@@ -54,6 +56,7 @@ IPEA = 0.0
 XMultistate = all
 Imaginary = 0.1
 Conv = 1.0d-10
+FULLpcg
 
  &CASPT2
 IPEA = 0.0
@@ -67,6 +70,7 @@ Schur
 IPEA = 0.0
 Shift = 0.2
 Conv = 1.0d-10
+FULLpcg
 
  &CASPT2
 IPEA = 0.0
@@ -78,6 +82,7 @@ Schur
 IPEA = 0.0
 Sig2 = 0.1
 Conv = 1.0d-10
+FULLpcg
 
  &CASPT2
 IPEA = 0.0
