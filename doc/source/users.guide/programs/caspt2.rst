@@ -1316,14 +1316,13 @@ Keywords
     Selects how the integrals for the right-hand side of the CASPT2 equations are formed; the integer is given on
     the next line. Only 1, the default, can be used: the needed integrals are formed from the MO-transformed Cholesky
     vectors and combined directly into the right-hand side, without storing MO integrals on disk.
-    The value 0, an older path through MO integral files, does not work with the present code (it gives wrong energies)
-    and must not be used.
+    Any other value is an input error.
 
     .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="IALGORITHM" APPEAR="Cholesky RHS algorithm" LEVEL="ADVANCED" KIND="CHOICE" LIST="1: from the Cholesky vectors" DEFAULT_VALUE="1">
                 %%Keyword: IAlgorithm <advanced>
                 <HELP>
-                Right-hand side from the Cholesky vectors: only 1 (the default) can be used.
-                The value 0 does not work with the present code.
+                Right-hand side from the Cholesky vectors: only 1 (the default) can be used;
+                any other value is an input error.
                 </HELP>
                 </KEYWORD>
 

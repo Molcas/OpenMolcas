@@ -37,18 +37,16 @@ character(len=180), external :: Get_Ln
 ! Algorithms for generating MO integrals in CASPT2
 !
 !    iALGO :
-!           0  --> MOLINT file is generated from the
-!                  transformed Cholesky vectors. Both "Coulomb" and
-!                  "Exchange(1,2)" integrals are computed and stored
-!                  on disk
-!! Is iALGO = 0 really working?
-!
 !           1  --> Only the "Exchange" integrals are computed and
 !                  combined directly in order to compute the RHS
 !                  of the caspt2 equations. The latter is then
 !                  stored on disk. The AO Fock matrix is
 !                  computed during the MO transformation of the
 !                  vectors and it is stored on disk
+!
+!           Only 1 is available. The former 0 (MOLINT file generated
+!           from the transformed Cholesky vectors) gave wrong energies
+!           and is refused as an input error.
 !
 !***********************************************************************
 !
@@ -118,6 +116,10 @@ do
 
     case ('IALG')
       read(LuSpool,*) iALGO
+      if (iALGO /= 1) then
+        write(u6,*) 'CHO_CASPT2_RDINP: IALGorithm ',iALGO,' is not available; only IALGorithm 1 is available.'
+        call Quit_OnUserError()
+      end if
 
     case ('REOR')
       REORD = .true.
