@@ -74,7 +74,10 @@ use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
 use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cholesky_VectorsD
 use PrintLevel, only: DEBUG, VERBOSE
-use EQSOLV, only: HOnDisk, IVECC2
+use EQSOLV, only: HOnDisk, IVECC, IVECC2, IVECR
+use ADDRHS, only: H_J_Range
+use Schur_Solver, only: DirectH_Chunks, DirectH_Grad, Schur_H_Chunk, Schur_H_Get, Schur_H_Get_Begin, Schur_H_Get_Free, &
+                        Schur_H_Handle, Schur_H_nBatch
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
 use, intrinsic :: iso_c_binding, only: c_int
@@ -108,6 +111,7 @@ integer(kind=iwp) :: IAABS, IAEND, IAGEC, IAGTC, IAJ, IAJSTA, iAtot, IB, IB1, IB
                      NBXSZA, NBXSZC, NBXSZJ, NBXSZL, NCHOBUF, NCSZ, NIN, NINM, NINP, NIS, NISM, NISP, NJSZ, nKet, NLSZ, nOrbA, &
                      nSh(8,3), NV, NVEC, NVI, NVJ, NW, NWA, NWBM, NWBP, NWC, NWD, NWEM, NWEP, NWFM, NWFP, NWGM, NWGP, NWHM, NWHP
 real(kind=wp) :: SCL, SCL1, SCLNEL
+logical(kind=iwp) :: HChunkPass, HChunks
 integer(kind=iwp), allocatable :: BGRP(:,:)
 real(kind=wp), allocatable :: BRA(:), BRAD(:), KET(:), KETD(:), PIQK(:)
 integer(kind=iwp), parameter :: Inactive = 1, Active = 2, Virtual = 3, iState = 1
@@ -128,52 +132,19 @@ if (SC_Prop) call SC_NEVPT2_NINDEP(1)
 
 !iVec = iVecX
 iSym = iSym0
+! With direct case H in chunks (single-state gradient, Schur_Solver) the case-H term of BRAD(Inactive,Virtual) is formed
+! batch by batch for all JSYM before the loop over JSYM (OLagNS_RI_HPass) and stored with the other D vectors; the loop
+! then starts BRAD(Inactive,Virtual) from them and skips the case-H term
+HChunks = DirectH_Chunks .and. DirectH_Grad
+HChunkPass = .false.
 SCLNEL = One/real(max(1,CI_Lib_Space(iState)%nActEl),kind=wp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
+if (HChunks) call OLagNS_RI_HPass()
 do JSYM=1,NSYM
 
-  IB1 = NBTCHES(JSYM)+1
-  IB2 = NBTCHES(JSYM)+NBTCH(JSYM)
-
-  MXBGRP = IB2-IB1+1
-  if (MXBGRP <= 0) cycle
-  call mma_allocate(BGRP,2,MXBGRP,Label='BGRP')
-  BGRP(1,1:IB2-IB1+1) = [(IB,IB=IB1,IB2)]
-  BGRP(2,1:IB2-IB1+1) = [(IB,IB=IB1,IB2)]
-  NBGRP = MXBGRP
-
-  !! With iStpGrd = -1, we try to allocate 4 large arrays
-  iStpGrd_sav = iStpGrd
-  iStpGrd = -1
-  call MEMORY_ESTIMATE(JSYM,BGRP,NBGRP,NCHOBUF,MXPIQK,NADDBUF)
-  iStpGrd = iStpGrd_sav
-  if (IPRGLB > VERBOSE) then
-    write(u6,*)
-    write(u6,'(A,I12)') '  Number of Cholesky batches: ',IB2-IB1+1
-    write(u6,'(A,I12)') '  Number of batch groups:     ',NBGRP
-    write(u6,*)
-  end if
-  ! buffers are kept allocated until the end of JSYM loop.
-  call mma_allocate(PIQK,MXPIQK,Label='PIQK')
-  call mma_allocate(BRA,NCHOBUF,Label='BRABUF')
-  call mma_allocate(KET,NCHOBUF,Label='KETBUF')
-  call mma_allocate(BRAD,NCHOBUF,Label='BRAD')
-  call mma_allocate(KETD,NCHOBUF,Label='KETD')
-# ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) then
-    myRank = GA_NodeID()
-    NPROCS = GA_nNodes()
-    ! NVRank(r,g): number of the Cholesky vectors of rank r-1 in the batch group g
-    call mma_allocate(NVRank,NPROCS,NBGRP,Label='NVRank')
-    NVRank(:,:) = 0
-    do IBGRP=1,NBGRP
-      NVRank(myRank+1,IBGRP) = sum(NVLOC_CHOBATCH(BGRP(1,IBGRP):BGRP(2,IBGRP)))
-    end do
-    call GAIGOP(NVRank,NPROCS*NBGRP,'+')
-  end if
-# endif
+  if (.not. Grp_Setup(.true.)) cycle
 
   ! Loop over groups of batches of Cholesky vectors
 
@@ -229,7 +200,12 @@ do JSYM=1,NSYM
 
     call Put_Cholesky_VectorsD(Inactive,Active,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
     call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    BRAD(1:nBra) = Zero
+    if (HChunks) then
+      ! The case-H term, formed before the loop
+      call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+    else
+      BRAD(1:nBra) = Zero
+    end if
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -244,7 +220,7 @@ do JSYM=1,NSYM
     ! AJCL: Use AJ buffer still in core as if it was CL, form <H|0>
 
     !nKet = nBra
-    call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
+    if (.not. HChunks) call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -354,15 +330,7 @@ do JSYM=1,NSYM
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  call mma_deallocate(BRA)
-  call mma_deallocate(KET)
-  call mma_deallocate(BRAD)
-  call mma_deallocate(KETD)
-  call mma_deallocate(PIQK)
-  call mma_deallocate(BGRP)
-# ifdef _MOLCAS_MPP_
-  if (Is_Real_Par()) call mma_deallocate(NVRank)
-# endif
+  call Grp_Free()
   !                                                                    *
   !*********************************************************************
   !                                                                    *
@@ -1409,7 +1377,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   real(kind=wp), intent(out) :: AJCL(NC*NL,NAJCL/(NC*NL))
   real(kind=wp), intent(in) :: Cho_Bra(NA,NJ,NCHO), Cho_Ket(NC,NL,NCHO)
   real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NC,NL,NCHO)
-  integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJSTA, IL, ILSTA, iPass, IWM0, IWP0, nPass
+  integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJHI, IJHIM, IJHIP, IJLO, IJLOM, IJLOP, IJSTA, IL, ILSTA, iPass, IWM0, IWP0, &
+                       JHIM, JHIP, JLOM, JLOP, lgDum, nPass
   real(kind=wp) :: SCLM, SCLM1, SCLP, SCLP1
   logical(kind=iwp) :: DoM, DoP, Sym_AJCL, ViewM, ViewP
 
@@ -1434,12 +1403,36 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   !LDHP = NASP
   !LDHM = NASM
 
+  ! Columns of the blocks: all, or with case H in chunks (OLagNS_RI_HPass) those of the batch (T + lambda/2 of them in
+  ! the arrays of Schur_H_Get), and then the range of j (the larger index of the pair jl) occurring in them (H_J_Range)
+  JLOP = 1
+  JHIP = NISP
+  JLOM = 1
+  JHIM = NISM
+  IJLO = 1
+  IJHI = NJ
+  if (HChunkPass) then
+    call Schur_H_Chunk(ISYM,12,ipTP,lgDum,JLOP,JHIP)
+    call Schur_H_Chunk(ISYM,13,ipTM,lgDum,JLOM,JHIM)
+    if (NWHM == 0) ipTM = 0
+    if ((ipTP == 0) .and. (ipTM == 0)) return
+    IJLOP = NJ+1
+    IJHIP = 0
+    IJLOM = NJ+1
+    IJHIM = 0
+    if (ipTP /= 0) call H_J_Range(.true.,ISYJ,ISYL,ISYJL,NJ,NL,JLOP,JHIP,IJLOP,IJHIP)
+    if (ipTM /= 0) call H_J_Range(.false.,ISYJ,ISYL,ISYJL,NJ,NL,JLOM,JHIM,IJLOM,IJHIM)
+    IJLO = min(IJLOP,IJLOM)
+    IJHI = max(IJHIP,IJHIM)
+    if (IJLO > IJHI) return
+  end if
+
   ! ---- HP and HM
   ! Both are scattered into the same AJCL block, which is contracted once if they fit in memory, otherwise one after the other.
 
   nPass = 1
   !! (with case H held in memory, HDIRect in serial runs, the amplitudes are read in place: nothing to fit)
-  if ((NWHM > 0) .and. (.not. T_Held())) then
+  if ((NWHM > 0) .and. (.not. T_Held()) .and. (.not. HChunkPass)) then
     if (.not. T_Fits(NASP,NISP,NASM,NISM)) nPass = 2
   end if
 
@@ -1462,7 +1455,10 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
     nASP = nASup(iSym,iCase)
     DoP = .false.
     ViewP = .false.
-    if ((nINP /= 0) .and. ((nPass == 1) .or. (iPass == 1))) then
+    if (HChunkPass) then
+      DoP = ipTP /= 0
+      ViewP = .true.
+    else if ((nINP /= 0) .and. ((nPass == 1) .or. (iPass == 1))) then
       nISP = nISup(iSym,iCase)
       DoP = nINP*nISP /= 0
       if (DoP) call Get_T_H(nASP,nISP,ipTP,iCase,iSym,iVecC2,ViewP)
@@ -1473,20 +1469,24 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
     nASM = nASup(iSym,iCase)
     DoM = .false.
     ViewM = .false.
-    if ((nINM /= 0) .and. ((nPass == 1) .or. (iPass == 2))) then
+    if (HChunkPass) then
+      DoM = ipTM /= 0
+      ViewM = .true.
+    else if ((nINM /= 0) .and. ((nPass == 1) .or. (iPass == 2))) then
       nISM = nISup(iSym,iCase)
       DoM = nINM*nISM /= 0
       if (DoM) call Get_T_H(nASM,nISM,ipTM,iCase,iSym,iVecC2,ViewM)
     end if
 
-    !! With ISYJ = ISYL the two contractions are (T+T^t)*L: scatter the symmetrized amplitude and contract once
-    Sym_AJCL = (ISYJ == ISYL) .and. DoP .and. DoM
+    !! With ISYJ = ISYL the two contractions are (T+T^t)*L: scatter the symmetrized amplitude and contract once (not for
+    !! a chunk: there the loop over j is that of the larger index of the pair, as below)
+    Sym_AJCL = (ISYJ == ISYL) .and. DoP .and. DoM .and. (.not. HChunkPass)
 
     do IASTA=1,NA,NBXSZA
       IAEND = min(IASTA-1+NBXSZA,NA)
       NASZ = IAEND-IASTA+1
-      do IJSTA=1,NJ,NBXSZJ
-        IJEND = min(IJSTA-1+NBXSZJ,NJ)
+      do IJSTA=IJLO,IJHI,NBXSZJ
+        IJEND = min(IJSTA-1+NBXSZJ,IJHI)
         NJSZ = IJEND-IJSTA+1
 
         IAJSTA = 1+NJ*(IASTA-1)+NASZ*(IJSTA-1)
@@ -1574,6 +1574,11 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
                       ILABS = IL+NIES(ISYL)
                       SCL1 = One
                       IJGEL = KIGEJ(IJABS,ILABS)-NIGEJES(ISYJL)
+                      if ((IJGEL < JLOP) .or. (IJGEL > JHIP)) then
+                        ! (not in the chunk: skip as the IC loop would, which advances ICL by one per IC before any cycle)
+                        ICL = ICL+ICEND-ICSTA+1
+                        cycle
+                      end if
                       if (IJABS == ILABS) SCL1 = SQ05
                       do IC=ICSTA,ICEND
                         ICABS = IC+NSES(ISYC)
@@ -1586,7 +1591,7 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
                         else
                           IAGEC = KAGEB(ICABS,IAABS)-NAGEBES(ISYAC)
                         end if
-                        IW = IAGEC+NAGEB(ISYM)*(IJGEL-1)
+                        IW = IAGEC+NAGEB(ISYM)*(IJGEL-JLOP)
 
                         AJCL(ICLSTA+ICL-1,IAJ) = SCL*GA_Arrays(ipTP)%A(IW)
                       end do
@@ -1610,6 +1615,11 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
                     do IL=ILSTA,min(ILMAX,ILEND)
                       ILABS = IL+NIES(ISYL)
                       IJGTL = KIGTJ(IJABS,ILABS)-NIGTJES(ISYJL)
+                      if ((IJGTL < JLOM) .or. (IJGTL > JHIM)) then
+                        ! (not in the chunk: skip as the IC loop would, which advances ICL by one per IC before any cycle)
+                        ICL = ICL+ICEND-ICSTA+1
+                        cycle
+                      end if
                       do IC=ICSTA,ICEND
                         ICABS = IC+NSES(ISYC)
                         ICL = ICL+1
@@ -1623,7 +1633,7 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
                         else
                           cycle
                         end if
-                        IW = IAGTC+NAGTB(ISYM)*(IJGTL-1)
+                        IW = IAGTC+NAGTB(ISYM)*(IJGTL-JLOM)
 
                         AJCL(ICLSTA+ICL-1,IAJ) = AJCL(ICLSTA+ICL-1,IAJ)+SCL*GA_Arrays(ipTM)%A(IW)
                       end do
@@ -1651,6 +1661,123 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   unused_var(cho_ketd)
 
 end subroutine OLagNS_RI_H
+
+function Grp_Setup(Prt) result(OK)
+  !! For Cholesky vector symmetry JSYM: the groups of batches of Cholesky vectors (BGRP, NBGRP, from MEMORY_ESTIMATE
+  !! with the memory available now) and the buffers of the loop over them; .false. if JSYM has no Cholesky vectors.
+  !! Freed by Grp_Free. Used by the loop over JSYM and by OLagNS_RI_HPass.
+  !! Prt  in  print the numbers of batches and groups (DEBUG)
+
+  logical(kind=iwp) :: OK
+  logical(kind=iwp), intent(in) :: Prt
+
+  IB1 = NBTCHES(JSYM)+1
+  IB2 = NBTCHES(JSYM)+NBTCH(JSYM)
+
+  MXBGRP = IB2-IB1+1
+  OK = MXBGRP > 0
+  if (.not. OK) return
+  call mma_allocate(BGRP,2,MXBGRP,Label='BGRP')
+  BGRP(1,1:IB2-IB1+1) = [(IB,IB=IB1,IB2)]
+  BGRP(2,1:IB2-IB1+1) = [(IB,IB=IB1,IB2)]
+  NBGRP = MXBGRP
+
+  !! With iStpGrd = -1, we try to allocate 4 large arrays
+  iStpGrd_sav = iStpGrd
+  iStpGrd = -1
+  call MEMORY_ESTIMATE(JSYM,BGRP,NBGRP,NCHOBUF,MXPIQK,NADDBUF)
+  iStpGrd = iStpGrd_sav
+  if (Prt .and. (IPRGLB > VERBOSE)) then
+    write(u6,*)
+    write(u6,'(A,I12)') '  Number of Cholesky batches: ',IB2-IB1+1
+    write(u6,'(A,I12)') '  Number of batch groups:     ',NBGRP
+    write(u6,*)
+  end if
+  ! buffers are kept allocated until Grp_Free
+  call mma_allocate(PIQK,MXPIQK,Label='PIQK')
+  call mma_allocate(BRA,NCHOBUF,Label='BRABUF')
+  call mma_allocate(KET,NCHOBUF,Label='KETBUF')
+  call mma_allocate(BRAD,NCHOBUF,Label='BRAD')
+  call mma_allocate(KETD,NCHOBUF,Label='KETD')
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) then
+    myRank = GA_NodeID()
+    NPROCS = GA_nNodes()
+    ! NVRank(r,g): number of the Cholesky vectors of rank r-1 in the batch group g
+    call mma_allocate(NVRank,NPROCS,NBGRP,Label='NVRank')
+    NVRank(:,:) = 0
+    do IBGRP=1,NBGRP
+      NVRank(myRank+1,IBGRP) = sum(NVLOC_CHOBATCH(BGRP(1,IBGRP):BGRP(2,IBGRP)))
+    end do
+    call GAIGOP(NVRank,NPROCS*NBGRP,'+')
+  end if
+# endif
+
+end function Grp_Setup
+
+subroutine Grp_Free()
+  !! Frees what Grp_Setup allocated.
+
+  call mma_deallocate(BRA)
+  call mma_deallocate(KET)
+  call mma_deallocate(BRAD)
+  call mma_deallocate(KETD)
+  call mma_deallocate(PIQK)
+  call mma_deallocate(BGRP)
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) call mma_deallocate(NVRank)
+# endif
+
+end subroutine Grp_Free
+
+subroutine OLagNS_RI_HPass()
+  !! With direct case H in chunks (single-state gradient, serial): the case-H term of BRAD(Inactive,Virtual) for every
+  !! symmetry JSYM and all groups of batches of Cholesky vectors, stored as their D vectors (Put_Cholesky_VectorsD),
+  !! which the loop over JSYM and the groups then starts from. Called before that loop. Per batch of case H
+  !! (Schur_H_Get, once per batch for all JSYM), the amplitudes of case H of IVECC2, T + lambda/2 (DENS), are formed
+  !! again as x_H + lambda_H/2 from IVECC (T in the contravariant representation, as at the end of CASPT2_Res) and IVECR
+  !! (lambda), and the term is formed per JSYM and group (OLagNS_RI_H with the columns of the batch; the groups from
+  !! Grp_Setup with the memory left besides the batch, read and written with the same groups, the D vectors being
+  !! stored per Cholesky batch). The first batch overwrites the stored vectors, the next ones add to them. Each batch
+  !! reads the Cholesky vectors (Inactive,Virtual) once more, and their D vectors twice (but the first).
+
+  integer(kind=iwp) :: iB, iCH, iSH, jHi, jLo, lgL, lgX, nB
+
+  nB = Schur_H_nBatch()
+  call Schur_H_Get_Begin(IVECR)
+  do iB=1,nB
+    call Schur_H_Get(iB,IVECC)
+    ! x_H + lambda_H/2 in place: the arrays of the batch are spoiled for any later reader, but every Schur_H_Get forms
+    ! its batch anew
+    do iCH=12,13
+      do iSH=1,nSym
+        call Schur_H_Chunk(iSH,iCH,lgX,lgL,jLo,jHi)
+        if (lgX /= 0) call RHS_DAXPY(nASup(iSH,iCH),jHi-jLo+1,Half,lgL,lgX)
+      end do
+    end do
+    HChunkPass = .true.
+    do JSYM=1,NSYM
+      if (.not. Grp_Setup(.false.)) cycle
+      do IBGRP=1,NBGRP
+        IBSTA = BGRP(1,IBGRP)
+        IBEND = BGRP(2,IBGRP)
+        NV = sum(NVLOC_CHOBATCH(IBSTA:IBEND))
+        call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+        if (iB == 1) then
+          BRAD(1:nBra) = Zero
+        else
+          call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+        end if
+        call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
+        call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
+      end do
+      call Grp_Free()
+    end do
+    HChunkPass = .false.
+  end do
+  call Schur_H_Get_Free()
+
+end subroutine OLagNS_RI_HPass
 
 subroutine OLagNS_RI_N(ISYI,ISYK,NT,NU,NV,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,NCHO)
 
@@ -1722,7 +1849,6 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
   use caspt2_global, only: LURHS
   use caspt2_module, only: IOFFRHS
   use EQSOLV, only: HOnDisk, iCaseH1
-  use Schur_Solver, only: Schur_H_Handle
 # endif
 
   integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
@@ -1789,8 +1915,6 @@ subroutine Get_T_H(NAS,NIS,ipT,iCASE,iSYM,iVEC,View)
   !! Case-H block of the amplitudes for OLagNS_RI_H, which only reads it. With T_Held: the handle of the block held in
   !! memory (View, nothing allocated). It is the array that Read_T would copy (RHS_READ -> Schur_H_Read), so the values
   !! are the same. Otherwise a copy (Read_T), which the caller deallocates.
-
-  use Schur_Solver, only: Schur_H_Handle
 
   integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
   integer(kind=iwp), intent(out) :: ipT

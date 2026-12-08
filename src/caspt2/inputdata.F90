@@ -131,6 +131,9 @@ type InputTable
   logical(kind=iwp) :: SchurDirectH = .false.
   ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
   integer(kind=iwp) :: SchurHMaxMB = 0
+  ! HDCH  implies HDIRect: a serial single-state analytic gradient that cannot keep two copies of case H in memory
+  !       keeps case H in chunks (formed again in every gradient pass, slower) instead of storing it on disk
+  logical(kind=iwp) :: SchurHChunks = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -471,6 +474,10 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('HDIR')
         Input%SchurDirectH = .true.
+
+      case ('HDCH')
+        Input%SchurDirectH = .true.
+        Input%SchurHChunks = .true.
 
       case ('HDMA')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)

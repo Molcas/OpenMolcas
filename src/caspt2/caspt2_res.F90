@@ -161,6 +161,9 @@ end if
 
 !! Restore contravariant and covariant representations of the
 !! non-variational T-amplitude
+! With case H in chunks (single-state gradients) the gradient code forms x_H of each batch again from IVECC
+! (Schur_H_Get): IVECC must hold T in the contravariant representation until the last OLagNS_RI call of DENS (DENS
+! changes it only for multi-state couplings, which do not use chunks)
 call PTRTOC(0,IVECX,IVECC)
 call PTRTOC(1,IVECX,IVECC2)
 if (DirectH_Grad) call Schur_H_Src(IVECC,HSrc_X)
