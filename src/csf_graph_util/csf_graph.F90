@@ -22,6 +22,23 @@
 !> midvertex and symmetry and the CSF counts and offsets (see CIStruct).
 !> CSFG_Make builds both from nSym, nActEl, iSpin, nLev, ISm and the RAS
 !> partitioning set in the graph.
+!>
+!> Several states in one graph: with nHead > 1 (HeadEl/HeadSpin set) the
+!> table is the union of the graphs of all heads (N, S): the head vertices
+!> are 1..nHead at the top level, all share the one root (vertex nVert) and
+!> the midlevel, so the vertices, the lower walks and the lower arc weights
+!> are the same for every head. The upper walks, the reverse arc weights and
+!> the CSFs of a CSFG_Walks belong to the head IHead (nActEl and iSpin are
+!> those of IHead). Pairs of states built with the same heads differ only in
+!> IHead, so operators between them (any N, S) are walks between two heads.
+!>
+!> Persistent order (graphs rebuilt as heads come and go): with VOrd set
+!> (the vertex keys of a previous build, VKey) the vertices of every level
+!> keep their previous order and new vertices follow them; with MidLev_Fix >
+!> 0 the midlevel is fixed. Then the CSF order of a head that stays in the
+!> graph does not change (the CSFs come in blocks by midvertex, the walks
+!> within a block in the depth-first order of the steps). VKey: the keys
+!> (a,b,c) of the vertices of this build, in their order.
 module CSF_Graph
 
 use Molcas, only: MxGas, MxLev, MxSym
@@ -57,6 +74,13 @@ type CSFG_Graph
   integer(kind=iwp) :: NRAS(MxSym,MxGAS), NRASEL(MxGAS), nRsPrt = 0
   ! GAS: upper bound on the electrons in the partitions 1..k (-1: none)
   integer(kind=iwp) :: NRASMX(MxGAS) = -1
+  ! heads of the graph (nHead > 1: HeadEl(h), HeadSpin(h) of each head h,
+  ! vertex h), and the head of the walks (IHead)
+  integer(kind=iwp) :: nHead = 1, IHead = 1
+  integer(kind=iwp), allocatable :: HeadEl(:), HeadSpin(:)
+  ! persistent vertex order and midlevel of rebuilt graphs (0: chosen)
+  integer(kind=iwp) :: MidLev_Fix = 0
+  integer(kind=iwp), allocatable :: VOrd(:), VKey(:)
 end type CSFG_Graph
 
 type CSFG_Walks
@@ -77,6 +101,20 @@ subroutine CSFG_Make(SGS,CIS)
 
   class(CSFG_Graph), target, intent(inout) :: SGS
   class(CSFG_Walks), intent(inout) :: CIS
+  logical(kind=iwp) :: Compact
+
+  ! SEVERAL HEADS: THE WALKS ARE THOSE OF HEAD IHEAD
+
+  if (SGS%nHead > 1) then
+    if ((SGS%IHead < 1) .or. (SGS%IHead > SGS%nHead)) then
+      write(u6,*) 'CSFG_Make: illegal head',SGS%IHead,SGS%nHead
+      call Abend()
+    end if
+    SGS%nActEl = SGS%HeadEl(SGS%IHead)
+    SGS%iSpin = SGS%HeadSpin(SGS%IHead)
+  else
+    SGS%IHead = 1
+  end if
 
   ! COMPUTE TOP ROW OF THE GUGA TABLE
 
@@ -86,7 +124,10 @@ subroutine CSFG_Make(SGS,CIS)
   ! (INITIALLY NO RESTRICTIONS ARE PUT UP)
 
   SGS%nVert = SGS%nVert0
-  if (SGS%IFRAS /= 0) then
+  ! The union graph of several heads is compacted like a RAS graph
+  ! (nVert0 is only an upper bound of its vertices).
+  Compact = (SGS%IFRAS /= 0) .or. (SGS%nHead > 1)
+  if (Compact) then
     call mma_allocate(SGS%DRT0,SGS%nVert0,5,Label='DRT0')
     call mma_allocate(SGS%DOWN0,[1,SGS%nVert0],[0,3],Label='DOWN0')
     SGS%DRTP => SGS%DRT0
@@ -103,17 +144,24 @@ subroutine CSFG_Make(SGS,CIS)
   ! IF THIS IS A RAS CALCULATION PUT UP RESTRICTIONS BY DELETING
   ! VERTICES WHICH VIOLATE THE FORMER.
 
-  if (SGS%IFRAS /= 0) then
+  if (Compact) then
     call RmVert(SGS) ! REASSEMBLE THE DRT TABLE (REMOVE DISCONNECTED VERTICES)
     call mkDRT(SGS) ! IF THIS IS A CAS CALCULATION PROCEED WITH THE UNRESTRICTED DRT TABLE
   end if
 
+  ! THE PREVIOUS ORDER OF THE VERTICES, IF GIVEN
+  if (allocated(SGS%VOrd)) call Reorder_Vertices(SGS)
+
   nullify(SGS%DOWNP,SGS%DRTP)
 
   call MKDAW(SGS) ! COMPUTE DOWNCHAIN TABLE AND ARC WEIGHT
-  call MKRAW(SGS) ! COMPUTE UPCHAIN TABLE AND REVERSE ARC WEIGHTS
+  call MKRAW(SGS) ! COMPUTE UPCHAIN TABLE AND REVERSE ARC WEIGHTS (ALL HEADS)
   call MKLTV(SGS) ! COMPUTE LTV TABLES.
   call MKMID(SGS) ! COMPUTE MIDLEVEL AND LIMITS ON MIDVERTICE.
+  ! The midlevel is chosen with the walks of all heads, the same for every
+  ! head; the reverse arc weights of the walks are those of head IHead.
+  if (SGS%nHead > 1) call Fill_RAW(SGS,SGS%IHead,SGS%IHead)
+  call Mk_VKey(SGS)
   call CSFG_MkCOT(SGS,CIS) ! CONSTRUCT THE CASE LIST
 
   contains
@@ -123,33 +171,27 @@ subroutine CSFG_Make(SGS,CIS)
     use Index_Functions, only: nTri3_Elem
 
     class(CSFG_Graph), target, intent(inout) :: SGS
-    integer(kind=iwp) :: IAC
+    integer(kind=iwp) :: IA, IAC, IB, IC, iH
 
-    SGS%IB0 = SGS%iSpin-1
-    SGS%IA0 = (SGS%nActEl-SGS%IB0)/2
-    SGS%IC0 = SGS%nLev-SGS%IA0-SGS%IB0
+    call Head_ABC(SGS,SGS%IHead,SGS%IA0,SGS%IB0,SGS%IC0)
 
-    if ((2*SGS%IA0+SGS%IB0 /= SGS%nActEl) .or. (SGS%IA0 < 0) .or. (SGS%IB0 < 0) .or. (SGS%IC0 < 0)) then
-      write(u6,*) 'mknVert0 Error: Impossible specifications.'
-      write(u6,'(1x,a,3I8)') 'NACTEL,NLEV,ISPIN:',SGS%nActEl,SGS%nLev,SGS%iSpin
-      write(u6,'(1x,a,3I8)') 'IA0,IB0,IC0:      ',SGS%IA0,SGS%IB0,SGS%IC0
-      write(u6,*) ' This is a severe internal error, or possibly'
-      write(u6,*) ' indicates a strange input which should have been'
-      write(u6,*) ' diagnosed earlier. Please submit a bug report.'
-      call Abend()
-    end if
+    ! See Eqs. (2) of 10.1002/jcc.26080 (several heads: the sum of the
+    ! vertex counts of their graphs, an upper bound of the union)
 
-    ! See Eqs. (2) of 10.1002/jcc.26080
-
-    IAC = min(SGS%IA0,SGS%IC0)
-    SGS%nVert0 = ((SGS%IA0+1)*(SGS%IC0+1)*(2*SGS%IB0+IAC+2))/2-nTri3_Elem(IAC)
+    SGS%nVert0 = 0
+    do iH=1,SGS%nHead
+      call Head_ABC(SGS,iH,IA,IB,IC)
+      IAC = min(IA,IC)
+      SGS%nVert0 = SGS%nVert0+((IA+1)*(IC+1)*(2*IB+IAC+2))/2-nTri3_Elem(IAC)
+    end do
 
   end subroutine mknVert0
 
   subroutine mkDRT0(SGS)
     class(CSFG_Graph), target, intent(inout) :: SGS
-    ! --- bounds for encoding: Amax, Bmax, Cmax ---
-    integer(kind=iwp) :: ADWN, Amax, AUP, BDWN, Bmax, BUP, CDWN, Cmax, CUP, ISTEP, key, LEV, maxKey, VDWN, VEND, VNEW, VSTA, VUP
+
+    ! (Amax, Bmax, Cmax: bounds for the encoding of the vertex keys)
+    integer(kind=iwp) :: ADWN, Amax, AUP, BDWN, Bmax, BUP, CDWN, Cmax, CUP, iH, ISTEP, key, LEV, maxKey, VDWN, VEND, VNEW, VSTA, VUP
     integer(kind=iwp), allocatable :: vmap(:)
     integer(kind=iwp), parameter :: Steps(4,0:3) = reshape([0,0,1,0,0,1,0,1,1,-1,1,1,1,0,0,2],[4,4])
 
@@ -159,10 +201,16 @@ subroutine CSFG_Make(SGS,CIS)
     SGS%NACTEL = 2*SGS%IA0+SGS%IB0
     SGS%nLev = SGS%IA0+SGS%IB0+SGS%IC0
 
-    ! maximum ranges (safe upper bounds)
-    Amax = SGS%IA0
-    Bmax = SGS%IB0+SGS%IA0   ! loose but safe
-    Cmax = SGS%IC0
+    ! maximum ranges (safe upper bounds, over all heads)
+    Amax = 0
+    Bmax = 0
+    Cmax = 0
+    do iH=1,SGS%nHead
+      call Head_ABC(SGS,iH,AUP,BUP,CUP)
+      Amax = max(Amax,AUP)
+      Bmax = max(Bmax,BUP+AUP)   ! loose but safe
+      Cmax = max(Cmax,CUP)
+    end do
 
     maxKey = (Amax+1)*(Bmax+1)*(Cmax+1)
 
@@ -174,18 +222,22 @@ subroutine CSFG_Make(SGS,CIS)
     ! ------------------------------------------
 #   define _KEY_(A,B,C) ((A)*(Bmax+1)*(Cmax+1)+(B)*(Cmax+1)+(C))
 
-    ! TOP vertex
-    SGS%DRTP(1,CSFG_LTab) = SGS%nLev
-    SGS%DRTP(1,CSFG_NTab) = SGS%NACTEL
-    SGS%DRTP(1,CSFG_ATab) = SGS%IA0
-    SGS%DRTP(1,CSFG_BTab) = SGS%IB0
-    SGS%DRTP(1,CSFG_CTab) = SGS%IC0
-
-    key = _KEY_(SGS%IA0,SGS%IB0,SGS%IC0)
-    vmap(key) = 1
+    ! TOP vertices: the heads 1..nHead
+    do iH=1,SGS%nHead
+      call Head_ABC(SGS,iH,AUP,BUP,CUP)
+      SGS%DRTP(iH,CSFG_ATab) = AUP
+      SGS%DRTP(iH,CSFG_BTab) = BUP
+      SGS%DRTP(iH,CSFG_CTab) = CUP
+      key = _KEY_(AUP,BUP,CUP)
+      if (vmap(key) /= 0) then
+        write(u6,*) 'mkDRT0: two heads with the same electron number and spin',iH
+        call Abend()
+      end if
+      vmap(key) = iH
+    end do
 
     VSTA = 1
-    VEND = 1
+    VEND = SGS%nHead
 
     ! ------------------------------------------
     ! main loop
@@ -247,6 +299,10 @@ subroutine CSFG_Make(SGS,CIS)
                                  SGS%DRTP(1:VEND,CSFG_BTab)
 
     call mma_deallocate(vmap)
+
+    ! Several heads: the union has at most nVert0 vertices; the compaction
+    ! (RMVERT, mkDRT) works on the vertices made here.
+    if (SGS%nHead > 1) SGS%nVert = VEND
 
 #   undef _KEY_
 
@@ -328,7 +384,10 @@ subroutine CSFG_Make(SGS,CIS)
     ! PURPOSE: CONSTRUCT UPCHAIN INDEX TABLE AND REVERSE ARC WEIGHTS
 
     class(CSFG_Graph), target, intent(inout) :: SGS
-    integer(kind=iwp) :: IC, IDWN, IU, IV
+    integer(kind=iwp) :: IC, IDWN, IU
+#   ifdef _DEBUGPRINT_
+    integer(kind=iwp) :: IV
+#   endif
 
     call mma_allocate(SGS%UP,[1,SGS%nVert],[0,3],Label='SGS%UP')
     call mma_allocate(SGS%RAW,[0,SGS%nVert],[0,4],Label='SGS%RAW')
@@ -353,16 +412,10 @@ subroutine CSFG_Make(SGS,CIS)
     write(u6,*)
 #   endif
 
-    ! USE UPCHAIN TABLE TO CALCULATE THE REVERSE ARC WEIGHT TABLE:
+    ! USE UPCHAIN TABLE TO CALCULATE THE REVERSE ARC WEIGHT TABLE
+    ! (THE WALKS FROM ALL HEADS):
 
-    SGS%RAW(:,:) = 0
-    SGS%RAW(1,4) = 1
-    do IV=2,SGS%nVert
-      do IC=0,3
-        IU = SGS%Up(IV,IC)
-        SGS%RAW(IV,IC+1) = SGS%RAW(IV,IC)+SGS%RAW(IU,4)
-      end do
-    end do
+    call Fill_RAW(SGS,1,SGS%nHead)
 
 #   ifdef _DEBUGPRINT_
     write(u6,*)
@@ -443,6 +496,9 @@ subroutine CSFG_Make(SGS,CIS)
       MINW = NW              ! Update MINW
     end do
 
+    ! a midlevel fixed by the caller (rebuilt graphs keep their midlevel)
+    if (SGS%MidLev_Fix > 0) SGS%MidLev = SGS%MidLev_Fix
+
     SGS%MVSta = SGS%LTV(SGS%MidLev)      ! Staring vertex index at level MIDLEV
     SGS%MVEnd = SGS%LTV(SGS%MidLev-1)-1  ! Ending vertex index at level MIDLEV
     CIS%nMidV = SGS%MVEnd-SGS%MVSta+1    ! Number of vertices at level MIDLEV
@@ -498,6 +554,8 @@ subroutine CSFG_Make(SGS,CIS)
     !-----------------------------------------
     call mma_allocate(SGS%Ver,SGS%nVert0,Label='SGS%Ver')
     SGS%Ver(:) = 1
+    ! several heads: nVert0 is an upper bound, the rows after nVert are unused
+    SGS%Ver(SGS%nVert+1:) = 0
 
     call mma_allocate(CONN,SGS%nVert,Label='CONN')
 
@@ -553,7 +611,7 @@ subroutine CSFG_Make(SGS,CIS)
       ! Step 3: rebuild upward connectivity
       !-------------------------------------
       CONN(:) = 0
-      CONN(1) = SGS%Ver(1)
+      CONN(1:SGS%nHead) = SGS%Ver(1:SGS%nHead)
 
       do IV=1,SGS%nVert-1
         if (SGS%Ver(IV) == 0) cycle
@@ -580,7 +638,7 @@ subroutine CSFG_Make(SGS,CIS)
     !-----------------------------------------
     ! Safety check
     !-----------------------------------------
-    if (SGS%Ver(1) == 0) then
+    if (any(SGS%Ver(1:SGS%nHead) == 0)) then
       write(u6,*) 'RASSI/RMVERT: Too severe restrictions.'
       call Abend()
     end if
@@ -605,6 +663,151 @@ subroutine CSFG_Make(SGS,CIS)
   end subroutine RMVERT
 
 end subroutine CSFG_Make
+
+!> (a, b, c) of the head vertex iH: nActEl and iSpin of the graph for one
+!> head, HeadEl(iH) and HeadSpin(iH) for several.
+subroutine Head_ABC(SGS,iH,IA,IB,IC)
+  class(CSFG_Graph), intent(in) :: SGS
+  integer(kind=iwp), intent(in) :: iH
+  integer(kind=iwp), intent(out) :: IA, IB, IC
+  integer(kind=iwp) :: iSpin, nEl
+
+  if (SGS%nHead > 1) then
+    nEl = SGS%HeadEl(iH)
+    iSpin = SGS%HeadSpin(iH)
+  else
+    nEl = SGS%nActEl
+    iSpin = SGS%iSpin
+  end if
+  IB = iSpin-1
+  IA = (nEl-IB)/2
+  IC = SGS%nLev-IA-IB
+  if ((2*IA+IB /= nEl) .or. (IA < 0) .or. (IB < 0) .or. (IC < 0)) then
+    write(u6,*) 'Head_ABC Error: Impossible specifications.'
+    write(u6,'(1x,a,4I8)') 'NACTEL,NLEV,ISPIN,HEAD:',nEl,SGS%nLev,iSpin,iH
+    write(u6,'(1x,a,3I8)') 'IA0,IB0,IC0:      ',IA,IB,IC
+    write(u6,*) ' This is a severe internal error, or possibly'
+    write(u6,*) ' indicates a strange input which should have been'
+    write(u6,*) ' diagnosed earlier. Please submit a bug report.'
+    call Abend()
+  end if
+
+end subroutine Head_ABC
+
+!> Reverse arc weights RAW of the walks that start at the heads iH1..iH2
+!> (vertices iH1..iH2); the upchain table Up is set.
+subroutine Fill_RAW(SGS,iH1,iH2)
+  class(CSFG_Graph), intent(inout) :: SGS
+  integer(kind=iwp), intent(in) :: iH1, iH2
+  integer(kind=iwp) :: IC, IU, IV
+
+  SGS%RAW(:,:) = 0
+  SGS%RAW(iH1:iH2,4) = 1
+  do IV=SGS%nHead+1,SGS%nVert
+    do IC=0,3
+      IU = SGS%Up(IV,IC)
+      SGS%RAW(IV,IC+1) = SGS%RAW(IV,IC)+SGS%RAW(IU,4)
+    end do
+  end do
+
+end subroutine Fill_RAW
+
+!> Key of the vertex (a,b,c) of a graph with nLev levels.
+pure function Vertex_Key(nLev,IA,IB,IC) result(Key)
+  integer(kind=iwp), intent(in) :: nLev, IA, IB, IC
+  integer(kind=iwp) :: Key
+  Key = (IA*(nLev+1)+IB)*(nLev+1)+IC
+end function Vertex_Key
+
+!> VKey: the keys of the vertices in their order.
+subroutine Mk_VKey(SGS)
+  class(CSFG_Graph), intent(inout) :: SGS
+  integer(kind=iwp) :: IV
+  call mma_deallocate(SGS%VKey,safe='*')
+  call mma_allocate(SGS%VKey,SGS%nVert,Label='SGS%VKey')
+  do IV=1,SGS%nVert
+    SGS%VKey(IV) = Vertex_Key(SGS%nLev,SGS%DRT(IV,CSFG_ATab),SGS%DRT(IV,CSFG_BTab),SGS%DRT(IV,CSFG_CTab))
+  end do
+end subroutine Mk_VKey
+
+!> Renumber the vertices (DRT, Down) so that every level is ordered by
+!> decreasing N = 2a+b (as the graph of one head; SGUGA relies on it, e.g.
+!> the loop partners in SG_Epq_Psi), and vertices with the same N by their
+!> rank: those in VOrd first, in the order of VOrd, then the others in their
+!> present order. New vertices do not change the relative order of the old
+!> ones, and the graph of one head keeps its order. The levels stay
+!> contiguous and descending; the top level (the heads) is ordered by rank
+!> only, so the heads stay the vertices 1..nHead in their order, and the
+!> root stays last.
+subroutine Reorder_Vertices(SGS)
+  class(CSFG_Graph), intent(inout) :: SGS
+  integer(kind=iwp) :: IC, iFirst, iH, iLast, IV, JV, Key, Lev, NI, NJ, nNew, nOld
+  integer(kind=iwp), allocatable :: Downn(:,:), DRTn(:,:), NewIdx(:), Rank(:)
+
+  nOld = size(SGS%VOrd)
+  call mma_allocate(Rank,SGS%nVert,Label='Rank')
+  call mma_allocate(NewIdx,SGS%nVert,Label='NewIdx')
+  ! rank: the position in VOrd, or nOld + the present index (a linear
+  ! search, O(nVert*nOld) per rebuild: small for the active spaces in use)
+  do IV=1,SGS%nVert
+    Key = Vertex_Key(SGS%nLev,SGS%DRT(IV,CSFG_ATab),SGS%DRT(IV,CSFG_BTab),SGS%DRT(IV,CSFG_CTab))
+    Rank (IV) = nOld+IV
+    do JV=1,nOld
+      if (SGS%VOrd(JV) == Key) then
+        Rank (IV) = JV
+        exit
+      end if
+    end do
+  end do
+  ! the new indices, level by level (each level is contiguous)
+  nNew = 0
+  iFirst = 1
+  do while (iFirst <= SGS%nVert)
+    Lev = SGS%DRT(iFirst,CSFG_LTab)
+    iLast = iFirst
+    do while (iLast < SGS%nVert)
+      if (SGS%DRT(iLast+1,CSFG_LTab) /= Lev) exit
+      iLast = iLast+1
+    end do
+    do IV=iFirst,iLast
+      ! the place of IV among the vertices of its level: by decreasing N,
+      ! then by rank (the top level: the heads in their order, by rank)
+      NI = 0
+      if (Lev < SGS%nLev) NI = SGS%DRT(IV,CSFG_NTab)
+      NewIdx(IV) = nNew+1
+      do JV=iFirst,iLast
+        NJ = 0
+        if (Lev < SGS%nLev) NJ = SGS%DRT(JV,CSFG_NTab)
+        if ((NJ > NI) .or. ((NJ == NI) .and. (Rank(JV) < Rank(IV)))) NewIdx(IV) = NewIdx(IV)+1
+      end do
+    end do
+    nNew = nNew+iLast-iFirst+1
+    iFirst = iLast+1
+  end do
+  call mma_allocate(DRTn,SGS%nVert,5,Label='DRTn')
+  call mma_allocate(Downn,[1,SGS%nVert],[0,3],Label='Downn')
+  do IV=1,SGS%nVert
+    DRTn(NewIdx(IV),:) = SGS%DRT(IV,:)
+    do IC=0,3
+      Downn(NewIdx(IV),IC) = 0
+      if (SGS%Down(IV,IC) /= 0) Downn(NewIdx(IV),IC) = NewIdx(SGS%Down(IV,IC))
+    end do
+  end do
+  SGS%DRT(:,:) = DRTn(:,:)
+  SGS%Down(:,:) = Downn(:,:)
+  call mma_deallocate(DRTn)
+  call mma_deallocate(Downn)
+  call mma_deallocate(Rank)
+  call mma_deallocate(NewIdx)
+  ! the heads must still be the vertices 1..nHead, in their order
+  do iH=1,SGS%nHead
+    call Head_ABC(SGS,iH,IV,JV,IC)
+    if (any(SGS%DRT(iH,CSFG_ATab:CSFG_CTab) /= [IV,JV,IC])) then
+      write(u6,*) 'Reorder_Vertices: the heads are not in their order',iH
+      call Abend()
+    end if
+  end do
+end subroutine Reorder_Vertices
 
 subroutine CSFG_MkCOT(SGS,CIS)
 ! For INIT==0
@@ -666,8 +869,8 @@ subroutine CSFG_MkCOT(SGS,CIS)
       ! IVSTA-IVTEND: the top vertex, or loop over midlevel vertices
       ! LEV2-LEV1: loop over levels
       if (IHALF == 1) then
-        IVTSTA = 1
-        IVTEND = 1
+        IVTSTA = SGS%IHead
+        IVTEND = SGS%IHead
         LEV1 = SGS%nLev
         LEV2 = SGS%MidLev
       else
@@ -957,6 +1160,13 @@ subroutine CSFG_Free(G,W)
   call mma_deallocate(G%LTV,safe='*')
   call mma_deallocate(G%DAW,safe='*')
   call mma_deallocate(G%RAW,safe='*')
+  call mma_deallocate(G%HeadEl,safe='*')
+  call mma_deallocate(G%HeadSpin,safe='*')
+  call mma_deallocate(G%VOrd,safe='*')
+  call mma_deallocate(G%VKey,safe='*')
+  G%nHead = 1
+  G%IHead = 1
+  G%MidLev_Fix = 0
   call mma_deallocate(W%NOW,safe='*')
   call mma_deallocate(W%IOW,safe='*')
   call mma_deallocate(W%NCSF,safe='*')

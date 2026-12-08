@@ -105,16 +105,10 @@ outer: do
 
       read(LuInput,*) ALGO
 
-      if (ALGO == 1) then
-        write(u6,*) 'Default RASSCF algorithm reset to  ',ALGO
-        write(u6,*)
-      else if (ALGO == 2) then
-        write(u6,*) 'Default RASSCF algorithm reset to  ',ALGO
-        write(u6,*)
-        write(u6,*) ' !!! STILL UNDER DEBUGGING !!!'
-      else
-        write(u6,*) 'The specified algorithm is not implemented. Option Ignored'
-        write(u6,*)
+      ! Only algorithm 1 exists in RASSCF (the algorithm 2 route, cho_fcas_AO, was removed in 2021)
+      if (ALGO /= 1) then
+        write(u6,*) 'CHO_RASSCF_RDINP: ALGOrithm ',ALGO,' does not exist in RASSCF; only 1 is available.'
+        call Quit_OnUserError()
       end if
 
     case ('LOCK','LK')
@@ -213,9 +207,5 @@ end do outer
 
 !write(u6,'(1X,A,I4)') 'Default Cholesky algorithm in RASSCF = ',ALGO
 write(u6,*)
-if ((ALGO == 2) .and. (DoLocK)) then
-  write(u6,*) 'Local K scheme not implemented for the chosen algorithm. LocK keyword ignored !'
-  DoLocK = .false.
-end if
 
 end subroutine CHO_RASSCF_RDINP
