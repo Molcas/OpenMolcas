@@ -19,6 +19,7 @@
  (file)  CIITER        "$WorkDir/"CI_Iterations.txt          rw
  (file)  LUMOUT        "$WorkDir/"purge.lumout               rwp
  (file)  TMP0          "$WorkDir/"purge.temp00               rw*p
+ (file)  ITERROOTSEN   "$WorkDir/"IterationsRootsEnergy.txt  rwms
 #include "mcpdftfiles.inc"
 #define _RASSCFFILES_
 #endif
