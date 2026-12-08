@@ -131,7 +131,7 @@ subroutine CVec_Cache_Free()
 
   do iSO=1,size(CVecMem,2,kind=iwp)
     do jSym=1,size(CVecMem,1,kind=iwp)
-      if (allocated(CVecMem(jSym,iSO)%A)) call mma_deallocate(CVecMem(jSym,iSO)%A)
+      call mma_deallocate(CVecMem(jSym,iSO)%A,safe='*')
     end do
   end do
 

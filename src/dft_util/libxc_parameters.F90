@@ -212,7 +212,7 @@ subroutine Get_External_Params()
       call WarningMessage(2,'Corrupted external functional parameters on the RunFile!')
       call Quit_OnUserError()
     end if
-    if (allocated(FuncExtParams)) call mma_deallocate(FuncExtParams)
+    call mma_deallocate(FuncExtParams,safe='*')
     call mma_allocate(FuncExtParams,nP,nF,Label='FuncExtParams')
     FuncExtParams(:,:) = reshape(Flat(3:),[nP,nF])
     lExtParams = .true.
@@ -225,7 +225,7 @@ end subroutine Get_External_Params
 !                                                                      *
 subroutine Free_External_Params()
 
-  if (allocated(FuncExtParams)) call mma_deallocate(FuncExtParams)
+  call mma_deallocate(FuncExtParams,safe='*')
   lExtParams = .false.
 
 end subroutine Free_External_Params

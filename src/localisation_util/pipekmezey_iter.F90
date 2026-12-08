@@ -528,7 +528,7 @@ call Add_Info('LOC_ITER',[real(nIter,kind=wp)],1,8)
 
 ! deallocations
 ! -------------
-call mma_Deallocate(PACol,safe='*')
+call mma_Deallocate(PACol)
 call mma_Deallocate(Hdiagvec)
 !select case (InpOptMeth)
 !  case (2,3,4,5,6)

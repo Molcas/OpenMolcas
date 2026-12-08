@@ -543,7 +543,7 @@ end if
 ! Deallocate memory
 
 call mma_deallocate(KtM)
-call mma_deallocate(GxR,safe='*')
+call mma_deallocate(GxR)
 call mma_deallocate(KtBu)
 call mma_deallocate(K)
 call mma_deallocate(GRef)

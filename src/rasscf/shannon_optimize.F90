@@ -80,7 +80,7 @@ if (HaveTrk .and. (.not. TrackOnly)) then
                                      merge(' -> tracked',' -> natural',HaveTrk)
 end if
 call Shannon_Core(iState,ISYCI,CI,nConf,CMO,0,CINew,CMONew,UNew)
-if (allocated(CMOTrk)) call mma_deallocate(CMOTrk)
+call mma_deallocate(CMOTrk,safe='*')
 call mma_deallocate(SpG,safe='*')
 call mma_deallocate(SpD,safe='*')
 ! CITRuncation: keep the optimum for the truncated CI test in the Shannon orbitals

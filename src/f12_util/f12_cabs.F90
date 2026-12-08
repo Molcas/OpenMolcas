@@ -120,7 +120,7 @@ subroutine F12_Make_CABS(SU,ThrLD,SigMin,SigMax,LamMin)
     nCABST = nCABST+nCABS(j)
   end do
 
-  if (allocated(CCABS)) call mma_deallocate(CCABS)
+  call mma_deallocate(CCABS,safe='*')
   call mma_allocate(CCABS,nUT,max(nCABST,1),label='CCABS')
   CCABS(:,:) = Zero
   do j=0,nIrr-1
@@ -251,7 +251,7 @@ end subroutine F12_DGEMM
 
 ! release the CABS (end of an F12 calculation)
 subroutine F12_CABS_Free()
-  if (allocated(CCABS)) call mma_deallocate(CCABS)
+  call mma_deallocate(CCABS,safe='*')
   nCABST = 0
   nCABS(:) = 0
 end subroutine F12_CABS_Free

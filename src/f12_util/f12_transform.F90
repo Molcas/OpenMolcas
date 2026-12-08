@@ -230,10 +230,10 @@ end subroutine F12_Block_Sym
 
 ! release I1, I2 and the orbitals of the last transformation
 subroutine F12_Transform_Free()
-  if (allocated(CO)) call mma_deallocate(CO)
-  if (allocated(I1)) call mma_deallocate(I1)
-  if (allocated(I2)) call mma_deallocate(I2)
-  if (allocated(Done)) call mma_deallocate(Done)
+  call mma_deallocate(CO,safe='*')
+  call mma_deallocate(I1,safe='*')
+  call mma_deallocate(I2,safe='*')
+  call mma_deallocate(Done,safe='*')
   nO = 0
 end subroutine F12_Transform_Free
 

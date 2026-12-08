@@ -174,7 +174,7 @@ subroutine F12_Union_Aux()
   end do
   call Free_iSD()
   call Set_Basis_Mode('Valence')
-  if (allocated(iRel2X)) call mma_deallocate(iRel2X)
+  call mma_deallocate(iRel2X,safe='*')
   call mma_allocate(iRel2X,[1,mRel],[0,nIrr-1],label='iRel2X')
   iRel2X(:,:) = -1
   nXT = 0
@@ -238,8 +238,8 @@ end function iUnion
 
 ! release the union and RI-auxiliary index maps (end of an F12 calculation)
 subroutine F12_Union_Free()
-  if (allocated(iRel2U)) call mma_deallocate(iRel2U)
-  if (allocated(iRel2X)) call mma_deallocate(iRel2X)
+  call mma_deallocate(iRel2U,safe='*')
+  call mma_deallocate(iRel2X,safe='*')
   WithAux = .false.
 end subroutine F12_Union_Free
 

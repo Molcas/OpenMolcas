@@ -88,7 +88,7 @@ subroutine F12_DF_Metric(V,ThrV,nDrop)
   integer(kind=iwp) :: k
   real(kind=wp), allocatable :: U(:,:), Us(:,:), W(:)
 
-  if (allocated(AHalf)) call mma_deallocate(AHalf)
+  call mma_deallocate(AHalf,safe='*')
   call mma_allocate(AHalf,nXT,nXT,label='AHalf')
   call mma_allocate(U,nXT,nXT,label='U')
   call mma_allocate(Us,nXT,nXT,label='Us')
@@ -189,7 +189,7 @@ subroutine F12_DF_JK(CO,nO,D,FJ,FK,AHgIn,JDone)
   FK(:,:) = Half*FK(:,:)
   call mma_deallocate(Z)
   call mma_deallocate(w)
-  if (allocated(AHl)) call mma_deallocate(AHl)
+  call mma_deallocate(AHl,safe='*')
   nullify(AH)
 
 end subroutine F12_DF_JK
@@ -238,8 +238,8 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
   logical(kind=iwp) :: TwoStep
   real(kind=wp), allocatable :: D(:,:), H(:,:,:), Tm(:,:), w(:)
 
-  if (allocated(AHK)) call mma_deallocate(AHK)
-  if (allocated(Kt)) call mma_deallocate(Kt)
+  call mma_deallocate(AHK,safe='*')
+  call mma_deallocate(Kt,safe='*')
   if (UseF12) then
     if (.not. allocated(AHg)) then
       call F12_DF_Prepare(.false.,CO,nO)
@@ -266,7 +266,7 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
     call F12_DF_Metric(M2,ThrMetric,nDrop)
     if (nDrop > 0) write(u6,'(6x,a,i6)') 'F12_DF: metric eigenvalues dropped:',nDrop
     call Tim(2)
-    if (allocated(AHg)) call mma_deallocate(AHg)
+    call mma_deallocate(AHg,safe='*')
     call mma_allocate(AHg,nXT,nO,nUT,label='AHg')
     call AMul(H,AHg)
     call Occ_Density()
@@ -294,7 +294,7 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
     call F12_DF_Metric(M2,ThrMetric,nDrop)
     if (nDrop > 0) write(u6,'(6x,a,i6)') 'F12_DF: metric eigenvalues dropped:',nDrop
     call Tim(2)
-    if (allocated(AHg)) call mma_deallocate(AHg)
+    call mma_deallocate(AHg,safe='*')
     call mma_allocate(AHg,nXT,nO,nUT,label='AHg')
     call AMul(H,AHg)
     call Tim(3)
@@ -452,9 +452,9 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
       call mma_deallocate(CK1)
       call mma_deallocate(CK2)
     end if
-    if (allocated(S1)) call mma_deallocate(S1)
-    if (allocated(S2)) call mma_deallocate(S2)
-    if (allocated(Kts)) call mma_deallocate(Kts)
+    call mma_deallocate(S1,safe='*')
+    call mma_deallocate(S2,safe='*')
+    call mma_deallocate(Kts,safe='*')
     call mma_deallocate(Cg1)
     call mma_deallocate(Cg2)
     call F12_GSum(B,m1*m2)
@@ -546,7 +546,7 @@ subroutine F12_DF_Block_Sym(C,n,Rp,idx)
   end do
   call mma_deallocate(Yb)
   call mma_deallocate(Cg)
-  if (allocated(Bm)) call mma_deallocate(Bm)
+  call mma_deallocate(Bm,safe='*')
   if (F12_Par()) call F12_GSum(Rp%Pk,size(Rp%Pk,kind=iwp))
   call Tim(5)
 
@@ -555,8 +555,8 @@ end subroutine F12_DF_Block_Sym
 ! release the kept Coulomb three-center integrals (B3Kept)
 subroutine Drop_B3()
   if (B3Kept) then
-    if (allocated(B3b)) call mma_deallocate(B3b)
-    if (allocated(PosB)) call mma_deallocate(PosB)
+    call mma_deallocate(B3b,safe='*')
+    call mma_deallocate(PosB,safe='*')
   end if
   B3Kept = .false.
   nB3Kept = 0
@@ -599,11 +599,11 @@ subroutine F12_DF_Free()
   TimDF(:) = Zero
   nPairSkip = 0
   nPairTot = 0
-  if (allocated(AHg)) call mma_deallocate(AHg)
-  if (allocated(AHK)) call mma_deallocate(AHK)
-  if (allocated(Kt)) call mma_deallocate(Kt)
-  if (allocated(M2)) call mma_deallocate(M2)
-  if (allocated(AHalf)) call mma_deallocate(AHalf)
+  call mma_deallocate(AHg,safe='*')
+  call mma_deallocate(AHK,safe='*')
+  call mma_deallocate(Kt,safe='*')
+  call mma_deallocate(M2,safe='*')
+  call mma_deallocate(AHalf,safe='*')
 end subroutine F12_DF_Free
 
 ! release the integral environment kept between the DF passes
@@ -762,7 +762,7 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
     if (Par) call F12_Bcast(wJm,size(wJm,kind=iwp))
   end if
   if (DoM2) then
-    if (allocated(M2)) call mma_deallocate(M2)
+    call mma_deallocate(M2,safe='*')
     call mma_allocate(M2,nXT,nXT,label='M2')
     M2(:,:) = Zero
   end if

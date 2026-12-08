@@ -598,13 +598,13 @@ subroutine F12_SF2R12_Energy(nI,nOrb,nP,lCorr,G1,G2,R,Goo,Gai,Y,X2,Tau,F,K,EV,EB
         end do
       end do
 !$omp end parallel do
-      if (allocated(Pm)) call mma_deallocate(Pm)
-      if (allocated(H2)) call mma_deallocate(H2)
+      call mma_deallocate(Pm,safe='*')
+      call mma_deallocate(H2,safe='*')
       call Tb_Add(Lb,Rb,nk*l2,ii,SymT,Tb)
       call mma_deallocate(Lb)
       call mma_deallocate(Rb)
     end do
-    if (allocated(Ls)) call mma_deallocate(Ls)
+    call mma_deallocate(Ls,safe='*')
     if (SymT) call Sym_Tiles(Tb,ii)
     if (F12_Par()) call F12_GSum(Tb,ii*ii)
     Tx(:,:,:,:) = Tx(:,:,:,:)+Fac*reshape(Tb,[nI,nI,nI,nI])
@@ -1062,8 +1062,8 @@ subroutine F12_SF2R12_Driver(Opt,MS,nI,CIin,nS,CSin,lCorr,D1in,D2in,Gamma,EV,EB,
     call mma_deallocate(Y)
     call RP_Free(Rp)
   end if
-  if (allocated(Goo)) call mma_deallocate(Goo)
-  if (allocated(Gai)) call mma_deallocate(Gai)
+  call mma_deallocate(Goo,safe='*')
+  call mma_deallocate(Gai,safe='*')
   call mma_deallocate(CI_)
   call mma_deallocate(CS_)
   call mma_deallocate(D1)
@@ -1504,18 +1504,18 @@ end subroutine F12_MS_RDMs
 subroutine F12_MS_Free(MS)
   type(F12_MS_Data), intent(inout) :: MS
   call RP_Free(MS%R)
-  if (allocated(MS%Goo)) call mma_deallocate(MS%Goo)
-  if (allocated(MS%Gai)) call mma_deallocate(MS%Gai)
-  if (allocated(MS%Y)) call mma_deallocate(MS%Y)
-  if (allocated(MS%hA)) call mma_deallocate(MS%hA)
-  if (allocated(MS%D1)) call mma_deallocate(MS%D1)
-  if (allocated(MS%D2)) call mma_deallocate(MS%D2)
-  if (allocated(MS%Corr)) call mma_deallocate(MS%Corr)
-  if (allocated(MS%U)) call mma_deallocate(MS%U)
-  if (allocated(MS%GW)) call mma_deallocate(MS%GW)
-  if (allocated(MS%F)) call mma_deallocate(MS%F)
-  if (allocated(MS%Sc)) call mma_deallocate(MS%Sc)
-  if (allocated(MS%T1)) call mma_deallocate(MS%T1)
+  call mma_deallocate(MS%Goo,safe='*')
+  call mma_deallocate(MS%Gai,safe='*')
+  call mma_deallocate(MS%Y,safe='*')
+  call mma_deallocate(MS%hA,safe='*')
+  call mma_deallocate(MS%D1,safe='*')
+  call mma_deallocate(MS%D2,safe='*')
+  call mma_deallocate(MS%Corr,safe='*')
+  call mma_deallocate(MS%U,safe='*')
+  call mma_deallocate(MS%GW,safe='*')
+  call mma_deallocate(MS%F,safe='*')
+  call mma_deallocate(MS%Sc,safe='*')
+  call mma_deallocate(MS%T1,safe='*')
   MS%nI = 0
 end subroutine F12_MS_Free
 
@@ -1916,13 +1916,13 @@ end subroutine PInv_D1
 
 ! release the geminal-block cache (after the last state)
 subroutine F12_SF2R12_Cache_Free()
-  if (allocated(CacheCI)) call mma_deallocate(CacheCI)
-  if (allocated(CacheCS)) call mma_deallocate(CacheCS)
-  if (allocated(CacheCABS)) call mma_deallocate(CacheCABS)
+  call mma_deallocate(CacheCI,safe='*')
+  call mma_deallocate(CacheCS,safe='*')
+  call mma_deallocate(CacheCABS,safe='*')
   call RP_Free(CR)
-  if (allocated(CY)) call mma_deallocate(CY)
-  if (allocated(CX2)) call mma_deallocate(CX2)
-  if (allocated(CTau)) call mma_deallocate(CTau)
+  call mma_deallocate(CY,safe='*')
+  call mma_deallocate(CX2,safe='*')
+  call mma_deallocate(CTau,safe='*')
   CacheGamma = -One
 end subroutine F12_SF2R12_Cache_Free
 

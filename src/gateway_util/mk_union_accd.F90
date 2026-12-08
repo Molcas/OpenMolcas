@@ -174,10 +174,10 @@ do l=0,lMax
   Shells(iShll)%ABS = .false.
   Shells(iShll)%Transf = .true.
   Shells(iShll)%Prjct = .true.
-  if (allocated(Shells(iShll)%Expn)) call mma_deallocate(Shells(iShll)%Expn)
-  if (allocated(Shells(iShll)%Cff_c)) call mma_deallocate(Shells(iShll)%Cff_c)
-  if (allocated(Shells(iShll)%Cff_p)) call mma_deallocate(Shells(iShll)%Cff_p)
-  if (allocated(Shells(iShll)%pCff)) call mma_deallocate(Shells(iShll)%pCff)
+  call mma_deallocate(Shells(iShll)%Expn,safe='*')
+  call mma_deallocate(Shells(iShll)%Cff_c,safe='*')
+  call mma_deallocate(Shells(iShll)%Cff_p,safe='*')
+  call mma_deallocate(Shells(iShll)%pCff,safe='*')
   call mma_allocate(Shells(iShll)%Expn,nE,label='Exp')
   call mma_allocate(Shells(iShll)%Cff_c,nE,nB,2,label='Cff_c')
   call mma_allocate(Shells(iShll)%Cff_p,nE,nE,2,label='Cff_p')

@@ -714,8 +714,8 @@ subroutine OLagNS_RI_B(ISYI,ISYK,NT,NJ,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     call mma_deallocate(ICP)
     call mma_deallocate(ICM)
   end if
-  if (allocated(TBP)) call mma_deallocate(TBP)
-  if (allocated(TBM)) call mma_deallocate(TBM)
+  call mma_deallocate(TBP,safe='*')
+  call mma_deallocate(TBM,safe='*')
 
 end subroutine OLagNS_RI_B
 
@@ -1032,8 +1032,8 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     call mma_deallocate(JBASP)
     call mma_deallocate(JBASM)
   end if
-  if (allocated(TEP)) call mma_deallocate(TEP)
-  if (allocated(TEM)) call mma_deallocate(TEM)
+  call mma_deallocate(TEP,safe='*')
+  call mma_deallocate(TEM,safe='*')
 
 end subroutine OLagNS_RI_E
 
@@ -1135,8 +1135,8 @@ subroutine OLagNS_RI_F(ISYI,ISYK,NA,NU,NC,NX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     end do
     nullify(AUCX)
   end if
-  if (allocated(TFP)) call mma_deallocate(TFP)
-  if (allocated(TFM)) call mma_deallocate(TFM)
+  call mma_deallocate(TFP,safe='*')
+  call mma_deallocate(TFM,safe='*')
 
 end subroutine OLagNS_RI_F
 
@@ -1241,8 +1241,8 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     end do
     nullify(AUCL)
   end if
-  if (allocated(TGP)) call mma_deallocate(TGP)
-  if (allocated(TGM)) call mma_deallocate(TGM)
+  call mma_deallocate(TGP,safe='*')
+  call mma_deallocate(TGM,safe='*')
 
 end subroutine OLagNS_RI_G
 
@@ -1355,8 +1355,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_KetD,N
     call mma_deallocate(ICP)
     call mma_deallocate(ICM)
   end if
-  if (allocated(THP)) call mma_deallocate(THP)
-  if (allocated(THM)) call mma_deallocate(THM)
+  call mma_deallocate(THP,safe='*')
+  call mma_deallocate(THM,safe='*')
 
 end subroutine OLagNS_RI_H
 

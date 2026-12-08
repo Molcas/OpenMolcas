@@ -138,8 +138,8 @@ subroutine CASPT2_F12_Undress()
   end do
   iCaseSav = 14
   DressOn = .false.
-  if (allocated(DressT)) call mma_deallocate(DressT)
-  if (allocated(DressS)) call mma_deallocate(DressS)
+  call mma_deallocate(DressT,safe='*')
+  call mma_deallocate(DressS,safe='*')
 end subroutine CASPT2_F12_Undress
 
 ! JState: the state; EF12S: SF-[2]_R12 + [2]_S of the state (see the header)
@@ -265,8 +265,8 @@ subroutine CASPT2_F12(JState,EF12S)
   write(u6,'(4x,a,i0,a)') 'Slater geminal fit                  : STG-',STG_nGauss,'G'
   write(u6,'(4x,a,3i6)') 'internal (frozen+inactive), active  :',nInac,NASHT
   if (F12_Use_DF) write(u6,'(4x,a)') 'F12 integrals by robust density fitting (RI basis of GATEWAY)'
-  if (allocated(DressT)) call mma_deallocate(DressT)
-  if (allocated(DressS)) call mma_deallocate(DressS)
+  call mma_deallocate(DressT,safe='*')
+  call mma_deallocate(DressS,safe='*')
   call mma_allocate(DressT,nI+nS,nI+nS,nI,nI,label='DressT')
   call mma_allocate(DressS,nI+nS,nI,label='DressS')
   ! density of the CASPT2 zeroth-order Fock operator of this state (as in

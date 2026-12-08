@@ -59,7 +59,7 @@ end subroutine RP_Alloc
 ! release B (empty, nI = nP = 0)
 subroutine RP_Free(B)
   type(RPk_Type), intent(inout) :: B
-  if (allocated(B%Pk)) call mma_deallocate(B%Pk)
+  call mma_deallocate(B%Pk,safe='*')
   B%nI = 0
   B%nP = 0
 end subroutine RP_Free

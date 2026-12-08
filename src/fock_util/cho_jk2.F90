@@ -419,7 +419,7 @@ subroutine JK2_RS_End(Acc,iLoc,JSYM)
     end do
   end do
   call mma_deallocate(Acc%Jrs)
-  if (allocated(Acc%Ld)) call mma_deallocate(Acc%Ld)
+  call mma_deallocate(Acc%Ld,safe='*')
   Acc%JSym_RS = 0
 
 end subroutine JK2_RS_End
@@ -610,10 +610,10 @@ subroutine JK2_Free(Acc)
 
   type(JK2_Acc_Type), intent(inout) :: Acc
 
-  if (allocated(Acc%JAO)) call mma_deallocate(Acc%JAO)
-  if (allocated(Acc%KAO)) call mma_deallocate(Acc%KAO)
-  if (allocated(Acc%Jrs)) call mma_deallocate(Acc%Jrs)
-  if (allocated(Acc%Ld)) call mma_deallocate(Acc%Ld)
+  call mma_deallocate(Acc%JAO,safe='*')
+  call mma_deallocate(Acc%KAO,safe='*')
+  call mma_deallocate(Acc%Jrs,safe='*')
+  call mma_deallocate(Acc%Ld,safe='*')
 
 end subroutine JK2_Free
 

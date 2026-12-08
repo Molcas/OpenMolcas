@@ -3160,7 +3160,7 @@ if (Run_Mode /= S_Mode) then
 end if
 
 ! Deallocate
-call mma_deallocate(nIsot,safe='*')
+call mma_deallocate(nIsot)
 call mma_deallocate(mIsot,safe='*')
 
 !                                                                      *

@@ -277,7 +277,7 @@ subroutine MCLR_Fock_LK(DLT,DA,Ash,CMO,Kappa,CMO_Inv,G2,nOcc,nAsh,LuAChoVec,LuIC
     iSa = iSa+nBas(iS)*nAsh(iS)
   end do
   call Deallocate_DT(Tmp(1))
-  if (allocated(Q1)) call mma_deallocate(Q1)
+  call mma_deallocate(Q1,safe='*')
 
 end subroutine MCLR_Fock_LK
 
