@@ -26,8 +26,8 @@ implicit none
 private
 
 public :: dgecon_, dgees_, dgeev_, dgels_, dgesv_, dgesvd_, dgetrf_, dgetri_, dgetrs_, dlange_, dlascl_, dopmtr_, dorgtr_, dposv_, &
-          dpotrf_, dspev_, dspgv_, dsptrd_, dsteqr_, dsterf_, dstevr_, dsyev_, dsyevr_, dsygv_, dsytrd_, ilaenv_, zgesvd_, zheev_, &
-          zhpev_
+          dpotrf_, dpotrs_, dspev_, dspgv_, dsptrd_, dsteqr_, dsterf_, dstevr_, dsyev_, dsyevr_, dsygv_, dsytrd_, ilaenv_, &
+          zgesvd_, zheev_, zhpev_
 
 #include "intent.fh"
 
@@ -369,6 +369,25 @@ subroutine dpotrf_(uplo,n_,a,lda_,info_)
   call dpotrf(uplo,n_,a,lda_,info_)
 # endif
 end subroutine dpotrf_
+
+subroutine dpotrs_(uplo,n_,nrhs_,a,lda_,b,ldb_,info_)
+  character, intent(in) :: uplo
+  integer(kind=iwp), intent(in) :: n_, nrhs_, lda_, ldb_
+  real(kind=BLASR8), intent(in) :: a(lda_,*)
+  real(kind=BLASR8), intent(inout) :: b(ldb_,*)
+  integer(kind=iwp), intent(out) :: info_
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: info, lda, ldb, n, nrhs
+  n = int(n_,kind=BLASInt)
+  nrhs = int(nrhs_,kind=BLASInt)
+  lda = int(lda_,kind=BLASInt)
+  ldb = int(ldb_,kind=BLASInt)
+  call dpotrs(uplo,n,nrhs,a,lda,b,ldb,info)
+  info_ = info
+# else
+  call dpotrs(uplo,n_,nrhs_,a,lda_,b,ldb_,info_)
+# endif
+end subroutine dpotrs_
 
 subroutine dspev_(jobz,uplo,n_,ap,w,z,ldz_,work,info_)
   character, intent(in) :: jobz, uplo

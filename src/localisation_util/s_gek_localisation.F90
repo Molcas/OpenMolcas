@@ -17,7 +17,8 @@
 !#define _DEBUGPRINT_
 subroutine S_GEK_localisation(nIter,IterGEK,fsdim,dqdq,dq,UpMeth,nOrb2Loc,nDIIS,HDiag,CMO,nBasis,PA,nAtoms)
 
-use Localisation_globals, only: bias, DispList, FuncList, GradList, inpOptMeth, OptMeth, useFH
+use Localisation_globals, only: bias, DispList, FuncList, GradList, iHist, inpOptMeth, nWindowGEK, OptMeth, useFH
+use Kriging_mod, only: H_min_l
 use BLAS_wrappers, only: ddot_
 #ifdef _NOT_USED_
 use BLAS_wrappers, only: dgemm_
@@ -42,10 +43,10 @@ real(kind=wp) :: Cpu1, Cpu2, gg, norm, thr, Tim1, Tim2, Tim3
 real(kind=wp) :: norm_dq, norm_dq_NR
 #endif
 character :: Step_Trunc
-real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR(:), dq_NR_diis(:), e_diis(:,:), FHrow_k(:), &
-                              g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
-integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2, nWindow = 20
-real(kind=wp), parameter :: SOFact = 1.0e-4_wp
+real(kind=wp), allocatable :: Aux_1(:), Aux_2(:), coords(:,:), dq_diis(:), dq_NR(:), dq_NR_diis(:), e_diis(:,:), Energy_w(:), &
+                              FHrow_k(:), g_diis(:,:), grads(:,:), H_diis(:,:), q_diis(:,:)
+integer(kind=iwp), parameter :: Max_IterGEK = 50, minDP = 2
+real(kind=wp), parameter :: H_min_Default = 0.025_wp, H_min_PM = 1.0e-4_wp, SOFact = 1.0e4_wp
 
 if (nOrb2Loc == 0) call abend() ! Dummy statement
 
@@ -56,7 +57,7 @@ write(u6,*) 'Enter S-GEK Optimizer'
 #endif
 
 ! number of iterations used to build the subspace
-nDIIS = min(IterGEK,nWindow)
+nDIIS = min(IterGEK,nWindowGEK)
 
 ! leave this subroutine if not enough data points were collected
 if (nDIIS < mindp) then
@@ -80,8 +81,10 @@ write(u6,*) 'iLast   =',iLast
 ! read in coordinates and gradients to build the GEK model
 call mma_Allocate(coords,fsdim,nDiis,Label='coords')
 call mma_Allocate(grads,fsdim,nDiis,Label='grads')
-coords(:,1:iLast-iFirst+1) = DispList(:,iFirst:iLast)
-grads(:,1:iLast-iFirst+1) = GradList(:,iFirst:iLast)
+do i=iFirst,iLast
+  coords(:,i-iFirst+1) = DispList(:,iHist(i))
+  grads(:,i-iFirst+1) = GradList(:,iHist(i))
+end do
 
 call moveref()
 
@@ -268,11 +271,10 @@ H_diis(:,:) = Zero
 if (useFH) then
   do k=1,fsdim
     call GetFHrow_PM(nAtoms,nOrb2Loc,PA,fsdim,FHrow_k,k,CMO,nBasis)
-    write(u6,*) 'Hessian row k',FHrow_k
     do i=1,mDiis
       do j=1,mDiis
         ! the minus sign is because we flip everything in GEK, to minimize the PM functional
-        H_diis(i,j) = H_diis(i,j)-e_diis(i,k)*sum(FHrow_k(:)*e_diis(:,j))
+        H_diis(i,j) = H_diis(i,j)-e_diis(k,i)*sum(FHrow_k(:)*e_diis(:,j))
       end do
     end do
   end do
@@ -324,7 +326,20 @@ end do
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-call GEK_Optimizer(mDiis,nDiis,Max_IterGEK,q_diis,g_diis,dq_diis,FuncList(iFirst:),H_diis,dqdq,Step_Trunc,UpMeth,SOFact,bias)
+! GEK_Optimizer uses Energy(1:nDiis+Max_IterGEK) as workspace: pass a local copy,
+! not a section of FuncList, which may be shorter than that beyond iFirst
+call mma_allocate(Energy_w,nDiis+Max_IterGEK,Label='Energy_w')
+Energy_w(:) = Zero
+do i=iFirst,iLast
+  Energy_w(i-iFirst+1) = FuncList(iHist(i))
+end do
+! The PM maximum of a virtual space has many directions with curvature 1e-5..1e-2; the default floor
+! (0.025, tuned for SCF and geometry optimisation) makes the surrogate far too stiff along them and
+! the final convergence linear. Use a lower floor here only.
+H_min_l = H_min_PM
+call GEK_Optimizer(mDiis,nDiis,Max_IterGEK,q_diis,g_diis,dq_diis,Energy_w,H_diis,dqdq,Step_Trunc,UpMeth,SOFact,bias)
+H_min_l = H_min_Default
+call mma_deallocate(Energy_w)
 
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
@@ -454,7 +469,7 @@ subroutine getUtot()
 
   do i=iFirst,iLast
 
-    call vec2upper_triag(kappa_summed,nOrb2Loc,DispList(:,i),fsdim,.true.)
+    call vec2upper_triag(kappa_summed,nOrb2Loc,DispList(:,iHist(i)),fsdim,.true.)
     !call expkap_localisation(kappa_summed,nOrb2Loc,Umat_i,xUmatProd,UmatKsum)
     call expkap_localisation(kappa_summed,nOrb2Loc,Umat_i,aux_mat)
 
@@ -473,7 +488,7 @@ subroutine getUtot()
   UmatKsum(:,:) = Zero
 
   do i=iFirst,iLast
-    disp_summed(:) = disp_summed(:)+DispList(:,i)
+    disp_summed(:) = disp_summed(:)+DispList(:,iHist(i))
   end do
 
   call vec2upper_triag(kappa_summed,nOrb2Loc,disp_summed,fsdim,.true.)
