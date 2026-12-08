@@ -1302,14 +1302,12 @@ Keywords
 :kword:`CHOInput`
   This marks the start of an input section for modifying the default settings of the Cholesky (or RI) part of
   :program:`CASPT2`. The section has an effect only with Cholesky or RI integrals. The options may be given in any order,
-  and they are all optional except for :kword:`END`, which marks the end of the section.
-  Unlike in other programs, :kword:`ENDChoinput` is not accepted here and stops the calculation.
+  and they are all optional except for :kword:`ENDChoinput`, which marks the end of the section.
 
   .. xmldoc:: <GROUP MODULE="CASPT2" NAME="CHOINPUT" APPEAR="Cholesky input section" KIND="BLOCK" LEVEL="ADVANCED">
               %%Keyword: Choinput <advanced>
               <HELP>
-              Modify the settings of the Cholesky (or RI) part of CASPT2. The section ends with End
-              (EndChoinput is not accepted).
+              Modify the settings of the Cholesky (or RI) part of CASPT2.
               </HELP>
 
   * :kword:`IALGorithm`

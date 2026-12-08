@@ -137,8 +137,8 @@ do
     case ('DCHK')
       DensityCheck = .true.
 
-    case ('END','ENDO')
-      ! End of input
+    case ('END','ENDC','ENDO')
+      ! End of input (End, EndChoinput, EndOfChoinput)
       return
     case default
       !----------------------------------------------------------------*
