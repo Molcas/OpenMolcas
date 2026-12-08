@@ -743,8 +743,8 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NV, NX, NCHO
   real(kind=wp), intent(out) :: AJVX(NV,NX,NA*NJ)
-  real(kind=wp), intent(in) :: Cho_Bra(NA,NJ,NCHO), Cho_Ket(NV,NX,NCHO)
-  real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NV,NX,NCHO)
+  real(kind=wp), intent(in) :: Cho_Bra(NA*NJ,NCHO), Cho_Ket(NV,NX,NCHO)
+  real(kind=wp), intent(inout) :: Cho_BraD(NA*NJ,NCHO), Cho_KetD(NV,NX,NCHO)
   integer(kind=iwp) :: IA, IASTA, IJ, IJSTA, IOFFD(8,8), ISA, ISW, IV, IX
 
   ISYJ = ISYI
@@ -824,8 +824,8 @@ subroutine OLagNS_RI_D1(ISYI,ISYK,NA,NJ,NV,NX,AJVX,Cho_Bra,Cho_Ket,Cho_BraD,Cho_
         end do
       end do
 
-      call DGEMM_('T','N',NASZ*NJSZ,NCHO,NV*NX,One,AJVX,NV*NX,Cho_Ket,NV*NX,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-      call DGEMM_('N','N',NV*NX,NCHO,NASZ*NJSZ,One,AJVX,NV*NX,Cho_Bra(IAJSTA,1,1),NA*NJ,One,Cho_KetD,NV*NX)
+      call DGEMM_('T','N',NASZ*NJSZ,NCHO,NV*NX,One,AJVX,NV*NX,Cho_Ket,NV*NX,One,Cho_BraD(IAJSTA,1),NA*NJ)
+      call DGEMM_('N','N',NV*NX,NCHO,NASZ*NJSZ,One,AJVX,NV*NX,Cho_Bra(IAJSTA,1),NA*NJ,One,Cho_KetD,NV*NX)
 
     end do
   end do
@@ -911,8 +911,8 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NV, NL, NCHO
   real(kind=wp), intent(out) :: AJVL(NV,NL,NA*NJ)
-  real(kind=wp), intent(in) :: Cho_Bra(NA,NJ,NCHO), Cho_Ket(NV,NL,NCHO)
-  real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NV,NL,NCHO)
+  real(kind=wp), intent(in) :: Cho_Bra(NA*NJ,NCHO), Cho_Ket(NV,NL,NCHO)
+  real(kind=wp), intent(inout) :: Cho_BraD(NA*NJ,NCHO), Cho_KetD(NV,NL,NCHO)
   integer(kind=iwp) :: IA, IASTA, IJ, IJSTA, IL, IOFF1(8), IOFF2(8), ISA, IV
 
   ISYJ = ISYI
@@ -996,8 +996,8 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
             end do
           end do
 
-          call DGEMM_('T','N',NASZ*NJSZ,NCHO,NV*NL,One,AJVL,NV*NL,Cho_Ket,NV*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-          call DGEMM_('N','N',NV*NL,NCHO,NASZ*NJSZ,One,AJVL,NV*NL,Cho_Bra(IAJSTA,1,1),NA*NJ,One,Cho_KetD,NV*NL)
+          call DGEMM_('T','N',NASZ*NJSZ,NCHO,NV*NL,One,AJVL,NV*NL,Cho_Ket,NV*NL,One,Cho_BraD(IAJSTA,1),NA*NJ)
+          call DGEMM_('N','N',NV*NL,NCHO,NASZ*NJSZ,One,AJVL,NV*NL,Cho_Bra(IAJSTA,1),NA*NJ,One,Cho_KetD,NV*NL)
 
         end do
       end do
@@ -1061,8 +1061,8 @@ subroutine OLagNS_RI_E(ISYI,ISYK,NA,NJ,NV,NL,AJVL,Cho_Bra,Cho_Ket,Cho_BraD,Cho_K
             end do
           end do
 
-          call DGEMM_('T','N',NASZ*NJSZ,NCHO,NV*NL,One,AJVL,NV*NL,Cho_Ket,NV*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-          call DGEMM_('N','N',NV*NL,NCHO,NASZ*NJSZ,One,AJVL,NV*NL,Cho_Bra(IAJSTA,1,1),NA*NJ,One,Cho_KetD,NV*NL)
+          call DGEMM_('T','N',NASZ*NJSZ,NCHO,NV*NL,One,AJVL,NV*NL,Cho_Ket,NV*NL,One,Cho_BraD(IAJSTA,1),NA*NJ)
+          call DGEMM_('N','N',NV*NL,NCHO,NASZ*NJSZ,One,AJVL,NV*NL,Cho_Bra(IAJSTA,1),NA*NJ,One,Cho_KetD,NV*NL)
 
         end do
       end do
@@ -1208,8 +1208,8 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NU, NC, NL, NAUCL, NCHO
   real(kind=wp), intent(out) :: AUCL(NA,NU,NAUCL/(NA*NU))
-  real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NC,NL,NCHO)
-  real(kind=wp), intent(inout) :: Cho_BraD(NA,NU,NCHO), Cho_KetD(NC,NL,NCHO)
+  real(kind=wp), intent(in) :: Cho_Bra(NA,NU,NCHO), Cho_Ket(NC*NL,NCHO)
+  real(kind=wp), intent(inout) :: Cho_BraD(NA,NU,NCHO), Cho_KetD(NC*NL,NCHO)
   integer(kind=iwp) :: IA, IC, ICSTA, IL, ILSTA, IOFF1(8), IOFF2(8), iPass, ISI, IU, nPass
   logical(kind=iwp) :: DoM, DoP
 
@@ -1355,8 +1355,8 @@ subroutine OLagNS_RI_G(ISYI,ISYK,NA,NU,NC,NL,AUCL,NAUCL,Cho_Bra,Cho_Ket,Cho_BraD
             end do
           end if
 
-          call DGEMM_('N','N',NA*NU,NCHO,ICL,One,AUCL,NA*NU,Cho_Ket(ICLSTA,1,1),NC*NL,One,Cho_BraD,NA*NU)
-          call DGEMM_('T','N',ICL,NCHO,NA*NU,One,AUCL,NA*NU,Cho_Bra,NA*NU,One,Cho_KetD(ICLSTA,1,1),NC*NL)
+          call DGEMM_('N','N',NA*NU,NCHO,ICL,One,AUCL,NA*NU,Cho_Ket(ICLSTA,1),NC*NL,One,Cho_BraD,NA*NU)
+          call DGEMM_('T','N',ICL,NCHO,NA*NU,One,AUCL,NA*NU,Cho_Bra,NA*NU,One,Cho_KetD(ICLSTA,1),NC*NL)
 
         end do
       end do
@@ -1375,8 +1375,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
 
   integer(kind=iwp), intent(in) :: ISYI, ISYK, NA, NJ, NC, NL, NAJCL, NCHO
   real(kind=wp), intent(out) :: AJCL(NC*NL,NAJCL/(NC*NL))
-  real(kind=wp), intent(in) :: Cho_Bra(NA,NJ,NCHO), Cho_Ket(NC,NL,NCHO)
-  real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NC,NL,NCHO)
+  real(kind=wp), intent(in) :: Cho_Bra(NA*NJ,NCHO), Cho_Ket(NC*NL,NCHO)
+  real(kind=wp), intent(inout) :: Cho_BraD(NA*NJ,NCHO), Cho_KetD(NC*NL,NCHO)
   integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJHI, IJHIM, IJHIP, IJLO, IJLOM, IJLOP, IJSTA, IL, ILSTA, iPass, IWM0, IWP0, &
                        JHIM, JHIP, JLOM, JLOP, lgDum, nPass
   real(kind=wp) :: SCLM, SCLM1, SCLP, SCLP1
@@ -1646,8 +1646,10 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
 
           end do
         end do
-        call DGEMM_('T','N',NASZ*NJSZ,NCHO,NC*NL,One,AJCL,NC*NL,Cho_Ket,NC*NL,One,Cho_BraD(IAJSTA,1,1),NA*NJ)
-        if (.not. Sym_AJCL) call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1,1),NC*NL,One,Cho_BraD,NA*NJ)
+        call DGEMM_('T','N',NASZ*NJSZ,NCHO,NC*NL,One,AJCL,NC*NL,Cho_Ket,NC*NL,One,Cho_BraD(IAJSTA,1),NA*NJ)
+        ! Ket-side update through the bra/ket alias of case H (OLagNS_RI2 gets the same arrays for both): valid only for
+        ! ISYI = ISYK (always, gradients need nSym = 1); with symmetry it must read Cho_Bra(IAJSTA,1) and update Cho_KetD
+        if (.not. Sym_AJCL) call DGEMM_('N','N',NC*NL,NCHO,NASZ*NJSZ,One,AJCL,NC*NL,Cho_Ket(IAJSTA,1),NC*NL,One,Cho_BraD,NA*NJ)
 
       end do
     end do
