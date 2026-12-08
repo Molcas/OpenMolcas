@@ -1287,6 +1287,63 @@ Keywords
               </HELP>
               </KEYWORD>
 
+:kword:`CHOLesky`
+  Use the default settings of the Cholesky (or RI) part of :program:`CASPT2`, the same as without the keyword.
+  :program:`CASPT2` uses the Cholesky (or RI) representation of the two-electron integrals whenever it was produced
+  by :program:`SEWARD`; the settings can be changed in the :kword:`CHOInput` section.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="CHOLESKY" APPEAR="Default Cholesky" LEVEL="ADVANCED" KIND="SINGLE">
+              %%Keyword: Cholesky <advanced>
+              <HELP>
+              Default settings for Cholesky (or RI) integrals, the same as without the keyword.
+              </HELP>
+              </KEYWORD>
+
+:kword:`CHOInput`
+  This marks the start of an input section for modifying the default settings of the Cholesky (or RI) part of
+  :program:`CASPT2`. The section has an effect only with Cholesky or RI integrals. The options may be given in any order,
+  and they are all optional except for :kword:`END`, which marks the end of the section.
+  Unlike in other programs, :kword:`ENDChoinput` is not accepted here and stops the calculation.
+
+  .. xmldoc:: <GROUP MODULE="CASPT2" NAME="CHOINPUT" APPEAR="Cholesky input section" KIND="BLOCK" LEVEL="ADVANCED">
+              %%Keyword: Choinput <advanced>
+              <HELP>
+              Modify the settings of the Cholesky (or RI) part of CASPT2. The section ends with End
+              (EndChoinput is not accepted).
+              </HELP>
+
+  * :kword:`IALGorithm`
+    Selects how the integrals for the right-hand side of the CASPT2 equations are formed; the integer is given on
+    the next line. Only 1, the default, can be used: the needed integrals are formed from the MO-transformed Cholesky
+    vectors and combined directly into the right-hand side, without storing MO integrals on disk.
+    The value 0, an older path through MO integral files, does not work with the present code (it gives wrong energies)
+    and must not be used.
+
+    .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="IALGORITHM" APPEAR="Cholesky RHS algorithm" LEVEL="ADVANCED" KIND="CHOICE" LIST="1: from the Cholesky vectors" DEFAULT_VALUE="1">
+                %%Keyword: IAlgorithm <advanced>
+                <HELP>
+                Right-hand side from the Cholesky vectors: only 1 (the default) can be used.
+                The value 0 does not work with the present code.
+                </HELP>
+                </KEYWORD>
+
+  * :kword:`ALGOrithm`, :kword:`REORder`, :kword:`DECOmposition`, :kword:`DCHK`, :kword:`TIME`
+    These keywords of the Fock matrix builder shared with :program:`SCF` (see :kword:`ChoInput` there) are read
+    (:kword:`ALGOrithm` with an integer on the next line) but have no effect in :program:`CASPT2`, which builds its Fock
+    matrices from the Cholesky vectors with its own code.
+
+    .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="ALGORITHM" KIND="INT" LEVEL="UNDOCUMENTED" />
+
+    .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="REORDER" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
+
+    .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="DECOMPOSITION" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
+
+    .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="DCHK" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
+
+    .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="TIME" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
+
+    .. xmldoc:: </GROUP>
+
 :kword:`PC-Nevpt2`
   Perform (CAS-based) PC-NEVPT2 and SC-NEVPT2 energy calculations instead of CASPT2.
   Property calculations (analytical derivatives) are performed with the PC-NEVPT2 wavefunction.
