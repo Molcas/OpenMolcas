@@ -26,7 +26,7 @@ use fciqmc, only: DoEmbdNECI, DoNECI, tGUGA_in, tNonDiagStochPT2, tPrepStochCASP
 use fciqmc_read_RDM, only: MCM7, WRMA
 use fciqmc_make_inp, only: definedet, diagshift, memoryfacspawn, nmCyc, pops_trial, RDMsampling, realspawncutoff, semi_stochastic, &
                            t_RDMsampling, Time, totalwalkers, trial_wavefunction
-use CC_CI_mod, only: Do_CC_CI
+use CC_CI_data, only: Do_CC_CI
 use spin_correlation, only: orb_range_p, orb_range_q, same_orbs, tRootGrad
 use orthonormalization, only: ON_scheme, ON_scheme_values
 use casvb_global, only: ifvb
@@ -68,7 +68,7 @@ use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr,
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Eight, Half
 use Definitions, only: wp, iwp, u6
-
+use EnergyExp, only: Calculate_Exp_Hamil
 implicit none
 logical(kind=iwp), intent(in) :: DSCF
 logical(kind=iwp), intent(out) :: lOPTO
@@ -2378,6 +2378,16 @@ else
       return
     end if
   end if
+  if (Key('ENEX')) then
+    Calculate_Exp_Hamil = .true.
+    DoNECI = .true.
+    tGUGA_in = .true.
+    totalwalkers = 10000
+    nmCyc=10000
+    RDMsampling%start = 20000
+    RDMsampling%n_samples = 10000
+    RDMsampling%step = 100
+  endif
   if (Key('PERI')) write_orb_per_iter = .true.
   ! ====================================================================
   !   The CI solver: CISOlver selects it, RGINput holds its own input

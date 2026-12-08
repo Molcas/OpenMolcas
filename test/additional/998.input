@@ -21,7 +21,7 @@
 *      not switching the guard off (the guard would then keep the starting
 *      active space, the saddle point -113.94404160 with lowest eigenvalue
 *      -1.5e-2, which is therefore not used as a reference).
-*      THRS is tight in (B) (as in 878): at the default THRS the multipoles
+*      THRS is tight in (B) (as in 847): at the default THRS the multipoles
 *      that vanish by symmetry come out at up to 5e-6, too close to their
 *      tolerance (1e-5); with this THRS below 1e-8.
 *  (C) formaldehyde from the orbitals of (B) with OPTImizer = WMK and

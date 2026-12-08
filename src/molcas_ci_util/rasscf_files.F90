@@ -35,9 +35,10 @@ use Definitions, only: iwp
 implicit none
 private
 
-integer(kind=iwp) :: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE, LUStartOrb
+integer(kind=iwp) :: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE, LUStartOrb, ITERROOTS
 character(len=256) :: StartOrbFile
 
-public :: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE, LUStartOrb, StartOrbFile
+
+public :: ITERFILE, JOBIPH, JOBOLD, LUDAVID, LUINTA, LUINTM, LUONEL, LUQUNE, LUStartOrb, StartOrbFile, ITERROOTS
 
 end module rasscf_files

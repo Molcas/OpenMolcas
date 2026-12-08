@@ -36,6 +36,7 @@ subroutine FOCK(F,BM,FI,FP,D,P,Q,FINT,IFINAL,CMO)
 !
 !      ********** IBM-3090 MOLCAS Release: 90 02 22 **********
 
+
 use Index_Functions, only: iTri, nTri_Elem
 use Fock_util_global, only: ALGO, DoCholesky
 use rasscf_global, only: CBLB, CBLBM, E2act, ECAS, HalfQ1, IBLB, IBLBM, ISTORD, ISTORP, iSymBB, ixSym, iZROT, JBLB, JBLBM, KSDFT, &
@@ -46,6 +47,7 @@ use Orbital_Spaces, only: NASH, NBAS, NFRO, NISH, NORB, NSSH, NSYM
 use BLAS_wrappers, only: dgemm_
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
+
 
 #include "intent.fh"
 
@@ -170,7 +172,7 @@ do ISYM=1,NSYM
       end do
       if (IPRLEV >= DEBUG) then
         write(u6,*) 'Two-electron contribution (Q term):',ECAS-ECAS0
-        write(u6,*) 'ECAS aft adding Q in fock.f :',ECAS
+        !write(u6,*) 'ECAS aft adding Q in fock.f :',ECAS
       end if
 
       !*****************************************************************

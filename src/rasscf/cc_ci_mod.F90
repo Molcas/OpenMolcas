@@ -39,8 +39,6 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-logical(kind=iwp) :: Do_CC_CI = .false.
-
 interface
   function isfreeunit(iseed)
     import :: iwp
@@ -59,7 +57,7 @@ interface CC_CI_solver_t
   module procedure :: construct_CC_CI_solver_t
 end interface
 
-public :: CC_CI_solver_t, Do_CC_CI, write_RDM
+public :: CC_CI_solver_t, write_RDM
 
 contains
 
