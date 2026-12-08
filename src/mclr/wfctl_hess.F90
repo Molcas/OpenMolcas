@@ -35,10 +35,8 @@ use GA_Wrapper, only: GA_Create, MT_DBL
 use Spool, only: LuWr
 use MCLR_Data, only: CMO, FIMO, Int2, ipCI, ipDia, lDisp, LuTemp, n1Dens, n2Dens, nConf1, nDens, nDensC
 use MCLR_procedures, only: CISigma
-use Orbital_Spaces, only: nAsh, nSym
-use CI_Input, only: nRs2
+use Orbital_Spaces, only: nSym
 use input_mclr, only: Eps, ERASSCF, Fail, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nTPert, PotNuc, PT2, rIn_Ene, TimeDep
-use dmrginfo, only: DoDMRG, RGRAS2
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
@@ -54,7 +52,7 @@ logical(kind=iwp), intent(out) :: converged(8)
 integer(kind=iwp) :: iD, iDis, iDisp, iLen, ipCID, ipCIT, ipPre2, ipS1, ipS2, ipST, iRank, istatus, iSym, iSym_Old, Iter, jDisp, &
                      jSpin, kkkSym, kkSym, Left, lLine, lPaper, LuWR_Save, nConf3, nPre2, pstate_sym
 real(kind=wp) :: Clock(4), D_0, Delta, Delta0, DeltaC, DeltaK, EC, rAlpha, rAlphaC, rAlphaK, rBeta, rCHC, rdum(1), ReCo, Res, &
-                 res_tmp, rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
+                 rEsci, rEsk, rGrad, Tim2, Tim3, Tim4
 logical(kind=iwp) :: CI, cnvrgd, lPrint, Orb, Response
 character(len=132) :: Line
 character(len=72) :: SLine
@@ -209,10 +207,6 @@ do
     nconf3 = max(CI_Lib_Space(iState)%nDet(PState_SYM),CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym))
     !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
 
-    if (doDMRG) then  ! yma
-      nash(:) = RGras2(:)
-      nrs2(:) = RGras2(:)
-    end if
 
     call Setup_MCLR(iSym)
     !                                                                  *
@@ -426,10 +420,6 @@ do
   do
     if (delta == Zero) exit
 
-    if (doDMRG) then  ! It can be deleted
-      nash(:) = RGras2(:)
-      nrs2(:) = RGras2(:)
-    end if
 
     !                                                                  *
     !*******************************************************************
@@ -749,23 +739,11 @@ do
     call UnCompress(Temp2,dKappa,isym)
 
     res = Zero ! dummy initialize
-    res_tmp = -One
     if (iBreak == 1) then
       if (abs(delta) < abs(Eps**2*delta0)) exit
     else if (ibreak == 2) then
       res = sqrt(resk**2+resci**2)
-      if (doDMRG) then ! yma
-        !write(u6,*) 'resk**2, resci**2 ',resk**2,resci**2
-        res = sqrt(resk**2+resci**2)
-        ! And a bit loose in DMRG case
-        if (res < abs(Eps)) exit
-        if (sqrt(resk**2) < abs(Eps)) then
-          if (abs(res_tmp-sqrt(resci**2)) < 1.0e-6_wp) exit
-        end if
-        res_tmp = sqrt(resci**2)
-      else
-        if (res < abs(Eps)) exit
-      end if
+      if (res < abs(Eps)) exit
     else
       if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
     end if

@@ -32,7 +32,6 @@ use MCLR_Data, only: CMO, FIMO, ipCM, ipMat, isNAC, nA, nDens, nNA
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use input_mclr, only: LuAChoVec, nBas, NewCho, nOrb
 use PCM_grad, only: do_RF, DSCFMO, iStpPCM, PCMPT2MO, PCMSCFMO, PCMSSMO, PT2_solv
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Two
 use Definitions, only: wp, iwp
@@ -55,7 +54,6 @@ Fock(:) = Zero
 n1 = max(0,maxval(nBas(1:nSym)))
 n2 = n1**2
 
-if (doDMRG) nash(:) = RGras2(:)  ! yma
 
 !                                                                      *
 !***********************************************************************
@@ -287,7 +285,6 @@ end do
 FockOut(:) = Two*FockOut(:)
 if (idSym == 1) call AddGrad2(FockOut,d_0)
 
-if (doDMRG) nash(:) = LRras2(:)  ! yma
 !                                                                      *
 !***********************************************************************
 !                                                                      *

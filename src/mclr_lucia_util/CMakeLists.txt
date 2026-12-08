@@ -33,7 +33,6 @@ set (sources
      crestr.F90
      csdiag_mclr.F90
      csdtmt.F90
-     csdtvc_dmrg.F90
      csdtvc_mclr_1.F90
      csdtvc_mclr_2.F90
      csf2sd.F90
@@ -43,7 +42,6 @@ set (sources
      detctl.F90
      detstr_mclr.F90
      dihdj2_mclr.F90
-     dmrg_dim_change_mclr.F90
      dxtyp.F90
      freestr.F90
      frmdsc_mclr.F90
