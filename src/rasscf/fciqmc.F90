@@ -199,7 +199,9 @@ subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
                 PSMAT=PSMAT, &
                 PAMAT=PAMAT, &
                 tGUGA=this%tGUGA, &
-                ifinal=ifinal)
+                ifinal=ifinal, &
+                CMO=CMO, &
+                F_IN=F_IN)
   ENER(1:lRoots,iter) = NECIen(:)
 
   if (nAsh(1) /= nac) call dblock(dmat)
@@ -211,13 +213,14 @@ subroutine fciqmc_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_A
 end subroutine fciqmc_ctl
 
 subroutine run_neci(DoEmbdNECI,fake_run,ascii_fcidmp,h5_fcidmp,reuse_pops,NECIen,iroot,weight,D1S_MO,DMAT,PSMAT,PAMAT,GAS_spaces, &
-                    GAS_particles,tGUGA,ifinal)
+                    GAS_particles,tGUGA,ifinal,CMO,F_IN)
 
   logical(kind=iwp), intent(in) :: DoEmbdNECI, fake_run, reuse_pops, tGUGA
   character(len=*), intent(in) :: ascii_fcidmp, h5_fcidmp
   real(kind=wp), intent(out) :: NECIen(nroots), D1S_MO(nAcPar), DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
   integer(kind=iwp), intent(in) :: iroot(nroots), ifinal
   real(kind=wp), intent(in) :: weight(nroots)
+  real(kind=wp), intent(in) :: CMO(nTot2), F_IN(nTot1)
   integer(kind=iwp), intent(in), optional :: GAS_spaces(:,:), GAS_particles(:,:)
   character(len=*), parameter :: energy_file = 'NEWCYCLE', input_name = 'FCINP'
 
@@ -273,7 +276,7 @@ subroutine run_neci(DoEmbdNECI,fake_run,ascii_fcidmp,h5_fcidmp,reuse_pops,NECIen
     end if
   end if
   previous_NECIen(:) = NECIen(:)
-  call read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,D1S_MO,PSMAT,PAMAT)
+  call read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,D1S_MO,PSMAT,PAMAT,CMO,F_IN)
   if ((Calculate_Exp_Hamil) .and. (iter > 1)) then
     call wait_and_read(energy_file,NECIen)
   end if

@@ -25,7 +25,7 @@ use RASWFn, only: wfn_dens, wfn_spindens
 use fortran_strings, only: str
 use para_info, only: myRank
 use rasscf_global, only: iAdr15, NAc, NACPAR, NACPR2, ITER, NRoots
-use Orbital_Spaces, only: NASH, NSYM
+use Orbital_Spaces, only: NASH, NSYM, ntot1, ntot2
 use CI_Input, only: ispin, nActEl
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG
@@ -37,7 +37,6 @@ use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
 use EnergyExp, only: Calculate_Exp_Hamil, E_AA, Calculate_State_Energy
-use wadr, only: CMO, FI
 
 implicit none
 private
@@ -70,7 +69,7 @@ contains
 !>  @param[out] PSMAT Average spin-free 2 body density matrix
 !>  @param[out] PAMAT 'fake' Average antisymm. 2-dens matrix
 
-subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
+subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT,CMO,F_IN)
   ! wrapper around `read_single_neci_(GUGA)_RDM` to average
   ! normal and GUGA density matrices for stochastic SA-MCSCF.
   integer(kind=iwp), external :: IsFreeUnit
@@ -79,6 +78,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
   logical(kind=iwp), intent(in) :: tGUGA
   real(kind=wp), intent(out) :: dmat(:), dspn(:), psmat(:), pamat(:)
   integer(kind=iwp) :: i, j, jDisk, Newcy
+  real(kind=wp), intent(in) :: CMO(nTot2), F_IN(nTot1)
 # ifdef _HDF5_
   real(kind=wp) :: decompr_dmat(nac,nac), decompr_dspn(nac,nac)
 # endif
@@ -119,7 +119,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
         PSMAT(:) = PSMAT(:)+weight(j)*temp_PSMAT(:)
         PAMAT(:) = PAMAT(:)+weight(j)*temp_PAMAT(:)
         if ((Calculate_Exp_Hamil) .and. (ITER > 1)) then
-          call Calculate_State_Energy(CMO,FI,temp_DMAT,temp_PSMAT)
+          call Calculate_State_Energy(CMO,F_IN,temp_DMAT,temp_PSMAT)
           temp_E_state(iroot(j)) = E_AA
         end if
 

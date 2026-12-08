@@ -82,11 +82,11 @@ subroutine wait_and_read(filename,energy)
         end do
         write(ITERROOTS,*)
       end if
-        write(ITERROOTS,'(I5)',advance='no') iter
-        do i = 1, size(energy)
-          write(ITERROOTS,'(5X,F22.8)',advance='no') energy(i)
-        end do
-        write(ITERROOTS,*)
+      write(ITERROOTS,'(I5)',advance='no') iter
+      do i = 1, size(energy)
+        write(ITERROOTS,'(5X,F22.8)',advance='no') energy(i)
+      end do
+      write(ITERROOTS,*)
     else
       write(u6,*) 'NEWCYCLE file found. Proceeding with SuperCI'
       write(u6,*) 'I read the following energies:',energy

@@ -74,12 +74,6 @@ subroutine RDMs_Energy(FINT, P, CMO, FI_ST, D1A)
           NUVX = (ISTORP(ISYM+1)-ISTORP(ISYM))/NAO
           if ((.not. DoCholesky) .or. (ALGO == 1)) then
             call DGEMM_('N','N',NO,NAO,NUVX,One,FINT(JSTF),NO,P(ISTP),NUVX,Zero,Q,NO)
-          else if (ALGO == 2) then
-            ipQS = 1+ISTAV(iSym)
-            ipMOs = 1+ISTSQ(iSym)+nBas(iSym)*nFro(iSym)
-            call DGEMM_('T','N',nOrb(iSym),nAsh(iSym),nBas(iSym),One,CMO(ipMOs),nBas(iSym),Q(ipQS),nBas(iSym),Zero,Q(1),nOrb(iSym))
-          else
-            write(u6,*) 'FOCK: illegal Cholesky parameter ALGO= ',ALGO
           end if
           do NT=1,NAO
             NTT = (NT-1)*NO+NIO+NT
@@ -105,8 +99,6 @@ subroutine Calculate_State_Energy(CMO,FI_ST,DMAT,PSMAT)
         DiskPointer = 0
         call mma_allocate(PUVX_CO,nFint,Label='PUVX_CO')
         call DDaFile(LUINTM,2,PUVX_CO,nFint,DiskPointer)
-      else
-        call mma_allocate(PUVX_CO,1,Label='PUVX_CO')
       end if
     end if
 
