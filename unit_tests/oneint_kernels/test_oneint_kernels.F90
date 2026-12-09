@@ -23,6 +23,7 @@ integer(kind=iwp) :: failed_count
 
 call init_fruit()
 call inimem()
+call Init_LinAlg()
 call init_kernel_state()
 
 call run_test_case(test_overlap,'test_overlap')
