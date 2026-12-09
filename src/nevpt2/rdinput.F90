@@ -97,7 +97,7 @@ do
           call WarningMessage(2,'Nr of frozen orbitals for selection must be > 0!')
           call Quit_OnUserError()
         end if
-        frozen_str = frozen_str(scan(frozen_str,' '):)
+        frozen_str = frozen_str(scan(frozen_str,' ',kind=iwp):)
         ! using standard allocate because igelo
         ! is deallocated somewhere in the external library
         allocate(igelo(nr_frozen_orb))
@@ -163,8 +163,8 @@ do
       ! is deallocated somewhere in the external library
       if (allocated(MultGroup%State)) deallocate(MultGroup%State)
       allocate(MultGroup%State(nr_states))
-      iSplit = scan(Line2,' ')
-      call mma_allocate(dLine,len(Line),label='dLine')
+      iSplit = scan(Line2,' ',kind=iwp)
+      call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
       dLine = line2(iSplit:)
       iError = -1
       do while (iError < 0)

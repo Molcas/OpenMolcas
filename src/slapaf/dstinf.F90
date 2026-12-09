@@ -46,11 +46,11 @@ LOut = u6
 !                                                                      *
 ! Write information of this iteration to the RLXITR file
 
-call Dmp_Slapaf(SlStop,Just_Frequencies,Energy(1),iter,MaxItr,mTROld,lOld_Implicit,size(Coor,2))
+call Dmp_Slapaf(SlStop,Just_Frequencies,Energy(1),iter,MaxItr,mTROld,lOld_Implicit,size(Coor,2,kind=iwp))
 
 if (SuperName /= 'numerical_gradient') then
-  call Put_dArray('qInt',qInt,size(qInt))
-  call Put_dArray('dqInt',dqInt,size(dqInt))
+  call Put_dArray('qInt',qInt,size(qInt,kind=iwp))
+  call Put_dArray('dqInt',dqInt,size(dqInt,kind=iwp))
 end if
 
 if (Just_Frequencies) return
@@ -81,16 +81,16 @@ if (nsAtom_p > 0) then
   call Get_dArray('Pseudo Coordinates',Cx_p,3*nsAtom_p)
 end if
 
-call mma_Allocate(CC,3,nIrrep*(size(Coor,2)+nsAtom_p),Label='CC')
+call mma_Allocate(CC,3,nIrrep*(size(Coor,2,kind=iwp)+nsAtom_p),Label='CC')
 nTemp = 0
-call mma_Allocate(LblTMP,nIrrep*(size(Coor,2)+nsAtom_p),Label='LblTMP')
-do isAtom=1,size(Coor,2)+nsAtom_p
-  if (isAtom <= size(Coor,2)) then
+call mma_Allocate(LblTMP,nIrrep*(size(Coor,2,kind=iwp)+nsAtom_p),Label='LblTMP')
+do isAtom=1,size(Coor,2,kind=iwp)+nsAtom_p
+  if (isAtom <= size(Coor,2,kind=iwp)) then
     x1 = Coor(1,isAtom)
     y1 = Coor(2,isAtom)
     z1 = Coor(3,isAtom)
   else
-    jsAtom = isAtom-size(Coor,2)
+    jsAtom = isAtom-size(Coor,2,kind=iwp)
     x1 = Cx_p(1,jsAtom)
     y1 = Cx_p(2,jsAtom)
     z1 = Cx_p(3,jsAtom)
@@ -110,7 +110,7 @@ do isAtom=1,size(Coor,2)+nsAtom_p
       if (r == Zero) cycle doirrep
     end do
     nTemp = nTemp+1
-    if (nTemp > nIrrep*(size(Coor,2)+nsAtom_p)) then
+    if (nTemp > nIrrep*(size(Coor,2,kind=iwp)+nsAtom_p)) then
       call WarningMessage(2,'Error in DstInf')
       write(u6,*) 'nTemp > nIrrep*size(Coor,2)'
       call Abend()
@@ -118,7 +118,7 @@ do isAtom=1,size(Coor,2)+nsAtom_p
     CC(1,nTemp) = x2
     CC(2,nTemp) = y2
     CC(3,nTemp) = z2
-    if (isAtom <= size(Coor,2)) then
+    if (isAtom <= size(Coor,2,kind=iwp)) then
       LblTMP(nTemp) = AtomLbl(isAtom)
     else
       LblTMP(nTemp) = 'PC'
@@ -133,11 +133,15 @@ end do
 if (SlStop) then
   write(LOut,*) ' NOTE: on convergence the final predicted structure will be printed here.'
   write(LOut,*) ' This is not identical to the structure printed in the head of the output.'
-  call OutCoor('* Nuclear coordinates of the final structure / bohr     *',AtomLbl,size(Coor,2),Coor,3,size(Coor,2),.false.)
-  call OutCoor('* Nuclear coordinates of the final structure / angstrom *',AtomLbl,size(Coor,2),Coor,3,size(Coor,2),.true.)
+  call OutCoor('* Nuclear coordinates of the final structure / bohr     *',AtomLbl,size(Coor,2,kind=iwp),Coor,3, &
+               size(Coor,2,kind=iwp),.false.)
+  call OutCoor('* Nuclear coordinates of the final structure / angstrom *',AtomLbl,size(Coor,2,kind=iwp),Coor,3, &
+               size(Coor,2,kind=iwp),.true.)
 else if (Do_PrintCoords) then
-  call OutCoor('* Nuclear coordinates for the next iteration / bohr     *',AtomLbl,size(Coor,2),Coor,3,size(Coor,2),.false.)
-  call OutCoor('* Nuclear coordinates for the next iteration / angstrom *',AtomLbl,size(Coor,2),Coor,3,size(Coor,2),.true.)
+  call OutCoor('* Nuclear coordinates for the next iteration / bohr     *',AtomLbl,size(Coor,2,kind=iwp),Coor,3, &
+               size(Coor,2,kind=iwp),.false.)
+  call OutCoor('* Nuclear coordinates for the next iteration / angstrom *',AtomLbl,size(Coor,2,kind=iwp),Coor,3, &
+               size(Coor,2,kind=iwp),.true.)
 end if
 
 if (nsAtom_p > 0) then
@@ -149,7 +153,7 @@ end if
 
 if (do_printcoords) then
   call Get_iScalar('N ZMAT',N_ZMAT)
-  if (N_ZMAT > 0) call OutZMAT(size(Coor,2),Coor,N_ZMAT)
+  if (N_ZMAT > 0) call OutZMAT(size(Coor,2,kind=iwp),Coor,N_ZMAT)
 
   if (do_fullprintcoords) then
     if (nTemp >= 2) call Dstncs(LblTMP,CC,nTemp,Angstrom,Max_Center,5)
@@ -169,7 +173,7 @@ call mma_deallocate(CC)
 !                                                                      *
 ! Write the new cartesian symmetry coordinates on GEONEW
 
-call Put_Coord_New(Cx(1,1,iter+1),size(Coor,2))
+call Put_Coord_New(Cx(1,1,iter+1),size(Coor,2,kind=iwp))
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -178,7 +182,7 @@ call Put_Coord_New(Cx(1,1,iter+1),size(Coor,2))
 call f_Inquire('RUNFILE2',Found)
 if (Found) then
   call NameRun('RUNFILE2')
-  call Put_Coord_New(Cx(1,1,iter+1),size(Coor,2))
+  call Put_Coord_New(Cx(1,1,iter+1),size(Coor,2,kind=iwp))
   call NameRun('#Pop')
 end if
 
@@ -211,27 +215,28 @@ end if
 
 if ((.not. btest(iOptC,7)) .and. SlStop) then
 
-  call mma_allocate(RV,3,size(Coor,2),Label='RV')
+  call mma_allocate(RV,3,size(Coor,2,kind=iwp),Label='RV')
   RV(:,:) = MF(:,:)
-  do i=1,size(Coor,2)
+  do i=1,size(Coor,2,kind=iwp)
     xWeight = Weights(i)
     RV(:,i) = RV(:,i)/xWeight
   end do
-  call OutCoor('* The Cartesian Reaction vector                         *',AtomLbl,size(Coor,2),RV,3,size(Coor,2),.true.)
+  call OutCoor('* The Cartesian Reaction vector                         *',AtomLbl,size(Coor,2,kind=iwp),RV,3, &
+               size(Coor,2,kind=iwp),.true.)
 
   call f_Inquire('RUNREAC',Found)
   if (Found) then
     call NameRun('RUNREAC')
-    call Put_dArray('Reaction Vector',RV,3*size(Coor,2))
+    call Put_dArray('Reaction Vector',RV,3*size(Coor,2,kind=iwp))
     call NameRun('#Pop')
   end if
   call f_Inquire('RUNPROD',Found)
   if (Found) then
     call NameRun('RUNPROD')
-    call Put_dArray('Reaction Vector',RV,3*size(Coor,2))
+    call Put_dArray('Reaction Vector',RV,3*size(Coor,2,kind=iwp))
     call NameRun('#Pop')
   end if
-  call Put_dArray('Reaction Vector',RV,3*size(Coor,2))
+  call Put_dArray('Reaction Vector',RV,3*size(Coor,2,kind=iwp))
   call mma_deallocate(RV)
   iDo_dDipM = 0
   call GF_on_the_fly(iDo_dDipM)

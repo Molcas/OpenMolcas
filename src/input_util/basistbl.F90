@@ -68,7 +68,7 @@ do
   end do
   if (jlast /= ilast) cycle
   !i = index(Line,Label(1:iLast))
-  i = index(Line(1:jlast),Label(1:iLast))
+  i = index(Line(1:jlast),Label(1:iLast),kind=iwp)
   if (i == 1) exit
 end do
 i = iLast+1
@@ -76,8 +76,8 @@ do while (Line(i:i) == ' ')
   i = i+1
 end do
 ib = i
-ia = index(Line(ib:),' ')
-if (ia == 0) ia = len(Line)+1
+ia = index(Line(ib:),' ',kind=iwp)
+if (ia == 0) ia = len(Line,kind=iwp)+1
 #ifdef _DEBUGPRINT_
 write(u6,'(3a)') Label(1:iLast),'translated to ',Line(ib:ib+ia-1)
 #endif

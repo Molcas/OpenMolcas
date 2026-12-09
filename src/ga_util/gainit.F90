@@ -68,8 +68,9 @@ if (molcas_nprocs /= 1) then
   iRC2 = 0
   call MPI_Type_Size(MPI_INTEGER,nBytes,iRC2)
   if (iRC2 /= 0) call SysAbendMsg('GAInit','MPI_Type_Size(MPI_INTEGER) failed.',' ')
-  if (nBytes /= storage_size(nBytes)/8) then
-    write(Msg,'(a,i0,a,i0,a)') 'MPI_INTEGER: ',nBytes,' bytes in the MPI library, ',storage_size(nBytes)/8,' in the MPI module.'
+  if (nBytes /= storage_size(nBytes,kind=iwp)/8) then
+    write(Msg,'(a,i0,a,i0,a)') 'MPI_INTEGER: ',nBytes,' bytes in the MPI library, ',storage_size(nBytes,kind=iwp)/8, &
+                               ' in the MPI module.'
     call SysAbendMsg('GAInit',trim(Msg),' With Intel MPI and 64-bit integers, use its ILP64 library (libmpi_ilp64, mpif90 -ilp64).')
   end if
   mpp_procid = ga_nodeid()

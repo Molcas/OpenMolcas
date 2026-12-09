@@ -37,7 +37,6 @@ use CI_Input, only: iSpin, nActEl, nElec3, nHole1, nRS1, nRS2, nRS3, STSym
 use input_mclr, only: Debug, ERASSCF, Headerjp, iMCPD, iMSPD, iPT2, iRoot, iTOC, iTocIph, lRoots, McKinley, nBas, nCOnf, nCSF, &
                       nDel, nFro, nIrrep, nOrb, nRoots, ntAsh, ntASqr, ntATri, ntBas, ntBSqr, ntBTri, ntIsh, ntISqr, ntITri, PT2, &
                       TitleJP, Weight
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use Molcas, only: LenIn, MxOrb, MxRoot, MxSym
 use RASDim, only: MxIter, MxTit
 use CI_Lib_States, only: CI_No_GAS, CI_Space_Rd_JobIph
@@ -49,8 +48,8 @@ implicit none
 #include "warnings.h"
 real(kind=wp), allocatable, intent(out) :: CIVec(:,:)
 ! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
-integer(kind=iwp) :: i, iDisk, iDum(1), iDummer, iGo, iMode, iOpt, iRC, iS, iSym, Iter, j, jS, k, kRoots, kS, Length, lS, nAct, &
-                     nAct2, nAct4, nG1, nG2
+integer(kind=iwp) :: i, iDisk, iDum(1), iDummer, iGo, iOpt, iRC, iS, iSym, Iter, j, jS, k, kRoots, kS, Length, lS, nAct, nAct2, &
+                     nAct4, nG1, nG2
 real(kind=wp) :: PotNuc0, rdum(1), Temp
 logical(kind=iwp) :: Found, FoundSpace, GAS
 character(len=8) :: Method
@@ -87,14 +86,9 @@ if (GAS) call CI_No_GAS('MCLR')
 call mma_allocate(TempTxt,(LenIn+8)*MxOrb,Label='TempTxt')
 iDisk = iToc(1)
 
-!write(u6,*) 'if dmrg, it should be something else'
 call WR_RASSCF_Info(LuJob,2,iDisk,nActEl,iSpin,nSym,STSym,nFro,nIsh,nAsh,nDel,nBas,MxSym,TempTxt,(LenIn+8)*mxorb,nConf,HeaderJP, &
                     144,TitleJP,4*18*mxTit,PotNuc0,lRoots,nRoots,iRoot,mxRoot,nRs1,nRs2,nRs3,nHole1,nElec3,iPt2,Weight)
 
-if (doDMRG) then ! yma
-  nash(:) = LRras2(:)
-  nrs2(:) = LRras2(:)
-end if
 ! the CI state of MCLR for the whole run (CI_Lib_Info)
 call SG_Setup_MCLR(CI_Lib_Graph_Mode())
 !do i=1,8
@@ -145,13 +139,6 @@ do iSym=1,nSym
   nA(iSym) = nna
   nnA = nnA+nAsh(isym)
 end do
-
-! Generate the nr. of csf in each sub-sym, used in geom-opt with SA DMRG-SCF
-if (doDMRG) then  ! yma
-  imode = -99
-  ! generate the Nr. of csfs in each sym
-  call SG2SymG(rdum,1,imode,STSym)
-end if
 
 !----------------------------------------------------------------------*
 !     Load the orbitals used in the last macro iteration               *
@@ -237,41 +224,15 @@ end if
 !     Load the CI vectors for the SA roots                             *
 !----------------------------------------------------------------------*
 
-! If doDMRG, introducing CI coeffieients later :
-!    1) only coefficients of importants DETs using MPS2CI
-!    2) and together with DET numbers from GUGA generation part
-
-if (doDMRG) then  ! yma
-  call mma_allocate(CIVec,nConf,nroots,Label='CIVec')
-else
-  call mma_allocate(CIVec,nConf,nroots,Label='CIVec')
-  do i=1,nroots
-    j = iroot(i)
-    iDisk = iToc(4)
-    do k=1,j-1
-      call dDaFile(LuJob,0,rdum,nConf,iDisk)
-    end do
-    call dDaFile(LuJob,2,CIVec(:,i),nConf,iDisk)
+call mma_allocate(CIVec,nConf,nroots,Label='CIVec')
+do i=1,nroots
+  j = iroot(i)
+  iDisk = iToc(4)
+  do k=1,j-1
+    call dDaFile(LuJob,0,rdum,nConf,iDisk)
   end do
-!#ifdef _DEBUGPRINT_       ! yma umcomment
-!  do i=1,nroots            !yma
-!    inum = 0
-!    dv_ci2 = Zero
-!    do j=1,nconf
-!      !yma CI-threshold
-!      if (abs(CIVec(j,i)) < Zero) then
-!        inum = inum+1
-!        CIVec(j,i) = Zero
-!      else
-!        dv_ci2 = dv_ci2+CIVec(j,i)**2
-!      end if
-!    end do
-!    !call DVcPrt('CI coefficients',' ',CIVec(:,i),nConf)!yma
-!    !write(u6,*) 'dismissed dets num', inum
-!    !write(u6,*) 'absolutely CI^2',dv_ci2
-!  end do
-!#endif
-end if
+  call dDaFile(LuJob,2,CIVec(:,i),nConf,iDisk)
+end do
 
 !----------------------------------------------------------------------*
 !     Load state energy                                                *
@@ -290,7 +251,6 @@ call dDaFile(LuJob,2,Tmp2,mxRoot*mxIter,iDisk)
 do iter=0,mxIter-1
   do i=1,nroots
     j = iroot(i)
-    ! It should be 0.0 in DMRG case
     Temp = Tmp2(iter*mxRoot+j)
     if (Temp /= Zero) ERASSCF(i) = Temp
     !if (debug) write(u6,*) ERASSCF(i),i
@@ -306,12 +266,6 @@ end if
 call mma_deallocate(Tmp2)
 
 nAct = 0    ! 1/2
-
-if (doDMRG) then  ! yma
-  call dmrg_dim_change_mclr(RGras2,ntash,0)
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
-end if
 
 nAct2 = 0
 nAct4 = 0
@@ -339,11 +293,6 @@ call Triprt('G1',' ',G1t,ntash)
 call Triprt('G2',' ',G2t,ng1)
 #endif
 
-if (doDMRG) then ! yma
-  call dmrg_dim_change_mclr(LRras2,nact,0)
-  nash(:) = LRras2(:)
-  nrs2(:) = LRras2(:)
-end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *

@@ -137,7 +137,7 @@ subroutine F12_MP2F12_Energy(nFro,EF12,ESingles,FockDev)
   call mma_allocate(iAct,nO,label='iAct')
   nA = 0
   do i=1,nO
-    k = count(iSymO(iOccIdx(1:i)) == iSymO(iOccIdx(i)))   ! rank within its irrep
+    k = count(iSymO(iOccIdx(1:i)) == iSymO(iOccIdx(i)),kind=iwp)   ! rank within its irrep
     if (k > nFro(iSymO(iOccIdx(i)))) then
       nA = nA+1
       iAct(nA) = i
@@ -832,7 +832,7 @@ subroutine F12_MP2F12_Energy(nFro,EF12,ESingles,FockDev)
     call F12_Syev(FC,EvC)
     call mma_allocate(FiA,nO,nC,label='FiA')
     ! FP(1:nO,nO+1:nP) through the leading dimension of FP (no copy)
-    call dgemm_('N','N',nO,nC,nC,One,FP(:,nO+1:nP),size(FP,1),FC,nC,Zero,FiA,nO)
+    call dgemm_('N','N',nO,nC,nC,One,FP(:,nO+1:nP),size(FP,1,kind=iwp),FC,nC,Zero,FiA,nO)
     do aa=1,nC
       do ii=1,nO
         ES = ES+Two*FiA(ii,aa)**2/(FP(ii,ii)-EvC(aa))

@@ -12,6 +12,7 @@
 subroutine ILASRT(ID,N,D,INFO)
 ! Variant of LAPACK's [SD]LASRT for sorting an integer array
 
+use BLAS_wrappers, only: lsame_, xerbla_
 use Definitions, only: iwp
 
 implicit none
@@ -22,15 +23,14 @@ integer(kind=iwp), intent(out) :: INFO
 !  =====================================================================
 integer(kind=iwp) :: D1, D2, D3, DIR, DMNMX, ENDD, I, J, STACK(2,32), START, STKPNT, TMP
 integer(kind=iwp), parameter :: slct = 20
-logical(kind=iwp), external :: LSAME
 
 ! Test the input parameters.
 
 INFO = 0
 DIR = -1
-if (LSAME(ID,'D')) then
+if (LSAME_(ID,'D')) then
   DIR = 0
-else if (LSAME(ID,'I')) then
+else if (LSAME_(ID,'I')) then
   DIR = 1
 end if
 if (DIR == -1) then
@@ -39,7 +39,7 @@ else if (N < 0) then
   INFO = -2
 end if
 if (INFO /= 0) then
-  call XERBLA('ILASRT',-INFO)
+  call XERBLA_('ILASRT',-INFO)
   return
 end if
 

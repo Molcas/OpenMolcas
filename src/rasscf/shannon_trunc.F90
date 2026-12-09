@@ -106,7 +106,7 @@ call mma_allocate(Ov,MxK,Label='TrOv')
 nWork = 3*MxK
 call mma_allocate(Work,nWork,Label='TrWork')
 
-do iN=1,size(TrN)
+do iN=1,size(TrN,kind=iwp)
   ! threshold on |c| that selects (at least) TrN(iN) CSFs
   if (TrN(iN) >= nConf) then
     lo = Zero
@@ -115,7 +115,7 @@ do iN=1,size(TrN)
     hi = cMax
     do iBis=1,100
       mid = Half*(lo+hi)
-      if (count(abs(V(1:nConf)) >= mid) >= TrN(iN)) then
+      if (count(abs(V(1:nConf)) >= mid,kind=iwp) >= TrN(iN)) then
         lo = mid
       else
         hi = mid
@@ -123,7 +123,7 @@ do iN=1,size(TrN)
       if (hi-lo <= ThrBis*cMax) exit
     end do
   end if
-  nK = count(abs(V(1:nConf)) >= lo)
+  nK = count(abs(V(1:nConf)) >= lo,kind=iwp)
   call mma_allocate(Idx,nK,Label='TrIdx')
   k = 0
   do i=1,nConf

@@ -179,7 +179,7 @@ do iSym=1,nSym
     nVRead = 0
     mUsed = 0
     call CWTime(C0,W0)
-    call Cho_X_VecRd(Wrk,size(Wrk),KK1,NumCho(iSym),iSym,nVRead,iRedC,mUsed)
+    call Cho_X_VecRd(Wrk,size(Wrk,kind=iwp),KK1,NumCho(iSym),iSym,nVRead,iRedC,mUsed)
     if (nVRead < 1) then
       irc = 2
       return ! exit
@@ -201,7 +201,7 @@ do iSym=1,nSym
         iRedC = iRed
       end if
       if (idRS2RS /= iRedC) then
-        call Cho_RS2RS(iRS2RS,size(iRS2RS),2,iLoc,iRedC,iSym)
+        call Cho_RS2RS(iRS2RS,size(iRS2RS,kind=iwp),2,iLoc,iRedC,iSym)
         idRS2RS = iRedC
       end if
       K = InfVec(KK,5,iSym)

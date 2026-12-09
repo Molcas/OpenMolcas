@@ -1059,7 +1059,7 @@ if (nInter-nLambda > 0) then
 
   StpMax_Save = StpMax
   StpLbl_Save = StpLbl
-  call mma_allocate(LblSave,size(Lbl),Label='LblSave')
+  call mma_allocate(LblSave,size(Lbl,kind=iwp),Label='LblSave')
   LblSave(:) = Lbl(:)
   GrdMax = Zero
   do i=1,nInter-nLambda

@@ -42,7 +42,8 @@ character(len=80) :: Label
 #endif
 
 BD(:) = Bcoor(:)-Dcoor(:)
-Fact = -1.0e-6_wp*Half/c_in_au**2
+! -1/(2 c**2), with the shielding in ppm
+Fact = -1.0e6_wp*Half/c_in_au**2
 
 #ifdef _DEBUGPRINT
 write(u6,*) ' In Util4 la,lb=',la,lb

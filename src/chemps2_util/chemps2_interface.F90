@@ -13,6 +13,9 @@
 !               2026, Vic Austen                                       *
 !***********************************************************************
 
+#include "compiler_features.h"
+#ifdef _ENABLE_CHEMPS2_DMRG_
+
 #include "intent.fh"
 
 !> CheMPS2 interface (CHEMPS2=ON): RASSCF control, densities, RDM files for CASPT2
@@ -1066,3 +1069,11 @@ subroutine molpro2psi(groupname,conversion)
 end subroutine molpro2psi
 
 end module CheMPS2_Interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(CheMPS2_Interface)
+
+#endif

@@ -52,7 +52,7 @@ if (IPRLEV == SILENT) return
 ! Define the paper width
 lPaper = 132
 
-left = (lPaper-len(line))/2
+left = (lPaper-len(line,kind=iwp))/2
 write(Fmt1,'(A,I3.3,A)') '(',left,'X,A)'
 write(Fmt2,'(A,I3.3,A)') '(',left,'X,'
 

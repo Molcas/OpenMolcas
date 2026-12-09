@@ -214,7 +214,7 @@ else if ((Method == 'CASSCFSA') .or. (Method == 'RASSCFSA') .or. ((Method == 'DM
   if (DefRoot) then
     if (mstate2(1:1) == '+') then
       mstate1 = mstate2
-      if (index(mstate2,',') /= 0) then
+      if (index(mstate2,',',kind=iwp) /= 0) then
         read(mstate2,'(1X,I7,1X,I7)') NACStates(1),NACStates(2)
         ForceNAC = .true.
       else
@@ -361,7 +361,7 @@ else if ((Method == 'MCPDFT') .or. (Method == 'MSPDFT')) then
   if (DefRoot) then
     if (mstate2(1:1) == '+') then
       mstate1 = mstate2
-      if (index(mstate2,',') /= 0) then
+      if (index(mstate2,',',kind=iwp) /= 0) then
         read(mstate2,'(1X,I7,1X,I7)') NACStates(1),NACStates(2)
         ForceNAC = .true.
       else

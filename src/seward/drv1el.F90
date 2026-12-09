@@ -75,7 +75,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: i, iB, iC, iCmp, iCnt, iCnttp, iComp, iDisk, iDMS, iEF, iLow, iMltpl, iNuc, iOpt, iRC, iTol, iWel, ix, iy, &
-                     iz, j, k, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
+                     iz, j, k, l, lOper, LuTmp, mCnt, mComp, mDMS, mMltpl, nB, nComp, nOrdOp
 real(kind=wp) :: Ccoor(3), dum(1), rHrmt
 logical(kind=iwp) :: lECP, lECPnp, lFAIEMP, lPP
 character(len=512) :: FName
@@ -364,15 +364,26 @@ do iDMS=1,mDMS
   nOrdOp = 2
   CCoor(:) = DMS_Centers(:,iDMS)
   call Allocate_Auxiliary()
-  ! Component (i,j) transforms as (r-C)_i (r-D)_j times the irreps of
-  ! the images of the shielding point C, D the gauge origin.
+  ! Component (iC,iD) is (r-G)_iC (r-O)_iD/|r-O|**3 for iC /= iD, and
+  ! the sum of (r-G)_k (r-O)_k/|r-O|**3 over k /= iC for iC == iD (see
+  ! Util4), with O = Ccoor the shielding point and G = Dxyz the gauge
+  ! origin. 1/|r-O|**3 also carries the irreps of the images of O.
 
   iComp = 0
   do i=1,3
     do j=1,3
       iComp = iComp+1
-      OperI(iComp) = MltLbl(iSymCrd(j,Dxyz),MltLbl(iSymCrd(i,Ccoor),iSymOrb(Ccoor)))
-      OperC(iComp) = ieor(iChCart(i),iChCart(j))
+      if (i == j) then
+        k = mod(i,3)+1
+        l = mod(k,3)+1
+        OperI(iComp) = ior(MltLbl(iSymCrd(k,Dxyz),MltLbl(iSymCrd(k,Ccoor),iSymOrb(Ccoor))), &
+                           MltLbl(iSymCrd(l,Dxyz),MltLbl(iSymCrd(l,Ccoor),iSymOrb(Ccoor))))
+        ! each term (r-G)_k (r-O)_k is even in x, y and z
+        OperC(iComp) = 0
+      else
+        OperI(iComp) = MltLbl(iSymCrd(i,Dxyz),MltLbl(iSymCrd(j,Ccoor),iSymOrb(Ccoor)))
+        OperC(iComp) = ieor(iChCart(i),iChCart(j))
+      end if
       CoorO(3*iComp-2:3*iComp) = Ccoor(:)
     end do
   end do

@@ -22,7 +22,7 @@ integer(kind=iwp) :: irc
 if (.not. allocated(iAtomShl)) then
   call mma_allocate(iAtomShl,nShell,Label='iAtomShl')
   irc = -1
-  call Cho_SetAtomShl(irc,iAtomShl,size(iAtomShl))
+  call Cho_SetAtomShl(irc,iAtomShl,size(iAtomShl,kind=iwp))
   if (irc /= 0) then
     write(u6,'(A,I4)') 'Cho_TestBookmark_1Cinit: Cho_SetAtomShl returned',irc
     call Cho_Quit('shell-to-atom init failed!',104)

@@ -168,8 +168,8 @@ end subroutine H0Spct_Keep_Block
 subroutine H0Spct_Keep_Free()
   ! Drop the kept case-H entries (after H0SPCT has printed them, or at the end of direct case H for a state).
 
-  if (allocated(KeepIdx)) call mma_deallocate(KeepIdx)
-  if (allocated(KeepVal)) call mma_deallocate(KeepVal)
+  call mma_deallocate(KeepIdx,safe='*')
+  call mma_deallocate(KeepVal,safe='*')
   nKeep(:,:) = 0
   nKeepOwn(:,:) = 0
   KeptH = .false.

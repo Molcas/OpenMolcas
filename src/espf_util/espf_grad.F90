@@ -66,23 +66,23 @@ if (Exists .and. DoTinker .and. (.not. isNAC)) then
   ITkQMMM = IsFreeUnit(15)
   call Molcas_Open(ITkQMMM,'QMMM')
   Line = ''
-  do while (index(Line,'TheEnd ') == 0)
+  do while (index(Line,'TheEnd ',kind=iwp) == 0)
     Line = Get_Ln(ITkQMMM)
-    if (index(Line,'NMM') /= 0) then
+    if (index(Line,'NMM',kind=iwp) /= 0) then
       call Get_I1(2,nAtMM)
-    else if (index(Line,'MMGradient') /= 0) then
+    else if (index(Line,'MMGradient',kind=iwp) /= 0) then
       call Get_I1(2,iAtom)
       call Get_F(3,FX,3)
       MMGrd(:,iAtom,2) = FX(1:3)*Angstrom/auTokcalmol
       Grad(:,iAtom) = Grad(:,iAtom)+MMGrd(:,iAtom,2)
-    else if (index(Line,'MMHDiag') /= 0) then
+    else if (index(Line,'MMHDiag',kind=iwp) /= 0) then
       lMMHess = .true.
       call Get_I1(2,iAtom)
       call Get_F(3,FX,3)
       do iXYZ=1,3
         HC(LHR(iXYZ,iAtom,iXYZ,iAtom)) = FX(iXYZ)*Angstrom**2/auTokcalmol
       end do
-    else if (index(Line,'MMHOff') /= 0) then
+    else if (index(Line,'MMHOff',kind=iwp) /= 0) then
       lMMHess = .true.
       call Get_I1(2,iAtom)
       call Get_I1(3,iXYZ)

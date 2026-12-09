@@ -79,13 +79,13 @@ nCoeff = nBas*nOrb
 call ReadRealRecord('SCF orbitals',nCoeff,Buffer)
 
 call mma_allocate(CAlpha,nBas,nOrb,Label='UMP2 CAlpha')
-CAlpha(:,:) = reshape(Buffer(1:nCoeff),shape(CAlpha))
+CAlpha(:,:) = reshape(Buffer(1:nCoeff),shape(CAlpha,kind=iwp))
 call mma_deallocate(Buffer)
 
 call ReadRealRecord('SCF orbitals_ab',nCoeff,Buffer)
 
 call mma_allocate(CBeta,nBas,nOrb,Label='UMP2 CBeta')
-CBeta(:,:) = reshape(Buffer(1:nCoeff),shape(CBeta))
+CBeta(:,:) = reshape(Buffer(1:nCoeff),shape(CBeta,kind=iwp))
 call mma_deallocate(Buffer)
 
 ! Orbital-energy records can similarly contain trailing entries.

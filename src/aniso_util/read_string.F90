@@ -38,7 +38,7 @@ read(LU,f,iostat=ierr) c
 write(u6,'(2A)') 'c =',trim(c)
 write(s,'(A)') trim(c)
 
-do i=1,len(trim(LINE))
+do i=1,len(trim(LINE),kind=iwp)
   read(LINE,'(A500)') c
   write(s,'(A)') trim(c)
   if (dbg) write(u6,*) 'read_string::   c =',trim(c)

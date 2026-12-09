@@ -220,7 +220,7 @@ if (IPRGLB >= INSANE) then
   write(u6,'("DEBUG> ",A,ES21.14)') 'SMAT EIGENVALUE NORM: ',FP
 end if
 
-NIN = count(EIG(:) >= THRSHS)
+NIN = count(EIG(:) >= THRSHS,kind=iwp)
 NINDEP(ISYM,ICASE) = NIN
 if (NIN == 0) then
   call mma_deallocate(SCA)

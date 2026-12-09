@@ -32,7 +32,7 @@ do iSym=1,nSym
   call Cho_Word2Byte(l_ChVBuf_Sym(iSym),8,xGb,Unt)
   write(Lupri,'(A,I2,A,I10,A,F8.2,A,A,A)') 'Dimension, sym.',iSym,': ',l_ChVBuf_Sym(iSym),' 8-byte words (',xGb,' ',Unt,')'
 end do
-call Cho_Word2Byte(size(ChVBuf),8,xGb,Unt)
-write(Lupri,'(/,A,I10,A,F8.2,A,A,A)') 'Total dimension  : ',size(ChVBuf),' 8-byte words (',xGb,' ',Unt,')'
+call Cho_Word2Byte(size(ChVBuf,kind=iwp),8,xGb,Unt)
+write(Lupri,'(/,A,I10,A,F8.2,A,A,A)') 'Total dimension  : ',size(ChVBuf,kind=iwp),' 8-byte words (',xGb,' ',Unt,')'
 
 end subroutine Cho_VecBuf_Print

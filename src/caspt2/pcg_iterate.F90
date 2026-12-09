@@ -53,7 +53,7 @@ IVECU = iVecC2
 ! Start: X = D^-1 R with R = -RHS (reduced system with Schur)
 if (Schur) then
   call TIMING(CPU0,CPU,TIO0,TIO)
-  call Schur_Setup(IVECT)
+  call Schur_Setup(IVECT,Lambda)
 else
   call PSCAVEC(-One,iRHS,iVecR)
   call PRESDIA(iVecR,iVecX,OVLAPS)

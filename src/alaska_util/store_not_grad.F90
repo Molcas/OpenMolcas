@@ -54,7 +54,7 @@ if (.not. Found) call Create_Grads(Filename,nRoots,nGrad)
 
 call DaName(LuGrad,Filename)
 iAd = 0
-call iDaFile(LuGrad,2,TOC,size(TOC),iAd)
+call iDaFile(LuGrad,2,TOC,size(TOC,kind=iwp),iAd)
 call iDaFile(LuGrad,2,Length,1,iAd)
 if (Length(1) /= nRoots) then
   call WarningMessage(2,'Bad number of roots in GRADS file')

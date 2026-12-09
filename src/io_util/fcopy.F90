@@ -44,7 +44,7 @@ interface
 end interface
 
 iErr = 0
-if ((len(NmIn) > 1024) .or. (len(NmUt) > 1024)) then
+if ((len(NmIn,kind=iwp) > 1024) .or. (len(NmUt,kind=iwp) > 1024)) then
   write(u6,*) 'Error in fcopy: long filenames'
   iErr = 1
   return

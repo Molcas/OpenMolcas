@@ -105,7 +105,7 @@ if (IfChol) then
 
       !! int2(tuvx) = (tu|vx)
       !! This can be computed without frozen orbitals
-      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+      call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
 
       LBRASM = 1
       do ISYI=1,NSYM

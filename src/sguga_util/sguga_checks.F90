@@ -1245,7 +1245,7 @@ subroutine SG_Test_EpqErs_Ref(iState,LSM,HPsi,HPsi_RAS,Epq_Only)
     do ISY=1,nSym
       do I=1,CIS(iState)%NCSF(ISY)
         call SG_CSF_StepVec(SGS(iState),CIS(iState),ISY,I,Steps(:,iCSF(ISY)+I))
-        nOpen = count((Steps(:,iCSF(ISY)+I) == 1) .or. (Steps(:,iCSF(ISY)+I) == 2))
+        nOpen = count((Steps(:,iCSF(ISY)+I) == 1) .or. (Steps(:,iCSF(ISY)+I) == 2),kind=iwp)
         nDetTot = nDetTot+2**min(nOpen,30)
       end do
     end do
@@ -1490,7 +1490,7 @@ subroutine SG_Test_EpqErs_Ref(iState,LSM,HPsi,HPsi_RAS,Epq_Only)
       return
     end if
     if ((OccJ(q) == 0) .or. (OccJ(p) == 2)) return
-    do t=1,size(OccJ)
+    do t=1,size(OccJ,kind=iwp)
       nI = OccJ(t)
       if (t == p) nI = nI+1
       if (t == q) nI = nI-1

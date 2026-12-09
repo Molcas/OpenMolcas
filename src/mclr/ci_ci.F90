@@ -25,7 +25,8 @@ integer(kind=iwp) :: i, n
 real(kind=wp) :: EC, rDum(1)
 integer(kind=iwp), parameter :: iState = 1
 
-call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FIMO,size(FIMO),Int2,size(Int2),rDum,1,ipCId,ips2,.true.)
+call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rDum,1, &
+                ipCId,ips2,.true.)
 call ipin(ipCId)
 call ipin(ipS2)
 n = ncsf(CI_Lib_Space(iState)%STSym)

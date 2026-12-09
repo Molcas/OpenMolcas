@@ -197,7 +197,8 @@ if ((iMethod == 2) .and. btest(ntpert(idisp),2)) call ABXpY(MOT,MOX,idsym)
 
 if (CI) then
 
-  call CiSigma(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),FIX,nDens,MOX,size(MOX),rdum,1,ipCI,ipst,.true.)
+  call CiSigma(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),FIX,nDens,MOX,size(MOX,kind=iwp),rdum,1,ipCI, &
+               ipst,.true.)
 
   call ipin(ipst)
   if (idsym == 1) then

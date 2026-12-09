@@ -64,7 +64,7 @@ real(kind=wp), allocatable :: HRRMtrx(:,:), Knew(:), Lnew(:), Pnew(:), Qnew(:), 
 if (k2_processed) return
 
 ReOrder = .false.
-if (index(ProgName,'scf') /= 0) then
+if (index(ProgName,'scf',kind=iwp) /= 0) then
   call Get_cArray('Relax Method',Method,8)
   ReOrder = Method == 'KS-DFT'
 end if
@@ -112,7 +112,7 @@ call mma_allocate(Qnew,S%m2Max*3,Label='Qnew')
 !                                                                      *
 if (allocated(Sew_Scr)) then
   Rls = .false.
-  MemMax = size(Sew_Scr)
+  MemMax = size(Sew_Scr,kind=iwp)
   !write(u6,*) 'Drvk2: Memory already allocated:',MemMax
 else
   Rls = .true.
@@ -240,8 +240,8 @@ do iS=1,mSkal
 
     call k2Loop(Coor,iDCRR,nDCRR,k2data(:,ik2),Shells(iShll)%Expn,iPrimi,Shells(jShll)%Expn,jPrimj, &
                 BraKet%xA(:),BraKet%xB(:),Shells(iShll)%pCff,nBasi,Shells(jShll)%pCff,nBasj,BraKet%Zeta(:),BraKet%ZInv(:), &
-                BraKet%KappaAB(:),BraKet%P(:,:),BraKet%IndZet(:),nZeta,ijInc,BraKet%Eta(:),AOInt,size(AOInt),nScree,mScree, &
-                ijCmp,DoFock,Scr,MemTmp,Knew,Lnew,Pnew,Qnew,S%m2Max,DoGrad,HrrMtrx,nHrrMtrx,nSD,iSD4)
+                BraKet%KappaAB(:),BraKet%P(:,:),BraKet%IndZet(:),nZeta,ijInc,BraKet%Eta(:),AOInt,size(AOInt,kind=iwp),nScree, &
+                mScree,ijCmp,DoFock,Scr,MemTmp,Knew,Lnew,Pnew,Qnew,S%m2Max,DoGrad,HrrMtrx,nHrrMtrx,nSD,iSD4)
 
     Indk2(2,ijS) = nDCRR
     mk2 = mk2+nDCRR

@@ -21,7 +21,7 @@ integer(kind=iwp) :: iAddress
 iAddress = 0
 IAD2M(:,:) = 0
 ! read the address list from the existing file
-call iDaFile(LUINTMZ_,2,IAD2M,size(IAD2M),iAddress)
+call iDaFile(LUINTMZ_,2,IAD2M,size(IAD2M,kind=iwp),iAddress)
 NSYMZ = NSYMZ_
 LUINTMZ = LUINTMZ_
 NORBZ(1:NSYMZ_) = NORBZ_(1:NSYMZ_)

@@ -48,7 +48,7 @@ real(kind=wp), parameter :: Hii_Max = One, Hii_Min = 0.05_wp
 !call RecPrt('yHx: FockMO',' ',FockMO,size(FockMO,1),size(FockMO,2))
 !call RecPrt('yHx: X',' ',X,1,size(X))
 
-nD = size(FockMO,2)
+nD = size(FockMO,2,kind=iwp)
 iOff_XY = 0
 do iD=1,nD
 
@@ -114,8 +114,8 @@ do iD=1,nD
   end do ! iSym
 end do ! iD
 #ifdef _DEBUGPRINT_
-call NrmClc(Y,size(Y),'yHx','Y(:)')
-call RecPrt('yHx: Y',' ',Y,1,size(Y))
+call NrmClc(Y,size(Y,kind=iwp),'yHx','Y(:)')
+call RecPrt('yHx: Y',' ',Y,1,size(Y,kind=iwp))
 #endif
 
 end subroutine yHx

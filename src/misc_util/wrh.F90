@@ -24,7 +24,7 @@ FRMT = '(4ES20.12)'
 !REWIND(LU)
 KCMO = 0
 NDIV = 4
-if (TITLE(1:1) /= '*') TITLE = '*'//TITLE(:len(TITLE)-1)
+if (TITLE(1:1) /= '*') TITLE = '*'//TITLE(:len(TITLE,kind=iwp)-1)
 if (locc /= 2) then
   do ISYM=1,NSYM
     do IORB=1,NORB(ISYM)

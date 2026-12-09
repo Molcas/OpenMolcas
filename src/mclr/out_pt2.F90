@@ -21,7 +21,6 @@ use input_mclr, only: iRoot, iTOC, nBas, nCSF, nDisp, nRoots, ntAsh, ntBtri, PT2
 use PCM_grad, only: DSCFAO, DSSAO, PCM_grad_D2v, PCMSCFAO, PCMSCFMO
 use rctfld_module, only: lRF
 use ISRotation, only: ISR_final2
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half, Quart
@@ -29,16 +28,16 @@ use Definitions, only: wp, iwp
 
 implicit none
 integer(kind=iwp), intent(in) :: iKapDisp(nDisp), iCiDisp(nDisp)
-integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij1, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, &
-                     iSym, j, jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl1, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, &
-                     nBuf, nDim, nDLMO, nG1, nG2, nLCMO, nNac, nPLMO, nTot1
+integer(kind=iwp) :: i, iA, iAA, iBas, iDisk, idum(7,8), ii, iikl, ij, ij2, ijkl, ijlk, iLen, iMax, iOff, ipCIP, iR, iS, iSym, j, &
+                     jA, jAA, jDisk, ji2, jikl, jilk, k, kl, kl2, klRow, l, lk2, LuDens, LuTmp, nBas_Tot, nBasI, nBuf, nDLMO, nG1, &
+                     nG2, nLCMO, nNac, nPLMO, nTot1
 real(kind=wp) :: DM(3), rdum(1), Val
 logical(kind=iwp) :: CI, Is_Roots_Set
 character(len=80) :: Note
 character(len=16) :: mstate
 character(len=8) :: Method
 real(kind=wp), allocatable :: CMON(:), Conn(:), D1(:), D_CI(:), D_K(:), DAO(:), DMs(:,:), DTmp(:), G1m(:), G1q(:), K1(:), K2(:), &
-                              OCCU(:), P1(:), P_CI(:), Temp(:), Tmp(:), tmpDe(:,:), tmpDeM(:,:), tmpP(:), tmpPM(:,:,:,:)
+                              OCCU(:), P1(:), P_CI(:), Temp(:), Tmp(:)
 integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit
 
@@ -89,88 +88,6 @@ if (CI) then
   ! Calculate the densities that correct the nonvariational CI stuff
 
   call CIDens_sa(.true.,ipCIp,ipCI,CI_Lib_Space(iState_CI)%STSym,CI_Lib_Space(iState_CI)%STSym,P_CI,D_CI) ! \bar{d} and \bar{D}
-
-  ! ====================================================================
-  if (doDMRG) then  ! yma
-    call dmrg_dim_change_mclr(LRras2,ntash,0)
-    call dmrg_dim_change_mclr(RGras2,ndim,0)
-
-    call mma_allocate(tmpDe,ndim,ndim,Label='TmpDe')
-    call mma_allocate(tmpP,nTri_Elem(ndim**2),Label='tmpP')
-    call mma_allocate(tmpDeM,ntash,ntash,Label='tmpDeM')
-    call mma_allocate(tmpPM,ntash,ntash,ntash,ntash,Label='tmpPM')
-    tmpDe(:,:) = Zero
-    tmpP(:) = Zero
-    tmpDeM(:,:) = Zero
-    tmpPM(:,:,:,:) = Zero
-
-    ij = 0
-    do i=1,ntash
-      do j=1,ntash
-        ij = ij+1
-        if (abs(D_CI(ij)) < 1.0e-12_wp) D_CI(ij) = Zero
-        tmpDeM(i,j) = D_CI(ij)
-      end do
-    end do
-
-    ij = 0
-    do i=1,ndim
-      do j=1,ndim
-        ij = ij+1
-        if ((i > ntash) .or. (j > ntash)) then
-          tmpDe(i,j) = Zero
-        else
-          tmpDe(i,j) = tmpDeM(i,j)
-        end if
-      end do
-    end do
-
-    do i=1,ntash
-      do j=1,ntash
-        do k=1,ntash
-          do l=1,ntash
-            ij1 = ntash*(i-1)+j
-            ij2 = ntash*(j-1)+i
-            kl1 = ntash*(k-1)+l
-            kl2 = ntash*(l-1)+k
-            if (ij1 >= kl1) then
-              if (abs(P_CI(itri(ij1,kl1))) < 1.0e-12_wp) P_CI(iTri(ij1,kl1)) = Zero
-              tmpPM(i,j,k,l) = P_CI(iTri(ij1,kl1))
-            end if
-          end do
-        end do
-      end do
-    end do
-
-    do i=1,ndim
-      do j=1,ndim
-        do k=1,ndim
-          do l=1,ndim
-            ij1 = ndim*(i-1)+j
-            ij2 = ndim*(j-1)+i
-            kl1 = ndim*(k-1)+l
-            kl2 = ndim*(l-1)+k
-            if (ij1 >= kl1) then
-              if ((i > ntash) .or. (j > ntash) .or. (k > ntash) .or. (l > ntash)) then
-                tmpP(iTri(ij1,kl1)) = Zero
-              else
-                tmpP(iTri(ij1,kl1)) = tmpPM(i,j,k,l)
-              end if
-            end if
-          end do
-        end do
-      end do
-    end do
-
-    D_CI(1:ndim**1) = pack(tmpDe(:,:),.true.)
-    P_CI(1:n2Dens) = tmpP(1:n2Dens)
-    call mma_deallocate(tmpDe)
-    call mma_deallocate(tmpDeM)
-    call mma_deallocate(tmpP)
-    call mma_deallocate(tmpPM)
-    call dmrg_dim_change_mclr(RGras2,ntash,0)
-  end if
-  ! ====================================================================
 
   ! Some administrative shit
 
@@ -337,11 +254,6 @@ do iS=1,nsym
 end do
 
 call Put_dArray('LCMO',DAO,nLCMO)
-
-if (doDMRG) then  ! yma
-  call dmrg_dim_change_mclr(RGras2,ntash,0)
-  nash(:) = RGras2(:)
-end if
 
 if (isNAC) then
   ng1 = nNAC
@@ -585,13 +497,6 @@ else
   !*********************************************************************
 end if
 call mma_deallocate(G1q)
-
-!----- debug -----
-
-if (doDMRG) then ! yma
-  call dmrg_dim_change_mclr(LRras2,ntash,0)
-  nash(:) = LRras2(:)
-end if
 
 ! Write the effective active one el density to disk in the same format as g1q
 

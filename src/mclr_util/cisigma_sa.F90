@@ -34,7 +34,6 @@ integer(kind=iwp) :: i, nC, nS
 #include "macros.fh"
 unused_var(Int2a)
 
-! yma: notice the nconf1 if DMRG
 if (nconf1 == 0) return
 
 nC = nCSF(iCSym)

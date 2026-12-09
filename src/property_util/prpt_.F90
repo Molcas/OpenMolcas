@@ -149,7 +149,7 @@ do i=0,99
   end do
   if (.not. NxtOpr) exit
 
-  call prop(short,label,C1,C1,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,i,ifallorb)
+  call prop(short,label,C1,C1,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,nComp,i,ifallorb)
 end do
 call mma_deallocate(Nuc,safe='*')
 call mma_deallocate(El,safe='*')
@@ -244,7 +244,7 @@ do iEF=0,2
     end do
     if (.not. NxtOpr) exit
 
-    call Prop(short,label,C1,C1,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,iEF,ifallorb)
+    call Prop(short,label,C1,C1,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,nComp,iEF,ifallorb)
     ! add the components to the sums, and update the total number of centers
     do iComp=1,nComp
       do iS=1,nS
@@ -333,7 +333,7 @@ do i=1,maxCen
   end do
   if (.not. NxtOpr) exit
 
-  call Prop(short,label,C1,C1,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,0,ifallorb)
+  call Prop(short,label,C1,C1,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,nComp,0,ifallorb)
   ! add the components to the sums, and update the total number of centers
   do iComp=1,nComp
     do iS=1,nS
@@ -413,7 +413,7 @@ do j=1,maxGG
     end do
     if (.not. NxtOpr) exit
 
-    call prop(short,label,C1,C2,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,lpole,ifallorb)
+    call prop(short,label,C1,C2,nirrep,mBas,nS*mDim,Occ,Thrs,El,Nuc,nComp,lpole,ifallorb)
     jRC = 1
   end do
   if (jRC == 0) exit

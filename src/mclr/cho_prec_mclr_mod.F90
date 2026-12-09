@@ -143,8 +143,8 @@ subroutine CHO_Prec_MCLR(CMO,nCMO,nIsh,nAsh,nOrb,LuChoInt)
     end if
 
     ! append the slices of the records
-    if (size(Ext(1)%Res) > 0) call DDAFILE(LuChoInt(1),1,Ext(1)%Res,size(Ext(1)%Res),iAdr(1))
-    if (size(Ext(2)%Res) > 0) call DDAFILE(LuChoInt(2),1,Ext(2)%Res,size(Ext(2)%Res),iAdr(2))
+    if (size(Ext(1)%Res,kind=iwp) > 0) call DDAFILE(LuChoInt(1),1,Ext(1)%Res,size(Ext(1)%Res,kind=iwp),iAdr(1))
+    if (size(Ext(2)%Res,kind=iwp) > 0) call DDAFILE(LuChoInt(2),1,Ext(2)%Res,size(Ext(2)%Res,kind=iwp),iAdr(2))
 
     call mma_deallocate(Res2)
     call mma_deallocate(Res1)

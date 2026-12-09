@@ -480,10 +480,10 @@ if (tPrepStochCASPT2 .or. tNonDiagStochPT2) then
     call mh5_close_dset(dset_id)
     call mma_deallocate(vecs)
   end if
-  dset_id = mh5_create_dset_int(file_id,'ACT_FOCK_INDEX',2,[2,size(vals)])
+  dset_id = mh5_create_dset_int(file_id,'ACT_FOCK_INDEX',2,[2,size(vals,kind=iwp)])
   call mh5_put_dset(dset_id,indices)
   call mh5_close_dset(dset_id)
-  dset_id = mh5_create_dset_real(file_id,'ACT_FOCK_VALUES',1,[size(vals)])
+  dset_id = mh5_create_dset_real(file_id,'ACT_FOCK_VALUES',1,[size(vals,kind=iwp)])
   call mh5_put_dset(dset_id,vals)
   call mh5_close_dset(dset_id)
   call mma_deallocate(indices)

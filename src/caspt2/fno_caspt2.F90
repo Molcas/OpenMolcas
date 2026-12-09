@@ -72,7 +72,7 @@ call Get_darray('RASSCF OrbE',OrbE(:,1),nOrb)
 iAoff = 0
 do iSym=1,nSym
   ipOrbE = iAoff+nFro(iSym)+nIsh(iSym)
-  nAct(iSym) = count(OrbE(ipOrbE+1:ipOrbE+nAsh(iSym),1) < Zero)
+  nAct(iSym) = count(OrbE(ipOrbE+1:ipOrbE+nAsh(iSym),1) < Zero,kind=iwp)
   iAoff = iAoff+nBas(iSym)
 end do
 

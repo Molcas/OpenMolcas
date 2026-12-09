@@ -25,8 +25,8 @@ use Definitions, only: iwp, BLASInt, BLASR4, BLASR8
 implicit none
 private
 
-public :: dasum_, daxpy_, dcopy_, ddot_, dgemm_, dgemm_cpu_, dgemv_, dger_, dnrm2_, drot_, dscal_, dspmv_, dswap_, dsyrk_, &
-          dznrm2_, idamax_, scopy_, zcopy_, zdscal_, zgemm_
+public :: dasum_, daxpy_, dcopy_, ddot_, dgemm_, dgemm_cpu_, dgemv_, dger_, dnrm2_, drot_, dscal_, dspmv_, dspr_, dspr2_, dswap_, &
+          dsymv_, dsyrk_, dtpmv_, dtrmv_, dznrm2_, idamax_, lsame_, scopy_, xerbla_, zcopy_, zdscal_, zgemm_
 
 #include "intent.fh"
 
@@ -377,6 +377,37 @@ subroutine dspmv_(uplo,n_,alpha,ap,x,incx_,beta,y,incy_)
 # endif
 end subroutine dspmv_
 
+subroutine dspr_(uplo,n_,alpha,x,incx_,ap)
+  character, intent(in) :: uplo
+  integer(kind=iwp), intent(in) :: n_, incx_
+  real(kind=BLASR8), intent(in) :: alpha, x(*)
+  real(kind=BLASR8), intent(inout) :: ap(*)
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: incx, n
+  n = int(n_,kind=BLASInt)
+  incx = int(incx_,kind=BLASInt)
+  call dspr(uplo,n,alpha,x,incx,ap)
+# else
+  call dspr(uplo,n_,alpha,x,incx_,ap)
+# endif
+end subroutine dspr_
+
+subroutine dspr2_(uplo,n_,alpha,x,incx_,y,incy_,ap)
+  character, intent(in) :: uplo
+  integer(kind=iwp), intent(in) :: n_, incx_, incy_
+  real(kind=BLASR8), intent(in) :: alpha, x(*), y(*)
+  real(kind=BLASR8), intent(inout) :: ap(*)
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: incx, incy, n
+  n = int(n_,kind=BLASInt)
+  incx = int(incx_,kind=BLASInt)
+  incy = int(incy_,kind=BLASInt)
+  call dspr2(uplo,n,alpha,x,incx,y,incy,ap)
+# else
+  call dspr2(uplo,n_,alpha,x,incx_,y,incy_,ap)
+# endif
+end subroutine dspr2_
+
 subroutine dswap_(n_,dx,incx_,dy,incy_)
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR8), intent(inout) :: dx(*), dy(*)
@@ -409,6 +440,54 @@ subroutine dsyrk_(uplo,trans,n_,k_,alpha,a,lda_,beta,c,ldc_)
 # endif
 end subroutine dsyrk_
 
+subroutine dsymv_(uplo,n_,alpha,a,lda_,x,incx_,beta,y,incy_)
+  character, intent(in) :: uplo
+  integer(kind=iwp), intent(in) :: n_, lda_, incx_, incy_
+  real(kind=BLASR8), intent(in) :: alpha, a(lda_,*), x(*), beta
+  real(kind=BLASR8), intent(inout) :: y(*)
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: incx, incy, lda, n
+  n = int(n_,kind=BLASInt)
+  lda = int(lda_,kind=BLASInt)
+  incx = int(incx_,kind=BLASInt)
+  incy = int(incy_,kind=BLASInt)
+  call dsymv(uplo,n,alpha,a,lda,x,incx,beta,y,incy)
+# else
+  call dsymv(uplo,n_,alpha,a,lda_,x,incx_,beta,y,incy_)
+# endif
+end subroutine dsymv_
+
+subroutine dtpmv_(uplo,trans,diag,n_,ap,x,incx_)
+  character, intent(in) :: uplo, trans, diag
+  integer(kind=iwp), intent(in) :: n_, incx_
+  real(kind=BLASR8), intent(in) :: ap(*)
+  real(kind=BLASR8), intent(inout) :: x(*)
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: incx, n
+  n = int(n_,kind=BLASInt)
+  incx = int(incx_,kind=BLASInt)
+  call dtpmv(uplo,trans,diag,n,ap,x,incx)
+# else
+  call dtpmv(uplo,trans,diag,n_,ap,x,incx_)
+# endif
+end subroutine dtpmv_
+
+subroutine dtrmv_(uplo,trans,diag,n_,a,lda_,x,incx_)
+  character, intent(in) :: uplo, trans, diag
+  integer(kind=iwp), intent(in) :: n_, lda_, incx_
+  real(kind=BLASR8), intent(in) :: a(lda_,*)
+  real(kind=BLASR8), intent(inout) :: x(*)
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: incx, lda, n
+  n = int(n_,kind=BLASInt)
+  lda = int(lda_,kind=BLASInt)
+  incx = int(incx_,kind=BLASInt)
+  call dtrmv(uplo,trans,diag,n,a,lda,x,incx)
+# else
+  call dtrmv(uplo,trans,diag,n_,a,lda_,x,incx_)
+# endif
+end subroutine dtrmv_
+
 function dznrm2_(n_,x,incx_)
   real(kind=BLASR8) :: dznrm2_
   integer(kind=iwp), intent(in) :: n_, incx_
@@ -439,6 +518,13 @@ function idamax_(n_,dx,incx_)
 # endif
 end function idamax_
 
+function lsame_(ca,cb)
+  logical(kind=iwp) :: lsame_
+  character, intent(in) :: ca, cb
+  logical(kind=BLASInt), external :: lsame
+  lsame_ = logical(lsame(ca,cb),kind=iwp)
+end function lsame_
+
 subroutine scopy_(n_,sx,incx_,sy,incy_)
   integer(kind=iwp), intent(in) :: n_, incx_, incy_
   real(kind=BLASR4), intent(in) :: sx(*)
@@ -453,6 +539,18 @@ subroutine scopy_(n_,sx,incx_,sy,incy_)
   call scopy(n_,sx,incx_,sy,incy_)
 # endif
 end subroutine scopy_
+
+subroutine xerbla_(srname,info_)
+  character(len=*), intent(in) :: srname
+  integer(kind=iwp), intent(in) :: info_
+# ifdef MOLCAS_TO_BLAS_INT
+  integer(kind=BLASInt) :: info
+  info = int(info_,kind=BLASInt)
+  call xerbla(srname,info)
+# else
+  call xerbla(srname,info_)
+# endif
+end subroutine xerbla_
 
 subroutine zcopy_(n_,dx,incx_,dy,incy_)
   integer(kind=iwp), intent(in) :: n_, incx_, incy_

@@ -41,8 +41,8 @@ do
   SimbA = Line(1:2)
   if (SimbA(2:2) == '.') SimbA(2:2) = ' '
   do i=1,MaxAtomNum
-    if ((SimbA(1:1) <= 'z') .and. (SimbA(1:1) >= 'a')) SimbA(1:1) = char(ichar(SimbA(1:1))-32)
-    if ((SimbA(2:2) <= 'Z') .and. (SimbA(2:2) >= 'A')) SimbA(2:2) = char(ichar(SimbA(2:2))+32)
+    if ((SimbA(1:1) <= 'z') .and. (SimbA(1:1) >= 'a')) SimbA(1:1) = char(ichar(SimbA(1:1),kind=iwp)-32)
+    if ((SimbA(2:2) <= 'Z') .and. (SimbA(2:2) >= 'A')) SimbA(2:2) = char(ichar(SimbA(2:2),kind=iwp)+32)
 
     if ((SimbA == adjustl(PTab(i))) .and. (iglobal == 0)) then
       Base(i) = Line

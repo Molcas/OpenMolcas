@@ -296,7 +296,7 @@ subroutine SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,Diag)
   call mma_allocate(Occ,nL,Label='Avg_Occ')
   do k=1,Cnf%nCnf
     call SG_Cnf_Occ(Cnf,k,Occ)
-    nO = count(Occ(1:nL) == 1)
+    nO = count(Occ(1:nL) == 1,kind=iwp)
     na = (nO+SGS(iState)%iSpin-1)/2
     nb = (nO-SGS(iState)%iSpin+1)/2
     PSame = Zero

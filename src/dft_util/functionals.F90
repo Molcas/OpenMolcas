@@ -277,7 +277,7 @@ subroutine check_supported(Label,flags)
   integer(kind=iwp) :: lev, lt, maxlev
 
   maxlev = 0
-  lt = len_trim(Label)
+  lt = len_trim(Label,kind=iwp)
 
   if ((iand(flags,XC_FLAGS_HYB_CAM) > 0) .or. (iand(flags,XC_FLAGS_HYB_CAMY) > 0) .or. (iand(flags,XC_FLAGS_HYB_LC) > 0) .or. &
       (iand(flags,XC_FLAGS_HYB_LCY) > 0)) then

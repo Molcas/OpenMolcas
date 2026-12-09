@@ -69,25 +69,25 @@ end do
 mem_local = 0
 ! Zeeman exchange energy spectrum
 call mma_allocate(W,nM,'W')
-mem_local = mem_local+size(W)*RtoB
+mem_local = mem_local+size(W,kind=iwp)*RtoB
 
 call mma_allocate(dX,AngPoints,'dX')
 call mma_allocate(dY,AngPoints,'dY')
 call mma_allocate(dZ,AngPoints,'dZ')
-mem_local = mem_local+size(dX)*RtoB
-mem_local = mem_local+size(dY)*RtoB
-mem_local = mem_local+size(dZ)*RtoB
+mem_local = mem_local+size(dX,kind=iwp)*RtoB
+mem_local = mem_local+size(dY,kind=iwp)*RtoB
+mem_local = mem_local+size(dZ,kind=iwp)*RtoB
 
 call mma_allocate(Ang,AngPoints,'Ang')
-mem_local = mem_local+size(Ang)*RtoB
+mem_local = mem_local+size(Ang,kind=iwp)*RtoB
 
 call mma_allocate(ty,AngPoints,'ty')
-mem_local = mem_local+size(ty)*RtoB
+mem_local = mem_local+size(ty,kind=iwp)*RtoB
 
 call mma_allocate(M,3,nss,nss,'Mrot')
 call mma_allocate(S,3,nss,nss,'Srot')
-mem_local = mem_local+size(M)*CtoB
-mem_local = mem_local+size(S)*CtoB
+mem_local = mem_local+size(M,kind=iwp)*CtoB
+mem_local = mem_local+size(S,kind=iwp)*CtoB
 
 if (dbg) then
   write(u6,*) 'TORQ:  memory allocated (local):'

@@ -40,7 +40,7 @@ subroutine insertion_sort_wrt_RHS(arr)
   integer(kind=iwp) :: i, j
   type(T_pair_single) :: tmp
 
-  iloop: do i=1,size(arr)
+  iloop: do i=1,size(arr,kind=iwp)
     tmp = arr(i)
     do j=(i-1),1,-1
       if (arr(j)%paras%RHS_id > tmp%paras%RHS_id) then
@@ -100,7 +100,7 @@ recursive subroutine fmm_quicksort_wrt_RHS(arr)
   integer(kind=iwp) :: i, j, left, pivot, right
 
   left = 1
-  right = size(arr)
+  right = size(arr,kind=iwp)
 
   if (left+quicksort_CUTOFF > right) then
     ! array too small for Quicksort to be efficient, so don't use it
@@ -152,7 +152,7 @@ subroutine insertion_sort_wrt_vector(arr,xyz)
   integer(kind=iwp) :: i, j
   type(T_pair_single) :: tmp
 
-  iloop: do i=1,size(arr)
+  iloop: do i=1,size(arr,kind=iwp)
     tmp = arr(i)
     do j=(i-1),1,-1
       if (arr(j)%r_ab(xyz) > tmp%r_ab(xyz)) then
@@ -216,7 +216,7 @@ recursive subroutine fmm_quicksort_wrt_vector(arr,xyz)
   real(kind=wp) :: pivot
 
   left = 1
-  right = size(arr)
+  right = size(arr,kind=iwp)
 
   if (left+quicksort_CUTOFF > right) then
     ! array too small for Quicksort to be efficient, so don't use it
@@ -267,7 +267,7 @@ subroutine insertion_sort_wrt_ratio(arr)
   integer(kind=iwp) :: i, j
   type(T_pair_single) :: tmp
 
-  iloop: do i=1,size(arr)
+  iloop: do i=1,size(arr,kind=iwp)
     tmp = arr(i)
     do j=(i-1),1,-1
       if (arr(j)%paras%ratio > tmp%paras%ratio) then
@@ -330,7 +330,7 @@ recursive subroutine fmm_quicksort_wrt_ratio(arr)
   real(kind=wp) :: pivot
 
   left = 1
-  right = size(arr)
+  right = size(arr,kind=iwp)
 
   if (left+quicksort_CUTOFF > right) then
     ! array too small for Quicksort to be efficient, so don't use it

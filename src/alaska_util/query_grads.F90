@@ -47,7 +47,7 @@ Exists = .true.
 LuGrad = 20
 call DaName(LuGrad,Filename)
 iAd = 0
-call iDaFile(LuGrad,2,TOC,size(TOC),iAd)
+call iDaFile(LuGrad,2,TOC,size(TOC,kind=iwp),iAd)
 call iDaFile(LuGrad,2,iDum,1,iAd)
 nRoots = iDum(1)
 call iDaFile(LuGrad,2,iDum,1,iAd)

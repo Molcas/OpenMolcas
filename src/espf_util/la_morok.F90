@@ -77,9 +77,9 @@ if (Exists) then
   ITkQMMM = IsFreeUnit(25)
   call Molcas_Open(ITkQMMM,'QMMM')
   Line = ''
-  do while (index(Line,'TheEnd ') == 0)
+  do while (index(Line,'TheEnd ',kind=iwp) == 0)
     Line = Get_Ln(ITkQMMM)
-    if (index(Line,'LAH') /= 0) then
+    if (index(Line,'LAH',kind=iwp) /= 0) then
       call Get_I1(2,iLA)
       call Get_I1(3,iMM)
       call Get_I1(4,iQM)

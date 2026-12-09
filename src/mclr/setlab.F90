@@ -20,7 +20,7 @@ character(len=*), intent(out) :: Label
 integer(kind=iwp), intent(in) :: j
 integer(kind=iwp) :: i
 
-do i=1,len(label)
+do i=1,len(label,kind=iwp)
   if (label(i:i) == ' ') then
     write(Label(i:i),'(I1)') j
     exit

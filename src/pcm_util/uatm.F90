@@ -43,7 +43,7 @@ real(kind=wp), external :: AtNear, HybNew
 ! The number of explicitly parametrized atoms is NUAH and their atomic
 ! numbers are in NOKUAH
 
-NUAH = size(NOKUAH)
+NUAH = size(NOKUAH,kind=iwp)
 
 ! find bonds
 

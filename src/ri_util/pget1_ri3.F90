@@ -138,7 +138,7 @@ if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. (.not. lP
 
   ! Pointers to the full list of the X_mu,i elements.
 
-  lda = size(CMOi(1)%SB(1)%A2,1)
+  lda = size(CMOi(1)%SB(1)%A2,1,kind=iwp)
   ik = 1+lda*(kSO-1)
   il = 1+lda*(lSO-1)
   Xki(1:) => CMOi(1)%SB(1)%A1(ik:)
@@ -259,7 +259,7 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. (.no
   do iSO=1,2
     if (nIJR(kSym,lSym,iSO) /= 0) then
 
-      lda = size(CMOi(iSO)%SB(1)%A2,1)
+      lda = size(CMOi(iSO)%SB(1)%A2,1,kind=iwp)
       ik = 1+lda*(kSO-1)
       il = 1+lda*(lSO-1)
       Xki2(iSO)%A(1:) => CMOi(iSO)%SB(1)%A1(ik:)
@@ -389,7 +389,7 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. lPSO
 
   ! Pointers to the full list of the X_mu,i elements.
 
-  lda = size(CMOi(1)%SB(1)%A2,1)
+  lda = size(CMOi(1)%SB(1)%A2,1,kind=iwp)
   ik = 1+lda*(kSO-1)
   il = 1+lda*(lSO-1)
   Xki(1:) => CMOi(1)%SB(1)%A1(ik:)
@@ -475,7 +475,7 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt /= 2) .and. lPSO
           do i3=1,iCmp(3)
             kSO = iAOtSO(iAO(3)+i3,kOp(3))+iAOst(3)
             iThpkl = jAOj+(i3-1)*kBas*jBas+(lAOl+(i4-1)*lBas)*nKBas*jBas+1
-            lda = size(AOrb(1)%SB(1)%A2,1)
+            lda = size(AOrb(1)%SB(1)%A2,1,kind=iwp)
             ik = 1+lda*(kSO-1)
             call dGeMV_('T',nAct(kSym-1),kBas,One,AOrb(1)%SB(1)%A1(ik:),nAct(kSym-1),Cilk,1,Zero,Thpkl(iThpkl),jBas)
           end do
@@ -551,8 +551,8 @@ else if ((ExFac_ /= Zero) .and. (iMP2prpt /= 2) .and. lPSO .and. lSA) then
       iMOleft = iSO
       iMOright = iSO+2
 
-      lda1 = size(CMOi(iSO)%SB(1)%A2,1)
-      lda2 = size(CMOi(iSO+2)%SB(1)%A2,1)
+      lda1 = size(CMOi(iSO)%SB(1)%A2,1,kind=iwp)
+      lda2 = size(CMOi(iSO+2)%SB(1)%A2,1,kind=iwp)
       ik1 = 1+lda1*(kSO-1)
       ik2 = 1+lda2*(kSO-1)
       il1 = 1+lda1*(lSO-1)
@@ -717,7 +717,7 @@ else if ((ExFac_ /= Zero) .and. (iMP2prpt /= 2) .and. lPSO .and. lSA) then
             do i3=1,iCmp(3)
               kSO = iAOtSO(iAO(3)+i3,kOp(3))+iAOst(3)
               iThpkl = jAOj+(i3-1)*kBas*jBas+(lAOl+(i4-1)*lBas)*nKBas*jBas+1
-              lda = size(AOrb(iMO2)%SB(1)%A2,1)
+              lda = size(AOrb(iMO2)%SB(1)%A2,1,kind=iwp)
               ik = 1+lda*(kSO-1)
               call dGeMV_('T',nAct(kSym-1),kBas,fact,AOrb(iMO2)%SB(1)%A1(ik:),nAct(kSym-1),Cilk,1,One,Thpkl(iThpkl),jBas)
             end do
@@ -792,7 +792,7 @@ else if ((ExFac_ /= Zero) .and. (NumOrb(1) > 0) .and. (iMP2prpt == 2)) then
   kSO = iAOtSO(iAO(3)+1,kOp(3))+iAOst(3)
   lSO = iAOtSO(iAO(4)+1,kOp(4))+iAOst(4)
 
-  lda = size(CMOi(1)%SB(1)%A2,1)
+  lda = size(CMOi(1)%SB(1)%A2,1,kind=iwp)
   ik = 1+lda*(kSO-1)
   il = 1+lda*(lSO-1)
   Xki(1:) => CMOi(1)%SB(1)%A1(ik:)

@@ -610,7 +610,7 @@ Below is a list of keywords that should cover the needs of most users.
   * :kword:`NoLK`
     Available only within :kword:`ChoInput`. Deactivates the "Local Exchange" (LK) screening algorithm :cite:`Aquilante:07a` in computing
     the Fock matrix. The loss of speed compared to the default algorithm can be substantial, especially for electron-rich systems.
-    Default is to use LK.
+    Default is to use LK. :kword:`NoLK` is the same as :kword:`ALGOrithm` = 3.
 
     .. xmldoc:: <GROUP MODULE="SCF" NAME="CHOINPUT" APPEAR="Cholesky input section" KIND="BLOCK" LEVEL="ADVANCED">
                 %%Keyword: Choinput <advanced>
@@ -621,11 +621,46 @@ Below is a list of keywords that should cover the needs of most users.
     .. xmldoc:: <KEYWORD MODULE="SCF" NAME="NOLK" APPEAR="Turn off LK screening" LEVEL="ADVANCED" KIND="SINGLE">
                 %%Keyword: NoLK <advanced>
                 <HELP>
-                Deactivates LK screening. Available only within ChoInput.
+                Deactivates LK screening (same as Algorithm = 3). Available only within ChoInput.
                 </HELP>
                 </KEYWORD>
 
-    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="LOCK" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
+  * :kword:`LocK`
+    Available only within :kword:`ChoInput`. Activates the LK screening algorithm :cite:`Aquilante:07a`, the default.
+    :kword:`LocK` (or :kword:`LK`) is the same as :kword:`ALGOrithm` = 4; it can be used to make the choice explicit.
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="LOCK" APPEAR="Use LK screening" LEVEL="ADVANCED" KIND="SINGLE" ALSO="LK">
+                %%Keyword: LocK <advanced>
+                <HELP>
+                Activates LK screening, the default (same as Algorithm = 4). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+  * :kword:`ALGOrithm`
+    Available only within :kword:`ChoInput`. Selects how the Coulomb and exchange contributions to the Fock matrix
+    are computed from the Cholesky (or RI) vectors; the integer is given on the next line. Default is 4.
+
+    * 0: the two-electron integrals are regenerated from the Cholesky vectors (reordered on disk) and used
+      as conventional integrals. Very slow, for debugging only.
+    * 1: Coulomb and exchange are computed from the Cholesky vectors and the density matrix. Slow, for debugging only.
+    * 2: as 1, but the exchange is computed from MO-transformed Cholesky vectors.
+    * 3: as 2, with the MO transformation done in reduced sets. This is the algorithm without LK screening (:kword:`NoLK`).
+    * 4: the "Local Exchange" (LK) algorithm :cite:`Aquilante:07a` for the exchange (:kword:`LocK`, the default).
+
+    With 0 and 1 the density matrix is not decomposed (as with :kword:`NODEcomposition`); with 2--4 the actual AO density
+    is used instead of density differences. Any other value stops the calculation.
+    If :kword:`ALGOrithm`, :kword:`NoLK` and :kword:`LocK` are combined, the last one given applies.
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="ALGORITHM" APPEAR="Cholesky algorithm" LEVEL="ADVANCED" KIND="CHOICE" LIST="0: integrals regenerated (debug),1: density-based (debug),2: MO-based exchange,3: MO-based exchange in reduced sets (NoLK),4: LK exchange" DEFAULT_VALUE="4">
+                %%Keyword: Algorithm <advanced>
+                <HELP>
+                Cholesky algorithm for the Fock matrix (default 4). 0: integrals regenerated from the
+                Cholesky vectors (debugging only, very slow); 1: Coulomb and exchange from the Cholesky
+                vectors and the density (debugging only, slow); 2: exchange from MO-transformed vectors;
+                3: as 2 with the MO transformation in reduced sets (same as NoLK); 4: LK exchange (same as LocK).
+                Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
 
   * :kword:`DMPK`
     Available only within :kword:`ChoInput`. Modifies the thresholds used in the LK screening.
@@ -660,19 +695,89 @@ Below is a list of keywords that should cover the needs of most users.
                 </HELP>
                 </KEYWORD>
 
-    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="ALGORITHM" LEVEL="UNDOCUMENTED" KIND="INT" />
+  * :kword:`REORder`
+    Available only within :kword:`ChoInput`. The Cholesky vectors are reordered on disk once, before the first
+    Fock matrix build, and :kword:`ALGOrithm` = 1 and 2 read the reordered vectors. Default is to reorder them on the fly.
+    :kword:`ALGOrithm` = 0 always uses reordered vectors.
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="REORDER" APPEAR="Reorder Cholesky vectors on disk" LEVEL="ADVANCED" KIND="SINGLE">
+                %%Keyword: Reorder <advanced>
+                <HELP>
+                Reorder the Cholesky vectors on disk (used by Algorithm = 1 and 2). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+  * :kword:`DCHK`
+    Available only within :kword:`ChoInput`. With :kword:`ALGOrithm` = 2, checks in every Fock matrix build that the
+    orbitals used for the exchange reproduce the density matrix, and prints the result for each symmetry.
+    For debugging. Default is no check.
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="DCHK" APPEAR="Density check" LEVEL="ADVANCED" KIND="SINGLE">
+                %%Keyword: DChk <advanced>
+                <HELP>
+                Check that the orbitals used for the exchange reproduce the density matrix (Algorithm = 2,
+                debugging). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+  * :kword:`SCRN`
+    Available only within :kword:`ChoInput`. With LK screening, the screening is redone after every :math:`n` reduced sets
+    of Cholesky vectors, with :math:`n` the integer on the next line. Default is 10. If :math:`n` is zero or negative,
+    the screening is not redone and the diagonals used for it are not updated (see :kword:`UPDAte`).
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="SCRN" APPEAR="LK screening interval" LEVEL="ADVANCED" KIND="INT" DEFAULT_VALUE="10" EXCLUSIVE="NOLK">
+                %%Keyword: Scrn <advanced>
+                <HELP>
+                LK screening interval, in reduced sets of Cholesky vectors (default 10). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+  * :kword:`UPDAte`
+    Available only within :kword:`ChoInput`. With LK screening, the integral diagonals used for the screening are
+    updated during the Fock matrix build, by subtracting the contributions of the vectors already used. This is the
+    default, so the keyword does not change anything.
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="UPDATE" APPEAR="Update LK diagonals" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="NOLK">
+                %%Keyword: Update <advanced>
+                <HELP>
+                Update the screening diagonals during the LK Fock build (the default). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
+
+  * :kword:`ESTImate`
+    Available only within :kword:`ChoInput`. With LK screening, the integral diagonals used for the exchange
+    screening are estimated from the Cholesky vectors of the current reduced set, and the screening thresholds are
+    divided by the number of reduced sets. Default is to use the exact diagonals.
+
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="ESTIMATE" APPEAR="Estimate LK diagonals" LEVEL="ADVANCED" KIND="SINGLE" EXCLUSIVE="NOLK">
+                %%Keyword: Estimate <advanced>
+                <HELP>
+                Estimate the LK screening diagonals from the current Cholesky vectors. Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
 
   * :kword:`TIME`
-    Activates printing of the timings of each task of the Fock matrix build.
+    Available only within :kword:`ChoInput`. Activates printing of the timings of each task of the Fock matrix build.
     Default is to not show these timings.
 
-    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="TIME" LEVEL="UNDOCUMENTED" KIND="SINGLE" />
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="TIME" APPEAR="Fock build timings" LEVEL="ADVANCED" KIND="SINGLE">
+                %%Keyword: Time <advanced>
+                <HELP>
+                Print the timings of the Fock matrix build. Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
 
   * :kword:`MEMFraction`
-    Set the fraction of memory to use as global Cholesky vector buffer.
-    Default: for serial runs 0.0d0; for parallel runs 0.3d0.
+    Available only within :kword:`ChoInput`. Set the fraction of memory to use as global Cholesky vector buffer.
+    Default: 0.3d0 in a parallel (MPI) installation, 0.5d0 otherwise.
 
-    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="REOR" KIND="SINGLE" LEVEL="UNDOCUMENTED" />
+    .. xmldoc:: <KEYWORD MODULE="SCF" NAME="MEMFRACTION" APPEAR="Cholesky vector buffer fraction" LEVEL="ADVANCED" KIND="REAL">
+                %%Keyword: MemFraction <advanced>
+                <HELP>
+                Fraction of memory used as global Cholesky vector buffer (0.3 in a parallel installation,
+                0.5 otherwise). Available only within ChoInput.
+                </HELP>
+                </KEYWORD>
 
     .. xmldoc:: </GROUP>
 

@@ -22,10 +22,7 @@ use CI_Lib_Info, only: CI_Lib_Space
 use ipPage, only: ipclose, ipget, ipin, ipnout, ipout, opout, W
 use MCLR_Data, only: ipCI, ipDia, IRLXROOT, ISMECIMSPD, ISNAC, LuQDat, LuTemp, NACSTATES, nConf1, nDens, nDensC, OVERRIDE, &
                      ResQaaLag2
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRS2
 use input_mclr, only: Debug, Eps, Fail, iAddressQDat, iBreak, iMethod, kPrint, lSave, nCSF, nDisp, nIter, nRoots, StepType, TwoStep
-use dmrginfo, only: DoDMRG, RGRAS2
 use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -355,7 +352,6 @@ else
         if (abs(delta) < abs(Eps**2*delta0)) exit
       else if (iBreak == 2) then
         res = sqrt(resk**2+resci**2+ResQaaLag2)
-        if (doDMRG) res = sqrt(resk**2)
         if (res < abs(Eps)) exit
       else
         if ((abs(delta) < abs(Eps**2*delta0)) .and. (res < abs(Eps))) exit
@@ -422,10 +418,6 @@ if (.not. CI) call ipclose(ipPre2)
 if (debug) then
   write(u6,*) '********************************************************************************'
   write(u6,*)
-end if
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
 end if
 
 !----------------------------------------------------------------------*

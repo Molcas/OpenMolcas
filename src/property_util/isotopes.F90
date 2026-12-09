@@ -107,7 +107,7 @@ subroutine Initialize_Isotopes()
   call mma_Allocate(ElementList,MaxAtomNum,'ElmList')
 # ifdef _GARBLE_
   ! Garbling corrupts the allocation status of allocatable components, use a hack to reset it
-  do NumElem=1,size(ElementList,1)
+  do NumElem=1,size(ElementList,1,kind=iwp)
     call c_null_alloc(ElementList(NumElem)%Isotopes)
   end do
 # endif
@@ -147,7 +147,7 @@ subroutine Initialize_Isotopes()
     ! A new element starts with the atomic number in columns 1:3
     read(Line(1:3),*,iostat=Err) i
     if (Err == 0) then
-      if ((i < lbound(ElementList,1)) .or. (i > ubound(ElementList,1))) then
+      if ((i < lbound(ElementList,1,kind=iwp)) .or. (i > ubound(ElementList,1,kind=iwp))) then
         write(u6,*) 'Isotope: Error reading the isotope data file'
         write(u6,*) 'Num: ',i
         call abend()
@@ -160,8 +160,8 @@ subroutine Initialize_Isotopes()
       end if
       ! Columns 47:51 may contain the most stable isotope between brackets
       Word = Line(47:51)
-      n1 = index(Word,'[')
-      n2 = index(Word,']')
+      n1 = index(Word,'[',kind=iwp)
+      n2 = index(Word,']',kind=iwp)
       if ((n1 > 0) .and. (n2 > 0)) then
         read(Word(n1+1:n2-1),*,iostat=Err) Most
         if (Err /= 0) then
@@ -191,10 +191,10 @@ subroutine Initialize_Isotopes()
     ! Now reading the data for each isotope
     NumIso = NumIso+1
     ! Increase the Tab size if needed
-    if (NumIso > size(Tab,2)) then
-      call mma_allocate(Tmp,size(Tab,1),2*size(Tab,2),label='Tmp')
-      Tmp(:,:size(Tab,2)) = Tab(:,:)
-      Tmp(:,size(Tab,2)+1) = Zero
+    if (NumIso > size(Tab,2,kind=iwp)) then
+      call mma_allocate(Tmp,size(Tab,1,kind=iwp),2*size(Tab,2,kind=iwp),label='Tmp')
+      Tmp(:,:size(Tab,2,kind=iwp)) = Tab(:,:)
+      Tmp(:,size(Tab,2,kind=iwp)+1) = Zero
       call mma_deallocate(Tab)
       call move_alloc(Tmp,Tab)
     end if
@@ -209,7 +209,7 @@ subroutine Initialize_Isotopes()
     ! Columns 14:31 contain the mass (with uncertainty)
     ! NB: nint(%m) should equal to %A, but you never know...
     Word = Line(14:31)
-    n1 = index(Word,'(')
+    n1 = index(Word,'(',kind=iwp)
     if (n1 > 0) Word = Word(1:n1-1)
     read(Word,*,iostat=Err) Tab(2,NumIso)
     if (Err /= 0) then
@@ -227,7 +227,7 @@ subroutine Initialize_Isotopes()
         Tab(3,NumIso) = -One
       end if
     else
-      n1 = index(Word,'(')
+      n1 = index(Word,'(',kind=iwp)
       if (n1 > 0) Word = Word(1:n1-1)
       read(Word,*,iostat=Err) Tab(3,NumIso)
       if (Err /= 0) then
@@ -260,7 +260,7 @@ end subroutine Initialize_Isotopes
 subroutine Free_Isotopes()
   integer(kind=iwp) :: i
   if (.not. allocated(ElementList)) return
-  do i=1,size(ElementList,1)
+  do i=1,size(ElementList,1,kind=iwp)
     call mma_Deallocate(ElementList(i)%Isotopes)
   end do
   call mma_Deallocate(ElementList)
@@ -303,7 +303,7 @@ subroutine Isotope_sym(IsNr,Atom,Mass)
   if (IsNr == 0) IsNr = ElementList(This)%Isotopes(1)%A
   if (Sym2 == 'D') IsNr = 2
   if (Sym2 == 'T') IsNr = 3
-  do i=1,size(ElementList(This)%Isotopes,1)
+  do i=1,size(ElementList(This)%Isotopes,1,kind=iwp)
     if (ElementList(This)%Isotopes(i)%A == IsNr) then
       Mass = uToau*ElementList(This)%Isotopes(i)%m
       return
@@ -332,7 +332,7 @@ subroutine Isotope_num(IsNr,Atom,Mass)
   end if
 
   if (IsNr == 0) IsNr = ElementList(Atom)%Isotopes(1)%A
-  do i=1,size(ElementList(Atom)%Isotopes,1)
+  do i=1,size(ElementList(Atom)%Isotopes,1,kind=iwp)
     if (ElementList(Atom)%Isotopes(i)%A == IsNr) then
       Mass = uToau*ElementList(Atom)%Isotopes(i)%m
       return
@@ -359,7 +359,7 @@ function NuclideMass(Z,A)
 
   NuclideMass = -One
   if ((Z < 1) .or. (Z > MaxAtomNum)) return
-  do i=1,size(ElementList(Z)%Isotopes,1)
+  do i=1,size(ElementList(Z)%Isotopes,1,kind=iwp)
     if (ElementList(Z)%Isotopes(i)%A == A) then
       NuclideMass = uToau*ElementList(Z)%Isotopes(i)%m
       exit

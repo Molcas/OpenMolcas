@@ -34,7 +34,6 @@ use Basis_Info, only: nBas, nBas_Aux
 use Sizes_of_Seward, only: S
 use Symmetry_Info, only: nIrrep
 use RICD_Info, only: Cholesky, Do_RI
-use dmrginfo, only: DoDMRG, LRRAS2
 use etwas, only: CoulFac, ExFac, mBas, mIrrep, nAsh, nCMO, nDSO, nIsh
 use NAC, only: IsNAC
 #ifdef _CD_TIMING_
@@ -46,7 +45,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: Columbus, i, iBas, iDisk, iGo, iIrrep, ij, iost, iSeed, iSh, iSpin, iSSDM, jBas, LgToC, lRealName, MaxShlAO, &
-                     MxInShl, n, nAct, nBasI, nDim0, nDim1, nDim2, nPair, nQUad, nSA, nShell, nTsT, nXro(0:7)
+                     MxInShl, n, nAct, nBasI, nPair, nQUad, nSA, nShell, nTsT, nXro(0:7)
 real(kind=wp) :: CoefR, CoefX, PDFT_Ratio, WF_Ratio
 logical(kind=iwp) :: Do_Hybrid, DoCholesky, is_error
 character(len=4096) :: RealName
@@ -516,15 +515,6 @@ if (lpso .and. (.not. gamma_mrcisd)) then
     !   P2=sum_i <i|e_pqrs|i>
 
     call Get_dArray_chk('PLMO',G2(:,2),nG2)
-    ndim1 = 0
-    if (doDMRG) then
-      ndim0 = sum(LRras2(:))  !yma
-      ndim1 = nTri_Elem(ndim0)
-      ndim2 = nTri_Elem(ndim1)
-      do i=1,ng2
-        if (i > ndim2) G2(i,2) = Zero
-      end do
-    end if
     G2(:,1) = G2(:,1)+G2(:,2)
 #   ifdef _DEBUGPRINT_
     call TriPrt(' G2L',' ',G2(:,2),nG1)
@@ -640,8 +630,6 @@ if (lpso .and. (.not. gamma_mrcisd)) then
 
     !RlxLbl = 'DLAO    '
     !call PrMtrx(RlxLbl,iD0Lbl,iComp,[1],D0(1,4))
-    ! DMRG with the reduced AS
-    !if (doDMRG) length = ndim1  !yma
   end if
 # ifdef _DEBUGPRINT_
   call TriPrt(' G2',' ',G2(1,1),nG1)

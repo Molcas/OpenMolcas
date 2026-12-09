@@ -45,7 +45,7 @@ integer(kind=iwp), external :: iPntSO, NrOpr
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nBfn = size(iBfn_Index,2)
+nBfn = size(iBfn_Index,2,kind=iwp)
 call mma_Allocate(BasList,2,nBfn,Label='BasList')
 loper = 1
 do j1=0,nIrrep-1

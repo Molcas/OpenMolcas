@@ -23,9 +23,9 @@ subroutine PrInp_MCLR(iPL)
 !                                                                      *
 !***********************************************************************
 
+use CI_Lib_Defs, only: CI_Lib_MCLR_Lucia, CI_Lib_Selected
 use CI_Lib_Info, only: CI_Lib_Space
 use MCLR_Data, only: ChDisp, DspVec, IRLXROOT, ISNAC, ISTATE, lDisp, NACSTATES, nexp_max, NSSA, SA, SwLbl
-use MCLR_Lucia_Data, only: XISPSM
 use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nElec3, nHole1, nRS1, nRS2, nRS3
 use input_mclr, only: AtLbl, ChIrr, ChoNoCache, Coor, Eps, ERASSCF, ESCF, Header1I, iMCPD, iMethod, iPT2, iRoot, mTit, nAtoms, &
@@ -48,7 +48,7 @@ character, parameter :: XYZ(3) = ['X','Y','Z']
 !     Initialize blank and header lines                                *
 !----------------------------------------------------------------------*
 
-lLine = len(Line)
+lLine = len(Line,kind=iwp)
 !lPaper = 132
 !left = (lPaper-lLine)/2
 left = 5
@@ -143,7 +143,11 @@ if (iMethod == 2) then
     write(u6,Fmt2//'A,T47,8I6)') 'Number of orbitals',(nOrb(iSym),iSym=1,nSym)
     write(u6,Fmt2//'A,T47,8I6)') 'Number of configurations',(ncsf(isym),isym=1,nsym)
 
-    write(u6,Fmt2//'A,T47,8I6)') 'Number of combinations',(nint(xispsm(isym,1),kind=iwp),isym=1,nsym)
+    ! the dimension of the determinant space of the Lucia copy (spin
+    ! combinations); for SGUGA and Faroald the vectors are in the CSFs
+    ! printed above
+    if (CI_Lib_Selected == CI_Lib_MCLR_Lucia) &
+      write(u6,Fmt2//'A,T47,8I6)') 'Number of combinations',CI_Lib_Space(iState_CI)%nDet(1:nSym)
 
     if (iPt2 == 0) then
       write(u6,Fmt1) 'Natural orbitals are used in the last CI'

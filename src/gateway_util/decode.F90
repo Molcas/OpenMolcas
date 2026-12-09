@@ -38,7 +38,7 @@ character, parameter :: dot = '.'
 i1 = 1
 idot = 0
 lstring = 0
-lLBL = len(LBL)
+lLBL = len(LBL,kind=iwp)
 do i=1,lLBL
   if (LBL(i:i) /= dot) cycle
   idot = idot+1

@@ -131,7 +131,7 @@ call RdNLst(InUnit,'GRID_IT')
 do
   What = 'S'
   if (MyGetKey(InUnit,What,iD,rD,Key,iD,iDum,rDum) /= 0) exit
-  iKey = index(AllKeys,Key(1:4))
+  iKey = index(AllKeys,Key(1:4),kind=iwp)
   if ((iKey == 0) .or. ((iKey-1)/5*5 /= (iKey-1))) then
     write(u6,'(a,a)') 'Unrecognized keyword in input file:',Key(1:4)
     call Quit_OnUserError()

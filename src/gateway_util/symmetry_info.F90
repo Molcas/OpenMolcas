@@ -581,7 +581,7 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
     ! Loop over each Irrep
 
     do iIrrep=1,nIrrep
-      i1 = 1+len_trim(lIrrep(iIrrep-1))
+      i1 = 1+len_trim(lIrrep(iIrrep-1),kind=iwp)
 
       ! Loop over operators
 
@@ -589,7 +589,7 @@ subroutine ChTab(iOper,nIrrep,outChTbl)
         if (iOper(i) == 7) then
 #         ifdef _WARNING_WORKAROUND_
           ! see https://gcc.gnu.org/bugzilla/show_bug.cgi?id=101827
-          i1 = min(i1,len(lIrrep))
+          i1 = min(i1,len(lIrrep,kind=iwp))
 #         endif
           if (outChTbl(iIrrep,i) == 1) then
             lIrrep(iIrrep-1)(i1:i1) = 'g'

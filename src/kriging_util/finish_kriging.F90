@@ -13,8 +13,8 @@
 
 subroutine Finish_Kriging()
 
-use kriging_mod, only: cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, dl, full_R, full_RInv, gpred, hpred, Index_PGEK, &
-                       kv, l, layer_U, lh, pred, rl, Rones, sb, sigma, variance, x0
+use kriging_mod, only: cv, cvMatFder, cvMatSder, cvMatTder, Deallocate_Protected, dl, full_R, full_R_Fac, gpred, hpred, &
+                       Index_PGEK, ipiv_R, kv, l, layer_U, lh, pred, rl, Rones, sb, sigma, variance, x0
 use stdalloc, only: mma_deallocate
 
 implicit none
@@ -29,7 +29,8 @@ call mma_deallocate(Index_PGEK)
 call Deallocate_protected()
 call mma_deallocate(x0)
 call mma_deallocate(full_R)
-call mma_deallocate(full_RInv)
+call mma_deallocate(full_R_Fac)
+call mma_deallocate(ipiv_R)
 call mma_deallocate(dl)
 call mma_deallocate(rl)
 call mma_deallocate(Rones)

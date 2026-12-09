@@ -22,8 +22,8 @@ character(len=*), intent(in) :: string
 integer(kind=iwp), intent(in) :: iskip
 integer(kind=iwp) :: ibegin, iend
 
-ibegin = len_trim(c)+1+iskip
-iend = min(len(c),ibegin+len_trim(string)-1)
+ibegin = len_trim(c,kind=iwp)+1+iskip
+iend = min(len(c,kind=iwp),ibegin+len_trim(string,kind=iwp)-1)
 c(ibegin:iend) = trim(string)
 
 end subroutine appendchr_cvb

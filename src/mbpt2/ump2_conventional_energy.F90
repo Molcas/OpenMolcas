@@ -11,8 +11,7 @@
 ! Copyright (C) 2026, Okan Koeksal                                     *
 !***********************************************************************
 
-! Stored-ORDINT, C1, serial/MPI canonical UMP2.
-! MPI implementation mirrors the validated C1 conventional ROMP2 data-distribution strategy.
+! Stored-ORDINT, C1, serial/MPI canonical UMP2 and semicanonical ROMP2 doubles.
 ! Real MPI: every rank reads its local distributed ORDINT contribution:
 ! a global sum reconstructs each AO row before cyclic row owners transform it.
 ! Half is then replicated by reduction.
@@ -24,29 +23,32 @@
 ! symmetric AO matrix before transformation, so off-diagonal AO terms
 ! are included exactly twice through the two distinct matrix entries.
 
-subroutine UMP2_Conventional_Energy(ierr,Message)
+subroutine UMP2_Conventional_Energy(Method,ierr,Message)
 
 use Index_Functions, only: nTri_Elem
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use UMP2_Global, only: CAlpha, CBeta, DenTol, EAA, EAB, EBB, EOccA, EOccB, EVirA, EVirB, nBas, nFro, nOA, nOB, nOccA, nOccB, nOrb, &
-                       nVA, nVB
+                       nVA, nVB, OpenShell_SyncError
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Quart
 use Definitions, only: wp, iwp, u6, RtoB
 
 implicit none
+character(len=*), intent(in) :: Method
 integer(kind=iwp), intent(out) :: ierr
 character(len=*), intent(out) :: Message
 integer(kind=iwp) :: CloseRC, FileBas(8), FileNSym, FileSkip(8), LuOrd, nPair, rc, Workers, WorkRank
 real(kind=wp) :: Components(3)
 logical(kind=iwp) :: Exists, Opnd, OrdSquare, Parallel, Reported
+character(len=32) :: Tag
 real(kind=wp), allocatable :: Half(:,:,:)
 
 #include "warnings.h"
 
 ierr = 0
 Message = ''
+Tag = 'Conventional '//trim(Method)
 EAA = Zero
 EBB = Zero
 EAB = Zero
@@ -65,9 +67,9 @@ end if
 call f_Inquire('ORDINT',Exists)
 if (.not. Exists) then
   ierr = _RC_NOT_AVAILABLE_
-  Message = 'Conventional UMP2 requires stored ORDINT integrals from SEWARD: direct SCF alone is insufficient.'
+  Message = trim(Tag)//' requires stored ORDINT integrals from SEWARD: direct SCF alone is insufficient.'
 end if
-call SyncError()
+call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
 if (ierr /= 0) return
 
 nPair = nTri_Elem(nBas)
@@ -78,10 +80,10 @@ if (Opnd) then
   call ClsOrd(CloseRC)
   if ((CloseRC /= 0) .and. (ierr == 0)) then
     ierr = _RC_IO_ERROR_READ_
-    Message = 'Unable to close ORDINT after conventional UMP2.'
+    Message = 'Unable to close ORDINT after '//trim(Tag)//'.'
   end if
 end if
-call SyncError()
+call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
 if ((ierr == 0) .and. Parallel) then
   Components(:) = [EAA,EBB,EAB]
   call GADGOp(Components,3,'+')
@@ -110,10 +112,10 @@ subroutine ComputeEnergy()
       Message = 'Unable to read the ORDINT header.'
     else if ((FileNSym /= 1) .or. (FileBas(1) /= nBas) .or. (FileSkip(1) /= 0)) then
       ierr = _RC_INPUT_ERROR_
-      Message = 'ORDINT symmetry, basis dimensions, or skipped blocks disagree with the UHF reference.'
+      Message = 'ORDINT symmetry, basis dimensions, or skipped blocks disagree with the reference.'
     end if
   end if
-  call SyncError()
+  call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
   if (ierr /= 0) return
 
   ! In C1 both ordering modes expose nPair complete pair rows through
@@ -124,7 +126,7 @@ subroutine ComputeEnergy()
     if (ierr /= 0) return
     call Contract(CAlpha,nOccA,nOA,nVA,EOccA,EVirA,nOA,nVA,EOccA,EVirA,.true.,EAA)
     call mma_deallocate(Half,safe='*')
-    call SyncError()
+    call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
     if (ierr /= 0) return
   end if
 
@@ -134,27 +136,16 @@ subroutine ComputeEnergy()
     if (ierr /= 0) return
     if ((nOB >= 2) .and. (nVB >= 2)) then
       call Contract(CBeta,nOccB,nOB,nVB,EOccB,EVirB,nOB,nVB,EOccB,EVirB,.true.,EBB)
-      call SyncError()
+      call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
       if (ierr /= 0) return
     end if
     if ((nOA > 0) .and. (nVA > 0)) then
       call Contract(CAlpha,nOccA,nOA,nVA,EOccA,EVirA,nOB,nVB,EOccB,EVirB,.false.,EAB)
-      call SyncError()
+      call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
       if (ierr /= 0) return
     end if
   end if
 end subroutine ComputeEnergy
-
-subroutine SyncError()
-  ! Always called by every rank at matching points, even on failure.
-  if (Parallel) then
-    if ((ierr /= 0) .and. (.not. Reported)) write(u6,'(A,I6,2A)') ' Conventional UMP2 error on rank ',MyRank,': ',trim(Message)
-    call gaIgOP_SCAL(ierr,'max')
-    if (ierr /= 0) Reported = .true.
-  end if
-  if ((ierr /= 0) .and. (len_trim(Message) == 0)) &
-    Message = 'Conventional UMP2 failed on another MPI rank: inspect rank diagnostics.'
-end subroutine SyncError
 
 subroutine TransformRight(C,nOcc,nO,nV,MaxO,MaxV)
   real(kind=wp), intent(in) :: C(nBas,nOrb)
@@ -172,12 +163,12 @@ subroutine TransformRight(C,nOcc,nO,nV,MaxO,MaxV)
   call mma_maxDBLE(Available)
   if (Parallel) call gaIgOP_SCAL(Available,'min')
   if (Required+131072.0_wp > 0.8_wp*real(Available,kind=wp)) then
-    write(u6,'(A,F14.1)') ' Conventional UMP2 estimated array storage (MiB): ',Required*real(RtoB,kind=wp)/1048576.0_wp
+    write(u6,'(A,F14.1)') ' '//trim(Tag)//' estimated array storage (MiB): ',Required*real(RtoB,kind=wp)/1048576.0_wp
     ierr = _RC_MEMORY_ERROR_
-    Message = 'Insufficient memory for conventional UMP2 half transformation: increase MOLCAS_MEM or use Cholesky.'
+    Message = 'Insufficient memory for '//trim(Tag)//' half transformation: increase MOLCAS_MEM or use Cholesky.'
   end if
 
-  call SyncError()
+  call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
   if (ierr /= 0) return
 
   call mma_allocate(Half,nPair,nV,nO,Label='UMP2 conventional half')
@@ -209,7 +200,7 @@ subroutine TransformRight(C,nOcc,nO,nV,MaxO,MaxV)
       Half(q,:,:) = OV(:,:)
     end if
   end do
-  call SyncError()
+  call OpenShell_SyncError(ierr,Message,Tag=trim(Tag),Reported=Reported)
   if ((ierr == 0) .and. Parallel) then
     ! Use contiguous pair columns, keeping each collective count bounded.
     do j=1,nO
@@ -255,7 +246,7 @@ subroutine Contract(C,nOcc,nO,nV,Eo,Ev,nOR,nVR,E_oR,EvR,SameSpin,Energy)
           Den = Eo(i)+E_oR(j)-Ev(a)-EvR(b)
           if (abs(Den) <= DenTol) then
             ierr = _RC_GENERAL_ERROR_
-            Message = 'Invalid or near-zero conventional UMP2 orbital-energy denominator.'
+            Message = 'Invalid or near-zero '//trim(Tag)//' orbital-energy denominator.'
             exit OccupiedRight
           end if
           if (SameSpin) then

@@ -39,7 +39,7 @@ read(LU,'(A80)',iostat=istatus) Line
 if (istatus /= 0) call Error()
 iVer = 0
 do jVer=1,mxVer
-  if (Magic(jVer) == Line(1:len(Magic(jVer)))) iVer = jVer
+  if (Magic(jVer) == Line(1:len(Magic(jVer),kind=iwp))) iVer = jVer
 end do
 
 if (iVer == 0) then

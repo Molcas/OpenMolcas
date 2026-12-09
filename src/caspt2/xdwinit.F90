@@ -36,7 +36,7 @@ integer(kind=iwp), parameter :: jState = 1
 
 ! Allocate memory for CI array state averaged 1-RDM
 call mma_allocATE(CI,NCONF,Label='CI')
-call mma_allocate(DAVE,size(DREF),Label='DAVE')
+call mma_allocate(DAVE,size(DREF,kind=iwp),Label='DAVE')
 DAVE(:) = Zero
 
 ! Set the weight for the density averaging
@@ -57,7 +57,7 @@ do Istate=1,Nstate
   call POLY1(CI,nConf)
 
   ! Restructure GAMMA1 as DREF array
-  call GETDREF(DREF,size(DREF))
+  call GETDREF(DREF,size(DREF,kind=iwp))
 
   ! Average the density
   DAVE(:) = DAVE(:)+DREF(:)
@@ -92,7 +92,7 @@ call mma_allocate(HONE,NoTri,Label='HONE')
 Initiate = .true.
 
 ! Build the state-average Fock matrix in MO basis
-call MkFock(CMO,nCMO,FIMO,size(FIMO),FIFA,size(FIFA),DREF,size(DREF),HONE,size(HONE),Initiate)
+call MkFock(CMO,nCMO,FIMO,size(FIMO,kind=iwp),FIFA,size(FIFA,kind=iwp),DREF,size(DREF,kind=iwp),HONE,size(HONE,kind=iwp),Initiate)
 
 call mma_deallocate(HONE)
 
@@ -107,7 +107,7 @@ do J=1,Nstate
       ! The extended approach is not applicable to NEVPT2
       if (I == J) FIJ = One ! arbitrary value
     else
-      call FOPAB(FIFA,size(FIFA),I,J,FIJ)
+      call FOPAB(FIFA,size(FIFA,kind=iwp),I,J,FIJ)
     end if
     H0(I,J) = FIJ
   end do

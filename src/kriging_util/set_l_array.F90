@@ -19,6 +19,7 @@
 !#define _DEBUGPRINT_
 subroutine set_l_Array(Array_l,nInter,BaseLine,Hessian,HDiag)
 
+use kriging_mod, only: H_min_l
 use Constants, only: Three, Five
 use Definitions, only: wp, iwp
 #ifdef _DEBUGPRINT_
@@ -31,13 +32,13 @@ real(kind=wp), intent(out) :: Array_l(nInter)
 real(kind=wp), intent(in) :: BaseLine
 real(kind=wp), intent(inout), optional :: Hessian(nInter,nInter), HDiag(nInter)
 integer(kind=iwp) :: i
-real(kind=wp) :: Hss
-real(kind=wp), parameter :: H_min = 0.025_wp
+real(kind=wp) :: H_min, Hss
 
 ! Gives a Kriging Hessian for a single point of Kriging with
 ! a diagonal which is identical to the diagonal values of
 ! the HMF ad hoc Hessian.
 
+H_min = H_min_l
 if (present(Hessian)) then
 # ifdef _DEBUGPRINT_
   call RecPrt('set_l_Array: Hessian',' ',Hessian,nInter,nInter)

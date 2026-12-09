@@ -27,7 +27,7 @@ subroutine C2DIIS(q,nInter,nIter,dq,H,g,error,B,RHS,Scrt1,nScrt1,nFix,iP)
 use Index_Functions, only: iTri
 use Slapaf_Info, only: iOptC
 use BLAS_wrappers, only: ddot_
-use LAPACK_wrappers, only: dpotrf_
+use LAPACK_wrappers, only: dpotrf_, dpotrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Five, Ten
 use Definitions, only: wp, iwp, u6
@@ -325,7 +325,7 @@ call RecPrt(' The igv',' ',g(:,nIter+1),1,nInter)
 
 dq(:,nIter) = g(:,nIter+1)
 iRc = 0
-call DPOTRS('U',nInter,1,A,nInter,dq(:,nIter),nInter,iRC)
+call DPOTRS_('U',nInter,1,A,nInter,dq(:,nIter),nInter,iRC)
 if (iRC /= 0) then
   write(u6,*) 'C2DIIS(DPOTRS): iRC=',iRC
   call Abend()

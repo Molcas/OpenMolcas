@@ -119,28 +119,28 @@ call mma_allocate(chit_tens_l,3,3,nneq,'XT_tens_l')
 call mma_allocate(chit_tens_lr,3,3,nneq,'XT_tens_lr')
 call mma_allocate(zstat_l,nneq,'Zstat_l')
 call mma_allocate(zstat_lr,nneq,'Zstat_lr')
-mem_local = mem_local+size(chit_tens_tot)*RtoB
-mem_local = mem_local+size(chit_theta_tens)*RtoB
-mem_local = mem_local+size(chit_tens_l)*RtoB
-mem_local = mem_local+size(chit_tens_lr)*RtoB
-mem_local = mem_local+size(zstat_l)*RtoB
-mem_local = mem_local+size(zstat_lr)*RtoB
+mem_local = mem_local+size(chit_tens_tot,kind=iwp)*RtoB
+mem_local = mem_local+size(chit_theta_tens,kind=iwp)*RtoB
+mem_local = mem_local+size(chit_tens_l,kind=iwp)*RtoB
+mem_local = mem_local+size(chit_tens_lr,kind=iwp)*RtoB
+mem_local = mem_local+size(zstat_l,kind=iwp)*RtoB
+mem_local = mem_local+size(zstat_lr,kind=iwp)*RtoB
 
 call mma_allocate(ZR,nCenter,'ZR')
 call mma_allocate(ZL,nCenter,'ZL')
 call mma_allocate(XL,nCenter,3,3,'XL')
 call mma_allocate(XR,nCenter,3,3,'XR')
-mem_local = mem_local+size(ZR)*RtoB
-mem_local = mem_local+size(ZL)*RtoB
-mem_local = mem_local+size(XR)*RtoB
-mem_local = mem_local+size(XL)*RtoB
+mem_local = mem_local+size(ZR,kind=iwp)*RtoB
+mem_local = mem_local+size(ZL,kind=iwp)*RtoB
+mem_local = mem_local+size(XR,kind=iwp)*RtoB
+mem_local = mem_local+size(XL,kind=iwp)*RtoB
 
 call mma_allocate(zstat_tot,(nT+nTempMagn),'Zstat_tot')
 call mma_allocate(chiT,(nT+nTempMagn),'chiT')
 call mma_allocate(chi_theta_1,(nT+nTempMagn),'chi_theta_1')
-mem_local = mem_local+size(zstat_tot)*RtoB
-mem_local = mem_local+size(chiT)*RtoB
-mem_local = mem_local+size(chi_theta_1)*RtoB
+mem_local = mem_local+size(zstat_tot,kind=iwp)*RtoB
+mem_local = mem_local+size(chiT,kind=iwp)*RtoB
+mem_local = mem_local+size(chi_theta_1,kind=iwp)*RtoB
 
 if (zJ == Zero) then
 # ifdef _DEBUGPRINT_
@@ -261,14 +261,14 @@ else ! i.e. when (zJ /= 0)
   call mma_allocate(SMUL,nCenter,3,3,'SMUL')
   call mma_allocate(SSR,nCenter,3,3,'SSR')
   call mma_allocate(SSL,nCenter,3,3,'SSL')
-  mem_local = mem_local+size(smu_chit_tens_l)*RtoB
-  mem_local = mem_local+size(smu_chit_tens_lr)*RtoB
-  mem_local = mem_local+size(ss_chit_tens_l)*RtoB
-  mem_local = mem_local+size(ss_chit_tens_lr)*RtoB
-  mem_local = mem_local+size(SMUR)*RtoB
-  mem_local = mem_local+size(SMUL)*RtoB
-  mem_local = mem_local+size(SSR)*RtoB
-  mem_local = mem_local+size(SSL)*RtoB
+  mem_local = mem_local+size(smu_chit_tens_l,kind=iwp)*RtoB
+  mem_local = mem_local+size(smu_chit_tens_lr,kind=iwp)*RtoB
+  mem_local = mem_local+size(ss_chit_tens_l,kind=iwp)*RtoB
+  mem_local = mem_local+size(ss_chit_tens_lr,kind=iwp)*RtoB
+  mem_local = mem_local+size(SMUR,kind=iwp)*RtoB
+  mem_local = mem_local+size(SMUL,kind=iwp)*RtoB
+  mem_local = mem_local+size(SSR,kind=iwp)*RtoB
+  mem_local = mem_local+size(SSL,kind=iwp)*RtoB
 
 # ifdef _DEBUGPRINT_
   write(u6,*) 'SUSC:  memory allocated (local):'

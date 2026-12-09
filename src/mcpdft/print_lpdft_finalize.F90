@@ -40,7 +40,7 @@ if (iprglb >= USUAL) then
   write(Line(4:),'(A)') 'LPDFT QUADRATURE RESULTS'
   write(u6,*)
   call CollapseOutput(1,Line)
-  write(u6,Fmt2//'A)') repeat('-',len_trim(Line)-3)
+  write(u6,Fmt2//'A)') repeat('-',len_trim(Line,kind=iwp)-3)
   write(u6,*)
 
   if (nStates == 1) then

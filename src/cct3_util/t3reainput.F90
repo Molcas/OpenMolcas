@@ -144,7 +144,7 @@ TITLE = ''
 do
   read(LuSpool,'(A80)') LINE
   call UPCASE(LINE)
-  if (index(LINE,'&CCSDT') /= 0) exit
+  if (index(LINE,'&CCSDT',kind=iwp) /= 0) exit
 end do
 do
   read(LuSpool,'(A80)') LINE

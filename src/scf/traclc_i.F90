@@ -105,7 +105,7 @@ do ii=iterLw,iter
 
     ! Pick up the density matrix and external potential
 
-    call RWDTG(-iPosL,Aux1,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+    call RWDTG(-iPosL,Aux1,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
     pDens => Aux1
   else
     pDens => Dens(1:nBT,1:nD,iPosL)
@@ -167,9 +167,9 @@ do ii=iterLw,iter
         call mma_allocate(Aux2,nBT,nD,Label='Aux2')
         call mma_allocate(Aux3,nBT,nD,Label='Aux3')
       end if
-      call RWDTG(-iPos,Aux1,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1))
-      call RWDTG(-iPos,Aux2,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1))
-      call RWDTG(-iPos,Aux3,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
+      call RWDTG(-iPos,Aux1,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
+      call RWDTG(-iPos,Aux2,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1,kind=iwp))
+      call RWDTG(-iPos,Aux3,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
       pTwoHam => Aux1
       pVxc => Aux2
       pDens => Aux3

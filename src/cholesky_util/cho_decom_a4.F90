@@ -101,7 +101,7 @@ tDecom(2,2) = tDecom(2,2)+W2-W1
 call CWTime(C1,W1)
 
 call mma_allocate(MQ,l_KVec,Label='MQ')
-call Cho_P_GetMQ(MQ,size(MQ),LstQSP,NumSP)
+call Cho_P_GetMQ(MQ,size(MQ,kind=iwp),LstQSP,NumSP)
 
 ! Decompose qualified diagonal block.
 ! The qualified diagonals are returned in QDiag.

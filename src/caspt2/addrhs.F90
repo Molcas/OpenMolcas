@@ -28,7 +28,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-public :: ADDRHSA, ADDRHSB, ADDRHSC, ADDRHSD1, ADDRHSD2, ADDRHSE, ADDRHSF, ADDRHSG, ADDRHSH
+public :: ADDRHSA, ADDRHSB, ADDRHSC, ADDRHSD1, ADDRHSD2, ADDRHSE, ADDRHSF, ADDRHSG, ADDRHSH, H_J_Range
 
 contains
 
@@ -2062,49 +2062,49 @@ subroutine ADDRHSH(IVEC,JSYM,ISYJ,ISYL,NA,NJ,NC,NL,AJCL,NAJCL,nBuff,Buff,idxBuf,
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  contains
-
-  subroutine H_J_Range(Plus,ISYJ,ISYL,ISYJL,NJ,NL,JLO,JHI,IJLO,IJHI)
-    ! For ADDRHSH with a chunk of a case-H block (HDIRect): the range IJLO..IJHI of the inactive index j (within
-    ! symmetry ISYJ) of the pairs jl (l in symmetry ISYL) that are columns JLO..JHI of the block, in the order of
-    ! ADDRHSH (plus: j >= l, column KIGEJ; minus: j > l, column KIGTJ). IJLO > IJHI if there is none.
-    ! Plus        in   plus (case 12) or minus (case 13) combination
-    ! ISYJ, ISYL  in   symmetries of j and l
-    ! ISYJL       in   symmetry of the pair (of the block)
-    ! NJ, NL      in   number of inactive orbitals in ISYJ and ISYL
-    ! JLO, JHI    in   first and last column of the chunk
-    ! IJLO, IJHI  out  range of j
-
-    logical(kind=iwp), intent(in) :: Plus
-    integer(kind=iwp), intent(in) :: ISYJ, ISYL, ISYJL, NJ, NL, JLO, JHI
-    integer(kind=iwp), intent(out) :: IJLO, IJHI
-    integer(kind=iwp) :: IJ, IJABS, IL, ILMAX, JCOL
-
-    IJLO = NJ+1
-    IJHI = 0
-    do IJ=1,NJ
-      IJABS = IJ+NIES(ISYJ)
-      ILMAX = NL
-      if (ISYJ == ISYL) then
-        ILMAX = IJ
-        if (.not. Plus) ILMAX = IJ-1
-      end if
-      do IL=1,ILMAX
-        if (Plus) then
-          JCOL = KIGEJ(IJABS,IL+NIES(ISYL))-NIGEJES(ISYJL)
-        else
-          JCOL = KIGTJ(IJABS,IL+NIES(ISYL))-NIGTJES(ISYJL)
-        end if
-        if ((JCOL >= JLO) .and. (JCOL <= JHI)) then
-          IJLO = min(IJLO,IJ)
-          IJHI = max(IJHI,IJ)
-          exit
-        end if
-      end do
-    end do
-
-  end subroutine H_J_Range
 
 end subroutine ADDRHSH
+
+subroutine H_J_Range(Plus,ISYJ,ISYL,ISYJL,NJ,NL,JLO,JHI,IJLO,IJHI)
+  ! For a chunk of a case-H block (HDIRect; ADDRHSH, and OLagNS_RI_H for gradients): the range IJLO..IJHI of the
+  ! inactive index j (within symmetry ISYJ) of the pairs jl (l in symmetry ISYL) that are columns JLO..JHI of the
+  ! block, in the order of ADDRHSH (plus: j >= l, column KIGEJ; minus: j > l, column KIGTJ). IJLO > IJHI if there is
+  ! none.
+  ! Plus        in   plus (case 12) or minus (case 13) combination
+  ! ISYJ, ISYL  in   symmetries of j and l
+  ! ISYJL       in   symmetry of the pair (of the block)
+  ! NJ, NL      in   number of inactive orbitals in ISYJ and ISYL
+  ! JLO, JHI    in   first and last column of the chunk
+  ! IJLO, IJHI  out  range of j
+
+  logical(kind=iwp), intent(in) :: Plus
+  integer(kind=iwp), intent(in) :: ISYJ, ISYL, ISYJL, NJ, NL, JLO, JHI
+  integer(kind=iwp), intent(out) :: IJLO, IJHI
+  integer(kind=iwp) :: IJ, IJABS, IL, ILMAX, JCOL
+
+  IJLO = NJ+1
+  IJHI = 0
+  do IJ=1,NJ
+    IJABS = IJ+NIES(ISYJ)
+    ILMAX = NL
+    if (ISYJ == ISYL) then
+      ILMAX = IJ
+      if (.not. Plus) ILMAX = IJ-1
+    end if
+    do IL=1,ILMAX
+      if (Plus) then
+        JCOL = KIGEJ(IJABS,IL+NIES(ISYL))-NIGEJES(ISYJL)
+      else
+        JCOL = KIGTJ(IJABS,IL+NIES(ISYL))-NIGTJES(ISYJL)
+      end if
+      if ((JCOL >= JLO) .and. (JCOL <= JHI)) then
+        IJLO = min(IJLO,IJ)
+        IJHI = max(IJHI,IJ)
+        exit
+      end if
+    end do
+  end do
+
+end subroutine H_J_Range
 
 end module ADDRHS

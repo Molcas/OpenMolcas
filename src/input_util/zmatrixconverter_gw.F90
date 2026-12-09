@@ -66,7 +66,7 @@ if (nAtoms == 0) then
 end if
 
 call Put_iScalar('N ZMAT',nAtoms+nXAtoms)
-call Put_cArray('Symbol ZMAT',Symbols(1),(nAtoms+nXAtoms)*len(Symbols))
+call Put_cArray('Symbol ZMAT',Symbols(1),(nAtoms+nXAtoms)*len(Symbols,kind=iwp))
 call Put_iArray('Index ZMAT',iZmat,(nAtoms+nXAtoms)*3)
 call Put_iArray('NAT ZMAT',NAT,nAtoms+nXAtoms)
 

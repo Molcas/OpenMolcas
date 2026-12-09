@@ -11,6 +11,9 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
+#include "compiler_features.h"
+#ifndef _ENABLE_DICE_SHCI_
+
 #include "macros.fh"
 
 !> Dice interface without Dice (DICE=OFF): stand-ins that stop with a message
@@ -68,3 +71,11 @@ subroutine molcas2dice(str)
 end subroutine molcas2dice
 
 end module Dice_Interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(Dice_Stubs)
+
+#endif

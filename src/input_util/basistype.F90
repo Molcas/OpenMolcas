@@ -71,8 +71,8 @@ if (.not. found) then
   end do
 end if
 DirName = Filename(1:ileft)
-i = index(Filename,' ')
-if (i == 0) i = len(Filename)
+i = index(Filename,' ',kind=iwp)
+if (i == 0) i = len(Filename,kind=iwp)
 OrigName = Filename(ileft+1:i)
 LenOrig = i-ileft
 
@@ -92,7 +92,7 @@ else
     read(iunit,'(a)',iostat=istatus) Line
     if (istatus /= 0) exit
     if (Line(1:1) == '#') cycle
-    i = index(Line,OrigName(1:LenOrig-1))
+    i = index(Line,OrigName(1:LenOrig-1),kind=iwp)
     if ((i == 1) .and. (Line(LenOrig:LenOrig) == ' ')) exit
   end do
   if (istatus == 0) then
@@ -100,7 +100,7 @@ else
     iL = 1
     iflag = 0
     LineComp = ''
-    do jj=i,len(Line)
+    do jj=i,len(Line,kind=iwp)
       if (Line(jj:jj) == ' ') then
         if (iflag == 0) then
           iflag = 1
@@ -145,31 +145,31 @@ if (Found) then
     ! finish reading, let's create the return string
 
     !write(u6,*) 'line=',Line
-    if (index(Line,CONT(1:index(CONT,' '))) == 1) then
-      i = index(Line,' ')
-      do j=i,len(Line)
+    if (index(Line,CONT(1:index(CONT,' ',kind=iwp)),kind=iwp) == 1) then
+      i = index(Line,' ',kind=iwp)
+      do j=i,len(Line,kind=iwp)
         if (Line(j:j) /= ' ') exit
       end do
       vCONT = Line(j:j+3)
     end if
-    if (index(Line,ALLE(1:index(ALLE,' '))) == 1) then
-      i = index(Line,' ')
-      do j=i,len(Line)
+    if (index(Line,ALLE(1:index(ALLE,' ',kind=iwp)),kind=iwp) == 1) then
+      i = index(Line,' ',kind=iwp)
+      do j=i,len(Line,kind=iwp)
         if (Line(j:j) /= ' ') exit
       end do
       vALLE = Line(j:j+3)
     end if
-    if (index(Line,RELA(1:index(RELA,' '))) == 1) then
-      i = index(Line,' ')
-      do j=i,len(Line)
+    if (index(Line,RELA(1:index(RELA,' ',kind=iwp)),kind=iwp) == 1) then
+      i = index(Line,' ',kind=iwp)
+      do j=i,len(Line,kind=iwp)
         if (Line(j:j) /= ' ') exit
       end do
       vRELA = Line(j:j+3)
     end if
 
-    if (index(Line,NUCL(1:index(NUCL,' '))) == 1) then
-      i = index(Line,' ')
-      do j=i,len(Line)
+    if (index(Line,NUCL(1:index(NUCL,' ',kind=iwp)),kind=iwp) == 1) then
+      i = index(Line,' ',kind=iwp)
+      do j=i,len(Line,kind=iwp)
         if (Line(j:j) /= ' ') exit
       end do
       vNUCL = Line(j:j+3)
@@ -185,7 +185,7 @@ end if
 if (.not. isKnown) LineComp = ':UNK:UNK:UNK:UNK:'
 !write(u6,*) 'DEBUG=',LineComp
 tmp = LineComp(2:5)
-i1 = index(BasTypeCon,tmp)
+i1 = index(BasTypeCon,tmp,kind=iwp)
 if ((i1 == 0) .or. (tmp == 'UNK:')) then
   BasisTypes(1) = -1
 else
@@ -194,7 +194,7 @@ else
 end if
 
 tmp = LineComp(6:9)
-i1 = index(BasTypeAll,tmp)
+i1 = index(BasTypeAll,tmp,kind=iwp)
 if ((i1 == 0) .or. (tmp == 'UNK:')) then
   BasisTypes(2) = -1
 else
@@ -206,7 +206,7 @@ else
 end if
 
 tmp = LineComp(10:13)
-i1 = index(BasTypeRel,tmp)
+i1 = index(BasTypeRel,tmp,kind=iwp)
 if ((i1 == 0) .or. (tmp == 'UNK:')) then
   BasisTypes(3) = -1
 else
@@ -215,7 +215,7 @@ else
 end if
 
 tmp = LineComp(14:17)
-i1 = index(BasTypeNuc,tmp)
+i1 = index(BasTypeNuc,tmp,kind=iwp)
 if ((i1 == 0) .or. (tmp == 'UNK:')) then
   BasisTypes(4) = -1
 else

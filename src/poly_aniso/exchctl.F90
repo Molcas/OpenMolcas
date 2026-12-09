@@ -152,12 +152,12 @@ if (lmax >= 0) then
   call mma_allocate(intc,lmax,'intc')
   call mma_allocate(icoord,lmax,'icoord')
   call mma_allocate(nind,lmax,2,'nind')
-  mem_local = mem_local+size(intc)*ItoB
-  mem_local = mem_local+size(icoord)*ItoB
-  mem_local = mem_local+size(nind)*ItoB
+  mem_local = mem_local+size(intc,kind=iwp)*ItoB
+  mem_local = mem_local+size(icoord,kind=iwp)*ItoB
+  mem_local = mem_local+size(nind,kind=iwp)*ItoB
   if (exch >= 0) then
     call mma_allocate(ibas,exch,lmax,'ibas')
-    mem_local = mem_local+size(ibas)*ItoB
+    mem_local = mem_local+size(ibas,kind=iwp)*ItoB
   end if
 end if
 if (exch >= 0) then
@@ -169,14 +169,14 @@ if (exch >= 0) then
   call mma_allocate(wkex,exch,'wkex ')
   call mma_allocate(wdmo,exch,'wdmo ')
   call mma_allocate(wito,exch,'wito ')
-  mem_local = mem_local+size(wlin)*RtoB
-  mem_local = mem_local+size(wlin1)*RtoB
-  mem_local = mem_local+size(wlin3)*RtoB
-  mem_local = mem_local+size(wlin9)*RtoB
-  mem_local = mem_local+size(wdip)*RtoB
-  mem_local = mem_local+size(wkex)*RtoB
-  mem_local = mem_local+size(wdmo)*RtoB
-  mem_local = mem_local+size(wito)*RtoB
+  mem_local = mem_local+size(wlin,kind=iwp)*RtoB
+  mem_local = mem_local+size(wlin1,kind=iwp)*RtoB
+  mem_local = mem_local+size(wlin3,kind=iwp)*RtoB
+  mem_local = mem_local+size(wlin9,kind=iwp)*RtoB
+  mem_local = mem_local+size(wdip,kind=iwp)*RtoB
+  mem_local = mem_local+size(wkex,kind=iwp)*RtoB
+  mem_local = mem_local+size(wdmo,kind=iwp)*RtoB
+  mem_local = mem_local+size(wito,kind=iwp)*RtoB
 end if
 if (nmax >= 0) then
   call mma_allocate(S1,3,nmax,nmax,' S1')
@@ -187,14 +187,14 @@ if (nmax >= 0) then
   call mma_allocate(SM2,3,nmax,nmax,'SM2')
   call mma_allocate(MM1,3,nmax,nmax,'MM1')
   call mma_allocate(MM2,3,nmax,nmax,'MM2')
-  mem_local = mem_local+size(S1)*CtoB
-  mem_local = mem_local+size(M1)*CtoB
-  mem_local = mem_local+size(S2)*CtoB
-  mem_local = mem_local+size(M2)*CtoB
-  mem_local = mem_local+size(SM1)*CtoB
-  mem_local = mem_local+size(SM2)*CtoB
-  mem_local = mem_local+size(MM1)*CtoB
-  mem_local = mem_local+size(MM2)*CtoB
+  mem_local = mem_local+size(S1,kind=iwp)*CtoB
+  mem_local = mem_local+size(M1,kind=iwp)*CtoB
+  mem_local = mem_local+size(S2,kind=iwp)*CtoB
+  mem_local = mem_local+size(M2,kind=iwp)*CtoB
+  mem_local = mem_local+size(SM1,kind=iwp)*CtoB
+  mem_local = mem_local+size(SM2,kind=iwp)*CtoB
+  mem_local = mem_local+size(MM1,kind=iwp)*CtoB
+  mem_local = mem_local+size(MM2,kind=iwp)*CtoB
 
   if (npair >= 0) then
     call mma_allocate(HLIN1,npair,nmax,nmax,nmax,nmax,'HLIN1')
@@ -211,59 +211,59 @@ if (nmax >= 0) then
     HKEX(:,:,:,:,:) = cZero
     HDMO(:,:,:,:,:) = cZero
     HITO(:,:,:,:,:) = cZero
-    mem_local = mem_local+size(HLIN1)*CtoB
-    mem_local = mem_local+size(HLIN3)*CtoB
-    mem_local = mem_local+size(HLIN9)*CtoB
-    mem_local = mem_local+size(HDIP)*CtoB
-    mem_local = mem_local+size(HKEX)*CtoB
-    mem_local = mem_local+size(HDMO)*CtoB
-    mem_local = mem_local+size(HITO)*CtoB
+    mem_local = mem_local+size(HLIN1,kind=iwp)*CtoB
+    mem_local = mem_local+size(HLIN3,kind=iwp)*CtoB
+    mem_local = mem_local+size(HLIN9,kind=iwp)*CtoB
+    mem_local = mem_local+size(HDIP,kind=iwp)*CtoB
+    mem_local = mem_local+size(HKEX,kind=iwp)*CtoB
+    mem_local = mem_local+size(HDMO,kind=iwp)*CtoB
+    mem_local = mem_local+size(HITO,kind=iwp)*CtoB
   end if
 end if
 
 if (exch >= 0) then
   call mma_allocate(tmp,exch,exch,'tmp')
-  mem_local = mem_local+size(tmp)*CtoB
+  mem_local = mem_local+size(tmp,kind=iwp)*CtoB
 end if
 
 if (nneq >= 0) then
   call mma_allocate(nexchR,nneq,'nexchR')
-  mem_local = mem_local+size(nexchR)*ItoB
+  mem_local = mem_local+size(nexchR,kind=iwp)*ItoB
 
   call mma_allocate(SMR,nneq,3,2,2,'SMR')
   call mma_allocate(MMR,nneq,3,2,2,'MMR')
-  mem_local = mem_local+size(SMR)*CtoB
-  mem_local = mem_local+size(MMR)*CtoB
+  mem_local = mem_local+size(SMR,kind=iwp)*CtoB
+  mem_local = mem_local+size(MMR,kind=iwp)*CtoB
 
   if (neqv >= 0) then
     call mma_allocate(rotR,nneq,neqv,3,3,'rotR')
-    mem_local = mem_local+size(rotR)*RtoB
+    mem_local = mem_local+size(rotR,kind=iwp)*RtoB
   end if
 end if
 
 if (exchR >= 0) then
   if (lmax >= 0) then
     call mma_allocate(ibasR,nneq,lmax,'ibasR')
-    mem_local = mem_local+size(ibasR)*ItoB
+    mem_local = mem_local+size(ibasR,kind=iwp)*ItoB
   end if
   call mma_allocate(WR,exchR,'WR')
   call mma_allocate(ZR,exchR,exchR,'ZR')
   call mma_allocate(MR,3,exchR,exchR,'MR')
   call mma_allocate(SR,3,exchR,exchR,'SR')
-  mem_local = mem_local+size(WR)*RtoB
-  mem_local = mem_local+size(ZR)*CtoB
-  mem_local = mem_local+size(MR)*CtoB
-  mem_local = mem_local+size(SR)*CtoB
+  mem_local = mem_local+size(WR,kind=iwp)*RtoB
+  mem_local = mem_local+size(ZR,kind=iwp)*CtoB
+  mem_local = mem_local+size(MR,kind=iwp)*CtoB
+  mem_local = mem_local+size(SR,kind=iwp)*CtoB
 end if
 
 if (npair >= 0) then
   call mma_allocate(HKEXR,npair,2,2,2,2,'HKEXR')
-  mem_local = mem_local+size(HKEXR)*CtoB
+  mem_local = mem_local+size(HKEXR,kind=iwp)*CtoB
 end if
 
 if (lmax >= 0) then
   call mma_allocate(intcR,lmax,'intcR')
-  mem_local = mem_local+size(intcR)*ItoB
+  mem_local = mem_local+size(intcR,kind=iwp)*ItoB
 end if
 #ifdef _DEBUGPRINT_
 write(u6,*) 'EXCHCTL:  memory allocated (local):'

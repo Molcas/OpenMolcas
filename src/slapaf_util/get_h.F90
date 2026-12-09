@@ -39,7 +39,7 @@ real(kind=wp), allocatable :: BMtrx(:,:), H(:,:), Tmp2(:)
 !#define _DEBUGPRINT_
 nDoF = nDimBC
 nInter = nDimBC-mTROld
-nAtom = size(Coor,2)
+nAtom = size(Coor,2,kind=iwp)
 
 call mma_allocate(Tmp2,nX**2,Label='Tmp2')
 call mma_allocate(H,nInter,nInter,Label='H')

@@ -73,7 +73,7 @@ do iState=1,nState
         CI1(1) = One
       end if
       call POLY1(CI1,nConf)
-      call GETDREF(DREF,size(DREF))
+      call GETDREF(DREF,size(DREF,kind=iwp))
       call SQUARE(DREF,WRK,1,nAshT,nAshT)
       !! probably it is doubled somewhere, so should half
       Scal = DDOT_(nAshT**2,DRDM,1,WRK,1)*Half

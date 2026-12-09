@@ -711,7 +711,7 @@ if (do_grad) then
   if (Found) then
     call Get_cArray('MCLR Root',mstate1,16)
     if (mstate1 /= '****************') then
-      if (index(mstate1,'@') /= 0) then
+      if (index(mstate1,'@',kind=iwp) /= 0) then
         read(mstate1,'(1X,I7,1X,I7)') iRoot1,iRoot2
         if (iRoot1 /= 0) do_nac = .true.
         if (iRoot1 == 0) then

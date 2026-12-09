@@ -33,7 +33,7 @@ integer(kind=iwp) :: iOff, iSym, lText, nBs
 !                                                                      *
 !----------------------------------------------------------------------*
 
-lText = min(120,len(Text))
+lText = min(120,len(Text,kind=iwp))
 write(u6,'(6X,A)') Text(1:lText)
 iOff = 1
 do iSym=1,nSym

@@ -13,8 +13,9 @@
 
 subroutine predict(gh)
 
-use kriging_mod, only: cv, full_R, gpred, hpred, Kv, m_t, nInter, nSet, ordinary, pred, Rones, sb, sigma, var, variance
-use LAPACK_wrappers, only: dgesv_
+use kriging_mod, only: cv, full_R_Fac, gpred, hpred, ipiv_R, Kv, m_t, nInter, nSet, ordinary, pred, R_Chol, Rones, sb, sigma, var, &
+                       variance
+use LAPACK_wrappers, only: dgetrs_, dpotrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -23,26 +24,25 @@ implicit none
 integer(kind=iwp), intent(in) :: gh
 integer(kind=iwp) :: i, INFO, iSet, k
 real(kind=wp) :: tsum
-integer(kind=iwp), allocatable :: IPIV(:) ! ipiv the pivot indices that define the permutation matrix
-real(kind=wp), allocatable :: A(:,:), B(:)
+real(kind=wp), allocatable :: B(:)
 
 if (gh == 0) then ! calculate the energy and dispersion
 
-  !A contains the factors L and U from the factorization A = P*L*U as computed by DGETRF
-  call mma_allocate(A,m_t,m_t,label='A')
   call mma_allocate(B,m_t,label='B')
-  call mma_allocate(IPIV,m_t,label='IPIV')
 
   ! calculations of Energy and dispersion
   do iSet=1,nSet
     pred(iSet) = sb(iSet)+dot_product(cv(:,1,1),Kv(:,iSet)) ! compute the energy
   end do
 
-  A(:,:) = full_R(:,:)
   B(:) = cv(:,1,1) ! the covariance vector
 
-  ! solve R x = c,  x = R^{-1} c
-  call DGESV_(m_t,1,A,m_t,IPIV,B,m_t,INFO)
+  ! solve R x = c,  x = R^{-1} c, with the factors of R stored by kriging_model
+  if (R_Chol) then
+    call DPOTRS_('U',m_t,1,full_R_Fac,m_t,B,m_t,INFO)
+  else
+    call DGETRS_('N',m_t,1,full_R_Fac,m_t,ipiv_R,B,m_t,INFO)
+  end if
 
   var = One-dot_product(B,cv(:,1,1))
 
@@ -55,9 +55,7 @@ if (gh == 0) then ! calculate the energy and dispersion
     sigma(iSet) = sqrt(var*variance(iSet))
   end do
 
-  call mma_deallocate(A)
   call mma_deallocate(B)
-  call mma_deallocate(IPIV)
 
 else if (gh == 1) then ! calculate the gradient
 

@@ -584,7 +584,7 @@ contains
 subroutine f2c_string(string,c_string)
   character(len=*), intent(in) :: string
   character(len=*), intent(out) :: c_string
-  if (len_trim(string) > len(c_string)-1) then
+  if (len_trim(string,kind=iwp) > len(c_string,kind=iwp)-1) then
     write(u6,*) 'f2c_string: input string too long'
     call abend()
   end if
@@ -891,7 +891,7 @@ subroutine mh5_init_attr_scalar_str(lu,attrname,val)
   integer(kind=iwp), intent(in) :: lu
   character(len=*), intent(in) :: attrname, val
   integer(kind=iwp) :: attrid
-  attrid = mh5_create_attr_scalar_str(lu,attrname,len(val))
+  attrid = mh5_create_attr_scalar_str(lu,attrname,len(val,kind=iwp))
   call mh5_put_attr_scalar_str(attrid,val)
   call mh5_close_attr(attrid)
 end subroutine mh5_init_attr_scalar_str
@@ -1223,7 +1223,7 @@ subroutine mh5_init_dset_scalar_str(lu,dsetname,val)
   integer(kind=iwp), intent(in) :: lu
   character(len=*), intent(in) :: dsetname, val
   integer(kind=iwp) :: dsetid
-  dsetid = mh5_create_dset_scalar_str(lu,dsetname,len(val))
+  dsetid = mh5_create_dset_scalar_str(lu,dsetname,len(val,kind=iwp))
   call mh5_put_dset_scalar_str(dsetid,val)
   call mh5_close_dset(dsetid)
 end subroutine mh5_init_dset_scalar_str

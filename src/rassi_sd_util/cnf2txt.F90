@@ -20,7 +20,7 @@ character(len=*), intent(out) :: TEXT
 integer(kind=iwp) :: IOCC, IORB, IREST, IW, IWORD, MXWR, NOCC, NWR
 character :: SEP
 
-MXWR = len(TEXT)
+MXWR = len(TEXT,kind=iwp)
 NWR = 1
 TEXT(1:1) = '('
 IWORD = 0 ! dummy initialize

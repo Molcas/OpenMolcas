@@ -963,13 +963,13 @@ subroutine LK_Work_Block(W,kSym,lSym,kOffK,nO,tau,xtau,thrv,fX,C,K,DiaH,C2,xtau2
   W%xtau = xtau
   W%thrv = thrv
   W%fX = fX
-  call LK_Work_Ptr(W,size(C,1),size(C,2),C,size(K),K,size(DiaH,1),size(DiaH,2),DiaH)
+  call LK_Work_Ptr(W,size(C,1,kind=iwp),size(C,2,kind=iwp),C,size(K,kind=iwp),K,size(DiaH,1,kind=iwp),size(DiaH,2,kind=iwp),DiaH)
   W%nSet = 1
   nullify(W%C2)
   W%xtau2 = Zero
   if (present(C2)) then
     W%nSet = 2
-    call LK_Work_Ptr2(W,size(C2,1),size(C2,2),C2)
+    call LK_Work_Ptr2(W,size(C2,1,kind=iwp),size(C2,2,kind=iwp),C2)
     if (present(xtau2)) W%xtau2 = xtau2
   end if
   W%KSq = .false.
@@ -1031,9 +1031,9 @@ subroutine LK_Work_Check(W,C,K,DiaH,C2)
   real(kind=wp), target, intent(in), optional :: C2(:,:)
   logical(kind=iwp) :: OK
 
-  OK = ((size(C) == 0) .or. associated(W%C,C)) .and. ((size(K) == 0) .or. associated(W%K,K)) .and. &
-       ((size(DiaH) == 0) .or. associated(W%DiaH,DiaH))
-  if (present(C2)) OK = OK .and. ((size(C2) == 0) .or. associated(W%C2,C2))
+  OK = ((size(C,kind=iwp) == 0) .or. associated(W%C,C)) .and. ((size(K,kind=iwp) == 0) .or. associated(W%K,K)) .and. &
+       ((size(DiaH,kind=iwp) == 0) .or. associated(W%DiaH,DiaH))
+  if (present(C2)) OK = OK .and. ((size(C2,kind=iwp) == 0) .or. associated(W%C2,C2))
   if (.not. OK) call SysAbendMsg('LK_Work_Block','work pointers do not alias the caller''s arrays','(copy-in temporary)')
 
 end subroutine LK_Work_Check
@@ -1094,7 +1094,7 @@ subroutine LK_Exch_Block(W,nK,nThr,DoScreen,KBuf,XLu,XRead,iAdr)
   end do
 
   ! the exchange itself, with W%K and W%LabBig as explicit-shape dummies (see LK_Exch_Run)
-  call LK_Exch_Run(W,nK,W%K,size(W%LabBig),W%LabBig,nThr,Batch,DoScreen,KBuf,XLu,XRead,iAdr)
+  call LK_Exch_Run(W,nK,W%K,size(W%LabBig,kind=iwp),W%LabBig,nThr,Batch,DoScreen,KBuf,XLu,XRead,iAdr)
 
 end subroutine LK_Exch_Block
 

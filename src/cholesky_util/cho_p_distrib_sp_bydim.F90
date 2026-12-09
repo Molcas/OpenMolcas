@@ -45,7 +45,7 @@ if (Cho_Real_Par) then
     else
       n = nBstSh(iA)*nBstSh(iB)
     end if
-    iNode = Cho_iFindSmallest(ProcDim,size(ProcDim))-1
+    iNode = Cho_iFindSmallest(ProcDim,size(ProcDim,kind=iwp))-1
     ProcDim(iNode) = ProcDim(iNode)+n
     if (iNode == myRank) then
       N_mySP = N_mySP+1

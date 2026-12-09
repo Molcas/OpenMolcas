@@ -65,7 +65,7 @@ do I=1,Nstate
   ! Compute 1-particle active density matrix GAMMA1
   call POLY1(CI,nConf)
   ! Restructure GAMMA1 as DREF array, but keep it in DMIX
-  call GETDREF(DREF,size(DREF))
+  call GETDREF(DREF,size(DREF,kind=iwp))
 
   ! Loop over states to compute the contribution of state I to states J
   do J=1,Nstate

@@ -82,7 +82,7 @@ end do
 !write(u6,*) ' MAXOP with RAS constraints :',MAXOP
 NTYP = MAXOP-MINOP+1
 
-MXPCTP = size(NCSFTP)
+MXPCTP = size(NCSFTP,kind=iwp)
 if (NTYP > MXPCTP) then
   write(u6,*) '  NUMBER OF CONFIGURATION TYPES TO LARGE'
   write(u6,*) '  CHANGE PARAMETER MXPCTP TO AT LEAST ',NTYP
@@ -195,7 +195,7 @@ call mma_allocate(CFTP,LICS,Label='CFTP')
 call mma_allocate(DTOC,LDTOC,Label='DTOC')
 
 ! Permanent arrays for reordering and phases
-MXCNSM = size(CNSM)
+MXCNSM = size(CNSM,kind=iwp)
 if (NCNSM > MXCNSM) then
   write(u6,'(A,2I2)') '  TROUBLE IN CSFDIM NCNSM > MXCNSM : NCNSM,MXCNSM',NCNSM,MXCNSM
   write(u6,*) ' CSFDIM : NCNSM  IS GREATER THAN MXCNSM'

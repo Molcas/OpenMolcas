@@ -56,7 +56,7 @@ call ResetErrorLine()
 ! convert the Name to internal standard format.                        *
 !----------------------------------------------------------------------*
 call StdFmt(NameIn,StdNam)
-lStdNam = len_trim(StdNam)
+lStdNam = len_trim(StdNam,kind=iwp)
 !----------------------------------------------------------------------*
 ! read until an input Line is located which starts with                *
 ! the string, Name, not before the second column                       *

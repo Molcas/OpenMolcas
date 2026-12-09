@@ -39,7 +39,7 @@ lPaper = 132
 !----------------------------------------------------------------------*
 ! Initialize blank and header lines                                    *
 !----------------------------------------------------------------------*
-lLine = len(Line)
+lLine = len(Line,kind=iwp)
 do i=1,lLine
   StLine(i:i) = '*'
 end do

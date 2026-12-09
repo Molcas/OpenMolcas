@@ -35,7 +35,7 @@ subroutine fmm_renormalise_qlm(LMAX,qlm)
   real(kind=wp) :: pref
 
   ! prefactor to symmetrize T-matrix
-  do i=1,size(qlm,2)
+  do i=1,size(qlm,2,kind=iwp)
     do L=0,LMAX
       pp = L*(L+1)+1
       do M=-L,-1
@@ -82,11 +82,11 @@ recursive subroutine fmm_sort_paras_wrt_centre(xyz,paras)
   integer(kind=iwp) :: hi, i, lo
   real(kind=wp) :: q1, q2
 
-  if (size(paras) == 1) return
+  if (size(paras,kind=iwp) == 1) return
 
   ! sort only if needed
   q1 = paras(1)%cntr(xyz)
-  do i=2,size(paras)
+  do i=2,size(paras,kind=iwp)
     q2 = paras(i)%cntr(xyz)
     if (q2 < q1) then
       call fmm_quicksort_wrt_vector(paras,xyz)
@@ -97,7 +97,7 @@ recursive subroutine fmm_sort_paras_wrt_centre(xyz,paras)
 
   ! sub-sort next cartesian component
   lo = 1
-  do i=2,size(paras)
+  do i=2,size(paras,kind=iwp)
     q1 = paras(i-1)%cntr(xyz)
     q2 = paras(i)%cntr(xyz)
     if (q2 /= q1) then
@@ -112,7 +112,7 @@ recursive subroutine fmm_sort_paras_wrt_centre(xyz,paras)
   end do
 
   ! do last batch
-  hi = size(paras)
+  hi = size(paras,kind=iwp)
   if (xyz == 3) then
     return
   else
@@ -134,7 +134,7 @@ subroutine fmm_assign_batches(paras)
 
   batch = 1
   paras(1)%batch = batch
-  do i=2,size(paras)
+  do i=2,size(paras,kind=iwp)
     if (paras(i)%cntr(3)-paras(i-1)%cntr(3) > TOLERANCE) then
       batch = batch+1
     else if (paras(i)%cntr(2)-paras(i-1)%cntr(2) > TOLERANCE) then
@@ -155,7 +155,7 @@ subroutine fmm_factor_in_dens(dens,qlm)
   real(kind=wp), intent(inout) :: qlm(:,:)
   integer(kind=iwp) :: i
 
-  do i=1,size(qlm,2)
+  do i=1,size(qlm,2,kind=iwp)
     qlm(:,i) = qlm(:,i)*dens(i)
   end do
 
@@ -172,7 +172,7 @@ subroutine fmm_get_T_sym_qlm(LMAX,qlm_in,qlm_out)
   integer(kind=iwp) :: hi, i, L, lo, u
   real(kind=wp) :: pref
 
-  do i=1,size(qlm_in,2)
+  do i=1,size(qlm_in,2,kind=iwp)
     do L=0,LMAX
       u = L*(L+1)+1     ! m=0
       hi = u+L
@@ -196,7 +196,7 @@ subroutine get_nbatch(paras,nbatch)
   integer(kind=iwp), intent(out) :: nbatch
   integer(kind=iwp) :: i, ndim
 
-  ndim = size(paras)
+  ndim = size(paras,kind=iwp)
   nbatch = 1
   do i=2,ndim
     if (paras(i)%batch < paras(i-1)%batch) call fmm_quit('batches of packed moments not sorted!')
@@ -218,7 +218,7 @@ subroutine get_pkd_data(add_dens,raw_mms,pkd_paras,pkd_qlm)
 
   j = 0
   last_batch = -1
-  do i=1,size(raw_mms%paras)
+  do i=1,size(raw_mms%paras,kind=iwp)
     ! Use mapping of raw parameters to raw moments
     k = raw_mms%paras(i)%id
     if (raw_mms%paras(i)%batch == last_batch) then
@@ -253,10 +253,10 @@ subroutine get_screened_nmom(screen_thr,qlm,skip,nskip)
   integer(kind=iwp) :: i, j
 
   nskip = 0
-  batches: do i=1,size(qlm,2)
+  batches: do i=1,size(qlm,2,kind=iwp)
     skip(i) = .true.
     nskip = nskip+1
-    lm_loop: do j=1,size(qlm,1)
+    lm_loop: do j=1,size(qlm,1,kind=iwp)
       if (abs(qlm(j,i)) > screen_thr) then
         skip(i) = .false.
         nskip = nskip-1
@@ -279,11 +279,11 @@ subroutine squeeze_significant_batches(skip,paras,qlm)
   real(kind=wp), intent(inout) :: qlm(:,:)
   integer(kind=iwp) :: i, j
 
-  if (size(paras) /= size(qlm,2)) call fmm_quit('paras and qlm should be same size!')
-  if (size(paras) /= size(skip)) call fmm_quit('paras and skip should be same size!')
+  if (size(paras,kind=iwp) /= size(qlm,2,kind=iwp)) call fmm_quit('paras and qlm should be same size!')
+  if (size(paras,kind=iwp) /= size(skip,kind=iwp)) call fmm_quit('paras and skip should be same size!')
 
   j = 0
-  do i=1,size(paras)
+  do i=1,size(paras,kind=iwp)
     if (skip(i)) cycle
     j = j+1
     paras(j) = paras(i)
@@ -313,7 +313,7 @@ subroutine fmm_pack_raw_moments(mm_data,dens,dens_thr)
 
   ! Now build packed data by summing raw data in the same batch
   call mma_allocate(pkd_paras,nbatch,Label='pkd_paras')
-  foo = size(mm_data%qlm,1)
+  foo = size(mm_data%qlm,1,kind=iwp)
   call mma_allocate(pkd_qlm,foo,nbatch,Label='pkd_qlm')
   call get_pkd_data(dens,mm_data,pkd_paras,pkd_qlm)
   ndim = nbatch
@@ -373,7 +373,7 @@ subroutine fmm_pack_raw_parameters(mm_data)
   ! Now build packed paras by compressing raw paras in same batch
   j = 0
   last_batch = -1
-  do i=1,size(mm_data%paras)
+  do i=1,size(mm_data%paras,kind=iwp)
     if (mm_data%paras(i)%batch == last_batch) then
       ! Add raw parameter mapping to existing linked-list for this batch
       call add_batch_item(mm_data%batch_map(j),mm_data%paras(i)%id)

@@ -68,7 +68,7 @@ AixRm = 0
 !----------------------------------------------------------------------*
 ! Strip file name and append string terminator                         *
 !----------------------------------------------------------------------*
-n = len(filename)
+n = len(filename,kind=iwp)
 do
   if (filename(n:n) /= ' ') exit
   n = n-1
@@ -78,7 +78,7 @@ do
   end if
 end do
 n = n+1
-if (n >= len(tmp)) then
+if (n >= len(tmp,kind=iwp)) then
   AixRm = eTlFn
   return
 end if

@@ -5,7 +5,8 @@
 * Features tested: CASPT2 analytic gradient with the Schur-complement solver
 *                  (keyword SCHUr), which also solves the lambda equation with
 *                  case H eliminated exactly. The gradient must equal that of
-*                  the standard solver (computed first in the same input).
+*                  the standard solver (FULLpcg, computed first in the same
+*                  input).
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: full-valence CAS(8,6), whose CASSCF solution is well defined. An
 *           imaginary shift makes the lambda equation non-trivial (without a
@@ -46,6 +47,7 @@
   Imaginary = 0.1
   Conv = 1.0d-10
   MaxIter = 60
+  FULLpcg
 
 &ALASKA
 

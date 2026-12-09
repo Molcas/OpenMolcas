@@ -87,7 +87,7 @@ if (.not. AuxMck%Opn) call SysFileMsg(TheName,'MSG: open',LuMck,' ')
 !call StdFmt(InLab,Label)
 Label = InLab
 call UpCase(Label)
-Length = len(Label)/ItoB
+Length = len(Label,kind=iwp)/ItoB
 LabTmp(:Length) = transfer(Label,LabTmp,Length)
 !----------------------------------------------------------------------*
 ! Print debugging information                                          *

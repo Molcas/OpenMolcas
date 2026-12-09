@@ -33,11 +33,11 @@ b3 = '     ......'
 write(u6,'(/,1x,3a)') b1,b2,b3
 b2 = ''
 ! Find IPOS/JPOS : position of I/J indices in string
-ichar0 = ichar('0')
-ichar9 = ichar('9')
+ichar0 = ichar('0',kind=iwp)
+ichar9 = ichar('9',kind=iwp)
 done = .false.
 do jpos=15,1,-1
-  if ((ichar(b1(jpos:jpos)) >= ichar0) .and. (ichar(b1(jpos:jpos)) <= ichar9)) then
+  if ((ichar(b1(jpos:jpos),kind=iwp) >= ichar0) .and. (ichar(b1(jpos:jpos),kind=iwp) <= ichar9)) then
     done = .true.
     exit
   end if
@@ -48,7 +48,7 @@ if (.not. done) then
 end if
 done = .false.
 do ipos=jpos-1,1,-1
-  if ((ichar(b1(ipos:ipos)) >= ichar0) .and. (ichar(b1(ipos:ipos)) <= ichar9)) then
+  if ((ichar(b1(ipos:ipos),kind=iwp) >= ichar0) .and. (ichar(b1(ipos:ipos),kind=iwp) <= ichar9)) then
     done = .true.
     exit
   end if

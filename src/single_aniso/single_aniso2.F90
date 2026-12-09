@@ -63,20 +63,20 @@ mem = 0
 ! spin free energies
 call mma_allocate(esfs,nstate,'esfs')
 call mma_allocate(esfs_au,nstate,'esfs_au')
-mem = mem+size(esfs)*RtoB
-mem = mem+size(esfs_au)*RtoB
+mem = mem+size(esfs,kind=iwp)*RtoB
+mem = mem+size(esfs_au,kind=iwp)*RtoB
 ! angular momentum
 call mma_allocate(ANGMOM,3,nstate,nstate,'angmom')
-mem = mem+size(ANGMOM)*RtoB
+mem = mem+size(ANGMOM,kind=iwp)*RtoB
 ! electric dipole moment
 call mma_allocate(EDMOM,3,nstate,nstate,'edmom')
-mem = mem+size(EDMOM)*RtoB
+mem = mem+size(EDMOM,kind=iwp)*RtoB
 ! amfi integrals
 call mma_allocate(AMFI,3,nstate,nstate,'amfi')
-mem = mem+size(AMFI)*RtoB
+mem = mem+size(AMFI,kind=iwp)*RtoB
 ! multiplicity of each state
 call mma_allocate(multiplicity,nstate,'multiplicity')
-mem = mem+size(multiplicity)*ItoB
+mem = mem+size(multiplicity,kind=iwp)*ItoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 1 =',mem
@@ -84,53 +84,53 @@ write(u6,'(A,I16)') 'mem 1 =',mem
 ! spin orbit energies
 call mma_allocate(eso,nss,'eso')
 call mma_allocate(eso_au,nss,'eso_au')
-mem = mem+size(eso)*RtoB
-mem = mem+size(eso_au)*RtoB
+mem = mem+size(eso,kind=iwp)*RtoB
+mem = mem+size(eso_au,kind=iwp)*RtoB
 ! spin orbit eigenstates
 call mma_allocate(U,nss,nss,'U')
-mem = mem+size(U)*CtoB
+mem = mem+size(U,kind=iwp)*CtoB
 ! spin orbit hamiltonian
 call mma_allocate(HSO,nss,nss,'HSO')
-mem = mem+size(HSO)*CtoB
+mem = mem+size(HSO,kind=iwp)*CtoB
 ! magnetic moment
 call mma_allocate(MM,3,nss,nss,'MM')
-mem = mem+size(MM)*CtoB
+mem = mem+size(MM,kind=iwp)*CtoB
 ! spin moment
 call mma_allocate(MS,3,nss,nss,'MS')
-mem = mem+size(MS)*CtoB
+mem = mem+size(MS,kind=iwp)*CtoB
 ! orbital mooment
 call mma_allocate(ML,3,nss,nss,'ML')
-mem = mem+size(ML)*CtoB
+mem = mem+size(ML,kind=iwp)*CtoB
 ! electric dipole moment
 call mma_allocate(DM,3,nss,nss,'DM')
-mem = mem+size(DM)*CtoB
+mem = mem+size(DM,kind=iwp)*CtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 2 =',mem
 #endif
 ! experimental magnetic field points
 call mma_allocate(Hexp,nH,'Hexp')
-mem = mem+size(Hexp)*RtoB
+mem = mem+size(Hexp,kind=iwp)*RtoB
 ! experiemental magnetization
 call mma_allocate(magn_exp,nH,nTempMagn,'magn_exp')
-mem = mem+size(magn_exp)*RtoB
+mem = mem+size(magn_exp,kind=iwp)*RtoB
 ! temperature points for magnetization
 call mma_allocate(TempMagn,nTempMagn,'TempMagn')
-mem = mem+size(TempMagn)*RtoB
+mem = mem+size(TempMagn,kind=iwp)*RtoB
 
 ! dimensions of pseudospins
 call mma_allocate(ndim,nMult,'ndim')
-mem = mem+size(ndim)*ItoB
+mem = mem+size(ndim,kind=iwp)*ItoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 4 =',mem
 #endif
 call mma_allocate(T,nT+nTempMagn,'Temperature')
-mem = mem+size(T)*RtoB
+mem = mem+size(T,kind=iwp)*RtoB
 call mma_allocate(XTexp,nT+nTempMagn,'XTexp')
-mem = mem+size(XTexp)*RtoB
+mem = mem+size(XTexp,kind=iwp)*RtoB
 call mma_allocate(XT_no_field,nT+nTempMagn,'XT_no_field')
-mem = mem+size(XT_no_field)*RtoB
+mem = mem+size(XT_no_field,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 5 =',mem
@@ -138,24 +138,24 @@ write(u6,'(A,I16)') 'mem 5 =',mem
 
 ! unit numbers for the files with Zeeman energies
 call mma_allocate(LuZee,nDirZee,'LUZee')
-mem = mem+size(LuZee)*ItoB
+mem = mem+size(LuZee,kind=iwp)*ItoB
 ! directions for applied field for Zeeman states
 call mma_allocate(dir_weight,nDirZee,3,'dir_weight')
-mem = mem+size(dir_weight)*RtoB
+mem = mem+size(dir_weight,kind=iwp)*RtoB
 
 ! magnetization vectors
 call mma_allocate(dirX,nDir,'dirX')
 call mma_allocate(dirY,nDir,'dirY')
 call mma_allocate(dirZ,nDir,'dirZ')
-mem = mem+size(dirX)*RtoB
-mem = mem+size(dirY)*RtoB
-mem = mem+size(dirZ)*RtoB
+mem = mem+size(dirX,kind=iwp)*RtoB
+mem = mem+size(dirY,kind=iwp)*RtoB
+mem = mem+size(dirZ,kind=iwp)*RtoB
 ! T experimental given by user in the input
 call mma_allocate(Texp,nT,'Texp')
-mem = mem+size(Texp)*RtoB
+mem = mem+size(Texp,kind=iwp)*RtoB
 ! XT experimental given by user in the input
 call mma_allocate(chit_exp,nT,'chit_exp')
-mem = mem+size(chit_exp)*RtoB
+mem = mem+size(chit_exp,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 8 =',mem

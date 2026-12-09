@@ -86,7 +86,7 @@ subroutine PCM_Info_Dmp()
   real(kind=wp), allocatable :: rRF(:)
   character(len=:), allocatable :: cRF
 
-  l_iRF = 17+size(ISlPar)+size(NOrdInp)
+  l_iRF = 17+size(ISlPar,kind=iwp)+size(NOrdInp,kind=iwp)
   call mma_allocate(iRF,l_iRF,label='iRF')
   i = 1
   iRF(i) = lMax
@@ -109,16 +109,16 @@ subroutine PCM_Info_Dmp()
   i = i+1
   iRF(i) = nSparse
   i = i+1
-  iRF(i:i+size(ISlPar)-1) = ISlPar(:)
-  i = i+size(ISlPar)
+  iRF(i:i+size(ISlPar,kind=iwp)-1) = ISlPar(:)
+  i = i+size(ISlPar,kind=iwp)
   iRF(i) = NSinit
   i = i+1
   iRF(i) = NS
   i = i+1
   iRF(i) = nTs
   i = i+1
-  iRF(i:i+size(NOrdInp)-1) = NOrdInp(:)
-  i = i+size(NOrdInp)
+  iRF(i:i+size(NOrdInp,kind=iwp)-1) = NOrdInp(:)
+  i = i+size(NOrdInp,kind=iwp)
   iRF(i) = nPCM_Info
   i = i+1
   iRF(i) = iCharge_ref
@@ -129,7 +129,7 @@ subroutine PCM_Info_Dmp()
   call Put_iArray('RFiInfo',iRF,l_iRF)
   call mma_deallocate(iRF)
 
-  l_rRF = 29+size(Cordsi)+size(RSlPar)+size(RadInp)
+  l_rRF = 29+size(Cordsi,kind=iwp)+size(RSlPar,kind=iwp)+size(RadInp,kind=iwp)
   call mma_allocate(rRF,l_rRF,label='rRF')
   i = 1
   rRF(i) = EpsInf_User
@@ -138,8 +138,8 @@ subroutine PCM_Info_Dmp()
   i = i+1
   rRF(i) = rds
   i = i+1
-  rRF(i:i+size(Cordsi)-1) = pack(Cordsi,.true.)
-  i = i+size(Cordsi)
+  rRF(i:i+size(Cordsi,kind=iwp)-1) = pack(Cordsi,.true.)
+  i = i+size(Cordsi,kind=iwp)
   rRF(i) = polsi
   i = i+1
   rRF(i) = dipsi
@@ -186,10 +186,10 @@ subroutine PCM_Info_Dmp()
   i = i+1
   rRF(i) = VMol
   i = i+1
-  rRF(i:i+size(RadInp)-1) = RadInp(:)
-  i = i+size(RadInp)
-  rRF(i:i+size(RSlPar)-1) = RSlPar(:)
-  i = i+size(RSlPar)
+  rRF(i:i+size(RadInp,kind=iwp)-1) = RadInp(:)
+  i = i+size(RadInp,kind=iwp)
+  rRF(i:i+size(RSlPar,kind=iwp)-1) = RSlPar(:)
+  i = i+size(RSlPar,kind=iwp)
   rRF(i) = dampIter
   i = i+1
   rRF(i) = dipCutoff
@@ -231,10 +231,10 @@ subroutine PCM_Info_Dmp()
   call Put_iArray('RFlInfo',bRF,l_bRF)
   call mma_deallocate(bRF)
 
-  l_cRF = len(Solvent)
+  l_cRF = len(Solvent,kind=iwp)
   call mma_allocate(cRF,l_cRF,label='cRF')
   i = 1
-  cRF(i:i+len(Solvent)-1) = Solvent
+  cRF(i:i+len(Solvent,kind=iwp)-1) = Solvent
   call Put_cArray('RFcInfo',cRF,l_cRF)
   call mma_deallocate(cRF)
 
@@ -247,7 +247,7 @@ subroutine PCM_Info_Get()
   real(kind=wp), allocatable :: rRF(:)
   character(len=:), allocatable :: cRF
 
-  l_iRF = 17+size(ISlPar)+size(NOrdInp)
+  l_iRF = 17+size(ISlPar,kind=iwp)+size(NOrdInp,kind=iwp)
   call mma_allocate(iRF,l_iRF,label='iRF')
   call Get_iArray('RFiInfo',iRF,l_iRF)
   i = 1
@@ -271,16 +271,16 @@ subroutine PCM_Info_Get()
   i = i+1
   nSparse = iRF(i)
   i = i+1
-  ISlPar(:) = iRF(i:i+size(ISlPar)-1)
-  i = i+size(ISlPar)
+  ISlPar(:) = iRF(i:i+size(ISlPar,kind=iwp)-1)
+  i = i+size(ISlPar,kind=iwp)
   NSInit = iRF(i)
   i = i+1
   NS = iRF(i)
   i = i+1
   nTs = iRF(i)
   i = i+1
-  NOrdInp(:) = iRF(i:i+size(NOrdInp)-1)
-  i = i+size(NOrdInp)
+  NOrdInp(:) = iRF(i:i+size(NOrdInp,kind=iwp)-1)
+  i = i+size(NOrdInp,kind=iwp)
   nPCM_Info = iRF(i)
   i = i+1
   iCharge_ref = iRF(i)
@@ -290,7 +290,7 @@ subroutine PCM_Info_Get()
   nGridSeed = iRF(i)
   call mma_deallocate(iRF)
 
-  l_rRF = 29+size(Cordsi)+size(RSlPar)+size(RadInp)
+  l_rRF = 29+size(Cordsi,kind=iwp)+size(RSlPar,kind=iwp)+size(RadInp,kind=iwp)
   call mma_allocate(rRF,l_rRF,label='rRF')
   call Get_dArray('RFrInfo',rRF,l_rRF)
   i = 1
@@ -300,8 +300,8 @@ subroutine PCM_Info_Get()
   i = i+1
   rds = rRF(i)
   i = i+1
-  Cordsi(:,:) = reshape(rRF(i:i+size(Cordsi)-1),shape(Cordsi))
-  i = i+size(Cordsi)
+  Cordsi(:,:) = reshape(rRF(i:i+size(Cordsi,kind=iwp)-1),shape(Cordsi,kind=iwp))
+  i = i+size(Cordsi,kind=iwp)
   polsi = rRF(i)
   i = i+1
   dipsi = rRF(i)
@@ -348,10 +348,10 @@ subroutine PCM_Info_Get()
   i = i+1
   VMol = rRF(i)
   i = i+1
-  RadInp(:) = rRF(i:i+size(RadInp)-1)
-  i = i+size(RadInp)
-  RSlPar(:) = rRF(i:i+size(RSlPar)-1)
-  i = i+size(RSlPar)
+  RadInp(:) = rRF(i:i+size(RadInp,kind=iwp)-1)
+  i = i+size(RadInp,kind=iwp)
+  RSlPar(:) = rRF(i:i+size(RSlPar,kind=iwp)-1)
+  i = i+size(RSlPar,kind=iwp)
   dampIter = rRF(i)
   i = i+1
   dipCutoff = rRF(i)
@@ -392,11 +392,11 @@ subroutine PCM_Info_Get()
   lDiprestart = bRF(i) > 0
   call mma_deallocate(bRF)
 
-  l_cRF = len(Solvent)
+  l_cRF = len(Solvent,kind=iwp)
   call mma_allocate(cRF,l_cRF,label='cRF')
   call Get_cArray('RFcInfo',cRF,l_cRF)
   i = 1
-  Solvent = cRF(i:i+len(Solvent)-1)
+  Solvent = cRF(i:i+len(Solvent,kind=iwp)-1)
   call mma_deallocate(cRF)
 
 end subroutine PCM_Info_Get

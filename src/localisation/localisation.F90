@@ -321,11 +321,11 @@ if (LocNatOrb .or. LocCanOrb) then
 
   if (LocNatOrb) then
     matname = 'Density'
-    call mma_allocate(jXarray,size(Occ),label='jXarray')
+    call mma_allocate(jXarray,size(Occ,kind=iwp),label='jXarray')
     jXarray(:) = Occ(:)
   else
     matname = 'Fock'
-    call mma_allocate(jXarray,size(EOrb),label='jXarray')
+    call mma_allocate(jXarray,size(EOrb,kind=iwp),label='jXarray')
     jXarray(:) = EOrb(:)
   end if
   lOff = 1

@@ -124,7 +124,7 @@ subroutine External_Centers_Get()
   if (Found) then
     nEF = Len2/3
     if (allocated(EF_Centers)) then
-      if (size(EF_Centers,2) /= nEF) then
+      if (size(EF_Centers,2,kind=iwp) /= nEF) then
         write(u6,*) 'SIZE(EF_Centers,2) /= nEF'
         call Abend()
       end if
@@ -150,7 +150,7 @@ subroutine External_Centers_Get()
   if (Found) then
     nDMS = Len2/3-1
     if (allocated(DMS_Centers)) then
-      if (size(DMS_Centers,2) /= nDMS) then
+      if (size(DMS_Centers,2,kind=iwp) /= nDMS) then
         write(u6,*) 'SIZE(DMS_Centers,2) /= nDMS'
         call Abend()
       end if
@@ -160,7 +160,7 @@ subroutine External_Centers_Get()
     call mma_allocate(DMS_Ext,3,nDMS+1,Label='DMS_Ext')
     call Get_dArray('DMS_Centers',DMS_Ext,3*(nDMS+1))
     DMS_Centers(1:3,1:nDMS) = DMS_Ext(1:3,1:nDMS)
-    Dxyz(1:3) = DMS_Centers(1:3,nDMS+1)
+    Dxyz(1:3) = DMS_Ext(1:3,nDMS+1)
     call mma_deallocate(DMS_Ext)
   end if
 
@@ -168,7 +168,7 @@ subroutine External_Centers_Get()
   if (Found) then
     nWel = Len2/3
     if (allocated(Wel_Info)) then
-      if (size(Wel_Info,2) /= nWel) then
+      if (size(Wel_Info,2,kind=iwp) /= nWel) then
         write(u6,*) 'SIZE(Wel_Info,2) /= nWel'
         call Abend()
       end if
@@ -188,7 +188,7 @@ subroutine External_Centers_Get()
   if (Found) then
     nRP = Len2/2
     if (allocated(RP_Centers)) then
-      if (size(RP_Centers,2) /= nRP/3) then
+      if (size(RP_Centers,2,kind=iwp) /= nRP/3) then
         write(u6,*) 'SIZE(RP_Centers,2) /= nRP/3'
         call Abend()
       end if

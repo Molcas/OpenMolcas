@@ -44,7 +44,7 @@ end interface
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-call xml_ddumpc(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,Content,nx,ny)
+call xml_ddumpc(TagName,len(TagName,kind=iwp),Appear,len(Appear,kind=iwp),Units,len(Units,kind=iwp),Level,Content,nx,ny)
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*

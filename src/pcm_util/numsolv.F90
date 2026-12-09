@@ -25,7 +25,7 @@ call Init_Solvent_Data()
 IdSolv = 0
 Solvent_ = Solvent
 call Upcase(Solvent_)
-do i=1,size(SolvData)
+do i=1,size(SolvData,kind=iwp)
   if (Solvent_ == SolvData(i)%SName) then
     idSolv = i
     exit
@@ -35,7 +35,7 @@ end do
 if (IdSolv == 0) then
   write(u6,*) ' Unrecognized solvent: ',Solvent
   write(u6,*) 'Allowed solvents are:'
-  do i=1,size(SolvData)
+  do i=1,size(SolvData,kind=iwp)
     write(u6,*) trim(SolvData(i)%SName)
   end do
   call Abend()

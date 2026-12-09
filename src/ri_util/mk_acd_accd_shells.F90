@@ -147,19 +147,19 @@ Hit = .false.
 call Decode(Label,Aux,6,Hit)
 if (.not. Hit) Aux = ''
 
-n = index(Atom,' ')-1
+n = index(Atom,' ',kind=iwp)-1
 Label = ''
 Label(1:n+1) = atom(1:n)//'.'
 nn = n+1
 
-n = index(btype,' ')-1
+n = index(btype,' ',kind=iwp)-1
 if (Do_acCD_Basis) then
   Label(nn+1:nn+n+23) = btype(1:n)//'....acCD-aux-basis.'
 else
   Label(nn+1:nn+n+22) = btype(1:n)//'....aCD-aux-basis.'
 end if
 
-Indx = index(Label,' ')
+Indx = index(Label,' ',kind=iwp)
 BSLbl = ''
 BSLbl(1:Indx-1) = Label(1:Indx-1)
 
@@ -402,7 +402,7 @@ do iBS=0,nBS-1
       write(u6,*) 'iAng,jAng=',iAng,jAng
       write(u6,*) 'iAngMax=',iAngMax
 #     endif
-      if (iShll > size(Shells)) call Extend_Shells()
+      if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
       Diagonal = iAng == jAng
 
       ! Examine if any contracted products of these two shells
@@ -1118,7 +1118,7 @@ do iBS=0,nBS-1
         call mma_deallocate(iList2_p)
         call mma_deallocate(TInt_p)
       end if
-      if (size(Shells(iShll)%pCff,1) /= nPrim) then
+      if (size(Shells(iShll)%pCff,1,kind=iwp) /= nPrim) then
         call mma_deallocate(Shells(iShll)%pCff)
         call mma_allocate(Shells(iShll)%pCff,nPrim,nCntrc,Label='pCff')
       end if

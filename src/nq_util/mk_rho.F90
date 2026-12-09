@@ -49,11 +49,11 @@ integer(kind=iwp), external :: NrOpr
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nD = size(Dens_AO,3)
-nAO = size(Dens_AO,1)
+nD = size(Dens_AO,3,kind=iwp)
+nAO = size(Dens_AO,1,kind=iwp)
 Dens_AO(:,:,:) = Zero
-mAO = size(TabAO,1)
-mGrid = size(TabAO,2)
+mAO = size(TabAO,1,kind=iwp)
+mGrid = size(TabAO,2,kind=iwp)
 
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
@@ -77,7 +77,7 @@ if (Do_Grad) then
   Ind_Grd(:,:) = 0
 end if
 
-nBfn = size(iBfn_Index,2)
+nBfn = size(iBfn_Index,2,kind=iwp)
 if (nBfn /= nAO) then
   write(u6,*) 'mk_Rho: internal error!'
   call Abend()
@@ -154,7 +154,7 @@ write(u6,*) ' Sparsity analysis of D(i,j)'
 write(u6,*) ' Threshold: ',Thr
 write(u6,*) ' Grid size: ',mGrid
 write(u6,*) ' Dimension: ',n,' x ',n
-n = size(Dens_AO,1)
+n = size(Dens_AO,1,kind=iwp)
 n2 = n**2
 do iD=1,nD
   m = 0
@@ -554,8 +554,8 @@ do iD=1,nD
   call RecPrt('Grid_AO',' ',Grid_AO(:,:,:,iD),mAO*mGrid,nAO)
 end do
 if (Do_Grad) then
-  nGrad_Eff = size(dRho_dR,3)
-  call RecPrt('dRho_dR_LDA: dRho_dR',' ',dRho_dR,size(dRho_dR,1)*mGrid,nGrad_Eff)
+  nGrad_Eff = size(dRho_dR,3,kind=iwp)
+  call RecPrt('dRho_dR_LDA: dRho_dR',' ',dRho_dR,size(dRho_dR,1,kind=iwp)*mGrid,nGrad_Eff)
 end if
 #endif
 !                                                                      *

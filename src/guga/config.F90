@@ -30,7 +30,7 @@ logical(kind=iwp) :: first
 integer(kind=iwp), allocatable :: ISO(:,:), JSYM(:), TEMP(:)
 
 JSYL = 30000
-JRX = size(JREFX)
+JRX = size(JREFX,kind=iwp)
 IBS = 0
 IEL = 2
 LSYM = 1

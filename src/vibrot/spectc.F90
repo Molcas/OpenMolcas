@@ -275,7 +275,7 @@ write(u6,1300) tmax
 write(u6,1400)
 jst = J1A
 do
-  jend = jst+size(jind)-1
+  jend = jst+size(jind,kind=iwp)-1
   if (jend > J2A) jend = J2A
   jrng = jend-jst+1
   do i=1,jrng

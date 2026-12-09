@@ -140,16 +140,16 @@ mem = 0
 
 ! exchange energy spectrum
 call mma_allocate(W,exch,'W')
-mem = mem+size(W)*RtoB
+mem = mem+size(W,kind=iwp)*RtoB
 ! exchange eigenvectors:
 call mma_allocate(Z,exch,exch,'Z')
-mem = mem+size(Z)*CtoB
+mem = mem+size(Z,kind=iwp)*CtoB
 ! magnetic moment
 call mma_allocate(dipexch,3,exch,exch,'dipexch')
-mem = mem+size(dipexch)*CtoB
+mem = mem+size(dipexch,kind=iwp)*CtoB
 ! spin moment
 call mma_allocate(s_exch,3,exch,exch,'s_exch')
-mem = mem+size(s_exch)*CtoB
+mem = mem+size(s_exch,kind=iwp)*CtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 1 =',mem
@@ -157,27 +157,27 @@ write(u6,'(A,I16)') 'mem 1 =',mem
 
 ! index of metal site for each interacting pair:
 call mma_allocate(i_pair,nPair,2,'i_pair')
-mem = mem+size(i_pair)*ItoB
+mem = mem+size(i_pair,kind=iwp)*ItoB
 ! exchange Lines-1 parameter
 call mma_allocate(Jex,nPair,'Jex')
 Jex(:) = Zero
-mem = mem+size(Jex)*RtoB
+mem = mem+size(Jex,kind=iwp)*RtoB
 ! exchange Lines-3 parameter
 call mma_allocate(JAex,nPair,3,'Jex')
 JAex(:,:) = Zero
-mem = mem+size(JAex)*RtoB
+mem = mem+size(JAex,kind=iwp)*RtoB
 ! exchange Lines-9 parameter
 call mma_allocate(JAex9,nPair,3,3,'Jex')
 JAex9(:,:,:) = Zero
-mem = mem+size(JAex9)*RtoB
+mem = mem+size(JAex9,kind=iwp)*RtoB
 ! exchange Dzyaloshinsky-Morya parameter
 call mma_allocate(JDMex,nPair,3,'Jex')
 JDMex(:,:) = Zero
-mem = mem+size(JDMex)*RtoB
+mem = mem+size(JDMex,kind=iwp)*RtoB
 ! index of ITO ranks for for each interacting pair:
 call mma_allocate(imaxrank,nPair,2,'imaxrank')
 imaxrank(:,:) = 0
-mem = mem+size(imaxrank)*ItoB
+mem = mem+size(imaxrank,kind=iwp)*ItoB
 ! exchange JITO
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I10)') 'nPair  =',nPair
@@ -190,8 +190,8 @@ call mma_allocate(JITOexR,[1,nPair],[1,MxRank1],[-MxRank1,MxRank1],[1,MxRank2],[
 call mma_allocate(JITOexI,[1,nPair],[1,MxRank1],[-MxRank1,MxRank1],[1,MxRank2],[-MxRank2,MxRank2],'JITOexI')
 JITOexR(:,:,:,:,:) = Zero
 JITOexI(:,:,:,:,:) = Zero
-mem = mem+size(JITOexR)*RtoB
-mem = mem+size(JITOexI)*RtoB
+mem = mem+size(JITOexR,kind=iwp)*RtoB
+mem = mem+size(JITOexI,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 2 =',mem
@@ -200,7 +200,7 @@ write(u6,'(A,I16)') 'mem 2 =',mem
 ! index of metal site for each interacting pair:
 call mma_allocate(nDim,nMult,'nDim')
 nDim(:) = 0
-mem = mem+size(nDim)*ItoB
+mem = mem+size(nDim,kind=iwp)*ItoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 3 =',mem
@@ -208,56 +208,56 @@ write(u6,'(A,I16)') 'mem 3 =',mem
 
 ! number of equivalent centers, per type
 call mma_allocate(neq,nneq,'neq')
-mem = mem+size(neq)*ItoB
+mem = mem+size(neq,kind=iwp)*ItoB
 ! local number of spin orbit states:
 call mma_allocate(nss,nneq,'nss')
 nss(:) = 0
-mem = mem+size(nss)*ItoB
+mem = mem+size(nss,kind=iwp)*ItoB
 ! local number of spin free states:
 call mma_allocate(nsfs,nneq,'nsfs')
 nsfs(:) = 0
-mem = mem+size(nsfs)*ItoB
+mem = mem+size(nsfs,kind=iwp)*ItoB
 ! local basis for exchange:
 call mma_allocate(nexch,nneq,'nexch')
-mem = mem+size(nexch)*ItoB
+mem = mem+size(nexch,kind=iwp)*ItoB
 ! gtens_input(:,:)
 call mma_allocate(gtens_input,3,nneq,'gtens_input')
-mem = mem+size(gtens_input)*RtoB
+mem = mem+size(gtens_input,kind=iwp)*RtoB
 ! D_fact
 call mma_allocate(D_fact,nneq,'D_fact')
-mem = mem+size(D_fact)*RtoB
+mem = mem+size(D_fact,kind=iwp)*RtoB
 ! EoverD_fact
 call mma_allocate(EoverD_fact,nneq,'EoverD_fact')
-mem = mem+size(EoverD_fact)*RtoB
+mem = mem+size(EoverD_fact,kind=iwp)*RtoB
 ! MagnCoords()
 call mma_allocate(MagnCoords,nneq,3,'MagnCoords')
 MagnCoords(:,:) = Zero
-mem = mem+size(MagnCoords)*RtoB
+mem = mem+size(MagnCoords,kind=iwp)*RtoB
 ! riso
 call mma_allocate(riso,3,3,nneq,'riso')
 riso(:,:,:) = Zero
-mem = mem+size(riso)*RtoB
+mem = mem+size(riso,kind=iwp)*RtoB
 
 ! R_LG
 call mma_allocate(r_lg,nneq,neqv,3,3,'r_lg')
 r_lg(:,:,:,:) = Zero
-mem = mem+size(r_lg)*RtoB
+mem = mem+size(r_lg,kind=iwp)*RtoB
 ! R_ROT
 call mma_allocate(r_rot,nneq,neqv,3,3,'r_rot')
 r_rot(:,:,:,:) = Zero
-mem = mem+size(r_rot)*RtoB
+mem = mem+size(r_rot,kind=iwp)*RtoB
 
 ! local spin orbit states
 call mma_allocate(eso,nneq,nLoc,'eso')
-mem = mem+size(eso)*RtoB
+mem = mem+size(eso,kind=iwp)*RtoB
 call mma_allocate(eso_au,nneq,nLoc,'eso_au')
-mem = mem+size(eso_au)*RtoB
+mem = mem+size(eso_au,kind=iwp)*RtoB
 ! local magnetic moment
 call mma_allocate(dipso,nneq,3,nLoc,nLoc,'dipso')
-mem = mem+size(dipso)*CtoB
+mem = mem+size(dipso,kind=iwp)*CtoB
 ! local spin moment
 call mma_allocate(s_so,nneq,3,nLoc,nLoc,'s_so')
-mem = mem+size(s_so)*CtoB
+mem = mem+size(s_so,kind=iwp)*CtoB
 
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
@@ -267,11 +267,11 @@ write(u6,'(A,I16)') 'mem 4 =',mem
 ! unit numbers of the files containing Zeeman states
 call mma_allocate(LuZee,nDirZee,'LuZee')
 LuZee(:) = 0
-mem = mem+size(LuZee)*ItoB
+mem = mem+size(LuZee,kind=iwp)*ItoB
 ! directional vectors for the magnetic field, for computing Zeeman states
 call mma_allocate(dir_weight,nDirZee,3,'dir_weight')
 dir_weight(:,:) = Zero
-mem = mem+size(dir_weight)*ItoB
+mem = mem+size(dir_weight,kind=iwp)*ItoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 5 =',mem
@@ -284,9 +284,9 @@ call mma_allocate(dirZ,nDir,'dirZ')
 dirX(:) = Zero
 dirY(:) = Zero
 dirZ(:) = Zero
-mem = mem+size(dirX)*RtoB
-mem = mem+size(dirY)*RtoB
-mem = mem+size(dirZ)*RtoB
+mem = mem+size(dirX,kind=iwp)*RtoB
+mem = mem+size(dirY,kind=iwp)*RtoB
+mem = mem+size(dirZ,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 6 =',mem
@@ -295,14 +295,14 @@ write(u6,'(A,I16)') 'mem 6 =',mem
 ! experimental field points:
 call mma_allocate(Hexp,nH,'Hexp')
 Hexp(:) = Zero
-mem = mem+size(Hexp)*RtoB
+mem = mem+size(Hexp,kind=iwp)*RtoB
 ! experimental magnetisation:
 call mma_allocate(Mexp,nH,nTempMagn,'Mexp')
 Mexp(:,:) = Zero
-mem = mem+size(Mexp)*RtoB
+mem = mem+size(Mexp,kind=iwp)*RtoB
 ! temperature points for magnetization:
 call mma_allocate(TempMagn,nTempMagn,'TempMagn')
-mem = mem+size(TempMagn)*RtoB
+mem = mem+size(TempMagn,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 7 =',mem
@@ -311,19 +311,19 @@ write(u6,'(A,I16)') 'mem 7 =',mem
 ! XT for local centers, all states
 call mma_allocate(XLM,nCenter,nTempMagn,3,3,'XLM')
 XLM(:,:,:,:) = Zero
-mem = mem+size(XLM)*RtoB
+mem = mem+size(XLM,kind=iwp)*RtoB
 ! Statistical sum for local centers, all states
 call mma_allocate(ZLM,nCenter,nTempMagn,'ZLM')
 ZLM(:,:) = Zero
-mem = mem+size(ZLM)*RtoB
+mem = mem+size(ZLM,kind=iwp)*RtoB
 ! XT for local centers, exchange states
 call mma_allocate(XRM,nCenter,nTempMagn,3,3,'XRM')
 XRM(:,:,:,:) = Zero
-mem = mem+size(XRM)*RtoB
+mem = mem+size(XRM,kind=iwp)*RtoB
 ! Statistical sum for local centers, exchange states
 call mma_allocate(ZRM,nCenter,nTempMagn,'ZRM')
 ZRM(:,:) = Zero
-mem = mem+size(ZRM)*RtoB
+mem = mem+size(ZRM,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 8 =',mem
@@ -332,22 +332,22 @@ write(u6,'(A,I16)') 'mem 8 =',mem
 ! T experimental given by user in the input
 call mma_allocate(Texp,nT,'Texp')
 Texp(:) = Zero
-mem = mem+size(Texp)*RtoB
+mem = mem+size(Texp,kind=iwp)*RtoB
 ! XT experimental given by user in the input
 call mma_allocate(chit_exp,nT,'chit_exp')
 chit_exp(:) = Zero
-mem = mem+size(chit_exp)*RtoB
+mem = mem+size(chit_exp,kind=iwp)*RtoB
 
 ! -- add nTempMagn points, so that all measurables are computed at once...
 ! temperature points for which XT will be computed
 call mma_allocate(T,nTempMagn+nT,'Temperature')
-mem = mem+size(T)*RtoB
+mem = mem+size(T,kind=iwp)*RtoB
 ! XT experimental tmagn XTexp+Tmagn
 call mma_allocate(XTexp,nTempMagn+nT,'XTexp')
-mem = mem+size(XTexp)*RtoB
+mem = mem+size(XTexp,kind=iwp)*RtoB
 ! XT in the absence of the magnetic field
 call mma_allocate(XT_no_field,nTempMagn+nT,'XT_no_field')
-mem = mem+size(XT_no_field)*RtoB
+mem = mem+size(XT_no_field,kind=iwp)*RtoB
 ! allocated memory counter
 #ifdef _DEBUGPRINT_
 write(u6,'(A,I16)') 'mem 9 =',mem

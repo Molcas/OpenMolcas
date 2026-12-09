@@ -38,7 +38,7 @@ real(kind=wp), parameter :: thr = 1.0e-12_wp
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nAtom = size(Coor,2)
+nAtom = size(Coor,2,kind=iwp)
 nX = 3*nAtom
 
 call mma_allocate(Tmp2,nX**2,Label='Tmp2')

@@ -170,20 +170,20 @@ do JRED=JRED1,JRED2
 
     !! 1) Half back-transformation of Bra and Ket density
     !! Read the 3c-2e pseudo-density (in MO), and half transform
-    call VVVOTRA_RI(CMO,CHSPC,size(CHSPC),HTSPC,JNUM,IBATCH_TOT,IBATCH_TOT,nRow)
+    call VVVOTRA_RI(CMO,CHSPC,size(CHSPC,kind=iwp),HTSPC,JNUM,IBATCH_TOT,IBATCH_TOT,nRow)
 
     !! 2) read the AO Cholesky vectors in the squared form (mu nu|iVec)
     JREDC = JRED
     NVRD = 0
     do while (NVRD < JNUM)
-      call CHO_VECRD(ChoRed,size(ChoRed),JV1+NVRD,JV1+JNUM-1,iSym,NUMV,JREDC,MUSED)
+      call CHO_VECRD(ChoRed,size(ChoRed,kind=iwp),JV1+NVRD,JV1+JNUM-1,iSym,NUMV,JREDC,MUSED)
       j = 1
       do i=1,nSym
         ipChoV(i) = j+NBAS(i)*NBAS(Mul(iSym,i))*NVRD
         j = j+NBAS(i)*NBAS(Mul(iSym,i))*JNUM
       end do
       if (NVRD == 0) CHSPC(1:j-1) = Zero
-      call Cho_ReOrdr(IRC,ChoRed,size(ChoRed),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
+      call Cho_ReOrdr(IRC,ChoRed,size(ChoRed,kind=iwp),1,JV1+NVRD,NUMV,NUMV,iSym,JREDC,2,ipChoV,CHSPC,iSkip)
       NVRD = NVRD+NUMV
     end do
 

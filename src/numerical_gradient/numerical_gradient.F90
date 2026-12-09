@@ -137,20 +137,20 @@ if (Exists) then
   IPotFl = IsFreeUnit(15)
   call Molcas_Open(IPotFl,'ESPF.DATA')
   Line = ''
-  do while (index(Line,'ENDOFESPF') == 0)
+  do while (index(Line,'ENDOFESPF',kind=iwp) == 0)
     Line = Get_Ln(IPotFl)
-    if (index(Line,'TINKER') /= 0) then
+    if (index(Line,'TINKER',kind=iwp) /= 0) then
       DoTinker = .true.
-    else if (index(Line,'DIRECT') /= 0) then
+    else if (index(Line,'DIRECT',kind=iwp) /= 0) then
       DoDirect = .true.
-    else if (index(Line,'MLTORD') /= 0) then
+    else if (index(Line,'MLTORD',kind=iwp) /= 0) then
       call Get_I1(2,MltOrd)
       ibla = 0
       do ii=0,MltOrd
         ibla = ibla+nTri_Elem1(ii)
       end do
       MltOrd = ibla
-    else if (index(Line,'MULTIPOLE') /= 0) then
+    else if (index(Line,'MULTIPOLE',kind=iwp) /= 0) then
       call Get_I1(2,nMult)
       call mma_allocate(Mltp,nMult,Label='Mltp')
       do iMlt=1,nMult,MltOrd
@@ -177,9 +177,9 @@ if (DoTinker) then
     ITkQMMM = IsFreeUnit(15)
     call Molcas_Open(ITkQMMM,'QMMM')
     Line = ''
-    do while (index(Line,'TheEnd') == 0)
+    do while (index(Line,'TheEnd',kind=iwp) == 0)
       Line = Get_Ln(ITkQMMM)
-      if (index(Line,'MMGradient') /= 0) then
+      if (index(Line,'MMGradient',kind=iwp) /= 0) then
         call Get_I1(2,iAtom)
         call Get_F(3,FX,3)
         if (IsMM(iAtom) == 1) MMGrd(:,iAtom) = FX(:)
@@ -214,7 +214,7 @@ if (Found) then
   call Get_iScalar('nLambda',nLambda)
   call mma_allocate(BMtrx,3*nAtoms,mInt,Label='BMtrx')
   call mma_allocate(TMtrx,mInt,mInt,Label='TMtrx')
-  call Get_dArray('BMtrx',BMtrx,size(BMtrx))
+  call Get_dArray('BMtrx',BMtrx,size(BMtrx,kind=iwp))
   call Get_dArray('T-Matrix',TMtrx,mInt**2)
 else
   NMCart = .false.

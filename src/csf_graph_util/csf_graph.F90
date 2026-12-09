@@ -189,7 +189,6 @@ subroutine CSFG_Make(SGS,CIS)
 
   subroutine mkDRT0(SGS)
     class(CSFG_Graph), target, intent(inout) :: SGS
-
     ! (Amax, Bmax, Cmax: bounds for the encoding of the vertex keys)
     integer(kind=iwp) :: ADWN, Amax, AUP, BDWN, Bmax, BUP, CDWN, Cmax, CUP, iH, ISTEP, key, LEV, maxKey, VDWN, VEND, VNEW, VSTA, VUP
     integer(kind=iwp), allocatable :: vmap(:)
@@ -744,7 +743,7 @@ subroutine Reorder_Vertices(SGS)
   integer(kind=iwp) :: IC, iFirst, iH, iLast, IV, JV, Key, Lev, NI, NJ, nNew, nOld
   integer(kind=iwp), allocatable :: Downn(:,:), DRTn(:,:), NewIdx(:), Rank(:)
 
-  nOld = size(SGS%VOrd)
+  nOld = size(SGS%VOrd,kind=iwp)
   call mma_allocate(Rank,SGS%nVert,Label='Rank')
   call mma_allocate(NewIdx,SGS%nVert,Label='NewIdx')
   ! rank: the position in VOrd, or nOld + the present index (a linear

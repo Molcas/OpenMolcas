@@ -37,7 +37,7 @@ Mode = 'REPLACE'
 Given = .false.
 do
   Line = Get_Ln(LU)
-  Key = Line(1:len(Key))
+  Key = Line(1:len(Key,kind=iwp))
   call UpCase(Key)
   if (Key(1:3) == 'END') then
     exit

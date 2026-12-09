@@ -162,8 +162,8 @@ subroutine Fock_Dens_Set(D,Sym,nBas,rc,DAO,X,nX,Y,XVec_Mode,XVec_Lu,YNorm)
     write(u6,*) 'Fock_Dens_Set: neither DAO nor X given'
     return
   end if
-  if ((Sym < 1) .or. (Sym > nSym) .or. (size(nBas) < nSym)) then
-    write(u6,*) 'Fock_Dens_Set: Sym or nBas out of range: ',Sym,nSym,size(nBas)
+  if ((Sym < 1) .or. (Sym > nSym) .or. (size(nBas,kind=iwp) < nSym)) then
+    write(u6,*) 'Fock_Dens_Set: Sym or nBas out of range: ',Sym,nSym,size(nBas,kind=iwp)
     return
   end if
   if (present(X)) then
@@ -235,9 +235,9 @@ function Has_Shape(A,iS,n,m,Exact)
 
   if (associated(A%SB(iS)%A2)) then
     if (Exact) then
-      Has_Shape = (size(A%SB(iS)%A2,1) == n) .and. (size(A%SB(iS)%A2,2) == m)
+      Has_Shape = (size(A%SB(iS)%A2,1,kind=iwp) == n) .and. (size(A%SB(iS)%A2,2,kind=iwp) == m)
     else
-      Has_Shape = (size(A%SB(iS)%A2,1) == n) .and. (size(A%SB(iS)%A2,2) >= m)
+      Has_Shape = (size(A%SB(iS)%A2,1,kind=iwp) == n) .and. (size(A%SB(iS)%A2,2,kind=iwp) >= m)
     end if
   else
     Has_Shape = (n*m == 0)
@@ -297,7 +297,7 @@ function Fock_Extra_Size(Ext)
       if (associated(Ext%A)) then
         Fock_Extra_Size = 0
         do iS=1,Ext%A%nSym
-          Fock_Extra_Size = Fock_Extra_Size+size(Ext%A%SB(iS)%A2,2)**2
+          Fock_Extra_Size = Fock_Extra_Size+size(Ext%A%SB(iS)%A2,2,kind=iwp)**2
         end do
       else
         Fock_Extra_Size = -1

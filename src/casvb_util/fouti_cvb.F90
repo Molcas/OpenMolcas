@@ -33,11 +33,11 @@ b3 = '     ......'
 write(u6,'(/,1x,3a)') b1,b2,b3
 b2 = ''
 ! Find IPOS : position of I index in string
-ichar0 = ichar('0')
-ichar9 = ichar('9')
+ichar0 = ichar('0',kind=iwp)
+ichar9 = ichar('9',kind=iwp)
 done = .false.
 do ipos=15,1,-1
-  if ((ichar(b1(ipos:ipos)) >= ichar0) .and. (ichar(b1(ipos:ipos)) <= ichar9)) then
+  if ((ichar(b1(ipos:ipos),kind=iwp) >= ichar0) .and. (ichar(b1(ipos:ipos),kind=iwp) <= ichar9)) then
     done = .true.
     exit
   end if

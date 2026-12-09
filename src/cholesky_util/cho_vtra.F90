@@ -74,7 +74,7 @@ call mma_allocate(nPorb,8,nDen,Label='nPorb')
 do iDen=1,nDen
   do iSym=1,nSym
     if (associated(MOs(iDen)%SB(iSym)%A2)) then
-      nPorb(iSym,iDen) = size(MOs(iDen)%SB(iSym)%A2,1)
+      nPorb(iSym,iDen) = size(MOs(iDen)%SB(iSym)%A2,1,kind=iwp)
     else
       nPorb(iSym,iDen) = 0
     end if
@@ -215,7 +215,7 @@ subroutine VTra_Add(LVEC,sK,k,sC,c,f)
         ChoT(jDen)%SB(sC)%A3(:,k,LVEC) = ChoT(jDen)%SB(sC)%A3(:,k,LVEC)+f*MOs(jDen)%SB(sC)%A2(:,c)
       case (1)
         if (.not. associated(ChoT(jDen)%SB(sK)%A2)) cycle
-        iE = size(ChoT(jDen)%SB(sK)%A2,1)
+        iE = size(ChoT(jDen)%SB(sK)%A2,1,kind=iwp)
         call DAXPY_(nPorb(sC,jDen),f,MOs(jDen)%SB(sC)%A2(:,c),1,ChoT(jDen)%SB(sK)%A2(k:iE,LVEC),nBas(sK))
       case (2)
         if (.not. associated(ChoT(jDen)%SB(sC)%A3)) cycle

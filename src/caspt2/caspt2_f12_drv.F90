@@ -66,7 +66,7 @@ subroutine CASPT2_F12_Dress_RHS(iVec)
   NERI = NOMX**2
   call mma_allocate(ERI,2*NERI,label='ERI')
   call mma_allocate(SCR,NERI,label='SCR')
-  NFD = size(FIMO)
+  NFD = size(FIMO,kind=iwp)
   call mma_allocate(FD,NFD,label='FD')
   call F12_FIMO_Dress(FD,NFD)
   ! all blocks of the scratch vector exist (builders skip empty cases)
@@ -138,8 +138,8 @@ subroutine CASPT2_F12_Undress()
   end do
   iCaseSav = 14
   DressOn = .false.
-  if (allocated(DressT)) call mma_deallocate(DressT)
-  if (allocated(DressS)) call mma_deallocate(DressS)
+  call mma_deallocate(DressT,safe='*')
+  call mma_deallocate(DressS,safe='*')
 end subroutine CASPT2_F12_Undress
 
 ! JState: the state; EF12S: SF-[2]_R12 + [2]_S of the state (see the header)
@@ -265,8 +265,8 @@ subroutine CASPT2_F12(JState,EF12S)
   write(u6,'(4x,a,i0,a)') 'Slater geminal fit                  : STG-',STG_nGauss,'G'
   write(u6,'(4x,a,3i6)') 'internal (frozen+inactive), active  :',nInac,NASHT
   if (F12_Use_DF) write(u6,'(4x,a)') 'F12 integrals by robust density fitting (RI basis of GATEWAY)'
-  if (allocated(DressT)) call mma_deallocate(DressT)
-  if (allocated(DressS)) call mma_deallocate(DressS)
+  call mma_deallocate(DressT,safe='*')
+  call mma_deallocate(DressS,safe='*')
   call mma_allocate(DressT,nI+nS,nI+nS,nI,nI,label='DressT')
   call mma_allocate(DressS,nI+nS,nI,label='DressS')
   ! density of the CASPT2 zeroth-order Fock operator of this state (as in
@@ -439,7 +439,7 @@ subroutine CASPT2_F12(JState,EF12S)
     iDisk = IAD1M(1)
     call ddafile(LUONEM,2,CMOn,nCMOn,iDisk)
     ! active density (triangular, all active orbitals)
-    call mma_allocate(DA,size(DMIX,1),label='DA')
+    call mma_allocate(DA,size(DMIX,1,kind=iwp),label='DA')
     if (IFSADREF) then
       DA(:) = Zero
       do k_=1,NSTATE

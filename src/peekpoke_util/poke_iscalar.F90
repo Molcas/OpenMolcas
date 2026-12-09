@@ -70,7 +70,7 @@ end do
 ! Save data in buffer.                                                 *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (is_no >= size(is_value)) call SysAbendMsg('Poke_iScalar','Too many fields','Increase nTabIS and recompile')
+  if (is_no >= size(is_value,kind=iwp)) call SysAbendMsg('Poke_iScalar','Too many fields','Increase nTabIS and recompile')
   is_no = is_no+1
   indx = is_no
 end if

@@ -78,12 +78,12 @@ if (NWTI /= 0) then
       if (KING()) then
         call mma_allocate(TMP,NVEC,Label='TMP')
         call RHS_GET(NAS,NIS,LVEC,TMP)
-        call SPEC1A(IMLTOP,FACT,ISYM,TMP,size(TMP),WTI(IWOFF),size(WTI(IWOFF:)))
+        call SPEC1A(IMLTOP,FACT,ISYM,TMP,size(TMP,kind=iwp),WTI(IWOFF),size(WTI(IWOFF:),kind=iwp))
         call mma_deallocate(TMP)
       end if
     else
 #   endif
-      call SPEC1A(IMLTOP,FACT,ISYM,GA_Arrays(LVEC)%A,size(GA_Arrays(LVEC)%A),WTI(IWOFF),size(WTI(IWOFF:)))
+      call SPEC1A(IMLTOP,FACT,ISYM,GA_Arrays(LVEC)%A,size(GA_Arrays(LVEC)%A,kind=iwp),WTI(IWOFF),size(WTI(IWOFF:),kind=iwp))
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif
@@ -112,12 +112,12 @@ if (NWAT /= 0) then
       if (KING()) then
         call mma_allocate(TMP,NVEC,LABEL='TMP')
         call RHS_GET(NAS,NIS,LVEC,TMP)
-        call SPEC1C(IMLTOP,FACT,ISYM,TMP,size(TMP),WAT(IWOFF),size(WAT(IWOFF:)))
+        call SPEC1C(IMLTOP,FACT,ISYM,TMP,size(TMP,kind=iwp),WAT(IWOFF),size(WAT(IWOFF:),kind=iwp))
         call mma_deallocate(TMP)
       end if
     else
 #   endif
-      call SPEC1C(IMLTOP,FACT,ISYM,GA_Arrays(LVEC)%A,size(GA_Arrays(LVEC)%A),WAT(IWOFF),size(WAT(IWOFF:)))
+      call SPEC1C(IMLTOP,FACT,ISYM,GA_Arrays(LVEC)%A,size(GA_Arrays(LVEC)%A,kind=iwp),WAT(IWOFF),size(WAT(IWOFF:),kind=iwp))
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif
@@ -149,7 +149,7 @@ if (NWAI /= 0) then
       end if
     else
 #   endif
-      call SPEC1D(IMLTOP,FACT,GA_Arrays(LVEC)%A,size(GA_Arrays(LVEC)%A),WAI,nWAI)
+      call SPEC1D(IMLTOP,FACT,GA_Arrays(LVEC)%A,size(GA_Arrays(LVEC)%A,kind=iwp),WAI,nWAI)
 #   ifdef _MOLCAS_MPP_
     end if
 #   endif

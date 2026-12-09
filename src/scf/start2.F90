@@ -179,7 +179,7 @@ else
     end do
   end if
 end if
-call mma_deallocate(IndT,safe='*')
+call mma_deallocate(IndT)
 
 if (MSYMON) then
 # ifdef _MSYM_

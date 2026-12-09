@@ -80,7 +80,7 @@ subroutine EAFOpen(Lu,FName)
   if (Is_Real_Par()) then
     write(FN,'(A,"_",I0)') trim(FName),MyRank
 #   ifdef _HAVE_EXTRA_
-    n = len_trim(FName)
+    n = len_trim(FName,kind=iwp)
     FN(n+1:n+1) = char(0)
     iRC = molcas_eaf_open(FN,Lu)
 #   else

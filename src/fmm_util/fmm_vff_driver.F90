@@ -42,8 +42,8 @@ subroutine fmm_verify_data_in(RHS_in)
   if (.not. associated(RHS_in%paras)) fail = .true.
   if (.not. associated(RHS_in%qlm_T)) fail = .true.
   if (.not. associated(RHS_in%qlm_W)) fail = .true.
-  if (size(RHS_in%paras) /= size(RHS_in%qlm_T,2)) fail = .true.
-  if (size(RHS_in%paras) /= size(RHS_in%qlm_W,2)) fail = .true.
+  if (size(RHS_in%paras,kind=iwp) /= size(RHS_in%qlm_T,2,kind=iwp)) fail = .true.
+  if (size(RHS_in%paras,kind=iwp) /= size(RHS_in%qlm_W,2,kind=iwp)) fail = .true.
   if (fail) call fmm_quit('mms pointers sent incorrectly to fmm_Vff_driver')
 
 end subroutine fmm_verify_data_in
@@ -161,7 +161,7 @@ subroutine fmm_get_BQ_Vff(scheme,LHS_raw_paras,Vff)
   call fmm_get_box_qlm_at_level(level,scheme,qlm_T,'RHS','free')
 
   ! allocate temporary boxed potential
-  foo = size(LHS%box_paras)
+  foo = size(LHS%box_paras,kind=iwp)
   allocate(boxed_Vff(lm_dim,foo))
   boxed_Vff(:,:) = Zero
 
@@ -220,7 +220,7 @@ subroutine fmm_get_NlogN_Vff(scheme,LHS_raw_paras,Vff)
   LHS_level = deepest_level
   call fmm_get_box_paras_at_level(LHS_level,scheme,LHS%box_paras,'LHS')
   ! allocate boxed potential based on number of LHS boxes
-  foo = size(LHS%box_paras)
+  foo = size(LHS%box_paras,kind=iwp)
   allocate(boxed_Vff(lm_dim,foo))
   boxed_Vff(:,:) = Zero
 
@@ -291,12 +291,12 @@ subroutine fmm_get_FMM_Vff(scheme,LHS_raw_paras,Vff)
     call fmm_get_box_qlm_at_level(level,scheme,qlm_T,'RHS','keep')
     ! allocate temporary boxed potentials
     if (use_Vff_tmp /= 2) then
-      foo = size(LHS%box_paras)
+      foo = size(LHS%box_paras,kind=iwp)
       allocate(Vff_tmp1(lm_dim,foo))
       Vff_tmp1(:,:) = Zero
       Vff_ptr => Vff_tmp1(:,:)
     else
-      foo = size(LHS%box_paras)
+      foo = size(LHS%box_paras,kind=iwp)
       allocate(Vff_tmp2(lm_dim,foo))
       Vff_tmp2(:,:) = Zero
       Vff_ptr => Vff_tmp2(:,:)
