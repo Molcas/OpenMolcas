@@ -16,10 +16,10 @@ use Symmetry_Info, only: MUL, nIrrep
 use frenkel_global_vars, only: DoCoul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
-use RASSI_CI_Lib, only: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_Dyson, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
+use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
                         RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, &
                         RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
-                        RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, &
+                        RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, &
                         RASSI_CI_Tra_Lib, RASSI_CI_Transform
 use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
@@ -50,14 +50,15 @@ implicit none
 real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), OVLP(NSTATE,NSTATE), DYSAMPS(NSTATE,NSTATE)
 integer(kind=iwp), intent(in) :: JOB1, JOB2, NZ
 integer(kind=iwp), intent(inout) :: IDISK
-integer(kind=iwp) :: AUGSPIN, DCHIJ, I, IAD, IEMPTY, IERR, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, ISTATE, ISUM, ISY, &
-                     ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPLET1, MPLET2, MSPROJ1, &
-                     MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, NCONF2, NDCHSM, NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, &
-                     NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD, Tra_Lib
+integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, IAD, iAug, IEMPTY, IERR, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, &
+                     ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPLET1, &
+                     MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, NDET1, NDET2, &
+                     nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, &
+                     NTRAD, Tra_Lib
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, DysAmpRef, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, &
                  HTWO, HZERO, Norm_fac, OVERLAP_RASSI, SIJ
 logical(kind=iwp) :: Chk_CI_Lib, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, Need_SD, TRORB, &
-                     Use_CI_Lib, Use_Det_Lib, Use_Dys_Lib
+                     Use_CI_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: LevOf(:), OMAP(:), Spn(:)
@@ -65,8 +66,8 @@ real(kind=wp), pointer :: DET1(:), DET2(:)
 real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), &
                               detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DysRef(:), DYSZZ(:), FMO(:), &
                               mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), mixed_1p_wtdm(:,:,:), RT2M(:), &
-                              RT2MAB(:), SpinG(:,:,:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), TRA1(:), &
-                              TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
+                              RT2MAB(:), RT2MRef(:), SpinG(:,:,:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), &
+                              TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
@@ -448,12 +449,14 @@ Use_Det_Lib = (.not. doDMRG) .and. (.not. Use_CI_Lib) .and. IF11
 if (Use_Det_Lib) Use_Det_Lib = RASSI_CI_Spin_Pair(NACTE1,MPLET1,NHOL11,NELE31,WFTP1,NACTE2,MPLET2,NHOL12,NELE32,WFTP2) .and. &
                                (MSPROJ1 == MSPROJ2)
 ! The pairs with N and N-1 electrons: their Dyson orbitals from the CI
-! library (both JobIphs at M_S = S; RASSI_CI_Dys_*, CI_Lib_Dyson_*). The 2h1p amplitudes (TDYS) still need RASSI's
-! determinant expansion.
+! library (both JobIphs at M_S = S; RASSI_CI_Dys_*, CI_Lib_Dyson_*), and
+! their 2h1p amplitudes (TDYS) if JobIph 1 has N-1 electrons (IF12: the
+! only order of RASSI's determinant code, MKRTDM2; for IF21 it stays).
 Use_Dys_Lib = (.not. doDMRG) .and. (IF10 .or. IF01) .and. DYSO .and. (WFTP1 == 'GENERAL') .and. (WFTP2 == 'GENERAL')
+Use_R2_Lib = Use_Dys_Lib .and. IF12 .and. TDYS
 Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Dys_Lib) .and. CI_Verify('SIGMA')
-Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. (Use_Dys_Lib .and. (.not. ((IF21 .or. IF12) .and. TDYS))))) .or. &
-          Chk_CI_Lib .or. CIH5 .or. (PRCI .and. (JOB1 /= JOB2))
+Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) &
+          .or. Chk_CI_Lib .or. CIH5 .or. (PRCI .and. (JOB1 /= JOB2))
 if (Use_Det_Lib) then
   call RASSI_CI_Det_Setup(iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
   nDL1 = CI_Lib_Det_nDet(LSYM1)
@@ -633,7 +636,7 @@ job2_loop: do JST=1,NSTAT(JOB2)
         if (Chk_CI_Lib) then
           call mma_allocate(DysRef,NASORB,Label='DysRef')
           call MKDYSORB(OrbTab,SSTAB,FSBTAB1,FSBTAB2,DET1,DET2,IF10,IF01,DysAmpRef,DysRef)
-          call RASSI_CI_Check_Dyson(NASORB,DYSCOF,DysRef)
+          call RASSI_CI_Check_Amp(1,NASORB,DYSCOF,DysRef)
           call mma_deallocate(DysRef)
         end if
       else
@@ -673,26 +676,30 @@ job2_loop: do JST=1,NSTAT(JOB2)
       BEj = HAM(JSTATE,JSTATE)
       BEij = abs(BEi-BEj)*auToEV
 
-      if (MPLET1-MPLET2 == 1) then
-        ! evaluate K-2V spin+1 density
-        AUGSPIN = 1
-        call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
-        call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
-
-      else if (MPLET1-MPLET2 == -1) then
-        ! evaluate K-2V spin-1 density
-        AUGSPIN = -1
-        call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
-        call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
-      else ! write then both
-        AUGSPIN = 1
-        call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
-        call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
-
-        AUGSPIN = -1
-        call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
-        call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
+      ! the spin cases: K-2V (AUGSPIN = 1, a_(l,beta)) for a bra with the
+      ! larger multiplicity, SDA (-1, a_(l,alpha)) for the smaller one
+      nAug = 1
+      AugList(1) = 1
+      if (MPLET1-MPLET2 == -1) AugList(1) = -1
+      if (abs(MPLET1-MPLET2) /= 1) then
+        nAug = 2
+        AugList(2) = -1
       end if
+      do iAug=1,nAug
+        AUGSPIN = AugList(iAug)
+        if (Use_R2_Lib) then
+          call RASSI_CI_RT2M(IST,JST,AUGSPIN,NASHT,Level(1:NASHT),RT2M)
+          if (Chk_CI_Lib) then
+            call mma_allocate(RT2MRef,nRT2M,Label='RT2MRef')
+            call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2MRef,AUGSPIN,OrbTab)
+            call RASSI_CI_Check_Amp(2,nRT2M,RT2M,RT2MRef)
+            call mma_deallocate(RT2MRef)
+          end if
+        else
+          call MKRTDM2(FSBTAB1,FSBTAB2,SSTAB,OMAP,DET1,DET2,IF21,IF12,NRT2M,RT2M,AUGSPIN,OrbTab)
+        end if
+        call RTDM2_PRINT(ISTATE,JSTATE,BEij,NDYSAB,DYSAB,NRT2MAB,RT2M,CMO1,CMO2,AUGSPIN)
+      end do
       call mma_deallocate(RT2M)
       call mma_deallocate(RT2MAB)
     end if
