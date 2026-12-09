@@ -154,7 +154,7 @@ call IniCho_RI_Xtras(iTOffs,nIrrep,iShij,nShij)
 ! -------------------------
 
 XnPass = 0 ! it should be zeroed in Cho_Inp, but just in case.
-call Cho_SetAddr(InfRed,InfVec,MaxRed,MaxVec,size(InfVec,2),nSym)
+call Cho_SetAddr(InfRed,InfVec,MaxRed,MaxVec,size(InfVec,2,kind=iwp),nSym)
 
 ! Set vector info.
 ! Parent diagonal is set equal to the vector number, parent pass

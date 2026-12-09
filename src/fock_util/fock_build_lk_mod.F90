@@ -203,22 +203,22 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   ! K and J densities, and the factors: a K density feeding a single output gets its factor
   ! inside the kernels (fXK) and is folded with 1, otherwise fXK = 1 and the fold has the factor
-  nOut = size(F)
+  nOut = size(F,kind=iwp)
   iPW = 0
   if (present(Ext)) then
-    do i=1,size(Ext)
+    do i=1,size(Ext,kind=iwp)
       if (Ext(i)%Kind == Ext_IntPWXY) iPW = i
     end do
   end if
   if (iPW > 0) call set_nnA(nSym,Ext(iPW)%nA,nnA)
   nJK = 0
-  if (present(Ext)) nJK = count(Ext(:)%Kind == Ext_IntJK2)
+  if (present(Ext)) nJK = count(Ext(:)%Kind == Ext_IntJK2,kind=iwp)
   call mma_allocate(iJK,max(nJK,1),Label='iJK')
   call mma_allocate(JKA,max(nJK,1),Label='JKA')
   tjk(:) = Zero ! time for the Ext_IntJK2 integrals
   if (nJK > 0) then
     nJK = 0
-    do i=1,size(Ext)
+    do i=1,size(Ext,kind=iwp)
       if (Ext(i)%Kind == Ext_IntJK2) then
         nJK = nJK+1
         iJK(nJK) = i
@@ -249,13 +249,13 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   end if
   iP0(:) = 0 ! P holds only the orbitals p (no columns to skip)
   tintg(:) = Zero ! time for the (pw|xy) integrals
-  nKD = count([(any(cK(:,i) /= Zero),i=1,size(Dens))])
-  nJD = count([(any(cJ(:,i) /= Zero),i=1,size(Dens))])
+  nKD = count([(any(cK(:,i) /= Zero),i=1,size(Dens,kind=iwp))],kind=iwp)
+  nJD = count([(any(cJ(:,i) /= Zero),i=1,size(Dens,kind=iwp))],kind=iwp)
   call mma_allocate(iKD,max(nKD,1),Label='iKD')
   call mma_allocate(iJD,max(nJD,1),Label='iJD')
   nKD = 0
   nJD = 0
-  do i=1,size(Dens)
+  do i=1,size(Dens,kind=iwp)
     if (any(cK(:,i) /= Zero)) then
       nKD = nKD+1
       iKD(nKD) = i
@@ -269,7 +269,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   call mma_allocate(KFold,nOut,max(nKD,1),Label='KFold')
   KFold(:,:) = Zero
   do jDen=1,nKD
-    if (count(cK(:,iKD(jDen)) /= Zero) == 1) then
+    if (count(cK(:,iKD(jDen)) /= Zero,kind=iwp) == 1) then
       m = maxloc(abs(cK(:,iKD(jDen))),1)
       fXK(jDen) = cK(m,iKD(jDen))
       KFold(m,jDen) = One
@@ -304,7 +304,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   iTU = 0
   iVc = 0
   if (present(Ext)) then
-    do i=1,size(Ext)
+    do i=1,size(Ext,kind=iwp)
       select case (Ext(i)%Kind)
         case (Ext_FockAct)
           iFA = i
@@ -328,8 +328,8 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     Rot = associated(Ext(iFA)%A2)
     if (iVc > 0) VecRead = Ext(iVc)%Vec_Mode == XVec_Read
     call FockAct_G2Off(nSym,Ext(iFA)%nA,iASQ,nG2)
-    if (size(Ext(iFA)%G2) /= nG2) then
-      write(Txt,'(A,I0,A,I0)') 'expected ',nG2,', got ',size(Ext(iFA)%G2)
+    if (size(Ext(iFA)%G2,kind=iwp) /= nG2) then
+      write(Txt,'(A,I0,A,I0)') 'expected ',nG2,', got ',size(Ext(iFA)%G2,kind=iwp)
       call SysAbendMsg(SECNAM,'Ext_FockAct: size(G2) does not match the active orbitals',Txt)
     end if
     ! accumulators over the whole pass (zeroed): J (TRI, reduced sets added), K (square), Q, Q~,
@@ -1396,7 +1396,7 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   do iX=1,nJK
     i = iJK(iX)
     call JK2_Tra(JKA(iX),Ext(i)%P,Ext(i)%iP0,Ext(i)%nP,Ext(i)%Res)
-    if (size(Ext(i)%Res) > 0) call GADGOp(Ext(i)%Res,size(Ext(i)%Res),'+')
+    if (size(Ext(i)%Res,kind=iwp) > 0) call GADGOp(Ext(i)%Res,size(Ext(i)%Res,kind=iwp),'+')
     call JK2_Free(JKA(iX))
   end do
   call mma_deallocate(JKA)
@@ -1514,14 +1514,14 @@ subroutine Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
       end do
     end do
     if (iTU > 0) Ext(iTU)%Res(:) = TUAct%A0(:)
-    if (size(Ext(iFA)%Res) > 0) call GADGOp(Ext(iFA)%Res,size(Ext(iFA)%Res),'+')
+    if (size(Ext(iFA)%Res,kind=iwp) > 0) call GADGOp(Ext(iFA)%Res,size(Ext(iFA)%Res,kind=iwp),'+')
     do k=1,2
       i = iQ(k)
       if (i == 0) cycle
-      if (size(Ext(i)%Res) > 0) call GADGOp(Ext(i)%Res,size(Ext(i)%Res),'+')
+      if (size(Ext(i)%Res,kind=iwp) > 0) call GADGOp(Ext(i)%Res,size(Ext(i)%Res,kind=iwp),'+')
     end do
     if (iTU > 0) then
-      if (size(Ext(iTU)%Res) > 0) call GADGOp(Ext(iTU)%Res,size(Ext(iTU)%Res),'+')
+      if (size(Ext(iTU)%Res,kind=iwp) > 0) call GADGOp(Ext(iTU)%Res,size(Ext(iTU)%Res,kind=iwp),'+')
     end if
     if (iTU > 0) call Deallocate_DT(TUAct)
     call Deallocate_DT(QAct(2))
@@ -1805,8 +1805,8 @@ subroutine XHdr_FP(B,Trans,FSum,FSq,FWgt)
   FSum = Zero
   FSq = Zero
   FWgt = Zero
-  do j=1,size(B,2)
-    do i=1,size(B,1)
+  do j=1,size(B,2,kind=iwp)
+    do i=1,size(B,1,kind=iwp)
       if (Trans) then
         k = i
         l = j

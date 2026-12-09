@@ -101,7 +101,7 @@ rewind(LuSpool)
 do
   read(LuSpool,'(A80)') LINE
   call UPCASE(LINE)
-  if (index(LINE,'&CHCC') /= 0) exit
+  if (index(LINE,'&CHCC',kind=iwp) /= 0) exit
 end do
 do
   read(LuSpool,'(A80)') LINE

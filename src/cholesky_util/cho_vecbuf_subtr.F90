@@ -186,7 +186,7 @@ do iBatch=1,nBatch
       ! -------------------------------------------------------
 
       call DGEMM_('N','T',nnBstR(iSym,2),nQual(iSym),NumV,-One,V(:,iVec0+1),nnBstR(iSym,2),LQ(iSym)%A(:,iVec0+1), &
-                  size(LQ(iSym)%A,1),One,U,nnBstR(iSym,2))
+                  size(LQ(iSym)%A,1,kind=iwp),One,U,nnBstR(iSym,2))
 
     else
 

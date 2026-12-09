@@ -248,7 +248,7 @@ subroutine Extend_Shells()
   integer(kind=iwp) :: i, init, new
   type(Shell_Info), allocatable :: newShells(:)
 
-  init = size(Shells)
+  init = size(Shells,kind=iwp)
   new = init+NumShell
 
   call mma_allocate(newShells,new,label='newShells')

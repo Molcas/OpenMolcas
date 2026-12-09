@@ -20,8 +20,8 @@ character(len=6), intent(inout) :: Symb
 integer(kind=iwp), intent(out) :: NAT, iErr
 integer(kind=iwp) :: i
 
-if ((Symb(1:1) <= 'z') .and. (Symb(1:1) >= 'a')) Symb(1:1) = char(ichar(Symb(1:1))-32)
-if ((Symb(2:2) <= 'Z') .and. (Symb(2:2) >= 'A')) Symb(2:2) = char(ichar(Symb(2:2))+32)
+if ((Symb(1:1) <= 'z') .and. (Symb(1:1) >= 'a')) Symb(1:1) = char(ichar(Symb(1:1),kind=iwp)-32)
+if ((Symb(2:2) <= 'Z') .and. (Symb(2:2) >= 'A')) Symb(2:2) = char(ichar(Symb(2:2),kind=iwp)+32)
 iErr = 1
 
 do i=1,MaxAtomNum

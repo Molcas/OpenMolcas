@@ -26,7 +26,7 @@ real(kind=wp), allocatable :: Ener(:), Grads(:,:,:)
 integer(kind=iwp), external :: Read_Grad
 
 Request_Alaska = .false.
-nsAtom = size(Gx,2)
+nsAtom = size(Gx,2,kind=iwp)
 call mma_Allocate(Grads,3,nsAtom,3)
 
 ! First check that all the needed gradients are available

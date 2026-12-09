@@ -61,7 +61,7 @@ if (IPRGLB >= DEBUG) write(u6,*) ' ORBCTL back from MKRPTORB.'
 
 ! Use the transformation matrices to change the FIMO and FIFA arrays:
 if (.not. DoFCIQMC) then
-  call TRANSFOCK(TORB,nTORB,FIMO,size(FIMO),1)
+  call TRANSFOCK(TORB,nTORB,FIMO,size(FIMO,kind=iwp),1)
   call TRANSFOCK(TORB,nTORB,FIFA,nFIFA,1)
   ! parallel runs: rank 0's matrices on all processes (as in MKRPTORB)
   call Rank0_Bcast(FIMO)

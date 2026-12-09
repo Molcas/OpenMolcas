@@ -252,7 +252,7 @@ subroutine SC_NEVPT2_Print()
     do IC=1,13
       select case (SC_NEVPT2_Coupling(IC))
         case (+1)
-          LABEL = CASES(IC)(1:len_trim(CASES(IC))-1)
+          LABEL = CASES(IC)(1:len_trim(CASES(IC),kind=iwp)-1)
         case (0)
           LABEL = CASES(IC)
         case (-1)

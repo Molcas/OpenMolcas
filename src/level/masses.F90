@@ -51,7 +51,7 @@ if ((IAN == 1)) then
   if (IMN == 3) ANAME = ' T'
 end if
 MASS = -One
-do I=1,size(ElementList(IAN)%Isotopes)
+do I=1,size(ElementList(IAN)%Isotopes,kind=iwp)
   if (IMN == ElementList(IAN)%Isotopes(I)%A) then
     MASS = ElementList(IAN)%Isotopes(I)%m
     exit

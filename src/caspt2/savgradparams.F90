@@ -185,7 +185,7 @@ else if (IORW == 2) then
   !! EASUM
   call DDAFILE(LUGRAD,IORW,WRK1,1,IDSAVGRD)
   EASUM = WRK1(1)
-  call GETDPREF(DREF,size(DREF),PREF,size(PREF))
+  call GETDPREF(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp))
   EREF = REFENE(JSTATE)
 end if
 call mma_deallocate(idxG3)

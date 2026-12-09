@@ -64,7 +64,7 @@ subroutine BackupVecs(iMode,iVec,VecKeep)
         if (.not. any(Keep(iOff-NIN+1:iOff))) cycle
         if (iPass == 0) then
           call RHS_DISTRIBUTION(NIN,NIS,iLo,iHi,jLo,jHi)
-          nKeep = nKeep+count(Keep(iOff-NIN+1:iOff))*(jHi-jLo+1)
+          nKeep = nKeep+count(Keep(iOff-NIN+1:iOff),kind=iwp)*(jHi-jLo+1)
         else
           call RHS_ALLO(NIN,NIS,lg_V)
           call RHS_READ(NIN,NIS,lg_V,iCase,iSym,iVec)

@@ -229,7 +229,7 @@ end subroutine Allocate_EDA_Reference_Array
 subroutine Free_EDA_Reference_Array(Array)
   type(EDA_Reference_Type), allocatable, intent(inout) :: Array(:)
   integer(kind=iwp) :: i
-  do i=lbound(Array,1),ubound(Array,1)
+  do i=lbound(Array,1,kind=iwp),ubound(Array,1,kind=iwp)
     call mma_deallocate(Array(i)%COcc,safe='*')
   end do
   call mma_deallocate(Array)

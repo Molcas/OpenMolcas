@@ -189,10 +189,10 @@ end if
 !                                                                      *
 ! Compute the number of total symmetric displacements
 
-call mma_allocate(jStab,[0,7],[1,size(Coor,2)],Label='jStab')
-call mma_allocate(nStab,[1,size(Coor,2)],Label='nStab')
-call mma_allocate(iCoSet,[0,7],[1,size(Coor,2)],Label='iCoSet')
-call mma_allocate(Smmtrc,3,size(Coor,2),Label='Smmtrc')
+call mma_allocate(jStab,[0,7],[1,size(Coor,2,kind=iwp)],Label='jStab')
+call mma_allocate(nStab,[1,size(Coor,2,kind=iwp)],Label='nStab')
+call mma_allocate(iCoSet,[0,7],[1,size(Coor,2,kind=iwp)],Label='iCoSet')
+call mma_allocate(Smmtrc,3,size(Coor,2,kind=iwp),Label='Smmtrc')
 jStab(:,:) = 0
 nStab(:) = 0
 iCoSet(:,:) = 0
@@ -200,7 +200,7 @@ Smmtrc(:,:) = .false.
 
 nDimbc = 0
 ! Loop over the unique atoms
-do isAtom=1,size(Coor,2)
+do isAtom=1,size(Coor,2,kind=iwp)
   ! Find character of center
   iChxyz = 0
   do i=1,3
@@ -219,7 +219,7 @@ do isAtom=1,size(Coor,2)
   end do
   nStab(isAtom) = nStb
   ! Find the coset representatives
-  iCoSet(0,size(Coor,2)) = 0      ! Put in the unit operator
+  iCoSet(0,size(Coor,2,kind=iwp)) = 0      ! Put in the unit operator
   nCoSet = 1
   do iIrrep=1,nIrrep-1
     itest = iand(iChxyz,iOper(iIrrep))
@@ -273,12 +273,12 @@ end do
 !                                                                      *
 ! Transform charges to masses (C=12)
 
-call mma_allocate(dMass,size(Coor,2),Label='dMass')
-call mma_allocate(xMass,size(Coor,2),Label='xMass')
-call Get_Mass(xMass,size(Coor,2))
+call mma_allocate(dMass,size(Coor,2,kind=iwp),Label='dMass')
+call mma_allocate(xMass,size(Coor,2,kind=iwp),Label='xMass')
+call Get_Mass(xMass,size(Coor,2,kind=iwp))
 !call RecPrt(' Charges',' ',Q_nuclear,SIZE(Coor,2),1)
-call mma_allocate(ANr,size(Coor,2),Label='ANr')
-do isAtom=1,size(Coor,2)
+call mma_allocate(ANr,size(Coor,2,kind=iwp),Label='ANr')
+do isAtom=1,size(Coor,2,kind=iwp)
   ind = int(Q_nuclear(isAtom),kind=iwp)
   if (ind <= 0) then
     dMass(isAtom) = 1.0e-10_wp
@@ -295,14 +295,14 @@ call mma_deallocate(xMass)
 ! total number of atoms.
 
 mTtAtm = 0
-call mma_Allocate(Degen,3,size(Coor,2),Label='Degen')
-do isAtom=1,size(Coor,2)
+call mma_Allocate(Degen,3,size(Coor,2,kind=iwp),Label='Degen')
+do isAtom=1,size(Coor,2,kind=iwp)
   mTtAtm = mTtAtm+iDeg(Coor(:,isAtom))
   tmp = real(iDeg(Coor(:,isAtom)),kind=wp)
   Degen(:,isAtom) = tmp
 end do
 #ifdef _DEBUGPRINT_
-call RecPrt('Degen',' ',Degen,3,size(Coor,2))
+call RecPrt('Degen',' ',Degen,3,size(Coor,2,kind=iwp))
 #endif
 !                                                                      *
 !***********************************************************************
@@ -319,8 +319,8 @@ call RecPrt('Degen',' ',Degen,3,size(Coor,2))
 ! translated so origin and center of mass is identical.
 
 #ifdef _DEBUGPRINT_
-call Prlist('Symmetry Distinct Nuclear Coordinates / bohr',AtomLbl,size(Coor,2),Coor,3,size(Coor,2))
-call PrList('Symmetry Distinct Nuclear Forces / au',AtomLbl,size(Coor,2),Grd,3,size(Coor,2))
+call Prlist('Symmetry Distinct Nuclear Coordinates / bohr',AtomLbl,size(Coor,2,kind=iwp),Coor,3,size(Coor,2,kind=iwp))
+call PrList('Symmetry Distinct Nuclear Forces / au',AtomLbl,size(Coor,2,kind=iwp),Grd,3,size(Coor,2,kind=iwp))
 #endif
 !                                                                      *
 !***********************************************************************

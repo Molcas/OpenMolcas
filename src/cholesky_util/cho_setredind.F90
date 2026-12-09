@@ -27,8 +27,8 @@ character(len=*), parameter :: SECNAM = 'CHO_SETREDIND'
 J = IRED
 
 #ifdef _DEBUGPRINT_
-MSYM = size(iiBstRSh,1)
-MMSHL = size(iiBstRSh,2)
+MSYM = size(iiBstRSh,1,kind=iwp)
+MMSHL = size(iiBstRSh,2,kind=iwp)
 if ((NNSHL /= MMSHL) .or. (NSYM /= MSYM)) call CHO_QUIT('[1] Dimension error in '//SECNAM,104)
 if ((J < 1) .or. (J > 3)) call CHO_QUIT('[2] Dimension error in '//SECNAM,104)
 #endif

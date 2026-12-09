@@ -21,7 +21,7 @@ integer(kind=iwp) :: i, iTooLong
 character(len=20) :: frmt
 
 iTooLong = 60
-i = len(str)
+i = len(str,kind=iwp)
 if (i > iTooLong+8) then
   ! oops! too long
   write(u6,'(a,a)') ' ###    ',str

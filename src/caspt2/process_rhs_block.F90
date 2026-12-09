@@ -29,8 +29,8 @@ real(kind=wp), intent(in) :: Cho_Bra(nBra), Cho_Ket(nKet)
 integer(kind=iwp) :: ISYI, ISYK, ISYP, ISYQ, KPI, KQK, LBRASM, LKETSM, mxPIQK, NBRASM, nBuff, NI, NK, NKETSM, NP, NPI, NPIQK, NQ, &
                      NQK
 
-mxPIQK = size(PIQK)
-nBuff = size(BUFF)
+mxPIQK = size(PIQK,kind=iwp)
+nBuff = size(BUFF,kind=iwp)
 
 if (iPrGlb >= DEBUG) write(u6,*) 'Processing RHS block '//nCase
 

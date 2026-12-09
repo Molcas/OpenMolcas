@@ -59,7 +59,7 @@ end do
 ! Find diagonal norm in each shell pair.
 ! --------------------------------------
 
-lstr = len(DSPNorm)
+lstr = len(DSPNorm,kind=iwp)
 if (lstr < 3) then
   myDSPNorm = 'MAX'
 else

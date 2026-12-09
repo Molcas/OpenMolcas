@@ -162,9 +162,9 @@ if (DoExchange .or. DoCAS) then
       else if (j == 2) then
         TmpD(:) = DMLT(3)%A0(:)
       end if
-      call UnFold(TmpD,nDens,DSQ%A0,size(DSQ%A0),nIrrep,nBas)
+      call UnFold(TmpD,nDens,DSQ%A0,size(DSQ%A0,kind=iwp),nIrrep,nBas)
     else
-      call UnFold(DMLT(j)%A0,nDens,DSQ%A0,size(DSQ%A0),nIrrep,nBas)
+      call UnFold(DMLT(j)%A0,nDens,DSQ%A0,size(DSQ%A0,kind=iwp),nIrrep,nBas)
     end if
 
     do i=0,nIrrep-1
@@ -343,7 +343,7 @@ if (iMp2prpt == 2) call deallocate_DT(DLT2(1))
 ! For parallel run: reordering of the V_k(tilde) vector from
 ! the "node storage" to the Q-vector storage
 if (nProc > 1) then
-  do i=1,size(V_K,2)
+  do i=1,size(V_K,2,kind=iwp)
     call Reord_Vk(ipVk(:,1),nProc,myProc,nV_l,nV_t,[1],1,V_k(:,i))
   end do
 end if

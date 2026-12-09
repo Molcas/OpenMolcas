@@ -62,7 +62,7 @@ real(kind=wp), external :: Random_Molcas
 !                                                                      *
 call Timing(Cpu1,Tim1,Tim2,Tim3)
 #ifdef _DEBUGPRINT_
-call NrmClc(FockAO,size(FockAO),'NewOrb','FockAO')
+call NrmClc(FockAO,size(FockAO,kind=iwp),'NewOrb','FockAO')
 #endif
 
 Muons_Present = .false.
@@ -570,7 +570,7 @@ do iD=1,nD
     jOff = jOff+nBas(iSym)*nOrb(iSym)
   end do
 end do
-call RecPrt('NewOrb_scf: EOr',' ',EOrb,1,size(EOrb))
+call RecPrt('NewOrb_scf: EOr',' ',EOrb,1,size(EOrb,kind=iwp))
 #endif
 
 call Timing(Cpu2,Tim1,Tim2,Tim3)

@@ -11,6 +11,9 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
+#include "compiler_features.h"
+#ifndef _ENABLE_BLOCK_DMRG_
+
 #include "macros.fh"
 
 !> Block-DMRG interface without Block (BLOCK=OFF): stand-ins that stop with a message
@@ -131,3 +134,11 @@ subroutine block_tran3pdm(N,X,iRoot,jRoot)
 end subroutine block_tran3pdm
 
 end module Block_Interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(Block_Stubs)
+
+#endif

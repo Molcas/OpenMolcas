@@ -115,7 +115,7 @@ if (nSet > 1) then
 
   ! dE/dx = dq/dx dE/dq
 
-  nAtoms = size(Gx0,2)
+  nAtoms = size(Gx0,2,kind=iwp)
 
   call DGEMM_('N','N',3*nAtoms,1,nQQ,One,BMx_kriging,3*nAtoms,dqInt(:,iter),nQQ,Zero,Gx(:,:,iter),3*nAtoms)
   call DGEMM_('N','N',3*nAtoms,1,nQQ,One,BMx_kriging,3*nAtoms,dqInt_Aux(:,iter,1),nQQ,Zero,Gx0(:,:,iter),3*nAtoms)

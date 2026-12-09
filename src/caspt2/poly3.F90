@@ -153,10 +153,10 @@ if (CI_Lib_Space(iState)%nLev > 0) then
 end if
 
 ! the work arrays are allocated also without active orbitals (nLev = 0)
-call mma_deallocate(G1,safe='*')
-call mma_deallocate(G2,safe='*')
-call mma_deallocate(G3,safe='*')
-call mma_deallocate(idxG3,safe='*')
+call mma_deallocate(G1)
+call mma_deallocate(G2)
+call mma_deallocate(G3)
+call mma_deallocate(idxG3)
 call mma_deallocate(F1_H,safe='*')
 call mma_deallocate(F2_H,safe='*')
 call mma_deallocate(F3_H,safe='*')

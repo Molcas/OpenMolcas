@@ -40,7 +40,7 @@ real(kind=wp), allocatable :: Aux(:,:)
 !----------------------------------------------------------------------*
 ! Start                                                                *
 !----------------------------------------------------------------------*
-nCMO = size(CMO,1)
+nCMO = size(CMO,1,kind=iwp)
 !call Timing(Cpu1,Tim1,Tim2,Tim3)
 
 ! Form proper MapDns vector
@@ -69,9 +69,9 @@ if (MapDns(iter) == 0) then   ! Position not defined
     ! Dump the vectors
 
     iOnDsk = -MapDns(iter-nMem)
-    call RWDTG(iOnDsk,Dens(1,1,iFrom),nBT*nD,'W','DENS  ',iDisk,size(iDisk,1))
-    call RWDTG(iOnDsk,TwoHam(1,1,iFrom),nBT*nD,'W','TWOHAM',iDisk,size(iDisk,1))
-    call RWDTG(iOnDsk,Vxc(1,1,iFrom),nBT*nD,'W','dVxcdR',iDisk,size(iDisk,1))
+    call RWDTG(iOnDsk,Dens(1,1,iFrom),nBT*nD,'W','DENS  ',iDisk,size(iDisk,1,kind=iwp))
+    call RWDTG(iOnDsk,TwoHam(1,1,iFrom),nBT*nD,'W','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
+    call RWDTG(iOnDsk,Vxc(1,1,iFrom),nBT*nD,'W','dVxcdR',iDisk,size(iDisk,1,kind=iwp))
   end if
 
 end if
@@ -104,7 +104,7 @@ else
 end if
 
 do iD=1,nD
-  call ChkTrD(nSym,nBas,nOrb,OccNo(:,iD),size(OccNo,1),Dens(:,iD,iPsLst),size(Dens,1))
+  call ChkTrD(nSym,nBas,nOrb,OccNo(:,iD),size(OccNo,1,kind=iwp),Dens(:,iD,iPsLst),size(Dens,1,kind=iwp))
 end do ! iD
 
 #ifdef _DEBUGPRINT_

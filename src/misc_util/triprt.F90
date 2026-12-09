@@ -52,7 +52,7 @@ return
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
-lTitle = len_trim(Title)
+lTitle = len_trim(Title,kind=iwp)
 if (lTitle > 0) then
   Line = ''
   lLeft = 1
@@ -76,7 +76,7 @@ end if
 !----------------------------------------------------------------------*
 ! determine the printing format                                        *
 !----------------------------------------------------------------------*
-lFmt = len_trim(FmtIn)
+lFmt = len_trim(FmtIn,kind=iwp)
 if (lFmt /= 0) then
   FRMT = FmtIn
 else

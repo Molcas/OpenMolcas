@@ -111,8 +111,8 @@ subroutine make_inp(path,readpops,tGUGA,FCIDUMP_name,GAS_spaces,GAS_particles)
 
   write(file_id,A_fmt()) 'freeformat'
   if (present(GAS_spaces) .and. present(GAS_particles)) then
-    nGAS = size(GAS_spaces,1)
-    nSym = size(GAS_spaces,2)
+    nGAS = size(GAS_spaces,1,kind=iwp)
+    nSym = size(GAS_spaces,2,kind=iwp)
     write(file_id,A_fmt()) 'GAS-SPEC '//str(nGAS)//' \'
     call indent()
     do iGAS=1,nGAS

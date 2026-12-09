@@ -305,11 +305,11 @@ dq(:) = Zero
 do i=1,mDIIS
   dq(:) = dq(:)+dq_diis(i)*e_diis(:,i)
 end do
-dqdq = sqrt(DDot_(size(dq),dq(:),1,dq(:),1))
+dqdq = sqrt(DDot_(size(dq,kind=iwp),dq(:),1,dq(:),1))
 
 #ifdef _DEBUGPRINT_
-write(u6,*) '||dq||=',sqrt(DDot_(size(dq),dq(:),1,dq(:),1))
-call RecPrt('dq',' ',dq(:),size(dq),1)
+write(u6,*) '||dq||=',sqrt(DDot_(size(dq,kind=iwp),dq(:),1,dq(:),1))
+call RecPrt('dq',' ',dq(:),size(dq,kind=iwp),1)
 #endif
 
 call mma_deallocate(dq_diis)

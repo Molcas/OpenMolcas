@@ -66,7 +66,6 @@ integer(kind=iwp), parameter :: iState = 1
 
 if (nconf1 == 0) return
 
-
 call mma_allocate(De,n1Dens,Label='De')
 call mma_allocate(Pe,n2Dens,Label='Pe')
 rD(1:n1Dens) = Zero
@@ -172,6 +171,5 @@ if (do_RF) DZACTMO(:,:) = reshape(rD(1:n1dens),[nna,nna])
 
 call mma_deallocate(Pe)
 call mma_deallocate(De)
-
 
 end subroutine CIDens_sa

@@ -44,7 +44,7 @@ integer(kind=iwp), parameter :: iState = 1
 
 Par = Is_Real_Par()
 if (Par) call Set_Do_Parallel(.false.)
-call CI_Lib_Sigma_Det(iState,IREFSM_CASVB,size(FMO),FMO,size(TUVX),TUVX,nCI,C,HC)
+call CI_Lib_Sigma_Det(iState,IREFSM_CASVB,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX,nCI,C,HC)
 if (Par) call Set_Do_Parallel(.true.)
 
 end subroutine SIGMADET_CVB

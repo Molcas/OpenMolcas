@@ -76,7 +76,7 @@ lPaper = 132
 !----------------------------------------------------------------------*
 !     Initialize blank and header lines                                *
 !----------------------------------------------------------------------*
-lLine = len(Line)
+lLine = len(Line,kind=iwp)
 lPaper = 132
 left = (lPaper-lLine)/2
 write(Fmt1,'(A,I3.3,A)') '(',left,'X,A)'
@@ -339,7 +339,7 @@ if (IPRLEV > SILENT) then
     !*******************************************************************
     KSDFT2 = KSDFT
     if (l_casdft) then
-      KSDFT2 = KSDFT(index(KSDFT,'T:')+2:)
+      KSDFT2 = KSDFT(index(KSDFT,'T:',kind=iwp)+2:)
       write(u6,Fmt2//'A)') 'This is a MC-PDFT calculation with functional: '//KSDFT
       write(u6,Fmt2//'A,T45,ES10.3)') 'Exchange scaling factor',CoefX
       write(u6,Fmt2//'A,T45,ES10.3)') 'Correlation scaling factor',CoefR

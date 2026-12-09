@@ -69,14 +69,14 @@ subroutine init_box_paras(LHS,RHS,scheme)
   grain = fmm_grain(scheme,deepest_level)
   grain_inv = One/grain
 
-  do i=1,size(RHS)
+  do i=1,size(RHS,kind=iwp)
     RHS(i)%box(:) = fmm_box(RHS(i)%cntr,grain_inv)
     RHS(i)%bra = fmm_branch(RHS(i)%ext,grain_inv)
     RHS(i)%box_cntr(:) = fmm_box_centre(RHS(i)%box,grain)
     RHS(i)%map_up = 0     ! not defined yet
   end do
 
-  do i=1,size(LHS)
+  do i=1,size(LHS,kind=iwp)
     LHS(i)%box(:) = fmm_box(LHS(i)%cntr,grain_inv)
     LHS(i)%bra = fmm_branch(LHS(i)%ext,grain_inv)
     LHS(i)%box_cntr(:) = fmm_box_centre(LHS(i)%box,grain)
@@ -158,7 +158,7 @@ subroutine build_qlm_at_level(level,scheme,memory)
 
   ! build boxed moments at the deepest level if not already done
   if (.not. associated(mms_at_lev(deepest_level)%qlm_W)) then
-    mms_dim = size(mms_at_lev(deepest_level)%RHS_paras)
+    mms_dim = size(mms_at_lev(deepest_level)%RHS_paras,kind=iwp)
     call allocate_lm_at_level(deepest_level,mms_dim,scheme%trans_LMAX)
     if (.not. associated(RHS_raw_mms)) call fmm_quit('mm_box_builder not correctly initialised!')
     ptr1 => RHS_raw_mms
@@ -189,7 +189,7 @@ recursive subroutine iterate_qlm_to_level(level,scheme,memory)
   ! must build boxed paras before boxed moments
   if (.not. associated(mms_at_lev(l_down)%RHS_paras)) call build_paras_at_level(l_down,scheme)
 
-  mms_dim = size(mms_at_lev(level)%RHS_paras)
+  mms_dim = size(mms_at_lev(level)%RHS_paras,kind=iwp)
   call allocate_lm_at_level(level,mms_dim,scheme%trans_LMAX)
   ptr1 => mms_at_lev(l_down)
   ptr2 => mms_at_lev(level)
@@ -213,12 +213,12 @@ subroutine fmm_get_box_paras_at_level(l,scheme,box_paras,side)
       ! RHS paras not available at this level yet. So make them!
       if (.not. associated(mms_at_lev(l)%RHS_paras)) call build_paras_at_level(l,scheme)
       box_paras => mms_at_lev(l)%RHS_paras(:)
-      stat_RHS_boxes(l) = size(box_paras)
+      stat_RHS_boxes(l) = size(box_paras,kind=iwp)
     case ('LHS')
       ! LHS paras not available at this level yet. So make them!
       if (.not. associated(mms_at_lev(l)%LHS_paras)) call build_paras_at_level(l,scheme)
       box_paras => mms_at_lev(l)%LHS_paras(:)
-      stat_LHS_boxes(l) = size(box_paras)
+      stat_LHS_boxes(l) = size(box_paras,kind=iwp)
     case default
       call fmm_quit('must select just LHS or RHS paras to use')
   end select
@@ -260,7 +260,7 @@ subroutine preallocate_levels()
   ! We allow for possibility of all levels being used, but sub-variables
   ! are only allocated if required, so this is not a big deal
   allocate(mms_at_lev(deepest_level))
-  do i=lbound(mms_at_lev,1),ubound(mms_at_lev,1)
+  do i=lbound(mms_at_lev,1,kind=iwp),ubound(mms_at_lev,1,kind=iwp)
     nullify(mms_at_lev(i)%LHS_paras)
     nullify(mms_at_lev(i)%RHS_paras)
     nullify(mms_at_lev(i)%qlm_W)
@@ -305,7 +305,7 @@ subroutine fmm_free_box_builder()
   nullify(LHS_raw_paras)
 
   if (associated(mms_at_lev)) then
-    do l=lbound(mms_at_lev,1),ubound(mms_at_lev,1)
+    do l=lbound(mms_at_lev,1,kind=iwp),ubound(mms_at_lev,1,kind=iwp)
       if (associated(mms_at_lev(l)%LHS_paras,mms_at_lev(l)%RHS_paras)) then
         ! LHS and RHS paras the same and only point the same space
         deallocate(mms_at_lev(l)%RHS_paras)

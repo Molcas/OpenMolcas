@@ -49,9 +49,9 @@ end interface
 !                                                                      *
 !----------------------------------------------------------------------*
 if (opt == 0) then
-  call xml_cDumps(TagName,len(TagName))
+  call xml_cDumps(TagName,len(TagName,kind=iwp))
 else
-  call xml_cDumpc(TagName,len(TagName))
+  call xml_cDumpc(TagName,len(TagName,kind=iwp))
 end if
 !----------------------------------------------------------------------*
 ! Done                                                                 *

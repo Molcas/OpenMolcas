@@ -59,7 +59,7 @@ l_casdft = (FLabel(1:2) == 'T:') .or. (FLabel(1:3) == 'FT:')
 IsFT = FLabel(1:3) == 'FT:'
 
 if (l_casdft) then
-  FLabel = FLabel(index(FLabel,'T:')+2:)
+  FLabel = FLabel(index(FLabel,'T:',kind=iwp)+2:)
   Do_MO = .true.
   Do_TwoEl = .true.
   if ((.not. Do_PDFTPOT) .and. (.not. DO_Grad)) Only_exc = .true.

@@ -34,7 +34,7 @@ VMol = SolvData(IDSolv)%VMol
 !CMF = SolvData(IDSolv)%CMF
 ! Atomic parameters for dispersion and repulsion
 !Rho = SolvData(IDSolv)%Rho
-if (size(SolvData(IDSolv)%Atoms) > MxA) then
+if (size(SolvData(IDSolv)%Atoms,kind=iwp) > MxA) then
   call WarningMessage(2,'DataSol: num. solv. atoms > MxA')
   call Abend()
 end if

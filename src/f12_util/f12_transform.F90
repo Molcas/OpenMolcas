@@ -86,7 +86,7 @@ subroutine F12_Make_I2(UseF12,COcc,nOcc,FJ,FK,DOcc,OBSOnly)
   call mma_allocate(CO,nUT,nO,label='CO')
   CO(:,:) = COcc(:,:)
   ! MPI: the orbitals of the master on all processes (see F12_DF)
-  call F12_Bcast(CO,size(CO))
+  call F12_Bcast(CO,size(CO,kind=iwp))
   ! int64 on purpose: nTri_Elem is iwp and overflows here in 32-bit-integer builds
   nP = int(nUT,kind=int64)*(nUT+1)/2
   nK = nTri_Elem(nP)
@@ -102,7 +102,7 @@ subroutine F12_Make_I2(UseF12,COcc,nOcc,FJ,FK,DOcc,OBSOnly)
   end if
   call mma_deallocate(Done)
   ! MPI: each process has the contributions of its shell quartets
-  call F12_GSum(I1,size(I1))
+  call F12_GSum(I1,size(I1,kind=iwp))
 
   ! I2(i,b,j,d) = sum_c I1(i,b,c,d) CO(c,j)
   call mma_allocate(I2,nO,nUT,nO,nUT,label='I2')
@@ -230,10 +230,10 @@ end subroutine F12_Block_Sym
 
 ! release I1, I2 and the orbitals of the last transformation
 subroutine F12_Transform_Free()
-  if (allocated(CO)) call mma_deallocate(CO)
-  if (allocated(I1)) call mma_deallocate(I1)
-  if (allocated(I2)) call mma_deallocate(I2)
-  if (allocated(Done)) call mma_deallocate(Done)
+  call mma_deallocate(CO,safe='*')
+  call mma_deallocate(I1,safe='*')
+  call mma_deallocate(I2,safe='*')
+  call mma_deallocate(Done,safe='*')
   nO = 0
 end subroutine F12_Transform_Free
 

@@ -345,14 +345,14 @@ if ((nMVInt+nDCInt) /= 0) then
 end if
 
 call mma_allocate(EneTmp,lRoots,Label='EneTmp')
-  if ((nMVInt+nDCInt) /= 0) then
-    do i=1,lRoots
-      Erel = ENER(I,ITER)+Temp(1,i)+Temp(2,i)
-      EneTmp(i) = eRel
-    end do
-  else
-    EneTmp(1:lRoots) = ENER(1:lRoots,ITER)+CASDFT_Funct-VIA_DFT-HALFQ
-  end if
+if ((nMVInt+nDCInt) /= 0) then
+  do i=1,lRoots
+    Erel = ENER(I,ITER)+Temp(1,i)+Temp(2,i)
+    EneTmp(i) = eRel
+  end do
+else
+  EneTmp(1:lRoots) = ENER(1:lRoots,ITER)+CASDFT_Funct-VIA_DFT-HALFQ
+end if
 
 if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
   ! Start of long if-block C over IPRLEV

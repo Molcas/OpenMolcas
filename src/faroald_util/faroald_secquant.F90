@@ -60,13 +60,13 @@ end function trailz_
 
 #ifndef IBITS_LEN_ZERO
 #define ibits ibits_
-function ibits_(c,pos,len) result(d)
+function ibits_(c,pos,length) result(d)
 ! Workaround for ibits not working with zero length
 
   integer(kind=iwp) :: d
-  integer(kind=iwp), intent(in) :: c, pos, len
+  integer(kind=iwp), intent(in) :: c, pos, length
 
-  d = ishft(not(0),-(bit_size(d)-len))
+  d = ishft(not(0),-(bit_size(d)-length))
   d = iand(ishft(c,-pos),d)
 
 end function ibits_

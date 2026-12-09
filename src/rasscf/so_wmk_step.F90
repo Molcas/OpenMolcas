@@ -354,7 +354,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   real(kind=wp), intent(in) :: D(NACPAR), PA(NACPR2), D1A(nTot2)
   real(kind=wp), intent(out) :: THMAX
   integer(kind=iwp), intent(in) :: IFINAL
-  integer(kind=iwp) :: i, iInt, iMicro, k, nInt, nPar, p_, q_
+  integer(kind=iwp) :: i, iInt, iMicro, k, n_Int, nPar, p_, q_
   ! Tim: development timers: SXCTL, integrals, AH, CI step (H2 + solver), E2/gradient
   real(kind=wp) :: dE, E2, E2Old, GNorm, GThr, Ratio, T0, Tim(8), XMax
   integer(kind=iwp), allocatable :: Ip(:), Iq(:), Pp(:), Pq(:)
@@ -399,20 +399,20 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
   end do
   ! non-redundant rotations (all), and the internal ones (active-inactive)
   nPar = 0
-  nInt = 0
+  n_Int = 0
   do p_=1,nOrbT
     do q_=1,p_-1
       if (.not. SO_Is_Rotation(p_,q_)) cycle
       nPar = nPar+1
-      if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) nInt = nInt+1
+      if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) n_Int = n_Int+1
     end do
   end do
   call mma_allocate(Pp,nPar,Label='Pp')
   call mma_allocate(Pq,nPar,Label='Pq')
-  call mma_allocate(Ip,nInt,Label='Ip')
-  call mma_allocate(Iq,nInt,Label='Iq')
+  call mma_allocate(Ip,n_Int,Label='Ip')
+  call mma_allocate(Iq,n_Int,Label='Iq')
   nPar = 0
-  nInt = 0
+  n_Int = 0
   do p_=1,nOrbT
     do q_=1,p_-1
       if (.not. SO_Is_Rotation(p_,q_)) cycle
@@ -420,22 +420,22 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       Pp(nPar) = p_
       Pq(nPar) = q_
       if ((Typ(p_) == Typ_Act) .and. (Typ(q_) == Typ_Inact)) then
-        nInt = nInt+1
-        Ip(nInt) = p_
-        Iq(nInt) = q_
+        n_Int = n_Int+1
+        Ip(n_Int) = p_
+        Iq(n_Int) = q_
       end if
     end do
   end do
 
   ! 1. internal optimization with the exact energy
   Uint(:,:) = Unit_M(:,:)
-  if (nInt > 0) then
+  if (n_Int > 0) then
     if (Dbg_Print) write(u6,'(1X,A)') 'WMK internal optimization:  iter      E              |g_int|'
     do iInt=1,this%Max_Internal
       Um(:,:) = Unit_M(:,:)
       call SO_Gradient_T(Um,G,At)
       GNorm = Zero
-      do i=1,nInt
+      do i=1,n_Int
         GNorm = GNorm+G(Ip(i),Iq(i))**2
       end do
       GNorm = sqrt(GNorm)
@@ -445,7 +445,7 @@ subroutine WMK_Second_Order(this,CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
       end if
       if (GNorm < 1.0e-6_wp) exit
       call Tick(5)
-      call AH_Solve(nInt,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
+      call AH_Solve(n_Int,Ip,Iq,Um,At,G,this%Trust,Rm,XMax)
       call Tick(3)
       call Expm(Rm,Xm)
       call SO_Rotate_Integrals(Xm)

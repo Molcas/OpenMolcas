@@ -112,7 +112,7 @@ subroutine Check_PDMs(iState,LSM,nVec,C,I12,n1,Rho1,n2,Rho2)
   NACPR2 = nTri_Elem(NACPAR)
   call mma_allocate(SD,max(1,NACPAR),Label='SD')
   call mma_allocate(R2,max(1,n2),Label='R2')
-  call Raw_Dens(iState,1,1,LSM,LSM,nVec,C,nVec,C,size(SD),SD,size(R2),R2,Packed=.true.)
+  call Raw_Dens(iState,1,1,LSM,LSM,nVec,C,nVec,C,size(SD,kind=iwp),SD,size(R2,kind=iwp),R2,Packed=.true.)
   call mma_deallocate(R2)
   call mma_allocate(CIL,nVec,Label='CIL')
   if (CI_Lib_Selected /= CI_Lib_Lucia) then
@@ -200,7 +200,7 @@ subroutine Check_T1DM(iState,LSM,nVec,Bra_Vec,Ket_Vec,n1,Rho1,n2)
   call mma_allocate(T1SDM,max(1,NAC**2),Label='T1SDM')
   call mma_allocate(R1,max(1,NAC**2),Label='R1')
   call mma_allocate(R2,max(1,n2),Label='R2')
-  call Raw_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+  call Raw_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
   do q=1,NAC
     do p=1,NAC
       T1DM(p+(q-1)*NAC) = Rho1(L2O(q)+(L2O(p)-1)*NAC)
@@ -441,7 +441,7 @@ subroutine Check_Diag_Faro(iState,n,Diag,nTU,TU,nTUVX,TUVX)
     call mma_allocate(Kept,n,Label='Kept')
     Kept(:) = .true.
     if (allocated(CI_HEXS_Keep)) then
-      if (size(CI_HEXS_Keep) == n) Kept(:) = CI_HEXS_Keep(:)
+      if (size(CI_HEXS_Keep,kind=iwp) == n) Kept(:) = CI_HEXS_Keep(:)
     end if
     MaxDev = Zero
     k = 1
@@ -630,18 +630,18 @@ subroutine Check_Diag_Lucia(iState,n,Diag,nTU,TU,nTUVX,TUVX,nPMax)
     call Sel_PHP(nCnf,KeyL,nCSFCnf,nPMax,SelL)
     call Sel_PHP(nCnf,KeyMin,nCSFCnf,nPMax,SelMin)
     call Sel_PHP(nCnf,KeyMean,nCSFCnf,nPMax,SelMean)
-    nSelL = count(SelL)
-    nSelMin = count(SelMin)
-    nSelMean = count(SelMean)
+    nSelL = count(SelL,kind=iwp)
+    nSelMin = count(SelMin,kind=iwp)
+    nSelMean = count(SelMean,kind=iwp)
     write(u6,'(1X,A,I0,A,I0,A,I0,A,I0,A)') 'CI_Lib_Diag: explicit subspace (NSEL = ',nPMax,' of ',n,' CSFs, ',nCnf, &
                                            ' configurations) from the CI-solver diagonal: ',nSelL,' configurations'
     if (nPMax >= n) write(u6,'(1X,A)') '        (the whole space, the comparison is trivial)'
-    nBoth = count(SelL .and. SelMin)
+    nBoth = count(SelL .and. SelMin,kind=iwp)
     write(u6,'(1X,A,I0,A,I0,A,I0,A)') '        exact lowest CSF energy per configuration: ',nSelMin,' configurations, ',nBoth, &
-                                      ' in common, ',count(SelL .neqv. SelMin),' differ'
-    nBoth = count(SelL .and. SelMean)
+                                      ' in common, ',count(SelL .neqv. SelMin,kind=iwp),' differ'
+    nBoth = count(SelL .and. SelMean,kind=iwp)
     write(u6,'(1X,A,I0,A,I0,A,I0,A)') '        exact mean CSF energy per configuration:   ',nSelMean,' configurations, ',nBoth, &
-                                      ' in common, ',count(SelL .neqv. SelMean),' differ'
+                                      ' in common, ',count(SelL .neqv. SelMean,kind=iwp),' differ'
     ! The selection stops at the first configuration that does not fit into
     ! nPMax CSFs, so near the cutoff the sizes of the configurations decide;
     ! what matters is whether the differing configurations are ranked near
@@ -1048,17 +1048,17 @@ subroutine CI_Lib_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,Idx
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
   real(kind=wp), intent(out) :: HP(nHP)
   real(kind=wp) :: T0, T1, TimT(2), W
-  logical(kind=iwp) :: Verify
+  logical(kind=iwp) :: Verify_
 
   call CI_Tim_On(TimT)
-  Verify = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (.not. CI_Chk_IHJ)
+  Verify_ = CI_Verify('SIGMA') .and. CI_Lib_Input_State(iState) .and. (.not. CI_Chk_IHJ)
   ! the walks of the Lucia CSFs, once per run
-  if (Verify .and. (.not. CI_SG_CI()) .and. CI_SG_Avail() .and. (.not. CI_Faro_CI())) &
+  if (Verify_ .and. (.not. CI_SG_CI()) .and. CI_SG_Avail() .and. (.not. CI_Faro_CI())) &
     call CI_SG_Verify_Lucia_Walk(iState,iSym,CI_Lib_Space(iState)%nCSF(iSym))
   call CWTime(T0,W)
   call Raw_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,nHP,HP)
   call CWTime(T1,W)
-  if (Verify) then
+  if (Verify_) then
     CI_Chk_IHJ = .true.
     call Check_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP,HP,T1-T0)
   end if
@@ -1103,7 +1103,7 @@ subroutine Check_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,IdxP
   nCnf = CI_Lib_nCnf(iState,iSym)
   call mma_allocate(nCSFCnf,max(1,nCnf),Label='nCSFCnf')
   call mma_allocate(iCSFCnf,max(1,CI_Lib_Space(iState)%nCSF(iSym)),Label='iCSFCnf')
-  call CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,size(iCSFCnf),iCSFCnf)
+  call CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,size(iCSFCnf,kind=iwp),iCSFCnf)
   call mma_allocate(nSelCnf,max(1,nPC),Label='nSelCnf')
   do k=1,nPC
     nSelCnf(k) = nCSFCnf(IPC(k))
@@ -1316,17 +1316,17 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   ! (1) configurations of the library -> SGUGA configurations, a bijection
   call mma_allocate(nCSFL,CI_Lib_nCnf(iState,iSym),Label='nCSFL')
   call mma_allocate(GtoL,nConf,Label='GtoL')
-  call CI_Lib_Cnf_Layout(iState,iSym,size(nCSFL),nCSFL,nConf,GtoL)
+  call CI_Lib_Cnf_Layout(iState,iSym,size(nCSFL,kind=iwp),nCSFL,nConf,GtoL)
   call mma_deallocate(GtoL)
-  if (size(nCSFL) /= Cnf%nCnf) then
-    write(u6,*) 'CI_Lib_Block: number of configurations, CI back end and SGUGA:',size(nCSFL),Cnf%nCnf
+  if (size(nCSFL,kind=iwp) /= Cnf%nCnf) then
+    write(u6,*) 'CI_Lib_Block: number of configurations, CI back end and SGUGA:',size(nCSFL,kind=iwp),Cnf%nCnf
     call Abend()
   end if
-  call mma_allocate(LtoGCnf,size(nCSFL),Label='LtoGCnf')
+  call mma_allocate(LtoGCnf,size(nCSFL,kind=iwp),Label='LtoGCnf')
   call mma_allocate(SelG,Cnf%nCnf,Label='SelG')
   SelG(:) = .false.
   iOffL = 0
-  do k=1,size(nCSFL)
+  do k=1,size(nCSFL,kind=iwp)
     kG = CnfOfG(LtoG(iOffL+1))
     if (any(CnfOfG(LtoG(iOffL+1:iOffL+nCSFL(k))) /= kG) .or. (nCSFL(k) /= Cnf%iOff(kG+1)-Cnf%iOff(kG)) .or. SelG(kG)) then
       write(u6,*) 'CI_Lib_Block: configuration',k,' of the CI back end is not one SGUGA configuration'
@@ -1351,11 +1351,11 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   SelL(:) = .false.
   SelG(GSel(1:nGSel)) = .true.
   SelL(LtoGCnf(IPC(1:nPC))) = .true.
-  nBoth = count(SelG .and. SelL)
-  nLSel = count(SelL)
+  nBoth = count(SelG .and. SelL,kind=iwp)
+  nLSel = count(SelL,kind=iwp)
   write(u6,'(1X,A,I0,A,I0,A,I0,A,I0,A,I0,A)') 'CI_Lib_Block: SGUGA selection (configuration average): ',nGSel,' configurations, ', &
                                               nGCSF,' CSFs; CI back end: ',nLSel,' configurations; ',nBoth,' in common, ', &
-                                              count(SelG .neqv. SelL),' differ'
+                                              count(SelG .neqv. SelL,kind=iwp),' differ'
   ! (3) SGUGA block over the configurations selected by the library (for GAS
   ! the matrix elements in the relaxed space)
   call mma_allocate(GtoL,max(1,nPC),Label='GtoL')

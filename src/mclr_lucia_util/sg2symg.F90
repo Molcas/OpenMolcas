@@ -54,9 +54,9 @@ write(u6,103)
 #endif
 
 call mma_allocate(CINEW,nConf,Label='CINEW')
-call mma_allocate(Conf_Occ(pState_Sym)%A,size(CNSM(iss)%ICONF),Label='CINEW')
+call mma_allocate(Conf_Occ(pState_Sym)%A,size(CNSM(iss)%ICONF,kind=iwp),Label='CINEW')
 Conf_Occ(pState_Sym)%A(:) = -CNSM(iss)%ICONF(:)
-call mma_allocate(CFTP,size(CFTP_MCLR),Label='CFTP')
+call mma_allocate(CFTP,size(CFTP_MCLR,kind=iwp),Label='CFTP')
 CFTP(:) = CFTP_MCLR(:)
 ! MCLR's configuration types, for the reordering in the CI interface
 ! (CI_SG_Lucia_Bridge reads Lucia's tables)

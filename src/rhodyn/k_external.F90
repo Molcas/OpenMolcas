@@ -162,8 +162,8 @@ do i=1,Nstate
   end do
 end do
 
-call mma_deallocate(kab_real,safe='*')
-call mma_deallocate(k_ab,safe='*')
-call mma_deallocate(omega_ab,safe='*')
+call mma_deallocate(kab_real)
+call mma_deallocate(k_ab)
+call mma_deallocate(omega_ab)
 
 end subroutine k_external

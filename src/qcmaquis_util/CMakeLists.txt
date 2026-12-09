@@ -9,21 +9,13 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-# The QCMaquis adapter behind the AS_Solver interface (always compiled), and
-# stand-ins for the QCMaquis Fortran interface modules when DMRG is OFF
-# (with DMRG ON the real modules come from the QCMaquis build).
-
 set (sources
+     qcmaquis_interface.F90
+     qcmaquis_interface_cfg.F90
+     qcmaquis_interface_mpssi.F90
+     qcmaquis_interface_utility_routines.F90
      qcmaquis_solver.F90
 )
-if (NOT DMRG)
-  list (APPEND sources
-        qcmaquis_interface.F90
-        qcmaquis_interface_cfg.F90
-        qcmaquis_interface_mpssi.F90
-        qcmaquis_interface_utility_routines.F90
-  )
-endif ()
 
 # Source files defining modules that should be available to other *_util directories
 set (modfile_list "")

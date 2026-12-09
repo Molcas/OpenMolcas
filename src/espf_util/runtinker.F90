@@ -120,22 +120,22 @@ if (MyRank == 0) then
   ! Tinker is running
 
   call get_environment_variable('Project ',Line)
-  mLine = len(Line)
+  mLine = len(Line,kind=iwp)
   iLast = iCLast(Line,mLine)
   Line = Line(1:iLast)//'.xyz'
   Line = Line(1:iLast)//'.key'
   Line = '/tkr2qm_s ${Project}.xyz>${Project}.Tinker.log'
   call get_environment_variable('TINKER ',TkLine)
-  mLine = len(TkLine)
+  mLine = len(TkLine,kind=iwp)
   iLast = iCLast(TkLine,mLine)
   if (iLast == 0) then
     call get_environment_variable('MOLCAS',TkLine)
-    mLine = len(TkLine)
+    mLine = len(TkLine,kind=iwp)
     iLast = iCLast(TkLine,mLine)
     TkLine = TkLine(1:iLast)//'/tinker/bin'
   end if
   iLast = iCLast(TkLine,mLine)
-  nLine = len(Line)
+  nLine = len(Line,kind=iwp)
   jLast = iCLast(Line,nLine)
   Line = TkLine(1:iLast)//Line(1:jLast)
   call StatusLine('espf: ','Calling Tinker')
@@ -160,7 +160,7 @@ if ((StandAlone .and. (iPL >= 2)) .or. ((.not. StandAlone) .and. (iPL >= 3))) th
     read(Lu,'(A)',iostat=istatus) Line
     if (istatus < 0) exit
     iSomething = iSomething+1
-    nLine = len(Line)
+    nLine = len(Line,kind=iwp)
     iLast = iCLast(Line,nLine)
     write(u6,*) Line(1:iLast)
   end do
@@ -185,26 +185,26 @@ ESPF(:,:) = Zero
 ITkQMMM = IsFreeUnit(ITkQMMM)
 call Molcas_Open(ITkQMMM,'QMMM')
 Line = Get_Ln(ITkQMMM)
-if (index(Line,'MMisOK') == 0) then
+if (index(Line,'MMisOK',kind=iwp) == 0) then
   write(u6,*) 'Something wrong happend with Tinker'
   call Abend()
 end if
-do while (index(Line,'TheEnd ') == 0)
+do while (index(Line,'TheEnd ',kind=iwp) == 0)
   Line = Get_Ln(ITkQMMM)
-  if (index(Line,'NMM ') /= 0) then
+  if (index(Line,'NMM ',kind=iwp) /= 0) then
     call Get_I1(2,nAtMM)
-  else if (index(Line,'ESPF1 ') /= 0) then
+  else if (index(Line,'ESPF1 ',kind=iwp) /= 0) then
     call Get_I1(2,iAtom)
     call Get_F(3,ESPF(1:4,iAtom),4)
-  else if (index(Line,'ESPF21 ') /= 0) then
+  else if (index(Line,'ESPF21 ',kind=iwp) /= 0) then
     call Get_I1(2,iAtom)
     call Get_F(3,ESPF(5:7,iAtom),3)
-  else if (index(Line,'ESPF22 ') /= 0) then
+  else if (index(Line,'ESPF22 ',kind=iwp) /= 0) then
     call Get_I1(2,iAtom)
     call Get_F(3,ESPF(8:10,iAtom),3)
-  else if (index(Line,'FullCoupling ') /= 0) then
+  else if (index(Line,'FullCoupling ',kind=iwp) /= 0) then
     DynExtPot = .true.
-  else if (index(Line,'MMq ') /= 0) then
+  else if (index(Line,'MMq ',kind=iwp) /= 0) then
     call Get_I1(2,nMMq)
     call mma_allocate(MMqx,4,nMMq,Label='MMqx')
     do iq=1,nMMq

@@ -1002,7 +1002,7 @@ do
       !>>>>>>>>>>>>> ITDIIS <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
       Line = Get_Ln(LuSpool)
       call UpCase(Line)
-      if (index(Line,'TRUE') /= 0) then
+      if (index(Line,'TRUE',kind=iwp) /= 0) then
         FckAuf = .true.
       else
         FckAuf = .false.

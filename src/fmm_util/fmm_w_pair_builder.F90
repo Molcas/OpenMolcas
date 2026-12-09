@@ -108,7 +108,7 @@ subroutine fmm_translate_raw_moments(scheme,mms_in,mms_out)
   call fmm_init_buffer_stats('W','RAW_BOX')
   call fmm_init_matrix_stats('W','RAW_BOX')
   call fmm_init_W_pair_builder(scheme)
-  do i=1,size(mms_in%paras)
+  do i=1,size(mms_in%paras,kind=iwp)
     ! indices to actual moments to translate from and to
     addr%old = mms_in%paras(i)%id
     addr%new = mms_in%paras(i)%map_up
@@ -150,7 +150,7 @@ subroutine fmm_translate_boxed_moments(scheme,mms_in,mms_out)
   call fmm_init_buffer_stats('W','BOX_BOX')
   call fmm_init_matrix_stats('W','BOX_BOX')
   call fmm_init_W_pair_builder(scheme)
-  do i=1,size(mms_in%RHS_paras)
+  do i=1,size(mms_in%RHS_paras,kind=iwp)
     ! indices to actual moments to translate from and to
     addr%old = mms_in%RHS_paras(i)%id
     addr%new = mms_in%RHS_paras(i)%map_up
@@ -194,7 +194,7 @@ subroutine fmm_translate_parents_Vff(level,scheme,Vff_p,Vff_c,c_box_paras)
   call fmm_init_buffer_stats('W','BOX_BOX')
   call fmm_init_matrix_stats('W','BOX_BOX')
   call fmm_init_W_pair_builder(scheme)
-  do i=1,size(Vff_c,2)
+  do i=1,size(Vff_c,2,kind=iwp)
     addr%new = c_box_paras(i)%id
     addr%old = c_box_paras(i)%map_up
     if (addr%old == 0) call fmm_quit('parameter mappings incomplete! 3')
@@ -229,7 +229,7 @@ subroutine fmm_get_raw_Vff_from_boxed_Vff(raw_paras,scheme,boxed_Vff,Vff)
   call fmm_init_buffer_stats('W','BOX_RAW')
   call fmm_init_matrix_stats('W','BOX_RAW')
   call fmm_init_W_pair_builder(scheme)
-  do i=1,size(raw_paras)
+  do i=1,size(raw_paras,kind=iwp)
     addr%new = raw_paras(i)%id
     addr%old = raw_paras(i)%map_up
     if (addr%old == 0) call fmm_quit('parameter mappings incomplete! 4')

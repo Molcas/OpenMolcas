@@ -65,19 +65,19 @@ subroutine fmm_gen_local_T_pairs(LHS,RHS,pair_type)
 
   select case (pair_type)
     case (LHS_raw_RHS_raw)
-      do j=1,size(LHS%raw_paras)
+      do j=1,size(LHS%raw_paras,kind=iwp)
         id%LHS = j
-        do i=1,size(RHS%raw_paras)
+        do i=1,size(RHS%raw_paras,kind=iwp)
           id%RHS = i
           call fmm_test_and_buffer_T_pair(LHS,RHS,id,weight)
         end do
       end do
     case (LHS_box_RHS_box)
-      do j=1,size(LHS%box_paras)
+      do j=1,size(LHS%box_paras,kind=iwp)
         call fmm_get_local_paras(j,RHS,pair_type,RHS_local,ndim)
         if (ndim == 0) cycle
         id%LHS = j
-        do i=1,size(RHS_local%box_paras)
+        do i=1,size(RHS_local%box_paras,kind=iwp)
           id%RHS = i
           call fmm_test_and_buffer_T_pair(LHS,RHS_local,id,weight)
         end do
@@ -105,17 +105,17 @@ subroutine fmm_gen_nonlocal_T_pairs(LHS,RHS,pair_type)
 
   select case (pair_type)
     case (LHS_raw_RHS_raw)
-      do j=1,size(LHS%raw_paras)
+      do j=1,size(LHS%raw_paras,kind=iwp)
         id%LHS = j
-        do i=1,size(RHS%raw_paras)
+        do i=1,size(RHS%raw_paras,kind=iwp)
           id%RHS = i
           call fmm_test_and_buffer_T_pair(LHS,RHS,id,weight)
         end do
       end do
     case (LHS_box_RHS_box)
-      do j=1,size(LHS%box_paras)
+      do j=1,size(LHS%box_paras,kind=iwp)
         id%LHS = j
-        do i=1,size(RHS%box_paras)
+        do i=1,size(RHS%box_paras,kind=iwp)
           id%RHS = i
           call fmm_test_and_buffer_T_pair(LHS,RHS,id,weight)
         end do

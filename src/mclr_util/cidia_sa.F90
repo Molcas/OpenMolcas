@@ -41,7 +41,8 @@ integer(kind=iwp), parameter :: iState = 1
 nsd = max(ncsf(isym),CI_Lib_Space(iState)%nDet(ISYM))
 ipdiai = ipget(nsd)
 call ipin(ipdiai)
-call MCLR_CI_Diag(CI_Diag_Cnf_Avg,iSym,size(FIMO),FIMO,size(INT2),INT2,rin_ene+potnuc,ncsf(iSym),W(ipdiai)%A(1:ncsf(iSym)))
+call MCLR_CI_Diag(CI_Diag_Cnf_Avg,iSym,size(FIMO,kind=iwp),FIMO,size(INT2,kind=iwp),INT2,rin_ene+potnuc,ncsf(iSym), &
+                  W(ipdiai)%A(1:ncsf(iSym)))
 ! Calculate explicit part of hamiltonian
 
 ipdia = ipdiai

@@ -662,7 +662,7 @@ subroutine Schur_DirectH_End(Defer_Report)
     HSrc(:) = HSrc_None
     ! The case-H entries of the denominator report, if H0SPCT did not print them
     call H0Spct_Keep_Free()
-    if (allocated(Chunk)) call mma_deallocate(Chunk)
+    call mma_deallocate(Chunk,safe='*')
     nChunk = 0
     nBatch = 0
     DirectH_Chunks = .false.
@@ -1275,7 +1275,7 @@ subroutine Chunk_Plan(Budget,NPr,Fits)
   do iCase=iCaseH1,iCaseH2
     nTot = nTot+sum(nISup(1:nSym,iCase))
   end do
-  if (allocated(Chunk)) call mma_deallocate(Chunk)
+  call mma_deallocate(Chunk,safe='*')
   call mma_allocate(Chunk,5,max(1,nTot),Label='Chunk')
   nChunk = 0
   nBatch = 1

@@ -59,12 +59,12 @@ end interface
 !                                                                      *
 !----------------------------------------------------------------------*
 if ((ny == 1) .and. (nx < 5)) then
-  call xml_cDumpa(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,nx,ny,0)
+  call xml_cDumpa(TagName,len(TagName,kind=iwp),Appear,len(Appear,kind=iwp),Units,len(Units,kind=iwp),Level,nx,ny,0)
   do ix=1,nx
-    call xml_cDumpb(Content(ix),len(Content(ix)),0)
+    call xml_cDumpb(Content(ix),len(Content(ix),kind=iwp),0)
   end do
 else
-  call xml_cDumpa(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,nx,ny,1)
+  call xml_cDumpa(TagName,len(TagName,kind=iwp),Appear,len(Appear,kind=iwp),Units,len(Units,kind=iwp),Level,nx,ny,1)
   do iy=1,ny
     do ix=1,nx
       ind = (ix-1)*ny+iy
@@ -73,11 +73,11 @@ else
       else
         opt = 0
       end if
-      call xml_cDumpb(Content(ind),len(Content(ind)),opt)
+      call xml_cDumpb(Content(ind),len(Content(ind),kind=iwp),opt)
     end do
   end do
 end if
-call xml_cDumpc(TagName,len(TagName))
+call xml_cDumpc(TagName,len(TagName,kind=iwp))
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*

@@ -65,7 +65,7 @@ integer(kind=iwp), external :: IsFreeUnit
 !***********************************************************************
 !                                                                      *
 debug = .false.
-nHss = size(Hss)
+nHss = size(Hss,kind=iwp)
 nhess = nTri_Elem(nDisp)
 call mma_allocate(RHss,nHss,Label='RHss')
 RHss(:) = Zero

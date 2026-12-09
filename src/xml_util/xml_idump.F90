@@ -42,7 +42,7 @@ end interface
 !----------------------------------------------------------------------*
 !                                                                      *
 !----------------------------------------------------------------------*
-call xml_iDumpc(TagName,len(TagName),Appear,len(Appear),Units,len(Units),Level,Content,nx,ny)
+call xml_iDumpc(TagName,len(TagName,kind=iwp),Appear,len(Appear,kind=iwp),Units,len(Units,kind=iwp),Level,Content,nx,ny)
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*

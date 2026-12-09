@@ -104,7 +104,7 @@ if (TIMEDEP) then
     end do
     call ipin(ipCI1)
     call ipin(ipci2)
-    call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,Square,Have_2_el,size(TI1),TI1,size(TI2),TI2,nC,W(ipCI1)%A(1:nC),nS, &
+    call MCLR_CI_Sigma(iiSpin,iCSym,iSSym,Square,Have_2_el,size(TI1,kind=iwp),TI1,size(TI2,kind=iwp),TI2,nC,W(ipCI1)%A(1:nC),nS, &
                        W(ipci2)%A(nConf1+1:nConf1+nS))
     call mma_deallocate(TI1)
     call mma_deallocate(TI2)

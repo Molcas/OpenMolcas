@@ -20,7 +20,7 @@ integer(kind=iwp), intent(out) :: iErr
 integer(kind=iwp) :: i
 
 iErr = 0
-do i=1,size(BasReq)
+do i=1,size(BasReq,kind=iwp)
   if (BasReq(i) .and. (.not. BasAva(i))) then
     iErr = 1
     write(LuWr,*) ' [BasisConsistency]: Atom NA=',i,' requires BS'

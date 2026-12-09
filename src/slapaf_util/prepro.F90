@@ -68,7 +68,7 @@ if ((.not. lOld) .and. lOld_Implicit) lOld = .true.
 ! Symmetrize forces
 
 if (allocated(nSup)) then
-  call SupSym(Grd,nAtom,Coor,size(nSup),nSup,Atom)
+  call SupSym(Grd,nAtom,Coor,size(nSup,kind=iwp),nSup,Atom)
   call mma_deallocate(Atom)
   call mma_deallocate(nSup)
 end if

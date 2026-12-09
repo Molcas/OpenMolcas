@@ -354,8 +354,8 @@ subroutine refwfn_data()
   end if
 # endif
   ! If not properly initiated default to incremental indexation.
-  if (Level(1) == 0) Level(:) = [(iq,iq=1,size(Level))]
-  if (L2Act(1) == 0) L2Act(:) = [(iq,iq=1,size(L2Act))]
+  if (Level(1) == 0) Level(:) = [(iq,iq=1,size(Level,kind=iwp))]
+  if (L2Act(1) == 0) L2Act(:) = [(iq,iq=1,size(L2Act,kind=iwp))]
 
 # ifdef _HDF5_
   if (refwfn_is_h5) then

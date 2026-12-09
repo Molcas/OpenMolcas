@@ -270,8 +270,8 @@ call mma_deallocate(Sew_Scr,safe='*')
 call Free_Tsk(id)
 call mma_deallocate(A_PT2,safe='*')
 call mma_deallocate(Pair_Index)
-call mma_deallocate(TMax1,safe='*')
-call mma_deallocate(TMax2,safe='*')
+if (Do_RI) call mma_deallocate(TMax1)
+call mma_deallocate(TMax2)
 !                                                                      *
 !***********************************************************************
 !                                                                      *

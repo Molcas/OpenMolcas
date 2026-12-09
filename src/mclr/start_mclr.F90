@@ -204,7 +204,7 @@ call StPert()
 ! With Cholesky there is no other choice than computing some
 ! integrals used for the preconditioner
 
-if (NewCho) call CHO_Prec_MCLR(CMO,size(CMO),nIsh,nAsh,nOrb,LuChoInt)
+if (NewCho) call CHO_Prec_MCLR(CMO,size(CMO,kind=iwp),nIsh,nAsh,nOrb,LuChoInt)
 
 !----------------------------------------------------------------------*
 !     exit                                                             *

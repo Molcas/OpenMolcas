@@ -51,7 +51,7 @@ io = 1
 do while (io /= 0)
   read(lu_rysrw,*,iostat=io) mRys,nOrder
 end do
-if (mRys > size(iMap)) then
+if (mRys > size(iMap,kind=iwp)) then
   call WarningMessage(2,' Database requires new code! Database and code are at incompatible levels!')
   call Abend()
 end if

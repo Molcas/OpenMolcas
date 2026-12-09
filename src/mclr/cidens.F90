@@ -63,7 +63,6 @@ integer(kind=iwp), parameter :: iState = 1
 
 if (nconf1 == 0) return
 
-
 call mma_allocate(De,n1Dens,Label='De')
 call mma_allocate(Pe,n2Dens,Label='Pe')
 De(:) = Zero
@@ -110,6 +109,5 @@ else
 end if
 call mma_deallocate(Pe)
 call mma_deallocate(De)
-
 
 end subroutine CIDens

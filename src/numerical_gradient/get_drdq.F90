@@ -36,7 +36,7 @@ real(kind=wp), allocatable :: BMx_t(:,:), BVc(:), cInt(:), cInt0(:), dBMx(:), dB
 character(len=8), allocatable :: Lbl(:)
 
 lWrite = .false.
-n3 = size(Degen)
+n3 = size(Degen,kind=iwp)
 
 if (nLambda /= 0) then
   nBV = iRow_c-nLambda-1
@@ -54,7 +54,7 @@ if (nLambda /= 0) then
   call mma_allocate(iFlip,nBV,Label='iFlip')
   call mma_allocate(Lbl,mInt,Label='Lbl')
 
-  call DefInt2(BVc,dBVc,nBV,BMx_t,nLambda,size(Degen,2),iRow_c,Val,cInt,cInt0,Lbl,lWrite,Mult,dBMx,Val0,Iter,iFlip)
+  call DefInt2(BVc,dBVc,nBV,BMx_t,nLambda,size(Degen,2,kind=iwp),iRow_c,Val,cInt,cInt0,Lbl,lWrite,Mult,dBMx,Val0,Iter,iFlip)
 
   call mma_deallocate(Lbl)
   call mma_deallocate(iFlip)

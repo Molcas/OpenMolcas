@@ -113,8 +113,8 @@ subroutine CVec_Write(jSym,iSO,Buf,n,iAdr)
   integer(kind=iwp), intent(inout) :: iAdr
 
   if (allocated(CVecMem(jSym,iSO)%A)) then
-    if (iAdr+n > size(CVecMem(jSym,iSO)%A)) call SysAbendMsg('CVec_Write','C-vector cache overflow', &
-                                                             'write beyond the final extent of the C vectors')
+    if (iAdr+n > size(CVecMem(jSym,iSO)%A,kind=iwp)) &
+      call SysAbendMsg('CVec_Write','C-vector cache overflow','write beyond the final extent of the C vectors')
     CVecMem(jSym,iSO)%A(iAdr+1:iAdr+n) = Buf(:)
     iAdr = iAdr+n
   else
@@ -129,9 +129,9 @@ subroutine CVec_Cache_Free()
 
   integer(kind=iwp) :: iSO, jSym
 
-  do iSO=1,size(CVecMem,2)
-    do jSym=1,size(CVecMem,1)
-      if (allocated(CVecMem(jSym,iSO)%A)) call mma_deallocate(CVecMem(jSym,iSO)%A)
+  do iSO=1,size(CVecMem,2,kind=iwp)
+    do jSym=1,size(CVecMem,1,kind=iwp)
+      call mma_deallocate(CVecMem(jSym,iSO)%A,safe='*')
     end do
   end do
 
@@ -150,8 +150,8 @@ subroutine CVec_Read(jSym,iSO,Buf,n,iAdr)
 
   if (allocated(CVecMem(jSym,iSO)%A)) then
     ! the expanded blocks exist only in the copy: a read beyond it is an error, not a file read
-    if (iAdr+n > size(CVecMem(jSym,iSO)%A)) call SysAbendMsg('CVec_Read','C-vector cache overflow', &
-                                                             'read beyond the in-core copy of the C vectors')
+    if (iAdr+n > size(CVecMem(jSym,iSO)%A,kind=iwp)) &
+      call SysAbendMsg('CVec_Read','C-vector cache overflow','read beyond the in-core copy of the C vectors')
     Buf(:) = CVecMem(jSym,iSO)%A(iAdr+1:iAdr+n)
     iAdr = iAdr+n
   else

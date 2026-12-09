@@ -284,7 +284,7 @@ do jSym=1,MaxSym
     do kSym=1,nSym
       iSymp = Mul(ksym,jSym)
       if (.not. associated(Wab%SB(iSymp)%A2)) cycle
-      NumB = size(Wab%SB(iSymp)%A2,1)
+      NumB = size(Wab%SB(iSymp)%A2,1,kind=iwp)
       call RdChoVec(Wab%SB(iSymp)%A2,NumB,NumV,iVec,Lunit(iSymp))
     end do
 

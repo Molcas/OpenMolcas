@@ -21,10 +21,10 @@ integer(kind=iwp) :: irun, jbm
 
 df(0) = One
 df(1) = One
-do irun=2,ubound(df,1)
+do irun=2,ubound(df,1,kind=iwp)
   df(irun) = real(irun,kind=wp)*df(irun-2)
 end do
-do jbm=0,ubound(df,1)
+do jbm=0,ubound(df,1,kind=iwp)
   dffrac(:,jbm) = df(:)/df(jbm)
 end do
 

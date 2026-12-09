@@ -1100,7 +1100,7 @@ subroutine Faro_analyse_patterns()
 
     write(u6,'(5I8)') ipat, &
                       Faro_nsing(ipat), &
-                      count(Faro_ipat_of_det == ipat), &
+                      count(Faro_ipat_of_det == ipat,kind=iwp), &
                       Faro_nComb(ipat), &
                       ncsf_open_shells(Faro_nsing(ipat),Faro_mult-1)
 
@@ -1432,7 +1432,7 @@ subroutine configuration_from_index(nOpen,jCNF,occ)
 
     if (maxval(occ_local) <= 2) then
 
-      nopen_local = count(occ_local(:) == 1)
+      nopen_local = count(occ_local(:) == 1,kind=iwp)
 
       if (nopen_local == nOpen) then
 

@@ -20,8 +20,8 @@ subroutine QNR(nInter,nIter,dq,H,g)
 !             December '94                                             *
 !***********************************************************************
 
-use BLAS_wrappers, only: ddot_, dgemv_
-use LAPACK_wrappers, only: dpotrf_
+use BLAS_wrappers, only: ddot_, dgemv_, dsymv_
+use LAPACK_wrappers, only: dpotrf_, dpotrs_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Ten
 use Definitions, only: wp, iwp
@@ -61,9 +61,9 @@ call mma_allocate(Lo,nInter,nInter,label='Lo')
 Lo(:,:) = H(:,:)
 call dpotrf_('L',nInter,Lo,nInter,info)
 
-call DSyMV('L',nInter,-One,H,nInter,dq(:,nIter),1,One,r,1)
+call DSyMV_('L',nInter,-One,H,nInter,dq(:,nIter),1,One,r,1)
 z(:) = r(:)
-call DPoTrS('L',nInter,1,Lo,nInter,z,nInter,info)
+call DPoTrS_('L',nInter,1,Lo,nInter,z,nInter,info)
 p(:) = z(:)
 rr = DDot_(nInter,z,1,r,1)
 RelThr = Thr*max(rr,One)
@@ -80,7 +80,7 @@ do while ((abs(rr) >= RelThr) .and. (k <= maxk))
     r(:) = r(:)-alpha*Ap(:)
   end if
   z(:) = r(:)
-  call DPoTrS('L',nInter,1,Lo,nInter,z,nInter,info)
+  call DPoTrS_('L',nInter,1,Lo,nInter,z,nInter,info)
   rr = DDot_(nInter,z,1,r,1)
   p(:) = p(:)*rr/beta+z(:)
   k = k+1
