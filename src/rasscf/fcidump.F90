@@ -17,14 +17,13 @@
 !>   Master module for fcidump.
 module fcidump
 
-use rasscf_global, only: nacpar
+use rasscf_global, only: Do_CC_CI, nacpar
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot, nTot1, nTot2
 use fcidump_tables, only: fill_2ElInt, fill_fock, fill_orbitals, FockTable, mma_allocate, mma_deallocate, OrbitalTable, &
                           TwoElIntTable
 use fcidump_transformations, only: fold_Fock, get_orbital_E
 use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup, reorder
 use fcidump_dump, only: dump_ascii, dump_fort55, dump_hdf5
-use cc_ci_data, only: Do_CC_CI
 use Definitions, only: wp, iwp
 
 implicit none

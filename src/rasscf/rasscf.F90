@@ -65,7 +65,6 @@ use para_info, only: king
 use fortran_strings, only: str
 use spin_correlation, only: orb_range_p, orb_range_q, spin_correlation_driver
 use CC_CI_mod, only: CC_CI_solver_t
-use CC_CI_data, only: Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
@@ -78,11 +77,11 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
-                         iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
-                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, MaxIt, NAC, &
-                         NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, &
-                         ROTMax, Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, Do_CC_CI, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
+                         iAdr15, iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, &
+                         iRoot, iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, &
+                         MaxIt, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, &
+                         QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
