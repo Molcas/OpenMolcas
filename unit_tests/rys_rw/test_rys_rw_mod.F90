@@ -36,8 +36,17 @@ private
 
 ! Highest number of roots tested with RtsWgh
 integer(kind=iwp), parameter :: nRysMax = 19
+! Allowed relative error of the moments.
+! TolV, vRysRW: the fits for many roots are less accurate, see the
+!               accuracies in the rysrw data file (1e-16 for 1 root to
+!               1e-12 for 9 roots). One entry per tabulated root count.
+! TolR, RtsWgh: limited by the interpolation in the abdata tables, which
+!               gives errors of a few 1e-12 for 0 < T < 100 already for
+!               one root.
 real(kind=wp), parameter :: TGrid(19) = [Zero,1.0e-6_wp,0.01_wp,0.3_wp,One,2.5_wp,5.0_wp,7.7_wp,10.0_wp,15.0_wp,22.0_wp,30.0_wp, &
-                                         41.0_wp,47.0_wp,55.0_wp,62.0_wp,75.0_wp,99.0_wp,130.0_wp]
+                                         41.0_wp,47.0_wp,55.0_wp,62.0_wp,75.0_wp,99.0_wp,130.0_wp], TolR = 5.0e-11_wp, &
+                            TolV(9) = [1.0e-14_wp,1.0e-14_wp,1.0e-14_wp,1.0e-14_wp,1.0e-12_wp,1.0e-12_wp,5.0e-12_wp,5.0e-12_wp, &
+                                       5.0e-12_wp]
 
 public :: init_rys_state, nRysMax, test_rtswgh, test_vrysrw
 
@@ -68,7 +77,9 @@ subroutine test_vrysrw()
 
   ! there must be tables to test
   call assert_true(nMxRys >= 1)
-  do nRys=1,nMxRys
+  ! more tabulated roots than tolerances: TolV must be extended
+  call assert_true(nMxRys <= size(TolV,kind=iwp))
+  do nRys=1,min(nMxRys,size(TolV,kind=iwp))
     call mma_allocate(Root,nRys,size(TGrid,kind=iwp),label='Root')
     call mma_allocate(Weight,nRys,size(TGrid,kind=iwp),label='Weight')
     Root(:,:) = Zero
@@ -124,17 +135,10 @@ subroutine check_moments(Routine,nRys,Root,Weight)
 
 end subroutine check_moments
 
-!> Allowed relative error of the moments.
-!> vRysRW: the fits for many roots are less accurate, see the accuracies
-!>         in the rysrw data file (1e-16 for 1 root to 1e-12 for 9 roots).
-!> RtsWgh: limited by the interpolation in the abdata tables, which gives
-!>         errors of a few 1e-12 for 0 < T < 100 already for one root.
 function Tolerance(Routine,nRys)
   real(kind=wp) :: Tolerance
   character(len=*), intent(in) :: Routine
   integer(kind=iwp), intent(in) :: nRys
-  real(kind=wp), parameter :: TolR = 5.0e-11_wp, TolV(9) = [1.0e-14_wp,1.0e-14_wp,1.0e-14_wp,1.0e-14_wp,1.0e-12_wp,1.0e-12_wp, &
-                                                             5.0e-12_wp,5.0e-12_wp,5.0e-12_wp]
   if (Routine == 'vRysRW') then
     Tolerance = TolV(nRys)
   else
