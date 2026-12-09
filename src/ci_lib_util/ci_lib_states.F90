@@ -189,18 +189,23 @@ end subroutine CI_Setup_SG
 !> Set up the CI state iState as a member of the group iGroup (SG_Init_Group:
 !> the states of a group are walks of one graph with one head per (nActEl,
 !> iSpin), e.g. states with N and N-1 electrons for the Dyson amplitudes);
-!> the arguments as for CI_Setup_SG with Mode 'GRAPH' (graph and walks).
+!> the arguments as for CI_Setup_SG with Mode 'GRAPH' (graph and walks;
+!> with Full = .true. also the tables of the E_pq operators, CI_Epq_Psi).
 !> All states of a group have the same partitions and bounds; the top
 !> bound nRasEl(nRsPrt) is that of the head with the fewest electrons. The
 !> other states of the group keep their CSF order. MidLev: the midlevel of
 !> the group, used by its first state (0: its own). Freed by CI_Free_State.
-subroutine CI_Setup_Group(iState,iGroup,nSym,nActEl,iSpin,LSym,nRas,nRasEl,nRsPrt,Level,L2Act,nLev,NSM,nRasMx,MidLev)
+subroutine CI_Setup_Group(iState,iGroup,nSym,nActEl,iSpin,LSym,nRas,nRasEl,nRsPrt,Level,L2Act,nLev,NSM,nRasMx,MidLev,Full)
   integer(kind=iwp), intent(in) :: iState, iGroup, nSym, nActEl, iSpin, LSym, nRsPrt, nRas(MxSym,nRsPrt), nRasEl(nRsPrt), &
                                    Level(MxLev), L2Act(MxLev), nLev, NSM(MxLev), nRasMx(nRsPrt), MidLev
+  logical(kind=iwp), intent(in), optional :: Full
   integer(kind=iwp) :: jState
+  logical(kind=iwp) :: Tables
 
   SG_Checks = CI_Verify('ANY')
-  call SG_Init_Group(iState,iGroup,.false.,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,nLev,NSM,xLevel=Level,xL2Act=L2Act, &
+  Tables = .false.
+  if (present(Full)) Tables = Full
+  call SG_Init_Group(iState,iGroup,Tables,nSym,nActEl,iSpin,nRas,nRasEl,nRsPrt,nLev,NSM,xLevel=Level,xL2Act=L2Act, &
                      xnRasMx=nRasMx,xMidLev=MidLev)
   ! the graphs of the other states of the group were rebuilt
   do jState=1,size(CI_Lib_Space,kind=iwp)
