@@ -100,15 +100,44 @@ module Schur_Solver
 !                 (Chunk_Solution; Schur_Diag the same without H_HR x_R for MAXIter 0).
 ! Nothing of case H is kept after the solve. The results equal those with whole blocks up to the order of the sums
 ! over the chunks.
+!
+! Single-state analytic gradients in chunks (DirectH_Chunks with DirectH_Grad; serial, the RHSALL2 builder, MAXIter > 0,
+! not MS/XMS/RMS/XDW, NAC or PROP; Grad_Chunkable): nothing of case H is kept either. The amplitude equation is solved
+! as above. The lambda equation is set up batch by batch: its right-hand side (Lambda_RHS_Chunks) forms x_H of each
+! batch again, as the back substitution formed it, for the H -> R term; its reduced right-hand side (Chunk_RHS) forms
+! g_H = 2 (D0_H - D_H) x_H of each batch from x_H formed again; lambda_H is not formed at the end of the solve. The
+! readers of case H in the gradient code form x_H and lambda_H of a batch again when they need them (Schur_H_Get,
+! between Schur_H_Get_Begin and Schur_H_Get_Free, the same operations as the back substitutions) and add the
+! contributions of the batch, with sums in another order than with whole blocks:
+!   TRDNS2D    the virtual part per batch, the inactive part (which couples columns of different batches) over all
+!              pairs of batches p <= q, both forms of the densities (imaginary shift, sigma-p) per pair (TRDNS2D_H);
+!   TRDNS2O    per batch, the blocks of the cases coupled to case H (D, E, G) read again per batch (TRDNS2O_H, OFFDNS
+!              with the columns of the batch);
+!   SIGDER     per batch, into accumulators of the sigma blocks of cases D, E and G, for each of its two loops
+!              (SIGDER_H);
+!   OLagNS_RI  per batch, into the D vectors of the Cholesky vectors (Inactive,Virtual), before the loop over the groups
+!              of batches of Cholesky vectors (OLagNS_RI_HPass).
+! Memory, within the limit: NArrGrad arrays of the size of a batch, and the accumulators of SIGDER (Sigder_Acc_Size):
+! sum over the blocks (iSym,iCase) of the cases 1-11 that case H couples to (D, E, G) of nASup*nISup + max(1,Cpl_N1)
+! reals, whole blocks whatever the batches; they set the smallest limit with which a gradient can use chunks.
+! Cost besides that with whole blocks, with n batches and B the work of forming one batch again (RHSALL2 for case H
+! only and one R -> H pass, plus one more R -> H pass for lambda_H): the lambda equation 2 n B, plus per iteration
+! the work per batch of the amplitude equation; TRDNS2D n(n+1)/2 B; TRDNS2O
+! n B and n more reads of the blocks of D, E and G per loop; SIGDER 2 n B and the same reads; OLagNS_RI n B, n more reads
+! of the Cholesky vectors (Inactive,Virtual) and 2(n-1) of their D vectors (per symmetry of the Cholesky vectors).
 
-use EQSOLV, only: HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, iVecR, &
-                  iVecX, MODVEC, NLSTOT
+use EQSOLV, only: Cpl_Code, HNotSaved, HOnDisk, iCaseH1, iCaseH2, iCaseRL, IDBMAT, iRHS, iVecC, iVecC2, iVecCaseHi, iVecCaseLo, &
+                  iVecR, iVecX, MODVEC, NLSTOT
 use INPUTDATA, only: Input
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, nProcs
 #endif
-use caspt2_global, only: do_grad, imag_shift, iPrGlb, iStpGrd, LISTS, LUSBT, nStpGrd, real_shift, sigma_p_epsilon
-use caspt2_module, only: CPUSGM, HZERO, IfChol, IFPROP, MaxIt, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, TIOSGM
+use caspt2_global, only: do_csf, do_grad, do_nac, imag_shift, iPrGlb, iStpGrd, LISTS, LUSBT, nAmp_OLagNS, nStpGrd, real_shift, &
+                         sigma_p_epsilon
+use caspt2_module, only: CPUSGM, HZERO, IfChol, IFMSCOUP, IFPROP, MaxIt, MxCase, nASup, nCases, nInDep, nISup, nSym, RHSDIRECT, &
+                         TIOSGM
+use Case_Pairs, only: Cpl_Block, Cpl_N1
+use Fockof, only: FIT_Full
 use Sigma_Passes, only: HInCore, iVecHCore, Sgm_Fock_Free, Sgm_Fock_Setup, Sgm_HCore_Alloc, Sgm_HCore_Alloc_Chunk, &
                         Sgm_HCore_Block, Sgm_HCore_Cols, Sgm_HCore_Free, Sgm_HCore_Resdia, Sgm_HCore_Zero, Sgm_Init, Sgm_Lower, &
                         Sgm_Sigma, Sgm_Upper
@@ -137,12 +166,23 @@ integer(kind=iwp), parameter :: MxVec = 8
 integer(kind=iwp), parameter :: DirectH_MemFactor = 2
 ! Number of in-core copies of case H with whole blocks (the scratch, and b_H or x_H)
 integer(kind=iwp), parameter :: NCopy = 2
+! Arrays of the size of a batch for gradients in chunks: two held by the TRDNS2D pair driver (batch p), and while a
+! batch q is formed again (Schur_H_Get) x_H(q) (lgXC), lambda_H(q) (the scratch) and the temporary of GH_Blocks
+integer(kind=iwp), parameter :: NArrGrad = 5
 ! Size of one real number in GB, the factor for a percentage, and reals per MB (HDMAx)
 real(kind=wp), parameter :: GB_per_Real = 8.0e-9_wp, Percent = 100.0_wp, Reals_per_MB = 131072.0_wp
 
 ! Handles (RHS_ALLO) of the in-core copy of b_H (until the end of the amplitude equation) and of x_H (after it, with
 ! DirectH_Keep: the same arrays, moved by Move_H) with DirectH; 0 for empty blocks and while not held
 integer(kind=iwp) :: lgBH(8,iCaseH1:iCaseH2) = 0, lgXH(8,iCaseH1:iCaseH2) = 0
+! With DirectH_Chunks and DirectH_Grad: handles of x_H of the chunks of the batch formed again by Schur_H_Get (0: none)
+integer(kind=iwp) :: lgXC(8,iCaseH1:iCaseH2) = 0
+! With DirectH_Chunks and DirectH_Grad, during the lambda equation: the vector with the amplitudes T (SR basis), from
+! which x_H is formed again for the case-H right-hand side g_H (set by Schur_Lambda_RHS)
+integer(kind=iwp) :: iVecTSR = 0
+! With DirectH_Chunks and DirectH_Grad, between Schur_H_Get_Begin and Schur_H_Get_Free: the vector with lambda, in the
+! contravariant standard representation (0: x_H only), and its SR form kept for the end (BackupVecs)
+integer(kind=iwp) :: iVecLC = 0
 ! Case-H source in memory of each vector (HSrc_*), used by Schur_H_Read
 integer(kind=iwp) :: HSrc(MxVec) = HSrc_None
 ! Case-H blocks read or written on disk (IO_Stamp_Mod nHTotal) at Schur_DirectH_Begin
@@ -159,10 +199,14 @@ real(kind=wp) :: HDotBX(8,iCaseH1:iCaseH2) = Zero, HDotWW(8,iCaseH1:iCaseH2) = Z
 ! (Direct_Solution, or with DirectH_Chunks Chunk_Solution), for Schur_H_Dots. HDotKeep holds the amplitude equation;
 ! nothing reads it after the lambda equation or in pass 2.
 real(kind=wp) :: HDotKeep(8,iCaseH1:iCaseH2,HDot_BX:HDot_BB) = Zero
+! With iVecLC (see above): the SR form of lambda, kept for Schur_H_Get_Free
+real(kind=wp), allocatable :: LamKeep(:)
 ! Factor of the case-H right-hand side of the lambda equation (Schur_H_Scale, multi-state gradients), applied again
 ! by Lambda_GH when LamHScaled
 real(kind=wp) :: LamHFact = One
 logical(kind=iwp) :: LamHScaled = .false.
+! (with LamKeep: whether lambda was given in the contravariant representation)
+logical(kind=iwp) :: LamInC = .false.
 ! Whether HDotBX and HDotWW are set (until the next Schur_DirectH_Begin)
 logical(kind=iwp) :: HDotBX_Set = .false., HDotWW_Set = .false.
 ! CASPT2_HDIRECT not yet reported: the in-core copies were freed early (DENS, Schur_DirectH_End with Defer_Report), the
@@ -175,8 +219,9 @@ logical(kind=iwp) :: HReport = .false.
 logical(kind=iwp), protected :: DirectH = .false., DirectH_Chunks = .false., DirectH_Grad = .false., DirectH_Keep = .false.
 
 public :: DirectH, DirectH_Chunks, DirectH_Grad, DirectH_Keep, Schur_Diag, Schur_DirectH_Begin, Schur_DirectH_End, Schur_Finish, &
-          Schur_H_Add_Lambda, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Handle, Schur_H_MS_Lambda, Schur_H_Read, Schur_H_Scale, &
-          Schur_H_Src, Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma, Schur_XH_Regen
+          Schur_H_Add_Lambda, Schur_H_Chunk, Schur_H_Chunk_Vec, Schur_H_Coup_Dot, Schur_H_Dots, Schur_H_Get, Schur_H_Get_Begin, &
+          Schur_H_Get_Free, Schur_H_Handle, Schur_H_MS_Lambda, Schur_H_nBatch, Schur_H_Read, Schur_H_Scale, Schur_H_Src, &
+          Schur_H_WW_Dot, Schur_H_WW_Prepare, Schur_Lambda_RHS, Schur_Setup, Schur_Sigma, Schur_XH_Regen, Sigder_Acc_Size
 
 contains
 
@@ -198,7 +243,7 @@ subroutine Schur_Setup(IVECT,Lambda)
   if (DirectH_Chunks) then
     call SetRange(1,iCaseRL)
     call PLCVEC(-One,Zero,iRHS,iVecR)
-    call Chunk_RHS(iVecR)
+    call Chunk_RHS(iVecR,Lambda)
   else if (DirectH) then
     call SetRange(1,iCaseRL)
     call PLCVEC(-One,Zero,iRHS,iVecR)
@@ -248,6 +293,8 @@ subroutine Schur_Finish(IVECT,Lambda)
 
   if (DirectH_Chunks) then
     call IO_Stamp('Schur iterations')
+    ! Lambda equation: nothing is kept; its readers form lambda_H again batch by batch (Schur_H_Get)
+    if (Lambda) return
     call Chunk_Solution(.true.)
     call IO_Stamp('Schur back substitution')
     return
@@ -362,7 +409,6 @@ subroutine Schur_Sigma(IVEC,JVEC,RROnly)
 
   integer(kind=iwp), intent(in) :: IVEC, JVEC
   logical(kind=iwp), intent(in), optional :: RROnly
-  integer(kind=iwp) :: iB
   real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
   logical(kind=iwp) :: OnlyRR
   real(kind=wp), allocatable :: VecKeep(:)
@@ -387,14 +433,7 @@ subroutine Schur_Sigma(IVEC,JVEC,RROnly)
     ! The R-R passes once, then the passes through case H batch by batch
     call Sgm_Upper(One,IVEC,JVEC,1,iCaseRL,JVEC)
     call Sgm_Lower(One,IVEC,JVEC,1,iCaseRL)
-    do iB=1,nBatch
-      call Load_Batch(iB,.false.)
-      call Sgm_HCore_Zero()
-      call Sgm_Upper(One,IVEC,JVEC,iCaseH1,iCaseH2,iVecHCore)
-      call Sgm_HCore_Resdia(-One)
-      call Sgm_Lower(One,IVEC,JVEC,iCaseH1,iCaseH2,iVecHCore)
-    end do
-    call Sgm_HCore_Free()
+    call H_Batches(IVEC,JVEC,One,.false.)
   else if (HInCore) then
     call Sgm_HCore_Zero()
     call Sgm_Upper(One,IVEC,JVEC,1,MxCase,iVecHCore)
@@ -459,8 +498,9 @@ subroutine Schur_DirectH_Begin()
   ! before the right-hand side is formed. Direct case H needs the Schur solver (not FULLpcg; any integrals and any
   ! parallel RHS builder: the RHS of case H is formed in memory by RHSALL2, RHSALL2_STRIPED, RHSOD or MKRHSH), an energy
   ! (also with densities and properties), an analytic gradient or nonadiabatic couplings, and memory for two copies of
-  ! case H (the scratch, and b_H or x_H), at most HDMAx MB per process; for energies without gradients or properties,
-  ! case H may also be split into chunks of which the arrays of a batch fit (DirectH_Chunks, see the header); otherwise
+  ! case H (the scratch, and b_H or x_H), at most HDMAx MB per process; for energies without properties and for
+  ! serial single-state gradients (Grad_Chunkable), case H may also be split into chunks of which the arrays of a batch
+  ! fit (DirectH_Chunks, see the header); otherwise
   ! the standard storage is used and a message says why. In the second pass of a multi-state gradient (iStpGrd = 2) it
   ! is direct exactly if the first pass did not save x_H (EQSOLV HNotSaved); if it cannot be, it stops. With DirectH the
   ! in-core case-H scratch (zeroed, for b_H) and the copy lgBH are allocated, and the vector utilities are restricted to
@@ -471,7 +511,7 @@ subroutine Schur_DirectH_Begin()
   integer(kind=iwp) :: iC, iCase, iSym, MaxMem, NH, NHr, NPr
   real(kind=wp) :: HMem(1)
   logical(kind=iwp) :: Chunks, GradRun, Keep
-  character(len=80) :: Why
+  character(len=120) :: Why
 
   DirectH = .false.
   DirectH_Grad = .false.
@@ -524,8 +564,13 @@ subroutine Schur_DirectH_Begin()
       ! Whole blocks
       call Sgm_HCore_Alloc(.false.,Par=.true.)
       if (.not. HInCore) Why = 'not enough memory for the in-core case-H scratch'
+    else if (Input%SchurHChunks .and. Grad_Chunkable(NPr)) then
+      ! Single-state gradient in chunks: NArrGrad arrays of the size of a batch, besides the accumulators of SIGDER
+      call Chunk_Plan((HMem(1)-real(Sigder_Acc_Size(),kind=wp))/real(NArrGrad,kind=wp),NPr,Chunks)
+      if (.not. Chunks) Why = 'not enough memory for one column of case H and the gradient accumulators'
     else if (GradRun .or. Keep) then
       write(Why,'(a,i0,a)') 'not enough memory for ',NCopy,' copies of case H'
+      if (Grad_Chunkable(NPr)) Why = trim(Why)//' (HDCHunks keeps case H in chunks, slower)'
     else if (.not. RHS_Chunkable()) then
       write(Why,'(a,i0,a)') 'not enough memory for ',NCopy,' copies of case H (chunks need RI/CD integrals with RHSALL2)'
     else
@@ -561,6 +606,12 @@ subroutine Schur_DirectH_Begin()
   DirectH_Chunks = Chunks
   DirectH_Grad = do_grad
   DirectH_Keep = Keep
+  if (Chunks .and. do_grad) then
+    ! OLagNS_RI holds no whole case-H block (OLagNS_RI_HPass), so its largest amplitude array (MEMORY_ESTIMATE) is
+    ! one of cases 1-11 (as set in SIZES otherwise)
+    nAmp_OLagNS = maxval(nASup(1:nSym,1:iCaseRL)*nISup(1:nSym,1:iCaseRL))
+    if (do_csf) nAmp_OLagNS = max(nAmp_OLagNS,2*maxval(nASup(1:nSym,[1,4,5])*nISup(1:nSym,[1,4,5])))
+  end if
   LamHFact = One
   LamHScaled = .false.
   HOnDisk = .false.
@@ -605,6 +656,7 @@ subroutine Schur_DirectH_End(Defer_Report)
     ! (HDotBX was formed at the end of the amplitude equation, Direct_Solution or Chunk_Solution)
     call Free_H(lgBH)
     call Free_H(lgXH)
+    call Free_H(lgXC)
     call Sgm_HCore_Free()
     call SetRange(1,MxCase)
     HSrc(:) = HSrc_None
@@ -789,6 +841,10 @@ subroutine Schur_Lambda_RHS(IVECX_,IRHS_,IVECL)
   integer(kind=iwp), intent(in) :: IVECX_, IRHS_, IVECL
   real(kind=wp) :: SavImag, SavReal, SavSigP
 
+  if (DirectH_Chunks) then
+    call Lambda_RHS_Chunks(IVECX_,IRHS_,IVECL)
+    return
+  end if
   ! In-core scratch := x_H, the case-H sources
   call Copy_H(lgXH,.false.)
   SavReal = real_shift
@@ -808,6 +864,59 @@ subroutine Schur_Lambda_RHS(IVECX_,IRHS_,IVECL)
   LamHScaled = .false.
 
 end subroutine Schur_Lambda_RHS
+
+subroutine Lambda_RHS_Chunks(IVECX_,IRHS_,IVECL)
+  ! Schur_Lambda_RHS with DirectH_Chunks (single-state gradients): the operations of Sgm_Sigma(Two,Two,IVECX_,IVECL,
+  ! IVECH) with the diagonal without shifts, and the case-H sources x_H formed again batch by batch, as the back
+  ! substitution (Chunk_Solution) formed them, inside the same transformation to the standard representation. The
+  ! H -> R contributions are added after the R -> R ones (whole blocks: in the same lower pass), so the sums differ
+  ! from whole blocks in the order of the terms only. The case-H right-hand side g_H is not formed here, but per
+  ! batch by Chunk_RHS (Form_GH). Remembers IVECX_ (iVecTSR) for Form_GH.
+  ! IVECX_  in  vector with the amplitudes (SR basis); unchanged on exit
+  ! IRHS_   in  vector with b_R
+  ! IVECL   in  vector receiving the right-hand side (R part)
+
+  integer(kind=iwp), intent(in) :: IVECX_, IRHS_, IVECL
+  real(kind=wp) :: CPU, CPU0, CPU1, SavImag, SavReal, SavSigP, TIO, TIO0, TIO1
+  real(kind=wp), allocatable :: VecKeep(:)
+
+  iVecTSR = IVECX_
+  call SetRange(1,iCaseRL)
+  call PSCAVEC(One,IRHS_,IVECL)
+  call Sgm_Init()
+  ! The diagonal without the shifts
+  SavReal = real_shift
+  SavImag = imag_shift
+  SavSigP = sigma_p_epsilon
+  real_shift = Zero
+  imag_shift = Zero
+  sigma_p_epsilon = Zero
+  call PSGMDIA(Two,Two,IVECX_,IVECL)
+  real_shift = SavReal
+  imag_shift = SavImag
+  sigma_p_epsilon = SavSigP
+  call BackupVecs(1,IVECX_,VecKeep)
+  call PTRTOC(0,IVECX_,IVECX_)
+  call PTRTOC(1,IVECL,IVECL)
+  call Sgm_Fock_Setup()
+  call TIMING(CPU0,CPU,TIO0,TIO)
+  ! R -> R (the in-core scratch holds no batch, so the case-H sources are skipped)
+  call Sgm_HCore_Free()
+  call Sgm_Lower(Two,IVECX_,IVECL,1,nCases,iVecHCore)
+  call Sgm_Upper(Two,IVECX_,IVECL,1,iCaseH1-1,IVECL)
+  ! H -> R, batch by batch: x_H = -D_H^-1 (b_H + H_HR x_R) (with the shifts, as in the amplitude equation)
+  call H_Batches(IVECX_,IVECL,Two,.true.)
+  call TIMING(CPU1,CPU,TIO1,TIO)
+  call Sgm_Fock_Free()
+  call PTRTOSR(1,IVECX_,IVECX_)
+  call BackupVecs(2,IVECX_,VecKeep)
+  call PTRTOSR(0,IVECL,IVECL)
+  CPUSGM = CPUSGM+(CPU1-CPU0)
+  TIOSGM = TIOSGM+(TIO1-TIO0)
+  LamHFact = One
+  LamHScaled = .false.
+
+end subroutine Lambda_RHS_Chunks
 
 subroutine Lambda_GH()
   ! With DirectH_Grad, for the back substitution of the lambda equation: the in-core scratch := its case-H right-hand
@@ -832,14 +941,16 @@ subroutine GH_Blocks()
   ! The in-core scratch := 2 (D0_H - D_H) x_H, block by block, with x_H in the scratch (D_H with, D0_H without the
   ! shifts); one temporary of the size of a block.
 
-  integer(kind=iwp) :: iCase, iSym, lg_D, lg_T, nAS, nIS
+  integer(kind=iwp) :: iCase, iSym, jHi, jLo, lg_D, lg_T, nAS, nIS
 
   do iCase=iCaseH1,iCaseH2
     do iSym=1,nSym
       lg_T = Sgm_HCore_Block(iSym,iCase)
       if (lg_T == 0) cycle
       nAS = nASup(iSym,iCase)
-      nIS = nISup(iSym,iCase)
+      ! The columns held (all of the block, or those of a chunk)
+      call Blk_Range(iSym,iCase,jLo,jHi)
+      nIS = jHi-jLo+1
       call RHS_ALLO(nAS,nIS,lg_D)
       call Copy_Block(iSym,iCase,lg_T,lg_D)
       call H_Diag(iSym,iCase,lg_T,.false.)
@@ -1036,7 +1147,8 @@ subroutine Schur_H_Add_Lambda(Scal)
   real(kind=wp), intent(in) :: Scal
   integer(kind=iwp) :: iCase, iSym
 
-  if (.not. DirectH_Grad) return
+  ! With chunks the readers form T + lambda/2 of case H again (Schur_H_Get)
+  if ((.not. DirectH_Grad) .or. DirectH_Chunks) return
   do iCase=iCaseH1,iCaseH2
     do iSym=1,nSym
       if (Sgm_HCore_Block(iSym,iCase) == 0) cycle
@@ -1054,7 +1166,9 @@ subroutine Schur_H_Src(iVec,iSrc)
   integer(kind=iwp), intent(in) :: iVec, iSrc
 
   if ((iVec < 1) .or. (iVec > MxVec)) call SysAbendMsg('Schur_H_Src','vector number out of range',' ')
-  if (.not. DirectH) return
+  ! With chunks no vector has a case-H source in memory: every reader of case H forms it again (Schur_H_Get), and a
+  ! read of case H that is missed aborts (RHS_READ)
+  if ((.not. DirectH) .or. DirectH_Chunks) return
   HSrc(iVec) = iSrc
 
 end subroutine Schur_H_Src
@@ -1249,28 +1363,46 @@ subroutine Form_BH()
 
 end subroutine Form_BH
 
-subroutine Chunk_RHS(IVEC)
+subroutine Chunk_RHS(IVEC,Lambda)
   ! With DirectH_Chunks: IVEC_R := IVEC_R - H_RH Y_H, Y_H = -D_H^-1 b_H (the reduced right-hand side, as Schur_RHS),
-  ! batch by batch with b_H formed in the in-core scratch.
-  ! IVEC  in  vector (SR basis)
+  ! batch by batch with b_H formed in the in-core scratch. For the lambda equation (gradients in chunks) b_H is its
+  ! case-H right-hand side g_H = 2 (D0_H - D_H) x_H, formed per batch from x_H = -D_H^-1 (b_H + H_HR x_R) formed again
+  ! from the amplitudes (iVecTSR) as the back substitution (Chunk_Solution) formed it, and g_H as GH_Blocks forms it.
+  ! IVEC    in  vector (SR basis)
+  ! Lambda  in  the lambda equation
 
   integer(kind=iwp), intent(in) :: IVEC
+  logical(kind=iwp), intent(in) :: Lambda
   integer(kind=iwp) :: iB
   real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
+  real(kind=wp), allocatable :: VecKeep(:)
 
   call Sgm_Init()
   call PTRTOC(1,IVEC,IVEC)
+  if (Lambda) then
+    call BackupVecs(1,iVecTSR,VecKeep)
+    call PTRTOC(0,iVecTSR,iVecTSR)
+  end if
   call Sgm_Fock_Setup()
   call TIMING(CPU0,CPU,TIO0,TIO)
   do iB=1,nBatch
     call Load_Batch(iB,.false.)
     call Form_BH()
+    if (Lambda) then
+      call Sgm_Upper(One,iVecTSR,iVecHCore,iCaseH1,iCaseH2,iVecHCore)
+      call Sgm_HCore_Resdia(-One)
+      call GH_Blocks()
+    end if
     call Sgm_HCore_Resdia(-One)
     call Sgm_Lower(-One,IVEC,IVEC,iCaseH1,iCaseH2,iVecHCore)
   end do
   call Sgm_HCore_Free()
   call TIMING(CPU1,CPU,TIO1,TIO)
   call Sgm_Fock_Free()
+  if (Lambda) then
+    call PTRTOSR(1,iVecTSR,iVecTSR)
+    call BackupVecs(2,iVecTSR,VecKeep)
+  end if
   call PTRTOSR(0,IVEC,IVEC)
   CPUSGM = CPUSGM+(CPU1-CPU0)
   TIOSGM = TIOSGM+(TIO1-TIO0)
@@ -1321,6 +1453,235 @@ subroutine Chunk_Solution(Coupling)
   HDotBX_Set = .true.
 
 end subroutine Chunk_Solution
+
+subroutine Schur_H_Get_Begin(iVecL,InC)
+  ! With DirectH_Chunks and DirectH_Grad, before a series of Schur_H_Get calls: bring lambda (iVecL, SR basis) into the
+  ! contravariant standard representation in place, as Schur_HR does for its source, once for the series;
+  ! Schur_H_Get_Free brings it back (BackupVecs). iVecL = 0: x_H only.
+  ! iVecL  in  vector with lambda, or 0
+  ! InC    in  optional: iVecL is already in the contravariant standard representation (made by PTRTOC(0) from the SR
+  !            basis, as here; e.g. in TRDNS2O); it is used as it is and left so
+
+  integer(kind=iwp), intent(in) :: iVecL
+  logical(kind=iwp), intent(in), optional :: InC
+
+  if (.not. (DirectH_Chunks .and. DirectH_Grad)) call SysAbendMsg('Schur_H_Get_Begin','only for gradients','with case H in chunks')
+  if (iVecLC /= 0) call SysAbendMsg('Schur_H_Get_Begin','Schur_H_Get_Free was not called',' ')
+  iVecLC = iVecL
+  LamInC = .false.
+  if (present(InC)) LamInC = InC
+  if ((iVecL == 0) .or. LamInC) return
+  call Sgm_Init()
+  call SetRange(1,iCaseRL)
+  call BackupVecs(1,iVecL,LamKeep)
+  call PTRTOC(0,iVecL,iVecL)
+
+end subroutine Schur_H_Get_Begin
+
+subroutine Schur_H_Get(iB,iVecTC)
+  ! With DirectH_Chunks and DirectH_Grad, after the lambda equation, for the readers of case H in the gradient code
+  ! (between Schur_H_Get_Begin and Schur_H_Get_Free): form batch iB of case H again. x_H = -D_H^-1 (b_H + H_HR x_R)
+  ! into lgXC (as the back substitution of the amplitude equation, Chunk_Solution), and, if Schur_H_Get_Begin was given
+  ! lambda, lambda_H = -D_H^-1 (g_H + H_HR lambda_R), g_H = 2 (D0_H - D_H) x_H, into the in-core scratch (as the back
+  ! substitution of the lambda equation with whole blocks, Lambda_GH and Schur_HR). The arrays of the previous batch
+  ! are freed. Schur_H_Chunk gives the handles and columns per block. Each call forms the right-hand side b_H of the
+  ! batch (RHSALL2 for case H only) and one or two R -> H passes.
+  ! iB      in  batch (1..Schur_H_nBatch())
+  ! iVecTC  in  vector with the amplitudes T in the contravariant standard representation (iVecC after CASPT2_Res)
+
+  integer(kind=iwp), intent(in) :: iB, iVecTC
+  integer(kind=iwp) :: iCase, iSym, lg
+  real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
+  logical(kind=iwp) :: OwnFock
+
+  if (.not. (DirectH_Chunks .and. DirectH_Grad)) call SysAbendMsg('Schur_H_Get','only for gradients','with case H in chunks')
+  call Free_H(lgXC)
+  call Load_Batch(iB,.false.)
+  call Form_BH()
+  call Sgm_Init()
+  call SetRange(1,iCaseRL)
+  ! The Fock blocks of the coupling passes: those of the caller if it has set them up (SIGDER, from the same FIFA), else
+  ! set up here
+  OwnFock = .not. allocated(FIT_Full)
+  if (OwnFock) call Sgm_Fock_Setup()
+  call TIMING(CPU0,CPU,TIO0,TIO)
+  call Sgm_Upper(One,iVecTC,iVecHCore,iCaseH1,iCaseH2,iVecHCore)
+  call Sgm_HCore_Resdia(-One)
+  do iCase=iCaseH1,iCaseH2
+    do iSym=1,nSym
+      lg = Sgm_HCore_Block(iSym,iCase)
+      if (lg == 0) cycle
+      call RHS_ALLO(nASup(iSym,iCase),Chunk_Cols(iSym,iCase),lgXC(iSym,iCase))
+    end do
+  end do
+  call Copy_H(lgXC,.true.)
+  if (iVecLC > 0) then
+    call GH_Blocks()
+    call Sgm_Upper(One,iVecLC,iVecHCore,iCaseH1,iCaseH2,iVecHCore)
+    call Sgm_HCore_Resdia(-One)
+  end if
+  call TIMING(CPU1,CPU,TIO1,TIO)
+  if (OwnFock) call Sgm_Fock_Free()
+  CPUSGM = CPUSGM+(CPU1-CPU0)
+  TIOSGM = TIOSGM+(TIO1-TIO0)
+
+end subroutine Schur_H_Get
+
+subroutine H_Batches(IVEC,JVEC,Fact,FormB)
+  ! With DirectH_Chunks: the passes through case H, batch by batch (Load_Batch), for IVEC in the contravariant and JVEC
+  ! in the covariant standard representation (Fock blocks and lists set up by the caller): the in-core scratch := b_H
+  ! of the batch (FormB, Form_BH) or zero, += H_HR IVEC_R, times -D_H^-1 (with the shifts), then JVEC_R += Fact H_RH
+  ! times it. Schur_Sigma (S*p, zero) and Lambda_RHS_Chunks (x_H formed again, b_H); the scratch is freed at the end.
+  ! IVEC, JVEC  in  vectors
+  ! Fact        in  factor of the H -> R pass
+  ! FormB       in  start from b_H instead of zero
+
+  integer(kind=iwp), intent(in) :: IVEC, JVEC
+  real(kind=wp), intent(in) :: Fact
+  logical(kind=iwp), intent(in) :: FormB
+  integer(kind=iwp) :: iB
+
+  do iB=1,nBatch
+    call Load_Batch(iB,.false.)
+    if (FormB) then
+      call Form_BH()
+    else
+      call Sgm_HCore_Zero()
+    end if
+    call Sgm_Upper(One,IVEC,JVEC,iCaseH1,iCaseH2,iVecHCore)
+    call Sgm_HCore_Resdia(-One)
+    call Sgm_Lower(Fact,IVEC,JVEC,iCaseH1,iCaseH2,iVecHCore)
+  end do
+  call Sgm_HCore_Free()
+
+end subroutine H_Batches
+
+subroutine Schur_H_Chunk(iSym,iCase,lgX,lgL,jLo,jHi)
+  ! The arrays of block (iSym,iCase) of the batch formed by Schur_H_Get: x_H (lgX) and lambda_H (lgL, if formed) for
+  ! the columns jLo..jHi of the block (nASup x (jHi-jLo+1)); lgX = 0 (and jLo > jHi) if the batch holds no columns of
+  ! the block.
+  ! iSym, iCase  in   block
+  ! lgX, lgL     out  handles (RHS_ALLO)
+  ! jLo, jHi     out  columns
+
+  integer(kind=iwp), intent(in) :: iSym, iCase
+  integer(kind=iwp), intent(out) :: lgX, lgL, jLo, jHi
+
+  lgX = lgXC(iSym,iCase)
+  lgL = Sgm_HCore_Block(iSym,iCase)
+  jLo = 1
+  jHi = 0
+  if (lgX /= 0) call Sgm_HCore_Cols(iSym,iCase,jLo,jHi)
+
+end subroutine Schur_H_Chunk
+
+subroutine Schur_H_Chunk_Vec(iSym,iCase,Lam,Scal,lgY,jLo,jHi)
+  ! A new array (RHS_ALLO, freed by the caller) with the columns jLo..jHi of block (iSym,iCase) that the batch formed by
+  ! Schur_H_Get holds (see Schur_H_Chunk): x_H, or with Lam Scal*x_H + lambda_H (the vector of the second loop of the
+  ! density and sigma-derivative code, T*Scal + lambda); lgY = 0 (and jLo > jHi) if the batch holds no columns of the block.
+  ! iSym, iCase  in   block
+  ! Lam, Scal    in   add lambda_H, and the factor of x_H then
+  ! lgY          out  handle
+  ! jLo, jHi     out  columns
+
+  integer(kind=iwp), intent(in) :: iSym, iCase
+  logical(kind=iwp), intent(in) :: Lam
+  real(kind=wp), intent(in) :: Scal
+  integer(kind=iwp), intent(out) :: lgY, jLo, jHi
+  integer(kind=iwp) :: lgL, lgX, nCol
+
+  lgY = 0
+  call Schur_H_Chunk(iSym,iCase,lgX,lgL,jLo,jHi)
+  if (lgX == 0) return
+  nCol = jHi-jLo+1
+  call RHS_ALLO(nASup(iSym,iCase),nCol,lgY)
+  call RHS_SCAL(nASup(iSym,iCase),nCol,lgY,Zero)
+  call RHS_DAXPY(nASup(iSym,iCase),nCol,One,lgX,lgY)
+  if (Lam) then
+    if (Scal /= One) call RHS_SCAL(nASup(iSym,iCase),nCol,lgY,Scal)
+    call RHS_DAXPY(nASup(iSym,iCase),nCol,One,lgL,lgY)
+  end if
+
+end subroutine Schur_H_Chunk_Vec
+
+subroutine Schur_H_Get_Free()
+  ! End a series of Schur_H_Get calls: free the arrays of the last batch and bring lambda back to the SR basis.
+
+  call Free_H(lgXC)
+  call Sgm_HCore_Free()
+  if ((iVecLC > 0) .and. (.not. LamInC)) then
+    call Sgm_Init()
+    call SetRange(1,iCaseRL)
+    call PTRTOSR(1,iVecLC,iVecLC)
+    call BackupVecs(2,iVecLC,LamKeep)
+  end if
+  iVecLC = 0
+  LamInC = .false.
+
+end subroutine Schur_H_Get_Free
+
+function Schur_H_nBatch() result(n)
+  ! Number of batches of case H with DirectH_Chunks (0 otherwise).
+
+  integer(kind=iwp) :: n
+
+  n = 0
+  if (DirectH_Chunks) n = nBatch
+
+end function Schur_H_nBatch
+
+function Chunk_Cols(iSym,iCase) result(n)
+  ! Number of columns of block (iSym,iCase) in the in-core scratch.
+
+  integer(kind=iwp) :: n
+  integer(kind=iwp), intent(in) :: iSym, iCase
+  integer(kind=iwp) :: jHi, jLo
+
+  call Sgm_HCore_Cols(iSym,iCase,jLo,jHi)
+  n = jHi-jLo+1
+
+end function Chunk_Cols
+
+function Grad_Chunkable(NPr) result(OK)
+  ! Whether an analytic gradient can take case H in chunks (Schur_DirectH_Begin): single-state (not MS/XMS/RMS/XDW,
+  ! not NAC), MAXIter > 0, without PROP, serial, and the RHS builder can form case H chunk by chunk. (DENS is always on
+  ! with gradients, see PROCINP_CASPT2; its densities are the gradient densities. Analytic gradients run without
+  ! symmetry only, PROCINP_CASPT2, so the consumers of chunks for gradients see nSym = 1; they loop over the symmetries
+  ! as the code with whole blocks does.)
+  ! NPr  in  number of processes
+
+  logical(kind=iwp) :: OK
+  integer(kind=iwp), intent(in) :: NPr
+
+  OK = do_grad .and. (nStpGrd == 1) .and. (iStpGrd /= 2) .and. (.not. IFMSCOUP) .and. (.not. do_nac) .and. &
+       (.not. IFPROP) .and. (MaxIt > 0) .and. (NPr == 1)
+  if (OK) OK = RHS_Chunkable()
+
+end function Grad_Chunkable
+
+function Sigder_Acc_Size(IOff) result(n)
+  ! Reals that SIGDER keeps for gradients in chunks (budget of Schur_DirectH_Begin, layout of SIGDER): the sigma blocks
+  ! (two- and one-electron parts) of all blocks of cases 1-11 that case H couples to, sum of nASup*nISup +
+  ! max(1,Cpl_N1) over them (one set: SIGDER forms them once per loop).
+  ! IOff  out  optional: offset of block (iSym,iCase) in the accumulator, -1 if it is not kept (the two-electron part
+  !            first, then the one-electron part)
+
+  integer(kind=iwp) :: n
+  integer(kind=iwp), intent(out), optional :: IOff(8,iCaseRL)
+  integer(kind=iwp) :: iCase, iSym, nAS, nIS
+
+  if (present(IOff)) IOff(:,:) = -1
+  n = 0
+  do iCase=1,iCaseRL
+    if ((Cpl_Code(iCaseH1,iCase,.true.) == 0) .and. (Cpl_Code(iCaseH2,iCase,.true.) == 0)) cycle
+    do iSym=1,nSym
+      if (.not. Cpl_Block(iCase,iSym,nAS,nIS)) cycle
+      if (present(IOff)) IOff(iSym,iCase) = n
+      n = n+nAS*nIS+max(1,Cpl_N1(iCase,iSym,nIS))
+    end do
+  end do
+
+end function Sigder_Acc_Size
 
 subroutine Keep_Dots()
   ! At the end of the amplitude equation, for the blocks (with DirectH_Chunks: the chunks) in the in-core scratch (x_H)

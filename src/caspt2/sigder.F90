@@ -22,7 +22,7 @@ subroutine SIGDER(IVEC,JVEC,SCAL)
 use Index_Functions, only: nTri_Elem
 use Fockof, only: FAI, FAI_Full, FAT, FAT_Full, FIA, FIA_Full, FIT, FIT_Full, FTA, FTA_Full, FTI, FTI_Full, IOFFIA, IOFFIT, IOFFTA
 use Case_Pairs, only: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Read_Vec, Cpl_Spec1
-use EQSOLV, only: Cpl_Code
+use EQSOLV, only: Cpl_Code, iCaseH1, iCaseH2
 #if defined(_MOLCAS_MPP_) && defined(_GA_)
 use Para_Info, only: Is_Real_Par
 use GA_Wrapper, only: GA_Destroy
@@ -31,6 +31,8 @@ use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 use caspt2_global, only: do_lindep, FIFA, idSCMat, idSDMat, LISTS, LUSTD
 use Orbital_Spaces, only: nAsh
 use caspt2_module, only: CPUSGM, nASup, nCases, nInDep, nIsh, nOrb, nSsh, nSym, TIOSGM
+use Schur_Solver, only: DirectH_Chunks, DirectH_Grad, Schur_H_Chunk_Vec, Schur_H_Get, Schur_H_Get_Begin, Schur_H_Get_Free, &
+                        Schur_H_nBatch, Sigder_Acc_Size
 use Vec_Backup, only: BackupVecs
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -43,12 +45,13 @@ use Definitions, only: u6
 implicit none
 integer(kind=iwp), intent(in) :: iVec, jVec
 real(kind=wp), intent(in) :: Scal
-integer(kind=iwp) :: iCase, iCase1, iCase2, idSDer, IFIFA, iLoop, IMLTOP, ISYM, ISYM1, ISYM2, lCX, lg_CX, lg_D2, lg_Sgm2, Lg_SgmX, &
-                     lg_V1, lSgmX, MaxLen, NA, NAS, NAS1, NAS2, nCX, nD1, nD2, NFIA, NFIT, NFTA, NI, NIN1, NIN2, NIS1, NIS2, &
-                     nLoop, NO, NS, nSgm1, nSgm2, nSgmX
+integer(kind=iwp) :: iCase, iCase1, iCase2, iCase2Hi, idSDer, IFIFA, iLoop, IMLTOP, IOffAcc(8,iCaseH1-1), ISYM, ISYM1, ISYM2, lCX, &
+                     lg_CX, lg_D2, lg_Sgm2, Lg_SgmX, lg_V1, lSgmX, MaxLen, NA, nAcc, NAS, NAS1, NAS2, nCX, nD1, nD2, NFIA, NFIT, &
+                     NFTA, NI, NIN1, NIN2, NIS1, NIS2, nLoop, NO, NS, nSgm1, nSgm2, nSgmX
 real(kind=wp) :: CPU, CPU0, CPU1, TIO, TIO0, TIO1
-logical(kind=iwp) :: DoSC
-real(kind=wp), allocatable :: D1(:), D2(:), SCDER2(:), SDER1(:), SDER2(:), SGM1(:), SGM2(:), VecKeepI(:), VecKeepJ(:), WRK(:)
+logical(kind=iwp) :: DoSC, HChunks
+real(kind=wp), allocatable :: Acc(:), D1(:), D2(:), SCDER2(:), SDER1(:), SDER2(:), SGM1(:), SGM2(:), VecKeepI(:), VecKeepJ(:), &
+                              WRK(:)
 #if defined(_MOLCAS_MPP_) && defined(_GA_)
 logical(kind=iwp) :: bStat
 #endif
@@ -167,10 +170,22 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 ! ket overlap and bra and ket wavefunctions are not identical, so
 ! it seems impossible to reduce?
 
+! With direct case H in chunks (single-state gradient, Schur_Solver) the contributions of case H to the sigma blocks of
+! the first loop are formed batch by batch before it, for all blocks at once (Acc, SIGDER_H), and the loop skips case H
+HChunks = DirectH_Chunks .and. DirectH_Grad
+iCase2Hi = NCASES
+if (HChunks) then
+  if (IVEC == JVEC) call SysAbendMsg('SIGDER','case H in chunks only for the gradient (T, lambda)',' ')
+  iCase2Hi = iCaseH1-1
+  nAcc = Sigder_Acc_Size(IOffAcc)
+  call mma_allocate(Acc,max(1,nAcc),Label='Acc')
+end if
+
 NLOOP = 2
 do ILOOP=1,NLOOP
   !! ILOOP1 : <T+lambda|H|T       >
   !! ILOOP2 : <T       |H|T+lambda>
+  if (HChunks) call SIGDER_H()
 
   ! Loop over types and symmetry block of sigma vector:
   do ICASE1=1,11
@@ -186,9 +201,15 @@ do ILOOP=1,NLOOP
       NSGM1 = Cpl_N1(ICASE1,ISYM1,NIS1)
       call mma_allocate(SGM1,max(1,NSGM1),Label='SGM1')
       SGM1(:) = Zero
+      if (HChunks) then
+        if (IOffAcc(ISYM1,ICASE1) >= 0) then
+          SGM2(:) = Acc(IOffAcc(ISYM1,ICASE1)+1:IOffAcc(ISYM1,ICASE1)+NSGM2)
+          SGM1(:) = Acc(IOffAcc(ISYM1,ICASE1)+NSGM2+1:IOffAcc(ISYM1,ICASE1)+NSGM2+size(SGM1,kind=iwp))
+        end if
+      end if
 
       IMLTOP = 0
-      do ICASE2=ICASE1+1,NCASES
+      do ICASE2=ICASE1+1,iCase2Hi
         if (Cpl_Code(ICASE2,ICASE1,.true.) == 0) cycle
         do ISYM2=1,NSYM
           if (.not. Cpl_Block(ICASE2,ISYM2,NAS2,NIS2)) cycle
@@ -378,6 +399,7 @@ end do
 call TIMING(CPU1,CPU,TIO1,TIO)
 CPUSGM = CPUSGM+(CPU1-CPU0)
 TIOSGM = TIOSGM+(TIO1-TIO0)
+if (HChunks) call mma_deallocate(Acc)
 
 call mma_deallocate(FIT_Full)
 call mma_deallocate(FTI_Full)
@@ -396,6 +418,43 @@ call BackupVecs(2,IVEC,VecKeepI)
 if (IVEC /= JVEC) call BackupVecs(2,JVEC,VecKeepJ)
 
 contains
+
+subroutine SIGDER_H()
+  ! The contributions of case H (sources) to the sigma blocks of the first loop for loop ILOOP, with direct case H in
+  ! chunks (serial; IVEC = iVecX with T and JVEC = iVecR with lambda, both in the contravariant representation here):
+  ! Acc := sum over the batches of case H (Schur_H_Get) of SGM(0) with the columns of the batch. The source of case H is
+  ! x_H (ILOOP = 1) or SCAL x_H + lambda_H (ILOOP = 2), as Cpl_Read_Vec forms it. The Fock blocks are those set up
+  ! above (Schur_H_Get uses them).
+
+  integer(kind=iwp) :: iB, iC1, iC2, iO, iS1, iS2, jHi, jLo, lgY, nA1, nB, nI1, nW1, nW2
+
+  Acc(:) = Zero
+  nB = Schur_H_nBatch()
+  call Schur_H_Get_Begin(JVEC,InC=.true.)
+  do iB=1,nB
+    call Schur_H_Get(iB,IVEC)
+    do iC2=iCaseH1,iCaseH2
+      do iS2=1,NSYM
+        call Schur_H_Chunk_Vec(iS2,iC2,ILOOP == 2,SCAL,lgY,jLo,jHi)
+        if (lgY == 0) cycle
+        do iC1=1,iCaseH1-1
+          if (Cpl_Code(iC2,iC1,.true.) == 0) cycle
+          do iS1=1,NSYM
+            iO = IOffAcc(iS1,iC1)
+            if (iO < 0) cycle
+            if (.not. Cpl_Block(iC1,iS1,nA1,nI1)) cycle
+            nW2 = nA1*nI1
+            nW1 = max(1,Cpl_N1(iC1,iS1,nI1))
+            call SGM(0,iS1,iC1,iS2,iC2,Acc(iO+nW2+1:iO+nW2+nW1),nW1,Acc(iO+1:iO+nW2),nW2,lgY,jLo,jHi,LISTS,size(LISTS,kind=iwp))
+          end do
+        end do
+        call RHS_FREE(lgY)
+      end do
+    end do
+  end do
+  call Schur_H_Get_Free()
+
+end subroutine SIGDER_H
 
 subroutine C1S1DER(SDER,nSDER)
 
