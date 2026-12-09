@@ -22,8 +22,7 @@ use Index_Functions, only: iTri
 use Data_Structures, only: Alloc1DiArray_Type, Deallocate_DT
 use Molcas, only: MxGAS, MxLev, MxSym
 use Symmetry_Info, only: Mul
-use CSF_Graph, only: CSFG_ATab, CSFG_BTab, CSFG_Count, CSFG_Graph, CSFG_LTab, CSFG_Make, CSFG_Mk_IOW, CSFG_MkCOT, CSFG_nPack, &
-                     CSFG_NTab, CSFG_Walks
+use CSF_Graph, only: CSFG_BTab, CSFG_Graph, CSFG_Make, CSFG_MkCOT, CSFG_nPack, CSFG_NTab, CSFG_Walks
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two
 use Definitions, only: wp, iwp, u6
