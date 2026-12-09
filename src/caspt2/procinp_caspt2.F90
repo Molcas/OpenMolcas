@@ -627,6 +627,14 @@ if ((input%GRDT .or. input%NAC) .and. (SuperName(1:18) /= 'numerical_gradient') 
     call quit_onUserError()
   end if
 
+  ! With MS coupling, ONLY computes one column of the effective Hamiltonian for a later EFFE run, not a multi-state
+  ! energy, so there is nothing to differentiate (the second pass of the gradient would read states that were not
+  ! computed). Without MS coupling (NoMult) the gradient of the ONLY state is a single-state gradient and works.
+  if ((NLYROOT /= 0) .and. ifMSCoup) then
+    call warningMessage(2,'Multi-state analytic gradients and NAC are not available with ONLY.')
+    call quit_onUserError()
+  end if
+
   ! QD-CASPT2 analytic gradients available only with DF or CD
   if (ifMSCoup .and. (.not. ifChol)) then
     call warningMessage(2,'MS-type analytic gradients available only with density fitting or Cholesky decomposition.')
@@ -675,6 +683,7 @@ if (isStructure() == 1) then
     if (ifMSCoup .and. (.not. ifChol)) do_grad = .false.
     if ((ipea_shift /= Zero) .and. (.not. ifChol)) do_grad = .false.
     if ((nState /= nRoots) .and. (.not. input%SADREF)) do_grad = .false.
+    if ((NLYROOT /= 0) .and. ifMSCoup) do_grad = .false.
   end if
 end if
 

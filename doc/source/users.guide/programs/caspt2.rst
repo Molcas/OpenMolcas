@@ -1132,6 +1132,9 @@ Keywords
   treatment will be computed and printed out.
   This output will be used in a subsequent calculation, in conjunction
   with the :kword:`EFFE` keyword.
+  Multi-state analytic gradients and nonadiabatic couplings (:kword:`GRDT`, :kword:`NAC`) are not available with
+  this keyword (with :kword:`NOMUlt` the single-state gradient of the specified root is); in a geometry optimization
+  the gradients are then computed numerically.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="ONLY" APPEAR="Only root" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: ONLY <advanced>
@@ -1144,6 +1147,10 @@ Keywords
               treatment will be computed and printed out.
               This output will be used in a subsequent calculation, in conjunction
               with the EFFE keyword.
+              Multi-state analytic gradients and nonadiabatic couplings (GRDT, NAC)
+              are not available with this keyword (with NOMUlt the single-state
+              gradient of the specified root is); in a geometry optimization the
+              gradients are then computed numerically.
               </HELP>
               </KEYWORD>
 
