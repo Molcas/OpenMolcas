@@ -377,8 +377,8 @@ select case (ICASE)
           X1(1:NROW*NI) = Zero
           X2(1:NROW*NI) = Zero
           LLSTK = LLST1+4*(ILST-1)
-          call MLTUNF(LIST(LLSTK),NLST1,X1,nX,VEC1,size(VEC1))
-          call MLTUNF(LIST(LLSTK),NLST1,X2,nX,VEC2,size(VEC2))
+          call MLTUNF(LIST(LLSTK),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+          call MLTUNF(LIST(LLSTK),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
           ! D(I,J) := Add contraction -X2(MU,I)*X1(MU,J) for this K:
           call DGEMM_('T','N',NI,NI,NROW,-One,X2,NROW,X1,NROW,One,DPT2(IDIJ),NO)
           ILST = ILST+NLST1
@@ -429,8 +429,8 @@ select case (ICASE)
           X1(1:NCA*LEN1) = Zero
           X2(1:NCA*LEN1) = Zero
           IY = 1+NIN*(JSTA-1)
-          call MLTUNF(LIST(LLST1),NLST1,X1,nX,COL1(IY:),size(COL1(IY:)))
-          call MLTUNF(LIST(LLST1),NLST1,X2,nX,COL2(IY:),size(COL2(IY:)))
+          call MLTUNF(LIST(LLST1),NLST1,X1,nX,COL1(IY:),size(COL1(IY:),kind=iwp))
+          call MLTUNF(LIST(LLST1),NLST1,X2,nX,COL2(IY:),size(COL2(IY:),kind=iwp))
           ! D(A,B) := Add contraction X1(A,C,IJ)*X2(B,C,IJ), one column IJ at a time:
           do IJ=1,LEN1
             IX = 1+NCA*(IJ-1)

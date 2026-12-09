@@ -13,10 +13,10 @@ subroutine PRCEVC(NSS,FRAC,SOENE,MAPST,MAPSP,MAPMS,UMATR,UMATI)
 
 use rassi_aux, only: ipglob
 use Cntrl, only: NSTATE, WriteSOWeights
+use Para_Info, only: King
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
-use Para_Info, only: King
 
 implicit none
 integer(kind=iwp), intent(in) :: NSS, MAPST(NSS), MAPSP(NSS), MAPMS(NSS)

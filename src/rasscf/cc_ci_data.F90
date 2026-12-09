@@ -7,24 +7,16 @@
 ! is provided "as is" and without any express or implied warranties.   *
 ! For more details see the full text of the license in the file        *
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
+!                                                                      *
+! Copyright (C) 2026, Khaled Abdulhaq                                  *
+!               2026, Giovanni Li Manni                                *
 !***********************************************************************
+module CC_CI_data
+  use Definitions, only: iwp
+  implicit none
+  private
 
-module DMRGInfo
-! These are used for the MCLR part
-! ndets_RGLR   : number of Slater determinants
-! LRras2       : CI space when solving LR equation
-! RGras2       : CI space when solving LR equation
-! nstates_RGLR : number of states
+  public :: Do_CC_CI
+  logical(kind=iwp) :: Do_CC_CI = .false.
 
-use Definitions, only: iwp
-
-implicit none
-private
-
-integer(kind=iwp) :: LRras2(8), MS2_RGLR, ndets_RGLR, nele_RGLR, nstates_RGLR, RGras2(8)
-
-logical(kind=iwp) :: doDMRG, doMCLR
-
-public :: DoDMRG, DoMCLR, LRras2, MS2_RGLR, ndets_RGLR, nele_RGLR, nstates_RGLR, RGras2
-
-end module DMRGInfo
+end module CC_CI_data

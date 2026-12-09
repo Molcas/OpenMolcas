@@ -15,10 +15,7 @@ subroutine TimesE2MSPDFT(Kap,ipCId,isym,reco,jspin,ipS2,KapOut,ipCiOut)
 
 use ipPage, only: ipin, opout, W
 use MCLR_Data, only: n2Dens, nConf1, nDens, nDensC
-use Orbital_Spaces, only: nAsh
-use CI_Input, only: nRS2
 use input_mclr, only: nRoots, Weight
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Two
 use Definitions, only: wp, iwp
@@ -38,10 +35,6 @@ call mma_allocate(Sc3,nDens,Label='Sc3')
 call mma_allocate(Temp3,nDens,Label='Temp3')
 call mma_allocate(Temp4,nDens,Label='Temp4')
 
-if (doDMRG) then ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
-end if
 call Uncompress(Kap,Sc1,isym)
 
 ! Integral derivative !yma
@@ -82,6 +75,5 @@ call mma_deallocate(Sc2)
 call mma_deallocate(Sc1)
 call mma_deallocate(rmoaa)
 
-if (doDMRG) nash(:) = LRras2(:)  ! yma
 
 end subroutine TimesE2MSPDFT

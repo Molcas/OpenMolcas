@@ -11,12 +11,11 @@
 
 subroutine CIDens(response,iLS,iRS,iL,iR,rP,rD)
 
-use Index_Functions, only: iTri, nTri_Elem
+use Index_Functions, only: iTri
 use ipPage, only: ipin, W
 use MCLR_Data, only: n1Dens, n2Dens, nConf1, nNA
 use CI_Lib_Core, only: CI_Lib_Dens
 use input_mclr, only: nCSF, TimeDep
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero
 use Definitions, only: wp, iwp
@@ -27,7 +26,7 @@ implicit none
 logical(kind=iwp), intent(in) :: Response
 integer(kind=iwp), intent(in) :: iLS, iRS, iL, iR
 real(kind=wp), intent(_OUT_) :: rP(*), rD(*)
-integer(kind=iwp) :: IA, ij1, ij2, JA, KA, kl1, kl2, LA, nDim
+integer(kind=iwp) :: IA, ij1, ij2, JA, KA, kl1, kl2, LA
 real(kind=wp), allocatable :: De(:), Pe(:)
 integer(kind=iwp), parameter :: iState = 1
 
@@ -64,12 +63,6 @@ integer(kind=iwp), parameter :: iState = 1
 
 if (nconf1 == 0) return
 
-if (doDMRG) then  !yma
-  call dmrg_dim_change_mclr(LRras2,ndim,0)
-  call dmrg_dim_change_mclr(LRras2,nna,0)
-  n1Dens = ndim**2
-  n2Dens = nTri_Elem(n1Dens)
-end if
 
 call mma_allocate(De,n1Dens,Label='De')
 call mma_allocate(Pe,n2Dens,Label='Pe')
@@ -118,11 +111,5 @@ end if
 call mma_deallocate(Pe)
 call mma_deallocate(De)
 
-if (doDMRG) then  ! yma
-  call dmrg_dim_change_mclr(RGras2,ndim,0)
-  call dmrg_dim_change_mclr(RGras2,nna,0)
-  n1Dens = ndim**2
-  n2Dens = nTri_Elem(n1dens)
-end if
 
 end subroutine CIDens

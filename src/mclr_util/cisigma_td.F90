@@ -54,7 +54,6 @@ real(kind=wp), allocatable, target :: TI1(:), TI2(:)
 #include "macros.fh"
 unused_var(Int2a)
 
-! yma: notice the nconf1 if DMRG
 if (nconf1 == 0) return
 
 nC = nCSF(iCSym)

@@ -52,7 +52,7 @@ subroutine RASSCF(IRETURN)
 use Molcas, only: MxRoot
 use RASDim, only: MxIter
 use Index_Functions, only: nTri_Elem
-use CI_Lib_Core, only: CI_Lib_Close
+use CI_Lib_Core, only: CI_Lib_Close, CI_Lib_File_To_Basis
 use CI_Lib, only: CI_Timer
 use OneDat, only: sNoNuc, sNoOri
 use Fock_util_global, only: ALGO, DoActive, DoCholesky
@@ -64,7 +64,8 @@ use fciqmc_read_RDM, only: dump_fciqmc_mats
 use para_info, only: king
 use fortran_strings, only: str
 use spin_correlation, only: orb_range_p, orb_range_q, spin_correlation_driver
-use CC_CI_mod, only: CC_CI_solver_t, Do_CC_CI
+use CC_CI_mod, only: CC_CI_solver_t
+use CC_CI_data, only: Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
@@ -99,7 +100,6 @@ use SO_WMK_Step, only: Create_WMK_Step
 use Embedding_global, only: Eemb, embInt, embPot, embPotInBasis, embPotPath, embWriteDens, embWriteEsp
 #endif
 use RAS_CI_Dens, only: RAS_T1DM
-use CI_Lib_Core, only: CI_Lib_File_To_Basis
 #ifdef _HDF5_
 use mh5, only: mh5_put_attr, mh5_put_dset
 use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
@@ -109,7 +109,7 @@ use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
-
+use EnergyExp, only: Calculate_Exp_Hamil
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
 integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
@@ -276,7 +276,6 @@ end if
 if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
 
   ! Allocate various matrices
-
   call mma_allocate(FI,NTOT1,Label='FI')
   call mma_allocate(FA,NTOT1,Label='FA')
   call mma_allocate(D1I,NTOT2,Label='D1I')
@@ -932,7 +931,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
-        write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+        if (.not. Calculate_Exp_Hamil)   write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
       end if
 
       call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
@@ -1232,7 +1231,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       ! matrices agree; approximate solvers (DMRG, ...) get advice, not a stop
       DIFFETol = Solver_Energy_Tolerance()
       Approximate = (DIFFETol >= 1.0e-6_wp)
-      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. (.not. (Approximate .and. Key('CION')))) then
+      if ((DIFFE > DIFFETol) .and. (NROOTS == 1) .and. &
+          (.not. (Approximate .and. Key('CION'))) .and. &
+          (.not. Calculate_Exp_Hamil)) then
         write(u6,'(6X,A)') repeat('=',120)
         if (Label_CI == 'CI') then
           call WarningMessage(2,'Rasscf and CI energies differ.')
