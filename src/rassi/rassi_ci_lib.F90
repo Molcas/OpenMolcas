@@ -370,7 +370,7 @@ end subroutine RASSI_CI_Count_Pair
 !> orbitals from the CI library, and with CILIbrary = FAROALD the number of
 !> CI vectors of pairs of one CI graph that went to Faroald and the number of
 !> CI transformations done by Faroald (so an ignored selection fails; not
-!> with RASSI_CILIB, which runs the existing tests); with the keyword also
+!> with MOLCAS_RASSI_CILIB, which runs the existing tests); with the keyword also
 !> the number of 2h1p amplitude sets from the CI library and their checksum
 !> (RASSI_CI_RT2M)
 subroutine RASSI_CI_Report()
@@ -538,9 +538,9 @@ subroutine RASSI_CI_Check_Amp(What,n,V,Ref)
   real(kind=wp), intent(in) :: V(n), Ref(n)
   ! each check is reported once per run (CI_Chk_Report_Dev)
   logical(kind=iwp), save :: Done(2) = .false.
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
   character(len=*), parameter :: Text(2) = ['RASSI: Dyson orbital, CI library vs determinants  ', &
                                             'RASSI: 2h1p amplitudes, CI library vs determinants']
-  real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   call CI_Chk_Report_Dev(trim(Text(What)),maxval(abs(V(:)-Ref(:))),Thr,Done(What))
 
