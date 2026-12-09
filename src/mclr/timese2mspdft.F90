@@ -75,5 +75,4 @@ call mma_deallocate(Sc2)
 call mma_deallocate(Sc1)
 call mma_deallocate(rmoaa)
 
-
 end subroutine TimesE2MSPDFT

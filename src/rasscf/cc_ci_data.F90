@@ -11,12 +11,16 @@
 ! Copyright (C) 2026, Khaled Abdulhaq                                  *
 !               2026, Giovanni Li Manni                                *
 !***********************************************************************
-module CC_CI_data
-  use Definitions, only: iwp
-  implicit none
-  private
 
-  public :: Do_CC_CI
-  logical(kind=iwp) :: Do_CC_CI = .false.
+module CC_CI_data
+
+use Definitions, only: iwp
+
+implicit none
+private
+
+logical(kind=iwp) :: Do_CC_CI = .false.
+
+public :: Do_CC_CI
 
 end module CC_CI_data

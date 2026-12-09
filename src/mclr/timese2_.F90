@@ -33,7 +33,6 @@ call mma_allocate(Sc3,nDens,Label='Sc3')
 call mma_allocate(Temp3,nDens,Label='Temp3')
 call mma_allocate(Temp4,nDens,Label='Temp4')
 
-
 call Uncompress(Kap,Sc1,isym)
 call RInt_generic(SC1,rmoaa,size(rmoaa,kind=iwp),Sc2,Temp3,Temp4,Sc3,isym,reco,jspin)
 
@@ -57,6 +56,5 @@ call mma_deallocate(Sc3)
 call mma_deallocate(Sc2)
 call mma_deallocate(Sc1)
 call mma_deallocate(RMOAA)
-
 
 end subroutine TimesE2_

@@ -187,7 +187,6 @@ subroutine SXCTL_Prelude()
     end if
     call mma_deallocate(DA)
 
-
     TraOnly = .true.
     call CHO_CAS_DRV(irc,CMO,D,FI,D1A,FA,Dummy,TraOnly)
 

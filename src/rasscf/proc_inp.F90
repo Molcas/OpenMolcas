@@ -62,13 +62,14 @@ use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Back
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
                       Solver_Setup
+use EnergyExp, only: Calculate_Exp_Hamil
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Eight, Half
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil
+
 implicit none
 logical(kind=iwp), intent(in) :: DSCF
 logical(kind=iwp), intent(out) :: lOPTO
@@ -2383,11 +2384,11 @@ else
     DoNECI = .true.
     tGUGA_in = .true.
     totalwalkers = 10000
-    nmCyc=10000
+    nmCyc = 10000
     RDMsampling%start = 20000
     RDMsampling%n_samples = 10000
     RDMsampling%step = 100
-  endif
+  end if
   if (Key('PERI')) write_orb_per_iter = .true.
   ! ====================================================================
   !   The CI solver: CISOlver selects it, RGINput holds its own input

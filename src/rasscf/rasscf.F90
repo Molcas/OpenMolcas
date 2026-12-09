@@ -106,10 +106,11 @@ use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use Shannon_Monitor, only: TrkConv, TrN
 use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
+use EnergyExp, only: Calculate_Exp_Hamil
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil
+
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
 integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
@@ -931,7 +932,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
-        if (.not. Calculate_Exp_Hamil)   write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+        if (.not. Calculate_Exp_Hamil) write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
       end if
 
       call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)

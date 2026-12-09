@@ -24,8 +24,8 @@ use fcidump_tables, only: fill_2ElInt, fill_fock, fill_orbitals, FockTable, mma_
 use fcidump_transformations, only: fold_Fock, get_orbital_E
 use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup, reorder
 use fcidump_dump, only: dump_ascii, dump_fort55, dump_hdf5
-use Definitions, only: wp, iwp
 use cc_ci_data, only: Do_CC_CI
+use Definitions, only: wp, iwp
 
 implicit none
 private

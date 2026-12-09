@@ -207,7 +207,6 @@ do
     nconf3 = max(CI_Lib_Space(iState)%nDet(PState_SYM),CI_Lib_Space(iState)%nDet(CI_Lib_Space(iState)%STSym))
     !nconf3 = max(ndtasm(PState_SYM),ndtasm(STSym))
 
-
     call Setup_MCLR(iSym)
     !                                                                  *
     !*******************************************************************
@@ -419,7 +418,6 @@ do
   !                                                                    *
   do
     if (delta == Zero) exit
-
 
     !                                                                  *
     !*******************************************************************
