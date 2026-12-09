@@ -115,6 +115,20 @@ type, extends(CSFG_Walks) :: CIStruct
   real(kind=wp), allocatable :: VSGM(:,:)
 end type CIStruct
 
+! Configurations (orbital occupations) of the CSFs of one symmetry, built
+! from the graph alone (SG_Cnf_List), in a canonical order: increasing
+! packed occupation Key (2 bits per level, (bit_size-2)/2 levels per word,
+! the first level in the lowest bits of word 1, compared from the last word
+! down).
+!   nCnf      : number of configurations
+!   iOff(k)   : the CSFs of configuration k are iCSF(iOff(k)+1:iOff(k+1)),
+!               split-graph CSF indices in increasing order
+!   Key(:,k)  : packed occupation of configuration k (SG_Cnf_Occ unpacks it)
+type SGCnfList
+  integer(kind=iwp) :: LSM = 0, nCnf = 0, nWord = 0, nLev = 0
+  integer(kind=iwp), allocatable :: iOff(:), iCSF(:), Key(:,:)
+end type SGCnfList
+
 ! Excitation operators, coupling coefficients,...
 !
 ! NOCP(:,:,:): number of compressed coupling coefficients in each operator/symmetry/midvertex block
@@ -137,6 +151,8 @@ end type CIStruct
 !           tells whether SGTMP holds the intermediates of that key,
 !           Save_Owner which routine wrote them (1: SG_Epq_Psi,
 !           2: SG_EpqEqp_Diag; different layouts).
+! Cnf_Keep(LSM): the configuration list of symmetry LSM (SG_Cnf_List),
+!           kept until the graph of the state is freed (SG_Free)
 type EXStruct
   integer(kind=iwp) :: MxEO, nICoup
   integer(kind=iwp), allocatable :: NOCP(:,:,:), IOCP(:,:,:), ICoup(:,:), MVL(:,:), MVR(:,:), USGN(:,:), LSGN(:,:), IOrd(:,:)
@@ -149,21 +165,8 @@ type EXStruct
   real(kind=wp) :: Save_ID(2) = Zero
   integer(kind=iwp), allocatable :: I1list(:), I2list(:)
   real(kind=wp), allocatable :: XList(:)
+  type(SGCnfList) :: Cnf_Keep(MxSym)
 end type EXStruct
-
-! Configurations (orbital occupations) of the CSFs of one symmetry, built
-! from the graph alone (SG_Mk_Cnf_List), in a canonical order: increasing
-! packed occupation Key (2 bits per level, (bit_size-2)/2 levels per word,
-! the first level in the lowest bits of word 1, compared from the last word
-! down).
-!   nCnf      : number of configurations
-!   iOff(k)   : the CSFs of configuration k are iCSF(iOff(k)+1:iOff(k+1)),
-!               split-graph CSF indices in increasing order
-!   Key(:,k)  : packed occupation of configuration k (SG_Cnf_Occ unpacks it)
-type SGCnfList
-  integer(kind=iwp) :: LSM = 0, nCnf = 0, nWord = 0, nLev = 0
-  integer(kind=iwp), allocatable :: iOff(:), iCSF(:), Key(:,:)
-end type SGCnfList
 
 type TRStruct
   ! Metadata
@@ -310,7 +313,7 @@ integer(kind=iwp), parameter :: TR_WEIGHT = 2**5
 integer(kind=iwp), parameter :: SG_MxState = 5
 type(SGStruct), target :: SGS(SG_MxState)
 type(CIStruct) :: CIS(SG_MxState)
-type(EXStruct) :: EXS(SG_MxState)
+type(EXStruct), target :: EXS(SG_MxState)
 logical(kind=iwp) :: State_is_used(SG_MxState) = .false.
 
 ! Groups of states in one graph (SG_Init_Group, SG_Free_Group): the heads
@@ -570,7 +573,7 @@ subroutine SG_Free(iState)
 ! PURPOSE: FREE THE SGUGA TABLES
 
   integer(kind=iwp), intent(in) :: iState
-  integer(kind=iwp) :: iOpen, mult
+  integer(kind=iwp) :: iOpen, iSym, mult
 
   if (.not. State_is_used(iState)) return
   if ((SG_Grp(iState) /= 0) .and. (.not. SG_Grp_Busy)) then
@@ -668,10 +671,22 @@ subroutine SG_Free(iState)
   call mma_deallocate(EXS(iState)%I1list,safe='*')
   call mma_deallocate(EXS(iState)%I2list,safe='*')
   call mma_deallocate(EXS(iState)%Xlist,safe='*')
+  do iSym=1,size(EXS(iState)%Cnf_Keep,kind=iwp)
+    call SG_Free_Cnf_List(EXS(iState)%Cnf_Keep(iSym))
+  end do
 
   State_is_used(iState) = .false.
 
 end subroutine SG_Free
+
+!> Frees a kept configuration list (SG_Cnf_List).
+subroutine SG_Free_Cnf_List(Cnf)
+  type(SGCnfList), intent(inout) :: Cnf
+  call mma_deallocate(Cnf%iOff,safe='*')
+  call mma_deallocate(Cnf%iCSF,safe='*')
+  call mma_deallocate(Cnf%Key,safe='*')
+  Cnf%nCnf = 0
+end subroutine SG_Free_Cnf_List
 
 !> A new tag for a CI vector (see SG_Epq_Psi, CI_Tag).
 function SG_New_Tag() result(iTag)
