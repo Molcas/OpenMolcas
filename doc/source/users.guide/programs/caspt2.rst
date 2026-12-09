@@ -1133,9 +1133,9 @@ Keywords
   This output will be used in a subsequent calculation, in conjunction
   with the :kword:`EFFE` keyword.
   The energies of the other states are not computed; they are stored as zero.
-  Multi-state analytic gradients and nonadiabatic couplings (:kword:`GRDT`, :kword:`NAC`) are not available with
-  this keyword (with :kword:`NOMUlt` the single-state gradient of the specified root is); in a geometry optimization
-  the gradients are then computed numerically.
+  Nonadiabatic couplings (:kword:`NAC`) are not available with this keyword. With multi-state coupling, neither are
+  analytic gradients (:kword:`GRDT`), and the keyword cannot be used in a geometry optimization. With :kword:`NOMUlt`,
+  the single-state gradient of the specified root is available; :kword:`RLXRoot` must then be that root.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="ONLY" APPEAR="Only root" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: ONLY <advanced>
@@ -1150,10 +1150,11 @@ Keywords
               with the EFFE keyword.
               The energies of the other states are not computed; they are
               stored as zero.
-              Multi-state analytic gradients and nonadiabatic couplings (GRDT, NAC)
-              are not available with this keyword (with NOMUlt the single-state
-              gradient of the specified root is); in a geometry optimization the
-              gradients are then computed numerically.
+              Nonadiabatic couplings (NAC) are not available with this keyword.
+              With multi-state coupling, neither are analytic gradients (GRDT),
+              and the keyword cannot be used in a geometry optimization. With
+              NOMUlt, the single-state gradient of the specified root is
+              available; RLXRoot must then be that root.
               </HELP>
               </KEYWORD>
 
