@@ -1298,7 +1298,7 @@ subroutine NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
   ! XcontG3: the X contraction <Psi|E_tu X_yz> of contract1, from the same walk over Gamma3, so contract1 needs no CI work
 
   ! Note that this algorithm requires N^8 operations. It is more efficient than the original (Kollmar's) algorithm even for
-  ! CAS(14e,14o), but we may need the original Y-based algorithm for RASs.
+  ! CAS(14e,14o), but we may need the original Y-based algorithm for RAS calculations.
 
   call mma_allocate(YD2,nAshT,nAshT,nAshT,nAshT,Label='YD2')
   call mma_allocate(YD3,nAshT,nAshT,nAshT,nAshT,nAshT,nAshT,Label='YD3')

@@ -1361,13 +1361,12 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
                                 Gact_sort2(:,:,:,:), GactWW(:,:), Gder_sort1(:,:,:,:), Gder_sort2(:,:,:,:), GderWW(:,:), &
                                 WD2(:,:,:,:), WD3(:,:,:,:,:,:), WD3_sort(:,:,:,:), WD3zu(:,:,:,:), WD3zx(:,:,:,:), WRK1(:,:,:,:), &
                                 WRK2(:,:,:,:)
-  ! BDerA, BDerC : the iSym blocks of BDERA_save and BDERC_save, indexed by the superindex KTUV
-  real(kind=wp), pointer :: BDerA(:,:), BDerC(:,:)
+  real(kind=wp), pointer :: BDerA(:,:), BDerC(:,:) ! iSym blocks of BDERA_save and BDERC_save
 
   ! Derivative of the Delta terms of the Y-free E4 (NEVPT2_E4_Ydelta):
   !   L = sum WD3(y,z,t,u,v,x) YD3(y,z,t,u,v,x) + sum WD2(y,z,t,u) YD2(y,z,t,u)
   ! WD2: B-matrix derivative weights of the contract1 Y targets
-  ! WD3: the smae for the E*E*Y block of the contract2 Y targets
+  ! WD3: the same for the E*E*Y block of the contract2 Y targets
 
   MyRank = 0
   nProcs = 1

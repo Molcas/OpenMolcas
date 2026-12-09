@@ -450,6 +450,8 @@ if (do_grad) then
     end do
   end do
   ngrad6_1 = MMX+iPARDIV(NG3TOT,NG2)
+  ! BDN_YD (at the end of CLagD)
+  if (HZERO == 'DYALL') ngrad6_1 = max(ngrad6_1,3*iPARDIV(NG3TOT,NG2)/4+NASHT**6+NASHT**5+11*NASHT**4+2*NASHT**2)
   ! CnstCLag (derfg3)
   ngrad6_2 = NCONF+3*iPARDIV(NG3TOT,NG2)/4
   if ((ISCF == 0) .and. (NASHT > 0)) then
@@ -463,7 +465,7 @@ if (do_grad) then
   if (HZERO == 'DYALL') then
     ! DERE4 (inside CLagX)
     N = MXCI+(NASHT+1)*(4*MXCI+3*NASHT**2+nTri_Elem(NASHT**2))
-    ngrad6_3 = 3*NASHT**2+max(N+(N+18)/19+1,NASHT**6+NASHT**5+11*NASHT**4+2*NASHT**2)
+    ngrad6_3 = 3*NASHT**2+N+(N+18)/19+1
     ngrad6 = max(ngrad6,ngrad6_3+ngrad6_4)
   end if
 
@@ -510,7 +512,7 @@ if (do_grad) then
   if (.not. if_invar) then
     M = NBSQT
     if (IFCHOL) M = 3*NBSQT+nOLagFro4
-    ngrad8 = NCONF*NSTATE+NASHT**2+max(ngrad8,2*NCONF+2*NASHT**2,M)
+    ngrad8 = NCONF*NROOTS+NASHT**2+max(ngrad8,2*NCONF+2*NASHT**2,M)
   end if
 
   ! gradient: kappa (orbital) derivatives
