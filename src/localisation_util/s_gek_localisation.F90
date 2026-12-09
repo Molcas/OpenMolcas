@@ -171,14 +171,24 @@ else if ((OptMeth == 5) .or. (OptMeth == 6)) then
   Aux_1(:) = grads(:,nDIIS)
   !call RecPrt('g(:,nDiis+1)',' ',grads(:,nDiis+1),fsdim,1)
   !call RecPrt('g(:,nDiis)',' ',grads(:,nDiis),fsdim,1)
-  ! normalize
-  e_diis(:,j) = Aux_1(:)/sqrt(DDot_(fsdim,Aux_1,1,Aux_1,1))
+  ! normalize (GetGrad_PM zeroes elements below 1e-12, so the gradient is exactly zero at convergence)
+  norm = sqrt(DDot_(fsdim,Aux_1,1,Aux_1,1))
+  if (norm < thr) then
+    e_diis(:,j) = Zero
+  else
+    e_diis(:,j) = Aux_1(:)/norm
+  end if
 
   j = j+1
   ! second order method's displacement suggestion
   Aux_1(:) = dq(:)
-  ! normalize
-  e_diis(:,j) = Aux_1(:)/sqrt(DDot_(fsdim,Aux_1,1,Aux_1,1))
+  ! normalize (zero together with the gradient)
+  norm = sqrt(DDot_(fsdim,Aux_1,1,Aux_1,1))
+  if (norm < thr) then
+    e_diis(:,j) = Zero
+  else
+    e_diis(:,j) = Aux_1(:)/norm
+  end if
 
   call mma_deallocate(Aux_1)
 
