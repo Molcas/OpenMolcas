@@ -40,13 +40,13 @@ implicit none
 integer(kind=iwp), intent(in) :: Mode, nState
 real(kind=wp), intent(in) :: UEFF(NSTATE,NSTATE), U0(nState,nState)
 integer(kind=iwp) :: iComp, IDISK, IDMAT, IDMOFF, IERR, II, II2, IJ, IJ2, IndType(7,8), iOpt, iRc, ISTATE, iSyLbl, ISYM, iUHF, &
-                     KSTATE, LUTMP, N, NDELSAV(NSYM), nDens, NDMAT, NFROSAV(NSYM), NO, NOCC, NORBSAV(NSYM)
+                     KSTATE, LUTMP, N, nCharges, NDELSAV(NSYM), nDens, NDMAT, NFROSAV(NSYM), NO, NOCC, NORBSAV(NSYM)
 real(kind=wp) :: DUM(1), Dummy(2), SCAL
-logical(kind=iwp) :: Do_ESPF, FullMlk, GradSav, lSave
+logical(kind=iwp) :: Do_ESPF, Found, FullMlk, GradSav, lSave
 character(len=128) :: FILENAME, MDNAME
 character(len=80) :: Note
 character(len=8) :: Label
-real(kind=wp), allocatable :: CI1(:), CI2(:), CNAT(:), DMAT(:), OCC(:), Scr(:), SGM(:), TG1(:,:)
+real(kind=wp), allocatable :: ChargeSav(:), CI1(:), CI2(:), CNAT(:), DMAT(:), OCC(:), Scr(:), SGM(:), TG1(:,:)
 integer(kind=iwp), external :: IsFreeUnit
 
 if (IPRGLB >= USUAL) then
@@ -263,10 +263,6 @@ else
   Note = '* CASPT2 natural orbitals'
 end if
 
-call WRVEC(FILENAME,LUTMP,'COI',NSYM,NBAS,NBAS,CNAT,OCC,Dummy,IndType,Note)
-iUHF = 0
-call Molden_Interface(iUHF,FILENAME,MDNAME)
-
 ! Write natural orbitals to standard output.
 if (IPRGLB >= VERBOSE) then
   write(u6,*)
@@ -289,6 +285,8 @@ if (IPRGLB >= VERBOSE) then
 end if
 
 ! compute Mulliken's orbital populations
+! Save the charges of the relaxed state. With MS coupling, MODE = 1 saves the rotated charges
+lSave = (MODE == 1) .or. (JSTATE == iRlxRoot)
 
 if (IPRGLB >= USUAL) then
   write(u6,*)
@@ -304,10 +302,29 @@ if (IPRGLB >= USUAL) then
   Label = 'Mltpl  0'
   call RdOne(iRc,iOpt,Label,iComp,Scr,iSyLbl)
   if (iRc == 0) then
-    lSave = JSTATE == iRlxRoot
-    call Charge(nSym,nBas,bName,CNAT,OCC,Scr,2,FullMlk,lSave)
+    ! We want the runfile to keep the charges of the relaxed state (lSave)
+    ! However, Molden_Interface reads the charges from the runfile, so those of the other states must overwrite it temporarily.
+    ! Then, the kept ones (ChargeSav) are restored after the molden file is generated
+    if (.not. lSave) then
+      call qpg_dArray('Mulliken Charge',Found,nCharges)
+      if (Found) then
+        call mma_allocate(ChargeSav,nCharges,Label='ChargeSav')
+        call Get_dArray('Mulliken Charge',ChargeSav,nCharges)
+      end if
+    end if
+    ! The Mulliken charges must be computed before Molden_Interface is called
+    call Charge(nSym,nBas,bName,CNAT,OCC,Scr,2,FullMlk,.true.)
   end if
   call mma_deallocate(Scr)
+end if
+
+call WRVEC(FILENAME,LUTMP,'COI',NSYM,NBAS,NBAS,CNAT,OCC,Dummy,IndType,Note)
+iUHF = 0
+call Molden_Interface(iUHF,FILENAME,MDNAME)
+! Restore the Mulliken charges of the state interest
+if (allocated(ChargeSav)) then
+  call Put_dArray('Mulliken Charge',ChargeSav,nCharges)
+  call mma_deallocate(ChargeSav)
 end if
 
 ! compute one-electron properties
@@ -334,7 +351,6 @@ call Prpt()
 !nf
 !------- ESPF analysis
 call DecideOnESPF(Do_ESPF)
-lSave = JSTATE == iRlxRoot
 if (Do_ESPF) call espf_analysis(lSave)
 !nf
 
