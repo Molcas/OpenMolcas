@@ -7,7 +7,7 @@
 *                  orbitals in four irreps (ag, b3u, b2u, b1u) give case-H blocks
 *                  in all irreps, so the in-core scratch of the solver holds up
 *                  to 16 arrays at the same time. The energy must equal that of
-*                  the standard solver.
+*                  the standard solver (FULLpcg).
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: conventional integrals (NoCD) and IPEA = 0 are set explicitly, so
 *           that the reference does not depend on the defaults.
@@ -36,6 +36,7 @@ Nactel   = 2 0 0
  &CASPT2
 IPEA = 0.0
 Conv = 1.0d-10
+FULLpcg
 
 * Same with the Schur-complement solver
  &CASPT2

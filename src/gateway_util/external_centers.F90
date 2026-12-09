@@ -160,7 +160,7 @@ subroutine External_Centers_Get()
     call mma_allocate(DMS_Ext,3,nDMS+1,Label='DMS_Ext')
     call Get_dArray('DMS_Centers',DMS_Ext,3*(nDMS+1))
     DMS_Centers(1:3,1:nDMS) = DMS_Ext(1:3,1:nDMS)
-    Dxyz(1:3) = DMS_Centers(1:3,nDMS+1)
+    Dxyz(1:3) = DMS_Ext(1:3,nDMS+1)
     call mma_deallocate(DMS_Ext)
   end if
 

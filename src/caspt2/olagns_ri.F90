@@ -74,7 +74,7 @@ use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
 use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cholesky_VectorsD
 use PrintLevel, only: DEBUG, VERBOSE
-use EQSOLV, only: IVECC2
+use EQSOLV, only: HOnDisk, IVECC2
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
 use, intrinsic :: iso_c_binding, only: c_int
@@ -1411,7 +1411,7 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NC,NL,NCHO)
   integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJSTA, IL, ILSTA, iPass, IWM0, IWP0, nPass
   real(kind=wp) :: SCLM, SCLM1, SCLP, SCLP1
-  logical(kind=iwp) :: DoM, DoP, Sym_AJCL
+  logical(kind=iwp) :: DoM, DoP, Sym_AJCL, ViewM, ViewP
 
   ISYJ = ISYI
   ISYL = ISYK
@@ -1438,7 +1438,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   ! Both are scattered into the same AJCL block, which is contracted once if they fit in memory, otherwise one after the other.
 
   nPass = 1
-  if (NWHM > 0) then
+  !! (with case H held in memory, HDIRect in serial runs, the amplitudes are read in place: nothing to fit)
+  if ((NWHM > 0) .and. (.not. T_Held())) then
     if (.not. T_Fits(NASP,NISP,NASM,NISM)) nPass = 2
   end if
 
@@ -1460,20 +1461,22 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
     nINP = nINDEP(iSym,iCase)
     nASP = nASup(iSym,iCase)
     DoP = .false.
+    ViewP = .false.
     if ((nINP /= 0) .and. ((nPass == 1) .or. (iPass == 1))) then
       nISP = nISup(iSym,iCase)
       DoP = nINP*nISP /= 0
-      if (DoP) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
+      if (DoP) call Get_T_H(nASP,nISP,ipTP,iCase,iSym,iVecC2,ViewP)
     end if
 
     ICASE = 13
     nINM = nINDEP(iSym,iCase)
     nASM = nASup(iSym,iCase)
     DoM = .false.
+    ViewM = .false.
     if ((nINM /= 0) .and. ((nPass == 1) .or. (iPass == 2))) then
       nISM = nISup(iSym,iCase)
       DoM = nINM*nISM /= 0
-      if (DoM) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
+      if (DoM) call Get_T_H(nASM,nISM,ipTM,iCase,iSym,iVecC2,ViewM)
     end if
 
     !! With ISYJ = ISYL the two contractions are (T+T^t)*L: scatter the symmetrized amplitude and contract once
@@ -1639,8 +1642,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
       end do
     end do
 
-    if (DoP) call Deallocate_GA_Array(ipTP)
-    if (DoM) call Deallocate_GA_Array(ipTM)
+    if (DoP .and. (.not. ViewP)) call Deallocate_GA_Array(ipTP)
+    if (DoM .and. (.not. ViewM)) call Deallocate_GA_Array(ipTM)
 
   end do
 
@@ -1766,6 +1769,41 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
 # endif
 
 end subroutine Read_T
+
+function T_Held()
+
+  !! Case H (cases 12, 13) of the amplitudes is held in memory as one array per block, which can be read in place:
+  !! direct case H (HDIRect) in a serial run (in parallel runs the blocks are distributed and Read_T replicates them)
+
+  logical(kind=iwp) :: T_Held
+
+  T_Held = .not. HOnDisk
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) T_Held = .false.
+# endif
+
+end function T_Held
+
+subroutine Get_T_H(NAS,NIS,ipT,iCASE,iSYM,iVEC,View)
+
+  !! Case-H block of the amplitudes for OLagNS_RI_H, which only reads it. With T_Held: the handle of the block held in
+  !! memory (View, nothing allocated). It is the array that Read_T would copy (RHS_READ -> Schur_H_Read), so the values
+  !! are the same. Otherwise a copy (Read_T), which the caller deallocates.
+
+  use Schur_Solver, only: Schur_H_Handle
+
+  integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
+  integer(kind=iwp), intent(out) :: ipT
+  logical(kind=iwp), intent(out) :: View
+
+  View = .false.
+  if (T_Held()) then
+    ipT = Schur_H_Handle(iSYM,iCASE,iVEC)
+    View = ipT /= 0
+  end if
+  if (.not. View) call Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
+
+end subroutine Get_T_H
 
 function T_Fits(NASP,NISP,NASM,NISM)
 
