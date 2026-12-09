@@ -155,19 +155,20 @@ subroutine mult_2D(A,B,C,transpA,transpB)
     transpB_ = .false.
   end if
 
-  M = size(A,merge(2,1,transpA_))
-  ASSERT(M == size(C,1))
-  N = size(B,merge(1,2,transpB_))
-  ASSERT(N == size(C,2))
-  K_1 = size(A,merge(1,2,transpA_))
+  M = size(A,merge(2,1,transpA_),kind=iwp)
+  ASSERT(M == size(C,1,kind=iwp))
+  N = size(B,merge(1,2,transpB_),kind=iwp)
+  ASSERT(N == size(C,2,kind=iwp))
+  K_1 = size(A,merge(1,2,transpA_),kind=iwp)
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
-  K_2 = size(B,merge(2,1,transpB_))
+  K_2 = size(B,merge(2,1,transpB_),kind=iwp)
 # endif
   ASSERT(K_1 == K_2)
   K = K_1
 
   ASSERT(wp == BLASR8)
-  call dgemm_(merge('T','N',transpA_),merge('T','N',transpB_),M,N,K,One,A,size(A,1),B,size(B,1),Zero,C,size(C,1))
+  call dgemm_(merge('T','N',transpA_),merge('T','N',transpB_),M,N,K,One,A,size(A,1,kind=iwp),B,size(B,1,kind=iwp),Zero,C, &
+              size(C,1,kind=iwp))
 end subroutine mult_2D
 
 !>  @brief
@@ -207,19 +208,20 @@ subroutine multZ_2D(A,B,C,transpA,transpB)
     transpB_ = .false.
   end if
 
-  M = size(A,merge(2,1,transpA_))
-  ASSERT(m == size(C,1))
-  N = size(B,merge(1,2,transpB_))
-  ASSERT(n == size(C,2))
-  K_1 = size(A,merge(1,2,transpA_))
+  M = size(A,merge(2,1,transpA_),kind=iwp)
+  ASSERT(m == size(C,1,kind=iwp))
+  N = size(B,merge(1,2,transpB_),kind=iwp)
+  ASSERT(n == size(C,2,kind=iwp))
+  K_1 = size(A,merge(1,2,transpA_),kind=iwp)
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
-  K_2 = size(B,merge(2,1,transpB_))
+  K_2 = size(B,merge(2,1,transpB_),kind=iwp)
 # endif
   ASSERT(K_1 == K_2)
   K = K_1
 
   ASSERT(wp == BLASR8)
-  call zgemm_(merge('C','N',transpA_),merge('C','N',transpB_),M,N,K,cOne,A,size(A,1),B,size(B,1),cZero,C,size(C,1))
+  call zgemm_(merge('C','N',transpA_),merge('C','N',transpB_),M,N,K,cOne,A,size(A,1,kind=iwp),B,size(B,1,kind=iwp),cZero,C, &
+              size(C,1,kind=iwp))
 end subroutine multZ_2D
 
 !>  @brief
@@ -247,14 +249,14 @@ subroutine mult_2D_1D(A,x,y,transpA)
     transpA_ = .false.
   end if
 
-  M = size(A,merge(1,2,.not. transpA_))
-  ASSERT(M == size(y,1))
+  M = size(A,merge(1,2,.not. transpA_),kind=iwp)
+  ASSERT(M == size(y,1,kind=iwp))
   N = 1
-  K = size(A,merge(2,1,.not. transpA_))
-  ASSERT(M == size(x,1))
+  K = size(A,merge(2,1,.not. transpA_),kind=iwp)
+  ASSERT(M == size(x,1,kind=iwp))
 
   ASSERT(wp == BLASR8)
-  call dgemm_(merge('T','N',transpA_),'N',M,N,K,One,A,size(A,1),x,size(x,1),Zero,y,size(y,1))
+  call dgemm_(merge('T','N',transpA_),'N',M,N,K,One,A,size(A,1,kind=iwp),x,size(x,1,kind=iwp),Zero,y,size(y,1,kind=iwp))
 end subroutine mult_2D_1D
 
 !>  @brief
@@ -334,7 +336,7 @@ subroutine sym_diagonalize(A,V,lambda,info)
 
   V(:,:) = A(:,:)
   info_ = 0
-  call dsyev_('V','L',size(V,2),dummy,size(V,1),dummy,query_result,do_worksize_query,info_)
+  call dsyev_('V','L',size(V,2,kind=iwp),dummy,size(V,1,kind=iwp),dummy,query_result,do_worksize_query,info_)
 
   if (info_ /= 0) then
     if (present(info)) then
@@ -346,7 +348,7 @@ subroutine sym_diagonalize(A,V,lambda,info)
 
   call mma_allocate(work,int(query_result(1),kind=iwp))
   info_ = 0
-  call dsyev_('V','L',size(V,2),V,size(V,1),lambda,work,size(work),info_)
+  call dsyev_('V','L',size(V,2,kind=iwp),V,size(V,1,kind=iwp),lambda,work,size(work,kind=iwp),info_)
   call mma_deallocate(work)
 
   if (info_ /= 0) then
@@ -363,7 +365,7 @@ end subroutine sym_diagonalize
 subroutine order_eigenvectors(V,lambda)
   real(kind=wp), intent(inout) :: V(:,:), lambda(:)
   integer(kind=iwp), allocatable :: idx(:)
-  call mma_allocate(idx,size(lambda))
+  call mma_allocate(idx,size(lambda,kind=iwp))
   idx(:) = argsort(lambda,leq_r)
   V(:,:) = V(:,idx)
   lambda(:) = lambda(idx)
@@ -393,18 +395,18 @@ subroutine determine_eigenspaces(lambda,dimensions)
   integer(kind=iwp), allocatable :: d_buffer(:)
 
 # ifdef _ADDITIONAL_RUNTIME_CHECK_
-  if (any(lambda(2:) < lambda(:size(lambda)-1))) &
+  if (any(lambda(2:) < lambda(:size(lambda,kind=iwp)-1))) &
     call abort_('Eigenvalues not sorted in '//__FILE__)
 # endif
 
-  call mma_allocate(d_buffer,size(lambda))
+  call mma_allocate(d_buffer,size(lambda,kind=iwp))
   d_buffer(:) = 0
 
   low = 1
   n_spaces = 1
-  do i=1,size(lambda)
+  do i=1,size(lambda,kind=iwp)
     d_buffer(n_spaces) = d_buffer(n_spaces)+1
-    if (i+1 <= size(lambda)) then
+    if (i+1 <= size(lambda,kind=iwp)) then
       if (.not. is_close(lambda(i),lambda(i+1),epsilon(lambda)*1.0e3_wp,1.0e-8_wp)) then
         n_spaces = n_spaces+1
         lambda(low:i) = mean(lambda(low:i))
@@ -424,7 +426,7 @@ subroutine determine_eigenspaces(lambda,dimensions)
   pure function mean(X)
     real(kind=wp) :: mean
     real(kind=wp), intent(in) :: X(:)
-    mean = sum(X)/size(X)
+    mean = sum(X)/size(X,kind=iwp)
   end function mean
 end subroutine determine_eigenspaces
 
@@ -437,28 +439,28 @@ subroutine base_canonicalize(self,V,lambda)
   real(kind=wp), allocatable :: norms_projections(:), ONB(:,:), projections(:,:)
   debug_function_name('canonicalize_factory')
 
-  ASSERT(size(V,1) == size(V,2))
-  call mma_allocate(projections,size(V,1),size(V,2))
-  call mma_allocate(norms_projections,size(projections,2))
-  call mma_allocate(idx,size(V,1))
+  ASSERT(size(V,1,kind=iwp) == size(V,2,kind=iwp))
+  call mma_allocate(projections,size(V,1,kind=iwp),size(V,2,kind=iwp))
+  call mma_allocate(norms_projections,size(projections,2,kind=iwp))
+  call mma_allocate(idx,size(V,1,kind=iwp))
 
   call order_eigenvectors(V,lambda)
-  do j=1,size(V,2)
+  do j=1,size(V,2,kind=iwp)
     V(:,j) = V(:,j)/norm(V(:,j))
   end do
 
   call determine_eigenspaces(lambda,dimensions)
 
-  call mma_allocate(ONB,size(lambda),maxval(dimensions))
+  call mma_allocate(ONB,size(lambda,kind=iwp),maxval(dimensions))
 
   low = 1
-  do j=1,size(dimensions)
+  do j=1,size(dimensions,kind=iwp)
     d = dimensions(j)
     ! `self` "knows" which vectors are to be projected
     !  into V(:, low : low + d - 1)
     call self%get_projections(V(:,low:low+d-1),projections)
 
-    do i=1,size(norms_projections)
+    do i=1,size(norms_projections,kind=iwp)
       norms_projections(i) = norm(projections(:,i))
     end do
     idx(:) = argsort(norms_projections,geq_r)
@@ -496,8 +498,8 @@ subroutine project_canonical_unit_vectors(self,M,P)
   ! p_j = sum_i < b_j | v_i > v_i
   ! if b_j are canonical unit vectors, the dot product is the j-th
   ! component of v_i
-  do j=1,size(P,2)
-    do i=1,size(M,2)
+  do j=1,size(P,2,kind=iwp)
+    do i=1,size(M,2,kind=iwp)
       P(:,j) = P(:,j)+M(j,i)*M(:,i)
     end do
   end do
@@ -512,8 +514,8 @@ subroutine project_general_unit_vectors(self,M,P)
   P(:,:) = Zero
   ! calculate projections of basis b_j into eigenvectors v_i:
   ! p_j = sum_i < b_j | M_i > M_i
-  do j=1,size(P,2)
-    do i=1,size(M,2)
+  do j=1,size(P,2,kind=iwp)
+    do i=1,size(M,2,kind=iwp)
       P(:,j) = P(:,j)+dot_product_(self%ref(:,j),M(:,i))*M(:,i)
     end do
   end do
@@ -589,7 +591,7 @@ function dot_product_(v1,v2,S) result(dot)
   real(kind=wp), allocatable :: tmp(:)
 
   if (present(S)) then
-    call mma_allocate(tmp,size(v2))
+    call mma_allocate(tmp,size(v2,kind=iwp))
     call mult(S,v2,tmp)
     dot = dot_product(v1,tmp)
     call mma_deallocate(tmp)
@@ -632,8 +634,8 @@ pure function symmetric(M)
   integer(kind=iwp) :: i, j
 
   symmetric = .true.
-  do j=1,size(M,2)
-    do i=j,size(M,1)
+  do j=1,size(M,2,kind=iwp)
+    do i=j,size(M,1,kind=iwp)
       if (.not. (M(i,j) .isclose. M(j,i))) then
         symmetric = .false.
         return
@@ -663,11 +665,11 @@ subroutine Lowdin(basis,ONB,S)
   integer(kind=iwp) :: i
   real(kind=wp), allocatable :: s_diag(:), S_transf(:,:), tmp(:,:), U(:,:), X(:,:)
 
-  call mma_allocate(S_transf,size(S,1),size(S,2))
-  call mma_allocate(U,size(S,1),size(S,2))
-  call mma_allocate(X,size(S,1),size(S,2))
-  call mma_allocate(tmp,size(S,1),size(S,2))
-  call mma_allocate(s_diag,size(S,2))
+  call mma_allocate(S_transf,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(U,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(X,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(tmp,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(s_diag,size(S,2,kind=iwp))
 
   ! Transform AO-overlap matrix S to the overlap matrix of basis.
   ! S_transf = basis^T S basis
@@ -686,7 +688,7 @@ subroutine Lowdin(basis,ONB,S)
                "Linear dependency detected. Lowdin can't cure it. Please use Gram_Schmidt or Canonical orthonormalization.")
 
   ! X = U s_diag^{-1/2} U^T
-  do i=1,size(tmp,2)
+  do i=1,size(tmp,2,kind=iwp)
     tmp(:,i) = U(:,i)/sqrt(s_diag(i))
   end do
   call mult(tmp,U,X,transpB=.true.)
@@ -734,12 +736,12 @@ subroutine Canonical(basis,n_to_ON,ONB,n_new,S)
   integer(kind=iwp), allocatable :: idx(:)
   real(kind=wp), allocatable :: s_diag(:), S_transf(:,:), tmp(:,:), U(:,:), X(:,:)
 
-  call mma_allocate(S_transf,size(S,1),size(S,2))
-  call mma_allocate(U,size(S,1),size(S,2))
-  call mma_allocate(s_diag,size(S,2))
-  call mma_allocate(X,size(S,1),size(S,2))
-  call mma_allocate(idx,size(S,1))
-  call mma_allocate(tmp,size(S,1),size(S,2))
+  call mma_allocate(S_transf,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(U,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(s_diag,size(S,2,kind=iwp))
+  call mma_allocate(X,size(S,1,kind=iwp),size(S,2,kind=iwp))
+  call mma_allocate(idx,size(S,1,kind=iwp))
+  call mma_allocate(tmp,size(S,1,kind=iwp),size(S,2,kind=iwp))
 
   ! Transform AO-overlap matrix S to the overlap matrix of basis.
   ! We search X that diagonalizes basis^T S basis
@@ -819,9 +821,9 @@ subroutine Gram_Schmidt(basis,n_to_ON,ONB,n_new,S)
   real(kind=wp), allocatable :: correction(:), previous(:), v(:)
   real(kind=wp), pointer :: curr(:)
 
-  call mma_allocate(previous,size(basis,1))
-  call mma_allocate(correction,size(basis,1))
-  call mma_allocate(v,size(basis,1))
+  call mma_allocate(previous,size(basis,1,kind=iwp))
+  call mma_allocate(correction,size(basis,1,kind=iwp))
+  call mma_allocate(v,size(basis,1,kind=iwp))
 
   n_new = 0
   ONB(:,n_to_ON+1:) = basis(:,n_to_ON+1:)

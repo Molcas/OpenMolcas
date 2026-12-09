@@ -65,7 +65,7 @@ end do
 ! orbitals to zero.
 NISH_SAVE(:) = NISH(:)
 NISH(:) = 0
-call mkTraCI(size(TAT),TAT,CI_Lib_Space(iState)%STSym,nConf,CI)
+call mkTraCI(size(TAT,kind=iwp),TAT,CI_Lib_Space(iState)%STSym,nConf,CI)
 NISH(:) = NISH_SAVE(:)
 
 end subroutine CLagX_TrfCI

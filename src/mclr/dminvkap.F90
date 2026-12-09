@@ -53,7 +53,6 @@ lprint = btest(kprint,0)
 ip1 = 1
 ipi = 1
 
-
 call Uncompress2(rIn,rtemp,isym)
 !                                                                      *
 !***********************************************************************

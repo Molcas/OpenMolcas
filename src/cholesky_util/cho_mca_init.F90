@@ -54,10 +54,10 @@ if (SKIP_PRESCREEN) then
     write(LUPRI,*) 'Condition: 0 < NNSHL < ',NNSHL_TOT
     call CHO_QUIT('Initialization error in '//SECNAM,102)
   end if
-  if (size(iSP2F) /= NNSHL) then
+  if (size(iSP2F,kind=iwp) /= NNSHL) then
     write(LUPRI,*) SECNAM,': flag SKIP_PRESCREEN is ',SKIP_PRESCREEN
     write(LUPRI,*) 'NNSHL is: ',NNSHL
-    write(LUPRI,*) 'SIZE(iSP2F) must be equal to NNSHL, SIZE(iSP2F)= ',size(iSP2F)
+    write(LUPRI,*) 'SIZE(iSP2F) must be equal to NNSHL, SIZE(iSP2F)= ',size(iSP2F,kind=iwp)
     call CHO_QUIT('Initialization error in '//SECNAM,102)
   end if
 else

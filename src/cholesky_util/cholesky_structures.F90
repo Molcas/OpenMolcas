@@ -117,7 +117,7 @@ subroutine Allocate_L_Full(Adam,nShell,iShp_rs,JNUM,JSYM,nSym,Memory)
 
   if (present(Memory)) then
     MemSPB = nSym*nShell*(nShell+1)
-    MemSPB = (MemSPB*storage_size(Adam%SPB)-1)/storage_size(Adam%A0)+1
+    MemSPB = (MemSPB*storage_size(Adam%SPB,kind=iwp)-1)/storage_size(Adam%A0,kind=iwp)+1
     Memory(:) = [LFULL,MemSPB]
     return
   end if
@@ -231,9 +231,9 @@ subroutine Allocate_Lab(Lab,JNUM,nBasSh,nBas,nShell,nSym,nDen,Memory)
 
   if (present(Memory)) then
     MemKeep = nShell*nDen
-    MemKeep = (MemKeep*storage_size(Lab%Keep)-1)/storage_size(Lab%A0)+1
+    MemKeep = (MemKeep*storage_size(Lab%Keep,kind=iwp)-1)/storage_size(Lab%A0,kind=iwp)+1
     MemSB = nShell*nSym*nDen
-    MemSB = (MemSB*storage_size(Lab%SB)-1)/storage_size(Lab%A0)+1
+    MemSB = (MemSB*storage_size(Lab%SB,kind=iwp)-1)/storage_size(Lab%A0,kind=iwp)+1
     Memory(:) = [Lab_Memory,MemKeep+MemSB]
     return
   end if

@@ -164,7 +164,7 @@ if (NSOTHR_PRT > 0) then
   ! And work with quantities larger than 1:
   X_THR = SOTHR_PRT/SOTHR_MIN
   do
-    N = count(sqrt(HTOTR(:,:)**2+HTOTI(:,:)**2)*auTocm > SOTHR_PRT)
+    N = count(sqrt(HTOTR(:,:)**2+HTOTI(:,:)**2)*auTocm > SOTHR_PRT,kind=iwp)
     if (N <= NSOTHR_PRT) exit
     X_THR = X_THR*1.2_wp
     MAGN = int(log10(X_THR),kind=iwp)

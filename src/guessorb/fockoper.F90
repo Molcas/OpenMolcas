@@ -79,7 +79,7 @@ else
 end if
 
 #if _OLD_
-lenName = len(AtName)
+lenName = len(AtName,kind=iwp)
 write(u6,*) '***'
 write(u6,*) '*** Warning: using built-in fock operator'
 write(u6,*) '***'

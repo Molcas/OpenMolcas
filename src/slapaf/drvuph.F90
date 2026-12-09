@@ -39,7 +39,7 @@ if (Found) then
 else
   IterHess = 0
 end if
-if (allocated(mRowH)) iSt = max(iSt,size(mRowH)+2)
+if (allocated(mRowH)) iSt = max(iSt,size(mRowH,kind=iwp)+2)
 #ifdef _DEBUGPRINT_
 write(u6,*) 'DrvUpH: iSt,kIter=',iSt,nIter
 call RecPrt('DrvUpH: Initial Hessian',' ',H,nInter,nInter)
@@ -61,7 +61,7 @@ end if
 !                                                                      *
 DoMask = .false.
 if (allocated(UpdMask)) then
-  if (size(UpdMask) == nInter) DoMask = .true.
+  if (size(UpdMask,kind=iwp) == nInter) DoMask = .true.
 end if
 if (DoMask) then
   do i=1,nInter

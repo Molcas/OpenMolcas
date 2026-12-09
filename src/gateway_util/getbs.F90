@@ -85,7 +85,7 @@ Cart(:) = .false.
 if (IfTest) write(u6,'(A,A)') 'DDName=',DDName
 Line = DDName
 call UpCase(Line)
-if ((index(Line,'INLINE') /= 0) .and. (index(Line,'EXPERT') == 0)) then
+if ((index(Line,'INLINE',kind=iwp) /= 0) .and. (index(Line,'EXPERT',kind=iwp) == 0)) then
   if (.not. Expert) then
     write(u6,*) 'INLINE keyword is detected'
     write(u6,*) 'EXPERT keyword is not set...'
@@ -99,11 +99,11 @@ call NxtWrd(DDName,iFrst,iEnd)
 Filenm = DDName(iFrst:iEnd)
 DirName = DDName(iFrst:iEnd)
 call UpCase(Filenm)
-if (index(Filenm,'INLINE') /= 0) then
+if (index(Filenm,'INLINE',kind=iwp) /= 0) then
   inLn1 = .true.
   inLn2 = .true.
   inLn3 = .true.
-else if (index(Filenm,'MM') /= 0) then
+else if (index(Filenm,'MM',kind=iwp) /= 0) then
   dbsc(nCnttp)%IsMM = 1
   inLn1 = .true.
   inLn2 = .false.
@@ -114,15 +114,15 @@ else
   inLn3 = .false.
 end if
 iFrst = iEnd+1
-iEnd = len(DDName)
+iEnd = len(DDName,kind=iwp)
 ! Check the 2nd and the 3rd field
-if (index(DDName(iFrst:iEnd),'INLINE') /= 0) then
+if (index(DDName(iFrst:iEnd),'INLINE',kind=iwp) /= 0) then
   ! Here if T T or F T
   inLn3 = .true.
   ! Locate the 2nd field
   call NxtWrd(DDName,iFrst,iEnd)
   ! Check the 2nd field
-  if (index(DDName(iFrst:iEnd),'INLINE') /= 0) then
+  if (index(DDName(iFrst:iEnd),'INLINE',kind=iwp) /= 0) then
     inLn2 = .true.
   else
     inLn2 = .false.
@@ -194,11 +194,11 @@ if (Line == 'Options') then
         Line = Line(10:)
         call LoCase(Line)
         ! Only d or higher shells are tested
-        if (index(Line,'all') /= 0) then
+        if (index(Line,'all',kind=iwp) /= 0) then
           Cart(2:) = .true.
         else
           do i=2,iTabMx
-            if (index(Line,AngTp(i)) /= 0) Cart(i) = .true.
+            if (index(Line,AngTp(i),kind=iwp) /= 0) Cart(i) = .true.
           end do
         end if
       else
@@ -241,7 +241,7 @@ dbsc(nCnttp)%iVal = iShll+1
 do iAng=0,lAng
   if (IfTest) write(u6,*) 'iAng=',iAng
   iShll = iShll+1
-  if (iShll > size(Shells)) call Extend_Shells()
+  if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
   if (IfTest) then
     write(u6,'(A,A)') 'Line=',Line
     write(u6,*) L_STDINP,inLn1
@@ -539,7 +539,7 @@ if (inLn2 .and. (.not. inLn1)) then
   close(lUnit)
   lUnit = u5
 end if
-if (index(BSLBl,'.FRAGMENT.') /= 0) then
+if (index(BSLBl,'.FRAGMENT.',kind=iwp) /= 0) then
   if (IfTest) write(u6,*) ' Process FRAGMENT'
   if (iPrint >= 99) write(u6,*) ' Start reading fragment data'
   call GetFragment(lUnit,nCnttp)
@@ -562,7 +562,7 @@ end if
 nProj = -1
 nAIMP = -1
 mSOC = -1
-if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
+if ((index(BSLBl,'.ECP.',kind=iwp) /= 0) .or. (index(BSLBl,'.REL.',kind=iwp) /= 0)) then
   if (IfTest) write(u6,*) ' Process ECPs/RELs'
   dbsc(nCnttp)%ECP = .true.
   iPrSh = iShll
@@ -580,7 +580,7 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
   !Line = GetLn(lUnit)
   Line = Get_Ln(lUnit)
   call UpCase(Line)
-  if (index(Line,'SPEC') == 0) then
+  if (index(Line,'SPEC',kind=iwp) == 0) then
     call WarningMessage(2,'ERROR: Keyword SPECTRAL expected, offending line : '//Line)
     call Quit_OnUserError()
   end if
@@ -611,7 +611,7 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
         jValSh = iValSh
         do iAIMP=0,nAIMP
           iShll = iShll+1
-          if (iShll > size(Shells)) call Extend_Shells()
+          if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
           jValSh = jValSh+1
           call mma_allocate(Shells(iShll)%Expn,Shells(jValSh)%nExp,Label='Exp')
           Shells(iShll)%Expn(:) = Shells(jValSh)%Expn(:)
@@ -632,7 +632,7 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
         jPrSh = iPrSh
         do iAIMP=0,nAIMP
           iShll = iShll+1
-          if (iShll > size(Shells)) call Extend_Shells()
+          if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
           jPrSh = jPrSh+1
           call mma_allocate(Shells(iShll)%Expn,Shells(jPrSh)%nExp,Label='Exp')
           Shells(iShll)%Expn(:) = Shells(jPrSh)%Expn(:)
@@ -654,7 +654,7 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
         dbsc(nCnttp)%iSRO = iShll+1
         do iAIMP=0,nAIMP
           iShll = iShll+1
-          if (iShll > size(Shells)) call Extend_Shells()
+          if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
           Line = Get_Ln(lUnit)
           call Get_i1(1,nPrim)
           call mma_allocate(Shells(iShll)%Expn,nPrim,Label='Exp')
@@ -790,7 +790,7 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
 
         do iAIMP=0,nAIMP
           iShll = iShll+1
-          if (iShll > size(Shells)) call Extend_Shells()
+          if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
 
           jValSh = jValSh+1
           nCntrc = Shells(jValSh)%nBasis
@@ -835,7 +835,7 @@ if ((index(BSLBl,'.ECP.') /= 0) .or. (index(BSLBl,'.REL.') /= 0)) then
           do iAng=0,mSOC
             if (IfTest) write(u6,'(A,I4)') ' iAng=',iAng
             iShll = iShll+1
-            if (iShll > size(Shells)) call Extend_Shells()
+            if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
             Line = Get_Ln(lUnit)
             call Get_I1(1,nPrim)
             call Get_I1(2,nCntrc)

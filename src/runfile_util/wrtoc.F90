@@ -37,7 +37,7 @@ Tmp(:) = Toc(:)%Ptr
 iDisk = RunHdr%DaPtr
 call iDaFile(Lu,icWr,Tmp,nToc,iDisk)
 
-Tmp(:) = Toc(:)%Len
+Tmp(:) = Toc(:)%Length
 iDisk = RunHdr%DaLen
 call iDaFile(Lu,icWr,Tmp,nToc,iDisk)
 

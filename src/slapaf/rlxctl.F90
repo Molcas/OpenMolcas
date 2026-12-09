@@ -92,11 +92,11 @@ kIter = iter
 
 NmIter = 1
 ! Numerical only for some rows
-if (allocated(mRowH)) NmIter = size(mRowH)+1
+if (allocated(mRowH)) NmIter = size(mRowH,kind=iwp)+1
 if (lNmHss) NmIter = 2*mInt+1   ! Full numerical
 if (Cubic) NmIter = 2*mInt**2+1 ! Full cubic
 
-if (lTherm .and. (iter == 1)) call Put_dArray('Initial Coordinates',Coor,size(Coor))
+if (lTherm .and. (iter == 1)) call Put_dArray('Initial Coordinates',Coor,size(Coor,kind=iwp))
 
 ! Fix the definition of internal during numerical differentiation
 if (lNmHss .and. (iter < NmIter) .and. (iter /= 1)) nPrint(122) = 5
@@ -109,12 +109,12 @@ Numerical = lNmHss .and. (iter <= NmIter) .and. (iter /= 1)
 
 if (Numerical) nWndw = NmIter
 iRef = 0
-call BMtrx(size(Coor,2),Coor,iter,mTtAtm,nWndw)
-nQQ = size(qInt,1)
+call BMtrx(size(Coor,2,kind=iwp),Coor,iter,mTtAtm,nWndw)
+nQQ = size(qInt,1,kind=iwp)
 
 nPrint(30) = nPrint(30)-1
 
-call Put_dArray('BMtrx',BMx,size(Coor)*nQQ)
+call Put_dArray('BMtrx',BMx,size(Coor,kind=iwp)*nQQ)
 call Put_iScalar('No of Internal coordinates',nQQ)
 !                                                                      *
 !***********************************************************************
@@ -217,7 +217,7 @@ else
   PrQ = .false.
   Error = .false.
   iRef = 0
-  call NewCar(Iter,size(Coor,2),Coor,mTtAtm,Error)
+  call NewCar(Iter,size(Coor,2,kind=iwp),Coor,mTtAtm,Error)
 end if
 !                                                                      *
 !***********************************************************************
@@ -228,7 +228,7 @@ end if
 Do_ESPF = .false.
 call DecideOnESPF(Do_ESPF)
 if (Do_ESPF) then
-  call LA_Morok(size(Coor,2),Coor,2)
+  call LA_Morok(size(Coor,2,kind=iwp),Coor,2)
   Cx(:,:,Iter+1) = Coor(:,:)
 end if
 !                                                                      *
@@ -282,7 +282,7 @@ if (lNmHss .and. (iter >= NmIter)) then
   call f_Inquire('RUNBACK',Found)
   if (Found) then
     ! Read data
-    nGB = size(Coor)
+    nGB = size(Coor,kind=iwp)
     call mma_allocate(GB,nGB,Label='GB')
     call Get_dArray_chk('GRAD',GB,nGB)
 

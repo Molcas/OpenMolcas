@@ -69,7 +69,7 @@ nFrag_LineWords = LineWords ! Needed in Module Basis_Info
 
 if (iPrint >= 99) write(u6,*) 'Reading LBASIS'
 Line = Get_Ln(lUnit)
-if (index(Line,'LBASIS') == 0) then
+if (index(Line,'LBASIS',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword LBASIS expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -105,7 +105,7 @@ end do
 if (iPrint >= 99) write(u6,*) 'Reading RELCOORDS'
 
 Line = Get_Ln(lUnit)
-if (index(Line,'RELCOORDS') == 0) then
+if (index(Line,'RELCOORDS',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword RELCOORDS expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -130,7 +130,7 @@ do i=1,nFragCoor
   call Get_i1(1,iBasis)
   dbsc(iCnttp)%FragCoor(1,i) = real(iBasis,kind=wp)
   call Get_f(2,dbsc(iCnttp)%FragCoor(2,i),3)
-  if (index(Line,'ANGSTROM') /= 0) then
+  if (index(Line,'ANGSTROM',kind=iwp) /= 0) then
     if (iPrint >= 49) write(u6,*) 'Reading the relcoords in angstrom'
     dbsc(iCnttp)%FragCoor(2:4,i) = dbsc(iCnttp)%FragCoor(2:4,i)/Angstrom
   end if
@@ -146,7 +146,7 @@ end do
 
 if (iPrint >= 99) write(u6,*) 'Reading ENERGIES'
 Line = Get_Ln(lUnit)
-if (index(Line,'ENERGIES') == 0) then
+if (index(Line,'ENERGIES',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword ENERGIES expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -175,7 +175,7 @@ end if
 
 if (iPrint >= 99) write(u6,*) 'Reading MOCOEFF'
 Line = Get_Ln(lUnit)
-if (index(Line,'MOCOEFF') == 0) then
+if (index(Line,'MOCOEFF',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword MOCOEFF expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()
@@ -203,7 +203,7 @@ end if
 
 if (iPrint >= 99) write(u6,*) 'Reading MULLIKEN'
 Line = Get_Ln(lUnit)
-if (index(Line,'MULLIKEN') == 0) then
+if (index(Line,'MULLIKEN',kind=iwp) == 0) then
   write(u6,*) 'ERROR: Keyword MULLIKEN expected, offending line:'
   write(u6,*) Line
   call Quit_OnUserError()

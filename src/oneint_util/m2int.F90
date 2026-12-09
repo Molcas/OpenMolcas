@@ -177,7 +177,7 @@ do kCnttp=1,nCnttp
 #       ifdef _DEBUGPRINT_
         write(u6,*) ' Factor=',Factor
 #       endif
-        call DaXpY_(size(rFinal),Factor,Array(ipRes),1,rFinal,1)
+        call DaXpY_(size(rFinal,kind=iwp),Factor,Array(ipRes),1,rFinal,1)
 
       end do
 

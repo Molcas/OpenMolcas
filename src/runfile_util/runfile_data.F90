@@ -46,7 +46,7 @@ end type RunHdr_type
 
 type Toc_item
   character(len=lw) :: Lab = 'Empty'
-  integer(kind=iwp) :: Ptr = NulPtr, Len = 0, MaxLen = 0, Typ = TypUnk
+  integer(kind=iwp) :: Ptr = NulPtr, Length = 0, MaxLen = 0, Typ = TypUnk
 end type Toc_item
 
 integer(kind=iwp) :: i_run_CA_used(nTocCA), i_run_DA_used(nTocDA), i_run_DS_used(nTocDS), i_run_IA_used(nTocIA), &
@@ -104,7 +104,7 @@ character(len=lw), parameter :: LabelsCA(nTocCA) = [ &
 !> - '``DLMO``'
 !> - '``Effective nuclear charge``' Effective nuclear charge for each unique atom.
 !> - '``FockO_ab``'
-!> - '``FockOcc``'                  Generalized Fock matrix, AO basis.
+!> - '``FoekOcc``'                  Generalized Fock matrix, AO basis.
 !> - '``GeoNew``'                   Next guess for Cartesian coordinates for the unique atoms.
 !> - '``GeoNewPC``'                 Next guess for Cartesian coordinates for the unique point charges.
 !> - '``GRAD``'                     Gradient with respect to nuclear displacements, for all unique atoms.

@@ -30,10 +30,10 @@ real(kind=wp), intent(in) :: U0(nState,nState)
 ! CSF in natural (Bas=N) or quasi-canonical (Bas=C) orbital basis
 
 if ((Bas == 'N') .or. (Bas == 'n')) then
-  call READ_CI(iState,IDCIEX,size(IDCIEX))
+  call READ_CI(iState,IDCIEX,size(IDCIEX,kind=iwp))
   ! ID = IDCIEX(1) !! natural
 else if ((Bas == 'C') .or. (Bas == 'c')) then
-  call READ_CI(iState,IDTCEX,size(IDTCEX))
+  call READ_CI(iState,IDTCEX,size(IDTCEX,kind=iwp))
   ! ID = IDTCEX(1) !! quasi-canonical
 else
   write(u6,*) 'the first argument in LoadCI_XMS should be either N (natural) or C (quasi-canonical)'

@@ -118,7 +118,7 @@ do J=1,Ngrp
   end if
 
   ! Compute the Fock matrix in MO basis for state Jstate
-  call MkFock(CMO,nCMO,FIMO,size(FIMO),FIFA,size(FIFA),DREF,size(DREF),HONE,size(HONE),Initiate)
+  call MkFock(CMO,nCMO,FIMO,size(FIMO,kind=iwp),FIFA,size(FIFA,kind=iwp),DREF,size(DREF,kind=iwp),HONE,size(HONE,kind=iwp),Initiate)
   ! Parallel runs: rank 0's Fock matrices on all processes; they are diagonalized rank-locally later (H0,
   ! ORBCTL), and rank-local BLAS need not agree bitwise between processes
   call Rank0_Bcast(FIMO)
@@ -136,7 +136,7 @@ do J=1,Ngrp
   do I=1,Ngrp
     Istate = I+JSTATE_OFF
     ! Compute matrix element and put it into H0
-    call FOPAB(FIFA,size(FIFA),Istate,Jstate,H0(Istate,Jstate))
+    call FOPAB(FIFA,size(FIFA,kind=iwp),Istate,Jstate,H0(Istate,Jstate))
   end do
 
   if (IPRGLB >= VERBOSE) then
@@ -152,7 +152,7 @@ do J=1,Ngrp
       do Istate=1,Nstate
         if (Istate /= Jstate) then
           ! Compute matrix element and print it out
-          call FOPAB(FIFA,size(FIFA),Istate,Jstate,H0(Istate,Jstate))
+          call FOPAB(FIFA,size(FIFA,kind=iwp),Istate,Jstate,H0(Istate,Jstate))
           write(u6,'(A3,I4,A3,F16.8)') ' < ',MSTATE(Istate),' | ',H0(Istate,Jstate)
           ! Then set it to zero because we are within the diagonal approximation
           H0(Istate,Jstate) = Zero
@@ -258,7 +258,7 @@ subroutine GPRINI_FINISH()
   ! model functions, but using the new orbitals.
   ! Note that the matrices FIFA, FIMO, etc are transformed as well
 
-  call ORBCTL(CMO,NCMO,TORB,size(TORB),FIFA,size(FIFA),FIMO,size(FIMO))
+  call ORBCTL(CMO,NCMO,TORB,size(TORB,kind=iwp),FIFA,size(FIFA,kind=iwp),FIMO,size(FIMO,kind=iwp))
 
   ! In subroutine stini, the individual RHS, etc, arrays will be computed
   ! for the states. If this is a true XMS calculation (Ngrp > 1) then

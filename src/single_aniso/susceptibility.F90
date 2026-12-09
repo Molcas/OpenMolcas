@@ -89,10 +89,10 @@ call mma_allocate(chiT,nT+nTempMagn,'chiT')
 call mma_allocate(Zstat1,nT+nTempMagn,'Zstat1')
 call mma_allocate(chi_theta_1,nT+nTempMagn,'chi_theta_1')
 call mma_allocate(chiT_tens,3,3,nT+nTempMagn,'chiT_tens')
-mem_local = mem_local+size(chiT)*RtoB
-mem_local = mem_local+size(Zstat1)*RtoB
-mem_local = mem_local+size(chi_theta_1)*RtoB
-mem_local = mem_local+size(chiT_tens)*RtoB
+mem_local = mem_local+size(chiT,kind=iwp)*RtoB
+mem_local = mem_local+size(Zstat1,kind=iwp)*RtoB
+mem_local = mem_local+size(chi_theta_1,kind=iwp)*RtoB
+mem_local = mem_local+size(chiT_tens,kind=iwp)*RtoB
 
 if (zJ == 0) then
   if (iPrint > 2) then
@@ -129,7 +129,7 @@ else  ! i.e. when zJ /= Zero
   ! allocate matrices:
   call mma_allocate(chiT_theta_tens,3,3,nT+nTempMagn,'XTT')
   ! initialize:
-  mem_local = mem_local+size(chiT_theta_tens)*RtoB
+  mem_local = mem_local+size(chiT_theta_tens,kind=iwp)*RtoB
   if (iPrint > 2) then
     write(u6,*) 'SUSC:  memory allocated (local):'
     write(u6,*) 'mem_local=',mem_local

@@ -97,7 +97,7 @@ function I1D_argsort(V,compare,algorithm) result(idx)
   type(tAlgorithm), intent(in), optional :: algorithm
   integer(kind=iwp) :: i, idx(size(V))
 
-  idx(:) = [(i,i=1,size(idx))]
+  idx(:) = [(i,i=1,size(idx,kind=iwp))]
 
   select case (algorithm_val(algorithm))
     case (algorithms%mergesort)
@@ -115,7 +115,7 @@ function R1D_argsort(V,compare,algorithm) result(idx)
   type(tAlgorithm), intent(in), optional :: algorithm
   integer(kind=iwp) :: i, idx(size(V))
 
-  idx(:) = [(i,i=1,size(idx))]
+  idx(:) = [(i,i=1,size(idx,kind=iwp))]
 
   select case (algorithm_val(algorithm))
     case (algorithms%mergesort)

@@ -62,7 +62,7 @@ call RecPrt('dMass',' ',dMass,1,nAtom)
 
 iFrst = 1
 iEnd = 1
-lStrng = len(Strng)
+lStrng = len(Strng,kind=iwp)
 
 ! Pick up cartesian coordinates associated with the internal coordinate
 
@@ -73,8 +73,8 @@ do ixyz=1,nCent
   call NxtWrd(Strng,iFrst,iEnd)
   if (iEnd >= iFrst) then
     Label = Strng(iFrst:iEnd)
-    nPar1 = index(Label,'(')
-    nPar2 = index(Label,')')
+    nPar1 = index(Label,'(',kind=iwp)
+    nPar2 = index(Label,')',kind=iwp)
   else
     Label = ''
     nPar1 = 0
@@ -85,9 +85,9 @@ do ixyz=1,nCent
     AtName = Label(1:nPar1-1)
     Oper = Label(nPar1+1:nPar2-1)
     call UpCase(Oper)
-    if (index(Oper,'X') /= 0) iPhase = ieor(iPhase,1)
-    if (index(Oper,'Y') /= 0) iPhase = ieor(iPhase,2)
-    if (index(Oper,'Z') /= 0) iPhase = ieor(iPhase,4)
+    if (index(Oper,'X',kind=iwp) /= 0) iPhase = ieor(iPhase,1)
+    if (index(Oper,'Y',kind=iwp) /= 0) iPhase = ieor(iPhase,2)
+    if (index(Oper,'Z',kind=iwp) /= 0) iPhase = ieor(iPhase,4)
 
     ! Check if operator belongs to the current point group
 

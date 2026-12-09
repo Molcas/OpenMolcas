@@ -78,7 +78,7 @@ if (ABS_Name == '*') then
 else
   dbsc(iABS)%Bsl = trim(atom)//'.'//trim(ABS_Name)
 end if
-do i=len_trim(dbsc(iABS)%Bsl)+1,80
+do i=len_trim(dbsc(iABS)%Bsl,kind=iwp)+1,80
   dbsc(iABS)%Bsl(i:i) = '.'
 end do
 call UpCase(dbsc(iABS)%Bsl)
@@ -118,7 +118,7 @@ end if
 ! temporary dbsc on the centres of iCnttp
 dbsc(iT) = Empty
 dbsc(iT)%Bsl = trim(atom)//'.'//trim(btype)//'+ABS'
-do i=len_trim(dbsc(iT)%Bsl)+1,80
+do i=len_trim(dbsc(iT)%Bsl,kind=iwp)+1,80
   dbsc(iT)%Bsl(i:i) = '.'
 end do
 dbsc(iT)%Bsl_old = dbsc(iT)%Bsl
@@ -138,7 +138,7 @@ dbsc(iT)%nShells = lMax+1
 ! merged shells
 do l=0,lMax
   iShll = iShll+1
-  if (iShll > size(Shells)) call Extend_Shells()
+  if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
   Src(1) = 0
   Src(2) = 0
   if (l < dbsc(iCnttp)%nVal) Src(1) = dbsc(iCnttp)%iVal+l
@@ -174,10 +174,10 @@ do l=0,lMax
   Shells(iShll)%ABS = .false.
   Shells(iShll)%Transf = .true.
   Shells(iShll)%Prjct = .true.
-  if (allocated(Shells(iShll)%Expn)) call mma_deallocate(Shells(iShll)%Expn)
-  if (allocated(Shells(iShll)%Cff_c)) call mma_deallocate(Shells(iShll)%Cff_c)
-  if (allocated(Shells(iShll)%Cff_p)) call mma_deallocate(Shells(iShll)%Cff_p)
-  if (allocated(Shells(iShll)%pCff)) call mma_deallocate(Shells(iShll)%pCff)
+  call mma_deallocate(Shells(iShll)%Expn,safe='*')
+  call mma_deallocate(Shells(iShll)%Cff_c,safe='*')
+  call mma_deallocate(Shells(iShll)%Cff_p,safe='*')
+  call mma_deallocate(Shells(iShll)%pCff,safe='*')
   call mma_allocate(Shells(iShll)%Expn,nE,label='Exp')
   call mma_allocate(Shells(iShll)%Cff_c,nE,nB,2,label='Cff_c')
   call mma_allocate(Shells(iShll)%Cff_p,nE,nE,2,label='Cff_p')

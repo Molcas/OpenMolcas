@@ -85,7 +85,7 @@ if (.not. AuxMck%Opn) call SysFileMsg(TheName,'MSG: open',LuMck,' ')
 Label = InLab
 call UpCase(Label)
 TmpLab = Label
-iLen = len(TmpLab)/ItoB
+iLen = len(TmpLab,kind=iwp)/ItoB
 Comp = icomp
 Symlab = isymlab
 if ((label == 'STATHESS') .or. (label == 'RESPHESS') .or. (label == 'CONNHESS') .or. (label == 'HESS') .or. &

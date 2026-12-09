@@ -83,7 +83,7 @@ ipGMS = mmslave_init(ipCR,LogFileName)
 
 ! Tell Gromacs to read tpr file
 TPRFileName = TPRDefName
-iLast = len_trim(TPRFileName)
+iLast = len_trim(TPRFileName,kind=iwp)
 call f_inquire(TPRFileName,Exists)
 if (.not. Exists) then
   Message = 'File '//TPRFileName(1:iLast)//' not found'
@@ -155,7 +155,7 @@ call mma_allocate(LabMMO,nAtOut)
 iAtOut = 1
 do iAtGMX=1,nAtGMX
   iAtNmbGMX = mmslave_get_atomnumber(ipGMS,int(iAtGMX-1,kind=c_int))
-  iFirst = index(PTab(iAtNmbGMX),' ')+1
+  iFirst = index(PTab(iAtNmbGMX),' ',kind=iwp)+1
   if (AT(iAtGMX) == QM) then
     Symbol = PTab(iAtNmbGMX)(iFirst:2)
   else

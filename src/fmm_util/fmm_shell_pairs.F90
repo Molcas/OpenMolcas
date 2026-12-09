@@ -42,7 +42,7 @@ subroutine fmm_get_shell_pairs(basis,sh_pairs_ptr)
     call fmm_make_shell_pairs(basis,n_pairs)  ! now store list
     sh_pairs_ptr => sh_pairs
     !FIXME add to fmm_stats
-    write(u6,*) 'Number of shell pairs =',size(sh_pairs)
+    write(u6,*) 'Number of shell pairs =',size(sh_pairs,kind=iwp)
   end if
 
 end subroutine fmm_get_shell_pairs
@@ -147,7 +147,7 @@ subroutine fmm_make_shell_pairs(basis,n_pairs)
       if (IJPrim > 0) then
         n_pairs = n_pairs+1
         if (allocated(sh_pairs)) then
-          if (n_pairs > size(sh_pairs)) call fmm_quit('get_sh_pairs')
+          if (n_pairs > size(sh_pairs,kind=iwp)) call fmm_quit('get_sh_pairs')
           sh_pairs(n_pairs)%I = II
           sh_pairs(n_pairs)%J = JJ
           sh_pairs(n_pairs)%extent = extent

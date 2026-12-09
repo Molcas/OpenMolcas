@@ -340,7 +340,7 @@ do while (Rsv_Tsk(id_Tsk,ijSh))
   end do ! klS
 
   if ((nMethod == RASSCF) .and. Post_Process) then
-    nTemp = size(Sew_Scr)
+    nTemp = size(Sew_Scr,kind=iwp)
     Temp(1:nTemp) => Sew_Scr(1:nTemp)
     call CLR2(Buffer,iInt,nACO,nSD,iSD(:,iS),iSD(:,jS),nDisp,nTemp,Temp)
     nullify(Temp)

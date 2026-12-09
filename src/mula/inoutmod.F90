@@ -181,7 +181,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     Num = 0
     do i=1,7
       c = AtInp(i:i)
-      IntVal = index('0123456789',c)-1
+      IntVal = index('0123456789',c,kind=iwp)-1
       if (IntVal >= 0) then
         Num = 10*Num+IntVal
       else
@@ -200,7 +200,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     AtomLbl(nAtom) = ''
     j = 1
     do ii=i,7
-      IntVal = index('0123456789',c)-1
+      IntVal = index('0123456789',c,kind=iwp)-1
       if ((IntVal < 0) .and. (c /= ' ')) then
         AtName(j:j) = c
         AtomLbl(nAtom)(j:j) = c
@@ -210,7 +210,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       end if
     end do
     do ii=i,7
-      IntVal = index('0123456789',c)-1
+      IntVal = index('0123456789',c,kind=iwp)-1
       if (((iStart+i-1) <= iStop) .and. (IntVal >= 0)) then
         AtomLbl(nAtom)(j:j) = c
         j = j+1
@@ -219,7 +219,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       end if
     end do
     ! Remove massnumber, atom and label from OutLine.
-    Length = len(OutLine)
+    Length = len(OutLine,kind=iwp)
     OutLine = OutLine(iStop+1:Length)
 
     ! If mass is given in input, then read mass, else use MassData.
@@ -266,9 +266,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
   do while (OutLine(1:4) /= 'END')
 
     ! Bond Stretching.
-    l = index(OutLine,'BOND')
+    l = index(OutLine,'BOND',kind=iwp)
     if (l /= 0) then
-      k = l+len('BOND')
+      k = l+len('BOND',kind=iwp)
       call WordPos(k,OutLine,iStart,iStop)
       Atom1 = OutLine(iStart:iStop)
       k = iStop+1
@@ -289,9 +289,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       NumInt = NumInt+1
     end if
     ! Valence Angle Bending.
-    l = index(OutLine,'ANGLE')
+    l = index(OutLine,'ANGLE',kind=iwp)
     if (l /= 0) then
-      k = l+len('ANGLE')
+      k = l+len('ANGLE',kind=iwp)
       call WordPos(k,OutLine,iStart,iStop)
       Atom1 = OutLine(iStart:iStop)
       k = iStop+1
@@ -314,9 +314,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       NumInt = NumInt+1
     end if
     ! Linear Valence Angle.
-    l = index(OutLine,'LINANG')
+    l = index(OutLine,'LINANG',kind=iwp)
     if (l /= 0) then
-      k = l+len('LINANG')
+      k = l+len('LINANG',kind=iwp)
       call WordPos(k,OutLine,iStart,iStop)
       Atom1 = OutLine(iStart:iStop)
       k = iStop+1
@@ -339,9 +339,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       NumInt = NumInt+2
     end if
     ! Torsion.
-    l = index(OutLine,'TORSION')
+    l = index(OutLine,'TORSION',kind=iwp)
     if (l /= 0) then
-      k = l+len('TORSION')
+      k = l+len('TORSION',kind=iwp)
       call WordPos(k,OutLine,iStart,iStop)
       Atom1 = OutLine(iStart:iStop)
       call WordPos(k,OutLine,iStart,iStop)
@@ -366,9 +366,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       NumInt = NumInt+1
     end if
     ! Out of Plane Angle.
-    l = index(OutLine,'OUTOFPL')
+    l = index(OutLine,'OUTOFPL',kind=iwp)
     if (l /= 0) then
-      k = l+len('OUTOFPL')
+      k = l+len('OUTOFPL',kind=iwp)
       call WordPos(k,OutLine,iStart,iStop)
       Atom1 = OutLine(iStart:iStop)
       call WordPos(k,OutLine,iStart,iStop)
@@ -439,7 +439,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     do while (OutLine(1:4) /= 'END')
       k = 1
       call WordPos(k,OutLine,iStart,iStop)
-      do while (iStop < len(OutLine))
+      do while (iStop < len(OutLine,kind=iwp))
         tempModes(i) = iStrToInt(OutLine(iStart:iStop))
         if (tempModes(i) > NumInt) then
           write(u6,*)
@@ -530,7 +530,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     k = 1
     i = 1
     call WordPos(k,OutLine,iStart,iStop)
-    do while (iStop < len(OutLine))
+    do while (iStop < len(OutLine,kind=iwp))
       if (i > max_plot_temp) then
         write(u6,*)
         write(u6,*) ' ************ ERROR *************'
@@ -568,7 +568,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     k = 1
     i = 1
     call WordPos(k,OutLine,iStart,iStop)
-    do while (iStop < len(OutLine))
+    do while (iStop < len(OutLine,kind=iwp))
       if (i > max_plot_temp) then
         write(u6,*)
         write(u6,*) ' *********** ERROR ************'
@@ -630,8 +630,8 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     call Normalize(InLine,Outline)
     read(OutLine,*) Energy1
     EUnit = 'AU'
-    if (index(OutLine,'EV') > 0) EUnit = 'EV'
-    if (index(OutLine,'CM') > 0) EUnit = 'CM'
+    if (index(OutLine,'EV',kind=iwp) > 0) EUnit = 'EV'
+    if (index(OutLine,'CM',kind=iwp) > 0) EUnit = 'CM'
     ! End of replacement.
 
     rfact = One
@@ -654,8 +654,8 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     call Normalize(InLine,Outline)
     read(OutLine,*) Energy2
     EUnit = 'AU'
-    if (index(OutLine,'EV') > 0) EUnit = 'EV'
-    if (index(OutLine,'CM') > 0) EUnit = 'CM'
+    if (index(OutLine,'EV',kind=iwp) > 0) EUnit = 'EV'
+    if (index(OutLine,'CM',kind=iwp) > 0) EUnit = 'CM'
     ! End of replacement.
     if (Eunit == 'AU') rfact = One
     if (Eunit == 'EV') rfact = One/auToeV
@@ -681,7 +681,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     ! Replace above two lines with:
     read(InpUnit,frmt) InLine
     call Normalize(InLine,Outline)
-    iend = index(OutLine,' ')
+    iend = index(OutLine,' ',kind=iwp)
     CoordType = OutLine(1:iend-1)
     ! End of replacement.
 
@@ -774,9 +774,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       call Normalize(InLine,OutLine)
       do while (OutLine(1:4) /= 'END')
         ! Bond distance.
-        l = index(OutLine,'BOND')
+        l = index(OutLine,'BOND',kind=iwp)
         if (l /= 0) then
-          k = l+len('BOND')
+          k = l+len('BOND',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           k = iStop+1
@@ -799,9 +799,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+3
         end if
         ! Valence Angle.
-        l = index(OutLine,'ANGLE')
+        l = index(OutLine,'ANGLE',kind=iwp)
         if (l /= 0) then
-          k = l+len('ANGLE')
+          k = l+len('ANGLE',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           k = iStop+1
@@ -829,9 +829,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+4
         end if
         ! Linear Valence Angle.
-        l = index(OutLine,'LINANG')
+        l = index(OutLine,'LINANG',kind=iwp)
         if (l /= 0) then
-          k = l+len('LINANG')
+          k = l+len('LINANG',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           k = iStop+1
@@ -859,9 +859,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+4
         end if
         ! Dihedral angle.
-        l = index(OutLine,'TORSION')
+        l = index(OutLine,'TORSION',kind=iwp)
         if (l /= 0) then
-          k = l+len('TORSION')
+          k = l+len('TORSION',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           call WordPos(k,OutLine,iStart,iStop)
@@ -891,9 +891,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+5
         end if
         ! Out of Plane Angle.
-        l = index(OutLine,'OUTOFPL')
+        l = index(OutLine,'OUTOFPL',kind=iwp)
         if (l /= 0) then
-          k = l+len('OUTOFPL')
+          k = l+len('OUTOFPL',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           call WordPos(k,OutLine,iStart,iStop)
@@ -944,9 +944,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
       call Normalize(InLine,OutLine)
       do while (OutLine(1:4) /= 'END')
         ! Bond distance.
-        l = index(OutLine,'BOND')
+        l = index(OutLine,'BOND',kind=iwp)
         if (l /= 0) then
-          k = l+len('BOND')
+          k = l+len('BOND',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           k = iStop+1
@@ -969,9 +969,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+3
         end if
         ! Valence Angle.
-        l = index(OutLine,'ANGLE')
+        l = index(OutLine,'ANGLE',kind=iwp)
         if (l /= 0) then
-          k = l+len('ANGLE')
+          k = l+len('ANGLE',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           k = iStop+1
@@ -999,9 +999,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+4
         end if
         ! Linear Valence Angle.
-        l = index(OutLine,'LINANG')
+        l = index(OutLine,'LINANG',kind=iwp)
         if (l /= 0) then
-          k = l+len('LINANG')
+          k = l+len('LINANG',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           k = iStop+1
@@ -1029,9 +1029,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+4
         end if
         ! Dihedral angle.
-        l = index(OutLine,'TORSION')
+        l = index(OutLine,'TORSION',kind=iwp)
         if (l /= 0) then
-          k = l+len('TORSION')
+          k = l+len('TORSION',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           call WordPos(k,OutLine,iStart,iStop)
@@ -1061,9 +1061,9 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
           j = j+5
         end if
         ! Out of Plane Angle.
-        l = index(OutLine,'OUTOFPL')
+        l = index(OutLine,'OUTOFPL',kind=iwp)
         if (l /= 0) then
-          k = l+len('OUTOFPL')
+          k = l+len('OUTOFPL',kind=iwp)
           call WordPos(k,OutLine,iStart,iStop)
           Atom1 = OutLine(iStart:iStop)
           call WordPos(k,OutLine,iStart,iStop)
@@ -1271,7 +1271,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     !D write(u6,*) ' READINP: Read force constants for first state.'
     read(InpUnit,frmt) InLine
     call Normalize(InLine,Outline)
-    iend = index(OutLine,' ')
+    iend = index(OutLine,' ',kind=iwp)
     CoordType = OutLine(1:iend-1)
     !D write(u6,*) ' READINP: CoordType=',CoordType
 
@@ -1389,7 +1389,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     ! Replace above two lines with:
     read(InpUnit,frmt) InLine
     call Normalize(InLine,Outline)
-    iend = index(OutLine,' ')
+    iend = index(OutLine,' ',kind=iwp)
     CoordType = OutLine(1:iend-1)
     ! End of replacement
     if (CoordType == 'FILE') then
@@ -1606,7 +1606,7 @@ subroutine ReadInp(Title,AtomLbl,Mass,InterVec,Bond,nBond,NumInt,NumOfAt,trfName
     nvar = 0
     read(inpUnit,frmt) InLine
     call WordPos(k,InLine,iStart,iStop)
-    do while (iStop < len(Inline))
+    do while (iStop < len(Inline,kind=iwp))
       k = iStop+1
       nvar = nvar+1
       call WordPos(k,InLine,iStart,iStop)
@@ -2225,7 +2225,8 @@ subroutine WrMold(FName,NumOfAt,AtomLbl,AtCoord,NumInt,HarmFreq,QMat)
   write(9,*) '[FR-COORD]'
   do iAtom=1,NumOfAt
     AtName = AtomLbl(iAtom)(1:2)
-    if ((ichar('0') <= ichar(AtName(2:2))) .and. (ichar(AtName(2:2)) <= ichar('9'))) AtName(2:2) = ' '
+    if ((ichar('0',kind=iwp) <= ichar(AtName(2:2),kind=iwp)) .and. (ichar(AtName(2:2),kind=iwp) <= ichar('9',kind=iwp))) &
+      AtName(2:2) = ' '
     write(9,'(1x,A2,3F16.8)') AtName,(AtCoord(i,iAtom),i=1,3)
   end do
 

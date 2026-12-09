@@ -51,16 +51,16 @@ if (NASHT /= 0) then
   call mma_allocate(F1,NG1,Label='F1')
   call PT2_GET(NG1,'DELTA1',F1)
 
-  call mma_allocate(FD,size(DREF),Label='FD')
-  call MKDREF_RPT2(NASHT,F1,FD,size(DREF))
+  call mma_allocate(FD,size(DREF,kind=iwp),Label='FD')
+  call MKDREF_RPT2(NASHT,F1,FD,size(DREF,kind=iwp))
 
   call mma_deallocate(F1)
 
   call mma_allocate(F2,NG2,Label='F2')
   call PT2_GET(NG2,'DELTA2',F2)
 
-  call mma_allocate(FP,size(PREF),Label='FP')
-  call MKPREF_RPT2(NASHT,F2,FP,size(PREF))
+  call mma_allocate(FP,size(PREF,kind=iwp),Label='FP')
+  call MKPREF_RPT2(NASHT,F2,FP,size(PREF,kind=iwp))
 
   call mma_deallocate(F2)
 
@@ -74,30 +74,30 @@ if (NASHT /= 0) then
   iLUID = 0
   call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
 
-  call MKSA(DREF,size(DREF),PREF,size(PREF),NG3,G3,idxG3)
-  call MKBA(DREF,size(DREF),PREF,size(PREF),FD,FP,NG3,F3,idxG3)
+  call MKSA(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),NG3,G3,idxG3)
+  call MKBA(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP,NG3,F3,idxG3)
 
-  call MKSC(DREF,size(DREF),PREF,size(PREF),NG3,G3,idxG3)
-  call MKBC(DREF,size(DREF),PREF,size(PREF),FD,FP,NG3,F3,idxG3)
+  call MKSC(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),NG3,G3,idxG3)
+  call MKBC(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP,NG3,F3,idxG3)
 
   call mma_deallocate(F3)
   call mma_deallocate(G3)
   call mma_deallocate(idxG3)
 
-  call MKSB(DREF,size(DREF),PREF,size(PREF))
-  call MKBB(DREF,size(DREF),PREF,size(PREF),FD,FP)
+  call MKSB(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp))
+  call MKBB(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP)
 
-  call MKSD(DREF,size(DREF),PREF,size(PREF))
-  call MKBD(DREF,size(DREF),PREF,size(PREF),FD,FP)
+  call MKSD(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp))
+  call MKBD(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP)
 
-  call MKSE(DREF,size(DREF))
-  call MKBE(DREF,size(DREF),FD)
+  call MKSE(DREF,size(DREF,kind=iwp))
+  call MKBE(DREF,size(DREF,kind=iwp),FD)
 
-  call MKSF(PREF,size(PREF))
-  call MKBF(DREF,size(DREF),PREF,size(PREF),FP)
+  call MKSF(PREF,size(PREF,kind=iwp))
+  call MKBF(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FP)
 
-  call MKSG(DREF,size(DREF))
-  call MKBG(DREF,size(DREF),FD)
+  call MKSG(DREF,size(DREF,kind=iwp))
+  call MKBG(DREF,size(DREF,kind=iwp),FD)
 
   call mma_deallocate(FP)
   call mma_deallocate(FD)

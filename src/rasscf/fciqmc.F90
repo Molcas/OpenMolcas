@@ -39,10 +39,11 @@ use generic_CI, only: CI_solver_t
 use fciqmc_read_RDM, only: MCM7, read_neci_RDM, read_RDM_cleanup => cleanup
 use fciqmc_make_inp, only: make_inp, make_inp_cleanup => cleanup
 use fcidump, only: fcidump_cleanup => cleanup, make_fcidumps, transform
+use EnergyExp, only: Calculate_Exp_Hamil
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, Half
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil
+
 implicit none
 private
 
@@ -219,8 +220,7 @@ subroutine run_neci(DoEmbdNECI,fake_run,ascii_fcidmp,h5_fcidmp,reuse_pops,NECIen
   character(len=*), intent(in) :: ascii_fcidmp, h5_fcidmp
   real(kind=wp), intent(out) :: NECIen(nroots), D1S_MO(nAcPar), DMAT(nAcpar), PSMAT(nAcpr2), PAMAT(nAcpr2)
   integer(kind=iwp), intent(in) :: iroot(nroots), ifinal
-  real(kind=wp), intent(in) :: weight(nroots)
-  real(kind=wp), intent(in) :: CMO(nTot2), F_IN(nTot1)
+  real(kind=wp), intent(in) :: weight(nroots), CMO(nTot2), F_IN(nTot1)
   integer(kind=iwp), intent(in), optional :: GAS_spaces(:,:), GAS_particles(:,:)
   character(len=*), parameter :: energy_file = 'NEWCYCLE', input_name = 'FCINP'
 
@@ -259,27 +259,22 @@ subroutine run_neci(DoEmbdNECI,fake_run,ascii_fcidmp,h5_fcidmp,reuse_pops,NECIen
                   GAS_particles=GAS_particles)
     if (myrank == 0) then
       if (Calculate_Exp_Hamil) then
-        if (iter == 1) then
-          call write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tGUGA)
-        end if
+        if (iter == 1) call write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tGUGA)
       else
         call write_ExNECI_message(input_name,ascii_fcidmp,h5_fcidmp,energy_file,tGUGA)
       end if
     end if
 
     if (Calculate_Exp_Hamil) then
-      if (iter == 1) then
-        call wait_and_read(energy_file,NECIen)
-      end if
+      if (iter == 1) call wait_and_read(energy_file,NECIen)
     else
       call wait_and_read(energy_file,NECIen)
     end if
   end if
   previous_NECIen(:) = NECIen(:)
   call read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,D1S_MO,PSMAT,PAMAT,CMO,F_IN)
-  if ((Calculate_Exp_Hamil) .and. (iter > 1)) then
-    call wait_and_read(energy_file,NECIen)
-  end if
+  if ((Calculate_Exp_Hamil) .and. (iter > 1)) call wait_and_read(energy_file,NECIen)
+
 end subroutine run_neci
 
 subroutine cleanup(this)

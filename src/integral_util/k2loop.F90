@@ -75,7 +75,7 @@ if (DoFock) then
   Dij(1:mDij,1:mDCRij) => DeDe(ipDDij:ipDDij+mDij*mDCRij-1)
 else
   ! dummy association
-  Dij(1:1,1:1) => DeDe(lbound(DeDe,1):)
+  Dij(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
 end if
 
 iShll(:) = iSD4(0,:)

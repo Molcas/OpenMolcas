@@ -51,18 +51,18 @@ if (NASHT > 0) then
   iLUID = 0
   call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
 
-  call MKSA(DREF,size(DREF),PREF,size(PREF),NG3,G3,idxG3)
-  call MKSC(DREF,size(DREF),PREF,size(PREF),NG3,G3,idxG3)
+  call MKSA(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),NG3,G3,idxG3)
+  call MKSC(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),NG3,G3,idxG3)
 
   call mma_deallocate(G3)
   call mma_deallocate(idxG3)
 
   !-SVC20100902: For the remaining cases that do not need G3, use replicate arrays
-  call MKSB(DREF,size(DREF),PREF,size(PREF))
-  call MKSD(DREF,size(DREF),PREF,size(PREF))
-  call MKSE(DREF,size(DREF))
-  call MKSF(PREF,size(PREF))
-  call MKSG(DREF,size(DREF))
+  call MKSB(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp))
+  call MKSD(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp))
+  call MKSE(DREF,size(DREF,kind=iwp))
+  call MKSF(PREF,size(PREF,kind=iwp))
+  call MKSG(DREF,size(DREF,kind=iwp))
 end if
 
 call MKSH()

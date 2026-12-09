@@ -53,7 +53,7 @@ call cDaFile(Lu,icRd,Toc(:)%Lab,lw*nToc,iDisk)
 iDisk = RunHdr%DaPtr
 call iDaFile(Lu,icRd,Toc(:)%Ptr,nToc,iDisk)
 iDisk = RunHdr%DaLen
-call iDaFile(Lu,icRd,Toc(:)%Len,nToc,iDisk)
+call iDaFile(Lu,icRd,Toc(:)%Length,nToc,iDisk)
 iDisk = RunHdr%DaMaxLen
 call iDaFile(Lu,icRd,Toc(:)%MaxLen,nToc,iDisk)
 iDisk = RunHdr%DaTyp
@@ -68,7 +68,7 @@ write(u6,'(2a)') '------------------------------------------------------'
 write(u6,'(2a)') '  Slot        Label       Disk loc.   Field len.  Type'
 write(u6,'(2a)') '  ----  ----------------  ----------  ----------  ----'
 do i=1,nToc
-  if (Toc(i)%Ptr /= NulPtr) write(u6,'(i6,2x,a,i12,2i12,i6)') i,Toc(i)%Lab,Toc(i)%Ptr,Toc(i)%Len,Toc(i)%MaxLen,Toc(i)%Typ
+  if (Toc(i)%Ptr /= NulPtr) write(u6,'(i6,2x,a,i12,2i12,i6)') i,Toc(i)%Lab,Toc(i)%Ptr,Toc(i)%Length,Toc(i)%MaxLen,Toc(i)%Typ
 end do
 write(u6,'(2a)') '------------------------------------------------------'
 write(u6,*)

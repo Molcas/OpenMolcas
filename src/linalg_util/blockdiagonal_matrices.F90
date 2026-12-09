@@ -63,8 +63,8 @@ subroutine block_new(blocks,blocksizes)
 # endif
 
   if (allocated(blocks)) call block_delete(blocks)
-  call mma_allocate(blocks,size(blocksizes),label='blocks')
-  do i=1,size(blocks)
+  call mma_allocate(blocks,size(blocksizes,kind=iwp),label='blocks')
+  do i=1,size(blocks,kind=iwp)
 #   ifdef _GARBLE_
     ! Garbling corrupts the allocation status of allocatable components, use a hack to reset it
     call c_null_alloc(blocks(i)%blck)
@@ -82,7 +82,7 @@ subroutine block_delete(blocks)
   type(t_blockdiagonal), allocatable, intent(_OUT_) :: blocks(:)
   integer(kind=iwp) :: i
 
-  do i=1,size(blocks)
+  do i=1,size(blocks,kind=iwp)
     call mma_deallocate(blocks(i)%blck)
   end do
   call mma_deallocate(blocks)
@@ -94,8 +94,8 @@ subroutine from_raw(S_buffer,S)
   integer(kind=iwp) :: block_size, col, i_block, idx_block, offset
 
   idx_block = 1
-  do i_block=1,size(S)
-    block_size = size(S(i_block)%blck,1)
+  do i_block=1,size(S,kind=iwp)
+    block_size = size(S(i_block)%blck,1,kind=iwp)
     do col=1,block_size
       offset = idx_block+(col-1)*block_size
       S(i_block)%blck(:,col) = S_buffer(offset:offset-1+block_size)
@@ -110,8 +110,8 @@ subroutine to_raw(S,S_buffer)
   integer(kind=iwp) :: block_size, col, i_block, idx_block, offset
 
   idx_block = 1
-  do i_block=1,size(S)
-    block_size = size(S(i_block)%blck,1)
+  do i_block=1,size(S,kind=iwp)
+    block_size = size(S(i_block)%blck,1,kind=iwp)
     do col=1,block_size
       offset = idx_block+(col-1)*block_size
       S_buffer(offset:offset-1+block_size) = S(i_block)%blck(:,col)
@@ -126,8 +126,8 @@ subroutine from_symm_raw(S_buffer,S)
   integer(kind=iwp) :: block_size, i_block, idx_block
 
   idx_block = 1
-  do i_block=1,size(S)
-    block_size = size(S(i_block)%blck,1)
+  do i_block=1,size(S,kind=iwp)
+    block_size = size(S(i_block)%blck,1,kind=iwp)
     if (block_size > 0) call square(S_buffer(idx_block:),S(i_block)%blck,1,block_size,block_size)
     idx_block = idx_block+nTri_Elem(block_size)
   end do
@@ -138,7 +138,7 @@ pure function blocksizes(A) result(res)
   integer(kind=iwp) :: res(size(A))
   integer(kind=iwp) :: i
 
-  res(:) = [(size(A(i)%blck,1),i=1,size(A))]
+  res(:) = [(size(A(i)%blck,1,kind=iwp),i=1,size(A,kind=iwp))]
 end function blocksizes
 
 ! Private extensions to mma_interfaces, using preprocessor templates

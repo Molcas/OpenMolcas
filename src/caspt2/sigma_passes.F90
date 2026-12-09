@@ -315,7 +315,8 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGM2 <- CX, and SGM1 <- CX  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1),SGM2,size(SGM2),LCX,jLo,jHi,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,SGM1,size(SGM1,kind=iwp),SGM2,size(SGM2,kind=iwp),LCX,jLo,jHi,LISTS, &
+                   size(LISTS,kind=iwp))
 
           if (IsH) then
             if (.not. UseHC) call RHS_FREE(lg_CX)
@@ -351,7 +352,7 @@ subroutine Sgm_Lower(ALPHA,IVEC,JVEC,ICLO,ICHI,IVECH,FACTH,RESH)
       ! If there are 1-electron contributions, add them into the 2-el
       ! part (This requires a non-empty active space.)
       if (NSGM1 > 0) then
-        call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,SGM2,size(SGM2),SGM1,size(SGM1))
+        call Cpl_Spec1(IMLTOP,ICASE1,ISYM1,SGM2,size(SGM2,kind=iwp),SGM1,size(SGM1,kind=iwp))
 
         XTST = DDOT_(NSGM2,SGM2,1,SGM2,1)
         if (XTST > 1.0e12_wp) then
@@ -497,7 +498,8 @@ subroutine Sgm_Upper(ALPHA,IVEC,JVEC,ICLO,ICHI,JVECH,ZEROH)
           write(u6,*) ' SIGMA calling SGM with IMLTOP=',IMLTOP
 #         endif
           ! Compute contribution SGMX <- D2, and SGMX <- D1  if any
-          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1),D2,size(D2),LSGMX,jLo,jHi,LISTS,size(LISTS))
+          call SGM(IMLTOP,ISYM1,ICASE1,ISYM2,ICASE2,D1,size(D1,kind=iwp),D2,size(D2,kind=iwp),LSGMX,jLo,jHi,LISTS, &
+                   size(LISTS,kind=iwp))
 
           NC2 = jHi-jLo+1
           if (IsH) then

@@ -33,7 +33,7 @@ do
 end do
 if (istatus <= 0) then
   igetline = 0
-  write(u6,'(a,a,a)') ' >>>>> Input file for module ',line(1:index(line,' ')),' <<<<<'
+  write(u6,'(a,a,a)') ' >>>>> Input file for module ',line(1:index(line,' ',kind=iwp)),' <<<<<'
   do
     read(lunit,'(A)',iostat=istatus) line
     if (istatus /= 0) exit

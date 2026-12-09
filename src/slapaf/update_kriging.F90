@@ -57,7 +57,7 @@ real(kind=wp), allocatable :: Step_k(:,:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nQQ = size(qInt,1)
+nQQ = size(qInt,1,kind=iwp)
 
 #ifdef _DEBUGPRINT_
 call RecPrt('Update_Kriging: qInt',' ',qInt,nQQ,Iter)
@@ -124,7 +124,7 @@ call mma_deallocate(Temp)
 ! largest component in the gradient.
 
 tmp = Zero
-do i=1,size(Gx,2)
+do i=1,size(Gx,2,kind=iwp)
   do j=1,3
     tmp = max(tmp,abs(Gx(j,i,iter)))
   end do
@@ -345,9 +345,9 @@ do while (Not_Converged)
   if (Step_Trunc == '.') Step_Trunc = ' '
   ! Check total displacement from initial structure
   if (Force_RS) then
-    call mma_allocate(Temp,3,size(Cx,2),1,Label='Temp')
+    call mma_allocate(Temp,3,size(Cx,2,kind=iwp),1,Label='Temp')
     Temp(:,:,1) = Cx(:,:,iterAI)-Cx(:,:,iter)
-    RMS = sqrt(DDot_(3*size(Cx,2),Temp,1,Temp,1)/real(3*size(Cx,2),kind=wp))
+    RMS = sqrt(DDot_(3*size(Cx,2,kind=iwp),Temp,1,Temp,1)/real(3*size(Cx,2,kind=iwp),kind=wp))
     if (RMS > (Three*Beta)) Step_trunc = '*'
     call mma_deAllocate(Temp)
   end if

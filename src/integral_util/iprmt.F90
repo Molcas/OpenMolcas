@@ -31,7 +31,7 @@ integer(kind=iwp), intent(in) :: jOper, iChct
 integer(kind=iwp) :: i, iCom
 
 #ifdef _CHECK_
-if (size(iOper) < 1) then
+if (size(iOper,kind=iwp) < 1) then
   write(u6,*) 'iPrmt; iOper not defined.'
   call Abend()
 end if

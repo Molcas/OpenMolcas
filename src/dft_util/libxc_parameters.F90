@@ -140,12 +140,12 @@ subroutine Set_External_Params()
 
   if (allocated(FuncExtParams)) then
     ! Parameters stored on the RunFile may belong to another functional (e.g. left by a previous run)
-    if (size(FuncExtParams,2) < nFuncs) then
+    if (size(FuncExtParams,2,kind=iwp) < nFuncs) then
       call WarningMessage(2,'External parameters do not match the functional (number of functions)!')
       call Quit_OnUserError()
     end if
     do iFunc=1,nFuncs
-      if (xc_f03_func_info_get_n_ext_params(xc_info(iFunc)) > size(FuncExtParams,1)) then
+      if (xc_f03_func_info_get_n_ext_params(xc_info(iFunc)) > size(FuncExtParams,1,kind=iwp)) then
         call WarningMessage(2,'External parameters do not match the functional (number of parameters)!')
         call Quit_OnUserError()
       end if
@@ -172,13 +172,13 @@ subroutine Put_External_Params()
   real(kind=wp), allocatable :: Flat(:)
 
   if (.not. allocated(FuncExtParams)) return
-  nP = size(FuncExtParams,1)
-  nF = size(FuncExtParams,2)
+  nP = size(FuncExtParams,1,kind=iwp)
+  nF = size(FuncExtParams,2,kind=iwp)
   call mma_allocate(Flat,2+nP*nF,Label='ExtFuncParams')
   Flat(1) = real(nF,kind=wp)
   Flat(2) = real(nP,kind=wp)
   Flat(3:) = reshape(FuncExtParams,[nP*nF])
-  call Put_dArray('ExtFuncParams',Flat,size(Flat))
+  call Put_dArray('ExtFuncParams',Flat,size(Flat,kind=iwp))
   call mma_deallocate(Flat)
 
 end subroutine Put_External_Params
@@ -212,7 +212,7 @@ subroutine Get_External_Params()
       call WarningMessage(2,'Corrupted external functional parameters on the RunFile!')
       call Quit_OnUserError()
     end if
-    if (allocated(FuncExtParams)) call mma_deallocate(FuncExtParams)
+    call mma_deallocate(FuncExtParams,safe='*')
     call mma_allocate(FuncExtParams,nP,nF,Label='FuncExtParams')
     FuncExtParams(:,:) = reshape(Flat(3:),[nP,nF])
     lExtParams = .true.
@@ -225,7 +225,7 @@ end subroutine Get_External_Params
 !                                                                      *
 subroutine Free_External_Params()
 
-  if (allocated(FuncExtParams)) call mma_deallocate(FuncExtParams)
+  call mma_deallocate(FuncExtParams,safe='*')
   lExtParams = .false.
 
 end subroutine Free_External_Params

@@ -29,7 +29,7 @@ character(len=512) :: tmp
 character(len=256) :: CurrDir, Molcas
 
 if (ExtBasDir /= '') then
-  i = index(ExtBasDir,' ')
+  i = index(ExtBasDir,' ',kind=iwp)
   iAbsName = 0
   if (ExtBasDir(1:1) /= '/') then
     iAbsName = 1
@@ -39,7 +39,7 @@ if (ExtBasDir /= '') then
   if (iAbsName == 0) then
     tmp = ExtBasDir(1:i-1)//'/'//bType
   else
-    tmp = CurrDir(1:index(CurrDir,' ')-1)//'/'//ExtBasDir(1:i-1)//'/'//bType
+    tmp = CurrDir(1:index(CurrDir,' ',kind=iwp)-1)//'/'//ExtBasDir(1:i-1)//'/'//bType
   end if
   !write(u6,*) tmp
   call f_Inquire(tmp,Exists)
@@ -47,9 +47,9 @@ if (ExtBasDir /= '') then
     if (iAbsName == 0) then
       tmp = ExtBasDir(1:i-1)
     else
-      tmp = CurrDir(1:index(CurrDir,' ')-1)//'/'//ExtBasDir(1:i-1)
+      tmp = CurrDir(1:index(CurrDir,' ',kind=iwp)-1)//'/'//ExtBasDir(1:i-1)
     end if
-    i = index(tmp,' ')
+    i = index(tmp,' ',kind=iwp)
     DirName = tmp(1:i-1)
     !write(u6,*) '>',DirName(1:i-1),'<'
     return
@@ -61,13 +61,13 @@ Molcas = ''
 call get_environment_variable('MOLCAS_BASIS',Molcas)
 if (Molcas == '') then
   call get_environment_variable('MOLCAS',Molcas)
-  i = index(Molcas,' ')
+  i = index(Molcas,' ',kind=iwp)
   DirName = Molcas(1:i-1)//'/basis_library'
 else
-  i = index(Molcas,' ')
+  i = index(Molcas,' ',kind=iwp)
   DirName = Molcas(1:i-1)
 end if
-i = index(DirName,' ')
+i = index(DirName,' ',kind=iwp)
 if (i == 0) then
   call WarningMessage(2,'Too long path to Molcas')
   call Abend()

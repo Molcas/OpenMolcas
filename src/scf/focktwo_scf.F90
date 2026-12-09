@@ -438,7 +438,7 @@ subroutine FOCKTWO_scf_DCCD()
   call mma_allocate(Basis_IDs,4,nData/4,Label='Basis_IDs')
   call Get_iArray('Basis IDs',Basis_IDs,nData)
 
-  call mma_allocate(hash_table,size(Basis_IDs,2),Label='hash_table')
+  call mma_allocate(hash_table,size(Basis_IDs,2,kind=iwp),Label='hash_table')
   do IP=1,IB
     hash_table(IP) = IP
   end do
@@ -509,7 +509,7 @@ subroutine FOCKTWO_scf_DCCD()
     ! CASE 1: Integrals are of symmetry type (II/II)
     ! Coulomb and exchange terms need to be accumulated
     ! Option code 1: Begin reading at first integral.
-    do J=1,size(lists,2)
+    do J=1,size(lists,2,kind=iwp)
       I = J
       ID_IP = lists(2,I)
 

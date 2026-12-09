@@ -15,6 +15,9 @@
 ! configuration data so that OpenMolcas code compiles unchanged; none of
 ! it is used unless QCMaquis is selected, which the input then refuses.
 
+#include "compiler_features.h"
+#ifndef _DMRG_
+
 module qcmaquis_interface_cfg
 
 use Constants, only: Zero
@@ -110,3 +113,11 @@ public :: dmrg_energy, dmrg_external, dmrg_file, dmrg_host_program_settings, dmr
           type_host_settings, type_input, type_orbital_space, type_state, type_symmetry
 
 end module qcmaquis_interface_cfg
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(qcmaquis_interface_cfg)
+
+#endif

@@ -23,7 +23,7 @@ implicit none
 integer(kind=iwp) :: N
 real(kind=wp), external :: GAM
 
-IMAX = size(GA)
+IMAX = size(GA,kind=iwp)
 do N=1,IMAX
   GA(N) = GAM(N-1)
 end do

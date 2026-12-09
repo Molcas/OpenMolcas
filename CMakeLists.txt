@@ -2357,8 +2357,8 @@ endif ()
 
 # External DMRG/SHCI back-end interfaces. These directories are always
 # compiled: with the option ON they contain the real interface, with it OFF
-# stand-in routines that stop with a message (see each CMakeLists.txt and
-# the DMRG_Backends module generated in wfn_util).
+# stand-in routines that stop with a message (controlled by preprocessor
+# definitions here and in the DMRG_Backends module in wfn_util).
 foreach (util
   block_dmrg_util
   chemps2_util
@@ -2371,8 +2371,22 @@ foreach (util
     message (FATAL_ERROR "\"${util}\" not found in source directories.")
   endif ()
 endforeach ()
+if (BLOCK)
+  list (APPEND block_dmrg_util_defs "_ENABLE_BLOCK_DMRG_")
+  list (APPEND wfn_util_defs "_ENABLE_BLOCK_DMRG_")
+endif ()
 if (CHEMPS2)
+  list (APPEND chemps2_util_defs "_ENABLE_CHEMPS2_DMRG_")
   list (APPEND chemps2_util_incs ${HDF5_INCLUDE_DIRS})
+  list (APPEND wfn_util_defs "_ENABLE_CHEMPS2_DMRG_")
+endif ()
+if (DICE)
+  list (APPEND dice_util_defs "_ENABLE_DICE_SHCI_")
+  list (APPEND wfn_util_defs "_ENABLE_DICE_SHCI_")
+endif ()
+if (DMRG)
+  list (APPEND qcmaquis_util_defs "_DMRG_")
+  list (APPEND wfn_util_defs "_DMRG_")
 endif ()
 
 # activate libwfa support

@@ -191,8 +191,8 @@ call mma_allocate(Gbis2,ngdim,ngdim,ngdim,ngdim,label='Gbis2')
 call mma_allocate(AtCoord,3,NumOfAt,label='AtCoord')
 
 l_a = NumOfAt
-l_Hess_1 = size(Hess1,1)
-l_Hess_2 = size(Hess1,2)
+l_Hess_1 = size(Hess1,1,kind=iwp)
+l_Hess_2 = size(Hess1,2,kind=iwp)
 
 call mma_allocate(PotCoef,nPolyTerm,label='PotCoef')
 if (ForceField) then
@@ -217,8 +217,8 @@ if (iPrint >= 1) call WriteLog(PotCoef,AtomLbl,AtCoord,Mass,InterVec,stand_dev,m
 
 !----------------------      Second State -----------------------------!
 
-l_Hess_1 = size(Hess2,1)
-l_Hess_2 = size(Hess2,2)
+l_Hess_1 = size(Hess2,1,kind=iwp)
+l_Hess_2 = size(Hess2,2,kind=iwp)
 
 if (ForceField) then
   AtCoord(:,:) = AtCoord2(:,:)
@@ -315,7 +315,7 @@ if (iPrint >= 1) call IntCalcHeader()
 ! Calculate term values.
 GE1 = Zero
 GE2 = GE1+T0
-l_NormModes = size(NormModes)
+l_NormModes = size(NormModes,kind=iwp)
 do iOsc=1,nOsc
   jOsc = 1
   exists = .false.
@@ -1122,8 +1122,8 @@ else
   if (Matel) then
     l_IntensityMat_1 = ndimtot-1
     l_IntensityMat_2 = ndimtot-1
-    l_m_plot = size(m_plot)
-    l_n_plot = size(n_plot)
+    l_m_plot = size(m_plot,kind=iwp)
+    l_n_plot = size(n_plot,kind=iwp)
     call mma_allocate(IntensityMat,[0,l_IntensityMat_1],[0,l_IntensityMat_2],label='IntensityMat')
     if (Forcefield) then
       call unitmat(Base2,nOsc)

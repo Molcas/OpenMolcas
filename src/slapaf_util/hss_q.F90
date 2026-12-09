@@ -30,8 +30,8 @@ real(kind=wp), allocatable :: Degen2(:), Hss_Q_(:), Hss_X(:), KtB(:)
 !                                                                      *
 if (lOld) return
 
-nQQ = size(dqInt,1)
-nAtom = size(Degen,2)
+nQQ = size(dqInt,1,kind=iwp)
+nAtom = size(Degen,2,kind=iwp)
 
 ! No internal-coordinate Hessian to transform.
 if (nQQ == 0) then

@@ -138,13 +138,13 @@ end subroutine F12_Get_MOs
 
 ! release the orbital data
 subroutine F12_MOs_Free()
-  if (allocated(CMOU)) call mma_deallocate(CMOU)
-  if (allocated(EOrb)) call mma_deallocate(EOrb)
-  if (allocated(iSymO)) call mma_deallocate(iSymO)
-  if (allocated(Occ)) call mma_deallocate(Occ)
-  if (allocated(iOccIdx)) call mma_deallocate(iOccIdx)
-  if (allocated(iVirIdx)) call mma_deallocate(iVirIdx)
-  if (allocated(iActFlag)) call mma_deallocate(iActFlag)
+  call mma_deallocate(CMOU,safe='*')
+  call mma_deallocate(EOrb,safe='*')
+  call mma_deallocate(iSymO,safe='*')
+  call mma_deallocate(Occ,safe='*')
+  call mma_deallocate(iOccIdx,safe='*')
+  call mma_deallocate(iVirIdx,safe='*')
+  call mma_deallocate(iActFlag,safe='*')
 end subroutine F12_MOs_Free
 
 end module F12_MOs

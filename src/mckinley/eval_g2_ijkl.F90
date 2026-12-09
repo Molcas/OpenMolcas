@@ -44,7 +44,7 @@ if (.not. allocated(Sew_Scr)) then
   if (MemMax > 8000) MemMax = MemMax-8000
   call mma_allocate(Sew_Scr,MemMax,Label='Sew_Scr')
 else
-  MemMax = size(Sew_Scr)
+  MemMax = size(Sew_Scr,kind=iwp)
 end if
 ipMOC = 1
 

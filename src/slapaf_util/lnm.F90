@@ -75,7 +75,7 @@ if (Analytic_Hessian) then
   end if
 # ifdef _DEBUGPRINT_
   call TriPrt('LNM: Analytic Hessian',' ',Hess,nDim)
-  call RecPrt('LNM: Degen',' ',Degen,size(Degen,1),size(Degen,2))
+  call RecPrt('LNM: Degen',' ',Degen,size(Degen,1,kind=iwp),size(Degen,2,kind=iwp))
 # endif
 
   ! Modify matrix with degeneracy factors and square the matrix.

@@ -225,7 +225,7 @@ subroutine F12_HOmega(HEFF,JState,Diag,EV,Fac)
     TG1(:,:) = Zero
     TG2(:,:,:,:) = Zero
     TG3(:) = Zero
-    call F12_Read_CI_Pair(IState,JState,size(CI1),CI1,CI2)
+    call F12_Read_CI_Pair(IState,JState,size(CI1,kind=iwp),CI1,CI2)
     call MKTG3(CI_Lib_Space(1)%STSym,CI_Lib_Space(1)%STSym,CI1,CI2,OVL,TG1,TG2,nTG3,TG3)
     ! internal transition RDMs
     do x=1,nI

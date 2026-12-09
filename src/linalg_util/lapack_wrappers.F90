@@ -25,9 +25,9 @@ use Definitions, only: iwp, BLASInt, BLASR8
 implicit none
 private
 
-public :: dgecon_, dgees_, dgeev_, dgels_, dgesv_, dgesvd_, dgetrf_, dgetri_, dgetrs_, dlange_, dlascl_, dopmtr_, dorgtr_, dposv_, &
-          dpotrf_, dpotrs_, dspev_, dspgv_, dsptrd_, dsteqr_, dsterf_, dstevr_, dsyev_, dsyevr_, dsygv_, dsytrd_, ilaenv_, &
-          zgesvd_, zheev_, zhpev_
+public :: dgecon_, dgees_, dgeev_, dgels_, dgesv_, dgesvd_, dgetrf_, dgetri_, dgetrs_, dlamch_, dlange_, dlascl_, dopmtr_, &
+          dorgtr_, dposv_, dpotrf_, dpotrs_, dspev_, dspgv_, dsptrd_, dsteqr_, dsterf_, dstevr_, dsyev_, dsyevr_, dsygv_, dsytrd_, &
+          ilaenv_, zgesvd_, zheev_, zhpev_
 
 #include "intent.fh"
 
@@ -260,6 +260,13 @@ subroutine dgetrs_(trans,n_,nrhs_,a,lda_,ipiv_,b,ldb_,info_)
   call dgetrs(trans,n_,nrhs_,a,lda_,ipiv_,b,ldb_,info_)
 # endif
 end subroutine dgetrs_
+
+function dlamch_(cmach)
+  real(kind=BLASR8) :: dlamch_
+  character, intent(in) :: cmach
+  real(kind=BLASR8), external :: dlamch
+  dlamch_ = dlamch(cmach)
+end function dlamch_
 
 function dlange_(norm,m_,n_,a,lda_,work)
   real(kind=BLASR8) :: dlange_

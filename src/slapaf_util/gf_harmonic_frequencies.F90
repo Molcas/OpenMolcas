@@ -98,7 +98,7 @@ do iHarm=1,nDoF
   rmNum = Zero
   rmDen = Zero
   jX = 0
-  do i=1,size(Smmtrc,2)
+  do i=1,size(Smmtrc,2,kind=iwp)
     do iX=1,3
       if (Smmtrc(iX,i)) then
         jX = jX+1

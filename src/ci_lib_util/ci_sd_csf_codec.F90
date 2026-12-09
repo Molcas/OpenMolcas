@@ -55,17 +55,17 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
       write(u6,*) 'SD_CSF_Codec: SDREO List not allocated for IRefSm=',IRefSm
       call Abend()
     end if
-    if (size(SGS(iState)%SDREO(IRefSm)%A) /= size(SD)) then
-      write(u6,*) 'SD_CSF_Codec: inconsistent SDREO/SD sizes',size(SGS(iState)%SDREO(IRefSm)%A),size(SD)
+    if (size(SGS(iState)%SDREO(IRefSm)%A,kind=iwp) /= size(SD,kind=iwp)) then
+      write(u6,*) 'SD_CSF_Codec: inconsistent SDREO/SD sizes',size(SGS(iState)%SDREO(IRefSm)%A,kind=iwp),size(SD,kind=iwp)
       call Abend()
     end if
-    if (any(abs(SGS(iState)%SDREO(IRefSm)%A) < 1) .or. any(abs(SGS(iState)%SDREO(IRefSm)%A) > size(SD))) then
+    if (any(abs(SGS(iState)%SDREO(IRefSm)%A) < 1) .or. any(abs(SGS(iState)%SDREO(IRefSm)%A) > size(SD,kind=iwp))) then
       write(u6,*) 'SD_CSF_Codec: SDREO List contains an invalid address'
       call Abend()
     end if
   end if
 
-  call mma_allocate(SD_Work,size(SD),Label='SD_Work')
+  call mma_allocate(SD_Work,size(SD,kind=iwp),Label='SD_Work')
 
   ! SDREO(iRefSm)%A maps a determinant in the CDC/LUCIA ordering used by
   ! the codec to its position in the externally stored, resorted SD vector:
@@ -79,7 +79,7 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
     case (CSF_TO_SD)
       SD_Work(:) = Zero
     case (SD_TO_CSF)
-      do i=1,size(SD)
+      do i=1,size(SD,kind=iwp)
         iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%A(i))
         Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%A(i) > 0)
         SD_Work(i) = Phase*SD(iSD_REO)
@@ -114,8 +114,8 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
     !else
     T => SGS(iState)%CDCInfo(iOpen,Mult)%CDC
     !endif
-    nSD = size(T,1)
-    nCSF = size(T,2)
+    nSD = size(T,1,kind=iwp)
+    nCSF = size(T,2,kind=iwp)
     nOC = SGS(iState)%CDCInfo(iOpen,Mult)%nOCSym(IRefSm)
 
     select case (Direction)
@@ -138,14 +138,14 @@ subroutine SD_CSF_Codec(SD,CSF,Direction,IRefSm)
   end do
 
   if (CI_Verify('ANY')) then  ! sanity check, only when verifying CI developments
-    if (iSD-1 /= size(SD_Work)) then
-      write(u6,*) 'SD_CSF_Codec: codec SD size mismatch',iSD-1,size(SD_Work)
+    if (iSD-1 /= size(SD_Work,kind=iwp)) then
+      write(u6,*) 'SD_CSF_Codec: codec SD size mismatch',iSD-1,size(SD_Work,kind=iwp)
       call Abend()
     end if
   end if
 
   if (Direction == CSF_TO_SD) then
-    do i=1,size(SD)
+    do i=1,size(SD,kind=iwp)
       iSD_REO = abs(SGS(iState)%SDREO(IRefSm)%A(i))
       Phase = merge(One,-One,SGS(iState)%SDREO(IRefSm)%A(i) > 0)
 

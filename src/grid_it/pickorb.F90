@@ -34,7 +34,7 @@ character(len=*), intent(in) :: myTitle
 integer(kind=iwp) :: i, iActive, ief, ief_ab, ii, ii_ab, iia, iib, ik, ik_ab, il, il_ab, ishift, ispin, j
 real(kind=wp) :: ef, ef_ab, eps, R, s
 
-ispin = index(myTitle,' spin')
+ispin = index(myTitle,' spin',kind=iwp)
 
 ik_ab = 0
 ii_ab = 0

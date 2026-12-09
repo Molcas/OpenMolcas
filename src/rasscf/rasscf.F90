@@ -65,7 +65,6 @@ use para_info, only: king
 use fortran_strings, only: str
 use spin_correlation, only: orb_range_p, orb_range_q, spin_correlation_driver
 use CC_CI_mod, only: CC_CI_solver_t
-use CC_CI_data, only: Do_CC_CI
 use fcidump, only: DumpOnly, make_fcidumps, transform
 use orthonormalization, only: ON_scheme
 use casvb_global, only: ifvb, invec_cvb
@@ -78,11 +77,11 @@ use input_ras, only: Key, LuInput
 use raswfn, only: cre_raswfn, Wfn_FileID
 use timers, only: TimeCIOpt, TimeInput, TimeOrb, TimeOutput, TimeRelax, TimeTotal, TimeTrans, TimeWfn
 use Active_Space_Check, only: Act_Check_Final, Act_Check_Free, Act_Check_Start, ActStop
-use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, iAdr15, &
-                         iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, iRoot, &
-                         iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, MaxIt, NAC, &
-                         NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, QNUPDT, &
-                         ROTMax, Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
+use rasscf_global, only: CBLBM, CleanMask, CMAX, Conv, CRPROJ, CRVec, Do_CC_CI, DE, ECAS, EMY, Ener, ESX, ExFac, FDIAG, HalfQ, &
+                         iAdr15, iBLBM, ICICH, iCIOnly, iCIRST, iExpand, IfCrPr, InOCalc, INVEC, IPCMROOT, iPr, iPT2, iRLXRoot, &
+                         iRoot, iSave_Exp, iSymBB, ITER, ITERCI, ITERSX, JBLBM, KSDFT, KSDFT_Temp, l_casdft, lRoots, lSquare, &
+                         MaxIt, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEC, NewFock, nFint, no2m, NonEQ, nROOTS, PotNuc, QNSTEP, &
+                         QNUPDT, ROTMax, Start_Vectors, SXShft, Thre, ThrSX, THRTE, TMin, Tot_Charge, VIA_DFT, Weight
 use PrintLevel, only: DEBUG, TERSE, USUAL
 use output_ras, only: IPRLOC, RC_CI, RC_SX
 use rasscf_files, only: ITERFILE, JOBIPH
@@ -106,10 +105,11 @@ use raswfn, only: wfn_energy, wfn_iter, wfn_transdens, wfn_transsdens
 #endif
 use Shannon_Monitor, only: TrkConv, TrN
 use Shannon_Start_Mod, only: Shannon_Restored, Shannon_Start
+use EnergyExp, only: Calculate_Exp_Hamil
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
-use EnergyExp, only: Calculate_Exp_Hamil
+
 implicit none
 integer(kind=iwp), intent(out) :: IReturn
 integer(kind=iwp) :: actual_iter, i, i_ROOT, iAd, iAd15, iBas, iComp, iFinal, iFlags, ihh, imm, Ind, IndType(7,8), iOff, iOpt, &
@@ -404,7 +404,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'SCF iterations: Energy and convergence statistics'
-          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+49)
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI,kind=iwp)+49)
         else
           write(u6,'(41X,A)') 'RASSCF iterations: Energy and convergence statistics'
           write(u6,'(41X,A)') repeat('-',52)
@@ -414,7 +414,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         write(u6,*)
         if (Label_CI /= 'CI') then
           write(u6,'(41X,A)') trim(Label_CI)//'CI only, no orbital optimization will be done.'
-          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI)+46)
+          write(u6,'(41X,A)') repeat('-',len_trim(Label_CI,kind=iwp)+46)
         else
           write(u6,'(41X,A)') 'CASCI only, no orbital optimization will be done.'
           write(u6,'(41X,A)') repeat('-',49)
@@ -931,7 +931,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         call WrVec('IterOrb',LuvvVec,'COE',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call WrVec('IterOrb',LuvvVec,'AI',NSYM,NBAS,NBAS,CMO(:),OCCN,EDUM,INDTYPE,VECTYP)
         call mma_deallocate(EDUM)
-        if (.not. Calculate_Exp_Hamil)   write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
+        if (.not. Calculate_Exp_Hamil) write(u6,*) 'MO coeffs for next iteration written to IterOrb.'
       end if
 
       call CI_Solver_Run(CI_solver,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I,D1A,TUVX,FI,DSPN,DMAT,PMAT,PA)
@@ -1185,7 +1185,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       iss = int(time0(2)-ihh*3600-imm*60,kind=iwp)
       ! CI only with a solver without CI vectors (DMRG, ...); NECI and CC-CI have no solver object
       if ((.not. Solver_Has_CI_Vectors()) .and. Key('CION') .and. (.not. (DoNECI .or. Do_CC_CI))) then
-        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI))//':',EAV+CASDFT_Funct
+        write(u6,'(/6X,a,F19.10)') trim(Label_CI)//'CI energy'//repeat(' ',21-len_trim(Label_CI,kind=iwp))//':',EAV+CASDFT_Funct
         write(u6,'(6X,a,I5,A1,I2.2,A1,I2.2/)') 'Total time spent (hh:mm:ss):        ',ihh,':',imm,':',iss
       else
         write(u6,104) ITER,ITERCI,ITERSX,IROT,ECAS-EVAC+CASDFT_Funct,DE,CTHRE,ROTMAX,CTHRTE,IBLBM,JBLBM,ISYMBB,CBLBM,CTHRSX, &
@@ -1242,9 +1242,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
         else
           call WarningMessage(2,trim(Label_CI)//'SCF and '//trim(Label_CI)//' energies differ.')
           write(u6,'(6X,A,I11)') 'iteration           ',ITER
-          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI)),ECAS
+          write(u6,'(6X,A,F22.10)') trim(Label_CI)//'SCF energy'//repeat(' ',10-len_trim(Label_CI,kind=iwp)),ECAS
         end if
-        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI)),EAV
+        write(u6,'(6X,A,F22.10)') trim(Label_CI)//' energy'//repeat(' ',13-len_trim(Label_CI,kind=iwp)),EAV
         write(u6,'(6X,A,F22.10)') 'relative difference ',DIFFE
         if (Approximate) then
           write(u6,*) 'About this difference:'

@@ -11,6 +11,9 @@
 ! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
 
+#include "compiler_features.h"
+#ifndef _ENABLE_CHEMPS2_DMRG_
+
 #include "macros.fh"
 
 !> CheMPS2 interface without CheMPS2 (CHEMPS2=OFF): stand-ins that stop with a message
@@ -140,3 +143,11 @@ subroutine chemps2_tran3pdm(nact,xmat,chemroot,tran3rdm)
 end subroutine chemps2_tran3pdm
 
 end module CheMPS2_Interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(CheMPS2_Stubs)
+
+#endif

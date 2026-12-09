@@ -320,10 +320,10 @@ subroutine AS_Read_Block(Lu,End_Markers,Lines,iRc)
     Line = adjustl(Line)
     Up = Line
     call UpCase(Up)
-    if (any([(Up(1:len_trim(End_Markers(i))) == End_Markers(i),i=1,size(End_Markers))])) exit
+    if (any([(Up(1:len_trim(End_Markers(i),kind=iwp)) == End_Markers(i),i=1,size(End_Markers,kind=iwp))])) exit
     if (Line == '') cycle
     n = n+1
-    if (n > size(Tmp)) call Grow(Tmp)
+    if (n > size(Tmp,kind=iwp)) call Grow(Tmp)
     Tmp(n) = Line
   end do
   call mma_deallocate(Lines,safe='*')
@@ -338,7 +338,7 @@ subroutine AS_Read_Block(Lu,End_Markers,Lines,iRc)
     character(len=AS_Line_Len), allocatable, intent(inout) :: A(:)
     integer(kind=iwp) :: m
     character(len=AS_Line_Len), allocatable :: B(:)
-    m = size(A)
+    m = size(A,kind=iwp)
     call mma_allocate(B,m,Label='AS_Grow')
     B(:) = A(:)
     call mma_deallocate(A)
@@ -356,9 +356,9 @@ subroutine AS_Prepend_Lines(Front,Lines)
   character(len=AS_Line_Len), allocatable, intent(inout) :: Lines(:)
   integer(kind=iwp) :: m, n
   character(len=AS_Line_Len), allocatable :: Tmp(:)
-  m = size(Front)
+  m = size(Front,kind=iwp)
   n = 0
-  if (allocated(Lines)) n = size(Lines)
+  if (allocated(Lines)) n = size(Lines,kind=iwp)
   call mma_allocate(Tmp,m+n,Label='AS_Prepend')
   Tmp(1:m) = Front(:)
   if (n > 0) Tmp(m+1:m+n) = Lines(:)
@@ -391,9 +391,9 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
   ! number of pairs
   n = 0
   i = 1
-  do while (i <= size(Lines))
+  do while (i <= size(Lines,kind=iwp))
     n = n+1
-    if (index(Lines(i),'=') > 0) then
+    if (index(Lines(i),'=',kind=iwp) > 0) then
       i = i+1
     else
       i = i+2
@@ -405,9 +405,9 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
   call mma_allocate(Values,n,Label='AS_Values')
   n = 0
   i = 1
-  do while (i <= size(Lines))
+  do while (i <= size(Lines,kind=iwp))
     n = n+1
-    ie = index(Lines(i),'=')
+    ie = index(Lines(i),'=',kind=iwp)
     if (ie > 0) then
       Keys(n) = adjustl(Lines(i)(1:ie-1))
       Values(n) = adjustl(Lines(i)(ie+1:))
@@ -415,7 +415,7 @@ subroutine AS_Option_Pairs(Lines,Keys,Values,Keep_Case)
     else
       Keys(n) = adjustl(Lines(i))
       Values(n) = ''
-      if (i < size(Lines)) Values(n) = adjustl(Lines(i+1))
+      if (i < size(Lines,kind=iwp)) Values(n) = adjustl(Lines(i+1))
       i = i+2
     end if
     if (Lower) call LoCase(Keys(n))
@@ -433,7 +433,7 @@ subroutine AS_Get_Option(Lines,Key,Opt_Val,Found)
   call AS_Option_Pairs(Lines,Keys,Values)
   Found = .false.
   Opt_Val = ''
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     if (Keys(i) == Key) then
       Opt_Val = Values(i)
       Found = .true.
@@ -452,7 +452,7 @@ function AS_Unknown_Options(Lines,Known,Solver) result(nUnknown)
 
   call AS_Option_Pairs(Lines,Keys,Values)
   nUnknown = 0
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     if (any(Known(:) == Keys(i))) cycle
     nUnknown = nUnknown+1
     write(u6,'(1X,A)') 'Unknown '//Solver//' option: '//trim(Keys(i))
@@ -468,7 +468,7 @@ function AS_Unknown_Options(Lines,Known,Solver) result(nUnknown)
     character(len=:), allocatable :: Text
     integer(kind=iwp) :: j
     Text = trim(Words(1))
-    do j=2,size(Words)
+    do j=2,size(Words,kind=iwp)
       Text = Text//', '//trim(Words(j))
     end do
   end function Join

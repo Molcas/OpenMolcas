@@ -94,7 +94,7 @@ do
     if (Command(1:1) == '*') cycle
     if (Command == '') cycle
     jCmd = 0
-    do iCmd=1,size(Cmd)
+    do iCmd=1,size(Cmd,kind=iwp)
       if (Command == Cmd(iCmd)) jCmd = iCmd
     end do
   end if
@@ -114,12 +114,12 @@ do
         call UpCase(Command)
         if (Command(1:1) == '*') cycle
         jCmd = 0
-        do iCmd=1,size(Cmd)
+        do iCmd=1,size(Cmd,kind=iwp)
           if (Command == Cmd(iCmd)) jCmd = iCmd
         end do
         if (jCmd /= 0) exit
         nTit = nTit+1
-        if (nTit <= size(Title)) Title(nTit) = Line
+        if (nTit <= size(Title,kind=iwp)) Title(nTit) = Line
       end do
       Skip = .true.
 

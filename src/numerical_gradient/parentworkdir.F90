@@ -24,9 +24,10 @@ call chdir_(OldWorkDir)
 
 ! Remove the subdirectory,
 ! try to make sure it is indeed a subdirectory
-if (index(NewWorkDir,trim(OldWorkDir)) == 1) then
-  i = len_trim(OldWorkDir)
-  if ((len_trim(NewWorkDir) >= i+2) .and. (NewWorkDir(i+1:i+1) == '/') .and. (NewWorkDir(i+2:i+2) /= '/')) call remove_(NewWorkDir)
+if (index(NewWorkDir,trim(OldWorkDir),kind=iwp) == 1) then
+  i = len_trim(OldWorkDir,kind=iwp)
+  if ((len_trim(NewWorkDir,kind=iwp) >= i+2) .and. (NewWorkDir(i+1:i+1) == '/') .and. (NewWorkDir(i+2:i+2) /= '/')) &
+    call remove_(NewWorkDir)
 end if
 
 end subroutine ParentWorkDir

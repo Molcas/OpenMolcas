@@ -68,7 +68,7 @@ real(kind=wp), external :: Comp_d, Compute_Grad, Compute_Rho, Compute_Tau
 !***********************************************************************
 !                                                                      *
 nCMO = 0
-if (allocated(CMO)) nCMO = size(CMO)
+if (allocated(CMO)) nCMO = size(CMO,kind=iwp)
 l_tanhr = .false.
 
 if (l_casdft) then
@@ -119,7 +119,7 @@ if ((NQ_Direct == Off) .and. ((Grid_Status == Use_Old) .and. (.not. Do_Grad) .an
   end if
   nBfn = TabAO_Size(1)
   call mma_Allocate(iBfn_Index,6,nBfn,Label='iBfn_Index')
-  call iDaFile(Lu_Grid,2,iBfn_Index,size(iBfn_Index),iDisk_Grid)
+  call iDaFile(Lu_Grid,2,iBfn_Index,size(iBfn_Index,kind=iwp),iDisk_Grid)
 
   nByte = TabAO_Size(2)
   if (Packing == On) then
@@ -130,7 +130,7 @@ if ((NQ_Direct == Off) .and. ((Grid_Status == Use_Old) .and. (.not. Do_Grad) .an
   call dDaFile(Lu_Grid,2,TabAO,mTabAO,iDisk_Grid)
 
   if (Packing == On) then
-    nData = size(TabAO)
+    nData = size(TabAO,kind=iwp)
     call mma_Allocate(TabAO_Tmp,nData,Label='TabAO_Tmp')
     nByte = TabAO_Size(2)
     call UpkR8(0,nData,nByte,TabAO_Pack,TabAO_Tmp)
@@ -354,11 +354,11 @@ if (l_casdft) then
   P2_ontop(:,:) = Zero
 
   if (.not. Do_Grad) then !regular MO-based run
-    call Do_PI2(D1MO,size(D1MO),TabMO,mAO,mGrid,nMOs,P2_ontop,nP2_ontop,RhoI,RhoA,mRho,P2MOCube,MOs,MOx,MOy,MOz)
+    call Do_PI2(D1MO,size(D1MO,kind=iwp),TabMO,mAO,mGrid,nMOs,P2_ontop,nP2_ontop,RhoI,RhoA,mRho,P2MOCube,MOs,MOx,MOy,MOz)
   else !AO-based run for gradients
     P2_ontop_d(:,:,:) = Zero
-    call Do_Pi2grad(mAO,mGrid,P2_ontop,nP2_ontop,nGrad_Eff,list_s,nlist_s,list_bas,D1MO,size(D1MO),TabMO,P2_ontop_d,RhoI,RhoA, &
-                    mRho,nMOs,CMO,nCMO,TabSO,lft,P2MOCube,P2MOCubex,P2MOCubey,P2MOCubez,nPMO3p,MOs,MOx,MOy,MOz)
+    call Do_Pi2grad(mAO,mGrid,P2_ontop,nP2_ontop,nGrad_Eff,list_s,nlist_s,list_bas,D1MO,size(D1MO,kind=iwp),TabMO,P2_ontop_d,RhoI, &
+                    RhoA,mRho,nMOs,CMO,nCMO,TabSO,lft,P2MOCube,P2MOCubex,P2MOCubey,P2MOCubez,nPMO3p,MOs,MOx,MOy,MOz)
   end if
 
   call TranslateDens(P2_OnTop,dRho_dr,P2_OnTop_d,Weights,l_tanhr,mGrid,nP2_OnTop,ndRho_dR,nGrad_Eff,Do_Grad)
@@ -384,7 +384,7 @@ end if
 !***********************************************************************
 !                                                                      *
 if (allocated(Sigma)) then
-  if (size(Sigma,1) == 1) then
+  if (size(Sigma,1,kind=iwp) == 1) then
     do iGrid=1,mGrid
       Sigma(1,iGrid) = GradRho(1,iGrid)**2+GradRho(2,iGrid)**2+GradRho(3,iGrid)**2
     end do
@@ -529,7 +529,7 @@ if ((NQ_Direct == Off) .and. ((Grid_Status == Regenerate) .and. (.not. Do_Grad))
   end if
 
   call iDaFile(Lu_Grid,1,TabAO_Size,2,iDisk_Grid)
-  call iDaFile(Lu_Grid,1,iBfn_Index,size(iBfn_Index),iDisk_Grid)
+  call iDaFile(Lu_Grid,1,iBfn_Index,size(iBfn_Index,kind=iwp),iDisk_Grid)
   mTabAO = mData
   call dDaFile(Lu_Grid,1,TabAO,mTabAO,iDisk_Grid)
 

@@ -333,7 +333,7 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
 
       do l=0,dbsc(iCnttp)%nVal-1
         ishell = dbsc(iCnttp)%iVal+l
-        if (Shells(iShell)%nBasis > size(cNumber)) then
+        if (Shells(iShell)%nBasis > size(cNumber,kind=iwp)) then
           write(u6,*) 'Interf: too many contracted functions!'
           write(u6,*) 'nBasis(iShell)=',Shells(iShell)%nBasis
           call Abend()
@@ -715,9 +715,9 @@ do iIrrep=0,nIrrep-1
         ik = 1
       end if
     end if
-    if (ik > size(cNumber)) then
+    if (ik > size(cNumber,kind=iwp)) then
       write(u6,*) 'Molden_Interface: ik > size(cNumber)'
-      write(u6,*) 'ik,size(cNumber)=',ik,size(cNumber)
+      write(u6,*) 'ik,size(cNumber)=',ik,size(cNumber,kind=iwp)
       write(u6,*) 'List of labels'
       do iD=1,nB
         write(u6,'(A)') Label(i)

@@ -248,7 +248,7 @@ subroutine sg_h_op_core(SGS,CIS,EXS,nPsi,Psi,PsiSym,nSig,Sigma,iOp,nL,H1,n2,G2)
             if (.not. Exact(k,l,i,j)) G(ip,iq) = G(ip,iq)+Half*Gv(k,l,i,j)
           end do
         end do
-        call DGEMM_('N','N',nK,cQ,cP,One,D,nK,G,size(G,1),One,W,nK)
+        call DGEMM_('N','N',nK,cQ,cP,One,D,nK,G,size(G,1,kind=iwp),One,W,nK)
       end do
       do iq=1,cQ
         call SG_Epq_Psi(SGS,CIS,EXS,QI(iQ0+iq),QJ(iQ0+iq),One,MidSym,W(:,iq),Sigma,CI_Tag=SG_No_Reuse)
@@ -1440,7 +1440,7 @@ subroutine Get_Wrk(Wrk,n,Label)
   integer(kind=iwp), intent(in) :: n
   character(len=*), intent(in) :: Label
   if (allocated(Wrk)) then
-    if (size(Wrk) >= n) return
+    if (size(Wrk,kind=iwp) >= n) return
     call mma_deallocate(Wrk)
   end if
   call mma_allocate(Wrk,max(1,n),Label=Label)
@@ -1453,9 +1453,9 @@ function Wrk_Held(i) result(n)
   integer(kind=iwp), intent(in) :: i
   n = 0
   if (i == 1) then
-    if (allocated(Wrk_S1)) n = size(Wrk_S1)
+    if (allocated(Wrk_S1)) n = size(Wrk_S1,kind=iwp)
   else
-    if (allocated(Wrk_S2)) n = size(Wrk_S2)
+    if (allocated(Wrk_S2)) n = size(Wrk_S2,kind=iwp)
   end if
 end function Wrk_Held
 

@@ -41,8 +41,8 @@ if (iokey == 1) then
   read(lun) map%d(:,:),map%i(:,:,:)
 else
   ! MOLCAS IO
-  call idafile(lun,2,map%d,size(map%d),daddr(lun))
-  call idafile(lun,2,map%i,size(map%i),daddr(lun))
+  call idafile(lun,2,map%d,size(map%d,kind=iwp),daddr(lun))
+  call idafile(lun,2,map%i,size(map%i,kind=iwp),daddr(lun))
 end if
 
 !2 change positions in %d to proper one and calculate overall length

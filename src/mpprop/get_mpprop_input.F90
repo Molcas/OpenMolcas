@@ -244,7 +244,7 @@ do
       exit
 
     case default
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(iStdOut,*)
       write(iStdOut,'(1X,A,A)') KWord(1:Last),' is not a keyword!'

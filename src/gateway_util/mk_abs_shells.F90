@@ -78,7 +78,7 @@ do iCnttp=1,mCnttp
   else
     dbsc(nCnttp)%Bsl = trim(atom)//'.'//trim(ABS_Name)
   end if
-  n = len_trim(dbsc(nCnttp)%Bsl)
+  n = len_trim(dbsc(nCnttp)%Bsl,kind=iwp)
   do i=n+1,80
     dbsc(nCnttp)%Bsl(i:i) = '.'
   end do

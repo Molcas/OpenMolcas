@@ -40,7 +40,7 @@ real(kind=wp), allocatable :: CGrad(:,:)
 character(len=LenIn+5), allocatable :: CNames(:)
 
 write(u6,*)
-call Banner(Label,1,len(Label)+30)
+call Banner(Label,1,len(Label,kind=iwp)+30)
 write(u6,*)
 if (iPrint == 4) then
   call mma_allocate(CGrad,3,MxAtom,label='CGrad')

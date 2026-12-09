@@ -50,7 +50,7 @@ Title(:) = ''
 !---  process TITLE    command ----------------------------------------*
 ntit = 0
 do ii=1,mxtit
-  if (len_trim(title_j(ii)) > 0) then
+  if (len_trim(title_j(ii),kind=iwp) > 0) then
     ntit = ntit+1
     title(ntit) = title_j(ii)
   end if
