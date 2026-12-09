@@ -1297,6 +1297,9 @@ subroutine NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
   ! YD3: O = E_tu E_vx, from Gamma3 (distributed, reduced at the end)
   ! XcontG3: the X contraction <Psi|E_tu X_yz> of contract1, from the same walk over Gamma3, so contract1 needs no CI work
 
+  ! Note that this algorithm requires N^8 operations. It is more efficient than the original (Kollmar's) algorithm even for
+  ! CAS(14e,14o), but we may need the original Y-based algorithm for RASs.
+
   call mma_allocate(YD2,nAshT,nAshT,nAshT,nAshT,Label='YD2')
   call mma_allocate(YD3,nAshT,nAshT,nAshT,nAshT,nAshT,nAshT,Label='YD3')
   call mma_allocate(XcontG3,nAshT,nAshT,nAshT,nAshT,Label='XcontG3')
@@ -1427,79 +1430,59 @@ subroutine NEVPT2_E4_Ydelta(nAshT,NG3,G1,G2,G3,idxG3,Gact)
 
   contains
 
-  subroutine Add_YD3(i,j,k,l,m,n)
+  subroutine Add_YD3(it_,iu_,iv_,ix_,iy_,iz_)
 
-    integer(kind=iwp), intent(in) :: i, j, k, l, m, n
-    integer(kind=iwp) :: ir, iw, iy
+    integer(kind=iwp), intent(in) :: it_, iu_, iv_, ix_, iy_, iz_
+    integer(kind=iwp) :: ir, iw
 
-    ! G3VAL = <Psi|E_ij E_kl E_mn|Psi>
-    ! one line per term, ir is the free index besides y
+    ! See Eqs. (7) and (12): YD3(y,z,t,u,v,x) with \hat{O} = E_tu E_vx is evaluated
+    ! G3VAL = <Psi|E_tu E_vx E_yz|Psi>
 
     ! <Psi|E_tu X_yz> = sum_wcd (yw|cd) G(tu,wz,cd)
-    do iy=1,nAshT
-      XcontG3(iy,l,i,j) = XcontG3(iy,l,i,j)+Gact(iy,k,m,n)*G3VAL
-    end do
+    XcontG3(:,ix_,it_,iu_) = XcontG3(:,ix_,it_,iu_)+Gact(:,iv_,iy_,iz_)*G3VAL
+
     ! Eq. (7): O^\dagger = Exv Eut
     ! sum_wd (yw|wd) G(xv,ut,dz)
-    do iy=1,nAshT
-      do iw=1,nAshT
-        YD3(iy,n,l,k,j,i) = YD3(iy,n,l,k,j,i)+Gact(iy,iw,iw,m)*G3VAL
-      end do
+    do iw=1,nAshT
+      YD3(:,iz_,ix_,iv_,iu_,it_) = YD3(:,iz_,ix_,iv_,iu_,it_)+Gact(:,iw,iw,iy_)*G3VAL
     end do
     ! - sum_wc (yw|cz) G(xv,ut,wc)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,ir,l,k,j,i) = YD3(iy,ir,l,k,j,i)-Gact(iy,m,n,ir)*G3VAL
-      end do
+      YD3(:,ir,ix_,iv_,iu_,it_) = YD3(:,ir,ix_,iv_,iu_,it_)-Gact(:,iy_,iz_,ir)*G3VAL
     end do
+
     ! Eq. (12)
     ! d_zx sum_wcd (yw|cd) G(dc,wv,ut)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,ir,n,m,l,ir) = YD3(iy,ir,n,m,l,ir)+Gact(iy,k,j,i)*G3VAL
-      end do
+      YD3(:,ir,iz_,iy_,ix_,ir) = YD3(:,ir,iz_,iy_,ix_,ir)+Gact(:,iv_,iu_,it_)*G3VAL
     end do
     ! - sum_cd (yv|cd) G(dc,xz,ut)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,l,n,m,ir,k) = YD3(iy,l,n,m,ir,k)-Gact(iy,ir,j,i)*G3VAL
-      end do
+      YD3(:,ix_,iz_,iy_,ir,iv_) = YD3(:,ix_,iz_,iy_,ir,iv_)-Gact(:,ir,iu_,it_)*G3VAL
     end do
     ! d_zu sum_wcd (yw|cd) G(dc,xv,wt)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,ir,n,ir,l,k) = YD3(iy,ir,n,ir,l,k)+Gact(iy,m,j,i)*G3VAL
-      end do
+      YD3(:,ir,iz_,ir,ix_,iv_) = YD3(:,ir,iz_,ir,ix_,iv_)+Gact(:,iy_,iu_,it_)*G3VAL
     end do
     ! - sum_cd (yt|cd) G(dc,xv,uz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,ir,m,l,k) = YD3(iy,n,ir,m,l,k)-Gact(iy,ir,j,i)*G3VAL
-      end do
+      YD3(:,iz_,ir,iy_,ix_,iv_) = YD3(:,iz_,ir,iy_,ix_,iv_)-Gact(:,ir,iu_,it_)*G3VAL
     end do
     ! sum_wd (yw|xd) G(dv,ut,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,l,k,j,ir) = YD3(iy,n,l,k,j,ir)+Gact(iy,m,ir,i)*G3VAL
-      end do
+      YD3(:,iz_,ix_,iv_,iu_,ir) = YD3(:,iz_,ix_,iv_,iu_,ir)+Gact(:,iy_,ir,it_)*G3VAL
     end do
     ! - sum_wc (yw|cv) G(xc,ut,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,l,k,ir,i) = YD3(iy,n,l,k,ir,i)-Gact(iy,m,j,ir)*G3VAL
-      end do
+      YD3(:,iz_,ix_,iv_,ir,it_) = YD3(:,iz_,ix_,iv_,ir,it_)-Gact(:,iy_,iu_,ir)*G3VAL
     end do
     ! sum_wd (yw|ud) G(xv,dt,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,l,ir,j,i) = YD3(iy,n,l,ir,j,i)+Gact(iy,m,ir,k)*G3VAL
-      end do
+      YD3(:,iz_,ix_,ir,iu_,it_) = YD3(:,iz_,ix_,ir,iu_,it_)+Gact(:,iy_,ir,iv_)*G3VAL
     end do
     ! - sum_wc (yw|ct) G(xv,uc,wz)
     do ir=1,nAshT
-      do iy=1,nAshT
-        YD3(iy,n,ir,k,j,i) = YD3(iy,n,ir,k,j,i)-Gact(iy,m,l,ir)*G3VAL
-      end do
+      YD3(:,iz_,ir,iv_,iu_,it_) = YD3(:,iz_,ir,iv_,iu_,it_)-Gact(:,iy_,ix_,ir)*G3VAL
     end do
 
   end subroutine Add_YD3

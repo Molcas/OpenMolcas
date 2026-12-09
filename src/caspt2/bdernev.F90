@@ -13,6 +13,7 @@
 
 module BDerNEV
 
+use BLAS_wrappers, only: dgemm_
 use caspt2_global, only: LUSOLV
 use caspt2_module, only: IASYM, NAES, nAshT_ => nAshT, NG3, NINDEP, NSYM, NTGEUES, NTGTUES, NTU, NTUES, NTUV, NTUVES
 use NEVPT2_mod, only: derex2, derex3, dertG2, dertG3, ex2, ex3, nAshT, tG2, tG3
@@ -23,7 +24,7 @@ use Para_Info, only: Is_Real_Par
 use Symmetry_Info, only: Mul
 use Task_Manager, only: Free_Tsk, Init_Tsk, Rsv_Tsk
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two, Half
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, byte
 
 implicit none
@@ -1353,9 +1354,13 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
   integer(kind=byte), intent(in) :: idxG3(6,NG3)
   real(kind=wp), intent(in) :: G1(nAshT,nAshT), G2(nAshT,nAshT,nAshT,nAshT), G3(NG3)
   real(kind=wp), intent(inout) :: DG1(nAshT,nAshT), DG2(nAshT,nAshT,nAshT,nAshT), DG3(NG3)
-  integer(kind=iwp) :: ic, id, iG3, ioff, istu, isvx, iSym, isyz, IT, itu, iu, IV, IVX, iw, IX, IY, IYZ, IZ, MyRank, NAS, nProcs
-  real(kind=wp) :: DG3VAL, G3VAL, val, w
-  real(kind=wp), allocatable :: DE2(:,:,:,:), E2(:,:,:,:), WD2(:,:,:,:), WD3(:,:,:,:,:,:)
+  integer(kind=iwp) :: ic, id, iG3, ioff, iPass, ir, istu, isvx, iSym, isyz, IT, itu, iu, IV, IVX, iw, IX, ixCur, IY, IYZ, IZ, &
+                       MyRank, NAS, nAsh2, nAsh3, nProcs
+  real(kind=wp) :: DG3VAL, val, WD2val
+  real(kind=wp), allocatable :: DE2(:,:,:,:), DG3z(:,:,:,:), E2(:,:,:,:), G3x(:,:,:,:,:), Gact_sort1(:,:,:,:), &
+                                Gact_sort2(:,:,:,:), GactWW(:,:), Gder_sort1(:,:,:,:), Gder_sort2(:,:,:,:), GderWW(:,:), &
+                                WD2(:,:,:,:), WD3(:,:,:,:,:,:), WD3_sort(:,:,:,:), WD3zu(:,:,:,:), WD3zx(:,:,:,:), WRK1(:,:,:,:), &
+                                WRK2(:,:,:,:)
   ! BDerA, BDerC : the iSym blocks of BDERA_save and BDERC_save, indexed by the superindex KTUV
   real(kind=wp), pointer :: BDerA(:,:), BDerC(:,:)
 
@@ -1427,48 +1432,261 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
   end do
 
   !---- YD3 part
+  ! G3(x,v,u,t,d,z) is processed for each x, and the contractions are done for each z.
 
-  do IG3=1,NG3
-    iT = idxG3(1,iG3)
-    iU = idxG3(2,iG3)
-    iV = idxG3(3,iG3)
-    iX = idxG3(4,iG3)
-    iY = idxG3(5,iG3)
-    iZ = idxG3(6,iG3)
-    iTU = iT+nAshT*(iU-1)
-    iVX = iV+nAshT*(iX-1)
-    iYZ = iY+nAshT*(iZ-1)
+  nAsh2 = nAshT**2
+  nAsh3 = nAshT**3
+  call mma_allocate(G3x,nAshT,nAshT,nAshT,nAshT,nAshT,Label='G3x') ! sum of the G3(x,v,u,t,d,z) values replaced by DG3z for each z
+  call mma_allocate(DG3z,nAshT,nAshT,nAshT,nAshT,Label='DG3z') ! derivative of G3(x,v,u,t,d,z) for x = ixCur and z = iz
+  call mma_allocate(GactWW,nAshT,nAshT,Label='GactWW') ! sum_w Gact(y,w,w,d)
+  call mma_allocate(Gact_sort1,nAshT,nAshT,nAshT,nAshT,Label='Gact_sort1') ! Gact_sort1(y,c,w,d) = Gact(y,w,c,d)
+  call mma_allocate(Gact_sort2,nAshT,nAshT,nAshT,nAshT,Label='Gact_sort2') ! Gact_sort2(y,d,w,c) = Gact(y,w,c,d)
+  call mma_allocate(GderWW,nAshT,nAshT,Label='GderWW')
+  call mma_allocate(Gder_sort1,nAshT,nAshT,nAshT,nAshT,Label='Gder_sort1')
+  call mma_allocate(Gder_sort2,nAshT,nAshT,nAshT,nAshT,Label='Gder_sort2')
 
-    call Add_YD3der(iT,iU,iV,iX,iY,iZ,iG3)
+  call mma_allocate(WD3_sort,nAshT,nAshT,nAshT,nAshT,Label='WD3_sort') ! sorted WD3
+  call mma_allocate(WD3zu,nAshT,nAshT,nAshT,nAshT,Label='WD3zu') ! WD3zu(y,t,v,x) = sum_z WD3(y,z,t,z,v,x)
+  call mma_allocate(WD3zx,nAshT,nAshT,nAshT,nAshT,Label='WD3zx') ! WD3zx(y,t,u,v) = sum_z WD3(y,z,t,u,v,z)
+  call mma_allocate(WRK1,nAshT,nAshT,nAshT,nAshT,Label='WRK1')
+  call mma_allocate(WRK2,nAshT,nAshT,nAshT,nAshT,Label='WRK2')
 
-    if ((iTU /= iVX) .or. (iVX /= iYZ)) then
-      if ((iTU /= iVX) .and. (iTU /= iYZ) .and. (iVX /= iYZ)) then
-        call Add_YD3der(iV,iX,iT,iU,iY,iZ,iG3)
-        call Add_YD3der(iY,iZ,iV,iX,iT,iU,iG3)
-        call Add_YD3der(iT,iU,iY,iZ,iV,iX,iG3)
-      end if
-      call Add_YD3der(iY,iZ,iT,iU,iV,iX,iG3)
-      call Add_YD3der(iV,iX,iY,iZ,iT,iU,iG3)
-    end if
-
-    if ((iT == iU) .and. (iV == iX) .and. (iY == iZ)) cycle
-    if ((iT == iU) .and. (iV == iZ) .and. (iX == iY)) cycle
-    if ((iX == iV) .and. (iT == iZ) .and. (iU == iY)) cycle
-    if ((iZ == iY) .and. (iV == iU) .and. (iX == iT)) cycle
-
-    call Add_YD3der(iU,iT,iX,iV,iZ,iY,iG3)
-
-    if ((iTU == iVX) .and. (iVX == iYZ)) cycle
-    if ((iTU /= iVX) .and. (iTU /= iYZ) .and. (iVX /= iYZ)) then
-      call Add_YD3der(iX,iV,iU,iT,iZ,iY,iG3)
-      call Add_YD3der(iZ,iY,iX,iV,iU,iT,iG3)
-      call Add_YD3der(iU,iT,iZ,iY,iX,iV,iG3)
-    end if
-    call Add_YD3der(iZ,iY,iU,iT,iX,iV,iG3)
-    call Add_YD3der(iX,iV,iZ,iY,iU,iT,iG3)
+  ! Construct some auxiliary matrices
+  GactWW(:,:) = Zero
+  GderWW(:,:) = Zero
+  Gder_sort1(:,:,:,:) = Zero
+  Gder_sort2(:,:,:,:) = Zero
+  WD3zx(:,:,:,:) = Zero
+  WD3zu(:,:,:,:) = Zero
+  do iv=1,nAshT
+    do iu=1,nAshT
+      do it=1,nAshT
+        do iz=1,nAshT
+          WD3zx(:,it,iu,iv) = WD3zx(:,it,iu,iv)+WD3(:,iz,it,iu,iv,iz)
+        end do
+      end do
+    end do
+  end do
+  do ix=1,nAshT
+    do iv=1,nAshT
+      do it=1,nAshT
+        do iz=1,nAshT
+          WD3zu(:,it,iv,ix) = WD3zu(:,it,iv,ix)+WD3(:,iz,it,iz,iv,ix)
+        end do
+      end do
+    end do
+  end do
+  do id=1,nAshT
+    do iw=1,nAshT
+      GactWW(:,id) = GactWW(:,id)+Gact(:,iw,iw,id)
+      do ic=1,nAshT
+        Gact_sort1(:,ic,iw,id) = Gact(:,iw,ic,id)
+        Gact_sort2(:,id,iw,ic) = Gact(:,iw,ic,id)
+      end do
+    end do
   end do
 
+  ! Evaluate the derivative of YD3
+  do ixCur=1,nAshT ! ix current
+    G3x(:,:,:,:,:) = Zero
+    ! iPass = 1: G3 values are summed in G3x
+    ! iPass = 2: G3x -> DG3z is converted to DG1, DG2, and DG3, and Gder is evaluated
+    do iPass=1,2
+      if (iPass == 2) then
+        do iz=1,nAshT
+          ! For each index order, the derivative of G3 is computed in WRK2 and added to DG3z,
+          ! and G3x(:,:,:,:,iz) is copied to WRK1 and contracted to Gder.
+          DG3z(:,:,:,:) = Zero
+
+          ! Eq. (7): O^\dagger = Exv Eut
+          ! sum_wd (yw|wd) G(xv,ut,dz)
+          ! sum_wd (yw|xd) G(dv,ut,wz)
+          ! - sum_wc (yw|cz) G(xv,ut,wc)
+          call dgemm_('T','N',nAsh3,nAshT,nAshT,One,WD3(1,iz,1,1,1,ixCur),nAsh2,GactWW,nAshT,Zero,WRK2,nAsh3)
+          do ir=1,nAshT
+            call dgemm_('T','N',nAsh3,nAshT,nAshT,One,WD3(1,iz,1,1,1,ir),nAsh2,Gact(:,:,ir,ixCur),nAshT,One,WRK2,nAsh3)
+          end do
+          call dgemm_('T','N',nAsh3,nAshT,nAsh2,-One,WD3(:,:,:,:,:,ixCur),nAsh2,Gact_sort2(:,:,:,iz),nAsh2,One,WRK2,nAsh3)
+          do id=1,nAshT
+            do iv=1,nAshT
+              do iu=1,nAshT
+                WRK1(:,iu,iv,id) = G3x(iv,iu,:,id,iz)
+                DG3z(iv,iu,:,id) = DG3z(iv,iu,:,id)+WRK2(:,iu,iv,id)
+              end do
+            end do
+          end do
+          ! The first term is added to Gder(y,w,w,d) for all w at the end.
+          call dgemm_('N','N',nAshT,nAshT,nAsh3,One,WD3(1,iz,1,1,1,ixCur),nAsh2,WRK1,nAsh3,One,GderWW,nAshT)
+          do ir=1,nAshT
+            call dgemm_('N','N',nAshT,nAshT,nAsh3,One,WD3(1,iz,1,1,1,ir),nAsh2,WRK1,nAsh3,One,Gder(1,1,ir,ixCur),nAshT)
+          end do
+          call dgemm_('N','N',nAsh2,nAshT,nAsh3,-One,WD3(:,:,:,:,:,ixCur),nAsh2,WRK1,nAsh3,One,Gder_sort2(1,1,1,iz),nAsh2)
+
+          ! Eq. (12)
+          ! d_zx sum_wcd (yw|cd) G(dc,wv,ut)
+          call dgemm_('T','N',nAsh2,nAsh2,nAshT,One,WD3zx(1,iz,1,1),nAsh2,Gact(:,:,:,ixCur),nAshT,Zero,WRK2,nAsh2)
+          do iv=1,nAshT
+            do iu=1,nAshT
+              do it=1,nAshT
+                WRK1(:,it,iu,iv) = G3x(iv,iu,it,:,iz)
+                DG3z(iv,iu,it,:) = DG3z(iv,iu,it,:)+WRK2(:,it,iu,iv)
+              end do
+            end do
+          end do
+          call dgemm_('N','N',nAshT,nAsh2,nAsh2,One,WD3zx(1,iz,1,1),nAsh2,WRK1,nAsh2,One,Gder(1,1,1,ixCur),nAshT)
+
+          ! d_zu sum_wcd (yw|cd) G(dc,xv,wt)
+          ! - sum_wc (yw|cv) G(xc,ut,wz)
+          call dgemm_('T','N',nAsh2,nAsh2,nAshT,One,WD3zu(1,iz,1,1),nAsh2,Gact(:,:,:,ixCur),nAshT,Zero,WRK2,nAsh2)
+          do ir=1,nAshT
+            call dgemm_('T','N',nAsh2,nAsh2,nAshT,-One,WD3(1,iz,1,1,ir,ixCur),nAsh2,Gact(:,:,:,ir),nAshT,One,WRK2,nAsh2)
+          end do
+          do iv=1,nAshT
+            do id=1,nAshT
+              do iu=1,nAshT
+                WRK1(:,iu,id,iv) = G3x(iv,iu,:,id,iz)
+                DG3z(iv,iu,:,id) = DG3z(iv,iu,:,id)+WRK2(:,iu,id,iv)
+              end do
+            end do
+          end do
+          call dgemm_('N','N',nAshT,nAsh2,nAsh2,One,WD3zu(1,iz,1,1),nAsh2,WRK1,nAsh2,One,Gder(1,1,1,ixCur),nAshT)
+          do ir=1,nAshT
+            call dgemm_('N','N',nAshT,nAsh2,nAsh2,-One,WD3(1,iz,1,1,ir,ixCur),nAsh2,WRK1,nAsh2,One,Gder(1,1,1,ir),nAshT)
+          end do
+
+          ! sum_wd (yw|ud) G(xv,dt,wz)
+          do iv=1,nAshT
+            do it=1,nAshT
+              do ir=1,nAshT
+                WD3_sort(:,ir,it,iv) = WD3(:,iz,it,ir,iv,ixCur)
+              end do
+            end do
+          end do
+          call dgemm_('T','N',nAsh2,nAsh2,nAsh2,One,WD3_sort,nAsh2,Gact_sort1,nAsh2,Zero,WRK2,nAsh2)
+          do iu=1,nAshT
+            do id=1,nAshT
+              do iv=1,nAshT
+                WRK1(:,iv,id,iu) = G3x(iv,iu,:,id,iz)
+                DG3z(iv,iu,:,id) = DG3z(iv,iu,:,id)+WRK2(:,iv,id,iu)
+              end do
+            end do
+          end do
+          call dgemm_('N','N',nAsh2,nAsh2,nAsh2,One,WD3_sort,nAsh2,WRK1,nAsh2,One,Gder_sort1,nAsh2)
+
+          ! - sum_wc (yw|ct) G(xv,uc,wz)
+          do iv=1,nAshT
+            do iu=1,nAshT
+              do ir=1,nAshT
+                WD3_sort(:,ir,iu,iv) = WD3(:,iz,ir,iu,iv,ixCur)
+              end do
+            end do
+          end do
+          call dgemm_('T','N',nAsh2,nAsh2,nAsh2,-One,WD3_sort,nAsh2,Gact_sort2,nAsh2,Zero,WRK2,nAsh2)
+          do it=1,nAshT
+            do id=1,nAshT
+              do iv=1,nAshT
+                WRK1(:,iv,id,it) = G3x(iv,:,it,id,iz)
+                DG3z(iv,:,it,id) = DG3z(iv,:,it,id)+WRK2(:,iv,id,it)
+              end do
+            end do
+          end do
+          call dgemm_('N','N',nAsh2,nAsh2,nAsh2,-One,WD3_sort,nAsh2,WRK1,nAsh2,One,Gder_sort2,nAsh2)
+
+          ! - sum_cd (yv|cd) G(dc,xz,ut)
+          ! - sum_cd (yt|cd) G(dc,xv,uz)
+          do id=1,nAshT
+            do iu=1,nAshT
+              do it=1,nAshT
+                do ir=1,nAshT
+                  WD3_sort(:,ir,it,iu) = WD3(:,it,iz,id,ir,iu)+WD3(:,iz,ir,id,it,iu)
+                end do
+              end do
+            end do
+            call dgemm_('T','N',nAsh2,nAshT,nAsh2,-One,WD3_sort,nAsh2,Gact(:,:,:,ixCur),nAsh2,Zero,WRK2,nAsh2)
+            do iv=1,nAshT
+              do iu=1,nAshT
+                WRK1(:,iu,iv,1) = G3x(iv,iu,:,id,iz)
+                DG3z(iv,iu,:,id) = DG3z(iv,iu,:,id)+WRK2(:,iu,iv,1)
+              end do
+            end do
+            call dgemm_('N','N',nAsh2,nAshT,nAsh2,-One,WD3_sort,nAsh2,WRK1,nAsh2,One,Gder(1,1,1,ixCur),nAsh2)
+          end do
+
+          G3x(:,:,:,:,iz) = DG3z(:,:,:,:)
+        end do
+      end if
+
+      do IG3=1,NG3
+        iT = idxG3(1,iG3)
+        iU = idxG3(2,iG3)
+        iV = idxG3(3,iG3)
+        iX = idxG3(4,iG3)
+        iY = idxG3(5,iG3)
+        iZ = idxG3(6,iG3)
+        iTU = iT+nAshT*(iU-1)
+        iVX = iV+nAshT*(iX-1)
+        iYZ = iY+nAshT*(iZ-1)
+
+        call Add_YD3der(iT,iU,iV,iX,iY,iZ,iG3)
+
+        if ((iTU /= iVX) .or. (iVX /= iYZ)) then
+          if ((iTU /= iVX) .and. (iTU /= iYZ) .and. (iVX /= iYZ)) then
+            call Add_YD3der(iV,iX,iT,iU,iY,iZ,iG3)
+            call Add_YD3der(iY,iZ,iV,iX,iT,iU,iG3)
+            call Add_YD3der(iT,iU,iY,iZ,iV,iX,iG3)
+          end if
+          call Add_YD3der(iY,iZ,iT,iU,iV,iX,iG3)
+          call Add_YD3der(iV,iX,iY,iZ,iT,iU,iG3)
+        end if
+
+        if ((iT == iU) .and. (iV == iX) .and. (iY == iZ)) cycle
+        if ((iT == iU) .and. (iV == iZ) .and. (iX == iY)) cycle
+        if ((iX == iV) .and. (iT == iZ) .and. (iU == iY)) cycle
+        if ((iZ == iY) .and. (iV == iU) .and. (iX == iT)) cycle
+
+        call Add_YD3der(iU,iT,iX,iV,iZ,iY,iG3)
+
+        if ((iTU == iVX) .and. (iVX == iYZ)) cycle
+        if ((iTU /= iVX) .and. (iTU /= iYZ) .and. (iVX /= iYZ)) then
+          call Add_YD3der(iX,iV,iU,iT,iZ,iY,iG3)
+          call Add_YD3der(iZ,iY,iX,iV,iU,iT,iG3)
+          call Add_YD3der(iU,iT,iZ,iY,iX,iV,iG3)
+        end if
+        call Add_YD3der(iZ,iY,iU,iT,iX,iV,iG3)
+        call Add_YD3der(iX,iV,iZ,iY,iU,iT,iG3)
+      end do
+    end do
+
+  end do ! ix current loop
+
+  call mma_deallocate(G3x)
+  call mma_deallocate(DG3z)
+  call mma_deallocate(GactWW)
+  call mma_deallocate(Gact_sort1)
+  call mma_deallocate(Gact_sort2)
+
+  call mma_deallocate(WD3_sort)
+  call mma_deallocate(WD3zu)
+  call mma_deallocate(WD3zx)
+  call mma_deallocate(WRK1)
+  call mma_deallocate(WRK2)
+
   call mma_deallocate(WD3)
+
+  do id=1,nAshT
+    do ic=1,nAshT
+      do iw=1,nAshT
+        Gder(:,iw,ic,id) = Gder(:,iw,ic,id)+Gder_sort1(:,ic,iw,id)+Gder_sort2(:,id,iw,ic)
+      end do
+    end do
+  end do
+  do iw=1,nAshT
+    Gder(:,iw,iw,:) = Gder(:,iw,iw,:)+GderWW(:,:)
+  end do
+
+  call mma_deallocate(Gder_sort1)
+  call mma_deallocate(Gder_sort2)
+  call mma_deallocate(GderWW)
 
   !---- YD2 part
 
@@ -1489,21 +1707,21 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
       if (mod(it-1+nAshT*(iu-1),nProcs) /= MyRank) cycle
       do iz=1,nAshT
         do iy=1,nAshT
-          w = WD2(iy,iz,it,iu)
-          if (w == Zero) cycle
+          WD2val = WD2(iy,iz,it,iu)
+          if (WD2val == Zero) cycle
           ! Eq. (7): O^\dagger = Eut
           ! sum_wd (yw|wd) E2(u,t,d,z)
           do id=1,nAshT
             do iw=1,nAshT
-              DE2(iu,it,id,iz) = DE2(iu,it,id,iz)+w*Gact(iy,iw,iw,id)
-              Gder(iy,iw,iw,id) = Gder(iy,iw,iw,id)+w*E2(iu,it,id,iz)
+              DE2(iu,it,id,iz) = DE2(iu,it,id,iz)+WD2val*Gact(iy,iw,iw,id)
+              Gder(iy,iw,iw,id) = Gder(iy,iw,iw,id)+WD2val*E2(iu,it,id,iz)
             end do
           end do
           ! - sum_wc (yw|cz) E2(u,t,w,c)
           do ic=1,nAshT
             do iw=1,nAshT
-              DE2(iu,it,iw,ic) = DE2(iu,it,iw,ic)-w*Gact(iy,iw,ic,iz)
-              Gder(iy,iw,ic,iz) = Gder(iy,iw,ic,iz)-w*E2(iu,it,iw,ic)
+              DE2(iu,it,iw,ic) = DE2(iu,it,iw,ic)-WD2val*Gact(iy,iw,ic,iz)
+              Gder(iy,iw,ic,iz) = Gder(iy,iw,ic,iz)-WD2val*E2(iu,it,iw,ic)
             end do
           end do
           ! Eq. (10)
@@ -1512,8 +1730,8 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
             do id=1,nAshT
               do ic=1,nAshT
                 do iw=1,nAshT
-                  DE2(id,ic,iw,it) = DE2(id,ic,iw,it)+w*Gact(iy,iw,ic,id)
-                  Gder(iy,iw,ic,id) = Gder(iy,iw,ic,id)+w*E2(id,ic,iw,it)
+                  DE2(id,ic,iw,it) = DE2(id,ic,iw,it)+WD2val*Gact(iy,iw,ic,id)
+                  Gder(iy,iw,ic,id) = Gder(iy,iw,ic,id)+WD2val*E2(id,ic,iw,it)
                 end do
               end do
             end do
@@ -1521,22 +1739,22 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
           ! - sum_cd (yt|cd) E2(d,c,u,z)
           do id=1,nAshT
             do ic=1,nAshT
-              DE2(id,ic,iu,iz) = DE2(id,ic,iu,iz)-w*Gact(iy,it,ic,id)
-              Gder(iy,it,ic,id) = Gder(iy,it,ic,id)-w*E2(id,ic,iu,iz)
+              DE2(id,ic,iu,iz) = DE2(id,ic,iu,iz)-WD2val*Gact(iy,it,ic,id)
+              Gder(iy,it,ic,id) = Gder(iy,it,ic,id)-WD2val*E2(id,ic,iu,iz)
             end do
           end do
           ! sum_wd (yw|ud) E2(d,t,w,z)
           do id=1,nAshT
             do iw=1,nAshT
-              DE2(id,it,iw,iz) = DE2(id,it,iw,iz)+w*Gact(iy,iw,iu,id)
-              Gder(iy,iw,iu,id) = Gder(iy,iw,iu,id)+w*E2(id,it,iw,iz)
+              DE2(id,it,iw,iz) = DE2(id,it,iw,iz)+WD2val*Gact(iy,iw,iu,id)
+              Gder(iy,iw,iu,id) = Gder(iy,iw,iu,id)+WD2val*E2(id,it,iw,iz)
             end do
           end do
           ! - sum_wc (yw|ct) E2(u,c,w,z)
           do ic=1,nAshT
             do iw=1,nAshT
-              DE2(iu,ic,iw,iz) = DE2(iu,ic,iw,iz)-w*Gact(iy,iw,ic,it)
-              Gder(iy,iw,ic,it) = Gder(iy,iw,ic,it)-w*E2(iu,ic,iw,iz)
+              DE2(iu,ic,iw,iz) = DE2(iu,ic,iw,iz)-WD2val*Gact(iy,iw,ic,it)
+              Gder(iy,iw,ic,it) = Gder(iy,iw,ic,it)-WD2val*E2(iu,ic,iw,iz)
             end do
           end do
         end do
@@ -1559,101 +1777,19 @@ subroutine BDN_YD(NG3,idxG3,G1,G2,G3,DG1,DG2,DG3)
 
   contains
 
-  subroutine Add_YD3der(i,j,k,l,m,n,iG3_)
+  subroutine Add_YD3der(it_,iu_,iv_,ix_,iy_,iz_,iG3_)
 
-    integer(kind=iwp), intent(in) :: i, j, k, l, m, n, iG3_
-    integer(kind=iwp) :: ir, iw, iy
+    integer(kind=iwp), intent(in) :: it_, iu_, iv_, ix_, iy_, iz_, iG3_
 
-    ! mirror of Add_YD3 in NEVPT2_E4_Ydelta: YD3(idx) += coef*G3VAL
-    ! gives DG3VAL += WD3(idx)*coef and Gder(coef) += WD3(idx)*G3VAL
-
-    G3VAL = ex3(i,j,k,l,m,n,G1,G2,G3(iG3_))
-    DG3VAL = Zero
-
-    ! Eq. (7): O^\dagger = Exv Eut
-    ! sum_wd (yw|wd) G(xv,ut,dz)
-    do iy=1,nAshT
-      w = WD3(iy,n,l,k,j,i)
-      do iw=1,nAshT
-        DG3VAL = DG3VAL+w*Gact(iy,iw,iw,m)
-        Gder(iy,iw,iw,m) = Gder(iy,iw,iw,m)+w*G3VAL
-      end do
-    end do
-    ! - sum_wc (yw|cz) G(xv,ut,wc)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,ir,l,k,j,i)
-        DG3VAL = DG3VAL-w*Gact(iy,m,n,ir)
-        Gder(iy,m,n,ir) = Gder(iy,m,n,ir)-w*G3VAL
-      end do
-    end do
-    ! Eq. (12)
-    ! d_zx sum_wcd (yw|cd) G(dc,wv,ut)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,ir,n,m,l,ir)
-        DG3VAL = DG3VAL+w*Gact(iy,k,j,i)
-        Gder(iy,k,j,i) = Gder(iy,k,j,i)+w*G3VAL
-      end do
-    end do
-    ! - sum_cd (yv|cd) G(dc,xz,ut)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,l,n,m,ir,k)
-        DG3VAL = DG3VAL-w*Gact(iy,ir,j,i)
-        Gder(iy,ir,j,i) = Gder(iy,ir,j,i)-w*G3VAL
-      end do
-    end do
-    ! d_zu sum_wcd (yw|cd) G(dc,xv,wt)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,ir,n,ir,l,k)
-        DG3VAL = DG3VAL+w*Gact(iy,m,j,i)
-        Gder(iy,m,j,i) = Gder(iy,m,j,i)+w*G3VAL
-      end do
-    end do
-    ! - sum_cd (yt|cd) G(dc,xv,uz)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,n,ir,m,l,k)
-        DG3VAL = DG3VAL-w*Gact(iy,ir,j,i)
-        Gder(iy,ir,j,i) = Gder(iy,ir,j,i)-w*G3VAL
-      end do
-    end do
-    ! sum_wd (yw|xd) G(dv,ut,wz)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,n,l,k,j,ir)
-        DG3VAL = DG3VAL+w*Gact(iy,m,ir,i)
-        Gder(iy,m,ir,i) = Gder(iy,m,ir,i)+w*G3VAL
-      end do
-    end do
-    ! - sum_wc (yw|cv) G(xc,ut,wz)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,n,l,k,ir,i)
-        DG3VAL = DG3VAL-w*Gact(iy,m,j,ir)
-        Gder(iy,m,j,ir) = Gder(iy,m,j,ir)-w*G3VAL
-      end do
-    end do
-    ! sum_wd (yw|ud) G(xv,dt,wz)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,n,l,ir,j,i)
-        DG3VAL = DG3VAL+w*Gact(iy,m,ir,k)
-        Gder(iy,m,ir,k) = Gder(iy,m,ir,k)+w*G3VAL
-      end do
-    end do
-    ! - sum_wc (yw|ct) G(xv,uc,wz)
-    do ir=1,nAshT
-      do iy=1,nAshT
-        w = WD3(iy,n,ir,k,j,i)
-        DG3VAL = DG3VAL-w*Gact(iy,m,l,ir)
-        Gder(iy,m,l,ir) = Gder(iy,m,l,ir)-w*G3VAL
-      end do
-    end do
-
-    call derex3(i,j,k,l,m,n,DG1,DG2,DG3(iG3_),DG3VAL)
+    if (it_ /= ixCur) return
+    if (iPass == 1) then
+      ! G3VAL is added to G3x in the first pass
+      G3x(iu_,iv_,ix_,iy_,iz_) = G3x(iu_,iv_,ix_,iy_,iz_)+ex3(it_,iu_,iv_,ix_,iy_,iz_,G1,G2,G3(iG3_))
+    else if (iPass == 2) then
+      ! The derivative of G3 is taken from G3x and given to derex3 in the second pass
+      DG3VAL = G3x(iu_,iv_,ix_,iy_,iz_)
+      call derex3(it_,iu_,iv_,ix_,iy_,iz_,DG1,DG2,DG3(iG3_),DG3VAL)
+    end if
 
   end subroutine Add_YD3der
 

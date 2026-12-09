@@ -463,7 +463,7 @@ if (do_grad) then
   if (HZERO == 'DYALL') then
     ! DERE4 (inside CLagX)
     N = MXCI+(NASHT+1)*(4*MXCI+3*NASHT**2+nTri_Elem(NASHT**2))
-    ngrad6_3 = 3*NASHT**2+max(N+(N+18)/19+1,NASHT**6+3*NASHT**4+NASHT**2)
+    ngrad6_3 = 3*NASHT**2+max(N+(N+18)/19+1,NASHT**6+NASHT**5+11*NASHT**4+2*NASHT**2)
     ngrad6 = max(ngrad6,ngrad6_3+ngrad6_4)
   end if
 
