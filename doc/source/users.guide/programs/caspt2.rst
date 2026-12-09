@@ -1132,6 +1132,7 @@ Keywords
   treatment will be computed and printed out.
   This output will be used in a subsequent calculation, in conjunction
   with the :kword:`EFFE` keyword.
+  The energies of the other states are not computed; they are stored as zero.
   Multi-state analytic gradients and nonadiabatic couplings (:kword:`GRDT`, :kword:`NAC`) are not available with
   this keyword (with :kword:`NOMUlt` the single-state gradient of the specified root is); in a geometry optimization
   the gradients are then computed numerically.
@@ -1147,6 +1148,8 @@ Keywords
               treatment will be computed and printed out.
               This output will be used in a subsequent calculation, in conjunction
               with the EFFE keyword.
+              The energies of the other states are not computed; they are
+              stored as zero.
               Multi-state analytic gradients and nonadiabatic couplings (GRDT, NAC)
               are not available with this keyword (with NOMUlt the single-state
               gradient of the specified root is); in a geometry optimization the
