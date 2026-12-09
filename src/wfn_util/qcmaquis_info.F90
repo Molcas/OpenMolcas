@@ -91,7 +91,7 @@ subroutine qcmaquis_info_deinit()
   integer(kind=iwp) :: i
 
   if (.not. allocated(qcm_group_names)) return
-  do i=1,size(qcm_group_names)
+  do i=1,size(qcm_group_names,kind=iwp)
     call mma_deallocate(qcm_group_names(i)%states,safe='*')
   end do
   call mma_deallocate(qcm_group_names)

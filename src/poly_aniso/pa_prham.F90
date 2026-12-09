@@ -67,11 +67,11 @@ if (exch >= 0) then
   call mma_allocate(h2,exch,'h2')
   call mma_allocate(h3,exch,'h3')
   call mma_allocate(h4,exch,'h4')
-  mem_local = mem_local+size(htot)*CtoB
-  mem_local = mem_local+size(h1)*CtoB
-  mem_local = mem_local+size(h2)*CtoB
-  mem_local = mem_local+size(h3)*CtoB
-  mem_local = mem_local+size(h4)*CtoB
+  mem_local = mem_local+size(htot,kind=iwp)*CtoB
+  mem_local = mem_local+size(h1,kind=iwp)*CtoB
+  mem_local = mem_local+size(h2,kind=iwp)*CtoB
+  mem_local = mem_local+size(h3,kind=iwp)*CtoB
+  mem_local = mem_local+size(h4,kind=iwp)*CtoB
 end if
 
 !do lp=1,nPair

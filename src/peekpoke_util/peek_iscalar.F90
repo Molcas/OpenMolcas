@@ -75,7 +75,7 @@ end do
 ! Get data from buffer.                                                *
 !----------------------------------------------------------------------*
 if (indx == -1) then
-  if (is_no >= size(is_value)) call SysAbendMsg('Peek_iScalar','Too many fields','Increase nTabIS and recompile')
+  if (is_no >= size(is_value,kind=iwp)) call SysAbendMsg('Peek_iScalar','Too many fields','Increase nTabIS and recompile')
   is_no = is_no+1
   indx = is_no
   call Qpg_iScalar(Label,Found)

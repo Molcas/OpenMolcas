@@ -104,13 +104,13 @@ call mma_allocate(WM4,nM,'WM4')
 call mma_allocate(WM5,nM,'WM5')
 call mma_allocate(WM6,nM,'WM6')
 call mma_allocate(WM7,nM,'WM7')
-mem_local = mem_local+size(WM1)*RtoB
-mem_local = mem_local+size(WM2)*RtoB
-mem_local = mem_local+size(WM3)*RtoB
-mem_local = mem_local+size(WM4)*RtoB
-mem_local = mem_local+size(WM5)*RtoB
-mem_local = mem_local+size(WM6)*RtoB
-mem_local = mem_local+size(WM7)*RtoB
+mem_local = mem_local+size(WM1,kind=iwp)*RtoB
+mem_local = mem_local+size(WM2,kind=iwp)*RtoB
+mem_local = mem_local+size(WM3,kind=iwp)*RtoB
+mem_local = mem_local+size(WM4,kind=iwp)*RtoB
+mem_local = mem_local+size(WM5,kind=iwp)*RtoB
+mem_local = mem_local+size(WM6,kind=iwp)*RtoB
+mem_local = mem_local+size(WM7,kind=iwp)*RtoB
 
 call mma_allocate(ZT1,nT+nTempMagn,'ZT1')
 call mma_allocate(ZT2,nT+nTempMagn,'ZT2')
@@ -119,13 +119,13 @@ call mma_allocate(ZT4,nT+nTempMagn,'ZT4')
 call mma_allocate(ZT5,nT+nTempMagn,'ZT5')
 call mma_allocate(ZT6,nT+nTempMagn,'ZT6')
 call mma_allocate(ZT7,nT+nTempMagn,'ZT7')
-mem_local = mem_local+size(ZT1)*RtoB
-mem_local = mem_local+size(ZT2)*RtoB
-mem_local = mem_local+size(ZT3)*RtoB
-mem_local = mem_local+size(ZT4)*RtoB
-mem_local = mem_local+size(ZT5)*RtoB
-mem_local = mem_local+size(ZT6)*RtoB
-mem_local = mem_local+size(ZT7)*RtoB
+mem_local = mem_local+size(ZT1,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT2,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT3,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT4,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT5,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT6,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT7,kind=iwp)*RtoB
 
 call mma_allocate(MT1,3,nT+nTempMagn,'MT0')
 call mma_allocate(MT2,3,nT+nTempMagn,'MT1')
@@ -134,13 +134,13 @@ call mma_allocate(MT4,3,nT+nTempMagn,'MT4')
 call mma_allocate(MT5,3,nT+nTempMagn,'MT5')
 call mma_allocate(MT6,3,nT+nTempMagn,'MT6')
 call mma_allocate(MT7,3,nT+nTempMagn,'MT7')
-mem_local = mem_local+size(MT1)*RtoB
-mem_local = mem_local+size(MT2)*RtoB
-mem_local = mem_local+size(MT3)*RtoB
-mem_local = mem_local+size(MT4)*RtoB
-mem_local = mem_local+size(MT5)*RtoB
-mem_local = mem_local+size(MT6)*RtoB
-mem_local = mem_local+size(MT7)*RtoB
+mem_local = mem_local+size(MT1,kind=iwp)*RtoB
+mem_local = mem_local+size(MT2,kind=iwp)*RtoB
+mem_local = mem_local+size(MT3,kind=iwp)*RtoB
+mem_local = mem_local+size(MT4,kind=iwp)*RtoB
+mem_local = mem_local+size(MT5,kind=iwp)*RtoB
+mem_local = mem_local+size(MT6,kind=iwp)*RtoB
+mem_local = mem_local+size(MT7,kind=iwp)*RtoB
 
 call mma_allocate(ST1,3,nT+nTempMagn,'ST1')
 call mma_allocate(ST2,3,nT+nTempMagn,'ST2')
@@ -149,22 +149,22 @@ call mma_allocate(ST4,3,nT+nTempMagn,'ST4')
 call mma_allocate(ST5,3,nT+nTempMagn,'ST5')
 call mma_allocate(ST6,3,nT+nTempMagn,'ST6')
 call mma_allocate(ST7,3,nT+nTempMagn,'ST7')
-mem_local = mem_local+size(ST1)*RtoB
-mem_local = mem_local+size(ST2)*RtoB
-mem_local = mem_local+size(ST3)*RtoB
-mem_local = mem_local+size(ST4)*RtoB
-mem_local = mem_local+size(ST5)*RtoB
-mem_local = mem_local+size(ST6)*RtoB
-mem_local = mem_local+size(ST7)*RtoB
+mem_local = mem_local+size(ST1,kind=iwp)*RtoB
+mem_local = mem_local+size(ST2,kind=iwp)*RtoB
+mem_local = mem_local+size(ST3,kind=iwp)*RtoB
+mem_local = mem_local+size(ST4,kind=iwp)*RtoB
+mem_local = mem_local+size(ST5,kind=iwp)*RtoB
+mem_local = mem_local+size(ST6,kind=iwp)*RtoB
+mem_local = mem_local+size(ST7,kind=iwp)*RtoB
 
 call mma_allocate(XTM_MH,nT+nTempMagn,'XTM_MH')
 call mma_allocate(XTM_dMdH,nT+nTempMagn,'XTM_dMdH')
 call mma_allocate(XTtens_MH,3,3,nT+nTempMagn,'XTtens_MH')
 call mma_allocate(XTtens_dMdH,3,3,nT+nTempMagn,'XTtens_dMdH')
-mem_local = mem_local+size(XTM_MH)*RtoB
-mem_local = mem_local+size(XTM_dMdH)*RtoB
-mem_local = mem_local+size(XTtens_MH)*RtoB
-mem_local = mem_local+size(XTtens_dMdH)*RtoB
+mem_local = mem_local+size(XTM_MH,kind=iwp)*RtoB
+mem_local = mem_local+size(XTM_dMdH,kind=iwp)*RtoB
+mem_local = mem_local+size(XTtens_MH,kind=iwp)*RtoB
+mem_local = mem_local+size(XTtens_dMdH,kind=iwp)*RtoB
 #ifdef _DEBUGPRINT_
 write(u6,*) 'XTMG:  memory allocated (local):'
 write(u6,*) 'mem_local=',mem_local

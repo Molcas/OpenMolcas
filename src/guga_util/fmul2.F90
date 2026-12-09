@@ -21,7 +21,7 @@ real(kind=wp), intent(out) :: C(NROW,NCOL)
 integer(kind=iwp) :: J, J1, K
 real(kind=wp) :: CJ(1000), FAC
 
-if (NROW > size(CJ)) then
+if (NROW > size(CJ,kind=iwp)) then
   write(u6,*)
   write(u6,*) ' *** Error in Subroutine FMUL2 ***'
   write(u6,*) ' row dimension exceeds local buffer size'

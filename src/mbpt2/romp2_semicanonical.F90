@@ -56,7 +56,7 @@ do k=1,2
   call mma_allocate(U,nBlock,nBlock,Label='ROMP2 eigenvectors')
   call mma_allocate(W,max(1,3*nBlock),Label='ROMP2 eigensolver work')
   U(:,:) = M(first:last,first:last)
-  call DSYEV_('V','U',nBlock,U,nBlock,eps(first),W,size(W),info)
+  call DSYEV_('V','U',nBlock,U,nBlock,eps(first),W,size(W,kind=iwp),info)
   if (info /= 0) then
     ierr = 1
     call mma_deallocate(U)

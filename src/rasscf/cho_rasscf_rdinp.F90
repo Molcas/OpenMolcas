@@ -192,7 +192,7 @@ outer: do
       !----------------------------------------------------------------*
       ! Control section                                                *
       !----------------------------------------------------------------*
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(u6,'(1X,A,A)') KWord(1:Last),' is not a keyword!'
       write(u6,*) 'CHO_RASSCF_RDINP Error in keyword.'

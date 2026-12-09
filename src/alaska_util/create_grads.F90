@@ -61,7 +61,7 @@ i_nac(:) = 0
 Lu = 20
 call DaName(Lu,trim(FN))
 iAd = 0
-call iDaFile(Lu,1,TOC,size(TOC),iAd)
+call iDaFile(Lu,1,TOC,size(TOC,kind=iwp),iAd)
 TOC(1) = iAd
 iDum(1) = nRoots
 call iDaFile(Lu,1,iDum,1,iAd)
@@ -74,7 +74,7 @@ TOC(4) = iAd
 call iDaFile(Lu,1,i_nac,nCoup,iAd)
 TOC(5) = iAd
 iAd = 0
-call iDaFile(Lu,1,TOC,size(TOC),iAd)
+call iDaFile(Lu,1,TOC,size(TOC,kind=iwp),iAd)
 call DaClos(Lu)
 
 call mma_deallocate(i_grad)

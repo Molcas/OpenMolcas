@@ -95,20 +95,20 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
 
   ! The QCMaquis parameters, as (key, value) lines in the order given
   call AS_Option_Pairs(Options,Keys,Values,Keep_Case=.true.)
-  dmrg_input%nr_qcmaquis_input_lines = 2*size(Keys)
+  dmrg_input%nr_qcmaquis_input_lines = 2*size(Keys,kind=iwp)
   ! QCMaquis' own driver reads these lines (key and value alternating, as
   ! master's RGINput block) from dmrg_input%qcmaquis_input (print_dmrg_info).
   ! QCM_Finalize frees them before qcmaquis_interface_deinit, which would
   ! otherwise deallocate them itself
   call mma_deallocate(dmrg_input%qcmaquis_input,safe='*')
-  call mma_allocate(dmrg_input%qcmaquis_input,2*size(Keys),Label='qcmaquis_input')
-  do i=1,size(Keys)
+  call mma_allocate(dmrg_input%qcmaquis_input,2*size(Keys,kind=iwp),Label='qcmaquis_input')
+  do i=1,size(Keys,kind=iwp)
     dmrg_input%qcmaquis_input(2*i-1) = Keys(i)
     dmrg_input%qcmaquis_input(2*i) = Values(i)
   end do
   Have_Sweeps = .false.
   Have_M = .false.
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     Key = Keys(i)
     call LoCase(Key)
     select case (Key)
@@ -139,7 +139,7 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
   end if
 
   ! States in the average and initial occupations
-  nRoots = size(Problem%Target_State)
+  nRoots = size(Problem%Target_State,kind=iwp)
   call mma_deallocate(this%Target_State,safe='*')
   call mma_allocate(this%Target_State,nRoots,Label='QCM_Target')
   this%Target_State(:) = Problem%Target_State(:)
@@ -152,7 +152,7 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
   call mma_allocate(initial_occ,Problem%nOrb,nRoots,Label='initial_occ')
   initial_occ(:,:) = 0
   if (allocated(Problem%Guess_Occ)) then
-    do j=1,min(nRoots,size(Problem%Guess_Occ,2))
+    do j=1,min(nRoots,size(Problem%Guess_Occ,2,kind=iwp))
       do i=1,Problem%nOrb
         select case (Problem%Guess_Occ(i,j))
           case ('2')
@@ -184,7 +184,7 @@ subroutine QCM_Setup(this,Problem,Options,iRc)
   call mma_deallocate(initial_occ)
 
   ! Pass on the parameters, without comments
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     call remove_comment(Keys(i),'//')
     call remove_comment(Values(i),'//')
     call qcmaquis_interface_set_param(trim(Keys(i)),trim(Values(i)))
@@ -205,7 +205,7 @@ subroutine QCM_Solve(this,Problem,Energy,Info)
 
   ! Delete old checkpoints before the first run, unless asked not to
   if ((.not. this%Has_Run) .and. (.not. this%Keep_Checkpoints)) then
-    do k=1,size(this%Target_State)
+    do k=1,size(this%Target_State,kind=iwp)
       call qcmaquis_interface_delete_chkp(this%Target_State(k))
     end do
   end if
@@ -219,11 +219,11 @@ subroutine QCM_Solve(this,Problem,Energy,Info)
     fiedler_order_str(:) = ' '
     ! if an initial guess is present, use it (required for CI-DEAS)
     if (sum(dmrg_orbital_space%initial_occ) > 0) then
-      call qcmaquis_interface_run_starting_guess(size(this%Target_State),dmrg_warmup%dofiedler,dmrg_warmup%docideas, &
-                                                 fiedler_order_str, &
-                                                 reshape(dmrg_orbital_space%initial_occ,[1,Problem%nOrb*size(this%Target_State)]))
+      call qcmaquis_interface_run_starting_guess(size(this%Target_State,kind=iwp),dmrg_warmup%dofiedler,dmrg_warmup%docideas, &
+                                                 fiedler_order_str,reshape(dmrg_orbital_space%initial_occ, &
+                                                                           [1,Problem%nOrb*size(this%Target_State,kind=iwp)]))
     else
-      call qcmaquis_interface_run_starting_guess(size(this%Target_State),dmrg_warmup%dofiedler,dmrg_warmup%docideas, &
+      call qcmaquis_interface_run_starting_guess(size(this%Target_State,kind=iwp),dmrg_warmup%dofiedler,dmrg_warmup%docideas, &
                                                  fiedler_order_str)
     end if
     if (dmrg_warmup%dofiedler) call qcmaquis_interface_set_param('orbital_order',fiedler_order_str)
@@ -279,10 +279,10 @@ subroutine QCM_State_RDMs(this,iState,D,DS,P,PA)
   real(kind=wp), intent(inout) :: D(:), DS(:), P(:), PA(:)
   integer(kind=iwp) :: n1, n2
   if (.not. allocated(this%d1all)) return
-  n1 = size(this%d1all,1)
+  n1 = size(this%d1all,1,kind=iwp)
   D(1:n1) = this%d1all(:,iState)
   if (allocated(this%d2all)) then
-    n2 = size(this%d2all,1)
+    n2 = size(this%d2all,1,kind=iwp)
     P(1:n2) = this%d2all(:,iState)
   end if
   ! spin density only when it was computed; no antisymmetric 2-RDM
@@ -329,7 +329,7 @@ subroutine QCM_Print_Settings(this,Lu,Problem)
   else
     dmrg_start_guess = 'Random numbers (default)'
   end if
-  call print_dmrg_info(Lu,'(6X,    ',1,dmrg_start_guess,size(Problem%Target_State),Problem%E_Thr)
+  call print_dmrg_info(Lu,'(6X,    ',1,dmrg_start_guess,size(Problem%Target_State,kind=iwp),Problem%E_Thr)
   write(Lu,*)
   unused_var(this)
 end subroutine QCM_Print_Settings
@@ -379,7 +379,7 @@ function QCM_State_File(this,iState) result(Name)
   character(len=256) :: Name
   Name = ''
   if (allocated(dmrg_file%qcmaquis_checkpoint_file)) then
-    if (iState <= size(dmrg_file%qcmaquis_checkpoint_file)) Name = dmrg_file%qcmaquis_checkpoint_file(iState)
+    if (iState <= size(dmrg_file%qcmaquis_checkpoint_file,kind=iwp)) Name = dmrg_file%qcmaquis_checkpoint_file(iState)
   end if
   unused_var(this)
 end function QCM_State_File
@@ -394,7 +394,7 @@ subroutine QCM_Finalize(this,Problem)
   integer(kind=iwp) :: i, j, nRoots
 
   if (Problem%Prepare_PT2) then
-    nRoots = size(Problem%Target_State)
+    nRoots = size(Problem%Target_State,kind=iwp)
     if (Problem%nElec > 3) then ! Ignore 4-RDM if we have <4 electrons
       do i=1,nRoots
         write(u6,'(a)') 'Writing 4-RDM QCMaquis template for state '//str(i)

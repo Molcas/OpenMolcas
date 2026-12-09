@@ -35,7 +35,7 @@ end interface
 
 lin = Strnln(namein)
 nameout = ''
-if (index(namein,'/') /= 0) then
+if (index(namein,'/',kind=iwp) /= 0) then
   ! just in case we process a translated name!
   nameout = namein
   lout = lin

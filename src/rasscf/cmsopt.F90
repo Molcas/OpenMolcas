@@ -79,7 +79,7 @@ call Trnsps(NAC2,lRoots2,Dgorbit,Dgstate)
 call Trnsps(NAC2,lRoots2,GDorbit,GDstate)
 
 ! Load initial rotation matrix
-call InitRotMat(RotMat,lRoots,trim(CMSStartMat),len_trim(CMSStartMat))
+call InitRotMat(RotMat,lRoots,trim(CMSStartMat),len_trim(CMSStartMat,kind=iwp))
 
 ! Print header of CMS iterations
 call CMSHeader(trim(CMSStartMat))

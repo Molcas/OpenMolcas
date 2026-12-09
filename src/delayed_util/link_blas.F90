@@ -62,14 +62,14 @@ subroutine lb_initialize(lib,prlev)
   !*************************************************
   call split_string(lib,libs)
 
-  allocate(handles(size(libs)))
+  allocate(handles(size(libs,kind=iwp)))
   handles(:) = c_null_ptr
 
   loaded = .false.
   if (try_load) then
-    do i=1,size(libs)
+    do i=1,size(libs,kind=iwp)
       libname = libs(i)
-      if (len_trim(libs(i)) > 0) then
+      if (len_trim(libs(i),kind=iwp) > 0) then
         handles(i) = dlopen(trim(libname)//c_null_char,int(ior(rtld_global,rtld_lazy),kind=c_int))
         loaded = (loaded .or. c_associated(handles(i)))
         if (prlev > 0) then
@@ -112,7 +112,7 @@ subroutine lb_close()
   integer(kind=iwp) :: i, rc
 
   if (allocated(handles)) then
-    do i=1,size(handles)
+    do i=1,size(handles,kind=iwp)
       if (c_associated(handles(i))) then
         rc = dlclose(handles(i))
         if (rc /= 0) write(u6,*) c_f_string(dlerror())
@@ -132,13 +132,13 @@ subroutine split_string(string,array)
   integer(kind=iwp) :: i, lim, n, offset
 
   n = 1
-  do i=1,len(string)
+  do i=1,len(string,kind=iwp)
     if (string(i:i) == ':') n = n+1
   end do
   allocate(array(n))
   offset = 0
   do i=1,n-1
-    lim = offset+index(string(offset+1:),':')
+    lim = offset+index(string(offset+1:),':',kind=iwp)
     array(i) = string(offset+1:lim-1)
     offset = lim
   end do
@@ -160,7 +160,7 @@ function link_func(funname)
   !****************************************************
   success = .false.
   link_func = c_null_funptr
-  do i=1,size(handles)
+  do i=1,size(handles,kind=iwp)
     link_func = dlsym(handles(i),trim(funname)//'_'//c_null_char)
     if (c_associated(link_func)) then
       success = .true.

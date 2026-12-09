@@ -319,7 +319,7 @@ if (.not. Skip) then
       mOff = mOff+nSsh(iSym)
     end do
     ortho = .false.
-    call get_Saa(nSym,nBas,nSsh,SQ,size(SQ),XMO(:,1),nCMO,Saa,size(Saa))
+    call get_Saa(nSym,nBas,nSsh,SQ,size(SQ,kind=iwp),XMO(:,1),nCMO,Saa,size(Saa,kind=iwp))
 
     call get_Vir_select(irc,XMO(:,2),XMO(:,1),OrbE(:,2),SQ,bName,NamAct,D_vir,nSym,nActa,nSsh,nBas,ortho,ns_V)
     if (irc /= 0) return

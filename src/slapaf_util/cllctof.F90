@@ -44,7 +44,7 @@ character(len=LenIn+1) :: Label
 character(len=LenIn) :: AtName
 character(len=3) :: Oper
 
-nAtom = size(Coor,2)
+nAtom = size(Coor,2,kind=iwp)
 
 ldB = .false.
 lWrite = .true.
@@ -61,16 +61,16 @@ nCent = nCntr+mCntr
 do ixyz=1,nCent
   call NxtWrd(Strng,iFrst,iEnd)
   Label = Strng(iFrst:iEnd)
-  nPar1 = index(Label,'(')
-  nPar2 = index(Label,')')
+  nPar1 = index(Label,'(',kind=iwp)
+  nPar2 = index(Label,')',kind=iwp)
   iPhase = 0
   if ((nPar1 /= 0) .and. (nPar2 /= 0)) then
     AtName = Label(1:nPar1-1)
     Oper = Label(nPar1+1:nPar2-1)
     call UpCase(Oper)
-    if (index(Oper,'X') /= 0) iPhase = ieor(iPhase,1)
-    if (index(Oper,'Y') /= 0) iPhase = ieor(iPhase,2)
-    if (index(Oper,'Z') /= 0) iPhase = ieor(iPhase,4)
+    if (index(Oper,'X',kind=iwp) /= 0) iPhase = ieor(iPhase,1)
+    if (index(Oper,'Y',kind=iwp) /= 0) iPhase = ieor(iPhase,2)
+    if (index(Oper,'Z',kind=iwp) /= 0) iPhase = ieor(iPhase,4)
 
     ! Check if operator belong to the current point group
 

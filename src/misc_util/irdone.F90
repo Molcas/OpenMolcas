@@ -105,7 +105,7 @@ end if
 Label = InLab
 call UpCase(Label)
 TmpLab = Label
-iLen = len(TmpLab)/ItoB
+iLen = len(TmpLab,kind=iwp)/ItoB
 !----------------------------------------------------------------------*
 ! Print debugging information                                          *
 !----------------------------------------------------------------------*

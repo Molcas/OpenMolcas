@@ -180,7 +180,7 @@ if (.not. HF_Force) then
   ! Check finite field operators...
   nextfld = 0
   do
-    call GetNextFfield(nextfld,fldname,nOrdOpf,ncmp,force,size(force))
+    call GetNextFfield(nextfld,fldname,nOrdOpf,ncmp,force,size(force,kind=iwp))
     if (nextfld == 0) exit
     if (nOrdOpf == 0) then
       if (fldname(1:2) /= 'OV') then

@@ -92,12 +92,12 @@ if (item /= -1) then
     !call Abend()
     Toc(item)%Lab = 'Empty'
     Toc(item)%Ptr = NulPtr
-    Toc(item)%Len = 0
+    Toc(item)%Length = 0
     Toc(item)%Typ = TypUnk
     item = -1
   else
     DataAdr = Toc(item)%Ptr
-    NewLen = Toc(item)%Len
+    NewLen = Toc(item)%Length
   end if
   RunHdr%Items = RunHdr%Items-1
 end if
@@ -121,7 +121,7 @@ end if
 RunHdr%Items = RunHdr%Items+1
 Toc(item)%Lab = Label
 Toc(item)%Ptr = DataAdr
-Toc(item)%Len = nData
+Toc(item)%Length = nData
 Toc(item)%MaxLen = max(NewLen,nData)
 Toc(item)%Typ = RecTyp
 

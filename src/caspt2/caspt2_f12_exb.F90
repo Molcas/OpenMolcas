@@ -120,7 +120,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     write(u6,*) 'CASPT2_F12_ExactB: no coupling between states with NO truncation'
     call Abend()
   end if
-  if (nAs > size(Lev)) then
+  if (nAs > size(Lev,kind=iwp)) then
     write(u6,*) 'CASPT2_F12_ExactB: too many active orbitals'
     call Abend()
   end if
@@ -153,7 +153,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
   CI(:) = Zero
   CIb(:) = Zero
   ! CI = ket |J>, CIb = bra |I> (in the orbitals of J, as in HEFVAL)
-  call F12_Read_CI_Pair(IState,JState,size(CI),CIb,CI)
+  call F12_Read_CI_Pair(IState,JState,size(CI,kind=iwp),CIb,CI)
   ! (also for ISCF /= 0, where nothing is read and CI was set above)
   if (Diag) CIb(:) = CI(:)
   call MKTG3(CI_Lib_Space(1)%STSym,CI_Lib_Space(1)%STSym,CIb,CI,Ov(0),A1(:,:,0),A2(:,:,:,:,0),nTG3,A3(:,0))
@@ -221,7 +221,8 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
   end do
   call Sparse3(.false.,I3,V3)
   call Sparse3(.true.,I3F,V3F)
-  if (Diag) write(u6,'(4x,a,2i12,a,i14)') 'F12 exact B: non-zero 3-RDM table entries (E, E F) :',size(V3),size(V3F),' of',nI**6
+  if (Diag) write(u6,'(4x,a,2i12,a,i14)') 'F12 exact B: non-zero 3-RDM table entries (E, E F) :',size(V3,kind=iwp), &
+                                          size(V3F,kind=iwp),' of',nI**6
   ! I /= J: plain tables <J|..|I> (second half of DS), RDMs of the bra state I
   if (.not. Diag) then
     call mma_allocate(P1x,nI,nI,label='P1x')
@@ -388,8 +389,8 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     UT(:,:) = transpose(MSt%U)
     call Rot_Ops(TAm)
     call Rot_Ops(Um)
-    call Rot_Index(sA,size(sA,1),nI,1,nI,UT)
-    call Rot_Index(sB,size(sB,1),nI,1,nI,UT)
+    call Rot_Index(sA,size(sA,1,kind=iwp),nI,1,nI,UT)
+    call Rot_Index(sB,size(sB,1,kind=iwp),nI,1,nI,UT)
     call mma_deallocate(UT)
   end if
   ! Gamma^{ab}_{mp} = P2(a,m,b,p) - d_mb P1(a,p) in the CASPT2 orbitals
@@ -494,7 +495,8 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     real(kind=wp), intent(in) :: Aa(:,:), Bb(:,:)
     real(kind=wp) :: Cc(size(Aa,1),size(Bb,2))
     character, intent(in) :: ta, tb
-    call dgemm_(ta,tb,size(Aa,1),size(Bb,2),size(Aa,2),One,Aa,size(Aa,1),Bb,size(Bb,1),Zero,Cc,size(Aa,1))
+    call dgemm_(ta,tb,size(Aa,1,kind=iwp),size(Bb,2,kind=iwp),size(Aa,2,kind=iwp),One,Aa,size(Aa,1,kind=iwp),Bb, &
+                size(Bb,1,kind=iwp),Zero,Cc,size(Aa,1,kind=iwp))
   end function matmul_
 
   ! Gm(a,b,c,d) = <E^{ab}_{cd}> = X2(a,c,b,d) - d_cb X1(a,d)
@@ -555,7 +557,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     real(kind=wp), allocatable :: Sb(:,:), Vr(:,:), Zr(:,:)
     E1 = Zero
 !$omp parallel do default(shared) private(nn,aa,mm,bb,pp,xx,qq) reduction(+:E1) schedule(static)
-    do nn=1,size(V3y)
+    do nn=1,size(V3y,kind=iwp)
       ! P3(a,m,b,p,x,q)
       aa = I3y(1,nn)
       mm = I3y(2,nn)
@@ -592,7 +594,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     call mma_deallocate(Vr)
     ! - sum U(A,m,a,b) s(A,p) Gamma(a,b,m,p): Zr((m,a,b),p) = U^T s
     call mma_allocate(Zr,nI**3,nI,label='Zr')
-    call dgemm_('T','N',nI**3,nI,nA,One,Um,max(nA,1),sx,size(sx,1),Zero,Zr,nI**3)
+    call dgemm_('T','N',nI**3,nI,nA,One,Um,max(nA,1),sx,size(sx,1,kind=iwp),Zero,Zr,nI**3)
     do pp=1,nI
       do bb=1,nI
         do aa=1,nI
@@ -636,7 +638,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
   subroutine Rot_Ops(Op)
     real(kind=wp), intent(inout) :: Op(:,:)
     integer(kind=iwp) :: n1
-    n1 = size(Op,1)
+    n1 = size(Op,1,kind=iwp)
     call Rot_Index(Op,n1,nI,nI*nI,nI,UT)
     call Rot_Index(Op,n1*nI,nI,nI,nI,UT)
     call Rot_Index(Op,n1*nI*nI,nI,1,nI,UT)
@@ -662,7 +664,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     integer(kind=iwp), intent(in) :: kk
     real(kind=wp), intent(in) :: fac
     integer(kind=iwp) :: jc, l, n1, n3
-    n1 = size(TAm,1)*nI**(kk-1)
+    n1 = size(TAm,1,kind=iwp)*nI**(kk-1)
     n3 = nI**(3-kk)
     do l=0,n3-1
       ! first column of block l
@@ -688,7 +690,7 @@ subroutine CASPT2_F12_ExactB(MSt,IState,JState,EF)
     real(kind=wp) :: E1
     E1 = Zero
 !$omp parallel do default(shared) private(k,ir,ic) reduction(+:E1) schedule(static)
-    do k=1,size(Vx)
+    do k=1,size(Vx,kind=iwp)
       ! i1=q', i2=x', i3=p, i4=q, i5=x, i6=q''
       ir = Ix(2,k)+nI*(Ix(3,k)-1+nI*(Ix(1,k)-1))
       ic = Ix(5,k)+nI*(Ix(4,k)-1+nI*(Ix(6,k)-1))
@@ -932,7 +934,7 @@ end function GamF
 function GamS(is,k,c,a) result(G)
   real(kind=wp) :: G
   integer(kind=iwp), intent(in) :: is, k, c(4), a(4)
-  G = F12_Wick_RDM(k,c,a,nCo,nAs,size(A3,1),Ov(is),A1(:,:,is),A2(:,:,:,:,is),A3(:,is))
+  G = F12_Wick_RDM(k,c,a,nCo,nAs,size(A3,1,kind=iwp),Ov(is),A1(:,:,is),A2(:,:,:,:,is),A3(:,is))
 end function GamS
 
 ! spin-free RDM element <0|E^{c1..ck}_{a1..ak}|X> (k <= 3 with active

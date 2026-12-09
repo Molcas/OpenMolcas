@@ -84,7 +84,7 @@ subroutine print_mspdft_vectors(si_pdft,nroots)
   write(u6,'(6X,A)') 'Intermediate-state Basis'
   write(mspdftfmt,'(A4,I5,A9)') '(6X,',nroots,'(A10,5X))'
   write(u6,mspdftfmt) ((VecStat(root)),root=1,nroots)
-  call RecPrt(' ','(7X,10(F9.6,6X))',si_pdft,size(si_pdft,1),size(si_pdft,2))
+  call RecPrt(' ','(7X,10(F9.6,6X))',si_pdft,size(si_pdft,1,kind=iwp),size(si_pdft,2,kind=iwp))
   write(u6,*)
 
   call f_inquire('ROT_VEC',refbas)

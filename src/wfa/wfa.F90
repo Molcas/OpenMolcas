@@ -36,7 +36,7 @@ call SpoolInp(iLU)
 do while (Line(1:4) /= 'END')
   Line = Get_ln(iLU)
 
-  ien = ist+len(trim(Line))
+  ien = ist+len(trim(Line),kind=iwp)
   Inp(ist:ien) = trim(Line)
   ist = ien+1
 

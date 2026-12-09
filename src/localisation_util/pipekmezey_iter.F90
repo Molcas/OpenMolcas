@@ -24,8 +24,8 @@ subroutine PipekMezey_Iter(Functional,CMO,PA,nBasis,nOrb2Loc,Converged)
 
 use Index_Functions, only: nTri_Elem
 use Localisation_globals, only: AnalyseLoc, bias, BName, ChargeType, Debug, Debug, DispList, FuncList, GEKThr_Grad, GEKThr_Kappa, &
-                                getIMmldn, GradList, inpOptMeth, kappa_cnt, MoldMod, nAtoms, nBas_per_Atom, nBas_Start, nMxIter, &
-                                OptMeth, Ovlp, Ovlp_sqrt, posel, ThrGrad, Thrs, xkappa_cnt
+                                getIMmldn, GradList, iHist, inpOptMeth, kappa_cnt, MoldMod, nAtoms, nBas_per_Atom, nBas_Start, &
+                                nMxIter, nWindowGEK, OptMeth, Ovlp, Ovlp_sqrt, posel, ThrGrad, Thrs, xkappa_cnt
 use BLAS_wrappers, only: dgemm_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Pi
@@ -36,13 +36,13 @@ integer(kind=iwp), intent(in) :: nBasis, nOrb2Loc
 real(kind=wp), intent(out) :: Functional, PA(nOrb2Loc,nOrb2Loc,nAtoms)
 real(kind=wp), intent(inout) :: CMO(nBasis,nOrb2Loc)
 logical(kind=iwp), intent(out) :: Converged
-integer(kind=iwp) :: fsdim, IterGEK, large_elements, lSCR, maxel, nDIIS, nIter, npos
+integer(kind=iwp) :: fsdim, IterGEK, large_elements, lSCR, maxel, nDIIS, nIter, npos, nSaddleJS
 #ifdef _JSINSP_
 integer(kind=iwp) :: kl
 #endif
 real(kind=wp) :: a, alpha, b, best_eta, C1, C2, DD, Delta, dqdq, eta1, eta2, FirstFunctional, GradNorm, largest, OldFunctional, &
-                 P_eta0, P_eta1, P_eta2, PctSkp, scalingfac, StepNorm, Thr, TimC, TimW, W1, W2
-logical(kind=iwp) :: GEKRange, linesearch, ResetGEK, switched
+                 P_eta0, P_eta1, P_eta2, PctSkp, scalingfac, StepNorm, Thr, TimC, TimW, TrNR, W1, W2
+logical(kind=iwp) :: EscapeJS, ForceJS, GEKRange, linesearch, PrevNR, ResetGEK, switched
 character(len=6) :: UpMeth
 real(kind=wp), allocatable :: CMO_Ref(:,:), Disp(:), Gradient(:), hdiagvec(:), kappa(:,:), Ovlp_aux(:,:), PACol(:,:), &
                               rotated_CMO(:,:), SCR(:), SearchDir(:), Umat(:,:)
@@ -52,6 +52,7 @@ real(kind=wp), allocatable :: NumGrad(:)
 #if defined(_TESTNUMERICALLY_) || defined(_JSINSP_)
 real(kind=wp), allocatable :: Hessian(:)
 #endif
+integer(kind=iwp), parameter :: MaxSaddleJS = 10
 logical(kind=iwp), parameter :: debug_lowd = .false., modHess = .true., trafoPA = .false.
 
 call CWTime(C1,W1)
@@ -118,11 +119,12 @@ call mma_Allocate(Hdiagvec,fsdim,Label='Hdiagvec')
 call mma_Allocate(kappa,nOrb2Loc,nOrb2Loc,Label='kappa')
 call mma_Allocate(Gradient,fsdim,Label='Gradient')
 call mma_Allocate(posel,fsdim,Label='posel')
-call mma_Allocate(DispList,fsdim,nMxIter,Label='DispList')  ! kappa matrices
+! history of the last nWindowGEK+1 iterations only (see iHist)
+call mma_Allocate(DispList,fsdim,nWindowGEK+1,Label='DispList')  ! kappa matrices
 call mma_allocate(Disp,fsdim,Label='Disp')
 call mma_allocate(SearchDir,fsdim,Label='SearchDir')
-call mma_Allocate(GradList,fsdim,nMxIter,Label='GradList')
-call mma_Allocate(FuncList,nMxIter,Label='FuncList')
+call mma_Allocate(GradList,fsdim,nWindowGEK+1,Label='GradList')
+call mma_Allocate(FuncList,nWindowGEK+1,Label='FuncList')
 call mma_Allocate(kappa_cnt,nOrb2Loc,nOrb2Loc,Label='kappa_cnt') != kappa^cnt
 call mma_Allocate(xkappa_cnt,nOrb2Loc,nOrb2Loc,Label='xkappa_cnt') !saves the previous kappa_cnt
 call mma_Allocate(Umat,nOrb2Loc,nOrb2Loc,Label='Umat')
@@ -136,7 +138,8 @@ Gradient(:) = Zero
 GradList(:,:) = Zero
 DispList(:,:) = Zero
 posel(:) = 0
-if ((OptMeth == 1) .or. (OptMeth == 6)) call mma_Allocate(PACol,nOrb2Loc,2,Label='PACol')
+! all methods: NEWT/SGEK also do a Jacobi sweep to leave a saddle point (see the convergence test)
+call mma_Allocate(PACol,nOrb2Loc,2,Label='PACol')
 
 !  case default
 !    write(u6,*) 'ERROR: The chosen opt method is not implemented for localisation'
@@ -195,6 +198,11 @@ GEKRange = .false.
 ResetGEK = .false.
 switched = .false.
 IterGEK = -1
+ForceJS = .false.
+EscapeJS = .false.
+nSaddleJS = 0
+PrevNR = .false.
+TrNR = One
 PctSkp = 0
 Converged = .false.
 
@@ -248,13 +256,52 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
   call GetGrad_PM(nAtoms,nOrb2Loc,PA,GradNorm,Gradient)
   call GetHdiag_PM(nAtoms,nOrb2Loc,PA,Hdiagvec,npos,gradnorm,modHess)
 
+  ! Acceptance test of the NR step: the diagonal-Hessian NR step can fail to increase P far from
+  ! the quadratic region (and then diverge). If the last NR step lowered P, do one Jacobi sweep
+  ! (HYBR, monotone by construction), or halve the scale of the following NR steps (other methods);
+  ! the scale is doubled again, up to one, after each successful NR step.
+  if (PrevNR .and. (nIter > 1)) then
+    if (Functional < OldFunctional) then
+      if (inpOptMeth == 6) then
+        ForceJS = .true.
+      else
+        TrNR = Half*TrNR
+      end if
+    else
+      TrNR = min(One,Two*TrNR)
+    end if
+  end if
+  PrevNR = .false.
+
+  ! a forced Jacobi sweep (saddle escape, or failed NR step in HYBR) can not end the optimisation
+  EscapeJS = ForceJS
+
   if (inpOptMeth == 6) then
-    if ((npos /= 0) .and. (.not. switched)) then
+    if (ForceJS) then
+      ! the Jacobi rotation is not recorded in the S-GEK history: restart the S-GEK window
+      OptMeth = 1
+      ForceJS = .false.
+      GEKRange = .false.
+      ResetGEK = .false.
+      IterGEK = 0
+      nDIIS = 0
+    else if ((npos /= 0) .and. (.not. switched)) then
       ! request to start with one Jacobi Sweep, then switch to NR (6) or GEK (7)
       OptMeth = 1
     else
       OptMeth = 5
       switched = .true.
+    end if
+  else if (inpOptMeth /= 1) then
+    OptMeth = inpOptMeth
+    if (ForceJS) then
+      ! one Jacobi sweep to leave a saddle point; it is not recorded in the S-GEK history: restart the window
+      OptMeth = 1
+      ForceJS = .false.
+      GEKRange = .false.
+      ResetGEK = .false.
+      IterGEK = 0
+      nDIIS = 0
     end if
   end if
 
@@ -276,8 +323,9 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       ! EVALUATE FUNCTIONAL, GRADIENT, HESSIAN DIAGONAL AT CURRENT POINT
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-      FuncList(nIter) = -Functional ! y_i
-      GradList(:,nIter) = -Gradient(:) ! g_i
+      FuncList(iHist(nIter)) = -Functional ! y_i
+      GradList(:,iHist(nIter)) = -Gradient(:) ! g_i
+      DispList(:,iHist(nIter)) = Zero
 
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
       ! GRADIENT ASCENT STEP
@@ -340,7 +388,7 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
           UpMeth = 'NR   0'
         end if
 
-        Disp(:) = best_eta*SearchDir(:)
+        Disp(:) = TrNR*best_eta*SearchDir(:)
       end if
 
       ! keep norm of kappa matrix below pi/4
@@ -400,7 +448,8 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       call RecPrt('Unitary Mat','(10F18.9)',Umat,norb2loc,norb2loc)
 #     endif
 
-      DispList(:,nIter) = Disp(:) ! q_i
+      DispList(:,iHist(nIter)) = Disp(:) ! q_i
+      PrevNR = (UpMeth(1:2) == 'NR')
       CMO(:,:) = rotated_CMO(:,:)
       Stepnorm = sqrt(dot_product(Disp,Disp))
   end select ! 2x2 or NxN rotations
@@ -426,7 +475,16 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       call Abend()
   end select
 
-  Converged = (GradNorm <= ThrGrad) .and. (abs(Delta) <= Thrs)
+  ! (GradNorm and Delta refer to the point before this iteration's step: never stop on a saddle-escape sweep)
+  Converged = (GradNorm <= ThrGrad) .and. (abs(Delta) <= Thrs) .and. (.not. EscapeJS)
+  ! A stationary point with positive Hessian diagonal elements is not a maximum but a saddle point, typically
+  ! reached from symmetric start orbitals. Each positive element belongs to one orbital pair, along which a
+  ! Jacobi rotation increases P exactly: do one sweep and continue (at most MaxSaddleJS times).
+  if (Converged .and. (npos > 0) .and. (OptMeth /= 1) .and. (nSaddleJS < MaxSaddleJS)) then
+    Converged = .false.
+    ForceJS = .true.
+    nSaddleJS = nSaddleJS+1
+  end if
 
 end do !Iterations
 
@@ -470,7 +528,7 @@ call Add_Info('LOC_ITER',[real(nIter,kind=wp)],1,8)
 
 ! deallocations
 ! -------------
-call mma_Deallocate(PACol,safe='*')
+call mma_Deallocate(PACol)
 call mma_Deallocate(Hdiagvec)
 !select case (InpOptMeth)
 !  case (2,3,4,5,6)

@@ -67,7 +67,7 @@ irc = 0
 ChkDecoMP2 = .true.
 #endif
 
-if (len(CD_Type) < 1) then ! input error
+if (len(CD_Type,kind=iwp) < 1) then ! input error
   iOption = 0
   Option = 'Unknown !?!?!'
 else

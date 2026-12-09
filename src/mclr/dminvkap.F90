@@ -33,7 +33,6 @@ use Orbital_Spaces, only: nAsh, nIsh, nSym
 use CI_Input, only: nRs1, nRs2, nRs3
 use MCLR_RAS, only: Orb_RAS1, Orb_RAS2, Orb_RAS3, Orb_Type
 use input_mclr, only: kprint, nOrb
-use dmrginfo, only: DoDMRG, LRRAS2, RGRAS2
 use BLAS_wrappers, only: ddot_
 use LAPACK_wrappers, only: dgetrs_
 use Definitions, only: wp, iwp, u6
@@ -53,11 +52,6 @@ logical(kind=iwp) :: lPrint
 lprint = btest(kprint,0)
 ip1 = 1
 ipi = 1
-
-if (doDMRG) then  ! yma
-  nash(:) = RGras2(:)
-  nrs2(:) = RGras2(:)
-end if
 
 call Uncompress2(rIn,rtemp,isym)
 !                                                                      *
@@ -132,7 +126,6 @@ end do
 !                                                                      *
 call Compress2(rtemp,rOut,isym)
 
-if (doDMRG) nash(:) = LRras2(:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *

@@ -204,7 +204,7 @@ end if
 if (Cho_1Center) then
   if (.not. allocated(iAtomShl)) then
     call mma_allocate(iAtomShl,nShell,Label='iAtomShl')
-    call Cho_SetAtomShl(irc,iAtomShl,size(iAtomShl))
+    call Cho_SetAtomShl(irc,iAtomShl,size(iAtomShl,kind=iwp))
     if (irc /= 0) then
       write(LuPri,'(A,A,I8)') SecNam,': Cho_SetAtomShl returned code',irc
       irc = 1
@@ -283,12 +283,12 @@ call Cho_PrtMaxMem(SecNam//': After re-init')
 ! Get Z vectors in core
 if (iPrint >= Inf_Timing) call CWTime(tC0,tW0)
 call mma_allocate(NVT,nSym,Label='NVT')
-call Cho_X_GetTotV(NVT,size(NVT))
-call Cho_ZMem(irc,l_Z,NVT,size(NVT),iPrint >= Inf_Timing,.true.)
+call Cho_X_GetTotV(NVT,size(NVT,kind=iwp))
+call Cho_ZMem(irc,l_Z,NVT,size(NVT,kind=iwp),iPrint >= Inf_Timing,.true.)
 if (irc /= 0) then
   write(LuPri,'(A,A,I6)') SecNam,': Cho_ZMem returned code',irc
   if (irc == 999) then
-    if (iPrint < Inf_Timing) call Cho_ZMem(irc,l_Z,NVT,size(NVT),.true.,.false.)
+    if (iPrint < Inf_Timing) call Cho_ZMem(irc,l_Z,NVT,size(NVT,kind=iwp),.true.,.false.)
     call mma_maxDBLE(l_Z)
     call Cho_Word2Byte(l_Z,8,Byte,Unt)
     write(LuPri,'(A,I12,A,F7.3,1X,A,A)') 'Largest available memory block:',l_Z,' words (',Byte,Unt,')'
@@ -352,7 +352,8 @@ do iSym=1,nSym
     end do
   end do
 end do
-call Cho_GetZ(irc,NVT,size(NVT),nBlock,size(nBlock),nVBlock,nB_Max,nSym,iV1Block,nB_Max,nSym,ZBlock,nnBlock,nSym,Z,l_Z)
+call Cho_GetZ(irc,NVT,size(NVT,kind=iwp),nBlock,size(nBlock,kind=iwp),nVBlock,nB_Max,nSym,iV1Block,nB_Max,nSym,ZBlock,nnBlock, &
+              nSym,Z,l_Z)
 if (irc /= 0) then
   write(LuPri,*) SecNam,': Cho_GetZ returned code ',irc
   irc = 1
@@ -372,7 +373,8 @@ call Cho_PrtMaxMem(SecNam//': After GetZ')
 ! vectors and integrals.
 if (iPrint >= Inf_Timing) call CWTime(tC0,tW0)
 Free_Z = .true.
-call Cho_X_CompVec(irc,NVT,size(NVT),nBlock,size(nBlock),nVBlock,nB_Max,nSym,iV1Block,nB_Max,nSym,ZBlock,nnBlock,nSym,Z,l_Z,Free_Z)
+call Cho_X_CompVec(irc,NVT,size(NVT,kind=iwp),nBlock,size(nBlock,kind=iwp),nVBlock,nB_Max,nSym,iV1Block,nB_Max,nSym,ZBlock, &
+                   nnBlock,nSym,Z,l_Z,Free_Z)
 if (Free_Z) call mma_deallocate(Z)
 if (irc /= 0) then
   write(LuPri,*) SecNam,': Cho_X_CompVec returned code ',irc
@@ -382,7 +384,7 @@ if (irc /= 0) then
   return
 end if
 ! Write restart files
-call Cho_PTS_WrRst(irc,NVT,size(NVT))
+call Cho_PTS_WrRst(irc,NVT,size(NVT,kind=iwp))
 if (irc /= 0) then
   write(LuPri,*) SecNam,': Cho_PTS_WrRst returned code ',irc
   irc = 1
@@ -458,7 +460,7 @@ if (iPrint >= Inf_Timing) then
   call XFlush(LuPri)
 end if
 call mma_deallocate(Idle,safe='*')
-call Cho_PTS_Final(NVT,size(NVT))
+call Cho_PTS_Final(NVT,size(NVT,kind=iwp))
 if (iPrint >= Inf_Timing) then
   call CWTime(TimSec(2,iSec),TimSec(4,iSec))
   call Cho_PrtTim('Cholesky finalization',TimSec(2,iSec),TimSec(1,iSec),TimSec(4,iSec),TimSec(3,iSec),1)

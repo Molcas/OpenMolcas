@@ -227,7 +227,7 @@ if (.not. DFONLY) then
     ! -------------------------------------------
 
     IDKEY = 0
-    call CHO_MCA_GETKEY(LUNIT,OPTION,len(OPTION),NOPTION,IDKEY,LUPRI)
+    call CHO_MCA_GETKEY(LUNIT,OPTION,len(OPTION,kind=iwp),NOPTION,IDKEY,LUPRI)
 
     if ((IDKEY >= 1) .and. (IDKEY <= NOPTION)) then  ! key found
 

@@ -72,8 +72,8 @@ real(kind=wp), allocatable :: QC(:,:,:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nQQ = size(qInt,1)
-nsAtom = size(Degen,2)
+nQQ = size(qInt,1,kind=iwp)
+nsAtom = size(Degen,2,kind=iwp)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
@@ -337,10 +337,10 @@ else
 
   Energy_L(:) = Energy(1:kIter)
 
-  if (nQQ+nLambda > size(Lbl)) then
+  if (nQQ+nLambda > size(Lbl,kind=iwp)) then
     call mma_allocate(Lbl_tmp,nQQ+nLambda,Label='Lbl_tmp')
     Lbl_tmp(:) = ''
-    Lbl_tmp(1:size(Lbl)) = Lbl(:)
+    Lbl_tmp(1:size(Lbl,kind=iwp)) = Lbl(:)
     call mma_deallocate(Lbl)
     call mma_allocate(Lbl,nQQ+nLambda,Label='Lbl')
     Lbl(:) = Lbl_tmp(:)

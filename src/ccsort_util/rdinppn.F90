@@ -127,7 +127,7 @@ end do
 Command = Line(1:4)
 call UpCase(Command)
 jCmd = 0
-do iCmd=1,size(Cmd)
+do iCmd=1,size(Cmd,kind=iwp)
   if (Command == Cmd(iCmd)) jCmd = iCmd
 end do
 if (jCmd == 0) call Error(2)
@@ -142,7 +142,7 @@ do
         call UpCase(Command)
         if (Command(1:1) == '*') cycle
         jCmd = 0
-        do iCmd=1,size(Cmd)
+        do iCmd=1,size(Cmd,kind=iwp)
           if (Command == Cmd(iCmd)) jCmd = iCmd
         end do
         if (jCmd /= 0) exit

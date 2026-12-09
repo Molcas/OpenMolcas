@@ -167,8 +167,8 @@ subroutine SetPos(Map,L_Full,k,jRab,iSyma,iShpR,iBlk,i,j)
   integer(kind=iwp), intent(in) :: k, jRab, iSyma, iShpR, iBlk, i, j
   integer(kind=iwp) :: n1, nJ
 
-  n1 = size(L_Full%SPB(iSyma,iShpR,iBlk)%A3,1)
-  nJ = size(L_Full%SPB(iSyma,iShpR,iBlk)%A3,2)
+  n1 = size(L_Full%SPB(iSyma,iShpR,iBlk)%A3,1,kind=iwp)
+  nJ = size(L_Full%SPB(iSyma,iShpR,iBlk)%A3,2,kind=iwp)
   Map%mPos(k,jRab) = L_Full%SPB(iSyma,iShpR,iBlk)%iOff+(i-1)+n1*nJ*(j-1)
   Map%mStr(k,jRab) = n1
 
@@ -214,11 +214,11 @@ subroutine LK_GetShFull(Map,Lrs,JNUM,L_Full,SvShp,nThr)
   real(kind=wp) :: s, sMax, v
   real(kind=wp), allocatable :: SvM(:,:), SvT(:,:)
 
-  if ((size(Lrs,1) < Map%nR) .or. (size(Lrs,2) < JNUM)) then
-    write(u6,*) 'LK_GetShFull: Lrs is ',size(Lrs,1),' x ',size(Lrs,2),', needs ',Map%nR,' x ',JNUM
+  if ((size(Lrs,1,kind=iwp) < Map%nR) .or. (size(Lrs,2,kind=iwp) < JNUM)) then
+    write(u6,*) 'LK_GetShFull: Lrs is ',size(Lrs,1,kind=iwp),' x ',size(Lrs,2,kind=iwp),', needs ',Map%nR,' x ',JNUM
     call Abend()
   end if
-  nnShl = size(SvShp,1)
+  nnShl = size(SvShp,1,kind=iwp)
   SvShp(:,:) = Zero
 
   if (Map%ShpRuns) then

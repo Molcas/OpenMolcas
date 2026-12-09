@@ -580,7 +580,7 @@ subroutine MkNRCOUP(SGS,CIS,EXS,TRS)
   end do
 
   EXS%nICOup = 0
-  do INDEO=1,size(EXS%IOCP,1)
+  do INDEO=1,size(EXS%IOCP,1,kind=iwp)
     do MV=1,CIS%nMidV
       do LFTSYM=1,SGS%nSym
         EXS%IOCP(INDEO,LFTSYM,MV) = EXS%nICOup

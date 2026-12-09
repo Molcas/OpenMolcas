@@ -58,7 +58,7 @@ call Get_iArray('nBas',nBas,nSym)
 !----------------------------------------------------------------------*
 nDim = sum(nBas(1:nSym))
 call mma_allocate(BsLbl,mxOrb,label='BsLbl') ! allocate much more than needed, it will be assumed by other programs
-call Get_cArray('Unique Basis Names',BsLbl,len(BsLbl)*nDim)
+call Get_cArray('Unique Basis Names',BsLbl,len(BsLbl,kind=iwp)*nDim)
 BsLbl(nDim+1:) = ''
 !----------------------------------------------------------------------*
 ! Read no. of unique atoms in the system                               *

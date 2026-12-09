@@ -74,7 +74,7 @@ use Symmetry_Info, only: Mul
 use CHOVEC_IO, only: NVLOC_CHOBATCH
 use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cholesky_VectorsD
 use PrintLevel, only: DEBUG, VERBOSE
-use EQSOLV, only: IVECC2
+use EQSOLV, only: HOnDisk, IVECC2
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
 use, intrinsic :: iso_c_binding, only: c_int
@@ -195,16 +195,16 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read kets (Cholesky vectors) in the form L(VX), all symmetries:
 
-    call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Active,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
     KETD(1:nKet) = Zero
 
-    if (HZERO == 'DYALL') call OLagNS_RI2(Active,Active,Active,Active,'N ',size(KET),size(KET),KET,KET,KETD,KETD)
+    if (HZERO == 'DYALL') call OLagNS_RI2(Active,Active,Active,Active,'N ',size(KET,kind=iwp),size(KET,kind=iwp),KET,KET,KETD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read bra (Cholesky vectors) in the form L(TJ): All symmetries
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = Zero
     !                                                                  *
     !*******************************************************************
@@ -212,7 +212,7 @@ do JSYM=1,NSYM
     ! Assemble contributions to TJVX
     ! Loop over the bras and kets, form <A|0>
 
-    call OLagNS_RI2(Inactive,Active,Active,Active,'A ',size(BRA),size(KET),BRA,KET,BRAD,KETD)
+    call OLagNS_RI2(Inactive,Active,Active,Active,'A ',size(BRA,kind=iwp),size(KET,kind=iwp),BRA,KET,BRAD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -220,15 +220,15 @@ do JSYM=1,NSYM
     ! TJVL: Use TJ buffer as if it was VL, form <B|0>
 
     !nKet = nBra
-    call OLagNS_RI2(Inactive,Active,Inactive,Active,'B ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
+    call OLagNS_RI2(Inactive,Active,Inactive,Active,'B ',size(BRA,kind=iwp),size(BRA,kind=iwp),BRA,BRA,BRAD,BRAD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read bra (Cholesky vectors) in the form L(AJ), form <D1|0>
     ! We still have L(VX) vectors in core, at KETS.
 
-    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = Zero
     !                                                                  *
     !*******************************************************************
@@ -236,7 +236,7 @@ do JSYM=1,NSYM
     ! AJVX RHSD1
     ! Loop over the bra and ket vectors.
 
-    call OLagNS_RI2(Inactive,Virtual,Active,Active,'D1',size(BRA),size(KET),BRA,KET,BRAD,KETD)
+    call OLagNS_RI2(Inactive,Virtual,Active,Active,'D1',size(BRA,kind=iwp),size(KET,kind=iwp),BRA,KET,BRAD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -244,14 +244,14 @@ do JSYM=1,NSYM
     ! AJCL: Use AJ buffer still in core as if it was CL, form <H|0>
 
     !nKet = nBra
-    call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
+    call OLagNS_RI2(Inactive,Virtual,Inactive,Virtual,'H ',size(BRA,kind=iwp),size(BRA,kind=iwp),BRA,BRA,BRAD,BRAD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read Bra (Cholesky vectors)= L(AU)
 
-    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
-    call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = Zero
     !                                                                  *
     !*******************************************************************
@@ -259,7 +259,7 @@ do JSYM=1,NSYM
     ! AUVX RHSC
     ! AUVX: Loop over the bras and kets
 
-    call OLagNS_RI2(Active,Virtual,Active,Active,'C ',size(BRA),size(KET),BRA,KET,BRAD,KETD)
+    call OLagNS_RI2(Active,Virtual,Active,Active,'C ',size(BRA,kind=iwp),size(KET,kind=iwp),BRA,KET,BRAD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -267,65 +267,65 @@ do JSYM=1,NSYM
     ! AUCX: Use AU buffer still in core as if it was CX, form <F|0>
 
     !     nKet = nBra
-    call OLagNS_RI2(Active,Virtual,Active,Virtual,'F ',size(BRA),size(BRA),BRA,BRA,BRAD,BRAD)
+    call OLagNS_RI2(Active,Virtual,Active,Virtual,'F ',size(BRA,kind=iwp),size(BRA,kind=iwp),BRA,BRA,BRAD,BRAD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read kets (Cholesky vectors) in the form L(VL), all symmetries:
 
-    call Put_Cholesky_VectorsD(Active,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Get_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Active,Active,JSYM,KETD,size(KETD,kind=iwp),nKet,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
+    call Get_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD,kind=iwp),nKet,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! AUVL RHSD2
     ! Loop over bras and kets, form <D2|0>.
 
-    call OLagNS_RI2(Active,Virtual,Inactive,Active,'D2',size(BRA),size(KET),BRA,KET,BRAD,KETD)
+    call OLagNS_RI2(Active,Virtual,Inactive,Active,'D2',size(BRA,kind=iwp),size(KET,kind=iwp),BRA,KET,BRAD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read kets (Cholesky vectors) in the form L(CL), all symmetries:
 
-    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD,kind=iwp),nKet,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
+    call Get_Cholesky_VectorsD(Inactive,Virtual,JSYM,KETD,size(KETD,kind=iwp),nKet,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! AUCL RHSG
     ! Loop over bras and kets, form  <G|0>
 
-    call OLagNS_RI2(Active,Virtual,Inactive,Virtual,'G ',size(BRA),size(KET),BRA,KET,BRAD,KETD)
+    call OLagNS_RI2(Active,Virtual,Inactive,Virtual,'G ',size(BRA,kind=iwp),size(KET,kind=iwp),BRA,KET,BRAD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read bra vectors AJ
 
-    call Put_Cholesky_VectorsD(Active,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Active,Virtual,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
     BRAD(1:nBra) = KETD(1:nBra)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! Read kets in the form L(VL)
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Get_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
+    call Get_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD,kind=iwp),nKet,IBSTA,IBEND)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! AJVL RHSE
     ! AJVL: Loop over bras and kets. Form <E|0>
 
-    call OLagNS_RI2(Inactive,Virtual,Inactive,Active,'E ',size(BRA),size(KET),BRA,KET,BRAD,KETD)
+    call OLagNS_RI2(Inactive,Virtual,Inactive,Active,'E ',size(BRA,kind=iwp),size(KET,kind=iwp),BRA,KET,BRAD,KETD)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! End of loop over batches, IB
-    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD),nBra,IBSTA,IBEND)
-    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD),nKet,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Virtual,JSYM,BRAD,size(BRAD,kind=iwp),nBra,IBSTA,IBEND)
+    call Put_Cholesky_VectorsD(Inactive,Active,JSYM,KETD,size(KETD,kind=iwp),nKet,IBSTA,IBEND)
     !! Construct A_PT2
     NVI = NV
     JOFFCV = 1
@@ -1411,7 +1411,7 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   real(kind=wp), intent(inout) :: Cho_BraD(NA,NJ,NCHO), Cho_KetD(NC,NL,NCHO)
   integer(kind=iwp) :: IA, IASTA, IC, ICSTA, IJ, IJSTA, IL, ILSTA, iPass, IWM0, IWP0, nPass
   real(kind=wp) :: SCLM, SCLM1, SCLP, SCLP1
-  logical(kind=iwp) :: DoM, DoP, Sym_AJCL
+  logical(kind=iwp) :: DoM, DoP, Sym_AJCL, ViewM, ViewP
 
   ISYJ = ISYI
   ISYL = ISYK
@@ -1438,7 +1438,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
   ! Both are scattered into the same AJCL block, which is contracted once if they fit in memory, otherwise one after the other.
 
   nPass = 1
-  if (NWHM > 0) then
+  !! (with case H held in memory, HDIRect in serial runs, the amplitudes are read in place: nothing to fit)
+  if ((NWHM > 0) .and. (.not. T_Held())) then
     if (.not. T_Fits(NASP,NISP,NASM,NISM)) nPass = 2
   end if
 
@@ -1460,20 +1461,22 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
     nINP = nINDEP(iSym,iCase)
     nASP = nASup(iSym,iCase)
     DoP = .false.
+    ViewP = .false.
     if ((nINP /= 0) .and. ((nPass == 1) .or. (iPass == 1))) then
       nISP = nISup(iSym,iCase)
       DoP = nINP*nISP /= 0
-      if (DoP) call Read_T(nASP,nISP,ipTP,iCase,iSym,iVecC2)
+      if (DoP) call Get_T_H(nASP,nISP,ipTP,iCase,iSym,iVecC2,ViewP)
     end if
 
     ICASE = 13
     nINM = nINDEP(iSym,iCase)
     nASM = nASup(iSym,iCase)
     DoM = .false.
+    ViewM = .false.
     if ((nINM /= 0) .and. ((nPass == 1) .or. (iPass == 2))) then
       nISM = nISup(iSym,iCase)
       DoM = nINM*nISM /= 0
-      if (DoM) call Read_T(nASM,nISM,ipTM,iCase,iSym,iVecC2)
+      if (DoM) call Get_T_H(nASM,nISM,ipTM,iCase,iSym,iVecC2,ViewM)
     end if
 
     !! With ISYJ = ISYL the two contractions are (T+T^t)*L: scatter the symmetrized amplitude and contract once
@@ -1639,8 +1642,8 @@ subroutine OLagNS_RI_H(ISYI,ISYK,NA,NJ,NC,NL,AJCL,NAJCL,Cho_Bra,Cho_Ket,Cho_BraD
       end do
     end do
 
-    if (DoP) call Deallocate_GA_Array(ipTP)
-    if (DoM) call Deallocate_GA_Array(ipTM)
+    if (DoP .and. (.not. ViewP)) call Deallocate_GA_Array(ipTP)
+    if (DoM .and. (.not. ViewM)) call Deallocate_GA_Array(ipTM)
 
   end do
 
@@ -1680,9 +1683,9 @@ subroutine Cnst_A_PT2(block1,block2)
   ndim1 = nSh(iSym0,block1)*nSh(iSym0,block2)
   if (ndim1 == 0) return
 
-  call Get_Cholesky_VectorsD(block1,block2,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
+  call Get_Cholesky_VectorsD(block1,block2,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
   ! ket is ndim1*NVJ dimension
-  call Get_Cholesky_Vectors(block1,block2,JSYM,KET,size(KET),nKet,JBSTA,JBEND)
+  call Get_Cholesky_Vectors(block1,block2,JSYM,KET,size(KET,kind=iwp),nKet,JBSTA,JBEND)
 
 # ifdef _MOLCAS_MPP_
   if (is_real_par()) then
@@ -1766,6 +1769,41 @@ subroutine Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
 # endif
 
 end subroutine Read_T
+
+function T_Held()
+
+  !! Case H (cases 12, 13) of the amplitudes is held in memory as one array per block, which can be read in place:
+  !! direct case H (HDIRect) in a serial run (in parallel runs the blocks are distributed and Read_T replicates them)
+
+  logical(kind=iwp) :: T_Held
+
+  T_Held = .not. HOnDisk
+# ifdef _MOLCAS_MPP_
+  if (Is_Real_Par()) T_Held = .false.
+# endif
+
+end function T_Held
+
+subroutine Get_T_H(NAS,NIS,ipT,iCASE,iSYM,iVEC,View)
+
+  !! Case-H block of the amplitudes for OLagNS_RI_H, which only reads it. With T_Held: the handle of the block held in
+  !! memory (View, nothing allocated). It is the array that Read_T would copy (RHS_READ -> Schur_H_Read), so the values
+  !! are the same. Otherwise a copy (Read_T), which the caller deallocates.
+
+  use Schur_Solver, only: Schur_H_Handle
+
+  integer(kind=iwp), intent(in) :: NAS, NIS, iCASE, iSYM, iVEC
+  integer(kind=iwp), intent(out) :: ipT
+  logical(kind=iwp), intent(out) :: View
+
+  View = .false.
+  if (T_Held()) then
+    ipT = Schur_H_Handle(iSYM,iCASE,iVEC)
+    View = ipT /= 0
+  end if
+  if (.not. View) call Read_T(NAS,NIS,ipT,iCASE,iSYM,iVEC)
+
+end subroutine Get_T_H
 
 function T_Fits(NASP,NISP,NASM,NISM)
 

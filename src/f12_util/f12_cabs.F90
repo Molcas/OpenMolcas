@@ -120,7 +120,7 @@ subroutine F12_Make_CABS(SU,ThrLD,SigMin,SigMax,LamMin)
     nCABST = nCABST+nCABS(j)
   end do
 
-  if (allocated(CCABS)) call mma_deallocate(CCABS)
+  call mma_deallocate(CCABS,safe='*')
   call mma_allocate(CCABS,nUT,max(nCABST,1),label='CCABS')
   CCABS(:,:) = Zero
   do j=0,nIrr-1
@@ -143,12 +143,12 @@ subroutine SymOrth(A,Thr,X,nKeep,LamMin)
   integer(kind=iwp) :: i, k, n
   real(kind=wp), allocatable :: U(:,:), W(:)
 
-  n = size(A,1)
+  n = size(A,1,kind=iwp)
   call mma_allocate(U,n,n,label='U')
   call mma_allocate(W,n,label='W')
   U(:,:) = A(:,:)
   call F12_Syev(U,W)
-  nKeep = count(W(:) > Thr)
+  nKeep = count(W(:) > Thr,kind=iwp)
   LamMin = minval(W(:),mask=W(:) > Thr)
   call mma_allocate(X,n,nKeep,label='X')
   k = 0
@@ -210,8 +210,9 @@ subroutine F12_Syev(A,W)
   real(kind=wp) :: wq(1)
   real(kind=wp), allocatable :: Work(:)
 
-  n = size(W)
-  if ((size(A,1) /= n) .or. (size(A,2) /= n)) call SysAbendMsg('F12_Syev','inconsistent dimensions','A must be n x n, n = size(W)')
+  n = size(W,kind=iwp)
+  if ((size(A,1,kind=iwp) /= n) .or. (size(A,2,kind=iwp) /= n)) &
+    call SysAbendMsg('F12_Syev','inconsistent dimensions','A must be n x n, n = size(W)')
   if (n == 0) return
   call dsyev_('V','U',n,A,n,W,wq,-1,info)
   lWork = max(1,int(wq(1),kind=iwp))
@@ -239,18 +240,18 @@ subroutine F12_DGEMM(TA,TB,A,B,C,Add)
     if (Add) Beta = One
   end if
   if (TA == 'N') then
-    k = size(A,2)
+    k = size(A,2,kind=iwp)
   else
-    k = size(A,1)
+    k = size(A,1,kind=iwp)
   end if
-  if ((size(C,1) == 0) .or. (size(C,2) == 0)) return
-  call DGEMM_(TA,TB,size(C,1),size(C,2),k,One,A,size(A,1),B,size(B,1),Beta,C,size(C,1))
+  if ((size(C,1,kind=iwp) == 0) .or. (size(C,2,kind=iwp) == 0)) return
+  call DGEMM_(TA,TB,size(C,1,kind=iwp),size(C,2,kind=iwp),k,One,A,size(A,1,kind=iwp),B,size(B,1,kind=iwp),Beta,C,size(C,1,kind=iwp))
 
 end subroutine F12_DGEMM
 
 ! release the CABS (end of an F12 calculation)
 subroutine F12_CABS_Free()
-  if (allocated(CCABS)) call mma_deallocate(CCABS)
+  call mma_deallocate(CCABS,safe='*')
   nCABST = 0
   nCABS(:) = 0
 end subroutine F12_CABS_Free

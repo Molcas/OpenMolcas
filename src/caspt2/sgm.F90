@@ -136,8 +136,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:),kind=iwp),FIT(ISYM12)%A, &
+                  size(FIT(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
 
     ! A&BP Two-el
@@ -158,8 +158,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),FIT(ISYM12)%A, &
+                  size(FIT(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (2)
@@ -188,8 +188,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTI),size(X1(IXTI:),kind=iwp),FIT(ISYM12)%A, &
+                  size(FIT(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
 
     ! A&BM Two-el
@@ -214,8 +214,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),FIT(ISYM12)%A, &
+                  size(FIT(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (3)
@@ -239,8 +239,8 @@ select case (KOD)
       INCY3 = NAS2*NISH(ISYM1)
       LEN1 = NISH(ISYM1)
       LEN2 = NSSH(ISYM12)
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),FAT(ISYM12)%A,size(FAT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),FAT(ISYM12)%A,size(FAT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (4)
@@ -272,8 +272,8 @@ select case (KOD)
             INCY3 = NT
             LEN1 = NT
             LEN2 = NA
-            call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:)),FAI(ISYMA)%A,size(FAI(ISYMA)%A),GA_Arrays(lg_Y)%A(IY), &
-                       size(GA_Arrays(lg_Y)%A(IY:)))
+            call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:),kind=iwp),FAI(ISYMA)%A,size(FAI(ISYMA)%A,kind=iwp), &
+                       GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
           end if
         end do
       end if
@@ -307,8 +307,8 @@ select case (KOD)
             INCY3 = NT
             LEN1 = NT
             LEN2 = NA
-            call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:)),FAI(ISYMA)%A,size(FAI(ISYMA)%A),GA_Arrays(lg_Y)%A(IY), &
-                       size(GA_Arrays(lg_Y)%A(IY:)))
+            call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTI),size(X1(IXTI:),kind=iwp),FAI(ISYMA)%A,size(FAI(ISYMA)%A,kind=iwp), &
+                       GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
           end if
         end do
       end if
@@ -336,8 +336,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NA
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),FAT(ISYM12)%A,size(FAT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),FAT(ISYM12)%A,size(FAT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (7)
@@ -366,8 +366,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NA
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),FAT(ISYM12)%A,size(FAT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),FAT(ISYM12)%A,size(FAT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (8)
@@ -392,8 +392,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NSSH(ISYM1)
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:),kind=iwp),FIT(ISYM12)%A,size(FIT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
 
     ! C&D  Two-el
@@ -414,8 +414,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NSSH(ISYM1)
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),FIT(ISYM12)%A,size(FIT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (9)
@@ -440,8 +440,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:)),FTA(ISYM12)%A,size(FTA(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:),kind=iwp),FTA(ISYM12)%A, &
+                  size(FTA(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
 
     ! C&FP Two-el
@@ -462,8 +462,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGEU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),FTA(ISYM12)%A,size(FTA(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),FTA(ISYM12)%A, &
+                  size(FTA(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (10)
@@ -488,8 +488,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:)),FTA(ISYM12)%A,size(FTA(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X1(IXTA),size(X1(IXTA:),kind=iwp),FTA(ISYM12)%A, &
+                  size(FTA(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
 
     ! C&FM Two-el
@@ -510,8 +510,8 @@ select case (KOD)
       IY = 1
       INCY1 = 1
       INCY2 = NTGTU(ISYM2)
-      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:)),FTA(ISYM12)%A,size(FTA(ISYM12)%A), &
-                  GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTSCA(IMLTOP,LIST(LLST1),NLST1,LIST(LLST2),NLST2,X2(IX),size(X2(IX:),kind=iwp),FTA(ISYM12)%A, &
+                  size(FTA(ISYM12)%A,kind=iwp),GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (11)
@@ -540,8 +540,8 @@ select case (KOD)
           INCY3 = NT
           LEN1 = NT
           LEN2 = NI
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:)),FIA(ISYMI)%A,size(FIA(ISYMI)%A),GA_Arrays(lg_Y)%A(IY), &
-                     size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:),kind=iwp),FIA(ISYMI)%A,size(FIA(ISYMI)%A,kind=iwp), &
+                     GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -572,8 +572,8 @@ select case (KOD)
           INCY3 = NT
           LEN1 = NT
           LEN2 = NI
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:)),FIA(ISYMI)%A,size(FIA(ISYMI)%A),GA_Arrays(lg_Y)%A(IY), &
-                     size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXTA),size(X1(IXTA:),kind=iwp),FIA(ISYMI)%A,size(FIA(ISYMI)%A,kind=iwp), &
+                     GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -605,8 +605,8 @@ select case (KOD)
           INCY3 = 1
           LEN1 = NA
           LEN2 = NT
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:)),FTI(ISYM2)%A,size(FTI(ISYM2)%A),GA_Arrays(lg_Y)%A(IY), &
-                     size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:),kind=iwp),FTI(ISYM2)%A,size(FTI(ISYM2)%A,kind=iwp), &
+                     GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -639,8 +639,8 @@ select case (KOD)
           INCY2 = NU*NA
           INCY3 = NU
           LEN1 = NA
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),FIT(ISYM12)%A(:),size(FIT(ISYM12)%A(:)), &
-                      GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),FIT(ISYM12)%A(:), &
+                      size(FIT(ISYM12)%A(:),kind=iwp),GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -672,8 +672,8 @@ select case (KOD)
           INCY3 = 1
           LEN1 = NA
           LEN2 = NT
-          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:)),FTI(ISYM2)%A,size(FTI(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                     size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTMV(IMLTOP,LIST(LLST1),NLST1,X1(IXIA),size(X1(IXIA:),kind=iwp),FTI(ISYM2)%A,size(FTI(ISYM12)%A,kind=iwp), &
+                     GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -706,8 +706,8 @@ select case (KOD)
           INCY2 = NU*NA
           INCY3 = NU
           LEN1 = NA
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),FIT(ISYM12)%A(:),size(FIT(ISYM12)%A(:)), &
-                      GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),FIT(ISYM12)%A(:), &
+                      size(FIT(ISYM12)%A(:),kind=iwp),GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -743,8 +743,8 @@ select case (KOD)
           INCY2 = NU*NI
           INCY3 = NU
           LEN1 = NI
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),FTA(ISYM12)%A(:),size(FTA(ISYM12)%A(:)), &
-                      GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),FTA(ISYM12)%A(:), &
+                      size(FTA(ISYM12)%A(:),kind=iwp),GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -780,8 +780,8 @@ select case (KOD)
           INCY2 = NU*NI
           INCY3 = NU
           LEN1 = NI
-          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:)),FTA(ISYM12)%A(:),size(FTA(ISYM12)%A(:)), &
-                      GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:)))
+          call MLTDXP(IMLTOP,LIST(LLST1),LIST(LLST2),X2(IX:),size(X2(IX:),kind=iwp),FTA(ISYM12)%A(:), &
+                      size(FTA(ISYM12)%A(:),kind=iwp),GA_Arrays(lg_Y)%A(IY:),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
         end if
       end do
     end if
@@ -801,7 +801,7 @@ select case (KOD)
       INCX3 = NAS1*NA
       NFT = NASH(ISYM1)
       NFA = NSSH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,jLo,jHi)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:),kind=iwp),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (18)
@@ -819,7 +819,7 @@ select case (KOD)
       INCX3 = NAS1*NA
       NFT = NASH(ISYM1)
       NFA = NSSH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,jLo,jHi)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:),kind=iwp),NAS1,NIS1,JXOFF,FTA(ISYM1)%A(:),NFT,NFA,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (19)
@@ -844,8 +844,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),FIT(ISYM12)%A,size(FIT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (20)
@@ -870,8 +870,8 @@ select case (KOD)
       INCY3 = NAS2
       LEN1 = NIS1
       LEN2 = NI
-      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:)),FIT(ISYM12)%A,size(FIT(ISYM12)%A),GA_Arrays(lg_Y)%A(IY), &
-                 size(GA_Arrays(lg_Y)%A(IY:)))
+      call MLTMV(IMLTOP,LIST(LLST1),NLST1,X2(IX),size(X2(IX:),kind=iwp),FIT(ISYM12)%A,size(FIT(ISYM12)%A,kind=iwp), &
+                 GA_Arrays(lg_Y)%A(IY),size(GA_Arrays(lg_Y)%A(IY:),kind=iwp))
     end if
     ! -----------------------------------------------
   case (21)
@@ -888,7 +888,7 @@ select case (KOD)
       INCX3 = NAS1*NISH(ISYM12)
       NFT = NASH(ISYM1)
       NFI = NISH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,jLo,jHi)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:),kind=iwp),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (22)
@@ -905,7 +905,7 @@ select case (KOD)
       INCX3 = NAS1*NISH(ISYM12)
       NFT = NASH(ISYM1)
       NFI = NISH(ISYM1)
-      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:)),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,jLo,jHi)
+      call PMLTR1(KOD,IMLTOP,LIST(LLST1),X2(:),size(X2(:),kind=iwp),NAS1,NIS1,JXOFF,FTI(ISYM1)%A(:),NFT,NFI,lg_Y,NAS2,jLo,jHi)
     end if
     ! -----------------------------------------------
   case (23)

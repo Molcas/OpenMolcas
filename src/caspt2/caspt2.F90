@@ -316,7 +316,8 @@ STATELOOP: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
-    ! End of direct case H for a gradient (DENS done); a no-op otherwise
+    ! End of direct case H after the properties (PROP); after a gradient, where DENS freed case H already, only the
+    ! CASPT2_HDIRECT report; a no-op otherwise
     call Schur_DirectH_End()
     !! Save many quantities needed for gradient calculations
     if (nStpGrd == 2) call SavGradParams(1,IDSAVGRD)

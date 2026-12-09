@@ -222,9 +222,9 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             ! Update the pointer in SGTMP to the next slot.
             if (EXS%Reuse_SGTMP) then
               iOff = iOff+NUPSG*NDWNC
-              if (iOff-1 > size(EXS%SGTMP)) then
+              if (iOff-1 > size(EXS%SGTMP,kind=iwp)) then
                 write(u6,*) 'iOff-1>SIZE(EXS%SGTMP) -- 1'
-                write(u6,*) iOff-1,size(EXS%SGTMP)
+                write(u6,*) iOff-1,size(EXS%SGTMP,kind=iwp)
                 call Abend()
               end if
             end if
@@ -479,7 +479,7 @@ subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
   Save_reuse = EXS(istate)%Reuse_SGTMP
   EXS(istate)%Reuse_SGTMP = .false.
 
-  nLev = size(T,1)
+  nLev = size(T,1,kind=iwp)
 
   ! Sigma += Scale * sum_p (T_pk - delta_pk) E_pk CI, accumulated directly
   ! (the summation order of Malmqvist's original single-orbital step)
@@ -647,9 +647,9 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
             jOff = iOff
             if (EXS%Reuse_SGTMP) then
               iOff = iOff+NUPC
-              if (iOff-1 > size(EXS%SGTMP)) then
+              if (iOff-1 > size(EXS%SGTMP,kind=iwp)) then
                 write(u6,*) 'iOff-1>SIZE(EXS%SGTMP) -- 1'
-                write(u6,*) iOff-1,size(EXS%SGTMP)
+                write(u6,*) iOff-1,size(EXS%SGTMP,kind=iwp)
                 call Abend()
               end if
             end if

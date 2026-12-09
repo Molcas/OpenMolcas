@@ -57,7 +57,7 @@ character(len=3) :: lIrrep(8)
 !     initialize blank and header lines                                *
 !----------------------------------------------------------------------*
 Line = ''
-lLine = len(Line)
+lLine = len(Line,kind=iwp)
 lPaper = 132
 left = (lPaper-lLine)/2
 write(fmt1,'(A,I3.3,A)') '(',left,'X,A)'

@@ -115,7 +115,7 @@ select case (ChargeType)
     call mma_deallocate(lowdin_prod)
 
   case (3) ! IAO framework (intrinsic bond orbitals, Knizia 2013)
-    nIAO = size(IAO_Proj,1)
+    nIAO = size(IAO_Proj,1,kind=iwp)
     call mma_Allocate(iao_prod,nIAO,nOrb2Loc,Label='iao_prod')
 
     ! compute (iao_prod)_{k,s} = sum_{nu} (A^T S)_{k,nu} (C)_{nu,s},

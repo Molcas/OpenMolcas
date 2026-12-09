@@ -44,7 +44,7 @@ if (iPrGlb >= USUAL) then
   end if
   write(u6,*)
   call CollapseOutput(1,Line)
-  write(u6,Fmt2//'A)') repeat('-',len_trim(Line)-3)
+  write(u6,Fmt2//'A)') repeat('-',len_trim(Line,kind=iwp)-3)
   write(u6,*)
 
   write(u6,'(6X,A,40X,F18.8)') 'MCSCF reference energy',e_mcscf

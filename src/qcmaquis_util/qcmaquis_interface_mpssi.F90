@@ -13,6 +13,9 @@
 ! Stand-in for the QCMaquis module qcmaquis_interface_mpssi, compiled when
 ! OpenMolcas is configured without DMRG (QCMaquis).
 
+#include "compiler_features.h"
+#ifndef _DMRG_
+
 #include "macros.fh"
 
 module qcmaquis_interface_mpssi
@@ -30,9 +33,9 @@ public :: qcmaquis_mpssi_get_onetdm_spin, qcmaquis_mpssi_init, qcmaquis_mpssi_ov
 
 contains
 
-subroutine qcmaquis_mpssi_get_onetdm_spin(bra_name,bra_state,ket_name,ket_state,tdmaa,tdmbb,size)
+subroutine qcmaquis_mpssi_get_onetdm_spin(bra_name,bra_state,ket_name,ket_state,tdmaa,tdmbb,size_)
   character(len=*), intent(in) :: bra_name, ket_name
-  integer(kind=iwp), intent(in) :: bra_state, ket_state, size
+  integer(kind=iwp), intent(in) :: bra_state, ket_state, size_
   real(kind=wp), intent(out) :: tdmaa(*), tdmbb(*)
   call Backend_Not_Available('QCMaquis','qcmaquis_mpssi_get_onetdm_spin')
   tdmaa(1) = Zero
@@ -41,7 +44,7 @@ subroutine qcmaquis_mpssi_get_onetdm_spin(bra_name,bra_state,ket_name,ket_state,
   unused_var(_str(ket_name))
   unused_var(bra_state)
   unused_var(ket_state)
-  unused_var(size)
+  unused_var(size_)
 end subroutine qcmaquis_mpssi_get_onetdm_spin
 
 subroutine qcmaquis_mpssi_init(project_names,states,nstates,n_projects)
@@ -91,3 +94,11 @@ subroutine qcmaquis_mpssi_transform(pname,state,Ms)
 end subroutine qcmaquis_mpssi_transform
 
 end module qcmaquis_interface_mpssi
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(qcmaquis_interface_mpssi)
+
+#endif

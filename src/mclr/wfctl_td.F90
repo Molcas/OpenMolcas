@@ -339,7 +339,8 @@ do iSym=kksym,kkksym
 
         if (CI) then
           ! Adjusted to timedep
-          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipS1,'T',.true.)
+          call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,Temp4,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipS1,'T', &
+                          .true.)
           Clock(iTimeKC) = Clock(iTimeKC)+Tim3
 
           ! This will give us a better
@@ -368,7 +369,8 @@ do iSym=kksym,kkksym
           ! for the two halves, kappa_aa the active-active rotations
           if (RAS) then
             call TD_RAS_Act_Kappa(dKappa,KapAA,iSym)
-            call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa),rdum,1,ipCI,ipSX,'T',.false.)
+            call CISigma_td(jspin,CI_Lib_Space(iState)%STSym,pstate_sym,KapAA,nDens,rmoaa,size(rmoaa,kind=iwp),rdum,1,ipCI,ipSX, &
+                            'T',.false.)
             call ipin(ipSX)
             call ipin(ipS1)
             W(ipS1)%A(1:nConf1) = W(ipS1)%A(1:nConf1)-Two*Omega*W(ipSX)%A(1:nConf1)
@@ -398,7 +400,8 @@ do iSym=kksym,kkksym
         !***************************************************************
 
         call ipnout(-1)
-        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO),Int2,size(Int2),rdum,1,ipCId,ipS2,'S',.true.)
+        if (CI) call CISigma_td(0,PState_Sym,Pstate_sym,FIMO,size(FIMO,kind=iwp),Int2,size(Int2,kind=iwp),rdum,1,ipCId,ipS2,'S', &
+                                .true.)
 
         ! I want the RASSCF energy of the ACTIVE electrons !!!!
         ! EC=-E[act]           E[RASSCF]=E[inact]+E[act]+E[nuc]

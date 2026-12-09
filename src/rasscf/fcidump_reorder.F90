@@ -103,8 +103,8 @@ function get_P_inp(ReOrInp) result(P)
   integer(kind=iwp) :: i
   integer(kind=iwp), allocatable :: change_idx(:)
 
-  call mma_allocate(change_idx,size(ReOrInp))
-  P(:) = [(i,i=1,size(P))]
+  call mma_allocate(change_idx,size(ReOrInp,kind=iwp))
+  P(:) = [(i,i=1,size(P,kind=iwp))]
   change_idx(:) = ReOrInp(:)
   call sort(change_idx,leq_i)
   P(change_idx) = ReOrInp
@@ -125,9 +125,9 @@ subroutine ALL_reorder(orbitals,fock,two_el_table,orbsym,P)
   call reorder(orbitals,P)
   call reorder(fock,P)
   call reorder(two_el_table,P)
-  call mma_allocate(temp_orbsym,size(orbsym),Label='temp_orbsym')
+  call mma_allocate(temp_orbsym,size(orbsym,kind=iwp),Label='temp_orbsym')
   temp_orbsym(:) = orbsym(:)
-  do i=1,size(P)
+  do i=1,size(P,kind=iwp)
     orbsym(P(i)) = temp_orbsym(i)
   end do
   call mma_deallocate(temp_orbsym)

@@ -97,7 +97,7 @@ subroutine SG_PRWF(iState,ISYCI,CITHR,iSpin,CI,lCI,KeyPRSD,LuVecDet)
       K = K+1
     end if
   end do
-  KOCLAB = len(' Occupation')
+  KOCLAB = len(' Occupation',kind=iwp)
   KOCSZ = max(K,KOCLAB)
   KPAD1 = KOCSZ-KOCLAB-(KOCSZ-KOCLAB)/2
   KPAD2 = KOCSZ-K-(KOCSZ-K)/2

@@ -494,7 +494,7 @@ subroutine mk_classes(s,nel,nelo)
       end if
     end do
   end do
-  k = count(keep(1:nv))
+  k = count(keep(1:nv),kind=iwp)
   s%nocc = k
   call mma_allocate(s%occ_n,np,max(1,k),label='occ_n')
   call mma_allocate(s%occ_cnt,np,max(1,k),label='occ_cnt')
@@ -604,7 +604,7 @@ subroutine mk_strings(s)
   end do
 
   ! the groups: (class, symmetry) with strings
-  ng = count(cnt(:,:) > 0)
+  ng = count(cnt(:,:) > 0,kind=iwp)
   s%ncls = ng
   call mma_allocate(s%cls_n,ras_np,max(1,ng),label='cls_n')
   call mma_allocate(s%cls_sym,max(1,ng),label='cls_sym')
@@ -669,13 +669,13 @@ function str_sym(c) result(isym)
 end function str_sym
 
 !> Bits pos+1..pos+len of c (0 for len = 0).
-pure function sub_bits(c,pos,len) result(d)
-  integer(kind=iwp), intent(in) :: c, pos, len
+pure function sub_bits(c,pos,length) result(d)
+  integer(kind=iwp), intent(in) :: c, pos, length
   integer(kind=iwp) :: d
-  if (len == 0) then
+  if (length == 0) then
     d = 0
   else
-    d = ibits(c,pos,len)
+    d = ibits(c,pos,length)
   end if
 end function sub_bits
 
@@ -1426,8 +1426,8 @@ subroutine Faro_RAS_sigma(h,g,vec,sgm,iCSym,iSSym,NonHerm)
   if (present(iSSym)) ss = iSSym
   nh = .false.
   if (present(NonHerm)) nh = NonHerm
-  call Faro_RAS_check_size('Faro_RAS_sigma: vec',size(vec),ras_nsv(sc))
-  call Faro_RAS_check_size('Faro_RAS_sigma: sgm',size(sgm),ras_nsv(ss))
+  call Faro_RAS_check_size('Faro_RAS_sigma: vec',size(vec,kind=iwp),ras_nsv(sc))
+  call Faro_RAS_check_size('Faro_RAS_sigma: sgm',size(sgm,kind=iwp),ras_nsv(ss))
   op = Mul(sc,ss)
   call need_dex(op)
   if (nh) then
@@ -1750,17 +1750,19 @@ subroutine opposite_spin_res(mode,g,vec,sgm,done,sc,ss)
     maxkb = min(maxkb,maxval(res_cboff(2:res_ncb+1)-res_cboff(1:res_ncb)))
   end if
   if (allocated(res_Sw)) then
-    if (size(res_Sw) < maxkb*n*nsb) call mma_deallocate(res_Sw)
+    if (size(res_Sw,kind=iwp) < maxkb*n*nsb) call mma_deallocate(res_Sw)
   end if
   if (.not. allocated(res_Sw)) call mma_allocate(res_Sw,maxkb*n*nsb,label='res_Sw')
   if (allocated(res_Xw)) then
-    if (size(res_Xw) < maxkb*n) call mma_deallocate(res_Xw)
+    if (size(res_Xw,kind=iwp) < maxkb*n) call mma_deallocate(res_Xw)
   end if
   if (.not. allocated(res_Xw)) call mma_allocate(res_Xw,maxkb*n,label='res_Xw')
   if (mode == 1) then
-    call res_blocks(res_nblk,res_boff,res_bsym,res_okb,Gp,size(res_Xw),res_Xw,size(res_Sw),res_Sw,maxkb,vec,sgm,sc,ss)
+    call res_blocks(res_nblk,res_boff,res_bsym,res_okb,Gp,size(res_Xw,kind=iwp),res_Xw,size(res_Sw,kind=iwp),res_Sw,maxkb,vec,sgm, &
+                    sc,ss)
   else
-    call res_blocks(res_ncb,res_cboff,res_cbsym,res_cokb,Gp,size(res_Xw),res_Xw,size(res_Sw),res_Sw,maxkb,vec,sgm,sc,ss)
+    call res_blocks(res_ncb,res_cboff,res_cbsym,res_cokb,Gp,size(res_Xw,kind=iwp),res_Xw,size(res_Sw,kind=iwp),res_Sw,maxkb,vec, &
+                    sgm,sc,ss)
   end if
   call mma_deallocate(Gp)
 end subroutine opposite_spin_res
@@ -2003,8 +2005,8 @@ subroutine Faro_RAS_trans_one_pdm(bra,ket,d,sd,iBSym,iKSym)
   sk = ras_lsym
   if (present(iBSym)) sbr = iBSym
   if (present(iKSym)) sk = iKSym
-  call Faro_RAS_check_size('Faro_RAS_trans_one_pdm: bra',size(bra),ras_nsv(sbr))
-  call Faro_RAS_check_size('Faro_RAS_trans_one_pdm: ket',size(ket),ras_nsv(sk))
+  call Faro_RAS_check_size('Faro_RAS_trans_one_pdm: bra',size(bra,kind=iwp),ras_nsv(sbr))
+  call Faro_RAS_check_size('Faro_RAS_trans_one_pdm: ket',size(ket,kind=iwp),ras_nsv(sk))
   op = Mul(sbr,sk)
   call mma_allocate(da,ras_norb,ras_norb,label='ras_da')
   call mma_allocate(db,ras_norb,ras_norb,label='ras_db')
@@ -2083,8 +2085,8 @@ subroutine Faro_RAS_trans_two_pdm(bra,ket,p2,iBSym,iKSym)
   sk = ras_lsym
   if (present(iBSym)) sbr = iBSym
   if (present(iKSym)) sk = iKSym
-  call Faro_RAS_check_size('Faro_RAS_trans_two_pdm: bra',size(bra),ras_nsv(sbr))
-  call Faro_RAS_check_size('Faro_RAS_trans_two_pdm: ket',size(ket),ras_nsv(sk))
+  call Faro_RAS_check_size('Faro_RAS_trans_two_pdm: bra',size(bra,kind=iwp),ras_nsv(sbr))
+  call Faro_RAS_check_size('Faro_RAS_trans_two_pdm: ket',size(ket,kind=iwp),ras_nsv(sk))
   op = Mul(sbr,sk)
   call need_dex(op)
   p2(:,:,:,:) = Zero
@@ -2147,8 +2149,8 @@ subroutine ab_two_pdm_res(mode,bra,ket,p2,done,sbr,sk)
   n = ras_norb
   nsb = sb%nstr
   call mma_maxDBLE(mxmem)
-  if (allocated(res_Xw)) mxmem = mxmem+size(res_Xw)
-  if (allocated(res_Sw)) mxmem = mxmem+size(res_Sw)
+  if (allocated(res_Xw)) mxmem = mxmem+size(res_Xw,kind=iwp)
+  if (allocated(res_Sw)) mxmem = mxmem+size(res_Sw,kind=iwp)
   maxkb = int((real(mxmem,kind=wp)/Three-real(n,kind=wp)**4)/(Two*real(n,kind=wp)*real(nsb+1,kind=wp)),kind=iwp)
   if (maxkb < 1) return
   done = .true.
@@ -2158,20 +2160,22 @@ subroutine ab_two_pdm_res(mode,bra,ket,p2,done,sbr,sk)
     maxkb = min(maxkb,maxval(res_cboff(2:res_ncb+1)-res_cboff(1:res_ncb)))
   end if
   if (allocated(res_Sw)) then
-    if (size(res_Sw) < maxkb*n*nsb) call mma_deallocate(res_Sw)
+    if (size(res_Sw,kind=iwp) < maxkb*n*nsb) call mma_deallocate(res_Sw)
   end if
   if (.not. allocated(res_Sw)) call mma_allocate(res_Sw,maxkb*n*nsb,label='res_Sw')
   if (allocated(res_Xw)) then
-    if (size(res_Xw) < maxkb*n*nsb) call mma_deallocate(res_Xw)
+    if (size(res_Xw,kind=iwp) < maxkb*n*nsb) call mma_deallocate(res_Xw)
   end if
   if (.not. allocated(res_Xw)) call mma_allocate(res_Xw,maxkb*n*nsb,label='res_Xw')
   ! M(t',u',v,x), t' and u' in the symmetry order of the orbitals
   call mma_allocate(M,n,n,n,n,label='res_M')
   M(:,:,:,:) = Zero
   if (mode == 1) then
-    call ab_res_blocks(res_nblk,res_boff,res_bsym,res_okb,size(res_Xw),res_Xw,size(res_Sw),res_Sw,maxkb,bra,ket,M,sbr,sk)
+    call ab_res_blocks(res_nblk,res_boff,res_bsym,res_okb,size(res_Xw,kind=iwp),res_Xw,size(res_Sw,kind=iwp),res_Sw,maxkb,bra,ket, &
+                       M,sbr,sk)
   else
-    call ab_res_blocks(res_ncb,res_cboff,res_cbsym,res_cokb,size(res_Xw),res_Xw,size(res_Sw),res_Sw,maxkb,bra,ket,M,sbr,sk)
+    call ab_res_blocks(res_ncb,res_cboff,res_cbsym,res_cokb,size(res_Xw,kind=iwp),res_Xw,size(res_Sw,kind=iwp),res_Sw,maxkb,bra, &
+                       ket,M,sbr,sk)
   end if
   do x=1,n
     do v=1,n
@@ -2476,7 +2480,7 @@ subroutine Faro_RAS_traci(T,nT,vec,iSym)
   ls = ras_lsym
   if (present(iSym)) ls = iSym
   nv = ras_nsv(ls)
-  call Faro_RAS_check_size('Faro_RAS_traci: vec',size(vec),nv)
+  call Faro_RAS_check_size('Faro_RAS_traci: vec',size(vec,kind=iwp),nv)
   do k=1,ras_np
     prt(ras_pos(k)+1:ras_pos(k)+ras_o(k)) = k
   end do

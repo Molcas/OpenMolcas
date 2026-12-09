@@ -629,8 +629,8 @@ do iSymJ=1,nSym
 
         ! L_pi^J, p in iSymP (all orbitals, rows), i in iSymI (frozen and
         ! occupied, columns)
-        call ChoMP2g_Unpack_Pairs(iSymJ,iVec1,iSymP,2,LBuf,size(LBuf),kLBuf,Lip(1:nOrb(iSymP)*nOccAll(iSymI)),nOrb(iSymP), &
-                                  nOccAll(iSymI))
+        call ChoMP2g_Unpack_Pairs(iSymJ,iVec1,iSymP,2,LBuf,size(LBuf,kind=iwp),kLBuf,Lip(1:nOrb(iSymP)*nOccAll(iSymI)), &
+                                  nOrb(iSymP),nOccAll(iSymI))
 
         call dGemm_('N','N',nOrb(iSymP),nOccAll(iSymI),nOrb(iSymP),One,MP2D(iSymP)%A,nOrb(iSymP),Lip,nOrb(iSymP),Zero,Vip, &
                     nOrb(iSymP))

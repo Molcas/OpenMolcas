@@ -850,7 +850,7 @@ Keywords
   differences in the number of electrons, or different RAS restrictions) use the determinant code of
   :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
   to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the
-  default can also be set with the environment variable :variable:`RASSI_CILIB` (``SGUGA`` or
+  default can also be set with the environment variable :variable:`MOLCAS_RASSI_CILIB` (``SGUGA`` or
   ``FAROALD``); the keyword takes precedence.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CILIBRARY" APPEAR="CI library" KIND="CHOICE" LIST="SGUGA,FAROALD" DEFAULT_VALUE="SGUGA" LEVEL="ADVANCED">
@@ -858,7 +858,7 @@ Keywords
               <HELP>
               Select the CI library of the transition densities of RASSI for the pairs of states in one CI
               graph: SGUGA (default) or FAROALD. The default can also be set with the environment variable
-              RASSI_CILIB.
+              MOLCAS_RASSI_CILIB.
               </HELP>
               </KEYWORD>
 

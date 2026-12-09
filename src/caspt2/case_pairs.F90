@@ -137,7 +137,7 @@ subroutine Cpl_D_Arrays(iCase,iSym,nAS,nIS,lg_D2,D2,D1,nD1)
   if (nD1 > 0) then
     call mma_allocate(D1,nD1,Label='D1')
     D1(:) = Zero
-    call Cpl_Spec1(1,iCase,iSym,D2,size(D2),D1,size(D1))
+    call Cpl_Spec1(1,iCase,iSym,D2,size(D2,kind=iwp),D1,size(D1,kind=iwp))
   else
     call mma_allocate(D1,1,Label='D1')
   end if

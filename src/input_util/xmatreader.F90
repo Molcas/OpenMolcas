@@ -104,7 +104,7 @@ if (.not. Skip) then
     end if
     if (NAtom >= 0) nAtoms = nAtoms+1
     if (NAtom == -1) nXAtoms = nXAtoms+1
-    if (nAtoms+nXAtoms > size(NAT)) then
+    if (nAtoms+nXAtoms > size(NAT,kind=iwp)) then
       iErr = 1
       write(LuWr,*) ' [XMatReader]: Too many atoms'
       write(LuWr,*) '               ',Line
@@ -126,7 +126,7 @@ if (.not. Skip) then
 end if
 ! Pre-check Basis Set consistency  BasReq: Atom requiring Basis Set
 nBasis = 0
-do i=1,size(BasReq)
+do i=1,size(BasReq,kind=iwp)
   if (BasReq(i)) nBasis = nBasis+1
 end do
 

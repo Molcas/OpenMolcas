@@ -33,7 +33,6 @@ logical(kind=iwp), intent(in) :: Have_2_el
 #include "macros.fh"
 unused_var(Int2a)
 
-! yma: notice the nconf1 if DMRG
 if (nconf1 == 0) return
 
 if (page) call ipnout(ipci2)

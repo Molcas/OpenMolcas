@@ -41,16 +41,16 @@ if (NASHT /= 0) then
   call mma_allocate(F1,NG1,Label='F1')
   call PT2_GET(NG1,'DELTA1',F1)
 
-  call mma_allocate(FD,size(DREF),Label='FD')
-  call MKDREF_RPT2(NASHT,F1,FD,size(DREF))
+  call mma_allocate(FD,size(DREF,kind=iwp),Label='FD')
+  call MKDREF_RPT2(NASHT,F1,FD,size(DREF,kind=iwp))
 
   call mma_deallocate(F1)
 
   call mma_allocate(F2,NG2,Label='F2')
   call PT2_GET(NG2,'DELTA2',F2)
 
-  call mma_allocate(FP,size(PREF),Label='FP')
-  call MKPREF_RPT2(NASHT,F2,FP,size(PREF))
+  call mma_allocate(FP,size(PREF,kind=iwp),Label='FP')
+  call MKPREF_RPT2(NASHT,F2,FP,size(PREF,kind=iwp))
 
   call mma_deallocate(F2)
 
@@ -66,17 +66,17 @@ if (NASHT /= 0) then
   iLUID = 0
   call I1DAFILE(LUSOLV,2,idxG3,6*NG3,iLUID)
 
-  call MKBA(DREF,size(DREF),PREF,size(PREF),FD,FP,NG3,F3,idxG3)
-  call MKBC(DREF,size(DREF),PREF,size(PREF),FD,FP,NG3,F3,idxG3)
+  call MKBA(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP,NG3,F3,idxG3)
+  call MKBC(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP,NG3,F3,idxG3)
 
   call mma_deallocate(F3)
   call mma_deallocate(idxG3)
 
-  call MKBB(DREF,size(DREF),PREF,size(PREF),FD,FP)
-  call MKBD(DREF,size(DREF),PREF,size(PREF),FD,FP)
-  call MKBE(DREF,size(DREF),FD)
-  call MKBF(DREF,size(DREF),PREF,size(PREF),FP)
-  call MKBG(DREF,size(DREF),FD)
+  call MKBB(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP)
+  call MKBD(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FD,FP)
+  call MKBE(DREF,size(DREF,kind=iwp),FD)
+  call MKBF(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp),FP)
+  call MKBG(DREF,size(DREF,kind=iwp),FD)
 
   call mma_deallocate(FP)
   call mma_deallocate(FD)

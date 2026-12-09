@@ -120,12 +120,13 @@ type InputTable
   integer(kind=iwp) :: maxIter = 20
   ! Conv  convergence criteria for solving a system of linear equations
   real(kind=wp) :: ThrConv = 1.0e-6_wp
-  ! SCHU  solve the CASPT2 equations with case H (BJAI) eliminated exactly
-  !       (Schur complement); PCG is used for the remaining cases only
-  logical(kind=iwp) :: Schur = .false.
-  ! SCHD  with SCHUr: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
+  ! (default) solve the CASPT2 equations with case H (BJAI) eliminated exactly (Schur complement); PCG is used for
+  !       the remaining cases only. FULL (FULLpcg) switches it off: PCG over all cases. SCHU (SCHUr) is accepted and
+  !       does nothing (the default); SCHUr together with FULLpcg is an input error.
+  logical(kind=iwp) :: Schur = .true.
+  ! SCHD  unless FULLpcg: keep the scratch H_HR*p on disk even if it fits in memory (to test that path)
   logical(kind=iwp) :: SchurDisk = .false.
-  ! HDIR  with SCHUr: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
+  ! HDIR  unless FULLpcg: case H (BJAI) is never stored on disk; its right-hand side and amplitudes are kept in
   !       memory and its energy contributions are formed there (energy-only runs, see Schur_DirectH_Begin)
   logical(kind=iwp) :: SchurDirectH = .false.
   ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
@@ -254,12 +255,14 @@ subroutine readin_CASPT2(LuIn,nSym)
 
   integer(kind=iwp), intent(in) :: LuIn, nSym
   integer(kind=iwp) :: i, iError, iSplit, iSym, j, nStates
-  logical(kind=iwp) :: dochemps2, F12Found
+  logical(kind=iwp) :: dochemps2, F12Found, FullPCG, SchurKey
   character(len=4) :: Command, Word
   character(len=:), allocatable :: dLine, Line
 
   nStates = 0
   dochemps2 = .false.
+  FullPCG = .false.
+  SchurKey = .false.
   ! F12Gamma of GATEWAY (the CASPT2 keyword F12Gamma overrides it)
   call qpg_dScalar('F12 Gamma',F12Found)
   if (F12Found) call Get_dScalar('F12 Gamma',F12_Gamma)
@@ -277,7 +280,7 @@ subroutine readin_CASPT2(LuIn,nSym)
   do
 
     if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-    Command = Line(1:min(4,len(Line)))
+    Command = Line(1:min(4,len(Line,kind=iwp)))
     call Upcase(Command)
 
     ! Note that when multiple values are required, extend_line may
@@ -314,8 +317,8 @@ subroutine readin_CASPT2(LuIn,nSym)
         end if
         call mma_allocate(Input%MultGroup%A,nStates,label='MultGroup')
         Input%nMultState = nStates
-        iSplit = scan(Line,' ')
-        call mma_allocate(dLine,len(Line),label='dLine')
+        iSplit = scan(Line,' ',kind=iwp)
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line(iSplit:)
         iError = -1
         do while (iError < 0)
@@ -343,8 +346,8 @@ subroutine readin_CASPT2(LuIn,nSym)
         end if
         call mma_allocate(Input%XMulGroup%A,nStates,label='XMulGroup')
         Input%nXMulState = nStates
-        iSplit = scan(Line,' ')
-        call mma_allocate(dLine,len(Line),label='dLine')
+        iSplit = scan(Line,' ',kind=iwp)
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line(iSplit:)
         iError = -1
         do while (iError < 0)
@@ -372,8 +375,8 @@ subroutine readin_CASPT2(LuIn,nSym)
         end if
         call mma_allocate(Input%RMulGroup%A,nStates,label='RMulGroup')
         Input%nRMulState = nStates
-        iSplit = scan(Line,' ')
-        call mma_allocate(dLine,len(Line),label='dLine')
+        iSplit = scan(Line,' ',kind=iwp)
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line(iSplit:)
         iError = -1
         do while (iError < 0)
@@ -414,7 +417,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%FROZ = .true.
         call mma_allocate(Input%nFro,nSYM,label='nFro')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -431,7 +434,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%DELE = .true.
         call mma_allocate(Input%nDel,nSYM,label='nDel')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -457,7 +460,11 @@ subroutine readin_CASPT2(LuIn,nSym)
         if (iError /= 0) call IOError(Line)
 
       case ('SCHU')
-        Input%Schur = .true.
+        ! The Schur solver is the default; the keyword is kept for old inputs
+        SchurKey = .true.
+
+      case ('FULL')
+        FullPCG = .true.
 
       case ('SCHD')
         Input%SchurDisk = .true.
@@ -477,7 +484,7 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('THRE')
         Input%THRE = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -537,7 +544,7 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('WTHR')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -617,7 +624,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%aFreeze = .true.
         Input%modify_correlating_MOs = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -632,7 +639,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         call mma_allocate(Input%NamFro,Input%lnFro,label='NamFro')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         call Upcase(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -740,7 +747,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%Heff(:,:) = Zero
         do i=1,nStates
           if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-          call mma_allocate(dLine,len(Line),label='dLine')
+          call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
           dLine(:) = Line
           iError = -1
           do while (iError < 0)
@@ -772,7 +779,7 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('NAC')
         Input%NAC = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -863,6 +870,15 @@ subroutine readin_CASPT2(LuIn,nSym)
     end select
 
   end do ! end of reading loop
+
+  ! FULLpcg: the standard PCG over all cases instead of the Schur solver (the default)
+  if (FullPCG) then
+    if (SchurKey) then
+      call WarningMessage(2,'SCHUr and FULLpcg cannot be used together')
+      call Quit_OnUserError()
+    end if
+    Input%Schur = .false.
+  end if
 
   ! The DMRG code must be compiled in
   select case (Input%DMRG_Code)

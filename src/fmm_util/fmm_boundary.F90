@@ -32,7 +32,7 @@ subroutine verify_planes(grid,planes)
   integer(kind=iwp) :: i
   real(kind=wp), parameter :: THR = 1.0e-15_wp
 
-  do i=1,size(grid)
+  do i=1,size(grid,kind=iwp)
     if ((abs(grid(i)%cntr(1)-planes%xmin) > THR) .and. (abs(grid(i)%cntr(1)-planes%xmax) > THR) .and. &
         (abs(grid(i)%cntr(2)-planes%ymin) > THR) .and. (abs(grid(i)%cntr(2)-planes%ymax) > THR) .and. &
         (abs(grid(i)%cntr(3)-planes%zmin) > THR) .and. (abs(grid(i)%cntr(3)-planes%zmax) > THR)) &
@@ -55,7 +55,7 @@ subroutine get_boundary_planes(grid,planes)
   planes%ymax = Zero
   planes%zmin = Zero
   planes%zmax = Zero
-  do i=1,size(grid)
+  do i=1,size(grid,kind=iwp)
     planes%xmin = min(planes%xmin,grid(i)%cntr(1))
     planes%xmax = max(planes%xmax,grid(i)%cntr(1))
     planes%ymin = min(planes%ymin,grid(i)%cntr(2))
@@ -76,7 +76,7 @@ subroutine get_closest_approach(RHS,planes,gap)
   integer(kind=iwp) :: i
 
   gap = 1.0e10_wp
-  do i=1,size(RHS)
+  do i=1,size(RHS,kind=iwp)
     gap = min(gap,abs(RHS(i)%cntr(1)-planes%xmin))
     gap = min(gap,abs(RHS(i)%cntr(1)-planes%xmax))
     gap = min(gap,abs(RHS(i)%cntr(2)-planes%ymin))

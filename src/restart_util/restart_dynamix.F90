@@ -35,7 +35,7 @@ call f_inquire(sFile,Exists)
 if (.not. Exists) then
   call get_environment_variable('MOLCAS_SUBMIT_DIR',tmp)
   if (tmp /= '') then
-    i = index(tmp,' ')
+    i = index(tmp,' ',kind=iwp)
     if (i > 0) then
       sFile = tmp(1:i-1)//'/'//file_h5res
       call f_inquire(sFile,Exists)

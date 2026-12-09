@@ -26,10 +26,10 @@ character(len=4096) :: RealName
 
 is_error = .false.
 call prgmtranslate(f_Name,RealName,lRealName)
-if (index(RealName,'UNK_VAR') /= 0) then
+if (index(RealName,'UNK_VAR',kind=iwp) /= 0) then
   write(u6,*) '*** attempt to open ',RealName(1:lRealName)
   RealName = f_Name
-  lRealName = index(RealName,' ')
+  lRealName = index(RealName,' ',kind=iwp)
 end if
 
 if (is_recl) then

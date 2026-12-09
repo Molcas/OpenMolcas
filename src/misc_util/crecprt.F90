@@ -57,7 +57,7 @@ if (nRow*nCol == 0) return
 !----------------------------------------------------------------------*
 ! print the title                                                      *
 !----------------------------------------------------------------------*
-lTitle = len_trim(Title)
+lTitle = len_trim(Title,kind=iwp)
 if (lTitle > 0) then
   Line = ''
   lLeft = 0

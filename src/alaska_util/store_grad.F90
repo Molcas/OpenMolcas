@@ -59,7 +59,7 @@ if (.not. Found) call Create_Grads(Filename,nRoots,nGrad)
 BadFile = .false.
 call DaName(LuGrad,Filename)
 iAd = 0
-call iDaFile(LuGrad,2,TOC,size(TOC),iAd)
+call iDaFile(LuGrad,2,TOC,size(TOC,kind=iwp),iAd)
 iAd = TOC(1)
 call iDaFile(LuGrad,2,Length,1,iAd)
 if (Length(1) /= nRoots) BadFile = .true.
@@ -73,7 +73,7 @@ if (BadFile) then
   call Create_Grads(Filename,nRoots,nGrad)
   call DaName(LuGrad,Filename)
   iAd = 0
-  call iDaFile(LuGrad,1,TOC,size(TOC),iAd)
+  call iDaFile(LuGrad,1,TOC,size(TOC,kind=iwp),iAd)
 end if
 nCoup = max(1,nTri_Elem(nRoots-1))
 call mma_Allocate(i_grad,nRoots)
@@ -94,7 +94,7 @@ if (iRoot == 0) then
       i_nac(idx) = TOC(5)
       call dDaFile(LuGrad,1,Grad,nGrad,TOC(5))
       iAd = 0
-      call iDaFile(LuGrad,1,TOC,size(TOC),iAd)
+      call iDaFile(LuGrad,1,TOC,size(TOC,kind=iwp),iAd)
       iAd = TOC(4)
       call iDaFile(LuGrad,1,i_nac,nCoup,iAd)
     else
@@ -108,7 +108,7 @@ else
     i_grad(idx) = TOC(5)
     call dDaFile(LuGrad,1,Grad,nGrad,TOC(5))
     iAd = 0
-    call iDaFile(LuGrad,1,TOC,size(TOC),iAd)
+    call iDaFile(LuGrad,1,TOC,size(TOC,kind=iwp),iAd)
     iAd = TOC(3)
     call iDaFile(LuGrad,1,i_grad,nRoots,iAd)
   else

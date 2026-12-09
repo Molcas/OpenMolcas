@@ -138,11 +138,11 @@ subroutine expunge_scale_buffer(T_contractor)
     integer(kind=iwp) :: hi, i, lo
     real(kind=wp) :: q1, q2
 
-    if (size(items) == 1) return
+    if (size(items,kind=iwp) == 1) return
 
     ! sort only if needed
     q1 = items(1)%r_ab(xyz)
-    do i=2,size(items)
+    do i=2,size(items,kind=iwp)
       q2 = items(i)%r_ab(xyz)
       if (q2 < q1) then
         call fmm_quicksort_wrt_vector(items,xyz)
@@ -153,7 +153,7 @@ subroutine expunge_scale_buffer(T_contractor)
 
     ! sub-sort next T-vector component
     lo = 1
-    do i=2,size(items)
+    do i=2,size(items,kind=iwp)
       q1 = items(i-1)%r_ab(xyz)
       q2 = items(i)%r_ab(xyz)
       if (q2 /= q1) then
@@ -169,7 +169,7 @@ subroutine expunge_scale_buffer(T_contractor)
     end do
 
     ! do last batch
-    hi = size(items)
+    hi = size(items,kind=iwp)
     if (xyz == 3) then
       call fmm_quicksort_wrt_ratio(items(lo:hi))
       return

@@ -43,7 +43,7 @@ call mma_allocate(LblCnt,nAtoms,label='LblCnt')
 call Get_cArray('LP_L',LblCnt,(LenIn+4)*nAtoms)
 Found = .false.
 do i=1,nAtoms
-  if (LblCnt(i)(1:len(Center)) == Center) Found = .true.
+  if (LblCnt(i)(1:len(Center,kind=iwp)) == Center) Found = .true.
 end do
 call mma_deallocate(LblCnt)
 if (.not. Found) then
@@ -57,8 +57,8 @@ do iSym=1,nSym
     ind = ind+1
     !write(u6,*) BasName(ind)
     do l=0,MxLqn
-      if (BasName(ind)(1:len(Center)) == Center) then
-        if (BasName(ind)(len(Center)+1:) == symlab(l*(l+1)+1)) nPrim(l) = nPrim(l)+1
+      if (BasName(ind)(1:len(Center,kind=iwp)) == Center) then
+        if (BasName(ind)(len(Center,kind=iwp)+1:) == symlab(l*(l+1)+1)) nPrim(l) = nPrim(l)+1
       end if
     end do
   end do

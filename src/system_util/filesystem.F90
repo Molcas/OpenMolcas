@@ -183,12 +183,12 @@ function basename(path) result(res)
 
   call split(path,'/',names)
 
-  if (size(names(size(names))%str) /= 0) then
+  if (size(names(size(names,kind=iwp))%str,kind=iwp) /= 0) then
     ! Base is a normal file that is not a directory .../.../basename
-    res = str(names(size(names))%str)
+    res = str(names(size(names,kind=iwp))%str)
   else
     ! Base is itself a directory .../.../basename/
-    res = str(names(size(names)-1)%str)
+    res = str(names(size(names,kind=iwp)-1)%str)
   end if
   call Destroy_StringWrapper_Array(names)
 end function basename

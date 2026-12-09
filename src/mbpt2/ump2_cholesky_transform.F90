@@ -66,7 +66,7 @@ subroutine UMP2_Transform_AO_Batch(LAO,La,Lb)
   La(:,:,:) = Zero
   Lb(:,:,:) = Zero
 
-  nVec = size(LAO,3)
+  nVec = size(LAO,3,kind=iwp)
 
   ! An empty batch has no transformation work.
 

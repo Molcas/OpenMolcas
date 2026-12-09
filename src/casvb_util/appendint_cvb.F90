@@ -22,8 +22,8 @@ integer(kind=iwp), intent(in) :: nmbr, iskip
 integer(kind=iwp) :: ibegin, iend, itens, limit, mnumber
 character(len=10) :: frmt
 
-ibegin = len_trim(c)+1+iskip
-iend = len(c)
+ibegin = len_trim(c,kind=iwp)+1+iskip
+iend = len(c,kind=iwp)
 
 frmt = ''
 if (nmbr >= 0) then

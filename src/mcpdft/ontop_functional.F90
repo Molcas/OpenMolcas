@@ -137,7 +137,7 @@ function get_base(otxc)
   character(len=80) :: get_base
   character(len=80), intent(in) :: otxc
 
-  get_base = otxc(index(otxc,'T:')+2:)
+  get_base = otxc(index(otxc,'T:',kind=iwp)+2:)
 
 end function get_base
 

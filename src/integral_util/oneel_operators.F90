@@ -76,10 +76,10 @@ subroutine Free_OneEl_Ints(OI)
 
   type(OneEl_Ints_t), intent(inout) :: OI
 
-  if (allocated(OI%ip)) call mma_deallocate(OI%ip)
-  if (allocated(OI%OperI)) call mma_deallocate(OI%OperI)
-  if (allocated(OI%OperC)) call mma_deallocate(OI%OperC)
-  if (allocated(OI%Ints)) call mma_deallocate(OI%Ints)
+  call mma_deallocate(OI%ip,safe='*')
+  call mma_deallocate(OI%OperI,safe='*')
+  call mma_deallocate(OI%OperC,safe='*')
+  call mma_deallocate(OI%Ints,safe='*')
   OI%Label = ''
   OI%nComp = 0
   OI%nOrdOp = 0

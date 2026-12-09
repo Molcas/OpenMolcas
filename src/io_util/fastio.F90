@@ -51,7 +51,7 @@ real(kind=wp) :: file_size, rrd, rwr, tot_MB_in, tot_MB_out, tot_Rec_in, tot_Rec
 character(len=100) :: Frmt
 integer(kind=iwp), external :: iPrintLevel
 
-lString = len(String)
+lString = len(String,kind=iwp)
 if (lString >= 8) then
   ! Enable/disable tracing output
   if (String(1:8) == 'TRACE=ON') Trace = .true.

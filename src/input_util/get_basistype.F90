@@ -69,7 +69,7 @@ else
   TypeRel = BasTypeRel((i-1)*4+1:(i-1)*4+3)
 end if
 
-i = len(BasisType)
+i = len(BasisType,kind=iwp)
 if (i > 3) i = 3
 temp = '___'
 temp(1:i) = BasisType(1:i)

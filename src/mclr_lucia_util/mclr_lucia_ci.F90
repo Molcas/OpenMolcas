@@ -36,8 +36,8 @@ private
 
 logical(kind=iwp) :: Initialized = .false.
 
-public :: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Dets, MCLR_Lucia_Diag_Act, &
-          MCLR_Lucia_Init, MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
+public :: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layout, MCLR_Lucia_Conv, MCLR_Lucia_Diag_Act, MCLR_Lucia_Init, &
+          MCLR_Lucia_nCnf, MCLR_Lucia_Sigma_Act, MCLR_Lucia_TDens
 
 contains
 
@@ -92,7 +92,7 @@ subroutine MCLR_Lucia_Close(iState)
     call mma_deallocate(DFTP)
     call mma_deallocate(pInt1)
   end if
-  do i=1,size(CNSM)
+  do i=1,size(CNSM,kind=iwp)
     call mma_deallocate(CNSM(i)%ICONF,safe='*')
     call mma_deallocate(CNSM(i)%ICTS,safe='*')
   end do
@@ -460,22 +460,6 @@ subroutine MCLR_Lucia_Diag(iState,Mode,iSym,nInt1,Int1,nInt2,Int2,ECore,n,Diag)
   call mma_deallocate(DSD)
 
 end subroutine MCLR_Lucia_Diag
-
-!> Determinants (of a DMRG reconstruction) into the CSF basis (Dets_Proc
-!> of CI_Lib_Core)
-subroutine MCLR_Lucia_Dets(iState,iSym,nD,DetVec,IdxD,n,CI)
-  integer(kind=iwp), intent(in) :: iState, iSym, nD, IdxD(nD), n
-  real(kind=wp), intent(in) :: DetVec(nD)
-  real(kind=wp), intent(out) :: CI(n)
-  real(kind=wp), allocatable :: DW(:)
-# include "macros.fh"
-  unused_var(iState)
-  call Use_Syms(iSym,iSym)
-  call mma_allocate(DW,nD,Label='DW')
-  DW(:) = DetVec(:)
-  call CSDTVC_dmrg(CI,DW,DTOC,IdxD,iSym,1)
-  call mma_deallocate(DW)
-end subroutine MCLR_Lucia_Dets
 
 !> Stored basis <-> the CSF basis of the MCLR copy of Lucia (Conv_Proc
 !> of CI_Lib_Core; the reordering of CI_ReOrd_Orig, via sg2symg)

@@ -278,7 +278,7 @@ subroutine Group_Rebuild(iGroup)
     end if
     ! the order of this build is the persistent order of the group
     call mma_deallocate(SGG(iGroup)%VOrd,safe='*')
-    call mma_allocate(SGG(iGroup)%VOrd,size(SGS(jS)%VKey),Label='SGG%VOrd')
+    call mma_allocate(SGG(iGroup)%VOrd,size(SGS(jS)%VKey,kind=iwp),Label='SGG%VOrd')
     SGG(iGroup)%VOrd(:) = SGS(jS)%VKey(:)
     if (SG_Grp_Full(jS)) call SG_Make_Tables(jS)
   end do

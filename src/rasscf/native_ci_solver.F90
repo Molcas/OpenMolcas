@@ -82,7 +82,7 @@ subroutine Native_Setup(this,Problem,Options,iRc)
   character(len=*), intent(in) :: Options(:)
   integer(kind=iwp), intent(out) :: iRc
   iRc = 0
-  if (size(Options) > 0) then
+  if (size(Options,kind=iwp) > 0) then
     write(u6,'(1X,A)') 'The CI of RASSCF takes no RGINput options'
     iRc = 1
   end if
@@ -100,7 +100,7 @@ subroutine Native_Solve(this,Problem,Energy,Info)
 
   ! Davidson diagonalization (energies in ENER, iterations in ITERCI)
   ! with the integrals of the problem (h1: FMO, g2: TUVX layout)
-  call DavCtl(size(Problem%h1),Problem%h1,size(Problem%g2),Problem%g2,Problem%Stage)
+  call DavCtl(size(Problem%h1,kind=iwp),Problem%h1,size(Problem%g2,kind=iwp),Problem%g2,Problem%Stage)
 
   ! At the final stage: rotate the states if requested
   if (Problem%Stage == 2) then
@@ -161,7 +161,8 @@ subroutine Native_State_RDMs(this,iState,D,DS,P,PA)
     this%iState_Next = this%iState_Next+1
   end if
   if (IPRLOC(3) >= DEBUG) call DVcPrt('CI-Vec in CI step',' ',CIVEC,nConf)
-  if (NAC >= 1) call RAS_PDMs(CIVEC,size(CIVEC),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
+  if (NAC >= 1) &
+    call RAS_PDMs(CIVEC,size(CIVEC,kind=iwp),D=D(1:NAC**2),SD=DS(1:NAC**2),P=P(1:NACPR2),PA=PA(1:NACPR2),nD=NAC**2,nP=NACPR2)
   if ((CI_Lib_Space(iSpace)%IFRAS > 2) .or. iDoGAS) call CISX(IDXSX,D,DS,P,PA)
   call mma_deallocate(CIVEC)
 end subroutine Native_State_RDMs
@@ -243,7 +244,7 @@ function Native_Restore_State(this) result(Done)
   integer(kind=iwp) :: i, jDisk
   Done = allocated(this%Saved_CI)
   if (.not. Done) return
-  Done = (size(this%Saved_CI,1) == nConf) .and. (size(this%Saved_CI,2) == lRoots)
+  Done = (size(this%Saved_CI,1,kind=iwp) == nConf) .and. (size(this%Saved_CI,2,kind=iwp) == lRoots)
   if (.not. Done) return
   jDisk = IADR15(4)
   do i=1,lRoots
@@ -305,9 +306,10 @@ subroutine Native_Finish_Iteration(this,Problem)
     ! or the input orbitals for CIONLY), in the basis of the CI library
     if (Key('CITR') .and. (lRoots == 1)) then
       if (ICIONLY /= 0) then
-        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO),FMO,size(TUVX),TUVX,'input orbitals (CIONLY)')
+        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX,'input orbitals (CIONLY)')
       else
-        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO),FMO,size(TUVX),TUVX,'natural orbitals of the final CI')
+        call Shannon_Trunc(iSpace,STSYM,nConf,CIV,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX, &
+                           'natural orbitals of the final CI')
       end if
     end if
     ! to the split-graph order of the files
@@ -348,7 +350,7 @@ subroutine Native_Finish_Iteration(this,Problem)
       if (lRoots == 1) then
         call Shannon_Optimize(iSpace,STSYM,CIV,nConf,CMO)
         if (Key('CITR') .and. allocated(CISha)) then
-          call Shannon_Trunc_Rot(iSpace,STSYM,nConf,CISha,NAC,USha,size(FMO),FMO,size(TUVX),TUVX)
+          call Shannon_Trunc_Rot(iSpace,STSYM,nConf,CISha,NAC,USha,size(FMO,kind=iwp),FMO,size(TUVX,kind=iwp),TUVX)
           call mma_deallocate(CISha)
           call mma_deallocate(USha)
         end if

@@ -277,7 +277,7 @@ IndRSh => IndRSh_Hidden
 call Cho_RstD_GetInd2()
 
 call mma_allocate(iSP2F,nnShl,Label='iSP2F')
-call Cho_RstD_GetInd3(iSP2F,size(iSP2F))
+call Cho_RstD_GetInd3(iSP2F,size(iSP2F,kind=iwp))
 
 ! Allocate and read bookmarks (if available on runfile).
 ! ------------------------------------------------------
@@ -298,9 +298,9 @@ else
   call mma_deallocate(BkmDim)
   if ((nRow_BkmVec > 0) .and. (nCol_BkmVec > 0) .and. (nRow_BkmThr > 0) .and. (nCol_BkmThr > 0)) then
     call mma_allocate(BkmVec,nRow_BkmVec,nCol_BkmVec,Label='BkmVec')
-    call Get_iArray('Cholesky BkmVec',BkmVec,size(BkmVec))
+    call Get_iArray('Cholesky BkmVec',BkmVec,size(BkmVec,kind=iwp))
     call mma_allocate(BkmThr,nRow_BkmThr,nCol_BkmThr,Label='BkmThr')
-    call Get_dArray('Cholesky BkmThr',BkmThr,size(BkmThr))
+    call Get_dArray('Cholesky BkmThr',BkmThr,size(BkmThr,kind=iwp))
   else
     nRow_BkmVec = 0
     nCol_BkmVec = 0

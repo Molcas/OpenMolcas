@@ -11,6 +11,9 @@
 ! Copyright (C) 2014, Naoki Nakatani                                   *
 !***********************************************************************
 
+#include "compiler_features.h"
+#ifdef _ENABLE_BLOCK_DMRG_
+
 !> Block-DMRG interface (BLOCK=ON): RASSCF control, densities, and the Block library routines
 module Block_Interface
 
@@ -265,3 +268,11 @@ subroutine BLOCK_DENSI_RASSCF(jRoot,D,DS,PS,PA,PT)
 end subroutine BLOCK_DENSI_RASSCF
 
 end module Block_Interface
+
+#elif ! defined (EMPTY_FILES)
+
+! Some compilers do not like empty files
+#include "macros.fh"
+dummy_empty_procedure(Block_Interface)
+
+#endif

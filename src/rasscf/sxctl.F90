@@ -60,13 +60,12 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !                                                                  *
 !*******************************************************************
 use Index_Functions, only: nTri_Elem
-use CC_CI_data, only: Do_CC_CI
 use Cho_CAS_Drv_Mod, only: CHO_CAS_DRV
 use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
-use rasscf_global, only: ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, NAC, nDimSX, &
-                         nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
+use rasscf_global, only: Do_CC_CI, ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, &
+                         NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
 use RAS_Solver, only: Set_Active_Fock_FA, Solver_Allows_Orbital_Change, Solver_Has_CI_Vectors
 use MCSCF_Optimizer, only: SX_Reset_QN
 use PrintLevel, only: DEBUG
@@ -186,7 +185,6 @@ subroutine SXCTL_Prelude()
       write(u6,'(A,ES20.10)') ' CAS energy (core+interaction):',ECAS
     end if
     call mma_deallocate(DA)
-
 
     TraOnly = .true.
     call CHO_CAS_DRV(irc,CMO,D,FI,D1A,FA,Dummy,TraOnly)

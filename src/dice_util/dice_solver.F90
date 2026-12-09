@@ -94,9 +94,9 @@ subroutine Dice_Setup(this,Problem,Options,iRc)
   nref_dice = 0
   diceocc(:) = ''
   call AS_Option_Pairs(Options,Keys,Values)
-  do i=1,size(Keys)
+  do i=1,size(Keys,kind=iwp)
     if (Keys(i) /= 'reference') cycle
-    if (nref_dice == size(diceocc)) then
+    if (nref_dice == size(diceocc,kind=iwp)) then
       write(u6,'(1X,A)') 'Dice: too many reference determinants'
       iRc = 1
       exit
@@ -108,7 +108,7 @@ subroutine Dice_Setup(this,Problem,Options,iRc)
   call mma_deallocate(Keys)
   call mma_deallocate(Values)
   if ((nref_dice == 0) .and. allocated(Problem%Guess_Occ)) then
-    do j=1,min(size(Problem%Guess_Occ,2),size(diceocc))
+    do j=1,min(size(Problem%Guess_Occ,2,kind=iwp),size(diceocc,kind=iwp))
       nref_dice = nref_dice+1
       diceocc(nref_dice) = ''
       do i=1,NAC

@@ -53,10 +53,10 @@ subroutine fmm_get_raw_qlm(scheme,dens,LHS,RHS)
 
   ! Assign LHS range multipole data
   call fmm_distribute_LHS_RHS_data(LMAX,scheme%LHS_mm_range,mm_data,LHS)
-  stat_raw_moms_LHS = size(LHS%paras)
+  stat_raw_moms_LHS = size(LHS%paras,kind=iwp)
   ! Assign RHS range multipole data
   call fmm_distribute_LHS_RHS_data(LMAX,scheme%RHS_mm_range,mm_data,RHS)
-  stat_raw_moms_RHS = size(RHS%paras)
+  stat_raw_moms_RHS = size(RHS%paras,kind=iwp)
 
   call fmm_deallocate_mms_arrays(mm_data)
 
@@ -212,7 +212,7 @@ subroutine fmm_deallocate_mms_arrays(mm_data)
   if (associated(mm_data%qlm_W)) deallocate(mm_data%qlm_W)
 
   if (associated(mm_data%batch_map)) then
-    do i=1,size(mm_data%batch_map)
+    do i=1,size(mm_data%batch_map,kind=iwp)
       call free_batch_map(mm_data%batch_map(i)%head)
     end do
   end if
@@ -266,8 +266,8 @@ subroutine fmm_read_in_raw_data(dens,mm_data)
     if (A > nbas) call fmm_quit('interface file error 0')
     if (B > nbas) call fmm_quit('interface file error 00')
     if (I < 1) call fmm_quit('interface file error 1')
-    if (I > size(mm_data%qlm,2)) call fmm_quit('interface error 11')
-    if (((L+1)**2) > size(mm_data%qlm,1)) call fmm_quit('interface 156')
+    if (I > size(mm_data%qlm,2,kind=iwp)) call fmm_quit('interface error 11')
+    if (((L+1)**2) > size(mm_data%qlm,1,kind=iwp)) call fmm_quit('interface 156')
 
     ! Indices to map moments to orbitals in J-matrix
     mm_data%J_indices(I)%i_indx = A
@@ -321,7 +321,7 @@ subroutine fmm_get_system_size_and_shift(paras)
 
   sys_min(:) = paras(1)%cntr(:)
   sys_max(:) = paras(1)%cntr(:)
-  do i=1,size(paras)
+  do i=1,size(paras,kind=iwp)
     sys_min(:) = min(sys_min(:),paras(i)%cntr(:))
     sys_max(:) = max(sys_max(:),paras(i)%cntr(:))
   end do

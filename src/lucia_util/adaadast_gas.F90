@@ -76,7 +76,7 @@ write(u6,*) ' IFRST,KFRST',IFRST,KFRST
 
 ! Internal affairs
 
-if ((I12 > size(Z,2)) .or. (K12 > size(OCSTR,2))) then
+if ((I12 > size(Z,2,kind=iwp)) .or. (K12 > size(OCSTR,2,kind=iwp))) then
   write(u6,*) ' ADST_GAS : Illegal value of I12 or K12 ',I12,K12
   !stop ' ADST_GAS : Illegal value of I12 or K12'
   call SYSABENDMSG('lucia_util/adst_gas','Internal error','')

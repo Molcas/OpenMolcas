@@ -802,7 +802,7 @@ subroutine Free_Alloc_DSBA(Array)
   type(DSBA_Type), allocatable, intent(inout) :: Array(:)
   integer(kind=iwp) :: i
 
-  do i=lbound(Array,1),ubound(Array,1)
+  do i=lbound(Array,1,kind=iwp),ubound(Array,1,kind=iwp)
     call Deallocate_DT(Array(i))
   end do
   call mma_deallocate(Array)
@@ -930,7 +930,7 @@ subroutine Free_Alloc1DArray(Array)
   type(Alloc1DArray_Type), allocatable, intent(inout) :: Array(:)
   integer(kind=iwp) :: i
 
-  do i=lbound(Array,1),ubound(Array,1)
+  do i=lbound(Array,1,kind=iwp),ubound(Array,1,kind=iwp)
     call mma_deallocate(Array(i)%A,safe='*')
   end do
   call mma_deallocate(Array)
@@ -942,8 +942,8 @@ subroutine Free2D_Alloc1DArray(Array)
   type(Alloc1DArray_Type), allocatable, intent(inout) :: Array(:,:)
   integer(kind=iwp) :: i, j
 
-  do j=lbound(Array,2),ubound(Array,2)
-    do i=lbound(Array,1),ubound(Array,1)
+  do j=lbound(Array,2,kind=iwp),ubound(Array,2,kind=iwp)
+    do i=lbound(Array,1,kind=iwp),ubound(Array,1,kind=iwp)
       call mma_deallocate(Array(i,j)%A,safe='*')
     end do
   end do
@@ -956,7 +956,7 @@ subroutine Free_Alloc2DArray(Array)
   type(Alloc2DArray_Type), allocatable, intent(inout) :: Array(:)
   integer(kind=iwp) :: i
 
-  do i=lbound(Array,1),ubound(Array,1)
+  do i=lbound(Array,1,kind=iwp),ubound(Array,1,kind=iwp)
     call mma_deallocate(Array(i)%A,safe='*')
   end do
   call mma_deallocate(Array)
@@ -968,7 +968,7 @@ subroutine Free_Alloc1DiArray(Array)
   type(Alloc1DiArray_Type), allocatable, intent(inout) :: Array(:)
   integer(kind=iwp) :: i
 
-  do i=lbound(Array,1),ubound(Array,1)
+  do i=lbound(Array,1,kind=iwp),ubound(Array,1,kind=iwp)
     call mma_deallocate(Array(i)%A,safe='*')
   end do
   call mma_deallocate(Array)

@@ -35,7 +35,7 @@ RAB(:) = A(:)-B(:)
 
 ! Recombine in place!
 
-nVec = size(EFInt,1)
+nVec = size(EFInt,1,kind=iwp)
 do iVec=1,nVec
   EFInt_x = EFInt(iVec,1)
   EFInt_y = EFInt(iVec,2)
