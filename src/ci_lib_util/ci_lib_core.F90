@@ -131,9 +131,10 @@ type CI_Dys_Side_Type
 end type CI_Dys_Side_Type
 type(CI_Dys_Side_Type) :: CI_Dys(2)
 real(kind=wp), allocatable :: CI_Dys_AmpA(:,:,:), CI_Dys_AmpB(:,:,:)
-! SGUGA, the 2h1p amplitudes (CI_Lib_Dyson_R2) of the ket state CI_Dys_R2_Ket
-! of the N side with all states of the N-1 side: CI_Dys_R2(i,j,l,state of the
-! N-1 side); CI_Dys_R2_Alpha: the annihilated spin of l (alpha for S' = S-1/2)
+! SGUGA and Faroald, the 2h1p amplitudes (CI_Lib_Dyson_R2) of the ket state
+! CI_Dys_R2_Ket of the N side with all states of the N-1 side:
+! CI_Dys_R2(i,j,l,state of the N-1 side); CI_Dys_R2_Alpha: the annihilated
+! spin of l (alpha for S' = S-1/2)
 integer(kind=iwp) :: CI_Dys_R2_Ket = 0
 logical(kind=iwp) :: CI_Dys_R2_Alpha = .false.
 real(kind=wp), allocatable :: CI_Dys_R2(:,:,:,:)
@@ -2707,27 +2708,25 @@ end subroutine Dys_Det_Range
 !>   R2A(i,j,l) = Sum_s <N-1|a+_(i,s) a_(l,alpha) a_(j,s)|N>,
 !>   R2B(i,j,l) = Sum_s <N-1|a+_(i,s) a_(l,beta) a_(j,s)|N>
 !> over the levels (RASSI's Auger densities, MKRTDM2). Only one is nonzero:
-!> R2A for S' = S-1/2, R2B for S' = S+1/2. SGUGA: R2_Ket_Table (all states
-!> of the N-1 side at once, kept while the state of the N side is the same);
-!> Faroald: from the determinant lists (CI_Lib_Det_R2).
+!> R2A for S' = S-1/2, R2B for S' = S+1/2. SGUGA: R2_Ket_Table, Faroald:
+!> R2_Det_Table (all states of the N-1 side at once, kept while the state of
+!> the N side is the same).
 subroutine CI_Lib_Dyson_R2(iSt1,iSt2,nLev,R2A,R2B)
   integer(kind=iwp), intent(in) :: iSt1, iSt2, nLev
   real(kind=wp), intent(out) :: R2A(nLev,nLev,nLev), R2B(nLev,nLev,nLev)
-  integer(kind=iwp) :: i1, i2, iB, iK, j1, j2, kB, kK
+  integer(kind=iwp) :: iB, iK, kB, kK
   call Dys_Pair('CI_Lib_Dyson_R2',iSt1,iSt2,kB,kK,iB,iK)
   R2A(:,:,:) = Zero
   R2B(:,:,:) = Zero
   if (CI_Lib_Selected == CI_Lib_SGUGA) then
     if (CI_Dys_R2_Ket /= iK) call R2_Ket_Table(kB,kK,iK,nLev)
-    if (CI_Dys_R2_Alpha) then
-      R2A(:,:,:) = CI_Dys_R2(:,:,:,iB)
-    else
-      R2B(:,:,:) = CI_Dys_R2(:,:,:,iB)
-    end if
   else
-    call Dys_Det_Range(kB,kK,iB,iK,i1,i2,j1,j2)
-    call CI_Lib_Det_R2(i2-i1+1,CI_Dys(kB)%DA(i1:i2),CI_Dys(kB)%DB(i1:i2),CI_Dys(kB)%DC(i1:i2),j2-j1+1,CI_Dys(kK)%DA(j1:j2), &
-                       CI_Dys(kK)%DB(j1:j2),CI_Dys(kK)%DC(j1:j2),nLev,R2A,R2B)
+    if (CI_Dys_R2_Ket /= iK) call R2_Det_Table(kB,kK,iK,nLev)
+  end if
+  if (CI_Dys_R2_Alpha) then
+    R2A(:,:,:) = CI_Dys_R2(:,:,:,iB)
+  else
+    R2B(:,:,:) = CI_Dys_R2(:,:,:,iB)
   end if
 end subroutine CI_Lib_Dyson_R2
 
@@ -3220,52 +3219,142 @@ subroutine CI_Lib_Det_Ann(nB,BA,BB,BC,nK,KA,KB,KC,nLev,AmpA,AmpB)
   end do
 end subroutine CI_Lib_Det_Ann
 
-!> The 2h1p amplitudes of two determinant lists of CI_Lib_Det_List (as
-!> CI_Lib_Det_Ann: Bra with one electron less than Ket, both sorted, the
-!> same levels, the same phase), with the spin s of i and j summed:
-!>   R2A(i,j,l) = Sum_s <Bra|a+_(i,s) a_(l,alpha) a_(j,s)|Ket>,
-!>   R2B(i,j,l) = Sum_s <Bra|a+_(i,s) a_(l,beta) a_(j,s)|Ket>.
-!> The three operators act on each ket determinant in turn (a_(j,s) first),
-!> each with the sign of the operators left of it (Det_nLeft).
-subroutine CI_Lib_Det_R2(nB,BA,BB,BC,nK,KA,KB,KC,nLev,R2A,R2B)
-  integer(kind=iwp), intent(in) :: nB, BA(nB), BB(nB), nK, KA(nK), KB(nK), nLev
-  real(kind=wp), intent(in) :: BC(nB), KC(nK)
-  real(kind=wp), intent(out) :: R2A(nLev,nLev,nLev), R2B(nLev,nLev,nLev)
-  integer(kind=iwp) :: a1, a2, a3, b1, b2, b3, Hi, i, j, k, l, Lo, m, n1, n2, n3, s, t
+!> Faroald: the 2h1p amplitudes of the state iK of side kK (N electrons, at
+!> M_S = S) with all states b of side kB (N-1, M_S = S') from the
+!> determinant lists of CI_Lib_Det_List (CI_Lib_Dyson_R2), into
+!> CI_Dys_R2(i,j,l,b) = Sum_s <b|a+_(i,s) a_(l,t) a_(j,s)|iK>, with t the
+!> only spin that connects the two M_S (alpha for S' = S-1/2). The three
+!> operators act on each ket determinant in turn (a_(j,s) first), each with
+!> the sign of the operators left of it (Det_nLeft); the result is located
+!> in the bra list by a hash table (Det_Hash_*). All states of a side have
+!> the same determinant list (the determinant space of its symmetry), so
+!> one location serves all bras.
+subroutine R2_Det_Table(kB,kK,iK,nLev)
+  integer(kind=iwp), intent(in) :: kB, kK, iK, nLev
+  integer(kind=iwp) :: a0, a1, a2, a3, b, b0, b1, b2, b3, i, i1, i2, j, j1, j2, k, l, m, Mask, n1, n2, n3, nB, nSt, s, t
   real(kind=wp) :: C
-  R2A(:,:,:) = Zero
-  R2B(:,:,:) = Zero
-  do k=1,nK
+  integer(kind=iwp), allocatable :: BA(:), BB(:), HTab(:)
+  real(kind=wp), allocatable :: BC(:,:), R(:,:,:,:)
+  nSt = CI_Dys(kB)%nSt
+  i1 = CI_Dys(kB)%Off(1)+1
+  i2 = CI_Dys(kB)%Off(2)
+  nB = i2-i1+1
+  do b=2,nSt
+    if (CI_Dys(kB)%Off(b+1)-CI_Dys(kB)%Off(b) /= nB) &
+      call SysAbendMsg('R2_Det_Table','the states of a side differ','in their determinants')
+    if (any(CI_Dys(kB)%DA(CI_Dys(kB)%Off(b)+1:CI_Dys(kB)%Off(b+1)) /= CI_Dys(kB)%DA(i1:i2)) .or. &
+        any(CI_Dys(kB)%DB(CI_Dys(kB)%Off(b)+1:CI_Dys(kB)%Off(b+1)) /= CI_Dys(kB)%DB(i1:i2))) &
+      call SysAbendMsg('R2_Det_Table','the states of a side differ','in their determinants')
+  end do
+  if (.not. allocated(CI_Dys_R2)) call mma_allocate(CI_Dys_R2,nLev,nLev,nLev,nSt,Label='CI_Dys_R2')
+  CI_Dys_R2(:,:,:,:) = Zero
+  CI_Dys_R2_Alpha = CI_Dys(kB)%MS2 < CI_Dys(kK)%MS2
+  t = 2
+  if (CI_Dys_R2_Alpha) t = 1
+  call Dys_Det_Range(kB,kK,1,iK,i1,i2,j1,j2)
+  call mma_allocate(BA,max(1,nB),Label='R2_BA')
+  call mma_allocate(BB,max(1,nB),Label='R2_BB')
+  BA(1:nB) = CI_Dys(kB)%DA(i1:i2)
+  BB(1:nB) = CI_Dys(kB)%DB(i1:i2)
+  call mma_allocate(BC,nSt,max(1,nB),Label='R2_BC')
+  do b=1,nSt
+    BC(b,1:nB) = CI_Dys(kB)%DC(CI_Dys(kB)%Off(b)+1:CI_Dys(kB)%Off(b+1))
+  end do
+  call Det_Hash_Build(nB,BA,BB,Mask,HTab)
+  call mma_allocate(R,nSt,nLev,nLev,nLev,Label='R2_R')
+  R(:,:,:,:) = Zero
+  do k=j1,j2
+    if (CI_Dys(kK)%DC(k) == Zero) cycle
+    a0 = CI_Dys(kK)%DA(k)
+    b0 = CI_Dys(kK)%DB(k)
     do s=1,2
       do j=1,nLev
-        if (.not. Det_Occ(KA(k),KB(k),j,s)) cycle
-        n1 = Det_nLeft(KA(k),KB(k),j,s)
-        call Det_Flip(KA(k),KB(k),j,s,a1,b1)
-        do t=1,2
-          do l=1,nLev
-            if (.not. Det_Occ(a1,b1,l,t)) cycle
-            n2 = Det_nLeft(a1,b1,l,t)
-            call Det_Flip(a1,b1,l,t,a2,b2)
-            do i=1,nLev
-              if (Det_Occ(a2,b2,i,s)) cycle
-              n3 = Det_nLeft(a2,b2,i,s)
-              call Det_Flip(a2,b2,i,s,a3,b3)
-              call Det_Alpha_Range(nB,BA,a3,Lo,Hi)
-              m = Det_Find_B(Lo,Hi,BB,b3)
-              if (m == 0) cycle
-              C = real(1-2*mod(n1+n2+n3,2),kind=wp)*BC(m)*KC(k)
-              if (t == 1) then
-                R2A(i,j,l) = R2A(i,j,l)+C
-              else
-                R2B(i,j,l) = R2B(i,j,l)+C
-              end if
-            end do
+        if (.not. Det_Occ(a0,b0,j,s)) cycle
+        n1 = Det_nLeft(a0,b0,j,s)
+        call Det_Flip(a0,b0,j,s,a1,b1)
+        do l=1,nLev
+          if (.not. Det_Occ(a1,b1,l,t)) cycle
+          n2 = Det_nLeft(a1,b1,l,t)
+          call Det_Flip(a1,b1,l,t,a2,b2)
+          do i=1,nLev
+            if (Det_Occ(a2,b2,i,s)) cycle
+            n3 = Det_nLeft(a2,b2,i,s)
+            call Det_Flip(a2,b2,i,s,a3,b3)
+            m = Det_Hash_Find(nB,BA,BB,Mask,HTab,a3,b3)
+            if (m == 0) cycle
+            C = real(1-2*mod(n1+n2+n3,2),kind=wp)*CI_Dys(kK)%DC(k)
+            R(:,i,j,l) = R(:,i,j,l)+C*BC(:,m)
           end do
         end do
       end do
     end do
   end do
-end subroutine CI_Lib_Det_R2
+  do b=1,nSt
+    CI_Dys_R2(:,:,:,b) = R(b,:,:,:)
+  end do
+  CI_Dys_R2_Ket = iK
+  call mma_deallocate(R)
+  call mma_deallocate(HTab)
+  call mma_deallocate(BC)
+  call mma_deallocate(BB)
+  call mma_deallocate(BA)
+end subroutine R2_Det_Table
+
+!> An open-addressing hash table HTab(0:Mask) of the nD determinants (DA,
+!> DB): the position of each determinant, 0 for an empty slot; at least
+!> twice as many slots as determinants
+subroutine Det_Hash_Build(nD,DA,DB,Mask,HTab)
+  integer(kind=iwp), intent(in) :: nD, DA(nD), DB(nD)
+  integer(kind=iwp), intent(out) :: Mask
+  integer(kind=iwp), allocatable, intent(out) :: HTab(:)
+  integer(kind=iwp) :: h, m
+  Mask = 1
+  do while (Mask+1 < 2*nD)
+    Mask = 2*Mask+1
+  end do
+  call mma_allocate(HTab,[0,Mask],Label='Det_HTab')
+  HTab(:) = 0
+  do m=1,nD
+    h = Det_Hash(DA(m),DB(m),Mask)
+    do while (HTab(h) /= 0)
+      h = iand(h+1,Mask)
+    end do
+    HTab(h) = m
+  end do
+end subroutine Det_Hash_Build
+
+!> The position of the determinant (a, b) in the lists DA, DB of the hash
+!> table HTab (Det_Hash_Build), 0 if it is not there
+function Det_Hash_Find(nD,DA,DB,Mask,HTab,a,b) result(m)
+  integer(kind=iwp) :: m
+  integer(kind=iwp), intent(in) :: nD, DA(nD), DB(nD), Mask, HTab(0:Mask), a, b
+  integer(kind=iwp) :: h
+  h = Det_Hash(a,b,Mask)
+  do
+    m = HTab(h)
+    if (m == 0) return
+    if ((DA(m) == a) .and. (DB(m) == b)) return
+    h = iand(h+1,Mask)
+  end do
+end function Det_Hash_Find
+
+!> The slot of the determinant (a, b) in a hash table with Mask+1 slots (a
+!> power of two): xorshift mixing with bit operations only (no overflow),
+!> which brings the bits of both strings into the low bits of the slot (1.2
+!> to 1.6 probes on average for full determinant spaces of 8 to 20 levels)
+function Det_Hash(a,b,Mask) result(h)
+  integer(kind=iwp) :: h
+  integer(kind=iwp), intent(in) :: a, b, Mask
+  integer(kind=iwp) :: x
+  x = ieor(a,ishftc(b,23))
+  x = ieor(x,ishft(x,-17))
+  x = ieor(x,ishft(x,31))
+  x = ieor(x,ishft(x,-8))
+  x = ieor(x,ishft(x,-29))
+  x = ieor(x,ishft(x,11))
+  x = ieor(x,ishft(x,-21))
+  h = iand(x,Mask)
+end function Det_Hash
 
 !> Is the spin orbital (level l, spin s: 1 alpha, 2 beta) occupied in the
 !> determinant with the alpha and beta strings a, b?
