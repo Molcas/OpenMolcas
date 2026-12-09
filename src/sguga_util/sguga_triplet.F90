@@ -25,7 +25,7 @@ use SGUGA_Core, only: ASTA_Free, ASTA_Head, ASTA_Head_T, ASTA_Idx, ASTA_iState, 
                       iSegTHeadBeg, iSegTHeadEnd, iSegTTopBeg, iSegTTopEnd, iSegTWBeg, iSegTWEnd, ITVPT, SG_CSF_StepVec, Sgn, SGS, &
                       SG_HW_Build, SG_HW_Find, SGStruct, Sort_Keys, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, &
                       TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, Walk_B
-use CSF_Graph, only: CSFG_BTab, CSFG_nPack
+use CSF_Graph, only: CSFG_BTab
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
