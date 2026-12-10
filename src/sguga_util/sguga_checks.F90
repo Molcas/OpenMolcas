@@ -22,9 +22,10 @@ use SGUGA_Core, only: CIS, CSF_Occupation, EXS, ME_iState, ME_LSM, Mk_Coup_Index
 use SGUGA_MatEl, only: MatEl_Epq, MatEl_EpqErs, MatEl_EpqErs_LL, MatEl_EpqErs_LO, MatEl_EpqErs_LU, MatEl_EpqErs_OL, &
                        MatEl_EpqErs_OO, MatEl_EpqErs_OU, MatEl_EpqErs_Ref, MatEl_EpqErs_UL, MatEl_EpqErs_UO, MatEl_EpqErs_UU, &
                        MatEl_H_Direct, Quick_Zero
-use SGUGA_Triplet, only: ASTA_MatEl, CSF_Det_Expand, Det_Ann_MatEl, Det_MatEl, SG_ap_Psi, SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_Xpq_Psi, &
-                         Table_MatEl_T
+use SGUGA_Triplet, only: ASTA_MatEl, CSF_Det_Expand, Det_Ann_MatEl, Det_MatEl, SG_ap_Psi_Ref, SG_Tpq_Psi, SG_Tpq_Psi_Ref, &
+                         SG_Xpq_Psi, Table_MatEl_T
 use SGUGA_Epq, only: SG_Epq_Psi
+use SGUGA_Doublet, only: SG_ap_Psi
 #ifdef _DEBUGPRINT_
 use SGUGA_Core, only: CIStruct, SGStruct
 use CSF_Graph, only: CSFG_nPack
@@ -1501,11 +1502,12 @@ subroutine SG_Test_EpqErs_Ref(iState,LSM,HPsi,HPsi_RAS,Epq_Only)
 
 end subroutine SG_Test_EpqErs_Ref
 
-!> Check of SG_ap_Psi (iStateCI -> iStateS, level p, CI symmetry ISYCI,
-!> Dagger as there) against the determinant expansions of the CSFs: the
-!> columns of the first nMax CSFs of iStateCI (unit vectors) are compared
-!> with <I|a~_{p,q}|J>, q = S(N-1) - S(N), of all CSFs of the symmetry of
-!> Sigma. Dev: the largest deviation; nNZ: the number of nonzero elements.
+!> Check of SG_ap_Psi (split graph) and SG_ap_Psi_Ref (walk generation)
+!> (iStateCI -> iStateS, level p, CI symmetry ISYCI, Dagger as there)
+!> against the determinant expansions of the CSFs: the columns of the first
+!> nMax CSFs of iStateCI (unit vectors) are compared with <I|a~_{p,q}|J>,
+!> q = S(N-1) - S(N), of all CSFs of the symmetry of Sigma. Dev: the largest
+!> deviation of either; nNZ: the number of nonzero elements.
 subroutine SG_Check_ap_Psi(iStateCI,iStateS,p,ISYCI,Dagger,nMax,Dev,nNZ)
 
   integer(kind=iwp), intent(in) :: iStateCI, iStateS, p, ISYCI, nMax
@@ -1515,7 +1517,7 @@ subroutine SG_Check_ap_Psi(iStateCI,iStateS,p,ISYCI,Dagger,nMax,Dev,nNZ)
   integer(kind=iwp) :: I, ISYS, J, nCI, nDI, nDJ, nLev, nS, q2
   real(kind=wp) :: Ref
   integer(kind=iwp), allocatable :: AI(:), AJ(:), BI(:), BJ(:), Step(:)
-  real(kind=wp), allocatable :: C(:), CI_(:), CJ(:), S(:)
+  real(kind=wp), allocatable :: C(:), CI_(:), CJ(:), S(:), SR(:)
 
   Dev = Zero
   nNZ = 0
@@ -1533,11 +1535,14 @@ subroutine SG_Check_ap_Psi(iStateCI,iStateS,p,ISYCI,Dagger,nMax,Dev,nNZ)
   call mma_allocate(Step,nLev,Label='Step')
   call mma_allocate(C,nCI,Label='C')
   call mma_allocate(S,nS,Label='S')
+  call mma_allocate(SR,nS,Label='SR')
   do J=1,min(nCI,nMax)
     C(:) = Zero
     C(J) = One
     S(:) = Zero
+    SR(:) = Zero
     call SG_ap_Psi(iStateCI,iStateS,p,One,ISYCI,C,S,Dagger)
+    call SG_ap_Psi_Ref(iStateCI,iStateS,p,One,ISYCI,C,SR,Dagger)
     call SG_CSF_StepVec(SGS(iStateCI),CIS(iStateCI),ISYCI,J,Step)
     call CSF_Det_Expand(nLev,Step,nDJ,AJ,BJ,CJ)
     do I=1,nS
@@ -1550,7 +1555,7 @@ subroutine SG_Check_ap_Psi(iStateCI,iStateS,p,ISYCI,Dagger,nMax,Dev,nNZ)
         Ref = Det_Ann_MatEl(nDI,AI,BI,CI_,nDJ,AJ,BJ,CJ,p,q2)
       end if
       if (abs(Ref) > 1.0e-12_wp) nNZ = nNZ+1
-      Dev = max(Dev,abs(S(I)-Ref))
+      Dev = max(Dev,abs(S(I)-Ref),abs(SR(I)-Ref))
       call mma_deallocate(AI)
       call mma_deallocate(BI)
       call mma_deallocate(CI_)
@@ -1562,6 +1567,7 @@ subroutine SG_Check_ap_Psi(iStateCI,iStateS,p,ISYCI,Dagger,nMax,Dev,nNZ)
   call mma_deallocate(Step)
   call mma_deallocate(C)
   call mma_deallocate(S)
+  call mma_deallocate(SR)
 
 end subroutine SG_Check_ap_Psi
 

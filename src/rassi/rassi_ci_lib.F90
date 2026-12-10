@@ -20,14 +20,19 @@
 !> densities of RASSI's determinant code (rassi_sd_util).
 module RASSI_CI_Lib
 
-use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
-use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Faroald, &
-                       CI_Lib_File_To_Basis
 use CI_Lib, only: CI_Lib_Dens, CI_Lib_Transform
+use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Dyson, &
+                       CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis
+use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
+use CI_Verify_Options, only: CI_Verify
 use Cntrl, only: CILib, CILib_Kw
-use rassi_data, only: NASH, NISH, NOSH
+use Index_Functions, only: nTri_Elem
+use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
+use rassi_data, only: NISH, NOSH, RS_nAsh => NASH
 use Symmetry_Info, only: nIrrep
+use wigner_util, only: dclebs
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp
@@ -39,12 +44,16 @@ private
 ! nLib_Pairs: the state pairs whose densities came from the library;
 ! nFaro_Vec: the CI vectors of pairs of one CI graph given to Faroald;
 ! nFaro_Tra: the CI transformations to the biorthonormal orbitals done by
-! Faroald
-integer(kind=iwp) :: nFaro_Tra = 0, nFaro_Vec = 0, nLib_Pairs = 0
+! Faroald; nLib_Dyson: the Dyson orbitals of pairs with N and N-1 electrons
+! from the CI library (RASSI_CI_Dys_*); nLib_R2: their 2h1p amplitudes from
+! the CI library (RASSI_CI_RT2M), Sum_R2 the checksum of those
+integer(kind=iwp) :: nFaro_Tra = 0, nFaro_Vec = 0, nLib_Dyson = 0, nLib_Pairs = 0, nLib_R2 = 0
+real(kind=wp) :: Sum_R2 = Zero
 logical(kind=iwp) :: Lib_Ready = .false.
 
-public :: RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, &
-          RASSI_CI_Det_TDM1, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_Same_Graph, &
+public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
+          RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, &
+          RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
           RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
@@ -54,8 +63,6 @@ contains
 !> and hand it the active orbital spaces
 subroutine RASSI_CI_Lib_Init()
 
-  use Orbital_Spaces, only: NSYM, OS_nAsh => NASH
-
   if (Lib_Ready) return
   if (CILib == 'FAROALD') then
     call CI_Lib_Select(CI_Lib_Faroald)
@@ -63,7 +70,7 @@ subroutine RASSI_CI_Lib_Init()
     call CI_Lib_Select(CI_Lib_SGUGA)
   end if
   NSYM = nIrrep
-  OS_nAsh(1:nIrrep) = NASH(1:nIrrep)
+  OS_nAsh(1:nIrrep) = RS_nAsh(1:nIrrep)
   Lib_Ready = .true.
 
 end subroutine RASSI_CI_Lib_Init
@@ -99,12 +106,12 @@ end function RASSI_CI_Spin_Pair
 !> CI_Lib_Det_Init): its CI space is described from the RAS input first. The
 !> states of the second JobIph are expanded after a second call for its own
 !> state; both share the determinant space.
-subroutine RASSI_CI_Det_Setup(iState,nSym,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHole1,nEle3)
+subroutine RASSI_CI_Det_Setup(iState,nIrr,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHole1,nEle3)
 
-  integer(kind=iwp), intent(in) :: iState, nSym, nActE, MPlet, MSProj, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nEle3
+  integer(kind=iwp), intent(in) :: iState, nIrr, nActE, MPlet, MSProj, nRs1(nIrr), nRs2(nIrr), nRs3(nIrr), nHole1, nEle3
 
   call RASSI_CI_Lib_Init()
-  call CI_Space_From_RAS(iState,nSym,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
+  call CI_Space_From_RAS(iState,nIrr,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
   call CI_Lib_Det_Init(iState,MSProj,CI_Lib_Faroald)
 
 end subroutine RASSI_CI_Det_Setup
@@ -113,19 +120,17 @@ end subroutine RASSI_CI_Det_Setup
 !> (multiplicity MPlet; the split graph is set up by RASSI itself): SGUGA
 !> needs nothing more, Faroald its determinant space at M_S = S. Freed by
 !> RASSI_CI_Pair_Close.
-subroutine RASSI_CI_Pair_Setup(iState,nSym,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
+subroutine RASSI_CI_Pair_Setup(iState,nIrr,nActE,MPlet,nRs1,nRs2,nRs3,nHole1,nEle3)
 
-  integer(kind=iwp), intent(in) :: iState, nSym, nActE, MPlet, nRs1(nSym), nRs2(nSym), nRs3(nSym), nHole1, nEle3
+  integer(kind=iwp), intent(in) :: iState, nIrr, nActE, MPlet, nRs1(nIrr), nRs2(nIrr), nRs3(nIrr), nHole1, nEle3
 
   call RASSI_CI_Lib_Init()
-  if (CI_Lib_Is(CI_Lib_Faroald)) call RASSI_CI_Det_Setup(iState,nSym,nActE,MPlet,MPlet-1,nRs1,nRs2,nRs3,nHole1,nEle3)
+  if (CI_Lib_Is(CI_Lib_Faroald)) call RASSI_CI_Det_Setup(iState,nIrr,nActE,MPlet,MPlet-1,nRs1,nRs2,nRs3,nHole1,nEle3)
 
 end subroutine RASSI_CI_Pair_Setup
 
 !> Free the setup of RASSI_CI_Pair_Setup
 subroutine RASSI_CI_Pair_Close(iState)
-
-  use CI_Lib_Info, only: CI_Lib_Space
 
   integer(kind=iwp), intent(in) :: iState
 
@@ -157,8 +162,6 @@ end subroutine RASSI_CI_To_Basis
 !> state)
 function RASSI_CI_Tra_Lib(Use_Lib) result(Lib)
 
-  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_SGUGA
-
   integer(kind=iwp) :: Lib
   logical(kind=iwp), intent(in) :: Use_Lib
 
@@ -189,9 +192,6 @@ end function RASSI_CI_Tra_Lib
 !> transformation is exact there because the orbital transformation
 !> conserves S.
 subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
-
-  use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_SGUGA
-  use CI_Verify_Options, only: CI_Verify
 
   character(len=8), intent(in) :: WfTp
   integer(kind=iwp), intent(in) :: iState, LSym, nTra, nConf, Lib
@@ -225,7 +225,7 @@ subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
       do iSym=1,nIrrep
         nI = NISH(iSym)
         nO = NOSH(iSym)
-        do i=nI+1,nI+NASH(iSym)
+        do i=nI+1,nI+RS_nAsh(iSym)
           Fac = Fac*Tra(iSta+(nO+1)*(i-1))
         end do
         iSta = iSta+nO**2
@@ -237,13 +237,13 @@ subroutine RASSI_CI_Transform(WfTp,iState,LSym,nTra,Tra,nConf,CI,Lib)
 
     case ('GENERAL')
       ! the active-active blocks, nAsh x nAsh per symmetry
-      nTU = sum(NASH(1:nIrrep)**2)
+      nTU = sum(RS_nAsh(1:nIrrep)**2)
       call mma_allocate(TU,max(1,nTU),Label='TU')
       iSta = 0
       iTU = 0
       do iSym=1,nIrrep
         nI = NISH(iSym)
-        nA = NASH(iSym)
+        nA = RS_nAsh(iSym)
         nO = NOSH(iSym)
         do k=1,nA
           TU(iTU+1:iTU+nA) = Tra(iSta+(nI+k-1)*nO+nI+1:iSta+(nI+k-1)*nO+nI+nA)
@@ -323,8 +323,6 @@ end subroutine RASSI_CI_Check_Det_TDM1
 !> both (as MKTDM1: the M = 0 component of the operator is -TSDM1/2)
 subroutine RASSI_CI_WE(MPlet1,MPlet2,MSProj,nAsh,TSDM1,WTDM1)
 
-  use wigner_util, only: dclebs
-
   integer(kind=iwp), intent(in) :: MPlet1, MPlet2, MSProj, nAsh
   real(kind=wp), intent(in) :: TSDM1(nAsh,nAsh)
   real(kind=wp), intent(out) :: WTDM1(nAsh,nAsh)
@@ -368,15 +366,20 @@ end subroutine RASSI_CI_Count_Pair
 
 !> The number of state pairs done by the CI library, for the verification
 !> (written only if there are any, so a run on the determinant path alone
-!> fails the check); with the keyword CILIbrary = FAROALD also the number of
+!> fails the check); with the keyword CILIbrary also the number of Dyson
+!> orbitals from the CI library, and with CILIbrary = FAROALD the number of
 !> CI vectors of pairs of one CI graph that went to Faroald and the number of
 !> CI transformations done by Faroald (so an ignored selection fails; not
-!> with RASSI_CILIB, which runs the existing tests)
+!> with MOLCAS_RASSI_CILIB, which runs the existing tests); with the keyword also
+!> the number of 2h1p amplitude sets from the CI library and their checksum
+!> (RASSI_CI_RT2M)
 subroutine RASSI_CI_Report()
 
   if (nLib_Pairs > 0) call Add_Info('RASSI_CILIB_PAIRS',[real(nLib_Pairs,kind=wp)],1,1)
+  if (CILib_Kw .and. (nLib_Dyson > 0)) call Add_Info('RASSI_CILIB_DYSON',[real(nLib_Dyson,kind=wp)],1,1)
   if (CILib_Kw .and. (nFaro_Vec > 0)) call Add_Info('RASSI_CILIB_FAROALD',[real(nFaro_Vec,kind=wp)],1,1)
   if (CILib_Kw .and. (nFaro_Tra > 0)) call Add_Info('RASSI_CILIB_FARO_TRA',[real(nFaro_Tra,kind=wp)],1,1)
+  if (CILib_Kw .and. (nLib_R2 > 0)) call Add_Info('RASSI_CILIB_R2',[real(nLib_R2,kind=wp),Sum_R2],2,8)
 
 end subroutine RASSI_CI_Report
 
@@ -434,8 +437,6 @@ end subroutine RASSI_CI_Check_TDM1
 !> the diagonal elements tu = vx halved (for the contraction with TUVX)
 subroutine RASSI_CI_TDM2(iState,LSym1,nConf1,CI1,LSym2,nConf2,CI2,nAsh,nTDM2,TDM2)
 
-  use Index_Functions, only: nTri_Elem
-
   integer(kind=iwp), intent(in) :: iState, LSym1, nConf1, LSym2, nConf2, nAsh, nTDM2
   real(kind=wp), intent(in) :: CI1(nConf1), CI2(nConf2)
   real(kind=wp), intent(out) :: TDM2(nTDM2)
@@ -470,5 +471,140 @@ subroutine RASSI_CI_Check_TDM2(iState,LSym1,nConf1,CI1,LSym2,nConf2,CI2,nAsh,nTD
   call mma_deallocate(T2)
 
 end subroutine RASSI_CI_Check_TDM2
+
+!> The states for the Dyson orbitals of the JobIph k (1, 2) of a pair with N
+!> and N-1 electrons: nSt states of the CI state iState (electrons nActE,
+!> multiplicity MPlet, RAS input) at M_S = MSProj/2 (= S, as gtdmctl
+!> chooses for these pairs), handed to the CI library (CI_Lib_Dyson_Side;
+!> keyword CILIbrary). Filled by RASSI_CI_Dys_Add, freed by
+!> RASSI_CI_Dys_Close.
+subroutine RASSI_CI_Dys_Init(k,nSt,iState,nIrr,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHole1,nEle3)
+
+  integer(kind=iwp), intent(in) :: k, nSt, iState, nIrr, nActE, MPlet, MSProj, nRs1(nIrr), nRs2(nIrr), nRs3(nIrr), nHole1, nEle3
+
+  call RASSI_CI_Lib_Init()
+  call CI_Lib_Dyson_Side(k,iState,nSt,nIrr,nActE,MPlet,MSProj,nRs1,nRs2,nRs3,nHole1,nEle3)
+
+end subroutine RASSI_CI_Dys_Init
+
+!> The state iSt (CSF vector CI of symmetry LSym, nConf CSFs, in the order
+!> of the files, after the CI transformation) of the JobIph k of
+!> RASSI_CI_Dys_Init, handed to the CI library
+subroutine RASSI_CI_Dys_Add(k,iSt,LSym,nConf,CI)
+
+  integer(kind=iwp), intent(in) :: k, iSt, LSym, nConf
+  real(kind=wp), intent(in) :: CI(nConf)
+
+  call CI_Lib_Dyson_Add(k,iSt,LSym,nConf,CI)
+
+end subroutine RASSI_CI_Dys_Add
+
+!> The Dyson orbital of the states IST (JobIph 1) and JST (JobIph 2) in
+!> RASSI's spin-orbital layout (as MKDYSORB): DysCof(i) = <N-1|a_i|N> for
+!> the active spin orbital i (nASOrb of them; level LevOf(i) of the split
+!> graph, spin Spn(i) = 1 alpha, -1 beta), and DysAmp = |DysCof|. The
+!> amplitudes over the levels come from the CI library (CI_Lib_Dyson).
+subroutine RASSI_CI_Dyson(IST,JST,nASOrb,LevOf,Spn,DysAmp,DysCof)
+
+  integer(kind=iwp), intent(in) :: IST, JST, nASOrb, LevOf(nASOrb), Spn(nASOrb)
+  real(kind=wp), intent(out) :: DysAmp, DysCof(nASOrb)
+  integer(kind=iwp) :: i, nLev
+  real(kind=wp), allocatable :: AmpA(:), AmpB(:)
+
+  nLev = maxval(LevOf(:))
+  call mma_allocate(AmpA,nLev,Label='AmpA')
+  call mma_allocate(AmpB,nLev,Label='AmpB')
+  call CI_Lib_Dyson(IST,JST,nLev,AmpA,AmpB)
+  do i=1,nASOrb
+    if (Spn(i) == 1) then
+      DysCof(i) = AmpA(LevOf(i))
+    else
+      DysCof(i) = AmpB(LevOf(i))
+    end if
+  end do
+  DysAmp = sqrt(sum(DysCof(:)**2))
+  call mma_deallocate(AmpB)
+  call mma_deallocate(AmpA)
+  nLib_Dyson = nLib_Dyson+1
+
+end subroutine RASSI_CI_Dyson
+
+!> MOLCAS_CI_VERIFY=SIGMA: compare n amplitudes V of the CI library with those
+!> of RASSI's determinant code (Ref), signed, element by element: What = 1
+!> the Dyson orbital (MKDYSORB), 2 the 2h1p amplitudes (MKRTDM2)
+subroutine RASSI_CI_Check_Amp(What,n,V,Ref)
+
+  integer(kind=iwp), intent(in) :: What, n
+  real(kind=wp), intent(in) :: V(n), Ref(n)
+  ! each check is reported once per run (CI_Chk_Report_Dev)
+  logical(kind=iwp), save :: Done(2) = .false.
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
+  character(len=*), parameter :: Text(2) = ['RASSI: Dyson orbital, CI library vs determinants  ', &
+                                            'RASSI: 2h1p amplitudes, CI library vs determinants']
+
+  call CI_Chk_Report_Dev(trim(Text(What)),maxval(abs(V(:)-Ref(:))),Thr,Done(What))
+
+end subroutine RASSI_CI_Check_Amp
+
+!> The 2h1p amplitudes of the states IST (JobIph 1, N-1 electrons) and JST
+!> (JobIph 2, N) in RASSI's layout (as MKRTDM2): with the spin of i and j
+!> summed, for AugSpin = 1 (K-2V)
+!>   RT2M(i+nAsh*(l-1)+nAsh**2*(j-1)) = Sum_s <N-1|a+_(i,s) a_(l,beta) a_(j,s)|N>,
+!> for AugSpin = -1 (SDA) the same with a_(l,alpha), over the active
+!> orbitals in symmetry order (level Lev(i) of orbital i). From the CI
+!> library (CI_Lib_Dyson_R2). The checksum of the verification, Sum_R2,
+!> weighs each element by its position, i + 3l + 7j over the levels, so that
+!> a permuted index map changes it.
+subroutine RASSI_CI_RT2M(IST,JST,AugSpin,nAsh,Lev,RT2M)
+
+  integer(kind=iwp), intent(in) :: IST, JST, AugSpin, nAsh, Lev(nAsh)
+  real(kind=wp), intent(out) :: RT2M(nAsh**3)
+  integer(kind=iwp) :: nLev
+  real(kind=wp), allocatable :: R2A(:,:,:), R2B(:,:,:)
+
+  nLev = maxval(Lev(:))
+  call mma_allocate(R2A,nLev,nLev,nLev,Label='R2A')
+  call mma_allocate(R2B,nLev,nLev,nLev,Label='R2B')
+  call CI_Lib_Dyson_R2(IST,JST,nLev,R2A,R2B)
+  ! AugSpin = -1 (SDA): l alpha, otherwise (K-2V) l beta
+  if (AugSpin == -1) then
+    call RT2M_Fill(nAsh,Lev,nLev,R2A,RT2M)
+  else
+    call RT2M_Fill(nAsh,Lev,nLev,R2B,RT2M)
+  end if
+  call mma_deallocate(R2B)
+  call mma_deallocate(R2A)
+  nLib_R2 = nLib_R2+1
+
+end subroutine RASSI_CI_RT2M
+
+!> RT2M of RASSI_CI_RT2M (i fastest, then l, then j, over the active
+!> orbitals) from R2(i,j,l) over the levels Lev of the orbitals; adds to the
+!> checksum Sum_R2
+subroutine RT2M_Fill(nAsh,Lev,nLev,R2,RT2M)
+
+  integer(kind=iwp), intent(in) :: nAsh, Lev(nAsh), nLev
+  real(kind=wp), intent(in) :: R2(nLev,nLev,nLev)
+  real(kind=wp), intent(out) :: RT2M(nAsh**3)
+  integer(kind=iwp) :: i, ilj, j, l
+
+  do j=1,nAsh
+    do l=1,nAsh
+      do i=1,nAsh
+        ilj = i+nAsh*(l-1)+nAsh**2*(j-1)
+        RT2M(ilj) = R2(Lev(i),Lev(j),Lev(l))
+        Sum_R2 = Sum_R2+real(Lev(i)+3*Lev(l)+7*Lev(j),kind=wp)*RT2M(ilj)**2
+      end do
+    end do
+  end do
+
+end subroutine RT2M_Fill
+
+!> Free the states of RASSI_CI_Dys_Init (in the CI library)
+subroutine RASSI_CI_Dys_Close()
+
+  call CI_Lib_Dyson_Close()
+
+end subroutine RASSI_CI_Dys_Close
 
 end module RASSI_CI_Lib
