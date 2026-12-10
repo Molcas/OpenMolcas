@@ -662,9 +662,12 @@ subroutine Thick_Restart(nR,nK,nCf,Lu,nV,iStrt,Fresh,V1,V2,V3,nP)
   real(kind=wp), intent(out) :: V1(nCf), V2(nCf), V3(nCf)
   integer(kind=iwp) :: iPass, m, n
   real(kind=wp) :: Nrm, Nrm0, Ov
-  ! ThrLinDep: a previous best vector with a smaller norm after projection is linearly dependent and dropped
+  ! ThrLinDep: a previous best vector with a smaller norm after projection is dropped. Its sigma vector is
+  ! projected and rescaled by 1/Nrm like the CI vector, so its rounding error, of order eps*|E|, grows to
+  ! eps*|E|/Nrm and sigma = H c no longer holds in the subspace; nothing checks this. 1e-4 bounds the error
+  ! by eps*|E|*1e4, about 2e-10 for |E| ~ 100.
   ! ThrReorth: a second Gram-Schmidt pass if the projection removes more than this fraction of the norm
-  real(kind=wp), parameter :: ThrLinDep = 1.0e-8_wp, ThrReorth = Half
+  real(kind=wp), parameter :: ThrLinDep = 1.0e-4_wp, ThrReorth = Half
 
   nV = nR
   iStrt = 0
