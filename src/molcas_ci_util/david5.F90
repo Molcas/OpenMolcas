@@ -79,7 +79,12 @@ real(kind=wp), intent(in) :: ThrEne, ExplE(nSel), ExplV(nSel,nSel), TU(nTU), TUV
 integer(kind=iwp) :: i, iConf, iConv, idelta, IPRLEV, iskipconv, it_ci, jEnd, jRoot, l1, l2, l3, lPrint, mRoot, nBasVec, &
                      nconverged, nleft, nnew, nP, nRestart, nRow, ntrial
 real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, ovl, R, RR, scl, ThrRes, Time1(2), Time2(2), updsiz, Z
-logical(kind=iwp) :: Skip
+logical(kind=iwp) :: BigCs, Skip
+! ThrCs: |Cs| <= 1 for an orthonormal basis; larger coefficients mean a nearly singular subspace. The sigma
+! vectors of such best vectors carry rounding errors of order eps*|E|*max|Cs|, and their rows from
+! Best_Vec_Rows of order eps*|E|*max|Cs|**2; 100 keeps the latter near 1e-10. Above it the iteration takes
+! the rows from the stored vectors and ends with a thick restart.
+real(kind=wp), parameter :: ThrCs = 100.0_wp
 ! Incremental subspace update (see header). HP, SP are indexed by the physical vector page, not by the
 ! subspace index, since the ring moves the vectors between subspace positions:
 !   Pg(j)     page of subspace vector j (= PageNo(j)), j = 1..nvec
@@ -218,6 +223,7 @@ do it_ci=1,mxItr
   call Rank0_Bcast(nBasVec)
   call Rank0_Bcast(Es(1:ntrial))
   call Rank0_Bcast(Cs(1:ntrial*ntrial))
+  BigCs = maxval(abs(Cs(1:ntrial*lRoots))) > ThrCs
   if (nBasVec < lRoots) then
     write(u6,*) 'David: nBasVec less than lRoots'
     write(u6,*) 'nBasvec, lRoots = ',nBasVec,lRoots
@@ -440,8 +446,8 @@ do it_ci=1,mxItr
   ! move the index of CI_vec
   istart = istart+nnew
   istart = mod(istart,nkeep-n_Roots)
-  ! Thick restart (GD+1) when the buffer is full, see Thick_Restart
-  if (nvec >= nkeep) then
+  ! Thick restart (GD+1) when the buffer is full or after large coefficients (ThrCs), see Thick_Restart
+  if ((nvec >= nkeep) .or. BigCs) then
     call Thick_Restart(lRoots,nKeep,nConf,LuDavid,nvec,istart,Fresh,Vec1,Vec2,Vec3,nP)
     nRestart = nRestart+1
     if (iprlev >= DEBUG) write(u6,'(1X,A,I5,A,I4,A,I3)') 'David5: restart at iter',it_ci,' no.',nRestart,' kept previous',nP
@@ -506,6 +512,7 @@ do it_ci=1,mxItr
     call Save_CI_vec(mRoot,nConf,Vec1,LuDavid)
     call Load_tmp_Sig_vec(mRoot,nConf,Vec1,LuDavid)
     call Save_Sig_vec(mRoot,nConf,Vec1,LuDavid)
+    if (BigCs) Fresh(PageNo(mRoot)) = .true.
   end do
 
   ! end of the long loop over iterations
