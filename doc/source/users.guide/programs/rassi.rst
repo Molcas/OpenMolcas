@@ -847,8 +847,8 @@ Keywords
   restrictions; SGUGA through the intermediate states with :math:`N-1` electrons, Faroald from a
   common determinant space), which enters the spin-orbit coupling (:kword:`SPINorbit`). For the pairs
   with :math:`N` and :math:`N-1` electrons the selected library also gives the Dyson orbitals
-  (:kword:`DYSOn`) and, if the JobIph file with :math:`N-1` electrons comes after the one with
-  :math:`N` electrons in the list of JobIph files, the Auger (2h1p) amplitudes (:kword:`TDYSOn`).
+  (:kword:`DYSOn`) and the Auger (2h1p) amplitudes (:kword:`TDYSOn`), in either order of the
+  JobIph files.
   The other pairs (other
   differences in the number of electrons, or different RAS restrictions) use the determinant code of
   :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
@@ -1408,8 +1408,8 @@ Keywords
   Requires the :kword:`DYSOn` keyword.
   It starts by an integer number specifying the number of scattering centers, followed by the same number of lines. Each line contains strings with the type of Auger scattering centers. An example for the computation of Auger matrix elements of carbon K-edge is "TDYS = 1; C 1s".
   The amplitudes :math:`\sum_\sigma \langle N-1|a^\dagger_{i\sigma} a_{l\tau} a_{j\sigma}|N\rangle` come from the
-  CI library of :kword:`CILIbrary` when the JobIph file with :math:`N-1` electrons comes after the one with
-  :math:`N` electrons in the list of JobIph files, otherwise from the determinant code of :program:`RASSI`.
+  CI library of :kword:`CILIbrary`. The JobIph files with :math:`N` and :math:`N-1` electrons may come in
+  either order; each file starts with the state with :math:`N-1` electrons and its orbitals (CMO1).
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="TDYS" KIND="STRINGS" SIZE="2" LEVEL="ADVANCED">
                    %%Keyword: TDYSOn <advanced>
