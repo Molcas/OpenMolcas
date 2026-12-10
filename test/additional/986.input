@@ -2,7 +2,7 @@
 * Molecule: H2O
 * Basis: ANO-L-VDZP
 * Symmetry: C1
-* Features tested: RASSCF OPTImizer = SECOnd, active-space guard
+* Features tested: RASSCF OPTImizer = WMK, active-space guard
 * Responsible person: Roland Lindh, Uppsala University, 2026
 * Comments: SA-3 CAS(6,5), RICD, start orbitals from test 434. The
 *           super-CI solution is a saddle point of the coupled
@@ -12,7 +12,9 @@
 *           "WMK: step rejected" line (WMK_REJECT = 1), the orbitals and CI
 *           vectors of the switch restored, super-CI to the end, and the same
 *           energies as the TWOStep run of section 2. Checked with gfortran
-*           and ifx, 1 and 4 threads.
+*           and ifx, 1 and 4 threads. WMK is named explicitly: SECOnd now
+*           selects SOSCi, which reaches the same energies here without a
+*           rejection, so it would not test the guard.
 *-------------------------------------------------------------------------------
 &GATEWAY
   coord = 3
@@ -27,9 +29,9 @@
 &SEWARD
 >> COPY guess.RasOrb .
 
-* section 1: SECOnd
+* section 1: WMK
 &RASSCF
-  Title = SECOnd with the active-space guard
+  Title = WMK with the active-space guard
   file = guess.RasOrb
   thrs = 1.0d-09, 1.0d-05, 1.0d-05
   ciRoot = 3 3 1
@@ -37,7 +39,7 @@
   inactive = 2
   ras2 = 5
   spin = 1
-  OPTImizer = SECOnd
+  OPTImizer = WMK
 
 * section 2: TWOStep reference from the same orbitals
 &RASSCF

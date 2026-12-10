@@ -1318,6 +1318,9 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
       if (abs(DE) > THRE) cycle outer
       if (abs(CBLBM) > THRSX) cycle outer
       if (abs(ROTMAX) > THRTE) cycle outer
+      ! the orbital step went back to earlier orbitals (second-order guard):
+      ! DE, CBLBM and ROTMAX belong to the rejected step, not to these orbitals
+      if (Orbital_Step%restored()) cycle outer
       if ((ITER <= 3) .and. (ICIONLY == 0)) cycle outer  ! 3->0 checking
       if (.not. TrkConv) cycle outer  ! SHANnon + TRACk: orbitals still tracking the I_tot minimum
       if (IPRLEV >= TERSE) write(u6,'(6X,A,I3,A)') 'Convergence after',ITER,' iterations'

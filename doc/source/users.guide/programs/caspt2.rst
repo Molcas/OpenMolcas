@@ -1016,12 +1016,12 @@ Keywords
   of the BJAI amplitudes (also for gradients and :kword:`PROP`) fit in at most half of the available memory
   (per process in parallel runs, where the amplitudes are distributed over the processes), and in the limit
   set by :kword:`HDMAx`. In parallel runs, the in-core copies of case H are global arrays, allocated in addition to
-  :variable:`MOLCAS_MEM`. For energies (also MS-, XMS- and RMS-CASPT2, but not with gradients or :kword:`PROP`)
-  with RI/CD integrals and the default right-hand side algorithm (not :kword:`RHSDirect`), case H that does not fit
-  is instead split into chunks (column ranges of its symmetry blocks) that are kept in memory one batch at a time;
-  its right-hand side is then formed again for every pass over case H, which costs some time and the reading of the
+  :variable:`MOLCAS_MEM`. For energies (also MS-, XMS- and RMS-CASPT2, but not with :kword:`PROP`), with RI/CD
+  integrals and the default right-hand side algorithm (not :kword:`RHSDirect`), case H that does not fit is instead
+  split into chunks (column ranges of its symmetry blocks) that are kept in memory one batch at a time; its
+  right-hand side is then formed again for every pass over case H, which costs some time and the reading of the
   Cholesky vectors and of the cases coupled to case H, but no disk storage of case H. The smallest chunk is one
-  column; if that does not fit, case H is stored on disk.
+  column; if that does not fit, case H is stored on disk. Gradients use chunks only with :kword:`HDCHunks`.
   :kword:`HDIRect` is also ignored with CASPT2-F12 (:kword:`F12` in :program:`GATEWAY`).
   Otherwise the keyword is ignored, with a message. The results are the same as without it.
   A multi-state gradient whose first pass kept case H in memory must keep it in memory in the second pass
@@ -1041,16 +1041,44 @@ Keywords
 :kword:`HDMAx`
   With :kword:`HDIRect`: on the next line, the maximum memory in MB (per process in parallel runs) for the copies of
   case H that :kword:`HDIRect` keeps in memory. The value must be a positive integer. Without the keyword the limit is
-  half of the available memory. For energies (see :kword:`HDIRect`) case H that does not fit in the limit is split into
-  chunks; for gradients, :kword:`PROP`, and other integrals or right-hand side algorithms, it is stored on disk
-  instead, with a message, as when it does not fit in the available memory.
+  half of the available memory. For energies (see :kword:`HDIRect`), and with :kword:`HDCHunks` for analytic
+  gradients and nonadiabatic couplings in serial runs, case H that does not fit in the limit is split into chunks; for
+  other gradients (without :kword:`HDCHunks`, parallel, :kword:`MAXIter` 0), :kword:`PROP`, and other integrals or
+  right-hand side algorithms, it is stored on disk instead, with a message, as when it does not fit in the available
+  memory.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDMAX" APPEAR="Case H memory limit (MB)" KIND="INT" LEVEL="ADVANCED" MIN_VALUE="1">
               %%Keyword: HDMax <advanced>
               <HELP>
               With HDIRect: maximum memory in MB (per process) for case H in memory; for energies
-              with RI/CD integrals, case H that does not fit is split into chunks, otherwise it is
-              stored on disk.
+              (and with HDCHunks serial gradients and NAC) with RI/CD integrals, case H that does not
+              fit is split into chunks, otherwise it is stored on disk.
+              </HELP>
+              </KEYWORD>
+
+:kword:`HDCHunks`
+  Implies :kword:`HDIRect`. An analytic gradient (:kword:`GRDT`; single-state, MS, XMS, RMS or XDW) or a nonadiabatic
+  coupling (:kword:`NAC`) that cannot keep two copies of case H in memory (see :kword:`HDIRect` and :kword:`HDMAx`)
+  keeps case H in chunks instead of storing it on disk: the BJAI
+  amplitudes and multipliers are formed again, batch by batch, for each part of the density and Lagrangian code that
+  reads them, and the inactive part of the density needs every pair of batches, so that this extra work grows with
+  the square of the number of batches. This is slower than case H on disk, and it saves memory only where case H sets
+  the peak; use it when there is little scratch disk space or the disk is slow. The limit must also hold the
+  accumulators of the sigma derivative (the sigma blocks of the excitation cases that couple to case H), whatever the
+  chunks; if even one column does not fit, case H is stored on disk. Multi-state gradients and nonadiabatic couplings
+  run CASPT2 twice (all states, then the gradient); each pass decides between two copies and chunks by itself. It
+  applies only to serial runs with RI/CD integrals and the default right-hand side algorithm, with :kword:`MAXIter`
+  larger than 0 and without :kword:`PROP`; otherwise the message says why case H is stored on disk.
+  :kword:`DENS` and :kword:`PROP` without a gradient keep two copies of case H or store it on disk. In
+  parallel runs the keyword is ignored (whole blocks per process, or disk). With :kword:`FULLpcg` or :kword:`SCHDisk`,
+  or with CASPT2-F12, it is ignored like :kword:`HDIRect`, with the same message. The results are the same as without
+  it. Without the keyword a gradient that could use chunks mentions it in its message.
+
+  .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="HDCHUNKS" APPEAR="Case H in chunks for gradients" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: HDChunks <advanced>
+              <HELP>
+              Implies HDIRect. A serial gradient (also MS, XMS, RMS, XDW) or NAC that cannot keep two copies
+              of case H in memory keeps it in chunks (formed again in every pass, slower) instead of on disk.
               </HELP>
               </KEYWORD>
 
@@ -1107,6 +1135,10 @@ Keywords
   treatment will be computed and printed out.
   This output will be used in a subsequent calculation, in conjunction
   with the :kword:`EFFE` keyword.
+  The energies of the other states are not computed; they are stored as zero.
+  Nonadiabatic couplings (:kword:`NAC`) are not available with this keyword. With multi-state coupling, neither are
+  analytic gradients (:kword:`GRDT`), and the keyword cannot be used in a geometry optimization. With :kword:`NOMUlt`,
+  the single-state gradient of the specified root is available; :kword:`RLXRoot` must then be that root.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="ONLY" APPEAR="Only root" KIND="INT" LEVEL="ADVANCED">
               %%Keyword: ONLY <advanced>
@@ -1119,6 +1151,13 @@ Keywords
               treatment will be computed and printed out.
               This output will be used in a subsequent calculation, in conjunction
               with the EFFE keyword.
+              The energies of the other states are not computed; they are
+              stored as zero.
+              Nonadiabatic couplings (NAC) are not available with this keyword.
+              With multi-state coupling, neither are analytic gradients (GRDT),
+              and the keyword cannot be used in a geometry optimization. With
+              NOMUlt, the single-state gradient of the specified root is
+              available; RLXRoot must then be that root.
               </HELP>
               </KEYWORD>
 
