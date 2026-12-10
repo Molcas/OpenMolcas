@@ -391,7 +391,7 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
         Disp(:) = TrNR*best_eta*SearchDir(:)
       end if
 
-      ! keep norm of kappa matrix below pi/4
+      ! limit the step: 2-norm of the parameter vector <= 0.99 pi (every rotation angle below pi)
       call rescale_disp(Disp)
 
       ! see if inside region fit for GEK
@@ -419,7 +419,7 @@ do while ((nIter < nMxIter) .and. (.not. Converged))
       ! TAKE THE GEK STEP; REPLACE THE NR DATA IN THE LISTS
       !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 
-      ! keep norm of kappa matrix below pi/4
+      ! limit the step: 2-norm of the parameter vector <= 0.99 pi (every rotation angle below pi)
       call rescale_disp(Disp)
 
       ! see if inside region fit for GEK
@@ -555,8 +555,9 @@ call mma_Deallocate(Ovlp_sqrt)
 contains
 
 subroutine rescale_disp(Disp)
-  ! the current exp(-kappa) routine cannot handle large displacements,
-  ! so we rescale the norm of kappa down to 0.99 Pi
+  ! sum_{k<l} kappa_kl**2 = sum_m theta_m**2, where theta_m are the rotation angles of exp(-kappa),
+  ! so scaling the 2-norm of the parameter vector down to 0.99 Pi keeps every rotation angle below Pi,
+  ! where each rotation has a unique kappa, without diagonalizing kappa
 
   real(kind=wp), intent(inout) :: Disp(fsdim)
 
