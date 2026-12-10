@@ -17,7 +17,7 @@
             %%Description:
             <HELP>
             The DYNAMIX program allows to do molecular dynamics simulations using
-            the velocity Verlet algorithm. It has also the capability to detect
+            the velocity Verlet or Verlet algorithm. It has also the capability to detect
             non-adiabatic transition using a surface hopping algorithm.
             </HELP>
 
@@ -112,6 +112,17 @@ General keywords
               %%Keyword: VELVerlet <basic>
               <HELP>
               Specifies the velocity Verlet algorithm for MD simulation.
+              </HELP>
+              </KEYWORD>
+
+:kword:`VERLet`
+  Uses the position Verlet algorithm instead of velocity Verlet to integrate Newton's equations of motion.
+  The geometry of the previous step is stored on the runfile and velocities are obtained by finite differences.
+
+  .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="VERLET" APPEAR="Verlet algorithm" KIND="SINGLE" LEVEL="BASIC">
+              %%Keyword: VERLet <basic>
+              <HELP>
+              Specifies the position Verlet algorithm for MD simulation.
               </HELP>
               </KEYWORD>
 
@@ -224,6 +235,29 @@ General keywords
               <HELP>
               Enables reduced dimensionality by keeping only the selected modes.
               Specify an integer N, and provide N files in.00X.xyz.
+              </HELP>
+              </KEYWORD>
+
+:kword:`RED`
+  Enables dynamics in reduced dimensionality through an external Python script, :file:`transformer.py`.
+  This keyword is followed by a line with three strings:
+
+  #. ``pca`` or ``var``: the reduction is based on principal component analysis (PCA) or on normal mode variance (NMV);
+  #. ``force`` or ``geom``: the reduction is applied to the gradient or to the new geometry at each step;
+  #. the name of the ``.pickle`` file that describes the selected subspace.
+
+  Whenever a quantity must be reduced, DYNAMIX writes it to :file:`RED_INPUT` and runs
+  ``python transformer.py RED_INPUT RED_OUTPUT <arg1> <mode> <arg3>``, where ``<mode>`` is ``force``, ``vel`` or ``geom``
+  depending on the quantity being transformed. The result is read back from :file:`RED_OUTPUT`.
+  The initial velocities are also projected onto the subspace.
+  :file:`transformer.py` and the ``.pickle`` file must be in the working directory, and ``python`` must be in the path.
+  This keyword is ignored if :kword:`OUT` or :kword:`IN` is given.
+
+  .. xmldoc:: <KEYWORD MODULE="DYNAMIX" NAME="RED" APPEAR="Reduced dimensionality via external script" KIND="STRINGS" SIZE="3" LEVEL="ADVANCED" EXCLUSIVE="OUT,IN">
+              %%Keyword: RED <advanced>
+              <HELP>
+              Enables dynamics in reduced dimensionality through an external Python script (transformer.py).
+              Followed by three strings on the next line: pca or var, force or geom, and the .pickle file name.
               </HELP>
               </KEYWORD>
 
