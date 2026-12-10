@@ -1168,25 +1168,30 @@ subroutine Map_CSFs_HW(iA,iB,ISY,nA,Map)
   do SU=1,SGS(iA)%nSym
     SD = Mul(SU,ISY)
     nUB = 0
+    ! iOffU, iOffD: the half walks of the midvertices before MV (running
+    ! sums; a sum() over NOW(:,:,1:MV-1) here crashes nvfortran -O2)
+    iOffU = 0
+    iOffD = 0
     do MV=1,CIS(iA)%nMidV
       MVB = MVMap(MV)
       nUA = CIS(iA)%NOW(1,SU,MV)
       nDA = CIS(iA)%NOW(2,SD,MV)
-      if ((MVB == 0) .or. (nUA == 0) .or. (nDA == 0)) cycle
-      nUB = CIS(iB)%NOW(1,SU,MVB)
-      offA = CIS(iA)%IOCSF(SU,MV,ISY)
-      offB = CIS(iB)%IOCSF(SU,MVB,ISY)
-      iOffU = sum(CIS(iA)%NOW(1,SU,1:MV-1))
-      iOffD = sum(CIS(iA)%NOW(2,SD,1:MV-1))
-      do IDw=1,nDA
-        iDB = WMap(2,SD)%A(iOffD+IDw)
-        if (iDB == 0) cycle
-        do IUw=1,nUA
-          iUB = WMap(1,SU)%A(iOffU+IUw)
-          if (iUB == 0) cycle
-          Map(offA+IUw+(IDw-1)*nUA) = offB+iUB+(iDB-1)*nUB
+      if ((MVB /= 0) .and. (nUA /= 0) .and. (nDA /= 0)) then
+        nUB = CIS(iB)%NOW(1,SU,MVB)
+        offA = CIS(iA)%IOCSF(SU,MV,ISY)
+        offB = CIS(iB)%IOCSF(SU,MVB,ISY)
+        do IDw=1,nDA
+          iDB = WMap(2,SD)%A(iOffD+IDw)
+          if (iDB == 0) cycle
+          do IUw=1,nUA
+            iUB = WMap(1,SU)%A(iOffU+IUw)
+            if (iUB == 0) cycle
+            Map(offA+IUw+(IDw-1)*nUA) = offB+iUB+(iDB-1)*nUB
+          end do
         end do
-      end do
+      end if
+      iOffU = iOffU+nUA
+      iOffD = iOffD+nDA
     end do
   end do
   do iHalf=1,2
