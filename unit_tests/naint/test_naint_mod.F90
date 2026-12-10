@@ -28,6 +28,7 @@ use Basis_Info, only: Basis_Info_Free, Basis_Info_Init, dbsc, Gaussian_Type, iCn
 use Center_Info, only: Center_Info_Free, Center_Info_Init, dc, n_dc
 use NDDO, only: oneel_NDDO
 use Prgm, only: PrgmFree, PrgmInitC
+use Symmetry_Info, only: iChTbl, iOper, nIrrep
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Three, Four, Five, Six, Half, Pi
 use Definitions, only: wp, iwp, u6
@@ -35,7 +36,7 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-integer(kind=iwp), parameter :: lMax = 3, nCnttp_Test = 4, nRysMax = 5
+integer(kind=iwp), parameter :: lMax = 3, nCnttp_Test = 4, nNuc = 5, nRysMax = 5
 ! Relative tolerances, measured errors are below 2e-15 with the vRysRW
 ! tables and below 1e-12 with RtsWgh (NoTab).
 real(kind=wp), parameter :: TolNoTab = 1.0e-11_wp, TolTab = 1.0e-13_wp
@@ -45,39 +46,44 @@ real(kind=wp), parameter :: TolNoTab = 1.0e-11_wp, TolTab = 1.0e-13_wp
 real(kind=wp), parameter :: A(3) = [0.1_wp,-0.3_wp,0.7_wp], Alpha(2) = [1.3_wp,0.27_wp], B(3) = [-0.5_wp,0.4_wp,0.2_wp], &
                             Beta(3) = [2.1_wp,0.6_wp,0.15_wp]
 
-! The nuclei, one row per center type:
+! For C2v: A on the C2 axis, B in the yz plane.
+real(kind=wp), parameter :: A_C2v(3) = [Zero,Zero,0.7_wp], B_C2v(3) = [Zero,0.4_wp,0.2_wp]
+
+! The center types:
 !  1: two centers, the second on top of A
 !  2: zero charge, contributes nothing (not a test of the skip)
 !  3: a center far away, T = Zeta*|P-C|^2 beyond the tabulated range
 !  4: the dummy center type, must be skipped
-integer(kind=iwp), parameter :: nCntr(nCnttp_Test) = [2,1,1,1]
-real(kind=wp), parameter :: Charge(nCnttp_Test) = [Three,Zero,One,Two], &
-                            Coor_1(3,2) = reshape([0.3_wp,0.25_wp,-0.6_wp,A(1),A(2),A(3)],[3,2]), &
-                            Coor_2(3) = [-0.4_wp,-0.7_wp,0.5_wp], Coor_3(3) = [Five,-Six,Four], &
-                            Coor_4(3) = [0.2_wp,0.1_wp,0.3_wp], ExpNuc(nCnttp_Test) = [1.7_wp,0.9_wp,4.0e3_wp,1.1_wp], &
+! and the nNuc (symmetry unique) centers, in the order of Center_Info.
+! In C2v the first center lies in the xz plane and the second on the
+! axis, so the centers of type 1 differ in their stabilizers, and the
+! center of type 2 lies in the yz plane, unlike its neighbor of type 3,
+! so that an error in the indexing of the centers shows.
+integer(kind=iwp), parameter :: iType(nNuc) = [1,1,2,3,4], nCntr(nCnttp_Test) = [2,1,1,1]
+real(kind=wp), parameter :: Charge(nCnttp_Test) = [Three,Zero,One,Two], ExpNuc(nCnttp_Test) = [1.7_wp,0.9_wp,4.0e3_wp,1.1_wp], &
+                            RNuc_C1(3,nNuc) = reshape([0.3_wp,0.25_wp,-0.6_wp,A(1),A(2),A(3),-0.4_wp,-0.7_wp,0.5_wp,Five,-Six, &
+                                                       Four,0.2_wp,0.1_wp,0.3_wp],[3,nNuc]), &
+                            RNuc_C2v(3,nNuc) = reshape([-0.4_wp,Zero,0.5_wp,A_C2v(1),A_C2v(2),A_C2v(3),Zero,0.1_wp,0.3_wp, &
+                                                        Five,-Six,Four,Zero,Zero,-0.3_wp],[3,nNuc]), &
                             w_mGauss(nCnttp_Test) = [0.6_wp,0.4_wp,1.0_wp,0.8_wp]
+! The current coordinates of the nuclei
+real(kind=wp) :: RNuc(3,nNuc)
 
 public :: free_naint_state, init_naint_state, test_gaussian, test_mgaussian, test_nddo, test_notab, test_point_charge, &
-          test_point_charge_same_center
+          test_point_charge_c2v, test_point_charge_same_center
 
 contains
 
 !> Set the module state NAInt depends on: C1 symmetry, the nuclei in
 !> Basis_Info and Center_Info, and the Rys roots and weights.
 subroutine init_naint_state()
-  use Symmetry_Info, only: iChTbl, iOper, nIrrep
   use Sizes_of_Seward, only: S
   use Her_RW, only: nPrp
   use rmat, only: RMat_Type_Integrals
-  use dcr_mod, only: DCR_Init
   integer(kind=iwp) :: i
 
-  nIrrep = 1
-  iOper(0) = 0
-  iChTbl(0,0) = 1
   RMat_Type_Integrals = .false.
   oneel_NDDO = .false.
-  call DCR_Init()
 
   nCnttp = nCnttp_Test
   call Basis_Info_Init()
@@ -89,18 +95,10 @@ subroutine init_naint_state()
     call mma_allocate(dbsc(i)%Coor_Hidden,3,nCntr(i),label='dbsc:C')
     dbsc(i)%Coor => dbsc(i)%Coor_Hidden(:,:)
   end do
-  dbsc(1)%Coor(:,:) = Coor_1(:,:)
-  dbsc(2)%Coor(:,1) = Coor_2(:)
-  dbsc(3)%Coor(:,1) = Coor_3(:)
-  dbsc(4)%Coor(:,1) = Coor_4(:)
   iCnttp_Dummy = 4
-
-  n_dc = sum(nCntr)
+  n_dc = nNuc
   call Center_Info_Init()
-  do i=1,n_dc
-    dc(i)%nStab = 1
-    dc(i)%iStab(0) = 0
-  end do
+  call set_symmetry(1,RNuc_C1)
 
   call PrgmInitC('seward',6)
   ! SetUpR needs Hermite roots of order 2*nRysMax = 10 <= MaxHer = 4*iAngMx+4 = 16
@@ -110,6 +108,59 @@ subroutine init_naint_state()
   call SetUpR(nRysMax)
 
 end subroutine init_naint_state
+
+!> Set the point group, C1 (nIrrep=1) or C2v (nIrrep=4) with the
+!> operations E, x, y and xy (sign changes of the coordinates), and
+!> the nuclei with their stabilizers.
+subroutine set_symmetry(nIrrep_New,RNuc_New)
+  use dcr_mod, only: DCR_Init
+  integer(kind=iwp), intent(in) :: nIrrep_New
+  real(kind=wp), intent(in) :: RNuc_New(3,nNuc)
+  integer(kind=iwp) :: i, iIrrep, j
+
+  nIrrep = nIrrep_New
+  iOper(:) = 0
+  iChTbl(:,:) = 0
+  do i=0,nIrrep-1
+    iOper(i) = i
+  end do
+  ! the irreps transform as 1, x, y and xy
+  do iIrrep=0,nIrrep-1
+    do j=0,nIrrep-1
+      iChTbl(iIrrep,j) = (-1)**popcnt(iand(iIrrep,iOper(j)))
+    end do
+  end do
+  call DCR_Init()
+
+  RNuc(:,:) = RNuc_New(:,:)
+  do i=1,nNuc
+    dbsc(iType(i))%Coor(:,count(iType(1:i) == iType(i),kind=iwp)) = RNuc(:,i)
+    call stabilizer(RNuc(:,i),dc(i)%iStab,dc(i)%nStab)
+  end do
+
+end subroutine set_symmetry
+
+!> The operations of the group that leave the point X unchanged.
+subroutine stabilizer(X,iStab,nStab)
+  real(kind=wp), intent(in) :: X(3)
+  integer(kind=iwp), intent(out) :: iStab(0:7), nStab
+  integer(kind=iwp) :: i, k
+  logical(kind=iwp) :: Fixed
+
+  iStab(:) = 0
+  nStab = 0
+  do i=0,nIrrep-1
+    Fixed = .true.
+    do k=1,3
+      if (btest(iOper(i),k-1) .and. (X(k) /= Zero)) Fixed = .false.
+    end do
+    if (Fixed) then
+      iStab(nStab) = iOper(i)
+      nStab = nStab+1
+    end if
+  end do
+
+end subroutine stabilizer
 
 subroutine free_naint_state()
   call CloseR()
@@ -148,24 +199,47 @@ subroutine test_mgaussian()
   call check_naint(A,A,mGaussian_Type,.false.,.false.)
 end subroutine test_mgaussian
 
+!> C2v, for pairs of centers with the common stabilizer M = {E} (A and
+!> B in no symmetry element), {E,x} (A on the axis, B in the yz plane)
+!> and the full group (A = B on the axis).
+subroutine test_point_charge_c2v()
+  call set_symmetry(4,RNuc_C2v)
+  call check_naint(A,B,Point_Charge,.false.,.false.)
+  call check_naint(A_C2v,B_C2v,Point_Charge,.false.,.false.)
+  call check_naint(A_C2v,A_C2v,Point_Charge,.false.,.false.)
+  call set_symmetry(1,RNuc_C1)
+end subroutine test_point_charge_c2v
+
 !> Compare NAInt with the reference for all la, lb <= lMax.
 subroutine check_naint(RA,RB,Model,Tab_Off,NDDO_On)
   use Gateway_global, only: NoTab
   real(kind=wp), intent(in) :: RA(3), RB(3)
   integer(kind=iwp), intent(in) :: Model
   logical(kind=iwp), intent(in) :: Tab_Off, NDDO_On
-  integer(kind=iwp) :: la, lb
+  integer(kind=iwp) :: i, iStabA(0:7), iStabB(0:7), iStabM(0:7), la, lb, nStabA, nStabB, nStabM
   real(kind=wp), allocatable :: Ref(:,:,:), rFinal(:,:,:,:)
+
+  ! the stabilizer M common to A and B
+  call stabilizer(RA,iStabA,nStabA)
+  call stabilizer(RB,iStabB,nStabB)
+  iStabM(:) = 0
+  nStabM = 0
+  do i=0,nStabA-1
+    if (any(iStabB(0:nStabB-1) == iStabA(i))) then
+      iStabM(nStabM) = iStabA(i)
+      nStabM = nStabM+1
+    end if
+  end do
 
   Nuclear_Model = Model
   NoTab = Tab_Off
   oneel_NDDO = NDDO_On
   do la=0,lMax
     do lb=0,lMax
-      call run_naint(RA,RB,la,lb,rFinal)
+      call run_naint(RA,RB,la,lb,iStabM,nStabM,rFinal)
       call mma_allocate(Ref,size(Alpha,kind=iwp)*size(Beta,kind=iwp),nTri_Elem1(la),nTri_Elem1(lb),label='Ref')
       call reference(la,lb,Model,NDDO_On,RA,RB,Ref)
-      call compare(Model,Tab_Off,NDDO_On,la,lb,rFinal(:,:,:,1),Ref)
+      call compare(Model,Tab_Off,NDDO_On,la,lb,iStabM,nStabM,rFinal(:,:,:,1),Ref)
       call mma_deallocate(rFinal)
       call mma_deallocate(Ref)
     end do
@@ -177,12 +251,12 @@ subroutine check_naint(RA,RB,Model,Tab_Off,NDDO_On)
 end subroutine check_naint
 
 !> Call NAInt the way OneEl_IJ does, for one pair of primitive shells.
-subroutine run_naint(RA,RB,la,lb,rFinal)
+subroutine run_naint(RA,RB,la,lb,iStabM,nStabM,rFinal)
   use Integral_Interfaces, only: int_kernel, int_mem
   real(kind=wp), intent(in) :: RA(3), RB(3)
-  integer(kind=iwp), intent(in) :: la, lb
+  integer(kind=iwp), intent(in) :: la, lb, iStabM(0:7), nStabM
   real(kind=wp), allocatable, intent(out) :: rFinal(:,:,:,:)
-  integer(kind=iwp) :: iChO(1), iStabM(0:0), lOper(1), Mem, nAlpha, nBeta, nHer, nZeta
+  integer(kind=iwp) :: iChO(1), lOper(1), Mem, nAlpha, nBeta, nHer, nZeta
   real(kind=wp) :: CoorO(3,1), PtChrg(1)
   real(kind=wp), allocatable :: Array(:), P(:,:), rKappa(:), Zeta(:), ZInv(:)
   procedure(int_kernel) :: NAInt
@@ -203,13 +277,12 @@ subroutine run_naint(RA,RB,la,lb,rFinal)
 
   lOper(1) = 1
   iChO(1) = 0
-  iStabM(0) = 0
   CoorO(:,1) = Zero
   PtChrg(1) = Zero
   Array(:) = Zero
 
-  call NAInt(Alpha,nAlpha,Beta,nBeta,Zeta,ZInv,rKappa,P,rFinal,nZeta,1,1,la,lb,RA,RB,nHer,Array,Mem,CoorO,0,lOper,iChO,iStabM,1, &
-             PtChrg,1,0)
+  call NAInt(Alpha,nAlpha,Beta,nBeta,Zeta,ZInv,rKappa,P,rFinal,nZeta,1,1,la,lb,RA,RB,nHer,Array,Mem,CoorO,0,lOper,iChO,iStabM, &
+             nStabM,PtChrg,1,0)
 
   call mma_deallocate(Zeta)
   call mma_deallocate(ZInv)
@@ -219,25 +292,40 @@ subroutine run_naint(RA,RB,la,lb,rFinal)
 
 end subroutine run_naint
 
-!> -sum_C Q_C <a|V_C|b> for all cartesian components of la and lb.
+!> -sum_C Q_C <a|V_C|b> for all cartesian components of la and lb, with
+!> C running over all symmetry images of the nuclei.
 subroutine reference(la,lb,Model,NDDO_On,RA,RB,Ref)
   integer(kind=iwp), intent(in) :: la, lb, Model
   logical(kind=iwp), intent(in) :: NDDO_On
   real(kind=wp), intent(in) :: RA(3), RB(3)
   real(kind=wp), intent(out) :: Ref(:,:,:)
-  integer(kind=iwp) :: iA, iB, iCnt, iCnttp, iZeta, nA
-  real(kind=wp) :: RC(3)
+  integer(kind=iwp) :: i, iA, iB, iCnttp, iNuc, iZeta, j, k, nA, nImg
+  real(kind=wp) :: Img(3,0:7), RC(3)
+  logical(kind=iwp) :: New
 
   nA = size(Alpha,kind=iwp)
   Ref(:,:,:) = Zero
-  ! type 2 has zero charge, type 4 is the dummy
-  do iCnttp=1,3,2
-    do iCnt=1,nCntr(iCnttp)
-      if (iCnttp == 1) then
-        RC(:) = Coor_1(:,iCnt)
-      else
-        RC(:) = Coor_3(:)
+  do iNuc=1,nNuc
+    iCnttp = iType(iNuc)
+    ! type 2 has zero charge, type 4 is the dummy
+    if ((iCnttp == 2) .or. (iCnttp == 4)) cycle
+    ! the distinct images of the nucleus
+    nImg = 0
+    do i=0,nIrrep-1
+      do k=1,3
+        RC(k) = merge(-RNuc(k,iNuc),RNuc(k,iNuc),btest(iOper(i),k-1))
+      end do
+      New = .true.
+      do j=0,nImg-1
+        if (all(Img(:,j) == RC(:))) New = .false.
+      end do
+      if (New) then
+        Img(:,nImg) = RC(:)
+        nImg = nImg+1
       end if
+    end do
+    do j=0,nImg-1
+      RC(:) = Img(:,j)
       if (NDDO_On .and. (.not. (all(RC == RA) .or. all(RC == RB)))) cycle
       do iB=1,size(Beta,kind=iwp)
         do iA=1,nA
@@ -413,16 +501,44 @@ function Boys(n,T)
 
 end function Boys
 
-subroutine compare(Model,Tab_Off,NDDO_On,la,lb,rFinal,Ref)
-  integer(kind=iwp), intent(in) :: Model, la, lb
+!> Compare the components of the product a*b that are symmetric under
+!> M, the stabilizer common to A and B. Only these are used by the
+!> symmetry adaptation, the others are not unique (they depend on the
+!> choice of the double coset representatives) and vanish in the
+!> reference, which is checked instead.
+subroutine compare(Model,Tab_Off,NDDO_On,la,lb,iStabM,nStabM,rFinal,Ref)
+  integer(kind=iwp), intent(in) :: Model, la, lb, iStabM(0:7), nStabM
   logical(kind=iwp), intent(in) :: Tab_Off, NDDO_On
   real(kind=wp), intent(in) :: rFinal(:,:,:), Ref(:,:,:)
+  integer(kind=iwp) :: i, ipa, ipb, ixa, ixb, iya, iyb, iza, izb, nxyz(3)
   real(kind=wp) :: Err, Scl, Tol
-  logical(kind=iwp) :: ok
+  logical(kind=iwp) :: ok, Symmetric
 
   Tol = merge(TolNoTab,TolTab,Tab_Off)
   Scl = max(One,maxval(abs(Ref)))
-  Err = maxval(abs(rFinal-Ref))
+  Err = Zero
+  do ixa=la,0,-1
+    do iya=la-ixa,0,-1
+      iza = la-ixa-iya
+      ipa = C_Ind(la,ixa,iza)
+      do ixb=lb,0,-1
+        do iyb=lb-ixb,0,-1
+          izb = lb-ixb-iyb
+          ipb = C_Ind(lb,ixb,izb)
+          nxyz(:) = [ixa+ixb,iya+iyb,iza+izb]
+          Symmetric = .true.
+          do i=0,nStabM-1
+            if (mod(sum(nxyz,mask=[btest(iStabM(i),0),btest(iStabM(i),1),btest(iStabM(i),2)]),2) == 1) Symmetric = .false.
+          end do
+          if (Symmetric) then
+            Err = max(Err,maxval(abs(rFinal(:,ipa,ipb)-Ref(:,ipa,ipb))))
+          else
+            Err = max(Err,maxval(abs(Ref(:,ipa,ipb))))
+          end if
+        end do
+      end do
+    end do
+  end do
   ! a zero reference would make the test meaningless
   ok = (maxval(abs(Ref)) > Zero) .and. (Err <= Tol*Scl)
   if (.not. ok) write(u6,'(A,I2,2(A,L2),2(A,I2),2(A,ES10.3))') 'NAInt: model=',Model,' NoTab=',Tab_Off,' NDDO=',NDDO_On,' la=',la, &

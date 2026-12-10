@@ -15,7 +15,7 @@ program test_naint
 
 use fruit, only: fruit_finalize, fruit_summary, get_failed_count, init_fruit, run_test_case
 use test_naint_mod, only: free_naint_state, init_naint_state, test_gaussian, test_mgaussian, test_nddo, test_notab, &
-                          test_point_charge, test_point_charge_same_center
+                          test_point_charge, test_point_charge_c2v, test_point_charge_same_center
 use Definitions, only: iwp
 
 implicit none
@@ -32,6 +32,7 @@ call run_test_case(test_notab,'test_notab')
 call run_test_case(test_nddo,'test_nddo')
 call run_test_case(test_gaussian,'test_gaussian')
 call run_test_case(test_mgaussian,'test_mgaussian')
+call run_test_case(test_point_charge_c2v,'test_point_charge_c2v')
 
 call free_naint_state()
 
