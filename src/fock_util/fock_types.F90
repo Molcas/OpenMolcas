@@ -66,9 +66,11 @@ end type Fock_Dens
 ! options
 type Fock_Opt
   integer(kind=iwp) :: Backend = Fock_Auto        ! Fock_Auto, Fock_Conv, Fock_ChoFull, Fock_ChoRed, Fock_ChoLK
-  integer(kind=iwp) :: nScreen = -1               ! LK screening: shells per orbital (< 0: Cholesky default)
-  real(kind=wp) :: dmpk = -One                    ! LK damping (< 0: default)
-  real(kind=wp) :: dFmat = -One                   ! LK Fock-matrix threshold (< 0: default)
+  ! nScreen, dmpk < 0: Fock_Build takes the running program's Cholesky input (SCRN, DMPK; module
+  ! Fock_util_global), else that module's initializers; in RASSCF with CHO_CAS_DRV's 1e-2 reduction
+  integer(kind=iwp) :: nScreen = -1               ! LK screening interval in reduced sets (0: first set only)
+  real(kind=wp) :: dmpk = -One                    ! LK damping of the screening thresholds
+  real(kind=wp) :: dFmat = -One                   ! LK threshold damping (< 0 or > 1: none, Cho_LK_ScreeningThreshold)
   integer(kind=iwp) :: nThr = 0                   ! threads (0: Fock_nThreads())
   integer(kind=iwp) :: MaxMem = 0                 ! memory in words (0: all available)
   logical(kind=iwp) :: Timing = .false.           ! print the backend's timing table
