@@ -76,7 +76,7 @@ use Cholesky_Vectors, only: Get_Cholesky_Vectors, Get_Cholesky_VectorsD, Put_Cho
 use PrintLevel, only: DEBUG, VERBOSE
 use EQSOLV, only: HOnDisk, IVECC, IVECC2, IVECR
 use ADDRHS, only: H_J_Range
-use Schur_Solver, only: DirectH_Chunks, DirectH_Grad, Schur_H_Chunk, Schur_H_Get, Schur_H_Get_Begin, Schur_H_Get_Free, &
+use Schur_Solver, only: DirectH_Chunks, DirectH_Grad, MSComb, Schur_H_Chunk, Schur_H_Get, Schur_H_Get_Begin, Schur_H_Get_Free, &
                         Schur_H_Handle, Schur_H_nBatch
 use fake_GA, only: Allocate_GA_Array, Deallocate_GA_Array, GA_Arrays
 #ifdef _MOLCAS_MPP_
@@ -132,7 +132,7 @@ if (SC_Prop) call SC_NEVPT2_NINDEP(1)
 
 !iVec = iVecX
 iSym = iSym0
-! With direct case H in chunks (single-state gradient, Schur_Solver) the case-H term of BRAD(Inactive,Virtual) is formed
+! With direct case H in chunks (analytic gradient, Schur_Solver) the case-H term of BRAD(Inactive,Virtual) is formed
 ! batch by batch for all JSYM before the loop over JSYM (OLagNS_RI_HPass) and stored with the other D vectors; the loop
 ! then starts BRAD(Inactive,Virtual) from them and skips the case-H term
 HChunks = DirectH_Chunks .and. DirectH_Grad
@@ -1737,7 +1737,7 @@ subroutine Grp_Free()
 end subroutine Grp_Free
 
 subroutine OLagNS_RI_HPass()
-  !! With direct case H in chunks (single-state gradient, serial): the case-H term of BRAD(Inactive,Virtual) for every
+  !! With direct case H in chunks (analytic gradient, serial): the case-H term of BRAD(Inactive,Virtual) for every
   !! symmetry JSYM and all groups of batches of Cholesky vectors, stored as their D vectors (Put_Cholesky_VectorsD),
   !! which the loop over JSYM and the groups then starts from. Called before that loop. Per batch of case H
   !! (Schur_H_Get, once per batch for all JSYM), the amplitudes of case H of IVECC2, T + lambda/2 (DENS), are formed
@@ -1753,12 +1753,14 @@ subroutine OLagNS_RI_HPass()
   call Schur_H_Get_Begin(IVECR)
   do iB=1,nB
     call Schur_H_Get(iB,IVECC)
-    ! x_H + lambda_H/2 in place: the arrays of the batch are spoiled for any later reader, but every Schur_H_Get forms
-    ! its batch anew
+    ! x_H + lambda_H/2 in place (multi-state: Schur_H_Get formed a x_H + b lambda_H in place of lambda_H, MSComb, which
+    ! is copied): the arrays of the batch are spoiled for any later reader, but every Schur_H_Get forms its batch anew
     do iCH=12,13
       do iSH=1,nSym
         call Schur_H_Chunk(iSH,iCH,lgX,lgL,jLo,jHi)
-        if (lgX /= 0) call RHS_DAXPY(nASup(iSH,iCH),jHi-jLo+1,Half,lgL,lgX)
+        if (lgX == 0) cycle
+        if (MSComb) call RHS_SCAL(nASup(iSH,iCH),jHi-jLo+1,lgX,Zero)
+        call RHS_DAXPY(nASup(iSH,iCH),jHi-jLo+1,merge(One,Half,MSComb),lgL,lgX)
       end do
     end do
     HChunkPass = .true.
