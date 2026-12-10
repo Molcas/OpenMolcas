@@ -843,8 +843,12 @@ Keywords
   restrictions): the overlap, the one-body (spin-free and spin) and the two-body transition density
   matrices. The keyword is followed by ``SGUGA`` (the split-graph GUGA library, default) or ``FAROALD``.
   Both give the same results within round-off. The pairs of spins :math:`S` and :math:`S\pm 1` are done
-  by ``FAROALD`` in either case; the other pairs (different numbers of electrons or RAS restrictions)
-  use the determinant code of :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
+  by ``FAROALD`` in either case. For the pairs with :math:`N` and :math:`N-1` electrons the selected
+  library also gives the Dyson orbitals (:kword:`DYSOn`) and, if the JobIph file with :math:`N-1`
+  electrons comes after the one with :math:`N` electrons in the list of JobIph files, the Auger (2h1p)
+  amplitudes (:kword:`TDYSOn`). The other pairs (other
+  differences in the number of electrons, or different RAS restrictions) use the determinant code of
+  :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
   to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the
   default can also be set with the environment variable :variable:`MOLCAS_RASSI_CILIB` (``SGUGA`` or
   ``FAROALD``); the keyword takes precedence.
@@ -1400,6 +1404,9 @@ Keywords
   Prints Auger density matrices to ASCII files (see :cite:`Tenorio:2022jctc`). Required to run :program:`Auger-OCA` program found in the :file:`Tools/` folder.
   Requires the :kword:`DYSOn` keyword.
   It starts by an integer number specifying the number of scattering centers, followed by the same number of lines. Each line contains strings with the type of Auger scattering centers. An example for the computation of Auger matrix elements of carbon K-edge is "TDYS = 1; C 1s".
+  The amplitudes :math:`\sum_\sigma \langle N-1|a^\dagger_{i\sigma} a_{l\tau} a_{j\sigma}|N\rangle` come from the
+  CI library of :kword:`CILIbrary` when the JobIph file with :math:`N-1` electrons comes after the one with
+  :math:`N` electrons in the list of JobIph files, otherwise from the determinant code of :program:`RASSI`.
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="TDYS" KIND="STRINGS" SIZE="2" LEVEL="ADVANCED">
                    %%Keyword: TDYSOn <advanced>

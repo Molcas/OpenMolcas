@@ -175,9 +175,9 @@ logical(kind=iwp), allocatable :: res_cokb(:,:), res_okb(:,:)
 ! (gfortran, MKL, one thread; right within a factor 3)
 real(kind=wp), parameter :: Cost_Call = 78.0_wp, Cost_Flop = 0.35_wp, Cost_GS = 6.0_wp, Cost_Op = 56.0_wp
 
-public :: Faro_n_ras, Faro_RAS_active, Faro_RAS_addr, Faro_RAS_check_size, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_from_full, &
-          Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_to_full, Faro_RAS_traci, Faro_RAS_trans_one_pdm, &
-          Faro_RAS_trans_two_pdm
+public :: Faro_n_ras, Faro_RAS_active, Faro_RAS_addr, Faro_RAS_check_size, Faro_RAS_count_dets, Faro_RAS_det_occ, Faro_RAS_Free, &
+          Faro_RAS_from_full, Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_to_full, Faro_RAS_traci, &
+          Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
 
 contains
 
@@ -373,6 +373,31 @@ function Faro_RAS_ndet(isym) result(n)
   integer(kind=iwp) :: n
   n = ras_nsv(isym)
 end function Faro_RAS_ndet
+
+!> The occupations of the determinants of a RAS vector of symmetry isym (n =
+!> Faro_RAS_ndet(isym)): da(k), db(k) the alpha and beta strings of element
+!> k as bit strings over Faroald's orbitals (bit p-1: orbital p). The
+!> element is the coefficient of a+_a1 a+_a2 .. a+_b1 a+_b2 .. |0> (the
+!> alpha orbitals ascending, then the beta ones ascending).
+subroutine Faro_RAS_det_occ(isym,n,da,db)
+  integer(kind=iwp), intent(in) :: isym, n
+  integer(kind=iwp), intent(out) :: da(n), db(n)
+  integer(kind=iwp) :: ca, cb, ia, ib, k, na
+  if (n /= ras_nsv(isym)) call SysAbendMsg('Faro_RAS_det_occ','n is not the number of determinants of the symmetry','')
+  do cb=1,sb%ncls
+    do ca=1,sa%ncls
+      if (blk_sym(ca,cb,isym) < 0) cycle
+      na = sa%cls_nstr(ca)
+      do ib=1,sb%cls_nstr(cb)
+        do ia=1,na
+          k = blk_sym(ca,cb,isym)+ia+(ib-1)*na
+          da(k) = sa%str(sa%cls_off(ca)+ia)
+          db(k) = sb%str(sb%cls_off(cb)+ib)
+        end do
+      end do
+    end do
+  end do
+end subroutine Faro_RAS_det_occ
 
 !> The same-spin double excitations of the operator symmetry op (dxo of
 !> both spins; dx for the totally symmetric ones is always there).
