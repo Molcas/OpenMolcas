@@ -16,11 +16,11 @@ use Symmetry_Info, only: MUL, nIrrep
 use frenkel_global_vars, only: DoCoul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
-use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
+use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
                         RASSI_CI_Count_Pair, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, &
                         RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
-                        RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, &
-                        RASSI_CI_Tra_Lib, RASSI_CI_Transform
+                        RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, &
+                        RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
@@ -58,7 +58,7 @@ integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, IAD, iAug, IEMPTY, IERR, IGO
 real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, DysAmpRef, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, &
                  HTWO, HZERO, Norm_fac, OVERLAP_RASSI, SIJ
 logical(kind=iwp) :: Chk_CI_Lib, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, Need_SD, TRORB, &
-                     Use_CI_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib
+                     Use_CI_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib, Use_Spn_Lib
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: LevOf(:), OMAP(:), Spn(:)
@@ -66,8 +66,9 @@ real(kind=wp), pointer :: DET1(:), DET2(:)
 real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSM(:), detcoeff1(:), &
                               detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DysRef(:), DYSZZ(:), FMO(:), &
                               mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), mixed_1p_wtdm(:,:,:), RT2M(:), &
-                              RT2MAB(:), RT2MRef(:), SpinG(:,:,:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), &
-                              TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
+                              RT2MAB(:), RT2MRef(:), SpinG(:,:,:), SpnTDM(:,:), TDM2(:), TDMAB(:), TDMZZ(:), Theta1(:), ThetaM(:), &
+                              ThetaN(:), TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), &
+                              WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
@@ -443,20 +444,26 @@ end if
 Use_CI_Lib = .not. doDMRG
 if (Use_CI_Lib) Use_CI_Lib = RASSI_CI_Same_Graph(NACTE1,MPLET1,NHOL11,NELE31,WFTP1,NACTE2,MPLET2,NHOL12,NELE32,WFTP2)
 ! The spin pairs (S and S+-1 with the same electrons and RAS
-! restrictions): their 1-TDMs from a common determinant space of the CI
-! library at M_S = MSPROJ1/2 (Faroald, until the SGUGA two-headed graph).
+! restrictions), at M_S = MSPROJ1/2 = min(S1,S2): their 1-TDMs from the CI
+! library, SGUGA through the CSF vectors and a graph with both spins as
+! heads (Use_Spn_Lib), Faroald from a common determinant space
+! (Use_Det_Lib).
 Use_Det_Lib = (.not. doDMRG) .and. (.not. Use_CI_Lib) .and. IF11
 if (Use_Det_Lib) Use_Det_Lib = RASSI_CI_Spin_Pair(NACTE1,MPLET1,NHOL11,NELE31,WFTP1,NACTE2,MPLET2,NHOL12,NELE32,WFTP2) .and. &
                                (MSPROJ1 == MSPROJ2)
+Use_Spn_Lib = .false.
+if (Use_Det_Lib) Use_Spn_Lib = RASSI_CI_Spin_Lib()
+if (Use_Spn_Lib) Use_Det_Lib = .false.
 ! The pairs with N and N-1 electrons: their Dyson orbitals from the CI
 ! library (both JobIphs at M_S = S; RASSI_CI_Dys_*, CI_Lib_Dyson_*), and
 ! their 2h1p amplitudes (TDYS) if JobIph 1 has N-1 electrons (IF12: the
 ! only order of RASSI's determinant code, MKRTDM2; for IF21 it stays).
 Use_Dys_Lib = (.not. doDMRG) .and. (IF10 .or. IF01) .and. DYSO .and. (WFTP1 == 'GENERAL') .and. (WFTP2 == 'GENERAL')
 Use_R2_Lib = Use_Dys_Lib .and. IF12 .and. TDYS
-Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Dys_Lib) .and. CI_Verify('SIGMA')
-Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) &
-          .or. Chk_CI_Lib .or. CIH5 .or. (PRCI .and. (JOB1 /= JOB2))
+Chk_CI_Lib = (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_Dys_Lib) .and. CI_Verify('SIGMA')
+Need_SD = (.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. &
+                  (Use_Dys_Lib .and. ((.not. (TDYS .and. (IF21 .or. IF12))) .or. Use_R2_Lib)))) .or. Chk_CI_Lib .or. CIH5 .or. &
+          (PRCI .and. (JOB1 /= JOB2))
 if (Use_Det_Lib) then
   call RASSI_CI_Det_Setup(iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
   nDL1 = CI_Lib_Det_nDet(LSYM1)
@@ -467,9 +474,13 @@ end if
 if (Use_CI_Lib) then
   ! one Faroald setup (of iState1) serves both states of a same-graph pair
   call RASSI_CI_Pair_Setup(iState1,nIrrep,NACTE1,MPLET1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
+end if
+if (Use_CI_Lib .or. Use_Spn_Lib) then
   call mma_allocate(CITOT1,NCONF1,NSTAT(JOB1),Label='CITOT1')
   call mma_allocate(CITOT2,NCONF2,NSTAT(JOB2),Label='CITOT2')
 end if
+! the 1-TDMs of a spin pair from the CI library
+if (Use_Det_Lib .or. Use_Spn_Lib) call mma_allocate(SpnTDM,NASHT**2,3,Label='SpnTDM')
 if (Use_Dys_Lib) then
   call RASSI_CI_Dys_Init(1,NSTAT(JOB1),iState1,nIrrep,NACTE1,MPLET1,MSPROJ1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep), &
                          NHOL11,NELE31)
@@ -482,7 +493,7 @@ if (Use_Dys_Lib) then
   end do
 end if
 ! the library of the CI transformation to the biorthonormal orbitals
-Tra_Lib = RASSI_CI_Tra_Lib(Use_CI_Lib .or. Use_Det_Lib .or. Use_Dys_Lib)
+Tra_Lib = RASSI_CI_Tra_Lib(Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib .or. Use_Dys_Lib)
 call mma_allocate(DETTOT1,NDET1,NSTAT(JOB1),Label='DETTOT1')
 call mma_allocate(DETTOT2,NDET2,NSTAT(JOB2),Label='DETTOT2')
 call mma_allocate(detocc,max(nDet1,nDet2),label='detocc')
@@ -503,7 +514,7 @@ do IST=1,NSTAT(JOB1)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call RASSI_CI_Transform(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
-    if (Use_CI_Lib) then
+    if (Use_CI_Lib .or. Use_Spn_Lib) then
       CITOT1(:,IST) = CI1(:)
       call RASSI_CI_To_Basis(iState1,LSYM1,NCONF1,CITOT1(:,IST))
     end if
@@ -564,7 +575,7 @@ do JST=1,NSTAT(JOB2)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
-    if (Use_CI_Lib) then
+    if (Use_CI_Lib .or. Use_Spn_Lib) then
       CITOT2(:,JST) = CI2(:)
       call RASSI_CI_To_Basis(iState2,LSYM2,NCONF2,CITOT2(:,JST))
     end if
@@ -624,7 +635,7 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     SIJ = Zero
     DYSAMP = Zero
-    if ((Use_CI_Lib .and. (IF00 .or. IF11 .or. IF22)) .or. Use_Det_Lib) call RASSI_CI_Count_Pair()
+    if ((Use_CI_Lib .and. (IF00 .or. IF11 .or. IF22)) .or. Use_Det_Lib .or. Use_Spn_Lib) call RASSI_CI_Count_Pair()
     ! +++ J. Norell 12/7 - 2018
     ! +++ Modified by Bruno Tenorio, 2020
     ! Dyson amplitudes:
@@ -722,7 +733,7 @@ job2_loop: do JST=1,NSTAT(JOB2)
 
     ! General 1-particle transition density matrix:
     if (IF11) then
-      if ((.not. (Use_CI_Lib .or. Use_Det_Lib)) .or. Chk_CI_Lib) then
+      if ((.not. (Use_CI_Lib .or. Use_Det_Lib .or. Use_Spn_Lib)) .or. Chk_CI_Lib) then
         if (doDMRG) then
           call DMRG_TDM1_Spin(LSYM1,MPLET1,MSPROJ1,LSYM2,MPLET2,MSPROJ2,NASHT,ISTATE,JSTATE,job1,job2,SIJ,SpinG(:,:,1), &
                               SpinG(:,:,2),SpinG(:,:,3),SpinG(:,:,4))
@@ -732,13 +743,17 @@ job2_loop: do JST=1,NSTAT(JOB2)
         end if
         call MKTDM1(MPLET1,MSPROJ1,MPLET2,MSPROJ2,OMAP,NASHT,SpinG(:,:,1),SpinG(:,:,2),SpinG(:,:,3),SpinG(:,:,4),TRAD,TRASD,WERD)
       end if
-      if (Chk_CI_Lib .and. Use_Det_Lib) &
-        call RASSI_CI_Check_Det_TDM1(LSYM1,MPLET1,MPLET2,MSPROJ1,nDL1,DLTOT1(:,IST),LSYM2,nDL2,DLTOT2(:,JST),NASHT, &
-                                     TRAD(1:NASHT**2),TRASD(1:NASHT**2),WERD(1:NASHT**2))
-      if (Use_Det_Lib) then
+      if (Use_Det_Lib) call RASSI_CI_Det_TDM1(LSYM1,MPLET1,MPLET2,MSPROJ1,nDL1,DLTOT1(:,IST),LSYM2,nDL2,DLTOT2(:,JST),NASHT, &
+                                              SpnTDM(:,1),SpnTDM(:,2),SpnTDM(:,3))
+      if (Use_Spn_Lib) call RASSI_CI_Spin_TDM1(iState1,LSYM1,MPLET1,MPLET2,MSPROJ1,NCONF1,NSTAT(JOB1),CITOT1,IST,iState2,LSYM2, &
+                                               NCONF2,NSTAT(JOB2),CITOT2,JST,NASHT,SpnTDM(:,1),SpnTDM(:,2),SpnTDM(:,3))
+      if (Use_Det_Lib .or. Use_Spn_Lib) then
+        if (Chk_CI_Lib) call RASSI_CI_Check_Spin_TDM1(NASHT,SpnTDM(:,1),SpnTDM(:,2),SpnTDM(:,3),TRAD(1:NASHT**2), &
+                                                      TRASD(1:NASHT**2),WERD(1:NASHT**2))
         SIJ = Zero
-        call RASSI_CI_Det_TDM1(LSYM1,MPLET1,MPLET2,MSPROJ1,nDL1,DLTOT1(:,IST),LSYM2,nDL2,DLTOT2(:,JST),NASHT, &
-                               TRAD(1:NASHT**2),TRASD(1:NASHT**2),WERD(1:NASHT**2))
+        TRAD(1:NASHT**2) = SpnTDM(:,1)
+        TRASD(1:NASHT**2) = SpnTDM(:,2)
+        WERD(1:NASHT**2) = SpnTDM(:,3)
       end if
       if (Chk_CI_Lib .and. Use_CI_Lib) &
         call RASSI_CI_Check_TDM1(iState1,LSYM1,MPLET1,MSPROJ1,NCONF1,CITOT1(:,IST),LSYM2,NCONF2,CITOT2(:,JST),NASHT,SIJ, &
@@ -1113,6 +1128,8 @@ if (Use_Dys_Lib) then
   call mma_deallocate(LevOf)
   call mma_deallocate(Spn)
 end if
+call mma_deallocate(SpnTDM,safe='*')
+if (Use_Spn_Lib) call RASSI_CI_Spin_Close()
 if (Use_Det_Lib) then
   call CI_Lib_Det_Close()
   call CI_Space_Free(CI_Lib_Space(iState1)%Space)

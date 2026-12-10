@@ -842,11 +842,14 @@ Keywords
   states whose wave functions share one CI graph (the same number of active electrons, spin and RAS
   restrictions): the overlap, the one-body (spin-free and spin) and the two-body transition density
   matrices. The keyword is followed by ``SGUGA`` (the split-graph GUGA library, default) or ``FAROALD``.
-  Both give the same results within round-off. The pairs of spins :math:`S` and :math:`S\pm 1` are done
-  by ``FAROALD`` in either case. For the pairs with :math:`N` and :math:`N-1` electrons the selected
-  library also gives the Dyson orbitals (:kword:`DYSOn`) and, if the JobIph file with :math:`N-1`
-  electrons comes after the one with :math:`N` electrons in the list of JobIph files, the Auger (2h1p)
-  amplitudes (:kword:`TDYSOn`). The other pairs (other
+  Both give the same results within round-off. The selected library also gives the one-body
+  transition spin density of the pairs of spins :math:`S` and :math:`S\pm 1` (the same electrons and RAS
+  restrictions; SGUGA through the intermediate states with :math:`N-1` electrons, Faroald from a
+  common determinant space), which enters the spin-orbit coupling (:kword:`SPINorbit`). For the pairs
+  with :math:`N` and :math:`N-1` electrons the selected library also gives the Dyson orbitals
+  (:kword:`DYSOn`) and, if the JobIph file with :math:`N-1` electrons comes after the one with
+  :math:`N` electrons in the list of JobIph files, the Auger (2h1p) amplitudes (:kword:`TDYSOn`).
+  The other pairs (other
   differences in the number of electrons, or different RAS restrictions) use the determinant code of
   :program:`RASSI`. With ``FAROALD`` the CI transformation of these pairs
   to the biorthonormal orbitals is also done by Faroald (otherwise by SGUGA). Since :program:`RASSI` is often called implicitly, the

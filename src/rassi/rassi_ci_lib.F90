@@ -15,14 +15,16 @@
 !> densities of two CI states from CI_Lib_Dens. The states of one CI graph
 !> (same number of active electrons, spin and RAS restrictions, any
 !> symmetries) with the library of the keyword CILIbrary (SGUGA or
-!> Faroald); the spin pairs (S, S+-1) from a common determinant space of
-!> Faroald. Under MOLCAS_CI_VERIFY=SIGMA they are compared with the
+!> Faroald); the spin pairs (S, S+-1) with SGUGA through a graph with the
+!> two spins as heads (CI_Lib_Spin_TDens), with Faroald from a common
+!> determinant space. Under MOLCAS_CI_VERIFY=SIGMA they are compared with the
 !> densities of RASSI's determinant code (rassi_sd_util).
 module RASSI_CI_Lib
 
 use CI_Lib, only: CI_Lib_Dens, CI_Lib_Transform
 use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Dyson, &
-                       CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis
+                       CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis, &
+                       CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
@@ -46,15 +48,19 @@ private
 ! nFaro_Tra: the CI transformations to the biorthonormal orbitals done by
 ! Faroald; nLib_Dyson: the Dyson orbitals of pairs with N and N-1 electrons
 ! from the CI library (RASSI_CI_Dys_*); nLib_R2: their 2h1p amplitudes from
-! the CI library (RASSI_CI_RT2M), Sum_R2 the checksum of those
-integer(kind=iwp) :: nFaro_Tra = 0, nFaro_Vec = 0, nLib_Dyson = 0, nLib_Pairs = 0, nLib_R2 = 0
+! the CI library (RASSI_CI_RT2M), Sum_R2 the checksum of those; nLib_Spin:
+! the spin pairs (S, S+-1) through the CSF vectors (RASSI_CI_Spin_TDM1),
+! nLib_Spin_Pair those of them whose intermediates were made per pair (for
+! lack of memory)
+integer(kind=iwp) :: nFaro_Tra = 0, nFaro_Vec = 0, nLib_Dyson = 0, nLib_Pairs = 0, nLib_R2 = 0, nLib_Spin = 0, nLib_Spin_Pair = 0
 real(kind=wp) :: Sum_R2 = Zero
 logical(kind=iwp) :: Lib_Ready = .false.
 
-public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Det_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
+public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
           RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, &
           RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
-          RASSI_CI_Spin_Pair, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+          RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
+          RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -293,29 +299,86 @@ subroutine RASSI_CI_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,D
 
 end subroutine RASSI_CI_Det_TDM1
 
-!> MOLCAS_CI_VERIFY=SIGMA: the 1-TDMs of a spin pair from the determinant
-!> space of the CI library against RASSI's determinant code
-subroutine RASSI_CI_Check_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,TRAD,TRASD,WERD)
+!> The spin pairs go to the CI library through the CSF vectors (SGUGA:
+!> RASSI_CI_Spin_TDM1), not through Faroald's determinant space
+!> (RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1)
+function RASSI_CI_Spin_Lib() result(CSF)
 
-  integer(kind=iwp), intent(in) :: LSym1, MPlet1, MPlet2, MSProj, nDet1, LSym2, nDet2, nAsh
-  real(kind=wp), intent(in) :: Det1(nDet1), Det2(nDet2), TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
+  logical(kind=iwp) :: CSF
+
+  call RASSI_CI_Lib_Init()
+  CSF = CI_Lib_Is(CI_Lib_SGUGA)
+
+end function RASSI_CI_Spin_Lib
+
+!> Spin-free, spin and Wigner-Eckart reduced 1-TDM of the CSF vectors
+!> CI1(:,IST) (CI state iState1, symmetry LSym1, multiplicity MPlet1; all
+!> nSt1 states of JobIph 1) and CI2(:,JST) (iState2, LSym2, MPlet2 =
+!> MPlet1+-2; nSt2), in the basis of the library, at M_S = MSProj/2 =
+!> min(S1,S2) (RASSI_CI_Spin_Lib), square over the active orbitals in
+!> symmetry order; the spin-free 1-TDM is zero. CI1 and CI2 must not change
+!> until RASSI_CI_Spin_Close (CI_Lib_Spin_TDens keeps intermediates of all
+!> states). Under MOLCAS_CI_VERIFY=SIGMA the spin 1-TDM is compared with the
+!> reference CI_Lib_Spin_TDens_Ref once per run for S2 = S1+1 and S1-1.
+subroutine RASSI_CI_Spin_TDM1(iState1,LSym1,MPlet1,MPlet2,MSProj,nConf1,nSt1,CI1,IST,iState2,LSym2,nConf2,nSt2,CI2,JST,nAsh, &
+                              TDM1,TSDM1,WTDM1)
+
+  integer(kind=iwp), intent(in) :: iState1, LSym1, MPlet1, MPlet2, MSProj, nConf1, nSt1, IST, iState2, LSym2, nConf2, nSt2, JST, &
+                                   nAsh
+  real(kind=wp), intent(in) :: CI1(nConf1,nSt1), CI2(nConf2,nSt2)
+  real(kind=wp), intent(out) :: TDM1(nAsh,nAsh), TSDM1(nAsh,nAsh), WTDM1(nAsh,nAsh)
+  integer(kind=iwp) :: iDir
   ! each check is reported once per run (CI_Chk_Report_Dev)
-  logical(kind=iwp), save :: Done(3) = .false.
-  real(kind=wp), allocatable :: D(:,:), SD(:,:), WD(:,:)
+  logical(kind=iwp), save :: Done(2) = .false.
+  real(kind=wp), allocatable :: Ref(:,:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
-  call mma_allocate(D,nAsh,nAsh,Label='D')
-  call mma_allocate(SD,nAsh,nAsh,Label='SD')
-  call mma_allocate(WD,nAsh,nAsh,Label='WD')
-  call RASSI_CI_Det_TDM1(LSym1,MPlet1,MPlet2,MSProj,nDet1,Det1,LSym2,nDet2,Det2,nAsh,D,SD,WD)
+  if (MSProj /= min(MPlet1,MPlet2)-1) call SysAbendMsg('RASSI_CI_Spin_TDM1','the spin pairs are done at M_S = min(S1,S2)','')
+  nLib_Spin = nLib_Spin+1
+  TDM1(:,:) = Zero
+  call CI_Lib_Spin_TDens(iState1,iState2,LSym1,nConf1,nSt1,CI1,IST,LSym2,nConf2,nSt2,CI2,JST,nAsh,TSDM1)
+  if (.not. CI_Lib_Spin_Batched()) nLib_Spin_Pair = nLib_Spin_Pair+1
+  iDir = 1
+  if (MPlet2 < MPlet1) iDir = 2
+  if (CI_Verify('SIGMA') .and. (.not. Done(iDir))) then
+    call mma_allocate(Ref,nAsh,nAsh,Label='Spin_Ref')
+    call CI_Lib_Spin_TDens_Ref(iState1,iState2,LSym1,nConf1,CI1(:,IST),LSym2,nConf2,CI2(:,JST),nAsh,Ref)
+    if (iDir == 1) then
+      call CI_Chk_Report_Dev('RASSI: spin 1-TDM (S2 = S1+1), CI library vs T_pq walk generation',maxval(abs(TSDM1-Ref)),Thr, &
+                             Done(iDir))
+    else
+      call CI_Chk_Report_Dev('RASSI: spin 1-TDM (S2 = S1-1), CI library vs T_pq walk generation',maxval(abs(TSDM1-Ref)),Thr, &
+                             Done(iDir))
+    end if
+    call mma_deallocate(Ref)
+  end if
+  call RASSI_CI_WE(MPlet1,MPlet2,MSProj,nAsh,TSDM1,WTDM1)
+
+end subroutine RASSI_CI_Spin_TDM1
+
+!> Free the graph of the spin pairs of RASSI_CI_Spin_TDM1
+subroutine RASSI_CI_Spin_Close()
+
+  call CI_Lib_Spin_Close()
+
+end subroutine RASSI_CI_Spin_Close
+
+!> MOLCAS_CI_VERIFY=SIGMA: the 1-TDMs of a spin pair from the CI library
+!> (D, SD, WD: RASSI_CI_Spin_TDM1 or RASSI_CI_Det_TDM1) against RASSI's
+!> determinant code (TRAD, TRASD, WERD)
+subroutine RASSI_CI_Check_Spin_TDM1(nAsh,D,SD,WD,TRAD,TRASD,WERD)
+
+  integer(kind=iwp), intent(in) :: nAsh
+  real(kind=wp), intent(in) :: D(nAsh,nAsh), SD(nAsh,nAsh), WD(nAsh,nAsh), TRAD(nAsh,nAsh), TRASD(nAsh,nAsh), WERD(nAsh,nAsh)
+  ! each check is reported once per run (CI_Chk_Report_Dev)
+  logical(kind=iwp), save :: Done(3) = .false.
+  real(kind=wp), parameter :: Thr = 1.0e-10_wp
+
   call CI_Chk_Report_Dev('RASSI: 1-TDM (S /= S''), CI library vs determinants',maxval(abs(D-TRAD)),Thr,Done(1))
   call CI_Chk_Report_Dev('RASSI: spin 1-TDM (S /= S''), CI library vs determinants',maxval(abs(SD-TRASD)),Thr,Done(2))
   call CI_Chk_Report_Dev('RASSI: reduced spin 1-TDM (S /= S''), CI library vs determinants',maxval(abs(WD-WERD)),Thr,Done(3))
-  call mma_deallocate(WD)
-  call mma_deallocate(SD)
-  call mma_deallocate(D)
 
-end subroutine RASSI_CI_Check_Det_TDM1
+end subroutine RASSI_CI_Check_Spin_TDM1
 
 !> The Wigner-Eckart reduced element WTDM1 of the triplet operator between
 !> the multiplicities MPlet1 (bra) and MPlet2 (ket) from the spin 1-TDM
@@ -372,7 +435,8 @@ end subroutine RASSI_CI_Count_Pair
 !> CI transformations done by Faroald (so an ignored selection fails; not
 !> with MOLCAS_RASSI_CILIB, which runs the existing tests); with the keyword also
 !> the number of 2h1p amplitude sets from the CI library and their checksum
-!> (RASSI_CI_RT2M)
+!> (RASSI_CI_RT2M) and the number of spin pairs through the CSF vectors
+!> (RASSI_CI_Spin_TDM1) with the number of those made per pair
 subroutine RASSI_CI_Report()
 
   if (nLib_Pairs > 0) call Add_Info('RASSI_CILIB_PAIRS',[real(nLib_Pairs,kind=wp)],1,1)
@@ -380,6 +444,8 @@ subroutine RASSI_CI_Report()
   if (CILib_Kw .and. (nFaro_Vec > 0)) call Add_Info('RASSI_CILIB_FAROALD',[real(nFaro_Vec,kind=wp)],1,1)
   if (CILib_Kw .and. (nFaro_Tra > 0)) call Add_Info('RASSI_CILIB_FARO_TRA',[real(nFaro_Tra,kind=wp)],1,1)
   if (CILib_Kw .and. (nLib_R2 > 0)) call Add_Info('RASSI_CILIB_R2',[real(nLib_R2,kind=wp),Sum_R2],2,8)
+  if (CILib_Kw .and. (nLib_Spin > 0)) &
+    call Add_Info('RASSI_CILIB_SPIN',[real(nLib_Spin,kind=wp),real(nLib_Spin_Pair,kind=wp)],2,1)
 
 end subroutine RASSI_CI_Report
 

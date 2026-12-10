@@ -58,12 +58,12 @@
 !> integrals come with each operation.
 module CI_Lib_Core
 
-use BLAS_wrappers, only: dgemm_
+use BLAS_wrappers, only: ddot_, dgemm_
 use cands, only: ICSM, ISSM
 use CI_Input, only: DoSGEx, HEXS_DEXS_Inp, iDoGAS, IGSOCCX, iSpin, nActEl, nElec3, NGAS, NGSSH, nHole1, nRs1, nRs2, nRs3, STSym
 use CI_Lib_Defs, only: CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Lib_Faroald, CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_None, &
                        CI_Lib_Select, CI_Lib_Selected, CI_Lib_SGUGA, CI_To_Basis, CI_To_File
-use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space
+use CI_Lib_Info, only: CI_Lib_Space, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid
 use CI_Lib_States, only: CI_Epq_Psi, CI_Free_State, CI_New_Tag, CI_Setup_Group, CI_Setup_RAS, CI_Setup_SG, CI_Space_Free, &
                          CI_Space_From_RAS, RAS_Bounds, RAS_Partitions
 use CI_SG_Lucia_Bridge, only: CI_SG_Lucia_Walk, CI_SG_ReOrd
@@ -83,12 +83,13 @@ use MCLR_Lucia_CI, only: MCLR_Lucia_Block, MCLR_Lucia_Close, MCLR_Lucia_Cnf_Layo
 use Molcas, only: MxAct, MxGAS, MxLev, MxSym
 use Orbital_Spaces, only: nAsh, nIsh, nOrb, nSym
 use sguga, only: CIS, EXS, SG_ap_Psi, SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_Occ, SG_Explicit_Block, SG_Free, &
-                 SG_Level_Map, SG_Map_CSFs, SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, SG_TRACI, SGCnfList, SGS
+                 SG_Level_Map, SG_Map_CSFs, SG_MatEl_Init, SG_NUM, SG_Test_EpqErs_Ref, SG_Tpq_Pair_Psi, SG_TRACI, SGCnfList, SGS
 use SGUGA_Densities, only: SG_Check_Trans_Two_PDM, SG_Densities_Free, sg_one_pdm, sg_spin_pdm, sg_trans_pdm, sg_trans_two_pdm, &
                            sg_two_pdm
 use SGUGA_Sigma, only: SG_Check_HPsi_Op, sg_h_psi, sg_h_psi_op, sg_h_psi_ras, sg_h_psi_sq, sg_hdiag_fast, SG_Sigma_Free
 use Symmetry_Info, only: Mul
-use stdalloc, only: mma_allocate, mma_deallocate
+use wigner_util, only: dclebs
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
 use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp, u6
 
@@ -142,6 +143,20 @@ integer(kind=iwp), allocatable :: CI_Dys_R2_MapK(:)
 real(kind=wp), allocatable :: CI_Dys_R2_VB(:,:)
 ! the group (SG_Init_Group) of the universal graph of the Dyson amplitudes
 integer(kind=iwp), parameter :: CI_SG_Dys_Group = 1
+! SGUGA, CI_Lib_Spin_TDens: the three-headed group of the spin pair (bra
+! CI_Spn_iB, ket CI_Spn_iK, symmetries CI_Spn_LSymB/K, numbers of vectors
+! CI_Spn_nStB/K; 0: none; states CI_SG_Dys_Bra, CI_SG_Dys_Ket, which a spin
+! pair and a Dyson pair never use at the same time, and CI_SG_Spn_Mid), the
+! maps of their CSFs into the group, the factor c(S,S'), the intermediates
+! of the bras (CI_Spn_AB, offsets CI_Spn_OffB) and kets (CI_Spn_AK,
+! CI_Spn_OffK): of all vectors (CI_Spn_Batched) or of the bra CI_Spn_jB
+! and the ket CI_Spn_jK
+integer(kind=iwp) :: CI_Spn_iB = 0, CI_Spn_iK = 0, CI_Spn_jB = 0, CI_Spn_jK = 0, CI_Spn_LSymB = 0, CI_Spn_LSymK = 0, &
+                     CI_Spn_nStB = 0, CI_Spn_nStK = 0
+real(kind=wp) :: CI_Spn_Fac = Zero
+logical(kind=iwp) :: CI_Spn_Batched = .false.
+integer(kind=iwp), allocatable :: CI_Spn_MapB(:), CI_Spn_MapK(:), CI_Spn_OffB(:), CI_Spn_OffK(:)
+real(kind=wp), allocatable :: CI_Spn_AB(:,:), CI_Spn_AK(:,:)
 integer(kind=iwp) :: CI_Faro_Cur = 0, CI_Faro_nAct = 0, CI_Faro_nEl = 0, CI_Faro_nPrt = 0, CI_Faro_Sym = 0
 integer(kind=iwp), allocatable :: CI_Faro_MaxEl(:), CI_Faro_MinEl(:), CI_Faro_OrbRas(:), CI_Faro_OrbSym(:)
 !> (public, read-only: the level map for the programs' Faroald paths)
@@ -192,8 +207,9 @@ public :: CI_Chk_Report_Dev, CI_Cnf_Exc, CI_Diag_Cnf_Avg, CI_Diag_Exact, CI_Faro
           CI_Lib_Det_nDet, CI_Lib_Diag, CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, &
           CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Graph_Mode, CI_Lib_Initialize, CI_Lib_Input_State, CI_Lib_Level_Map, &
           CI_Lib_Lucia, CI_Lib_MCLR_Lucia, CI_Lib_nCnf, CI_Lib_None, CI_Lib_PSel, CI_Lib_PSpace, CI_Lib_Select, CI_Lib_Selected, &
-          CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, &
-          CI_Lucia_Block_SG, CI_Rel_Map, CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
+          CI_Lib_SGEX, CI_Lib_SGUGA, CI_Lib_Sigma, CI_Lib_Sigma_Det, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, &
+          CI_Lib_Spin_TDens_Ref, CI_Lib_Transform, CI_Lucia_Active, CI_Lucia_Block, CI_Lucia_Block_SG, CI_Rel_Map, &
+          CI_SG_Rel_Embed, CI_SG_Rel_Free, CI_SG_Rel_Map, CI_SG_Rel_Project, CI_To_Basis, CI_To_File
 
 contains
 
@@ -2711,45 +2727,52 @@ subroutine CI_Lib_Dyson_R2(iSt1,iSt2,nLev,R2A,R2B)
   end if
 end subroutine CI_Lib_Dyson_R2
 
-!> SGUGA: the universal graph of the sides kB (N-1 electrons, spin S') and
-!> kK (N, S): the two CI states as two heads of one group (CI_Setup_Group,
-!> states CI_SG_Dys_Ket and CI_SG_Dys_Bra) over the outer bounds of their
-!> partitions (bra and ket may have different RAS restrictions; the extra
-!> CSFs carry zero coefficients). With Relax the bounds are widened by one
-!> electron at every partition boundary and the bra head gets the E_pq
-!> tables (the intermediates of R2_Ket_Table). MapB, MapK: the CSFs of bra
-!> and ket in the group (all must be there).
-subroutine Dys_Group_Setup(kB,kK,nLev,Relax,MapB,MapK)
-  integer(kind=iwp), intent(in) :: kB, kK, nLev
-  logical(kind=iwp), intent(in) :: Relax
+!> SGUGA: the universal graph of two CI states, iB (the bra: N-dN
+!> electrons, spin S') and iK (the ket: N, S), with dN = 1 (Dyson
+!> amplitudes, S' = S+-1/2) or 0 (spin pairs, S' = S+-1): the two as two
+!> heads of one group (CI_Setup_Group, states CI_SG_Dys_Ket and
+!> CI_SG_Dys_Bra) over the outer bounds of their partitions (bra and ket may
+!> have different RAS restrictions; the extra CSFs carry zero
+!> coefficients). nW = 1: the bounds are widened by one electron at every
+!> partition boundary (for intermediates outside the bounds of either
+!> state); Full: the bra head gets the E_pq tables (R2_Ket_Table).
+!> iSpMid > 0 (spin pairs only): a third head CI_SG_Spn_Mid with N-1
+!> electrons and multiplicity iSpMid (CI_Lib_Spin_Setup). LSymB, LSymK:
+!> the symmetries of the CI vectors, nCB, nCK their lengths; MapB, MapK:
+!> their CSFs in the group (all must be there).
+subroutine Pair_Group_Setup(iB,iK,LSymB,LSymK,nCB,nCK,nLev,dN,nW,Full,iSpMid,MapB,MapK)
+  integer(kind=iwp), intent(in) :: iB, iK, LSymB, LSymK, nCB, nCK, nLev, dN, nW, iSpMid
+  logical(kind=iwp), intent(in) :: Full
   integer(kind=iwp), allocatable, intent(out) :: MapB(:), MapK(:)
-  integer(kind=iwp) :: I, iB, iK, iP, iSpB, iSpK, L2ActG(MxLev), LevelG(MxLev), LSymB, LSymK, nB, nK, nN, nP, NSMG(MxLev), nW
+  integer(kind=iwp) :: I, iP, iSpB, iSpK, L2ActG(MxLev), LevelG(MxLev), nB, nK, nN, nP, NSMG(MxLev), nWMin
   integer(kind=iwp), allocatable :: MaxG(:), MinG(:)
-  iB = CI_Dys(kB)%iState
-  iK = CI_Dys(kK)%iState
-  LSymB = CI_Dys(kB)%LSym
-  LSymK = CI_Dys(kK)%LSym
   nP = SGS(iK)%nRsPrt
   nN = SGS(iK)%nActEl
   iSpK = SGS(iK)%iSpin
   iSpB = SGS(iB)%iSpin
-  if ((SGS(iB)%nLev /= nLev) .or. (SGS(iK)%nLev /= nLev) .or. (SGS(iB)%nRsPrt /= nP) .or. (SGS(iB)%nActEl /= nN-1) .or. &
-      (abs(iSpB-iSpK) /= 1)) &
-    call SysAbendMsg('Dys_Group_Setup','no pair of N and N-1 electrons, S and S+-1/2,','on the same levels')
+  if ((dN /= 0) .and. (dN /= 1)) call SysAbendMsg('Pair_Group_Setup','the electrons of bra and ket differ by 0 or 1','')
+  if ((iSpMid > 0) .and. ((dN /= 0) .or. (nN < 1) .or. (abs(iSpMid-iSpK) /= 1) .or. (abs(iSpMid-iSpB) /= 1))) &
+    call SysAbendMsg('Pair_Group_Setup','the intermediate head needs a spin pair and spin S+-1/2 to both','')
+  if ((SGS(iB)%nLev /= nLev) .or. (SGS(iK)%nLev /= nLev) .or. (SGS(iB)%nRsPrt /= nP) .or. (SGS(iB)%nActEl /= nN-dN) .or. &
+      (abs(iSpB-iSpK) /= 2-dN)) &
+    call SysAbendMsg('Pair_Group_Setup','no pair of N and N-1 electrons, S and S+-1/2, or N, S and S+-1,','on the same levels')
   if (any(SGS(iB)%nRas(:,1:nP) /= SGS(iK)%nRas(:,1:nP)) .or. &
       any(SGS(iB)%ISm(1:nLev) /= SGS(iK)%ISm(1:nLev))) &
-    call SysAbendMsg('Dys_Group_Setup','the bra and ket graphs have different partitions or levels','')
-  ! the outer bounds of the two spaces (widened by nW); at the top that of
-  ! the bra head
-  nW = 0
-  if (Relax) nW = 1
+    call SysAbendMsg('Pair_Group_Setup','the bra and ket graphs have different partitions or levels','')
+  ! the outer bounds of the two spaces (widened by nW); at the top those of
+  ! the heads
   call mma_allocate(MinG,nP,Label='MinG')
   call mma_allocate(MaxG,nP,Label='MaxG')
+  ! a_q|K> and a_p|B> may both leave the lower RAS bounds and still overlap:
+  ! the intermediate head needs them one lower
+  nWMin = nW
+  if (iSpMid > 0) nWMin = nW+1
   do iP=1,nP-1
-    MinG(iP) = max(0,min(SGS(iB)%nRasEl(iP),SGS(iK)%nRasEl(iP))-nW)
+    MinG(iP) = max(0,min(SGS(iB)%nRasEl(iP),SGS(iK)%nRasEl(iP))-nWMin)
     MaxG(iP) = min(nN,max(Dys_Upper(iB,iP),Dys_Upper(iK,iP))+nW)
   end do
-  MinG(nP) = nN-1
+  MinG(nP) = nN-dN
+  if (iSpMid > 0) MinG(nP) = nN-1
   MaxG(nP) = nN
   LevelG(:) = [(I,I=1,MxLev)]
   L2ActG(:) = [(I,I=1,MxLev)]
@@ -2760,25 +2783,27 @@ subroutine Dys_Group_Setup(kB,kK,nLev,Relax,MapB,MapK)
   ! the midlevel of the ket graph, so that the CSFs map by half walks
   call CI_Setup_Group(CI_SG_Dys_Ket,CI_SG_Dys_Group,SGS(iK)%nSym,nN,iSpK,LSymK,SGS(iK)%nRas(:,1:nP),MinG,nP,LevelG,L2ActG, &
                       nLev,NSMG,MaxG,SGS(iK)%MidLev)
-  call CI_Setup_Group(CI_SG_Dys_Bra,CI_SG_Dys_Group,SGS(iK)%nSym,nN-1,iSpB,LSymB,SGS(iK)%nRas(:,1:nP),MinG,nP,LevelG,L2ActG, &
-                      nLev,NSMG,MaxG,SGS(iK)%MidLev,Full=Relax)
+  call CI_Setup_Group(CI_SG_Dys_Bra,CI_SG_Dys_Group,SGS(iK)%nSym,nN-dN,iSpB,LSymB,SGS(iK)%nRas(:,1:nP),MinG,nP,LevelG,L2ActG, &
+                      nLev,NSMG,MaxG,SGS(iK)%MidLev,Full=Full)
+  if (iSpMid > 0) call CI_Setup_Group(CI_SG_Spn_Mid,CI_SG_Dys_Group,SGS(iK)%nSym,nN-1,iSpMid,1,SGS(iK)%nRas(:,1:nP),MinG,nP, &
+                                      LevelG,L2ActG,nLev,NSMG,MaxG,SGS(iK)%MidLev)
   call mma_deallocate(MaxG)
   call mma_deallocate(MinG)
   nB = CIS(iB)%NCSF(LSymB)
   nK = CIS(iK)%NCSF(LSymK)
-  if ((size(CI_Dys(kB)%CI,1,kind=iwp) /= nB) .or. (size(CI_Dys(kK)%CI,1,kind=iwp) /= nK)) &
-    call SysAbendMsg('Dys_Group_Setup','the CI vectors do not have the CSFs of their states','')
-  call mma_allocate(MapB,max(1,nB),Label='Dys_MapB')
-  call mma_allocate(MapK,max(1,nK),Label='Dys_MapK')
+  if ((nCB /= nB) .or. (nCK /= nK)) &
+    call SysAbendMsg('Pair_Group_Setup','the CI vectors do not have the CSFs of their states','')
+  call mma_allocate(MapB,max(1,nB),Label='Pair_MapB')
+  call mma_allocate(MapK,max(1,nK),Label='Pair_MapK')
   call SG_Map_CSFs(iB,CI_SG_Dys_Bra,LSymB,nB,MapB)
   call SG_Map_CSFs(iK,CI_SG_Dys_Ket,LSymK,nK,MapK)
   if (any(MapB(1:nB) == 0) .or. any(MapK(1:nK) == 0)) &
-    call SysAbendMsg('Dys_Group_Setup','a CSF of the bra or ket is missing in the universal graph','')
-end subroutine Dys_Group_Setup
+    call SysAbendMsg('Pair_Group_Setup','a CSF of the bra or ket is missing in the universal graph','')
+end subroutine Pair_Group_Setup
 
 !> SGUGA: the Dyson amplitudes of all pairs of states of the sides kB (N-1
 !> electrons, spin S') and kK (N, S) in their universal graph
-!> (Dys_Group_Setup). For each ket state and level q of symmetry
+!> (Pair_Group_Setup). For each ket state and level q of symmetry
 !> Gamma(bra) x Gamma(ket) one SG_ap_Psi, contracted with all bras:
 !>   <S' S'| a~_(q,+1/2) |S S> = <a_(q,beta)>, <S' S'| a~_(q,-1/2) |S S> =
 !>   -<a_(q,alpha)>, S' = S +- 1/2.
@@ -2795,7 +2820,8 @@ subroutine Dys_Uni_Table(kB,kK,nLev)
   LSymK = CI_Dys(kK)%LSym
   ! the group states are shared with the 2h1p table (R2_Ket_Table)
   call R2_Group_Free()
-  call Dys_Group_Setup(kB,kK,nLev,.false.,MapB,MapK)
+  call Pair_Group_Setup(CI_Dys(kB)%iState,CI_Dys(kK)%iState,CI_Dys(kB)%LSym,CI_Dys(kK)%LSym,size(CI_Dys(kB)%CI,1,kind=iwp), &
+                        size(CI_Dys(kK)%CI,1,kind=iwp),nLev,1,0,.false.,0,MapB,MapK)
   nB = CIS(iB)%NCSF(LSymB)
   nK = CIS(iK)%NCSF(LSymK)
   nGB = CIS(CI_SG_Dys_Bra)%NCSF(LSymB)
@@ -2852,7 +2878,7 @@ end subroutine Dys_Uni_Table
 !> Gamma(l) x Gamma(iK)) is an (N-1)-electron vector that E_ij may connect
 !> with a bra from outside the bounds of either state (e.g. a core hole of
 !> the bra filled by i): it is made in the universal graph widened by one
-!> electron at every partition boundary (Dys_Group_Setup with Relax), and
+!> electron at every partition boundary (Pair_Group_Setup with Relax), and
 !> E_ij X_l (CI_Epq_Psi on the bra head) is contracted with all bras.
 subroutine R2_Ket_Table(kB,kK,iK,nLev)
   integer(kind=iwp), intent(in) :: kB, kK, iK, nLev
@@ -2868,7 +2894,8 @@ subroutine R2_Ket_Table(kB,kK,iK,nLev)
   nK = CIS(iKS)%NCSF(LSymK)
   if (.not. allocated(CI_Dys_R2_VB)) then
     ! the group, the states of the N-1 side in it and the table, once per pair
-    call Dys_Group_Setup(kB,kK,nLev,.true.,MapB,CI_Dys_R2_MapK)
+    call Pair_Group_Setup(CI_Dys(kB)%iState,CI_Dys(kK)%iState,CI_Dys(kB)%LSym,CI_Dys(kK)%LSym,size(CI_Dys(kB)%CI,1,kind=iwp), &
+                          size(CI_Dys(kK)%CI,1,kind=iwp),nLev,1,1,.true.,0,MapB,CI_Dys_R2_MapK)
     nGB = CIS(CI_SG_Dys_Bra)%NCSF(LSymB)
     nGK = CIS(CI_SG_Dys_Ket)%NCSF(LSymK)
     write(u6,'(1X,A,I0,A,I0,A,I0,A,I0,A)') '2h1p amplitudes in a widened universal graph: ',nGK,' + ',nGB,' CSFs (ket ',nK, &
@@ -2958,6 +2985,237 @@ subroutine CI_Lib_Dyson_Close()
   call mma_deallocate(CI_Dys_AmpB,safe='*')
   call R2_Group_Free()
 end subroutine CI_Lib_Dyson_Close
+
+!> The transition spin densities between the CI states of the same electrons
+!> and spins S' (iStateB, the bras Bra(:,1:nStB) of symmetry LSymB, nB CSFs)
+!> and S = S'+-1 (iStateK, the kets Ket(:,1:nStK) of LSymK, nK), both in the
+!> CSF basis of the library (their split graphs set up by the program), for
+!> the bra jB and the ket jK:
+!>   SD(t,u) = <S' M0|a+_ta a_ua - a+_tb a_ub|S M0>, M0 = min(S,S'),
+!> square over the nAct active orbitals in symmetry order (the spin-free
+!> 1-TDM is zero). SGUGA, through the intermediate states with N-1
+!> electrons: a+_ts a_us = (a_ts)^+ a_us, and of the spins S+-1/2 of
+!> a_u|S> only S'' = (S+S')/2 is common to a_t|S'>, so
+!>   SD(t,u) = c(S,S') Sum_i A'(i,t) A(i,u),
+!>   A(i,u) = <S'' S''|a~_(u,S''-S)|S S>,  A'(i,t) = <S'' S''|a~_(t,S''-S')|S' S'>
+!> over the CSFs i of S'' (one graph with the heads S, S' and S'',
+!> Spin_Setup), from the doublet tables of SG_ap_Psi
+!> (a~_(u,+1/2) = a_(u,beta), a~_(u,-1/2) = -a_(u,alpha)). By the
+!> Wigner-Eckart theorem
+!>   <S'' M''|a~_(u,m)|S M> = <S M 1/2 m|S'' M''> <S''||a~_u||S>,
+!> the alpha (m = -1/2, M'' = M0-1/2) and beta (m = +1/2, M'' = M0+1/2)
+!> terms give (the two signs of a~_(-1/2) cancel)
+!>   c = [CG(S,M0;-1/2) CG(S',M0;-1/2) - CG(S,M0;+1/2) CG(S',M0;+1/2)] /
+!>       [<S S 1/2 S''-S|S'' S''> <S' S' 1/2 S''-S'|S'' S''>],
+!>   CG(X,M0;m) = <X M0 1/2 m|S'' M0+m>
+!> (Condon-Shortley phases, dclebs); with + between the two terms the
+!> same expression is the spin-free 1-TDM and vanishes, which Spin_Setup
+!> checks. The A of all states of both sides are made once (two doublet
+!> table builds) and kept until the states change or CI_Lib_Spin_Close, so
+!> Bra and Ket must not change in between; if they do not fit into a quarter
+!> of the memory, only those of the current pair are made (CI_Lib_Spin_Batched
+!> is false). CI_Lib_Spin_TDens_Ref is the reference. (Faroald has the
+!> determinant route CI_Lib_Det_Init, CI_Lib_Det_Expand, CI_Lib_Det_Dens
+!> instead.)
+subroutine CI_Lib_Spin_TDens(iStateB,iStateK,LSymB,nB,nStB,Bra,jB,LSymK,nK,nStK,Ket,jK,nAct,SD)
+  integer(kind=iwp), intent(in) :: iStateB, iStateK, LSymB, nB, nStB, jB, LSymK, nK, nStK, jK, nAct
+  real(kind=wp), intent(in) :: Bra(nB,nStB), Ket(nK,nStK)
+  real(kind=wp), intent(out) :: SD(nAct,nAct)
+  integer(kind=iwp) :: cB, cK, j, n, p, q
+  integer(kind=iwp), allocatable :: L2O(:)
+  if (CI_Lib_Selected /= CI_Lib_SGUGA) call Not_Yet('CI_Lib_Spin_TDens','spin pairs with this CI library (Faroald: CI_Lib_Det_*)')
+  if ((SGS(iStateB)%nLev /= nAct) .or. (SGS(iStateK)%nLev /= nAct)) &
+    call SysAbendMsg('CI_Lib_Spin_TDens','the active orbitals differ from the levels of the states','')
+  if ((jB < 1) .or. (jB > nStB) .or. (jK < 1) .or. (jK > nStK)) call SysAbendMsg('CI_Lib_Spin_TDens','no such bra or ket','')
+  if ((iStateB /= CI_Spn_iB) .or. (iStateK /= CI_Spn_iK) .or. (LSymB /= CI_Spn_LSymB) .or. (LSymK /= CI_Spn_LSymK) .or. &
+      (nStB /= CI_Spn_nStB) .or. (nStK /= CI_Spn_nStK)) then
+    call Spin_Setup(iStateB,iStateK,LSymB,LSymK,nB,nK,nStB,nStK,nAct)
+    if (CI_Spn_Batched) then
+      do j=1,nStK
+        call Spin_Side(CI_SG_Dys_Ket,LSymK,nK,Ket(:,j),CI_Spn_MapK,CI_Spn_OffK,nAct,CI_Spn_AK(:,j))
+      end do
+      do j=1,nStB
+        call Spin_Side(CI_SG_Dys_Bra,LSymB,nB,Bra(:,j),CI_Spn_MapB,CI_Spn_OffB,nAct,CI_Spn_AB(:,j))
+      end do
+    end if
+  end if
+  if (CI_Spn_Batched) then
+    cB = jB
+    cK = jK
+  else
+    cB = 1
+    cK = 1
+    if (jK /= CI_Spn_jK) call Spin_Side(CI_SG_Dys_Ket,LSymK,nK,Ket(:,jK),CI_Spn_MapK,CI_Spn_OffK,nAct,CI_Spn_AK(:,1))
+    if (jB /= CI_Spn_jB) call Spin_Side(CI_SG_Dys_Bra,LSymB,nB,Bra(:,jB),CI_Spn_MapB,CI_Spn_OffB,nAct,CI_Spn_AB(:,1))
+    CI_Spn_jK = jK
+    CI_Spn_jB = jB
+  end if
+  call mma_allocate(L2O,nAct,Label='L2O')
+  call SG_Level_Map(SGS(iStateK),L2O)
+  ! a_t|S'> and a_u|S> of the same symmetry of S''
+  SD(:,:) = Zero
+  do q=1,nAct
+    n = CI_Spn_OffK(q+1)-CI_Spn_OffK(q)
+    if (n == 0) cycle
+    do p=1,nAct
+      if (Mul(SGS(CI_SG_Dys_Ket)%ISm(p),LSymB) /= Mul(SGS(CI_SG_Dys_Ket)%ISm(q),LSymK)) cycle
+      SD(L2O(p),L2O(q)) = CI_Spn_Fac*ddot_(n,CI_Spn_AB(CI_Spn_OffB(p)+1,cB),1,CI_Spn_AK(CI_Spn_OffK(q)+1,cK),1)
+    end do
+  end do
+  call mma_deallocate(L2O)
+end subroutine CI_Lib_Spin_TDens
+
+!> The reference of CI_Lib_Spin_TDens (MOLCAS_CI_VERIFY=SIGMA) for the bra
+!> Bra and the ket Ket of the states of its last call: one T_pq
+!> (SG_Tpq_Pair_Psi, the ASTA walk generation between the heads S and S')
+!> per orbital pair of symmetry Gamma(bra) x Gamma(ket)
+subroutine CI_Lib_Spin_TDens_Ref(iStateB,iStateK,LSymB,nB,Bra,LSymK,nK,Ket,nAct,SD)
+  integer(kind=iwp), intent(in) :: iStateB, iStateK, LSymB, nB, LSymK, nK, nAct
+  real(kind=wp), intent(in) :: Bra(nB), Ket(nK)
+  real(kind=wp), intent(out) :: SD(nAct,nAct)
+  integer(kind=iwp) :: I, nGB, nGK, p, q, SymPQ
+  integer(kind=iwp), allocatable :: L2O(:)
+  real(kind=wp), allocatable :: VB(:), VK(:), VS(:)
+  if ((iStateB /= CI_Spn_iB) .or. (iStateK /= CI_Spn_iK) .or. (LSymB /= CI_Spn_LSymB) .or. (LSymK /= CI_Spn_LSymK)) &
+    call SysAbendMsg('CI_Lib_Spin_TDens_Ref','not the states of the last CI_Lib_Spin_TDens','')
+  nGB = CIS(CI_SG_Dys_Bra)%NCSF(LSymB)
+  nGK = CIS(CI_SG_Dys_Ket)%NCSF(LSymK)
+  call mma_allocate(VB,max(1,nGB),Label='Spn_VB')
+  call mma_allocate(VK,max(1,nGK),Label='Spn_VK')
+  call mma_allocate(VS,max(1,nGB),Label='Spn_VS')
+  VB(:) = Zero
+  do I=1,nB
+    VB(CI_Spn_MapB(I)) = Bra(I)
+  end do
+  VK(:) = Zero
+  do I=1,nK
+    VK(CI_Spn_MapK(I)) = Ket(I)
+  end do
+  call mma_allocate(L2O,nAct,Label='L2O')
+  call SG_Level_Map(SGS(iStateK),L2O)
+  SymPQ = Mul(LSymB,LSymK)
+  SD(:,:) = Zero
+  do q=1,nAct
+    do p=1,nAct
+      if (Mul(SGS(CI_SG_Dys_Ket)%ISm(p),SGS(CI_SG_Dys_Ket)%ISm(q)) /= SymPQ) cycle
+      VS(:) = Zero
+      call SG_Tpq_Pair_Psi(CI_SG_Dys_Ket,CI_SG_Dys_Bra,p,q,One,LSymK,VK,VS)
+      SD(L2O(p),L2O(q)) = dot_product(VB(1:nGB),VS(1:nGB))
+    end do
+  end do
+  call mma_deallocate(L2O)
+  call mma_deallocate(VS)
+  call mma_deallocate(VK)
+  call mma_deallocate(VB)
+end subroutine CI_Lib_Spin_TDens_Ref
+
+!> Are the intermediates of all states of the last CI_Lib_Spin_TDens kept
+!> (else: those of the current pair only, for lack of memory)?
+function CI_Lib_Spin_Batched() result(Batched)
+  logical(kind=iwp) :: Batched
+  Batched = CI_Spn_Batched
+end function CI_Lib_Spin_Batched
+
+!> CI_Lib_Spin_TDens: the graph of the bra iStateB (spin S'), the ket
+!> iStateK (S) and the intermediate (N-1 electrons, S'' = (S+S')/2), the
+!> factor c(S,S'), the offsets of the intermediates a_u|S> (OffK, by level u)
+!> and a_t|S'> (OffB) and the room for them
+subroutine Spin_Setup(iStateB,iStateK,LSymB,LSymK,nB,nK,nStB,nStK,nAct)
+  integer(kind=iwp), intent(in) :: iStateB, iStateK, LSymB, LSymK, nB, nK, nStB, nStK, nAct
+  integer(kind=iwp) :: iSpMid, MaxMem, nSB, nSK
+  real(kind=wp) :: CMB, CMK, CPB, CPK, M0, S, SB, SM
+  real(kind=wp), parameter :: Thr = 1.0e-12_wp
+  call CI_Lib_Spin_Close()
+  iSpMid = (SGS(iStateB)%iSpin+SGS(iStateK)%iSpin)/2
+  call Pair_Group_Setup(iStateB,iStateK,LSymB,LSymK,nB,nK,nAct,0,0,.false.,iSpMid,CI_Spn_MapB,CI_Spn_MapK)
+  CI_Spn_iB = iStateB
+  CI_Spn_iK = iStateK
+  CI_Spn_LSymB = LSymB
+  CI_Spn_LSymK = LSymK
+  CI_Spn_nStB = nStB
+  CI_Spn_nStK = nStK
+  CI_Spn_jB = 0
+  CI_Spn_jK = 0
+  S = Half*real(SGS(iStateK)%iSpin-1,kind=wp)
+  SB = Half*real(SGS(iStateB)%iSpin-1,kind=wp)
+  SM = Half*real(iSpMid-1,kind=wp)
+  M0 = min(S,SB)
+  CMK = dclebs(S,Half,SM,M0,-Half,M0-Half)
+  CMB = dclebs(SB,Half,SM,M0,-Half,M0-Half)
+  CPK = dclebs(S,Half,SM,M0,Half,M0+Half)
+  CPB = dclebs(SB,Half,SM,M0,Half,M0+Half)
+  if (abs(CMK*CMB+CPK*CPB) > Thr) call SysAbendMsg('Spin_Setup','the spin-free 1-TDM of a spin pair is not zero','')
+  CI_Spn_Fac = (CMK*CMB-CPK*CPB)/(dclebs(S,Half,SM,S,SM-S,SM)*dclebs(SB,Half,SM,SB,SM-SB,SM))
+  call mma_allocate(CI_Spn_OffK,nAct+1,Label='Spn_OffK')
+  call mma_allocate(CI_Spn_OffB,nAct+1,Label='Spn_OffB')
+  call Spin_Offsets(LSymK,nAct,CI_Spn_OffK)
+  call Spin_Offsets(LSymB,nAct,CI_Spn_OffB)
+  nSK = max(1,CI_Spn_OffK(nAct+1))
+  nSB = max(1,CI_Spn_OffB(nAct+1))
+  call mma_maxDBLE(MaxMem)
+  CI_Spn_Batched = (nSK*nStK+nSB*nStB <= MaxMem/4)
+  if (CI_Spn_Batched) then
+    call mma_allocate(CI_Spn_AK,nSK,nStK,Label='Spn_AK')
+    call mma_allocate(CI_Spn_AB,nSB,nStB,Label='Spn_AB')
+  else
+    write(u6,'(A)') ' CI library, spin pairs: the intermediates of all states do not fit, made per pair'
+    call mma_allocate(CI_Spn_AK,nSK,1,Label='Spn_AK')
+    call mma_allocate(CI_Spn_AB,nSB,1,Label='Spn_AB')
+  end if
+end subroutine Spin_Setup
+
+!> The offsets Off(u) of the intermediates a_u|X> of a state X of symmetry
+!> LSym in the CSFs of CI_SG_Spn_Mid, by level u (Off(nAct+1): their total)
+subroutine Spin_Offsets(LSym,nAct,Off)
+  integer(kind=iwp), intent(in) :: LSym, nAct
+  integer(kind=iwp), intent(out) :: Off(nAct+1)
+  integer(kind=iwp) :: u
+  Off(1) = 0
+  do u=1,nAct
+    Off(u+1) = Off(u)+CIS(CI_SG_Spn_Mid)%NCSF(Mul(SGS(CI_SG_Spn_Mid)%ISm(u),LSym))
+  end do
+end subroutine Spin_Offsets
+
+!> The intermediates A(Off(u)+i) = <i S'' S''|a~_(u,S''-S)|S S> of the CI
+!> vector CI (n CSFs of its state, symmetry LSym; Map: into the group state
+!> iSide) for all levels u
+subroutine Spin_Side(iSide,LSym,n,CI,Map,Off,nAct,A)
+  integer(kind=iwp), intent(in) :: iSide, LSym, n, Map(n), nAct, Off(nAct+1)
+  real(kind=wp), intent(in) :: CI(n)
+  real(kind=wp), intent(out) :: A(*)
+  integer(kind=iwp) :: I, u
+  real(kind=wp), allocatable :: V(:)
+  call mma_allocate(V,max(1,CIS(iSide)%NCSF(LSym)),Label='Spn_V')
+  V(:) = Zero
+  do I=1,n
+    V(Map(I)) = CI(I)
+  end do
+  A(1:Off(nAct+1)) = Zero
+  do u=1,nAct
+    if (Off(u+1) > Off(u)) call SG_ap_Psi(iSide,CI_SG_Spn_Mid,u,One,LSym,V,A(Off(u)+1),.false.)
+  end do
+  call mma_deallocate(V)
+end subroutine Spin_Side
+
+!> Free the graph and the intermediates of CI_Lib_Spin_TDens
+subroutine CI_Lib_Spin_Close()
+  if (CI_Spn_iB == 0) return
+  call CI_Free_State(CI_SG_Spn_Mid)
+  call CI_Free_State(CI_SG_Dys_Bra)
+  call CI_Free_State(CI_SG_Dys_Ket)
+  call mma_deallocate(CI_Spn_MapB)
+  call mma_deallocate(CI_Spn_MapK)
+  call mma_deallocate(CI_Spn_OffB)
+  call mma_deallocate(CI_Spn_OffK)
+  call mma_deallocate(CI_Spn_AB)
+  call mma_deallocate(CI_Spn_AK)
+  CI_Spn_iB = 0
+  CI_Spn_iK = 0
+  CI_Spn_LSymB = 0
+  CI_Spn_LSymK = 0
+  CI_Spn_nStB = 0
+  CI_Spn_nStK = 0
+end subroutine CI_Lib_Spin_Close
 
 !> The upper bound on the electrons in the partitions 1..k of the split
 !> graph of state iState (Dys_Uni_Table): its GAS bound, or the number

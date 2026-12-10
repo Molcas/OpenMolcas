@@ -24,7 +24,7 @@ use Definitions, only: iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: CI_Lib_MxSpace = 5
+integer(kind=iwp), parameter :: CI_Lib_MxSpace = 6
 integer(kind=iwp) :: iq
 
 !> nSym, nActEl, iSpin: symmetry, electrons, multiplicity of the CI space;
@@ -75,6 +75,11 @@ integer(kind=iwp), parameter :: CI_SG_Rel_Space = CI_Lib_MxSpace
 !> over the outer bounds of their CI spaces.
 integer(kind=iwp), parameter :: CI_SG_Dys_Bra = CI_Lib_MxSpace-1, CI_SG_Dys_Ket = CI_Lib_MxSpace-2
 
-public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space
+!> The third head of that graph for the spin pairs (CI_Lib_Spin*, RASSI):
+!> the intermediate state with N-1 electrons between the bra (N, S') and
+!> the ket (N, S = S'+-1), CI_SG_Dys_Bra and CI_SG_Dys_Ket
+integer(kind=iwp), parameter :: CI_SG_Spn_Mid = CI_Lib_MxSpace-3
+
+public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid
 
 end module CI_Lib_Info

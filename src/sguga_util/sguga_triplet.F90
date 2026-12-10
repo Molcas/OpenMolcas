@@ -35,7 +35,7 @@ implicit none
 private
 
 public :: ASTA_MatEl, CSF_Det_Expand, Det_Ann_MatEl, Det_MatEl, SG_ap_Check, SG_ap_Psi_Ref, SG_MatEl_Tpq, SG_Same_Graph, &
-          SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_Xpq_Psi, Table_MatEl_T
+          SG_Tpq_Pair_Psi, SG_Tpq_Psi, SG_Tpq_Psi_Ref, SG_Xpq_Psi, Table_MatEl_T
 
 contains
 
@@ -515,6 +515,27 @@ subroutine SG_ap_Psi_Ref(iStateCI,iStateS,p,X,ISYCI,CI,Sigma,Dagger)
   ! a~: the fixed walk is the ket (N electrons); its adjoint: the bra
   call ASTA_Apply(iStateCI,iStateS,p,p,.not. Dagger,ASTA_OpA,X,ISYCI,Mul(SGS(iStateCI)%ISm(p),ISYCI),CI,Sigma)
 end subroutine SG_ap_Psi_Ref
+
+!> Sigma = Sigma + X T_pq CI (T_pq = a+_pa a_qa - a+_pb a_qb) between two
+!> states of one graph with two heads (SG_Init_Group): the CI vector of
+!> symmetry ISYCI belongs to iStateCI (N electrons, spin S), Sigma to
+!> iStateS (N electrons, spin S' = S+-1), symmetry Gamma(p) x Gamma(q) x
+!> ISYCI. The elements are <S' M0|T_pq|S M0>, M0 = min(S,S') (paper II:
+!> the top segments of T_pq with db = +-2 up to the other head; the other
+!> components by Wigner-Eckart). The partner walks of each CSF are
+!> generated level by level (ASTA_Gen, as SG_Xpq_Psi).
+subroutine SG_Tpq_Pair_Psi(iStateCI,iStateS,p,q,X,ISYCI,CI,Sigma)
+  integer(kind=iwp), intent(in) :: iStateCI, iStateS, p, q, ISYCI
+  real(kind=wp), intent(in) :: X, CI(*)
+  real(kind=wp), intent(inout) :: Sigma(*)
+  if (.not. SG_Same_Graph(iStateCI,iStateS)) call SysAbendMsg('SG_Tpq_Pair_Psi','the states do not share one graph','')
+  if ((SGS(iStateS)%nActEl /= SGS(iStateCI)%nActEl) .or. (abs(SGS(iStateS)%iSpin-SGS(iStateCI)%iSpin) /= 2)) &
+    call SysAbendMsg('SG_Tpq_Pair_Psi','the states are not N, S and N, S+-1','')
+  ! raising (p <= q): the fixed walk is the ket; lowering: <I|T_pq|J> =
+  ! <J|T_qp|I>, the fixed walk is the bra
+  call ASTA_Apply(iStateCI,iStateS,min(p,q),max(p,q),p <= q,ASTA_OpT,X,ISYCI, &
+                  Mul(Mul(SGS(iStateCI)%ISm(p),SGS(iStateCI)%ISm(q)),ISYCI),CI,Sigma)
+end subroutine SG_Tpq_Pair_Psi
 
 !> The states iA and iB are walks of one graph: the same heads, levels,
 !> symmetries and vertices (built by SG_Init_Light with the same heads).

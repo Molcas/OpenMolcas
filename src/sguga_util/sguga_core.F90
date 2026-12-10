@@ -310,7 +310,7 @@ integer(kind=iwp), parameter :: TR_WEIGHT = 2**5
 ! CSFG_nPack (cases per integer of the packed walks) comes from CSF_Graph
 
 ! SG_MxState: the number of states (SGS, CIS, EXS) and of groups
-integer(kind=iwp), parameter :: SG_MxState = 5
+integer(kind=iwp), parameter :: SG_MxState = 6
 type(SGStruct), target :: SGS(SG_MxState)
 type(CIStruct) :: CIS(SG_MxState)
 type(EXStruct), target :: EXS(SG_MxState)
