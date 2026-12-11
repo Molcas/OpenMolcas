@@ -31,9 +31,9 @@ use rassi_aux, only: AO_Mode, iDisk_TDM, ipglob, jDisk_TDM, Level
 use rassi_data, only: ENUC, NASH, NASHT, NCMO, NDEL, NFRO, NISH, NISHT, NOSH, NSSH, NTDMAB, NTDMZZ, NTRA
 use rassi_global_arrays, only: HAM, LROOT, PART, SFDYS
 use RASSI_SD_Data, only: CnfTab1, CnfTab2, FSBTAB1, FSBTAB2, OrbTab, SPNTAB1, SPNTAB2, SSTAB, TRANS1, TRANS2
-use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DOGSOR, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, &
-                 ISTAT, iToc15, JBNAME, LSYM1, LSYM2, LuIph, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, &
-                 NSTAT, NSTATE, PRCI, QDPT2EV, QDPT2SC, RASTYP, SAVEDENS, SECOND_TIME, sonatnstate, TDYS
+use Cntrl, only: CIH5, CITHR, DCHO, DCHS, DYSO, ERFNUC, IFEJOB, IFHAM, IFHEFF, IFHEXT, IFNTO, IFTRD1, IFTRD2, IRREP, ISTAT, LSYM1, &
+                 LSYM2, LuTDM, MLTPLT, NACTE, NATO, NCONF1, NDET, NELE3, NHOLE1, NPROP, NSTAT, NSTATE, PRCI, QDPT2EV, QDPT2SC, &
+                 RASTYP, SAVEDENS, sonatnstate, TDYS
 #ifdef _HDF5_
 use mh5, only: mh5_put_dset
 use RASSIWfn, only: wfn_CMO, wfn_CMO_OR, wfn_DetCoeff, wfn_DetCoeff_OR, wfn_DetOcc, wfn_DetOcc_OR
@@ -51,29 +51,25 @@ implicit none
 real(kind=wp), intent(inout) :: PROP(NSTATE,NSTATE,NPROP), OVLP(NSTATE,NSTATE), DYSAMPS(NSTATE,NSTATE)
 integer(kind=iwp), intent(in) :: JOB1, JOB2, NZ
 integer(kind=iwp), intent(inout) :: IDISK
-integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, IAD, iAug, IEMPTY, IERR, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, &
-                     ISTATE, ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, LUCITH, LUIPHn, MPBra, &
-                     MPKet, MPLET1, MPLET2, MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, &
-                     NDET1, NDET2, nDL1, nDL2, NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, &
-                     NTDM1, NTDM2, NTRAD, Tra_Lib
-real(kind=wp) :: BEi, BEij, BEj, Dot_Prod, DYNORM, DYSAMP, DysAmpRef, ECORE, Energies(1:20), fac1, fac2, HII, HIJ, HJJ, HONE, &
-                 HTWO, HZERO, Norm_fac, OVERLAP_RASSI, SIJ
+integer(kind=iwp) :: AugList(2), AUGSPIN, DCHIJ, I, iAug, IEMPTY, IGO, IJ, IO, IOPT, IRC, ISOIND, ISORB, ISPART, IST, ISTATE, &
+                     ISUM, ISY, ISY12, ISYM, IT, ITABS, J, JST, JSTATE, JSY, KOINFO, KSPART, LSY, MPBra, MPKet, MPLET1, MPLET2, &
+                     MSPROJ1, MSPROJ2, nActE1, NACTE2, NASHES(8), NASORB, NASPRT, nAug, NCONF2, NDCHSM, NDET1, NDET2, nDL1, nDL2, &
+                     NDYSAB, NDYSZZ, NELE31, NELE32, NHOL11, NHOL12, NI, NJ, NL, NO, NRT2M, NRT2MAB, NTDM1, NTDM2, NTRAD, Tra_Lib
+real(kind=wp) :: BEi, BEij, BEj, DYNORM, DYSAMP, DysAmpRef, ECORE, fac1, fac2, HII, HIJ, HJJ, HONE, HTWO, HZERO, OVERLAP_RASSI, SIJ
 logical(kind=iwp) :: Chk_CI_Lib, DCH_Sides, DoNTO, IF00, IF01, IF02, IF10, IF11, IF12, IF20, IF21, IF22, IFTWO, mstate_dens, &
                      Need_SD, TRORB, Use_CI_Lib, Use_DCH_Lib, Use_Det_Lib, Use_Dys_Lib, Use_R2_Lib, Use_Spn_Lib
 character(len=48) :: STLNE2
 character(len=8) :: WFTP1, WFTP2
 integer(kind=iwp), allocatable :: LevOf(:), OMAP(:), Spn(:)
 real(kind=wp), pointer :: DET1(:), DET2(:)
-real(kind=wp), allocatable :: CI1(:), CI2(:), CI2_o(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSA(:), DCHSM(:), &
-                              DCHSRef(:), detcoeff1(:), detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DysRef(:), &
-                              DYSZZ(:), FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), &
-                              mixed_1p_wtdm(:,:,:), RT2M(:), RT2MAB(:), RT2MRef(:), SpinG(:,:,:), SpnTDM(:,:), TDM2(:), TDMAB(:), &
-                              TDMZZ(:), Theta1(:), ThetaM(:), ThetaN(:), TRA1(:), TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), &
-                              TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
+real(kind=wp), allocatable :: CI1(:), CI2(:), CITOT1(:,:), CITOT2(:,:), CMO1(:), CMO2(:), DCHSA(:), DCHSM(:), DCHSRef(:), &
+                              detcoeff1(:), detcoeff2(:), DLTOT1(:,:), DLTOT2(:,:), DYSAB(:), DYSCOF(:), DysRef(:), DYSZZ(:), &
+                              FMO(:), mixed_1p_overlap(:,:), mixed_1p_rtdm(:,:,:), mixed_1p_stdm(:,:,:), mixed_1p_wtdm(:,:,:), &
+                              RT2M(:), RT2MAB(:), RT2MRef(:), SpinG(:,:,:), SpnTDM(:,:), TDM2(:), TDMAB(:), TDMZZ(:), TRA1(:), &
+                              TRA2(:), TRAD(:), TRASD(:), TSDMAB(:), TSDMZZ(:), TUVX(:), WDMAB(:), WDMZZ(:), WERD(:)
 real(kind=wp), allocatable, target :: DETTOT1(:,:), DETTOT2(:,:)
 character(len=NASHT+1), allocatable :: detocc(:)
 integer(kind=iwp), parameter :: iState1 = 1, iState2 = 2
-integer(kind=iwp), external :: IsFreeUnit
 
 #define _TIME_GTDM
 #ifdef _TIME_GTDM_
@@ -242,16 +238,6 @@ end if
 
 if (JOB1 /= JOB2) then
   ! Transform to biorthonormal orbital system
-  if (DoGSOR) then
-    call FCopy(trim(JBNAME(JOB2)),'JOBGS',ierr)
-    call DANAME(LUIPH,'JOBGS')
-    IAD = 0
-    call IDAFile(LUIPH,2,ITOC15,30,IAD)
-    IAD = ITOC15(2)
-    call DDAFile(LUIPH,1,CMO2,nCMO,IAD)
-    call DACLOS(LUIPH)
-  end if !DoGSOR
-
   call mma_allocate(TRA1,nTRA,Label='TRA1')
   call mma_allocate(TRA2,nTRA,Label='TRA2')
   call FINDT(CMO1,CMO2,TRA1,TRA2)
@@ -432,7 +418,6 @@ else
   NCONF2 = 1
 end if
 call mma_allocate(CI2,NCONF2,Label='CI2')
-if (DoGSOR) call mma_allocate(CI2_o,NCONF2,Label='CI2_o')
 
 ! Determinant structures ('tables') of JOB2
 if (.not. doDMRG) then
@@ -571,11 +556,6 @@ do IST=1,NSTAT(JOB1)
   end if
 end do
 
-if (DoGSOR) then
-  call mma_allocate(Theta1,NCONF2,Label='Theta1')
-  Theta1(:) = Zero
-end if
-
 !-------------------------------------------------------------
 
 ! the states of JOB2 in the same determinant space (their own CSFs)
@@ -594,7 +574,6 @@ do JST=1,NSTAT(JOB2)
     else
       CI2(1) = One
     end if
-    if (DoGSOR) CI2_o(:) = CI2(:)
     DET2(:) = Zero
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
@@ -647,13 +626,6 @@ job2_loop: do JST=1,NSTAT(JOB2)
     if (.not. doDMRG) then
       DET1 => DETTOT1(1:NDET1,IST)
       DET2 => DETTOT2(1:NDET2,JST)
-    end if
-
-    if (doGSOR) then
-      if (JOB1 /= JOB2) then
-        Dot_prod = DDOT_(NCONF2,CI1,1,CI2,1)
-        THETA1(:) = THETA1(:)+Dot_prod*CI2(:)
-      end if
     end if
 
     ! Calculate whatever type of GTDM that was requested, unless
@@ -981,20 +953,6 @@ job2_loop: do JST=1,NSTAT(JOB2)
       HAM(ISTATE,JSTATE) = HIJ
       HAM(JSTATE,ISTATE) = HIJ
 
-      ! SI-PDFT related code for "second_time" case
-      if (second_time) then
-        Energies(:) = Zero
-        call DANAME(LUIPH,'JOBGS')
-        IAD = 0
-        call IDAFILE(LUIPH,2,ITOC15,30,IAD)
-        IAD = ITOC15(6)
-        call DDAFILE(LUIPH,2,Energies,NSTAT(JOB1),IAD)
-        do i=1,NSTAT(JOB1)
-          HAM(i,i) = Energies(i)
-        end do
-        call DACLOS(LUIPH)
-      end if
-
       if (IPGLOB >= 4) then
         write(u6,'(1x,a,2I5)') ' ISTATE, JSTATE:',ISTATE,JSTATE
         write(u6,'(1x,a,f16.8)') ' HZERO=',HZERO
@@ -1051,103 +1009,6 @@ if (JOB1 == JOB2) then
     end do
   end do
 end if
-
-if (DoGSOR) then
-  if (job1 /= job2) then
-    dot_prod = DDOT_(NCONF2,THETA1,1,THETA1,1)
-    Norm_Fac = One/sqrt(dot_prod)
-    THETA1(:) = Norm_Fac*THETA1(:)
-
-    !Write theta1 to file.
-    LUCITH = IsFreeUnit(87)
-    !Open(87,file='CI_THETA', action='write',iostat=ios)
-    call Molcas_Open(LUCITH,'CI_THETA')
-    do i=1,NCONF2
-      write(LUCITH,*) Theta1(i)
-    end do
-    close(LUCITH)
-
-    ! Now we need to build the other states.
-    call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
-    do JST=2,NSTAT(JOB2)
-      JSTATE = ISTAT(JOB2)-1+JST
-      call READCI(JSTATE,iState2,NCONF2,CI2)
-      CI2_o(:) = CI2(:)
-      DET2(:) = Zero
-      if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
-      call PREPSD(WFTP2,iState2,LSYM2,CNFTAB2,SPNTAB2,SSTAB,FSBTAB2,NCONF2,CI2,DET2,detocc,detcoeff2,TRANS2)
-
-      call mma_allocate(ThetaN,NCONF2,Label='ThetaN')
-      ThetaN(:) = Zero
-      Norm_Fac = DDOT_(NCONF2,THETA1,1,CI2_o,1)
-      ThetaN(:) = ThetaN(:)-Norm_Fac*THETA1(:)
-
-      LUCITH = IsFreeUnit(LUCITH)
-      call Molcas_Open(LUCITH,'CI_THETA')
-      !open(87,file='CI_THETA',action='read',iostat=ios)
-      if (JST-1 >= 2) then
-        do i=1,NCONF2
-          read(LUCITH,*) dot_prod ! dummy
-        end do
-      end if
-      call mma_allocate(ThetaM,NCONF2,Label='ThetaM')
-      do IST=2,JST-1
-        ! Read in previous theta vectors
-        do i=1,NCONF2
-          read(LUCITH,*) ThetaM(i)
-        end do
-        Dot_prod = DDOT_(NCONF2,ThetaM,1,CI2_o,1)
-        ThetaN(:) = ThetaN(:)-Dot_prod*ThetaM(:)
-
-      end do
-      call mma_deallocate(detcoeff2)
-      close(LUCITH)
-      ! Normalize
-      dot_prod = DDOT_(NCONF2,ThetaN,1,ThetaN,1)
-      Norm_Fac = One/sqrt(dot_prod)
-      ThetaN(:) = Norm_Fac*ThetaN(:)
-
-      !dot_prod = DDOT_(NCONF2,THETA1,1,THETA1,1)
-      !dot_prod = DDOT_(NCONF2,ThetaN,1,THETA1,1)
-      !dot_prod = DDOT_(NCONF2,ThetaN,1,ThetaN,1)
-
-      ! Write to file
-      LUCITH = IsFreeUnit(LUCITH)
-      call Molcas_Open(LUCITH,'CI_THETA')
-      call Append_file(LUCITH)
-      !open(87,file='CI_THETA',position='append',iostat=ios,action='write')
-      do i=1,nConf2
-        write(LUCITH,*) ThetaN(i)
-      end do
-      close(LUCITH)
-      ! Deallocate
-      call mma_deallocate(ThetaN)
-    end do
-    ! Copy to new IPH file
-    LUCITH = IsFreeUnit(LUCITH)
-    call Molcas_Open(LUCITH,'CI_THETA')
-    !open(87,file='CI_THETA',iostat=ios,action='read')
-    call DANAME(LUIPHn,'JOBGS')
-    IAD = 0
-    call IDAFILE(LUIPHn,2,ITOC15,30,IAD)
-    IAD = ITOC15(4)
-    do i=1,ISTAT(JOB1)-1
-      do j=1,nCONF2
-        read(LUCITH,*) ThetaM(i)
-      end do
-      call DDafile(LUIPHn,1,ThetaM,nCONF2,IAD)
-    end do
-
-    IAD = ITOC15(4)
-    call DDAFILE(LUIPHn,2,ThetaM,nCONF2,IAD)
-    call DDAFILE(LUIPHn,2,ThetaM,nCONF2,IAD)
-
-    close(LUCITH)
-    call DACLOS(LUIPHn)
-    call mma_deallocate(ThetaM)
-  end if
-  call mma_deallocate(Theta1)
-end if !DoGSOR
 
 if (IPGLOB >= 4) then
   write(u6,*) 'full SF-HAMILTONIAN'
@@ -1207,7 +1068,6 @@ end if
 call mma_deallocate(DETTOT2)
 call mma_deallocate(detocc)
 call mma_deallocate(CI2)
-if (DoGSOR) call mma_deallocate(CI2_o)
 call mma_deallocate(CI1)
 if ((IF10 .or. IF01) .and. DYSO) then
   call mma_deallocate(DYSCOF)
