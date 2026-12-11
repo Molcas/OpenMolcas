@@ -72,7 +72,7 @@ do
   if (stat /= 0) exit
   if (Line(iLine)(1:1) == '!') Modify = .true.
   iLine = iLine+1
-  if (iLine >= size(Line)) exit
+  if (iLine >= size(Line,kind=iwp)) exit
 end do
 
 close(Lu)
@@ -82,7 +82,7 @@ if (.not. Modify) return
 call molcas_open(Lu,filename)
 do ic=1,iLine-1
   if (Line(ic)(1:1) == '!') then
-    i = index(Line(ic)(2:),'=')
+    i = index(Line(ic)(2:),'=',kind=iwp)
     if (i > 0) then
       if (Line(ic)(2:i) == Label) then
         Line(ic)(1:1) = '#'

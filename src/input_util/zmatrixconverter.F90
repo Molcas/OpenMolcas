@@ -114,7 +114,7 @@ if (IfTest) then
   write(LuWr,*) '------------------------------------------------'
   write(LuWr,*) 'ZMatrixConverter - From BasisReader :'
   write(LuWr,*) '                   nBase=',nBase
-  do i=1,size(Base)
+  do i=1,size(Base,kind=iwp)
     if (BasAva(i)) write(LuWr,'(I23,3X,A)') i,Base(i)
   end do
   write(LuWr,*)
@@ -165,7 +165,7 @@ if (iErr /= 0) then
 end if
 
 call Put_iScalar('N ZMAT',nAtoms+nXAtoms)
-call Put_cArray('Symbol ZMAT',Symbols(1),(nAtoms+nXAtoms)*len(Symbols))
+call Put_cArray('Symbol ZMAT',Symbols(1),(nAtoms+nXAtoms)*len(Symbols,kind=iwp))
 call Put_iArray('Index ZMAT',iZmat,(nAtoms+nXAtoms)*3)
 call Put_iArray('NAT ZMAT',NAT,nAtoms+nXAtoms)
 

@@ -74,7 +74,7 @@ TIOFG3 = TIO1-TIO0
 if (IPRGLB >= DEBUG) write(u6,*) ' STINI back from POLY3.'
 
 ! GETDPREF: Restructure GAMMA1 and GAMMA2, as DREF and PREF arrays.
-call GETDPREF(DREF,size(DREF),PREF,size(PREF))
+call GETDPREF(DREF,size(DREF,kind=iwp),PREF,size(PREF,kind=iwp))
 
 if (IFTEST) then
   write(u6,*) ' DREF for state nr. ',MSTATE(JSTATE)

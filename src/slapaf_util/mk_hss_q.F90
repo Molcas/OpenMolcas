@@ -11,13 +11,13 @@
 
 subroutine Mk_Hss_Q()
 
-use Slapaf_Info, only: BMx, BSet, Coor, Cx, Delta, DipM, HSet, iter, lNmHss, mTROld, mTtAtm, nDimBC, NmIter, dqInt, mRowH, qInt
+use Slapaf_Info, only: BMx, BSet, Coor, Cx, Delta, DipM, dqInt, HSet, iter, lNmHss, mRowH, mTROld, mTtAtm, nDimBC, NmIter, qInt
 use Constants, only: Zero, Two, Half
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: iNeg, mInt, nsAtom
-real(kind=wp) :: ZeroH(9), rDum(1)
+real(kind=wp) :: rDum(1), ZeroH(9)
 
 #include "warnings.h"
 
@@ -25,11 +25,11 @@ real(kind=wp) :: ZeroH(9), rDum(1)
 
 !#define _DEBUGPRINT_
 #ifdef _DEBUGPRINT_
-call RecPrt('Mk_Hss_Q: DipM',' ',DipM,size(DipM,1),size(DipM,2))
+call RecPrt('Mk_Hss_Q: DipM',' ',DipM,size(DipM,1,kind=iwp),size(DipM,2,kind=iwp))
 #endif
 if ((lNmHss .or. allocated(mRowH)) .and. (iter == NmIter)) then
   mInt = nDimBC-mTROld
-  nsAtom = size(Coor,2)
+  nsAtom = size(Coor,2,kind=iwp)
   call Put_dArray('Unique Coordinates',Cx,3*nsAtom)
   call Put_Coord_New(Cx,nsAtom)
 
@@ -55,7 +55,7 @@ if ((lNmHss .or. allocated(mRowH)) .and. (iter == NmIter)) then
   end if
 
   Coor(:,:) = Cx(:,:,1)
-  call Get_dArray('BMxOld',BMx,size(Coor)*size(qInt,1))
+  call Get_dArray('BMxOld',BMx,size(Coor,kind=iwp)*size(qInt,1,kind=iwp))
   qInt(:,Iter) = qInt(:,1)
   dqInt(:,Iter) = dqInt(:,1)
 else if (BSet .and. HSet) then
@@ -64,6 +64,5 @@ end if
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-return
 
 end subroutine Mk_Hss_Q

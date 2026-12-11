@@ -20,8 +20,8 @@ integer(kind=iwp) :: linewidth, textoffset, textwidth
 character(len=len(line)) :: text
 
 text = adjustl(line)
-linewidth = len(line)
-textwidth = len_trim(text)
+linewidth = len(line,kind=iwp)
+textwidth = len_trim(text,kind=iwp)
 textoffset = (linewidth-textwidth)/2
 if (textoffset > 0) then
   line = ''

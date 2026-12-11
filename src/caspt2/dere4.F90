@@ -314,14 +314,14 @@ end if
 
 call mma_deallocate(BUFT)
 
-call mma_deallocate(XVEC,safe='*')
-call mma_deallocate(Xtmp,safe='*')
-call mma_deallocate(Xcont,safe='*')
-call mma_deallocate(Xcontder,safe='*')
+call mma_deallocate(XVEC)
+call mma_deallocate(Xtmp)
+call mma_deallocate(Xcont)
+call mma_deallocate(Xcontder)
 
-call mma_deallocate(XDER,safe='*')
-call mma_deallocate(ZVEC,safe='*')
-call mma_deallocate(Zder,safe='*')
+call mma_deallocate(XDER)
+call mma_deallocate(ZVEC)
+call mma_deallocate(Zder)
 
 call mma_deallocate(CI)
 

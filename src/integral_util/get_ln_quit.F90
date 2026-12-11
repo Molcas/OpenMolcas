@@ -49,9 +49,9 @@ do
 end do
 if (istatus >= 0) then
   if (istatus == 0) then
-    l = len(line)
+    l = len(line,kind=iwp)
     do i=1,l
-      if (ichar(line(i:i)) == 9) line(i:i) = ' '
+      if (ichar(line(i:i),kind=iwp) == 9) line(i:i) = ' '
       if (line(i:i) == ';') line(i:l) = ''
     end do
     ncol = 0

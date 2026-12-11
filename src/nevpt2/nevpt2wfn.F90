@@ -184,7 +184,7 @@ subroutine nevpt2wfn_data()
     call mh5_put_dset(pt2wfn_mocoef,BUF)
     call mma_deallocate(BUF)
     if (allocated(qcm_group_names)) then
-      do i=1,size(MultGroup%State)
+      do i=1,size(MultGroup%State,kind=iwp)
         call mh5_put_dset(pt2wfn_ref_checkpoint,qcm_group_names(1)%states(MultGroup%State(i):MultGroup%State(i)),[1],[i-1])
       end do
     end if

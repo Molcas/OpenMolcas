@@ -356,7 +356,7 @@ subroutine Act_Check_Final(nCMO,nOcc,Have_H5,H5Id,Lost)
 
   ! the occupation check: all active orbitals if the start has occupation
   ! numbers, else only the flagged ones
-  nFlag = count(Flags(:) /= 0)
+  nFlag = count(Flags(:) /= 0,kind=iwp)
   if (Do_Match .or. (nFlag > 0)) then
     write(u6,*)
     write(u6,'(6X,A,F7.4,A)') 'Active natural orbitals: occupation numbers (flagged: above 2-t or below t, t =',ThrOcc,')'

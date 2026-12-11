@@ -18,7 +18,7 @@ module ROMP2_Cholesky
 use Para_Info, only: Is_Real_Par, MyRank, nProcs
 use Data_Structures, only: Allocate_DT, Deallocate_DT, SBA_Type
 use Cholesky, only: nDimRS, NumCho
-use UMP2_Global, only: DenTol, EAA, EAB, EBB, EOccA, EOccB, EVirA, EVirB, iPL, nBas, nOA, nOB, nVA, nVB
+use UMP2_Global, only: DenTol, EAA, EAB, EBB, EOccA, EOccB, EVirA, EVirB, iPL, nBas, nOA, nOB, nVA, nVB, OpenShell_SyncError
 use UMP2_Cholesky_Transform, only: UMP2_Transform_AO_Batch
 use linalg_mod, only: mult
 use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
@@ -150,24 +150,18 @@ subroutine ROMP2_Cho_Fock(DA,DB,FA,FB,ierr,Message)
   call mma_deallocate(Work)
   call mma_deallocate(Exchange)
   ! Local vector loops have unequal lengths: synchronize only after the loop.
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-    return
-  end if
+  call OpenShell_SyncError(ierr,Message)
+  if (ierr /= 0) return
   if ((nProcs > 1) .and. Is_Real_Par()) then
-    call GADGOp(FA(1,1),size(FA),'+')
-    call GADGOp(FB(1,1),size(FB),'+')
+    call GADGOp(FA(1,1),size(FA,kind=iwp),'+')
+    call GADGOp(FB(1,1),size(FB,kind=iwp),'+')
   end if
   Message = ''
 end subroutine ROMP2_Cho_Fock
 
 subroutine ROMP2_Cho_Energy(ierr,Message)
-  ! CAlpha/CBeta have ALREADY been independently semicanonicalized.
+  ! CAlpha/CBeta have ALREADY been independently semicanonicalized (ROMP2)
+  ! or loaded as canonical UHF orbitals (UMP2).
   ! The shared UMP2 transformation excludes nFro occupied orbitals.
   integer(kind=iwp), intent(out) :: ierr
   character(len=*), intent(out) :: Message
@@ -184,11 +178,11 @@ subroutine ROMP2_Cho_Energy(ierr,Message)
   if (Required > 0.75_wp*real(Available,kind=wp)) MPIFlag = 1
   if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
   if (MPIFlag /= 0) then
-    Message = 'Insufficient memory for in-core ROMP2 occupied-virtual Cholesky vectors.'
+    Message = 'Insufficient memory for in-core occupied-virtual Cholesky vectors.'
     return
   end if
-  call mma_allocate(La,nVA,nOA,nGlobal,Label='ROMP2 alpha OV Cholesky')
-  call mma_allocate(Lb,nVB,nOB,nGlobal,Label='ROMP2 beta OV Cholesky')
+  call mma_allocate(La,nVA,nOA,nGlobal,Label='OpenShell alpha OV Cholesky')
+  call mma_allocate(Lb,nVB,nOB,nGlobal,Label='OpenShell beta OV Cholesky')
   La(:,:,:) = Zero
   Lb(:,:,:) = Zero
   ierr = 0
@@ -196,27 +190,21 @@ subroutine ROMP2_Cho_Energy(ierr,Message)
   do iVec=1,nVec
     call Cho_X_getVfull(ierr,RedVec,nRead,iVec,1,1,2,iRedC,AO,Skip,.true.)
     if (ierr /= 0) then
-      Message = 'ROMP2 Cholesky AO-vector read failed.'
+      Message = 'Cholesky AO-vector read failed.'
       exit
     end if
     GlobalVec = Offset+iVec
     call UMP2_Transform_AO_Batch(AO%SB(1)%A3,La(:,:,GlobalVec:GlobalVec),Lb(:,:,GlobalVec:GlobalVec))
   end do
-  MPIFlag = 0
-  if (ierr /= 0) MPIFlag = 1
-  if ((nProcs > 1) .and. Is_Real_Par()) call gaIgOP_SCAL(MPIFlag,'max')
-  if (MPIFlag /= 0) then
-    if (ierr /= 0) write(u6,'(A,I6,2A)') ' MBPT2 rank ',MyRank,': ',trim(Message)
-    ierr = 1
-    Message = 'MBPT2 failed on at least one rank: see preceding diagnostics.'
-  else
+  call OpenShell_SyncError(ierr,Message)
+  if (ierr == 0) then
     if ((nProcs > 1) .and. Is_Real_Par()) then
-      if (size(La) > 0) call GADGOp(La(1,1,1),size(La),'+')
-      if (size(Lb) > 0) call GADGOp(Lb(1,1,1),size(Lb),'+')
+      if (size(La,kind=iwp) > 0) call GADGOp(La(1,1,1),size(La,kind=iwp),'+')
+      if (size(Lb,kind=iwp) > 0) call GADGOp(Lb(1,1,1),size(Lb,kind=iwp),'+')
     end if
     call UMP2_Energy(La,Lb,EOccA,EVirA,EOccB,EVirB,nOA,nVA,nOB,nVB,nGlobal,DenTol,EAA,EBB,EAB,ierr)
     if (ierr /= 0) then
-      Message = 'ROMP2 Cholesky doubles failed: check orbital-energy denominators.'
+      Message = 'Cholesky doubles failed: check orbital-energy denominators.'
     else
       Message = ''
     end if

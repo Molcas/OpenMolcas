@@ -379,20 +379,32 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 .. class:: keywordlist
 
 :kword:`NECI`
-  This keyword is needed to enable the Stochastic-CASSCF method.
+  This keyword is required to enable the Stochastic-CASSCF and stochastic-GASSCF methods.
+  The following compulsory keywords are to be specified together with NECI keyword:
 
-  Additional keywords like ``totalwalkers`` have the same meaning as in :program:`NECI`
-  and are just passed on.
+  * **totalwalkers**: Specifies the target number of walkers.
 
-  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="NECI" KIND="SINGLE" LEVEL="ADVANCED" EXCLUSIVE="DMRG">
-              %%Keyword: NECI <advanced>
-              <HELP>
-              This keyword is used to enable Stochastic-CASSSCF
-              calculations and features related to it (such as produce a FCIDUMP file).
-              Additional keywords like "totalwalkers" have the
-              same meaning as in NECI and are just passed on.
-              </HELP>
-              </KEYWORD>
+  * **nmCyc**: Specifies the maximum number of iterations performed by NECI.
+
+  * **rdmsamplingiters**: Specifies the maximum number of iterations used for RDM sampling.
+
+  * **calcRdmOnfly**: Controls the stochastic calculation of reduced density matrices (RDMs)  during the calculation. It takes three arguments: ``i``, ``step``, and ``start``.
+
+      * ``i``: Specifies which RDMs are calculated: ``1`` for 1-RDMs, ``2`` for 2-RDMs, or ``3`` for both.
+
+      * ``step``: Specifies the interval, in iterations, between successive RDM outputs.
+
+      * ``start``: Specifies the iteration at which RDM sampling begins.
+
+  For example:
+
+  .. code-block:: text
+
+     NECI
+       totalwalkers= 10000
+       nmCyc= 10000
+       rdmsamplingiters= 1000
+       calcrdmonfly= 3 500 500
 
 :kword:`EMBD`
   This keyword enables the embedded version of the Stochastic-CASSCF where :program:`NECI` runs as subroutine of |molcas|.
@@ -409,6 +421,19 @@ Two input keywords are strictly required in the :program:`RASSCF` module for act
 Optional important keywords are:
 
 .. class:: keywordlist
+
+:kword:`ENEX`
+  This keyword calculates the energy expectation value using user-provided reduced density matrices (RDMs) and keeps
+  these RDMs fixed during the Super-CI procedure.
+  
+  .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="ENEX" APPEAR="Energy Expectation Value" KIND="SINGLE" LEVEL="ADVANCED">
+              %%Keyword: ENEX <advanced>
+              <HELP>
+              This keyword enables the calculation of the energy expectation
+              value using user-provided reduced density matrices (RDMs).
+              The RDMs are kept fixed during the Super-CI procedure. 
+              </HELP>
+              </KEYWORD> 
 
 :kword:`DMPO`
   This keyword is used to produce the FCIDUMP file only. The program will deallocate memory and quit in a clean manner.
@@ -3210,12 +3235,22 @@ energies and density matrices; the solver's own settings go in the
   augmented-Hessian orbital steps in a trust region and CI steps for the
   second-order Hamiltonian (orbital and CI steps uncoupled).
 
-  ``SECOnd``: the recommended second-order method (today ``WMK``).
+  ``SECOnd``: the recommended second-order method, currently ``SOSCi``.
 
   The second-order methods start with super-CI steps, as ``TWOStep``, until the
   largest Brillouin element (max BLB) is below 1.0E-02, and continue with
   second-order steps. They usually need fewer macro iterations than ``TWOStep``,
-  and they work with any CI solver.
+  but that does not make them faster by default. With Cholesky or RI integrals
+  a ``SOSCi`` iteration costs about as much as a ``TWOStep`` iteration, and a
+  ``WMK`` iteration more, increasingly so for larger basis sets. Where super-CI
+  converges well, ``SOSCi`` therefore takes the same time as ``TWOStep`` or
+  slightly longer. Where super-CI converges slowly, the second-order steps
+  would gain most, but there the test of the active space described below often
+  rejects a step, and the run then continues with super-CI. The clear speed-up
+  on such cases needs :kword:`TRUEmin` (for example N2 at 2 angstrom, cc-pVTZ,
+  CAS(10,16): 75 iterations with ``TWOStep``, 26 with ``SOSCi`` and
+  :kword:`TRUEmin`, about 2.5 times faster, the same energy). ``TWOStep`` stays
+  the default.
 
   By default they stay in the active space of the starting orbitals, as
   ``TWOStep`` does (see :kword:`TRUEmin` for the alternative). In every
@@ -3263,6 +3298,13 @@ energies and density matrices; the solver's own settings go in the
   its active space differs from that of the starting orbitals. Without it, a
   second-order step that leaves the starting active space is rejected (see
   :kword:`OPTImizer`). Ignored, with a warning, for ``TWOStep``.
+
+  This is the option for speed: on cases where super-CI converges slowly it
+  can save more than half of the time (see :kword:`OPTImizer`). The risk: the
+  run may end in a different solution, with different active orbitals and a
+  lower energy than ``TWOStep`` reaches from the same starting orbitals (e.g.
+  water in C1 symmetry from SCF orbitals, where ``TWOStep`` ends in a higher
+  solution). Check the result against ``TWOStep`` before relying on it.
 
   .. xmldoc:: <KEYWORD MODULE="RASSCF" NAME="TRUEMIN" APPEAR="True minimum" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: TRUEmin <advanced>

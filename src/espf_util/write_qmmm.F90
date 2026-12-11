@@ -62,13 +62,13 @@ if (Found) then
       isMMO = AT(iAtTot) == MMO
       if (isQM .or. isMMI) then
         iAtNum = nint(Charge(iAtIn),kind=iwp)
-        iFirst = index(PTab(iAtNum),' ')+1
+        iFirst = index(PTab(iAtNum),' ',kind=iwp)+1
         Symbol = PTab(iAtNum)(iFirst:2)
         write(Lu_XYZ,100) Symbol,(Coord(3*(iAtIn-1)+i,Iter)*Angstrom,i=1,3)
         iAtIn = iAtIn+1
       else if (isMMO) then
         Symbol = LabMMO(iAtOut)
-        if (index(Symbol,'_') > 1) Symbol = Symbol(1:index(Symbol,'_')-1)
+        if (index(Symbol,'_',kind=iwp) > 1) Symbol = Symbol(1:index(Symbol,'_',kind=iwp)-1)
         write(Lu_XYZ,100) Symbol,(CoordMMO(i,iAtOut)*Angstrom,i=1,3)
         iAtOut = iAtOut+1
       end if

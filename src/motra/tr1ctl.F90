@@ -45,7 +45,7 @@ IDISK = 0
 ! automatic detection of uninitialized variables.
 ECOR = Zero
 TCONEMO(:) = 0
-call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL)*len(BSLBL))
+call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL,kind=iwp)*len(BSLBL,kind=iwp))
 
 ! Write Mo coefficients to disc
 
@@ -156,7 +156,7 @@ call mma_deallocate(OVP)
 
 TCONEMO(5) = IDISK
 IDISK = 0
-call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL)*len(BSLBL))
+call WR_MOTRA_Info(LUONEMO,1,iDisk,TCONEMO,64,ECOR,NSYM,NBAS,NORB,NFRO,NDEL,8,BSLBL,size(BSLBL,kind=iwp)*len(BSLBL,kind=iwp))
 call DACLOS(LUONEMO)
 
 call mma_deallocate(BSLBL)

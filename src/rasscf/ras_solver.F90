@@ -130,7 +130,7 @@ subroutine Solver_Setup(iRc)
   Problem%Weight(:) = Weight(1:nRoots)
   call mma_deallocate(Problem%Guess_Occ,safe='*')
   if (allocated(Guess_Occ)) then
-    call mma_allocate(Problem%Guess_Occ,size(Guess_Occ,1),size(Guess_Occ,2),Label='AS_Guess_Occ')
+    call mma_allocate(Problem%Guess_Occ,size(Guess_Occ,1,kind=iwp),size(Guess_Occ,2,kind=iwp),Label='AS_Guess_Occ')
     Problem%Guess_Occ(:,:) = Guess_Occ(:,:)
   end if
   Problem%E_Thr = ThrE
@@ -319,18 +319,18 @@ subroutine Read_Guess_Occ(Lu,Occ,iRc)
 
   iRc = 0
   Occ(:,:) = '0'
-  do i=1,size(Occ,2)
+  do i=1,size(Occ,2,kind=iwp)
     read(Lu,'(A)',iostat=io) Line
     if (io /= 0) then
       iRc = 1
       return
     end if
     j = 0
-    do k=1,len_trim(Line)
+    do k=1,len_trim(Line,kind=iwp)
       c = Line(k:k)
       if ((c == ' ') .or. (c == ',')) cycle
       j = j+1
-      if (j > size(Occ,1)) exit
+      if (j > size(Occ,1,kind=iwp)) exit
       select case (c)
         case ('2','0')
           Occ(j,i) = c
@@ -344,7 +344,7 @@ subroutine Read_Guess_Occ(Lu,Occ,iRc)
           return
       end select
     end do
-    if (j /= size(Occ,1)) then
+    if (j /= size(Occ,1,kind=iwp)) then
       write(u6,'(1X,A)') 'Read_Guess_Occ: wrong number of active orbitals in the occupations'
       iRc = 1
       return

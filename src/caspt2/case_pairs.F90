@@ -24,7 +24,7 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: Cpl_Block, Cpl_D_Arrays, Cpl_N1, Cpl_Range, Cpl_Read_Vec, Cpl_Spec1
+public :: Cpl_Block, Cpl_D_Arrays, Cpl_K_Run, Cpl_N1, Cpl_Range, Cpl_Read_Vec, Cpl_Spec1
 
 contains
 
@@ -75,6 +75,25 @@ end function Cpl_Range
 !> Size of the one-electron part (SPEC1A/C/D) of the block (iCase,iSym)
 !> with nIS non-active superindices: cases A (1) and C (4), and D (5) in
 !> the totally symmetric irrep; 0 otherwise.
+!> Length of the run of entries of a coupling list (4 integers per entry,
+!> e.g. the lists 14 and 15 of case H, ordered by the first index K) that
+!> start at entry ILst of the list at List(LLst) (NLst entries) and have
+!> the same first index as entry ILst.
+function Cpl_K_Run(List,LLst,NLst,ILst) result(n)
+
+  integer(kind=iwp) :: n
+  integer(kind=iwp), intent(in) :: List(*), LLst, NLst, ILst
+  integer(kind=iwp) :: K
+
+  K = List(LLst+4*(ILst-1))
+  n = 1
+  do while (ILst+n <= NLst)
+    if (List(LLst+4*(ILst+n-1)) /= K) exit
+    n = n+1
+  end do
+
+end function Cpl_K_Run
+
 function Cpl_N1(iCase,iSym,nIS) result(n1)
 
   use Orbital_Spaces, only: nAsh
@@ -137,7 +156,7 @@ subroutine Cpl_D_Arrays(iCase,iSym,nAS,nIS,lg_D2,D2,D1,nD1)
   if (nD1 > 0) then
     call mma_allocate(D1,nD1,Label='D1')
     D1(:) = Zero
-    call Cpl_Spec1(1,iCase,iSym,D2,size(D2),D1,size(D1))
+    call Cpl_Spec1(1,iCase,iSym,D2,size(D2,kind=iwp),D1,size(D1,kind=iwp))
   else
     call mma_allocate(D1,1,Label='D1')
   end if

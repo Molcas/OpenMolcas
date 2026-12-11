@@ -28,7 +28,7 @@ do i=1,n
     i2 = iend(ic)
     if (i1 <= i2) then
       string = ''
-      string(len(string)+i1-i2:) = line(i1:i2)
+      string(len(string,kind=iwp)+i1-i2:) = line(i1:i2)
       read(string,'(F80.0)',iostat=istatus) val(i)
       if (istatus /= 0) exit
     else

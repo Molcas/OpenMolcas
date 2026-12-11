@@ -39,6 +39,7 @@ set (sources
      cmsheader.F90
      cmsmatrot.F90
      cmsnewton.F90
+     energyexp.F90
      cmsopt.F90
      cmsrot.F90
      cmsscalex.F90

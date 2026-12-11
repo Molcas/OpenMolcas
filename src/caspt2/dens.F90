@@ -35,7 +35,7 @@ use caspt2_module, only: DENORM, HZERO, IfChol, IFDENS, IFDW, IFMSCOUP, IFSADREF
                          ORBIN, ZETA
 use BDerNEV, only: BDerNEV_final1, BDerNEV_final2, BDerNEV_initial
 use SC_NEVPT2, only: SC_NEVPT2_amplitude, SC_NEVPT2_NINDEP, SC_prop
-use Schur_Solver, only: HSrc_Zero, Schur_H_Add_Lambda, Schur_H_MS_Lambda, Schur_H_Src
+use Schur_Solver, only: HSrc_Zero, Schur_DirectH_End, Schur_H_Add_Lambda, Schur_H_MS_Lambda, Schur_H_Src
 #ifdef _MOLCAS_MPP_
 use Para_Info, only: Is_Real_Par, King
 use caspt2_global, only: iParRHS, nCLag
@@ -143,7 +143,7 @@ if (do_grad) then
   if (MAXIT /= 0) then
     !! off-diagonal are ignored for CASPT2-D
     DPT(:) = Zero
-    call TRDNS2O(iVecX,iVecR,DPT,size(DPT),NDPT,VECROT(JSTATE),.true.)
+    call TRDNS2O(iVecX,iVecR,DPT,size(DPT,kind=iwp),NDPT,VECROT(JSTATE),.true.)
     DSUM(:) = DSUM(:)+DPT(:)
   end if
   !write(u6,*) ' DPT after TRDNS2O.'
@@ -481,6 +481,11 @@ if (do_grad) then
     else
       call OLagNS2(iSym,NBSQT,lT2AO,DPT2C,T2AO)
     end if
+    ! The OLagNS call of the last symmetry (made for every symmetry, also an empty one) is the last reader of case H in
+    ! this state: with direct case H (HDIRect), free the in-memory copies now, before OLagVVVO and the rest of DENS,
+    ! which need more memory but no case H. The call in CASPT2 after PRPCTL then only reports CASPT2_HDIRECT. (No-op
+    ! without direct case H.)
+    if (iSym == nSym) call Schur_DirectH_End(Defer_Report=.true.)
     call TIMING(CPTF10,CPE,TIOTF10,TIOE)
     if (IPRGLB >= VERBOSE) then
       CPUT = CPTF10-CPTF0
@@ -702,7 +707,7 @@ if (do_grad) then
   !call DGemm_('N','N',nAshT,nAshT,nAshT,One,Trf(ipTrfL),nBasT,DRDMFock,nAshT,Zero,WRK1,nAshT)
   !call DGemm_('N','T',nAshT,nAshT,nAshT,One,WRK1,nAshT,Trf(ipTrfL),nBasT,Zero,DRDMFock,nAshT)
   !! Use canonical CSFs rather than natural CSFs in CLagEig
-  call mma_allocate(ISAV,size(IDCIEX),Label='ISAV')
+  call mma_allocate(ISAV,size(IDCIEX,kind=iwp),Label='ISAV')
   ISAV(:) = IDCIEX(:)
   IDCIEX(:) = IDTCEX(:)
   ! With if_FroSCF, do the same as above for the frozen part with the Fock and density matrices of SCF.
@@ -1012,7 +1017,7 @@ else
   !write(u6,*) ' DPT after TRDNS2D.'
   !write(u6,'(1x,8f16.8)') (dpt(i),i=1,ndpt)
   DPT(1:NDPT) = Zero
-  call TRDNS2O(IVEC,IVEC,DPT,size(DPT),NDPT,One,.false.)
+  call TRDNS2O(IVEC,IVEC,DPT,size(DPT,kind=iwp),NDPT,One,.false.)
   DSUM(1:NDPT) = DSUM(1:NDPT)+DPT(1:NDPT)
   !write(u6,*) ' DPT after TRDNS2O.'
   !write(u6,'(1x,8f16.8)') (dpt(i),i=1,ndpt)

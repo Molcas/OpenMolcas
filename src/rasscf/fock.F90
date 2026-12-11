@@ -170,7 +170,7 @@ do ISYM=1,NSYM
       end do
       if (IPRLEV >= DEBUG) then
         write(u6,*) 'Two-electron contribution (Q term):',ECAS-ECAS0
-        write(u6,*) 'ECAS aft adding Q in fock.f :',ECAS
+        !write(u6,*) 'ECAS aft adding Q in fock.f :',ECAS
       end if
 
       !*****************************************************************

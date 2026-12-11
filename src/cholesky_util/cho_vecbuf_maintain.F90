@@ -69,7 +69,7 @@ end if
 write(Lupri,*)
 write(Lupri,*) '>>>>> Enter ',SecNam,' <<<<<'
 write(Lupri,*) 'iRed = ',iRed
-write(Lupri,*) 'l_ChVBuf  = ',size(CHVBUF),'   ip_ChVBuf = ',1
+write(Lupri,*) 'l_ChVBuf  = ',size(CHVBUF,kind=iwp),'   ip_ChVBuf = ',1
 write(Lupri,'(A,8I16)') 'l_ChVBuf_Sym : ',(l_ChVBuf_Sym(iSym),iSym=1,nSym)
 write(Lupri,'(A,8I16)') 'ip_ChVBuf_Sym: ',(ip_ChVBuf_Sym(iSym),iSym=1,nSym)
 write(Lupri,'(A,8I16)') 'nVec_in_Buf  : ',(nVec_in_Buf(iSym),iSym=1,nSym)
@@ -151,7 +151,7 @@ do iSym=1,nSym
     ! location 3.
     ! --------------------------------------------------------
 
-    call Cho_RS2RS(iScr,size(iScr),2,3,iRedC,iSym)
+    call Cho_RS2RS(iScr,size(iScr,kind=iwp),2,3,iRedC,iSym)
 
     ! Reorder vectors.
     ! ----------------
@@ -170,9 +170,9 @@ do iSym=1,nSym
       do iRS2=1,nnBstR(iSym,2)
         jRS3 = iScr(iRS2)
 #       ifdef _DEBUGPRINT_
-        if ((iRS2 < 1) .or. (iRS2 > size(iScr))) then
+        if ((iRS2 < 1) .or. (iRS2 > size(iScr,kind=iwp))) then
           write(LuPri,*) 'iRS2=',iRS2
-          write(LuPri,*) 'SIZE(iScr)=',size(iScr)
+          write(LuPri,*) 'SIZE(iScr)=',size(iScr,kind=iwp)
           call Cho_Quit('RS-2-RS map error in '//SecNam,104)
         end if
         if ((jRS3 < 1) .or. (jRS3 > nnBstR(iSym,3))) then
@@ -260,7 +260,7 @@ do iSym=1,nSym
         end if
 
         if (jRed /= iMapC) then
-          call Cho_RS2RS(iScr,size(iScr),2,3,jRed,iSym)
+          call Cho_RS2RS(iScr,size(iScr,kind=iwp),2,3,jRed,iSym)
           iMapC = jRed
         end if
 

@@ -25,7 +25,7 @@ integer(kind=iwp), parameter :: nallowed = 17
 character, parameter :: allowedchars(nallowed) = ['+','-','0','1','2','3','4','5','6','7','8','9','.','E','e','D','d']
 
 done = .false.
-do ich=1,len_trim(a)
+do ich=1,len_trim(a,kind=iwp)
   do j=1,nallowed
     if (a(ich:ich) == allowedchars(j)) then
       done = .true.

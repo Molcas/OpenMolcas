@@ -736,7 +736,7 @@ subroutine Extend_lPert(n)
   integer(kind=iwp) :: m
   logical(kind=iwp), allocatable :: Temp(:)
 
-  m = size(lPert)
+  m = size(lPert,kind=iwp)
   if (n > m) then
     call mma_allocate(Temp,n,label='lPert')
     Temp(:m) = lPert(:)

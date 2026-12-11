@@ -39,8 +39,6 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
-logical(kind=iwp) :: Do_CC_CI = .false.
-
 interface
   function isfreeunit(iseed)
     import :: iwp
@@ -59,7 +57,7 @@ interface CC_CI_solver_t
   module procedure :: construct_CC_CI_solver_t
 end interface
 
-public :: CC_CI_solver_t, Do_CC_CI, write_RDM
+public :: CC_CI_solver_t, write_RDM
 
 contains
 
@@ -84,7 +82,7 @@ subroutine CC_CI_ctl(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   unused_var(ifinal)
   unused_var(weight)
 
-  if (size(iroot) >= 2) call abort_('SA-CC-CASSCF yet to be implemented.')
+  if (size(iroot,kind=iwp) >= 2) call abort_('SA-CC-CASSCF yet to be implemented.')
 
   ! SOME DIRTY SETUPS
   S = Half*real(iSpin-1,kind=wp)
@@ -264,12 +262,12 @@ subroutine calc_1RDM(PSMAT,DMAT)
   integer(kind=iwp) :: p, pq, q, r
   debug_function_name('calc_1RDM')
 
-  ASSERT(size(PSMAT) == nTri_Elem(size(DMAT)))
+  ASSERT(size(PSMAT,kind=iwp) == nTri_Elem(size(DMAT,kind=iwp)))
 
   DMAT(:) = Zero
-  do pq=1,size(DMAT)
+  do pq=1,size(DMAT,kind=iwp)
     call one_el_idx(pq,p,q)
-    do r=1,nTri_Elem_Rev(size(DMAT))
+    do r=1,nTri_Elem_Rev(size(DMAT,kind=iwp))
       DMAT(pq) = DMAT(pq)+PSMAT(two_el_idx_flatten(p,q,r,r))
     end do
   end do
@@ -284,7 +282,7 @@ subroutine read_2RDM(path,RDM_2)
   integer(kind=iwp) :: curr_line, file_id, i, io_err, n_lines
   integer(kind=iwp), parameter :: arbitrary_magic_number = 42
 
-  ASSERT(size(RDM_2) == nAcpr2)
+  ASSERT(size(RDM_2,kind=iwp) == nAcpr2)
   n_lines = nTri_Elem_Rev(nAcpr2)
 
   file_id = isfreeunit(arbitrary_magic_number)

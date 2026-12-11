@@ -15,25 +15,30 @@
 !#define _DEBUGPRINT_
 ! E_pq|Psi> in the split graph (SG_Epq_Psi) and the operators built on it
 ! (E_pq E_qp diagonal, CI transformation SG_TRACI).
-! (Default public, as SGUGA_Core; the interface is the module SGUGA.)
+! (The interface is the module SGUGA.)
 module SGUGA_Epq
 
-use SGUGA_Core
+use Index_Functions, only: iTri
+use SGUGA_Core, only: CIS, CIStruct, EXS, EXStruct, Index_Coup_Block, SG_Checks, SGS, SGStruct
+use CSF_Graph, only: CSFG_nPack
+use Symmetry_Info, only: Mul
+use Constants, only: Zero, One, Three, Half
+use Definitions, only: wp, iwp, u6
 
 #include "intent.fh"
 
 implicit none
+private
+
+public :: SG_Epq_Psi, SG_EpqEqp_Diag, SG_TRACI
 
 contains
 
 subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
 
-  use Symmetry_Info, only: Mul
   use BLAS_wrappers, only: daxpy_
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
 
-#include "intent.fh"
+# include "intent.fh"
 
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
@@ -41,42 +46,39 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
   integer(kind=iwp), intent(in) :: IP, IQ, ISYCI
   real(kind=wp), intent(in) :: CPQ, CI(*)
   real(kind=wp), intent(_OUT_) :: SGM(*)
-! CI_Tag: the tag of the vector CI (SG_New_Tag); the intermediates of a
-! previous call with the same tag may be reused. SG_No_Reuse: no reuse.
-! Without it the vector is recognized by its fingerprints (CI_Fingerprint,
-! a pass over the vector).
+  ! CI_Tag: the tag of the vector CI (SG_New_Tag); the intermediates of a
+  ! previous call with the same tag may be reused. SG_No_Reuse: no reuse.
+  ! Without it the vector is recognized by its fingerprints (CI_Fingerprint,
+  ! a pass over the vector).
   integer(kind=iwp), intent(in), optional :: CI_Tag
-  integer(kind=iwp) :: I, IC, ICS, INDEO, IOC, IOLW, IOUW, IPPOW, IPSHFT, ISGSTA, ISTA, ISYDC, ISYDSG, ISYP, ISYPQ, ISYQ, ISYSGM, &
-                       ISYUC, ISYUSG, J, JC, JSTA, LICP, LLW, LUW, MVSGM, NCP, NDWNC, NDWNSG, NS1, NUPC, &
-                       NUPSG, NCP1, NCP2, MV, MVX, nCSFs, LICP1, LICP2, JQ, JP
-  real(kind=wp) :: X
+  integer(kind=iwp) :: I, IC, ICS, INDEO, IOC, iOff, IOLW, IOUW, IPPOW, IPSHFT, ISGSTA, ISTA, ISYDC, ISYDSG, ISYP, ISYPQ, ISYQ, &
+                       ISYSGM, ISYUC, ISYUSG, iTag, J, JC, jOff, JP, JQ, JSTA, LICP, LICP1, LICP2, LLW, LUW, MV, MVSGM, MVX, NCP, &
+                       NCP1, NCP2, nCSFs, NDWNC, NDWNSG, NS1, NUPC, NUPSG
+  real(kind=wp) :: CI_ID(2), X
+  logical(kind=iwp) :: Moved, Reuse_Sigma, Same_Key, Swap, Tagged, Test1, Test2
+  ! declarations to facilitate the reuse of sigma vectors if possible (the key
+  ! is kept in EXS, next to SGTMP)
+  !   Reuse_Sigma, Swap, Test1, Test2, Moved, Tagged, Same_Key, iTag, CI_ID, iOff, jOff
 
-! declarations to facilitate the reuse of sigma vectors if possible (the key
-! is kept in EXS, next to SGTMP)
-  logical(kind=iwp) :: Reuse_Sigma, Swap, Test1, Test2, Moved, Tagged, Same_Key
-  integer(kind=iwp) :: iTag
-  real(kind=wp) :: CI_ID(2)
-  integer(kind=iwp) :: iOff, jOff
-
-!*********************************************************************
-!  GIVEN ACTIVE LEVEL INDICES IP AND IQ, AND INPUT CI ARRAYS
-!  CI AND SGM, THIS ROUTINE ADDS TO SGM THE RESULT OF ACTING ON
-!  CI WITH THE NUMBER CPQ TIMES THE EXCITATION OPERATOR E(IP,IQ).
-!  THE ADDITIONAL ENTRIES IN THE PARAMETER LIST ARE TABLES THAT
-!  WERE PREPARED BY GINIT AND ITS SUBROUTINES.
-!*********************************************************************
+  !*********************************************************************
+  !  GIVEN ACTIVE LEVEL INDICES IP AND IQ, AND INPUT CI ARRAYS
+  !  CI AND SGM, THIS ROUTINE ADDS TO SGM THE RESULT OF ACTING ON
+  !  CI WITH THE NUMBER CPQ TIMES THE EXCITATION OPERATOR E(IP,IQ).
+  !  THE ADDITIONAL ENTRIES IN THE PARAMETER LIST ARE TABLES THAT
+  !  WERE PREPARED BY GINIT AND ITS SUBROUTINES.
+  !*********************************************************************
 
   nCSFs = CIS%NCSF(ISYCI)
-! SYMMETRY OF ORBITALS:
+  ! SYMMETRY OF ORBITALS:
   ISYP = SGS%ISm(IP)
   ISYQ = SGS%ISm(IQ)
   ISYPQ = Mul(ISYP,ISYQ)
-! SYMMETRY OF SIGMA ARRAY:
+  ! SYMMETRY OF SIGMA ARRAY:
   ISYSGM = Mul(ISYPQ,ISYCI)
 
   if (IQ /= IP) then
 
-! Unified code for the case P/=Q
+    ! Unified code for the case P/=Q
     Swap = IQ > IP
     Test1 = merge(IQ <= SGS%MidLev,IP <= SGS%MidLev,Swap)
     Test2 = merge(SGS%MidLev < IP,SGS%MidLev < IQ,Swap)
@@ -84,7 +86,7 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
     if (Test1) then
 
       ! EXCITING CASE, IQ<IP<=MIDLEV.
-      INDEO = merge(2*SGS%nLev+(IQ*(IQ-1))/2+IP,2*SGS%nLev+(IP*(IP-1))/2+IQ,Swap)
+      INDEO = 2*SGS%nLev+iTri(IP,IQ)
       do MVSGM=1,CIS%nMidV
         do ISYUSG=1,SGS%nSym
 
@@ -113,7 +115,7 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
       end do
     else if (Test2) then
       ! EXCITING CASE, MIDLEV<IQ<IP
-      INDEO = merge(2*SGS%nLev+(IQ*(IQ-1))/2+IP,2*SGS%nLev+(IP*(IP-1))/2+IQ,Swap)
+      INDEO = 2*SGS%nLev+iTri(IP,IQ)
       do MVSGM=1,CIS%nMidV
         do ISYUSG=1,SGS%nSym
           NS1 = CIS%NOCSF(ISYUSG,MVSGM,ISYSGM)
@@ -201,7 +203,7 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             NDWNC = CIS%NOW(2,ISYDC,MVX)
             if (NDWNC == 0) cycle
 
-!       INDEO =merge(JP, SGS%nLev+JP, MV==1)
+            !       INDEO =merge(JP, SGS%nLev+JP, MV==1)
             INDEO = (MV-1)*SGS%nLev+JP
             NCP1 = merge(EXS%NOCP(INDEO,ISYUSG,MVSGM),EXS%NOCP(INDEO,ISYUC,MVX),Swap)
             if (NCP1 == 0) cycle
@@ -213,23 +215,21 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             ! IN CASE OF REUSE COMPUTE THE TEMPORARY SIGMA VECTOR REGARDLESS OF THE NCP2 VALUE.
             ! Put it at the offset jOff
             jOff = iOff
-            if (EXS%Reuse_SGTMP .and. (.not. Reuse_Sigma)) then
-              call Build_Crossing_Temporary( &
-                NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff), &
-                NCP1,EXS%ICOUP(1,LICP1+1),Swap)
-            end if
+            if (EXS%Reuse_SGTMP .and. (.not. Reuse_Sigma)) call Build_Crossing_Temporary(NDWNC,NUPC,CI(IOC+1),NUPSG, &
+                                                                                         EXS%SGTMP(jOff),NCP1, &
+                                                                                         EXS%ICOUP(1,LICP1+1),Swap)
 
             ! Update the pointer in SGTMP to the next slot.
             if (EXS%Reuse_SGTMP) then
               iOff = iOff+NUPSG*NDWNC
-              if (iOff-1 > size(EXS%SGTMP)) then
+              if (iOff-1 > size(EXS%SGTMP,kind=iwp)) then
                 write(u6,*) 'iOff-1>SIZE(EXS%SGTMP) -- 1'
-                write(u6,*) iOff-1,size(EXS%SGTMP)
+                write(u6,*) iOff-1,size(EXS%SGTMP,kind=iwp)
                 call Abend()
               end if
             end if
 
-!       INDEO = merge(JQ, SGS%nLev+JQ, MV==1)
+            !       INDEO = merge(JQ, SGS%nLev+JQ, MV==1)
             INDEO = (MV-1)*SGS%nLev+JQ
             NCP2 = merge(EXS%NOCP(INDEO,ISYDSG,MVSGM),EXS%NOCP(INDEO,ISYDC,MVX),Swap)
             if (NCP2 == 0) cycle
@@ -237,17 +237,13 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
             ! In case of no reuse compute the sigma vector here.
             if (.not. EXS%Reuse_SGTMP) then
               jOff = 1
-              call Build_Crossing_Temporary( &
-                NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff), &
-                NCP1,EXS%ICOUP(1,LICP1+1),Swap)
+              call Build_Crossing_Temporary(NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff),NCP1,EXS%ICOUP(1,LICP1+1),Swap)
             end if
 
             ! CASE IS: LOWER HALF, EXCITE:
             NDWNSG = CIS%NOW(2,ISYDSG,MVSGM)
             LICP2 = merge(EXS%IOCP(INDEO,ISYDSG,MVSGM),EXS%IOCP(INDEO,ISYDC,MVX),Swap)
-            call Contract_Crossing_Temporary( &
-              CPQ,NUPSG,NDWNC,EXS%SGTMP(jOff),NDWNSG, &
-              SGM(ISGSTA+1),NCP2,EXS%ICOUP(1,LICP2+1),Swap)
+            call Contract_Crossing_Temporary(CPQ,NUPSG,NDWNC,EXS%SGTMP(jOff),NDWNSG,SGM(ISGSTA+1),NCP2,EXS%ICOUP(1,LICP2+1),Swap)
 
           end do
         end do
@@ -336,18 +332,18 @@ subroutine SG_Epq_Psi(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,SGM,CI_Tag)
     end if
   end if
 
-contains
+  contains
 
   ! Two weighted checksums of the CI vector, with distinct, non-repeating
   ! weights 1+frac(i*w), so that vectors with equal component sums (e.g.
   ! E_pq e_I = c e_J) are told apart.
   function CI_Fingerprint(C,n) result(F)
+    real(kind=wp) :: F(2)
     integer(kind=iwp), intent(in) :: n
     real(kind=wp), intent(in) :: C(n)
-    real(kind=wp) :: F(2)
-    real(kind=wp), parameter :: W1 = 0.6180339887498949_wp, W2 = 0.4142135623730951_wp
-    real(kind=wp) :: X
     integer(kind=iwp) :: k
+    real(kind=wp) :: X
+    real(kind=wp), parameter :: W1 = 0.6180339887498949_wp, W2 = 0.4142135623730951_wp
     F(:) = Zero
     do k=1,n
       X = real(k,kind=wp)
@@ -366,7 +362,7 @@ contains
 
     Moved = .false.
     do i=2,NCP
-      temp = ICOUP(:,i)
+      temp(:) = ICOUP(:,i)
       j = i-1
       do while (j >= 1)
         if (swap) then
@@ -378,27 +374,23 @@ contains
         j = j-1
         Moved = .true.
       end do
-      ICOUP(:,j+1) = temp
+      ICOUP(:,j+1) = temp(:)
     end do
   end subroutine sort_icoup_block
 
-! Reusable construction stage for a crossing excitation operator.
-  subroutine Build_Crossing_Temporary( &
-    NDWN,NUPC,CI,NUPSG,TMP,NCP,ICOUP,Swap)
-    integer(kind=iwp), intent(in) :: NDWN, NUPC, NUPSG, NCP
-    integer(kind=iwp), intent(in) :: ICOUP(3,NCP)
+  ! Reusable construction stage for a crossing excitation operator.
+  subroutine Build_Crossing_Temporary(NDWN,NUPC,CI,NUPSG,TMP,NCP,ICOUP,Swap)
+    integer(kind=iwp), intent(in) :: NDWN, NUPC, NUPSG, NCP, ICOUP(3,NCP)
     real(kind=wp), intent(in) :: CI(NUPC,NDWN)
     real(kind=wp), intent(out) :: TMP(NUPSG,NDWN)
     logical(kind=iwp), intent(in) :: Swap
-    TMP = Zero
+    TMP(:,:) = Zero
     call Apply_row(One,NDWN,NUPC,CI,NUPSG,TMP,NCP,ICOUP,swap=Swap)
   end subroutine Build_Crossing_Temporary
 
-! Reusable contraction stage for a crossing excitation operator.
-  subroutine Contract_Crossing_Temporary( &
-    Scale,NUP,NDWNC,TMP,NDWNSG,SIGMA,NCP,ICOUP,Swap)
-    integer(kind=iwp), intent(in) :: NUP, NDWNC, NDWNSG, NCP
-    integer(kind=iwp), intent(in) :: ICOUP(3,NCP)
+  ! Reusable contraction stage for a crossing excitation operator.
+  subroutine Contract_Crossing_Temporary(Scale,NUP,NDWNC,TMP,NDWNSG,SIGMA,NCP,ICOUP,Swap)
+    integer(kind=iwp), intent(in) :: NUP, NDWNC, NDWNSG, NCP, ICOUP(3,NCP)
     real(kind=wp), intent(in) :: Scale, TMP(NUP,NDWNC)
     real(kind=wp), intent(inout) :: SIGMA(NUP,NDWNSG)
     logical(kind=iwp), intent(in) :: Swap
@@ -476,46 +468,28 @@ end subroutine SG_Epq_Psi
 
 subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
 
-  use Constants, only: One
-
-  implicit none
-
-  integer(kind=iwp), intent(In) :: iState
-  integer(kind=iwp), intent(In) :: LSM
-  integer(kind=iwp), intent(In) :: k
-
-  real(kind=wp), intent(In) :: T(:,:)
-  real(kind=wp), intent(In) :: Scale
-  real(kind=wp), intent(In) :: CI(:)
-
-  real(kind=wp), intent(InOut) :: Sigma(:)
-
-  integer(kind=iwp) :: p
-  integer(kind=iwp) :: nLev
-
+  integer(kind=iwp), intent(in) :: iState, LSM, k
+  real(kind=wp), intent(in) :: T(:,:), Scale, CI(:)
+  real(kind=wp), intent(inout) :: Sigma(:)
+  integer(kind=iwp) :: nLev, p
   real(kind=wp) :: CPK
+  logical(kind=iwp) :: Save_Reuse
   real(kind=wp), parameter :: Thr = 1.0e-14_wp
 
-  logical(kind=iwp) :: Save_Reuse
+  Save_reuse = EXS(istate)%Reuse_SGTMP
+  EXS(istate)%Reuse_SGTMP = .false.
 
-  Save_reuse = EXS(istate)%ReUse_SGTMP
-  EXS(istate)%ReUse_SGTMP = .false.
-
-  nLev = size(T,1)
+  nLev = size(T,1,kind=iwp)
 
   ! Sigma += Scale * sum_p (T_pk - delta_pk) E_pk CI, accumulated directly
   ! (the summation order of Malmqvist's original single-orbital step)
   do p=1,nLev
 
-!
-!   Symmetry constraint
-!
+    ! Symmetry constraint
 
-    if (SGS(iState)%ISM(p) /= SGS(iState)%ISM(k)) cycle
+    if (SGS(iState)%ISm(p) /= SGS(iState)%ISm(k)) cycle
 
-!
-!   CPK = Tpk - delta_pk
-!
+    ! CPK = Tpk - delta_pk
 
     CPK = T(p,k)
 
@@ -525,21 +499,16 @@ subroutine SG_Apply_Ak_Psi(iState,LSM,T,k,Scale,CI,Sigma)
 
     if (abs(CPK) < Thr) cycle
 
-    call SG_Epq_Psi(SGS(iState),CIS(iState),EXS(iState), &
-                    p,k,CPK,LSM,CI,Sigma)
+    call SG_Epq_Psi(SGS(iState),CIS(iState),EXS(iState),p,k,CPK,LSM,CI,Sigma)
 
   end do
 
-  EXS(istate)%ReUse_SGTMP = Save_reuse
+  EXS(istate)%Reuse_SGTMP = Save_reuse
 end subroutine SG_Apply_Ak_Psi
 
 subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
 
-  use Symmetry_Info, only: Mul
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp, u6
-
-#include "intent.fh"
+# include "intent.fh"
 
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
@@ -548,31 +517,27 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
   real(kind=wp), intent(in) :: CPQ
   real(kind=wp), intent(inout) :: CI(*)
   real(kind=wp), intent(_OUT_) :: DIAG(*)
-! todo: cleanup
-!integer(kind=iwp) :: INDEO, IOC, ISGSTA, ISYDC, ISYDSG, ISYP, ISYPQ, ISYQ, ISYSGM, &
-  integer(kind=iwp) :: INDEO, IOC, ISYDC, ISYDSG, ISYP, ISYPQ, ISYQ, ISYSGM, &
-                       ISYUC, ISYUSG, LICP, MVSGM, NCP, NDWNC, NDWNSG, NS1, NTMP, NUPC, &
-                       NUPSG, NCP1, NCP2, MV, MVX, nCSFs, LICP1, LICP2
-
-! declarations to facilitate the reuse of the intermediates in SGTMP (the key
-! is kept in EXS; here they depend only on the couplings, not on CI)
+  integer(kind=iwp) :: INDEO, IOC, iOff, ISYDC, ISYDSG, ISYP, ISYPQ, ISYQ, ISYSGM, ISYUC, ISYUSG, jOff, JP, JQ, LICP, LICP1, &
+                       LICP2, MV, MVSGM, MVX, NCP, NCP1, NCP2, nCSFs, NDWNC, NDWNSG, NS1, NTMP, NUPC, NUPSG
   logical(kind=iwp) :: Reuse_Sigma, Swap, Test1, Test2
-  integer(kind=iwp) :: iOff, jOff, JP, JQ
+  ! declarations to facilitate the reuse of the intermediates in SGTMP (the key
+  ! is kept in EXS; here they depend only on the couplings, not on CI)
+  !   Reuse_Sigma, Swap, Test1, Test2, iOff, jOff, JP, JQ
 
-!*********************************************************************
-!  GIVEN ACTIVE LEVEL INDICES IP AND IQ, AND INPUT CI ARRAYS
-!  CI AND SGM, THIS ROUTINE ADDS TO SGM THE RESULT OF ACTING ON
-!  CI WITH THE NUMBER CPQ TIMES THE EXCITATION OPERATOR E(IP,IQ).
-!  THE ADDITIONAL ENTRIES IN THE PARAMETER LIST ARE TABLES THAT
-!  WERE PREPARED BY GINIT AND ITS SUBROUTINES.
-!*********************************************************************
+  !*********************************************************************
+  !  GIVEN ACTIVE LEVEL INDICES IP AND IQ, AND INPUT CI ARRAYS
+  !  CI AND SGM, THIS ROUTINE ADDS TO SGM THE RESULT OF ACTING ON
+  !  CI WITH THE NUMBER CPQ TIMES THE EXCITATION OPERATOR E(IP,IQ).
+  !  THE ADDITIONAL ENTRIES IN THE PARAMETER LIST ARE TABLES THAT
+  !  WERE PREPARED BY GINIT AND ITS SUBROUTINES.
+  !*********************************************************************
 
   nCSFs = CIS%NCSF(ISYCI)
-! SYMMETRY OF ORBITALS:
+  ! SYMMETRY OF ORBITALS:
   ISYP = SGS%ISm(IP)
   ISYQ = SGS%ISm(IQ)
   ISYPQ = Mul(ISYP,ISYQ)
-! SYMMETRY OF SIGMA ARRAY:
+  ! SYMMETRY OF SIGMA ARRAY:
   ISYSGM = Mul(ISYPQ,ISYCI)
 
   Swap = IQ > IP
@@ -585,7 +550,7 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
     Test2 = merge(SGS%MidLev < IP,SGS%MidLev < IQ,Swap)
     if (Test1) then
       ! EXCITING CASE, IQ<IP<=MIDLEV.
-      INDEO = merge(2*SGS%nLev+(IQ*(IQ-1))/2+IP,2*SGS%nLev+(IP*(IP-1))/2+IQ,Swap)
+      INDEO = 2*SGS%nLev+iTri(IP,IQ)
       do MVSGM=1,CIS%nMidV
         do ISYUSG=1,SGS%nSym
 
@@ -595,7 +560,7 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
           ISYDC = Mul(ISYPQ,ISYDSG)             ! compute the symmetry of the sigma vector
           NDWNC = CIS%NOW(2,ISYDC,MVSGM)
           if (NDWNC == 0) cycle
-!       ISGSTA = CIS%IOCSF(ISYUSG,MVSGM,ISYSGM) ! get the off-set to the sigma vector block
+          !       ISGSTA = CIS%IOCSF(ISYUSG,MVSGM,ISYSGM) ! get the off-set to the sigma vector block
           NUPSG = CIS%NOW(1,ISYUSG,MVSGM)           ! number of upper half-walks by symmetry and midvertex.
           IOC = CIS%IOCSF(ISYUSG,MVSGM,ISYCI)       ! get the off-set to the CI vector block
           NCP = merge(EXS%NOCP(INDEO,ISYDSG,MVSGM),EXS%NOCP(INDEO,ISYDC,MVSGM),SWAP)
@@ -606,15 +571,15 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
           LICP = merge(EXS%IOCP(INDEO,ISYDSG,MVSGM),EXS%IOCP(INDEO,ISYDC,MVSGM),SWAP)
           ! CASE IS: LOWER HALF, EXCITE:
 
-!       call sort_icoup_block(EXS%ICOUP(1,LICP+1),NCP,Swap)
-!       call Apply_col(CPQ,NUPSG,NDWNC,CI(IOC+1),NDWNSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
+          !       call sort_icoup_block(EXS%ICOUP(1,LICP+1),NCP,Swap)
+          !       call Apply_col(CPQ,NUPSG,NDWNC,CI(IOC+1),NDWNSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
           call Apply_colX(CPQ,NUPSG,NDWNC,DIAG(IOC+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
 
         end do
       end do
     else if (Test2) then
       ! EXCITING CASE, MIDLEV<IQ<IP
-      INDEO = merge(2*SGS%nLev+(IQ*(IQ-1))/2+IP,2*SGS%nLev+(IP*(IP-1))/2+IQ,SWAP)
+      INDEO = 2*SGS%nLev+iTri(IP,IQ)
       do MVSGM=1,CIS%nMidV
         do ISYUSG=1,SGS%nSym
           NS1 = CIS%NOCSF(ISYUSG,MVSGM,ISYSGM)
@@ -622,7 +587,7 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
           ISYUC = Mul(ISYPQ,ISYUSG)
           NUPC = CIS%NOW(1,ISYUC,MVSGM)
           if (NUPC == 0) cycle
-!       ISGSTA = CIS%IOCSF(ISYUSG,MVSGM,ISYSGM)
+          !       ISGSTA = CIS%IOCSF(ISYUSG,MVSGM,ISYSGM)
           NUPSG = CIS%NOW(1,ISYUSG,MVSGM)
           ISYDSG = Mul(ISYUSG,ISYSGM)
           NDWNSG = CIS%NOW(2,ISYDSG,MVSGM)
@@ -631,7 +596,7 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
           if (NCP == 0) cycle
           LICP = merge(EXS%IOCP(INDEO,ISYUSG,MVSGM),EXS%IOCP(INDEO,ISYUC,MVSGM),SWAP)
           ! CASE IS: UPPER HALF, EXCITE:
-!       call apply_row(CPQ,NDWNSG,NUPC,CI(IOC+1),NUPSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
+          !       call apply_row(CPQ,NDWNSG,NUPC,CI(IOC+1),NUPSG,SGM(ISGSTA+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
           call apply_rowX(CPQ,NDWNSG,NUPC,DIAG(IOC+1),NCP,EXS%ICOUP(1,LICP+1),swap=Swap)
         end do
       end do
@@ -652,7 +617,7 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
           do ISYUSG=1,SGS%nSym
             NS1 = CIS%NOCSF(ISYUSG,MVSGM,ISYSGM)
             if (NS1 == 0) cycle
-!         ISGSTA = CIS%IOCSF(ISYUSG,MVSGM,ISYSGM)
+            !         ISGSTA = CIS%IOCSF(ISYUSG,MVSGM,ISYSGM)
             NUPSG = CIS%NOW(1,ISYUSG,MVSGM)
             ISYDSG = Mul(ISYUSG,ISYSGM)
             ISYUC = merge(Mul(ISYQ,ISYUSG),Mul(ISYP,ISYUSG),SWAP)
@@ -675,16 +640,16 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
             if (EXS%Reuse_SGTMP .and. (.not. Reuse_Sigma)) then
               NTMP = NUPC
               EXS%SGTMP(iOff:iOff+NTMP-1) = Zero
-!            call Apply_row(One,NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(iOff),NCP1,EXS%ICOUP(1,LICP1+1),swap=Swap)
+              !            call Apply_row(One,NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(iOff),NCP1,EXS%ICOUP(1,LICP1+1),swap=Swap)
               call Apply_rowY(One,NUPC,EXS%SGTMP(iOff),NCP1,EXS%ICOUP(1,LICP1+1),swap=Swap)
             end if
 
             jOff = iOff
             if (EXS%Reuse_SGTMP) then
               iOff = iOff+NUPC
-              if (iOff-1 > size(EXS%SGTMP)) then
+              if (iOff-1 > size(EXS%SGTMP,kind=iwp)) then
                 write(u6,*) 'iOff-1>SIZE(EXS%SGTMP) -- 1'
-                write(u6,*) iOff-1,size(EXS%SGTMP)
+                write(u6,*) iOff-1,size(EXS%SGTMP,kind=iwp)
                 call Abend()
               end if
             end if
@@ -696,14 +661,14 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
             if (.not. EXS%Reuse_SGTMP) then
               NTMP = NUPC
               EXS%SGTMP(jOff:jOff+NTMP-1) = Zero
-!            call Apply_row(One,NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff),NCP1,EXS%ICOUP(1,LICP1+1),swap=Swap)
+              !            call Apply_row(One,NDWNC,NUPC,CI(IOC+1),NUPSG,EXS%SGTMP(jOff),NCP1,EXS%ICOUP(1,LICP1+1),swap=Swap)
               call Apply_rowY(One,NUPC,EXS%SGTMP(jOff),NCP1,EXS%ICOUP(1,LICP1+1),swap=Swap)
             end if
 
             ! CASE IS: LOWER HALF, EXCITE:
             NDWNSG = CIS%NOW(2,ISYDSG,MVSGM)
             LICP2 = merge(EXS%IOCP(INDEO,ISYDSG,MVSGM),EXS%IOCP(INDEO,ISYDC,MVX),SWAP)
-!         call Apply_col(CPQ,NUPSG,NDWNC,EXS%SGTMP(jOff),NDWNSG,SGM(ISGSTA+1),NCP2,EXS%ICOUP(1,LICP2+1),swap=Swap)
+            !         call Apply_col(CPQ,NUPSG,NDWNC,EXS%SGTMP(jOff),NDWNSG,SGM(ISGSTA+1),NCP2,EXS%ICOUP(1,LICP2+1),swap=Swap)
             call Apply_colY(CPQ,NUPC,EXS%SGTMP(jOff),NDWNC,DIAG(IOC+1),NCP2,EXS%ICOUP(1,LICP2+1),swap=Swap)
 
           end do
@@ -730,15 +695,14 @@ subroutine SG_EpqEqp_Diag(SGS,CIS,EXS,IP,IQ,CPQ,ISYCI,CI,DIAG)
     DIAG(1:nCSFs) = DIAG(1:nCSFs)**2
   end if
 
-contains
+  contains
 
   subroutine apply_colX(CPQ,NUP,NDWNSG,SIGMA,NCP,ICOUP,swap)
     integer(kind=iwp), intent(in) :: NUP, NDWNSG, NCP, ICOUP(3,NCP)
     real(kind=wp), intent(in) :: CPQ
     real(kind=wp), intent(inout) :: SIGMA(NUP,NDWNSG)
     logical(kind=iwp), intent(in) :: swap   ! =.false. (EXC1), =.true. (DEX1)
-
-    integer(kind=iwp) :: ICP, JLFT, JRGT, IUP, I1, idx
+    integer(kind=iwp) :: I1, ICP, idx, IUP, JLFT, JRGT
     real(kind=wp) :: X
     real(kind=wp), pointer :: VTAB(:)
 
@@ -756,7 +720,7 @@ contains
         SIGMA(IUP,I1) = SIGMA(IUP,I1)+X
       end do
     end do
-    vTab => null()
+    nullify(vTab)
   end subroutine apply_colX
 
   subroutine apply_rowX(CPQ,NDWN,NUPSG,SIGMA,NCP,ICOUP,swap)
@@ -764,8 +728,7 @@ contains
     real(kind=wp), intent(in) :: CPQ
     real(kind=wp), intent(inout) :: SIGMA(NUPSG,NDWN)
     logical(kind=iwp), intent(in) :: swap   ! =.false. (EXC2), =.true. (DEX2)
-
-    integer(kind=iwp) :: ICP, ILFT, IRGT, IDWN, I1, idx
+    integer(kind=iwp) :: I1, ICP, IDWN, idx, ILFT, IRGT
     real(kind=wp) :: X
     real(kind=wp), pointer :: VTAB(:)
 
@@ -783,7 +746,7 @@ contains
         SIGMA(I1,IDWN) = SIGMA(I1,IDWN)+X
       end do
     end do
-    vTab => null()
+    nullify(vTab)
   end subroutine apply_rowX
 
   subroutine apply_rowY(CPQ,NUPSG,UP,NCP,ICOUP,swap)
@@ -791,10 +754,7 @@ contains
     real(kind=wp), intent(in) :: CPQ
     real(kind=wp), intent(inout) :: UP(NUPSG)
     logical(kind=iwp), intent(in) :: swap   ! =.false. (EXC2), =.true. (DEX2)
-
-! todo: cleanup
-! integer(kind=iwp) :: ICP, ILFT, IRGT, I1, I2, idx
-    integer(kind=iwp) :: ICP, ILFT, IRGT, I1, idx
+    integer(kind=iwp) :: I1, ICP, idx, ILFT, IRGT
     real(kind=wp) :: X
     real(kind=wp), pointer :: VTAB(:)
 
@@ -804,13 +764,13 @@ contains
       IRGT = ICOUP(2,ICP)
 
       I1 = merge(IRGT,ILFT,SWAP)
-! I2=MERGE(ILFT,IRGT,SWAP)
+      ! I2=MERGE(ILFT,IRGT,SWAP)
 
       idx = ICOUP(3,ICP)
       X = (CPQ*VTab(idx))**2
       UP(I1) = UP(I1)+X
     end do
-    vTab => null()
+    nullify(vTab)
   end subroutine apply_rowY
 
   subroutine apply_colY(CPQ,NUP,Up,NDWNSG,SIGMA,NCP,ICOUP,swap)
@@ -818,10 +778,7 @@ contains
     real(kind=wp), intent(in) :: CPQ, Up(NUP)
     real(kind=wp), intent(inout) :: SIGMA(NUP,NDWNSG)
     logical(kind=iwp), intent(in) :: swap   ! =.false. (EXC1), =.true. (DEX1)
-
-! todo: cleanup
-! integer(kind=iwp) :: ICP, JLFT, JRGT, IUP, I1, I2, idx
-    integer(kind=iwp) :: ICP, JLFT, JRGT, IUP, I1, idx
+    integer(kind=iwp) :: I1, ICP, idx, IUP, JLFT, JRGT
     real(kind=wp) :: X
     real(kind=wp), pointer :: VTAB(:)
 
@@ -831,7 +788,7 @@ contains
       JRGT = ICOUP(2,ICP)
 
       I1 = merge(JRGT,JLFT,Swap)
-! I2=MERGE(JLFT,JRGT,Swap)
+      ! I2=MERGE(JLFT,JRGT,Swap)
 
       idx = ICOUP(3,ICP)
       X = (CPQ*VTab(idx))**2
@@ -840,7 +797,7 @@ contains
         SIGMA(IUP,I1) = SIGMA(IUP,I1)+X*Up(IUP)
       end do
     end do
-    vTab => null()
+    nullify(vTab)
   end subroutine apply_colY
 
 end subroutine SG_EpqEqp_Diag
@@ -848,28 +805,16 @@ end subroutine SG_EpqEqp_Diag
 subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
 
   use molcas, only: MxAct
-  use Constants, only: Zero, Half, Three
   use stdalloc, only: mma_allocate, mma_deallocate
 
-  implicit none
-
-  integer(kind=iwp), intent(In) :: iState
-  integer(kind=iwp), intent(In) :: LSM
-  integer(kind=iwp), intent(In) :: nT
-  integer(kind=iwp), intent(In) :: nCSF
-
-  real(kind=wp), intent(In), target :: T(nT)
-  real(kind=wp), intent(InOut) :: CI(nCSF)
-
-  integer(kind=iwp) :: k, iOff, iSym, nAct, p, kLocal, pLocal
-  integer(kind=iwp) :: nLev, Level(MxAct)
-
+  integer(kind=iwp), intent(in) :: iState, LSM, nT, nCSF
+  real(kind=wp), intent(in), target :: T(nT)
+  real(kind=wp), intent(inout) :: CI(nCSF)
+  integer(kind=iwp) :: iOff, iSym, k, kLocal, Level(MxAct), nAct, nLev, p, pLocal
   real(kind=wp) :: tkk, X
+  real(kind=wp), allocatable :: T2(:,:), Tmp(:)
 
-  real(kind=wp), allocatable :: Tmp(:)
-  real(kind=wp), allocatable :: T2(:,:)
-
-  nLev = SGS(iState)%NLEV
+  nLev = SGS(iState)%nLev
 
   call mma_allocate(T2,nLev,nLev,Label='T2')
 
@@ -881,7 +826,7 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
     nAct = 0
 
     do p=1,nLev
-      if (SGS(iState)%ISM(p) == iSym) then
+      if (SGS(iState)%ISm(p) == iSym) then
         nAct = nAct+1
         Level(nAct) = p
       end if
@@ -897,20 +842,19 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
     end do
     iOff = iOff+nAct*nAct
   end do
-!
-! Work array
-!
+
+  ! Work array
+
   call mma_allocate(Tmp,nCSF,Label='tmp')
-!
-! Apply row operators sequentially.
-!
+
+  ! Apply row operators sequentially.
 
   ! the orbitals symmetry by symmetry, in level order within a symmetry
   ! (the order of Malmqvist's original code; steps of different symmetries
   ! commute)
   do iSym=1,SGS(iState)%nSym
     do k=1,nLev
-      if (SGS(iState)%ISM(k) /= iSym) cycle
+      if (SGS(iState)%ISm(k) /= iSym) cycle
 
       TMP(:) = Zero
 
@@ -926,9 +870,8 @@ subroutine SG_TRACI(iState,LSM,T,nT,CI,nCSF)
     end do
   end do
 
-!
-! Cleanup
-!
+  ! Cleanup
+
   call mma_deallocate(Tmp)
   call mma_deallocate(T2)
 

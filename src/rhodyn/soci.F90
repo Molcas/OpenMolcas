@@ -209,12 +209,12 @@ if (flag_so) then
   call mh5_put_dset(prep_csfsoi,aimag(CSF2SO))
 end if
 
-call mma_deallocate(Hfull,safe='*')
-call mma_deallocate(Hfull2,safe='*')
-call mma_deallocate(Hdiag,safe='*')
-call mma_deallocate(SO_CI2,safe='*')
-call mma_deallocate(WORK,safe='*')
-call mma_deallocate(RWORK,safe='*')
-call mma_deallocate(W,safe='*')
+call mma_deallocate(Hfull)
+call mma_deallocate(Hfull2)
+call mma_deallocate(Hdiag)
+call mma_deallocate(SO_CI2)
+call mma_deallocate(WORK)
+call mma_deallocate(RWORK)
+call mma_deallocate(W)
 
 end subroutine soci

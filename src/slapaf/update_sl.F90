@@ -43,7 +43,7 @@ real(kind=wp), allocatable :: t_qInt(:,:), t_Shift(:,:), tmp(:)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-nQQ = size(qInt,1)
+nQQ = size(qInt,1,kind=iwp)
 
 #ifdef _DEBUGPRINT_
 call RecPrt('Update_sl: qInt',' ',qInt,nQQ,Iter)
@@ -77,11 +77,11 @@ if ((iter == NmIter) .and. (NmIter /= 1)) then
   write(u6,*) 'UpDate_SL: first iteration'
 # endif
   iter_ = 1
-  call mma_Allocate(t_Shift,nQQ,size(Shift,2),Label='t_Shift')
+  call mma_Allocate(t_Shift,nQQ,size(Shift,2,kind=iwp),Label='t_Shift')
   t_Shift(:,:) = Shift(:,:)
   Shift(:,:) = Zero
 
-  call mma_Allocate(t_qInt,nQQ,size(qInt,2),Label='t_qInt')
+  call mma_Allocate(t_qInt,nQQ,size(qInt,2,kind=iwp),Label='t_qInt')
   t_qInt(:,:) = qInt(:,:)
   qInt(:,:) = Zero
   qInt(:,1) = t_qInt(:,1)
@@ -93,7 +93,7 @@ if ((iter == NmIter) .and. (NmIter /= 1)) then
   ! Move new coordinates to the correct position and compute the
   ! corresponding shift.
 
-  call mma_allocate(Tmp,size(qInt,1),Label='tmp')
+  call mma_allocate(Tmp,size(qInt,1,kind=iwp),Label='tmp')
   tmp(:) = qInt(:,2)
   qInt(:,:) = t_qInt(:,:)
   qInt(:,iter+1) = tmp(:)

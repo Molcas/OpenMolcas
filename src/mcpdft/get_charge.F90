@@ -51,7 +51,7 @@ if (rc /= _RC_ALL_IS_WELL_) then
   call abend()
 end if
 
-nuc_charge = nint(int1e_ovlp(size(int1e_ovlp)),kind=iwp)
+nuc_charge = nint(int1e_ovlp(size(int1e_ovlp,kind=iwp)),kind=iwp)
 call mma_deallocate(int1e_ovlp)
 
 get_charge = nuc_charge+el_charge

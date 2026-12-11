@@ -24,8 +24,8 @@ use RASWFn, only: wfn_dens, wfn_spindens
 #endif
 use fortran_strings, only: str
 use para_info, only: myRank
-use rasscf_global, only: iAdr15, NAc, NACPAR, NACPR2, NRoots
-use Orbital_Spaces, only: NASH, NSYM
+use rasscf_global, only: iAdr15, ITER, NAc, NACPAR, NACPR2, NRoots
+use Orbital_Spaces, only: NASH, NSYM, ntot1, ntot2
 use CI_Input, only: ispin, nActEl
 use output_ras, only: IPRLOC
 use PrintLevel, only: DEBUG
@@ -33,6 +33,7 @@ use Index_Functions, only: iTri, nTri_Elem, nTri_Elem_Rev
 use index_symmetry, only: one_el_idx_flatten, two_el_idx_flatten
 use CI_solver_util, only: CleanMat, RDM_to_runfile
 use linalg_mod, only: abort_, verify_
+use EnergyExp, only: Calculate_Exp_Hamil, Calculate_State_Energy, E_AA
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Half, Quart
 use Definitions, only: wp, iwp, u6
@@ -40,9 +41,11 @@ use Definitions, only: wp, iwp, u6
 implicit none
 private
 
+#include "intent.fh"
+
 logical(kind=iwp) :: MCM7 = .false., WRMA = .false.
 
-public :: cleanup, dump_fciqmc_mats, MCM7, read_neci_RDM, WRMA
+public :: cleanup, dump_fciqmc_mats, MCM7, read_neci_RDM, read_single_neci_GUGA_RDM, WRMA
 
 contains
 
@@ -66,36 +69,38 @@ contains
 !>  @param[out] PSMAT Average spin-free 2 body density matrix
 !>  @param[out] PAMAT 'fake' Average antisymm. 2-dens matrix
 
-subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
+subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT,CMO,F_IN)
   ! wrapper around `read_single_neci_(GUGA)_RDM` to average
   ! normal and GUGA density matrices for stochastic SA-MCSCF.
-
   integer(kind=iwp), intent(in) :: iroot(:), ifinal
-  real(kind=wp), intent(in) :: weight(:)
+  real(kind=wp), intent(in) :: weight(:), CMO(nTot2), F_IN(nTot1)
   logical(kind=iwp), intent(in) :: tGUGA
   real(kind=wp), intent(out) :: dmat(:), dspn(:), psmat(:), pamat(:)
-  integer(kind=iwp) :: i, j, jDisk
+  integer(kind=iwp) :: i, j, jDisk, Newcy
 # ifdef _HDF5_
   real(kind=wp) :: decompr_dmat(nac,nac), decompr_dspn(nac,nac)
 # endif
-  real(kind=wp), allocatable :: temp_dmat(:), temp_dspn(:), temp_pamat(:), temp_psmat(:)
+  real(kind=wp), allocatable :: temp_dmat(:), temp_dspn(:), temp_E_state(:), temp_pamat(:), temp_psmat(:)
+  integer(kind=iwp), external :: IsFreeUnit
 
   ! position in memory to write density matrices to JOBIPH
   jDisk = iAdr15(3)
 
   ! prevent stackoverflow
-  call mma_allocate(temp_DMAT,size(DMAT))
-  call mma_allocate(temp_DSPN,size(DSPN))
-  call mma_allocate(temp_PSMAT,size(PSMAT))
-  call mma_allocate(temp_PAMAT,size(PAMAT))
+  call mma_allocate(temp_E_state,size(iroot,kind=iwp))
+  call mma_allocate(temp_DMAT,size(DMAT,kind=iwp))
+  call mma_allocate(temp_DSPN,size(DSPN,kind=iwp))
+  call mma_allocate(temp_PSMAT,size(PSMAT,kind=iwp))
+  call mma_allocate(temp_PAMAT,size(PAMAT,kind=iwp))
 
   DMAT(:) = Zero
   DSPN(:) = Zero
   PSMAT(:) = Zero
   PAMAT(:) = Zero
+  temp_E_state(:) = Zero
 
   do i=1,NRoots
-    do j=1,size(iroot)
+    do j=1,size(iroot,kind=iwp)
       if (iroot(j) == i) then
         if (tGUGA) then
           call read_single_neci_GUGA_RDM(iroot(j),temp_DMAT,temp_DSPN,temp_PSMAT,temp_PAMAT)
@@ -111,6 +116,10 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
         DSPN(:) = DSPN(:)+weight(j)*temp_DSPN(:)
         PSMAT(:) = PSMAT(:)+weight(j)*temp_PSMAT(:)
         PAMAT(:) = PAMAT(:)+weight(j)*temp_PAMAT(:)
+        if ((Calculate_Exp_Hamil) .and. (ITER > 1)) then
+          call Calculate_State_Energy(CMO,F_IN,temp_DMAT,temp_PSMAT)
+          temp_E_state(iroot(j)) = E_AA
+        end if
 
         ! state-specific Natural Occupation numbers
         if (ifinal > 1) then
@@ -131,6 +140,7 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
     end do
   end do
 
+  if (Calculate_Exp_Hamil) call Add_Info('Energy_EXPECTAION_VALUE_FOR_EACH_ROOT',temp_E_state,NRoots,5)
   call mma_deallocate(temp_DMAT)
   call mma_deallocate(temp_DSPN)
   call mma_deallocate(temp_PSMAT)
@@ -139,6 +149,15 @@ subroutine read_neci_RDM(iroot,weight,tGUGA,ifinal,DMAT,DSPN,PSMAT,PAMAT)
   ! Averaged RDM during orb rotation iterations
   if (ifinal == 0) call RDM_to_runfile(DMAT,DSPN,PSMAT,PAMAT,jDisk)
 
+  if (Calculate_Exp_Hamil) then
+    Newcy = IsFreeUnit(11)
+    call molcas_open(Newcy,'NEWCYCLE')
+    do j=1,size(temp_E_state,kind=iwp)
+      write(Newcy,*) temp_E_state(j)
+    end do
+    close(Newcy)
+  end if
+  call mma_deallocate(temp_E_state)
 end subroutine read_neci_RDM
 
 subroutine read_single_neci_GUGA_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
@@ -202,7 +221,7 @@ subroutine read_single_neci_GUGA_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
 
   iprlev = iprloc(1)
   if (iprlev >= debug) then
-    norb = nTri_Elem_Rev(size(DMAT))
+    norb = nTri_Elem_Rev(size(DMAT,kind=iwp))
     call triprt('DMAT in neci2molcas',' ',DMAT,norb)
     call triprt('DSPN in neci2molcas',' ',DSPN,norb)
   end if
@@ -299,8 +318,8 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
     call verify_(tExist,'TwoRDM_baab.'//str(iroot)//' does not exist')
   end if
 
-  call mma_allocate(D_alpha,size(DMAT),Label='D_alpha')
-  call mma_allocate(D_beta,size(DMAT),Label='D_beta')
+  call mma_allocate(D_alpha,size(DMAT,kind=iwp),Label='D_alpha')
+  call mma_allocate(D_beta,size(DMAT,kind=iwp),Label='D_beta')
   D_alpha(:) = Zero
   D_beta(:) = Zero
   PSMAT(:) = Zero
@@ -498,7 +517,7 @@ subroutine read_single_neci_RDM(iroot,DMAT,DSPN,PSMAT,PAMAT)
   call cleanMat(DMAT)
 
   if (iprlev >= debug) then
-    norb = nTri_Elem_Rev(size(DMAT))
+    norb = nTri_Elem_Rev(size(DMAT,kind=iwp))
     call triprt('D_alpha in neci2molcas',' ',D_alpha,norb)
     call triprt('D_beta  in neci2molcas',' ',D_beta,norb)
     call triprt('DMAT in neci2molcas',' ',DMAT,norb)
@@ -650,7 +669,7 @@ pure function expand_1rdm(dmat) result(decompr_dmat)
   real(kind=wp), intent(in) :: dmat(:)
   integer(kind=iwp) :: p, pq, q
 
-  do pq=1,size(dmat)
+  do pq=1,size(dmat,kind=iwp)
     call one_el_idx(pq,p,q)
     decompr_dmat(p,q) = dmat(pq)
     decompr_dmat(q,p) = dmat(pq)  ! hermiticity
@@ -745,11 +764,11 @@ subroutine read_hdf5_denmats(iroot,dmat,dspn,psmat,pamat)
   iprlev = iprloc(1)
   if (iprlev >= debug) then
     write(u6,'(a)') 'PSMAT:'
-    do p=1,size(psmat)
+    do p=1,size(psmat,kind=iwp)
       if (abs(psmat(p)) > 1.0e-7_wp) write(u6,'(i6,g25.17)') p,psmat(p)
     end do
     write(u6,'(a)') 'PAMAT:'
-    do p=1,size(pamat)
+    do p=1,size(pamat,kind=iwp)
       if (abs(pamat(p)) > 1.0e-7_wp) write(u6,'(i6,g25.17)') p,pamat(p)
     end do
     call triprt('DMAT ',' ',dmat,nAc)

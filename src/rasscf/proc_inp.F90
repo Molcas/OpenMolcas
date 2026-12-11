@@ -13,7 +13,7 @@
 
 subroutine Proc_Inp(DSCF,lOPTO,iRc)
 
-use CI_Lib_Core, only: CI_Lucia_Active
+use CI_Lib_Core, only: CI_Lib_Initialize, CI_Lucia_Active
 use CI_Lib, only: CI_Faro_nDet_RAS, CI_File_Index_To_Basis, CI_Verify
 use Index_Functions, only: nTri_Elem
 use fortran_strings, only: to_upper, operator(.in.)
@@ -26,7 +26,6 @@ use fciqmc, only: DoEmbdNECI, DoNECI, tGUGA_in, tNonDiagStochPT2, tPrepStochCASP
 use fciqmc_read_RDM, only: MCM7, WRMA
 use fciqmc_make_inp, only: definedet, diagshift, memoryfacspawn, nmCyc, pops_trial, RDMsampling, realspawncutoff, semi_stochastic, &
                            t_RDMsampling, Time, totalwalkers, trial_wavefunction
-use CC_CI_mod, only: Do_CC_CI
 use spin_correlation, only: orb_range_p, orb_range_q, same_orbs, tRootGrad
 use orthonormalization, only: ON_scheme, ON_scheme_values
 use casvb_global, only: ifvb
@@ -48,21 +47,21 @@ use Molcas, only: LenIn, MxGAS, MxOrb, MxRoot, MxSym
 use RASDim, only: MxRef, MxTit
 use input_ras, only: Key, LUInput, SetKey
 use Shannon_Monitor, only: MaskDef, MaskThr, TrN
-use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, DoBLOCKDMRG, DoDMRG, ExFac, &
-                         hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, iCMSITERMAX, iCMSITERMin, iCMSP, iExpand, &
-                         IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, iOverWr, iPCMRoot, iPhName, iPT2, IRLXROOT, &
-                         IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, ITMAX, IXMSP, ixSym, iZRot, JCJ, kivo, KSDFT, &
-                         kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, MAXALTER, MaxIt, MaxJt, MaxOrbOut, n_keep, &
-                         NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, NROOTS, NSEC, &
-                         NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, RFPert, S, SXDAMP, SXSEL, &
-                         ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
+use rasscf_global, only: CCI, CleanMask, CMSStartMat, CMSThreshold, CoreShift, CRPROJ, CRVEC, DFTFOCK, Do_CC_CI, DoBLOCKDMRG, &
+                         DoDMRG, ExFac, hRoots, iAlphaBeta, ICI, ICICH, iCIonly, iCIRFROOT, iCIRST, iCMSITERMAX, iCMSITERMin, &
+                         iCMSP, iExpand, IfCRPR, iFORDE, InOCalc, INVEC, iOrbOnly, iOrbTyp, iOrdEM, iOverWr, iPCMRoot, iPhName, &
+                         iPT2, IRLXROOT, IROOT, iRotPsi, iSave_Exp, iSCF, iSPDEN, iSupSM, ITCORE, ITMAX, IXMSP, ixSym, iZRot, JCJ, &
+                         kivo, KSDFT, kTight, l_CASDFT, LOWDIN_ON, LowMS, LROOTS, LvShft, MALTER, MAXALTER, MaxIt, MaxJt, &
+                         MaxOrbOut, n_keep, NAC, NACPAR, NACPR2, NALTER, NCONF, NCRVEc, nDet, NFR, NIN, NO2M, NonEq, NORBT, NQUNE, &
+                         NROOTS, NSEC, NSEL, NTOT3, NTOT4, OutFmt1, OutFmt2, PreThr, PreThr, ProThr, PrwThr, Purify, RFPert, S, &
+                         SXDAMP, SXSEL, ThFact, ThrE, ThrEn, ThrSX, ThrTE, Title, Weight
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Lucia, CI_Lib_Select, CI_Lib_SGUGA
-use CI_Lib_Core, only: CI_Lib_Initialize
 use AS_Solver, only: AS_Input_Lines, AS_Input_Name, AS_Line_Len, AS_Prepend_Lines, AS_Read_Block
 use DMRG_Backends, only: Block_Available, CheMPS2_Available, Number_Of_DMRG_Backends, QCMaquis_Available
 use MCSCF_Optimizer, only: Optimizer_Type, Second_Order, Set_Optimizer, Set_Optimizer_Dev, True_Min
 use RAS_Solver, only: Create_Solver, Guess_Occ, Prepare_PT2, Read_Guess_Occ, Solver_Has_CI_Vectors, Solver_Output_Orbitals, &
                       Solver_Setup
+use EnergyExp, only: Calculate_Exp_Hamil
 #ifdef _HDF5_
 use mh5, only: mh5_close_file, mh5_exists_attr, mh5_exists_dset, mh5_fetch_attr, mh5_fetch_dset, mh5_is_hdf5, mh5_open_file_r
 #endif
@@ -487,15 +486,15 @@ else
     end if
     ReadStatus = ' O.K. after reading OUTPRINT line.'
     call UpCase(Line)
-    if (index(Line,'VERY') /= 0) OutFmt1 = 'NOTHING'
-    if (index(Line,'BRIE') /= 0) OutFmt1 = 'FEW'
-    if (index(Line,'LONG') /= 0) OutFmt1 = 'ALL'
-    if (index(Line,'NOTH') /= 0) OutFmt1 = 'NOTHING'
-    if (index(Line,'FEW') /= 0) OutFmt1 = 'FEW'
-    if (index(Line,'NOCO') /= 0) OutFmt1 = 'NOCORE'
-    if (index(Line,'ALL') /= 0) OutFmt1 = 'ALL'
-    if (index(Line,'COMP') /= 0) OutFmt2 = 'COMPACT'
-    if (index(Line,'FULL') /= 0) OutFmt2 = 'FULL'
+    if (index(Line,'VERY',kind=iwp) /= 0) OutFmt1 = 'NOTHING'
+    if (index(Line,'BRIE',kind=iwp) /= 0) OutFmt1 = 'FEW'
+    if (index(Line,'LONG',kind=iwp) /= 0) OutFmt1 = 'ALL'
+    if (index(Line,'NOTH',kind=iwp) /= 0) OutFmt1 = 'NOTHING'
+    if (index(Line,'FEW',kind=iwp) /= 0) OutFmt1 = 'FEW'
+    if (index(Line,'NOCO',kind=iwp) /= 0) OutFmt1 = 'NOCORE'
+    if (index(Line,'ALL',kind=iwp) /= 0) OutFmt1 = 'ALL'
+    if (index(Line,'COMP',kind=iwp) /= 0) OutFmt2 = 'COMPACT'
+    if (index(Line,'FULL',kind=iwp) /= 0) OutFmt2 = 'FULL'
     if ((OutFmt1 == 'DEFAULT') .and. (OutFmt2 == 'DEFAULT')) then
       call WarningMessage(1,'Error in "OUTP" command?')
       write(u6,*) ' Input line is:'
@@ -542,13 +541,13 @@ else
     end if
     ReadStatus = ' O.K. after reading ORBL input.'
     call UpCase(Line)
-    if (index(Line,'VERY') /= 0) OutFmt1 = 'NOTHING'
-    if (index(Line,'BRIE') /= 0) OutFmt1 = 'FEW'
-    if (index(Line,'LONG') /= 0) OutFmt1 = 'ALL'
-    if (index(Line,'NOTH') /= 0) OutFmt1 = 'NOTHING'
-    if (index(Line,'FEW') /= 0) OutFmt1 = 'FEW'
-    if (index(Line,'NOCO') /= 0) OutFmt1 = 'NOCORE'
-    if (index(Line,'ALL') /= 0) OutFmt1 = 'ALL'
+    if (index(Line,'VERY',kind=iwp) /= 0) OutFmt1 = 'NOTHING'
+    if (index(Line,'BRIE',kind=iwp) /= 0) OutFmt1 = 'FEW'
+    if (index(Line,'LONG',kind=iwp) /= 0) OutFmt1 = 'ALL'
+    if (index(Line,'NOTH',kind=iwp) /= 0) OutFmt1 = 'NOTHING'
+    if (index(Line,'FEW',kind=iwp) /= 0) OutFmt1 = 'FEW'
+    if (index(Line,'NOCO',kind=iwp) /= 0) OutFmt1 = 'NOCORE'
+    if (index(Line,'ALL',kind=iwp) /= 0) OutFmt1 = 'ALL'
     if (OutFmt1 == 'DEFAULT') then
       call WarningMessage(1,'Error in "ORBL" command?')
       write(u6,*) ' Input line is:'
@@ -575,8 +574,8 @@ else
     end if
     ReadStatus = ' O.K. after reading ORBA input.'
     call UpCase(Line)
-    if (index(Line,'COMP') /= 0) OutFmt2 = 'COMPACT'
-    if (index(Line,'FULL') /= 0) OutFmt2 = 'FULL'
+    if (index(Line,'COMP',kind=iwp) /= 0) OutFmt2 = 'COMPACT'
+    if (index(Line,'FULL',kind=iwp) /= 0) OutFmt2 = 'FULL'
     if (OutFmt2 == 'DEFAULT') then
       call WarningMessage(1,'Error in "OUTA" command?')
       write(u6,*) ' Input line is:'
@@ -631,10 +630,10 @@ else
     ReadStatus = ' O.K. after reading OUTO input.'
     call UpCase(Line)
     iOrbTyp = 0
-    if (index(Line,'AVER') /= 0) iOrbTyp = 1
-    if (index(Line,'CANO') /= 0) iOrbTyp = 2
-    if (index(Line,'NATU') /= 0) iOrbTyp = 3
-    if (index(Line,'SPIN') /= 0) iOrbTyp = 4
+    if (index(Line,'AVER',kind=iwp) /= 0) iOrbTyp = 1
+    if (index(Line,'CANO',kind=iwp) /= 0) iOrbTyp = 2
+    if (index(Line,'NATU',kind=iwp) /= 0) iOrbTyp = 3
+    if (index(Line,'SPIN',kind=iwp) /= 0) iOrbTyp = 4
     if (iOrbTyp == 0) then
       write(u6,*) ' The line after keyword "OUTORBITALS" is'
       write(u6,*) ' not understood. That line begins:'
@@ -1204,11 +1203,11 @@ else
       Line = Get_Ln(LUInput)
       read(Line,*) (orb_range_q(j),j=1,norbs)
 
-      if (size(orb_range_p) /= size(orb_range_q)) then
+      if (size(orb_range_p,kind=iwp) /= size(orb_range_q,kind=iwp)) then
         write(u6,'(a)',advance='no') 'SSCR error:'
         write(u6,*) 'numbers of spatial orbitals do not match'
-        write(u6,*) 'orb_range_p has length ',size(orb_range_p)
-        write(u6,*) 'orb_range_q has length ',size(orb_range_q)
+        write(u6,*) 'orb_range_p has length ',size(orb_range_p,kind=iwp)
+        write(u6,*) 'orb_range_q has length ',size(orb_range_q,kind=iwp)
         write(u6,'(a)') new_line('a')
         call abend()
       end if
@@ -1752,7 +1751,7 @@ else
       write(u6,*) ' The size of orbital spaces should be read from'
       write(u6,*) ' typeindex in starting orbital file.'
     end if
-    if ((index(InfoLbl,'i') > 0) .or. (index(InfoLbl,'I') > 0)) then
+    if ((index(InfoLbl,'i',kind=iwp) > 0) .or. (index(InfoLbl,'I',kind=iwp) > 0)) then
       iOrbData = 3
       iOverwr = 0
       if (IPRLEV >= VERBOSE) write(u6,*) ' Orbital specification will be taken from orbital file'
@@ -2379,6 +2378,16 @@ else
       return
     end if
   end if
+  if (Key('ENEX')) then
+    Calculate_Exp_Hamil = .true.
+    DoNECI = .true.
+    tGUGA_in = .true.
+    totalwalkers = 10000
+    nmCyc = 10000
+    RDMsampling%start = 20000
+    RDMsampling%n_samples = 10000
+    RDMsampling%step = 100
+  end if
   if (Key('PERI')) write_orb_per_iter = .true.
   ! ====================================================================
   !   The CI solver: CISOlver selects it, RGINput holds its own input
@@ -2397,7 +2406,7 @@ else
     ReadStatus = ' Failure reading the solver name after the CISO keyword.'
     Line = Get_Ln(LUInput)
     Line = adjustl(Line)
-    CI_Solver_Name = Line(1:len(CI_Solver_Name))
+    CI_Solver_Name = Line(1:len(CI_Solver_Name,kind=iwp))
     ReadStatus = ' O.K. after reading the solver name after the CISO keyword.'
     call ChkIfKey()
   end if
@@ -2572,7 +2581,7 @@ else
         return
       end if
       ReadStatus = ' O.K. reading Definedet.'
-      call mma_allocate(definedet,len_trim(buffer))
+      call mma_allocate(definedet,len_trim(buffer,kind=iwp))
       definedet(:) = trim(buffer)
       call mma_deallocate(buffer)
       write(u6,*) 'definedet read in proc_inp of size:',nactel
@@ -2599,7 +2608,7 @@ else
       call Error(4)
       return
     end if
-    if (count([Key('RDML'),(Key('RDMS') .and. Key('CALC'))]) /= 1) then
+    if (count([Key('RDML'),(Key('RDMS') .and. Key('CALC'))],kind=iwp) /= 1) then
       call WarningMessage(2,'RDMLinspace, and (RDMSamplingiters + CALCrdmonfly) are mutually exclusive, but one is required.')
       call Error(4)
       return
@@ -3625,7 +3634,7 @@ else
     call SetPos(LUInput,'NEVP',Line,iRc)
     Line = Get_Ln(LUInput)
     call UpCase(Line)
-    if (index(Line,'EVRD') /= 0) then
+    if (index(Line,'EVRD',kind=iwp) /= 0) then
       call WarningMessage(2,'Warning,EvRDM keyword is deprecated.')
       write(u6,*) 'RDM evaluation is done in NEVPT2 module now'
     end if
@@ -3692,7 +3701,7 @@ else
     call mma_deallocate(Guess_Occ,safe='*')
     call mma_allocate(Guess_Occ,NASHT,1,Label='Guess_Occ')
     do i=1,NASHT
-      Guess_Occ(i,1) = achar(iachar('0')+max(0,min(2,HFOcc(i))))
+      Guess_Occ(i,1) = achar(iachar('0',kind=iwp)+max(0,min(2,HFOcc(i))))
     end do
     call mma_deallocate(HFOcc)
   end if
@@ -4014,7 +4023,7 @@ if ((ICICH == 1) .and. (.not. SkipGUGA)) then
     ! SGCI and FARO: map the reference CSFs from the file order
     JCJ(:,:) = 0
     do iRt=1,NROOTS
-      do jRt=1,size(ICI,2)
+      do jRt=1,size(ICI,2,kind=iwp)
         if (ICI(iRt,jRt) <= 0) cycle
         call CI_File_Index_To_Basis(1,STSYM,NCONF,ICI(iRt,jRt),JCJ(iRt,jRt),iPh)
         CCI(iRt,jRt) = iPh*CCI(iRt,jRt)
@@ -4097,7 +4106,7 @@ subroutine Moved_Keywords(iRcM)
   character(len=4), parameter :: Old(17) = ['CHBL','MXSW','NOIS','DAVT','CHRE','DMRE','MXCA','NO4R','CHNO','3RDM','DICE','STOC', &
                                             'EPSI','SAMP','DITE','DIRE','DIOC']
   iRcM = 0
-  do k=1,size(Old)
+  do k=1,size(Old,kind=iwp)
     if (.not. Key(Old(k))) cycle
     if (iRcM == 0) call WarningMessage(2,'Error in input processing.')
     if (Old(k) == 'DICE') then

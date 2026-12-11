@@ -38,8 +38,8 @@ do iSym=1,nSym
     ind = ind+1
     !write(u6,*) BasName(1,ind),BasName(2,ind)
     do l=0,MxLqn
-      if (BasName(ind)(1:len(Center)) == Center) then
-        if (BasName(ind)(len(Center)+1:) == symlab(l*(l+1)+1)) icnt(l) = icnt(l)+1
+      if (BasName(ind)(1:len(Center,kind=iwp)) == Center) then
+        if (BasName(ind)(len(Center,kind=iwp)+1:) == symlab(l*(l+1)+1)) icnt(l) = icnt(l)+1
       end if
     end do
   end do

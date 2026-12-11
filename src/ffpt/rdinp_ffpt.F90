@@ -124,7 +124,7 @@ mainLoop: do
         Line = adjustl(Line)
         if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
-        do i=1,len(Line)
+        do i=1,len(Line,kind=iwp)
           if (Line(i:i) == '=') Line(i:i) = ' '
           if (Line(i:i) == char(9)) Line(i:i) = ' '
         end do
@@ -133,7 +133,7 @@ mainLoop: do
           if (Token == Com(iCom)) cycle mainLoop
         end do
         i1 = 2
-        i2 = len(Line)
+        i2 = len(Line,kind=iwp)
         select case (Token)
           case ('X')
             if (Op2(1)) call error(993)
@@ -178,7 +178,7 @@ mainLoop: do
         Line = adjustl(Line)
         if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
-        do i=1,len(Line)
+        do i=1,len(Line,kind=iwp)
           if (Line(i:i) == '=') Line(i:i) = ' '
           if (Line(i:i) == char(9)) Line(i:i) = ' '
         end do
@@ -187,7 +187,7 @@ mainLoop: do
           if (Token == Com(iCom)) cycle mainLoop
         end do
         i1 = 2
-        i2 = len(Line)
+        i2 = len(Line,kind=iwp)
         select case (Token)
           case ('X')
             if (Op3(1)) call error(993)
@@ -245,7 +245,7 @@ mainLoop: do
         Line = adjustl(Line)
         if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
-        do i=1,len(Line)
+        do i=1,len(Line,kind=iwp)
           if (Line(i:i) == '=') Line(i:i) = ' '
           if (Line(i:i) == char(9)) Line(i:i) = ' '
         end do
@@ -254,7 +254,7 @@ mainLoop: do
           if (Token == Com(iCom)) cycle mainLoop
         end do
         i1 = 3
-        i2 = len(Line)
+        i2 = len(Line,kind=iwp)
         select case (Token)
           case ('XX')
             if (Op4(1)) call error(993)
@@ -344,7 +344,7 @@ mainLoop: do
         Line = adjustl(Line)
         if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
-        do i=1,len(Line)
+        do i=1,len(Line,kind=iwp)
           if (Line(i:i) == '=') Line(i:i) = ' '
           if (Line(i:i) == char(9)) Line(i:i) = ' '
         end do
@@ -353,7 +353,7 @@ mainLoop: do
           if (Token == Com(iCom)) cycle mainLoop
         end do
         i1 = 4
-        i2 = len(Line)
+        i2 = len(Line,kind=iwp)
         select case (Token)
           case ('XXX')
             if (Op5(1)) call error(993)
@@ -467,7 +467,7 @@ mainLoop: do
         Line = adjustl(Line)
         if ((Line(1:1) == ' ') .or. (Line(1:1) == '*')) cycle
         call UpCase(Line)
-        do i=1,len(Line)
+        do i=1,len(Line,kind=iwp)
           if (Line(i:i) == '=') Line(i:i) = ' '
           if (Line(i:i) == char(9)) Line(i:i) = ' '
         end do
@@ -476,7 +476,7 @@ mainLoop: do
           if (Token == Com(iCom)) cycle mainLoop
         end do
         i1 = 3
-        i2 = len(Line)
+        i2 = len(Line,kind=iwp)
         select case (Token)
           case ('XX')
             if (Op6(1)) call error(993)
@@ -559,7 +559,7 @@ mainLoop: do
         if (.not. ((Line(1:1) == ' ') .or. (Line(1:1) == '*'))) exit
       end do
       i1 = 1
-      i2 = len(Line)
+      i2 = len(Line,kind=iwp)
       read(Line(i1:i2),*,iostat=ctrl) W
       if (ctrl /= 0) call error(991)
       ComStk(2,5,0,0) = .true.
@@ -588,12 +588,12 @@ mainLoop: do
           if (Token == Com(iCom)) cycle mainLoop
         end do
         i1 = 1
-        i2 = len(Line)
+        i2 = len(Line,kind=iwp)
         mLbl = mLbl+1
         if (mLbl > MxLbl) call error(994)
-        iSta = index(Line,"'")
+        iSta = index(Line,"'",kind=iwp)
         Line(i1:iSta) = ''
-        iEnd = index(Line,"'")
+        iEnd = index(Line,"'",kind=iwp)
         gLblN(mLbl) = Line(iSta+1:iEnd-1)
         Line(i1:iEnd) = ''
         read(Line(i1:i2),*,iostat=ctrl) C,W

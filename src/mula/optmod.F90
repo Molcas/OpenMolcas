@@ -106,14 +106,14 @@ subroutine PotFit(nterm,nvar,ndata,ipow,var,yin,coef,x,nOsc,energy,grad,Hess,D3,
   alphaStop(:) = -One
   do ivar=1,nvar
     trfcode = trfName(ivar)(1:32)
-    ifit = index(trfcode,'FIT')
+    ifit = index(trfcode,'FIT',kind=iwp)
     if (ifit > 0) then
       fit_alpha = .true.
       Inline = trfName(ivar)(1:32)
-      istart = index(Inline,'ALPHA=')
+      istart = index(Inline,'ALPHA=',kind=iwp)
       istart = istart+6
-      Inline = trfCode(istart:len(trfCode))
-      istop = len(Inline)
+      Inline = trfCode(istart:len(trfCode,kind=iwp))
+      istop = len(Inline,kind=iwp)
       read(Inline(1:istop),*) alphaStart(ivar),alphaStop(ivar)
       alphaRad(ivar) = (alphaStop(ivar)-alphaStart(ivar))*Half
       alpha0(ivar) = alphaStart(ivar)+alphaRad(ivar)
@@ -369,13 +369,13 @@ subroutine var_to_qvar(var,qvar,ref,qref,alpha,trfName,ndata,nvar)
 
   do ivar=1,nvar
     trfcode = trfName(ivar)(1:32)
-    ix = index(trfcode,'AS IT IS')
-    ia = index(trfcode,'-AVG')
-    ie = index(trfcode,'EXP')
-    ir = index(trfcode,'RAD')
-    id = index(trfcode,'DEG')
-    ic = index(trfcode,'COS')
-    is = index(trfcode,'SIN')
+    ix = index(trfcode,'AS IT IS',kind=iwp)
+    ia = index(trfcode,'-AVG',kind=iwp)
+    ie = index(trfcode,'EXP',kind=iwp)
+    ir = index(trfcode,'RAD',kind=iwp)
+    id = index(trfcode,'DEG',kind=iwp)
+    ic = index(trfcode,'COS',kind=iwp)
+    is = index(trfcode,'SIN',kind=iwp)
     angsc = One
     if (ir > 0) angsc = One
     if (id > 0) angsc = deg2rad
@@ -420,14 +420,14 @@ subroutine var_to_qvar(var,qvar,ref,qref,alpha,trfName,ndata,nvar)
   ! Transform coordinates.
   do ivar=1,nvar
     trfcode = trfName(ivar)(1:32)
-    ie = index(trfcode,'EXP')
-    ifit = index(trfcode,'FIT')
+    ie = index(trfcode,'EXP',kind=iwp)
+    ifit = index(trfcode,'FIT',kind=iwp)
     if ((ie > 0) .and. (ifit == 0)) then
       Inline = trfName(ivar)(1:32)
-      istart = index(Inline,'ALPHA=')
+      istart = index(Inline,'ALPHA=',kind=iwp)
       istart = istart+6
-      Inline = trfCode(istart:len(trfCode))
-      istop = index(Inline,' ')
+      Inline = trfCode(istart:len(trfCode,kind=iwp))
+      istop = index(Inline,' ',kind=iwp)
       istop = istop-1
       read(Inline(1:istop),*) alpha(ivar)
     end if
@@ -481,9 +481,9 @@ subroutine x_to_qvar(x,ref,qref,alpha,trfName,nDimX)
 
   do ivar=1,nDimX
     trfcode = trfName(ivar)(1:32)
-    ia = index(trfcode,'-AVG')
-    ic = index(trfcode,'COS')
-    is = index(trfcode,'SIN')
+    ia = index(trfcode,'-AVG',kind=iwp)
+    ic = index(trfcode,'COS',kind=iwp)
+    is = index(trfcode,'SIN',kind=iwp)
     if (ic > 0) then
       par(ivar) = cos(x(ivar))
     else if (is > 0) then
@@ -504,13 +504,13 @@ subroutine x_to_qvar(x,ref,qref,alpha,trfName,nDimX)
   ! Transform coordinates.
   do ivar=1,nDimX
     trfcode = trfName(ivar)(1:32)
-    ie = index(trfcode,'EXP')
+    ie = index(trfcode,'EXP',kind=iwp)
     if (ie > 0) then
       Inline = trfName(ivar)(1:32)
-      istart = index(Inline,'ALPHA=')
+      istart = index(Inline,'ALPHA=',kind=iwp)
       istart = istart+6
-      Inline = trfCode(istart:len(trfCode))
-      istop = index(Inline,' ')
+      Inline = trfCode(istart:len(trfCode,kind=iwp))
+      istop = index(Inline,' ',kind=iwp)
       istop = istop-1
       read(Inline(1:istop),*) alpha(ivar)
     end if
@@ -561,11 +561,11 @@ subroutine qvar_to_var(x,grad,Hess,D3,D4,ref,qref,trfName,alpha,nvar)
   x(:) = x(:)+qref(:)
   do ivar=1,nvar
     trfcode = trfName(ivar)(1:32)
-    ix = index(trfcode,'AS IT IS')
-    ia = index(trfcode,'-AVG')
-    ie = index(trfcode,'EXP')
-    ic = index(trfcode,'COS')
-    is = index(trfcode,'SIN')
+    ix = index(trfcode,'AS IT IS',kind=iwp)
+    ia = index(trfcode,'-AVG',kind=iwp)
+    ie = index(trfcode,'EXP',kind=iwp)
+    ic = index(trfcode,'COS',kind=iwp)
+    is = index(trfcode,'SIN',kind=iwp)
     if (ic > 0) then
       if (ia > 0) x(ivar) = x(ivar)-ref(ivar)
       q(ivar) = acos(-x(ivar))

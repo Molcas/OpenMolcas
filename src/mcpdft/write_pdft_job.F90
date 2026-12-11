@@ -95,7 +95,7 @@ subroutine save_energies(e_states)
     disk = 0
     call iDaFile(JOBIPH,2,adr19,15,disk)
     disk = adr19(6)
-    call DDaFile(jobiph,1,e_states,size(e_states),disk)
+    call DDaFile(jobiph,1,e_states,size(e_states,kind=iwp),disk)
 # ifdef _HDF5_
   end if
 # endif

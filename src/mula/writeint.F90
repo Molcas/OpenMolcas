@@ -231,8 +231,8 @@ if (WriteVibLevels) then
 end if
 
 ! Find start and end points for a given total quanta in mMat and nMat.
-m_plot_max = size(m_plot)
-n_plot_max = size(n_plot)
+m_plot_max = size(m_plot,kind=iwp)
+n_plot_max = size(n_plot,kind=iwp)
 max_mQuanta = maxval(m_plot)
 max_nQuanta = maxval(n_plot)
 maxQuanta = max(max_mQuanta,max_nQuanta)

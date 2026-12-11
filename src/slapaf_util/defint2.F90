@@ -64,7 +64,7 @@ rInt0_in_memory = .false.
 Start = lIter == 1
 iFlip(:) = Flip
 
-nTemp = len(Temp)
+nTemp = len(Temp,kind=iwp)
 write(Frmt,'(A,I3.3,A)') '(F',nTemp,'.0)'
 
 Lu_UDC = 91
@@ -119,7 +119,7 @@ do iLines=1,nLines
 
   ! Move the label of the internal coordinate
 
-  neq = index(Line,'=')
+  neq = index(Line,'=',kind=iwp)
   if (neq == 0) then
     call WarningMessage(2,'Error in DefInt2')
     write(u6,'(A)') ' Syntax error in line:'
@@ -143,9 +143,9 @@ do iLines=1,nLines
 
   mCntr = 0
   iType = 0
-  if (index(Temp,'CART') /= 0) then
+  if (index(Temp,'CART',kind=iwp) /= 0) then
     nCntr = 1
-    nGo = index(Temp,'CART')
+    nGo = index(Temp,'CART',kind=iwp)
     call NxtWrd(Temp,nGo,nGo2)
     nGo = nGo2+1
     call NxtWrd(Temp,nGo,nGo2)
@@ -171,75 +171,75 @@ do iLines=1,nLines
       write(u6,'(A,A)') 'Temp=',Temp
       call Quit_OnUserError()
     end if
-  else if (index(Temp,'BOND') /= 0) then
+  else if (index(Temp,'BOND',kind=iwp) /= 0) then
     nCntr = 2
-    nGo = index(Temp,'BOND')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'BOND',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'STRTCH'
     iType = 4
-  else if (index(Temp,'LANGLE(2)') /= 0) then
+  else if (index(Temp,'LANGLE(2)',kind=iwp) /= 0) then
     nCntr = 3
-    nGo = index(Temp,'LANGLE(2)')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'LANGLE(2)',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'LBEND2'
     iType = 5
-  else if (index(Temp,'LANGLE(1)') /= 0) then
+  else if (index(Temp,'LANGLE(1)',kind=iwp) /= 0) then
     nCntr = 3
-    nGo = index(Temp,'LANGLE(1)')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'LANGLE(1)',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'LBEND1'
     iType = 6
-  else if (index(Temp,'ANGL') /= 0) then
+  else if (index(Temp,'ANGL',kind=iwp) /= 0) then
     nCntr = 3
-    nGo = index(Temp,'ANGL')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'ANGL',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'BEND'
     iType = 7
-  else if (index(Temp,'DIHE') /= 0) then
+  else if (index(Temp,'DIHE',kind=iwp) /= 0) then
     nCntr = 4
-    nGo = index(Temp,'DIHE')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'DIHE',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'TRSN'
     ! AOM!! Remove flip for Torsions!!!
     iFlip(iBVct) = NoFlip
     iType = 8
-  else if (index(Temp,'OUTO') /= 0) then
+  else if (index(Temp,'OUTO',kind=iwp) /= 0) then
     nCntr = 4
-    nGo = index(Temp,'OUTO')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'OUTO',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'OUTOFP'
     iFlip(iBVct) = NoFlip
     iType = 9
-  else if (index(Temp,'EDIF') /= 0) then
+  else if (index(Temp,'EDIF',kind=iwp) /= 0) then
     nCntr = nAtom
-    nGo = index(Temp,'EDIF')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'EDIF',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'EDIFF'
     iFlip(iBVct) = NoFlip
     iType = 10
-  else if (index(Temp,'SPHE') /= 0) then
+  else if (index(Temp,'SPHE',kind=iwp) /= 0) then
     nCntr = nAtom
-    nGo = index(Temp,'SPHE')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'SPHE',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'SPHERE'
     iType = 11
-  else if (index(Temp,'NAC ') /= 0) then
+  else if (index(Temp,'NAC ',kind=iwp) /= 0) then
     nCntr = nAtom
-    nGo = index(Temp,'NAC ')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'NAC ',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'NAC'
     iType = 12
-  else if (index(Temp,'TRAN') /= 0) then
+  else if (index(Temp,'TRAN',kind=iwp) /= 0) then
     nCntr = nAtom
-    nGo = index(Temp,'TRAN')
-    nGo = nGo-1+index(Temp(nGo:nTemp),' ')
+    nGo = index(Temp,'TRAN',kind=iwp)
+    nGo = nGo-1+index(Temp(nGo:nTemp),' ',kind=iwp)
     Typ = 'TRANSV'
     iFlip(iBVct) = NoFlip
     iType = 13
-  else if (index(Temp,'DISS') /= 0) then
-    i1 = index(Line,'(')
-    i2 = index(Line,'+')
-    i3 = index(Line,')')
+  else if (index(Temp,'DISS',kind=iwp) /= 0) then
+    i1 = index(Line,'(',kind=iwp)
+    i2 = index(Line,'+',kind=iwp)
+    i3 = index(Line,')',kind=iwp)
     if ((i1 >= i2) .or. (i2 >= i3)) then
       call WarningMessage(2,'Error in DefInt2')
       write(u6,*)
@@ -344,18 +344,18 @@ do
   jEnd = iEnd
   if (Line(iEnd:iEnd) == '=') jEnd = iEnd-1
 
-  nPlus = index(Line,' + ')
-  nMinus = index(Line,' - ')
+  nPlus = index(Line,' + ',kind=iwp)
+  nMinus = index(Line,' - ',kind=iwp)
   !                                                                    *
   !*********************************************************************
   !                                                                    *
-  if ((nPlus == 0) .and. (nMinus == 0) .and. (index(Line,'&') == 0)) then
+  if ((nPlus == 0) .and. (nMinus == 0) .and. (index(Line,'&',kind=iwp) == 0)) then
     !                                                                  *
     !*******************************************************************
     !                                                                  *
     ! a single vector (this will only extend over one line)
 
-    if (index(Line,'&') /= 0) then
+    if (index(Line,'&',kind=iwp) /= 0) then
       call WarningMessage(2,'Error in DefInt2')
       write(u6,*) 'Single vector lines should not extend'
       write(u6,*) 'over more than one line!'
@@ -387,7 +387,7 @@ do
     end if
     Temp = Line(iFrst:iEnd)
 
-    if (index(Temp,'FIX') /= 0) then
+    if (index(Temp,'FIX',kind=iwp) /= 0) then
 
       ! Pick up values from the runfile. Written there on the first iteration.
 
@@ -415,8 +415,8 @@ do
       read(Temp,Frmt) rInt0(iBMtrx)
       Temp = Line
       call UpCase(Temp)
-      if (index(Temp,'ANGSTROM') /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)/Angstrom
-      if (index(Temp,'DEGREE') /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)*deg2rad
+      if (index(Temp,'ANGSTROM',kind=iwp) /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)/Angstrom
+      if (index(Temp,'DEGREE',kind=iwp) /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)*deg2rad
     end if
 
     ! AOM: trying to correct torsion...
@@ -486,12 +486,12 @@ do
         iFrst = iEnd+1
       end if
       Temp = Line(iFrst:nTemp)
-      nEq = index(Temp,'=')
-      nPlus = index(Temp,'+')
-      nMinus = index(Temp,'-')
+      nEq = index(Temp,'=',kind=iwp)
+      nPlus = index(Temp,'+',kind=iwp)
+      nMinus = index(Temp,'-',kind=iwp)
 
       if ((nEq /= 0) .and. ((nEq < nMinus) .eqv. (nMinus > 0)) .and. ((nEq < nPlus) .eqv. (nPlus > 0))) then
-        if (index(Line,'&') /= 0) then
+        if (index(Line,'&',kind=iwp) /= 0) then
           call WarningMessage(2,'Error in DefInt2')
           write(u6,*) 'This line should not be extended'
           write(u6,'(A)') Line
@@ -501,7 +501,7 @@ do
         call NxtWrd(Line,iFrst,iEnd)
         Temp = Line(iFrst:iEnd)
 
-        if (index(Temp,'FIX') /= 0) then
+        if (index(Temp,'FIX',kind=iwp) /= 0) then
 
           ! Pick up values from the runfile. Written there on the first iteration.
 
@@ -528,8 +528,8 @@ do
           read(Temp,Frmt) rInt0(iBMtrx)
           Temp = Line
           call UpCase(Temp)
-          if (index(Temp,'ANGSTROM') /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)/Angstrom
-          if (index(Temp,'DEGREE') /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)*deg2rad
+          if (index(Temp,'ANGSTROM',kind=iwp) /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)/Angstrom
+          if (index(Temp,'DEGREE',kind=iwp) /= 0) rInt0(iBMtrx) = rInt0(iBMtrx)*deg2rad
         end if
         exit
       end if
@@ -548,7 +548,7 @@ do
 
       ! Here if all statements processed of this line
 
-      if (index(Line,'&') == 0) exit
+      if (index(Line,'&',kind=iwp) == 0) exit
       jLines = jLines+1
       if (jLines > nLines) then
         call WarningMessage(2,'Error in DefInt2')

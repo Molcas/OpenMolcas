@@ -138,7 +138,7 @@ do iSP=1,nnShl
   end if
 end do
 #ifdef _DEBUGPRINT_
-if (nSP /= size(XCVLSP)) call Cho_Quit('SP counting error [1] in '//SecNam,103)
+if (nSP /= size(XCVLSP,kind=iwp)) call Cho_Quit('SP counting error [1] in '//SecNam,103)
 nTot = sum(NVT(1:nSym))
 nTot2 = 0
 do i=1,nSP
@@ -211,7 +211,7 @@ end do
 
 ! Distribute shell pairs across nodes according to dimension
 ! (helps load balance the linear algebra part below)
-call Cho_XCV_Distrib_SP(XCVTMP,size(XCVTMP),iCountSP)
+call Cho_XCV_Distrib_SP(XCVTMP,size(XCVTMP,kind=iwp),iCountSP)
 
 ! Allocate batch dimension array
 call mma_allocate(XCVnBt,max(iCountSP,1),Label='XCVnBt')
@@ -279,7 +279,7 @@ do while (iSP_1 <= iCountSP)
   ! Calculate integrals (uv|J) for uv in shell pair batch and
   ! for all J (shell pairs that give rise to vectors are
   ! listed in ListSP).
-  call Cho_XCV_GetInt(irc,XCVTMP(iSP_1),nSP_this_batch,XCVLSP,size(XCVLSP),NVT,l_NVT,XCVInt,size(XCVInt))
+  call Cho_XCV_GetInt(irc,XCVTMP(iSP_1),nSP_this_batch,XCVLSP,size(XCVLSP,kind=iwp),NVT,l_NVT,XCVInt,size(XCVInt,kind=iwp))
   if (irc /= 0) then
     write(LuPri,'(A,A,I8)') SecNam,': Cho_XCV_GetInt returned code',irc
     call Cho_Quit(SecNam//': Error in Cho_XCV_GetInt',104)

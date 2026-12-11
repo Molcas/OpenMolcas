@@ -282,7 +282,7 @@ do iCnttp=1,nCnttp             ! loop over unique basis sets
 
       do l=0,dbsc(iCnttp)%nVal-1
         ishell = dbsc(iCnttp)%iVal+l
-        if (Shells(iShell)%nBasis > size(cNumber)) then
+        if (Shells(iShell)%nBasis > size(cNumber,kind=iwp)) then
           write(u6,*) 'Interf: too many contracted functions!'
           write(u6,*) 'nBasis(iShell)=',Shells(iShell)%nBasis
           call Abend()

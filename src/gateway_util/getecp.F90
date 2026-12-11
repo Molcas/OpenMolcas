@@ -55,12 +55,12 @@ character(len=180), external :: Get_Ln
 
 Line = Get_Ln(lUnit)
 
-if (index(Line,'PP') /= 0) then
+if (index(Line,'PP',kind=iwp) /= 0) then
 
   dbsc(nCnttp)%iPP = iShll+1
 
   !write(u6,*) 'Line=',Line
-  if (index(Line,'PPSO') /= 0) then
+  if (index(Line,'PPSO',kind=iwp) /= 0) then
     call Get_i(4,mPP,2)
   else
     call Get_i(4,mPP,1)
@@ -73,7 +73,7 @@ if (index(Line,'PP') /= 0) then
   do iPP=0,mPP(1)
     iShll = iShll+1
     !write(u6,*) 'iPP,dbsc(nCnttp)%nPP=',iPP,dbsc(nCnttp)%nPP
-    if (iShll > size(Shells)) call Extend_Shells()
+    if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
 
     ! Pick up the number of terms in the shell
     Line = Get_Ln(lUnit)
@@ -105,7 +105,7 @@ if (index(Line,'PP') /= 0) then
   do iPP=1,mPP(2)
     iShll = iShll+1
     !write(u6,*) 'iPP,dbsc(nCnttp)%nPP=',iPP,dbsc(nCnttp)%nPP
-    if (iShll > size(Shells)) call Extend_Shells()
+    if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
 
     ! Pick up the number of terms in the shell
     Line = Get_Ln(lUnit)
@@ -145,7 +145,7 @@ end if
 ! M1 section
 
 !write(u6,*) ' Reading M1'
-if (index(Line,'M1') == 0) then
+if (index(Line,'M1',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword M1 expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -165,7 +165,7 @@ end if
 
 !write(u6,*) ' Reading M2'
 Line = Get_Ln(lUnit)
-if (index(Line,'M2') == 0) then
+if (index(Line,'M2',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword M2 expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -185,7 +185,7 @@ end if
 
 !write(u6,*) ' Reading Core-repulsion'
 Line = Get_Ln(lUnit)
-if (index(Line,'COREREP') == 0) then
+if (index(Line,'COREREP',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword COREREP expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -198,7 +198,7 @@ call Get_F1(1,dbsc(nCnttp)%CrRep)
 
 !write(u6,*) ' Reading projection operator'
 Line = Get_Ln(lUnit)
-if (index(Line,'PROJOP') == 0) then
+if (index(Line,'PROJOP',kind=iwp) == 0) then
   call WarningMessage(2,'ERROR: Keyword PROJOP expected, offending line : '//Line)
   call Quit_OnUserError()
 end if
@@ -214,7 +214,7 @@ do iAng=0,nProj
   !write(u6,*) ' iAng=',iAng
   n_Elec = 2*(2*iAng+1)
   iShll = iShll+1
-  if (iShll > size(Shells)) call Extend_Shells()
+  if (iShll > size(Shells,kind=iwp)) call Extend_Shells()
   Line = Get_Ln(lUnit)
   call Get_I1(1,nPrim)
   call Get_i1(2,nCntrc)

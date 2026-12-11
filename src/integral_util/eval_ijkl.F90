@@ -119,7 +119,7 @@ if (.not. allocated(Sew_Scr)) then
   call mma_allocate(Sew_Scr,MemMax,Label='Sew_Scr')
 else
   !write(u6,*) 'Eval_ints: Memory already allocated'
-  MemMax = size(Sew_Scr)
+  MemMax = size(Sew_Scr,kind=iwp)
 end if
 !write(u6,*) 'Eval_ints: MemMax=',MemMax
 
@@ -225,9 +225,9 @@ do iBasAO=1,iBasi,iBsInc
         nijkl = iBasn*jBasn*kBasn*lBasn
         if (Do_BP_Integrals) then
           if (nIrrep == 1) then
-            call PGet0(nijkl,PAO,nAO,Scr,size(Scr),nQuad,PMax,iSD4)
+            call PGet0(nijkl,PAO,nAO,Scr,size(Scr,kind=iwp),nQuad,PMax,iSD4)
           else
-            call PGet0(nijkl,PSO,nSO,Scr,size(Scr),nQuad,PMax,iSD4)
+            call PGet0(nijkl,PSO,nSO,Scr,size(Scr,kind=iwp),nQuad,PMax,iSD4)
           end if
         end if
 
@@ -237,7 +237,7 @@ do iBasAO=1,iBasi,iBsInc
         ! Compute SO/AO-integrals
 
         ! *nComp is a fix for BP integrals
-        call Do_TwoEl(Coor,NoInts,SOInt,nijkl*nComp,nSO,AOInt,size(AOInt),iSD4)
+        call Do_TwoEl(Coor,NoInts,SOInt,nijkl*nComp,nSO,AOInt,size(AOInt,kind=iwp),iSD4)
 
 #       ifdef _DEBUGBREIT_
         if (nOrdOp /= 0) then

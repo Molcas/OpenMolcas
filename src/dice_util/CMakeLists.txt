@@ -9,19 +9,11 @@
 # LICENSE or in <http://www.gnu.org/licenses/>.                        *
 #***********************************************************************
 
-# Module Dice_Interface: the real routines when DICE is enabled, stand-ins that
-# stop with a message otherwise (same module name), so that callers never
-# need the preprocessor to know whether it is available
-
-if (DICE)
-  set (iface dice_interface.F90)
-else ()
-  set (iface dice_stubs.F90)
-endif ()
 set (sources
-     ${iface}
      dice_data.F90
+     dice_interface.F90
      dice_solver.F90
+     dice_stubs.F90
 )
 
 # Source files defining modules that should be available to other *_util directories

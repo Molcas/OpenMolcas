@@ -15,8 +15,13 @@
 !> two-particle, spin and transition densities).
 module SGUGA_Densities
 
+use Index_Functions, only: iTri, nTri_Elem
+use sguga, only: CIStruct, CSF_Det_Expand, EXStruct, SG_CSF_StepVec, sg_epq_psi, SG_New_Tag, SGStruct
+use Symmetry_Info, only: Mul
 use BLAS_wrappers, only: dgemm_, dsyrk_
-use Definitions, only: wp, iwp
+use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
+use Constants, only: Zero, One, Two, Half
+use Definitions, only: wp, iwp, u6
 
 implicit none
 private
@@ -31,13 +36,6 @@ contains
 
 subroutine sg_one_pdm(SGS,CIS,EXS,CI,lCI,ISYCI,D1MAT,lD1MAT)
 
-  use Index_Functions, only: iTri
-  use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
@@ -83,27 +81,17 @@ end subroutine sg_one_pdm
 !> delta_pq D_rr = (E_qr Psi).(E_pr Psi) + ... is used, which is.
 subroutine sg_spin_pdm(SGS,CIS,EXS,CI,lCI,ISYCI,D1MAT,SDMAT,lD1MAT)
 
-  use Index_Functions, only: iTri
-  use Symmetry_Info, only: Mul
-  use sguga, only: CIStruct, EXStruct, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp), intent(in) :: lCI, ISYCI, lD1MAT
   real(kind=wp), intent(in) :: CI(lCI), D1MAT(lD1MAT)
   real(kind=wp), intent(out) :: SDMAT(lD1MAT)
-  integer(kind=iwp) :: nL, p, q, r, iSymO, iSymA, m, nA, nC, jq, ip, nq, np, i, j, MaxMem
-  real(kind=wp) :: S, X, Fact
+  integer(kind=iwp) :: i, ip, iSymA, iSymO, j, jq, m, MaxMem, nA, nC, nL, np, nq, p, q, r, tCI
+  real(kind=wp) :: Fact, S, X
   integer(kind=iwp), allocatable :: Lv(:)
   real(kind=wp), allocatable :: G(:)
-  real(kind=wp), pointer :: AQ(:,:), BQ(:,:), AP(:,:), BP(:,:)
-
-  integer(kind=iwp) :: tCI
+  real(kind=wp), pointer :: AP(:,:), AQ(:,:), BP(:,:), BQ(:,:)
   tCI = SG_New_Tag()
   SDMAT(:) = Zero
   if (SGS%iSpin == 1) return
@@ -194,11 +182,6 @@ end subroutine sg_spin_pdm
 !> (for sg_spin_pdm).
 subroutine SD_Fill(SGS,CIS,EXS,r,Lv,n,ISYCI,CI,nA,A,B,tCI)
 
-  use sguga, only: CIStruct, EXStruct, sg_epq_psi, SGStruct
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
@@ -231,13 +214,6 @@ end subroutine SD_Fill
 !> (E_qr Bra).(E_pr Ket) + T_pq - delta_pq T_rr.
 subroutine sg_trans_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,T1DM,T1SDM,Spin)
 
-  use Symmetry_Info, only: Mul
-  use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-  use Constants, only: Zero, One, Two, Half
-  use Definitions, only: wp, iwp
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
@@ -351,28 +327,20 @@ end subroutine sg_trans_pdm
 !> Not for GAS graphs (the products are not exact there).
 subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,n2,Rho2)
 
-  use Index_functions, only: iTri
-  use Symmetry_Info, only: Mul
-  use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp, u6
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp), intent(in) :: nBra, BraSym, nKet, KetSym, nL, n2
   real(kind=wp), intent(in) :: Bra(nBra), Ket(nKet)
   real(kind=wp), intent(out) :: Rho1(nL,nL), Rho2(n2)
-  integer(kind=iwp) :: nL2, OpSym, iS, iT, KSym, nK, nX, nY, nC, MaxMem, iX0, iY0, cX, cY, ip, iq, i, j, k, l, ij, kl, tB, tK, &
-                       MidSym
+  integer(kind=iwp) :: cX, cY, i, ij, ip, iq, iS, iT, iX0, iY0, j, k, kl, KSym, l, MaxMem, MidSym, nC, nK, nL2, nX, nY, OpSym, tB, &
+                       tK
   integer(kind=iwp), allocatable :: PX(:), PY(:)
-  real(kind=wp), allocatable :: M(:,:), X(:,:), Y(:,:), G(:,:), Sgm(:)
+  real(kind=wp), allocatable :: G(:,:), M(:,:), Sgm(:), X(:,:), Y(:,:)
 
   nL2 = nL*nL
-  if (n2 /= nL2*(nL2+1)/2) then
-    write(u6,*) 'sg_trans_two_pdm: wrong size of Rho2',n2,nL2*(nL2+1)/2
+  if (n2 /= nTri_Elem(nL2)) then
+    write(u6,*) 'sg_trans_two_pdm: wrong size of Rho2',n2,nTri_Elem(nL2)
     call Abend()
   end if
   if ((nBra < CIS%nCSF(BraSym)) .or. (nKet < CIS%nCSF(KetSym))) then
@@ -426,7 +394,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
     if ((nX == 0) .or. (nY == 0)) cycle
     ! chunks: X and Y of nC columns each in at most half of the memory
     call mma_maxDBLE(MaxMem)
-    nC = int(0.5_wp*real(MaxMem,kind=wp)/real(2*nK+nL2,kind=wp),kind=iwp)
+    nC = int(Half*real(MaxMem,kind=wp)/real(2*nK+nL2,kind=wp),kind=iwp)
     nC = max(1,min(nC,max(nX,nY)))
     call mma_allocate(X,nK,min(nC,nX),Label='TT_X')
     call mma_allocate(Y,nK,min(nC,nY),Label='TT_Y')
@@ -449,7 +417,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
           Y(:,iq) = Zero
           call SG_Epq_Psi(SGS,CIS,EXS,k,l,One,KetSym,Ket,Y(:,iq),CI_Tag=tK)
         end do
-        call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1))
+        call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1,kind=iwp))
         do iq=1,cY
           do ip=1,cX
             M(PX(iX0+ip),PY(iY0+iq)) = G(ip,iq)
@@ -492,24 +460,17 @@ end subroutine sg_trans_two_pdm
 !> (dense determinant tables).
 subroutine SG_Check_Trans_Two_PDM(SGS,CIS,EXS,nFail)
 
-  use Index_functions, only: iTri
-  use sguga, only: CIStruct, CSF_Det_Expand, EXStruct, SG_CSF_StepVec, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One
-  use Definitions, only: wp, iwp, u6
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp), intent(out) :: nFail
-  integer(kind=iwp), parameter :: MxLev = 10, MxCSF = 2000
-  real(kind=wp), parameter :: Tol = 1.0e-11_wp
-  integer(kind=iwp) :: nL, nL2, n2, nS, BraSym, KetSym, nB, nK, nTest, i, j, k, l, ij, kl, ia, ib, a, b, sj, sl, s1, &
-                       nSgn, nDim, a1, b1, n1, a2, b2, n2s, a3, b3, n3
-  integer(kind=iwp), allocatable :: Step(:), DA(:), DB(:)
-  real(kind=wp), allocatable :: Bra(:), Ket(:), Rho1(:,:), Rho2(:), R1(:,:), R2(:,:), CB(:,:), CK(:,:), DC(:)
+  integer(kind=iwp) :: a, a1, a2, a3, b, b1, b2, b3, BraSym, i, ia, ib, ij, j, k, KetSym, kl, l, n1, n2, n2s, n3, nB, nDim, nK, &
+                       nL, nL2, nS, nSgn, nTest, s1, sj, sl
   real(kind=wp) :: d1, d2, dMax1, dMax2
+  integer(kind=iwp), allocatable :: DA(:), DB(:), Step(:)
+  real(kind=wp), allocatable :: Bra(:), CB(:,:), CK(:,:), DC(:), Ket(:), R1(:,:), R2(:,:), Rho1(:,:), Rho2(:)
+  integer(kind=iwp), parameter :: MxCSF = 2000, MxLev = 10
+  real(kind=wp), parameter :: Tol = 1.0e-11_wp
 
   nFail = 0
   nL = SGS%nLev
@@ -519,7 +480,7 @@ subroutine SG_Check_Trans_Two_PDM(SGS,CIS,EXS,nFail)
     return
   end if
   nL2 = nL*nL
-  n2 = nL2*(nL2+1)/2
+  n2 = nTri_Elem(nL2)
   nDim = 2**nL
   call mma_allocate(Step,nL,Label='TC_Step')
   call mma_allocate(Rho1,nL,nL,Label='TC_Rho1')
@@ -616,7 +577,7 @@ subroutine SG_Check_Trans_Two_PDM(SGS,CIS,EXS,nFail)
           if (d2 > Tol) then
             nFail = nFail+1
             if (nFail <= 20) write(u6,'(A,4I4,2ES20.12)') ' sg_trans_two_pdm mismatch: BraSym,KetSym,ij,kl, value, reference =', &
-              BraSym,KetSym,ij,kl,Rho2(iTri(ij,kl)),R2(ij,kl)
+                                                          BraSym,KetSym,ij,kl,Rho2(iTri(ij,kl)),R2(ij,kl)
           end if
         end do
       end do
@@ -639,7 +600,7 @@ subroutine SG_Check_Trans_Two_PDM(SGS,CIS,EXS,nFail)
   call mma_deallocate(CB)
   call mma_deallocate(CK)
 
-contains
+  contains
 
   ! the coefficients of the determinants (alpha string, beta string) of
   ! the vector V of symmetry iSym
@@ -665,9 +626,9 @@ contains
   ! operators left of it are those of the levels above p and, for alpha,
   ! the beta of level p (canonical order of CSF_Det_Expand)
   function Apply(p,s,Create) result(Ok)
+    logical(kind=iwp) :: Ok
     integer(kind=iwp), intent(in) :: p, s
     logical(kind=iwp), intent(in) :: Create
-    logical(kind=iwp) :: Ok
     logical(kind=iwp) :: Occ
     if (s == 1) then
       Occ = btest(a,p-1)
@@ -695,8 +656,8 @@ contains
   end function Apply
 
   function Sgn_Of(n) result(f)
-    integer(kind=iwp), intent(in) :: n
     real(kind=wp) :: f
+    integer(kind=iwp), intent(in) :: n
     f = One
     if (mod(n,2) == 1) f = -One
   end function Sgn_Of
@@ -711,27 +672,18 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
   ! once (C = [A B]) and all their overlaps from one DSYRK, S = C^T C (upper
   ! triangle), instead of E_lk|Psi> again for every pair ij. Falls back to
   ! sg_two_pdm_direct if the vectors of a block do not fit in memory.
-  use Index_functions, only: iTri
-  use Symmetry_Info, only: Mul
-  use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate, mma_maxDBLE
-  use Constants, only: Zero, One, Half
-  use Definitions, only: wp, iwp
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
   integer(kind=iwp), intent(in) :: nCSFs, PsiSym, nP
   real(kind=wp), intent(in) :: Psi(nCSFs)
   real(kind=wp), intent(inout) :: P(nP), PA(nP)
-  integer(kind=iwp) :: nL, ijSym, iOrb, jOrb, kOrb, lOrb, lOrb_Min, mCSFs, nPr, ip, iq, ijOrb, klOrb, klijOrb, ikljOrb, &
-                       MaxMem, MaxNeed
-  integer(kind=iwp), allocatable :: PI(:), PJ(:), Loc(:,:)
+  integer(kind=iwp) :: ijOrb, ijSym, ikljOrb, iOrb, ip, iq, jOrb, klijOrb, klOrb, kOrb, lOrb, lOrb_Min, MaxMem, MaxNeed, mCSFs, &
+                       nL, nPr, tCI
   real(kind=wp) :: D_ij, P_klij
+  integer(kind=iwp), allocatable :: Loc(:,:), PI(:), PJ(:)
   real(kind=wp), allocatable :: S(:,:)
   real(kind=wp), pointer :: A(:,:), B(:,:), C(:,:)
-
-  integer(kind=iwp) :: tCI
   tCI = SG_New_Tag()
   nL = SGS%nLev
   ! memory: the vectors of the largest block
@@ -754,8 +706,8 @@ subroutine sg_two_pdm(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
 
   P(:) = Zero
   PA(:) = Zero
-  call mma_allocate(PI,max(1,nL*(nL+1)/2),Label='PI')
-  call mma_allocate(PJ,max(1,nL*(nL+1)/2),Label='PJ')
+  call mma_allocate(PI,max(1,nTri_Elem(nL)),Label='PI')
+  call mma_allocate(PJ,max(1,nTri_Elem(nL)),Label='PJ')
   call mma_allocate(Loc,nL,nL,Label='Loc')
   do ijSym=1,SGS%nSym
     nPr = 0
@@ -845,14 +797,6 @@ end subroutine sg_two_pdm
 
 subroutine sg_two_pdm_direct(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
 
-  use Index_functions, only: iTri
-  use Symmetry_Info, only: Mul
-  use sguga, only: CIStruct, EXStruct, sg_epq_psi, SG_New_Tag, SGStruct
-  use stdalloc, only: mma_allocate, mma_deallocate
-  use Constants, only: Zero, One, Half
-  use Definitions, only: wp, iwp
-
-  implicit none
   type(SGStruct), intent(in) :: SGS
   type(CIStruct), intent(in) :: CIS
   type(EXStruct), intent(inout) :: EXS
@@ -860,13 +804,11 @@ subroutine sg_two_pdm_direct(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
   real(kind=wp), intent(in) :: Psi(nCSFs)
   real(kind=wp), intent(inout) :: P(nP), PA(nP)
   integer(kind=iwp) :: ijOrb, ijSym, ikljOrb, ikOrb, iOrb, iSym, jOrb, jSym, klijOrb, klOrb, klSym, kOrb, kSym, ljOrb, lOrb, &
-                       lOrb_Min, lSym, MaxDim, mCSFs
+                       lOrb_Min, lSym, MaxDim, mCSFs, tCI
   real(kind=wp) :: D_ij, P_klij
+  real(kind=wp), allocatable, target :: Eij_Psi_X(:), Eji_Psi_X(:), Elk_Psi_X(:)
   real(kind=wp), pointer :: Eij_Psi(:), Eji_Psi(:), Elk_Psi(:)
-  real(kind=wp), allocatable, target :: Eij_Psi_X(:), Elk_Psi_X(:), Eji_Psi_X(:)
   real(kind=wp), parameter :: CPQ = One
-
-  integer(kind=iwp) :: tCI
   tCI = SG_New_Tag()
   MaxDim = maxval(CIS%nCSF(:))
   call mma_allocate(Eij_Psi_X,MaxDim,Label='Eij_Psi_X')
@@ -974,14 +916,13 @@ subroutine sg_two_pdm_direct(SGS,CIS,EXS,Psi,nCSFs,PsiSym,P,PA,nP)
   call mma_deallocate(Eij_Psi_X)
   call mma_deallocate(Eji_Psi_X)
 
-  P = Half*P
-  PA = Half*PA
+  P(:) = Half*P(:)
+  PA(:) = Half*PA(:)
 
 end subroutine sg_two_pdm_direct
 
 !> Free the work arrays kept between the calls.
 subroutine SG_Densities_Free()
-  use stdalloc, only: mma_deallocate
   call mma_deallocate(Wrk_D1,safe='*')
   call mma_deallocate(Wrk_D2,safe='*')
 end subroutine SG_Densities_Free
@@ -989,7 +930,6 @@ end subroutine SG_Densities_Free
 !> Keep the work arrays for the next call only if they hold at most a quarter
 !> of the memory (held + free); otherwise free them.
 subroutine Wrk_Trim()
-  use stdalloc, only: mma_maxDBLE
   integer(kind=iwp) :: nFree, nHeld
   call mma_maxDBLE(nFree)
   nHeld = Wrk_Held()
@@ -998,12 +938,11 @@ end subroutine Wrk_Trim
 
 !> Wrk has at least n elements (grown if needed, contents not kept).
 subroutine Get_Wrk(Wrk,n,Label)
-  use stdalloc, only: mma_allocate, mma_deallocate
   real(kind=wp), allocatable, intent(inout) :: Wrk(:)
   integer(kind=iwp), intent(in) :: n
   character(len=*), intent(in) :: Label
   if (allocated(Wrk)) then
-    if (size(Wrk) >= n) return
+    if (size(Wrk,kind=iwp) >= n) return
     call mma_deallocate(Wrk)
   end if
   call mma_allocate(Wrk,max(1,n),Label=Label)
@@ -1013,8 +952,8 @@ end subroutine Get_Wrk
 function Wrk_Held() result(n)
   integer(kind=iwp) :: n
   n = 0
-  if (allocated(Wrk_D1)) n = n+size(Wrk_D1)
-  if (allocated(Wrk_D2)) n = n+size(Wrk_D2)
+  if (allocated(Wrk_D1)) n = n+size(Wrk_D1,kind=iwp)
+  if (allocated(Wrk_D2)) n = n+size(Wrk_D2,kind=iwp)
 end function Wrk_Held
 
 end module SGUGA_Densities

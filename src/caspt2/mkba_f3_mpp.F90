@@ -71,7 +71,8 @@ call MMA_ALLOCATE(IBUF,NPROCS,Label='IBUF')
 ! find out how much memory is left for buffering (4 equally sized
 ! buffers for sending and receiving values and indices)
 call mma_MaxDBLE(MAXMEM)
-iscal = (storage_size(SENDVAL)+2*storage_size(SENDIDX)+storage_size(RECVVAL)+2*storage_size(RECVIDX))/storage_size(1.0_wp)
+iscal = (storage_size(SENDVAL,kind=iwp)+2*storage_size(SENDIDX,kind=iwp)+storage_size(RECVVAL,kind=iwp)+ &
+         2*storage_size(RECVIDX,kind=iwp))/storage_size(1.0_wp,kind=iwp)
 MAXBUF = min(nint(0.95_wp*MAXMEM,kind=iwp)/iscal,2000000000/8)
 
 ! Loop over blocks NG3B of NG3, so that 12*NG3B < MAXBUF/NPROCS.

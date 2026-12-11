@@ -441,7 +441,7 @@ do
       ! End of input
       exit
     case default
-      iChrct = len(KWord)
+      iChrct = len(KWord,kind=iwp)
       Last = iCLast(KWord,iChrct)
       write(u6,'(1X,A,A)') KWord(1:Last),' is not a keyword!'
       call WarningMessage(2,'InpRct: Error in keyword.')

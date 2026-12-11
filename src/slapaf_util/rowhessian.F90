@@ -49,7 +49,7 @@ call RecPrt('Gradient  dqInt:','(10F9.6)',dqInt,nInter,nIter)
 
 ! Evaluate the Hessian
 
-do iRowH=1,size(mRowH)
+do iRowH=1,size(mRowH,kind=iwp)
   iInter = mRowH(iRowH)
   if (iInter > nIter) then
     write(u6,*) 'RowHessian: iIter>nIter'

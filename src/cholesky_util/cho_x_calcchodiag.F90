@@ -117,7 +117,7 @@ do jSym=1,nSym
       JVEC = nVec*(iBatch-1)+iVrs
       IVEC2 = JVEC-1+JNUM
 
-      call CHO_VECRD(Lrs,size(Lrs),JVEC,IVEC2,JSYM,NUMV,IREDC,MUSED)
+      call CHO_VECRD(Lrs,size(Lrs,kind=iwp),JVEC,IVEC2,JSYM,NUMV,IREDC,MUSED)
 
       if ((NUMV <= 0) .or. (NUMV /= JNUM)) then
         call mma_deallocate(Lrs)

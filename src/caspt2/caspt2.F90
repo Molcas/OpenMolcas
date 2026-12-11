@@ -174,6 +174,8 @@ end if
 ! For (X)Multi-State, a long loop over root states.
 ! The states are ordered by group, with each group containing a number
 ! of group states for which GRPINI is called.
+! With ONLY one state is computed; the energies of the others are stored as zero (Store_Energies), not left undefined
+ENERGY(1:NSTATE) = Zero
 JSTATE_OFF = 0
 STATELOOP: do IGROUP=1,NGROUP
 
@@ -316,7 +318,8 @@ STATELOOP: do IGROUP=1,NGROUP
         write(u6,*) '   use PROP keyword to activate)'
       end if
     end if
-    ! End of direct case H for a gradient (DENS done); a no-op otherwise
+    ! End of direct case H after the properties (PROP); after a gradient, where DENS freed case H already, only the
+    ! CASPT2_HDIRECT report; a no-op otherwise
     call Schur_DirectH_End()
     !! Save many quantities needed for gradient calculations
     if (nStpGrd == 2) call SavGradParams(1,IDSAVGRD)

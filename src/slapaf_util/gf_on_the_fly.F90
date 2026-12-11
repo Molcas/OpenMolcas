@@ -28,8 +28,8 @@ integer(kind=iwp), external :: IsFreeUnit
 !***********************************************************************
 !                                                                      *
 
-nX = 3*size(Coor,2)
-nAtom = size(Coor,2)
+nX = 3*size(Coor,2,kind=iwp)
+nAtom = size(Coor,2,kind=iwp)
 nInter = nDimBC-mTROld
 mTR = mTROld
 nDoF = nDimBC

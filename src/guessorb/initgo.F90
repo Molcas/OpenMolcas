@@ -49,7 +49,7 @@ integer(kind=iwp), external :: iPrintLevel
 !----------------------------------------------------------------------*
 ! Setup                                                                *
 !----------------------------------------------------------------------*
-lenName = len(AtName)
+lenName = len(AtName,kind=iwp)
 !----------------------------------------------------------------------*
 ! Set default for MO printing.                                         *
 !----------------------------------------------------------------------*
@@ -109,7 +109,7 @@ write(u6,'(a,8i5)') 'initgo: nBasTot',nBasTot
 call get_iscalar('Unique Atoms',nNuc)
 if (nNuc > MxAtom) call SysAbendMsg('initgo','Fatal:','Too many atoms, increase MxAtom')
 call get_carray('Unique Atom Names',AtName,lenName*nNuc)
-call get_carray('Unique Basis Names',Label,len(Label)*nBasTot)
+call get_carray('Unique Basis Names',Label,len(Label,kind=iwp)*nBasTot)
 #ifdef _DEBUGPRINT_
 write(u6,'(a,8i5)') 'initgo: nNuc',nNuc
 write(u6,'(a,8i5)') 'initgo: nBasTot',nBasTot

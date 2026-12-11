@@ -74,21 +74,21 @@ end if
 call ResetErrorLine()
 call UpCase(BSLBl)
 
-iLast1 = len_trim(BasDir)
+iLast1 = len_trim(BasDir,kind=iwp)
 BasLoc = BasDir
 if (ExtBasDir /= '') then
   Hit = .true.
   call Decode(BSLBl(1:80),bType,2,Hit)
 end if
 call find_basis_set(BasLoc,ExtBasDir,bType)
-iLast_JR = len_trim(BasLoc)
-if (index(BasDir,'c_Basis') /= 0) then
+iLast_JR = len_trim(BasLoc,kind=iwp)
+if (index(BasDir,'c_Basis',kind=iwp) /= 0) then
   BasLoc(iLast_JR+1:iLast_JR+8) = '/c_Basis'
   iLast_JR = iLast_JR+8
-else if (index(BasDir,'j_Basis') /= 0) then
+else if (index(BasDir,'j_Basis',kind=iwp) /= 0) then
   BasLoc(iLast_JR+1:iLast_JR+8) = '/j_Basis'
   iLast_JR = iLast_JR+8
-else if (index(BasDir,'jk_Basis') /= 0) then
+else if (index(BasDir,'jk_Basis',kind=iwp) /= 0) then
   BasLoc(iLast_JR+1:iLast_JR+9) = '/jk_Basis'
   iLast_JR = iLast_JR+9
 end if
@@ -135,7 +135,7 @@ end if
 
 j = 0
 do i=1,10
-  j = j+index(BsLbl(j+1:80),'.')
+  j = j+index(BsLbl(j+1:80),'.',kind=iwp)
   if (j == 0) exit
 end do
 if (j > 0) BsLbl = BsLbl(1:j)
@@ -146,8 +146,8 @@ TmpString = bType
 call Upcase(TmpString)
 BasDir = adjustl(BasDir)
 TmpString = adjustl(TmpString)
-iLast1 = len_trim(BasDir)
-iLast2 = len_trim(TmpString)
+iLast1 = len_trim(BasDir,kind=iwp)
+iLast2 = len_trim(TmpString,kind=iwp)
 if (IfTest) then
   write(u6,'(I3,A)') iLast1,BasDir
   write(u6,'(I3,A)') iLast2,TmpString
@@ -155,12 +155,12 @@ end if
 Filename = BasLoc(1:iLast_JR)//'/'//TmpString(1:iLast2)
 TmpString = Author
 call Upcase(TmpString)
-iLast4 = len_trim(Filename)
-iLast2 = len_trim(TmpString)
+iLast4 = len_trim(Filename,kind=iwp)
+iLast2 = len_trim(TmpString,kind=iwp)
 TmpString = Filename(1:iLast4)//'.'//TmpString(1:iLast2)
 call f_Inquire(TmpString,Exists)
 if (Exists) Filename = TmpString
-iLast3 = len_trim(Filename)
+iLast3 = len_trim(Filename,kind=iwp)
 if (IfTest) write(u6,'(A,A)') 'Filename=',Filename
 call f_Inquire(Filename,Exists)
 if (.not. Exists) then
@@ -168,7 +168,7 @@ if (.not. Exists) then
   call TransTbl(Filename)
   call f_Inquire(Filename,Exists)
   if (.not. Exists) then
-    iLast3 = len_trim(Filename)
+    iLast3 = len_trim(Filename,kind=iwp)
     call WarningMessage(2,'Basis set file '//Filename(1:iLast3)//' does not exist!;;(1) For a valence basis set: check the '// &
                         'spelling of the basis set label and that the basis set file is present in the basis set library '// &
                         'directory.;;(2) For an external auxiliary basis set: check that the basis set file is present in the '// &
@@ -181,7 +181,7 @@ call BasisType(Filename,0,BasisTypes)
 call molcas_open_ext2(lUnit,FileName,'sequential','formatted',istatus,.false.,irecl,'unknown',is_error)
 !open(lUnit,file=Filename,form='FORMATTED',iostat=istatus)
 if (istatus /= 0) then
-  iLast3 = len_trim(Filename)
+  iLast3 = len_trim(Filename,kind=iwp)
   call WarningMessage(2,' Problems opening basis set file '//Filename(1:iLast3))
   call Quit_OnUserError()
 end if
@@ -196,13 +196,13 @@ do while (Do_Cycle)
 
   BSLB = Get_Ln_Quit(lUnit,0)
   if (Quit_On_Error) then
-    iLast3 = len_trim(BsLbl)
+    iLast3 = len_trim(BsLbl,kind=iwp)
     call WarningMessage(2,'The requested basis set label: '//BsLbl(:iLast3)//';'//'was not found in basis library: '//Filename)
     call Abend()
   end if
   call UpCase(BSLB)
   if (BSLB(1:1) /= '/') cycle
-  n = index(BSLB,' ')
+  n = index(BSLB,' ',kind=iwp)
   do i=n,80
     BSLB(i:i) = '.'
   end do
@@ -248,7 +248,7 @@ do while (Do_Cycle)
     ! If the library basis (BSLB) has ECP, add it to the BsLbl
     j = 0
     do i=1,5
-      j = j+index(BsLbl(j+1:80),'.')
+      j = j+index(BsLbl(j+1:80),'.',kind=iwp)
     end do
     BsLbl = BsLbl(1:j)//'ECP'//BsLbl(j+1:)
     Aux = 'ECP'

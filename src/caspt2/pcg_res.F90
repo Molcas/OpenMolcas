@@ -13,8 +13,8 @@
 
 subroutine PCG_RES(ICONV)
 ! Solve the lambda equation of the analytic gradients, (H0-E0) lambda = -RHS, with the vectors set up by
-! CASPT2_Res (iRHS, iVecX, iVecR renamed there). The solver is the same as for the amplitude equation; with the
-! keyword SCHUr case H is eliminated exactly by the Schur complement, otherwise the full system is iterated.
+! CASPT2_Res (iRHS, iVecX, iVecR renamed there). The solver is the same as for the amplitude equation: by default
+! case H is eliminated exactly by the Schur complement; with the keyword FULLpcg the full system is iterated.
 ! ICONV  out  0 if converged, 16 if not converged in MaxIt iterations
 
 use INPUTDATA, only: Input

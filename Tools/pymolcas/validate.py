@@ -762,6 +762,20 @@ def test_custom(lines, keyword):
           l += 1
       except:
         return None
+    elif (name == 'DSHD'):
+      # gauge origin, number of points, and one line per point
+      try:
+        nums = to_float(fortran_split(lines[l])[0:3])
+        assert (len(nums) == 3)
+        l += 1
+        n = first_int(lines[l])
+        l += 1
+        for i in range(n):
+          nums = to_float(fortran_split(lines[l])[0:3])
+          assert (len(nums) == 3)
+          l += 1
+      except:
+        return None
     elif (name == 'ISOTOPES'):
       try:
         n = first_int(lines[l])

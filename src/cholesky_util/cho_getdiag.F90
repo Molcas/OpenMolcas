@@ -40,7 +40,7 @@ if (RSTDIA) then
 
   N_MYSP = NNSHL
   l_MySP = 0
-  if (allocated(MYSP)) l_MySP = size(MySP)
+  if (allocated(MYSP)) l_MySP = size(MySP,kind=iwp)
   if (l_MYSP == NNSHL) then
     do ISP=1,N_MYSP
       MYSP(ISP) = ISP
@@ -74,7 +74,7 @@ if (RSTDIA) then
   ! --------------------------------------------------------------
 
   NERR = -1
-  call CHO_RSTD_CHKSP2F(iSP2F,size(iSP2F),NERR)
+  call CHO_RSTD_CHKSP2F(iSP2F,size(iSP2F,kind=iwp),NERR)
   if (NERR /= 0) then
     write(LUPRI,*) SECNAM,': ',NERR,' errors detected in reduced-to-full shell pair mapping!'
     call CHO_QUIT('SP2F error in '//SECNAM,102)

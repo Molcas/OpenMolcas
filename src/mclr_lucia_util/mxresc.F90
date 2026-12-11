@@ -246,10 +246,10 @@ do IBTP=1,NOCTPB
       do IOBTP=1,3
         ! Allowed ?
         call NEWTYP_MCLR(KBCLS,KBTP,[2],[IOBTP],1,JBCLS,JBTP)
-        if (JATP > 0) then
+        if (JBTP > 0) then
           MXIOB = max(0,maxval(NTSOB(IOBTP,:)))
 
-          MXSXBL = max(MXSXBL,MXIOB*MXJOB*MXIA)
+          MXSXBL = max(MXSXBL,MXIOB*MXJOB*MXIB)
         end if
       end do
     end if

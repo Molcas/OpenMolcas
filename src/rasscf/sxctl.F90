@@ -31,7 +31,8 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 ! PA      : array of real*8                                        *
 !           averaged antisymmetric two-body density matrix         *
 ! FI      : array of real*8                                        *
-!           inactive Fock matrix                                   *
+!           inactive Fock matrix: in input in AO basis,            *
+!           in output in MO basis                                  *
 ! FA      : array of real*8                                        *
 !           active Fock matrix                                     *
 ! D1A     : array of real*8                                        *
@@ -58,15 +59,13 @@ subroutine SXCtl(CMO,OCC,D,P,PA,FI,FA,D1A,THMAX,IFINAL)
 !   M.P. Fuelscher, University of Lund, Sweden, 1996               *
 !                                                                  *
 !*******************************************************************
-
 use Index_Functions, only: nTri_Elem
-use CC_CI_mod, only: Do_CC_CI
 use Cho_CAS_Drv_Mod, only: CHO_CAS_DRV
 use Fock_util_global, only: ALGO, DoCholesky
 use wadr, only: NLX
 use input_ras, only: Key
-use rasscf_global, only: ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, NAC, nDimSX, &
-                         nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
+use rasscf_global, only: Do_CC_CI, ECAS, EMY, ESX, ExFac, IADR15, iCIOnly, iPT2, ISTORP, ITER, ITERSX, ITMAX, KSDFT, l_casdft, &
+                         NAC, nDimSX, nFint, nQune, NROOT, NTOT4, QNSTEP, QNUPDT, SXSEL, TMIN, VIA
 use RAS_Solver, only: Set_Active_Fock_FA, Solver_Allows_Orbital_Change, Solver_Has_CI_Vectors
 use MCSCF_Optimizer, only: SX_Reset_QN
 use PrintLevel, only: DEBUG
@@ -82,7 +81,6 @@ use BLAS_wrappers, only: ddot_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Half
 use Definitions, only: wp, iwp, u6
-
 implicit none
 real(kind=wp), intent(inout) :: CMO(*), OCC(*), P(*), FI(*), FA(*), THMAX
 real(kind=wp), intent(in) :: D(*), PA(*), D1A(*)
@@ -120,7 +118,6 @@ integer(kind=iwp), external :: IsFreeUnit
 ! Extra term in SIGVEC:                  1.0e-12
 ! Local print level (if any)
 IPRLEV = IPRLOC(4)
-!write(u6,*) 'Entering SXCTL!'
 if (IPRLEV >= DEBUG) write(u6,*) ' Entering SXCTL'
 
 ! compute constants needed for addressing

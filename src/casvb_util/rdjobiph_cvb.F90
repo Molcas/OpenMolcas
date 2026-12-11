@@ -72,7 +72,7 @@ if (debug) then
   write(u6,*) ' header :',header_j
   write(u6,*) ' title  :'
   do ii=1,mxtit
-    if (len_trim(title_j(ii)) > 0) write(u6,*) trim(title_j(ii))
+    if (len_trim(title_j(ii),kind=iwp) > 0) write(u6,*) trim(title_j(ii))
   end do
   write(u6,*) ' potnuc :',potnuc_j
   write(u6,*) ' lroots :',lroots_j

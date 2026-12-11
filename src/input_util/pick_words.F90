@@ -39,21 +39,21 @@ i = 0
 do
   i = i+1
   Word = ''
-  if (i > len(string)) exit
+  if (i > len(string,kind=iwp)) exit
   if (string(i:i) == ' ') cycle
   NWords = NWords+1
   ilett = 1
   Word(ilett:ilett) = string(i:i) ! First letter of word
-  if (i /= len(string)) then
+  if (i /= len(string,kind=iwp)) then
     do
       i = i+1
-      if ((string(i:i) == ' ') .or. (i > len(string))) exit
+      if ((string(i:i) == ' ') .or. (i > len(string,kind=iwp))) exit
       ilett = ilett+1
       Word(ilett:ilett) = string(i:i)
     end do
   end if
   Words(NWords) = Word
-  if ((i == len(string)) .or. (NWords == MaxNwords)) exit
+  if ((i == len(string,kind=iwp)) .or. (NWords == MaxNwords)) exit
 end do
 
 end subroutine Pick_Words

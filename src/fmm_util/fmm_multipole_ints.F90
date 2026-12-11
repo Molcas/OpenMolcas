@@ -96,7 +96,7 @@ subroutine fmm_build_multipoles(basis,MaxMul,sh_pairs)
   rewind(LUINTM)
 
   nmoms = 0
-  do ij=1,size(sh_pairs)
+  do ij=1,size(sh_pairs,kind=iwp)
     !print *, SIZE(sh_pairs), ij
 
     Ish = sh_pairs(ij)%I
@@ -317,7 +317,7 @@ subroutine fmm_build_SphMpole(basis,batch,Ish,Jsh,NPrim,MaxMul)
 
   ! Transform batch of cartesian integrals to spherical moments
   !ndim = MAX(Ibatch,IIbatch)
-  ndim = size(CarMpole,1)
+  ndim = size(CarMpole,1,kind=iwp)
   call fmm_transform_car_to_sph(CarMpole,SphMpole,ndim,MaxMul)
 
   call mma_deallocate(CarMpole)

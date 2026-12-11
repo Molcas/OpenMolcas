@@ -69,50 +69,50 @@ mem_local = 0
 
 ! Zeeman exchange energy spectrum
 call mma_allocate(WM,nM,'W')
-mem_local = mem_local+size(WM)*RtoB
+mem_local = mem_local+size(WM,kind=iwp)*RtoB
 
 call mma_allocate(MT,3,nH,nTempMagn,'MT')
 call mma_allocate(MT_TMP,3,nTempMagn,'MT_TMP')
-mem_local = mem_local+size(MT)*RtoB
-mem_local = mem_local+size(MT_TMP)*RtoB
+mem_local = mem_local+size(MT,kind=iwp)*RtoB
+mem_local = mem_local+size(MT_TMP,kind=iwp)*RtoB
 
 call mma_allocate(ST,3,nH,nTempMagn,'ST')
 call mma_allocate(ST_TMP,3,nTempMagn,'ST_TMP')
-mem_local = mem_local+size(ST)*RtoB
-mem_local = mem_local+size(ST_TMP)*RtoB
+mem_local = mem_local+size(ST,kind=iwp)*RtoB
+mem_local = mem_local+size(ST_TMP,kind=iwp)*RtoB
 
 call mma_allocate(MAV,nH,nTempMagn,'MAV')
 MAV(:,:) = Zero
-mem_local = mem_local+size(MAV)*RtoB
+mem_local = mem_local+size(MAV,kind=iwp)*RtoB
 
 call mma_allocate(SAV,nH,nTempMagn,'SAV')
 SAV(:,:) = Zero
-mem_local = mem_local+size(SAV)*RtoB
+mem_local = mem_local+size(SAV,kind=iwp)*RtoB
 
 call mma_allocate(ZT,nH,nTempMagn,'ZT')
 call mma_allocate(ZT_TMP,nTempMagn,'ZT_TMP')
-mem_local = mem_local+size(ZT)*RtoB
-mem_local = mem_local+size(ZT_TMP)*RtoB
+mem_local = mem_local+size(ZT,kind=iwp)*RtoB
+mem_local = mem_local+size(ZT_TMP,kind=iwp)*RtoB
 
 call mma_allocate(MVEC,nDirTot,nH,nTempMagn,3,'MVEC')
 call mma_allocate(SVEC,nDirTot,nH,nTempMagn,3,'SVEC')
-mem_local = mem_local+size(MVEC)*RtoB
-mem_local = mem_local+size(SVEC)*RtoB
+mem_local = mem_local+size(MVEC,kind=iwp)*RtoB
+mem_local = mem_local+size(SVEC,kind=iwp)*RtoB
 
 call mma_allocate(H,nH,'H')
-mem_local = mem_local+size(H)*RtoB
+mem_local = mem_local+size(H,kind=iwp)*RtoB
 
 call mma_allocate(STDEV,nTempMagn,'STDEV')
-mem_local = mem_local+size(STDEV)*RtoB
+mem_local = mem_local+size(STDEV,kind=iwp)*RtoB
 
 call mma_allocate(dHX,nDirTot,'dHX')
 call mma_allocate(dHY,nDirTot,'dHY')
 call mma_allocate(dHZ,nDirTot,'dHZ')
 call mma_allocate(dHW,nDirTot,'dHW')
-mem_local = mem_local+size(dHX)*RtoB
-mem_local = mem_local+size(dHY)*RtoB
-mem_local = mem_local+size(dHZ)*RtoB
-mem_local = mem_local+size(dHW)*RtoB
+mem_local = mem_local+size(dHX,kind=iwp)*RtoB
+mem_local = mem_local+size(dHY,kind=iwp)*RtoB
+mem_local = mem_local+size(dHZ,kind=iwp)*RtoB
+mem_local = mem_local+size(dHW,kind=iwp)*RtoB
 if (dbg) then
   write(u6,*) 'MAGNETIZATION:  memory allocated (local):'
   write(u6,*) 'mem_local=',mem_local

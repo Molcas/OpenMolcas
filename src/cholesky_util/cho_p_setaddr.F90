@@ -29,7 +29,7 @@ if (Cho_Real_Par) then
   ! Global.
   ! -------
 
-  call Cho_P_SetAddr_2(InfRed_G,InfVec_G,MaxRed,MaxVec,size(InfVec,2),nSym,irc)
+  call Cho_P_SetAddr_2(InfRed_G,InfVec_G,MaxRed,MaxVec,size(InfVec,2,kind=iwp),nSym,irc)
   if (irc /= 0) then
     write(Lupri,*) SecNam,': Cho_P_SetAddr_2 returned ',irc
     call Cho_Quit('Error in '//SecNam,104)
@@ -40,6 +40,6 @@ end if
 ! Local.
 ! ------
 
-call Cho_SetAddr(InfRed,InfVec,MaxRed,MaxVec,size(InfVec,2),nSym)
+call Cho_SetAddr(InfRed,InfVec,MaxRed,MaxVec,size(InfVec,2,kind=iwp),nSym)
 
 end subroutine Cho_P_SetAddr

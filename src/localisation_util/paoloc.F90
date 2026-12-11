@@ -100,7 +100,7 @@ irc = 0
 ! --------------------------
 
 DefLevel = 0
-do i=1,size(LevMode)
+do i=1,size(LevMode,kind=iwp)
   if (DefMode == LevMode(i)) then
     DefLevel = i
     exit
@@ -114,14 +114,14 @@ end if
 ! Interpret Mode input.
 ! ---------------------
 
-lMode = len(Mode)
+lMode = len(Mode,kind=iwp)
 if (lMode < 3) then
   Level = DefLevel
 else
   myMode = Mode(1:3)
   call UpCase(myMode)
   Level = DefLevel
-  do i=1,size(LevMode)
+  do i=1,size(LevMode,kind=iwp)
     if (myMode == LevMode(i)) then
       Level = i
       exit
@@ -138,7 +138,7 @@ Normalize = .true.
 call GetRawPAOs(R%A0,CMO,nBas,nOrb,nOcc,nVir,nSym,Normalize)
 
 if (Level == 1) then
-  PAO(1:size(R%A0)) = R%A0(:)
+  PAO(1:size(R%A0,kind=iwp)) = R%A0(:)
   call FreeMem()
   return
 end if

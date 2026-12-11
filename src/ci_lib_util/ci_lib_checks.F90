@@ -25,7 +25,7 @@ use lucia_data, only: IREFSM, Memory_Needed_Lucia, Sigma_on_disk, TDENSI, TSIGMA
 use Faroald, only: Faro_RAS_count_dets, Faro_sort
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Selected, CI_Lib_SGUGA
 use CI_Lib_Core, only: CI_HEXS_Keep_SG, CI_HEXS_Proj, CI_Lucia_Active, CI_SG_Rel_Embed, CI_SG_Rel_Project
-use sguga, only: CIS, EXS, SG_Tpq_Psi, SGS
+use sguga, only: CIS, EXS, SG_Cnf_List_Size, SG_Tpq_Psi, SGS
 use SGUGA_Sigma, only: sg_h_psi, sg_h_psi_ras, sg_hdiag_fast, sg_hdiag_ref, SG_Work_Need
 use SGUGA_Densities, only: sg_spin_pdm, sg_trans_pdm, sg_two_pdm
 use CI_Input, only: iDoGAS
@@ -113,8 +113,9 @@ end function CI_Faro_nDet_RAS
 !> programs get it only from here, never from the CI libraries. Lucia (if
 !> initialized, also as the reference of MOLCAS_CI_VERIFY=SIGMA): its own
 !> estimate; SGUGA (SGCI): the blocks of its sigma and 2-RDM (for GAS in the
-!> relaxed space, plus the two vectors there); Faroald sizes its work arrays
-!> from the free memory and needs nothing reserved.
+!> relaxed space, plus the two vectors there) and its kept configuration
+!> list; Faroald sizes its work arrays from the free memory and needs nothing
+!> reserved.
 function CI_Work_Need() result(nNeed)
   integer(kind=iwp) :: nNeed
   integer(kind=iwp) :: iR, LSM
@@ -129,6 +130,8 @@ function CI_Work_Need() result(nNeed)
   else
     nNeed = nNeed+SG_Work_Need(SGS(iState),CIS(iState),LSM,CI_Lib_Space(iState)%nRsPrt /= 1)
   end if
+  ! the configuration list kept by SGUGA (explicit block, diagonal)
+  nNeed = nNeed+SG_Cnf_List_Size(iState,LSM)
 end function CI_Work_Need
 
 !> The CSF basis of the CI vectors of RASSCF = the selected CI library

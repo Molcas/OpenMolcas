@@ -24,20 +24,16 @@ use ipPage, only: ipget, ipin, ipopen, ipout, W
 use MCLR_Data, only: ipCI, ISTATE, LuPT2, nGP, SA
 use MCLR_procedures, only: RdJobIph, RdJobIph_td
 use CI_Input, only: iSpin, nActEl, STSym
-use CI_Lib_Core, only: CI_Lib_Dets_To_Basis, CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, &
-                       CI_Lib_Select, CI_Lib_SGUGA
+use CI_Lib_Core, only: CI_Lib_Faroald, CI_Lib_File_To_Basis, CI_Lib_Initialize, CI_Lib_MCLR_Lucia, CI_Lib_Select, CI_Lib_SGUGA
 use input_mclr, only: CILib, iMCPD, iMethod, iRoot, nConf, nDisp, nRoots, Page, PT2, TimeDep
-use dmrginfo, only: DoDMRG, DoMCLR, nDets_RGLR
-use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero
+use stdalloc, only: mma_deallocate
 use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp), intent(in) :: iPL
-integer(kind=iwp) :: i, ii, ipCII
+integer(kind=iwp) :: i, ipCII
 character(len=8) :: Method
-integer(kind=iwp), allocatable :: index_SD(:) ! not final version
-real(kind=wp), allocatable :: CITmp(:), CIVec(:,:), vector_cidmrg(:)
+real(kind=wp), allocatable :: CIVec(:,:)
 ! the CI state of the run (SG_Setup_MCLR); ISTATE of MCLR_Data is the root
 integer(kind=iwp), parameter :: iState_CI = 1
 integer(kind=iwp), external :: IsFreeUnit
@@ -98,44 +94,9 @@ if (iMethod == 2) then
   !                                                                    *
   !write(u6,*) 'Transformation of CI vector to symmetric group from GUGA pepresentation'
 
-  ! scratch  ! yma testing
-  !if (doDMRG .and. doMCLR) then
-  !  call xflush(117)
-  !  close(117)
-  !end if
-
+  ! transform to sym. group
   do i=1,nroots
-    ! yma
-    ! No need to copy,since there are no CI-vectors
-    if (doDMRG .and. doMCLR) then
-      call mma_allocate(CITmp,ndets_RGLR,Label='CITmp')
-    else
-      call mma_allocate(CITmp,nconf,Label='CITmp')
-      CITmp(:) = CIVec(:,i)
-    end if
-
-    ! If doDMRG
-    ! transform to sym. group
-    if (.not. (doDMRG .and. doMCLR)) call CI_Lib_File_To_Basis(iState_CI,STSym,size(CITmp),CITmp) ! yma
-
-    ! Here should be the position for introducing the CI(SR) coefficients
-    !iSSM = 1     ! yma
-
-    if (doDMRG) then !yma
-      call mma_allocate(index_SD,ndets_RGLR,label='index_SD')
-      call mma_allocate(vector_cidmrg,ndets_RGLR,label='vector_cidmrg')
-      call ci_reconstruct(i,ndets_RGLR,vector_cidmrg,index_SD)
-      do ii=1,ndets_RGLR
-        if (abs(vector_cidmrg(ii)) < Zero) vector_cidmrg(ii) = Zero
-      end do
-      ! (the symmetry of the CI state; ISSM was used uninitialized here)
-      call CI_Lib_Dets_To_Basis(iState_CI,STSym,ndets_RGLR,vector_cidmrg,index_SD,size(CITmp),CITmp)
-      call mma_deallocate(index_SD)
-      call mma_deallocate(vector_cidmrg)
-    end if
-
-    CIVec(:,i) = CITmp(:)
-    call mma_deallocate(CITmp)
+    call CI_Lib_File_To_Basis(iState_CI,STSym,nConf,CIVec(:,i))
   end do
   !                                                                    *
   !*********************************************************************

@@ -37,7 +37,7 @@ call get_drdq(C1,mInt,nLambda,Lambda1,Iter)
 ! Get the NG constraint vectors
 
 call Merge_Constraints('UDC.NG','','UDC',nLambda,iRow_c)
-call Fix_UDC(iRow_c,nLambda,size(Coor,2),nStab,.true.)
+call Fix_UDC(iRow_c,nLambda,size(Coor,2,kind=iwp),nStab,.true.)
 call mma_Allocate(C2,mInt,nLambda)
 call get_drdq(C2,mInt,nLambda,Lambda2,Iter)
 

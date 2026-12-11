@@ -34,7 +34,8 @@ real(kind=wp) :: CBLB(8), CBLBM = Zero, CCI(mxRoot,mxRef), CMAX, CMSThreshold, C
                  ECAS = Zero, EMY, ENER(mxRoot,mxIter+2), ESX, ExFac, FDIAG(mxOrb) = Zero, HALFQ = Zero, HALFQ1 = Zero, LVSHFT, &
                  POTNUC, PRETHR, PROTHR, PRWTHR, RLXGRD, ROTMAX, S, SXDAMP, SXSHFT = Zero, THFACT, THRE, THREN, THRSX, THRTE, &
                  TMIN, Tot_Charge, Tot_El_Charge, Tot_Nuc_Charge, VIA = Zero, VIA_DFT = Zero, WEIGHT(mxRoot)
-logical(kind=iwp) :: DoBlockDMRG, doDMRG, DoSGEx = .false., IfCRPR, kIvo, l_casdft, Lowdin_On, lSquare, NonEq, RFpert, Start_Vectors
+logical(kind=iwp) :: Do_CC_CI, DoBlockDMRG, doDMRG, DoSGEx = .false., IfCRPR, kIvo, l_casdft, Lowdin_On, lSquare, NonEq, RFpert, &
+                     Start_Vectors
 character(len=LenIn+8) :: BName(mxOrb)
 character(len=256) :: CMSStartMat
 character(len=80) :: KSDFT, KSDFT_TEMP, TITLE(18)
@@ -53,7 +54,7 @@ real(kind=wp), allocatable :: CRPROJ(:), CRVEC(:)
 ! size of the explicit subspace (keyword SDAV, capped by the CI interface)
 
 public :: BName, CBLB, CBLBM, CCI, CleanMask, CMAX, CMSStartMat, CMSThreshold, CONV, CoreShift, CRPROJ, CRVEC, DE, DFTFOCK, &
-          DoBlockDMRG, doDMRG, DoSGEx, E2act, ECAS, EMY, ENER, ESX, ExFac, FDIAG, HALFQ, HALFQ1, HEADER, hRoots, IADR15, &
+          Do_CC_CI, DoBlockDMRG, doDMRG, DoSGEx, E2act, ECAS, EMY, ENER, ESX, ExFac, FDIAG, HALFQ, HALFQ1, HEADER, hRoots, IADR15, &
           iAlphaBeta, IBLB, IBLBM, ICI, ICICH, ICICP, iCIonly, ICIRFROOT, ICIRST, ICMSIterMax, ICMSIterMin, ICMSP, IEXPAND, &
           IfCRPR, IFORDE, INOCALC, INVEC, iOrbOnly, iOrbTyp, IORDEM, iOverwr, IPCMROOT, IPHNAME, IPR, IPT2, iRlxRoot, IROOT, &
           IRotPsi, ISAVE_EXP, ISCF, ISPDEN, ISTORD, ISTORP, ISUPSM, ISYMBB, ITCORE, ITER, ITERCI, ITERSX, ITMAX, iToc, IXMSP, &

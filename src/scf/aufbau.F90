@@ -49,7 +49,7 @@ integer(kind=iwp), allocatable :: Irp(:,:), Map(:,:)
 real(kind=wp), external :: Fermipop
 ! kOccAuf, nOccAuf (occupation number vectors) are used to determine if we have convergence.
 
-nEOrb = size(EOrb,1)
+nEOrb = size(EOrb,1,kind=iwp)
 
 call mma_allocate(Map,nEOrb,nD,Label='Map')
 call mma_allocate(Irp,nEOrb,nD,Label='Irp')

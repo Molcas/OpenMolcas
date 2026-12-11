@@ -78,7 +78,7 @@ end do
 PName = ProgName
 call Upcase(PName)
 PName = adjustl(PName)
-iEnd = max(1,index(PName,' '))
+iEnd = max(1,index(PName,' ',kind=iwp))
 
 DoBond = .false.
 
@@ -174,13 +174,13 @@ end if
 ix = 0
 jx = 0
 do i=1,NxTyp-1
-  ix = ichar(tName(i)(1:1))-ichar('1')+1
-  ix = 10*ix+ichar(tName(i)(2:2))-ichar('1')+1
+  ix = ichar(tName(i)(1:1),kind=iwp)-ichar('1',kind=iwp)+1
+  ix = 10*ix+ichar(tName(i)(2:2),kind=iwp)-ichar('1',kind=iwp)+1
   ! Put polarization and diffuse functions last
   if (tName(i)(1:1) == '*') ix = 100
   do j=i+1,NxTyp
-    jx = ichar(tName(j)(1:1))-ichar('1')+1
-    jx = 10*jx+ichar(tName(j)(2:2))-ichar('1')+1
+    jx = ichar(tName(j)(1:1),kind=iwp)-ichar('1',kind=iwp)+1
+    jx = 10*jx+ichar(tName(j)(2:2),kind=iwp)-ichar('1',kind=iwp)+1
     if (tName(j)(1:1) == '*') jx = 100
     if (ix > jx) then
       iSwap = ix
@@ -199,11 +199,11 @@ iAng = 0
 jAng = 0
 ix = 1
 do
-  iix = ichar(tName(ix)(1:1))
-  iixx = ichar(tName(ix)(2:2))
+  iix = ichar(tName(ix)(1:1),kind=iwp)
+  iixx = ichar(tName(ix)(2:2),kind=iwp)
   jx = ix
   do i=min(ix+1,NxTyp),NxTyp
-    if ((ichar(tName(i)(1:1)) == iix) .and. (ichar(tName(i)(2:2)) == iixx)) jx = i
+    if ((ichar(tName(i)(1:1),kind=iwp) == iix) .and. (ichar(tName(i)(2:2),kind=iwp) == iixx)) jx = i
   end do
 
   do i=ix,jx-1
@@ -242,7 +242,7 @@ do
       if (tName(i)(3:3) == AngTp(iAng)) jEnd = i
     end do
 
-    i0 = ichar('1')-1
+    i0 = ichar('1',kind=iwp)-1
 
     iM = 0
     jM = 0
@@ -267,12 +267,12 @@ do
       end do
     else if (iAng >= 2) then
       do i=iStart,jEnd-1
-        iM = ichar(tName(i)(4:4))-i0
-        iM = 10*iM+ichar(tName(i)(5:5))-i0
+        iM = ichar(tName(i)(4:4),kind=iwp)-i0
+        iM = 10*iM+ichar(tName(i)(5:5),kind=iwp)-i0
         if (tName(i)(6:6) == '-') iM = -iM
         do j=i+1,jEnd
-          jM = ichar(tName(j)(4:4))-i0
-          jM = 10*jM+ichar(tName(j)(5:5))-i0
+          jM = ichar(tName(j)(4:4),kind=iwp)-i0
+          jM = 10*jM+ichar(tName(j)(5:5),kind=iwp)-i0
           if (tName(j)(6:6) == '-') jM = -jM
           if (jM > iM) then
             iSwap = iM

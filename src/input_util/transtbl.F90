@@ -50,8 +50,8 @@ if (.not. found) then
   end do
 end if
 DirName = Filename(1:ileft)
-i = index(Filename,' ')
-if (i <= 0) i = len(Filename)+1
+i = index(Filename,' ',kind=iwp)
+if (i <= 0) i = len(Filename,kind=iwp)+1
 OrigName = Filename(ileft+1:i-1)
 LenOrig = i-ileft
 call molcas_open_ext2(iunit,DirName(1:ileft)//'trans.tbl','sequential','formatted',istatus,.false.,irecl,'unknown',is_error)
@@ -69,16 +69,16 @@ end if
 do
   read(iunit,'(a)',iostat=istatus) Line
   if (istatus /= 0) exit
-  i = index(Line,OrigName(1:LenOrig-1))
+  i = index(Line,OrigName(1:LenOrig-1),kind=iwp)
   if ((i == 1) .and. (Line(LenOrig:LenOrig) == ' ')) exit
 end do
 if (istatus == 0) then
-  do i=LenOrig+1,len(Line)
+  do i=LenOrig+1,len(Line,kind=iwp)
     if (Line(i:i) /= ' ') exit
   end do
   ib = i
-  ia = index(Line(ib:),' ')
-  if (ia == 0) ia = len(Line)+1
+  ia = index(Line(ib:),' ',kind=iwp)
+  if (ia == 0) ia = len(Line,kind=iwp)+1
   FileName = DirName(1:ileft)//Line(ib:ib+ia-1)
 # ifdef _DEBUGPRINT_
   write(u6,*) '*** Basis set was redirected to ',FileName

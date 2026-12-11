@@ -450,8 +450,8 @@ pure function cumsum(X) result(res)
   integer(kind=iwp) :: res(size(X))
   integer(kind=iwp) :: i
 
-  if (size(X) > 0) res(1) = X(1)
-  do i=2,size(res)
+  if (size(X,kind=iwp) > 0) res(1) = X(1)
+  do i=2,size(res,kind=iwp)
     res(i) = res(i-1)+X(i)
   end do
 

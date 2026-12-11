@@ -62,7 +62,7 @@ do iLines=1,nInter
   end do
   Labels(iLines) = cLbl
   do
-    if (index(Temp,'&') == 0) exit
+    if (index(Temp,'&',kind=iwp) == 0) exit
     read(Lu_UDIC,'(A)') Temp
   end do
 end do

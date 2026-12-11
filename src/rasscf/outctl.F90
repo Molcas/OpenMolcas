@@ -364,7 +364,8 @@ if ((IPRLEV >= USUAL) .and. (.not. lOPTO)) then
   write(u6,Fmt2//'A)') 'Final state energy(ies):'
   write(u6,Fmt2//'A)') '------------------------'
   write(u6,*)
-  if ((nMVInt+nDCInt) /= 0) then
+
+  if ((nMVInt+nDCInt /= 0)) then
     write(u6,Fmt2//'A)') 'root     nonrelativistic        mass-velocity       Darwin-contact         relativistic'
     write(u6,Fmt2//'A)') '             energy                term                  term                 energy'
     do i=1,lRoots

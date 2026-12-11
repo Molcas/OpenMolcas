@@ -44,9 +44,11 @@ private
 integer(kind=iwp), parameter :: Two_Step = 1, Second_Order = 2
 !> Second-order methods (Optimizer_Type = Second_Order): WMK (Werner-Meyer-
 !> Knowles micro iterations with CI steps) and SO-SCI (Kreplin-Knowles-Werner
-!> 2020); SO_Recommended is the one OPTImizer = SECOnd selects: WMK until the
-!> SO-SCI integrals avoid the full Cholesky transformation (then SO-SCI)
-integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_WMK
+!> 2020); SO_Recommended is the one OPTImizer = SECOnd selects: SO-SCI (with
+!> Cholesky/RI its integrals come from Fock_Build, so an iteration costs about
+!> as much as a super-CI iteration; WMK iterations cost more, increasingly so
+!> for larger basis sets)
+integer(kind=iwp), parameter :: SO_WMK = 1, SO_SOSCI = 2, SO_Recommended = SO_SOSCI
 !> The names after OPTImizer (first four characters significant) and what
 !> each selects: Opt_Type (Optimizer_Type) and Opt_Method (SO_Method; not used
 !> by TWOStep)
@@ -123,7 +125,7 @@ subroutine Set_Optimizer(Name,iRc)
   call LoCase(LName)
   iRc = 0
   ! the first four characters are enough, as for the keywords
-  do i=1,size(Optimizer_Names)
+  do i=1,size(Optimizer_Names,kind=iwp)
     if (LName(1:4) == Optimizer_Names(i)(1:4)) then
       Optimizer_Choice = i
       Optimizer_Type = Opt_Type(i)
@@ -132,7 +134,7 @@ subroutine Set_Optimizer(Name,iRc)
     end if
   end do
   write(u6,'(1X,A)') 'Unknown optimizer '''//trim(adjustl(Name))//''' after OPTImizer; known:'
-  do i=1,size(Optimizer_Names)
+  do i=1,size(Optimizer_Names,kind=iwp)
     write(u6,'(3X,A)') trim(Optimizer_Names(i))
   end do
   iRc = 1

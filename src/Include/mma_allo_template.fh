@@ -135,10 +135,10 @@ ntot = n1*n2*n3*n4*n5*n6
 ntot = n1*n2*n3*n4*n5*n6*n7
 #endif
 #if _DIMENSIONS_==0
-! we can't use storage_size(buffer) for an unallocated character(len=:)
-bufsize = (storage_size('a')*ntot-1)/8+1
+! we can't use storage_size(buffer,kind=iwp) for an unallocated character(len=:)
+bufsize = (storage_size('a',kind=iwp)*ntot-1)/8+1
 #else
-bufsize = (storage_size(buffer)*ntot-1)/8+1
+bufsize = (storage_size(buffer,kind=iwp)*ntot-1)/8+1
 #endif
 if (bufsize > mma_avail) then
   call mma_oom(lab,bufsize,mma_avail)
@@ -272,7 +272,7 @@ ntot = (l1(2)-l1(1)+1)*(l2(2)-l2(1)+1)*(l3(2)-l3(1)+1)*(l4(2)-l4(1)+1)*(l5(2)-l5
 #elif _DIMENSIONS_==7
 ntot = (l1(2)-l1(1)+1)*(l2(2)-l2(1)+1)*(l3(2)-l3(1)+1)*(l4(2)-l4(1)+1)*(l5(2)-l5(1)+1)*(l6(2)-l6(1)+1)*(l7(2)-l7(1)+1)
 #endif
-bufsize = (storage_size(buffer)*ntot-1)/8+1
+bufsize = (storage_size(buffer,kind=iwp)*ntot-1)/8+1
 if (bufsize > mma_avail) then
   call mma_oom(lab,bufsize,mma_avail)
 else
@@ -358,31 +358,34 @@ if (_MMA_FUNC_(buffer)) then
 # if _DIMENSIONS_==0
   ntot = 1
 # else
-  ntot = size(buffer)
+  ntot = size(buffer,kind=iwp)
 # endif
 # ifndef _DATA_NAME_
-  bufsize = (storage_size(buffer)*ntot-1)/8+1
+  bufsize = (storage_size(buffer,kind=iwp)*ntot-1)/8+1
 # endif
   ! Only deregister non-zero allocations, because we need to get a pointer to an existing element
   if (ntot > 0) then
 #   if _DIMENSIONS_==0
     loffset = cptr2woff(c_loc(buffer(1:1)))
 #   elif _DIMENSIONS_==1
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp))))
 #   elif _DIMENSIONS_==2
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1),lbound(buffer,2))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp),lbound(buffer,2,kind=iwp))))
 #   elif _DIMENSIONS_==3
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1),lbound(buffer,2),lbound(buffer,3))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp),lbound(buffer,2,kind=iwp),lbound(buffer,3,kind=iwp))))
 #   elif _DIMENSIONS_==4
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1),lbound(buffer,2),lbound(buffer,3),lbound(buffer,4))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp),lbound(buffer,2,kind=iwp),lbound(buffer,3,kind=iwp), &
+                                     lbound(buffer,4,kind=iwp))))
 #   elif _DIMENSIONS_==5
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1),lbound(buffer,2),lbound(buffer,3),lbound(buffer,4),lbound(buffer,5))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp),lbound(buffer,2,kind=iwp),lbound(buffer,3,kind=iwp), &
+                                     lbound(buffer,4,kind=iwp),lbound(buffer,5,kind=iwp))))
 #   elif _DIMENSIONS_==6
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1),lbound(buffer,2),lbound(buffer,3),lbound(buffer,4),lbound(buffer,5), &
-                                     lbound(buffer,6))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp),lbound(buffer,2,kind=iwp),lbound(buffer,3,kind=iwp), &
+                                     lbound(buffer,4,kind=iwp),lbound(buffer,5,kind=iwp),lbound(buffer,6,kind=iwp))))
 #   elif _DIMENSIONS_==7
-    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1),lbound(buffer,2),lbound(buffer,3),lbound(buffer,4),lbound(buffer,5), &
-                                     lbound(buffer,6),lbound(buffer,7))))
+    loffset = cptr2woff(c_loc(buffer(lbound(buffer,1,kind=iwp),lbound(buffer,2,kind=iwp),lbound(buffer,3,kind=iwp), &
+                                     lbound(buffer,4,kind=iwp),lbound(buffer,5,kind=iwp),lbound(buffer,6,kind=iwp), &
+                                     lbound(buffer,7,kind=iwp))))
 #   endif
     call getmem(_DEF_LABEL_,'EXCL',_DN_,loffset,_SIZE_)
   end if

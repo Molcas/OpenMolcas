@@ -45,7 +45,7 @@ if (jPrint <= 1) return
 !----------------------------------------------------------------------*
 !     Initialize blank and header lines                                *
 !----------------------------------------------------------------------*
-lLine = len(PrLine)
+lLine = len(PrLine,kind=iwp)
 lPaper = 132
 left = (lPaper-lLine)/2
 write(Fmt1,'(A,I3.3,A)') '(',left,'X,A)'
@@ -146,9 +146,9 @@ do iSub1=1,nSub1
         z = ComVal(2,iSub1,iSub2,iParm)
         write(sData,'(F10.6)') z
         sData = adjustl(sData)
-        iPoint = index(sData,'.')
+        iPoint = index(sData,'.',kind=iwp)
         nice = .true.
-        do i=iPoint+1,len_trim(sData)
+        do i=iPoint+1,len_trim(sData,kind=iwp)
           if (sData(i:i) /= '0') nice = .false.
         end do
         if (nice) then
