@@ -22,8 +22,8 @@ module SGUGA_Triplet
 
 use SGUGA_Core, only: ASTA_Free, ASTA_Head, ASTA_Head_T, ASTA_Idx, ASTA_iState, ASTA_Key, ASTA_Mid, ASTA_Off, ASTA_OpA, ASTA_OpE, &
                       ASTA_Open_D, ASTA_OpT, ASTA_Steps, ASTA_Tail, ASTA_Top_T, ASTA_Weight_T, CIS, CIStruct, IBVPT, IC1, IC2, &
-                      iSegTHeadBeg, iSegTHeadEnd, iSegTTopBeg, iSegTTopEnd, iSegTWBeg, iSegTWEnd, ITVPT, SG_CSF_StepVec, Sgn, SGS, &
-                      SG_HW_Build, SG_HW_Find, SGStruct, Sort_Keys, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, &
+                      iSegTHeadBeg, iSegTHeadEnd, iSegTTopBeg, iSegTTopEnd, iSegTWBeg, iSegTWEnd, ITVPT, SG_CSF_StepVec, &
+                      SG_HW_Build, SG_HW_Find, Sgn, SGS, SGStruct, Sort_Keys, TRP_Cap, TRP_Free, TRP_Half, TRP_HW, TRP_IL, TRP_IR, &
                       TRP_iState, TRP_Key, TRP_MVL0, TRP_MVR, TRP_n, TRP_SL, TRP_SR, TRP_Start, TRP_SYL, TRP_SYR, TRP_V, Walk_B
 use CSF_Graph, only: CSFG_BTab
 use Symmetry_Info, only: Mul

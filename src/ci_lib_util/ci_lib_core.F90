@@ -156,14 +156,14 @@ integer(kind=iwp), parameter :: CI_SG_Dys_Group = 1
 ! of the bras (CI_Spn_AB, offsets CI_Spn_OffB) and kets (CI_Spn_AK,
 ! CI_Spn_OffK): of all vectors (CI_Spn_Batched) or of the bra CI_Spn_jB
 ! and the ket CI_Spn_jK
-integer(kind=iwp) :: CI_Spn_iB = 0, CI_Spn_iK = 0, CI_Spn_jB = 0, CI_Spn_jK = 0, CI_Spn_LSymB = 0, CI_Spn_LSymK = 0, &
-                     CI_Spn_nStB = 0, CI_Spn_nStK = 0
+integer(kind=iwp) :: CI_Faro_Cur = 0, CI_Faro_nAct = 0, CI_Faro_nEl = 0, CI_Faro_nPrt = 0, CI_Faro_Sym = 0, CI_Spn_iB = 0, &
+                     CI_Spn_iK = 0, CI_Spn_jB = 0, CI_Spn_jK = 0, CI_Spn_LSymB = 0, CI_Spn_LSymK = 0, CI_Spn_nStB = 0, &
+                     CI_Spn_nStK = 0
 real(kind=wp) :: CI_Spn_Fac = Zero
 logical(kind=iwp) :: CI_Spn_Batched = .false.
-integer(kind=iwp), allocatable :: CI_Spn_MapB(:), CI_Spn_MapK(:), CI_Spn_OffB(:), CI_Spn_OffK(:)
+integer(kind=iwp), allocatable :: CI_Faro_MaxEl(:), CI_Faro_MinEl(:), CI_Faro_OrbRas(:), CI_Faro_OrbSym(:), CI_Spn_MapB(:), &
+                                  CI_Spn_MapK(:), CI_Spn_OffB(:), CI_Spn_OffK(:)
 real(kind=wp), allocatable :: CI_Spn_AB(:,:), CI_Spn_AK(:,:)
-integer(kind=iwp) :: CI_Faro_Cur = 0, CI_Faro_nAct = 0, CI_Faro_nEl = 0, CI_Faro_nPrt = 0, CI_Faro_Sym = 0
-integer(kind=iwp), allocatable :: CI_Faro_MaxEl(:), CI_Faro_MinEl(:), CI_Faro_OrbRas(:), CI_Faro_OrbSym(:)
 !> (public, read-only: the level map for the programs' Faroald paths)
 integer(kind=iwp), allocatable, protected :: CI_Faro_Lev(:)
 ! Faroald: the integrals h(t,u), g(t,u,v,x) over its orbitals (the levels),
@@ -542,8 +542,8 @@ subroutine CI_HEXS_Mask_SG(iState,Keep)
   integer(kind=iwp), intent(in) :: iState
   logical(kind=iwp), intent(out) :: Keep(:)
   integer(kind=iwp) :: iLev, k, nOcc(MxGAS)
-  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: Occ(:)
+  type(SGCnfList), pointer :: Cnf
   Cnf => SG_Cnf_List(iState,CI_Lib_Space(iState)%STSym)
   call mma_allocate(Occ,max(1,Cnf%nLev),Label='CI_HEXS_Occ')
   Keep(:) = .true.
@@ -1222,8 +1222,8 @@ end subroutine Check_Diag_Mode
 function CI_Lib_nCnf(iState,iSym) result(nCnf)
   integer(kind=iwp), intent(in) :: iState, iSym
   integer(kind=iwp) :: nCnf
-  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
+  type(SGCnfList), pointer :: Cnf
   nCnf = 0
   select case (CI_Lib_Selected)
     case (CI_Lib_SGUGA)
@@ -1255,8 +1255,8 @@ subroutine CI_Lib_Cnf_Layout(iState,iSym,nCnf,nCSFCnf,n,iCSFCnf)
   integer(kind=iwp), intent(in) :: iState, iSym, nCnf, n
   integer(kind=iwp), intent(out) :: nCSFCnf(nCnf), iCSFCnf(n)
   integer(kind=iwp) :: i, iTyp, k, m, ncf
-  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: dco(:), kf(:), ncs(:), sco(:)
+  type(SGCnfList), pointer :: Cnf
   select case (CI_Lib_Selected)
     case (CI_Lib_SGUGA)
       Cnf => SG_Cnf_List(iState,iSym)
@@ -1317,8 +1317,8 @@ subroutine CI_Lib_Block(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,nP,Idx
   integer(kind=iwp), intent(out) :: nP, IdxP(nPMax)
   real(kind=wp), intent(out) :: HP(nHP)
   integer(kind=iwp) :: k, m, n, nCnf
-  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: iCSFCnf(:), kOff(:), nCSFCnf(:), nSelCnf(:)
+  type(SGCnfList), pointer :: Cnf
   n = CI_Lib_Space(iState)%nCSF(iSym)
   nP = 0
   IdxP(:) = 0
@@ -2028,8 +2028,8 @@ subroutine CI_SG_Diag(iState,Mode,iSym,nTU,TU,nTUVX,TUVX,ECore,n,Diag)
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore
   real(kind=wp), intent(out) :: Diag(n)
   integer(kind=iwp) :: iR, nR
-  type(SGCnfList), pointer :: Cnf
   real(kind=wp), allocatable :: DR(:)
+  type(SGCnfList), pointer :: Cnf
   if ((Mode == CI_Diag_Exact) .and. (CI_Lib_Space(iState)%iRel > 0)) then
     ! GAS: the exact diagonal in the relaxed space of the state
     iR = CI_Lib_Space(iState)%iRel
