@@ -22,9 +22,9 @@
 module RASSI_CI_Lib
 
 use CI_Lib, only: CI_Lib_Dens, CI_Lib_Transform
-use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_Det_Dens, CI_Lib_Det_Init, CI_Lib_Dyson, &
-                       CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, CI_Lib_File_To_Basis, &
-                       CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
+use CI_Lib_Core, only: CI_Chk_Report_Dev, CI_Lib_Basis_To_File, CI_Lib_Close, CI_Lib_DCHS, CI_Lib_Det_Dens, CI_Lib_Det_Init, &
+                       CI_Lib_Dyson, CI_Lib_Dyson_Add, CI_Lib_Dyson_Close, CI_Lib_Dyson_R2, CI_Lib_Dyson_Side, &
+                       CI_Lib_File_To_Basis, CI_Lib_Spin_Batched, CI_Lib_Spin_Close, CI_Lib_Spin_TDens, CI_Lib_Spin_TDens_Ref
 use CI_Lib_Defs, only: CI_Lib_Faroald, CI_Lib_Is, CI_Lib_Select, CI_Lib_SGUGA
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Lib_States, only: CI_Space_Free, CI_Space_From_RAS
@@ -57,10 +57,10 @@ real(kind=wp) :: Sum_R2 = Zero
 logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
-          RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, &
-          RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
-          RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
-          RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+          RASSI_CI_DCHS, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, &
+          RASSI_CI_Dyson, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, RASSI_CI_RT2M, &
+          RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, &
+          RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -597,16 +597,19 @@ end subroutine RASSI_CI_Dyson
 
 !> MOLCAS_CI_VERIFY=SIGMA: compare n amplitudes V of the CI library with those
 !> of RASSI's determinant code (Ref), signed, element by element: What = 1
-!> the Dyson orbital (MKDYSORB), 2 the 2h1p amplitudes (MKRTDM2)
+!> the Dyson orbital (MKDYSORB), 2 the 2h1p amplitudes (MKRTDM2), 3 the DCHS
+!> pair amplitudes (MKDCHS; absolute threshold, also for the zeros of pairs
+!> of different spins)
 subroutine RASSI_CI_Check_Amp(What,n,V,Ref)
 
   integer(kind=iwp), intent(in) :: What, n
   real(kind=wp), intent(in) :: V(n), Ref(n)
   ! each check is reported once per run (CI_Chk_Report_Dev)
-  logical(kind=iwp), save :: Done(2) = .false.
+  logical(kind=iwp), save :: Done(3) = .false.
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
-  character(len=*), parameter :: Text(2) = ['RASSI: Dyson orbital, CI library vs determinants  ', &
-                                            'RASSI: 2h1p amplitudes, CI library vs determinants']
+  character(len=*), parameter :: Text(3) = ['RASSI: Dyson orbital, CI library vs determinants  ', &
+                                            'RASSI: 2h1p amplitudes, CI library vs determinants', &
+                                            'RASSI: DCHS amplitudes, CI library vs determinants']
 
   call CI_Chk_Report_Dev(trim(Text(What)),maxval(abs(V(:)-Ref(:))),Thr,Done(What))
 
@@ -666,6 +669,40 @@ subroutine RT2M_Fill(nAsh,Lev,nLev,R2,RT2M)
   end do
 
 end subroutine RT2M_Fill
+
+!> The double-core-hole intensities of the states IST (JobIph 1) and JST
+!> (JobIph 2), one with N-2 electrons and one with N (either order; the CI
+!> library finds the side with N-2), in RASSI's layout (as MKDCHS): the
+!> signed pair amplitudes DCHSA(i) = <N-2|a_(i,alpha) a_(i,beta)|N> and
+!> DCHSM(i+nAsh*(i-1)) = DCHSA(i)**2 (zero off the diagonal), over the
+!> active orbitals in symmetry order (level Lev(i) of orbital i), from the
+!> CI library (CI_Lib_DCHS); zero without a call for states of different
+!> spins (Same false: a_(i,alpha) a_(i,beta) is a singlet pair operator, and
+!> RASSI expands such pairs at one M_S, which the library sides do not take).
+!> With the keyword CILIbrary the intensity of
+!> the orbital iDCH (keyword DCHS) is recorded, one entry per pair
+!> (RASSI_CILIB_DCHS).
+subroutine RASSI_CI_DCHS(IST,JST,Same,nAsh,Lev,iDCH,DCHSA,DCHSM)
+
+  integer(kind=iwp), intent(in) :: IST, JST, nAsh, Lev(nAsh), iDCH
+  logical(kind=iwp), intent(in) :: Same
+  real(kind=wp), intent(out) :: DCHSA(nAsh), DCHSM(nAsh**2)
+  integer(kind=iwp) :: i, nLev
+  real(kind=wp), allocatable :: P(:)
+
+  nLev = maxval(Lev(:))
+  call mma_allocate(P,nLev,Label='P')
+  P(:) = Zero
+  if (Same) call CI_Lib_DCHS(IST,JST,nLev,P)
+  DCHSM(:) = Zero
+  do i=1,nAsh
+    DCHSA(i) = P(Lev(i))
+    DCHSM(i+nAsh*(i-1)) = DCHSA(i)**2
+  end do
+  call mma_deallocate(P)
+  if (CILib_Kw) call Add_Info('RASSI_CILIB_DCHS',[DCHSM(iDCH+nAsh*(iDCH-1))],1,8)
+
+end subroutine RASSI_CI_DCHS
 
 !> Free the states of RASSI_CI_Dys_Init (in the CI library)
 subroutine RASSI_CI_Dys_Close()
