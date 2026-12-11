@@ -828,6 +828,11 @@ Keywords
   If coupled with :kword:`CIPRint` and :kword:`ORBItals` keywords print them also to output file.
   Needed for the interface to :program:`SCAMPI` program.
   Note that it can be enabled only if no more than two :file:`JOBIPH` files are computed at a time.
+  The determinants of a :file:`JOBIPH` file are those of its pairs, at their :math:`M_S`
+  (:math:`M_S = S` for the original coefficients; for the transformed ones the :math:`M_S` of the pair
+  with the other :file:`JOBIPH` file, which is :math:`\min(S_1,S_2)` for different spins).
+  The datasets are as long as the largest determinant space at the lowest :math:`M_S`;
+  the rows after the determinants of a state are blank (occupations) and zero (coefficients).
 
   .. xmldoc:: <KEYWORD MODULE="RASSI" NAME="CIH5" APPEAR="Put additional CI info to HDF5" KIND="SINGLE" LEVEL="ADVANCED">
               %%Keyword: CIH5 <advanced>
