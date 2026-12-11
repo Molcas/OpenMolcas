@@ -58,7 +58,7 @@ if (SC_Prop) then
   call SC_NEVPT2_NINDEP(1)
 end if
 
-! Case H in chunks (direct case H of a single-state gradient, Schur_Solver): case H is formed again batch by batch, and its
+! Case H in chunks (direct case H of a gradient, Schur_Solver): case H is formed again batch by batch, and its
 ! contributions are added after the loop (TRDNS2D_H)
 HChunks = DirectH_Chunks .and. DirectH_Grad
 
@@ -168,7 +168,7 @@ if (SC_Prop) call SC_NEVPT2_NINDEP(2)
 contains
 
 subroutine TRDNS2D_H()
-  ! The case-H (12,13) contributions of TRDNS2D for a single-state gradient with case H in chunks (serial; IVEC = iVecX,
+  ! The case-H (12,13) contributions of TRDNS2D for a gradient with case H in chunks (serial; IVEC = iVecX,
   ! the amplitudes T, JVEC = iVecR, lambda). Case H is formed again batch by batch (Schur_H_Get: x_H and lambda_H), and
   ! V1, V2 are formed from them with the operations of the loop above: form 1, V1 = SCAL T + lambda (lambda first
   ! multiplied for the numerator derivative of sigma-p), V2 = T; form 2 (imaginary shift, sigma-p), V1 = T, V2 = lambda

@@ -40,8 +40,7 @@ use CI_SG_Lucia_Bridge, only: CI_SG_ReOrd, CI_SG_Verify_Lucia_Walk
 use CI_Input, only: iDoGAS
 use Lucia_Interface, only: Lucia_Util
 use Lucia_Data, only: DSTmp, DTmp, IREFSM, MINOP, NCNFTP, NCSFTP, NDTFTP, NTYP, PATmp, PTmp, SDREO, Sigma_on_disk
-use sguga, only: CIS, EXS, SG_Cnf_Avg_Diag, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List, SG_Select_Explicit, sg_traci, &
-                 SGCnfList, SGS
+use sguga, only: CIS, EXS, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Explicit_Block, SG_Select_Explicit, sg_traci, SGCnfList, SGS
 use Index_Functions, only: nTri_Elem
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
@@ -500,11 +499,11 @@ subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   real(kind=wp), intent(in) :: Diag(n), TU(nTU), TUVX(nTUVX)
   integer(kind=iwp) :: i
   real(kind=wp) :: MaxDev
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   real(kind=wp), allocatable :: DSG(:), Idx(:), Map(:)
   real(kind=wp), parameter :: ThrDia = 1.0e-10_wp
 
-  call SG_Mk_Cnf_List(iState,CI_Lib_Space(iState)%STSym,Cnf)
+  Cnf => SG_Cnf_List(iState,CI_Lib_Space(iState)%STSym)
   call mma_allocate(DSG,n,Label='DSG')
   call SG_Cnf_Avg_Diag(iState,Cnf,TU,nTU,TUVX,nTUVX,DSG)
   call CI_HEXS_Proj(CI_HEXS_Keep_SG,DSG)
@@ -523,7 +522,6 @@ subroutine Check_Diag_Faro_SG(iState,n,Diag,nTU,TU,nTUVX,TUVX)
   call mma_deallocate(Map)
   call mma_deallocate(Idx)
   call mma_deallocate(DSG)
-  call SG_Free_Cnf_List(Cnf)
 
 end subroutine Check_Diag_Faro_SG
 
@@ -1276,7 +1274,7 @@ subroutine Block_Columns(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nP,IdxP,HP)
 end subroutine Block_Columns
 
 !> CI development (SIGMA): SGUGA's own configuration list and explicit
-!> subspace (SG_Mk_Cnf_List, SG_Select_Explicit, SG_Explicit_Block) against
+!> subspace (SG_Cnf_List, SG_Select_Explicit, SG_Explicit_Block) against
 !> the library in use: (1) each configuration of the library is exactly one
 !> SGUGA configuration (same CSFs), (2) the two selections are compared (the
 !> keys differ: the configuration average of the library, the mean exact CSF
@@ -1288,14 +1286,14 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   real(kind=wp), intent(in) :: TU(nTU), TUVX(nTUVX), ECore, HP(nTri_Elem(nP))
   integer(kind=iwp) :: I, iOffL, k, kG, nBoth, nConf, nGCSF, nGSel, nLSel
   real(kind=wp) :: Dev
-  type(SGCnfList) :: Cnf
+  type(SGCnfList), pointer :: Cnf
   integer(kind=iwp), allocatable :: CnfOfG(:), GCSF(:), GSel(:), GtoL(:), LtoG(:), LtoGCnf(:), nCSFL(:)
   real(kind=wp), allocatable :: DSG(:), EG(:), EL(:), HG(:), Idx(:), Map(:)
   logical(kind=iwp), allocatable :: SelG(:), SelL(:)
   real(kind=wp), parameter :: Thr = 1.0e-10_wp
 
   nConf = CI_Lib_Space(iState)%nCSF(iSym)
-  call SG_Mk_Cnf_List(iState,iSym,Cnf)
+  Cnf => SG_Cnf_List(iState,iSym)
   ! library CSF -> split-graph CSF, and the SGUGA configuration of each
   call mma_allocate(Idx,nConf,Label='Idx')
   call mma_allocate(Map,nConf,Label='Map')
@@ -1392,7 +1390,6 @@ subroutine Verify_SG_Explicit(iState,iSym,nTU,TU,nTUVX,TUVX,ECore,nPC,IPC,nPMax,
   call mma_deallocate(nCSFL)
   call mma_deallocate(CnfOfG)
   call mma_deallocate(LtoG)
-  call SG_Free_Cnf_List(Cnf)
 
 end subroutine Verify_SG_Explicit
 

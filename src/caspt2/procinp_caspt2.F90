@@ -40,7 +40,7 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: I, iDNG, iDummy, iGroup, iOff, iSym, J, nCore(mxSym), nDiff, NFI, NSD
-logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set
+logical(kind=iwp) :: DNG, DNG_available, do_imag, do_real, do_sigp, Found, Is_iRlxRoot_Set, RootOK
 character(len=180) :: Env
 character(len=16) :: mstate1
 integer(kind=iwp), external :: isStructure
@@ -48,6 +48,7 @@ logical(kind=iwp), external :: F12_On, RF_On
 
 ! nCore: Number of non-valence orbitals per symmetry
 ! Is_iRlxRoot_Set: Geometry-determining root
+! RootOK: with ONLY, the relaxation root is the ONLY root
 ! Env: Environment
 ! mstate1: NAC or not
 ! iGroup: State selection
@@ -627,6 +628,15 @@ if ((input%GRDT .or. input%NAC) .and. (SuperName(1:18) /= 'numerical_gradient') 
     call quit_onUserError()
   end if
 
+  ! With MS coupling, ONLY computes one column of the effective Hamiltonian for a later EFFE run, not a multi-state
+  ! energy, so there is nothing to differentiate (the second pass of the gradient would read states that were not
+  ! computed). Without MS coupling (NoMult) the gradient of the ONLY state is a single-state gradient and works; a NAC
+  ! needs two states, of which ONLY computes one.
+  if ((NLYROOT /= 0) .and. (ifMSCoup .or. input%NAC)) then
+    call warningMessage(2,'Multi-state analytic gradients and NAC are not available with ONLY.')
+    call quit_onUserError()
+  end if
+
   ! QD-CASPT2 analytic gradients available only with DF or CD
   if (ifMSCoup .and. (.not. ifChol)) then
     call warningMessage(2,'MS-type analytic gradients available only with density fitting or Cholesky decomposition.')
@@ -667,6 +677,12 @@ if (SuperName(1:11) == 'last_energy') DNG = .true.
 ! gradients default in this case, unless the user specifically
 ! requested numerical gradients in GATEWAY
 if (isStructure() == 1) then
+  ! With MS coupling, ONLY gives no multi-state energy (see above), so there is nothing to optimize; the uncomputed
+  ! states would reach the optimizer as zero energies
+  if ((NLYROOT /= 0) .and. ifMSCoup) then
+    call warningMessage(2,'ONLY cannot be used in a geometry optimization.')
+    call quit_onUserError()
+  end if
   ! check the hard constraints first
   if ((.not. DNG) .and. (nSym == 1)) then
     do_grad = .true.
@@ -732,6 +748,18 @@ if (do_grad) then
       iRoot1 = input%iNACRoot1
       iRoot2 = input%iNACRoot2
     end if
+  end if
+end if
+
+! Without MS coupling, ONLY computes one state (state NLYROOT, root MSTATE(NLYROOT)); its gradient is the only one that
+! is computed (PRPCTL tests iRlxRoot == MSTATE(JSTATE)) and the only energy that is defined, so the relaxation root of
+! a gradient or a geometry optimization must be that root
+if ((NLYROOT /= 0) .and. (.not. do_nac) .and. (do_grad .or. (isStructure() == 1))) then
+  RootOK = NLYROOT <= NSTATE
+  if (RootOK) RootOK = MSTATE(NLYROOT) == iRlxRoot
+  if (.not. RootOK) then
+    call warningMessage(2,'With ONLY, RlxRoot must be the ONLY root.')
+    call quit_onUserError()
   end if
 end if
 

@@ -24,7 +24,7 @@ use Definitions, only: iwp
 implicit none
 private
 
-integer(kind=iwp), parameter :: CI_Lib_MxSpace = 4
+integer(kind=iwp), parameter :: CI_Lib_MxSpace = 6
 integer(kind=iwp) :: iq
 
 !> nSym, nActEl, iSpin: symmetry, electrons, multiplicity of the CI space;
@@ -69,6 +69,17 @@ type(CI_Lib_Space_Info) :: CI_Lib_Space(CI_Lib_MxSpace)
 !> excitation operators (H, 2-RDM) are exact there for GAS vectors.
 integer(kind=iwp), parameter :: CI_SG_Rel_Space = CI_Lib_MxSpace
 
-public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Rel_Space
+!> The state indices of the universal graph of the Dyson amplitudes
+!> (CI_Lib_Dyson*, RASSI, SGUGA): the state with N electrons (ket) and the
+!> one with N-1 (bra) as two heads of one graph (a group, SG_Init_Group),
+!> over the outer bounds of their CI spaces.
+integer(kind=iwp), parameter :: CI_SG_Dys_Bra = CI_Lib_MxSpace-1, CI_SG_Dys_Ket = CI_Lib_MxSpace-2
+
+!> The third head of that graph for the spin pairs (CI_Lib_Spin*, RASSI):
+!> the intermediate state with N-1 electrons between the bra (N, S') and
+!> the ket (N, S = S'+-1), CI_SG_Dys_Bra and CI_SG_Dys_Ket
+integer(kind=iwp), parameter :: CI_SG_Spn_Mid = CI_Lib_MxSpace-3
+
+public :: CI_Lib_MxSpace, CI_Lib_Space, CI_Lib_Space_Info, CI_SG_Dys_Bra, CI_SG_Dys_Ket, CI_SG_Rel_Space, CI_SG_Spn_Mid
 
 end module CI_Lib_Info

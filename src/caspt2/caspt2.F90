@@ -174,6 +174,8 @@ end if
 ! For (X)Multi-State, a long loop over root states.
 ! The states are ordered by group, with each group containing a number
 ! of group states for which GRPINI is called.
+! With ONLY one state is computed; the energies of the others are stored as zero (Store_Energies), not left undefined
+ENERGY(1:NSTATE) = Zero
 JSTATE_OFF = 0
 STATELOOP: do IGROUP=1,NGROUP
 

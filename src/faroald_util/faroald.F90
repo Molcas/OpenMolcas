@@ -23,8 +23,8 @@
 module Faroald
 
 use Faroald_Core, only: Faro_Free, Faro_Full, Faro_Init, Faro_ndeta, Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_sigma_update
-use Faroald_RAS, only: Faro_n_ras, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, &
-                       Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
+use Faroald_RAS, only: Faro_n_ras, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_det_occ, Faro_RAS_Free, Faro_RAS_Init, &
+                       Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm
 use Faroald_CITrans, only: Faro_Check_Spintabs, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, Faro_csf2sd, Faro_graph_free, &
                            Faro_graph_init, Faro_ncsf, Faro_ncsf_group, Faro_ndet_group, Faro_ndo_max, Faro_ndo_min, &
                            Faro_ndoc_group, Faro_nsoc_group, Faro_ras2csf, Faro_sd2csf, Faro_sort, Faro_spintable_create, &
@@ -39,9 +39,9 @@ private
 
 public :: Faro_Binom, Faro_Check_Spintabs, Faro_CITrans_Free, Faro_CITrans_Init, Faro_conf_dets, Faro_conf_occ, Faro_csf2ras, &
           Faro_csf2sd, Faro_Diag_Cnf_Avg, Faro_Free, Faro_Full, Faro_HDet, Faro_Init, Faro_n_ras, Faro_ncsf, Faro_ndeta, &
-          Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_ras2csf, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_Free, &
-          Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, Faro_RAS_trans_two_pdm, &
-          Faro_sd2csf, Faro_sigma_update, Faro_sort, Faro_sym_init
+          Faro_ndetb, Faro_nela, Faro_nelb, Faro_nOrb, Faro_ras2csf, Faro_RAS_active, Faro_RAS_count_dets, Faro_RAS_det_occ, &
+          Faro_RAS_Free, Faro_RAS_Init, Faro_RAS_ndet, Faro_RAS_sigma, Faro_RAS_traci, Faro_RAS_trans_one_pdm, &
+          Faro_RAS_trans_two_pdm, Faro_sd2csf, Faro_sigma_update, Faro_sort, Faro_sym_init
 
 contains
 

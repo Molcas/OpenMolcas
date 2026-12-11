@@ -131,8 +131,8 @@ type InputTable
   logical(kind=iwp) :: SchurDirectH = .false.
   ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
   integer(kind=iwp) :: SchurHMaxMB = 0
-  ! HDCH  implies HDIRect: a serial single-state analytic gradient that cannot keep two copies of case H in memory
-  !       keeps case H in chunks (formed again in every gradient pass, slower) instead of storing it on disk
+  ! HDCH  implies HDIRect: a serial analytic gradient (also MS, XMS, RMS, XDW, NAC) that cannot keep two copies of case H
+  !       in memory keeps case H in chunks (formed again in every gradient pass, slower) instead of storing it on disk
   logical(kind=iwp) :: SchurHChunks = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.

@@ -25,7 +25,7 @@ subroutine TRDNS2O(IVEC,JVEC,DPT2,MDPT2,NDPT2,SCAL,H0)
 ! wave functions stored as vectors nr IVEC, JVEC on LUSOLV.
 ! H0 = .true. for the gradient (only the couplings of H0, see Cpl_Code),
 ! .false. for the expectation value (all couplings).
-! With direct case H in chunks (single-state gradient, Schur_Solver) case H is formed again batch by batch, and its
+! With direct case H in chunks (analytic gradient, Schur_Solver) case H is formed again batch by batch, and its
 ! couplings are added after the other blocks (TRDNS2O_H).
 
 #ifdef _MOLCAS_MPP_
@@ -206,7 +206,7 @@ subroutine Off(jLo,jHi)
 end subroutine Off
 
 subroutine TRDNS2O_H()
-  ! The couplings with case H for a single-state gradient with case H in chunks (serial; IVEC = iVecX with the
+  ! The couplings with case H for a gradient with case H in chunks (serial; IVEC = iVecX with the
   ! amplitudes T and JVEC = iVecR with lambda, both in the contravariant standard representation here). Per batch of
   ! case H (Schur_H_Get: x_H, lambda_H) and loop ILOOP, the blocks of the cases that couple to case H (D, E, G) are
   ! read and multiplied with the columns of the batch (OFFDNS with the column range). These blocks are read once per

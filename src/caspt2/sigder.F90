@@ -170,7 +170,7 @@ call TIMING(CPU0,CPU,TIO0,TIO)
 ! ket overlap and bra and ket wavefunctions are not identical, so
 ! it seems impossible to reduce?
 
-! With direct case H in chunks (single-state gradient, Schur_Solver) the contributions of case H to the sigma blocks of
+! With direct case H in chunks (analytic gradient, Schur_Solver) the contributions of case H to the sigma blocks of
 ! the first loop are formed batch by batch before it, for all blocks at once (Acc, SIGDER_H), and the loop skips case H
 HChunks = DirectH_Chunks .and. DirectH_Grad
 iCase2Hi = NCASES

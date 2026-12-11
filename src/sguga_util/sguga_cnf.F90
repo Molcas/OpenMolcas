@@ -19,7 +19,7 @@
 module SGUGA_Cnf
 
 use Index_Functions, only: iTri, nTri_Elem
-use SGUGA_Core, only: CIS, CSF_Occupation, ME_iState, SG_Level_Ints, SGCnfList, SGS, Sort_Keys, Tri_SG
+use SGUGA_Core, only: CIS, CSF_Occupation, EXS, ME_iState, SG_Level_Ints, SGCnfList, SGS, Sort_Keys, Tri_SG
 use SGUGA_MatEl, only: MatEl_H_Direct
 use SGUGA_Tables, only: SG_MatEl_Init
 use stdalloc, only: mma_allocate, mma_deallocate
@@ -29,22 +29,54 @@ use Definitions, only: wp, iwp
 implicit none
 private
 
-public :: SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_Occ, SG_Explicit_Block, SG_Free_Cnf_List, SG_Mk_Cnf_List, SG_Select_Explicit
+public :: SG_Block_H, SG_Cnf_Avg_Diag, SG_Cnf_List, SG_Cnf_List_Size, SG_Cnf_Occ, SG_Explicit_Block, SG_Select_Explicit
 
 contains
 
 !> The configurations of the CSFs of symmetry LSM of state iState, from the
 !> occupations of their walks (see SGCnfList); independent of any other CI
 !> library. Also sets up the single-CSF matrix elements (SG_MatEl_Init).
-subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
+!> The list is built once per graph and symmetry and kept in
+!> EXS(iState)%Cnf_Keep(LSM) until SG_Free(iState); the result points to it
+!> (read only, not valid after SG_Free).
+function SG_Cnf_List(iState,LSM) result(Cnf)
+  integer(kind=iwp), intent(in) :: iState, LSM
+  type(SGCnfList), pointer :: Cnf
+
+  call SG_MatEl_Init(iState,LSM)
+  if (.not. allocated(EXS(iState)%Cnf_Keep(LSM)%iOff)) call Mk_Cnf_List(iState,LSM,EXS(iState)%Cnf_Keep(LSM))
+  Cnf => EXS(iState)%Cnf_Keep(LSM)
+
+end function SG_Cnf_List
+
+!> Memory (integer words) of the kept configuration list of symmetry LSM of
+!> state iState: its size once built, else an upper bound (one configuration
+!> per CSF), for the memory planning of the callers.
+function SG_Cnf_List_Size(iState,LSM) result(nWords)
+  integer(kind=iwp), intent(in) :: iState, LSM
+  integer(kind=iwp) :: nWords
+  integer(kind=iwp) :: nC
+  integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
+
+  if (allocated(EXS(iState)%Cnf_Keep(LSM)%iOff)) then
+    nWords = size(EXS(iState)%Cnf_Keep(LSM)%iOff,kind=iwp)+size(EXS(iState)%Cnf_Keep(LSM)%iCSF,kind=iwp)+ &
+             size(EXS(iState)%Cnf_Keep(LSM)%Key,kind=iwp)
+  else
+    nC = max(1,CIS(iState)%NCSF(LSM))
+    nWords = nC+1+nC+max(1,(SGS(iState)%nLev+nPerWord-1)/nPerWord)*nC
+  end if
+
+end function SG_Cnf_List_Size
+
+!> Builds the configuration list of symmetry LSM of state iState (see
+!> SG_Cnf_List; CSF_Occupation needs SG_MatEl_Init(iState,LSM) first).
+subroutine Mk_Cnf_List(iState,LSM,Cnf)
   integer(kind=iwp), intent(in) :: iState, LSM
   type(SGCnfList), intent(inout) :: Cnf
   integer(kind=iwp) :: I, iLev, iW, k, nC, nL, nW
   integer(kind=iwp), allocatable :: KeyC(:,:), Occ(:), Ord(:)
   integer(kind=iwp), parameter :: nPerWord = (bit_size(1_iwp)-2)/2
 
-  call SG_Free_Cnf_List(Cnf)
-  call SG_MatEl_Init(iState,LSM)
   nC = CIS(iState)%NCSF(LSM)
   nL = SGS(iState)%nLev
   nW = max(1,(nL+nPerWord-1)/nPerWord)
@@ -96,15 +128,7 @@ subroutine SG_Mk_Cnf_List(iState,LSM,Cnf)
   call mma_deallocate(Ord)
   call mma_deallocate(KeyC)
 
-end subroutine SG_Mk_Cnf_List
-
-subroutine SG_Free_Cnf_List(Cnf)
-  type(SGCnfList), intent(inout) :: Cnf
-  call mma_deallocate(Cnf%iOff,safe='*')
-  call mma_deallocate(Cnf%iCSF,safe='*')
-  call mma_deallocate(Cnf%Key,safe='*')
-  Cnf%nCnf = 0
-end subroutine SG_Free_Cnf_List
+end subroutine Mk_Cnf_List
 
 !> Occupation numbers (0, 1, 2 per level) of configuration k.
 subroutine SG_Cnf_Occ(Cnf,k,Occ)
