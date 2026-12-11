@@ -221,7 +221,7 @@ if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
     if (IsMM(iAt) == 1) cycle
     iQM = iQM+1
     do jPnt=1,NGrdPt
-      call dgemv_('T',3,3,B(jPnt),DGrid%A(jPnt,iQM,:,:),3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
+      call dgemv_('T',3,3,-B(jPnt),DGrid%A(jPnt,iQM,:,:),3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
     end do
   end do
   call mma_deallocate(Fld)
