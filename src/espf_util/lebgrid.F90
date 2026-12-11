@@ -4,7 +4,7 @@
 ! OpenMolcas is free software; you can redistribute it and/or modify   *
 ! it under the terms of the GNU Lesser General Public License, v. 2.1. *
 ! OpenMolcas is distributed in the hope that it will be useful, but    *
-! it is provided "as is" and without any express or implied warranties.   *
+! it is provided "as is" and without any express or implied warranties.*
 ! For more details see the full text of the license in the file        *
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !***********************************************************************
@@ -23,10 +23,10 @@ subroutine LebGrid(natom,Cord,AN,iRMax,DeltaR,nLebPt,IsMM,nGrdPt,Grid,DGrid,nAtQ
 !                                                                      *
 !     If DoDeriv, the derivatives of the grid points with respect to   *
 !     the Cartesian coordinates of the QM atoms are returned in        *
-!     DGrid(iPnt,jQM,i,j) = d Grid(i,iPnt) / d Cord(j,QM atom jQM).     *
+!     DGrid(iPnt,jQM,i,j) = d Grid(i,iPnt) / d Cord(j,QM atom jQM).    *
 !     Each grid point sits on a sphere centered on one single QM       *
 !     atom, hence DGrid(iPnt,jQM,:,:) is the 3x3 unit matrix if jQM    *
-!     is the atom at the center of the sphere, and zero otherwise.      *
+!     is the atom at the center of the sphere, and zero otherwise.     *
 !                                                                      *
 !***********************************************************************
 
@@ -43,7 +43,7 @@ real(kind=wp), intent(out) :: Grid(3,*)
 real(kind=wp), intent(out) :: DGrid(:,:,:,:)
 logical(kind=iwp), intent(in) :: DoDeriv, Process
 integer(kind=iwp) :: iAt, iBest, iPt, iQM, iSet, jAt, jSh, l, mPt, nLeb, iPL
-real(kind=wp) :: BestDiff, dx, dy, dz, Px, Py, Pz, R2, RA, Rj, Rvdw
+real(kind=wp) :: BestDiff, dx, dy, dz, Px, Py, Pz, R2, RA, Rj, Rtmp
 logical(kind=iwp) :: Keep
 real(kind=wp), allocatable :: X(:), Y(:), Z(:), W(:)
 integer(kind=iwp), external :: iPL_espf
@@ -113,8 +113,8 @@ do iAt=1,natom
         dy = Py-Cord(2,jAt)
         dz = Pz-Cord(3,jAt)
         R2 = dx*dx+dy*dy+dz*dz
-        Rvdw = RVDW(AN(jAt))/Angstrom
-        if (R2 < Rvdw*Rvdw) Keep = .false.
+        Rtmp = RVDW(AN(jAt))/Angstrom
+        if (R2 < Rtmp*Rtmp) Keep = .false.
       end do
 
       if (Keep) then
@@ -135,7 +135,7 @@ do iAt=1,natom
   end do
 end do
 if (iQM /= nAtQM) then
-  write(u6,'(A)') ' Error in espf/lebgrid: iQM != nAtQM !!!'
+  write(u6,'(A)') ' Error in espf/lebgrid: iQM != nAtQM!'
   call Abend()
 end if
 nGrdPt = iPt

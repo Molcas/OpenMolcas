@@ -18,8 +18,9 @@ use Index_Functions, only: nTri_Elem
 use Disp, only: lDisp
 use NAC, only: isNAC
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Angstrom, auTokcalmol
+use Constants, only: Zero, One, Angstrom, auTokcalmol
 use Definitions, only: wp, iwp, u6
+use BLAS_wrappers, only: dgemv_
 
 implicit none
 integer(kind=iwp), intent(in) :: natom, nGrdPt, nAtQM, IsMM(natom), iGrdTyp
@@ -220,7 +221,7 @@ if ((iGrdTyp == 3) .and. allocated(DGrid%A)) then
     if (IsMM(iAt) == 1) cycle
     iQM = iQM+1
     do jPnt=1,NGrdPt
-      call DGEMV_('T',3,3,B(jPnt),DGrid%A(jPnt,iQM,:,:),3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
+      call dgemv_('T',3,3,B(jPnt),DGrid%A(jPnt,iQM,:,:),3,Fld(:,jPnt),1,One,Grad(:,iAt),1)
     end do
   end do
   call mma_deallocate(Fld)

@@ -291,19 +291,19 @@ if (StandAlone) then
           iGrdTyp = 2
           call Get_I1(2,iRMax)
           if ((iRMax <= 0) .or. (iRMax > 4)) then
-            write(u6,'(A)') 'Error in readin_espf: 1 <= iRMax <= 4 !!!'
+            write(u6,'(A)') 'Error in readin_espf: 1 <= iRMax <= 4!'
             call Quit_OnUserError()
           end if
         else if (index(Key,'PNT',kind=iwp) /= 0) then
           iGrdTyp = 1
           call Get_I1(2,iRMax)
           if (iRMax <= 0) then
-            write(u6,'(A)') 'Error in readin_espf: iRMax < 1 !!!'
+            write(u6,'(A)') 'Error in readin_espf: iRMax < 1!'
             call Quit_OnUserError()
           end if
           call Get_F1(3,DeltaR)
           if (DeltaR <= Zero) then
-            write(u6,'(A)') 'Error in espf/readin: DeltaR < 0.0 !!!'
+            write(u6,'(A)') 'Error in espf/readin: DeltaR < 0.0!'
             call Quit_OnUserError()
           end if
           if (index(Key,'ANGSTROM',kind=iwp) /= 0) Convert = .true.
@@ -313,7 +313,7 @@ if (StandAlone) then
           iGrdTyp = 3
           call Get_I1(2,iRMax)
           if (iRMax <= 0) then
-            write(u6,'(A)') 'Error in readin_espf: iRMax < 1 !!!'
+            write(u6,'(A)') 'Error in readin_espf: iRMax < 1!'
             call Quit_OnUserError()
           end if
           call Pick_Words(Key,7,nWords,Words)
@@ -327,7 +327,7 @@ if (StandAlone) then
           if ((nWords >= 4) .and. (Words(4) /= 'ANGSTROM')) then
             call Get_F1(4,DeltaR)
             if (DeltaR <= Zero) then
-              write(u6,'(A)') 'Error in espf/readin: DeltaR < 0.0 !!!'
+              write(u6,'(A)') 'Error in espf/readin: DeltaR < 0.0!'
               call Quit_OnUserError()
             end if
           end if
