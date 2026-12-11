@@ -21,7 +21,7 @@ integer(kind=iwp), intent(in) :: n
 character(len=*), intent(out) :: arr(n)
 integer(kind=iwp) :: i, iaux(1), iret, j, lenarr
 
-lenarr = len(arr)
+lenarr = len(arr,kind=iwp)
 do i=1,n
   do j=1,lenarr
     call geth_cvb(iaux,1)

@@ -332,10 +332,10 @@ end if
 !***********************************************************************
 !                                                                      *
 if (iPrint >= 6) then
-  nsAtom = size(Coor,2)
+  nsAtom = size(Coor,2,kind=iwp)
   write(u6,*)
   write(u6,'(A)') ' Header from ONEINT:'
-  call Banner(Header,2,len(Header(1))+12)
+  call Banner(Header,2,len(Header(1),kind=iwp)+12)
   write(u6,*)
   call PrList('Symmetry Distinct Nuclear Coordinates / bohr',AtomLbl,nsAtom,Coor,3,nsAtom)
 end if

@@ -124,7 +124,7 @@ do
       write(u6,*) 'n:',nhat(:)
     else
       read(Line,*) wf_theta,wf_phi
-      if (index(Line,'DEGREE') > 0) then
+      if (index(Line,'DEGREE',kind=iwp) > 0) then
         write(u6,*) 'theta (deg):',wf_theta
         write(u6,*) 'phi (deg):',wf_phi
         wf_theta = wf_theta*deg2rad

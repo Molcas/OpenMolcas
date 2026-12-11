@@ -23,6 +23,8 @@
 
 subroutine xml_Close(TagName)
 
+use Definitions, only: MOLCAS_C_INT
+
 implicit none
 !----------------------------------------------------------------------*
 ! Dummy arguments                                                      *
@@ -46,7 +48,7 @@ end interface
 myName = TagName
 call Upcase(myName)
 if (myName == 'MODULE') call poke_iScalar('xml opened',0)
-call xml_Closec(TagName,len(TagName))
+call xml_Closec(TagName,len(TagName,kind=MOLCAS_C_INT))
 !----------------------------------------------------------------------*
 ! Done                                                                 *
 !----------------------------------------------------------------------*

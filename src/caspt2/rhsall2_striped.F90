@@ -220,8 +220,8 @@ do JSYM=1,NSYM
     ! cases A, D1 and C use them as kets
 
     call mma_allocate(CHOAA,max(NAAPI_J(JSYM)*NV,1),Label='CHOAA')
-    call Get_Cholesky_Vectors(Active,Active,JSYM,CHOAA,size(CHOAA),nAA,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Active,Active,JSYM,CHOAA,size(CHOAA),nAA,NVLOC,NV)
+    call Get_Cholesky_Vectors(Active,Active,JSYM,CHOAA,size(CHOAA,kind=iwp),nAA,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Active,Active,JSYM,CHOAA,size(CHOAA,kind=iwp),nAA,NVLOC,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -269,8 +269,8 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read bra (Cholesky vectors) in the form L(TJ): All symmetries
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA),nBra,NVLOC,NV)
+    call Get_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Inactive,Active,JSYM,BRA,size(BRA,kind=iwp),nBra,NVLOC,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -296,8 +296,8 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read the L(AJ) vectors into KET, the L(TJ) vectors stay in BRA
 
-    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET),nKet,NVLOC,NV)
+    call Get_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Inactive,Virtual,JSYM,KET,size(KET,kind=iwp),nKet,NVLOC,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -333,8 +333,8 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read the L(AU) vectors into BRA, the L(AJ) vectors stay in KET
 
-    call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA),nBra,NVLOC,NV)
+    call Get_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Active,Virtual,JSYM,BRA,size(BRA,kind=iwp),nBra,NVLOC,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -387,8 +387,8 @@ do JSYM=1,NSYM
     !                                                                  *
     ! Read the L(VL) vectors again, replacing L(AJ).
 
-    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,IBSTA,IBEND)
-    call Gather_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET),nKet,NVLOC,NV)
+    call Get_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET,kind=iwp),nKet,IBSTA,IBEND)
+    call Gather_Cholesky_Vectors(Inactive,Active,JSYM,KET,size(KET,kind=iwp),nKet,NVLOC,NV)
     !                                                                  *
     !*******************************************************************
     !                                                                  *
@@ -426,7 +426,7 @@ call RHSLOC_FINALIZE(IVEC)
 call RHSLOC_FREE()
 
 ! The RHS elements of Cases A, C, D1  need a correction:
-call MODRHS(IVEC,FIMO,size(FIMO))
+call MODRHS(IVEC,FIMO,size(FIMO,kind=iwp))
 
 ! Put TUVX on disk for possible later use:
 ! TUVX in the replicated path (PRHS = 1/2) is incomplete (need GADGOP), whereas the TUVX here is complete

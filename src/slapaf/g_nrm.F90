@@ -36,7 +36,7 @@ logical(kind=iwp), external :: RF_On
 ! |dE/dx|=Sqrt(dE/dx|u|dE/dx)
 
 Fabs = Zero
-do i=1,size(Gx,2)
+do i=1,size(Gx,2,kind=iwp)
   do j=1,3
     Fabs = Fabs+Degen(j,i)*Gx(j,i,Iter)**2
   end do
@@ -45,10 +45,11 @@ end do
 ! PCM (and DFT?) gradients are rotationally non-invariant
 ! The above Cartesian force vector is contaminated, so transform the internal gradient into Cartesian
 if (RF_On()) then
-  call mma_allocate(GxCart,3,size(Gx,2),Label='GxCart')
-  call DGEMM_('N','N',3*size(Gx,2),1,nInter,One,BMx,3*size(Gx,2),Grad(:,Iter),nInter,Zero,GxCart,3*size(Gx,2))
+  call mma_allocate(GxCart,3,size(Gx,2,kind=iwp),Label='GxCart')
+  call DGEMM_('N','N',3*size(Gx,2,kind=iwp),1,nInter,One,BMx,3*size(Gx,2,kind=iwp),Grad(:,Iter),nInter,Zero,GxCart, &
+              3*size(Gx,2,kind=iwp))
   Fabs = Zero
-  do i=1,size(Gx,2)
+  do i=1,size(Gx,2,kind=iwp)
     do j=1,3
       Fabs = Fabs+GxCart(j,i)**2/abs(Degen(j,i))
     end do

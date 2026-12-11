@@ -38,10 +38,10 @@ write(lu,'(a)') 'HF setfont'
 write(lu,'(a)') '2.25 X -7.0 Y moveto'
 k0 = 0
 k1 = 0
-do i=len(Title),1,-1
+do i=len(Title,kind=iwp),1,-1
   if (Title(i:i) /= ' ') k0 = i
 end do
-do i=1,len(Title)
+do i=1,len(Title,kind=iwp)
   if (Title(i:i) /= ' ') k1 = i
 end do
 write(lu,'(3a)') '(',Title(k0:k1),') CenterLine'

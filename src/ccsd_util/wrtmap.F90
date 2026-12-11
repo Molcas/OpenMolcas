@@ -37,8 +37,8 @@ if (iokey == 1) then
 
 else
   ! MOLCAS IO
-  call idafile(lun,1,map%d,size(map%d),daddr(lun))
-  call idafile(lun,1,map%i,size(map%i),daddr(lun))
+  call idafile(lun,1,map%d,size(map%d,kind=iwp),daddr(lun))
+  call idafile(lun,1,map%i,size(map%i,kind=iwp),daddr(lun))
 end if
 
 end subroutine wrtmap

@@ -42,7 +42,7 @@ real(kind=wp), parameter :: Radii(102) = [ &
           2.80_wp,2.93_wp,2.88_wp,2.71_wp,2.82_wp,2.81_wp,2.83_wp,3.05_wp,3.40_wp,3.05_wp,2.70_wp,0.00_wp,0.00_wp,0.00_wp  & ! 87-102
 ]
 
-if (iAtmNr > size(Radii)) then
+if (iAtmNr > size(Radii,kind=iwp)) then
   write(u6,*) 'vdWRad: Too high atom number!'
   write(u6,*) 'iAtmNr=',iAtmNr
   call Quit_OnUserError()

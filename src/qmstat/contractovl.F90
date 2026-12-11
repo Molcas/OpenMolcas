@@ -56,10 +56,10 @@ integer(kind=iwp) :: i, iA1, iA2, iB1, iB2, iC, iCC, iCcontB, iCcontBSAV, iCcont
 real(kind=wp) :: Bori(3), Cori(3), DaNumber
 real(kind=wp), allocatable :: Alf(:), Bet(:), Conkort(:), ContrI(:), Donkort(:), PSint(:,:,:,:)
 
-call mma_allocate(Alf,size(Alfa,2),label='Alf')
-call mma_allocate(Bet,size(Beta,2),label='Bet')
-call mma_allocate(Conkort,size(Cont,2),label='Conkort')
-call mma_allocate(Donkort,size(Dont,2),label='Donkort')
+call mma_allocate(Alf,size(Alfa,2,kind=iwp),label='Alf')
+call mma_allocate(Bet,size(Beta,2,kind=iwp),label='Bet')
+call mma_allocate(Conkort,size(Cont,2,kind=iwp),label='Conkort')
+call mma_allocate(Donkort,size(Dont,2,kind=iwp),label='Donkort')
 call mma_allocate(ContrI,(2*MxAngqNr-1)**2,label='ContrI')
 
 nSph1 = 0

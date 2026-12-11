@@ -48,7 +48,7 @@ character, parameter :: XYZ(3) = ['X','Y','Z']
 !     Initialize blank and header lines                                *
 !----------------------------------------------------------------------*
 
-lLine = len(Line)
+lLine = len(Line,kind=iwp)
 !lPaper = 132
 !left = (lPaper-lLine)/2
 left = 5

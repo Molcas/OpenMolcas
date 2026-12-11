@@ -25,7 +25,7 @@ character(len=120) :: tmp
 ifirst = 0
 ilen = 0
 tmp = ''
-do i=1,len(SelectStr)
+do i=1,len(SelectStr,kind=iwp)
   if ((ifirst == 0) .and. (SelectStr(i:i) /= ' ')) then
     ilen = ilen+1
     tmp(ilen:ilen) = SelectStr(i:i)
@@ -47,8 +47,8 @@ end if
 nReq = 0
 do
   istart = 1
-  iend = index(tmp(istart:),' ')
-  ibr = index(tmp(istart:iend),':')
+  iend = index(tmp(istart:),' ',kind=iwp)
+  ibr = index(tmp(istart:iend),':',kind=iwp)
   if (ibr == 0) then
     write(u6,*) 'Wrong format in SELEct section'
     write(u6,*) 'Expecting : sign in >',tmp(istart:iend),'<'
@@ -60,7 +60,7 @@ do
     write(u6,*) 'Error in analyzing SELECT section'
     call Quit_OnUserError()
   end if
-  ibrm = index(tmp(istart+ibr+1:iend),'-')
+  ibrm = index(tmp(istart+ibr+1:iend),'-',kind=iwp)
   if (ibrm == 0) then
     ! the only number
     !write(u6,*) 'v02 >',tmp(istart+ibr:iend),'<'

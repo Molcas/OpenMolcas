@@ -21,13 +21,13 @@ implicit none
 integer(kind=iwp), intent(in) :: IRS1, IRS2
 integer(kind=iwp) :: IAB, MSYM
 
-MSYM = size(iiBstRSh,1)
+MSYM = size(iiBstRSh,1,kind=iwp)
 nnBstRSh(:,:,IRS2) = nnBstRSh(:,:,IRS1)
 iiBstRSh(:,:,IRS2) = iiBstRSh(:,:,IRS1)
 iiBstR(1:MSYM,IRS2) = iiBstR(1:MSYM,IRS1)
 nnBstR(1:MSYM,IRS2) = nnBstR(1:MSYM,IRS1)
 if (IRS1 == 1) then
-  do IAB=1,size(INDRED,1)
+  do IAB=1,size(INDRED,1,kind=iwp)
     INDRED(IAB,IRS2) = IAB
   end do
 else

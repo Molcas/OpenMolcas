@@ -31,7 +31,7 @@ do
     exit
   end if
   if ((Line == '') .or. (Line(1:3) == 'END') .or. (Line(1:3) == 'end') .or. (Line(1:3) == 'End')) exit
-  i = index(Line,'.')
+  i = index(Line,'.',kind=iwp)
   if (i == 0) then
     if (icount == 0) then
       iglobal = 1

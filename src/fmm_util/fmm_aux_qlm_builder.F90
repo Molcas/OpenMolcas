@@ -79,7 +79,7 @@ subroutine get_LHS_data(scheme,LHS)
   if (scheme%pack_LHS) call fmm_pack_raw_parameters(LHS)
 
   ! Sync (packed)parameters:(packed)moments mappings
-  do i=1,size(LHS%paras)
+  do i=1,size(LHS%paras,kind=iwp)
     LHS%paras(i)%id = i
   end do
 
@@ -87,8 +87,8 @@ subroutine get_LHS_data(scheme,LHS)
   select case (scheme%T_con%LHS_mm_type)
     case (USE_RAW_QLM)
       ! Note that dimensions of paras and qlm,2 may be different
-      qlm_dim = size(LHS%qlm,2)
-      ndim = size(LHS%qlm,1)
+      qlm_dim = size(LHS%qlm,2,kind=iwp)
+      ndim = size(LHS%qlm,1,kind=iwp)
       write(u6,*) 'LHS%qlm_T: Attempting to allocate',max(1,qlm_dim*ndim*8/1000000),'MB of memory...'
       allocate(LHS%qlm_T(ndim,qlm_dim),stat=alloc_error)
       if (alloc_error /= 0) write(u6,*) '... Failed!'
@@ -129,7 +129,7 @@ subroutine get_RHS_data(scheme,RHS)
   end if
 
   ndim = (1+LMAX)**2
-  qlm_dim = size(RHS%qlm,2)
+  qlm_dim = size(RHS%qlm,2,kind=iwp)
   write(u6,*) 'RHS%qlm_W: Attempting to allocate',max(1,qlm_dim*ndim*8/1000000),'MB of memory...'
   allocate(RHS%qlm_W(ndim,qlm_dim),stat=alloc_error)
   if (alloc_error /= 0) write(u6,*) '... Failed!'
@@ -145,7 +145,7 @@ subroutine get_RHS_data(scheme,RHS)
     nullify(RHS%dens)
   end if
 
-  if (qlm_dim /= size(RHS%paras)) call fmm_quit('error in RHS data')
+  if (qlm_dim /= size(RHS%paras,kind=iwp)) call fmm_quit('error in RHS data')
   ! Resync parameters:moments mappings
   do i=1,qlm_dim
     RHS%paras(i)%id = i

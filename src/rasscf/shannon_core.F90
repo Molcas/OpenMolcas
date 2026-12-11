@@ -524,10 +524,10 @@ subroutine Spatial_Jacobi()
       RotT(nRot) = tb
       nAcc = nAcc+1
       tMaxAll = max(tMaxAll,abs(tb))
-      if (nRot >= size(RotR)) exit
+      if (nRot >= size(RotR,kind=iwp)) exit
     end do
     S1 = SpTot()
-    if ((S0-S1 < ThrDec) .or. (nAcc == 0) .or. (nRot >= size(RotR))) exit
+    if ((S0-S1 < ThrDec) .or. (nAcc == 0) .or. (nRot >= size(RotR,kind=iwp))) exit
     S0 = S1
   end do
   SpPred = SpTot()
@@ -818,7 +818,7 @@ subroutine Track_Start()
   character(len=8) :: Label
   real(kind=wp), allocatable :: Sao(:), SC(:), X(:,:)
   if (.not. allocated(CMOTrk)) return
-  if (size(CMOTrk) < NTOT2) return
+  if (size(CMOTrk,kind=iwp) < NTOT2) return
   call mma_allocate(Sao,sum(nTri_Elem(NBAS(1:NSYM)))+4,Label='Sao')
   irc = -1
   iOpt = ibset(0,sNoOri)

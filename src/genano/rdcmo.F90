@@ -38,8 +38,8 @@ character(len=6) :: NatOrb, OneInt, RunFile
 real(kind=wp), parameter :: log1e3 = log(1.0e3_wp)
 
 if (isUHF == 1) then
-  call dCopy_(size(Cmo2),Cmo2,1,Cmo,1)
-  call dCopy_(size(Occ2),Occ2,1,Occ,1)
+  call dCopy_(size(Cmo2,kind=iwp),Cmo2,1,Cmo,1)
+  call dCopy_(size(Occ2,kind=iwp),Occ2,1,Occ,1)
   return
 end if
 !-----------------------------------------------------------------------
@@ -72,7 +72,7 @@ do iSym=1,nSym
 end do
 call mma_deallocate(BasName,safe='*')
 call mma_allocate(BasName,nDim,label='BaName')
-call Get_cArray('Unique Basis Names',BasName,len(BasName)*nDim)
+call Get_cArray('Unique Basis Names',BasName,len(BasName,kind=iwp)*nDim)
 call ClsOne(irc,0)
 write(u6,'(a,i5)') ' nSym:',nSym
 write(u6,'(a,8i5)') ' nBas:',(nBas(i),i=1,nSym)

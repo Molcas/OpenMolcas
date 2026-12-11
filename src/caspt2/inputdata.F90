@@ -131,6 +131,9 @@ type InputTable
   logical(kind=iwp) :: SchurDirectH = .false.
   ! HDMA  with HDIRect: at most this many MB of memory for case H (per process); 0: no limit beyond the available memory
   integer(kind=iwp) :: SchurHMaxMB = 0
+  ! HDCH  implies HDIRect: a serial analytic gradient (also MS, XMS, RMS, XDW, NAC) that cannot keep two copies of case H
+  !       in memory keeps case H in chunks (formed again in every gradient pass, slower) instead of storing it on disk
+  logical(kind=iwp) :: SchurHChunks = .false.
   ! NOMI  do not create an PM-CAS wavefunction file (JobMix)
   logical(kind=iwp) :: NoMix = .false.
   ! NOMU  do not perform a multistate interaction
@@ -280,7 +283,7 @@ subroutine readin_CASPT2(LuIn,nSym)
   do
 
     if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-    Command = Line(1:min(4,len(Line)))
+    Command = Line(1:min(4,len(Line,kind=iwp)))
     call Upcase(Command)
 
     ! Note that when multiple values are required, extend_line may
@@ -317,8 +320,8 @@ subroutine readin_CASPT2(LuIn,nSym)
         end if
         call mma_allocate(Input%MultGroup%A,nStates,label='MultGroup')
         Input%nMultState = nStates
-        iSplit = scan(Line,' ')
-        call mma_allocate(dLine,len(Line),label='dLine')
+        iSplit = scan(Line,' ',kind=iwp)
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line(iSplit:)
         iError = -1
         do while (iError < 0)
@@ -346,8 +349,8 @@ subroutine readin_CASPT2(LuIn,nSym)
         end if
         call mma_allocate(Input%XMulGroup%A,nStates,label='XMulGroup')
         Input%nXMulState = nStates
-        iSplit = scan(Line,' ')
-        call mma_allocate(dLine,len(Line),label='dLine')
+        iSplit = scan(Line,' ',kind=iwp)
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line(iSplit:)
         iError = -1
         do while (iError < 0)
@@ -375,8 +378,8 @@ subroutine readin_CASPT2(LuIn,nSym)
         end if
         call mma_allocate(Input%RMulGroup%A,nStates,label='RMulGroup')
         Input%nRMulState = nStates
-        iSplit = scan(Line,' ')
-        call mma_allocate(dLine,len(Line),label='dLine')
+        iSplit = scan(Line,' ',kind=iwp)
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line(iSplit:)
         iError = -1
         do while (iError < 0)
@@ -417,7 +420,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%FROZ = .true.
         call mma_allocate(Input%nFro,nSYM,label='nFro')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -434,7 +437,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%DELE = .true.
         call mma_allocate(Input%nDel,nSYM,label='nDel')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -472,6 +475,10 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('HDIR')
         Input%SchurDirectH = .true.
 
+      case ('HDCH')
+        Input%SchurDirectH = .true.
+        Input%SchurHChunks = .true.
+
       case ('HDMA')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         read(Line,*,iostat=iError) Input%SchurHMaxMB
@@ -484,7 +491,7 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('THRE')
         Input%THRE = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -544,7 +551,7 @@ subroutine readin_CASPT2(LuIn,nSym)
 
       case ('WTHR')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -624,7 +631,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%aFreeze = .true.
         Input%modify_correlating_MOs = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -639,7 +646,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         call mma_allocate(Input%NamFro,Input%lnFro,label='NamFro')
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
         call Upcase(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)
@@ -747,7 +754,7 @@ subroutine readin_CASPT2(LuIn,nSym)
         Input%Heff(:,:) = Zero
         do i=1,nStates
           if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-          call mma_allocate(dLine,len(Line),label='dLine')
+          call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
           dLine(:) = Line
           iError = -1
           do while (iError < 0)
@@ -779,7 +786,7 @@ subroutine readin_CASPT2(LuIn,nSym)
       case ('NAC')
         Input%NAC = .true.
         if (.not. next_non_comment(LuIn,Line)) call EOFError(Line)
-        call mma_allocate(dLine,len(Line),label='dLine')
+        call mma_allocate(dLine,len(Line,kind=iwp),label='dLine')
         dLine(:) = Line
         iError = -1
         do while (iError < 0)

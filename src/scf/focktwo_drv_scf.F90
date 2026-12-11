@@ -82,7 +82,7 @@ if ((.not. DoCholesky) .or. GenInt) then
     call ABEND()
   end if
 
-  call FOCKTWO_scf(nSym,nBas,nAux,Keep,DLT,DSQ,tFLT,nFlt,FSQ,W1,size(W1),W2,size(W2),ExFac,nD,nBSQT)
+  call FOCKTWO_scf(nSym,nBas,nAux,Keep,DLT,DSQ,tFLT,nFlt,FSQ,W1,size(W1,kind=iwp),W2,size(W2,kind=iwp),ExFac,nD,nBSQT)
 
 end if
 

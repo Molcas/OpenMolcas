@@ -89,7 +89,8 @@
 ! LK screening options (Fock_Opt): LKExactBound (exact shell bound, SCF; non-exact, CASSCF and
 ! MCLR) and LKOrbCut. With LKOrbCut the vectors are cut per orbital k and set by LK_ThrV (module
 ! Cho_LK_Kernels) instead of one threshold thrv, and the thresholds of a density are, with
-! LKThr = Cho_LK_ScreeningThreshold(dFmat), n = sum(nX) and N = all reduced-set elements:
+! LKThr = Cho_LK_ScreeningThreshold(dFmat), n = sum(nX) and N = all reduced-set elements (the
+! defaults of dmpk and nScreen: see Fock_Opt and Fock_Build):
 !   tau = LKThr/n*min(dmpk,YNorm)/N,  xtau(X) = sqrt(LKThr/n*dmpk)/sqrt(N),
 !   xtau(Y) = sqrt(LKThr/n*dmpk)*YNorm/sqrt(N)   (with Y; YNorm absent: min(dmpk,YNorm) = dmpk)
 ! (/N only with the Cholesky option Estimate). A density with Y needs LKOrbCut (the pair screening
@@ -167,6 +168,7 @@ use Fock_Types, only: DSBA_REC, Ext_FockAct, Ext_IntJK2, Ext_IntPWXY, Ext_IntTUV
                       Fock_Opt, JK2_Pairs_All, JK2_Pairs_Diag, JK2_Pairs_Lower, TUVX_Blocks, TUVX_Packed, XVec_None, XVec_Read, &
                       XVec_Store, XVec_Uncut
 use Fock_Build_LK_Mod, only: Fock_Build_LK
+use Fock_util_global, only: dmpk, Nscreen
 use Data_Structures, only: DSBA_Type
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp, u6
@@ -189,7 +191,8 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 !   Dens    (in)     the densities, nDen = size(Dens)
 !   F       (inout)  the outputs, nOut = size(F), incremented
 !   cJ, cK  (in)     coefficients (nOut,nDen)
-!   Opt     (in)     options (backend, LK screening, threads, memory, timing)
+!   Opt     (in)     options (backend, LK screening, threads, memory, timing); the LK defaults
+!                    (nScreen, dmpk < 0) are resolved here into a local copy (see Fock_Opt)
 !   Ext     (inout)  optional extra requests; Res and the units are written
 !   SymK    (in)     optional (nOut): symmetrised exchange for output m
 
@@ -201,16 +204,27 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   type(Fock_Extra), intent(inout), optional :: Ext(:)
   logical(kind=iwp), intent(in), optional :: SymK(:)
   integer(kind=iwp) :: Backend, i, m, nDen, nOut, nRes, SymM
+  type(Fock_Opt) :: OptR
 
   rc = Fock_ErrInput
-  nDen = size(Dens)
-  nOut = size(F)
-  if ((size(cJ,1) /= nOut) .or. (size(cJ,2) /= nDen) .or. (size(cK,1) /= nOut) .or. (size(cK,2) /= nDen)) then
+
+  ! LK screening defaults: nScreen < 0 and dmpk < 0 take the values of the running program's
+  ! Cholesky input (keywords SCRN and DMPK, module Fock_util_global), else the initializers of
+  ! that module; in RASSCF this includes CHO_CAS_DRV's 1e-2 reduction of dmpk. 0 is a legal value.
+  ! dFmat < 0 needs no default: Cho_LK_ScreeningThreshold then applies no damping.
+  OptR = Opt
+  if (OptR%nScreen < 0) OptR%nScreen = Nscreen
+  if (OptR%dmpk < Zero) OptR%dmpk = dmpk
+
+  nDen = size(Dens,kind=iwp)
+  nOut = size(F,kind=iwp)
+  if ((size(cJ,1,kind=iwp) /= nOut) .or. (size(cJ,2,kind=iwp) /= nDen) .or. (size(cK,1,kind=iwp) /= nOut) .or. &
+      (size(cK,2,kind=iwp) /= nDen)) then
     write(u6,*) 'Fock_Build: cJ/cK must be nOut x nDen = ',nOut,' x ',nDen
     return
   end if
   if (present(SymK)) then
-    if (size(SymK) /= nOut) then
+    if (size(SymK,kind=iwp) /= nOut) then
       write(u6,*) 'Fock_Build: SymK must have nOut = ',nOut,' elements'
       return
     end if
@@ -251,7 +265,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
   end do
 
   if (present(Ext)) then
-    do i=1,size(Ext)
+    do i=1,size(Ext,kind=iwp)
       nRes = Fock_Extra_Size(Ext(i))
       if (nRes < 0) then
         write(u6,*) 'Fock_Build: extra ',i,' has an unknown or unimplemented kind ',Ext(i)%Kind
@@ -262,7 +276,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
           write(u6,*) 'Fock_Build: extra ',i,' has no result array Res'
           return
         end if
-        if (size(Ext(i)%Res) /= nRes) then
+        if (size(Ext(i)%Res,kind=iwp) /= nRes) then
           write(u6,*) 'Fock_Build: extra ',i,': size(Res) /= Fock_Extra_Size = ',nRes
           return
         end if
@@ -270,7 +284,7 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
     end do
   end if
 
-  Backend = Fock_Backend(Opt)
+  Backend = Fock_Backend(OptR)
 
   ! required members per backend: the LK exchange needs the factor orbitals, the other
   ! backends the AO density
@@ -287,8 +301,8 @@ subroutine Fock_Build(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
 
   select case (Backend)
     case (Fock_ChoLK)
-      if (.not. LK_Supported(Dens,F,cK,Opt,Ext,SymK)) return
-      call Fock_Build_LK(rc,Dens,F,cJ,cK,Opt,Ext,SymK)
+      if (.not. LK_Supported(Dens,F,cK,OptR,Ext,SymK)) return
+      call Fock_Build_LK(rc,Dens,F,cJ,cK,OptR,Ext,SymK)
     case default
       ! the backends are added phase by phase (LK in P1, full/reduced Cholesky in P3,
       ! conventional in P4); none is implemented yet
@@ -315,16 +329,16 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
 
   LK_Supported = .false.
   nSym = 0
-  do i=1,size(Dens)
+  do i=1,size(Dens,kind=iwp)
     if (associated(Dens(i)%X)) nSym = max(nSym,Dens(i)%X%nSym)
     if (associated(Dens(i)%DAO)) nSym = max(nSym,Dens(i)%DAO%nSym)
   end do
-  do m=1,size(F)
+  do m=1,size(F,kind=iwp)
     nSym = max(nSym,F(m)%nSym)
   end do
 
   ! densities: two sets (Y) need the per-orbital cut; at most one uses the vector cache
-  do i=1,size(Dens)
+  do i=1,size(Dens,kind=iwp)
     if (associated(Dens(i)%Y) .and. (.not. Opt%LKOrbCut)) then
       write(u6,*) 'Fock_Build: density ',i,': a density with Y needs Opt%LKOrbCut in the LK backend'
       return
@@ -334,7 +348,7 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
       return
     end if
   end do
-  if (count(Dens(:)%XVec_Mode /= XVec_None) > 1) then
+  if (count(Dens(:)%XVec_Mode /= XVec_None,kind=iwp) > 1) then
     write(u6,*) 'Fock_Build: at most one density may use the vector cache (XVec_Mode)'
     return
   end if
@@ -342,7 +356,7 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
   ! exchange outputs: all REC (square exchange) or all TRI
   KRec = .false.
   KTri = .false.
-  do m=1,size(F)
+  do m=1,size(F,kind=iwp)
     if (all(cK(m,:) == Zero)) cycle
     if (F(m)%iCase == DSBA_REC) then
       KRec = .true.
@@ -355,39 +369,39 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
     return
   end if
   if (present(SymK)) then
-    do m=1,size(F)
+    do m=1,size(F,kind=iwp)
       if (SymK(m) .and. (F(m)%iCase /= DSBA_REC)) then
         write(u6,*) 'Fock_Build: output ',m,': SymK needs REC storage in the LK backend'
         return
       end if
     end do
   end if
-  if ((nSym > 1) .and. (KRec .or. any(Dens(:)%Sym /= 1) .or. any([(associated(Dens(i)%Y),i=1,size(Dens))]))) then
+  if ((nSym > 1) .and. (KRec .or. any(Dens(:)%Sym /= 1) .or. any([(associated(Dens(i)%Y),i=1,size(Dens,kind=iwp))]))) then
     write(u6,*) 'Fock_Build: Y, Sym /= 1 or REC exchange outputs need nSym = 1 in the LK backend (for now)'
     return
   end if
 
   if (present(Ext)) then
     ! at most one (pw|xy), any number of JK2, and at most one active group
-    if (count(Ext(:)%Kind == Ext_IntPWXY) > 1) then
+    if (count(Ext(:)%Kind == Ext_IntPWXY,kind=iwp) > 1) then
       write(u6,*) 'Fock_Build: the LK backend supports one Ext_IntPWXY'
       return
     end if
-    if (count(Ext(:)%Kind == Ext_FockAct) > 1) then
+    if (count(Ext(:)%Kind == Ext_FockAct,kind=iwp) > 1) then
       write(u6,*) 'Fock_Build: the LK backend supports one Ext_FockAct'
       return
     end if
     iFA = 0
-    do i=1,size(Ext)
+    do i=1,size(Ext,kind=iwp)
       if (Ext(i)%Kind == Ext_FockAct) iFA = i
     end do
-    do i=1,size(Ext)
+    do i=1,size(Ext,kind=iwp)
       if (.not. associated(Ext(i)%A)) then
         write(u6,*) 'Fock_Build: extra ',i,' needs the orbital set A'
         return
       end if
       do m=1,Ext(i)%A%nSym
-        if ((Ext(i)%nA(m) > 0) .and. (size(Ext(i)%A%SB(m)%A2,1) /= Ext(i)%nA(m))) then
+        if ((Ext(i)%nA(m) > 0) .and. (size(Ext(i)%A%SB(m)%A2,1,kind=iwp) /= Ext(i)%nA(m))) then
           write(u6,*) 'Fock_Build: extra ',i,': A must be nA x nBas, irrep ',m
           return
         end if
@@ -442,16 +456,16 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
           return
         end if
         do m=1,Ext(i)%A%nSym
-          if ((Ext(i)%nP(m) > 0) .and. (size(Ext(i)%P%SB(m)%A2,2) < Ext(i)%iP0(m)+Ext(i)%nP(m))) then
+          if ((Ext(i)%nP(m) > 0) .and. (size(Ext(i)%P%SB(m)%A2,2,kind=iwp) < Ext(i)%iP0(m)+Ext(i)%nP(m))) then
             write(u6,*) 'Fock_Build: extra ',i,': P must be nBas x (>= iP0+nP), irrep ',m
             return
           end if
         end do
       end if
     end do
-    if ((count(Ext(:)%Kind == Ext_Vec) > 1) .or. (count(Ext(:)%Kind == Ext_IntTUVX) > 1) .or. &
-        (count([(((Ext(i)%Kind == Ext_Q) .and. associated(Ext(i)%A2)),i=1,size(Ext))]) > 1) .or. &
-        (count([(((Ext(i)%Kind == Ext_Q) .and. (.not. associated(Ext(i)%A2))),i=1,size(Ext))]) > 1)) then
+    if ((count(Ext(:)%Kind == Ext_Vec,kind=iwp) > 1) .or. (count(Ext(:)%Kind == Ext_IntTUVX,kind=iwp) > 1) .or. &
+        (count([(((Ext(i)%Kind == Ext_Q) .and. associated(Ext(i)%A2)),i=1,size(Ext,kind=iwp))],kind=iwp) > 1) .or. &
+        (count([(((Ext(i)%Kind == Ext_Q) .and. (.not. associated(Ext(i)%A2))),i=1,size(Ext,kind=iwp))],kind=iwp) > 1)) then
       write(u6,*) 'Fock_Build: the LK backend supports one Ext_Vec, one Ext_IntTUVX and one Ext_Q with and one without A2'
       return
     end if

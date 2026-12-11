@@ -34,7 +34,7 @@ subroutine fmm_verify_Vff_input(scheme,LHS_mms,Vff,J_or_E)
   character, intent(in) :: J_or_E
   logical(kind=iwp) :: A, B, C
 
-  A = (size(LHS_mms%paras) /= size(Vff,2))
+  A = (size(LHS_mms%paras,kind=iwp) /= size(Vff,2,kind=iwp))
   if (A) call fmm_quit('incompatible SIZE of Vff and LHS moments!')
 
   if (J_or_E == 'J') then
@@ -98,9 +98,9 @@ subroutine fmm_get_E_from_Vff(scheme,LHS_mms,Vff,energy,text)
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'E')
 
   ! although Vff should be the same size, we test for generality
-  if (size(LHS_mms%qlm_T,1) /= size(Vff,1)) call fmm_quit('mm_get_E_from_Vff:2')
-  lm_max = min(size(LHS_mms%qlm_T,1),size(Vff,1))
-  do u=1,size(LHS_mms%paras)
+  if (size(LHS_mms%qlm_T,1,kind=iwp) /= size(Vff,1,kind=iwp)) call fmm_quit('mm_get_E_from_Vff:2')
+  lm_max = min(size(LHS_mms%qlm_T,1,kind=iwp),size(Vff,1,kind=iwp))
+  do u=1,size(LHS_mms%paras,kind=iwp)
     v = LHS_mms%paras(u)%id
     g = dot_product(LHS_mms%qlm_T(:lm_max,v),Vff(:lm_max,v))
     energy = energy+g
@@ -132,8 +132,8 @@ subroutine fmm_get_E_from_pkd_Vff(scheme,LHS_mms,Vff,energy,text)
 
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'E')
 
-  lm_max = min(size(LHS_mms%qlm_T,1),size(Vff,1))
-  packed_loop: do u=1,size(LHS_mms%paras)
+  lm_max = min(size(LHS_mms%qlm_T,1,kind=iwp),size(Vff,1,kind=iwp))
+  packed_loop: do u=1,size(LHS_mms%paras,kind=iwp)
 
     v = LHS_mms%paras(u)%id ! LHS packed (batch) parameters
     batch_map => LHS_mms%batch_map(v)%head
@@ -172,9 +172,9 @@ subroutine fmm_get_J_from_Vff(scheme,LHS_mms,Vff,J_matrix)
   call fmm_verify_Vff_input(scheme,LHS_mms,Vff,'J')
 
   ! although Vff should be the same size, we test for generality
-  if (size(LHS_mms%qlm_T,1) /= size(Vff,1)) call fmm_quit('mm_get_J_from_Vff:2')
-  lm_max = min(size(LHS_mms%qlm_T,1),size(Vff,1))
-  do u=1,size(LHS_mms%paras)
+  if (size(LHS_mms%qlm_T,1,kind=iwp) /= size(Vff,1,kind=iwp)) call fmm_quit('mm_get_J_from_Vff:2')
+  lm_max = min(size(LHS_mms%qlm_T,1,kind=iwp),size(Vff,1,kind=iwp))
+  do u=1,size(LHS_mms%paras,kind=iwp)
     v = LHS_mms%paras(u)%id
     g = dot_product(LHS_mms%qlm_T(:lm_max,v),Vff(:lm_max,v))
     i = LHS_mms%J_indices(v)%i_indx
@@ -208,8 +208,8 @@ subroutine fmm_get_J_from_pkd_Vff(scheme,LHS_mms,Vff,J_matrix)
   ! However, the size of LHS %qlm_T will be larger;
   ! We need to "expand" Vff using the batch mapping.
 
-  lm_max = min(size(LHS_mms%qlm_T,1),size(Vff,1))
-  packed_loop: do u=1,size(LHS_mms%paras)
+  lm_max = min(size(LHS_mms%qlm_T,1,kind=iwp),size(Vff,1,kind=iwp))
+  packed_loop: do u=1,size(LHS_mms%paras,kind=iwp)
 
     v = LHS_mms%paras(u)%id ! LHS packed (batch) moments
     batch_map => LHS_mms%batch_map(v)%head

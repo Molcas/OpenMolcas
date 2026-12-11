@@ -201,7 +201,7 @@ call NATORB_CASPT2(DMAT,nDMAT,CMO,nCMO,OCC,nOCC,CNAT,nCMO)
 call mma_deallocate(CMO_Internal)
 nullify(CMO)
 ! Backtransform density matrix to original MO basis before storing
-call TRANSFOCK(TORB,size(TORB),DMAT,NDMAT,-1)
+call TRANSFOCK(TORB,size(TORB,kind=iwp),DMAT,NDMAT,-1)
 call PT2WFN_DENSSTORE(DMAT,NDMAT)
 call mma_deallocate(DMAT)
 if (MODE == 1) then

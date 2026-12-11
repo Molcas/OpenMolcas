@@ -191,8 +191,8 @@ if ((iMethod == 2) .and. btest(ntpert(idisp),2)) call ABXpY(MOT,MOX,idsym)
 
 if (CI) then
   if (btest(ntPert(idisp),3)) then
-    call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,MOX,size(MOX),rdum,1,ipCI,ipst, &
-                    'N',.true.)
+    call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,MOX,size(MOX,kind=iwp),rdum,1, &
+                    ipCI,ipst,'N',.true.)
   else
     call CiSigma_td(0,CI_Lib_Space(iState)%STSym,Mul(CI_Lib_Space(iState)%STSym,idsym),Fix,nDens,rdum,1,rdum,1,ipCI,ipst,'N', &
                     .false.)

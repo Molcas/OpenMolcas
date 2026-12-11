@@ -16,6 +16,7 @@ set (sources
      sguga_core.F90
      sguga_densities.F90
      sguga_dets.F90
+     sguga_doublet.F90
      sguga_epq.F90
      sguga_matel.F90
      sguga_print.F90
@@ -34,6 +35,7 @@ set (modfile_list
      sguga_core.F90 # dependency from sguga.F90
      sguga_densities.F90
      sguga_dets.F90 # dependency from sguga.F90
+     sguga_doublet.F90 # dependency from sguga.F90
      sguga_epq.F90 # dependency from sguga.F90
      sguga_matel.F90 # dependency from sguga.F90
      sguga_print.F90

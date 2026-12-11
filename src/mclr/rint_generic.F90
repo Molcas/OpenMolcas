@@ -220,11 +220,11 @@ else  ! Cho-Fock
 
   rMOs(1:nATri) = Zero
 # ifdef _DEBUGPRINT_
-  call RecPrt('DLT',' ',DLT(1)%A0,1,size(DLT(1)%A0))
-  call RecPrt('DI ',' ',DI%A0,1,size(DI%A0))
-  call RecPrt('DA ',' ',DA%A0,1,size(DA%A0))
-  call RecPrt('G2x',' ',G2x,1,size(G2x))
-  call RecPrt('rKappa ',' ',rKappa,1,size(rKappa))
+  call RecPrt('DLT',' ',DLT(1)%A0,1,size(DLT(1)%A0,kind=iwp))
+  call RecPrt('DI ',' ',DI%A0,1,size(DI%A0,kind=iwp))
+  call RecPrt('DA ',' ',DA%A0,1,size(DA%A0,kind=iwp))
+  call RecPrt('G2x',' ',G2x,1,size(G2x,kind=iwp))
+  call RecPrt('rKappa ',' ',rKappa,1,size(rKappa,kind=iwp))
 # endif
 
   ! Compute the whole thing

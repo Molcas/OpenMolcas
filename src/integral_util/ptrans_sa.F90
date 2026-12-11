@@ -65,7 +65,7 @@ lend = 0
 ixend = 0
 iocmol = 0
 ioDs = 0
-mDens = size(D0,2)
+mDens = size(D0,2,kind=iwp)
 do lsym=0,mirrep-1
   nl = npam(4,lsym)
   lsta = lend+1

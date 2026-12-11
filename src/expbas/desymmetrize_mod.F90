@@ -186,7 +186,7 @@ subroutine desym(ireturn)
 
             select case (l)
               case (0)
-                do i=1,size(baslab_0)
+                do i=1,size(baslab_0,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_0(i)//number(icontr)
@@ -194,7 +194,7 @@ subroutine desym(ireturn)
                   end do
                 end do
               case (1)
-                do i=1,size(baslab_1)
+                do i=1,size(baslab_1,kind=iwp)
                   do icontr=1,nBasisi
                     kk = kk+1
                     gtolabel(kk) = AtomLabel(iAtom)//baslab_1(i)//number(icontr)
@@ -203,7 +203,7 @@ subroutine desym(ireturn)
                 end do
               case (2)
                 if (.not. y_cart) then
-                  do i=1,size(baslab_2)
+                  do i=1,size(baslab_2,kind=iwp)
                     do icontr=1,nBasisi
                       kk = kk+1
                       gtolabel(kk) = AtomLabel(iAtom)//baslab_2(i)//number(icontr)
@@ -213,7 +213,7 @@ subroutine desym(ireturn)
                 end if
               case (3)
                 if (.not. y_cart) then
-                  do i=1,size(baslab_3)
+                  do i=1,size(baslab_3,kind=iwp)
                     do icontr=1,nBasisi
                       kk = kk+1
                       gtolabel(kk) = AtomLabel(iAtom)//baslab_3(i)//number(icontr)
@@ -223,7 +223,7 @@ subroutine desym(ireturn)
                 end if
               case (4)
                 if (.not. y_cart) then
-                  do i=1,size(baslab_4)
+                  do i=1,size(baslab_4,kind=iwp)
                     do icontr=1,nBasisi
                       kk = kk+1
                       gtolabel(kk) = AtomLabel(iAtom)//baslab_4(i)//number(icontr)
@@ -233,7 +233,7 @@ subroutine desym(ireturn)
                 end if
               case (5)
                 if (.not. y_cart) then
-                  do i=1,size(baslab_5)
+                  do i=1,size(baslab_5,kind=iwp)
                     do icontr=1,nBasisi
                       kk = kk+1
                       gtolabel(kk) = AtomLabel(iAtom)//baslab_5(i)//number(icontr)
@@ -270,7 +270,7 @@ subroutine desym(ireturn)
 
   ! Read HF CMOs from file
   FilesOrb = EB_FileOrb
-  if (len_trim(FilesOrb) == 0) FilesOrb = 'INPORB'
+  if (len_trim(FilesOrb,kind=iwp) == 0) FilesOrb = 'INPORB'
   if (DoExpbas) FilesOrb = 'EXPORB'
   call RdVec_(trim(FilesOrb),file_id,'COEI',noUHF,nIrrep,nBas,nBas,AdCMO,dummy,AdOcc,dummy,AdEor,dummy,kind_per_orb,VTitle,iWarn, &
               iErr,iWfType)
@@ -377,7 +377,7 @@ subroutine desym(ireturn)
   call reorder_orbitals()
 
   n_kinds(:) = 0
-  do i=lbound(kind_per_orb,1),ubound(kind_per_orb,1)
+  do i=lbound(kind_per_orb,1,kind=iwp),ubound(kind_per_orb,1,kind=iwp)
     n_kinds(kind_per_orb(i)) = n_kinds(kind_per_orb(i))+1
   end do
 
@@ -410,7 +410,7 @@ subroutine reorder_orbitals()
   integer(kind=iwp) :: i, nTot
   integer(kind=iwp), allocatable :: idx(:)
 
-  nTot = size(kind_per_orb)
+  nTot = size(kind_per_orb,kind=iwp)
   call mma_allocate(idx,nTot,label='idx')
   idx(:) = [(i,i=1,nTot)]
 

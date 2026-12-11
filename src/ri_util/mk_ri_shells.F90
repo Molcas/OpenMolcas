@@ -99,7 +99,7 @@ if (iRI_Type == 5) then
       write(u6,*) 'Atom=',Atom
     end if
 
-    Indx = index(dbsc(iCnttp)%Bsl_old,' ')
+    Indx = index(dbsc(iCnttp)%Bsl_old,' ',kind=iwp)
     BSLbl = ''
     BSLbl(1:Indx-1) = dbsc(iCnttp)%Bsl_old(1:Indx-1)
 
@@ -121,7 +121,7 @@ if (iRI_Type == 5) then
       call UpCase(BSLB)
       if (BSLB(1:1) /= '/') cycle
       if (IfTest) write(u6,*) 'BSLB=',BSLB
-      n = index(BSLB,' ')
+      n = index(BSLB,' ',kind=iwp)
       do i=n,80
         BSLB(i:i) = '.'
       end do
@@ -321,21 +321,21 @@ else
     call Decode(dbsc(nCnttp)%Bsl,Aux,6,Hit)
     if (.not. Hit) Aux = ''
 
-    n = index(Atom,' ')-1
+    n = index(Atom,' ',kind=iwp)-1
     dbsc(nCnttp)%Bsl(1:n+1) = atom(1:n)//'.'
     nn = n+1
 
-    n = index(btype,' ')-1
+    n = index(btype,' ',kind=iwp)-1
     dbsc(nCnttp)%Bsl(nn+1:nn+n+5) = btype(1:n)//'.....'
 
     ! Modify basis set library correctly
 
-    Indx = index(dbsc(nCnttp)%Bsl,' ')
+    Indx = index(dbsc(nCnttp)%Bsl,' ',kind=iwp)
     BSLbl = ''
     BSLbl(1:Indx-1) = dbsc(nCnttp)%Bsl(1:Indx-1)
     call WhichMolcas(Basis_lib)
     if (Basis_lib(1:1) /= ' ') then
-      ib = index(Basis_lib,' ')-1
+      ib = index(Basis_lib,' ',kind=iwp)-1
       if (ib < 1) call SysAbendMsg('rdCtl','Too long PATH to MOLCAS',' ')
       if (iRI_Type == 1) then
         Fname = Basis_lib(1:ib)//'/basis_library/j_Basis'
@@ -368,7 +368,7 @@ else
       write(u6,*)
       write(u6,*)
       write(u6,'(1X,A,I5,A,A)') 'Basis Set ',nCnttp,' Label: ',BSLbl(1:Indx-1)
-      write(u6,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' '))
+      write(u6,'(1X,A,A)') 'Basis set is read from library:',Fname(1:index(Fname,' ',kind=iwp))
     end if
 
     jShll = iShll

@@ -52,9 +52,9 @@ if (DoTinker) then
   ITkQMMM = IsFreeUnit(30)
   call Molcas_Open(ITkQMMM,'QMMM')
   Line = ''
-  do while (index(Line,'TheEnd ') == 0)
+  do while (index(Line,'TheEnd ',kind=iwp) == 0)
     Line = Get_Ln(ITkQMMM)
-    if (index(Line,'MMEnergy ') /= 0) call Get_F1(2,TkE)
+    if (index(Line,'MMEnergy ',kind=iwp) /= 0) call Get_F1(2,TkE)
   end do
   close(ITkQMMM)
   TkE = TkE/auTokcalmol

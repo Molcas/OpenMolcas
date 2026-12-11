@@ -43,9 +43,9 @@ end do
 call move_alloc(CMO_Internal,CMO_t)
 call move_alloc(EOrb,EOrb_t)
 
-call mma_allocate(CMO_Internal,size(CMO_t),label='CMO')
+call mma_allocate(CMO_Internal,size(CMO_t,kind=iwp),label='CMO')
 CMO => CMO_Internal
-call mma_allocate(EOrb,size(EOrb_t),label='EOrb')
+call mma_allocate(EOrb,size(EOrb_t,kind=iwp),label='EOrb')
 
 write(u6,'(A)') '-------------------------------------------------------'
 write(u6,'(A)') ' GHOST virtual space removal'

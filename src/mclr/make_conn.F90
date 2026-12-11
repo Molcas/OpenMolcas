@@ -40,7 +40,7 @@ call mma_allocate(T4,nDens,Label='F2')
 ! F = Ftilde, the active part.
 ! T1 = Dtilde
 
-call Rint_generic(kappa,T1,size(T1),T2,T3,T4,F,1,-One,0)
+call Rint_generic(kappa,T1,size(T1,kind=iwp),T2,T3,T4,F,1,-One,0)
 if (do_RF) then
   idSym = 1
   ipdum = 1

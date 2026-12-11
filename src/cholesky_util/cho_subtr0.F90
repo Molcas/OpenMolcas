@@ -148,8 +148,8 @@ do IBATCH=1,NBATCH
       ! use this block.
       ! -------------------------------------------------------
 
-      call DGEMM_('N','T',NNBSTR(ISYM,2),NQUAL(ISYM),NUMV,-One,WRK(KCHO1),NNBSTR(ISYM,2),LQ(ISYM)%A(:,IVEC1),size(LQ(ISYM)%A,1), &
-                  One,XINT,NNBSTR(ISYM,2))
+      call DGEMM_('N','T',NNBSTR(ISYM,2),NQUAL(ISYM),NUMV,-One,WRK(KCHO1),NNBSTR(ISYM,2),LQ(ISYM)%A(:,IVEC1), &
+                  size(LQ(ISYM)%A,1,kind=iwp),One,XINT,NNBSTR(ISYM,2))
 
     else
 

@@ -115,7 +115,7 @@ if (DoMP2) then
     if (iS == 0) NumAuxS = NumAuxS-1
     iBMP2 = iBMP2+nLRbS(iS)*NumAuxS
   end do
-  mBMP2 = size(BMP2,1)
+  mBMP2 = size(BMP2,1,kind=iwp)
 end if
 
 if (lPSO) then
@@ -219,7 +219,7 @@ do i2=1,iCmp(2)
 
             ! Offset to where the block starts (jbas,kbas,i3)
 
-            lda = size(CMOi(1)%SB(j3+1)%A2,1)
+            lda = size(CMOi(1)%SB(j3+1)%A2,1,kind=iwp)
             ik = 1+lda*(kSO-1)
             Xki(1:) => CMOi(1)%SB(j3+1)%A1(ik:)
 
@@ -238,7 +238,7 @@ do i2=1,iCmp(2)
             Xki(1:nk*kBas) => Yij(1:nk*kBas,1,1)
             !call RecPrt('X(i,mu)C',' ',Xki,nk,kBas)
           else if ((ExFac /= Zero) .and. (nk > 0)) then
-            lda = size(CMOi(1)%SB(j3+1)%A2,1)
+            lda = size(CMOi(1)%SB(j3+1)%A2,1,kind=iwp)
             ik = 1+lda*(kSO-1)
             Xki(1:) => CMOi(1)%SB(j3+1)%A1(ik:)
             !call RecPrt('X(i,mu)R',' ',Xki,nk,kBas)
@@ -256,7 +256,7 @@ do i2=1,iCmp(2)
 
             if ((nl < nChOrb(j4,iSO)) .and. (ExFac /= Zero) .and. (nl > 0)) then
 
-              lda = size(CMOi(1)%SB(j4+1)%A2,1)
+              lda = size(CMOi(1)%SB(j4+1)%A2,1,kind=iwp)
               il = 1+lda*(lSO-1)
               Xli(1:) => CMOi(1)%SB(j4+1)%A1(il:)
               imo = 1
@@ -271,7 +271,7 @@ do i2=1,iCmp(2)
               Xli(1:nl*lBas) => Yij(1:nl*lBas,2,1)
               !call RecPrt('X(j,nu)C',' ',Xli,nl,lBas)
             else if ((ExFac /= Zero) .and. (nl > 0)) then
-              lda = size(CMOi(1)%SB(j4+1)%A2,1)
+              lda = size(CMOi(1)%SB(j4+1)%A2,1,kind=iwp)
               il = 1+lda*(lSO-1)
               Xli(1:) => CMOi(1)%SB(j4+1)%A1(il:)
               !call RecPrt('X(j,nu)R',' ',Xli,nl,lBas)

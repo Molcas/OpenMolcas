@@ -45,7 +45,7 @@ if (nadxfl) then
 end if
 
 write(u6,*)
-call Banner(Label,1,len(Label)+30)
+call Banner(Label,1,len(Label,kind=iwp)+30)
 write(u6,*)
 if (.true.) then
   call TrGrd_Alaska(CGrad,CNames,Grad,nGrad,iCen)
@@ -97,7 +97,7 @@ contains
 subroutine checknadxfl()
 
   nadxfl = .false.
-  if (Label(1:min(len(Label),14)) == 'CSF derivative') nadxfl = .true.
+  if (Label(1:min(len(Label,kind=iwp),14)) == 'CSF derivative') nadxfl = .true.
 
 end subroutine checknadxfl
 

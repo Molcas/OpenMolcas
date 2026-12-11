@@ -81,7 +81,7 @@ do iIrrep=0,nIrrep-1
 
           do iCntrc=1,nBasisi
             iSO = iSO+1
-            if (iSO > size(Label)) then
+            if (iSO > size(Label,kind=iwp)) then
               call WarningMessage(2,'SOout: iSO > size(Label)')
               call Abend()
             end if

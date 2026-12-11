@@ -75,7 +75,7 @@ nEta = iSD4(5,3)*iSD4(5,4)
 
 Shijij = ((iSD4(11,1) == iSD4(11,3)) .and. (iSD4(11,2) == iSD4(11,4)))
 
-nAux = size(Aux)
+nAux = size(Aux,kind=iwp)
 
 iShell(:) = iSD4(11,:)
 iShll(:) = iSD4(0,:)
@@ -133,12 +133,12 @@ if (DoFock) then
   Djl(1:mDjl,1:mDCRjl) => DeDe(ipDDjl:ipDDjl+mDjl*mDCRjl-1)
 else
   ! dummy association
-  Dij(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dkl(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dik(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Dil(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djk(1:1,1:1) => DeDe(lbound(DeDe,1):)
-  Djl(1:1,1:1) => DeDe(lbound(DeDe,1):)
+  Dij(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dkl(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dik(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Dil(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djk(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
+  Djl(1:1,1:1) => DeDe(lbound(DeDe,1,kind=iwp):)
 end if
 
 All_Spherical = (Shells(iShll(1))%Prjct .and. Shells(iShll(2))%Prjct .and. Shells(iShll(3))%Prjct .and. Shells(iShll(4))%Prjct)
@@ -614,10 +614,10 @@ do lDCRR=0,nDCRR-1
       ! adapted Fock matrix.
 
       mWork3 = nWork2-iW3+1
-      if (DoFock) call FckAcc(iAng,iCmp,Shijij,iShll,iShell,kOp,nijkl/nComp,Wrk(ipAOInt),pFq,size(pFq),Wrk(iW3),mWork3,iAO,iAOst, &
-                              iBasi,jBasj,kBask,lBasl,Dij(:,jOp(1)),ij1,ij2,ij3,ij4,Dkl(:,jOp(2)),kl1,kl2,kl3,kl4,Dik(:,jOp(3)), &
-                              ik1,ik2,ik3,ik4,Dil(:,jOp(4)),il1,il2,il3,il4,Djk(:,jOp(5)),jk1,jk2,jk3,jk4,Djl(:,jOp(6)),jl1,jl2, &
-                              jl3,jl4,DoCoul,DoExch,ExFac)
+      if (DoFock) call FckAcc(iAng,iCmp,Shijij,iShll,iShell,kOp,nijkl/nComp,Wrk(ipAOInt),pFq,size(pFq,kind=iwp),Wrk(iW3),mWork3, &
+                              iAO,iAOst,iBasi,jBasj,kBask,lBasl,Dij(:,jOp(1)),ij1,ij2,ij3,ij4,Dkl(:,jOp(2)),kl1,kl2,kl3,kl4, &
+                              Dik(:,jOp(3)),ik1,ik2,ik3,ik4,Dil(:,jOp(4)),il1,il2,il3,il4,Djk(:,jOp(5)),jk1,jk2,jk3,jk4, &
+                              Djl(:,jOp(6)),jl1,jl2,jl3,jl4,DoCoul,DoExch,ExFac)
 
       ! Transform from AO basis to SO basis
 

@@ -50,11 +50,11 @@ integer(kind=iwp) :: jCMO
 real(kind=wp) :: Cpu1, Cpu2, Dummy, Fia, Tim1, Tim2, Tim3, Tmp, Tmp0, Tmp1
 real(kind=wp), allocatable :: CMOOld(:), COvrlp(:), Ctmp(:), EigV(:), FckM(:), FckS(:), HlfF(:), Scratch(:), Scrt(:)
 
-nD = size(FockAO,2)
+nD = size(FockAO,2,kind=iwp)
 
 call Timing(Cpu1,Tim1,Tim2,Tim3)
 #ifdef _DEBUGPRINT_
-call NrmClc(FockAO,size(FockAO),'TraFck','FockAO')
+call NrmClc(FockAO,size(FockAO,kind=iwp),'TraFck','FockAO')
 #endif
 ! allocate memory for modified Fock matrix
 call mma_allocate(FckM,nBT,Label='FckM')

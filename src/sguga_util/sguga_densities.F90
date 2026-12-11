@@ -417,7 +417,7 @@ subroutine sg_trans_two_pdm(SGS,CIS,EXS,nBra,Bra,BraSym,nKet,Ket,KetSym,nL,Rho1,
           Y(:,iq) = Zero
           call SG_Epq_Psi(SGS,CIS,EXS,k,l,One,KetSym,Ket,Y(:,iq),CI_Tag=tK)
         end do
-        call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1))
+        call DGEMM_('T','N',cX,cY,nK,One,X,nK,Y,nK,Zero,G,size(G,1,kind=iwp))
         do iq=1,cY
           do ip=1,cX
             M(PX(iX0+ip),PY(iY0+iq)) = G(ip,iq)
@@ -942,7 +942,7 @@ subroutine Get_Wrk(Wrk,n,Label)
   integer(kind=iwp), intent(in) :: n
   character(len=*), intent(in) :: Label
   if (allocated(Wrk)) then
-    if (size(Wrk) >= n) return
+    if (size(Wrk,kind=iwp) >= n) return
     call mma_deallocate(Wrk)
   end if
   call mma_allocate(Wrk,max(1,n),Label=Label)
@@ -952,8 +952,8 @@ end subroutine Get_Wrk
 function Wrk_Held() result(n)
   integer(kind=iwp) :: n
   n = 0
-  if (allocated(Wrk_D1)) n = n+size(Wrk_D1)
-  if (allocated(Wrk_D2)) n = n+size(Wrk_D2)
+  if (allocated(Wrk_D1)) n = n+size(Wrk_D1,kind=iwp)
+  if (allocated(Wrk_D2)) n = n+size(Wrk_D2,kind=iwp)
 end function Wrk_Held
 
 end module SGUGA_Densities

@@ -106,7 +106,7 @@ D1Sao(:) = Zero
 call Put_dArray('D1sao',D1Sao,nBT)
 call mma_deallocate(D1Sao)
 
-if (len_trim(Meth) > len(Meth_)) then
+if (len_trim(Meth,kind=iwp) > len(Meth_,kind=iwp)) then
   Meth_ = '[...]'
 else
   Meth_ = trim(Meth)

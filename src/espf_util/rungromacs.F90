@@ -111,7 +111,7 @@ ipGMS = mmslave_init(ipCR,LogFileName)
 
 ! Let Gromacs read tpr file
 TPRFileName = TPRDefName
-iLast = len_trim(TPRFileName)
+iLast = len_trim(TPRFileName,kind=iwp)
 TPRFileName(iLast+1:iLast+1) = char(0)
 iOk = mmslave_read_tpr(TPRFileName,ipGMS)
 if (iOk /= 1) then

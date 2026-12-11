@@ -223,7 +223,7 @@ subroutine AS_CI_Run(this,actual_iter,ifinal,iroot,weight,CMO,DIAF,D1I_AO,D1A_AO
   Problem%E_Core = Emy
   call mma_deallocate(Problem%Fock,safe='*')
   if (allocated(Active_Fock)) then
-    call mma_allocate(Problem%Fock,size(Active_Fock,1),size(Active_Fock,2),Label='AS_Fock')
+    call mma_allocate(Problem%Fock,size(Active_Fock,1,kind=iwp),size(Active_Fock,2,kind=iwp),Label='AS_Fock')
     Problem%Fock(:,:) = Active_Fock(:,:)
   end if
   Problem%Iteration = ITER
@@ -426,9 +426,9 @@ subroutine Set_Array(A,B,Label)
   real(kind=wp), intent(in) :: B(:)
   character(len=*), intent(in) :: Label
   if (allocated(A)) then
-    if (size(A) /= size(B)) call mma_deallocate(A)
+    if (size(A,kind=iwp) /= size(B,kind=iwp)) call mma_deallocate(A)
   end if
-  if (.not. allocated(A)) call mma_allocate(A,size(B),Label=Label)
+  if (.not. allocated(A)) call mma_allocate(A,size(B,kind=iwp),Label=Label)
   A(:) = B(:)
 end subroutine Set_Array
 

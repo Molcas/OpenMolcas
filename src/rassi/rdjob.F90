@@ -237,8 +237,8 @@ if (mh5_is_hdf5(jbname(job))) then
       ! save QCMaquis prefix
       ! by cutting off the last '.checkpoint_state.X.h5'
       ! and adding the full path
-      if (size(qcm_group_names(job)%states) > 0) then
-        idx = index(qcm_group_names(job)%states(1),'.checkpoint_state.')
+      if (size(qcm_group_names(job)%states,kind=iwp) > 0) then
+        idx = index(qcm_group_names(job)%states(1),'.checkpoint_state.',kind=iwp)
         if (idx > 0) then
           qcm_prefixes(job) = trim(WorkDir)//'/'//trim(qcm_group_names(job)%states(1)(1:idx-1))
         else

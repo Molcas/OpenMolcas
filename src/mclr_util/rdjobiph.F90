@@ -267,7 +267,6 @@ call mma_deallocate(Tmp2)
 
 nAct = 0    ! 1/2
 
-
 nAct2 = 0
 nAct4 = 0
 do iSym=1,nSym

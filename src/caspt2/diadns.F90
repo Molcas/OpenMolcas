@@ -32,6 +32,7 @@ subroutine DIADNS(ISYM,ICASE,NROW,NCOL,VEC1,VEC2,COL1,COL2,DPT2,nDPT2,LIST,mList
 
 use Symmetry_Info, only: Mul
 use caspt2_global, only: do_grad
+use Case_Pairs, only: Cpl_K_Run
 use EQSOLV, only: LLIST, NLIST
 use Sigma_data, only: IFTEST, INCX1, INCX2, INCX3, INCY1, INCY2, LEN1, NLST1, VAL1
 use Orbital_Spaces, only: NASH
@@ -47,7 +48,7 @@ real(kind=wp), intent(in) :: VEC1(NROW*NISUP(ISYM,ICASE)), VEC2(NROW*NISUP(ISYM,
                              COL2(NINDEP(ISYM,ICASE)*NCOL)
 real(kind=wp), intent(inout) :: DPT2(nDPT2)
 integer(kind=iwp) :: IA, IDAB, IDII, IDIJ, IDTU, III, IJ, ILST, IOFDAB(8), IOFDIJ(8), IPAIR, IS, ISYMA, ISYMC, ISYMCA, ISYMI, &
-                     ISYMK, ISYMKI, IX, IY, IYOFF, JEND, JSTA, K, LLST1, LLSTK, NA, NAKI, NB, NC, NCA, NCAMX, NCAY, NI, NICA, NIN, &
+                     ISYMK, ISYMKI, IX, IY, IYOFF, JEND, JSTA, LLST1, LLSTK, NA, NAKI, NB, NC, NCA, NCAMX, NCAY, NI, NICA, NIN, &
                      NIS, NK, NKI, NKIY, NLST, NO, NOA, NOI, NS, NX
 real(kind=wp) :: OVL
 real(kind=wp), allocatable :: X1(:), X2(:)
@@ -76,7 +77,7 @@ end do
 
 ! Core contribution:
 if (.not. do_grad) then
-  OVL = DDOT_(size(VEC1),VEC1,1,VEC2,1)
+  OVL = DDOT_(size(VEC1,kind=iwp),VEC1,1,VEC2,1)
   do IS=1,NSYM
     NI = NISH(IS)
     NO = NORB(IS)
@@ -134,8 +135,8 @@ select case (ICASE)
       INCY1 = 1
       INCY2 = NROW
       LEN1 = NROW
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
       ! D(I,J) := Add contraction -X2(MU,K,I)*X1(MU,K,J):
       IDIJ = 1+IOFDIJ(ISYMI)
       NO = NORB(ISYMI)
@@ -211,8 +212,8 @@ select case (ICASE)
         INCY1 = 1
         INCY2 = NROW*NA
         LEN1 = NROW*NA
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1,kind=iwp)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2,kind=iwp)-IY+1)
         ! D(I,J) := Add contraction -X2(MU,A,K,I)*X1(MU,A,K,J):
         IDIJ = 1+IOFDIJ(ISYMI)
         NOI = NORB(ISYMI)
@@ -262,8 +263,8 @@ select case (ICASE)
       INCY1 = 1
       INCY2 = NROW
       LEN1 = NROW
-      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1))
-      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2))
+      call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1,size(VEC1,kind=iwp))
+      call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2,size(VEC2,kind=iwp))
       ! D(A,B) := Add contraction  X1(MU,C,A)*X2(MU,C,B):
       IDAB = 1+IOFDAB(ISYMA)
       NOA = NORB(ISYMA)
@@ -315,8 +316,8 @@ select case (ICASE)
         INCY1 = 1
         INCY2 = NROW*NI
         LEN1 = NROW*NI
-        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1)-IY+1)
-        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X1,nX,VEC1(IY),size(VEC1,kind=iwp)-IY+1)
+        call MLTUNF(LIST(LLST1),NLST1,X2,nX,VEC2(IY),size(VEC2,kind=iwp)-IY+1)
         ! D(A,B) := Add contraction +X1(MU,I,C,A)*X2(MU,I,C,B):
         IDAB = 1+IOFDAB(ISYMA)
         NOA = NORB(ISYMA)
@@ -372,12 +373,7 @@ select case (ICASE)
         ! The list entries (K,I,KI) come ordered by K: take those of one K at a time
         ILST = 1
         do while (ILST <= NLST)
-          K = LIST(LLST1+4*(ILST-1))
-          NLST1 = 1
-          do while (ILST+NLST1 <= NLST)
-            if (LIST(LLST1+4*(ILST+NLST1-1)) /= K) exit
-            NLST1 = NLST1+1
-          end do
+          NLST1 = Cpl_K_Run(LIST,LLST1,NLST,ILST)
           X1(1:NROW*NI) = Zero
           X2(1:NROW*NI) = Zero
           LLSTK = LLST1+4*(ILST-1)

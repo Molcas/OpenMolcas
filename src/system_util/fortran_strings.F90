@@ -94,7 +94,7 @@ pure function character_array_to_str(array) result(res)
   character, intent(in) :: array(:)
   integer(kind=iwp) :: i, L
 
-  L = size(array)
+  L = size(array,kind=iwp)
   allocate(character(len=L) :: res)
   do i=1,L
     res(i:i) = array(i)
@@ -121,9 +121,9 @@ pure function to_upper(in_str) result(string)
   character(len=len(in_str)) :: string
   integer(kind=iwp) :: i, ic, L
 
-  L = len_trim(in_str)
+  L = len_trim(in_str,kind=iwp)
   do i=1,L
-    ic = index(lowercase_chars,in_str(i:i))
+    ic = index(lowercase_chars,in_str(i:i),kind=iwp)
     if (ic > 0) then
       string(i:i) = UPPERCASE_chars(ic:ic)
     else
@@ -139,9 +139,9 @@ pure function to_lower(in_str) result(string)
   character(len=len(in_str)) :: string
   integer(kind=iwp) :: i, ic, L
 
-  L = len_trim(in_str)
+  L = len_trim(in_str,kind=iwp)
   do i=1,L
-    ic = index(UPPERCASE_chars,in_str(i:i))
+    ic = index(UPPERCASE_chars,in_str(i:i),kind=iwp)
     if (ic > 0) then
       string(i:i) = lowercase_chars(ic:ic)
     else
@@ -154,7 +154,7 @@ end function to_lower
 pure function substr_in_str(substring,string)
   logical(kind=iwp) :: substr_in_str
   character(len=*), intent(in) :: substring, string
-  substr_in_str = index(string,substring) /= 0
+  substr_in_str = index(string,substring,kind=iwp) /= 0
 end function substr_in_str
 
 !> @brief
@@ -175,7 +175,7 @@ subroutine split(string,delimiter,res)
 
   low = 1
   n = 1
-  do i=1,len(string)
+  do i=1,len(string,kind=iwp)
     if (string(i:i) == delimiter) then
       call mma_allocate(res(n)%str,i-low,Label='res%str')
       res(n)%str(:) = char_array(string(low:i-1))
@@ -184,8 +184,8 @@ subroutine split(string,delimiter,res)
     end if
   end do
 
-  if (n == size(res)) then
-    call mma_allocate(res(n)%str,len(string(low:)),Label='res%str')
+  if (n == size(res,kind=iwp)) then
+    call mma_allocate(res(n)%str,len(string(low:),kind=iwp),Label='res%str')
     res(n)%str(:) = char_array(string(low:))
   end if
 end subroutine split
@@ -194,7 +194,7 @@ pure function char_array(string) result(res)
   character(len=*), intent(in) :: string
   character :: res(len(string))
   integer(kind=iwp) :: i
-  do i=1,len(string)
+  do i=1,len(string,kind=iwp)
     res(i) = string(i:i)
   end do
 end function char_array
@@ -207,7 +207,7 @@ pure function count_char(str,char) result(c)
   character, intent(in) :: char
   integer(kind=iwp) :: i
   c = 0
-  do i=1,len(str)
+  do i=1,len(str,kind=iwp)
     if (str(i:i) == char) c = c+1
   end do
 end function count_char
@@ -215,7 +215,7 @@ end function count_char
 subroutine Destroy_StringWrapper_Array(strwrp)
   type(StringWrapper_t), allocatable, intent(inout) :: strwrp(:)
   integer(kind=iwp) :: i
-  do i=lbound(strwrp,1),ubound(strwrp,1)
+  do i=lbound(strwrp,1,kind=iwp),ubound(strwrp,1,kind=iwp)
     call mma_deallocate(strwrp(i)%str,safe='*')
   end do
   call mma_deallocate(strwrp)

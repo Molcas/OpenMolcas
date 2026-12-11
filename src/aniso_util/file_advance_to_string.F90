@@ -39,7 +39,7 @@ do
 
   num_read = num_read+1
 
-  if (index(line,trim(key)) /= 0) return
+  if (index(line,trim(key),kind=iwp) /= 0) return
 end do
 
 line = ''

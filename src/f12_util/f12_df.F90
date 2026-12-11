@@ -88,7 +88,7 @@ subroutine F12_DF_Metric(V,ThrV,nDrop)
   integer(kind=iwp) :: k
   real(kind=wp), allocatable :: U(:,:), Us(:,:), W(:)
 
-  if (allocated(AHalf)) call mma_deallocate(AHalf)
+  call mma_deallocate(AHalf,safe='*')
   call mma_allocate(AHalf,nXT,nXT,label='AHalf')
   call mma_allocate(U,nXT,nXT,label='U')
   call mma_allocate(Us,nXT,nXT,label='Us')
@@ -118,7 +118,7 @@ subroutine Robust(Cg1,CK1,Cg2,CK2,Kx,Y)
   real(kind=wp), allocatable :: Tm(:,:)
   call F12_DGEMM('T','N',Cg1,CK2,Y)
   call F12_DGEMM('T','N',CK1,Cg2,Y,.true.)
-  call mma_allocate(Tm,size(Cg2,1),size(Cg2,2),label='Tm')
+  call mma_allocate(Tm,size(Cg2,1,kind=iwp),size(Cg2,2,kind=iwp),label='Tm')
   call F12_DGEMM('N','N',Kx,Cg2,Tm)
   Tm(:,:) = -Tm(:,:)
   call F12_DGEMM('T','N',Cg1,Tm,Y,.true.)
@@ -189,7 +189,7 @@ subroutine F12_DF_JK(CO,nO,D,FJ,FK,AHgIn,JDone)
   FK(:,:) = Half*FK(:,:)
   call mma_deallocate(Z)
   call mma_deallocate(w)
-  if (allocated(AHl)) call mma_deallocate(AHl)
+  call mma_deallocate(AHl,safe='*')
   nullify(AH)
 
 end subroutine F12_DF_JK
@@ -238,12 +238,12 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
   logical(kind=iwp) :: TwoStep
   real(kind=wp), allocatable :: D(:,:), H(:,:,:), Tm(:,:), w(:)
 
-  if (allocated(AHK)) call mma_deallocate(AHK)
-  if (allocated(Kt)) call mma_deallocate(Kt)
+  call mma_deallocate(AHK,safe='*')
+  call mma_deallocate(Kt,safe='*')
   if (UseF12) then
     if (.not. allocated(AHg)) then
       call F12_DF_Prepare(.false.,CO,nO)
-    else if (size(AHg,2) /= nO) then
+    else if (size(AHg,2,kind=iwp) /= nO) then
       call F12_DF_Prepare(.false.,CO,nO)
     end if
   end if
@@ -266,7 +266,7 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
     call F12_DF_Metric(M2,ThrMetric,nDrop)
     if (nDrop > 0) write(u6,'(6x,a,i6)') 'F12_DF: metric eigenvalues dropped:',nDrop
     call Tim(2)
-    if (allocated(AHg)) call mma_deallocate(AHg)
+    call mma_deallocate(AHg,safe='*')
     call mma_allocate(AHg,nXT,nO,nUT,label='AHg')
     call AMul(H,AHg)
     call Occ_Density()
@@ -294,7 +294,7 @@ recursive subroutine F12_DF_Prepare(UseF12,CO,nO,FJ,FK,DOcc,OBSOnly)
     call F12_DF_Metric(M2,ThrMetric,nDrop)
     if (nDrop > 0) write(u6,'(6x,a,i6)') 'F12_DF: metric eigenvalues dropped:',nDrop
     call Tim(2)
-    if (allocated(AHg)) call mma_deallocate(AHg)
+    call mma_deallocate(AHg,safe='*')
     call mma_allocate(AHg,nXT,nO,nUT,label='AHg')
     call AMul(H,AHg)
     call Tim(3)
@@ -366,7 +366,7 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
   real(kind=wp), pointer, contiguous :: Y(:,:)
 
   call Tim(0)
-  nO = size(AHg,2)
+  nO = size(AHg,2,kind=iwp)
   m1 = nO*n1
   m2 = nO*n2
   Y(1:m1,1:m2) => B(1:m1*m2)
@@ -452,9 +452,9 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
       call mma_deallocate(CK1)
       call mma_deallocate(CK2)
     end if
-    if (allocated(S1)) call mma_deallocate(S1)
-    if (allocated(S2)) call mma_deallocate(S2)
-    if (allocated(Kts)) call mma_deallocate(Kts)
+    call mma_deallocate(S1,safe='*')
+    call mma_deallocate(S2,safe='*')
+    call mma_deallocate(Kts,safe='*')
     call mma_deallocate(Cg1)
     call mma_deallocate(Cg2)
     call F12_GSum(B,m1*m2)
@@ -468,7 +468,7 @@ subroutine F12_DF_Block(C1,n1,C2,n2,B)
   subroutine Rows(A,S)
     real(kind=wp), intent(in) :: A(:,:)
     real(kind=wp), allocatable, intent(out) :: S(:,:)
-    call mma_allocate(S,nPs,size(A,2),label='Rows')
+    call mma_allocate(S,nPs,size(A,2,kind=iwp),label='Rows')
     S(:,:) = A(pLo:pHi,:)
   end subroutine Rows
 
@@ -492,7 +492,7 @@ subroutine F12_DF_Block_Sym(C,n,Rp,idx)
   real(kind=wp), allocatable :: Bm(:,:), Cg(:,:), Kts(:,:), Yb(:,:)
 
   call Tim(0)
-  nO = size(AHg,2)
+  nO = size(AHg,2,kind=iwp)
   nI = Rp%nI
   m = nO*n
   call F12_Slice(nXT,pLo,pHi)
@@ -546,8 +546,8 @@ subroutine F12_DF_Block_Sym(C,n,Rp,idx)
   end do
   call mma_deallocate(Yb)
   call mma_deallocate(Cg)
-  if (allocated(Bm)) call mma_deallocate(Bm)
-  if (F12_Par()) call F12_GSum(Rp%Pk,size(Rp%Pk))
+  call mma_deallocate(Bm,safe='*')
+  if (F12_Par()) call F12_GSum(Rp%Pk,size(Rp%Pk,kind=iwp))
   call Tim(5)
 
 end subroutine F12_DF_Block_Sym
@@ -555,8 +555,8 @@ end subroutine F12_DF_Block_Sym
 ! release the kept Coulomb three-center integrals (B3Kept)
 subroutine Drop_B3()
   if (B3Kept) then
-    if (allocated(B3b)) call mma_deallocate(B3b)
-    if (allocated(PosB)) call mma_deallocate(PosB)
+    call mma_deallocate(B3b,safe='*')
+    call mma_deallocate(PosB,safe='*')
   end if
   B3Kept = .false.
   nB3Kept = 0
@@ -599,11 +599,11 @@ subroutine F12_DF_Free()
   TimDF(:) = Zero
   nPairSkip = 0
   nPairTot = 0
-  if (allocated(AHg)) call mma_deallocate(AHg)
-  if (allocated(AHK)) call mma_deallocate(AHK)
-  if (allocated(Kt)) call mma_deallocate(Kt)
-  if (allocated(M2)) call mma_deallocate(M2)
-  if (allocated(AHalf)) call mma_deallocate(AHalf)
+  call mma_deallocate(AHg,safe='*')
+  call mma_deallocate(AHK,safe='*')
+  call mma_deallocate(Kt,safe='*')
+  call mma_deallocate(M2,safe='*')
+  call mma_deallocate(AHalf,safe='*')
 end subroutine F12_DF_Free
 
 ! release the integral environment kept between the DF passes
@@ -754,15 +754,15 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
   ! (benzene: 1e-5 errors in H, wrong Fock matrix)
   call mma_allocate(COm,nUT,nO,label='COm')
   COm(:,:) = CO(:,:)
-  if (Par) call F12_Bcast(COm,size(COm))
+  if (Par) call F12_Bcast(COm,size(COm,kind=iwp))
   call mma_allocate(wJm,nXT,label='wJm')
   wJm(:) = Zero
   if (present(wJ)) then
     wJm(:) = wJ(:)
-    if (Par) call F12_Bcast(wJm,size(wJm))
+    if (Par) call F12_Bcast(wJm,size(wJm,kind=iwp))
   end if
   if (DoM2) then
-    if (allocated(M2)) call mma_deallocate(M2)
+    call mma_deallocate(M2,safe='*')
     call mma_allocate(M2,nXT,nXT,label='M2')
     M2(:,:) = Zero
   end if
@@ -845,9 +845,9 @@ subroutine Eval_DF(UseF12,DoM2,CO,nO,H,wJ,FJ,OBSOnly,KeepB3)
     jS0 = jS1+1
   end do
   if (Par) then
-    if (present(H)) call F12_GSum(H,size(H))
-    if (DoM2) call F12_GSum(M2,size(M2))
-    if (present(wJ)) call F12_GSum(Fv,size(Fv))
+    if (present(H)) call F12_GSum(H,size(H,kind=iwp))
+    if (DoM2) call F12_GSum(M2,size(M2,kind=iwp))
+    if (present(wJ)) call F12_GSum(Fv,size(Fv,kind=iwp))
   end if
   if (present(FJ)) FJ(:,:) = reshape(Fv,[nUT,nUT])
   call CWTime(Cpu1,Wall1)
@@ -958,11 +958,11 @@ subroutine F12_DF_Restrict(W,nG)
   integer(kind=iwp) :: b, nO
   real(kind=wp), allocatable :: Tm(:,:,:)
   if (.not. allocated(AHg)) return
-  nO = size(AHg,2)
+  nO = size(AHg,2,kind=iwp)
   call mma_allocate(Tm,nXT,nG,nUT,label='AHgR')
   do b=1,nUT
     ! W(1:nO,1:nG) through the leading dimension of W (no copy)
-    call dgemm_('N','N',nXT,nG,nO,One,AHg(:,:,b),nXT,W,size(W,1),Zero,Tm(:,:,b),nXT)
+    call dgemm_('N','N',nXT,nG,nO,One,AHg(:,:,b),nXT,W,size(W,1,kind=iwp),Zero,Tm(:,:,b),nXT)
   end do
   call mma_deallocate(AHg)
   call move_alloc(Tm,AHg)

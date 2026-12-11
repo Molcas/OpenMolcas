@@ -36,7 +36,7 @@ else
 end if
 lTst = 2*NumAB
 l_iShP2Q = 0
-if (allocated(iShP2Q)) l_iShP2Q = size(iShP2Q)
+if (allocated(iShP2Q)) l_iShP2Q = size(iShP2Q,kind=iwp)
 if ((l_iShP2Q < 1) .or. (l_iShP2Q < lTst)) then
   irc = 102
   return

@@ -82,7 +82,7 @@ do
   call UpCase(Line1)
   Line1 = adjustl(Line1)
   if (Line1(1:4) == 'VALU') exit
-  iPos = index(Line1,'=')
+  iPos = index(Line1,'=',kind=iwp)
   if (iPos > 0) then
     Line2 = Line1(iPos+1:)
     Line1 = Line1(:iPos-1)
@@ -94,11 +94,11 @@ do
   ! If a primitive is defined as "EDIFF", save its name
   if (Line2(1:4) == 'EDIF') then
     EDiffName = Line1
-    iPos = index(Line2,' ')
+    iPos = index(Line2,' ',kind=iwp)
     Line2 = Line2(iPos+1:)
     read(Line2,*,iostat=Error) i
     if (Error /= 0) i = 0
-    iPos = index(Line2,' ')
+    iPos = index(Line2,' ',kind=iwp)
     Line2 = Line2(iPos+1:)
     read(Line2,*,iostat=Error) j
     if (Error /= 0) j = 0
@@ -121,13 +121,13 @@ do
   call UpCase(Line1)
   Line1 = adjustl(Line1)
   ! Read continuation lines
-  do while (index(Line1,'&') /= 0)
+  do while (index(Line1,'&',kind=iwp) /= 0)
     Line1 = Get_Ln(Lu)
     call UpCase(Line1)
     Line1 = adjustl(Line1)
   end do
   if (Line1(1:4) == 'END') exit
-  iPos = index(Line1,'=')
+  iPos = index(Line1,'=',kind=iwp)
   if (iPos > 0) then
     Line2 = Line1(iPos+1:)
     Line1 = Line1(:iPos-1)
@@ -141,7 +141,7 @@ do
     if (Error /= 0) EDiffValue = One
   end if
   ! If the constraint is explicitly "soft"
-  if (index(Line2,'SOFT') /= 0) lSoft = .true.
+  if (index(Line2,'SOFT',kind=iwp) /= 0) lSoft = .true.
 end do
 
 ! Return the file to its original position

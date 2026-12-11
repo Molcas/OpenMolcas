@@ -39,7 +39,6 @@ integer(kind=iwp), parameter :: iState_CI = 1
 !***********************************************************************
 !                                                                      *
 
-
 ng1 = nTri_Elem(ntash)
 ng2 = nTri_Elem(ng1)
 
@@ -193,7 +192,6 @@ if (do_RF) then
   ! Lagrangian separately, so there is no much benefit to change
   call PCM_grad_CLag(2,ipCI,ipS2)
 end if
-
 
 call FockGen(One,G1r,G2r,T,Fock,1)
 !do iS=1,nsym

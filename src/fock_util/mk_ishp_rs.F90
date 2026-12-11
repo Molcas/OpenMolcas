@@ -25,7 +25,7 @@ integer(kind=iwp), external :: Cho_F2SP
 
 ! *** Mapping shell pairs from the full to the reduced set
 
-do iShp=1,size(iShp_rs)
+do iShp=1,size(iShp_rs,kind=iwp)
   iShp_rs(iShp) = Cho_F2SP(iShp)
 end do
 

@@ -49,7 +49,7 @@ end if
 if (trim(CMSStartMat) == 'XMS') then
   call ReadMat('ROT_VEC',VecName,RotMat,lroots,lroots,7,16,'N')
 else
-  call ReadMat(trim(CMSStartMat),VecName,RotMat,lroots,lroots,len_trim(CMSStartMat),16,'N')
+  call ReadMat(trim(CMSStartMat),VecName,RotMat,lroots,lroots,len_trim(CMSStartMat,kind=iwp),16,'N')
 end if
 if (IPRLEV >= USUAL) call CMSHeader(trim(CMSStartMat))
 

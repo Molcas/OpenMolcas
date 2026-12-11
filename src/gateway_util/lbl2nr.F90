@@ -24,7 +24,7 @@ character(len=*), intent(in) :: Atom
 integer(kind=iwp) :: i, lAtom
 character(len=2) :: TmpLbl(2)
 
-if ((len_trim(Atom) > 2) .or. (len_trim(Atom) <= 0)) then
+if ((len_trim(Atom,kind=iwp) > 2) .or. (len_trim(Atom,kind=iwp) <= 0)) then
   call WarningMessage(2,'The atom label;-->'//Atom(1:4)//'<--; is not a proper string to define an element.')
   call Quit_OnUserError()
 end if

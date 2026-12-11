@@ -52,7 +52,7 @@ do
       call upcase(line)
       ! Check for "end-of-file" character sequence:
       do ieof=1,neof
-        ilength = len_trim(eof(ieof))
+        ilength = len_trim(eof(ieof),kind=iwp)
         if (line(1:ilength) == trim(eof(ieof))) then
           nline = -1
           nfield = -1
@@ -60,23 +60,24 @@ do
         end if
       end do
       ! Comment strings (skip rest of line):
-      lenline = len_trim(line)
+      lenline = len_trim(line,kind=iwp)
       indmin = lenline+1
       do icom=1,ncomeol
-        ind = index(line(1:lenline),trim(comeol(icom)))
+        ind = index(line(1:lenline),trim(comeol(icom)),kind=iwp)
         if (ind /= 0) indmin = min(indmin,ind)
       end do
-      lenline = len_trim(line(1:indmin-1))
+      lenline = len_trim(line(1:indmin-1),kind=iwp)
       if (lenline /= 0) then
         ! Aliases:
         do ialias=1,nalias
           do
-            ind = index(line(1:lenline),trim(alias(ialias,1)))
+            ind = index(line(1:lenline),trim(alias(ialias,1)),kind=iwp)
             if (ind == 0) exit
-            call charinsert_cvb(alias(ialias,2),len_trim(alias(ialias,2)),line,lenline,ind,len_trim(alias(ialias,1)))
+            call charinsert_cvb(alias(ialias,2),len_trim(alias(ialias,2),kind=iwp),line,lenline,ind, &
+                                len_trim(alias(ialias,1),kind=iwp))
           end do
         end do
-        lenline = len_trim(line(1:indmin-1))
+        lenline = len_trim(line(1:indmin-1),kind=iwp)
         if (lenline /= 0) exit
       end if
     end do
@@ -85,7 +86,7 @@ do
     do ieol=1,neol
       iff = 0
       do
-        ind = index(line(iff+1:lenline),trim(eol(ieol)))
+        ind = index(line(iff+1:lenline),trim(eol(ieol)),kind=iwp)
         if (ind == 0) exit
         ilv(ind+iff) = 1
         iff = ind+iff
@@ -99,9 +100,9 @@ do
     ! Split into fields:
     do ieofield=1,neofield
       iff = 0
-      ilength = max(1,len_trim(eofield(ieofield)))
+      ilength = max(1,len_trim(eofield(ieofield),kind=iwp))
       do
-        ind = index(line(iff+1:lenline),eofield(ieofield)(1:ilength))
+        ind = index(line(iff+1:lenline),eofield(ieofield)(1:ilength),kind=iwp)
         if (ind == 0) exit
         ilv(ind+iff) = 2
         iff = ind+iff
@@ -115,7 +116,7 @@ do
           ihadchar = 0
         else if (ilv(ich) == 2) then
           if (ihadchar == 0) ilv(ich) = 0
-          ilength = len_trim(eofield(ieofield))
+          ilength = len_trim(eofield(ieofield),kind=iwp)
           line(ich:ich+ilength-1) = ''
           ihadchar = 1
         else
@@ -140,7 +141,7 @@ do
   if (ilineend == -1) ilineend = lenline
   ! Go back and read a new line if this one is empty:
   if (ilinebeg <= ilineend) then
-    if (len_trim(line(ilinebeg:ilineend)) /= 0) exit
+    if (len_trim(line(ilinebeg:ilineend),kind=iwp) /= 0) exit
   end if
 end do
 

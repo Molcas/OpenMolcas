@@ -203,8 +203,8 @@ if (InVec == 2) then
     write(u6,'(6X,A,A)') 'Title:',VecTit(2:80)
   end if
   ! (titles written by SCF: '* SCF orbitals', '* UHF orbitals', '* RKS-DFT orbitals', ...)
-  if ((index(VecTit,'SCF orbitals') > 0) .or. (index(VecTit,'UHF orbitals') > 0) .or. &
-      (index(VecTit,'KS-DFT orbitals') > 0)) call Act_Warn_SCF()
+  if ((index(VecTit,'SCF orbitals',kind=iwp) > 0) .or. (index(VecTit,'UHF orbitals',kind=iwp) > 0) .or. &
+      (index(VecTit,'KS-DFT orbitals',kind=iwp) > 0)) call Act_Warn_SCF()
 
 else if (InVec == 3) then
   ! read from unit JOBOLD (binary file)
@@ -333,7 +333,7 @@ else if (InVec == 4) then
   call RdVec_HDF5(mh5id,Label,NSYM,NBAS,CMO,Dummy,Dummy,iDummy)
   if (mh5_exists_dset(mh5id,trim(VecTit))) call mh5_fetch_dset(mh5id,trim(VecTit),typestring)
   ! the occupation numbers, if the file has them (occupation check)
-  OccTit = 'MO_'//VecTit(4:index(VecTit,'TYPEINDICES')-1)//'OCCUPATIONS'
+  OccTit = 'MO_'//VecTit(4:index(VecTit,'TYPEINDICES',kind=iwp)-1)//'OCCUPATIONS'
   if (mh5_exists_dset(mh5id,trim(OccTit))) call mh5_fetch_dset(mh5id,trim(OccTit),OCC)
   ! a restart (active-space check) if the file is a RASSCF wave function, or
   ! orbitals projected by MORT that define active orbitals
@@ -358,7 +358,7 @@ else if (InVec == 4) then
     end if
   else
     ! orbitals projected to another basis by MORT, with active orbitals
-    H5Restart = mh5_exists_attr(mh5id,'MORT_version') .and. (scan(typestring,'123') > 0)
+    H5Restart = mh5_exists_attr(mh5id,'MORT_version') .and. (scan(typestring,'123',kind=iwp) > 0)
   end if
   call Act_Set_Restart(H5Restart)
   if (H5Module == 'SCF') call Act_Warn_SCF()

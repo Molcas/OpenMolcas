@@ -123,23 +123,23 @@ do ISYM=1,NSYM
     NV = NVEC(IBGRP,ISYM)
     if (NV == 0) exit
     ! Inactive-Inactive
-    call Get_Cholesky_Vectors(Inac,Acti,ISYM,BRABUF,size(BRABUF),NBUF,IB1,IB2)
-    call Accum(Inac,Inac,BRABUF,size(BRABUF),BRABUF,size(BRABUF),ICI,ICI)
+    call Get_Cholesky_Vectors(Inac,Acti,ISYM,BRABUF,size(BRABUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Inac,Inac,BRABUF,size(BRABUF,kind=iwp),BRABUF,size(BRABUF,kind=iwp),ICI,ICI)
     ! Inactive-Active
-    call Get_Cholesky_Vectors(Acti,Acti,ISYM,KETBUF,size(KETBUF),NBUF,IB1,IB2)
-    call Accum(Inac,Acti,BRABUF,size(BRABUF),KETBUF,size(KETBUF),ICI,ICA)
+    call Get_Cholesky_Vectors(Acti,Acti,ISYM,KETBUF,size(KETBUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Inac,Acti,BRABUF,size(BRABUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICI,ICA)
     ! Active-Active
-    call Accum(Acti,Acti,KETBUF,size(KETBUF),KETBUF,size(KETBUF),ICA,ICA)
+    call Accum(Acti,Acti,KETBUF,size(KETBUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICA,ICA)
     ! Inactive-Virtual
-    call Get_Cholesky_Vectors(Virt,Acti,ISYM,KETBUF,size(KETBUF),NBUF,IB1,IB2)
-    call Accum(Inac,Virt,BRABUF,size(BRABUF),KETBUF,size(KETBUF),ICI,ICV)
+    call Get_Cholesky_Vectors(Virt,Acti,ISYM,KETBUF,size(KETBUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Inac,Virt,BRABUF,size(BRABUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICI,ICV)
     ! Virtual-Virtual
-    call Accum(Virt,Virt,KETBUF,size(KETBUF),KETBUF,size(KETBUF),ICV,ICV)
+    call Accum(Virt,Virt,KETBUF,size(KETBUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICV,ICV)
     ! Active-Virtual
     ! We could have saved these Cholesky vectors,
     ! but there's joy in repetition
-    call Get_Cholesky_Vectors(Acti,Acti,ISYM,BRABUF,size(BRABUF),NBUF,IB1,IB2)
-    call Accum(Acti,Virt,BRABUF,size(BRABUF),KETBUF,size(KETBUF),ICA,ICV)
+    call Get_Cholesky_Vectors(Acti,Acti,ISYM,BRABUF,size(BRABUF,kind=iwp),NBUF,IB1,IB2)
+    call Accum(Acti,Virt,BRABUF,size(BRABUF,kind=iwp),KETBUF,size(KETBUF,kind=iwp),ICA,ICV)
   end do
 end do
 

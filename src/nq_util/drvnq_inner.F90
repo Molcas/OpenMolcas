@@ -94,8 +94,8 @@ if (l_casdft) then
   call CalcOrbOff()
   call mma_allocate(P2Unzip,NASHT,NASHT,NASHT,NASHT)
   call mma_allocate(D1Unzip,NASHT,NASHT)
-  call UnzipD1(D1Unzip,D1MO,size(D1MO))
-  call UnzipP2(P2Unzip,P2MO,size(P2MO))
+  call UnzipD1(D1Unzip,D1MO,size(D1MO,kind=iwp))
+  call UnzipP2(P2Unzip,P2MO,size(P2MO,kind=iwp))
 end if
 !***********************************************************************
 !

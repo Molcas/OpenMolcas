@@ -83,7 +83,7 @@ subroutine fmm_init_local_search(scheme)
   ! Deallocations
   do level=TOP_LEVEL,deepest_level
     if (associated(RHS_map(level)%box_list)) then
-      do j=1,size(RHS_map(level)%box_list)
+      do j=1,size(RHS_map(level)%box_list,kind=iwp)
         call free_linked_list(RHS_map(level)%box_list(j)%head)
       end do
       deallocate(RHS_map(level)%box_list)
@@ -107,7 +107,7 @@ subroutine fmm_init_local_map(mm_paras)
   call mma_allocate(map_at_level,deepest_level,Label='map_at_level')
 
   do i=TOP_LEVEL,deepest_level
-    ndim = size(mm_paras(i)%LHS_paras)
+    ndim = size(mm_paras(i)%LHS_paras,kind=iwp)
     nullify(map_at_level(i)%box_list)
     allocate(map_at_level(i)%box_list(ndim))
     do j=1,ndim
@@ -131,7 +131,7 @@ subroutine fmm_free_local_search()
 
   do i=TOP_LEVEL,deepest_level
     if (associated(map_at_level(i)%box_list)) then
-      ndim = size(map_at_level(i)%box_list)
+      ndim = size(map_at_level(i)%box_list,kind=iwp)
       do j=1,ndim
         call free_linked_list(map_at_level(i)%box_list(j)%head)
       end do
@@ -178,7 +178,7 @@ subroutine fmm_build_RHS_map(mm_paras,RHS_map)
 
   do level=deepest_level-1,TOP_LEVEL,-1
 
-    ndim = size(mm_paras(level)%RHS_paras)
+    ndim = size(mm_paras(level)%RHS_paras,kind=iwp)
     allocate(RHS_map(level)%box_list(ndim))
 
     ! Initialise
@@ -188,7 +188,7 @@ subroutine fmm_build_RHS_map(mm_paras,RHS_map)
     end do
 
     ! We drive the loop over the child box level
-    do i=1,size(mm_paras(level+1)%RHS_paras)
+    do i=1,size(mm_paras(level+1)%RHS_paras,kind=iwp)
       ! 'map_up' indexes moments but, if in sync, then also the para set
       id = mm_paras(level+1)%RHS_paras(i)%map_up
       box%box(:) = fmm_parent_box(mm_paras(level+1)%RHS_paras(i)%box)
@@ -253,8 +253,8 @@ subroutine fmm_build_local_map(mm_paras,RHS_map)
   type(id_node), pointer :: LHS_ptr, RHS_ptr
 
   lev = TOP_LEVEL
-  do i=1,size(mm_paras(lev)%LHS_paras)
-    do j=1,size(mm_paras(lev)%RHS_paras)
+  do i=1,size(mm_paras(lev)%LHS_paras,kind=iwp)
+    do j=1,size(mm_paras(lev)%RHS_paras,kind=iwp)
       LHS_box = mm_paras(lev)%LHS_paras(i)
       RHS_box = mm_paras(lev)%RHS_paras(j)
       if (.not. fmm_RFF_boxes(LHS_box,RHS_box)) call fmm_add_item(map_at_level(lev)%box_list(i),j)
@@ -262,7 +262,7 @@ subroutine fmm_build_local_map(mm_paras,RHS_map)
   end do
 
   do lev=TOP_LEVEL+1,deepest_level
-    do i=1,size(mm_paras(lev)%LHS_paras)
+    do i=1,size(mm_paras(lev)%LHS_paras,kind=iwp)
 
       ! 'map_up' indexes moments but, if in sync, then also the para set
       id = mm_paras(lev)%LHS_paras(i)%map_up

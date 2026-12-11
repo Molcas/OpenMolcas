@@ -42,7 +42,7 @@ write(u6,*) 'lAng=',lAng
 write(u6,*) 'Crowding=',Crowding
 write(u6,*) 'R_BS=',R_BS
 write(u6,*) 'L_Quad=',L_Quad
-write(u6,*) 'LMax_NQ=',size(Info_Ang)
+write(u6,*) 'LMax_NQ=',size(Info_Ang,kind=iwp)
 write(u6,*) 'nAngularGrids=',nAngularGrids
 write(u6,*) 'R_Test=',R_Test
 write(u6,'(A,10G10.3)') 'R_Min=',R_Min

@@ -61,7 +61,8 @@ if (MXXSEL <= 1) return
 
 call mma_allocate(IdxP,MXXSEL,Label='IdxP')
 call mma_allocate(EXHAM,nTri_Elem(MXXSEL),Label='EXHAM')
-call MCLR_CI_PSpace(iSym,size(FIMO),FIMO,size(INT2),INT2,nCSF(iSym),DIAG,MXXSEL,nSel,IdxP,size(EXHAM),EXHAM)
+call MCLR_CI_PSpace(iSym,size(FIMO,kind=iwp),FIMO,size(INT2,kind=iwp),INT2,nCSF(iSym),DIAG,MXXSEL,nSel,IdxP,size(EXHAM,kind=iwp), &
+                    EXHAM)
 ! (no explicit subspace with some CI libraries: the diagonal alone)
 if (nSel <= 1) then
   nSel = 0

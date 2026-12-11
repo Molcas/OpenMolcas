@@ -52,7 +52,7 @@ if (iGo == 3) call Get_iScalar('Relax original root',iRlxRootPT2)
 ! Check this is NAC or not
 isNAC = .false.
 call Get_cArray('MCLR Root',mstate1,16)
-if (index(mstate1,'@') /= 0) then
+if (index(mstate1,'@',kind=iwp) /= 0) then
   ! Requested root for NAC by ALASKA
   read(mstate1,'(1X,I7,1X,I7)') NACStates(1),NACStates(2)
   if (NACStates(1) /= 0) isNAC = .true.

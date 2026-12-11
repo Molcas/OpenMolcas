@@ -197,7 +197,7 @@ if (StandAlone) then
         Key = Get_Ln(LuSpool)
         UpKey = Key
         call Upcase(UpKey)
-        call Get_iNumber(Key(1:(index(Key,' ')-1)),ibla,iErr)
+        call Get_iNumber(Key(1:(index(Key,' ',kind=iwp)-1)),ibla,iErr)
         if (iErr == 0) then
           PotFile = '* *'
           nChg = ibla
@@ -213,7 +213,7 @@ if (StandAlone) then
             write(u6,*) 'Error in readin_espf: nChg < 0!'
             call Quit_OnUserError()
           else if (nChg > 0) then
-            Convert = (index(UpKey,'ANGSTROM') /= 0)
+            Convert = (index(UpKey,'ANGSTROM',kind=iwp) /= 0)
             nXF = nChg
             nData_XF = 7
             call mma_allocate(XF,nData_XF,nXF,Label='XF')
@@ -238,15 +238,15 @@ if (StandAlone) then
             end do
           end if
         else
-          iAt = index(UpKey,'NONE ')
+          iAt = index(UpKey,'NONE ',kind=iwp)
           NoExt = (iAt /= 0)
 
           ! Is it a QM/MM computation ?
 
-          iAt = index(UpKey,'TINKER ')
+          iAt = index(UpKey,'TINKER ',kind=iwp)
           DoTinker = (iAt /= 0)
 
-          iAt = index(UpKey,'GROMACS ')
+          iAt = index(UpKey,'GROMACS ',kind=iwp)
           if (iAt /= 0) then
 #           ifdef _GROMACS_
             DoGromacs = .true.
@@ -256,7 +256,7 @@ if (StandAlone) then
 #           endif
           end if
 
-          DoDirect = (index(UpKey(iAt+7:120),'DIRECT') /= 0)
+          DoDirect = (index(UpKey(iAt+7:120),'DIRECT',kind=iwp) /= 0)
           ! tmp
           if (DoDirect) then
             write(u6,*) 'Direct not yet implemented, abort.'
@@ -270,14 +270,14 @@ if (StandAlone) then
             PotFile = '* *'
           else if (DoTinker .or. DoGromacs) then
             PotFile = 'ESPF.EXTPOT'
-            if (index(UpKey(iAt+7:120),'MULL') /= 0) then
+            if (index(UpKey(iAt+7:120),'MULL',kind=iwp) /= 0) then
               iQMChg = 2
-            else if (index(UpKey(iAt+7:120),'LOPR') /= 0) then
+            else if (index(UpKey(iAt+7:120),'LOPR',kind=iwp) /= 0) then
               iQMChg = 3
             end if
             if (DoDirect .and. (iQMChg == 1)) iQMChg = 2
           else
-            PotFile = Key(1:len(Key))
+            PotFile = Key(1:len(Key,kind=iwp))
           end if
         end if
 
@@ -285,14 +285,14 @@ if (StandAlone) then
         !>>>>>>>>>>>>> GRID <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         Key = Get_Ln(LuSpool)
         call Upcase(Key)
-        if (index(Key,'GEPOL') /= 0) then
+        if (index(Key,'GEPOL',kind=iwp) /= 0) then
           iGrdTyp = 2
           call Get_I1(2,iRMax)
           if ((iRMax <= 0) .or. (iRMax > 4)) then
             write(u6,'(A)') 'Error in readin_espf: 1 <= iRMax <= 4 !!!'
             call Quit_OnUserError()
           end if
-        else if (index(Key,'PNT') /= 0) then
+        else if (index(Key,'PNT',kind=iwp) /= 0) then
           iGrdTyp = 1
           call Get_I1(2,iRMax)
           if (iRMax <= 0) then
@@ -304,7 +304,7 @@ if (StandAlone) then
             write(u6,'(A)') 'Error in espf/readin: DeltaR < 0.0 !!!'
             call Quit_OnUserError()
           end if
-          if (index(Key,'ANGSTROM') /= 0) Convert = .true.
+          if (index(Key,'ANGSTROM',kind=iwp) /= 0) Convert = .true.
           if (Convert) DeltaR = DeltaR/Angstrom
           Convert = .false.
         else
@@ -429,8 +429,8 @@ else if (nChg == -1) then
 # endif
   if (DoFirst) call mma_deallocate(Mltp%A)
   LuSpool = IsFreeUnit(1)
-  call Molcas_Open(LuSpool,PotFile(1:(index(PotFile,' ')-1)))
-  if (iPL >= 3) write(u6,'(/,A,A)') ' External potential read in ',PotFile(1:(index(PotFile,' ')-1))
+  call Molcas_Open(LuSpool,PotFile(1:(index(PotFile,' ',kind=iwp)-1)))
+  if (iPL >= 3) write(u6,'(/,A,A)') ' External potential read in ',PotFile(1:(index(PotFile,' ',kind=iwp)-1))
   Key = Get_Ln(LuSpool)
   UpKey = Key
   call Upcase(UpKey)
@@ -440,7 +440,7 @@ else if (nChg == -1) then
     call Quit_OnUserError()
   else if (nChg > 0) then
     call Get_I1(2,nOrd_ext)
-    Convert = (index(UpKey,'ANGSTROM') /= 0)
+    Convert = (index(UpKey,'ANGSTROM',kind=iwp) /= 0)
     nData_XF = 4+3*nOrd_ext
     nXF = nChg
     call mma_allocate(XF,nData_XF,nXF,Label='XF')
@@ -544,7 +544,7 @@ if (Exists) then
     write(u6,'(A)') ' Check these values or erase ESPF.DATA'
   end if
 else
-  if (PotFile(1:(index(PotFile,' ')-1)) == '***') then
+  if (PotFile(1:(index(PotFile,' ',kind=iwp)-1)) == '***') then
     write(u6,*) 'Error! The EXTE data are missing'
     call Quit_OnUserError()
   end if

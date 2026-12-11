@@ -52,7 +52,7 @@ subroutine RAS_PDMs(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
   call mma_allocate(D_loc,max(1,NACPAR),Label='D_loc')
   call mma_allocate(R2,max(1,2*NACPR2),Label='R2')
   R2(:) = Zero
-  call CI_Lib_Dens(iState,I12,0,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(D_loc),D_loc,size(R2),R2,Packed=.true.)
+  call CI_Lib_Dens(iState,I12,0,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(D_loc,kind=iwp),D_loc,size(R2,kind=iwp),R2,Packed=.true.)
   if (present(D)) then
     D(1:nD) = Zero
     D(1:NACPAR) = D_loc(1:NACPAR)
@@ -61,7 +61,7 @@ subroutine RAS_PDMs(CIVec,nCIVEC,D,SD,P,PA,nD,nP)
   if (present(PA)) PA(1:nP) = R2(NACPR2+1:NACPR2+nP)
   if (present(SD)) then
     call mma_allocate(SD_loc,max(1,NACPAR),Label='SD_loc')
-    call CI_Lib_Dens(iState,1,1,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(SD_loc),SD_loc,size(R2),R2,Packed=.true.)
+    call CI_Lib_Dens(iState,1,1,LSM,LSM,nCIVEC,CIVEC,nCIVEC,CIVEC,size(SD_loc,kind=iwp),SD_loc,size(R2,kind=iwp),R2,Packed=.true.)
     SD(1:nD) = Zero
     SD(1:NACPAR) = SD_loc(1:NACPAR)
     call mma_deallocate(SD_loc)
@@ -93,10 +93,10 @@ subroutine RAS_T1DM(Bra_Vec,Ket_Vec,nVec,T1DM,nT1DM,T1SDM)
   call CI_Lib_Level_Map(iState,NAC,L2O)
   call mma_allocate(R1,max(1,NAC**2),Label='R1')
   call mma_allocate(R2,1,Label='R2')
-  call CI_Lib_Dens(iState,1,0,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+  call CI_Lib_Dens(iState,1,0,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
   call Level_Layout(NAC,L2O,R1,nT1DM,T1DM)
   if (present(T1SDM)) then
-    call CI_Lib_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1),R1,size(R2),R2)
+    call CI_Lib_Dens(iState,1,1,LSM,LSM,nVec,Bra_Vec,nVec,Ket_Vec,size(R1,kind=iwp),R1,size(R2,kind=iwp),R2)
     call Level_Layout(NAC,L2O,R1,nT1DM,T1SDM)
   end if
   call mma_deallocate(R2)

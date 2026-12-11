@@ -106,12 +106,12 @@ if (DoTinker) then
   ITkQMMM = IsFreeUnit(30)
   call Molcas_Open(ITkQMMM,'QMMM')
   Line = ''
-  do while (index(Line,'TheEnd ') == 0)
+  do while (index(Line,'TheEnd ',kind=iwp) == 0)
     Line = Get_Ln(ITkQMMM)
-    if (index(Line,'FullCoupling') /= 0) then
+    if (index(Line,'FullCoupling',kind=iwp) /= 0) then
       DynExtPot = .true.
       iMode = max(iMode,1)
-    else if (index(Line,'MMPolar') /= 0) then
+    else if (index(Line,'MMPolar',kind=iwp) /= 0) then
       DynExtPot = .true.
       iMode = max(iMode,2)
     end if

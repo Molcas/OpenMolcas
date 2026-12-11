@@ -49,7 +49,7 @@ if (.not. allocated(Sew_Scr)) then
   if (MemMax > 8000) MemMax = MemMax-8000
   call mma_allocate(Sew_Scr,MemMax,Label='Sew_Scr')
 else
-  MemMax = size(Sew_Scr)
+  MemMax = size(Sew_Scr,kind=iwp)
 end if
 
 #ifdef _DEBUGPRINT_
@@ -144,12 +144,12 @@ do iBasAO=1,iBasi,iBsInc
         ! Fetch the T_i,j,kappa, lambda corresponding to
         ! kappa = k, lambda = l
 
-        call PGet0(nijkl,PSO,nSO,Scr,size(Scr),nQuad,PMax,iSD4)
+        call PGet0(nijkl,PSO,nSO,Scr,size(Scr,kind=iwp),nQuad,PMax,iSD4)
         if (A_Int*PMax < CutInt) return
 
         ! Compute gradients of shell quadruplet
 
-        call TwoEl_g(Coor,Temp,nGrad,JfGrad,JndGrd,PSO,nijkl,nSO,Scr,size(Scr),iSD4)
+        call TwoEl_g(Coor,Temp,nGrad,JfGrad,JndGrd,PSO,nijkl,nSO,Scr,size(Scr,kind=iwp),iSD4)
 
 #       ifdef _DEBUGPRINT_
         call PrGrad(' In Drvg1: Grad',Temp,nGrad)

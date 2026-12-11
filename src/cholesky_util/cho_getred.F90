@@ -29,13 +29,13 @@ character(len=*), parameter :: SECNAM = 'CHO_GETRED'
 ! Test dimensions.
 ! ----------------
 
-if (size(nnBstRSh,1) /= NSYM) call CHO_QUIT('NSYM error in '//SECNAM,104)
+if (size(nnBstRSh,1,kind=iwp) /= NSYM) call CHO_QUIT('NSYM error in '//SECNAM,104)
 
-if (size(nnBstRSh,2) /= NNSHL) call CHO_QUIT('NNSHL error in '//SECNAM,104)
+if (size(nnBstRSh,2,kind=iwp) /= NNSHL) call CHO_QUIT('NNSHL error in '//SECNAM,104)
 
-if (size(IndRed,1) /= NNBSTRT(1)) call CHO_QUIT('NNBSTRT(1) error in '//SECNAM,104)
+if (size(IndRed,1,kind=iwp) /= NNBSTRT(1)) call CHO_QUIT('NNBSTRT(1) error in '//SECNAM,104)
 
-if ((IPASS < 1) .or. (IPASS > size(InfRed))) call CHO_QUIT('IPASS error in '//SECNAM,104)
+if ((IPASS < 1) .or. (IPASS > size(InfRed,kind=iwp))) call CHO_QUIT('IPASS error in '//SECNAM,104)
 #endif
 
 ! Get first address.

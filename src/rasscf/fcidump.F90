@@ -17,7 +17,7 @@
 !>   Master module for fcidump.
 module fcidump
 
-use rasscf_global, only: nacpar
+use rasscf_global, only: Do_CC_CI, nacpar
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot, nTot1, nTot2
 use fcidump_tables, only: fill_2ElInt, fill_fock, fill_orbitals, FockTable, mma_allocate, mma_deallocate, OrbitalTable, &
                           TwoElIntTable
@@ -25,7 +25,6 @@ use fcidump_transformations, only: fold_Fock, get_orbital_E
 use fcidump_reorder, only: fcidump_reorder_cleanup => cleanup, reorder
 use fcidump_dump, only: dump_ascii, dump_fort55, dump_hdf5
 use Definitions, only: wp, iwp
-use cc_ci_data, only: Do_CC_CI
 
 implicit none
 private
@@ -51,7 +50,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
 
   call mma_allocate(orbsym,sum(nAsh(:nSym)))
   call mma_allocate(fock_table,nacpar)
-  call mma_allocate(two_el_table,size(TUVX))
+  call mma_allocate(two_el_table,size(TUVX,kind=iwp))
   call mma_allocate(orbital_table,sum(nAsh))
 
   call fill_orbitals(orbital_table,orbital_energies)
@@ -72,7 +71,7 @@ subroutine make_fcidumps(ascii_path,h5_path,orbital_energies,folded_Fock,TUVX,co
       call energy_sort_permutation(orbital_energies,energy_perm)
       call reorder(orbital_table,fock_table,two_el_table,orbsym,energy_perm)
       call dump_fort55(fort55_path,core_energy,fock_table,two_el_table,orbsym)
-      do i=1,size(energy_perm)
+      do i=1,size(energy_perm,kind=iwp)
         inv_perm(energy_perm(i)) = i
       end do
       call reorder(orbital_table,fock_table,two_el_table,orbsym,inv_perm)

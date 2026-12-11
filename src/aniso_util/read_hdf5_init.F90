@@ -41,7 +41,7 @@ if (Exists) write(u6,*) 'file ',trim(file_h5),' exists!!!'
 if (.not. Exists) then
   call get_environment_variable('MOLCAS_SUBMIT_DIR',tmp)
   if (tmp /= '') then
-    i = index(tmp,' ')
+    i = index(tmp,' ',kind=iwp)
     if (i > 0) then
       sFile = trim(tmp(1:i-1)//'/'//file_h5)
       call f_inquire(sFile,Exists)

@@ -19,16 +19,16 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp) :: iD, nCMO, nEOrb, nFck
 
-nFck = size(FockAO,1)
-nEOrb = size(EOrb,1)
-nCMO = size(CMO,1)
+nFck = size(FockAO,1,kind=iwp)
+nEOrb = size(EOrb,1,kind=iwp)
+nCMO = size(CMO,1,kind=iwp)
 
 do iD=1,nD
   call MkEorb_Inner(FockAO(:,iD),nFck,CMO(:,iD),nCMO,EOrb(:,iD),nEorb,nSym,nBas,nOrb)
   if (iD == 1) then
-    call Put_darray('OrbE',Eorb(:,iD),size(EOrb,1))
+    call Put_darray('OrbE',Eorb(:,iD),size(EOrb,1,kind=iwp))
   else
-    call Put_darray('OrbE_ab',Eorb(:,iD),size(EOrb,1))
+    call Put_darray('OrbE_ab',Eorb(:,iD),size(EOrb,1,kind=iwp))
   end if
 end do
 

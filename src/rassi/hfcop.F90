@@ -132,7 +132,7 @@ subroutine setup_hfc_calc(JBNUM,USOR,USOI)
   real(kind=wp), allocatable :: ESF(:), rtemp(:)
 
   ! Form transformation matrix USO with complex numbers
-  NSS = size(USOR,1)
+  NSS = size(USOR,1,kind=iwp)
   call mma_allocate(USO,NSS,NSS,Label='USO')
   USO(:,:) = cmplx(USOR(:,:),USOI(:,:),kind=wp)
 
@@ -298,7 +298,7 @@ subroutine setup_pNMR_calc(PROP)
   ! For EPR (A_tensor), we only take degenerate ground states.
   ! Therefore, it does not appear in setup_hfc_calc subroutine
   call mma_allocate(degen_group,NSS,Label='degen_group')
-  n_uniq_ener = size(degen_start_idx)
+  n_uniq_ener = size(degen_start_idx,kind=iwp)
   do lmb=1,n_uniq_ener
     degen_group(degen_start_idx(lmb):degen_end_idx(lmb)) = lmb
   end do
@@ -621,7 +621,7 @@ subroutine get_prop(prop_lab,idx,comps,iAtom)
 
   do iPROP=1,NPROP
     if (PNAME(iPROP) == lab_full) then
-      do iC=1,size(comps)
+      do iC=1,size(comps,kind=iwp)
         if (comps(iC) == ICOMP(iPROP)) then
           idx(iAtom,iC) = iPROP
           exit
@@ -972,7 +972,7 @@ subroutine proc_coupl_states()
   ! then re-determine the coupled states based on energy threshold.
   if (allocated(LCSTATES)) then
     min_energy = minval(ESO(LCSTATES(:)))
-    do ISS=1,size(LCSTATES)
+    do ISS=1,size(LCSTATES,kind=iwp)
       ESO(LCSTATES(ISS)) = min_energy
     end do
     call get_degen_states(2)
@@ -1160,7 +1160,7 @@ subroutine assign_hfc_prvl_signs(prvl,resolved)
       call assign_abc_signs(prvl(iA,iAx),prvl(iA+1,iAx),prvl(iA+2,iAx),eps,ok(iAx),ill(iAx))
     end do
     ! An undecided sign only matters if c is significant along more than one axis
-    resolved = resolved .and. all(ok) .and. ((.not. any(ill)) .or. (count(prvl(iA+2,:) > eps) < 2))
+    resolved = resolved .and. all(ok) .and. ((.not. any(ill)) .or. (count(prvl(iA+2,:) > eps,kind=iwp) < 2))
   end do
 
   if (.not. resolved) prvl(:,:) = abs(prvl)
@@ -1284,7 +1284,7 @@ subroutine calc_prin_val(iAtom,A_tens)
   EVal(:) = Zero
   IERR = 0
   ! 3x3 matrix: lwork = 64 is well above the optimal size
-  call dsyev_('V','U',3,X,3,EVal,WRK,size(WRK),IERR)
+  call dsyev_('V','U',3,X,3,EVal,WRK,size(WRK,kind=iwp),IERR)
   if (IERR /= 0) then
     call WarningMessage(2,'DSYEV failed for the HFC A-tensor.')
     call AbEnd()

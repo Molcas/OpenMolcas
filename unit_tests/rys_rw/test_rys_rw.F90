@@ -8,15 +8,35 @@
 ! For more details see the full text of the license in the file        *
 ! LICENSE or in <http://www.gnu.org/licenses/>.                        *
 !                                                                      *
-! Copyright (C) 2026, Khaled Abdulhaq                                  *
-!               2026, Giovanni Li Manni                                *
+! Copyright (C) 2026, Roland Lindh                                     *
 !***********************************************************************
-module CC_CI_data
-  use Definitions, only: iwp
-  implicit none
-  private
 
-  public :: Do_CC_CI
-  logical(kind=iwp) :: Do_CC_CI = .false.
+program test_rys_rw
 
-end module CC_CI_data
+use fruit, only: fruit_finalize, fruit_summary, get_failed_count, init_fruit, run_test_case
+use test_rys_rw_mod, only: init_rys_state, test_rtswgh, test_vrysrw
+use Prgm, only: PrgmFree
+use Definitions, only: iwp
+
+implicit none
+integer(kind=iwp) :: failed_count
+
+call init_fruit()
+call inimem()
+call Init_LinAlg()
+call init_rys_state()
+
+call run_test_case(test_vrysrw,'test_vrysrw')
+call run_test_case(test_rtswgh,'test_rtswgh')
+
+call CloseR()
+call Free_HerRW()
+call PrgmFree()
+
+call fruit_summary()
+call fruit_finalize()
+call get_failed_count(failed_count)
+
+if (failed_count /= 0) error stop
+
+end program test_rys_rw

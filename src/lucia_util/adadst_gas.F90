@@ -66,7 +66,7 @@ write(u6,*) ' JOB,JOBSM,JOBTP ',JOB,JOBSM,JOBTP
 
 ! Internal affairs
 
-if ((I12 > size(Z,2)) .or. (K12 > size(OCSTR,2))) then
+if ((I12 > size(Z,2,kind=iwp)) .or. (K12 > size(OCSTR,2,kind=iwp))) then
   write(u6,*) ' ADST_GAS : Illegal value of K12 = ',K12
   write(u6,*) ' ADST_GAS : Illegal value of I12 = ',I12
   !stop ' ADST_GAS : Illegal value of I12'

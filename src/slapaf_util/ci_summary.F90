@@ -28,7 +28,7 @@ character(len=40) :: Description
 character(len=2) :: LabA
 real(kind=wp), allocatable :: g(:), h(:), tmp(:,:)
 
-n = size(Gx,1)*size(Gx,2)
+n = size(Gx,1,kind=iwp)*size(Gx,2,kind=iwp)
 call mma_Allocate(g,n)
 call mma_Allocate(h,n)
 
@@ -161,7 +161,7 @@ write(Lu,101) 'Theta angle: ',theta
 write(Lu,101) 'Direction of h: '//merge('+','-',hdir > 0)
 write(Lu,*)
 write(Lu,*) 'Local linear representation:'
-n = size(Gx,2)
+n = size(Gx,2,kind=iwp)
 call mma_Allocate(tmp,n,3)
 do i=1,n
   tmp(i,:) = g((i-1)*3+1:i*3)

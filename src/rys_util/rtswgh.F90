@@ -29,7 +29,7 @@ real(kind=wp), allocatable :: ALPHA(:), BETA(:), BINV(:), ROOT(:,:), RYS(:), RYS
 real(kind=wp), parameter :: coef1 = -One/120.0_wp, coef2 = Five/120.0_wp, coef3 = -One/Twelve, coef4 = One/Twelve, &
                             coef5 = -Five/120.0_wp, coef6 = One/120.0_wp
 
-if (NRYS > ubound(atab,1)) then
+if (NRYS > ubound(atab,1,kind=iwp)) then
   call WarningMessage(2,' Too many requested Rys roots.')
   call AbEnd()
 end if
@@ -50,7 +50,7 @@ do IT=1,NT
   ! For the FMM we use the asymptotic limit to compute the
   ! multipole-component of the integrals
 
-  if ((t > TVALUE(ubound(TVALUE,1)-2)) .or. asymptotic_Rys) then
+  if ((t > TVALUE(ubound(TVALUE,1,kind=iwp)-2)) .or. asymptotic_Rys) then
     tmp = One/T
     U2(:,IT) = HerR2(iHerR2(nRys):iHerR2(nRys)+nRys-1)*tmp
     WGH(:,IT) = HerW2(iHerW2(nRys):iHerW2(nRys)+nRys-1)*sqrt(tmp)

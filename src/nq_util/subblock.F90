@@ -230,7 +230,7 @@ do
 
           ! Dump grid information to disk
           nBatch = nBatch+1
-          if (nBatch > size(iBatchInfo,2)) call ExpandBatchInfo()
+          if (nBatch > size(iBatchInfo,2,kind=iwp)) call ExpandBatchInfo()
 
           ! Generate weights
 
@@ -281,7 +281,7 @@ if (Process .and. (number_of_grid_points > 0)) then
 
   ! Dump grid information to disk
   nBatch = nBatch+1
-  if (nBatch > size(iBatchInfo,2)) call ExpandBatchInfo()
+  if (nBatch > size(iBatchInfo,2,kind=iwp)) call ExpandBatchInfo()
   iBatchInfo(1,nBatch) = iDisk_Grid
   iBatchInfo(2,nBatch) = number_of_grid_points
   iBatchInfo(3,nBatch) = iNQ

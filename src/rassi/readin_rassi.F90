@@ -975,7 +975,7 @@ subroutine gen_proplab(prop_lab,iAtom,comps)
   integer(kind=iwp) :: iC
   character(len=3) :: temp_lab
 
-  do iC=1,size(comps)
+  do iC=1,size(comps,kind=iwp)
     write(temp_lab,'(I3)') iAtom
     NPROP = NPROP+1
     PNAME(NPROP) = prop_lab//temp_lab

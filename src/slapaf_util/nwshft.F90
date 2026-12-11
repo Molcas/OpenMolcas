@@ -28,7 +28,7 @@ use Definitions, only: iwp
 implicit none
 integer(kind=iwp) :: iCount, jCount, jInter, kCount, kInter, lInter, nInter
 
-nInter = size(Shift,1)
+nInter = size(Shift,1,kind=iwp)
 
 #ifdef _DEBUGPRINT_
 call RecPrt('NwShft  qInt',' ',qInt,nInter,iter)

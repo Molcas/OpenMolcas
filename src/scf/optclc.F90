@@ -71,9 +71,9 @@ iter_d = Ind(kOptim)
 
 iMap = MapDns(iter_d)
 if (iMap < 0) then
-  call RWDTG(-iMap,DnsTmp,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
-  call RWDTG(-iMap,TwoTmp,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1))
-  call RWDTG(-iMap,VxcTmp,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1))
+  call RWDTG(-iMap,DnsTmp,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
+  call RWDTG(-iMap,TwoTmp,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
+  call RWDTG(-iMap,VxcTmp,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1,kind=iwp))
 else
   DnsTmp(:,:) = Dens(:,:,iMap)
   TwoTmp(:,:) = TwoHam(:,:,iMap)
@@ -99,9 +99,9 @@ do i=1,kOptim-1
 
   iMap = MapDns(MatNo)
   if (iMap < 0) then
-    call RWDTG(-iMap,DnsTmp,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1))
-    call RWDTG(-iMap,TwoTmp,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1))
-    call RWDTG(-iMap,VxcTmp,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1))
+    call RWDTG(-iMap,DnsTmp,nBT*nD,'R','DENS  ',iDisk,size(iDisk,1,kind=iwp))
+    call RWDTG(-iMap,TwoTmp,nBT*nD,'R','TWOHAM',iDisk,size(iDisk,1,kind=iwp))
+    call RWDTG(-iMap,VxcTmp,nBT*nD,'R','dVxcdR',iDisk,size(iDisk,1,kind=iwp))
   else
     DnsTmp(:,:) = Dens(:,:,iMap)
     TwoTmp(:,:) = TwoHam(:,:,iMap)

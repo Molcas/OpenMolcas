@@ -435,8 +435,8 @@ do iSym=1,nSym
         kSym = Mul(iSym,jSym)
         if (nOrb(jSym)*nOrb(kSym) == 0) cycle
         iOffBB = nLRo(iSym)*(iJ-1)+iOffLRo(iSym,jSym)
-        call ChoMP2g_Unpack_Pairs(iSym,iJ,jSym,3,CBuf,size(CBuf),kCBuf,Cpq(iOffBB+1:iOffBB+nOrb(jSym)*nOrb(kSym)),nOrb(jSym), &
-                                  nOrb(kSym))
+        call ChoMP2g_Unpack_Pairs(iSym,iJ,jSym,3,CBuf,size(CBuf,kind=iwp),kCBuf,Cpq(iOffBB+1:iOffBB+nOrb(jSym)*nOrb(kSym)), &
+                                  nOrb(jSym),nOrb(kSym))
       end do
     end do
     !                                                                  *

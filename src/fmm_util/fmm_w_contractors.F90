@@ -25,6 +25,7 @@ use fmm_global_paras, only: DISTINCT_T_TOL, T_pair_list, T_pair_single, W_CONTRA
 use fmm_W_worker, only: fmm_contract_Wq, fmm_get_boundary_W_matrix, fmm_get_ltsqr_W_matrix
 use fmm_stats, only: stat_W_mat_builds
 use fmm_utils, only: fmm_quit
+use BLAS_wrappers, only: dtrmv_
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One
 use Definitions, only: wp, iwp
@@ -116,7 +117,7 @@ subroutine fmm_W_con_direct(W_pair)
       call fmm_contract_Wq(NT,W_matrix,WLDA,old_ptr(:,q),n,new_ptr(:,p),m)
     else
       arr_tmp(:lm_dim) = old_ptr(:lm_dim,q)
-      call DTRMV('L',NT,'U',lm_dim,W_matrix,WLDA,arr_tmp,1)
+      call DTRMV_('L',NT,'U',lm_dim,W_matrix,WLDA,arr_tmp,1)
       new_ptr(:lm_dim,p) = new_ptr(:lm_dim,p)+arr_tmp(:lm_dim)
     end if
   else
@@ -143,13 +144,13 @@ subroutine fmm_W_con_X(W_pairs)
   lm_dim = W_pairs%lm_max
   lastlen = Zero
 
-  do i=1,size(W_pairs%paras)
+  do i=1,size(W_pairs%paras,kind=iwp)
 
     p = W_pairs%paras(i)%LHS_id
     q = W_pairs%paras(i)%RHS_id
 
     hi = (1+W_pairs%paras(i)%RHS_LMAX)**2
-    if (hi < size(arr_tmp)) arr_tmp(:) = Zero
+    if (hi < size(arr_tmp,kind=iwp)) arr_tmp(:) = Zero
     arr_tmp(:hi) = old_ptr(:hi,q)
 
     if (abs(W_pairs%paras(i)%ratio) < ZERO_VECT_TOL) then
@@ -170,7 +171,7 @@ subroutine fmm_W_con_X(W_pairs)
     hi = (1+W_pairs%paras(i)%RHS_LMAX)**2
     if (hi < lm_dim) arr_tmp(:) = Zero
     arr_tmp(:hi) = old_ptr(:hi,q)
-    call DTRMV('L',NT,'U',lm_dim,W_matrix,WLDA,arr_tmp,1)
+    call DTRMV_('L',NT,'U',lm_dim,W_matrix,WLDA,arr_tmp,1)
     hi = (1+W_pairs%paras(i)%LHS_LMAX)**2
     new_ptr(:hi,p) = new_ptr(:hi,p)+arr_tmp(:hi)
 
@@ -198,7 +199,7 @@ subroutine fmm_W_con_FAST(W_pairs)
   m = (1+LMAX)**2
   lm_dim = W_pairs%lm_max
 
-  do i=1,size(W_pairs%paras)
+  do i=1,size(W_pairs%paras,kind=iwp)
 
     p = W_pairs%paras(i)%LHS_id
     q = W_pairs%paras(i)%RHS_id
@@ -221,7 +222,7 @@ subroutine fmm_W_con_FAST(W_pairs)
       hi = (1+W_pairs%paras(i)%RHS_LMAX)**2
       if (hi < lm_dim) arr_tmp(:) = Zero
       arr_tmp(:hi) = old_ptr(:hi,q)
-      call DTRMV('L',NT,'U',lm_dim,W_matrix,WLDA,arr_tmp,1)
+      call DTRMV_('L',NT,'U',lm_dim,W_matrix,WLDA,arr_tmp,1)
       hi = (1+W_pairs%paras(i)%LHS_LMAX)**2
       new_ptr(:hi,p) = new_ptr(:hi,p)+arr_tmp(:hi)
     end if
@@ -245,7 +246,7 @@ subroutine fmm_W_con_BOUNDARY(W_pairs)
   LMAX = W_pairs%RHS_LMAX
   n = (1+LMAX)**2
 
-  do i=1,size(W_pairs%paras)
+  do i=1,size(W_pairs%paras,kind=iwp)
 
     p = W_pairs%paras(i)%LHS_id
     q = W_pairs%paras(i)%RHS_id

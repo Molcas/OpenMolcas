@@ -138,7 +138,7 @@ subroutine Lowdin_Blocks(basis,S,ONB)
   type(t_blockdiagonal), intent(_OUT_) :: ONB(:)
   integer(kind=iwp) :: i
 
-  do i=1,size(basis)
+  do i=1,size(basis,kind=iwp)
     call Lowdin(basis(i)%blck,ONB(i)%blck,S(i)%blck)
   end do
 
@@ -155,7 +155,7 @@ subroutine Canonical_Blocks(basis,S,n_to_ON,ONB,n_new)
   integer(kind=iwp), intent(out) :: n_new(:)
   integer(kind=iwp) :: i
 
-  do i=1,size(basis)
+  do i=1,size(basis,kind=iwp)
     call Canonical(basis(i)%blck,n_to_ON(i),ONB(i)%blck,n_new(i),S(i)%blck)
   end do
 
@@ -172,7 +172,7 @@ subroutine Gram_Schmidt_Blocks(basis,S,n_to_ON,ONB,n_new)
   integer(kind=iwp), intent(out) :: n_new(:)
   integer(kind=iwp) :: i
 
-  do i=1,size(basis)
+  do i=1,size(basis,kind=iwp)
     call Gram_Schmidt(basis(i)%blck,n_to_ON(i),ONB(i)%blck,n_new(i),S(i)%blck)
   end do
 

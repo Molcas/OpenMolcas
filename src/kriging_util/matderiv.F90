@@ -109,7 +109,7 @@ else
   do k=0,diff_Order
     kr = real(k,kind=wp)
     dh(:,:) = d(:,:)+kr*h
-    call matern(dh,m,size(dh,1),size(dh,2))
+    call matern(dh,m,size(dh,1,kind=iwp),size(dh,2,kind=iwp))
     b(:,:) = b(:,:)+One**(k+1)/(gamma(nr-kr+One)*gamma(kr+One))*m(:,:)
   end do
   m(:,:) = a*b(:,:)*(-One)**(nr+1)

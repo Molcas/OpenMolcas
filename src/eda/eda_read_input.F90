@@ -79,7 +79,7 @@ read_loop: do
     case ('REFE')
       Line = Get_Ln(u5)
       EDA_RefMethod = ''
-      EDA_RefMethod(1:min(8,len_trim(Line))) = adjustl(Line(1:min(8,len_trim(Line))))
+      EDA_RefMethod(1:min(8,len_trim(Line,kind=iwp))) = adjustl(Line(1:min(8,len_trim(Line,kind=iwp))))
       call UpCase(EDA_RefMethod)
 
     case ('FBAS')
@@ -90,7 +90,7 @@ read_loop: do
       !           basis, e.g. with GATEWAY/BSSE ghost fragments.
       Line = Get_Ln(u5)
       EDA_FragBasis = ''
-      EDA_FragBasis(1:min(8,len_trim(Line))) = adjustl(Line(1:min(8,len_trim(Line))))
+      EDA_FragBasis(1:min(8,len_trim(Line,kind=iwp))) = adjustl(Line(1:min(8,len_trim(Line,kind=iwp))))
       call UpCase(EDA_FragBasis)
 
     case ('DEBU')

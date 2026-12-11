@@ -82,7 +82,7 @@ end if
 ! Translate TransA to integer Job to be used by DGESL.
 ! ----------------------------------------------------
 
-lTransA = len(TransA)
+lTransA = len(TransA,kind=iwp)
 if (lTransA > 0) then
   myTransA = TransA(1:1)
 else

@@ -95,7 +95,7 @@ do iSym=1,nSym
   nBa = 0
   do ia=1,nBas(iSym)
     ja = ia+iOff
-    tmp = BName(ja)(1:len(tmp))
+    tmp = BName(ja)(1:len(tmp,kind=iwp))
     do j=1,nActa
       if (NamAct(j) == tmp) then
         nBa = nBa+1

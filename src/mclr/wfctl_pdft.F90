@@ -224,7 +224,8 @@ do iDisp=1,nDisp
 
   call get_darray('F2_PDFT',FMO2t,nacpr2)
 
-  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t,size(FMO2t),rdum,1,ipci,ipST,.true.)
+  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,FMO1,nDens,FMO2t,size(FMO2t,kind=iwp),rdum,1,ipci,ipST, &
+                  .true.)
   call mma_deallocate(FMO2t)
 
   troot = (irlxroot-1)

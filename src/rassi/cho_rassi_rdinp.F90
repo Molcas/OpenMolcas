@@ -173,7 +173,7 @@ if (.not. DFonly) then
         exit
 
       case default
-        iChrct = len(KWord)
+        iChrct = len(KWord,kind=iwp)
         Last = iCLast(KWord,iChrct)
         write(u6,'(1X,A,A)') KWord(1:Last),' is not a keyword!'
         write(u6,*) 'CHO_RASSI_RDINP: Error in keyword.'

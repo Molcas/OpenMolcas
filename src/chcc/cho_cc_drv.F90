@@ -61,7 +61,7 @@ tmotr2(:) = zero  !time 2nd MO half-transf.
 ! --- Define MOs used in CC
 ! -----------------------------------
 do i=1,nSym
-  nPorb(i) = size(CMO%SB(i)%A2,1)
+  nPorb(i) = size(CMO%SB(i)%A2,1,kind=iwp)
 end do
 
 ! ======================================================================

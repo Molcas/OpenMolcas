@@ -24,10 +24,10 @@ logical(kind=iwp), intent(inout) :: Error
 logical(kind=iwp) :: Numerical_Save, PrQ_Save
 real(kind=wp), allocatable :: BMx_Tmp(:,:), Coor(:,:)
 
-call mma_allocate(Coor,3,size(Cx,2),Label='Coor')
+call mma_allocate(Coor,3,size(Cx,2,kind=iwp),Label='Coor')
 Coor(:,:) = Cx(:,:,kIter)
 
-call mma_allocate(BMx_tmp,size(BMx,1),size(BMx,2),Label='BMx_tmp')
+call mma_allocate(BMx_tmp,size(BMx,1,kind=iwp),size(BMx,2,kind=iwp),Label='BMx_tmp')
 BMx_tmp(:,:) = BMx(:,:)
 
 Numerical_Save = Numerical
@@ -38,7 +38,7 @@ PrQ = .false.
 
 Force_dB = SaveBMx
 
-call NewCar(kIter,size(Coor,2),Coor,mTtAtm,Error)
+call NewCar(kIter,size(Coor,2,kind=iwp),Coor,mTtAtm,Error)
 
 Numerical = Numerical_Save
 PrQ = PrQ_Save
@@ -48,7 +48,7 @@ call mma_deallocate(Coor)
 ! Stash away this B-matrix for later us with EDiff constraints
 
 call mma_deallocate(BMx_kriging,safe='*')
-call mma_allocate(BMx_kriging,size(BMx,1),size(BMx,2),Label='BMx_kriging')
+call mma_allocate(BMx_kriging,size(BMx,1,kind=iwp),size(BMx,2,kind=iwp),Label='BMx_kriging')
 BMx_kriging(:,:) = BMx(:,:)
 
 if (.not. SaveBMx) BMx(:,:) = BMx_tmp(:,:)

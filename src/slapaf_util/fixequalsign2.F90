@@ -23,8 +23,8 @@ character(len=180) :: Temp_Line
 integer(kind=iwp), external :: iCLast
 character(len=180), external :: Get_Ln
 
-nLine = len(Line)
-if (nLine > len(Temp_Line)) then
+nLine = len(Line,kind=iwp)
+if (nLine > len(Temp_Line,kind=iwp)) then
   call WarningMessage(2,'Error in FixEqualSign!')
   call Abend()
 end if
@@ -43,12 +43,12 @@ call UpCase(Line)
 !                                                                      *
 !***********************************************************************
 !                                                                      *
-if (index(Line(1:iy),'END ') == 1) then
+if (index(Line(1:iy),'END ',kind=iwp) == 1) then
   iRow = iRow+1
   write(Lu_UDIC,'(A)') Temp_Line
   NewLine = 2
 
-else if (index(Line(1:iy),' ') == 0) then
+else if (index(Line(1:iy),' ',kind=iwp) == 0) then
   !                                                                    *
   !*********************************************************************
   !                                                                    *

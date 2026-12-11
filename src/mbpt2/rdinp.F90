@@ -191,7 +191,7 @@ outer: do
     Line = Get_Ln(LuSpool)
     call StdFmt(Line,Command)
     jCom = 0
-    do iCom=1,size(ComTab)
+    do iCom=1,size(ComTab,kind=iwp)
       if (Command == ComTab(iCom)) jCom = iCom
     end do
     if (jCom == 0) then
@@ -227,7 +227,7 @@ outer: do
         Line = Get_Ln(LuSpool)
         call StdFmt(Line,Command)
         jCom = 0
-        do iCom=1,size(ComTab)
+        do iCom=1,size(ComTab,kind=iwp)
           if (Command == ComTab(iCom)) jCom = iCom
         end do
         if (jCom /= 0) then
@@ -235,8 +235,8 @@ outer: do
           cycle outer
         end if
         nTit = nTit+1
-        if (nTit > size(Title)) exit
-        Title(nTit) = Line(1:len(Title))
+        if (nTit > size(Title,kind=iwp)) exit
+        Title(nTit) = Line(1:len(Title,kind=iwp))
       end do
 
     case ('FROZ')
@@ -619,7 +619,7 @@ outer: do
       do i=1,nActa
         if (Line == '') call error()
         Line = adjustl(Line)
-        j = index(Line,' ')
+        j = index(Line,' ',kind=iwp)
         namAct(i) = Line(1:j-1)
         Line(1:j-1) = ''
       end do
@@ -675,7 +675,7 @@ outer: do
 end do outer
 if (OpenShell) then
   call Close_LuSpool(LuSpool)
-  if (len_trim(OpenMessage) > 0) return
+  if (len_trim(OpenMessage,kind=iwp) > 0) return
   if (.not. lFro) then
     OpenMessage = 'Specify Frozen explicitly (one count per irrep).'
     return
@@ -943,24 +943,24 @@ subroutine ParseFrozenInput(Text,Values,nExpected,Success)
 
   Values(:) = 0
   Success = .false.
-  last = len_trim(Text)
+  last = len_trim(Text,kind=iwp)
   k = 1
   cnt = 0
   do while (k <= last)
-    if (index(' ,'//achar(9),Text(k:k)) /= 0) then
+    if (index(' ,'//achar(9),Text(k:k),kind=iwp) /= 0) then
       k = k+1
       cycle
     end if
     first = k
     if (Text(k:k) == '+') k = k+1
     if (k > last) return
-    if (index('0123456789',Text(k:k)) == 0) return
+    if (index('0123456789',Text(k:k),kind=iwp) == 0) return
     do while (k <= last)
-      if (index('0123456789',Text(k:k)) == 0) exit
+      if (index('0123456789',Text(k:k),kind=iwp) == 0) exit
       k = k+1
     end do
     if (k <= last) then
-      if (index(' ,'//achar(9),Text(k:k)) == 0) return
+      if (index(' ,'//achar(9),Text(k:k),kind=iwp) == 0) return
     end if
     cnt = cnt+1
     if (cnt > nExpected) return

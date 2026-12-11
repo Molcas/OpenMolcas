@@ -58,7 +58,7 @@ call mma_allocate(T3,nDens,Label='T3')
 !                                                                      *
 ! Calculate two-electron contribution
 
-call Read22_2(Int2,size(Int2),F0SQMO,Q,FIMO,FAMO,Tmp2(:,1),Tmp2(:,2),T3)
+call Read22_2(Int2,size(Int2,kind=iwp),F0SQMO,Q,FIMO,FAMO,Tmp2(:,1),Tmp2(:,2),T3)
 !                                                                      *
 !***********************************************************************
 !                                                                      *

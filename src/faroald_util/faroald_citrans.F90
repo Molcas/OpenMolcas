@@ -163,7 +163,7 @@ subroutine Faro_graph_init(nel,norb,Faro_mult)
   if (ci_nrsprt == 3) FileG%IFRAS = 1
   do isym=1,ci_nsym
     do iprt=1,ci_nrsprt
-      FileG%nRas(isym,iprt) = count((orbsym(1:norb) == isym) .and. (orbras(1:norb) == iprt))
+      FileG%nRas(isym,iprt) = count((orbsym(1:norb) == isym) .and. (orbras(1:norb) == iprt),kind=iwp)
     end do
     if (sum(FileG%nRas(isym,1:ci_nrsprt)) /= 0) FileG%IFRAS = FileG%IFRAS+1
   end do
@@ -833,7 +833,7 @@ subroutine Faro_csf2ras(ci,vec)
   ! the determinants of the others are zero.)
 
   call mma_allocate(stepvector,Faro_nOrb,label='stepvector')
-  call Faro_RAS_check_size('Faro_csf2ras: vec',size(vec),Faro_RAS_ndet(ci_lsym))
+  call Faro_RAS_check_size('Faro_csf2ras: vec',size(vec,kind=iwp),Faro_RAS_ndet(ci_lsym))
   vec(:) = Zero
 
 # ifdef _DEBUGPRINT_
@@ -899,7 +899,7 @@ subroutine Faro_ras2csf(vec,ci)
   ! and put the determinants in the correct place with the right phase.
 
   call mma_allocate(stepvector,Faro_nOrb,label='stepvector')
-  call Faro_RAS_check_size('Faro_ras2csf: vec',size(vec),Faro_RAS_ndet(ci_lsym))
+  call Faro_RAS_check_size('Faro_ras2csf: vec',size(vec,kind=iwp),Faro_RAS_ndet(ci_lsym))
 
   if (.not. allocated(det_map)) call mk_det_map()
   k = 0
@@ -1052,7 +1052,7 @@ subroutine Faro_spintabs_free()
   integer(kind=iwp) :: i
 
   if (allocated(Faro_spintabs)) then
-    do i=lbound(Faro_spintabs,1),ubound(Faro_spintabs,1)
+    do i=lbound(Faro_spintabs,1,kind=iwp),ubound(Faro_spintabs,1,kind=iwp)
       call mma_deallocate(Faro_spintabs(i)%coef,safe='*')
     end do
     call mma_deallocate(Faro_spintabs,safe='*')
@@ -1219,7 +1219,7 @@ subroutine ud2det(udvec,nsoa,coef)
   ! find number of singly occupied orbitals
   nsou = 0
   nsod = 0
-  nlev = size(udvec)
+  nlev = size(udvec,kind=iwp)
   do ilev=1,nlev
     select case (udvec(ilev))
       case (1)

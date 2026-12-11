@@ -61,7 +61,7 @@ call molcas_open(LuRP,'findsym.out')
 KWord = Get_Ln(LuRP)
 minGroup = Get_Ln(LuRP)
 close(LuRP)
-if (index(KWord,'C1') /= 0) return
+if (index(KWord,'C1',kind=iwp) /= 0) return
 
 ! Else findsym will find the group
 
@@ -69,7 +69,7 @@ call findsymf('findsym.RP1',KG,SymThr,ierr)
 if (ierr /= 0) call Error(1)
 call molcas_open(LuRP,'findsym.out')
 Key = Get_Ln(LuRP)
-if (index(Key,'C1') /= 0) then
+if (index(Key,'C1',kind=iwp) /= 0) then
   close(LuRP)
   return
 end if

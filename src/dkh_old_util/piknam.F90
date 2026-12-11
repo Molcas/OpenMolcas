@@ -47,7 +47,7 @@ do I=1,40
   end if
 end do
 
-ISTRT = index(LINE,KEYW(IK:LK))
+ISTRT = index(LINE,KEYW(IK:LK),kind=iwp)
 if (ISTRT == 0) then
   ! the keyword has not been found in the line.
   PIKNAM = ''

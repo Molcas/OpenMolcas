@@ -82,7 +82,7 @@ call mma_allocate(Stat,7,Label='Stat')
 ! ------------------------
 
 Bin(1) = One
-do i=1,size(Bin)-1
+do i=1,size(Bin,kind=iwp)-1
   Bin(1+i) = Bin(i)*1.0e-1_wp
 end do
 
@@ -96,9 +96,9 @@ call Cho_IODiag(XD,2)
 
 if (iPrint >= iPrThr) then
   call Cho_Head('Analysis of Exact Integral Diagonal','=',80,u6)
-  call Cho_AnaSize(XD,size(XD),Bin,size(Bin),u6)
-  call Statistics(XD,size(XD),Stat,1,2,3,4,5,6,7)
-  call Cho_PrtSt(XD,size(XD),Stat)
+  call Cho_AnaSize(XD,size(XD,kind=iwp),Bin,size(Bin,kind=iwp),u6)
+  call Statistics(XD,size(XD,kind=iwp),Stat,1,2,3,4,5,6,7)
+  call Cho_PrtSt(XD,size(XD,kind=iwp),Stat)
 end if
 
 ! Calculate Cholesky diagonal.
@@ -114,9 +114,9 @@ else
 
   if (iPrint >= iPrThr) then
     call Cho_Head('Analysis of Cholesky Integral Diagonal','=',80,u6)
-    call Cho_AnaSize(CD,size(CD),Bin,size(Bin),u6)
-    call Statistics(CD,size(CD),Stat,1,2,3,4,5,6,7)
-    call Cho_PrtSt(CD,size(CD),Stat)
+    call Cho_AnaSize(CD,size(CD,kind=iwp),Bin,size(Bin,kind=iwp),u6)
+    call Statistics(CD,size(CD,kind=iwp),Stat,1,2,3,4,5,6,7)
+    call Cho_PrtSt(CD,size(CD,kind=iwp),Stat)
   end if
 
   ! Subtract Cholesky diagonal from exact diagonal.
@@ -129,10 +129,10 @@ else
 
   if (iPrint >= iPrThr) then
     call Cho_Head('Analysis of Difference (Exact-Cholesky)','=',80,u6)
-    call Cho_AnaSize(XD,size(XD),Bin,size(Bin),u6)
+    call Cho_AnaSize(XD,size(XD,kind=iwp),Bin,size(Bin,kind=iwp),u6)
   end if
-  call Statistics(XD,size(XD),Stat,1,2,3,4,5,6,7)
-  if (iPrint >= iPrThr) call Cho_PrtSt(XD,size(XD),Stat)
+  call Statistics(XD,size(XD,kind=iwp),Stat,1,2,3,4,5,6,7)
+  if (iPrint >= iPrThr) call Cho_PrtSt(XD,size(XD,kind=iwp),Stat)
 
   ! Set Err array.
   ! --------------
@@ -155,7 +155,7 @@ else
   ! -----------------------------------------------------------------
 
   if (nSym == 1) then
-    call OneCenter_ChkDiag(XD,size(XD),Stat,iPrint >= iPrThr)
+    call OneCenter_ChkDiag(XD,size(XD,kind=iwp),Stat,iPrint >= iPrThr)
     if (Cho_1Center) then
       Err(1) = Stat(3)
       Err(2) = Stat(4)

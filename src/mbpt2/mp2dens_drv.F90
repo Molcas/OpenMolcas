@@ -77,7 +77,7 @@ end do
 
 iAdr = 1
 iPoVec(1) = 0
-lVec = size(Mp2Lagr%A0)
+lVec = size(Mp2Lagr%A0,kind=iwp)
 do iSym=1,nSym
   iPoVec(iAdr+1) = iPoVec(iAdr)+(nFro(iSym)+nOcc(iSym))*(nExt(iSym)+nDel(iSym))
   iAdr = iAdr+1
@@ -125,7 +125,7 @@ R(:) = Mp2Lagr%A0(:)
 ! MP2Lagr should be deallocated.
 
 TotLagr = Zero
-do i=1,size(Mp2Lagr%A0)
+do i=1,size(Mp2Lagr%A0,kind=iwp)
   TotLagr = TotLagr+Mp2Lagr%A0(i)
 end do
 call Deallocate_DT(Mp2Lagr)

@@ -58,7 +58,7 @@ if ((iLoc == 2) .or. (iLoc == 3)) then
     call Cho_SetRedInd(iLoc)
     irc = 0
     if (iRed == 1) then ! set correct IndRed array
-      do iab=1,size(IndRed,1)
+      do iab=1,size(IndRed,1,kind=iwp)
         IndRed(iab,iLoc) = iab
       end do
     end if

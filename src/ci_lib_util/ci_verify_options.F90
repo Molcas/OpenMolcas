@@ -66,11 +66,11 @@ function CI_Verify(Opt) result(Active)
     call get_environment_variable('MOLCAS_CI_VERIFY',Env)
     call UpCase(Env)
     iPos = 1
-    do while (iPos <= len_trim(Env))
-      iComma = index(Env(iPos:),',')
+    do while (iPos <= len_trim(Env,kind=iwp))
+      iComma = index(Env(iPos:),',',kind=iwp)
       if (iComma == 0) then
         Tok = adjustl(Env(iPos:))
-        iPos = len_trim(Env)+1
+        iPos = len_trim(Env,kind=iwp)+1
       else
         Tok = adjustl(Env(iPos:iPos+iComma-2))
         iPos = iPos+iComma

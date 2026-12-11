@@ -45,8 +45,8 @@ subroutine _BUBBLE_(A,compare _KEY_ARG_)
   _KEY_DECL_
   integer(kind=iwp) :: i, n
 
-  do n=size(A),2,-1
-    do i=1,size(A)-1
+  do n=size(A,kind=iwp),2,-1
+    do i=1,size(A,kind=iwp)-1
       if (.not. compare(_K_(A(i)),_K_(A(i+1)))) call swap(A(i),A(i+1))
     end do
   end do
@@ -79,12 +79,12 @@ subroutine _MERGE_(A,B,C,compare _KEY_ARG_)
   _KEY_DECL_
   integer(kind=iwp) :: i, j, k
 
-  if (size(A)+size(B) > size(C)) call Abend()
+  if (size(A,kind=iwp)+size(B,kind=iwp) > size(C,kind=iwp)) call Abend()
 
   i = 1
   j = 1
-  do k=1,size(C)
-    if ((i <= size(A)) .and. (j <= size(B))) then
+  do k=1,size(C,kind=iwp)
+    if ((i <= size(A,kind=iwp)) .and. (j <= size(B,kind=iwp))) then
       if (compare(_K_(A(i)),_K_(B(j)))) then
         C(k) = A(i)
         i = i+1
@@ -92,10 +92,10 @@ subroutine _MERGE_(A,B,C,compare _KEY_ARG_)
         C(k) = B(j)
         j = j+1
       end if
-    else if (i <= size(A)) then
+    else if (i <= size(A,kind=iwp)) then
       C(k) = A(i)
       i = i+1
-    else if (j <= size(B)) then
+    else if (j <= size(B,kind=iwp)) then
       C(k) = B(j)
       j = j+1
     end if
@@ -114,7 +114,7 @@ subroutine _MERGESORT_(A,compare _KEY_ARG_)
   integer(kind=iwp) :: half
   integer(kind=iwp), allocatable :: work(:)
 
-  half = (size(A)-1)/2+1
+  half = (size(A,kind=iwp)-1)/2+1
   call mma_allocate(work,half,label='work')
   call _MERGESORT_WORK_(A,compare,work _KEY_ARG_)
   call mma_deallocate(work)
@@ -129,10 +129,10 @@ recursive subroutine _MERGESORT_WORK_(A,compare,work _KEY_ARG_)
   _KEY_DECL_
   integer(kind=iwp) :: half
 
-  half = (size(A)-1)/2+1
-  if (size(A) < 2) then
+  half = (size(A,kind=iwp)-1)/2+1
+  if (size(A,kind=iwp) < 2) then
     !continue
-  else if (size(A) == 2) then
+  else if (size(A,kind=iwp) == 2) then
     call _BUBBLE_(A,compare _KEY_ARG_)
   else
     call _MERGESORT_WORK_(A(:half),compare,work _KEY_ARG_)
@@ -153,9 +153,9 @@ recursive subroutine _QUICKSORT_(A,compare _KEY_ARG_)
   _KEY_DECL_
   integer(kind=iwp) :: i, j, pivot
 
-  if (size(A) > bubble_sort_trsh) then
+  if (size(A,kind=iwp) > bubble_sort_trsh) then
     i = 1
-    j = size(A)
+    j = size(A,kind=iwp)
     pivot = A((j-i)/2+1)
 
     do
@@ -172,7 +172,7 @@ recursive subroutine _QUICKSORT_(A,compare _KEY_ARG_)
     end do
 
     if (i > 2) call _QUICKSORT_(A(:i-1),compare _KEY_ARG_)
-    if (j < size(A)-1) call _QUICKSORT_(A(j+1:),compare _KEY_ARG_)
+    if (j < size(A,kind=iwp)-1) call _QUICKSORT_(A(j+1:),compare _KEY_ARG_)
   else
     call _BUBBLE_(A,compare _KEY_ARG_)
   end if

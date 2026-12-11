@@ -380,9 +380,9 @@ do iSymL=1,nSym
     end do
     ! End Loop on I, J, A, B Symmetries
 
-    do iType=1,size(TCVX,1)
-      do iSym=1,size(TCVX,2)
-        do jSym=1,size(TCVX,3)
+    do iType=1,size(TCVX,1,kind=iwp)
+      do iSym=1,size(TCVX,2,kind=iwp)
+        do jSym=1,size(TCVX,3,kind=iwp)
 
           call mma_deallocate(TCVX(iType,iSym,jSym)%A,safe='*')
 

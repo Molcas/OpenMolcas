@@ -554,7 +554,7 @@ times_parr(:) = times(:)
 
 it1 = NUAB(1)*NOAB(1)+NUAB(2)*NOAB(2)
 real_buffer(1) = ccsdt
-call gadgop(real_buffer,size(real_buffer),'+')
+call gadgop(real_buffer,size(real_buffer,kind=iwp),'+')
 ccsdt = real_buffer(1)
 call gadgop(energ,4,'+')
 call gadgop(times_parr,10,'+')

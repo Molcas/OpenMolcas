@@ -17,21 +17,21 @@ use Definitions, only: wp, iwp, u6
 
 implicit none
 integer(kind=iwp) :: iMult, ios, nsRot
+real(kind=wp) :: Energy, EVal(0), TotalM, TRotA, TRotB, TRotC
 logical(kind=iwp) :: Found
-real(kind=wp) :: TotalM, TRotA, TRotB, TRotC, Energy, EVal(0)
 character(len=64) :: env
 
 if (.not. lTherm) return
 
 if (.not. allocated(dMass)) call SysAbendMsg('Monoatomic_Thermo','Atomic masses unavailable.','')
-if (size(dMass) /= 1) call SysAbendMsg('Monoatomic_Thermo','Expected one atomic mass.','')
+if (size(dMass,kind=iwp) /= 1) call SysAbendMsg('Monoatomic_Thermo','Expected one atomic mass.','')
 TotalM = dMass(1)/uToau
 if (TotalM <= Zero) call SysAbendMsg('Monoatomic_Thermo','Invalid atomic mass.','')
 call Get_dScalar('Last energy',Energy)
 
 ! Use the same RunFile multiplicity as Thermo_Driver. Retain the optional override.
 call get_environment_variable('MOLCAS_MONOATOMIC_DEGENERACY',env,status=ios)
-if ((ios == 0) .and. (len_trim(env) > 0)) then
+if ((ios == 0) .and. (len_trim(env,kind=iwp) > 0)) then
   read(env,*,iostat=ios) iMult
   if (ios /= 0) call SysAbendMsg('Monoatomic_Thermo','Invalid MOLCAS_MONOATOMIC_DEGENERACY.','')
 else if ((ios == -1) .or. (ios > 1)) then

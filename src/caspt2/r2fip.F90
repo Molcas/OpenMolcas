@@ -24,7 +24,7 @@ real(kind=wp), intent(inout) :: CHSPC(NCHSPC), WRK(nBasT*nBasT)
 integer(kind=iwp), intent(inout) :: irc, JREDC
 integer(kind=iwp) :: ipVecL, iVec, jloc, JREDL, kloc, l_NDIMRS, lscr
 
-l_NDIMRS = size(nDIMRS)
+l_NDIMRS = size(nDIMRS,kind=iwp)
 kloc = 0
 do iVec=1,NUMV
   if (l_NDIMRS < 1) then

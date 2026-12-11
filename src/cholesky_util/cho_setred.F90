@@ -24,7 +24,7 @@ integer(kind=iwp) :: IAB, INEG, ISHLA, ISHLAB, ISHLB, ISYM, JAB, JAB1, JAB2, KAB
 real(kind=wp) :: TST, XM
 character(len=*), parameter :: SECNAM = 'CHO_SETRED'
 
-MSYM = size(iiBstRSh,1)
+MSYM = size(iiBstRSh,1,kind=iwp)
 
 ! Debug print.
 ! ------------

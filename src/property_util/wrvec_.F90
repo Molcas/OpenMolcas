@@ -64,15 +64,15 @@ iAppend = 0
 iExtras = 0
 iKoor = 0
 iBasis = 0
-if (index(Label,'C') /= 0) iCMO = 1
-if (index(Label,'O') /= 0) iOcc = 1
-if (index(Label,'E') /= 0) iEne = 1
-if (index(Label,'I') /= 0) iInd = 1
-if (index(Label,'T') /= 0) iTwoE = 1
-if (index(Label,'A') /= 0) iAppend = 1
-if (index(Label,'X') /= 0) iExtras = 1
-if (index(Label,'K') /= 0) iKoor = 1
-if (index(Label,'B') /= 0) iBasis = 1
+if (index(Label,'C',kind=iwp) /= 0) iCMO = 1
+if (index(Label,'O',kind=iwp) /= 0) iOcc = 1
+if (index(Label,'E',kind=iwp) /= 0) iEne = 1
+if (index(Label,'I',kind=iwp) /= 0) iInd = 1
+if (index(Label,'T',kind=iwp) /= 0) iTwoE = 1
+if (index(Label,'A',kind=iwp) /= 0) iAppend = 1
+if (index(Label,'X',kind=iwp) /= 0) iExtras = 1
+if (index(Label,'K',kind=iwp) /= 0) iKoor = 1
+if (index(Label,'B',kind=iwp) /= 0) iBasis = 1
 isIndex = 0
 Lu = Lu_
 call OpnFl(FName,Lu,Exists)
@@ -334,7 +334,7 @@ subroutine WrInd()
           Ip = Ip+1
         end do
         write(lBuff,FMTIND(iVer)) Buff
-        if (index(FMTIND(iVer),'X') > 0) write(lBuff(1:1),'(i1)') iLab
+        if (index(FMTIND(iVer),'X',kind=iwp) > 0) write(lBuff(1:1),'(i1)') iLab
         write(LU,'(A)') trim(lBuff)
         iLab = iLab+1
         if (iLab > 9) iLab = 0

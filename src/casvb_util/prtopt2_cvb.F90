@@ -53,7 +53,7 @@ if (ifinish == 0) then
     if (projsym) write(u6,'(a,31x,a)') ' Symproj:',ayn
     ayn = ' No'
     sbformat = '(a,19x,a)'
-    write(sbformat(4:5),'(i2)') 31-len_trim(spinb(kbasis))
+    write(sbformat(4:5),'(i2)') 31-len_trim(spinb(kbasis),kind=iwp)
     write(u6,sbformat) ' Spin basis:',trim(spinb(kbasis))
     if (isaddle > 0) write(u6,'(/,a,i9)') ' Saddle-point optimization, order:',isaddle
     if (nort > 0) then

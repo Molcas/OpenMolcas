@@ -19,7 +19,7 @@ character(len=*), intent(in) :: Line
 integer(kind=iwp) :: iLine, nLine
 logical(kind=iwp) :: On
 
-nLine = len(Line)
+nLine = len(Line,kind=iwp)
 nToken = 0
 On = .true.
 

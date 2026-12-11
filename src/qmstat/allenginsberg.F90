@@ -41,7 +41,7 @@ real(kind=wp), allocatable :: VelP(:), VpoP(:)
 
 ! Atom centres
 
-NExtrAt = size(iExtr_Atm)
+NExtrAt = size(iExtr_Atm,kind=iwp)
 
 call mma_allocate(iCenSet,NExtrAt+nTri_Elem(iQ_Atoms-1),label='iCenSet')
 iCenSet(1:NExtrAt) = iExtr_Atm(1:NExtrAt)

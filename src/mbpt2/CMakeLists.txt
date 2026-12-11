@@ -45,7 +45,6 @@ set (sources
      rhs_mp2_help1.F90
      rhs_mp2_help2.F90
      romp2_cholesky.F90
-     romp2_conventional_energy.F90
      romp2_driver.F90
      romp2_fock.F90
      romp2_read.F90

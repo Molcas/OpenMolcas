@@ -32,7 +32,7 @@ character(len=16) :: Command, Key
 
 IPRLEV = IPRLOC(1)
 iRc = _RC_ALL_IS_WELL_
-KLen = min(len(Key),len(KeyIn))
+KLen = min(len(Key,kind=iwp),len(KeyIn,kind=iwp))
 Key = ''
 Command = ''
 rewind(LUnit)

@@ -694,12 +694,13 @@ subroutine PCM_grad_TimesE2(idSym,rKappa,FockOut,ipCIOut)
   ! Note that ipCIOUT will be weighted with (2)W_SOLV
   call dswap_(nRoots,weight,1,W_SOLV,1)
   Weight(:) = Two*Weight(:)
-  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,DZMO,size(DZMO),rdum,1,rdum,1,ipCI,ipCIOUT,.false.)
+  call CISigma_sa(0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,DZMO,size(DZMO,kind=iwp),rdum,1,rdum,1,ipCI,ipCIOUT, &
+                  .false.)
   Weight(:) = Half*Weight(:)
   call dswap_(nRoots,weight,1,W_SOLV,1)
 
   ! consider the weight of the derivative
-  if (DWSolv%DWZeta /= Zero) call DWder_MCLR(2,idSym,DZMO,size(DZMO),DZMO,size(DZMO),ISR%Ap)
+  if (DWSolv%DWZeta /= Zero) call DWder_MCLR(2,idSym,DZMO,size(DZMO,kind=iwp),DZMO,size(DZMO,kind=iwp),ISR%Ap)
 
 end subroutine PCM_grad_TimesE2
 

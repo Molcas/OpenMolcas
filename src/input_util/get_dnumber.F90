@@ -34,9 +34,9 @@ character(len=*), parameter :: Chars = ' +-1234567890.'
 iErr = 0
 dNumber = Zero
 NaN = .true.
-do i=1,len(string)
+do i=1,len(string,kind=iwp)
   NaN = .true.
-  do j=1,len(Chars)
+  do j=1,len(Chars,kind=iwp)
     if (string(i:i) == Chars(j:j)) NaN = .false.
   end do
   if (NaN) exit

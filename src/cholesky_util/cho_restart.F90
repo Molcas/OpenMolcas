@@ -341,7 +341,7 @@ LCONV = NCONVT == NNBSTRT(1)
 if (CHO_1CENTER .and. (.not. LCONV)) then
 # ifdef _DEBUGPRINT_
   if (NSYM /= 1) call CHO_QUIT(SECNAM//': CHO_1CENTER on, but NSYM != 1',103)
-  if (size(IATOMSHL) < NSHELL) call CHO_QUIT(SECNAM//': iAtomShl not allocated correctly!',103)
+  if (size(IATOMSHL,kind=iwp) < NSHELL) call CHO_QUIT(SECNAM//': iAtomShl not allocated correctly!',103)
 # endif
   LCONV = .true.
   ISHLAB = 0

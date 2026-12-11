@@ -101,21 +101,21 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
   read(Line,*,iostat=Error) NumAt
   ! And make sure there's nothing but numbers in the first word
   ! (the above is not 100% reliable in some compilers)
-  do i=1,len(Line)
+  do i=1,len(Line,kind=iwp)
     if (Line(i:i) == ' ') exit
-    Idx = ichar(Line(i:i))
-    if ((Idx < ichar('0')) .or. (Idx > ichar('9'))) then
+    Idx = ichar(Line(i:i),kind=iwp)
+    if ((Idx < ichar('0',kind=iwp)) .or. (Idx > ichar('9',kind=iwp))) then
       Error = -1
       exit
     end if
   end do
   if (NumAt < 1) Error = -1
-  if (index(Line,'/') > 0) Error = -1
+  if (index(Line,'/',kind=iwp) > 0) Error = -1
   Lxyz = Lu
   if (Error /= 0) then
     read(Line,'(A)') FName
     Found = .false.
-    if (index(Line,'/') == 0) then
+    if (index(Line,'/',kind=iwp) == 0) then
       call get_environment_variable('CurrDir',CurrDir)
       CurrDir = trim(CurrDir)//'/'//FName
       call F_Inquire(CurrDir,Found)
@@ -182,8 +182,8 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
     ! are used without symmetry)
     do i=1,NumAt
       do j=1,LenIn
-        c = ichar(Labels(i)(j:j))
-        if ((c >= ichar('0')) .and. (c <= ichar('9'))) Labels(i)(j:j) = ' '
+        c = ichar(Labels(i)(j:j),kind=iwp)
+        if ((c >= ichar('0',kind=iwp)) .and. (c <= ichar('9',kind=iwp))) Labels(i)(j:j) = ' '
       end do
     end do
     ! read atom coordinates
@@ -214,7 +214,7 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
     end if
     call UpCase(Line)
     ! Units of the coordinates (default angstrom)
-    if (max(index(Line,'BOHR'),index(Line,'A.U.')) <= 0) Factor = One/Angstrom
+    if (max(index(Line,'BOHR',kind=iwp),index(Line,'A.U.',kind=iwp)) <= 0) Factor = One/Angstrom
     do i=1,NumAt
       read(Lxyz,*,iostat=Error) ThisGeom(i)%Lab,ThisGeom(i)%Coord(:)
       if (Error /= 0) then
@@ -233,21 +233,21 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
   Mat(:,1) = One
   call unitmat(Mat(:,2:4),3)
   Mat(:,5) = Zero
-  Idx = index(' '//Line,' SCALE ')
+  Idx = index(' '//Line,' SCALE ',kind=iwp)
   if (Idx > 0) then
     read(Line(Idx+5:),*,iostat=Error) Mat(1,1)
     Mat(2,1) = Mat(1,1)
     Mat(3,1) = Mat(1,1)
   end if
-  Idx = index(' '//Line,' SCALEX ')
+  Idx = index(' '//Line,' SCALEX ',kind=iwp)
   if (Idx > 0) read(Line(Idx+6:),*,iostat=Error) Mat(1,1)
-  Idx = index(' '//Line,' SCALEY ')
+  Idx = index(' '//Line,' SCALEY ',kind=iwp)
   if (Idx > 0) read(Line(Idx+6:),*,iostat=Error) Mat(2,1)
-  Idx = index(' '//Line,' SCALEZ ')
+  Idx = index(' '//Line,' SCALEZ ',kind=iwp)
   if (Idx > 0) read(Line(Idx+6:),*,iostat=Error) Mat(3,1)
-  Idx = index(' '//Line,' ROT ')
+  Idx = index(' '//Line,' ROT ',kind=iwp)
   if (Idx > 0) read(Line(Idx+3:),*,iostat=Error) Mat(:,2:4)
-  Idx = index(' '//Line,' TRANS ')
+  Idx = index(' '//Line,' TRANS ',kind=iwp)
   if (Idx > 0) read(Line(Idx+5:),*,iostat=Error) Mat(:,5)
   ! If Rot and Trans are given in the input, they override the inline transformations
   if (allocated(Rot)) Mat(:,2:4) = Rot(:,:,FileNum)
@@ -261,21 +261,21 @@ subroutine Read_XYZ(Lu,Rot,Trans,Replace)
 
   if (allocated(Geom)) then
     if (Rep) then
-      if (size(ThisGeom) /= size(Geom)) then
+      if (size(ThisGeom,kind=iwp) /= size(Geom,kind=iwp)) then
         write(u6,*) 'New system size does not match previous one'
         call Quit_OnUserError()
       end if
-      do i=1,size(Geom)
+      do i=1,size(Geom,kind=iwp)
         Geom(i)%Coord(:) = ThisGeom(i)%Coord(:)
       end do
       call mma_deallocate(ThisGeom)
     else
       ! Append the just read geometry to the general one
       call move_alloc(Geom,TmpGeom)
-      NumAt = size(TmpGeom)+size(ThisGeom)
+      NumAt = size(TmpGeom,kind=iwp)+size(ThisGeom,kind=iwp)
       call mma_allocate(Geom,NumAt,label='Geom')
-      Geom(1:size(TmpGeom)) = TmpGeom(:)
-      Geom(size(TmpGeom)+1:) = ThisGeom(:)
+      Geom(1:size(TmpGeom,kind=iwp)) = TmpGeom(:)
+      Geom(size(TmpGeom,kind=iwp)+1:) = ThisGeom(:)
       call mma_deallocate(TmpGeom)
       call mma_deallocate(ThisGeom)
     end if
@@ -312,7 +312,7 @@ subroutine Write_SewInp(FName,GhostFiles)
   ! Write the atoms, skipping symmetry-superfluous atoms
   Old = ''
   j = 0
-  do i=1,size(Geom)
+  do i=1,size(Geom,kind=iwp)
     if (Geom(i)%FileNum == 0) cycle
     j = j+1
     call SplitLabel(Geom(i)%Lab,Sym,Num,Lab,Bas)
@@ -352,7 +352,7 @@ function Out_Raw(Array)
   integer(kind=iwp) :: i, j
 
   j = 0
-  do i=1,size(Geom)
+  do i=1,size(Geom,kind=iwp)
     if (Geom(i)%FileNum == 0) cycle
     Array(j+1:j+3) = Geom(i)%Coord(:)
     j = j+3
@@ -371,7 +371,7 @@ subroutine Parse_Basis(Basis)
   integer(kind=iwp) :: i, Idx, IdxDot, Next, Num
 
   ! Count number of commas
-  Num = count(char_array(trim(Basis)) == ',')+1
+  Num = count(char_array(trim(Basis)) == ',',kind=iwp)+1
   BasisAll = ''
   call mma_deallocate(BasisSets,safe='*')
   call mma_allocate(BasisSets,2,Num,label='BasisSets')
@@ -379,10 +379,10 @@ subroutine Parse_Basis(Basis)
   ! If the first part is empty, use it as a general basis set
   Idx = 0
   do i=1,Num
-    Next = Idx+index(Basis(Idx+1:),',')
-    if (Next == Idx) Next = len_trim(Basis)+1
+    Next = Idx+index(Basis(Idx+1:),',',kind=iwp)
+    if (Next == Idx) Next = len_trim(Basis,kind=iwp)+1
     BasisSets(2,i) = Basis(Idx+1:Next-1)
-    IdxDot = index(BasisSets(2,i),'.')
+    IdxDot = index(BasisSets(2,i),'.',kind=iwp)
     if (IdxDot == 0) then
       BasisSets(1,i) = ''
     else
@@ -420,9 +420,9 @@ subroutine Parse_Group(Group,Thr)
   ! Encode generators
   Oper(:) = 0
   do i=1,3
-    if (index(Gen(i),'X') > 0) Oper(i) = Oper(i)+iX
-    if (index(Gen(i),'Y') > 0) Oper(i) = Oper(i)+iY
-    if (index(Gen(i),'Z') > 0) Oper(i) = Oper(i)+iZ
+    if (index(Gen(i),'X',kind=iwp) > 0) Oper(i) = Oper(i)+iX
+    if (index(Gen(i),'Y',kind=iwp) > 0) Oper(i) = Oper(i)+iY
+    if (index(Gen(i),'Z',kind=iwp) > 0) Oper(i) = Oper(i)+iZ
   end do
   ! Create all combinations
   Oper(4) = ieor(Oper(1),Oper(2))
@@ -466,7 +466,7 @@ subroutine DetectSym(Thr)
   Op(iY) = CheckOp(iY,Thr)
   Op(iZ) = CheckOp(iZ,Thr)
   Symmetry = ''
-  select case (count(Op))
+  select case (count(Op,kind=iwp))
     case (3,2)
       ! Two or three reflections: all is known
       Op(iXY) = Op(iX) .and. Op(iY)
@@ -501,7 +501,7 @@ subroutine DetectSym(Thr)
       Op(iXZ) = CheckOp(iXZ,Thr)
       if (Op(iXY)) Symmetry = 'xy'
       if (Op(iXZ)) Symmetry = trim(Symmetry)//' xz'
-      select case (count(Op))
+      select case (count(Op,kind=iwp))
         case (2,1)
           ! Two or one rotation: the third is known
           Op(iYZ) = Op(iXY) .and. Op(iXZ)
@@ -533,19 +533,19 @@ function CheckOp(Op,Thr)
   character(len=MAXLEN) :: Bas, Lab, Sym, SymA, SymB
   logical(kind=iwp), allocatable :: Done(:)
 
-  call mma_allocate(Done,size(Geom),label='Done')
+  call mma_allocate(Done,size(Geom,kind=iwp),label='Done')
   Done(:) = .false.
   ! For each atom, check if any of the following atoms (including itself)
   ! matches the result of the symmetry operation
   Found = .false.
-  outer: do i=1,size(Geom)
+  outer: do i=1,size(Geom,kind=iwp)
     if (Done(i)) cycle
     call SplitLabel(Geom(i)%Lab,Sym,Num,Lab,Bas)
     SymA = trim(Sym)//trim(Lab)
     call UpCase(SymA)
     associate(New => ApplySym(Op,Geom(i)%Coord))
       Found = .false.
-      do j=i,size(Geom)
+      do j=i,size(Geom,kind=iwp)
         call SplitLabel(Geom(j)%Lab,Sym,Num,Lab,Bas)
         SymB = trim(Sym)//trim(Lab)
         call UpCase(SymB)
@@ -578,9 +578,9 @@ subroutine AdaptSym(Thr)
 
   Moved = .false.
   ! Count the non-trivial operations
-  nOp = count(Oper /= 0)+1
+  nOp = count(Oper /= 0,kind=iwp)+1
   ! For each atom, find all symmetric images to average
-  do i=1,size(Geom)
+  do i=1,size(Geom,kind=iwp)
     if (Geom(i)%FileNum == 0) cycle
     call SplitLabel(Geom(i)%Lab,Sym,Num,Lab,Bas)
     SymA = trim(Sym)//trim(Lab)
@@ -590,7 +590,7 @@ subroutine AdaptSym(Thr)
     do Op=1,7
       if (Oper(Op) == 0) exit
       Found = .false.
-      do j=i,size(Geom)
+      do j=i,size(Geom,kind=iwp)
         call SplitLabel(Geom(j)%Lab,SymB,Num,Lab,Bas)
         SymB = trim(Sym)//trim(Lab)
         call UpCase(SymB)
@@ -654,18 +654,18 @@ subroutine SplitLabel(At,Sym,Num,Lab,Bas)
 
   String = At
   ! Get the Bas part
-  Idx = index(String,'.')
+  Idx = index(String,'.',kind=iwp)
   if (Idx == 0) then
-    Idx = len_trim(String)+1
+    Idx = len_trim(String,kind=iwp)+1
     Bas = ''
   else
     Bas = String(Idx:)
   end if
   String = String(1:Idx-1)
   ! Get the Lab part
-  Idx = index(String,'_')
+  Idx = index(String,'_',kind=iwp)
   if (Idx == 0) then
-    Idx = len_trim(String)+1
+    Idx = len_trim(String,kind=iwp)+1
     Lab = ''
   else
     Lab = String(Idx:)
@@ -674,9 +674,9 @@ subroutine SplitLabel(At,Sym,Num,Lab,Bas)
   Num = 0
   k = 0
   ! Remove digits and compute Num
-  do i=len_trim(Sym),1,-1
+  do i=len_trim(Sym,kind=iwp),1,-1
     c = Sym(i:i)
-    if ((ichar(c) >= ichar('0')) .and. (ichar(c) <= ichar('9'))) then
+    if ((ichar(c,kind=iwp) >= ichar('0',kind=iwp)) .and. (ichar(c,kind=iwp) <= ichar('9',kind=iwp))) then
       read(c,*) j
       Num = Num+j*10**k
       k = k+1
@@ -715,7 +715,7 @@ function FindBasis(AtSym,AtLab,AtBas)
     return
   end if
   ! Otherwise, find the basis set that matches the symbol and label
-  do i=1,size(BasisSets,2)
+  do i=1,size(BasisSets,2,kind=iwp)
     if (trim(UpSym)//UpLab == BasisSets(1,i)) then
       FindBasis = trim(AtSym)//'.'//trim(BasisSets(2,i))
       return
@@ -741,7 +741,7 @@ subroutine TransformGeom(G,M)
   real(kind=wp) :: Old(3)
 
   ! The matrix has 5 colums: scale (1), rotate (2-4), translate (5)
-  do i=1,size(G)
+  do i=1,size(G,kind=iwp)
     Old(:) = M(:,1)*G(i)%Coord(:)
     do j=1,3
       G(i)%Coord(j) = DDot_(3,Old,1,M(:,j+1),1)

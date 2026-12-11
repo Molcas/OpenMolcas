@@ -67,10 +67,10 @@ IndRSh_G => IndRSh
 ! Reallocate and reset local data.
 ! --------------------------------
 
-call mma_allocate(InfRed_G_Hidden,size(InfRed),Label='InfRed_G_Hidden')
+call mma_allocate(InfRed_G_Hidden,size(InfRed,kind=iwp),Label='InfRed_G_Hidden')
 InfRed => InfRed_G_Hidden
 
-call mma_allocate(InfVec_G_Hidden,size(InfVec,1),size(InfVec,2),size(InfVec,3),Label='InfVec_G_Hidden')
+call mma_allocate(InfVec_G_Hidden,size(InfVec,1,kind=iwp),size(InfVec,2,kind=iwp),size(InfVec,3,kind=iwp),Label='InfVec_G_Hidden')
 InfVec => InfVec_G_Hidden
 
 nnShl = n_mySP

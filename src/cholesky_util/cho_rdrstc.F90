@@ -122,7 +122,7 @@ do ISYM=1,NSYM
     INFVEC(:,:,ISYM) = 0
   else
     INFVEC(:,:,ISYM) = 0
-    do J=1,size(INFVEC,2)
+    do J=1,size(INFVEC,2,kind=iwp)
       IOPT = 2
       call IDAFILE(LURST,IOPT,INFVEC(:,J,ISYM),NUMCHO(ISYM),IADR)
     end do

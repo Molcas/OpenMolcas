@@ -29,7 +29,7 @@ character(len=MxWdth-2) :: Line
 character(len=72) :: frmt
 
 mWidth = nWidth
-nChar = len(Lines(1))
+nChar = len(Lines(1),kind=iwp)
 if (nChar+2 > mWidth) mWidth = nChar+2
 mWidth = min(MxWdth-2,mWidth)
 write(frmt,'(A,i3,A)') '(1X,A',mWidth,')'

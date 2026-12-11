@@ -85,7 +85,7 @@ subroutine WordPos(k,InLine,iStart,iStop)
   integer(kind=iwp) :: Length
   character :: Ch
 
-  Length = len(InLine)
+  Length = len(InLine,kind=iwp)
   Ch = InLine(k:k)
   do while ((Ch == ' ') .and. (k < Length))
     k = k+1
@@ -191,7 +191,7 @@ function StrToDble(InString)
   character(len=2) :: TwoDigits
   character :: OneDigit
 
-  length = len(InString)
+  length = len(InString,kind=iwp)
   write(u6,*) ' The string is:',InString
   write(u6,*) ' Its length is:',length
   if (length < 10) then
@@ -225,7 +225,7 @@ function iStrToInt(InLine)
   logical(kind=iwp) :: minus
   character :: ch
 
-  length = len(InLine)
+  length = len(InLine,kind=iwp)
 
   ! Convert from string to integer.
   isum = 0
@@ -236,7 +236,7 @@ function iStrToInt(InLine)
       minus = .true.
     else
       ch = InLine(nPos:nPos)
-      isum = isum+(index('0123456789',ch)-1)*10**(i)
+      isum = isum+(index('0123456789',ch,kind=iwp)-1)*10**(i)
       i = i+1
     end if
   end do
@@ -279,13 +279,13 @@ subroutine Normalize(line,line2)
     do i=1,ntrans
       itrans(i) = i
     end do
-    do j=1,len(lcase)
-      i = ichar(lcase(j:j))
-      itrans(i) = ichar(ucase(j:j))
+    do j=1,len(lcase,kind=iwp)
+      i = ichar(lcase(j:j),kind=iwp)
+      itrans(i) = ichar(ucase(j:j),kind=iwp)
     end do
   end if
-  len1 = len(line)
-  len2max = len(line2)
+  len1 = len(line,kind=iwp)
+  len2max = len(line2,kind=iwp)
   ista = 0
   ! Find first non-blank character, at position ista.
   do i=1,len1
@@ -314,7 +314,7 @@ subroutine Normalize(line,line2)
         write(u6,*) ' WARNING: Line truncated in NORMALIZE.'
         exit
       end if
-      ch = char(itrans(ichar(ch)))
+      ch = char(itrans(ichar(ch,kind=iwp)))
       line2(len2+1:len2+1) = ch
       len2 = len2+1
       wrdend = .false.
