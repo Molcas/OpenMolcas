@@ -478,10 +478,8 @@ if (Use_Det_Lib) then
   call mma_allocate(DLTOT1,nDL1,NSTAT(JOB1),Label='DLTOT1')
   call mma_allocate(DLTOT2,nDL2,NSTAT(JOB2),Label='DLTOT2')
 end if
-if (Use_CI_Lib) then
-  ! one Faroald setup (of iState1) serves both states of a same-graph pair
-  call RASSI_CI_Pair_Setup(iState1,nIrrep,NACTE1,MPLET1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
-end if
+! one Faroald setup (of iState1) serves both states of a same-graph pair
+if (Use_CI_Lib) call RASSI_CI_Pair_Setup(iState1,nIrrep,NACTE1,MPLET1,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NHOL11,NELE31)
 if (Use_CI_Lib .or. Use_Spn_Lib) then
   call mma_allocate(CITOT1,NCONF1,NSTAT(JOB1),Label='CITOT1')
   call mma_allocate(CITOT2,NCONF2,NSTAT(JOB2),Label='CITOT2')
