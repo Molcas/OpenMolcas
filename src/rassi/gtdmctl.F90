@@ -18,10 +18,10 @@ use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
                         RASSI_CI_Count_Pair, RASSI_CI_DCHS, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, &
-                        RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_Overlap, RASSI_CI_Pair_Close, &
-                        RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, &
-                        RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, &
-                        RASSI_CI_Transform
+                        RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Overlap, &
+                        RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, &
+                        RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
+                        RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
@@ -403,6 +403,11 @@ call mma_allocate(CI1,NCONF1,Label='CI1')
 if (.not. doDMRG) then
   call RASSI_SD_Tables(1,nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NASHT,NACTE1,NHOL11,NELE31,MPLET1,MSPROJ1,LSYM1,NDET1)
   if (ndet1 /= ndet(job1)) ndet(job1) = ndet1
+  ! the CIH5 datasets are sized by this count (cre_rassiwfn)
+  if (CIH5) then
+    if (NDET1 /= RASSI_CI_nDet_RAS(nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NACTE1,NHOL11,NELE31,MSPROJ1,LSYM1)) &
+      call SysAbendMsg('GTDMCTL','CIH5: the determinant count differs from the RAS count','')
+  end if
 else
   NDET1 = 1 ! minimum to avoid runtime error
 end if
@@ -433,6 +438,11 @@ if (DoGSOR) call mma_allocate(CI2_o,NCONF2,Label='CI2_o')
 if (.not. doDMRG) then
   call RASSI_SD_Tables(2,nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NASHT,NACTE2,NHOL12,NELE32,MPLET2,MSPROJ2,LSYM2,NDET2)
   if (ndet2 /= ndet(job2)) ndet(job2) = ndet2
+  ! the CIH5 datasets are sized by this count (cre_rassiwfn)
+  if (CIH5) then
+    if (NDET2 /= RASSI_CI_nDet_RAS(nIrrep,NRS1(1:nIrrep),NRS2(1:nIrrep),NRS3(1:nIrrep),NACTE2,NHOL12,NELE32,MSPROJ2,LSYM2)) &
+      call SysAbendMsg('GTDMCTL','CIH5: the determinant count differs from the RAS count','')
+  end if
 else
   NDET2 = 1 ! minimum to avoid runtime error
 end if
@@ -522,6 +532,10 @@ do IST=1,NSTAT(JOB1)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call RASSI_CI_Transform(WFTP1,iState1,LSYM1,NTRA,TRA1,NCONF1,CI1,Tra_Lib)
     call mma_allocate(detcoeff1,nDet1,label='detcoeff1')
+    ! PREPSD fills only the determinants of configurations with CSFs (for
+    ! M_S < S not the closed-shell ones): the rest stays blank and zero
+    detocc(:) = ''
+    detcoeff1(:) = Zero
     if (Use_CI_Lib .or. Use_Spn_Lib) then
       CITOT1(:,IST) = CI1(:)
       call RASSI_CI_To_Basis(iState1,LSYM1,NCONF1,CITOT1(:,IST))
@@ -583,6 +597,10 @@ do JST=1,NSTAT(JOB2)
     ! Transform to bion basis, Split-Guga format
     if (TrOrb) call RASSI_CI_Transform(WFTP2,iState2,LSYM2,NTRA,TRA2,NCONF2,CI2,Tra_Lib)
     call mma_allocate(detcoeff2,nDet2,label='detcoeff2')
+    ! PREPSD fills only the determinants of configurations with CSFs (for
+    ! M_S < S not the closed-shell ones): the rest stays blank and zero
+    detocc(:) = ''
+    detcoeff2(:) = Zero
     if (Use_CI_Lib .or. Use_Spn_Lib) then
       CITOT2(:,JST) = CI2(:)
       call RASSI_CI_To_Basis(iState2,LSYM2,NCONF2,CITOT2(:,JST))
