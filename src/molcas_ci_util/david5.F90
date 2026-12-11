@@ -82,8 +82,8 @@ real(kind=wp) :: Alpha(mxRoot), Beta(mxRoot), Cik, dum1, dum2, dum3, E0, E1, ovl
 logical(kind=iwp) :: BigCs, Skip
 ! ThrCs: |Cs| <= 1 for an orthonormal basis; larger coefficients mean a nearly singular subspace. The sigma
 ! vectors of such best vectors carry rounding errors of order eps*|E|*max|Cs|, and their rows from
-! Best_Vec_Rows of order eps*|E|*max|Cs|**2; 100 keeps the latter near 1e-10. Above it the iteration takes
-! the rows from the stored vectors and ends with a thick restart.
+! Best_Vec_Rows of order eps*|E|*max|Cs|**2; 100 keeps the latter near 1e-10. Above it the iteration computes
+! the sigma vectors of the best vectors, takes their rows from the stored vectors and ends with a thick restart.
 real(kind=wp), parameter :: ThrCs = 100.0_wp
 ! Incremental subspace update (see header). HP, SP are indexed by the physical vector page, not by the
 ! subspace index, since the ring moves the vectors between subspace positions:
@@ -257,6 +257,14 @@ do it_ci=1,mxItr
     RScl(mRoot) = scl
     Vec1(:) = scl*Vec1(:)
     Vec2(:) = scl*Vec2(:)
+    if (BigCs) then
+      ! the combined sigma vector carries an error of order eps*|E|*max|Cs| (see ThrCs): compute it instead
+      call Timing(Time2(1),dum1,dum2,dum3)
+      call CI_Lib_Sigma(iState,0,CI_Lib_Space(iState)%STSym,CI_Lib_Space(iState)%STSym,.false.,.true.,nTU,TU,nTUVX,TUVX,nConf, &
+                        Vec1,nConf,Vec2)
+      call Timing(Time2(2),dum1,dum2,dum3)
+      TimeSigma = TimeSigma+Time2(2)-Time2(1)
+    end if
     call Save_tmp_CI_vec(mRoot,nConf,Vec1,LuDavid)
     call Save_tmp_Sig_vec(mRoot,nConf,Vec2,LuDavid)
     ! compute residual vector
