@@ -38,9 +38,9 @@ use Definitions, only: wp, iwp, u6
 implicit none
 integer(kind=iwp), intent(in) :: natom, iRMax, nLebPt, AN(natom), IsMM(natom), nAtQM
 real(kind=wp), intent(in) :: Cord(3,natom), DeltaR
-integer(kind=iwp), intent(out) :: nGrdPt
-real(kind=wp), intent(out) :: Grid(3,*)
-real(kind=wp), intent(out) :: DGrid(:,:,:,:)
+integer(kind=iwp), intent(inout) :: nGrdPt
+real(kind=wp), intent(out) :: Grid(3,nGrdPt)
+real(kind=wp), intent(out) :: DGrid(nGrdPt,nAtQM,3,3)
 logical(kind=iwp), intent(in) :: DoDeriv, Process
 integer(kind=iwp) :: iAt, iBest, iPt, iQM, iSet, jAt, jSh, l, mPt, nLeb, iPL
 real(kind=wp) :: BestDiff, dx, dy, dz, Px, Py, Pz, R2, RA, Rj, Rtmp
