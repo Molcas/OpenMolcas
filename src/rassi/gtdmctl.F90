@@ -17,11 +17,11 @@ use frenkel_global_vars, only: DoCoul
 use CI_Lib_Info, only: CI_Lib_Space
 use CI_Verify_Options, only: CI_Verify
 use RASSI_CI_Lib, only: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, &
-                        RASSI_CI_Count_Pair, RASSI_CI_DCHS, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, &
-                        RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Overlap, &
-                        RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, &
-                        RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, &
-                        RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+                        RASSI_CI_Count_Pair, RASSI_CI_DCHS, RASSI_CI_Det_Label, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, &
+                        RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, &
+                        RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_RT2M, RASSI_CI_Same_Graph, &
+                        RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, &
+                        RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 use CI_Lib_Core, only: CI_Lib_Det_Close, CI_Lib_Det_Expand, CI_Lib_Det_nDet
 use CI_Lib_States, only: CI_Free_State, CI_Print_Graph, CI_Space_Free
 use mspt2_eigenvectors, only: Heff_evc_pc, Heff_evc_sc, prpdata_mspt2_eigenvectors
@@ -547,6 +547,7 @@ do IST=1,NSTAT(JOB1)
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
       if (PRCI) call prwf_biorth(istate,job1,nconf1,ndet1,nasht,detocc,detcoeff1,cithr)
+      if (PRCI .or. CIH5) call RASSI_CI_Det_Label(nDet1,detocc(1:nDet1),detcoeff1)
 #     ifdef _HDF5_
       ! put transformed ci coefficients for JOB1 to h5
       if (CIH5) then
@@ -556,6 +557,7 @@ do IST=1,NSTAT(JOB1)
     else
       ! JOB1=JOB2, put original ci coefficients for JOB1 to h5
       if (CIH5) then
+        call RASSI_CI_Det_Label(nDet1,detocc(1:nDet1),detcoeff1)
         call mh5_put_dset(wfn_detcoeff_or,detcoeff1,[nDet1,1],[0,istate-1])
         call mh5_put_dset(wfn_detocc_or,detocc(:nDet1),[nDet1,1],[0,(JOB1-1)])
       end if
@@ -612,6 +614,7 @@ do JST=1,NSTAT(JOB2)
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
       if (PRCI) call prwf_biorth(jstate,job2,nconf2,ndet2,nasht,detocc,detcoeff2,cithr)
+      if (PRCI .or. CIH5) call RASSI_CI_Det_Label(nDet2,detocc(1:nDet2),detcoeff2)
 #     ifdef _HDF5_
       ! put ci coefficients for JOB2 to h5
       if (CIH5) then

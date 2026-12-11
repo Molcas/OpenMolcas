@@ -57,10 +57,10 @@ real(kind=wp) :: Sum_R2 = Zero
 logical(kind=iwp) :: Lib_Ready = .false.
 
 public :: RASSI_CI_Check_Amp, RASSI_CI_Check_Spin_TDM1, RASSI_CI_Check_TDM1, RASSI_CI_Check_TDM2, RASSI_CI_Count_Pair, &
-          RASSI_CI_DCHS, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, RASSI_CI_Dys_Init, &
-          RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, RASSI_CI_Report, &
-          RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, RASSI_CI_Spin_TDM1, &
-          RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
+          RASSI_CI_DCHS, RASSI_CI_Det_Label, RASSI_CI_Det_Setup, RASSI_CI_Det_TDM1, RASSI_CI_Dys_Add, RASSI_CI_Dys_Close, &
+          RASSI_CI_Dys_Init, RASSI_CI_Dyson, RASSI_CI_nDet_RAS, RASSI_CI_Overlap, RASSI_CI_Pair_Close, RASSI_CI_Pair_Setup, &
+          RASSI_CI_Report, RASSI_CI_RT2M, RASSI_CI_Same_Graph, RASSI_CI_Spin_Close, RASSI_CI_Spin_Lib, RASSI_CI_Spin_Pair, &
+          RASSI_CI_Spin_TDM1, RASSI_CI_TDM1, RASSI_CI_TDM2, RASSI_CI_To_Basis, RASSI_CI_Tra_Lib, RASSI_CI_Transform
 
 contains
 
@@ -812,5 +812,55 @@ subroutine Sym_Subsets(nIrr,nOrb,nO,G)
   call mma_deallocate(T)
 
 end subroutine Sym_Subsets
+
+!> Records the determinant expansion of one state as written by CIPRint/CIH5
+!> (occupation strings Occ: 0, u, d, 2 per active orbital; coefficients C):
+!> Sum c^2, Sum k*c_k (the order) and Sum w(Occ_k)*c_k with w = Sum_j
+!> code(j)*j^2 (code 0, 1, 2, 3 for 0, u, d, 2), the last two times the sign
+!> of the largest |c| (the first such in the order of the strings), so that
+!> the label does not depend on the sign of the state (RASSI_DETOUT).
+subroutine RASSI_CI_Det_Label(nDet,Occ,C)
+  integer(kind=iwp), intent(in) :: nDet
+  character(len=*), intent(in) :: Occ(nDet)
+  real(kind=wp), intent(in) :: C(nDet)
+  integer(kind=iwp) :: j, k, kMax
+  real(kind=wp) :: Sgn, Val(3), W
+  character(len=len(Occ)) :: Str
+  real(kind=wp), parameter :: Thr = 1.0e-12_wp
+
+  kMax = 0
+  do k=1,nDet
+    if (kMax == 0) then
+      kMax = k
+    else if (abs(C(k)) > abs(C(kMax))+Thr) then
+      kMax = k
+    else if ((abs(C(k)) > abs(C(kMax))-Thr) .and. (adjustl(Occ(k)) < adjustl(Occ(kMax)))) then
+      kMax = k
+    end if
+  end do
+  Sgn = One
+  if (kMax > 0) Sgn = sign(One,C(kMax))
+  Val(:) = Zero
+  do k=1,nDet
+    Str = adjustl(Occ(k))
+    W = Zero
+    do j=1,len_trim(Str,kind=iwp)
+      select case (Str(j:j))
+        case ('u')
+          W = W+real(j**2,kind=wp)
+        case ('d')
+          W = W+real(2*j**2,kind=wp)
+        case ('2')
+          W = W+real(3*j**2,kind=wp)
+      end select
+    end do
+    Val(1) = Val(1)+C(k)**2
+    Val(2) = Val(2)+real(k,kind=wp)*C(k)
+    Val(3) = Val(3)+W*C(k)
+  end do
+  Val(2:3) = Sgn*Val(2:3)
+  call Add_Info('RASSI_DETOUT',Val,3,8)
+
+end subroutine RASSI_CI_Det_Label
 
 end module RASSI_CI_Lib
