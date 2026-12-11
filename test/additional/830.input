@@ -1,0 +1,80 @@
+*-------------------------------------------------------------------------------
+* Molecule: water, distorted (Cs, run in NoSym)
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: SADRef needs all the roots of the RASSCF state average
+*                  as CASPT2 states, in the CIRoot order: (a) MULTistate
+*                  2 2 3, (b) MULTistate 1 2 and (d) MULTistate 3 2 1 3 of
+*                  an SA-3 reference with SADRef are input errors; (c)
+*                  SADRef with the three states in order gives the
+*                  MS-CASPT2 energies.
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: (a), (b) and (d) must end with an input error (return code 112):
+*           MOLCAS_TRAP is off around them, and the IF after each stops
+*           the test with EXIT 1 if CASPT2 ran instead. Before the check
+*           was added, the Fock operator of (a) was built from a density
+*           with 4 of the 6 active electrons (wrong energies, and with
+*           GRDT an abort in MCLR on the dipole moments), that of (b) from
+*           one with 2 (no convergence of the CASPT2 equations). In (d)
+*           the weight of root K was paired with state K, which is wrong
+*           for unequal weights.
+*           RI integrals (RICD, CDThreshold 1.0d-8) and IPEA = 0 are set
+*           explicitly.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  Coord
+  3
+  water, distorted (O-H 0.96/0.98 A, 101 degrees)
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.740760  -0.493335
+  H   0.000000  -0.756192  -0.506057
+  Basis = cc-pVDZ
+  Group = NoSym
+  RICD
+  CDThreshold = 1.0d-8
+&SEWARD
+&RASSCF
+  Spin = 1
+  Inactive = 2
+  Ras2 = 5
+  Nactel = 6 0 0
+  CIRoot = 3 3 1
+* (a) two of the three roots with SADRef: input error
+>export MOLCAS_TRAP=OFF
+&CASPT2
+  Multistate = 2 2 3
+  SADRef
+  IPEA = 0.0
+>export MOLCAS_TRAP=ON
+* stop the test if (a) was accepted
+>IF ( $EMIL_RETURNCODE != 112 )
+>  EXIT 1
+>ENDIF
+* (b) one of the three roots with SADRef: input error
+>export MOLCAS_TRAP=OFF
+&CASPT2
+  Multistate = 1 2
+  SADRef
+  IPEA = 0.0
+>export MOLCAS_TRAP=ON
+* stop the test if (b) was accepted
+>IF ( $EMIL_RETURNCODE != 112 )
+>  EXIT 1
+>ENDIF
+* (d) the three roots in another order with SADRef: input error
+>export MOLCAS_TRAP=OFF
+&CASPT2
+  Multistate = 3 2 1 3
+  SADRef
+  IPEA = 0.0
+>export MOLCAS_TRAP=ON
+* stop the test if (d) was accepted
+>IF ( $EMIL_RETURNCODE != 112 )
+>  EXIT 1
+>ENDIF
+* (c) all three roots with SADRef: MS-CASPT2 energies
+&CASPT2
+  Multistate = 3 1 2 3
+  SADRef
+  IPEA = 0.0

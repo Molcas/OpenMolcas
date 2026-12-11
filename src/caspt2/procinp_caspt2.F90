@@ -793,6 +793,15 @@ if (do_nac) then
   if (isStructure() == 1) do_csf = .false. !! omit the CSF term during (any) geometry optimizations
 end if
 
+! The state-averaged density of SADREF (also set for XMULtistate with NEVPT2) is built from the densities of the CASPT2
+! states, with the weight of root K for state K (GRPINI, DENS, GRDINI), so it is the RASSCF state-averaged density only
+! if the states are all the state-averaged roots in the CIRoot order; with fewer states it holds too few electrons and
+! the H0 is wrong
+if (input%SADREF .and. ((nState /= nRoots) .or. any(mState(1:nState) /= iRoot(1:nState)))) then
+  call warningMessage(2,'SADRef (and XMULtistate with NEVPT2) needs all the CASSCF roots of the state average as CASPT2 '// &
+                      'states, in the order of the CIRoot list of RASSCF.')
+  call quit_onUserError()
+end if
 IFSADREF = input%SADREF
 IFDORTHO = input%DORTHO
 do_lindep = do_grad ! Adding this contribution improves the accuracy

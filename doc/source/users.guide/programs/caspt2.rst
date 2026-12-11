@@ -843,6 +843,9 @@ Keywords
 
 :kword:`SADRef`
   Use the state-averaged density matrix, as weighted in the reference RASSCF, in the generalized Fock operator for all states.
+  All the roots of the :program:`RASSCF` state average must be CASPT2 states, in the order of its :kword:`CIROot` list
+  (no subset or other order in :kword:`MULTistate`); the same holds for :kword:`XMULtistate` with NEVPT2, which uses
+  this density.
   This keyword is mainly intended for development purposes and should not be activated in other situations.
 
   .. xmldoc:: <KEYWORD MODULE="CASPT2" NAME="SADREF" APPEAR="State-average density" KIND="SINGLE" LEVEL="ADVANCED">
