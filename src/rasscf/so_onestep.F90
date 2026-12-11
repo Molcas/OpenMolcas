@@ -34,9 +34,17 @@
 !> weights (the only case supported, OS_Supported); components along the
 !> states that are not averaged are variables. The states that are not
 !> averaged have no variables (dc_I = 0). P is one Gram-Schmidt pass
-!> against the c_J: exact only for mutually orthonormal c_J, as the
-!> eigenvectors of the CI step are (OS_Setup); after an update of the c_I
-!> (a step) they must be orthonormalized again before the next OS_Setup.
+!> against the c_J: exact only for mutually orthonormal c_J; OS_Setup
+!> orthonormalizes the c_I it reads (Gram-Schmidt in root order).
+!> Parametrization: |Psi_I> = exp(R) |c_I + dc_I>, the CSF coefficients
+!> c_I + dc_I relative to the ROTATED orbitals C exp(R) (no transformation
+!> of the CI vectors with the orbitals; SO_Coupled_Check differentiates the
+!> same form). State averaging: the expansion holds for the separately
+!> normalized states; the energy of the orthonormalized states (the one the
+!> next iteration sees) differs from it at second order by
+!> sum_{I/=J} w <dc_I|dc_J> <c_J|H|c_I>, which vanishes for Ritz vectors of
+!> the averaged span: OS_Setup therefore rotates the averaged c_I to the
+!> eigenvectors of <c_I|H|c_J> (Rayleigh-Ritz, no extra sigma vector).
 !> The CI operations go through the solver capabilities (RAS_Solver:
 !> Solver_CI_Sigma, Solver_CI_Transition_RDMs), the orbital ones through
 !> SO_Dense, with its current orbitals, integrals and densities (set up
@@ -49,12 +57,16 @@
 module SO_OneStep
 
 use RAS_Solver, only: Solver_CI_Length, Solver_CI_No_Access, Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Get_CI
-use SO_Dense, only: nAct, nOrbT, SO_First_Order_H, SO_Gradient_Dens, SO_HessVec, SO_Sq_Densities
-use rasscf_global, only: iRoot, lRoots, nRoots, Weight
-use CI_Input, only: NACTEL
+use SO_Dense, only: nAct, nOrbT, SO_First_Order_H, SO_Gradient_Dens, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, SO_Sq_Densities
+use rasscf_global, only: iRoot, lRoots, NAC, nRoots, Weight
+use CI_Input, only: HEXS_DEXS_Inp, NACTEL
+use CI_Space_Def, only: Space_Removals
+use Fock_util_global, only: DoCholesky
 use Index_Functions, only: nTri_Elem
+use BLAS_wrappers, only: dgemm_
+use LAPACK_wrappers, only: dsyev_
 use stdalloc, only: mma_allocate, mma_deallocate
-use Constants, only: Zero, Two
+use Constants, only: Zero, One, Two, Half
 use Definitions, only: wp, iwp
 
 implicit none
@@ -75,8 +87,10 @@ public :: Cv, ESt, nCI, OS_CI_Gradient, OS_Free, OS_HessVec, OS_Project, OS_Setu
 contains
 
 !> Whether the one-step optimizer (version 1) applies; Why: the reason if not
-!> (one line for the output). Needed: access to the CI vectors and their
-!> operations (native CI, serial), equal weights, and the averaged states
+!> (one line for the output). Needed: Cholesky/RI integrals (the exact
+!> orbital Hessian comes from Fock builds of the LK backend, SO_HessVec_Fock),
+!> access to the CI vectors and their
+!> operations (native CI, serial), active orbitals, no HEXS/DEXS, equal weights, and the averaged states
 !> must be the lowest ones (else the CI Hessian 2 P (H - E_I) P has negative
 !> directions towards the lower states and the step would leave the root)
 function OS_Supported(Why) result(Ok)
@@ -84,6 +98,14 @@ function OS_Supported(Why) result(Ok)
   logical(kind=iwp) :: Ok
   integer(kind=iwp) :: k
   Ok = .false.
+  if (NAC == 0) then
+    Why = 'no active orbitals'
+    return
+  end if
+  if (.not. DoCholesky) then
+    Why = 'no Cholesky/RI integrals'
+    return
+  end if
   if (Solver_CI_Length() == 0) then
     Why = Solver_CI_No_Access()
     return
@@ -98,6 +120,10 @@ function OS_Supported(Why) result(Ok)
       return
     end if
   end do
+  if (Space_Removals(HEXS_DEXS_Inp)) then
+    Why = 'HEXS/DEXS (projected CI space)'
+    return
+  end if
   Why = ''
   Ok = .true.
 end function OS_Supported
@@ -105,11 +131,15 @@ end function OS_Supported
 !> CI vectors, weights, energies and H c of the states for the active
 !> Hamiltonian (h1x, g2x) of the expansion point (solver layout); Ok =
 !> .false. (nothing kept, OS_Free) if a CI vector or sigma vector is not
-!> available: the caller must not use the one-step quantities then
-subroutine OS_Setup(h1x,g2x,Ok)
+!> available: the caller must not use the one-step quantities then.
+!> No_RR (development check only): no Rayleigh-Ritz among the averaged states
+subroutine OS_Setup(h1x,g2x,Ok,No_RR)
   real(kind=wp), intent(in) :: h1x(:), g2x(:)
   logical(kind=iwp), intent(out) :: Ok
-  integer(kind=iwp) :: jS, kS
+  logical(kind=iwp), intent(in), optional :: No_RR
+  integer(kind=iwp) :: iA, info, jA, jS, kS, nAv
+  integer(kind=iwp), allocatable :: Av(:)
+  real(kind=wp), allocatable :: Ev(:), Hm(:,:), Rot(:,:), Tmp(:,:), Wk(:)
 
   call OS_Free()
   Ok = .false.
@@ -128,6 +158,10 @@ subroutine OS_Setup(h1x,g2x,Ok)
       call OS_Free()
       return
     end if
+    ! orthonormal to the states before it, normalized
+    do kS=1,jS-1
+      Cv(:,jS) = Cv(:,jS)-dot_product(Cv(:,kS),Cv(:,jS))*Cv(:,kS)
+    end do
     Cv(:,jS) = Cv(:,jS)/sqrt(dot_product(Cv(:,jS),Cv(:,jS)))
     if (.not. Solver_CI_Sigma(h1,g2,Cv(:,jS),Sig0(:,jS))) then
       call OS_Free()
@@ -143,6 +177,43 @@ subroutine OS_Setup(h1x,g2x,Ok)
       end if
     end do
   end do
+  ! Rayleigh-Ritz among the averaged states: c_I, H c_I, E_I rotated to the
+  ! eigenvectors of <c_I|H|c_J> (equal weights: the averaged energy is unchanged)
+  nAv = count(Wt(:) /= Zero,kind=iwp)
+  if ((nAv > 1) .and. (.not. present(No_RR))) then
+    call mma_allocate(Av,nAv,Label='OS_Av')
+    call mma_allocate(Hm,nAv,nAv,Label='OS_Hm')
+    call mma_allocate(Ev,nAv,Label='OS_Ev')
+    call mma_allocate(Wk,3*nAv,Label='OS_Wk')
+    call mma_allocate(Tmp,nCI,nAv,Label='OS_Tmp')
+    call mma_allocate(Rot,nCI,nAv,Label='OS_Rot')
+    nAv = 0
+    do jS=1,lRoots
+      if (Wt(jS) == Zero) cycle
+      nAv = nAv+1
+      Av(nAv) = jS
+    end do
+    do jA=1,nAv
+      do iA=1,nAv
+        Hm(iA,jA) = Half*(dot_product(Cv(:,Av(iA)),Sig0(:,Av(jA)))+dot_product(Cv(:,Av(jA)),Sig0(:,Av(iA))))
+      end do
+    end do
+    call DSYEV_('V','U',nAv,Hm,nAv,Ev,Wk,3*nAv,info)
+    if (info /= 0) call SysAbendMsg('OS_Setup','Rayleigh-Ritz among the averaged states:','DSYEV failed')
+    Tmp(:,:) = Cv(:,Av(:))
+    call DGEMM_('N','N',nCI,nAv,nAv,One,Tmp,nCI,Hm,nAv,Zero,Rot,nCI)
+    Cv(:,Av(:)) = Rot(:,:)
+    Tmp(:,:) = Sig0(:,Av(:))
+    call DGEMM_('N','N',nCI,nAv,nAv,One,Tmp,nCI,Hm,nAv,Zero,Rot,nCI)
+    Sig0(:,Av(:)) = Rot(:,:)
+    ESt(Av(:)) = Ev(:)
+    call mma_deallocate(Av)
+    call mma_deallocate(Hm)
+    call mma_deallocate(Ev)
+    call mma_deallocate(Wk)
+    call mma_deallocate(Tmp)
+    call mma_deallocate(Rot)
+  end if
   Ok = .true.
 end subroutine OS_Setup
 
@@ -186,12 +257,18 @@ end subroutine OS_CI_Gradient
 !> as SO_HessVec), Hdc = H_co R + H_cc dc (projected); dc must be projected
 !> (OS_Project). Needs a successful OS_Setup; a failing CI operation stops
 !> the run (Fail). Cost: per averaged state two sigma vectors and one
-!> transition density, plus one orbital Hessian product
-subroutine OS_HessVec(R,dc,HR,Hdc)
+!> transition density, plus one orbital Hessian product. IsA (optional):
+!> H_oo = SO_HessVec_Mixed(IsA) (exact for the rotations with an active
+!> orbital, the super-CI model for the others; compact mode, after
+!> SO_Build_Eff); Fock (optional, .true.): the exact H_oo in the compact mode
+!> (SO_HessVec_Fock); without both the exact SO_HessVec (all pairs)
+subroutine OS_HessVec(R,dc,HR,Hdc,IsA,Fock)
   real(kind=wp), intent(in) :: R(nOrbT,nOrbT), dc(nCI,lRoots)
   real(kind=wp), intent(out) :: HR(nOrbT,nOrbT), Hdc(nCI,lRoots)
+  logical(kind=iwp), intent(in), optional :: IsA(nOrbT,nOrbT), Fock
   integer(kind=iwp) :: jS
   real(kind=wp) :: dEc
+  logical(kind=iwp) :: Use_Fock
   real(kind=wp), allocatable :: Dm(:,:), Dsq(:), G(:,:), g2t(:), Gm(:,:,:,:), h1t(:), Psq(:), s(:)
 
   call mma_allocate(Dsq,nAct**2,Label='OS_Dsq')
@@ -204,7 +281,15 @@ subroutine OS_HessVec(R,dc,HR,Hdc)
   call mma_allocate(s,nCI,Label='OS_s')
 
   ! orbital part: H_oo R + H_oc dc
-  call SO_HessVec(R,HR)
+  Use_Fock = .false.
+  if (present(Fock)) Use_Fock = Fock
+  if (Use_Fock) then
+    call SO_HessVec_Fock(R,HR)
+  else if (present(IsA)) then
+    call SO_HessVec_Mixed(IsA,R,HR)
+  else
+    call SO_HessVec(R,HR)
+  end if
   do jS=1,lRoots
     if (Wt(jS) == Zero) cycle
     if (.not. Solver_CI_Transition_RDMs(Cv(:,jS),dc(:,jS),Dsq,Psq)) call Fail('transition densities')

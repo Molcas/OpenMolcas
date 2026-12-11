@@ -1076,7 +1076,7 @@ if ((.not. Key('ORBO')) .and. (MAXIT /= 0)) then
     end if
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_FD_Check(CMO,DMAT,PMAT)
     if ((ITER == 1) .and. SO_Check_Requested()) call SO_E2_Check(CMO,DMAT,PMAT)
-    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Coupled_Check(CMO,DMAT,PMAT)
+    if ((ITER == 1) .and. SO_Check_Requested()) call SO_Coupled_Check(CMO,DMAT,PMAT,FI)
     call Orbital_Step_Run(CMO,OCCN,DMAT,PMAT,PA,FI,FA,D1A,THMAX,IFINAL)
     if ((ITER == 1) .and. SO_Check_Requested()) write(u6,'(1X,A,F20.12)') 'SO_FD_Check: ECAS of RASSCF       =',ECAS
     ! Under MPI all processes continue with rank 0's orbitals and take

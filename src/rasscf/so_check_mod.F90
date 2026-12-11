@@ -25,12 +25,14 @@
 module SO_Check_Mod
 
 use rasscf_global, only: ExFac, l_casdft, lRoots, NACPAR, NACPR2
+use Fock_util_global, only: DoCholesky
 use RAS_Solver, only: Problem, Solver_CI_Length, Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Get_CI
 use CI_Input, only: NACTEL
 use SO_Integrals, only: nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Transform
-use SO_Dense, only: nAct, nOrbT, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
-                    SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_First_Order_H, SO_Gradient, SO_Gradient_Dens, SO_HessVec, &
-                    SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Sq_Densities, SO_Unblock_D
+use SO_Dense, only: nAct, nOrbT, SO_Build_Eff, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, &
+                    SO_Energy, SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_First_Order_H, SO_Gradient, SO_Gradient_Dens, &
+                    SO_HessVec, SO_HessVec_Fock, SO_Is_Rotation, SO_Orbitals, SO_Pack_H2, SO_Sq_Densities, SO_Unblock_D, Typ, &
+                    Typ_Act
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
 use Index_Functions, only: iTri, nTri_Elem
 use BLAS_wrappers, only: dgemm_
@@ -374,16 +376,17 @@ end subroutine SO_FD_Check
 !>      normalized c_I + eps dc_I) (Richardson-extrapolated); and
 !>      x.(H y) = y.(H x) for a second random y.
 !> The orbital parts are dotted over the non-redundant pairs p > q.
-subroutine SO_Coupled_Check(CMO,D,P)
+subroutine SO_Coupled_Check(CMO,D,P,FI)
   use SO_OneStep, only: Cv, ESt, nCI, OS_CI_Gradient, OS_Free, OS_HessVec, OS_Project, OS_Setup, OS_Supported, Wt
-  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2)
+  real(kind=wp), intent(in) :: CMO(nTot2), D(NACPAR), P(NACPR2), FI(nTot1)
   integer(kind=iwp) :: i, jS, p_, q_
   real(kind=wp) :: d1, d2, dEc, Diff, E0, E1, E2, Ec, Em, Ep, Eps, ERef, gx, h1Eps, h2Eps, Seed, xHx, xHy, yHx
-  logical(kind=iwp) :: Ok
+  logical(kind=iwp) :: Ok, Orth
   character(len=80) :: Why
-  real(kind=wp), allocatable :: CMOx(:), CRot(:), cs(:), dc1(:,:), dc2(:,:), Dm(:,:), DmS(:,:), Dsq(:), G(:,:), G0(:,:), g20(:), &
-                                g2m(:), g2p(:), g2t(:), gc(:,:), Gm(:,:,:,:), GmS(:,:,:,:), h10(:), h1m(:), h1p(:), h1t(:), &
-                                Hdc1(:,:), Hdc2(:,:), HR1(:,:), HR2(:,:), Psq(:), R0(:,:), R1(:,:), R2(:,:)
+  real(kind=wp), allocatable :: CMOx(:), CRot(:), cs(:), Cs_Prev(:,:), dc1(:,:), dc2(:,:), Dm(:,:), DmS(:,:), Dsq(:), G(:,:), &
+                                G0(:,:), g20(:), g2m(:), g2p(:), g2t(:), gc(:,:), Gm(:,:,:,:), GmS(:,:,:,:), h10(:), h1m(:), &
+                                h1p(:), h1t(:), Hdc1(:,:), Hdc2(:,:), HR1(:,:), HR2(:,:), Psq(:), R0(:,:), R1(:,:), R2(:,:)
+  logical(kind=iwp), allocatable :: IsA(:,:)
 
   write(u6,'(/,1X,A)') 'SO_Coupled_Check: orbital-CI coupling of the one-step optimizer'
   if ((ExFac /= One) .and. (.not. l_casdft)) then
@@ -436,6 +439,9 @@ subroutine SO_Coupled_Check(CMO,D,P)
     call mma_allocate(Hdc1,nCI,lRoots,Label='CpChk_Hdc1')
     call mma_allocate(Hdc2,nCI,lRoots,Label='CpChk_Hdc2')
     call mma_allocate(gc,nCI,lRoots,Label='CpChk_gc')
+    call mma_allocate(Cs_Prev,nCI,lRoots,Label='CpChk_CsP')
+    call mma_allocate(IsA,nOrbT,nOrbT,Label='CpChk_IsA')
+    Orth = .false.
 
     ! a. densities, gradient, energy
     call Weighted_Densities(Zero)
@@ -469,31 +475,58 @@ subroutine SO_Coupled_Check(CMO,D,P)
     write(u6,'(1X,A,ES10.2,A,ES10.2,A,ES10.2)') 'SO_Coupled_Check: max |H~(direct) - H~(from H2)| =',Diff,'  dEc diff =', &
                                                 dEc-Half*(Ep-Em),'  (max |h~| =',maxval(abs(h1t(:)))
 
-    ! c. gradient and Hessian against the energy; symmetry
-    call Random_Rotation(Seed,One,R1)
-    call Random_Rotation(Seed,One,R2)
-    call Random_CI(dc1,3)
-    call Random_CI(dc2,5)
-    call OS_HessVec(R1,dc1,HR1,Hdc1)
-    call OS_HessVec(R2,dc2,HR2,Hdc2)
-    gx = Dot_Lower(R1,G0)+sum(dc1(:,:)*gc(:,:))
-    xHx = Dot_Lower(R1,HR1)+sum(dc1(:,:)*Hdc1(:,:))
-    xHy = Dot_Lower(R1,HR2)+sum(dc1(:,:)*Hdc2(:,:))
-    yHx = Dot_Lower(R2,HR1)+sum(dc2(:,:)*Hdc1(:,:))
-    Eps = 1.0e-3_wp
-    E0 = Energy_At(Zero)
-    E1 = Energy_At(Eps)
-    E2 = Energy_At(-Eps)
-    d1 = (E1-E2)/(Two*Eps)
-    h1Eps = (E1+E2-Two*E0)/Eps**2
-    E1 = Energy_At(Half*Eps)
-    E2 = Energy_At(-Half*Eps)
-    d2 = (E1-E2)/Eps
-    h2Eps = Four*(E1+E2-Two*E0)/Eps**2
-    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: E(0) - sum w c.Hc, nCI =',E0-ERef,real(nCI,kind=wp)
-    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: g.x   anal/FD',gx,(Four*d2-d1)/Three
-    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: x.H.x anal/FD',xHx,(Four*h2Eps-h1Eps)/Three
-    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: x.H.y, y.H.x ',xHy,yHx
+    ! c. gradient and Hessian against the energy; symmetry (exact H_oo)
+    call FD_Part('exact H_oo',.false.)
+    ! c'. the same without the Rayleigh-Ritz of OS_Setup (mutation): the
+    ! energy of the orthonormalized states then misses the second-order term
+    if (count(Wt(:) /= Zero,kind=iwp) > 1) then
+      ! (the finite differences left SO_Dense at a displaced point)
+      call SO_Orbitals(CMOx)
+      call OS_Setup(h10,g20,Ok,No_RR=.true.)
+      call OS_CI_Gradient(gc)
+      call FD_Part('no RR (mutation)',.false.)
+    end if
+
+    ! d. compact mode (the production path, SO_Orbitals with FI): H_oo =
+    ! SO_HessVec_Mixed, exact for the rotations with an active orbital, so x
+    ! and y are restricted to those; expansion point = the orbitals of this
+    ! iteration (CI converged for them)
+    CMOx(:) = CMO(:)
+    call SO_Orbitals(CMOx)
+    R1(:,:) = Zero
+    call SO_Pack_H2(R1,NACTEL,h10,g20,Ec)
+    call SO_Gradient(G)
+    call SO_Orbitals(CMOx,FI)
+    call SO_Build_Eff()
+    call OS_Setup(h10,g20,Ok)
+    call Weighted_Densities(Zero)
+    call SO_Gradient(G0)
+    call OS_CI_Gradient(gc)
+    write(u6,'(1X,A,ES10.2,A,ES10.2)') 'SO_Coupled_Check: compact mode, max |g_orb(compact) - g_orb(all pairs)| =', &
+                                       maxval(abs(G0(:,:)-G(:,:))),'  max |g_CI| =',maxval(abs(gc(:,:)))
+    do q_=1,nOrbT
+      do p_=1,nOrbT
+        IsA(p_,q_) = (p_ /= q_) .and. SO_Is_Rotation(max(p_,q_),min(p_,q_)) .and. &
+                     ((Typ(p_) == Typ_Act) .or. (Typ(q_) == Typ_Act))
+      end do
+    end do
+    call FD_Part('compact, mixed H_oo, active rotations',.true.)
+
+    ! e. compact mode with the Fock builds (SO_HessVec_Fock, the one-step H_oo): the exact
+    ! H_oo for all rotations, against SO_HessVec with the integrals of all occupied pairs,
+    ! without and with the LK screening of production (Cholesky/RI only: the LK backend)
+    if (DoCholesky) then
+      call Random_Rotation(Seed,One,R1)
+      call SO_Orbitals(CMOx)
+      call SO_HessVec(R1,HR1)
+      call SO_Orbitals(CMOx,FI)
+      call SO_HessVec_Fock(R1,HR2,Screen=.false.)
+      d1 = Rot_Max_Diff()
+      call SO_HessVec_Fock(R1,HR2)
+      d2 = Rot_Max_Diff()
+      write(u6,'(1X,A,ES10.2,A,ES10.2,A,ES10.2)') 'SO_Coupled_Check: H_oo Fock builds vs all pairs, max|HR| =',Rot_Max(HR1), &
+                                                  '  diff unscreened =',d1,'  screened =',d2
+    end if
 
     call mma_deallocate(cs)
     call mma_deallocate(dc1)
@@ -501,6 +534,8 @@ subroutine SO_Coupled_Check(CMO,D,P)
     call mma_deallocate(Hdc1)
     call mma_deallocate(Hdc2)
     call mma_deallocate(gc)
+    call mma_deallocate(Cs_Prev)
+    call mma_deallocate(IsA)
   end if
   call OS_Free()
   call mma_deallocate(CMOx)
@@ -530,13 +565,89 @@ subroutine SO_Coupled_Check(CMO,D,P)
 
   contains
 
+  !> max |HR2 - HR1| over the non-redundant rotations
+  function Rot_Max_Diff() result(Dmax)
+    real(kind=wp) :: Dmax
+    integer(kind=iwp) :: ip, iq
+    Dmax = Zero
+    do iq=1,nOrbT
+      do ip=iq+1,nOrbT
+        if (SO_Is_Rotation(ip,iq)) Dmax = max(Dmax,abs(HR2(ip,iq)-HR1(ip,iq)))
+      end do
+    end do
+  end function Rot_Max_Diff
+
+  !> max |HR| over the non-redundant rotations
+  function Rot_Max(HR) result(Hmax)
+    real(kind=wp), intent(in) :: HR(nOrbT,nOrbT)
+    real(kind=wp) :: Hmax
+    integer(kind=iwp) :: ip, iq
+    Hmax = Zero
+    do iq=1,nOrbT
+      do ip=iq+1,nOrbT
+        if (SO_Is_Rotation(ip,iq)) Hmax = max(Hmax,abs(HR(ip,iq)))
+      end do
+    end do
+  end function Rot_Max
+
+  !> g.x and x.H.x against finite differences of the energy of the
+  !> separately normalized states (the expansion) and of the orthonormalized
+  !> states (what the next iteration sees; equal for a single state), and
+  !> x.H.y = y.H.x; Mixed: compact mode, x and y restricted to IsA
+  subroutine FD_Part(Tag,Mixed)
+    character(len=*), intent(in) :: Tag
+    logical(kind=iwp), intent(in) :: Mixed
+    integer(kind=iwp) :: iOrth
+    call Random_Rotation(Seed,One,R1)
+    call Random_Rotation(Seed,One,R2)
+    if (Mixed) then
+      R1(:,:) = merge(R1,Zero,IsA)
+      R2(:,:) = merge(R2,Zero,IsA)
+    end if
+    call Random_CI(dc1,3)
+    call Random_CI(dc2,5)
+    if (Mixed) then
+      call OS_HessVec(R1,dc1,HR1,Hdc1,IsA)
+      call OS_HessVec(R2,dc2,HR2,Hdc2,IsA)
+    else
+      call OS_HessVec(R1,dc1,HR1,Hdc1)
+      call OS_HessVec(R2,dc2,HR2,Hdc2)
+    end if
+    gx = Dot_Lower(R1,G0)+sum(dc1(:,:)*gc(:,:))
+    xHx = Dot_Lower(R1,HR1)+sum(dc1(:,:)*Hdc1(:,:))
+    xHy = Dot_Lower(R1,HR2)+sum(dc1(:,:)*Hdc2(:,:))
+    yHx = Dot_Lower(R2,HR1)+sum(dc2(:,:)*Hdc1(:,:))
+    ERef = sum(Wt(:)*ESt(:))
+    do iOrth=0,1
+      Orth = (iOrth == 1)
+      if (Orth .and. (count(Wt(:) /= Zero,kind=iwp) < 2)) exit
+      Eps = 1.0e-3_wp
+      E0 = Energy_At(Zero)
+      E1 = Energy_At(Eps)
+      E2 = Energy_At(-Eps)
+      d1 = (E1-E2)/(Two*Eps)
+      h1Eps = (E1+E2-Two*E0)/Eps**2
+      E1 = Energy_At(Half*Eps)
+      E2 = Energy_At(-Half*Eps)
+      d2 = (E1-E2)/Eps
+      h2Eps = Four*(E1+E2-Two*E0)/Eps**2
+      write(u6,'(1X,4A)') 'SO_Coupled_Check: ',Tag,merge(', orthonormalized states',', normalized states     ',Orth)
+      write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: E(0) - sum w c.Hc, nCI =',E0-ERef,real(nCI,kind=wp)
+      write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: g.x   anal/FD',gx,(Four*d2-d1)/Three
+      write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: x.H.x anal/FD',xHx,(Four*h2Eps-h1Eps)/Three
+    end do
+    Orth = .false.
+    write(u6,'(1X,A,2ES18.10)') 'SO_Coupled_Check: x.H.y, y.H.x ',xHy,yHx
+  end subroutine FD_Part
+
   !> dcx: pseudo-random CI directions, projected (OS_Project)
   subroutine Random_CI(dcx,k)
     real(kind=wp), intent(out) :: dcx(nCI,lRoots)
     integer(kind=iwp), intent(in) :: k
-    do jS=1,lRoots
-      do i=1,nCI
-        dcx(i,jS) = sin(real(k*i+3*jS,kind=wp))/sqrt(real(nCI,kind=wp))
+    integer(kind=iwp) :: iC, kS
+    do kS=1,lRoots
+      do iC=1,nCI
+        dcx(iC,kS) = sin(real(k*iC+3*kS,kind=wp))/sqrt(real(nCI,kind=wp))
       end do
     end do
     call OS_Project(dcx)
@@ -545,31 +656,42 @@ subroutine SO_Coupled_Check(CMO,D,P)
   function Dot_Lower(A,B) result(Res)
     real(kind=wp), intent(in) :: A(nOrbT,nOrbT), B(nOrbT,nOrbT)
     real(kind=wp) :: Res
+    integer(kind=iwp) :: ip, iq
     Res = Zero
-    do q_=1,nOrbT
-      do p_=q_+1,nOrbT
-        Res = Res+A(p_,q_)*B(p_,q_)
+    do iq=1,nOrbT
+      do ip=iq+1,nOrbT
+        Res = Res+A(ip,iq)*B(ip,iq)
       end do
     end do
   end function Dot_Lower
 
-  !> DmS, GmS = sum_I w_I densities of the normalized c_I + x dc1_I (x = 0: the c_I)
+  !> DmS, GmS = sum_I w_I densities of the normalized c_I + x dc1_I (x = 0:
+  !> the c_I); Orth: of the orthonormalized ones
   subroutine Weighted_Densities(x)
     real(kind=wp), intent(in) :: x
+    integer(kind=iwp) :: kP, kS
     DmS(:,:) = Zero
     GmS(:,:,:,:) = Zero
-    do jS=1,lRoots
-      if (Wt(jS) == Zero) cycle
+    do kS=1,lRoots
+      if (Wt(kS) == Zero) cycle
       if (x == Zero) then
-        cs(:) = Cv(:,jS)
+        cs(:) = Cv(:,kS)
       else
-        cs(:) = Cv(:,jS)+x*dc1(:,jS)
+        cs(:) = Cv(:,kS)+x*dc1(:,kS)
+      end if
+      if (Orth) then
+        ! Gram-Schmidt against the averaged states before it (all are
+        ! averaged before any state that is not: lowest roots)
+        do kP=1,kS-1
+          if (Wt(kP) /= Zero) cs(:) = cs(:)-dot_product(Cs_Prev(:,kP),cs)*Cs_Prev(:,kP)
+        end do
       end if
       cs(:) = cs(:)/sqrt(dot_product(cs,cs))
+      Cs_Prev(:,kS) = cs(:)
       if (.not. Solver_CI_Transition_RDMs(cs,cs,Dsq,Psq)) cycle
       call SO_Sq_Densities(Dsq,Psq,Dm,Gm)
-      DmS(:,:) = DmS(:,:)+Wt(jS)*Dm(:,:)
-      GmS(:,:,:,:) = GmS(:,:,:,:)+Wt(jS)*Gm(:,:,:,:)
+      DmS(:,:) = DmS(:,:)+Wt(kS)*Dm(:,:)
+      GmS(:,:,:,:) = GmS(:,:,:,:)+Wt(kS)*Gm(:,:,:,:)
     end do
   end subroutine Weighted_Densities
 

@@ -142,9 +142,10 @@
 ! Fock_Build_LK_Mod), full and reduced Cholesky (P3), conventional (P4); direct is reserved.
 ! Backends not implemented yet return Fock_ErrInput. The LK backend supports the extras
 ! Ext_IntPWXY (one), Ext_IntJK2 (any number) and the active group above (one Ext_FockAct); not
-! the packed Ext_IntTUVX or a standalone Ext_Q/Ext_Vec (P2). Densities with Y, Sym /= 1 or
-! square exchange (REC outputs) only for nSym = 1 (MCLR with Cholesky is C1 only; the batched
-! kernels need sym(l) >= sym(k)); returns Fock_ErrInput otherwise.
+! the packed Ext_IntTUVX or a standalone Ext_Q/Ext_Vec (P2). Densities with Y and square
+! exchange (REC outputs) with any nSym (the batched kernels transpose the vectors stored for
+! sym(l) < sym(k)); densities with Sym /= 1 and the vector cache only for nSym = 1 (MCLR with
+! Cholesky is C1 only); returns Fock_ErrInput otherwise.
 !
 ! Record layout of the half-transformed vectors (Ext_Vec and XVec_Lu share it): unit Lu(jSym)
 ! holds, for every Cholesky vector J of symmetry jSym in the order of the vector file, and for
@@ -363,8 +364,8 @@ function LK_Supported(Dens,F,cK,Opt,Ext,SymK)
       end if
     end do
   end if
-  if ((nSym > 1) .and. (KRec .or. any(Dens(:)%Sym /= 1) .or. any([(associated(Dens(i)%Y),i=1,size(Dens,kind=iwp))]))) then
-    write(u6,*) 'Fock_Build: Y, Sym /= 1 or REC exchange outputs need nSym = 1 in the LK backend (for now)'
+  if ((nSym > 1) .and. (any(Dens(:)%Sym /= 1) .or. any(Dens(:)%XVec_Mode /= XVec_None))) then
+    write(u6,*) 'Fock_Build: Sym /= 1 or the vector cache (XVec_Mode) need nSym = 1 in the LK backend (for now)'
     return
   end if
 

@@ -50,16 +50,12 @@ real(kind=wp), allocatable :: Active_Fock(:,:)
 character, allocatable :: Guess_Occ(:,:)
 !> The solver (Create_Solver)
 class(AS_Solver_t), allocatable :: Solver
-!> Number of sigma vectors and transition-density builds asked from the
-!> solver through Solver_CI_Sigma / Solver_CI_Transition_RDMs (cost counts)
-integer(kind=iwp) :: nCI_RDM_Calls = 0, nCI_Sigma_Calls = 0
 
-public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, nCI_RDM_Calls, nCI_Sigma_Calls, Prepare_PT2, Problem, Read_Guess_Occ, &
-          Set_Active_Fock_Diagonal, Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_CI_HDiag, Solver_CI_Length, &
-          Solver_CI_No_Access, Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Energy_Tolerance, Solver_Finalize, &
-          Solver_Get_CI, Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, &
-          Solver_Print_Settings, Solver_Put_CI, Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, &
-          Solver_State_File, Solver_State_RDMs
+public :: Active_Fock, Create_Solver, Guess_Occ, Last_Info, Prepare_PT2, Problem, Read_Guess_Occ, Set_Active_Fock_Diagonal, &
+          Set_Active_Fock_FA, Solver, Solver_Allows_Orbital_Change, Solver_CI_HDiag, Solver_CI_Length, Solver_CI_No_Access, &
+          Solver_CI_Sigma, Solver_CI_Transition_RDMs, Solver_Energy_Tolerance, Solver_Finalize, Solver_Get_CI, &
+          Solver_Has_CI_Vectors, Solver_Has_State_Files, Solver_Label, Solver_Output_Orbitals, Solver_Print_Settings, &
+          Solver_Put_CI, Solver_Restore_State, Solver_Save_State, Solver_Setup, Solver_Solve, Solver_State_File, Solver_State_RDMs
 
 contains
 
@@ -282,7 +278,6 @@ function Solver_CI_Sigma(h1,g2,c,s) result(Done)
   Done = .false.
   s(:) = Zero
   if (allocated(Solver)) Done = Solver%ci_sigma(h1,g2,c,s)
-  if (Done) nCI_Sigma_Calls = nCI_Sigma_Calls+1
 end function Solver_CI_Sigma
 
 function Solver_CI_HDiag(h1,g2,d) result(Done)
@@ -302,7 +297,6 @@ function Solver_CI_Transition_RDMs(L,R,D,P) result(Done)
   D(:) = Zero
   P(:) = Zero
   if (allocated(Solver)) Done = Solver%ci_transition_rdms(L,R,D,P)
-  if (Done) nCI_RDM_Calls = nCI_RDM_Calls+1
 end function Solver_CI_Transition_RDMs
 
 subroutine Solver_Finalize()

@@ -32,11 +32,15 @@
 
 module SO_Dense
 
-use rasscf_global, only: KSDFT, NACPAR, NACPR2, RFpert
+use rasscf_global, only: CBLBM, KSDFT, NACPAR, NACPR2, RFpert
+use Fock_util_global, only: dmpK, nScreen
 use SO_Integrals, only: nOccSO, nOrbSO, SO_Get_J, SO_Get_K, SO_Integrals_Free, SO_Integrals_Need, SO_Spaces, SO_Transform
 use Index_Functions, only: iTri, nTri_Elem
 use Orbital_Spaces, only: nAsh, nBas, nFro, nIsh, nSym, nTot1, nTot2
 use BLAS_wrappers, only: dgemm_, dgemv_
+use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, Fock_OK, &
+                        Fock_Opt, JK2_Pairs_All
+use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
 use Symmetry_Info, only: Mul
 use stdalloc, only: mma_allocate, mma_deallocate
 use Constants, only: Zero, One, Two, Four, Half, Quart
@@ -63,6 +67,11 @@ real(kind=wp), allocatable :: Dact(:,:), Gam(:,:,:,:)
 real(kind=wp) :: E_Core = Zero, E_Cur = Zero
 logical(kind=iwp) :: Compact = .false.
 real(kind=wp), allocatable :: AM(:,:), FA(:,:), FI(:,:), H(:,:), JM(:,:,:,:), KM(:,:,:,:)
+!> the orbitals of the integrals (SO_Orbitals), for the Fock builds of SO_HessVec_Fock
+real(kind=wp), allocatable :: CMO_Cur(:)
+!> LK damping that effectively switches the LK screening off (thresholds ~1e-14 x the
+!> production ones): the unscreened Fock builds of SO_HessVec_Fock for checks
+real(kind=wp), parameter :: Dmpk_NoScreen = 1.0e-14_wp
 !> G^ql operators for the current densities: S(:,q) = sum_l GOp(:,:,q,l) X(:,l)
 !> (all occupied q, l; compact mode: active q, l only, the other blocks are
 !> applied from JM, KM directly, GContract_Compact)
@@ -76,9 +85,9 @@ real(kind=wp), allocatable :: AM_E(:,:), F_E(:,:)
 
 public :: nAct, nOrbT, SO_Build_Eff, SO_Dens_Diff, SO_Dense_Free, SO_Dense_Setup, SO_E2_Integrals, SO_E2_Orbital, SO_Energy, &
           SO_Energy_Dens, SO_Exp_Matrix, SO_Exp_Rotate, SO_First_Order_H, SO_GContract, SO_Gradient, SO_Gradient_Dens, &
-          SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Mixed, SO_HessVec_T, SO_Is_Rotation, &
-          SO_Memory_Need, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, SO_Sq_Densities, &
-          SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
+          SO_Gradient_T, SO_Hess_Diag, SO_Hess_Diag_Eff, SO_HessVec, SO_HessVec_Fock, SO_HessVec_Mixed, SO_HessVec_T, &
+          SO_Is_Rotation, SO_Memory_Need, SO_Orbitals, SO_Pack_H2, SO_Rotate_Integrals, SO_Second_Order, SO_Set_Densities, &
+          SO_Sq_Densities, SO_Supported, SO_SymGemm, SO_Unblock_D, SymOf, Typ, Typ_Act, Typ_Inact
 
 contains
 
@@ -261,6 +270,8 @@ subroutine SO_Orbitals(CMO,FI_AO)
   call mma_allocate(FI,nOrbT,nOrbT,Label='SO_FI')
   call mma_allocate(FA,nOrbT,nOrbT,Label='SO_FA')
   call mma_allocate(AM,nOrbT,nOrbT,Label='SO_AM')
+  call mma_allocate(CMO_Cur,nTot2,Label='SO_CMO')
+  CMO_Cur(:) = CMO(:)
   JM(:,:,:,:) = Zero
   KM(:,:,:,:) = Zero
 
@@ -381,9 +392,6 @@ end subroutine SO_Orbitals
 !> here when Ok. Ok = .false. without Cholesky/RI, when the extra cannot be formed (memory) or
 !> when Fock_Build fails; the caller then uses the MO transformation.
 subroutine SO_JK2_Res(CMO,Res,Ok)
-  use Fock_Builder, only: Ext_IntJK2, Fock_Build, Fock_ChoLK, Fock_Dens, Fock_Dens_Set, Fock_Extra, Fock_Extra_Size, Fock_OK, &
-                          Fock_Opt, JK2_Pairs_All
-  use Data_Structures, only: Allocate_DT, Deallocate_DT, DSBA_Type
   real(kind=wp), intent(in) :: CMO(nTot2)
   real(kind=wp), allocatable, target, intent(out) :: Res(:)
   logical(kind=iwp), intent(out) :: Ok
@@ -438,6 +446,169 @@ subroutine SO_JK2_Res(CMO,Res,Ok)
   call Deallocate_DT(DZ)
   call Deallocate_DT(FZ(1))
 end subroutine SO_JK2_Res
+
+!> HR = exact Hessian times R (as SO_HessVec) in the compact mode, for all rotations: the
+!> blocks between two active-index orbitals from GOp (G^tu), the blocks that need the integrals
+!> of inactive pairs from two Fock builds of one-index-transformed densities (SO_Fock_Tilde).
+!> With L^kl_ps = 4 K^kl_ps - K^kl_sp - J^kl_ps (Eq. 13, KKW-I) and X = R:
+!>   sum_j L^ij X(:,j) = F~I(:,i),   sum_j L^vj X(:,j) = F~I(:,v),   sum_t G^jt X(:,t) = F~A(:,j),
+!>   F~I = (2J-K)[D_I + D_I^T], D_I = sum_j (C X)_j C_j^T  (j inactive),
+!>   F~A = (2J-K)[D_A + D_A^T], D_A = sum_v (C X D)_v C_v^T (v active, D the active 1-RDM),
+!> so S(:,q) = sum_l G^ql X(:,l) is
+!>   S(:,i) = sum_u G^iu X(:,u) [F~A(:,i)] + 2 F X(:,i) + 2 F~I(:,i)        (i inactive)
+!>   S(:,t) = sum_u G^tu X(:,u) + sum_v D_tv F~I(:,v)                       (t active)
+!> with F = FI + FA, and HR = Y - Y^T, Y = A R^T + R^T A + 2 S. S(:,f) of frozen f enters only
+!> redundant elements and is left zero. Exact: Screen = .false. (no LK screening, checks only)
+subroutine SO_HessVec_Fock(R,HR,Screen)
+  real(kind=wp), intent(in) :: R(nOrbT,nOrbT)
+  real(kind=wp), intent(out) :: HR(nOrbT,nOrbT)
+  logical(kind=iwp), intent(in), optional :: Screen
+  integer(kind=iwp) :: i, iq, kg, oq, t, v
+  logical(kind=iwp) :: Scr
+  real(kind=wp), allocatable :: FT(:,:,:), S(:,:), Y(:,:)
+
+  if (.not. Compact) call SysAbendMsg('SO_HessVec_Fock','needs the compact mode','(SO_Orbitals with FI)')
+  Scr = .true.
+  if (present(Screen)) Scr = Screen
+  call mma_allocate(FT,nOrbT,nOrbT,2,Label='SO_FT')
+  call mma_allocate(S,nOrbT,nOrbT,Label='SO_S')
+  call mma_allocate(Y,nOrbT,nOrbT,Label='SO_Y')
+  call SO_Fock_Tilde(R,Scr,FT)
+  ! G^tu (both active): all rows
+  call GContract_With(nAct,Act,R,S)
+  Y(:,:) = FI(:,:)+FA(:,:)
+  do kg=1,nOcc
+    i = Occ(kg)
+    if (Typ(i) /= Typ_Inact) cycle
+    iq = SymOf(i)
+    oq = iOffB(iq)
+    call DGEMV_('N',nOrbB(iq),nOrbB(iq),Two,Y(oq+1,oq+1),nOrbT,R(oq+1,i),1,One,S(oq+1,i),1)
+    S(:,i) = S(:,i)+Two*FT(:,i,1)+FT(:,i,2)
+  end do
+  do t=1,nAct
+    do v=1,nAct
+      if (Dact(t,v) /= Zero) S(:,Act(t)) = S(:,Act(t))+Dact(t,v)*FT(:,Act(v),1)
+    end do
+  end do
+  Y(:,:) = Two*S(:,:)
+  call SO_SymGemm('BB','N','T',One,AM,R,One,Y)
+  call SO_SymGemm('BB','T','N',One,R,AM,One,Y)
+  HR(:,:) = Y(:,:)-transpose(Y(:,:))
+  call mma_deallocate(FT)
+  call mma_deallocate(S)
+  call mma_deallocate(Y)
+end subroutine SO_HessVec_Fock
+
+!> FT(:,:,1) = F~I, FT(:,:,2) = F~A (MO, all orbitals; SO_HessVec_Fock) for the rotation R and the
+!> orbitals CMO_Cur: one Fock_Build with the two densities as LK factor pairs (X = C_j, Y = (C R)_j;
+!> X = C_v, Y = (C R D)_v), outputs 4 J[D] - (K[D] + K[D]^T) (REC, symmetrised exchange).
+!> Scr = .false.: no LK screening (dmpk 1e-14), for checks. Needs Cholesky/RI (the LK backend)
+subroutine SO_Fock_Tilde(R,Scr,FT)
+  real(kind=wp), intent(in) :: R(nOrbT,nOrbT)
+  logical(kind=iwp), intent(in) :: Scr
+  real(kind=wp), intent(out) :: FT(nOrbT,nOrbT,2)
+  integer(kind=iwp) :: iC, ig0, iS, k, m, nb, nO, nXA(8), nXI(8), p, rc, t, u, uq
+  real(kind=wp) :: cJ(2,2), cK(2,2), YNorm
+  logical(kind=iwp) :: SymK(2)
+  type(DSBA_Type), target :: DA, DI, F(2), XA, XI, YA, YI
+  type(Fock_Dens) :: FD(2)
+  type(Fock_Opt) :: Opt
+  real(kind=wp), allocatable :: CR(:,:), Tmp(:,:)
+
+  nXI(:) = 0
+  nXA(:) = 0
+  nXI(1:nSym) = nIsh(1:nSym)
+  nXA(1:nSym) = nAsh(1:nSym)
+  call Allocate_DT(XI,nBas,nXI,nSym)
+  call Allocate_DT(YI,nBas,nXI,nSym)
+  call Allocate_DT(XA,nBas,nXA,nSym)
+  call Allocate_DT(YA,nBas,nXA,nSym)
+  call Allocate_DT(DI,nBas,nBas,nSym)
+  call Allocate_DT(DA,nBas,nBas,nSym)
+  call Allocate_DT(F(1),nBas,nBas,nSym)
+  call Allocate_DT(F(2),nBas,nBas,nSym)
+  F(1)%A0(:) = Zero
+  F(2)%A0(:) = Zero
+  iC = 0
+  ig0 = 0
+  do iS=1,nSym
+    nb = nBas(iS)
+    nO = nOrbSO(iS)
+    call mma_allocate(CR,nb,max(1,nO),Label='SO_CR')
+    ! (C R)(:,q) = sum_p C(:,p) R(p,q) within the irrep
+    CR(:,:) = Zero
+    if (nO > 0) call DGEMM_('N','N',nb,nO,nO,One,CMO_Cur(iC+1),nb,R(ig0+1,ig0+1),nOrbT,Zero,CR,nb)
+    do k=1,nIsh(iS)
+      p = nFro(iS)+k
+      XI%SB(iS)%A2(:,k) = CMO_Cur(iC+(p-1)*nb+1:iC+p*nb)
+      YI%SB(iS)%A2(:,k) = CR(:,p)
+    end do
+    do t=1,nAsh(iS)
+      p = nFro(iS)+nIsh(iS)+t
+      XA%SB(iS)%A2(:,t) = CMO_Cur(iC+(p-1)*nb+1:iC+p*nb)
+      YA%SB(iS)%A2(:,t) = Zero
+      do u=1,nAsh(iS)
+        uq = nFro(iS)+nIsh(iS)+u
+        YA%SB(iS)%A2(:,t) = YA%SB(iS)%A2(:,t)+Dact(ActOf(ig0+p),ActOf(ig0+uq))*CR(:,uq)
+      end do
+    end do
+    DI%SB(iS)%A2(:,:) = Zero
+    DA%SB(iS)%A2(:,:) = Zero
+    if (nIsh(iS) > 0) call DGEMM_('N','T',nb,nb,nIsh(iS),One,XI%SB(iS)%A2,nb,YI%SB(iS)%A2,nb,Zero,DI%SB(iS)%A2,nb)
+    if (nAsh(iS) > 0) call DGEMM_('N','T',nb,nb,nAsh(iS),One,XA%SB(iS)%A2,nb,YA%SB(iS)%A2,nb,Zero,DA%SB(iS)%A2,nb)
+    call mma_deallocate(CR)
+    iC = iC+nb**2
+    ig0 = ig0+nO
+  end do
+  YNorm = sqrt(sum(R(:,:)**2))
+  if (Scr) then
+    ! the screening of RASSCF's own Fock builds (CHO_CAS_DRV): damping dmpK, threshold from the
+    ! current convergence level |CBLBM|; the per-orbital cut that two-set densities need
+    Opt = Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=dmpK,dFmat=abs(CBLBM),LKExactBound=.false.,LKOrbCut=.true.)
+  else
+    Opt = Fock_Opt(Backend=Fock_ChoLK,nScreen=nScreen,dmpk=Dmpk_NoScreen,dFmat=abs(CBLBM),LKExactBound=.false.,LKOrbCut=.true.)
+  end if
+  call Fock_Dens_Set(FD(1),1,nBas,rc,DAO=DI,X=XI,nX=nXI,Y=YI,YNorm=YNorm)
+  if (rc == Fock_OK) call Fock_Dens_Set(FD(2),1,nBas,rc,DAO=DA,X=XA,nX=nXA,Y=YA,YNorm=YNorm)
+  if (rc == Fock_OK) then
+    cJ(:,:) = Zero
+    cK(:,:) = Zero
+    cJ(1,1) = Four
+    cK(1,1) = -One
+    cJ(2,2) = Four
+    cK(2,2) = -One
+    SymK(:) = .true.
+    call Fock_Build(rc,FD,F,cJ,cK,Opt,SymK=SymK)
+  end if
+  if (rc /= Fock_OK) call SysAbendMsg('SO_Fock_Tilde','Fock_Build failed for the one-index-transformed densities', &
+                                      '(the one-step orbital Hessian needs it)')
+  ! to the MO basis: FT(p,q) = C_p^T F C_q per irrep
+  FT(:,:,:) = Zero
+  iC = 0
+  ig0 = 0
+  do iS=1,nSym
+    nb = nBas(iS)
+    nO = nOrbSO(iS)
+    if (nO > 0) then
+      call mma_allocate(Tmp,nb,nO,Label='SO_FTmp')
+      do m=1,2
+        call DGEMM_('N','N',nb,nO,nb,One,F(m)%SB(iS)%A2,nb,CMO_Cur(iC+1),nb,Zero,Tmp,nb)
+        call DGEMM_('T','N',nO,nO,nb,One,CMO_Cur(iC+1),nb,Tmp,nb,Zero,FT(ig0+1,ig0+1,m),nOrbT)
+      end do
+      call mma_deallocate(Tmp)
+    end if
+    iC = iC+nb**2
+    ig0 = ig0+nO
+  end do
+  call Deallocate_DT(XI)
+  call Deallocate_DT(YI)
+  call Deallocate_DT(XA)
+  call Deallocate_DT(YA)
+  call Deallocate_DT(DI)
+  call Deallocate_DT(DA)
+  call Deallocate_DT(F(1))
+  call Deallocate_DT(F(2))
+end subroutine SO_Fock_Tilde
 
 !> J^tu, K^tu from the result of SO_JK2_Res into JM, KM, in both slot orders: J^ut = J^tu,
 !> K^ut = (K^tu)^T. Res is walked in the order of its layout (Cho_JK2 module header): sym(u), then
@@ -1349,7 +1520,6 @@ subroutine SO_Pack_H2(Tm,nEl,h1,g2,Ec2)
   real(kind=wp), intent(in) :: Tm(nOrbT,nOrbT)
   integer(kind=iwp), intent(in) :: nEl
   real(kind=wp), intent(out) :: h1(nTri_Elem(nAct)), g2(nTri_Elem(nTri_Elem(nAct))), Ec2
-  integer(kind=iwp) :: t, u, v, x
   real(kind=wp), allocatable :: Fc2(:,:), G2f(:,:,:,:)
   call mma_allocate(Fc2,nAct,nAct,Label='Fc2')
   call mma_allocate(G2f,nAct,nAct,nAct,nAct,Label='G2f')
@@ -1557,6 +1727,7 @@ subroutine Free_Integrals()
   call mma_deallocate(FA,safe='*')
   call mma_deallocate(AM,safe='*')
   call mma_deallocate(GOp,safe='*')
+  call mma_deallocate(CMO_Cur,safe='*')
 end subroutine Free_Integrals
 
 subroutine SO_Dense_Free()
