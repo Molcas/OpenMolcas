@@ -1,0 +1,93 @@
+*-------------------------------------------------------------------------------
+* Molecule: water, distorted (Cs, run in NoSym)
+* Basis: cc-pVDZ
+* Symmetry: C1 (None)
+* Features tested: CASPT2 analytic gradients need the CASPT2 states in the
+*                  order of the RASSCF CIRoot list: (a) a reordered
+*                  MULTistate list with GRDT and (b) a relaxed root with
+*                  another number in RASSCF (state average over roots 1
+*                  and 3, RLXRoot 2 = root 3) are input errors; (c) the
+*                  allowed case of a state average over roots 1 and 3 with
+*                  the first root relaxed gives the analytic gradient.
+* Responsible person: Roland Lindh, Uppsala University, 2026
+* Comments: (a) and (b) must end with an input error (return code 112):
+*           MOLCAS_TRAP is off around them, and the IF after each stops
+*           the test with EXIT 1 if CASPT2 ran instead. Before the check
+*           was added, (a) ran to the end with a wrong gradient and (b)
+*           aborted in MCLR. The gradient of (c) agrees with that of the
+*           equivalent natural-order run (CIRoot 3 3 with weights 1 0 1,
+*           MULTistate 3 1 2 3) to 3e-7; with default convergence
+*           thresholds it moves by up to 7.5e-6 against tight thresholds,
+*           so (c) is checked with MOLCAS_THR = 1 (tolerances x 10). The
+*           second RASSCF starts from the state-averaged SA-3 orbitals: from
+*           scratch, the average over roots 1 and 3 does not converge.
+*           RI integrals (RICD, CDThreshold 1.0d-8) and IPEA = 0 are set
+*           explicitly.
+*-------------------------------------------------------------------------------
+
+&GATEWAY
+  Coord
+  3
+  water, distorted (O-H 0.96/0.98 A, 101 degrees)
+  O   0.000000   0.000000   0.117300
+  H   0.000000   0.740760  -0.493335
+  H   0.000000  -0.756192  -0.506057
+  Basis = cc-pVDZ
+  Group = NoSym
+  RICD
+  CDThreshold = 1.0d-8
+&SEWARD
+&RASSCF
+  Spin = 1
+  Inactive = 2
+  Ras2 = 5
+  Nactel = 6 0 0
+  CIRoot = 3 3 1
+* (a) reordered MULTistate list with GRDT: input error
+>export MOLCAS_TRAP=OFF
+&CASPT2
+  Multistate = 3 1 3 2
+  NoMult
+  RlxRoot = 1
+  IPEA = 0.0
+  GRDT
+>export MOLCAS_TRAP=ON
+* stop the test if (a) was accepted
+>IF ( $EMIL_RETURNCODE != 112 )
+>  EXIT 1
+>ENDIF
+* state average over roots 1 and 3, from the SA-3 orbitals
+>>COPY $Project.JobIph JOBOLD
+&RASSCF
+  JobIph
+  Spin = 1
+  Inactive = 2
+  Ras2 = 5
+  Nactel = 6 0 0
+  CIRoot = 2 3
+  1 3
+  1 1
+  Iterations = 200 100
+* (b) relaxed state 2 is RASSCF root 3: input error
+>export MOLCAS_TRAP=OFF
+&CASPT2
+  Multistate = 2 1 3
+  NoMult
+  RlxRoot = 2
+  IPEA = 0.0
+  GRDT
+>export MOLCAS_TRAP=ON
+* stop the test if (b) was accepted
+>IF ( $EMIL_RETURNCODE != 112 )
+>  EXIT 1
+>ENDIF
+* (c) relaxed state 1 is RASSCF root 1: analytic gradient
+>export MOLCAS_THR=1
+&CASPT2
+  Multistate = 2 1 3
+  NoMult
+  RlxRoot = 1
+  IPEA = 0.0
+  GRDT
+&ALASKA
+>export MOLCAS_THR=0

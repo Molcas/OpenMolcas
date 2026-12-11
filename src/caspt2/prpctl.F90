@@ -108,6 +108,7 @@ if (MODE == 0) then
   call mma_allocate(LISTS,NLSTOT,LABEL='LISTS')
   call MKLIST(LISTS,NLSTOT)
   GradSav = do_grad
+  ! with gradients, MSTATE(iRlxRoot) = iRlxRoot (checked in PROCINP), so this selects state iRlxRoot
   if ((MSTATE(JSTATE) /= iRlxRoot) .and. (.not. IFMSCOUP)) do_grad = .false.
   call DENS(IVECX,NDMAT,NSTATE,DMAT,UEFF)
   do_grad = GradSav
