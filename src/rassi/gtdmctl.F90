@@ -547,7 +547,7 @@ do IST=1,NSTAT(JOB1)
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
       if (PRCI) call prwf_biorth(istate,job1,nconf1,ndet1,nasht,detocc,detcoeff1,cithr)
-      if (PRCI .or. CIH5) call RASSI_CI_Det_Label(nDet1,detocc(1:nDet1),detcoeff1)
+      if (CIH5) call RASSI_CI_Det_Label(nDet1,detocc(1:nDet1),detcoeff1)
 #     ifdef _HDF5_
       ! put transformed ci coefficients for JOB1 to h5
       if (CIH5) then
@@ -614,7 +614,7 @@ do JST=1,NSTAT(JOB2)
     ! print transformed ci expansion
     if (JOB1 /= JOB2) then
       if (PRCI) call prwf_biorth(jstate,job2,nconf2,ndet2,nasht,detocc,detcoeff2,cithr)
-      if (PRCI .or. CIH5) call RASSI_CI_Det_Label(nDet2,detocc(1:nDet2),detcoeff2)
+      if (CIH5) call RASSI_CI_Det_Label(nDet2,detocc(1:nDet2),detcoeff2)
 #     ifdef _HDF5_
       ! put ci coefficients for JOB2 to h5
       if (CIH5) then

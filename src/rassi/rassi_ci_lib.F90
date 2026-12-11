@@ -813,12 +813,12 @@ subroutine Sym_Subsets(nIrr,nOrb,nO,G)
 
 end subroutine Sym_Subsets
 
-!> Records the determinant expansion of one state as written by CIPRint/CIH5
-!> (occupation strings Occ: 0, u, d, 2 per active orbital; coefficients C):
+!> Records the determinant expansion of one state as written to HDF5 (CIH5;
+!> occupation strings Occ: 0, u, d, 2 per active orbital; coefficients C):
 !> Sum c^2, Sum k*c_k (the order) and Sum w(Occ_k)*c_k with w = Sum_j
 !> code(j)*j^2 (code 0, 1, 2, 3 for 0, u, d, 2), the last two times the sign
-!> of the largest |c| (the first such in the order of the strings), so that
-!> the label does not depend on the sign of the state (RASSI_DETOUT).
+!> of the largest |c| (ties within 1e-12 by the smallest occupation string),
+!> so that the label does not depend on the sign of the state (RASSI_DETOUT).
 subroutine RASSI_CI_Det_Label(nDet,Occ,C)
   integer(kind=iwp), intent(in) :: nDet
   character(len=*), intent(in) :: Occ(nDet)
